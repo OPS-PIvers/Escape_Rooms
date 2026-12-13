@@ -36,10 +36,13 @@ Run the logic tests with Node.js 22.7 or later. For the browser walkthroughs, ke
 
 ```sh
 node verify_archive_logic.mjs
+node verify_archive_mesh.mjs
 npm install --no-save --no-package-lock playwright
 npx playwright install chromium
 node verify_archive.cjs
 ```
+
+The mesh test loads the shipped geometry with Three.js, checks all 25 file drawers and the personal objects on the desk, and samples the walking area for obstacles at eye level from crouching to standing.
 
 The browser test walks a desktop case and a touch case using public controls. It checks wrong answers, a reload, both doors, the optional cable relay, boarding and restarting. It uses reduced motion and a controlled clock for repeatable steps. Set `CHROMIUM_PATH` for a custom browser executable or `ARCHIVE_URL` for another server. Set `ARCHIVE_TEST=desktop` or `ARCHIVE_TEST=touch` to isolate a run.
 

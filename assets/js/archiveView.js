@@ -2,7 +2,7 @@ import * as T from "../vendor/three.module.min.js";
 import { loadSet } from "./archiveModel.js";
 import { safe } from "./archiveProps.js";
 import { atmosphere } from "./archiveAtmosphere.js";
-import { walk, startPose } from "./archiveWalk.js";
+import { ease, safeSwing, startPose, swing, walk } from "./archiveWalk.js";
 import { riverScene } from "./archiveRiver.js";
 import { mixScene } from "./archiveSound.js";
 import { rangeBoard } from "./archiveSight.js";
@@ -18,7 +18,6 @@ const contents = {
   "desk-1-1": "spools",
   "desk-1-2": "repair",
 };
-const ease = (v) => v * v * (3 - 2 * v);
 function advance(value, goal, step) {
   return value + clamp(Number(goal) - value, -step, step);
 }
@@ -92,14 +91,13 @@ function mount(scene, parts) {
       pose[key] = value;
     }
     hatch.rotation.y = -1.83 * ease(pose.clock);
-    office.rotation.y = 1.57 * ease(pose.office);
-    gate.rotation.y = 1.57 * ease(pose.gate);
+    office.rotation.y = swing(pose.office);
+    gate.rotation.y = swing(pose.gate);
     lid.quaternion.setFromAxisAngle(hinge, 1.728 * ease(pose.trunk));
     const bolts = ease(Math.min(1, pose.safe / 0.23));
     lock.handle.rotation.z = -0.93 * bolts;
     lock.retract(bolts);
-    lock.hinge.rotation.y =
-      -1.88 * ease(Math.max(0, (pose.safe - 0.23) / 0.77));
+    lock.hinge.rotation.y = -safeSwing(pose.safe);
     gleam.intensity = 1.61 + pose.safe * 0.36;
     hour.quaternion.setFromAxisAngle(axis, -0.44 - (s.clock * Math.PI) / 360);
     minute.quaternion.setFromAxisAngle(axis, 0.51 - (s.clock * Math.PI) / 30);

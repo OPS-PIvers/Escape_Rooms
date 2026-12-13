@@ -2,7 +2,7 @@
 // transform and bounding box. There is no panoramic background in the room.
 import * as T from "../vendor/three.module.min.js";
 
-const source = document.getElementById("room-assets");
+const source = globalThis.document?.getElementById("room-assets");
 const packed = source ? JSON.parse(source.textContent) : null;
 export const asset = (path) => packed?.[path] ?? path;
 
