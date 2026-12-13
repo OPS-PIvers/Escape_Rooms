@@ -205,3 +205,124 @@ strong {
 [hidden] {
   display: none !important;
 }
+.sheet {
+  position: relative;
+  margin: 12px auto;
+  width: min(100%, 360px);
+  aspect-ratio: 360/132;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(
+    -19deg,
+    #bca880,
+    #decbab 2px,
+    #cdb996 3px
+  );
+  font: bold 21px/1.7 monospace;
+  color: #463d30;
+  user-select: none;
+}
+.sheet canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  touch-action: none;
+  cursor: crosshair;
+}
+.letter {
+  background: radial-gradient(ellipse at center, #faebc9, #cfaa72);
+  color: #38251c;
+  box-shadow:
+    inset 0 0 25px #88572e66,
+    0 14px 60px #0008;
+  transform: rotate(-1deg);
+}
+.letter small,
+.letter #close {
+  color: #784a29;
+}
+.letter p {
+  font: italic 20px/1.6 Georgia;
+  text-align: left;
+}
+.dial {
+  pointer-events: none;
+  position: relative;
+  margin: 12px auto;
+  width: 212px;
+  height: 212px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #1c2727 35%,
+    #070e11 42%,
+    #ac8245 43%,
+    #242a29 45%,
+    #091314 67%,
+    #ba914e 68%
+  );
+  box-shadow:
+    0 5px 16px #000b,
+    inset 0 0 0 3px #e6bf78;
+}
+.dial span,
+.dial b,
+.hand {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 18px Georgia;
+}
+.dial b {
+  font-size: 31px;
+  color: #ffdb8b;
+}
+.hand {
+  transition: transform 0.18s;
+}
+.hand:before {
+  content: "";
+  position: absolute;
+  top: 42px;
+  background: #efb955;
+  height: 24px;
+  width: 4px;
+  border-radius: 4px;
+}
+.logs button:nth-of-type(-n + 3) {
+  display: block;
+  width: 92%;
+  margin: 8px auto;
+  padding: 14px 5px;
+  background: linear-gradient(#744430, #472016);
+  border: 3px double #ac8651;
+  font: 16px Georgia;
+  color: #f0d7a4;
+  box-shadow: 0 3px 4px #0008;
+}
+.logs button:nth-of-type(2) {
+  background: linear-gradient(#364e47, #182d28);
+}
+.logs button:nth-of-type(-n + 3):is(:hover, :focus-visible) {
+  transform: translateX(6px);
+  border-color: #ffe9bb;
+}
+@media (max-width: 480px) {
+  article button {
+    padding: 10px 9px;
+  }
+  dialog {
+    padding: 35px 16px 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand {
+    transition: none;
+  }
+}
+body > canvas {
+  z-index: 0;
+  touch-action: none;
+}
