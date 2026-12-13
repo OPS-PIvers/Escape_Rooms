@@ -15,6 +15,8 @@ g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/night_shift/irradiance.cpp -lembre
 /tmp/night-shift-tools/bin/python art/night_shift/export.py --quality 24 --lib /tmp/nightlight.so --out assets/archive/office.bin
 ```
 
+The game export trims detail to keep the download small: boxes lose small bevels and round parts get fewer sides. Pieces in the `fine` set in `studio.py` keep full detail, as does anything modelled inside `with up_close():`. Add an object there if players can walk up to it or examine it.
+
 The offline C++ pass computes occlusion and direct lighting. The alpha channel stores the desk lamp contribution independently so the lamp can switch off. The gzip stream holds a little-endian JSON header length, the padded header, typed vertex and index arrays, and an RGBA lighting atlas. Serve `office.bin` as a binary file. Leave its internal gzip stream intact for the game loader.
 
 ## Cover, reflections and editor file

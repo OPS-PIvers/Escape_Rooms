@@ -34,7 +34,50 @@ fine = {
     "winder",
     "gate-key",
     "office-key",
+    # Everything the player examines, opens or leans over.
+    "daybooks",
+    "register",
+    "old-register",
+    "orders",
+    "dispatch",
+    "letter",
+    "ledger",
+    "map",
+    "painting",
+    "chart",
+    "receipt",
+    "passes",
+    "telegram",
+    "times",
+    "directory",
+    "repair",
+    "desk",
+    "safe",
+    "cabinet",
+    "clock",
+    "clock-hatch",
+    "pendulum",
+    "hour",
+    "minute",
+    "trunk",
+    "trunk-lid",
+    "spools",
+    "bell",
+    "ship",
+    "switchboard",
+    "sight",
+    "office-door",
+    "gate",
+    "chair",
+    "sideboard",
+    "cases",
+    "west-case",
+    "ladder",
+    *(f"signal-{i}" for i in range(4)),
 }
+# Drawers and card trays are generated per index.
+fine_prefixes = ("file-", "desk-", "cards-")
+close = False
 rng = Random(9239)
 R = rng.uniform
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -238,6 +281,22 @@ def item(name):
 
 
 @contextmanager
+def up_close():
+    """Keep full detail for anything modelled inside, whatever piece holds it."""
+    global close
+    prev = close
+    close = True
+    try:
+        yield
+    finally:
+        close = prev
+
+
+def near():
+    return close or piece in fine or piece.startswith(fine_prefixes)
+
+
+@contextmanager
 def group(pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
     global transform
     prev = transform
@@ -327,7 +386,7 @@ def block(w, d, h, m, bevel, variant, detailed):
 
 def box(x, y, z, w, d, h, m, b=0.002, rot=(0, 0, 0)):
     variant = rng.randrange(8) if m in woods else 0
-    return obj(m.name, block(w, d, h, m, b, variant, not portable or piece in fine), (x, y, z), rot)
+    return obj(m.name, block(w, d, h, m, b, variant, not portable or near()), (x, y, z), rot)
 
 
 @lru_cache(None)
@@ -361,7 +420,7 @@ def turned(profile, m, n, span):
 def lathe(x, y, z, profile, m, n=40, rot=(0, 0, 0), span=tau):
     if portable:
         r = max(a for a, _ in profile)
-        if piece in fine:
+        if near():
             n = min(n, 12 if r < 0.003 else 24 if r < 0.014 else 48 if r < 0.04 else 72)
         else:
             n = min(n, 8 if r < 0.01 else 12 if r < 0.03 else 18 if r < 0.07 else 32)
@@ -371,7 +430,7 @@ def lathe(x, y, z, profile, m, n=40, rot=(0, 0, 0), span=tau):
 def cyl(x, y, z, r, h, m, rot=(0, 0, 0), b=0.0008, n=32):
     v = min(b, h * 0.34, r * 0.3)
     a = h * 0.5
-    if portable and b < 0.002 and (piece not in fine or r < 0.005):
+    if portable and b < 0.002 and (not near() or r < 0.005):
         return lathe(x, y, z, [(0, -a), (r, -a), (r, a), (0, a)], m, n, rot)
     return lathe(x, y, z, [(0, -a), (r - v, -a), (r, -a + v), (r, a - v), (r - v, a), (0, a)], m, n, rot)
 
@@ -387,9 +446,10 @@ def ball(x, y, z, w, d, h, m, rot=(0, 0, 0), n=24):
 def tube(points, r, m, closed=False, bezier=False, res=2):
     path = data.curves.new(m.name, "CURVE")
     path.dimensions = "3D"
-    path.resolution_u = 3 if portable and piece not in fine else 6
+    path.resolution_u = 3 if portable and not near() else 6
     path.bevel_depth = r
-    path.bevel_resolution = (res if piece in fine else 0) if portable else res
+    # Round cords and handles: an octagon at distance, full profile up close.
+    path.bevel_resolution = (res if near() else 1) if portable else res
     path.use_fill_caps = True
     s = path.splines.new("BEZIER" if bezier else "POLY")
     if bezier:
@@ -407,7 +467,7 @@ def tube(points, r, m, closed=False, bezier=False, res=2):
 
 
 def ring(x, y, z, r, minor, m, rot=(0, 0, 0), n=48):
-    count = (7 if piece in fine else 5) if portable else 10
+    count = (7 if near() else 5) if portable else 10
     profile = [
         (r + minor * cos(i * tau / count), minor * sin(i * tau / count)) for i in range(count + 1)
     ]

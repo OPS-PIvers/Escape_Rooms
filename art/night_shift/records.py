@@ -20,6 +20,7 @@ from studio import (
     hide,
     ink,
     item,
+    lathe,
     leaf,
     light,
     linen,
@@ -31,6 +32,7 @@ from studio import (
     sin,
     text,
     tube,
+    up_close,
     wood,
 )
 from vault import painting
@@ -117,11 +119,19 @@ def catalog():
 
 
 def roll(x, y, z, w, r):
-    cyl(x, y, z, r, w, paper, (0, pi / 2, 0))
-    for s in [-1, 1]:
-        cyl(x + s * 0.5 * w, y, z, r * 0.7, 0.001, aged, (0, pi / 2, 0))
-        cyl(x + s * 0.32 * w, y, z, r + 0.001, 0.012, hide, (0, pi / 2, 0))
-    cyl(x, y, z, r + 0.002, 0.005, bronze, (0, pi / 2, 0))
+    """A rolled chart: hollow core, layered end grain and two leather ties."""
+    a = w / 2
+    core = r * 0.24
+    # Each end steps down slightly per wrap, so the layers catch the light.
+    layers = [(core + (r - core) * t / 6, 0.0006 * (t % 2)) for t in range(7)]
+    end = [(rr, -a + dz) for rr, dz in layers]
+    profile = [(core, -a + 0.03), (core, -a)] + end[1:] + [(r, -a + 0.002), (r, a - 0.002)]
+    profile += [(rr, a - dz) for rr, dz in reversed(layers[1:])] + [(core, a), (core, a - 0.03)]
+    with up_close():
+        lathe(x, y, z, profile, paper, 36, (0, pi / 2, 0))
+        for s in [-1, 1]:
+            cyl(x + s * 0.32 * w, y, z, r + 0.001, 0.012, hide, (0, pi / 2, 0))
+        cyl(x, y, z, r + 0.002, 0.005, bronze, (0, pi / 2, 0))
 
 
 def parcels():

@@ -60,16 +60,20 @@ def masonry(x, y, w, h):
         edge = left
         while edge < right - 0.015:
             length = min(right - edge, 0.279 if edge > left or j % 2 else 0.133)
-            # Small depth changes catch the low light from the side.
+            # Small depth changes catch the low light from the side. A 4 mm
+            # arris survives the game export, so each brick reads as a block
+            # set into recessed mortar. The jitter is a hash of the course
+            # and position, so the set's random sequence is unchanged.
+            jitter = sin(j * 12.9898 + edge * 78.233) * 43758.5453 % 1 - 0.5
             box(
                 edge + length * 0.5,
-                y + 0.006,
+                y + 0.006 - 0.004 * jitter,
                 j * 0.116 + 0.055,
                 length - 0.007,
                 0.039,
                 0.108,
                 rng.choice(bricks),
-                0.002,
+                0.004,
             )
             edge += length
     box(x, y, h, w + 0.106, 0.402, 0.139, slate, 0.009)
@@ -204,7 +208,13 @@ def bell():
         box(0, 0.014, 0.689, 0.147, 0.153, 1.379, ebony, 0.006)
         for z in [0.073, 0.817, 1.289]:
             box(0, 0.014, z, 0.177, 0.179, 0.065, bronze)
-        box(0, -0.146, 1.344, 0.103, 0.472, 0.107, wood, 0.006)
+        # Wrought-iron bracket: a swept arm, a brace and a scroll between them.
+        box(0, -0.066, 1.215, 0.074, 0.012, 0.36, iron, 0.004)
+        tube([(0, -0.06, 1.37), (0, -0.15, 1.395), (0, -0.25, 1.392), (0, -0.294, 1.37)], 0.017, iron, bezier=True)
+        tube([(0, -0.06, 1.06), (0, -0.11, 1.17), (0, -0.19, 1.3), (0, -0.25, 1.385)], 0.010, iron, bezier=True)
+        ring(0, -0.135, 1.285, 0.034, 0.006, iron, rot=(0, pi / 2, 0))
+        for z in (1.1, 1.33):
+            cyl(0, -0.074, z, 0.011, 0.008, iron, front)
         cyl(0, -0.294, 1.299, 0.029, 0.156, bronze)
         lathe(
             0,
