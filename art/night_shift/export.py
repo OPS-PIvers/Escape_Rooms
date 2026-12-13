@@ -1,0 +1,391 @@
+"""Pack the playable Blender scene into indexed Three.js meshes.
+
+The binary contains a JSON header, per-piece vertex streams, then the diffuse
+light atlas. A piece has one draw call, even if it uses dozens of materials.
+Large flat surfaces use light charts. Small props sample light per vertex.
+"""
+
+import argparse
+import ctypes
+import gzip
+import json
+import struct
+from collections import defaultdict
+from pathlib import Path
+from time import monotonic
+
+import bpy
+import numpy as np
+from desk import DESK_OFFSET
+from playable import build
+from studio import shader
+
+
+class Atlas:
+    def __init__(self):
+        self.charts = []
+
+    def add(self, p, n, dest, indices, density):
+        b, c = p[1] - p[0], p[3] - p[0]
+        w, h = np.linalg.norm(b), np.linalg.norm(c)
+        if (
+            w * h < 0.018
+            or min(w, h) < 0.018
+            or abs(np.dot(b, c)) > 0.00003
+            or np.linalg.norm(p[2] - p[0] - b - c) > 0.0001
+        ):
+            return
+        if w < h:
+            w, h = h, w
+            b, c = c, b
+            indices = indices[[0, 3, 2, 1]]
+        size = (int(w * density) + 2, int(h * density) + 2)
+        self.charts.append((size, p[0], b, c, n, dest, indices))
+
+    def arrange(self):
+        self.width = 3072
+        cursor = y = row = 0
+        self.locations = []
+        self.charts.sort(key=lambda item: -item[0][1])
+        for (w, h), a, b, c, n, lm, ix in self.charts:
+            if cursor + w + 2 > self.width:
+                cursor = 0
+                y += row
+                row = 0
+            x = cursor + 1
+            cursor += w + 2
+            row = max(row, h + 2)
+            # Half-texel centres. Each chart has its own bleed margin.
+            lm[ix] = np.array([(x, y + 1), (x + w - 1, y + 1), (x + w - 1, y + h), (x, y + h)]) * 2 + 1
+            self.locations.append((x, y + 1))
+        self.height = y + row
+        samples = []
+        for ((w, h), a, b, c, n, _, _), _ in zip(self.charts, self.locations):
+            us = np.linspace(0.001, 0.999, w, dtype="f4")
+            vs = np.linspace(0.001, 0.999, h, dtype="f4")
+            points = np.empty((h, w, 6), np.float32)
+            points[:, :, :3] = a + b * us[None, :, None] + c * vs[:, None, None]
+            points[:, :, 3:] = n
+            samples.append(points.reshape(-1, 6))
+        return np.concatenate(samples)
+
+    def paint(self, illumination):
+        result = np.zeros((self.height, self.width, 4), np.uint8)
+        start = 0
+        for ((w, h), *_), (x, y) in zip(self.charts, self.locations):
+            chart = illumination[start : start + w * h].reshape(h, w, 4)
+            result[y : y + h, x : x + w] = chart
+            result[y - 1, x : x + w] = chart[0]
+            result[y + h, x : x + w] = chart[-1]
+            result[y - 1 : y + h + 1, x - 1] = result[y - 1 : y + h + 1, x]
+            result[y - 1 : y + h + 1, x + w] = result[y - 1 : y + h + 1, x + w - 1]
+            start += w * h
+        return result
+
+
+def values(data, field, k=3, dtype=np.float32):
+    result = np.empty(len(data) * k, dtype=dtype)
+    data.foreach_get(field, result)
+    return result.reshape(-1, k)
+
+
+def geometry(obj, graph):
+    o = obj.evaluated_get(graph)
+    g = o.to_mesh()
+    g.calc_loop_triangles()
+    idx = values(g.loops, "vertex_index", 1, np.int32).ravel()
+    pos = values(g.vertices, "co")[idx]
+    faces = values(g.loop_triangles, "loops", 3, np.int32)
+    normal = values(g.corner_normals, "vector")
+    uv = values(g.uv_layers.active.data, "uv", 2) if g.uv_layers else np.zeros((len(pos), 2), np.float32)
+    quads = (
+        [np.array(f.loop_indices) for f in g.polygons if f.loop_total == 4]
+        if len(g.polygons) < 160
+        else []
+    )
+    o.to_mesh_clear()
+    return pos, normal, uv, faces, quads
+
+
+def palette(m):
+    rough, metal, coat = m["surface"]
+    color = list(m.diffuse_color[:3])
+    kind = 0
+    if "wood" in m:
+        color = list(m["wood"])
+        kind = 1
+    if m.name == "Art":
+        kind = 2
+    if m.name == "Thames at night":
+        kind = 3
+    strength = shader(m).inputs["Emission Strength"].default_value
+    if strength and kind != 3:
+        color = list(shader(m).inputs["Emission Color"].default_value[:3])
+        kind = {"Emerald opaline": 5, "Lamp bulb": 6, "Frosted amber": 7, "Morning": 8}.get(m.name, 4)
+    return [m.name, *[round(x, 5) for x in (*color, kind, rough, metal, coat, strength)]]
+
+
+def light(o):
+    src = o.data
+    matrix = np.asarray(o.matrix_world)
+    area = src.type == "AREA"
+    size = src.size * 0.5 if area else src.shadow_soft_size
+    h = src.size_y * 0.5 if area and src.shape == "RECTANGLE" else size
+    # Total radiant power converted to irradiance on a Lambertian receiver.
+    intensity = src.energy * (0.105 if area else 0.027)
+    return [
+        *matrix[:3, 3],
+        *(np.array(src.color) * intensity),
+        *(-matrix[:3, 2]),
+        *(matrix[:3, 0] * size),
+        *(matrix[:3, 1] * h),
+        area,
+        o["piece"] == "lamp",
+    ]
+
+
+def in_preview(obj, name, p):
+    """Draw whole silhouettes, deferring small trim on software WebGL."""
+    if name in {
+        "letter",
+        "register",
+        "old-register",
+        "winder",
+        "office-key",
+        "gate-key",
+        "ship",
+        "sight",
+    }:
+        return True
+    if obj.type == "FONT":
+        return name.startswith("file-")
+    size = np.sort(np.ptp(p, axis=0))
+    if name in ("books", "logs") and (size[-1] < 0.12 or size[0] < 0.005 and size[1] < 0.04):
+        return False
+    if name in ("chair", "architecture", "window", "coat", "landing", "freight"):
+        return size[-1] > 0.129 and size[1] > 0.009
+    return size[-1] > 0.057 or (size[1] > 0.03 and size[0] > 0.017)
+
+
+def build_meshes(charts):
+    materials = list(bpy.data.materials)
+    mat_index = {m: i for i, m in enumerate(materials)}
+    deps = bpy.context.evaluated_depsgraph_get()
+    cache = {}
+    groups = defaultdict(list)
+    lamps = []
+    for obj in bpy.data.objects:
+        if obj.type == "LIGHT":
+            lamps.append(light(obj))
+            continue
+        if obj.type not in ["MESH", "FONT", "CURVE"] or obj.hide_render:
+            continue
+        mat = obj.active_material
+        if mat.name == "Glazing":
+            continue
+        if obj.data not in cache:
+            cache[obj.data] = geometry(obj, deps)
+        pos, normals, uv, tri, quads = cache[obj.data]
+        if len(tri) == 0:
+            continue
+        world = np.asarray(obj.matrix_world, dtype=np.float32)
+        linear = world[:3, :3]
+        p = pos @ linear.T + world[:3, 3]
+        n = normals @ np.linalg.inv(linear)
+        n /= np.maximum(0.00001, np.linalg.norm(n, axis=1)[:, None])
+        name = obj["piece"]
+        lm = np.zeros((len(p), 2), np.uint16)
+        if (
+            len(quads)
+            and np.any(np.ptp(p, axis=0) > 0.12)
+            and name not in ("books", "logs", "letter", "cards", "gate", "office-door")
+            and not name.startswith(("file-", "cards-", "desk-"))
+            and mat.name != "Thames at night"
+        ):
+            density = (
+                124 if name in ("desk", "sideboard") else 39 if name in ("hall", "architecture") else 61
+            )
+            for q in quads:
+                charts.add(p[q], n[q[0]], lm, q, density)
+        # Split very large sets spatially for frustum culling.
+        zone = ""
+        if name in [
+            "architecture",
+            "books",
+            "cases",
+            "hall",
+            "building",
+            "window",
+            "landing",
+            "freight",
+        ]:
+            centre = world[:3, 3]
+            zone = tuple(np.floor(centre / 2.5).astype(int))
+        mi = np.full((len(p), 1), mat_index[mat], np.uint8)
+        groups[(name, zone)].append(
+            (np.concatenate((p, n, uv, mi), axis=1), lm, tri, in_preview(obj, name, p))
+        )
+    return materials, groups, np.array(lamps, np.float32)
+
+
+def merge(parts):
+    # Store the fast version as a prefix of the very same index buffer.
+    # No second model or texture atlas is required on smaller devices.
+    parts.sort(key=lambda part: not part[3])
+    geom = np.concatenate([p[0] for p in parts])
+    lm = np.concatenate([p[1] for p in parts])
+    offsets = np.cumsum([0] + [len(part[0]) for part in parts])
+    reduced = sum(len(part[2]) for part in parts if part[3])
+    faces = np.concatenate([part[2] + offset for offset, part in zip(offsets, parts)])
+    # Degenerate cap triangles from the revolved shapes do not contribute.
+    p = geom[:, :3][faces]
+    cross = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    visible = (cross * cross).sum(axis=1) > 1.0e-20
+    reduced = int(visible[:reduced].sum()) * 3
+    faces = faces[visible]
+    n = np.rint(geom[:, 3:6] * 127)
+    uv = np.rint(np.clip(geom[:, 6:8], 0, 1) * 65535)
+    key = np.concatenate([np.rint(geom[:, :3] * 100000), n, uv, geom[:, 8:], lm], axis=1).astype("<i4")
+    blob = key.view(np.dtype((np.void, key.dtype.itemsize * key.shape[1]))).ravel()
+    _, keep, lookup = np.unique(blob, return_index=True, return_inverse=True)
+    # Visit vertices in draw order to keep the GPU vertex cache warm.
+    order = keep.argsort()
+    keep = keep[order]
+    idx = order.argsort()[lookup[faces]]
+    return (geom[keep], lm[keep], idx.astype(np.uint32)), reduced
+
+
+def trace(lib, meshes, names, chart_samples, lamps, quality):
+    verts = np.concatenate([v[:, :3] for v, _, _ in meshes]).astype("f4", order="C")
+    tri = []
+    cursor = 0
+    samples = []
+    # Shade concealed objects in their exposed position. Otherwise a letter
+    # would leave a black rectangle when lifted off the cargo form, and a
+    # drawer would keep its night-dark interior after moving into the light.
+    for name, (v, _, faces) in zip(names, meshes):
+        if name not in ("letter", "trunk-lid", "register", "lenses"):
+            tri.append(faces + cursor)
+        points = v[:, :6].copy()
+        if name.startswith("desk-"):
+            points[points[:, 1] < DESK_OFFSET - 1.044, 1] += 0.39
+        if name in ("winder", "passes", "telegram", "receipt", "spools", "repair"):
+            # Use the pool of light just outside the front rail for paper.
+            points[:, 1] += 0.531
+        if name.startswith("cards-"):
+            points[:, 0] += 0.398
+        if name == "office-key":
+            points[:, 0] -= 0.409
+        samples.append(points)
+        cursor += len(v)
+    tri = np.concatenate(tri).astype("u4", order="C")
+    probes = np.concatenate(samples + [chart_samples]).astype("f4", order="C")
+    out = np.zeros((len(probes), 4), np.uint8)
+    bake = ctypes.CDLL(str(lib.resolve())).irradiance
+    ptr = lambda values: ctypes.c_void_p(values.ctypes.data)
+    print(
+        f"{len(verts)} vertices, {len(tri)} triangles, {len(probes)} lighting samples, {len(lamps)} lights",
+        flush=True,
+    )
+    error = bake(
+        ptr(verts),
+        len(verts),
+        ptr(tri),
+        len(tri),
+        ptr(lamps),
+        len(lamps),
+        ptr(probes),
+        len(probes),
+        ptr(out),
+        quality,
+    )
+    if error:
+        raise RuntimeError(f"Embree returned {error}")
+    # The outsides of the pedestals are baked closed. A tray that slides
+    # clear of the rail picks up reflected daylight from the window behind
+    # the writer. It must light the printed marks and the sheet equally.
+    start = 0
+    enamel = bpy.data.materials.find("Dial enamel")
+    for name, (v, _, _) in zip(names, meshes):
+        if name in ("telegram", "passes", "receipt", "spools", "repair", "winder"):
+            patch = out[start : start + len(v), :3]
+            np.maximum(patch, np.array([60, 59, 58], dtype=np.uint8), out=patch)
+        if name == "phone":
+            # The edges of the enamel disc are hidden by the finger wheel.
+            # Account for diffuse bounce through the ten openings.
+            patch = out[start : start + len(v), :3]
+            surface = v[:, 8] == enamel
+            patch[surface] = np.maximum(patch[surface], [76, 72, 65])
+        start += len(v)
+    return out[: len(verts)], out[len(verts) :]
+
+
+def export(output, lib, quality):
+    t = monotonic()
+    build()
+    atlas = Atlas()
+    materials, groups, lamps = build_meshes(atlas)
+    chart_samples = atlas.arrange()
+    print(
+        f"{len(atlas.locations)} light charts, {atlas.width} × {atlas.height}, {monotonic() - t:.1f}s",
+        flush=True,
+    )
+    batches = []
+    names = []
+    previews = []
+    for (name, _), parts in groups.items():
+        batch, reduced = merge(parts)
+        batches.append(batch)
+        previews.append(reduced)
+        names.append(name)
+    paint, grid = trace(lib, batches, names, chart_samples, lamps, quality)
+    print(f"Lighting done at {monotonic() - t:.1f}s", flush=True)
+    meta = {
+        "palette": [palette(m) for m in materials],
+        "meshes": [],
+        "atlas": [atlas.width, atlas.height],
+    }
+    payload = bytearray()
+    cursor = 0
+    for (geom, lm, faces), name, reduced in zip(batches, names, previews):
+        count = len(geom)
+        if len(faces) == 0:
+            continue
+        origin = geom[:, :3].min(axis=0)
+        span = np.maximum(0.000001, np.ptp(geom[:, :3], axis=0))
+        meta["meshes"].append([name, count, faces.size, origin.tolist(), span.tolist(), reduced])
+        attrs = [
+            np.round((geom[:, :3] - origin) / span * 65535).astype("<u2"),
+            np.round(geom[:, 3:6] * 127).astype("i1"),
+            geom[:, 8].astype("u1"),
+            np.round(np.clip(geom[:, 6:8], 0, 1) * 65535).astype("<u2"),
+            lm.astype("<u2"),
+            paint[cursor : cursor + count],
+            faces.astype("<u2" if count < 65536 else "<u4"),
+        ]
+        cursor += count
+        for a in attrs:
+            payload.extend(a.tobytes())
+            payload.extend(bytes((-len(payload)) % 4))
+    payload.extend(atlas.paint(grid).tobytes())
+    output.parent.mkdir(exist_ok=True, parents=True)
+    head = json.dumps(meta, separators=(",", ":")).encode()
+    head += b" " * ((-len(head)) % 4)
+    with output.open("wb") as file:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=file, mtime=0, compresslevel=6) as stream:
+            stream.write(struct.pack("<I", len(head)))
+            stream.write(head)
+            stream.write(payload)
+    print(
+        f"{len(batches)} batches, {len(payload) / 1e6:.1f} MB raw, {output.stat().st_size / 1e6:.1f} MB gzip, {monotonic() - t:.1f}s",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    args = argparse.ArgumentParser()
+    args.add_argument("--out", type=Path, default=Path("assets/archive/office.bin"))
+    args.add_argument("--lib", type=Path, default=Path("/tmp/nightlight.so"))
+    args.add_argument("--quality", type=int, default=8, choices=range(1, 65))
+    opt = args.parse_args()
+    export(opt.out, opt.lib, opt.quality)

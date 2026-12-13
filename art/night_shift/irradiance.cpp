@@ -1,0 +1,145 @@
+// Offline irradiance pass for the walkable room. No native code ships to a
+// player. The alpha channel is the independent contribution of the desk lamp.
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <embree4/rtcore.h>
+#include <vector>
+
+struct Vec {
+  float x, y, z;
+  Vec operator+(Vec v) const { return {x + v.x, y + v.y, z + v.z}; }
+  Vec operator-(Vec v) const { return {x - v.x, y - v.y, z - v.z}; }
+  Vec operator*(float k) const { return {x * k, y * k, z * k}; }
+  float dot(Vec v) const { return x * v.x + y * v.y + z * v.z; }
+  Vec cross(Vec v) const {
+    return {y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x};
+  }
+  Vec unit() const {
+    return *this * (1 / std::sqrt(std::max(dot(*this), 1.e-14f)));
+  }
+};
+struct Light {
+  Vec centre, rgb, axis, u, v;
+  float area, desk;
+};
+struct Probe {
+  Vec centre, n;
+};
+struct Pixel {
+  uint8_t r, g, b, a;
+};
+static bool clear(RTCScene scene, Vec p, Vec d, float distance) {
+  RTCRay ray{};
+  ray.org_x = p.x;
+  ray.org_y = p.y;
+  ray.org_z = p.z;
+  ray.dir_x = d.x;
+  ray.dir_y = d.y;
+  ray.dir_z = d.z;
+  ray.tnear = .00015f;
+  ray.tfar = distance;
+  ray.mask = 0xffffffff;
+  rtcOccluded1(scene, &ray);
+  return ray.tfar > 0;
+}
+static float fract(float x) { return x - std::floor(x); }
+static uint8_t encode(float x) {
+  return uint8_t(std::min(255.f, std::sqrt(std::max(0.f, x)) * 78.f + .5f));
+}
+extern "C" int irradiance(const Vec *v, int nv, const uint32_t *tri, int nt,
+                          const Light *lamps, int nl, const Probe *points,
+                          int count, Pixel *out, int quality) {
+  RTCDevice dev = rtcNewDevice("threads=2");
+  if (!dev)
+    return 1;
+  RTCScene scene = rtcNewScene(dev);
+  RTCGeometry mesh = rtcNewGeometry(dev, RTC_GEOMETRY_TYPE_TRIANGLE);
+  auto dst = rtcSetNewGeometryBuffer(mesh, RTC_BUFFER_TYPE_VERTEX, 0,
+                                     RTC_FORMAT_FLOAT3, 12, nv);
+  std::memcpy(dst, v, nv * 12);
+  dst = rtcSetNewGeometryBuffer(mesh, RTC_BUFFER_TYPE_INDEX, 0,
+                                RTC_FORMAT_UINT3, 12, nt);
+  std::memcpy(dst, tri, nt * 12);
+  rtcCommitGeometry(mesh);
+  rtcAttachGeometry(scene, mesh);
+  rtcReleaseGeometry(mesh);
+  rtcCommitScene(scene);
+  // Use the same low-discrepancy disc at adjacent texels. This keeps edges
+  // stable without adding Monte Carlo noise to the dark woodwork.
+  int occ = std::max(4, quality * 2);
+  std::vector<Vec> hemisphere, disc;
+  for (int i = 0; i < occ; i++) {
+    float angle = i * 2.399963f;
+    float r = std::sqrt((i + .5f) / occ);
+    hemisphere.push_back(
+        {std::cos(angle) * r, std::sin(angle) * r, std::sqrt(1 - r * r)});
+  }
+  for (int i = 0; i < quality; i++) {
+    float r = std::sqrt((i + .5f) / quality);
+    disc.push_back(
+        {std::cos(i * 2.399963f) * r, std::sin(i * 2.399963f) * r, 0});
+  }
+#pragma omp parallel for schedule(dynamic, 256) num_threads(2)
+  for (int j = 0; j < count; j++) {
+    auto &probe = points[j];
+    Vec n = probe.n;
+    Vec p = probe.centre + n * .0011f;
+    Vec tx = std::abs(n.z) > .95f ? Vec{1, 0, 0}.cross(n).unit()
+                                  : Vec{0, 0, 1}.cross(n).unit();
+    Vec ty = n.cross(tx);
+    float openness = 0;
+    for (auto a : hemisphere) {
+      Vec dir = tx * a.x + ty * a.y + n * a.z;
+      openness += clear(scene, p, dir, .29f);
+    }
+    openness /= occ;
+    Vec direct{0, 0, 0};
+    float bank = 0;
+    for (int l = 0; l < nl; l++) {
+      auto &light = lamps[l];
+      Vec direction = light.centre - p;
+      float d2 = direction.dot(direction);
+      float facing = n.dot(direction);
+      if (facing <= 0 || d2 < .0001f)
+        continue;
+      float inv = 1 / std::sqrt(d2);
+      float flux = facing * inv / (d2 + .013f);
+      if (light.area)
+        flux *= std::max(0.f, -light.axis.dot(direction) * inv);
+      float power = flux * std::max(light.rgb.x, light.rgb.z);
+      if (power < .004f)
+        continue;
+      int rays = power > .14f    ? quality
+                 : power > .032f ? std::min(4, quality)
+                                 : 1;
+      float trans = 0;
+      for (int i = 0; i < rays; i++) {
+        Vec d = direction;
+        if (rays > 1) {
+          Vec at = disc[i * quality / rays];
+          d = d + light.u * at.x + light.v * at.y;
+        }
+        trans += clear(scene, p, d, .998f);
+      }
+      flux *= trans / rays;
+      if (light.desk)
+        bank += light.rgb.x * flux;
+      else
+        direct = direct + light.rgb * flux;
+    }
+    // A low bounce term preserves detail inside the shelves. Close corners
+    // receive less skylight than exposed surfaces, including under furniture.
+    float ambient = (.035f + .249f * openness) * (.96f + .2f * n.z);
+    Vec sky = {1, .765f, .58f};
+    if (p.y > 1.6f)
+      sky = {.84f, .83f, .89f};
+    Vec c = sky * ambient + direct * (.75f + .25f * openness);
+    out[j] = {encode(c.x), encode(c.y), encode(c.z), encode(bank)};
+  }
+  auto err = rtcGetDeviceError(dev);
+  rtcReleaseScene(scene);
+  rtcReleaseDevice(dev);
+  return (int)err;
+}

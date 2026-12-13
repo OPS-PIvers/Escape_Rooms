@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#13100c" />
+    <title>Night Shift · The Archive</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg viewBox=%270 0 32 32%27 xmlns=%27http://www.w3.org/2000/svg%27%3E%3Crect fill=%27%231c2423%27 width=%2732%27 height=%2732%27 rx=%277%27/%3E%3Cpath d=%27M16 4 27 16 16 28 5 16Z%27 stroke=%27%23cda85d%27 fill=%27none%27/%3E%3Cpath d=%27M16 11 20 16 16 21 12 16Z%27 fill=%27%23cda85d%27/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="assets/css/archive.css" />
+  </head>
+  <body class="menu">
+    <canvas
+      id="room"
+      tabindex="-1"
+      aria-label="Walk through the shipping office. Use WASD to move, drag to look and E to examine."
+    ></canvas>
+    <div class="glass" aria-hidden="true"></div>
+    <section id="welcome" aria-labelledby="name">
+      <div class="welcome-copy">
+        <div class="imprint">
+          <svg viewBox="0 0 40 42" aria-hidden="true">
+            <circle cx="20" cy="7" r="4" />
+            <path
+              d="M20 11v27m-9-24h18M4 25q2 9 16 13 14-4 16-13M2 30l2-6 6 4m20 0 6-4 2 6"
+            />
+          </svg>
+          The Archive
+        </div>
+        <h1 id="name">Night Shift</h1>
+        <small>London docks &nbsp; · &nbsp; November 1936</small>
+        <p>
+          You’re locked in the director’s office. At dawn they’ll burn the crew
+          register, and twelve dockworkers will lose a winter’s pay. Get that
+          book out.
+        </p>
+        <div class="start-actions">
+          <button id="enter" disabled>Opening the archive…</button>
+          <button id="guide">How to play</button>
+        </div>
+        <div id="load" role="status"></div>
+      </div>
+    </section>
+    <div id="hud" hidden>
+      <nav aria-label="Field controls">
+        <button id="notes" aria-label="Field journal" title="Field journal (J)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M5 21V4q0-2 2-2h12v17H7q-2 0-2 2t2 1h12M9 2v17m4-17v8l2-2 2 2V2"
+            />
+          </svg>
+          <span>Journal</span>
+        </button>
+        <button
+          id="torch"
+          aria-label="Flashlight"
+          title="Flashlight (F)"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="m14 4 6 6-5 3-6-6 5-3ZM11 10 3 18l3 3 8-8m2-11 1-1m3 4 1-1m1 4 1-1"
+            />
+          </svg>
+        </button>
+        <button
+          id="crouch"
+          aria-label="Crouch"
+          title="Crouch or stand (C)"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="16.5" cy="4.5" r="2.3" />
+            <path d="M13 8 7 13l7 2 3 6M12 9l3 3h5M10 16l-4 4H2" />
+          </svg>
+        </button>
+        <button
+          id="audio"
+          aria-label="Sound"
+          title="Sound effects"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-5v16l-5-5H3z" />
+            <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+            <path class="slash" d="m16 9 6 6m0-6-6 6" />
+          </svg>
+        </button>
+        <button id="pause" aria-label="Pause" title="Pause and controls (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-width="3" d="M8 5v14m8-14v14" />
+          </svg>
+        </button>
+      </nav>
+      <div id="reticle" aria-hidden="true"></div>
+      <div id="toast" role="status"></div>
+      <div id="basics">
+        <span class="mouse"
+          >WASD move &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; Click or E to
+          examine</span
+        ><span class="touch"
+          >Move with the left pad. Swipe to look. Tap to examine.</span
+        >
+      </div>
+      <div class="touch" id="pad" aria-label="Move"><div id="stick"></div></div>
+      <button class="touch" id="touch-use" aria-label="Examine">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M5 13c-2-3-4-1-3 1l5 7q2 2 7 1 6 0 6-6v-6c0-3-3-3-3 0V6c0-3-3-3-3 0V4c0-3-3-3-3 0v2c0-3-3-3-3 0v8zM17 10v3m-3-7v6m-3-6v6"
+          />
+        </svg>
+      </button>
+    </div>
+    <dialog aria-labelledby="title">
+      <button id="close" aria-label="Close">×</button>
+      <article></article>
+    </dialog>
+    <script type="module" src="assets/js/archive.js"></script>
+  </body>
+</html>
