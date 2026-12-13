@@ -352,6 +352,29 @@ export async function loadSet(scene, software = false) {
   ]);
   const fast = surface(fastFragment, T.FrontSide);
   const fabric = surface(fastFragment, T.DoubleSide);
+  // Only the curved front surface of each prescription lens contributes
+  // a coating reflection. The blotter remains visible through both lenses.
+  const crystal = surface(
+    `
+    uniform samplerCube roomReflection;
+    varying vec3 at;
+    varying vec3 axis;
+    void main() {
+      vec3 v=normalize(cameraPosition-at);
+      vec3 n=normalize(axis);
+      vec3 r=reflect(-v,n);
+      vec3 environment=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
+      float fresnel=pow(1.-clamp(dot(n,v),0.,1.),4.);
+      float glint=pow(max(0.,dot(r,normalize(vec3(.3,.56,-1.)))),42.);
+      vec3 color=vec3(.08,.155,.16)+1.6*environment+glint*vec3(.63,.82,1.);
+      gl_FragColor=vec4(color,.22+.43*fresnel+.22*glint);
+      #include <colorspace_fragment>
+    }
+  `,
+    T.FrontSide,
+  );
+  crystal.transparent = true;
+  crystal.depthWrite = false;
   const parts = {};
   for (const row of data.meshes) {
     const name = row[0];
@@ -364,7 +387,7 @@ export async function loadSet(scene, software = false) {
       row,
       take,
       data,
-      twoSided.has(name) ? sheet : material,
+      name === "lenses" ? crystal : twoSided.has(name) ? sheet : material,
       parts[name],
     );
   }
@@ -377,6 +400,7 @@ export async function loadSet(scene, software = false) {
   const meshes = Object.values(parts).flatMap((part) => part.children);
   function preview(enabled) {
     for (const mesh of meshes) {
+      if (mesh.name === "lenses") continue;
       const back = twoSided.has(mesh.name);
       mesh.material = enabled
         ? back

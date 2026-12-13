@@ -264,7 +264,7 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     # would leave a black rectangle when lifted off the cargo form, and a
     # drawer would keep its night-dark interior after moving into the light.
     for name, (v, _, faces) in zip(names, meshes):
-        if name not in ("letter", "trunk-lid", "register"):
+        if name not in ("letter", "trunk-lid", "register", "lenses"):
             tri.append(faces + cursor)
         points = v[:, :6].copy()
         if name.startswith("desk-"):
@@ -301,6 +301,22 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     )
     if error:
         raise RuntimeError(f"Embree returned {error}")
+    # The outsides of the pedestals are baked closed. A tray that slides
+    # clear of the rail picks up reflected daylight from the window behind
+    # the writer. It must light the printed marks and the sheet equally.
+    start = 0
+    enamel = bpy.data.materials.find("Dial enamel")
+    for name, (v, _, _) in zip(names, meshes):
+        if name in ("telegram", "passes", "receipt", "spools", "repair", "winder"):
+            patch = out[start : start + len(v), :3]
+            np.maximum(patch, np.array([60, 59, 58], dtype=np.uint8), out=patch)
+        if name == "phone":
+            # The edges of the enamel disc are hidden by the finger wheel.
+            # Account for diffuse bounce through the ten openings.
+            patch = out[start : start + len(v), :3]
+            surface = v[:, 8] == enamel
+            patch[surface] = np.maximum(patch[surface], [76, 72, 65])
+        start += len(v)
     return out[: len(verts)], out[len(verts) :]
 
 

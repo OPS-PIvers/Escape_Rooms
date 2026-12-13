@@ -40,6 +40,7 @@ from studio import (
     tube,
     wood,
 )
+from telephone import telephone
 
 # Author drawer fronts, paper, typography and the lamp in a common frame.
 # In the room the director sits with their back to the window, facing the door.
@@ -253,6 +254,103 @@ def lamp():
     return set_lit
 
 
+def spectacles():
+    # With the temples open the rims and the two curved ear tips are the four
+    # points of contact. Measurements here are in metres, down to the hinge pin.
+    tortoise = material("Tortoiseshell", "582614", 0.26, speckle=130, coat=0.33)
+    glass = material("Crown glass", "f2fbfc", 0.055, coat=0.12)
+    shader(glass).inputs["Transmission Weight"].default_value = 1
+    shader(glass).inputs["IOR"].default_value = 1.522
+    with item("spectacles"), group((-0.385, 1.247, 0.8064), rot=(0, 0, -0.285)):
+        with group((0, 0, 0.0274), rot=(0.175, 0, 0)):
+            for s in (-1, 1):
+                # Rolled gold wire and the groove which captures the prescription lens.
+                with group((s * 0.035, 0, 0), scale=(1.112, 1, 1)):
+                    ring(0, 0, 0, 0.0265, 0.00135, brass, front, n=52)
+                    ring(0, -0.00072, 0, 0.0263, 0.00065, gold, front, n=52)
+                    with item("lenses"):
+                        lathe(
+                            0,
+                            0,
+                            0,
+                            [
+                                (0, -0.001),
+                                (0.009, -0.0011),
+                                (0.016, -0.0015),
+                                (0.021, -0.0022),
+                                (0.026, -0.0031),
+                                (0.026, -0.0008),
+                                (0.023, 0.0001),
+                                (0.018, 0.0012),
+                                (0.012, 0.0021),
+                                (0.006, 0.0026),
+                                (0, 0.0028),
+                            ],
+                            glass,
+                            44,
+                            front,
+                        )
+                # Adjustable pad arms and horn saddles.
+                tube(
+                    [
+                        (s * 0.006, 0, 0.004),
+                        (s * 0.009, 0.004, 0),
+                        (s * 0.009, 0.008, -0.003),
+                        (s * 0.012, 0.01, -0.007),
+                    ],
+                    0.00078,
+                    gold,
+                    bezier=True,
+                )
+                ball(s * 0.012, 0.01, -0.007, 0.0022, 0.0034, 0.006, ivory, (0.31, -s * 0.35, 0), n=14)
+                ball(s * 0.014, 0.009, -0.007, 0.0013, 0.0013, 0.0013, aged, n=12)
+                box(s * 0.065, 0, 0.009, 0.011, 0.004, 0.0045, brass, 0.0012)
+            tube(
+                [
+                    (-0.008, 0, 0.007),
+                    (-0.005, -0.003, 0.013),
+                    (0, -0.004, 0.014),
+                    (0.005, -0.003, 0.013),
+                    (0.008, 0, 0.007),
+                ],
+                0.00155,
+                gold,
+                bezier=True,
+            )
+        for s in (-1, 1):
+            for j in range(3):
+                cyl(0.069 * s, 0.0006, 0.034 + 0.0022 * j, 0.0021, 0.002, gold if j != 1 else aged, n=16)
+            cyl(0.069 * s, 0.0006, 0.04, 0.0018, 0.0012, steel, n=16)
+            box(0.069 * s, 0.0006, 0.04065, 0.0022, 0.00033, 0.00015, ink, 0)
+            tube(
+                [
+                    (s * 0.069, 0.0006, 0.036),
+                    (s * 0.071, 0.011, 0.036),
+                    (s * 0.072, 0.047, 0.034),
+                    (s * 0.075, 0.098, 0.031),
+                    (s * 0.077, 0.115, 0.029),
+                ],
+                0.00135,
+                brass,
+                bezier=True,
+            )
+            for y in (0.010, 0.014, 0.019):
+                cyl(s * 0.071, y, 0.0358, 0.00184, 0.0014, aged, front, n=16)
+            tube(
+                [
+                    (s * 0.076, 0.106, 0.030),
+                    (s * 0.077, 0.122, 0.028),
+                    (s * 0.075, 0.139, 0.017),
+                    (s * 0.069, 0.15, 0.005),
+                    (s * 0.066, 0.155, 0.0022),
+                ],
+                0.00254,
+                tortoise,
+                bezier=True,
+            )
+            ball(s * 0.066, 0.155, 0.0023, 0.0028, 0.003, 0.0023, tortoise, n=12)
+
+
 def stationery():
     wax = material("Vermilion wax", "a32213", 0.37, speckle=54, coat=0.21)
     # Large letter on top of a partly completed cargo manifest.
@@ -312,7 +410,7 @@ def stationery():
             ring(0, 0, 0.003, 0.02, 0.0018, wax)
             text("A", 0, 0, 0.004, 0.032, wax, "Serif-Bold", (0, 0, 0), depth=0.0014)
     # Fountain pen, tilted across the blotter.
-    with group((0.255, 1.236, 0.817), rot=(0, pi / 2, 1.183)):
+    with item("pen"), group((0.255, 1.236, 0.817), rot=(0, pi / 2, 1.183)):
         lathe(
             0,
             0,
@@ -343,7 +441,7 @@ def stationery():
             bezier=True,
         )
     # Heavy glass inkwell, brass cap.
-    with group((-0.392, 1.625, 0.8), rot=(0, 0, 0.107)):
+    with item("inkwell"), group((-0.392, 1.636, 0.8), rot=(0, 0, 0.107)):
         box(0, 0, 0.011, 0.178, 0.149, 0.022, ebony, 0.009)
         box(0, 0, 0.026, 0.152, 0.133, 0.012, brass, 0.005)
         box(0, 0, 0.063, 0.101, 0.101, 0.071, black, 0.016)
@@ -356,24 +454,10 @@ def stationery():
             [(0.04, 0), (0.041, 0.006), (0.032, 0.01), (0.015, 0.014), (0.008, 0.023), (0, 0.027)],
             brass,
         )
-    # Wire spectacles.
-    with group((-0.327, 1.357, 0.817), rot=(0, 0, 0.19)):
-        for side in [-1, 1]:
-            ring(side * 0.05, 0, 0, 0.041, 0.0019, gold, n=36)
-            tube(
-                [
-                    (side * 0.09, 0, 0),
-                    (side * 0.098, 0.012, 0.001),
-                    (side * 0.095, 0.138, -0.002),
-                    (side * 0.086, 0.174, -0.005),
-                ],
-                0.0022,
-                aged,
-                bezier=True,
-            )
-        tube([(-0.009, 0, 0), (0, 0.007, 0.004), (0.009, 0, 0)], 0.002, brass, bezier=True)
-    with item("stamp"):
+    spectacles()
+    with item("daybooks"):
         top = 0.80 + ledgers(0.431, 1.689, 0.80, 3, 1.03)
+    with item("stamp"):
         # Ink stamp.
         with group((0.467, 1.7, top), rot=(0, 0, -0.13)):
             lathe(
@@ -395,97 +479,30 @@ def stationery():
             )
 
 
-def telephone():
-    bakelite = material("Bakelite", "171414", 0.21, 0.08, coat=0.47)
-    cord = material("Braided wire", "211d18", 0.73, micro=490)
-    with group((0.784, 1.398, 0.8), rot=(0, 0, -0.39)):
-        box(0, 0, 0.018, 0.334, 0.331, 0.036, bakelite, 0.017)
-        box(0, 0, 0.05, 0.307, 0.297, 0.061, bakelite, 0.026)
-        # Faceted sloping base of a GPO style telephone.
-        pts = []
-        polygons = []
-        body = [(-0.144, 0.042), (-0.144, 0.074), (0.038, 0.226), (0.127, 0.226), (0.145, 0.058)]
-        for x in [-0.142, 0.142]:
-            for y, z in body:
-                w = 1 - max(0, z - 0.072) * 1.07
-                pts.append((x * w, y, z))
-        polygons.append(tuple(range(5)))
-        polygons.append(tuple(range(9, 4, -1)))
-        for i in range(5):
-            j = (i + 1) % 5
-            polygons.append((i, j, j + 5, i + 5))
-        body = mesh("Telephone", pts, polygons, bakelite)
-        bevel = body.modifiers.new("Moulded edges", "BEVEL")
-        bevel.width = 0.018
-        bevel.segments = 5
-        with group((0, -0.055, 0.155), rot=(0.692, 0, 0)):
-            cyl(0, 0, 0, 0.109, 0.026, bakelite, n=64)
-            cyl(0, 0, 0.014, 0.091, 0.006, ivory, n=64)
-            cyl(0, 0, 0.021, 0.101, 0.009, black, n=64)
-            for r in [0.096, 0.056, 0.047]:
-                ring(0, 0, 0.026, r, 0.002, brass)
-            cyl(0, 0, 0.027, 0.04, 0.005, paper)
-            text("LON", 0, 0.008, 0.031, 0.016, ink, "Sans-Bold", (0, 0, 0))
-            text("2038", 0, -0.007, 0.031, 0.015, ink, "Serif-Bold", (0, 0, 0))
-            for i in range(10):
-                a = 0.22 + 0.522 * i
-                x, y = 0.076 * cos(a), 0.076 * sin(a)
-                cyl(x, y, 0.026, 0.014, 0.002, bronze, n=24)
-                cyl(x, y, 0.027, 0.011, 0.002, ivory, n=24)
-                text(str((i + 1) % 10), x, y, 0.029, 0.015, ink, "Sans-Bold", (0, 0, 0))
-                ring(x, y, 0.028, 0.014, 0.0015, aged, n=24)
-            box(0.071, -0.063, 0.039, 0.041, 0.017, 0.01, steel, rot=(0, 0, -0.41))
-        for s in [-1, 1]:
-            for y in [0.043, 0.117]:
-                box(s * 0.09, y, 0.231, 0.043, 0.036, 0.092, bakelite, 0.014)
-            with group((s * 0.167, 0.08, 0.268), rot=(0, -s * 0.34, 0)):
-                lathe(
-                    0,
-                    0,
-                    -0.062,
-                    [
-                        (0, 0),
-                        (0.06, 0),
-                        (0.062, 0.007),
-                        (0.062, 0.016),
-                        (0.051, 0.021),
-                        (0.043, 0.047),
-                        (0.041, 0.076),
-                        (0.034, 0.096),
-                        (0.02, 0.102),
-                        (0, 0.103),
-                    ],
-                    bakelite,
-                    n=48,
-                )
-                ring(0, 0, -0.051, 0.061, 0.0014, aged)
-        box(0, 0.081, 0.262, 0.309, 0.055, 0.044, bakelite, 0.016)
-        box(0, 0.081, 0.279, 0.287, 0.047, 0.023, bakelite, 0.01)
-        tube(
-            [
-                (-0.171, 0.103, 0.229),
-                (-0.216, 0.12, 0.198),
-                (-0.225, 0.131, 0.048),
-                (-0.214, 0.047, 0.008),
-                (-0.199, -0.112, 0.008),
-                (-0.257, -0.165, 0.006),
-                (-0.311, -0.119, 0.006),
-                (-0.225, 0.093, 0.006),
-                (-0.134, 0.216, 0.007),
-                (0.173, 0.198, 0.01),
-                (0.168, 0.106, 0.038),
-            ],
-            0.005,
-            cord,
-            bezier=True,
-        )
-
-
 def chair():
     with group((0, 1.731, 0), rot=(0, 0, -0.045)):
         box(0, 0, 0.45, 0.68, 0.64, 0.093, ebony, 0.014)
         box(0, 0, 0.535, 0.65, 0.61, 0.127, hide, 0.061)
         for s in [-1, 1]:
+            for y in (-0.249, 0.237):
+                lathe(
+                    s * 0.303,
+                    y,
+                    0.488,
+                    [
+                        (0.023, 0),
+                        (0.029, 0.03),
+                        (0.027, 0.043),
+                        (0.015, 0.092),
+                        (0.019, 0.128),
+                        (0.031, 0.157),
+                        (0.026, 0.186),
+                        (0.025, 0.209),
+                    ],
+                    ebony,
+                    n=24,
+                )
+                ring(s * 0.303, y, 0.64, 0.029, 0.002, brass)
             box(s * 0.321, 0.006, 0.72, 0.082, 0.665, 0.073, hide, 0.033)
             for j in [-1, 1]:
                 cyl(0.272 * s, 0.237 * j, 0.237, 0.034, 0.47, bronze)
@@ -521,6 +538,11 @@ def chair():
                 True,
             )
             tube(back[cols + 1 :], 0.009, ebony)
+            # A covered welt closes the top seam on the rear of the backrest.
+            rim = []
+            for i in range(cols + 1):
+                rim.extend([pts[-cols - 1 + i], back[cols + 1 + i]])
+            mesh("Top welt", rim, [(a, a + 2, a + 3, a + 1) for a in range(0, 2 * cols, 2)], hide, True)
             for i in range(1, 8):
                 for j in range(1, 6):
                     if (i + j) % 2:
@@ -561,26 +583,30 @@ def cup():
     porcelain = material("Bone china", "e5dbc1", 0.21, coat=0.37)
     coffee = material("Cold coffee", "281203", 0.13)
     with group((-0.849, 1.136, 0.8), rot=(0, 0, -0.31)):
-        lathe(
-            0,
-            0,
-            0.002,
-            [
-                (0, 0),
-                (0.045, 0),
-                (0.049, 0.003),
-                (0.082, 0.011),
-                (0.097, 0.024),
-                (0.097, 0.027),
-                (0.093, 0.027),
-                (0.077, 0.017),
-                (0.05, 0.009),
-                (0, 0.009),
-            ],
-            porcelain,
-            n=52,
-        )
-        ring(0, 0, 0.026, 0.095, 0.0013, brass)
+        with item("saucer"):
+            lathe(
+                0,
+                0,
+                0.002,
+                [
+                    (0, 0),
+                    (0.045, 0),
+                    (0.049, 0.003),
+                    (0.082, 0.011),
+                    (0.097, 0.024),
+                    (0.097, 0.027),
+                    (0.093, 0.027),
+                    (0.077, 0.017),
+                    (0.05, 0.009),
+                    (0, 0.009),
+                ],
+                porcelain,
+                n=52,
+            )
+            ring(0, 0, 0.026, 0.095, 0.0013, brass)
+            cobalt = material("Cobalt glaze", "173559", 0.22, coat=0.45)
+            ring(0, 0, 0.0192, 0.077, 0.001, cobalt)
+            ring(0, 0, 0.0175, 0.071, 0.0006, cobalt)
         lathe(
             0,
             0,
@@ -611,5 +637,11 @@ def cup():
             porcelain,
             bezier=True,
         )
+        ring(0, 0, 0.079, 0.0587, 0.0014, cobalt)
+        for i in range(12):
+            a = tau * i / 12
+            with group((0.057 * cos(a), 0.057 * sin(a), 0.066), rot=(0, 0, a)):
+                for k in [-1, 1]:
+                    ball(0, k * 0.003, 0, 0.001, 0.0021, 0.004, cobalt, (k * 0.67, 0, 0), 10)
         cyl(0, 0, 0.067, 0.054, 0.003, coffee, n=48)
         ring(0, 0, 0.068, 0.052, 0.0009, hide)

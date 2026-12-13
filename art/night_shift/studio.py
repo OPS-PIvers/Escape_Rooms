@@ -19,6 +19,22 @@ ROOT = Path(__file__).resolve().parent
 # Cycles render and the walkable mesh share the same scale and layout.
 portable = False
 piece = "building"
+# Preserve small-radius bevels on objects that can be examined in the hand.
+fine = {
+    "phone",
+    "receiver",
+    "spectacles",
+    "lenses",
+    "pen",
+    "inkwell",
+    "stamp",
+    "cup",
+    "saucer",
+    "lamp",
+    "winder",
+    "gate-key",
+    "office-key",
+}
 rng = Random(9239)
 R = rng.uniform
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -272,17 +288,17 @@ def plane(pos, w, h, mat, uv=(0, 0, 1, 1), rot=(pi / 2, 0, 0)):
 
 
 @lru_cache(None)
-def block(w, d, h, m, bevel, variant):
+def block(w, d, h, m, bevel, variant, detailed):
     geo = data.meshes.new(m.name)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts[:])
-    if bevel and (not portable or (bevel > 0.003 and min(w, d, h) > 0.009)):
+    if bevel and (detailed or (bevel > 0.003 and min(w, d, h) > 0.009)):
         bmesh.ops.bevel(
             bm,
             geom=bm.edges[:],
             offset=min(bevel, min(w, d, h) * 0.45),
-            segments=1 if portable else 3 if bevel > 0.003 else 2,
+            segments=(3 if bevel > 0.003 else 2) if detailed else 1,
             affect="EDGES",
             profile=0.5,
         )
@@ -311,7 +327,7 @@ def block(w, d, h, m, bevel, variant):
 
 def box(x, y, z, w, d, h, m, b=0.002, rot=(0, 0, 0)):
     variant = rng.randrange(8) if m in woods else 0
-    return obj(m.name, block(w, d, h, m, b, variant), (x, y, z), rot)
+    return obj(m.name, block(w, d, h, m, b, variant, not portable or piece in fine), (x, y, z), rot)
 
 
 @lru_cache(None)
@@ -345,14 +361,17 @@ def turned(profile, m, n, span):
 def lathe(x, y, z, profile, m, n=40, rot=(0, 0, 0), span=tau):
     if portable:
         r = max(a for a, _ in profile)
-        n = min(n, 8 if r < 0.01 else 12 if r < 0.03 else 18 if r < 0.07 else 32)
+        if piece in fine:
+            n = min(n, 12 if r < 0.003 else 24 if r < 0.014 else 48 if r < 0.04 else 72)
+        else:
+            n = min(n, 8 if r < 0.01 else 12 if r < 0.03 else 18 if r < 0.07 else 32)
     return obj(m.name, turned(tuple(profile), m, n, span), (x, y, z), rot)
 
 
 def cyl(x, y, z, r, h, m, rot=(0, 0, 0), b=0.0008, n=32):
     v = min(b, h * 0.34, r * 0.3)
     a = h * 0.5
-    if portable and b < 0.002:
+    if portable and b < 0.002 and (piece not in fine or r < 0.005):
         return lathe(x, y, z, [(0, -a), (r, -a), (r, a), (0, a)], m, n, rot)
     return lathe(x, y, z, [(0, -a), (r - v, -a), (r, -a + v), (r, a - v), (r - v, a), (0, a)], m, n, rot)
 
@@ -368,9 +387,9 @@ def ball(x, y, z, w, d, h, m, rot=(0, 0, 0), n=24):
 def tube(points, r, m, closed=False, bezier=False, res=2):
     path = data.curves.new(m.name, "CURVE")
     path.dimensions = "3D"
-    path.resolution_u = 3 if portable else 6
+    path.resolution_u = 3 if portable and piece not in fine else 6
     path.bevel_depth = r
-    path.bevel_resolution = 0 if portable else res
+    path.bevel_resolution = (res if piece in fine else 0) if portable else res
     path.use_fill_caps = True
     s = path.splines.new("BEZIER" if bezier else "POLY")
     if bezier:
@@ -388,7 +407,7 @@ def tube(points, r, m, closed=False, bezier=False, res=2):
 
 
 def ring(x, y, z, r, minor, m, rot=(0, 0, 0), n=48):
-    count = 5 if portable else 10
+    count = (7 if piece in fine else 5) if portable else 10
     profile = [
         (r + minor * cos(i * tau / count), minor * sin(i * tau / count)) for i in range(count + 1)
     ]

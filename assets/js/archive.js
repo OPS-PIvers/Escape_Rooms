@@ -536,6 +536,7 @@ function interact(name, p) {
       case "winder":
         take(name);
         break;
+      case "receiver":
       case "phone":
         puzzles.phone();
         break;
@@ -655,14 +656,27 @@ function interact(name, p) {
       case "cabinet":
         toast("Brass plates give a range of file numbers.");
         break;
+      case "saucer":
       case "cup":
         toast("The coffee is still warm.");
         break;
       case "stamp":
         toast("A rubber stamp. PAID IN FULL.");
         break;
-      case "stationery":
-        toast("Spectacles and a cracked fountain pen.");
+      case "daybooks":
+        toast("Three daybooks. The November pages have been cut away.");
+        break;
+      case "inkwell":
+        toast("A ring of blue ink has dried around the stopper.");
+        break;
+      case "pen":
+        toast("A cracked fountain pen. There’s still ink on the clip.");
+        break;
+      case "spectacles":
+      case "lenses":
+        toast(
+          "Gold-rimmed reading glasses. One lens is much thicker than the other.",
+        );
         break;
       case "parcels":
         toast("Customs declarations, tied in bundles by year.");
