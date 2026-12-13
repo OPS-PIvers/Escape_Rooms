@@ -473,7 +473,7 @@ function interact(name, p) {
       // also lets you browse a pulled tray. Its handle closes it.
       if (p.y > centre + 0.012) return puzzles.cards(first);
     }
-    if (closing && name === "desk-1-0" && p.z < -0.698 && !has("winder")) {
+    if (closing && name === "desk-1-0" && p.z > -1.64 && !has("winder")) {
       take("winder");
       return;
     }
@@ -508,7 +508,7 @@ function interact(name, p) {
     switch (name) {
       case "desk":
         toast(
-          "A deep mahogany desk. The drawers are worn smooth around their handles.",
+          "A walnut pedestal desk. The carpet is worn through on the window side.",
         );
         break;
       case "lamp":

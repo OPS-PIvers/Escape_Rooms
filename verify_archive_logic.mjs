@@ -102,22 +102,36 @@ test("closed doors stop long strides, open doors allow travel both ways", () => 
   pose.gate = 1;
   walk(p, 0, 13, pose, []);
   assert.ok(p.z > 14 && p.z < 14.5);
-  walk(p, 0, -15, pose, []);
-  assert.ok(p.z > -0.75 && p.z < -0.65);
+  walk(p, 0, -16, pose, []);
+  assert.ok(p.z > -0.17 && p.z < -0.16);
 });
 
 test("drawer collision follows the extended furniture", () => {
   const pose = { office: 0, gate: 0, safe: 0 };
-  const desk = { x: 0.82, z: 0.3 };
-  walk(desk, 0, -1.5, pose, [["desk-1-0", 1]]);
-  assert.ok(desk.z > -0.4);
-  walk(desk, 0, -1, pose, []);
-  assert.ok(desk.z < -0.65);
+  const desk = { x: -0.82, z: -2.4 };
+  walk(desk, 0, 1.5, pose, [["desk-1-0", 1]]);
+  assert.ok(desk.z < -1.92);
+  walk(desk, 0, 1, pose, []);
+  assert.ok(desk.z > -1.6);
   const file = { x: -1.4, z: 0 };
   walk(file, -2, 0, pose, [["file-100", 1]]);
   assert.ok(file.x > -1.7);
   walk(file, -2, 0, pose, []);
   assert.ok(file.x < -2);
+});
+
+test("the chair and extended drawers leave a continuous window aisle", () => {
+  const pose = { office: 0, gate: 0, safe: 0 };
+  const drawers = [
+    ["desk-0-2", 1],
+    ["desk-1-0", 1],
+  ];
+  const p = { x: -1.49, z: 0.26 };
+  walk(p, 0, -2.66, pose, drawers);
+  walk(p, 2.98, 0, pose, drawers);
+  assert.ok(Math.abs(p.x - 1.49) < 1e-5 && Math.abs(p.z + 2.4) < 1e-5);
+  walk(p, 0, 2.66, pose, drawers);
+  assert.ok(Math.abs(p.z - 0.26) < 1e-5);
 });
 
 test("the survey station requires both alignment and a low viewpoint", () => {

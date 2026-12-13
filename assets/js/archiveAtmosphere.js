@@ -75,8 +75,14 @@ function coffee(wall, seconds) {
      }`,
     }),
   );
-  vapor.position.set(-0.849, 0.994, -1.136);
-  vapor.rotation.y = Math.atan2(0.849, 1.136);
+  vapor.position.set(0.849, 0.994, -1.167);
+  vapor.onBeforeRender = (_, __, camera) => {
+    vapor.rotation.y = Math.atan2(
+      camera.position.x - vapor.position.x,
+      camera.position.z - vapor.position.z,
+    );
+    vapor.updateMatrixWorld();
+  };
   wall.add(vapor);
 }
 function glowTexture() {
@@ -143,7 +149,7 @@ export function atmosphere(scene, desk) {
     scene.add(wall);
     for (let side of [-1, 1]) halo(wall, x * side, y, -2.845, 0.88, 1.1, 0.28);
   }
-  const bank = halo(scene, -0.67, 1.138, -1.432, 0.744, 0.417, 0.29);
+  const bank = halo(scene, 0.671, 1.138, -0.866, 0.744, 0.417, 0.29);
   halo(scene, 2.165, 1.415, 2.52, 0.94, 0.95, 0.19);
   // Motes are in room space and drift only within the pools of light.
   const geometry = new T.BufferGeometry();

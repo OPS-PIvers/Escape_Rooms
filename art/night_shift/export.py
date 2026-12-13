@@ -16,6 +16,7 @@ from time import monotonic
 
 import bpy
 import numpy as np
+from desk import DESK_OFFSET
 from playable import build
 from studio import shader
 
@@ -267,10 +268,10 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
             tri.append(faces + cursor)
         points = v[:, :6].copy()
         if name.startswith("desk-"):
-            points[points[:, 1] > 1.044, 1] -= 0.356
+            points[points[:, 1] < DESK_OFFSET - 1.044, 1] += 0.39
         if name in ("winder", "passes", "telegram", "receipt", "spools", "repair"):
             # Use the pool of light just outside the front rail for paper.
-            points[:, 1] -= 0.531
+            points[:, 1] += 0.531
         if name.startswith("cards-"):
             points[:, 0] += 0.398
         if name == "office-key":

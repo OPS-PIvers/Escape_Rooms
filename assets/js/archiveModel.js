@@ -176,7 +176,7 @@ void main(){
     s=reflection(r,gloss)*(.52+.48*min(light,vec3(1.6)));
     s+=vec3(1.,.78,.4)*(5.8*spec(v,n,vec3(.0,2.61,0.),shine)+
       2.1*spec(v,n,vec3(sign(at.x)*2.68,2.29,sign(at.z)*1.3),shine)+
-      1.6*lamp*spec(v,n,vec3(-.67,1.105,-1.41),shine));
+      1.6*lamp*spec(v,n,vec3(.671,1.105,-.866),shine));
     s+=vec3(.38,.61,1.)*3.1*spec(v,n,vec3(.07,2.25,-2.975),shine*.42);
     }
     c=c*(1.-metal*.87)+s*base;
@@ -195,7 +195,7 @@ void main(){
      float glow=coat.w*(kind>4.5?lamp:1.);
      c+=albedo*glow;
      if(kind>4.5&&kind<5.5){
-       float inner=1.-smoothstep(.14,.206,abs(at.x+.67));
+       float inner=1.-smoothstep(.14,.206,abs(at.x-.671));
        c+=mix(vec3(.002,.022,.009),vec3(.002,.235,.074)*(.59+.41*inner),lamp);
      }
   }

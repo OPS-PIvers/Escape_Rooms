@@ -618,18 +618,32 @@ dialog.journal {
       #0605053d
     );
 }
+body:not(.menu) .glass {
+  display: none;
+}
 #hud {
   pointer-events: none;
   z-index: 1;
 }
 nav {
   position: absolute;
+  transition: opacity 0.2s;
   display: flex;
   align-items: center;
   gap: 9px;
   right: max(26px, env(safe-area-inset-right));
   top: max(24px, env(safe-area-inset-top));
   pointer-events: auto;
+}
+#hud.moving nav:not(:hover):not(:focus-within) {
+  opacity: 0.22;
+}
+#hud.moving #toast {
+  opacity: 0;
+}
+#hud.moving #touch-use,
+#hud.moving #pad {
+  opacity: 0.55;
 }
 nav button[aria-pressed="true"] {
   background: #cfa25e;

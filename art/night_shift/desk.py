@@ -1,4 +1,4 @@
-"""The partner desk and personal objects seen from the player's chair."""
+"""The director's desk, modelled from the seated writer's point of view."""
 
 from room import ledgers, trim
 from studio import (
@@ -40,6 +40,45 @@ from studio import (
     tube,
     wood,
 )
+
+# Author drawer fronts, paper, typography and the lamp in a common frame.
+# In the room the director sits with their back to the window, facing the door.
+DESK_OFFSET = 2.303
+
+
+def writers_side():
+    return group((0, DESK_OFFSET, 0), rot=(0, 0, pi))
+
+
+def panelling():
+    """Raised and fielded panels on the visitor side of the desk."""
+    box(0, 1.807, 0.433, 1.145, 0.07, 0.466, ebony, 0.009)
+    for x, w, h, z in [
+        (0, 1.045, 0.433, 0.436),
+        (-0.82, 0.484, 0.497, 0.384),
+        (0.82, 0.484, 0.497, 0.384),
+    ]:
+        y = 1.844 if x == 0 else 1.887
+        trim(x, y, z, w, h, 0.034, 0.029, wood)
+        trim(x, y + 0.008, z, w - 0.058, h - 0.058, 0.006, 0.016, aged)
+        trim(x, y + 0.002, z, w - 0.069, h - 0.069, 0.012, 0.011, ebony)
+        box(x, y + 0.003, z, w - 0.098, 0.025, h - 0.098, flame, 0.012)
+        trim(x, y + 0.016, z, w - 0.127, h - 0.127, 0.003, 0.002, aged)
+        if x:
+            for side in (-1, 1):
+                for end in (1.077, 1.827):
+                    lathe(
+                        x + side * 0.201,
+                        end,
+                        0,
+                        [(0, 0), (0.047, 0), (0.058, 0.01), (0.06, 0.034), (0.05, 0.049), (0, 0.052)],
+                        ebony,
+                        n=24,
+                    )
+    # Twin brass stringing, with a carved apron below the writing surface.
+    for z in (0.679, 0.714):
+        box(0, 1.903, z, 2.256, 0.009, 0.004, aged)
+    box(0, 1.851, 0.207, 1.082, 0.046, 0.034, wood, 0.007)
 
 
 def base():
@@ -443,7 +482,7 @@ def telephone():
 
 
 def chair():
-    with group((0.09, 2.305, 0), rot=(0, 0, -0.097)):
+    with group((0, 1.731, 0), rot=(0, 0, -0.045)):
         box(0, 0, 0.45, 0.68, 0.64, 0.093, ebony, 0.014)
         box(0, 0, 0.535, 0.65, 0.61, 0.127, hide, 0.061)
         for s in [-1, 1]:
@@ -468,6 +507,20 @@ def chair():
                         k = len(pts) - 1
                         faces.append((k - cols - 2, k - cols - 1, k, k - 1))
             mesh("Quilted backrest", pts, faces, hide, True)
+            # The back is visible from the aisle between the desk and window.
+            back = []
+            for row in range(2):
+                for i in range(cols + 1):
+                    x, y, z = pts[row * (len(pts) - cols - 1) + i]
+                    back.append((x, 0.014 - 0.568 * x * x, z))
+            mesh(
+                "Leather backing",
+                back,
+                [(i, i + cols + 1, i + cols + 2, i + 1) for i in range(cols)],
+                hide,
+                True,
+            )
+            tube(back[cols + 1 :], 0.009, ebony)
             for i in range(1, 8):
                 for j in range(1, 6):
                     if (i + j) % 2:
@@ -487,18 +540,20 @@ def chair():
 
 
 def furniture():
-    with item("desk"):
-        base()
-    with item("lamp"):
-        set_lit = lamp()
-    with item("stationery"):
-        stationery()
-    with item("phone"):
-        telephone()
+    with writers_side():
+        with item("desk"):
+            base()
+            panelling()
+        with item("lamp"):
+            set_lit = lamp()
+        with item("stationery"):
+            stationery()
+        with item("phone"):
+            telephone()
+        with item("cup"):
+            cup()
     with item("chair"):
         chair()
-    with item("cup"):
-        cup()
     return set_lit
 
 

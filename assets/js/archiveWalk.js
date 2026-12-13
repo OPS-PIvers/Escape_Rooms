@@ -11,8 +11,9 @@ const solid = [
   [0.807, 6.245, 1.406, 7.575],
   [-1.22, 9.99, -0.565, 10.9],
   [0.565, 9.99, 1.22, 10.9],
-  [-1.2, -1.947, 1.2, -0.898],
-  [-0.293, -2.67, 0.469, -1.929],
+  // Desk, then the tucked chair. Leave an aisle along the window.
+  [-1.2, -1.403, 1.2, -0.357],
+  [-0.38, -2.068, 0.38, -1.382],
   [-2.96, -3.19, -1.69, -2.671],
   [1.685, -3.19, 2.96, -2.673],
   [-3.21, -1.212, -2.273, 1.211],
@@ -85,8 +86,8 @@ function collisions(p, pose, drawers) {
       const z = (((Number(id.slice(5)) / 50) % 5) - 2) * -0.431;
       box(p, -2.39, z - 0.204, -2.237 + 0.391 * amount, z + 0.204);
     } else {
-      const x = id[5] === "1" ? 0.82 : -0.82;
-      box(p, x - 0.244, -1, x + 0.244, -0.931 + amount * 0.351);
+      const x = id[5] === "1" ? -0.82 : 0.82;
+      box(p, x - 0.244, -1.344 - amount * 0.39, x + 0.244, -1.28);
     }
   }
 }
@@ -100,8 +101,8 @@ export function walk(player, dx, dz, pose, drawers) {
 }
 export const startPose = () => ({
   x: 0,
-  z: 0.35,
+  z: 1.13,
   yaw: 0,
-  pitch: -0.183,
+  pitch: -0.211,
   crouch: false,
 });

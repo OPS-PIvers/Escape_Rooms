@@ -5,7 +5,7 @@ from math import pi
 import bpy
 import hall
 import studio
-from desk import furniture
+from desk import furniture, writers_side
 from quay import quay
 from records import west
 from room import architecture, trim
@@ -70,8 +70,7 @@ def slip(width, height, label, m=linen):
         )
 
 
-def clues():
-    # The trays slide in local -Y. Children stay with the tray until removed.
+def desk_clues():
     with item("telegram"), group((-0.823, 1.191, 0.501), rot=(0, 0, 0.154)):
         slip(0.261, 0.175, "HAMBURG   TEL.", paper)
     with item("desk-1-0"), group((0.797, 1.239, 0.182), rot=(0, 0, -0.07)):
@@ -96,6 +95,11 @@ def clues():
         for i in range(3):
             box(0, i * 0.032, i * 0.005, 0.208, 0.104, 0.004, paper)
         text("ARGOSY", 0, 0.071, 0.013, 0.034, ink, "Serif-Bold", (0, 0, 0))
+
+
+def clues():
+    with writers_side():
+        desk_clues()
     # This key is on the inside of the lower clock cupboard.
     with group(rot=(0, 0, -pi / 2)):
         with item("office-key"), group((1.95, 2.605, 0), rot=(0, 0, -0.34)):

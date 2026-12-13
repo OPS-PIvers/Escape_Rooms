@@ -71,7 +71,7 @@ function mount(scene, parts) {
       drawers.set(name, f);
       const drawer = parts[name];
       const inside = contents[name] || "cards-" + name.slice(5);
-      if (name.startsWith("desk-")) drawer.position.z = 0.356 * ease(f);
+      if (name.startsWith("desk-")) drawer.position.z = -0.39 * ease(f);
       else drawer.position.x = 0.398 * ease(f);
       parts[inside].visible = f > 0.025 && !s.items.includes(inside);
     }
@@ -249,6 +249,9 @@ export async function createView({
     travel = bob = walked = since = 0;
     setScale(puzzle.scale);
     animate(state, 4, 0);
+    // A returning player can have a saved position inside a repositioned
+    // pedestal. Resolve against the current set before drawing the first frame.
+    walk(player, 0, 0, pose, drawers);
     arrived = water(s, 5, 0, s.gateOpen).arrived;
     $("#crouch").setAttribute("aria-pressed", String(player.crouch));
     uniforms.torch.value = 0;
@@ -270,6 +273,7 @@ export async function createView({
     dirty = true;
   }
   function look(dx, dy) {
+    clearView();
     player.yaw += dx * (zoom ? 0.55 : 1);
     player.pitch = clamp(player.pitch - dy * (zoom ? 0.55 : 1), -1.495, 1.41);
     previewUntil = performance.now() + 138;
@@ -277,6 +281,7 @@ export async function createView({
   }
   function examine(x = innerWidth * 0.5, y = innerHeight * 0.5) {
     if (!active()) return;
+    clearView();
     orient();
     scene.updateMatrixWorld();
     ray.setFromCamera(
@@ -520,6 +525,10 @@ export async function createView({
     canvas.focus({ preventScroll: true });
   });
   const key = (...codes) => Number(codes.some((code) => keys.has(code)));
+  const basics = $("#basics");
+  function clearView() {
+    if (!basics.classList.contains("fade")) basics.classList.add("fade");
+  }
   // Account for the time held before changing the input state. A press
   // and release can both land between draws on software WebGL. Use the
   // same monotonic clock here and in the frame loop, including after a
@@ -556,6 +565,7 @@ export async function createView({
       drawers,
     );
     const distance = Math.hypot(player.x - x, player.z - z);
+    if (distance > 0.001) clearView();
     travel += distance;
     walked += distance;
     if (walked > 0.65) {
@@ -598,6 +608,7 @@ export async function createView({
     }
     arrived = river.arrived;
     const moving = updateMovement() || anim || river.moving || !!drag;
+    hud.classList.toggle("moving", !!(drag || bob > 0));
     if (moving) {
       dirty = true;
       previewUntil = performance.now() + 138;
