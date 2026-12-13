@@ -127,9 +127,18 @@ export async function createView({
   save,
 }) {
   const canvas = $("#room");
+  // Probe the GPU on a throwaway context first. Hardware gets multisampled
+  // edges; software WebGL keeps the cheaper single-sample path.
+  const software = (() => {
+    const probe = document.createElement("canvas").getContext("webgl2");
+    const info = probe?.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? probe.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|software/i.test(name);
+  })();
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: false,
+    antialias: !software,
     powerPreference: "high-performance",
   });
   const scene = new T.Scene();
@@ -141,14 +150,12 @@ export async function createView({
     26,
   );
   const gl = renderer.getContext();
-  const debug = gl.getExtension("WEBGL_debug_renderer_info");
-  const software =
-    debug &&
-    /swiftshader|llvmpipe|software/i.test(
-      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
-    );
   let low = software;
-  const model = await loadSet(scene, software);
+  const model = await loadSet(
+    scene,
+    software,
+    Math.min(16, renderer.capabilities.getMaxAnisotropy()),
+  );
   const { parts, uniforms } = model;
   const water = riverScene(scene, parts, uniforms);
   const setScale = rangeBoard(parts.sight);
