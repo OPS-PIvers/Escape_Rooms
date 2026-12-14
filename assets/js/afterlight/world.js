@@ -35,7 +35,7 @@ function storm(scene, photo) {
       }
       void main(){
         vec3 v=normalize(world-cameraPosition);
-        vec2 p=vec2(.36,.543)+vec2(atan(v.x,-v.z)*.46,asin(v.y)*.76);
+        vec2 p=vec2(.359,.604)+vec2(atan(v.x,-v.z)*.46,asin(v.y)*.76);
         vec2 q=world.xy;
         q.x-=q.y*.13;
         vec2 drip=drop(q*vec2(23.,15.),time)+drop(q*vec2(49.,36.),0.);

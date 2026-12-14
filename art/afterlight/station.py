@@ -123,7 +123,7 @@ def lamp():
             lathe(0,0,0,[(.06,-.095),(.102,-.15),(.178,-.222)],opalescent)
             ring(0,0,-.224,.18,.006,brass)
             ball(0,0,-.188,.056,.056,.069,opalescent)
-            light((0,0,-.293),5,'ffb565',.26,(0,0,-1))
+            light((0,0,-.293),9,'ffb565',.26,(0,0,-1))
         tube([(0,.14,.024),(.19,.212,.018),(.39,.197,.011),(.452,.417,.014)],.006,rubber,bezier=True)
 
 def island():
@@ -143,7 +143,7 @@ def island():
                             for dx in (-.22,.22):screw(x+dx,-.579,z,.006)
                     for x in (-1.445,1.445):box(x,-.56,.473,.05,.039,.723,ebony)
             box(0,-.565,.713,.56,.047,.22,black)
-            box(-.42,0,.922,1.66,.958,.006,mat)
+            box(-.42,0,.922,1.66,.958,.006,mat,0)
             for s in (-1,1):
                 box(-.42,s*.468,.926,1.64,.003,.001,aged)
                 box(-.42+s*.818,0,.926,.003,.938,.001,aged)
@@ -158,6 +158,7 @@ def island():
             typeface('UNPROCESSED',0,-.44,.686,.022,orange,flat)
         with group((-.714,-.018,.925),(0,0,.54)):microscope()
         with group((.905,.241,.919)):lamp()
+        light((.415,.037,1.38),5,"ffb861",.146)
         with item('brief'):clipboard(.093,-.227,.927,'K I T    R O S S',-.126)
         with item('pencil'):
             for i in range(2):
@@ -189,5 +190,9 @@ def island():
             typeface('MOTH',0,-.071,.083,.025,blue)
 
 def build():
+    from projection import projection
+    projection()
+    from instruments import walls
+    walls()
     shell()
     island()
