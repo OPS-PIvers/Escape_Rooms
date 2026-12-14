@@ -1,7 +1,9 @@
-import {bearing,causes,letters,rhythm,ending} from "./case.js";
+import {bearing,causes,letters,ending} from "./case.js";
 import {signals,paper,quote,button,row} from "./instruments.js";
 
 export const names={
+  "mov-locker":"Kit’s locker","mov-photo":"Locker photograph","mov-reel":"Master reel",
+  feed0:"Immersion bath",feed1:"Immersion bath",feed2:"Immersion bath",
   scope:"Bench microscope", bath:"Immersion bath", rack:"Witness tubes", glassware:"Calibration flasks",
   slides:"Spare slides",tasklight:"Angle lamp",brief:"For Kit Ross",pencil:"Grease pencils",
   "mov-tray":"Exposure drawer","mov-film":"Film packet",tide:"Tide recorder",rolls:"Chart rolls",
@@ -24,7 +26,7 @@ export const descriptions={
     quote("17:33. Director Vale. “We can’t pay another winter’s wages, Kit. Those two are coming off today.”")+
     "<p>The tape runs on in silence. Someone has cut away the last six minutes. In the hiss you can just make out a boat engine starting.</p>",
   keepsake:()=>paper("In the locker • 1964",`<p class="letter">An old print of a ship under sail. On the back, two lines of schoolgirl handwriting.</p><p class="hand">When we have a boat, Kit can do the sums and I’ll stand up front and point at things.</p><p class="hand">We’ll call her Moth. She’ll always come to a light.</p>`),
-  lockers:()=>"<p>Your name is still between Nell’s and Iona’s. Your locker is empty except for the little picture pinned to its door.</p>"+button("photo","Turn over the picture"),
+  lockers:()=>"<p>Your name is still between Nell’s and Iona’s. A little picture is pinned above the three wheels on your locker.</p>"+button("photo","Turn over the picture"),
   window:()=>"<p>The lighthouse vanishes between gusts. The plunger on the tide recorder below this window is still moving.</p>",
   glassware:()=>"<p>Thin coats of dye cling to the meniscus. Each flask has a different neck, but all are graduated in the same hand. These are retained standards. The matched fluids feed the three narrow tubes beside the microscope.</p>",
   rack:()=>"<p>Seven witness samples, one from every pour of pilot glass. You used to take two from the last pour and leave the spare at Nell’s place. One survives in the bath.</p>",
@@ -77,15 +79,17 @@ const endings=[
   ["A flaw in the pour","The beam brings Moth in. By breakfast all seven lenses from the pour are back on the bench. A hairline fork runs through every one. The stamp on each certificate is yours. You sign the recall with the same pen."],
   ["Point down","Moth answers your flashes and makes the channel. Nell gives up her fitter’s ticket at the hearing. She says the upper bracket had seized and she turned the mount to buy the keepers a tide. You sit beside her for the whole of it."],
   ["On the public record","Moth comes in on the last of your light. A clerk pins the strip to the public board before Vale reaches the harbour. The bridge on the test contacts is unmistakable. Two keepers go back to work on Monday. This time the trial has witnesses."],
+  ["Both sides of the tape","Moth ties up at the stone steps. In the harbour office, the clerk threads your reel. Neither of you moves when it ends. Then Nell rewinds it and puts a pencil through the hub, the way you used to do on long crossings. “We could have asked each other,” she says."],
 ];
 export function epilogue(c,s){
   const id=ending(c,s), [title,story]=endings[id];
   const wire=id===0&&s.finding!==null?(s.finding===c.cause?"The inquiry upholds your finding.":"The inquiry rejects your finding."):"";
-  const letter=s.caller===0?"I heard you on the set and for a second we were back in the kitchen, fighting over the dial. Bring your coat on Sunday. We’re going for a walk.":"Iona told me you stayed on the line with her. She was frightened and she’ll never say so. Thank you for doing that.";
+  const letter=id===6?"There’s a space beside my name on the new crossing book. I’ve left it blank until you can sign it yourself. No more messages through other people.":s.caller===0?"I heard you on the set and for a second we were back in the kitchen, fighting over the dial. Bring your coat on Sunday. We’re going for a walk.":"Iona told me you stayed on the line with her. She was frightened and she’ll never say so. Thank you for doing that.";
+  const detail=id===6?["All seven lenses go back to the works. You sign the recall together.","Nell testifies about the inverted mount. You testify about the pressure to sail. Her ticket is suspended for a month, then restored.","The trial circuit is sealed for the inquiry. Two keepers are reinstated."][c.cause]:s.attach?"The master is heard at the inquiry.":"";
   const secret=s.seen.includes("keepsake")?"You can still do the sums. I’ll stand up front and point.":"I’ve left a key under the blue pot.";
-  return [title,`<p>${story} ${wire}</p>`+
+  return [title,`<p>${story} ${wire} ${detail}</p>`+
     paper("Postmarked Stornoway • 24 November",`<p class="hand">Kit,<br>${letter} ${secret}<br>— Nell</p>`)+
     (s.seen.includes("tape")?"<aside>The two keepers request a copy of your original recorded objection. You make them one each.</aside>":"")+
-    `<div class="line micro">Ending ${id+1} of 6 · ${s.signal==="bell"?"Recall":"Pilot beam"}</div>
+    `<div class="line micro">Ending ${id+1} of 7 · ${s.signal==="bell"?"Recall":"Pilot beam"}</div>
     <aside>${s.finding===null?"No report":causes[s.finding]} · ${s.caller===0?"Moth":"Tower"} line · ${Math.floor(s.elapsed/60)} min on watch · ${Object.values(s.hints).reduce((n,v)=>v+n,0)} hints</aside>`];
 }

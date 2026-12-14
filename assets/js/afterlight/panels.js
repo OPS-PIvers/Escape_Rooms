@@ -1,13 +1,14 @@
+import {photo,readings,photometer,safe,master} from "./witness.js";
 import {telescope,signals,board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
 import {call,contact,descriptions,names,epilogue} from "./story.js";
 import {partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
 import {clamp} from "./walk.js";
 
 const $=id=>document.getElementById(id);
-const topics={bath:"Match the immersion fluid",scope:"Read the glass",index:"Find the reference lens",optics:"Release Projection",radio:"Reach the boat",telescope:"Find Moth in the survey telescope",signal:"Send a light or call a tow",film:"Investigate the control film",outside:"Take the watch outside"};
+const topics={locker:"Recover the master tape",bath:"Match the immersion fluid",scope:"Read the glass",index:"Find the reference lens",optics:"Release Projection",radio:"Reach the boat",telescope:"Find Moth in the survey telescope",signal:"Send a light or call a tow",film:"Investigate the control film",outside:"Take the watch outside"};
 const closeButton=button("close","Put away");
 const menu='<a href="index.html">All rooms</a>';
-const pack=s=>[s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
+const pack=s=>[s.reel&&!s.played?"Master reel":null,s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
 const label=k=>names[k]||k;
 const seenIds=["brief","notice","index","tide","schedule","chart","service","tape","keepsake"];
 export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
@@ -63,6 +64,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     const list=[main];
     if(s.caller===null&&main!=="radio")list.push("radio");
     if(!s.signal&&!s.developed)list.push("film");
+    if(!s.signal&&!s.played&&(s.seen.includes("keepsake")||s.scans.length||s.seen.includes("tape")))list.push("locker");
     if(!list.includes(topic))topic=main;
     const tabs=`<div class="tabs">${["Record","Evidence","Notes","Hints"].map(t=>button("tab:"+t,t,"",`aria-pressed="${page===t}"`)).join("")}</div>`;
     let body="";
@@ -82,6 +84,9 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     }else if(page==="Evidence"){
       const entries=[];
       if(s.caller!==null)entries.push(["Distress call",call(c,s).split('<div class="controls">')[0]]);
+      if(s.played)entries.push(["Master recording",master(s)]);
+      if(s.seen.includes("keepsake"))entries.push(["Locker slip",photo(c)]);
+      if(s.scans.length)entries.push(["Photometry",readings(c,s)]);
       if(s.read)entries.push(["Microscope",slideNote()]);
       if(s.developed)entries.push(["Control film",contact(c)]);
       for(const k of seenIds.filter(k=>s.seen.includes(k))){
@@ -113,6 +118,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     else if(!s.developed||!s.seen.includes("service"))content="<p>A finding needs a control print and the maintenance sheet from the Photometry worktop.</p>";
     else content=`<p>The report goes to the harbour office with your name on it when you signal. You can revise it until then.</p>
       <div class="stack">${[...causes,"Withhold report"].map((t,i)=>button("finding:"+i,t,"",`aria-pressed="${(s.finding??3)===i}"`)).join("")}</div>
+      ${s.played?button("attach",s.attach?"Remove tape from report":"Attach the master recording"):""}
       <details><summary>Evidence · control print</summary>${contact(c)}</details>
       <details><summary>Service sheet</summary>${descriptions.service()}</details>`;
     show("report","Public wire",content,"Projection  /  Report");
@@ -128,7 +134,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     const beam=kind==="beam";
     show("confirm",beam?"Send the beam?":"Call the tow?",
       (beam?`<p>Reply accepted. A beam to ${sectorName(s.sector)} will guide Moth and the two keepers through the reef.</p>`:"<p>The launch can take all three people aboard, but the boat will have to be abandoned. The pilot light will shut down.</p>")+
-      `<p>${s.finding===null?"No report will go out. To file one, use the negative reader and the public wire first.":"You will file <b>"+causes[s.finding]+"</b> under your name."}</p>
+      `<p>${s.finding===null?"No report will go out. To file one, use the negative reader and the public wire first.":"You will file <b>"+causes[s.finding]+"</b> under your name."} ${s.attach?"The uncut tape will become public.":""}</p>
       <p class="quiet">This discharges the relay, releases the gallery door and commits both decisions.</p>
       ${primary("send:"+kind,beam?"Transmit light & release door":"Ring bell & release door")}`,
       "Final transmission",button("close","Keep investigating"),false);
@@ -143,7 +149,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     show("end",title,body,"Afterlight  /  Watch complete",menu+primary("new","Play a new watch"),false);
   }
   function open(id){
-    const k=id==="negative"?"viewer":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
+    const k=id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"?"viewer":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
     if(k==="pause")return pause();
     if(k==="end")return end();
     if(k==="journal")return journal();
@@ -166,6 +172,11 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       drawer=letters.indexOf(k.at(-1));s.drawer=drawer;audio.play("drawer");
       return drawerPanel();
     }
+    if(k==="mov-reel"){
+      if(!s.locker)return;
+      s.reel=true;audio.play("drawer");
+      return show(k,"Master reel","<p>A label is pasted over an old date. You recognise the handwriting. Thread the reel on the recorder beside the receiver.</p>");
+    }
     if(k==="mov-film"){
       if(s.tray&&!s.film){s.film=true;audio.play("paper");}
       return show(k,"Control film","<p>A black envelope, still sealed. Nell’s handwriting.</p>"+quote("“All three exposures. Print them in Projection. Don’t let him talk you into blaming the weather.”"));
@@ -176,6 +187,10 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     if(k==="cabinet")return show(k,"Reference cabinet","<p>The six drawers are indexed in the open book directly below them. Pull a drawer by its brass plate.</p>");
     record(k);
     const special={
+      lockers:()=>safe(c,s),keepsake:()=>descriptions.keepsake()+photo(c),
+      tape:()=>s.reel?master(s):descriptions.tape()+"<aside>The master copy may still be in Kit’s locker.</aside>",
+      rack:()=>photometer(c,s),
+      tasklight:()=>"<p>The red switch controls the light on the worktop.</p>"+button("lamp",s.lamp?"Switch off":"Switch on"),
       telescope:()=>s.signal?"<p>The boat is out of the telescope’s field. From the gallery you can see the harbour approach.</p>":telescope(c,s),
       bath:()=>bath(c,s),scope:()=>scope(c,s),index:()=>indexBook(c,s),optics:()=>board(c,s),
       tide:()=>tide(c),schedule:()=>schedule(c),chart:()=>chart(c,s.caller),
@@ -200,6 +215,21 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     if(op==="hint"){s.hints[topic]=(s.hints[topic]||0)+1;return journal()}
     if(op==="motion"){s.reduced=!s.reduced;return pause()}
     if(op==="photo")return open("keepsake");
+    if(op==="lamp"){s.lamp=!s.lamp;return refresh()}
+    if(op==="scan"){
+      s.scans=s.scans.filter(v=>v!==i).concat(i);
+      audio.play("drop");return refresh("Transmission saved in Evidence.");
+    }
+    if(op==="wheel"){s.wheels[i]=s.wheels[i]%7+1;return refresh()}
+    if(op==="unlock"){
+      if(!equal(s.wheels,c.lock))return error("The handle catches. Match each row on the slip to one tube.");
+      s.locker=true;audio.play("drawer");close();return toast("Middle locker open · Take the reel.");
+    }
+    if(op==="play"){s.played=true;audio.play("drawer");return refresh()}
+    if(op==="attach"){
+      if(s.finding===null)return error("Select a finding first.");
+      s.attach=!s.attach;return wire();
+    }
     if(op==="restart")return show("restart","Replace this watch?","<p>This clears your notes and position and generates new evidence. Your current watch cannot be recovered.</p>"+primary("new","Start over"),"Afterlight",button("pause","Cancel"),false);
     if(op==="new")return restart();
     if(op==="pause")return pause();
@@ -257,7 +287,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       s.developed=true;good();return refresh("Contact print filed under Evidence.");
     }
     if(op==="finding"){
-      s.finding=i===3?null:i;wire();return info("Draft updated. The relay sends it with the signal.");
+      s.finding=i===3?null:i;if(s.finding===null)s.attach=false;wire();return info("Draft updated. The relay sends it with the signal.");
     }
     if(op==="sector"){s.sector=i;return refresh()}
     if(op==="short"||op==="long"){

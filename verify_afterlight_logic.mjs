@@ -16,9 +16,13 @@ for(let seed=0;seed<4096;seed++){
   for(const signal of ["beam","bell"])for(const finding of [null,0,1,2]){
     results.add(ending(c,{...s,signal,finding}));
   }
+  assert.equal(new Set(c.reads.map(r=>r.map(v=>v>=50).join())).size,7);
+  const recovered=c.swatches.map(pattern=>1+c.reads.findIndex(row=>row.every((v,j)=>(v>=50?"H":"L")===pattern[j])));
+  assert.deepEqual(recovered,c.lock);
+  results.add(ending(c,{...s,signal:"beam",finding:c.cause,played:true,attach:true}));
   boards.set(JSON.stringify(c.board),c.board);
 }
-assert.deepEqual([...results].sort(),[0,1,2,3,4,5]);
+assert.deepEqual([...results].sort(),[0,1,2,3,4,5,6]);
 assert.ok(boards.size>500);
 for(const board of boards.values()){
   const solutions=[];
@@ -29,7 +33,7 @@ for(const board of boards.values()){
   assert.deepEqual(solutions,[boardAnswer(board)]);
 }
 for(const raw of [null,"{","[]",'{"seed":2}'])assert.equal(restore(raw),null);
-console.log(`4,096 watches • ${boards.size} uniquely solvable boards • 6 outcomes`);
+console.log(`4,096 watches • ${boards.size} uniquely solvable boards • 7 outcomes`);
 
 import {partial,task,hints} from "./assets/js/afterlight/case.js";
 for(let seed=0;seed<2048;seed++){

@@ -154,3 +154,4 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .setting{font:1rem var(--mono);text-align:center;min-width:95px}
 .pulse{display:grid;grid-template-columns:1fr auto;gap:5px}
 .pulse b{font-size:1.26rem;white-space:pre;line-height:1.2}
+.instrument .wheel{font:bold 1.8rem var(--mono);background:linear-gradient(#152427,#5e6a65 45%,#233333 64%,#0a1414);color:#fff5dc;border-width:0 3px;border-color:#ba9550}

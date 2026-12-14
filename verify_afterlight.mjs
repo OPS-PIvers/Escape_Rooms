@@ -110,6 +110,11 @@ async function play(touch,seed){
     await inspect(0,.75,.017);
     assert.ok((await state()).tray);
     await inspect(0,.687,.24,"Control film");await close();
+    if(!touch){
+      await inspect(-.082,1.106,-.76,"Witness tubes");
+      for(let j=0;j<3;j++)await btn("scan:"+j);
+      await shot("spectra");await close();
+    }
     await walk(-.78,.81);
     await inspect(-1.075,1.196,-.803,"Immersion bath");
     await btn("match");assert.match(await p.locator("#feedback").textContent(),/bright edge/);
@@ -133,6 +138,16 @@ async function play(touch,seed){
     await walk(-2.12,1.42);
     await inspect(-3.59,1.68,1.77,"Pilot chart");await shot("chart");await close();
     if(!touch){
+      await inspect(-2.108,1.472,2.722,"Staff lockers");await btn("photo");
+      await panel("Locker photograph");await close();
+      await inspect(-2.108,1.472,2.722,"Staff lockers");
+      for(let i=0;i<3;i++)for(let n=1;n<c.lock[i];n++)await btn("wheel:"+i);
+      await btn("unlock");await tick(230);await shot("locker");
+      await inspect(-2.109,1.29,2.918,"Master reel");await close();
+      await walk(-2.07,-.39);
+      await inspect(-3.209,1.301,-1.189,"Reel recorder");await btn("play");await close();
+      assert.ok((await state()).played);
+      await walk(-2.03,1.38);
       await walk(-.08,1.4);await walk(2.046,1.412);await walk(2.04,-1.478);
       await inspect(1.933,1.532,-2.122,"Survey telescope");
       if(c.col!==1)await btn(c.col===0?"az-":"az+");
@@ -159,7 +174,7 @@ async function play(touch,seed){
     await btn("develop");await shot("film");await close();
     assert.ok((await state()).developed);
     await walk(.52,5.85);
-    await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:"+c.cause);await close();
+    await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:"+c.cause);if(!touch)await btn("attach");await close();
     if(touch){
       await walk(-.31,6.21);await inspect(-1.425,1.467,6.89,"Call the tow?");
       await btn("send:bell");
@@ -174,7 +189,7 @@ async function play(touch,seed){
     await walk(0,8.53);await tick(205);await shot("outside");
     await inspect(0,1.079,9.87,"Take the watch");
     await btn("finish");assert.ok((await state()).ended);
-    assert.equal(ending(c,await state()),touch?0:c.cause+3);
+    assert.equal(ending(c,await state()),touch?0:6);
     await shot("end");await hit(p.locator('dialog [data-act="new"]'));
     await p.waitForSelector("#start:enabled");
     assert.notEqual((await state()).seed,seed);

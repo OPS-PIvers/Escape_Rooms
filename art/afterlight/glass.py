@@ -66,6 +66,13 @@ def flask(x,y,z,h,m,frac=.35,beaker=False):
 
 def rack():
     with item('rack'),up_close():
+        # The frosted strip is switched by the three assay buttons.
+        box(-.092,.345,1.088,.542,.057,.255,iron,.009)
+        box(-.092,.311,1.119,.512,.009,.146,cream)
+        box(-.092,.159,.971,.535,.048,.084,teal,.006)
+        for i,m in enumerate((orange,blue,red)):
+            cyl(-.296+.065*i,.129,.972,.023,.025,m,front)
+        plaque('S P E C T R A',.036,.129,.972,.215,.043)
         for z in (.939,1.087):box(-.092,.218,z,.562,.119,.019,mint,.004)
         for x in (-.354,.17):box(x,.218,1.013,.017,.119,.176,silver,.004)
         for i in range(7):
@@ -105,7 +112,7 @@ def bath():
             x=(i-1)*.065
             m=[honey,rose,turquoise][i]
             with item('borosilicate'):cyl(x,0,.673,.021,.302,rim)
-            cyl(x,0,.64,.017,.207-i*.041,m)
+            with item('feed'+str(i)):cyl(x,0,.665,.017,.273,m)
             ring(x,0,.825,.023,.003,rim)
             for j in range(15):box(x,-.022,.554+j*.017,.022 if j%3==0 else .012,.001,.002,white)
             cyl(x,0,.519,.012,.034,steel)

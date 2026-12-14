@@ -39,21 +39,52 @@ def lockers():
     with item('lockers'):
         for j in range(3):
             x=(j-1)*.515
-            box(x,0,1.024,.512,.565,1.993,teal,.019)
-            box(x,-.292,1.026,.479,.041,1.93,mint,.012)
-            plaque(['N. ROSS','K. ROSS','I. HALL'][j],x,-.318,1.477,.269,.064)
-            for z in (.218,1.657):
-                for i in range(5):
-                    box(x,-.318,z+i*.042,.313,.014,.019,iron,.005)
-                    box(x,-.325,z+i*.042+.008,.322,.021,.012,teal,.005,(-.281,0,0))
-            box(x+.156,-.322,1.053,.069,.041,.217,black,.006)
-            cyl(x+.156,-.349,1.109,.022,.023,brass,front)
-            knob(x+.156,-.351,1.011,.026)
+            if j!=1:
+                box(x,0,1.024,.512,.565,1.993,teal,.019)
+            else:
+                box(0,.254,1.024,.51,.05,1.993,teal,.009)
+                for side_sign in (-1,1):
+                    box(.245*side_sign,0,1.024,.023,.563,1.993,teal,.005)
+                    for h in (.18,1.88):
+                        cyl(.241*side_sign,-.302,h,.013,.118,steel)
+                for z in (.048,.589,1.114,1.649,1.991):
+                    box(0,0,z,.478,.537,.036,teal,.005)
+                with group((0,0,.61)):
+                    for i,m in enumerate((hide,blue,wood)):
+                        box(.068,.014,.031+i*.074,.262,.276,.071,m,.004,(0,0,-.041+i*.119))
+                    jar(-.147,-.107,0,.328,bottle,'R')
+                for i in range(3):jar(-.137+.138*i,.03,1.669,.286,cream,'LS')
+                light((0,-.406,1.518),4,'ffdb9d',.119)
+                with item('mov-reel'),up_close():
+                    cyl(0,-.12,1.29,.152,.042,bronze,front)
+                    for y in (-.145,-.095):
+                        ring(0,y,1.29,.156,.012,silver,front)
+                        for n in range(5):
+                            a=n*tau/5
+                            box(.082*sin(a),y,1.29+.082*cos(a),.036,.013,.152,silver,.005,(0,a,0))
+                    cyl(0,-.151,1.29,.052,.026,iron,front)
+                    cyl(0,-.172,1.29,.021,.021,brass,front)
+                    plaque('ORIGINAL',0,-.237,1.157,.244,.05,red)
+            with item('mov-locker' if j==1 else 'lockers'):
+                box(x,-.292,1.026,.479,.041,1.93,mint,.012)
+                plaque(['N. ROSS','K. ROSS','I. HALL'][j],x,-.318,1.477,.269,.064)
+                for z in (.218,1.657):
+                    for i in range(5):
+                        box(x,-.318,z+i*.042,.313,.014,.019,iron,.005)
+                        box(x,-.325,z+i*.042+.008,.322,.021,.012,teal,.005,(-.281,0,0))
+                box(x+.156,-.322,1.053,.069,.041,.217,black,.006)
+                cyl(x+.156,-.349,1.109,.022,.023,brass,front)
+                knob(x+.156,-.351,1.011,.026)
+                if j==1:
+                    for k in range(3):
+                        cyl(-.141+k*.088,-.329,1.058,.034,.034,iron,front)
+                        ring(-.141+k*.088,-.351,1.058,.031,.004,brass,front)
+                        typeface(str(k+1),-.141+k*.088,-.35,1.058,.03)
         for x in (-.43,.37):
             box(x,0,2.148,.634,.428,.25,hide,.023)
             pull(x,-.216,2.132,.198,aged)
             for s in (-1,1):box(x+s*.208,0,2.148,.043,.436,.254,ebony)
-    with item('keepsake'):
+    with item('mov-photo'):
         with group((.047,-.329,1.266),(0,.127,0)):
             box(0,0,0,.171,.009,.215,linen)
             plane((0,-.006,.014),.151,.148,atlas,artUV['clipper'])

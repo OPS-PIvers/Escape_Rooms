@@ -26,6 +26,7 @@ your beam, but the station locks the storm exit until a signal goes out.
   the latent frames in the viewer, cross-check the maintenance sheet and file
   a finding. The failing part, operator error and management override leave
   distinct marks. A family keepsake and a recorded message add context.
+* Optional master tape → compare three photometer passes on the seven witness tubes against the slip on the locker. Use the matching tube numbers, retrieve the reel and play it at the receiver bench. The recording can accompany a signed finding.
 * Walk through the released outer door. Nothing ends on a keypad.
 
 ## Consequences (spoilers)
@@ -38,6 +39,7 @@ your beam, but the station locks the storm exit until a signal goes out.
 | Beam | Correct, equipment | Recall of the flawed glass. |
 | Beam | Correct, Nell | Testimony costs Nell her ticket. |
 | Beam | Correct, management | Public inquiry into the trial. |
+| Beam | Correct + master recording | Both sisters learn who kept them apart. |
 
 A caller-specific exchange and private discoveries carry into the final letter.
 A new watch changes the evidence, route, lenses, frequency and optical layout.

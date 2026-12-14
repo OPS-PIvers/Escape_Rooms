@@ -37,6 +37,13 @@ export function move(p,motion,dx=0,dz=0){
     p.x+=dx/steps;
     p.z+=dz/steps;
     for(const rect of staticBounds)separate(p,...rect);
+    if(motion.locker){
+      const a=motion.locker*1.51;
+      for(let k=0;k<=5;k++) {
+        const x=-2.35+.099*k*Math.cos(a),z=2.764-.099*k*Math.sin(a);
+        separate(p,x-.048,z-.04,x+.048,z+.04);
+      }
+    }
     if(motion.tray)separate(p,-.306,0,.306,.078+.388*motion.tray);
     if(motion.drawer>=0){
       const z=1.509-(motion.drawer%3-1)*.443;

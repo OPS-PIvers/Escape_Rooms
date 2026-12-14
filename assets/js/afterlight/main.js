@@ -65,6 +65,7 @@ function game(w){
     const h=w.hit(clientX/innerWidth*2-1,1-clientY/innerHeight*2);
     if(!h||!names[h.id]||h.id==="gallery")return null;
     if(h.id==="mov-film"&&!s.tray)return null;
+    if(h.id==="mov-reel"&&!s.locker)return null;
     if(h.id==="basket"&&!s.signal)return null;
     return h;
   }
@@ -84,6 +85,7 @@ function game(w){
     }
     document.querySelector('[data-act="mute"]').setAttribute("aria-label",s.muted?"Restore sound":"Mute sound");
     w.uniforms.torch.value=+s.torch;
+    w.uniforms.lamp.value=+s.lamp;
   }
   function act(action){
     if(action==="mute"){
@@ -213,7 +215,7 @@ function game(w){
     // An instrument can update its own HTML without paying for a full
     // re-render behind every keystroke. Keep physical controls live.
     if(paused){
-      const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,
+      const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,...s.mix,s.lamp,s.scans.at(-1),s.locker,s.reel,
         s.dial,s.loaded,s.aligned,s.signal,s.reduced].join(":");
       if(key!==viewKey)w.invalidate();
       viewKey=key;

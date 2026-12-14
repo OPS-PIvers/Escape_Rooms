@@ -8,4 +8,6 @@ from export import export
 from station import build
 
 quality = int(sys.argv[-1]) if '--' in sys.argv else 8
-export(Path('assets/afterlight/station.bin'), Path('/tmp/nightlight.so'), quality, build)
+target = Path("assets/afterlight/station.bin")
+export(target.with_suffix(".tmp"), Path('/tmp/nightlight.so'), quality, build)
+target.with_suffix(".tmp").replace(target)

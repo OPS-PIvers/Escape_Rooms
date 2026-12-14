@@ -148,7 +148,13 @@ export function apparatus(scene,parts,c){
   const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
     mount(parts[name],new T.BoxGeometry(.925,.07,.012),0xed6421,0,2.736,z));
   const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);
-  const motion={door:0,exit:0,tray:0,drawer:-1};
+  const motion={door:0,exit:0,tray:0,drawer:-1,locker:0};
+  // The far edge of the locker door is the hinge. Rotate the photograph
+  // around that same edge, leaving the master tape stationary on its shelf.
+  const hinge=v(-2.35,0,2.764);
+  const filters=[0xffb14e,0x81efff,0xc592ff];
+  const scanner=mount(parts.rack,new T.BoxGeometry(.506,.121,.01),0xf1ecd2,-.092,1.137,-.895);
+  const feeds=[parts.feed0,parts.feed1,parts.feed2];
   function animate(s,dt) {
     update(s);
     needle.position.z=.145-(s.dial-70)*.0086;
@@ -165,6 +171,18 @@ export function apparatus(scene,parts,c){
       parts["mov-"+name].position.x=-1.485*motion[name];
       statuses[i].material.color.setHex(open?0x71faca:0xff9933);
     }
+    motion.locker=step(motion.locker,+s.locker,1.54);
+    for(const k of ["mov-photo","mov-locker"]){
+      const o=parts[k];
+      o.rotation.y=1.51*motion.locker;
+      o.position.copy(hinge).applyQuaternion(o.quaternion).negate().add(hinge);
+    }
+    parts["mov-reel"].visible=!s.reel;
+    scanner.material.color.setHex(filters[s.scans.at(-1)]??0xe4deca);
+    feeds.forEach((o,i)=>{
+      o.scale.y=step(o.scale.y,1-.23*s.mix[i],1.65);
+      o.position.y=(1-o.scale.y)*1.4475;
+    });
     motion.tray=step(motion.tray,+s.tray,2.65);
     parts["mov-tray"].position.z=parts["mov-film"].position.z=motion.tray*.388;
     parts["mov-film"].visible=!s.film;
