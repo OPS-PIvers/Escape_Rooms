@@ -76,7 +76,7 @@ export function makeCase(seed) {
 
 export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
   return {
-    seed, position:{x:.116,z:1.99,yaw:-.063,pitch:-.203},
+    seed, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
     seen:[], notes:"", hints:{}, muted:false, reduced:false, torch:false, crouch:false,
     mix:[0,0,0], matched:false, focus:0, read:false, drawer:-1, glass:false, fitted:false,
     mirrors:[0,0,0,0,0], aligned:false, dial:90, caller:null, tray:false, film:false,

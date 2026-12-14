@@ -147,3 +147,5 @@ summary+p{padding-top:10px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .scopeview{width:min(100%,287px);aspect-ratio:1;border-radius:50%;margin:auto;background:linear-gradient(transparent 49.8%,#152b32 50%,transparent 50.3%),linear-gradient(90deg,transparent 49.8%,#152b32 50%,transparent 50.3%),url(../afterlight/sound.webp) 10% 21% / 500% auto;box-shadow:inset 0 0 29px 10px #071414,0 0 0 6px #080e0f}
+#title:focus{outline:none}
+body:has(dialog[open]) #hud{visibility:hidden}
