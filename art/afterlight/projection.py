@@ -183,6 +183,10 @@ def projection():
         with group((-2.118,-.39,0)):notice()
         for s in (-1,1):bulkhead(s*2.118,-.119,2.569)
     with item('gallery'):
+        # Low warm working light on the wire keys. The north side of
+        # the doorway stays dark to protect the photographic bench.
+        light((.84,-6.08,2.285),13,'ffd49c',.61,(1.432,-7.02,1.12),.27)
+        light((-1.01,-6.088,2.25),7,'ffbb7a',.49,(-1.432,-6.94,1.57),.23)
         box(0,-5.535,-.048,4.6,4.07,.094,iron)
         box(0,-5.535,3.031,4.6,4.07,.086,work)
         for i in range(8):

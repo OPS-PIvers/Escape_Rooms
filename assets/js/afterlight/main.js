@@ -1,5 +1,5 @@
 import {world} from "./world.js";
-import {newWatch,makeCase,key,restore} from "./case.js";
+import {newWatch,makeCase,key,restore,watchTime,watchMinutes} from "./case.js";
 import {move,clamp} from "./walk.js";
 import {sound} from "./audio.js";
 import {panels} from "./panels.js";
@@ -226,10 +226,11 @@ function game(w){
     eye=smooth?eye+(goal-eye)*Math.min(1,dt*13):goal;
     if(!paused){
       s.elapsed+=Math.min(.5,elapsed);
-      const minute=Math.floor(s.elapsed/60)+1070;
+      const minute=watchMinutes(s);
       if(minutes!==minute){
         minutes=minute;
-        document.querySelector("time").textContent=[Math.floor(minute/60)%24,minute%60].map(n=>String(n).padStart(2,"0")).join(":");
+        document.querySelector("time").textContent=watchTime(s);
+        w.invalidate();
       }
       if(now>lastSave+1800){save();lastSave=now}
     }

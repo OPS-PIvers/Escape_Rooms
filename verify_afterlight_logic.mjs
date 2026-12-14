@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets} from "./assets/js/afterlight/case.js";
+import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime} from "./assets/js/afterlight/case.js";
+
+assert.equal(watchTime(newWatch(1)),"17:50");
+assert.equal(watchTime({elapsed:600}),"18:00");
+assert.equal(watchTime({elapsed:22200}),"00:00");
 
 const boards=new Map(),results=new Set();
 for(let seed=0;seed<4096;seed++){
@@ -9,6 +13,8 @@ for(let seed=0;seed<4096;seed++){
   assert.equal(new Set(c.chart).size,9);
   assert.equal(c.chart[c.row*3+c.col],c.sector);
   assert.ok(c.freq>=70 && c.freq<=130);
+  assert.equal(tideHeight(c,1),c.level);
+  assert.equal(tideHeight(c,.98)>c.level,Boolean(c.tide));
   assert.equal(c.schedule[c.tide][c.level-1]+c.trim,c.freq);
   assert.notEqual(reply(c),c.pulse);
   assert.deepEqual(offsets(c.mix),c.target);

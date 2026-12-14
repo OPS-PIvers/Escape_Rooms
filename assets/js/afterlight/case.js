@@ -175,6 +175,9 @@ export const sectorName=i=>"K"+(i+1);
 export const signed=n=>n>0?"+"+n:String(n);
 export const spectrum=["Amber","Cyan","Violet"];
 export const timeMarks=["17:38","17:42","17:46"];
+export const watchMinutes=s=>1070+Math.floor(s.elapsed/60);
+export const watchTime=s=>[Math.floor(watchMinutes(s)/60)%24,watchMinutes(s)%60].map(n=>String(n).padStart(2,"0")).join(":");
+export const tideHeight=(c,t)=>c.level-(c.tide?-1:1)*(29/33)*Math.sin((1-t)*6.688);
 
 export function bearing(c,caller){
   if(caller===0)return `“Kit? The ${landmarks[c.col]} is due north of us. The ${marks[c.row]} is dead west. I can see its shadow every time that light goes round.”`;

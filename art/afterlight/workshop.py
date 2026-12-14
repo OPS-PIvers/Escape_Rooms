@@ -49,16 +49,23 @@ def pull(x,y,z,w=.16,m=steel):
         cyl(x+s*w/2,y,z,.016,.009,m,front,n=16)
     tube([(x-w/2,y,z),(x-w/2,y-.033,z),(x+w/2,y-.033,z),(x+w/2,y,z)],.009,m)
 
-def gauge(x,y,z,r=.084,label='V'):
+face = material('Opal scale','f3e7c9',emit=('ffe4af',.53))
+
+def gauge(x,y,z,r=.084,label='V',driven=False):
     with group((x,y,z),scale=(r,r,r)):
         cyl(0,0,0,1,.21,black,front,.045,48)
-        cyl(0,-.114,0,.88,.023,ivory,front,n=48)
+        cyl(0,-.114,0,.88,.023,face,front,n=48)
         ring(0,-.14,0,.91,.04,silver,front)
         for i in range(31):
             a=(i-15)*.135
             box(.72*sin(a),-.136,.72*cos(a),.021,.01,.18 if i%5==0 else .09,red if i>25 else ink,0,(0,a,0))
         a=R(-.76,1.24)
-        box(.32*sin(a),-.16,.32*cos(a),.032,.022,.95,red,0,(0,a,0))
+        if not driven:
+            box(.32*sin(a),-.16,.32*cos(a),.032,.022,.95,red,0,(0,a,0))
+        if label=='ft':
+            for j in range(6):
+                a=(j-2.5)*.81
+                typeface(str(j),.51*sin(a),-.14,.51*cos(a),.185,ink)
         cyl(0,-.18,0,.094,.05,black,front)
         typeface(label,0,-.14,-.4,.33,ink)
 
@@ -84,7 +91,7 @@ def clipboard(x,y,z,title,angle=0,rot=flat):
         box(0,.148,.023,.104,.043,.012,steel,.005)
         box(0,.128,.025,.092,.006,.012,black)
         # The game lays the handwritten sheet over this stack of copies.
-        if 'K I T' in title:
+        if rot==flat:
             return
         typeface(title,0,.094,.017,.021,ink,flat)
         box(0,.075,.017,.174,.002,.001,red,0)

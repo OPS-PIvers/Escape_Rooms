@@ -1,4 +1,4 @@
-import {partial,codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
+import {tideHeight,partial,codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
 
 export const button=(action,label,kind="",attr="")=>`<button data-act="${action}" class="${kind}" ${attr}>${label}</button>`;
 export const primary=(action,label)=>button(action,label,"primary");
@@ -76,7 +76,7 @@ export function tide(c){
   return paper("Float recorder • last 40 minutes",svg(352,218,`Tide ${bands[c.tide]}, last mark ${c.level} feet`,`
     ${repeat(6,i=>`<text x="13" y="${188-i*33}">${i}</text><path d="M27 ${184-i*33}H339" stroke="#5f7776" stroke-width=".7"/>`)}
     ${repeat(9,i=>`<path d="M${30+38*i} 14v170" stroke="#5f7776" opacity=".5"/>`)}
-    <polyline points="${repeat(153,i=>`${30+i*2},${184-33*c.level+(c.tide?-1:1)*29*Math.sin((152-i)*.044)} `)}" stroke="#9c3720" stroke-width="3" fill="none"/>
+    <polyline points="${repeat(153,i=>`${30+i*2},${184-33*tideHeight(c,i/152)} `)}" stroke="#9c3720" stroke-width="3" fill="none"/>
     <circle cx="334" cy="${184-33*c.level}" r="5" fill="#9c3720"/>
     <text x="50" y="207">17:10</text><text x="312" y="207">17:50</text>`)+
     `<p>Feet above datum. Use the rightmost dot and the direction the pen was moving.</p>`);

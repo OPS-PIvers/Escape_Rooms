@@ -1,6 +1,6 @@
-import {handwriting} from "./letter.js";
+import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import * as T from "../../vendor/three.module.min.js";
-import {trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
+import {watchMinutes,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
 
 const v = (...a) => new T.Vector3(...a);
 function label(part,width,height,scale,position,rotation,paint){
@@ -30,6 +30,8 @@ function paper(ctx,h){
 }
 function printed(parts,c) {
   label(parts.brief,.211,.304,3880,v(.093,.936,-.363),[-Math.PI/2,-.126,0,"YXZ"],handwriting);
+  label(parts.schedule,.211,.304,3580,v(-3.234,.921,-.683),[-Math.PI/2,Math.PI/2+.098,0,"YXZ"],(g,h)=>bandPlan(g,h,c));
+  label(parts.service,.211,.304,3580,v(3.261,.920,1.411),[-Math.PI/2,-Math.PI/2-.134,0,"YXZ"],serviceSheet);
   label(parts.chart,1.16,.817,950,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>{
     paper(g,h);
     g.font="bold 30px monospace";
@@ -69,9 +71,11 @@ function printed(parts,c) {
     g.strokeStyle="#a33123";
     g.lineWidth=7;g.beginPath();
     for(let i=0;i<=900;i++){
-      g.lineTo(70+i,395-70*c.level+(c.tide?-1:1)*58*Math.sin((900-i)*.009));
+      g.lineTo(70+i,395-70*tideHeight(c,i/900));
     }
     g.stroke();
+    g.fillStyle="#a33123";
+    g.beginPath();g.arc(970,395-70*c.level,10,0,Math.PI*2);g.fill();
   });
 }
 
@@ -89,6 +93,30 @@ export function apparatus(scene,parts,c){
     rayTargets.push(obj);
     return obj;
   };
+  // All needle pivots sit in front of the engraved faces. The scale,
+  // indicator and the focused instrument panel use the same units.
+  function hand(name,centre,yaw,length,width,color){
+    const mountPoint=new T.Group();
+    mountPoint.name=name;
+    mountPoint.position.copy(centre);
+    mountPoint.rotation.y=yaw;
+    parts[name].add(mountPoint);
+    const axle=new T.Group();
+    axle.name=name;
+    mountPoint.add(axle);
+    mount(axle,new T.BoxGeometry(width,length*1.18,.0012),color,0,.41*length,0);
+    return angle=>{axle.rotation.z=-angle};
+  }
+  const hours=hand("clock",v(-3.597,1.792,.421),Math.PI/2,.093,.011,0x15272b);
+  const minutes=hand("clock",v(-3.594,1.792,.421),Math.PI/2,.138,.006,0x35291b);
+  const signalStrength=hand("radio",v(-3.124,1.08,-.118),Math.PI/2,.061,.0033,0xc31d16);
+  const photometers=[1.643,1.385].map(y=>hand("optics",v(3.206,y,.961),-Math.PI/2,.071,.0035,0xec3e1f));
+  hand("tide",v(-1.115,1.954,-3.085),0,.078,.0033,0xbd251c)((c.level-2.5)*.81);
+  const pen=v(-1.482+.418*.47,1.223-.418*(395-c.level*70)/1000,-2.607);
+  const arm=v(-1.685,1.203,-2.605).sub(pen);
+  const stylus=mount(parts.tide,new T.CylinderGeometry(.0035,.0055,arm.length(),12),0x58655e,...pen.clone().addScaledVector(arm,.5).toArray());
+  stylus.quaternion.setFromUnitVectors(v(0,1,0),arm.normalize());
+  mount(parts.tide,new T.SphereGeometry(.007,12,8),0xb7311e,...pen.toArray());
   // Board XY in the puzzle maps onto the ZY plane of the east wall.
   const pos=k=>v(3.191,1.724-Math.floor(k/5)*.16,.379+(k%5-2)*.16);
   const mirrors=c.board.posts.map((k,i)=>{
@@ -126,9 +154,10 @@ export function apparatus(scene,parts,c){
       m.material.color.setHex(n?0xe9feff:0x587475);
       m.scale.y=n?1:.28;
     });
-    if(!s.fitted)return;
+    if(!s.fitted){photometers.forEach(turn=>turn(-1.87));return}
     const path=trace(c.board,s.mirrors);
     cells.forEach((m,i)=>m.material.color.setHex(path.lit.has(c.board.cells[i])?0x5aff97:0xffb944));
+    photometers.forEach((turn,i)=>turn(path.lit.has(c.board.cells[i])?1.41:-1.63));
     dest.material.color.setHex(path.ok?0x5aff97:0xe69940);
     let prev;
     for(const [x,y] of path.points){
@@ -170,6 +199,9 @@ export function apparatus(scene,parts,c){
   function animate(s,dt) {
     pivot(parts["mov-focus"],spindle,spindleAxis,s.focus*.486);
     update(s);
+    hours(watchMinutes(s)*Math.PI/360);
+    minutes(watchMinutes(s)*Math.PI/30);
+    signalStrength(-1.81+3.53/(1+Math.abs(s.dial-c.freq)));
     needle.position.z=.145-(s.dial-70)*.0086;
     bulb.material.color.setHex(s.signal==="beam"?0xcaffff:s.signal?0x243233:0xffad3b);
     let changing=false;

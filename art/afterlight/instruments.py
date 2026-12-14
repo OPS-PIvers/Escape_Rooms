@@ -17,9 +17,8 @@ def receiver():
             x=-.145+i*.0086
             box(x,-.284,.394,.0015,.002,.036 if i%5==0 else .019,black,0)
             if i%5==0:typeface(str(70+i),x,-.285,.353,.015,ink)
-        box(.077,-.287,.369,.004,.002,.136,red,0)
         typeface('C A R R A     •     C O A S T A L     R E C E I V E R',.112,-.254,.487,.019)
-        gauge(.118,-.273,.18,.079,'S')
+        gauge(.118,-.273,.18,.079,'S',driven=True)
         for x,label in [(-.336,'GAIN'),(-.172,'BAND'),(-.032,'AFC'),(.323,'TUNE')]:
             knob(x,-.269,.158,.079 if x>.3 else .047)
             typeface(label,x,-.258,.062,.015)
@@ -44,17 +43,15 @@ def recorder():
             cyl(0,-.236,z,.047,.42,linen,side)
             for s in (-1,1):cyl(.219*s,-.236,z,.038,.027,black,side)
         box(0,-.283,.22,.419,.002,.187,linen)
-        for i in range(21):box(-.197+i*.0197,-.2845,.22,.0009,.001,.177,aged,0)
-        tube([(-.195+i*.006,-.287,.22+.057*sin(i*.16)+.009*sin(i*.49)) for i in range(66)],.002,red)
-        bar((-.211,-.303,.301),(.039,-.299,.208),.006,steel)
-        cyl(.04,-.295,.208,.007,.026,red,front)
+        # The in-game chart, stylus and tide gauge all read the same trace.
+        cyl(-.203,-.289,.291,.014,.017,steel,front)
         plaque('T I D E    /    04',0,-.202,.039,.285,.057)
         knob(.24,-.203,.038,.023)
         for s in (-1,1):
             tube([(s*.221,.135,.369),(s*.221,.123,.481),(s*.221,-.126,.481),(s*.221,-.126,.369)],.011,iron)
         tube([(.261,.135,.103),(.376,.184,.136),(.367,.199,.332),(.366,.216,.561)],.012,black,bezier=True)
         cyl(.367,.216,.85,.016,.584,copper)
-        gauge(.367,.191,1.042,.103,'ft')
+        gauge(.367,.191,1.042,.103,'ft',driven=True)
         light((0,-.61,.513),6,"ffca8a",.24)
 
 def wallboard(x,z,w,h,title):
@@ -115,8 +112,8 @@ def optical():
                 cyl(s*.457,-.213,.184+j*.16,.026,.034,brass,front)
                 cyl(s*.457,-.234,.184+j*.16,.018,.011,lens,front)
             for z in (.071,1.007):screw(s*.66,-.19,z,.009)
-        gauge(.582,-.225,.743,.093,'lx')
-        gauge(.582,-.225,.485,.093,'lx')
+        gauge(.582,-.225,.743,.093,'lx',driven=True)
+        gauge(.582,-.225,.485,.093,'lx',driven=True)
         cyl(-.58,-.209,.485,.101,.064,black,front)
         ring(-.58,-.249,.485,.09,.009,brass,front)
         light((0,-.692,.92),8,"97dfff",.27)
@@ -176,6 +173,20 @@ def telescope():
             bar((-.086,-.04,-.09),(-.2,-.4,-.31),.012,silver)
             bar((-.2,-.4,-.31),(-.243,-.52,-.383),.026,black)
 
+
+def radio_clock():
+    with item("clock"),up_close():
+        cyl(0,0,0,.192,.084,iron,front,.012,64)
+        ring(0,-.047,0,.17,.012,brass,front,64)
+        cyl(0,-.044,0,.165,.006,face,front,n=64)
+        for j in range(60):
+            a=j*tau/60
+            box(.149*sin(a),-.049,.149*cos(a),.003 if j%5==0 else .001,.001,.019 if j%5==0 else .009,ink,0,(0,a,0))
+            if j%5==0:typeface(str(j//5 or 12),.122*sin(a),-.05,.122*cos(a),.033,ink)
+        cyl(0,-.064,0,.012,.017,brass,front,n=24)
+        typeface("CARRA",0,-.05,-.058,.012,ink)
+        typeface("GMT",0,-.05,-.073,.009,ink)
+
 def walls():
     with group((-3.41,0,.9),(0,0,pi/2)):
         with item('west'):
@@ -188,6 +199,21 @@ def walls():
                 cyl(x,.291,1.092,.021,1.038,silver)
                 box(x,.122,1.62,.038,.46,.038,steel)
             plaque('01    /    RECEPTION',0,.306,1.261,.946,.172,teal)
+        with group((-.421,.242,.892)):radio_clock()
+        with item("radio"):
+            # A copper conduit and the two telephone lines meet at a
+            # protected switch block behind the coastal receiver.
+            for i in range(2):
+                x=.543+.081*i
+                cyl(x,.347,.674,.012,1.025,copper)
+                for z in (.489,.661,.999):cyl(x,.347,z,.017,.024,iron)
+            box(.478,.284,.841,.479,.089,.211,teal,.012)
+            for i,t in enumerate(["MOTH","TOWER"]):
+                x=.378+i*.201
+                plaque(t,x,.229,.87,.177,.055,cream,ink)
+                cyl(x,.228,.791,.023,.014,black,front)
+                ball(x,.221,.791,.017,.009,.017,led if i==0 else dial)
+                tube([(x,.285,.762),(x,.266,.608),(.469,.237,.299),(.457,.213,.267)],.005,rubber,bezier=True)
         receiver()
         with group((1.119,.003,0)):deck_player()
         with item('schedule'):clipboard(.683,-.176,.004,'BAND   PLAN',.098)

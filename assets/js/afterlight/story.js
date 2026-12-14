@@ -1,11 +1,11 @@
 import {note} from "./letter.js";
-import {bearing,causes,letters,ending} from "./case.js";
+import {watchTime,bearing,causes,letters,ending} from "./case.js";
 import {signals,paper,quote,button,row} from "./instruments.js";
 
 export const names={
   "mov-locker":"Kit’s locker","mov-photo":"Locker photograph","mov-reel":"Master reel",
   feed0:"Immersion bath",feed1:"Immersion bath",feed2:"Immersion bath",
-  wash:"Wash basin","mov-focus":"Fine focus","mov-slide":"Pilot glass",scope:"Bench microscope", bath:"Immersion bath", rack:"Witness tubes", glassware:"Calibration flasks",
+  clock:"Station clock",wash:"Wash basin","mov-focus":"Fine focus","mov-slide":"Pilot glass",scope:"Bench microscope", bath:"Immersion bath", rack:"Witness tubes", glassware:"Calibration flasks",
   slides:"Spare slides",tasklight:"Angle lamp",brief:"For Kit Ross",pencil:"Grease pencils",
   "mov-tray":"Exposure drawer","mov-film":"Film packet",tide:"Tide recorder",rolls:"Chart rolls",
   telescope:"Survey telescope",window:"The Sound",radio:"Coastal receiver",tape:"Reel recorder",
@@ -21,6 +21,7 @@ for(const c of letters)names["mov-"+c]=names["mov-glass"+c]="Drawer "+c;
 for(let i=0;i<5;i++)names["mirror"+i]="Mirror "+(i+1);
 export const descriptions={
   brief:()=>paper("17:28 • left under the lamp",`<div class="hand">${note.map(lines=>"<p>"+lines.join(" ")+"</p>").join("")}</div>`),
+  clock:s=>paper("Greenwich Mean Time",`<p class="flash">${watchTime(s)}</p><p>17:50 · Automatic pilot isolated. Recorder stopped. Watch handed to K. Ross.</p><aside>The instrument traces are frozen at handover. Take all the time you need to read them.</aside>`),
   wash:()=>"<p>An open drain, the plug on a chain. The station cuts the water when the storm shutters fall. A cold tap clicks once in the pipe.</p><p>One of Nell’s glass-cutting wheels is still wet. The glass chip should be on the stage of the microscope.</p>",
   notice:()=>paper("Storm order • duty technician",`<p>Shutter the faulty light. Storm bolts remain engaged until a pilot signal or a recall is sent.</p><p>1. Receive the stranded boat’s position on the coastal set. Plot it on the wall chart.</p><p>2. Identify the lens at the microscope. Use its twin to align both test cells in Photometry. This releases Projection.</p><p>3. Reply to the boat’s six flashes <b>in reverse order</b>. The fog bell calls a tow if a beam is impossible.</p><p>File any evidence by public wire before signalling. The relay has one charge.</p>`),
   service:()=>paper("Maintenance • pilot assembly",`<p>Three exposures, four minutes apart. Read the first change, before the false beam.</p><p><b>Glass fault</b> — a forked stress line appears inside the lens. The mount stays upright.</p><p><b>Manual inversion</b> — the white index triangle turns point down. Only the deck fitter has the key.</p><p><b>Trial override</b> — two contacts bridge beside the lens. Only the director’s test circuit can do this.</p><p class="hand">Fitter: N. Ross. Glass signed off by K. Ross.</p>`),
