@@ -36,7 +36,7 @@ function restart(){
   try{localStorage.setItem(key,JSON.stringify(next))}catch{}
   location.reload();
 }
-const audio=sound(s);
+const audio=sound(s,c);
 function game(w){
   const p=s.position;
   if(Math.abs(p.x)>3.8||p.z < -3.21||p.z>(s.signal?10:s.aligned?7.3:3.4)){
@@ -92,7 +92,9 @@ function game(w){
     if(!h){toast("Aim at a nearby object.",1400);return}
     if(!reach(h)){toast("Move closer to "+names[h.id].toLowerCase()+".",1900);return}
     spot=h.point.clone();
-    audio.play("click");
+    if(["brief","schedule","service","chart","index","notice","mov-photo"].includes(h.id))audio.play("paper");
+    else if(h.id==="tape")audio.play("reel");
+    else if(!h.id.startsWith("mov-"))audio.play("click");
     controls.open(h.id);w.invalidate();save();
   }
   const updateTips=directControls({s,c,inspect,controls,hit:target});
@@ -115,7 +117,8 @@ function game(w){
     else if(action==="zoom")zoom=!zoom;
     else if(action==="use")use();
     else controls.act(action);
-    audio.play("click");hud();
+    if(!/^(add:|play$|send:|finish$|shut$|frame:|call:|listen|short$|long$|use$|fit$|scan:|request:|match$|record$|take$|unlock$)/.test(action))audio.play("click");
+    hud();
     if(!controls.active())w.invalidate();
     save();
   }
@@ -238,7 +241,8 @@ function game(w){
     if(!active||document.hidden)return;
     const paused=controls.active(),smooth=!s.reduced;
     updateTips();
-    w.marine(s,smooth?now/1000:0,p.z>6.72);
+    audio.update(controls.current(),now/1000);
+    w.marine(s,smooth?now/1000:0,p.z>6.72,audio.signalTime(now/1000));
     // An instrument can update its own HTML without paying for a full
     // re-render behind every keystroke. Keep physical controls live.
     if(paused){
@@ -265,7 +269,7 @@ function game(w){
     if(wasMoving&&!moving){save();w.invalidate()}
     wasMoving=moving;
     if(!low&&elapsed>.068&&elapsed<.39&&moving){if(++slow>6)low=true}
-    const fast=low&&now<still;
+    const fast=low&&now<still&&(!paused||smooth&&changing);
     const refresh=smooth&&!paused&&!low&&now-lastDraw>32;
     if(!moving&&!changing&&!w.needsDraw()&&!refresh&&!fast&&Math.abs(goal-eye)<.002)return;
     pose();

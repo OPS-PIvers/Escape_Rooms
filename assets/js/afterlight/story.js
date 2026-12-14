@@ -54,7 +54,7 @@ export function call(c,s,interactive=false){
   return quote(nell?"“You answered.” A breath. “I had a whole speech for you. I can’t remember a word of it.”":"“I’ve had my foot on the shutter since that first bad flash. Before you ask, no, I can’t do another winter.”")+
     quote(bearing(c,s.caller))+signals(c,s)+
     quote(nell?"“Watch my mast through the big scope for the missing beats. Send them back, last one first. I need to know that light is yours.”":"“Fill the gaps from her mast lamp. Reply in reverse. If your light fails, ring the bell. They’ll tow the people. They won’t tow the boat.”")+
-    (interactive?row(button("listen","Hear flashes again")):"")+addendum(c,s,interactive);
+    (interactive?row(button("listen","Play radio line")):"")+addendum(c,s,interactive);
 }
 
 export const endings=[

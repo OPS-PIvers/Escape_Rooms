@@ -232,14 +232,14 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(op==="lamp"){s.lamp=!s.lamp;return refresh()}
     if(op==="scan"){
       s.scans=s.scans.filter(v=>v!==i).concat(i);
-      audio.play("drop");return refresh("Transmission saved in Evidence.");
+      audio.play("click");return refresh("Transmission saved in Evidence.");
     }
     if(op==="wheel"){s.wheels[i]=s.wheels[i]%7+1;return refresh()}
     if(op==="unlock"){
       if(!equal(s.wheels,c.lock))return error("The handle catches. Match each row on the slip to one tube.");
       s.locker=true;audio.play("drawer");close();return toast("Middle locker open · Take the reel.");
     }
-    if(op==="play"){s.played=true;audio.play("drawer");return refresh()}
+    if(op==="play"){s.played=true;audio.play("reel");return refresh()}
     if(op==="ask"&&!s.request&&!s.signal&&s.caller!==null){
       return show("lastCall","Use the reserve cell?",requestPrompt(c,s,arg),"Reception  /  Last call",button("returnRadio","Back to the call"),false);
     }
@@ -292,7 +292,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       s.glass=true;good();return refresh("Lens "+letters[drawer]+" packed. Fit it at the mirror board.");
     }
     if(op==="shut"){s.drawer=-1;audio.play("drawer");return close()}
-    if(op==="fit"){s.fitted=true;return refresh("Beam on. Turn the numbered mirrors.")}
+    if(op==="fit"){s.fitted=true;audio.play("glass");return refresh("Beam on. Turn the numbered mirrors.")}
     if(op==="resetMirrors"){s.mirrors.fill(0);return refresh()}
     if(op==="mirror"){
       s.mirrors[i]=(s.mirrors[i]+1)%3;
@@ -321,7 +321,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       if(s.az!==c.col||s.alt!==c.row)return error("Open water. Check the two bearings against your chart.");
       s.sighted=true;audio.flashes(partial(c,s,true));refresh("Mast record saved beside the radio call.");$("sheet").scrollTop=0;return;
     }
-    if(op==="listen")return audio.flashes(partial(c,s));
+    if(op==="listen")return audio.flashes(arg==="both"&&s.sighted?c.pulse:partial(c,s));
     if(op==="load"){s.loaded=true;return refresh()}
     if(op==="filter"){s.filter=i;return refresh()}
     if(op==="develop"){
@@ -351,9 +351,11 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       return confirm("beam");
     }
     if(op==="send"){
-      s.signal=arg;audio.play(arg==="bell"?"bell":"door");return sent();
+      s.signal=arg;audio.play(arg==="bell"?"bell":"door");
+      if(arg==="beam")audio.flashes(reply(c));
+      return sent();
     }
-    if(op==="finish"&&s.signal){s.ended=true;audio.play("bell");return end()}
+    if(op==="finish"&&s.signal){s.ended=true;audio.play("watch");return end()}
   }
   $("body").addEventListener("input",e=>{
     const k=e.target.id;

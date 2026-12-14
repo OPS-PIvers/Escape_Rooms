@@ -1,3 +1,4 @@
+import {logRow} from "./signals.js";
 import {bearing,tideHeight,partial,codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
 
 export const button=(action,label,kind="",attr="")=>`<button data-act="${action}" class="${kind}" ${attr}>${label}</button>`;
@@ -175,6 +176,6 @@ export function telescope(c,s){
     (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller,s.plot)}</details>`:"<aside>The pilot chart hangs beside the radio.</aside>");
 }
 export function signals(c,s){
-  return screen(`<div class="pulse"><span>Radio</span><b>${rhythm(partial(c,s))}</b>${s.sighted&&s.edition!==1?`<span>Mast</span><b>${rhythm(partial(c,s,true))}</b>`:""}</div>`)+
-    (s.sighted?"<aside>One flash per column. Read from the right for the return signal.</aside>":"<aside>Missing flashes · use the survey telescope near the window.</aside>");
+  return screen(`<div class="pulse"><span>Radio</span>${logRow(partial(c,s))}${s.sighted&&s.edition!==1?`<span>Mast</span>${logRow(partial(c,s,true))}`:""}</div>`)+
+    (s.sighted?"<aside>One flash per column. Read from the right for the return signal.</aside>"+button("listen:both","Play combined signal"):"<aside>Missing flashes · use the survey telescope near the window.</aside>");
 }

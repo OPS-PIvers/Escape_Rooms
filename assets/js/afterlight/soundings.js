@@ -1,3 +1,4 @@
+import {pulseAt} from "./signals.js";
 // Moth is a scale model with a flared hull. Its roll and pitch sample the
 // same swell as the vertices under it. Reuse the model on the outer gallery.
 import * as T from "../../vendor/three.module.min.js";
@@ -113,7 +114,7 @@ export function soundings(scene,set,c) {
     canvas.ariaLabel="Telescope view across Carra Sound";
     camera.position.set(0,3.51,11.64);
     let prev=-1,lastMode="";
-    return (mount,s,t)=>{
+    return (mount,s,t,signalTime)=>{
       const mode=[s.az,s.alt,s.reduced].join();
       if(canvas.parentNode!==mount)mount.prepend(canvas);
       else if(mode===lastMode && t>=prev && t-prev<.075)return;
@@ -126,18 +127,17 @@ export function soundings(scene,set,c) {
       body.surface.visible=c.col===s.az&&c.row===s.alt;
       horizon.position.x=(s.az-1)*-3;
       horizon.position.y=5.9+(s.alt-1)*2.19;
-      const phase=Math.floor(t/.86)%8;
-      body.update(t,false,s.reduced||(phase<6&&t%.86<(c.pulse[phase]==="1"?.58:.17)));
+      body.update(t,false,s.reduced||pulseAt(c.pulse,signalTime)>=0);
       renderer.render(stage,camera);
     };
   }
-  return (s,t,showGallery)=>{
+  return (s,t,showGallery,signalTime=t)=>{
     exterior.surface.visible=showGallery&&!!s.signal;
-    if(exterior.surface.visible)exterior.update(t,s.signal==="bell",s.reduced||t%1.63<.62);
+    if(exterior.surface.visible)exterior.update(t,s.signal==="bell",s.reduced||(s.signal==="bell"?t%1.63<.62:pulseAt(c.pulse,t)>=0));
     const mount=document.getElementById("finder");
     if(mount){
       viewer??=createView();
-      viewer(mount,s,t);
+      viewer(mount,s,t,signalTime);
     }
   };
 }
