@@ -1,3 +1,4 @@
+import {registered} from "./plate.js";
 // Compose each close-up around the working face, independently of which
 // corner was picked. The eye and instrument are still in the actual room.
 // Entry format: eye, centre, least visible width and height, all in metres.
@@ -5,6 +6,7 @@ import {clamp} from "./walk.js";
 import {spectrum} from "./case.js";
 
 const views={
+  home:[1.114,1.579,8.853,1.127,1.472,9.802,.807,.939],
   optics:[1.94,1.702,.387,3.19,1.415,.379,1.59,1.23],
   chart:[-2.2,1.676,1.77,-3.6,1.709,1.77,1.32,1.17],
   bath:[-1.476,1.519,.062,-1.092,1.344,-.798,.632,.998],
@@ -49,6 +51,7 @@ export function inspectView(camera,k,spot,s,w,h){
 }
 
 const guidance={
+  home:(s,c)=>s.mounted&&!registered(c.privatePlate,s)?"Turn the brass wheel or press the ivory key":"",
   optics:s=>s.aligned?"":s.fitted?"Turn a mirror or one of the five brass dials":s.glass?"Fit the lens in the round brass socket":"",
   rack:()=>"Press a filter button on the rack",
   bath:s=>s.matched?"":"Tap a feed tube or its coloured tap",
@@ -115,6 +118,10 @@ export function controlAt(hit,k,s,c){
       if(i>=0&&i<3)return control("filter:"+i,"Select filter "+"ABC"[i]);
     }
   }
+  if(k==="home"&&id==="home"&&s.mounted&&!registered(c.privatePlate,s)){
+    if(Math.hypot(x-1.208,y-1.238)<.083)return control("turnPlate","Turn the glass clockwise");
+    if(Math.abs(x-1.014)<.072&&Math.abs(y-1.234)<.052)return control("flipPlate","Flip the glass");
+  }
   if(k==="drawer"&&s.drawer>=0){
     const name="ABCDEF"[s.drawer];
     if(id==="mov-glass"+name&&!s.glass)return control("take","Take reference "+name);
@@ -136,7 +143,7 @@ export function directControls({s,c,hit,inspect,controls}){
   function update(next){
     hot=next;
     const id=k();
-    const help=next?.tip||guidance[id]?.(s)||"";
+    const help=next?.tip||guidance[id]?.(s,c)||"";
     if(tip.textContent!==help)tip.textContent=help;
     tip.classList.toggle("ready",!!next);
     if(last!==next?.action){

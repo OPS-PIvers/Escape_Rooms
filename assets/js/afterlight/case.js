@@ -1,3 +1,4 @@
+import {cutPlate, initialPlate,validPlate,marks as plateMarks} from "./plate.js";
 // One watch. Store only the seed and the player's observations and settings.
 // The station can regenerate every document and instrument after a reload.
 export const key = "carra-afterlight-1";
@@ -140,7 +141,7 @@ export function makeCase(seed,edition=3) {
   const sector=chart[row*3+col];
   const pulse=["100101","101100","011001","110010","010011","001101"][rand(6)];
   const cause=rand(3), filter=rand(3), shift=1+rand(5);
-  return {...witness(random(seed^0xd0492961)),...cassette(seed,edition,cause),batch,inverted,mix,target,board,tide,level,trim,schedule,freq,col,row,chart,sector,pulse,cause,filter,shift,focus:2+rand(7)};
+  return {privatePlate:cutPlate(random(seed^0x6c58e2f3)),...witness(random(seed^0xd0492961)),...cassette(seed,edition,cause),batch,inverted,mix,target,board,tide,level,trim,schedule,freq,col,row,chart,sector,pulse,cause,filter,shift,focus:2+rand(7)};
 }
 
 // One north/south neighbour and one east/west neighbour are always in
@@ -160,7 +161,7 @@ export function safeBerth(c,s){
 
 export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
   return {
-    seed, edition:3, frame:0, proof:-1, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
+    ...initialPlate,seed, edition:3, frame:0, proof:-1, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
     request:null,statement:false,mooring:-1,secured:false,
     lamp:true,scans:[],wheels:[1,1,1],locker:false,reel:false,played:false,attach:false,
     seen:[], notes:"", hints:{}, muted:false, reduced:false, torch:false, crouch:false,
@@ -176,6 +177,7 @@ export function restore(raw) {
     const s=JSON.parse(raw);
     if(!s || !Number.isInteger(s.seed) || s.seed<0 || s.seed>4294967295) return null;
     const defaults=newWatch(s.seed);
+    for(const [k,v] of Object.entries(initialPlate))s[k]??=v;
     s.edition??=1;
     if(![1,2,3].includes(s.edition))return null;
     s.plot??=-1;
@@ -205,6 +207,7 @@ export function restore(raw) {
     if(!s.wheels.every(n=>Number.isInteger(n)&&n>=1&&n<=7)||!s.scans.every(n=>[0,1,2].includes(n)))return null;
     if(!s.mix.every(v=>Number.isInteger(v)&&v>=0&&v<=4)
       || !s.mirrors.every(v=>[0,1,2].includes(v)))return null;
+    if(!validPlate(makeCase(s.seed,s.edition).privatePlate,s))return null;
     return s;
   }catch{return null;}
 }
@@ -246,6 +249,7 @@ export function task(s){
 export function hints(c,s){
   const angles=boardAnswer(c.board).map((n,i)=>("M"+(i+1)+" "+["clear","/","\\"][n])).join(" · ");
   return {
+    home:["The small brass lamp is on the gallery rail. The missing square of glass is taped to the print on Kit’s locker.","Fit the square. Turn it until the triangles touch. Flip to swap sides if the round dots miss. You may have to turn it again.",`With the loose glass face ${c.privatePlate.reverse?"down":"up"}, put its ${plateMarks(c.privatePlate)}. The word is ${c.privatePlate.word}. Choose what to tell Nell.`],
     bath:["The tall tubes to the left of the microscope feed the immersion bath. The glass needs to disappear in the fluid.","Each scale reads a pair of tubes. Add the first and third targets, then subtract the second. That leaves twice A.",`Dispense A × ${c.mix[0]}, B × ${c.mix[1]} and C × ${c.mix[2]}. Test the match.`],
     scope:["The black and white microscope on the island holds the shard.","Sharpen the circles. Read each cluster from the notched end of the glass, even if it’s on the right.",`Set focus to ${c.focus}. Record the pattern. From the notch it reads ${codes[c.batch]}.`],
     index:["Across from the receiver, a little book lies under six wooden drawers.","Compare the three groups in the book with your microscope record. Pull the matching drawer and lift out the lens.",`Open drawer ${letters[c.batch]} and take the reference.`],

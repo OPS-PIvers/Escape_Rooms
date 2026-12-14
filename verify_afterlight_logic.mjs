@@ -130,3 +130,47 @@ for(let round=0;round<120;round++){
 assert.deepEqual(book.found,[8,0]);
 assert.ok(collection(book).includes("The long tow"));
 console.log("120 fresh cases, two replay points, log recovery and a three-incident rotation passed.");
+
+import {initialPlate,registered,marks as glassMarks,movePlate,throughGlass,ink,canSpeak} from "./assets/js/afterlight/plate.js";
+const seenPlates=new Set(),words=new Set(),orientations=new Set();
+for(let seed=0;seed<96;seed++){
+  const key=makeCase(seed).privatePlate;
+  const s={...newWatch(seed),signal:"beam",card:true,mounted:true};
+  seenPlates.add(glassMarks(key));words.add(key.word);
+  let hits=0;
+  assert.ok(!registered(key,s));
+  for(let i=0;i<8;i++){
+    const image=throughGlass(key,s);
+    let mismatches=0;
+    for(let y=0;y<26;y++)for(let x=0;x<26;x++){
+      const p=2*x+104*y;
+      const coverage=image[p]+image[p+1]+image[p+52]+image[p+53];
+      if(coverage!==(ink(key.word,x,y)?4:2))mismatches++;
+    }
+    assert.equal(registered(key,s),mismatches===0);
+    assert.equal(registered(key,s),glassMarks(s)===glassMarks(key));
+    assert.equal(canSpeak(key,s,"steps"),mismatches===0);
+    orientations.add(glassMarks(s));
+    if(!mismatches)hits++;
+    movePlate(s,"turn");
+    if(i===3)movePlate(s,"flip");
+  }
+  assert.equal(hits,1);
+  Object.assign(s,{turn:key.turn,reverse:key.reverse});
+  assert.ok(canSpeak(key,s,"steps"));assert.ok(!canSpeak(key,s,"sheet"));
+  assert.ok(!canSpeak(key,s,"tape"));assert.ok(!canSpeak(key,s,"bogus"));
+  s.finding=1;s.played=true;
+  for(const channel of ["steps","tape","sheet"]){
+    s.privateLine=null;
+    assert.ok(canSpeak(key,s,channel));
+    s.privateLine=channel;
+    assert.ok(!canSpeak(key,s,"steps"));
+    assert.deepEqual(restore(JSON.stringify(s)),s);
+    assert.equal(restore(JSON.stringify({...s,reverse:!s.reverse})),null);
+  }
+}
+assert.equal(orientations.size,8);assert.equal(words.size,6);assert.equal(seenPlates.size,7);
+const noCard=newWatch(2);
+for(const key of Object.keys(initialPlate))delete noCard[key];
+assert.deepEqual(restore(JSON.stringify(noCard)),newWatch(2));
+console.log("96 private plates × eight orientations • six words • one legible registration each.");

@@ -242,6 +242,8 @@ def projection():
     landing()
 
 def landing():
+    from lantern import lantern
+    lantern()
     with item('landing'):
         box(0,-8.913,-.113,4.45,2.704,.199,iron)
         for i in range(15):box(0,-7.684-i*.177,-.012,4.39,.17,.029,ebony,.005)

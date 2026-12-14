@@ -1,3 +1,4 @@
+import {printPlate} from "./plate.js";
 import {immersion} from "./liquid.js";
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import * as T from "../../vendor/three.module.min.js";
@@ -118,6 +119,10 @@ function printed(parts,c) {
 
 export function apparatus(scene,parts,c){
   printed(parts,c);
+  const gate=label(parts.home,.344,.344,1860,v(1.127,1.521,9.758),[0,Math.PI,0],()=>{});
+  const gatePrint=gate.material.map;
+  const gateAxis=v(0,0,1), wheelCentre=v(1.208,1.238,9.766);
+  let lastGate="";
   const negatives=[0,1,2].map(i=>label(parts.negative,.199,.249,1470,
     v(-1.589,1.343,5.672-i*.235),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i)));
   const group=new T.Group();
@@ -287,6 +292,13 @@ export function apparatus(scene,parts,c){
       o.position.copy(hinge).applyQuaternion(o.quaternion).negate().add(hinge);
     }
     parts["mov-reel"].visible=!s.reel;
+    const state=[s.mounted,s.turn,s.reverse,s.privateLine].join();
+    if(lastGate!==state){
+      printPlate(gatePrint.image.getContext("2d"),c.privatePlate,s,1000);
+      gatePrint.needsUpdate=true;lastGate=state;
+      pivot(parts["mov-home-wheel"],wheelCentre,gateAxis,s.turn*Math.PI/2);
+      parts["mov-blades"].visible=!s.privateLine;
+    }
     const band=s.scans.at(-1);
     for(let i=0;i<windows.length;i++){
       const display=windows[i].material.color;

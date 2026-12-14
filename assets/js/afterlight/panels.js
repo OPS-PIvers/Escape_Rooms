@@ -1,3 +1,5 @@
+import {canSpeak,printPlate,movePlate,registered} from "./plate.js";
+import {photograph,lantern,confirmation} from "./home.js";
 import {collection} from "./replay.js";
 import {requestPrompt,towPlan,statement} from "./rescue.js";
 import {contact} from "./evidence.js";
@@ -8,10 +10,10 @@ import {safeBerth,validEvidence,partial,task,hints,letters,trace,equal,offsets,c
 import {clamp} from "./walk.js";
 
 const $=id=>document.getElementById(id);
-const topics={berth:"Save Moth on the tow",locker:"Recover the master tape",bath:"Match the immersion fluid",scope:"Read the glass",index:"Find the reference lens",optics:"Release Projection",radio:"Reach the boat",telescope:"Find Moth in the survey telescope",signal:"Send a light or call a tow",film:"Investigate the control film",outside:"Take the watch outside"};
+const topics={home:"Answer the private lamp",berth:"Save Moth on the tow",locker:"Recover the master tape",bath:"Match the immersion fluid",scope:"Read the glass",index:"Find the reference lens",optics:"Release Projection",radio:"Reach the boat",telescope:"Find Moth in the survey telescope",signal:"Send a light or call a tow",film:"Investigate the control film",outside:"Take the watch outside"};
 const closeButton=button("close","Put away");
 const menu='<a href="index.html">All rooms</a>';
-const pack=s=>[s.reel&&!s.played?"Master reel":null,s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
+const pack=s=>[s.card&&!s.mounted?"Etched square":null,s.reel&&!s.played?"Master reel":null,s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
 const label=k=>names[k]||k;
 const seenIds=["brief","notice","index","tide","schedule","chart","service","tape","keepsake"];
 export function panels({s,c,save,audio,release,toast,invalidate,restart,book,complete,rewind,focus}){
@@ -41,6 +43,9 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     $("category").textContent=section;
     $("title").textContent=title;
     $("body").innerHTML=body;
+    for(const plate of $("body").querySelectorAll(".glass-plate")){
+      printPlate(plate.getContext("2d"),c.privatePlate,s,plate.width);
+    }
     dialog.querySelector("footer").innerHTML=foot;
     dialog.querySelector("header button").hidden=s.ended;
     dialog.classList.toggle("side",side);
@@ -65,6 +70,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
   function journal(){
     const main=task(s);
     const list=[main];
+    if(s.signal&&!s.privateLine)list.push("home");
     if(s.caller===null&&main!=="radio")list.push("radio");
     if(!s.signal&&s.request==="berth"&&!s.secured)list.push("berth");
     if(!s.signal&&s.proof<0)list.push("film");
@@ -84,9 +90,11 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       ];
       body=`<div class="micro">Next · ${topics[main]}</div><div class="stack">${goals.map(([ok,t])=>`<div style="color:${ok?"var(--foam)":"inherit"}">${ok?"✓":"○"} &nbsp;${t}</div>`).join("")}</div>
       <p class="line">${s.signal?"Follow the floor lines to the gallery. Pull the ring on the outside rail.":s.finding!==null?"Report ready · "+causes[s.finding]:"Optional · Find the missing control film and file a report by wire before you signal."}</p>
+      ${s.signal&&!s.privateLine?"<p>Optional · Answer Nell with the small lamp on the rail. Look behind the locker photograph for the other half of the glass.</p>":""}
       <aside>Carrying · ${pack(s)||"Field book"}</aside>`;
     }else if(page==="Evidence"){
       const entries=[];
+      if(s.privateLine)entries.push(["Private lamp",lantern(c,s)]);
       if(s.caller!==null)entries.push(["Distress call",call(c,s)]);
       if(s.played)entries.push(["Master recording",master(s)]);
       if(s.seen.includes("keepsake"))entries.push(["Locker slip",photo(c)]);
@@ -150,7 +158,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
   function sent(){
     show("sent","Three accounted for",
       quote(s.signal==="bell"?s.secured?"“Launch to Carra. Three aboard. Moth is fast to the buoy. Give your sister my regards.”":"“Launch to Carra. Three aboard. We’re cutting the line. Sorry about the boat, Kit.”":"“Moth here. I see your light. We’ve cleared the teeth. Kit, you can go outside now.”")+
-      "<p>Follow the yellow lines through the far door of Projection. Pull the brass ring on the outer rail to take the watch.</p>","Harbour  /  Acknowledgement",closeButton);
+      "<p>Follow the yellow lines through the far door of Projection. Pull the brass ring on the outer rail to take the watch.</p><aside>Before you pull, the small lamp on the left can carry one private message to Nell.</aside>","Harbour  /  Acknowledgement",closeButton);
   }
   function end(){
     complete();
@@ -176,7 +184,8 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       return confirm("bell");
     }
     if(k==="basket")return show(k,"Take the watch",
-      "<p>The wind takes the breath out of you. One pull tells the harbour that someone is on the gallery to see them in.</p>"+primary("finish","Pull the watch ring"),"Outer gallery  /  Final watch");
+      "<p>The wind takes the breath out of you. One pull tells the harbour that someone is on the gallery to see them in.</p>"+
+      (s.privateLine?"<aside>Nell’s answer is in your field book.</aside>":"<aside>The private lamp on your left is still open. Pulling the ring ends the watch.</aside>")+primary("finish","Pull the watch ring"),"Outer gallery  /  Final watch");
     if(k==="mov-tray"){
       s.tray=!s.tray;audio.play("drawer");
       toast(s.tray?(s.film?"The drawer is empty.":"A film packet lies inside. Look down to take it."):"Drawer shut.");
@@ -201,7 +210,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(k==="cabinet")return show(k,"Reference cabinet","<p>The six drawers are indexed in the open book directly below them. Pull a drawer by its brass plate.</p>");
     record(k);
     const special={
-      lockers:()=>safe(c,s),keepsake:()=>descriptions.keepsake()+photo(c),
+      home:()=>lantern(c,s),lockers:()=>safe(c,s),keepsake:()=>descriptions.keepsake()+photograph(s)+photo(c),
       tape:()=>s.reel?master(s):descriptions.tape()+"<aside>The master copy may still be in Kit’s locker.</aside>",
       rack:()=>photometer(c,s),
       tasklight:()=>"<p>The red switch controls the light on the worktop.</p>"+button("lamp",s.lamp?"Switch off":"Switch on"),
@@ -229,6 +238,23 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(op==="hint"){s.hints[topic]=(s.hints[topic]||0)+1;return journal()}
     if(op==="motion"){s.reduced=!s.reduced;return pause()}
     if(op==="photo")return open("keepsake");
+    if(op==="pocket"&&current==="keepsake"){
+      s.card=true;audio.play("glass");return refresh("Etched square packed · Take it to the gallery.");
+    }
+    if(op==="mount"&&s.card&&s.signal){
+      s.mounted=true;audio.play("glass");return refresh();
+    }
+    if(op==="turnPlate"||op==="flipPlate"){
+      movePlate(s,op==="turnPlate"?"turn":"flip");
+      if(registered(c.privatePlate,s))good();
+      refresh();$("sheet").scrollTop=0;return;
+    }
+    if(op==="lampBack")return open("home");
+    if(op==="personal"&&canSpeak(c.privatePlate,s,arg))return show("consent","Send this to Nell?",confirmation(c,s,arg),"Gallery  /  Private lamp",button("lampBack","Back to the lamp"),false);
+    if(op==="sendHome"&&canSpeak(c.privatePlate,s,arg)){
+      s.privateLine=arg;
+      audio.flashes("0011");open("home");return;
+    }
     if(op==="lamp"){s.lamp=!s.lamp;return refresh()}
     if(op==="scan"){
       s.scans=s.scans.filter(v=>v!==i).concat(i);

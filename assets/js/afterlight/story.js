@@ -1,3 +1,4 @@
+import {afterword} from "./home.js";
 import {addendum} from "./rescue.js";
 import {note} from "./letter.js";
 import {watchTime,bearing,causes,letters,ending} from "./case.js";
@@ -15,7 +16,7 @@ export const names={
   notice:"Watch orders",lifering:"Cork lifebuoy",lockers:"Staff lockers",keepsake:"Locker photograph",
   viewer:"Negative reader",negative:"Contact sheet",signal:"Pilot light",report:"Public wire",
   bell:"Fog bell",exit:"Outer gallery",basket:"Watch ring",
-  cloth:"Drying cloth",
+  cloth:"Drying cloth",home:"Private lamp",
   desk:"Laboratory island",west:"Receiver bench",east:"Photometry bench",tidebase:"Recorder cabinet",
   gallery:"Projection room",wirebase:"Wire table",
 };
@@ -76,7 +77,7 @@ export function epilogue(c,s){
   const secret=s.seen.includes("keepsake")?"You can still do the sums. I’ll stand up front and point.":"I’ve left a key under the blue pot.";
   const voice=s.statement?(s.caller===0?"Nell":"Iona")+" comes in person to sign the transcript.":"";
   return [title,`<p>${story}</p>`+([wire,detail,voice].filter(Boolean).length?`<p>${wire} ${detail} ${voice}</p>`:"")+
-    paper("Postmarked Stornoway • 24 November",`<p class="hand">Kit,<br>${letter} ${secret}<br>— Nell</p>`)+
+    (afterword(c,s)||paper("Postmarked Stornoway • 24 November",`<p class="hand">Kit,<br>${letter} ${secret}<br>— Nell</p>`))+
     (s.seen.includes("tape")?"<aside>The two keepers request a copy of your original recorded objection. You make them one each.</aside>":"")+
     `<div class="line micro">Ending ${id+1} of ${endings.length} · ${s.signal==="bell"?"Recall":"Pilot beam"}</div>
     <aside>${s.finding===null?"No report":causes[s.finding]} · ${s.caller===0?"Moth":"Tower"} line · ${Math.floor(s.elapsed/60)} min on watch · ${Object.values(s.hints).reduce((n,v)=>v+n,0)} hints</aside>`];

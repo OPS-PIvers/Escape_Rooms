@@ -49,6 +49,7 @@ const camera=new T.PerspectiveCamera(59,1,.023,48);
 const hit=targeting(camera,model,gear);
 const target=(from,to)=>{
   scene.updateMatrixWorld();
+  camera.clearViewOffset();
   camera.position.set(...from);
   camera.lookAt(...to);
   const result=hit();
@@ -181,5 +182,10 @@ for(let i=0;i<6;i++){
   press("drawer",[2.987,y-.04,z],"take");
   press("drawer",[2.796,y-.059,z],"shut");
 }
+s.mounted=s.card=true;gear.animate(s,1);
+press("home",[1.208,1.238,9.727],"turnPlate");
+press("home",[1.014,1.234,9.732],"flipPlate");
+assert.equal(target([0,1.658,8.53],[1.127,1.521,9.758]),"home");
+assert.equal(target([0,1.658,8.53],[0,1.079,9.87]),"basket");
 console.log(controls,"controls operated on the 3D equipment.");
 console.log(total,"geometry checks across closed, beam and tow states. Both storm bolts stop and release the player.");

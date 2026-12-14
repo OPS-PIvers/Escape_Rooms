@@ -18,7 +18,7 @@ export function photometer(c,s){
     ${readings(c,s)}</div>`+(s.seen.includes("keepsake")?photo(c):"<aside>Two initials scratched into the base. K.R. The same letters are on a locker by Projection.</aside>");
 }
 export function safe(c,s){
-  if(s.locker)return `<p>${s.reel?"A round mark in the dust where the recording used to be.":"The middle locker is open. Lift the silver reel off the shelf."}</p>`;
+  if(s.locker)return `<p>${s.reel?"A round mark in the dust where the recording used to be.":"The middle locker is open. Lift the silver reel off the shelf."}</p>`+button("photo","Examine the photograph");
   return `<p>Three numbered wheels, each with seven stops. A picture is pinned just above them.</p>`+
     button("photo","Turn over the photograph")+
     `<div class="instrument"><div class="inst-label">K. Ross · sample lock</div>

@@ -55,6 +55,8 @@ async function play(touch,seed){
         await onBench("bath",[-1.14+i*.065,1.56,-.803]);
         assert.equal((await state()).mix[i],before+1);break;
       }
+      case "turnPlate":await onBench("home",[1.208,1.238,9.727]);break;
+      case "flipPlate":await onBench("home",[1.014,1.234,9.732]);break;
       case "photo":await onBench("lockers",[-2.155,1.262,2.73]);break;
       case "wheel":await onBench("lockers",[-1.968-i*.088,1.058,2.706]);break;
       case "unlock":await onBench("lockers",[-2.265,1.013,2.68]);assert.ok((await state()).locker);break;
@@ -208,7 +210,7 @@ async function play(touch,seed){
     await shot("chart");await close();
     if(!touch||!tow){
       await inspect(-2.108,1.472,2.722,"Staff lockers");await btn("photo");
-      await panel("Locker photograph");await close();
+      await panel("Locker photograph");await btn("pocket");assert.ok((await state()).card);await close();
       await inspect(-2.108,1.472,2.722,"Staff lockers");
       for(let i=0;i<3;i++)for(let n=1;n<c.lock[i];n++)await btn("wheel:"+i);
       await btn("unlock");await tick(230);await shot("locker");
@@ -271,6 +273,19 @@ async function play(touch,seed){
     }
     await panel("Three accounted for");await close();
     await walk(0,8.53);await tick(205);await shot("outside");
+    if((await state()).card){
+      await inspect(1.127,1.521,9.758,"Private lamp");
+      await btn("mount");await shot("plate");
+      if(c.privatePlate.reverse)await btn("flipPlate");
+      for(let i=0;i<c.privatePlate.turn;i++)await btn("turnPlate");
+      assert.ok((await p.locator("#body").innerText()).includes(c.privatePlate.word));
+      await shot("message");
+      const channel=path==="master"?"tape":path==="witness"?"sheet":"steps";
+      await btn("personal:"+channel);await panel("Send this to Nell?");
+      await btn("lampBack");assert.equal((await state()).privateLine,null);
+      await btn("personal:"+channel);await btn("sendHome:"+channel);
+      assert.equal((await state()).privateLine,channel);await close();
+    }
     await inspect(0,1.079,9.87,"Take the watch");
     await btn("finish");assert.ok((await state()).ended);
     assert.equal(ending(c,await state()),{master:6,witness:8,berth:7,tow:0}[path]);

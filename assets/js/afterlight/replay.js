@@ -48,6 +48,7 @@ export function revisit(s,radio){
   // The movement controller keeps the position object by reference.
   if(!s.ended)return;
   s.ended=false;
+  s.privateLine=null;
   s.signal=null;
   s.secured=false;
   s.mooring=-1;

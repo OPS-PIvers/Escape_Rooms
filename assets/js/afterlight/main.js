@@ -83,7 +83,7 @@ function game(w){
     if(!h||!names[h.id]||h.id==="gallery")return null;
     if(h.id==="mov-film"&&!s.tray)return null;
     if(h.id==="mov-reel"&&!s.locker)return null;
-    if(h.id==="basket"&&!s.signal)return null;
+    if((h.id==="basket"||h.id==="home")&&!s.signal)return null;
     return h;
   }
   const reach=h=>h.distance<=(h.id==="window"?3.2:2.56);
@@ -247,7 +247,7 @@ function game(w){
     // re-render behind every keystroke. Keep physical controls live.
     if(paused){
       const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,...s.mix,s.focus,s.lamp,s.scans.at(-1),...s.wheels,s.locker,s.reel,
-        s.dial,s.plot,s.loaded,s.frame,s.developed,s.filter,s.shift,s.aligned,s.signal,s.reduced].join(":");
+        s.dial,s.plot,s.loaded,s.frame,s.developed,s.filter,s.shift,s.mounted,s.turn,s.reverse,s.privateLine,s.aligned,s.signal,s.reduced].join(":");
       if(key!==viewKey)w.invalidate();
       viewKey=key;
     }else viewKey="";
