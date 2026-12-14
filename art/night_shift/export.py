@@ -266,7 +266,10 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     # would leave a black rectangle when lifted off the cargo form, and a
     # drawer would keep its night-dark interior after moving into the light.
     for name, (v, _, faces) in zip(names, meshes):
-        if name not in ("letter", "trunk-lid", "register", "lenses"):
+        # The baize false floor and cupboard doors swing aside the same way.
+        if name not in ("letter", "trunk-lid", "register", "lenses", "lining") and not (
+            name.startswith("sideboard-door")
+        ):
             tri.append(faces + cursor)
         points = v[:, :6].copy()
         if name.startswith("desk-"):
