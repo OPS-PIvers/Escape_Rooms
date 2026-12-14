@@ -44,6 +44,27 @@ function mount(scene, parts) {
     1.568 + 0.215 * Math.sin(0.195),
   );
   const hinge = new T.Vector3(Math.sin(0.195), 0, Math.cos(0.195));
+  // The baize false floor hinges along the back of the case, below the lid.
+  const lining = pivot(
+    "lining",
+    -2.006 - 0.2 * Math.cos(0.195),
+    0.177,
+    1.568 + 0.2 * Math.sin(0.195),
+  );
+  // Each cupboard door hangs on its outer stile and swings into the room.
+  const board = new T.Box3()
+    .setFromObject(parts.sideboard)
+    .getCenter(new T.Vector3());
+  const doors = [0, 1].map((i) => {
+    const name = "sideboard-door-" + i;
+    const box = new T.Box3().setFromObject(parts[name]);
+    const mid = box.getCenter(new T.Vector3());
+    const x = mid.x < board.x ? box.min.x : box.max.x;
+    const z = Math.abs(box.min.z - board.z) > Math.abs(box.max.z - board.z)
+      ? box.min.z
+      : box.max.z;
+    return [pivot(name, x, mid.y, z), Math.sign(mid.x - x) * Math.sign(board.z - z)];
+  });
   const axis = new T.Vector3(-Math.cos(0.34), 0, -Math.sin(0.34));
   const vault = new T.Group();
   vault.rotation.y = -Math.PI / 2;
@@ -82,7 +103,16 @@ function mount(scene, parts) {
         .sub(centre[from]);
     }
   }
-  const pose = { clock: 0, office: 0, safe: 0, trunk: 0, gate: 0, lamp: 1 };
+  const pose = {
+    clock: 0,
+    office: 0,
+    safe: 0,
+    trunk: 0,
+    gate: 0,
+    lamp: 1,
+    cupboard: 0,
+    lining: 0,
+  };
   function animate(s, dt, t) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
@@ -104,6 +134,8 @@ function mount(scene, parts) {
       ["trunk", 0.72],
       ["gate", 1.01],
       ["lamp", 0.13],
+      ["cupboard", 0.62],
+      ["lining", 0.55],
     ]) {
       const value = advance(
         pose[key],
@@ -117,6 +149,9 @@ function mount(scene, parts) {
     office.rotation.y = swing(pose.office);
     gate.rotation.y = swing(pose.gate);
     lid.quaternion.setFromAxisAngle(hinge, 1.728 * ease(pose.trunk));
+    lining.quaternion.setFromAxisAngle(hinge, 1.32 * ease(pose.lining));
+    for (const [door, way] of doors)
+      door.rotation.y = way * 1.78 * ease(pose.cupboard);
     const bolts = ease(Math.min(1, pose.safe / 0.23));
     lock.handle.rotation.z = -0.93 * bolts;
     lock.retract(bolts);

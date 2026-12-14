@@ -317,6 +317,15 @@ async function play(browser, touch, seed) {
     await walk(1.484, 1.437);
     await inspect(2.483, 0.417, 1.915, { crouch: true });
     assert.ok((await state()).items.includes("office-key"));
+    // The sideboard cupboard opens on its own hinges.
+    await inspect(1.76, 0.5, 2.37);
+    assert.equal((await state()).cupboardOpen, true);
+    await inspect(2.2, 0.22, 2.64, { crouch: true, photo: "cupboard" });
+    if (c.secrets.cupboard) {
+      assert.ok((await state()).found.includes("cupboard"));
+      await close();
+    } else
+      assert.match(await p.locator("#toast").textContent(), /petty cash/);
     await walk(0, 1.697);
     await inspect(-0.37, 1.024, 3.041);
     assert.equal((await state()).officeOpen, true);
@@ -491,6 +500,12 @@ async function play(browser, touch, seed) {
     assert.equal((await state()).trunkOpen, true);
     await inspect(-2.016, 0.27, 1.569, { crouch: true });
     await expectPanel("Crew register, 1936");
+    await close();
+    // With the register out, the baize lifts on a false bottom.
+    await inspect(-2.12, 0.18, 1.55, { crouch: true });
+    assert.equal((await state()).liningOpen, true);
+    await inspect(-2.055, 0.05, 1.476, { photo: "false-bottom" });
+    await expectPanel("Lloyd’s of London");
     await close();
     milestone("Recovered the register");
     await walk(0, 1.88);

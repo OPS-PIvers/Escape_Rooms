@@ -198,7 +198,9 @@ def build_meshes(charts):
         if (
             len(quads)
             and np.any(np.ptp(p, axis=0) > 0.12)
-            and name not in ("books", "logs", "letter", "cards", "gate", "office-door")
+            and name
+            not in ("books", "logs", "letter", "cards", "gate", "office-door", "lining", "claim")
+            and not name.startswith("sideboard-door")
             and not name.startswith(("file-", "cards-", "desk-"))
             and mat.name != "Thames at night"
         ):

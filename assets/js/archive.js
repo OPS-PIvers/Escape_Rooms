@@ -272,6 +272,12 @@ function documents(data) {
       "The Twelve &nbsp; • &nbsp; " + (i + 1) + " of " + crewSize,
     ];
   });
+  extra.claim = [
+    "Lloyd’s of London",
+    '<p class="file-note">TOTAL LOSS SETTLED<br><br>SS Argosy, Mercantile Line<br>Lost with all hands off Ushant, 17 November 1936<br><br>Hull, cargo and crew: £84,000<br>Payable to H. Hale, Director</p><p>Beneath the envelope, banded bundles of notes. A pencilled slip on top reads “Wages, night crew. Not to be issued.”</p><p class="marginal">She never left the basin. — A.</p>',
+    "folder",
+    "Underwriting Room &nbsp; • &nbsp; Settlement",
+  ];
   return {
     ...extra,
     letter: [
@@ -585,14 +591,17 @@ function hints() {
     ],
     [
       "Hidden things",
-      "Optional. Things are tucked into, under and behind the furniture. Examine everything that looks ordinary.",
-      hidden.length
+      "Optional. Things are tucked into, under and behind the furniture. Doors and linings open. Examine everything that looks ordinary.",
+      (s.seen.includes("claim")
+        ? ""
+        : "Hale’s leather case has more than one floor. Lift the baize once the register is out. ") +
+        (hidden.length
         ? "Still hidden: " +
           areas
             .map(([area, n]) => n + " in the " + area)
             .join(", ") +
           ". Some places are low. Crouch to search them."
-        : "You have found everything hidden in this case.",
+        : "You have found everything hidden in this case."),
       hidden.length
         ? "Search " +
           hidden
@@ -810,8 +819,13 @@ function complete() {
   const right = s.accused === c.culprit;
   const culprit = staff[c.suspects[c.culprit]][0];
   const tallies = c.crew.filter((i) => s.seen.includes("tally-" + i)).length;
+  const proof = s.seen.includes("claim");
   const whole =
-    s.sent && s.items.includes("register") && right && tallies === talliesPerCase;
+    s.sent &&
+    s.items.includes("register") &&
+    proof &&
+    right &&
+    tallies === talliesPerCase;
   const coda =
     named === null
       ? " Whoever warned Hale is still at their desk in the morning."
@@ -823,9 +837,9 @@ function complete() {
         "All hands",
         "The " +
           c.boat +
-          " carries you, Ada and the register past the basin where the Argosy still sits at her moorings. Every tally in your pocket is a name Hale tried to drown on paper. The cables are out, " +
+          " carries you, Ada and the register past the basin where the Argosy still sits at her moorings. Every tally in your pocket is a name Hale tried to drown on paper. The cables are out, the Lloyd’s settlement is in Ada’s coat and " +
           culprit +
-          " is exposed and the crew will be paid. Ada reads the names aloud, one for each bridge.",
+          " is exposed. By noon the underwriters want their £84,000 back and the crew will be paid from it. Ada reads the names aloud, one for each bridge.",
       ]
     : s.sent
     ? [
@@ -845,7 +859,12 @@ function complete() {
           "Empty hands",
           "The launch slips into the current. Ada sees your empty hands and turns back to the water. Somewhere behind you, twelve names go into the fire.",
         ];
-  if (!whole) ending[1] += coda;
+  if (!whole) {
+    ending[1] += coda;
+    if (proof)
+      ending[1] +=
+        " The Lloyd’s settlement goes with you. Someone at the underwriters will want to see it.";
+  }
   const id = whole ? "all" : s.sent ? "sent" : s.items.includes("register") ? "copy" : "empty";
   if (!roll.endings.includes(id)) roll.endings.push(id);
   if (right) roll.exposed++;
@@ -1010,13 +1029,39 @@ function interact(name, p) {
               : "The brass crosses sit below the painted pair.",
           );
         break;
+      case "sideboard-door-0":
+      case "sideboard-door-1":
+        s.cupboardOpen = !s.cupboardOpen;
+        sound("drawer");
+        break;
+      case "cupboard":
+        toast(
+          "Brandy, two pewter cups and a locked petty cash box. The tin is empty when you shake it.",
+        );
+        break;
+      case "lining":
+        if (!s.trunkOpen) break;
+        if (!has("register")) {
+          toast("The register lies across the green baize.");
+          break;
+        }
+        s.liningOpen = !s.liningOpen;
+        sound("drawer");
+        if (s.liningOpen && !s.seen.includes("claim"))
+          toast("The baize lifts away. The case has a false bottom.");
+        break;
+      case "claim":
+        note("claim");
+        break;
       case "trunk":
       case "trunk-lid":
         if (!s.trunkOpen) puzzles.trunk();
         else
           toast(
             has("register")
-              ? "Only the empty lining remains."
+              ? s.liningOpen
+                ? "A false bottom, packed with banknotes."
+                : "Only the lining remains. One corner of the baize has a ribbon tab."
               : "Something lies beneath the straps.",
           );
         break;

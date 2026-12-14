@@ -190,7 +190,25 @@ def ladder():
 def dispatch_case():
     # Rear hinge at y=.215, z=.291. The register lies in the open tray.
     with group((-1.568, 2.006, 0.005), rot=(0, 0, 0.195)):
-        box(0, 0, 0.078, 0.724, 0.46, 0.146, hide, 0.017)
+        # A hollow base under a false floor of green baize.
+        box(0, 0, 0.0175, 0.724, 0.46, 0.025, hide, 0.012)
+        for s in [-1, 1]:
+            box(0, 0.2175 * s, 0.078, 0.724, 0.025, 0.146, hide, 0.008)
+            box(0.3495 * s, 0, 0.078, 0.025, 0.46, 0.146, hide, 0.008)
+        box(0, 0, 0.031, 0.674, 0.41, 0.002, dark)
+        with item("lining"):
+            box(0, 0, 0.168, 0.664, 0.404, 0.008, green, 0.002)
+            box(0, -0.196, 0.173, 0.05, 0.028, 0.003, aged, 0.001)
+        with item("claim"):
+            with group((0.1, 0.03, 0.035), rot=(0, 0, 0.08)):
+                box(0, 0, 0.004, 0.26, 0.17, 0.008, linen, 0.002)
+                box(0, 0, 0.0085, 0.26, 0.003, 0.001, ink)
+                text("LLOYD'S", 0, 0.045, 0.0086, 0.03, ink, "Serif-Bold", (0, 0, 0))
+                text("ARGOSY - TOTAL LOSS", 0, -0.035, 0.0086, 0.016, ink, "Mono-Bold", (0, 0, 0))
+            for i, (x, y) in enumerate([(-0.17, 0.08), (-0.2, -0.06), (-0.06, -0.1)]):
+                with group((x, y, 0.032 + 0.034 * (i == 0)), rot=(0, 0, 0.3 * i - 0.2)):
+                    box(0, 0, 0.017, 0.16, 0.085, 0.034, paper, 0.003)
+                    box(0, 0, 0.017, 0.024, 0.087, 0.036, brass, 0.001)
         for s in [-1, 1]:
             box(0.344 * s, 0, 0.209, 0.036, 0.454, 0.166, hide, 0.007)
             box(0, 0.218 * s, 0.21, 0.694, 0.025, 0.166, hide, 0.006)
