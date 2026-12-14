@@ -220,7 +220,10 @@ export async function createView({
   const setScale = rangeBoard(parts.sight);
   const { pose, drawers, animate, arrange } = mount(scene, parts);
   const air = atmosphere(scene, model.harbour);
-  const extras = curios(scene);
+  const setDecoy = curios(
+    scene,
+    Math.min(16, renderer.capabilities.getMaxAnisotropy()),
+  );
   const ray = new T.Raycaster();
   const keys = new Set();
   const stick = { x: 0, y: 0 };
@@ -703,9 +706,10 @@ export async function createView({
   }
   resize();
   requestAnimationFrame(loop);
-  function setWatch(minutes) {
-    extras.setWatch(minutes);
+  // Per-case props: the stopped watch and the tide board.
+  function decoy(d) {
+    setDecoy(d);
     dirty = true;
   }
-  return { apply, settle, mark, examine, capture, setWatch };
+  return { apply, settle, mark, examine, capture, decoy };
 }

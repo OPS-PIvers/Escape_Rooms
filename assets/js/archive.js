@@ -1330,7 +1330,7 @@ function begin(state) {
   document.body.classList.remove("menu");
   $("#audio").setAttribute("aria-pressed", String(startSound()));
   room.apply(s, c);
-  room.setWatch(decoy.watch);
+  room.decoy(decoy);
   $("#room").focus({ preventScroll: true });
   $("#basics").classList.remove("fade");
   clearTimeout(basicsTimer);
