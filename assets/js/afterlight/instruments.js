@@ -1,4 +1,4 @@
-import {codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
+import {partial,codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
 
 export const button=(action,label,kind="",attr="")=>`<button data-act="${action}" class="${kind}" ${attr}>${label}</button>`;
 export const primary=(action,label)=>button(action,label,"primary");
@@ -143,4 +143,18 @@ export function viewer(c,s) {
     row(...spectrum.map((t,i)=>button("filter:"+i,t,"",`aria-pressed="${s.filter===i}"`)))+
     range("shift",s.shift,0,6,"Registration"))+
     "<p>Match the leader filter and line up both triangles.</p>"+primary("develop","Print contact sheet");
+}
+
+export function telescope(c,s){
+  const found=s.az===c.col&&s.alt===c.row;
+  const adjust=(axis,values)=>row(button(axis+"-","‹","","aria-label='Previous "+axis+"'"),`<strong class="setting">${values[s[axis]]}</strong>`,button(axis+"+","›","","aria-label='Next "+axis+"'"));
+  return bench(`<div class="finder" id="finder" aria-label="${found?"Moth in sight":"Open water"}"></div>`+
+    adjust("az",landmarks)+adjust("alt",marks)+screen(found?"MOTH · LAMP IN SIGHT":"NO CONTACT"))+
+    (s.caller===null?"<p>Use the radio to learn where to look and synchronise the receiver.</p>":
+      s.sighted?signals(c,s):"<p>Set the north landmark and west rock for the square in the distress call. The mast lamp can fill the gaps in your radio log.</p>"+primary("sight","Log mast flashes"))+
+    (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller)}</details>`:"<aside>The pilot chart hangs beside the radio.</aside>");
+}
+export function signals(c,s){
+  return screen(`<div class="pulse"><span>Radio</span><b>${rhythm(partial(c,s))}</b>${s.sighted&&s.edition!==1?`<span>Mast</span><b>${rhythm(partial(c,s,true))}</b>`:""}</div>`)+
+    (s.sighted?"<aside>One flash per column. Read from the right for the return signal.</aside>":"<aside>Missing flashes · use the survey telescope near the window.</aside>");
 }

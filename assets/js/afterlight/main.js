@@ -38,7 +38,7 @@ function game(w){
   }
   const keys=new Set();
   let drag=null,pad=null,dx=0,dz=0,eye=s.crouch?1.02:1.658;
-  let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0;
+  let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0,viewKey="";
   const controls=panels({s,c,save,audio,release,toast,invalidate:w.invalidate,restart,focus:point=>{spot=point}});
   function release(){
     keys.clear();dx=dz=0;drag=pad=null;
@@ -95,7 +95,9 @@ function game(w){
     else if(action==="zoom")zoom=!zoom;
     else if(action==="use")use();
     else controls.act(action);
-    audio.play("click");hud();w.invalidate();save();
+    audio.play("click");hud();
+    if(!controls.active())w.invalidate();
+    save();
   }
   // The hand can be released while a thumb is still on the movement
   // pad. A multi-touch gesture doesn't always synthesize a click.
@@ -207,6 +209,15 @@ function game(w){
     const elapsed=(now-last)/1000,dt=clamp(elapsed,0,.12);last=now;
     if(!active||document.hidden)return;
     const paused=controls.active(),smooth=!s.reduced;
+    w.marine(s,smooth?now/1000:0,p.z>6.72);
+    // An instrument can update its own HTML without paying for a full
+    // re-render behind every keystroke. Keep physical controls live.
+    if(paused){
+      const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,
+        s.dial,s.loaded,s.aligned,s.signal,s.reduced].join(":");
+      if(key!==viewKey)w.invalidate();
+      viewKey=key;
+    }else viewKey="";
     const changing=w.animate(s,smooth?dt:10);
     const moving=!paused&&walk(dt);
     const goal=s.crouch?1.02:1.658;

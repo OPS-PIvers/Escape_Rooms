@@ -1,4 +1,5 @@
 import * as T from "../../vendor/three.module.min.js";
+import {soundings} from "./soundings.js";
 import { apparatus } from "./apparatus.js";
 import { loadSet } from "../archiveModel.js";
 
@@ -105,6 +106,7 @@ export async function world(canvas,c) {
     mesh:"assets/afterlight/station.bin", env:"assets/afterlight/env/", sky, defines:{ OPTICS:1 },
   });
   const {uniforms:rain,spray} = storm(scene, set.harbour);
+  const marine=soundings(scene,set.harbour,c);
   const device=apparatus(scene,set.parts,c);
   const ray=new T.Raycaster();
   const targets=[...set.meshes,...device.rayTargets];
@@ -140,6 +142,6 @@ export async function world(canvas,c) {
     renderer.render(scene,camera);
     dirty=false;
   }
-  return { ...set, ...device, camera, scene, draw, renderer, rain, hit, software,
+  return { ...set, ...device, marine, camera, scene, draw, renderer, rain, hit, software,
     needsDraw:()=>dirty, invalidate:()=>{dirty=true} };
 }

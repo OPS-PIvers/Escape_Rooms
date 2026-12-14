@@ -132,6 +132,14 @@ async function play(touch,seed){
     await set("dial",c.freq);await btn(touch?"call:1":"call:0");await shot("call");await close();
     await walk(-2.12,1.42);
     await inspect(-3.59,1.68,1.77,"Pilot chart");await shot("chart");await close();
+    if(!touch){
+      await walk(-.08,1.4);await walk(2.046,1.412);await walk(2.04,-1.478);
+      await inspect(1.933,1.532,-2.122,"Survey telescope");
+      if(c.col!==1)await btn(c.col===0?"az-":"az+");
+      if(c.row!==1)await btn(c.row===0?"alt-":"alt+");
+      await btn("sight");assert.ok((await state()).sighted);
+      await shot("moth");await close();
+    }
     await walk(2.11,1.52);
     await inspect(3.253,.917,1.416,"Service sheet");await close();
     await walk(2.1,-1.26);

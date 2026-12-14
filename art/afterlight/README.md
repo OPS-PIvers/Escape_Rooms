@@ -14,7 +14,9 @@ your beam, but the station locks the storm exit until a signal goes out.
 * West receiver → use the tide recorder and the radio schedule to tune the
   emergency band. The line can latch one caller. Nell reports landmarks from
   the sea. The keeper reports intersecting range lines from shore. Each path
-  locates the same boat by different reasoning on the survey chart.
+  locates the same boat by different reasoning on the survey chart. Sight
+  Moth with the window telescope to fill the missing flashes. Radio and mast
+  records alternate columns. The beam reply reads the six columns backwards.
 * East optical bench → fit the reference, route the test beam through both
   pickups to release the interlock on the south projection room.
 * Projection room → set the beam sector and flash group from the chart and the
@@ -44,5 +46,5 @@ No real-time loss while reading. A completed watch stays available until replace
 ## Checkpoint record
 
 Branch laboratory-afterlight, based on 68445cf. The classic builder template
-stays available. The new mission will have its own save and local art assets.
+stays available. The new mission uses its own save and local art assets.
 The shared Night Shift exporter and renderer supply the geometry format.

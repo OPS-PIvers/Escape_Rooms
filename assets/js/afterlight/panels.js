@@ -1,10 +1,10 @@
-import {board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
+import {telescope,signals,board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
 import {call,contact,descriptions,names,epilogue} from "./story.js";
-import {task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
+import {partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
 import {clamp} from "./walk.js";
 
 const $=id=>document.getElementById(id);
-const topics={bath:"Match the immersion fluid",scope:"Read the glass",index:"Find the reference lens",optics:"Release Projection",radio:"Reach the boat",signal:"Send a light or call a tow",film:"Investigate the control film",outside:"Take the watch outside"};
+const topics={bath:"Match the immersion fluid",scope:"Read the glass",index:"Find the reference lens",optics:"Release Projection",radio:"Reach the boat",telescope:"Find Moth in the survey telescope",signal:"Send a light or call a tow",film:"Investigate the control film",outside:"Take the watch outside"};
 const closeButton=button("close","Put away");
 const menu='<a href="index.html">All rooms</a>';
 const pack=s=>[s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
@@ -12,7 +12,7 @@ const label=k=>names[k]||k;
 const seenIds=["brief","notice","index","tide","schedule","chart","service","tape","keepsake"];
 export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
   const dialog=document.querySelector("dialog");
-  let current="",drawer=0,prior="",page="Record",topic="",draft=0;
+  let current="",drawer=0,prior="",page="Record",topic="";
   const info=(msg,bad=false)=>{
     $("feedback").textContent=msg;
     $("feedback").classList.toggle("bad",bad);
@@ -46,7 +46,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     else $("title").focus({preventScroll:true});
     $("sheet").scrollTop=scroll;
     if(k==="journal"&&page==="Notes")$("notes").value=s.notes;
-    invalidate();
+    if(!same)invalidate();
   }
   function record(k){
     if(!s.seen.includes(k))s.seen.push(k);
@@ -73,6 +73,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
         [s.glass,"Retrieve a reference from the wooden drawers."],
         [s.aligned,"Align Photometry to open Projection."],
         [s.caller!==null,"Reach Moth or the tower at the radio."],
+        [s.sighted||s.signal==="bell","Sight the mast at the telescope for a beam rescue."],
         [s.signal,"Send a beam or call a tow from Projection."],
       ];
       body=`<div class="micro">Next · ${topics[main]}</div><div class="stack">${goals.map(([ok,t])=>`<div style="color:${ok?"var(--foam)":"inherit"}">${ok?"✓":"○"} &nbsp;${t}</div>`).join("")}</div>
@@ -119,7 +120,8 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
   function signaller(){
     if(s.signal)return sent();
     if(s.caller===null)return show("signal","Pilot light","<p>The launch will only trust a reply to the boat’s flashes. Receive a call at the radio first.</p>");
-    show("signal","Set the pilot light",projector(s)+`<details><summary>Call record</summary>${call(c,s)}</details>`+
+    if(!s.sighted)return show("signal","Signal incomplete","<p>The radio dropped half the flashes. Sight Moth through the telescope by the lab window, or ring the fog bell here to call the tow.</p>");
+    show("signal","Set the pilot light",signals(c,s)+projector(s)+`<details><summary>Call record</summary>${call(c,s)}</details>`+
       (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller)}</details>`:"<aside>The chart hangs beside the receiver.</aside>"),"Projection  /  Return signal");
   }
   function confirm(kind){
@@ -174,6 +176,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     if(k==="cabinet")return show(k,"Reference cabinet","<p>The six drawers are indexed in the open book directly below them. Pull a drawer by its brass plate.</p>");
     record(k);
     const special={
+      telescope:()=>s.signal?"<p>The boat is out of the telescope’s field. From the gallery you can see the harbour approach.</p>":telescope(c,s),
       bath:()=>bath(c,s),scope:()=>scope(c,s),index:()=>indexBook(c,s),optics:()=>board(c,s),
       tide:()=>tide(c),schedule:()=>schedule(c),chart:()=>chart(c,s.caller),
       radio:()=>s.caller===null?radio(c,s):call(c,s),
@@ -234,9 +237,18 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       return refresh();
     }
     if(op==="call"){
-      s.caller=i;audio.flashes(c.pulse);return refresh("Line latched. The call is in your field book.");
+      s.caller=i;audio.flashes(partial(c,s));return refresh("Line latched. The call is in your field book.");
     }
-    if(op==="listen")return audio.flashes(c.pulse);
+    if(/^(az|alt)[+-]$/.test(op)){
+      const k=op.slice(0,-1);
+      s[k]=(s[k]+(op.endsWith("+")?1:2))%3;
+      return refresh();
+    }
+    if(op==="sight"){
+      if(s.az!==c.col||s.alt!==c.row)return error("Open water. Check the two bearings against your chart.");
+      s.sighted=true;audio.flashes(partial(c,s,true));refresh("Mast record saved beside the radio call.");$("sheet").scrollTop=0;return;
+    }
+    if(op==="listen")return audio.flashes(partial(c,s));
     if(op==="load"){s.loaded=true;return refresh()}
     if(op==="filter"){s.filter=i;return refresh()}
     if(op==="develop"){

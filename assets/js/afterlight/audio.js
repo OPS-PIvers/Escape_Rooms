@@ -60,8 +60,8 @@ export function sound(s){
     let at=.03;
     for(const v of pulse){
       const long=v==="1";
-      tone(698,long?.61:.16,.18,at);
-      at+=long?.52:.25;
+      if(v!=="_")tone(698,long?.61:.16,.18,at);
+      at+=.5;
     }
   }
   function volume(){if(out)out.gain.setTargetAtTime(s.muted||document.hidden?0:.54,ac.currentTime,.04)}

@@ -30,3 +30,29 @@ for(const board of boards.values()){
 }
 for(const raw of [null,"{","[]",'{"seed":2}'])assert.equal(restore(raw),null);
 console.log(`4,096 watches • ${boards.size} uniquely solvable boards • 6 outcomes`);
+
+import {partial,task,hints} from "./assets/js/afterlight/case.js";
+for(let seed=0;seed<2048;seed++){
+  const c=makeCase(seed),s=newWatch(seed);
+  for(const caller of [0,1]){
+    s.caller=caller;
+    const radio=partial(c,s),mast=partial(c,s,true);
+    assert.equal([...radio].filter(x=>x==="_").length,3);
+    assert.equal([...radio].map((n,i)=>n==="_"?mast[i]:n).join(""),c.pulse);
+    assert.equal([...mast].map((n,i)=>n==="_"?radio[i]:n).join(""),c.pulse);
+    const r=c.col+c.row+1,f=c.col-c.row+3;
+    assert.equal((r+f-4)/2,c.col);
+    assert.equal((r-f+2)/2,c.row);
+  }
+  s.caller=null;
+  for(const [step,patch] of [["bath",{}],["scope",{matched:true}],["index",{read:true}],["optics",{glass:true}],["radio",{aligned:true}],["telescope",{caller:0}],["signal",{sighted:true}],["outside",{signal:"beam"}]]){
+    Object.assign(s,patch);
+    assert.equal(task(s),step);assert.equal(hints(c,s)[step].length,3);
+  }
+  // Ensure old saves retain their optical path and whole radio call.
+  const legacy=makeCase(seed,1);
+  assert.equal(legacy.freq,c.freq);
+  assert.ok(trace(legacy.board,boardAnswer(legacy.board)).ok);
+  assert.equal(partial(legacy,{edition:1}),legacy.pulse);
+}
+console.log("Both callers, complementary records, bearings, staged hints and legacy saves passed.");

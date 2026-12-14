@@ -1,5 +1,5 @@
 import {bearing,causes,letters,rhythm,ending} from "./case.js";
-import {paper,quote,button,row} from "./instruments.js";
+import {signals,paper,quote,button,row} from "./instruments.js";
 
 export const names={
   scope:"Bench microscope", bath:"Immersion bath", rack:"Witness tubes", glassware:"Calibration flasks",
@@ -25,7 +25,6 @@ export const descriptions={
     "<p>The tape runs on in silence. Someone has cut away the last six minutes. In the hiss you can just make out a boat engine starting.</p>",
   keepsake:()=>paper("In the locker • 1964",`<p class="letter">An old print of a ship under sail. On the back, two lines of schoolgirl handwriting.</p><p class="hand">When we have a boat, Kit can do the sums and I’ll stand up front and point at things.</p><p class="hand">We’ll call her Moth. She’ll always come to a light.</p>`),
   lockers:()=>"<p>Your name is still between Nell’s and Iona’s. Your locker is empty except for the little picture pinned to its door.</p>"+button("photo","Turn over the picture"),
-  telescope:s=>`<div class="scopeview" role="img" aria-label="The dark tower across the Sound"></div><p>${s.signal==="beam"?"A line of white light rakes the water. Three figures lift their arms.":s.signal?"A red towing lamp comes around the point.":"The main lantern is shuttered. Each time the cliff emerges from the spray, one upstairs window goes bright, then dark. Iona is still at her post."}</p>`,
   window:()=>"<p>The lighthouse vanishes between gusts. The plunger on the tide recorder below this window is still moving.</p>",
   glassware:()=>"<p>Thin coats of dye cling to the meniscus. Each flask has a different neck, but all are graduated in the same hand. These are retained standards. The matched fluids feed the three narrow tubes beside the microscope.</p>",
   rack:()=>"<p>Seven witness samples, one from every pour of pilot glass. You used to take two from the last pour and leave the spare at Nell’s place. One survives in the bath.</p>",
@@ -66,9 +65,9 @@ export function contact(c){
 export function call(c,s){
   const nell=s.caller===0;
   return quote(nell?"“You answered.” A breath. “I had a whole speech for you. I can’t remember a word of it.”":"“I’ve kept the shutter down with my foot for eleven minutes. Before you ask, no, I can’t do another winter.”")+
-    quote(bearing(c,s.caller))+`<div class="screen">MOTH · incoming flashes<div class="flash">${rhythm(c.pulse)}</div></div>`+
-    quote(nell?"“Send them back, last one first. I need to know that light is yours.”":"“Reply in reverse. If your light fails, ring the bell. They’ll tow the people. They won’t tow the boat.”")+
-    row(button("listen","Hear flashes again"),button("journal","Field book"));
+    quote(bearing(c,s.caller))+signals(c,s)+
+    quote(nell?"“Watch my mast through the big scope for the missing beats. Send them back, last one first. I need to know that light is yours.”":"“Fill the gaps from her mast lamp. Reply in reverse. If your light fails, ring the bell. They’ll tow the people. They won’t tow the boat.”")+
+    row(button("listen","Hear flashes again"));
 }
 
 const endings=[
