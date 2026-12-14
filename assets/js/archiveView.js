@@ -676,7 +676,14 @@ export async function createView({
       toast("The launch draws alongside.");
     }
     arrived = river.arrived;
-    const moving = updateMovement() || anim || river.moving || !!drag;
+    const walking = updateMovement() || !!drag;
+    const moving = walking || anim || river.moving;
+    // Judge the GPU only from frames drawn while the player is moving.
+    // Time spent in a dialog, a hidden tab or a first-use shader compile
+    // used to count as a slow frame and switched a capable machine to the
+    // stripped-down preview for the rest of the session.
+    if (!low && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6)
+      low = true;
     hud.classList.toggle("moving", !!(drag || bob > 0));
     if (moving) {
       dirty = true;
@@ -687,9 +694,6 @@ export async function createView({
       if (status === gl.TIMEOUT_EXPIRED) return;
       gl.deleteSync(fence);
       fence = null;
-      const cost = now - lastSubmit;
-      slow = cost > 84 && cost < 460 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 3) low = true;
     }
     if (!dirty && !small && (low || reduce.matches || now - lastSubmit < 34))
       return;
@@ -705,6 +709,9 @@ export async function createView({
     lastSubmit = now;
   }
   resize();
+  // Compile every shader before the first frame. Otherwise each one compiles
+  // the first time its object turns into view, which stalls that turn.
+  renderer.compile(scene, camera);
   requestAnimationFrame(loop);
   // Per-case props: the stopped watch and the tide board.
   function decoy(d) {
