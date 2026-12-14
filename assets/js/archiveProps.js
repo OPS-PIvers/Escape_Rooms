@@ -317,8 +317,10 @@ function boltwork(panel) {
   };
 }
 
-export function safe(parent) {
-  const hinge = group(parent, -0.618, 0.88, -2.183);
+// The door hangs from its left hinge. `hinge` is that point in the parent's
+// space; the default fits the Night Shift safe cabinet (vault.py::safe).
+export function safe(parent, hinge = [-0.618, 0.88, -2.183]) {
+  hinge = group(parent, ...hinge);
   const panel = group(hinge, 0.618, 0, 0);
   const map = safeFinish();
   slab(panel, 0, 0, -0.119, 1.203, 1.229, 0.119, enamel, 0.022);

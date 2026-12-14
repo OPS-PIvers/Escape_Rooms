@@ -1,7 +1,7 @@
 """Panelled exit, illuminated passage and the objects by the door."""
 
 from passage import passage
-from room import ledgers, sconce, trim
+from room import WALL, ledgers, sconce, trim
 from studio import (
     R,
     aged,
@@ -45,73 +45,77 @@ from studio import (
 
 
 def aperture(sign="EXIT"):
-    for side in [-1, 1]:
-        x = side * 0.703
-        box(x, 3.143, 1.321, 0.16, 0.291, 2.642, ebony, 0.011)
-        box(x, 2.991, 1.32, 0.182, 0.061, 2.64, flame, 0.009)
-        box(side * 0.647, 2.953, 1.32, 0.023, 0.026, 2.64, brass, 0.004)
-        for i in [-1, 0, 1]:
-            box(x + side * (0.021 + i * 0.023), 2.954, 1.32, 0.012, 0.024, 2.64, ebony)
-        for z, h in [(0.167, 0.322), (2.45, 0.252)]:
-            box(x, 2.949, z, 0.22, 0.108, h, wood, 0.011)
-            box(x, 2.897, z + h * 0.38, 0.236, 0.02, 0.013, brass)
-    for z, w, h, d, m in [
-        (2.461, 1.67, 0.089, 0.315, wood),
-        (2.538, 1.745, 0.076, 0.35, ebony),
-        (2.627, 1.696, 0.135, 0.32, flame),
-        (2.709, 1.817, 0.041, 0.395, brass),
-        (2.786, 1.891, 0.124, 0.438, ebony),
-        (2.867, 1.981, 0.043, 0.515, wood),
-    ]:
-        box(0, 3.104, z, w, d, h, m, 0.009)
-    box(0, 3.217, 2.976, 1.645, 0.207, 0.211, wood)
-    box(0, 2.921, 2.62, 0.536, 0.041, 0.14, ebony)
-    trim(0, 2.896, 2.62, 0.509, 0.131, 0.009, 0.017, gold)
-    text(sign, 0, 2.882, 2.619, 0.108, ivory, "Serif-Bold", spacing=1.6)
-    for z in [0.269, 1.218, 2.219]:
-        cyl(-0.616, 3.038, z, 0.017, 0.205, brass)
-    box(0, 3.071, 0.011, 1.31, 0.272, 0.022, aged)
-    # Recessed reveal around the jamb.
-    for side in [-1, 1]:
-        box(side * 0.667, 3.23, 1.219, 0.094, 0.279, 2.445, ebony)
-    box(0, 3.22, 2.506, 1.447, 0.305, 0.183, ebony)
-    box(0, 3.22, -0.01, 1.35, 0.252, 0.045, ebony)
-    # Light leaking under the closed door.
-    light((0, 2.971, 0.043), 1.45, "ffb563", 0.973, (0, 2.42, 0.005), 0.018)
+    # Modelled against the +Y wall; this group puts the wall foot at the origin.
+    with group((0, -WALL, 0)):
+        for side in [-1, 1]:
+            x = side * 0.703
+            box(x, 3.143, 1.321, 0.16, 0.291, 2.642, ebony, 0.011)
+            box(x, 2.991, 1.32, 0.182, 0.061, 2.64, flame, 0.009)
+            box(side * 0.647, 2.953, 1.32, 0.023, 0.026, 2.64, brass, 0.004)
+            for i in [-1, 0, 1]:
+                box(x + side * (0.021 + i * 0.023), 2.954, 1.32, 0.012, 0.024, 2.64, ebony)
+            for z, h in [(0.167, 0.322), (2.45, 0.252)]:
+                box(x, 2.949, z, 0.22, 0.108, h, wood, 0.011)
+                box(x, 2.897, z + h * 0.38, 0.236, 0.02, 0.013, brass)
+        for z, w, h, d, m in [
+            (2.461, 1.67, 0.089, 0.315, wood),
+            (2.538, 1.745, 0.076, 0.35, ebony),
+            (2.627, 1.696, 0.135, 0.32, flame),
+            (2.709, 1.817, 0.041, 0.395, brass),
+            (2.786, 1.891, 0.124, 0.438, ebony),
+            (2.867, 1.981, 0.043, 0.515, wood),
+        ]:
+            box(0, 3.104, z, w, d, h, m, 0.009)
+        box(0, 3.217, 2.976, 1.645, 0.207, 0.211, wood)
+        box(0, 2.921, 2.62, 0.536, 0.041, 0.14, ebony)
+        trim(0, 2.896, 2.62, 0.509, 0.131, 0.009, 0.017, gold)
+        text(sign, 0, 2.882, 2.619, 0.108, ivory, "Serif-Bold", spacing=1.6)
+        for z in [0.269, 1.218, 2.219]:
+            cyl(-0.616, 3.038, z, 0.017, 0.205, brass)
+        box(0, 3.071, 0.011, 1.31, 0.272, 0.022, aged)
+        # Recessed reveal around the jamb.
+        for side in [-1, 1]:
+            box(side * 0.667, 3.23, 1.219, 0.094, 0.279, 2.445, ebony)
+        box(0, 3.22, 2.506, 1.447, 0.305, 0.183, ebony)
+        box(0, 3.22, -0.01, 1.35, 0.252, 0.045, ebony)
+        # Light leaking under the closed door.
+        light((0, 2.971, 0.043), 1.45, "ffb563", 0.973, (0, 2.42, 0.005), 0.018)
 
 
 def office_door(sign="PRIVATE"):
-    # Front plane of the door slab is y=3.041.
-    box(0, 3.084, 1.219, 1.237, 0.086, 2.389, flame, 0.005)
-    for x in [-0.257, 0.257]:
-        for z, h in [(0.54, 0.777), (1.242, 0.525)]:
-            trim(x, 3.027, z, 0.474, h, 0.038, 0.051, ebony)
-            trim(x, 2.999, z, 0.445, h - 0.04, 0.012, 0.019, wood)
-            box(x, 3.017, z, 0.382, 0.056, h - 0.118, flame, 0.015)
-            trim(x, 2.992, z, 0.361, h - 0.135, 0.005, 0.007, aged)
-    frosted = material("Frosted amber", "dbb684", 0.38, emit=("ffcf89", 1.25), micro=295)
-    trim(0, 3.013, 1.958, 1.042, 0.766, 0.053, 0.046, ebony)
-    trim(0, 2.997, 1.958, 0.981, 0.699, 0.014, 0.025, brass)
-    box(0, 3.032, 1.958, 0.954, 0.039, 0.662, frosted)
-    for j in range(29):
-        x = (j - 14) * 0.032
-        box(x, 3.011, 1.958, 0.0018, 0.004, 0.65, aged, 0)
-    for s in [-1, 1]:
-        box(s * 0.362, 3, 1.958, 0.009, 0.01, 0.662, bronze)
-        box(0, 3, 1.958 + 0.228 * s, 0.961, 0.012, 0.01, bronze)
-    box(0, 2.996, 1.958, 0.634, 0.023, 0.184, ebony, 0.005)
-    trim(0, 2.981, 1.958, 0.61, 0.16, 0.006, 0.009, brass)
-    text(sign, 0, 2.974, 1.957, 0.098, leaf, "Serif-Bold", spacing=1.27)
-    for z in [0.092, 1.519, 2.364]:
-        box(0, 3.036, z, 1.047, 0.015, 0.008, brass)
-    box(0.533, 3.017, 1.033, 0.112, 0.048, 0.308, ebony, 0.007)
-    box(0.533, 2.994, 1.033, 0.094, 0.018, 0.292, brass, 0.006)
-    cyl(0.533, 2.979, 0.976, 0.023, 0.023, aged, front)
-    cyl(0.533, 2.964, 0.98, 0.008, 0.011, dark, front)
-    box(0.533, 2.959, 0.968, 0.009, 0.01, 0.018, dark)
-    cyl(0.533, 2.974, 1.101, 0.039, 0.044, aged, front)
-    cyl(0.533, 2.948, 1.101, 0.019, 0.068, brass, front)
-    ball(0.533, 2.91, 1.101, 0.048, 0.039, 0.048, brass, n=36)
+    # Modelled against the +Y wall; this group puts the wall foot at the origin.
+    with group((0, -WALL, 0)):
+        # Front plane of the door slab is y=3.041.
+        box(0, 3.084, 1.219, 1.237, 0.086, 2.389, flame, 0.005)
+        for x in [-0.257, 0.257]:
+            for z, h in [(0.54, 0.777), (1.242, 0.525)]:
+                trim(x, 3.027, z, 0.474, h, 0.038, 0.051, ebony)
+                trim(x, 2.999, z, 0.445, h - 0.04, 0.012, 0.019, wood)
+                box(x, 3.017, z, 0.382, 0.056, h - 0.118, flame, 0.015)
+                trim(x, 2.992, z, 0.361, h - 0.135, 0.005, 0.007, aged)
+        frosted = material("Frosted amber", "dbb684", 0.38, emit=("ffcf89", 1.25), micro=295)
+        trim(0, 3.013, 1.958, 1.042, 0.766, 0.053, 0.046, ebony)
+        trim(0, 2.997, 1.958, 0.981, 0.699, 0.014, 0.025, brass)
+        box(0, 3.032, 1.958, 0.954, 0.039, 0.662, frosted)
+        for j in range(29):
+            x = (j - 14) * 0.032
+            box(x, 3.011, 1.958, 0.0018, 0.004, 0.65, aged, 0)
+        for s in [-1, 1]:
+            box(s * 0.362, 3, 1.958, 0.009, 0.01, 0.662, bronze)
+            box(0, 3, 1.958 + 0.228 * s, 0.961, 0.012, 0.01, bronze)
+        box(0, 2.996, 1.958, 0.634, 0.023, 0.184, ebony, 0.005)
+        trim(0, 2.981, 1.958, 0.61, 0.16, 0.006, 0.009, brass)
+        text(sign, 0, 2.974, 1.957, 0.098, leaf, "Serif-Bold", spacing=1.27)
+        for z in [0.092, 1.519, 2.364]:
+            box(0, 3.036, z, 1.047, 0.015, 0.008, brass)
+        box(0.533, 3.017, 1.033, 0.112, 0.048, 0.308, ebony, 0.007)
+        box(0.533, 2.994, 1.033, 0.094, 0.018, 0.292, brass, 0.006)
+        cyl(0.533, 2.979, 0.976, 0.023, 0.023, aged, front)
+        cyl(0.533, 2.964, 0.98, 0.008, 0.011, dark, front)
+        box(0.533, 2.959, 0.968, 0.009, 0.01, 0.018, dark)
+        cyl(0.533, 2.974, 1.101, 0.039, 0.044, aged, front)
+        cyl(0.533, 2.948, 1.101, 0.019, 0.068, brass, front)
+        ball(0.533, 2.91, 1.101, 0.048, 0.039, 0.048, brass, n=36)
 
 
 def coatstand():
@@ -345,7 +349,8 @@ def console():
 def south():
     with group(rot=(0, 0, pi)):
         with item("exit-frame"):
-            aperture()
+            with group((0, WALL, 0)):
+                aperture()
         passage()
         with item("sideboard"), group((-1.99, 2.664, 0.0), rot=(0, 0, -0.064)):
             console()

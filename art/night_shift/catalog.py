@@ -12,7 +12,7 @@ import telephone
 import vault
 
 PROPS = [
-    ("desk", desk.base),
+    ("desk", lambda: (desk.base(), desk.panelling())),
     ("desk lamp", desk.lamp),
     ("spectacles", desk.spectacles),
     ("stationery", desk.stationery),
