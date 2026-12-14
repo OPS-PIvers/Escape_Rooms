@@ -1,3 +1,4 @@
+import {ledger,remember,fresh,revisit} from "./replay.js";
 import {world} from "./world.js";
 import {newWatch,makeCase,key,restore,watchTime,watchMinutes} from "./case.js";
 import {move,clamp} from "./walk.js";
@@ -8,9 +9,13 @@ import {names} from "./story.js";
 const $=id=>document.getElementById(id);
 const canvas=$("room"), start=$("start");
 const coarse=matchMedia("(pointer:coarse),(hover:none)").matches;
-let old=null,storage=true;
-try{old=restore(localStorage.getItem(key))}catch{storage=false}
-const s=old||newWatch();
+const logKey=key+"-watch-log";
+let old=null,storage=true,book=ledger(null);
+try{
+  old=restore(localStorage.getItem(key));
+  book=ledger(localStorage.getItem(logKey));
+}catch{storage=false}
+const s=old||fresh(book);
 if(!old)s.reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const c=makeCase(s.seed,s.edition);
 let active=false,changingWatch=false,toastId=0,zoom=false;
@@ -25,7 +30,7 @@ function save(){
 }
 function restart(){
   changingWatch=true;
-  const next=newWatch();
+  const next=fresh(book);
   next.muted=s.muted;next.reduced=s.reduced;
   try{localStorage.setItem(key,JSON.stringify(next))}catch{}
   location.reload();
@@ -39,7 +44,21 @@ function game(w){
   const keys=new Set();
   let drag=null,pad=null,dx=0,dz=0,eye=s.crouch?1.02:1.658;
   let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0,viewKey="";
-  const controls=panels({s,c,save,audio,release,toast,invalidate:w.invalidate,restart,focus:point=>{spot=point}});
+  function complete(){
+    remember(book,c,s);
+    if(!storage)return;
+    try{localStorage.setItem(logKey,JSON.stringify(book))}
+    catch{toast("Watch log unavailable. This ending is still open in this tab.")}
+  }
+  function rewind(radio){
+    if(!s.ended)return;
+    revisit(s,radio);
+    eye=1.658;zoom=false;spot=null;
+    w.animate(s,10);controls.close();
+    hud();w.invalidate();save();
+    toast(radio?"The receiver is tuned. Choose a line.":"The signal is unsent. You can revise the report.");
+  }
+  const controls=panels({s,c,save,audio,release,toast,invalidate:w.invalidate,restart,book,complete,rewind,focus:point=>{spot=point}});
   function release(){
     keys.clear();dx=dz=0;drag=pad=null;
     $("pad").firstElementChild.style.transform="";

@@ -56,6 +56,16 @@ attachments still appear in the letter. A caller-specific exchange and private d
 A new watch changes the evidence, route, lenses, frequency and optical layout.
 No real-time loss while reading. A completed watch stays available until replaced.
 
+## Replay and continuity
+
+From a finished watch, return to the report and signal to test the other
+rescue or change the evidence you file. Return to the radio for a different
+caller and reserve question. Both choices keep solved equipment, recovered
+film, notes and elapsed time. Only the radio rewind drops the caller’s
+statement and the previous mast sighting. The browser stores completed
+endings independently of the current watch. Finishing the same seed twice
+adds any new ending once and counts as one incident for case rotation.
+
 ## Working on the set
 
 The laboratory has its own save and local art assets. The Blender kit

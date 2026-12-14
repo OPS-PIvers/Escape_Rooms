@@ -218,9 +218,41 @@ async function play(touch,seed){
     await inspect(0,1.079,9.87,"Take the watch");
     await btn("finish");assert.ok((await state()).ended);
     assert.equal(ending(c,await state()),{master:6,witness:8,berth:7,tow:0}[path]);
-    await shot("end");await hit(p.locator('dialog [data-act="new"]'));
+    await shot("end");
+    const history=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k+"-watch-log")).found,key);
+    const first=ending(c,await state());
+    assert.deepEqual(await history(),[first]);
+    if(path==="witness"){
+      // Reconsider only the final decisions, without silently changing the
+      // caller, evidence, hardware or personal notes.
+      await hit(p.locator("details.retrace > summary"));await btn("replay:signal");
+      const second=await state();
+      assert.equal(second.signal,null);assert.equal(second.request,"witness");
+      assert.ok(second.developed&&second.sighted&&second.aligned);
+      assert.equal(second.notes,"Watch the notch.");
+      await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:3");await close();
+      await inspect(1.49,1.723,5.435,"Set the pilot light");
+      for(const n of reply(c))await btn(n==="1"?"long":"short");
+      await btn("arm");await btn("send:beam");await close();
+      await walk(0,8.53);await tick(205);await inspect(0,1.079,9.87,"Take the watch");await btn("finish");
+      assert.deepEqual(await history(),[8,1]);
+      await hit(p.locator("details.outcomes > summary"));await shot("log");
+      await hit(p.locator("details.retrace > summary"));await btn("replay:radio");
+      const third=await state();
+      assert.equal(third.caller,null);assert.equal(third.request,null);assert.equal(third.finding,null);
+      assert.equal(third.seed,seed);assert.ok(third.aligned&&third.developed);
+      await use();await panel("Coastal receiver");await btn("call:1");await close();
+      await walk(-2.11,1.88);await walk(.01,1.88);await walk(-.31,6.21);
+      await inspect(-1.425,1.467,6.89,"Call the tow?");await btn("send:bell");await close();
+      await walk(0,8.53);await tick(205);await inspect(0,1.079,9.87,"Take the watch");await btn("finish");
+      assert.deepEqual(await history(),[8,1,0]);
+      log("Replayed the signal and radio call for two further endings");
+    }
+    await hit(p.locator('dialog [data-act="new"]'));
     await p.waitForSelector("#start:enabled");
     assert.notEqual((await state()).seed,seed);
+    assert.notEqual(makeCase((await state()).seed).cause,c.cause);
+    assert.ok((await history()).includes(first));
     assert.deepEqual(errors,[]);
     log("Completed and restarted");
   }catch(e){

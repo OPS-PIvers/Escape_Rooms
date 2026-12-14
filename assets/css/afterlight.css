@@ -162,3 +162,10 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .survey .plot:hover,.survey .plot:focus-visible{box-shadow:inset 0 0 0 3px #a34b27;outline:none;background:#edbc562c}
 .plot-note{color:#8a3924;font-weight:bold}
 .negative{margin:12px auto;max-width:415px}
+#body .outcomes ol{margin:18px 0 0;padding-left:30px}
+#body .outcomes li+li{margin-top:12px}
+#body .outcomes li::marker{color:var(--gold);font-family:var(--mono)}
+#body .outcomes li details{border:0;padding:0}
+#body .outcomes li summary{color:#b6c5c6;font-weight:400}
+#body .outcomes li p,.retrace p{color:#d3ddd9;font-size:.91rem;margin-top:7px}
+.retrace p{margin-bottom:11px}

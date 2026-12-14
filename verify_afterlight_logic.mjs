@@ -99,3 +99,34 @@ const resumed=restore(JSON.stringify(earlier));
 assert.equal(resumed.proof,1);
 assert.ok(validEvidence(makeCase(resumed.seed,resumed.edition),resumed.proof));
 console.log("Control exposures, secondary damage and earlier developed films passed.");
+
+import {ledger,remember,fresh,revisit,collection} from "./assets/js/afterlight/replay.js";
+const book=ledger("invalid");
+assert.deepEqual(ledger('{"found":[-1,55,4,4,"0"]}').found,[4]);
+let last=-1;
+for(let round=0;round<120;round++){
+  const s=fresh(book,round*31), c=makeCase(s.seed);
+  assert.notEqual(c.cause,last);
+  last=c.cause;
+  Object.assign(s,{signal:"beam",caller:0,request:"witness",statement:true,
+    sighted:true,aligned:true,ended:true,notes:"Check the trace",finding:c.cause});
+  remember(book,c,s);remember(book,c,s);
+  assert.equal(book.recent.length,round%3+1);
+  assert.equal(new Set(book.recent).size,book.recent.length);
+  assert.equal(book.found.filter(x=>x===8).length,1);
+  const position=s.position;
+  revisit(s,false);
+  assert.equal(s.signal,null);assert.ok(!s.ended);
+  assert.equal(s.request,"witness");assert.equal(s.finding,c.cause);
+  assert.deepEqual(s,restore(JSON.stringify(s)));
+  s.signal="bell";s.ended=true;
+  remember(book,c,s);
+  revisit(s,true);
+  assert.equal(s.caller,null);assert.equal(s.request,null);assert.equal(s.finding,null);
+  assert.equal(s.position,position);assert.ok(s.aligned);assert.equal(s.notes,"Check the trace");
+  assert.deepEqual(s,restore(JSON.stringify(s)));
+  assert.deepEqual(ledger(JSON.stringify(book)),book);
+}
+assert.deepEqual(book.found,[8,0]);
+assert.ok(collection(book).includes("The long tow"));
+console.log("120 fresh cases, two replay points, log recovery and a three-incident rotation passed.");

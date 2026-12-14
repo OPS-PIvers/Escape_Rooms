@@ -1,3 +1,4 @@
+import {collection} from "./replay.js";
 import {requestPrompt,towPlan,statement} from "./rescue.js";
 import {contact} from "./evidence.js";
 import {photo,readings,photometer,safe,master} from "./witness.js";
@@ -13,7 +14,7 @@ const menu='<a href="index.html">All rooms</a>';
 const pack=s=>[s.reel&&!s.played?"Master reel":null,s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
 const label=k=>names[k]||k;
 const seenIds=["brief","notice","index","tide","schedule","chart","service","tape","keepsake"];
-export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
+export function panels({s,c,save,audio,release,toast,invalidate,restart,book,complete,rewind,focus}){
   const dialog=document.querySelector("dialog");
   let current="",drawer=0,prior="",page="Record",topic="";
   const info=(msg,bad=false)=>{
@@ -58,7 +59,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     show("pause","Watch suspended",`
       <p>Find the reference glass, plot Moth’s position and signal from Projection. Check the field book for leads and optional hints.</p>
       <div class="stack">${primary("close","Resume watch")}${button("motion",s.reduced?"Restore movement effects":"Reduce movement effects")}${button("mute",s.muted?"Restore sound":"Mute sound")}${button("restart","Restart with new evidence")}</div>
-      <details><summary>Controls</summary><p>Move with WASD or ↑ ↓. Drag to look, or turn with ← → and tilt with Page Up / Down. Home levels your view. Shift hurries. M locks mouse look. Click or use E / Space to examine. F torch, C crouch, Z zoom, J field book, Esc pause or close.</p><p>On touch screens, move with the left pad and swipe to look. Tap nearby objects or use ◎ at the centre dot. ＋ zooms.</p></details>`,
+      ${collection(book)}<details><summary>Controls</summary><p>Move with WASD or ↑ ↓. Drag to look, or turn with ← → and tilt with Page Up / Down. Home levels your view. Shift hurries. M locks mouse look. Click or use E / Space to examine. F torch, C crouch, Z zoom, J field book, Esc pause or close.</p><p>On touch screens, move with the left pad and swipe to look. Tap nearby objects or use ◎ at the centre dot. ＋ zooms.</p></details>`,
       "Afterlight  /  Pause",menu+button("journal","Field book"),false);
   }
   function journal(){
@@ -152,8 +153,13 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       "<p>Follow the yellow lines through the far door of Projection. Pull the brass ring on the outer rail to take the watch.</p>","Harbour  /  Acknowledgement",closeButton);
   }
   function end(){
+    complete();
     const [title,body]=epilogue(c,s);
-    show("end",title,body,"Afterlight  /  Watch complete",menu+primary("new","Play a new watch"),false);
+    const another=`<details class="retrace"><summary>Try a different decision</summary>
+      <p>Keep this case, your notes and the instruments you solved. The watch log keeps every ending you’ve found.</p>
+      <div class="stack">${button("replay:signal","Reconsider the report and signal")}${button("replay:radio","Go back to the first radio call")}</div>
+    </details>`;
+    show("end",title,body+collection(book)+another,"Afterlight  /  Watch complete",menu+primary("new","Play a new watch"),false);
   }
   function open(id){
     const k=id==="mov-focus"||id==="mov-slide"?"scope":id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"?"viewer":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
@@ -260,6 +266,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     }
     if(op==="restart")return show("restart","Replace this watch?","<p>This clears your notes and position and generates new evidence. Your current watch cannot be recovered.</p>"+primary("new","Start over"),"Afterlight",button("pause","Cancel"),false);
     if(op==="new")return restart();
+    if(op==="replay"&&s.ended)return rewind(arg==="radio");
     if(op==="pause")return pause();
     if(op==="add"){
       if(s.mix[i]===4)return error("That tube is empty. Undo a drop or drain the bath.");
