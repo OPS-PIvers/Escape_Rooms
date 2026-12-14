@@ -103,6 +103,14 @@ function game(w){
   }
   // The hand can be released while a thumb is still on the movement
   // pad. A multi-touch gesture doesn't always synthesize a click.
+  // Pointer-up opens the instrument before the browser sends its synthetic
+  // click. On a narrow screen that click can hit a newly appeared control
+  // (including "Put away"). Suppress it only on the two direct-use surfaces.
+  for(const target of [canvas,$("use")]){
+    target.addEventListener("touchend",e=>{
+      if(e.cancelable)e.preventDefault();
+    },{passive:false});
+  }
   $("use").addEventListener("pointerup",e=>{
     if(active&&!controls.active()&&e.button===0)act("use");
   });
