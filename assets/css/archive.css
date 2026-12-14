@@ -1821,3 +1821,181 @@ article button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Ada's cipher slips: a torn sheet pinned to the lock, with her ward. */
+article .slip {
+  position: relative;
+  font-variant-numeric: lining-nums;
+  margin: 12px 0 16px;
+  padding: 14px 16px 12px;
+  color: #2a1b10;
+  text-align: left;
+  background:
+    repeating-linear-gradient(transparent 0 25px, #5c7a9426 25px 26px),
+    linear-gradient(176deg, #fbf1da, #efdcb6);
+  box-shadow:
+    0 3px 10px #0007,
+    inset 0 0 18px #8d5d2a40;
+  clip-path: polygon(0 3px, 7% 0, 19% 2px, 33% 0, 51% 3px, 68% 0, 84% 2px, 100% 0, 100% 100%, 0 100%);
+  transform: rotate(-0.4deg);
+}
+article .slip small {
+  color: #7a4a26;
+  letter-spacing: 0.08em;
+}
+article .slip p,
+.journal article .slip p {
+  border: 0;
+  padding: 0;
+  margin: 6px 0 10px;
+  color: inherit;
+  text-align: left;
+}
+/* Goudy's old-style figures make 81 read as 8I. Teachers' questions use a
+   book face with lining figures. */
+article .slip-q,
+article .slip-a span,
+article .slip-q + ul,
+.journal .lesson-report :is(p, ol) {
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", "Times New Roman", serif;
+}
+article .slip-q {
+  font-size: 19px;
+  line-height: 1.4;
+}
+article .slip-a {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+article .slip-a li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-top: 1px dotted #7a4a2666;
+}
+article .slip-a b {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  border: 1.5px solid #7a2e1c;
+  border-radius: 50%;
+  color: #7a2e1c;
+  font:
+    bold 15px/24px Type,
+    monospace;
+}
+article :is(.slip-a, ul) li.struck span,
+article ul li.struck {
+  text-decoration: line-through 2px #8b1e14;
+  opacity: 0.5;
+}
+article .slip-a li.struck b {
+  opacity: 0.35;
+}
+article .slip-wait {
+  font-style: italic;
+  color: #6a4a30;
+}
+article .ward-label {
+  font-size: 14px;
+  color: #5a3a22;
+}
+article .ward {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: clamp(2px, 1vw, 5px);
+}
+article .ward button {
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  font:
+    bold 16px Type,
+    monospace;
+  color: #f4e4c7;
+  background: radial-gradient(circle at 40% 35%, #8a6a3e, #3b2712 75%);
+  box-shadow:
+    0 2px 3px #0006,
+    inset 0 1px 0 #f3d39a66;
+}
+article .ward button:is(:hover, :focus-visible) {
+  background: radial-gradient(circle at 40% 35%, #f3d39a, #a0763c 75%);
+  color: #1c120b;
+}
+article .slip output {
+  color: #7a2e1c;
+  font-size: 15px;
+}
+article .slip .slip-hint,
+article .slip .pin {
+  display: inline-block;
+  margin: 10px 6px 0 0;
+  min-height: 36px;
+  background: none;
+  box-shadow: none;
+  color: #4a2e18;
+  border: 1px dashed #6b4426a6;
+}
+article .slip.set {
+  text-align: center;
+}
+article .slip-set {
+  font:
+    18px Ink,
+    cursive;
+  color: #1d3446;
+}
+dialog.warded {
+  width: min(94vw, 520px);
+}
+.lesson-note {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--paper);
+  opacity: 0.9;
+}
+.lesson-report {
+  margin-top: 16px;
+  padding-top: 6px;
+  border-top: 2px solid #784a2e80;
+  text-align: left;
+}
+.journal .lesson-report p,
+.journal.ending .lesson-report p {
+  font-size: 16px;
+}
+.lesson-report ol {
+  margin: 6px 0;
+  padding-left: 22px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.lesson-report li {
+  margin-bottom: 6px;
+}
+.lesson-report li span {
+  display: block;
+  font-size: 14px;
+  color: #6a4a30;
+}
+@media (max-width: 460px) {
+  article .ward {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 6%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  article .slip {
+    transform: none;
+  }
+}

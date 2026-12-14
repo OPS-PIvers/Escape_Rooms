@@ -5,7 +5,26 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { existsSync } = require("node:fs");
 const path = require("node:path");
-const storageKey = "night-shift-walk-v1";
+// ARCHIVE_LESSON=layered or quick plays with a teacher's question set.
+const lessonMode = process.env.ARCHIVE_LESSON;
+const lesson = lessonMode && {
+  config: { mode: lessonMode, title: "Test lesson" },
+  questions: [
+    ["Capital of France?", ["Paris", "Lyon", "Nice", "Lille"], 0],
+    ["2 + 2 × 3?", ["12", "8", "10", "6"], 1],
+    ["Largest planet?", ["Mars", "Venus", "Jupiter", "Earth"], 2],
+    ["H₂O is…", ["salt", "air", "sand", "water"], 3],
+    ["Author of Hamlet?", ["Shakespeare", "Dickens", "Austen", "Byron"], 0],
+    ["Square root of 81?", ["7", "9", "8", "6"], 1],
+    ["Freezing point of water (°C)?", ["10", "32", "0", "-10"], 2],
+    ["Opposite of ‘ancient’?", ["old", "aged", "past", "modern"], 3],
+    ["Fastest land animal?", ["Cheetah", "Lion", "Horse", "Hare"], 0],
+    ["Sides on a hexagon?", ["5", "6", "7", "8"], 1],
+    ["Gas plants absorb?", ["Oxygen", "Helium", "Carbon dioxide", "Neon"], 2],
+    ["Year has how many months?", ["10", "11", "13", "12"], 3],
+  ].map(([q, o, c]) => ({ t: "General", q, o, c })),
+};
+let storageKey = "night-shift-walk-v1";
 const url = process.env.ARCHIVE_URL || "http://127.0.0.1:3000/archive.html";
 const packed = process.env.ARCHIVE_HTML;
 const saveShots = process.env.ARCHIVE_SHOTS;
@@ -15,6 +34,11 @@ const wrap = (value) => Math.atan2(Math.sin(value), Math.cos(value));
 
 async function play(browser, touch, seed) {
   const { makeCase, newGame } = await import("./assets/js/archiveCase.js");
+  const quick = lessonMode === "quick";
+  if (lesson) {
+    const { readLesson, lessonKey } = await import("./assets/js/archiveQuiz.js");
+    storageKey = lessonKey(readLesson(lesson));
+  }
   const viewport = touch ? phone : wide;
   const p = await browser.newPage({
     viewport,
@@ -35,12 +59,19 @@ async function play(browser, touch, seed) {
   if (seed != null) {
     await p.addInitScript(
       ([key, profile]) => {
+        // Seed once per tab. On file:// pages storage can read as empty this
+        // early during a reload, which would replace the real save.
+        if (sessionStorage.getItem("seeded")) return;
+        sessionStorage.setItem("seeded", "1");
         if (!localStorage.getItem(key))
           localStorage.setItem(key, JSON.stringify(profile));
       },
       [storageKey, newGame(seed)],
     );
   }
+  // A downloaded lesson carries its own questions.
+  if (lesson && !packed)
+    await p.addInitScript((data) => (window.CUSTOM_GAME_DATA = data), lesson);
   const state = () =>
     p.evaluate((k) => JSON.parse(localStorage.getItem(k)), storageKey);
   const clock = (ms) => p.clock.fastForward(Math.max(1, Math.round(ms)));
@@ -69,6 +100,50 @@ async function play(browser, touch, seed) {
         .evaluate((d) => d.scrollWidth <= d.clientWidth + 3),
       "Horizontal overflow on " + title,
     );
+  }
+  // Answer Ada's slip in the open dialog. A miss is made at once, so it also
+  // counts as a rushed guess and the ink must dry before the next try.
+  async function answerSlip({ miss = false, strike = false, photo } = {}) {
+    await p.locator(".slip .ward").waitFor();
+    if (miss)
+      assert.ok(await p.locator(".ward button").first().isDisabled(), "Read first");
+    await advance(3200);
+    await p.locator(".slip-a:not([hidden])").waitFor();
+    if (photo) await shot(photo);
+    if (strike) {
+      const before = (await state()).hintLog.length;
+      await hit(p.locator(".slip-hint"));
+      await clock(30);
+      assert.equal((await state()).hintLog.length, before + 1);
+      assert.ok((await p.locator(".slip-a li.struck").count()) >= 1);
+    }
+    const figureFor = async (right) => {
+      const asked = await p.locator(".slip-q").textContent();
+      const q = lesson.questions.find((x) => x.q === asked);
+      assert.ok(q, "Unknown question " + asked);
+      const rows = await p
+        .locator(".slip-a li")
+        .evaluateAll((li) =>
+          li.map((x) => [x.querySelector("b").textContent, x.querySelector("span").textContent]),
+        );
+      return rows.find(([, text]) => (text === q.o[q.c]) === right)[0];
+    };
+    if (miss) {
+      const limit = (await state()).limit;
+      await button(await figureFor(false));
+      await clock(30);
+      const after = await state();
+      assert.equal(after.limit, limit - 60, "A miss brings dawn a minute closer");
+      assert.ok(after.quiz.flags >= 1, "An instant miss is flagged");
+      assert.match(await p.locator(".slip-out").textContent(), /ink is still wet/);
+      assert.ok(await p.locator(".ward button").first().isDisabled());
+      await advance(10500 + 3200);
+      await p.locator(".slip-a:not([hidden])").waitFor();
+    }
+    await button(await figureFor(true));
+    await clock(30);
+    assert.ok(await p.locator(".slip.set").isVisible());
+    await advance(1000);
   }
   async function shot(name) {
     if (!saveShots) return;
@@ -308,14 +383,23 @@ async function play(browser, touch, seed) {
     await walk(1.26, 0.846);
     await inspect(2.343, 2.26, 1.848);
     await expectPanel("The longcase clock");
-    if (c.solution !== profile.clock) {
-      await button("Wind");
-      assert.equal((await state()).clockOpen, false);
+    if (quick) {
+      await answerSlip({ miss: true, photo: "slip-clock" });
+    } else {
+      if (lesson) {
+        await answerSlip({ miss: true, photo: "slip-clock" });
+        await tapDial(".clock-dial", Math.floor(c.solution / 60), 0.21);
+        await tapDial(".clock-dial", (c.solution % 60) / 5, 0.38);
+        assert.equal((await state()).clock, c.solution);
+      } else if (c.solution !== profile.clock) {
+        await button("Wind");
+        assert.equal((await state()).clockOpen, false);
+      }
+      await tapDial(".clock-dial", Math.floor(c.solution / 60), 0.21);
+      await tapDial(".clock-dial", (c.solution % 60) / 5, 0.38);
+      assert.equal((await state()).clock, c.solution);
+      await close("Wind");
     }
-    await tapDial(".clock-dial", Math.floor(c.solution / 60), 0.21);
-    await tapDial(".clock-dial", (c.solution % 60) / 5, 0.38);
-    assert.equal((await state()).clock, c.solution);
-    await close("Wind");
     assert.equal((await state()).clockOpen, true);
     await walk(1.484, 1.437);
     await inspect(2.483, 0.417, 1.915, { crouch: true });
@@ -333,6 +417,11 @@ async function play(browser, touch, seed) {
     await close();
     await walk(0, 1.697);
     await inspect(-0.37, 1.024, 3.041);
+    if (lesson) {
+      await expectPanel("The office door");
+      // The question missed at the clock comes back at a later lock.
+      await answerSlip();
+    }
     assert.equal((await state()).officeOpen, true);
     milestone("Opened the office");
     const beforeReload = await state();
@@ -473,12 +562,23 @@ async function play(browser, touch, seed) {
     await walk(0.917, 0.179);
     await inspect(2.157, 0.858, 0.05, { photo: "safe" });
     await expectPanel("Sterling");
-    for (const stop of [4, 1, 7]) {
+    if (lesson && !quick) {
+      // The right code alone is not enough while Ada's ward holds.
+      for (const stop of c.bearings) {
+        await tapDial(".dial", stop, 0.35);
+        await button("Set");
+      }
+      assert.equal((await state()).safeOpen, false);
+      assert.match(await p.locator("article").textContent(), /ward still holds/);
+    }
+    if (lesson) await answerSlip({ photo: "slip-safe" });
+    // With the code still dialled, setting the ward draws the bolt.
+    if (!lesson) for (const stop of [4, 1, 7]) {
       await tapDial(".dial", stop, 0.35);
       await button("Set");
     }
-    assert.equal((await state()).safeOpen, false);
-    for (const stop of c.bearings) {
+    if (!lesson) assert.equal((await state()).safeOpen, false);
+    if (!lesson) for (const stop of c.bearings) {
       await tapDial(".dial", stop, 0.35);
       await button("Set");
     }
@@ -509,13 +609,16 @@ async function play(browser, touch, seed) {
     await walk(-0.889, 1.583);
     await inspect(-1.99, 0.423, 1.576, { crouch: true });
     await expectPanel("Dispatch case");
-    await button("Release catches");
-    assert.equal((await state()).trunkOpen, false);
-    for (const [i, n] of c.wheels.entries()) {
-      for (let k = 0; k < Math.min(n, 10 - n); k++)
-        await button((n > 5 ? "Reverse" : "Advance") + " wheel " + (i + 1));
+    if (lesson) await answerSlip({ strike: true });
+    if (!quick) {
+      await button("Release catches");
+      assert.equal((await state()).trunkOpen, false);
+      for (const [i, n] of c.wheels.entries()) {
+        for (let k = 0; k < Math.min(n, 10 - n); k++)
+          await button((n > 5 ? "Reverse" : "Advance") + " wheel " + (i + 1));
+      }
+      await close("Release catches");
     }
-    await close("Release catches");
     assert.equal((await state()).trunkOpen, true);
     await inspect(-2.016, 0.27, 1.569, { crouch: true });
     await expectPanel("Crew register, 1936");
@@ -547,6 +650,10 @@ async function play(browser, touch, seed) {
     await close("Transmit");
     assert.ok((await state()).sent);
     await inspect(0.1, 1.07, 10.111);
+    if (lesson) {
+      await expectPanel("The quay gate");
+      await answerSlip();
+    }
     assert.ok((await state()).gateOpen);
     await walk(0, 10.92);
     await look(Math.PI, -0.046);
@@ -565,18 +672,31 @@ async function play(browser, touch, seed) {
     await close();
     await walk(0, 13.547);
     await inspect(0, 1.127, 14.607);
-    assert.equal((await state()).called, false);
-    for (let [i, x] of [2.456, 0.866, -0.866, -2.456].entries()) {
+    if (lesson) {
+      // Miss once more so a question is still owed at the launch.
+      await expectPanel("The signal bell");
+      await answerSlip({ miss: true });
+    }
+    assert.equal((await state()).called, quick);
+    // In a Quick lesson the slip calls the boat. The lamps are not needed.
+    if (!quick) for (let [i, x] of [2.456, 0.866, -0.866, -2.456].entries()) {
       await walk(x, 13.38);
       await inspect(x, 1.307, 14.746);
       for (let k = 1; k < c.signal[i]; k++) await use();
       assert.equal((await state()).signals[i], c.signal[i]);
     }
-    await walk(0, 13.577);
-    await inspect(0, 1.127, 14.607);
+    if (!quick) {
+      await walk(0, 13.577);
+      await inspect(0, 1.127, 14.607);
+    }
     assert.equal((await state()).called, true);
     await walk(-0.444, 14.236);
     await inspect(-0.172, 0.27, 16.452, { photo: "launch" });
+    if (lesson) {
+      await expectPanel("Before you board");
+      await answerSlip({ photo: "last-slip" });
+      await expectPanel("The " + c.boat);
+    }
     await close("Board and leave");
     await expectPanel("On the record");
     assert.ok(
@@ -585,9 +705,20 @@ async function play(browser, touch, seed) {
       ),
     );
     assert.ok((await state()).escaped);
-    assert.equal((await state()).hints, 1);
+    assert.equal((await state()).hints, lesson ? 2 : 1);
+    if (lesson) {
+      const report = await p.locator(".lesson-report").textContent();
+      assert.match(report, /Lesson report/);
+      assert.match(report, /2 rushed or repeated guesses/);
+      assert.match(report, /1 answer crossed out/);
+      assert.equal(await p.locator(".lesson-report li").count(), 2);
+    }
     assert.ok(distance > 50);
     await shot("end");
+    if (lesson) {
+      await p.locator(".lesson-report").scrollIntoViewIfNeeded();
+      await shot("report");
+    }
     await close("New case");
     const fresh = await state();
     assert.ok(
