@@ -17,7 +17,7 @@ function vessel(rescue=false){
   function box(m,x,y,z,w,h,d){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
   function rod(m,a,b,r){
     const from=point(...a),to=point(...b),v=to.clone().sub(from);
-    const obj=mesh(new T.CylinderGeometry(r,r,v.length,8),m);
+    const obj=mesh(new T.CylinderGeometry(r,r,v.length(),8),m);
     obj.position.lerpVectors(from,to,.5);
     obj.quaternion.setFromUnitVectors(up,v.normalize());
   }
@@ -153,7 +153,7 @@ export function soundings(scene,photo,c) {
   const exterior=sea();
   exterior.surface.rotation.y=Math.PI;
   exterior.surface.scale.setScalar(.745);
-  exterior.surface.position.set(-1.82,-1.653,21.64);
+  exterior.surface.position.set(-4.55,-1.68,21.64);
   scene.add(exterior.surface);
   let viewer;
   function createView(){
