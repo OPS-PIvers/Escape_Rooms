@@ -79,7 +79,10 @@ def lockers():
                     for k in range(3):
                         cyl(-.141+k*.088,-.329,1.058,.034,.034,iron,front)
                         ring(-.141+k*.088,-.351,1.058,.031,.004,brass,front)
-                        typeface(str(k+1),-.141+k*.088,-.35,1.058,.03)
+                        for j in range(7):
+                            a=j*tau/7
+                            x=-.141+k*.088
+                            box(x+.026*sin(a),-.35,1.058+.026*cos(a),.002,.002,.004,ivory,.0001,(0,a,0))
         for x in (-.43,.37):
             box(x,0,2.148,.634,.428,.25,hide,.023)
             pull(x,-.216,2.132,.198,aged)
@@ -147,8 +150,10 @@ def viewer():
         for s in (-1,1):knob(s*.352,-.188,.101,.048)
         plaque('NEGATIVE    READER',0,-.184,.109,.421,.083,teal)
         light((0,-.247,.476),5,'ffcf97',.64,(0,-1,.476),.42)
-        for i,m in enumerate([red,teal,blue]):
-            box(-.21+i*.21,-.323,.037,.19,.119,.074,m,.013)
+        for i,m in enumerate(filters):
+            with item("mov-key"+str(i)):
+                box(-.21+i*.21,-.323,.037,.19,.119,.074,m,.013)
+                typeface(["AMBER","CYAN","VIOLET"][i],-.21+i*.21,-.383,.035,.022,ivory)
     with item('negative'):
         box(0,-.215,.462,.738,.01,.36,bronze,.005)
         for i in range(3):box(-.235+i*.235,-.221,.462,.204,.006,.256,amber,.004)

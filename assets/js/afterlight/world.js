@@ -162,6 +162,11 @@ export function targeting(camera,set,device){
     const h=ray.intersectObjects(targets,false).find(h=>visible(h.object));
     if(!h)return null;
     let id=h.object.name;
+    if(id==="mov-switch")id="tasklight";
+    else if(id==="mov-tune")id="radio";
+    else if(id.startsWith("mov-pass"))id="rack";
+    else if(id.startsWith("mov-key"))id="viewer";
+    else if(id.startsWith("mov-dial"))id="optics";
     if(id==="borosilicate"||id==="dye"||id==="mov-bath")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
     return {id,distance:h.distance,point:h.point};
   }

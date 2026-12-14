@@ -20,7 +20,13 @@ def receiver():
         typeface('C A R R A     •     C O A S T A L     R E C E I V E R',.112,-.254,.487,.019)
         gauge(.118,-.273,.18,.079,'S',driven=True)
         for x,label in [(-.336,'GAIN'),(-.172,'BAND'),(-.032,'AFC'),(.323,'TUNE')]:
-            knob(x,-.269,.158,.079 if x>.3 else .047)
+            with item("mov-tune" if x>.3 else "radio"):
+                knob(x,-.269,.158,.079 if x>.3 else .047)
+                if x>.3:
+                    for j in range(40):
+                        a=tau*j/40
+                        cyl(x+.078*sin(a),-.287,.158+.078*cos(a),.002,.026,iron,front,n=8)
+                    box(x,-.307,.217,.005,.003,.03,ivory)
             typeface(label,x,-.258,.062,.015)
         cyl(-.244,-.265,.188,.01,.019,led,front)
         light((.1,-.36,.37),.65,'ff9c4c',.165)
@@ -124,8 +130,13 @@ def optical():
         for i in range(5):
             x=i*.236-.472
             cyl(x,-.443,.147,.064,.051,black)
-            cyl(x,-.443,.177,.051,.012,brass)
-            box(x,-.443,.185,.068,.007,.004,ink,0,(0,0,i*.75))
+            with item("mov-dial"+str(i)):
+                cyl(x,-.443,.177,.051,.012,brass)
+                ring(x,-.443,.184,.043,.002,aged,n=32)
+                box(x,-.443,.185,.068,.007,.004,ink,0)
+                for j in range(20):
+                    a=tau*j/20
+                    cyl(x+.05*sin(a),-.443+.05*cos(a),.177,.0018,.009,bronze,n=8)
             typeface('M'+str(i+1),x,-.557,.064,.028)
         box(1.17,.314,.284,.152,.061,.192,cream,.006)
         cyl(1.17,.267,.284,.048,.064,black,front,b=.01)

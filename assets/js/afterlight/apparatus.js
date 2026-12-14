@@ -228,11 +228,27 @@ export function apparatus(scene,parts,c){
   // around that same edge, leaving the master tape stationary on its shelf.
   const hinge=v(-2.35,0,2.764);
   const filters=[0xffb14e,0x81efff,0xc592ff];
-  const scanner=mount(parts.rack,new T.BoxGeometry(.506,.121,.01),0xf1ecd2,-.092,1.137,-.895);
+  const windows=Array.from({length:7},(_,i)=>
+    mount(parts.rack,new T.BoxGeometry(.069,.116,.013),0xf1ecd2,-.302+i*.07,1.137,-.895));
+  const register=[0,1,2].map(i=>{
+    const face=label(parts["mov-locker"],.033,.033,3050,v(-1.968-i*.088,1.058,2.704),[0,Math.PI,0],()=>{});
+    const g=face.material.map.image.getContext("2d");
+    let last=0;
+    return value=>{
+      if(last===value)return;
+      last=value;
+      g.fillStyle="#1c2426";g.fillRect(0,0,1000,1000);
+      g.fillStyle="#f8e8c3";g.font="bold 960px monospace";g.fillText(value,500,564);
+      face.material.map.needsUpdate=true;
+    };
+  });
   const mixSolution=immersion(parts);
   const feeds=[parts.feed0,parts.feed1,parts.feed2];
   // In the export the microscope is already turned 0.54 radians relative
   // to the worktop. Move the knobs and the notch about their own pivots.
+  const across=v(1,0,0),up=v(0,1,0);
+  const tuning=v(-3.141,1.058,-.323),switchAt=v(1.015,.989,-.743);
+  const stops=mirrors.map((_,i)=>({dial:parts["mov-dial"+i],centre:v(3.003,1.077,-.093+i*.236),angle:0}));
   const scopeAt=(x,y,z)=>v(-.714+x*Math.cos(.54)-y*Math.sin(.54),
     .925+z,-.572-x*Math.sin(.54)-y*Math.cos(.54));
   function pivot(piece,centre,axis,angle){
@@ -271,7 +287,25 @@ export function apparatus(scene,parts,c){
       o.position.copy(hinge).applyQuaternion(o.quaternion).negate().add(hinge);
     }
     parts["mov-reel"].visible=!s.reel;
-    scanner.material.color.setHex(filters[s.scans.at(-1)]??0xe4deca);
+    const band=s.scans.at(-1);
+    for(let i=0;i<windows.length;i++){
+      const display=windows[i].material.color;
+      display.setHex(filters[band]??0xe4deca);
+      if(band!==undefined)display.multiplyScalar(.13+.94*c.reads[i][band]/100);
+    }
+    for(let i=0;i<3;i++){
+      register[i](s.wheels[i]);
+      const key=parts["mov-key"+i];
+      const pass=parts["mov-pass"+i];
+      key.position.y=step(key.position.y,s.loaded&&s.filter===i?-.012:0,.13);
+      pass.position.z=step(pass.position.z,band===i?-.011:0,.11);
+    }
+    pivot(parts["mov-tune"],tuning,across,(s.dial-100)*.084);
+    pivot(parts["mov-switch"],switchAt,across,s.lamp?.212:-.212);
+    for(const [i,stop] of stops.entries()){
+      stop.angle=step(stop.angle,[0,-Math.PI/4,Math.PI/4][s.mirrors[i]],7.5);
+      pivot(stop.dial,stop.centre,up,stop.angle);
+    }
     feeds.forEach((o,i)=>{
       o.scale.y=step(o.scale.y,1-.23*s.mix[i],1.65);
       o.position.y=(1-o.scale.y)*1.4475;

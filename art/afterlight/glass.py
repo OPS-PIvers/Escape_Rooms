@@ -66,8 +66,12 @@ def rack():
         box(-.092,.345,1.088,.542,.057,.255,iron,.009)
         box(-.092,.311,1.119,.512,.009,.146,cream)
         box(-.092,.159,.971,.535,.048,.084,teal,.006)
-        for i,m in enumerate((orange,blue,red)):
-            cyl(-.296+.065*i,.129,.972,.023,.025,m,front)
+        for i,m in enumerate(filters):
+            x=-.296+.065*i
+            cyl(x,.136,.972,.029,.01,steel,front)
+            with item("mov-pass"+str(i)):
+                cyl(x,.12,.972,.024,.033,m,front)
+                typeface("ACV"[i],x,.102,.972,.019,ivory)
         plaque('S P E C T R A',.036,.129,.972,.215,.043)
         for z in (.939,1.087):box(-.092,.218,z,.562,.119,.019,mint,.004)
         for x in (-.354,.17):box(x,.218,1.013,.017,.119,.176,silver,.004)
