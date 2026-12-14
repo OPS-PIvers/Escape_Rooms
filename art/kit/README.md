@@ -1,0 +1,76 @@
+# Baked-room kit
+
+These are the shared tools behind Night Shift's set, and any later room built the same way. A room is modelled in Blender Python, the lighting is baked offline, and the result is exported to one binary that `assets/js/archiveModel.js::loadSet` draws with the game's surface shader.
+
+| File | What it does |
+|---|---|
+| `studio.py` | Modelling tools (`box`, `cyl`, `lathe`, `text`, `light`, `group`, `item`, …) and the shared materials |
+| `materials.png` | Wood swatch and printed art used by the materials. The game loads the WebP copy, `assets/archive/materials.webp` |
+| `rules.py` | Default export rules. A room overrides them in its `stage.py` |
+| `export.py` | Builds a room, bakes its light and writes the `.bin` |
+| `irradiance.cpp` | The Embree light baker that `export.py` calls |
+| `contact_sheet.py` | Renders a thumbnail of each prop in a room's `catalog.py` |
+
+[../CATALOG.md](../CATALOG.md) lists every prop and material. Start there.
+
+## Setup
+
+These tools run on Linux with Python 3.13, bpy 5.2.5, NumPy 2.5.5, GCC with OpenMP, Embree 4 (development headers and library) and the Liberation TrueType fonts under `/usr/share/fonts/truetype/liberation`. Run every command from the repository root.
+
+```sh
+python3.13 -m venv /tmp/night-shift-tools
+/tmp/night-shift-tools/bin/python -m pip install bpy==5.2.5 numpy==2.5.5
+g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/kit/irradiance.cpp -lembree4 -o /tmp/nightlight.so
+```
+
+## A room folder
+
+`art/starter/` is a complete small example to copy: a study built only from catalog props, about 100 lines. It is exported to `assets/starter/room.bin` and shown by `starter.html`.
+
+Each room has its own folder under `art/` with:
+
+- **`stage.py`**: must define `build(portable=True)`, which models the whole room. It should start with `sys.path.insert(0, str(HERE.parent / "kit"))`, and add its own folder to `studio.FOLDERS` if it has textures. It may also:
+  - add item names to `studio.fine` to keep full detail on things the player can examine;
+  - set `RULES` to a subclass of `rules.Rules`.
+- **`catalog.py`** (optional): `PROPS = [(label, builder[, view])]` for the contact sheet.
+
+Export and contact sheet:
+
+```sh
+/tmp/night-shift-tools/bin/python art/kit/export.py --room art/<room> --quality 24 --lib /tmp/nightlight.so --out assets/<room>/room.bin
+/tmp/night-shift-tools/bin/python art/kit/contact_sheet.py --room art/<room> --out art/catalog
+```
+
+`--quality` sets the baking samples, from 1 to 64. Use 8 while working and 24 for the final export. A Night Shift export takes about 45 s.
+
+## Browser page and offline file
+
+`starter.html` and `assets/js/starter.js` show the minimum: `loadSet(scene, software, anisotropy, { set: "assets/<room>/room.bin" })`, a camera and a render loop. `assets/js/archivePack.js::packRoom` turns such a page into one HTML file that opens from disk with no network. `verify_starter.cjs` checks both for the starter (run `node server.js` first).
+
+## Export rules
+
+`rules.Rules` holds the defaults. Override any of these in `stage.py`:
+
+| Rule | Default | Night Shift uses it for |
+|---|---|---|
+| `kinds` | `{"Art": 2}` | the river view through the window (kind 3) |
+| `emissive` | every glowing material is kind 4 | the lamp shade, bulbs and frosted glass, each with its own kind |
+| `switched` | `{"lamp"}` | lights inside the `lamp` item turn off with the desk lamp |
+| `skipped` | `{"Glazing"}` | glass the shader draws itself |
+| `zoned` | `{"building"}` | large pieces split into 2.5 m blocks so off-screen parts aren't drawn |
+| `in_preview` | drop small trim | what stays visible while moving on slow devices |
+| `charted`, `density` | chart every large flat face at 61 texels/m | drawers and moving papers get vertex light only |
+| `casts_shadow` | everything | letters and lids that move aside don't leave a dark patch |
+| `probes` | none | drawers are lit where they open to, not where they sit closed |
+| `touch_up` | none | brightens papers in the drawer and the telephone dial |
+
+## Checking a refactor
+
+The export is deterministic. Re-exporting Night Shift must reproduce the committed `assets/archive/office.bin` byte for byte:
+
+```sh
+/tmp/night-shift-tools/bin/python art/kit/export.py --room art/night_shift --quality 24 --lib /tmp/nightlight.so --out /tmp/check.bin
+cmp /tmp/check.bin assets/archive/office.bin && echo identical
+```
+
+All wood boxes draw from one shared random generator, so adding, removing or reordering any `box` changes the wood grain of everything built after it. Keep call order unchanged when moving code.

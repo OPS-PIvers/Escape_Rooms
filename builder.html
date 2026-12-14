@@ -21,6 +21,11 @@
         #outputLink { word-break: break-all; background: #e8f5e9; padding: 10px; border-radius: 4px; margin-top: 10px; font-family: monospace; }
         .row { display: flex; gap: 10px; }
         .col { flex: 1; }
+        .note { padding: 10px 12px; border-radius: 4px; background: #e3f2fd; margin: 10px 0 0; }
+        .note.warn { background: #fff3cd; border-left: 5px solid #ffc107; }
+        .note.bad { background: #fdecea; border-left: 5px solid #f44336; }
+        #packStatus { margin-top: 10px; }
+        progress { width: 100%; }
     </style>
 </head>
 <body>
@@ -31,7 +36,7 @@
     <!-- Game Settings -->
     <div class="card">
         <h2>Game Settings</h2>
-        <label>Win Condition (How do students escape?)</label>
+        <label id="modeLabel" for="modeSelect">Win Condition (How do students escape?)</label>
         <select id="modeSelect">
             <option value="classic">Classic Safe (Find 4 Digits -> Open Safe -> Get Key -> Door)</option>
             <option value="code_door">Door Code (Find 4 Digits -> Enter Code on Door directly)</option>
@@ -39,7 +44,21 @@
             <option value="hidden_key">Hidden Key Scavenger Hunt (Answer Qs to search objects. Key is in one!)</option>
             <option value="trail">Trail / Chain Reaction (Clues lead to the next object in order)</option>
         </select>
-        <small style="color: #666;">Classic is best for the Office. Door Code is good for the Classroom.</small>
+        <small id="modeHelp" style="color: #666;">Classic is best for the Office. Door Code is good for the Classroom.</small>
+        <!-- Night Shift only -->
+        <div id="archiveSettings" class="hidden" style="margin-top: 15px;">
+            <label for="lessonTitle">Lesson title (optional, shown on the start screen)</label>
+            <input type="text" id="lessonTitle" maxlength="80" placeholder="e.g., Unit 3 review">
+            <label for="minutesSelect">Time until dawn</label>
+            <select id="minutesSelect">
+                <option value="30">30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">60 minutes</option>
+                <option value="75">75 minutes</option>
+                <option value="90">90 minutes</option>
+            </select>
+        </div>
+        <p id="poolNote" class="note hidden" aria-live="polite"></p>
     </div>
 
     <!-- Bulk Import -->
@@ -138,7 +157,9 @@
         </div>
 
         <p><strong><span id="downloadLabel">Option 2 (Backup):</span></strong> Download a playable HTML file. Email this new file to your students.</p>
-        <button class="btn btn-primary" onclick="downloadHTML()">Download Playable HTML File</button>
+        <button class="btn btn-primary" id="downloadButton" onclick="downloadHTML()">Download Playable HTML File</button>
+        <p id="archiveDownloadNote" class="hidden"><small>The Night Shift file holds the whole 3D office, so it is about 20 MB and takes a few seconds to build. It needs no internet connection to play.</small></p>
+        <div id="packStatus" class="hidden" aria-live="polite"><progress max="1" value="0"></progress><br><span></span></div>
     </div>
 
     <script>
@@ -250,16 +271,101 @@
         const targetRoomFile = room === 'science_lab.html' ? 'classic_lab.html' : room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
-        const roomName = targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
+        const isArchive = targetRoomFile === 'archive.html';
+        const roomName = isArchive ? 'Night Shift' : targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
         document.querySelector('h1').textContent = `Mission Builder: ${roomName}`;
         document.title = `Builder - ${roomName}`;
 
         let questions = [];
         let editingIndex = -1;
 
+        // --- NIGHT SHIFT ---
+        // Six locks carry a question each. A wrong answer swaps in a fresh
+        // question, so the pool should be about twice the number of locks.
+        const archiveLocks = 6;
+        const recommendedQuestions = 12;
+        if (isArchive) {
+            const select = document.getElementById('modeSelect');
+            select.innerHTML = `
+                <option value="layered">Layered (recommended): solve each lock's puzzle and answer a question on it</option>
+                <option value="quick">Quick: answering the question opens each lock. Story and searching stay</option>
+                <option value="story">Story only: no questions, just the mystery</option>`;
+            document.getElementById('modeHelp').textContent = "Questions appear on Ada's cipher slips at six locks. A wrong answer brings dawn closer and swaps in another question. Missed questions come back later and must be answered before the players can leave.";
+            document.getElementById('archiveSettings').classList.remove('hidden');
+            document.getElementById('modeLabel').textContent = "How the questions fit in";
+            const minutes = document.getElementById('minutesSelect');
+            minutes.value = "60";
+            let minutesTouched = false;
+            minutes.onchange = () => { minutesTouched = true; };
+            select.onchange = () => {
+                if (!minutesTouched) minutes.value = select.value === 'quick' ? "45" : "60";
+                updatePoolNote();
+            };
+            document.getElementById('archiveDownloadNote').classList.remove('hidden');
+            document.querySelector('body > p').textContent = "Add the questions for your Night Shift lesson. Use at least 12 so wrong answers can be swapped for fresh ones.";
+            updatePoolNote();
+        }
+
+        function archiveMode() {
+            return document.getElementById('modeSelect').value;
+        }
+
+        function updatePoolNote() {
+            const note = document.getElementById('poolNote');
+            if (!note || !isArchive) return;
+            const n = questions.length;
+            note.classList.remove('hidden', 'warn', 'bad');
+            if (archiveMode() === 'story') {
+                note.textContent = "Story only ignores the question list. Players get the full mystery with no questions.";
+            } else if (n < 4) {
+                note.classList.add('bad');
+                note.textContent = `${n} of at least 4 questions. Add ${4 - n} more to build this lesson. 12 or more is recommended.`;
+            } else if (n < recommendedQuestions) {
+                note.classList.add('warn');
+                note.textContent = `${n} questions. This works, but with fewer than ${recommendedQuestions} the same questions will come round again after wrong answers. Add ${recommendedQuestions - n} more for a fresh question every time.`;
+            } else {
+                note.textContent = `${n} questions. Enough for all ${archiveLocks} locks with fresh questions after wrong answers. Each player gets them in a different order.`;
+            }
+        }
+
+        function buildPayload() {
+            const mode = document.getElementById('modeSelect') ? document.getElementById('modeSelect').value : "classic";
+            if (!isArchive) return { config: { mode: mode }, questions: questions };
+            const config = {
+                mode: mode,
+                minutes: Number(document.getElementById('minutesSelect').value),
+            };
+            const title = document.getElementById('lessonTitle').value.trim();
+            if (title) config.title = title;
+            return { config: config, questions: mode === 'story' ? [] : questions };
+        }
+
+        function enoughQuestions() {
+            if (isArchive && archiveMode() === 'story') return true;
+            if (questions.length < 4) {
+                alert("You need at least 4 questions for the game to work!");
+                return false;
+            }
+            return true;
+        }
+
+        // UTF-8 safe, so accents, symbols and other alphabets survive.
+        function encodePayload(payload) {
+            const bytes = new TextEncoder().encode(JSON.stringify(payload));
+            let binary = "";
+            for (let i = 0; i < bytes.length; i += 0x8000)
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            return encodeURIComponent(btoa(binary));
+        }
+
+        function escapeHTML(text) {
+            return String(text).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+        }
+
         function renderList() {
             const list = document.getElementById('qList');
             document.getElementById('qCount').textContent = questions.length;
+            updatePoolNote();
             if (questions.length === 0) {
                 list.innerHTML = "<p style='color: #777;'>No questions added yet.</p>";
                 return;
@@ -270,8 +376,8 @@
                 div.className = 'question-item';
                 div.innerHTML = `
                     <div>
-                        <strong>${idx + 1}. ${q.t}</strong><br>
-                        <small>${q.q}</small>
+                        <strong>${idx + 1}. ${escapeHTML(q.t)}</strong><br>
+                        <small>${escapeHTML(q.q)}</small>
                     </div>
                     <div>
                         <button class="btn btn-danger" style="padding: 4px 8px; font-size: 12px;" onclick="deleteQuestion(${idx})">Delete</button>
@@ -339,19 +445,8 @@
         }
 
         function generateLink() {
-            if (questions.length < 4) {
-                alert("You need at least 4 questions for the game to work!");
-                return;
-            }
-            
-            const mode = document.getElementById('modeSelect') ? document.getElementById('modeSelect').value : "classic";
-            const payload = {
-                config: { mode: mode },
-                questions: questions
-            };
-            
-            const json = JSON.stringify(payload);
-            const encoded = btoa(json);
+            if (!enoughQuestions()) return;
+            const encoded = encodePayload(buildPayload());
             
             // Use the detected target room file
             // Remove query params from current URL to get base path
@@ -366,24 +461,53 @@
             document.getElementById('outputLink').textContent = fullUrl;
         }
 
-        async function downloadHTML() {
-            if (questions.length < 4) {
-                alert("You need at least 4 questions!");
-                return;
+        async function downloadArchive() {
+            const status = document.getElementById('packStatus');
+            const bar = status.querySelector('progress');
+            const label = status.querySelector('span');
+            const button = document.getElementById('downloadButton');
+            status.classList.remove('hidden');
+            button.disabled = true;
+            try {
+                const { packArchive } = await import('./assets/js/archivePack.js');
+                const payload = buildPayload();
+                const blob = await packArchive({
+                    base: './',
+                    lesson: payload.config.mode === 'story' ? null : payload,
+                    progress: (fraction, text) => {
+                        bar.value = fraction;
+                        label.textContent = text;
+                    },
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const slug = (payload.config.title || 'Night Shift').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-') || 'Night-Shift';
+                a.download = slug + '.html';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+                label.textContent = `Saved ${a.download} (${(blob.size / 1048576).toFixed(0)} MB). It works offline: email it, put it on a shared drive or open it from a USB stick.`;
+            } catch (e) {
+                label.textContent = "The file couldn't be built: " + e.message + ". Open the builder from the hosted site, not from a downloaded copy.";
+                console.error(e);
+            } finally {
+                button.disabled = false;
             }
-            
+        }
+
+        async function downloadHTML() {
+            if (!enoughQuestions()) return;
+            if (isArchive) return downloadArchive();
+
             try {
                 // Fetch the TARGET game file
                 const response = await fetch(targetRoomFile);
                 if (!response.ok) throw new Error("Could not find " + targetRoomFile);
                 let htmlContent = await response.text();
 
-                const mode = document.getElementById('modeSelect') ? document.getElementById('modeSelect').value : "classic";
-                const payload = {
-                    config: { mode: mode },
-                    questions: questions
-                };
-                const json = JSON.stringify(payload);
+                const json = JSON.stringify(buildPayload()).replace(/<\/script/gi, '<\\/script');
 
                 const scriptInjection = `
     <script>

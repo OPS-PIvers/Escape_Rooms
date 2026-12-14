@@ -15,7 +15,7 @@ T.TextureLoader.prototype.loadAsync=async()=>new T.Texture();
 T.CubeTextureLoader.prototype.loadAsync=async()=>new T.CubeTexture();
 globalThis.fetch=async p=>new Response(readFileSync(p));
 const scene=new T.Scene();
-const model=await loadSet(scene,false,1,{mesh:"assets/afterlight/station.bin"});
+const model=await loadSet(scene,false,1,{set:"assets/afterlight/station.bin"});
 const s=newWatch(1),c=makeCase(1);
 const gear=apparatus(scene,model.parts,c);
 const sea=soundings(scene,model.harbour,c);

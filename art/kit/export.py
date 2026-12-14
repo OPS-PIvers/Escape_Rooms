@@ -1,24 +1,32 @@
-"""Pack the playable Blender scene into indexed Three.js meshes.
+"""Pack a room's Blender scene into indexed Three.js meshes with baked light.
 
-The binary contains a JSON header, per-piece vertex streams, then the diffuse
-light atlas. A piece has one draw call, even if it uses dozens of materials.
-Large flat surfaces use light charts. Small props sample light per vertex.
+    python art/kit/export.py --room art/night_shift --out assets/archive/office.bin
+
+The room folder holds stage.py with build(portable) and, optionally, export
+rules (see Rules below). The binary contains a JSON header, per-piece vertex
+streams, then the diffuse light atlas. A piece has one draw call, even if it
+uses dozens of materials. Large flat surfaces use light charts. Small props
+sample light per vertex.
 """
 
 import argparse
 import ctypes
 import gzip
+import importlib
 import json
 import struct
+import sys
 from collections import defaultdict
 from pathlib import Path
 from time import monotonic
 
 import bpy
 import numpy as np
-from desk import DESK_OFFSET
-from playable import build
+from rules import Rules
 from studio import shader
+
+
+rules = Rules()
 
 
 class Atlas:
@@ -114,14 +122,11 @@ def palette(m):
     if "wood" in m:
         color = list(m["wood"])
         kind = 1
-    if m.name == "Art":
-        kind = 2
-    if m.name == "Thames at night":
-        kind = 3
+    kind = rules.kinds.get(m.name, kind)
     strength = shader(m).inputs["Emission Strength"].default_value
     if strength and kind != 3:
         color = list(shader(m).inputs["Emission Color"].default_value[:3])
-        kind = {"Emerald opaline": 5, "Lamp bulb": 6, "Frosted amber": 7, "Morning": 8}.get(m.name, 4)
+        kind = rules.emissive.get(m.name, 4)
     return [m.name, *[round(x, 5) for x in (*color, kind, rough, metal, coat, strength)]]
 
 
@@ -140,31 +145,8 @@ def light(o):
         *(matrix[:3, 0] * size),
         *(matrix[:3, 1] * h),
         area,
-        o["piece"] == "lamp",
+        o["piece"] in rules.switched,
     ]
-
-
-def in_preview(obj, name, p):
-    """Draw whole silhouettes, deferring small trim on software WebGL."""
-    if name in {
-        "letter",
-        "register",
-        "old-register",
-        "winder",
-        "office-key",
-        "gate-key",
-        "ship",
-        "sight",
-    }:
-        return True
-    if obj.type == "FONT":
-        return name.startswith("file-")
-    size = np.sort(np.ptp(p, axis=0))
-    if name in ("books", "logs") and (size[-1] < 0.12 or size[0] < 0.005 and size[1] < 0.04):
-        return False
-    if name in ("chair", "architecture", "window", "coat", "landing", "freight"):
-        return size[-1] > 0.129 and size[1] > 0.009
-    return size[-1] > 0.057 or (size[1] > 0.03 and size[0] > 0.017)
 
 
 def build_meshes(charts):
@@ -181,7 +163,7 @@ def build_meshes(charts):
         if obj.type not in ["MESH", "FONT", "CURVE"] or obj.hide_render:
             continue
         mat = obj.active_material
-        if mat.name == "Glazing":
+        if mat.name in rules.skipped:
             continue
         if obj.data not in cache:
             cache[obj.data] = geometry(obj, deps)
@@ -195,37 +177,18 @@ def build_meshes(charts):
         n /= np.maximum(0.00001, np.linalg.norm(n, axis=1)[:, None])
         name = obj["piece"]
         lm = np.zeros((len(p), 2), np.uint16)
-        if (
-            len(quads)
-            and np.any(np.ptp(p, axis=0) > 0.12)
-            and name
-            not in ("books", "logs", "letter", "cards", "gate", "office-door", "lining", "claim")
-            and not name.startswith("sideboard-door")
-            and not name.startswith(("file-", "cards-", "desk-", "mov-"))
-            and mat.name != "Thames at night"
-        ):
-            density = (
-                124 if name in ("desk", "sideboard") else 39 if name in ("hall", "architecture") else 61
-            )
+        if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
+            density = rules.density(name)
             for q in quads:
                 charts.add(p[q], n[q[0]], lm, q, density)
         # Split very large sets spatially for frustum culling.
         zone = ""
-        if name in [
-            "architecture",
-            "books",
-            "cases",
-            "hall",
-            "building",
-            "window",
-            "landing",
-            "freight",
-        ]:
+        if name in rules.zoned:
             centre = world[:3, 3]
             zone = tuple(np.floor(centre / 2.5).astype(int))
         mi = np.full((len(p), 1), mat_index[mat], np.uint8)
         groups[(name, zone)].append(
-            (np.concatenate((p, n, uv, mi), axis=1), lm, tri, in_preview(obj, name, p))
+            (np.concatenate((p, n, uv, mi), axis=1), lm, tri, rules.in_preview(obj, name, p))
         )
     return materials, groups, np.array(lamps, np.float32)
 
@@ -262,26 +225,10 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     tri = []
     cursor = 0
     samples = []
-    # Shade concealed objects in their exposed position. Otherwise a letter
-    # would leave a black rectangle when lifted off the cargo form, and a
-    # drawer would keep its night-dark interior after moving into the light.
     for name, (v, _, faces) in zip(names, meshes):
-        # The baize false floor and cupboard doors swing aside the same way.
-        if not name.startswith("mov-") and name not in ("borosilicate", "letter", "trunk-lid", "register", "lenses", "lining") and not (
-            name.startswith("sideboard-door")
-        ):
+        if rules.casts_shadow(name):
             tri.append(faces + cursor)
-        points = v[:, :6].copy()
-        if name.startswith("desk-"):
-            points[points[:, 1] < DESK_OFFSET - 1.044, 1] += 0.39
-        if name in ("winder", "passes", "telegram", "receipt", "spools", "repair"):
-            # Use the pool of light just outside the front rail for paper.
-            points[:, 1] += 0.531
-        if name.startswith("cards-"):
-            points[:, 0] += 0.398
-        if name == "office-key":
-            points[:, 0] -= 0.409
-        samples.append(points)
+        samples.append(rules.probes(name, v[:, :6].copy()))
         cursor += len(v)
     tri = np.concatenate(tri).astype("u4", order="C")
     probes = np.concatenate(samples + [chart_samples]).astype("f4", order="C")
@@ -306,26 +253,14 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     )
     if error:
         raise RuntimeError(f"Embree returned {error}")
-    # The outsides of the pedestals are baked closed. A tray that slides
-    # clear of the rail picks up reflected daylight from the window behind
-    # the writer. It must light the printed marks and the sheet equally.
     start = 0
-    enamel = bpy.data.materials.find("Dial enamel")
     for name, (v, _, _) in zip(names, meshes):
-        if name.startswith("mov-") or name in ("telegram", "passes", "receipt", "spools", "repair", "winder"):
-            patch = out[start : start + len(v), :3]
-            np.maximum(patch, np.array([60, 59, 58], dtype=np.uint8), out=patch)
-        if name == "phone":
-            # The edges of the enamel disc are hidden by the finger wheel.
-            # Account for diffuse bounce through the ten openings.
-            patch = out[start : start + len(v), :3]
-            surface = v[:, 8] == enamel
-            patch[surface] = np.maximum(patch[surface], [76, 72, 65])
+        rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)
         start += len(v)
     return out[: len(verts)], out[len(verts) :]
 
 
-def export(output, lib, quality, build=build):
+def export(build, output, lib, quality):
     t = monotonic()
     build()
     atlas = Atlas()
@@ -387,10 +322,20 @@ def export(output, lib, quality, build=build):
     )
 
 
+def load_stage(folder):
+    """Import a room's stage.py and adopt its export rules."""
+    global rules
+    sys.path.insert(0, str(Path(folder).resolve()))
+    stage = importlib.import_module("stage")
+    rules = getattr(stage, "RULES", rules)
+    return stage
+
+
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
-    args.add_argument("--out", type=Path, default=Path("assets/archive/office.bin"))
+    args.add_argument("--room", type=Path, required=True, help="Folder holding stage.py")
+    args.add_argument("--out", type=Path, required=True)
     args.add_argument("--lib", type=Path, default=Path("/tmp/nightlight.so"))
     args.add_argument("--quality", type=int, default=8, choices=range(1, 65))
     opt = args.parse_args()
-    export(opt.out, opt.lib, opt.quality)
+    export(load_stage(opt.room).build, opt.out, opt.lib, opt.quality)

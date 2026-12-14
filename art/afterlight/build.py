@@ -1,13 +1,13 @@
-"""Run from the repository root in Blender. Coordinates are east, north, up."""
+"""Blender CLI wrapper. Also supports the standard art/kit/export.py entry point."""
+
 import sys
 from pathlib import Path
-sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path('art/night_shift').resolve())]
-import studio
-studio.portable = True
-from export import export
-from station import build
 
-quality = int(sys.argv[-1]) if '--' in sys.argv else 8
+here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here.parent / "kit"))
+from export import export, load_stage
+
+quality = int(sys.argv[-1]) if "--" in sys.argv else 8
 target = Path("assets/afterlight/station.bin")
-export(target.with_suffix(".tmp"), Path('/tmp/nightlight.so'), quality, build)
+export(load_stage(here).build, target.with_suffix(".tmp"), Path("/tmp/nightlight.so"), quality)
 target.with_suffix(".tmp").replace(target)

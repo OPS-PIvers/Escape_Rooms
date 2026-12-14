@@ -333,47 +333,49 @@ def curtain(side):
 
 
 def window():
-    # A separate backplate sits behind the reflecting glazing and real mullions.
-    thames = print_mat("Thames at night", "thames.png", bright=1.78)
-    shader(thames).inputs["Emission Strength"].default_value = 1.86
-    bs = shader(thames)
-    tint = node(thames, "MixRGB", blend_type="MULTIPLY")
-    tint.inputs[0].default_value = 1
-    tint.inputs[2].default_value = (0.58, 0.82, 1.12, 1)
-    wire(thames, bs.inputs["Emission Color"].links[0].from_socket, tint.inputs[1])
-    wire(thames, tint.outputs[0], bs.inputs["Emission Color"])
-    plane((-0.26, 4.16, 2.14), 4.05, 2.78, thames)
-    glass = material("Glazing", "e7efef", 0.115)
-    bs = shader(glass)
-    bs.inputs["Transmission Weight"].default_value = 1
-    bs.inputs["IOR"].default_value = 1.43
-    glass.surface_render_method = "DITHERED"
-    # A thin reflection layer without multiple refractive interfaces.
-    out = glass.node_tree.nodes.get("Material Output")
-    combine = node(glass, "MixShader")
-    combine.inputs[0].default_value = 0.036
-    wire(glass, node(glass, "BsdfTransparent").outputs[0], combine.inputs[1])
-    reflection = node(glass, "BsdfAnisotropic")
-    reflection.inputs["Roughness"].default_value = 0.113
-    wire(glass, reflection.outputs[0], combine.inputs[2])
-    wire(glass, combine.outputs[0], out.inputs[0])
-    plane((0, 3.168, 1.985), 2.78, 2.0, glass)
-    trim(0, 3.125, 1.962, 2.85, 2.089, 0.081, 0.21, wood)
-    trim(0, 3, 1.962, 2.895, 2.126, 0.029, 0.047, ebony)
-    for x in [-0.52, 0.52]:
-        box(x, 3.115, 1.986, 0.047, 0.119, 1.994, ebony)
-        box(x, 3.054, 1.986, 0.026, 0.022, 1.994, wood)
-    for z in [1.198, 2.32]:
-        box(0, 3.10, z, 2.72, 0.097, 0.046, ebony)
-        box(0, 3.049, z, 2.72, 0.018, 0.019, wood)
-    box(0, 3, 0.98, 2.98, 0.41, 0.064, flame, 0.012)
-    box(0, 3, 0.931, 2.897, 0.35, 0.043, wood, 0.009)
-    cyl(0, 2.898, 3, 0.022, 3.06, brass, (0, pi / 2, 0))
-    for side in (-1, 1):
-        curtain(side)
-        sconce(side * 1.63, 2.03)
-    light((0, 3.029, 2.05), 87, "83bcff", 2.16, (0.1, -0.8, 0.88), 1.92)
-    light((0.8, 3.02, 2.712), 30, "9bcfff", 0.36, (-1.98, -2, 0.11))
+    # Modelled against the +Y wall; this group puts the wall foot at the origin.
+    with group((0, -WALL, 0)):
+        # A separate backplate sits behind the reflecting glazing and real mullions.
+        thames = print_mat("Thames at night", "thames.png", bright=1.78)
+        shader(thames).inputs["Emission Strength"].default_value = 1.86
+        bs = shader(thames)
+        tint = node(thames, "MixRGB", blend_type="MULTIPLY")
+        tint.inputs[0].default_value = 1
+        tint.inputs[2].default_value = (0.58, 0.82, 1.12, 1)
+        wire(thames, bs.inputs["Emission Color"].links[0].from_socket, tint.inputs[1])
+        wire(thames, tint.outputs[0], bs.inputs["Emission Color"])
+        plane((-0.26, 4.16, 2.14), 4.05, 2.78, thames)
+        glass = material("Glazing", "e7efef", 0.115)
+        bs = shader(glass)
+        bs.inputs["Transmission Weight"].default_value = 1
+        bs.inputs["IOR"].default_value = 1.43
+        glass.surface_render_method = "DITHERED"
+        # A thin reflection layer without multiple refractive interfaces.
+        out = glass.node_tree.nodes.get("Material Output")
+        combine = node(glass, "MixShader")
+        combine.inputs[0].default_value = 0.036
+        wire(glass, node(glass, "BsdfTransparent").outputs[0], combine.inputs[1])
+        reflection = node(glass, "BsdfAnisotropic")
+        reflection.inputs["Roughness"].default_value = 0.113
+        wire(glass, reflection.outputs[0], combine.inputs[2])
+        wire(glass, combine.outputs[0], out.inputs[0])
+        plane((0, 3.168, 1.985), 2.78, 2.0, glass)
+        trim(0, 3.125, 1.962, 2.85, 2.089, 0.081, 0.21, wood)
+        trim(0, 3, 1.962, 2.895, 2.126, 0.029, 0.047, ebony)
+        for x in [-0.52, 0.52]:
+            box(x, 3.115, 1.986, 0.047, 0.119, 1.994, ebony)
+            box(x, 3.054, 1.986, 0.026, 0.022, 1.994, wood)
+        for z in [1.198, 2.32]:
+            box(0, 3.10, z, 2.72, 0.097, 0.046, ebony)
+            box(0, 3.049, z, 2.72, 0.018, 0.019, wood)
+        box(0, 3, 0.98, 2.98, 0.41, 0.064, flame, 0.012)
+        box(0, 3, 0.931, 2.897, 0.35, 0.043, wood, 0.009)
+        cyl(0, 2.898, 3, 0.022, 3.06, brass, (0, pi / 2, 0))
+        for side in (-1, 1):
+            curtain(side)
+            sconce(side * 1.63, 2.03)
+        light((0, 3.029, 2.05), 87, "83bcff", 2.16, (0.1, -0.8, 0.88), 1.92)
+        light((0.8, 3.02, 2.712), 30, "9bcfff", 0.36, (-1.98, -2, 0.11))
 
 
 bindings = [
@@ -482,12 +484,12 @@ def ledgers(x, y, z, n, scale=1):
     return level * scale
 
 
-def model_ship():
+def model_ship(plate="S.S.    ARGOSY"):
     """Clinker hull, stays, curved sails and the carved foot of the Argosy."""
     box(0, 0, 0.012, 0.51, 0.139, 0.024, ebony, 0.005)
     box(0, 0, 0.025, 0.48, 0.128, 0.004, brass)
     box(0, -0.071, 0.014, 0.176, 0.006, 0.021, aged)
-    text("S.S.    ARGOSY", 0, -0.075, 0.014, 0.019, linen, "Serif-Bold", spacing=1.13)
+    text(plate, 0, -0.075, 0.014, 0.019, linen, "Serif-Bold", spacing=1.13)
     for x in [-0.17, 0.154]:
         cyl(x, 0, 0.043, 0.008, 0.042, brass)
         cyl(x, 0, 0.03, 0.015, 0.004, aged)
@@ -569,7 +571,7 @@ def model_ship():
     mesh("Pennant", [(-0.029, 0, 0.323), (-0.03, 0, 0.301), (-0.123, 0, 0.319)], [(0, 1, 2)], hide)
 
 
-def case(x, w, logs=False, west=False):
+def case(x, w, logs=False, west=False, plaque="VOYAGE LOGS"):
     with group((x, 2.786, 0)):
         box(0, 0.37, 1.525, w, 0.078, 3.05, ebony)
         box(0, 0.157, 0.339, w, 0.41, 0.66, wood)
@@ -637,14 +639,15 @@ def case(x, w, logs=False, west=False):
         if logs:
             box(0, -0.105, 1.418, 0.46, 0.024, 0.066, brass)
             box(0, -0.12, 1.418, 0.441, 0.007, 0.05, ebony)
-            text("VOYAGE LOGS", 0, -0.126, 1.418, 0.036, leaf, spacing=1.25)
+            text(plaque, 0, -0.126, 1.418, 0.036, leaf, spacing=1.25)
 
 
 def architecture():
     with item("architecture"):
         shell()
     with item("window"):
-        window()
+        with group((0, WALL, 0)):
+            window()
     with item("cases"):
         case(-2.307, 1.16, True)
         case(2.307, 1.16)

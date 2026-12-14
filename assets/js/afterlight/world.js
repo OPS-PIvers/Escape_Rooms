@@ -104,7 +104,7 @@ export async function world(canvas,c) {
   const camera = new T.PerspectiveCamera(59, 1, .023, 48);
   camera.rotation.order="YXZ";
   const set = await loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    mesh:"assets/afterlight/station.bin", env:"assets/afterlight/env/", sky, defines:{ OPTICS:1 },
+    set:"assets/afterlight/station.bin", probe:"assets/afterlight/env", textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate"], defines:{ OPTICS:1 },
   });
   const {uniforms:rain,spray} = storm(scene, set.harbour);
   const movingGlass=glazing(set);

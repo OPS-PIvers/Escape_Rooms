@@ -2,7 +2,8 @@
 // rose brings three cells and the side crosshairs into alignment.
 import * as T from "../vendor/three.module.min.js";
 
-export function rangeBoard(frame) {
+// `at` and `yaw` place the board in the frame; defaults fit Night Shift's gallery.
+export function rangeBoard(frame, at = [1.338, 1.7, 6.91], yaw = -Math.PI / 2) {
   const canvas = document.createElement("canvas");
   canvas.width = 1400;
   canvas.height = 960;
@@ -15,8 +16,8 @@ export function rangeBoard(frame) {
     new T.MeshBasicMaterial({ map }),
   );
   board.name = "sight";
-  board.position.set(1.338, 1.7, 6.91);
-  board.rotation.y = -Math.PI / 2;
+  board.position.set(...at);
+  board.rotation.y = yaw;
   frame.add(board);
   return (scale) => {
     const shade = ctx.createRadialGradient(690, -70, 40, 690, 425, 836);

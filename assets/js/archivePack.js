@@ -1,0 +1,177 @@
+// Build a single offline file for a baked room in the browser. No build step
+// is needed: each module becomes a data: URL and an import map links them, so
+// the file opens straight from a USB stick or an email attachment.
+//
+// packRoom() works for any page: give it the page, its entry module, the
+// binaries and textures loadSet() fetches, and any licence files. The room's
+// files go into the #room-assets map that archiveModel.js reads through
+// asset(). packArchive() is Night Shift with a teacher's questions inside;
+// the builder page calls it.
+
+const licenses = [
+  "assets/vendor/three-LICENSE",
+  "assets/archive/fonts/goudy-bookletter-1911-LICENSE.txt",
+  "assets/archive/fonts/la-belle-aurore-LICENSE.txt",
+  "assets/archive/fonts/special-elite-LICENSE.txt",
+];
+// Textures and probe faces every baked room loads (see loadSet's defaults).
+export const sharedAssets = [
+  ["assets/archive/dawn.webp", "image/webp"],
+  ["assets/archive/materials.webp", "image/webp"],
+  ["assets/archive/thames.webp", "image/webp"],
+  ["assets/archive/wood_detail.webp", "image/webp"],
+  ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => [
+    "assets/archive/env/" + name + ".webp",
+    "image/webp",
+  ]),
+];
+// Night Shift: its set plus the shared textures.
+export const roomAssets = [
+  ["assets/archive/office.bin", "application/octet-stream"],
+  ...sharedAssets,
+];
+const types = { woff2: "font/woff2", webp: "image/webp", png: "image/png", jpg: "image/jpeg" };
+// Relative module specifiers only. Bare names and URLs are left alone.
+const specifiers =
+  /(\bfrom\s*|\bimport\s*\(?\s*)(["'])(\.{1,2}\/[^"']+)\2/g;
+
+const escapeEnd = (text) => text.replace(/<\/script/gi, "<\\/script");
+
+function dataURL(blob, type) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      resolve(reader.result.replace(/^data:[^;,]*/, "data:" + type));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+// base: the folder that holds the page, ending in "/".
+// lesson: the {config, questions} payload, or null for the plain story game.
+export function packArchive({ base, lesson, progress = () => {} }) {
+  return packRoom({
+    base,
+    page: "archive.html",
+    entry: "assets/js/archive.js",
+    css: "assets/css/archive.css",
+    assets: roomAssets,
+    licenses,
+    data: lesson,
+    prefix: "night-shift/",
+    progress,
+  });
+}
+
+// page: the HTML file. entry: its module script. css: an optional linked
+// style sheet, inlined with any fonts or images it refers to. assets:
+// [path, type] pairs for the #room-assets map. data: optional
+// window.CUSTOM_GAME_DATA. prefix: the import-map namespace for modules.
+export async function packRoom({
+  base,
+  page,
+  entry,
+  css: sheet = null,
+  assets: files = [],
+  licenses = ["assets/vendor/three-LICENSE"],
+  data = null,
+  prefix = "room/",
+  progress = () => {},
+}) {
+  const root = new URL(base, location.href);
+  const path = (url) => url.href.slice(root.href.length);
+  let done = 0;
+  const total = files.length + 20;
+  const step = (label) => progress(Math.min(1, ++done / total), label);
+  async function get(file, as = "text") {
+    const res = await fetch(new URL(file, root));
+    if (!res.ok) throw new Error("Could not fetch " + file + " (" + res.status + ")");
+    return res[as]();
+  }
+
+  // Walk the module graph from the entry and rename every module to a bare
+  // name that the import map resolves.
+  const modules = new Map();
+  const queue = [new URL(entry, root)];
+  while (queue.length) {
+    const url = queue.shift();
+    const name = prefix + path(url);
+    if (modules.has(name)) continue;
+    modules.set(name, "");
+    const code = (await get(path(url))).replace(
+      specifiers,
+      (_, lead, quote, spec) => {
+        const target = new URL(spec, url);
+        queue.push(target);
+        return lead + quote + prefix + path(target) + quote;
+      },
+    );
+    modules.set(name, code);
+    step("Packing " + path(url));
+  }
+  const imports = {};
+  for (const [name, code] of modules)
+    imports[name] = await dataURL(
+      new Blob([code], { type: "text/javascript" }),
+      "text/javascript",
+    );
+
+  // Fonts and images the style sheet refers to go straight into it.
+  let css = sheet ? await get(sheet) : "";
+  const inline = [...new Set(css.match(/\.\.\/[\w./-]+\.(?:woff2|webp|png|jpg)/g) ?? [])];
+  for (const ref of inline) {
+    const file = new URL(ref, new URL(sheet, root));
+    const url = await dataURL(await get(path(file), "blob"), types[ref.split(".").pop()]);
+    css = css.split(ref).join(url);
+    step("Packing " + ref);
+  }
+
+  const assets = {};
+  for (const [file, type] of files) {
+    assets[file] = await dataURL(await get(file, "blob"), type);
+    step("Packing " + file);
+  }
+  const notices = (
+    await Promise.all(licenses.map(async (file) => file + "\n" + (await get(file))))
+  ).join("\n\n");
+
+  const html = await get(page);
+  const quote = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  const link = sheet
+    ? new RegExp(`<link\\s+rel="stylesheet"\\s+href="${quote(sheet)}"\\s*\\/?>`)
+    : /\u0000css\u0000/;
+  const script = new RegExp(`<script\\s+type="module"\\s+src="${quote(entry)}"><\\/script>`);
+  if ((sheet && !link.test(html)) || !script.test(html))
+    throw new Error(page + " has changed. The packer needs updating.");
+  const [head, rest] = (sheet ? html.replace(link, () => "\u0000css\u0000") : html).split(script);
+  const [before, after] = sheet ? head.split("\u0000css\u0000") : [head, ""];
+  // Large strings are kept as separate Blob parts.
+  const parts = [
+    before,
+    "<style>",
+    css,
+    "</style>",
+    after,
+    '<script type="text/plain" id="licenses">',
+    escapeEnd(notices),
+    "</script>\n",
+    '<script type="application/json" id="room-assets">',
+    JSON.stringify(assets),
+    "</script>\n",
+    data
+      ? "<script>window.CUSTOM_GAME_DATA = " +
+        escapeEnd(JSON.stringify(data)).replace(
+          /[\u2028\u2029]/g,
+          (c) => "\\u" + c.charCodeAt(0).toString(16),
+        ) +
+        ";</script>\n"
+      : "",
+    '<script type="importmap">',
+    escapeEnd(JSON.stringify({ imports })),
+    "</script>\n",
+    '<script type="module">import "' + prefix + entry + '";</script>',
+    rest,
+  ];
+  progress(1, "Done");
+  return new Blob(parts, { type: "text/html" });
+}

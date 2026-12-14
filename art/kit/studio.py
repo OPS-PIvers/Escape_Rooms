@@ -1,4 +1,4 @@
-"""Modeling utilities for the Night Shift set. Distances are in metres.
+"""Shared modelling toolkit for baked rooms. Distances are in metres.
 
 Each wall is modelled facing north (+Y), then rotated around the viewer.
 A small set of shared meshes and materials keeps the Cycles BVH manageable.
@@ -10,78 +10,21 @@ from math import cos, pi, sin, tau
 from pathlib import Path
 from random import Random
 
-import bmesh
-import bpy
+import bpy  # first: bmesh is only importable once bpy has loaded
+import bmesh  # noqa: I001
 from mathutils import Euler, Matrix, Vector
 
 ROOT = Path(__file__).resolve().parent
+# Texture folders searched in order. A room's stage.py adds its own folder.
+FOLDERS = [ROOT]
 # The game exporter enables this before building the set. The high-detail
 # Cycles render and the walkable mesh share the same scale and layout.
 portable = False
 piece = "building"
-# Preserve small-radius bevels on objects that can be examined in the hand.
-fine = {
-    "phone",
-    "receiver",
-    "spectacles",
-    "lenses",
-    "pen",
-    "inkwell",
-    "stamp",
-    "cup",
-    "saucer",
-    "lamp",
-    "winder",
-    "gate-key",
-    "office-key",
-    # Everything the player examines, opens or leans over.
-    "daybooks",
-    "register",
-    "old-register",
-    "orders",
-    "dispatch",
-    "letter",
-    "ledger",
-    "map",
-    "painting",
-    "chart",
-    "receipt",
-    "passes",
-    "telegram",
-    "times",
-    "directory",
-    "repair",
-    "desk",
-    "safe",
-    "cabinet",
-    "clock",
-    "clock-hatch",
-    "pendulum",
-    "hour",
-    "minute",
-    "trunk",
-    "trunk-lid",
-    "spools",
-    "bell",
-    "ship",
-    "switchboard",
-    "sight",
-    "office-door",
-    "gate",
-    "chair",
-    "sideboard",
-    "sideboard-door-0",
-    "sideboard-door-1",
-    "cupboard",
-    "lining",
-    "claim",
-    "cases",
-    "west-case",
-    "ladder",
-    *(f"signal-{i}" for i in range(4)),
-}
-# Drawers and card trays are generated per index.
-fine_prefixes = ("file-", "desk-", "cards-")
+# Item names that keep small-radius bevels in the game export: anything the
+# player can walk up to or hold. A room's stage.py fills these in.
+fine = set()
+fine_prefixes = ()
 close = False
 rng = Random(9239)
 R = rng.uniform
@@ -209,7 +152,8 @@ def material(name, base, rough=0.46, metal=0, *, speckle=0, micro=0, emit=None, 
 
 def texture(mat, file):
     n = node(mat, "TexImage")
-    n.image = data.images.load(str(ROOT / file), check_existing=True)
+    path = next((d / file for d in FOLDERS if (d / file).exists()), ROOT / file)
+    n.image = data.images.load(str(path), check_existing=True)
     return n.outputs[0]
 
 

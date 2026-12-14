@@ -1,0 +1,166 @@
+# 3D catalog
+
+Everything built for Night Shift that a new room can reuse: props, materials, modelling tools and the browser-side pieces. **Read this file before opening the source.** Pick from the contact sheet, then open only the function named in the table.
+
+**Starting a new room?** Copy `art/starter/` (about 100 lines that place 15 of these props into a study), `starter.html` and `assets/js/starter.js`. Then follow [kit/README.md](kit/README.md) to export it.
+
+![Contact sheet](catalog/contact_sheet.webp)
+
+Thumbnails and the sheet come from `art/kit/contact_sheet.py`, which reads the props listed in `art/night_shift/catalog.py`. Re-run it from the repository root after adding or changing a prop (about 20 s):
+
+```sh
+/tmp/night-shift-tools/bin/python art/kit/contact_sheet.py --room art/night_shift --out art/catalog
+```
+
+Setup, export and the per-room rules are in [kit/README.md](kit/README.md).
+
+## Two layers
+
+| Layer | Where | Use it for | Cost |
+|---|---|---|---|
+| **Baked set** | Blender Python: the tools are in `art/kit/`, each room is in `art/<room>/`, exported to one `.bin` with light baked in | Rooms, furniture, anything that sits still or moves on a hinge or slide | Rebuild and re-export (about 45 s) after every change |
+| **Live props** | Three.js in `assets/js/archive*.js` | Things that change during play: dials, printed text that depends on the case, water, steam, halos | Plain JS, no export step |
+
+The baked layer looks far better: Cycles-quality bounce light, the custom surface shader, and wood, leather and paper detail up close. Default to it. Use live props only for what must change at runtime.
+
+## Baked props
+
+Sizes are measured bounds (width × depth × height, metres, Z up). **Placement** describes where the function puts the prop today:
+- `origin`: builds at the origin. Place it with `with group(pos, rot=(0, 0, yaw)):`. Night Shift's own pose for it is in the wall function named in brackets.
+- `x, y` or similar: the position comes from the arguments.
+- `wall`: the origin is the foot of the +Y wall behind the prop's centre, and the prop stands toward −Y. Place it with `with group((x, wall_y, 0), rot=(0, 0, yaw)):`. Night Shift's wall is at `room.WALL` = 3.2.
+- `x, z` (+Y wall): wall props that take their position along the wall and assume that wall is at y = 3.2.
+- `fixed`: the position is written inside the function. To reuse it, copy the body.
+
+**Text** shows each label as a keyword argument with its Night Shift value as the default, for example `office_door(sign="STUDY")`. Labels without an argument are fixed.
+
+**Moving parts** are the `item()` names the game animates or lets the player examine.
+
+| Prop | Function | Size m | Placement | Moving parts | Text |
+|---|---|---|---|---|---|
+| Partner's desk, six drawers | `desk.py::base` (+ `panelling` for the visitor side) | 2.40 × 1.04 × 0.76 | origin, desk centre¹ | `desk-0-0` … `desk-1-2` | — |
+| Banker's lamp, green shade | `desk.py::lamp` | 0.46 × 0.34 × 0.47 | origin (`furniture`, desk frame¹) | returns `set_lit(on)` | — |
+| Wire spectacles | `desk.py::spectacles` | 0.20 × 0.20 × 0.06 | origin (`stationery`) | `spectacles`, `lenses` | — |
+| Desk-top papers, pen, inkwell, stamp | `desk.py::stationery` | 1.10 × 0.75 × 0.29 | origin, desk centre¹ | `ledger`, `letter`, `pen`, `inkwell`, `daybooks`, `stamp` | letterhead, cargo list |
+| Tufted leather chair | `desk.py::chair` | 0.75 × 0.70 × 1.27 | origin (`furniture`) | — | — |
+| Cup and saucer | `desk.py::cup` | 0.24 × 0.24 × 0.09 | origin (`furniture`, desk frame¹) | `saucer` | — |
+| Brass wall sconce (lit) | `room.py::sconce` | 0.21 × 0.29 × 0.55 | `x, z` on the +Y wall | — | — |
+| Window with river view and curtains | `room.py::window` | 4.05 × 1.36 × 3.46 | wall | — | — |
+| Velvet curtain | `room.py::curtain` | 0.65 × 0.20 × 2.96 | `side` ±1, +Y wall | — | — |
+| Ledger stack | `room.py::ledgers` | 0.34 × 0.28 × 0.32 | `x, y, z, n, scale` | — | — |
+| Single book / flat ledger | `room.py::volume`, `room.py::ledger_book` | parameters | origin | — | spine title |
+| Model sailing ship | `room.py::model_ship` | 0.69 × 0.15 × 0.32 | origin | — | `plate="S.S.    ARGOSY"` |
+| Tall bookcase, books or logs | `room.py::case` | 1.26 × 0.59 × 3.07 | `x, w`, +Y wall | `books` / `logs`, `ship` | `plaque="VOYAGE LOGS"` |
+| Room shell: parquet, carpet, coffered ceiling, chandelier, panelled walls | `room.py::shell` | 6.4 × 6.4 × 3.44 | fixed: Night Shift's room (the starter builds its own shell) | — | — |
+| Panelled door, frosted glass | `hall.py::office_door` | 1.24 × 0.26 × 2.39 | wall | — | `sign="PRIVATE"` |
+| Exit doorway with pediment | `hall.py::aperture` | 2.0 × 0.5 × 3.1 | wall | — | `sign="EXIT"` |
+| Coat stand, hat, scarf, umbrellas | `hall.py::coatstand` | 0.87 × 0.60 × 2.17 | origin (`south`) | — | — |
+| Sideboard with lamp and ledgers | `hall.py::console` | 1.20 × 0.60 × 1.71 | origin (`south`) | `sideboard-door-0/1`, `cupboard` | — |
+| Card-index cabinet, 25 drawers, chart above | `records.py::catalog` | 2.41 × 0.99 × 2.95 | wall | `file-N`, `cards-N`, `map` | drawer numbers |
+| Rolled chart | `records.py::roll` | 0.50 × 0.07 × 0.07 | `x, y, z, w, r` | — | — |
+| Archive shelving with boxes and rolls | `records.py::parcels` | 1.31 × 0.62 × 3.03 | origin (`west`) | — | "FILE 01" … |
+| Library ladder | `records.py::ladder` | 0.63 × 0.46 × 2.55 | origin (`west`) | — | — |
+| Leather dispatch case, open | `records.py::dispatch_case` | 0.81 × 0.65 × 0.42 | origin (`west`) | `lining`, `claim`, `trunk-lid`, `register` | Lloyd's claim, register |
+| Framed painting with picture light | `vault.py::painting` | (w+0.13) × 0.28 × (h+0.18) | `x, z, w, h, art`, +Y wall | — | "THE ARGOSY" plate (clipper only) |
+| Crew register and key on hook | `vault.py::register` | 0.74 × 0.34 × 0.53 | inside `safe` | `old-register`, `gate-key` | "CREW REGISTER" |
+| Iron wall safe cabinet (door is live²) | `vault.py::safe` | 1.61 × 1.06 × 2.92 | wall | via `register` | — |
+| Longcase clock | `vault.py::clock` | 0.97 × 0.83 × 2.81 | origin (`east`) | `clock-hatch`, `pendulum`, `hour`, `minute` | hands set to a puzzle time |
+| Potted palm | `vault.py::palm` | 1.56 × 1.50 × 2.38 | `x, y, height` | — | — |
+| Bakelite rotary telephone | `telephone.py::telephone` | 0.44 × 0.40 × 0.23 | origin (`furniture`, desk frame¹) | `receiver` | `exchange=("CITY", "2038", "LONDON")`, `plate=(…)` |
+| Shipping crate | `quay.py::crate` | 0.87 × 0.87 × 0.77 (w = 0.8) | `x, y, z, w, angle` | — | `stencil="L.M.L."`, `stencil_sub="LONDON"` |
+| Harbour lamp post (lit) | `quay.py::pier_lamp` | 0.49 × 0.49 × 3.56 | `x, y` | — | — |
+| Signal post with lamp head | `quay.py::signal` | 0.49 × 0.49 × 1.83 | `x, y` | — | — |
+| Brick wall segment | `quay.py::masonry` | `w` × 0.4 × `h` | `x, y, w, h` | — | — |
+| Bell on wall bracket | `quay.py::bell` | 0.43 × 0.61 × 1.42 | origin (`quay`) | — | `plate="CALL"` |
+| Signals notice board | `quay.py::notice` | 0.29 × 1.74 × 1.30 | origin (`quay`) | — | boat names and colour codes (puzzle data) |
+| Pilot launch with awning | `quay.py::launch` | 5.42 × 1.68 × 2.09 | origin (`quay`) | — | "PORT OF LONDON" |
+| Survey range board and floor rose | `passage.py::range_board` | 1.7 × 2.1 × 2.5 | wall frame | — | — |
+| Brass key | `playable.py::key` | 0.17 × 0.04 × 0.01 | origin | — | — |
+| Paper slip with heading | `playable.py::slip` | parameters | origin | — | label argument |
+
+¹ **Desk centre:** `base`, `panelling` and `stationery` build around the desk centre, with the desk top at z = 0.8. Night Shift places them with `group((0, desk.DESK_CENTRE, 0))` inside `desk.py::writers_side()`, which turns the desk to face the writer. The lamp, telephone and cup poses in `desk.py::furniture` are in that same frame. `art/starter/stage.py` shows the whole desk set.
+² The safe door, dial and bolts are the live `archiveProps.js::safe(parent, hinge)`.
+
+Whole-wall assemblies, useful as layout examples rather than for reuse: `room.py::architecture`, `desk.py::furniture`, `hall.py::south`, `records.py::west`, `vault.py::east`, `quay.py::quay`, `passage.py::passage` (the cable gallery), `playable.py::build` (the whole set in order).
+
+## Materials (`art/kit/studio.py`)
+
+Import by name: `from studio import wood, brass, ...`. Make a new one with `material(name, hex, rough, metal, speckle=, micro=, coat=, emit=, velvet=)`; the name decides which close-up detail the game shader adds (see the shader section below).
+
+| Var | Looks like | | Var | Looks like |
+|---|---|---|---|---|
+| `wood` | walnut, satin | | `ink` | dark ink |
+| `ebony` | dark walnut | | `paper` | parchment |
+| `oak` | light oak | | `linen` | white stock |
+| `flame` | French-polished veneer | | `ivory` | ivory |
+| `brass` | polished brass | | `leaf` | gold foil lettering |
+| `gold` | gold leaf | | `hide` | oxhide leather |
+| `aged` | patinated brass | | `green` | bottle-green leather |
+| `bronze` | dark bronze | | `wallpaper` | teal grasscloth |
+| `steel` | steel | | `plaster` | aged plaster |
+| `iron` | cast iron | | `silk` | green velvet |
+| `black` | black lacquer | | `opalescent` | glowing milk glass |
+| `dark` | matte black void | | `atlas` | printed art from `materials.png` (`artUV`: carpet, chart, clipper) |
+
+Quay-only materials, defined at the top of `quay.py`: wet boards, slate, dock green paint, hawser rope, ship white, launch blue, awning canvas, rust, lantern glass and six brick colours. Some props create their own: Bakelite, braided cord, emerald opaline, bone china, tortoiseshell, felt, cardboard.
+
+## Modelling tools (`art/kit/studio.py`)
+
+| Call | Makes |
+|---|---|
+| `box(x, y, z, w, d, h, m, b=bevel)` | bevelled block centred at x, y, z |
+| `cyl(x, y, z, r, h, m, rot)` | cylinder along local Z |
+| `lathe(x, y, z, [(r, z), …], m)` | turned profile (legs, finials, bases) |
+| `ball(x, y, z, w, d, h, m)` | ellipsoid |
+| `ring(x, y, z, r, minor, m)` | torus |
+| `bar(a, b, r, m)` | rod between two points |
+| `tube(points, r, m, bezier=)` | cord, wire or bent handle |
+| `text(label, x, y, z, size, m, style)` | Liberation-font lettering, faces −Y |
+| `plane(pos, w, h, m, uv)` | printed picture or label |
+| `light(pos, power, tint, size, target)` | point or area light, baked into the light atlas |
+| `with group(pos, rot, scale):` | moves everything built inside |
+| `with item("name"):` | makes one movable or examinable piece the game can find by name |
+| `with up_close():` | keeps full detail in the game export (or add the item name to `studio.fine` in the room's `stage.py`) |
+
+Conventions: 1 unit = 1 m, Z up. The viewer side is −Y. Walls are modelled as the +Y wall and then rotated into place. Every `box` using a wood material draws from the shared random generator, so adding a prop changes the wood grain of everything built after it. That's harmless, but expect the export to differ.
+
+## Live props (Three.js)
+
+| Prop | Function | Changes during play |
+|---|---|---|
+| Safe door, dial, handle, bolts | `archiveProps.js::safe` | door swings, bolts retract |
+| Desk calendar | `archiveCurios.js::calendar` | — |
+| Cut-glass ashtray with cigar | `archiveCurios.js::ashtray` | — |
+| Matchbook | `archiveCurios.js::matchbook` | — |
+| Photo in silver frame | `archiveCurios.js::photo` | — |
+| Letter spike with slips | `archiveCurios.js::spike` | — |
+| Folded newspaper | `archiveCurios.js::newspaper` | — |
+| Pocket watch | `archiveCurios.js::watch` | hands set per case |
+| Binoculars | `archiveCurios.js::binoculars` | — |
+| Tide table board | `archiveCurios.js::tideTable` | times repainted per case |
+| Survey letter grid | `archiveSight.js::rangeBoard` | letters repainted per case |
+| River, dawn sky, signal lenses, launch motion | `archiveRiver.js::riverScene` | signals, launch arrives |
+| Rain on glass, steam, lamp halos, dust | `archiveAtmosphere.js::atmosphere` | lamp on/off |
+
+The nine curios are exported from `archiveCurios.js`. Each builds at the origin, `calendar(parent)` returns `{ group }`, and `watch` and `tideTable` also return `set`. Night Shift's positions are in that file's `PLACES` table. `archiveProps.js::safe(parent, hinge)` and `archiveSight.js::rangeBoard(frame, at, yaw)` take their position, with Night Shift's as the default. The river and atmosphere are written for Night Shift's window and quay.
+
+Shared helpers for new live props are in `assets/js/kit/craft.js`:
+- `canvasMap`: supersampled canvas texture;
+- `softBox`: rounded box;
+- `frameGeometry`;
+- `lathe`;
+- `contact`: soft contact shadow;
+- `paperTooth` and `lines`: paper texture and fake newsprint;
+- `seeded`: repeatable random numbers;
+- `standard` and `printed`: material shorthands;
+- `setAnisotropy`.
+
+`archiveProps.js` keeps its own, different `canvasMap`, `standard` and `brass`, which the safe needs to look the same. Use `kit/craft.js` for new work.
+
+## Loading and shading (`archiveModel.js`)
+
+`loadSet(scene, software, anisotropy, { set, textures, probe, twoSided })` reads the baked `.bin` and the textures, and returns `{ parts, uniforms, preview, meshes }`. `parts[name]` is the `THREE.Group` for each `item()` name, which is how game code moves drawers and doors.
+
+The surface shader adds detail by material family, chosen from the material's display name: wood, leather (`leather|oxhide`), paper (`parchment|white stock|cardboard|grey board`), woven, pile (`felt|velvet`), metal (metal > 0.5), masonry (`plaster|brick|slate`) and polish (`bakelite|lacquer|china|…`). Name a new material to match a family to get that detail.
+
+With no options it loads Night Shift. A new room passes `set: "assets/<room>/room.bin"` and reuses Night Shift's textures and reflection probe. Still written for Night Shift only: the window-view and river constants, and the light positions used for highlights. They do no harm in another room. `archivePack.js::packRoom({ base, page, entry, css, assets, data })` packs any room page into one offline HTML file. `verify_starter.cjs` shows it for the starter: the room's `.bin` plus `sharedAssets`, about 8 MB.
