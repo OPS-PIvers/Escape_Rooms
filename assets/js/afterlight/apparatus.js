@@ -1,0 +1,180 @@
+import * as T from "../../vendor/three.module.min.js";
+import {trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
+
+const v = (...a) => new T.Vector3(...a);
+function label(part,width,height,scale,position,rotation,paint){
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext("2d");
+  const map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;
+  map.anisotropy=4;
+  const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map}));
+  mesh.position.copy(position);
+  mesh.rotation.set(...rotation);
+  mesh.name=part.name;
+  part.add(mesh);
+  ctx.scale(canvas.width/1000,canvas.width/1000);
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  paint(ctx,1000*height/width);
+}
+
+function paper(ctx,h){
+  ctx.fillStyle="#c9b992";
+  ctx.fillRect(0,0,1000,h);
+  ctx.fillStyle="#293331";
+  ctx.strokeStyle="#293331";
+}
+function printed(parts,c) {
+  label(parts.chart,1.16,.817,950,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>{
+    paper(g,h);
+    g.font="bold 30px monospace";
+    for(let i=0;i<3;i++){
+      g.fillText(landmarks[i].toUpperCase(),300+i*260,57);
+      g.fillText(marks[i].toUpperCase(),90,184+193*i);
+    }
+    for(let i=0;i<9;i++){
+      const x=170+i%3*260,y=89+Math.floor(i/3)*193;
+      g.fillStyle=i%2?"#a2b7ae":"#8ba19e";
+      g.fillRect(x,y,260,193);
+      g.strokeRect(x,y,260,193);
+      g.fillStyle="#202f33";
+      g.fillText(sectorName(c.chart[i]),x+130,y+96);
+    }
+  });
+  label(parts.index,.458,.225,1480,v(3.071,.952,1.509),[-Math.PI/2,-.082,-Math.PI/2,"YXZ"],(g,h)=>{
+    paper(g,h);
+    g.font="bold 58px monospace";
+    for(let i=0;i<6;i++){
+      const x=58+Math.floor(i/3)*500,y=82+i%3*160;
+      g.fillText(letters[i],x,y);
+      [...codes[i]].forEach((n,j)=>{
+        for(let k=0;k<Number(n);k++){
+          g.beginPath();g.arc(x+103+j*119+k*25,y,9,0,2*Math.PI);g.fill();
+        }
+      });
+    }
+  });
+  label(parts.tide,.418,.182,1660,v(-1.482,1.132,-2.62),[0,0,0],(g,h)=>{
+    paper(g,h);
+    g.font="bold 26px monospace";
+    for(let i=0;i<=5;i++){
+      g.fillText(i,28,395-i*70);
+      g.fillRect(53,395-i*70,943,2);
+    }
+    g.strokeStyle="#a33123";
+    g.lineWidth=7;g.beginPath();
+    for(let i=0;i<=900;i++){
+      g.lineTo(70+i,395-70*c.level+(c.tide?-1:1)*58*Math.sin((900-i)*.009));
+    }
+    g.stroke();
+  });
+}
+
+export function apparatus(scene,parts,c){
+  printed(parts,c);
+  const group=new T.Group();
+  group.name="optics";
+  scene.add(group);
+  const rayTargets=[];
+  const mount=(parent,geometry,color,x,y,z,name=parent.name)=>{
+    const obj=new T.Mesh(geometry,new T.MeshBasicMaterial({color}));
+    obj.name=name;
+    obj.position.set(x,y,z);
+    parent.add(obj);
+    rayTargets.push(obj);
+    return obj;
+  };
+  // Board XY in the puzzle maps onto the ZY plane of the east wall.
+  const pos=k=>v(3.191,1.724-Math.floor(k/5)*.16,.379+(k%5-2)*.16);
+  const mirrors=c.board.posts.map((k,i)=>{
+    const p=pos(k);
+    const obj=mount(group,new T.BoxGeometry(.018,.036,.141),0xb7ecf1,...p.toArray(),"mirror"+i);
+    mount(group,new T.TorusGeometry(.068,.003,6,32),0x678181,p.x+.009,p.y,p.z).rotation.y=-Math.PI/2;
+    label(group,.047,.029,1500,v(p.x-.009,p.y+.063,p.z-.05),[0,-Math.PI/2,0],(g,h)=>{
+      paper(g,h);g.font="bold 478px monospace";g.fillText(i+1,500,h/2);
+    });
+    return obj;
+  });
+  const cells=c.board.cells.map(k=>{
+    const obj=mount(group,new T.TorusGeometry(.045,.011,8,32),0xffb944,...pos(k).toArray());
+    obj.rotation.y=-Math.PI/2;return obj;
+  });
+  const source=mount(group,new T.SphereGeometry(.021),0x68f9fe,3.197,1.724-c.board.entry*.16,-.078);
+  const dest=mount(group,new T.SphereGeometry(.021),0xe69940,3.197,1.724-c.board.exit*.16,.836);
+  const beam=new T.Group();
+  group.add(beam);
+  const rayMat=new T.MeshBasicMaterial({color:0x87ffff});
+  const beamGeo=new T.CylinderGeometry(.005,.005,1,8);
+  const glowMat=new T.MeshBasicMaterial({color:0x29d8ed,transparent:true,opacity:.21,blending:T.AdditiveBlending,depthWrite:false});
+  const glowGeo=new T.CylinderGeometry(.022,.022,1,8);
+  let last="";
+  function update(s){
+    const key=[s.fitted,...s.mirrors].join();
+    if(last===key)return;
+    last=key;
+    beam.clear();
+    parts.insert.visible=s.fitted;
+    source.material.color.setHex(s.fitted?0x92ffff:0x236479);
+    mirrors.forEach((m,i)=>{
+      const n=s.mirrors[i];
+      m.rotation.x=[0,-Math.PI/4,Math.PI/4][n];
+      m.material.color.setHex(n?0xe9feff:0x587475);
+      m.scale.y=n?1:.28;
+    });
+    if(!s.fitted)return;
+    const path=trace(c.board,s.mirrors);
+    cells.forEach((m,i)=>m.material.color.setHex(path.lit.has(c.board.cells[i])?0x5aff97:0xffb944));
+    dest.material.color.setHex(path.ok?0x5aff97:0xe69940);
+    let prev;
+    for(const [x,y] of path.points){
+      const p=v(3.174,1.724-y*.16,.379+(x-2)*.16);
+      if(prev){
+        for(const [geo,mat] of [[beamGeo,rayMat],[glowGeo,glowMat]]){
+          const rod=new T.Mesh(geo,mat);
+          rod.position.lerpVectors(prev,p,.5);
+          rod.scale.y=p.distanceTo(prev);
+          if(p.z!==prev.z)rod.rotation.x=Math.PI/2;
+          beam.add(rod);
+        }
+      }
+      prev=p;
+    }
+  }
+  const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
+  const bulb=mount(parts.signal,new T.SphereGeometry(.071,16,12),0xffad3b,1.457,1.721,5.437);
+  const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
+    mount(parts[name],new T.BoxGeometry(.925,.07,.012),0xed6421,0,2.736,z));
+  const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);
+  const motion={door:0,exit:0,tray:0,drawer:-1};
+  function animate(s,dt) {
+    update(s);
+    needle.position.z=.145-(s.dial-70)*.0086;
+    bulb.material.color.setHex(s.signal==="beam"?0xcaffff:s.signal?0x243233:0xffad3b);
+    let changing=false;
+    function step(a,b,rate){
+      const n=Math.sign(b-a)*Math.min(dt*rate,Math.abs(b-a))+a;
+      if(Math.abs(n-b)>.0001)changing=true;
+      return n;
+    }
+    for(const [i,name] of ["door","exit"].entries()){
+      const open=i?!!s.signal:s.aligned;
+      motion[name]=step(motion[name],+open,.91);
+      parts["mov-"+name].position.x=-1.485*motion[name];
+      statuses[i].material.color.setHex(open?0x71faca:0xff9933);
+    }
+    motion.tray=step(motion.tray,+s.tray,2.65);
+    parts["mov-tray"].position.z=parts["mov-film"].position.z=motion.tray*.388;
+    parts["mov-film"].visible=!s.film;
+    parts.negative.visible=s.loaded;
+    cabinet.forEach(([a,b],i)=>{
+      a.position.x=b.position.x=step(a.position.x,s.drawer===i?-.322:0,.91);
+      b.visible=!(s.glass&&i===c.batch);
+    });
+    motion.drawer=s.drawer;
+    return changing;
+  }
+  return {motion,animate,rayTargets};
+}
