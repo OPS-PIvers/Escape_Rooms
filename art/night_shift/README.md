@@ -1,6 +1,6 @@
 # Night Shift art sources
 
-The game reads the checked-in files under `assets/archive/`. These tools are only needed when changing the set.
+The game reads the checked-in files under `assets/archive/`. These tools are only needed when changing the set. For a list of every prop, material and tool, see [../CATALOG.md](../CATALOG.md).
 
 ## Scene and lighting
 

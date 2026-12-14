@@ -4,6 +4,15 @@
 
 This project contains multiple escape room experiences built with Three.js. The codebase uses a **shared engine architecture** that allows for code reuse while keeping individual rooms easy to customize.
 
+## Start here for new 3D work
+
+There are two generations of rooms:
+
+- **Night Shift** (`archive.html`, `assets/js/archive*.js`, `art/night_shift/`): the current quality bar. It's a Blender-Python set with baked lighting, exported to a binary and drawn with a custom shader, plus live Three.js props.
+- **Office, classroom and science lab**: the older `RoomEngine` + `prefabs.js` system described below.
+
+For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It indexes every Night Shift prop with a thumbnail, size, function name and moving parts, plus the materials, modelling tools and live props. Reuse from there before modelling anything new, and open only the functions you need instead of reading whole files. After adding a prop, add it to `contact_sheet.py` and the catalog.
+
 ## Architecture
 
 ### Core Components
