@@ -50,3 +50,21 @@ No real-time loss while reading. A completed watch stays available until replace
 Branch laboratory-afterlight, based on 68445cf. The classic builder template
 stays available. The new mission uses its own save and local art assets.
 The shared Night Shift exporter and renderer supply the geometry format.
+
+### Rebuild
+
+The shipped station.bin is already baked. To change the geometry, use Blender
+4.3.2 with Python and NumPy, Liberation fonts, g++ with OpenMP and Embree 4
+development files. From the repository root on Linux run
+
+```sh
+g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/night_shift/irradiance.cpp -lembree4 -o /tmp/nightlight.so
+blender -b -t 2 -P art/afterlight/build.py -- 28
+```
+
+One Blender unit is one metre. North is positive Y in Blender and negative Z
+in Three.js. Moving parts are exported as separate batches. Keep walk.js
+and apparatus.js in sync with geometry changes. The baked studio uses
+Night Shift's wood swatch, CC0 detail map, lighting pass, font and Three.js
+licenses. sound.webp is original generated coastal artwork. bench.webp and
+the environment reflections are game captures.

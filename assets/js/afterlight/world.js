@@ -1,3 +1,4 @@
+import {glazing} from "./glazing.js";
 import * as T from "../../vendor/three.module.min.js";
 import {soundings} from "./soundings.js";
 import { apparatus } from "./apparatus.js";
@@ -106,6 +107,7 @@ export async function world(canvas,c) {
     mesh:"assets/afterlight/station.bin", env:"assets/afterlight/env/", sky, defines:{ OPTICS:1 },
   });
   const {uniforms:rain,spray} = storm(scene, set.harbour);
+  const movingGlass=glazing(set);
   const marine=soundings(scene,set.harbour,c);
   const device=apparatus(scene,set.parts,c);
   const ray=new T.Raycaster();
@@ -131,6 +133,7 @@ export async function world(canvas,c) {
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
     set.preview(next);
+    movingGlass(next);
   }
   scale(false);
   addEventListener("resize",()=>{small=null;dirty=true});

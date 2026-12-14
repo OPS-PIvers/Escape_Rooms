@@ -1,5 +1,33 @@
 # Escape Rooms
 
+## Afterlight · The Laboratory
+
+Carra Sound, November 1978. Three people are adrift, including your estranged sister. Your laboratory certified the light that sent them onto the reef. Work with the instruments, guide them home, and decide what goes on the record.
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1
+```
+
+Enter [Afterlight](http://127.0.0.1:3000/science_lab.html) in a recent WebGL 2 browser with gzip decompression streams. Start with the clipboard beneath the red lamp. [Classic Science Lab](http://127.0.0.1:3000/classic_lab.html) remains available to the mission builder.
+
+Walk with WASD or the arrow keys. Drag to look, use M for mouse look, or turn with left and right and tilt with Page Up and Page Down. Click a nearby object or aim and press E or Space. Shift hurries, C crouches, Z zooms, F toggles the torch, and Home levels the view. On a phone, move with the left pad, swipe to look and tap an object or the ◎ button.
+
+J opens your field book, with notes, copies of evidence and three tiers of optional hints per lead. Esc closes an instrument or pauses the watch. Pause also offers reduced motion and a fresh watch. Your current watch saves to this browser where storage is available. A new watch changes the evidence, glass, tide, instrument settings and location of the boat. The watch clock measures time without a forced loss. There are seven endings.
+
+### Tests and offline build
+
+Run the first two checks with Node 22.7 or later. The browser walks need Playwright, Chromium and the server above. Set CHROMIUM_PATH to use your own browser executable. AFTERLIGHT_TEST=desktop or AFTERLIGHT_TEST=touch selects one walk. AFTERLIGHT_SHOTS sets a directory for screenshots.
+
+```sh
+node verify_afterlight_logic.mjs
+node verify_afterlight_mesh.mjs
+node verify_afterlight.mjs
+# With esbuild on PATH, make a single offline file
+node tools/pack_afterlight.mjs ../Afterlight.html
+```
+
+The [mission map and art build](art/afterlight/README.md) contain spoilers.
+
 ## Night Shift
 
 London, November 1936. Twelve dockworkers are about to lose a winter’s pay. Find their original crew register and get it out of the docks before the director can destroy it.
