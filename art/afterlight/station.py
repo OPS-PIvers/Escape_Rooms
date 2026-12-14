@@ -1,6 +1,6 @@
 """Carra Sound pilot station, converted from a tide gauge house in 1963."""
 from workshop import *
-from benchwork import optics_tools, task_details, slide
+from benchwork import optics_tools, task_details, slide, foundry
 
 def shell():
     with item('architecture'):
@@ -137,19 +137,34 @@ def island():
         rack()
         bath()
         with item('mov-tray'):
-            box(0,-.586,.713,.558,.04,.21,teal,.006)
+            box(0,-.586,.701,.558,.04,.185,teal,.006)
+            box(0,-.588,.788,.544,.041,.009,silver,.003)
             pull(0,-.614,.713,.192,steel)
-            plaque('EXPOSURES',0,-.611,.772,.21,.045,orange,ink)
+            plaque('EXPOSURES',0,-.611,.762,.21,.04,orange,ink)
             box(0,-.35,.64,.52,.45,.02,ebony)
             for x in (-.253,.253):box(x,-.35,.69,.014,.45,.104,oak)
-        with item('mov-film'):
-            box(0,-.438,.668,.279,.154,.033,black,.008,rot=(0,0,.13))
-            typeface('UNPROCESSED',0,-.44,.686,.022,orange,flat)
+            box(0,-.355,.651,.49,.41,.003,mat)
+            box(0,-.134,.694,.516,.025,.103,oak)
+        with item('mov-film'),group((0,-.384,.671),(0,0,.13)),up_close():
+            box(0,0,0,.323,.201,.036,black,.004)
+            for y in (-.089,.089):
+                box(0,y,.018,.317,.004,.002,iron,.001)
+            # Folded light-tight paper, gummed seal and a lab stamp.
+            mesh("Flap",[(-.158,.09,.0195),(-.119,.017,.0195),(.119,.017,.0195),(.158,.09,.0195)],[(0,1,2,3)],iron)
+            box(-.022,.006,.02,.195,.118,.002,paper,.001)
+            box(-.023,.035,.0215,.174,.026,.001,orange)
+            typeface("PILOT    /    17   NOV",-.023,.035,.0225,.015,ink,flat)
+            typeface("UNPROCESSED",-.023,.003,.022,.018,ink,flat)
+            typeface("3   FRAMES    •    K.  ROSS",-.024,-.027,.022,.011,ink,flat)
+            cyl(.115,.017,.022,.025,.003,red)
+            ring(.115,.017,.024,.022,.0012,aged)
+            typeface("N",.115,.017,.0245,.022,ivory,flat)
         with group((-.714,-.018,.925),(0,0,.54)):microscope()
         with group((.931,.206,.919)):lamp()
         with item("lamp"):light((.415,.037,1.38),6.6,"ffaf53",.146)
         with item('brief'):clipboard(.093,-.227,.919,'K I T    R O S S',-.126)
         optics_tools()
+        foundry()
         with item('pencil'):
             for i in range(2):
                 with group((.328+i*.038,-.228,.932),(0,0,-.16-i*.084)):

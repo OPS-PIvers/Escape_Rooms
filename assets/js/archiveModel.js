@@ -206,6 +206,10 @@ void main(){
     albedo*=wood;
     if(kind<1.5)rough+=.095-.52*wood.r;
   }
+  #ifdef ROOM_SURFACE
+  roomSurface(albedo,rough,light,n);
+  gloss=1.-rough;
+  #endif
   #ifndef LOW_POWER
   // Close-range detail by material family (see grainOf).
   int family=int(surfaceKind+.5);

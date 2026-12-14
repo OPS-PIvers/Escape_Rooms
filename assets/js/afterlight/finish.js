@@ -1,7 +1,8 @@
+import {enamel} from "./enamel.js";
 // The relay room and laboratory have different boundaries, lights and
 // reflection centres. Project rays onto the enclosing room before sampling
 // the probes. Fixed mip levels keep micro-bevels from changing the blur.
-export const finish = `
+export const finish = enamel + `
 uniform samplerCube relayReflection;
 vec3 reflectedRay(vec3 p, vec3 ray, bool relay){
   vec3 lo = relay ? vec3(-2.2,0.,3.56) : vec3(-3.77,0.,-3.38);

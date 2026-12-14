@@ -148,3 +148,82 @@ def optics_tools():
         for s in (-1,1):
             tube([(.138,.081,.006),(.131,.063,.006),(.104+.007*s,-.028,.006),
                   (.1+.004*s,-.06,.006),(.098+.003*s,-.065,.009)],.0026,nickel)
+
+# A used linen cloth, looped over the right-hand pull. The two free edges
+# are different lengths, and the indigo woven bands follow the warp.
+cloth = material("Tarpaulin linen", "d9cda8", .86)
+indigo = material("Tarpaulin indigo", "324d59", .83)
+gasket = material("Pressed seam", "173135", .56, .26)
+
+
+def drying_cloth():
+    with item("cloth"), group((1.148,-.613,.713)),up_close():
+        cols, rows = 30, 30
+        def point(i,j):
+            u=i/cols-.5
+            t=j/rows
+            fold=.009*sin(u*26+t*3.7)+.003*cos(u*47-t*9)
+            x=.172*u+t*(.016+.024*u)+.002*sin(t*12+u*6)
+            if j<0:
+                a=-j*pi/10
+                return (x,-.016*cos(a),.017*sin(a))
+            z=-t*(.278+.016*u+.003*sin(u*9))
+            return (x,-.016+t*(fold*2.22-.023)+.0034*t*t*sin(u*25),z)
+        points=[point(i,j) for j in range(-5,rows+1) for i in range(cols+1)]
+        # Use separate face sets for the two colours. No floating decals.
+        fabrics=[[],[]]
+        for j in range(-5,rows):
+            for i in range(cols):
+                k=(j+5)*(cols+1)+i
+                face=(k,k+cols+1,k+cols+2,k+1)
+                dark=i in (2,4,5,24,25,27) or j in (25,27)
+                fabrics[dark].extend((face,face[::-1]))
+        for m,quads in zip((cloth,indigo),fabrics):
+            mesh("Linen",points,quads,m,False)
+        for i in (0,cols):
+            tube([point(i,j) for j in range(-5,rows+1)],.0015,cloth,res=1)
+        tube([point(i,rows) for i in range(cols+1)],.002,cloth,res=1)
+        # The quieter, shorter fold behind the front.
+        back=[point(i,-5) for i in range(cols+1)]
+        back+=[(x+.023,.009,-.201+.026*x) for x,_,_ in back]
+        mesh("Back fold",back,[(i,i+cols+1,i+cols+2,i+1) for i in range(cols)],cloth)
+
+
+def foundry():
+    # Pressed lips, a metal keeper around each lock and kick plates.
+    with item("desk"),up_close():
+        for s in (-1,1):
+            with group(rot=(0,0,pi if s==1 else 0)):
+                box(0,-.514,.083,2.773,.016,.074,steel,.005)
+                for i in range(11):
+                    cyl(-1.32+i*.264,-.524,.082,.006,.004,aged,front,n=12)
+                for j in range(5):
+                    x=(j-2)*.574
+                    for z,h,m in ((.378,.422,cream),(.713,.19,mint)):
+                        if j==2 and z>.5 and s==-1: continue
+                        for side_ in (-1,1):
+                            box(x,-.576,z+side_*(h*.5-.013),.515,.006,.008,m,.003)
+                            box(x+side_*.259,-.576,z,.009,.006,h-.02,m,.003)
+                    cyl(x+.207,-.58,.538,.024,.014,nickel,front,.002,24)
+                    cyl(x+.207,-.588,.538,.017,.008,aged,front,.002,20)
+                    box(x+.207,-.593,.538,.004,.002,.019,black,.001,(0,.083*j,0))
+                    for z in (.239,.487):
+                        for dz in (-.027,.027):
+                            ring(x-.24,-.58,z+dz,.011,.002,aged,n=12)
+                    if j in (0,4):
+                        for k in range(4):
+                            box(x,-.58,.229+k*.034,.255,.008,.008,mint,.002,(.36,0,0))
+                        if s==-1 and j==0:
+                            box(x,-.579,.428,.241,.008,.078,iron,.005)
+                            box(x,-.585,.427,.229,.005,.066,nickel,.003)
+                            for direction in (-1,1):
+                                cyl(x+direction*.103,-.589,.425,.004,.004,aged,front)
+                            typeface("CARRA  •  1963",x,-.589,.436,.022,ink)
+                            typeface("OPTICAL  WORKS   /   04",x,-.589,.414,.011,ink)
+                for direction in (-1,1):
+                    x=direction*1.484
+                    box(x,-.598,.89,.047,.011,.064,nickel,.006)
+                    box(x+direction*.024,-.546,.89,.009,.11,.064,nickel,.004)
+                    for dz in (-.017,.017):
+                        cyl(x,-.604,.89+dz,.005,.003,iron,front,n=12)
+    drying_cloth()

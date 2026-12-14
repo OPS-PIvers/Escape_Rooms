@@ -118,19 +118,7 @@ export async function world(canvas,c) {
   const marine=soundings(scene,set,c);
   await document.fonts?.load("61px Note").catch(()=>{});
   const device=apparatus(scene,set.parts,c);
-  const ray=new T.Raycaster();
-  const targets=[...set.meshes.filter(m=>!shipParts.includes(m.name)),...device.rayTargets];
-  ray.far=4.5;
-  function hit(x=0,y=0){
-    camera.updateMatrixWorld();
-    ray.setFromCamera({x,y},camera);
-    // All room geometry participates in occlusion, including the door leaf.
-    const h=ray.intersectObjects(targets,false).find(h=>h.object.parent.visible&&h.object.visible);
-    if(!h)return null;
-    let id=h.object.name;
-    if(id==="borosilicate"||id==="dye"||id==="mov-bath")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
-    return {id,distance:h.distance,point:h.point};
-  }
+  const hit=targeting(camera,set,device);
   let small=null,dirty=true;
   function scale(next){
     if(next===small)return;
@@ -155,4 +143,26 @@ export async function world(canvas,c) {
   }
   return { ...set, ...device, marine, camera, scene, draw, renderer, rain, hit, software,
     needsDraw:()=>dirty, invalidate:()=>{dirty=true} };
+}
+
+
+function visible(obj){
+  for(let p=obj;p;p=p.parent)if(!p.visible)return false;
+  return true;
+}
+
+export function targeting(camera,set,device){
+  const ray=new T.Raycaster();
+  const targets=[...set.meshes.filter(m=>!shipParts.includes(m.name)),...device.rayTargets];
+  ray.far=4.5;
+  return function hit(x=0,y=0){
+    camera.updateMatrixWorld();
+    ray.setFromCamera({x,y},camera);
+    // All room geometry participates in occlusion, including the door leaf.
+    const h=ray.intersectObjects(targets,false).find(h=>visible(h.object));
+    if(!h)return null;
+    let id=h.object.name;
+    if(id==="borosilicate"||id==="dye"||id==="mov-bath")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
+    return {id,distance:h.distance,point:h.point};
+  }
 }

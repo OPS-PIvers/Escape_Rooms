@@ -15,12 +15,14 @@ export const names={
   notice:"Watch orders",lifering:"Cork lifebuoy",lockers:"Staff lockers",keepsake:"Locker photograph",
   viewer:"Negative reader",negative:"Contact sheet",signal:"Pilot light",report:"Public wire",
   bell:"Fog bell",exit:"Outer gallery",basket:"Watch ring",
+  cloth:"Drying cloth",
   desk:"Laboratory island",west:"Receiver bench",east:"Photometry bench",tidebase:"Recorder cabinet",
   gallery:"Projection room",wirebase:"Wire table",
 };
 for(const c of letters)names["mov-"+c]=names["mov-glass"+c]="Drawer "+c;
 for(let i=0;i<5;i++)names["mirror"+i]="Mirror "+(i+1);
 export const descriptions={
+  cloth:()=>"<p>Blue stripes on cream. Nell brought this from the galley when the sink went in. She used to polish the slides with one corner and wrap them in the other.</p><p>A crescent of flint has caught in the weave. The rest is still under the microscope.</p>",
   brief:()=>paper("17:28 • left under the lamp",`<div class="hand">${note.map(lines=>"<p>"+lines.join(" ")+"</p>").join("")}</div>`),
   clock:s=>paper("Greenwich Mean Time",`<p class="flash">${watchTime(s)}</p><p>17:50 · Automatic pilot isolated. Recorder stopped. Watch handed to K. Ross.</p><aside>The instrument traces are frozen at handover. Take all the time you need to read them.</aside>`),
   wash:()=>"<p>An open drain, the plug on a chain. The station cuts the water when the storm shutters fall. A cold tap clicks once in the pipe.</p><p>One of Nell’s glass-cutting wheels is still wet. The glass chip should be on the stage of the microscope.</p>",

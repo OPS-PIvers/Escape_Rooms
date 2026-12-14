@@ -45,10 +45,7 @@ export function move(p,motion,dx=0,dz=0){
       }
     }
     if(motion.tray)separate(p,-.306,0,.306,.078+.388*motion.tray);
-    if(motion.drawer>=0){
-      const z=1.509-(motion.drawer%3-1)*.443;
-      separate(p,2.81,z-.216,3.2,z+.216);
-    }
+    for(const rect of motion.drawers)if(rect[0]<2.95)separate(p,...rect);
     if(motion.door<.96)separate(p,-.69,3.28,.69,3.68);
     if(motion.exit<.96)separate(p,-.69,7.35,.69,7.75);
   }

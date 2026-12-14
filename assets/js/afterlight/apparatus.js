@@ -219,7 +219,11 @@ export function apparatus(scene,parts,c){
   const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
     mount(parts[name],new T.BoxGeometry(.925,.07,.012),0xed6421,0,2.736,z));
   const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);
-  const motion={door:0,exit:0,tray:0,drawer:-1,locker:0};
+  // Measure the physical pulls, including the fillets on each handle.
+  // A changing selection can momentarily leave two drawers in motion.
+  const cases=cabinet.map(([part])=>new T.Box3().setFromObject(part,true));
+  const drawers=cases.map(box=>[box.min.x,box.min.z,box.max.x,box.max.z]);
+  const motion={door:0,exit:0,tray:0,drawers,locker:0};
   // The far edge of the locker door is the hinge. Rotate the photograph
   // around that same edge, leaving the master tape stationary on its shelf.
   const hinge=v(-2.35,0,2.764);
@@ -283,9 +287,9 @@ export function apparatus(scene,parts,c){
     });
     cabinet.forEach(([a,b],i)=>{
       a.position.x=b.position.x=step(a.position.x,s.drawer===i?-.322:0,.91);
+      drawers[i][0]=cases[i].min.x+a.position.x;
       b.visible=!(s.glass&&i===c.batch);
     });
-    motion.drawer=s.drawer;
     return changing;
   }
   return {motion,animate,rayTargets};
