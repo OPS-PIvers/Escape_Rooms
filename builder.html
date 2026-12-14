@@ -246,7 +246,8 @@
 
         // Determine which room we are building for (default: office.html)
         const urlParams = new URLSearchParams(window.location.search);
-        const targetRoomFile = urlParams.get('room') || 'office.html';
+        const room = urlParams.get('room') || 'office.html';
+        const targetRoomFile = room === 'science_lab.html' ? 'classic_lab.html' : room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
         const roomName = targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
