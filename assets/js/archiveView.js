@@ -235,7 +235,6 @@ export async function createView({
     fence,
     small = false,
     previewUntil = 0,
-    lastMove = 0,
     motionTime = 0;
   let s,
     player,
@@ -687,7 +686,6 @@ export async function createView({
       low = true;
     hud.classList.toggle("moving", !!(drag || bob > 0));
     if (moving) {
-      lastMove = now;
       dirty = true;
       previewUntil = performance.now() + 138;
     }
@@ -697,11 +695,7 @@ export async function createView({
       gl.deleteSync(fence);
       fence = null;
     }
-    // Water, rain and dust drift slowly. Once the view has been still for a
-    // second, redraw them about 12 times a second rather than 30 so an idle
-    // room doesn't keep the GPU (and its fan) at full load.
-    const gap = now - lastMove > 1000 ? 83 : 34;
-    if (!dirty && !small && (low || reduce.matches || now - lastSubmit < gap))
+    if (!dirty && !small && (low || reduce.matches || now - lastSubmit < 34))
       return;
     if (small && !dirty && now < previewUntil) return;
     scale(!!(low && now < previewUntil));
