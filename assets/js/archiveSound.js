@@ -58,7 +58,8 @@ function ambience() {
   noise = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate);
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  rain = loop(1790, 0.5);
+  // A low, soft bed under the drops. Brighter noise reads as a fan or hiss.
+  rain = loop(760, 0.5);
   surf = loop(635, 3.7);
   modulate(rain.gain, 0.092, 0.0034);
   modulate(surf.gain, 0.258, 0.007);
@@ -90,7 +91,17 @@ export function mixScene(s, z, freeze = false) {
   const outside = Math.min(1, Math.max(0, (z - 8) / 4.5));
   const office = Math.min(1, Math.max(0, (5.3 - z) / 3));
   zone = outside > 0.48 ? 2 : office > 0.4 ? 0 : 1;
-  ramp(rain.gain, 0.013 + 0.049 * office);
+  ramp(rain.gain, 0.005 + 0.019 * office);
+  // Scattered drops on the window glass make the bed read as rain.
+  if (office > 0.05)
+    for (let i = 0; i < 3; i++)
+      if (Math.random() < 0.55)
+        burst(
+          Math.random() * 0.12,
+          2300 + Math.random() * 3100,
+          0.016 + Math.random() * 0.03,
+          (0.004 + Math.random() * 0.011) * office,
+        );
   ramp(surf.gain, 0.008 + 0.128 * outside);
   ramp(motor.gain, s.called ? 0.043 * outside : 0, 0.55);
   if (s.clockOpen && office > 0.001 && t > nextTick) {
