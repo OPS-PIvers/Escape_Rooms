@@ -1,0 +1,141 @@
+"""The station stores. Furniture, fasteners, lamps and instrument parts."""
+from studio import *
+from math import radians
+
+teal = material('Dock green enamel','235659',.34,.23,coat=.34)
+mint = material('Glaze celadon','72918b',.38,.21,coat=.18)
+cream = material('Ivory powder coat','e2dcc4',.36,.12,coat=.2)
+tile = material('Glaze sea glass','376568',.23,.18,coat=.36)
+chalk = material('Plaster salt','b5b9ae',.82)
+deck = [material('Slate %d'%i,c,.41,.08) for i,c in enumerate(['454c4b','484d4e','44494a','4e5251','444b4c'])]
+work = material('Slate work surface','253337',.31,.09,coat=.25)
+silver = material('Aluminium','bdc2bc',.32,.74)
+rubber = material('Rubber','171b1c',.61)
+red = material('Lacquer signal','ba3419',.32,.3,coat=.3)
+orange = material('Lacquer rescue','ef821d',.32,.24,coat=.24)
+blue = material('Lacquer cobalt','1c405f',.31,.27)
+amber = material('Glaze amber','983a0b',.12,.4,coat=.6)
+bottle = material('Glaze marine','134d49',.1,.4,coat=.75)
+lens = material('Glaze optical','084067',.08,.48,coat=.75)
+copper = material('Copper','bc6637',.32,.83)
+day = material('Strip','ddf9ff',emit=('c5edff',3))
+dial = material('Tungsten','ffbc65',emit=('ffac46',2))
+led = material('Pilot','8affd5',emit=('4fffbb',2))
+ruby = material('Safety','ff2706',emit=('ff2405',2))
+mat = material('Green felt','23433f',.68)
+side = (0,pi/2,0)
+flat = (0,0,0)
+
+def typeface(label,x,y,z,size,m=ivory,rot=front):
+    text(label,x,y,z,size,m,'Sans-Bold',rot,1.13)
+
+def screw(x,y,z,r=.005):
+    cyl(x,y,z,r,.003,steel,front,n=10)
+    box(x,y-.0016,z,r*1.55,.0005,r*.24,black,0,(0,R(-1,1),0))
+
+def plaque(label,x,y,z,w,h,bg=black,fg=ivory):
+    box(x,y,z,w,.009,h,bg,.004)
+    typeface(label,x,y-.005,z,min(h*.62,w/(len(label)*.72)),fg)
+    for s in (-1,1): screw(x+s*(w/2-.012),y-.005,z,.004)
+
+def knob(x,y,z,r=.029,m=black):
+    cyl(x,y,z,r*1.16,.007,silver,front)
+    cyl(x,y-.019,z,r,.032,m,front,.003)
+    cyl(x,y-.036,z,r*.69,.003,steel,front)
+    box(x,y-.038,z+r*.72,.002,.002,r*.54,ivory,0)
+
+def pull(x,y,z,w=.16,m=steel):
+    for s in (-1,1):
+        cyl(x+s*w/2,y,z,.016,.009,m,front,n=16)
+    tube([(x-w/2,y,z),(x-w/2,y-.033,z),(x+w/2,y-.033,z),(x+w/2,y,z)],.009,m)
+
+def gauge(x,y,z,r=.084,label='V'):
+    with group((x,y,z),scale=(r,r,r)):
+        cyl(0,0,0,1,.21,black,front,.045,48)
+        cyl(0,-.114,0,.88,.023,ivory,front,n=48)
+        ring(0,-.14,0,.91,.04,silver,front)
+        for i in range(31):
+            a=(i-15)*.135
+            box(.72*sin(a),-.136,.72*cos(a),.021,.01,.18 if i%5==0 else .09,red if i>25 else ink,0,(0,a,0))
+        a=R(-.76,1.24)
+        box(.32*sin(a),-.16,.32*cos(a),.032,.022,.95,red,0,(0,a,0))
+        cyl(0,-.18,0,.094,.05,black,front)
+        typeface(label,0,-.14,-.4,.33,ink)
+
+def bench(w, height=.9, depth=.8, color=teal, faces=True):
+    box(0,0,.07,w-.1,depth-.13,.14,black,.008)
+    box(0,0,(height+.055)/2,w-.05,depth-.07,height-.145,color,.012)
+    box(0,0,height-.04,w,depth,.08,wood,.012)
+    box(0,0,height-.011,w+.01,depth+.01,.022,work,.005)
+    if faces:
+        count=max(1,round(w/.56))
+        for i in range(count):
+            x=w*(i+.5)/count-w/2
+            for z,h in [(.37,.45),(.705,.19)]:
+                y=-depth/2+.024
+                box(x,y,z,w/count-.033,.032,h,color,.006)
+                pull(x,y-.02,z+(.158 if h>.2 else 0))
+            for z in (.21,.5): cyl(x-w/count/2+.032,y-.02,z,.008,.075,steel,n=10)
+
+def clipboard(x,y,z,title,angle=0,rot=flat):
+    with group((x,y,z),rot), group(rot=(0,0,angle)):
+        box(0,0,.006,.244,.332,.012,hide,.006)
+        box(0,0,.014,.215,.307,.005,linen,.001)
+        box(0,.148,.023,.104,.043,.012,steel,.005)
+        box(0,.128,.025,.092,.006,.012,black)
+        typeface(title,0,.094,.017,.021,ink,flat)
+        box(0,.075,.017,.174,.002,.001,red,0)
+        for i in range(14):
+            w=R(.086,.174)
+            box(w/2-.086,.054-i*.012,.017,w,.002,.0005,ink,0)
+        box(.051,-.118,.017,.074,.023,.001,red)
+        typeface('CARRA',.051,-.118,.018,.011,linen,flat)
+
+def jar(x,y,z,h,m,label=''):
+    with group((x,y,z),scale=(h,h,h)):
+        lathe(0,0,0,[(0,0),(.19,0),(.217,.02),(.22,.063),(.22,.65),(.207,.708),(.15,.77),(.095,.79),(.09,.9)],m,24)
+        cyl(0,0,.926,.117,.148,black,b=.014,n=20)
+        ring(0,0,.863,.119,.009,aged,n=18)
+        if label:
+            lathe(0,0,.37,[(.223,-.16),(.223,.16)],paper,24)
+            for s in (-1,1):ring(0,0,.37+s*.132,.223,.007,red,n=24)
+            typeface(label,0,-.226,.37,.094,ink)
+
+def shelf(w,rows=3):
+    for s in (-1,1):
+        box(s*(w/2-.08),.12,.16*rows,.028,.027,.33*rows,steel)
+    for i in range(rows):
+        z=i*.345
+        box(0,0,z,w,.32,.035,oak,.005)
+        for s in (-1,1):
+            bar((s*(w/2-.08),.117,z-.193),(s*(w/2-.08),-.118,z-.02),.012,steel)
+            cyl(s*(w/2-.018),-.145,z+.062,.009,.12,brass)
+        cyl(0,-.145,z+.11,.007,w,brass,side)
+        for j in range(int(w/.139)):
+            x=-w/2+.087+j*.139
+            if rng.random()<.16: continue
+            if i%2:
+                box(x,0,z+.152,.119,.225,.264,rng.choice([teal,red,blue,hide,green]),.005)
+                box(x,-.114,z+.19,.081,.003,.137,paper)
+                cyl(x,-.116,z+.066,.016,.008,iron,front)
+                typeface('%02d'%(j+1),x,-.118,z+.205,.039,ink)
+            else:
+                jar(x,R(-.047,.052),z+.018,R(.164,.294),rng.choice([amber,bottle,cream,blue]),rng.choice(['A','B','IV','IX','CL','F']))
+
+def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day):
+    box(x,y,z,w,.165,.083,teal,.016)
+    for dy in (-.036,.036): cyl(x,y+dy,z-.055,.021,w-.06,glow,side)
+    for s in (-1,1):
+        box(x+s*(w/2-.024),y,z-.044,.05,.15,.058,silver,.007)
+    light((x,y,z-.096),power,tint,w,(x,y,0),.14)
+
+def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
+    with group((x,y,z)):
+        cyl(0,0,0,.145,.092,iron,front,.008)
+        ring(0,-.051,0,.128,.012,brass,front)
+        ball(0,-.055,0,.113,.074,.113,m)
+        for i in range(-2,3):
+            v=i*.041
+            a=(.13**2-v*v)**.5
+            tube([(-a,-.05,v),(-a*.76,-.116,v),(0,-.146,v),(a*.76,-.116,v),(a,-.05,v)],.005,iron,bezier=True)
+        light((0,-.184,0),16,tint,.12)

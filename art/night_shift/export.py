@@ -201,7 +201,7 @@ def build_meshes(charts):
             and name
             not in ("books", "logs", "letter", "cards", "gate", "office-door", "lining", "claim")
             and not name.startswith("sideboard-door")
-            and not name.startswith(("file-", "cards-", "desk-"))
+            and not name.startswith(("file-", "cards-", "desk-", "mov-"))
             and mat.name != "Thames at night"
         ):
             density = (
@@ -267,7 +267,7 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     # drawer would keep its night-dark interior after moving into the light.
     for name, (v, _, faces) in zip(names, meshes):
         # The baize false floor and cupboard doors swing aside the same way.
-        if name not in ("letter", "trunk-lid", "register", "lenses", "lining") and not (
+        if not name.startswith("mov-") and name not in ("letter", "trunk-lid", "register", "lenses", "lining") and not (
             name.startswith("sideboard-door")
         ):
             tri.append(faces + cursor)
@@ -312,7 +312,7 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     start = 0
     enamel = bpy.data.materials.find("Dial enamel")
     for name, (v, _, _) in zip(names, meshes):
-        if name in ("telegram", "passes", "receipt", "spools", "repair", "winder"):
+        if name.startswith("mov-") or name in ("telegram", "passes", "receipt", "spools", "repair", "winder"):
             patch = out[start : start + len(v), :3]
             np.maximum(patch, np.array([60, 59, 58], dtype=np.uint8), out=patch)
         if name == "phone":
@@ -325,7 +325,7 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     return out[: len(verts)], out[len(verts) :]
 
 
-def export(output, lib, quality):
+def export(output, lib, quality, build=build):
     t = monotonic()
     build()
     atlas = Atlas()

@@ -387,10 +387,17 @@ void main(){
       }
     }else{
     s=reflection(r,gloss)*(.52+.48*min(light,vec3(1.6)));
+    #ifdef OPTICS
+    s+=vec3(.52,.79,1.)*(7.*spec(v,n,vec3(sign(at.x)*1.93,2.8,0.),shine*.7)
+      +4.*spec(v,n,vec3(0.,2.,-3.2),shine*.35));
+    s+=vec3(1.,.52,.17)*(2.3*spec(v,n,vec3(.64,1.42,-.78),shine)
+      +2.7*spec(v,n,vec3(sign(at.x)*2.94,2.31,-3.1),shine));
+    #else
     s+=vec3(1.,.78,.4)*(5.8*spec(v,n,vec3(.0,2.61,0.),shine)+
       2.1*spec(v,n,vec3(sign(at.x)*2.68,2.29,sign(at.z)*1.3),shine)+
       1.6*lamp*spec(v,n,vec3(.671,1.105,-.866),shine));
     s+=vec3(.38,.61,1.)*3.1*spec(v,n,vec3(.07,2.25,-2.975),shine*.42);
+    #endif
     }
     c=c*(1.-metal*.87)+s*base;
   }
@@ -431,9 +438,9 @@ void main(){
   #endif
 }`;
 
-async function decodeSet() {
-  const res = await fetch(asset("assets/archive/office.bin"));
-  if (!res.ok) throw new Error("Missing office mesh");
+async function decodeSet(path) {
+  const res = await fetch(asset(path));
+  if (!res.ok) throw new Error("Missing room mesh");
   const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
   const buffer = await new Response(stream).arrayBuffer();
   const length = new DataView(buffer).getUint32(0, true);
@@ -517,18 +524,18 @@ function grainOf([name, , , , kind, , metal]) {
   return 0;
 }
 
-export async function loadSet(scene, software = false, anisotropy = 4) {
+export async function loadSet(scene, software = false, anisotropy = 4, options = {}) {
   const loader = new T.TextureLoader();
   const [{ data, take }, patterns, harbour, probe, dawn, veneer] = await Promise.all([
-    decodeSet(),
+    decodeSet(options.mesh ?? "assets/archive/office.bin"),
     loader.loadAsync(asset("assets/archive/materials.webp")),
-    loader.loadAsync(asset("assets/archive/thames.webp")),
+    loader.loadAsync(asset(options.sky ?? "assets/archive/thames.webp")),
     new T.CubeTextureLoader().loadAsync(
       ["records", "safe", "ceiling", "floor", "exit", "desk"].map((name) =>
-        asset("assets/archive/env/" + name + ".webp"),
+        asset((options.env ?? "assets/archive/env/") + name + ".webp"),
       ),
     ),
-    loader.loadAsync(asset("assets/archive/dawn.webp")),
+    loader.loadAsync(asset(options.sky ?? "assets/archive/dawn.webp")),
     loader.loadAsync(asset("assets/archive/wood_detail.webp")),
   ]);
   veneer.wrapS = veneer.wrapT = T.RepeatWrapping;
@@ -561,7 +568,7 @@ export async function loadSet(scene, software = false, anisotropy = 4) {
       fragmentShader,
       uniforms,
       side,
-      defines: software ? { LOW_POWER: 1 } : {},
+      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...options.defines },
     });
   }
   const material = surface(surfaceFragment, T.FrontSide);
