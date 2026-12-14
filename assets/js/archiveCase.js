@@ -394,7 +394,12 @@ export function newGame(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
     signals: [0, 0, 0, 0],
     patch: makeCase(seed, 2).patch,
     elapsed: 0,
+    limit: 3600,
+    warned: [],
     hints: 0,
+    hintLog: [],
+    notebook: [],
+    jotted: "",
     player: null,
   };
 }
@@ -409,7 +414,13 @@ export function readGame() {
       saved.patch?.length === 16
     ) {
       // Saves from before the variants keep their original route.
-      return { ...newGame(saved.seed), edition: 1, ...saved };
+      // Saves from before the dawn deadline get at least half an hour more.
+      return {
+        ...newGame(saved.seed),
+        edition: 1,
+        limit: Math.max(3600, (Number(saved.elapsed) || 0) + 1800),
+        ...saved,
+      };
     }
   } catch {}
   return null;
