@@ -175,7 +175,12 @@ async function play(touch,seed){
     await tick(220);await shot("projection");
     await inspect(-1.625,1.392,5.43,"Negative reader");
     await btn("load");await btn("filter:"+c.filter);await set("shift",c.shift);
-    await btn("develop");await shot("film");await close();
+    await btn("develop");
+    for(const mark of [2,0,1]){
+      await btn("frame:"+c.order.indexOf(mark));await btn("clip");
+      assert.equal((await state()).proof,mark===1?c.order.indexOf(1):-1);
+    }
+    await shot("film");await close();
     assert.ok((await state()).developed);
     await walk(.52,5.85);
     await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:"+c.cause);if(!touch)await btn("attach");await close();

@@ -1,6 +1,6 @@
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import * as T from "../../vendor/three.module.min.js";
-import {watchMinutes,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
+import {frameMarks,timeMarks,watchMinutes,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
 
 const v = (...a) => new T.Vector3(...a);
 function label(part,width,height,scale,position,rotation,paint){
@@ -21,6 +21,7 @@ function label(part,width,height,scale,position,rotation,paint){
   ctx.textAlign="center";
   ctx.textBaseline="middle";
   paint(ctx,1000*height/width);
+  return mesh;
 }
 
 function paper(ctx,h){
@@ -29,6 +30,27 @@ function paper(ctx,h){
   ctx.fillStyle="#293331";
   ctx.strokeStyle="#293331";
 }
+function projectedFrame(g,h,c,index){
+  const [split,down,connected]=frameMarks(c,index);
+  g.fillStyle="#312926";
+  g.fillRect(0,0,1000,h);
+  g.fillStyle="#e9dab9";
+  g.font="bold 83px monospace";
+  g.fillText(timeMarks[c.order[index]],524,h-110);
+  g.fillText("K / "+"ABC"[index],506,147);
+  g.translate(408,h/2);
+  g.strokeStyle=g.fillStyle="#ffddb5";g.lineWidth=20;
+  for(const r of [266,333]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()}
+  const dir=down?-1:1;
+  g.beginPath();g.moveTo(0,-246*dir);g.lineTo(61,-128*dir);g.lineTo(-61,-128*dir);g.fill();
+  if(split){
+    g.beginPath();g.moveTo(-246,-85);g.lineTo(-53,35);g.lineTo(153,135);
+    g.moveTo(-53,35);g.lineTo(127,-121);g.stroke();
+  }
+  for(const y of [-147,147]){g.beginPath();g.arc(460,y,47,0,Math.PI*2);g.stroke()}
+  if(connected)g.fillRect(436,-147,48,294);
+}
+
 function printed(parts,c) {
   label(parts.brief,.211,.304,3880,v(.093,.936,-.363),[-Math.PI/2,-.126,0,"YXZ"],handwriting);
   label(parts.schedule,.211,.304,3580,v(-3.234,.921,-.683),[-Math.PI/2,Math.PI/2+.098,0,"YXZ"],(g,h)=>bandPlan(g,h,c));
@@ -95,6 +117,8 @@ function printed(parts,c) {
 
 export function apparatus(scene,parts,c){
   printed(parts,c);
+  const negatives=[0,1,2].map(i=>label(parts.negative,.199,.249,1470,
+    v(-1.589,1.343,5.672-i*.235),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i)));
   const group=new T.Group();
   group.name="optics";
   scene.add(group);
@@ -250,6 +274,11 @@ export function apparatus(scene,parts,c){
     parts["mov-tray"].position.z=parts["mov-film"].position.z=motion.tray*.388;
     parts["mov-film"].visible=!s.film;
     parts.negative.visible=s.loaded;
+    parts.negative.position.z=s.developed?0:-(s.shift-c.shift)*.009;
+    negatives.forEach((frame,i)=>{
+      const gain=s.developed?(s.frame===i?1.25:.64):(s.filter===c.filter?.32:.07);
+      frame.material.color.setHex(s.developed?0xffffff:filters[s.filter]).multiplyScalar(gain);
+    });
     cabinet.forEach(([a,b],i)=>{
       a.position.x=b.position.x=step(a.position.x,s.drawer===i?-.322:0,.91);
       b.visible=!(s.glass&&i===c.batch);

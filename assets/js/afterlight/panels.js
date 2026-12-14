@@ -1,7 +1,8 @@
+import {contact} from "./evidence.js";
 import {photo,readings,photometer,safe,master} from "./witness.js";
 import {plotName,telescope,signals,board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
-import {call,contact,descriptions,names,epilogue} from "./story.js";
-import {partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
+import {call,descriptions,names,epilogue} from "./story.js";
+import {validEvidence,partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
 import {clamp} from "./walk.js";
 
 const $=id=>document.getElementById(id);
@@ -63,7 +64,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     const main=task(s);
     const list=[main];
     if(s.caller===null&&main!=="radio")list.push("radio");
-    if(!s.signal&&!s.developed)list.push("film");
+    if(!s.signal&&s.proof<0)list.push("film");
     if(!s.signal&&!s.played&&(s.seen.includes("keepsake")||s.scans.length||s.seen.includes("tape")))list.push("locker");
     if(!list.includes(topic))topic=main;
     const tabs=`<div class="tabs">${["Record","Evidence","Notes","Hints"].map(t=>button("tab:"+t,t,"",`aria-pressed="${page===t}"`)).join("")}</div>`;
@@ -88,7 +89,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       if(s.seen.includes("keepsake"))entries.push(["Locker slip",photo(c)]);
       if(s.scans.length)entries.push(["Photometry",readings(c,s)]);
       if(s.read)entries.push(["Microscope",slideNote()]);
-      if(s.developed)entries.push(["Control film",contact(c)]);
+      if(s.developed)entries.push(["Control film",contact(c,s)]);
       for(const k of seenIds.filter(k=>s.seen.includes(k))){
         entries.push([label(k),({chart:()=>chart(c,s.caller,s.plot),tide:()=>tide(c),schedule:()=>schedule(c),index:()=>indexBook(c,s)})[k]?.()??descriptions[k]?.(s)]);
       }
@@ -115,11 +116,14 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
   function wire(){
     let content;
     if(s.signal)content="<p>The relay has discharged. Your watch is on the record.</p>";
-    else if(!s.developed||!s.seen.includes("service"))content="<p>A finding needs a control print and the maintenance sheet from the Photometry worktop.</p>";
+    else if(!s.developed||s.proof<0||!s.seen.includes("service")){
+      const missing=[s.proof<0?"Clip the first altered frame at the negative reader.":"",!s.seen.includes("service")?"Read the service sheet on the Photometry worktop.":""];
+      content="<p>Two things have to accompany your name.</p><p>"+missing.join(" ")+"</p>";
+    }
     else content=`<p>The report goes to the harbour office with your name on it when you signal. You can revise it until then.</p>
       <div class="stack">${[...causes,"Withhold report"].map((t,i)=>button("finding:"+i,t,"",`aria-pressed="${(s.finding??3)===i}"`)).join("")}</div>
       ${s.played?button("attach",s.attach?"Remove tape from report":"Attach the master recording"):""}
-      <details><summary>Evidence · control print</summary>${contact(c)}</details>
+      <details><summary>Evidence · control print</summary>${contact(c,s)}</details>
       <details><summary>Service sheet</summary>${descriptions.service()}</details>`;
     show("report","Public wire",content,"Projection  /  Report");
   }
@@ -195,7 +199,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       bath:()=>bath(c,s),scope:()=>scope(c,s),index:()=>indexBook(c,s),optics:()=>board(c,s),
       tide:()=>tide(c),schedule:()=>schedule(c),chart:()=>chart(c,s.caller,s.plot,true),
       radio:()=>s.caller===null?radio(c,s):call(c,s),
-      viewer:()=>s.developed?contact(c):viewer(c,s),
+      viewer:()=>s.developed?contact(c,s,true):viewer(c,s),
     };
     const body=special[k]?.()||descriptions[k]?.(s);
     if(body)show(k,label(k),body);
@@ -292,7 +296,14 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     if(op==="develop"){
       if(s.filter!==c.filter)return error("The film is fogged. Match the filter to the printed leader.");
       if(s.shift!==c.shift)return error("The frames overlap. Centre the triangles.");
-      s.developed=true;good();return refresh("Contact print filed under Evidence.");
+      s.developed=true;good();refresh("Print ready. Check the three time stamps.");$("sheet").scrollTop=0;return;
+    }
+    if(op==="frame"){
+      s.frame=i;audio.play("paper");return refresh();
+    }
+    if(op==="clip"){
+      if(!validEvidence(c,s.frame))return error(c.order[s.frame]===0?"The reference frame is still clear. Find the first change.":"The beam has already struck the reef. Check the previous exposure.");
+      s.proof=s.frame;good();return refresh("Exposure clipped. Compare the mark with the service sheet.");
     }
     if(op==="finding"){
       s.finding=i===3?null:i;if(s.finding===null)s.attach=false;wire();return info("Draft updated. The relay sends it with the signal.");

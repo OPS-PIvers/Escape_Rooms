@@ -161,3 +161,4 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .survey .plot,.survey .plot[aria-pressed=true]{position:absolute;min-height:0;width:25.146%;height:26.191%;padding:0;border:0;border-radius:0;background:transparent}
 .survey .plot:hover,.survey .plot:focus-visible{box-shadow:inset 0 0 0 3px #a34b27;outline:none;background:#edbc562c}
 .plot-note{color:#8a3924;font-weight:bold}
+.negative{margin:12px auto;max-width:415px}

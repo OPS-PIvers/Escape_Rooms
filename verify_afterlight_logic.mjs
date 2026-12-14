@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime} from "./assets/js/afterlight/case.js";
+import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime,frameMarks,validEvidence} from "./assets/js/afterlight/case.js";
 
 assert.equal(watchTime(newWatch(1)),"17:50");
 assert.equal(watchTime({elapsed:600}),"18:00");
@@ -11,6 +11,14 @@ for(let seed=0;seed<4096;seed++){
   assert.deepEqual(restore(JSON.stringify(s)),s);
   assert.deepEqual(makeCase(seed),c);
   assert.equal(new Set(c.chart).size,9);
+  assert.deepEqual([...c.order].sort(),[0,1,2]);
+  assert.notEqual(c.cause,c.later);
+  c.order.forEach((time,i)=>{
+    const defects=frameMarks(c,i);
+    assert.equal(defects.filter(Boolean).length,time);
+    assert.equal(validEvidence(c,i),time===1);
+    if(time===1)assert.equal(defects.indexOf(true),c.cause);
+  });
   assert.equal(c.chart[c.row*3+c.col],c.sector);
   assert.ok(c.freq>=70 && c.freq<=130);
   assert.equal(tideHeight(c,1),c.level);
@@ -66,3 +74,10 @@ for(let seed=0;seed<2048;seed++){
   assert.equal(partial(legacy,{edition:1}),legacy.pulse);
 }
 console.log("Both callers, complementary records, bearings, staged hints and legacy saves passed.");
+
+const earlier={...newWatch(1),edition:2,developed:true};
+for(const k of ["frame","proof","plot"])delete earlier[k];
+const resumed=restore(JSON.stringify(earlier));
+assert.equal(resumed.proof,1);
+assert.ok(validEvidence(makeCase(resumed.seed,resumed.edition),resumed.proof));
+console.log("Control exposures, secondary damage and earlier developed films passed.");

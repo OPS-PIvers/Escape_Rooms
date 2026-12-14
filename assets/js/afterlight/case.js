@@ -103,7 +103,23 @@ function witness(next){
   return {reads,lock,swatches};
 }
 
-export function makeCase(seed,edition=2) {
+// The station camera drops the three frames into a revolving cassette.
+// The impact at 17:46 can leave another mark. Only the earlier change
+// identifies the cause. Keep this stream independent of the original case.
+function cassette(seed,edition,cause){
+  const draw=random(seed^0x04ccdb3f);
+  const first=edition<3?0:draw(3),step=edition<3?1:1+draw(2);
+  const order=[0,1,2].map(n=>(first+n*step)%3);
+  const later=(cause+1+draw(2))%3;
+  return {order,later};
+}
+export function frameMarks(c,slot){
+  const t=c.order[slot];
+  return [0,1,2].map(i=>t>0&&i===c.cause||t===2&&i===c.later);
+}
+export const validEvidence=(c,slot)=>c.order[slot]===1;
+
+export function makeCase(seed,edition=3) {
   const rand=random(seed);
   const batch = rand(6);
   const inverted = !!rand(2);
@@ -124,12 +140,12 @@ export function makeCase(seed,edition=2) {
   const sector=chart[row*3+col];
   const pulse=["100101","101100","011001","110010","010011","001101"][rand(6)];
   const cause=rand(3), filter=rand(3), shift=1+rand(5);
-  return {...witness(random(seed^0xd0492961)),batch,inverted,mix,target,board,tide,level,trim,schedule,freq,col,row,chart,sector,pulse,cause,filter,shift,focus:2+rand(7)};
+  return {...witness(random(seed^0xd0492961)),...cassette(seed,edition,cause),batch,inverted,mix,target,board,tide,level,trim,schedule,freq,col,row,chart,sector,pulse,cause,filter,shift,focus:2+rand(7)};
 }
 
 export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
   return {
-    seed, edition:2, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
+    seed, edition:3, frame:0, proof:-1, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
     lamp:true,scans:[],wheels:[1,1,1],locker:false,reel:false,played:false,attach:false,
     seen:[], notes:"", hints:{}, muted:false, reduced:false, torch:false, crouch:false,
     mix:[0,0,0], matched:false, focus:0, read:false, drawer:-1, glass:false, fitted:false,
@@ -145,7 +161,12 @@ export function restore(raw) {
     if(!s || !Number.isInteger(s.seed) || s.seed<0 || s.seed>4294967295) return null;
     const defaults=newWatch(s.seed);
     s.edition??=1;
+    if(![1,2,3].includes(s.edition))return null;
     s.plot??=-1;
+    s.frame??=0;
+    s.proof??=s.developed&&s.edition<3?1:-1;
+    if(![0,1,2].includes(s.frame)||![-1,0,1,2].includes(s.proof))return null;
+    if(s.proof>=0&&(!s.developed||!validEvidence(makeCase(s.seed,s.edition),s.proof)))return null;
     if(!Number.isInteger(s.plot)||s.plot < -1||s.plot>8)return null;
     s.az??=1;s.alt??=1;s.sighted??=!!s.signal||s.edition===1;
     for(const k of ["lamp","scans","wheels","locker","reel","played","attach"])s[k]??=defaults[k];
@@ -210,7 +231,7 @@ export function hints(c,s){
     telescope:["Use the telescope at the window. Plot the two bearings from the radio on the chart beside it first.","Set the column by the landmark at the top of the square and the row by the rock at its left. Log the mast flashes.",`Set the telescope to ${landmarks[c.col]} and ${marks[c.row]}. Log the sighting, then read both rows together.`],
     signal:["The chart hangs beside the receiver. In Projection, the bell is a fallback if you can’t send a light.","Use the caller’s two bearings to locate one chart square. Answer the flashes in reverse order. You can investigate the film before sending.",`Select ${sectorName(c.sector)} and send ${rhythm(reply(c))}. A dot is short, a bar is long.`],
     locker:["Turn the little picture on the middle locker. Read the hidden slip.","Use all three filters at the rack of seven tubes. Classify each percentage above or below 50 and compare each row to a dial.",`Set the middle locker to ${c.lock.join(" · ")}. Collect the reel, play it beside the radio, then attach it at the wire.`],
-    film:["Look below the clipboard on the central island.","Pull EXPOSURES, collect the film and load it in the bright viewer. Match the edge marks and the filter on the leader.",`Use ${spectrum[c.filter]} at offset ${c.shift}. Compare the frames to the service sheet near Photometry before filing by wire.`],
+    film:["Look below the clipboard on the central island.","Pull EXPOSURES, collect the film and load it in the bright viewer. Match the edge marks and the filter on the leader.",`Use ${spectrum[c.filter]} at offset ${c.shift}. Clip frame ${"ABC"[c.order.indexOf(1)]} at 17:42. Compare its mark with the service sheet near Photometry before filing by wire.`],
     outside:["The far door in Projection has released.","Follow the yellow lines through the second steel door.","Walk outside and pull the ring on the rail to take the watch."],
   };
 }

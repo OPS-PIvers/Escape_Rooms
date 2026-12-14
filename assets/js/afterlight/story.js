@@ -24,7 +24,7 @@ export const descriptions={
   clock:s=>paper("Greenwich Mean Time",`<p class="flash">${watchTime(s)}</p><p>17:50 · Automatic pilot isolated. Recorder stopped. Watch handed to K. Ross.</p><aside>The instrument traces are frozen at handover. Take all the time you need to read them.</aside>`),
   wash:()=>"<p>An open drain, the plug on a chain. The station cuts the water when the storm shutters fall. A cold tap clicks once in the pipe.</p><p>One of Nell’s glass-cutting wheels is still wet. The glass chip should be on the stage of the microscope.</p>",
   notice:()=>paper("Storm order • duty technician",`<p>Shutter the faulty light. Storm bolts remain engaged until a pilot signal or a recall is sent.</p><p>1. Receive the stranded boat’s position on the coastal set. Plot it on the wall chart.</p><p>2. Identify the lens at the microscope. Use its twin to align both test cells in Photometry. This releases Projection.</p><p>3. Reply to the boat’s six flashes <b>in reverse order</b>. The fog bell calls a tow if a beam is impossible.</p><p>File any evidence by public wire before signalling. The relay has one charge.</p>`),
-  service:()=>paper("Maintenance • pilot assembly",`<p>Three exposures, four minutes apart. Read the first change, before the false beam.</p><p><b>Glass fault</b> — a forked stress line appears inside the lens. The mount stays upright.</p><p><b>Manual inversion</b> — the white index triangle turns point down. Only the deck fitter has the key.</p><p><b>Trial override</b> — two contacts bridge beside the lens. Only the director’s test circuit can do this.</p><p class="hand">Fitter: N. Ross. Glass signed off by K. Ross.</p>`),
+  service:()=>paper("Maintenance • pilot assembly",`<p>Three exposures, four minutes apart. The beam hit at 17:46. Use the last exposure before impact. The surge left a second mark.</p><p><b>Glass fault</b> — a forked stress line appears inside the lens. The mount stays upright.</p><p><b>Manual inversion</b> — the white index triangle turns point down. The deck fitter alone sets the timed cam before sailing.</p><p><b>Trial override</b> — two contacts bridge beside the lens. Only the director’s test circuit can do this.</p><p class="hand">Fitter: N. Ross. Glass signed off by K. Ross.</p>`),
   tape:()=>quote("17:31. A chair scrapes. Then your own voice. “Glass cleared for one supervised crossing. Leave the keepers on the island until I’m back.”")+
     quote("17:33. Director Vale. “We can’t pay another winter’s wages, Kit. Those two are coming off today.”")+
     "<p>The tape runs on in silence. Someone has cut away the last six minutes. In the hiss you can just make out a boat engine starting.</p>",
@@ -45,27 +45,6 @@ export const descriptions={
   tidebase:()=>"<p>The cabinet surrounds a shaft cut through the rock. A float at the bottom marks the height of the water on the paper drum above.</p>",
   wirebase:()=>"<p>The wire runs straight to the harbour office. Vale cannot edit a sheet once it leaves the machine.</p>",
 };
-
-export function contact(c){
-  const frames=[
-    ["Hairline fork in glass","Fork reaches rim"],
-    ["Triangle points down","Triangle still down"],
-    ["Contact pins bridged","Bridge still closed"],
-  ][c.cause];
-  return paper("Control film • three exposures",`
-    <svg viewBox="0 0 330 115" role="img" aria-label="Three photographic negatives"><rect width="330" height="115" fill="#36241a"/>
-      ${[0,1,2].map(i=>`<g transform="translate(${55+i*110} 55)" stroke="#f6d9ad" fill="none" stroke-width="2">
-        <rect x="-48" y="-42" width="96" height="84" fill="#563a27"/><circle r="29"/>
-        <path d="M-6 -18h12L0 -28Z" fill="#fff0c6" transform="rotate(${c.cause===1&&i?180:0})"/>
-        <circle cx="37" cy="-13" r="3"/><circle cx="37" cy="13" r="3"/>
-        ${c.cause===0&&i?`<path d="M-26 -12 -8 1 -9 8 ${i===2?"25 15":"9 13"}M-8 1 14 -8"/>`:""}
-        ${c.cause===2&&i?'<path d="M37 -13V13" stroke-width="5"/>':""}
-        ${i===2?'<path d="M-41 39 0 5" stroke-width="6"/>':""}
-      </g>`).join("")}
-    </svg>
-    <p>17:38 · Clear. Upright. Contacts open.</p><p>17:42 · ${frames[0]}.</p><p>17:46 · ${frames[1]}. Beam falls on the reef.</p>`)+
-    "<aside>Check the service sheet by the optical board before you name the cause.</aside>";
-}
 
 export function call(c,s){
   const nell=s.caller===0;
