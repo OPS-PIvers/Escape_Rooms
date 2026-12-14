@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {makeCase,newWatch,trace,restore,ending,reply,offsets} from "./assets/js/afterlight/case.js";
+import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets} from "./assets/js/afterlight/case.js";
 
 const boards=new Map(),results=new Set();
 for(let seed=0;seed<4096;seed++){
@@ -19,15 +19,14 @@ for(let seed=0;seed<4096;seed++){
   boards.set(JSON.stringify(c.board),c.board);
 }
 assert.deepEqual([...results].sort(),[0,1,2,3,4,5]);
-assert.equal(boards.size,16);
+assert.ok(boards.size>500);
 for(const board of boards.values()){
   const solutions=[];
   for(let n=0;n<243;n++){
     const d=[...n.toString(3).padStart(5,"0")].map(Number);
     if(trace(board,d).ok)solutions.push(d);
   }
-  const a=board.entry===0?2:1,b=board.exit===0?1:2;
-  assert.deepEqual(solutions,[[a,a,0,b,b]]);
+  assert.deepEqual(solutions,[boardAnswer(board)]);
 }
 for(const raw of [null,"{","[]",'{"seed":2}'])assert.equal(restore(raw),null);
-console.log("4,096 watches • 16 uniquely solvable boards • 6 outcomes");
+console.log(`4,096 watches • ${boards.size} uniquely solvable boards • 6 outcomes`);

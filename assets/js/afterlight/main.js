@@ -12,7 +12,7 @@ let old=null,storage=true;
 try{old=restore(localStorage.getItem(key))}catch{storage=false}
 const s=old||newWatch();
 if(!old)s.reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const c=makeCase(s.seed);
+const c=makeCase(s.seed,s.edition);
 let active=false,changingWatch=false,toastId=0,zoom=false;
 function toast(msg,duration=3700){
   clearTimeout(toastId);$("toast").textContent=msg;

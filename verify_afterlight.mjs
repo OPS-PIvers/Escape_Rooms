@@ -3,7 +3,7 @@
 import {createRequire} from "node:module";
 import assert from "node:assert/strict";
 import {mkdirSync,existsSync} from "node:fs";
-import {newWatch,makeCase,reply,key,letters,ending} from "./assets/js/afterlight/case.js";
+import {newWatch,boardAnswer,makeCase,reply,key,letters,ending} from "./assets/js/afterlight/case.js";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=process.env.AFTERLIGHT_URL||"http://127.0.0.1:3000/science_lab.html";
 const output=process.env.AFTERLIGHT_SHOTS;
@@ -141,8 +141,7 @@ async function play(touch,seed){
     await btn("take");await btn("shut");
     await walk(2.04,.37);
     await inspect(3.2,1.41,.37,"Optical interlock");await btn("fit");
-    const a=c.board.entry===0?2:1,d=c.board.exit===0?1:2;
-    for(const [i,n] of [a,a,0,d,d].entries())for(let j=0;j<n;j++)await btn("mirror:"+i);
+    for(const [i,n] of boardAnswer(c.board).entries())for(let j=0;j<n;j++)await btn("mirror:"+i);
     assert.ok((await state()).aligned);
     await shot("mirrors");await close();
     await walk(2.02,1.77);await walk(.02,1.85);await walk(.02,5.45);

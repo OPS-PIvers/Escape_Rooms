@@ -51,14 +51,50 @@ function layout(rand) {
   return { entry:start, exit:end, posts, cells:[(start/2+1)*5+a,(end/2+1)*5+b] };
 }
 
-export function makeCase(seed) {
+// Construct the board from a continuous five-segment path. Both legs
+// can face either way. Put a fifth, pass-through mount on a spare square.
+// Generate the solution from the turns, rather than storing a static code.
+function variedBoard(seed) {
+  const next=random(seed^0x1bcf0713);
+  const choose=values=>values[next(values.length)];
+  const rows=[0,1,2,3,4];
+  const middle=next(5);
+  const ends=rows.filter(y=>Math.abs(y-middle)>=2);
+  const entry=choose(ends),exit=choose(ends);
+  const a=next(4),b=a+1+next(4-a);
+  const leg=(x,start,end)=>{
+    const step=Math.sign(end-start);
+    const path=[];
+    for(let i=start+step;i!==end;i+=step)path.push(i*5+x);
+    return path;
+  };
+  const left=leg(a,entry,middle),right=leg(b,middle,exit);
+  const cells=[choose(left),choose(right)];
+  const corners=[entry*5+a,middle*5+a,middle*5+b,exit*5+b];
+  const edge=[...rows.slice(0,a).map(x=>5*entry+x), ...left,
+    ...rows.slice(a+1,b).map(x=>5*middle+x), ...right,
+    ...rows.slice(b+1).map(x=>5*exit+x)].filter(k=>!cells.includes(k));
+  const posts=[...corners,choose(edge)].sort((x,y)=>x-y);
+  const angles=[entry<middle?2:1,entry<middle?2:1,exit<middle?1:2,exit<middle?1:2];
+  const solution=posts.map(k=>angles[corners.indexOf(k)]||0);
+  return {entry,exit,posts,cells,solution};
+}
+
+export function boardAnswer(board){
+  if(board.solution)return board.solution;
+  const a=board.entry===0?2:1,b=board.exit===0?1:2;
+  return [a,a,0,b,b];
+}
+
+export function makeCase(seed,edition=2) {
   const rand=random(seed);
   const batch = rand(6);
   const inverted = !!rand(2);
   const mix=[1+rand(3),1+rand(3),1+rand(3)];
   // The three fictional calibration fluids have independent optical offsets.
   const target=[mix[0]+mix[1],mix[1]+mix[2],mix[0]+mix[2]];
-  const board=layout(rand);
+  const legacy=layout(rand);
+  const board=edition===1?legacy:variedBoard(seed);
   const tide=rand(2), level=1+rand(4), trim=rand(3)-1;
   const schedule=Array.from({length:2},(_,s)=>Array.from({length:4},(_,i)=>74+7*(s*4+i)+rand(3)));
   const freq=schedule[tide][level-1]+trim;
@@ -76,7 +112,7 @@ export function makeCase(seed) {
 
 export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
   return {
-    seed, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
+    seed, edition:2, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
     seen:[], notes:"", hints:{}, muted:false, reduced:false, torch:false, crouch:false,
     mix:[0,0,0], matched:false, focus:0, read:false, drawer:-1, glass:false, fitted:false,
     mirrors:[0,0,0,0,0], aligned:false, dial:90, caller:null, tray:false, film:false,
@@ -90,6 +126,7 @@ export function restore(raw) {
     const s=JSON.parse(raw);
     if(!s || !Number.isInteger(s.seed) || s.seed<0 || s.seed>4294967295) return null;
     const defaults=newWatch(s.seed);
+    s.edition??=1;
     for(const [k,v] of Object.entries(defaults)){
       if(v===null)continue;
       if(Array.isArray(v)){
@@ -132,12 +169,12 @@ export function task(s){
 }
 
 export function hints(c,s){
-  const a=c.board.entry===0?"\\":"/", b=c.board.exit===0?"/":"\\";
+  const angles=boardAnswer(c.board).map((n,i)=>("M"+(i+1)+" "+["clear","/","\\\\"][n])).join(" · ");
   return {
     bath:["The tall tubes to the left of the microscope feed the immersion bath. The glass needs to disappear in the fluid.","Each scale reads a pair of tubes. Add the first and third targets, then subtract the second. That leaves twice A.",`Dispense A × ${c.mix[0]}, B × ${c.mix[1]} and C × ${c.mix[2]}. Test the match.`],
     scope:["The black and white microscope on the island holds the shard.","Sharpen the circles. Read each cluster from the notched end of the glass, even if it’s on the right.",`Set focus to ${c.focus}. Record the pattern. From the notch it reads ${codes[c.batch]}.`],
     index:["Across from the receiver, a little book lies under six wooden drawers.","Compare the three groups in the book with your microscope record. Pull the matching drawer and lift out the lens.",`Open drawer ${letters[c.batch]} and take the reference.`],
-    optics:["Fit the lens into the board beside the six drawers. A side-on mirror lets the beam pass straight through.","Start at the lit port on the left. Turn to cross the first gold ring, go straight across the middle, then through the other ring.",`In path order, set M1 to ${a}, M2 to ${a}, M3 to clear, M4 to ${b} and M5 to ${b}.`],
+    optics:["Fit the lens into the board beside the six drawers. A side-on mirror lets the beam pass straight through.","Begin at the blue port. Each gold cell sits between two turns. Leave one mirror clear.",`Set the five mounts to ${angles}.`],
     radio:["Check the tide recorder under the window and the paper by the radio.","Read the last mark and its direction. Use that row of the band plan and add the signed correction.",`Dial ${c.freq} on the receiver, then latch either line.`],
     signal:["The chart hangs beside the receiver. In Projection, the bell is a fallback if you can’t send a light.","Use the caller’s two bearings to locate one chart square. Answer the flashes in reverse order. You can investigate the film before sending.",`Select ${sectorName(c.sector)} and send ${rhythm(reply(c))}. A dot is short, a bar is long.`],
     film:["Look below the clipboard on the central island.","Pull EXPOSURES, collect the film and load it in the bright viewer. Match the edge marks and the filter on the leader.",`Use ${spectrum[c.filter]} at offset ${c.shift}. Compare the frames to the service sheet near Photometry before filing by wire.`],
