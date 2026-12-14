@@ -231,3 +231,29 @@ test("secrets sit in distinct hiding places and cover the whole crew", () => {
   assert.equal(places.size, spots.length);
   assert.equal(new Set(spots.map(([name]) => name)).size, spots.length);
 });
+
+test("decoy numbers never match the real answers in their case", async () => {
+  const { decoys, sights } = await import("./assets/js/archiveLooks.js");
+  for (let seed = 1; seed <= 5000; seed++) {
+    const c = makeCase(seed);
+    const d = decoys(c, seed);
+    assert.notEqual(d.extension, c.extension);
+    assert.ok(![100, 261, 313, 647].includes(d.extension));
+    assert.ok(d.extension >= 100 && d.extension <= 999);
+    assert.ok(Math.abs(d.watch - (c.solution % 720)) >= 20);
+    assert.notEqual(d.boat, c.boat);
+    assert.notEqual(Math.floor(d.file / 10), Math.floor(c.file / 10));
+    const views = sights(c, d);
+    for (const [title, html] of Object.values(views)) {
+      assert.ok(title && html && !html.includes("undefined"));
+    }
+  }
+});
+
+test("new cases start with an empty notebook, no hints spent and a dawn deadline", () => {
+  const game = newGame(9);
+  assert.deepEqual(game.notebook, []);
+  assert.deepEqual(game.hintLog, []);
+  assert.equal(game.jotted, "");
+  assert.equal(game.limit, 3600);
+});

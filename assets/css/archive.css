@@ -1665,3 +1665,159 @@ table.roll td:first-child {
 #roll:empty {
   display: none;
 }
+
+/* The dawn deadline, kept top left, away from the controls. */
+#dawn {
+  position: absolute;
+  left: max(26px, env(safe-area-inset-left));
+  top: max(24px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 13px;
+  border-radius: 24px;
+  background: #141310c9;
+  border: 1px solid #edc08377;
+  color: var(--gold);
+  box-shadow: 0 2px 8px #0004;
+  font: 500 13px system-ui;
+  letter-spacing: 0.3px;
+  transition:
+    opacity 0.2s,
+    background 0.3s,
+    color 0.3s;
+}
+#dawn b {
+  font: 600 17px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  min-width: 5ch;
+  color: var(--paper);
+}
+#dawn.late {
+  border-color: #f0a04b;
+  background: #3a1f0bd9;
+}
+#dawn.late b {
+  color: #ffc27a;
+}
+#dawn.last {
+  border-color: #ff6a4d;
+  background: #4a120cdb;
+}
+#dawn.last b {
+  color: #ffb3a1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #dawn.last {
+    animation: urgent 1s ease-in-out infinite;
+  }
+}
+@keyframes urgent {
+  50% {
+    box-shadow: 0 0 0 4px #ff6a4d44;
+  }
+}
+#hud.moving #dawn:not(.late) {
+  opacity: 0.5;
+}
+@media (max-width: 670px) {
+  /* The controls fill the top row on a phone. The deadline sits beneath. */
+  #dawn {
+    left: max(15px, env(safe-area-inset-left));
+    top: calc(max(15px, env(safe-area-inset-top)) + 52px);
+    height: 34px;
+    padding: 0 12px 0 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  #dawn b {
+    font-size: 15px;
+  }
+  #dawn svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-height: 530px) {
+  #dawn {
+    top: max(12px, env(safe-area-inset-top));
+    height: 38px;
+  }
+}
+
+.pace {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: -12px 0 22px;
+  font: 500 13px system-ui;
+  letter-spacing: 0.4px;
+  color: #f4e4c7cc;
+}
+.pace[hidden] {
+  display: none;
+}
+#pace {
+  display: flex;
+  gap: 6px;
+}
+#pace button {
+  min-height: 36px;
+  padding: 6px 13px;
+  font: 600 13px system-ui;
+  border-radius: 18px;
+}
+#pace button[aria-pressed="true"] {
+  background: #d4ab68;
+  color: var(--ink);
+  border-color: var(--gold);
+}
+
+/* Choosing what goes in the notebook. */
+article .pin {
+  background: none;
+  box-shadow: none;
+  border: 1px dashed #6b4426a6;
+  color: #4a2e18;
+}
+article .pin[aria-pressed="true"] {
+  border-style: solid;
+  background: #6b442624;
+}
+dialog.look {
+  width: min(92vw, 440px);
+}
+.journal p.used {
+  font-style: italic;
+}
+article textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 110px;
+  resize: vertical;
+  margin: 6px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #6b44268a;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(
+      transparent 0 25px,
+      #6b442630 25px 26px
+    ),
+    #fff8e866;
+  color: #1d3446;
+  font:
+    20px/26px Ink,
+    cursive;
+}
+article textarea:focus-visible {
+  outline: 2px solid #674125;
+  outline-offset: 1px;
+}
+article button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -21,6 +21,7 @@ import {
 } from "./archiveCase.js";
 import { mechanisms } from "./archivePuzzles.js";
 import { sound, toggleSound, startSound } from "./archiveSound.js";
+import { decoys, sights } from "./archiveLooks.js";
 
 const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
@@ -112,6 +113,7 @@ let room,
   c,
   puzzles,
   docs,
+  views,
   timer,
   basicsTimer,
   finish = false;
@@ -429,11 +431,48 @@ function documents(data) {
     ],
   };
 }
+// The notebook holds only what the player chooses to keep. Documents are
+// stored by id and examined objects as "look:" ids.
+function entry(key) {
+  if (key.startsWith("look:")) {
+    const [title, html, eyebrow] = views[key.slice(5)];
+    return [title, html, "paper look", eyebrow];
+  }
+  return docs[key];
+}
+function pin(key) {
+  const noted = () => s.notebook.includes(key);
+  const label = () => (noted() ? "In notebook ✓" : "Add to notebook");
+  const b = action(label(), () => {
+    if (noted()) s.notebook = s.notebook.filter((k) => k !== key);
+    else {
+      s.notebook.push(key);
+      sound("paper");
+    }
+    save();
+    b.textContent = label();
+    b.setAttribute("aria-pressed", String(noted()));
+  });
+  b.className = "pin";
+  b.setAttribute("aria-pressed", String(noted()));
+  return b;
+}
+function look(id) {
+  sound("paper");
+  show(...entry("look:" + id));
+  pin("look:" + id);
+  action("Put away", dismiss);
+}
 function note(id) {
   learn(id);
   sound("paper");
   if (id === "ledger") return puzzles.ledger();
   if (id === "chart") return puzzles.chart();
+  present(id);
+  pin(id);
+  action("Put away", dismiss);
+}
+function present(id) {
   show(...docs[id]);
   // The impression reads from the right, like the typed line it mirrors.
   if (id === "ribbon") {
@@ -448,213 +487,260 @@ function note(id) {
       strip.onpointerup = () => (strip.onpointermove = null);
     };
   }
-  action("Put away", dismiss);
 }
 function controls(back) {
   show(
     "How to play",
-    '<p>Search the office and find a way out with the crew register. Things inside drawers stay hidden until you open them. Clues have no markers.</p><p class="mouse"><b>WASD</b> to walk. Drag to look or use <b>M</b> for mouse look. Click something within reach or aim and press <b>E</b>.</p><p class="mouse">Arrow keys move and turn. Page Up and Page Down tilt your view. <b>C</b> crouches, <b>F</b> switches the torch, <b>Z</b> zooms. Hold Shift to move faster.</p><p class="touch">Use the left pad to walk. Swipe elsewhere to look. Tap something nearby or aim and tap the hand. The crouching figure lowers your view.</p><p>Each case changes where things are and how the clues connect. Off the main trail, the night crew’s dock tallies and evidence against an informant are tucked into, under and behind the furniture. Some only turn up when you crouch.</p><p>Open the journal for your finds or optional hints. Progress saves on this device.</p>',
+    '<p>Search the office and get the crew register out before dawn. The clock in the corner counts down to six, when Hale’s car arrives. Things inside drawers stay hidden until you open them. Clues have no markers.</p><p class="mouse"><b>WASD</b> to walk. Drag to look or use <b>M</b> for mouse look. Click something within reach or aim and press <b>E</b>.</p><p class="mouse">Arrow keys move and turn. Page Up and Page Down tilt your view. <b>C</b> crouches, <b>F</b> switches the torch, <b>J</b> opens the journal, <b>Z</b> zooms. Hold Shift to move faster.</p><p class="touch">Use the left pad to walk. Swipe elsewhere to look. Tap something nearby or aim and tap the hand. The crouching figure lowers your view.</p><p>Nothing is written down for you. When you read or examine something, choose <b>Add to notebook</b> to keep it. Plenty of what you find is useless, and some of it looks like an answer when it isn’t. The journal also has room for your own workings.</p><p>You get three hints per case. Each one points you at your next step. Spend more on the same step and they get more specific.</p><p>Each case changes where things are and how the clues connect. Off the main trail, the night crew’s dock tallies and evidence against an informant are tucked into, under and behind the furniture. Some only turn up when you crouch. Progress saves on this device.</p>',
     "journal",
     "Night Shift",
   );
   if (back === pause) dialog.classList.add("paused");
   action(back ? "Back" : "Got it", back || dismiss);
 }
-function hints() {
-  show(
-    "A nudge",
-    "<p>Choose the part you’re stuck on. Each page starts with a small hint.</p>",
-    "journal",
-    "Optional help",
-  );
-  const drawerOf = (item) => {
-    const [, side, level] = Object.keys(c.drawers)
-      .find((d) => c.drawers[d] === item)
-      .split("-");
-    return ["bottom", "middle", "top"][level] + " " + ["left", "right"][side];
-  };
-  const hidden = Object.keys(c.secrets).filter((k) => !s.found.includes(k));
-  const areas = ["office", "gallery", "quay"]
-    .map((area) => [
-      area,
-      hidden.filter((k) => spots.find((spot) => spot[0] === k)[1] === area)
-        .length,
-    ])
-    .filter(([, n]) => n);
-  const plate =
-    c.source === "ribbon"
+const hintBudget = 3;
+function drawerOf(item) {
+  const [, side, level] = Object.keys(c.drawers)
+    .find((d) => c.drawers[d] === item)
+    .split("-");
+  return ["bottom", "middle", "top"][level] + " " + ["left", "right"][side];
+}
+// The main trail in order. The first step that isn't done is where the
+// player is stuck, and each hint spent on it is more specific than the last.
+function trail() {
+  const has = (id) => s.items.includes(id);
+  const seen = (id) => s.seen.includes(id);
+  const ribbon = c.source === "ribbon";
+  return [
+    [
+      "letter",
+      seen("letter"),
+      "Start with what’s already in front of you on the desk.",
+      "Someone left you a sealed letter. It’s on the green blotter.",
+      "Click the sealed letter in the middle of the desk and read it. Ada Ward tells you what she did before the relief came.",
+    ],
+    [
+      "drawers",
+      seen("telegram") && has("winder"),
+      "Ada mentions a wire and a clock. The desk keeps more than it shows.",
+      "Walk round to the chair side and open the desk drawers. Crouch for the low ones. You want a telegram and a tool.",
+      "The " +
+        drawerOf("telegram") +
+        " drawer holds the telegram. The " +
+        drawerOf("winder") +
+        " drawer holds the clock winder.",
+    ],
+    [
+      "clock",
+      s.clockOpen,
+      "Ada says the master clock stopped the moment the watch changed. Work out when that was.",
+      "The " +
+        c.city.city +
+        " telegram is stamped in local time. Convert it to London time with the table on the sideboard, then add the relief delay. Set the longcase clock to that and wind it.",
+      "Set the clock hands to " +
+        hourText(c.solution || 720) +
+        " and press Wind. You need the winder from the " +
+        drawerOf("winder") +
+        " desk drawer.",
+    ],
+    [
+      "key",
+      has("office-key"),
+      "Winding the clock opened something.",
+      "Look low on the longcase clock, beneath the pendulum. Crouch to reach it.",
+      "Crouch in front of the clock and take the small latchkey from the little door under the weights.",
+    ],
+    [
+      "door",
+      s.officeOpen,
+      "You have a key. Which lock in this room is small enough for it?",
+      "The office door has a brass latch.",
+      "Walk to the office door and use the latch. The latchkey opens it.",
+    ],
+    ribbon
       ? [
-          "The crew number",
-          "Ada says the typist’s ribbon remembers her number.",
-          "Find the used typewriter ribbon in the desk. Its impression reads back to front.",
+          "number",
+          seen("ribbon") || seen("carbon"),
+          "Ada’s letter says where her crew number survives. Read it again.",
+          "The typist’s ribbon remembers what she typed. Look for used ribbons in the desk.",
           "The " +
             drawerOf("spools") +
-            " drawer holds the ribbon. Ward’s line reads FILE " +
+            " drawer holds the ribbon. Slide it along. Ward’s line reads FILE " +
             c.file +
             ".",
         ]
       : [
-          "The plate",
-          "Which Argosy has never been in the water?",
-          "There’s a ship model on the right bookcase by the window. The voyage logs across the window describe her final heading.",
-          "Take the grille from the ship. Lay it on the cargo form beneath the letter and turn the bow " +
+          "number",
+          (has("grille") && seen("logs") && s.sheet === c.heading) ||
+            seen("carbon"),
+          "Ada’s letter says her number is under “the only Argosy that never went to sea”.",
+          "There’s a ship model on the right-hand bookcase by the window. The deck log on the left-hand bookcase tells you which way she lay at berth.",
+          "Take the grille from the ship model. Lay it on the cargo sheet under the letter and turn the bow " +
             compass[c.heading] +
-            ". Read the windows I, II, III.",
-        ];
-  const topics = [
+            ". Read windows I, II and III.",
+        ],
     [
-      "Finding my feet",
-      "Search high and low. Pieces of furniture can hold other objects.",
-      "The desk has six working drawers. Use C or the crouch button to look inside a low one.",
-      "Look on the desk for a sealed letter. The " +
-        drawerOf("telegram") +
-        " drawer holds a telegram. The " +
-        drawerOf("winder") +
-        " holds a winder.",
-    ],
-    [
-      "The clock",
-      "Ada remembers the exact event that stopped it.",
-      "The " +
-        c.city.city +
-        " telegram precedes the relief. Correct its local time for London, then add the delay. Check the little table next to the clock.",
-      "Set the hands to " +
-        hourText(c.solution || 720) +
-        ". Wind with the tool in the " +
-        drawerOf("winder") +
-        " desk drawer. Crouch and take the latchkey from below the pendulum.",
-    ],
-    plate,
-    [
-      "Crew records",
-      "The filing drawers are organized in ranges. You’ll need a single crew number.",
-      "Use the crew number to choose a drawer. Look into it, then find the matching card. Try shading the page.",
-      "Find file " +
-        c.file +
-        " in drawer " +
+      "files",
+      seen("carbon"),
+      "You have a crew number. The tall cabinet on the west wall is full of crew cards.",
+      "Open the file drawer whose range holds the number, then look inside it for the card. The card’s top sheet is gone. Try shading what is left.",
+      "Open drawer " +
         Math.floor(c.file / 50) * 50 +
         "–" +
         (Math.floor(c.file / 50) * 50 + 49) +
-        ". The private phone extension revealed by shading is " +
+        ", find file " +
+        c.file +
+        " and shade it with the pencil. It shows extension " +
         c.extension +
         ".",
     ],
     [
-      "The Sterling",
-      "The company has its own internal telephone exchange. A crew member knows the crossing.",
-      "Lay the plotter between successive lights from the call on the pilot chart past the office door. Read each bearing like a clock. Follow the engraved turns.",
+      "phone",
+      seen("call"),
+      "Ada’s card gave you a way to reach her.",
+      "The telephone on the desk dials private extensions.",
+      "Lift the receiver on the desk and dial " + c.extension + ".",
+    ],
+    [
+      "safe",
+      s.safeOpen,
+      "Ada gave you three lights in order. The Sterling safe wants three numbers.",
+      "Use the plotter on the pilot chart in the gallery, light to light. Read each bearing like a clock face with north at twelve. Follow the engraved turns on the dial.",
       "Dial right to " +
         c.bearings[0] +
         ", left to " +
         c.bearings[1] +
         ", then right to " +
         c.bearings[2] +
-        ". Set each stop. Examine the red book and take the brass key beside it.",
+        ". Set each stop.",
     ],
     [
-      "The missing year",
-      "Check the dates in the safe. Where would a man keep something he wants to take abroad?",
-      "Look at the instrument opposite the pilot chart. Crouch on the brass compass in the carpet and look through the three rings. Examine the board from there to sketch what you see.",
-      "The leather case sits on the floor beside the filing cabinet. Set its wheels to " +
+      "gate-key",
+      has("gate-key"),
+      "The safe held more than an old book.",
+      "Look at the inside of the open safe door.",
+      "Take the brass key beside the red book in the Sterling.",
+    ],
+    [
+      "trunk",
+      s.trunkOpen,
+      "The red book in the safe is the wrong year. Read Ada’s note inside it.",
+      "Go to the survey board in the gallery. Crouch on the brass compass rose in the carpet and look through the three rings. Examine the board from there.",
+      "Hale’s leather case is on the floor by the filing cabinet. Set its wheels to " +
         c.wheels.join(" · ") +
-        ", release the catches, then take the green book.",
+        " and release the catches.",
     ],
     [
-      "The cable relay",
-      "Transmission is optional. The crew want a second copy outside Hale’s control.",
-      "The current enters on the left. Rotate the three-way contact so it forks to the two receivers. Test for unconnected ends.",
-      'Match these contacts, test the line, then transmit with the register in your bag.<span class="circuit">' +
-        diagram(c.wiring) +
-        "</span>",
+      "register",
+      has("register"),
+      "The case is open.",
+      "Something lies beneath the straps of Hale’s case.",
+      "Take the green book, the 1936 register, from the leather case.",
     ],
     [
-      "The landing",
-      "Ada left a line in the original register. There’s a notice on the right-hand wall of the landing.",
-      "Read the lamps as the pilot will see them. When you look out from the quay the order is reversed.",
+      "gate",
+      s.gateOpen,
+      "You have the register and a key stamped like the safe.",
+      "The iron gate at the far end of the gallery is stamped STERLING.",
+      "Walk to the end of the gallery and open the quay gate with the quay key.",
+    ],
+    [
+      "signal",
+      s.called,
+      "Ada left a line in the register. There’s a notice on the right-hand wall of the landing.",
+      "Read the lamps as the pilot will see them. When you look out from the quay, the order is reversed.",
       "Face the water. From your left to your right, set the lamps to " +
         c.signal.map((value) => lensNames[value]).join(", ") +
-        ". Ring the brass bell and board the " +
-        c.boat +
-        ".",
+        ". Then ring the brass bell.",
     ],
     [
-      "The informant",
-      "Ada’s letter says someone in the office warned Hale. The filing cabinet holds more than crew cards.",
-      "Read the staff particulars wedged above the file drawers. Three pieces of the informer’s evidence are hidden around the building. Each one rules people out.",
-      "Tonight’s evidence: " +
-        c.clues
-          .map(([kind, value]) => particular[kind](value))
-          .join(", ") +
-        ". The informant is " +
-        staff[c.suspects[c.culprit]][0] +
-        ". Name them in the journal.",
-    ],
-    [
-      "Hidden things",
-      "Optional. Things are tucked into, under and behind the furniture. Doors and linings open. Examine everything that looks ordinary.",
-      (s.seen.includes("claim")
-        ? ""
-        : "Hale’s leather case has more than one floor. Lift the baize once the register is out. ") +
-        (hidden.length
-        ? "Still hidden: " +
-          areas
-            .map(([area, n]) => n + " in the " + area)
-            .join(", ") +
-          ". Some places are low. Crouch to search them."
-        : "You have found everything hidden in this case."),
-      hidden.length
-        ? "Search " +
-          hidden
-            .map((k) => spots.find((spot) => spot[0] === k)[2])
-            .join("; ") +
-          "."
-        : "Start a new case to search for the rest of the Twelve.",
+      "board",
+      false,
+      "Ada is waiting.",
+      "The launch comes in to the end of the landing stage.",
+      "Walk to the end of Stage 4 and examine the launch to board it.",
     ],
   ];
-  for (const [name, ...steps] of topics)
-    action(name, () => {
-      let index = 0;
-      function next() {
-        s.hints++;
-        save();
-        show(
-          name,
-          "<p>" + steps[index] + "</p>",
-          "journal",
-          "Hint &nbsp; " + (index + 1) + " / 3",
-        );
-        if (index < 2)
-          action(index === 1 ? "Reveal solution" : "More help", () => {
-            index++;
-            next();
-          });
-        action("Topics", hints);
-      }
-      next();
-    });
+}
+function hints() {
+  const steps = trail();
+  const [step, , ...tiers] = steps.find(([, done]) => !done);
+  const left = hintBudget - s.hintLog.length;
+  const used = s.hintLog.filter((id) => id === step).length;
+  show(
+    "Hints",
+    "<p class=\"mission\">" +
+      (left
+        ? left + " of " + hintBudget + " hints left"
+        : "No hints left") +
+      "</p><p>A hint points you at your next step. Use more than one on the same step and each is more specific. You can’t get them back.</p>" +
+      (s.hintLog.length
+        ? "<h3>Hints you’ve used</h3>" +
+          s.hintLog
+            .map((id, i) => {
+              const row = steps.find(([key]) => key === id);
+              const tier = s.hintLog.slice(0, i).filter((k) => k === id).length;
+              return "<p class=\"used\">" + row[2 + Math.min(tier, 2)] + "</p>";
+            })
+            .join("")
+        : ""),
+    "journal",
+    "Optional help",
+  );
+  const use = action(
+    left ? "Use a hint (" + left + " left)" : "No hints left",
+    () => {
+      s.hintLog.push(step);
+      s.hints = s.hintLog.length;
+      save();
+      show(
+        "Hint " + s.hintLog.length + " of " + hintBudget,
+        "<p>" + tiers[Math.min(used, 2)] + "</p>",
+        "journal",
+        "Optional help",
+      );
+      action("Back to journal", journal);
+      action("Close", dismiss);
+    },
+  );
+  use.disabled = !left;
   action("Back", journal);
+}
+function reread(key) {
+  if (key.startsWith("look:")) show(...entry(key));
+  else present(key);
+  pin(key);
+  action("Back to journal", journal);
 }
 function journal() {
   show(
     "Field journal",
-    '<p class="mission">Get the original crew register out of the building.</p><h3>In your bag</h3><p class="items">' +
+    '<p class="mission">Get the original crew register out of the building before dawn.</p><h3>In your bag</h3><p class="items">' +
       (s.items.map((id) => itemNames[id]).join(" · ") || "Empty") +
-      "</p><h3>Evidence</h3>",
+      "</p><h3>Notebook</h3>",
     "journal notes",
     "London &nbsp; • &nbsp; 19 November 1936",
   );
-  if (!s.seen.length)
-    article.insertAdjacentHTML("beforeend", "<p>No notes yet.</p>");
-  for (const id of s.seen) {
-    if (id.startsWith("tally-")) continue;
-    const b = action(
-      { ledger: "Inward cargo", chart: "Lower estuary" }[id] ||
-        docs[id]?.[0] ||
-        id,
-      () => note(id),
+  const kept = s.notebook.filter((key) => entry(key));
+  if (!kept.length)
+    article.insertAdjacentHTML(
+      "beforeend",
+      "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>",
     );
+  for (const key of kept) {
+    const b = action(entry(key)[0], () => reread(key));
     b.className = "entry";
   }
+  article.insertAdjacentHTML(
+    "beforeend",
+    '<h3><label for="jot">Your own notes</label></h3><textarea id="jot" rows="5" placeholder="Workings, numbers, hunches…"></textarea>',
+  );
+  const jot = $("#jot");
+  jot.value = s.jotted;
+  jot.oninput = () => {
+    s.jotted = jot.value.slice(0, 4000);
+    save();
+  };
   const tonight = c.crew.filter((i) => s.seen.includes("tally-" + i)).length;
   article.insertAdjacentHTML(
     "beforeend",
@@ -686,7 +772,10 @@ function journal() {
       "<p>Copies received by the union and the press.</p>",
     );
   article.append(document.createElement("hr"));
-  action("Hints", hints);
+  action(
+    "Hints · " + (hintBudget - s.hintLog.length) + " left",
+    hints,
+  );
   action("Controls", () => controls(journal));
   action("Close journal", dismiss);
 }
@@ -765,30 +854,20 @@ function search(name, p) {
     if (!roll.crew.includes(value)) roll.crew.push(value);
     saveRoll(roll);
     learn("tally-" + value);
-    const [title, html, style, eyebrow] = docs["tally-" + value];
-    show(
-      title,
-      '<p class="found">Found ' + where + ".</p>" + html,
-      style,
-      eyebrow,
-    );
-  } else {
-    learn("clue-" + value);
-    const [title, html, style, eyebrow] = docs["clue-" + value];
-    show(
-      title,
-      '<p class="found">Found ' + where + ".</p>" + html,
-      style,
-      eyebrow,
-    );
-  }
+  } else learn("clue-" + value);
+  const key = (kind === "tally" ? "tally-" : "clue-") + value;
+  const [title, html, style, eyebrow] = docs[key];
+  show(title, '<p class="found">Found ' + where + ".</p>" + html, style, eyebrow);
+  pin(key);
   action("Put away", dismiss);
   return true;
 }
 function pause() {
   show(
     "Paused",
-    "<p>Progress is saved on this device.</p>",
+    "<p>The clock stops while you’re here. " +
+      clockText(s.limit - s.elapsed) +
+      " left until dawn. Progress is saved on this device.</p>",
     "journal paused",
     "Night Shift",
   );
@@ -869,16 +948,13 @@ function complete() {
   if (!roll.endings.includes(id)) roll.endings.push(id);
   if (right) roll.exposed++;
   saveRoll(roll);
-  const elapsed = Math.floor(s.elapsed);
   show(
     ending[0],
     "<p>" +
       ending[1] +
       '</p><p class="summary">' +
-      Math.floor(elapsed / 60) +
-      " min " +
-      String(elapsed % 60).padStart(2, "0") +
-      " sec &nbsp; · &nbsp; " +
+      clockText(s.limit - s.elapsed) +
+      " before dawn &nbsp; · &nbsp; " +
       s.hints +
       " hints &nbsp; · &nbsp; " +
       (s.sent ? "Two cables sent" : "No cables sent") +
@@ -894,11 +970,70 @@ function complete() {
   );
   action("Crew roll", () => crewRoll(complete));
   action("New case", () => begin(fresh()));
+  menuLink();
+}
+function menuLink() {
   if (!document.getElementById("room-assets"))
     article.insertAdjacentHTML(
       "beforeend",
       '<a href="index.html">Room menu</a>',
     );
+}
+// Dawn is the deadline. Hale’s car comes at a quarter past five and he
+// burns the register before the six o’clock boat. The countdown runs while
+// papers are open but stops in the pause menu.
+const paces = [45, 60, 90];
+let pace = Number(localStorage.getItem("night-shift-pace")) || 60;
+function clockText(seconds) {
+  const t = Math.max(0, Math.ceil(seconds));
+  return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+}
+const warnings = [
+  [1800, "Half an hour until dawn. The sky over the basin is turning grey."],
+  [900, "A quarter of an hour left. A car door slams somewhere down the street."],
+  [300, "Five minutes. Footsteps on the stairs below."],
+  [60, "One minute. A key is turning in the street door."],
+];
+function tick() {
+  const dawn = $("#dawn");
+  if (!s || finish || s.escaped) return;
+  const left = s.limit - s.elapsed;
+  dawn.querySelector("b").textContent = clockText(left);
+  dawn.classList.toggle("late", left <= 600);
+  dawn.classList.toggle("last", left <= 120);
+  for (const [at, text] of warnings)
+    if (left <= at && left > at - 30 && !s.warned.includes(at)) {
+      s.warned.push(at);
+      sound("clock");
+      toast(text);
+      save();
+    }
+  if (left <= 0 && !(dialog.open && dialog.classList.contains("paused")))
+    dawnBreaks();
+}
+setInterval(tick, 250);
+function dawnBreaks() {
+  s.escaped = true;
+  s.over = "dawn";
+  save();
+  finish = true;
+  $("#hud").hidden = true;
+  sound("busy");
+  const seed = s.seed;
+  show(
+    "Dawn",
+    "<p>The six o’clock hooter sounds across the basin. Hale lets himself into the office with his own key, sees the open drawers and says nothing at all. By the time the watchman comes up the stairs, the crew register is curling in the grate and the Calais boat is warming its engines.</p><p>Twelve names go into the fire.</p>" +
+      '<p class="summary">Out of time &nbsp; · &nbsp; ' +
+      s.hints +
+      " hints &nbsp; · &nbsp; " +
+      s.notebook.length +
+      (s.notebook.length === 1 ? " note kept</p>" : " notes kept</p>"),
+    "journal ending",
+    "London &nbsp; • &nbsp; 20 November 1936",
+  );
+  action("Try this case again", () => begin(newGame(seed)));
+  action("New case", () => begin(fresh()));
+  menuLink();
 }
 // New cases favour crew members who are still missing from the roll.
 function fresh() {
@@ -962,9 +1097,38 @@ function interact(name, p) {
   } else
     switch (name) {
       case "desk":
-        toast(
-          "A walnut pedestal desk. The carpet is worn through on the window side.",
-        );
+      case "chair":
+      case "palm":
+      case "ladder":
+      case "west-case":
+      case "window":
+      case "coat":
+      case "cupboard":
+      case "freight":
+      case "parcels":
+      case "daybooks":
+      case "stamp":
+      case "inkwell":
+      case "pen":
+      case "gallery":
+      case "calendar":
+      case "ashtray":
+      case "matchbook":
+      case "photo":
+      case "spike":
+      case "newspaper":
+      case "watch":
+      case "binoculars":
+      case "tide":
+        look(name);
+        break;
+      case "spectacles":
+      case "lenses":
+        look("spectacles");
+        break;
+      case "saucer":
+      case "cup":
+        look("saucer");
         break;
       case "lamp":
         s.lamp = !s.lamp;
@@ -978,9 +1142,7 @@ function interact(name, p) {
         break;
       case "ship":
         if (c.source === "ribbon") {
-          toast(
-            "The foot of the model lifts away. The recess beneath is empty, scratched where a plate was prised out.",
-          );
+          look("ship-empty");
           break;
         }
         if (!has("grille")) take("grille");
@@ -989,10 +1151,7 @@ function interact(name, p) {
       case "books":
       case "cases":
         if (p.x < -1.68 && p.z < -2.57) note("logs");
-        else
-          toast(
-            "Bound copies of trade circulars. Salt-stained, mostly unread.",
-          );
+        else look("books");
         break;
       case "winder":
         take(name);
@@ -1033,11 +1192,6 @@ function interact(name, p) {
       case "sideboard-door-1":
         s.cupboardOpen = !s.cupboardOpen;
         sound("drawer");
-        break;
-      case "cupboard":
-        toast(
-          "Brandy, two pewter cups and a locked petty cash box. The tin is empty when you shake it.",
-        );
         break;
       case "lining":
         if (!s.trunkOpen) break;
@@ -1128,9 +1282,6 @@ function interact(name, p) {
           action("Stay on the quay", dismiss);
         }
         break;
-      case "freight":
-        toast("A fresh customs stamp. These crates leave on the morning tide.");
-        break;
       case "chart":
         note("chart");
         break;
@@ -1139,43 +1290,10 @@ function interact(name, p) {
         break;
       case "spools":
         if (c.source === "ribbon") note("ribbon");
-        else toast("Used typewriter ribbons. The ink has dried out.");
+        else look("spools-dry");
         break;
       case "cabinet":
         note("roster");
-        break;
-      case "saucer":
-      case "cup":
-        toast("The coffee is still warm.");
-        break;
-      case "stamp":
-        toast("A rubber stamp. PAID IN FULL.");
-        break;
-      case "daybooks":
-        toast("Three daybooks. The November pages have been cut away.");
-        break;
-      case "inkwell":
-        toast("A ring of blue ink has dried around the stopper.");
-        break;
-      case "pen":
-        toast("A cracked fountain pen. There’s still ink on the clip.");
-        break;
-      case "spectacles":
-      case "lenses":
-        toast(
-          "Gold-rimmed reading glasses. One lens is much thicker than the other.",
-        );
-        break;
-      case "parcels":
-        toast("Customs declarations, tied in bundles by year.");
-        break;
-      case "coat":
-        toast(
-          "A folded ticket in the pocket. One seat on the first boat to Calais.",
-        );
-        break;
-      case "window":
-        toast("The sash is painted shut. There’s black water below.");
         break;
       default:
         if (docs[name]) note(name);
@@ -1190,6 +1308,10 @@ function begin(state) {
   s = state;
   c = makeCase(s.seed, s.edition);
   docs = documents(c);
+  const decoy = decoys(c, s.seed);
+  views = sights(c, decoy);
+  // A brand-new case takes the chosen length of night.
+  if (!s.elapsed && !s.seen.length) s.limit = pace * 60;
   puzzles = mechanisms({
     state: s,
     puzzle: c,
@@ -1204,9 +1326,11 @@ function begin(state) {
   });
   $("#welcome").hidden = true;
   $("#hud").hidden = false;
+  tick();
   document.body.classList.remove("menu");
   $("#audio").setAttribute("aria-pressed", String(startSound()));
   room.apply(s, c);
+  room.decoy(decoy);
   $("#room").focus({ preventScroll: true });
   $("#basics").classList.remove("fade");
   clearTimeout(basicsTimer);
@@ -1232,7 +1356,23 @@ async function load() {
         " found · Endings: " +
         roll.endings.length +
         " of 4";
+    const picker = $("#pace");
+    for (const minutes of paces) {
+      const b = document.createElement("button");
+      b.textContent = minutes + " min";
+      b.setAttribute("aria-pressed", String(minutes === pace));
+      b.onclick = () => {
+        pace = minutes;
+        try {
+          localStorage.setItem("night-shift-pace", String(pace));
+        } catch {}
+        for (const other of picker.querySelectorAll("button"))
+          other.setAttribute("aria-pressed", String(other === b));
+      };
+      picker.append(b);
+    }
     const resume = saved && !saved.escaped;
+    picker.parentElement.hidden = !!resume;
     enter.disabled = false;
     enter.textContent = resume ? "Continue case" : "Enter office";
     enter.onclick = () => begin(resume ? saved : fresh());

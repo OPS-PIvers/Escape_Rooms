@@ -278,6 +278,10 @@ async function play(browser, touch, seed) {
     await walk(0, 0.38);
     await inspect(0.016, 0.814, -1.084);
     await expectPanel("London Mercantile Line");
+    // Nothing is written down unless the player keeps it.
+    assert.deepEqual((await state()).notebook, []);
+    await button("Add to notebook");
+    assert.deepEqual((await state()).notebook, ["letter"]);
     await clock(4400);
     await close();
     assert.ok((await state()).elapsed >= 4, "Time reading clues counts");
@@ -287,10 +291,9 @@ async function play(browser, touch, seed) {
     // A hidden tally: the first search of its hiding place turns it up.
     const cupSecret = c.secrets.saucer;
     await inspect(0.865, 0.87, -1.17);
-    if (cupSecret) {
-      assert.equal((await state()).found.includes("saucer"), true);
-      await close();
-    } else assert.equal(await p.locator("dialog").evaluate((d) => d.open), false);
+    if (cupSecret) assert.equal((await state()).found.includes("saucer"), true);
+    else await expectPanel("Coffee cup");
+    await close();
     // The kneespace and all six working drawers face the chair.
     await walk(1.51, 0.32);
     await walk(1.51, -2.371);
@@ -321,11 +324,13 @@ async function play(browser, touch, seed) {
     await inspect(1.76, 0.5, 2.37);
     assert.equal((await state()).cupboardOpen, true);
     await inspect(2.2, 0.22, 2.64, { crouch: true, photo: "cupboard" });
-    if (c.secrets.cupboard) {
+    if (c.secrets.cupboard)
       assert.ok((await state()).found.includes("cupboard"));
-      await close();
-    } else
-      assert.match(await p.locator("#toast").textContent(), /petty cash/);
+    else {
+      await expectPanel("Sideboard cupboard");
+      assert.match(await p.locator("article").textContent(), /petty cash/);
+    }
+    await close();
     await walk(0, 1.697);
     await inspect(-0.37, 1.024, 3.041);
     assert.equal((await state()).officeOpen, true);
@@ -369,7 +374,8 @@ async function play(browser, touch, seed) {
       milestone("Decoded cargo sheet");
     } else {
       // The plate is gone. The typist's ribbon carries the number instead.
-      assert.equal(await p.locator("dialog").evaluate((d) => d.open), false);
+      await expectPanel("Ship model");
+      await close();
       assert.ok(!(await state()).items.includes("grille"));
       await walk(1.64, 0.261);
       await walk(1.51, 0.32);
@@ -433,6 +439,19 @@ async function play(browser, touch, seed) {
     await expectPanel("Staff particulars");
     await close();
     await button("Field journal");
+    assert.ok(
+      (await p.locator("article").textContent()).includes(
+        "London Mercantile Line",
+      ),
+      "The kept letter is in the notebook",
+    );
+    // A hint points at the next step on the trail: the Sterling safe.
+    await button("Hints · 3 left");
+    await button("Use a hint (3 left)");
+    await expectPanel("Hint 1 of 3");
+    assert.match(await p.locator("article").textContent(), /Sterling/);
+    assert.deepEqual((await state()).hintLog, ["safe"]);
+    await button("Back to journal");
     await button("Name the informant");
     const { staff } = await import("./assets/js/archiveCase.js");
     const [who, job] = staff[c.suspects[c.culprit]];
@@ -566,7 +585,7 @@ async function play(browser, touch, seed) {
       ),
     );
     assert.ok((await state()).escaped);
-    assert.equal((await state()).hints, 0);
+    assert.equal((await state()).hints, 1);
     assert.ok(distance > 50);
     await shot("end");
     await close("New case");

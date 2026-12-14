@@ -39,6 +39,10 @@
           register, and twelve dockworkers will lose a winter’s pay. Get that
           book out.
         </p>
+        <div class="pace">
+          <span id="pace-label">Time until dawn</span>
+          <div id="pace" role="group" aria-labelledby="pace-label"></div>
+        </div>
         <div class="start-actions">
           <button id="enter" disabled>Opening the archive…</button>
           <button id="guide">How to play</button>
@@ -48,6 +52,12 @@
       </div>
     </section>
     <div id="hud" hidden>
+      <div id="dawn" role="timer" aria-label="Time until dawn">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M4.5 10.5l2 1.5m13-1.5-2 1.5M8 21h8" />
+        </svg>
+        <span>Dawn in</span> <b>60:00</b>
+      </div>
       <nav aria-label="Field controls">
         <button id="notes" aria-label="Field journal" title="Field journal (J)">
           <svg viewBox="0 0 24 24" aria-hidden="true">

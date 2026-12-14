@@ -6,6 +6,7 @@ import { ease, safeSwing, startPose, swing, walk } from "./archiveWalk.js";
 import { riverScene } from "./archiveRiver.js";
 import { mixScene } from "./archiveSound.js";
 import { rangeBoard } from "./archiveSight.js";
+import { curios } from "./archiveCurios.js";
 
 const { clamp, lerp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
@@ -219,6 +220,10 @@ export async function createView({
   const setScale = rangeBoard(parts.sight);
   const { pose, drawers, animate, arrange } = mount(scene, parts);
   const air = atmosphere(scene, model.harbour);
+  const setDecoy = curios(
+    scene,
+    Math.min(16, renderer.capabilities.getMaxAnisotropy()),
+  );
   const ray = new T.Raycaster();
   const keys = new Set();
   const stick = { x: 0, y: 0 };
@@ -701,5 +706,10 @@ export async function createView({
   }
   resize();
   requestAnimationFrame(loop);
-  return { apply, settle, mark, examine, capture };
+  // Per-case props: the stopped watch and the tide board.
+  function decoy(d) {
+    setDecoy(d);
+    dirty = true;
+  }
+  return { apply, settle, mark, examine, capture, decoy };
 }
