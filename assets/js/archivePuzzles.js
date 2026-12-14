@@ -41,6 +41,7 @@ export function mechanisms({
   sound,
   toast,
   save,
+  ward,
 }) {
   function ledger() {
     learn("ledger");
@@ -392,10 +393,31 @@ export function mechanisms({
       }
     };
   }
+  function openClock() {
+    s.clockOpen = true;
+    sound("clock");
+    save();
+    dismiss();
+    toast("Something clicks below the pendulum.");
+  }
   function clock() {
     if (s.clockOpen) {
       toast("The escapement is running again.");
       return;
+    }
+    // Quick lessons: the slip alone sets the clock going, once it can be wound.
+    if (ward.quick) {
+      if (!s.items.includes("winder")) {
+        toast("An empty square winding socket. You need something to wind it.");
+        return;
+      }
+      return ward.only(
+        "clock",
+        "The longcase clock",
+        "timepiece",
+        "Greenwich &nbsp; • &nbsp; London",
+        openClock,
+      );
     }
     show(
       "The longcase clock",
@@ -415,8 +437,13 @@ export function mechanisms({
       "timepiece",
       "Greenwich &nbsp; • &nbsp; London",
     );
+    let held = false;
+    ward.slip("clock", () => held && setTimeout(openClock, 900));
     function adjust(delta) {
-      if (delta) sound("tick");
+      if (delta) {
+        sound("tick");
+        held = false;
+      }
       s.clock = wrap(s.clock + delta, 720);
       $(".hour").style.transform = "rotate(" + s.clock / 2 + "deg)";
       $(".minute").style.transform = "rotate(" + s.clock * 6 + "deg)";
@@ -469,14 +496,30 @@ export function mechanisms({
         output("The spring slips back.");
         return;
       }
-      s.clockOpen = true;
-      sound("clock");
-      save();
-      dismiss();
-      toast("Something clicks below the pendulum.");
+      if (!ward.ready("clock")) {
+        held = true;
+        sound("busy");
+        output("Ada’s ward still holds. Set it below.");
+        return;
+      }
+      openClock();
     });
   }
+  function openSafe() {
+    s.safeOpen = true;
+    save();
+    dismiss();
+    sound("unlock");
+  }
   function combination() {
+    if (ward.quick)
+      return ward.only(
+        "safe",
+        "Sterling",
+        "lock",
+        "Safe &amp; Lock Co. &nbsp; • &nbsp; London",
+        openSafe,
+      );
     show(
       "Sterling",
       '<p class="engraved">COURSES &nbsp; / &nbsp; N = XII</p><div class="dial" role="slider" aria-label="Combination dial" tabindex="0" aria-valuemin="1" aria-valuemax="12" aria-valuenow="12"><div class="hand"></div><b>12</b>' +
@@ -495,6 +538,8 @@ export function mechanisms({
       "lock",
       "Safe &amp; Lock Co. &nbsp; • &nbsp; London",
     );
+    let held = false;
+    ward.slip("safe", () => held && setTimeout(openSafe, 900));
     const dial = $(".dial");
     let ticks = 0,
       last = 0,
@@ -551,6 +596,7 @@ export function mechanisms({
       }
     };
     function reset() {
+      held = false;
       last = ticks = 0;
       stops = [];
       step(0);
@@ -572,10 +618,11 @@ export function mechanisms({
           ({ place, dir }, i) => place === c.bearings[i] && dir === turns[i],
         )
       ) {
-        s.safeOpen = true;
-        save();
-        dismiss();
-        sound("unlock");
+        if (ward.ready("safe")) return openSafe();
+        // The code stays dialled. Setting the ward now draws the bolt.
+        held = true;
+        sound("busy");
+        output("Ada’s ward still holds. Set it below.");
       } else {
         reset();
         sound("busy");
@@ -747,7 +794,21 @@ export function mechanisms({
     });
     draw(trace(s.patch).online);
   }
+  function openTrunk() {
+    s.trunkOpen = true;
+    sound("unlock");
+    save();
+    dismiss();
+  }
   function trunk() {
+    if (ward.quick)
+      return ward.only(
+        "trunk",
+        "Dispatch case",
+        "baggage",
+        "London &nbsp; • &nbsp; Luggage",
+        openTrunk,
+      );
     show(
       "Dispatch case",
       '<p class="tag">H. Hale &nbsp; / &nbsp; Calais &nbsp; · &nbsp; 06.00</p><div class="wheels">' +
@@ -764,11 +825,16 @@ export function mechanisms({
       "baggage",
       "London &nbsp; • &nbsp; Luggage",
     );
+    let held = false;
+    ward.slip("trunk", () => held && setTimeout(openTrunk, 900));
     const wheels = document.querySelectorAll(".wheels div");
     wheels.forEach((wheel, i) => {
       const digit = wheel.querySelector("b");
       function adjust(amount) {
-        if (amount) sound("tick");
+        if (amount) {
+          sound("tick");
+          held = false;
+        }
         s.wheels[i] = wrap(s.wheels[i] + amount, 10);
         digit.textContent = s.wheels[i];
         output("");
@@ -797,10 +863,13 @@ export function mechanisms({
         output("The catches hold.");
         return;
       }
-      s.trunkOpen = true;
-      sound("unlock");
-      save();
-      dismiss();
+      if (!ward.ready("trunk")) {
+        held = true;
+        sound("busy");
+        output("Ada’s ward still holds. Set it below.");
+        return;
+      }
+      openTrunk();
     });
   }
   return {

@@ -403,9 +403,14 @@ export function newGame(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
     player: null,
   };
 }
+// A lesson file saves under its own key so it never resumes a home game.
+let gameKey = "night-shift-walk-v1";
+export function useGameKey(key) {
+  gameKey = key;
+}
 export function readGame() {
   try {
-    const saved = JSON.parse(localStorage.getItem("night-shift-walk-v1"));
+    const saved = JSON.parse(localStorage.getItem(gameKey));
     if (
       Number.isInteger(saved?.seed) &&
       Array.isArray(saved.items) &&
@@ -427,7 +432,7 @@ export function readGame() {
 }
 export function saveGame(state) {
   try {
-    localStorage.setItem("night-shift-walk-v1", JSON.stringify(state));
+    localStorage.setItem(gameKey, JSON.stringify(state));
   } catch {}
 }
 

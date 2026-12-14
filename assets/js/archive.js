@@ -18,10 +18,26 @@ import {
   talliesPerCase,
   readRoll,
   saveRoll,
+  useGameKey,
 } from "./archiveCase.js";
 import { mechanisms } from "./archivePuzzles.js";
 import { sound, toggleSound, startSound } from "./archiveSound.js";
 import { decoys, sights } from "./archiveLooks.js";
+import {
+  findLesson,
+  lessonKey,
+  locks,
+  lockNames,
+  newQuiz,
+  view,
+  reveal,
+  answer,
+  strike,
+  outstanding,
+  report,
+  readDelay,
+  clearOthers,
+} from "./archiveQuiz.js";
 
 const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
@@ -117,7 +133,17 @@ let room,
   timer,
   basicsTimer,
   finish = false;
+// A teacher's lesson file adds cipher slips to the locks. Without one the
+// game is the story alone, exactly as before.
+const lesson = findLesson(window);
+if (lesson) useGameKey(lessonKey(lesson));
 const saved = readGame();
+const escapeHTML = (text) =>
+  String(text).replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+  );
 function save() {
   if (s) saveGame(s);
 }
@@ -169,6 +195,224 @@ function take(id) {
   sound("take");
   save();
   toast(itemNames[id] + " added to your bag.");
+}
+// Ada's cipher slips. Each warded lock carries one of the teacher's
+// questions with a figure beside every answer. Setting the ward to the right
+// answer's figure frees the lock. In Layered lessons the lock's own puzzle
+// must be solved as well. In Quick lessons the ward alone opens it.
+let slipTimer;
+function minutes(seconds) {
+  const n = Math.round(seconds / 60);
+  return n + (n === 1 ? " minute" : " minutes");
+}
+function slip(lock, onSet, below = false) {
+  const box = document.createElement("section");
+  box.className = "slip";
+  box.setAttribute("aria-label", "Ada’s cipher slip");
+  (article.querySelector("h2") || article.firstChild).after(box);
+  // Under a lock's own puzzle the slip is pinned below its controls.
+  if (below) {
+    article.append(box);
+    queueMicrotask(() => box.isConnected && article.append(box));
+  }
+  const alive = () => box.isConnected && dialog.open;
+  function sealed(note) {
+    box.classList.add("set");
+    box.innerHTML =
+      "<small>Ada’s ward</small><p class=\"slip-set\">" +
+      (note || "Set. The ward is clear.") +
+      "</p>";
+  }
+  function render(note = "") {
+    clearInterval(slipTimer);
+    if (lock !== "launch" && s.quiz.solved[lock]) return sealed();
+    const v = view(s.quiz, lesson, lock);
+    const wait = s.quiz.until - Date.now();
+    // A new slip shows only its question at first, so it gets read.
+    const hidden = wait > 0 || !s.quiz.cards[lock].shown;
+    const left = hintBudget - s.hintLog.length;
+    box.innerHTML =
+      "<small>Ada’s cipher" +
+      (v.topic ? " &nbsp;·&nbsp; " + escapeHTML(v.topic) : "") +
+      '</small><p class="slip-q">' +
+      escapeHTML(v.question) +
+      '</p><ol class="slip-a"' +
+      (hidden ? " hidden" : "") +
+      ">" +
+      v.answers
+        .map(
+          (a) =>
+            "<li" +
+            (a.struck ? ' class="struck"' : "") +
+            "><b>" +
+            a.figure +
+            "</b><span>" +
+            escapeHTML(a.text) +
+            "</span></li>",
+        )
+        .join("") +
+      "</ol>" +
+      (hidden
+        ? '<p class="slip-wait">Read the question. The answers appear in a moment.</p>'
+        : "") +
+      '<p class="ward-label" id="ward-' +
+      lock +
+      '">Set the ward to the figure beside the right answer.</p><div class="ward" role="group" aria-labelledby="ward-' +
+      lock +
+      '">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        .map((f) => '<button data-figure="' + f + '">' + f + "</button>")
+        .join("") +
+      '</div><output class="slip-out" aria-live="polite">' +
+      note +
+      "</output>";
+    const figures = box.querySelectorAll(".ward button");
+    figures.forEach(
+      (b) => (b.onclick = () => choose(Number(b.dataset.figure))),
+    );
+    const struck = v.answers.filter((a) => a.struck).length;
+    if (!hidden && left > 0 && struck < 2) {
+      const help = document.createElement("button");
+      help.className = "slip-hint";
+      help.textContent = "Cross out a wrong answer (hint · " + left + " left)";
+      help.onclick = () => {
+        if (strike(s.quiz, lesson, lock) < 0) return;
+        s.hintLog.push("slip:" + lock);
+        s.hints = s.hintLog.length;
+        sound("paper");
+        save();
+        render();
+      };
+      box.append(help);
+    }
+    if (!hidden && lock !== "launch") box.append(pin("slip:" + lock));
+    const out = box.querySelector(".slip-out");
+    figures.forEach((b) => (b.disabled = hidden));
+    if (wait > 0) {
+      const count = () => {
+        if (!alive()) return clearInterval(slipTimer);
+        const seconds = Math.ceil((s.quiz.until - Date.now()) / 1000);
+        if (seconds <= 0) return render(note);
+        out.textContent =
+          (note ? note + " " : "") +
+          "The ink is still wet. Wait " +
+          seconds +
+          " s.";
+      };
+      count();
+      slipTimer = setInterval(count, 250);
+    } else if (hidden)
+      slipTimer = setTimeout(() => {
+        if (!alive()) return;
+        reveal(s.quiz, lock, Date.now());
+        save();
+        render(note);
+      }, readDelay);
+  }
+  function choose(figure) {
+    if (Date.now() < s.quiz.until) return;
+    const result = answer(s.quiz, lesson, lock, figure, Date.now());
+    if (result.correct) {
+      sound("unlock");
+      save();
+      sealed("The ward turns to " + figure + ".");
+      onSet?.();
+      return;
+    }
+    // Dawn comes sooner, but never without a little time to act.
+    s.limit = Math.max(s.elapsed + 30, s.limit - result.penalty);
+    sound("busy");
+    save();
+    tick();
+    render(
+      "Wrong figure. The ward holds and Ada’s slip is re-ciphered. Dawn comes " +
+        minutes(result.penalty) +
+        " sooner." +
+        (result.flagged ? " Slow down and read it properly." : ""),
+    );
+  }
+  render();
+}
+// The lock dialogs ask this before they open anything.
+const ward = {
+  on: !!lesson,
+  quick: lesson?.mode === "quick",
+  ready: (lock) => !lesson || !!s.quiz.solved[lock],
+  slip: (lock, onSet) => {
+    if (lesson) slip(lock, onSet, true);
+  },
+  // A dialog with only the slip. The lock opens a moment after the ward turns.
+  only(lock, title, style, eyebrow, open) {
+    show(title, "", style + " warded", eyebrow);
+    slip(lock, () => setTimeout(() => dialog.open && open(), 900));
+    action("Step back", dismiss);
+  },
+};
+// A key lock or the bell: the slip comes first, then the usual result.
+function warded(lock, title, eyebrow, then) {
+  if (ward.ready(lock)) return then();
+  ward.only(lock, title, "journal", eyebrow, then);
+}
+// Ada won't cast off while any question is still wrong.
+function lastSlips(then) {
+  if (!lesson || !outstanding(s.quiz)) return then();
+  clearOthers(s.quiz, "launch");
+  show(
+    "Before you board",
+    "<p>Ada keeps the painter in her hand. “" +
+      (outstanding(s.quiz) === 1
+        ? "One of my slips is still wrong"
+        : outstanding(s.quiz) + " of my slips are still wrong") +
+      ". Square the log and we go.”</p>",
+    "journal warded",
+    "Stage 4 &nbsp; • &nbsp; First light",
+  );
+  const box = article.querySelector("p");
+  slip("launch", () =>
+    setTimeout(() => {
+      if (!dialog.open) return;
+      if (outstanding(s.quiz)) lastSlips(then);
+      else then();
+    }, 900),
+  );
+  box.after(article.querySelector(".slip"));
+  action("Stay on the quay", dismiss);
+}
+function lessonReport() {
+  if (!lesson) return "";
+  const r = report(s.quiz, lesson);
+  return (
+    '<section class="lesson-report"><h3>Lesson report</h3><p>' +
+    r.firstTry +
+    " of " +
+    r.asked +
+    " questions right first time &nbsp;·&nbsp; " +
+    r.flags +
+    (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
+    " &nbsp;·&nbsp; " +
+    r.struck +
+    (r.struck === 1 ? " answer" : " answers") +
+    " crossed out with hints</p>" +
+    (r.missed.length
+      ? "<ol>" +
+        r.missed
+          .map(
+            (m) =>
+              "<li>" +
+              escapeHTML(m.question) +
+              "<span>Answer: " +
+              escapeHTML(m.answer) +
+              " &nbsp;·&nbsp; " +
+              m.tries +
+              (m.tries === 1 ? " try" : " tries") +
+              (m.right ? "" : " &nbsp;·&nbsp; not yet answered") +
+              "</span></li>",
+          )
+          .join("") +
+        "</ol>"
+      : "<p>No questions missed.</p>") +
+    "</section>"
+  );
 }
 function documents(data) {
   const route = data.route.map((i) => lights[i][0]).join(" · ");
@@ -434,6 +678,27 @@ function documents(data) {
 // The notebook holds only what the player chooses to keep. Documents are
 // stored by id and examined objects as "look:" ids.
 function entry(key) {
+  if (key.startsWith("slip:")) {
+    // A pinned slip lasts until its ward is set.
+    const lock = key.slice(5);
+    if (!lesson || !s.quiz.cards[lock]) return null;
+    const v = view(s.quiz, lesson, lock);
+    return [
+      "Ada’s slip: " + lockNames[lock].replace(/^The /, "the "),
+      '<p class="slip-q">' +
+        escapeHTML(v.question) +
+        "</p><ul>" +
+        v.answers
+          .map(
+            (a) =>
+              "<li" + (a.struck ? ' class="struck"' : "") + ">" + escapeHTML(a.text) + "</li>",
+          )
+          .join("") +
+        "</ul><p>Set the ward at the lock itself.</p>",
+      "paper",
+      "Copied from Ada’s cipher" + (v.topic ? " &nbsp;·&nbsp; " + escapeHTML(v.topic) : ""),
+    ];
+  }
   if (key.startsWith("look:")) {
     const [title, html, eyebrow] = views[key.slice(5)];
     return [title, html, "paper look", eyebrow];
@@ -495,6 +760,13 @@ function controls(back) {
     "journal",
     "Night Shift",
   );
+  if (lesson)
+    $("#title").insertAdjacentHTML(
+      "afterend",
+      lesson.mode === "quick"
+        ? "<p><b>Your teacher’s questions.</b> Ada has left a cipher slip on each lock. Every answer has a figure beside it. Set her ward to the figure of the right answer and the lock opens. A wrong figure brings dawn closer and swaps the slip. The question you missed comes back later. Guessing fast costs more.</p>"
+        : "<p><b>Your teacher’s questions.</b> Each lock also carries one of Ada’s cipher slips. Solve the lock as usual and set her ward to the figure beside the right answer. You need both. A wrong figure brings dawn closer and swaps the slip. The question you missed comes back later. Guessing fast costs more.</p>",
+    );
   if (back === pause) dialog.classList.add("paused");
   action(back ? "Back" : "Got it", back || dismiss);
 }
@@ -508,6 +780,41 @@ function drawerOf(item) {
 // The main trail in order. The first step that isn't done is where the
 // player is stuck, and each hint spent on it is more specific than the last.
 function trail() {
+  const steps = story();
+  if (!lesson) return steps;
+  const wardNote = {
+    clock: "clock",
+    door: "door",
+    safe: "safe",
+    trunk: "trunk",
+    gate: "gate",
+    signal: "signal",
+  };
+  if (lesson.mode === "quick") {
+    const quick = {
+      clock:
+        "Take the winder from the desk drawer and wind the longcase clock. Answer Ada’s slip on the clock face.",
+      safe: "The Sterling safe in the gallery opens for Ada’s slip. Answer it and set the ward.",
+      trunk:
+        "Hale’s leather case is on the floor by the filing cabinet. Answer Ada’s slip on its lid.",
+      signal: "Ring the brass bell on the landing stage and answer Ada’s slip.",
+    };
+    return steps
+      .filter(([key]) => !["number", "files", "phone"].includes(key))
+      .map((row) =>
+        quick[row[0]] ? [row[0], row[1], row[2], row[3], quick[row[0]]] : row,
+      );
+  }
+  return steps.map((row) =>
+    wardNote[row[0]]
+      ? [
+          ...row.slice(0, 4),
+          row[4] + " Then answer Ada’s slip and set the ward to the right figure.",
+        ]
+      : row,
+  );
+}
+function story() {
   const has = (id) => s.items.includes(id);
   const seen = (id) => s.seen.includes(id);
   const ribbon = c.source === "ribbon";
@@ -678,7 +985,14 @@ function hints() {
         ? "<h3>Hints you’ve used</h3>" +
           s.hintLog
             .map((id, i) => {
+              if (id.startsWith("slip:"))
+                return (
+                  "<p class=\"used\">Crossed out a wrong answer on Ada’s slip at " +
+                  lockNames[id.slice(5)].toLowerCase() +
+                  ".</p>"
+                );
               const row = steps.find(([key]) => key === id);
+              if (!row) return "";
               const tier = s.hintLog.slice(0, i).filter((k) => k === id).length;
               return "<p class=\"used\">" + row[2 + Math.min(tier, 2)] + "</p>";
             })
@@ -707,7 +1021,7 @@ function hints() {
   action("Back", journal);
 }
 function reread(key) {
-  if (key.startsWith("look:")) show(...entry(key));
+  if (key.startsWith("look:") || key.startsWith("slip:")) show(...entry(key));
   else present(key);
   pin(key);
   action("Back to journal", journal);
@@ -741,6 +1055,25 @@ function journal() {
     s.jotted = jot.value.slice(0, 4000);
     save();
   };
+  if (lesson) {
+    const set = locks.filter((lock) => s.quiz.solved[lock]).length;
+    article.insertAdjacentHTML(
+      "beforeend",
+      "<h3>Ada’s wards</h3><p>" +
+        set +
+        " of " +
+        locks.length +
+        " wards set." +
+        (outstanding(s.quiz)
+          ? " " +
+            outstanding(s.quiz) +
+            (outstanding(s.quiz) === 1
+              ? " slip you got wrong will come back."
+              : " slips you got wrong will come back.")
+          : "") +
+        "</p>",
+    );
+  }
   const tonight = c.crew.filter((i) => s.seen.includes("tally-" + i)).length;
   article.insertAdjacentHTML(
     "beforeend",
@@ -964,7 +1297,8 @@ function complete() {
       talliesPerCase +
       " tallies &nbsp; · &nbsp; Endings " +
       roll.endings.length +
-      " of 4</p>",
+      " of 4</p>" +
+      lessonReport(),
     "journal ending",
     "London &nbsp; • &nbsp; 20 November 1936",
   );
@@ -1027,7 +1361,8 @@ function dawnBreaks() {
       s.hints +
       " hints &nbsp; · &nbsp; " +
       s.notebook.length +
-      (s.notebook.length === 1 ? " note kept</p>" : " notes kept</p>"),
+      (s.notebook.length === 1 ? " note kept</p>" : " notes kept</p>") +
+      lessonReport(),
     "journal ending",
     "London &nbsp; • &nbsp; 20 November 1936",
   );
@@ -1228,8 +1563,12 @@ function interact(name, p) {
       case "exit-frame":
         if (s.officeOpen) break;
         if (has("office-key")) {
-          s.officeOpen = true;
-          sound("door");
+          warded("door", "The office door", "Brass latch", () => {
+            s.officeOpen = true;
+            sound("door");
+            save();
+            if (lesson) dismiss();
+          });
         } else {
           sound("busy");
           toast("The brass latch won’t turn.");
@@ -1240,7 +1579,12 @@ function interact(name, p) {
         if (!has("gate-key")) {
           sound("busy");
           toast("The lock is stamped STERLING.");
-        } else if (!has("register")) {
+        } else if (!ward.ready("gate"))
+          warded("gate", "The quay gate", "Sterling padlock", () => {
+            dismiss();
+            interact("gate", p);
+          });
+        else if (!has("register")) {
           show(
             "Leave empty-handed?",
             "<p>You have the key, but the original register is still inside.</p>",
@@ -1265,13 +1609,22 @@ function interact(name, p) {
       case "bell":
         sound("bell");
         if (s.called) toast("The " + c.boat + " is here.");
-        else if (s.signals.every((setting, i) => setting === c.signal[i])) {
+        else if (!ward.ready("signal"))
+          warded("signal", "The signal bell", "Landing stage", () => {
+            dismiss();
+            interact("bell", p);
+          });
+        else if (
+          ward.quick ||
+          s.signals.every((setting, i) => setting === c.signal[i])
+        ) {
           s.called = true;
           toast("A whistle answers from the river.");
         } else toast("The bell echoes. No answer.");
         break;
       case "launch":
-        if (s.called) {
+        if (s.called)
+          lastSlips(() => {
           show(
             "The " + c.boat,
             "<p>Ada holds out her hand. The tide is turning.</p>",
@@ -1280,7 +1633,7 @@ function interact(name, p) {
           );
           action("Board and leave", complete);
           action("Stay on the quay", dismiss);
-        }
+          });
         break;
       case "chart":
         note("chart");
@@ -1311,7 +1664,10 @@ function begin(state) {
   const decoy = decoys(c, s.seed);
   views = sights(c, decoy);
   // A brand-new case takes the chosen length of night.
-  if (!s.elapsed && !s.seen.length) s.limit = pace * 60;
+  if (!s.elapsed && !s.seen.length) s.limit = (lesson?.minutes || pace) * 60;
+  // Each attempt shuffles the teacher's questions afresh.
+  if (lesson && !s.quiz)
+    s.quiz = newQuiz(crypto.getRandomValues(new Uint32Array(1))[0], lesson);
   puzzles = mechanisms({
     state: s,
     puzzle: c,
@@ -1323,6 +1679,7 @@ function begin(state) {
     sound,
     toast,
     save,
+    ward,
   });
   $("#welcome").hidden = true;
   $("#hud").hidden = false;
@@ -1372,7 +1729,23 @@ async function load() {
       picker.append(b);
     }
     const resume = saved && !saved.escaped;
-    picker.parentElement.hidden = !!resume;
+    picker.parentElement.hidden = !!resume || !!lesson;
+    if (lesson) {
+      const n = lesson.questions.length;
+      picker.parentElement.insertAdjacentHTML(
+        "afterend",
+        '<p class="lesson-note">' +
+          (lesson.title ? "<b>" + escapeHTML(lesson.title) + "</b> &nbsp;·&nbsp; " : "") +
+          n +
+          " questions &nbsp;·&nbsp; " +
+          (lesson.mode === "quick"
+            ? "Quick: answer Ada’s slips to open the locks"
+            : "Layered: solve each lock and answer Ada’s slip") +
+          " &nbsp;·&nbsp; " +
+          lesson.minutes +
+          " minutes until dawn</p>",
+      );
+    }
     enter.disabled = false;
     enter.textContent = resume ? "Continue case" : "Enter office";
     enter.onclick = () => begin(resume ? saved : fresh());
