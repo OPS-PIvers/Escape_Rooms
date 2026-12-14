@@ -15,6 +15,7 @@ function label(part,width,height,scale,position,rotation,paint){
   mesh.position.copy(position);
   mesh.rotation.set(...rotation);
   mesh.name=part.name;
+  mesh.userData.print=true;
   part.add(mesh);
   ctx.scale(canvas.width/1000,canvas.width/1000);
   ctx.textAlign="center";
@@ -48,7 +49,7 @@ function printed(parts,c) {
       g.fillText(sectorName(c.chart[i]),x+130,y+96);
     }
   });
-  label(parts.index,.458,.225,1480,v(3.071,.952,1.509),[-Math.PI/2,-.082,-Math.PI/2,"YXZ"],(g,h)=>{
+  label(parts.index,.458,.225,1480,v(3.071,.952,-1.509),[-Math.PI/2,-Math.PI/2-.082,0,"YXZ"],(g,h)=>{
     paper(g,h);
     g.font="bold 58px monospace";
     for(let i=0;i<6;i++){

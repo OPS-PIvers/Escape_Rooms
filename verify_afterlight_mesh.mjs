@@ -18,6 +18,16 @@ const scene=new T.Scene();
 const model=await loadSet(scene,false,1,{set:"assets/afterlight/station.bin"});
 const s=newWatch(1),c=makeCase(1);
 const gear=apparatus(scene,model.parts,c);
+// Printed records must sit on their actual paper or panel. A mirrored Z
+// coordinate on the eastern bench can otherwise cover a different document.
+scene.updateMatrixWorld();
+for(const id of ["brief","schedule","service","index","chart","tide"]){
+  const page=model.parts[id].children.find(obj=>obj.userData.print);
+  assert.ok(page,"Missing physical record "+id);
+  const box=new T.Box3();
+  for(const obj of model.meshes.filter(m=>m.name===id))box.expandByObject(obj,true);
+  assert.ok(box.distanceToPoint(page.position)<.019,id+" print displaced");
+}
 const sea=soundings(scene,model.harbour,c);
 let total=0;
 function check(){
