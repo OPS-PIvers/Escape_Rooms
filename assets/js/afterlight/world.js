@@ -2,7 +2,8 @@ import {glazing} from "./glazing.js";
 import * as T from "../../vendor/three.module.min.js";
 import {soundings} from "./soundings.js";
 import { apparatus } from "./apparatus.js";
-import { loadSet } from "../archiveModel.js";
+import { finish } from "./finish.js";
+import { loadSet, loadProbe } from "../archiveModel.js";
 
 const sky = "assets/afterlight/sound.webp";
 
@@ -103,9 +104,12 @@ export async function world(canvas,c) {
   scene.background = new T.Color(0x14202a);
   const camera = new T.PerspectiveCamera(59, 1, .023, 48);
   camera.rotation.order="YXZ";
-  const set = await loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    set:"assets/afterlight/station.bin", probe:"assets/afterlight/env", textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate"], defines:{ OPTICS:1 },
-  });
+  const probes="assets/afterlight/env";
+  const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
+    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate"], lighting:finish,
+    uniforms:{relayReflection:{value:null}},
+  }),loadProbe(probes,"relay-")]);
+  set.uniforms.relayReflection.value=relay;
   const {uniforms:rain,spray} = storm(scene, set.harbour);
   const movingGlass=glazing(set);
   const marine=soundings(scene,set.harbour,c);

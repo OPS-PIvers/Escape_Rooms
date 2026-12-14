@@ -45,11 +45,13 @@ A caller-specific exchange and private discoveries carry into the final letter.
 A new watch changes the evidence, route, lenses, frequency and optical layout.
 No real-time loss while reading. A completed watch stays available until replaced.
 
-## Checkpoint record
+## Working on the set
 
-Branch laboratory-afterlight, based on 68445cf. The classic builder template
-stays available. The new mission uses its own save and local art assets.
-The shared Night Shift exporter and renderer supply the geometry format.
+The laboratory has its own save and local art assets. The Blender kit
+supplies the geometry format, light charts and per-vertex irradiance.
+The two indoor spaces use independent reflection probes taken in the game.
+Room-specific shading lives in `assets/js/afterlight/finish.js` and
+`glazing.js`. The other rooms use the default lighting in `archiveModel.js`.
 
 ### Rebuild
 
@@ -68,3 +70,10 @@ and apparatus.js in sync with geometry changes. The baked studio uses
 Night Shift's wood swatch, CC0 detail map, lighting pass, font and Three.js
 licenses. sound.webp is original generated coastal artwork. bench.webp and
 the environment reflections are game captures.
+
+
+After moving large objects, serve the repository on port 3000 and run
+`node tools/capture_afterlight.mjs` with Playwright installed to refresh
+the two sets of reflections. Set AFTERLIGHT_URL to override the game URL.
+The tool uses the checked-in maps for the first bounce, with the task lamp
+off. Check both rooms at eye level and on polished curved surfaces.
