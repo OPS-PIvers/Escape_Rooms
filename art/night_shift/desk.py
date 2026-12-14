@@ -45,6 +45,8 @@ from telephone import telephone
 # Author drawer fronts, paper, typography and the lamp in a common frame.
 # In the room the director sits with their back to the window, facing the door.
 DESK_OFFSET = 2.303
+# Centre of the desk top in the desk frame; base() and stationery() build around the origin.
+DESK_CENTRE = 1.423
 
 
 def writers_side():
@@ -52,99 +54,103 @@ def writers_side():
 
 
 def panelling():
-    """Raised and fielded panels on the visitor side of the desk."""
-    box(0, 1.807, 0.433, 1.145, 0.07, 0.466, ebony, 0.009)
-    for x, w, h, z in [
-        (0, 1.045, 0.433, 0.436),
-        (-0.82, 0.484, 0.497, 0.384),
-        (0.82, 0.484, 0.497, 0.384),
-    ]:
-        y = 1.844 if x == 0 else 1.887
-        trim(x, y, z, w, h, 0.034, 0.029, wood)
-        trim(x, y + 0.008, z, w - 0.058, h - 0.058, 0.006, 0.016, aged)
-        trim(x, y + 0.002, z, w - 0.069, h - 0.069, 0.012, 0.011, ebony)
-        box(x, y + 0.003, z, w - 0.098, 0.025, h - 0.098, flame, 0.012)
-        trim(x, y + 0.016, z, w - 0.127, h - 0.127, 0.003, 0.002, aged)
-        if x:
-            for side in (-1, 1):
-                for end in (1.077, 1.827):
-                    lathe(
-                        x + side * 0.201,
-                        end,
-                        0,
-                        [(0, 0), (0.047, 0), (0.058, 0.01), (0.06, 0.034), (0.05, 0.049), (0, 0.052)],
-                        ebony,
-                        n=24,
-                    )
-    # Twin brass stringing, with a carved apron below the writing surface.
-    for z in (0.679, 0.714):
-        box(0, 1.903, z, 2.256, 0.009, 0.004, aged)
-    box(0, 1.851, 0.207, 1.082, 0.046, 0.034, wood, 0.007)
+    # Modelled in the desk frame; this group puts the desk centre at the origin.
+    with group((0, -DESK_CENTRE, 0)):
+        """Raised and fielded panels on the visitor side of the desk."""
+        box(0, 1.807, 0.433, 1.145, 0.07, 0.466, ebony, 0.009)
+        for x, w, h, z in [
+            (0, 1.045, 0.433, 0.436),
+            (-0.82, 0.484, 0.497, 0.384),
+            (0.82, 0.484, 0.497, 0.384),
+        ]:
+            y = 1.844 if x == 0 else 1.887
+            trim(x, y, z, w, h, 0.034, 0.029, wood)
+            trim(x, y + 0.008, z, w - 0.058, h - 0.058, 0.006, 0.016, aged)
+            trim(x, y + 0.002, z, w - 0.069, h - 0.069, 0.012, 0.011, ebony)
+            box(x, y + 0.003, z, w - 0.098, 0.025, h - 0.098, flame, 0.012)
+            trim(x, y + 0.016, z, w - 0.127, h - 0.127, 0.003, 0.002, aged)
+            if x:
+                for side in (-1, 1):
+                    for end in (1.077, 1.827):
+                        lathe(
+                            x + side * 0.201,
+                            end,
+                            0,
+                            [(0, 0), (0.047, 0), (0.058, 0.01), (0.06, 0.034), (0.05, 0.049), (0, 0.052)],
+                            ebony,
+                            n=24,
+                        )
+        # Twin brass stringing, with a carved apron below the writing surface.
+        for z in (0.679, 0.714):
+            box(0, 1.903, z, 2.256, 0.009, 0.004, aged)
+        box(0, 1.851, 0.207, 1.082, 0.046, 0.034, wood, 0.007)
 
 
 def base():
-    # Crown, edge banding and the inset writing surface.
-    for z, w, d, h, m, b in [
-        (0.697, 2.27, 0.954, 0.064, ebony, 0.006),
-        (0.727, 2.326, 0.979, 0.018, wood, 0.006),
-        (0.74, 2.36, 1.017, 0.01, brass, 0.003),
-        (0.76, 2.376, 1.026, 0.04, ebony, 0.009),
-        (0.783, 2.396, 1.042, 0.021, flame, 0.006),
-        (0.795, 2.39, 1.04, 0.01, flame, 0.004),
-    ]:
-        box(0, 1.423, z, w, d, h, m, b)
-    for side in [-1, 1]:
-        # Open bays behind the six working drawer fronts.
-        box(side * 0.82, 1.783, 0.372, 0.55, 0.2, 0.642, ebony, 0.012)
-        for edge in [-1, 1]:
-            box(side * 0.82 + edge * 0.26, 1.46, 0.372, 0.032, 0.858, 0.632, wood, 0.006)
-        for shelf in range(4):
-            box(side * 0.82, 1.427, 0.139 + shelf * 0.167, 0.52, 0.789, 0.009, ebony)
-        for z in [0.069, 0.117, 0.637]:
-            box(side * 0.82, 1.46, z, 0.587, 0.89, 0.042, ebony, 0.01)
-        for i in range(3):
-            z = 0.223 + i * 0.167
-            with item(f"desk-{int(side > 0)}-{i}"):
-                box(side * 0.82, 1.019, z, 0.487, 0.042, 0.148, flame, 0.009)
-                box(side * 0.82, 1.251, z - 0.065, 0.458, 0.433, 0.018, ebony)
-                for edge in [-1, 1]:
-                    box(side * 0.82 + edge * 0.223, 1.257, z, 0.016, 0.428, 0.143, wood)
-                box(side * 0.82, 1.46, z, 0.442, 0.016, 0.142, wood)
-                trim(side * 0.82, 0.994, z, 0.44, 0.119, 0.014, 0.009, wood)
-                for j in [-0.07, 0.07]:
-                    cyl(side * 0.82 + j, 0.975, z + 0.012, 0.018, 0.028, aged, front)
-                tube(
-                    [
-                        (side * 0.82 + t, 0.955, z + 0.012 - 0.039 * sin(pi * (t + 0.07) / 0.14))
-                        for t in [-0.07, -0.06, -0.03, 0, 0.03, 0.06, 0.07]
-                    ],
-                    0.005,
-                    brass,
-                    bezier=True,
-                )
-    box(0, 1.38, 0.607, 1.122, 0.725, 0.114, wood, 0.009)
-    trim(0, 1.008, 0.607, 0.994, 0.081, 0.012, 0.012, ebony)
-    cyl(0, 0.991, 0.601, 0.019, 0.02, brass, front)
-    box(0, 0.978, 0.601, 0.006, 0.012, 0.016, black)
-    with group((-0.035, 1.307, 0.8), rot=(0, 0, -0.015)):
-        box(0, 0, 0.003, 0.989, 0.61, 0.006, green, 0.002)
-        for w in [0.46, 0.465, 0.473]:
-            for s in [-1, 1]:
-                box(s * w, 0, 0.0061, 0.0015, 2 * (w - 0.19), 0.00015, leaf, 0)
-                box(0, s * (w - 0.19), 0.0061, w * 2, 0.0015, 0.00015, leaf, 0)
-        for sx in [-1, 1]:
-            for sy in [-1, 1]:
-                mesh(
-                    "Leather corner",
-                    [
-                        (sx * 0.492, sy * 0.304, 0.0064),
-                        (sx * 0.355, sy * 0.304, 0.0064),
-                        (sx * 0.492, sy * 0.166, 0.0064),
-                    ],
-                    [(0, 1, 2)],
-                    hide,
-                )
-                bar((sx * 0.354, sy * 0.301, 0.0069), (sx * 0.489, sy * 0.166, 0.0069), 0.0009, leaf)
+    # Modelled in the desk frame; this group puts the desk centre at the origin.
+    with group((0, -DESK_CENTRE, 0)):
+        # Crown, edge banding and the inset writing surface.
+        for z, w, d, h, m, b in [
+            (0.697, 2.27, 0.954, 0.064, ebony, 0.006),
+            (0.727, 2.326, 0.979, 0.018, wood, 0.006),
+            (0.74, 2.36, 1.017, 0.01, brass, 0.003),
+            (0.76, 2.376, 1.026, 0.04, ebony, 0.009),
+            (0.783, 2.396, 1.042, 0.021, flame, 0.006),
+            (0.795, 2.39, 1.04, 0.01, flame, 0.004),
+        ]:
+            box(0, 1.423, z, w, d, h, m, b)
+        for side in [-1, 1]:
+            # Open bays behind the six working drawer fronts.
+            box(side * 0.82, 1.783, 0.372, 0.55, 0.2, 0.642, ebony, 0.012)
+            for edge in [-1, 1]:
+                box(side * 0.82 + edge * 0.26, 1.46, 0.372, 0.032, 0.858, 0.632, wood, 0.006)
+            for shelf in range(4):
+                box(side * 0.82, 1.427, 0.139 + shelf * 0.167, 0.52, 0.789, 0.009, ebony)
+            for z in [0.069, 0.117, 0.637]:
+                box(side * 0.82, 1.46, z, 0.587, 0.89, 0.042, ebony, 0.01)
+            for i in range(3):
+                z = 0.223 + i * 0.167
+                with item(f"desk-{int(side > 0)}-{i}"):
+                    box(side * 0.82, 1.019, z, 0.487, 0.042, 0.148, flame, 0.009)
+                    box(side * 0.82, 1.251, z - 0.065, 0.458, 0.433, 0.018, ebony)
+                    for edge in [-1, 1]:
+                        box(side * 0.82 + edge * 0.223, 1.257, z, 0.016, 0.428, 0.143, wood)
+                    box(side * 0.82, 1.46, z, 0.442, 0.016, 0.142, wood)
+                    trim(side * 0.82, 0.994, z, 0.44, 0.119, 0.014, 0.009, wood)
+                    for j in [-0.07, 0.07]:
+                        cyl(side * 0.82 + j, 0.975, z + 0.012, 0.018, 0.028, aged, front)
+                    tube(
+                        [
+                            (side * 0.82 + t, 0.955, z + 0.012 - 0.039 * sin(pi * (t + 0.07) / 0.14))
+                            for t in [-0.07, -0.06, -0.03, 0, 0.03, 0.06, 0.07]
+                        ],
+                        0.005,
+                        brass,
+                        bezier=True,
+                    )
+        box(0, 1.38, 0.607, 1.122, 0.725, 0.114, wood, 0.009)
+        trim(0, 1.008, 0.607, 0.994, 0.081, 0.012, 0.012, ebony)
+        cyl(0, 0.991, 0.601, 0.019, 0.02, brass, front)
+        box(0, 0.978, 0.601, 0.006, 0.012, 0.016, black)
+        with group((-0.035, 1.307, 0.8), rot=(0, 0, -0.015)):
+            box(0, 0, 0.003, 0.989, 0.61, 0.006, green, 0.002)
+            for w in [0.46, 0.465, 0.473]:
+                for s in [-1, 1]:
+                    box(s * w, 0, 0.0061, 0.0015, 2 * (w - 0.19), 0.00015, leaf, 0)
+                    box(0, s * (w - 0.19), 0.0061, w * 2, 0.0015, 0.00015, leaf, 0)
+            for sx in [-1, 1]:
+                for sy in [-1, 1]:
+                    mesh(
+                        "Leather corner",
+                        [
+                            (sx * 0.492, sy * 0.304, 0.0064),
+                            (sx * 0.355, sy * 0.304, 0.0064),
+                            (sx * 0.492, sy * 0.166, 0.0064),
+                        ],
+                        [(0, 1, 2)],
+                        hide,
+                    )
+                    bar((sx * 0.354, sy * 0.301, 0.0069), (sx * 0.489, sy * 0.166, 0.0069), 0.0009, leaf)
 
 
 def lamp():
@@ -350,132 +356,134 @@ def spectacles():
 
 
 def stationery():
-    wax = material("Vermilion wax", "a32213", 0.37, speckle=54, coat=0.21)
-    # Large letter on top of a partly completed cargo manifest.
-    with item("ledger"), group((-0.088, 1.317, 0.807), rot=(0, 0, 0.137)):
-        for i in range(3):
-            box(0, 0, 0.00023 + i * 0.0005, 0.308, 0.402, 0.00042, linen, 0, (0, 0, i * -0.031))
-        with group((0, 0, 0.0017), rot=(0, 0, -0.062)):
-            text("LONDON  ·  MERCANTILE     LINE", 0, 0.167, 0.0002, 0.013, ink, "Serif-Bold", (0, 0, 0))
-            text(
-                "PORT  OF  LONDON     /     INWARD  CARGO",
-                0,
-                0.149,
-                0.0002,
-                0.006,
-                ink,
-                "Serif-Regular",
-                (0, 0, 0),
-            )
-            for i in range(17):
-                box(0, 0.127 - i * 0.019, 0.0001, 0.276, 0.0007, 0.0001, aged, 0)
-            for j in [-0.138, -0.11, -0.036, 0.064, 0.101, 0.138]:
-                box(j, -0.025, 0.0001, 0.0008, 0.305, 0.0001, aged, 0)
+    # Modelled in the desk frame; this group puts the desk centre at the origin.
+    with group((0, -DESK_CENTRE, 0)):
+        wax = material("Vermilion wax", "a32213", 0.37, speckle=54, coat=0.21)
+        # Large letter on top of a partly completed cargo manifest.
+        with item("ledger"), group((-0.088, 1.317, 0.807), rot=(0, 0, 0.137)):
             for i in range(3):
-                for j in [-0.086, 0.111]:
-                    text(
-                        rng.choice(["DOVER", "12 / 03", "51.8", "1826", "9 10s"]),
-                        j,
-                        0.117 - i * 0.019,
-                        0.0004,
-                        0.007,
-                        ink,
-                        "Mono-Regular",
-                        (0, 0, 0),
-                    )
-    with item("letter"), group((-0.016, 1.219, 0.81), rot=(0, 0, -0.153)):
-        box(0, 0, 0.0018, 0.338, 0.211, 0.0036, paper, 0.0009)
-        for side in [-1, 1]:
-            bar((side * 0.168, -0.104, 0.0037), (0, 0.027, 0.0037), 0.00052, aged)
-        mesh(
-            "Folded flap",
-            [
-                (-0.169, 0.105, 0.0038),
-                (0.169, 0.105, 0.0038),
-                (0.008, -0.031, 0.005),
-                (-0.008, -0.031, 0.005),
-            ],
-            [(0, 3, 2, 1)],
-            linen,
-        )
-        for side in [-1, 1]:
-            bar((side * 0.169, 0.105, 0.004), (side * 0.006, -0.031, 0.005), 0.00052, aged)
-        with group((0, -0.019, 0.006)):
-            cyl(0, 0, 0, 0.028, 0.005, wax, n=36)
-            for i in range(12):
-                a = tau * i / 12
-                ball(0.025 * cos(a), 0.025 * sin(a), 0, 0.007, 0.006, R(0.002, 0.0036), wax, n=12)
-            ring(0, 0, 0.003, 0.02, 0.0018, wax)
-            text("A", 0, 0, 0.004, 0.032, wax, "Serif-Bold", (0, 0, 0), depth=0.0014)
-    # Fountain pen, tilted across the blotter.
-    with item("pen"), group((0.255, 1.236, 0.817), rot=(0, pi / 2, 1.183)):
-        lathe(
-            0,
-            0,
-            0,
-            [
-                (0, -0.131),
-                (0.007, -0.13),
-                (0.009, -0.115),
-                (0.009, 0.014),
-                (0.011, 0.016),
-                (0.011, 0.101),
-                (0.009, 0.112),
-                (0, 0.114),
-            ],
-            black,
-        )
-        for r, a, h in [
-            (0.011, 0.021, 0.004),
-            (0.0115, 0.031, 0.002),
-            (0.010, 0.10, 0.002),
-            (0.009, -0.11, 0.002),
-        ]:
-            cyl(0, 0, a, r, h, gold)
-        tube(
-            [(-0.01, 0, 0.099), (-0.015, 0, 0.09), (-0.015, 0, 0.042), (-0.012, 0, 0.038)],
-            0.0019,
-            brass,
-            bezier=True,
-        )
-    # Heavy glass inkwell, brass cap.
-    with item("inkwell"), group((-0.392, 1.636, 0.8), rot=(0, 0, 0.107)):
-        box(0, 0, 0.011, 0.178, 0.149, 0.022, ebony, 0.009)
-        box(0, 0, 0.026, 0.152, 0.133, 0.012, brass, 0.005)
-        box(0, 0, 0.063, 0.101, 0.101, 0.071, black, 0.016)
-        cyl(0, 0, 0.098, 0.047, 0.012, brass)
-        cyl(0, 0, 0.11, 0.034, 0.02, black)
-        lathe(
-            0,
-            0,
-            0.12,
-            [(0.04, 0), (0.041, 0.006), (0.032, 0.01), (0.015, 0.014), (0.008, 0.023), (0, 0.027)],
-            brass,
-        )
-    with item("spectacles"), group((-0.385, 1.247, 0.8064), rot=(0, 0, -0.285)):
-        spectacles()
-    with item("daybooks"):
-        top = 0.80 + ledgers(0.431, 1.689, 0.80, 3, 1.03)
-    with item("stamp"):
-        # Ink stamp.
-        with group((0.467, 1.7, top), rot=(0, 0, -0.13)):
+                box(0, 0, 0.00023 + i * 0.0005, 0.308, 0.402, 0.00042, linen, 0, (0, 0, i * -0.031))
+            with group((0, 0, 0.0017), rot=(0, 0, -0.062)):
+                text("LONDON  ·  MERCANTILE     LINE", 0, 0.167, 0.0002, 0.013, ink, "Serif-Bold", (0, 0, 0))
+                text(
+                    "PORT  OF  LONDON     /     INWARD  CARGO",
+                    0,
+                    0.149,
+                    0.0002,
+                    0.006,
+                    ink,
+                    "Serif-Regular",
+                    (0, 0, 0),
+                )
+                for i in range(17):
+                    box(0, 0.127 - i * 0.019, 0.0001, 0.276, 0.0007, 0.0001, aged, 0)
+                for j in [-0.138, -0.11, -0.036, 0.064, 0.101, 0.138]:
+                    box(j, -0.025, 0.0001, 0.0008, 0.305, 0.0001, aged, 0)
+                for i in range(3):
+                    for j in [-0.086, 0.111]:
+                        text(
+                            rng.choice(["DOVER", "12 / 03", "51.8", "1826", "9 10s"]),
+                            j,
+                            0.117 - i * 0.019,
+                            0.0004,
+                            0.007,
+                            ink,
+                            "Mono-Regular",
+                            (0, 0, 0),
+                        )
+        with item("letter"), group((-0.016, 1.219, 0.81), rot=(0, 0, -0.153)):
+            box(0, 0, 0.0018, 0.338, 0.211, 0.0036, paper, 0.0009)
+            for side in [-1, 1]:
+                bar((side * 0.168, -0.104, 0.0037), (0, 0.027, 0.0037), 0.00052, aged)
+            mesh(
+                "Folded flap",
+                [
+                    (-0.169, 0.105, 0.0038),
+                    (0.169, 0.105, 0.0038),
+                    (0.008, -0.031, 0.005),
+                    (-0.008, -0.031, 0.005),
+                ],
+                [(0, 3, 2, 1)],
+                linen,
+            )
+            for side in [-1, 1]:
+                bar((side * 0.169, 0.105, 0.004), (side * 0.006, -0.031, 0.005), 0.00052, aged)
+            with group((0, -0.019, 0.006)):
+                cyl(0, 0, 0, 0.028, 0.005, wax, n=36)
+                for i in range(12):
+                    a = tau * i / 12
+                    ball(0.025 * cos(a), 0.025 * sin(a), 0, 0.007, 0.006, R(0.002, 0.0036), wax, n=12)
+                ring(0, 0, 0.003, 0.02, 0.0018, wax)
+                text("A", 0, 0, 0.004, 0.032, wax, "Serif-Bold", (0, 0, 0), depth=0.0014)
+        # Fountain pen, tilted across the blotter.
+        with item("pen"), group((0.255, 1.236, 0.817), rot=(0, pi / 2, 1.183)):
             lathe(
                 0,
                 0,
                 0,
                 [
-                    (0.035, 0),
-                    (0.037, 0.012),
-                    (0.027, 0.018),
-                    (0.011, 0.035),
-                    (0.012, 0.062),
-                    (0.022, 0.075),
-                    (0.023, 0.093),
-                    (0.013, 0.107),
-                    (0, 0.111),
+                    (0, -0.131),
+                    (0.007, -0.13),
+                    (0.009, -0.115),
+                    (0.009, 0.014),
+                    (0.011, 0.016),
+                    (0.011, 0.101),
+                    (0.009, 0.112),
+                    (0, 0.114),
                 ],
-                hide,
+                black,
             )
+            for r, a, h in [
+                (0.011, 0.021, 0.004),
+                (0.0115, 0.031, 0.002),
+                (0.010, 0.10, 0.002),
+                (0.009, -0.11, 0.002),
+            ]:
+                cyl(0, 0, a, r, h, gold)
+            tube(
+                [(-0.01, 0, 0.099), (-0.015, 0, 0.09), (-0.015, 0, 0.042), (-0.012, 0, 0.038)],
+                0.0019,
+                brass,
+                bezier=True,
+            )
+        # Heavy glass inkwell, brass cap.
+        with item("inkwell"), group((-0.392, 1.636, 0.8), rot=(0, 0, 0.107)):
+            box(0, 0, 0.011, 0.178, 0.149, 0.022, ebony, 0.009)
+            box(0, 0, 0.026, 0.152, 0.133, 0.012, brass, 0.005)
+            box(0, 0, 0.063, 0.101, 0.101, 0.071, black, 0.016)
+            cyl(0, 0, 0.098, 0.047, 0.012, brass)
+            cyl(0, 0, 0.11, 0.034, 0.02, black)
+            lathe(
+                0,
+                0,
+                0.12,
+                [(0.04, 0), (0.041, 0.006), (0.032, 0.01), (0.015, 0.014), (0.008, 0.023), (0, 0.027)],
+                brass,
+            )
+        with item("spectacles"), group((-0.385, 1.247, 0.8064), rot=(0, 0, -0.285)):
+            spectacles()
+        with item("daybooks"):
+            top = 0.80 + ledgers(0.431, 1.689, 0.80, 3, 1.03)
+        with item("stamp"):
+            # Ink stamp.
+            with group((0.467, 1.7, top), rot=(0, 0, -0.13)):
+                lathe(
+                    0,
+                    0,
+                    0,
+                    [
+                        (0.035, 0),
+                        (0.037, 0.012),
+                        (0.027, 0.018),
+                        (0.011, 0.035),
+                        (0.012, 0.062),
+                        (0.022, 0.075),
+                        (0.023, 0.093),
+                        (0.013, 0.107),
+                        (0, 0.111),
+                    ],
+                    hide,
+                )
 
 
 def chair():
@@ -562,12 +570,14 @@ def chair():
 def furniture():
     with writers_side():
         with item("desk"):
-            base()
-            panelling()
+            with group((0, DESK_CENTRE, 0)):
+                base()
+                panelling()
         with item("lamp"), group((-0.671, 1.437, 0.8), rot=(0, 0, 0.253)):
             set_lit = lamp()
         with item("stationery"):
-            stationery()
+            with group((0, DESK_CENTRE, 0)):
+                stationery()
         with item("phone"), group((0.756, 1.359, 0.8), rot=(0, 0, -0.34)):
             telephone()
         with item("cup"), group((-0.849, 1.136, 0.8), rot=(0, 0, -0.31)):

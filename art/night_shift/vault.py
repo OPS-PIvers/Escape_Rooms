@@ -1,6 +1,6 @@
 """The safe, register and moon-phase clock along the east wall."""
 
-from room import sconce, trim
+from room import WALL, sconce, trim
 from studio import (
     R,
     aged,
@@ -105,41 +105,43 @@ def register():
 
 
 def safe():
-    # The live Three.js door pivots at the left side of this opening.
-    for w, d, z, h, m in [
-        (1.524, 0.971, 0.07, 0.14, iron),
-        (1.564, 1, 0.137, 0.029, bronze),
-        (1.502, 0.937, 0.171, 0.042, iron),
-        (1.479, 0.916, 1.594, 0.058, iron),
-        (1.52, 0.96, 1.636, 0.03, aged),
-        (1.54, 0.978, 1.666, 0.04, iron),
-    ]:
-        box(0, 2.695, z, w, d, h, m, 0.009)
-    box(0, 3.012, 0.88, 1.423, 0.18, 1.411, iron, 0.008)
-    for s in [-1, 1]:
-        box(0.674 * s, 2.665, 0.88, 0.144, 0.854, 1.408, iron, 0.011)
-        box(0, 2.665, 0.88 + s * 0.657, 1.234, 0.854, 0.096, iron, 0.006)
-        for z in [0.261, 1.508]:
-            cyl(0.665 * s, 2.22, z, 0.017, 0.024, aged, front)
-        for z in [0.376, 0.643, 1.126, 1.394]:
-            box(s * 0.712, 2.236, z, 0.039, 0.014, 0.042, bronze)
-    trim(0, 2.219, 0.88, 1.454, 1.394, 0.022, 0.059, iron)
-    trim(0, 2.192, 0.88, 1.41, 1.346, 0.01, 0.021, brass)
-    trim(0, 2.234, 0.88, 1.22, 1.235, 0.029, 0.024, ebony)
-    for z in [0.441, 1.317]:
-        cyl(-0.618, 2.195, z, 0.052, 0.237, iron, b=0.006)
-        for h in [-0.116, 0, 0.116]:
-            cyl(-0.618, 2.195, z + h, 0.056, 0.016, brass)
-        ball(-0.618, 2.195, z + 0.128, 0.039, 0.039, 0.021, aged)
-    box(0, 2.584, 0.848, 1.195, 0.636, 0.043, iron)
-    box(0, 2.254, 0.855, 1.19, 0.021, 0.009, brass)
-    for x in [-0.39, 0, 0.39]:
-        box(x, 2.654, 0.566, 0.379, 0.49, 0.45, wood, 0.008)
-        trim(x, 2.402, 0.566, 0.348, 0.4, 0.012, 0.022, ebony)
-        ball(x, 2.355, 0.62, 0.024, 0.046, 0.024, brass)
-    register()
-    with item("painting"):
-        painting(0, 2.343, 1.477, 0.931, "clipper")
+    # Modelled against the +Y wall; this group puts the wall foot at the origin.
+    with group((0, -WALL, 0)):
+        # The live Three.js door pivots at the left side of this opening.
+        for w, d, z, h, m in [
+            (1.524, 0.971, 0.07, 0.14, iron),
+            (1.564, 1, 0.137, 0.029, bronze),
+            (1.502, 0.937, 0.171, 0.042, iron),
+            (1.479, 0.916, 1.594, 0.058, iron),
+            (1.52, 0.96, 1.636, 0.03, aged),
+            (1.54, 0.978, 1.666, 0.04, iron),
+        ]:
+            box(0, 2.695, z, w, d, h, m, 0.009)
+        box(0, 3.012, 0.88, 1.423, 0.18, 1.411, iron, 0.008)
+        for s in [-1, 1]:
+            box(0.674 * s, 2.665, 0.88, 0.144, 0.854, 1.408, iron, 0.011)
+            box(0, 2.665, 0.88 + s * 0.657, 1.234, 0.854, 0.096, iron, 0.006)
+            for z in [0.261, 1.508]:
+                cyl(0.665 * s, 2.22, z, 0.017, 0.024, aged, front)
+            for z in [0.376, 0.643, 1.126, 1.394]:
+                box(s * 0.712, 2.236, z, 0.039, 0.014, 0.042, bronze)
+        trim(0, 2.219, 0.88, 1.454, 1.394, 0.022, 0.059, iron)
+        trim(0, 2.192, 0.88, 1.41, 1.346, 0.01, 0.021, brass)
+        trim(0, 2.234, 0.88, 1.22, 1.235, 0.029, 0.024, ebony)
+        for z in [0.441, 1.317]:
+            cyl(-0.618, 2.195, z, 0.052, 0.237, iron, b=0.006)
+            for h in [-0.116, 0, 0.116]:
+                cyl(-0.618, 2.195, z + h, 0.056, 0.016, brass)
+            ball(-0.618, 2.195, z + 0.128, 0.039, 0.039, 0.021, aged)
+        box(0, 2.584, 0.848, 1.195, 0.636, 0.043, iron)
+        box(0, 2.254, 0.855, 1.19, 0.021, 0.009, brass)
+        for x in [-0.39, 0, 0.39]:
+            box(x, 2.654, 0.566, 0.379, 0.49, 0.45, wood, 0.008)
+            trim(x, 2.402, 0.566, 0.348, 0.4, 0.012, 0.022, ebony)
+            ball(x, 2.355, 0.62, 0.024, 0.046, 0.024, brass)
+        register()
+        with item("painting"):
+            painting(0, 2.343, 1.477, 0.931, "clipper")
 
 
 def clock():
@@ -303,7 +305,8 @@ def palm(x, y, height=1):
 def east():
     with group(rot=(0, 0, -pi / 2)):
         with item("safe"):
-            safe()
+            with group((0, WALL, 0)):
+                safe()
         with item("clock"), group((1.95, 2.605, 0), rot=(0, 0, -0.34)):
             clock()
         with item("palm"):

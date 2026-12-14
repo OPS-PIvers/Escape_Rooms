@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE.parent / "kit"))
 sys.path.insert(0, str(HERE.parent / "night_shift"))
 
 import studio  # noqa: E402
-from desk import base, chair, cup, lamp, writers_side  # noqa: E402
+from desk import DESK_CENTRE, base, chair, cup, lamp, panelling, writers_side  # noqa: E402
 from hall import coatstand, office_door  # noqa: E402
 from quay import crate  # noqa: E402
 from room import case, ledgers, sconce  # noqa: E402
@@ -74,8 +74,9 @@ def build(portable=True):
 
     # Desk group in the middle of the room, the writer facing the door.
     with writers_side():
-        with item("desk"):
+        with item("desk"), group((0, DESK_CENTRE, 0)):
             base()
+            panelling()
         with item("lamp"), group((-0.671, 1.437, 0.8), rot=(0, 0, 0.253)):
             lamp()
         with item("phone"), group((0.756, 1.359, 0.8), rot=(0, 0, -0.34)):

@@ -1,6 +1,6 @@
 """Oak index drawers, sorting shelves, a ladder and a half-packed dispatch case."""
 
-from room import case, ledgers, sconce, trim
+from room import WALL, case, ledgers, sconce, trim
 from studio import (
     R,
     aged,
@@ -62,60 +62,62 @@ def pull(x, y, z, num):
 
 
 def catalog():
-    for z, w, d, h, m in [
-        (0.067, 2.387, 0.758, 0.13, ebony),
-        (0.145, 2.338, 0.697, 0.054, wood),
-        (0.211, 2.312, 0.66, 0.098, flame),
-        (1.443, 2.334, 0.666, 0.029, wood),
-        (1.472, 2.385, 0.728, 0.038, ebony),
-        (1.505, 2.413, 0.745, 0.03, flame),
-    ]:
-        box(0, 2.699, z, w, d, h, m, 0.008)
-    box(0, 2.946, 0.831, 2.296, 0.127, 1.159, dark)
-    for x in [-1.125, 1.125]:
-        box(x, 2.674, 0.841, 0.072, 0.652, 1.177, wood)
-        box(x, 2.337, 0.843, 0.077, 0.029, 1.194, ebony)
-        for u in [-0.018, 0, 0.018]:
-            box(x + u, 2.315, 0.843, 0.009, 0.019, 1.089, wood)
-        for z in [0.284, 1.39]:
-            box(x, 2.314, z, 0.099, 0.014, 0.055, aged)
-    for i in range(6):
-        box(0, 2.661, 0.263 + i * 0.231, 2.19, 0.615, 0.019, ebony)
-    for i in range(6):
-        box((i - 2.5) * 0.431, 2.65, 0.843, 0.018, 0.631, 1.154, wood)
-    for i in range(5):
-        for j in range(5):
-            x = (j - 2) * 0.431
-            z = 1.303 - i * 0.231
-            num = i * 250 + j * 50
-            with item(f"file-{num}"):
-                y = 2.36 - R(0, 0.014)
-                if num == 50 or num == 900:
-                    y -= 0.083
-                box(x, y - 0.016, z, 0.401, 0.028, 0.204, rng.choice([wood, wood, oak, flame]), 0.005)
-                box(x, y + 0.23, z - 0.092, 0.393, 0.46, 0.019, ebony)
-                for side in [-1, 1]:
-                    box(x + side * 0.19, y + 0.23, z - 0.017, 0.014, 0.46, 0.16, wood)
-                # The leaves can be examined after pulling out the drawer.
-                with item(f"cards-{num}"):
-                    for sheet in range(6):
-                        depth = y + 0.033 + 0.068 * sheet
-                        m = paper if sheet % 2 else linen
-                        box(x, depth, z, 0.359, 0.067, 0.155, m)
-                        box(
-                            x + (sheet % 3 - 1) * 0.108, depth - 0.026, z + 0.079, 0.087, 0.009, 0.021, m
-                        )
-                trim(x, y - 0.035, z, 0.36, 0.164, 0.009, 0.012, ebony)
-                pull(x, y - 0.041, z + 0.041, num)
-    for z in [0.234, 1.457]:
-        box(0, 2.33, z, 2.287, 0.031, 0.006, brass)
-    with item("map"):
-        painting(0, 2.304, 1.727, 1.067, "chart")
-    ledgers(-0.864, 2.588, 1.52, 3, 0.96)
-    ledgers(-0.556, 2.575, 1.52, 2, 0.87)
-    for j in range(4):
-        with group((0.614, 2.547, 1.563 + 0.079 * j), rot=(0, 0, R(-0.08, 0.08))):
-            roll(0, 0, 0, 0.496, 0.036)
+    # Modelled against the +Y wall; this group puts the wall foot at the origin.
+    with group((0, -WALL, 0)):
+        for z, w, d, h, m in [
+            (0.067, 2.387, 0.758, 0.13, ebony),
+            (0.145, 2.338, 0.697, 0.054, wood),
+            (0.211, 2.312, 0.66, 0.098, flame),
+            (1.443, 2.334, 0.666, 0.029, wood),
+            (1.472, 2.385, 0.728, 0.038, ebony),
+            (1.505, 2.413, 0.745, 0.03, flame),
+        ]:
+            box(0, 2.699, z, w, d, h, m, 0.008)
+        box(0, 2.946, 0.831, 2.296, 0.127, 1.159, dark)
+        for x in [-1.125, 1.125]:
+            box(x, 2.674, 0.841, 0.072, 0.652, 1.177, wood)
+            box(x, 2.337, 0.843, 0.077, 0.029, 1.194, ebony)
+            for u in [-0.018, 0, 0.018]:
+                box(x + u, 2.315, 0.843, 0.009, 0.019, 1.089, wood)
+            for z in [0.284, 1.39]:
+                box(x, 2.314, z, 0.099, 0.014, 0.055, aged)
+        for i in range(6):
+            box(0, 2.661, 0.263 + i * 0.231, 2.19, 0.615, 0.019, ebony)
+        for i in range(6):
+            box((i - 2.5) * 0.431, 2.65, 0.843, 0.018, 0.631, 1.154, wood)
+        for i in range(5):
+            for j in range(5):
+                x = (j - 2) * 0.431
+                z = 1.303 - i * 0.231
+                num = i * 250 + j * 50
+                with item(f"file-{num}"):
+                    y = 2.36 - R(0, 0.014)
+                    if num == 50 or num == 900:
+                        y -= 0.083
+                    box(x, y - 0.016, z, 0.401, 0.028, 0.204, rng.choice([wood, wood, oak, flame]), 0.005)
+                    box(x, y + 0.23, z - 0.092, 0.393, 0.46, 0.019, ebony)
+                    for side in [-1, 1]:
+                        box(x + side * 0.19, y + 0.23, z - 0.017, 0.014, 0.46, 0.16, wood)
+                    # The leaves can be examined after pulling out the drawer.
+                    with item(f"cards-{num}"):
+                        for sheet in range(6):
+                            depth = y + 0.033 + 0.068 * sheet
+                            m = paper if sheet % 2 else linen
+                            box(x, depth, z, 0.359, 0.067, 0.155, m)
+                            box(
+                                x + (sheet % 3 - 1) * 0.108, depth - 0.026, z + 0.079, 0.087, 0.009, 0.021, m
+                            )
+                    trim(x, y - 0.035, z, 0.36, 0.164, 0.009, 0.012, ebony)
+                    pull(x, y - 0.041, z + 0.041, num)
+        for z in [0.234, 1.457]:
+            box(0, 2.33, z, 2.287, 0.031, 0.006, brass)
+        with item("map"):
+            painting(0, 2.304, 1.727, 1.067, "chart")
+        ledgers(-0.864, 2.588, 1.52, 3, 0.96)
+        ledgers(-0.556, 2.575, 1.52, 2, 0.87)
+        for j in range(4):
+            with group((0.614, 2.547, 1.563 + 0.079 * j), rot=(0, 0, R(-0.08, 0.08))):
+                roll(0, 0, 0, 0.496, 0.036)
 
 
 def roll(x, y, z, w, r):
@@ -276,7 +278,8 @@ def dispatch_case():
 def west():
     with group(rot=(0, 0, pi / 2)):
         with item("cabinet"):
-            catalog()
+            with group((0, WALL, 0)):
+                catalog()
         with item("parcels"), group((-2.253, 2.747, 0)):
             parcels()
         with item("west-case"):

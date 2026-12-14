@@ -108,7 +108,8 @@ def clues():
             box(0, -0.116, 0.48, 0.016, 0.057, 0.013, aged)
     with group(rot=(0, 0, pi)):
         with item("office-door"):
-            hall.office_door()
+            with group((0, hall.WALL, 0)):
+                hall.office_door()
             for z in [0.656, 1.763]:
                 trim(0, 3.136, z, 0.961, 0.866, 0.046, 0.037, ebony)
                 trim(0, 3.158, z, 0.896, 0.812, 0.008, 0.014, brass)

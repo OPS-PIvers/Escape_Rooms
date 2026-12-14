@@ -19,6 +19,7 @@ For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It in
   - `assets/js/kit/craft.js` holds the canvas and geometry helpers for live props.
   - `assets/js/archiveModel.js::loadSet` loads any room's `.bin`.
 - **New prop:** build it at the origin, add it to the room's `catalog.py`, re-run `art/kit/contact_sheet.py` and add a row to the catalog.
+- **Checks:** `node verify_starter.cjs` (with `node server.js` running) loads the starter room and its offline file. For Night Shift, run the `verify_archive*` scripts.
 - **Changing Night Shift's set:** the re-export must stay byte-identical to `assets/archive/office.bin` unless you mean to change the set.
 
 ## Architecture

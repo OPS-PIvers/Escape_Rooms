@@ -43,6 +43,10 @@ Export and contact sheet:
 
 `--quality` sets the baking samples, from 1 to 64. Use 8 while working and 24 for the final export. A Night Shift export takes about 45 s.
 
+## Browser page and offline file
+
+`starter.html` and `assets/js/starter.js` show the minimum: `loadSet(scene, software, anisotropy, { set: "assets/<room>/room.bin" })`, a camera and a render loop. `assets/js/archivePack.js::packRoom` turns such a page into one HTML file that opens from disk with no network. `verify_starter.cjs` checks both for the starter (run `node server.js` first).
+
 ## Export rules
 
 `rules.Rules` holds the defaults. Override any of these in `stage.py`:
