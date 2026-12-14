@@ -143,9 +143,25 @@ export function makeCase(seed,edition=3) {
   return {...witness(random(seed^0xd0492961)),...cassette(seed,edition,cause),batch,inverted,mix,target,board,tide,level,trim,schedule,freq,col,row,chart,sector,pulse,cause,filter,shift,focus:2+rand(7)};
 }
 
+// One north/south neighbour and one east/west neighbour are always in
+// bounds. The caller names two alternatives, and the recorder picks one.
+export function mooringPlan(c){
+  const col=c.col,row=c.row;
+  const dy=row===0?1:row===2?-1:c.inverted?-1:1;
+  const dx=col===0?1:col===2?-1:c.batch%2?-1:1;
+  const vertical={name:dy<0?"north":"south",sector:c.chart[(row+dy)*3+col]};
+  const across={name:dx<0?"west":"east",sector:c.chart[row*3+col+dx]};
+  return c.filter===1?[vertical,across]:[across,vertical];
+}
+export function safeBerth(c,s){
+  const index=s.caller===0?c.tide:1-c.level%2;
+  return mooringPlan(c)[index].sector;
+}
+
 export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
   return {
     seed, edition:3, frame:0, proof:-1, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
+    request:null,statement:false,mooring:-1,secured:false,
     lamp:true,scans:[],wheels:[1,1,1],locker:false,reel:false,played:false,attach:false,
     seen:[], notes:"", hints:{}, muted:false, reduced:false, torch:false, crouch:false,
     mix:[0,0,0], matched:false, focus:0, read:false, drawer:-1, glass:false, fitted:false,
@@ -163,6 +179,13 @@ export function restore(raw) {
     s.edition??=1;
     if(![1,2,3].includes(s.edition))return null;
     s.plot??=-1;
+    s.request??=null;
+    s.statement??=false;
+    s.mooring??=-1;
+    s.secured??=false;
+    if(![null,"berth","witness"].includes(s.request)||!Number.isInteger(s.mooring)||s.mooring< -1||s.mooring>8)return null;
+    if(s.request&&s.caller===null||s.statement&&(s.request!=="witness"||s.finding===null))return null;
+    if(s.secured&&(s.request!=="berth"||s.mooring!==safeBerth(makeCase(s.seed,s.edition),s)))return null;
     s.frame??=0;
     s.proof??=s.developed&&s.edition<3?1:-1;
     if(![0,1,2].includes(s.frame)||![-1,0,1,2].includes(s.proof))return null;
@@ -230,6 +253,7 @@ export function hints(c,s){
     radio:["Check the tide recorder under the window and the paper by the radio.","Read the last mark and its direction. Use that row of the band plan and add the signed correction.",`Dial ${c.freq} on the receiver, then latch either line.`],
     telescope:["Use the telescope at the window. Plot the two bearings from the radio on the chart beside it first.","Set the column by the landmark at the top of the square and the row by the rock at its left. Log the mast flashes.",`Set the telescope to ${landmarks[c.col]} and ${marks[c.row]}. Log the sighting, then read both rows together.`],
     signal:["The chart hangs beside the receiver. In Projection, the bell is a fallback if you can’t send a light.","Use the caller’s two bearings to locate one chart square. Answer the flashes in reverse order. You can investigate the film before sending.",`Select ${sectorName(c.sector)} and send ${rhythm(reply(c))}. A dot is short, a bar is long.`],
+    berth:["Ask the caller about a sheltered berth. Work from Moth’s square, not the centre of the chart.","Check the last tide reading. Nell uses flood or ebb. Iona uses odd or even feet. Go one square in the direction she gives.",`Use ${sectorName(safeBerth(c,s))} on the fog bell set. This is a mooring, not the beam sector.`],
     locker:["Turn the little picture on the middle locker. Read the hidden slip.","Use all three filters at the rack of seven tubes. Classify each percentage above or below 50 and compare each row to a dial.",`Set the middle locker to ${c.lock.join(" · ")}. Collect the reel, play it beside the radio, then attach it at the wire.`],
     film:["Look below the clipboard on the central island.","Pull EXPOSURES, collect the film and load it in the bright viewer. Match the edge marks and the filter on the leader.",`Use ${spectrum[c.filter]} at offset ${c.shift}. Clip frame ${"ABC"[c.order.indexOf(1)]} at 17:42. Compare its mark with the service sheet near Photometry before filing by wire.`],
     outside:["The far door in Projection has released.","Follow the yellow lines through the second steel door.","Walk outside and pull the ring on the rail to take the watch."],
@@ -238,8 +262,9 @@ export function hints(c,s){
 
 export function ending(c,s){
   if(!s.signal)return null;
-  if(s.signal==="bell")return 0;
+  if(s.signal==="bell")return s.secured?7:0;
   if(s.finding===null)return 1;
   if(s.finding!==c.cause)return 2;
-  return s.played&&s.attach?6:3+c.cause;
+  if(s.played&&s.attach)return 6;
+  return s.statement&&s.request==="witness"?8:3+c.cause;
 }

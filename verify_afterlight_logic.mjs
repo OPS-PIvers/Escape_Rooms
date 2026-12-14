@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime,frameMarks,validEvidence} from "./assets/js/afterlight/case.js";
+import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime,frameMarks,validEvidence,safeBerth,mooringPlan} from "./assets/js/afterlight/case.js";
 
 assert.equal(watchTime(newWatch(1)),"17:50");
 assert.equal(watchTime({elapsed:600}),"18:00");
@@ -34,9 +34,27 @@ for(let seed=0;seed<4096;seed++){
   const recovered=c.swatches.map(pattern=>1+c.reads.findIndex(row=>row.every((v,j)=>(v>=50?"H":"L")===pattern[j])));
   assert.deepEqual(recovered,c.lock);
   results.add(ending(c,{...s,signal:"beam",finding:c.cause,played:true,attach:true}));
+  for(const caller of [0,1]){
+    const plans=mooringPlan(c);
+    const target=safeBerth(c,{caller});
+    const pos=c.chart.indexOf(target);
+    assert.notEqual(plans[0].sector,plans[1].sector);
+    assert.equal(Math.abs(pos%3-c.col)+Math.abs(Math.floor(pos/3)-c.row),1);
+    assert.equal(target,plans[caller===0?c.tide:c.level%2===0?1:0].sector);
+    const sheltered={...s,caller,request:"berth",mooring:target,secured:true,signal:"bell"};
+    assert.equal(ending(c,sheltered),7);
+    assert.deepEqual(restore(JSON.stringify(sheltered)),sheltered);
+    assert.equal(restore(JSON.stringify({...sheltered,mooring:c.sector})),null);
+    results.add(ending(c,sheltered));
+    const signed={...s,caller,request:"witness",statement:true,finding:c.cause,signal:"beam"};
+    assert.equal(ending(c,signed),8);
+    assert.equal(ending(c,{...signed,played:true,attach:true}),6);
+    assert.equal(ending(c,{...signed,finding:(c.cause+1)%3}),2);
+    results.add(ending(c,signed));
+  }
   boards.set(JSON.stringify(c.board),c.board);
 }
-assert.deepEqual([...results].sort(),[0,1,2,3,4,5,6]);
+assert.deepEqual([...results].sort(),[0,1,2,3,4,5,6,7,8]);
 assert.ok(boards.size>500);
 for(const board of boards.values()){
   const solutions=[];
@@ -47,7 +65,7 @@ for(const board of boards.values()){
   assert.deepEqual(solutions,[boardAnswer(board)]);
 }
 for(const raw of [null,"{","[]",'{"seed":2}'])assert.equal(restore(raw),null);
-console.log(`4,096 watches • ${boards.size} uniquely solvable boards • 7 outcomes`);
+console.log(`4,096 watches • ${boards.size} uniquely solvable boards • 9 outcomes`);
 
 import {partial,task,hints} from "./assets/js/afterlight/case.js";
 for(let seed=0;seed<2048;seed++){

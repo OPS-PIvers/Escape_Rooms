@@ -3,13 +3,16 @@
 import {createRequire} from "node:module";
 import assert from "node:assert/strict";
 import {mkdirSync,existsSync} from "node:fs";
-import {newWatch,boardAnswer,makeCase,reply,key,letters,ending} from "./assets/js/afterlight/case.js";
+import {newWatch,boardAnswer,makeCase,reply,key,letters,ending,safeBerth} from "./assets/js/afterlight/case.js";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=process.env.AFTERLIGHT_URL||"http://127.0.0.1:3000/science_lab.html";
 const output=process.env.AFTERLIGHT_SHOTS;
 if(output)mkdirSync(output,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(existsSync("/usr/bin/chromium")?"/usr/bin/chromium":undefined),args:["--enable-unsafe-swiftshader"]});
 async function play(touch,seed){
+  const path=process.env.AFTERLIGHT_ROUTE||(touch?"berth":"master");
+  const request=path==="berth"?"berth":path==="witness"?"witness":null;
+  const tow=path==="berth"||path==="tow";
   const viewport=touch?{width:390,height:844}:{width:960,height:614};
   const p=await browser.newPage({viewport,reducedMotion:"reduce",isMobile:touch,hasTouch:touch});
   p.setDefaultTimeout(15000);
@@ -110,7 +113,7 @@ async function play(touch,seed){
     await inspect(0,.75,.017);
     assert.ok((await state()).tray);
     await inspect(0,.687,.24,"Control film");await close();
-    if(!touch){
+    if(!touch||!tow){
       await inspect(-.082,1.106,-.76,"Witness tubes");
       for(let j=0;j<3;j++)await btn("scan:"+j);
       await shot("spectra");await close();
@@ -134,13 +137,20 @@ async function play(touch,seed){
     await walk(-2.05,-.32);
     await inspect(-3.235,.917,-.68,"Band plan");await close();
     await inspect(-3.14,1.256,-.083,"Coastal receiver");
-    await set("dial",c.freq);await btn(touch?"call:1":"call:0");await shot("call");await close();
+    await set("dial",c.freq);await btn(touch?"call:1":"call:0");await shot("call");
+    if(request){
+      await btn("ask:"+request);await panel("Use the reserve cell?");
+      await btn("returnRadio");assert.equal((await state()).request,null);
+      await btn("ask:"+request);await btn("request:"+request);assert.equal((await state()).request,request);
+      await shot("last-message");
+    }
+    await close();
     await walk(-2.12,1.42);
     await inspect(-3.59,1.68,1.77,"Pilot chart");await btn("plot:"+((c.row*3+c.col+1)%9));
     await btn("unpin");assert.equal((await state()).plot,-1);
     await btn("plot:"+(c.row*3+c.col));assert.equal((await state()).plot,c.row*3+c.col);
     await shot("chart");await close();
-    if(!touch){
+    if(!touch||!tow){
       await inspect(-2.108,1.472,2.722,"Staff lockers");await btn("photo");
       await panel("Locker photograph");await close();
       await inspect(-2.108,1.472,2.722,"Staff lockers");
@@ -183,9 +193,18 @@ async function play(touch,seed){
     await shot("film");await close();
     assert.ok((await state()).developed);
     await walk(.52,5.85);
-    await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:"+c.cause);if(!touch)await btn("attach");await close();
-    if(touch){
-      await walk(-.31,6.21);await inspect(-1.425,1.467,6.89,"Call the tow?");
+    await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:"+c.cause);
+    if(path==="master")await btn("attach");
+    if(request==="witness")await btn("statement");
+    await close();
+    if(tow){
+      await walk(-.31,6.21);await inspect(-1.425,1.467,6.89,request?"Find a winter mooring":"Call the tow?");
+      if(request){
+        const berth=safeBerth(c,await state());
+        await btn("berth:"+c.sector);await btn("secure");assert.ok(!(await state()).secured);
+        await btn("berth:"+berth);await shot("berth");await btn("secure");
+        assert.ok((await state()).secured);await panel("Call the tow?");
+      }
       await btn("send:bell");
     }else{
       await walk(.023,5.388);
@@ -198,7 +217,7 @@ async function play(touch,seed){
     await walk(0,8.53);await tick(205);await shot("outside");
     await inspect(0,1.079,9.87,"Take the watch");
     await btn("finish");assert.ok((await state()).ended);
-    assert.equal(ending(c,await state()),touch?0:6);
+    assert.equal(ending(c,await state()),{master:6,witness:8,berth:7,tow:0}[path]);
     await shot("end");await hit(p.locator('dialog [data-act="new"]'));
     await p.waitForSelector("#start:enabled");
     assert.notEqual((await state()).seed,seed);
@@ -210,6 +229,6 @@ async function play(touch,seed){
   }finally{await p.close()}
 }
 try{
-  if(process.env.AFTERLIGHT_TEST!=="touch")await play(false,1);
-  if(process.env.AFTERLIGHT_TEST!=="desktop")await play(true,2);
+  if(process.env.AFTERLIGHT_TEST!=="touch")await play(false,Number(process.env.AFTERLIGHT_SEED||1));
+  if(process.env.AFTERLIGHT_TEST!=="desktop")await play(true,Number(process.env.AFTERLIGHT_SEED||2));
 }finally{await browser.close()}

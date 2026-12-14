@@ -12,11 +12,11 @@ Enter [Afterlight](http://127.0.0.1:3000/science_lab.html) in a recent WebGL 2 b
 
 Walk with WASD or the arrow keys. Drag to look, use M for mouse look, or turn with left and right and tilt with Page Up and Page Down. Click a nearby object or aim and press E or Space. Shift hurries, C crouches, Z zooms, F toggles the torch, and Home levels the view. On a phone, move with the left pad, swipe to look and tap an object or the ◎ button.
 
-J opens your field book, with notes, copies of evidence and three tiers of optional hints per lead. Esc closes an instrument or pauses the watch. Pause also offers reduced motion and a fresh watch. Your current watch saves to this browser where storage is available. A new watch changes the evidence, glass, tide, instrument settings and location of the boat. The watch clock measures time without a forced loss. There are seven endings.
+J opens your field book, with notes, copies of evidence and three tiers of optional hints per lead. Esc closes an instrument or pauses the watch. Pause also offers reduced motion and a fresh watch. Your current watch saves to this browser where storage is available. A new watch changes the evidence, glass, tide, instrument settings and location of the boat. The watch clock measures time without a forced loss. There are nine endings. The radio can hold one caller and one follow-up. A statement and a sheltered berth lead to different possibilities.
 
 ### Tests and offline build
 
-Run the first two checks with Node 22.7 or later. The browser walks need Playwright, Chromium and the server above. Set CHROMIUM_PATH to use your own browser executable. AFTERLIGHT_TEST=desktop or AFTERLIGHT_TEST=touch selects one walk. AFTERLIGHT_SHOTS sets a directory for screenshots.
+Run the first two checks with Node 22.7 or later. The browser walks need Playwright, Chromium and the server above. Set CHROMIUM_PATH to use your own browser executable. AFTERLIGHT_TEST=desktop or AFTERLIGHT_TEST=touch selects one walk. AFTERLIGHT_SHOTS sets a directory for screenshots. AFTERLIGHT_ROUTE selects master, witness, tow or berth for a single walk. AFTERLIGHT_SEED fixes the case number.
 
 ```sh
 node verify_afterlight_logic.mjs

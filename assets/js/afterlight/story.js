@@ -1,3 +1,4 @@
+import {addendum} from "./rescue.js";
 import {note} from "./letter.js";
 import {watchTime,bearing,causes,letters,ending} from "./case.js";
 import {signals,paper,quote,button,row} from "./instruments.js";
@@ -46,15 +47,15 @@ export const descriptions={
   wirebase:()=>"<p>The wire runs straight to the harbour office. Vale cannot edit a sheet once it leaves the machine.</p>",
 };
 
-export function call(c,s){
+export function call(c,s,interactive=false){
   const nell=s.caller===0;
   return quote(nell?"“You answered.” A breath. “I had a whole speech for you. I can’t remember a word of it.”":"“I’ve had my foot on the shutter since that first bad flash. Before you ask, no, I can’t do another winter.”")+
     quote(bearing(c,s.caller))+signals(c,s)+
     quote(nell?"“Watch my mast through the big scope for the missing beats. Send them back, last one first. I need to know that light is yours.”":"“Fill the gaps from her mast lamp. Reply in reverse. If your light fails, ring the bell. They’ll tow the people. They won’t tow the boat.”")+
-    row(button("listen","Hear flashes again"));
+    (interactive?row(button("listen","Hear flashes again")):"")+addendum(c,s,interactive);
 }
 
-const endings=[
+export const endings=[
   ["The long tow","A harbour launch answers the bell. All three come over the side one by one. The towline parts where it rubs against the stone. At low water you find Moth’s painted name in a pool, still joined to the little brass cleat."],
   ["A private light","Moth slips into harbour with three people on deck. The harbour clerk writes WEATHER across the blank report. By Monday, Vale is ordering another light to the same specification. Nell asks you for the negative. You have to decide whether you can trust each other with it."],
   ["The wrong name","The three arrive safely. Your report arrives first. By the time the next test fails, a fitter has lost a week’s wages dismantling the wrong part. The harbour clerk sends you the film in a plain envelope. On it, one word in pencil. Again."],
@@ -62,16 +63,19 @@ const endings=[
   ["Point down","Moth answers your flashes and makes the channel. Nell gives up her fitter’s ticket at the hearing. She says the upper bracket had seized and she turned the mount to buy the keepers a tide. You sit beside her for the whole of it."],
   ["On the public record","Moth comes in on the last of your light. A clerk pins the strip to the public board before Vale reaches the harbour. The bridge on the test contacts is unmistakable. Two keepers go back to work on Monday. This time the trial has witnesses."],
   ["Both sides of the tape","Moth ties up at the stone steps. In the harbour office, the clerk threads your reel. Neither of you moves when it ends. Then Nell rewinds it and puts a pencil through the hub, the way you used to do on long crossings. “We could have asked each other,” she says."],
+  ["The winter mooring","The launch takes all three aboard. At dawn you and Nell walk down to the sheltered buoy. Moth is there, stern towards the wind. A tin mug is still wedged in the scuppers. Nell empties the rain out of it and asks whether you take milk."],
+  ["A watch of two","The crew make harbour under your light. At the hearing the clerk plays the statement twice. On Monday, two scratched brass nameplates reappear beside the tower door. When the new trial begins, one keeper watches the sea while the other watches the machine."],
 ];
 export function epilogue(c,s){
   const id=ending(c,s), [title,story]=endings[id];
-  const wire=id===0&&s.finding!==null?(s.finding===c.cause?"The inquiry upholds your finding.":"The inquiry rejects your finding."):"";
-  const letter=id===6?"There’s a space beside my name on the new crossing book. I’ve left it blank until you can sign it yourself. No more messages through other people.":s.caller===0?"I heard you on the set and for a second we were back in the kitchen, fighting over the dial. Bring your coat on Sunday. We’re going for a walk.":"Iona told me you stayed on the line with her. She was frightened and she’ll never say so. Thank you for doing that.";
-  const detail=id===6?["All seven lenses go back to the works. You sign the recall together.","Nell testifies about the inverted mount. You testify about the pressure to sail. Her ticket is suspended for a month, then restored.","The trial circuit is sealed for the inquiry. Two keepers are reinstated."][c.cause]:s.attach?"The master is heard at the inquiry.":"";
+  const wire=s.signal==="bell"&&s.finding!==null?(s.finding===c.cause?"The inquiry upholds your finding.":"The inquiry rejects your finding."):"";
+  const letter=id===7?"I’d already said goodbye to her. Next time you can put the kettle on and I’ll do the sums.":id===8?"The keepers left something at your door. Careful lifting it. That’s a great many jars of marmalade.":id===6?"There’s a space beside my name on the new crossing book. I’ve left it blank until you can sign it yourself. No more messages through other people.":s.caller===0?"I heard you on the set and for a second we were back in the kitchen, fighting over the dial. Bring your coat on Sunday. We’re going for a walk.":"Iona told me you stayed on the line with her. She was frightened and she’ll never say so. Thank you for doing that.";
+  const detail=id===6||id===8?["All seven lenses go back to the works. You sign the recall together.","Nell testifies about the inverted mount. You testify about the pressure to sail. Her ticket is suspended for a month, then restored.","The trial circuit is sealed for the inquiry. Two keepers are reinstated."][c.cause]:s.attach?"The master is heard at the inquiry.":"";
   const secret=s.seen.includes("keepsake")?"You can still do the sums. I’ll stand up front and point.":"I’ve left a key under the blue pot.";
-  return [title,`<p>${story} ${wire} ${detail}</p>`+
+  const voice=s.statement?(s.caller===0?"Nell":"Iona")+" comes in person to sign the transcript.":"";
+  return [title,`<p>${story}</p>`+([wire,detail,voice].filter(Boolean).length?`<p>${wire} ${detail} ${voice}</p>`:"")+
     paper("Postmarked Stornoway • 24 November",`<p class="hand">Kit,<br>${letter} ${secret}<br>— Nell</p>`)+
     (s.seen.includes("tape")?"<aside>The two keepers request a copy of your original recorded objection. You make them one each.</aside>":"")+
-    `<div class="line micro">Ending ${id+1} of 7 · ${s.signal==="bell"?"Recall":"Pilot beam"}</div>
+    `<div class="line micro">Ending ${id+1} of ${endings.length} · ${s.signal==="bell"?"Recall":"Pilot beam"}</div>
     <aside>${s.finding===null?"No report":causes[s.finding]} · ${s.caller===0?"Moth":"Tower"} line · ${Math.floor(s.elapsed/60)} min on watch · ${Object.values(s.hints).reduce((n,v)=>v+n,0)} hints</aside>`];
 }

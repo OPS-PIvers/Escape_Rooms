@@ -12,7 +12,7 @@ export function readings(c,s){
     <aside>H · 50% or higher &nbsp; / &nbsp; L · below 50%</aside>`;
 }
 export function photometer(c,s){
-  return `<p>One retained sample from every pour. The pigments look alike in daylight. Measure how much light passes through them.</p>
+  return `<p>One retained sample from every pour. A tint alone cannot identify a pour. Measure how much light passes through each sample.</p>
     <div class="instrument"><div class="inst-label">Transmission · choose a filter</div>
     ${row(...spectrum.map((n,i)=>button("scan:"+i,n,"",`aria-pressed="${s.scans.at(-1)===i}"`)))}
     ${readings(c,s)}</div>`+(s.seen.includes("keepsake")?photo(c):"<aside>Two initials scratched into the base. K.R. The same letters are on a locker by Projection.</aside>");
@@ -29,7 +29,7 @@ export function safe(c,s){
 }
 
 export function master(s){
-  if(!s.played)return "<p>The leader on the reel from the locker is still intact. Someone wrote <i>before 17:31</i> on the flange.</p>"+primary("play","Thread the master reel");
+  if(!s.played)return "<p>The leader on the reel from the locker is still intact. The date on the flange is 17 November 1976. Two years ago today.</p>"+primary("play","Thread the master reel");
   return `<div class="micro">Master · two years earlier</div>`+
     quote("Nell. “Kit says the automatic light needs a second pair of eyes. I won’t sail without them.”")+
     quote("Vale. “Your sister signed the redundancy order herself. Ask her.”")+
