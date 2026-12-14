@@ -28,7 +28,7 @@ for(const id of ["brief","schedule","service","index","chart","tide"]){
   for(const obj of model.meshes.filter(m=>m.name===id))box.expandByObject(obj,true);
   assert.ok(box.distanceToPoint(page.position)<.019,id+" print displaced");
 }
-const sea=soundings(scene,model.harbour,c);
+const sea=soundings(scene,model,c);
 let total=0;
 function check(){
   scene.updateMatrixWorld();
@@ -54,5 +54,21 @@ move(player,gear.motion,0,7);
 assert.ok(player.z>9&&player.z<10);
 sea(s,1,true);check();
 s.signal="bell";sea(s,3,true);check();
-assert.ok(total>600);
+// Count actual geometry rather than separate draw calls. The two cutters
+// share one set of detailed hull/rig meshes in place of hundreds of primitives.
+const count=meshes=>meshes.reduce((n,m)=>n+m.geometry.getAttribute("position").count,0);
+const ship=model.meshes.filter(o=>o.name.startsWith("boat-"));
+assert.equal(ship.length,4);
+assert.ok(count(ship)>25000);
+assert.ok(count(model.meshes)>500000);
+scene.updateMatrixWorld();
+const hull=scene.getObjectByName("boat-hull");
+const keel=new T.Box3().setFromObject(hull);
+assert.ok(keel.min.y < -1.68 && keel.max.y > -1.68);
+assert.ok(keel.min.x > -8 && keel.max.x < -1);
+assert.ok(scene.getObjectByName("boat-rescue").visible);
+assert.ok(!scene.getObjectByName("boat-packet").visible);
+sea(s,1.7,true);check();
+s.signal="beam";sea(s,2.7,true);check();
+assert.ok(scene.getObjectByName("boat-packet").visible);
 console.log(total,"geometry checks across closed, beam and tow states. Both storm bolts stop and release the player.");

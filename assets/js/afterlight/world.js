@@ -1,3 +1,4 @@
+import {shipParts} from "./boats.js";
 import {glazing} from "./glazing.js";
 import * as T from "../../vendor/three.module.min.js";
 import {soundings} from "./soundings.js";
@@ -106,17 +107,17 @@ export async function world(canvas,c) {
   camera.rotation.order="YXZ";
   const probes="assets/afterlight/env";
   const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate"], lighting:finish,
+    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate",...shipParts], lighting:finish,
     uniforms:{relayReflection:{value:null}},
   }),loadProbe(probes,"relay-")]);
   set.uniforms.relayReflection.value=relay;
   const {uniforms:rain,spray} = storm(scene, set.harbour);
   const movingGlass=glazing(set);
-  const marine=soundings(scene,set.harbour,c);
+  const marine=soundings(scene,set,c);
   await document.fonts?.load("61px Note").catch(()=>{});
   const device=apparatus(scene,set.parts,c);
   const ray=new T.Raycaster();
-  const targets=[...set.meshes,...device.rayTargets];
+  const targets=[...set.meshes.filter(m=>!shipParts.includes(m.name)),...device.rayTargets];
   ray.far=4.5;
   function hit(x=0,y=0){
     camera.updateMatrixWorld();

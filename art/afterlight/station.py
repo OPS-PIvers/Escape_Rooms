@@ -168,3 +168,6 @@ def build():
     walls()
     shell()
     island()
+    from launch import launch
+    with group((64,0,0)):
+        launch()

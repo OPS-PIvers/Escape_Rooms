@@ -28,10 +28,12 @@ class StationRules(Rules):
         return not name.startswith("mov-")
 
     def density(self, name):
+        if name.startswith("boat-"):
+            return 22
         return 124 if name == "desk" else 39 if name == "architecture" else 61
 
     def casts_shadow(self, name):
-        return name != "borosilicate" and not name.startswith("mov-")
+        return name not in {"borosilicate","boat-packet","boat-rescue"} and not name.startswith("mov-")
 
     def touch_up(self, name, verts, light, materials):
         if name.startswith("mov-"):
