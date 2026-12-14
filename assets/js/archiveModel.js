@@ -68,6 +68,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*pos;
 }`;
 const surfaceFragment = `
+uniform sampler2D woodDetail;
 uniform sampler2D patterns;
 uniform sampler2D atlas;
 uniform sampler2D harbour;
@@ -114,6 +115,27 @@ float resolve(float l,float footprint){
   return 1.-smoothstep(.2*l,.7*l,footprint*.6);
 }
 
+#if __VERSION__>=300
+// Nine bilinear taps that add up to a 4x4 Catmull-Rom filter.
+vec3 sharpSample(vec2 uv,vec2 size){
+  vec2 p=uv*size-.5,i=floor(p)+.5,f=fract(p);
+  vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f);
+  vec2 w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f);
+  vec2 w12=w1+w2,o12=w2/w12;
+  vec2 t0=(i-1.)/size,t3=(i+2.)/size,t12=(i+o12)/size;
+  vec3 c=vec3(0.);
+  c+=textureLod(patterns,vec2(t0.x,t0.y),0.).rgb*w0.x*w0.y;
+  c+=textureLod(patterns,vec2(t12.x,t0.y),0.).rgb*w12.x*w0.y;
+  c+=textureLod(patterns,vec2(t3.x,t0.y),0.).rgb*w3.x*w0.y;
+  c+=textureLod(patterns,vec2(t0.x,t12.y),0.).rgb*w0.x*w12.y;
+  c+=textureLod(patterns,vec2(t12.x,t12.y),0.).rgb*w12.x*w12.y;
+  c+=textureLod(patterns,vec2(t3.x,t12.y),0.).rgb*w3.x*w12.y;
+  c+=textureLod(patterns,vec2(t0.x,t3.y),0.).rgb*w0.x*w3.y;
+  c+=textureLod(patterns,vec2(t12.x,t3.y),0.).rgb*w12.x*w3.y;
+  c+=textureLod(patterns,vec2(t3.x,t3.y),0.).rgb*w3.x*w3.y;
+  return clamp(c,0.,1.);
+}
+#endif
 // Very small highlights from the window and the sconces. The shadowed
 // irradiance of the 60 lights is already in the atlas or vertex stream.
 vec3 reflection(vec3 r,float gloss){
@@ -195,13 +217,70 @@ void main(){
   float poreDetail=1.-smoothstep(.1,.3,max(gw.x,gw.y));
   float height=0.;
   float before=rough;
+  #if __VERSION__>=300
+  // The printed swatches hold a few hundred texels per metre. Up close,
+  // rebuild the detail that bilinear magnification smears away.
+  if(kind>.5&&kind<2.5){
+    vec2 size=vec2(textureSize(patterns,0));
+    vec2 t=coords.xy*size;
+    vec2 tw=fwidth(t);
+    float texelPx=max(tw.x,tw.y);
+    // Catmull-Rom instead of bilinear: edges in the grain, the chart's
+    // linework and the rug's design stay sharp without a texel grid.
+    float magnified=1.-smoothstep(.45,1.,texelPx);
+    if(magnified>0.){
+      vec3 crisp=sharpSample(coords.xy,size);
+      if(family==5){
+        // Knots sit in staggered rows, one per texel of the design: shade
+        // each as a soft tuft so the pile reads as wool, not as squares.
+        vec2 k=t;
+        k.x+=.5*mod(floor(k.y),2.);
+        vec2 f=fract(k)-.5;
+        float dome=1.-smoothstep(.1,.36,dot(f*vec2(1.,1.35),f*vec2(1.,1.35)));
+        float jitter=hash3(vec3(floor(k),4.))-.5;
+        crisp*=(.9+.13*dome)*(1.+.08*jitter);
+        height+=.00025*dome*magnified;
+      }
+      albedo=mix(albedo,paint.rgb*crisp,magnified);
+    }
+  }
+  #endif
   if(family==1){
+    // Fine figure from a 2K photograph of real veneer (ambientCG Wood051,
+    // CC0), kept as a ratio to its own blur so it adds grain lines and
+    // pores to the swatch's figure without changing its colour. Four
+    // times the swatch's texel density; its mipmaps average to 1.
+    vec2 veneer=(coords.xy-vec2(.506,.006))*vec2(4.1,2.05);
+    float fineGrain=texture2D(woodDetail,veneer).r*2.;
+    // Thin mouldings seen edge-on squeeze many fibres into a pixel: let
+    // the detail go before it turns to speckle.
+    vec2 vw=fwidth(veneer*2048.);
+    float veneerDetail=(1.-smoothstep(1.,3.,max(vw.x,vw.y)))*smoothstep(.18,.5,dot(n,v));
+    fineGrain=mix(1.,fineGrain,veneerDetail);
+    albedo*=mix(1.,fineGrain,.48);
+    height+=.00003*(fineGrain-1.);
+    rough+=.06*(1.-fineGrain);
     // Open pores and rays follow the grain of the swatch (along u).
     float pore=smoothstep(.6,.86,noise3(vec3(g,0.)))*poreDetail;
     float ray=noise3(vec3(g*vec2(.08,.3),3.1));
     albedo*=1.-.28*pore-.05*poreDetail*(ray-.5);
+    // Fibre: long, thin, slightly wavy lines along the grain at a few
+    // tenths of a millimetre, denser where the figure is dark, so the
+    // veneer stays sharp when the swatch itself runs out of texels.
+    vec2 fg=coords.xy*vec2(300.,6000.);
+    vec2 fgw=fwidth(fg);
+    float lineDetail=1.-smoothstep(.15,.45,max(fgw.x,fgw.y));
+    if(lineDetail>0.){
+      float wave=fg.y+1.6*noise3(vec3(fg.x*.35,fg.y*.04,5.));
+      float r1=1.-abs(2.*noise3(vec3(fg.x*.5,wave,9.))-1.);
+      float r2=1.-abs(2.*noise3(vec3(fg.x*.9,wave*1.9,2.))-1.);
+      float dark=1.-smoothstep(.15,.6,dot(albedo,vec3(.4,.4,.2))/max(.05,dot(paint.rgb,vec3(.4,.4,.2))));
+      float fibre=(pow(r1,7.)*(.55+.6*dark)+.5*pow(r2,9.))*lineDetail;
+      albedo*=1.-.3*clamp(fibre,0.,1.);
+      height-=.000015*fibre;
+    }
     rough+=.16*pore+.09*(noise3(local*11.)-.5);
-    height=-.00002*pore;
+    height-=.00002*pore;
   }else if(family==2){
     // Pebbled hide with a few softer creases.
     float a=noise3(local*1100.),b=noise3(local*2600.+7.);
@@ -232,7 +311,7 @@ void main(){
     float b=noise3(local*260.)*resolve(.0038,footprint);
     albedo*=.84+.22*a+.14*(b-.5);
     rough=min(1.,rough+.1);
-    height=.000025*a;
+    height+=.000025*a;
   }else if(family==6){
     // Handled metal: tarnish, fine brushing and the odd scratch.
     float tarnish=noise3(local*32.);
@@ -440,7 +519,7 @@ function grainOf([name, , , , kind, , metal]) {
 
 export async function loadSet(scene, software = false, anisotropy = 4) {
   const loader = new T.TextureLoader();
-  const [{ data, take }, patterns, harbour, probe, dawn] = await Promise.all([
+  const [{ data, take }, patterns, harbour, probe, dawn, veneer] = await Promise.all([
     decodeSet(),
     loader.loadAsync(asset("assets/archive/materials.webp")),
     loader.loadAsync(asset("assets/archive/thames.webp")),
@@ -450,7 +529,10 @@ export async function loadSet(scene, software = false, anisotropy = 4) {
       ),
     ),
     loader.loadAsync(asset("assets/archive/dawn.webp")),
+    loader.loadAsync(asset("assets/archive/wood_detail.webp")),
   ]);
+  veneer.wrapS = veneer.wrapT = T.RepeatWrapping;
+  veneer.anisotropy = software ? 1 : anisotropy;
   data.grains = data.palette.map(grainOf);
   dawn.colorSpace = T.SRGBColorSpace;
   dawn.wrapS = T.MirroredRepeatWrapping;
@@ -464,6 +546,7 @@ export async function loadSet(scene, software = false, anisotropy = 4) {
     dawn: { value: dawn },
     lanterns: { value: Array.from({ length: 4 }, () => new T.Color(0)) },
     patterns: { value: patterns },
+    woodDetail: { value: veneer },
     harbour: { value: harbour },
     atlas: { value: null },
     lamp: { value: 1 },
