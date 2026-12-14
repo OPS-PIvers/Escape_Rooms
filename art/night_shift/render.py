@@ -8,10 +8,11 @@ import argparse
 from math import cos, pi, radians, sin
 from pathlib import Path
 
+import stage  # noqa: F401  (adds art/kit to the path and the room settings)
 import bpy
 from mathutils import Vector
-from playable import build
 from room import EYE, trim
+from stage import build
 from studio import (
     aged,
     ball,

@@ -1,0 +1,42 @@
+"""Default export rules. A room's stage.py can subclass Rules and set RULES."""
+
+import numpy as np
+
+
+class Rules:
+    """Per-room export rules. A room's stage.py may subclass and set RULES."""
+
+    # Materials with these names get a fixed shader kind (see archiveModel.js).
+    kinds = {"Art": 2}
+    # Emissive materials default to kind 4; these names get their own kind.
+    emissive = {}
+    # Lights inside these items switch with the desk-lamp uniform.
+    switched = {"lamp"}
+    # Materials left out of the export entirely.
+    skipped = {"Glazing"}
+    # Pieces split into 2.5 m zones for frustum culling.
+    zoned = {"building"}
+
+    def in_preview(self, obj, name, p):
+        """Whether a part is drawn while moving on slow devices."""
+        size = np.sort(np.ptp(p, axis=0))
+        return size[-1] > 0.057 or (size[1] > 0.03 and size[0] > 0.017)
+
+    def charted(self, name, mat):
+        """Whether large flat quads of this piece get light-atlas charts."""
+        return True
+
+    def density(self, name):
+        """Light-chart texels per metre."""
+        return 61
+
+    def casts_shadow(self, name):
+        """Pieces that move aside during play can be left out as occluders."""
+        return True
+
+    def probes(self, name, points):
+        """Move light samples, e.g. to light a drawer where it opens to."""
+        return points
+
+    def touch_up(self, name, verts, light, materials):
+        """Adjust baked vertex light in place after tracing."""

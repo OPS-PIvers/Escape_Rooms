@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Starter Study</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #100d09;
+        color: #e8dcc4;
+        font: 15px/1.4 Georgia, serif;
+      }
+      #room {
+        display: block;
+        touch-action: none;
+      }
+      #help {
+        position: fixed;
+        left: 16px;
+        bottom: 14px;
+        opacity: 0.75;
+        pointer-events: none;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      .ready #loading {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="room"></canvas>
+    <p id="loading">Loading the study…</p>
+    <p id="help">Drag to look · WASD or arrows to walk · L for the desk lamp</p>
+    <script type="module" src="assets/js/starter.js"></script>
+  </body>
+</html>

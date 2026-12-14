@@ -482,12 +482,12 @@ def ledgers(x, y, z, n, scale=1):
     return level * scale
 
 
-def model_ship():
+def model_ship(plate="S.S.    ARGOSY"):
     """Clinker hull, stays, curved sails and the carved foot of the Argosy."""
     box(0, 0, 0.012, 0.51, 0.139, 0.024, ebony, 0.005)
     box(0, 0, 0.025, 0.48, 0.128, 0.004, brass)
     box(0, -0.071, 0.014, 0.176, 0.006, 0.021, aged)
-    text("S.S.    ARGOSY", 0, -0.075, 0.014, 0.019, linen, "Serif-Bold", spacing=1.13)
+    text(plate, 0, -0.075, 0.014, 0.019, linen, "Serif-Bold", spacing=1.13)
     for x in [-0.17, 0.154]:
         cyl(x, 0, 0.043, 0.008, 0.042, brass)
         cyl(x, 0, 0.03, 0.015, 0.004, aged)
@@ -569,7 +569,7 @@ def model_ship():
     mesh("Pennant", [(-0.029, 0, 0.323), (-0.03, 0, 0.301), (-0.123, 0, 0.319)], [(0, 1, 2)], hide)
 
 
-def case(x, w, logs=False, west=False):
+def case(x, w, logs=False, west=False, plaque="VOYAGE LOGS"):
     with group((x, 2.786, 0)):
         box(0, 0.37, 1.525, w, 0.078, 3.05, ebony)
         box(0, 0.157, 0.339, w, 0.41, 0.66, wood)
@@ -637,7 +637,7 @@ def case(x, w, logs=False, west=False):
         if logs:
             box(0, -0.105, 1.418, 0.46, 0.024, 0.066, brass)
             box(0, -0.12, 1.418, 0.441, 0.007, 0.05, ebony)
-            text("VOYAGE LOGS", 0, -0.126, 1.418, 0.036, leaf, spacing=1.25)
+            text(plaque, 0, -0.126, 1.418, 0.036, leaf, spacing=1.25)
 
 
 def architecture():

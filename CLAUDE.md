@@ -11,7 +11,15 @@ There are two generations of rooms:
 - **Night Shift** (`archive.html`, `assets/js/archive*.js`, `art/night_shift/`): the current quality bar. It's a Blender-Python set with baked lighting, exported to a binary and drawn with a custom shader, plus live Three.js props.
 - **Office, classroom and science lab**: the older `RoomEngine` + `prefabs.js` system described below.
 
-For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It indexes every Night Shift prop with a thumbnail, size, function name and moving parts, plus the materials, modelling tools and live props. Reuse from there before modelling anything new, and open only the functions you need instead of reading whole files. After adding a prop, add it to `contact_sheet.py` and the catalog.
+For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It indexes every Night Shift prop with a thumbnail, size, function name and moving parts, plus the materials, modelling tools and live props. Reuse from there before modelling anything new, and open only the functions you need instead of reading whole files.
+
+- **New baked room:** copy `art/starter/stage.py` (a study built only from catalog props), `starter.html` and `assets/js/starter.js`. Export with `art/kit/export.py --room art/<room>` (see [art/kit/README.md](art/kit/README.md)).
+- **Shared tools:**
+  - `art/kit/` holds the Blender modelling tools, materials, exporter and light baker.
+  - `assets/js/kit/craft.js` holds the canvas and geometry helpers for live props.
+  - `assets/js/archiveModel.js::loadSet` loads any room's `.bin`.
+- **New prop:** build it at the origin, add it to the room's `catalog.py`, re-run `art/kit/contact_sheet.py` and add a row to the catalog.
+- **Changing Night Shift's set:** the re-export must stay byte-identical to `assets/archive/office.bin` unless you mean to change the set.
 
 ## Architecture
 

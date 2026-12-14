@@ -3,201 +3,31 @@
 // contact shadow so it reads as resting on the surface. Printed surfaces are
 // painted at several canvas pixels per millimetre so they stay sharp when a
 // player zooms right up to them.
+//
+// Each curio is an exported builder, `calendar(parent)` etc., that makes a
+// named Group at the origin, adds it to `parent` and returns `{ group }`.
+// Curios with something to adjust later also return `set`: watch.set(minutes)
+// and tideTable.set(highWaterMinutes). curios() places them from PLACES.
+// Generic helpers live in kit/craft.js; use those for new props.
 import * as T from "../vendor/three.module.min.js";
 import { hourText } from "./archiveCase.js";
+import {
+  add, canvasMap, contact, frameGeometry, lathe, lines, mesh, nameAll, paperTooth,
+  printed, roundedShape, seeded, getAnisotropy, setAnisotropy, softBox, speckle, standard, tau,
+} from "./kit/craft.js";
 
-const tau = Math.PI * 2;
-let anisotropy = 8;
-// Paint in layout units and supersample by k so text stays crisp.
-function canvasMap(w, h, paint, k = 3, colour = true) {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(w * k);
-  canvas.height = Math.round(h * k);
-  const ctx = canvas.getContext("2d");
-  ctx.scale(k, k);
-  paint(ctx, w, h);
-  const tex = new T.CanvasTexture(canvas);
-  if (colour) tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = anisotropy;
-  return tex;
-}
-function seeded(seed) {
-  let n = seed;
-  return () => ((n = (n * 16807) % 2147483647) / 2147483647);
-}
-// Fine speckle for paper tooth, leather grain and ash.
-function speckle(ctx, w, h, count, colours, size, seed) {
-  const rand = seeded(seed);
-  for (let i = 0; i < count; i++) {
-    ctx.fillStyle = colours[Math.floor(rand() * colours.length)];
-    const s = size * (0.4 + rand());
-    ctx.beginPath();
-    ctx.arc(rand() * w, rand() * h, s, 0, tau);
-    ctx.fill();
-  }
-}
-const standard = (color, metalness = 0.05, roughness = 0.6, props = {}) =>
-  new T.MeshStandardMaterial({ color, metalness, roughness, ...props });
-const printed = (map, roughness = 0.82, props = {}) =>
-  new T.MeshStandardMaterial({ map, roughness, metalness: 0, ...props });
 const brass = standard(0xc99250, 0.9, 0.28);
 const silver = standard(0xd8d3c8, 1, 0.16);
 const blackEnamel = standard(0x101012, 0.3, 0.25);
-function add(parent, mesh, x = 0, y = 0, z = 0) {
-  mesh.position.set(x, y, z);
-  parent.add(mesh);
-  return mesh;
-}
-function mesh(geometry, material) {
-  return new T.Mesh(geometry, material);
-}
-function lathe(points, segments = 64) {
-  return new T.LatheGeometry(
-    points.map(([r, y]) => new T.Vector2(r, y)),
-    segments,
-  );
-}
-function roundedShape(w, h, r) {
-  const a = w / 2,
-    b = h / 2;
-  const s = new T.Shape();
-  s.moveTo(-a + r, -b);
-  s.lineTo(a - r, -b);
-  s.quadraticCurveTo(a, -b, a, -b + r);
-  s.lineTo(a, b - r);
-  s.quadraticCurveTo(a, b, a - r, b);
-  s.lineTo(-a + r, b);
-  s.quadraticCurveTo(-a, b, -a, b - r);
-  s.lineTo(-a, -b + r);
-  s.quadraticCurveTo(-a, -b, -a + r, -b);
-  return s;
-}
-// A box with softly rounded edges, centred on the origin like BoxGeometry.
-// Material group 0 is the front and back faces, group 1 the sides.
-function softBox(w, h, d, r) {
-  const bevel = Math.min(r, d / 2 - 1e-4, w / 2 - 1e-4, h / 2 - 1e-4);
-  const g = new T.ExtrudeGeometry(
-    roundedShape(w - bevel * 2, h - bevel * 2, Math.max(1e-4, bevel * 0.6)),
-    {
-      depth: d - bevel * 2,
-      bevelEnabled: true,
-      bevelSize: bevel,
-      bevelThickness: bevel,
-      bevelSegments: 4,
-      curveSegments: 6,
-    },
-  );
-  g.translate(0, 0, -(d - bevel * 2) / 2);
-  // Extrude UVs are in shape units. Map the front and back 0..1 across
-  // the box, and project the sides along whichever axis they face.
-  g.computeVertexNormals();
-  const uv = g.attributes.uv,
-    pos = g.attributes.position,
-    n = g.attributes.normal;
-  for (let i = 0; i < uv.count; i++) {
-    const x = pos.getX(i) / w + 0.5,
-      y = pos.getY(i) / h + 0.5,
-      z = pos.getZ(i) / d + 0.5;
-    const ax = Math.abs(n.getX(i)),
-      ay = Math.abs(n.getY(i)),
-      az = Math.abs(n.getZ(i));
-    if (az >= ax && az >= ay) uv.setXY(i, x, y);
-    else if (ax >= ay) uv.setXY(i, z * (d / h), y);
-    else uv.setXY(i, x, z * (d / w));
-  }
-  return g;
-}
-// A picture frame moulding: a rounded rectangle with a hole, bevelled.
-function frameGeometry(w, h, border, depth) {
-  const outer = roundedShape(w, h, 0.002);
-  outer.holes.push(roundedShape(w - border * 2, h - border * 2, 0.001));
-  const g = new T.ExtrudeGeometry(outer, {
-    depth,
-    bevelEnabled: true,
-    bevelSize: border * 0.32,
-    bevelThickness: depth * 0.6,
-    bevelSegments: 5,
-    curveSegments: 4,
-  });
-  g.translate(0, 0, -depth / 2);
-  return g;
-}
-const shadowMap = canvasMap(
-  64,
-  64,
-  (ctx, w) => {
-    const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-    g.addColorStop(0, "rgba(0,0,0,.6)");
-    g.addColorStop(0.5, "rgba(0,0,0,.3)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, w);
-  },
-  1,
-  false,
-);
-const shadowMaterial = new T.MeshBasicMaterial({
-  map: shadowMap,
-  transparent: true,
-  depthWrite: false,
-  polygonOffset: true,
-  polygonOffsetFactor: -2,
-});
-function contact(parent, w, d, x = 0, z = 0) {
-  const m = mesh(new T.PlaneGeometry(w, d), shadowMaterial);
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(x, 0.0006, z);
-  m.renderOrder = 1;
-  parent.add(m);
-  return m;
-}
-function prop(scene, name, x, y, z, yaw = 0) {
+function group(parent, name) {
   const g = new T.Group();
   g.name = name;
-  g.position.set(x, y, z);
-  g.rotation.y = yaw;
-  scene.add(g);
+  parent.add(g);
   return g;
 }
-function nameAll(group) {
-  group.traverse((o) => {
-    if (o.isMesh && o.material !== shadowMaterial) o.name = group.name;
-  });
-}
-// Body text for newsprint and forms. Real words, so it reads up close.
-function lines(ctx, x, y, w, rows, gap, font, seed = 1) {
-  const rand = seeded(seed * 7919 + 13);
-  ctx.font = font;
-  const vocab = (
-    "the of shipping to and wharf company by tide its lighter master cargo " +
-    "notice insurers voyage said board yesterday port authority steamer " +
-    "crew owners basin dock reported Thames weather Lloyd’s survey hull"
-  ).split(" ");
-  for (let r = 0; r < rows; r++) {
-    let line = "";
-    const limit = w * (r % 9 === 8 ? 0.5 : 1);
-    for (;;) {
-      const next = line + vocab[Math.floor(rand() * vocab.length)] + " ";
-      if (ctx.measureText(next).width > limit) break;
-      line = next;
-    }
-    ctx.fillText(line.trim(), x, y + r * gap);
-  }
-}
-function paperTooth(ctx, w, h, seed, strength = 0.05) {
-  speckle(
-    ctx,
-    w,
-    h,
-    w * h * 0.06,
-    ["rgba(90,70,40," + strength + ")", "rgba(255,250,235," + strength + ")"],
-    0.35,
-    seed,
-  );
-}
 
-function calendar(scene) {
-  const g = prop(scene, "calendar", 0.93, 0.8, -0.56, -0.32);
+export function calendar(parent) {
+  const g = group(parent, "calendar");
   const page = canvasMap(
     208,
     244,
@@ -285,10 +115,11 @@ function calendar(scene) {
   );
   contact(g, 0.2, 0.12, 0, -0.012);
   nameAll(g);
+  return { group: g };
 }
 
-function ashtray(scene) {
-  const g = prop(scene, "ashtray", 0.6, 0.8, -0.47);
+export function ashtray(parent) {
+  const g = group(parent, "ashtray");
   // Heavy cut glass: an octagonal lathe with flat facets.
   const glass = new T.MeshPhysicalMaterial({
     color: 0xe8f2ee,
@@ -448,10 +279,11 @@ function ashtray(scene) {
   s.rotation.set(-Math.PI / 2 + 0.05, 0, 0.5);
   contact(g, 0.15, 0.15);
   nameAll(g);
+  return { group: g };
 }
 
-function matchbook(scene) {
-  const g = prop(scene, "matchbook", 0.72, 0.8, -0.405, 0.6);
+export function matchbook(parent) {
+  const g = group(parent, "matchbook");
   const cover = canvasMap(
     38,
     58,
@@ -506,10 +338,11 @@ function matchbook(scene) {
   book.rotation.x = -Math.PI / 2;
   contact(g, 0.065, 0.085);
   nameAll(g);
+  return { group: g };
 }
 
-function photo(scene) {
-  const g = prop(scene, "photo", -1.07, 0.8, -1.2, 0.42);
+export function photo(parent) {
+  const g = group(parent, "photo");
   // A sepia print: deck, rail, two men, the Solent behind. Painted soft,
   // then grained and vignetted like a 1930s snapshot.
   const picture = canvasMap(
@@ -685,10 +518,11 @@ function photo(scene) {
   strut.rotation.x = 0.42;
   contact(g, 0.15, 0.1, 0, -0.02);
   nameAll(g);
+  return { group: g };
 }
 
-function spike(scene) {
-  const g = prop(scene, "spike", -1.03, 0.8, -0.5, 0.2);
+export function spike(parent) {
+  const g = group(parent, "spike");
   add(
     g,
     mesh(
@@ -776,10 +610,11 @@ function spike(scene) {
   });
   contact(g, 0.11, 0.11);
   nameAll(g);
+  return { group: g };
 }
 
-function newspaper(scene) {
-  const g = prop(scene, "newspaper", -0.03, 0.8, -0.525, 0.08);
+export function newspaper(parent) {
+  const g = group(parent, "newspaper");
   const map = canvasMap(
     210,
     290,
@@ -864,10 +699,11 @@ function newspaper(scene) {
   under.rotation.x = -Math.PI / 2;
   contact(g, 0.27, 0.34);
   nameAll(g);
+  return { group: g };
 }
 
-function watch(scene) {
-  const g = prop(scene, "watch", 2.2, 0.9, 2.52, Math.PI + 0.15);
+export function watch(parent) {
+  const g = group(parent, "watch");
   const r = 0.024;
   const face = canvasMap(
     48,
@@ -1086,14 +922,17 @@ function watch(scene) {
   );
   contact(g, 0.07, 0.13, 0, 0.012);
   nameAll(g);
-  return (minutes) => {
-    hands[0].rotation.y = -((minutes % 720) / 720) * tau;
-    hands[1].rotation.y = -((minutes % 60) / 60) * tau;
+  return {
+    group: g,
+    set: (minutes) => {
+      hands[0].rotation.y = -((minutes % 720) / 720) * tau;
+      hands[1].rotation.y = -((minutes % 60) / 60) * tau;
+    },
   };
 }
 
-function binoculars(scene) {
-  const g = prop(scene, "binoculars", -0.95, 1.012, -2.95, 0.15);
+export function binoculars(parent) {
+  const g = group(parent, "binoculars");
   // Pebbled leather for the prism housings, as colour and bump.
   const pebble = canvasMap(
     64,
@@ -1258,10 +1097,11 @@ function binoculars(scene) {
   ).rotation.x = Math.PI / 2;
   contact(g, 0.2, 0.2);
   nameAll(g);
+  return { group: g };
 }
 
-function tideTable(scene) {
-  const g = prop(scene, "tide", 3.885, 1.55, 13.42, -Math.PI / 2);
+export function tideTable(parent) {
+  const g = group(parent, "tide");
   const k = 4,
     w = 384,
     h = 512;
@@ -1270,7 +1110,7 @@ function tideTable(scene) {
   canvas.height = h * k;
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = anisotropy;
+  map.anisotropy = getAnisotropy();
   // Painted per case so the board agrees with the note about it.
   function paint(high) {
     const ctx = canvas.getContext("2d");
@@ -1344,24 +1184,44 @@ function tideTable(scene) {
   ])
     add(g, mesh(screw, brass), x, y, 0.0015).rotation.x = Math.PI / 2;
   nameAll(g);
-  return paint;
+  return { group: g, set: paint };
+}
+
+// World poses [x, y, z, yaw] of each curio.
+const PLACES = {
+  calendar: [0.93, 0.8, -0.56, -0.32],
+  ashtray: [0.6, 0.8, -0.47, 0],
+  matchbook: [0.72, 0.8, -0.405, 0.6],
+  photo: [-1.07, 0.8, -1.2, 0.42],
+  spike: [-1.03, 0.8, -0.5, 0.2],
+  newspaper: [-0.03, 0.8, -0.525, 0.08],
+  watch: [2.2, 0.9, 2.52, Math.PI + 0.15],
+  binoculars: [-0.95, 1.012, -2.95, 0.15],
+  tide: [3.885, 1.55, 13.42, -Math.PI / 2],
+};
+function place(built, key) {
+  const [x, y, z, yaw] = PLACES[key];
+  built.group.position.set(x, y, z);
+  built.group.rotation.y = yaw;
+  return built;
 }
 
 // Builds every prop. Returns a function that sets the per-case details:
 // the stopped watch and the tide board.
 export function curios(scene, maxAnisotropy = 8) {
-  anisotropy = maxAnisotropy;
-  calendar(scene);
-  ashtray(scene);
-  matchbook(scene);
-  photo(scene);
-  spike(scene);
-  newspaper(scene);
-  binoculars(scene);
-  const setTide = tideTable(scene);
-  const setWatch = watch(scene);
+  setAnisotropy(maxAnisotropy);
+  const put = (build, key) => place(build(scene), key);
+  put(calendar, "calendar");
+  put(ashtray, "ashtray");
+  put(matchbook, "matchbook");
+  put(photo, "photo");
+  put(spike, "spike");
+  put(newspaper, "newspaper");
+  put(binoculars, "binoculars");
+  const tide = put(tideTable, "tide");
+  const watchProp = put(watch, "watch");
   return (decoy) => {
-    setWatch(decoy.watch);
-    setTide(decoy.tideHigh);
+    watchProp.set(decoy.watch);
+    tide.set(decoy.tideHigh);
   };
 }
