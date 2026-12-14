@@ -129,7 +129,7 @@ export function makeCase(seed,edition=2) {
 
 export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
   return {
-    seed, edition:2, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
+    seed, edition:2, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
     lamp:true,scans:[],wheels:[1,1,1],locker:false,reel:false,played:false,attach:false,
     seen:[], notes:"", hints:{}, muted:false, reduced:false, torch:false, crouch:false,
     mix:[0,0,0], matched:false, focus:0, read:false, drawer:-1, glass:false, fitted:false,
@@ -145,6 +145,8 @@ export function restore(raw) {
     if(!s || !Number.isInteger(s.seed) || s.seed<0 || s.seed>4294967295) return null;
     const defaults=newWatch(s.seed);
     s.edition??=1;
+    s.plot??=-1;
+    if(!Number.isInteger(s.plot)||s.plot < -1||s.plot>8)return null;
     s.az??=1;s.alt??=1;s.sighted??=!!s.signal||s.edition===1;
     for(const k of ["lamp","scans","wheels","locker","reel","played","attach"])s[k]??=defaults[k];
     for(const [k,v] of Object.entries(defaults)){

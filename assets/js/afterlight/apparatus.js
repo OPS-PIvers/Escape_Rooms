@@ -45,8 +45,21 @@ function printed(parts,c) {
       g.fillStyle=i%2?"#a2b7ae":"#8ba19e";
       g.fillRect(x,y,260,193);
       g.strokeRect(x,y,260,193);
+      g.save();
+      g.lineWidth=3;
+      for(const left of [true,false]){
+        g.strokeStyle=g.fillStyle=left?"#255b5a":"#913d2a";
+        g.beginPath();g.moveTo(x,left?y+193:y);g.lineTo(x+260,left?y:y+193);g.stroke();
+        g.font="bold 27px monospace";
+        const col=i%3,row=Math.floor(i/3);
+        g.fillText(left?"R"+(col+row+1):"F"+(col-row+3),x+55,y+(left?168:24));
+      }
+      g.fillStyle="#e4dcb7";
+      g.fillRect(x+83,y+67,94,58);
       g.fillStyle="#202f33";
+      g.font="bold 41px monospace";
       g.fillText(sectorName(c.chart[i]),x+130,y+96);
+      g.restore();
     }
   });
   label(parts.index,.458,.225,1480,v(3.071,.952,-1.509),[-Math.PI/2,-Math.PI/2-.082,0,"YXZ"],(g,h)=>{
@@ -175,6 +188,7 @@ export function apparatus(scene,parts,c){
       prev=p;
     }
   }
+  const pin=mount(parts.chart,new T.SphereGeometry(.023,18,12),0xb9321a,-3.585,0,0);
   const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
   const bulb=mount(parts.signal,new T.SphereGeometry(.071,16,12),0xffad3b,1.457,1.721,5.437);
   const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
@@ -203,6 +217,9 @@ export function apparatus(scene,parts,c){
     hours(watchMinutes(s)*Math.PI/360);
     minutes(watchMinutes(s)*Math.PI/30);
     signalStrength(-1.81+3.53/(1+Math.abs(s.dial-c.freq)));
+    pin.visible=s.plot>=0;
+    pin.position.y=1.71+.817/2-1.16*(129+193*Math.floor(s.plot/3))/1000;
+    pin.position.z=1.77-1.16*(377+260*(s.plot%3)-500)/1000;
     needle.position.z=.145-(s.dial-70)*.0086;
     bulb.material.color.setHex(s.signal==="beam"?0xcaffff:s.signal?0x243233:0xffad3b);
     let changing=false;

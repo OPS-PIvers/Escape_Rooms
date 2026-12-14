@@ -155,3 +155,9 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .pulse{display:grid;grid-template-columns:1fr auto;gap:5px}
 .pulse b{font-size:1.26rem;white-space:pre;line-height:1.2}
 .instrument .wheel{font:bold 1.8rem var(--mono);background:linear-gradient(#152427,#5e6a65 45%,#233333 64%,#0a1414);color:#fff5dc;border-width:0 3px;border-color:#ba9550}
+
+.survey{position:relative;max-width:421px;margin:0 auto 12px;aspect-ratio:342/294}
+.survey svg{max-height:none;width:100%;height:100%}
+.survey .plot,.survey .plot[aria-pressed=true]{position:absolute;min-height:0;width:25.146%;height:26.191%;padding:0;border:0;border-radius:0;background:transparent}
+.survey .plot:hover,.survey .plot:focus-visible{box-shadow:inset 0 0 0 3px #a34b27;outline:none;background:#edbc562c}
+.plot-note{color:#8a3924;font-weight:bold}

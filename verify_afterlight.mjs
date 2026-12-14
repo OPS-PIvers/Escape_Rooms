@@ -136,7 +136,10 @@ async function play(touch,seed){
     await inspect(-3.14,1.256,-.083,"Coastal receiver");
     await set("dial",c.freq);await btn(touch?"call:1":"call:0");await shot("call");await close();
     await walk(-2.12,1.42);
-    await inspect(-3.59,1.68,1.77,"Pilot chart");await shot("chart");await close();
+    await inspect(-3.59,1.68,1.77,"Pilot chart");await btn("plot:"+((c.row*3+c.col+1)%9));
+    await btn("unpin");assert.equal((await state()).plot,-1);
+    await btn("plot:"+(c.row*3+c.col));assert.equal((await state()).plot,c.row*3+c.col);
+    await shot("chart");await close();
     if(!touch){
       await inspect(-2.108,1.472,2.722,"Staff lockers");await btn("photo");
       await panel("Locker photograph");await close();
@@ -150,8 +153,9 @@ async function play(touch,seed){
       await walk(-2.03,1.38);
       await walk(-.08,1.4);await walk(2.046,1.412);await walk(2.04,-1.478);
       await inspect(1.933,1.532,-2.122,"Survey telescope");
-      if(c.col!==1)await btn(c.col===0?"az-":"az+");
-      if(c.row!==1)await btn(c.row===0?"alt-":"alt+");
+      await btn("aimPin");assert.equal((await state()).az,c.col);assert.equal((await state()).alt,c.row);
+      await btn("az+");await btn("sight");assert.ok(!(await state()).sighted);
+      await btn("az-");
       await btn("sight");assert.ok((await state()).sighted);
       await shot("moth");await close();
     }

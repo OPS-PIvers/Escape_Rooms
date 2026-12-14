@@ -1,5 +1,5 @@
 import {photo,readings,photometer,safe,master} from "./witness.js";
-import {telescope,signals,board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
+import {plotName,telescope,signals,board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
 import {call,contact,descriptions,names,epilogue} from "./story.js";
 import {partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
 import {clamp} from "./walk.js";
@@ -90,7 +90,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       if(s.read)entries.push(["Microscope",slideNote()]);
       if(s.developed)entries.push(["Control film",contact(c)]);
       for(const k of seenIds.filter(k=>s.seen.includes(k))){
-        entries.push([label(k),({chart:()=>chart(c,s.caller),tide:()=>tide(c),schedule:()=>schedule(c),index:()=>indexBook(c,s)})[k]?.()??descriptions[k]?.(s)]);
+        entries.push([label(k),({chart:()=>chart(c,s.caller,s.plot),tide:()=>tide(c),schedule:()=>schedule(c),index:()=>indexBook(c,s)})[k]?.()??descriptions[k]?.(s)]);
       }
       body=entries.map(([t,b])=>`<details><summary>${t}</summary><p></p>${b}</details>`).join("")||"<p>Examine documents, instruments and photographs to keep a copy here.</p>";
     }else if(page==="Notes"){
@@ -128,7 +128,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     if(s.caller===null)return show("signal","Pilot light","<p>The launch will only trust a reply to the boat’s flashes. Receive a call at the radio first.</p>");
     if(!s.sighted)return show("signal","Signal incomplete","<p>The radio dropped half the flashes. Sight Moth through the telescope by the lab window, or ring the fog bell here to call the tow.</p>");
     show("signal","Set the pilot light",signals(c,s)+projector(s)+`<details><summary>Call record</summary>${call(c,s)}</details>`+
-      (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller)}</details>`:"<aside>The chart hangs beside the receiver.</aside>"),"Projection  /  Return signal");
+      (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller,s.plot)}</details>`:"<aside>The chart hangs beside the receiver.</aside>"),"Projection  /  Return signal");
   }
   function confirm(kind){
     const beam=kind==="beam";
@@ -193,7 +193,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       tasklight:()=>"<p>The red switch controls the light on the worktop.</p>"+button("lamp",s.lamp?"Switch off":"Switch on"),
       telescope:()=>s.signal?"<p>The boat is out of the telescope’s field. From the gallery you can see the harbour approach.</p>":telescope(c,s),
       bath:()=>bath(c,s),scope:()=>scope(c,s),index:()=>indexBook(c,s),optics:()=>board(c,s),
-      tide:()=>tide(c),schedule:()=>schedule(c),chart:()=>chart(c,s.caller),
+      tide:()=>tide(c),schedule:()=>schedule(c),chart:()=>chart(c,s.caller,s.plot,true),
       radio:()=>s.caller===null?radio(c,s):call(c,s),
       viewer:()=>s.developed?contact(c):viewer(c,s),
     };
@@ -273,6 +273,14 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
       const k=op.slice(0,-1);
       s[k]=(s[k]+(op.endsWith("+")?1:2))%3;
       return refresh();
+    }
+    if(op==="plot"){
+      s.plot=i;return refresh("Pinned "+plotName(c,i)+". Check the position at the telescope.");
+    }
+    if(op==="unpin"){s.plot=-1;return refresh()}
+    if(op==="aimPin"&&s.plot>=0){
+      s.az=s.plot%3;s.alt=Math.floor(s.plot/3);
+      return refresh(s.az===c.col&&s.alt===c.row?"A mast lamp breaks the spray.":"Only white water here. Check the bearing or scan the next square.");
     }
     if(op==="sight"){
       if(s.az!==c.col||s.alt!==c.row)return error("Open water. Check the two bearings against your chart.");

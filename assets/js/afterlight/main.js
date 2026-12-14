@@ -216,7 +216,7 @@ function game(w){
     // re-render behind every keystroke. Keep physical controls live.
     if(paused){
       const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,...s.mix,s.focus,s.lamp,s.scans.at(-1),s.locker,s.reel,
-        s.dial,s.loaded,s.aligned,s.signal,s.reduced].join(":");
+        s.dial,s.plot,s.loaded,s.aligned,s.signal,s.reduced].join(":");
       if(key!==viewKey)w.invalidate();
       viewKey=key;
     }else viewKey="";

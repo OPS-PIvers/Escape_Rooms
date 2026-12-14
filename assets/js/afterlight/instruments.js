@@ -1,4 +1,4 @@
-import {tideHeight,partial,codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
+import {bearing,tideHeight,partial,codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
 
 export const button=(action,label,kind="",attr="")=>`<button data-act="${action}" class="${kind}" ${attr}>${label}</button>`;
 export const primary=(action,label)=>button(action,label,"primary");
@@ -98,24 +98,43 @@ export function radio(c,s) {
     (tuned?`<p>The backup cell can hold <b>one conversation</b>. Latching either line will drop the other.</p>${row(button("call:0","Moth · Nell"),button("call:1","Tower · Iona"))}`:"<p>Match the last tide trace to the band plan beside the set. Remember the drift correction.</p>");
 }
 
-export function chart(c,caller){
+export function plotName(c,plot){
+  return sectorName(c.chart[plot])+" · "+landmarks[plot%3]+" / "+marks[Math.floor(plot/3)];
+}
+
+export function chart(c,caller,plot=-1,interactive=false){
   const shore=caller===1;
   const grid=repeat(9,i=>{
     const x=i%3,y=Math.floor(i/3);
     return `<g transform="translate(${77+x*86},${50+y*77})">
-      <rect width="86" height="77" fill="${i%2?"#c2d2bf":"#cbd8c8"}" stroke="#4a6561"/>
+      <rect width="86" height="77" fill="${plot===i?"#efd690":"none"}" stroke="#4a6561"/>
       ${shore?`<path d="M0 77 86 0" stroke="#21737c"/><path d="M0 0 86 77" stroke="#ab5435"/>
       <text x="19" y="16" fill="#8c341a" font-size="13">F${x-y+3}</text>
       <text x="19" y="70" fill="#145054" font-size="13">R${x+y+1}</text>`:""}
       <rect x="25" y="25" width="36" height="25" fill="#e8e6cb"/>
-      <text x="43" y="44" font-size="18" font-weight="bold">${sectorName(c.chart[i])}</text></g>`;
+      <text x="43" y="44" font-size="18" font-weight="bold">${sectorName(c.chart[i])}</text>
+      ${plot===i?'<circle cx="68" cy="14" r="8" fill="#97382a" stroke="#fff1c2" stroke-width="2"/><circle cx="66" cy="12" r="2" fill="#f1b690"/>':""}</g>`;
   });
-  return paper("Pilot sectors • north up",svg(342,294,"Nine pilot sectors",`
-    <text x="36" y="28" font-weight="bold">N ↑</text>
+  const relief=repeat(15,i=>`<path d="M71 ${42+i*16}q35 -21 69 1t98 2t108 0" fill="none" stroke="#779b95" opacity=".29"/>`);
+  const slots=interactive?repeat(9,i=>{
+    const x=i%3,y=Math.floor(i/3);
+    const description=plotName(c,i)+(shore?`, R${x+y+1}, F${x-y+3}`:"");
+    return button("plot:"+i,"","plot",`style="left:${(77+x*86)/3.42}%;top:${(50+y*77)/2.94}%" aria-label="Pin ${description}" aria-pressed="${plot===i}"`);
+  }):"";
+  const directions=shore?"Find the crossing of Iona’s two lines. R rises to the right. F falls.":"Read from the north shore down and from the western rocks across.";
+  const map=svg(342,294,"Pilot grid. North up.",`
+    <defs><clipPath id="limits"><rect x="77" y="50" width="258" height="231"/></clipPath></defs>
+    <g clip-path="url(#limits)"><rect x="77" y="50" width="258" height="231" fill="#c4d7cb"/>
+      ${relief}<path fill="#dee1b9" stroke="#829570" d="M71 42h277l-29 21-26-3-20 6-33-11-49 15-38-12-23 6-29-9-6 11-6 16-3 33 15 22-8 26 5 31-13 18 11 21-2 30-23 26Z"/>
+    </g><text x="34" y="28" font-weight="bold">N ↑</text>
     ${repeat(3,i=>`<text x="${120+i*86}" y="32">${landmarks[i]}</text><text x="34" y="${93+i*77}">${marks[i]}</text>`)}
-    ${grid}`)+(shore?"<p>Find the square carrying both range numbers. R rises to the right. F falls.</p>":"<p>Read from the north shore down and from the western rocks across.</p>"));
+    ${grid}`);
+  return paper("Pilot sectors • north up",`<div class="survey">${map}${slots}</div>
+    <p>${directions} ${interactive?"Pin a square to mark it at the telescope.":""}</p>
+    ${plot>=0?`<p class="plot-note">Pin · ${plotName(c,plot)}</p>`:""}`)+
+    (interactive&&caller!==null?quote(bearing(c,caller)):"")+
+    (interactive&&plot>=0?button("unpin","Remove chart pin"):"");
 }
-
 export function projector(s) {
   return bench(`<div class="inst-label">Beam sector</div>
     <div class="doses">${repeat(9,i=>button("sector:"+i,sectorName(i),"",`aria-pressed="${s.sector===i}"`))}</div>
@@ -150,9 +169,10 @@ export function telescope(c,s){
   const adjust=(axis,values)=>row(button(axis+"-","‹","","aria-label='Previous "+axis+"'"),`<strong class="setting">${values[s[axis]]}</strong>`,button(axis+"+","›","","aria-label='Next "+axis+"'"));
   return bench(`<div class="finder" id="finder" aria-label="${found?"Moth in sight":"Open water"}"></div>`+
     adjust("az",landmarks)+adjust("alt",marks)+screen(found?"MOTH · LAMP IN SIGHT":"NO CONTACT"))+
+    (s.plot>=0?row(button("aimPin","Aim at "+plotName(c,s.plot))):"")+
     (s.caller===null?"<p>Use the radio to learn where to look and synchronise the receiver.</p>":
       s.sighted?signals(c,s):"<p>Set the north landmark and west rock for the square in the distress call. The mast lamp can fill the gaps in your radio log.</p>"+primary("sight","Log mast flashes"))+
-    (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller)}</details>`:"<aside>The pilot chart hangs beside the radio.</aside>");
+    (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller,s.plot)}</details>`:"<aside>The pilot chart hangs beside the radio.</aside>");
 }
 export function signals(c,s){
   return screen(`<div class="pulse"><span>Radio</span><b>${rhythm(partial(c,s))}</b>${s.sighted&&s.edition!==1?`<span>Mast</span><b>${rhythm(partial(c,s,true))}</b>`:""}</div>`)+
