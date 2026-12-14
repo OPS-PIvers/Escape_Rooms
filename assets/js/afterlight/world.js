@@ -1,3 +1,4 @@
+import {liquidParts,liquids} from "./liquid.js";
 import {shipParts} from "./boats.js";
 import {glazing} from "./glazing.js";
 import * as T from "../../vendor/three.module.min.js";
@@ -107,11 +108,12 @@ export async function world(canvas,c) {
   camera.rotation.order="YXZ";
   const probes="assets/afterlight/env";
   const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate",...shipParts], lighting:finish,
+    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate",...liquidParts,...shipParts], lighting:finish,
     uniforms:{relayReflection:{value:null}},
   }),loadProbe(probes,"relay-")]);
   set.uniforms.relayReflection.value=relay;
   const {uniforms:rain,spray} = storm(scene, set.harbour);
+  liquids(set);
   const movingGlass=glazing(set);
   const marine=soundings(scene,set,c);
   await document.fonts?.load("61px Note").catch(()=>{});
@@ -126,7 +128,7 @@ export async function world(canvas,c) {
     const h=ray.intersectObjects(targets,false).find(h=>h.object.parent.visible&&h.object.visible);
     if(!h)return null;
     let id=h.object.name;
-    if(id==="borosilicate")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
+    if(id==="borosilicate"||id==="dye"||id==="mov-bath")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
     return {id,distance:h.distance,point:h.point};
   }
   let small=null,dirty=true;

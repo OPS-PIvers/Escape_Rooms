@@ -1,3 +1,4 @@
+import {immersion} from "./liquid.js";
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import * as T from "../../vendor/three.module.min.js";
 import {frameMarks,timeMarks,watchMinutes,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
@@ -224,6 +225,7 @@ export function apparatus(scene,parts,c){
   const hinge=v(-2.35,0,2.764);
   const filters=[0xffb14e,0x81efff,0xc592ff];
   const scanner=mount(parts.rack,new T.BoxGeometry(.506,.121,.01),0xf1ecd2,-.092,1.137,-.895);
+  const mixSolution=immersion(parts);
   const feeds=[parts.feed0,parts.feed1,parts.feed2];
   // In the export the microscope is already turned 0.54 radians relative
   // to the worktop. Move the knobs and the notch about their own pivots.
@@ -246,7 +248,7 @@ export function apparatus(scene,parts,c){
     pin.position.z=1.77-1.16*(377+260*(s.plot%3)-500)/1000;
     needle.position.z=.145-(s.dial-70)*.0086;
     bulb.material.color.setHex(s.signal==="beam"?0xcaffff:s.signal?0x243233:0xffad3b);
-    let changing=false;
+    let changing=mixSolution(s,dt);
     function step(a,b,rate){
       const n=Math.sign(b-a)*Math.min(dt*rate,Math.abs(b-a))+a;
       if(n!==a)changing=true;

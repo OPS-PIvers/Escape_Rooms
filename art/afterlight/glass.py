@@ -38,7 +38,7 @@ def counter():
             for j in (-1,1):cyl(x+s*.035+j*.009,.409,.976,.004,.003,steel,front,n=8)
     bath_service()
 
-def flask(x,y,z,h,m,frac=.35,beaker=False):
+def flask(x,y,z,h,m,frac=.35,beaker=False,solution="dye"):
     with group((x,y,z),scale=(h,h,h)):
         shape=[(.413,.048),(.413,.976)] if beaker else [(.404,.048),(.402,.098),(.142,.663),(.122,.724),(.122,.976)]
         r=shape[-1][0]
@@ -48,8 +48,11 @@ def flask(x,y,z,h,m,frac=.35,beaker=False):
         ring(0,0,.026,.393,.012,rim)
         def radius(t):return .413 if beaker else .402-max(0,t-.098)*.46
         w=radius(frac)-.015
-        lathe(0,0,0,[(0,.022),(.366,.022),(.39,.053),(.388,.099),(w,frac+.012),(w-.014,frac),(0,frac)],m)
-        ring(0,0,frac,w,.006,white)
+        # A thin concave meniscus catches the window at the wall.
+        with item(solution):
+            lathe(0,0,0,[(0,.022),(.366,.022),(.39,.053),(.388,.099),
+                (w+.004,frac-.012),(w,frac+.009),(w-.007,frac+.004),
+                (w-.023,frac),(w-.054,frac),(0,frac)],m,48)
         with group(rot=(0,0,R(-.64,.64))):
             for i in range(17 if beaker else 11):
                 v=.128+.045*i
@@ -70,9 +73,14 @@ def rack():
         for x in (-.354,.17):box(x,.218,1.013,.017,.119,.176,silver,.004)
         for i in range(7):
             x=-.302+i*.07
-            with item('borosilicate'):cyl(x,.218,1.093,.022,.263,rim)
+            with item('borosilicate'):lathe(x,.218,.958,[(0,0),(.017,.007),(.022,.023),(.022,.266)],rim,32)
             ring(x,.218,1.223,.022,.002,rim)
-            cyl(x,.218,1.018,.019,.149,[turquoise,rose,honey,violet][i%4])
+            # Extend the sample above the upper rail to make it readable
+            # against the frosted lightbox from the approach to the island.
+            level=(.182,.208,.176,.211,.198,.201,.191)[i]
+            with item("dye"):
+                lathe(x,.218,.958,[(0,.003),(.014,.009),(.019,.023),
+                      (.019,level+.002),(.017,level),(0,level)],[turquoise,rose,honey,violet][i%4],32)
             for j in range(4):box(x,.197,1.116+j*.017,.014,.001,.002,white)
             typeface(str(i+1),x,.156,1.086,.016,ink)
     with item('glassware'),up_close():
@@ -103,7 +111,7 @@ def bath():
         plaque('MATCH',0,-.18,.066,.148,.052)
         cyl(0,0,.145,.141,.044,iron)
         cyl(0,0,.17,.119,.012,silver)
-        flask(0,0,.176,.302,turquoise,.403)
+        flask(0,0,.176,.302,turquoise,.403,solution="mov-bath")
         cyl(-.21,.066,.429,.011,.858,silver)
         cyl(-.21,.066,.025,.046,.05,black)
         # Graduated feed tubes and clamp jaws.

@@ -41,6 +41,26 @@ function check(){
   });
 }
 gear.animate(s,10);sea(s,0,false);check();
+// Dosing and undo move both the graduated feed and the meniscus.
+// The raycaster receives the same geometry as the renderer.
+const solution=model.parts["mov-bath"].children[0].geometry;
+const level=()=>new T.Box3().setFromObject(model.parts["mov-bath"],true).max.y;
+const feed=()=>new T.Box3().setFromObject(model.parts.feed1,true).max.y;
+const initial=level(), vial=feed();
+const dry=solution.attributes.pigment.array.slice();
+const flask=solution.attributes.position.array.slice();
+s.mix[1]=1;
+assert.ok(gear.animate(s,.025));
+assert.ok(model.parts.bath.children.some(m=>m.geometry.type==="SphereGeometry"&&m.visible));
+gear.animate(s,1);
+assert.ok(level()>initial&&feed()<vial);
+assert.notDeepEqual(solution.attributes.pigment.array,dry);
+s.mix.fill(4);gear.animate(s,1);
+assert.ok(level()>initial+.036&&level()<initial+.044);
+s.mix.fill(0);gear.animate(s,1);
+assert.deepEqual(solution.attributes.position.array,flask);
+assert.deepEqual(solution.attributes.pigment.array,dry);
+assert.equal(feed(),vial);
 const player={x:0,z:2};
 move(player,gear.motion,0,4);
 assert.ok(player.z<3.4);
