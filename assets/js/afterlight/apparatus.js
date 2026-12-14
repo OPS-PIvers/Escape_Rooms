@@ -1,3 +1,4 @@
+import {handwriting} from "./letter.js";
 import * as T from "../../vendor/three.module.min.js";
 import {trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
 
@@ -28,6 +29,7 @@ function paper(ctx,h){
   ctx.strokeStyle="#293331";
 }
 function printed(parts,c) {
+  label(parts.brief,.211,.304,3880,v(.093,.936,-.363),[-Math.PI/2,-.126,0,"YXZ"],handwriting);
   label(parts.chart,1.16,.817,950,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>{
     paper(g,h);
     g.font="bold 30px monospace";
@@ -155,14 +157,25 @@ export function apparatus(scene,parts,c){
   const filters=[0xffb14e,0x81efff,0xc592ff];
   const scanner=mount(parts.rack,new T.BoxGeometry(.506,.121,.01),0xf1ecd2,-.092,1.137,-.895);
   const feeds=[parts.feed0,parts.feed1,parts.feed2];
+  // In the export the microscope is already turned 0.54 radians relative
+  // to the worktop. Move the knobs and the notch about their own pivots.
+  const scopeAt=(x,y,z)=>v(-.714+x*Math.cos(.54)-y*Math.sin(.54),
+    .925+z,-.572-x*Math.sin(.54)-y*Math.cos(.54));
+  function pivot(piece,centre,axis,angle){
+    piece.quaternion.setFromAxisAngle(axis,angle);
+    piece.position.copy(centre).applyQuaternion(piece.quaternion).negate().add(centre);
+  }
+  pivot(parts["mov-slide"],scopeAt(0,-.05,.232),v(0,1,0),c.inverted?Math.PI:0);
+  const spindle=scopeAt(0,.113,.213), spindleAxis=v(Math.cos(.54),0,-Math.sin(.54));
   function animate(s,dt) {
+    pivot(parts["mov-focus"],spindle,spindleAxis,s.focus*.486);
     update(s);
     needle.position.z=.145-(s.dial-70)*.0086;
     bulb.material.color.setHex(s.signal==="beam"?0xcaffff:s.signal?0x243233:0xffad3b);
     let changing=false;
     function step(a,b,rate){
       const n=Math.sign(b-a)*Math.min(dt*rate,Math.abs(b-a))+a;
-      if(Math.abs(n-b)>.0001)changing=true;
+      if(n!==a)changing=true;
       return n;
     }
     for(const [i,name] of ["door","exit"].entries()){

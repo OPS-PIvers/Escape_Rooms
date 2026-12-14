@@ -83,6 +83,9 @@ def clipboard(x,y,z,title,angle=0,rot=flat):
         box(0,0,.014,.215,.307,.005,linen,.001)
         box(0,.148,.023,.104,.043,.012,steel,.005)
         box(0,.128,.025,.092,.006,.012,black)
+        # The game lays the handwritten sheet over this stack of copies.
+        if 'K I T' in title:
+            return
         typeface(title,0,.094,.017,.021,ink,flat)
         box(0,.075,.017,.174,.002,.001,red,0)
         for i in range(14):

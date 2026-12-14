@@ -149,7 +149,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     show("end",title,body,"Afterlight  /  Watch complete",menu+primary("new","Play a new watch"),false);
   }
   function open(id){
-    const k=id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"?"viewer":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
+    const k=id==="mov-focus"||id==="mov-slide"?"scope":id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"?"viewer":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
     if(k==="pause")return pause();
     if(k==="end")return end();
     if(k==="journal")return journal();
@@ -179,7 +179,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     }
     if(k==="mov-film"){
       if(s.tray&&!s.film){s.film=true;audio.play("paper");}
-      return show(k,"Control film","<p>A black envelope, still sealed. Nell’s handwriting.</p>"+quote("“All three exposures. Print them in Projection. Don’t let him talk you into blaming the weather.”"));
+      return show(k,"Control film","<p>A sealed black envelope from the camera chute. Nell pencilled instructions on it before she left.</p>"+quote("“All three exposures. Print them in Projection. Don’t let him talk you into blaming the weather.”"));
     }
     if(k==="door"||k==="exit")return show(k,label(k),k==="door"?
       (s.aligned?"<p>The interlock is clear. Walk through to Projection.</p>":"<p>Optical interlock engaged. Two cells must register light at the board marked Photometry.</p>"):

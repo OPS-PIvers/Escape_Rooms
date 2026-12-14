@@ -1,5 +1,6 @@
 """Borosilicate apparatus and the immersion refractometer."""
 from workshop import *
+from benchwork import worktop, bath_service, nickel
 
 white = material('Glaze porcelain','c2ccc6',.28,.10,coat=.28)
 rim = material('Borosilicate edge','bad8db',.14,.67,coat=.55)
@@ -11,8 +12,7 @@ rose = material('Red dye','a71a33',.12,.14,emit=('d92349',.5))
 def counter():
     box(0,0,.073,2.78,1.019,.146,iron)
     box(0,0,.496,2.896,1.102,.726,teal,.012)
-    box(0,0,.856,3.004,1.18,.078,work,.012)
-    box(0,0,.899,3.022,1.192,.04,white,.008)
+    worktop(white)
     for s in (-1,1):
         with group(rot=(0,0,pi if s==1 else 0)):
             for i in range(5):
@@ -36,14 +36,7 @@ def counter():
         for s in (-1,1):
             cyl(x+s*.035,.416,.976,.026,.012,black,front)
             for j in (-1,1):cyl(x+s*.035+j*.009,.409,.976,.004,.003,steel,front,n=8)
-    for x in (-1.264,1.29):
-        cyl(x,.5,1.039,.047,.061,steel)
-        tube([(x,.5,1.054),(x,.5,1.321),(x,.478,1.384),(x,.347,1.384),(x,.322,1.344)],.019,silver,bezier=True)
-        cyl(x,.322,1.326,.021,.049,brass)
-        for s in (-1,1):
-            cyl(x+s*.049,.499,1.122,.017,.089,steel,side)
-            cyl(x+s*.096,.499,1.122,.038,.026,blue if s==-1 else red,side)
-            cyl(x+s*.096,.499,1.122,.011,.099,steel)
+    bath_service()
 
 def flask(x,y,z,h,m,frac=.35,beaker=False):
     with group((x,y,z),scale=(h,h,h)):
@@ -89,12 +82,18 @@ def rack():
         flask(1.302,-.297,.919,.324,honey,.404)
         flask(1.014,-.368,.919,.206,turquoise,.47,True)
         flask(.818,-.353,.919,.203,rose,.24)
-        flask(1.294,-.018,.919,.193,violet,.48,True)
+        flask(1.276,-.018,.919,.194,violet,.31,True)
+        # A long glass rod rests against the near beaker.
+        with item("borosilicate"):
+            bar((.946,-.389,.93),(1.097,-.371,1.212),.0046,rim)
         with group((.599,-.267,.919)):
             for j in range(3):
-                cyl(0,0,.015+j*.029,.094,.024,rim)
-                cyl(0,0,.026+j*.029,.091,.004,bottle)
-        for j in range(3):jar(.31+j*.141,.283,.919,.191,amber,['A','B','C'][j])
+                a=.008 if j==1 else 0
+                cyl(a,0,.014+j*.024,.092,.023,nickel)
+                cyl(a,0,.026+j*.024,.082,.004,lens)
+                ring(a,0,.026+j*.024,.085,.0035,brass)
+        for i,(x,y,turn) in enumerate([(.31,.27,.15),(.472,.305,-.14),(.578,.201,-.31)]):
+            with group((x,y,.919),(0,0,turn)):jar(0,0,0,.191,amber,["A","B","C"][i])
 
 def bath():
     with item('bath'),up_close(),group((-1.075,.213,.919)):

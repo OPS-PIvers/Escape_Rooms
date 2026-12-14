@@ -1,5 +1,6 @@
 """Carra Sound pilot station, converted from a tide gauge house in 1963."""
 from workshop import *
+from benchwork import optics_tools, task_details, slide
 
 def shell():
     with item('architecture'):
@@ -18,10 +19,10 @@ def shell():
             x=2.52+i*.137
             cyl(x,0,3,.052,6.8,copper if i==1 else silver,front)
             for y in (-2.8,-1.1,1.1,2.8):cyl(x,y,3,.063,.04,iron,front)
-        light((-.6,-.86,2.71),18,"c9edff",1.16,(0,.5,.9),.32)
+        light((-.6,-.86,2.71),12,"b7ddff",1.16,(0,.5,.9),.32)
         for x in (-1.93,1.93):
             for y in (-.62,.62):bar((x,y,3.3),(x,y,2.905),.009,steel)
-            with group((x,0,2.9),(0,0,pi/2)):strip(0,0,0,1.68,power=32)
+            with group((x,0,2.9),(0,0,pi/2)):strip(0,0,0,1.68,power=24)
         for (x,y,a,w) in [(0,3.4,0,7.6),(3.8,0,-pi/2,6.8),(-3.8,0,pi/2,6.8),(0,-3.4,pi,7.6)]:
             with group((x,y,0),(0,0,a)):
                 if a==0:
@@ -59,7 +60,7 @@ def shell():
             box(x,3.32,1.84,.061,.148,1.76,teal,.006)
             box(x,3.24,1.84,.027,.023,1.76,iron)
             for z in (1.12,2.16,2.59):screw(x,3.225,z,.009)
-        for x in (-1.68,0,1.68):light((x,3.194,1.84),38,'8ecaff',1.6,(x,0,.58),1.5)
+        for x in (-1.68,0,1.68):light((x,3.194,1.84),56,'7cb9ff',1.6,(x,0,.58),1.5)
         for s in (-1,1):
             bulkhead(s*2.943,3.352,2.31)
             with group((s*2.96,3.08,0)):bench(.76,1.04,.58)
@@ -79,7 +80,7 @@ def microscope():
         for s in (-1,1):
             cyl(s*.099,.113,.213,.062,.038,black,side,.004)
             cyl(s*.127,.113,.213,.033,.021,brass,side)
-            cyl(s*.142,.113,.213,.024,.01,black,side)
+            cyl(s*.14,.113,.213,.024,.007,black,side)
             for i in range(24):
                 a=i*tau/24
                 cyl(s*.099,.113+.061*sin(a),.213+.061*cos(a),.0025,.03,iron,side,n=8)
@@ -87,6 +88,7 @@ def microscope():
         box(0,-.032,.22,.214,.181,.004,black)
         box(0,-.05,.225,.134,.057,.005,lens)
         for x in (-.064,.064):box(x,-.042,.231,.014,.115,.007,steel)
+        slide()
         cyl(0,-.056,.16,.048,.061,steel)
         ring(0,-.056,.135,.047,.006,black)
         cyl(0,-.053,.445,.063,.134,cream,b=.006)
@@ -124,8 +126,8 @@ def lamp():
             lathe(0,0,0,[(.06,-.095),(.102,-.15),(.178,-.222)],bulb)
             ring(0,0,-.224,.18,.006,brass)
             ball(0,0,-.188,.056,.056,.069,bulb)
-            with item("lamp"):light((0,0,-.293),9,'ffb565',.26,(0,0,-1))
-        tube([(0,.14,.024),(.19,.212,.018),(.39,.197,.011),(.452,.417,.014)],.006,rubber,bezier=True)
+            with item("lamp"):light((0,0,-.293),14,'ffb565',.26,(0,0,-1))
+        task_details()
 
 def island():
     with group((0,.59,0)):
@@ -145,8 +147,9 @@ def island():
             typeface('UNPROCESSED',0,-.44,.686,.022,orange,flat)
         with group((-.714,-.018,.925),(0,0,.54)):microscope()
         with group((.931,.206,.919)):lamp()
-        with item("lamp"):light((.415,.037,1.38),5,"ffb861",.146)
-        with item('brief'):clipboard(.093,-.227,.927,'K I T    R O S S',-.126)
+        with item("lamp"):light((.415,.037,1.38),6.6,"ffaf53",.146)
+        with item('brief'):clipboard(.093,-.227,.919,'K I T    R O S S',-.126)
+        optics_tools()
         with item('pencil'):
             for i in range(2):
                 with group((.328+i*.038,-.228,.932),(0,0,-.16-i*.084)):

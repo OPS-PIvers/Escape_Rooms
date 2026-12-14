@@ -109,6 +109,7 @@ export async function world(canvas,c) {
   const {uniforms:rain,spray} = storm(scene, set.harbour);
   const movingGlass=glazing(set);
   const marine=soundings(scene,set.harbour,c);
+  await document.fonts?.load("61px Note").catch(()=>{});
   const device=apparatus(scene,set.parts,c);
   const ray=new T.Raycaster();
   const targets=[...set.meshes,...device.rayTargets];

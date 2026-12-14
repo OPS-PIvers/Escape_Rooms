@@ -1,10 +1,11 @@
+import {note} from "./letter.js";
 import {bearing,causes,letters,ending} from "./case.js";
 import {signals,paper,quote,button,row} from "./instruments.js";
 
 export const names={
   "mov-locker":"Kit’s locker","mov-photo":"Locker photograph","mov-reel":"Master reel",
   feed0:"Immersion bath",feed1:"Immersion bath",feed2:"Immersion bath",
-  scope:"Bench microscope", bath:"Immersion bath", rack:"Witness tubes", glassware:"Calibration flasks",
+  wash:"Wash basin","mov-focus":"Fine focus","mov-slide":"Pilot glass",scope:"Bench microscope", bath:"Immersion bath", rack:"Witness tubes", glassware:"Calibration flasks",
   slides:"Spare slides",tasklight:"Angle lamp",brief:"For Kit Ross",pencil:"Grease pencils",
   "mov-tray":"Exposure drawer","mov-film":"Film packet",tide:"Tide recorder",rolls:"Chart rolls",
   telescope:"Survey telescope",window:"The Sound",radio:"Coastal receiver",tape:"Reel recorder",
@@ -19,7 +20,8 @@ export const names={
 for(const c of letters)names["mov-"+c]=names["mov-glass"+c]="Drawer "+c;
 for(let i=0;i<5;i++)names["mirror"+i]="Mirror "+(i+1);
 export const descriptions={
-  brief:()=>paper("17:48 • left under the lamp",`<div class="hand"><p>Kit — I broke a corner off the pilot lens before we sailed. I’ve put it under your microscope. Match the bath first or the scratches will look like stars.</p><p>If they tell you it was me, ask them why they took the film out of the recorder.</p><p>Two years is long enough to go without speaking to your sister. Try the radio.</p><p>Nell</p></div>`),
+  brief:()=>paper("17:28 • left under the lamp",`<div class="hand">${note.map(lines=>"<p>"+lines.join(" ")+"</p>").join("")}</div>`),
+  wash:()=>"<p>An open drain, the plug on a chain. The station cuts the water when the storm shutters fall. A cold tap clicks once in the pipe.</p><p>One of Nell’s glass-cutting wheels is still wet. The glass chip should be on the stage of the microscope.</p>",
   notice:()=>paper("Storm order • duty technician",`<p>Shutter the faulty light. Storm bolts remain engaged until a pilot signal or a recall is sent.</p><p>1. Receive the stranded boat’s position on the coastal set. Plot it on the wall chart.</p><p>2. Identify the lens at the microscope. Use its twin to align both test cells in Photometry. This releases Projection.</p><p>3. Reply to the boat’s six flashes <b>in reverse order</b>. The fog bell calls a tow if a beam is impossible.</p><p>File any evidence by public wire before signalling. The relay has one charge.</p>`),
   service:()=>paper("Maintenance • pilot assembly",`<p>Three exposures, four minutes apart. Read the first change, before the false beam.</p><p><b>Glass fault</b> — a forked stress line appears inside the lens. The mount stays upright.</p><p><b>Manual inversion</b> — the white index triangle turns point down. Only the deck fitter has the key.</p><p><b>Trial override</b> — two contacts bridge beside the lens. Only the director’s test circuit can do this.</p><p class="hand">Fitter: N. Ross. Glass signed off by K. Ross.</p>`),
   tape:()=>quote("17:31. A chair scrapes. Then your own voice. “Glass cleared for one supervised crossing. Leave the keepers on the island until I’m back.”")+
@@ -30,7 +32,7 @@ export const descriptions={
   window:()=>"<p>The lighthouse vanishes between gusts. The plunger on the tide recorder below this window is still moving.</p>",
   glassware:()=>"<p>Thin coats of dye cling to the meniscus. Each flask has a different neck, but all are graduated in the same hand. These are retained standards. The matched fluids feed the three narrow tubes beside the microscope.</p>",
   rack:()=>"<p>Seven witness samples, one from every pour of pilot glass. You used to take two from the last pour and leave the spare at Nell’s place. One survives in the bath.</p>",
-  slides:()=>"<p>Six empty slide mounts, tissue between them. The clip at the microscope already holds the damaged corner. A tiny V is cut in one end to tell you which way to read it.</p>",
+  slides:()=>"<p>A dozen coloured reference slips and a spare. One has a freshly chipped edge. The clip at the microscope already holds the damaged corner. A tiny V is cut in one end to tell you which way to read it.</p>",
   tasklight:()=>"<p>A crescent of chipped paint inside the shade. The bulb is hot. It has been burning since Nell set that clipboard down.</p>",
   pencil:()=>"<p>The red one is Nell’s. The yellow one belongs to you. Both sharpened with a knife, always flat on one side so they won’t roll off the table at sea.</p>"+button("journal","Write in field book"),
   rolls:()=>"<p>Yesterday’s tide traces, wound tight. The live pen is on the instrument beside them.</p>",
@@ -66,7 +68,7 @@ export function contact(c){
 
 export function call(c,s){
   const nell=s.caller===0;
-  return quote(nell?"“You answered.” A breath. “I had a whole speech for you. I can’t remember a word of it.”":"“I’ve kept the shutter down with my foot for eleven minutes. Before you ask, no, I can’t do another winter.”")+
+  return quote(nell?"“You answered.” A breath. “I had a whole speech for you. I can’t remember a word of it.”":"“I’ve had my foot on the shutter since that first bad flash. Before you ask, no, I can’t do another winter.”")+
     quote(bearing(c,s.caller))+signals(c,s)+
     quote(nell?"“Watch my mast through the big scope for the missing beats. Send them back, last one first. I need to know that light is yours.”":"“Fill the gaps from her mast lamp. Reply in reverse. If your light fails, ring the bell. They’ll tow the people. They won’t tow the boat.”")+
     row(button("listen","Hear flashes again"));
