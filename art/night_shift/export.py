@@ -267,7 +267,7 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     # drawer would keep its night-dark interior after moving into the light.
     for name, (v, _, faces) in zip(names, meshes):
         # The baize false floor and cupboard doors swing aside the same way.
-        if not name.startswith("mov-") and name not in ("letter", "trunk-lid", "register", "lenses", "lining") and not (
+        if not name.startswith("mov-") and name not in ("borosilicate", "letter", "trunk-lid", "register", "lenses", "lining") and not (
             name.startswith("sideboard-door")
         ):
             tri.append(faces + cursor)

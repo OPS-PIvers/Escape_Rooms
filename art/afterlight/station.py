@@ -129,35 +129,21 @@ def lamp():
 def island():
     with group((0,.59,0)):
         with item('desk'):
-            bench(2.96,.91,1.16,wood,False)
-            box(0,0,.913,2.96,1.16,.012,oak)
-            for s in (-1,1):
-                with group(rot=(0,0,pi if s==1 else 0)):
-                    for i in range(5):
-                        x=(i-2)*.575
-                        for j in range(3):
-                            if s==-1 and i==2 and j==2:continue
-                            z=.258+j*.227
-                            box(x,-.556,z,.559,.041,.214,wood,.006)
-                            pull(x,-.585,z,.179,brass)
-                            for dx in (-.22,.22):screw(x+dx,-.579,z,.006)
-                    for x in (-1.445,1.445):box(x,-.56,.473,.05,.039,.723,ebony)
-            box(0,-.565,.713,.56,.047,.22,black)
-            box(-.42,0,.922,1.66,.958,.006,mat,0)
-            for s in (-1,1):
-                box(-.42,s*.468,.926,1.64,.003,.001,aged)
-                box(-.42+s*.818,0,.926,.003,.938,.001,aged)
+            from glass import counter, rack, bath
+            counter()
+        rack()
+        bath()
         with item('mov-tray'):
-            box(0,-.586,.713,.558,.04,.21,wood,.006)
-            pull(0,-.614,.713,.192,brass)
-            plaque('EXPOSURES',0,-.611,.772,.21,.045,brass,ink)
+            box(0,-.586,.713,.558,.04,.21,teal,.006)
+            pull(0,-.614,.713,.192,steel)
+            plaque('EXPOSURES',0,-.611,.772,.21,.045,orange,ink)
             box(0,-.35,.64,.52,.45,.02,ebony)
             for x in (-.253,.253):box(x,-.35,.69,.014,.45,.104,oak)
         with item('mov-film'):
             box(0,-.438,.668,.279,.154,.033,black,.008,rot=(0,0,.13))
             typeface('UNPROCESSED',0,-.44,.686,.022,orange,flat)
         with group((-.714,-.018,.925),(0,0,.54)):microscope()
-        with group((.905,.241,.919)):lamp()
+        with group((.931,.206,.919)):lamp()
         light((.415,.037,1.38),5,"ffb861",.146)
         with item('brief'):clipboard(.093,-.227,.927,'K I T    R O S S',-.126)
         with item('pencil'):
@@ -167,28 +153,10 @@ def island():
                     cyl(0,.082,0,.0064,.015,steel,front)
                     lathe(0,-.086,0,[(.006,0),(.001,.021)],oak,8,front)
         with item('slides'):
-            box(-1.097,-.164,.967,.193,.345,.08,ebony,.008)
+            box(-1.097,-.136,.967,.193,.345,.08,ebony,.008)
             for i in range(13):
-                box(-1.097,-.309+i*.024,1.01,.16,.012,.091,rng.choice([lens,steel,bottle]),.003,(-.16,0,0))
-            plaque('SLIDES',-1.097,-.34,.971,.156,.037,brass,ink)
-        with item('glassware'):
-            for i in range(4):
-                jar(-1.327,-.27+i*.191,.919,[.21,.32,.26,.33][i],[amber,cream,bottle,amber][i],['B','LUX','C','FIX'][i])
-            for i in range(3):jar(1.313,-.012+i*.18,.919,[.19,.287,.32][i],[amber,bottle,amber][i],'0'+str(i+1))
-            for z in (.941,1.081):box(-.096,.309,z,.567,.14,.022,wood,.006)
-            for x in (-.36,.17):box(x,.309,1.01,.023,.14,.15,brass)
-            for i in range(7):
-                x=-.305+i*.07
-                cyl(x,.309,1.066,.022,.238,[bottle,amber,lens,cream][i%4])
-                cyl(x,.309,1.193,.025,.03,oak)
-                cyl(x,.309,1.138,.023,.035,paper)
-        with item('mug'),up_close(),group((.997,-.245,.921)):
-            lathe(0,0,0,[(0,0),(.057,0),(.067,.009),(.07,.141),(.065,.143),(.062,.012),(0,.012)],cream)
-            ring(0,0,.141,.068,.004,blue)
-            cyl(0,0,.106,.063,.003,bronze)
-            tube([(.065,0,.117),(.115,0,.122),(.123,0,.062),(.066,0,.026)],.011,cream,bezier=True)
-            typeface('MOTH',0,-.071,.083,.025,blue)
-
+                box(-1.097,-.281+i*.024,1.01,.16,.012,.091,rng.choice([lens,steel,bottle]),.003,(-.16,0,0))
+            plaque('SLIDES',-1.097,-.312,.971,.156,.037,brass,ink)
 def build():
     from projection import projection
     projection()

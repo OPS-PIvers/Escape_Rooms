@@ -631,7 +631,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
       row,
       take,
       data,
-      name === "lenses" ? crystal : twoSided.has(name) ? sheet : material,
+      name === "lenses" || name === "borosilicate" ? crystal : twoSided.has(name) ? sheet : material,
       parts[name],
     );
   }
@@ -644,7 +644,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   const meshes = Object.values(parts).flatMap((part) => part.children);
   function preview(enabled) {
     for (const mesh of meshes) {
-      if (mesh.name === "lenses") continue;
+      if (mesh.name === "lenses" || mesh.name === "borosilicate") continue;
       const back = twoSided.has(mesh.name);
       mesh.material = enabled
         ? back
