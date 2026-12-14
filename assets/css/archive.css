@@ -1595,3 +1595,73 @@ dialog.chart {
   font: 30px/0.8 monospace;
   margin: 20px auto 10px;
 }
+
+/* Optional secrets: the crew roll, staff particulars and the spent ribbon. */
+.found {
+  font-style: italic;
+  opacity: 0.8;
+}
+table.roster,
+table.roll {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 14px;
+  font:
+    15px/1.4 Goudy,
+    Georgia,
+    serif;
+  text-align: left;
+}
+table.roster td,
+table.roll td {
+  border-top: 1px solid #784a2e56;
+  padding: 6px 6px 6px 0;
+  vertical-align: top;
+}
+table.roster th {
+  font: 600 11px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  padding: 0 6px 4px 0;
+}
+table.roster td:not(:first-child) {
+  white-space: nowrap;
+}
+table.roster small {
+  opacity: 0.75;
+}
+table.roll td:first-child {
+  width: 2.2em;
+  opacity: 0.7;
+}
+.ribbon {
+  overflow-x: auto;
+  margin: 12px 0 16px;
+  padding: 14px 0;
+  background: linear-gradient(#0000 18%, #1d1a18 18% 82%, #0000 82%);
+  scrollbar-width: thin;
+}
+.ribbon .tape {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 6px 18px;
+  font:
+    16px/1.2 "Courier New",
+    monospace;
+  letter-spacing: 0.06em;
+  color: #8d8882;
+  text-shadow: 0 0 1px #000;
+  transform: scaleX(-1);
+  user-select: none;
+}
+.ribbon {
+  cursor: ew-resize;
+}
+#roll {
+  margin: 10px 0 0;
+  opacity: 0.75;
+}
+#roll:empty {
+  display: none;
+}

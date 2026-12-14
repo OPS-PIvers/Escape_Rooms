@@ -224,7 +224,36 @@ async function play(browser, touch, seed) {
     await button(seed == null ? "Enter office" : "Continue case");
     await clock(64);
     const profile = await state();
-    const c = makeCase(profile.seed);
+    const c = makeCase(profile.seed, profile.edition);
+    // Desk props move between cases. Each tray has the same layout.
+    const tray = (item) => {
+      const name = Object.keys(c.drawers).find((d) => c.drawers[d] === item);
+      const [, side, level] = name.split("-").map(Number);
+      return {
+        name,
+        x: side ? -0.806 : 0.82,
+        y: [0.225, 0.395, 0.555][level],
+        tray: [0.17, 0.34, 0.5][level],
+      };
+    };
+    async function rummage(item) {
+      const t = tray(item);
+      await walk(t.x, -2.371);
+      // An open tray juts out over the fronts below it. Push it back first.
+      const open = (await state()).drawers.find((d) => d.startsWith("desk-"));
+      if (open) {
+        const o = tray(c.drawers[open]);
+        await walk(o.x, -2.371);
+        await inspect(o.x, o.y, -1.72, { crouch: true });
+        assert.deepEqual((await state()).drawers, []);
+        await walk(t.x, -2.371);
+      }
+      await inspect(t.x, t.y, -1.32, { crouch: true });
+      assert.deepEqual((await state()).drawers, [t.name]);
+      // The pulled tray sticks out past the pedestal. Searching it reaches
+      // whatever lies inside, even far under the desk top.
+      await inspect(t.x, t.tray, -1.5);
+    }
     const initial = profile.player;
     assert.deepEqual([initial.x, initial.z], [0, 1.13]);
     milestone("Case " + profile.seed);
@@ -255,19 +284,20 @@ async function play(browser, touch, seed) {
     await inspect(0.016, 0.814, -1.084);
     await expectPanel("Inward cargo");
     await close("Close");
+    // A hidden tally: the first search of its hiding place turns it up.
+    const cupSecret = c.secrets.saucer;
+    await inspect(0.865, 0.87, -1.17);
+    if (cupSecret) {
+      assert.equal((await state()).found.includes("saucer"), true);
+      await close();
+    } else assert.equal(await p.locator("dialog").evaluate((d) => d.open), false);
     // The kneespace and all six working drawers face the chair.
     await walk(1.51, 0.32);
     await walk(1.51, -2.371);
-    await walk(0.82, -2.371);
-    await inspect(0.82, 0.555, -1.315, { crouch: true });
-    assert.deepEqual((await state()).drawers, ["desk-0-2"]);
-    await inspect(0.82, 0.501, -1.514, { photo: "paper" });
-    await expectPanel("Reichspost");
+    await rummage("telegram");
+    await expectPanel(c.city.office);
     await close();
-    await walk(-0.805, -2.371);
-    await inspect(-0.806, 0.225, -1.328, { crouch: true });
-    assert.deepEqual((await state()).drawers, ["desk-1-0"]);
-    await inspect(-0.789, 0.216, -1.454, { crouch: true });
+    await rummage("winder");
     assert.ok((await state()).items.includes("winder"));
     milestone("Searched both sides of the desk");
     await walk(-1.483, -2.36);
@@ -301,32 +331,52 @@ async function play(browser, touch, seed) {
     await walk(1.638, 0.28);
     await walk(1.64, -1.651);
     await inspect(2.287, 1.536, -2.825, { photo: "ship" });
-    await expectPanel("A brass grille");
-    await close();
-    await walk(1.64, 0.261);
-    await walk(-1.51, 0.257);
-    await walk(-1.509, -1.89);
-    await inspect(-2.496, 1.63, -2.756);
-    await expectPanel("Argosy");
-    await close();
-    await walk(-1.51, 0.27);
-    await walk(0, 0.3);
-    await inspect(0.016, 0.814, -1.084);
-    await button("Lay brass grille");
-    for (let i = 0; i < c.heading; i++) await button("Turn right ↷");
-    const readout = await p
-      .locator(".manifest .hole")
-      .evaluateAll((nodes) =>
-        Object.fromEntries(
-          nodes.map((node) => [
-            node.querySelector("small").textContent,
-            node.lastChild.textContent,
-          ]),
+    if (c.source === "grille") {
+      await expectPanel("A brass grille");
+      await close();
+      await walk(1.64, 0.261);
+      await walk(-1.51, 0.257);
+      await walk(-1.509, -1.89);
+      await inspect(-2.496, 1.63, -2.756);
+      await expectPanel("Argosy");
+      await close();
+      await walk(-1.51, 0.27);
+      await walk(0, 0.3);
+      await inspect(0.016, 0.814, -1.084);
+      await button("Lay brass grille");
+      for (let i = 0; i < c.heading; i++) await button("Turn right ↷");
+      const readout = await p
+        .locator(".manifest .hole")
+        .evaluateAll((nodes) =>
+          Object.fromEntries(
+            nodes.map((node) => [
+              node.querySelector("small").textContent,
+              node.lastChild.textContent,
+            ]),
+          ),
+        );
+      assert.equal(Number(readout.I + readout.II + readout.III), c.file);
+      await close("Close");
+      milestone("Decoded cargo sheet");
+    } else {
+      // The plate is gone. The typist's ribbon carries the number instead.
+      assert.equal(await p.locator("dialog").evaluate((d) => d.open), false);
+      assert.ok(!(await state()).items.includes("grille"));
+      await walk(1.64, 0.261);
+      await walk(1.51, 0.32);
+      await walk(1.51, -2.371);
+      await rummage("spools");
+      await expectPanel("A spent ribbon");
+      assert.ok(
+        (await p.locator(".tape").textContent()).includes(
+          "WARD A \u00a0FILE " + c.file,
         ),
       );
-    assert.equal(Number(readout.I + readout.II + readout.III), c.file);
-    await close("Close");
-    milestone("Decoded cargo sheet");
+      await close();
+      await walk(-1.483, -2.36);
+      await walk(-1.483, 0.263);
+      milestone("Read the ribbon");
+    }
     const first = Math.floor(c.file / 50) * 50;
     const z = (2 - ((first / 50) % 5)) * 0.431;
     const y = 1.303 - Math.floor(first / 250) * 0.231;
@@ -367,6 +417,20 @@ async function play(browser, touch, seed) {
     await expectPanel("The private line");
     await close();
     milestone("Reached Ada");
+    // The staff particulars sit above the file drawers. Name the informant.
+    await walk(-1.473, 0.241);
+    await walk(-1.473, 0);
+    await inspect(-2.33, 1.44, 0);
+    await expectPanel("Staff particulars");
+    await close();
+    await button("Field journal");
+    await button("Name the informant");
+    const { staff } = await import("./assets/js/archiveCase.js");
+    const [who, job] = staff[c.suspects[c.culprit]];
+    await button(who + " · " + job);
+    await button("Name them");
+    assert.equal((await state()).accused, c.culprit);
+    await close("Close journal");
     await walk(0, 0.271);
     await walk(0, 6.892);
     await inspect(-1.377, 1.684, 6.91);
@@ -457,6 +521,12 @@ async function play(browser, touch, seed) {
     await walk(0, 12.23);
     await walk(-2.421, 12.22);
     await inspect(-3.87, 1.68, 12.44);
+    // A hiding place gives up its secret first and its usual reading after.
+    if (c.secrets.berths) {
+      assert.ok((await state()).found.includes("berths"));
+      await close();
+      await inspect(-3.87, 1.68, 12.44);
+    }
     await expectPanel("Tender signals");
     await close();
     await walk(0, 13.547);
@@ -475,6 +545,11 @@ async function play(browser, touch, seed) {
     await inspect(-0.172, 0.27, 16.452, { photo: "launch" });
     await close("Board and leave");
     await expectPanel("On the record");
+    assert.ok(
+      (await p.locator("article").textContent()).includes(
+        "explaining a sealed letter",
+      ),
+    );
     assert.ok((await state()).escaped);
     assert.equal((await state()).hints, 0);
     assert.ok(distance > 50);
@@ -532,7 +607,7 @@ async function run() {
       await play(
         browser,
         true,
-        process.env.CASE_SEED == null ? 5 : Number(process.env.CASE_SEED),
+        process.env.CASE_SEED == null ? 2 : Number(process.env.CASE_SEED),
       );
   } finally {
     await browser.close();

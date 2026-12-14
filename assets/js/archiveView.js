@@ -10,7 +10,8 @@ import { rangeBoard } from "./archiveSight.js";
 const { clamp, lerp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-const contents = {
+// The model ships each prop in one drawer. A case can move them around.
+const home = {
   "desk-0-0": "receipt",
   "desk-0-1": "passes",
   "desk-0-2": "telegram",
@@ -18,6 +19,7 @@ const contents = {
   "desk-1-1": "spools",
   "desk-1-2": "repair",
 };
+let contents = { ...home };
 function advance(value, goal, step) {
   return value + clamp(Number(goal) - value, -step, step);
 }
@@ -53,11 +55,32 @@ function mount(scene, parts) {
   fill.position.set(-1, 1, -0.29);
   scene.add(new T.HemisphereLight(0xffefd0, 0xc69a77, 1.74), fill, gleam);
   const drawers = new Map();
+  const centre = {},
+    rest = {};
   for (const name in parts) {
     if (!name.startsWith("file-") && !name.startsWith("desk-")) continue;
-    const inside = contents[name] || "cards-" + name.slice(5);
+    const inside = home[name] || "cards-" + name.slice(5);
+    if (home[name]) {
+      centre[name] = new T.Box3()
+        .setFromObject(parts[name])
+        .getCenter(new T.Vector3());
+    }
     parts[name].attach(parts[inside]);
+    if (home[name]) rest[inside] = parts[inside].position.clone();
     drawers.set(name, 0);
+  }
+  // Every desk drawer has the same tray, so a prop keeps its place in it.
+  function arrange(map) {
+    contents = { ...map };
+    for (const drawer in map) {
+      const prop = parts[map[drawer]];
+      const from = Object.keys(home).find((d) => home[d] === map[drawer]);
+      parts[drawer].add(prop);
+      prop.position
+        .copy(rest[map[drawer]])
+        .add(centre[drawer])
+        .sub(centre[from]);
+    }
   }
   const pose = { clock: 0, office: 0, safe: 0, trunk: 0, gate: 0, lamp: 1 };
   function animate(s, dt, t) {
@@ -115,7 +138,7 @@ function mount(scene, parts) {
     parts.ship.position.z = s.items.includes("grille") ? 0.096 : 0;
     return moving;
   }
-  return { pose, drawers, animate };
+  return { pose, drawers, animate, arrange };
 }
 
 export async function createView({
@@ -159,7 +182,7 @@ export async function createView({
   const { parts, uniforms } = model;
   const water = riverScene(scene, parts, uniforms);
   const setScale = rangeBoard(parts.sight);
-  const { pose, drawers, animate } = mount(scene, parts);
+  const { pose, drawers, animate, arrange } = mount(scene, parts);
   const air = atmosphere(scene, model.harbour);
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -253,6 +276,7 @@ export async function createView({
     last = performance.now();
     travel = bob = walked = since = 0;
     setScale(puzzle.scale);
+    arrange(puzzle.drawers);
     animate(state, 4, 0);
     // A returning player can have a saved position inside a repositioned
     // pedestal. Resolve against the current set before drawing the first frame.
