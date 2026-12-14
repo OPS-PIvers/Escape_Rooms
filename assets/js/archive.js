@@ -11,6 +11,13 @@ import {
   lensNames,
   onStation,
   diagram,
+  spots,
+  staff,
+  traits,
+  crewSize,
+  talliesPerCase,
+  readRoll,
+  saveRoll,
 } from "./archiveCase.js";
 import { mechanisms } from "./archivePuzzles.js";
 import { sound, toggleSound, startSound } from "./archiveSound.js";
@@ -28,7 +35,79 @@ const itemNames = {
   "gate-key": "Quay key",
   register: "Crew register",
 };
+// The night crew of the Argosy. Each case hides some of their dock tallies.
+const crew = [
+  [
+    "Tom Keating",
+    "Stevedore",
+    "Forty years on the West India quays. The company wrote to his wife that he went down off Ushant. He read the letter himself, at his own kitchen table.",
+  ],
+  [
+    "Walter Hobbs",
+    "Winchman",
+    "Ran the forward winch the night she ‘sailed’. Swears the Argosy never cleared the basin. “I’d have felt it in the cable.”",
+  ],
+  [
+    "Elsie Nash",
+    "Tally clerk",
+    "Counted the cargo aboard. Her tally came to ballast and sealed crates. The company declared a hold full of machine parts.",
+  ],
+  [
+    "Samuel Okafor",
+    "Fireman",
+    "Stoked the boilers for a voyage of three hundred yards. He kept the coal docket. The insurers were billed for nine hundred miles.",
+  ],
+  [
+    "Billy Shaw",
+    "Deck boy",
+    "Sixteen, the youngest. Mr Hale had him sign the boarding slips three times, in three different hands.",
+  ],
+  [
+    "Frank Doran",
+    "Lighterman",
+    "Rowed the director out to the Calais boat twice this autumn. Each time Hale kept a heavy case on his knees.",
+  ],
+  [
+    "Patrick Kemp",
+    "Ganger",
+    "Led the crew’s claim for back wages. The pay office told him the crew no longer existed.",
+  ],
+  [
+    "Maggie Rourke",
+    "Canteen cook",
+    "Feeds the twelve on the quiet from company stores. She keeps the account in pencil for the day it is paid.",
+  ],
+  [
+    "Harry Brooks",
+    "Crane driver",
+    "Lifted crates marked MACHINE PARTS into the Argosy. They rang hollow when they touched the deck.",
+  ],
+  [
+    "Lev Abramsky",
+    "Cooper",
+    "Noticed the insurance surveyor was the director’s brother-in-law and said so in the Grapes. He was sacked the next morning.",
+  ],
+  [
+    "Joe Simmonds",
+    "Night watchman",
+    "Logs every lamp lit in the building. Last night the director’s lamp burned until three, and the grate was still warm at six.",
+  ],
+  [
+    "Ada Ward",
+    "Signal clerk",
+    "Took down every message the Argosy never sent. When the others were struck off, she was the one who wired for help.",
+  ],
+];
+const epilogue =
+  "The twelve were written off as drowned so the Mercantile Line could claim the Argosy lost with all hands. Lloyd’s paid £84,000 on a ship that never left the basin. The wages the crew were owed went into the same case Hale carries to Calais.";
+const particular = {
+  ink: (v) => traits.ink[v] + " ink",
+  hand: (v) => traits.hand[v] + "-handed",
+  habit: (v) => traits.habit[v],
+  shift: (v) => (v ? "until 7 p.m." : "until 5 p.m."),
+};
 let room,
+  roll = readRoll(),
   s,
   c,
   puzzles,
@@ -92,16 +171,130 @@ function take(id) {
 function documents(data) {
   const route = data.route.map((i) => lights[i][0]).join(" · ");
   const wire = hourText(data.hamburg);
+  const where = data.source === "ribbon"
+    ? "Hale’s typist struck my number from the crew index. Her ribbon remembers it."
+    : "My number’s under the only Argosy that never went to sea.";
+  const suspects = data.suspects.map((i) => staff[i]);
+  const clueText = {
+    ink: (v) =>
+      "<p>A corner of an envelope addressed to “Mr H. Hale, Private”. The few words left are written in <b>" +
+      traits.ink[v] +
+      "</b> ink.</p><p class=\"marginal\">…has the register copied. She means to send it tonight. — A friend</p>",
+    hand: (v) =>
+      v
+        ? "<p>A blotting sheet from the general office. The tip-off has been blotted backwards. The strokes lean forward and are clean. A <b>right-handed</b> writer.</p>"
+        : "<p>A blotting sheet from the general office. The tip-off has been blotted backwards. Every line is smeared where the writer’s hand followed the pen. A <b>left-handed</b> writer.</p>",
+    habit: (v) =>
+      "<p>The informer’s note to Hale, crumpled into a ball. " +
+      [
+        "It reeks of <b>pipe</b> tobacco.",
+        "A <b>cigarette</b> has burned through one corner.",
+        "Brown <b>snuff</b> has collected in the fold.",
+        "It was wrapped round a <b>peppermint</b>, still sticky.",
+      ][v] +
+      "</p>",
+    shift: (v) =>
+      "<p>The porter’s lodge book. “Sealed letter for Mr Hale, handed in at " +
+      (v ? "<b>6.40 p.m.</b>" : "<b>4.15 p.m.</b>") +
+      "” " +
+      (v
+        ? "Only staff working late were still in the building."
+        : "Late staff were not due until five.") +
+      "</p>",
+  };
+  const extra = {
+    roster: [
+      "Staff particulars",
+      "<p>A personnel ledger, wedged above the file drawers. Four names are marked in pencil.</p><table class=\"roster\"><tr><th></th><th>Ink</th><th>Hand</th><th>Habit</th><th>Leaves</th></tr>" +
+        suspects
+          .map(
+            ([name, role], i) =>
+              "<tr><td><b>" +
+              name +
+              "</b><br><small>" +
+              role +
+              "</small></td>" +
+              Object.keys(traits)
+                .map(
+                  (k) =>
+                    "<td>" +
+                    (k === "shift"
+                      ? data.particulars[i][k]
+                        ? "7 p.m."
+                        : "5 p.m."
+                      : traits[k][data.particulars[i][k]]) +
+                    "</td>",
+                )
+                .join("") +
+              "</tr>",
+          )
+          .join("") +
+        "</table><p class=\"marginal\">One of these told Hale about the copy. — A.</p>",
+      "paper",
+      "Mercantile Line &nbsp; • &nbsp; Personnel",
+    ],
+    ribbon: [
+      "A spent ribbon",
+      '<p>The last thing Hale’s typist wrote is pressed into the ribbon, back to front. Slide it along to read.</p><div class="ribbon"><div class="tape">' +
+        "MEMO TO MR HALE &nbsp; · &nbsp; NIGHT CREW STRUCK FROM INDEX AS INSTRUCTED &nbsp; · &nbsp; " +
+        data.ribbon
+          .map(([name, n]) => name + " &nbsp;FILE " + n)
+          .join(" &nbsp; · &nbsp; ") +
+        " &nbsp; · &nbsp; CARDS WITHDRAWN &nbsp; · &nbsp; M.B." +
+        "</div></div>",
+      "paper",
+      "Typewriter ribbon &nbsp; • &nbsp; Black",
+    ],
+  };
+  for (const [kind, value] of data.clues)
+    extra["clue-" + kind] = [
+      {
+        ink: "Envelope corner",
+        hand: "Blotting sheet",
+        habit: "Crumpled note",
+        shift: "Porter’s book",
+      }[kind],
+      clueText[kind](value),
+      "paper",
+      "Evidence &nbsp; • &nbsp; The informer",
+    ];
+  crew.forEach(([name, role, story], i) => {
+    extra["tally-" + i] = [
+      name,
+      "<p class=\"file-note\">Dock tally No. " +
+        (i + 1) +
+        " &nbsp; · &nbsp; " +
+        role +
+        "</p><p>" +
+        story +
+        "</p>",
+      "journal",
+      "The Twelve &nbsp; • &nbsp; " + (i + 1) + " of " + crewSize,
+    ];
+  });
+  extra.claim = [
+    "Lloyd’s of London",
+    '<p class="file-note">TOTAL LOSS SETTLED<br><br>SS Argosy, Mercantile Line<br>Lost with all hands off Ushant, 17 November 1936<br><br>Hull, cargo and crew: £84,000<br>Payable to H. Hale, Director</p><p>Beneath the envelope, banded bundles of notes. A pencilled slip on top reads “Wages, night crew. Not to be issued.”</p><p class="marginal">She never left the basin. — A.</p>',
+    "folder",
+    "Underwriting Room &nbsp; • &nbsp; Settlement",
+  ];
   return {
+    ...extra,
     letter: [
       "London Mercantile Line",
-      '<div class="station">WEST INDIA DOCKS &nbsp; • &nbsp; LONDON E.14</div><div class="date">19 November 1936</div><p>He’s erased the whole night crew. Twelve of us. I wired from Hamburg before the relief. The master clock stopped the moment the watch changed.<br><br>My number’s under the only Argosy that never went to sea.</p><div class="sign">Ada Ward</div><div class="wax" aria-hidden="true">A</div>',
+      '<div class="station">WEST INDIA DOCKS &nbsp; • &nbsp; LONDON E.14</div><div class="date">19 November 1936</div><p>He’s erased the whole night crew. Twelve of us. I wired from ' +
+        data.city.city +
+        " before the relief. The master clock stopped the moment the watch changed.<br><br>" +
+        where +
+        '<br><br>Someone in this office told him about the copy. Find out who.</p><div class="sign">Ada Ward</div><div class="wax" aria-hidden="true">A</div>',
       "letter",
       anchor,
     ],
     telegram: [
-      "Reichspost",
-      '<p class="file-note">HAMBURG CENTRAL<br>19 NOV &nbsp; ' +
+      data.city.office,
+      '<p class="file-note">' +
+        data.city.desk +
+        "<br>19 NOV &nbsp; " +
         wire +
         " &nbsp; LOCAL<br><br>RELIEF IN " +
         data.interval +
@@ -242,12 +435,25 @@ function note(id) {
   if (id === "ledger") return puzzles.ledger();
   if (id === "chart") return puzzles.chart();
   show(...docs[id]);
+  // The impression reads from the right, like the typed line it mirrors.
+  if (id === "ribbon") {
+    const strip = $(".ribbon");
+    strip.scrollLeft = 1e5;
+    // Touch scrolls natively. A mouse drags the tape through the window.
+    strip.onpointerdown = (e) => {
+      if (e.pointerType !== "mouse") return;
+      const from = e.clientX + strip.scrollLeft;
+      strip.setPointerCapture(e.pointerId);
+      strip.onpointermove = (m) => (strip.scrollLeft = from - m.clientX);
+      strip.onpointerup = () => (strip.onpointermove = null);
+    };
+  }
   action("Put away", dismiss);
 }
 function controls(back) {
   show(
     "How to play",
-    '<p>Search the office and find a way out with the crew register. Things inside drawers stay hidden until you open them. Clues have no markers.</p><p class="mouse"><b>WASD</b> to walk. Drag to look or use <b>M</b> for mouse look. Click something within reach or aim and press <b>E</b>.</p><p class="mouse">Arrow keys move and turn. Page Up and Page Down tilt your view. <b>C</b> crouches, <b>F</b> switches the torch, <b>Z</b> zooms. Hold Shift to move faster.</p><p class="touch">Use the left pad to walk. Swipe elsewhere to look. Tap something nearby or aim and tap the hand. The crouching figure lowers your view.</p><p>Open the journal for your finds or optional hints. Progress saves on this device.</p>',
+    '<p>Search the office and find a way out with the crew register. Things inside drawers stay hidden until you open them. Clues have no markers.</p><p class="mouse"><b>WASD</b> to walk. Drag to look or use <b>M</b> for mouse look. Click something within reach or aim and press <b>E</b>.</p><p class="mouse">Arrow keys move and turn. Page Up and Page Down tilt your view. <b>C</b> crouches, <b>F</b> switches the torch, <b>Z</b> zooms. Hold Shift to move faster.</p><p class="touch">Use the left pad to walk. Swipe elsewhere to look. Tap something nearby or aim and tap the hand. The crouching figure lowers your view.</p><p>Each case changes where things are and how the clues connect. Off the main trail, the night crew’s dock tallies and evidence against an informant are tucked into, under and behind the furniture. Some only turn up when you crouch.</p><p>Open the journal for your finds or optional hints. Progress saves on this device.</p>',
     "journal",
     "Night Shift",
   );
@@ -261,33 +467,68 @@ function hints() {
     "journal",
     "Optional help",
   );
+  const drawerOf = (item) => {
+    const [, side, level] = Object.keys(c.drawers)
+      .find((d) => c.drawers[d] === item)
+      .split("-");
+    return ["bottom", "middle", "top"][level] + " " + ["left", "right"][side];
+  };
+  const hidden = Object.keys(c.secrets).filter((k) => !s.found.includes(k));
+  const areas = ["office", "gallery", "quay"]
+    .map((area) => [
+      area,
+      hidden.filter((k) => spots.find((spot) => spot[0] === k)[1] === area)
+        .length,
+    ])
+    .filter(([, n]) => n);
+  const plate =
+    c.source === "ribbon"
+      ? [
+          "The crew number",
+          "Ada says the typist’s ribbon remembers her number.",
+          "Find the used typewriter ribbon in the desk. Its impression reads back to front.",
+          "The " +
+            drawerOf("spools") +
+            " drawer holds the ribbon. Ward’s line reads FILE " +
+            c.file +
+            ".",
+        ]
+      : [
+          "The plate",
+          "Which Argosy has never been in the water?",
+          "There’s a ship model on the right bookcase by the window. The voyage logs across the window describe her final heading.",
+          "Take the grille from the ship. Lay it on the cargo form beneath the letter and turn the bow " +
+            compass[c.heading] +
+            ". Read the windows I, II, III.",
+        ];
   const topics = [
     [
       "Finding my feet",
       "Search high and low. Pieces of furniture can hold other objects.",
       "The desk has six working drawers. Use C or the crouch button to look inside a low one.",
-      "Look on the desk for a sealed letter. The top left drawer holds a telegram. The bottom right holds a winder.",
+      "Look on the desk for a sealed letter. The " +
+        drawerOf("telegram") +
+        " drawer holds a telegram. The " +
+        drawerOf("winder") +
+        " holds a winder.",
     ],
     [
       "The clock",
       "Ada remembers the exact event that stopped it.",
-      "The Hamburg telegram precedes the relief. Correct its local time for London, then add the delay. Check the little table next to the clock.",
+      "The " +
+        c.city.city +
+        " telegram precedes the relief. Correct its local time for London, then add the delay. Check the little table next to the clock.",
       "Set the hands to " +
         hourText(c.solution || 720) +
-        ". Wind with the tool in the bottom right desk drawer. Crouch and take the latchkey from below the pendulum.",
+        ". Wind with the tool in the " +
+        drawerOf("winder") +
+        " desk drawer. Crouch and take the latchkey from below the pendulum.",
     ],
-    [
-      "The plate",
-      "Which Argosy has never been in the water?",
-      "There’s a ship model on the right bookcase by the window. The voyage logs across the window describe her final heading.",
-      "Take the grille from the ship. Lay it on the cargo form beneath the letter and turn the bow " +
-        compass[c.heading] +
-        ". Read the windows I, II, III.",
-    ],
+    plate,
     [
       "Crew records",
       "The filing drawers are organized in ranges. You’ll need a single crew number.",
-      "Use the grille result to choose a drawer. Look into it, then find the matching card. Try shading the page.",
+      "Use the crew number to choose a drawer. Look into it, then find the matching card. Try shading the page.",
       "Find file " +
         c.file +
         " in drawer " +
@@ -336,6 +577,39 @@ function hints() {
         c.boat +
         ".",
     ],
+    [
+      "The informant",
+      "Ada’s letter says someone in the office warned Hale. The filing cabinet holds more than crew cards.",
+      "Read the staff particulars wedged above the file drawers. Three pieces of the informer’s evidence are hidden around the building. Each one rules people out.",
+      "Tonight’s evidence: " +
+        c.clues
+          .map(([kind, value]) => particular[kind](value))
+          .join(", ") +
+        ". The informant is " +
+        staff[c.suspects[c.culprit]][0] +
+        ". Name them in the journal.",
+    ],
+    [
+      "Hidden things",
+      "Optional. Things are tucked into, under and behind the furniture. Doors and linings open. Examine everything that looks ordinary.",
+      (s.seen.includes("claim")
+        ? ""
+        : "Hale’s leather case has more than one floor. Lift the baize once the register is out. ") +
+        (hidden.length
+        ? "Still hidden: " +
+          areas
+            .map(([area, n]) => n + " in the " + area)
+            .join(", ") +
+          ". Some places are low. Crouch to search them."
+        : "You have found everything hidden in this case."),
+      hidden.length
+        ? "Search " +
+          hidden
+            .map((k) => spots.find((spot) => spot[0] === k)[2])
+            .join("; ") +
+          "."
+        : "Start a new case to search for the rest of the Twelve.",
+    ],
   ];
   for (const [name, ...steps] of topics)
     action(name, () => {
@@ -372,6 +646,7 @@ function journal() {
   if (!s.seen.length)
     article.insertAdjacentHTML("beforeend", "<p>No notes yet.</p>");
   for (const id of s.seen) {
+    if (id.startsWith("tally-")) continue;
     const b = action(
       { ledger: "Inward cargo", chart: "Lower estuary" }[id] ||
         docs[id]?.[0] ||
@@ -379,6 +654,31 @@ function journal() {
       () => note(id),
     );
     b.className = "entry";
+  }
+  const tonight = c.crew.filter((i) => s.seen.includes("tally-" + i)).length;
+  article.insertAdjacentHTML(
+    "beforeend",
+    "<h3>The Twelve</h3><p>" +
+      (roll.crew.length
+        ? roll.crew.length + " of " + crewSize + " dock tallies recovered across your cases. "
+        : "Ada wrote of twelve. Their brass dock tallies are hidden around the building. ") +
+      tonight +
+      " of the " +
+      talliesPerCase +
+      " hidden tonight found.</p>",
+  );
+  action("Crew roll", crewRoll).className = "entry";
+  if (s.seen.includes("roster")) {
+    article.insertAdjacentHTML(
+      "beforeend",
+      "<h3>The informant</h3><p>" +
+        (s.accused === null
+          ? "You haven’t named anyone yet."
+          : "You named " + staff[c.suspects[s.accused]][0] + ".") +
+        "</p>",
+    );
+    if (s.accused === null)
+      action("Name the informant", accuse).className = "entry";
   }
   if (s.sent)
     article.insertAdjacentHTML(
@@ -389,6 +689,101 @@ function journal() {
   action("Hints", hints);
   action("Controls", () => controls(journal));
   action("Close journal", dismiss);
+}
+function crewRoll(back = journal) {
+  show(
+    "The Twelve",
+    '<p>Night crew of the SS Argosy, struck off the register on 18 November.</p><table class="roll">' +
+      crew
+        .map(
+          ([name, role], i) =>
+            "<tr><td>" +
+            (i + 1) +
+            "</td><td>" +
+            (roll.crew.includes(i) ? "<b>" + name + "</b>" : "· · ·") +
+            "</td><td>" +
+            (roll.crew.includes(i) ? role : "") +
+            "</td></tr>",
+        )
+        .join("") +
+      "</table>" +
+      (roll.crew.length === crewSize
+        ? '<h3>What the Twelve knew</h3><p>' + epilogue + "</p>"
+        : "<p>Each case hides " +
+          talliesPerCase +
+          " of them. Find all twelve to learn what they knew.</p>"),
+    "journal notes",
+    "Crew roll &nbsp; • &nbsp; " + roll.crew.length + " of " + crewSize,
+  );
+  for (const i of roll.crew.slice().sort((a, b) => a - b))
+    action(crew[i][0], () => {
+      show(...docs["tally-" + i]);
+      action("Crew roll", () => crewRoll(back));
+    }).className = "entry";
+  action("Back", back);
+}
+function accuse() {
+  show(
+    "Name the informant",
+    "<p>Hale was warned about the copy. You can only name one person. Choose with care.</p>",
+    "journal",
+    "Mercantile Line &nbsp; • &nbsp; Personnel",
+  );
+  c.suspects.forEach((who, i) =>
+    action(staff[who][0] + " · " + staff[who][1], () => {
+      show(
+        "Name " + staff[who][0] + "?",
+        "<p>Ada will take your word to the union. It can’t be taken back.</p>",
+        "journal",
+        "The informant",
+      );
+      action("Name them", () => {
+        s.accused = i;
+        sound("paper");
+        save();
+        journal();
+      });
+      action("Not yet", accuse);
+    }),
+  );
+  action("Back", journal);
+}
+// The first search of a hiding place turns up what is there.
+const alias = { lenses: "spectacles", cup: "saucer", cases: "books" };
+function search(name, p) {
+  const spot = alias[name] || name;
+  const secret = c.secrets[spot];
+  if (!secret || s.found.includes(spot)) return false;
+  if ((name === "books" || name === "cases") && p.x < -1.68 && p.z < -2.57)
+    return false;
+  const [, , where, low] = spots.find((entry) => entry[0] === spot);
+  if (low && !s.player.crouch) return false;
+  s.found.push(spot);
+  sound("take");
+  const [kind, value] = secret;
+  if (kind === "tally") {
+    if (!roll.crew.includes(value)) roll.crew.push(value);
+    saveRoll(roll);
+    learn("tally-" + value);
+    const [title, html, style, eyebrow] = docs["tally-" + value];
+    show(
+      title,
+      '<p class="found">Found ' + where + ".</p>" + html,
+      style,
+      eyebrow,
+    );
+  } else {
+    learn("clue-" + value);
+    const [title, html, style, eyebrow] = docs["clue-" + value];
+    show(
+      title,
+      '<p class="found">Found ' + where + ".</p>" + html,
+      style,
+      eyebrow,
+    );
+  }
+  action("Put away", dismiss);
+  return true;
 }
 function pause() {
   show(
@@ -405,7 +800,7 @@ function pause() {
       "<p>This replaces the current case with new evidence and different combinations.</p>",
       "journal paused",
     );
-    action("Start over", () => begin(newGame()));
+    action("Start over", () => begin(fresh()));
     action("Cancel", pause);
   });
   if (!document.getElementById("room-assets"))
@@ -420,7 +815,33 @@ function complete() {
   finish = true;
   $("#hud").hidden = true;
   sound("end");
-  const ending = s.sent
+  const named = s.accused === null ? null : staff[c.suspects[s.accused]][0];
+  const right = s.accused === c.culprit;
+  const culprit = staff[c.suspects[c.culprit]][0];
+  const tallies = c.crew.filter((i) => s.seen.includes("tally-" + i)).length;
+  const proof = s.seen.includes("claim");
+  const whole =
+    s.sent &&
+    s.items.includes("register") &&
+    proof &&
+    right &&
+    tallies === talliesPerCase;
+  const coda =
+    named === null
+      ? " Whoever warned Hale is still at their desk in the morning."
+      : right
+        ? " By nine, " + named + " is explaining a sealed letter to a union official and a constable."
+        : " You named " + named + ". It was " + culprit + " who warned Hale, and they watch the boat leave from an upstairs window.";
+  const ending = whole
+    ? [
+        "All hands",
+        "The " +
+          c.boat +
+          " carries you, Ada and the register past the basin where the Argosy still sits at her moorings. Every tally in your pocket is a name Hale tried to drown on paper. The cables are out, the Lloyd’s settlement is in Ada’s coat and " +
+          culprit +
+          " is exposed. By noon the underwriters want their £84,000 back and the crew will be paid from it. Ada reads the names aloud, one for each bridge.",
+      ]
+    : s.sent
     ? [
         "On the record",
         "As the " +
@@ -438,6 +859,16 @@ function complete() {
           "Empty hands",
           "The launch slips into the current. Ada sees your empty hands and turns back to the water. Somewhere behind you, twelve names go into the fire.",
         ];
+  if (!whole) {
+    ending[1] += coda;
+    if (proof)
+      ending[1] +=
+        " The Lloyd’s settlement goes with you. Someone at the underwriters will want to see it.";
+  }
+  const id = whole ? "all" : s.sent ? "sent" : s.items.includes("register") ? "copy" : "empty";
+  if (!roll.endings.includes(id)) roll.endings.push(id);
+  if (right) roll.exposed++;
+  saveRoll(roll);
   const elapsed = Math.floor(s.elapsed);
   show(
     ending[0],
@@ -451,19 +882,40 @@ function complete() {
       s.hints +
       " hints &nbsp; · &nbsp; " +
       (s.sent ? "Two cables sent" : "No cables sent") +
-      "</p>",
+      " &nbsp; · &nbsp; " +
+      tallies +
+      " of " +
+      talliesPerCase +
+      " tallies &nbsp; · &nbsp; Endings " +
+      roll.endings.length +
+      " of 4</p>",
     "journal ending",
     "London &nbsp; • &nbsp; 20 November 1936",
   );
-  action("New case", () => begin(newGame()));
+  action("Crew roll", () => crewRoll(complete));
+  action("New case", () => begin(fresh()));
   if (!document.getElementById("room-assets"))
     article.insertAdjacentHTML(
       "beforeend",
       '<a href="index.html">Room menu</a>',
     );
 }
+// New cases favour crew members who are still missing from the roll.
+function fresh() {
+  let best;
+  for (let i = 0; i < 40; i++) {
+    const game = newGame();
+    const unseen = makeCase(game.seed).crew.filter(
+      (n) => !roll.crew.includes(n),
+    ).length;
+    if (!best || unseen > best[0]) best = [unseen, game];
+    if (unseen >= Math.min(3, crewSize - roll.crew.length)) break;
+  }
+  return best[1];
+}
 function interact(name, p) {
   const has = (id) => s.items.includes(id);
+  if (search(name, p)) return save();
   if (name.startsWith("desk-") || name.startsWith("file-")) {
     const closing = s.drawers.includes(name);
     if (closing && name.startsWith("file-")) {
@@ -473,9 +925,12 @@ function interact(name, p) {
       // also lets you browse a pulled tray. Its handle closes it.
       if (p.y > centre + 0.012) return puzzles.cards(first);
     }
-    if (closing && name === "desk-1-0" && p.z > -1.64 && !has("winder")) {
-      take("winder");
-      return;
+    // Small props are easier to hit through the tray than on their own.
+    const inside = c.drawers[name];
+    if (closing && inside && p.z > -1.64) {
+      if (inside === "winder") {
+        if (!has("winder")) return take("winder");
+      } else return interact(inside, p);
     }
     // A lower tray cannot be searched through the base of a higher open one.
     s.drawers = s.drawers.filter(
@@ -522,6 +977,12 @@ function interact(name, p) {
         note("ledger");
         break;
       case "ship":
+        if (c.source === "ribbon") {
+          toast(
+            "The foot of the model lifts away. The recess beneath is empty, scratched where a plate was prised out.",
+          );
+          break;
+        }
         if (!has("grille")) take("grille");
         note("grille");
         break;
@@ -568,13 +1029,39 @@ function interact(name, p) {
               : "The brass crosses sit below the painted pair.",
           );
         break;
+      case "sideboard-door-0":
+      case "sideboard-door-1":
+        s.cupboardOpen = !s.cupboardOpen;
+        sound("drawer");
+        break;
+      case "cupboard":
+        toast(
+          "Brandy, two pewter cups and a locked petty cash box. The tin is empty when you shake it.",
+        );
+        break;
+      case "lining":
+        if (!s.trunkOpen) break;
+        if (!has("register")) {
+          toast("The register lies across the green baize.");
+          break;
+        }
+        s.liningOpen = !s.liningOpen;
+        sound("drawer");
+        if (s.liningOpen && !s.seen.includes("claim"))
+          toast("The baize lifts away. The case has a false bottom.");
+        break;
+      case "claim":
+        note("claim");
+        break;
       case "trunk":
       case "trunk-lid":
         if (!s.trunkOpen) puzzles.trunk();
         else
           toast(
             has("register")
-              ? "Only the empty lining remains."
+              ? s.liningOpen
+                ? "A false bottom, packed with banknotes."
+                : "Only the lining remains. One corner of the baize has a ribbon tab."
               : "Something lies beneath the straps.",
           );
         break;
@@ -651,10 +1138,11 @@ function interact(name, p) {
         note("times");
         break;
       case "spools":
-        toast("Used typewriter ribbons. The ink has dried out.");
+        if (c.source === "ribbon") note("ribbon");
+        else toast("Used typewriter ribbons. The ink has dried out.");
         break;
       case "cabinet":
-        toast("Brass plates give a range of file numbers.");
+        note("roster");
         break;
       case "saucer":
       case "cup":
@@ -700,7 +1188,7 @@ function begin(state) {
   dismiss();
   toast("");
   s = state;
-  c = makeCase(s.seed);
+  c = makeCase(s.seed, s.edition);
   docs = documents(c);
   puzzles = mechanisms({
     state: s,
@@ -735,10 +1223,19 @@ document.addEventListener("visibilitychange", save);
 async function load() {
   try {
     room = await createView({ interact, sound, toast, pause, journal, save });
+    if (roll.crew.length || roll.endings.length)
+      $("#roll").textContent =
+        "The Twelve: " +
+        roll.crew.length +
+        " of " +
+        crewSize +
+        " found · Endings: " +
+        roll.endings.length +
+        " of 4";
     const resume = saved && !saved.escaped;
     enter.disabled = false;
     enter.textContent = resume ? "Continue case" : "Enter office";
-    enter.onclick = () => begin(resume ? saved : newGame());
+    enter.onclick = () => begin(resume ? saved : fresh());
   } catch (error) {
     console.error(error);
     $("#load").textContent =

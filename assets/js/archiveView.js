@@ -10,7 +10,8 @@ import { rangeBoard } from "./archiveSight.js";
 const { clamp, lerp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-const contents = {
+// The model ships each prop in one drawer. A case can move them around.
+const home = {
   "desk-0-0": "receipt",
   "desk-0-1": "passes",
   "desk-0-2": "telegram",
@@ -18,6 +19,7 @@ const contents = {
   "desk-1-1": "spools",
   "desk-1-2": "repair",
 };
+let contents = { ...home };
 function advance(value, goal, step) {
   return value + clamp(Number(goal) - value, -step, step);
 }
@@ -42,6 +44,27 @@ function mount(scene, parts) {
     1.568 + 0.215 * Math.sin(0.195),
   );
   const hinge = new T.Vector3(Math.sin(0.195), 0, Math.cos(0.195));
+  // The baize false floor hinges along the back of the case, below the lid.
+  const lining = pivot(
+    "lining",
+    -2.006 - 0.2 * Math.cos(0.195),
+    0.177,
+    1.568 + 0.2 * Math.sin(0.195),
+  );
+  // Each cupboard door hangs on its outer stile and swings into the room.
+  const board = new T.Box3()
+    .setFromObject(parts.sideboard)
+    .getCenter(new T.Vector3());
+  const doors = [0, 1].map((i) => {
+    const name = "sideboard-door-" + i;
+    const box = new T.Box3().setFromObject(parts[name]);
+    const mid = box.getCenter(new T.Vector3());
+    const x = mid.x < board.x ? box.min.x : box.max.x;
+    const z = Math.abs(box.min.z - board.z) > Math.abs(box.max.z - board.z)
+      ? box.min.z
+      : box.max.z;
+    return [pivot(name, x, mid.y, z), Math.sign(mid.x - x) * Math.sign(board.z - z)];
+  });
   const axis = new T.Vector3(-Math.cos(0.34), 0, -Math.sin(0.34));
   const vault = new T.Group();
   vault.rotation.y = -Math.PI / 2;
@@ -53,13 +76,43 @@ function mount(scene, parts) {
   fill.position.set(-1, 1, -0.29);
   scene.add(new T.HemisphereLight(0xffefd0, 0xc69a77, 1.74), fill, gleam);
   const drawers = new Map();
+  const centre = {},
+    rest = {};
   for (const name in parts) {
     if (!name.startsWith("file-") && !name.startsWith("desk-")) continue;
-    const inside = contents[name] || "cards-" + name.slice(5);
+    const inside = home[name] || "cards-" + name.slice(5);
+    if (home[name]) {
+      centre[name] = new T.Box3()
+        .setFromObject(parts[name])
+        .getCenter(new T.Vector3());
+    }
     parts[name].attach(parts[inside]);
+    if (home[name]) rest[inside] = parts[inside].position.clone();
     drawers.set(name, 0);
   }
-  const pose = { clock: 0, office: 0, safe: 0, trunk: 0, gate: 0, lamp: 1 };
+  // Every desk drawer has the same tray, so a prop keeps its place in it.
+  function arrange(map) {
+    contents = { ...map };
+    for (const drawer in map) {
+      const prop = parts[map[drawer]];
+      const from = Object.keys(home).find((d) => home[d] === map[drawer]);
+      parts[drawer].add(prop);
+      prop.position
+        .copy(rest[map[drawer]])
+        .add(centre[drawer])
+        .sub(centre[from]);
+    }
+  }
+  const pose = {
+    clock: 0,
+    office: 0,
+    safe: 0,
+    trunk: 0,
+    gate: 0,
+    lamp: 1,
+    cupboard: 0,
+    lining: 0,
+  };
   function animate(s, dt, t) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
@@ -81,6 +134,8 @@ function mount(scene, parts) {
       ["trunk", 0.72],
       ["gate", 1.01],
       ["lamp", 0.13],
+      ["cupboard", 0.62],
+      ["lining", 0.55],
     ]) {
       const value = advance(
         pose[key],
@@ -94,6 +149,9 @@ function mount(scene, parts) {
     office.rotation.y = swing(pose.office);
     gate.rotation.y = swing(pose.gate);
     lid.quaternion.setFromAxisAngle(hinge, 1.728 * ease(pose.trunk));
+    lining.quaternion.setFromAxisAngle(hinge, 1.32 * ease(pose.lining));
+    for (const [door, way] of doors)
+      door.rotation.y = way * 1.78 * ease(pose.cupboard);
     const bolts = ease(Math.min(1, pose.safe / 0.23));
     lock.handle.rotation.z = -0.93 * bolts;
     lock.retract(bolts);
@@ -115,7 +173,7 @@ function mount(scene, parts) {
     parts.ship.position.z = s.items.includes("grille") ? 0.096 : 0;
     return moving;
   }
-  return { pose, drawers, animate };
+  return { pose, drawers, animate, arrange };
 }
 
 export async function createView({
@@ -127,9 +185,18 @@ export async function createView({
   save,
 }) {
   const canvas = $("#room");
+  // Probe the GPU on a throwaway context first. Hardware gets multisampled
+  // edges; software WebGL keeps the cheaper single-sample path.
+  const software = (() => {
+    const probe = document.createElement("canvas").getContext("webgl2");
+    const info = probe?.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? probe.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|software/i.test(name);
+  })();
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: false,
+    antialias: !software,
     powerPreference: "high-performance",
   });
   const scene = new T.Scene();
@@ -141,18 +208,16 @@ export async function createView({
     26,
   );
   const gl = renderer.getContext();
-  const debug = gl.getExtension("WEBGL_debug_renderer_info");
-  const software =
-    debug &&
-    /swiftshader|llvmpipe|software/i.test(
-      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
-    );
   let low = software;
-  const model = await loadSet(scene, software);
+  const model = await loadSet(
+    scene,
+    software,
+    Math.min(16, renderer.capabilities.getMaxAnisotropy()),
+  );
   const { parts, uniforms } = model;
   const water = riverScene(scene, parts, uniforms);
   const setScale = rangeBoard(parts.sight);
-  const { pose, drawers, animate } = mount(scene, parts);
+  const { pose, drawers, animate, arrange } = mount(scene, parts);
   const air = atmosphere(scene, model.harbour);
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -246,6 +311,7 @@ export async function createView({
     last = performance.now();
     travel = bob = walked = since = 0;
     setScale(puzzle.scale);
+    arrange(puzzle.drawers);
     animate(state, 4, 0);
     // A returning player can have a saved position inside a repositioned
     // pedestal. Resolve against the current set before drawing the first frame.

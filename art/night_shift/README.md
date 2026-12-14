@@ -15,6 +15,8 @@ g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/night_shift/irradiance.cpp -lembre
 /tmp/night-shift-tools/bin/python art/night_shift/export.py --quality 24 --lib /tmp/nightlight.so --out assets/archive/office.bin
 ```
 
+The game export trims detail to keep the download small: boxes lose small bevels and round parts get fewer sides. Pieces in the `fine` set in `studio.py` keep full detail, as does anything modelled inside `with up_close():`. Add an object there if players can walk up to it or examine it.
+
 The offline C++ pass computes occlusion and direct lighting. The alpha channel stores the desk lamp contribution independently so the lamp can switch off. The gzip stream holds a little-endian JSON header length, the padded header, typed vertex and index arrays, and an RGBA lighting atlas. Serve `office.bin` as a binary file. Leave its internal gzip stream intact for the game loader.
 
 ## Cover, reflections and editor file
@@ -35,3 +37,7 @@ done
 ```
 
 The web font licenses are beside the fonts in `assets/archive/fonts/`. The Three.js r160 license is in `assets/vendor/three-LICENSE`.
+
+## Veneer detail
+
+`assets/archive/wood_detail.webp` adds fine grain to every wood surface up close. It is the colour map of [ambientCG Wood051](https://ambientcg.com/view?id=Wood051) (CC0), converted to linear luminance and divided by its own tileable Gaussian blur (sigma 20 px), so it holds only fibre and pore contrast around 1.0. It is stored as greyscale scaled by 127.5, at WebP quality 80. The shader tiles it four times denser than the walnut swatch in `materials.png`.

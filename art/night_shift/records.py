@@ -20,6 +20,7 @@ from studio import (
     hide,
     ink,
     item,
+    lathe,
     leaf,
     light,
     linen,
@@ -31,6 +32,7 @@ from studio import (
     sin,
     text,
     tube,
+    up_close,
     wood,
 )
 from vault import painting
@@ -117,11 +119,19 @@ def catalog():
 
 
 def roll(x, y, z, w, r):
-    cyl(x, y, z, r, w, paper, (0, pi / 2, 0))
-    for s in [-1, 1]:
-        cyl(x + s * 0.5 * w, y, z, r * 0.7, 0.001, aged, (0, pi / 2, 0))
-        cyl(x + s * 0.32 * w, y, z, r + 0.001, 0.012, hide, (0, pi / 2, 0))
-    cyl(x, y, z, r + 0.002, 0.005, bronze, (0, pi / 2, 0))
+    """A rolled chart: hollow core, layered end grain and two leather ties."""
+    a = w / 2
+    core = r * 0.24
+    # Each end steps down slightly per wrap, so the layers catch the light.
+    layers = [(core + (r - core) * t / 6, 0.0006 * (t % 2)) for t in range(7)]
+    end = [(rr, -a + dz) for rr, dz in layers]
+    profile = [(core, -a + 0.03), (core, -a)] + end[1:] + [(r, -a + 0.002), (r, a - 0.002)]
+    profile += [(rr, a - dz) for rr, dz in reversed(layers[1:])] + [(core, a), (core, a - 0.03)]
+    with up_close():
+        lathe(x, y, z, profile, paper, 36, (0, pi / 2, 0))
+        for s in [-1, 1]:
+            cyl(x + s * 0.32 * w, y, z, r + 0.001, 0.012, hide, (0, pi / 2, 0))
+        cyl(x, y, z, r + 0.002, 0.005, bronze, (0, pi / 2, 0))
 
 
 def parcels():
@@ -180,7 +190,25 @@ def ladder():
 def dispatch_case():
     # Rear hinge at y=.215, z=.291. The register lies in the open tray.
     with group((-1.568, 2.006, 0.005), rot=(0, 0, 0.195)):
-        box(0, 0, 0.078, 0.724, 0.46, 0.146, hide, 0.017)
+        # A hollow base under a false floor of green baize.
+        box(0, 0, 0.0175, 0.724, 0.46, 0.025, hide, 0.012)
+        for s in [-1, 1]:
+            box(0, 0.2175 * s, 0.078, 0.724, 0.025, 0.146, hide, 0.008)
+            box(0.3495 * s, 0, 0.078, 0.025, 0.46, 0.146, hide, 0.008)
+        box(0, 0, 0.031, 0.674, 0.41, 0.002, dark)
+        with item("lining"):
+            box(0, 0, 0.168, 0.664, 0.404, 0.008, green, 0.002)
+            box(0, -0.196, 0.173, 0.05, 0.028, 0.003, aged, 0.001)
+        with item("claim"):
+            with group((0.1, 0.03, 0.035), rot=(0, 0, 0.08)):
+                box(0, 0, 0.004, 0.26, 0.17, 0.008, linen, 0.002)
+                box(0, 0, 0.0085, 0.26, 0.003, 0.001, ink)
+                text("LLOYD'S", 0, 0.045, 0.0086, 0.03, ink, "Serif-Bold", (0, 0, 0))
+                text("ARGOSY - TOTAL LOSS", 0, -0.035, 0.0086, 0.016, ink, "Mono-Bold", (0, 0, 0))
+            for i, (x, y) in enumerate([(-0.17, 0.08), (-0.2, -0.06), (-0.06, -0.1)]):
+                with group((x, y, 0.032 + 0.034 * (i == 0)), rot=(0, 0, 0.3 * i - 0.2)):
+                    box(0, 0, 0.017, 0.16, 0.085, 0.034, paper, 0.003)
+                    box(0, 0, 0.017, 0.024, 0.087, 0.036, brass, 0.001)
         for s in [-1, 1]:
             box(0.344 * s, 0, 0.209, 0.036, 0.454, 0.166, hide, 0.007)
             box(0, 0.218 * s, 0.21, 0.694, 0.025, 0.166, hide, 0.006)

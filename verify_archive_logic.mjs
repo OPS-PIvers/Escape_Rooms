@@ -12,6 +12,12 @@ import {
   rotate,
   tenders,
   trace,
+  spots,
+  staff,
+  traits,
+  crewSize,
+  talliesPerCase,
+  deskDrawers,
 } from "./assets/js/archiveCase.js";
 import { startPose, walk } from "./assets/js/archiveWalk.js";
 
@@ -32,7 +38,10 @@ test("10,000 seeded investigations have consistent, solvable evidence", () => {
     );
     assert.equal(new Set(forms).size, 4);
     assert.equal(c.file, forms[(c.start + c.turn + 2) % 4]);
-    assert.equal(c.solution, (c.hamburg - 60 + c.interval) % 720);
+    assert.equal(
+      c.solution,
+      (c.hamburg - c.city.zone * 60 + c.interval + 720) % 720,
+    );
     assert.equal(c.solution % 5, 0);
     assert.ok(
       c.extension >= 100 &&
@@ -141,4 +150,84 @@ test("the survey station requires both alignment and a low viewpoint", () => {
   assert.ok(onStation(p));
   p.z += 0.26;
   assert.ok(!onStation(p));
+});
+
+test("cases vary the route but keep every variant solvable", () => {
+  const seen = { source: new Set(), city: new Set(), telegram: new Set() };
+  for (let i = 0; i < 5000; i++) {
+    const seed = Math.imul(i, 2654435761) >>> 0;
+    const c = makeCase(seed);
+    seen.source.add(c.source);
+    seen.city.add(c.city.city);
+    assert.deepEqual(Object.keys(c.drawers), deskDrawers);
+    assert.deepEqual(
+      Object.values(c.drawers).sort(),
+      ["passes", "receipt", "repair", "spools", "telegram", "winder"],
+    );
+    seen.telegram.add(c.drawers["desk-0-2"]);
+    // Ward's line on the ribbon is the only one that names her file.
+    const ward = c.ribbon.filter(([name]) => name === "WARD A");
+    assert.deepEqual(ward, [["WARD A", c.file]]);
+    assert.equal(new Set(c.ribbon.map(([, n]) => n)).size, 5);
+    // Old saves keep the original evidence route.
+    const old = makeCase(seed, 1);
+    assert.equal(old.source, "grille");
+    assert.equal(old.city.city, "Hamburg");
+    assert.equal(old.drawers["desk-1-0"], "winder");
+    assert.equal(old.file, c.file);
+    assert.equal(old.extension, c.extension);
+  }
+  assert.equal(seen.source.size, 2);
+  assert.equal(seen.city.size, 3);
+  assert.equal(seen.telegram.size, 6);
+});
+
+test("the informant can be deduced only by combining all three clues", () => {
+  const culprits = new Set();
+  for (let i = 0; i < 5000; i++) {
+    const c = makeCase(Math.imul(i, 2246822519) >>> 0);
+    assert.equal(new Set(c.suspects).size, 4);
+    assert.ok(c.suspects.every((n) => n >= 0 && n < staff.length));
+    assert.equal(c.clues.length, 3);
+    const fits = (who, clues) =>
+      clues.every(([kind, value]) => c.particulars[who][kind] === value);
+    const all = [0, 1, 2, 3].filter((who) => fits(who, c.clues));
+    assert.deepEqual(all, [c.culprit]);
+    for (const clue of c.clues) {
+      const n = [0, 1, 2, 3].filter((who) => fits(who, [clue])).length;
+      assert.ok(n > 1 && n < 4, "Each clue narrows but never settles it");
+      assert.ok(clue[1] < traits[clue[0]].length);
+    }
+    culprits.add(c.suspects[c.culprit]);
+  }
+  assert.equal(culprits.size, staff.length);
+});
+
+test("secrets sit in distinct hiding places and cover the whole crew", () => {
+  const crew = new Set();
+  const places = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const c = makeCase(Math.imul(i, 3266489917) >>> 0);
+    const found = Object.entries(c.secrets);
+    assert.equal(found.length, talliesPerCase + 3);
+    for (const [spot] of found) {
+      assert.ok(spots.some(([name]) => name === spot));
+      places.add(spot);
+    }
+    const tallies = found.filter(([, [kind]]) => kind === "tally");
+    assert.deepEqual(
+      tallies.map(([, [, n]]) => n).sort((a, b) => a - b),
+      c.crew.slice().sort((a, b) => a - b),
+    );
+    assert.equal(new Set(c.crew).size, talliesPerCase);
+    c.crew.forEach((n) => crew.add(n));
+    const clues = found.filter(([, [kind]]) => kind === "clue");
+    assert.deepEqual(
+      clues.map(([, [, kind]]) => kind).sort(),
+      c.clues.map(([kind]) => kind).sort(),
+    );
+  }
+  assert.equal(crew.size, crewSize);
+  assert.equal(places.size, spots.length);
+  assert.equal(new Set(spots.map(([name]) => name)).size, spots.length);
 });

@@ -136,6 +136,23 @@ export function mechanisms({
           else carbon();
           return;
         }
+        const struck = c.ribbon.find(([, n]) => n === id);
+        if (struck) {
+          const [last, initial] = struck[0].split(" ");
+          show(
+            "File " + cardNo(id),
+            '<p class="file-note">' +
+              last[0] +
+              last.slice(1).toLowerCase() +
+              ", " +
+              initial +
+              '.<br>Night crew · SS Argosy<br>Lost at sea, 18 November 1936</p><p class="stamped">Struck off</p>',
+            "folder",
+            "Personnel",
+          );
+          action("Back to drawer", () => cards(first, offset));
+          return;
+        }
         const surname = [
           "Keating",
           "Vance",

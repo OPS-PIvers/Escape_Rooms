@@ -46,7 +46,10 @@ attribute vec4 pigment;
 attribute vec4 finish;
 attribute vec4 energy;
 attribute vec2 chart;
+attribute float grain;
 varying vec4 paint;
+varying vec3 local;
+varying float surfaceKind;
 varying vec4 coat;
 varying vec4 baked;
 varying vec4 coords;
@@ -55,6 +58,8 @@ varying vec3 at;
 void main(){
   paint=pigment;
   coat=finish;
+  local=position;
+  surfaceKind=grain;
   coords=vec4(uv,chart);
   baked=energy;
   vec4 pos=modelMatrix*vec4(position,1.);
@@ -63,6 +68,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*pos;
 }`;
 const surfaceFragment = `
+uniform sampler2D woodDetail;
 uniform sampler2D patterns;
 uniform sampler2D atlas;
 uniform sampler2D harbour;
@@ -79,7 +85,57 @@ varying vec4 baked;
 varying vec4 coords;
 varying vec3 axis;
 varying vec3 at;
+varying vec3 local;
+varying float surfaceKind;
 
+// Close-range surface detail. The export stores one flat colour per
+// material, so pores, grain, fibre and wear are generated here from the
+// object-space position and fade out before they become smaller than a
+// pixel. Heights are in metres, scaled so slopes stay gentle (about
+// 0.05 to 0.25), and only tilt the highlight normal.
+float hash3(vec3 p){
+  p=fract(p*.1031);
+  p+=dot(p,p.zyx+31.32);
+  return fract((p.x+p.y)*p.z);
+}
+float noise3(vec3 p){
+  vec3 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),
+                 mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),
+                 mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+// 1 at full detail, 0 before a feature of size l (metres) spans fewer
+// than about 1.5 pixels, so nothing finer than the pixel grid can alias.
+// Features cut from noise with a threshold (ridges, scratches) are thinner
+// than their noise cell and pass that smaller width. fwidth summed over
+// three axes runs about 1.7 times the pixel size.
+float resolve(float l,float footprint){
+  return 1.-smoothstep(.2*l,.7*l,footprint*.6);
+}
+
+#if __VERSION__>=300
+// Nine bilinear taps that add up to a 4x4 Catmull-Rom filter.
+vec3 sharpSample(vec2 uv,vec2 size){
+  vec2 p=uv*size-.5,i=floor(p)+.5,f=fract(p);
+  vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f);
+  vec2 w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f);
+  vec2 w12=w1+w2,o12=w2/w12;
+  vec2 t0=(i-1.)/size,t3=(i+2.)/size,t12=(i+o12)/size;
+  vec3 c=vec3(0.);
+  c+=textureLod(patterns,vec2(t0.x,t0.y),0.).rgb*w0.x*w0.y;
+  c+=textureLod(patterns,vec2(t12.x,t0.y),0.).rgb*w12.x*w0.y;
+  c+=textureLod(patterns,vec2(t3.x,t0.y),0.).rgb*w3.x*w0.y;
+  c+=textureLod(patterns,vec2(t0.x,t12.y),0.).rgb*w0.x*w12.y;
+  c+=textureLod(patterns,vec2(t12.x,t12.y),0.).rgb*w12.x*w12.y;
+  c+=textureLod(patterns,vec2(t3.x,t12.y),0.).rgb*w3.x*w12.y;
+  c+=textureLod(patterns,vec2(t0.x,t3.y),0.).rgb*w0.x*w3.y;
+  c+=textureLod(patterns,vec2(t12.x,t3.y),0.).rgb*w12.x*w3.y;
+  c+=textureLod(patterns,vec2(t3.x,t3.y),0.).rgb*w3.x*w3.y;
+  return clamp(c,0.,1.);
+}
+#endif
 // Very small highlights from the window and the sconces. The shadowed
 // irradiance of the 60 lights is already in the atlas or vertex stream.
 vec3 reflection(vec3 r,float gloss){
@@ -149,6 +205,163 @@ void main(){
     albedo*=wood;
     if(kind<1.5)rough+=.095-.52*wood.r;
   }
+  #ifndef LOW_POWER
+  // Close-range detail by material family (see grainOf).
+  int family=int(surfaceKind+.5);
+  if(kind>1.5&&kind<2.5&&n.y>.9&&at.y<.05)family=5;
+  float footprint=length(fwidth(local));
+  // Pores live in the swatch's texture space, which some trims stretch,
+  // so they fade by their own size on screen rather than by distance.
+  vec2 g=coords.xy*vec2(2600.,26000.);
+  vec2 gw=fwidth(g);
+  float poreDetail=1.-smoothstep(.1,.3,max(gw.x,gw.y));
+  float height=0.;
+  float before=rough;
+  #if __VERSION__>=300
+  // The printed swatches hold a few hundred texels per metre. Up close,
+  // rebuild the detail that bilinear magnification smears away.
+  if(kind>.5&&kind<2.5){
+    vec2 size=vec2(textureSize(patterns,0));
+    vec2 t=coords.xy*size;
+    vec2 tw=fwidth(t);
+    float texelPx=max(tw.x,tw.y);
+    // Catmull-Rom instead of bilinear: edges in the grain, the chart's
+    // linework and the rug's design stay sharp without a texel grid.
+    float magnified=1.-smoothstep(.45,1.,texelPx);
+    if(magnified>0.){
+      vec3 crisp=sharpSample(coords.xy,size);
+      if(family==5){
+        // Knots sit in staggered rows, one per texel of the design: shade
+        // each as a soft tuft so the pile reads as wool, not as squares.
+        vec2 k=t;
+        k.x+=.5*mod(floor(k.y),2.);
+        vec2 f=fract(k)-.5;
+        float dome=1.-smoothstep(.1,.36,dot(f*vec2(1.,1.35),f*vec2(1.,1.35)));
+        float jitter=hash3(vec3(floor(k),4.))-.5;
+        crisp*=(.9+.13*dome)*(1.+.08*jitter);
+        height+=.00025*dome*magnified;
+      }
+      albedo=mix(albedo,paint.rgb*crisp,magnified);
+    }
+  }
+  #endif
+  if(family==1){
+    // Fine figure from a 2K photograph of real veneer (ambientCG Wood051,
+    // CC0), kept as a ratio to its own blur so it adds grain lines and
+    // pores to the swatch's figure without changing its colour. Four
+    // times the swatch's texel density; its mipmaps average to 1.
+    vec2 veneer=(coords.xy-vec2(.506,.006))*vec2(4.1,2.05);
+    float fineGrain=texture2D(woodDetail,veneer).r*2.;
+    // Thin mouldings seen edge-on squeeze many fibres into a pixel: let
+    // the detail go before it turns to speckle.
+    vec2 vw=fwidth(veneer*2048.);
+    float veneerDetail=(1.-smoothstep(1.,3.,max(vw.x,vw.y)))*smoothstep(.18,.5,dot(n,v));
+    fineGrain=mix(1.,fineGrain,veneerDetail);
+    albedo*=mix(1.,fineGrain,.48);
+    height+=.00003*(fineGrain-1.);
+    rough+=.06*(1.-fineGrain);
+    // Open pores and rays follow the grain of the swatch (along u).
+    float pore=smoothstep(.6,.86,noise3(vec3(g,0.)))*poreDetail;
+    float ray=noise3(vec3(g*vec2(.08,.3),3.1));
+    albedo*=1.-.28*pore-.05*poreDetail*(ray-.5);
+    // Fibre: long, thin, slightly wavy lines along the grain at a few
+    // tenths of a millimetre, denser where the figure is dark, so the
+    // veneer stays sharp when the swatch itself runs out of texels.
+    vec2 fg=coords.xy*vec2(300.,6000.);
+    vec2 fgw=fwidth(fg);
+    float lineDetail=1.-smoothstep(.15,.45,max(fgw.x,fgw.y));
+    if(lineDetail>0.){
+      float wave=fg.y+1.6*noise3(vec3(fg.x*.35,fg.y*.04,5.));
+      float r1=1.-abs(2.*noise3(vec3(fg.x*.5,wave,9.))-1.);
+      float r2=1.-abs(2.*noise3(vec3(fg.x*.9,wave*1.9,2.))-1.);
+      float dark=1.-smoothstep(.15,.6,dot(albedo,vec3(.4,.4,.2))/max(.05,dot(paint.rgb,vec3(.4,.4,.2))));
+      float fibre=(pow(r1,7.)*(.55+.6*dark)+.5*pow(r2,9.))*lineDetail;
+      albedo*=1.-.3*clamp(fibre,0.,1.);
+      height-=.000015*fibre;
+    }
+    rough+=.16*pore+.09*(noise3(local*11.)-.5);
+    height-=.00002*pore;
+  }else if(family==2){
+    // Pebbled hide with a few softer creases.
+    float a=noise3(local*1100.),b=noise3(local*2600.+7.);
+    float pebble=(1.-abs(2.*a-1.))*resolve(.0006,footprint);
+    float pits=b*resolve(.00038,footprint);
+    albedo*=.9+.16*pebble+.06*pits+.08*(noise3(local*38.)-.5);
+    rough+=.14*(.5-pebble)+.05*pits;
+    height=.00007*pebble+.00002*pits;
+  }else if(family==3){
+    // Laid paper: mottling, fibre and a faint chain line.
+    float fibre=noise3(local*vec3(2400.,900.,2400.))*resolve(.00042,footprint);
+    albedo*=.965+.05*fibre+.05*(noise3(local*26.)-.5);
+    rough+=.06*fibre;
+    height=.00001*fibre;
+  }else if(family==4){
+    // Plain weave in the plane of the surface.
+    vec3 m=abs(n);
+    vec2 q=m.x>m.y&&m.x>m.z?local.yz:m.y>m.z?local.xz:local.xy;
+    float f=resolve(.004,footprint);  // a regular pattern needs more pixels per thread
+    float weave=(.5+.5*sin(q.x*3300.)*sin(q.y*3300.))*f;
+    float slub=noise3(vec3(q*vec2(60.,700.),1.));
+    albedo*=.86+.2*weave+.1*(slub-.5);
+    rough+=.08*(1.-weave);
+    height=.00006*weave;
+  }else if(family==5){
+    // Pile: velvet, felt and the rug catch light fibre by fibre.
+    float a=noise3(local*2200.)*resolve(.00045,footprint);
+    float b=noise3(local*260.)*resolve(.0038,footprint);
+    albedo*=.84+.22*a+.14*(b-.5);
+    rough=min(1.,rough+.1);
+    height+=.000025*a;
+  }else if(family==6){
+    // Handled metal: tarnish, fine brushing and the odd scratch.
+    float tarnish=noise3(local*32.);
+    float brush=noise3(local*vec3(90.,1800.,1800.))*resolve(.00056,footprint);
+    float scratch=smoothstep(.93,.99,noise3(local*vec3(25.,800.,800.)+5.))
+      *resolve(.0003,footprint);
+    albedo*=.82+.3*tarnish;
+    rough+=.16*(tarnish-.5)+.08*brush+.05*scratch;
+    height=.000006*brush-.00001*scratch;
+  }else if(family==7){
+    // Plaster, brick and slate grit.
+    float a=noise3(local*350.)*resolve(.0029,footprint);
+    float b=noise3(local*1300.+2.)*resolve(.00077,footprint);
+    albedo*=.85+.2*a+.12*b;
+    height=.00036*a+.00004*b;
+  }else if(family==8){
+    // Polished finishes: fingerprints and wiped patches only.
+    float smudge=smoothstep(.45,.85,noise3(local*70.));
+    float dust=noise3(local*2400.)*resolve(.00042,footprint);
+    rough+=.17*smudge+.04*dust;
+    height=.000004*dust;
+  }
+  rough=clamp(rough,.03,1.);
+  gloss-=rough-before;
+  // Bump from the height field's screen-space slope (surface gradient).
+  // Seen edge-on the screen derivatives are unstable and relief is lost
+  // in reality too, so the relief flattens at grazing angles.
+  height*=smoothstep(.12,.42,dot(n,v));
+  vec3 dpx=dFdx(at),dpy=dFdy(at);
+  float dhx=dFdx(height),dhy=dFdy(height);
+  vec3 r1=cross(dpy,n),r2=cross(n,dpx);
+  float det=dot(dpx,r1);
+  if(abs(det)>1e-12){
+    vec3 bumped=normalize(abs(det)*n-sign(det)*(dhx*r1+dhy*r2));
+    // Thin trims can give outlier slopes; real relief tilts only a little.
+    vec3 lean=bumped-n*dot(bumped,n);
+    float tilt=length(lean);
+    if(tilt>.25)bumped=n*.968+lean*(.25/tilt);
+    // A little occlusion in the low points of the relief.
+    albedo*=1.-.35*clamp(1.-dot(bumped,n),0.,.4);
+    n=bumped;
+  }
+  // Specular antialiasing: where the normal changes within a pixel, widen
+  // the highlight instead of letting it sparkle (Kaplanyan and Hoffman).
+  vec3 dn=fwidth(n);
+  float spread=min(.18,dot(dn,dn));
+  float widened=sqrt(rough*rough+spread);
+  gloss-=widened-rough;
+  rough=widened;
+  #endif
   vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
   float beam=smoothstep(.832,.982,dot(v,forward))*max(.04,dot(n,v))*torch;
   light+=vec3(1.,.932,.757)*(4.1*beam/(.39+d*d));
@@ -248,6 +461,7 @@ function addGeometry(row, take, data, material, parent) {
   const chart = new Float32Array(lm.length);
   const tint = new Float32Array(count * 4);
   const gloss = new Float32Array(count * 4);
+  const grain = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     const p = 3 * i;
     position[p] = origin[0] + (pos[p] * span[0]) / 65535;
@@ -261,6 +475,7 @@ function addGeometry(row, take, data, material, parent) {
       tint[4 * i + k] = style[1 + k];
       gloss[4 * i + k] = style[5 + k];
     }
+    grain[i] = data.grains[styles[i]];
     chart[i * 2] = lm[i * 2] / (data.atlas[0] * 2);
     chart[i * 2 + 1] = lm[i * 2 + 1] / (data.atlas[1] * 2);
     if (style[4] === 3) {
@@ -276,6 +491,7 @@ function addGeometry(row, take, data, material, parent) {
   g.setAttribute("chart", new T.BufferAttribute(chart, 2));
   g.setAttribute("pigment", new T.BufferAttribute(tint, 4));
   g.setAttribute("finish", new T.BufferAttribute(gloss, 4));
+  g.setAttribute("grain", new T.BufferAttribute(grain, 1));
   g.setAttribute("energy", new T.BufferAttribute(energy, 4, true));
   g.setIndex(new T.BufferAttribute(index, 1));
   g.computeBoundingBox();
@@ -285,9 +501,25 @@ function addGeometry(row, take, data, material, parent) {
   mesh.userData.previewCount = previewCount ?? numIndices;
   parent.add(mesh);
 }
-export async function loadSet(scene, software = false) {
+// Material families for close-range detail in the surface shader.
+// 1 wood, 2 leather, 3 paper, 4 woven, 5 pile, 6 metal, 7 masonry, 8 polish.
+function grainOf([name, , , , kind, , metal]) {
+  if (kind === 1) return 1;
+  if (kind !== 0) return 0;
+  if (/leather|oxhide/i.test(name)) return 2;
+  if (/^(parchment|white stock|cardboard|grey board)$/i.test(name)) return 3;
+  if (/grasscloth|tarpaulin|hawser|braided/i.test(name)) return 4;
+  if (/felt|velvet/i.test(name)) return 5;
+  if (metal > 0.5) return 6;
+  if (/plaster|brick|slate|oxide/i.test(name)) return 7;
+  if (/bakelite|lacquer|china|glaze|tortoise|wax|ivory|dock green|launch blue/i.test(name))
+    return 8;
+  return 0;
+}
+
+export async function loadSet(scene, software = false, anisotropy = 4) {
   const loader = new T.TextureLoader();
-  const [{ data, take }, patterns, harbour, probe, dawn] = await Promise.all([
+  const [{ data, take }, patterns, harbour, probe, dawn, veneer] = await Promise.all([
     decodeSet(),
     loader.loadAsync(asset("assets/archive/materials.webp")),
     loader.loadAsync(asset("assets/archive/thames.webp")),
@@ -297,19 +529,24 @@ export async function loadSet(scene, software = false) {
       ),
     ),
     loader.loadAsync(asset("assets/archive/dawn.webp")),
+    loader.loadAsync(asset("assets/archive/wood_detail.webp")),
   ]);
+  veneer.wrapS = veneer.wrapT = T.RepeatWrapping;
+  veneer.anisotropy = software ? 1 : anisotropy;
+  data.grains = data.palette.map(grainOf);
   dawn.colorSpace = T.SRGBColorSpace;
   dawn.wrapS = T.MirroredRepeatWrapping;
   probe.colorSpace = T.SRGBColorSpace;
   scene.environment = probe;
   for (const t of [patterns, harbour]) {
     t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = software ? 1 : 4;
+    t.anisotropy = software ? 1 : anisotropy;
   }
   const uniforms = {
     dawn: { value: dawn },
     lanterns: { value: Array.from({ length: 4 }, () => new T.Color(0)) },
     patterns: { value: patterns },
+    woodDetail: { value: veneer },
     harbour: { value: harbour },
     atlas: { value: null },
     lamp: { value: 1 },

@@ -57,12 +57,123 @@ export function apertures(rotation) {
     return x + y * 5;
   });
 }
-export function makeCase(seed) {
+function stream(seed) {
   let n = seed >>> 0;
-  const next = (max) => {
+  return (max) => {
     n = (Math.imul(1664525, n) + 1013904223) >>> 0;
     return Math.floor((n / 4294967296) * max);
   };
+}
+function shuffle(list, next) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = next(i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+// The telegram's origin decides which correction the clock needs.
+export const cities = [
+  { city: "Hamburg", office: "Reichspost", desk: "HAMBURG CENTRAL", zone: 1 },
+  { city: "Lisbon", office: "Correios", desk: "LISBOA CENTRAL", zone: 0 },
+  {
+    city: "Port Said",
+    office: "Eastern Telegraph Co.",
+    desk: "PORT SAID",
+    zone: 2,
+  },
+];
+export const deskDrawers = [
+  "desk-0-0",
+  "desk-0-1",
+  "desk-0-2",
+  "desk-1-0",
+  "desk-1-1",
+  "desk-1-2",
+];
+const deskItems = ["receipt", "passes", "telegram", "winder", "spools", "repair"];
+// Hiding places for the optional secrets: the piece that is searched, where
+// in the building it is, how the find is described and whether you must
+// crouch to reach it.
+export const spots = [
+  ["inkwell", "office", "under the felt base of the inkwell"],
+  ["stamp", "office", "inside the hollow handle of the rubber stamp"],
+  ["daybooks", "office", "between the stubs of the cut November pages"],
+  ["pen", "office", "rolled inside the cap of the fountain pen"],
+  ["spectacles", "office", "folded into the spectacle case"],
+  ["saucer", "office", "taped beneath the saucer"],
+  ["chair", "office", "pushed down behind the seat cushion"],
+  ["painting", "office", "tucked behind the frame of the portrait"],
+  ["map", "office", "slipped behind the lower roller of the old chart"],
+  ["window", "office", "wedged in the gap under the window sash"],
+  ["parcels", "office", "inside a bundle of customs declarations"],
+  ["west-case", "office", "behind the bottom row of box files", true],
+  ["ladder", "office", "hooked under the top step of the library ladder"],
+  ["palm", "office", "pressed into the soil of the potted palm", true],
+  ["books", "office", "hollowed into a volume of trade circulars"],
+  ["coat", "office", "sewn into the lining of the overcoat"],
+  ["sideboard", "office", "in the cutlery tray of the sideboard"],
+  ["cupboard", "office", "behind the cash box in the sideboard cupboard"],
+  ["desk", "office", "pinned under the desk’s kneehole", true],
+  ["directory", "office", "behind the exchange directory"],
+  ["orders", "gallery", "behind a notice on the gallery board"],
+  ["dispatch", "gallery", "inside the cable office pigeonhole"],
+  ["gallery", "gallery", "behind a framed print in the gallery"],
+  ["freight", "quay", "between the slats of a customs crate"],
+  ["berths", "quay", "behind the tender signal board"],
+  ["landing", "quay", "under a loose plank of the landing stage", true],
+];
+// Office staff who could have sold the crew to the director. Each case puts
+// four of them in the frame and gives them different particulars.
+export const staff = [
+  ["Edwin Pryce", "Chief clerk"],
+  ["Mabel Bellamy", "Typist"],
+  ["Joseph Doyle", "Night porter"],
+  ["Ruth Marsh", "Cashier"],
+  ["Arthur Quill", "Tally clerk"],
+  ["Nora Fenn", "Telephonist"],
+  ["Percy Lumb", "Office boy"],
+  ["Hilda Crane", "Bookkeeper"],
+];
+export const traits = {
+  ink: ["blue", "black", "violet", "red"],
+  hand: ["left", "right"],
+  habit: ["pipe", "cigarettes", "snuff", "peppermints"],
+  shift: ["day", "late"],
+};
+export const crewSize = 12;
+export const talliesPerCase = 5;
+function informant(next) {
+  const kinds = Object.keys(traits);
+  for (;;) {
+    const people = shuffle(
+      staff.map((_, i) => i),
+      next,
+    ).slice(0, 4);
+    const particulars = people.map(() =>
+      Object.fromEntries(kinds.map((k) => [k, next(traits[k].length)])),
+    );
+    const culprit = next(4);
+    const used = shuffle(kinds, next).slice(0, 3);
+    const match = (who, list) =>
+      list.every((k) => particulars[who][k] === particulars[culprit][k]);
+    const alone = [0, 1, 2, 3].filter((who) => match(who, used));
+    // Every clue narrows the field, none settles it alone, together they do.
+    const fair = used.every((k) => {
+      const share = [0, 1, 2, 3].filter((who) => match(who, [k])).length;
+      return share > 1 && share < 4;
+    });
+    if (alone.length === 1 && fair)
+      return {
+        suspects: people,
+        particulars,
+        culprit,
+        clues: used.map((k) => [k, particulars[culprit][k]]),
+      };
+  }
+}
+export function makeCase(seed, edition = 2) {
+  const next = stream(seed);
   const hamburg = 20 * 60 + next(39) * 5;
   const interval = 15 + next(6) * 5;
   const start = next(4);
@@ -83,7 +194,17 @@ export function makeCase(seed) {
   const extension = 420 + next(196);
   const route = routes[next(routes.length)];
   const bearings = route.slice(1).map((to, i) => bearing(route[i], to));
-  const solution = wrap(hamburg - 60 + interval, 720);
+  // Variants draw from their own stream, so a seed keeps its original route.
+  let h = (seed ^ 0x5bd1e995) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  const extra = stream(h ^ (h >>> 16));
+  const varied = edition >= 2;
+  const origin = varied ? cities[extra(cities.length)] : cities[0];
+  const source = varied && extra(2) ? "ribbon" : "grille";
+  const placed = varied ? shuffle(deskItems, extra) : deskItems;
+  const drawers = Object.fromEntries(deskDrawers.map((d, i) => [d, placed[i]]));
+  const solution = wrap(hamburg - origin.zone * 60 + interval, 720);
   // Telegraphy line tiles are clockwise quarter-turns from their as-wired pose.
   const offsets = Array.from({ length: 16 }, () => 1 + next(3));
   const [boat, call] = tenders[next(tenders.length)];
@@ -95,7 +216,44 @@ export function makeCase(seed) {
   if (wheels.every((n) => n === 0)) scale[8] = wheels[0] = 1;
   const wiring = layouts[next(layouts.length)];
   const patch = wiring.map((mask, i) => rotate(mask, offsets[i]));
+  // The typist's ribbon keeps the last crew index she typed, backwards.
+  const used = new Set([file]);
+  const ribbon = shuffle(
+    [
+      ["WARD A", file],
+      ...["KEATING T", "SHAW B", "NASH E", "HOBBS W"].map((name) => {
+        let n;
+        do n = 111 + extra(889);
+        while (used.has(n));
+        used.add(n);
+        return [name, n];
+      }),
+    ],
+    extra,
+  );
+  const plot = informant(extra);
+  const hides = shuffle(
+    spots.map((_, i) => i),
+    extra,
+  );
+  const crew = shuffle(
+    Array.from({ length: crewSize }, (_, i) => i),
+    extra,
+  ).slice(0, talliesPerCase);
+  const secrets = {};
+  crew.forEach((member, i) => (secrets[spots[hides[i]][0]] = ["tally", member]));
+  plot.clues.forEach(
+    ([kind], i) =>
+      (secrets[spots[hides[talliesPerCase + i]][0]] = ["clue", kind]),
+  );
   return {
+    city: origin,
+    source,
+    drawers,
+    ribbon,
+    ...plot,
+    crew,
+    secrets,
     hamburg,
     interval,
     start,
@@ -213,6 +371,9 @@ export function diagram(wiring) {
 export function newGame(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
   return {
     seed,
+    edition: 2,
+    found: [],
+    accused: null,
     seen: [],
     items: [],
     drawers: [],
@@ -223,13 +384,15 @@ export function newGame(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
     officeOpen: false,
     safeOpen: false,
     trunkOpen: false,
+    cupboardOpen: false,
+    liningOpen: false,
     wheels: [0, 0, 0],
     gateOpen: false,
     sent: false,
     escaped: false,
     called: false,
     signals: [0, 0, 0, 0],
-    patch: makeCase(seed).patch,
+    patch: makeCase(seed, 2).patch,
     elapsed: 0,
     hints: 0,
     player: null,
@@ -245,7 +408,8 @@ export function readGame() {
       Array.isArray(saved.drawers) &&
       saved.patch?.length === 16
     ) {
-      return { ...newGame(saved.seed), ...saved };
+      // Saves from before the variants keep their original route.
+      return { ...newGame(saved.seed), edition: 1, ...saved };
     }
   } catch {}
   return null;
@@ -253,5 +417,21 @@ export function readGame() {
 export function saveGame(state) {
   try {
     localStorage.setItem("night-shift-walk-v1", JSON.stringify(state));
+  } catch {}
+}
+
+// The crew roll and the endings reached survive from case to case.
+const rollKey = "night-shift-roll-v1";
+export function readRoll() {
+  try {
+    const roll = JSON.parse(localStorage.getItem(rollKey));
+    if (Array.isArray(roll?.crew) && Array.isArray(roll.endings))
+      return { exposed: 0, ...roll };
+  } catch {}
+  return { crew: [], endings: [], exposed: 0 };
+}
+export function saveRoll(roll) {
+  try {
+    localStorage.setItem(rollKey, JSON.stringify(roll));
   } catch {}
 }

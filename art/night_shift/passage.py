@@ -39,6 +39,17 @@ from studio import (
 )
 
 
+# Routine office business, deliberately free of anything that reads as a clue.
+NOTICES = [
+    ["ALL STAFF TO SIGN", "THE BOOK BY 8 A.M.", "", "LATE ARRIVALS WILL", "BE DOCKED ONE HOUR.", "", "-- THE DIRECTOR"],
+    ["LAMPS OUT BY TEN.", "NO NAKED FLAME", "IN THE RECORDS", "ROOM AT ANY HOUR.", "", "SMOKING ON THE", "QUAY ONLY."],
+    ["TIDE TABLES FOR", "NOVEMBER ARE IN", "THE GALLERY.", "", "PILOTS REPORT TO", "THE WATCH OFFICE", "BEFORE SAILING."],
+    ["CABLE RATES RISE", "ON 1ST DECEMBER.", "", "ENTER EVERY WIRE", "IN THE DAY BOOK", "WITH TIME SENT."],
+    ["THE INSTRUMENT", "IS NOT TO BE LEFT", "UNATTENDED.", "", "FAULTS TO THE", "DUTY CLERK."],
+    ["LONDON OFFICE", "CLOSES AT NOON", "ON SATURDAYS.", "", "URGENT TRAFFIC", "BY WAY OF THE", "NIGHT DESK."],
+]
+
+
 def range_board():
     # The three rings are 48.6 cm away from the number scale. Perspective
     # projects their centres onto three cells from the brass rose on the floor.
@@ -243,6 +254,16 @@ def passage():
                                 ink,
                                 "Mono-Bold",
                             )
-                            for j in range(10):
-                                box(-0.031, -0.004, 0.011 - j * 0.029, 0.202, 0.001, 0.006, aged, 0)
+                            # Typed lines, left-aligned under the heading.
+                            lines = NOTICES[(i == 2) * 3 + k + 1]
+                            for j, line in enumerate(lines):
+                                text(
+                                    line,
+                                    -0.132 + 0.00354 * len(line),
+                                    -0.004,
+                                    0.012 - j * 0.03,
+                                    0.0118,
+                                    ink,
+                                    "Mono-Regular",
+                                )
                     box(0, -0.103, 1.172, 1.29, 0.181, 0.049, wood)

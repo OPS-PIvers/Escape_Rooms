@@ -40,6 +40,7 @@ from studio import (
     sin,
     tau,
     text,
+    up_close,
     tube,
     wallpaper,
     wire,
@@ -426,8 +427,49 @@ def volume(w, d, h, m, title=None):
         box(0, -w / 2, h * 0.37, 0.014, 0.003, 0.014, leaf, 0.001, (0, pi / 4, 0))
 
 
+def corner(sx, y, z0, z1, leg, m):
+    """Triangular leather corner over the fore-edge corner of a board."""
+    x = sx * 0.0005
+    a, b, c = (x, y, 0), (x - sx * leg, y, 0), (x, y + leg, 0)
+    if sx < 0:
+        b, c = c, b
+    # Bottom face clockwise from above, top anticlockwise, then the sides.
+    verts = [(*p[:2], z0) for p in (a, b, c)] + [(*p[:2], z1) for p in (a, b, c)]
+    faces = [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]
+    return mesh("Corner", verts, faces, m)
+
+
+def ledger_book(w, d, h, m):
+    """A bound ledger lying flat: spine toward +y, fore-edge toward -y.
+
+    Boards overhang the text block, the quarter-leather spine is rounded
+    with raised bands, and leather corners guard the fore-edge.
+    """
+    board = min(0.0036, h * 0.075)
+    square = 0.0032
+    joint = d / 2 - 0.005
+    # Text block, softened at the edges and set back from the boards.
+    block_d = joint - (-d / 2 + square)
+    box(0, (joint - d / 2 + square) / 2, h / 2, w - 2 * square, block_d, h - 2 * board + 0.0006, paper, 0.0016)
+    for z in (board / 2, h - board / 2):
+        box(0, (joint - d / 2) / 2, z, w, joint + d / 2, board, m, 0.0011)
+        for sx in (-1, 1):
+            with group((sx * w / 2, -d / 2, 0)):
+                corner(sx, -0.0005, z - board / 2 - 0.0003, z + board / 2 + 0.0004, 0.034, hide)
+    # Rounded back: a cylinder along the spine, flattened so it bulges
+    # about 7 mm beyond the joint.
+    r = h / 2
+    bulge = min(1.0, 0.0072 / r)
+    with group((0, joint - 0.0012, h / 2), scale=(1, bulge, 1)):
+        cyl(0, 0, 0, r, w + 0.0012, hide, rot=(0, pi / 2, 0), n=36)
+        for sx in (-1, 1):
+            for t in (0.034, 0.052):
+                cyl(sx * (w / 2 - t), 0, 0, r * 1.045, 0.0048, hide, rot=(0, pi / 2, 0), n=36)
+
+
 def ledgers(x, y, z, n, scale=1):
-    with group((x, y, z), scale=(scale, scale, scale)):
+    # The random draws keep their order so the rest of the set is unchanged.
+    with group((x, y, z), scale=(scale, scale, scale)), up_close():
         level = 0
         for i in range(n):
             w = R(0.27, 0.35)
@@ -435,12 +477,7 @@ def ledgers(x, y, z, n, scale=1):
             h = R(0.042, 0.065)
             m = rng.choice(bindings)
             with group((R(-0.017, 0.017), R(-0.023, 0.023), level), rot=(0, 0, R(-0.14, 0.14))):
-                box(0, 0, h * 0.5, w - 0.01, d - 0.01, h - 0.009, paper, 0.002)
-                box(0, d / 2 - 0.006, h * 0.5, w, 0.012, h, m)
-                for dz in [0.0025, h - 0.0025]:
-                    box(0, 0, dz, w, d, 0.005, m, 0.001)
-                for j in range(3):
-                    box(0, -d / 2 + 0.005, h * (0.21 + j * 0.28), w - 0.015, 0.0008, 0.0006, aged, 0)
+                ledger_book(w, d, h, m)
             level += h
     return level * scale
 

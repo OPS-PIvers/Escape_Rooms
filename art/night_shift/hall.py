@@ -18,7 +18,11 @@ from studio import (
     flame,
     front,
     gold,
+    green,
     group,
+    hide,
+    ink,
+    iron,
     item,
     ivory,
     lathe,
@@ -26,10 +30,13 @@ from studio import (
     light,
     material,
     mesh,
+    paper,
     pi,
     ring,
+    rng,
     silk,
     sin,
+    steel,
     tau,
     text,
     tube,
@@ -231,6 +238,51 @@ def coatstand():
                 )
 
 
+def carcass(z, w, d, h):
+    """The cupboard behind the two doors: panels, a face frame and a shelf.
+
+    The solid block it replaces drew one wood variant. Later furniture keeps
+    its grain because the shared generator resumes from that single draw.
+    """
+    saved = rng.getstate()
+    lo, hi, t = z - h / 2, z + h / 2, 0.02
+    box(0, d / 2 - t / 2, z, w, t, h, wood, 0.003)
+    for s in [-1, 1]:
+        box(s * (w / 2 - t / 2), 0, z, t, d, h, wood, 0.003)
+    box(0, 0, lo + t / 2, w, d, t, wood, 0.003)
+    box(0, 0, hi - t / 2, w, d, t, wood, 0.003)
+    face = -d / 2 + 0.012
+    box(0, face, z, 0.146, 0.024, h, wood, 0.003)
+    for s in [-1, 1]:
+        box(s * 0.4505, face, z, 0.111, 0.024, h, wood, 0.003)
+    box(0, face, (lo + 0.229) / 2, w, 0.024, 0.229 - lo, wood, 0.003)
+    box(0, face, (hi + 0.699) / 2, w, 0.024, hi - 0.699, wood, 0.003)
+    rng.setstate(saved)
+    rng.randrange(8)
+    with item("cupboard"):
+        # Dark lining so the open cupboard reads as a cavity, not a block.
+        box(0, d / 2 - t - 0.002, z, w - 2 * t, 0.004, h - 2 * t, dark)
+        box(0, 0, 0.464, w - 2 * t - 0.004, d - t - 0.03, 0.016, flame, 0.002)
+        # Cash box on the floor, decanter and glasses on the shelf.
+        with group((-0.21, 0.02, lo + t)):
+            box(0, 0, 0.055, 0.25, 0.17, 0.11, iron, 0.006)
+            box(0, 0, 0.113, 0.256, 0.176, 0.012, iron, 0.004)
+            box(0, -0.087, 0.075, 0.05, 0.006, 0.03, brass, 0.002)
+            cyl(0, 0, 0.124, 0.006, 0.01, brass)
+            bar((-0.05, 0, 0.13), (0.05, 0, 0.13), 0.005, brass)
+        with group((0.22, 0.03, lo + t)):
+            for i, (x, y, h2) in enumerate([(0, 0, 0.1), (-0.04, -0.06, 0.08), (0.05, -0.05, 0.12)]):
+                box(x, y, h2 / 2, 0.1, 0.12, h2, paper, 0.003)
+        with group((0.2, 0.0, 0.472)):
+            lathe(0, 0, 0, [(0.0, 0), (0.055, 0.0), (0.062, 0.05), (0.05, 0.15), (0.018, 0.19), (0.016, 0.24), (0.024, 0.25), (0.0, 0.25)], black, n=32)
+            lathe(0, 0, 0.25, [(0.0, 0), (0.02, 0), (0.026, 0.03), (0.0, 0.045)], aged, n=24)
+            for x in [-0.12, -0.2]:
+                lathe(x, -0.03, 0, [(0.0, 0), (0.03, 0), (0.032, 0.008), (0.036, 0.08), (0.0, 0.08)], steel, n=24)
+        with group((-0.2, 0.0, 0.472)):
+            box(0, 0, 0.05, 0.26, 0.2, 0.1, hide, 0.01)
+            box(0, -0.1, 0.07, 0.03, 0.006, 0.02, brass, 0.002)
+
+
 def console():
     with group((-1.99, 2.664, 0.0), rot=(0, 0, -0.064)):
         for z, w, h, d, m in [
@@ -239,13 +291,18 @@ def console():
             (0.837, 1.112, 0.072, 0.501, ebony),
             (0.884, 1.166, 0.032, 0.523, flame),
         ]:
-            box(0, 0, z, w, d, h, m, 0.006)
+            if m is wood:
+                carcass(z, w, d, h)
+            else:
+                box(0, 0, z, w, d, h, m, 0.006)
         for s in [-1, 1]:
             for u in [-1, 1]:
                 ball(s * 0.429, 0.146 * u, 0.063, 0.062, 0.062, 0.069, wood)
             trim(s * 0.234, -0.211, 0.464, 0.407, 0.537, 0.024, 0.039, ebony)
-            box(s * 0.234, -0.22, 0.464, 0.322, 0.049, 0.47, wood, 0.018)
-            ball(s * 0.074, -0.25, 0.684, 0.016, 0.025, 0.016, brass)
+            # Hinged on the outer stile; the knob sits by the centre.
+            with item("sideboard-door-" + str(int(s > 0))):
+                box(s * 0.234, -0.22, 0.464, 0.322, 0.049, 0.47, wood, 0.018)
+                ball(s * 0.074, -0.25, 0.684, 0.016, 0.025, 0.016, brass)
         ledgers(0.291, 0.029, 0.901, 4, 1.082)
         # Pleated parchment table lamp.
         with group((-0.183, 0, 0.902)):
