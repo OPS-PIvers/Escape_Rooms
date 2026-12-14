@@ -1,0 +1,207 @@
+// Compose each close-up around the working face, independently of which
+// corner was picked. The eye and instrument are still in the actual room.
+// Entry format: eye, centre, least visible width and height, all in metres.
+import {clamp} from "./walk.js";
+import {spectrum} from "./case.js";
+
+const views={
+  optics:[1.94,1.702,.387,3.19,1.415,.379,1.59,1.23],
+  chart:[-2.2,1.676,1.77,-3.6,1.709,1.77,1.32,1.17],
+  bath:[-1.476,1.519,.062,-1.092,1.344,-.798,.632,.998],
+  rack:[-.084,1.236,.054,-.093,1.089,-.779,.711,.56],
+  scope:[-.104,1.474,-.117,-.716,1.259,-.558,.572,.815],
+  radio:[-2.013,1.406,-.057,-3.156,1.173,.012,1.234,.86],
+  lockers:[-2.121,1.353,1.92,-2.106,1.269,2.755,.683,.729],
+  viewer:[-.524,1.527,5.437,-1.553,1.252,5.437,.957,.844],
+  tasklight:[.265,1.467,.329,.719,1.29,-.697,.952,.998],
+  brief:[.099,1.497,-.261,.094,.937,-.357,.323,.422],
+  schedule:[-2.765,1.542,-.711,-3.24,.922,-.679,.337,.419],
+  service:[2.828,1.592,1.512,3.26,.922,1.411,.339,.451],
+  index:[2.787,1.607,-1.59,3.079,.949,-1.509,.591,.481],
+  tide:[-1.602,1.392,-1.769,-1.479,1.238,-2.674,.927,.848],
+  tape:[-2.514,1.51,-1.251,-3.28,1.204,-1.126,.965,.843],
+  cloth:[.756,1.026,1.079,1.151,.537,-.053,.56,.78],
+};
+
+function drawerView(i){
+  const y=1.466-Math.floor(i/3)*.33,z=-1.509+(i%3-1)*.443;
+  return [2.582,y+.889,z-.106,2.947,y-.037,z,.753,.81];
+}
+
+export function inspectView(camera,k,spot,s,w,h){
+  const view=k==="drawer"&&s.drawer>=0?drawerView(s.drawer):views[k];
+  // The sheet takes at most 45vw on the right. Letterbox the field of
+  // view on narrow laptops so both ends of a scale remain accessible.
+  const shift=.239;
+  camera.setViewOffset(w,h,w*shift,0,w,h);
+  if(view){
+    const [x,y,z,a,b,d,width,height]=view;
+    camera.position.set(x,y,z);
+    camera.lookAt(a,b,d);
+    const range=Math.hypot(x-a,y-b,z-d);
+    const extent=Math.max(height,width/(w*.492/h));
+    camera.fov=2*Math.atan(extent/(2*range))*180/Math.PI;
+  }else{
+    const dist=camera.position.distanceTo(spot);
+    camera.lookAt(spot);
+    camera.fov=clamp(2*Math.atan(.64/Math.max(dist,.36))*180/Math.PI,28,camera.fov);
+  }
+}
+
+const guidance={
+  optics:s=>s.aligned?"":s.fitted?"Turn a mirror or one of the five brass dials":s.glass?"Fit the lens in the round brass socket":"",
+  rack:()=>"Press a filter button on the rack",
+  bath:s=>s.matched?"":"Tap a feed tube or its coloured tap",
+  scope:s=>s.matched?"Drag the focus wheel up or down":"",
+  chart:()=>"Pin a square on the chart",
+  radio:s=>s.caller===null?"Tune on the scale or drag the tuning knob":"",
+  lockers:s=>s.locker?"":"Turn the wheels or inspect the photograph",
+  viewer:s=>s.developed?"Select a frame on the contact print":s.loaded?"Press a filter key":"",
+  drawer:()=>"Pull the brass handle to shut the drawer",
+  tasklight:()=>"Touch the lamp to toggle the light",
+};
+const control=(action,tip)=>({action,tip});
+const dial=(input,tip,value)=>({input,tip,value});
+export function controlAt(hit,k,s,c){
+  if(!hit)return null;
+  const {id,point:{x,y,z}}=hit;
+  if(k==="optics"&&(id==="optics"||id.startsWith("mirror"))&&!s.aligned){
+    if(!s.fitted)return s.glass&&Math.hypot(z+.201,y-1.385)<.118?control("fit","Fit reference lens"):null;
+    let i=c.board.posts.findIndex(n=>Math.hypot(y-(1.724-Math.floor(n/5)*.16),z-(.379+(n%5-2)*.16))<.079);
+    if(i<0&&y<1.106&&x<3.093){
+      i=Math.round((z+.093)/.236);
+      if(Math.abs(z+.093-i*.236)>.091)return null;
+    }
+    if(i>=0&&i<5)return control("mirror:"+i,"Turn mirror "+(i+1));
+  }
+  if(k==="rack"&&id==="rack"&&Math.abs(y-.972)<.038&&z>-.74){
+    const i=Math.round((x+.296)/.065);
+    if(i>=0&&i<3)return control("scan:"+i,"Measure · "+spectrum[i]);
+  }
+  if(k==="bath"&&!s.matched&&(id==="bath"||id.startsWith("feed"))&&y>1.404&&Math.abs(z+.803)<.056){
+    const i=Math.round((x+1.14)/.065);
+    if(i>=0&&i<3)return control("add:"+i,"Add one drop · "+"ABC"[i]);
+  }
+  if(k==="chart"&&id==="chart"){
+    const col=Math.floor(((1.77-z)/1.16*1000+330)/260);
+    const row=Math.floor(((1.71+.817/2-y)/1.16*1000-89)/193);
+    if(col>=0&&col<3&&row>=0&&row<3){
+      const i=3*row+col;
+      return s.plot===i?control("unpin","Remove pin"):control("plot:"+i,"Pin K"+(c.chart[i]+1));
+    }
+  }
+  if(k==="radio"&&id==="radio"&&s.caller===null){
+    if(Math.abs(y-1.268)<.075&&Math.abs(z+.113)<.279)
+      return dial("dial","Tune receiver",Math.round(70+(.145-z)/.0086));
+    if(Math.hypot(z+.323,y-1.058)<.093)return dial("dial","Drag to tune");
+  }
+  if(k==="scope"&&(id==="mov-focus"||id==="scope"&&Math.hypot(x+.671,y-1.138,z+.721)<.083)&&s.matched)return dial("focus","Drag to focus");
+  if(k==="tasklight"&&id==="tasklight")return control("lamp",s.lamp?"Switch off":"Switch on");
+  if(k==="lockers"&&!s.locker){
+    if(id==="mov-photo")return control("photo","Turn over the photograph");
+    if(id==="mov-locker"&&Math.abs(y-1.058)<.043){
+      const i=Math.round((-1.968-x)/.088);
+      if(i>=0&&i<3)return control("wheel:"+i,"Turn wheel "+(i+1));
+    }
+    if(id==="mov-locker"&&Math.abs(x+2.265)<.049&&Math.abs(y-1.053)<.118)return control("unlock","Pull the handle");
+  }
+  if(k==="viewer"&&s.loaded){
+    if(id==="negative"&&s.developed){
+      const i=Math.round((5.672-z)/.235);
+      if(i>=0&&i<3)return control("frame:"+i,"Inspect frame "+"ABC"[i]);
+    }
+    if(id==="viewer"&&!s.developed&&y<.966&&x> -1.58){
+      const i=Math.round((5.647-z)/.21);
+      if(i>=0&&i<3)return control("filter:"+i,"Select filter "+"ABC"[i]);
+    }
+  }
+  if(k==="drawer"&&s.drawer>=0){
+    const name="ABCDEF"[s.drawer];
+    if(id==="mov-glass"+name&&!s.glass)return control("take","Take reference "+name);
+    if(id==="mov-"+name&&x<2.865)return control("shut","Shut drawer "+name);
+  }
+  return null;
+}
+
+// Keep keyboard controls and the modal's focus trap. Native dialogs route
+// backdrop pointers to the dialog itself. Only operate the matching part
+// of the open instrument, and use the same actions as its accessible face.
+export function directControls({s,c,hit,inspect,controls}){
+  const dialog=document.querySelector("dialog");
+  const tip=document.createElement("div");
+  tip.id="benchTip";tip.setAttribute("aria-hidden","true");
+  document.body.append(tip);
+  let drag=null,hot=null,current="",last=null,dirty=false;
+  const k=()=>inspect()?controls.current():"";
+  function update(next){
+    hot=next;
+    const id=k();
+    const help=next?.tip||guidance[id]?.(s)||"";
+    if(tip.textContent!==help)tip.textContent=help;
+    tip.classList.toggle("ready",!!next);
+    if(last!==next?.action){
+      dialog.querySelector(".indicated")?.classList.remove("indicated");
+      if(next?.action)button(next.action)?.classList.add("indicated");
+      last=next?.action;
+    }
+    dialog.classList.toggle("aiming",!!next);
+    dialog.classList.toggle("turning",!!next?.input);
+  }
+  function button(id){
+    return Array.from(dialog.querySelectorAll("button[data-act]")).find(b=>b.dataset.act===id&&!b.disabled);
+  }
+  function under(e){
+    if(!inspect()||e.clientX>=dialog.getBoundingClientRect().left)return null;
+    return controlAt(hit(e.clientX,e.clientY),k(),s,c);
+  }
+  function adjust(e){
+    const t=drag,range=document.getElementById(t.control.input);
+    if(!range)return;
+    const scale=t.control.input==="dial"?6.5:15;
+    const delta=(e.clientX-t.x-(e.clientY-t.y))/scale;
+    const value=clamp(Math.round(t.initial+delta),+range.min,+range.max);
+    if(value!==+range.value){
+      range.value=value;range.dispatchEvent(new Event("input",{bubbles:true}));t.changed=true;
+    }
+    update({...t.control,tip:(t.control.input==="dial"?"Receiver · ":"Fine focus · ")+value});
+  }
+  dialog.addEventListener("pointerdown",e=>{
+    if(e.button!==0||drag||e.target!==dialog)return;
+    const control=under(e);
+    if(!control)return;
+    e.preventDefault();
+    drag={id:e.pointerId,control,x:e.clientX,y:e.clientY,key:k(),initial:control.value??s[control.input]};
+    dialog.setPointerCapture(e.pointerId);
+    if(control.input)adjust(e);
+    else update(control);
+  });
+  dialog.addEventListener("pointermove",e=>{
+    if(drag){
+      if(drag.id===e.pointerId&&drag.control.input)adjust(e);
+      return;
+    }
+    if(e.target===dialog&&inspect()){
+      if(!dirty){
+        dirty=true;
+        requestAnimationFrame(()=>{dirty=false;if(!drag)update(under(e))});
+      }
+    }else if(hot)update(null);
+  });
+  function release(e){
+    if(!drag||e.pointerId!==drag.id)return;
+    const t=drag;drag=null;
+    if(t.key===k()){
+      if(t.control.input&&t.changed)document.getElementById(t.control.input)?.dispatchEvent(new Event("change",{bubbles:true}));
+      else if(t.control.action&&e.type==="pointerup"&&under(e)?.action===t.control.action)button(t.control.action)?.click();
+    }
+    update(null);
+  }
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])dialog.addEventListener(event,release);
+  dialog.addEventListener("pointerleave",()=>{if(!drag)update(null)});
+  return ()=>{
+    const id=k();
+    if(current!==id){
+      current=id;drag=null;update(null);
+    }else if(id&&!hot)update(null);
+  };
+}

@@ -1,3 +1,5 @@
+import * as T from "./assets/vendor/three.module.min.js";
+import {inspectView} from "./assets/js/afterlight/physical.js";
 // Walk on the shipped set using normal game controls. A seed is installed
 // only on the first visit. No injected camera, items, solutions or progress.
 import {createRequire} from "node:module";
@@ -30,7 +32,56 @@ async function play(touch,seed){
     await p.screenshot({path:output+"/"+prefix+"-"+name+".png"});
   };
   const hit=async l=>touch?l.tap():l.click();
+  const direct=!touch&&process.env.AFTERLIGHT_BENCH==="1";
+  async function onBench(name,point,dy=0){
+    const cam=new T.PerspectiveCamera(59,viewport.width/viewport.height,.023,48);
+    inspectView(cam,name,null,await state(),viewport.width,viewport.height);
+    cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    const ndc=new T.Vector3(...point).project(cam);
+    const x=(ndc.x+1)*viewport.width/2,y=(1-ndc.y)*viewport.height/2;
+    if(!dy)await p.mouse.click(x,y);
+    else{
+      await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy);await p.mouse.up();
+    }
+    await tick(47);
+  }
+  async function onInstrument(action){
+    const [op,num]=action.split(":"),i=Number(num);
+    const c=makeCase(seed);
+    switch(op){
+      case "scan":await onBench("rack",[-.296+i*.065,.972,-.719]);assert.equal((await state()).scans.at(-1),i);break;
+      case "add":{
+        const before=(await state()).mix[i];
+        await onBench("bath",[-1.14+i*.065,1.56,-.803]);
+        assert.equal((await state()).mix[i],before+1);break;
+      }
+      case "photo":await onBench("lockers",[-2.155,1.262,2.73]);break;
+      case "wheel":await onBench("lockers",[-1.968-i*.088,1.058,2.706]);break;
+      case "unlock":await onBench("lockers",[-2.265,1.013,2.68]);assert.ok((await state()).locker);break;
+      case "take":case "shut":{
+        const y=1.466-Math.floor(c.batch/3)*.33,z=-1.509+(c.batch%3-1)*.443;
+        await onBench("drawer",op==="take"?[2.987,y-.04,z]:[2.796,y-.059,z]);
+        assert.ok((await state()).glass);break;
+      }
+      case "plot":{
+        const y=1.71+.817/2-1.16*(185.5+193*Math.floor(i/3))/1000;
+        const z=1.77-1.16*(300+260*(i%3)-500)/1000;
+        await onBench("chart",[-3.6,y,z]);assert.equal((await state()).plot,i);break;
+      }
+      case "mirror":{
+        const n=c.board.posts[i];
+        await onBench("optics",[3.189,1.724-Math.floor(n/5)*.16,.379+(n%5-2)*.16]);break;
+      }
+      case "fit":await onBench("optics",[3.16,1.385,-.201]);assert.ok((await state()).fitted);break;
+      case "filter":await onBench("viewer",[-1.486,.954,5.647-i*.21]);assert.equal((await state()).filter,i);break;
+      case "frame":await onBench("viewer",[-1.589,1.343,5.672-i*.235]);assert.equal((await state()).frame,i);break;
+      default:return false;
+    }
+    return true;
+  }
   const btn=async action=>{
+    if(direct&&await onInstrument(action))return;
+
     await hit(p.locator(`dialog [data-act="${action}"]`).first());
     await tick(28);
   };
@@ -93,6 +144,11 @@ async function play(touch,seed){
     if(title)await panel(title);
   }
   async function set(id,v){
+    if(direct&&id!=="shift"){
+      if(id==="focus")await onBench("scope",[-.66,1.138,-.73],-15*v);
+      if(id==="dial")await onBench("radio",[-3.128,1.268,.145-(v-70)*.0086]);
+      assert.equal((await state())[id],v);return;
+    }
     const input=p.locator("#"+id);
     await input.focus();
     await input.press("Home");
@@ -175,7 +231,7 @@ async function play(touch,seed){
     await inspect(3.07,.95,-1.51,"Glass index");await close();
     const b=c.batch;
     await inspect(3.15,1.465-Math.floor(b/3)*.33,-1.509+(b%3-1)*.443,"Drawer "+letters[b]);
-    await btn("take");await btn("shut");
+    await shot("drawer");await btn("take");await btn("shut");
     await walk(2.04,.37);
     await inspect(3.2,1.41,.37,"Optical interlock");await btn("fit");
     for(const [i,n] of boardAnswer(c.board).entries())for(let j=0;j<n;j++)await btn("mirror:"+i);

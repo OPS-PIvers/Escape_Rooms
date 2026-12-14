@@ -1,3 +1,4 @@
+import {inspectView,controlAt} from "./assets/js/afterlight/physical.js";
 import assert from "node:assert/strict";
 import * as T from "./assets/vendor/three.module.min.js";
 import {readFileSync} from "node:fs";
@@ -127,4 +128,58 @@ assert.ok(!scene.getObjectByName("boat-packet").visible);
 sea(s,1.7,true);check();
 s.signal="beam";sea(s,2.7,true);check();
 assert.ok(scene.getObjectByName("boat-packet").visible);
+// Aiming at real surfaces through each inspection camera must reach the
+// same control as its peer on the accessible side panel.
+let controls=0;
+function press(panel,point,expected){
+  scene.updateMatrixWorld();
+  camera.fov=59;
+  inspectView(camera,panel,null,s,960,614);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  const ndc=new T.Vector3(...point).project(camera);
+  assert.ok(Math.abs(ndc.y)<1&&ndc.x<.02&&ndc.x>-1,"Obscured by instrument sheet "+expected+" "+ndc.x+","+ndc.y);
+  const h=hit(ndc.x,ndc.y);
+  const m=controlAt(h,panel,s,c);
+  assert.equal(m?.action??m?.input,expected,panel+" picked "+h?.id+" instead of "+expected+" at "+h?.point.toArray());
+  controls++;
+}
+s.fitted=false;s.glass=true;s.aligned=false;s.locker=false;
+s.drawer=-1;s.matched=false;s.caller=null;s.plot=-1;
+gear.animate(s,8);
+for(let i=0;i<3;i++){
+  press("bath",[-1.14+i*.065,1.56,-.803],"add:"+i);
+  press("rack",[-.296+i*.065,.972,-.719],"scan:"+i);
+  press("lockers",[-1.968-i*.088,1.058,2.706],"wheel:"+i);
+}
+press("lockers",[-2.155,1.262,2.73],"photo");
+press("lockers",[-2.265,1.013,2.68],"unlock");
+press("radio",[-3.13,1.268,-.124],"dial");
+press("radio",[-3.122,1.051,-.323],"dial");
+s.matched=true;
+press("scope",[-.66,1.138,-.73],"focus");
+for(let i=0;i<9;i++){
+  const y=1.71+.817/2-1.16*(185.5+193*Math.floor(i/3))/1000;
+  const z=1.77-1.16*(300+260*(i%3)-500)/1000;
+  press("chart",[-3.60,y,z],"plot:"+i);
+}
+press("optics",[3.16,1.385,-.201],"fit");
+s.fitted=true;gear.animate(s,1);
+for(let i=0;i<5;i++){
+  const post=c.board.posts[i];
+  press("optics",[3.189,1.724-Math.floor(post/5)*.16,.379+(post%5-2)*.16],"mirror:"+i);
+  press("optics",[2.967,1.081,-.093+i*.236],"mirror:"+i);
+}
+s.loaded=true;gear.animate(s,1);
+for(let i=0;i<3;i++)press("viewer",[-1.486,.954,5.647-i*.21],"filter:"+i);
+s.developed=true;gear.animate(s,1);
+for(let i=0;i<3;i++)press("viewer",[-1.589,1.343,5.672-i*.235],"frame:"+i);
+s.glass=false;
+for(let i=0;i<6;i++){
+  s.drawer=i;gear.animate(s,1);
+  const y=1.466-Math.floor(i/3)*.33,z=-1.509+(i%3-1)*.443;
+  press("drawer",[2.987,y-.04,z],"take");
+  press("drawer",[2.796,y-.059,z],"shut");
+}
+console.log(controls,"controls operated on the 3D equipment.");
 console.log(total,"geometry checks across closed, beam and tow states. Both storm bolts stop and release the player.");

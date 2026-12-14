@@ -1,3 +1,4 @@
+import {inspectView,directControls} from "./physical.js";
 import {ledger,remember,fresh,revisit} from "./replay.js";
 import {world} from "./world.js";
 import {newWatch,makeCase,key,restore,watchTime,watchMinutes} from "./case.js";
@@ -72,10 +73,7 @@ function game(w){
     const base=innerWidth<innerHeight?73:59;
     cam.fov=zoom?base*.55:base;
     if(inspect()){
-      const dist=cam.position.distanceTo(spot);
-      cam.lookAt(spot);
-      cam.fov=clamp(2*Math.atan(.64/Math.max(dist,.36))*180/Math.PI,28,base);
-      cam.setViewOffset(innerWidth,innerHeight,innerWidth*.229,0,innerWidth,innerHeight);
+      inspectView(cam,controls.current(),spot,s,innerWidth,innerHeight);
     }else if(cam.view?.enabled)cam.clearViewOffset();
     cam.updateProjectionMatrix();
   }
@@ -97,6 +95,7 @@ function game(w){
     audio.play("click");
     controls.open(h.id);w.invalidate();save();
   }
+  const updateTips=directControls({s,c,inspect,controls,hit:target});
   function hud(){
     $("hud").hidden=!active||s.ended;
     for(const [id,value] of [["torch",s.torch],["crouch",s.crouch],["mute",s.muted],["zoom",zoom]]){
@@ -238,6 +237,7 @@ function game(w){
     const elapsed=(now-last)/1000,dt=clamp(elapsed,0,.12);last=now;
     if(!active||document.hidden)return;
     const paused=controls.active(),smooth=!s.reduced;
+    updateTips();
     w.marine(s,smooth?now/1000:0,p.z>6.72);
     // An instrument can update its own HTML without paying for a full
     // re-render behind every keystroke. Keep physical controls live.
