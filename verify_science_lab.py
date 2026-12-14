@@ -8,7 +8,7 @@ def run():
         
         # Navigate to the science lab
         # Assuming server is running on port 8000
-        page.goto("http://localhost:8000/science_lab.html")
+        page.goto("http://localhost:8000/classic_lab.html")
         
         # Wait for load
         page.wait_for_timeout(2000)

@@ -179,6 +179,7 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
   vec3 h=normalize(v+l);
   return pow(max(.0,dot(n,h)),shine)*max(dot(n,l),0.)/(.45+dot(d,d));
 }
+/* roomLighting */
 vec3 tone(vec3 x){
   x*=exposure;
   vec3 film=clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),.0,1.);
@@ -386,11 +387,15 @@ void main(){
          s+=lampReflections(r)*(.4+2.1*grain);
       }
     }else{
+    #ifdef ROOM_LIGHTING
+    s=roomLights(v,n,r,rough,shine,light);
+    #else
     s=reflection(r,gloss)*(.52+.48*min(light,vec3(1.6)));
     s+=vec3(1.,.78,.4)*(5.8*spec(v,n,vec3(.0,2.61,0.),shine)+
       2.1*spec(v,n,vec3(sign(at.x)*2.68,2.29,sign(at.z)*1.3),shine)+
       1.6*lamp*spec(v,n,vec3(.671,1.105,-.866),shine));
     s+=vec3(.38,.61,1.)*3.1*spec(v,n,vec3(.07,2.25,-2.975),shine*.42);
+    #endif
     }
     c=c*(1.-metal*.87)+s*base;
   }
@@ -433,7 +438,7 @@ void main(){
 
 async function decodeSet(path) {
   const res = await fetch(asset(path));
-  if (!res.ok) throw new Error("Missing office mesh");
+  if (!res.ok) throw new Error("Missing room mesh");
   const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
   const buffer = await new Response(stream).arrayBuffer();
   const length = new DataView(buffer).getUint32(0, true);
@@ -537,6 +542,16 @@ export const TWO_SIDED = [
   "hall",
   "lamp",
 ];
+export async function loadProbe(dir, prefix = "") {
+  const probe = await new T.CubeTextureLoader().loadAsync(
+    ["records", "safe", "ceiling", "floor", "exit", "desk"].map((name) =>
+      asset(dir + "/" + prefix + name + ".webp"),
+    ),
+  );
+  probe.colorSpace = T.SRGBColorSpace;
+  return probe;
+}
+
 // options: set (mesh file), textures { materials, thames, dawn, wood_detail },
 // probe (folder holding the six environment faces) and twoSided (mesh names
 // to draw double-sided). Every path goes through asset() for the offline pack.
@@ -559,11 +574,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
     decodeSet(set),
     loader.loadAsync(asset(paths.materials)),
     loader.loadAsync(asset(paths.thames)),
-    new T.CubeTextureLoader().loadAsync(
-      ["records", "safe", "ceiling", "floor", "exit", "desk"].map((name) =>
-        asset(probeDir + "/" + name + ".webp"),
-      ),
-    ),
+    loadProbe(probeDir),
     loader.loadAsync(asset(paths.dawn)),
     loader.loadAsync(asset(paths.wood_detail)),
   ]);
@@ -572,7 +583,6 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   data.grains = data.palette.map(grainOf);
   dawn.colorSpace = T.SRGBColorSpace;
   dawn.wrapS = T.MirroredRepeatWrapping;
-  probe.colorSpace = T.SRGBColorSpace;
   scene.environment = probe;
   for (const t of [patterns, harbour]) {
     t.colorSpace = T.SRGBColorSpace;
@@ -590,14 +600,17 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
     seconds: { value: 0 },
     exposure: { value: 0.79 },
     roomReflection: { value: probe },
+    ...options.uniforms,
   };
+  // A room may supply roomLights() for local highlights and reflections.
+  // The default shader, moving preview and geometry streams stay shared.
   function surface(fragmentShader, side) {
     return new T.ShaderMaterial({
       vertexShader: surfaceVertex,
-      fragmentShader,
+      fragmentShader: fragmentShader.replace("/* roomLighting */", () => options.lighting ?? ""),
       uniforms,
       side,
-      defines: software ? { LOW_POWER: 1 } : {},
+      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}) },
     });
   }
   const material = surface(surfaceFragment, T.FrontSide);
@@ -652,10 +665,11 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   atlas.needsUpdate = true;
   uniforms.atlas.value = atlas;
   scene.updateMatrixWorld();
+  const custom = new Set(options.customMaterials ?? []);
   const meshes = Object.values(parts).flatMap((part) => part.children);
   function preview(enabled) {
     for (const mesh of meshes) {
-      if (mesh.name === "lenses") continue;
+      if (mesh.name === "lenses" || custom.has(mesh.name)) continue;
       const back = twoSided.has(mesh.name);
       mesh.material = enabled
         ? back

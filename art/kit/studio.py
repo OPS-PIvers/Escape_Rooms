@@ -34,7 +34,10 @@ data = bpy.data
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
 scene.cycles.use_denoising = True
-scene.cycles.denoiser = "OPENIMAGEDENOISE"
+try:
+    scene.cycles.denoiser = "OPENIMAGEDENOISE"
+except TypeError:  # Distribution builds without OIDN can still export meshes.
+    scene.cycles.use_denoising = False
 scene.cycles.max_bounces = 5
 scene.cycles.diffuse_bounces = 2
 scene.cycles.glossy_bounces = 3
