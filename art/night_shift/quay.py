@@ -80,7 +80,7 @@ def masonry(x, y, w, h):
     box(x, y, 0.192, w + 0.101, 0.181, 0.384, iron, 0.007)
 
 
-def crate(x, y, z, w, angle):
+def crate(x, y, z, w, angle, stencil="L.M.L.", stencil_sub="LONDON"):
     with group((x, y, z), rot=(0, 0, angle), scale=(w,) * 3):
         box(0, 0, 0.468, 0.96, 0.96, 0.89, ebony)
         for j in range(6):
@@ -97,8 +97,8 @@ def crate(x, y, z, w, angle):
                 for s in [-1, 1]:
                     box(s * 0.357, -0.54, 0.487, 0.028, 0.009, 0.948, iron)
                     box(s * 0.357, 0.002, 0.968, 0.028, 1.069, 0.014, iron)
-                text("L.M.L.", 0.15, -0.514, 0.318, 0.097, ink, "Mono-Bold")
-                text("LONDON", 0.15, -0.514, 0.247, 0.056, ink, "Mono-Regular")
+                text(stencil, 0.15, -0.514, 0.318, 0.097, ink, "Mono-Bold")
+                text(stencil_sub, 0.15, -0.514, 0.247, 0.056, ink, "Mono-Regular")
 
 
 def pier_lamp(x, y):
@@ -203,69 +203,67 @@ def signal(x, y):
         ball(0.163, -0.223, 0.856, 0.034, 0.037, 0.032, hide)
 
 
-def bell():
-    with group((0, 14.894, 0)):
-        box(0, 0.014, 0.689, 0.147, 0.153, 1.379, ebony, 0.006)
-        for z in [0.073, 0.817, 1.289]:
-            box(0, 0.014, z, 0.177, 0.179, 0.065, bronze)
-        # Wrought-iron bracket: a swept arm, a brace and a scroll between them.
-        box(0, -0.066, 1.215, 0.074, 0.012, 0.36, iron, 0.004)
-        tube([(0, -0.06, 1.37), (0, -0.15, 1.395), (0, -0.25, 1.392), (0, -0.294, 1.37)], 0.017, iron, bezier=True)
-        tube([(0, -0.06, 1.06), (0, -0.11, 1.17), (0, -0.19, 1.3), (0, -0.25, 1.385)], 0.010, iron, bezier=True)
-        ring(0, -0.135, 1.285, 0.034, 0.006, iron, rot=(0, pi / 2, 0))
-        for z in (1.1, 1.33):
-            cyl(0, -0.074, z, 0.011, 0.008, iron, front)
-        cyl(0, -0.294, 1.299, 0.029, 0.156, bronze)
-        lathe(
-            0,
-            -0.296,
-            0.953,
-            [
-                (0.213, 0),
-                (0.213, 0.016),
-                (0.165, 0.049),
-                (0.131, 0.098),
-                (0.112, 0.225),
-                (0.091, 0.259),
-                (0.046, 0.284),
-                (0.041, 0.308),
-                (0, 0.308),
-            ],
-            brass,
-            n=48,
-        )
-        for z, r in [(0.971, 0.208), (1.032, 0.143), (1.184, 0.111)]:
-            ring(0, -0.296, z, r, 0.006, aged)
-        ball(0, -0.30, 0.944, 0.047, 0.047, 0.065, bronze)
-        tube(
-            [(0, -0.30, 0.919), (0.009, -0.339, 0.848), (-0.019, -0.358, 0.767), (0.016, -0.368, 0.679)],
-            0.012,
-            wire,
-            bezier=True,
-        )
-        ball(0.016, -0.367, 0.658, 0.029, 0.027, 0.029, brass)
-        box(0, -0.083, 0.481, 0.379, 0.045, 0.148, iron)
-        text("CALL", 0, -0.108, 0.487, 0.081, leaf, "Serif-Bold", spacing=1.39)
+def bell(plate="CALL"):
+    box(0, 0.014, 0.689, 0.147, 0.153, 1.379, ebony, 0.006)
+    for z in [0.073, 0.817, 1.289]:
+        box(0, 0.014, z, 0.177, 0.179, 0.065, bronze)
+    # Wrought-iron bracket: a swept arm, a brace and a scroll between them.
+    box(0, -0.066, 1.215, 0.074, 0.012, 0.36, iron, 0.004)
+    tube([(0, -0.06, 1.37), (0, -0.15, 1.395), (0, -0.25, 1.392), (0, -0.294, 1.37)], 0.017, iron, bezier=True)
+    tube([(0, -0.06, 1.06), (0, -0.11, 1.17), (0, -0.19, 1.3), (0, -0.25, 1.385)], 0.010, iron, bezier=True)
+    ring(0, -0.135, 1.285, 0.034, 0.006, iron, rot=(0, pi / 2, 0))
+    for z in (1.1, 1.33):
+        cyl(0, -0.074, z, 0.011, 0.008, iron, front)
+    cyl(0, -0.294, 1.299, 0.029, 0.156, bronze)
+    lathe(
+        0,
+        -0.296,
+        0.953,
+        [
+            (0.213, 0),
+            (0.213, 0.016),
+            (0.165, 0.049),
+            (0.131, 0.098),
+            (0.112, 0.225),
+            (0.091, 0.259),
+            (0.046, 0.284),
+            (0.041, 0.308),
+            (0, 0.308),
+        ],
+        brass,
+        n=48,
+    )
+    for z, r in [(0.971, 0.208), (1.032, 0.143), (1.184, 0.111)]:
+        ring(0, -0.296, z, r, 0.006, aged)
+    ball(0, -0.30, 0.944, 0.047, 0.047, 0.065, bronze)
+    tube(
+        [(0, -0.30, 0.919), (0.009, -0.339, 0.848), (-0.019, -0.358, 0.767), (0.016, -0.368, 0.679)],
+        0.012,
+        wire,
+        bezier=True,
+    )
+    ball(0.016, -0.367, 0.658, 0.029, 0.027, 0.029, brass)
+    box(0, -0.083, 0.481, 0.379, 0.045, 0.148, iron)
+    text(plate, 0, -0.108, 0.487, 0.081, leaf, "Serif-Bold", spacing=1.39)
 
 
 def notice():
     # Starboard warehouse. The four rows are in the boatman's direction.
-    with group((3.873, 12.446, 1.602), rot=(0, 0, -pi / 2)):
-        box(0, 0.035, 0, 1.737, 0.088, 1.213, ebony, 0.008)
-        box(0, -0.018, 0, 1.658, 0.032, 1.141, painted, 0.005)
-        trim(0, -0.039, 0, 1.621, 1.116, 0.017, 0.019, brass)
-        text("TENDER   SIGNALS", 0, -0.047, 0.408, 0.151, leaf, "Serif-Bold", spacing=1.114)
-        text("AS SEEN FROM THE RIVER", 0, -0.047, 0.272, 0.067, linen, "Mono-Bold")
-        for row, (name, code) in enumerate(
-            [("TERN", "RGWW"), ("SWIFT", "GWRG"), ("KESTREL", "WRGR"), ("HERON", "RRWG")]
-        ):
-            z = 0.121 - row * 0.159
-            text(name, -0.455, -0.047, z, 0.092, linen, "Mono-Bold")
-            for j, letter in enumerate(code):
-                cyl(-0.031 + 0.213 * j, -0.049, z, 0.064, 0.014, aged, front, n=18)
-                text(letter, -0.031 + 0.213 * j, -0.06, z, 0.088, linen, "Mono-Bold")
-        light((0, -0.194, 0.62), 4, "ffe0b8", 1.4, (0, -0.069, -0.06), 0.052)
-        cyl(0, -0.167, 0.651, 0.04, 1.46, aged, (0, pi / 2, 0))
+    box(0, 0.035, 0, 1.737, 0.088, 1.213, ebony, 0.008)
+    box(0, -0.018, 0, 1.658, 0.032, 1.141, painted, 0.005)
+    trim(0, -0.039, 0, 1.621, 1.116, 0.017, 0.019, brass)
+    text("TENDER   SIGNALS", 0, -0.047, 0.408, 0.151, leaf, "Serif-Bold", spacing=1.114)
+    text("AS SEEN FROM THE RIVER", 0, -0.047, 0.272, 0.067, linen, "Mono-Bold")
+    for row, (name, code) in enumerate(
+        [("TERN", "RGWW"), ("SWIFT", "GWRG"), ("KESTREL", "WRGR"), ("HERON", "RRWG")]
+    ):
+        z = 0.121 - row * 0.159
+        text(name, -0.455, -0.047, z, 0.092, linen, "Mono-Bold")
+        for j, letter in enumerate(code):
+            cyl(-0.031 + 0.213 * j, -0.049, z, 0.064, 0.014, aged, front, n=18)
+            text(letter, -0.031 + 0.213 * j, -0.06, z, 0.088, linen, "Mono-Bold")
+    light((0, -0.194, 0.62), 4, "ffe0b8", 1.4, (0, -0.069, -0.06), 0.052)
+    cyl(0, -0.167, 0.651, 0.04, 1.46, aged, (0, pi / 2, 0))
 
 
 def launch():
@@ -282,61 +280,60 @@ def launch():
         (2.188, 0.561, 0.62),
         (2.443, 0.452, 0.655),
     ]
-    with group((0, 16.396, -0.819)):
-        for side in [-1, 1]:
-            for k in range(6):
-                pts = []
-                for x, w, h in ribs:
-                    for f in [k / 6, (k + 1) / 6]:
-                        pts.append((x, w * side * (0.27 + 0.73 * sin(f * 1.53)), h * f))
-                mesh(
-                    "Clinker",
-                    pts,
-                    [(i, i + 1, i + 3, i + 2) for i in range(0, len(pts) - 2, 2)],
-                    ship_white if k == 5 else enamel,
-                    True,
-                )
-                tube([pts[j] for j in range(1, len(pts), 2)], 0.009, leaf if k == 4 else enamel)
-            tube([(x, side * w, h + 0.013) for x, w, h in ribs], 0.036, flame)
-            tube([(x, side * w, h - 0.108) for x, w, h in ribs], 0.012, aged)
-        for i in range(len(ribs) - 1):
-            x, w, h = ribs[i]
-            u, b, t = ribs[i + 1]
-            pts = [(x, -w, 0.475), (u, -b, 0.475), (u, b, 0.475), (x, w, 0.475)]
-            mesh("Deck", pts, [(0, 1, 2, 3)], hide)
-            bar((x, -w, 0.476), (x, w, 0.476), 0.009, ebony)
-        box(2.435, 0, 0.378, 0.037, 0.874, 0.541, enamel)
-        for x in [-1.89, -1.378, 1.426, 1.903]:
-            box(x, 0, 0.537, 0.206, 1.204, 0.065, flame, 0.01)
-        for x in [-0.983, 1.011]:
-            for y in [-0.563, 0.563]:
-                cyl(x, y, 1.056, 0.024, 1.094, brass)
-        box(0.019, 0, 1.632, 2.188, 1.426, 0.126, awning, 0.061)
-        for y in [-0.713, 0.713]:
-            box(0.012, y, 1.574, 2.112, 0.024, 0.112, painted)
-            text("PORT   OF   LONDON", 0.014, y - 0.014, 1.574, 0.064, leaf, "Serif-Bold")
-        box(0.089, 0.032, 0.725, 0.967, 0.782, 0.5, painted, 0.037)
-        box(0.089, 0.032, 0.972, 1.031, 0.852, 0.076, wood, 0.011)
-        cyl(0.3, 0, 1.74, 0.144, 0.621, iron)
-        cyl(0.3, 0, 2.031, 0.168, 0.092, oxide)
-        cyl(0.3, 0, 2.076, 0.174, 0.024, bronze)
-        bar((-0.874, 0.416, 0.552), (-0.874, 0.416, 1.056), 0.019, steel)
-        ring(-0.874, 0.416, 1.056, 0.196, 0.018, flame, (0, pi / 2, 0))
-        for j in range(6):
-            a = tau * j / 6
-            bar(
-                (-0.874, 0.416, 1.056),
-                (-0.874, 0.416 + 0.229 * cos(a), 1.056 + 0.229 * sin(a)),
-                0.012,
-                brass,
+    for side in [-1, 1]:
+        for k in range(6):
+            pts = []
+            for x, w, h in ribs:
+                for f in [k / 6, (k + 1) / 6]:
+                    pts.append((x, w * side * (0.27 + 0.73 * sin(f * 1.53)), h * f))
+            mesh(
+                "Clinker",
+                pts,
+                [(i, i + 1, i + 3, i + 2) for i in range(0, len(pts) - 2, 2)],
+                ship_white if k == 5 else enamel,
+                True,
             )
-        for x in [-1.844, 1.645]:
-            cyl(x, -0.639, 0.652, 0.012, 0.208, brass)
-            cyl(x, -0.639, 0.791, 0.058, 0.123, glass)
-            cyl(x, -0.639, 0.856, 0.064, 0.016, brass)
-        for x in [-1.497, 0.362, 1.214]:
-            tube([(x, -0.547, 0.567), (x, -0.73, 0.674), (x, -0.829, 0.513)], 0.012, wire)
-            ring(x, -0.826, 0.404, 0.156, 0.057, black, front)
+            tube([pts[j] for j in range(1, len(pts), 2)], 0.009, leaf if k == 4 else enamel)
+        tube([(x, side * w, h + 0.013) for x, w, h in ribs], 0.036, flame)
+        tube([(x, side * w, h - 0.108) for x, w, h in ribs], 0.012, aged)
+    for i in range(len(ribs) - 1):
+        x, w, h = ribs[i]
+        u, b, t = ribs[i + 1]
+        pts = [(x, -w, 0.475), (u, -b, 0.475), (u, b, 0.475), (x, w, 0.475)]
+        mesh("Deck", pts, [(0, 1, 2, 3)], hide)
+        bar((x, -w, 0.476), (x, w, 0.476), 0.009, ebony)
+    box(2.435, 0, 0.378, 0.037, 0.874, 0.541, enamel)
+    for x in [-1.89, -1.378, 1.426, 1.903]:
+        box(x, 0, 0.537, 0.206, 1.204, 0.065, flame, 0.01)
+    for x in [-0.983, 1.011]:
+        for y in [-0.563, 0.563]:
+            cyl(x, y, 1.056, 0.024, 1.094, brass)
+    box(0.019, 0, 1.632, 2.188, 1.426, 0.126, awning, 0.061)
+    for y in [-0.713, 0.713]:
+        box(0.012, y, 1.574, 2.112, 0.024, 0.112, painted)
+        text("PORT   OF   LONDON", 0.014, y - 0.014, 1.574, 0.064, leaf, "Serif-Bold")
+    box(0.089, 0.032, 0.725, 0.967, 0.782, 0.5, painted, 0.037)
+    box(0.089, 0.032, 0.972, 1.031, 0.852, 0.076, wood, 0.011)
+    cyl(0.3, 0, 1.74, 0.144, 0.621, iron)
+    cyl(0.3, 0, 2.031, 0.168, 0.092, oxide)
+    cyl(0.3, 0, 2.076, 0.174, 0.024, bronze)
+    bar((-0.874, 0.416, 0.552), (-0.874, 0.416, 1.056), 0.019, steel)
+    ring(-0.874, 0.416, 1.056, 0.196, 0.018, flame, (0, pi / 2, 0))
+    for j in range(6):
+        a = tau * j / 6
+        bar(
+            (-0.874, 0.416, 1.056),
+            (-0.874, 0.416 + 0.229 * cos(a), 1.056 + 0.229 * sin(a)),
+            0.012,
+            brass,
+        )
+    for x in [-1.844, 1.645]:
+        cyl(x, -0.639, 0.652, 0.012, 0.208, brass)
+        cyl(x, -0.639, 0.791, 0.058, 0.123, glass)
+        cyl(x, -0.639, 0.856, 0.064, 0.016, brass)
+    for x in [-1.497, 0.362, 1.214]:
+        tube([(x, -0.547, 0.567), (x, -0.73, 0.674), (x, -0.829, 0.513)], 0.012, wire)
+        ring(x, -0.826, 0.404, 0.156, 0.057, black, front)
 
 
 def quay():
@@ -412,12 +409,12 @@ def quay():
                 )
                 for z, r in [(0.019, 0.256), (0.221, 0.279), (0.604, 0.277), (0.789, 0.262)]:
                     ring(x, y, z, r, 0.019, iron)
-        with item("berths"):
+        with item("berths"), group((3.873, 12.446, 1.602), rot=(0, 0, -pi / 2)):
             notice()
         for i, x in enumerate([-2.456, -0.866, 0.866, 2.456]):
             with item("signal-" + str(i)):
                 signal(x, 14.728)
-        with item("bell"):
+        with item("bell"), group((0, 14.894, 0)):
             bell()
-        with item("launch"):
+        with item("launch"), group((0, 16.396, -0.819)):
             launch()

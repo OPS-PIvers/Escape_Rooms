@@ -431,8 +431,8 @@ void main(){
   #endif
 }`;
 
-async function decodeSet() {
-  const res = await fetch(asset("assets/archive/office.bin"));
+async function decodeSet(path) {
+  const res = await fetch(asset(path));
   if (!res.ok) throw new Error("Missing office mesh");
   const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
   const buffer = await new Response(stream).arrayBuffer();
@@ -517,19 +517,55 @@ function grainOf([name, , , , kind, , metal]) {
   return 0;
 }
 
-export async function loadSet(scene, software = false, anisotropy = 4) {
+// Names of the meshes that are seen from behind as well as the front.
+export const TWO_SIDED = [
+  "window",
+  "palm",
+  "coat",
+  "ship",
+  "chair",
+  "launch",
+  "letter",
+  "ledger",
+  "sight",
+  "painting",
+  "map",
+  "gallery",
+  "chart",
+  "desk",
+  "sideboard",
+  "hall",
+  "lamp",
+];
+// options: set (mesh file), textures { materials, thames, dawn, wood_detail },
+// probe (folder holding the six environment faces) and twoSided (mesh names
+// to draw double-sided). Every path goes through asset() for the offline pack.
+export async function loadSet(scene, software = false, anisotropy = 4, options = {}) {
+  const {
+    set = "assets/archive/office.bin",
+    textures = {},
+    probe: probeDir = "assets/archive/env",
+    twoSided: twoSidedNames = TWO_SIDED,
+  } = options;
+  const paths = {
+    materials: "assets/archive/materials.webp",
+    thames: "assets/archive/thames.webp",
+    dawn: "assets/archive/dawn.webp",
+    wood_detail: "assets/archive/wood_detail.webp",
+    ...textures,
+  };
   const loader = new T.TextureLoader();
   const [{ data, take }, patterns, harbour, probe, dawn, veneer] = await Promise.all([
-    decodeSet(),
-    loader.loadAsync(asset("assets/archive/materials.webp")),
-    loader.loadAsync(asset("assets/archive/thames.webp")),
+    decodeSet(set),
+    loader.loadAsync(asset(paths.materials)),
+    loader.loadAsync(asset(paths.thames)),
     new T.CubeTextureLoader().loadAsync(
       ["records", "safe", "ceiling", "floor", "exit", "desk"].map((name) =>
-        asset("assets/archive/env/" + name + ".webp"),
+        asset(probeDir + "/" + name + ".webp"),
       ),
     ),
-    loader.loadAsync(asset("assets/archive/dawn.webp")),
-    loader.loadAsync(asset("assets/archive/wood_detail.webp")),
+    loader.loadAsync(asset(paths.dawn)),
+    loader.loadAsync(asset(paths.wood_detail)),
   ]);
   veneer.wrapS = veneer.wrapT = T.RepeatWrapping;
   veneer.anisotropy = software ? 1 : anisotropy;
@@ -568,25 +604,7 @@ export async function loadSet(scene, software = false, anisotropy = 4) {
   const sheet = surface(surfaceFragment, T.DoubleSide);
   // Fabric, prints and single-sided sails need to be seen from behind.
   // Cull back faces on the solid millwork and metal for both passes.
-  const twoSided = new Set([
-    "window",
-    "palm",
-    "coat",
-    "ship",
-    "chair",
-    "launch",
-    "letter",
-    "ledger",
-    "sight",
-    "painting",
-    "map",
-    "gallery",
-    "chart",
-    "desk",
-    "sideboard",
-    "hall",
-    "lamp",
-  ]);
+  const twoSided = new Set(twoSidedNames);
   const fast = surface(fastFragment, T.FrontSide);
   const fabric = surface(fastFragment, T.DoubleSide);
   // Only the curved front surface of each prescription lens contributes
