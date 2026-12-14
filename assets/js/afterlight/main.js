@@ -97,9 +97,14 @@ function game(w){
     else controls.act(action);
     audio.play("click");hud();w.invalidate();save();
   }
+  // The hand can be released while a thumb is still on the movement
+  // pad. A multi-touch gesture doesn't always synthesize a click.
+  $("use").addEventListener("pointerup",e=>{
+    if(active&&!controls.active()&&e.button===0)act("use");
+  });
   document.addEventListener("click",e=>{
     const b=e.target.closest("button[data-act]");
-    if(b&&active)act(b.dataset.act);
+    if(b&&active&&(b.id!=="use"||e.detail===0))act(b.dataset.act);
   });
   function begin(fresh=false){
     active=true;audio.start();$("cover").hidden=true;hud();
