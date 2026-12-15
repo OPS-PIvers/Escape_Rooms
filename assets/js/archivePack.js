@@ -38,6 +38,7 @@ export const lessonAssets = [
     "assets/lesson/" + name + ".webp",
     "image/webp",
   ]),
+  ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
   ...sharedAssets,
 ];
 const types = { woff2: "font/woff2", webp: "image/webp", png: "image/png", jpg: "image/jpeg" };

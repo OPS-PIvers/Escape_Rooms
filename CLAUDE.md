@@ -19,6 +19,8 @@ For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It in
   - `art/kit/` holds the Blender modelling tools, materials, exporter and light baker.
   - `assets/js/kit/craft.js` holds the canvas and geometry helpers for live props.
   - `assets/js/archiveModel.js::loadSet` loads any room's `.bin`.
+  - `art/kit/overlaps.py --room art/<room>` lists objects from different pieces that pass through each other (exit 1 if any). Run it after moving furniture.
+  - Each room needs its own reflection probe: `art/last_lesson/env.py` renders the classroom's six faces into `assets/lesson/env/` (pass `probe:` to `loadSet`). Re-run it after big model changes.
 - **New prop:** build it at the origin, add it to the room's `catalog.py`, re-run `art/kit/contact_sheet.py` and add a row to the catalog.
 - **Checks:** `node verify_starter.cjs` (with `node server.js` running) loads the starter room and its offline file. For Night Shift, run the `verify_archive*` scripts.
 - **Changing Night Shift's set:** the re-export must stay byte-identical to `assets/archive/office.bin` unless you mean to change the set.

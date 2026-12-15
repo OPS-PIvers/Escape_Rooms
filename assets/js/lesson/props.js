@@ -4,6 +4,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, standard } from "../kit/craft.js";
 import { keepsakes, roman } from "./case.js";
+import { keepsake, exerciseBook } from "./keepsakes.js";
 import { asset } from "../archiveModel.js";
 
 const ink = (ctx, size, family = "Ink") => (ctx.font = size + "px " + family + ", 'Segoe Script', cursive");
@@ -114,16 +115,59 @@ function spineMap(title, call, colour) {
     3,
   );
 }
+// Page edges: fine grey lines on cream, shared by every book.
+let pageEdges;
+function pagesMaterial() {
+  if (!pageEdges)
+    pageEdges = new T.MeshStandardMaterial({
+      roughness: 0.92,
+      map: canvasMap(64, 64, (ctx, w, h) => {
+        ctx.fillStyle = "#e6dabd";
+        ctx.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 2) {
+          ctx.fillStyle = "rgba(110,90,60," + (0.08 + ((y * 7) % 5) * 0.025) + ")";
+          ctx.fillRect(0, y, w, 1);
+        }
+      }),
+    });
+  return pageEdges;
+}
+
+// A cloth-bound book: two boards that overhang a recessed block of pages,
+// and a rounded spine carrying the title and the library label. Local axes:
+// +x spine, -x fore-edge, y up, z across the thickness. Setting .name names
+// every part, so the whole book can be picked.
 export function makeBook(entry, index, author) {
   const [call, title, by] = entry;
   const colour = bookColours[index % bookColours.length];
   const thick = 0.034 + ((index * 7) % 5) * 0.005;
   const tall = 0.2 + ((index * 3) % 4) * 0.015;
-  const cloth = standard(colour, 0, 0.8);
-  const spine = new T.MeshStandardMaterial({ map: spineMap(title, call + (author ? "" : " " + by), colour), roughness: 0.8 });
-  const pages = standard("#e8dcc0", 0, 0.9);
-  // Box faces: +x spine, -x fore-edge, +y top, -y bottom, +z / -z covers.
-  const book = new T.Mesh(new T.BoxGeometry(0.15, tall, thick), [spine, pages, pages, pages, cloth, cloth]);
+  const depth = 0.15;
+  const board = 0.0028;
+  const cloth = standard(colour, 0, 0.82);
+  const book = new T.Group();
+  const part = (geometry, material, x, y, z) => {
+    const m = new T.Mesh(geometry, material);
+    m.position.set(x, y, z);
+    book.add(m);
+    return m;
+  };
+  for (const s of [-1, 1]) part(new T.BoxGeometry(depth - 0.006, tall, board), cloth, -0.003, 0, s * (thick / 2 - board / 2));
+  part(new T.BoxGeometry(depth - 0.012, tall - 0.008, thick - 2 * board), pagesMaterial(), -0.008, 0, 0);
+  // Rounded spine: half a cylinder, squashed, wrapped with the printed spine.
+  const spineGeo = new T.CylinderGeometry(thick / 2, thick / 2, tall, 16, 1, true, 0, Math.PI);
+  spineGeo.scale(0.32, 1, 1);
+  part(spineGeo, new T.MeshStandardMaterial({ map: spineMap(title, call + (author ? "" : " " + by), colour), roughness: 0.78, side: T.DoubleSide }), depth / 2 - 0.006, 0, 0);
+  // A thin strip closes the gap between the spine and the boards' back edges.
+  part(new T.BoxGeometry(0.006, tall, thick), cloth, depth / 2 - 0.009, 0, 0);
+  let label = "";
+  Object.defineProperty(book, "name", {
+    get: () => label,
+    set(v) {
+      label = v;
+      for (const m of book.children) m.name = v;
+    },
+  });
   book.userData = { thick, tall };
   return book;
 }
@@ -207,13 +251,51 @@ export function props(scene, parts, pivots, c0) {
     t.colorSpace = T.SRGBColorSpace;
     return t;
   };
+  // The schoolyard is drawn far beyond the glass, looked up by the view
+  // direction like Night Shift's harbour, so it shifts as you walk. Snow is
+  // banked against the glass itself, about halfway up each window.
   const yard = picture("yard.webp");
+  yard.wrapS = T.MirroredRepeatWrapping;
   [-2.3, 0, 2.3].forEach((z, i) => {
-    const t = yard.clone();
-    t.repeat.set(1 / 3, 1);
-    t.offset.set(i / 3, 0);
-    t.needsUpdate = true;
-    const pane = named(new T.Mesh(new T.PlaneGeometry(2.0, 2.6), new T.MeshBasicMaterial({ map: t, toneMapped: false })), "window");
+    const glass = new T.ShaderMaterial({
+      uniforms: { yard: { value: yard }, seed: { value: i * 1.7 + 0.4 } },
+      vertexShader: `varying vec3 wpos; varying vec2 vUv;
+        void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); wpos=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform sampler2D yard; uniform float seed; varying vec3 wpos; varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+        float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y); }
+        void main(){
+          vec3 d=normalize(wpos-cameraPosition);
+          // A plane 8 m past the windows: near enough to drift a little
+          // against the sashes as you walk, far enough to read as a field.
+          vec3 p=cameraPosition+d*((12.2-cameraPosition.x)/max(d.x,.05));
+          vec2 uv=vec2(.5+p.z/22.,clamp(.42+(p.y-1.6)/9.4,.002,.998));
+          vec3 c=texture2D(yard,uv).rgb;
+          // The drift: a wavy top edge, packed layers, blue in its depth.
+          float x=vUv.x;
+          float top=.4+.045*sin(x*5.+seed*3.1)+.02*sin(x*13.+seed*7.)+.03*noise(vec2(x*9.,seed))+.008*noise(vec2(x*60.,seed));
+          float under=smoothstep(top+.006,top-.012,vUv.y);
+          float n=noise(vUv*vec2(70.,110.))*.6+noise(vUv*vec2(17.,23.))*.4;
+          float bands=sin((vUv.y+.02*sin(x*9.+seed))*140.)*.5+.5;
+          vec3 snow=mix(vec3(.07,.09,.15),vec3(.2,.24,.34),smoothstep(top-.35,top,vUv.y));
+          snow*=.88+.12*n;
+          snow*=.96+.04*bands;
+          // Grain and the odd glint of an ice crystal, up close.
+          snow*=.9+.1*noise(vUv*vec2(420.,546.));
+          snow+=vec3(.12,.13,.16)*step(.992,hash(floor(vUv*vec2(700.,910.))));
+          // Moonlight catches the crust along the top.
+          snow+=vec3(.08,.09,.11)*smoothstep(top-.03,top,vUv.y);
+          c=mix(c,snow,under);
+          // Frost feathering in from the corners of each pane.
+          vec2 q=abs(vUv-.5)*2.;
+          float frost=smoothstep(.72,1.,max(q.x*.9,q.y)+.25*noise(vUv*38.))*(1.-under*.6);
+          c=mix(c,vec3(.26,.3,.38),frost*.35);
+          gl_FragColor=vec4(c,1.);
+          #include <colorspace_fragment>
+        }`,
+    });
+    const pane = named(new T.Mesh(new T.PlaneGeometry(2.0, 2.6), glass), "window");
     pane.position.set(4.2, 1.97, z);
     pane.rotation.y = -Math.PI / 2;
     group.add(pane);
@@ -249,7 +331,7 @@ export function props(scene, parts, pivots, c0) {
       void main(){
         vec3 p=position;
         float fall=fract(p.y-time*.09*(0.7+fract(p.z*7.3)*.6));
-        p.y=.9+fall*2.2;
+        p.y=1.85+fall*1.4;
         p.z+=sin(time*.8+p.y*3.+p.z*11.)*.05+time*.02;
         p.z=mod(p.z+3.,6.)-3.;
         p.x+=fract(p.z*13.1)*.25;
@@ -265,25 +347,6 @@ export function props(scene, parts, pivots, c0) {
 
   // --- Desk contents ---------------------------------------------------
   const deskThings = [];
-  const paper = (w, d, colour) => new T.Mesh(new T.BoxGeometry(w, 0.003, d), standard(colour, 0, 0.9));
-  const looksLike = {
-    postcard: () => paper(0.15, 0.1, "#e8dfc4"),
-    lemon: () => paper(0.2, 0.14, "#f5efdc"),
-    marbles: () => new T.Mesh(new T.SphereGeometry(0.035, 10, 8), standard("#7a5a3c", 0, 0.9)),
-    harmonica: () => new T.Mesh(new T.BoxGeometry(0.1, 0.02, 0.026), standard("#b8b8b8", 0.8, 0.3)),
-    mitten: () => new T.Mesh(new T.BoxGeometry(0.1, 0.03, 0.14), standard("#a52a22", 0, 1)),
-    comic: () => paper(0.17, 0.25, "#d8b23c"),
-    note: () => paper(0.08, 0.06, "#f0ead8"),
-    homework: () => paper(0.2, 0.26, "#eee6d2"),
-    drawing: () => paper(0.2, 0.26, "#e9e1cc"),
-    jacks: () => new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.02, 16), standard("#8a7030", 0.6, 0.4)),
-    valentine: () => paper(0.1, 0.09, "#b8282a"),
-    recipe: () => paper(0.12, 0.08, "#efe2c2"),
-    ruler: () => new T.Mesh(new T.BoxGeometry(0.3, 0.006, 0.035), standard("#b48a4e", 0, 0.7)),
-    map: () => paper(0.18, 0.14, "#e5dcc0"),
-    stamps: () => new T.Mesh(new T.BoxGeometry(0.16, 0.02, 0.2), standard("#2a3f5a", 0, 0.8)),
-    pencil: () => new T.Mesh(new T.BoxGeometry(0.1, 0.008, 0.008), standard("#d8a92c", 0, 0.6)),
-  };
   for (let k = 0; k < 16; k++) {
     const box = new T.Box3().setFromObject(parts["lid-" + k]);
     const centre = box.getCenter(new T.Vector3());
@@ -292,13 +355,19 @@ export function props(scene, parts, pivots, c0) {
   function fillDesks(c) {
     for (const d of deskThings) {
       if (d.mesh) group.remove(d.mesh);
+      // On the floor of the book box (0.636 m), which is centred 4 cm
+      // north of the lid: an exercise book, and the keepsake beside it.
       const id = c.contents[d.k];
-      const mesh = (looksLike[id] || looksLike.note)();
-      mesh.name = "lid-" + d.k;
-      mesh.position.set(d.centre.x + 0.04, 0.6, d.centre.z + 0.02);
-      mesh.rotation.y = ((d.k * 37) % 11) * 0.05 - 0.25;
-      group.add(mesh);
-      d.mesh = mesh;
+      const inside = new T.Group();
+      inside.position.set(d.centre.x, 0.636, d.centre.z - 0.04);
+      inside.add(exerciseBook(d.k));
+      const thing = keepsake(id, d.k);
+      thing.position.x += 0.08;
+      inside.add(thing);
+      inside.userData.thing = thing;
+      inside.traverse((o) => o.isMesh && (o.name = "lid-" + d.k));
+      group.add(inside);
+      d.mesh = inside;
     }
   }
 
@@ -315,13 +384,19 @@ export function props(scene, parts, pivots, c0) {
     cartBooks.clear();
     shelfBooks.clear();
     gapSlots.length = 0;
-    // On the cart: standing in a row on the top shelf, spines to the room.
-    c.cart.forEach((i, n) => {
-      const book = makeBook(c.library[i], i);
+    // On the cart: standing in a row along the front of the top shelf,
+    // spines to the room (south). They belong to the cart so they roll with it.
+    const run = c.cart.map((i) => makeBook(c.library[i], i));
+    const span = run.reduce((a, b) => a + b.userData.thick + 0.006, 0);
+    let x = -2.2 - span / 2;
+    run.forEach((book, n) => {
+      const i = c.cart[n];
+      const w = book.userData.thick;
       book.name = "cart";
-      book.position.set(-3.33, 0.89 + book.userData.tall / 2, -0.2 + n * 0.085);
-      book.rotation.z = n % 3 === 1 ? 0.05 : 0;
-      group.add(book);
+      book.rotation.y = -Math.PI / 2;
+      book.position.set(x + w / 2, 0.892 + book.userData.tall / 2, -2.76);
+      x += w + 0.006;
+      parts.cart.add(book);
       cartBooks.set(i, book);
     });
     // On the shelf: books and gaps, centred along the 1.3 m shelf.
@@ -371,7 +446,7 @@ export function props(scene, parts, pivots, c0) {
   const diary = named(new T.Mesh(new T.BoxGeometry(0.15, 0.03, 0.2), standard("#5a2430", 0, 0.7)), "diary");
   diary.position.set(-6.55, 1.95, -3.2);
   const torch = named(new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.16, 12), standard("#2c2c2c", 0.7, 0.35)), "coat");
-  torch.position.set(1.62, 1.12, 3.13);
+  torch.position.set(1.52, 1.12, 3.32);
   torch.rotation.x = 0.3;
   group.add(key, card, diary, torch);
 
@@ -495,7 +570,8 @@ export function props(scene, parts, pivots, c0) {
     for (const d of deskThings) {
       const id = c0().contents[d.k];
       const taken = (id === "postcard" || id === "lemon") && s.items.includes(id);
-      d.mesh.visible = pose.lids[d.k] > 0.15 && !taken;
+      d.mesh.visible = pose.lids[d.k] > 0.15;
+      d.mesh.userData.thing.visible = !taken;
     }
     for (const [i, m2] of cartBooks) m2.visible = !s.shelved.includes(i);
     key.visible = pose.board > 0.3 && !s.items.includes("key");

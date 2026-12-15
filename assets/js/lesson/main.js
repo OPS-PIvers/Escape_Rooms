@@ -512,7 +512,7 @@ function shelving(from) {
   while (s.shelved.length < 4) s.shelved.push(null);
   show(
     "Shelving",
-    "<p>The middle shelf of the bookcase has four gaps, each just one book wide. The RETURNS cart beside it holds eight books, all ten years overdue. Pick a book, then pick a gap. Pick a filled gap to take its book back.</p>" +
+    "<p>The middle shelf of the bookcase has four gaps, each just one book wide. The RETURNS cart on the platform holds eight books, all ten years overdue. Pick a book, then pick a gap. Pick a filled gap to take its book back.</p>" +
       '<p class="label">The shelf, left to right</p><ol id="shelf" class="shelf"></ol><p class="label">On the cart</p><ul id="cart" class="cart-books"></ul><p id="shelf-note" class="aside" aria-live="polite"></p>',
     "puzzle shelving",
     from === "cart" ? "The RETURNS cart" : "The bookcase",
@@ -581,7 +581,7 @@ const pianoKeys = [
 function piano() {
   show(
     "The piano",
-    '<p>An upright piano with yellowed keys, a little out of tune. A hymn book is open on the stand to “In the Bleak Midwinter”. Play with the mouse, a finger, or the keys shown.</p><div class="keys" role="group" aria-label="Piano keys"></div>',
+    '<p>An upright piano with yellowed keys, a little out of tune. The school song, “Pine Hollow, Fair and Free”, is propped on the music desk. Play with the mouse, a finger, or the keys shown.</p><div class="keys" role="group" aria-label="Piano keys"></div>',
     "puzzle piano",
     "Room 4",
   );
@@ -945,10 +945,10 @@ function pulley() {
 // ---- Interactions --------------------------------------------------------
 function region(p) {
   // The baked building has a few things painted onto its walls.
-  if (p.x > 3.82 && Math.abs(p.z + 1.12) < 0.14 && p.y > 0.3 && p.y < 2.4) return "pole";
+  if (p.x > 3.82 && Math.abs(p.z + 3.28) < 0.14 && p.y > 0.3 && p.y < 2.4) return "pole";
   if (p.x > 3.9 && p.y > 0.95 && p.y < 3.0 && [-2.3, 0, 2.3].some((z) => Math.abs(p.z - z) < 0.6)) return "window";
   if (p.x > 3.9 && Math.abs(p.z - 1.15) < 0.3 && Math.abs(p.y - 1.75) < 0.35) return "rules";
-  if (p.x > 3.9 && Math.abs(p.z + 1.15) < 0.27 && Math.abs(p.y - 2.25) < 0.27) return "times";
+  if (p.x > 3.9 && Math.abs(p.z + 1.15) < 0.27 && Math.abs(p.y - 1.75) < 0.27) return "times";
   if (p.z < -3.4 && p.y > 2.45 && p.y < 2.75 && Math.abs(p.x) < 2.7) return "alphabet";
   if (p.z > 3.4 && p.x > 2.2 && p.x < 3.4 && p.y < 2.3) return "door";
   return null;
@@ -1062,7 +1062,16 @@ function interact(name, p, at) {
     case "globe-card":
       return globe();
     case "cart":
-      return shelving("cart");
+      if (!s.bookcaseOpen) return shelving("cart");
+      if (s.cartMoved) return look("cart");
+      show("The RETURNS cart", "<p>Empty now, and light enough to push. It’s parked squarely in the middle of the platform, as if somebody wanted it exactly there.</p>", "paper look");
+      return action("Roll it aside", () => {
+        s.cartMoved = true;
+        save();
+        sound("bookcase");
+        show("Under the cart", "<p>The cart rumbles along the platform on its casters. Where it stood, a square trapdoor is cut into the boards, held shut with a heavy padlock.</p>", "paper look");
+        action("Done", dismiss);
+      });
     case "bookcase":
       if (s.bookcaseOpen) {
         show("The bookcase door", "<p>The bookcase stands open on its hinges, a doorway into a little library.</p>", "paper look");
@@ -1145,10 +1154,11 @@ function interact(name, p, at) {
         });
       return action("Done", dismiss);
     case "platform":
-      if (p.x > -2.66 && p.x < -1.84 && p.z > -3.49 && p.z < -2.67) return interact("trapdoor", p, at);
+      if (s.cartMoved && p.x > -2.6 && p.x < -1.79 && p.z > -3.48 && p.z < -2.67) return interact("trapdoor", p, at);
       return look("platform");
     case "trapdoor":
     case "padlock":
+      if (!s.cartMoved) return interact("cart", p, at);
       if (s.trapOpen) return look("trapdoor");
       return padlock();
     case "bench":
@@ -1251,7 +1261,7 @@ function steps() {
   if (!lesson) return rows;
   const where = {
     globe: "Examine the globe in the corner",
-    bookcase: "Examine the bookcase or the RETURNS cart beside it",
+    bookcase: "Examine the bookcase, or the RETURNS cart on the platform",
     trunk: "Climb to the loft and examine the trunk while you carry the brass key",
     padlock: "Examine the padlock on the trapdoor in the platform",
     records: "With your light on, examine the records shelving in the boiler room",

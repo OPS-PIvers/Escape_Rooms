@@ -317,7 +317,9 @@ dialog.map {
 /* Puzzles. */
 .dials {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Side by side where they fit, stacked where they don't: never a
+     sideways scrollbar. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 14px;
   margin: 10px 0 18px;
 }
@@ -336,7 +338,9 @@ dialog.map {
   gap: 4px;
 }
 .turn b {
-  min-width: 7.5em;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 9em;
   padding: 8px 6px;
   border: 1px solid #b39058;
   background: #0e1311;
@@ -348,7 +352,7 @@ dialog.map {
   margin: 0;
 }
 dialog.shelving {
-  width: min(96vw, 820px);
+  width: min(96vw, 1080px);
 }
 .label {
   margin: 14px 0 6px !important;
@@ -373,9 +377,14 @@ dialog.shelving {
   background: #0e1311;
   border-bottom: none;
 }
+.shelf {
+  flex-wrap: nowrap;
+}
 .shelf li,
 .cart-books li {
   display: flex;
+  flex: 0 1 76px;
+  min-width: 0;
 }
 .spine,
 .shelf button,
@@ -384,8 +393,8 @@ dialog.shelving {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  width: 76px;
-  min-height: 120px;
+  width: 100%;
+  min-height: 104px;
   margin: 0;
   padding: 6px 4px;
   border-radius: 2px;
@@ -640,7 +649,8 @@ dialog.piano {
 
 /* The class photograph's close-up. */
 .class-photo {
-  margin: 4px 0 14px;
+  width: fit-content;
+  margin: 4px auto 14px;
   padding: 10px 10px 26px;
   background: #f1ead8;
   box-shadow: 0 8px 22px #0008;
@@ -648,7 +658,56 @@ dialog.piano {
 }
 .class-photo img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(92dvh - 330px);
   height: auto;
   filter: sepia(0.25);
+}
+
+/* Chromebook screens are short: a document or puzzle should fit without
+   the dialog scrolling. Paper runs wider so long notices take fewer
+   lines, and the spacing tightens on short viewports. */
+.lesson dialog.paper {
+  width: min(94vw, 600px);
+}
+.lesson dialog.diary-page {
+  width: min(94vw, 720px);
+}
+.lesson dialog.map .map-view {
+  max-height: calc(92dvh - 250px);
+}
+@media (max-height: 780px) {
+  .lesson dialog {
+    padding: 28px 28px 20px;
+    line-height: 1.42;
+  }
+  .lesson h2 {
+    font-size: clamp(26px, 3.6vw, 34px);
+    margin: 2px 0 10px;
+  }
+  .lesson article p {
+    margin: 8px 0 14px;
+  }
+  .lesson article li + li {
+    margin-top: 2px;
+  }
+  .lesson dialog.paper :is(.letter, .diary) p:not(.sign),
+  .lesson dialog.paper > article > p {
+    font-size: 16.5px;
+    line-height: 1.42;
+    margin: 6px 0 10px;
+  }
+  .lesson small + h2 {
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 620px) {
+  .lesson dialog {
+    padding: 22px 24px 16px;
+    font-size: 15px;
+  }
+  .lesson h2 {
+    font-size: 26px;
+  }
 }

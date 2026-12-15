@@ -125,6 +125,13 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await use("bench");
   assert.ok(await ev(() => !!document.querySelector("svg.staff")), "the bench holds the sheet music");
   await close();
+  // The trapdoor is hidden under the RETURNS cart: roll it aside first.
+  await use("padlock");
+  assert.ok(await ev(() => /RETURNS cart/.test(document.querySelector("#dialog h2, dialog h2, .modal h2")?.textContent || document.body.innerText)), "the cart stands over the trapdoor");
+  await page.click("text=Roll it aside");
+  assert.ok((await state()).cartMoved, "the empty cart rolls aside");
+  await close();
+  await page.waitForFunction(() => window.lesson.room.pose.cart === 1);
   await use("padlock");
   await page.click("text=Pull the shackle");
   assert.ok(!(await state()).trapOpen, "the padlock stays shut on the wrong letters");

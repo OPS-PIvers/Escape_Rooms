@@ -84,11 +84,12 @@ function mount(scene, parts) {
     clock: 0,
     teacher: 0,
     lamp: 1,
+    cart: 0,
     trapdoor: 0,
     hatch: 0,
     bricks: 0,
   };
-  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, trapdoor: 1.1, hatch: 2.2, bricks: 0.7 };
+  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 0.7 };
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
@@ -113,6 +114,7 @@ function mount(scene, parts) {
       clock: s.items.includes("photo") || s.clockOpen,
       teacher: s.drawerOpen,
       lamp: s.lamp,
+      cart: s.cartMoved,
       trapdoor: s.trapOpen,
       hatch: s.hatchOpen,
       bricks: s.bricksOut,
@@ -130,6 +132,8 @@ function mount(scene, parts) {
     pivots.board.rotation.z = 1.3 * ease(pose.board);
     pivots.clock.rotation.z = 0.75 * ease(pose.clock);
     parts["teacher-drawer"].position.z = -0.26 * ease(pose.teacher);
+    // The returns cart rolls east off the trapdoor, books and all.
+    parts.cart.position.x = 0.9 * ease(pose.cart);
     parts.padlock.visible = !s.trapOpen;
     pivots.trapdoor.rotation.x = -1.8 * ease(pose.trapdoor);
     // The hatch swings up first, then the ladder slides down.
@@ -166,6 +170,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const model = await loadSet(scene, software, anisotropy, {
     set: "assets/lesson/room.bin",
     textures: { materials: "assets/lesson/materials.webp" },
+    probe: "assets/lesson/env",
     onProgress: progress,
   });
   const { parts, uniforms } = model;

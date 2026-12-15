@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-from layout import UV
+from layout import CARDS, UV
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -268,47 +268,40 @@ def honour_roll(w, h):
 
 
 def bulletin(w, h):
-    """Cork board with pinned notices."""
+    """Cork board with the notices drawn flat at their CARDS rectangles. The
+    stage lifts each notice off the cork as its own curled card with a pin,
+    so the cork under a card never shows."""
     rng = random.Random(14)
     base = Image.new("RGB", (w, h), (168, 118, 72))
     base = grain(base, 0.18, 15, 2)
     base = blotch(base, 0.18, 16, 30)
     d = ImageDraw.Draw(base)
     d.rectangle([0, 0, w - 1, h - 1], outline=(70, 44, 24), width=18)
-
-    def card(x, y, cw, ch, color, heading, lines, size=24, tilt=0):
+    # Old pin holes and the pale ghosts of notices taken down years ago.
+    for _ in range(160):
+        x, y = rng.randrange(20, w - 20), rng.randrange(20, h - 20)
+        d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(92, 60, 36))
+    notices = [
+        ((242, 236, 218), "NOTICE", ["Pine Hollow School closes", "Friday, 15 February 1957.", "Demolition at dawn by", "Hollow County Wrecking Co.", "(foreman W. Pruitt)"], 22),
+        ((236, 226, 160), "LOST & FOUND", ["One red mitten", "A harmonica", "Ask Mr. Gustafson"], 24),
+        ((214, 228, 238), "COUNTY SPELLING BEE", ["Saturday 7 June 1947", "Grange Hall, 2 o'clock", "Good luck, Ruth & Walter!"], 24),
+        ((242, 236, 218), "CLASS OF '47", ["Time capsule to be", "opened June 1957.", "Location: TOP SECRET!", "(Don't bother asking.)"], 24),
+        ((236, 214, 214), "BOOK FAIR", ["Return all library", "books before the", "last day!"], 24),
+        ((242, 236, 218), "BELL DRILL", ["Three rings: line up.", "Four rings: indoors.", "Five rings: home time."], 24),
+    ]
+    for (x, y, cw, ch, _tilt), (color, heading, lines, size) in zip(CARDS, notices):
         c = Image.new("RGB", (cw, ch), color)
         cd = ImageDraw.Draw(c)
-        cd.text((cw / 2, 34), heading, font=font("Serif-Bold", size + 6), fill=(30, 24, 20), anchor="mm")
-        yy = 70
+        cd.text((cw / 2, 44), heading, font=font("Serif-Bold", size + 6), fill=(30, 24, 20), anchor="mm")
+        yy = 84
         for line in lines:
             cd.text((cw / 2, yy), line, font=font("Serif-Regular", size), fill=(40, 34, 30), anchor="mm")
             yy += size * 1.35
         c = grain(c, 0.03, rng.randrange(99))
-        c = c.rotate(tilt, expand=True, fillcolor=(0, 0, 0))
-        mask = Image.new("L", (cw, ch), 255).rotate(tilt, expand=True)
-        base.paste(c, (x, y), mask)
-        px = x + c.size[0] // 2
-        d.ellipse([px - 8, y + 6, px + 8, y + 22], fill=(190, 30, 30), outline=(90, 10, 10))
-
-    card(40, 40, 460, 300, (242, 236, 218), "NOTICE", [
-        "Pine Hollow School closes", "Friday, 15 February 1957.", "Demolition at dawn by", "Hollow County Wrecking Co.", "(foreman W. Pruitt)",
-    ], size=22, tilt=-2)
-    card(530, 50, 440, 260, (236, 226, 160), "LOST & FOUND", [
-        "One red mitten", "A harmonica", "Ask Mr. Gustafson",
-    ], tilt=3)
-    card(60, 380, 420, 280, (214, 228, 238), "COUNTY SPELLING BEE", [
-        "Saturday 7 June 1947", "Grange Hall, 2 o'clock", "Good luck, Ruth & Walter!",
-    ], tilt=2)
-    card(510, 350, 470, 320, (242, 236, 218), "CLASS OF '47", [
-        "Time capsule to be", "opened June 1957.", "Location: TOP SECRET!", "(Don't bother asking.)",
-    ], tilt=-3)
-    card(170, 700, 360, 260, (236, 214, 214), "BOOK FAIR", [
-        "Return all library", "books before the", "last day!",
-    ], tilt=4)
-    card(560, 710, 400, 250, (242, 236, 218), "BELL DRILL", [
-        "Three rings: line up.", "Four rings: indoors.", "Five rings: home time.",
-    ], tilt=-1)
+        # Sun-faded edges and a thumb-smudge or two.
+        cd = ImageDraw.Draw(c)
+        cd.rectangle([0, 0, cw - 1, ch - 1], outline=tuple(int(v * 0.9) for v in color), width=3)
+        base.paste(c, (x, y))
     return base
 
 
