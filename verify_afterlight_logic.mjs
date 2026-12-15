@@ -135,7 +135,7 @@ import {initialPlate,registered,marks as glassMarks,movePlate,throughGlass,ink,c
 const seenPlates=new Set(),words=new Set(),orientations=new Set();
 for(let seed=0;seed<96;seed++){
   const key=makeCase(seed).privatePlate;
-  const s={...newWatch(seed),signal:"beam",card:true,mounted:true};
+  const s={...newWatch(seed),caller:0,signal:"beam",card:true,mounted:true};
   seenPlates.add(glassMarks(key));words.add(key.word);
   let hits=0;
   assert.ok(!registered(key,s));
@@ -167,6 +167,15 @@ for(let seed=0;seed<96;seed++){
     assert.ok(!canSpeak(key,s,"steps"));
     assert.deepEqual(restore(JSON.stringify(s)),s);
     assert.equal(restore(JSON.stringify({...s,reverse:!s.reverse})),null);
+    for(const radio of [true,false]){
+      const retry=structuredClone({...s,ended:true});
+      revisit(retry,radio);
+      assert.equal(retry.privateLine,null);
+      assert.ok(registered(key,retry));
+      assert.ok(!canSpeak(key,retry,channel));
+      retry.signal="bell";retry.caller=1;
+      assert.equal(canSpeak(key,retry,channel),!radio||channel!=="sheet");
+    }
   }
 }
 assert.equal(orientations.size,8);assert.equal(words.size,6);assert.equal(seenPlates.size,7);

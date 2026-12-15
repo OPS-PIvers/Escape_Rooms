@@ -95,6 +95,20 @@ export function printPlate(g,key,s,size){
   g.fillStyle="#081518";
   for(let y=0;y<side;y++)for(let x=0;x<side;x++)
     if(material[x+y*side])g.fillRect(x*10+60,y*10+60,10.04,10.04);
+  // At the detent the ground-glass diffuser catches the light from
+  // each four-dot cell. Average the actual transmission so the word
+  // survives minification on the live lantern as well as in close-up.
+  if(registered(key,s)){
+    g.fillStyle=s.privateLine?"#a4f0d6":"#ffe1a4";
+    for(let y=0;y<width;y++)for(let x=0;x<width;x++){
+      const p=x*2+y*2*side;
+      const clear=4-material[p]-material[p+1]-material[p+side]-material[p+side+1];
+      if(!clear)continue;
+      g.globalAlpha=.315*clear;
+      g.fillRect(60+x*20,60+y*20,20,20);
+    }
+    g.globalAlpha=1;
+  }
   function mark(face,solid){
     g.save();g.translate(320,320);g.rotate(face.turn*Math.PI/2);
     if(face.reverse)g.scale(-1,1);
