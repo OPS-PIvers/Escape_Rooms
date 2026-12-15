@@ -32,7 +32,7 @@ function save(){
 function restart(){
   changingWatch=true;
   const next=fresh(book);
-  next.muted=s.muted;next.reduced=s.reduced;
+  next.muted=s.muted;next.reduced=s.reduced;next.detail=s.detail;
   try{localStorage.setItem(key,JSON.stringify(next))}catch{}
   location.reload();
 }
@@ -267,10 +267,16 @@ function game(w){
     }
     if(moving||changing||Math.abs(goal-eye)>.002)still=now+135;
     if(wasMoving&&!moving){save();w.invalidate()}
+    // Only a sustained dip during actual movement calls for the smaller
+    // walking buffer. Idle time and returning to a tab are not GPU timings.
+    if(!low&&moving&&wasMoving&&elapsed<.39){
+      slow=elapsed>.068?slow+1:Math.max(0,slow-1);
+      if(slow>6)low=true;
+    }
     wasMoving=moving;
-    if(!low&&elapsed>.068&&elapsed<.39&&moving){if(++slow>6)low=true}
-    const fast=low&&now<still&&(!paused||smooth&&changing);
-    const refresh=smooth&&!paused&&!low&&now-lastDraw>32;
+    const preview=s.detail==="auto"?low:s.detail==="quick";
+    const fast=preview&&now<still&&(!paused||smooth&&changing);
+    const refresh=smooth&&!paused&&!w.software&&now-lastDraw>(preview?89:32);
     if(!moving&&!changing&&!w.needsDraw()&&!refresh&&!fast&&Math.abs(goal-eye)<.002)return;
     pose();
     if(!paused&&now>nextHover){
@@ -284,7 +290,10 @@ function game(w){
     if(fast)w.invalidate();
     lastDraw=now;
   }
-  w.animate(s,10);move(p,w.motion);pose();w.draw(0,false,s.signal==="beam");
+  w.animate(s,10);move(p,w.motion);pose();
+  // Submit off-axis shaders too, before the first turn to the instruments.
+  w.renderer.compile(w.scene,w.camera);
+  w.draw(0,false,s.signal==="beam");
   requestAnimationFrame(frame);
   start.disabled=false;
   start.textContent=s.ended?"Read the ending":old?"Resume watch":"Enter the laboratory";

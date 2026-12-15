@@ -64,6 +64,9 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     show("pause","Watch suspended",`
       <p>Find the reference glass, plot Moth’s position and signal from Projection. Check the field book for leads and optional hints.</p>
       <div class="stack">${primary("close","Resume watch")}${button("motion",s.reduced?"Restore movement effects":"Reduce movement effects")}${button("mute",s.muted?"Restore sound":"Mute sound")}${button("restart","Restart with new evidence")}</div>
+      <details id="detail"><summary>Walking detail · ${{auto:"Automatic",full:"Full",quick:"Faster"}[s.detail]}</summary>
+      <p>Full keeps fine reflections while walking. Faster lowers detail in motion. Automatic adjusts to your device. All three restore full detail when you stop.</p>
+      ${row(...[["auto","Automatic"],["full","Full"],["quick","Faster"]].map(([k,t])=>button("detail:"+k,t,"",`aria-pressed="${s.detail===k}"`)))}</details>
       ${collection(book)}<details><summary>Controls</summary><p>Move with WASD or ↑ ↓. Drag to look, or turn with ← → and tilt with Page Up / Down. Home levels your view. Shift hurries. M locks mouse look. Click or use E / Space to examine. F torch, C crouch, Z zoom, J field book, Esc pause or close.</p><p>On touch screens, move with the left pad and swipe to look. Tap nearby objects or use ◎ at the centre dot. ＋ zooms.</p></details>`,
       "Afterlight  /  Pause",menu+button("journal","Field book"),false);
   }
@@ -236,6 +239,10 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(op==="tab"){page=arg;return journal()}
     if(op==="topic"){topic=arg;return journal()}
     if(op==="hint"){s.hints[topic]=(s.hints[topic]||0)+1;return journal()}
+    if(op==="detail"){
+      s.detail=arg;pause();$("detail").open=true;invalidate();
+      $("detail").querySelector('[aria-pressed="true"]').focus();return;
+    }
     if(op==="motion"){s.reduced=!s.reduced;return pause()}
     if(op==="photo")return open("keepsake");
     if(op==="pocket"&&current==="keepsake"){

@@ -3,7 +3,7 @@ import {duration,slot,pulseAt} from "./signals.js";
 // The weather, instruments and mechanisms use locally generated audio.
 // All information in a sound is also carried by the controls or log.
 export function sound(s,c){
-  let ac,out,staticBuffer,wind,rain,surf,carrier,fuzz,hum,tail;
+  let ac,out,staticBuffer,wind,rain,surf,carrier,fuzz,hum,tail,drops,motor;
   let lastEnvironment=-1,lastFoot=false;
   let origin=0,pattern="",lastPulse=-1;
   let playing=[];
@@ -42,6 +42,40 @@ export function sound(s,c){
     const lfo=ac.createOscillator();
     lfo.frequency.value=freq;lfo.connect(gain(param,depth));lfo.start();
   }
+  // A pair of asynchronous rain loops. Each small resonant impact
+  // starts at a different distance from the centre of the panes. Mixing
+  // them here avoids hundreds of scheduled nodes and timer drift.
+  function windowRain(){
+    const rate=Math.min(32000,ac.sampleRate);
+    const stereo=ac.createBuffer(2,rate*11,rate);
+    const l=stereo.getChannelData(0),r=stereo.getChannelData(1);
+    for(let j=0;j<412;j++){
+      const at=Math.floor(Math.random()*l.length),pan=.17+.66*Math.random();
+      const heavy=Math.random()<.157;
+      const root=heavy?452+Math.random()*806:1120+Math.random()*2980;
+      const life=(heavy?.012:.0037)+Math.random()*.006;
+      const force=(.013+.041*Math.random()**2)*(heavy?1.22:.79);
+      const omega=2*Math.PI*root/rate;
+      const decay=Math.exp(-1/(rate*life));
+      const left=Math.sqrt(1-pan),right=Math.sqrt(pan);
+      let envelope=force,y=0,angle=0;
+      for(let n=0;n<rate*life*5;n++){
+        const k=(at+n)%l.length;
+        const noise=Math.random()*2-1;
+        y=y*.4+.6*noise;
+        angle+=omega*(1+.24*envelope/force);
+        const a=envelope*Math.min(1,n/(rate*.00063))*(.65*y+.32*Math.sin(angle)+.23*Math.sin(1.43*angle));
+        l[k]+=a*left;r[k]+=a*right;
+        envelope*=decay;
+      }
+    }
+    const stereoPan=panner(out),level=gain(stereoPan||out,0);
+    const source=ac.createBufferSource();source.loop=true;source.buffer=stereo;
+    source.connect(level);source.start();
+    const echo=ac.createBufferSource();echo.loop=true;echo.buffer=stereo;echo.playbackRate.value=.791;
+    echo.connect(gain(level,.42));echo.start(0,4.826);
+    return {volume:level.gain,pan:stereoPan?.pan};
+  }
   function start(){
     if(!window.AudioContext)return;
     if(!ac){
@@ -62,14 +96,19 @@ export function sound(s,c){
       }
       wind=ambience(306,.087,"lowpass",.95);
       surf=ambience(147,.054,"bandpass",.83);
-      rain=ambience(4216,.006,"highpass",.67);
+      rain=ambience(846,.008,"lowpass",.72);
+      drops=windowRain();
+      // The launch idles to starboard after the tow. The smaller packet
+      // has a slower, uneven tick as it makes the harbour entrance.
+      motor=sustained(56,0,"triangle");
+      modulate(motor.freq,4.7,1.5);
       hum=sustained(100,.0042);
       carrier=sustained(366,0);
       fuzz=ambience(1703,0,"bandpass",.89);
       modulate(wind.freq,.074,97);modulate(wind.freq,.109,47);
       modulate(surf.freq,.153,67);
       modulate(hum.freq,.2,.27);
-      modulate(rain.freq,.169,785);
+      modulate(rain.freq,.169,170);
     }
     ac.resume().catch(()=>{});
   }
@@ -205,9 +244,13 @@ export function sound(s,c){
     const towardsSea=exterior?9.8-z:-3.4-z;
     const pan=(-x*Math.cos(yaw)+towardsSea*Math.sin(yaw))/Math.max(.1,Math.hypot(x,towardsSea));
     if(rain.pan)target(rain.pan,pan*.51);
+    if(drops.pan)target(drops.pan,pan*.65);
     if(surf.pan)target(surf.pan,-pan*.28);
     target(wind.volume,.053+.057*nearWindow+.128*exterior);
-    target(rain.volume,.0024+.0107*nearWindow+.0243*exterior);
+    target(rain.volume,.003+.014*nearWindow+.029*exterior);
+    target(drops.volume,.71*nearWindow+.45*lab+.86*exterior);
+    target(motor.freq,s.signal==="bell"?63.1:48.8,.6);
+    target(motor.volume,s.signal?.036*exterior:0,.39);
     target(surf.volume,.027+.041*lab+.149*exterior);
     target(hum.volume,.0076*(1-exterior)*(.7+.3*lab));
     const receiver=panel==="radio"&&s.caller===null;
