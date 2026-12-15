@@ -139,7 +139,7 @@ export function projector(s) {
   return bench(`<div class="inst-label">Beam sector</div>
     <div class="doses">${repeat(9,i=>button("sector:"+i,sectorName(i),"",`aria-pressed="${s.sector===i}"`))}</div>
     <div class="inst-label">Return flashes · last received first</div>
-    ${screen(`<div class="flash">${rhythm(s.answer)} ${"· ".repeat(6-s.answer.length)}</div>`)}
+    ${screen(`<div class="flash">${rhythm(s.answer)} ${'<i class="slot">_</i> '.repeat(6-s.answer.length)}</div>`)}
     ${row(button("short","• Short"),button("long","━ Long"),button("erase","Undo"))}`)+primary("arm","Check beam & reply");
 }
 
@@ -174,7 +174,9 @@ export function telescope(c,s){
       s.sighted?signals(c,s):"<p>Set the north landmark and west rock for the square in the distress call. The mast lamp can fill the gaps in your radio log.</p>"+primary("sight","Log mast flashes"))+
     (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller,s.plot)}</details>`:"<aside>The pilot chart hangs beside the radio.</aside>");
 }
+// A missed flash must not look like a long one. Show it as a dim question mark.
+const gaps=p=>rhythm(p).replace(/_/g,'<i class="gap" title="Missed">?</i>');
 export function signals(c,s){
-  return screen(`<div class="pulse"><span>Radio</span><b>${rhythm(partial(c,s))}</b>${s.sighted&&s.edition!==1?`<span>Mast</span><b>${rhythm(partial(c,s,true))}</b>`:""}</div>`)+
-    (s.sighted?"<aside>One flash per column. Read from the right for the return signal.</aside>":"<aside>Missing flashes · use the survey telescope near the window.</aside>");
+  return screen(`<div class="pulse"><span>Radio</span><b>${gaps(partial(c,s))}</b>${s.sighted&&s.edition!==1?`<span>Mast</span><b>${gaps(partial(c,s,true))}</b>`:""}</div>`)+
+    (s.sighted?"<aside>One flash per column. Read from the right for the return signal.</aside>":"<aside>? marks a missed flash. Use the survey telescope near the window to fill the gaps.</aside>");
 }

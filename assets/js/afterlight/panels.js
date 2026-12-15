@@ -20,6 +20,14 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     $("feedback").textContent=msg;
     $("feedback").classList.toggle("bad",bad);
   };
+  // Fade the bottom edge while an instrument has more below the fold, so
+  // controls past a short (Chromebook) screen don't go unnoticed.
+  const sheet=$("sheet");
+  const more=()=>sheet.classList.toggle("more",sheet.scrollHeight-sheet.scrollTop-sheet.clientHeight>6);
+  sheet.addEventListener("scroll",more,{passive:true});
+  sheet.addEventListener("toggle",more,true);
+  new ResizeObserver(more).observe($("body"));
+  addEventListener("resize",more);
   const good=()=>audio.play("success");
   function error(msg){
     s.mistakes++;
@@ -50,6 +58,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,focus}){
     $("sheet").scrollTop=scroll;
     if(k==="journal"&&page==="Notes")$("notes").value=s.notes;
     if(!same)invalidate();
+    more();
   }
   function record(k){
     if(!s.seen.includes(k))s.seen.push(k);

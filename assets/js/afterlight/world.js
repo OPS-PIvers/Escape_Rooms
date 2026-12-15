@@ -93,7 +93,7 @@ function storm(scene, photo) {
   return {uniforms, spray};
 }
 
-export async function world(canvas,c) {
+export async function world(canvas,c,onProgress) {
   const probe = document.createElement("canvas").getContext("webgl2");
   if(!probe) throw Error("WebGL 2 is unavailable. Enable hardware acceleration or try another browser.");
   const ext=probe.getExtension("WEBGL_debug_renderer_info");
@@ -106,7 +106,7 @@ export async function world(canvas,c) {
   camera.rotation.order="YXZ";
   const probes="assets/afterlight/env";
   const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate"], lighting:finish,
+    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate"], lighting:finish, onProgress,
     uniforms:{relayReflection:{value:null}},
   }),loadProbe(probes,"relay-")]);
   set.uniforms.relayReflection.value=relay;

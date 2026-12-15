@@ -263,7 +263,7 @@ function game(w){
   }
   w.animate(s,10);move(p,w.motion);pose();w.draw(0,false,s.signal==="beam");
   requestAnimationFrame(frame);
-  start.disabled=false;
+  start.disabled=false;start.style.removeProperty("--done");
   start.textContent=s.ended?"Read the ending":old?"Resume watch":"Enter the laboratory";
   $("fresh").hidden=!old||s.ended;
   if(!storage)$("storage").textContent="Browser storage unavailable. This watch lasts in this tab.";
@@ -272,7 +272,16 @@ canvas.addEventListener("webglcontextlost",e=>{
   e.preventDefault();save();active=false;$("hud").hidden=true;$("cover").hidden=false;
   start.disabled=false;start.textContent="Reload graphics";start.onclick=()=>location.reload();
 });
-world(canvas,c).then(game).catch(error=>{
+// The set download is most of the wait. Show it on the start button so a
+// slow school connection doesn't look like a frozen page.
+function loading(loaded,total){
+  if(!start.disabled)return;
+  if(!total){start.textContent="Preparing the lab… "+(loaded/1048576).toFixed(1)+" MB";return}
+  const done=Math.round(loaded/total*90);
+  start.style.setProperty("--done",done+"%");
+  start.textContent=loaded<total?"Preparing the lab… "+done+"%":"Setting up the instruments…";
+}
+world(canvas,c,loading).then(game).catch(error=>{
   console.error(error);
   $("storage").textContent="The laboratory could not load. "+error.message;
   start.textContent="Try again";start.disabled=false;start.onclick=()=>location.reload();
