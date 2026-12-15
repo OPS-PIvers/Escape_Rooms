@@ -440,10 +440,27 @@ void main(){
   #endif
 }`;
 
-async function decodeSet(path) {
+async function decodeSet(path, onProgress) {
   const res = await fetch(asset(path));
   if (!res.ok) throw new Error("Missing room mesh");
-  const stream = res.body.pipeThrough(new DecompressionStream("gzip"));
+  // Report download progress when the caller asks. A host that compresses
+  // the transfer can make the byte count overshoot, so it is clamped.
+  let body = res.body;
+  if (onProgress) {
+    const total = Number(res.headers.get("content-length")) || 0;
+    let loaded = 0;
+    onProgress(0, total);
+    body = body.pipeThrough(
+      new TransformStream({
+        transform(chunk, controller) {
+          loaded += chunk.byteLength;
+          onProgress(total ? Math.min(loaded, total) : loaded, total);
+          controller.enqueue(chunk);
+        },
+      }),
+    );
+  }
+  const stream = body.pipeThrough(new DecompressionStream("gzip"));
   const buffer = await new Response(stream).arrayBuffer();
   const length = new DataView(buffer).getUint32(0, true);
   const data = JSON.parse(
@@ -557,14 +574,16 @@ export async function loadProbe(dir, prefix = "") {
 }
 
 // options: set (mesh file), textures { materials, thames, dawn, wood_detail },
-// probe (folder holding the six environment faces) and twoSided (mesh names
-// to draw double-sided). Every path goes through asset() for the offline pack.
+// probe (folder holding the six environment faces), twoSided (mesh names
+// to draw double-sided) and onProgress(loaded, total) for the mesh download.
+// Every path goes through asset() for the offline pack.
 export async function loadSet(scene, software = false, anisotropy = 4, options = {}) {
   const {
     set = "assets/archive/office.bin",
     textures = {},
     probe: probeDir = "assets/archive/env",
     twoSided: twoSidedNames = TWO_SIDED,
+    onProgress,
   } = options;
   const paths = {
     materials: "assets/archive/materials.webp",
@@ -575,7 +594,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   };
   const loader = new T.TextureLoader();
   const [{ data, take }, patterns, harbour, probe, dawn, veneer] = await Promise.all([
-    decodeSet(set),
+    decodeSet(set, onProgress),
     loader.loadAsync(asset(paths.materials)),
     loader.loadAsync(asset(paths.thames)),
     loadProbe(probeDir),

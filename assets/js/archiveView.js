@@ -178,6 +178,7 @@ function mount(scene, parts) {
 }
 
 export async function createView({
+  progress,
   interact,
   sound,
   toast,
@@ -209,11 +210,12 @@ export async function createView({
     26,
   );
   const gl = renderer.getContext();
-  let low = software;
+  const low = software;
   const model = await loadSet(
     scene,
     software,
     Math.min(16, renderer.capabilities.getMaxAnisotropy()),
+    { onProgress: progress },
   );
   const { parts, uniforms } = model;
   const water = riverScene(scene, parts, uniforms);
@@ -230,6 +232,19 @@ export async function createView({
   const dialog = $("dialog");
   // Limit queued draws on software-only browsers so mouse input remains
   // responsive. The full image is restored when the camera comes to rest.
+  // A real GPU never swaps to the stripped preview: that made every drag
+  // flash plain, untextured objects. In Smooth, a GPU that can't keep up
+  // loses resolution a step at a time for the whole session, still or
+  // moving, down to a soft but fully detailed floor. Sharp keeps full
+  // resolution on any device, even if walking gets choppy. The choice is
+  // remembered on this device.
+  const fullBudget = 3200000,
+    floorBudget = 450000;
+  let budget = fullBudget;
+  let mode = "smooth";
+  try {
+    if (localStorage.getItem("night-shift-quality") === "sharp") mode = "sharp";
+  } catch {}
   let slow = 0,
     lastSubmit = 0,
     fence,
@@ -281,14 +296,8 @@ export async function createView({
   function scale(next, force = false) {
     if (next === small && !force) return;
     small = next;
-    const pixels = small
-      ? software
-        ? 98400
-        : 550000
-      : low
-        ? 1100000
-        : 3200000;
-    const ratio = Math.max(devicePixelRatio, low ? 1 : 1.42);
+    const pixels = small ? 98400 : low ? 1100000 : budget;
+    const ratio = Math.max(devicePixelRatio, low || budget < fullBudget ? 1 : 1.42);
     const dpr = Math.min(
       ratio,
       2,
@@ -613,9 +622,11 @@ export async function createView({
   }
   function move(dt) {
     const side = stick.x + key("KeyD") - key("KeyA");
-    const fwd = -stick.y + key("KeyW", "ArrowUp") - key("KeyS", "ArrowDown");
+    // WASD walks and strafes. The arrow keys look around, so the whole
+    // view can be steered from the keyboard without a mouse or trackpad.
+    const fwd = -stick.y + key("KeyW") - key("KeyS");
     const turn = key("ArrowRight") - key("ArrowLeft");
-    const tilt = key("PageDown") - key("PageUp");
+    const tilt = key("ArrowDown", "PageDown") - key("ArrowUp", "PageUp");
     if (turn || tilt) look(turn * dt * 1.85, tilt * dt * 1.42);
     const speed = player.crouch
       ? 0.974
@@ -680,10 +691,20 @@ export async function createView({
     const moving = walking || anim || river.moving;
     // Judge the GPU only from frames drawn while the player is moving.
     // Time spent in a dialog, a hidden tab or a first-use shader compile
-    // used to count as a slow frame and switched a capable machine to the
-    // stripped-down preview for the rest of the session.
-    if (!low && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6)
-      low = true;
+    // would otherwise count as slow and cost a capable machine resolution.
+    if (
+      !software &&
+      mode === "smooth" &&
+      budget > floorBudget &&
+      walking &&
+      elapsed > 0.068 &&
+      elapsed < 0.39 &&
+      ++slow > 6
+    ) {
+      slow = 0;
+      budget = Math.max(floorBudget, budget * 0.66);
+      scale(small, true);
+    }
     hud.classList.toggle("moving", !!(drag || bob > 0));
     if (moving) {
       dirty = true;
@@ -698,7 +719,7 @@ export async function createView({
     if (!dirty && !small && (low || reduce.matches || now - lastSubmit < 34))
       return;
     if (small && !dirty && now < previewUntil) return;
-    scale(!!(low && now < previewUntil));
+    scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();
     uniforms.lamp.value = pose.lamp;
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
@@ -718,5 +739,20 @@ export async function createView({
     setDecoy(d);
     dirty = true;
   }
-  return { apply, settle, mark, examine, capture, decoy };
+  // "smooth" or "sharp". Switching to Sharp restores full resolution at once;
+  // Smooth starts from full and steps down again only if frames run slow.
+  function quality(next) {
+    if (next && next !== mode) {
+      mode = next;
+      budget = fullBudget;
+      slow = 0;
+      try {
+        localStorage.setItem("night-shift-quality", mode);
+      } catch {}
+      scale(false, true);
+      dirty = true;
+    }
+    return mode;
+  }
+  return { apply, settle, mark, examine, capture, decoy, quality };
 }

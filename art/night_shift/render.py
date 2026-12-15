@@ -94,9 +94,10 @@ def reference_props():
 
 
 def camera_cover(cam):
-    cam.location = (-1.53, -0.36, 1.41)
+    # From the visitor's side, so the desk props face the director's chair.
+    cam.location = (-1.75, -0.55, 1.42)
     cam.rotation_euler = (
-        (Vector((-0.917, 1.42, 1.254)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        (Vector((-0.6, 1.42, 1.18)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     )
     cam.data.angle = radians(81)
 

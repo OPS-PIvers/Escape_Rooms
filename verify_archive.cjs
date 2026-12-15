@@ -83,11 +83,33 @@ async function play(browser, touch, seed) {
     else await locator.click();
   }
   const button = (name) => hit(p.getByRole("button", { name, exact: true }));
+  // Enter works while the office is still downloading. It opens the
+  // briefing, whose own button unlocks once the office is ready.
+  async function enterOffice(name) {
+    await hit(p.locator("#enter"));
+    await clock(30);
+    if (await p.locator("#brief").isVisible()) {
+      assert.equal(await p.locator("#brief-go").textContent(), name);
+      await p.locator("#brief-go:enabled").waitFor({ timeout: 120000 });
+      await hit(p.locator("#brief-go"));
+      await clock(30);
+    }
+    assert.ok(await p.locator("#welcome").isHidden(), "The office opened");
+  }
   async function close(name = "Put away") {
     await button(name);
     await clock(35);
   }
   async function expectPanel(title) {
+    // In a lesson, about half the ordinary objects and papers carry a slip
+    // that must be answered before they open.
+    if (
+      lesson &&
+      (await p
+        .locator("dialog")
+        .evaluate((d) => d.open && d.classList.contains("screened")))
+    )
+      await answerSlip();
     assert.equal(
       await p.locator("dialog").evaluate((d) => d.open),
       true,
@@ -296,7 +318,7 @@ async function play(browser, touch, seed) {
     await p.clock.pauseAt(new Date(epoch.getTime() + 1000));
     await p.goto(url);
     await p.locator("#enter:enabled").waitFor();
-    await button(seed == null ? "Enter office" : "Continue case");
+    await enterOffice(seed == null ? "Enter office" : "Continue case");
     await clock(64);
     const profile = await state();
     const c = makeCase(profile.seed, profile.edition);
@@ -427,7 +449,7 @@ async function play(browser, touch, seed) {
     const beforeReload = await state();
     await p.reload();
     await p.locator("#enter:enabled").waitFor();
-    await button("Continue case");
+    await enterOffice("Continue case");
     await clock(50);
     assert.deepEqual((await state()).player, beforeReload.player);
     assert.ok((await state()).officeOpen);

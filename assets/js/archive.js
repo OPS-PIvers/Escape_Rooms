@@ -684,7 +684,7 @@ function entry(key) {
     if (!lesson || !s.quiz.cards[lock]) return null;
     const v = view(s.quiz, lesson, lock);
     return [
-      "Ada’s slip: " + lockNames[lock].replace(/^The /, "the "),
+      "Ada’s slip: " + slipName(lock).replace(/^The /, "the "),
       '<p class="slip-q">' +
         escapeHTML(v.question) +
         "</p><ul>" +
@@ -722,13 +722,74 @@ function pin(key) {
   b.setAttribute("aria-pressed", String(noted()));
   return b;
 }
-function look(id) {
+// In a lesson, Ada's slips aren't only on the locks. Each game also pins one
+// to about half of the ordinary objects and readable documents, so a
+// question says nothing about whether the thing behind it matters.
+const unscreened = new Set([
+  "ledger",
+  "chart",
+  "sight",
+  "register",
+  "old-register",
+  "call",
+  "carbon",
+]);
+function screened(key) {
+  if (!lesson || unscreened.has(key.replace(/^(look|doc):/, ""))) return false;
+  let h = (s.seed ^ 0x2545f491) >>> 0;
+  for (let i = 0; i < key.length; i++)
+    h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  return ((h ^ (h >>> 12)) >>> 0) % 100 < 55;
+}
+function slipName(lock) {
+  if (lockNames[lock]) return lockNames[lock];
+  const id = lock.replace(/^(look|doc):/, "");
+  const row = lock.startsWith("look:") ? views[id] : docs[id];
+  return (row?.[0] || "this").replace(/<[^>]*>/g, "");
+}
+function screen(key, then) {
+  if (!screened(key) || s.quiz.solved[key]) return then();
   sound("paper");
-  show(...entry("look:" + id));
-  pin("look:" + id);
+  ward.only(key, slipName(key), "journal screened", "Ada’s cipher slip", then);
+}
+function look(id) {
+  screen("look:" + id, () => {
+    sound("paper");
+    show(...entry("look:" + id));
+    pin("look:" + id);
+    action("Put away", dismiss);
+  });
+}
+// The survey board is only a grid of figures until it is read from the
+// brass rose. Coach the player toward the station instead of leaving
+// them with a wall of numbers and nothing to do with it.
+function surveyHelp() {
+  const { x, z, crouch } = s.player;
+  const away = Math.hypot(x + 0.49, z - 6.91);
+  if (away <= 0.194)
+    return toast("Crouch here (C) and the brass crosses will meet the painted ones.");
+  if (away <= 0.7)
+    return toast(
+      crouch
+        ? "The crosses are off centre. Shuffle onto the middle of the brass rose."
+        : "Stand in the middle of the brass rose, then crouch (C) to sight the board.",
+    );
+  show(
+    "Survey board",
+    "<p>Five rows of engraved figures on green enamel. Three brass sight rings hang in front of them, and a painted cross marks each side.</p>" +
+      "<p>From here it’s just numbers. A surveyor reads a board like this from one fixed spot: the brass compass rose set into the carpet runner facing it.</p>" +
+      '<p class="marginal">Kneel on the rose and line the brass crosses up with the painted ones. Each ring then frames a single figure. Read rings I to III from left to right.</p>',
+    "paper",
+    "Cable gallery",
+  );
   action("Put away", dismiss);
 }
 function note(id) {
+  screen("doc:" + id, () => read(id));
+}
+function read(id) {
   learn(id);
   sound("paper");
   if (id === "ledger") return puzzles.ledger();
@@ -753,20 +814,25 @@ function present(id) {
     };
   }
 }
+// One picture guide to the controls, shared by the briefing and the
+// Controls page in the journal and pause menu.
+function howto() {
+  const guide = $("#howto").content.firstElementChild.cloneNode(true);
+  if (lesson) {
+    const box = guide.querySelector(".howto-lesson");
+    box.hidden = false;
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/><circle cx="16" cy="17" r="2.2"/></svg><p><b>Your teacher’s questions.</b> ' +
+      (lesson.mode === "quick"
+        ? "Ada’s cipher slips guard the locks. Set her ward to the figure beside the right answer to get past."
+        : "Solve each lock, then set Ada’s ward to the figure beside the right answer. You need both.") +
+      " Slips sit on other things too, and not all of them matter. A wrong figure brings dawn closer.</p>";
+  }
+  return guide;
+}
 function controls(back) {
-  show(
-    "How to play",
-    '<p>Search the office and get the crew register out before dawn. The clock in the corner counts down to six, when Hale’s car arrives. Things inside drawers stay hidden until you open them. Clues have no markers.</p><p class="mouse"><b>WASD</b> to walk. Drag to look or use <b>M</b> for mouse look. Click something within reach or aim and press <b>E</b>.</p><p class="mouse">Arrow keys move and turn. Page Up and Page Down tilt your view. <b>C</b> crouches, <b>F</b> switches the torch, <b>J</b> opens the journal, <b>Z</b> zooms. Hold Shift to move faster.</p><p class="touch">Use the left pad to walk. Swipe elsewhere to look. Tap something nearby or aim and tap the hand. The crouching figure lowers your view.</p><p>Nothing is written down for you. When you read or examine something, choose <b>Add to notebook</b> to keep it. Plenty of what you find is useless, and some of it looks like an answer when it isn’t. The journal also has room for your own workings.</p><p>You get three hints per case. Each one points you at your next step. Spend more on the same step and they get more specific.</p><p>Each case changes where things are and how the clues connect. Off the main trail, the night crew’s dock tallies and evidence against an informant are tucked into, under and behind the furniture. Some only turn up when you crouch. Progress saves on this device.</p>',
-    "journal",
-    "Night Shift",
-  );
-  if (lesson)
-    $("#title").insertAdjacentHTML(
-      "afterend",
-      lesson.mode === "quick"
-        ? "<p><b>Your teacher’s questions.</b> Ada has left a cipher slip on each lock. Every answer has a figure beside it. Set her ward to the figure of the right answer and the lock opens. A wrong figure brings dawn closer and swaps the slip. The question you missed comes back later. Guessing fast costs more.</p>"
-        : "<p><b>Your teacher’s questions.</b> Each lock also carries one of Ada’s cipher slips. Solve the lock as usual and set her ward to the figure beside the right answer. You need both. A wrong figure brings dawn closer and swaps the slip. The question you missed comes back later. Guessing fast costs more.</p>",
-    );
+  show("How to play", "", "howto", "Night Shift");
+  article.append(howto());
   if (back === pause) dialog.classList.add("paused");
   action(back ? "Back" : "Got it", back || dismiss);
 }
@@ -988,7 +1054,7 @@ function hints() {
               if (id.startsWith("slip:"))
                 return (
                   "<p class=\"used\">Crossed out a wrong answer on Ada’s slip at " +
-                  lockNames[id.slice(5)].toLowerCase() +
+                  slipName(id.slice(5)).toLowerCase() +
                   ".</p>"
                 );
               const row = steps.find(([key]) => key === id);
@@ -1204,6 +1270,40 @@ function pause() {
     "journal paused",
     "Night Shift",
   );
+  const picture = document.createElement("div");
+  picture.className = "picture";
+  picture.setAttribute("role", "group");
+  picture.setAttribute("aria-labelledby", "picture-label");
+  picture.innerHTML =
+    '<span id="picture-label">Picture</span><div class="picture-choice"></div><p class="picture-note"></p>';
+  const notes = {
+    smooth:
+      "Smooth: on a slower computer the picture gets a little softer so walking stays fluid.",
+    sharp: "Sharp: full resolution on any computer. Walking may be choppy on a slow one.",
+  };
+  const choice = picture.querySelector(".picture-choice");
+  const paint = () => {
+    const now = room.quality();
+    for (const b of choice.children)
+      b.setAttribute("aria-pressed", String(b.dataset.mode === now));
+    picture.querySelector(".picture-note").textContent = notes[now];
+  };
+  for (const [m, label] of [
+    ["smooth", "Smooth"],
+    ["sharp", "Sharp"],
+  ]) {
+    const b = document.createElement("button");
+    b.dataset.mode = m;
+    b.textContent = label;
+    b.onclick = () => {
+      room.quality(m);
+      sound("switch");
+      paint();
+    };
+    choice.append(b);
+  }
+  article.append(picture);
+  paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));
   action("Restart", () => {
@@ -1516,12 +1616,7 @@ function interact(name, p) {
         break;
       case "sight":
         if (onStation(s.player)) note("sight");
-        else
-          toast(
-            s.player.crouch
-              ? "The two crosses are off centre."
-              : "The brass crosses sit below the painted pair.",
-          );
+        else surveyHelp();
         break;
       case "sideboard-door-0":
       case "sideboard-door-1":
@@ -1696,66 +1791,147 @@ function begin(state) {
 }
 $("#notes").onclick = journal;
 $("#pause").onclick = pause;
-$("#guide").onclick = () => controls();
 $("#audio").onclick = (e) =>
   e.currentTarget.setAttribute("aria-pressed", String(toggleSound()));
 window.addEventListener("pagehide", save);
 document.addEventListener("visibilitychange", save);
-async function load() {
-  try {
-    room = await createView({ interact, sound, toast, pause, journal, save });
-    if (roll.crew.length || roll.endings.length)
-      $("#roll").textContent =
-        "The Twelve: " +
-        roll.crew.length +
+// The office takes a while to download. The menu works straight away, and
+// pressing Enter early opens a briefing with the controls and a progress bar
+// until the office is ready.
+const brief = $("#brief");
+const go = $("#brief-go");
+const meter = brief.querySelector(".meter");
+const status = $("#brief-status");
+let ready = false,
+  failed = false,
+  returnFocus = null;
+const resume = saved && !saved.escaped;
+const startLabel = resume ? "Continue case" : "Enter office";
+function startGame() {
+  if (!ready) return openBrief();
+  closeBrief(false);
+  begin(resume ? saved : fresh());
+}
+function openBrief() {
+  if (!brief.hidden) return;
+  returnFocus = document.activeElement;
+  brief.hidden = false;
+  (ready || failed ? go : $("#brief-close")).focus({ preventScroll: true });
+}
+function closeBrief(restore = true) {
+  if (brief.hidden) return;
+  brief.hidden = true;
+  if (restore) returnFocus?.focus?.({ preventScroll: true });
+}
+function progress(loaded, total) {
+  if (!total) {
+    meter.classList.add("busy");
+    status.textContent =
+      "Opening the archive… " + (loaded / 1048576).toFixed(1) + " MB";
+    return;
+  }
+  // The download is most of the wait. The last tenth is building the room.
+  const done = Math.round((loaded / total) * 90);
+  meter.style.setProperty("--done", done + "%");
+  meter.setAttribute("aria-valuenow", String(done));
+  status.textContent =
+    loaded < total
+      ? "Opening the archive… " +
+        (loaded / 1048576).toFixed(1) +
         " of " +
-        crewSize +
-        " found · Endings: " +
-        roll.endings.length +
-        " of 4";
-    const picker = $("#pace");
-    for (const minutes of paces) {
-      const b = document.createElement("button");
-      b.textContent = minutes + " min";
-      b.setAttribute("aria-pressed", String(minutes === pace));
-      b.onclick = () => {
-        pace = minutes;
-        try {
-          localStorage.setItem("night-shift-pace", String(pace));
-        } catch {}
-        for (const other of picker.querySelectorAll("button"))
-          other.setAttribute("aria-pressed", String(other === b));
-      };
-      picker.append(b);
-    }
-    const resume = saved && !saved.escaped;
-    picker.parentElement.hidden = !!resume || !!lesson;
-    if (lesson) {
-      const n = lesson.questions.length;
-      picker.parentElement.insertAdjacentHTML(
-        "afterend",
-        '<p class="lesson-note">' +
-          (lesson.title ? "<b>" + escapeHTML(lesson.title) + "</b> &nbsp;·&nbsp; " : "") +
-          n +
-          " questions &nbsp;·&nbsp; " +
-          (lesson.mode === "quick"
-            ? "Quick: answer Ada’s slips to open the locks"
-            : "Layered: solve each lock and answer Ada’s slip") +
-          " &nbsp;·&nbsp; " +
-          lesson.minutes +
-          " minutes until dawn</p>",
-      );
-    }
-    enter.disabled = false;
-    enter.textContent = resume ? "Continue case" : "Enter office";
-    enter.onclick = () => begin(resume ? saved : fresh());
-  } catch (error) {
-    console.error(error);
-    $("#load").textContent =
-      "The office couldn’t load. Use a WebGL browser and make sure all game files are available.";
-    enter.textContent = "Try again";
-    enter.disabled = false;
-    enter.onclick = () => location.reload();
+        (total / 1048576).toFixed(1) +
+        " MB"
+      : "Laying out the office…";
+}
+brief.querySelector(".howto-slot").replaceWith(howto());
+go.textContent = startLabel;
+go.onclick = startGame;
+$("#brief-close").onclick = () => closeBrief();
+brief.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeBrief();
+  }
+});
+$("#guide").onclick = openBrief;
+enter.disabled = false;
+enter.textContent = startLabel;
+enter.onclick = startGame;
+function menu() {
+  if (roll.crew.length || roll.endings.length)
+    $("#roll").textContent =
+      "The Twelve: " +
+      roll.crew.length +
+      " of " +
+      crewSize +
+      " found · Endings: " +
+      roll.endings.length +
+      " of 4";
+  const picker = $("#pace");
+  for (const minutes of paces) {
+    const b = document.createElement("button");
+    b.textContent = minutes + " min";
+    b.setAttribute("aria-pressed", String(minutes === pace));
+    b.onclick = () => {
+      pace = minutes;
+      try {
+        localStorage.setItem("night-shift-pace", String(pace));
+      } catch {}
+      for (const other of picker.querySelectorAll("button"))
+        other.setAttribute("aria-pressed", String(other === b));
+    };
+    picker.append(b);
+  }
+  picker.parentElement.hidden = !!resume || !!lesson;
+  if (lesson) {
+    const n = lesson.questions.length;
+    picker.parentElement.insertAdjacentHTML(
+      "afterend",
+      '<p class="lesson-note">' +
+        (lesson.title ? "<b>" + escapeHTML(lesson.title) + "</b> &nbsp;·&nbsp; " : "") +
+        n +
+        " questions &nbsp;·&nbsp; " +
+        (lesson.mode === "quick"
+          ? "Quick: answer Ada’s slips to open the locks"
+          : "Layered: solve each lock and answer Ada’s slip") +
+        " &nbsp;·&nbsp; " +
+        lesson.minutes +
+        " minutes until dawn</p>",
+    );
   }
 }
+async function load() {
+  try {
+    room = await createView({
+      progress,
+      interact,
+      sound,
+      toast,
+      pause,
+      journal,
+      save,
+    });
+    ready = true;
+    meter.classList.remove("busy");
+    meter.style.setProperty("--done", "100%");
+    meter.setAttribute("aria-valuenow", "100");
+    status.textContent = "The office is ready.";
+    go.disabled = false;
+    if (!brief.hidden) go.focus({ preventScroll: true });
+  } catch (error) {
+    console.error(error);
+    failed = true;
+    const message =
+      "The office couldn’t load. Use a WebGL browser and make sure all game files are available.";
+    $("#load").textContent = message;
+    status.textContent = message;
+    meter.classList.remove("busy");
+    for (const b of [enter, go]) {
+      b.textContent = "Try again";
+      b.disabled = false;
+      b.onclick = () => location.reload();
+    }
+  }
+}
+menu();
 load();

@@ -1999,3 +1999,492 @@ dialog.warded {
     transform: none;
   }
 }
+
+/* Briefing shown while the office downloads: the controls, then a way in. */
+#brief {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) 18px
+    max(18px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 40%, #0b0d0cc4, #060605f0 75%);
+  backdrop-filter: blur(3px);
+  overflow-y: auto;
+}
+.brief-card {
+  position: relative;
+  width: min(100%, 760px);
+  padding: clamp(24px, 4.4vw, 44px) clamp(20px, 4.4vw, 48px) clamp(22px, 3.4vw, 34px);
+  background: radial-gradient(ellipse at 45% 0%, #28342f, #141814 80%);
+  border: 1px solid #b39058;
+  box-shadow:
+    inset 0 0 0 5px #141814,
+    inset 0 0 0 6px #b3905866,
+    0 24px 70px #000c;
+  border-radius: 3px;
+}
+#brief-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 42px;
+  padding: 0;
+  font: 24px/1 Georgia, serif;
+  background: none;
+  border-color: transparent;
+}
+.brief-card header small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+}
+.brief-card h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(34px, 4.6vw, 52px);
+}
+.brief-card footer {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #b3905838;
+}
+.brief-load {
+  flex: 1;
+  min-width: 0;
+}
+.meter {
+  height: 4px;
+  overflow: hidden;
+  background: #ebc58224;
+  border-radius: 2px;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  width: var(--done, 0%);
+  background: linear-gradient(90deg, #a77d40, #ffe2a6);
+  transition: width 0.25s ease-out;
+}
+.meter.busy i {
+  width: 34%;
+  animation: brief-busy 1.3s ease-in-out infinite;
+}
+@keyframes brief-busy {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+#brief-status {
+  margin: 9px 0 0;
+  font: 13px/1.4 system-ui, sans-serif;
+  color: #e9d3a8;
+  font-variant-numeric: tabular-nums;
+}
+#brief-go {
+  font: 600 14px system-ui;
+  padding: 15px 26px;
+  min-height: 52px;
+  letter-spacing: 0.45px;
+  background: linear-gradient(#ffe6b1, #d7ab65);
+  color: #231708;
+  border: 1px solid #f3d79e;
+  box-shadow:
+    inset 0 0 0 3px #dbb575,
+    inset 0 0 0 4px #8d6337;
+}
+#brief-go:hover {
+  background: #f9dfac;
+}
+#brief-go:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+@media (max-width: 670px) {
+  #brief {
+    place-items: end center;
+    padding-inline: 10px;
+  }
+  .brief-card footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter i {
+    transition: none;
+  }
+  .meter.busy i {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+}
+
+/* Picture quality in the pause menu. */
+.picture {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 4px 0 20px;
+  padding: 14px 0;
+  border-block: 1px solid #b3905838;
+}
+#picture-label {
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #6b4426;
+}
+.picture-choice {
+  display: flex;
+  gap: 6px;
+}
+article .picture-choice button {
+  min-height: 36px;
+  padding: 6px 15px;
+  font: 600 13px system-ui;
+  border-radius: 18px;
+}
+article .picture-choice button[aria-pressed="true"] {
+  background: #d4ab68;
+  color: var(--ink);
+  border-color: var(--gold);
+}
+article .picture-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: #4a3420;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  font: 600 12px/1 system-ui, sans-serif;
+  color: #241708;
+  background: linear-gradient(#f6e2b6, #d4ac69);
+  border: 1px solid #f7dfa9;
+  border-radius: 4px;
+  box-shadow:
+    0 2px 0 #7d5a2d,
+    0 3px 6px #0007;
+}
+kbd.wide {
+  padding: 0 9px;
+}
+/* The picture guide to the controls, used in the briefing and in the
+   Controls page of the journal and pause menu. */
+.howto {
+  --tile: #151a17;
+  --line: #b3905838;
+  --sub: #d9ccb2;
+  text-align: left;
+}
+.howto svg {
+  fill: none;
+  stroke: #e9d3a8;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.howto svg .hot {
+  stroke: var(--gold);
+}
+.howto svg .dot {
+  fill: var(--gold);
+  stroke: none;
+}
+.howto svg .fill {
+  fill: #ebc5824d;
+  stroke: none;
+}
+.howto-goal {
+  margin: 0 0 22px;
+  max-width: 50ch;
+  font: 19px/1.45 Goudy, Georgia, serif;
+  color: #f4e4c7e6;
+  text-wrap: pretty;
+}
+.howto-lesson {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin: -6px 0 18px;
+  padding: 12px 15px;
+  border-left: 2px solid var(--gold);
+  background: #ebc5820f;
+  font: 14px/1.5 system-ui, sans-serif;
+  color: var(--sub);
+}
+.howto-lesson[hidden] {
+  display: none;
+}
+.howto-lesson svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  stroke: var(--gold);
+}
+.howto-lesson p {
+  margin: 0;
+}
+.howto-lesson b {
+  color: var(--paper);
+}
+.rigs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.rig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 20px 12px 16px;
+  text-align: center;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.rig .art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 84px;
+}
+.rig figcaption b,
+.tools b {
+  display: block;
+  font: 600 15px system-ui, sans-serif;
+  letter-spacing: 0.3px;
+  color: var(--paper);
+}
+.rig figcaption span {
+  display: block;
+  margin-top: 4px;
+  font: 13px/1.45 system-ui, sans-serif;
+  color: var(--sub);
+}
+.howto .or {
+  font: italic 14px Georgia, serif;
+  color: #b39058;
+}
+.pad-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  gap: 5px;
+}
+.pad-keys kbd {
+  min-width: 0;
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+.pad-keys .up {
+  grid-column: 2;
+}
+.pad-keys .up ~ kbd {
+  grid-row: 2;
+}
+kbd.mini {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  font-size: 11px;
+  vertical-align: 1px;
+  box-shadow: 0 1px 0 #7d5a2d;
+}
+.mouse-art {
+  width: 44px;
+  height: 56px;
+}
+.aim-art {
+  width: 80px;
+  height: 60px;
+}
+.press {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.press kbd {
+  width: 30px;
+  height: 30px;
+}
+.click-art {
+  width: 20px;
+  height: 27px;
+}
+.pad-art {
+  width: 70px;
+  height: 70px;
+}
+.swipe-art {
+  width: 88px;
+  height: 66px;
+}
+.btn-art {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border: 1px solid #efe0b884;
+  border-radius: 50%;
+  background: #110d06a1;
+}
+.btn-art svg {
+  width: 30px;
+  height: 30px;
+  stroke: #ffe5a8;
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+.tools li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 8px 14px;
+  text-align: center;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.tools li > svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 10px;
+  stroke: var(--gold);
+}
+.tools span {
+  margin: 3px 0 10px;
+  font: 12px/1.35 system-ui, sans-serif;
+  color: var(--sub);
+}
+.tools kbd {
+  margin-top: auto;
+}
+.tips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 22px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.tips li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.tips svg {
+  flex: none;
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 8px;
+  stroke: var(--gold);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.tips p {
+  margin: 0;
+  font: 13.5px/1.5 system-ui, sans-serif;
+  color: var(--sub);
+  text-wrap: pretty;
+}
+.tips b {
+  color: var(--paper);
+}
+.howto .touch {
+  display: none;
+}
+@media (pointer: coarse), (any-pointer: coarse) and (max-width: 1024px) {
+  .howto .mouse {
+    display: none;
+  }
+  .rigs.touch {
+    display: grid;
+  }
+}
+@media (max-width: 670px) {
+  .rigs {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .rig {
+    flex-direction: row;
+    gap: 16px;
+    padding: 12px 14px;
+    text-align: left;
+  }
+  .rig .art {
+    flex: none;
+    width: 128px;
+    height: 72px;
+  }
+  .tools {
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .tools span {
+    display: none;
+  }
+  .tools li {
+    padding: 12px 4px 10px;
+  }
+  .tools li > svg {
+    margin-bottom: 7px;
+  }
+  .tips {
+    grid-template-columns: 1fr;
+  }
+}
+/* The panels settle in one after another as the guide opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .howto :is(.rig, .tools li, .tips li) {
+    animation: howto-in 0.32s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  }
+  .howto .rig:nth-child(2) { animation-delay: 0.04s; }
+  .howto .rig:nth-child(3) { animation-delay: 0.08s; }
+  .howto .tools li { animation-delay: 0.12s; }
+  .howto .tips li { animation-delay: 0.18s; }
+}
+@keyframes howto-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+dialog.howto {
+  width: min(94vw, 780px);
+  text-align: left;
+}
+dialog.howto article > button:last-child {
+  display: block;
+  margin: 0 auto;
+}
