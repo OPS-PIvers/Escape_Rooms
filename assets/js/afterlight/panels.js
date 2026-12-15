@@ -1,6 +1,6 @@
 import {coupleLens} from "./eyepiece.js";
 import {handbook} from "./briefing.js";
-import {hasInspection} from "./physical.js";
+import {hasInspection,followsVessel} from "./physical.js";
 import {comparator,slideBox} from "./comparator.js";
 import {sectors} from "./instruments.js";
 import {matches,roman,opticalBench} from "./transit.js";
@@ -42,7 +42,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
   function setHandling(full){
     if(handling()===full)return;
     dialog.classList.toggle("handling",full);
-    mode.textContent=full?"Controls":"3D view";
+    mode.textContent=full?(followsVessel(current)?"Notes":"Controls"):"3D view";
     mode.setAttribute("aria-expanded",String(!full));
     if(dialog.open&&!mode.hidden)mode.focus({preventScroll:true});
     invalidate();
@@ -243,9 +243,24 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       if(s.request==="berth"&&!s.secured)return show("bell","Find a winter mooring",towPlan(c,s),"Launch  /  Bell set");
       return confirm("bell");
     }
+    if(s.signal&&followsVessel(k)){
+      const shelter=k==="moored";
+      const launch=s.signal==="bell";
+      const title=shelter?"Moth at the buoy":launch?"The launch":"Moth";
+      const scene=shelter?"One end of the line is round the forward cleat. It comes taut on each wave. The lights are out. There’s no one left aboard.":
+        launch?s.secured?"Three people in the wheelhouse, watching the same patch of water. Behind the launch the buoy dips. The line holds.":
+          "You count the keepers through a square of yellow light. A sleeve wipes the window clear. Nell is still looking for her boat.":
+        s.signal==="transit"?"Two steady lights in the wheelhouse glass. On every roll of the boat they part for an instant and come together again.":
+          "The little mast lamp sends the six flashes again. Nell’s kept her hand on the key, even here in the lee of the pier.";
+      show(k,title,"<p>"+scene+"</p>","Outer gallery  /  From the rail",button("close","Lower the glasses"));
+      setHandling(true);
+      return;
+    }
     if(k==="basket")return show(k,"Take the watch",
       "<p>The wind takes the breath out of you. One pull tells the harbour that someone is on the gallery to see them in.</p>"+
-      (s.privateLine?"<aside>Nell’s answer is in your field book.</aside>":"<aside>The private lamp on your left is still open. Pulling the ring ends the watch.</aside>")+primary("finish","Pull the watch ring"),"Outer gallery  /  Final watch");
+      row(button("follow:inbound",s.signal==="bell"?"Watch the launch":"Watch Moth come in"),
+          s.signal==="bell"&&s.secured?button("follow:moored","Check Moth’s line"):"")+
+      (s.privateLine?"<aside>Nell’s answer is in your field book. Pulling the ring ends the watch.</aside>":"<aside>The private lamp on your left is still open. Pulling the ring ends the watch.</aside>")+primary("finish","Pull the watch ring"),"Outer gallery  /  Final watch");
     if(k==="mov-tray"){
       s.tray=!s.tray;audio.play("drawer");
       toast(s.tray?(s.film?"The drawer is empty.":"A film packet lies inside. Look down to take it."):"Drawer shut.");
@@ -289,6 +304,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     const i=Number(arg);
     const refresh=(message="")=>{open(current);info(message)};
     if(op==="close")return close();
+    if(op==="follow"&&current==="basket"&&s.signal&&followsVessel(arg))return open(arg);
     if(op==="handle"&&!mode.hidden)return setHandling(!handling());
     if(op==="journal"){
       prior=current&&current!=="journal"?current:"";

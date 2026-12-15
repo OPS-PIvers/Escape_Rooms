@@ -41,10 +41,12 @@ function drawerView(i){
   return [2.582,y+.889,z-.106,2.947,y-.037,z,.753,.81];
 }
 
-export const hasInspection=k=>Object.hasOwn(views,k)||k==="drawer";
+export const followsVessel=k=>k==="inbound"||k==="moored";
+export const hasInspection=k=>Object.hasOwn(views,k)||k==="drawer"||followsVessel(k);
 
 export function inspectView(camera,k,spot,s,w,h,full=false){
-  const view=k==="drawer"&&s.drawer>=0?drawerView(s.drawer):views[k];
+  const view=followsVessel(k)?[k==="moored"?1.715:-.87,1.7,9.675,spot.x,spot.y,spot.z,k==="moored"?6.87:5.88,4.79]:
+    k==="drawer"&&s.drawer>=0?drawerView(s.drawer):views[k];
   // The sheet takes at most 45vw on the right. Letterbox the field of
   // view on narrow laptops so both ends of a scale remain accessible.
   // With the sheet tucked away the header sits below the instrument.

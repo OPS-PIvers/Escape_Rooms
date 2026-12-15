@@ -5,6 +5,7 @@ import {watchTime,bearing,causes,letters,ending} from "./case.js";
 import {signals,paper,quote,button,row} from "./instruments.js";
 
 export const names={
+  inbound:"Watch the approach",moored:"Moth at the buoy",
   polar:"Polarising comparator",loupe:"Folding loupe",
   "mov-locker":"Kit’s locker","mov-photo":"Locker photograph","mov-reel":"Master reel",
   feed0:"Immersion bath",feed1:"Immersion bath",feed2:"Immersion bath",

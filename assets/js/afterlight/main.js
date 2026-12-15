@@ -1,6 +1,6 @@
 import {picture,queue} from "./resolution.js";
 import {briefing} from "./briefing.js";
-import {inspectView,directControls} from "./physical.js";
+import {inspectView,directControls,followsVessel} from "./physical.js";
 import {ledger,remember,fresh,revisit} from "./replay.js";
 import {world} from "./world.js";
 import {newWatch,makeCase,key,restore,watchTime,watchMinutes} from "./case.js";
@@ -78,7 +78,9 @@ function game(w){
     const base=innerWidth<innerHeight?73:59;
     cam.fov=zoom?base*.55:base;
     if(inspect()){
-      inspectView(cam,controls.current(),spot,s,innerWidth,innerHeight,controls.handling());
+      const id=controls.current();
+      const point=followsVessel(id)?w.marine.centre(id):spot;
+      inspectView(cam,id,point,s,innerWidth,innerHeight,controls.handling());
     }else if(cam.view?.enabled)cam.clearViewOffset();
     cam.updateProjectionMatrix();
   }
@@ -91,7 +93,7 @@ function game(w){
     if((h.id==="basket"||h.id==="home")&&!s.signal)return null;
     return h;
   }
-  const reach=h=>h.distance<=(h.id==="window"?3.2:2.56);
+  const reach=h=>followsVessel(h.id)||h.distance<=(h.id==="window"?3.2:2.56);
   function use(x,y){
     const h=target(x,y);
     if(!h){toast("Aim at a nearby object.",1400);return}
@@ -249,7 +251,8 @@ function game(w){
     const paused=controls.active(),smooth=!s.reduced;
     updateTips();
     const cruising=smooth&&(!w.software||s.detail==="full");
-    const speed=w.marine(s,smooth?now/1000:0,p.z>6.72,audio.signalTime(now/1000),cruising?(paused?0:dt):14);
+    const track=paused&&followsVessel(controls.current())&&inspect();
+    const speed=w.marine(s,smooth?now/1000:0,p.z>6.72,audio.signalTime(now/1000),cruising?(paused&&!track?0:dt):14);
     audio.update(controls.current(),now/1000,speed);
     // An instrument can update its own HTML without paying for a full
     // re-render behind every keystroke. Keep physical controls live.
@@ -280,7 +283,7 @@ function game(w){
     const pixels=budget(s.detail,motion,moving&&wasMoving,elapsed);
     wasMoving=moving;
     const soft=pixels<w.full;
-    const refresh=cruising&&!paused&&now-lastDraw>(s.detail==="quick"?66:32);
+    const refresh=cruising&&(!paused||track)&&now-lastDraw>(s.detail==="quick"?66:32);
     if(!moving&&!changing&&!w.needsDraw()&&!refresh&&wasSoft===soft&&Math.abs(goal-eye)<.002)return;
     if(!pending.free()){w.invalidate();return}
     pose();

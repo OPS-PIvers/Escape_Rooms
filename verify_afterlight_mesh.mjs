@@ -47,7 +47,7 @@ gear.animate(s,10);sea(s,0,false);check();
 // Check the geometry between the player's eye and the intended target,
 // including the hand towel, foundry plate and any open drawers.
 const camera=new T.PerspectiveCamera(59,1,.023,48);
-const hit=targeting(camera,model,gear);
+const hit=targeting(camera,model,gear,sea);
 const target=(from,to)=>{
   scene.updateMatrixWorld();
   camera.clearViewOffset();
@@ -168,6 +168,28 @@ sea(transit,5,true,5,.3);
 assert.ok(approachSet.position.z>27);
 sea({...transit,reduced:true},0,true);
 assert.ok(Math.abs(approachSet.position.z-21.64)<.001);
+// Neither the lamp nor the watch ring should cut in front of the glasses.
+// Cast through an actual point on each vessel at the three view shapes.
+const tow={...transit,signal:"bell",secured:true};
+for(const movement of [0,6,8]){
+  sea(tow,1,true,1,movement);
+  scene.updateMatrixWorld();
+  for(const id of ["inbound","moored"]){
+    const vessel=id==="moored"?winter:approachSet;
+    const boat=vessel.getObjectByName("boat-hull").parent;
+    const wheelhouse=new T.Vector3(.25,1.6,0).applyMatrix4(boat.matrixWorld);
+    for(const [w,h,full] of [[960,614,false],[390,844,true],[844,390,true]]){
+      inspectView(camera,id,sea.centre(id),tow,w,h,full);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      const centre=wheelhouse.clone().project(camera);
+      assert.ok(Math.abs(centre.x)<1&&Math.abs(centre.y)<.7);
+      assert.equal(hit(centre.x,centre.y)?.id,id);
+    }
+  }
+}
+sea(tow,0,false);
+assert.ok(!hit()||!["inbound","moored"].includes(hit().id));
 // Aiming at real surfaces through each inspection camera must reach the
 // same control as its peer on the accessible side panel.
 let controls=0;

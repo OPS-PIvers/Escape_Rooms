@@ -111,7 +111,7 @@ export async function world(canvas,c,welcome) {
   const marine=soundings(scene,set,c);
   await document.fonts?.load("61px Note").catch(()=>{});
   const device=apparatus(scene,set.parts,c);
-  const hit=targeting(camera,set,device);
+  const hit=targeting(camera,set,device,marine);
   let pixels=null,dirty=true;
   const full=nativePixels(software);
   function scale(budget){
@@ -151,7 +151,7 @@ function visible(obj){
   return true;
 }
 
-export function targeting(camera,set,device){
+export function targeting(camera,set,device,marine){
   const ray=new T.Raycaster();
   const targets=[...set.meshes.filter(m=>!shipParts.includes(m.name)),...device.rayTargets];
   ray.far=4.5;
@@ -160,7 +160,7 @@ export function targeting(camera,set,device){
     ray.setFromCamera({x,y},camera);
     // All room geometry participates in occlusion, including the door leaf.
     const h=ray.intersectObjects(targets,false).find(h=>visible(h.object));
-    if(!h)return null;
+    if(!h)return camera.position.z>=7.74&&marine?marine.pick(ray):null;
     let id=h.object.name;
     if(id==="mov-objective")id="scope";
     if(id==="mov-watch")id="basket";

@@ -375,6 +375,18 @@ async function play(touch,seed){
       assert.equal((await state()).privateLine,channel);await close();
     }
     await inspect(0,1.079,9.87,"Take the watch");
+    for(const vessel of path==="berth"?["moored","inbound"]:["inbound"]){
+      const position=(await state()).position;
+      await btn("follow:"+vessel);
+      await panel(vessel==="moored"?"Moth at the buoy":tow?"The launch":"Moth");
+      assert.equal(await p.locator("#benchMode").textContent(),"Notes");
+      await shot(vessel);
+      await btn("handle");await close();
+      const watch=await state();
+      assert.equal(watch.ended,false);
+      assert.deepEqual(watch.position,position);
+      await inspect(0,1.079,9.87,"Take the watch");
+    }
     await btn("finish");assert.ok((await state()).ended);
     assert.equal(ending(c,await state()),{master:6,witness:8,berth:7,tow:0,transit:9}[path]);
     if(transit)assert.match(await p.locator("#body").innerText(),/No report sent/);

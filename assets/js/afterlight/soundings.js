@@ -129,7 +129,7 @@ function sea(makeBoat,sky,secured=false){
     signal(rescue,flash);
     mooring?.(t,height);
   }
-  return {surface,update};
+  return {surface,boat,update};
 }
 
 // The telescope has its own narrow field of view and a fixed focus plane.
@@ -183,7 +183,7 @@ export function soundings(scene,set,c) {
   }
   let previous=null,track=0;
   exterior.surface.name="harbour-approach";
-  return (s,t,showGallery,signalTime=t,elapsed=0)=>{
+  function sail(s,t,showGallery,signalTime=t,elapsed=0){
     if(s.signal!==previous){track=0;previous=s.signal}
     if(s.reduced)track=14;
     else if(showGallery&&s.position.z>=7.52)track=Math.min(14,track+elapsed);
@@ -202,5 +202,38 @@ export function soundings(scene,set,c) {
       viewer(mount,s,t,signalTime);
     }
     return exterior.surface.visible?course.speed:0;
+  }
+  // The sight and the picked object share the rendered hull. Distant
+  // water and the transparent lamp halo never take an interaction.
+  const pickable=[];
+  for(const [id,body] of [["inbound",exterior],["moored",berth]]){
+    const add=o=>{
+      if(o.isMesh){o.userData.vessel=id;pickable.push(o)}
+    };
+    body.boat.traverse(add);
+    body.surface.getObjectByName("winter-buoy")?.traverse(add);
+  }
+  const centre=new T.Vector3();
+  sail.centre=id=>{
+    const moored=id==="moored";
+    const hull=moored?berth:exterior;
+    centre.copy(hull.surface.position);
+    centre.y+=1.06;
+    if(moored)centre.x-=.67;
+    return centre;
   };
+  sail.pick=ray=>{
+    if(ray.ray.direction.z<.06||!exterior.surface.visible)return null;
+    const near=ray.far;
+    ray.far=34;
+    const valid=h=>{
+      for(let obj=h.object;obj;obj=obj.parent)if(!obj.visible)return false;
+      return true;
+    };
+    const h=ray.intersectObjects(pickable,false).find(valid);
+    ray.far=near;
+    if(!h)return null;
+    return {id:h.object.userData.vessel,point:h.point,distance:h.distance};
+  };
+  return sail;
 }
