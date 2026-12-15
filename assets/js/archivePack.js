@@ -40,6 +40,15 @@ export const lessonAssets = [
   ]),
   ...sharedAssets,
 ];
+// The Ghost Print Job: its set, atlas, window view and its own reflection
+// probe, plus the shared textures loadSet() fetches by default.
+export const mediaAssets = [
+  ["assets/media/room.bin", "application/octet-stream"],
+  ["assets/media/materials.webp", "image/webp"],
+  ["assets/media/west.webp", "image/webp"],
+  ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
+  ...sharedAssets.filter(([path]) => !path.includes("/env/")),
+];
 const types = { woff2: "font/woff2", webp: "image/webp", png: "image/png", jpg: "image/jpeg" };
 // Relative module specifiers only. Bare names and URLs are left alone.
 const specifiers =
@@ -68,6 +77,21 @@ export function packLesson({ base, lesson, progress = () => {} }) {
     licenses,
     data: lesson,
     prefix: "last-lesson/",
+    progress,
+  });
+}
+
+// The Ghost Print Job with a teacher's questions inside, or the story alone.
+export function packMedia({ base, lesson, progress = () => {} }) {
+  return packRoom({
+    base,
+    page: "media.html",
+    entry: "assets/js/media/main.js",
+    css: ["assets/css/archive.css", "assets/css/lesson.css", "assets/css/media.css"],
+    assets: mediaAssets,
+    licenses,
+    data: lesson,
+    prefix: "media-center/",
     progress,
   });
 }

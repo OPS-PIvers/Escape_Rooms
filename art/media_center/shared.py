@@ -1,0 +1,161 @@
+"""Sizes, materials and the tiling helper shared by the media center's parts.
+
+World coordinates, metres, Z up, north +Y. The main floor spans
+x -9..9, y -6..6 with a 2.9 m drop ceiling. Study rooms A and B sit
+behind the north wall (y 6..8.8). The compact shelving stands on grey
+vinyl at the east end. assets/js/media/ keeps the same numbers for
+collisions and moving parts: change both together.
+
+Material names choose the game shader's close-up detail family
+(see art/CATALOG.md): "plaster" gets masonry grit, "felt" gets pile."""
+
+from math import pi
+
+import studio
+from layout import UV
+from studio import material, mesh, timber
+
+X0, X1 = -9.0, 9.0
+Y0, Y1 = -6.0, 6.0
+HEIGHT = 2.9
+WALL = 0.2  # exterior wall thickness, built outward from the room face
+PART = 0.12  # stud partitions around the study rooms
+STUDY_Y = 8.8  # back wall of the study rooms
+ROOM_A = (-3.2, 0.25)
+ROOM_B = (0.55, 3.95)
+DOOR_A = (-0.75, 0.15)
+DOOR_B = (0.65, 1.55)
+OPEN_H = 2.06  # head of doors and interior windows
+SILL_IN = 0.86  # sill of the interior windows
+# West windows, y spans.
+WEST_WIN = (-2.9, 0.5)
+WEST_SILL, WEST_HEAD = 0.78, 2.3
+# Main doors in the south wall, x span.
+MAIN = (-0.95, 0.95)
+# The compact shelving: ranges run east-west from RANGE_X0 to RANGE_X1 and
+# roll north-south on rails. Ranges 0..4 move; range 5 is fixed at the north.
+RANGE_X0, RANGE_X1 = 6.05, 8.85
+RANGE_D = 0.62
+RANGE_H = 2.2
+AISLE = 0.9
+FIXED_Y = 3.62  # south face of the fixed range
+VINYL = (5.0, X1, -4.2, 4.6)  # x0, x1, y0, y1 of the grey vinyl floor
+# Circulation desk: front counter along x = DESK_X from DESK_Y0 to DESK_Y1,
+# north return along y = DESK_Y1 to DESK_RX.
+DESK_X = 2.75
+DESK_Y0, DESK_Y1 = -1.9, 2.05
+DESK_RX = 4.7
+COLUMN = (2.05, 3.15)  # centre of the square column
+PUZZLE = (-0.9, 3.7)  # centre of the high-top puzzle table
+
+
+def range_south(i, aisle):
+    """South face y of range i (0..4 mobile, 5 fixed) when the open aisle
+    is gap `aisle` (0 = south of range 0, 5 = between range 4 and the
+    fixed range)."""
+    if i == 5:
+        return FIXED_Y
+    y = FIXED_Y - (5 - i) * RANGE_D
+    return y - AISLE if i < aisle else y
+
+
+# Plastic laminates, powder coats and fabrics of a 2020s school.
+laminate = material("White laminate", "eeeeea", 0.32, coat=0.15)
+laminate_grey = material("Fog laminate", "c9c8c2", 0.4)
+frame_grey = material("Storefront grey", "4f5357", 0.42, 0.55)
+silver = material("Silver powder coat", "b7babd", 0.4, 0.55, speckle=60)
+black_plastic = material("Black plastic", "1b1c1f", 0.48)
+mesh_black = material("Black mesh felt", "1d1e22", 0.86, speckle=90)
+seat_fabric = material("Charcoal seat felt", "26282d", 0.9, speckle=70)
+red = material("Red polypropylene", "bf2a2e", 0.38, coat=0.2)
+enamel = material("Shelving enamel", "5f6061", 0.5, 0.05, speckle=40)
+enamel_light = material("Almond enamel", "c9c3b6", 0.5, 0.2)
+paint = material("Eggshell wall plaster", "e9e8e3", 0.84, speckle=4, micro=45)
+trim_grey = material("Grey vinyl base", "55585c", 0.6)
+rubber = material("Black rubber", "121212", 0.7)
+chrome = material("Chrome", "d8d8d8", 0.12, 1.0)
+alu = material("Brushed aluminium", "a9abad", 0.3, 0.85, speckle=80)
+copier_white = material("Copier white", "e6e6e2", 0.4)
+copier_dark = material("Copier charcoal", "34363a", 0.45)
+cardboard = material("Cardboard", "a98458", 0.86, speckle=40)
+cork = material("Cork", "a77d55", 0.9, speckle=60)
+bin_blue = material("Bin blue", "2f63b8", 0.4)
+chromebook = material("Chromebook grey", "5d6066", 0.35, 0.4)
+screen_dark = material("Dark screen", "0b0d10", 0.12, coat=0.6)
+flag_red = material("Flag red", "a3212c", 0.8)
+flag_blue = material("Flag blue", "1f2b5a", 0.8)
+flag_white = material("Flag white", "eeeeea", 0.8)
+gilt = material("Flag finial", "c9a24c", 0.3, 0.9)
+# Light: the LED panels glow; the exit signs glow green.
+led = material("LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
+led_off = material("LED lens off", "d8d9d6", 0.3)
+exit_glow = material("Exit green", "2fd35a", 0.3, emit=("3dff74", 4.0))
+screen_glow = material("Screen glow", "6aa0e8", 0.2, emit=("7fb2ff", 1.6))
+# Timber for the older pieces: honey oak shelving and doors.
+honey = timber("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16)
+door_oak = timber("Door oak", (4.6, 8.0, 9.5), 0.42, 0.18)
+studio.woods.update({honey, door_oak})
+
+atlas = studio.atlas
+
+
+def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0)):
+    """Cover the rectangle with square swatches of `size` metres, cut at the
+    edges with their UVs cut to match. face=1 faces up, -1 faces down.
+    `rotate(i, j)` may return quarter turns for a swatch (carpet tiles)."""
+    # Inset a few texels so filtering never reaches the next picture.
+    u0, v0, u1, v1 = (c + e for c, e in zip(UV[key], (0.0015, 0.0015, -0.0015, -0.0015)))
+    du, dv = u1 - u0, v1 - v0
+    ox, oy = offset
+    i0 = int((x0 - ox) // size)
+    j0 = int((y0 - oy) // size)
+    i = i0
+    while ox + i * size < x1 - 1e-6:
+        j = j0
+        while oy + j * size < y1 - 1e-6:
+            a, b = max(x0, ox + i * size), min(x1, ox + (i + 1) * size)
+            c, d = max(y0, oy + j * size), min(y1, oy + (j + 1) * size)
+            if b - a > 1e-4 and d - c > 1e-4:
+                fa = (a - ox - i * size) / size
+                fb = (b - ox - i * size) / size
+                fc = (c - oy - j * size) / size
+                fd = (d - oy - j * size) / size
+                uv = [(fa, fc), (fb, fc), (fb, fd), (fa, fd)]
+                turns = rotate(i, j) if rotate else 0
+                for _ in range(turns % 4):
+                    uv = [(1 - v, u) for u, v in uv]
+                uv = [(u0 + u * du, v0 + v * dv) for u, v in uv]
+                verts = [(a, c, z), (b, c, z), (b, d, z), (a, d, z)]
+                faces = [(0, 1, 2, 3)] if face > 0 else [(3, 2, 1, 0)]
+                mesh("Tile", verts, faces, atlas, uv=uv)
+            j += 1
+        i += 1
+
+
+def wall_face(x0, x1, z0, z1, y, inward, key, size, offset=0.0):
+    """Swatch-tiled wall face along x at y, facing -Y (inward = -1) or +Y,
+    from height z0 to z1. Used for the glazed block tile."""
+    u0, v0, u1, v1 = (c + e for c, e in zip(UV[key], (0.0015, 0.0015, -0.0015, -0.0015)))
+    du, dv = u1 - u0, v1 - v0
+    i = int((x0 - offset) // size)
+    while offset + i * size < x1 - 1e-6:
+        a, b = max(x0, offset + i * size), min(x1, offset + (i + 1) * size)
+        j = int(z0 // size)
+        while j * size < z1 - 1e-6:
+            c, d = max(z0, j * size), min(z1, (j + 1) * size)
+            if b - a > 1e-4 and d - c > 1e-4:
+                fa, fb = (a - offset - i * size) / size, (b - offset - i * size) / size
+                fc, fd = (c - j * size) / size, (d - j * size) / size
+                # Counter-clockwise seen from the side the face looks to.
+                if inward < 0:
+                    verts = [(a, y, c), (b, y, c), (b, y, d), (a, y, d)]
+                    uv = [(fa, fc), (fb, fc), (fb, fd), (fa, fd)]
+                else:
+                    verts = [(b, y, c), (a, y, c), (a, y, d), (b, y, d)]
+                    uv = [(fb, fc), (fa, fc), (fa, fd), (fb, fd)]
+                mesh("Tile", verts, [(0, 1, 2, 3)], atlas, uv=[(u0 + u * du, v0 + v * dv) for u, v in uv])
+            j += 1
+        i += 1
+
+
+QUARTER = pi / 2

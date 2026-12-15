@@ -1,0 +1,1477 @@
+// The Ghost Print Job: game state, puzzles and the page around the room.
+// Forked from The Last Lesson's main.js: the same dialogs, notebook, hints,
+// teacher question cards, pause and endings, around a different mystery.
+import { createView } from "./view.js";
+import { makeCase, newGame, readGame, saveGame, useGameKey, THEO, PIN } from "./case.js";
+import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
+import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, search, HERE } from "./story.js";
+import { sound, toggleSound, startSound } from "./sound.js";
+import { asset } from "../archiveModel.js";
+
+const $ = (s) => document.querySelector(s);
+const dialog = $("dialog"),
+  article = $("article");
+const enter = $("#enter");
+let room,
+  s,
+  c,
+  docs,
+  timer,
+  basicsTimer,
+  finish = false;
+// A teacher's lesson file pins question cards to the locks. Without one the
+// game is the story alone.
+const lesson = findLesson(window);
+if (lesson) useGameKey(lessonKey(lesson, "media-center-lesson-"));
+const saved = readGame();
+
+function save() {
+  if (s) saveGame(s);
+}
+function toast(text) {
+  clearTimeout(timer);
+  $("#toast").textContent = text;
+  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), 3800);
+}
+function action(text, fn) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.onclick = fn;
+  article.append(b);
+  return b;
+}
+function show(title, html = "", style = "", eyebrow = HERE) {
+  room?.settle();
+  dialog.className = style;
+  dialog.onkeydown = null;
+  html = html.replace(/src="(assets\/[^"]+)"/g, (_, path) => 'src="' + asset(path) + '"');
+  article.innerHTML = "<small>" + eyebrow + '</small><h2 id="title">' + title + "</h2>" + html;
+  $("#close").hidden = finish;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+function dismiss() {
+  if (!finish) dialog.close();
+}
+$("#close").onclick = dismiss;
+dialog.addEventListener("cancel", (e) => {
+  if (finish) e.preventDefault();
+});
+dialog.addEventListener("close", () => {
+  save();
+  room?.mark();
+});
+function learn(id) {
+  if (!s.seen.includes(id)) s.seen.push(id);
+  save();
+}
+function take(id, quiet = false) {
+  if (s.items.includes(id)) return;
+  s.items.push(id);
+  sound("take");
+  save();
+  if (!quiet) toast(itemNames[id] + " added to your folder.");
+}
+function secret(id) {
+  if (s.seen.includes("secret:" + id)) return;
+  learn("secret:" + id);
+  sound("chime");
+  const found = secretsList.filter(([key]) => s.seen.includes("secret:" + key)).length;
+  toast("Secret found · " + found + " of " + secretsList.length);
+}
+
+// ---- Research cards ---------------------------------------------------------
+// Each card carries one of the teacher's questions with a number beside every
+// answer. Tapping the right answer's number frees the lock. In Layered
+// lessons the lock's own puzzle comes first; in Quick lessons the card alone
+// opens it.
+const LOCKS = ["study", "chromebooks", "catalog", "stacks", "server", "copier"];
+const FINAL = "report";
+const lockNames = {
+  study: "Study Room A’s keypad",
+  chromebooks: "The Chromebook cart",
+  catalog: "The library catalog",
+  stacks: "The 900s shelf",
+  server: "The old server",
+  copier: "The copier’s held job",
+  report: "Your note for Ms. Varga",
+};
+let cardTimer;
+function minutesText(n) {
+  n = Math.round(n);
+  return n + (n === 1 ? " minute" : " minutes");
+}
+function questionCard(lock, onSet) {
+  const box = document.createElement("section");
+  box.className = "slip lesson-card";
+  box.setAttribute("aria-label", "Research card");
+  article.append(box);
+  const alive = () => box.isConnected && dialog.open;
+  function sealed(note) {
+    box.classList.add("set");
+    box.innerHTML = '<small>Research card</small><p class="slip-set">' + (note || "Answered. The card has a green check on it.") + "</p>";
+  }
+  function render(note = "") {
+    clearInterval(cardTimer);
+    clearTimeout(cardTimer);
+    if (lock !== FINAL && s.quiz.solved[lock]) return sealed();
+    const v = view(s.quiz, lesson, lock);
+    const wait = s.quiz.until - Date.now();
+    const hidden = wait > 0 || !s.quiz.cards[lock].shown;
+    const left = hintBudget - s.hintLog.length;
+    box.innerHTML =
+      "<small>Research card" +
+      (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : "") +
+      '</small><p class="slip-q">' +
+      esc(v.question) +
+      '</p><ol class="slip-a"' +
+      (hidden ? " hidden" : "") +
+      ">" +
+      v.answers.map((a) => "<li" + (a.struck ? ' class="struck"' : "") + "><b>" + a.figure + "</b><span>" + esc(a.text) + "</span></li>").join("") +
+      "</ol>" +
+      (hidden ? '<p class="slip-wait">Read the question. The answers appear in a moment.</p>' : "") +
+      '<p class="ward-label" id="slate-' +
+      lock +
+      '">Tap the number beside the right answer.</p><div class="ward slate" role="group" aria-labelledby="slate-' +
+      lock +
+      '">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((f) => '<button data-figure="' + f + '">' + f + "</button>").join("") +
+      '</div><output class="slip-out" aria-live="polite">' +
+      note +
+      "</output>";
+    const figures = box.querySelectorAll(".slate button");
+    figures.forEach((b) => (b.onclick = () => choose(Number(b.dataset.figure))));
+    const struck = v.answers.filter((a) => a.struck).length;
+    if (!hidden && left > 0 && struck < 2) {
+      const help = document.createElement("button");
+      help.className = "slip-hint";
+      help.textContent = "Cross out a wrong answer (hint · " + left + " left)";
+      help.onclick = () => {
+        if (strike(s.quiz, lesson, lock) < 0) return;
+        s.hintLog.push("card:" + lock);
+        s.hints = s.hintLog.length;
+        sound("paper");
+        save();
+        render();
+      };
+      box.append(help);
+    }
+    if (!hidden && lock !== FINAL) box.append(pin("card:" + lock));
+    const out = box.querySelector(".slip-out");
+    figures.forEach((b) => (b.disabled = hidden));
+    if (wait > 0) {
+      const count = () => {
+        if (!alive()) return clearInterval(cardTimer);
+        const seconds = Math.ceil((s.quiz.until - Date.now()) / 1000);
+        if (seconds <= 0) return render(note);
+        out.textContent = (note ? note + " " : "") + "Slow down. Wait " + seconds + " s and read it again.";
+      };
+      count();
+      cardTimer = setInterval(count, 250);
+    } else if (hidden)
+      cardTimer = setTimeout(() => {
+        if (!alive()) return;
+        reveal(s.quiz, lock, Date.now());
+        save();
+        render(note);
+      }, readDelay);
+  }
+  function choose(figure) {
+    if (Date.now() < s.quiz.until) return;
+    const result = answer(s.quiz, lesson, lock, figure, Date.now());
+    if (result.correct) {
+      sound("chalk");
+      save();
+      sealed("You tap " + figure + ". Right!");
+      onSet?.();
+      return;
+    }
+    // The bell comes sooner, but never without a little time to act.
+    if (s.limit) s.limit = Math.max(s.elapsed + 30, s.limit - result.penalty);
+    sound("locked");
+    save();
+    tick();
+    render(
+      "Not that one. The card flips over to a different question." +
+        (s.limit ? " The bell comes " + minutesText((result.penalty / s.limit) * PERIOD) + " sooner." : "") +
+        (result.flagged ? " Slow down and read it properly." : ""),
+    );
+  }
+  render();
+}
+function warded(lock, title, eyebrow, open) {
+  if (!lesson || s.quiz.solved[lock]) return open();
+  show(title, "", "paper look warded", eyebrow);
+  questionCard(lock, () => setTimeout(() => dialog.open && open(), 900));
+  action("Step back", dismiss);
+}
+const quick = () => lesson?.mode === "quick";
+// Cards aren't only on the locks. Each game also pins one to about half of
+// the ordinary things you examine, so a card says nothing about whether the
+// thing behind it matters.
+const unscreened = new Set(["window", "lights", "chairs", "tables", "range-label", "range-books", "doors"]);
+function screened(key) {
+  if (!lesson || unscreened.has(key.replace(/^look:/, ""))) return false;
+  let h = (s.seed ^ 0x2545f491) >>> 0;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  return ((h ^ (h >>> 12)) >>> 0) % 100 < 55;
+}
+function cardName(key) {
+  if (lockNames[key]) return lockNames[key];
+  const v = entry(key);
+  return (v?.[0] || "This").replace(/<[^>]*>/g, "");
+}
+function screen(key, then) {
+  if (!screened(key) || s.quiz.solved[key]) return then();
+  sound("paper");
+  warded(key, cardName(key), "A card stuck here", then);
+}
+function lastCards(then) {
+  if (!lesson || !outstanding(s.quiz)) return then();
+  clearOthers(s.quiz, FINAL);
+  const n = outstanding(s.quiz);
+  show(
+    "One more thing",
+    "<p>Stuck to the counter beside Ms. Varga’s note is one last card: “Before you sign it, fix what you got wrong.” " +
+      (n === 1 ? "One of the cards is still wrong." : n + " of the cards are still wrong.") +
+      "</p>",
+    "paper look warded",
+  );
+  questionCard(FINAL, () =>
+    setTimeout(() => {
+      if (!dialog.open) return;
+      if (outstanding(s.quiz)) lastCards(then);
+      else then();
+    }, 900),
+  );
+  action("Not yet", dismiss);
+}
+function lessonReport() {
+  if (!lesson) return "";
+  const r = report(s.quiz, lesson);
+  return (
+    '<section class="lesson-report"><h3>Lesson report</h3><p>' +
+    r.firstTry +
+    " of " +
+    r.asked +
+    " questions right first time &nbsp;·&nbsp; " +
+    r.flags +
+    (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
+    " &nbsp;·&nbsp; " +
+    r.struck +
+    (r.struck === 1 ? " answer" : " answers") +
+    " crossed out with hints</p>" +
+    (r.missed.length
+      ? "<ol>" +
+        r.missed
+          .map(
+            (m) =>
+              "<li>" +
+              esc(m.question) +
+              "<span>Answer: " +
+              esc(m.answer) +
+              " &nbsp;·&nbsp; " +
+              m.tries +
+              (m.tries === 1 ? " try" : " tries") +
+              (m.right ? "" : " &nbsp;·&nbsp; not yet answered") +
+              "</span></li>",
+          )
+          .join("") +
+        "</ol>"
+      : "<p>No questions missed.</p>") +
+    "</section>"
+  );
+}
+
+// ---- The notebook --------------------------------------------------------
+function entry(key) {
+  if (key.startsWith("card:")) {
+    const lock = key.slice(5);
+    if (!lesson || !s.quiz.cards[lock]) return null;
+    const v = view(s.quiz, lesson, lock);
+    return [
+      "Research card: " + cardName(lock).replace(/^The /, "the "),
+      '<p class="slip-q">' +
+        esc(v.question) +
+        "</p><ul>" +
+        v.answers.map((a) => "<li" + (a.struck ? ' class="struck"' : "") + ">" + esc(a.text) + "</li>").join("") +
+        "</ul><p>Answer it where the card is stuck.</p>",
+      "paper",
+      "Copied from a research card" + (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : ""),
+    ];
+  }
+  if (docs[key]) return docs[key];
+  if (key.startsWith("look:")) {
+    const v = looks(c, s)[key.slice(5)];
+    return v && [v[0], v[1], "paper look", HERE];
+  }
+  return null;
+}
+function pin(key) {
+  const noted = () => s.notebook.includes(key);
+  const label = () => (noted() ? "In notebook ✓" : "Add to notebook");
+  const b = action(label(), () => {
+    if (noted()) s.notebook = s.notebook.filter((k) => k !== key);
+    else {
+      s.notebook.push(key);
+      sound("paper");
+    }
+    save();
+    b.textContent = label();
+    b.setAttribute("aria-pressed", String(noted()));
+  });
+  b.className = "pin";
+  b.setAttribute("aria-pressed", String(noted()));
+  return b;
+}
+function refresh() {
+  docs = documents(c, s);
+}
+function read(id, after) {
+  refresh();
+  learn(id);
+  sound("paper");
+  show(...docs[id]);
+  pin(id);
+  action(after ? after[0] : "Put away", after ? after[1] : dismiss);
+}
+function look(id, extra) {
+  const v = looks(c, s)[id];
+  if (!v) return;
+  screen("look:" + id, () => {
+    show(v[0], v[1], "paper look");
+    pin("look:" + id);
+    extra?.();
+    action("Done", dismiss);
+  });
+}
+
+// ---- Puzzles -------------------------------------------------------------
+// A keypad: digits into a little display, Enter to try them.
+function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, style = "" }) {
+  let typed = "";
+  show(
+    title,
+    intro +
+      '<div class="keypad ' +
+      style +
+      '"><output class="keypad-read" aria-live="polite"></output><div class="keypad-keys" role="group" aria-label="Keys">' +
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"]
+        .map((k) => '<button data-k="' + k + '" aria-label="' + (k === "⌫" ? "Delete" : k === "✓" ? label : k) + '">' + k + "</button>")
+        .join("") +
+      "</div></div>",
+    "puzzle keypad-dialog",
+    eyebrow,
+  );
+  const read = article.querySelector(".keypad-read");
+  const paint = (note) => (read.textContent = note || typed.padEnd(length, "·").split("").join(" "));
+  const press = (k) => {
+    if (k === "⌫") typed = typed.slice(0, -1);
+    else if (k === "✓") {
+      if (typed.length < length) return paint();
+      const ok = check(typed);
+      if (!ok) {
+        sound("locked");
+        typed = "";
+        paint("ERROR");
+        setTimeout(() => dialog.open && paint(), 700);
+      }
+      return;
+    } else if (typed.length < length) typed += k;
+    sound("key");
+    paint();
+  };
+  for (const b of article.querySelectorAll("[data-k]")) b.onclick = () => press(b.dataset.k);
+  dialog.onkeydown = (e) => {
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === "Backspace") press("⌫");
+    else if (e.key === "Enter" && e.target.tagName !== "BUTTON") press("✓");
+    else return;
+    e.preventDefault();
+  };
+  paint();
+}
+
+// Study Room A: the slip on the door, then the keypad.
+function studyDoor(onKeypad) {
+  if (s.studyOpen) return look("study-a-open");
+  refresh();
+  learn("slip");
+  if (!onKeypad) {
+    sound("paper");
+    show(...docs.slip);
+    pin("slip");
+    action("Use the keypad", () => studyKeypad());
+    return action("Step back", dismiss);
+  }
+  studyKeypad();
+}
+function studyKeypad() {
+  if (s.studyOpen) return look("study-a-open");
+  if (quick()) return warded("study", lockNames.study, "Study Room A", openStudy);
+  keypad({
+    title: "Study Room A",
+    intro: "<p>A keypad by the door with a red light. The slip on the door says the code is the last four digits of Theo’s Chromebook asset tag.</p>",
+    eyebrow: "Study Room A",
+    check: (code) => {
+      if (code !== c.doorCode) return false;
+      warded("study", lockNames.study, "Study Room A", openStudy);
+      return true;
+    },
+  });
+  action("Read the slip", () => studyDoor(false));
+  action("Step back", dismiss);
+}
+function openStudy() {
+  s.studyOpen = true;
+  sound("open");
+  sound("latch");
+  save();
+  show(
+    "Click.",
+    "<p>The light turns green and the latch clicks. You pull the door open. Theo’s things are just as he left them: his backpack on a chair, his Chromebook open, a few papers by it.</p>",
+    "paper look",
+    "Study Room A",
+  );
+  action("Done", dismiss);
+}
+
+// The Chromebook cart's combination lock: four wheels, 0 to 9.
+function cart() {
+  if (s.cartOpen) {
+    if (!s.items.includes("workorder")) {
+      take("workorder", true);
+      return read("workorder");
+    }
+    return look("cart-open");
+  }
+  refresh();
+  learn("tag");
+  if (quick()) return warded("chromebooks", lockNames.chromebooks, "Chromebook cart", openCart);
+  if (!Array.isArray(s.lock) || s.lock.length !== 4) s.lock = [0, 0, 0, 0];
+  show(
+    "The Chromebook cart",
+    '<p>The doors are held by a combination lock with four wheels. The tag on it, in Ms. Varga’s writing: <span class="pencil">“Combo = the slots still signed out this period, smallest first, two digits each. (So you have to check the sheet every time. You’re welcome. — KV)”</span></p><div class="dials lock">' +
+      [0, 1, 2, 3]
+        .map(
+          (i) =>
+            '<div class="ring"><span>Wheel ' +
+            (i + 1) +
+            '</span><div class="turn"><button data-w="' +
+            i +
+            ':1" aria-label="Wheel ' +
+            (i + 1) +
+            ' up">▲</button><b id="w' +
+            i +
+            '" aria-live="polite"></b><button data-w="' +
+            i +
+            ':-1" aria-label="Wheel ' +
+            (i + 1) +
+            ' down">▼</button></div></div>',
+        )
+        .join("") +
+      "</div>",
+    "puzzle padlock",
+    "Chromebook cart",
+  );
+  const paint = () => s.lock.forEach((v, i) => ($("#w" + i).textContent = v));
+  for (const b of article.querySelectorAll("[data-w]"))
+    b.onclick = () => {
+      const [i, by] = b.dataset.w.split(":").map(Number);
+      s.lock[i] = (s.lock[i] + by + 10) % 10;
+      sound("click");
+      paint();
+      save();
+    };
+  paint();
+  pin("tag");
+  action("Pull the lock", () => {
+    if (s.lock.join("") === c.cartCode) warded("chromebooks", lockNames.chromebooks, "Chromebook cart", openCart);
+    else {
+      sound("locked");
+      toast("The lock won’t open.");
+    }
+  });
+  action("Read the sign-out sheet", () => read("sheet", ["Back to the lock", cart]));
+  action("Leave it", dismiss);
+}
+function openCart() {
+  s.cartOpen = true;
+  sound("open");
+  sound("door");
+  save();
+  show(
+    "Clunk.",
+    "<p>The lock drops open and both doors swing wide. Rows of Chromebooks glow with little green charging lights. Lying across the top row is a folded sheet of paper with the district logo on it.</p>",
+    "paper look",
+    "Chromebook cart",
+  );
+  action("Read it", () => {
+    take("workorder", true);
+    read("workorder");
+  });
+}
+
+// The library catalog on the circulation computer.
+function catalogDialog(query = "") {
+  show(
+    "Library Catalog",
+    '<p>The catalog is open on Ms. Varga’s computer. Search by title, author or subject.</p><form class="opac" autocomplete="off"><input id="q" type="search" aria-label="Search the catalog" placeholder="Search…" maxlength="40" /><button>Search</button></form><div id="hits" class="hits" aria-live="polite"></div>',
+    "puzzle opac-dialog",
+    "Circulation computer",
+  );
+  const input = $("#q");
+  const form = article.querySelector("form");
+  const hits = $("#hits");
+  const run = () => {
+    const q = input.value.trim();
+    if (!q) return;
+    sound("key");
+    const word = q.toUpperCase();
+    if (!s.searched.includes(word)) s.searched.push(word);
+    save();
+    const found = search(c, q);
+    if (word === c.word && !s.found) {
+      // The right book. Its record needs the lock's card first.
+      return warded("catalog", lockNames.catalog, "Circulation computer", () => {
+        s.found = true;
+        save();
+        catalogDialog(q);
+      });
+    }
+    hits.innerHTML = found.length
+      ? '<p class="label">' +
+        found.length +
+        (found.length === 1 ? " result" : " results") +
+        " for “" +
+        esc(q) +
+        "”</p><ul>" +
+        found
+          .map(
+            (b) =>
+              '<li><b>' +
+              esc(b.title) +
+              "</b><span>" +
+              esc(b.author) +
+              (b.subjects.length ? " &nbsp;·&nbsp; Subjects: " + b.subjects.map(esc).join(", ") : "") +
+              '</span><span class="call">' +
+              esc(b.call) +
+              '</span><span class="where">' +
+              b.where +
+              " &nbsp;·&nbsp; Available</span></li>",
+          )
+          .join("") +
+        "</ul>"
+      : "<p>No results for “" + esc(q) + "”.</p>";
+    if (word === c.word) learn("record");
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    run();
+  };
+  if (quick() && !s.found)
+    action("Look up the book from page 2", () =>
+      warded("catalog", lockNames.catalog, "Circulation computer", () => {
+        s.found = true;
+        save();
+        catalogDialog(c.word);
+      }),
+    );
+  if (query) {
+    input.value = query;
+    run();
+  } else input.focus();
+  action("Step back", dismiss);
+}
+
+// The compact shelving: each range's wheel opens the aisle on its north side.
+const rangeLabels = ["000 – 199", "200 – 399", "400 – 599", "600 – 799", "800 – 899", "900 – 999"];
+function crank(i, at) {
+  const a = i + 1;
+  show(
+    "Range " + rangeLabels[i],
+    "<p>A big three-spoke wheel on the end of the range. The label card reads <b>" +
+      rangeLabels[i] +
+      "</b>. Turning it rolls this range and every one south of it along the rails, opening the aisle on this range’s north side" +
+      (a === 5 ? ", in front of the 900s." : ".") +
+      "</p>" +
+      (s.aisle === a ? "<p>That aisle is already open.</p>" : ""),
+    "paper look",
+    "Compact shelving",
+  );
+  if (s.aisle !== a)
+    action("Turn the wheel", () => {
+      if (at.aisle !== null && at.aisle !== undefined) {
+        toast("Step out of the aisle first. Nobody gets squashed on your watch.");
+        return;
+      }
+      s.aisle = a;
+      sound("crank");
+      save();
+      dismiss();
+    });
+  action("Leave it", dismiss);
+}
+function shelf900() {
+  if (s.items.includes("envelope")) {
+    show("The 900s", "<p>History and geography, in call-number order. The gap where " + esc(c.book[1]) + " was is still there.</p>", "paper look", "Compact shelving");
+    return action("Done", dismiss);
+  }
+  if (quick()) return warded("stacks", lockNames.stacks, "Compact shelving", openBook);
+  show(
+    "The 900s",
+    "<p>The south face of the fixed range: history and geography, every spine labelled with a call number, smallest to largest. Pick a book to take it down.</p><ol class=\"spines\">" +
+      c.books.map(([call, title], i) => '<li><button data-b="' + i + '"><span class="call">' + esc(call) + "</span><i>" + esc(title) + "</i></button></li>").join("") +
+      "</ol>",
+    "puzzle shelving",
+    "Compact shelving",
+  );
+  for (const b of article.querySelectorAll("[data-b]"))
+    b.onclick = () => {
+      const [call, title] = c.books[Number(b.dataset.b)];
+      sound("card");
+      if (call === c.book[0]) return warded("stacks", lockNames.stacks, "Compact shelving", openBook);
+      // Paging through the wrong book takes time.
+      if (s.limit) s.limit = Math.max(s.elapsed + 30, s.limit - 60);
+      tick();
+      show(
+        esc(title),
+        "<p>You flip through every page and shake it by the spine. Nothing but a due-date slip from 2014. That took a while.</p>",
+        "paper look",
+        "Compact shelving",
+      );
+      action("Back to the shelf", shelf900);
+      action("Done", dismiss);
+    };
+  action("Step back", dismiss);
+}
+function openBook() {
+  s.bookOut = true;
+  s.found = true;
+  take("envelope", true);
+  take("bracelet", true);
+  sound("paper");
+  save();
+  show(
+    esc(c.book[1]),
+    "<p>The book is fat and stiff, and it falls open by itself. Tucked inside the back cover is a small envelope, never opened, with <b>K</b> written on it in purple gel pen. Something soft and lumpy is inside.</p>",
+    "paper look",
+    c.book[0],
+  );
+  action("Open the envelope", () => read("envelope", ["Look at the bracelet", () => read("bracelet")]));
+}
+
+// The print server: a login, then its queue.
+function server() {
+  if (s.aisle !== 5) return toast("You can’t get at it from here.");
+  if (s.serverIn) return read("queue");
+  const intro =
+    "<p>A beige box on the bottom shelf, humming, with a green light on. A label on the front says <b>LIBSRV01</b> in faded marker. Behind it, facing the wall, is a little old monitor and a grimy keyboard. You twist the monitor round and tap a key.</p>";
+  if (quick()) {
+    show("LIBSRV01", intro, "paper look", "Compact shelving");
+    return action("Wake the screen", () => warded("server", lockNames.server, "Compact shelving", logIn));
+  }
+  sound("server");
+  show(
+    "LIBSRV01",
+    intro +
+      '<form class="login" autocomplete="off"><p class="login-head">Log On to Windows</p><label>User name <input value="jmoreno" readonly /></label><label>Password <input id="pw" type="password" maxlength="16" /></label><button>OK</button><output id="pw-out" aria-live="polite"></output></form>',
+    "puzzle server-dialog",
+    "Compact shelving",
+  );
+  const form = article.querySelector("form");
+  const pw = $("#pw");
+  pw.focus();
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const word = pw.value.trim().toUpperCase().replace(/\s+/g, "");
+    if (word === c.nickname) return warded("server", lockNames.server, "Compact shelving", logIn);
+    sound("locked");
+    pw.value = "";
+    $("#pw-out").textContent = "The system could not log you on. Make sure your user name and password are correct.";
+  };
+  if (s.items.includes("bracelet")) action("Look at the bracelet", () => read("bracelet", ["Back to the server", server]));
+  action("Step back", dismiss);
+}
+function logIn() {
+  s.serverIn = true;
+  sound("boot");
+  save();
+  read("queue");
+}
+
+// The copier: its screen, the held job's PIN, the output tray.
+function copierPanel() {
+  if (s.released) return look("copierDone");
+  if (quick())
+    return screen("look:copierShut", () => {
+      show(...lookOf("copierShut"));
+      action("Release the job", () => warded("copier", lockNames.copier, "The copier", release));
+      action("Step back", dismiss);
+    });
+  learn("panel");
+  keypad({
+    title: "The copier",
+    intro: looks(c, s).copierShut[1],
+    eyebrow: "The copier",
+    label: "Release",
+    check: (pin) => {
+      if (pin !== PIN) return false;
+      warded("copier", lockNames.copier, "The copier", release);
+      return true;
+    },
+    style: "copier-keys",
+  });
+  action("Step back", dismiss);
+}
+const lookOf = (id) => {
+  const v = looks(c, s)[id];
+  return [v[0], v[1], "paper look"];
+};
+function release() {
+  s.released = true;
+  s.trayFull = true;
+  sound("print", 4);
+  save();
+  show(
+    "Four pages",
+    "<p>The copier hums, thinks about it, and starts to print. Four pages slide out one after another into the tray, still warm.</p>",
+    "paper look",
+    "The copier",
+  );
+  action("Take them", () => {
+    takePages();
+  });
+}
+function takePages() {
+  s.trayFull = false;
+  take("pages", true);
+  take("page6", true);
+  save();
+  read("pages", ["Read page 6", () => read("page6")]);
+}
+function tray() {
+  if (s.released && s.trayFull) return takePages();
+  if (!s.items.includes("page1")) {
+    s.trayFull = false;
+    take("page1", true);
+    return read("page1");
+  }
+  look("trayEmpty");
+}
+
+// Ms. Varga's drawer.
+function drawer() {
+  if (!s.drawerOpen) {
+    s.drawerOpen = true;
+    sound("drawer");
+    save();
+    return toast("The top drawer slides open.");
+  }
+  const has = s.items.includes("bracelet");
+  show(
+    "Ms. Varga’s drawer",
+    "<p>Pens, a stapler, a box of tissues, a granola bar. At the back, a mint tin. Inside it: two old lanyards, a photo-booth strip with the faces worn off by fingers, and half a friendship bracelet, letter beads on faded embroidery thread.</p>" +
+      (has
+        ? "<p>The thread is the same colours as the half from Jess’s envelope. The beads spell <b>KAYAK</b>, the same both ways. She’s kept it in her desk for twenty years.</p>"
+        : "<p>The beads spell <b>KAYAK</b>. It reads the same both ways.</p>"),
+    "paper look",
+    "Circulation desk",
+  );
+  if (has) secret("half");
+  action("Close the drawer", () => {
+    s.drawerOpen = false;
+    sound("drawer");
+    save();
+    dismiss();
+  });
+  action("Leave it open", dismiss);
+}
+
+// The note for Ms. Varga: who did it, and what to leave with it.
+function noteDialog() {
+  refresh();
+  learn("varga");
+  sound("paper");
+  show(...docs.varga);
+  pin("varga");
+  action("Write your answer", writeReport);
+  action("Not yet", dismiss);
+}
+function writeReport() {
+  let who = s.blamed;
+  let give = s.gave;
+  const hasPage = s.items.includes("page6");
+  show(
+    "Your note for Ms. Varga",
+    "<p>You pull a fresh sticky note off the pad. Who has been printing to the copier?</p>" +
+      '<div class="suspects" role="radiogroup" aria-label="Who did it">' +
+      suspects.map(([key, label]) => '<button role="radio" data-who="' + key + '" aria-checked="false">' + esc(label) + "</button>").join("") +
+      "</div>" +
+      (hasPage
+        ? '<label class="give"><input type="checkbox" id="give" /> Leave page 6 with the note, face down, for her to read.</label>'
+        : "") +
+      '<p class="aside">Once you leave it, she’ll be back to read it. You can’t take it back.</p>',
+    "puzzle report",
+  );
+  const buttons = article.querySelectorAll("[data-who]");
+  const paint = () => {
+    buttons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.who === who)));
+    leave.disabled = !who;
+  };
+  buttons.forEach(
+    (b) =>
+      (b.onclick = () => {
+        who = b.dataset.who;
+        sound("card");
+        paint();
+      }),
+  );
+  if (hasPage) {
+    $("#give").checked = !!give;
+    $("#give").onchange = (e) => (give = e.target.checked);
+  }
+  const leave = action("Leave the note", () => {
+    s.blamed = who;
+    s.gave = hasPage && !!give;
+    save();
+    lastCards(() => finale(endingOf(s)));
+  });
+  action("Not yet", dismiss);
+  paint();
+}
+
+// ---- Interactions --------------------------------------------------------
+// Where on the circulation desk, the study room or the building a hit landed.
+function region(name, p, at) {
+  if (name === "desk") {
+    if (at.crouch && p.y < 0.7) return "initials";
+    return "desk";
+  }
+  if (name === "study-a") {
+    if (p.z < -8.6 && p.y > 0.95) return "whiteboard";
+    if (Math.hypot(p.x + 0.725, p.z + 8.45) < 0.35) return "backpack";
+    return "study-a-table";
+  }
+  if (name === "building") {
+    if (Math.hypot(p.x - 2.05, p.z + 3.15) < 0.4) return "column";
+    if (p.x < -8.8 && p.y > 0.7) return "window";
+    if (p.y > 2.8) return "lights";
+  }
+  return null;
+}
+function interact(name, p, at) {
+  if (/^range-\d$/.test(name)) return range(Number(name.slice(6)), p, at);
+  if (/^poster-\d$/.test(name)) return look(name);
+  if (/^chair-/.test(name)) return look("chairs");
+  if (/^stool-/.test(name)) return look("stools");
+  if (/^table-cafe-/.test(name)) return look("cafe");
+  if (name === "table-8") return look("lectern");
+  if (/^table-/.test(name)) return look("tables");
+  switch (name) {
+    case "note":
+      return noteDialog();
+    case "desk": {
+      const r = region(name, p, at);
+      if (r === "initials") {
+        secret("initials");
+        show(
+          "Under the counter",
+          "<p>Down here, on the underside of the old counter top, where nobody ever looks, somebody once dug letters into the laminate with a paper clip:</p><p class=\"carved\">K.V. + J.M. &nbsp;·&nbsp; LIBRARY AIDES &nbsp;·&nbsp; 05–06</p>",
+          "paper look",
+        );
+        pin("look:desk");
+        return action("Done", dismiss);
+      }
+      return noteDialog();
+    }
+    case "computer":
+      return screen("catalog-screen", () => catalogDialog());
+    case "drawer":
+      return drawer();
+    case "phone":
+    case "chair-desk":
+    case "book-tub":
+      return look(name);
+    case "copier":
+      return copierPanel();
+    case "tray":
+      return tray();
+    case "door-a":
+      return studyDoor(false);
+    case "keypad":
+      return studyDoor(true);
+    case "laptop":
+      return screen("look:laptop", () => read("theo"));
+    case "theo-papers":
+      if (!s.items.includes("page2")) take("page2", true);
+      return read("page2");
+    case "study-a":
+      return look(region(name, p, at));
+    case "chromebooks":
+    case "cart-door-l":
+    case "cart-door-r":
+    case "cart-lock":
+      return cart();
+    case "clipboard":
+      return screen("look:sheet", () => read("sheet"));
+    case "server":
+      return server();
+    case "study-b":
+    case "door-b":
+      return look("study-b", () => {
+        if (s.seen.includes("secret:flyer")) return;
+        action("Lift the yellow flyer", () => {
+          secret("flyer");
+          show(
+            "Under the flyers",
+            "<p>Under the scavenger hunt flyer is another one, and under that another, years of them, pinned through each other. At the very bottom, sun-faded to almost nothing:</p><div class=\"index-card\"><p class=\"card-head\">LIBRARY AIDES WANTED &nbsp;·&nbsp; 2005–06</p><p>Shelve, laugh, learn the Dewey Decimal System. See Mr. Halvorsen.</p><p class=\"pencil\">Signed up: Kay Varga ✿ &nbsp; Jess Moreno ★</p></div>",
+            "paper look",
+            "Study Room B",
+          );
+          pin("look:study-b");
+          action("Done", dismiss);
+        });
+      });
+    case "shelf-2":
+      return look("shelf-2", () => {
+        if (s.seen.includes("secret:yearbook")) return;
+        action("Pull out the 2006 yearbook", () => {
+          secret("yearbook");
+          show(
+            "The 2006 yearbook",
+            "<p>It falls open at a page that has been opened a lot. <b>Library Aides</b>: a small black-and-white photo of two girls behind the old circulation desk, one tall, one with a pencil behind each ear, both laughing at something outside the picture.</p><p>The caption reads: <i>Kay Varga and Jess Moreno, partners in crime (and Dewey).</i></p>",
+            "paper look",
+            "The low shelf",
+          );
+          action("Put it back", dismiss);
+        });
+      });
+    case "door-l":
+    case "door-r":
+      return look("doors");
+    case "window":
+    case "display":
+    case "puzzle-table":
+    case "games":
+    case "returns":
+    case "book-bin":
+    case "shelf-0":
+    case "shelf-1":
+    case "shelf-fiction":
+    case "flag":
+    case "clock":
+    case "staff-door":
+    case "exit-sign":
+    case "lights":
+    case "bin":
+      return look(name);
+    default: {
+      const r = region(name, p, at);
+      if (r) return look(r);
+    }
+  }
+}
+function range(i, p, at) {
+  // The end panels face west; the wheel and label are on them.
+  if (p.x < 6.07) return i === 5 ? look("range-fixed") : crank(i, at);
+  if (at.aisle === 5 && i === 5) return shelf900();
+  if (at.aisle === 5 && i === 4) {
+    show("The 800s", "<p>Literature: poetry, plays, essays. Shakespeare takes up most of a shelf.</p>", "paper look", "Compact shelving");
+    return action("Done", dismiss);
+  }
+  look("range-books");
+}
+
+// ---- Journal, hints, pause ----------------------------------------------
+const hintBudget = 3;
+function steps() {
+  const rows = trail(c, s);
+  if (!lesson) return rows;
+  const where = {
+    study: "Use the keypad by Study Room A’s door",
+    cart: "Examine the lock on the Chromebook cart",
+    catalog: "Search the catalog on the circulation computer",
+    book: "Open the aisle in front of the 900s and examine the 900s shelf",
+    server: "Examine the old server on the 900s shelf",
+    copier: "Examine the copier’s screen",
+  };
+  return rows.map((row) => {
+    const step = row[0];
+    if (!where[step]) return row;
+    if (quick()) return [step, row[1], row[2], where[step] + ".", where[step] + ", then answer the card on it."];
+    return [...row.slice(0, 4), row[4] + " Then answer the card."];
+  });
+}
+function hints() {
+  const rows = steps();
+  const [step, , ...tiers] = rows.find(([, done]) => !done) || rows.at(-1);
+  const left = hintBudget - s.hintLog.length;
+  const used = s.hintLog.filter((id) => id === step).length;
+  show(
+    "Hints",
+    '<p class="mission">' +
+      (left ? left + " of " + hintBudget + " hints left" : "No hints left") +
+      "</p><p>A hint points you at your next step. Use more than one on the same step and each is more specific. You can’t get them back.</p>" +
+      (s.hintLog.length
+        ? "<h3>Hints you’ve used</h3>" +
+          s.hintLog
+            .map((id, i) => {
+              const row = rows.find(([key]) => key === id);
+              if (!row) return "";
+              const tier = s.hintLog.slice(0, i).filter((k) => k === id).length;
+              return '<p class="used">' + row[2 + Math.min(tier, 2)] + "</p>";
+            })
+            .join("")
+        : ""),
+    "journal",
+    "Optional help",
+  );
+  const use = action(left ? "Use a hint (" + left + " left)" : "No hints left", () => {
+    s.hintLog.push(step);
+    s.hints = s.hintLog.length;
+    save();
+    show("Hint " + s.hintLog.length + " of " + hintBudget, "<p>" + tiers[Math.min(used, 2)] + "</p>", "journal", "Optional help");
+    action("Back to notebook", journal);
+    action("Close", dismiss);
+  });
+  use.disabled = !left;
+  action("Back", journal);
+}
+function reread(key) {
+  show(...entry(key));
+  pin(key);
+  action("Back to notebook", journal);
+}
+function journal() {
+  refresh();
+  show(
+    "Notebook",
+    '<p class="mission">Find out who is printing to the copier, and leave Ms. Varga a note before the bell.</p><h3>In your folder</h3><p class="items">' +
+      (s.items.map((id) => itemNames[id]).join(" · ") || "Nothing yet") +
+      "</p><h3>Notes</h3>",
+    "journal notes",
+    "Research day &nbsp;•&nbsp; Tuesday, December 15",
+  );
+  const kept = s.notebook.filter((key) => entry(key));
+  if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
+  for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
+  for (const id of ["page1", "page2", "envelope", "bracelet", "pages", "page6", "workorder"])
+    if (s.items.includes(id) && !kept.includes(id)) action(entry(id)[0], () => reread(id)).className = "entry";
+  article.insertAdjacentHTML(
+    "beforeend",
+    '<h3><label for="jot">Your own notes</label></h3><textarea id="jot" rows="5" placeholder="Codes, names, hunches…"></textarea>',
+  );
+  const jot = $("#jot");
+  jot.value = s.jotted;
+  jot.oninput = () => {
+    s.jotted = jot.value.slice(0, 4000);
+    save();
+  };
+  if (lesson) {
+    const set = LOCKS.filter((lock) => s.quiz.solved[lock]).length;
+    const wrong = outstanding(s.quiz);
+    article.insertAdjacentHTML(
+      "beforeend",
+      "<h3>Research cards</h3><p>" +
+        set +
+        " of " +
+        LOCKS.length +
+        " locks answered." +
+        (wrong ? " " + wrong + (wrong === 1 ? " card you got wrong will come back." : " cards you got wrong will come back.") : "") +
+        "</p>",
+    );
+  }
+  const found = secretsList.filter(([key]) => s.seen.includes("secret:" + key));
+  article.insertAdjacentHTML(
+    "beforeend",
+    "<h3>Secrets</h3><p>" +
+      found.length +
+      " of " +
+      secretsList.length +
+      " found" +
+      (found.length ? ": " + found.map(([, label]) => label.toLowerCase()).join(", ") + "." : ". The media center remembers more than the case needs.") +
+      "</p>",
+  );
+  article.append(document.createElement("hr"));
+  action("Hints · " + (hintBudget - s.hintLog.length) + " left", hints);
+  action("Controls", () => controls(journal));
+  action("Close notebook", dismiss);
+}
+function howto() {
+  const guide = $("#howto").content.firstElementChild.cloneNode(true);
+  if (lesson) {
+    const box = guide.querySelector(".howto-lesson");
+    box.hidden = false;
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/><circle cx="16" cy="17" r="2.2"/></svg><p><b>Your teacher’s questions.</b> ' +
+      (quick()
+        ? "Research cards guard the locks. Tap the number beside the right answer to get past."
+        : "Solve each lock, then answer the research card on it by tapping the number beside the right answer. You need both.") +
+      " Cards are stuck to other things too, and not all of them matter. A wrong answer brings the bell closer.</p>";
+  }
+  return guide;
+}
+function controls(back) {
+  show("How to play", "", "howto", "The Ghost Print Job");
+  article.append(howto());
+  if (back === pause) dialog.classList.add("paused");
+  action(back ? "Back" : "Got it", back || dismiss);
+}
+function pause() {
+  show(
+    "Paused",
+    "<p>The clock stops while you’re here. It is " + timeText(minutes()) + (s.limit ? ", and the bell rings at 11:50." : ". No bell today.") + " Progress is saved on this device.</p>",
+    "journal paused",
+    "The Ghost Print Job",
+  );
+  const picture = document.createElement("div");
+  picture.className = "picture";
+  picture.setAttribute("role", "group");
+  picture.setAttribute("aria-labelledby", "picture-label");
+  picture.innerHTML = '<span id="picture-label">Picture</span><div class="picture-choice"></div><p class="picture-note"></p>';
+  const notes = {
+    smooth: "Smooth: on a slower computer the picture gets a little softer so walking stays fluid.",
+    sharp: "Sharp: full resolution on any computer. Walking may be choppy on a slow one.",
+  };
+  const choice = picture.querySelector(".picture-choice");
+  const paint = () => {
+    const now = room.quality();
+    for (const b of choice.children) b.setAttribute("aria-pressed", String(b.dataset.mode === now));
+    picture.querySelector(".picture-note").textContent = notes[now];
+  };
+  for (const [m, label] of [
+    ["smooth", "Smooth"],
+    ["sharp", "Sharp"],
+  ]) {
+    const b = document.createElement("button");
+    b.dataset.mode = m;
+    b.textContent = label;
+    b.onclick = () => {
+      room.quality(m);
+      sound("click");
+      paint();
+    };
+    choice.append(b);
+  }
+  article.append(picture);
+  paint();
+  action("Resume", dismiss);
+  action("Controls", () => controls(pause));
+  action("Restart", () => {
+    show("Start over?", "<p>This starts again with a different Chromebook, a different poem and a different password.</p>", "journal paused");
+    action("Start over", () => begin(newGame()));
+    action("Cancel", pause);
+  });
+  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+}
+
+// ---- The period ----------------------------------------------------------
+// From 11:12, when Ms. Varga runs out, to the bell at 11:50.
+const START = 11 * 60 + 12;
+const PERIOD = 38;
+const paces = [20, 30, 45, 0];
+let pace = 30;
+try {
+  const v = localStorage.getItem("media-center-pace");
+  if (v !== null && paces.includes(Number(v))) pace = Number(v);
+} catch {}
+function minutes() {
+  if (!s) return 0;
+  const span = (s.limit || 2400) / PERIOD;
+  return Math.min(s.limit ? PERIOD : PERIOD - 1, s.elapsed / span);
+}
+function timeText(m) {
+  const total = START + Math.floor(m);
+  const h = Math.floor(total / 60),
+    mm = total % 60;
+  return (h % 12 || 12) + ":" + String(mm).padStart(2, "0");
+}
+const warnings = [
+  [8, "11:20. Down the hall, a class lets out for B lunch."],
+  [23, "11:35. Fifteen minutes to the bell."],
+  [33, "11:45. Five minutes. Ms. Varga will be back any second."],
+  [37, "11:49. One minute to the bell."],
+];
+let lastMinute = -1;
+function tick() {
+  if (!s || finish || s.done) return;
+  const m = minutes();
+  $("#dawn b").textContent = timeText(m);
+  $("#dawn span").textContent = s.limit ? "Bell 11:50 ·" : "No bell ·";
+  $("#dawn").classList.toggle("late", !!s.limit && m >= 28);
+  $("#dawn").classList.toggle("last", !!s.limit && m >= 35);
+  const minute = Math.floor(m);
+  if (lastMinute >= 0 && minute > lastMinute && minute % 10 === 8 && !dialog.open) sound("hour");
+  lastMinute = minute;
+  if (!s.limit) return;
+  for (const [at, text] of warnings)
+    if (m >= at && m < at + 2 && !s.warned.includes(at)) {
+      s.warned.push(at);
+      toast(text);
+      save();
+    }
+  if (m >= PERIOD && !dialog.open) bell();
+}
+setInterval(tick, 250);
+function summary() {
+  const found = secretsList.filter(([key]) => s.seen.includes("secret:" + key)).length;
+  return (
+    '<p class="summary">' +
+    timeText(minutes()) +
+    " &nbsp;·&nbsp; " +
+    s.hints +
+    (s.hints === 1 ? " hint" : " hints") +
+    " &nbsp;·&nbsp; " +
+    found +
+    " of " +
+    secretsList.length +
+    " secrets &nbsp;·&nbsp; " +
+    s.notebook.length +
+    (s.notebook.length === 1 ? " note kept" : " notes kept") +
+    "</p>"
+  );
+}
+function closing(kind, title, html) {
+  s.done = true;
+  s.over = kind;
+  save();
+  finish = true;
+  $("#hud").hidden = true;
+  sound("end");
+  const index = endings.findIndex(([k]) => k === kind);
+  const found = endingsFound(kind);
+  show(
+    title,
+    html +
+      '<p class="next">Ending ' +
+      (index + 1) +
+      " of " +
+      endings.length +
+      " &nbsp;·&nbsp; " +
+      found.length +
+      " found so far. What you find, and what you leave for her, decides which one you get.</p>" +
+      summary() +
+      lessonReport(),
+    "journal ending",
+    "11:50 &nbsp;•&nbsp; The bell",
+  );
+  const seed = s.seed;
+  action("Try this case again", () => begin(newGame(seed)));
+  action("New case", () => begin(newGame()));
+  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+}
+function bell() {
+  sound("bell", 2);
+  const rows = steps();
+  const done = rows.filter(([, ok]) => ok).length;
+  closing(
+    "bell",
+    "The Bell",
+    "<p>The bell goes. Chairs scrape, Chromebooks snap shut, and the media center empties around you in about forty seconds.</p><p>Ms. Varga hurries in a minute later, looks at the blank sticky note on her counter, then at the copier. “Well,” she says. “Tomorrow, then.”</p><p>You got through " +
+      done +
+      " of " +
+      rows.length +
+      " steps. Somewhere behind the shelving, an old box keeps humming.</p>",
+  );
+}
+const ENDINGS_KEY = "media-center-endings";
+function endingsFound(kind) {
+  let found = [];
+  try {
+    found = JSON.parse(localStorage.getItem(ENDINGS_KEY)) || [];
+  } catch {}
+  if (kind && !found.includes(kind)) found.push(kind);
+  try {
+    localStorage.setItem(ENDINGS_KEY, JSON.stringify(found));
+  } catch {}
+  return found;
+}
+function finale(kind) {
+  const arrive = "<p>At 11:46 Ms. Varga hurries back in, unclipping her lanyard, and finds your sticky note on the counter.</p>";
+  const placeWord = { FERRY: "the ferry landing", MILLS: "the mill bridge", DEPOT: "the depot", DAIRY: "the dairy bar" }[c.word];
+  const wrong = {
+    theo: "<p>“Theo?” She frowns. “Theo printed two pages about enzymes. He showed me.” She pulls up the copier’s log on her computer, scrolls, and stops. “This job came from something called LIBSRV01. That isn’t Theo’s Chromebook.”</p><p>The bell rings before either of you can work out what is. Theo comes back from the nurse to collect his backpack and looks very confused about why everyone is staring at him.</p>",
+    dale: "<p>“Mr. Dale?” She laughs. “Mr. Dale can barely print his own timesheet.” She calls him anyway. He says he rebooted the switch at 10:58, and then there’s a pause, and he says, “Oh. Oh, that old box.”</p><p>The bell rings before he gets there. By the time IT unplugs LIBSRV01 that afternoon, nobody has thought to ask what it was trying to print.</p>",
+    seniors: "<p>“The seniors?” She sighs. “It would be just like them.” She marches down to the student council room and gives a speech about wasting paper to six very confused seniors who haven’t printed anything since October.</p><p>The bell rings. The four held pages stay in the copier’s memory until someone clears the queue on Friday.</p>",
+  };
+  let text;
+  if (kind === "wrong") text = wrong[s.blamed] || wrong.seniors;
+  else {
+    const told =
+      "<p>She reads it twice. “A print job from 2006?” She looks at the copier, then at the shelving. “J. Moreno.” She sits down on the edge of the counter. “Jess. We were library aides here. We stopped talking the spring of junior year, and I never knew why she just… gave up on me.”</p>";
+    if (kind === "closed")
+      text =
+        told +
+        (s.items.includes("page6")
+          ? "<p>You keep page 6 in your folder. It doesn’t feel like yours to hand over, and it doesn’t feel like yours to keep either. At 11:50 the bell rings, and you walk out with it.</p>"
+          : "<p>The copier still holds four pages behind a PIN. Ms. Varga calls IT about the old server, and Mr. Dale unplugs it that afternoon. Whatever Jess wanted to say stays in the queue.</p>") +
+        "<p>Case closed. Mostly.</p>";
+    else
+      text =
+        told +
+        "<p>Then she turns over the page you left with your note. She reads it, and puts her hand over her mouth, and reads it again.</p><p>“She turned it down,” she says. “She waited at " +
+        placeWord +
+        " with two root beers, and I never came, because I never got this. And she thought I…” She laughs, and wipes her eyes with the back of her wrist. “Twenty years.”</p>" +
+        (s.seen.includes("secret:half")
+          ? "<p>She opens her drawer and takes out a mint tin, and from it the other half of the bracelet. She lays the two halves side by side on the counter. The thread is the same faded colours.</p>"
+          : "<p>She opens her drawer, takes something small out of a mint tin and closes her hand around it without showing you.</p>") +
+        "<p>When the bell rings, she’s typing <i>Jess Moreno</i> into her phone, and for once nobody in the media center notices the bell at all.</p>";
+  }
+  const index = endings.findIndex(([k]) => k === kind);
+  closing(kind, endings[index][1], arrive + text);
+}
+function begin(state) {
+  finish = false;
+  if (dialog.open) dialog.close();
+  toast("");
+  s = state;
+  c = makeCase(s.seed);
+  if (s.trayFull === undefined) s.trayFull = !s.items.includes("page1");
+  if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
+  refresh();
+  if (!s.elapsed && !s.seen.length) s.limit = (lesson ? lesson.minutes : pace) * 60;
+  lastMinute = -1;
+  $("#welcome").hidden = true;
+  $("#hud").hidden = false;
+  tick();
+  document.body.classList.remove("menu");
+  $("#audio").setAttribute("aria-pressed", String(startSound()));
+  room.apply(s, c);
+  $("#room").focus({ preventScroll: true });
+  $("#basics").classList.remove("fade");
+  clearTimeout(basicsTimer);
+  basicsTimer = setTimeout(() => $("#basics").classList.add("fade"), 6500);
+  save();
+  if (!s.seen.includes("intro")) {
+    learn("intro");
+    show(
+      "The ghost print job",
+      "<p>Research day, 4th period. At 11:02 the copier by the circulation desk woke up on its own and printed a couple of pages. Nobody thought much of it.</p><p>Ten minutes later Ms. Varga, the media specialist, picked up what was left in the tray, frowned at it, and then her phone rang: a sub emergency in the front office. She scribbled something on a sticky note, stuck it to the counter and pointed at you on her way out.</p><p>The bell is at 11:50.</p>",
+      "paper look",
+      "11:12 &nbsp;•&nbsp; Tuesday, December 15",
+    );
+    action("Begin", dismiss);
+  }
+}
+$("#notes").onclick = () => journal();
+$("#pause").onclick = () => pause();
+$("#audio").onclick = (e) => e.currentTarget.setAttribute("aria-pressed", String(toggleSound()));
+window.addEventListener("pagehide", save);
+document.addEventListener("visibilitychange", save);
+
+// ---- Menu and loading -----------------------------------------------------
+const brief = $("#brief");
+const go = $("#brief-go");
+const meter = brief.querySelector(".meter");
+const status = $("#brief-status");
+let ready = false,
+  failed = false,
+  returnFocus = null;
+const resume = saved && !saved.done;
+const startLabel = resume ? "Continue" : "Start 4th period";
+function startGame() {
+  if (!ready) return openBrief();
+  closeBrief(false);
+  begin(resume ? saved : newGame());
+}
+function openBrief() {
+  if (!brief.hidden) return;
+  returnFocus = document.activeElement;
+  brief.hidden = false;
+  (ready || failed ? go : $("#brief-close")).focus({ preventScroll: true });
+}
+function closeBrief(restore = true) {
+  if (brief.hidden) return;
+  brief.hidden = true;
+  if (restore) returnFocus?.focus?.({ preventScroll: true });
+}
+function progress(loaded, total) {
+  if (!total) {
+    meter.classList.add("busy");
+    status.textContent = "Turning on the lights… " + (loaded / 1048576).toFixed(1) + " MB";
+    return;
+  }
+  const done = Math.round((loaded / total) * 90);
+  meter.style.setProperty("--done", done + "%");
+  meter.setAttribute("aria-valuenow", String(done));
+  status.textContent =
+    loaded < total
+      ? "Turning on the lights… " + (loaded / 1048576).toFixed(1) + " of " + (total / 1048576).toFixed(1) + " MB"
+      : "Pushing in the chairs…";
+}
+brief.querySelector(".howto-slot").replaceWith(howto());
+go.textContent = startLabel;
+go.onclick = startGame;
+$("#brief-close").onclick = () => closeBrief();
+brief.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeBrief();
+  }
+});
+$("#guide").onclick = openBrief;
+enter.disabled = false;
+enter.textContent = startLabel;
+enter.onclick = startGame;
+function menu() {
+  const picker = $("#pace");
+  for (const m of paces) {
+    const b = document.createElement("button");
+    b.textContent = m ? m + " min" : "No bell";
+    b.setAttribute("aria-pressed", String(m === pace));
+    b.onclick = () => {
+      pace = m;
+      try {
+        localStorage.setItem("media-center-pace", String(pace));
+      } catch {}
+      for (const other of picker.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === b));
+    };
+    picker.append(b);
+  }
+  picker.parentElement.hidden = !!resume || !!lesson;
+  if (lesson) {
+    const note = document.createElement("p");
+    note.className = "lesson-note";
+    note.innerHTML =
+      "<b>" +
+      esc(lesson.title || "Your teacher’s lesson") +
+      "</b> · " +
+      lesson.questions.length +
+      " questions · " +
+      (quick() ? "Quick" : "Layered") +
+      " · " +
+      lesson.minutes +
+      " minutes until the bell";
+    picker.parentElement.after(note);
+  }
+}
+async function load() {
+  try {
+    room = await createView({ progress, interact, sound, toast, pause, journal, save, minutes });
+    window.media = { room, state: () => s, case: () => c, interact, begin };
+    ready = true;
+    meter.classList.remove("busy");
+    meter.style.setProperty("--done", "100%");
+    meter.setAttribute("aria-valuenow", "100");
+    status.textContent = "The media center is ready.";
+    go.disabled = false;
+    if (!brief.hidden) go.focus({ preventScroll: true });
+  } catch (error) {
+    console.error(error);
+    failed = true;
+    const message = "The media center couldn’t load. Use a browser with WebGL and make sure all the game files are available.";
+    $("#load").textContent = message;
+    status.textContent = message;
+    meter.classList.remove("busy");
+    for (const b of [enter, go]) {
+      b.textContent = "Try again";
+      b.disabled = false;
+      b.onclick = () => location.reload();
+    }
+  }
+}
+menu();
+load();

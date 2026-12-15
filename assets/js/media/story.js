@@ -1,0 +1,400 @@
+// The Ghost Print Job: everything the player reads.
+//
+// Each document is [title, html, style, eyebrow]. They take the seeded case
+// so the Chromebooks, the poem, the book and the password change from game
+// to game.
+import { THEO, poems, locals, SENT, PIN, beads } from "./case.js";
+
+export const esc = (text) =>
+  String(text).replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
+  );
+export const HERE = "Media Center &nbsp;•&nbsp; 4th period";
+const JOB = "scavenger_for_KV.doc";
+
+export const itemNames = {
+  page1: "Page 1 of the print job",
+  page2: "Page 2 (the poem)",
+  workorder: "Mr. Dale’s work order",
+  envelope: "Jess’s envelope",
+  bracelet: "Half a friendship bracelet",
+  pages: "Pages 3 to 5",
+  page6: "Page 6",
+};
+
+// Where Jess meant to meet, by the word in the poem.
+const places = {
+  FERRY: "the old ferry landing",
+  MILLS: "the mill bridge",
+  DEPOT: "our bench at the depot",
+  DAIRY: "the dairy bar",
+};
+
+// A printed page as the copier gives it: a header strip, then the words.
+function printed(n, body, cls = "") {
+  return (
+    '<div class="printout ' +
+    cls +
+    '"><p class="print-head"><span>' +
+    JOB +
+    "</span><span>jmoreno &nbsp;·&nbsp; page " +
+    n +
+    " of 6</span></p>" +
+    body +
+    "</div>"
+  );
+}
+
+// The friendship bracelet as a loop of beads.
+export function bracelet(c) {
+  const list = beads(c);
+  const n = list.length;
+  const r = 104;
+  const parts = list
+    .map((ch, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const x = 150 + r * Math.cos(a),
+        y = 138 + r * Math.sin(a);
+      const heart = ch === "♥";
+      const plain = ch === "•";
+      return (
+        '<g transform="translate(' +
+        x.toFixed(1) +
+        " " +
+        y.toFixed(1) +
+        ')"><circle r="' +
+        (plain ? 7 : 15) +
+        '" class="' +
+        (heart ? "heart" : plain ? "spacer" : "letter") +
+        '"/>' +
+        (plain ? "" : '<text dy="5.5">' + ch + "</text>") +
+        "</g>"
+      );
+    })
+    .join("");
+  return (
+    '<svg class="bracelet" viewBox="0 0 300 276" role="img" aria-label="A loop of beads: ' +
+    list.filter((ch) => ch !== "•").length +
+    ' lettered beads and a heart, with small plain beads between some of them. Read around the loop as the note says.">' +
+    '<circle cx="150" cy="138" r="104" class="thread"/>' +
+    parts +
+    "</svg>"
+  );
+}
+
+// The sign-out sheet on the Chromebook cart.
+function sheet(c) {
+  const rows = c.rows
+    .map(
+      (row) =>
+        "<tr><td>" +
+        esc(row.name) +
+        "</td><td>" +
+        row.period +
+        "</td><td>" +
+        String(row.slot).padStart(2, "0") +
+        "</td><td class=\"tag\">" +
+        row.tag +
+        "</td><td>" +
+        (row.back ? "✓" : row.note ? '<span class="pencil">' + esc(row.note) + "</span>" : "") +
+        "</td></tr>",
+    )
+    .join("");
+  return (
+    '<table class="loans signout"><caption>CHROMEBOOK CART B &nbsp;·&nbsp; SIGN OUT / SIGN IN &nbsp;·&nbsp; today</caption>' +
+    "<tr><th>Name</th><th>Pd</th><th>Slot</th><th>Asset tag</th><th>Back</th></tr>" +
+    rows +
+    "</table>"
+  );
+}
+
+export function documents(c, s) {
+  const [call, title, author] = c.book;
+  const place = places[c.word];
+  const docs = {
+    varga: [
+      "A sticky note on the counter",
+      '<div class="sticky"><p>Somebody is printing junk to the copier and I can’t stay to find out who. Sub emergency in the front office.</p><p>Theo was at the copier when it started, and now he’s at the nurse with his study room locked. IT was here this morning. And the seniors have that scavenger hunt going.</p><p>Can you figure out who’s doing it before the bell? Leave me a note right here. I’ll owe you one.</p><p class="sign">— Ms. V</p></div>' +
+        '<p class="aside">A name plate at the end of the counter reads <b>K. VARGA · Media Specialist</b>.</p>',
+      "paper",
+      "Circulation desk &nbsp;•&nbsp; 11:04",
+    ],
+    page1: [
+      "Page 1",
+      printed(
+        1,
+        "<p>K —</p><p>I know you’re not talking to me. That’s fine. You don’t have to talk to play.</p><p>You always beat me at these anyway. Six pages, one trail, and at the end there’s something I should have said three weeks ago.</p><p>Page 2 is your first clue. Don’t let anybody else grab it off the printer. (Looking at you, every sophomore in this library.)</p><p>Find it all before it stops being May.</p><p class=\"sign\">— J</p>",
+      ),
+      "paper",
+      "From the copier tray",
+    ],
+    page2: [
+      "Page 2",
+      printed(
+        2,
+        '<div class="poem">' +
+          poems[c.word].map((line) => "<p>" + esc(line) + "</p>").join("") +
+          "</div><p>Look the word up. I’ve left the next part in the book about it, on the shelf that never moves.</p><p class=\"sign\">— J</p>",
+      ) +
+        '<p class="pencil">A sticky note is stuck to it, in a hurried hand: “Ms. V, I think I grabbed this off the copier with my lab report by accident?? Not mine. Had to go to the nurse. — Theo”</p>',
+      "paper",
+      "On the table in Study Room A",
+    ],
+    slip: [
+      "A slip taped to the door",
+      '<div class="index-card"><p class="card-head">STUDY ROOM A &nbsp;·&nbsp; RESERVED</p><p>4th period, 10:58 – 11:50<br><b>' +
+        THEO +
+        "</b></p><p>Your door code is the <b>last four digits of the asset tag</b> on the Chromebook you signed out today.</p><p class=\"stamp\">MEDIA CENTER</p></div>" +
+        "<p>Through the glass you can see a backpack on a chair, an open Chromebook and a few papers on the table. The keypad’s light is red.</p>",
+      "paper",
+      "Study Room A",
+    ],
+    sheet: [
+      "The sign-out sheet",
+      "<p>A clipboard hung on the cart’s handle. Every Chromebook that leaves the cart gets a line, and a tick when it comes back.</p>" + sheet(c),
+      "paper wide",
+      "Chromebook cart",
+    ],
+    tag: [
+      "A tag on the cart’s lock",
+      '<div class="index-card"><p>A four-digit combination lock holds the doors shut. A paper tag is tied to it in Ms. Varga’s handwriting:</p><p class="pencil">“Combo = the slots still signed out this period, smallest first, two digits each. (So you have to check the sheet every time. You’re welcome. — KV)”</p></div>',
+      "paper",
+      "Chromebook cart",
+    ],
+    theo: [
+      "Theo’s Chromebook",
+      '<div class="screen"><p class="screen-head">Print jobs &nbsp;·&nbsp; ' +
+        c.theoTag +
+        '</p><table class="loans"><tr><th>Document</th><th>Printer</th><th>Pages</th><th>Sent</th></tr><tr><td>Bio lab report — Enzymes</td><td>MC-Copier</td><td>2</td><td>11:01 AM</td></tr><tr><td>APUSH notes wk 14</td><td>MC-Copier</td><td>1</td><td>Mon 9:12 AM</td></tr></table><p>That’s all. Theo sent two pages at 11:01, his lab report.</p></div>',
+      "paper",
+      "Study Room A",
+    ],
+    workorder: [
+      "A work order",
+      '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> K. Varga<br><b>Issue:</b> Chromebook cart B not charging (bottom row). Network jack behind the compact shelving dead.</p><p class="pencil">7:40 Replaced the cart’s power strip. Bottom row charging OK.<br>7:55 Traced the dead jack to the fixed range (900s), back corner. Found an old beige box on the bottom shelf, STILL POWERED. Label says LIBSRV01. Not on our inventory?! Didn’t touch it. Ask KV before unplugging anything that old.<br>10:58 Re-patched the jack, rebooted the media center switch. All ports up.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
+        "<p>It was lying on top of the Chromebooks, where he must have set it down.</p>",
+      "paper",
+      "Inside the Chromebook cart",
+    ],
+    envelope: [
+      "An envelope inside the book",
+      '<div class="letter"><p>K —</p><p>You found it. Of course you did.</p><p>Here’s my half of the bracelet. You’ve still got yours. I know you do.</p><p>The rest of the pages are waiting at the library printer. I sent them private so nobody but you would get them. The PIN is the day I sent this, month then day, two digits each.</p><p>If you’ve forgotten the day (you won’t), the library server remembers. Log in as me. We’re aides, you know my login. My password is what you called me in seventh grade: start after the heart and go the way a clock doesn’t.</p><p class="sign">— J</p></div>',
+      "paper",
+      "Inside " + esc(title),
+    ],
+    bracelet: [
+      "Half a friendship bracelet",
+      "<p>Embroidery thread, faded to pastel, with letter beads strung between little plain ones.</p>" + bracelet(c),
+      "paper",
+      "From Jess’s envelope",
+    ],
+    queue: [
+      "LIBSRV01 · Print queue",
+      '<div class="screen old"><p class="screen-head">LIB-COPIER on LIBSRV01 &nbsp;·&nbsp; Printer queue</p><table class="loans"><tr><th>Document</th><th>Owner</th><th>Pages</th><th>Submitted</th><th>Status</th></tr><tr><td>' +
+        JOB +
+        "</td><td>jmoreno</td><td>6</td><td>" +
+        SENT.month +
+        "/" +
+        SENT.day +
+        "/" +
+        SENT.year +
+        " " +
+        SENT.time +
+        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam reported 5/24/2006 3:14 PM. Job resumed 12/15 11:01 AM after the printer came back online.</p></div>" +
+        "<p>Twenty years. The job never finished: the old library printer jammed after two pages, then the server was left forgotten behind the shelving. When the switch rebooted this morning, it found a printer at its old address, the new copier, and carried on where it stopped.</p>",
+      "paper wide",
+      "On the server’s little monitor",
+    ],
+    pages: [
+      "Pages 3 to 5",
+      printed(
+        3,
+        "<p><b>Things you were right about (a list)</b></p><ol><li>The Dewey Decimal System is “basically a personality test.”</li><li>Mr. H. does have a nap chair in the workroom.</li><li>We should never have tried to laminate a grilled cheese.</li><li>I should have told you about the summer program myself, the day I found out. Not let you hear it from Mr. H.</li></ol>",
+      ) +
+        printed(
+          4,
+          "<p><b>What actually happened</b></p><p>I got the letter on a Tuesday. I was going to tell you at lunch, then you were so happy about your sister’s wedding, then it was Friday, then you knew, and you knew I hadn’t told you, and that was worse than the program part.</p>",
+        ) +
+        printed(5, "<p>(This page is just a drawing of us as the two cows on the dairy sign. You’re the one with the hat.)</p>", "drawing"),
+      "paper wide",
+      "Released from the copier",
+    ],
+    page6: [
+      "Page 6",
+      printed(
+        6,
+        "<p>K —</p><p>I turned it down. The program. Not for you. OK, a little for you. Mostly because three weeks of not being your friend were the worst three weeks I’ve had.</p><p>I’m sorry I didn’t tell you myself.</p><p>If you still want to, I’ll be at " +
+          place +
+          " on Saturday at 2, with two root beers. If you don’t come, I’ll understand. I’ll drink both and be sad about it.</p><p class=\"sign\">Your friend whatever happens,<br>Jess</p>",
+      ),
+      "paper",
+      "Released from the copier",
+    ],
+  };
+  return docs;
+}
+
+// The library catalog: everything the circulation computer knows about.
+export function catalog(c) {
+  const general = [
+    ["027.8 CUL", "The School Library Media Center", "Culver, Anne"],
+    ["153.4 KAH", "Thinking, Fast and Slow", "Kahneman, Daniel"],
+    ["306.85 COO", "The Way We Never Were", "Coontz, Stephanie"],
+    ["510 STE", "The Joy of x", "Strogatz, Steven"],
+    ["551.48 LAK", "Lakes and Rivers of the Upper Midwest", "Lindgren, Paul"],
+    ["572 ENZ", "Enzymes: A Practical Introduction", "Price, Nicholas"],
+    ["641.5 BAK", "Midwest Made", "Mitchell, Shauna"],
+    ["796.91 ICE", "Iceboats and Iceboating", "Ostrom, Carl"],
+    ["813.54 SAL", "The Catcher in the Rye", "Salinger, J. D."],
+    ["FIC HOL", "The Lighthouse at Gull Point", "Holloway, M. E."],
+    ["FIC LIN", "Paper Moons", "Lindqvist, Ada"],
+    ["FIC OKA", "Signal Fire", "Okafor, Daniel"],
+  ];
+  const nine = c.books.map(([call, title]) => {
+    const local = Object.values(locals).find(([k]) => k === call);
+    return [call, title, local ? local[2] : ""];
+  });
+  return [...general, ...nine].map(([call, title, author]) => {
+    const local = Object.entries(locals).find(([, [k]]) => k === call);
+    const n = parseFloat(call);
+    const where = n >= 900 && n < 1000 ? "Compact shelving &nbsp;·&nbsp; 900 – 999" : /^FIC/.test(call) ? "Fiction, by the west windows" : "Compact shelving";
+    return {
+      call,
+      title,
+      author,
+      subjects: local ? [local[0], "Local history"] : [],
+      where,
+    };
+  });
+}
+export function search(c, query) {
+  const q = query.trim().toUpperCase();
+  if (q.length < 3) return [];
+  return catalog(c).filter((b) => b.title.toUpperCase().includes(q) || b.subjects.some((x) => x.toUpperCase().includes(q)) || b.author.toUpperCase().includes(q));
+}
+
+// Things that are only worth a look. Many are red herrings; some point the way.
+export function looks(c, s) {
+  const word = c.word;
+  return {
+    copierShut: [
+      "The copier",
+      "<p>The big office copier. Its screen glows:</p><div class=\"screen\"><p class=\"screen-head\">Held job</p><p><b>" +
+        JOB +
+        "</b><br>from \\\\LIBSRV01 &nbsp;·&nbsp; owner jmoreno<br>2 pages printed &nbsp;·&nbsp; 4 pages held (private print)</p><p>Enter the 4-digit PIN to release.</p></div>",
+    ],
+    copierDone: ["The copier", "<p>The screen is back to its usual “Ready”. The held job is gone from the list.</p>"],
+    trayEmpty: ["The output tray", "<p>Empty now. The copier has nothing else to say.</p>"],
+    display: [
+      "The big display",
+      "<p>A wall-sized touch screen on a rolling stand. Ms. Varga’s slide is still up: <b>Research Day · Is it a good source?</b> Who made it? When? Why? Can you check it somewhere else?</p><p>Good questions for a print job too.</p>",
+    ],
+    "poster-0": ["A poster", "<p><i>The Lighthouse at Gull Point</i>, M. E. Holloway. A READ poster from the publisher, sun-faded on the left.</p>"],
+    "poster-1": ["A poster", "<p><i>Winter Count</i>, Joseph Red Cloud. Somebody has stuck a “Staff pick!” star on the frame.</p>"],
+    "poster-2": ["A poster", "<p><i>Paper Moons</i>, Ada Lindqvist. There are four copies on hold.</p>"],
+    "poster-3": ["A poster", "<p><i>The Long Field</i>, Teresa Oyelaran. The book club’s pick for January.</p>"],
+    "poster-4": ["A poster", "<p>A black-and-white print of the old school building, back when it had a bell tower. A brass plate reads 1924.</p>"],
+    "puzzle-table": [
+      "The puzzle table",
+      "<p>A thousand-piece jigsaw of a lighthouse, about two-thirds done. The sky is always the last part. A sign says “Add a piece, take a breath.”</p>",
+    ],
+    games: ["The game shelf", "<p>Chess sets, a dented Scrabble box, three decks of Uno held together with rubber bands and a Rubik’s cube that has been solved and scrambled ten thousand times.</p>"],
+    returns: ["The returns cart", "<p>Today’s returns waiting to be shelved: graphic novels, a driver’s ed manual and a cookbook with flour on the cover.</p>"],
+    "book-bin": ["The book drop", "<p>A grey bin on springs under the slot in the wall. It’s nearly empty. People return things on Fridays.</p>"],
+    "shelf-0": ["New books", "<p>The new-arrivals shelf, face-out: a robot novel, a memoir by a goalie and a book about octopuses.</p>"],
+    "shelf-1": ["Graphic novels", "<p>The most-borrowed shelf in the building. The spines are held on with tape.</p>"],
+    "shelf-2": [
+      "The low shelf by the column",
+      s.seen.includes("secret:yearbook")
+        ? "<p>The old yearbooks, back in their row.</p>"
+        : "<p>Old yearbooks, one for every year, the spines in school colours. The one for <b>2006</b> sticks out a little, as if someone pulled it recently.</p>",
+    ],
+    "shelf-fiction": ["Fiction", "<p>A tall bookcase of fiction, A to Z by author, by the west windows.</p>"],
+    flag: ["The flag", "<p>A classroom flag on a slanted pole by the windows.</p>"],
+    clock: ["The clock", "<p>A plain school clock over the game shelf. Its minute hand jumps forward every sixty seconds with a little clunk.</p>"],
+    window: ["The windows", "<p>Snow on the lawn and the bare trees by the road. The sky is the pale blue of the middle of December.</p>"],
+    doors: ["The hallway doors", "<p>Glass doors to the main hallway. Leaving now would mean Ms. Varga comes back to an empty library and no answer.</p>"],
+    "staff-door": ["The workroom door", "<p>STAFF ONLY. Locked. Through the narrow window: a laminator, a paper cutter and a mountain of boxes.</p>"],
+    "exit-sign": ["An exit sign", "<p>Green and humming.</p>"],
+    phone: ["The desk phone", "<p>A grey desk phone with a list of extensions taped beside it. The front office line has been dialled so many times its button is shiny.</p>"],
+    "chair-desk": ["Ms. Varga’s chair", "<p>A mesh office chair, pushed back in a hurry.</p>"],
+    "book-tub": ["A tub of holds", "<p>Books waiting for students, each with a paper slip: names and the date they came in.</p>"],
+    computerOff: ["The circulation computer", "<p>The library catalog is open on it.</p>"],
+    lights: ["The ceiling lights", "<p>Flat LED panels set into the ceiling grid, bright and even.</p>"],
+    column: ["A column", "<p>A square column wrapped in tile. A paper snowflake is taped to it at kid height.</p>"],
+    bin: ["Recycling", "<p>Mostly paper. One printed page on top is a calendar from 2019.</p>"],
+    tables: ["A training table", "<p>A white table on locking casters. Somebody has drawn a tiny dragon on the edge in pencil.</p>"],
+    chairs: ["A chair", "<p>A black mesh chair. They all spin. They’re not supposed to.</p>"],
+    stools: ["A stool", "<p>A red high-top stool at the puzzle table.</p>"],
+    cafe: ["A café table", "<p>A small round table by the windows. A water bottle ring is drying on the top.</p>"],
+    lectern: ["The front table", "<p>Ms. Varga’s laptop is plugged into the big display, open to the same slide.</p>"],
+    "study-b": [
+      "Study Room B",
+      "<p>The door stands open. A cork board on the back wall is covered in flyers: the book club, open mic night, and a bright yellow one:</p><div class=\"index-card\"><p class=\"card-head\">SENIOR SCAVENGER HUNT</p><p>Friday! Clues hidden all over school. First team to the finish gets front-row seats at graduation. — Student Council</p></div>",
+    ],
+    "study-a-open": ["Study Room A", "<p>The door stands open. Theo’s backpack, his Chromebook and his bio textbook are on the table.</p>"],
+    desk: ["The circulation desk", "<p>A long grey counter with a photo wall along its front: book club, the robotics team, a dog in a graduation cap. Ms. Varga’s note is stuck to the top.</p>"],
+    "study-a-table": ["Theo’s table", "<p>A bio textbook, a pencil case and a water bottle covered in stickers.</p>"],
+    backpack: ["Theo’s backpack", "<p>A green backpack hanging on a chair. You don’t go through someone’s backpack.</p>"],
+    whiteboard: [
+      "The whiteboard",
+      "<p>Book club notes from yesterday and, in a corner in blue marker, a list in Theo’s writing: <i>lab report → print → nurse 11:10</i>.</p>",
+    ],
+    "cart-shut": ["The Chromebook cart", "<p>A steel charging cart with thirty slots. Its doors are held shut by a four-digit combination lock.</p>"],
+    "cart-open": ["The Chromebook cart", "<p>Rows of Chromebooks, charging. A few slots are empty.</p>"],
+    "range-label": ["The shelving", "<p>Rolling shelves on rails, packed tight to save room. Turn the wheel on a range’s end to open an aisle next to it. Labels on the ends say what each range holds.</p>"],
+    "range-books": ["The shelves", "<p>Rows of nonfiction in call-number order.</p>"],
+    "range-fixed": ["The last range", "<p>The range at the back doesn’t have a wheel. It’s bolted to the floor: the shelf that never moves. Its label reads <b>900 – 999 · History · Geography</b>.</p>"],
+    drawerShut: ["Ms. Varga’s desk", "<p>A drawer pedestal under the counter. The top drawer isn’t locked.</p>"],
+  };
+}
+
+// The main thread in order, with three hints for each step.
+export function trail(c, s) {
+  const has = (id) => s.items.includes(id);
+  const seen = (id) => s.seen.includes(id);
+  const theo = c.rows.find((r) => r.name === THEO);
+  const [call] = c.book;
+  return [
+    ["varga", seen("varga"), "Ms. Varga left you a note before she ran out.", "Look on the circulation desk counter.", "Examine the yellow sticky note on the circulation desk."],
+    ["page1", has("page1"), "Start where the pages came out.", "The copier stands by the south wall, near the circulation desk.", "Examine the copier’s output tray and take the page."],
+    ["slip", seen("slip"), "Theo is gone and his study room is locked. Something is taped to its door.", "Study Room A is on the north side, to the left of the open one.", "Examine the door of Study Room A to read the slip."],
+    ["sheet", seen("sheet"), "The door code depends on the Chromebook Theo signed out.", "Chromebooks are signed out on a clipboard on their cart, by the east wall.", "Examine the clipboard on the Chromebook cart."],
+    ["study", s.studyOpen, "Use the sign-out sheet to work out Theo’s door code.", "Find Theo Bergstrom (not Teo Marsh) in 4th period. The code is the last four digits of his asset tag.", "Theo’s tag is " + theo.tag + ". Enter " + c.doorCode + " on Study Room A’s keypad."],
+    ["page2", has("page2"), "Theo’s things are on the table in Study Room A.", "Look at the papers by his Chromebook.", "Examine the papers on the table in Study Room A."],
+    ["cart", s.cartOpen, "The Chromebook cart’s lock has a tag on it.", "The tag says to use the slots still signed out this period, smallest first. Check the sheet.", "The 4th period slots without a tick are " + c.out.map((n) => String(n).padStart(2, "0")).join(" and ") + ". Set the cart’s lock to " + c.cartCode + "."],
+    ["workorder", seen("workorder"), "Something was left inside the Chromebook cart.", "Mr. Dale from IT worked on the cart this morning.", "Open the cart and read the work order on top."],
+    ["catalog", s.found, "Page 2 hides a word to look up.", "Read the first letter of each line of the poem. Search the catalog on the circulation computer for it.", "Search the catalog for " + c.word + ". The book is " + call + "."],
+    ["aisle", s.aisle === 5, "The book is in the 900s, on the rolling shelving by the east wall.", "Turn the wheel on a range to open the aisle just north of it. The 900s are on the range that doesn’t move.", "Turn the wheel on the range labelled 800 – 899 to open the aisle in front of the 900s."],
+    ["book", has("envelope"), "Find the book from the catalog on the shelf that never moves.", "Walk into the open aisle and examine the 900s, on the range at the back.", "Take out " + call + " from the 900s."],
+    ["server", s.serverIn, "Jess’s note says to log in to the library server as her.", "The server is the beige box low down on the 900s shelf, at the far end of the aisle. Read the bracelet from the bead after the heart, anticlockwise.", "Log in as jmoreno with the password " + c.nickname + "."],
+    ["copier", s.released, "The PIN for the held pages is the day Jess sent them.", "The server’s print queue shows when the job was submitted.", "Enter " + PIN + " on the copier."],
+    ["report", s.done, "You know who’s been printing. Tell Ms. Varga before the bell.", "Leave her an answer on her sticky note at the circulation desk.", "Examine Ms. Varga’s note on the counter and write your answer."],
+  ];
+}
+
+export const secretsList = [
+  ["yearbook", "The 2006 yearbook"],
+  ["flyer", "The flyer under the flyers"],
+  ["initials", "Initials under the counter"],
+  ["half", "The other half"],
+];
+
+// How the period ends.
+export const endings = [
+  ["twenty", "Twenty Years Late"],
+  ["closed", "Case Closed"],
+  ["wrong", "Wrong Number"],
+  ["bell", "The Bell"],
+];
+export const suspects = [
+  ["theo", "Theo Bergstrom"],
+  ["dale", "Mr. Dale from IT"],
+  ["seniors", "The seniors’ scavenger hunt"],
+  ["2006", "A print job from 2006, sent by J. Moreno"],
+];
+export function endingOf(s) {
+  if (s.blamed !== "2006") return "wrong";
+  return s.gave ? "twenty" : "closed";
+}

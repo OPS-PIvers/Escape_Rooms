@@ -63,6 +63,7 @@ Export and contact sheet:
 | `casts_shadow` | everything | letters and lids that move aside don't leave a dark patch |
 | `probes` | none | drawers are lit where they open to, not where they sit closed |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
+| `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
 
 ## Checking a refactor
 

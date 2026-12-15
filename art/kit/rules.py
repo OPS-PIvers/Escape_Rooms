@@ -16,6 +16,9 @@ class Rules:
     skipped = {"Glazing"}
     # Pieces split into 2.5 m zones for frustum culling.
     zoned = {"building"}
+    # The baker's stand-in for bounce light: None keeps Night Shift's warm
+    # and cool fill; a room may give (r, g, b, gain) instead.
+    fill = None
 
     def in_preview(self, obj, name, p):
         """Whether a part is drawn while moving on slow devices."""
