@@ -136,13 +136,19 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   try {
     if (localStorage.getItem("media-center-quality") === "sharp") mode = "sharp";
   } catch {}
-  let slow = 0,
-    fast = 0,
+  // Frame pacing: a smoothed frame time while walking decides the render
+  // budget. `ceiling` is the budget that last ran slow, so winning detail
+  // back never climbs to where it stuttered (no step down, step up loop).
+  let pace = 1 / 60,
+    paced = 0,
+    ceiling = Infinity,
+    size = "",
     settled = false,
     lastSubmit = 0,
     fence,
     small = false,
     previewUntil = 0,
+    stillFrom = 0,
     motionTime = 0;
   let s,
     player,
@@ -183,13 +189,18 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   function scale(next, force = false) {
     if (next === small && !force) return;
+    if (next !== small) model.preview(next);
     small = next;
     // A still view is always drawn at full detail; only walking steps down.
     const pixels = small ? 98400 : low ? 1100000 : settled ? fullBudget : budget;
-    const ratio = Math.max(devicePixelRatio, low || budget < fullBudget ? 1 : 1.42);
+    const ratio = Math.max(devicePixelRatio, low || pixels < fullBudget ? 1 : 1.42);
     const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    // Resizing the drawing buffer reallocates it (a visible hitch), so only
+    // do it when the size really changes.
+    const next2 = Math.floor(innerWidth * dpr) + "x" + Math.floor(innerHeight * dpr);
+    if (next2 === size) return;
+    size = next2;
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
-    model.preview(small);
   }
   const eyeTarget = () => W.EYE[W.posture(player)];
   function orient() {
@@ -475,21 +486,28 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!active() && !anim) return;
     const walking = active() && (updateMovement() || !!drag);
     const moving = walking || anim;
-    if (!software && mode === "smooth" && budget > floorBudget && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6) {
-      slow = 0;
-      fast = 0;
-      budget = Math.max(floorBudget, budget * 0.66);
+    if (walking && elapsed < 0.39) {
+      pace += (Math.min(elapsed, 0.1) - pace) * 0.12;
+      paced++;
+    }
+    if (!software && mode === "smooth" && budget > floorBudget && walking && pace > 0.029 && paced > 24) {
+      // Under about 35 frames a second while walking: draw fewer pixels.
+      ceiling = budget;
+      budget = Math.max(floorBudget, budget * 0.72);
+      paced = 0;
+      pace = 1 / 60;
       scale(small, true);
-    } else if (budget < fullBudget && walking && elapsed < 0.022 && ++fast > 40) {
+    } else if (budget < Math.min(fullBudget, ceiling * 0.85) && walking && pace < 0.0185 && paced > 120) {
       // Frames are quick again: win back detail a step at a time.
-      fast = slow = 0;
-      budget = Math.min(fullBudget, budget * 1.25);
+      budget = Math.min(fullBudget, ceiling * 0.85, budget * 1.2);
+      paced = 0;
       scale(small, true);
     }
     hud.classList.toggle("moving", !!(drag || bob > 0));
     if (moving) {
       dirty = true;
       previewUntil = performance.now() + 138;
+      stillFrom = performance.now() + 420;
     }
     if (fence) {
       const status = gl.clientWaitSync(fence, 0, 0);
@@ -497,10 +515,16 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       gl.deleteSync(fence);
       fence = null;
     }
-    const idle = now - lastSubmit > (low ? 1000 : 250);
+    // A still view that was drawn smaller while walking gets one sharp redraw.
+    if (!moving && !settled && now > stillFrom) dirty = true;
+    // Nothing in this room animates on its own, so a still view needs only
+    // an occasional refresh; dialogs and moves mark the view dirty.
+    const idle = now - lastSubmit > 1500;
     if (!dirty && !small && !idle) return;
     if (small && !dirty && now < previewUntil) return;
-    const rest = !moving && now > previewUntil;
+    // Wait a moment before sharpening a still view, so stop and go walking
+    // doesn't resize the buffer at every pause.
+    const rest = !moving && now > stillFrom;
     if (rest !== settled) {
       settled = rest;
       scale(small, true);
@@ -522,7 +546,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (next && next !== mode) {
       mode = next;
       budget = fullBudget;
-      slow = 0;
+      ceiling = Infinity;
+      paced = 0;
       try {
         localStorage.setItem("media-center-quality", mode);
       } catch {}
