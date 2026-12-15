@@ -111,7 +111,7 @@ const places = {
   "the classroom": [5.5, -3.8],
   "the puzzle table": [-2.0, -2.6],
   "inside the staff office": [-7.4, -4.4],
-  "the office desk chair": [-8.2, -5.0],
+  "the office desk chair": [-8.0, -4.7],
 };
 for (const [name, [x, z]] of Object.entries(places)) assert.ok(open(x, z), "can reach " + name);
 const shut = reach({ aisle: 0, doorA: 0 });

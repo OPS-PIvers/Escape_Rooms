@@ -44,13 +44,14 @@ X1 = MY_OFFICE[1]  # north partition face
 YF = Y1 + WALL  # inside face of the front wall
 YB = STUDY_Y  # back wall
 TOP = 0.74  # desk height
-D = 0.65  # worksurface depth
+D = 0.65  # depth of the run under the hutch
+DL = 0.6  # depth of the leg and the peninsula
 # The U: a run under the hutch along the north wall, a leg down the back
 # wall and a peninsula parallel to the window wall, with room between it
 # and the window for the guest chair and the door's swing.
-RUN = (X1 - D, X1, 7.2, YB)
-LEG = (4.75, X1 - D, YB - D, YB)
-PEN = (5.25, X1 - D, 7.2, 7.2 + D)
+RUN = (X1 - D, X1, 6.95, YB)
+LEG = (5.0, X1 - D, YB - DL, YB)
+PEN = (5.25, X1 - D, 6.95, 6.95 + DL)
 
 hutch_grey = material("Hutch grey", "c3c4c2", 0.38)
 tack = material("Grey tack fabric", "a7a9a8", 0.92, speckle=80)
@@ -64,6 +65,7 @@ teal = material("Teal bottle", "3f8f99", 0.35)
 liner = material("Bin liner", "cfd2d2", 0.35, coat=0.3)
 shade = material("Shade fabric", "e7e6e0", 0.8, speckle=40)
 plate = material("Switch plate", "f1f0ea", 0.35)
+keycap = material("Keycap", "2a2c30", 0.5)
 
 
 def top(x0, x1, y0, y1):
@@ -118,38 +120,46 @@ def hutch():
     y0, y1 = RUN[2] + 0.05, YB - 0.02
     mid = (y0 + y1) / 2
     w = (y1 - y0) / 2
+    # The bins sit high (tops near 2 m) and stand almost half a metre tall.
     for k in range(2):
         yc = y0 + w * (k + 0.5)
-        box(X1 - 0.19, yc, 1.56, 0.38, w - 0.01, 0.38, hutch_grey, 0.03)
-        box(X1 - 0.385, yc, 1.58, 0.02, w - 0.04, 0.3, hutch_grey, 0.01)
-        cyl(X1 - 0.397, yc, 1.48, 0.012, 0.01, chrome, rot=(0, pi / 2, 0))
-    with group((X1 - 0.398, y0 + w * 0.5 - 0.12, 1.6), rot=(0, 0, -pi / 2)):
+        box(X1 - 0.19, yc, 1.74, 0.38, w - 0.01, 0.48, hutch_grey, 0.03)
+        box(X1 - 0.385, yc, 1.76, 0.02, w - 0.04, 0.4, hutch_grey, 0.01)
+        cyl(X1 - 0.397, yc, 1.62, 0.012, 0.01, chrome, rot=(0, pi / 2, 0))
+    with group((X1 - 0.398, y0 + w * 1.5 - 0.1, 1.78), rot=(0, 0, -pi / 2)):
         plane((0, 0, 0), 0.2, 0.27, atlas, UV["schedule"])
     # Tack board and standards.
-    box(X1 - 0.012, mid, 1.1, 0.02, y1 - y0, 0.48, tack, 0.004)
+    box(X1 - 0.012, mid, 1.2, 0.02, y1 - y0, 0.58, tack, 0.004)
     for y in (y0 + 0.02, mid, y1 - 0.02):
-        box(X1 - 0.008, y, 1.1, 0.016, 0.025, 1.2, silver, 0.003)
+        box(X1 - 0.008, y, 1.25, 0.016, 0.025, 1.3, silver, 0.003)
     # Sticky notes and a photo pinned to the board.
     for k, (dy, dz, col) in enumerate(((0.3, 0.15, "f7e46a"), (0.42, 0.05, "f4f4ee"), (0.95, 0.12, "f7e46a"))):
-        box(X1 - 0.024, y0 + dy, 1.1 + dz, 0.002, 0.08, 0.08, material(f"Sticky {k}", col, 0.7), 0)
-    with group((X1 - 0.024, y0 + 0.62, 1.08), rot=(0, 0, -pi / 2)):
+        box(X1 - 0.024, y0 + dy, 1.2 + dz, 0.002, 0.08, 0.08, material(f"Sticky {k}", col, 0.7), 0)
+    with group((X1 - 0.024, y0 + 0.4, 1.18), rot=(0, 0, -pi / 2)):
         plane((0, 0, 0), 0.09, 0.13, atlas, print_uv(1))
 
 
 def desk_things():
     """Monitors, phone, keyboard and the clutter of a working desk."""
-    # Two monitors on a dual arm clamped to the back edge of the run.
-    with group((X1 - 0.08, 8.18, TOP), rot=(0, 0, -pi / 2)):
-        cyl(0, 0.0, 0.2, 0.018, 0.4, black_plastic)
-        for s in (-1, 1):
-            tube([(0, 0, 0.38), (s * 0.14, -0.1, 0.4), (s * 0.28, -0.18, 0.38)], 0.014, black_plastic)
+    # Two monitors on a dual arm: a pole clamped to the back edge of the
+    # run, a bar across behind the screens, the screens well forward of
+    # the wall with their outer edges turned in toward the chair.
+    with group((X1 - 0.06, 8.1, TOP), rot=(0, 0, -pi / 2)):
+        cyl(0, 0, 0.005, 0.05, 0.01, black_plastic)
+        cyl(0, 0, 0.17, 0.018, 0.34, black_plastic)
+        box(0, -0.1, 0.33, 0.04, 0.2, 0.03, black_plastic, 0.01)
+        box(0, -0.215, 0.33, 0.58, 0.03, 0.03, black_plastic, 0.01)
         with item("office-monitors"):
-            for s, a in ((-1, -0.12), (1, 0.12)):
-                with group((s * 0.29, -0.2, 0.38), rot=(0, 0, a)):
-                    monitor()
+            for s in (-1, 1):
+                with group((s * 0.3, -0.27, 0.37), rot=(0, 0, -s * 0.22)):
+                    monitor(0.6, 0.35)
     # Keyboard on a wrist rest, mouse on its pad.
-    with group((X1 - 0.42, 8.2, TOP), rot=(0, 0, -pi / 2)):
-        box(0, 0, 0.012, 0.44, 0.15, 0.022, black_plastic, 0.006)
+    with group((X1 - 0.5, 8.1, TOP), rot=(0, 0, -pi / 2)):
+        box(0, 0, 0.008, 0.44, 0.15, 0.014, black_plastic, 0.005)
+        # Key rows, and the gaps between them read as lines of keys.
+        for r in range(5):
+            for c0, c1 in ((-0.205, 0.105), (0.115, 0.205)):
+                box((c0 + c1) / 2, -0.055 + r * 0.027, 0.017, c1 - c0, 0.021, 0.006, keycap, 0.002)
         box(0, -0.1, 0.008, 0.44, 0.06, 0.016, rubber, 0.008)
         box(0.36, 0.0, 0.002, 0.22, 0.2, 0.004, rubber, 0.002)
         ball(0.36, 0.0, 0.016, 0.032, 0.055, 0.018, black_plastic)
@@ -160,9 +170,15 @@ def desk_things():
         box(0.02, -0.02, 0.064, 0.09, 0.002, 0.05, screen_dark, 0, rot=(0.3, 0, 0))
     # A chrome desk microphone on its stand.
     with group((X1 - 0.22, 7.86, TOP)):
-        cyl(0, 0, 0.005, 0.06, 0.01, black_plastic)
-        cyl(0, 0, 0.06, 0.008, 0.1, chrome)
-        ball(0, 0, 0.15, 0.04, 0.04, 0.06, chrome)
+        # A chrome USB mic in its yoke on a round base.
+        cyl(0, 0, 0.008, 0.06, 0.016, chrome)
+        cyl(0, 0, 0.04, 0.012, 0.05, chrome)
+        for sy in (-1, 1):
+            box(0, sy * 0.05, 0.1, 0.012, 0.01, 0.1, chrome, 0.003)
+        box(0, 0, 0.063, 0.012, 0.11, 0.012, chrome, 0.003)
+        cyl(0, 0, 0.15, 0.042, 0.11, chrome)
+        ball(0, 0, 0.205, 0.042, 0.042, 0.03, chrome)
+        ball(0, 0, 0.095, 0.042, 0.042, 0.02, chrome)
     # Closed laptops and a tablet.
     box(X1 - 0.35, 7.36, TOP + 0.01, 0.24, 0.3, 0.018, chromebook, 0.004)
     box(X1 - 0.33, 8.9, TOP + 0.008, 0.25, 0.33, 0.014, black_plastic, 0.004)
@@ -177,11 +193,11 @@ def desk_things():
             plane((0, -0.001, 0.1), 0.12, 0.16, atlas, print_uv(2 + k * 3))
     # Papers, a legal pad with a highlighter and a pen.
     with item("office-papers"):
-        for x, y, r, m in ((5.55, 7.45, 0.1, legal), (5.7, 7.9, -0.2, paper), (5.0, 8.95, 0.3, paper), (5.55, 8.75, -0.1, paper)):
+        for x, y, r, m in ((5.55, 7.3, 0.1, legal), (5.3, 9.0, 0.3, paper), (5.6, 8.85, -0.1, paper)):
             with group((x, y, TOP + 0.002), rot=(0, 0, r)):
                 box(0, 0, 0.003, 0.22, 0.3, 0.006 if m is legal else 0.002, m, 0)
-        cyl(5.52, 7.38, TOP + 0.015, 0.008, 0.12, highlighter, rot=(pi / 2, 0, 0.4))
-        cyl(5.62, 7.6, TOP + 0.01, 0.005, 0.14, black_plastic, rot=(pi / 2, 0, -0.3))
+        cyl(5.5, 7.22, TOP + 0.015, 0.008, 0.12, highlighter, rot=(pi / 2, 0, 0.4))
+        cyl(5.66, 7.42, TOP + 0.01, 0.005, 0.14, black_plastic, rot=(pi / 2, 0, -0.3))
 
 
 def desk():
@@ -268,17 +284,17 @@ def door_side():
 
 def build():
     desk()
-    with item("office-chair"), group((5.2, 8.25, 0), rot=(0, 0, pi / 2 - 0.35)):
+    with item("office-chair"), group((5.3, 8.1, 0), rot=(0, 0, pi / 2 - 0.3)):
         task_chair()
     from furniture import backpack, mesh_chair
 
-    with item("office-guest-chair"), group((5.55, 6.72, 0), rot=(0, 0, pi + 0.25)):
+    with item("office-guest-chair"), group((5.55, 6.55, 0), rot=(0, 0, pi + 0.2)):
         mesh_chair()
     with group((4.45, YB - 0.3, 0), rot=(0, 0, 0.4)):
         backpack("1d1d20")
     # The wastebasket by the peninsula, a clear liner over its rim.
     with item("office-bin"):
-        box(4.98, 7.55, 0.17, 0.26, 0.2, 0.34, black_plastic, 0.01)
-        box(4.98, 7.55, 0.33, 0.27, 0.21, 0.04, liner, 0.012)
+        box(5.0, 7.25, 0.17, 0.26, 0.2, 0.34, black_plastic, 0.01)
+        box(5.0, 7.25, 0.33, 0.27, 0.21, 0.04, liner, 0.012)
     walls()
     door_side()

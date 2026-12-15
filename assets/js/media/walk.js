@@ -78,10 +78,10 @@ function build() {
     BT(-5.6, 9.1, OFFICE.back, 9.45),
     // The office: its U-shaped desk (run, leg, peninsula), task chair,
     // guest chair, wastebasket and backpack.
-    BT(5.83, OFFICE.x1, 7.2, OFFICE.back, "office-desk"),
-    BT(4.75, 5.83, 8.65, OFFICE.back, "office-desk"),
-    BT(5.25, 5.83, 7.2, 7.85, "office-desk"),
-    BT(4.84, 5.12, 7.44, 7.66, "office-bin"),
+    BT(5.83, OFFICE.x1, 6.95, OFFICE.back, "office-desk"),
+    BT(5.0, 5.83, 8.7, OFFICE.back, "office-desk"),
+    BT(5.25, 5.83, 6.95, 7.55, "office-desk"),
+    BT(4.86, 5.14, 7.14, 7.36, "office-bin"),
     // The circulation desk, its drawer, the copier, the Chromebook cart,
     // the returns cart, the book bin, the pillar and the game shelf.
     BT(DESK_X - 0.07, DESK_X + 0.73, -1.95, 3.07, "desk"),
@@ -108,8 +108,8 @@ const round = [
   ...HIGHTOPS.flatMap(([x, y]) => [-0.45, 0.45].flatMap((dy) => [CP(x - 0.68, y + dy, 0.22), CP(x + 0.68, y + dy, 0.22)])),
   ...STUDY.flatMap((x) => [-0.5, 0.5].flatMap((dx) => [CT(x + dx, STUDY_CY - 0.7, 0.26), CT(x + dx, STUDY_CY + 0.7, 0.26)])),
   CT(DESK_X + 0.8, 0.4, 0.28),
-  CT(5.2, 8.25, 0.3),
-  CT(5.55, 6.72, 0.27),
+  CT(5.3, 8.1, 0.3),
+  CT(5.55, 6.55, 0.27),
   CT(4.45, 9.0, 0.17),
   CP(-0.35, 1.65, 0.2),
 ];
