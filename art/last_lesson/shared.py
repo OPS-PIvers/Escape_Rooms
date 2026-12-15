@@ -6,7 +6,7 @@ Material names choose the game shader's close-up detail family
 
 from layout import UV
 import studio
-from studio import material, timber
+from studio import box, material, timber
 
 # The kit's woods all multiply one walnut swatch (in linear colour), so pale
 # woods need large green and blue factors to lose the walnut's red.
@@ -17,8 +17,11 @@ beadboard = timber("Varnished beadboard", (2.1, 3.3, 3.2), 0.48, 0.16)
 # Golden quarter-sawn oak for the school's millwork and desks, warmer and
 # yellower than the kit's walnut-based oak.
 oak = timber("Golden oak", (2.5, 4.0, 4.2), 0.42, 0.2)
+# Rough sawn pine for the ladders, the attic and Mr Olsen's bench.
+pine = timber("Ladder pine", (2.6, 4.2, 4.0), 0.6, 0.1)
+rafter = timber("Attic rafters", (1.7, 2.5, 2.4), 0.85, 0.0)
 # Every box in these materials gets veneer UVs like the kit's woods.
-studio.woods.update({maple, floor_maple, beadboard, oak})
+studio.woods.update({maple, floor_maple, beadboard, oak, pine, rafter})
 plaster = material("Schoolroom plaster", "a7ad8f", 0.86, speckle=4, micro=45)
 cream = material("Cream plaster", "d9cdb0", 0.84, speckle=4, micro=45)
 slate = material("Chalk slate", "1d2a25", 0.78, speckle=6, micro=160)
@@ -29,3 +32,36 @@ radiator_paint = material("Silver radiator enamel", "9c9a93", 0.42, 0.62, speckl
 
 def map_uv():
     return UV["map"]
+
+
+# Common red brick, a few shades, and grey lime mortar.
+bricks = [material("Brick" + str(i), v, 0.86, speckle=20, micro=90) for i, v in enumerate(["6e3f30", "7b4a38", "5f372c", "86513c", "6a4134", "744234"])]
+mortar = material("Lime mortar plaster", "8d8576", 0.95, speckle=8, micro=60)
+COURSE = 0.116
+
+
+def courses(w, z0, z1):
+    """Running-bond bricks for a face w wide from z0 to z1: yields
+    (course, x0, x1, z) in the face's own frame, x from -w/2."""
+    j = 0
+    while z0 + (j + 1) * COURSE <= z1 + 0.02:
+        left, edge = -w / 2, -w / 2
+        while edge < w / 2 - 0.015:
+            length = min(w / 2 - edge, 0.279 if edge > left or j % 2 == 0 else 0.133)
+            yield j, edge, edge + length, z0 + j * COURSE + 0.058
+            edge += length
+        j += 1
+
+
+def brickwork(w, z0, z1, loose=None, colour=0):
+    """A brick face at y = 0 facing -Y. `loose(j, a, b)` may return an
+    item name for a brick the game moves; everything else stays put."""
+    for j, a, b, z in courses(w, z0, z1):
+        h = abs(hash((j, round(a, 3), colour))) % len(bricks)
+        name = loose(j, a, b) if loose else None
+        jitter = (((j * 7 + int(a * 100)) % 5) - 2) * 0.0015
+        if name:
+            with studio.item(name):
+                box((a + b) / 2, -0.012 + jitter, z, b - a - 0.008, 0.04, 0.106, bricks[h], 0.004)
+        else:
+            box((a + b) / 2, -0.012 + jitter, z, b - a - 0.008, 0.04, 0.106, bricks[h], 0.004)

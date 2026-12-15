@@ -4,8 +4,10 @@
 
 Writes art/last_lesson/materials.png (the room's art atlas, with the kit's
 walnut swatch kept in the same quadrant so `timber()` still works),
-art/last_lesson/snow.png (the schoolyard seen through the windows) and
-assets/lesson/map.webp (the pull-down map at reading size).
+assets/lesson/map.webp (the pull-down map at reading size) and the views out
+of the building, cropped from the paintings in views/: yard.webp (the east
+windows), oculus.webp, vent-east.webp, vent-west.webp, chute.webp and
+class1947.webp (the class photograph's close-up).
 
 land.png is the GLOBE 1 km land mask (NOAA, public domain) reduced to
 4096 x 2048, equirectangular, north up, 180 W on the left.
@@ -290,8 +292,8 @@ def bulletin(w, h):
         d.ellipse([px - 8, y + 6, px + 8, y + 22], fill=(190, 30, 30), outline=(90, 10, 10))
 
     card(40, 40, 460, 300, (242, 236, 218), "NOTICE", [
-        "Pine Hollow School will", "close for good on", "Friday, 15 February 1957.", "Demolition begins at dawn.",
-    ], tilt=-2)
+        "Pine Hollow School closes", "Friday, 15 February 1957.", "Demolition at dawn by", "Hollow County Wrecking Co.", "(foreman W. Pruitt)",
+    ], size=22, tilt=-2)
     card(530, 50, 440, 260, (236, 226, 160), "LOST & FOUND", [
         "One red mitten", "A harmonica", "Ask Mr. Gustafson",
     ], tilt=3)
@@ -299,7 +301,7 @@ def bulletin(w, h):
         "Saturday 7 June 1947", "Grange Hall, 2 o'clock", "Good luck, Ruth & Walter!",
     ], tilt=2)
     card(510, 350, 470, 320, (242, 236, 218), "CLASS OF '47", [
-        "Time capsule to be", "opened February 1957.", "Miss Avery knows where.", "(Don't bother asking her.)",
+        "Time capsule to be", "opened June 1957.", "Location: TOP SECRET!", "(Don't bother asking.)",
     ], tilt=-3)
     card(170, 700, 360, 260, (236, 214, 214), "BOOK FAIR", [
         "Return all library", "books before the", "last day!",
@@ -310,110 +312,24 @@ def bulletin(w, h):
     return base
 
 
-def schoolyard(w, h):
-    """A snowy night outside: moon, pines, fence and a far farmhouse light.
-    Seen through the windows with parallax, so it is drawn wide."""
-    rng = np.random.default_rng(21)
-    y = np.linspace(0, 1, h)[:, None]
-    top = np.array([10, 16, 34], np.float32)
-    low = np.array([44, 58, 86], np.float32)
-    sky = top + (low - top) * (y ** 1.6)[..., None]
-    sky = np.broadcast_to(sky, (h, w, 3)).copy()
-    # Moon glow.
-    mx, my = 0.68 * w, 0.2 * h
-    xx, yy = np.meshgrid(np.arange(w), np.arange(h))
-    dist = np.hypot(xx - mx, yy - my) / h
-    sky += (np.exp(-dist * 9) * 70)[..., None] * np.array([0.8, 0.86, 1.0])
-    stars = rng.random((h, w)) > 0.9993
-    sky[stars & (y[:, 0, None] < 0.55)] = 210
-    img = Image.fromarray(np.clip(sky, 0, 255).astype(np.uint8))
-    d = ImageDraw.Draw(img)
-    r = 0.035 * h
-    d.ellipse([mx - r, my - r, mx + r, my + r], fill=(236, 238, 226))
-    horizon = 0.62 * h
-    # Far hills and the treeline.
-    pts = [(0, h)]
-    for i in range(0, w + 1, 8):
-        pts.append((i, horizon - 18 - 22 * sin(i / w * 7.1) - 10 * sin(i / w * 23)))
-    pts.append((w, h))
-    d.polygon(pts, fill=(58, 70, 92))
-    draw = [d]
-    def pine(x, base, height, color):
-        d = draw[0]
-        d.rectangle([x - height * 0.03, base - height * 0.15, x + height * 0.03, base], fill=(30, 26, 30))
-        for k in range(6):
-            t = k / 6
-            wid = height * (0.36 - 0.05 * k)
-            yb = base - height * (0.1 + t * 0.8)
-            d.polygon([(x - wid, yb), (x + wid, yb), (x, yb - height * 0.32)], fill=color)
-            # Moonlit snow along each tier, heavier on the moon side.
-            d.polygon(
-                [(x - wid * 0.2, yb - height * 0.25), (x + wid * 0.95, yb - 1), (x + wid * 0.4, yb - 1)],
-                fill=(92, 104, 126),
-            )
-    pr = random.Random(22)
-    for i in range(110):
-        x = pr.uniform(0, w)
-        hgt = pr.uniform(0.06, 0.13) * h
-        pine(x, horizon - 4 + pr.uniform(-6, 8), hgt, (26, 40, 46))
-    # Snowfield.
-    field = np.asarray(img).astype(np.float32)
-    snow = np.array([150, 162, 186], np.float32)
-    ground = (y[:, 0] > horizon / h)
-    shade = 0.75 + 0.35 * (y[:, 0] - horizon / h) / (1 - horizon / h)
-    keep = field.sum(axis=2) < 150  # trees already drawn on the field
-    snowy = (snow * shade[:, None])[:, None, :] * np.ones((1, w, 1), np.float32)
-    drift = np.asarray(blotch(Image.new("RGB", (w, h), (128, 128, 128)), 0.5, 24, 120)).astype(np.float32) / 128
-    snowy *= 0.86 + 0.14 * drift
-    mask = ground[:, None] & ~keep
-    field[mask] = snowy[mask]
-    img = Image.fromarray(np.clip(field, 0, 255).astype(np.uint8))
-    d = ImageDraw.Draw(img)
-    draw[0] = d
-    for i in range(7):
-        x = pr.choice([pr.uniform(0, 0.38), pr.uniform(0.6, 1)]) * w
-        pine(x, horizon + pr.uniform(60, 140), pr.uniform(0.22, 0.32) * h, (22, 36, 40))
-    # Farmhouse with one lit window, far off.
-    fx, fy = 0.22 * w, horizon + 6
-    d.polygon([(fx - 40, fy), (fx + 40, fy), (fx + 40, fy - 40), (fx, fy - 70), (fx - 40, fy - 40)], fill=(30, 30, 38))
-    d.rectangle([fx - 12, fy - 32, fx + 2, fy - 18], fill=(255, 196, 110))
-    # A rail fence in the yard and the flagpole.
-    for i in range(0, w, 120):
-        d.rectangle([i, horizon + 70, i + 8, horizon + 150], fill=(40, 36, 40))
-    d.line([(0, horizon + 92), (w, horizon + 92)], fill=(48, 44, 48), width=6)
-    d.line([(0, horizon + 126), (w, horizon + 126)], fill=(48, 44, 48), width=6)
-    d.line([(0.47 * w, horizon + 140), (0.47 * w, horizon - 260)], fill=(70, 70, 80), width=7)
-    d.ellipse([0.47 * w - 9, horizon - 270, 0.47 * w + 9, horizon - 252], fill=(110, 110, 120))
-    img = img.filter(ImageFilter.GaussianBlur(1.8))
-    return grain(img, 0.02, 23)
+def view(name, box=None, size=None, scale=1.0):
+    """One of the paintings in views/, cropped to a window's shape.
+    box is (left, top, right, bottom) as fractions of the picture."""
+    img = Image.open(HERE / "views" / name).convert("RGB")
+    if box:
+        w, h = img.size
+        img = img.crop((round(box[0] * w), round(box[1] * h), round(box[2] * w), round(box[3] * h)))
+    if size:
+        img = img.resize(size, Image.LANCZOS)
+    if scale != 1.0:
+        img = Image.fromarray(np.clip(np.asarray(img).astype(np.float32) * scale, 0, 255).astype(np.uint8))
+    return img
 
 
 def wood_swatch(size):
     kit = Image.open(ROOT / "art/kit/materials.png").convert("RGB")
     w, h = kit.size
     return kit.crop((w // 2, h // 2, w, h)).resize((size, size), Image.LANCZOS)
-
-
-def class_photo(w, h):
-    """Class of '47 in three rows, sepia, faces left as soft ovals."""
-    img = Image.new("RGB", (w, h), (196, 172, 130))
-    d = ImageDraw.Draw(img)
-    rng = random.Random(30)
-    d.rectangle([0, 0, w, h * 0.55], fill=(150, 128, 98))
-    for row, (yy, n, scale) in enumerate([(0.36, 7, 1.0), (0.55, 7, 1.08), (0.76, 6, 1.18)]):
-        for i in range(n):
-            x = w * (0.1 + 0.8 * (i + (0.5 if n == 6 else 0)) / 6.6) + rng.uniform(-5, 5)
-            y = h * yy
-            s = 26 * scale
-            coat = rng.choice([(70, 54, 40), (92, 74, 54), (120, 96, 70), (60, 50, 44)])
-            d.rounded_rectangle([x - s * 1.1, y + s * 0.8, x + s * 1.1, y + s * 3.2], radius=12, fill=coat)
-            d.ellipse([x - s * 0.62, y - s * 0.8, x + s * 0.62, y + s * 0.85], fill=(214, 186, 146))
-            d.chord([x - s * 0.7, y - s * 0.95, x + s * 0.7, y + s * 0.4], 180, 360, fill=rng.choice([(60, 44, 30), (110, 80, 50), (40, 30, 24), (150, 120, 70)]))
-    d.rectangle([0, h * 0.9, w, h], fill=(236, 226, 200))
-    d.text((w / 2, h * 0.95), "Pine Hollow School  ·  Class of 1947  ·  Miss E. Avery", font=font("Serif-Italic", 26), fill=(60, 44, 30), anchor="mm")
-    img = img.filter(ImageFilter.GaussianBlur(2.2))
-    img = blotch(img, 0.2, 31, 40)
-    return grain(img, 0.05, 32)
 
 
 def spines(w, h):
@@ -469,15 +385,26 @@ def main():
     put("calendar", calendar(520, 560))
     put("honour", honour_roll(560, 900))
     put("bulletin", bulletin(1000, 1000))
-    put("photo", class_photo(1000, 1000))
+    # The class photograph on the west wall; the frame is 4:3, the atlas
+    # square is stretched back by the frame's shape.
+    put("photo", view("class1947.webp"))
     put("spines", spines(1024, 1024))
     # The kit's walnut stays in its quadrant (u .5-1, v 0-.5).
     atlas.paste(wood_swatch(size // 2), (size // 2, size // 2))
     atlas.save(HERE / "materials.png")
     atlas.save(out / "materials.webp", quality=92)
-    yard = schoolyard(2048, 1024)
-    yard.save(HERE / "snow.png")
-    yard.save(out / "snow.webp", quality=88)
+    # Views out of the building, drawn live in front of the baked set.
+    # East windows: three panes 2.0 by 2.6, a third of the painting each.
+    view("schoolyard.webp").save(out / "yard.webp", quality=86)
+    # The round window in the nook: the moon.
+    view("moonrise.webp", (0.05, 0.0, 0.3, 1.0), (512, 512)).save(out / "oculus.webp", quality=86)
+    # The attic vents: over the treetops east, the moonlit edge of the woods west.
+    view("treetops.webp", (0.0, 0.45, 1.0, 1.0), (512, 282)).save(out / "vent-east.webp", quality=86)
+    view("moonrise.webp", (0.7, 0.0, 0.95, 1.0), (512, 512)).save(out / "vent-west.webp", quality=86)
+    # The coal chute: drifts right up against the glass.
+    view("drifts.webp", (0.02, 0.0, 0.98, 1.0), (512, 266), 0.8).save(out / "chute.webp", quality=86)
+    # The class photograph at reading size, for its close-up.
+    view("class1947.webp").save(out / "class1947.webp", quality=86)
     print("painted", out)
 
 

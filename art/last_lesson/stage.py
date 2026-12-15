@@ -51,6 +51,20 @@ studio.fine.update(
         "ladder",
         "map",
         "chalk",
+        "trapdoor",
+        "padlock",
+        "hatch",
+        "attic-ladder",
+        "bricks-loose",
+        "boiler",
+        "records",
+        "gramophone",
+        "bench-olsen",
+        "scale",
+        "tackle",
+        "initials",
+        "star",
+        "dress-form",
     }
 )
 studio.fine_prefixes = ("drawer-", "radiator-")
@@ -60,14 +74,14 @@ class Lesson(Rules):
     # The teacher's banker's lamp glows with the lamp uniform.
     emissive = {"Emerald opaline": 5, "Lamp bulb": 6}
     switched = {"lamp"}
-    zoned = {"building", "nook"}
+    zoned = {"building", "nook", "cellar", "attic"}
 
     def casts_shadow(self, name):
         # Lids, the map sheet and the swinging pieces move during play.
-        return not (name.startswith("lid-") or name in {"map", "globe-top", "trunk-lid", "teacher-drawer"})
+        return not (name.startswith("lid-") or name in {"map", "globe-top", "trunk-lid", "teacher-drawer", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose"})
 
     def density(self, name):
-        return 52 if name in {"building", "nook"} else 61
+        return 52 if name in {"building", "nook", "cellar", "attic"} else 61
 
 
 RULES = Lesson()
@@ -77,6 +91,10 @@ def build(portable=True):
     studio.portable = portable
     import classroom
     import nook
+    import cellar
+    import attic
 
     classroom.build()
     nook.build()
+    cellar.build()
+    attic.build()

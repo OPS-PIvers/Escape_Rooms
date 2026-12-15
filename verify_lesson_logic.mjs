@@ -3,7 +3,8 @@
 //
 //   node verify_lesson_logic.mjs
 import assert from "node:assert";
-import { makeCase, newGame, places, pupils, sortKey } from "./assets/js/lesson/case.js";
+import { makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICK } from "./assets/js/lesson/case.js";
+import { slips, endingOf } from "./assets/js/lesson/story.js";
 import * as W from "./assets/js/lesson/walk.js";
 
 let checked = 0;
@@ -32,12 +33,52 @@ for (let seed = 1; seed <= 3000; seed++) {
   assert.strictEqual(new Set(c.cart).size, 8);
   for (const w of c.walter) assert.ok(c.cart.includes(w), "Walter's books are on the cart");
   for (const e of c.shelf) if (e.book !== undefined) assert.ok(!c.cart.includes(e.book));
+  // Part Two. The padlock tune uses only the letters on its wheels.
+  assert.ok(tunes.includes(c.tune) && /^[A-G]{4}$/.test(c.tune));
+  // Twelve record boxes, one of them 1947, all different.
+  assert.strictEqual(c.boxes.length, 12);
+  assert.strictEqual(new Set(c.boxes).size, 12);
+  assert.strictEqual(c.boxes.filter((y) => y === 1947).length, 1);
+  // Seven lettered bricks on different bricks; only the loose one has the
+  // letter the judge missed.
+  assert.strictEqual(c.bricks.length, 7);
+  assert.strictEqual(new Set(c.bricks.map((b) => b.slot.join())).size, 7);
+  assert.strictEqual(new Set(c.bricks.map((b) => b.letter)).size, 7);
+  const loose = c.bricks.filter((b) => b.loose);
+  assert.strictEqual(loose.length, 1);
+  assert.deepStrictEqual(loose[0].slot, LOOSE_BRICK);
+  assert.strictEqual(loose[0].letter, wrongLetter[c.word]);
+  assert.ok(c.bricks.filter((b) => c.word.includes(b.letter) && !b.loose).length >= 3, "decoys come from the word");
+  // One strand count lowers the capsule.
+  assert.strictEqual(strandsFor(c.load).length, 1);
   checked++;
 }
 const g = newGame(7);
 assert.strictEqual(g.seed, 7);
 assert.deepStrictEqual(g.items, []);
 console.log("cases:", checked, "seeds solvable");
+// Each misspelling has one letter too many or one in the wrong place, and
+// it is the letter the bricks ask for.
+for (const [word, slip] of Object.entries(slips)) {
+  const extra = slip.length === word.length + 1;
+  let i = 0;
+  while (word[i] === slip[i]) i++;
+  const letter = slip[i];
+  if (!extra) assert.strictEqual(slip.slice(i + 1), word.slice(i + 1), word + " differs by one letter");
+  else assert.ok(slip.slice(0, i) + slip.slice(i + 1) === word || slip.slice(0, i + 1) + slip.slice(i + 2) === word, word + " has one extra letter");
+  assert.strictEqual(wrongLetter[word], extra ? wrongLetter[word] : letter, word);
+  assert.ok(slip.includes(wrongLetter[word]));
+}
+assert.strictEqual(roman(1947), "MCMXLVII");
+assert.strictEqual(roman(1949), "MCMXLIX");
+// Endings: the first that fits.
+const night = (more) => ({ ...newGame(1), bricksOut: true, ...more });
+assert.strictEqual(endingOf(newGame(1)), "dawn");
+assert.strictEqual(endingOf(night({ items: ["scorecard", "photo"], trophyLeft: true })), "friends");
+assert.strictEqual(endingOf(night({ items: ["photo"], trophyLeft: true, burned: true })), "ashes");
+assert.strictEqual(endingOf(night({ sealed: true })), "sealed");
+assert.strictEqual(endingOf(night({ items: ["scorecard"] })), "truth");
+assert.strictEqual(endingOf(night({})), "dark");
 
 // Movement.
 const at = (x, z, feet = 0, yaw = 0) => ({ ...W.startPose(), x, z, feet, yaw });
@@ -81,22 +122,94 @@ assert.strictEqual(climber.feet, 0, "walked off the desk and landed");
 const teacher = at(1.0, -2.2, 0.2, 0);
 assert.strictEqual(W.mantleTarget(teacher)?.name, "teacher-desk");
 // The ladder goes up to the loft and back down.
+const climbAll = (p, way) => {
+  let out = null;
+  for (let i = 0; i < 400 && !out; i++) out = W.climbLadder(p, way === "up" ? 0.02 : -0.02);
+  return out;
+};
 const reader = at(-5.975, -1.3, 0, 0);
-assert.strictEqual(W.ladderTarget(reader), "up");
-reader.ladder = { at: 0 };
-let out;
-for (let i = 0; i < 100 && !out; i++) out = W.climbLadder(reader, 0.02);
-assert.strictEqual(out, "top");
+assert.deepStrictEqual(W.ladderTarget(reader, shut), { way: "up", id: "loft" });
+reader.ladder = { at: 0, id: "loft" };
+assert.strictEqual(climbAll(reader, "up"), "top");
 assert.strictEqual(reader.feet, W.LOFT.top);
 W.clampToWorld(reader, shut);
 assert.strictEqual(W.ground(reader, reader.feet), W.LOFT.top, "standing on the loft");
 reader.yaw = Math.PI; // facing back over the edge
 reader.x = -5.975;
 reader.z = -2.3;
-assert.strictEqual(W.ladderTarget(reader), "down");
-reader.ladder = { at: 1 };
-out = null;
-for (let i = 0; i < 100 && !out; i++) out = W.climbLadder(reader, -0.02);
-assert.strictEqual(out, "bottom");
+assert.deepStrictEqual(W.ladderTarget(reader, shut), { way: "down", id: "loft" });
+reader.ladder = { at: 1, id: "loft" };
+assert.strictEqual(climbAll(reader, "down"), "bottom");
 assert.strictEqual(reader.feet, 0);
-console.log("movement: walk, bookcase, crawl, climb and ladder all pass");
+
+// The trapdoor: shut, the platform is solid; open, a guard keeps you out of
+// the shaft and the rungs go down to the boiler room.
+const shaftEdge = at(-2.2, -2.5, 0.2, 0);
+assert.strictEqual(W.ladderTarget(shaftEdge, shut), null, "no way down while the trapdoor is shut");
+const trapOpen = { bookcase: 0, trapdoor: 1, hatch: 0 };
+const walker = at(-2.2, -2.5, 0.2, 0);
+for (let i = 0; i < 40; i++) {
+  W.walk(walker, 0, -0.03, trapOpen);
+  W.settle(walker, 0.016);
+}
+assert.ok(walker.z > -2.72 + 0.18 && walker.feet === 0.2, "the guard stops you walking into the shaft");
+assert.deepStrictEqual(W.ladderTarget(shaftEdge, trapOpen), { way: "down", id: "cellar" });
+shaftEdge.ladder = { at: 1, id: "cellar" };
+assert.strictEqual(climbAll(shaftEdge, "down"), "bottom");
+assert.strictEqual(shaftEdge.feet, W.CELLAR.floor);
+W.settle(shaftEdge, 0.016);
+assert.strictEqual(shaftEdge.feet, W.CELLAR.floor, "standing on the boiler room floor");
+assert.strictEqual(W.posture(shaftEdge), "stand");
+// Walk across the middle of the room to the records shelving.
+const across = at(-2.2, -2.2, W.CELLAR.floor, Math.PI / 2);
+for (let i = 0; i < 120; i++) {
+  W.walk(across, 0.03, 0, trapOpen);
+  W.settle(across, 0.016);
+}
+assert.ok(Math.abs(across.x - (0.2 - 0.19)) < 0.01 && across.feet === W.CELLAR.floor, "stopped by the records shelving");
+// And back up.
+const cellarFoot = at(-2.2, -2.75, W.CELLAR.floor, 0);
+assert.deepStrictEqual(W.ladderTarget(cellarFoot, trapOpen), { way: "up", id: "cellar" });
+cellarFoot.ladder = { at: 0, id: "cellar" };
+assert.strictEqual(climbAll(cellarFoot, "up"), "top");
+assert.strictEqual(cellarFoot.feet, 0.2);
+W.settle(cellarFoot, 0.016);
+assert.strictEqual(cellarFoot.feet, 0.2, "back on the platform");
+
+// The attic: the hatch opens, the ladder comes down and goes up.
+const hatchOpen = { bookcase: 0, trapdoor: 0, hatch: 1 };
+const underHatch = at(3.025, 2.3, 0, 0);
+assert.strictEqual(W.ladderTarget(underHatch, shut), null, "no ladder while the hatch is shut");
+assert.deepStrictEqual(W.ladderTarget(underHatch, hatchOpen), { way: "up", id: "attic" });
+underHatch.ladder = { at: 0, id: "attic" };
+assert.strictEqual(climbAll(underHatch, "up"), "top");
+assert.strictEqual(underHatch.feet, W.ATTIC.floor);
+W.clampToWorld(underHatch, hatchOpen);
+W.settle(underHatch, 0.016);
+assert.strictEqual(underHatch.feet, W.ATTIC.floor, "standing in the attic");
+assert.strictEqual(W.posture(underHatch), "stand", "room to stand on the walkway");
+// The open hatch is guarded.
+const brink = at(3.025, 0.1, W.ATTIC.floor, Math.PI);
+for (let i = 0; i < 30; i++) {
+  W.walk(brink, 0, 0.03, hatchOpen);
+  W.settle(brink, 0.016);
+}
+assert.ok(brink.z < 0.45 - 0.18 && brink.feet === W.ATTIC.floor, "the guard keeps you out of the hatch");
+assert.deepStrictEqual(W.ladderTarget(brink, hatchOpen), { way: "down", id: "attic" });
+// The eaves are too low even to crawl: walking north stops short of them.
+const eaves = at(0, 0, W.ATTIC.floor, 0);
+for (let i = 0; i < 200; i++) {
+  W.walk(eaves, 0, -0.03, hatchOpen);
+  W.settle(eaves, 0.016);
+}
+assert.strictEqual(W.posture(eaves), "crawl");
+assert.ok(eaves.z > -3.2 && eaves.z < -2.6, "the eaves stop you");
+// Crawl along to the chimney's south face.
+const chimney = at(-3.71, -0.3, W.ATTIC.floor, 0);
+for (let i = 0; i < 120; i++) {
+  W.walk(chimney, 0, -0.03, hatchOpen);
+  W.settle(chimney, 0.016);
+}
+assert.strictEqual(W.posture(chimney), "crawl");
+assert.ok(Math.abs(chimney.z - (-2.7 + 0.19)) < 0.02, "crawled up to the chimney");
+console.log("movement: walk, bookcase, crawl, climb, ladders, boiler room and attic all pass");

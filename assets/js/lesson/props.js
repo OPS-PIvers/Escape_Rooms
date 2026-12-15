@@ -3,7 +3,7 @@
 // on top of it in plain Three.js.
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, standard } from "../kit/craft.js";
-import { keepsakes } from "./case.js";
+import { keepsakes, roman } from "./case.js";
 
 const ink = (ctx, size, family = "Ink") => (ctx.font = size + "px " + family + ", 'Segoe Script', cursive");
 
@@ -200,22 +200,41 @@ export function props(scene, parts, pivots, c0) {
   group.add(hole);
 
   // --- Snow outside the windows ---------------------------------------
-  const yard = new T.TextureLoader().load("assets/lesson/snow.webp");
-  yard.colorSpace = T.SRGBColorSpace;
+  const loader = new T.TextureLoader();
+  const picture = (file) => {
+    const t = loader.load("assets/lesson/" + file);
+    t.colorSpace = T.SRGBColorSpace;
+    return t;
+  };
+  const yard = picture("yard.webp");
   [-2.3, 0, 2.3].forEach((z, i) => {
     const t = yard.clone();
     t.repeat.set(1 / 3, 1);
     t.offset.set(i / 3, 0);
     t.needsUpdate = true;
-    const pane = named(new T.Mesh(new T.PlaneGeometry(1.32, 2.2), new T.MeshBasicMaterial({ map: t, toneMapped: false })), "window");
-    pane.position.set(4.36, 1.97, z);
+    const pane = named(new T.Mesh(new T.PlaneGeometry(2.0, 2.6), new T.MeshBasicMaterial({ map: t, toneMapped: false })), "window");
+    pane.position.set(4.2, 1.97, z);
     pane.rotation.y = -Math.PI / 2;
     group.add(pane);
   });
+  // Views through the other openings, painted, drawn over the baked glow.
+  const view = (file, geo, at, yaw, name) => {
+    const m = named(new T.Mesh(geo, new T.MeshBasicMaterial({ map: picture(file), toneMapped: false })), name);
+    m.position.set(...at);
+    m.rotation.y = yaw;
+    group.add(m);
+  };
+  // The nook's round window, behind its glazing bars.
+  view("oculus.webp", new T.CircleGeometry(0.3, 48), [-7.165, 2.9, -0.9], Math.PI / 2, "oculus");
+  // The attic's gable vents, behind their louvres.
+  view("vent-east.webp", new T.CircleGeometry(0.25, 48), [3.994, 4.95, 0], -Math.PI / 2, "vent-east");
+  view("vent-west.webp", new T.CircleGeometry(0.25, 48), [-3.994, 4.95, 0], Math.PI / 2, "vent-west");
+  // The coal chute window in the boiler room.
+  view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-3.958, -0.65, -1.0], Math.PI / 2, "chute");
   const flakes = 700;
   const seeds = new Float32Array(flakes * 3);
   for (let i = 0; i < flakes; i++) {
-    seeds[i * 3] = 4.3 + Math.random() * 0.06;
+    seeds[i * 3] = 4.12 + Math.random() * 0.06;
     seeds[i * 3 + 1] = Math.random();
     seeds[i * 3 + 2] = -3 + Math.random() * 6;
   }
@@ -355,6 +374,117 @@ export function props(scene, parts, pivots, c0) {
   torch.rotation.x = 0.3;
   group.add(key, card, diary, torch);
 
+  // --- Part Two: records labels, brick letters, capsule, trophy --------
+  // Record boxes on the cellar shelving (cellar.py BOX_Z, BOX_Y): labels on
+  // their west faces.
+  const BOX_Z = [-0.98, -1.48, -1.98, -2.48],
+    BOX_Y = [2.73, 2.15, 1.57];
+  const labels = [];
+  for (let row = 0; row < 4; row++)
+    for (let col = 0; col < 3; col++) {
+      const label = named(new T.Mesh(new T.PlaneGeometry(0.2, 0.075), new T.MeshStandardMaterial({ roughness: 0.85 })), "records");
+      label.position.set(0.267, BOX_Z[row] + 0.185, -BOX_Y[col]);
+      label.rotation.y = -Math.PI / 2;
+      group.add(label);
+      labels.push(label);
+    }
+  // Letters scratched into the chimney's south face in the attic
+  // (attic.py: face centre x -3.71, front at y 2.664, courses from 3.86).
+  const brickGroup = new T.Group();
+  group.add(brickGroup);
+  // The capsule: a green tin box.
+  const capsuleSides = standard("#2f4a36", 0.45, 0.5);
+  const capsuleFront = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.4 });
+  const capsule = named(new T.Mesh(new T.BoxGeometry(0.3, 0.24, 0.4), [capsuleSides, capsuleSides, capsuleSides, capsuleSides, capsuleFront, capsuleSides]), "capsule");
+  const rope = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 6), standard("#a48a5c", 0, 0.9));
+  rope.raycast = () => {};
+  // The trophy: a small silver cup on a black base.
+  const cup = new T.LatheGeometry(
+    [
+      [0, 0],
+      [0.035, 0],
+      [0.035, 0.018],
+      [0.012, 0.03],
+      [0.008, 0.07],
+      [0.03, 0.09],
+      [0.042, 0.15],
+      [0.036, 0.152],
+      [0.026, 0.095],
+      [0, 0.09],
+    ].map(([x, y]) => new T.Vector2(x, y)),
+    24,
+  );
+  const trophy = named(new T.Mesh(cup, standard("#d8d8d2", 0.95, 0.22)), "trophy");
+  group.add(capsule, rope, trophy);
+  function fillPartTwo(c) {
+    c.boxes.forEach((year, i) => {
+      const m = labels[i].material;
+      m.map?.dispose();
+      m.map = canvasMap(200, 75, (ctx, w, h) => {
+        ctx.fillStyle = "#e9dfc6";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#8b7a5a";
+        ctx.strokeRect(3, 3, w - 6, h - 6);
+        ctx.fillStyle = "#1e1a16";
+        ctx.font = "bold 30px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(roman(year), w / 2, h / 2 + 2);
+      });
+      m.needsUpdate = true;
+    });
+    for (const m of [...brickGroup.children]) (m.parent.remove(m), m.material.map?.dispose());
+    for (const m of [...(parts["bricks-loose"].userData.letters || [])]) m.parent?.remove(m);
+    parts["bricks-loose"].userData.letters = [];
+    for (const b of c.bricks) {
+      const [j, x] = b.slot;
+      const mark = named(
+        new T.Mesh(
+          new T.PlaneGeometry(0.2, 0.09),
+          new T.MeshStandardMaterial({
+            transparent: true,
+            depthWrite: false,
+            roughness: 0.9,
+            map: canvasMap(200, 90, (ctx, w, h) => {
+              ctx.strokeStyle = "rgba(226,200,170,0.85)";
+              ctx.lineWidth = 4;
+              ctx.lineCap = "round";
+              ctx.font = "bold 62px Georgia, serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.strokeText(b.letter, w / 2, h / 2 + 3);
+              ctx.strokeStyle = "rgba(40,20,14,0.6)";
+              ctx.lineWidth = 1.5;
+              ctx.strokeText(b.letter, w / 2 + 1.5, h / 2 + 4.5);
+            }),
+          }),
+        ),
+        "bricks-loose",
+      );
+      mark.position.set(-3.71 + x, 3.86 + j * 0.116 + 0.058, -2.662);
+      if (b.loose) {
+        parts["bricks-loose"].add(mark);
+        parts["bricks-loose"].userData.letters.push(mark);
+      } else brickGroup.add(mark);
+    }
+    capsuleFront.map?.dispose();
+    capsuleFront.map = canvasMap(150, 120, (ctx, w, h) => {
+      ctx.fillStyle = "#2f4a36";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(236,226,196,0.92)";
+      ctx.textAlign = "center";
+      ctx.font = "bold 17px 'Courier New', monospace";
+      ctx.fillText("CLASS OF 1947", w / 2, 40);
+      ctx.font = "bold 12px 'Courier New', monospace";
+      ctx.fillText("OPEN JUNE 1957", w / 2, 62);
+      ctx.fillText("WT. " + c.load[0] + " LB", w / 2, 92);
+    });
+    capsuleFront.needsUpdate = true;
+    const k = c.deskOf(1);
+    const lid = deskThings.find((d) => d.k === k).centre;
+    trophy.position.set(lid.x + 0.15, 0.73, lid.z - 0.16);
+  }
+
   function update(s, pose, t, minutes) {
     snowMat.uniforms.time.value = t;
     // Hands: minutes since noon decide both.
@@ -372,9 +502,24 @@ export function props(scene, parts, pivots, c0) {
     diary.visible = pose.trunk > 0.3 && !s.items.includes("diary");
     torch.visible = !s.items.includes("torch");
     photo.visible = !s.items.includes("photo");
+    trophy.visible = !!s.trophyLeft;
+    if (s.capsuleDown) {
+      capsule.position.set(3.52, 0.12, 1.0);
+      capsule.rotation.y = 0.35;
+      const top = new T.Vector3(3.025, 4.97, 0.9),
+        bottom = new T.Vector3(3.52, 0.24, 1.0);
+      rope.position.copy(top).add(bottom).multiplyScalar(0.5);
+      rope.scale.y = top.distanceTo(bottom);
+      rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), top.sub(bottom).normalize());
+    } else {
+      capsule.position.set(-3.655, 4.15, -2.93);
+      capsule.rotation.y = 0;
+    }
+    rope.visible = !!s.capsuleDown;
+    capsule.visible = !!(s.bricksOut || s.capsuleDown);
   }
   function ghostLight(on) {
     ghostMat.opacity = on;
   }
-  return { update, fillDesks, fillLibrary, placeBooks, ghostLight, board };
+  return { update, fillDesks, fillLibrary, placeBooks, fillPartTwo, ghostLight, board };
 }

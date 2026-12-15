@@ -1,7 +1,7 @@
 // The Last Lesson: game state, puzzles and the page around the room.
 import { createView } from "./view.js";
-import { makeCase, newGame, readGame, saveGame, deskLabel } from "./case.js";
-import { documents, catalogue, keepsake, looks, trail, secretsList, itemNames, esc } from "./story.js";
+import { makeCase, newGame, readGame, saveGame, deskLabel, roman, strandsFor, DROP, HOLD } from "./case.js";
+import { documents, catalogue, keepsake, looks, trail, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
 import { sound, toggleSound, startSound, NOTES } from "./sound.js";
 
 const $ = (s) => document.querySelector(s);
@@ -55,6 +55,10 @@ dialog.addEventListener("close", () => {
 });
 function learn(id) {
   if (!s.seen.includes(id)) s.seen.push(id);
+  save();
+}
+function drop(id) {
+  s.items = s.items.filter((k) => k !== id);
   save();
 }
 function take(id, quiet = false) {
@@ -142,7 +146,7 @@ function globe() {
   };
   show(
     "The old globe",
-    '<p>A schoolroom globe on an oak stand. Two brass rings circle it, each stamped in tens of degrees, and a small catch sits on the Equator. Something rattles inside when you nudge it.</p><div class="dials"><div class="dial"><span>Latitude ring</span><div class="turn"><button data-d="lat:-10" aria-label="Turn south">◀</button><b id="lat" aria-live="polite"></b><button data-d="lat:10" aria-label="Turn north">▶</button></div></div><div class="dial"><span>Longitude ring</span><div class="turn"><button data-d="lon:-10" aria-label="Turn west">◀</button><b id="lon" aria-live="polite"></b><button data-d="lon:10" aria-label="Turn east">▶</button></div></div></div>',
+    '<p>A schoolroom globe on an oak stand. Two brass rings circle it, each stamped in tens of degrees, and a small catch sits on the Equator. Something rattles inside when you nudge it.</p><div class="dials"><div class="ring"><span>Latitude ring</span><div class="turn"><button data-d="lat:-10" aria-label="Turn south">◀</button><b id="lat" aria-live="polite"></b><button data-d="lat:10" aria-label="Turn north">▶</button></div></div><div class="ring"><span>Longitude ring</span><div class="turn"><button data-d="lon:-10" aria-label="Turn west">◀</button><b id="lon" aria-live="polite"></b><button data-d="lon:10" aria-label="Turn east">▶</button></div></div></div>',
     "puzzle globe-dialog",
     "Room 4",
   );
@@ -365,6 +369,320 @@ function piano() {
   action("Close the lid", dismiss);
 }
 
+// ---- Part Two ------------------------------------------------------------
+// Mr Olsen's padlock: four letter wheels, A to G.
+const LETTERS = "ABCDEFG";
+const STAFF_NOTE = { E: "E4", F: "F4", G: "G4", A: "A4", B: "B4", C: "C5", D: "D5" };
+function hum() {
+  c.tune.split("").forEach((ch, i) => setTimeout(() => sound("piano", NOTES[STAFF_NOTE[ch]]), i * 420));
+}
+function bench() {
+  read("olsen");
+  action("Play it on the piano", hum);
+}
+function padlock() {
+  if (s.trapOpen) return look("trapdoor");
+  if (!Array.isArray(s.lock) || s.lock.length !== 4) s.lock = [0, 0, 0, 0];
+  refresh();
+  learn("tag");
+  show(
+    "Mr Olsen’s padlock",
+    '<p>A heavy padlock through a hasp on the trapdoor, with four brass wheels, each stamped A to G. A luggage tag hangs from the shackle: <span class="pencil">“For Mr Olsen, who forgets numbers but never a tune. It’s in the bench. E.A.”</span></p><div class="dials lock">' +
+      [0, 1, 2, 3]
+        .map(
+          (i) =>
+            '<div class="ring"><span>Wheel ' +
+            (i + 1) +
+            '</span><div class="turn"><button data-w="' +
+            i +
+            ':1" aria-label="Wheel ' +
+            (i + 1) +
+            ' on">▲</button><b id="w' +
+            i +
+            '" aria-live="polite"></b><button data-w="' +
+            i +
+            ':-1" aria-label="Wheel ' +
+            (i + 1) +
+            ' back">▼</button></div></div>',
+        )
+        .join("") +
+      "</div>",
+    "puzzle padlock",
+    "The trapdoor",
+  );
+  const paint = () => s.lock.forEach((v, i) => ($("#w" + i).textContent = LETTERS[v]));
+  for (const b of article.querySelectorAll("[data-w]"))
+    b.onclick = () => {
+      const [i, by] = b.dataset.w.split(":").map(Number);
+      s.lock[i] = (s.lock[i] + by + 7) % 7;
+      sound("globe");
+      paint();
+      save();
+    };
+  paint();
+  pin("tag");
+  action("Pull the shackle", () => {
+    if (s.lock.map((v) => LETTERS[v]).join("") === c.tune) {
+      s.trapOpen = true;
+      sound("open");
+      sound("trapdoor");
+      save();
+      show(
+        "Clack.",
+        "<p>The shackle springs open. You lift the padlock off the hasp and heave the trapdoor up against the wall. Warm air rises out of the dark, smelling of coal smoke, and iron rungs go down into it.</p>",
+        "paper look",
+        "The trapdoor",
+      );
+      action("Done", dismiss);
+    } else {
+      sound("locked");
+      toast("The shackle won’t give.");
+    }
+  });
+  action("Leave it", dismiss);
+}
+
+// The records shelving: twelve boxes, a year each, in Roman numerals.
+function records(at) {
+  if (!at.torch) {
+    toast("Too dark to read the labels. You need a light.");
+    return;
+  }
+  show(
+    "School records",
+    "<p>Steel shelves of cardboard boxes, one for every school year, each with a paper label. Mr Olsen wrote the years in Roman numerals, the way they’re carved over the school door.</p>" +
+      '<div class="boxes" role="group" aria-label="Record boxes, as they sit on the shelves"></div>' +
+      '<p class="aside">M = 1000 · D = 500 · C = 100 · L = 50 · X = 10 · V = 5 · I = 1. A smaller numeral before a bigger one is taken away: IX = 9, XL = 40, CM = 900.</p>',
+    "puzzle records",
+    "The boiler room",
+  );
+  const grid = article.querySelector(".boxes");
+  c.boxes.forEach((year, i) => {
+    const b = document.createElement("button");
+    b.textContent = roman(year);
+    b.onclick = () => openBox(i);
+    grid.append(b);
+  });
+  action("Step back", dismiss);
+}
+const scorecardHere = () => !s.items.includes("scorecard") && !s.sealed && !s.burned;
+function openBox(i) {
+  sound("drawer");
+  if (c.boxes[i] !== 1947) {
+    show(
+      "Box " + roman(c.boxes[i]),
+      "<p>Attendance books, report cards and a bundle of permission slips held with a rusty clip. Nothing that doesn’t belong here.</p>",
+      "paper look",
+      "The boiler room",
+    );
+    action("Other boxes", () => records({ torch: true }));
+    return action("Done", dismiss);
+  }
+  const first = !s.boxOpen;
+  s.boxOpen = true;
+  if (first) {
+    take("trophy", true);
+    take("clue", true);
+  }
+  save();
+  show(
+    "Box " + roman(1947),
+    (first
+      ? "<p>Under the register books for 1947 is something wrapped in a flour sack: a small silver cup engraved <b>HOLLOW COUNTY SPELLING CHAMPION 1947</b>. Tucked inside it is an envelope, and a folded card with the county seal.</p>"
+      : "<p>The box for 1947, with the flour sack folded inside.</p>") +
+      (scorecardHere() ? "<p>The judge’s scorecard is still in the box.</p>" : ""),
+    "paper look",
+    "The boiler room",
+  );
+  action("Read Ruth’s envelope", () => read("clue", ["Back to the box", () => openBox(i)]));
+  if (scorecardHere())
+    action("Read the scorecard", () => {
+      read("scorecard", ["Back to the box", () => openBox(i)]);
+      action("Keep the scorecard", () => {
+        take("scorecard");
+        openBox(i);
+      });
+    });
+  action("Done", dismiss);
+}
+
+function boiler() {
+  look("boiler");
+  if (s.items.includes("scorecard"))
+    action("Burn the scorecard", () => {
+      show(
+        "Burn it?",
+        "<p>Nobody would ever know what Ruth did. Walter would never know either.</p>",
+        "paper look",
+        "The boiler room",
+      );
+      action("Burn it", () => {
+        drop("scorecard");
+        s.burned = true;
+        save();
+        sound("fire");
+        show("The firebox", "<p>You open the firebox door and drop the card on the coals. It curls, flares yellow and is gone.</p>", "paper look", "The boiler room");
+        action("Done", dismiss);
+      });
+      action("Keep it", dismiss);
+    });
+}
+
+function gramophone() {
+  sound("gramophone");
+  const first = !s.seen.includes("record");
+  learn("record");
+  if (first) secret("record");
+  show(
+    "A gramophone",
+    "<p>A wind-up gramophone on a crate, with a 78 already on the turntable. The label is handwritten: <b>Grade 7, June 1947</b>. You wind the crank and set the needle down.</p><p>Through the hiss, sixteen children sing “Auld Lang Syne”, mostly in tune. At the end a girl says, close to the microphone: <i>“This is Ruth. Walter is the best speller in the county, whatever the judge says.”</i> Then giggling, and the needle runs off the end.</p>",
+    "paper look",
+    "The boiler room",
+  );
+  pin("look:gramophone");
+  action("Done", dismiss);
+}
+
+function hatch(at) {
+  if (s.hatchOpen) return look("hatch");
+  if (!s.items.includes("pole")) return look("hatch");
+  s.hatchOpen = true;
+  sound("hatch");
+  save();
+  toast("You hook the ring with the pole and pull. The hatch swings up and a ladder slides down.");
+}
+
+function bricks(at) {
+  if (s.bricksOut) return capsule();
+  if (!at.torch) {
+    toast("It’s pitch dark down here by the chimney. You need a light.");
+    return;
+  }
+  learn("bricks");
+  const order = c.bricks.slice().sort((a, b) => b.slot[0] - a.slot[0] || a.slot[1] - b.slot[1]);
+  show(
+    "Scratched bricks",
+    "<p>Lying flat by the chimney, your light picks out letters scratched into seven of the bricks, as if a whole class took turns with a nail. The mortar round some of them is crumbly. Which brick do you work loose?</p>" +
+      '<div class="brick-wall" role="group" aria-label="Bricks with letters, top course first"></div>',
+    "puzzle bricks",
+    "The attic",
+  );
+  const wall = article.querySelector(".brick-wall");
+  for (const b of order) {
+    const el = document.createElement("button");
+    el.textContent = b.letter;
+    el.setAttribute("aria-label", "Brick marked " + b.letter);
+    el.onclick = () => {
+      if (b.loose) {
+        s.bricksOut = true;
+        sound("bricks");
+        save();
+        show(
+          "Behind the bricks",
+          "<p>The brick comes out in your hand, and the two beside it follow. Behind them is a hollow in the chimney, and in the hollow a square tin box, painted green, stencilled <b>CLASS OF 1947 · OPEN JUNE 1957</b>.</p>",
+          "paper look",
+          "The attic",
+        );
+        action("Look at the box", capsule);
+        return action("Done", dismiss);
+      }
+      sound("locked");
+      toast("The brick marked " + b.letter + " is solid. It won’t budge.");
+    };
+    wall.append(el);
+  }
+  action("Leave them", dismiss);
+}
+
+function capsule() {
+  if (!s.capsuleDown) {
+    const [weight] = c.load;
+    show(
+      "The time capsule",
+      "<p>A green tin box stencilled <b>CLASS OF 1947 · OPEN JUNE 1957</b> and, smaller, <b>WT. " +
+        weight +
+        " LB</b>. You drag it out of the hollow and along the planks to the hatch. You could never carry that down a ladder.</p><p>But there’s a block and tackle hanging over the hatch, and a coil of rope beside it.</p>",
+      "paper look",
+      "The attic",
+    );
+    action("Rig the block and tackle", pulley);
+    return action("Leave it", dismiss);
+  }
+  if (!s.capsuleOpen) {
+    s.capsuleOpen = true;
+    sound("open");
+    save();
+  }
+  read("capsule");
+  if (s.items.includes("scorecard") && !s.sealed)
+    action("Seal the scorecard inside", () => {
+      drop("scorecard");
+      s.sealed = true;
+      save();
+      sound("lid");
+      toast("You fold the scorecard and lay it on top of the letters.");
+      capsule();
+    });
+  action("Wait for first light", () => {
+    show(
+      "Wait for first light?",
+      "<p>Once you settle down to wait, the night is over. Anything you haven’t done stays undone.</p>" +
+        (s.items.includes("trophy") ? "<p>You still have the trophy.</p>" : "") +
+        (s.items.includes("scorecard") ? "<p>You still have the scorecard.</p>" : ""),
+      "paper look",
+      "Room 4",
+    );
+    action("Wait for first light", () => finale(endingOf(s)));
+    action("Not yet", dismiss);
+  });
+}
+
+function pulley() {
+  const [weight, rope] = c.load;
+  show(
+    "The block and tackle",
+    "<p>The capsule weighs <b>" +
+      weight +
+      " lb</b>. The coil of rope is tagged <b>" +
+      rope +
+      " ft</b>. From the hatch to the classroom floor is <b>" +
+      DROP +
+      " ft</b>, and up here on your knees you can hold about <b>" +
+      HOLD +
+      " lb</b> steady.</p><p>Mr Olsen’s card said it: with more strands of rope between the pulleys, each strand takes less of the weight, but you need that much more rope. How many strands will you rig?</p>" +
+      '<div class="strands" role="group" aria-label="Strands of rope"></div><p id="pulley-note" class="aside" aria-live="polite"></p>',
+    "puzzle pulley",
+    "The attic",
+  );
+  const row = article.querySelector(".strands");
+  for (const n of [1, 2, 3, 4]) {
+    const b = document.createElement("button");
+    b.innerHTML = "<b>" + n + "</b><span>" + (n === 1 ? "strand" : "strands") + "</span>";
+    b.onclick = () => {
+      const note = $("#pulley-note");
+      if (strandsFor(c.load).includes(n)) {
+        s.capsuleDown = true;
+        sound("pulley");
+        save();
+        show(
+          "Hand over hand",
+          "<p>You thread the rope through the blocks, hook the capsule on and ease it over the edge of the hatch. Hand over hand it sinks into the warm classroom, until it settles on the floorboards with a soft knock.</p>",
+          "paper look",
+          "The attic",
+        );
+        return action("Done", dismiss);
+      }
+      sound("locked");
+      note.textContent =
+        weight / n > HOLD
+          ? "With " + n + (n === 1 ? " strand" : " strands") + " you’d be holding " + Math.round(weight / n) + " lb. The rope starts to slip through your hands and you haul it back."
+          : "With " + n + " strands you need " + n * DROP + " ft of rope, and you only have " + rope + " ft. The capsule would hang in mid-air.";
+    };
+    row.append(b);
+  }
+  action("Leave it", dismiss);
+}
+
 // ---- Interactions --------------------------------------------------------
 function region(p) {
   // The baked building has a few things painted onto its walls.
@@ -413,6 +731,18 @@ function desk(k) {
   learn("desk-" + k);
   show(...keepsake(id, k, hollow));
   pin("desk-" + k);
+  if (k === c.deskOf(1)) {
+    if (s.trophyLeft) article.insertAdjacentHTML("beforeend", "<p>The county trophy stands on the lid, where Walter will see it.</p>");
+    else if (s.items.includes("trophy"))
+      action("Leave the trophy on Walter’s desk", () => {
+        drop("trophy");
+        s.trophyLeft = true;
+        save();
+        sound("take");
+        toast("You set the trophy on Walter’s desk.");
+        dismiss();
+      });
+  }
   if (hollow)
     action("Pry up the floor of the desk", () => {
       take("list", true);
@@ -556,8 +886,38 @@ function interact(name, p, at) {
       if (p.x > -2.66 && p.x < -1.84 && p.z > -3.49 && p.z < -2.67) return interact("trapdoor", p, at);
       return look("platform");
     case "trapdoor":
-      sound("locked");
-      return look("trapdoor");
+    case "padlock":
+      if (s.trapOpen) return look("trapdoor");
+      return padlock();
+    case "bench":
+      return bench();
+    case "records":
+      return records(at);
+    case "boiler":
+      return boiler();
+    case "gramophone":
+      return gramophone();
+    case "hatch":
+      return hatch(at);
+    case "chimney-attic":
+    case "bricks-loose":
+      if (at.posture !== "crawl" && !s.bricksOut) return look("chimney-attic");
+      return bricks(at);
+    case "capsule":
+      return capsule();
+    case "tackle":
+      if (s.bricksOut && !s.capsuleDown) return pulley();
+      show("A block and tackle", "<p>Two pulley blocks on a beam over the hatch, and a coil of rope. Mr Olsen used it to haul the Christmas tree up here every January.</p>", "paper look", "The attic");
+      return action("Done", dismiss);
+    case "initials":
+      if (!at.torch) return look("attic");
+      if (!s.seen.includes("initials")) {
+        learn("initials");
+        secret("initials");
+      }
+      show("Carved in the collar tie", "<p>Your light catches letters cut deep into the beam with a pocketknife: <b>R.L. + W.P. 1947</b>. Under them, smaller: <i>best spellers in the county</i>.</p>", "paper look", "The attic");
+      pin("look:initials");
+      return action("Done", dismiss);
     case "catalogue":
       return catalogueDialog();
     case "floorboard":
@@ -610,7 +970,13 @@ function interact(name, p, at) {
 function diary() {
   const first = !s.seen.includes("diary");
   take("diary", true);
-  read("diary", [first ? "Close the diary" : "Put away", first ? partOne : dismiss]);
+  read("diary", [
+    "Close the diary",
+    () => {
+      dismiss();
+      if (first) toast("Ruth says the way down is under Miss Avery’s platform.");
+    },
+  ]);
 }
 
 // ---- Journal, hints, pause ----------------------------------------------
@@ -817,6 +1183,7 @@ function summary() {
   );
 }
 function dawn() {
+  if (s.bricksOut) return finale(endingOf(s));
   s.done = true;
   s.over = "dawn";
   save();
@@ -825,6 +1192,7 @@ function dawn() {
   sound("end");
   const steps = trail(c, s);
   const done = steps.filter(([, ok]) => ok).length;
+  endingsFound("dawn");
   show(
     "First light",
     "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. Behind them, on the hill road, the wreckers’ lorries are grinding up through the drifts.</p><p>“Well,” she says, looking round at the open desks. “You got further than I ever could.”</p><p>You got through " +
@@ -841,18 +1209,65 @@ function dawn() {
   action("New night", () => begin(newGame()));
   article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
-function partOne() {
-  s.partOne = true;
+const ENDINGS_KEY = "last-lesson-endings";
+function endingsFound(kind) {
+  let found = [];
+  try {
+    found = JSON.parse(localStorage.getItem(ENDINGS_KEY)) || [];
+  } catch {}
+  if (kind && !found.includes(kind)) found.push(kind);
+  try {
+    localStorage.setItem(ENDINGS_KEY, JSON.stringify(found));
+  } catch {}
+  return found;
+}
+function finale(kind) {
+  s.done = true;
+  s.over = kind;
   save();
+  finish = true;
+  $("#hud").hidden = true;
   sound("end");
+  const [city, country] = c.place;
+  const arrive =
+    "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. A lorry from the Hollow County Wrecking Company pulls up after them, and its foreman climbs down: a tall man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
+  const text = {
+    friends:
+      "<p>Before anyone can answer, he sees the silver cup standing on his old desk. He picks it up and turns it over in his hands for a long time.</p><p>You give him the scorecard, and Miss Avery gives him the photograph from behind the clock: <i>Friends whatever happens.</i></p><p>Walter laughs, and his eyes are wet. “She always mixed that word up. I knew it the minute she said it. I’d have told the judge, but she looked so happy.” He tucks the photo inside his coat. “" +
+      esc(city) +
+      ", you said? Then I’ve got a letter to write.”</p><p>The wreckers wait an extra hour that morning, while their foreman carries a time capsule out to a sleigh as carefully as if it were made of glass.</p>",
+    truth:
+      "<p>You hand him the scorecard. He reads it twice, slowly.</p><p>“Ten years,” he says. “Ten years everybody thought I took that cup.” Then, more quietly: “She was twelve. She should have told someone. So should I.”</p><p>In June, at the new school, the Class of ’47 opens its capsule, and Walter Pruitt reads the scorecard out loud. Nobody laughs. Then everybody claps, and a letter goes to " +
+      esc(country) +
+      " the very next week.</p>",
+    sealed:
+      "<p>Walter carries the capsule out to the sleigh himself. He never asks what’s inside, and you don’t tell him.</p><p>In June, at the new school, the Class of ’47 opens it together. On top of the letters is a folded scorecard. Walter reads it, sits down on the grass, and doesn’t say anything for a while. Then he asks Miss Avery for Ruth’s address.</p>",
+    ashes:
+      "<p>Walter shakes your hand and carries the capsule out to the sleigh. In June the class opens it together, and it’s a happy afternoon, full of old jokes and older photographs.</p><p>But the honour roll still has a scraped-out space for 1947, and Walter never finds out why. Some secrets stay kept. They just don’t get any lighter.</p>",
+    dark:
+      "<p>Walter carries the capsule out to the sleigh and grins like a boy. The class will have their June after all.</p><p>At eight o’clock the wrecking ball swings. Somewhere under the bricks of the boiler room, in a box marked " +
+      roman(1947) +
+      ", is the one piece of paper that would have set things right. Walter never learns what really happened in 1947.</p>",
+  }[kind];
+  const index = endings.findIndex(([k]) => k === kind);
+  const found = endingsFound(kind);
   show(
-    "End of Part One",
-    "<p>Ruth won the county bee by a judge’s mistake, hid the trophy rather than look at it, and let Walter take the blame. Ten years later she still couldn’t say it out loud. Now you know.</p><p>The trophy, the scorecard and the clue to the time capsule are somewhere below the platform, in Mr Olsen’s boiler room. The trapdoor is padlocked.</p><p class=\"next\"><b>Coming in Part Two:</b> the basement, the attic, and the time capsule itself.</p>" +
+    endings[index][1],
+    arrive +
+      text +
+      '<p class="next">Ending ' +
+      (index + 1) +
+      " of " +
+      endings.length +
+      " &nbsp;·&nbsp; " +
+      found.length +
+      " found so far. Choices you made tonight decide which one you get.</p>" +
       summary(),
     "journal ending",
-    "The Last Lesson",
+    "Friday &nbsp;•&nbsp; 15 February 1957",
   );
-  action("Keep exploring", dismiss);
+  const seed = s.seed;
+  action("Try this night again", () => begin(newGame(seed)));
   action("New night", () => begin(newGame()));
   article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }

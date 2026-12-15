@@ -321,7 +321,7 @@ dialog.map {
   gap: 14px;
   margin: 10px 0 18px;
 }
-.dial span {
+.ring span {
   display: block;
   font: 600 11px system-ui, sans-serif;
   letter-spacing: 1.6px;
@@ -519,4 +519,136 @@ dialog.piano {
 .next {
   border-top: 1px solid #b8a37b;
   padding-top: 12px;
+}
+
+/* Part Two: the padlock, records, bricks, pulley and Mr Olsen's sheet. */
+.dials.lock {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.dials.lock .turn {
+  flex-direction: column;
+}
+.dials.lock .turn b {
+  min-width: 0;
+  width: 2.2em;
+  font-size: 26px;
+  text-align: center;
+}
+.dials.lock .turn button {
+  width: 52px;
+  padding: 6px 0;
+}
+.sheet {
+  background: #fbf6e6;
+  border: 1px solid #cdbb93;
+  padding: 12px 14px;
+  text-align: left;
+}
+.sheet .staff {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 140;
+  max-width: 520px;
+  margin: 4px auto 6px;
+  stroke: #2a2420;
+  fill: #2a2420;
+}
+.staff line {
+  stroke-width: 1.2;
+}
+.staff .stem {
+  stroke-width: 1.6;
+}
+.staff .bar {
+  stroke-width: 2;
+}
+.staff .clef {
+  stroke: none;
+  font: 62px/1 "Noto Music", "Bravura", "Segoe UI Symbol", "Apple Symbols", serif;
+}
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 12px;
+  padding: 8px;
+  background: #3c3f3a;
+  border: 3px solid #5c5f5a;
+}
+.boxes button,
+.brick-wall button,
+.strands button {
+  margin: 0;
+  font: 700 17px Georgia, serif;
+  letter-spacing: 1px;
+}
+.boxes button {
+  display: block;
+  background: linear-gradient(#9a7a52, #7c5f3e);
+  border: 1px solid #4a3622;
+  color: #1e1a16;
+  padding: 14px 4px;
+}
+.boxes button::before {
+  content: "";
+  display: block;
+  margin: 0 auto 6px;
+  width: 70%;
+  height: 4px;
+  background: #e9dfc6;
+  opacity: 0.6;
+}
+.brick-wall {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0 14px;
+  padding: 6px;
+  background: #8d8576;
+}
+.brick-wall button {
+  background: linear-gradient(#7b4a38, #5f372c);
+  border: 1px solid #3a1e16;
+  color: #f0dcc4;
+  font-size: 24px;
+  padding: 10px 0;
+}
+.strands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.strands button {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+}
+.strands button b {
+  font-size: 26px;
+}
+.strands button span {
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.scorecard .loans td:last-child {
+  white-space: nowrap;
+}
+
+/* The class photograph's close-up. */
+.class-photo {
+  margin: 4px 0 14px;
+  padding: 10px 10px 26px;
+  background: #f1ead8;
+  box-shadow: 0 8px 22px #0008;
+  transform: rotate(-0.6deg);
+}
+.class-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: sepia(0.25);
 }

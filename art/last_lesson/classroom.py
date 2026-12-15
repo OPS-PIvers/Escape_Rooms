@@ -6,7 +6,7 @@ Every name passed to item() is something the game moves or examines;
 assets/js/lesson/ keeps the same numbers for collisions and hinges.
 """
 
-from math import cos, pi, sin, tau
+from math import atan2, cos, pi, sin, tau
 
 from studio import (
     aged,
@@ -39,7 +39,7 @@ from studio import (
     wood,
 )
 
-from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv
+from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv, brickwork, mortar, pine
 
 HALF_X = 4.0
 HALF_Y = 3.6
@@ -56,6 +56,12 @@ DESK_X = (-2.4, -0.8, 0.8, 2.4)
 DESK_Y = (-2.3, -1.35, -0.4, 0.55)
 SEAT = 0.62  # seat centre ahead of each desk, for the pupil in front
 TEACHER = (1.45, 2.85)
+# The cellar trapdoor: a hole through the platform, edges on platform boards.
+TRAP = (-2.55, -1.8417, 2.72, 3.43)
+# The attic hatch in the ceiling over the east aisle, hinged on its north edge.
+HATCH = (2.6, 3.45, -1.35, -0.45)
+# The boiler chimney rises through the north-west corner.
+CHIMNEY = (-4.0, -3.42, 2.7, 3.6)
 
 
 def art(key, pos, w, h, rot=(pi / 2, 0, 0)):
@@ -70,15 +76,20 @@ def frame(x, y, z, w, h, depth=0.03, b=0.035, m=ebony, rot=0):
             box(0, 0, s * (h + b) / 2, w, depth, b, m, 0.004)
 
 
-def floor_boards(x0, x1, y0, y1, width=0.14, seed=0):
-    """Maple boards running north-south with staggered joints."""
+def floor_boards(x0, x1, y0, y1, width=0.14, seed=0, hole=None):
+    """Maple boards running north-south with staggered joints. Boards that
+    cross `hole` (x0, x1, y0, y1) stop at its edges."""
     n = round((x1 - x0) / width)
     w = (x1 - x0) / n
     for i in range(n):
         x = x0 + w * (i + 0.5)
         # Two or three lengths per course, joints offset row to row.
         cut = y0 + (y1 - y0) * (0.31 + 0.37 * ((i * 7 + seed) % 5) / 5)
-        for a, b in ((y0, cut), (cut, y1)):
+        runs = [(y0, cut), (cut, y1)]
+        if hole and x + w / 2 > hole[0] and x - w / 2 < hole[1]:
+            runs = [(max(a, lo), min(b, hi)) for a, b in runs for lo, hi in ((y0, hole[2]), (hole[3], y1))]
+            runs = [(a, b) for a, b in runs if b - a > 0.01]
+        for a, b in runs:
             box(x, (a + b) / 2, -0.02, w - 0.004, b - a - 0.004, 0.04, floor_maple, 0.002)
 
 
@@ -123,9 +134,16 @@ def wall(x0, x1, y, inward, holes=()):
 
 
 def shell():
-    floor_boards(-HALF_X, HALF_X, -HALF_Y, HALF_Y)
-    # Ceiling: plaster between three cased beams.
-    box(0, 0, HEIGHT + 0.03, 2 * HALF_X + 0.4, 2 * HALF_Y + 0.4, 0.06, cream)
+    floor_boards(-HALF_X, HALF_X, -HALF_Y, HALF_Y, hole=TRAP)
+    # Ceiling: plaster between three cased beams, cut for the attic hatch.
+    hx0, hx1, hy0, hy1 = HATCH
+    X, Y = HALF_X + 0.2, HALF_Y + 0.2
+    for a, b, c, d in ((-X, hx0, -Y, Y), (hx1, X, -Y, Y), (hx0, hx1, -Y, hy0), (hx0, hx1, hy1, Y)):
+        box((a + b) / 2, (c + d) / 2, HEIGHT + 0.03, b - a, d - c, 0.06, cream)
+    # Cased opening around the hatch.
+    for s in (-1, 1):
+        box((hx0 + hx1) / 2, (hy0 + hy1) / 2 + s * ((hy1 - hy0) / 2 + 0.02), HEIGHT - 0.01, hx1 - hx0 + 0.08, 0.04, 0.03, oak, 0.004)
+        box((hx0 + hx1) / 2 + s * ((hx1 - hx0) / 2 + 0.02), (hy0 + hy1) / 2, HEIGHT - 0.01, 0.04, hy1 - hy0, 0.03, oak, 0.004)
     for y in (-1.8, 0.0, 1.8):
         box(0, y, HEIGHT - 0.1, 2 * HALF_X, 0.22, 0.2, oak, 0.01)
     # North and south walls are modelled in place; east and west turned.
@@ -236,27 +254,63 @@ groove = material("Beadboard groove", "5a3c20", 0.6)
 
 def platform():
     """Teacher's dais along the north wall, with the cellar trapdoor."""
+    tx0, tx1, ty0, ty1 = TRAP
     with item("platform"):
         x0, x1 = -3.4, 3.4
         d = HALF_Y - PLATFORM_Y
-        box(0, PLATFORM_Y + d / 2, PLATFORM_H / 2 - 0.02, x1 - x0, d, PLATFORM_H - 0.04, ebony)
+        # The body of the dais, open where the shaft goes down.
+        for a, b, c, e in ((x0, tx0, PLATFORM_Y, HALF_Y), (tx1, x1, PLATFORM_Y, HALF_Y), (tx0, tx1, PLATFORM_Y, ty0), (tx0, tx1, ty1, HALF_Y)):
+            box((a + b) / 2, (c + e) / 2, PLATFORM_H / 2 - 0.02, b - a, e - c, PLATFORM_H - 0.04, ebony)
         n = int((x1 - x0) / 0.14)
+        bw = (x1 - x0) / n
         for i in range(n):
-            x = x0 + (i + 0.5) * (x1 - x0) / n
-            box(x, PLATFORM_Y + d / 2, PLATFORM_H - 0.02, (x1 - x0) / n - 0.004, d, 0.04, floor_maple, 0.002)
+            x = x0 + (i + 0.5) * bw
+            if tx0 < x < tx1:
+                for a, b in ((PLATFORM_Y, ty0), (ty1, HALF_Y)):
+                    box(x, (a + b) / 2, PLATFORM_H - 0.02, bw - 0.004, b - a, 0.04, floor_maple, 0.002)
+                continue
+            box(x, PLATFORM_Y + d / 2, PLATFORM_H - 0.02, bw - 0.004, d, 0.04, floor_maple, 0.002)
         box(0, PLATFORM_Y - 0.005, PLATFORM_H - 0.02, x1 - x0 + 0.03, 0.05, 0.045, oak, 0.012)
         box(0, PLATFORM_Y + 0.01, (PLATFORM_H - 0.04) / 2, x1 - x0, 0.02, PLATFORM_H - 0.04, oak, 0.004)
         for s in (-1, 1):
             box(s * (x1 + 0.01), PLATFORM_Y + d / 2, PLATFORM_H / 2, 0.02, d, PLATFORM_H, oak, 0.004)
-    # The trapdoor: a framed square of boards with a sunk iron ring.
-    with item("trapdoor"):
-        cx, cy = -2.25, 3.08
+        # The shaft through the floor, lined with rough boards.
+        cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
+        lo, hi = -0.3, PLATFORM_H - 0.04
         for s in (-1, 1):
-            box(cx + s * 0.36, cy, PLATFORM_H + 0.001, 0.02, 0.74, 0.004, dark)
-            box(cx, cy + s * 0.36, PLATFORM_H + 0.001, 0.74, 0.02, 0.004, dark)
+            box(cx + s * ((tx1 - tx0) / 2 + 0.01), cy, (lo + hi) / 2, 0.02, ty1 - ty0 + 0.04, hi - lo, shaft)
+            box(cx, cy + s * ((ty1 - ty0) / 2 + 0.01), (lo + hi) / 2, tx1 - tx0, 0.02, hi - lo, shaft)
+        # A rebate for the door to rest on.
+        for s in (-1, 1):
+            box(cx + s * ((tx1 - tx0) / 2 - 0.01), cy, PLATFORM_H - 0.06, 0.02, ty1 - ty0, 0.02, oak, 0.003)
+    # The trapdoor: boards on two battens, a sunk iron ring, hinged on the
+    # north edge. The padlock and hasp are a separate piece the game hides.
+    with item("trapdoor"):
+        cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
+        w, d = tx1 - tx0 - 0.01, ty1 - ty0 - 0.01
+        k = 5
+        for i in range(k):
+            box(cx - w / 2 + (i + 0.5) * w / k, cy, PLATFORM_H - 0.02, w / k - 0.004, d, 0.035, floor_maple, 0.002)
+        for s in (-1, 1):
+            box(cx + s * 0.2, cy, PLATFORM_H - 0.055, 0.08, d - 0.06, 0.03, wood, 0.004)
+        for s in (-1, 1):
+            box(cx + s * 0.22, ty1 - 0.07, PLATFORM_H + 0.0005, 0.05, 0.14, 0.003, iron, 0.001)
         with up_close():
-            ring(cx, cy - 0.22, PLATFORM_H + 0.006, 0.035, 0.006, iron)
-            box(cx, cy - 0.22, PLATFORM_H + 0.003, 0.06, 0.03, 0.004, iron, 0.001)
+            ring(cx, ty0 + 0.12, PLATFORM_H + 0.006, 0.035, 0.006, iron)
+            box(cx, ty0 + 0.12, PLATFORM_H + 0.003, 0.06, 0.03, 0.004, iron, 0.001)
+            # Staple for the hasp.
+            box(cx + 0.18, ty0 + 0.04, PLATFORM_H + 0.004, 0.03, 0.05, 0.006, iron, 0.001)
+    with item("padlock"), up_close():
+        cx = (tx0 + tx1) / 2 + 0.18
+        # Hasp over the platform edge and a combination padlock on it.
+        box(cx, ty0 - 0.03, PLATFORM_H + 0.004, 0.035, 0.12, 0.006, iron, 0.002)
+        ring(cx, ty0 - 0.08, PLATFORM_H + 0.056, 0.018, 0.004, steel, (0, pi / 2, 0))
+        box(cx, ty0 - 0.08, PLATFORM_H + 0.0235, 0.05, 0.018, 0.045, brass, 0.004)
+        for j in range(4):
+            cyl(cx - 0.018 + j * 0.012, ty0 - 0.091, PLATFORM_H + 0.014, 0.007, 0.01, steel, (0, pi / 2, 0), n=12)
+
+
+shaft = material("Rough pine", "5a4632", 0.9, speckle=40)
 
 
 def teacher_desk():
@@ -428,8 +482,8 @@ def walls_decor():
         art("honour", (0, -0.005, 0), 0.62, 1.0)
         frame(0, 0, 0, 0.62, 1.0, 0.04, 0.04, ebony)
     with item("photo"), group((-HALF_X + 0.04, -2.6, 1.65), rot=(0, 0, pi / 2)):
-        art("photo", (0, -0.005, 0), 0.7, 0.7)
-        frame(0, 0, 0, 0.7, 0.7, 0.03, 0.035, oak)
+        art("photo", (0, -0.005, 0), 0.8, 0.6)
+        frame(0, 0, 0, 0.8, 0.6, 0.03, 0.035, oak)
     # South wall: bulletin board, calendar.
     with item("bulletin"), group((0.2, -HALF_Y + 0.04, 1.55), rot=(0, 0, pi)):
         art("bulletin", (0, -0.006, 0), 1.3, 1.3)
@@ -693,6 +747,54 @@ def wastebasket():
         ball(0.02, 0.01, 0.27, 0.07, 0.06, 0.05, linen)
 
 
+def chimney_breast():
+    """The boiler's chimney in the north-west corner, bare brick, with an
+    old stovepipe hole capped with a tin plate."""
+    x0, x1, y0, y1 = CHIMNEY
+    with item("chimney"):
+        box((x0 + x1) / 2, (y0 + y1) / 2 + 0.01, HEIGHT / 2, x1 - x0 - 0.02, y1 - y0, HEIGHT, mortar)
+        with group(((x0 + x1) / 2, y0, 0)):
+            brickwork(x1 - x0, 0, HEIGHT, colour=1)
+        with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
+            brickwork(y1 - y0, 0, HEIGHT, colour=2)
+        with up_close():
+            cyl((x0 + x1) / 2, y0 - 0.02, 2.3, 0.1, 0.012, aged, (pi / 2, 0, 0), n=24)
+            ring((x0 + x1) / 2, y0 - 0.026, 2.3, 0.1, 0.006, aged, (pi / 2, 0, 0), n=24)
+
+
+def hatch():
+    """The attic hatch: a panel hinged on its north edge with a ring for the
+    window pole, and a folding ladder that comes down when it opens."""
+    x0, x1, y0, y1 = HATCH
+    cx = (x0 + x1) / 2
+    with item("hatch"):
+        w, d = x1 - x0 - 0.01, y1 - y0 - 0.01
+        box(cx, (y0 + y1) / 2, HEIGHT - 0.005, w, d, 0.03, cream, 0.002)
+        for s in (-1, 1):
+            box(cx + s * (w / 2 - 0.03), (y0 + y1) / 2, HEIGHT - 0.025, 0.04, d, 0.012, oak, 0.003)
+            box(cx, (y0 + y1) / 2 + s * (d / 2 - 0.03), HEIGHT - 0.025, w, 0.04, 0.012, oak, 0.003)
+        with up_close():
+            box(cx, y0 + 0.1, HEIGHT - 0.035, 0.05, 0.03, 0.01, iron, 0.002)
+            ring(cx, y0 + 0.1, HEIGHT - 0.075, 0.035, 0.006, iron, (0, pi / 2, 0))
+    with item("attic-ladder"):
+        top = (y1 - 0.06, HEIGHT + 0.02)
+        foot = (y0 - 0.55, 0.0)
+        run, rise = top[0] - foot[0], top[1] - foot[1]
+        length = (run * run + rise * rise) ** 0.5
+        tilt = -atan2(run, rise)
+        for s in (-1, 1):
+            with group((cx + s * 0.21, (top[0] + foot[0]) / 2, rise / 2), rot=(tilt, 0, 0)):
+                box(0, 0, 0, 0.03, 0.09, length, pine, 0.004)
+        n = 12
+        for k in range(1, n):
+            t = k / n
+            with group((cx, foot[0] + run * t, rise * t), rot=(tilt, 0, 0)):
+                box(0, 0, 0, 0.42, 0.1, 0.022, pine, 0.003)
+        for s in (-1, 1):
+            box(cx + s * 0.21, foot[0] + 0.03, 0.01, 0.05, 0.12, 0.02, black, 0.003)
+
+
+
 def build():
     with item("building"):
         shell()
@@ -715,3 +817,5 @@ def build():
     coat()
     pendants()
     wastebasket()
+    chimney_breast()
+    hatch()

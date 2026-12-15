@@ -1,7 +1,7 @@
 // Every sound in Pine Hollow School is made here, in code. A blizzard
 // leans on the windows, the radiators knock, the clock ticks over the
 // board, and the piano and the hand bell can be played.
-let context, noise, out, effects, wind, gust, hiss;
+let context, noise, out, effects, wind, gust, hiss, roar;
 let lastMix = -1,
   nextTick = 0,
   nextKnock = 0,
@@ -55,6 +55,9 @@ function ambience() {
   wind = loop(330, 0.4);
   gust = loop(720, 2.9, "bandpass", 3.2);
   hiss = loop(5200, 1.3, "highpass");
+  // The boiler: a low roar of fire, loud in the boiler room.
+  roar = loop(110, 4.1, "lowpass", 1.4);
+  lfo(roar.eq.frequency, 0.23, 25);
   lfo(wind.gain.gain, 0.071, 0.006);
   lfo(gust.eq.frequency, 0.13, 260);
   lfo(gust.gain.gain, 0.19, 0.004);
@@ -76,14 +79,18 @@ export function mixScene(p, freeze = false) {
   const t = context.currentTime;
   if (paused || t - lastMix < 0.12) return;
   lastMix = t;
-  // The nook is further from the windows; the loft is right under the roof.
+  // The nook is further from the windows; the loft is right under the roof,
+  // the attic more so. Below ground the wind is muffled and the fire roars.
   const nook = p.x < -4.2;
-  const roof = p.feet > 1.5 ? 1.4 : 1;
+  const below = p.feet < -1;
+  const attic = p.feet > 3;
+  const roof = attic ? 2.1 : p.feet > 1.5 ? 1.4 : below ? 0.25 : 1;
   ramp(wind.gain.gain, (nook ? 0.011 : 0.017) * roof, 0.6);
   ramp(gust.gain.gain, (nook ? 0.004 : 0.008) * roof, 0.6);
-  ramp(hiss.gain.gain, nook ? 0.0015 : 0.003, 0.6);
+  ramp(hiss.gain.gain, below ? 0.0004 : nook ? 0.0015 : 0.003, 0.6);
+  ramp(roar.gain.gain, below ? 0.05 : attic ? 0.002 : 0.006, 0.8);
   // Snow ticking on the glass.
-  if (!nook && Math.random() < 0.35)
+  if (!nook && !below && Math.random() < 0.35)
     burst(Math.random() * 0.1, 3800 + Math.random() * 2400, 0.02, 0.004 + Math.random() * 0.005);
   // The wall clock, loudest near the board.
   if (t > nextTick) {
@@ -263,6 +270,47 @@ export function sound(kind, value) {
         tone(i * 1.1, 784.5, 1.2, 0.025);
       }
       break;
+    case "trapdoor":
+      // A heavy lid heaved up and let fall against the wall.
+      for (let i = 0; i < 5; i++) burst(i * 0.09, 260 + i * 30, 0.16, 0.06, "lowpass");
+      burst(0.7, 140, 0.4, 0.4, "lowpass", 0.5);
+      tone(0.7, 70, 0.4, 0.1, 0.7);
+      break;
+    case "hatch":
+      // A hinge squeal, the hatch thumps open, then the ladder rattles down.
+      tone(0, 900, 0.5, 0.02, 1.5, "sawtooth");
+      burst(0.5, 220, 0.3, 0.25, "lowpass", 0.5);
+      for (let i = 0; i < 9; i++) burst(0.9 + i * 0.12, 600 - i * 25, 0.08, 0.08);
+      burst(2.0, 160, 0.3, 0.3, "lowpass", 0.5);
+      break;
+    case "bricks":
+      for (let i = 0; i < 6; i++) burst(i * 0.13, 1800 + Math.random() * 800, 0.12, 0.08, "bandpass", 0.5);
+      burst(0.9, 300, 0.2, 0.25, "lowpass");
+      burst(1.15, 280, 0.18, 0.2, "lowpass");
+      break;
+    case "pulley":
+      // Rope creaking through the sheaves, then the box set down.
+      for (let i = 0; i < 14; i++) tone(i * 0.22, 380 + (i % 3) * 40, 0.16, 0.015, 1.3, "triangle");
+      burst(3.2, 150, 0.35, 0.35, "lowpass", 0.5);
+      break;
+    case "fire":
+      burst(0, 600, 1.4, 0.18, "lowpass", 2.5);
+      for (let i = 0; i < 10; i++) burst(0.2 + i * 0.11, 2500 + Math.random() * 2000, 0.03, 0.04);
+      break;
+    case "gramophone": {
+      // A worn 78: crackle, then a children's choir in thin, wavering tones.
+      for (let i = 0; i < 90; i++) burst(i * 0.11 + Math.random() * 0.1, 3000 + Math.random() * 3000, 0.012, 0.02);
+      const tune = [60, 65, 65, 65, 69, 67, 65, 67, 69, 65, 65, 69, 72, 74];
+      const beats = [1, 1.5, 0.5, 1, 1, 1.5, 0.5, 1, 0.5, 0.5, 1.5, 0.5, 1, 3];
+      let at = 0.6;
+      tune.forEach((midi, i) => {
+        const f = 440 * 2 ** ((midi + 12 - 69) / 12);
+        const len = beats[i] * 0.42;
+        for (const d of [-0.006, 0, 0.007]) tone(at, f * (1 + d), len, 0.016, 1.002, "triangle");
+        at += len;
+      });
+      break;
+    }
     case "end":
       ramp(wind.gain.gain, 0.006, 1.5);
       for (const [i, midi] of [60, 64, 67, 72, 76].entries()) pianoNote(midi, i * 0.28);
