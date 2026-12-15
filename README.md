@@ -12,18 +12,28 @@ Enter [Afterlight](http://127.0.0.1:3000/science_lab.html) in a recent WebGL 2 b
 
 Walk with WASD or the arrow keys. Drag to look, use M for mouse look, or turn with left and right and tilt with Page Up and Page Down. Click a nearby object or aim and press E or Space. Shift hurries, C crouches, Z zooms, F toggles the torch, and Home levels the view. On a phone, move with the left pad, swipe to look and tap an object or the ◎ button.
 
-J opens your field book, with notes, copies of evidence and three tiers of optional hints per lead. Esc closes an instrument or pauses the watch. Pause also offers reduced motion and a fresh watch. Your current watch saves to this browser where storage is available. A new watch changes the evidence, glass, tide, instrument settings and location of the boat. The watch clock measures time without a forced loss. There are nine endings. The radio can hold one caller and one follow-up. A statement and a sheltered berth lead to different possibilities.
+Open a station and work on the equipment in front of you. Try turning the microscope wheel, touching an eyecup or tracing the dials along the receiver. On a phone, switch between the full instrument and its controls. Both views keep the same settings. The illustrated guide is available before entering and from Pause.
+
+J opens your field book, with notes, copies of evidence and three tiers of optional hints per lead. Esc closes an instrument or pauses the watch. Pause also offers reduced motion and a fresh watch. Your current watch saves to this browser where storage is available. A new watch changes the evidence, glass, tide, instrument settings and location of the boat. You can take your time.
+
+There are **ten endings**. The receiver can hold one caller and one follow-up. A statement, a winter berth and a request for the leading lights each open a different path. You can return to a draft until you commit to a rescue. On the gallery, watch through the field glasses and look for a way to talk to Nell in private.
 
 At the end, open **Try a different decision** to return to the call or the last transmission with your evidence and notes intact. The watch log keeps the endings you’ve discovered and can reveal a lead for any remaining one. With browser storage enabled, the next three completed fresh watches each investigate a different cause.
 
 ### Tests and offline build
 
-Run the first two checks with Node 22.7 or later. The browser walks need Playwright, Chromium and the server above. Set CHROMIUM_PATH to use your own browser executable. AFTERLIGHT_TEST=desktop or AFTERLIGHT_TEST=touch selects one walk. AFTERLIGHT_SHOTS sets a directory for screenshots. AFTERLIGHT_ROUTE selects master, witness, tow or berth for a single walk. AFTERLIGHT_SEED fixes the case number.
+Run the first four checks with Node 22.7 or later. The browser checks need Playwright, Chromium and the server above. Set `CHROMIUM_PATH` to use your own browser executable. `AFTERLIGHT_TEST=desktop` or `AFTERLIGHT_TEST=touch` selects one walk. `AFTERLIGHT_SHOTS` sets a directory for screenshots. `AFTERLIGHT_ROUTE` selects master, witness, tow, berth or transit. `AFTERLIGHT_SEED` fixes the case number. Use `AFTERLIGHT_BENCH=1` to operate the physical models in the walkthrough.
 
 ```sh
 node verify_afterlight_logic.mjs
+node verify_afterlight_storage.mjs
+node verify_afterlight_transit.mjs
 node verify_afterlight_mesh.mjs
+node verify_afterlight_optics.mjs
+node verify_afterlight_settings.mjs
+node verify_afterlight_sound.mjs
 node verify_afterlight.mjs
+AFTERLIGHT_TEST=touch AFTERLIGHT_BENCH=1 AFTERLIGHT_ROUTE=transit AFTERLIGHT_SEED=11 node verify_afterlight.mjs
 # With esbuild on PATH, make a single offline file
 node tools/pack_afterlight.mjs ../Afterlight.html
 ```

@@ -18,8 +18,8 @@ your beam, but the station locks the storm exit until a signal goes out.
   Moth with the window telescope to fill the missing flashes. Radio and mast
   records alternate columns. The beam reply reads the six columns backwards.
   A removable pin transfers a plotted square to the telescope.
-* One reserve transmission → ask the caller to give a statement or locate
-  a sheltered mooring. A statement can be added to the public wire. On a tow,
+* One reserve transmission → ask the caller to give a statement, locate
+  a sheltered mooring or help with the leading lights. A statement can be added to the public wire. On a tow,
   the launch can take the hull to a berth one square from Moth. Nell chooses
   the direction by flood or ebb. Iona uses odd or even feet. A failed berth
   request is reversible. Sending a signal commits the rescue and the report.
@@ -35,7 +35,8 @@ your beam, but the station locks the storm exit until a signal goes out.
   17:42 and a second mark from the surge at 17:46. The time stamps determine
   the correct evidence even when the three slots change order. A family keepsake and a recorded message add context.
 * Optional master tape → compare three photometer passes on the seven witness tubes against the slip on the locker. Use the matching tube numbers, retrieve the reel and play it at the receiver bench. The recording can accompany a signed finding.
-* Walk through the released outer door. Nothing ends on a keypad.
+* Walk through the released outer door. Watch the boat come in, use the
+  private lamp if you wish, then pull the watch ring on the rail.
 
 ## Consequences (spoilers)
 
@@ -50,6 +51,7 @@ your beam, but the station locks the storm exit until a signal goes out.
 | Beam | Correct, management | Public inquiry into the trial. |
 | Beam | Correct + witness, no master | A second keeper watches the pilot trial. |
 | Beam | Correct + master recording | Both sisters learn who kept them apart. |
+| Leading lights | Local draft only | Nell takes the channel on the two steady lights. The public wire is occupied. |
 
 The master recording takes precedence when filed with a statement. Both
 attachments still appear in the letter. A caller-specific exchange and private discoveries carry into the final letter.
@@ -66,9 +68,7 @@ statement and the previous mast sighting. The browser stores completed
 endings independently of the current watch. Finishing the same seed twice
 adds any new ending once and counts as one incident for case rotation.
 
-## Working on the set
-
-### Branch design • the leading lights
+## Branch design • the leading lights
 
 The tower has a high lantern and the shore has a low one. A pilot steering
 along their line can see when one slips sideways. Iona can hold the upper
@@ -94,6 +94,28 @@ No evidence, chart squares or drawer choices change on older watches.
 The transit uses a separate seeded sequence. Run
 `node verify_afterlight_transit.mjs` to check all settings on 4,096 watches.
 
+## After the rescue • the private lamp
+
+The sisters each kept half of a contact print. Find the loose plate in
+the lab. Turn or reverse it over the fixed one on the gallery. Each square
+contains two opaque dots and two transparent ones. Overlap determines
+which squares admit light and which spell a word. A fresh watch changes
+the word, the pattern and the orientation.
+
+Once the plates line up, Kit can offer to meet Nell on the steps, discuss
+the report if one was drafted, or talk about the tape if it was played.
+There is time for just one message. It changes the reply, Nell’s glance
+from the wheelhouse and the letter after the rescue. All ten public
+outcomes remain reachable whether or not Kit sends a private message.
+Both rewinds clear that message and preserve the plate.
+
+The field glasses track the approaching boat. A successful winter tow also
+lets Kit check the empty Moth at the buoy. The same hull, crew and lights
+are visible from the rail and in the window telescope. The line follows
+the cleat and the buoy as the two move independently with the swell.
+
+## Working on the set
+
 The laboratory has its own save and local art assets. The Blender kit
 supplies the geometry format, light charts and per-vertex irradiance.
 The two indoor spaces use independent reflection probes taken in the game.
@@ -115,8 +137,8 @@ One Blender unit is one metre. North is positive Y in Blender and negative Z
 in Three.js. Moving parts are exported as separate batches. Keep walk.js
 and apparatus.js in sync with geometry changes. The baked studio uses
 Night Shift's wood swatch, CC0 detail map, lighting pass, font and Three.js
-licenses. sound.webp is original generated coastal artwork. bench.webp and
-the environment reflections are game captures.
+licenses. sound.webp and quay.webp are original generated coastal artwork.
+bench.webp, optics.webp and the environment reflections are game captures.
 
 
 After moving large objects, serve the repository on port 3000 and run

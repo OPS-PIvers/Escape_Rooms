@@ -10,7 +10,8 @@ There are two generations of rooms:
 
 - **Night Shift** (`archive.html`, `assets/js/archive*.js`, `art/night_shift/`): the current quality bar. It's a Blender-Python set with baked lighting, exported to a binary and drawn with a custom shader, plus live Three.js props.
 - **The Last Lesson** (`lesson.html`, `assets/js/lesson/`, `art/last_lesson/`): the classroom room, built the same way as Night Shift. Its checks are `node verify_lesson_logic.mjs` and `node verify_lesson.cjs` (with `node server.js` running).
-- **Office, classic classroom and science lab**: the older `RoomEngine` + `prefabs.js` system described below.
+- **Afterlight** (`science_lab.html`, `assets/js/afterlight/`, `art/afterlight/`) uses the baked set pipeline with working optical instruments, two indoor reflection probes and a live harbour. See the [mission map and art build](art/afterlight/README.md) for branching, geometry and lighting, and [README](README.md) for tests.
+- **Office, classic classroom and classic science lab** (`classic_lab.html`) use the older `RoomEngine` + `prefabs.js` system described below.
 
 For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It indexes every Night Shift prop with a thumbnail, size, function name and moving parts, plus the materials, modelling tools and live props. Reuse from there before modelling anything new, and open only the functions you need instead of reading whole files.
 
