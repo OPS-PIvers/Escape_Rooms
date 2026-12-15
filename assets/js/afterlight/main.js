@@ -1,3 +1,4 @@
+import {picture,queue} from "./resolution.js";
 import {briefing} from "./briefing.js";
 import {inspectView,directControls} from "./physical.js";
 import {ledger,remember,fresh,revisit} from "./replay.js";
@@ -238,7 +239,9 @@ function game(w){
     if(distance>foot+.71){audio.play("step");foot=distance}
     return !!(forward||side||turn||tilt||drag?.moved);
   }
-  let last=performance.now(),lastDraw=0,nextHover=0,still=0,low=w.software,slow=0,minutes=-1;
+  const budget=picture(w.software);
+  const pending=queue(w.renderer.getContext());
+  let last=performance.now(),lastDraw=0,nextHover=0,still=0,minutes=-1,wasSoft=false;
   function frame(now){
     requestAnimationFrame(frame);
     const elapsed=(now-last)/1000,dt=clamp(elapsed,0,.12);last=now;
@@ -273,17 +276,13 @@ function game(w){
     }
     if(moving||changing||Math.abs(goal-eye)>.002)still=now+135;
     if(wasMoving&&!moving){save();w.invalidate()}
-    // Only a sustained dip during actual movement calls for the smaller
-    // walking buffer. Idle time and returning to a tab are not GPU timings.
-    if(!low&&moving&&wasMoving&&elapsed<.39){
-      slow=elapsed>.068?slow+1:Math.max(0,slow-1);
-      if(slow>6)low=true;
-    }
+    const motion=now<still&&(!paused||smooth&&changing);
+    const pixels=budget(s.detail,motion,moving&&wasMoving,elapsed);
     wasMoving=moving;
-    const preview=s.detail==="auto"?low:s.detail==="quick";
-    const fast=preview&&now<still&&(!paused||smooth&&changing);
-    const refresh=cruising&&!paused&&now-lastDraw>(preview?89:32);
-    if(!moving&&!changing&&!w.needsDraw()&&!refresh&&!fast&&Math.abs(goal-eye)<.002)return;
+    const soft=pixels<w.full;
+    const refresh=cruising&&!paused&&now-lastDraw>(s.detail==="quick"?66:32);
+    if(!moving&&!changing&&!w.needsDraw()&&!refresh&&wasSoft===soft&&Math.abs(goal-eye)<.002)return;
+    if(!pending.free()){w.invalidate();return}
     pose();
     if(!paused&&now>nextHover){
       const h=target(),ok=h&&reach(h);
@@ -292,15 +291,16 @@ function game(w){
       nextHover=now+95;
     }
     if(smooth&&moving&&!paused)w.camera.position.y+=Math.sin(distance*8.85)*.012;
-    w.draw(smooth?now/1000:0,fast,s.signal);
-    if(fast)w.invalidate();
+    w.draw(smooth?now/1000:0,pixels,s.signal);
+    pending.submit();
+    wasSoft=soft;
     lastDraw=now;
   }
   w.animate(s,10);move(p,w.motion);pose();
   // Submit off-axis shaders too, before the first turn to the instruments.
   welcome.stage("Lighting the laboratory…");
   w.renderer.compile(w.scene,w.camera);
-  w.draw(0,false,s.signal);
+  w.draw(0,w.full,s.signal);
   requestAnimationFrame(frame);
   welcome.ready();
   start.disabled=false;

@@ -1,3 +1,4 @@
+import {nativePixels} from "./resolution.js";
 import {harbour} from "./quay.js";
 import {liquidParts,liquids} from "./liquid.js";
 import {shipParts} from "./boats.js";
@@ -111,22 +112,26 @@ export async function world(canvas,c,welcome) {
   await document.fonts?.load("61px Note").catch(()=>{});
   const device=apparatus(scene,set.parts,c);
   const hit=targeting(camera,set,device);
-  let small=null,dirty=true;
-  function scale(next){
-    if(next===small)return;
-    small=next;
+  let pixels=null,dirty=true;
+  const full=nativePixels(software);
+  function scale(budget){
+    if(budget===pixels)return;
+    pixels=budget;
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const budget=next?(software?104000:640000):(software?1000000:3150000);
     renderer.setDrawingBufferSize(w,h,Math.min(Math.max(devicePixelRatio,software?1:1.4),2,Math.sqrt(budget/(w*h))));
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
-    set.preview(next);
-    movingGlass(next);
+    // Only software rendering needs the simplified mesh while walking.
+    // Real GPUs retain both engraved trim and the refracted background.
+    if(software){
+      set.preview(budget<full);
+      movingGlass(budget<full);
+    }
   }
-  scale(false);
-  addEventListener("resize",()=>{small=null;dirty=true});
-  function draw(t,fast=false,signal=false) {
-    scale(fast);
+  scale(full);
+  addEventListener("resize",()=>{pixels=null;dirty=true});
+  function draw(t,budget=full,signal=null) {
+    scale(budget||full);
     set.uniforms.seconds.value=rain.time.value=t;
     rain.signal.value=signal==="beam"?(.69+.3*Math.sin(t*2)):0;
     rain.paired.value=Number(signal==="transit");
@@ -136,7 +141,7 @@ export async function world(canvas,c,welcome) {
     renderer.render(scene,camera);
     dirty=false;
   }
-  return { ...set, ...device, marine, camera, scene, draw, renderer, rain, hit, software,
+  return { ...set, ...device, marine, camera, scene, draw, renderer, rain, hit, software,full,
     needsDraw:()=>dirty, invalidate:()=>{dirty=true} };
 }
 

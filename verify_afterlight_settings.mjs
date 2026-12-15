@@ -124,3 +124,31 @@ try{
   assert.deepEqual(errors,[]);
   console.log("Tab-only notes, reload, fresh evidence and settings persistence passed.");
 }finally{await browser.close()}
+
+// Timing policy is tested independently of the browser's machine speed.
+import {picture,queue,nativePixels} from "./assets/js/afterlight/resolution.js";
+for(const software of [false,true]){
+  const frame=picture(software);
+  const full=nativePixels(software);
+  const motion=software?104000:full;
+  for(let i=0;i<55;i++){
+    assert.equal(frame("auto",true,false,.17),motion);
+    assert.equal(frame("auto",true,true,1.2),motion);
+    assert.equal(frame("auto",true,true,.016),motion);
+  }
+  const history=new Set();
+  for(let i=0;i<70;i++)history.add(frame("auto",true,true,.085));
+  assert.equal(history.size,software?1:6);
+  assert.ok(Math.min(...history)>=(software?104000:460000));
+  assert.equal(frame("auto",false,false,.03),full);
+  assert.equal(frame("quick",true,true,.17),software?104000:640000);
+  assert.equal(frame("full",true,true,.17),full);
+  assert.equal(frame("auto",true,true,.019),motion);
+}
+let busy=true,released=0;
+const frames=queue({fenceSync:()=>({}),clientWaitSync:()=>busy?1:2,TIMEOUT_EXPIRED:1,deleteSync(){released++}});
+assert.ok(frames.free());frames.submit();
+assert.equal(frames.free(),false);
+busy=false;assert.ok(frames.free());assert.ok(frames.free());
+assert.equal(released,1);
+console.log("Adaptive, full and faster walking modes and pending GPU frame checks passed.");
