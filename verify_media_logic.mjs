@@ -96,7 +96,7 @@ function reach(pose) {
     return Math.hypot(a / 10 - x, b / 10 - z) < r;
   });
 }
-const open = reach({ aisle: 5, doorA: 1 });
+const open = reach({ aisle: 5, doorA: 1, office: 1 });
 const places = {
   "the copier": [1.3, -1.15],
   "the Chromebook cart": [0.85, -5.85],
@@ -110,9 +110,12 @@ const places = {
   "the yearbook shelf": [0.0, 1.9],
   "the classroom": [5.5, -3.8],
   "the puzzle table": [-2.0, -2.6],
+  "inside the staff office": [-7.4, -4.4],
+  "the office desk chair": [-8.0, -4.7],
 };
 for (const [name, [x, z]] of Object.entries(places)) assert.ok(open(x, z), "can reach " + name);
 const shut = reach({ aisle: 0, doorA: 0 });
 assert.ok(!shut(-7.0, 1.5), "Study Room A is shut until its code is in");
 assert.ok(!shut(-3.4, -8.3), "the 900s aisle is shut until the shelving rolls");
+assert.ok(!shut(-7.4, -4.4), "the staff office door starts shut");
 console.log("walking: ok");

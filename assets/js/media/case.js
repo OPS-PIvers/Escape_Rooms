@@ -204,6 +204,10 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   trayFull: true,
   lock: [0, 0, 0, 0],
   studyOpen: false,
+  officeOpen: false,
+  // The staff office's drawers (peninsula 0-2, leg 3-5, top to bottom),
+  // hutch doors and computer.
+  office: { drawers: [false, false, false, false, false, false], hutch: [false, false], screen: false },
   cartOpen: false,
   drawerOpen: false,
   searched: [],

@@ -7,6 +7,7 @@ A high school media center, from a teacher's photos: drop ceiling with LED panel
 | `shared.py` | Room size and the places everything is measured from (study rooms, doors, the circulation desk, the shelving's rails and aisle), materials and timbers, and the tile and wall helpers |
 | `shell.py` | Floors, the ceiling grid and its LED panels (each a light for the baker), walls with their windows and doors, the study room storefronts, the main doors and corridor, exit signs, the column |
 | `furniture.py` | Training tables and chairs, the display and lectern, flag, fiction bookcase, low shelving, café tables, puzzle table and stools, game shelf, clock, posters, and both study rooms (Theo's backpack and Chromebook in A) |
+| `office.py` | The staff office you can walk into, from the teacher's photos of his own: U-shaped desk and hutch, monitors, chairs, the Don Quixote boards, the signed banner, roller shades and the jacket on the door |
 | `circulation.py` | The circulation desk and staff side (computer, phone, drawer), the copier, the Chromebook cart, the returns cart, the book bin, the compact shelving and the old print server |
 | `layout.py` | Where each picture sits in the art atlas |
 | `paint.py` | Draws the art atlas (carpet, ceiling, tile, vinyl, spines, posters, photos, whiteboard, signs, range labels) and the winter view through the classroom windows |
@@ -27,7 +28,7 @@ python3 art/media_center/paint.py
 
 The export takes about 45 s at quality 24 and makes a file of about 6.5 MB. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
 
-Things that move have their own named group (`item()`) and are animated in `assets/js/media/view.js`: Study Room A's door, the Chromebook cart's doors (modelled open so the inside gets light, and turned shut in the game), the desk drawer, the copier's output tray and the five rolling ranges. Collision is kept by hand in `assets/js/media/walk.js`, including the ranges at every point of their roll. If you move furniture, a door or the shelving, update the boxes there and the props in `assets/js/media/props.js` (they are placed in the turned frame, in Three coordinates), then run:
+Things that move have their own named group (`item()`) and are animated in `assets/js/media/view.js`: Study Room A's door, the staff office door (unlocked; a click opens and shuts it), the Chromebook cart's doors (modelled open so the inside gets light, and turned shut in the game), the desk drawer, the copier's output tray and the five rolling ranges. Collision is kept by hand in `assets/js/media/walk.js`, including the ranges at every point of their roll. If you move furniture, a door or the shelving, update the boxes there and the props in `assets/js/media/props.js` (they are placed in the turned frame, in Three coordinates), then run:
 
 ```sh
 node verify_media_logic.mjs

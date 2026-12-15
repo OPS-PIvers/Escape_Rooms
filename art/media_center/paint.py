@@ -478,6 +478,163 @@ def west_view(w=2400, h=760):
     return grain(img, 0.02, 4)
 
 
+# ---- The staff office ------------------------------------------------------
+def _scrawl(text, size, colour, angle, face="Serif-Italic"):
+    """A line of marker or brush lettering on its own transparent layer, tilted."""
+    f = font(face, size)
+    probe = ImageDraw.Draw(Image.new("L", (1, 1)))
+    w = int(probe.textlength(text, font=f)) + 8 * K
+    h = int(size * 1.5 * K)
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text((4 * K, 0), text, font=f, fill=(*colour, 255))
+    return layer.rotate(angle, expand=True, resample=Image.BICUBIC)
+
+
+def _canvas_board(img, seed):
+    """Brush texture and a little canvas weave over a painted board."""
+    a = np.asarray(img).astype(np.float32)
+    h, w = a.shape[:2]
+    a *= (0.93 + 0.12 * noise(w, h, 9 * K, seed, blur=K))[..., None]
+    weave = (np.indices((h, w)).sum(0) % (2 * K) < K).astype(np.float32)
+    a *= (0.985 + 0.03 * weave)[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def quixote_blue(w=360, h=460):
+    """A student's painted board: Don Quixote's windmill against blue."""
+    img = canvas(w, h, (35, 96, 170))
+    d = Pen(img)
+    rng = random.Random(41)
+    for k in range(60):
+        y = rng.uniform(0, h)
+        d.line([(0, y), (w, y + rng.uniform(-30, 30))], fill=(30 + rng.randint(0, 25), 88 + rng.randint(0, 30), 160 + rng.randint(0, 30)), width=rng.uniform(3, 9))
+    # The mill's sail lattice sweeping across the top.
+    for i in range(9):
+        t = i / 8
+        d.line([(w * 0.15 + t * w * 0.85, 10), (w * 0.05 + t * w * 0.6, h * 0.42)], fill=(232, 240, 250), width=4)
+    for j in range(6):
+        y = 18 + j * h * 0.07
+        d.line([(w * 0.12 + j * 8, y), (w, y - 22)], fill=(232, 240, 250), width=4)
+    # A dark, curving lance of a shape across the middle.
+    d.polygon([(w * 0.02, h * 0.9), (w * 0.3, h * 0.5), (w * 0.62, h * 0.28), (w * 0.92, h * 0.2), (w * 0.7, h * 0.45), (w * 0.42, h * 0.7), (w * 0.2, h * 0.95)], fill=(18, 48, 110))
+    img = _canvas_board(img, 42)
+    for text, size, x, y, ang in (("Don", 46, 0.38, 0.52, 6), ("Quixote", 60, 0.22, 0.62, 4)):
+        layer = _scrawl(text, size, (245, 248, 252), ang)
+        img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
+    layer = _scrawl("MIGUEL de CERVANTES", 15, (230, 236, 245), 2, "Sans-Regular")
+    img.paste(layer, (int(w * 0.3 * K), int(h * 0.82 * K)), layer)
+    return img
+
+
+def quixote_cream(w=360, h=460):
+    """A student's painted board: the title in red over an ink sketch of the
+    knight and Sancho under a scribbled sun."""
+    img = canvas(w, h, (238, 226, 196))
+    img = _canvas_board(img, 43)
+    d = Pen(img)
+    title_font = font("Serif-Bold", 38)
+    tw = d.textlength("DON QUIXOTE", font=title_font)
+    d.text(((w - tw) / 2, 40), "DON QUIXOTE", font=title_font, fill=(186, 38, 30))
+    sub = font("Sans-Regular", 13)
+    tw = d.textlength("MIGUEL de CERVANTES", font=sub)
+    d.text(((w - tw) / 2, 88), "MIGUEL de CERVANTES", font=sub, fill=(120, 60, 40))
+    ink = (40, 34, 30)
+    # Sun.
+    cx, cy = w * 0.62, h * 0.46
+    d.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], outline=ink, width=2)
+    for k in range(12):
+        a = k * pi / 6
+        d.line([(cx + 22 * cos(a), cy + 22 * sin(a)), (cx + 34 * cos(a), cy + 34 * sin(a))], fill=ink, width=2)
+    # The knight on a thin horse, lance up; Sancho on a donkey behind.
+    def rider(x, y, s, lance):
+        d.line([(x - 30 * s, y), (x + 30 * s, y)], fill=ink, width=3)
+        for dx in (-26, -14, 18, 28):
+            d.line([(x + dx * s, y), (x + (dx + 4) * s, y + 36 * s)], fill=ink, width=2)
+        d.line([(x + 30 * s, y), (x + 44 * s, y - 22 * s)], fill=ink, width=3)
+        d.ellipse([x + 40 * s, y - 30 * s, x + 54 * s, y - 18 * s], outline=ink, width=2)
+        d.line([(x, y), (x, y - 40 * s)], fill=ink, width=3)
+        d.ellipse([x - 7 * s, y - 56 * s, x + 7 * s, y - 42 * s], outline=ink, width=2)
+        if lance:
+            d.line([(x - 10 * s, y - 20 * s), (x + 60 * s, y - 90 * s)], fill=ink, width=2)
+    rider(w * 0.3, h * 0.78, 1.0, True)
+    rider(w * 0.7, h * 0.82, 0.7, False)
+    d.line([(20, h * 0.9), (w - 20, h * 0.88)], fill=ink, width=2)
+    return img
+
+
+def schedule(w=300, h=400):
+    """The bell schedule taped to the hutch."""
+    img = canvas(w, h, (248, 248, 244))
+    d = Pen(img)
+    d.text((20, 18), "Bell Schedule", font=font("Sans-Bold", 24), fill=(20, 30, 60))
+    rows = [
+        ("1st", "7:50 – 8:44"),
+        ("2nd", "8:50 – 9:44"),
+        ("3rd", "9:50 – 10:44"),
+        ("4th", "10:50 – 11:50"),
+        ("Lunch A", "11:50 – 12:20"),
+        ("5th", "12:26 – 1:20"),
+        ("6th", "1:26 – 2:20"),
+        ("7th", "2:26 – 3:15"),
+    ]
+    f = font("Sans-Regular", 17)
+    y = 66
+    for i, (a, b) in enumerate(rows):
+        if i % 2 == 0:
+            d.rectangle([16, y - 4, w - 16, y + 26], fill=(226, 232, 242))
+        d.text((24, y), a, font=f, fill=(30, 30, 30))
+        d.text((130, y), b, font=f, fill=(30, 30, 30))
+        y += 34
+    d.rectangle([16, 60, w - 16, y], outline=(120, 130, 150), width=1)
+    # Highlighter over 4th period.
+    hl = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(hl).rectangle([20 * K, (66 + 3 * 34 - 3) * K, (w - 20) * K, (66 + 3 * 34 + 25) * K], fill=(255, 240, 60, 110))
+    img = Image.alpha_composite(img.convert("RGBA"), hl).convert("RGB")
+    # Blue painter's tape at the top corners.
+    tape = Pen(img)
+    tape.polygon([(w * 0.3, 0), (w * 0.7, 0), (w * 0.7, 12), (w * 0.3, 12)], fill=(70, 120, 200))
+    return grain(img, 0.02, 44)
+
+
+def banner(w=600, h=400):
+    """A fabric banner a class signed for their teacher: paper flags strung
+    across the top, a big thank-you and a crowd of signatures. Invented
+    names, no photographs."""
+    img = canvas(w, h, (242, 240, 234))
+    a = np.asarray(img).astype(np.float32)
+    a *= (0.94 + 0.08 * noise(w * K, h * K, 40 * K, 45, blur=4 * K))[..., None]  # fabric folds
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    d = Pen(img)
+    rng = random.Random(46)
+    colours = [(200, 40, 50), (30, 60, 150), (250, 250, 250), (0, 120, 70), (240, 190, 30), (230, 110, 40), (110, 60, 160)]
+    for row, (y0, sag) in enumerate(((14, 26), (56, 18))):
+        pts = [(x, y0 + sag * (1 - ((x - w / 2) / (w / 2)) ** 2)) for x in range(0, w + 1, 10)]
+        d.line(pts, fill=(80, 80, 80), width=1)
+        for i in range(14 - row * 2):
+            x = 16 + i * (w - 32) / (13 - row * 2)
+            y = y0 + sag * (1 - ((x - w / 2) / (w / 2)) ** 2)
+            c1 = colours[(i + row * 3) % len(colours)]
+            c2 = colours[(i * 3 + 1 + row) % len(colours)]
+            d.polygon([(x - 16, y), (x + 16, y), (x + 16, y + 30), (x - 16, y + 30)], fill=c1)
+            d.rectangle([x - 16, y + 10, x + 16, y + 20], fill=c2)
+    for text, size, x, y, ang, col in (
+        ("THANK YOU!", 64, 0.16, 0.32, 3, (30, 60, 150)),
+        ("Best. Class. Ever.", 26, 0.44, 0.52, -4, (200, 40, 50)),
+    ):
+        layer = _scrawl(text, size, col, ang, "Sans-Bold" if size > 40 else "Serif-Italic")
+        img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
+    names = ["Ava R.", "Liam", "Sofia!!", "Noah K", "Mia", "Ethan", "Grace", "Lucas", "Zoe", "Owen", "Chloe <3", "Jack",
+             "Ella", "Henry", "Nora", "Leo", "Ruby", "Sam", "Isla", "Max", "Maya", "Ben", "Lily", "Caleb"]
+    spots = [(0.04, 0.3), (0.05, 0.5), (0.06, 0.68), (0.05, 0.84), (0.2, 0.62), (0.22, 0.78), (0.33, 0.88), (0.36, 0.66),
+             (0.5, 0.7), (0.52, 0.84), (0.64, 0.62), (0.66, 0.78), (0.78, 0.86), (0.8, 0.3), (0.82, 0.46), (0.84, 0.64),
+             (0.4, 0.76), (0.12, 0.92), (0.45, 0.94), (0.6, 0.93), (0.9, 0.78), (0.28, 0.5), (0.74, 0.5), (0.9, 0.92)]
+    inks = [(20, 20, 20), (30, 60, 160), (190, 30, 40), (0, 110, 60), (120, 50, 150), (210, 90, 20)]
+    for name, (x, y) in zip(names, spots):
+        layer = _scrawl(name, rng.uniform(15, 22), rng.choice(inks), rng.uniform(-14, 14))
+        img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
+    return grain(img, 0.02, 47)
+
+
 def wood_swatch(size):
     kit = Image.open(ROOT / "art/kit/materials.png").convert("RGB")
     w, h = kit.size
@@ -500,6 +657,10 @@ def main():
     for key in POSTERS:
         put(UV[key], poster(key))
     put(UV["prints"], prints())
+    put(UV["quixote-blue"], quixote_blue())
+    put(UV["quixote-cream"], quixote_cream())
+    put(UV["schedule"], schedule())
+    put(UV["banner"], banner())
     put(UV["whiteboard"], whiteboard())
     put(UV["bulletin"], bulletin())
     put(UV["screen"], screen())
