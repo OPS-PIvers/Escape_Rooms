@@ -48,14 +48,14 @@ Open [Night Shift](http://127.0.0.1:3000/archive.html) in a recent browser with 
 | Action | Desktop | Touch |
 | --- | --- | --- |
 | Move | WASD or up and down arrows. Hold Shift to hurry. | Left thumb pad |
-| Look | Drag, or press M for mouse look. Left and right arrows turn. Page Up and Page Down tilt. | Swipe outside the pad |
+| Look | Drag, or press M for mouse look. The view follows your hand: drag right to turn right, drag down to look down. Left and right arrows turn. Page Up and Page Down tilt. | Swipe outside the pad, the same way |
 | Examine something within reach | Click it, or aim and press E or Space | Tap it, or aim and tap the hand |
 | Crouch or stand | C | Crouching figure |
 | Flashlight | F | Torch |
 | Journal | J | Journal |
 | Pause and restart | Escape or the pause button | Pause button |
 
-Use Z or hold the right mouse button to zoom. Home levels the view. Select the speaker to mute or restore sound.
+Every room uses the same look controls (`assets/js/kit/look.js`). To flip up and down, choose Invert under Look in the pause menu; the choice is saved on this device for every room. Use Z or hold the right mouse button to zoom. Home levels the view. Select the speaker to mute or restore sound.
 
 Look closely at real objects, including the contents of open drawers. There are no clue markers. The journal keeps the evidence you find and offers optional hints in stages. Several parts of the investigation can be pursued in different orders. Your choices determine which of three endings you see.
 

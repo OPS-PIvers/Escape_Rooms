@@ -80,7 +80,8 @@ async function play(touch,seed,withLesson=false){
   }
   async function look(yaw,pitch){
     const a=(await state()).position;
-    const dx=Math.atan2(Math.sin(yaw-a.yaw),Math.cos(yaw-a.yaw))/.0042,dy=(a.pitch-pitch)/.0042;
+    const gain=(touch?2.46:2.18)/Math.max(355,Math.min(viewport.width,viewport.height));
+    const dx=Math.atan2(Math.sin(yaw-a.yaw),Math.cos(yaw-a.yaw))/gain,dy=(a.pitch-pitch)/gain;
     if(Math.hypot(dx,dy)<.6)return;
     const steps=Math.ceil(Math.max(Math.abs(dx)/(.41*viewport.width),Math.abs(dy)/(.33*viewport.height)));
     const x=viewport.width/2,y=viewport.height/2;
@@ -140,6 +141,13 @@ async function play(touch,seed,withLesson=false){
     await p.goto(page);await hit(p.locator("#start"));await tick(53);
     const c=makeCase(seed);
     await shot("intro");await use();await panel("For Kit Ross");await close();
+    // The pause menu's Look row saves the shared invert setting (kit/look.js).
+    if(!touch){
+      await p.keyboard.press("Escape");await tick(28);
+      await btn("look:invert");
+      assert.equal(await p.evaluate(()=>localStorage.getItem("escape-rooms-invert-look")),"1");
+      await btn("look:normal");await close();
+    }
     await walk(.09,1.16);
     await inspect(0,.75,.017);
     assert.ok((await state()).tray);

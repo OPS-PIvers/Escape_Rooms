@@ -1,4 +1,5 @@
 import * as T from "../vendor/three.module.min.js";
+import { bindLook } from "./kit/look.js";
 import { loadSet } from "./archiveModel.js";
 import { safe } from "./archiveProps.js";
 import { atmosphere } from "./archiveAtmosphere.js";
@@ -255,9 +256,8 @@ export async function createView({
     player,
     enabled = false,
     dirty = true,
-    drag,
-    zoom = false,
-    locked = false;
+    lookInput,
+    zoom = false;
   let travel = 0,
     bob = 0,
     eye = 1.475,
@@ -272,14 +272,12 @@ export async function createView({
   };
   function settle() {
     keys.clear();
-    drag = null;
     padId = undefined;
     stick.x = stick.y = 0;
     motionTime = performance.now();
     $("#stick").style.setProperty("transform", "");
     zoom = false;
-    if (document.pointerLockElement === canvas) document.exitPointerLock();
-    locked = false;
+    lookInput?.reset();
     dirty = true;
   }
   function zoomTo(on) {
@@ -395,58 +393,15 @@ export async function createView({
     interact(hit.object.name, hit.point);
     dirty = true;
   }
-  canvas.oncontextmenu = (e) => e.preventDefault();
-  canvas.onpointerdown = (e) => {
-    if (!active()) return;
-    if (e.button === 2) {
-      zoomTo(true);
-      return;
-    }
-    if (e.button !== 0 || drag) return;
-    if (!locked) canvas.setPointerCapture(e.pointerId);
-    drag = {
-      id: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      total: 0,
-      touch: e.pointerType === "touch",
-    };
-  };
-  canvas.onpointermove = (e) => {
-    if (!active()) return;
-    if (locked) {
-      look(e.movementX * 0.0024, e.movementY * 0.0024);
-      return;
-    }
-    if (e.pointerId !== drag?.id) return;
-    const dx = e.clientX - drag.x,
-      dy = e.clientY - drag.y;
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-    drag.total += Math.hypot(dx, dy);
-    const gain =
-      (drag.touch ? 2.46 : 2.18) /
-      Math.max(355, Math.min(innerWidth, innerHeight));
-    look(-dx * gain, -dy * gain);
-  };
-  canvas.onpointerup = (e) => {
-    if (e.button === 2) {
-      zoomTo(false);
-      return;
-    }
-    if (!drag || e.pointerId !== drag.id) return;
-    const tap = drag.total < 8;
-    drag = null;
-    save();
-    if (tap) {
-      if (locked) examine();
-      else examine(e.clientX, e.clientY);
-    }
-  };
-  canvas.onpointercancel = () => {
-    drag = null;
-    zoomTo(false);
-  };
+  // Drag, touch and locked mouse look: the shared standard in kit/look.js.
+  lookInput = bindLook(canvas, {
+    active,
+    look,
+    tap: (x, y) => examine(x, y),
+    end: save,
+    button: (e, down) => e.button === 2 && zoomTo(down),
+    cancel: () => zoomTo(false),
+  });
   canvas.addEventListener(
     "wheel",
     (e) => {
@@ -456,14 +411,11 @@ export async function createView({
     },
     { passive: false },
   );
-  document.addEventListener("pointerlockchange", () => {
-    locked = document.pointerLockElement === canvas;
-  });
   document.addEventListener("pointerlockerror", () =>
     toast("Drag the view to look around."),
   );
   async function capture() {
-    if (locked) return document.exitPointerLock();
+    if (lookInput.locked()) return document.exitPointerLock();
     try {
       await canvas.requestPointerLock();
     } catch {
@@ -687,7 +639,7 @@ export async function createView({
       toast("The launch draws alongside.");
     }
     arrived = river.arrived;
-    const walking = updateMovement() || !!drag;
+    const walking = updateMovement() || lookInput.dragging();
     const moving = walking || anim || river.moving;
     // Judge the GPU only from frames drawn while the player is moving.
     // Time spent in a dialog, a hidden tab or a first-use shader compile
@@ -705,7 +657,7 @@ export async function createView({
       budget = Math.max(floorBudget, budget * 0.66);
       scale(small, true);
     }
-    hud.classList.toggle("moving", !!(drag || bob > 0));
+    hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (moving) {
       dirty = true;
       previewUntil = performance.now() + 138;

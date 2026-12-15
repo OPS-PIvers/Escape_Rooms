@@ -2136,7 +2136,12 @@ dialog.warded {
   padding: 14px 0;
   border-block: 1px solid #b3905838;
 }
-#picture-label {
+.picture + .picture {
+  margin-top: -20px;
+  border-top: 0;
+}
+#picture-label,
+#look-label {
   font: 600 11px system-ui, sans-serif;
   letter-spacing: 2.5px;
   text-transform: uppercase;

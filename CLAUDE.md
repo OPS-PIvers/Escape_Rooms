@@ -20,6 +20,7 @@ For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It in
 - **Shared tools:**
   - `art/kit/` holds the Blender modelling tools, materials, exporter and light baker.
   - `assets/js/kit/craft.js` holds the canvas and geometry helpers for live props.
+  - `assets/js/kit/look.js` is the **look-control standard for every room**: the view follows your hand (drag or swipe right turns right, drag down looks down; locked mouse look with M the same). Wire a room's canvas with `bindLook(canvas, { active, look, tap })` instead of writing pointer handlers, and put `lookSetting()` in the pause menu for the shared "Invert" option (saved on the device for all rooms). Never flip the drag direction per room.
   - `assets/js/archiveModel.js::loadSet` loads any room's `.bin`.
   - `art/kit/overlaps.py --room art/<room>` lists objects from different pieces that pass through each other (exit 1 if any). Run it after moving furniture.
   - Each room needs its own reflection probe: `art/last_lesson/env.py` renders the classroom's six faces into `assets/lesson/env/` (pass `probe:` to `loadSet`). Re-run it after big model changes.

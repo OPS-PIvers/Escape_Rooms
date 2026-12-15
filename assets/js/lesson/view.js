@@ -2,6 +2,7 @@
 // Adapted from Night Shift's archiveView.js: same software-GPU detection,
 // Smooth/Sharp step-down, drag and pointer-lock looking, and touch pad.
 import * as T from "../../vendor/three.module.min.js";
+import { bindLook } from "../kit/look.js";
 import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
@@ -211,9 +212,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     player,
     enabled = false,
     dirty = true,
-    drag,
+    lookInput,
     zoom = false,
-    locked = false,
     torchOn = false,
     climb = null,
     climbCheck = 0;
@@ -227,14 +227,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const active = () => enabled && !dialog.open && !document.hidden && !s.done;
   function settleInput() {
     keys.clear();
-    drag = null;
     padId = undefined;
     stick.x = stick.y = 0;
     motionTime = performance.now();
     $("#stick").style.setProperty("transform", "");
     zoom = false;
-    if (document.pointerLockElement === canvas) document.exitPointerLock();
-    locked = false;
+    lookInput?.reset();
     dirty = true;
   }
   function zoomTo(on) {
@@ -406,38 +404,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     dirty = true;
   }
-  canvas.oncontextmenu = (e) => e.preventDefault();
-  canvas.onpointerdown = (e) => {
-    if (!active()) return;
-    if (e.button === 2) return zoomTo(true);
-    if (e.button !== 0 || drag) return;
-    if (!locked) canvas.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, total: 0, touch: e.pointerType === "touch" };
-  };
-  canvas.onpointermove = (e) => {
-    if (!active()) return;
-    if (locked) return look(e.movementX * 0.0024, e.movementY * 0.0024);
-    if (e.pointerId !== drag?.id) return;
-    const dx = e.clientX - drag.x,
-      dy = e.clientY - drag.y;
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-    drag.total += Math.hypot(dx, dy);
-    const gain = (drag.touch ? 2.46 : 2.18) / Math.max(355, Math.min(innerWidth, innerHeight));
-    look(-dx * gain, -dy * gain);
-  };
-  canvas.onpointerup = (e) => {
-    if (e.button === 2) return zoomTo(false);
-    if (!drag || e.pointerId !== drag.id) return;
-    const tap = drag.total < 8;
-    drag = null;
-    save();
-    if (tap) locked ? examine() : examine(e.clientX, e.clientY);
-  };
-  canvas.onpointercancel = () => {
-    drag = null;
-    zoomTo(false);
-  };
+  // Drag, touch and locked mouse look: the shared standard in kit/look.js.
+  lookInput = bindLook(canvas, {
+    active,
+    look,
+    tap: (x, y) => examine(x, y),
+    end: save,
+    button: (e, down) => e.button === 2 && zoomTo(down),
+    cancel: () => zoomTo(false),
+  });
   canvas.addEventListener(
     "wheel",
     (e) => {
@@ -447,12 +422,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     },
     { passive: false },
   );
-  document.addEventListener("pointerlockchange", () => {
-    locked = document.pointerLockElement === canvas;
-  });
   document.addEventListener("pointerlockerror", () => toast("Drag the view to look around."));
   async function capture() {
-    if (locked) return document.exitPointerLock();
+    if (lookInput.locked()) return document.exitPointerLock();
     try {
       await canvas.requestPointerLock();
     } catch {
@@ -669,7 +641,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     if (!active()) return;
     const anim = animate(s, dt);
-    const walking = updateMovement() || !!drag;
+    const walking = updateMovement() || lookInput.dragging();
     // What Space would climb, checked a few times a second.
     if (now > climbCheck) {
       climbCheck = now + 150;
@@ -689,7 +661,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       budget = Math.max(floorBudget, budget * 0.66);
       scale(small, true);
     }
-    hud.classList.toggle("moving", !!(drag || bob > 0));
+    hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (moving) {
       dirty = true;
       previewUntil = performance.now() + 138;
