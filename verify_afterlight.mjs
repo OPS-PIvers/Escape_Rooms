@@ -33,6 +33,13 @@ async function play(touch,seed){
     await p.screenshot({path:output+"/"+prefix+"-"+name+".png"});
   };
   const hit=async l=>touch?l.tap():l.click();
+  // Cold shader compilation in software can take longer than tapping a
+  // normal control. Wait for the first rendered frame on every navigation.
+  const ready=()=>p.locator("#start:enabled").waitFor({timeout:90000});
+  async function enter(){
+    await ready();
+    await hit(p.locator("#start"));
+  }
   const direct=process.env.AFTERLIGHT_BENCH==="1";
   const photographed=new Set();
   async function onBench(name,point,dy=0){
@@ -208,7 +215,7 @@ async function play(touch,seed){
     await p.clock.install({time:epoch});
     await p.clock.pauseAt(new Date(+epoch+1000));
     await p.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s))},[key,{...newWatch(seed),reduced:true}]);
-    await p.goto(url);await hit(p.locator("#start"));await tick(53);
+    await p.goto(url);await enter();await tick(53);
     const c=makeCase(seed);
     await shot("intro");await use();await panel("For Kit Ross");await close();
     await walk(.09,1.16);
@@ -232,7 +239,7 @@ async function play(touch,seed){
     await btn("journal");await btn("tab:Notes");
     await p.locator("#notes").fill("Watch the notch.");
     await close();
-    await p.reload();await hit(p.locator("#start"));await tick(100);
+    await p.reload();await enter();await tick(100);
     assert.equal((await state()).notes,"Watch the notch.");
     await walk(-2.17,.89);await walk(-2.12,-1.88);
     await inspect(-1.49,1.122,-2.623,"Tide recorder");await close();
@@ -280,7 +287,7 @@ async function play(touch,seed){
       for(let j=0;j<tilt;j++)await btn("polar+");
       await shot("comparator");await btn("balance");
       assert.ok((await state()).pairReady);await close();
-      await p.reload();await hit(p.locator("#start"));await tick(90);
+      await p.reload();await enter();await tick(90);
       assert.equal((await state()).request,"transit");assert.ok((await state()).pairReady);
     }else if(!touch||!tow){
       await walk(-.08,1.4);await walk(2.046,1.412);await walk(2.04,-1.478);
@@ -400,7 +407,7 @@ async function play(touch,seed){
       log("Replayed the signal and radio call for two further endings");
     }
     await hit(p.locator('dialog [data-act="new"]'));
-    await p.waitForSelector("#start:enabled");
+    await ready();
     assert.notEqual((await state()).seed,seed);
     assert.notEqual(makeCase((await state()).seed).cause,c.cause);
     assert.ok((await history()).includes(first));
