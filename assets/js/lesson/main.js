@@ -1,8 +1,10 @@
 // The Last Lesson: game state, puzzles and the page around the room.
 import { createView } from "./view.js";
-import { makeCase, newGame, readGame, saveGame, deskLabel, roman, strandsFor, DROP, HOLD } from "./case.js";
+import { makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, strandsFor, DROP, HOLD } from "./case.js";
+import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, catalogue, keepsake, looks, trail, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
 import { sound, toggleSound, startSound, NOTES } from "./sound.js";
+import { asset } from "../archiveModel.js";
 
 const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
@@ -16,6 +18,10 @@ let room,
   timer,
   basicsTimer,
   finish = false;
+// A teacher's lesson file pins question cards to the locks. Without one the
+// game is the story alone.
+const lesson = findLesson(window);
+if (lesson) useGameKey(lessonKey(lesson, "last-lesson-lesson-"));
 const saved = readGame();
 
 function save() {
@@ -37,6 +43,8 @@ function show(title, html = "", style = "", eyebrow = HERE) {
   room?.settle();
   dialog.className = style;
   dialog.onkeydown = null;
+  // Pictures in documents come from the offline pack when there is one.
+  html = html.replace(/src="(assets\/[^"]+)"/g, (_, path) => 'src="' + asset(path) + '"');
   article.innerHTML = "<small>" + eyebrow + '</small><h2 id="title">' + title + "</h2>" + html;
   $("#close").hidden = finish;
   if (!dialog.open) dialog.showModal();
@@ -76,8 +84,233 @@ function secret(id) {
   toast("Secret found · " + found + " of " + secretsList.length);
 }
 
+// ---- Miss Avery's question cards ------------------------------------------
+// Each card carries one of the teacher's questions with a number chalked
+// beside every answer. Chalking the right answer's number on the slate frees
+// the lock. In Layered lessons the lock's own puzzle comes first; in Quick
+// lessons the card alone opens it.
+const LOCKS = ["globe", "bookcase", "trunk", "padlock", "records", "bricks"];
+const FINAL = "capsule";
+const lockNames = {
+  globe: "The old globe",
+  bookcase: "The bookcase",
+  trunk: "Ruth’s trunk",
+  padlock: "Mr Olsen’s padlock",
+  records: "The box for 1947",
+  bricks: "The loose brick",
+  capsule: "The time capsule",
+};
+let cardTimer;
+function minutesText(seconds) {
+  const n = Math.round(seconds / 60);
+  return n + (n === 1 ? " minute" : " minutes");
+}
+function questionCard(lock, onSet) {
+  const box = document.createElement("section");
+  box.className = "slip lesson-card";
+  box.setAttribute("aria-label", "Miss Avery’s question card");
+  article.append(box);
+  const alive = () => box.isConnected && dialog.open;
+  function sealed(note) {
+    box.classList.add("set");
+    box.innerHTML = '<small>Miss Avery’s card</small><p class="slip-set">' + (note || "Answered. The card is ticked in red pencil.") + "</p>";
+  }
+  function render(note = "") {
+    clearInterval(cardTimer);
+    clearTimeout(cardTimer);
+    if (lock !== FINAL && s.quiz.solved[lock]) return sealed();
+    const v = view(s.quiz, lesson, lock);
+    const wait = s.quiz.until - Date.now();
+    // A new card shows only its question at first, so it gets read.
+    const hidden = wait > 0 || !s.quiz.cards[lock].shown;
+    const left = hintBudget - s.hintLog.length;
+    box.innerHTML =
+      "<small>Miss Avery’s card" +
+      (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : "") +
+      '</small><p class="slip-q">' +
+      esc(v.question) +
+      '</p><ol class="slip-a"' +
+      (hidden ? " hidden" : "") +
+      ">" +
+      v.answers.map((a) => "<li" + (a.struck ? ' class="struck"' : "") + "><b>" + a.figure + "</b><span>" + esc(a.text) + "</span></li>").join("") +
+      "</ol>" +
+      (hidden ? '<p class="slip-wait">Read the question. The answers appear in a moment.</p>' : "") +
+      '<p class="ward-label" id="slate-' +
+      lock +
+      '">Chalk the number beside the right answer.</p><div class="ward slate" role="group" aria-labelledby="slate-' +
+      lock +
+      '">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((f) => '<button data-figure="' + f + '">' + f + "</button>").join("") +
+      '</div><output class="slip-out" aria-live="polite">' +
+      note +
+      "</output>";
+    const figures = box.querySelectorAll(".slate button");
+    figures.forEach((b) => (b.onclick = () => choose(Number(b.dataset.figure))));
+    const struck = v.answers.filter((a) => a.struck).length;
+    if (!hidden && left > 0 && struck < 2) {
+      const help = document.createElement("button");
+      help.className = "slip-hint";
+      help.textContent = "Cross out a wrong answer (hint · " + left + " left)";
+      help.onclick = () => {
+        if (strike(s.quiz, lesson, lock) < 0) return;
+        s.hintLog.push("card:" + lock);
+        s.hints = s.hintLog.length;
+        sound("paper");
+        save();
+        render();
+      };
+      box.append(help);
+    }
+    if (!hidden && lock !== FINAL) box.append(pin("card:" + lock));
+    const out = box.querySelector(".slip-out");
+    figures.forEach((b) => (b.disabled = hidden));
+    if (wait > 0) {
+      const count = () => {
+        if (!alive()) return clearInterval(cardTimer);
+        const seconds = Math.ceil((s.quiz.until - Date.now()) / 1000);
+        if (seconds <= 0) return render(note);
+        out.textContent = (note ? note + " " : "") + "Miss Avery taps the card. Wait " + seconds + " s and read it again.";
+      };
+      count();
+      cardTimer = setInterval(count, 250);
+    } else if (hidden)
+      cardTimer = setTimeout(() => {
+        if (!alive()) return;
+        reveal(s.quiz, lock, Date.now());
+        save();
+        render(note);
+      }, readDelay);
+  }
+  function choose(figure) {
+    if (Date.now() < s.quiz.until) return;
+    const result = answer(s.quiz, lesson, lock, figure, Date.now());
+    if (result.correct) {
+      sound("chalk");
+      save();
+      sealed("You chalk " + figure + " on the slate. Right!");
+      onSet?.();
+      return;
+    }
+    // Dawn comes sooner, but never without a little time to act.
+    if (s.limit) s.limit = Math.max(s.elapsed + 30, s.limit - result.penalty);
+    sound("locked");
+    save();
+    tick();
+    render(
+      "Not that one. Miss Avery’s card turns over to a different question." +
+        (s.limit ? " Dawn comes " + minutesText(result.penalty) + " sooner." : "") +
+        (result.flagged ? " Slow down and read it properly." : ""),
+    );
+  }
+  render();
+}
+// Ask the card first, then do what the lock does.
+function warded(lock, title, eyebrow, open) {
+  if (!lesson || s.quiz.solved[lock]) return open();
+  show(title, "", "paper look warded", eyebrow);
+  questionCard(lock, () => setTimeout(() => dialog.open && open(), 900));
+  action("Step back", dismiss);
+}
+const quick = () => lesson?.mode === "quick";
+// Cards aren't only on the locks. Each night also pins one to about half of
+// the ordinary things you examine, so a card says nothing about whether the
+// thing behind it matters.
+const unscreened = new Set(["clockLow", "attic", "cellar", "shelves", "platform", "radiator", "window"]);
+function screened(key) {
+  if (!lesson || unscreened.has(key.replace(/^look:/, ""))) return false;
+  let h = (s.seed ^ 0x2545f491) >>> 0;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  return ((h ^ (h >>> 12)) >>> 0) % 100 < 55;
+}
+function cardName(key) {
+  if (lockNames[key]) return lockNames[key];
+  const v = entry(key);
+  return (v?.[0] || "This").replace(/<[^>]*>/g, "");
+}
+function screen(key, then) {
+  if (!screened(key) || s.quiz.solved[key]) return then();
+  sound("paper");
+  warded(key, cardName(key), "A card pinned here", then);
+}
+// Missed cards come back before the night can end.
+function lastCards(then) {
+  if (!lesson || !outstanding(s.quiz)) return then();
+  clearOthers(s.quiz, FINAL);
+  const n = outstanding(s.quiz);
+  show(
+    "One more thing",
+    "<p>Pinned to the lid of the capsule is a card in Miss Avery’s hand: “Before you rest, put right what you got wrong.” " +
+      (n === 1 ? "One of her cards is still wrong." : n + " of her cards are still wrong.") +
+      "</p>",
+    "paper look warded",
+    "Room 4",
+  );
+  questionCard(FINAL, () =>
+    setTimeout(() => {
+      if (!dialog.open) return;
+      if (outstanding(s.quiz)) lastCards(then);
+      else then();
+    }, 900),
+  );
+  action("Not yet", dismiss);
+}
+function lessonReport() {
+  if (!lesson) return "";
+  const r = report(s.quiz, lesson);
+  return (
+    '<section class="lesson-report"><h3>Lesson report</h3><p>' +
+    r.firstTry +
+    " of " +
+    r.asked +
+    " questions right first time &nbsp;·&nbsp; " +
+    r.flags +
+    (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
+    " &nbsp;·&nbsp; " +
+    r.struck +
+    (r.struck === 1 ? " answer" : " answers") +
+    " crossed out with hints</p>" +
+    (r.missed.length
+      ? "<ol>" +
+        r.missed
+          .map(
+            (m) =>
+              "<li>" +
+              esc(m.question) +
+              "<span>Answer: " +
+              esc(m.answer) +
+              " &nbsp;·&nbsp; " +
+              m.tries +
+              (m.tries === 1 ? " try" : " tries") +
+              (m.right ? "" : " &nbsp;·&nbsp; not yet answered") +
+              "</span></li>",
+          )
+          .join("") +
+        "</ol>"
+      : "<p>No questions missed.</p>") +
+    "</section>"
+  );
+}
+
 // ---- The notebook --------------------------------------------------------
 function entry(key) {
+  if (key.startsWith("card:")) {
+    // A kept card lasts until it is answered.
+    const lock = key.slice(5);
+    if (!lesson || !s.quiz.cards[lock]) return null;
+    const v = view(s.quiz, lesson, lock);
+    return [
+      "Miss Avery’s card: " + cardName(lock).replace(/^The /, "the "),
+      '<p class="slip-q">' +
+        esc(v.question) +
+        "</p><ul>" +
+        v.answers.map((a) => "<li" + (a.struck ? ' class="struck"' : "") + ">" + esc(a.text) + "</li>").join("") +
+        "</ul><p>Chalk the answer where the card is pinned.</p>",
+      "paper",
+      "Copied from Miss Avery’s card" + (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : ""),
+    ];
+  }
   if (docs[key]) return docs[key];
   if (key.startsWith("drawer-")) return catalogue(c, Number(key.slice(7)));
   if (key.startsWith("desk-")) {
@@ -118,12 +351,15 @@ function read(id, after) {
   pin(id);
   action(after ? after[0] : "Put away", after ? after[1] : dismiss);
 }
-function look(id) {
+function look(id, extra) {
   const v = looks(c, s)[id];
   if (!v) return;
-  show(v[0], v[1], "paper look");
-  pin("look:" + id);
-  action("Done", dismiss);
+  screen("look:" + id, () => {
+    show(v[0], v[1], "paper look");
+    pin("look:" + id);
+    extra?.();
+    action("Done", dismiss);
+  });
 }
 
 // ---- Puzzles -------------------------------------------------------------
@@ -139,6 +375,7 @@ function globe() {
     show("The globe", "<p>The top half of the globe stands open on its hinge. It’s empty now.</p>", "paper look");
     return action("Done", dismiss);
   }
+  if (quick()) return warded("globe", "The old globe", "Room 4", openGlobe);
   if (!s.globe) s.globe = [0, 0];
   const paint = () => {
     $("#lat").textContent = latText(s.globe[0]);
@@ -168,16 +405,8 @@ function globe() {
   paint();
   action("Press the catch", () => {
     const [, , lat, lon] = c.place;
-    if (s.globe[0] === lat && s.globe[1] === lon) {
-      s.globeOpen = true;
-      sound("open");
-      save();
-      show("Click.", "<p>The catch gives. The top half of the globe swings back on a hidden hinge, like a lid. Inside, in the hollow of the world, lies a stiff paper card.</p>", "paper look", "Room 4");
-      action("Take the card", () => {
-        take("card", true);
-        read("card");
-      });
-    } else {
+    if (s.globe[0] === lat && s.globe[1] === lon) warded("globe", "The old globe", "Room 4", openGlobe);
+    else {
       sound("locked");
       toast("The catch won’t give.");
     }
@@ -185,9 +414,27 @@ function globe() {
   action("Leave it", dismiss);
 }
 
+function openGlobe() {
+  s.globeOpen = true;
+  sound("open");
+  save();
+  show("Click.", "<p>The catch gives. The top half of the globe swings back on a hidden hinge, like a lid. Inside, in the hollow of the world, lies a stiff paper card.</p>", "paper look", "Room 4");
+  action("Take the card", () => {
+    take("card", true);
+    read("card");
+  });
+}
+
 // Shelving: the RETURNS cart and the gap shelf on the bookcase.
 function shelving(from) {
   if (s.bookcaseOpen) return look("shelves");
+  if (quick())
+    return warded("bookcase", "The bookcase", from === "cart" ? "The RETURNS cart" : "The bookcase", () => {
+      // The card does the shelving: Walter's books go back where they belong.
+      s.shelved = c.walter.slice();
+      room.books(c);
+      openBookcase();
+    });
   let picked = null;
   const paint = () => {
     const shelf = c.shelf
@@ -256,12 +503,8 @@ function shelving(from) {
   };
   const check = () => {
     if (s.shelved.filter((v) => v !== null && v !== undefined).length < 4) return;
-    if (c.walter.every((i, g) => s.shelved[g] === i)) {
-      s.bookcaseOpen = true;
-      save();
-      sound("bookcase");
-      finishShelving();
-    } else {
+    if (c.walter.every((i, g) => s.shelved[g] === i)) warded("bookcase", "The bookcase", "The bookcase", openBookcase);
+    else {
       sound("locked");
       $("#shelf-note").textContent = "Every gap is full, but nothing happens. Either a book is in the wrong place, or it isn’t one of Walter’s.";
     }
@@ -276,6 +519,12 @@ function shelving(from) {
   );
   paint();
   action("Step back", dismiss);
+}
+function openBookcase() {
+  s.bookcaseOpen = true;
+  save();
+  sound("bookcase");
+  finishShelving();
 }
 function finishShelving() {
   show(
@@ -308,6 +557,9 @@ function catalogueDialog() {
   action("Step back", dismiss);
 }
 function drawer(i) {
+  screen("drawer-" + i, () => openDrawer(i));
+}
+function openDrawer(i) {
   if (!s.drawers.includes(i)) s.drawers.push(i);
   sound("drawer");
   learn("drawer-" + i);
@@ -377,11 +629,14 @@ function hum() {
   c.tune.split("").forEach((ch, i) => setTimeout(() => sound("piano", NOTES[STAFF_NOTE[ch]]), i * 420));
 }
 function bench() {
-  read("olsen");
-  action("Play it on the piano", hum);
+  screen("olsen", () => {
+    read("olsen");
+    action("Play it on the piano", hum);
+  });
 }
 function padlock() {
   if (s.trapOpen) return look("trapdoor");
+  if (quick()) return warded("padlock", "Mr Olsen’s padlock", "The trapdoor", openTrap);
   if (!Array.isArray(s.lock) || s.lock.length !== 4) s.lock = [0, 0, 0, 0];
   refresh();
   learn("tag");
@@ -422,24 +677,27 @@ function padlock() {
   paint();
   pin("tag");
   action("Pull the shackle", () => {
-    if (s.lock.map((v) => LETTERS[v]).join("") === c.tune) {
-      s.trapOpen = true;
-      sound("open");
-      sound("trapdoor");
-      save();
-      show(
-        "Clack.",
-        "<p>The shackle springs open. You lift the padlock off the hasp and heave the trapdoor up against the wall. Warm air rises out of the dark, smelling of coal smoke, and iron rungs go down into it.</p>",
-        "paper look",
-        "The trapdoor",
-      );
-      action("Done", dismiss);
-    } else {
+    if (s.lock.map((v) => LETTERS[v]).join("") === c.tune) warded("padlock", "Mr Olsen’s padlock", "The trapdoor", openTrap);
+    else {
       sound("locked");
       toast("The shackle won’t give.");
     }
   });
   action("Leave it", dismiss);
+}
+
+function openTrap() {
+  s.trapOpen = true;
+  sound("open");
+  sound("trapdoor");
+  save();
+  show(
+    "Clack.",
+    "<p>The shackle springs open. You lift the padlock off the hasp and heave the trapdoor up against the wall. Warm air rises out of the dark, smelling of coal smoke, and iron rungs go down into it.</p>",
+    "paper look",
+    "The trapdoor",
+  );
+  action("Done", dismiss);
 }
 
 // The records shelving: twelve boxes, a year each, in Roman numerals.
@@ -448,6 +706,7 @@ function records(at) {
     toast("Too dark to read the labels. You need a light.");
     return;
   }
+  if (quick() && !s.boxOpen) return warded("records", "School records", "The boiler room", () => openBox(c.boxes.indexOf(1947)));
   show(
     "School records",
     "<p>Steel shelves of cardboard boxes, one for every school year, each with a paper label. Mr Olsen wrote the years in Roman numerals, the way they’re carved over the school door.</p>" +
@@ -478,6 +737,7 @@ function openBox(i) {
     action("Other boxes", () => records({ torch: true }));
     return action("Done", dismiss);
   }
+  if (!s.boxOpen && lesson && !s.quiz.solved.records) return warded("records", "Box " + roman(1947), "The boiler room", () => openBox(i));
   const first = !s.boxOpen;
   s.boxOpen = true;
   if (first) {
@@ -507,25 +767,21 @@ function openBox(i) {
 }
 
 function boiler() {
-  look("boiler");
-  if (s.items.includes("scorecard"))
-    action("Burn the scorecard", () => {
-      show(
-        "Burn it?",
-        "<p>Nobody would ever know what Ruth did. Walter would never know either.</p>",
-        "paper look",
-        "The boiler room",
-      );
-      action("Burn it", () => {
-        drop("scorecard");
-        s.burned = true;
-        save();
-        sound("fire");
-        show("The firebox", "<p>You open the firebox door and drop the card on the coals. It curls, flares yellow and is gone.</p>", "paper look", "The boiler room");
-        action("Done", dismiss);
-      });
-      action("Keep it", dismiss);
-    });
+  look("boiler", () => {
+    if (s.items.includes("scorecard")) action("Burn the scorecard", burn);
+  });
+}
+function burn() {
+  show("Burn it?", "<p>Nobody would ever know what Ruth did. Walter would never know either.</p>", "paper look", "The boiler room");
+  action("Burn it", () => {
+    drop("scorecard");
+    s.burned = true;
+    save();
+    sound("fire");
+    show("The firebox", "<p>You open the firebox door and drop the card on the coals. It curls, flares yellow and is gone.</p>", "paper look", "The boiler room");
+    action("Done", dismiss);
+  });
+  action("Keep it", dismiss);
 }
 
 function gramophone() {
@@ -558,6 +814,7 @@ function bricks(at) {
     toast("It’s pitch dark down here by the chimney. You need a light.");
     return;
   }
+  if (quick()) return warded("bricks", "The chimney", "The attic", pullBrick);
   learn("bricks");
   const order = c.bricks.slice().sort((a, b) => b.slot[0] - a.slot[0] || a.slot[1] - b.slot[1]);
   show(
@@ -573,19 +830,7 @@ function bricks(at) {
     el.textContent = b.letter;
     el.setAttribute("aria-label", "Brick marked " + b.letter);
     el.onclick = () => {
-      if (b.loose) {
-        s.bricksOut = true;
-        sound("bricks");
-        save();
-        show(
-          "Behind the bricks",
-          "<p>The brick comes out in your hand, and the two beside it follow. Behind them is a hollow in the chimney, and in the hollow a square tin box, painted green, stencilled <b>CLASS OF 1947 · OPEN JUNE 1957</b>.</p>",
-          "paper look",
-          "The attic",
-        );
-        action("Look at the box", capsule);
-        return action("Done", dismiss);
-      }
+      if (b.loose) return warded("bricks", "The brick marked " + b.letter, "The attic", pullBrick);
       sound("locked");
       toast("The brick marked " + b.letter + " is solid. It won’t budge.");
     };
@@ -594,6 +839,20 @@ function bricks(at) {
   action("Leave them", dismiss);
 }
 
+function pullBrick() {
+  learn("bricks");
+  s.bricksOut = true;
+  sound("bricks");
+  save();
+  show(
+    "Behind the bricks",
+    "<p>The brick comes out in your hand, and the two beside it follow. Behind them is a hollow in the chimney, and in the hollow a square tin box, painted green, stencilled <b>CLASS OF 1947 · OPEN JUNE 1957</b>.</p>",
+    "paper look",
+    "The attic",
+  );
+  action("Look at the box", capsule);
+  action("Done", dismiss);
+}
 function capsule() {
   if (!s.capsuleDown) {
     const [weight] = c.load;
@@ -632,7 +891,7 @@ function capsule() {
       "paper look",
       "Room 4",
     );
-    action("Wait for first light", () => finale(endingOf(s)));
+    action("Wait for first light", () => lastCards(() => finale(endingOf(s))));
     action("Not yet", dismiss);
   });
 }
@@ -727,6 +986,9 @@ function desk(k) {
     pin("lemon");
     return action("Close the lid", closeLid);
   }
+  screen("desk-" + k, () => keepsakeDesk(k, id, closeLid));
+}
+function keepsakeDesk(k, id, closeLid) {
   const hollow = k === c.falseBottom && !s.items.includes("list");
   learn("desk-" + k);
   show(...keepsake(id, k, hollow));
@@ -775,7 +1037,7 @@ function interact(name, p, at) {
     case "papers":
       return read("letter");
     case "roll-book":
-      return read("register");
+      return screen("register", () => read("register"));
     case "chalkboard":
       if (at.torch && at.z < 1.2) {
         const first = !s.seen.includes("ghost");
@@ -792,9 +1054,9 @@ function interact(name, p, at) {
         toast("You pull the ring. The map rolls down over the board.");
         return;
       }
-      return read("map");
+      return screen("map", () => read("map"));
     case "map":
-      return read("map");
+      return screen("map", () => read("map"));
     case "globe":
     case "globe-top":
     case "globe-card":
@@ -950,11 +1212,13 @@ function interact(name, p, at) {
           show("A trunk marked R. L.", "<p>A small tin trunk with the initials <b>R. L.</b> stencilled on the lid. It’s locked, with a keyhole no bigger than your little fingernail.</p>", "paper look", "The loft");
           return action("Done", dismiss);
         }
-        s.trunkOpen = true;
-        sound("open");
-        save();
-        show("A trunk marked R. L.", "<p>The little brass key turns stiffly. Inside, on top of a folded scarf, is a diary with a cracked red cover.</p>", "paper look", "The loft");
-        return action("Read the diary", diary);
+        return warded("trunk", "A trunk marked R. L.", "The loft", () => {
+          s.trunkOpen = true;
+          sound("open");
+          save();
+          show("A trunk marked R. L.", "<p>The little brass key turns stiffly. Inside, on top of a folded scarf, is a diary with a cracked red cover.</p>", "paper look", "The loft");
+          action("Read the diary", diary);
+        });
       }
       return diary();
     default: {
@@ -981,9 +1245,28 @@ function diary() {
 
 // ---- Journal, hints, pause ----------------------------------------------
 const hintBudget = 3;
+// The main trail, with Miss Avery's cards added at the locks they guard.
+function steps() {
+  const rows = trail(c, s);
+  if (!lesson) return rows;
+  const where = {
+    globe: "Examine the globe in the corner",
+    bookcase: "Examine the bookcase or the RETURNS cart beside it",
+    trunk: "Climb to the loft and examine the trunk while you carry the brass key",
+    padlock: "Examine the padlock on the trapdoor in the platform",
+    records: "With your light on, examine the records shelving in the boiler room",
+    bricks: "With your light on, crawl to the chimney in the attic and examine the bricks",
+  };
+  return rows.map((row) => {
+    const lock = row[0];
+    if (!LOCKS.includes(lock)) return row;
+    if (quick() && lock !== "trunk") return [lock, row[1], row[2], where[lock] + ".", where[lock] + ", then answer Miss Avery’s card on it."];
+    return [...row.slice(0, 4), row[4] + " Then answer Miss Avery’s card."];
+  });
+}
 function hints() {
-  const steps = trail(c, s);
-  const [step, , ...tiers] = steps.find(([, done]) => !done) || steps.at(-1);
+  const rows = steps();
+  const [step, , ...tiers] = rows.find(([, done]) => !done) || rows.at(-1);
   const left = hintBudget - s.hintLog.length;
   const used = s.hintLog.filter((id) => id === step).length;
   show(
@@ -995,7 +1278,7 @@ function hints() {
         ? "<h3>Hints you’ve used</h3>" +
           s.hintLog
             .map((id, i) => {
-              const row = steps.find(([key]) => key === id);
+              const row = rows.find(([key]) => key === id);
               if (!row) return "";
               const tier = s.hintLog.slice(0, i).filter((k) => k === id).length;
               return '<p class="used">' + row[2 + Math.min(tier, 2)] + "</p>";
@@ -1044,6 +1327,20 @@ function journal() {
     s.jotted = jot.value.slice(0, 4000);
     save();
   };
+  if (lesson) {
+    const set = LOCKS.filter((lock) => s.quiz.solved[lock]).length;
+    const wrong = outstanding(s.quiz);
+    article.insertAdjacentHTML(
+      "beforeend",
+      "<h3>Miss Avery’s cards</h3><p>" +
+        set +
+        " of " +
+        LOCKS.length +
+        " locks answered." +
+        (wrong ? " " + wrong + (wrong === 1 ? " card you got wrong will come back." : " cards you got wrong will come back.") : "") +
+        "</p>",
+    );
+  }
   const found = secretsList.filter(([key]) => s.seen.includes("secret:" + key));
   article.insertAdjacentHTML(
     "beforeend",
@@ -1061,7 +1358,18 @@ function journal() {
   action("Close notebook", dismiss);
 }
 function howto() {
-  return $("#howto").content.firstElementChild.cloneNode(true);
+  const guide = $("#howto").content.firstElementChild.cloneNode(true);
+  if (lesson) {
+    const box = guide.querySelector(".howto-lesson");
+    box.hidden = false;
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/><circle cx="16" cy="17" r="2.2"/></svg><p><b>Your teacher’s questions.</b> ' +
+      (quick()
+        ? "Miss Avery’s question cards guard the locks. Chalk the number beside the right answer to get past."
+        : "Solve each lock, then answer Miss Avery’s card on it by chalking the number beside the right answer. You need both.") +
+      " Cards are pinned to other things too, and not all of them matter. A wrong answer brings dawn closer.</p>";
+  }
+  return guide;
 }
 function controls(back) {
   show("How to play", "", "howto", "The Last Lesson");
@@ -1190,17 +1498,18 @@ function dawn() {
   finish = true;
   $("#hud").hidden = true;
   sound("end");
-  const steps = trail(c, s);
-  const done = steps.filter(([, ok]) => ok).length;
+  const rows = steps();
+  const done = rows.filter(([, ok]) => ok).length;
   endingsFound("dawn");
   show(
     "First light",
     "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. Behind them, on the hill road, the wreckers’ lorries are grinding up through the drifts.</p><p>“Well,” she says, looking round at the open desks. “You got further than I ever could.”</p><p>You got through " +
       done +
       " of " +
-      steps.length +
+      rows.length +
       " steps of the lesson. The capsule is still somewhere in the walls.</p>" +
-      summary(),
+      summary() +
+      lessonReport(),
     "journal ending",
     "Friday &nbsp;•&nbsp; 15 February 1957",
   );
@@ -1262,7 +1571,8 @@ function finale(kind) {
       " &nbsp;·&nbsp; " +
       found.length +
       " found so far. Choices you made tonight decide which one you get.</p>" +
-      summary(),
+      summary() +
+      lessonReport(),
     "journal ending",
     "Friday &nbsp;•&nbsp; 15 February 1957",
   );
@@ -1277,8 +1587,10 @@ function begin(state) {
   toast("");
   s = state;
   c = makeCase(s.seed);
+  if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
-  if (!s.elapsed && !s.seen.length) s.limit = pace * 60;
+  // A lesson sets its own length; otherwise the night is as long as the menu says.
+  if (!s.elapsed && !s.seen.length) s.limit = (lesson ? lesson.minutes : pace) * 60;
   lastHour = -1;
   $("#welcome").hidden = true;
   $("#hud").hidden = false;
@@ -1377,7 +1689,22 @@ function menu() {
     };
     picker.append(b);
   }
-  picker.parentElement.hidden = !!resume;
+  picker.parentElement.hidden = !!resume || !!lesson;
+  if (lesson) {
+    const note = document.createElement("p");
+    note.className = "lesson-note";
+    note.innerHTML =
+      "<b>" +
+      esc(lesson.title || "Your teacher’s lesson") +
+      "</b> · " +
+      lesson.questions.length +
+      " questions · " +
+      (quick() ? "Quick" : "Layered") +
+      " · " +
+      lesson.minutes +
+      " minutes until dawn";
+    picker.parentElement.after(note);
+  }
 }
 async function load() {
   try {

@@ -227,6 +227,76 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
 
   assert.deepStrictEqual(errors, [], "no console errors");
   console.log("The Last Lesson: plays through from the letter to an ending");
+
+  // A teacher's lesson, Layered: Miss Avery's cards on the locks and on
+  // ordinary things, a wrong answer that comes back before dawn, and the
+  // lesson report on the ending.
+  const questions = Array.from({ length: 12 }, (_, i) => ({
+    t: "Sums",
+    q: "What is " + i + " + " + i + "?",
+    o: [String(2 * i), String(2 * i + 1), String(2 * i + 2), String(2 * i + 3)],
+    c: 0,
+  }));
+  const data = Buffer.from(JSON.stringify({ config: { mode: "layered", minutes: 60, title: "Doubles" }, questions })).toString("base64");
+  await page.goto(base + "lesson.html?data=" + encodeURIComponent(data));
+  await page.waitForFunction(() => window.lesson, null, { timeout: 120000 });
+  assert.match(await page.locator(".lesson-note").textContent(), /Doubles · 12 questions · Layered · 60 minutes until dawn/);
+  await page.click("#enter");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Escape");
+  assert.strictEqual((await state()).limit, 3600, "the lesson sets the length of the night");
+  // The answer for whichever question is on a card (every right answer is option 1).
+  const figure = (lock, right) =>
+    ev(
+      ([l, r]) => {
+        const slip = window.lesson.state().quiz.cards[l];
+        const i = slip.order.indexOf(0);
+        return r ? slip.figures[i] : slip.figures[(i + 1) % 4];
+      },
+      [lock, right],
+    );
+  const chalk = async (lock, right) => {
+    await page.locator(".lesson-card .slip-a:not([hidden])").waitFor({ timeout: 15000 });
+    await page.click('.lesson-card .slate button[data-figure="' + (await figure(lock, right)) + '"]');
+  };
+  // Solve the globe; its card comes next. Answer wrong once, then right.
+  const k = await ev(() => window.lesson.case().place);
+  await ev((p) => (window.lesson.state().globe = [p[2], p[3]]), k);
+  await use("globe");
+  await page.click("text=Press the catch");
+  assert.ok(!(await state()).globeOpen, "the card comes before the catch gives");
+  const before = (await state()).limit;
+  await page.waitForTimeout(3200);
+  await chalk("globe", false);
+  assert.ok((await state()).limit < before, "a wrong answer brings dawn closer");
+  await page.waitForFunction(() => Date.now() >= window.lesson.state().quiz.until, null, { timeout: 40000 });
+  await chalk("globe", true);
+  await page.waitForFunction(() => window.lesson.state().globeOpen, null, { timeout: 5000 });
+  await close();
+  // About half the ordinary things carry a card too.
+  const names = ["boiler", "coal", "pipes", "bulb", "ashcan", "scale", "star", "slates", "honour", "bulletin", "calendar", "rules"];
+  let screened = 0;
+  for (const name of names) {
+    await use(name);
+    if (await ev(() => !!document.querySelector(".lesson-card"))) screened++;
+    await close();
+  }
+  assert.ok(screened >= 2 && screened <= 10, "some ordinary things carry cards: " + screened);
+  // Skip to the end: the capsule is down. The missed question comes back first.
+  await ev(() => Object.assign(window.lesson.state(), { bricksOut: true, capsuleDown: true }));
+  assert.ok(await ev(() => window.lesson.state().quiz.missed.length === 1));
+  await use("capsule");
+  await page.click("text=Wait for first light");
+  await page.click("dialog button:has-text('Wait for first light')");
+  assert.match(await page.locator("#title").textContent(), /One more thing/);
+  await chalk("capsule", true);
+  await page.waitForFunction(() => window.lesson.state().over, null, { timeout: 5000 });
+  assert.strictEqual((await state()).over, "dark");
+  const report = await page.locator(".lesson-report").textContent();
+  assert.match(report, /questions right first time/);
+  assert.match(report, /What is \d+ \+ \d+\?/, "the missed question is in the report");
+  assert.deepStrictEqual(errors, [], "no console errors in the lesson");
+  console.log("The Last Lesson: a Layered lesson's cards, misses and report work");
   await browser.close();
 })().catch((error) => {
   console.error(error);

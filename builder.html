@@ -45,7 +45,7 @@
             <option value="trail">Trail / Chain Reaction (Clues lead to the next object in order)</option>
         </select>
         <small id="modeHelp" style="color: #666;">Classic is best for the Office. Door Code is good for the Classroom.</small>
-        <!-- Night Shift only -->
+        <!-- Baked rooms only (Night Shift, The Last Lesson) -->
         <div id="archiveSettings" class="hidden" style="margin-top: 15px;">
             <label for="lessonTitle">Lesson title (optional, shown on the start screen)</label>
             <input type="text" id="lessonTitle" maxlength="80" placeholder="e.g., Unit 3 review">
@@ -271,15 +271,34 @@
         const targetRoomFile = room === 'science_lab.html' ? 'classic_lab.html' : room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
-        const isArchive = targetRoomFile === 'archive.html';
-        const roomName = isArchive ? 'Night Shift' : targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
+        // The baked 3D rooms share one lesson format: questions on cards at
+        // six locks and on other objects, packed into one offline file.
+        const bakedRooms = {
+            'archive.html': {
+                name: 'Night Shift',
+                cards: "Ada's cipher slips",
+                end: 'before the players can leave',
+                pack: 'packArchive',
+                file: 'The Night Shift file holds the whole 3D office, so it is about 20 MB and takes a few seconds to build.',
+            },
+            'lesson.html': {
+                name: 'The Last Lesson',
+                cards: "Miss Avery's question cards",
+                end: 'before the players can wait for dawn',
+                pack: 'packLesson',
+                file: 'The Last Lesson file holds the whole 3D school, so it is about 14 MB and takes a few seconds to build.',
+            },
+        };
+        const baked = bakedRooms[targetRoomFile];
+        const isArchive = !!baked;
+        const roomName = isArchive ? baked.name : targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
         document.querySelector('h1').textContent = `Mission Builder: ${roomName}`;
         document.title = `Builder - ${roomName}`;
 
         let questions = [];
         let editingIndex = -1;
 
-        // --- NIGHT SHIFT ---
+        // --- BAKED ROOMS (Night Shift, The Last Lesson) ---
         // Six locks carry a question each. A wrong answer swaps in a fresh
         // question, so the pool should be about twice the number of locks.
         const archiveLocks = 6;
@@ -290,7 +309,7 @@
                 <option value="layered">Layered (recommended): solve each lock's puzzle and answer a question on it</option>
                 <option value="quick">Quick: answering the question opens each lock. Story and searching stay</option>
                 <option value="story">Story only: no questions, just the mystery</option>`;
-            document.getElementById('modeHelp').textContent = "Questions appear on Ada's cipher slips at six locks. A wrong answer brings dawn closer and swaps in another question. Missed questions come back later and must be answered before the players can leave.";
+            document.getElementById('modeHelp').textContent = `Questions appear on ${baked.cards} at six locks and on other objects in the room. A wrong answer brings dawn closer and swaps in another question. Missed questions come back later and must be answered ${baked.end}.`;
             document.getElementById('archiveSettings').classList.remove('hidden');
             document.getElementById('modeLabel').textContent = "How the questions fit in";
             const minutes = document.getElementById('minutesSelect');
@@ -301,8 +320,10 @@
                 if (!minutesTouched) minutes.value = select.value === 'quick' ? "45" : "60";
                 updatePoolNote();
             };
-            document.getElementById('archiveDownloadNote').classList.remove('hidden');
-            document.querySelector('body > p').textContent = "Add the questions for your Night Shift lesson. Use at least 12 so wrong answers can be swapped for fresh ones.";
+            const fileNote = document.getElementById('archiveDownloadNote');
+            fileNote.querySelector('small').textContent = baked.file + ' It needs no internet connection to play.';
+            fileNote.classList.remove('hidden');
+            document.querySelector('body > p').textContent = `Add the questions for your ${baked.name} lesson. Use at least 12 so wrong answers can be swapped for fresh ones.`;
             updatePoolNote();
         }
 
@@ -469,9 +490,9 @@
             status.classList.remove('hidden');
             button.disabled = true;
             try {
-                const { packArchive } = await import('./assets/js/archivePack.js');
+                const packer = await import('./assets/js/archivePack.js');
                 const payload = buildPayload();
-                const blob = await packArchive({
+                const blob = await packer[baked.pack]({
                     base: './',
                     lesson: payload.config.mode === 'story' ? null : payload,
                     progress: (fraction, text) => {
@@ -482,7 +503,7 @@
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                const slug = (payload.config.title || 'Night Shift').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-') || 'Night-Shift';
+                const slug = (payload.config.title || baked.name).replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-') || baked.name.replace(/\s+/g, '-');
                 a.download = slug + '.html';
                 document.body.appendChild(a);
                 a.click();

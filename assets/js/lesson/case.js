@@ -6,6 +6,11 @@
 // the room stay the same; the answers do not.
 
 export const SAVE_KEY = "last-lesson-save";
+// A teacher's lesson keeps its own save, so a class file never resumes a home game.
+let gameKey = SAVE_KEY;
+export function useGameKey(key) {
+  gameKey = key;
+}
 export const VERSION = 1;
 
 export function rng(seed) {
@@ -296,13 +301,13 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
 
 export function readGame() {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const s = JSON.parse(localStorage.getItem(gameKey));
     if (s && s.version === VERSION && Number.isFinite(s.seed)) return { ...newGame(s.seed), ...s };
   } catch {}
   return null;
 }
 export function saveGame(s) {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    localStorage.setItem(gameKey, JSON.stringify(s));
   } catch {}
 }

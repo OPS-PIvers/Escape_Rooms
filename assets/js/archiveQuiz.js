@@ -54,12 +54,12 @@ export function readLesson(data) {
   return { mode, minutes, title: text(config.title, 80), questions };
 }
 // Lessons keep their own save, so a class file never resumes a home game.
-export function lessonKey(lesson) {
+export function lessonKey(lesson, prefix = "night-shift-lesson-") {
   let h = 2166136261;
   const source = lesson.mode + JSON.stringify(lesson.questions);
   for (let i = 0; i < source.length; i++)
     h = Math.imul(h ^ source.charCodeAt(i), 16777619);
-  return "night-shift-lesson-" + (h >>> 0).toString(36);
+  return prefix + (h >>> 0).toString(36);
 }
 
 // A small deterministic generator whose state is saved with the quiz.
@@ -75,8 +75,10 @@ function shuffled(quiz, list) {
   }
   return out;
 }
-export function newQuiz(seed, lesson) {
+// final: the last stop, where every missed question must be put right.
+export function newQuiz(seed, lesson, final = "launch") {
   const quiz = {
+    final,
     n: (seed ^ 0x9e3779b9) >>> 0,
     cursor: 0,
     cards: {},
@@ -104,10 +106,11 @@ export function newQuiz(seed, lesson) {
 function pick(quiz, lock) {
   const busy = new Set(Object.values(quiz.cards).map((card) => card.q));
   const avoid = quiz.lastMissed[lock];
-  // The launch is the last stop, so it takes back its own misses too.
+  // The last stop (Night Shift's launch) takes back its own misses too.
+  const last = lock === (quiz.final || "launch");
   const back = quiz.missed.find(
     (m) =>
-      (m.lock !== lock || lock === "launch") &&
+      (m.lock !== lock || last) &&
       !busy.has(m.q) &&
       m.q !== avoid &&
       !quiz.results[m.q]?.right,
