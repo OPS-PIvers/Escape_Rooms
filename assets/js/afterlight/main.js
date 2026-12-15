@@ -6,16 +6,15 @@ import {move,clamp} from "./walk.js";
 import {sound} from "./audio.js";
 import {panels} from "./panels.js";
 import {names} from "./story.js";
+import {persistence} from "./storage.js";
 
 const $=id=>document.getElementById(id);
 const canvas=$("room"), start=$("start");
 const coarse=matchMedia("(pointer:coarse),(hover:none)").matches;
 const logKey=key+"-watch-log";
-let old=null,storage=true,book=ledger(null);
-try{
-  old=restore(localStorage.getItem(key));
-  book=ledger(localStorage.getItem(logKey));
-}catch{storage=false}
+const store=persistence(window);
+const old=restore(store.read(key)),book=ledger(store.read(logKey));
+let storage="local";
 const s=old||fresh(book);
 if(!old)s.reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const c=makeCase(s.seed,s.edition);
@@ -25,15 +24,20 @@ function toast(msg,duration=3700){
   toastId=setTimeout(()=>{$("toast").textContent=""},duration);
 }
 function save(){
-  if(!active||changingWatch||!storage)return;
-  try{localStorage.setItem(key,JSON.stringify(s))}
-  catch{storage=false;toast("Browser storage full. This watch will only last in this tab.",7000)}
+  if(!active||changingWatch)return;
+  const mode=store.write(key,s);
+  if(storage!==mode){
+    storage=mode;
+    const message={local:"Progress saved on this device.",tab:"Progress saved for this tab only. Keep it open to return.",memory:"Storage blocked. Reloading or leaving loses this watch."}[mode];
+    $("storage").textContent=message;
+    toast(message,7000);
+  }
 }
 function restart(){
   changingWatch=true;
   const next=fresh(book);
   next.muted=s.muted;next.reduced=s.reduced;next.detail=s.detail;
-  try{localStorage.setItem(key,JSON.stringify(next))}catch{}
+  store.write(key,next,{restart:true});
   location.reload();
 }
 const audio=sound(s,c);
@@ -47,9 +51,7 @@ function game(w){
   let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0,viewKey="";
   function complete(){
     remember(book,c,s);
-    if(!storage)return;
-    try{localStorage.setItem(logKey,JSON.stringify(book))}
-    catch{toast("Watch log unavailable. This ending is still open in this tab.")}
+    store.write(logKey,book);
   }
   function rewind(radio){
     if(!s.ended)return;
@@ -145,7 +147,7 @@ function game(w){
     else if(s.ended)controls.open("end");
     else{
       canvas.focus({preventScroll:true});
-      toast(!storage?"Storage unavailable. Progress lasts in this tab.":old?"Watch resumed · Field book for your leads":coarse?"Left pad to move · Swipe to look · Tap the clipboard":"WASD to move · Drag to look · Click the clipboard or aim and press E",6600);
+      toast(old?"Watch resumed · Field book for your leads":coarse?"Left pad to move · Swipe to look · Tap the clipboard":"WASD to move · Drag to look · Click the clipboard or aim and press E",6600);
     }
     save();w.invalidate();
   }
@@ -298,7 +300,6 @@ function game(w){
   start.disabled=false;
   start.textContent=s.ended?"Read the ending":old?"Resume watch":"Enter the laboratory";
   $("fresh").hidden=!old||s.ended;
-  if(!storage)$("storage").textContent="Browser storage unavailable. This watch lasts in this tab.";
 }
 canvas.addEventListener("webglcontextlost",e=>{
   e.preventDefault();save();active=false;$("hud").hidden=true;$("cover").hidden=false;

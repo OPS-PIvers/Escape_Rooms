@@ -204,11 +204,28 @@ export function restore(raw) {
       } else if(typeof s[k]!==typeof v||s[k]===null) return null;
     }
     if(!Object.keys(defaults.position).every(k=>Number.isFinite(s.position[k])))return null;
+    if(!Number.isFinite(s.elapsed)||s.elapsed<0||!Number.isSafeInteger(s.mistakes)||s.mistakes<0)return null;
+    const ranges={drawer:[-1,5],focus:[0,10],dial:[70,130],az:[0,2],alt:[0,2],
+      sector:[0,8],filter:[0,2],shift:[0,6]};
+    for(const [k,[min,max]] of Object.entries(ranges)){
+      if(!Number.isInteger(s[k])||s[k]<min||s[k]>max)return null;
+    }
+    if(s.notes.length>3500||s.seen.length>128||
+      !s.seen.every(k=>typeof k==="string"&&/^[\w-]{1,48}$/.test(k)))return null;
+    if(Array.isArray(s.hints)||!Object.entries(s.hints).every(([k,n])=>/^[a-z]{1,24}$/.test(k)&&[0,1,2,3].includes(n)))return null;
+    if(s.ended&&!s.signal||s.signal&&s.caller===null)return null;
     if(![null,0,1].includes(s.caller)||![null,"bell","beam"].includes(s.signal)
       ||![null,0,1,2].includes(s.finding)||!/^[01]{0,6}$/.test(s.answer))return null;
     if(!s.wheels.every(n=>Number.isInteger(n)&&n>=1&&n<=7)||!s.scans.every(n=>[0,1,2].includes(n)))return null;
     if(!s.mix.every(v=>Number.isInteger(v)&&v>=0&&v<=4)
       || !s.mirrors.every(v=>[0,1,2].includes(v)))return null;
+    // Early watches stored counts only. They can still drain a bath,
+    // and undo any drops added since that save without underflowing it.
+    if(s.drops!==undefined){
+      if(!Array.isArray(s.drops)||s.drops.length>12)return null;
+      const remaining=[...s.mix];
+      for(const i of s.drops)if(![0,1,2].includes(i)||--remaining[i]<0)return null;
+    }
     if(!validPlate(makeCase(s.seed,s.edition).privatePlate,s))return null;
     return s;
   }catch{return null;}
