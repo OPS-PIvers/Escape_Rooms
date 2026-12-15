@@ -10,7 +10,8 @@ Pine Hollow School: the classroom, the library nook behind the bookcase, the lof
 | `cellar.py` | The boiler room: boiler, pipes, coal bin and chute, iron ladder, Mr Olsen's bench and scale, records shelving, gramophone |
 | `attic.py` | The attic: roof, gables and vents, the chimney with its loose bricks and cavity, block and tackle, stored desks, star, dress form, initials on the collar tie |
 | `layout.py` | Where each picture sits in the art atlas |
-| `paint.py` | Draws the art atlas, the snowy schoolyard and the pull-down map |
+| `paint.py` | Draws the art atlas and the pull-down map, and crops the views out of the building from `views/` |
+| `views/` | Paintings of the night outside (`schoolyard`, `treetops`, `drifts`, `moonrise`) and the Class of 1947 photograph |
 | `stage.py` | Builds the whole set and holds the export rules |
 | `land.png` | The coastlines for the map (see below) |
 
@@ -23,7 +24,7 @@ python3 art/last_lesson/paint.py
 /tmp/night-shift-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /tmp/nightlight.so --out assets/lesson/room.bin
 ```
 
-`paint.py` writes `materials.png` and `snow.png` here, and `materials.webp`, `snow.webp` and `map.webp` in `assets/lesson/`. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes a few minutes at quality 24 and makes a file of about 4–5 MB.
+`paint.py` writes `materials.png` here, and `materials.webp`, `map.webp`, the views (`yard.webp` for the east windows, `oculus.webp`, `vent-east.webp`, `vent-west.webp`, `chute.webp`) and `class1947.webp` (the photograph's close-up) in `assets/lesson/`. The game draws each view on a flat pane just behind its window, in `assets/js/lesson/props.js`. The class photograph also goes into the atlas for the frame on the west wall. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes a few minutes at quality 24 and makes a file of about 4–5 MB.
 
 Things that move in the game have their own named group (`item()`) and are animated in `assets/js/lesson/view.js`: desk lids, the bookcase, the globe's top, the map, the catalogue drawers, the teacher's drawer, the trunk lid, the floorboard, the clock, the trapdoor and padlock, the hatch and its ladder, and the loose bricks. Collision is kept by hand in `assets/js/lesson/walk.js`. If you move furniture, wall openings, a ladder, the loft, the trapdoor, the hatch or anything in the boiler room or attic, update the boxes there too, then run both checks:
 

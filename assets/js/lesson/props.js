@@ -200,22 +200,41 @@ export function props(scene, parts, pivots, c0) {
   group.add(hole);
 
   // --- Snow outside the windows ---------------------------------------
-  const yard = new T.TextureLoader().load("assets/lesson/snow.webp");
-  yard.colorSpace = T.SRGBColorSpace;
+  const loader = new T.TextureLoader();
+  const picture = (file) => {
+    const t = loader.load("assets/lesson/" + file);
+    t.colorSpace = T.SRGBColorSpace;
+    return t;
+  };
+  const yard = picture("yard.webp");
   [-2.3, 0, 2.3].forEach((z, i) => {
     const t = yard.clone();
     t.repeat.set(1 / 3, 1);
     t.offset.set(i / 3, 0);
     t.needsUpdate = true;
-    const pane = named(new T.Mesh(new T.PlaneGeometry(1.32, 2.2), new T.MeshBasicMaterial({ map: t, toneMapped: false })), "window");
-    pane.position.set(4.36, 1.97, z);
+    const pane = named(new T.Mesh(new T.PlaneGeometry(2.0, 2.6), new T.MeshBasicMaterial({ map: t, toneMapped: false })), "window");
+    pane.position.set(4.2, 1.97, z);
     pane.rotation.y = -Math.PI / 2;
     group.add(pane);
   });
+  // Views through the other openings, painted, drawn over the baked glow.
+  const view = (file, geo, at, yaw, name) => {
+    const m = named(new T.Mesh(geo, new T.MeshBasicMaterial({ map: picture(file), toneMapped: false })), name);
+    m.position.set(...at);
+    m.rotation.y = yaw;
+    group.add(m);
+  };
+  // The nook's round window, behind its glazing bars.
+  view("oculus.webp", new T.CircleGeometry(0.3, 48), [-7.165, 2.9, -0.9], Math.PI / 2, "oculus");
+  // The attic's gable vents, behind their louvres.
+  view("vent-east.webp", new T.CircleGeometry(0.25, 48), [3.994, 4.95, 0], -Math.PI / 2, "vent-east");
+  view("vent-west.webp", new T.CircleGeometry(0.25, 48), [-3.994, 4.95, 0], Math.PI / 2, "vent-west");
+  // The coal chute window in the boiler room.
+  view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-3.958, -0.65, -1.0], Math.PI / 2, "chute");
   const flakes = 700;
   const seeds = new Float32Array(flakes * 3);
   for (let i = 0; i < flakes; i++) {
-    seeds[i * 3] = 4.3 + Math.random() * 0.06;
+    seeds[i * 3] = 4.12 + Math.random() * 0.06;
     seeds[i * 3 + 1] = Math.random();
     seeds[i * 3 + 2] = -3 + Math.random() * 6;
   }

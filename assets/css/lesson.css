@@ -637,3 +637,18 @@ dialog.piano {
 .scorecard .loans td:last-child {
   white-space: nowrap;
 }
+
+/* The class photograph's close-up. */
+.class-photo {
+  margin: 4px 0 14px;
+  padding: 10px 10px 26px;
+  background: #f1ead8;
+  box-shadow: 0 8px 22px #0008;
+  transform: rotate(-0.6deg);
+}
+.class-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: sepia(0.25);
+}

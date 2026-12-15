@@ -96,7 +96,7 @@ export function documents(c, s) {
   const docs = {
     letter: [
       "A letter on the teacher’s desk",
-      '<div class="letter"><p>My dear,</p><p>Ten years ago, my class of 1947 hid a time capsule somewhere in this building. They were to open it together this June. At dawn the wreckers come, and the capsule will go with the walls unless somebody finds it tonight.</p><p>The class kept the hiding place secret, even from me. But one of them chose it, and she wrote it down.</p><p>I am seventy-one, and my knees no longer climb ladders. Yours do. So I have set you one last lesson. Take it in order. The board will start you off, and my register is here on the desk.</p><p>Two of my pupils from that year have carried something heavy for ten years. I believe this old building can set it down for them, if you let it tell you how.</p><p>Mr Olsen and I will be back with the sleigh at first light, ahead of the wreckers. Keep warm by the radiators. The door has drifted shut, so don’t fight it.</p><p class="sign">E. Avery</p><p class="ps">P.S. My flashlight is in my coat by the door. The library is dark.</p></div>',
+      '<div class="letter"><p>My dear,</p><p>Ten years ago, my class of 1947 hid a time capsule somewhere in this building. They were to open it together this June. At dawn the wreckers come, and the capsule will go with the walls unless somebody finds it tonight.</p><p>The class kept the hiding place secret, even from me. But one of them chose it, and she wrote it down.</p><p>My knees no longer climb ladders. Yours do. So I have set you one last lesson. Take it in order. The board will start you off, and my register is here on the desk.</p><p>Two of my pupils from that year have carried something heavy for ten years. I believe this old building can set it down for them, if you let it tell you how.</p><p>Mr Olsen and I will be back with the sleigh at first light, ahead of the wreckers. Keep warm by the radiators. The door has drifted shut, so don’t fight it.</p><p class="sign">E. Avery</p><p class="ps">P.S. My flashlight is in my coat by the door. The library is dark.</p></div>',
       "paper",
       "Thursday &nbsp;•&nbsp; 14 February 1957",
     ],
@@ -303,7 +303,7 @@ export function looks(c, s) {
     ],
     photo: [
       "Class of 1947",
-      "<p>Sixteen children squint into the sun on the school steps, Miss Avery at the end of the back row. The names are typed underneath, but damp has blurred them. You can make out the first, <b>Ruth Lindqvist</b>, and one near the end, <b>Walter Pruitt</b>, standing apart from the others.</p>",
+      '<figure class="class-photo"><img src="assets/lesson/class1947.webp" alt="Thirteen children in winter coats and sweaters on the snowy steps of a white clapboard schoolhouse, with their teacher standing at the end of the front row." /></figure><p>The class on the school steps in the snow, Miss Avery at the end of the row. A few of the sixteen are missing: a sick day, maybe. The names were typed underneath, but damp has blurred them. You can make out the first, <b>Ruth Lindqvist</b>, and one near the end, <b>Walter Pruitt</b>.</p>',
     ],
     calendar: [
       "February 1957",

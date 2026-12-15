@@ -482,8 +482,8 @@ def walls_decor():
         art("honour", (0, -0.005, 0), 0.62, 1.0)
         frame(0, 0, 0, 0.62, 1.0, 0.04, 0.04, ebony)
     with item("photo"), group((-HALF_X + 0.04, -2.6, 1.65), rot=(0, 0, pi / 2)):
-        art("photo", (0, -0.005, 0), 0.7, 0.7)
-        frame(0, 0, 0, 0.7, 0.7, 0.03, 0.035, oak)
+        art("photo", (0, -0.005, 0), 0.8, 0.6)
+        frame(0, 0, 0, 0.8, 0.6, 0.03, 0.035, oak)
     # South wall: bulletin board, calendar.
     with item("bulletin"), group((0.2, -HALF_Y + 0.04, 1.55), rot=(0, 0, pi)):
         art("bulletin", (0, -0.006, 0), 1.3, 1.3)
