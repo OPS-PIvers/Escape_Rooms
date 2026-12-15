@@ -229,5 +229,14 @@ for(let az=0;az<3;az++)for(let alt=0;alt<3;alt++){
   model.parts["mov-survey"].updateMatrixWorld();
   press("telescope",model.parts["mov-survey"].localToWorld(eye).toArray(),"sight");
 }
+for(let i=0;i<3;i++)press("slides",[-1.097,1.1,-.333-i*.12],"slide:"+i);
+press("polar",[.46,1.018,-.246],"polar-");
+press("polar",[.664,1.018,-.246],"polar+");
+press("polar",[.562,1.023,-.227],"dark");
+s.specimen=1;s.crossed=true;s.request="transit";
+gear.animate(s,10);
+press("polar",[.491,1.04,-.35],"polar-");
+press("polar",[.633,1.04,-.35],"polar+");
+press("polar",[.562,1.023,-.227],"balance");
 console.log(controls,"interactions with the 3D equipment passed at each of three screen sizes.");
 console.log(total,"geometry checks across closed, beam and tow states. Both storm bolts stop and release the player.");

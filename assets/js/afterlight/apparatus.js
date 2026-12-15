@@ -1,5 +1,6 @@
 import {printPlate} from "./plate.js";
 import {relay} from "./relay.js";
+import {mountComparator} from "./comparator.js";
 import {immersion} from "./liquid.js";
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import * as T from "../../vendor/three.module.min.js";
@@ -222,6 +223,7 @@ export function apparatus(scene,parts,c){
   const pin=mount(parts.chart,new T.SphereGeometry(.023,18,12),0xb9321a,-3.585,0,0);
   const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
   const updateRelay=relay(parts,{mount,label,hand,pivot});
+  const updateComparator=mountComparator(parts,c,{v,hand,pivot,mount},T);
   const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
     mount(parts[name],new T.BoxGeometry(.925,.07,.012),0xed6421,0,2.736,z));
   const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);
@@ -280,6 +282,7 @@ export function apparatus(scene,parts,c){
       return n;
     }
     updateRelay(s,dt,step);
+    updateComparator(s,dt,step);
     for(const [i,name] of ["door","exit"].entries()){
       const open=i?!!s.signal:s.aligned;
       motion[name]=step(motion[name],+open,.91);

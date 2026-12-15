@@ -131,7 +131,7 @@ def task_details():
 
 def optics_tools():
     # Bench loupe, a sliding steel rule and field tweezers within reach.
-    with item("slides"),group((-.292,-.234,.919),(0,0,.227)),up_close():
+    with item("loupe"),group((-.292,-.234,.919),(0,0,.227)),up_close():
         cyl(0,0,.022,.053,.042,black,b=.003)
         cyl(0,0,.043,.049,.013,brass)
         cyl(0,0,.049,.046,.008,iron)

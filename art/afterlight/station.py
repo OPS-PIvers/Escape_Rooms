@@ -171,11 +171,9 @@ def island():
                     cyl(0,0,0,.006,.172,orange if i else red,front,n=6)
                     cyl(0,.082,0,.0064,.015,steel,front)
                     lathe(0,-.086,0,[(.006,0),(.001,.021)],oak,8,front)
-        with item('slides'):
-            box(-1.097,-.136,.967,.193,.345,.08,ebony,.008)
-            for i in range(13):
-                box(-1.097,-.281+i*.024,1.01,.16,.012,.091,rng.choice([lens,steel,bottle]),.003,(-.16,0,0))
-            plaque('SLIDES',-1.097,-.312,.971,.156,.037,brass,ink)
+        from comparator import comparator,slide_case
+        slide_case()
+        comparator()
 def build():
     from projection import projection
     projection()

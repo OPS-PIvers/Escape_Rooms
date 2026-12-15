@@ -98,12 +98,6 @@ def rack():
         # A long glass rod rests against the near beaker.
         with item("borosilicate"):
             bar((.946,-.389,.93),(1.097,-.371,1.212),.0046,rim)
-        with group((.599,-.267,.919)):
-            for j in range(3):
-                a=.008 if j==1 else 0
-                cyl(a,0,.014+j*.024,.092,.023,nickel)
-                cyl(a,0,.026+j*.024,.082,.004,lens)
-                ring(a,0,.026+j*.024,.085,.0035,brass)
         for i,(x,y,turn) in enumerate([(.31,.27,.15),(.472,.305,-.14),(.578,.201,-.31)]):
             with group((x,y,.919),(0,0,turn)):jar(0,0,0,.191,amber,["A","B","C"][i])
 

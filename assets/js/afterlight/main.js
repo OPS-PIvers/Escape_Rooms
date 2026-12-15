@@ -261,7 +261,7 @@ function game(w){
     if(paused){
       const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,...s.mix,s.focus,s.lamp,s.scans.at(-1),...s.wheels,s.locker,s.reel,
         s.dial,s.plot,s.loaded,s.frame,s.developed,s.filter,s.shift,s.mounted,s.turn,s.reverse,s.privateLine,s.aligned,s.signal,s.reduced,
-        s.answer,s.sector,s.finding,s.az,s.alt].join(":");
+        s.answer,s.sector,s.finding,s.az,s.alt,s.analyser,s.crossed,s.tilt,s.specimen,s.pairReady].join(":");
       if(key!==viewKey)w.invalidate();
       viewKey=key;
     }else viewKey="";

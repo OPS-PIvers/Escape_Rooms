@@ -5,6 +5,7 @@ import {watchTime,bearing,causes,letters,ending} from "./case.js";
 import {signals,paper,quote,button,row} from "./instruments.js";
 
 export const names={
+  polar:"Polarising comparator",loupe:"Folding loupe",
   "mov-locker":"Kit’s locker","mov-photo":"Locker photograph","mov-reel":"Master reel",
   feed0:"Immersion bath",feed1:"Immersion bath",feed2:"Immersion bath",
   clock:"Station clock",wash:"Wash basin","mov-focus":"Fine focus","mov-slide":"Pilot glass",scope:"Bench microscope", bath:"Immersion bath", rack:"Witness tubes", glassware:"Calibration flasks",
@@ -23,6 +24,7 @@ export const names={
 for(const c of letters)names["mov-"+c]=names["mov-glass"+c]="Drawer "+c;
 for(let i=0;i<5;i++)names["mirror"+i]="Mirror "+(i+1);
 export const descriptions={
+  loupe:()=>"<p>Your bench lens. Two small fingerprints are still visible round the edge. The box by the microscope holds the three brass-tabbed slides for the comparator by the pencils.</p>",
   cloth:()=>"<p>Blue stripes on cream. Nell brought this from the galley when the sink went in. She used to polish the slides with one corner and wrap them in the other.</p><p>A crescent of flint has caught in the weave. The rest is still under the microscope.</p>",
   brief:()=>paper("17:28 • left under the lamp",`<div class="hand">${note.map(lines=>"<p>"+lines.join(" ")+"</p>").join("")}</div>`),
   clock:s=>paper("Greenwich Mean Time",`<p class="flash">${watchTime(s)}</p><p>17:50 · Automatic pilot isolated. Recorder stopped. Watch handed to K. Ross.</p><aside>The instrument traces are frozen at handover. Take all the time you need to read them.</aside>`),

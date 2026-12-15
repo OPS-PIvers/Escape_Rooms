@@ -1,4 +1,5 @@
 import {registered} from "./plate.js";
+import {opticalBench,roman} from "./transit.js";
 // Compose each close-up around the working face, independently of which
 // corner was picked. The eye and instrument are still in the actual room.
 // Entry format: eye, centre, least visible width and height, all in metres.
@@ -6,6 +7,9 @@ import {clamp} from "./walk.js";
 import {spectrum,sectorName,causes,landmarks,marks,rhythm} from "./case.js";
 
 const views={
+  polar:[.558,1.454,.038,.562,1.028,-.364,.352,.469],
+  slides:[-1.097,1.588,-.041,-1.097,1.023,-.451,.391,.496],
+  loupe:[-.292,1.308,-.078,-.292,.95,-.33,.353,.363],
   signal:[.26,1.52,5.437,1.52,1.424,5.437,1.54,1.64],
   report:[1.432,1.67,5.826,1.432,1.222,6.847,1.234,1.19],
   bell:[-1.431,1.537,5.72,-1.432,1.427,6.971,.941,1.637],
@@ -59,6 +63,9 @@ export function inspectView(camera,k,spot,s,w,h,full=false){
 }
 
 const guidance={
+  polar:(s,c)=>s.pairReady?"Readings held":(!s.crossed||s.specimen>=0?
+    "Turn the rim · "+15*(s.crossed?s.tilt:s.analyser)+"° · A / B  "+opticalBench(c,s).join(" / "):"Choose a slide beside the microscope"),
+  slides:s=>s.pairReady?"Readings held":s.specimen<0?"Choose a brass tab":"Slide "+roman[s.specimen]+" selected",
   signal:s=>s.sighted&&s.caller!==null?"Set the sector with K − or K + and key the return flashes":"",
   report:s=>!s.signal&&s.proof>=0&&s.seen.includes("service")?"Turn a selector to draft a finding. Turn it again to withdraw.":"",
   telescope:s=>s.signal?"":"Left sets north, right sets west. Touch the eyepiece to log.",
@@ -79,6 +86,20 @@ const dial=(input,tip,value)=>({input,tip,value});
 export function controlAt(hit,k,s,c){
   if(!hit)return null;
   const {id,point:{x,y,z}}=hit;
+  if(k==="slides"&&id==="slides"&&!s.pairReady){
+    const i=Math.round((-z-.333)/.12);
+    if(i>=0&&i<3&&Math.abs(x+1.097)<.1)return control("slide:"+i,"Select slide "+roman[i]);
+  }
+  if(k==="polar"&&id==="polar"&&!s.pairReady&&(!s.crossed||s.specimen>=0)){
+    const dx=x-.562;
+    if(z>-.253&&Math.abs(dx)<.065){
+      if(!s.crossed)return control("dark","Set zero");
+      if(s.request==="transit")return control("balance","Hold these readings");
+    }
+    if(z>-.4&&Math.abs(dx)>.028){
+      return dx>0?control("polar+","Turn 15° clockwise"):control("polar-","Turn 15° anticlockwise");
+    }
+  }
   if(k==="signal"&&id==="signal"&&!s.signal&&s.caller!==null&&s.sighted&&x<1.508){
     const dz=z-5.437;
     if(Math.abs(y-1.023)<.11&&Math.abs(Math.abs(dz)-.466)<.117){

@@ -1,4 +1,6 @@
 import {hasInspection} from "./physical.js";
+import {comparator,slideBox} from "./comparator.js";
+import {matches,roman,opticalBench} from "./transit.js";
 import {bearingTo,floorPlan} from "./plan.js";
 import {canSpeak,printPlate,movePlate,registered} from "./plate.js";
 import {photograph,lantern,confirmation} from "./home.js";
@@ -231,6 +233,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(k==="cabinet")return show(k,"Reference cabinet","<p>The six drawers are indexed in the open book directly below them. Pull a drawer by its brass plate.</p>");
     record(k);
     const special={
+      slides:()=>slideBox(s),polar:()=>comparator(c,s),
       home:()=>lantern(c,s),lockers:()=>safe(c,s),keepsake:()=>descriptions.keepsake()+photograph(s)+photo(c),
       tape:()=>s.reel?master(s):descriptions.tape()+"<aside>The master copy may still be in Kit’s locker.</aside>",
       rack:()=>photometer(c,s),
@@ -287,6 +290,27 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       audio.flashes("0011");open("home");return;
     }
     if(op==="lamp"){s.lamp=!s.lamp;return refresh()}
+    if(op==="slide"&&!s.pairReady){
+      s.specimen=i;audio.play("glass");
+      return refresh("Slide "+roman[i]+" · "+(current==="slides"?"Take it to the comparator beside the pencils.":"Fitted between the two filters."));
+    }
+    if((op==="polar+"||op==="polar-")&&!s.pairReady){
+      const key=s.crossed?"tilt":"analyser";
+      const n=s.crossed?7:12;
+      s[key]=(s[key]+(op==="polar+"?1:n-1))%n;
+      return refresh();
+    }
+    if(op==="dark"&&!s.crossed){
+      if(s.lamp)return error("The red lamp is reflecting in the plate. Switch it off first.");
+      if(opticalBench(c,s)[1]!==0)return error("Light is getting through. Bring B to zero.");
+      s.crossed=true;good();
+      return refresh(s.specimen<0?"Zero held. Look in the slide box beside the microscope.":"Zero held. Turn the middle slide.");
+    }
+    if(op==="balance"&&s.request==="transit"&&!s.pairReady){
+      if(!matches(c,s))return error("The levels don’t match Moth’s sector. Check your pin and both meters against the card.");
+      s.pairReady=true;setHandling(false);good();
+      return refresh("Readings held. The pilot light can now work in tandem with the tower.");
+    }
     if(op==="scan"){
       s.scans=s.scans.filter(v=>v!==i).concat(i);
       audio.play("click");return refresh("Transmission saved in Evidence.");
