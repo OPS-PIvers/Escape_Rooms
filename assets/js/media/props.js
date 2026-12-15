@@ -205,6 +205,263 @@ function papersMap() {
   });
 }
 
+// The staff office's two monitors, once woken: the Claude desktop app in
+// the middle of a session on the left, a code editor on the right. Drawn
+// in millimetres of the 580 x 322 screen.
+const serif = (ctx, size, weight = "") => (ctx.font = weight + " " + size + "px Georgia, 'Times New Roman', serif");
+function round(ctx, x, y, w, h, r, fill, stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) ((ctx.fillStyle = fill), ctx.fill());
+  if (stroke) ((ctx.strokeStyle = stroke), (ctx.lineWidth = 0.8), ctx.stroke());
+}
+// Claude's mark: a small orange burst of rounded rays.
+function burst(ctx, x, y, r, colour = "#d97757") {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = colour;
+  ctx.lineCap = "round";
+  ctx.lineWidth = r * 0.28;
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6 + 0.13;
+    const len = r * (k % 2 ? 0.78 : 1);
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * r * 0.18, Math.sin(a) * r * 0.18);
+    ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function claudeMap() {
+  return canvasMap(580, 322, (ctx, w, h) => {
+    ctx.fillStyle = "#faf9f5";
+    ctx.fillRect(0, 0, w, h);
+    // Window bar.
+    ctx.fillStyle = "#f0eee6";
+    ctx.fillRect(0, 0, w, 14);
+    ["#ec6a5e", "#f4bf4f", "#61c554"].forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(9 + i * 9, 7, 2.6, 0, 7);
+      ctx.fill();
+    });
+    // Sidebar: new chat, project, recents.
+    ctx.fillStyle = "#f0eee6";
+    ctx.fillRect(0, 14, 118, h - 14);
+    ctx.fillStyle = "#e3e0d5";
+    ctx.fillRect(118, 14, 0.6, h - 14);
+    burst(ctx, 14, 26, 5.5);
+    ctx.fillStyle = "#1f1e1d";
+    serif(ctx, 11);
+    ctx.fillText("Claude", 23, 30);
+    round(ctx, 7, 39, 104, 15, 4, "#e6e3d8");
+    ctx.fillStyle = "#d97757";
+    sans(ctx, 9, "bold");
+    ctx.fillText("+", 13, 50);
+    ctx.fillStyle = "#3d3a33";
+    sans(ctx, 7.2, "500");
+    ctx.fillText("New chat", 22, 49.5);
+    sans(ctx, 6.2, "600");
+    ctx.fillStyle = "#8a867c";
+    ctx.fillText("Projects", 9, 68);
+    ctx.fillText("Recents", 9, 118);
+    sans(ctx, 6.8);
+    ["Escape rooms", "Tech Tips", "PD planning"].forEach((t, i) => {
+      ctx.fillStyle = "#3d3a33";
+      ctx.fillText(t, 13, 80 + i * 11);
+    });
+    const recents = ["Media center office", "Ghost print job story", "Afterlight polish", "Chromebook cart labels", "Sub plans, Friday", "Grant: makerspace", "Tech Tip: tab groups"];
+    recents.forEach((t, i) => {
+      if (!i) round(ctx, 6, 123, 106, 12, 3, "#e3dfd2");
+      ctx.fillStyle = i ? "#4b4840" : "#1f1e1d";
+      ctx.fillText(t, 11, 131 + i * 12);
+    });
+    round(ctx, 7, h - 22, 104, 16, 4, null, "#e0ddd2");
+    ctx.beginPath();
+    ctx.arc(16, h - 14, 4.5, 0, 7);
+    ctx.fillStyle = "#3b6ea8";
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    sans(ctx, 5.2, "bold");
+    ctx.fillText("PI", 13.6, h - 12.2);
+    ctx.fillStyle = "#3d3a33";
+    sans(ctx, 6.6);
+    ctx.fillText("Media center", 25, h - 11.7);
+
+    // The conversation.
+    const left = 150,
+      right = w - 30,
+      text = right - left;
+    ctx.fillStyle = "#3d3a33";
+    sans(ctx, 7.2, "500");
+    ctx.fillText("Media center office", left - 14, 27);
+    ctx.fillStyle = "#8a867c";
+    sans(ctx, 6.4);
+    ctx.fillText("Escape rooms", right - 40, 27);
+    // The teacher's message, in a bubble on the right.
+    sans(ctx, 7.6);
+    const ask = wrap(ctx, "Make sure most things are interactive, like pull out drawers, the cabinets above the desk open upwards, and when the computer is clicked the screen should turn on.", 230);
+    const bw = 250,
+      bh = 8 + ask.length * 10.5;
+    round(ctx, right - bw, 38, bw, bh, 7, "#f0eee6");
+    ctx.fillStyle = "#1f1e1d";
+    ask.forEach((t, i) => ctx.fillText(t, right - bw + 10, 50 + i * 10.5));
+    let y = 48 + bh;
+    // Claude's answer, in a serif, no bubble.
+    serif(ctx, 8.4);
+    ctx.fillStyle = "#1f1e1d";
+    const answer = "I’ll make the drawers slide out, have the hutch doors lift up and back like real flipper doors, and wake the monitors when they’re clicked. First the drawers: the pedestals need open carcasses so there’s room for them to move.";
+    for (const t of wrap(ctx, answer, text)) {
+      ctx.fillText(t, left, y);
+      y += 11.5;
+    }
+    y += 4;
+    // Two finished tool steps and one running.
+    const steps = [
+      ["done", "Edited", "art/media_center/office.py", "+86 −14"],
+      ["done", "Edited", "assets/js/media/view.js", "+21 −2"],
+      ["run", "Running", "node verify_media.cjs", ""],
+    ];
+    round(ctx, left, y, text, 12 * steps.length + 8, 5, "#ffffff", "#e6e3d8");
+    steps.forEach(([state, verb, file, diff], i) => {
+      const yy = y + 12 + i * 12;
+      ctx.fillStyle = state === "done" ? "#5a8f4e" : "#d97757";
+      sans(ctx, 7, "bold");
+      ctx.fillText(state === "done" ? "✓" : "●", left + 8, yy);
+      ctx.fillStyle = "#3d3a33";
+      sans(ctx, 7, "600");
+      ctx.fillText(verb, left + 18, yy);
+      const vw = ctx.measureText(verb).width;
+      ctx.fillStyle = "#5d5a52";
+      ctx.font = "6.6px ui-monospace, Menlo, Consolas, monospace";
+      ctx.fillText(file, left + 22 + vw, yy);
+      if (diff) {
+        ctx.fillStyle = "#5a8f4e";
+        ctx.fillText(diff, right - 40, yy);
+      }
+    });
+    y += 12 * steps.length + 20;
+    serif(ctx, 8.4);
+    ctx.fillStyle = "#1f1e1d";
+    for (const t of wrap(ctx, "The drawers are in. Now the screens: they start dark and", text)) {
+      ctx.fillText(t, left, y);
+      y += 11.5;
+    }
+    burst(ctx, left + 5, y + 2, 4.5);
+    ctx.fillStyle = "#8a867c";
+    sans(ctx, 6.8, "italic");
+    ctx.fillText("Thinking…", left + 14, y + 4.5);
+
+    // The reply box.
+    const by = h - 52;
+    round(ctx, left - 8, by, text + 16, 40, 9, "#ffffff", "#dedbd0");
+    ctx.fillStyle = "#9a968c";
+    sans(ctx, 7.6);
+    ctx.fillText("Reply to Claude…", left + 2, by + 14);
+    ctx.fillStyle = "#6b675e";
+    sans(ctx, 9);
+    ctx.fillText("+", left + 1, by + 32);
+    sans(ctx, 6.6);
+    ctx.fillText("Opus 5.5  ⌄", right - 62, by + 31);
+    round(ctx, right - 13, by + 23, 14, 12, 4, "#d97757");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(right - 7, by + 26, 2, 7);
+    ctx.fillText("^", right - 8.6, by + 31);
+  }, 2);
+}
+function editorMap() {
+  return canvasMap(580, 322, (ctx, w, h) => {
+    ctx.fillStyle = "#1e1f22";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#2b2d30";
+    ctx.fillRect(0, 0, w, 14);
+    ctx.fillRect(0, 14, 112, h);
+    ctx.fillStyle = "#9da0a6";
+    sans(ctx, 6.6);
+    ctx.fillText("Escape_Rooms", 8, 10);
+    const tree = [
+      [0, "▾ art"],
+      [1, "▸ afterlight"],
+      [1, "▸ kit"],
+      [1, "▾ media_center"],
+      [2, "circulation.py"],
+      [2, "furniture.py"],
+      [2, "office.py"],
+      [2, "paint.py"],
+      [2, "shell.py"],
+      [2, "stage.py"],
+      [0, "▾ assets"],
+      [1, "▾ js/media"],
+      [2, "main.js"],
+      [2, "props.js"],
+      [2, "view.js"],
+      [0, "media.html"],
+    ];
+    tree.forEach(([d, t], i) => {
+      if (t === "office.py") ((ctx.fillStyle = "#3a3d44"), ctx.fillRect(0, 22 + i * 10.5 - 7.5, 112, 10));
+      ctx.fillStyle = /\.py$/.test(t) ? "#d8c27a" : /\.js$/.test(t) ? "#e5c07b" : "#b4b7bd";
+      ctx.fillText(t, 8 + d * 8, 24 + i * 10.5);
+    });
+    // Tab.
+    ctx.fillStyle = "#1e1f22";
+    ctx.fillRect(112, 14, 70, 14);
+    ctx.fillStyle = "#e8e8e8";
+    ctx.fillText("office.py", 122, 24);
+    ctx.fillStyle = "#d97757";
+    ctx.fillRect(112, 14, 70, 1.2);
+    const code = [
+      ["k", "def ", "f", "pedestal", "p", "(x, y, rot, first):"],
+      ["s", '    """Three-drawer pedestal (box, box, file) hung under the top,'],
+      ["s", "    fronts to local -Y. Each drawer slides out PULL along -Y.\"\"\""],
+      ["k", "    with ", "p", "group((x, y, ", "n", "0", "p", "), rot=(", "n", "0", "p", ", ", "n", "0", "p", ", rot)):"],
+      ["k", "        for ", "p", "sx ", "k", "in ", "p", "(", "n", "-1", "p", ", ", "n", "1", "p", "):"],
+      ["p", "            box(sx * ", "n", "0.19", "p", ", ", "n", "0", "p", ", ", "n", "0.36", "p", ", ", "n", "0.02", "p", ", ", "n", "0.55", "p", ", ..."],
+      ["k", "        for ", "p", "j, (z, h) ", "k", "in ", "f", "enumerate", "p", "(DRAWERS):"],
+      ["p", "            k = first + j"],
+      ["k", "            with ", "f", "item", "p", "(", "s", 'f"office-drawer-{k}"', "p", "):"],
+      ["p", "                box(", "n", "0", "p", ", ", "n", "-0.279", "p", ", z, ", "n", "0.39", "p", ", ", "n", "0.012", "p", ", h, grey)"],
+      ["p", "                drawer_things(k, h)"],
+      ["p", ""],
+      ["c", "# The bins are open at the front behind a flipper door that"],
+      ["c", "# lifts on its top edge and slides back over the binders."],
+      ["k", "def ", "f", "hutch", "p", "():"],
+      ["k", "    for ", "p", "k ", "k", "in ", "f", "range", "p", "(", "n", "2", "p", "):"],
+      ["k", "        with ", "f", "item", "p", "(", "s", 'f"office-hutch-{k}"', "p", "):"],
+    ];
+    const colours = { k: "#cf8e6d", f: "#56a8f5", p: "#bcbec4", s: "#6aab73", n: "#2aacb8", c: "#7a7e85" };
+    ctx.font = "6.9px ui-monospace, Menlo, Consolas, monospace";
+    code.forEach((parts, i) => {
+      const y = 40 + i * 10;
+      ctx.fillStyle = "#4b5059";
+      ctx.fillText(String(84 + i).padStart(3), 118, y);
+      let x = 140;
+      for (let j = 0; j < parts.length; j += 2) {
+        ctx.fillStyle = colours[parts[j]];
+        ctx.fillText(parts[j + 1], x, y);
+        x += ctx.measureText(parts[j + 1]).width;
+      }
+    });
+    // Terminal.
+    ctx.fillStyle = "#2b2d30";
+    ctx.fillRect(112, h - 62, w - 112, 0.8);
+    ctx.fillStyle = "#9da0a6";
+    sans(ctx, 6.4, "600");
+    ctx.fillText("TERMINAL", 122, h - 52);
+    ctx.font = "6.6px ui-monospace, Menlo, Consolas, monospace";
+    [
+      ["#6aab73", "$ node verify_media_logic.mjs"],
+      ["#bcbec4", "cases 3000 solvable · endings ok · walking ok"],
+      ["#6aab73", "$ node verify_media.cjs"],
+      ["#bcbec4", "loading media.html …"],
+    ].forEach(([c, t], i) => {
+      ctx.fillStyle = c;
+      ctx.fillText(t, 122, h - 40 + i * 9);
+    });
+    ctx.fillStyle = "#bcbec4";
+    ctx.fillRect(122, h - 8, 4, 7);
+  }, 2);
+}
+
 export function props(scene, parts, pivots) {
   // Everything here but the window view sits on the offices, the desk or
   // the copier, which were modelled a quarter turn from the floor plan
@@ -298,8 +555,26 @@ export function props(scene, parts, pivots) {
   tag.rotation.set(0, Math.PI, 0.08);
   group.add(tag);
 
+  // --- The staff office's monitors, lit once someone wakes them --------
+  // The arm stands at the back of the run (art/media_center/office.py
+  // desk_things), each screen 0.3 m to its side and turned in 0.22 rad.
+  const arm = frame(group, 6.42, 8.1, 0.74, -Math.PI / 2);
+  const screens = [claudeMap(), editorMap()].map((map, i) => {
+    const side = i ? 1 : -1;
+    const holder = new T.Group();
+    holder.position.copy(at(side * 0.3, -0.27, 0.37));
+    holder.rotation.y = -side * 0.22;
+    arm.add(holder);
+    const lit = named(sheet(0.58, 0.322, map, "front", true), "office-monitors");
+    lit.position.copy(at(0, -0.0168, 0.004));
+    lit.visible = false;
+    holder.add(lit);
+    return lit;
+  });
+
   let released = null;
   function update(s, pose) {
+    for (const lit of screens) lit.visible = !!s.office?.screen;
     led.material.color.set(s.studyOpen ? 0x33ff66 : 0xff3a2a);
     papers.visible = !s.items.includes("page2");
     tag.visible = !s.cartOpen;

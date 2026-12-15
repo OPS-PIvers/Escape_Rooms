@@ -792,6 +792,36 @@ function drawer() {
   action("Leave it open", dismiss);
 }
 
+// The staff office: drawers that slide, hutch doors that lift, a computer
+// that wakes. Nothing in here is part of the case; it is just a real room.
+const officeDrawers = [
+  "Pens, sticky pads in three colours, a pink eraser and a stapler.",
+  "Index cards, a box of staples, a tangle of chargers and a clean mug.",
+  "Hanging folders: <i>Chromebook repairs</i>, <i>Sub plans</i>, <i>PD sign-ins</i>, <i>Passwords (NOT HERE)</i>.",
+  "More pens, more sticky pads. Someone here really likes sticky pads.",
+  "Dongles. Every kind of dongle, and a phone charger nobody has claimed since 2023.",
+  "Hanging folders: <i>Grant ideas</i>, <i>Tech Tips</i>, <i>Escape rooms</i>.",
+];
+function officeDrawer(i) {
+  const open = (s.office.drawers[i] = !s.office.drawers[i]);
+  sound("drawer");
+  save();
+  if (open) toast(officeDrawers[i].replace(/<[^>]*>/g, ""));
+}
+function officeHutch(i) {
+  const open = (s.office.hutch[i] = !s.office.hutch[i]);
+  sound(open ? "open" : "latch");
+  save();
+  if (open) toast(i ? "Binders, and a box of tissues for the hard days." : "Binders, and a ream of copy paper someone is hoarding.");
+}
+function officeComputer() {
+  if (s.office.screen) return look("office-monitors");
+  s.office.screen = true;
+  sound("boot");
+  save();
+  toast("The monitors wake up. Someone left a session open.");
+}
+
 // The note for Ms. Varga: who did it, and what to leave with it.
 function noteDialog() {
   refresh();
@@ -855,7 +885,7 @@ function region(name, plan, at) {
     return "desk";
   }
   if (name === "study-a") {
-    if (p.z < -8.6 && p.y > 0.95) return "whiteboard";
+    if (p.z < -9.1 && p.y > 0.95) return "whiteboard";
     if (Math.hypot(p.x + 0.725, p.z + 8.45) < 0.35) return "backpack";
     return "study-a-table";
   }
@@ -868,6 +898,8 @@ function region(name, plan, at) {
 }
 function interact(name, p, at) {
   if (/^range-\d$/.test(name)) return range(Number(name.slice(6)), p, at);
+  if (/^office-drawer-\d$/.test(name)) return officeDrawer(Number(name.slice(-1)));
+  if (/^office-hutch-\d$/.test(name)) return officeHutch(Number(name.slice(-1)));
   if (/^poster-\d$/.test(name)) return look(name);
   if (/^chair-/.test(name)) return look("chairs");
   if (/^stool-/.test(name)) return look("stools");
@@ -906,6 +938,23 @@ function interact(name, p, at) {
       return tray();
     case "door-a":
       return studyDoor(false);
+    case "door-office":
+      // Not locked: it just opens and shuts.
+      s.officeOpen = !s.officeOpen;
+      sound(s.officeOpen ? "open" : "latch");
+      save();
+      return;
+    case "office-monitors":
+      return officeComputer();
+    case "office-desk":
+    case "office-phone":
+    case "office-papers":
+    case "office-chair":
+    case "office-guest-chair":
+    case "office-banner":
+    case "office-quixote":
+    case "office-bin":
+      return look(name);
     case "keypad":
       return studyDoor(true);
     case "laptop":
