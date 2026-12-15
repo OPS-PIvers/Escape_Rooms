@@ -8,6 +8,16 @@ import { finish } from "./finish.js";
 import { loadSet, loadProbe } from "../archiveModel.js";
 
 const sky = "assets/afterlight/sound.webp";
+// The upper lamp is in the lantern room. The steady lower marker on the
+// rock face shows only when the line has been left on paired service.
+const lights=`
+  uniform float paired;
+  vec3 leadingLights(vec2 uv,float high){
+    vec2 delta=(uv-vec2(.1815,.709))*vec2(1.5,1.);
+    vec3 glow=vec3(1.,.74,.38)*high*.00016/(dot(delta,delta)+.00001);
+    delta.y+=.089;
+    return glow+vec3(.69,.89,1.)*paired*.000126/(dot(delta,delta)+.00001);
+  }`;
 
 // The glass stays in the frame while the horizon stays at infinity.
 // Separate moving rivulets, wavelets and the light on the tower.
@@ -16,6 +26,7 @@ function storm(scene, photo) {
     photo: { value: photo },
     time: { value: 0 },
     signal: { value: 0 },
+    paired: { value: 0 },
   };
   const window = new T.Mesh(new T.PlaneGeometry(5.25, 1.88), new T.ShaderMaterial({
     uniforms,
@@ -27,6 +38,7 @@ function storm(scene, photo) {
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader: `
+      ${lights}
       uniform sampler2D photo;
       uniform float time, signal;
       varying vec3 world;
@@ -53,8 +65,7 @@ function storm(scene, photo) {
         vec3 c=texture2D(photo,uv).rgb*1.54+vec3(.008,.016,.025);
         c*=1.+sea*.19*sin(p.y*604.+sin(p.x*102.)+time*2.);
         c+=max(0.,drip.y)*1.68;
-        vec2 lamp=(p-vec2(.1815,.708))*vec2(1.5,1.);
-        c+=vec3(1.,.74,.38)*signal*.00016/(dot(lamp,lamp)+.00001);
+        c+=leadingLights(p,signal+paired);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`,
@@ -66,15 +77,26 @@ function storm(scene, photo) {
   const outside = new T.Mesh(new T.SphereGeometry(29,48,32),new T.ShaderMaterial({
     uniforms, side:T.BackSide, vertexShader:window.material.vertexShader,
     fragmentShader:`
+      ${lights}
       uniform sampler2D photo;
       uniform float time, signal;
       varying vec3 world;
       void main(){
         vec3 d=normalize(world-cameraPosition);
-        vec2 p=vec2(.5+atan(d.x,d.z)/3.14159,.48+asin(d.y)*.57);
+        float elevation=asin(d.y);
+        // Keep the upper lantern and the waterline together in a standing
+        // visitor's view. Preserve the scale of the water below the rails.
+        vec2 p=vec2(.345+atan(d.x,d.z)/3.14159,.493+elevation*.57+.233*max(0.,elevation));
+        float azimuth=p.x;
         p.x=1.-abs(mod(p.x,2.)-1.);
         p.y+=.0021*sin(p.x*53.+sin(p.y*164.)+time*1.63)*(1.-smoothstep(.0,.47,p.y));
         vec3 col=texture2D(photo,p).rgb;
+        if(azimuth>0.&&azimuth<1.){
+          col+=leadingLights(p,.67*signal+paired);
+          float glint=clamp((col.b-.032)*2.6+.19*sin(601.*p.y+3.*time),0.,1.);
+          float ray=(p.x-.182)+.015*sin(p.y*308.+time);
+          col+=paired*vec3(.34,.39,.44)*exp(-38.*abs(ray))*glint*(1.-smoothstep(.26,.47,p.y));
+        }
         col+=vec3(.012,.021,.033);
         float sweep=sin(time*.63)*.84;
         col+=vec3(.74,.91,1.)*.26*signal*exp(-abs(d.x-sweep)*16.-abs(d.y-.02)*30.);
@@ -136,7 +158,8 @@ export async function world(canvas,c) {
   function draw(t,fast=false,signal=false) {
     scale(fast);
     set.uniforms.seconds.value=rain.time.value=t;
-    rain.signal.value=signal?(.69+.3*Math.sin(t*2)):0;
+    rain.signal.value=signal==="beam"?(.69+.3*Math.sin(t*2)):0;
+    rain.paired.value=Number(signal==="transit");
     spray.position.y=-((t*6)%1.67);
     renderer.render(scene,camera);
     dirty=false;

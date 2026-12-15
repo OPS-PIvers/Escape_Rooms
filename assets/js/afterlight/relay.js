@@ -1,5 +1,6 @@
 import * as T from "../../vendor/three.module.min.js";
 import {sectorName} from "./case.js";
+import {readings} from "./transit.js";
 import {pulseAt,slot} from "./signals.js";
 
 const v=(...xyz)=>new T.Vector3(...xyz);
@@ -99,11 +100,16 @@ export function relay(parts,{mount,label,hand,pivot}){
     for(let i=0;i<4;i++)parts["mov-pulse"+i].position.x=i===lastKey?depth:0;
     lastSector=step(lastSector,s.sector,13);
     sector.forEach((pos,i)=>pivot(parts["mov-sector"+i],pos,xAxis,(lastSector-4)*.44));
-    meters[0](flashing?1.71:-1.86+s.answer.length*.5);
-    meters[1](s.signal==="beam"?1.68:-1.77+lastSector*.44);
+    const pair=s.signal==="transit"?readings(s.specimen,s.tilt):null;
+    meters[0](pair?-1.77+pair[0]*.035:flashing?1.71:-1.86+s.answer.length*.5);
+    meters[1](pair?-1.77+pair[1]*.035:s.signal==="beam"?1.68:-1.77+lastSector*.44);
     const word=sectorName(s.sector);
     panel(word+s.answer+s.signal,(g,y)=>{
       g.fillStyle=s.signal?"#94e6de":"#ffc876";g.fillText(word,102,y+4);
+      if(pair){
+        g.fillText("A "+pair[0]+"   B "+pair[1],618,y+4);
+        return;
+      }
       for(let i=0;i<6;i++){
         const x=283+i*124;
         const dash=s.answer[i]==="1";

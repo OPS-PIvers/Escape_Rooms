@@ -11,22 +11,39 @@ function swell(x,z,t){
     +.033*Math.sin(x*3.7+z*4.85-t*3.67);
 }
 
+// Stop under the gallery, turning across the current. Work in the local
+// frame of the water plane with positive Z toward the shore. The vessel
+// follows the derivative of the track, even while slowing down.
+export function approach(seconds){
+  const remaining=Math.max(0,1-Math.max(0,seconds)/14);
+  const p=1-remaining**1.52;
+  const x=.38*p+3.19*p*p-3.57;
+  const z=-10*(1-p)**2+1.79*p*(1-p);
+  const dx=.38+6.38*p,dz=20*(1-p)+1.79*(1-2*p);
+  const speed=Math.hypot(dx,dz)*1.52*remaining**.52/14;
+  return {x,z,heading:Math.atan2(-dz,dx),speed};
+}
+
 function sea(makeBoat,sky,secured=false){
   const surface=new T.Group();
   const clock={value:0}, pose={value:new T.Vector4()}, light={value:0};
+  const drift={value:new T.Vector2()},throttle={value:0};
   const material=new T.ShaderMaterial({
-    uniforms:{clock,pose,light,sky:{value:sky},cabin:{value:secured?0:1}},transparent:true,side:T.DoubleSide,forceSinglePass:true,
+    uniforms:{clock,pose,light,drift,throttle,sky:{value:sky},cabin:{value:secured?0:1}},transparent:true,side:T.DoubleSide,forceSinglePass:true,
     vertexShader:`
     uniform float clock;
+    uniform vec2 drift;
     varying vec3 pos;
     void main(){
       pos=position.xzy;
-      pos.y=.128*sin(pos.x*1.2+pos.z*1.63+clock*1.84)+.071*sin(pos.x*2.34-pos.z*2.79+clock*2.91)
-        +.033*sin(dot(pos.xz,vec2(3.7,4.85))-clock*3.67);
+      vec2 u=pos.xz+drift;
+      pos.y=.128*sin(u.x*1.2+u.y*1.63+clock*1.84)+.071*sin(u.x*2.34-u.y*2.79+clock*2.91)
+        +.033*sin(dot(u,vec2(3.7,4.85))-clock*3.67);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
     }`,
     fragmentShader:`
-    uniform float clock,light,cabin;
+    uniform float clock,light,cabin,throttle;
+    uniform vec2 drift;
     uniform sampler2D sky;
     uniform vec4 pose;
     varying vec3 pos;
@@ -49,7 +66,7 @@ function sea(makeBoat,sky,secured=false){
       }
       // Capillary ripples and spray come from the same overcast sky as
       // the distant water. Ground the keel with a travelling foam line.
-      vec2 sampleUV=vec2(.46,.202)+pos.xz*vec2(.043,.058)+vec2(clock*.005,clock*.027);
+      vec2 sampleUV=vec2(.46,.202)+(pos.xz+drift)*vec2(.043,.058)+vec2(clock*.005,clock*.027);
       sampleUV=vec2(.1,.024)+abs(fract(sampleUV*vec2(.58,1.6))*2.-1.)*vec2(.8,.328);
       vec3 salt=texture2D(sky,sampleUV+vec2(.012*n.x,.017*n.z)).rgb;
       float chop=texture2D(sky,sampleUV*vec2(1.,1.6)-n.zx*.041).b;
@@ -69,7 +86,17 @@ function sea(makeBoat,sky,secured=false){
       float broken=smoothstep(-.13,.67,n.z+.18*ripple+.6*chop+spray*.58);
       c+=cabin*vec3(.35,.156,.043)*exp(-abs(x)*2.79)*aft*broken;
       c+=light*vec3(.76,.72,.52)*exp(-abs(x)*7.)*aft*broken;
-      gl_FragColor=vec4(c,1.-smoothstep(.0,3.19,distanceFromHull));
+      float opacity=1.-smoothstep(.0,3.19,distanceFromHull);
+      if(throttle>.001){
+        float track=max(0.,2.38-q.x);
+        float edge=abs(q.y+.085*ripple)-(.21+.303*track);
+        float wash=exp(-abs(edge)*(4.8-.25*track))*(1.-smoothstep(1.7,8.7,track));
+        float screw=exp(-2.6*abs(q.y))*smoothstep(1.9,3.3,-q.x)*(1.-smoothstep(3.,8.,-q.x));
+        float wake=throttle*(wash+screw)*smoothstep(-.12,.26,salt.b+.13*spray);
+        c+=vec3(.39,.52,.64)*wake;
+        opacity=max(opacity,min(1.,wake*1.2));
+      }
+      gl_FragColor=vec4(c,opacity);
       #include <colorspace_fragment>
     }`
   });
@@ -77,11 +104,13 @@ function sea(makeBoat,sky,secured=false){
   const {boat,signal}=makeBoat(secured);
   const mooring=secured?rigMooring(surface,boat,sky):null;
   surface.add(boat);
-  function update(t,rescue,flash){
+  function update(t,rescue,flash,course){
     clock.value=t;
+    drift.value.set(course?.x??0,course?.z??0);
+    throttle.value=Math.min(1,(course?.speed??0)*.71);
     const x=.12*Math.sin(t*.79),z=.13*Math.sin(t*1.114);
-    const yaw=.26+.048*Math.sin(.756*t),cs=Math.cos(yaw),sn=Math.sin(yaw);
-    const wave=(a,b)=>swell(x+a*cs+b*sn,z-a*sn+b*cs,t);
+    const yaw=(course?.heading??.26)+.048*Math.sin(.756*t),cs=Math.cos(yaw),sn=Math.sin(yaw);
+    const wave=(a,b)=>swell(drift.value.x+x+a*cs+b*sn,drift.value.y+z-a*sn+b*cs,t);
     const bow=wave(1.68,0),stern=wave(-1.68,0);
     const port=wave(0,-.61),starboard=wave(0,.61);
     // Sample under the hull's footprint. Average the buoyant response so a
@@ -145,9 +174,19 @@ export function soundings(scene,set,c) {
       renderer.render(stage,camera);
     };
   }
-  return (s,t,showGallery,signalTime=t)=>{
+  let previous=null,track=0;
+  exterior.surface.name="harbour-approach";
+  return (s,t,showGallery,signalTime=t,elapsed=0)=>{
+    if(s.signal!==previous){track=0;previous=s.signal}
+    if(s.reduced)track=14;
+    else if(showGallery&&s.position.z>=7.52)track=Math.min(14,track+elapsed);
+    const course=approach(track);
     exterior.surface.visible=showGallery&&!!s.signal;
-    if(exterior.surface.visible)exterior.update(t,s.signal==="bell",s.reduced||(s.signal==="bell"?t%1.63<.62:pulseAt(c.pulse,t)>=0));
+    if(exterior.surface.visible){
+      exterior.surface.position.set(-4.55-course.x*.745,-1.68,21.64-course.z*.745);
+      const steady=s.signal==="transit"||s.reduced;
+      exterior.update(t,s.signal==="bell",steady||(s.signal==="bell"?t%1.63<.62:pulseAt(c.pulse,t)>=0),course);
+    }
     berth.surface.visible=showGallery&&s.signal==="bell"&&s.secured;
     if(berth.surface.visible)berth.update(t+1.79,false,false);
     const mount=document.getElementById("finder");
@@ -155,5 +194,6 @@ export function soundings(scene,set,c) {
       viewer??=createView();
       viewer(mount,s,t,signalTime);
     }
+    return exterior.surface.visible?course.speed:0;
   };
 }

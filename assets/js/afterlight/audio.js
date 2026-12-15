@@ -223,7 +223,7 @@ export function sound(s,c){
       if(voice)playing.push(voice);
     });
   }
-  function update(panel,time){
+  function update(panel,time,speed=0){
     if(pattern){
       const elapsed=time-origin;
       const now=s.reduced?-1:pulseAt(pattern,elapsed);
@@ -249,7 +249,7 @@ export function sound(s,c){
     target(wind.volume,.053+.057*nearWindow+.128*exterior);
     target(rain.volume,.003+.014*nearWindow+.029*exterior);
     target(drops.volume,.71*nearWindow+.45*lab+.86*exterior);
-    target(motor.freq,s.signal==="bell"?63.1:48.8,.6);
+    target(motor.freq,(s.signal==="bell"?63.1:48.8)+5.77*speed,.6);
     target(motor.volume,s.signal?.036*exterior:0,.39);
     target(surf.volume,.027+.041*lab+.149*exterior);
     target(hum.volume,.0076*(1-exterior)*(.7+.3*lab));

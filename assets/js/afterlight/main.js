@@ -254,8 +254,9 @@ function game(w){
     if(!active||document.hidden)return;
     const paused=controls.active(),smooth=!s.reduced;
     updateTips();
-    audio.update(controls.current(),now/1000);
-    w.marine(s,smooth?now/1000:0,p.z>6.72,audio.signalTime(now/1000));
+    const cruising=smooth&&(!w.software||s.detail==="full");
+    const speed=w.marine(s,smooth?now/1000:0,p.z>6.72,audio.signalTime(now/1000),cruising?(paused?0:dt):14);
+    audio.update(controls.current(),now/1000,speed);
     // An instrument can update its own HTML without paying for a full
     // re-render behind every keystroke. Keep physical controls live.
     if(paused){
@@ -290,7 +291,7 @@ function game(w){
     wasMoving=moving;
     const preview=s.detail==="auto"?low:s.detail==="quick";
     const fast=preview&&now<still&&(!paused||smooth&&changing);
-    const refresh=smooth&&!paused&&!w.software&&now-lastDraw>(preview?89:32);
+    const refresh=cruising&&!paused&&now-lastDraw>(preview?89:32);
     if(!moving&&!changing&&!w.needsDraw()&&!refresh&&!fast&&Math.abs(goal-eye)<.002)return;
     pose();
     if(!paused&&now>nextHover){
@@ -300,14 +301,14 @@ function game(w){
       nextHover=now+95;
     }
     if(smooth&&moving&&!paused)w.camera.position.y+=Math.sin(distance*8.85)*.012;
-    w.draw(smooth?now/1000:0,fast,s.signal==="beam");
+    w.draw(smooth?now/1000:0,fast,s.signal);
     if(fast)w.invalidate();
     lastDraw=now;
   }
   w.animate(s,10);move(p,w.motion);pose();
   // Submit off-axis shaders too, before the first turn to the instruments.
   w.renderer.compile(w.scene,w.camera);
-  w.draw(0,false,s.signal==="beam");
+  w.draw(0,false,s.signal);
   requestAnimationFrame(frame);
   start.disabled=false;
   start.textContent=s.ended?"Read the ending":old?"Resume watch":"Enter the laboratory";

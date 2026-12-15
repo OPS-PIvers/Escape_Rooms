@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "./assets/vendor/three.module.min.js";
 import {readFileSync} from "node:fs";
 import {targeting} from "./assets/js/afterlight/world.js";
-import {soundings} from "./assets/js/afterlight/soundings.js";
+import {soundings,approach} from "./assets/js/afterlight/soundings.js";
 import {makeCase,newWatch} from "./assets/js/afterlight/case.js";
 import {move} from "./assets/js/afterlight/walk.js";
 import {loadSet} from "./assets/js/archiveModel.js";
@@ -148,6 +148,22 @@ sea(s,1.7,true);check();
 assert.equal(winter.visible,false);
 s.signal="beam";sea(s,2.7,true);check();
 assert.ok(scene.getObjectByName("boat-packet").visible);
+// The bow follows the path tangent in the coordinate frame of the water.
+for(let i=1;i<140;i++){
+  const t=i*.1, a=approach(t-.001),b=approach(t+.001),p=approach(t);
+  const dx=(b.x-a.x)/.002,dz=(b.z-a.z)/.002;
+  assert.ok(Math.abs(dx-p.speed*Math.cos(p.heading))<.0001);
+  assert.ok(Math.abs(dz+p.speed*Math.sin(p.heading))<.0001);
+  assert.ok(p.speed<2.5&&p.speed>=0);
+}
+assert.equal(approach(14).speed,0);
+assert.deepEqual(approach(14),approach(70));
+const approachSet=scene.getObjectByName("harbour-approach");
+const transit={...s,position:{...s.position,z:8.1},signal:"transit",reduced:false};
+sea(transit,5,true,5,.3);
+assert.ok(approachSet.position.z>27);
+sea({...transit,reduced:true},0,true);
+assert.ok(Math.abs(approachSet.position.z-21.64)<.001);
 // Aiming at real surfaces through each inspection camera must reach the
 // same control as its peer on the accessible side panel.
 let controls=0;
