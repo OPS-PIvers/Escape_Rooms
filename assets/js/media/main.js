@@ -2,6 +2,7 @@
 // Forked from The Last Lesson's main.js: the same dialogs, notebook, hints,
 // teacher question cards, pause and endings, around a different mystery.
 import { createView } from "./view.js";
+import { turned } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO, PIN } from "./case.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, search, HERE } from "./story.js";
@@ -845,7 +846,9 @@ function writeReport() {
 
 // ---- Interactions --------------------------------------------------------
 // Where on the circulation desk, the study room or the building a hit landed.
-function region(name, p, at) {
+function region(name, plan, at) {
+  // The offices, desk and pillar were modelled in the turned frame.
+  const p = turned(plan);
   if (name === "desk") {
     if (at.crouch && p.y < 0.7) return "initials";
     return "desk";
@@ -856,8 +859,8 @@ function region(name, p, at) {
     return "study-a-table";
   }
   if (name === "building") {
-    if (Math.hypot(p.x - 2.05, p.z + 3.15) < 0.4) return "column";
-    if ((p.x < -8.8 || p.x > 16.2) && p.y > 0.7) return "window";
+    if (Math.hypot(p.x - 1.95, p.z - 0.3) < 0.4) return "column";
+    if (plan.z < -8.8 && plan.x > 5.9 && plan.x < 9.5 && plan.y > 0.7) return "window";
     if (p.y > 2.8) return "lights";
   }
   return null;
@@ -976,8 +979,9 @@ function interact(name, p, at) {
     }
   }
 }
-function range(i, p, at) {
-  // The end panels face west; the wheel and label are on them.
+function range(i, plan, at) {
+  // The end panels face the desk; the wheel and label are on them.
+  const p = turned(plan);
   if (p.x < 6.07) return i === 5 ? look("range-fixed") : crank(i, at);
   if (at.aisle === 5 && i === 5) return shelf900();
   if (at.aisle === 5 && i === 4) {

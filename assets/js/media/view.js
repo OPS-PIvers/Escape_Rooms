@@ -29,25 +29,34 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),1.2+6.*rough).rgb;
   #endif
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
-  vec2 cell=(floor(at.xz/2.44)+.5)*2.44;
+  // The panels sit on a 2.44 m grid (art/media_center/shell.py).
+  vec2 cell=floor((at.xz-vec2(.305,1.22))/2.44+.5)*2.44+vec2(.305,1.22);
   s+=vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
-  s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(-9.,1.6,clamp(at.z,-1.,3.5)),shine*.5);
+  s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,6.,9.4),1.6,-9.),shine*.5);
   return s;
 }`;
 
 function mount(scene, parts) {
+  // The offices, desk and shelving were modelled a quarter turn from the
+  // floor plan (art/media_center/shared.py): their hinges are given in
+  // that turned frame, inside a group that turns them into place.
+  const turned = new T.Group();
+  turned.rotation.y = Math.PI / 2;
+  scene.add(turned);
+  turned.updateMatrixWorld();
   function pivot(name, x, y, z) {
     const obj = new T.Group();
     obj.position.set(x, y, z);
-    scene.add(obj);
+    turned.add(obj);
+    obj.updateMatrixWorld();
     obj.attach(parts[name]);
     return obj;
   }
-  // Hinges, in Three's frame (Blender x, z, -y). See art/media_center.
+  // Hinges, in Three's frame (Blender x, z, -y), turned frame.
   const pivots = {
     doorA: pivot("door-a", 0.13, 0, -6.03),
-    cartL: pivot("cart-door-l", 8.294, 0.58, 0.825),
-    cartR: pivot("cart-door-r", 8.294, 0.58, 1.775),
+    cartL: pivot("cart-door-l", 6.33, 0.58, 1.314),
+    cartR: pivot("cart-door-r", 5.37, 0.58, 1.314),
   };
   const pose = { doorA: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0] };
   const timing = { doorA: 0.9, cart: 0.7, drawer: 0.35 };
@@ -66,7 +75,8 @@ function mount(scene, parts) {
       const v = advance(pose.shift[i], i < s.aisle ? W.RANGE.aisle : 0, reduce.matches ? 9 : dt * 0.36);
       moving ||= v !== pose.shift[i];
       pose.shift[i] = v;
-      parts["range-" + i].position.z = v;
+      // A turned-frame shift south is a shift east in the plan.
+      parts["range-" + i].position.x = v;
     }
     pose.aisle = s.aisle;
     pivots.doorA.rotation.y = 1.3 * ease(pose.doorA);
@@ -74,7 +84,7 @@ function mount(scene, parts) {
     pivots.cartL.rotation.y = 1.9 * (1 - ease(pose.cart));
     pivots.cartR.rotation.y = -1.9 * (1 - ease(pose.cart));
     parts["cart-lock"].visible = !s.cartOpen;
-    parts.drawer.position.x = 0.3 * ease(pose.drawer);
+    parts.drawer.position.z = -0.3 * ease(pose.drawer);
     parts.tray.visible = !!s.trayFull;
     return moving;
   }
@@ -429,7 +439,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     travel += distance;
     walked += distance;
     if (walked > 0.65) {
-      sound("foot", player.x > 5 && -player.z > -4.2);
+      sound("foot", player.x > -4.6 && player.x < 1.95 && -player.z > 4.3);
       walked = 0;
     }
     const goal = eyeTarget();

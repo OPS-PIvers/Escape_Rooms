@@ -11,7 +11,8 @@ from studio import box, cyl, group, item, plane, ring, text, tube
 from layout import UV, print_uv, range_uv, sign_uv
 from shared import (
     AISLE,
-    DESK_RX,
+    CART,
+    COPIER,
     DESK_X,
     DESK_Y0,
     DESK_Y1,
@@ -20,8 +21,6 @@ from shared import (
     RANGE_H,
     RANGE_X0,
     RANGE_X1,
-    VINYL,
-    Y0,
     alu,
     atlas,
     black_plastic,
@@ -65,8 +64,9 @@ def panel_run(x, y0, y1, h, face):
 
 
 def desk():
-    """Circulation desk: a long counter facing west with a lowered middle,
-    a return along the north, and a staff work surface behind both."""
+    """Circulation desk: one long counter facing the main floor with a
+    lowered middle and a staff work surface behind it. Its far end (low
+    y here) meets the half wall."""
     lo, hi = -0.25, 0.85  # the lowered (accessible) stretch
     # West face.
     panel_run(DESK_X, DESK_Y0, lo, TOP, -1)
@@ -76,30 +76,16 @@ def desk():
     for a, b in ((DESK_Y0, lo), (hi, DESK_Y1 + 0.05)):
         box(DESK_X - 0.1, (a + b) / 2, TOP + 0.015, 0.38, b - a, 0.03, laminate, 0.004)
     box(DESK_X - 0.06, (lo + hi) / 2, WORK + 0.015, 0.2, hi - lo, 0.03, laminate, 0.004)
-    # North return, facing north.
-    with group((0, 0, 0)):
-        n = 2
-        step = (DESK_RX - DESK_X) / n
-        for k in range(n):
-            a = DESK_X + k * step
-            box(a + step / 2, DESK_Y1 + 0.025, TOP / 2 + 0.01, step - 0.012, 0.05, TOP - 0.02, laminate_grey, 0.003)
-        box((DESK_X + DESK_RX) / 2, DESK_Y1 + 0.1, TOP + 0.015, DESK_RX - DESK_X + 0.05, 0.36, 0.03, laminate, 0.004)
-        box(DESK_RX, DESK_Y1 - 0.3, TOP / 2, 0.05, 0.7, TOP, laminate_grey, 0.003)
-    # South end panel.
-    box(DESK_X + 0.37, DESK_Y0, TOP / 2, 0.7, 0.05, TOP, laminate_grey, 0.003)
+    # End panels.
+    for y in (DESK_Y0, DESK_Y1):
+        box(DESK_X + 0.37, y, TOP / 2, 0.7, 0.05, TOP, laminate_grey, 0.003)
     # Staff work surfaces.
     box(DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, WORK, 0.7, DESK_Y1 - DESK_Y0, 0.03, laminate, 0.004)
-    box((DESK_X + 0.73 + DESK_RX) / 2, DESK_Y1 - 0.35, WORK, DESK_RX - DESK_X - 0.73, 0.7, 0.03, laminate, 0.004)
     # Photo wall: prints taped along both faces.
     k = 0
     for y in [DESK_Y0 + 0.25 + i * 0.27 for i in range(6)] + [hi + 0.2 + i * 0.27 for i in range(4)]:
         z = 0.75 + (0.28 if k % 2 else 0) + rng.uniform(-0.03, 0.03)
         with group((DESK_X - 0.027, y, z), rot=(0, 0, -pi / 2 + rng.uniform(-0.04, 0.04))):
-            plane((0, 0, 0), 0.2, 0.25, atlas, print_uv(k % 6))
-        k += 1
-    for x in [DESK_X + 0.3 + i * 0.3 for i in range(6)]:
-        z = 0.72 + (0.3 if k % 2 else 0)
-        with group((x, DESK_Y1 + 0.052, z), rot=(0, 0, pi)):
             plane((0, 0, 0), 0.2, 0.25, atlas, print_uv(k % 6))
         k += 1
     # "Please return books here" card in a stand on the counter.
@@ -139,10 +125,10 @@ def staff_side():
     for z in (0.38, 0.17):
         box(px + 0.31, py, z, 0.02, 0.4, 0.2, laminate_grey, 0.003)
         box(px + 0.328, py, z + 0.06, 0.012, 0.16, 0.02, alu, 0.004)
-    with item("chair-desk"), group((DESK_X + 1.05, 0.4, 0), rot=(0, 0, pi / 2 + 0.4)):
+    with item("chair-desk"), group((DESK_X + 0.85, 0.4, 0), rot=(0, 0, pi / 2 + 0.4)):
         mesh_chair()
     # Blue tub of returns on the return worksurface.
-    with item("book-tub"), group((4.15, DESK_Y1 - 0.35, WORK + 0.015)):
+    with item("book-tub"), group((DESK_X + 0.4, DESK_Y1 - 0.45, WORK + 0.015), rot=(0, 0, pi / 2)):
         from shared import bin_blue
 
         box(0, 0, 0.12, 0.6, 0.4, 0.24, bin_blue, 0.02)
@@ -306,7 +292,6 @@ def print_server():
 
 
 def shelving():
-    vx0, vx1, vy0, vy1 = VINYL
     with item("building"):
         for x in (RANGE_X0 + 0.3, (RANGE_X0 + RANGE_X1) / 2, RANGE_X1 - 0.3):
             box(x, (range_south(0, 1) + FIXED_Y + RANGE_D) / 2, 0.006, 0.05, FIXED_Y + RANGE_D - range_south(0, 1) + 0.1, 0.012, silver, 0.002)
@@ -317,20 +302,19 @@ def shelving():
         print_server()
 
 
-CART = (8.6, -1.3)
-
-
 def build():
+    """Modelled in the turned frame (see shared.py)."""
     with item("desk"):
         desk()
     staff_side()
-    with item("copier"), group((2.3, -3.0, 0), rot=(0, 0, -pi / 2)):
+    # Beside the pillar, its front to the open floor.
+    with item("copier"), group((*COPIER, 0), rot=(0, 0, -pi / 2)):
         copier()
-    # Backed against the half wall, south of the shelving, on the vinyl.
-    with item("chromebooks"), group((CART[0], CART[1], 0), rot=(0, 0, -pi / 2)):
+    # Behind the desk, backed against the half wall.
+    with item("chromebooks"), group((*CART, 0), rot=(0, 0, pi)):
         chromebook_cart()
-    with item("returns"), group((2.05, 0.3, 0), rot=(0, 0, -pi / 2 + 0.15)):
+    with item("returns"), group((DESK_X - 0.45, DESK_Y1 + 0.5, 0), rot=(0, 0, -pi / 2 + 0.15)):
         returns_cart()
-    with item("book-bin"), group((2.0, Y0 + 0.35, 0)):
+    with item("book-bin"), group((DESK_X - 0.45, DESK_Y0 + 0.5, 0)):
         book_bin()
     shelving()

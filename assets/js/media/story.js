@@ -327,7 +327,7 @@ export function looks(c, s) {
     tables: ["A training table", "<p>A white table on locking casters. Somebody has drawn a tiny dragon on the edge in pencil.</p>"],
     chairs: ["A chair", "<p>A black mesh chair. They all spin. They’re not supposed to.</p>"],
     stools: ["A stool", "<p>A red high-top stool, the kind everybody fights over at lunch.</p>"],
-    hightop: ["A high-top table", "<p>The other tall table, by the west windows. Somebody’s chemistry notes are under a sticky ring of orange juice.</p>"],
+    hightop: ["A high-top table", "<p>Another tall table, across from the study rooms. Somebody’s chemistry notes are under a sticky ring of orange juice.</p>"],
     "shelf-3": ["Paperbacks", "<p>A low shelf of paperbacks with a sign: “Take one, leave one.”</p>"],
     cafe: ["A café table", "<p>A small round table by the windows. A water bottle ring is drying on the top.</p>"],
     lectern: ["The front table", "<p>Ms. Varga’s laptop is plugged into the big display, open to the same slide.</p>"],

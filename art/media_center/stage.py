@@ -47,6 +47,7 @@ studio.fine.update(
         "flag",
         "lectern",
         "hightop",
+        "office-doors",
     }
 )
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-")
@@ -65,7 +66,7 @@ class Media(Rules):
         return name not in MOVING and name != "lights"
 
     def density(self, name):
-        return 40 if name in {"building"} else 66
+        return 37 if name in {"building"} else 64
 
 
 RULES = Media()
@@ -77,6 +78,15 @@ def build(portable=True):
     import furniture
     import circulation
 
+    from math import pi
+
+    # The plan frame: walls, floors, ceiling, the classroom and the open
+    # floor. Then the offices, the desk and the shelving, modelled in the
+    # turned frame, a quarter turn into place (see shared.py).
     shell.build()
-    furniture.build()
-    circulation.build()
+    c = furniture.plan_build()
+    with studio.group(rot=(0, 0, pi / 2)):
+        shell.front()
+        shell.column()
+        furniture.turned_build(c)
+        circulation.build()

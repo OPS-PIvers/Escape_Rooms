@@ -110,14 +110,14 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.ok((await text()).includes(c.book[0]), "its call number shows");
 
   // The shelving: turn the 800s wheel to open the 900s aisle.
-  await use("range-4", { x: 6.0, y: 1.1, z: -3 });
+  await use("range-4", { x: -3, y: 1.1, z: -6.0 });
   await press("Turn the wheel");
   assert.strictEqual((await state()).aisle, 5);
   await page.waitForFunction(() => window.media.room.pose.shift.every((v) => v > 0.899), null, { timeout: 20000 });
   // The wrong book costs time; the right one has the envelope.
   const before = (await state()).limit;
   const wrong = c.books.findIndex(([call]) => call !== c.book[0]);
-  await use("range-5", { x: 7, y: 1, z: -3.6 }, { aisle: 5 });
+  await use("range-5", { x: -3.6, y: 1, z: -7 }, { aisle: 5 });
   await ev((i) => document.querySelector('[data-b="' + i + '"]').click(), wrong);
   assert.ok((await state()).limit < before, "the wrong book takes time");
   await press("Back to the shelf");

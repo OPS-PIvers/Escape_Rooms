@@ -98,21 +98,21 @@ function reach(pose) {
 }
 const open = reach({ aisle: 5, doorA: 1 });
 const places = {
-  "the copier": [1.6, 3.2],
-  "the Chromebook cart": [7.8, 1.3],
-  "the classroom": [12.0, 4.5],
-  "the display": [15.0, 2.0],
-  "Study Room A's door": [-0.3, -5.5],
-  "inside Study Room A": [-1.5, -7.0],
-  "the circulation computer": [3.7, -1.0],
-  "Ms. Varga's note": [2.2, 0.85],
-  "the wheel on range 800-899": [5.6, -2.7],
-  "the server in the 900s aisle": [8.3, -3.4],
-  "Study Room B": [2.2, -7.0],
-  "the yearbook shelf": [-4.4, -3.4],
+  "the copier": [1.3, -1.15],
+  "the Chromebook cart": [0.85, -5.85],
+  "Study Room A's door": [-5.5, 0.3],
+  "inside Study Room A": [-7.0, 1.5],
+  "the circulation computer": [-1.0, -5.55],
+  "Ms. Varga's note": [0.85, -3.75],
+  "the wheel on range 800-899": [-2.7, -5.6],
+  "the server in the 900s aisle": [-3.4, -8.3],
+  "Study Room B": [-7.0, -2.2],
+  "the yearbook shelf": [0.0, 1.9],
+  "the classroom": [5.5, -3.8],
+  "the puzzle table": [-2.0, -2.6],
 };
 for (const [name, [x, z]] of Object.entries(places)) assert.ok(open(x, z), "can reach " + name);
 const shut = reach({ aisle: 0, doorA: 0 });
-assert.ok(!shut(-1.5, -7.0), "Study Room A is shut until its code is in");
-assert.ok(!shut(8.3, -3.4), "the 900s aisle is shut until the shelving rolls");
+assert.ok(!shut(-7.0, 1.5), "Study Room A is shut until its code is in");
+assert.ok(!shut(-3.4, -8.3), "the 900s aisle is shut until the shelving rolls");
 console.log("walking: ok");

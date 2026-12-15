@@ -80,18 +80,19 @@ export function mixScene(p, freeze = false, serverOn = true) {
   const t = context.currentTime;
   if (paused || t - lastMix < 0.12) return;
   lastMix = t;
-  const study = p.z < -6.1;
+  // Plan frame (art/media_center/shared.py): offices west of x = -6.
+  const study = p.x < -6.1;
   ramp(air.gain.gain, study ? 0.006 : 0.011, 0.6);
-  // The corridor through the main doors in the south wall (Three z = 6).
-  const toDoors = Math.hypot(p.x, p.z - 6);
+  // The corridor through the main doors in the south wall (Three z = 5.5).
+  const toDoors = Math.hypot(p.x - 4.25, p.z - 5.5);
   ramp(hall.gain.gain, 0.012 / (1 + toDoors * 0.35), 0.6);
   ramp(hum.gain, 0.0018, 0.6);
-  // The server sits on the fixed range's bottom shelf, east end.
-  const toServer = Math.hypot(p.x - 8.35, p.z + 3.79);
+  // The server sits on the fixed range's bottom shelf, by the north wall.
+  const toServer = Math.hypot(p.x + 3.79, p.z + 8.35);
   ramp(fan.gain.gain, serverOn ? 0.03 / (1 + toServer * toServer * 2.2) : 0, 0.4);
-  // The wall clock over the game shelf ticks softly.
+  // The wall clock on the half wall ticks softly.
   if (t > nextTick) {
-    const d = Math.hypot(p.x - 5.6, p.z + 6);
+    const d = Math.hypot(p.x - 1.95, p.z + 5.85);
     burst(0, 2600, 0.03, 0.02 / (1 + d * 0.9));
     nextTick = Math.floor(t) + 1;
   }

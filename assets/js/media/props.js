@@ -206,26 +206,25 @@ function papersMap() {
 }
 
 export function props(scene, parts, pivots) {
+  // Everything here but the window view sits on the offices, the desk or
+  // the copier, which were modelled a quarter turn from the floor plan
+  // (art/media_center/shared.py): place them in that frame and turn it.
   const group = new T.Group();
+  group.rotation.y = Math.PI / 2;
   scene.add(group);
+  group.updateMatrixWorld();
 
-  // --- The view west through the long window --------------------------
+  // --- The winter fields through the classroom's north windows --------
   const loader = new T.TextureLoader();
   const view = loader.load(asset("assets/media/west.webp"));
   view.colorSpace = T.SRGBColorSpace;
   const pane = named(new T.Mesh(new T.PlaneGeometry(9, 2.85), new T.MeshBasicMaterial({ map: view, toneMapped: false })), "window");
-  pane.position.set(-9.6, 1.6, 1.2);
-  pane.rotation.y = Math.PI / 2;
-  group.add(pane);
-  // The same winter fields from the classroom wing's windows (east wall).
-  const east = named(new T.Mesh(new T.PlaneGeometry(9, 2.85), new T.MeshBasicMaterial({ map: view, toneMapped: false })), "window");
-  east.position.set(17.0, 1.6, -0.5);
-  east.rotation.y = -Math.PI / 2;
-  group.add(east);
+  pane.position.set(7.7, 1.6, -9.6);
+  scene.add(pane);
 
   // --- Ms. Varga's sticky note on the counter --------------------------
   const note = named(sheet(0.1, 0.1, stickyMap(), "up"), "note");
-  note.position.copy(at(2.6, -0.85, 1.102));
+  note.position.copy(at(4.15, -0.85, 1.102));
   note.rotation.z = 0.12;
   group.add(note);
 
@@ -233,6 +232,7 @@ export function props(scene, parts, pivots) {
   const slip = named(new T.Mesh(new T.PlaneGeometry(0.17, 0.12), new T.MeshStandardMaterial({ map: slipMap(), roughness: 0.8 })), "door-a");
   slip.position.copy(at(-0.42, 6.0035, 1.48));
   group.add(slip);
+  slip.updateMatrixWorld();
   pivots.doorA.attach(slip);
   const keypadBody = named(new T.Mesh(new T.BoxGeometry(0.075, 0.12, 0.022), standard("#26282b", 0.3, 0.4)), "keypad");
   keypadBody.position.copy(at(0.29, 5.989, 1.22));
@@ -275,7 +275,7 @@ export function props(scene, parts, pivots) {
   group.add(papers);
 
   // --- The copier's screen ---------------------------------------------
-  const copier = frame(group, 2.3, -3.0, 0, -Math.PI / 2);
+  const copier = frame(group, 1.95, -1.3, 0, -Math.PI / 2);
   const panel = new T.Group();
   panel.position.copy(at(0.2, -0.34, 0.86));
   panel.rotation.x = 0.7;
@@ -288,14 +288,14 @@ export function props(scene, parts, pivots) {
 
   // --- The circulation computer's screen --------------------------------
   const monitor = named(new T.Mesh(new T.PlaneGeometry(0.52, 0.3), new T.MeshBasicMaterial({ map: catalogMap(), toneMapped: false })), "computer");
-  monitor.position.copy(at(3.198, 1.0, 1.161));
+  monitor.position.copy(at(4.748, 1.0, 1.161));
   monitor.rotation.y = Math.PI / 2;
   group.add(monitor);
 
   // --- The tag on the cart's lock --------------------------------------
   const tag = named(new T.Mesh(new T.PlaneGeometry(0.07, 0.046), new T.MeshStandardMaterial({ map: tagMap(), roughness: 0.8, side: T.DoubleSide })), "cart-lock");
-  tag.position.copy(at(8.26, -1.32, 0.52));
-  tag.rotation.set(0, -Math.PI / 2, 0.08);
+  tag.position.copy(at(5.85, -1.27, 0.52));
+  tag.rotation.set(0, Math.PI, 0.08);
   group.add(tag);
 
   let released = null;

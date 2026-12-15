@@ -1,7 +1,9 @@
 """Loose furniture on the main floor and in the study rooms: the training
-tables and mesh chairs facing the big display, the red high-top puzzle
-table, cafe tables, low shelving, the game shelf, the flag, the clock,
-the book posters over the study rooms and the study rooms' own tables.
+tables and mesh chairs facing the big display, the three high-top tables
+(one with the jigsaw), cafe tables, low shelving, the game shelf, the flag,
+the clock, the book posters over the study rooms and the study rooms' own
+tables. classroom() and lounge() are in the plan frame; posters(),
+study_rooms() and offices() in the turned frame (see shared.py).
 
 Each builder models its piece at the origin facing -Y (its front, or the
 way a sitter looks, toward -Y) and is placed with group()."""
@@ -13,18 +15,20 @@ from studio import ball, box, cyl, group, item, lathe, plane, ring, text, tube
 
 from layout import POSTERS, UV, sign_uv
 from shared import (
-    COLUMN,
-    EAST_WIN,
+    CLASS_COLS,
+    CLASS_ROWS,
+    HALF_X,
     HEIGHT,
-    PUZZLE,
+    HIGHTOPS,
+    NORTH_WIN,
+    OFFICES,
+    PLAN_X1,
+    PLAN_Y0,
+    PLAN_Y1,
     ROOM_A,
     ROOM_B,
     STUDY_Y,
     WALL,
-    WING_X1,
-    X0,
-    X1,
-    Y0,
     Y1,
     alu,
     atlas,
@@ -132,9 +136,9 @@ def stool():
         ring(0, 0, z, r, 0.009, silver)
 
 
-def puzzle_table():
+def puzzle_table(w=2.4):
     """High-top table in whitewashed laminate, slab ends to the floor."""
-    w, d, h = 2.4, 1.0, 0.98
+    d, h = 1.0, 0.98
     box(0, 0, h - 0.019, w, d, 0.038, laminate_grey, 0.003)
     for s in (-1, 1):
         box(s * (w / 2 - 0.019), 0, (h - 0.038) / 2, 0.038, d, h - 0.038, laminate_grey, 0.003)
@@ -286,88 +290,75 @@ def laptop(open_=True):
             box(0, -0.0045, 0.11, 0.29, 0.001, 0.18, screen_dark, 0)
 
 
-# The classroom wing's rows: training tables facing east to the display.
-ROWS = (10.4, 11.7, 13.0, 14.3)
-TABLE_Y = (-3.3, -1.5, 0.3, 2.1)
-DISPLAY = (WING_X1 - 0.45, 3.75)
-LECTERN = (WING_X1 - 1.0, 5.15)
-
-
 def classroom():
-    """The classroom wing behind the half wall: four rows of training
-    tables facing east to the display by the windows."""
+    """East of the half wall: four rows of four training tables, chairs on
+    their south side, all facing the big display on the north wall."""
     k = 0
     c = 0
-    for x in ROWS:
-        for y in TABLE_Y:
-            with item(f"table-{k}"), group((x + rng.uniform(-0.03, 0.03), y, 0), rot=(0, 0, -pi / 2 + rng.uniform(-0.03, 0.03))):
+    for y in CLASS_ROWS:
+        for x in CLASS_COLS:
+            with item(f"table-{k}"), group((x + rng.uniform(-0.03, 0.03), y, 0), rot=(0, 0, rng.uniform(-0.03, 0.03))):
                 training_table()
             k += 1
-            for dy in (-0.38, 0.38):
-                with item(f"chair-{c}"), group((x - 0.6 - rng.uniform(-0.05, 0.08), y + dy + rng.uniform(-0.05, 0.05), 0), rot=(0, 0, pi / 2 + rng.uniform(-0.2, 0.2))):
+            for dx in (-0.38, 0.38):
+                with item(f"chair-{c}"), group((x + dx + rng.uniform(-0.05, 0.05), y - 0.38 - rng.uniform(-0.03, 0.05), 0), rot=(0, 0, pi + rng.uniform(-0.2, 0.2))):
                     mesh_chair()
                 c += 1
-    with item("display"), group((*DISPLAY, 0), rot=(0, 0, -pi / 2 + 0.25)):
+    with item("display"), group((SCREEN_X, PLAN_Y1 - 0.42, 0), rot=(0, 0, 0.04)):
         display()
-    # The teacher's table by the display.
-    with item("lectern"), group((*LECTERN, 0), rot=(0, 0, pi + 0.1)):
+    # The teacher's table beside the display.
+    with item("lectern"), group((2.65, PLAN_Y1 - 0.45, 0), rot=(0, 0, 0.08)):
         training_table(1.2, 0.6)
         with group((0.1, 0, 0.74)):
             laptop()
-    with item("flag"), group((WING_X1 - 0.02, EAST_WIN[0] - 0.9, 1.75), rot=(0, 0, -pi / 2)):
+    with item("flag"), group((NORTH_WIN[1] + 0.45, PLAN_Y1 - 0.02, 1.75)):
         flag()
-    with item("shelf-fiction"), group((X1 + 0.35, 4.6, 0), rot=(0, 0, -pi / 2)):
+    with item("shelf-fiction"), group((PLAN_X1 - 0.18, 6.6, 0), rot=(0, 0, -pi / 2)):
         bookcase()
     return c
 
 
 def lounge(c):
-    """West of the desk: low shelving, cafe tables, the puzzle table and
-    stools, and by the west windows more cafe tables and a second high-top."""
-    for i, x in enumerate((-7.6, -5.6)):
-        with item(f"shelf-{i}"), group((x, Y1 - 0.4, 0)):
-            low_shelf()
-    with item("shelf-2"), group((-4.1, 3.4, 0), rot=(0, 0, pi / 2)):
-        low_shelf(1.6)
-    cafes = ((-2.6, 0.7), (-1.7, 0.7), (-7.3, -1.6), (-6.4, -1.6), (-5.0, -3.9))
+    """The open floor south of the desk: the three high-tops down the
+    south-west (the jigsaw on the first), cafe tables, low shelving, the
+    clock on the half wall and a recycling bin by the pillar."""
+    s = 0
+    for n, (hx, hy) in enumerate(HIGHTOPS):
+        name = "puzzle-table" if n == 0 else "hightop"
+        with item(name), group((hx, hy, 0), rot=(0, 0, pi / 2)):
+            puzzle_table(1.8)
+            if n == 0:
+                # The jigsaw's box stands on end at one corner.
+                box(0.65, 0.32, 1.12, 0.3, 0.06, 0.24, cardboard, 0.003)
+        for dy in (-0.45, 0.45):
+            for side in (-1, 1):
+                with item(f"stool-{s}"), group((hx + side * 0.68, hy + dy + rng.uniform(-0.06, 0.06), 0), rot=(0, 0, (-pi / 2 if side > 0 else pi / 2) + rng.uniform(-0.25, 0.25))):
+                    stool()
+                s += 1
+    cafes = ((4.2, -1.2), (5.05, -1.2), (6.9, -2.9), (7.75, -2.9), (6.2, 1.0))
     for i, (x, y) in enumerate(cafes):
         with item(f"table-cafe-{i}"), group((x, y, 0)):
             cafe_table()
-    seats = [(-2.6, 0.05, pi + 0.1), (-1.6, 0.0, pi - 0.2), (-2.7, 1.35, -0.1), (-1.5, 1.4, 0.25)]
-    seats += [(-7.3, -2.25, pi + 0.15), (-6.3, -2.3, pi - 0.1), (-7.4, -0.95, 0.2), (-6.4, -0.9, -0.15)]
-    seats += [(-5.65, -3.95, -pi / 2 + 0.2), (-4.35, -3.85, pi / 2 - 0.1)]
+    seats = [(4.2, -1.85, pi + 0.1), (5.1, -1.9, pi - 0.2), (4.1, -0.55, -0.1), (5.0, -0.5, 0.25)]
+    seats += [(6.9, -3.55, pi + 0.15), (7.8, -3.6, pi - 0.1), (6.8, -2.25, 0.2), (7.7, -2.2, -0.15)]
+    seats += [(5.55, 1.0, -pi / 2 + 0.2), (6.85, 1.1, pi / 2 - 0.1)]
     for x, y, r in seats:
         with item(f"chair-{c}"), group((x, y, 0), rot=(0, 0, r)):
             mesh_chair()
         c += 1
-    # A second high-top by the west windows, no jigsaw on this one.
-    hx, hy = HIGHTOP
-    with item("hightop"), group((hx, hy, 0), rot=(0, 0, pi / 2)):
-        puzzle_table()
-    for dy in (-0.75, 0.0, 0.75):
-        for side in (-1, 1):
-            with item(f"stool-{dy:+.2f}-{side}"), group((hx + side * 0.68, hy + dy + rng.uniform(-0.06, 0.06), 0), rot=(0, 0, (-pi / 2 if side > 0 else pi / 2) + rng.uniform(-0.25, 0.25))):
-                stool()
-    with item("shelf-3"), group((-3.2, -4.9, 0)):
+    # Low shelving: new books and graphic novels along the south wall, the
+    # yearbooks and the paperbacks out on the floor.
+    for i, x in enumerate((-3.6, -1.4)):
+        with item(f"shelf-{i}"), group((x, PLAN_Y0 + 0.4, 0), rot=(0, 0, pi)):
+            low_shelf()
+    with item("shelf-2"), group((-0.6, -1.9, 0), rot=(0, 0, pi / 2)):
         low_shelf(1.6)
-    px, py = PUZZLE
-    with item("puzzle-table"), group((px, py, 0)):
-        puzzle_table()
-        # The jigsaw's box stands on end at one corner.
-        box(0.95, 0.32, 1.12, 0.3, 0.06, 0.24, cardboard, 0.003)
-    s = 0
-    for dx in (-0.75, 0.0, 0.75):
-        for side in (-1, 1):
-            with item(f"stool-{s}"), group((px + dx + rng.uniform(-0.06, 0.06), py + side * 0.68, 0), rot=(0, 0, (0 if side > 0 else pi) + rng.uniform(-0.25, 0.25))):
-                stool()
-            s += 1
-    with item("games"), group((4.55, Y1 - 0.2, 0)):
-        game_shelf()
-    # On the half wall over the cart, like the real one.
-    with item("clock"), group((X1 - 0.005, -0.9, 2.32), rot=(0, 0, -pi / 2)):
+    with item("shelf-3"), group((8.6, -0.6, 0), rot=(0, 0, pi / 2)):
+        low_shelf(1.6)
+    # On the half wall over the Chromebook cart, like the real one.
+    with item("clock"), group((HALF_X - 0.005, 5.85, 2.32), rot=(0, 0, -pi / 2)):
         wall_clock()
-    # A recycling bin by the column.
-    with item("bin"), group((COLUMN[0] + 0.4, COLUMN[1] - 0.35, 0)):
+    with item("bin"), group((-0.35, 1.65, 0)):
         box(0, 0, 0.33, 0.36, 0.28, 0.66, bin_blue, 0.02)
     return c
 
@@ -395,7 +386,7 @@ def study_rooms(c):
             c += 1
         # Room sign beside the door, on the main-floor face.
         u = sign_uv(sign)
-        plane((-3.4 if sign == 0 else 4.05, Y1 - 0.004, 1.55), 0.42, 0.08, atlas, u)
+        plane((-3.25 if sign == 0 else 4.0, Y1 - 0.004, 1.55), 0.42, 0.08, atlas, u)
     # Whiteboard on Room A's back wall, cork board in Room B.
     with item("study-a"):
         ax = (ROOM_A[0] + ROOM_A[1]) / 2
@@ -416,11 +407,33 @@ def study_rooms(c):
     return c
 
 
-HIGHTOP = (-7.9, 1.6)
+SCREEN_X = 4.6
 
 
-def build():
+def offices(c):
+    """The three staff offices: a desk against the back wall, a chair and
+    a low bookcase, seen through their windows."""
+    for o0, o1 in OFFICES:
+        cx = (o0 + o1) / 2
+        with item(f"table-office-{round(o0)}"), group((cx + 0.2, STUDY_Y - 0.4, 0), rot=(0, 0, pi)):
+            training_table(1.5, 0.7)
+        with item(f"chair-{c}"), group((cx + 0.2, STUDY_Y - 1.05, 0), rot=(0, 0, pi + rng.uniform(-0.4, 0.4))):
+            mesh_chair()
+        c += 1
+        with item(f"shelf-office-{round(o0)}"), group((o1 - 0.25, (Y1 + STUDY_Y) / 2 + 0.3, 0), rot=(0, 0, -pi / 2)):
+            bookcase(0.9, 1.2, 0.32, 3)
+    return c
+
+
+def plan_build():
     c = classroom()
-    c = lounge(c)
+    return lounge(c)
+
+
+def turned_build(c):
+    """Inside the quarter turn (see shared.py)."""
     posters()
-    study_rooms(c)
+    c = study_rooms(c)
+    offices(c)
+    with item("games"), group((5.8, Y1 - 0.25, 0)):
+        game_shelf()

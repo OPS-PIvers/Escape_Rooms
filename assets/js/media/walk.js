@@ -14,14 +14,22 @@ export const radius = 0.19;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const ease = (v) => v * v * (3 - 2 * v);
 
-// Blender box (x0, x1, y0, y1) to a Three ground-plane box.
-const B = (x0, x1, y0, y1, name = "") => ({ x0, x1, z0: -y1, z1: -y0, name });
-const C = (x, y, r) => ({ x, z: -y, r });
+// The room follows the teacher's floor plan (art/media_center/shared.py).
+// The offices, the desk and the shelving were modelled in a frame turned
+// a quarter turn from the plan; Blender (x, y) there lands at (-y, x).
+// BT and CT take boxes and circles in that turned frame; BP and CP in the
+// plan. Both give Three ground-plane shapes in the plan.
+const BT = (x0, x1, y0, y1, name = "") => ({ x0: -y1, x1: -y0, z0: -x1, z1: -x0, name });
+const CT = (x, y, r) => ({ x: -y, z: -x, r });
+const BP = (x0, x1, y0, y1, name = "") => ({ x0, x1, z0: -y1, z1: -y0, name });
+const CP = (x, y, r) => ({ x, z: -y, r });
+// A Three point in the plan, back into the turned frame (Three axes).
+export const turned = (p) => ({ x: -p.z, y: p.y, z: p.x });
 
-// The compact shelving (shared.py): ranges 0..4 roll, 5 is fixed.
+// The compact shelving (shared.py, turned frame): ranges 0..4 roll, 5 is fixed.
 export const RANGE = { x0: 6.05, x1: 8.85, d: 0.62, aisle: 0.9, fixed: 3.62 };
-// South face (Blender y) of range i with the open aisle at `a`, which
-// may be fractional while the ranges roll: range i moves south as the
+// South face (turned Blender y) of range i with the open aisle at `a`,
+// which may be fractional while the ranges roll: range i moves as the
 // aisle passes it.
 export function rangeSouth(i, a) {
   if (i === 5) return RANGE.fixed;
@@ -29,76 +37,73 @@ export function rangeSouth(i, a) {
   return y - RANGE.aisle * clamp(a - i, 0, 1);
 }
 
-// The classroom wing behind the half wall (furniture.py ROWS, TABLE_Y).
-const ROWS = [10.4, 11.7, 13.0, 14.3];
-const TABLE_Y = [-3.3, -1.5, 0.3, 2.1];
-const HIGHTOP = [-7.9, 1.6];
-const PUZZLE = [-0.9, 3.7];
+// Plan frame (shared.py).
+const CLASS_COLS = [2.9, 4.65, 6.4, 8.15];
+const CLASS_ROWS = [7.75, 6.8, 5.85, 4.9];
+const HIGHTOPS = [[-3.15, 2.6], [-3.15, 0.25], [-3.15, -2.1]];
+const CAFES = [[4.2, -1.2], [5.05, -1.2], [6.9, -2.9], [7.75, -2.9], [6.2, 1.0]];
+const SEATS = [[4.2, -1.85], [5.1, -1.9], [4.1, -0.55], [5.0, -0.5], [6.9, -3.55], [7.8, -3.6], [6.8, -2.25], [7.7, -2.2], [5.55, 1.0], [6.85, 1.1]];
+// Turned frame.
 const STUDY = [-1.475, 2.25];
 const STUDY_CY = 7.6;
+const DESK_X = 4.3;
 
 function build() {
   const out = [
-    // Outer walls; the north wall keeps gaps for the two study doors.
-    B(-9.4, -9, -6.4, 6.4),
-    B(-9.4, 16.8, -6.4, -6),
-    B(-9.4, -0.75, 6, 6.2),
-    B(0.15, 0.65, 6, 6.2),
-    B(1.55, 16.8, 6, 6.2),
-    // The half wall to the classroom wing, open south of y = -2, and the
-    // wing's window wall.
-    B(9, 9.15, -2.0, 6.4),
-    B(16.4, 16.8, -6.4, 6.4),
+    // Plan: the outer walls, the half wall and the classroom's fittings.
+    BP(-8.9, 10.9, 9.0, 9.4),
+    BP(10.5, 10.9, -5.9, 9.4),
+    BP(-8.9, 10.9, -5.9, -5.5),
+    BP(1.95, 2.1, 4.3, 9.0),
+    BP(3.6, 5.6, 8.42, 9.0, "display"),
+    BP(2.0, 3.3, 8.2, 8.9, "lectern"),
+    BP(10.1, 10.5, 6.15, 7.05),
+    // The low shelves.
+    BP(-4.5, -2.7, -5.35, -4.85),
+    BP(-2.3, -0.5, -5.35, -4.85),
+    BP(-0.85, -0.35, -2.7, -1.1, "shelf-2"),
+    BP(8.35, 8.85, -1.4, 0.2),
+    // Turned: the office fronts with the doorways of Study Rooms A and B.
+    BT(-5.6, -0.75, 6, 6.2),
+    BT(0.15, 0.65, 6, 6.2),
+    BT(1.55, 9.1, 6, 6.2),
     // Study room partitions and back wall.
-    B(-3.3, -3.2, 6, 8.9),
-    B(0.34, 0.46, 6, 8.9),
-    B(3.95, 4.05, 6, 8.9),
-    B(-3.3, 4.05, 8.8, 8.95),
-    // Circulation desk: the front counter and the north return.
-    B(2.68, 3.48, -1.95, 2.12, "desk"),
-    B(2.68, 4.75, 1.33, 2.17, "desk"),
-    B(3.48, 4.0, -1.62, -1.08, "drawer"),
-    // Copier, Chromebook cart, returns cart, book bin.
-    B(1.95, 2.65, -3.33, -2.67, "copier"),
-    B(8.28, 8.92, -1.8, -0.8, "chromebooks"),
-    B(1.8, 2.3, -0.18, 0.78, "returns"),
-    B(1.62, 2.38, -5.95, -5.35, "book-bin"),
-    // The classroom wing: lectern, display, fiction bookcase.
-    B(14.75, 16.05, 4.8, 5.5, "lectern"),
-    B(15.55, 16.35, 3.15, 4.35, "display"),
-    B(9.15, 9.55, 4.15, 5.05),
-    // By the west windows: the second high-top and a low paperback shelf.
-    B(HIGHTOP[0] - 0.5, HIGHTOP[0] + 0.5, HIGHTOP[1] - 1.2, HIGHTOP[1] + 1.2, "hightop"),
-    B(-4.0, -2.4, -5.15, -4.65),
-    // Low shelving, puzzle table, game shelf, the column.
-    B(-8.5, -6.7, 5.35, 5.85),
-    B(-6.5, -4.7, 5.35, 5.85),
-    B(-4.35, -3.85, 2.6, 4.2),
-    B(PUZZLE[0] - 1.2, PUZZLE[0] + 1.2, PUZZLE[1] - 0.5, PUZZLE[1] + 0.5, "puzzle-table"),
-    B(4.05, 5.05, 5.6, 6.0, "games"),
-    B(1.83, 2.27, 2.93, 3.37),
+    BT(-3.3, -3.2, 6, 8.9),
+    BT(0.34, 0.46, 6, 8.9),
+    BT(3.95, 4.05, 6, 8.9),
+    BT(-3.3, 4.05, 8.8, 8.95),
+    // The circulation desk, its drawer, the copier, the Chromebook cart,
+    // the returns cart, the book bin, the pillar and the game shelf.
+    BT(DESK_X - 0.07, DESK_X + 0.73, -1.95, 3.07, "desk"),
+    BT(DESK_X + 0.73, DESK_X + 1.25, -1.62, -1.08, "drawer"),
+    BT(1.6, 2.3, -1.63, -0.97, "copier"),
+    BT(5.37, 6.33, -1.95, -1.29, "chromebooks"),
+    BT(DESK_X - 0.7, DESK_X - 0.2, 3.02, 3.98, "returns"),
+    BT(DESK_X - 0.83, DESK_X - 0.07, -1.68, -1.08, "book-bin"),
+    BT(1.73, 2.17, -0.52, -0.08),
+    BT(5.3, 6.3, 5.6, 6.0, "games"),
     // Door B stands open into the main floor.
-    B(0.62, 0.98, 5.2, 6.05),
+    BT(0.62, 0.98, 5.2, 6.05),
   ];
-  for (const x of ROWS) for (const y of TABLE_Y) out.push(B(x - 0.3, x + 0.3, y - 0.75, y + 0.75));
-  for (const x of STUDY) out.push(B(x - 0.9, x + 0.9, STUDY_CY - 0.45, STUDY_CY + 0.45));
+  for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.75, x + 0.75, y - 0.3, y + 0.3));
+  for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 0.9, y + 0.9));
+  for (const x of STUDY) out.push(BT(x - 0.9, x + 0.9, STUDY_CY - 0.45, STUDY_CY + 0.45));
   return out;
 }
 const solid = build();
 const round = [
-  ...ROWS.flatMap((x) => TABLE_Y.flatMap((y) => [C(x - 0.62, y - 0.38, 0.27), C(x - 0.62, y + 0.38, 0.27)])),
-  ...[[-2.6, 0.7], [-1.7, 0.7], [-7.3, -1.6], [-6.4, -1.6], [-5.0, -3.9]].map(([x, y]) => C(x, y, 0.42)),
-  ...[[-2.6, 0.05], [-1.6, 0.0], [-2.7, 1.35], [-1.5, 1.4], [-7.3, -2.25], [-6.3, -2.3], [-7.4, -0.95], [-6.4, -0.9], [-5.65, -3.95], [-4.35, -3.85]].map(([x, y]) => C(x, y, 0.27)),
-  ...[-0.75, 0, 0.75].flatMap((dy) => [C(HIGHTOP[0] - 0.68, HIGHTOP[1] + dy, 0.22), C(HIGHTOP[0] + 0.68, HIGHTOP[1] + dy, 0.22)]),
-  ...[-0.75, 0, 0.75].flatMap((dx) => [C(PUZZLE[0] + dx, PUZZLE[1] - 0.68, 0.22), C(PUZZLE[0] + dx, PUZZLE[1] + 0.68, 0.22)]),
-  ...STUDY.flatMap((x) => [-0.5, 0.5].flatMap((dx) => [C(x + dx, STUDY_CY - 0.7, 0.26), C(x + dx, STUDY_CY + 0.7, 0.26)])),
-  C(3.75, 0.4, 0.28),
-  C(2.45, 2.8, 0.2),
+  ...CLASS_ROWS.flatMap((y) => CLASS_COLS.flatMap((x) => [CP(x - 0.38, y - 0.42, 0.25), CP(x + 0.38, y - 0.42, 0.25)])),
+  ...CAFES.map(([x, y]) => CP(x, y, 0.42)),
+  ...SEATS.map(([x, y]) => CP(x, y, 0.27)),
+  ...HIGHTOPS.flatMap(([x, y]) => [-0.45, 0.45].flatMap((dy) => [CP(x - 0.68, y + dy, 0.22), CP(x + 0.68, y + dy, 0.22)])),
+  ...STUDY.flatMap((x) => [-0.5, 0.5].flatMap((dx) => [CT(x + dx, STUDY_CY - 0.7, 0.26), CT(x + dx, STUDY_CY + 0.7, 0.26)])),
+  CT(DESK_X + 0.8, 0.4, 0.28),
+  CP(-0.35, 1.65, 0.2),
 ];
 // Door A shuts its doorway until it is unlocked.
-const doorA = B(-0.75, 0.15, 5.98, 6.2, "door-a");
+const doorA = BT(-0.75, 0.15, 5.98, 6.2, "door-a");
 // Open, it swings out over the main floor like door B.
-const doorAOpen = B(-0.14, 0.17, 5.18, 5.95, "door-a");
+const doorAOpen = BT(-0.14, 0.17, 5.18, 5.95, "door-a");
 
 function overlaps(p, s) {
   const x = clamp(p.x, s.x0, s.x1),
@@ -139,7 +144,7 @@ export function ranges(pose) {
   const out = [];
   for (let i = 0; i < 6; i++) {
     const y = pose?.shift && i < 5 ? rangeSouth(i, 0) - pose.shift[i] : rangeSouth(i, a);
-    out.push(B(RANGE.x0 - 0.17, RANGE.x1 + 0.2, y, y + RANGE.d, "range-" + i));
+    out.push(BT(RANGE.x0 - 0.17, RANGE.x1 + 0.2, y, y + RANGE.d, "range-" + i));
   }
   return out;
 }
@@ -180,8 +185,9 @@ export function clampToWorld(player, pose) {
 // ranges beside it, x along the ranges)?
 export function inAisle(player, pose) {
   const a = Math.round(pose?.aisle ?? 0);
-  const y = -player.z;
-  if (player.x < RANGE.x0 - 0.1 || player.x > RANGE.x1) return null;
+  const t = turned(player);
+  const y = -t.z;
+  if (t.x < RANGE.x0 - 0.1 || t.x > RANGE.x1) return null;
   const south = a === 0 ? -9 : rangeSouth(a - 1, a) + RANGE.d;
   const north = rangeSouth(a, a);
   return y > south && y < north ? a : null;
@@ -189,11 +195,11 @@ export function inAisle(player, pose) {
 
 // Research day: you've been at the café tables, and the copier just woke up.
 export const startPose = () => ({
-  x: -1.6,
-  z: 1.2,
+  x: 3.1,
+  z: 0.2,
   feet: 0,
   height: STAND,
-  yaw: 2.0,
+  yaw: -0.75,
   pitch: -0.08,
   crouch: false,
 });

@@ -1,10 +1,21 @@
 """Sizes, materials and the tiling helper shared by the media center's parts.
 
-World coordinates, metres, Z up, north +Y. The main floor spans
-x -9..9, y -6..6 with a 2.9 m drop ceiling. Study rooms A and B sit
-behind the north wall (y 6..8.8). The compact shelving stands on grey
-vinyl at the east end. assets/js/media/ keeps the same numbers for
-collisions and moving parts: change both together.
+Metres, Z up. The room follows the teacher's floor plan, north +Y:
+offices in a column along the west side, the compact shelving against
+the north wall, the circulation desk just south of it, a half wall from
+the north wall down to the desk's east end and the classroom east of
+that, facing a screen on the north wall. The pillar and the copier stand
+side by side south of the desk; three high-top tables run down the
+south-west.
+
+Two frames. The PLAN frame (PLAN_* below) is the real one. The study
+rooms, the desk and the shelving were first modelled in an older frame
+turned a quarter turn from it: stage.py builds them inside
+group(rot=(0, 0, pi/2)), so an old point (x, y) lands at (-y, x) in
+the plan. Constants without a PLAN_ prefix (Y1, STUDY_Y, ROOM_*, DESK_*,
+RANGE_*, COLUMN, CART, COPIER) are in that turned frame.
+assets/js/media/walk.js mirrors both (W.plan / W.turned): change both
+together.
 
 Material names choose the game shader's close-up detail family
 (see art/CATALOG.md): "plaster" gets masonry grit, "felt" gets pile."""
@@ -15,30 +26,37 @@ import studio
 from layout import UV
 from studio import material, mesh, timber
 
+# --- The plan frame -------------------------------------------------------
+PLAN_X0, PLAN_X1 = -6.0, 10.5  # office fronts .. east wall
+PLAN_Y0, PLAN_Y1 = -5.5, 9.0  # south wall .. north wall
+HALF_X = 1.95  # west face of the half wall
+HALF_T = 0.15
+HALF_Y0 = 4.3  # its south end, at the desk front
+# Classroom: four rows of four tables, long side east-west, facing north.
+CLASS_COLS = (2.9, 4.65, 6.4, 8.15)
+CLASS_ROWS = (7.75, 6.8, 5.85, 4.9)
+SCREEN_X = 4.6
+NORTH_WIN = (6.0, 9.4)  # classroom windows in the north wall, x span
+HIGHTOPS = ((-3.15, 2.6), (-3.15, 0.25), (-3.15, -2.1))
+# --- The turned frame (see above) ------------------------------------------
 X0, X1 = -9.0, 9.0
 Y0, Y1 = -6.0, 6.0
 HEIGHT = 2.9
 WALL = 0.2  # exterior wall thickness, built outward from the room face
 PART = 0.12  # stud partitions around the study rooms
-STUDY_Y = 8.8  # back wall of the study rooms
+STUDY_Y = 8.8  # back wall of the study rooms and offices
 ROOM_A = (-3.2, 0.25)
 ROOM_B = (0.55, 3.95)
 DOOR_A = (-0.75, 0.15)
 DOOR_B = (0.65, 1.55)
+# The other offices along the same wall (turned x spans) and their doors.
+OFFICES = ((6.6, 9.0), (4.1, 6.48), (-5.5, -3.32))
+FRONT = (PLAN_Y0, PLAN_Y1)  # the office front wall's span, turned x
 OPEN_H = 2.06  # head of doors and interior windows
 SILL_IN = 0.86  # sill of the interior windows
-# West windows, y spans.
-WEST_WIN = (-2.9, 0.5)
 WEST_SILL, WEST_HEAD = 0.78, 2.3
-# The classroom wing east of the main floor, behind a full-height half
-# wall at x = X1 that runs from the north wall down to HALF_Y0; south of
-# that the floor opens into the classroom. EAST_WIN: its windows, y span.
-WING_X1 = 16.4
-HALF_Y0 = -2.0
-HALF_T = 0.15
-EAST_WIN = (-1.2, 2.2)
-# Main doors in the south wall, x span.
-MAIN = (-0.95, 0.95)
+# Main doors in the south wall (plan x span).
+MAIN = (3.3, 5.2)
 # The compact shelving: ranges run east-west from RANGE_X0 to RANGE_X1 and
 # roll north-south on rails. Ranges 0..4 move; range 5 is fixed at the north.
 RANGE_X0, RANGE_X1 = 6.05, 8.85
@@ -46,14 +64,15 @@ RANGE_D = 0.62
 RANGE_H = 2.2
 AISLE = 0.9
 FIXED_Y = 3.62  # south face of the fixed range
-VINYL = (5.0, X1, -4.2, 4.6)  # x0, x1, y0, y1 of the grey vinyl floor
-# Circulation desk: front counter along x = DESK_X from DESK_Y0 to DESK_Y1,
-# north return along y = DESK_Y1 to DESK_RX.
-DESK_X = 2.75
-DESK_Y0, DESK_Y1 = -1.9, 2.05
-DESK_RX = 4.7
-COLUMN = (2.05, 3.15)  # centre of the square column
-PUZZLE = (-0.9, 3.7)  # centre of the high-top puzzle table
+# Grey vinyl behind the desk and under the shelving (plan frame).
+PLAN_VINYL = (-4.6, HALF_X, 4.3, PLAN_Y1)
+# Circulation desk: one long counter along x = DESK_X from DESK_Y0 (its
+# plan-east end, against the half wall) to DESK_Y1, staff side to +x.
+DESK_X = 4.3
+DESK_Y0, DESK_Y1 = -1.88, 3.0
+COLUMN = (1.95, -0.3)  # centre of the square pillar
+COPIER = (1.95, -1.3)  # the copier, just east of the pillar in the plan
+CART = (5.85, -1.62)  # the Chromebook cart, backed against the half wall
 
 
 def range_south(i, aisle):
