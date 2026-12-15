@@ -857,7 +857,7 @@ function region(name, p, at) {
   }
   if (name === "building") {
     if (Math.hypot(p.x - 2.05, p.z + 3.15) < 0.4) return "column";
-    if (p.x < -8.8 && p.y > 0.7) return "window";
+    if ((p.x < -8.8 || p.x > 16.2) && p.y > 0.7) return "window";
     if (p.y > 2.8) return "lights";
   }
   return null;
@@ -868,7 +868,8 @@ function interact(name, p, at) {
   if (/^chair-/.test(name)) return look("chairs");
   if (/^stool-/.test(name)) return look("stools");
   if (/^table-cafe-/.test(name)) return look("cafe");
-  if (name === "table-8") return look("lectern");
+  if (name === "lectern") return look("lectern");
+  if (name === "hightop") return look("hightop");
   if (/^table-/.test(name)) return look("tables");
   switch (name) {
     case "note":
@@ -960,6 +961,7 @@ function interact(name, p, at) {
     case "book-bin":
     case "shelf-0":
     case "shelf-1":
+    case "shelf-3":
     case "shelf-fiction":
     case "flag":
     case "clock":

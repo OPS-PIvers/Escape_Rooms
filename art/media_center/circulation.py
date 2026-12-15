@@ -317,13 +317,17 @@ def shelving():
         print_server()
 
 
+CART = (8.6, -1.3)
+
+
 def build():
     with item("desk"):
         desk()
     staff_side()
     with item("copier"), group((2.3, -3.0, 0), rot=(0, 0, -pi / 2)):
         copier()
-    with item("chromebooks"), group((6.2, -2.6, 0), rot=(0, 0, -pi / 2)):
+    # Backed against the half wall, south of the shelving, on the vinyl.
+    with item("chromebooks"), group((CART[0], CART[1], 0), rot=(0, 0, -pi / 2)):
         chromebook_cart()
     with item("returns"), group((2.05, 0.3, 0), rot=(0, 0, -pi / 2 + 0.15)):
         returns_cart()

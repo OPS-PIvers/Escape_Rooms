@@ -217,6 +217,11 @@ export function props(scene, parts, pivots) {
   pane.position.set(-9.6, 1.6, 1.2);
   pane.rotation.y = Math.PI / 2;
   group.add(pane);
+  // The same winter fields from the classroom wing's windows (east wall).
+  const east = named(new T.Mesh(new T.PlaneGeometry(9, 2.85), new T.MeshBasicMaterial({ map: view, toneMapped: false })), "window");
+  east.position.set(17.0, 1.6, -0.5);
+  east.rotation.y = -Math.PI / 2;
+  group.add(east);
 
   // --- Ms. Varga's sticky note on the counter --------------------------
   const note = named(sheet(0.1, 0.1, stickyMap(), "up"), "note");
@@ -289,7 +294,7 @@ export function props(scene, parts, pivots) {
 
   // --- The tag on the cart's lock --------------------------------------
   const tag = named(new T.Mesh(new T.PlaneGeometry(0.07, 0.046), new T.MeshStandardMaterial({ map: tagMap(), roughness: 0.8, side: T.DoubleSide })), "cart-lock");
-  tag.position.copy(at(5.86, -2.62, 0.52));
+  tag.position.copy(at(8.26, -1.32, 0.52));
   tag.rotation.set(0, -Math.PI / 2, 0.08);
   group.add(tag);
 

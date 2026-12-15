@@ -30,6 +30,13 @@ SILL_IN = 0.86  # sill of the interior windows
 # West windows, y spans.
 WEST_WIN = (-2.9, 0.5)
 WEST_SILL, WEST_HEAD = 0.78, 2.3
+# The classroom wing east of the main floor, behind a full-height half
+# wall at x = X1 that runs from the north wall down to HALF_Y0; south of
+# that the floor opens into the classroom. EAST_WIN: its windows, y span.
+WING_X1 = 16.4
+HALF_Y0 = -2.0
+HALF_T = 0.15
+EAST_WIN = (-1.2, 2.2)
 # Main doors in the south wall, x span.
 MAIN = (-0.95, 0.95)
 # The compact shelving: ranges run east-west from RANGE_X0 to RANGE_X1 and

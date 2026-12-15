@@ -46,8 +46,8 @@ function mount(scene, parts) {
   // Hinges, in Three's frame (Blender x, z, -y). See art/media_center.
   const pivots = {
     doorA: pivot("door-a", 0.13, 0, -6.03),
-    cartL: pivot("cart-door-l", 5.894, 0.58, 2.125),
-    cartR: pivot("cart-door-r", 5.894, 0.58, 3.075),
+    cartL: pivot("cart-door-l", 8.294, 0.58, 0.825),
+    cartR: pivot("cart-door-r", 8.294, 0.58, 1.775),
   };
   const pose = { doorA: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0] };
   const timing = { doorA: 0.9, cart: 0.7, drawer: 0.35 };

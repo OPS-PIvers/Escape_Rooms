@@ -1,5 +1,6 @@
 """The media center's shell: carpet and vinyl, drop ceiling and LED panels,
-block-tile and painted walls, the west windows, the main doors, the staff
+block-tile and painted walls, the west windows, the half wall and the
+classroom wing east of it with its own windows, the main doors, the staff
 door, the book drop and the two glass-fronted study rooms."""
 
 from math import pi
@@ -27,6 +28,10 @@ from shared import (
     Y0,
     Y1,
     COLUMN,
+    EAST_WIN,
+    HALF_T,
+    HALF_Y0,
+    WING_X1,
     alu,
     black_plastic,
     chrome,
@@ -42,7 +47,7 @@ from shared import (
 )
 
 # Which LED panels exist: (x index, y index) on the 0.61 m grid, 2x4 panels.
-PANEL_A = (-14, -10, -6, -2, 2, 6, 10)
+PANEL_A = (-14, -10, -6, -2, 2, 6, 10, 16, 20, 24)
 PANEL_B = (-9, -5, -1, 3, 7)
 G = 0.61
 
@@ -93,15 +98,20 @@ def floors():
         box((vx0 + vx1) / 2, vy1, 0.003, vx1 - vx0, 0.03, 0.006, alu, 0.001)
         # Study rooms.
         tiled(ROOM_A[0], ROOM_B[1], Y1, STUDY_Y, 0, 1.0, "carpet", rotate=turn)
+        # The classroom wing.
+        tiled(X1, WING_X1, Y0, Y1, 0, 1.0, "carpet", rotate=turn)
         # The slab under everything, so nothing shows through gaps.
         box(0, 1.4, -0.06, X1 - X0 + 0.6, STUDY_Y - Y0 + 0.6, 0.1, trim_grey, 0)
+        box((X1 + WING_X1) / 2, 0, -0.06, WING_X1 - X1 + 0.6, Y1 - Y0 + 0.6, 0.1, trim_grey, 0)
 
 
 def ceilings():
     with item("building"):
         tiled(X0, X1, Y0, Y1, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(ROOM_A[0], ROOM_B[1], Y1, STUDY_Y, HEIGHT, 2 * G, "ceiling", face=-1)
+        tiled(X1, WING_X1, Y0, Y1, HEIGHT, 2 * G, "ceiling", face=-1)
         box(0, 1.4, HEIGHT + 0.08, X1 - X0 + 0.6, STUDY_Y - Y0 + 0.6, 0.1, paint, 0)
+        box((X1 + WING_X1) / 2, 0, HEIGHT + 0.08, WING_X1 - X1 + 0.6, Y1 - Y0 + 0.6, 0.1, paint, 0)
     # Every 2x4 LED troffer is on: it's the middle of a school day.
     with item("lights"):
         for a in PANEL_A:
@@ -235,8 +245,28 @@ def west():
 
 
 def east():
-    with item("building"), group((X1, 0, 0), rot=(0, 0, -pi / 2)):
-        wall(Y1 - Y0, [])
+    """The half wall between the circulation area and the classroom, then
+    the classroom wing: its own north, south and window walls."""
+    with item("building"):
+        y = (HALF_Y0 + Y1) / 2
+        box(X1 + HALF_T / 2, y, HEIGHT / 2, HALF_T, Y1 - HALF_Y0, HEIGHT, paint, 0.004)
+        for x in (X1 - 0.006, X1 + HALF_T + 0.006):
+            box(x, y, 0.05, 0.012, Y1 - HALF_Y0, 0.1, trim_grey, 0.001)
+        box(X1 + HALF_T / 2, HALF_Y0 - 0.006, 0.05, HALF_T + 0.024, 0.012, 0.1, trim_grey, 0.001)
+    span = WING_X1 - X1
+    with item("building"), group(((X1 + WING_X1) / 2, Y1, 0)):
+        wall(span, [], tile=True)
+    with item("building"), group(((X1 + WING_X1) / 2, Y0, 0), rot=(0, 0, pi)):
+        wall(span, [], tile=True)
+    # Facing west, local x runs south: the window spans flip sign.
+    y0, y1 = -EAST_WIN[1], -EAST_WIN[0]
+    with item("building"), group((WING_X1, 0, 0), rot=(0, 0, -pi / 2)):
+        wall(Y1 - Y0, [(y0, y1, WEST_SILL, WEST_HEAD)], tile=True)
+        storefront(y0, y1, WEST_SILL, WEST_HEAD, [y0 + 1.25, y0 + 1.85], depth=0.16, m=frame_grey, w=0.06)
+        box((y0 + y1) / 2, 0.06, WEST_SILL - 0.01, y1 - y0, 0.18, 0.03, laminate, 0.004)
+        box((y0 + y1) / 2, -0.06, WEST_HEAD + 0.08, y1 - y0, 0.1, 0.1, frame_grey, 0.01)
+    cy = sum(EAST_WIN) / 2
+    light((WING_X1 + 0.4, cy, 1.7), 110, "dfe9ff", 2.6, (WING_X1 - 4, cy, 0.6), 1.4)
 
 
 def column():

@@ -1,6 +1,6 @@
 # The Ghost Print Job art sources
 
-A high school media center, from a teacher's photos: drop ceiling with LED panels, dark faceted carpet tiles, white tile walls, two glass-walled study rooms with book posters over them, the circulation desk with its photo wall, a copier, a Chromebook cart, training tables facing a big display, a red puzzle table, winter windows to the west and grey compact shelving on rails with three-spoke wheels. No real school, staff or students are shown or named. The game reads the checked-in files under `assets/media/`. You only need these tools to change the set. Setup and the shared tools are in [../kit/README.md](../kit/README.md).
+A high school media center, from a teacher's photos: drop ceiling with LED panels, dark faceted carpet tiles, white tile walls, two glass-walled study rooms with book posters over them, the circulation desk with its photo wall, a copier, a Chromebook cart backed against the half wall that closes off the classroom wing (training tables facing a big display by its own windows), red high-top tables, cafe tables by the winter windows to the west and grey compact shelving on rails with three-spoke wheels. No real school, staff or students are shown or named. The game reads the checked-in files under `assets/media/`. You only need these tools to change the set. Setup and the shared tools are in [../kit/README.md](../kit/README.md).
 
 | File | What it holds |
 |---|---|
@@ -21,7 +21,7 @@ python3 art/media_center/paint.py
 /tmp/night-shift-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /tmp/nightlight.so --out assets/media/room.bin
 ```
 
-The export takes about 30 s at quality 24 and makes a file of about 5 MB. Keep the light charts under 4096 texels tall (the export prints the size; it is 3072 × 4010 now) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
+The export takes about 45 s at quality 24 and makes a file of about 6.5 MB. Keep the light charts under 4096 texels tall (the export prints the size; it is 3072 × 3918 now, with the classroom wing) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
 
 Things that move have their own named group (`item()`) and are animated in `assets/js/media/view.js`: Study Room A's door, the Chromebook cart's doors (modelled open so the inside gets light, and turned shut in the game), the desk drawer, the copier's output tray and the five rolling ranges. Collision is kept by hand in `assets/js/media/walk.js`, including the ranges at every point of their roll. If you move furniture, a door or the shelving, update the boxes there and the props in `assets/js/media/props.js` (they are placed in Blender coordinates), then run:
 
@@ -34,7 +34,7 @@ node verify_media_builder.cjs
 
 ## Reflections
 
-`assets/media/env/` is the room's own reflection probe: six 192 px faces rendered from the middle of the main floor with a cube camera in the game page. It replaces Night Shift's warm office probe, and `view.js` passes its own `roomLights()` so highlights come from the ceiling panels and the west windows.
+`assets/media/env/` is the room's own reflection probe: six 192 px faces rendered from the middle of the main floor with a cube camera in the game page. It replaces Night Shift's warm office probe, and `view.js` passes its own `roomLights()` so highlights come from the ceiling panels and the west windows. Re-render it after changing the layout (a cube camera at Three (-0.5, 1.6, 1.4), faces flipped horizontally only).
 
 ## The cover
 

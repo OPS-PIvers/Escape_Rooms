@@ -29,8 +29,10 @@ export function rangeSouth(i, a) {
   return y - RANGE.aisle * clamp(a - i, 0, 1);
 }
 
-const ROWS = [-6.9, -5.7, -4.5, -3.3];
-const TABLE_Y = [-2.42, -0.84];
+// The classroom wing behind the half wall (furniture.py ROWS, TABLE_Y).
+const ROWS = [10.4, 11.7, 13.0, 14.3];
+const TABLE_Y = [-3.3, -1.5, 0.3, 2.1];
+const HIGHTOP = [-7.9, 1.6];
 const PUZZLE = [-0.9, 3.7];
 const STUDY = [-1.475, 2.25];
 const STUDY_CY = 7.6;
@@ -39,11 +41,14 @@ function build() {
   const out = [
     // Outer walls; the north wall keeps gaps for the two study doors.
     B(-9.4, -9, -6.4, 6.4),
-    B(9, 9.4, -6.4, 6.4),
-    B(-9.4, 9.4, -6.4, -6),
+    B(-9.4, 16.8, -6.4, -6),
     B(-9.4, -0.75, 6, 6.2),
     B(0.15, 0.65, 6, 6.2),
-    B(1.55, 9.4, 6, 6.2),
+    B(1.55, 16.8, 6, 6.2),
+    // The half wall to the classroom wing, open south of y = -2, and the
+    // wing's window wall.
+    B(9, 9.15, -2.0, 6.4),
+    B(16.4, 16.8, -6.4, 6.4),
     // Study room partitions and back wall.
     B(-3.3, -3.2, 6, 8.9),
     B(0.34, 0.46, 6, 8.9),
@@ -55,13 +60,16 @@ function build() {
     B(3.48, 4.0, -1.62, -1.08, "drawer"),
     // Copier, Chromebook cart, returns cart, book bin.
     B(1.95, 2.65, -3.33, -2.67, "copier"),
-    B(5.88, 6.52, -3.1, -2.1, "chromebooks"),
+    B(8.28, 8.92, -1.8, -0.8, "chromebooks"),
     B(1.8, 2.3, -0.18, 0.78, "returns"),
     B(1.62, 2.38, -5.95, -5.35, "book-bin"),
-    // The classroom end: lectern, display, fiction bookcase.
-    B(-8.7, -7.5, -5.55, -4.85),
-    B(-8.95, -8.15, -4.5, -3.3, "display"),
-    B(-9, -8.65, 1.9, 2.8),
+    // The classroom wing: lectern, display, fiction bookcase.
+    B(14.75, 16.05, 4.8, 5.5, "lectern"),
+    B(15.55, 16.35, 3.15, 4.35, "display"),
+    B(9.15, 9.55, 4.15, 5.05),
+    // By the west windows: the second high-top and a low paperback shelf.
+    B(HIGHTOP[0] - 0.5, HIGHTOP[0] + 0.5, HIGHTOP[1] - 1.2, HIGHTOP[1] + 1.2, "hightop"),
+    B(-4.0, -2.4, -5.15, -4.65),
     // Low shelving, puzzle table, game shelf, the column.
     B(-8.5, -6.7, 5.35, 5.85),
     B(-6.5, -4.7, 5.35, 5.85),
@@ -78,13 +86,10 @@ function build() {
 }
 const solid = build();
 const round = [
-  ...ROWS.flatMap((x) => TABLE_Y.flatMap((y) => [C(x + 0.62, y - 0.38, 0.27), C(x + 0.62, y + 0.38, 0.27)])),
-  C(-2.6, 0.7, 0.42),
-  C(-1.7, 0.7, 0.42),
-  C(-2.6, 0.05, 0.27),
-  C(-1.6, 0.0, 0.27),
-  C(-2.7, 1.35, 0.27),
-  C(-1.5, 1.4, 0.27),
+  ...ROWS.flatMap((x) => TABLE_Y.flatMap((y) => [C(x - 0.62, y - 0.38, 0.27), C(x - 0.62, y + 0.38, 0.27)])),
+  ...[[-2.6, 0.7], [-1.7, 0.7], [-7.3, -1.6], [-6.4, -1.6], [-5.0, -3.9]].map(([x, y]) => C(x, y, 0.42)),
+  ...[[-2.6, 0.05], [-1.6, 0.0], [-2.7, 1.35], [-1.5, 1.4], [-7.3, -2.25], [-6.3, -2.3], [-7.4, -0.95], [-6.4, -0.9], [-5.65, -3.95], [-4.35, -3.85]].map(([x, y]) => C(x, y, 0.27)),
+  ...[-0.75, 0, 0.75].flatMap((dy) => [C(HIGHTOP[0] - 0.68, HIGHTOP[1] + dy, 0.22), C(HIGHTOP[0] + 0.68, HIGHTOP[1] + dy, 0.22)]),
   ...[-0.75, 0, 0.75].flatMap((dx) => [C(PUZZLE[0] + dx, PUZZLE[1] - 0.68, 0.22), C(PUZZLE[0] + dx, PUZZLE[1] + 0.68, 0.22)]),
   ...STUDY.flatMap((x) => [-0.5, 0.5].flatMap((dx) => [C(x + dx, STUDY_CY - 0.7, 0.26), C(x + dx, STUDY_CY + 0.7, 0.26)])),
   C(3.75, 0.4, 0.28),

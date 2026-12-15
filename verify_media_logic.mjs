@@ -99,7 +99,9 @@ function reach(pose) {
 const open = reach({ aisle: 5, doorA: 1 });
 const places = {
   "the copier": [1.6, 3.2],
-  "the Chromebook cart": [5.4, 2.6],
+  "the Chromebook cart": [7.8, 1.3],
+  "the classroom": [12.0, 4.5],
+  "the display": [15.0, 2.0],
   "Study Room A's door": [-0.3, -5.5],
   "inside Study Room A": [-1.5, -7.0],
   "the circulation computer": [3.7, -1.0],

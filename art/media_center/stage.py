@@ -45,6 +45,8 @@ studio.fine.update(
         "study-a",
         "study-b",
         "flag",
+        "lectern",
+        "hightop",
     }
 )
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-")
@@ -63,7 +65,7 @@ class Media(Rules):
         return name not in MOVING and name != "lights"
 
     def density(self, name):
-        return 44 if name in {"building"} else 68
+        return 40 if name in {"building"} else 66
 
 
 RULES = Media()

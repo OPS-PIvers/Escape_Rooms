@@ -258,7 +258,7 @@ export function catalog(c) {
   return [...general, ...nine].map(([call, title, author]) => {
     const local = Object.entries(locals).find(([, [k]]) => k === call);
     const n = parseFloat(call);
-    const where = n >= 900 && n < 1000 ? "Compact shelving &nbsp;·&nbsp; 900 – 999" : /^FIC/.test(call) ? "Fiction, by the west windows" : "Compact shelving";
+    const where = n >= 900 && n < 1000 ? "Compact shelving &nbsp;·&nbsp; 900 – 999" : /^FIC/.test(call) ? "Fiction, in the classroom" : "Compact shelving";
     return {
       call,
       title,
@@ -310,9 +310,9 @@ export function looks(c, s) {
         ? "<p>The old yearbooks, back in their row.</p>"
         : "<p>Old yearbooks, one for every year, the spines in school colours. The one for <b>2006</b> sticks out a little, as if someone pulled it recently.</p>",
     ],
-    "shelf-fiction": ["Fiction", "<p>A tall bookcase of fiction, A to Z by author, by the west windows.</p>"],
+    "shelf-fiction": ["Fiction", "<p>A tall bookcase of fiction, A to Z by author, against the back of the half wall.</p>"],
     flag: ["The flag", "<p>A classroom flag on a slanted pole by the windows.</p>"],
-    clock: ["The clock", "<p>A plain school clock over the game shelf. Its minute hand jumps forward every sixty seconds with a little clunk.</p>"],
+    clock: ["The clock", "<p>A plain school clock on the half wall over the Chromebook cart. Its minute hand jumps forward every sixty seconds with a little clunk.</p>"],
     window: ["The windows", "<p>Snow on the lawn and the bare trees by the road. The sky is the pale blue of the middle of December.</p>"],
     doors: ["The hallway doors", "<p>Glass doors to the main hallway. Leaving now would mean Ms. Varga comes back to an empty library and no answer.</p>"],
     "staff-door": ["The workroom door", "<p>STAFF ONLY. Locked. Through the narrow window: a laminator, a paper cutter and a mountain of boxes.</p>"],
@@ -326,7 +326,9 @@ export function looks(c, s) {
     bin: ["Recycling", "<p>Mostly paper. One printed page on top is a calendar from 2019.</p>"],
     tables: ["A training table", "<p>A white table on locking casters. Somebody has drawn a tiny dragon on the edge in pencil.</p>"],
     chairs: ["A chair", "<p>A black mesh chair. They all spin. They’re not supposed to.</p>"],
-    stools: ["A stool", "<p>A red high-top stool at the puzzle table.</p>"],
+    stools: ["A stool", "<p>A red high-top stool, the kind everybody fights over at lunch.</p>"],
+    hightop: ["A high-top table", "<p>The other tall table, by the west windows. Somebody’s chemistry notes are under a sticky ring of orange juice.</p>"],
+    "shelf-3": ["Paperbacks", "<p>A low shelf of paperbacks with a sign: “Take one, leave one.”</p>"],
     cafe: ["A café table", "<p>A small round table by the windows. A water bottle ring is drying on the top.</p>"],
     lectern: ["The front table", "<p>Ms. Varga’s laptop is plugged into the big display, open to the same slide.</p>"],
     "study-b": [
