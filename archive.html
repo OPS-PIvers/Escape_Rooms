@@ -63,79 +63,8 @@
         <header>
           <small>Before you go in</small>
           <h2 id="brief-title">How to play</h2>
-          <p class="brief-goal">
-            Search the office and get the crew register out before dawn. Clues
-            have no markers, and plenty of what you find is useless.
-          </p>
         </header>
-        <div id="brief-lesson" hidden></div>
-        <div class="mouse">
-          <ul class="brief-controls">
-            <li>
-              <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
-              <b>Walk</b><span>W and S go forward and back. A and D step sideways. Hold Shift to hurry.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span>
-              <b>Look</b><span>Turn and tilt your view, or drag with the mouse. M locks mouse look.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd>E</kbd><kbd class="wide">Click</kbd></span>
-              <b>Examine</b><span>Aim the dot at something within reach.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd>C</kbd></span>
-              <b>Crouch</b><span>Some things only show from low down.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd>F</kbd></span>
-              <b>Torch</b><span>Light up dark corners.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd>J</kbd></span>
-              <b>Journal</b><span>Your notebook, your workings and three hints.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd>Z</kbd></span>
-              <b>Zoom</b><span>Read small print from where you stand.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd class="wide">Esc</kbd></span>
-              <b>Pause</b><span>Stop the clock, see the controls or set the picture to Smooth or Sharp.</span>
-            </li>
-          </ul>
-        </div>
-        <div class="touch">
-          <ul class="brief-controls">
-            <li>
-              <span class="keys"><kbd class="wide">Left pad</kbd></span>
-              <b>Walk</b><span>Push the pad the way you want to go.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd class="wide">Swipe</kbd></span>
-              <b>Look</b><span>Swipe anywhere else on the screen.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd class="wide">Tap</kbd></span>
-              <b>Examine</b><span>Tap something nearby, or aim and tap the hand.</span>
-            </li>
-            <li>
-              <span class="keys"><kbd class="wide">Figure</kbd></span>
-              <b>Crouch</b><span>Lower your view to look under things.</span>
-            </li>
-          </ul>
-        </div>
-        <ul class="brief-tips">
-          <li>
-            Nothing is written down for you. Choose <b>Add to notebook</b> to
-            keep what you read.
-          </li>
-          <li>
-            Things inside drawers stay hidden until you open them. Some only
-            turn up when you crouch.
-          </li>
-          <li>Your progress saves on this device.</li>
-        </ul>
+        <div class="howto-slot"></div>
         <footer>
           <div class="brief-load">
             <div
@@ -233,6 +162,157 @@
       <button id="close" aria-label="Close">×</button>
       <article></article>
     </dialog>
+    <template id="howto">
+      <div class="howto">
+        <p class="howto-goal">
+          Get the crew register out before dawn. Nothing is marked, and plenty
+          of what you find is useless.
+        </p>
+        <div class="howto-lesson" hidden></div>
+        <div class="rigs mouse">
+          <figure class="rig">
+            <div class="art">
+              <span class="pad-keys"
+                ><kbd class="up">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span
+              >
+            </div>
+            <figcaption>
+              <b>Walk</b><span>Hold <kbd class="mini wide">Shift</kbd> to hurry</span>
+            </figcaption>
+          </figure>
+          <figure class="rig">
+            <div class="art">
+              <span class="pad-keys"
+                ><kbd class="up" aria-label="Up">↑</kbd><kbd aria-label="Left">←</kbd
+                ><kbd aria-label="Down">↓</kbd><kbd aria-label="Right">→</kbd></span
+              >
+              <i class="or">or</i>
+              <svg class="mouse-art" viewBox="0 0 44 52" aria-hidden="true">
+                <rect x="12" y="4" width="20" height="32" rx="10" />
+                <path d="M22 4v11M12 15h20" />
+                <path class="hot" d="M5 45h34M9 41l-4 4 4 4M35 41l4 4-4 4" />
+              </svg>
+            </div>
+            <figcaption>
+              <b>Look</b><span>Drag, or <kbd class="mini">M</kbd> to lock the mouse</span>
+            </figcaption>
+          </figure>
+          <figure class="rig">
+            <div class="art">
+              <svg class="aim-art" viewBox="0 0 64 48" aria-hidden="true">
+                <rect x="6" y="5" width="52" height="38" rx="2" />
+                <path d="M12 11h40v12H12zM12 27h40v10H12zM27 17h10M27 32h10" />
+                <circle class="hot" cx="32" cy="17" r="7" />
+                <circle class="dot" cx="32" cy="17" r="2.2" />
+              </svg>
+              <span class="press"><kbd>E</kbd><i class="or">or</i
+                ><svg class="click-art" viewBox="0 0 24 32" aria-hidden="true">
+                  <path class="fill" d="M12 2a9 9 0 0 0-9 9v1h9z" />
+                  <rect x="3" y="2" width="18" height="28" rx="9" />
+                  <path d="M12 2v10M3 12h18" /></svg
+              ></span>
+            </div>
+            <figcaption>
+              <b>Examine</b><span>Aim the dot at something close</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="rigs touch">
+          <figure class="rig">
+            <div class="art">
+              <svg class="pad-art" viewBox="0 0 56 56" aria-hidden="true">
+                <circle cx="28" cy="28" r="24" />
+                <circle class="fill" cx="34" cy="21" r="9" />
+                <path class="hot" d="m28 9-3 3h6zM28 47l-3-3h6zM9 28l3-3v6zM47 28l-3-3v6z" />
+              </svg>
+            </div>
+            <figcaption><b>Walk</b><span>Push the left pad</span></figcaption>
+          </figure>
+          <figure class="rig">
+            <div class="art">
+              <svg class="swipe-art" viewBox="0 0 64 48" aria-hidden="true">
+                <path class="hot" d="M8 38h48M13 33l-5 5 5 5M51 33l5 5-5 5" />
+                <path
+                  d="M28 30V10a3 3 0 0 1 6 0v12l9 2q4 1 3 5l-2 9H30l-8-8q-2-3 1-4l5 2"
+                />
+              </svg>
+            </div>
+            <figcaption><b>Look</b><span>Swipe anywhere else</span></figcaption>
+          </figure>
+          <figure class="rig">
+            <div class="art">
+              <span class="btn-art"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M5 13c-2-3-4-1-3 1l5 7q2 2 7 1 6 0 6-6v-6c0-3-3-3-3 0V6c0-3-3-3-3 0V4c0-3-3-3-3 0v2c0-3-3-3-3 0v8zM17 10v3m-3-7v6m-3-6v6"
+                  /></svg
+              ></span>
+            </div>
+            <figcaption><b>Examine</b><span>Tap it, or aim and tap the hand</span></figcaption>
+          </figure>
+        </div>
+        <ul class="tools">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="16.5" cy="4.5" r="2.3" />
+              <path d="M13 8 7 13l7 2 3 6M12 9l3 3h5M10 16l-4 4H2" />
+            </svg>
+            <b>Crouch</b><span>See under things</span><kbd class="mouse">C</kbd>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m14 4 6 6-5 3-6-6 5-3ZM11 10 3 18l3 3 8-8m2-11 1-1m3 4 1-1m1 4 1-1" />
+            </svg>
+            <b>Torch</b><span>Dark corners</span><kbd class="mouse">F</kbd>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 21V4q0-2 2-2h12v17H7q-2 0-2 2t2 1h12M9 2v17m4-17v8l2-2 2 2V2" />
+            </svg>
+            <b>Journal</b><span>Notes and hints</span><kbd class="mouse">J</kbd>
+          </li>
+          <li class="mouse">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.5" />
+              <path d="m15 15 6 6M7.5 10h5M10 7.5v5" />
+            </svg>
+            <b>Zoom</b><span>Small print</span><kbd>Z</kbd>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-width="3" d="M8 5v14m8-14v14" />
+            </svg>
+            <b>Pause</b><span>Smooth or Sharp</span><kbd class="mouse wide">Esc</kbd>
+          </li>
+        </ul>
+        <ul class="tips">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 3h10l4 4v14H5zM15 3v4h4M12 10v7m-3.5-3.5h7" />
+            </svg>
+            <p><b>Add to notebook</b> to keep what you read. Nothing is written down for you.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 4h18v16H3zM3 12h18M10 8h4M10 16h4" />
+            </svg>
+            <p><b>Open every drawer.</b> Crouch to find what hides under and behind.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" />
+            </svg>
+            <p><b>Three hints</b> per case, in the journal. Each one gets more specific.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5h16v11H4zM2 19h20M9 10.5l2 2 4-4" />
+            </svg>
+            <p><b>Saves as you go</b> on this device. Each case reshuffles the office.</p>
+          </li>
+        </ul>
+      </div>
+    </template>
     <script type="module" src="assets/js/archive.js"></script>
   </body>
 </html>
