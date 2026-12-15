@@ -48,9 +48,15 @@ static float fract(float x) { return x - std::floor(x); }
 static uint8_t encode(float x) {
   return uint8_t(std::min(255.f, std::sqrt(std::max(0.f, x)) * 78.f + .5f));
 }
-extern "C" int irradiance(const Vec *v, int nv, const uint32_t *tri, int nt,
-                          const Light *lamps, int nl, const Probe *points,
-                          int count, Pixel *out, int quality) {
+// The fill light that stands in for bounce. Night Shift's defaults: warm
+// below a line at y = 1.6 m, cool beyond it. A room can pass its own.
+struct Sky {
+  Vec low, high;
+  float split, gain;
+};
+static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
+                const Light *lamps, int nl, const Probe *points, int count,
+                Pixel *out, int quality, Sky fill) {
   RTCDevice dev = rtcNewDevice("threads=2");
   if (!dev)
     return 1;
@@ -131,10 +137,10 @@ extern "C" int irradiance(const Vec *v, int nv, const uint32_t *tri, int nt,
     }
     // A low bounce term preserves detail inside the shelves. Close corners
     // receive less skylight than exposed surfaces, including under furniture.
-    float ambient = (.035f + .249f * openness) * (.96f + .2f * n.z);
-    Vec sky = {1, .765f, .58f};
-    if (p.y > 1.6f)
-      sky = {.84f, .83f, .89f};
+    float ambient = (.035f + .249f * openness) * (.96f + .2f * n.z) * fill.gain;
+    Vec sky = fill.low;
+    if (p.y > fill.split)
+      sky = fill.high;
     Vec c = sky * ambient + direct * (.75f + .25f * openness);
     out[j] = {encode(c.x), encode(c.y), encode(c.z), encode(bank)};
   }
@@ -142,4 +148,20 @@ extern "C" int irradiance(const Vec *v, int nv, const uint32_t *tri, int nt,
   rtcReleaseScene(scene);
   rtcReleaseDevice(dev);
   return (int)err;
+}
+
+extern "C" int irradiance(const Vec *v, int nv, const uint32_t *tri, int nt,
+                          const Light *lamps, int nl, const Probe *points,
+                          int count, Pixel *out, int quality) {
+  return bake(v, nv, tri, nt, lamps, nl, points, count, out, quality,
+              {{1, .765f, .58f}, {.84f, .83f, .89f}, 1.6f, 1});
+}
+// Same pass with a room's own fill: one colour everywhere, scaled by gain.
+extern "C" int irradiance_fill(const Vec *v, int nv, const uint32_t *tri,
+                               int nt, const Light *lamps, int nl,
+                               const Probe *points, int count, Pixel *out,
+                               int quality, float r, float g, float b,
+                               float gain) {
+  return bake(v, nv, tri, nt, lamps, nl, points, count, out, quality,
+              {{r, g, b}, {r, g, b}, 1.6f, gain});
 }

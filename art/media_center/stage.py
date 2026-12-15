@@ -1,0 +1,92 @@
+"""The media center: a high school library's main floor, its study rooms
+and its compact shelving.
+
+    python3 art/media_center/paint.py
+    /tmp/night-shift-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /tmp/nightlight.so --out assets/media/room.bin
+
+paint.py draws materials.png (the room's art atlas) first. build() models
+the whole set; RULES carries the export rules for its pieces.
+"""
+
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "kit"))
+sys.path.insert(0, str(HERE))
+
+import studio  # noqa: E402
+from rules import Rules  # noqa: E402
+
+# This room's art atlas replaces the kit's for the printed material. The
+# walnut quadrant is copied across, so timber() is unchanged.
+studio.FOLDERS.insert(0, HERE)
+for node in studio.atlas.node_tree.nodes:
+    if node.type == "TEX_IMAGE":
+        node.image = studio.data.images.load(str(HERE / "materials.png"), check_existing=True)
+
+MOVING = {"door-a", "door-b", "door-l", "door-r", "staff-door", "cart-door-l", "cart-door-r", "cart-lock", "drawer", "tray"} | {f"range-{i}" for i in range(6)}
+studio.fine.update(
+    MOVING
+    | {
+        "desk",
+        "computer",
+        "phone",
+        "copier",
+        "chromebooks",
+        "returns",
+        "puzzle-table",
+        "games",
+        "display",
+        "clipboard",
+        "posters",
+        "keypad",
+        "clock",
+        "study-a",
+        "study-b",
+        "flag",
+        "lectern",
+        "hightop",
+        "office-doors",
+    }
+)
+studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-")
+
+
+class Media(Rules):
+    emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4}
+    switched = set()
+    zoned = {"building", "lights", "furniture"}
+    # Daylight and white LED light bouncing off white walls and desks: a
+    # neutral, slightly cool fill, stronger than Night Shift's lamplight.
+    fill = (0.93, 0.95, 1.0, 1.9)
+
+    def casts_shadow(self, name):
+        # Doors and the shelving ranges move during play.
+        return name not in MOVING and name != "lights"
+
+    def density(self, name):
+        return 37 if name in {"building"} else 64
+
+
+RULES = Media()
+
+
+def build(portable=True):
+    studio.portable = portable
+    import shell
+    import furniture
+    import circulation
+
+    from math import pi
+
+    # The plan frame: walls, floors, ceiling, the classroom and the open
+    # floor. Then the offices, the desk and the shelving, modelled in the
+    # turned frame, a quarter turn into place (see shared.py).
+    shell.build()
+    c = furniture.plan_build()
+    with studio.group(rot=(0, 0, pi / 2)):
+        shell.front()
+        shell.column()
+        furniture.turned_build(c)
+        circulation.build()

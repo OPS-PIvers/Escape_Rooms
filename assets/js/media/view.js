@@ -1,0 +1,565 @@
+// The media center in 3D: drawing, looking and walking.
+// Adapted from The Last Lesson's view.js (itself from Night Shift's
+// archiveView.js): the same software-GPU detection, Smooth/Sharp step-down,
+// drag and pointer-lock looking, and touch pad. No ladders or torch here;
+// the compact shelving rolls instead.
+import * as T from "../../vendor/three.module.min.js";
+import { loadSet } from "../archiveModel.js";
+import { setAnisotropy } from "../kit/craft.js";
+import * as W from "./walk.js";
+import { mixScene } from "./sound.js";
+import { props } from "./props.js";
+
+const { clamp } = T.MathUtils;
+const $ = (selector) => document.querySelector(selector);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const ease = W.ease;
+const advance = (value, goal, step) => value + clamp((Number(goal) || 0) - value, -step, step);
+
+// Reflections for a bright, evenly lit room: the room's own probe, a glint
+// from the nearest ceiling panel and the daylight from the west windows,
+// instead of Night Shift's lamps and arches.
+const lighting = `
+vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
+  #ifdef LOW_POWER
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
+  #else
+  // Painted steel and laminate blur the room to soft tone, not a smudged
+  // mirror; only chrome and screens keep a clear image.
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),1.2+6.*rough).rgb;
+  #endif
+  vec3 s=room*(.55+.45*min(light,vec3(1.4)));
+  // The panels sit on a 2.44 m grid (art/media_center/shell.py).
+  vec2 cell=floor((at.xz-vec2(.305,1.22))/2.44+.5)*2.44+vec2(.305,1.22);
+  s+=vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
+  s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,6.,9.4),1.6,-9.),shine*.5);
+  return s;
+}`;
+
+function mount(scene, parts) {
+  // The offices, desk and shelving were modelled a quarter turn from the
+  // floor plan (art/media_center/shared.py): their hinges are given in
+  // that turned frame, inside a group that turns them into place.
+  const turned = new T.Group();
+  turned.rotation.y = Math.PI / 2;
+  scene.add(turned);
+  turned.updateMatrixWorld();
+  function pivot(name, x, y, z) {
+    const obj = new T.Group();
+    obj.position.set(x, y, z);
+    turned.add(obj);
+    obj.updateMatrixWorld();
+    obj.attach(parts[name]);
+    return obj;
+  }
+  // Hinges, in Three's frame (Blender x, z, -y), turned frame.
+  const pivots = {
+    doorA: pivot("door-a", 0.13, 0, -6.03),
+    cartL: pivot("cart-door-l", 6.33, 0.58, 1.314),
+    cartR: pivot("cart-door-r", 5.37, 0.58, 1.314),
+  };
+  const pose = { doorA: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0] };
+  const timing = { doorA: 0.9, cart: 0.7, drawer: 0.35 };
+  function animate(s, dt) {
+    const step = reduce.matches ? 1 : dt;
+    let moving = false;
+    const goals = { doorA: s.studyOpen, cart: s.cartOpen, drawer: s.drawerOpen };
+    for (const key in timing) {
+      const v = advance(pose[key], goals[key], step / timing[key]);
+      moving ||= v !== pose[key];
+      pose[key] = v;
+    }
+    // Turning a wheel rolls that range and every one south of it together,
+    // at about a third of a metre a second.
+    for (let i = 0; i < 5; i++) {
+      const v = advance(pose.shift[i], i < s.aisle ? W.RANGE.aisle : 0, reduce.matches ? 9 : dt * 0.36);
+      moving ||= v !== pose.shift[i];
+      pose.shift[i] = v;
+      // A turned-frame shift south is a shift east in the plan.
+      parts["range-" + i].position.x = v;
+    }
+    pose.aisle = s.aisle;
+    pivots.doorA.rotation.y = 1.3 * ease(pose.doorA);
+    // The cart's doors are baked open (circulation.py DOOR_SWING).
+    pivots.cartL.rotation.y = 1.9 * (1 - ease(pose.cart));
+    pivots.cartR.rotation.y = -1.9 * (1 - ease(pose.cart));
+    parts["cart-lock"].visible = !s.cartOpen;
+    parts.drawer.position.z = -0.3 * ease(pose.drawer);
+    parts.tray.visible = !!s.trayFull;
+    return moving;
+  }
+  return { pose, pivots, animate };
+}
+
+export async function createView({ progress, interact, sound, toast, pause, journal, save, minutes }) {
+  const canvas = $("#room");
+  const software = (() => {
+    const probe = document.createElement("canvas").getContext("webgl2");
+    const info = probe?.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? probe.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|software/i.test(name);
+  })();
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !software, powerPreference: "high-performance" });
+  const scene = new T.Scene();
+  scene.background = new T.Color(0xdfe6ee);
+  const camera = new T.PerspectiveCamera(68, innerWidth / innerHeight, 0.02, 40);
+  scene.add(camera);
+  const gl = renderer.getContext();
+  const low = software;
+  const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  setAnisotropy(software ? 1 : anisotropy);
+  const model = await loadSet(scene, software, anisotropy, {
+    set: "assets/media/room.bin",
+    textures: { materials: "assets/media/materials.webp" },
+    probe: "assets/media/env",
+    lighting,
+    onProgress: progress,
+  });
+  const { parts, uniforms } = model;
+  const { pose, pivots, animate } = mount(scene, parts);
+  // Live props get simple daylight; the baked set lights itself.
+  scene.add(new T.HemisphereLight(0xf4f7ff, 0x6a6e78, 1.7));
+  const sun = new T.DirectionalLight(0xffffff, 1.1);
+  sun.position.set(-1, 3, 0.5);
+  scene.add(sun);
+  const live = props(scene, parts, pivots);
+
+  const ray = new T.Raycaster();
+  const keys = new Set();
+  const stick = { x: 0, y: 0 };
+  const dialog = $("dialog");
+  const fullBudget = 3200000,
+    floorBudget = 450000;
+  let budget = fullBudget;
+  let mode = "smooth";
+  try {
+    if (localStorage.getItem("media-center-quality") === "sharp") mode = "sharp";
+  } catch {}
+  let slow = 0,
+    fast = 0,
+    settled = false,
+    lastSubmit = 0,
+    fence,
+    small = false,
+    previewUntil = 0,
+    motionTime = 0;
+  let s,
+    player,
+    enabled = false,
+    dirty = true,
+    drag,
+    zoom = false,
+    locked = false;
+  let travel = 0,
+    bob = 0,
+    eye = W.EYE.stand,
+    last = 0,
+    since = 0,
+    walked = 0;
+  const active = () => enabled && !dialog.open && !document.hidden && !s.done;
+  function settleInput() {
+    keys.clear();
+    drag = null;
+    padId = undefined;
+    stick.x = stick.y = 0;
+    motionTime = performance.now();
+    $("#stick").style.setProperty("transform", "");
+    zoom = false;
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    locked = false;
+    dirty = true;
+  }
+  function zoomTo(on) {
+    zoom = on;
+    dirty = true;
+  }
+  function resize() {
+    camera.aspect = innerWidth / innerHeight;
+    canvas.style.width = innerWidth + "px";
+    canvas.style.height = innerHeight + "px";
+    dirty = true;
+    scale(small, true);
+  }
+  function scale(next, force = false) {
+    if (next === small && !force) return;
+    small = next;
+    // A still view is always drawn at full detail; only walking steps down.
+    const pixels = small ? 98400 : low ? 1100000 : settled ? fullBudget : budget;
+    const ratio = Math.max(devicePixelRatio, low || budget < fullBudget ? 1 : 1.42);
+    const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
+    model.preview(small);
+  }
+  const eyeTarget = () => W.EYE[W.posture(player)];
+  function orient() {
+    const y = eye + (reduce.matches ? 0 : Math.sin(travel * 8.6) * bob * 0.017);
+    camera.position.set(player.x, y, player.z);
+    camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
+    const fov = clamp(67 + 36 * (1.05 - camera.aspect), 65, 93);
+    camera.fov = zoom ? fov * 0.57 : fov;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+  function apply(state, c) {
+    settleInput();
+    s = state;
+    player = { ...W.startPose(), ...(state.player || {}) };
+    s.player = player;
+    enabled = !state.done;
+    last = performance.now();
+    travel = bob = walked = since = 0;
+    animate(state, 99);
+    W.clampToWorld(player, pose);
+    W.settle(player);
+    eye = eyeTarget();
+    $("#crouch").setAttribute("aria-pressed", String(player.crouch));
+    orient();
+    dirty = true;
+  }
+  function toggleCrouch() {
+    player.crouch = !player.crouch;
+    toast("");
+    save();
+    $("#crouch").setAttribute("aria-pressed", String(player.crouch));
+    dirty = true;
+  }
+  function look(dx, dy) {
+    clearView();
+    player.yaw += dx * (zoom ? 0.55 : 1);
+    player.pitch = clamp(player.pitch - dy * (zoom ? 0.55 : 1), -1.495, 1.41);
+    previewUntil = performance.now() + 138;
+    dirty = true;
+  }
+  function examine(x = innerWidth * 0.5, y = innerHeight * 0.5) {
+    if (!active()) return;
+    clearView();
+    orient();
+    scene.updateMatrixWorld();
+    ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera);
+    ray.far = 6;
+    if (small) model.preview(false);
+    const objects = [];
+    scene.traverseVisible((object) => {
+      if (object.isMesh && object.name) objects.push(object);
+    });
+    const hit = ray.intersectObjects(objects, false)[0];
+    if (small) model.preview(true);
+    if (!hit) return;
+    const far = { window: 5.5, lights: 4, display: 3.2, clock: 4, "exit-sign": 4, "study-b": 3.2 }[hit.object.name] || (/^poster-/.test(hit.object.name) ? 3.4 : 2.1);
+    if (hit.distance > far) {
+      toast("Out of reach.");
+      return;
+    }
+    interact(hit.object.name, hit.point, { eye: camera.position.y, crouch: player.crouch, x: player.x, z: player.z, aisle: W.inAisle(player, pose) });
+    dirty = true;
+  }
+  canvas.oncontextmenu = (e) => e.preventDefault();
+  canvas.onpointerdown = (e) => {
+    if (!active()) return;
+    if (e.button === 2) return zoomTo(true);
+    if (e.button !== 0 || drag) return;
+    if (!locked) canvas.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, total: 0, touch: e.pointerType === "touch" };
+  };
+  canvas.onpointermove = (e) => {
+    if (!active()) return;
+    if (locked) return look(e.movementX * 0.0024, e.movementY * 0.0024);
+    if (e.pointerId !== drag?.id) return;
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    drag.total += Math.hypot(dx, dy);
+    const gain = (drag.touch ? 2.46 : 2.18) / Math.max(355, Math.min(innerWidth, innerHeight));
+    look(-dx * gain, -dy * gain);
+  };
+  canvas.onpointerup = (e) => {
+    if (e.button === 2) return zoomTo(false);
+    if (!drag || e.pointerId !== drag.id) return;
+    const tap = drag.total < 8;
+    drag = null;
+    save();
+    if (tap) locked ? examine() : examine(e.clientX, e.clientY);
+  };
+  canvas.onpointercancel = () => {
+    drag = null;
+    zoomTo(false);
+  };
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!active() || e.ctrlKey) return;
+      e.preventDefault();
+      zoomTo(e.deltaY < 0);
+    },
+    { passive: false },
+  );
+  document.addEventListener("pointerlockchange", () => {
+    locked = document.pointerLockElement === canvas;
+  });
+  document.addEventListener("pointerlockerror", () => toast("Drag the view to look around."));
+  async function capture() {
+    if (locked) return document.exitPointerLock();
+    try {
+      await canvas.requestPointerLock();
+    } catch {
+      toast("Drag the view to look around.");
+    }
+  }
+  const pad = $("#pad");
+  let padId;
+  function steer(e) {
+    if (padId !== e.pointerId) return;
+    updateMovement();
+    const r = pad.getBoundingClientRect();
+    const dx = e.clientX - r.left - r.width * 0.5,
+      dy = e.clientY - r.top - r.height * 0.5;
+    const reach = 0.36 * r.width,
+      dist = Math.max(Math.hypot(dx, dy), reach);
+    stick.x = dx / dist;
+    stick.y = dy / dist;
+    $("#stick").style.transform = "translate(" + stick.x * reach + "px," + stick.y * reach + "px)";
+  }
+  pad.onpointerdown = (e) => {
+    if (!active()) return;
+    padId = e.pointerId;
+    pad.setPointerCapture(padId);
+    steer(e);
+  };
+  pad.onpointermove = steer;
+  pad.onlostpointercapture = pad.onpointercancel = pad.onpointerup = (e) => {
+    if (e.pointerId !== padId) return;
+    updateMovement();
+    padId = undefined;
+    stick.x = stick.y = 0;
+    $("#stick").style.transform = "";
+    save();
+  };
+  $("#touch-use").onclick = () => examine();
+  $("#crouch").onclick = toggleCrouch;
+  const hud = $("#hud");
+  let touchButton, lastTap;
+  hud.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch" || !e.target.closest("button")) return;
+    touchButton = { button: e.target.closest("button"), id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  hud.addEventListener("pointerup", (e) => {
+    if (e.pointerId !== touchButton?.id) return;
+    const { x, y, button } = touchButton;
+    touchButton = null;
+    lastTap = { button, time: performance.now() };
+    if (Math.hypot(e.clientX - x, e.clientY - y) < 16) button.click();
+  });
+  hud.addEventListener(
+    "click",
+    (e) => {
+      if (e.detail && lastTap?.button === e.target.closest("button") && performance.now() - lastTap.time < 600) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    },
+    true,
+  );
+  const actions = {
+    KeyC: toggleCrouch,
+    KeyE: () => examine(),
+    Space: () => examine(),
+    KeyJ: journal,
+    Escape: pause,
+    KeyM: capture,
+    KeyZ: () => zoomTo(!zoom),
+    Home: () => {
+      player.pitch = 0;
+      zoomTo(false);
+    },
+  };
+  const moveKeys = ["KeyW", "KeyS", "KeyA", "KeyD", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "ShiftLeft", "ShiftRight"];
+  window.addEventListener("keydown", (e) => {
+    if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === "Space" && e.target.tagName === "BUTTON") return;
+    if (e.code in actions) {
+      e.preventDefault();
+      if (!e.repeat) actions[e.code]();
+    } else if (moveKeys.includes(e.code)) {
+      e.preventDefault();
+      if (keys.has(e.code)) return;
+      updateMovement();
+      keys.add(e.code);
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (!keys.has(e.code)) return;
+    updateMovement();
+    keys.delete(e.code);
+    save();
+  });
+  window.addEventListener("blur", settleInput);
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", () => {
+    settleInput();
+    last = performance.now();
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    fence = null;
+    dirty = true;
+  });
+  dialog.addEventListener("close", () => {
+    dirty = true;
+    canvas.focus({ preventScroll: true });
+  });
+  const key = (...codes) => Number(codes.some((code) => keys.has(code)));
+  const basics = $("#basics");
+  function clearView() {
+    if (!basics.classList.contains("fade")) basics.classList.add("fade");
+  }
+  function updateMovement() {
+    const now = performance.now();
+    const dt = clamp((now - motionTime) / 1000, 0, 0.2);
+    motionTime = now;
+    if (!active()) return false;
+    const moving = move(dt);
+    if (moving) previewUntil = now + 138;
+    return moving;
+  }
+  function move(dt) {
+    const side = stick.x + key("KeyD") - key("KeyA");
+    const fwd = -stick.y + key("KeyW") - key("KeyS");
+    const turn = key("ArrowRight") - key("ArrowLeft");
+    const tilt = key("ArrowDown", "PageDown") - key("ArrowUp", "PageUp");
+    if (turn || tilt) look(turn * dt * 1.85, tilt * dt * 1.42);
+    const speed = player.crouch ? 0.97 : key("ShiftLeft", "ShiftRight") ? 2.6 : 1.55;
+    const stride = (speed * dt) / Math.max(1, Math.hypot(side, fwd));
+    const sn = Math.sin(player.yaw),
+      cs = Math.cos(player.yaw);
+    const { x, z } = player;
+    W.walk(player, (sn * fwd + cs * side) * stride, (-cs * fwd + sn * side) * stride, pose);
+    const distance = Math.hypot(player.x - x, player.z - z);
+    if (distance > 0.001) clearView();
+    travel += distance;
+    walked += distance;
+    if (walked > 0.65) {
+      sound("foot", player.x > -4.6 && player.x < 1.95 && -player.z > 4.3);
+      walked = 0;
+    }
+    const goal = eyeTarget();
+    const drop = Math.abs(eye - goal) > 1e-4;
+    eye = advance(eye, goal, reduce.matches ? 1 : dt * 2.65);
+    bob = advance(bob, distance > 0.001, dt * 5);
+    if (distance || drop || bob > 0) dirty = true;
+    return distance > 0.0001 || drop || !!turn || !!tilt;
+  }
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (!enabled || document.hidden || !s || s.done) return;
+    const elapsed = Math.max(0, (now - last) / 1000);
+    const dt = Math.min(elapsed, 0.12);
+    last = now;
+    const paused = dialog.open;
+    mixScene(player, dialog.open && dialog.classList.contains("paused"), true);
+    // The clock only runs while you're in the room, not while you read.
+    if (!paused) {
+      since += elapsed;
+      if (since > 1) {
+        s.elapsed += Math.floor(since);
+        since %= 1;
+        save();
+      }
+    }
+    // The shelving keeps rolling even with a dialog open.
+    const anim = animate(s, dt);
+    if (anim) {
+      W.shove(player, pose);
+      dirty = true;
+    }
+    if (!active() && !anim) return;
+    const walking = active() && (updateMovement() || !!drag);
+    const moving = walking || anim;
+    if (!software && mode === "smooth" && budget > floorBudget && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6) {
+      slow = 0;
+      fast = 0;
+      budget = Math.max(floorBudget, budget * 0.66);
+      scale(small, true);
+    } else if (budget < fullBudget && walking && elapsed < 0.022 && ++fast > 40) {
+      // Frames are quick again: win back detail a step at a time.
+      fast = slow = 0;
+      budget = Math.min(fullBudget, budget * 1.25);
+      scale(small, true);
+    }
+    hud.classList.toggle("moving", !!(drag || bob > 0));
+    if (moving) {
+      dirty = true;
+      previewUntil = performance.now() + 138;
+    }
+    if (fence) {
+      const status = gl.clientWaitSync(fence, 0, 0);
+      if (status === gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(fence);
+      fence = null;
+    }
+    const idle = now - lastSubmit > (low ? 1000 : 250);
+    if (!dirty && !small && !idle) return;
+    if (small && !dirty && now < previewUntil) return;
+    const rest = !moving && now > previewUntil;
+    if (rest !== settled) {
+      settled = rest;
+      scale(small, true);
+    }
+    scale(!!(low && mode === "smooth" && now < previewUntil));
+    orient();
+    uniforms.lamp.value = 0;
+    uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
+    live.update(s, pose);
+    renderer.render(scene, camera);
+    if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    dirty = false;
+    lastSubmit = now;
+  }
+  resize();
+  renderer.compile(scene, camera);
+  requestAnimationFrame(loop);
+  function quality(next) {
+    if (next && next !== mode) {
+      mode = next;
+      budget = fullBudget;
+      slow = 0;
+      try {
+        localStorage.setItem("media-center-quality", mode);
+      } catch {}
+      scale(false, true);
+      dirty = true;
+    }
+    return mode;
+  }
+  function mark() {
+    dirty = true;
+  }
+  // For tests and screenshots: stand somewhere and look.
+  function teleport(x, z, yaw = 0, pitch = 0, crouch = false) {
+    Object.assign(player, { x, z, yaw, pitch, crouch });
+    W.settle(player);
+    eye = eyeTarget();
+    dirty = true;
+  }
+  return {
+    apply,
+    settle: settleInput,
+    mark,
+    examine,
+    capture,
+    quality,
+    teleport,
+    get player() {
+      return player;
+    },
+    pose,
+    parts,
+    camera,
+    // For tests: draw once now, even with the loop idle.
+    draw() {
+      orient();
+      live.update(s, pose);
+      renderer.render(scene, camera);
+    },
+  };
+}

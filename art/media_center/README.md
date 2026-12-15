@@ -1,0 +1,45 @@
+# The Ghost Print Job art sources
+
+A high school media center, from a teacher's photos: drop ceiling with LED panels, dark faceted carpet tiles, white tile walls, a column of five glass-fronted study rooms and offices down the west side with book posters over them, grey compact shelving on rails with three-spoke wheels against the north wall, the circulation desk with its photo wall just south of it, a half wall running from the north wall to the desk's east end (the clock and the Chromebook cart on it), the classroom beyond (sixteen training tables facing a big display and the winter windows on the north wall), the pillar and the copier south of the desk, three red high-top tables and cafe tables on the open floor. No real school, staff or students are shown or named. The game reads the checked-in files under `assets/media/`. You only need these tools to change the set. Setup and the shared tools are in [../kit/README.md](../kit/README.md).
+
+| File | What it holds |
+|---|---|
+| `shared.py` | Room size and the places everything is measured from (study rooms, doors, the circulation desk, the shelving's rails and aisle), materials and timbers, and the tile and wall helpers |
+| `shell.py` | Floors, the ceiling grid and its LED panels (each a light for the baker), walls with their windows and doors, the study room storefronts, the main doors and corridor, exit signs, the column |
+| `furniture.py` | Training tables and chairs, the display and lectern, flag, fiction bookcase, low shelving, café tables, puzzle table and stools, game shelf, clock, posters, and both study rooms (Theo's backpack and Chromebook in A) |
+| `circulation.py` | The circulation desk and staff side (computer, phone, drawer), the copier, the Chromebook cart, the returns cart, the book bin, the compact shelving and the old print server |
+| `layout.py` | Where each picture sits in the art atlas |
+| `paint.py` | Draws the art atlas (carpet, ceiling, tile, vinyl, spines, posters, photos, whiteboard, signs, range labels) and the winter view through the classroom windows |
+| `stage.py` | Builds the whole set and holds the export rules |
+
+## Two frames
+
+The layout follows a teacher's top-down floor plan (north up). Most of the set is placed in that **plan frame**. The study rooms, offices, circulation desk, shelving, copier, cart and pillar were first modelled along another axis, so `stage.py` builds them inside `studio.group(rot=(0, 0, pi/2))`: the **turned frame**. Turned Blender (x, y) is plan (-y, x); in Three, turned (X, Z) is plan (Z, -X). `shared.py` says which constants belong to which frame. In the game, `walk.js` exports `turned()` for the same change, and `view.js` and `props.js` put the turned-frame pivots and props in a group turned by π/2.
+
+## Rebuild
+
+Run from the repository root. `paint.py` needs Pillow and NumPy. The export needs the kit's Blender Python and the light baker.
+
+```sh
+python3 art/media_center/paint.py
+/tmp/night-shift-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /tmp/nightlight.so --out assets/media/room.bin
+```
+
+The export takes about 45 s at quality 24 and makes a file of about 6.5 MB. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
+
+Things that move have their own named group (`item()`) and are animated in `assets/js/media/view.js`: Study Room A's door, the Chromebook cart's doors (modelled open so the inside gets light, and turned shut in the game), the desk drawer, the copier's output tray and the five rolling ranges. Collision is kept by hand in `assets/js/media/walk.js`, including the ranges at every point of their roll. If you move furniture, a door or the shelving, update the boxes there and the props in `assets/js/media/props.js` (they are placed in the turned frame, in Three coordinates), then run:
+
+```sh
+node verify_media_logic.mjs
+node server.js &
+node verify_media.cjs
+node verify_media_builder.cjs
+```
+
+## Reflections
+
+`assets/media/env/` is the room's own reflection probe: six 192 px faces rendered from the middle of the main floor with a cube camera in the game page. It replaces Night Shift's warm office probe, and `view.js` passes its own `roomLights()` so highlights come from the ceiling panels and the classroom windows. Re-render it after changing the layout (a cube camera at Three (2.5, 1.6, 0.5), faces flipped horizontally only).
+
+## The cover
+
+`assets/media/cover.webp` is a game screenshot at 2304 × 1440 (a 1152 × 720 view at device scale 2) with the interface hidden: `media.room.teleport(5.5, 1.5, -0.5, -0.03)`.

@@ -41,6 +41,15 @@ export const lessonAssets = [
   ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
   ...sharedAssets,
 ];
+// The Ghost Print Job: its set, atlas, window view and its own reflection
+// probe, plus the shared textures loadSet() fetches by default.
+export const mediaAssets = [
+  ["assets/media/room.bin", "application/octet-stream"],
+  ["assets/media/materials.webp", "image/webp"],
+  ["assets/media/west.webp", "image/webp"],
+  ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
+  ...sharedAssets.filter(([path]) => !path.includes("/env/")),
+];
 // Afterlight: its set, the view of the Sound, both sets of reflection probes
 // and the shared atlas and wood detail. It doesn't use the Thames or dawn.
 export const afterlightAssets = [
@@ -81,6 +90,21 @@ export function packLesson({ base, lesson, progress = () => {} }) {
     licenses,
     data: lesson,
     prefix: "last-lesson/",
+    progress,
+  });
+}
+
+// The Ghost Print Job with a teacher's questions inside, or the story alone.
+export function packMedia({ base, lesson, progress = () => {} }) {
+  return packRoom({
+    base,
+    page: "media.html",
+    entry: "assets/js/media/main.js",
+    css: ["assets/css/archive.css", "assets/css/lesson.css", "assets/css/media.css"],
+    assets: mediaAssets,
+    licenses,
+    data: lesson,
+    prefix: "media-center/",
     progress,
   });
 }

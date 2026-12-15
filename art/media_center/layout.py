@@ -1,0 +1,59 @@
+"""Where each picture sits in the media center's art atlas (materials.png).
+Shared by paint.py, which draws it, and the Blender stage, which maps it.
+
+Atlas layout in UV (u0, v0, u1, v1), v up. The kit's walnut swatch keeps
+its quadrant (u 0.5-1, v 0-0.5) so timber() works unchanged."""
+
+# Surface swatches, each 1024 px square in the 4096 px atlas. Real sizes are in shared.py.
+UV = {
+    "carpet": (0.001, 0.751, 0.249, 0.999),
+    "ceiling": (0.251, 0.751, 0.499, 0.999),
+    "tile": (0.001, 0.501, 0.249, 0.749),
+    "vinyl": (0.251, 0.501, 0.499, 0.749),
+    # Modern library spines, eight rows (top half of the lower-left quadrant).
+    "spines": (0.001, 0.251, 0.499, 0.499),
+}
+# Five framed book posters and the photo-wall sheet: 3 x 2 cells.
+POSTERS = ["lighthouse", "winter", "moons", "field", "signal"]
+for i, key in enumerate(POSTERS + ["prints"]):
+    col, row = i % 3, i // 3
+    UV[key] = (0.5 + col / 6 + 0.001, 1 - (row + 1) / 4 + 0.001, 0.5 + (col + 1) / 6 - 0.001, 1 - row / 4 - 0.001)
+# Small things along the bottom of the lower-left quadrant (each 256 px tall).
+UV["whiteboard"] = (0.001, 0.126, 0.249, 0.249)
+UV["bulletin"] = (0.251, 0.126, 0.374, 0.249)
+UV["screen"] = (0.376, 0.126, 0.499, 0.249)
+UV["signs"] = (0.001, 0.001, 0.249, 0.124)
+UV["ranges"] = (0.251, 0.001, 0.499, 0.124)
+
+# The sign strip: rows of 64 px in a 512 x 256 picture.
+SIGNS = ["STUDY ROOM A", "STUDY ROOM B", "MEDIA CENTER", "PLEASE RETURN BOOKS HERE"]
+# Range end labels: six cards of 170 x 128 px in a 512 x 256 picture.
+RANGES = [
+    ("000 – 199", "General Works · Philosophy"),
+    ("200 – 399", "Religion · Social Sciences"),
+    ("400 – 599", "Language · Science"),
+    ("600 – 799", "Technology · The Arts"),
+    ("800 – 899", "Literature"),
+    ("900 – 999", "History · Geography"),
+]
+
+
+def sign_uv(i):
+    u0, v0, u1, v1 = UV["signs"]
+    h = (v1 - v0) / len(SIGNS)
+    return (u0, v1 - (i + 1) * h, u1, v1 - i * h)
+
+
+def range_uv(i):
+    u0, v0, u1, v1 = UV["ranges"]
+    col, row = i % 3, i // 3
+    w, h = (u1 - u0) / 3, (v1 - v0) / 2
+    return (u0 + col * w, v1 - (row + 1) * h, u0 + (col + 1) * w, v1 - row * h)
+
+
+def print_uv(i):
+    """The six photographs on the desk's photo wall, 3 x 2 in their cell."""
+    u0, v0, u1, v1 = UV["prints"]
+    col, row = i % 2, i // 2
+    w, h = (u1 - u0) / 2, (v1 - v0) / 3
+    return (u0 + col * w, v1 - (row + 1) * h, u0 + (col + 1) * w, v1 - row * h)

@@ -1,0 +1,118 @@
+// The Ghost Print Job, without a browser: every seed gives a solvable case,
+// and a player can walk to everything the case needs.
+//
+//   node verify_media_logic.mjs
+import assert from "node:assert";
+import { makeCase, newGame, beads, poems, locals, nicknames, THEO, PIN, SENT, callKey } from "./assets/js/media/case.js";
+import { endingOf, search, trail, documents, looks } from "./assets/js/media/story.js";
+import * as W from "./assets/js/media/walk.js";
+
+let checked = 0;
+for (let seed = 1; seed <= 3000; seed++) {
+  const c = makeCase(seed * 2654435761);
+  // Theo: one row, 4th period, still out; the door code is his tag's last four.
+  const theo = c.rows.filter((r) => r.name === THEO);
+  assert.strictEqual(theo.length, 1);
+  assert.strictEqual(theo[0].period, 4);
+  assert.strictEqual(theo[0].back, false);
+  assert.strictEqual(theo[0].tag, c.theoTag);
+  assert.match(c.doorCode, /^\d{4}$/);
+  assert.ok(c.theoTag.endsWith(c.doorCode));
+  assert.ok(c.rows.some((r) => r.name === "Teo Marsh" && r.period !== 4), "a Teo from another period keeps you honest");
+  // The cart: two 4th-period slots still out, smallest first, two digits each.
+  const out = c.rows.filter((r) => r.period === 4 && !r.back).map((r) => r.slot);
+  assert.strictEqual(out.length, 2);
+  assert.strictEqual(c.cartCode, out.sort((a, b) => a - b).map((n) => String(n).padStart(2, "0")).join(""));
+  assert.strictEqual(new Set(c.rows.map((r) => r.slot)).size, c.rows.length, "every row has its own slot");
+  assert.strictEqual(new Set(c.rows.map((r) => r.tag)).size, c.rows.length, "every row has its own tag");
+  assert.ok(c.rows.some((r) => r.period < 4 && !r.back && r.note), "an earlier row without a tick was returned at lunch");
+  // Page 2: the first letters spell the word, and searching it finds one book.
+  assert.strictEqual(poems[c.word].map((line) => line[0]).join(""), c.word);
+  const hits = search(c, c.word);
+  assert.strictEqual(hits.length, 1, "the poem's word finds one book");
+  assert.strictEqual(hits[0].call, c.book[0]);
+  assert.match(hits[0].where, /900/);
+  // The 900s shelf: in order, no repeats, the book among them with the other locals.
+  const calls = c.books.map(([call]) => call);
+  assert.strictEqual(new Set(calls).size, calls.length);
+  for (let i = 1; i < calls.length; i++) assert.ok(callKey(calls[i]) >= callKey(calls[i - 1]), "the shelf is in call-number order");
+  for (const [call] of Object.values(locals)) assert.ok(calls.includes(call));
+  // The bracelet: reading anticlockwise from the bead after the heart,
+  // skipping nothing, gives the nickname, then a plain bead.
+  const loop = beads(c);
+  const n = loop.length;
+  const heart = loop.indexOf("♥");
+  assert.ok(heart >= 0 && loop.filter((b) => b === "♥").length === 1);
+  let word = "";
+  for (let i = 1; i <= c.nickname.length; i++) word += loop[(heart - i + n * 4) % n];
+  assert.strictEqual(word, c.nickname);
+  assert.strictEqual(loop[(heart - c.nickname.length - 1 + n * 4) % n], "•", "a plain bead ends the word");
+  assert.ok(nicknames.includes(c.nickname));
+  // The PIN is the date on the queue.
+  assert.strictEqual(PIN, String(SENT.month).padStart(2, "0") + String(SENT.day).padStart(2, "0"));
+  // The story renders for a fresh and a finished game.
+  const s = newGame(seed);
+  for (const doc of Object.values(documents(c, s))) assert.strictEqual(doc.length, 4);
+  for (const look of Object.values(looks(c, s))) assert.strictEqual(look.length, 2);
+  const steps = trail(c, s);
+  for (const row of steps) assert.strictEqual(row.length, 5);
+  assert.ok(steps.every(([, done]) => !done) || steps[0][1] === false);
+  checked++;
+}
+console.log("cases:", checked, "seeds solvable");
+
+// Endings: only the 2006 job is right; page 6 decides between the two good ones.
+const g = newGame(7);
+assert.strictEqual(g.seed, 7);
+assert.strictEqual(endingOf({ ...g, blamed: "theo" }), "wrong");
+assert.strictEqual(endingOf({ ...g, blamed: "seniors", gave: true }), "wrong");
+assert.strictEqual(endingOf({ ...g, blamed: "2006" }), "closed");
+assert.strictEqual(endingOf({ ...g, blamed: "2006", gave: true }), "twenty");
+console.log("endings: ok");
+
+// Walking: from the start, flood the floor in 10 cm steps and make sure every
+// place the case needs can be reached, with the shelving open on the 900s
+// and Study Room A unlocked. Positions are Three's (x, z).
+function reach(pose) {
+  const start = W.startPose();
+  W.clampToWorld(start, pose);
+  const key = (x, z) => Math.round(x * 10) + "," + Math.round(z * 10);
+  const seen = new Set([key(start.x, start.z)]);
+  const queue = [[start.x, start.z]];
+  while (queue.length) {
+    const [x, z] = queue.shift();
+    for (const [dx, dz] of [[0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]) {
+      const p = { x, z, crouch: false };
+      W.walk(p, dx, dz, pose);
+      if (Math.hypot(p.x - x - dx, p.z - z - dz) > 0.02) continue;
+      const k = key(p.x, p.z);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      queue.push([p.x, p.z]);
+    }
+  }
+  return (x, z, r = 0.3) => [...seen].some((k) => {
+    const [a, b] = k.split(",").map(Number);
+    return Math.hypot(a / 10 - x, b / 10 - z) < r;
+  });
+}
+const open = reach({ aisle: 5, doorA: 1 });
+const places = {
+  "the copier": [1.3, -1.15],
+  "the Chromebook cart": [0.85, -5.85],
+  "Study Room A's door": [-5.5, 0.3],
+  "inside Study Room A": [-7.0, 1.5],
+  "the circulation computer": [-1.0, -5.55],
+  "Ms. Varga's note": [0.85, -3.75],
+  "the wheel on range 800-899": [-2.7, -5.6],
+  "the server in the 900s aisle": [-3.4, -8.3],
+  "Study Room B": [-7.0, -2.2],
+  "the yearbook shelf": [0.0, 1.9],
+  "the classroom": [5.5, -3.8],
+  "the puzzle table": [-2.0, -2.6],
+};
+for (const [name, [x, z]] of Object.entries(places)) assert.ok(open(x, z), "can reach " + name);
+const shut = reach({ aisle: 0, doorA: 0 });
+assert.ok(!shut(-7.0, 1.5), "Study Room A is shut until its code is in");
+assert.ok(!shut(-3.4, -8.3), "the 900s aisle is shut until the shelving rolls");
+console.log("walking: ok");

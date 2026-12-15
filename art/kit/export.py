@@ -233,8 +233,15 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     tri = np.concatenate(tri).astype("u4", order="C")
     probes = np.concatenate(samples + [chart_samples]).astype("f4", order="C")
     out = np.zeros((len(probes), 4), np.uint8)
-    bake = ctypes.CDLL(str(lib.resolve())).irradiance
+    library = ctypes.CDLL(str(lib.resolve()))
     ptr = lambda values: ctypes.c_void_p(values.ctypes.data)
+    fill = getattr(rules, "fill", None)
+    if fill:
+        # A room's own fill colour and strength in place of Night Shift's.
+        r, g, b, gain = (ctypes.c_float(x) for x in fill)
+        bake = lambda *args: library.irradiance_fill(*args, r, g, b, gain)
+    else:
+        bake = library.irradiance
     print(
         f"{len(verts)} vertices, {len(tri)} triangles, {len(probes)} lighting samples, {len(lamps)} lights",
         flush=True,

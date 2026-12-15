@@ -1,0 +1,519 @@
+"""Printed art for The Ghost Print Job (the media center), drawn from scratch.
+
+    python3 art/media_center/paint.py
+
+Writes art/media_center/materials.png (the room's art atlas, with the kit's
+walnut swatch kept in its quadrant so `timber()` still works) and, in
+assets/media/, materials.webp and the dusk view out of the west windows
+(west.webp). Every picture here is drawn by this script: no photographs.
+"""
+
+import random
+from math import cos, pi, sin
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+from layout import POSTERS, RANGES, SIGNS, UV, print_uv, range_uv, sign_uv
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+LIB = "/usr/share/fonts/truetype/liberation/Liberation"
+SIZE = 4096
+# Every picture is drawn at K times the size its coordinates are written in
+# (see Pen), so the atlas holds twice the detail without rewriting each one.
+K = SIZE // 2048
+
+
+def font(style, size):
+    return ImageFont.truetype(f"{LIB}{style}.ttf", round(size * K))
+
+
+def canvas(w, h, colour):
+    return Image.new("RGB", (round(w * K), round(h * K)), colour)
+
+
+class Pen:
+    """ImageDraw in the pictures' own coordinates, drawn K times larger."""
+
+    def __init__(self, img):
+        self.d = ImageDraw.Draw(img)
+
+    @staticmethod
+    def _xy(xy):
+        return [tuple(v * K for v in p) if isinstance(p, tuple) else p * K for p in xy]
+
+    def _kw(self, kw, stroke=False):
+        if stroke or "outline" in kw:
+            kw.setdefault("width", 1)
+        if "width" in kw:
+            kw["width"] = max(1, round(kw["width"] * K))
+        return kw
+
+    def rectangle(self, xy, **kw):
+        self.d.rectangle(self._xy(xy), **self._kw(kw))
+
+    def ellipse(self, xy, **kw):
+        self.d.ellipse(self._xy(xy), **self._kw(kw))
+
+    def line(self, xy, **kw):
+        self.d.line(self._xy(xy), **self._kw(kw, True))
+
+    def polygon(self, xy, **kw):
+        self.d.polygon(self._xy(xy), **self._kw(kw))
+
+    def text(self, xy, text, **kw):
+        self.d.text((xy[0] * K, xy[1] * K), text, **kw)
+
+    def textlength(self, text, **kw):
+        return self.d.textlength(text, **kw) / K
+
+
+def noise(w, h, cell, seed, blur=0):
+    """Smooth value noise in 0..1 at roughly `cell` pixels per feature."""
+    rng = np.random.default_rng(seed)
+    n = rng.random((h // cell + 2, w // cell + 2)).astype(np.float32)
+    img = Image.fromarray((n * 255).astype(np.uint8)).resize((w + cell, h + cell), Image.BICUBIC).crop((0, 0, w, h))
+    if blur:
+        img = img.filter(ImageFilter.GaussianBlur(blur))
+    return np.asarray(img).astype(np.float32) / 255
+
+
+def grain(img, amount, seed=1):
+    rng = np.random.default_rng(seed)
+    a = np.asarray(img).astype(np.float32)
+    a *= 1 + amount * rng.normal(0, 1, a.shape[:2])[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def carpet(n=512):
+    """One metre of the carpet tile: a deep navy cut pile in fine tufted rows,
+    with long straight seams of pale yarn that cross the tiles at angles and
+    split the floor into big facets, each tufted in a slightly different
+    direction and shade."""
+    rng = np.random.default_rng(7)
+    N = n * K
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32) / K
+    out = np.zeros((N, N), np.float32)
+    # Facets: the tile is cut by three seams into regions.
+    seams = [((0, 0.18), (1, 0.62)), ((0.34, 0), (0.78, 1)), ((0, 0.86), (0.55, 1))]
+    region = np.zeros((N, N), np.int32)
+    for k, ((ax, ay), (bx, by)) in enumerate(seams):
+        side = (bx - ax) * (y / n - ay) - (by - ay) * (x / n - ax)
+        region += (side > 0).astype(np.int32) << k
+    angles = {r: rng.uniform(-0.5, 0.5) + (pi / 2 if r % 3 == 0 else 0) for r in range(8)}
+    shade = {r: rng.uniform(0.8, 1.15) for r in range(8)}
+    streak = rng.random((n * 2,)).astype(np.float32)
+    for r in range(8):
+        mask = region == r
+        if not mask.any():
+            continue
+        a = angles[r]
+        u = (x * cos(a) + y * sin(a)) * 0.9
+        idx = (u.astype(np.int32) % (n * 2))
+        rows = streak[idx]
+        # Tufted rows: the light catches every third tuft line.
+        rows = 0.55 + 0.45 * rows + 0.12 * np.sin(u * 2.1)
+        out[mask] = (rows * shade[r])[mask]
+    fuzz = noise(N, N, 3, 11) * 0.35 + noise(N, N, 40 * K, 12) * 0.25
+    out = out * (0.75 + fuzz)
+    base = np.array([30, 33, 42], np.float32)
+    hi = np.array([74, 80, 98], np.float32)
+    t = np.clip((out - 0.55) / 0.9, 0, 1)[..., None]
+    rgb = base * (1 - t) + hi * t
+    img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+    d = Pen(img)
+    # The pale seam yarn, a little broken.
+    for (ax, ay), (bx, by) in seams:
+        steps = 60
+        for i in range(steps):
+            if rng.random() < 0.12:
+                continue
+            p = (ax + (bx - ax) * i / steps) * n, (ay + (by - ay) * i / steps) * n
+            q = (ax + (bx - ax) * (i + 1) / steps) * n, (ay + (by - ay) * (i + 1) / steps) * n
+            d.line([p, q], fill=(112, 118, 134), width=2)
+    return grain(img.filter(ImageFilter.GaussianBlur(0.5)), 0.08, 3)
+
+
+def ceiling(n=512):
+    """Two by two acoustic tiles (1.22 m) in their white T-bar grid."""
+    N = n * K
+    base = 222 + 18 * (noise(N, N, 2, 21) - 0.5)
+    fiss = noise(N, N, 3 * K, 22)
+    base -= 40 * np.clip((0.22 - fiss) / 0.22, 0, 1)  # pinholes and fissures
+    base -= 10 * noise(N, N, 120 * K, 23)
+    rgb = np.stack([base, base - 2, base - 6], -1)
+    img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+    d = Pen(img)
+    half = n // 2
+    for k in (0, half):
+        # Tegular shadow line inside the grid, then the bar itself.
+        d.rectangle([k - 7, 0, k + 7, n], fill=(196, 194, 190))
+        d.rectangle([0, k - 7, n, k + 7], fill=(196, 194, 190))
+        d.rectangle([k - 4, 0, k + 4, n], fill=(238, 237, 234))
+        d.rectangle([0, k - 4, n, k + 4], fill=(238, 237, 234))
+    for k in (n - 1,):
+        d.rectangle([k - 4, 0, k + 4, n], fill=(238, 237, 234))
+        d.rectangle([0, k - 4, n, k + 4], fill=(238, 237, 234))
+    return img
+
+
+def wall_tile(n=512, count=6):
+    """Glazed 8-inch white block tile with grey grout, 1.22 m square."""
+    img = canvas(n, n, (150, 150, 146))
+    d = Pen(img)
+    s = n / count
+    rng = random.Random(5)
+    for i in range(count):
+        for j in range(count):
+            v = 236 + rng.randint(-5, 4)
+            x0, y0 = i * s + 3, j * s + 3
+            d.rectangle([x0, y0, x0 + s - 6, y0 + s - 6], fill=(v, v, v - 3))
+            # A soft glaze highlight in the upper left of every tile.
+            d.rectangle([x0 + 3, y0 + 3, x0 + s - 12, y0 + 9], fill=(v + 8, v + 8, v + 6))
+    return grain(img.filter(ImageFilter.GaussianBlur(0.8)), 0.015, 6)
+
+
+def vinyl(n=512):
+    """Pale grey luxury vinyl planks, 1.22 m swatch, plank ends staggered."""
+    img = canvas(n, n, (180, 180, 178))
+    d = Pen(img)
+    rng = random.Random(9)
+    rows = 6
+    h = n / rows
+    streak = noise(n * K, n * K, 4 * K, 31)
+    for r in range(rows):
+        x = -rng.randint(0, n // 2)
+        while x < n:
+            w = rng.randint(n // 2, n)
+            v = rng.randint(170, 196)
+            d.rectangle([x + 1, r * h + 1, x + w - 1, (r + 1) * h - 1], fill=(v, v, v - 2))
+            d.line([(x, r * h), (x, (r + 1) * h)], fill=(140, 140, 138), width=2)
+            x += w
+        d.line([(0, r * h), (n, r * h)], fill=(140, 140, 138), width=2)
+    a = np.asarray(img).astype(np.float32)
+    a *= 0.94 + 0.12 * streak[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def spines(w=1024, h=512):
+    """Modern library books on shelves: laminated jackets, white call-number
+    labels near the foot of every spine, a few genre stickers."""
+    img = canvas(w, h, (34, 32, 30))
+    d = Pen(img)
+    rng = random.Random(40)
+    colours = [
+        (196, 52, 44), (32, 70, 120), (240, 196, 60), (28, 28, 30), (230, 230, 226),
+        (60, 120, 90), (120, 60, 140), (220, 110, 40), (90, 160, 200), (170, 30, 70),
+        (70, 80, 90), (200, 180, 150), (40, 110, 110), (150, 170, 60),
+    ]
+    rows = 4
+    small = font("Sans-Bold", 9)
+    for r in range(rows):
+        x = 0
+        y0, y1 = r * h / rows + 3, (r + 1) * h / rows - 3
+        while x < w:
+            bw = rng.randint(14, 34)
+            c = rng.choice(colours)
+            top = y0 + rng.randint(0, 34)
+            d.rectangle([x, top, x + bw - 2, y1], fill=c)
+            shade = tuple(int(v * 0.72) for v in c)
+            d.line([(x, top), (x, y1)], fill=shade, width=2)
+            d.line([(x + bw - 3, top), (x + bw - 3, y1)], fill=tuple(min(255, int(v * 1.12)) for v in c), width=1)
+            # Title band and author line in a contrasting ink.
+            ink = (250, 250, 246) if sum(c) < 380 else (30, 30, 30)
+            for k in range(rng.randint(2, 5)):
+                yy = top + 10 + k * 7
+                if yy < y1 - 40:
+                    d.line([(x + 4, yy), (x + bw - 7, yy)], fill=ink, width=2)
+            # The call number label.
+            d.rectangle([x + 2, y1 - 28, x + bw - 4, y1 - 8], fill=(246, 244, 236))
+            for k in range(3):
+                d.line([(x + 4, y1 - 25 + k * 5), (x + bw - 7, y1 - 25 + k * 5)], fill=(40, 40, 40), width=1)
+            if rng.random() < 0.15:
+                d.ellipse([x + bw / 2 - 6, y1 - 46, x + bw / 2 + 5, y1 - 35], fill=rng.choice([(250, 60, 60), (60, 170, 250), (250, 210, 40)]))
+            x += bw
+    del small
+    return grain(img, 0.04, 41)
+
+
+def poster(key, w=341, h=512):
+    """Framed 'read' posters for five invented novels. Each is a cover on a
+    white mat, the way the photos show them, with the title in big type."""
+    img = canvas(w, h, (244, 243, 238))
+    d = Pen(img)
+    m = 34
+    cw, ch = w - 2 * m, h - 2 * m - 40
+    cover = canvas(cw, ch, (0, 0, 0))
+    c = Pen(cover)
+    title_font = font("Serif-Bold", 38)
+    by_font = font("Sans-Regular", 15)
+    rng = random.Random(key)
+
+    def title(lines, colour, y, size=38, face="Serif-Bold"):
+        f = font(face, size)
+        for i, line in enumerate(lines):
+            tw = c.textlength(line, font=f)
+            c.text(((cw - tw) / 2, y + i * (size + 4)), line, font=f, fill=colour)
+
+    if key == "lighthouse":
+        # Night sea, a lighthouse with its beam.
+        for yy in range(ch):
+            t = yy / ch
+            c.line([(0, yy), (cw, yy)], fill=(int(20 + 30 * t), int(36 + 40 * t), int(70 + 30 * t)))
+        c.polygon([(cw * 0.55, ch * 0.42), (cw, ch * 0.30), (cw, ch * 0.48)], fill=(250, 232, 160))
+        c.rectangle([cw * 0.5, ch * 0.42, cw * 0.6, ch * 0.78], fill=(236, 230, 220))
+        for k in range(3):
+            c.rectangle([cw * 0.5, ch * (0.5 + k * 0.1), cw * 0.6, ch * (0.53 + k * 0.1)], fill=(180, 40, 40))
+        c.polygon([(0, ch * 0.8), (cw * 0.7, ch * 0.76), (cw, ch * 0.82), (cw, ch), (0, ch)], fill=(18, 22, 30))
+        title(["THE", "LIGHTHOUSE", "AT GULL POINT"], (250, 240, 210), 24, 30)
+        c.text((20, ch - 30), "M. E. HOLLOWAY", font=by_font, fill=(220, 220, 220))
+    elif key == "winter":
+        c.rectangle([0, 0, cw, ch], fill=(214, 226, 234))
+        for i in range(18):
+            x = rng.uniform(0, cw)
+            hh = rng.uniform(ch * 0.15, ch * 0.45)
+            c.line([(x, ch * 0.72), (x, ch * 0.72 - hh)], fill=(40, 44, 50), width=3)
+            for k in range(4):
+                yy = ch * 0.72 - hh * (0.3 + 0.17 * k)
+                c.line([(x, yy), (x + rng.uniform(-24, 24), yy - rng.uniform(8, 22))], fill=(40, 44, 50), width=2)
+        c.rectangle([0, ch * 0.72, cw, ch], fill=(246, 248, 250))
+        title(["WINTER", "COUNT"], (30, 40, 60), ch * 0.08, 46)
+        c.text((20, ch - 30), "JOSEPH RED CLOUD", font=by_font, fill=(60, 70, 90))
+    elif key == "moons":
+        c.rectangle([0, 0, cw, ch], fill=(36, 30, 64))
+        for i in range(5):
+            r = 26 + i * 6
+            cx, cy = cw * (0.2 + i * 0.15), ch * (0.42 + 0.06 * sin(i))
+            c.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(240, 220, 150))
+            c.ellipse([cx - r + i * 9 - 10, cy - r, cx + r + i * 9 - 10, cy + r], fill=(36, 30, 64))
+        title(["PAPER", "MOONS"], (240, 220, 150), ch * 0.68, 44, "Sans-Bold")
+        c.text((20, ch - 30), "ADA LINDQVIST", font=by_font, fill=(200, 190, 220))
+    elif key == "field":
+        c.rectangle([0, 0, cw, ch * 0.45], fill=(238, 200, 120))
+        for k in range(14):
+            yy = min(ch - 1, ch * 0.45 + k * k * 1.7)
+            c.rectangle([0, yy, cw, ch], fill=(int(160 - k * 6), int(130 - k * 4), int(50 - k * 2)))
+        c.ellipse([cw * 0.62, ch * 0.18, cw * 0.82, ch * 0.18 + cw * 0.2], fill=(250, 240, 210))
+        title(["THE LONG", "FIELD"], (60, 40, 20), ch * 0.05, 40)
+        c.text((20, ch - 30), "TERESA OYELARAN", font=by_font, fill=(250, 240, 220))
+    elif key == "signal":
+        c.rectangle([0, 0, cw, ch], fill=(18, 18, 20))
+        for k in range(40):
+            a = rng.uniform(-pi * 0.9, -pi * 0.1)
+            r = rng.uniform(20, ch * 0.5)
+            x, y = cw / 2 + r * cos(a), ch * 0.75 + r * sin(a)
+            c.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(250, rng.randint(120, 200), 40))
+        c.polygon([(cw * 0.5, ch * 0.45), (cw * 0.62, ch * 0.78), (cw * 0.38, ch * 0.78)], fill=(240, 120, 30))
+        c.polygon([(cw * 0.5, ch * 0.56), (cw * 0.56, ch * 0.78), (cw * 0.44, ch * 0.78)], fill=(250, 220, 90))
+        title(["SIGNAL", "FIRE"], (250, 250, 250), ch * 0.08, 48, "Sans-Bold")
+        c.text((20, ch - 30), "DANIEL OKAFOR", font=by_font, fill=(200, 200, 200))
+    img.paste(cover, (m * K, m * K))
+    # The library's line under each cover.
+    lf = font("Sans-Bold", 17)
+    line = "READ"
+    d.text(((w - d.textlength(line, font=lf)) / 2, h - m - 26), line, font=lf, fill=(40, 40, 40))
+    del title_font
+    return grain(img, 0.02, hash(key) % 1000)
+
+
+def prints(w=341, h=512):
+    """Six landscape photographs for the circulation desk's photo wall:
+    woods, a lake, a field, a garden path. No people."""
+    img = canvas(w, h, (250, 250, 250))
+    rng = random.Random(77)
+    for i in range(6):
+        u0, v0, u1, v1 = print_uv(i)
+        # Cell rectangle inside this picture.
+        cu0, cv0, cu1, cv1 = UV["prints"]
+        x0 = round((u0 - cu0) / (cu1 - cu0) * w) + 5
+        x1 = round((u1 - cu0) / (cu1 - cu0) * w) - 5
+        y0 = round((cv1 - v1) / (cv1 - cv0) * h) + 5
+        y1 = round((cv1 - v0) / (cv1 - cv0) * h) - 5
+        pw, ph = x1 - x0, y1 - y0
+        p = canvas(pw, ph, (0, 0, 0))
+        d = Pen(p)
+        kind = i % 3
+        sky = [(150, 190, 220), (240, 190, 140), (180, 200, 170)][kind]
+        ground = [(40, 90, 50), (60, 70, 40), (90, 120, 60)][kind]
+        for yy in range(ph):
+            t = yy / ph
+            col = tuple(int(sky[k] * (1 - t) + ground[k] * t) for k in range(3))
+            d.line([(0, yy), (pw, yy)], fill=col)
+        for k in range(9):
+            x = rng.uniform(0, pw)
+            r = rng.uniform(10, 30)
+            y = rng.uniform(ph * 0.2, ph * 0.7)
+            d.ellipse([x - r, y - r, x + r, y + r * 1.6], fill=tuple(int(v * rng.uniform(0.45, 0.8)) for v in ground))
+        if kind == 1:
+            d.rectangle([0, ph * 0.7, pw, ph], fill=(90, 120, 150))
+        p = p.filter(ImageFilter.GaussianBlur(1.6 * K))
+        img.paste(p, (x0 * K, y0 * K))
+    return grain(img, 0.03, 78)
+
+
+def whiteboard(w=512, h=256):
+    img = canvas(w, h, (238, 240, 240))
+    d = Pen(img)
+    hand = font("Sans-Regular", 22)
+    d.text((24, 18), "BOOK CLUB — FRI 12/18", font=font("Sans-Bold", 24), fill=(30, 60, 140))
+    d.text((24, 60), "* finish ch. 9–14", font=hand, fill=(40, 40, 40))
+    d.text((24, 92), "* snacks: Maya / Theo", font=hand, fill=(40, 40, 40))
+    d.text((24, 124), "* vote on Jan. book!!", font=hand, fill=(160, 30, 30))
+    d.ellipse([340, 110, 470, 220], outline=(30, 120, 60), width=4)
+    d.text((360, 150), "Q&A?", font=font("Sans-Bold", 26), fill=(30, 120, 60))
+    a = np.asarray(img).astype(np.float32)
+    a -= 10 * noise(w * K, h * K, 60 * K, 91)[..., None]  # ghosting of old marker
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def bulletin(w=256, h=256):
+    """A cork board of flyers."""
+    img = canvas(w, h, (170, 130, 86))
+    a = np.asarray(img).astype(np.float32) * (0.85 + 0.3 * noise(w * K, h * K, 3 * K, 51)[..., None])
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    d = Pen(img)
+    rng = random.Random(52)
+    for k in range(7):
+        x, y = rng.randint(4, 170), rng.randint(4, 170)
+        col = rng.choice([(250, 250, 240), (250, 230, 120), (180, 220, 250), (250, 190, 200)])
+        d.rectangle([x, y, x + rng.randint(50, 80), y + rng.randint(60, 84)], fill=col)
+        for j in range(4):
+            d.line([(x + 6, y + 12 + j * 10), (x + 40, y + 12 + j * 10)], fill=(60, 60, 60), width=2)
+        d.ellipse([x + 20, y - 3, x + 27, y + 4], fill=(200, 30, 30))
+    return img
+
+
+def screen(w=256, h=256):
+    """The circulation computer's monitor at rest: a dark login screen."""
+    img = canvas(w, h, (16, 34, 60))
+    d = Pen(img)
+    d.rectangle([60, 96, 196, 120], fill=(230, 236, 244))
+    d.rectangle([60, 132, 196, 156], fill=(230, 236, 244))
+    d.text((70, 60), "Library sign-in", font=font("Sans-Bold", 16), fill=(220, 230, 250))
+    return img
+
+
+def signs(w=512, h=256):
+    img = canvas(w, h, (250, 250, 248))
+    d = Pen(img)
+    for i, s in enumerate(SIGNS):
+        y0 = i * h / len(SIGNS)
+        f = font("Sans-Bold", 30 if len(s) < 16 else 22)
+        d.rectangle([0, y0, w, y0 + h / len(SIGNS)], fill=(40, 46, 56) if i < 2 else (250, 250, 248))
+        col = (250, 250, 250) if i < 2 else (30, 30, 30)
+        tw = d.textlength(s, font=f)
+        d.text(((w - tw) / 2, y0 + 16), s, font=f, fill=col)
+    return img
+
+
+def ranges(w=512, h=256):
+    """Range-end label cards for the compact shelving."""
+    img = canvas(w, h, (236, 236, 232))
+    d = Pen(img)
+    big = font("Sans-Bold", 30)
+    small = font("Sans-Regular", 13)
+    cw, ch = w / 3, h / 2
+    for i, (span, words) in enumerate(RANGES):
+        x0, y0 = (i % 3) * cw, (i // 3) * ch
+        d.rectangle([x0 + 3, y0 + 3, x0 + cw - 4, y0 + ch - 4], fill=(252, 252, 250), outline=(30, 30, 30), width=3)
+        d.text((x0 + (cw - d.textlength(span, font=big)) / 2, y0 + 30), span, font=big, fill=(20, 20, 20))
+        d.text((x0 + (cw - d.textlength(words, font=small)) / 2, y0 + 80), words, font=small, fill=(60, 60, 60))
+    return img
+
+
+def west_view(w=2400, h=760):
+    """A bright December morning over the fields west of the school: a pale
+    winter sky, snow, a marsh of brown reeds and bare trees."""
+    rng = random.Random(3)
+    sky = np.zeros((h, w, 3), np.float32)
+    t = np.linspace(0, 1, h)[:, None]
+    top = np.array([118, 158, 206], np.float32)
+    mid = np.array([178, 202, 226], np.float32)
+    low = np.array([226, 230, 234], np.float32)
+    horizon = 0.62
+    a = np.clip(t / horizon, 0, 1)
+    col = np.where(a < 0.7, top + (mid - top) * (a / 0.7), mid + (low - mid) * ((a - 0.7) / 0.3))
+    sky[:] = col[:, None, :] if col.ndim == 2 else col
+    sky = sky.reshape(h, 1, 3).repeat(w, 1) if sky.shape[1] == 1 else sky
+    img = Image.fromarray(np.clip(sky, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    hy = int(h * horizon)
+    # Distant tree line.
+    x = 0
+    while x < w:
+        tw = rng.randint(10, 40)
+        th = rng.randint(14, 60)
+        d.ellipse([x, hy - th, x + tw * 2, hy + 10], fill=(118, 104, 98))
+        x += tw
+    # Snow field with blue shadows.
+    for yy in range(hy, h):
+        k = (yy - hy) / (h - hy)
+        v = (214 + 30 * k, 220 + 28 * k, 232 + 18 * k)
+        d.line([(0, yy), (w, yy)], fill=tuple(int(c) for c in v))
+    # Brown reeds poking through the snow along the marsh.
+    for i in range(900):
+        rx = rng.uniform(0, w)
+        ry = hy + rng.uniform(4, 70)
+        d.line([(rx, ry), (rx + rng.uniform(-3, 3), ry - rng.uniform(6, 22))], fill=(150, 120, 80), width=1)
+    img = img.filter(ImageFilter.GaussianBlur(0.8))
+    d = ImageDraw.Draw(img)
+
+    def tree(x, y, length, angle, width, depth):
+        if depth == 0 or length < 3:
+            return
+        x2, y2 = x + length * cos(angle), y - length * sin(angle)
+        d.line([(x, y), (x2, y2)], fill=(64, 58, 58), width=max(1, int(width)))
+        n = rng.randint(2, 4)
+        for k in range(n):
+            spread = (k - (n - 1) / 2) * 0.55 + rng.uniform(-0.25, 0.25)
+            a = min(pi - 0.35, max(0.35, angle + spread))
+            tree(x2, y2, length * rng.uniform(0.66, 0.8), a, width * 0.62, depth - 1)
+
+    # Bare trees in the near field, like the ones outside the real windows.
+    for tx in (180, 560, 900, 1400, 1760, 2150):
+        base = h - rng.randint(60, 140)
+        tree(tx, base, rng.uniform(70, 100), pi / 2 + rng.uniform(-0.08, 0.08), 15, 8)
+    return grain(img, 0.02, 4)
+
+
+def wood_swatch(size):
+    kit = Image.open(ROOT / "art/kit/materials.png").convert("RGB")
+    w, h = kit.size
+    return kit.crop((w // 2, h // 2, w, h)).resize((size, size), Image.LANCZOS)
+
+
+def main():
+    atlas = Image.new("RGB", (SIZE, SIZE), (128, 128, 128))
+
+    def put(uv, art):
+        u0, v0, u1, v1 = uv
+        box = (round(u0 * SIZE), round((1 - v1) * SIZE), round(u1 * SIZE), round((1 - v0) * SIZE))
+        atlas.paste(art.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
+
+    put(UV["carpet"], carpet())
+    put(UV["ceiling"], ceiling())
+    put(UV["tile"], wall_tile())
+    put(UV["vinyl"], vinyl())
+    put(UV["spines"], spines())
+    for key in POSTERS:
+        put(UV[key], poster(key))
+    put(UV["prints"], prints())
+    put(UV["whiteboard"], whiteboard())
+    put(UV["bulletin"], bulletin())
+    put(UV["screen"], screen())
+    put(UV["signs"], signs())
+    put(UV["ranges"], ranges())
+    # The kit's walnut stays in its quadrant (u .5-1, v 0-.5).
+    atlas.paste(wood_swatch(SIZE // 2), (SIZE // 2, SIZE // 2))
+    out = ROOT / "assets/media"
+    out.mkdir(parents=True, exist_ok=True)
+    atlas.save(HERE / "materials.png")
+    atlas.save(out / "materials.webp", quality=92)
+    west_view().save(out / "west.webp", quality=86)
+    print("painted", out)
+
+
+if __name__ == "__main__":
+    main()

@@ -45,11 +45,11 @@
             <option value="trail">Trail / Chain Reaction (Clues lead to the next object in order)</option>
         </select>
         <small id="modeHelp" style="color: #666;">Classic is best for the Office. Door Code is good for the Classroom.</small>
-        <!-- Baked rooms only (Night Shift, The Last Lesson) -->
+        <!-- Baked rooms only (Night Shift, The Last Lesson, The Ghost Print Job, Afterlight) -->
         <div id="archiveSettings" class="hidden" style="margin-top: 15px;">
             <label for="lessonTitle">Lesson title (optional, shown on the start screen)</label>
             <input type="text" id="lessonTitle" maxlength="80" placeholder="e.g., Unit 3 review">
-            <label for="minutesSelect">Time until dawn</label>
+            <label for="minutesSelect" id="minutesLabel">Time until dawn</label>
             <select id="minutesSelect">
                 <option value="30">30 minutes</option>
                 <option value="45">45 minutes</option>
@@ -288,6 +288,14 @@
                 pack: 'packLesson',
                 file: 'The Last Lesson file holds the whole 3D school, so it is about 14 MB and takes a few seconds to build.',
             },
+            'media.html': {
+                name: 'The Ghost Print Job',
+                cards: 'research cards',
+                end: 'before the players can leave their note',
+                deadline: 'the bell',
+                pack: 'packMedia',
+                file: 'The Ghost Print Job file holds the whole 3D media center, so it is about 19 MB and takes a few seconds to build.',
+            },
             'science_lab.html': {
                 name: 'Afterlight',
                 cards: 'station check cards',
@@ -308,7 +316,7 @@
         let questions = [];
         let editingIndex = -1;
 
-        // --- BAKED ROOMS (Night Shift, The Last Lesson) ---
+        // --- BAKED ROOMS (Night Shift, The Last Lesson, The Ghost Print Job, Afterlight) ---
         // Six locks carry a question each. A wrong answer swaps in a fresh
         // question, so the pool should be about twice the number of locks.
         const archiveLocks = 6;
@@ -319,9 +327,9 @@
                 <option value="layered">Layered (recommended): solve each lock's puzzle and answer a question on it</option>
                 <option value="quick">Quick: answering the question ${baked.places ? 'does the work at each instrument' : 'opens each lock'}. Story and searching stay</option>
                 <option value="story">Story only: no questions, just the mystery</option>`;
-            document.getElementById('modeHelp').textContent = `Questions appear on ${baked.cards} at ${baked.places || 'six locks'} and on other objects in the room. A wrong answer ${baked.sooner ? 'makes ' + baked.sooner : 'brings dawn closer'} and swaps in another question. Missed questions come back later and must be answered ${baked.end}.`;
-            if (baked.clock) document.querySelector('label[for="minutesSelect"]').textContent = baked.clock;
+            document.getElementById('modeHelp').textContent = `Questions appear on ${baked.cards} at ${baked.places || 'six locks'} and on other objects in the room. A wrong answer ${baked.sooner ? 'makes ' + baked.sooner : 'brings ' + (baked.deadline || 'dawn') + ' closer'} and swaps in another question. Missed questions come back later and must be answered ${baked.end}.`;
             document.getElementById('archiveSettings').classList.remove('hidden');
+            document.getElementById('minutesLabel').textContent = baked.clock || 'Time until ' + (baked.deadline || 'dawn');
             document.getElementById('modeLabel').textContent = "How the questions fit in";
             const minutes = document.getElementById('minutesSelect');
             minutes.value = "60";
