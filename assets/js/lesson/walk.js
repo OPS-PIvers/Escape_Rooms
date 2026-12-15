@@ -36,8 +36,29 @@ const C = (x, y, r, top, bot = 0) => ({ x, z: -y, r, bot, top });
 
 export const PLATFORM = { y0: 2.3, top: 0.2 };
 export const LOFT = { top: 1.72, y0: 2.0 };
-// The ladder leans on the loft edge. Climb it with W and S.
-export const LADDER = { x: -5.975, foot: -1.66, head: -1.8, top: 1.72, exit: -2.3 };
+// Floors below and above the classroom.
+export const CELLAR = { floor: -2.6 };
+export const ATTIC = { floor: 3.86, eave: 4.11, ridge: 5.86, half: 3.6 };
+// Openings in Blender coordinates (x0, x1, y0, y1), as in classroom.py.
+export const TRAP = [-2.55, -1.8417, 2.72, 3.43];
+export const HATCH = [2.6, 3.45, -1.35, -0.45];
+const CHIMNEY = [-4.0, -3.42, 2.7, 3.6];
+// The floor level a player at these feet belongs to.
+const base = (feet) => (feet < -1 ? CELLAR.floor : feet > 3 ? ATTIC.floor : 0);
+
+// Ladders, climbed facing north (yaw 0) with W and S. `foot` and `head`
+// are the points a player faces to get on at the bottom and the top;
+// `z` is where the climber is at the bottom and top of the climb.
+const trapX = (TRAP[0] + TRAP[1]) / 2;
+const hatchX = (HATCH[0] + HATCH[1]) / 2;
+export const LADDERS = {
+  loft: { x: -5.975, lo: 0, hi: LOFT.top, foot: -1.66, head: -1.8, z: [-1.36, -1.48], top: { z: -2.3, yaw: Math.PI, pitch: -0.3 }, bottom: { z: -1.3, yaw: Math.PI } },
+  // Fixed rungs down the trapdoor shaft. Off at the top onto the dais.
+  cellar: { x: trapX, lo: CELLAR.floor, hi: PLATFORM.top, foot: -3.3, head: -3.08, z: [-3.12, -3.12], top: { z: -2.5, yaw: Math.PI, pitch: -0.1 }, bottom: { z: -2.75, yaw: Math.PI }, open: (pose) => pose.trapdoor > 0.95 },
+  // The folding ladder under the attic hatch leans north up to it.
+  attic: { x: hatchX, lo: 0, hi: ATTIC.floor, foot: 1.75, head: 0.9, z: [2.05, 0.95], top: { z: 0.1, yaw: -Math.PI / 2, pitch: -0.05 }, bottom: { z: 2.3, yaw: 0 }, open: (pose) => pose.hatch > 0.95 },
+};
+export const LADDER = LADDERS.loft;
 const DESK_X = [-2.4, -0.8, 0.8, 2.4];
 const DESK_Y = [-2.3, -1.35, -0.4, 0.55];
 const SEAT = 0.62;
@@ -45,12 +66,13 @@ const SEAT = 0.62;
 function build() {
   const out = [
     // Classroom walls (with the west opening and the door kept shut).
-    B(-4.4, 4.4, 3.6, 3.9, 0, 4),
-    B(-4.4, 4.4, -3.9, -3.6, 0, 4),
-    B(4.0, 4.3, -3.9, 3.9, 0, 4),
-    B(-4.23, -4.0, -3.9, 0.95, 0, 4),
-    B(-4.23, -4.0, 2.25, 3.9, 0, 4),
-    B(-4.23, -4.0, 0.95, 2.25, 2.34, 4),
+    B(-4.4, 4.4, 3.6, 3.9, 0, 3.6),
+    B(-4.4, 4.4, -3.9, -3.6, 0, 3.6),
+    B(4.0, 4.3, -3.9, 3.9, 0, 3.6),
+    B(-4.23, -4.0, -3.9, 0.95, 0, 3.6),
+    B(-4.23, -4.0, 2.25, 3.9, 0, 3.6),
+    B(-4.23, -4.0, 0.95, 2.25, 2.34, 3.6),
+    B(...CHIMNEY, 0, 3.6),
     // Nook walls.
     B(-7.5, -4.23, 3.6, 3.9, 0, 4),
     B(-7.5, -4.23, -0.9, -0.6, 0, 4),
@@ -84,7 +106,36 @@ function build() {
     B(-6.98, -6.12, 2.93, 3.43, 1.72, 2.2),
     B(-4.9, -4.4, 2.5, 3.0, 1.72, 2.6),
     B(-5.5, -5.2, 2.38, 2.62, 1.72, 1.98),
+    // The boiler room under the dais: walls, boiler, chimney, coal bin,
+    // workbench, records shelving, gramophone crate, ladder.
+    B(-4.3, -4.0, 0.3, 3.9, -2.6, -0.3),
+    B(0.6, 0.9, 0.3, 3.9, -2.6, -0.3),
+    B(-4.3, 0.9, 0.3, 0.6, -2.6, -0.3),
+    B(-4.3, 0.9, 3.6, 3.9, -2.6, -0.3),
+    B(-3.95, -2.85, 1.45, 2.6, -2.6, -1.0, false, "boiler"),
+    B(-4.0, -2.85, 2.6, 3.6, -2.6, -0.3),
+    B(-4.0, -3.05, 0.6, 1.4, -2.6, -1.8, false, "coal"),
+    B(-1.7, -0.3, 3.2, 3.6, -2.6, -1.72, false, "bench"),
+    B(0.2, 0.6, 1.25, 3.05, -2.6, -0.5),
+    B(-0.06, 0.46, 0.66, 1.18, -2.6, -1.6),
+    B(trapX - 0.26, trapX + 0.26, 3.36, 3.6, -2.6, -0.3),
+    // The attic: gables, chimney and the junk stored up there.
+    B(-4.3, -3.98, -3.9, 3.9, 3.66, 7),
+    B(3.98, 4.3, -3.9, 3.9, 3.66, 7),
+    B(...CHIMNEY, 3.66, 7),
+    B(-2.15, -0.85, -1.72, -1.08, 3.86, 5.3),
+    B(1.1, 1.9, 1.12, 1.68, 3.86, 4.6),
+    B(0.6, 1.2, -1.25, -0.85, 3.86, 4.4),
+    B(-1.3, -0.5, 1.03, 1.47, 3.86, 4.28),
   ];
+  // The roof in bands: the headroom of each band is the rafters over its
+  // outer edge, so near the eaves it is too low to crawl and blocks.
+  const { floor, eave, ridge, half } = ATTIC;
+  for (let y = 0; y < half; y += 0.12) {
+    const bot = eave + (ridge - eave) * (1 - Math.min(half, y + 0.12) / half);
+    out.push(B(-4.0, 4.0, y, y + 0.12, bot, 7), B(-4.0, 4.0, -y - 0.12, -y, bot, 7));
+  }
+  if (floor !== 3.86) throw new Error("attic floor");
   for (const x of DESK_X)
     for (const y of DESK_Y) {
       out.push(B(x - 0.3, x + 0.3, y - 0.21, y + 0.21, 0, 0.74, true, "desk"));
@@ -106,6 +157,10 @@ const round = [
   C(-5.09, 2.76, 0.04, 0.58),
   C(-7.14, 2.76, 0.04, 0.58),
   C(-6.125, 2.76, 0.04, 0.58),
+  // Mr Olsen's chair and the ash can; the dress form in the attic.
+  C(-1.05, 2.7, 0.25, -2.0, -2.6),
+  C(-2.55, 1.05, 0.23, -2.0, -2.6),
+  C(-2.6, 0.75, 0.24, 5.4, 3.86),
 ];
 
 // The bookcase door hinges at its north front corner (Blender -3.66, 2.25)
@@ -121,7 +176,7 @@ function bookcase(p, open, height, feet) {
     lz = p.z - HINGE.z;
   const u = lx * along[0] + lz * along[1];
   const v = lx * back[0] + lz * back[1];
-  if (feet > 2.4) return;
+  if (feet > 2.4 || feet < -1) return;
   const cu = clamp(u, 0, 1.3),
     cv = clamp(v, 0, 0.34);
   const dx = u - cu,
@@ -193,13 +248,25 @@ export function headroom(p, feet) {
 }
 // The highest floor under the player's centre within a step of the feet.
 export function ground(p, feet) {
-  let g = 0;
+  let g = base(feet);
   for (const s of solid)
     if (s.top <= feet + STEP + 1e-3 && s.top > g && under(p, s)) g = s.top;
   return g;
 }
+// Openings that are open: a guard round the trapdoor shaft and the attic
+// hatch, and the folding ladder standing in the classroom.
+const trapGuard = B(...TRAP, -0.3, 1.2, false, "trapdoor");
+const hatchGuard = B(...HATCH, 3.5, 4.6, false, "hatch");
+const atticLadder = B(hatchX - 0.25, hatchX + 0.25, -1.95, -0.45, 0, 3.6, false, "attic-ladder");
+function opened(pose) {
+  const out = [];
+  if (pose?.trapdoor > 0) out.push(trapGuard);
+  if (pose?.hatch > 0) out.push(hatchGuard, atticLadder);
+  return out;
+}
 function collide(p, feet, pose) {
   for (const s of solid) if (blocks(s, feet) && overlaps(p, s)) pushBox(p, s);
+  for (const s of opened(pose)) if (blocks(s, feet) && overlaps(p, s)) pushBox(p, s);
   for (const c of round) if (c.top > feet + STEP && c.bot - feet < CRAWL) pushRound(p, c);
   if (pose) bookcase(p, pose.bookcase, 0, feet);
 }
@@ -272,44 +339,49 @@ export function mantleTarget(player) {
   return null;
 }
 
-// Near the foot of the ladder and facing it, or at the gap in the loft
-// rail and facing out.
-export function ladderTarget(player) {
-  const dx = LADDER.x - player.x;
+// Near the foot of a ladder and facing it, or at its head and facing
+// out over it. Returns { way, id } or null.
+export function ladderTarget(player, pose) {
   const facing = (x, z) => {
     const d = Math.hypot(x, z);
     return d < 1e-3 ? 1 : (Math.sin(player.yaw) * x - Math.cos(player.yaw) * z) / d;
   };
-  if (player.feet < 0.3) {
-    const dz = LADDER.foot - player.z;
-    if (Math.hypot(dx, dz) < 0.85 && facing(dx, dz) > 0.35) return "up";
-  } else if (Math.abs(player.feet - LOFT.top) < 0.05) {
-    const dz = LADDER.head - player.z;
-    if (Math.hypot(dx, dz) < 0.75 && facing(dx, dz) > 0.2) return "down";
+  for (const id in LADDERS) {
+    const L = LADDERS[id];
+    if (L.open && !L.open(pose || {})) continue;
+    const dx = L.x - player.x;
+    if (Math.abs(player.feet - L.lo) < 0.3) {
+      const dz = L.foot - player.z;
+      if (Math.hypot(dx, dz) < 0.85 && facing(dx, dz) > 0.35) return { way: "up", id };
+    } else if (Math.abs(player.feet - L.hi) < 0.05) {
+      const dz = L.head - player.z;
+      if (Math.hypot(dx, dz) < 0.85 && facing(dx, dz) > 0.2) return { way: "down", id };
+    }
   }
   return null;
 }
-// Hold W to climb, S to go down. Leaving at the top steps onto the loft.
+// Hold W to climb, S to go down. Leaving at the top steps off the head.
 export function climbLadder(player, rise) {
   const l = player.ladder;
-  l.at = clamp(l.at + rise, 0, 1);
-  player.x = LADDER.x;
-  player.z = LADDER.foot + 0.3 - l.at * 0.12;
-  player.feet = l.at * (LADDER.top + 0.02);
+  const L = LADDERS[l.id || "loft"];
+  l.at = clamp(l.at + rise * (1.72 / (L.hi - L.lo)), 0, 1);
+  player.x = L.x;
+  player.z = L.z[0] + (L.z[1] - L.z[0]) * l.at;
+  player.feet = L.lo + l.at * (L.hi - L.lo + 0.02);
   player.height = STAND;
   if (l.at >= 1 && rise > 0) {
     player.ladder = null;
-    player.z = LADDER.exit;
-    player.feet = LADDER.top;
-    player.yaw = Math.PI;
-    player.pitch = -0.3;
+    player.z = L.top.z;
+    player.feet = L.hi;
+    player.yaw = L.top.yaw;
+    player.pitch = L.top.pitch;
     return "top";
   }
   if (l.at <= 0 && rise < 0) {
     player.ladder = null;
-    player.z = LADDER.foot + 0.36;
-    player.feet = 0;
-    player.yaw = Math.PI;
+    player.z = L.bottom.z;
+    player.feet = L.lo;
+    player.yaw = L.bottom.yaw;
     player.pitch = 0;
     return "bottom";
   }

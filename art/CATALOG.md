@@ -14,7 +14,7 @@ Thumbnails and the sheet come from `art/kit/contact_sheet.py`, which reads the p
 
 Setup, export and the per-room rules are in [kit/README.md](kit/README.md).
 
-The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a card catalogue, a globe, a pull-down map, a ladder and loft) are in `art/last_lesson/`. Its README lists which file holds what. They are not on the contact sheet yet.
+The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a card catalogue, a globe, a pull-down map, a ladder and loft, a trapdoor, a ceiling hatch with a folding ladder, a coal boiler, records shelving, a gramophone, an attic roof with brick chimney and a block and tackle) are in `art/last_lesson/`. Its README lists which file holds what. They are not on the contact sheet yet.
 
 ## Two layers
 

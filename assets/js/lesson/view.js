@@ -66,7 +66,12 @@ function mount(scene, parts) {
     trunk: pivot("trunk-lid", -6.55, 2.12, -3.43),
     board: pivot("floorboard", -6.82, 0.012, -3.25),
     clock: pivot("clock", 0, 3.37, -3.5),
+    // Trapdoor and attic hatch hinge on their north edges (classroom.py).
+    trapdoor: pivot("trapdoor", (W.TRAP[0] + W.TRAP[1]) / 2, 0.2, -W.TRAP[3]),
+    hatch: pivot("hatch", (W.HATCH[0] + W.HATCH[1]) / 2, 3.6, -W.HATCH[3]),
   };
+  // The folding ladder slides up its own length into the attic when stowed.
+  const ladderRun = new T.Vector3(0, 3.62, -1.39).normalize();
   pivots.globe.attach(lidCap);
   const pose = {
     lids: new Array(16).fill(0),
@@ -79,8 +84,11 @@ function mount(scene, parts) {
     clock: 0,
     teacher: 0,
     lamp: 1,
+    trapdoor: 0,
+    hatch: 0,
+    bricks: 0,
   };
-  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12 };
+  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, trapdoor: 1.1, hatch: 2.2, bricks: 0.7 };
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
@@ -105,6 +113,9 @@ function mount(scene, parts) {
       clock: s.items.includes("photo") || s.clockOpen,
       teacher: s.drawerOpen,
       lamp: s.lamp,
+      trapdoor: s.trapOpen,
+      hatch: s.hatchOpen,
+      bricks: s.bricksOut,
     };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
@@ -119,6 +130,16 @@ function mount(scene, parts) {
     pivots.board.rotation.z = 1.3 * ease(pose.board);
     pivots.clock.rotation.z = 0.75 * ease(pose.clock);
     parts["teacher-drawer"].position.z = -0.26 * ease(pose.teacher);
+    parts.padlock.visible = !s.trapOpen;
+    pivots.trapdoor.rotation.x = -1.8 * ease(pose.trapdoor);
+    // The hatch swings up first, then the ladder slides down.
+    pivots.hatch.rotation.x = -1.75 * ease(Math.min(1, pose.hatch * 2));
+    const slide = clamp(pose.hatch * 2 - 1, 0, 1);
+    parts["attic-ladder"].visible = slide > 0.01;
+    parts["attic-ladder"].position.copy(ladderRun).multiplyScalar(2.6 * (1 - ease(slide)));
+    // The loose bricks come out toward you and drop to the boards.
+    const b = ease(pose.bricks);
+    parts["bricks-loose"].position.set(0, -0.16 * b, 0.32 * b);
     return moving;
   }
   return { pose, pivots, animate };
@@ -253,6 +274,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     live.fillDesks(c);
     live.fillLibrary(c);
     live.placeBooks(c, s.shelved);
+    live.fillPartTwo(c);
     animate(state, 4);
     W.clampToWorld(player, pose);
     W.settle(player, 0);
@@ -309,7 +331,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const hit = ray.intersectObjects(objects, false)[0];
     if (small) model.preview(true);
     if (!hit) return;
-    const far = hit.object.name === "window" ? 3.2 : hit.object.name === "clock" ? 2.6 : 2.02;
+    const far = { window: 3.2, clock: 2.6, hatch: 3.3, tackle: 2.6 }[hit.object.name] || 2.02;
     if (hit.distance > far) {
       toast("Out of reach.");
       return;
@@ -320,8 +342,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   // Space climbs when there's something to climb, and examines otherwise.
   function target() {
     if (!s || player.ladder || player.mantle) return null;
-    const ladder = W.ladderTarget(player);
-    if (ladder) return { kind: "ladder", way: ladder };
+    const ladder = W.ladderTarget(player, pose);
+    if (ladder) return { kind: "ladder", way: ladder.way, id: ladder.id };
     const top = W.mantleTarget(player);
     if (top) return { kind: "mantle", top };
     return null;
@@ -336,9 +358,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     table: "Climb onto the table",
     platform: "Step up",
   };
+  const ladderWords = {
+    loft: ["Climb the ladder", "Climb down the ladder"],
+    cellar: ["Climb up to the classroom", "Climb down into the boiler room"],
+    attic: ["Climb into the attic", "Climb down to the classroom"],
+  };
   function promptFor(t) {
     if (!t) return "";
-    if (t.kind === "ladder") return t.way === "up" ? "Climb the ladder" : "Climb down the ladder";
+    if (t.kind === "ladder") return ladderWords[t.id][t.way === "up" ? 0 : 1];
     return climbWords[t.top.name] || "Climb up";
   }
   function doClimb() {
@@ -347,7 +374,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!t) return examine();
     clearView();
     if (t.kind === "ladder") {
-      player.ladder = { at: t.way === "up" ? 0 : 1 };
+      player.ladder = { at: t.way === "up" ? 0 : 1, id: t.id };
       player.yaw = 0;
       player.pitch = t.way === "up" ? 0.35 : -0.25;
       W.climbLadder(player, 0);

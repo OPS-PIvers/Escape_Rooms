@@ -290,8 +290,8 @@ def bulletin(w, h):
         d.ellipse([px - 8, y + 6, px + 8, y + 22], fill=(190, 30, 30), outline=(90, 10, 10))
 
     card(40, 40, 460, 300, (242, 236, 218), "NOTICE", [
-        "Pine Hollow School will", "close for good on", "Friday, 15 February 1957.", "Demolition begins at dawn.",
-    ], tilt=-2)
+        "Pine Hollow School closes", "Friday, 15 February 1957.", "Demolition at dawn by", "Hollow County Wrecking Co.", "(foreman W. Pruitt)",
+    ], size=22, tilt=-2)
     card(530, 50, 440, 260, (236, 226, 160), "LOST & FOUND", [
         "One red mitten", "A harmonica", "Ask Mr. Gustafson",
     ], tilt=3)
@@ -299,7 +299,7 @@ def bulletin(w, h):
         "Saturday 7 June 1947", "Grange Hall, 2 o'clock", "Good luck, Ruth & Walter!",
     ], tilt=2)
     card(510, 350, 470, 320, (242, 236, 218), "CLASS OF '47", [
-        "Time capsule to be", "opened February 1957.", "Miss Avery knows where.", "(Don't bother asking her.)",
+        "Time capsule to be", "opened June 1957.", "Location: TOP SECRET!", "(Don't bother asking.)",
     ], tilt=-3)
     card(170, 700, 360, 260, (236, 214, 214), "BOOK FAIR", [
         "Return all library", "books before the", "last day!",

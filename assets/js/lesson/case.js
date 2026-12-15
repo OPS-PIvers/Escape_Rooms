@@ -95,6 +95,50 @@ export const sortKey = (call) =>
 // Words a county bee in 1947 might have used. Ruth misspelled one.
 export const words = ["SEPARATE", "OCCASION", "RHYTHM", "CEMETERY", "BOUNDARY", "CALENDAR"];
 
+// The letter the judge should have caught in each of Ruth's slips (story.js).
+export const wrongLetter = { SEPARATE: "E", OCCASION: "S", RHYTHM: "Y", CEMETERY: "A", BOUNDARY: "E", CALENDAR: "E" };
+// ...and the letter that belonged there, always among the decoys.
+const rightLetter = { SEPARATE: "A", CEMETERY: "E", BOUNDARY: "A", CALENDAR: "A" };
+
+// Mr Olsen's whistle: four notes on the treble staff that spell a word.
+export const tunes = ["CAGE", "BEAD", "FADE", "FACE", "DEAF", "EDGE", "BEEF", "CAFE"];
+
+// School records in the boiler room, one box a year, labelled in Roman
+// numerals. 1946, 1944 and 1949 are always there: they look most like 1947.
+export const roman = (n) => {
+  let out = "";
+  for (const [v, s] of [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]])
+    while (n >= v) {
+      out += s;
+      n -= v;
+    }
+  return out;
+};
+
+// The capsule is too heavy to carry down a ladder. Its weight (lb) and the
+// rope (ft) decide how many strands of the tackle to use: each strand
+// halves what you hold, and the rope must run the 12 ft drop once per
+// strand. You can hold 15 lb. Exactly one count works for each.
+export const DROP = 12;
+export const HOLD = 15;
+export const loads = [
+  [25, 30],
+  [40, 40],
+  [35, 40],
+  [55, 50],
+];
+export const strandsFor = ([weight, rope]) => [1, 2, 3, 4].filter((n) => weight / n <= HOLD && n * DROP <= rope);
+
+// Bricks on the chimney's south face, in courses from the attic floor and
+// running bond, as art/last_lesson/shared.py lays them: (course, centre)
+// with the centre measured from the face's middle. The loose brick is
+// fixed; the letters change.
+export const LOOSE_BRICK = [2, 0.1285];
+const brickSlots = [
+  [0, -0.1505], [0, 0.1285], [1, -0.2235], [1, 0.206], [2, -0.1505], [3, -0.2235],
+  [3, 0.206], [4, -0.1505], [4, 0.1285], [5, -0.0175], [5, 0.206],
+];
+
 // Things kept in the other desks. Some echo the lost-and-found notice.
 export const keepsakes = [
   ["marbles", "A cloth bag of marbles", "Clay and glass, with one big blue shooter. A name is stitched on the bag in red thread."],
@@ -176,6 +220,19 @@ export function makeCase(seed) {
     r,
   );
   const word = words[Math.floor(r() * words.length)];
+  // Part Two: the padlock tune, the records boxes, the bricks, the load.
+  const tune = tunes[Math.floor(r() * tunes.length)];
+  const decoyYears = shuffle([1936, 1937, 1938, 1939, 1940, 1941, 1942, 1943, 1945, 1948, 1950, 1951, 1952, 1953, 1954, 1955, 1956], r).slice(0, 8);
+  const boxes = shuffle([1947, 1946, 1944, 1949, ...decoyYears], r);
+  const answer = wrongLetter[word];
+  // Decoys: the right letter first, then the word's other letters, then
+  // a few strangers.
+  const own = shuffle([...new Set(word.split(""))].filter((ch) => ch !== answer && ch !== rightLetter[word]), r);
+  const strangers = shuffle([..."BDHKLMNOU"].filter((ch) => !word.includes(ch)), r);
+  const letters = shuffle([...(rightLetter[word] ? [rightLetter[word]] : []), ...own.slice(0, 4), ...strangers].slice(0, 6), r);
+  const slots = shuffle(brickSlots, r).slice(0, 6);
+  const bricks = [{ slot: LOOSE_BRICK, letter: answer, loose: true }, ...slots.map((slot, i) => ({ slot, letter: letters[i] }))];
+  const load = loads[Math.floor(r() * loads.length)];
   return {
     seed,
     seats,
@@ -190,6 +247,10 @@ export function makeCase(seed) {
     falseBottom: plain[0],
     word,
     library,
+    tune,
+    boxes,
+    bricks,
+    load,
   };
 }
 
@@ -219,6 +280,16 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   lamp: 1,
   torch: false,
   inked: false,
+  lock: [0, 0, 0, 0],
+  trapOpen: false,
+  hatchOpen: false,
+  boxOpen: false,
+  bricksOut: false,
+  capsuleDown: false,
+  capsuleOpen: false,
+  sealed: false,
+  burned: false,
+  trophyLeft: false,
   done: false,
   escaped: false,
 });
