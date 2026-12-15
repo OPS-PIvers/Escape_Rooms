@@ -68,6 +68,32 @@ adds any new ending once and counts as one incident for case rotation.
 
 ## Working on the set
 
+### Branch design • the leading lights
+
+The tower has a high lantern and the shore has a low one. A pilot steering
+along their line can see when one slips sideways. Iona can hold the upper
+shutter while Kit sets the relative brightness. Both need the same control
+line the telegraph uses. This choice makes the fate of the public record a
+practical problem for the sisters.
+
+1. Ask either caller for the transit on the one reserve transmission. This
+   closes off a statement and a winter berth. Both ordinary rescues remain
+   available. Use the chart to determine which pair of readings is needed.
+2. Extinguish the bench lamp. Cross the outer filters until the second meter
+   reads zero. The first meter samples the beam before the last filter.
+3. Try a slide from the box by the microscope between the crossed plates.
+   Change its angle. The middle filter can restore light. Both readings
+   follow the cosine-squared law and share a single calibration with the
+   physical model. Each sector has one solution on that watch.
+4. Use the pilot light in Projection to hold the two lamps steady. This
+   bypasses the mast flash puzzle and needs the entire public wire. A draft
+   stays in the station. It cannot reach the clerk. Keep the independent
+   private lamp and both rewind points available.
+
+No evidence, chart squares or drawer choices change on older watches.
+The transit uses a separate seeded sequence. Run
+`node verify_afterlight_transit.mjs` to check all settings on 4,096 watches.
+
 The laboratory has its own save and local art assets. The Blender kit
 supplies the geometry format, light charts and per-vertex irradiance.
 The two indoor spaces use independent reflection probes taken in the game.

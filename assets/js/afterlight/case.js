@@ -1,3 +1,4 @@
+import {blankTest,rangeCard,validTest} from "./transit.js";
 import {cutPlate, initialPlate,validPlate,marks as plateMarks} from "./plate.js";
 // One watch. Store only the seed and the player's observations and settings.
 // The station can regenerate every document and instrument after a reload.
@@ -141,7 +142,7 @@ export function makeCase(seed,edition=3) {
   const sector=chart[row*3+col];
   const pulse=["100101","101100","011001","110010","010011","001101"][rand(6)];
   const cause=rand(3), filter=rand(3), shift=1+rand(5);
-  return {privatePlate:cutPlate(random(seed^0x6c58e2f3)),...witness(random(seed^0xd0492961)),...cassette(seed,edition,cause),batch,inverted,mix,target,board,tide,level,trim,schedule,freq,col,row,chart,sector,pulse,cause,filter,shift,focus:2+rand(7)};
+  return {transit:rangeCard(random(seed^0xcaf61880)),privatePlate:cutPlate(random(seed^0x6c58e2f3)),...witness(random(seed^0xd0492961)),...cassette(seed,edition,cause),batch,inverted,mix,target,board,tide,level,trim,schedule,freq,col,row,chart,sector,pulse,cause,filter,shift,focus:2+rand(7)};
 }
 
 // One north/south neighbour and one east/west neighbour are always in
@@ -161,7 +162,7 @@ export function safeBerth(c,s){
 
 export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
   return {
-    ...initialPlate,seed, edition:3, frame:0, proof:-1, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
+    ...initialPlate,...blankTest,seed, edition:3, frame:0, proof:-1, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
     request:null,statement:false,mooring:-1,secured:false,
     detail:"auto",lamp:true,scans:[],wheels:[1,1,1],locker:false,reel:false,played:false,attach:false,
     seen:[], notes:"", hints:{}, muted:false, reduced:false, torch:false, crouch:false,
@@ -179,7 +180,7 @@ export function restore(raw) {
     const defaults=newWatch(s.seed);
     s.detail??="auto";
     if(!["auto","full","quick"].includes(s.detail))return null;
-    for(const [k,v] of Object.entries(initialPlate))s[k]??=v;
+    for(const [k,v] of Object.entries({...initialPlate,...blankTest}))s[k]??=v;
     s.edition??=1;
     if(![1,2,3].includes(s.edition))return null;
     s.plot??=-1;
@@ -226,7 +227,8 @@ export function restore(raw) {
       const remaining=[...s.mix];
       for(const i of s.drops)if(![0,1,2].includes(i)||--remaining[i]<0)return null;
     }
-    if(!validPlate(makeCase(s.seed,s.edition).privatePlate,s))return null;
+    const c=makeCase(s.seed,s.edition);
+    if(!validPlate(c.privatePlate,s)||!validTest(c,s))return null;
     return s;
   }catch{return null;}
 }
