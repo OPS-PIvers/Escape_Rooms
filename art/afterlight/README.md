@@ -37,6 +37,28 @@ your beam, but the station locks the storm exit until a signal goes out.
 * Optional master tape → compare three photometer passes on the seven witness tubes against the slip on the locker. Use the matching tube numbers, retrieve the reel and play it at the receiver bench. The recording can accompany a signed finding.
 * Walk through the released outer door. Nothing ends on a keypad.
 
+## People and the traffic you hear
+
+Nell is aboard Moth with the two keepers being taken off the tower, old Angus
+and seventeen-year-old Ewan. Iona Hall is the third keeper, still ashore in the
+tower with her foot on the shutter. Director Vale wants the failure written
+off as weather so the automation trial survives.
+
+Four messages arrive while you work, each the first time you put an instrument
+away after its trigger, and all are kept in the field book's radio and wire log.
+
+* Projection opens and a caller is latched: Nell (or Iona) checks in from the
+  storm and names the keepers.
+* The film is developed: Vale's teleprinter message at the public wire tells
+  you to report weather and leans on Nell's fitter's ticket.
+* Moth is sighted: the caller notices the telescope at the window.
+* Nell only, after Vale's wire: she asks you to write it down true, even if
+  it's her.
+
+The ending notes whether Vale's wire went into the record, stayed in your
+pocket or was ignored. A teacher lesson that runs out of time sends the
+harbour launch on its own bell (endings 1 or 8).
+
 ## Consequences (spoilers)
 
 | Signal | Report | Outcome |

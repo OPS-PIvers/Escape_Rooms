@@ -4,25 +4,32 @@ import {createRequire} from "node:module";
 import assert from "node:assert/strict";
 import {mkdirSync,existsSync} from "node:fs";
 import {newWatch,boardAnswer,makeCase,reply,key,letters,ending,safeBerth} from "./assets/js/afterlight/case.js";
+import {readLesson,lessonKey} from "./assets/js/archiveQuiz.js";
+// AFTERLIGHT_TEST=lesson walks the desktop route with a Layered teacher
+// lesson: every check card is answered, one of them wrongly first.
+const lessonData={config:{mode:"layered",minutes:60,title:"Optics review"},questions:Array.from({length:12},(_,i)=>({t:"Light",q:"Question "+(i+1)+": which is right?",o:["Right "+(i+1),"Wrong A","Wrong B","Wrong C"],c:0}))};
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=process.env.AFTERLIGHT_URL||"http://127.0.0.1:3000/science_lab.html";
 const output=process.env.AFTERLIGHT_SHOTS;
 if(output)mkdirSync(output,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(existsSync("/usr/bin/chromium")?"/usr/bin/chromium":undefined),args:["--enable-unsafe-swiftshader"]});
-async function play(touch,seed){
+async function play(touch,seed,withLesson=false){
+  const store=withLesson?lessonKey(readLesson(lessonData),"afterlight-lesson-"):key;
+  const page=withLesson?url+"?data="+encodeURIComponent(Buffer.from(JSON.stringify(lessonData)).toString("base64")):url;
+  let cardsAnswered=0,wrongGiven=false;
   const path=process.env.AFTERLIGHT_ROUTE||(touch?"berth":"master");
   const request=path==="berth"?"berth":path==="witness"?"witness":null;
   const tow=path==="berth"||path==="tow";
   const viewport=touch?{width:390,height:844}:{width:960,height:614};
   const p=await browser.newPage({viewport,reducedMotion:"reduce",isMobile:touch,hasTouch:touch});
   p.setDefaultTimeout(15000);
-  const prefix=touch?"touch":"desktop";
+  const prefix=withLesson?"lesson":touch?"touch":"desktop";
   const errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   p.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,250))});
   const cdp=touch?await p.context().newCDPSession(p):null;
   const tick=n=>p.clock.fastForward(Math.max(1,Math.round(n)));
-  const state=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  const state=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),store);
   const log=t=>console.log(prefix,t);
   const shot=async name=>{
     if(!output)return;
@@ -35,7 +42,31 @@ async function play(touch,seed){
     await tick(28);
   };
   const close=()=>btn("close");
+  // Answer any check cards in the way: wait for the answers, then set the
+  // dial to the figure beside the right one. The first card is missed once.
+  async function cards(){
+    while(await p.locator("dialog[open] .dial").count()){
+      await tick(3100);
+      const figures=await p.locator(".check-a li").evaluateAll(items=>items.map(li=>[li.querySelector("b").textContent,li.querySelector("span").textContent]));
+      assert.equal(figures.length,4,"card answers shown");
+      if(!cardsAnswered)await shot("card");
+      const right=figures.find(([,text])=>text.startsWith("Right"))[0];
+      if(!wrongGiven){
+        wrongGiven=true;
+        const wrong=figures.find(([,text])=>!text.startsWith("Right"))[0];
+        await hit(p.locator(`dialog [data-act="figure:${wrong}"]`));await tick(60);
+        assert.match(await p.locator("#feedback").textContent(),/closer to the reef/);
+        // A rushed guess locks the dial for ten seconds.
+        await tick(10500);
+        continue;
+      }
+      await hit(p.locator(`dialog [data-act="figure:${right}"]`));
+      cardsAnswered++;
+      await tick(950);
+    }
+  }
   async function panel(title){
+    if(withLesson)await cards();
     assert.equal(await p.locator("dialog").evaluate(el=>el.open),true,"Expected "+title);
     assert.equal(await p.locator("#title").textContent(),title);
     assert.ok(await p.locator("#sheet").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"overflow "+title);
@@ -105,8 +136,8 @@ async function play(touch,seed){
     const epoch=new Date("2026-01-01T00:00:00Z");
     await p.clock.install({time:epoch});
     await p.clock.pauseAt(new Date(+epoch+1000));
-    await p.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s))},[key,{...newWatch(seed),reduced:true}]);
-    await p.goto(url);await hit(p.locator("#start"));await tick(53);
+    await p.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s))},[store,{...newWatch(seed),reduced:true}]);
+    await p.goto(page);await hit(p.locator("#start"));await tick(53);
     const c=makeCase(seed);
     await shot("intro");await use();await panel("For Kit Ross");await close();
     await walk(.09,1.16);
@@ -212,13 +243,26 @@ async function play(touch,seed){
       await btn("sector:"+c.sector);
       for(const n of reply(c))await btn(n==="1"?"long":"short");
       await btn("arm");await panel("Send the beam?");await btn("send:beam");
+      if(withLesson){
+        assert.equal(await p.locator("#title").textContent(),"Final transmission");
+        await cards();
+      }
     }
     await panel("Three accounted for");await close();
     await walk(0,8.53);await tick(205);await shot("outside");
     await inspect(0,1.079,9.87,"Take the watch");
     await btn("finish");assert.ok((await state()).ended);
     assert.equal(ending(c,await state()),{master:6,witness:8,berth:7,tow:0}[path]);
-    await shot("end");await hit(p.locator('dialog [data-act="new"]'));
+    await shot("end");
+    if(withLesson){
+      assert.equal(await p.locator(".lesson-report").count(),1,"lesson report on the ending");
+      const q=(await state()).quiz;
+      assert.ok(cardsAnswered>=7,"cards answered: "+cardsAnswered);
+      assert.equal(q.missed.filter(m=>!q.results[m.q]?.right).length,0,"missed cards put right");
+      assert.ok((await state()).limit<3600,"a wrong answer brought the reef closer");
+      log(cardsAnswered+" check cards answered");
+    }
+    await hit(p.locator('dialog [data-act="new"]'));
     await p.waitForSelector("#start:enabled");
     assert.notEqual((await state()).seed,seed);
     assert.deepEqual(errors,[]);
@@ -229,6 +273,8 @@ async function play(touch,seed){
   }finally{await p.close()}
 }
 try{
-  if(process.env.AFTERLIGHT_TEST!=="touch")await play(false,Number(process.env.AFTERLIGHT_SEED||1));
-  if(process.env.AFTERLIGHT_TEST!=="desktop")await play(true,Number(process.env.AFTERLIGHT_SEED||2));
+  const only=process.env.AFTERLIGHT_TEST;
+  if(!only||only==="desktop")await play(false,Number(process.env.AFTERLIGHT_SEED||1));
+  if(!only||only==="touch")await play(true,Number(process.env.AFTERLIGHT_SEED||2));
+  if(!only||only==="lesson")await play(false,Number(process.env.AFTERLIGHT_SEED||3),true);
 }finally{await browser.close()}

@@ -77,11 +77,13 @@ class Lesson(Rules):
     zoned = {"building", "nook", "cellar", "attic"}
 
     def casts_shadow(self, name):
-        # Lids, the map sheet and the swinging pieces move during play.
-        return not (name.startswith("lid-") or name in {"map", "globe-top", "trunk-lid", "teacher-drawer", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose"})
+        # Lids, the map sheet and the swinging pieces move during play. The
+        # pendants' opal globes enclose their bulbs, so they must not shade
+        # their own light (it broke the ceiling into faceted shadows).
+        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose"})
 
     def density(self, name):
-        return 52 if name in {"building", "nook", "cellar", "attic"} else 61
+        return 52 if name in {"building", "nook", "cellar", "attic"} else 56
 
 
 RULES = Lesson()

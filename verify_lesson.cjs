@@ -125,6 +125,13 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await use("bench");
   assert.ok(await ev(() => !!document.querySelector("svg.staff")), "the bench holds the sheet music");
   await close();
+  // The trapdoor is hidden under the RETURNS cart: roll it aside first.
+  await use("padlock");
+  assert.ok(await ev(() => /RETURNS cart/.test(document.querySelector("#dialog h2, dialog h2, .modal h2")?.textContent || document.body.innerText)), "the cart stands over the trapdoor");
+  await page.click("text=Roll it aside");
+  assert.ok((await state()).cartMoved, "the empty cart rolls aside");
+  await close();
+  await page.waitForFunction(() => window.lesson.room.pose.cart === 1);
   await use("padlock");
   await page.click("text=Pull the shackle");
   assert.ok(!(await state()).trapOpen, "the padlock stays shut on the wrong letters");
@@ -168,9 +175,23 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await use("hatch");
   assert.ok(!(await state()).hatchOpen, "the hatch needs the pole");
   await close();
+  // The window pole is the school flag's staff: untie the flag, carry it.
+  assert.ok(await ev(() => !document.querySelector("#setdown") || document.querySelector("#setdown").hidden), "hands empty at first");
+  await use("flag");
+  await page.click("text=Untie the flag");
+  await page.click("text=Take the pole");
+  assert.strictEqual((await state()).pole, "held", "the pole is in your hands, not your bag");
+  assert.ok(!(await state()).items.includes("pole"), "nothing added to the bag");
+  await page.waitForTimeout(200);
+  assert.ok(await ev(() => !document.querySelector("#setdown").hidden), "a Set down button while holding it");
+  // Set it down and pick it up again.
+  await page.keyboard.press("KeyG");
+  assert.strictEqual(typeof (await state()).pole, "object", "G sets the pole down");
   await use("pole");
+  assert.strictEqual((await state()).pole, "held", "picked up again");
   await use("hatch");
   assert.ok((await state()).hatchOpen, "the pole opens the hatch");
+  assert.strictEqual(typeof (await state()).pole, "object", "the pole is laid aside under the hatch");
   await page.waitForFunction(() => window.lesson.room.pose.hatch === 1);
   await ev(() => window.lesson.room.teleport(3.025, 2.3, 0, 0, 0));
   await page.waitForTimeout(300);

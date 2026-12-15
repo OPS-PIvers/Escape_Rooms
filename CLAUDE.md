@@ -10,6 +10,7 @@ There are two generations of rooms:
 
 - **Night Shift** (`archive.html`, `assets/js/archive*.js`, `art/night_shift/`): the current quality bar. It's a Blender-Python set with baked lighting, exported to a binary and drawn with a custom shader, plus live Three.js props.
 - **The Last Lesson** (`lesson.html`, `assets/js/lesson/`, `art/last_lesson/`): the classroom room (with its library nook, boiler room and attic), built the same way as Night Shift. Teachers add their own questions in `builder.html?room=lesson.html` (the same lesson format as Night Shift; cards on the six locks, the capsule and about half the ordinary things) and can download it as one offline file (`archivePack.js::packLesson`, about 14 MB). Its checks are `node verify_lesson_logic.mjs`, `node verify_lesson.cjs` and `node verify_lesson_builder.cjs` (the last two with `node server.js` running).
+- **Afterlight** (`science_lab.html`, `assets/js/afterlight/`, `art/afterlight/`): the optics laboratory, built the same way. It takes the same teacher lessons in `builder.html?room=science_lab.html` (station check cards on six instruments; `assets/js/afterlight/lesson.js`) and packs to one offline file (`archivePack.js::packAfterlight`, about 13 MB). Its checks are `node verify_afterlight_logic.mjs`, `node verify_afterlight_mesh.mjs`, `node verify_afterlight.mjs` and `node verify_afterlight_builder.cjs <url>` (the last two with a server running).
 - **The Ghost Print Job** (`media.html`, `assets/js/media/`, `art/media_center/`): a high school media center during 4th period, built the same way, with the same teacher question cards (as research cards) in `builder.html?room=media.html` and an offline file (`archivePack.js::packMedia`, about 19 MB). It has its own reflection probe and room lighting (see `art/media_center/README.md`). Its checks are `node verify_media_logic.mjs`, `node verify_media.cjs` and `node verify_media_builder.cjs` (the last two with `node server.js` running).
 - **Office, classic classroom and science lab**: the older `RoomEngine` + `prefabs.js` system described below.
 
@@ -20,6 +21,8 @@ For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It in
   - `art/kit/` holds the Blender modelling tools, materials, exporter and light baker.
   - `assets/js/kit/craft.js` holds the canvas and geometry helpers for live props.
   - `assets/js/archiveModel.js::loadSet` loads any room's `.bin`.
+  - `art/kit/overlaps.py --room art/<room>` lists objects from different pieces that pass through each other (exit 1 if any). Run it after moving furniture.
+  - Each room needs its own reflection probe: `art/last_lesson/env.py` renders the classroom's six faces into `assets/lesson/env/` (pass `probe:` to `loadSet`). Re-run it after big model changes.
 - **New prop:** build it at the origin, add it to the room's `catalog.py`, re-run `art/kit/contact_sheet.py` and add a row to the catalog.
 - **Checks:** `node verify_starter.cjs` (with `node server.js` running) loads the starter room and its offline file. For Night Shift, run the `verify_archive*` scripts.
 - **Changing Night Shift's set:** the re-export must stay byte-identical to `assets/archive/office.bin` unless you mean to change the set.

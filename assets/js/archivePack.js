@@ -38,6 +38,7 @@ export const lessonAssets = [
     "assets/lesson/" + name + ".webp",
     "image/webp",
   ]),
+  ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
   ...sharedAssets,
 ];
 // The Ghost Print Job: its set, atlas, window view and its own reflection
@@ -48,6 +49,18 @@ export const mediaAssets = [
   ["assets/media/west.webp", "image/webp"],
   ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
   ...sharedAssets.filter(([path]) => !path.includes("/env/")),
+];
+// Afterlight: its set, the view of the Sound, both sets of reflection probes
+// and the shared atlas and wood detail. It doesn't use the Thames or dawn.
+export const afterlightAssets = [
+  ["assets/afterlight/station.bin", "application/octet-stream"],
+  ["assets/afterlight/sound.webp", "image/webp"],
+  ["assets/archive/materials.webp", "image/webp"],
+  ["assets/archive/wood_detail.webp", "image/webp"],
+  ...["ceiling", "desk", "exit", "floor", "records", "safe"].flatMap((name) => [
+    ["assets/afterlight/env/" + name + ".webp", "image/webp"],
+    ["assets/afterlight/env/relay-" + name + ".webp", "image/webp"],
+  ]),
 ];
 const types = { woff2: "font/woff2", webp: "image/webp", png: "image/png", jpg: "image/jpeg" };
 // Relative module specifiers only. Bare names and URLs are left alone.
@@ -92,6 +105,21 @@ export function packMedia({ base, lesson, progress = () => {} }) {
     licenses,
     data: lesson,
     prefix: "media-center/",
+    progress,
+  });
+}
+
+// Afterlight with a teacher's questions inside, or the story alone.
+export function packAfterlight({ base, lesson, progress = () => {} }) {
+  return packRoom({
+    base,
+    page: "science_lab.html",
+    entry: "assets/js/afterlight/main.js",
+    css: "assets/css/afterlight.css",
+    assets: afterlightAssets,
+    licenses,
+    data: lesson,
+    prefix: "afterlight/",
     progress,
   });
 }

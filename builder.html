@@ -45,7 +45,7 @@
             <option value="trail">Trail / Chain Reaction (Clues lead to the next object in order)</option>
         </select>
         <small id="modeHelp" style="color: #666;">Classic is best for the Office. Door Code is good for the Classroom.</small>
-        <!-- Baked rooms only (Night Shift, The Last Lesson, The Ghost Print Job) -->
+        <!-- Baked rooms only (Night Shift, The Last Lesson, The Ghost Print Job, Afterlight) -->
         <div id="archiveSettings" class="hidden" style="margin-top: 15px;">
             <label for="lessonTitle">Lesson title (optional, shown on the start screen)</label>
             <input type="text" id="lessonTitle" maxlength="80" placeholder="e.g., Unit 3 review">
@@ -268,7 +268,7 @@
         // Determine which room we are building for (default: office.html)
         const urlParams = new URLSearchParams(window.location.search);
         const room = urlParams.get('room') || 'office.html';
-        const targetRoomFile = room === 'science_lab.html' ? 'classic_lab.html' : room;
+        const targetRoomFile = room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
         // The baked 3D rooms share one lesson format: questions on cards at
@@ -296,6 +296,16 @@
                 pack: 'packMedia',
                 file: 'The Ghost Print Job file holds the whole 3D media center, so it is about 19 MB and takes a few seconds to build.',
             },
+            'science_lab.html': {
+                name: 'Afterlight',
+                cards: 'station check cards',
+                places: 'six instruments',
+                end: 'before the final signal can be sent',
+                sooner: 'Moth drift closer to the reef',
+                clock: 'Time before Moth reaches the reef',
+                pack: 'packAfterlight',
+                file: 'The Afterlight file holds the whole 3D laboratory, so it is about 13 MB and takes a few seconds to build.',
+            },
         };
         const baked = bakedRooms[targetRoomFile];
         const isArchive = !!baked;
@@ -306,7 +316,7 @@
         let questions = [];
         let editingIndex = -1;
 
-        // --- BAKED ROOMS (Night Shift, The Last Lesson, The Ghost Print Job) ---
+        // --- BAKED ROOMS (Night Shift, The Last Lesson, The Ghost Print Job, Afterlight) ---
         // Six locks carry a question each. A wrong answer swaps in a fresh
         // question, so the pool should be about twice the number of locks.
         const archiveLocks = 6;
@@ -315,11 +325,11 @@
             const select = document.getElementById('modeSelect');
             select.innerHTML = `
                 <option value="layered">Layered (recommended): solve each lock's puzzle and answer a question on it</option>
-                <option value="quick">Quick: answering the question opens each lock. Story and searching stay</option>
+                <option value="quick">Quick: answering the question ${baked.places ? 'does the work at each instrument' : 'opens each lock'}. Story and searching stay</option>
                 <option value="story">Story only: no questions, just the mystery</option>`;
-            document.getElementById('modeHelp').textContent = `Questions appear on ${baked.cards} at six locks and on other objects in the room. A wrong answer brings ${baked.deadline || 'dawn'} closer and swaps in another question. Missed questions come back later and must be answered ${baked.end}.`;
+            document.getElementById('modeHelp').textContent = `Questions appear on ${baked.cards} at ${baked.places || 'six locks'} and on other objects in the room. A wrong answer ${baked.sooner ? 'makes ' + baked.sooner : 'brings ' + (baked.deadline || 'dawn') + ' closer'} and swaps in another question. Missed questions come back later and must be answered ${baked.end}.`;
             document.getElementById('archiveSettings').classList.remove('hidden');
-            document.getElementById('minutesLabel').textContent = 'Time until ' + (baked.deadline || 'dawn');
+            document.getElementById('minutesLabel').textContent = baked.clock || 'Time until ' + (baked.deadline || 'dawn');
             document.getElementById('modeLabel').textContent = "How the questions fit in";
             const minutes = document.getElementById('minutesSelect');
             minutes.value = "60";
@@ -354,7 +364,7 @@
                 note.classList.add('warn');
                 note.textContent = `${n} questions. This works, but with fewer than ${recommendedQuestions} the same questions will come round again after wrong answers. Add ${recommendedQuestions - n} more for a fresh question every time.`;
             } else {
-                note.textContent = `${n} questions. Enough for all ${archiveLocks} locks with fresh questions after wrong answers. Each player gets them in a different order.`;
+                note.textContent = `${n} questions. Enough for all ${archiveLocks} ${baked.places ? 'instruments' : 'locks'} with fresh questions after wrong answers. Each player gets them in a different order.`;
             }
         }
 

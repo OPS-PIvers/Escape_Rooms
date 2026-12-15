@@ -14,3 +14,15 @@ UV = {
     "photo": (0.752, 0.752, 0.998, 0.998),
     "spines": (0.002, 0.002, 0.498, 0.498),
 }
+
+# Notices pinned to the bulletin board, in the board picture's pixels
+# (1000 x 1000, y down): x, y, width, height, tilt in degrees. paint.py draws
+# them flat; the stage lifts each one off the cork at its tilt.
+CARDS = [
+    (40, 40, 460, 300, -2),
+    (530, 50, 440, 260, 3),
+    (60, 380, 420, 280, 2),
+    (510, 350, 470, 320, -3),
+    (170, 700, 360, 260, 4),
+    (560, 710, 400, 250, -2),
+]

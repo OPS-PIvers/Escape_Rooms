@@ -25,6 +25,7 @@ h1,h2,h3,p{margin:0}
 h1{font:normal clamp(4rem,8.2vw,9rem)/1.05 Letter,Georgia,serif;letter-spacing:-.057em;margin:6px 0 24px}
 #cover p{font:normal clamp(1.3rem,1.8vw,1.72rem)/1.32 Letter,Georgia,serif;max-width:430px}
 #cover .small{margin:17px 0 29px;color:#c4d6d5;font:1rem/1.55 system-ui,sans-serif;max-width:400px}
+#start:disabled{opacity:.8;background:linear-gradient(#211b13,#211b13) left bottom/var(--done,0%) 4px no-repeat,var(--gold);transition:background-size .2s}
 #cover button{padding:.83rem 1.52rem;margin:0 .6rem .65rem 0;font-size:1rem}
 #storage{max-width:395px;color:var(--gold);font-size:.87rem}
 #cover a{display:inline-block;margin-top:clamp(20px,6vh,80px);font-size:.85rem}
@@ -66,6 +67,9 @@ h3{font-size:1rem;color:var(--foam);margin-top:18px}
 #body{display:grid;gap:14px;min-width:0;font-size:.96rem}
 #body>*{min-width:0}
 footer{border-top:1px solid var(--edge);padding-block:12px;flex-wrap:wrap;background:#07151777}
+#sheet.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 46px),#0003);mask-image:linear-gradient(#000 calc(100% - 46px),#0003)}
+.screen .slot{font-style:normal;opacity:.32}
+.pulse .gap{font-style:normal;font-size:.8em;color:#e8b26b;opacity:.75}
 #feedback{padding:11px var(--pad);background:#274340;font-size:.9rem;color:#fcf2d8;border-top:1px solid #7bcaba5c;flex-shrink:0}
 #feedback.bad{color:#ffdbb4;background:#552c22}
 .controls,.row{flex-wrap:wrap}
@@ -162,3 +166,21 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .survey .plot:hover,.survey .plot:focus-visible{box-shadow:inset 0 0 0 3px #a34b27;outline:none;background:#edbc562c}
 .plot-note{color:#8a3924;font-weight:bold}
 .negative{margin:12px auto;max-width:415px}
+
+/* Teacher lessons: station check cards */
+.lesson-note{margin:-8px 0 18px;padding:10px 14px;border-left:3px solid var(--gold);background:#0b1d21b8;font:.92rem/1.5 system-ui,sans-serif;max-width:400px}
+.check .check-q{font:1.12rem/1.42 Letter,Georgia,serif;margin:.3em 0 .6em}
+.check .check-wait{font-style:italic;opacity:.75}
+.check-a{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.check-a li{display:flex;gap:11px;align-items:baseline}
+.check-a b{flex:none;display:inline-grid;place-items:center;width:1.7em;height:1.7em;border:2px solid currentColor;border-radius:50%;font:bold .92rem var(--mono)}
+.check-a li.struck span{text-decoration:line-through;opacity:.45}
+.check-a li.struck b{opacity:.35}
+.dial{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:6px 0 12px}
+.dial button{padding:.6rem 0;font:bold 1.05rem var(--mono)}
+@media(max-width:520px){.dial{grid-template-columns:repeat(5,1fr)}}
+#watch.urgent{color:#ffb38a;border-color:#ff8a5a}
+.lesson-report{margin-top:16px}
+.lesson-report ol{padding-left:1.2em;display:grid;gap:8px}
+.lesson-report li span{display:block;font-size:.86rem;opacity:.75}
+.paper .wire{font:bold .9rem/1.55 var(--mono);letter-spacing:.02em}
