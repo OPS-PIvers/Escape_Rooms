@@ -26,6 +26,9 @@ for node in studio.atlas.node_tree.nodes:
         node.image = studio.data.images.load(str(HERE / "materials.png"), check_existing=True)
 
 MOVING = {"door-a", "door-office", "door-b", "door-l", "door-r", "staff-door", "cart-door-l", "cart-door-r", "cart-lock", "drawer", "tray"} | {f"range-{i}" for i in range(6)}
+# The office pedestals' drawers and the hutch's flipper doors.
+OFFICE_DRAWERS = {f"office-drawer-{k}" for k in range(6)}
+MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
     MOVING
     | {
@@ -64,6 +67,17 @@ class Media(Rules):
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
         return name not in MOVING and name != "lights"
+
+    def probes(self, name, points):
+        # Light each office drawer where it slides out to, not shut in
+        # its pedestal. The office was modelled a quarter turn round
+        # (shared.py): the peninsula's drawers (0-2) open west in the
+        # turned frame, which is world -x; the leg's open toward +x.
+        if name in OFFICE_DRAWERS:
+            from office import PULL
+
+            points[:, 0] += -PULL if int(name[-1]) < 3 else PULL
+        return points
 
     def density(self, name):
         return 37 if name in {"building"} else 64

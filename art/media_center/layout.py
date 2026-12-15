@@ -15,12 +15,12 @@ UV = {
 }
 # Pictures in the upper-right quadrant, a 4 x 3 grid of 512 x 683 px cells:
 # the five framed book posters, the photo-wall sheet, then the staff
-# office's two painted Don Quixote boards, its bell schedule, its monitor
-# picture and (two cells wide) the signed banner on its back wall. A
+# office's two painted Don Quixote boards, its bell schedule, a spare cell
+# and (two cells wide) the signed banner on its back wall. A
 # picture is drawn at its own aspect and squeezed into its cell; the mesh
 # it's mapped to stretches it back.
 POSTERS = ["lighthouse", "winter", "moons", "field", "signal"]
-CELLS = POSTERS + ["prints", "quixote-blue", "quixote-cream", "schedule", "office-screen"]
+CELLS = POSTERS + ["prints", "quixote-blue", "quixote-cream", "schedule"]
 for i, key in enumerate(CELLS):
     col, row = i % 4, i // 4
     UV[key] = (0.5 + col / 8 + 0.001, 1 - (row + 1) / 6 + 0.001, 0.5 + (col + 1) / 8 - 0.001, 1 - row / 6 - 0.001)

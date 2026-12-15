@@ -596,24 +596,6 @@ def schedule(w=300, h=400):
     return grain(img, 0.02, 44)
 
 
-def office_screen(w=480, h=270):
-    """The office monitor: a browser with this very escape room open in it."""
-    img = canvas(w, h, (32, 33, 36))
-    d = Pen(img)
-    d.rectangle([0, 0, w, 22], fill=(53, 54, 58))
-    d.rectangle([10, 4, 140, 22], fill=(32, 33, 36))
-    d.text((18, 7), "The Ghost Print Job", font=font("Sans-Regular", 10), fill=(220, 220, 220))
-    d.rectangle([60, 28, w - 20, 44], fill=(53, 54, 58))
-    d.text((70, 31), "media.html", font=font("Sans-Regular", 10), fill=(200, 200, 200))
-    try:
-        shot = Image.open(ROOT / "assets/media/cover.webp").convert("RGB")
-        sw, sh = round(w * K), round((h - 50) * K)
-        img.paste(shot.resize((sw, sh), Image.LANCZOS), (0, round(50 * K)))
-    except OSError:
-        d.rectangle([0, 50, w, h], fill=(220, 226, 232))
-    return img
-
-
 def banner(w=600, h=400):
     """A fabric banner a class signed for their teacher: paper flags strung
     across the top, a big thank-you and a crowd of signatures. Invented
@@ -678,7 +660,6 @@ def main():
     put(UV["quixote-blue"], quixote_blue())
     put(UV["quixote-cream"], quixote_cream())
     put(UV["schedule"], schedule())
-    put(UV["office-screen"], office_screen())
     put(UV["banner"], banner())
     put(UV["whiteboard"], whiteboard())
     put(UV["bulletin"], bulletin())

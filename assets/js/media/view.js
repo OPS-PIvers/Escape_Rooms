@@ -58,8 +58,12 @@ function mount(scene, parts) {
     office: pivot("door-office", 5.13, 0, -6.03),
     cartL: pivot("cart-door-l", 6.33, 0.58, 1.314),
     cartR: pivot("cart-door-r", 5.37, 0.58, 1.314),
+    // The office hutch's flipper doors hinge along their top front edge
+    // (art/media_center/office.py HINGE).
+    hutch: [7.57, 8.71].map((y, k) => pivot("office-hutch-" + k, 6.085, 1.945, -y)),
   };
-  const pose = { doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0] };
+  const hutchAt = pivots.hutch.map((p) => p.position.x);
+  const pose = { doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0], drawers: [0, 0, 0, 0, 0, 0], hutch: [0, 0] };
   const timing = { doorA: 0.9, office: 0.8, cart: 0.7, drawer: 0.35 };
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
@@ -80,6 +84,23 @@ function mount(scene, parts) {
       parts["range-" + i].position.x = v;
     }
     pose.aisle = s.aisle;
+    // The office's six pedestal drawers and two hutch doors.
+    const spans = { drawers: 0.35, hutch: 1.1 };
+    for (const key in spans) {
+      pose[key].forEach((was, i) => {
+        const v = advance(was, s.office?.[key]?.[i], step / spans[key]);
+        moving ||= v !== was;
+        pose[key][i] = v;
+      });
+    }
+    // A drawer slides 0.28 m (office.py PULL): the peninsula's three
+    // toward the plan's -x, the leg's three toward +x.
+    pose.drawers.forEach((v, i) => (parts["office-drawer-" + i].position.x = (i < 3 ? -0.28 : 0.28) * ease(v)));
+    // A flipper door swings up to level, then slides back into its bin.
+    pose.hutch.forEach((v, i) => {
+      pivots.hutch[i].rotation.z = (-Math.PI / 2) * ease(clamp(v / 0.6, 0, 1));
+      pivots.hutch[i].position.x = hutchAt[i] + 0.3 * ease(clamp((v - 0.6) / 0.4, 0, 1));
+    });
     pivots.doorA.rotation.y = 1.3 * ease(pose.doorA);
     // The office door swings in, the other way from door A.
     pivots.office.rotation.y = -1.5 * ease(pose.office);

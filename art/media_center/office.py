@@ -78,14 +78,69 @@ def post(x, y):
     cyl(x, y, 0.006, 0.045, 0.012, silver)
 
 
-def pedestal(x, y, rot):
+DRAWERS = ((0.6, 0.15), (0.44, 0.15), (0.18, 0.33))  # (centre z, height)
+PULL = 0.28  # how far a drawer slides out (assets/js/media/view.js)
+manila = material("Manila folder", "e3cf9a", 0.75)
+folder_green = material("Hanging folder", "3f6b45", 0.6)
+cork = material("Eraser pink", "e59aa0", 0.7)
+
+
+def drawer_things(k, h):
+    """What is in each drawer, in the drawer's own frame (front at -Y)."""
+    if k % 3 == 2:
+        # File drawer: green hanging folders on rails, manila tabs up.
+        for j in range(9):
+            y = -0.21 + j * 0.045
+            box(0, y, h / 2 - 0.05 + 0.02, 0.3, 0.004, h - 0.1, folder_green, 0.001)
+            box(-0.09 + 0.09 * (j % 3), y + 0.006, h - 0.07, 0.07, 0.003, 0.03, manila, 0.001)
+            box(0.02 * ((j * 7) % 3 - 1), y + 0.012, h / 2 - 0.08, 0.28, 0.003, h - 0.18, manila, 0.001)
+        return
+    if k % 3 == 0:
+        # Top drawer: a divided tray of pens, clips and sticky pads.
+        box(0, -0.12, 0.022, 0.3, 0.2, 0.012, black_plastic, 0.003)
+        for j in range(3):
+            box(-0.1 + j * 0.1, -0.12, 0.034, 0.006, 0.19, 0.03, black_plastic, 0.002)
+        for j, col in enumerate(("1f3f8a", "c23b31", "111111", "1f3f8a")):
+            cyl(-0.12 + j * 0.012, -0.12, 0.036, 0.005, 0.14, material(f"Pen {col}", col, 0.4), rot=(pi / 2, 0, 0.05 * j))
+        for j, col in enumerate(("f7e46a", "f29ab8", "8fd6ef")):
+            box(0.0 + 0.004 * j, -0.17 + 0.05 * j, 0.034 + 0.008 * j, 0.076, 0.076, 0.008, material(f"Sticky pad {col}", col, 0.7), 0.001)
+        box(0.12, -0.15, 0.036, 0.05, 0.03, 0.02, cork, 0.004)
+        for j in range(5):
+            box(0.1 + 0.01 * j, -0.07, 0.03, 0.008, 0.03, 0.003, silver, 0.001)
+        box(0, 0.08, 0.04, 0.05, 0.16, 0.05, black_plastic, 0.01)  # stapler
+        return
+    # Middle drawer: index cards, a box of staples, chargers and a mug.
+    box(-0.08, -0.13, 0.04, 0.13, 0.08, 0.05, paper, 0.002)
+    box(0.07, -0.17, 0.025, 0.08, 0.05, 0.02, material("Staples box", "c8402e", 0.5), 0.002)
+    for j in range(3):
+        tube([(0.02 + 0.03 * j, -0.08, 0.025), (0.1, -0.03 + 0.02 * j, 0.03), (0.0, 0.02, 0.025), (0.11, 0.07, 0.025)], 0.004, black_plastic, bezier=True)
+    cyl(0.08, -0.08, 0.05, 0.04, 0.08, material("Mug white", "f2f1ec", 0.25), rot=(0, 0, 0))
+
+
+def pedestal(x, y, rot, first):
     """Three-drawer pedestal (box, box, file) hung under the top, fronts
-    to local -Y."""
+    to local -Y. The carcass is open at the front; each drawer is its own
+    piece, `office-drawer-<n>`, and slides out PULL along local -Y."""
     with group((x, y, 0), rot=(0, 0, rot)):
-        box(0, 0, 0.36, 0.4, 0.55, 0.66, laminate_grey, 0.004)
-        for z, h in ((0.6, 0.15), (0.44, 0.15), (0.18, 0.33)):
-            box(0, -0.279, z, 0.39, 0.012, h - 0.008, laminate_grey, 0.003)
-            box(0, -0.29, z + h / 2 - 0.035, 0.16, 0.012, 0.014, alu, 0.003)
+        for sx in (-1, 1):
+            box(sx * 0.19, 0, 0.36, 0.02, 0.55, 0.66, laminate_grey, 0.003)
+        box(0, 0.265, 0.36, 0.36, 0.02, 0.66, laminate_grey, 0.002)
+        box(0, 0, 0.012, 0.36, 0.55, 0.012, laminate_grey, 0.002)
+        box(0, 0, 0.68, 0.36, 0.55, 0.02, laminate_grey, 0.002)
+        box(0, -0.27, 0.015, 0.38, 0.01, 0.03, black_plastic, 0.002)
+        for j, (z, h) in enumerate(DRAWERS):
+            k = first + j
+            b = z - h / 2 + 0.008  # drawer box bottom
+            with item(f"office-drawer-{k}"):
+                box(0, -0.279, z, 0.39, 0.012, h - 0.008, laminate_grey, 0.003)
+                box(0, -0.29, z + h / 2 - 0.035, 0.16, 0.012, 0.014, alu, 0.003)
+                side = h - 0.03
+                for sx in (-1, 1):
+                    box(sx * 0.166, -0.03, b + side / 2, 0.01, 0.48, side, paint, 0.002)
+                box(0, 0.205, b + side / 2, 0.32, 0.01, side, paint, 0.002)
+                box(0, -0.03, b + 0.005, 0.32, 0.48, 0.008, paint, 0.002)
+                with group((0, 0, b + 0.005)):
+                    drawer_things(k, side)
 
 
 def task_chair():
@@ -108,10 +163,32 @@ def task_chair():
 
 
 def monitor(w=0.54, h=0.32):
-    """A slim monitor, screen to -Y, showing the 'office-screen' picture."""
+    """A slim monitor, screen to -Y, its bezel a little deeper at the chin."""
     box(0, 0, 0, w, 0.03, h, black_plastic, 0.006)
-    plane((0, -0.016, 0), w - 0.02, h - 0.02, atlas, UV["office-screen"])
+    # Asleep until someone clicks it: the lit picture is live
+    # (assets/js/media/props.js, officeScreens).
+    box(0, -0.0155, 0.004, w - 0.02, 0.002, h - 0.028, screen_dark, 0)
     box(0, 0.03, 0, 0.1, 0.03, 0.1, black_plastic, 0.006)
+
+
+HINGE = 1.945  # top front edge of the hutch's flipper doors
+
+
+def bin_things(k, yc, w):
+    """Binders, a box of tissues and printer paper on the bin floors."""
+    z = 1.53
+    cols = (("2d4f8f", "f0efe9", "b8322c", "2d4f8f", "3a7a4a", "222222"), ("f0efe9", "e2b93b", "2d4f8f", "6c4a8a"))[k]
+    y = yc - w / 2 + 0.06
+    for j, col in enumerate(cols):
+        t = 0.045 + 0.02 * (j % 2)
+        box(X1 - 0.17, y + t / 2, z + 0.15, 0.28, t, 0.3, material(f"Binder {col}", col, 0.45), 0.006)
+        y += t + 0.004
+    if k == 0:
+        box(X1 - 0.17, yc + w / 2 - 0.16, z + 0.03, 0.22, 0.28, 0.06, paper, 0.002)
+        box(X1 - 0.17, yc + w / 2 - 0.16, z + 0.09, 0.22, 0.28, 0.06, material("Ream wrapper", "e9e4d6", 0.6), 0.002)
+    else:
+        box(X1 - 0.2, yc + w / 2 - 0.2, z + 0.06, 0.24, 0.12, 0.12, material("Tissue box", "8fb6c9", 0.6), 0.006)
+        box(X1 - 0.2, yc + w / 2 - 0.2, z + 0.125, 0.06, 0.04, 0.02, paper, 0.004)
 
 
 def hutch():
@@ -121,13 +198,25 @@ def hutch():
     mid = (y0 + y1) / 2
     w = (y1 - y0) / 2
     # The bins sit high (tops near 2 m) and stand almost half a metre tall.
+    # Each is open at the front behind a flipper door, `office-hutch-<k>`,
+    # that lifts on a hinge along its top edge and slides back in over
+    # the binders (assets/js/media/view.js).
     for k in range(2):
         yc = y0 + w * (k + 0.5)
-        box(X1 - 0.19, yc, 1.74, 0.38, w - 0.01, 0.48, hutch_grey, 0.03)
-        box(X1 - 0.385, yc, 1.76, 0.02, w - 0.04, 0.4, hutch_grey, 0.01)
-        cyl(X1 - 0.397, yc, 1.62, 0.012, 0.01, chrome, rot=(0, pi / 2, 0))
-    with group((X1 - 0.398, y0 + w * 1.5 - 0.1, 1.78), rot=(0, 0, -pi / 2)):
-        plane((0, 0, 0), 0.2, 0.27, atlas, UV["schedule"])
+        x = X1 - 0.19
+        box(x, yc, 1.97, 0.38, w - 0.01, 0.02, hutch_grey, 0.006)
+        box(x, yc, 1.515, 0.38, w - 0.01, 0.03, hutch_grey, 0.006)
+        for sy in (-1, 1):
+            box(x, yc + sy * (w / 2 - 0.014), 1.74, 0.38, 0.018, 0.48, hutch_grey, 0.004)
+        box(X1 - 0.01, yc, 1.74, 0.02, w - 0.03, 0.44, hutch_grey, 0.002)
+        box(X1 - 0.37, yc, 1.545, 0.02, w - 0.03, 0.03, hutch_grey, 0.004)
+        bin_things(k, yc, w)
+        with item(f"office-hutch-{k}"):
+            box(X1 - 0.385, yc, HINGE - 0.19, 0.02, w - 0.06, 0.38, hutch_grey, 0.008)
+            cyl(X1 - 0.397, yc, HINGE - 0.34, 0.012, 0.01, chrome, rot=(0, pi / 2, 0))
+            if k == 1:
+                with group((X1 - 0.398, y0 + w * 1.5 - 0.1, HINGE - 0.17), rot=(0, 0, -pi / 2)):
+                    plane((0, 0, 0), 0.2, 0.27, atlas, UV["schedule"])
     # Tack board and standards.
     box(X1 - 0.012, mid, 1.2, 0.02, y1 - y0, 0.58, tack, 0.004)
     for y in (y0 + 0.02, mid, y1 - 0.02):
@@ -208,8 +297,10 @@ def desk():
         post(PEN[0] + 0.05, PEN[3] - 0.05)
         post(LEG[0] + 0.05, LEG[2] + 0.05)
         post(RUN[0] + 0.05, RUN[2] + 0.05)
-        pedestal(PEN[0] + 0.3, (PEN[2] + PEN[3]) / 2, pi / 2)
-        pedestal(LEG[0] + 0.3, (LEG[2] + LEG[3]) / 2, pi / 2)
+        # Fronts into the U: the peninsula's to the back wall, the leg's
+        # toward the window.
+        pedestal(PEN[0] + 0.3, PEN[3] - 0.3, pi, 0)
+        pedestal(LEG[0] + 0.55, LEG[2] + 0.3, 0, 3)
         # Modesty panels under the run and the leg, against the walls.
         box(X1 - 0.03, (RUN[2] + YB) / 2, 0.42, 0.02, YB - RUN[2] - 0.1, 0.5, laminate_grey, 0.002)
         box((LEG[0] + LEG[1]) / 2, YB - 0.03, 0.42, LEG[1] - LEG[0], 0.02, 0.5, laminate_grey, 0.002)
