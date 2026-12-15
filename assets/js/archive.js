@@ -814,20 +814,25 @@ function present(id) {
     };
   }
 }
+// One picture guide to the controls, shared by the briefing and the
+// Controls page in the journal and pause menu.
+function howto() {
+  const guide = $("#howto").content.firstElementChild.cloneNode(true);
+  if (lesson) {
+    const box = guide.querySelector(".howto-lesson");
+    box.hidden = false;
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/><circle cx="16" cy="17" r="2.2"/></svg><p><b>Your teacher’s questions.</b> ' +
+      (lesson.mode === "quick"
+        ? "Ada’s cipher slips guard the locks. Set her ward to the figure beside the right answer to get past."
+        : "Solve each lock, then set Ada’s ward to the figure beside the right answer. You need both.") +
+      " Slips sit on other things too, and not all of them matter. A wrong figure brings dawn closer.</p>";
+  }
+  return guide;
+}
 function controls(back) {
-  show(
-    "How to play",
-    '<p>Search the office and get the crew register out before dawn. The clock in the corner counts down to six, when Hale’s car arrives. Things inside drawers stay hidden until you open them. Clues have no markers.</p><p class="mouse"><b>WASD</b> to walk. Drag to look or use <b>M</b> for mouse look. Click something within reach or aim and press <b>E</b>.</p><p class="mouse">Arrow keys look around: left and right turn, up and down tilt your view. <b>C</b> crouches, <b>F</b> switches the torch, <b>J</b> opens the journal, <b>Z</b> zooms. Hold Shift to move faster.</p><p class="touch">Use the left pad to walk. Swipe elsewhere to look. Tap something nearby or aim and tap the hand. The crouching figure lowers your view.</p><p>Nothing is written down for you. When you read or examine something, choose <b>Add to notebook</b> to keep it. Plenty of what you find is useless, and some of it looks like an answer when it isn’t. The journal also has room for your own workings.</p><p>You get three hints per case. Each one points you at your next step. Spend more on the same step and they get more specific.</p><p>Each case changes where things are and how the clues connect. Off the main trail, the night crew’s dock tallies and evidence against an informant are tucked into, under and behind the furniture. Some only turn up when you crouch. Progress saves on this device.</p>',
-    "journal",
-    "Night Shift",
-  );
-  if (lesson)
-    $("#title").insertAdjacentHTML(
-      "afterend",
-      lesson.mode === "quick"
-        ? "<p><b>Your teacher’s questions.</b> Ada has left a cipher slip on each lock, and on plenty of other things too. Not everything behind a slip matters. Every answer has a figure beside it. Set her ward to the figure of the right answer and the lock opens. A wrong figure brings dawn closer and swaps the slip. The question you missed comes back later. Guessing fast costs more.</p>"
-        : "<p><b>Your teacher’s questions.</b> Each lock also carries one of Ada’s cipher slips. Solve the lock as usual and set her ward to the figure beside the right answer. You need both. She has pinned slips to plenty of other things too, and not everything behind one matters. A wrong figure brings dawn closer and swaps the slip. The question you missed comes back later. Guessing fast costs more.</p>",
-    );
+  show("How to play", "", "howto", "Night Shift");
+  article.append(howto());
   if (back === pause) dialog.classList.add("paused");
   action(back ? "Back" : "Got it", back || dismiss);
 }
@@ -1838,14 +1843,7 @@ function progress(loaded, total) {
         " MB"
       : "Laying out the office…";
 }
-if (lesson) {
-  const box = $("#brief-lesson");
-  box.hidden = false;
-  box.innerHTML =
-    lesson.mode === "quick"
-      ? "<p><b>Your teacher’s questions.</b> Ada has pinned cipher slips around the office. Set her ward to the figure beside the right answer to get past one. A wrong figure brings dawn closer.</p>"
-      : "<p><b>Your teacher’s questions.</b> Ada has pinned cipher slips around the office. Solve each lock as usual and set her ward to the figure beside the right answer. A wrong figure brings dawn closer.</p>";
-}
+brief.querySelector(".howto-slot").replaceWith(howto());
 go.textContent = startLabel;
 go.onclick = startGame;
 $("#brief-close").onclick = () => closeBrief();
