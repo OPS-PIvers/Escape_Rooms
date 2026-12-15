@@ -4,6 +4,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, standard } from "../kit/craft.js";
 import { keepsakes, roman } from "./case.js";
+import { asset } from "../archiveModel.js";
 
 const ink = (ctx, size, family = "Ink") => (ctx.font = size + "px " + family + ", 'Segoe Script', cursive");
 
@@ -202,7 +203,7 @@ export function props(scene, parts, pivots, c0) {
   // --- Snow outside the windows ---------------------------------------
   const loader = new T.TextureLoader();
   const picture = (file) => {
-    const t = loader.load("assets/lesson/" + file);
+    const t = loader.load(asset("assets/lesson/" + file));
     t.colorSpace = T.SRGBColorSpace;
     return t;
   };

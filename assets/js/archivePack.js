@@ -30,6 +30,16 @@ export const roomAssets = [
   ["assets/archive/office.bin", "application/octet-stream"],
   ...sharedAssets,
 ];
+// The Last Lesson: its set, its atlas, the views out of the windows and the
+// pictures its documents show, plus the shared textures.
+export const lessonAssets = [
+  ["assets/lesson/room.bin", "application/octet-stream"],
+  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947"].map((name) => [
+    "assets/lesson/" + name + ".webp",
+    "image/webp",
+  ]),
+  ...sharedAssets,
+];
 const types = { woff2: "font/woff2", webp: "image/webp", png: "image/png", jpg: "image/jpeg" };
 // Relative module specifiers only. Bare names and URLs are left alone.
 const specifiers =
@@ -44,6 +54,21 @@ function dataURL(blob, type) {
       resolve(reader.result.replace(/^data:[^;,]*/, "data:" + type));
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(blob);
+  });
+}
+
+// The Last Lesson with a teacher's questions inside, or the story alone.
+export function packLesson({ base, lesson, progress = () => {} }) {
+  return packRoom({
+    base,
+    page: "lesson.html",
+    entry: "assets/js/lesson/main.js",
+    css: ["assets/css/archive.css", "assets/css/lesson.css"],
+    assets: lessonAssets,
+    licenses,
+    data: lesson,
+    prefix: "last-lesson/",
+    progress,
   });
 }
 
@@ -64,7 +89,8 @@ export function packArchive({ base, lesson, progress = () => {} }) {
 }
 
 // page: the HTML file. entry: its module script. css: an optional linked
-// style sheet, inlined with any fonts or images it refers to. assets:
+// style sheet, or a list of them, inlined with any fonts or images they
+// refer to. assets:
 // [path, type] pairs for the #room-assets map. data: optional
 // window.CUSTOM_GAME_DATA. prefix: the import-map namespace for modules.
 export async function packRoom({
@@ -116,14 +142,19 @@ export async function packRoom({
       "text/javascript",
     );
 
-  // Fonts and images the style sheet refers to go straight into it.
-  let css = sheet ? await get(sheet) : "";
-  const inline = [...new Set(css.match(/\.\.\/[\w./-]+\.(?:woff2|webp|png|jpg)/g) ?? [])];
-  for (const ref of inline) {
-    const file = new URL(ref, new URL(sheet, root));
-    const url = await dataURL(await get(path(file), "blob"), types[ref.split(".").pop()]);
-    css = css.split(ref).join(url);
-    step("Packing " + ref);
+  // Fonts and images each style sheet refers to go straight into it.
+  const sheets = sheet ? [].concat(sheet) : [];
+  let css = "";
+  for (const one of sheets) {
+    let text = await get(one);
+    const inline = [...new Set(text.match(/\.\.\/[\w./-]+\.(?:woff2|webp|png|jpg)/g) ?? [])];
+    for (const ref of inline) {
+      const file = new URL(ref, new URL(one, root));
+      const url = await dataURL(await get(path(file), "blob"), types[ref.split(".").pop()]);
+      text = text.split(ref).join(url);
+      step("Packing " + ref);
+    }
+    css += text + "\n";
   }
 
   const assets = {};
@@ -135,16 +166,18 @@ export async function packRoom({
     await Promise.all(licenses.map(async (file) => file + "\n" + (await get(file))))
   ).join("\n\n");
 
-  const html = await get(page);
+  let html = await get(page);
   const quote = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-  const link = sheet
-    ? new RegExp(`<link\\s+rel="stylesheet"\\s+href="${quote(sheet)}"\\s*\\/?>`)
-    : /\u0000css\u0000/;
+  const links = sheets.map(
+    (one) => new RegExp(`<link\\s+rel="stylesheet"\\s+href="${quote(one)}"\\s*\\/?>`),
+  );
   const script = new RegExp(`<script\\s+type="module"\\s+src="${quote(entry)}"><\\/script>`);
-  if ((sheet && !link.test(html)) || !script.test(html))
+  if (links.some((link) => !link.test(html)) || !script.test(html))
     throw new Error(page + " has changed. The packer needs updating.");
-  const [head, rest] = (sheet ? html.replace(link, () => "\u0000css\u0000") : html).split(script);
-  const [before, after] = sheet ? head.split("\u0000css\u0000") : [head, ""];
+  // All the sheets go where the first one was linked, in the same order.
+  links.forEach((link, i) => (html = html.replace(link, () => (i ? "" : "\u0000css\u0000"))));
+  const [head, rest] = html.split(script);
+  const [before, after] = sheets.length ? head.split("\u0000css\u0000") : [head, ""];
   // Large strings are kept as separate Blob parts.
   const parts = [
     before,
