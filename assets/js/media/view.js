@@ -24,7 +24,9 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #ifdef LOW_POWER
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
   #else
-  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),3.3*rough).rgb;
+  // Painted steel and laminate blur the room to soft tone, not a smudged
+  // mirror; only chrome and screens keep a clear image.
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),1.2+6.*rough).rgb;
   #endif
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   vec2 cell=(floor(at.xz/2.44)+.5)*2.44;
@@ -125,6 +127,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (localStorage.getItem("media-center-quality") === "sharp") mode = "sharp";
   } catch {}
   let slow = 0,
+    fast = 0,
+    settled = false,
     lastSubmit = 0,
     fence,
     small = false,
@@ -170,7 +174,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   function scale(next, force = false) {
     if (next === small && !force) return;
     small = next;
-    const pixels = small ? 98400 : low ? 1100000 : budget;
+    // A still view is always drawn at full detail; only walking steps down.
+    const pixels = small ? 98400 : low ? 1100000 : settled ? fullBudget : budget;
     const ratio = Math.max(devicePixelRatio, low || budget < fullBudget ? 1 : 1.42);
     const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
@@ -462,7 +467,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const moving = walking || anim;
     if (!software && mode === "smooth" && budget > floorBudget && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6) {
       slow = 0;
+      fast = 0;
       budget = Math.max(floorBudget, budget * 0.66);
+      scale(small, true);
+    } else if (budget < fullBudget && walking && elapsed < 0.022 && ++fast > 40) {
+      // Frames are quick again: win back detail a step at a time.
+      fast = slow = 0;
+      budget = Math.min(fullBudget, budget * 1.25);
       scale(small, true);
     }
     hud.classList.toggle("moving", !!(drag || bob > 0));
@@ -479,6 +490,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const idle = now - lastSubmit > (low ? 1000 : 250);
     if (!dirty && !small && !idle) return;
     if (small && !dirty && now < previewUntil) return;
+    const rest = !moving && now > previewUntil;
+    if (rest !== settled) {
+      settled = rest;
+      scale(small, true);
+    }
     scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();
     uniforms.lamp.value = 0;

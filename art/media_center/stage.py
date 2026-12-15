@@ -63,7 +63,7 @@ class Media(Rules):
         return name not in MOVING and name != "lights"
 
     def density(self, name):
-        return 34 if name in {"building"} else 52
+        return 44 if name in {"building"} else 68
 
 
 RULES = Media()

@@ -4,7 +4,7 @@ Shared by paint.py, which draws it, and the Blender stage, which maps it.
 Atlas layout in UV (u0, v0, u1, v1), v up. The kit's walnut swatch keeps
 its quadrant (u 0.5-1, v 0-0.5) so timber() works unchanged."""
 
-# Surface swatches, each 512 px square. Real sizes are in shared.py.
+# Surface swatches, each 1024 px square in the 4096 px atlas. Real sizes are in shared.py.
 UV = {
     "carpet": (0.001, 0.751, 0.249, 0.999),
     "ceiling": (0.251, 0.751, 0.499, 0.999),

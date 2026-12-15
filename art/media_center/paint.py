@@ -1,4 +1,4 @@
-"""Printed art for Overdue (the media center), drawn from scratch.
+"""Printed art for The Ghost Print Job (the media center), drawn from scratch.
 
     python3 art/media_center/paint.py
 
@@ -20,11 +20,54 @@ from layout import POSTERS, RANGES, SIGNS, UV, print_uv, range_uv, sign_uv
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LIB = "/usr/share/fonts/truetype/liberation/Liberation"
-SIZE = 2048
+SIZE = 4096
+# Every picture is drawn at K times the size its coordinates are written in
+# (see Pen), so the atlas holds twice the detail without rewriting each one.
+K = SIZE // 2048
 
 
 def font(style, size):
-    return ImageFont.truetype(f"{LIB}{style}.ttf", size)
+    return ImageFont.truetype(f"{LIB}{style}.ttf", round(size * K))
+
+
+def canvas(w, h, colour):
+    return Image.new("RGB", (round(w * K), round(h * K)), colour)
+
+
+class Pen:
+    """ImageDraw in the pictures' own coordinates, drawn K times larger."""
+
+    def __init__(self, img):
+        self.d = ImageDraw.Draw(img)
+
+    @staticmethod
+    def _xy(xy):
+        return [tuple(v * K for v in p) if isinstance(p, tuple) else p * K for p in xy]
+
+    def _kw(self, kw, stroke=False):
+        if stroke or "outline" in kw:
+            kw.setdefault("width", 1)
+        if "width" in kw:
+            kw["width"] = max(1, round(kw["width"] * K))
+        return kw
+
+    def rectangle(self, xy, **kw):
+        self.d.rectangle(self._xy(xy), **self._kw(kw))
+
+    def ellipse(self, xy, **kw):
+        self.d.ellipse(self._xy(xy), **self._kw(kw))
+
+    def line(self, xy, **kw):
+        self.d.line(self._xy(xy), **self._kw(kw, True))
+
+    def polygon(self, xy, **kw):
+        self.d.polygon(self._xy(xy), **self._kw(kw))
+
+    def text(self, xy, text, **kw):
+        self.d.text((xy[0] * K, xy[1] * K), text, **kw)
+
+    def textlength(self, text, **kw):
+        return self.d.textlength(text, **kw) / K
 
 
 def noise(w, h, cell, seed, blur=0):
@@ -50,11 +93,12 @@ def carpet(n=512):
     split the floor into big facets, each tufted in a slightly different
     direction and shade."""
     rng = np.random.default_rng(7)
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    out = np.zeros((n, n), np.float32)
+    N = n * K
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32) / K
+    out = np.zeros((N, N), np.float32)
     # Facets: the tile is cut by three seams into regions.
     seams = [((0, 0.18), (1, 0.62)), ((0.34, 0), (0.78, 1)), ((0, 0.86), (0.55, 1))]
-    region = np.zeros((n, n), np.int32)
+    region = np.zeros((N, N), np.int32)
     for k, ((ax, ay), (bx, by)) in enumerate(seams):
         side = (bx - ax) * (y / n - ay) - (by - ay) * (x / n - ax)
         region += (side > 0).astype(np.int32) << k
@@ -72,14 +116,14 @@ def carpet(n=512):
         # Tufted rows: the light catches every third tuft line.
         rows = 0.55 + 0.45 * rows + 0.12 * np.sin(u * 2.1)
         out[mask] = (rows * shade[r])[mask]
-    fuzz = noise(n, n, 3, 11) * 0.35 + noise(n, n, 40, 12) * 0.25
+    fuzz = noise(N, N, 3, 11) * 0.35 + noise(N, N, 40 * K, 12) * 0.25
     out = out * (0.75 + fuzz)
     base = np.array([30, 33, 42], np.float32)
     hi = np.array([74, 80, 98], np.float32)
     t = np.clip((out - 0.55) / 0.9, 0, 1)[..., None]
     rgb = base * (1 - t) + hi * t
     img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
-    d = ImageDraw.Draw(img)
+    d = Pen(img)
     # The pale seam yarn, a little broken.
     for (ax, ay), (bx, by) in seams:
         steps = 60
@@ -94,13 +138,14 @@ def carpet(n=512):
 
 def ceiling(n=512):
     """Two by two acoustic tiles (1.22 m) in their white T-bar grid."""
-    base = 222 + 18 * (noise(n, n, 2, 21) - 0.5)
-    fiss = noise(n, n, 6, 22)
+    N = n * K
+    base = 222 + 18 * (noise(N, N, 2, 21) - 0.5)
+    fiss = noise(N, N, 3 * K, 22)
     base -= 40 * np.clip((0.22 - fiss) / 0.22, 0, 1)  # pinholes and fissures
-    base -= 10 * noise(n, n, 120, 23)
+    base -= 10 * noise(N, N, 120 * K, 23)
     rgb = np.stack([base, base - 2, base - 6], -1)
     img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
-    d = ImageDraw.Draw(img)
+    d = Pen(img)
     half = n // 2
     for k in (0, half):
         # Tegular shadow line inside the grid, then the bar itself.
@@ -116,8 +161,8 @@ def ceiling(n=512):
 
 def wall_tile(n=512, count=6):
     """Glazed 8-inch white block tile with grey grout, 1.22 m square."""
-    img = Image.new("RGB", (n, n), (150, 150, 146))
-    d = ImageDraw.Draw(img)
+    img = canvas(n, n, (150, 150, 146))
+    d = Pen(img)
     s = n / count
     rng = random.Random(5)
     for i in range(count):
@@ -127,17 +172,17 @@ def wall_tile(n=512, count=6):
             d.rectangle([x0, y0, x0 + s - 6, y0 + s - 6], fill=(v, v, v - 3))
             # A soft glaze highlight in the upper left of every tile.
             d.rectangle([x0 + 3, y0 + 3, x0 + s - 12, y0 + 9], fill=(v + 8, v + 8, v + 6))
-    return grain(img.filter(ImageFilter.GaussianBlur(0.6)), 0.015, 6)
+    return grain(img.filter(ImageFilter.GaussianBlur(0.8)), 0.015, 6)
 
 
 def vinyl(n=512):
     """Pale grey luxury vinyl planks, 1.22 m swatch, plank ends staggered."""
-    img = Image.new("RGB", (n, n), (180, 180, 178))
-    d = ImageDraw.Draw(img)
+    img = canvas(n, n, (180, 180, 178))
+    d = Pen(img)
     rng = random.Random(9)
     rows = 6
     h = n / rows
-    streak = noise(n, n, 4, 31)
+    streak = noise(n * K, n * K, 4 * K, 31)
     for r in range(rows):
         x = -rng.randint(0, n // 2)
         while x < n:
@@ -155,8 +200,8 @@ def vinyl(n=512):
 def spines(w=1024, h=512):
     """Modern library books on shelves: laminated jackets, white call-number
     labels near the foot of every spine, a few genre stickers."""
-    img = Image.new("RGB", (w, h), (34, 32, 30))
-    d = ImageDraw.Draw(img)
+    img = canvas(w, h, (34, 32, 30))
+    d = Pen(img)
     rng = random.Random(40)
     colours = [
         (196, 52, 44), (32, 70, 120), (240, 196, 60), (28, 28, 30), (230, 230, 226),
@@ -196,12 +241,12 @@ def spines(w=1024, h=512):
 def poster(key, w=341, h=512):
     """Framed 'read' posters for five invented novels. Each is a cover on a
     white mat, the way the photos show them, with the title in big type."""
-    img = Image.new("RGB", (w, h), (244, 243, 238))
-    d = ImageDraw.Draw(img)
+    img = canvas(w, h, (244, 243, 238))
+    d = Pen(img)
     m = 34
     cw, ch = w - 2 * m, h - 2 * m - 40
-    cover = Image.new("RGB", (cw, ch))
-    c = ImageDraw.Draw(cover)
+    cover = canvas(cw, ch, (0, 0, 0))
+    c = Pen(cover)
     title_font = font("Serif-Bold", 38)
     by_font = font("Sans-Regular", 15)
     rng = random.Random(key)
@@ -264,7 +309,7 @@ def poster(key, w=341, h=512):
         c.polygon([(cw * 0.5, ch * 0.56), (cw * 0.56, ch * 0.78), (cw * 0.44, ch * 0.78)], fill=(250, 220, 90))
         title(["SIGNAL", "FIRE"], (250, 250, 250), ch * 0.08, 48, "Sans-Bold")
         c.text((20, ch - 30), "DANIEL OKAFOR", font=by_font, fill=(200, 200, 200))
-    img.paste(cover, (m, m))
+    img.paste(cover, (m * K, m * K))
     # The library's line under each cover.
     lf = font("Sans-Bold", 17)
     line = "READ"
@@ -276,7 +321,7 @@ def poster(key, w=341, h=512):
 def prints(w=341, h=512):
     """Six landscape photographs for the circulation desk's photo wall:
     woods, a lake, a field, a garden path. No people."""
-    img = Image.new("RGB", (w, h), (250, 250, 250))
+    img = canvas(w, h, (250, 250, 250))
     rng = random.Random(77)
     for i in range(6):
         u0, v0, u1, v1 = print_uv(i)
@@ -287,8 +332,8 @@ def prints(w=341, h=512):
         y0 = round((cv1 - v1) / (cv1 - cv0) * h) + 5
         y1 = round((cv1 - v0) / (cv1 - cv0) * h) - 5
         pw, ph = x1 - x0, y1 - y0
-        p = Image.new("RGB", (pw, ph))
-        d = ImageDraw.Draw(p)
+        p = canvas(pw, ph, (0, 0, 0))
+        d = Pen(p)
         kind = i % 3
         sky = [(150, 190, 220), (240, 190, 140), (180, 200, 170)][kind]
         ground = [(40, 90, 50), (60, 70, 40), (90, 120, 60)][kind]
@@ -303,14 +348,14 @@ def prints(w=341, h=512):
             d.ellipse([x - r, y - r, x + r, y + r * 1.6], fill=tuple(int(v * rng.uniform(0.45, 0.8)) for v in ground))
         if kind == 1:
             d.rectangle([0, ph * 0.7, pw, ph], fill=(90, 120, 150))
-        p = p.filter(ImageFilter.GaussianBlur(1.6))
-        img.paste(p, (x0, y0))
+        p = p.filter(ImageFilter.GaussianBlur(1.6 * K))
+        img.paste(p, (x0 * K, y0 * K))
     return grain(img, 0.03, 78)
 
 
 def whiteboard(w=512, h=256):
-    img = Image.new("RGB", (w, h), (238, 240, 240))
-    d = ImageDraw.Draw(img)
+    img = canvas(w, h, (238, 240, 240))
+    d = Pen(img)
     hand = font("Sans-Regular", 22)
     d.text((24, 18), "BOOK CLUB — FRI 12/18", font=font("Sans-Bold", 24), fill=(30, 60, 140))
     d.text((24, 60), "* finish ch. 9–14", font=hand, fill=(40, 40, 40))
@@ -319,16 +364,16 @@ def whiteboard(w=512, h=256):
     d.ellipse([340, 110, 470, 220], outline=(30, 120, 60), width=4)
     d.text((360, 150), "Q&A?", font=font("Sans-Bold", 26), fill=(30, 120, 60))
     a = np.asarray(img).astype(np.float32)
-    a -= 10 * noise(w, h, 60, 91)[..., None]  # ghosting of old marker
+    a -= 10 * noise(w * K, h * K, 60 * K, 91)[..., None]  # ghosting of old marker
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 def bulletin(w=256, h=256):
     """A cork board of flyers."""
-    img = Image.new("RGB", (w, h), (170, 130, 86))
-    a = np.asarray(img).astype(np.float32) * (0.85 + 0.3 * noise(w, h, 3, 51)[..., None])
+    img = canvas(w, h, (170, 130, 86))
+    a = np.asarray(img).astype(np.float32) * (0.85 + 0.3 * noise(w * K, h * K, 3 * K, 51)[..., None])
     img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-    d = ImageDraw.Draw(img)
+    d = Pen(img)
     rng = random.Random(52)
     for k in range(7):
         x, y = rng.randint(4, 170), rng.randint(4, 170)
@@ -342,8 +387,8 @@ def bulletin(w=256, h=256):
 
 def screen(w=256, h=256):
     """The circulation computer's monitor at rest: a dark login screen."""
-    img = Image.new("RGB", (w, h), (16, 34, 60))
-    d = ImageDraw.Draw(img)
+    img = canvas(w, h, (16, 34, 60))
+    d = Pen(img)
     d.rectangle([60, 96, 196, 120], fill=(230, 236, 244))
     d.rectangle([60, 132, 196, 156], fill=(230, 236, 244))
     d.text((70, 60), "Library sign-in", font=font("Sans-Bold", 16), fill=(220, 230, 250))
@@ -351,8 +396,8 @@ def screen(w=256, h=256):
 
 
 def signs(w=512, h=256):
-    img = Image.new("RGB", (w, h), (250, 250, 248))
-    d = ImageDraw.Draw(img)
+    img = canvas(w, h, (250, 250, 248))
+    d = Pen(img)
     for i, s in enumerate(SIGNS):
         y0 = i * h / len(SIGNS)
         f = font("Sans-Bold", 30 if len(s) < 16 else 22)
@@ -365,8 +410,8 @@ def signs(w=512, h=256):
 
 def ranges(w=512, h=256):
     """Range-end label cards for the compact shelving."""
-    img = Image.new("RGB", (w, h), (236, 236, 232))
-    d = ImageDraw.Draw(img)
+    img = canvas(w, h, (236, 236, 232))
+    d = Pen(img)
     big = font("Sans-Bold", 30)
     small = font("Sans-Regular", 13)
     cw, ch = w / 3, h / 2
