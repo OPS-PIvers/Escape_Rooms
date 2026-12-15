@@ -1607,7 +1607,7 @@ function begin(state) {
     learn("intro");
     show(
       "The last lesson",
-      "<p>The farewell supper is over and everyone has gone home. Miss Avery asked you to stay behind, and then the snow came down so hard the road closed and the door drifted shut.</p><p>Pine Hollow School comes down at dawn. Somewhere in it is a time capsule nobody has seen for ten years.</p><p>Miss Avery has left you a letter on her desk.</p>",
+      "<p>The farewell supper is over and everyone has gone home. You offered to stay and help Miss Avery look for a time capsule nobody has seen for ten years, while she went to fetch Mr Olsen and his sleigh.</p><p>Then the snow came down so hard the road closed, and the drift packed the door shut. Nobody can reach you before first light, and at dawn, Pine Hollow School comes down.</p><p>Miss Avery has left you a letter on her desk.</p>",
       "paper look",
       "5:00 pm &nbsp;•&nbsp; Thursday 14 February 1957",
     );
