@@ -1,4 +1,4 @@
-import {blankTest,rangeCard,validTest} from "./transit.js";
+import {blankTest,rangeCard,validTest,roman} from "./transit.js";
 import {cutPlate, initialPlate,validPlate,marks as plateMarks} from "./plate.js";
 // One watch. Store only the seed and the player's observations and settings.
 // The station can regenerate every document and instrument after a reload.
@@ -188,7 +188,7 @@ export function restore(raw) {
     s.statement??=false;
     s.mooring??=-1;
     s.secured??=false;
-    if(![null,"berth","witness"].includes(s.request)||!Number.isInteger(s.mooring)||s.mooring< -1||s.mooring>8)return null;
+    if(![null,"berth","witness","transit"].includes(s.request)||!Number.isInteger(s.mooring)||s.mooring< -1||s.mooring>8)return null;
     if(s.request&&s.caller===null||s.statement&&(s.request!=="witness"||s.finding===null))return null;
     if(s.secured&&(s.request!=="berth"||s.mooring!==safeBerth(makeCase(s.seed,s.edition),s)))return null;
     s.frame??=0;
@@ -215,7 +215,7 @@ export function restore(raw) {
       !s.seen.every(k=>typeof k==="string"&&/^[\w-]{1,48}$/.test(k)))return null;
     if(Array.isArray(s.hints)||!Object.entries(s.hints).every(([k,n])=>/^[a-z]{1,24}$/.test(k)&&[0,1,2,3].includes(n)))return null;
     if(s.ended&&!s.signal||s.signal&&s.caller===null)return null;
-    if(![null,0,1].includes(s.caller)||![null,"bell","beam"].includes(s.signal)
+    if(![null,0,1].includes(s.caller)||![null,"bell","beam","transit"].includes(s.signal)
       ||![null,0,1,2].includes(s.finding)||!/^[01]{0,6}$/.test(s.answer))return null;
     if(!s.wheels.every(n=>Number.isInteger(n)&&n>=1&&n<=7)||!s.scans.every(n=>[0,1,2].includes(n)))return null;
     if(!s.mix.every(v=>Number.isInteger(v)&&v>=0&&v<=4)
@@ -263,13 +263,18 @@ export function task(s){
   if(!s.glass)return "index";
   if(!s.aligned)return "optics";
   if(s.caller===null)return "radio";
+  if(s.request==="transit"&&!s.sighted)return s.pairReady?"signal":"transit";
   if(!s.sighted)return "telescope";
   return "signal";
 }
 
 export function hints(c,s){
   const angles=boardAnswer(c.board).map((n,i)=>("M"+(i+1)+" "+["clear","/","\\"][n])).join(" · ");
+  const pair=c.transit.orders[c.sector];
   return {
+    transit:["The small comparator sits between the pencils and the flasks. Cross the filters in the dark, then try one of the three slides from the box by the microscope.",
+      "Switch off the red bench lamp. Set B to zero before inserting a slide. Find Moth on the chart. Match both readings for her sector on the transit card. A falls as you turn the slide. B is strongest halfway.",
+      "Set zero at "+c.transit.dark*15+"°. Choose slide "+roman[pair.specimen]+" and turn it to "+pair.tilt*15+"°. Hold the readings for "+sectorName(c.sector)+" and set that sector on the pilot light."],
     home:["The small brass lamp is on the gallery rail. The missing square of glass is taped to the print on Kit’s locker.","Fit the square. Turn it until the triangles touch. Flip to swap sides if the round dots miss. You may have to turn it again.",`With the loose glass face ${c.privatePlate.reverse?"down":"up"}, put its ${plateMarks(c.privatePlate)}. The word is ${c.privatePlate.word}. Choose what to tell Nell.`],
     bath:["The tall tubes to the left of the microscope feed the immersion bath. The glass needs to disappear in the fluid.","Each scale reads a pair of tubes. Add the first and third targets, then subtract the second. That leaves twice A.",`Dispense A × ${c.mix[0]}, B × ${c.mix[1]} and C × ${c.mix[2]}. Test the match.`],
     scope:["The black and white microscope on the island holds the shard.","Sharpen the circles. Read each cluster from the notched end of the glass, even if it’s on the right.",`Set focus to ${c.focus}. Record the pattern. From the notch it reads ${codes[c.batch]}.`],
@@ -277,7 +282,8 @@ export function hints(c,s){
     optics:["Fit the lens into the board beside the six drawers. A side-on mirror lets the beam pass straight through.","Begin at the blue port. Each gold cell sits between two turns. Leave one mirror clear.",`Set the five mounts to ${angles}.`],
     radio:["Check the tide recorder under the window and the paper by the radio.","Read the last mark and its direction. Use that row of the band plan and add the signed correction.",`Dial ${c.freq} on the receiver, then latch either line.`],
     telescope:["Use the telescope at the window. Plot the two bearings from the radio on the chart beside it first.","Set the column by the landmark at the top of the square and the row by the rock at its left. Log the mast flashes.",`Set the telescope to ${landmarks[c.col]} and ${marks[c.row]}. Log the sighting, then read both rows together.`],
-    signal:["The chart hangs beside the receiver. In Projection, the bell is a fallback if you can’t send a light.","Use the caller’s two bearings to locate one chart square. Answer the flashes in reverse order. You can investigate the film before sending.",`Select ${sectorName(c.sector)} and send ${rhythm(reply(c))}. A dot is short, a bar is long.`],
+    signal:s.request==="transit"&&s.pairReady?["Use the pilot light in Projection.","Select Moth’s sector on the dial. Testing the paired lights leaves the choice open.","Set "+sectorName(c.sector)+" and test the pair. Holding the lights uses the public wire all night."]:
+      ["The chart hangs beside the receiver. In Projection, the bell is a fallback if you can’t send a light.","Use the caller’s two bearings to locate one chart square. Answer the flashes in reverse order. You can investigate the film before sending.",`Select ${sectorName(c.sector)} and send ${rhythm(reply(c))}. A dot is short, a bar is long.`],
     berth:["Ask the caller about a sheltered berth. Work from Moth’s square, not the centre of the chart.","Check the last tide reading. Nell uses flood or ebb. Iona uses odd or even feet. Go one square in the direction she gives.",`Use ${sectorName(safeBerth(c,s))} on the fog bell set. This is a mooring, not the beam sector.`],
     locker:["Turn the little picture on the middle locker. Read the hidden slip.","Use all three filters at the rack of seven tubes. Classify each percentage above or below 50 and compare each row to a dial.",`Set the middle locker to ${c.lock.join(" · ")}. Collect the reel, play it beside the radio, then attach it at the wire.`],
     film:["Look below the clipboard on the central island.","Pull EXPOSURES, collect the film and load it in the bright viewer. Match the edge marks and the filter on the leader.",`Use ${spectrum[c.filter]} at offset ${c.shift}. Clip frame ${"ABC"[c.order.indexOf(1)]} at 17:42. Compare its mark with the service sheet near Photometry before filing by wire.`],
@@ -287,6 +293,7 @@ export function hints(c,s){
 
 export function ending(c,s){
   if(!s.signal)return null;
+  if(s.signal==="transit")return 9;
   if(s.signal==="bell")return s.secured?7:0;
   if(s.finding===null)return 1;
   if(s.finding!==c.cause)return 2;

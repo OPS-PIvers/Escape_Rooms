@@ -66,7 +66,7 @@ const guidance={
   polar:(s,c)=>s.pairReady?"Readings held":(!s.crossed||s.specimen>=0?
     "Turn the rim · "+15*(s.crossed?s.tilt:s.analyser)+"° · A / B  "+opticalBench(c,s).join(" / "):"Choose a slide beside the microscope"),
   slides:s=>s.pairReady?"Readings held":s.specimen<0?"Choose a brass tab":"Slide "+roman[s.specimen]+" selected",
-  signal:s=>s.sighted&&s.caller!==null?"Set the sector with K − or K + and key the return flashes":"",
+  signal:s=>s.request==="transit"&&s.pairReady&&!s.sighted?"K − or K + to set sector · TEST to check the pair":s.sighted&&s.caller!==null?"Set the sector with K − or K + and key the return flashes":"",
   report:s=>!s.signal&&s.proof>=0&&s.seen.includes("service")?"Turn a selector to draft a finding. Turn it again to withdraw.":"",
   telescope:s=>s.signal?"":"Left sets north, right sets west. Touch the eyepiece to log.",
   home:(s,c)=>s.mounted&&!registered(c.privatePlate,s)?"Turn the brass wheel or press the ivory key":"",
@@ -100,7 +100,7 @@ export function controlAt(hit,k,s,c){
       return dx>0?control("polar+","Turn 15° clockwise"):control("polar-","Turn 15° anticlockwise");
     }
   }
-  if(k==="signal"&&id==="signal"&&!s.signal&&s.caller!==null&&s.sighted&&x<1.508){
+  if(k==="signal"&&id==="signal"&&!s.signal&&s.caller!==null&&(s.sighted||s.request==="transit"&&s.pairReady)&&x<1.508){
     const dz=z-5.437;
     if(Math.abs(y-1.023)<.11&&Math.abs(Math.abs(dz)-.466)<.117){
       const next=(s.sector+(dz<0?8:1))%9;
@@ -108,6 +108,7 @@ export function controlAt(hit,k,s,c){
     }
     if(Math.abs(y-.96)<.065&&Math.abs(dz)<.296){
       const i=Math.floor((dz+.296)/.148);
+      if(!s.sighted)return i===3?control("steady","Check both lamps"):null;
       return control(["short","long","erase","arm"][i],["Short flash","Long flash","Undo last flash","Check the sector and reply"][i]);
     }
   }
@@ -204,7 +205,7 @@ export function directControls({s,c,hit,inspect,controls}){
       if(id==="bath"&&!s.matched)help+=" · A "+s.mix[0]+"  B "+s.mix[1]+"  C "+s.mix[2];
       if(id==="scope"&&s.matched)help+=" · "+s.focus;
       if(id==="radio"&&s.caller===null)help+=" · "+s.dial;
-      if(id==="signal"&&help)help=sectorName(s.sector)+" · "+(rhythm(s.answer)||"No flashes")+" · "+help;
+      if(id==="signal"&&help)help=sectorName(s.sector)+" · "+(s.sighted?(rhythm(s.answer)||"No flashes")+" · ":"")+help;
       if(id==="report"&&help)help=(causes[s.finding]||"No draft")+" · "+help;
       if(id==="telescope"&&!s.signal)help=landmarks[s.az]+" · "+marks[s.alt]+" · "+
         (s.az===c.col&&s.alt===c.row?"Moth in sight":"Open water")+" · "+help;

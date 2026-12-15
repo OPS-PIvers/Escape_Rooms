@@ -1,5 +1,6 @@
 import {bearing,calls,mooringPlan,sectorName} from "./case.js";
 import {button,chart,primary,quote,row,tide} from "./instruments.js";
+import {transitCard} from "./comparator.js";
 
 // The witnesses can only report what they experienced. The timed exposures
 // remain the independent evidence, even when somebody offers to take blame.
@@ -30,18 +31,26 @@ function instructions(c,s){
 }
 
 export function addendum(c,s,interactive=false){
+  if(s.request==="transit")return quote(s.caller===0?
+    "“The old leading lights? We used to line them up from the kitchen window. I’ll have Iona hold the top one. Can you still do the sums?”":
+    "“Give me the high light, Kit. I’ll hold the shutter by hand. You trim the low one for the square they’re in. Nell can steer on the pair.”")+
+    "<p>Two steady lights can bring Moth home if you calibrate their brightness. Holding the shutters takes the public wire. A report would stay here.</p>"+
+    transitCard(c,s);
   if(s.request==="witness")return statement(c,s);
   if(s.request==="berth")return quote(instructions(c,s))+
     "<aside>Use the final tide reading and the pilot chart at the fog bell. A sheltered mooring gives the launch a chance to save Moth.</aside>";
   if(!interactive||s.signal)return "";
   return `<div class="line micro">One last transmission</div>
-    <p>The reserve cell has enough charge for one question. Ask for evidence for the inquiry, or find a way to save Moth if you need a tow.</p>
-    <div class="stack">${button("ask:witness","Ask "+calls[s.caller]+" to go on record")}${button("ask:berth","Ask about sheltered moorings")}</div>
+    <p>The reserve cell has enough charge for one question. Choose a witness, a safe berth on a tow, or a way to guide Moth without the automatic pilot.</p>
+    <div class="stack">${button("ask:witness","Ask "+calls[s.caller]+" to go on record")}${button("ask:berth","Ask about sheltered moorings")}${button("ask:transit","Ask for the old leading lights")}</div>
     <aside>You can come back before signalling.</aside>`;
 }
 
 export function requestPrompt(c,s,choice){
   const who=calls[s.caller];
+  if(choice==="transit")return "<p>Iona can hold the upper shutter open at the tower. Set the brightness of both lamps at the island bench. Nell can then steer between the rocks by keeping the two lights in line.</p>"+
+    "<p>This spends the last radio charge. You lose the chance of a statement or a berth. You can still choose the beam or the bell later. Only using the paired lights takes the public wire away from the report.</p>"+
+    primary("request:transit","Call for the leading lights");
   return (choice==="witness"?
     "<p>"+who+" can put a statement on tape. If you file it, the inquiry will hear it in full. You can still use the fog bell, but a tow will cost Nell her boat without a berth.</p>":
     "<p>"+who+" knows the mooring plan. A sheltered berth could save the boat on a tow. You can still file the photographs, but the radio won’t hold for a statement.</p>")+

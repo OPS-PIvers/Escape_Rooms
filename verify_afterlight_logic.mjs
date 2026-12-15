@@ -52,9 +52,15 @@ for(let seed=0;seed<4096;seed++){
     assert.equal(ending(c,{...signed,finding:(c.cause+1)%3}),2);
     results.add(ending(c,signed));
   }
+  const transit={...s,request:"transit",caller:seed%2,signal:"transit",sector:c.sector,
+    analyser:c.transit.dark,tilt:c.transit.orders[c.sector].tilt,crossed:true,
+    pairReady:true,specimen:c.transit.orders[c.sector].specimen};
+  assert.equal(ending(c,transit),9);
+  assert.deepEqual(restore(JSON.stringify(transit)),transit);
+  results.add(ending(c,transit));
   boards.set(JSON.stringify(c.board),c.board);
 }
-assert.deepEqual([...results].sort(),[0,1,2,3,4,5,6,7,8]);
+assert.deepEqual([...results].sort(),[0,1,2,3,4,5,6,7,8,9]);
 assert.ok(boards.size>500);
 for(const board of boards.values()){
   const solutions=[];
@@ -65,7 +71,7 @@ for(const board of boards.values()){
   assert.deepEqual(solutions,[boardAnswer(board)]);
 }
 for(const raw of [null,"{","[]",'{"seed":2}'])assert.equal(restore(raw),null);
-console.log(`4,096 watches • ${boards.size} uniquely solvable boards • 9 outcomes`);
+console.log(`4,096 watches • ${boards.size} uniquely solvable boards • ${results.size} outcomes`);
 
 import {partial,task,hints} from "./assets/js/afterlight/case.js";
 for(let seed=0;seed<2048;seed++){

@@ -11,6 +11,7 @@ const leads=[
   "Give the clerk a recording from the locker.",
   "Find a winter berth before calling the launch.",
   "Back a finding with a statement from the radio.",
+  "Ask for the old leading lights. Try a third slide between two crossed filters.",
 ];
 
 export function ledger(raw){

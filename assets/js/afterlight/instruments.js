@@ -136,9 +136,10 @@ export function chart(c,caller,plot=-1,interactive=false){
     (interactive&&caller!==null?quote(bearing(c,caller)):"")+
     (interactive&&plot>=0?button("unpin","Remove chart pin"):"");
 }
+export const sectors=s=>`<div class="inst-label">Beam sector</div>
+    <div class="doses">${repeat(9,i=>button("sector:"+i,sectorName(i),"",`aria-pressed="${s.sector===i}"`))}</div>`;
 export function projector(s) {
-  return bench(`<div class="inst-label">Beam sector</div>
-    <div class="doses">${repeat(9,i=>button("sector:"+i,sectorName(i),"",`aria-pressed="${s.sector===i}"`))}</div>
+  return bench(`${sectors(s)}
     <div class="inst-label">Return flashes · last received first</div>
     ${screen(`<div class="flash">${rhythm(s.answer)} ${"· ".repeat(6-s.answer.length)}</div>`)}
     ${row(button("short","• Short"),button("long","━ Long"),button("erase","Undo"))}`)+primary("arm","Check beam & reply");

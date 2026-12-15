@@ -113,14 +113,14 @@ export function relay(parts,{mount,label,hand,pivot}){
       }
     });
     const draft=s.finding===null?"NO REPORT":["GLASS","MOUNT","TRIAL"][s.finding];
-    const status=(s.signal?"SENT":s.finding===null?"HOLD":"DRAFT")+" / "+draft;
+    const status=s.signal==="transit"?"WIRE / IN USE":(s.signal?"SENT":s.finding===null?"HOLD":"DRAFT")+" / "+draft;
     line(status,(g,y)=>{g.font="bold 73px monospace";g.fillText(status,500,y+4)});
     channels.forEach((ch,i)=>{
       const selected=s.finding===i;
       ch.value=step(ch.value,+selected,5);
       ch.meter(-1.77+ch.value*3.32);
       pivot(parts["mov-wire"+i],ch.axis,zAxis,.7-1.4*ch.value);
-      const live=selected?(s.signal?2:1):0;
+      const live=selected?(s.signal&&s.signal!=="transit"?2:1):0;
       ch.lights.forEach((light,j)=>light.material.color.setHex([0xffac4d,0xff4833,0x74ffc2][j]).multiplyScalar(live===j?1:.052));
     });
     aim[0]=step(aim[0],s.az,5);

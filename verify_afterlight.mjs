@@ -13,7 +13,8 @@ if(output)mkdirSync(output,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(existsSync("/usr/bin/chromium")?"/usr/bin/chromium":undefined),args:["--enable-unsafe-swiftshader"]});
 async function play(touch,seed){
   const path=process.env.AFTERLIGHT_ROUTE||(touch?"berth":"master");
-  const request=path==="berth"?"berth":path==="witness"?"witness":null;
+  const transit=path==="transit";
+  const request=["transit","berth","witness"].includes(path)?path:null;
   const tow=path==="berth"||path==="tow";
   const viewport=touch?{width:390,height:844}:{width:960,height:614};
   const p=await browser.newPage({viewport,reducedMotion:"reduce",isMobile:touch,hasTouch:touch});
@@ -63,6 +64,10 @@ async function play(touch,seed){
     const [op,num]=action.split(":"),i=Number(num);
     const c=makeCase(seed);
     switch(op){
+      case "polar+":case "polar-":await onBench("polar",[op==="polar+"?.664:.46,1.018,-.246]);break;
+      case "slide":await onBench("slides",[-1.097,1.1,-.333-i*.12]);break;
+      case "dark":case "balance":await onBench("polar",[.562,1.023,-.227]);break;
+      case "steady":await onBench("signal",[1.411,.96,5.659]);break;
       case "az+":await onBench("telescope",[1.772,1.331,-2.464]);break;
       case "alt+":await onBench("telescope",[2.092,1.331,-2.49]);break;
       case "sight":{
@@ -258,6 +263,26 @@ async function play(touch,seed){
       await inspect(-3.209,1.301,-1.189,"Reel recorder");await btn("play");await close();
       assert.ok((await state()).played);
       await walk(-2.03,1.38);
+    }
+    if(transit){
+      const {dark,orders}=c.transit;
+      const {specimen,tilt}=orders[c.sector];
+      const comparator=()=>inspect(.562,1.039,-.35,"Polarising comparator");
+      await walk(.55,.95);await comparator();
+      await btn("dark");assert.match(await p.locator("#feedback").textContent(),/lamp/);
+      await btn("lamp");await btn("dark");assert.ok(!(await state()).crossed);
+      for(let j=0;j<Math.min(dark,12-dark);j++)await btn(dark<=6?"polar+":"polar-");
+      await btn("dark");assert.ok((await state()).crossed);await close();
+      await walk(-1.08,.87);await inspect(-1.097,1.09,-.454,"Spare slides");
+      await btn("slide:"+specimen);assert.equal((await state()).specimen,specimen);await close();
+      await walk(.55,.95);await comparator();
+      await btn("balance");assert.ok(!(await state()).pairReady);
+      for(let j=0;j<tilt;j++)await btn("polar+");
+      await shot("comparator");await btn("balance");
+      assert.ok((await state()).pairReady);await close();
+      await p.reload();await hit(p.locator("#start"));await tick(90);
+      assert.equal((await state()).request,"transit");assert.ok((await state()).pairReady);
+    }else if(!touch||!tow){
       await walk(-.08,1.4);await walk(2.046,1.412);await walk(2.04,-1.478);
       await inspect(1.933,1.532,-2.122,"Survey telescope");
       await btn("aimPin");assert.equal((await state()).az,c.col);assert.equal((await state()).alt,c.row);
@@ -291,7 +316,7 @@ async function play(touch,seed){
     assert.ok((await state()).developed);
     await walk(.52,5.85);
     await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:"+c.cause);
-    if(path==="master")await btn("attach");
+    if(path==="master"||transit)await btn("attach");
     if(request==="witness")await btn("statement");
     await close();
     if(tow){
@@ -303,6 +328,15 @@ async function play(touch,seed){
         assert.ok((await state()).secured);await panel("Call the tow?");
       }
       await btn("send:bell");
+    }else if(transit){
+      assert.ok(!(await state()).sighted);
+      await walk(.023,5.388);
+      await inspect(1.49,1.723,5.435,"Set the leading lights");
+      await btn("sector:"+(c.sector+1)%9);await btn("steady");
+      assert.match(await p.locator("#feedback").textContent(),/No overlap/);
+      await btn("sector:"+c.sector);await btn("steady");await panel("Hold both lights?");
+      assert.match(await p.locator("#body").innerText(),/No report will go out/);
+      await btn("send:transit");
     }else{
       await walk(.023,5.388);
       await inspect(1.49,1.723,5.435,"Set the pilot light");
@@ -313,6 +347,10 @@ async function play(touch,seed){
       await btn("arm");await panel("Send the beam?");await btn("send:beam");
     }
     await panel("Three accounted for");await shot("transmitted");await close();
+    if(transit){
+      await inspect(1.433,1.25,6.852,"Public wire");
+      assert.match(await p.locator("#body").innerText(),/Unsent draft/);await close();
+    }
     await walk(0,8.53);await tick(205);await shot("outside");
     if((await state()).card){
       await inspect(1.127,1.521,9.758,"Private lamp");
@@ -321,7 +359,7 @@ async function play(touch,seed){
       for(let i=0;i<c.privatePlate.turn;i++)await btn("turnPlate");
       assert.ok((await p.locator("#body").innerText()).includes(c.privatePlate.word));
       await shot("message");
-      const channel=path==="master"?"tape":path==="witness"?"sheet":"steps";
+      const channel=path==="master"?"tape":path==="witness"||transit?"sheet":"steps";
       await btn("personal:"+channel);await panel("Send this to Nell?");
       await btn("lampBack");assert.equal((await state()).privateLine,null);
       await btn("personal:"+channel);await btn("sendHome:"+channel);
@@ -329,7 +367,8 @@ async function play(touch,seed){
     }
     await inspect(0,1.079,9.87,"Take the watch");
     await btn("finish");assert.ok((await state()).ended);
-    assert.equal(ending(c,await state()),{master:6,witness:8,berth:7,tow:0}[path]);
+    assert.equal(ending(c,await state()),{master:6,witness:8,berth:7,tow:0,transit:9}[path]);
+    if(transit)assert.match(await p.locator("#body").innerText(),/No report sent/);
     await shot("end");
     const history=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k+"-watch-log")).found,key);
     const first=ending(c,await state());

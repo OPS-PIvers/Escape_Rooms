@@ -1,5 +1,6 @@
 import {hasInspection} from "./physical.js";
 import {comparator,slideBox} from "./comparator.js";
+import {sectors} from "./instruments.js";
 import {matches,roman,opticalBench} from "./transit.js";
 import {bearingTo,floorPlan} from "./plan.js";
 import {canSpeak,printPlate,movePlate,registered} from "./plate.js";
@@ -16,6 +17,7 @@ import {clamp} from "./walk.js";
 const $=id=>document.getElementById(id);
 const topics={home:"Answer the private lamp",berth:"Save Moth on the tow",locker:"Recover the master tape",bath:"Match the immersion fluid",scope:"Read the glass",index:"Find the reference lens",optics:"Release Projection",radio:"Reach the boat",telescope:"Find Moth in the survey telescope",signal:"Send a light or call a tow",film:"Investigate the control film",outside:"Take the watch outside"};
 const closeButton=button("close","Put away");
+topics.transit="Set the leading lights";
 const menu='<a href="index.html">All rooms</a>';
 const pack=s=>[s.card&&!s.mounted?"Etched square":null,s.reel&&!s.played?"Master reel":null,s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
 const label=k=>names[k]||k;
@@ -94,6 +96,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(s.signal&&!s.privateLine)list.push("home");
     if(s.caller===null&&main!=="radio")list.push("radio");
     if(!s.signal&&s.request==="berth"&&!s.secured)list.push("berth");
+    if(!s.signal&&s.request==="transit"&&!s.pairReady&&main!=="transit")list.push("transit");
     if(!s.signal&&s.proof<0)list.push("film");
     if(!s.signal&&!s.played&&(s.seen.includes("keepsake")||s.scans.length||s.seen.includes("tape")))list.push("locker");
     if(!list.includes(topic))topic=main;
@@ -106,8 +109,9 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
         [s.glass,"Retrieve a reference from the wooden drawers."],
         [s.aligned,"Align Photometry to open Projection."],
         [s.caller!==null,"Reach Moth or the tower at the radio."],
-        [s.sighted||s.signal==="bell","Sight the mast at the telescope for a beam rescue."],
-        [s.signal,"Send a beam or call a tow from Projection."],
+        s.request==="transit"?[s.sighted||s.pairReady||s.signal,"Calibrate the leading lights on the island or sight Moth at the telescope."]:
+          [s.sighted||s.signal==="bell","Sight the mast at the telescope for a beam rescue."],
+        [s.signal,"Choose a rescue from Projection."],
       ];
       body=`<div class="micro">Next · ${topics[main]}</div><div class="stack">${goals.map(([ok,t])=>`<div style="color:${ok?"var(--foam)":"inherit"}">${ok?"✓":"○"} &nbsp;${t}</div>`).join("")}</div>
       <p class="line">${s.signal?"Follow the floor lines to the gallery. Pull the ring on the outside rail.":s.finding!==null?"Report ready · "+causes[s.finding]:"Optional · Find the missing control film and file a report by wire before you signal."}</p>
@@ -149,7 +153,9 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
   }
   function wire(){
     let content;
-    if(s.signal)content="<p>The relay has discharged. Your watch is on the record.</p>";
+    if(s.signal==="transit")content="<p>The wire is carrying a steady current to the tower. No report has gone out.</p>"+
+      (s.finding===null?"":"<aside>Unsent draft · "+causes[s.finding]+". The original is still in the machine.</aside>");
+    else if(s.signal)content="<p>The relay has discharged. Your watch is on the record.</p>";
     else if(!s.developed||s.proof<0||!s.seen.includes("service")){
       const missing=[s.proof<0?"Clip the first altered frame at the negative reader.":"",!s.seen.includes("service")?"Read the service sheet on the Photometry worktop.":""];
       content="<p>Two things have to accompany your name.</p><p>"+missing.join(" ")+"</p>";
@@ -165,11 +171,28 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
   function signaller(){
     if(s.signal)return sent();
     if(s.caller===null)return show("signal","Pilot light","<p>The launch will only trust a reply to the boat’s flashes. Receive a call at the radio first.</p>");
+    if(s.request==="transit"&&!s.sighted){
+      if(!s.pairReady)return show("signal","Waiting for the low light","<p>Iona has the high light. Set the brightness on the comparator beside the pencils on the island. The transit card is in your call record.</p><aside>For the ordinary beam, log Moth’s flashes at the telescope. You can also use the bell.</aside>");
+      return show("signal","Set the leading lights","<p>The comparator is holding both readings. Set the pilot sector to Moth’s position. No flash group is needed.</p>"+
+        '<div class="instrument">'+sectors(s)+'</div>'+primary("steady","Test the paired lights")+
+        '<aside>The pair uses the public wire. For a beam with a report, log the mast flashes at the telescope.</aside>'+
+        '<details><summary>Call record</summary>'+call(c,s)+'</details>',"Projection  /  Transit");
+    }
     if(!s.sighted)return show("signal","Signal incomplete","<p>The radio dropped half the flashes. Sight Moth through the telescope by the lab window, or ring the fog bell here to call the tow.</p>");
-    show("signal","Set the pilot light",signals(c,s)+projector(s)+`<details><summary>Call record</summary>${call(c,s)}</details>`+
+    const alternative=s.request!=="transit"?"":s.pairReady?
+      '<div class="line">Or keep two lamps steady on the same sector. This uses the public wire.</div>'+button("steady","Test the paired lights"):
+      "<aside>For the leading lights, set the comparator at the island first.</aside>";
+    show("signal","Set the pilot light",signals(c,s)+projector(s)+alternative+`<details><summary>Call record</summary>${call(c,s)}</details>`+
       (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller,s.plot)}</details>`:"<aside>The chart hangs beside the receiver.</aside>"),"Projection  /  Return signal");
   }
   function confirm(kind){
+    if(kind==="transit")return show("beamCheck","Hold both lights?",
+      "<p>The shutter at the tower rises. One strip of white light falls across the water. Nell is waiting for the low light beneath it.</p>"+
+      "<p>The wire must stay connected to Iona all night. <strong>No report will go out.</strong> "+
+      (s.finding===null?"":"Your draft on "+causes[s.finding].toLowerCase()+" will stay here. ")+
+      (s.attach?"So will the master reel.":"")+"</p>"+
+      "<p class='quiet'>Holding the pair releases the outer door and commits the rescue.</p>"+
+      primary("send:transit","Hold both lights & release door"),"Final transmission",button("close","Keep investigating"));
     const beam=kind==="beam";
     show(beam?"beamCheck":"bellCheck",beam?"Send the beam?":"Call the tow?",
       (beam?`<p>Reply accepted. A beam to ${sectorName(s.sector)} will guide Moth and the two keepers through the reef.</p>`:s.secured?`<p>The launch has a berth at ${sectorName(s.mooring)}. It can take all three aboard and leave Moth under shelter. The pilot light will shut down.</p>`:"<p>The launch can take all three people aboard, but the boat will have to be abandoned. The pilot light will shut down.</p>")+
@@ -179,8 +202,8 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       "Final transmission",button("close","Keep investigating"));
   }
   function sent(){
-    show(s.signal==="beam"?"beamCheck":"bellCheck","Three accounted for",
-      quote(s.signal==="bell"?s.secured?"“Launch to Carra. Three aboard. Moth is fast to the buoy. Give your sister my regards.”":"“Launch to Carra. Three aboard. We’re cutting the line. Sorry about the boat, Kit.”":"“Moth here. I see your light. We’ve cleared the teeth. Kit, you can go outside now.”")+
+    show(s.signal==="bell"?"bellCheck":"beamCheck","Three accounted for",
+      quote(s.signal==="transit"?"“There you are. One above the other, just like the kitchen window. Three of us past the reef. Don’t let go yet, Kit.”":s.signal==="bell"?s.secured?"“Launch to Carra. Three aboard. Moth is fast to the buoy. Give your sister my regards.”":"“Launch to Carra. Three aboard. We’re cutting the line. Sorry about the boat, Kit.”":"“Moth here. I see your light. We’ve cleared the teeth. Kit, you can go outside now.”")+
       "<p>Follow the yellow lines through the far door of Projection. Pull the brass ring on the outer rail to take the watch.</p><aside>Before you pull, the small lamp on the left can carry one private message to Nell.</aside>","Harbour  /  Acknowledgement",closeButton);
   }
   function end(){
@@ -328,7 +351,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(op==="request"&&!s.request&&!s.signal&&s.caller!==null){
       s.request=arg;audio.play("click");open("radio");
       $("sheet").scrollTop=$("sheet").scrollHeight;
-      return info(arg==="witness"?"Statement recorded. File it at the public wire.":"Mooring plan filed in Evidence. Use it at the bell.");
+      return info(arg==="transit"?"Transit card saved in Evidence. Check Moth’s sector and visit the comparator on the island.":arg==="witness"?"Statement recorded. File it at the public wire.":"Mooring plan filed in Evidence. Use it at the bell.");
     }
     if(op==="statement"){
       if(s.finding===null)return error("Select a finding first.");
@@ -421,6 +444,10 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       s.finding=i===3?null:i;if(s.finding===null)s.statement=s.attach=false;wire();return info("Draft updated. The relay sends it with the signal.");
     }
     if(op==="sector"){s.sector=i;return refresh()}
+    if(op==="steady"&&s.request==="transit"&&s.pairReady){
+      if(s.sector!==c.sector)return error("No overlap. Check the sector against Moth’s position on the chart.");
+      return confirm("transit");
+    }
     if(op==="short"||op==="long"){
       if(s.answer.length===6)return error("All six positions are set. Undo the last flash to edit.");
       s.answer+=op==="long"?"1":"0";audio.flashes(s.answer.at(-1));return refresh();

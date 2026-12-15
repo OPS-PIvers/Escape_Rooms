@@ -70,9 +70,21 @@ export const endings=[
   ["Both sides of the tape","Moth ties up at the stone steps. In the harbour office, the clerk threads your reel. Neither of you moves when it ends. Then Nell rewinds it and puts a pencil through the hub, the way you used to do on long crossings. “We could have asked each other,” she says."],
   ["The winter mooring","The launch takes all three aboard. At dawn you and Nell walk down to the sheltered buoy. Moth is there, stern towards the wind. A tin mug is still wedged in the scuppers. Nell empties the rain out of it and asks whether you take milk."],
   ["A watch of two","The crew make harbour under your light. At the hearing the clerk plays the statement twice. On Monday, two scratched brass nameplates reappear beside the tower door. When the new trial begins, one keeper watches the sea while the other watches the machine."],
+  ["The leading lights","Nell puts one lamp above the other. From the gallery you watch the red and green sides of Moth come level. For the last forty yards she steers without an engine. You hear the scrape of the boat against the fenders before you see your sister."],
 ];
 export function epilogue(c,s){
   const id=ending(c,s), [title,story]=endings[id];
+  if(id===9){
+    const paperTrail=s.finding===null?
+      "The wire carries the shutters all night. In the empty space in the harbour book the clerk draws two small circles, one above the other.":
+      "Your draft is still in the wire machine. The clerk has nothing to put before the inquiry. You fold the paper round the negative and take it with you.";
+    const tail=s.caller===1?"Iona has a blister on her thumb the shape of the shutter catch. She shows it to everyone who asks how the machine performed.":
+      "On the steps Nell holds two fingers out over the Sound, one above the other, and lines them up with the kitchen window.";
+    return [title,"<p>"+story+"</p><p>"+paperTrail+"</p><p>"+tail+"</p>"+
+      (afterword(c,s)||paper("Postmarked Stornoway • 24 November",'<p class="hand">Kit,<br>The clerk says I’ll need two people for the crossing now. I told him I knew someone who could hold a light steady.<br>— Nell</p>'))+
+      `<div class="line micro">Ending 10 of ${endings.length} · Leading lights</div>
+      <aside>Wire occupied · No report sent · ${s.caller===0?"Moth":"Tower"} line · ${Math.floor(s.elapsed/60)} min on watch · ${Object.values(s.hints).reduce((n,v)=>v+n,0)} hints</aside>`];
+  }
   const wire=s.signal==="bell"&&s.finding!==null?(s.finding===c.cause?"The inquiry upholds your finding.":"The inquiry rejects your finding."):"";
   const letter=id===7?"I’d already said goodbye to her. Next time you can put the kettle on and I’ll do the sums.":id===8?"The keepers left something at your door. Careful lifting it. That’s a great many jars of marmalade.":id===6?"There’s a space beside my name on the new crossing book. I’ve left it blank until you can sign it yourself. No more messages through other people.":s.caller===0?"I heard you on the set and for a second we were back in the kitchen, fighting over the dial. Bring your coat on Sunday. We’re going for a walk.":"Iona told me you stayed on the line with her. She was frightened and she’ll never say so. Thank you for doing that.";
   const detail=id===6||id===8?["All seven lenses go back to the works. You sign the recall together.","Nell testifies about the inverted mount. You testify about the pressure to sail. Her ticket is suspended for a month, then restored.","The trial circuit is sealed for the inquiry. Two keepers are reinstated."][c.cause]:s.attach?"The master is heard at the inquiry.":"";

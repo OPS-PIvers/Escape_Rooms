@@ -25,12 +25,13 @@ export function photograph(s){
 
 function exchange(c,s,channel){
   if(channel==="sheet"){
+    if(s.signal==="transit")return ["“The wire was busy holding the lights. My draft says "+causes[s.finding].toLowerCase()+". Will you read it first?”","“Leave the envelope open. I’ll bring the pen.”"];
     const reply=s.finding!==c.cause?"“Wait. Keep the print. Please.”":
       s.finding===1?"“I’ll go in with you.”":s.finding===2?"“Make a second copy.”":"“Get the other six back.”";
     return ["“I signed it. "+causes[s.finding]+". I wanted you to hear it from me.”",reply];
   }
   if(channel==="tape"){
-    return [s.attach?"“I sent the recording. You should hear my side from me. I never signed the redundancy order.”":"“I heard both sides. I thought you’d left me. Can we listen together?”",
+    return [s.attach&&s.signal!=="transit"?"“I sent the recording. You should hear my side from me. I never signed the redundancy order.”":"“I heard both sides. I thought you’d left me. Can we listen together?”",
       "“I was downstairs, Kit. I waited till they locked the door.”"];
   }
   return ["“Will you meet me on the steps? Just us.”",s.signal==="bell"&&!s.secured?
@@ -64,7 +65,7 @@ export function lantern(c,s){
   const choices=Object.entries(privateOptions).filter(([k])=>canSpeak(key,s,k));
   return face+'<div class="micro">Registered · '+key.word+'</div><p>'+memories[key.word]+'</p>'+
     "<p>A light answers twice. Nell has seen your mark.</p>"+
-    '<div class="stack">'+choices.map(([id,text])=>button("personal:"+id,text)).join("")+'</div>'+
+    '<div class="stack">'+choices.map(([id,text])=>button("personal:"+id,id==="sheet"&&s.signal==="transit"?"Tell her about your unsent draft":text)).join("")+'</div>'+
     '<aside>You can also leave the lamp unanswered and pull the watch ring.</aside>';
 }
 
@@ -73,13 +74,13 @@ export function lantern(c,s){
 export function afterword(c,s){
   if(!s.privateLine)return "";
   let line;
-  if(s.privateLine==="tape")line=s.attach?
+  if(s.privateLine==="tape")line=s.attach&&s.signal!=="transit"?
     "We heard your voice in a room full of people. On Sunday let’s hear it again in my kitchen. Just us.":
     "Bring the reel on Sunday. I’ll tell you what happened downstairs. You can tell me what happened up here.";
   if(s.privateLine==="steps")line=s.signal==="bell"&&!s.secured?
     "Thank you for the socks. I lost the boat. I found you sitting in the rain with a pair of my old socks. Both things are true.":
     "I’d forgotten the tide covers that bottom step. My coat is still wet. Same time Sunday?";
-  if(s.privateLine==="sheet")line=s.finding!==c.cause?
+  if(s.privateLine==="sheet")line=s.signal==="transit"?"We spent all morning on that one page. I found your red pencil in my pocket on the ferry. You can have it back on Sunday.":s.finding!==c.cause?
     "I’ve asked for the print. I think you’ve made a mistake. The fact you told me yourself is why I’m writing.":
     s.finding===1?"Hearing my name hurt. Then I saw you waiting outside. Thank you for waiting.":
     "Two copies. One in the harbour office and one in the biscuit tin. You remember where.";
