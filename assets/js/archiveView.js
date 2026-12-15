@@ -178,6 +178,7 @@ function mount(scene, parts) {
 }
 
 export async function createView({
+  progress,
   interact,
   sound,
   toast,
@@ -209,11 +210,12 @@ export async function createView({
     26,
   );
   const gl = renderer.getContext();
-  let low = software;
+  const low = software;
   const model = await loadSet(
     scene,
     software,
     Math.min(16, renderer.capabilities.getMaxAnisotropy()),
+    { onProgress: progress },
   );
   const { parts, uniforms } = model;
   const water = riverScene(scene, parts, uniforms);
@@ -230,6 +232,11 @@ export async function createView({
   const dialog = $("dialog");
   // Limit queued draws on software-only browsers so mouse input remains
   // responsive. The full image is restored when the camera comes to rest.
+  // A real GPU never swaps to the stripped preview: that made every drag
+  // flash plain, untextured objects. If it can't keep up, the pixel budget
+  // drops a step for the whole session instead, still or moving, so the
+  // image only ever changes once and keeps every detail.
+  let budget = 3200000;
   let slow = 0,
     lastSubmit = 0,
     fence,
@@ -281,14 +288,8 @@ export async function createView({
   function scale(next, force = false) {
     if (next === small && !force) return;
     small = next;
-    const pixels = small
-      ? software
-        ? 98400
-        : 550000
-      : low
-        ? 1100000
-        : 3200000;
-    const ratio = Math.max(devicePixelRatio, low ? 1 : 1.42);
+    const pixels = small ? 98400 : low ? 1100000 : budget;
+    const ratio = Math.max(devicePixelRatio, low || budget < 3200000 ? 1 : 1.42);
     const dpr = Math.min(
       ratio,
       2,
@@ -613,9 +614,11 @@ export async function createView({
   }
   function move(dt) {
     const side = stick.x + key("KeyD") - key("KeyA");
-    const fwd = -stick.y + key("KeyW", "ArrowUp") - key("KeyS", "ArrowDown");
+    // WASD walks and strafes. The arrow keys look around, so the whole
+    // view can be steered from the keyboard without a mouse or trackpad.
+    const fwd = -stick.y + key("KeyW") - key("KeyS");
     const turn = key("ArrowRight") - key("ArrowLeft");
-    const tilt = key("PageDown") - key("PageUp");
+    const tilt = key("ArrowDown", "PageDown") - key("ArrowUp", "PageUp");
     if (turn || tilt) look(turn * dt * 1.85, tilt * dt * 1.42);
     const speed = player.crouch
       ? 0.974
@@ -680,10 +683,19 @@ export async function createView({
     const moving = walking || anim || river.moving;
     // Judge the GPU only from frames drawn while the player is moving.
     // Time spent in a dialog, a hidden tab or a first-use shader compile
-    // used to count as a slow frame and switched a capable machine to the
-    // stripped-down preview for the rest of the session.
-    if (!low && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6)
-      low = true;
+    // would otherwise count as slow and cost a capable machine resolution.
+    if (
+      !software &&
+      budget > 1400000 &&
+      walking &&
+      elapsed > 0.068 &&
+      elapsed < 0.39 &&
+      ++slow > 6
+    ) {
+      slow = 0;
+      budget = Math.max(1400000, budget * 0.66);
+      scale(small, true);
+    }
     hud.classList.toggle("moving", !!(drag || bob > 0));
     if (moving) {
       dirty = true;
