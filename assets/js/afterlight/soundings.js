@@ -6,10 +6,7 @@ import * as T from "../../vendor/three.module.min.js";
 
 import {makeVessels} from "./boats.js";
 
-function swell(x,z,t){
-  return .128*Math.sin(x*1.2+z*1.63+t*1.84)+.071*Math.sin(x*2.34-z*2.79+t*2.91)
-    +.033*Math.sin(x*3.7+z*4.85-t*3.67);
-}
+import {waves,swell} from "./waves.js";
 
 // Stop under the gallery, turning across the current. Work in the local
 // frame of the water plane with positive Z toward the shore. The vessel
@@ -28,17 +25,26 @@ function sea(makeBoat,sky,secured=false){
   const surface=new T.Group();
   const clock={value:0}, pose={value:new T.Vector4()}, light={value:0};
   const drift={value:new T.Vector2()},throttle={value:0};
+  // Express the second boat's offset and rotation in the same local
+  // water coordinates as the first. The telescope has its own plane.
+  const angle=secured?-.49:0,m=Math.cos(angle),n=Math.sin(angle);
+  const origin=new T.Vector2(secured?-9.69/.745:0,secured?-2.2/.745:0);
+  const height=(x,z,t)=>swell(origin.x+x*m+z*n,origin.y-x*n+z*m,t);
   const material=new T.ShaderMaterial({
-    uniforms:{clock,pose,light,drift,throttle,sky:{value:sky},cabin:{value:secured?0:1}},transparent:true,side:T.DoubleSide,forceSinglePass:true,
+    uniforms:{clock,pose,light,drift,throttle,origin:{value:origin},rotationCS:{value:new T.Vector2(m,n)},sky:{value:sky},cabin:{value:secured?0:1}},transparent:true,side:T.DoubleSide,forceSinglePass:true,
     vertexShader:`
     uniform float clock;
-    uniform vec2 drift;
+    uniform vec2 drift,origin,rotationCS;
     varying vec3 pos;
+    varying vec2 slope;
+    ${waves}
     void main(){
       pos=position.xzy;
-      vec2 u=pos.xz+drift;
-      pos.y=.128*sin(u.x*1.2+u.y*1.63+clock*1.84)+.071*sin(u.x*2.34-u.y*2.79+clock*2.91)
-        +.033*sin(dot(u,vec2(3.7,4.85))-clock*3.67);
+      float c=rotationCS.x, s=rotationCS.y;
+      vec2 u=origin+mat2(c,-s,s,c)*(pos.xz+drift);
+      vec3 h=water(u,clock);
+      pos.y=h.x;
+      slope=mat2(c,s,-s,c)*h.yz;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
     }`,
     fragmentShader:`
@@ -47,6 +53,7 @@ function sea(makeBoat,sky,secured=false){
     uniform sampler2D sky;
     uniform vec4 pose;
     varying vec3 pos;
+    varying vec2 slope;
 
     // Approximate the section of the immersed planks in hull coordinates.
     float waterline(vec2 q) {
@@ -56,8 +63,7 @@ function sea(makeBoat,sky,secured=false){
       return max(max(-q.x-2.54,q.x-2.42),abs(q.y)-halfWidth);
     }
     void main(){
-      vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
-      n*=sign(n.y);
+      vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
       vec2 q=mat2(pose.z,pose.w,-pose.w,pose.z)*(pos.xz-pose.xy);
       float distanceFromHull=waterline(q);
       if(cabin<.5){
@@ -110,7 +116,7 @@ function sea(makeBoat,sky,secured=false){
     throttle.value=Math.min(1,(course?.speed??0)*.71);
     const x=.12*Math.sin(t*.79),z=.13*Math.sin(t*1.114);
     const yaw=(course?.heading??.26)+.048*Math.sin(.756*t),cs=Math.cos(yaw),sn=Math.sin(yaw);
-    const wave=(a,b)=>swell(drift.value.x+x+a*cs+b*sn,drift.value.y+z-a*sn+b*cs,t);
+    const wave=(a,b)=>height(drift.value.x+x+a*cs+b*sn,drift.value.y+z-a*sn+b*cs,t);
     const bow=wave(1.68,0),stern=wave(-1.68,0);
     const port=wave(0,-.61),starboard=wave(0,.61);
     // Sample under the hull's footprint. Average the buoyant response so a
@@ -121,7 +127,7 @@ function sea(makeBoat,sky,secured=false){
     pose.value.set(x,z,cs,sn);
     light.value=+flash;
     signal(rescue,flash);
-    mooring?.(t,swell);
+    mooring?.(t,height);
   }
   return {surface,update};
 }
@@ -131,12 +137,13 @@ function sea(makeBoat,sky,secured=false){
 export function soundings(scene,set,c) {
   const photo=set.harbour;
   const makeBoat=makeVessels(set);
-  const exterior=sea(makeBoat,photo);
+  const quay=set.uniforms.dawn.value;
+  const exterior=sea(makeBoat,quay);
   exterior.surface.rotation.y=Math.PI;
   exterior.surface.scale.setScalar(.745);
   exterior.surface.position.set(-4.55,-1.68,21.64);
   scene.add(exterior.surface);
-  const berth=sea(makeBoat,photo,true);
+  const berth=sea(makeBoat,quay,true);
   berth.surface.name="winter-mooring";
   berth.surface.rotation.y=Math.PI-.49;
   berth.surface.scale.setScalar(.745);
@@ -188,7 +195,7 @@ export function soundings(scene,set,c) {
       exterior.update(t,s.signal==="bell",steady||(s.signal==="bell"?t%1.63<.62:pulseAt(c.pulse,t)>=0),course);
     }
     berth.surface.visible=showGallery&&s.signal==="bell"&&s.secured;
-    if(berth.surface.visible)berth.update(t+1.79,false,false);
+    if(berth.surface.visible)berth.update(t,false,false);
     const mount=document.getElementById("finder");
     if(mount){
       viewer??=createView();

@@ -13,7 +13,7 @@ const bundle=execFileSync("esbuild",["assets/js/afterlight/main.js","--bundle","
 const assets={};
 const mesh="assets/afterlight/station.bin";
 assets[mesh]=encode(mesh,"application/octet-stream");
-for(const f of ["assets/archive/materials.webp","assets/archive/wood_detail.webp","assets/afterlight/sound.webp",...files("assets/afterlight/env",".webp")])assets[f]=encode(f);
+for(const f of ["assets/archive/materials.webp","assets/archive/wood_detail.webp","assets/afterlight/sound.webp","assets/afterlight/quay.webp",...files("assets/afterlight/env",".webp")])assets[f]=encode(f);
 const css=read("assets/css/afterlight.css").toString()
   .replace(/\.\.\/(?:archive|afterlight)\/[\w./-]+\.(?:woff2|webp)/g,p=>encode(p.replace("..","assets"),p.endsWith(".woff2")?"font/woff2":"image/webp"));
 const licenses=["assets/vendor/three-LICENSE",...files("assets/archive/fonts","LICENSE.txt")].map(p=>p+"\n"+read(p)).join("\n\n");

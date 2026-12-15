@@ -4,6 +4,7 @@ import * as T from "./assets/vendor/three.module.min.js";
 import {readFileSync} from "node:fs";
 import {targeting} from "./assets/js/afterlight/world.js";
 import {soundings,approach} from "./assets/js/afterlight/soundings.js";
+import {swell} from "./assets/js/afterlight/waves.js";
 import {makeCase,newWatch} from "./assets/js/afterlight/case.js";
 import {move} from "./assets/js/afterlight/walk.js";
 import {loadSet} from "./assets/js/archiveModel.js";
@@ -134,6 +135,9 @@ for(const time of [0,.59,2.3,4.62]){
   assert.ok(winter.visible);
   const line=winter.getObjectByName("mooring-line").geometry.attributes.position;
   const buoy=winter.getObjectByName("winter-buoy");
+  const anchor=buoy.getWorldPosition(new T.Vector3());
+  const surfaceY=-1.68+.745*swell((-4.55-anchor.x)/.745,(21.64-anchor.z)/.745,time);
+  assert.ok(Math.abs(surfaceY-anchor.y)<.0001,"The buoy does not follow the sea under it");
   const boat=winter.getObjectByName("boat-hull").parent;
   const cleat=new T.Vector3(2.579,1.018,.571).applyMatrix4(boat.matrix);
   const ring=buoy.children[1].position.clone().applyMatrix4(buoy.matrix);

@@ -1,3 +1,4 @@
+import {harbour} from "./quay.js";
 import {liquidParts,liquids} from "./liquid.js";
 import {shipParts} from "./boats.js";
 import {glazing} from "./glazing.js";
@@ -21,7 +22,7 @@ const lights=`
 
 // The glass stays in the frame while the horizon stays at infinity.
 // Separate moving rivulets, wavelets and the light on the tower.
-function storm(scene, photo) {
+function storm(scene, photo, island) {
   const uniforms = {
     photo: { value: photo },
     time: { value: 0 },
@@ -72,39 +73,7 @@ function storm(scene, photo) {
   }));
   window.position.set(0, 1.82, -3.412);
   scene.add(window);
-  // The sea wraps around the open gallery. Keep the image in world space
-  // so the railing and the droplets have much stronger parallax.
-  const outside = new T.Mesh(new T.SphereGeometry(29,48,32),new T.ShaderMaterial({
-    uniforms, side:T.BackSide, vertexShader:window.material.vertexShader,
-    fragmentShader:`
-      ${lights}
-      uniform sampler2D photo;
-      uniform float time, signal;
-      varying vec3 world;
-      void main(){
-        vec3 d=normalize(world-cameraPosition);
-        float elevation=asin(d.y);
-        // Keep the upper lantern and the waterline together in a standing
-        // visitor's view. Preserve the scale of the water below the rails.
-        vec2 p=vec2(.345+atan(d.x,d.z)/3.14159,.493+elevation*.57+.233*max(0.,elevation));
-        float azimuth=p.x;
-        p.x=1.-abs(mod(p.x,2.)-1.);
-        p.y+=.0021*sin(p.x*53.+sin(p.y*164.)+time*1.63)*(1.-smoothstep(.0,.47,p.y));
-        vec3 col=texture2D(photo,p).rgb;
-        if(azimuth>0.&&azimuth<1.){
-          col+=leadingLights(p,.67*signal+paired);
-          float glint=clamp((col.b-.032)*2.6+.19*sin(601.*p.y+3.*time),0.,1.);
-          float ray=(p.x-.182)+.015*sin(p.y*308.+time);
-          col+=paired*vec3(.34,.39,.44)*exp(-38.*abs(ray))*glint*(1.-smoothstep(.26,.47,p.y));
-        }
-        col+=vec3(.012,.021,.033);
-        float sweep=sin(time*.63)*.84;
-        col+=vec3(.74,.91,1.)*.26*signal*exp(-abs(d.x-sweep)*16.-abs(d.y-.02)*30.);
-        gl_FragColor=vec4(col,1.);
-        #include <colorspace_fragment>
-      }`
-  }));
-  scene.add(outside);
+  const shore=harbour(scene,island,uniforms);
   const rain=new Float32Array(1800);
   for(let i=0;i<rain.length;i+=6){
     rain[i]=Math.random()*8-4;rain[i+1]=Math.random()*6-2;rain[i+2]=8+Math.random()*5;
@@ -114,7 +83,7 @@ function storm(scene, photo) {
   g.setAttribute("position",new T.BufferAttribute(rain,3));
   const spray=new T.LineSegments(g,new T.LineBasicMaterial({color:0xb8ddeb,transparent:true,opacity:.23}));
   scene.add(spray);
-  return {uniforms, spray};
+  return {uniforms, spray,shore};
 }
 
 export async function world(canvas,c) {
@@ -130,11 +99,11 @@ export async function world(canvas,c) {
   camera.rotation.order="YXZ";
   const probes="assets/afterlight/env";
   const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:sky}, customMaterials:["borosilicate",...liquidParts,...shipParts], lighting:finish,
+    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:sky,dawn:"assets/afterlight/quay.webp"}, customMaterials:["borosilicate",...liquidParts,...shipParts], lighting:finish,
     uniforms:{relayReflection:{value:null}},
   }),loadProbe(probes,"relay-")]);
   set.uniforms.relayReflection.value=relay;
-  const {uniforms:rain,spray} = storm(scene, set.harbour);
+  const {uniforms:rain,spray,shore} = storm(scene, set.harbour,set.uniforms.dawn);
   liquids(set);
   const movingGlass=glazing(set);
   const marine=soundings(scene,set,c);
@@ -160,6 +129,8 @@ export async function world(canvas,c) {
     set.uniforms.seconds.value=rain.time.value=t;
     rain.signal.value=signal==="beam"?(.69+.3*Math.sin(t*2)):0;
     rain.paired.value=Number(signal==="transit");
+    shore(camera.position.z>3.15||!!signal);
+    spray.visible=camera.position.z>3.15;
     spray.position.y=-((t*6)%1.67);
     renderer.render(scene,camera);
     dirty=false;
