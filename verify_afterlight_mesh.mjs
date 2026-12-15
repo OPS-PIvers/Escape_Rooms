@@ -306,5 +306,14 @@ gear.animate(s,10);
 press("polar",[.491,1.04,-.35],"polar-");
 press("polar",[.633,1.04,-.35],"polar+");
 press("polar",[.562,1.023,-.227],"balance");
+for(const i of [0,2,1]){
+  s.specimen=i;gear.animate(s,10);
+  press("polar",[.685,1.028,-.35],"slide:"+(i+1)%3);
+  for(let n=0;n<3;n++){
+    const bounds=new T.Box3().setFromObject(model.parts["mov-sample"+n],true);
+    if(n===i)assert.ok(bounds.min.x>.41&&bounds.max.x>.703&&bounds.max.y<1.034);
+    else assert.ok(bounds.max.x<-.98);
+  }
+}
 console.log(controls,"interactions with the 3D equipment passed at each of three screen sizes.");
 console.log(total,"geometry checks across closed, beam and tow states. Both storm bolts stop and release the player.");

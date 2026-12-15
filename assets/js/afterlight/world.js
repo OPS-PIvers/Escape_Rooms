@@ -110,7 +110,7 @@ export async function world(canvas,c,welcome) {
   const movingGlass=glazing(set);
   const marine=soundings(scene,set,c);
   await document.fonts?.load("61px Note").catch(()=>{});
-  const device=apparatus(scene,set.parts,c);
+  const device=apparatus(scene,set.parts,c,set.uniforms.roomReflection);
   const hit=targeting(camera,set,device,marine);
   let pixels=null,dirty=true;
   const full=nativePixels(software);
@@ -169,7 +169,7 @@ export function targeting(camera,set,device,marine){
     else if(id==="mov-tune")id="radio";
     else if(id==="mov-clapper")id="bell";
     else if(id==="mov-analyser")id="polar";
-    else if(id.startsWith("mov-sample"))id="slides";
+    else if(id.startsWith("mov-sample"))id=h.point.x>0?"polar":"slides";
     else if(id==="mov-survey"||id.startsWith("mov-sight"))id="telescope";
     else if(id.startsWith("mov-pulse")||id.startsWith("mov-sector"))id="signal";
     else if(id.startsWith("mov-wire"))id="report";

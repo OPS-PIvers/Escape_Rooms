@@ -1,4 +1,4 @@
-"""Carra's portable polarising comparator, centre .562, -.373 in game."""
+"""Carra's portable polarising comparator, optical centre .562, -.350 in game."""
 from workshop import *
 
 
@@ -28,17 +28,26 @@ def comparator():
             for i in range(72):
                 a=i*tau/72
                 box(.098*sin(a),.098*cos(a),.1043,.0014,.009 if i%3==0 else .004,.0006,ink,0,(0,0,-a))
-            for j in range(12):
-                a=j*tau/12
-                typeface(str(j*15),.087*sin(a),.087*cos(a),.1046,.009,ink,flat)
+            # A polariser repeats after half a turn. One numbered stop is
+            # exactly three of the five-degree divisions on the actual rim.
+            for j in range(24):
+                a=j*tau/24
+                typeface(str((j%12)*15),.087*sin(a),.087*cos(a),.1046,.008,ink,flat)
             with item("mov-analyser"):
                 ring(0,0,.118,.072,.007,aged,n=64)
                 ring(0,0,.12,.066,.003,silver,n=64)
                 for i in range(48):
                     a=i*tau/48
                     cyl(.074*sin(a),.074*cos(a),.117,.004,.017,brass,b=.0007,n=8)
-                mesh("Pointer",[(-.008,.069,.126),(.008,.069,.126),(0,.094,.126)],[(0,1,2)],red)
-                cyl(0,.071,.128,.004,.003,ruby,n=12)
+                for a in (0,pi):
+                    with group(rot=(0,0,a)):
+                        mesh("Pointer",[(-.007,.069,.126),(.007,.069,.126),(0,.081,.126)],[(0,1,2)],red)
+                        cyl(0,.071,.128,.003,.003,ruby,n=12)
+        # Brass cheeks for the auxiliary plate, with a black gasket.
+        for y in (-.09,.044):
+            box(.116,y,.088,.042,.009,.017,aged,.003)
+            box(.12,y,.099,.034,.007,.007,brass,.002)
+        box(.122,-.023,.091,.026,.12,.01,rubber,.002)
         for s in (-1,1):
             x=s*.102
             cyl(x,-.127,.084,.023,.009,black)

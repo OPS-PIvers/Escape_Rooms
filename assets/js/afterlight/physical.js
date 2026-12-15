@@ -68,7 +68,7 @@ export function inspectView(camera,k,spot,s,w,h,full=false){
 const guidance={
   basket:()=>"Pull the brass ring to end your watch",
   polar:(s,c)=>s.pairReady?"Readings held":(!s.crossed||s.specimen>=0?
-    "Turn the rim · "+15*(s.crossed?s.tilt:s.analyser)+"° · A / B  "+opticalBench(c,s).join(" / "):"Choose a slide beside the microscope"),
+    (s.crossed?"Slide "+roman[s.specimen]:"Drag the rim")+" · "+15*(s.crossed?s.tilt:s.analyser)+"° · A / B  "+opticalBench(c,s).join(" / "):"Choose a slide beside the microscope"),
   slides:s=>s.pairReady?"Readings held":s.specimen<0?"Choose a brass tab":"Slide "+roman[s.specimen]+" selected",
   signal:s=>s.request==="transit"&&s.pairReady&&!s.sighted?"K − or K + to set sector · TEST to check the pair":s.sighted&&s.caller!==null?"Set the sector with K − or K + and key the return flashes":"",
   report:s=>!s.signal&&s.proof>=0&&s.seen.includes("service")?"Turn a selector to draft a finding. Turn it again to withdraw.":"",
@@ -87,6 +87,14 @@ const guidance={
 };
 const control=(action,tip)=>({action,tip});
 const dial=(input,tip,value)=>({input,tip,value});
+function bearing(x,z){return Math.atan2(x-.562,-.35-z)}
+export function detent(position,from,to,crossed){
+  // Unwrap the short arc at twelve o'clock. Keep the fractional travel
+  // between clicks, even when a finger reverses direction at the stop.
+  const delta=Math.atan2(Math.sin(to-from),Math.cos(to-from))*12/Math.PI;
+  const travel=crossed?clamp(position+delta,0,6):position+delta;
+  return {travel,stop:(Math.round(travel)%12+12)%12};
+}
 export function controlAt(hit,k,s,c){
   if(!hit)return null;
   const {id,point:{x,y,z}}=hit;
@@ -98,9 +106,17 @@ export function controlAt(hit,k,s,c){
   }
   if(k==="polar"&&id==="polar"&&!s.pairReady&&(!s.crossed||s.specimen>=0)){
     const dx=x-.562;
+    if(s.crossed&&dx>.112&&z<-.267){
+      const next=(s.specimen+1)%3;
+      return control("slide:"+next,"Exchange for slide "+roman[next]);
+    }
     if(z>-.253&&Math.abs(dx)<.065){
       if(!s.crossed)return control("dark","Set zero");
       if(s.request==="transit")return control("balance","Hold these readings");
+    }
+    const radius=Math.hypot(dx,z+.35);
+    if(radius>=.043&&radius<.106&&y>1.019){
+      return {action:dx>0?"polar+":"polar-",angle:bearing(x,z),tip:guidance.polar(s,c)};
     }
     if(z>-.4&&Math.abs(dx)>.028){
       return dx>0?control("polar+","Turn 15° clockwise"):control("polar-","Turn 15° anticlockwise");
@@ -247,6 +263,20 @@ export function directControls({s,c,hit,inspect,controls}){
     }
     update({...t.control,tip:(t.control.input==="dial"?"Receiver · ":"Fine focus · ")+value});
   }
+  function rotate(e){
+    const p=hit(e.clientX,e.clientY)?.point;
+    if(!p)return;
+    const r=Math.hypot(p.x-.562,p.z+.35);
+    if(r<.03||r>.161)return;
+    const angle=bearing(p.x,p.z);
+    const {travel,stop}=detent(drag.travel,drag.angle,angle,s.crossed);
+    drag.angle=angle;drag.travel=travel;
+    if(stop!==(s.crossed?s.tilt:s.analyser)){
+      drag.changed=true;
+      controls.turnFilter(stop);
+    }
+    update({tip:guidance.polar(s,c)});
+  }
   dialog.addEventListener("pointerdown",e=>{
     if(e.button!==0||drag||e.target!==dialog)return;
     const control=under(e);
@@ -254,7 +284,11 @@ export function directControls({s,c,hit,inspect,controls}){
     e.preventDefault();
     drag={id:e.pointerId,control,x:e.clientX,y:e.clientY,key:k(),initial:control.value??s[control.input]};
     dialog.setPointerCapture(e.pointerId);
-    if(control.input)adjust(e);
+    if(control.angle!==undefined){
+      drag.angle=control.angle;
+      drag.travel=s.crossed?s.tilt:s.analyser;
+      update(control);
+    }else if(control.input)adjust(e);
     else update(control);
   });
   // A handled touch can change or close the sheet before the browser's
@@ -265,6 +299,7 @@ export function directControls({s,c,hit,inspect,controls}){
   dialog.addEventListener("pointermove",e=>{
     if(drag){
       if(drag.id===e.pointerId&&drag.control.input)adjust(e);
+      else if(drag.id===e.pointerId&&drag.angle!==undefined)rotate(e);
       return;
     }
     if(e.target===dialog&&inspect()){
@@ -279,7 +314,7 @@ export function directControls({s,c,hit,inspect,controls}){
     const t=drag;drag=null;
     if(t.key===k()){
       if(t.control.input&&t.changed)document.getElementById(t.control.input)?.dispatchEvent(new Event("change",{bubbles:true}));
-      else if(t.control.action&&e.type==="pointerup"&&under(e)?.action===t.control.action)button(t.control.action)?.click();
+      else if(!t.changed&&t.control.action&&e.type==="pointerup"&&under(e)?.action===t.control.action)button(t.control.action)?.click();
     }
     update(null);
   }

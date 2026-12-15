@@ -1,5 +1,6 @@
 import {button,primary,paper,row} from "./instruments.js";
-import {grades,roman,opticalBench} from "./transit.js";
+import {grades,roman,opticalBench,flux} from "./transit.js";
+import {fieldLens} from "./fieldLens.js";
 import {sectorName} from "./case.js";
 
 const pick=s=>row(...roman.map((num,i)=>button("slide:"+i,num+" · "+grades[i]+"%","","aria-pressed='"+(s.specimen===i)+"'")));
@@ -51,7 +52,7 @@ export function comparator(c,s){
   const box='<div class="instrument"><div class="inst-label">'+heading+'</div>'+scales(c,s)+
     (!s.pairReady&&(!s.crossed||fitted)?rotary:"")+"</div>";
   const message=s.request==="transit"?
-    '<details><summary>Transit card · meter targets</summary>'+transitCard(c,s)+'</details>':
+    '<details id="transitCard"><summary>Transit card · meter targets</summary>'+transitCard(c,s)+'</details>':
     "<aside>On a reserve call, either voice can help you set up two steady lights.</aside>";
   if(s.pairReady)return box+"<p>Slide "+roman[s.specimen]+" at "+angle+"°. The comparator has held the readings for "+sectorName(c.sector)+".</p>"+
     (s.request==="transit"?"<aside>Set the same sector at the pilot light in Projection.</aside>":message);
@@ -59,27 +60,48 @@ export function comparator(c,s){
     row(button("lamp",s.lamp?"Switch off bench lamp":"Switch lamp on"),primary("dark","Set zero"))+message;
   if(!fitted)return box+'<p>The outer filters are crossed. Both are clear on their own, but together they block the light.</p>'+
     '<aside>Collect a brass-tabbed slide from the wooden box beside the microscope.</aside>'+message;
-  return box+pick(s)+"<p>Turn the slide between the crossed filters. A measures light just before the upper filter. B measures what comes through it.</p>"+
+  return box+pick(s)+"<p>The scale now reads the middle slide. Turn the rim or tap the brass tab to change slides. A measures light just before the upper filter. B measures what comes through it.</p>"+
     (s.request==="transit"?primary("balance","Hold these readings"):"")+message;
 }
 
-export function mountComparator(parts,c,{v,hand,pivot,mount},T){
+export function mountComparator(parts,c,{v,hand,pivot,mount,roomReflection},T){
   const centre=v(.562,1.036,-.35),up=v(0,1,0);
   const cell=mount(parts.polar,new T.CircleGeometry(.063,64),0xfff1b4,.562,1.039,-.35);
+  cell.material.dispose();
+  cell.material=fieldLens(T,roomReflection);
   cell.rotation.x=-Math.PI/2;
   const needles=[-.062,.062].map(x=>hand("polar",v(.562+x,1.055,-.4278),0,.038,.0017,0xb71e17));
+  const slots=roman.map((_,i)=>v(-1.097,1.024,-.333-i*.12));
+  const holder=v(.588,1.016,-.35);
   let angle=0;
   return (s,dt,step)=>{
-    const values=opticalBench(c,s);
-    const f=.009+.91*values[1]/100;
-    cell.material.color.setRGB(f*.92,f,f*1.08);
-    needles.forEach((needle,i)=>needle((values[i]-50)*.0405));
     const desired=(s.crossed?s.tilt:s.analyser)*Math.PI/12;
+    // Opposite pointers share the scale. At 165° the next clockwise
+    // detent is 0° again, only one click away.
+    if(!s.crossed)angle-=Math.round((angle-desired)/Math.PI)*Math.PI;
     angle=step(angle,desired,8);
+    const values=flux(c,s,angle*12/Math.PI);
+    cell.material.uniforms.optics.value.set(angle,values[1]/100,+s.lamp,s.crossed?s.specimen:-1);
+    needles.forEach((needle,i)=>needle((values[i]-50)*.0405));
     pivot(parts["mov-analyser"],centre,up,-angle);
     for(let i=0;i<3;i++){
       const slide=parts["mov-sample"+i];
-      slide.position.y=step(slide.position.y,s.specimen===i?.027:0,.18);
+      const fitted=s.crossed&&s.specimen===i;
+      if(fitted!==slide.userData.fitted){
+        // Lay the selected plate in the brass slot beside the aperture,
+        // leaving its place in the slide box empty. Return exchanged
+        // plates to their original grooves.
+        slide.userData.fitted=fitted;
+        slide.position.set(0,0,0);
+        slide.rotation.set(0,0,0);
+        slide.scale.set(1,1,1);
+        if(fitted){
+          slide.rotation.set(-Math.PI/2,-Math.PI/2,0,"YXZ");
+          slide.scale.y=1.65;
+          slide.position.copy(slots[i]).multiply(slide.scale).applyQuaternion(slide.quaternion).negate().add(holder);
+        }
+      }
+      if(!fitted)slide.position.y=step(slide.position.y,s.specimen===i?.027:0,.18);
     }
   };
 }

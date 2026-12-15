@@ -4,6 +4,19 @@ import {blankTest,readings,opticalBench,matches} from "./assets/js/afterlight/tr
 import {revisit,remember,ledger} from "./assets/js/afterlight/replay.js";
 import {epilogue} from "./assets/js/afterlight/story.js";
 import {confirmation} from "./assets/js/afterlight/home.js";
+import {detent} from "./assets/js/afterlight/physical.js";
+
+for(let n=0;n<12;n++){
+  for(const direction of [-1,1]){
+    const from=Math.PI-.04;
+    const to=from+direction*Math.PI/12-2*Math.PI;
+    assert.equal(detent(n,from,to,false).stop,(n+direction+12)%12);
+  }
+}
+assert.equal(detent(0,0,-.3,true).stop,0);
+assert.equal(detent(6,0,.3,true).stop,6);
+assert.equal(detent(0,0,.12,false).stop,0);
+assert.equal(detent(detent(0,0,.12,false).travel,.12,.22,false).stop,1);
 
 assert.deepEqual(readings(0,0),[100,0]);
 assert.deepEqual(readings(0,3),[50,25]);

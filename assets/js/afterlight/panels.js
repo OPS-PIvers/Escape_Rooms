@@ -65,6 +65,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
   }
   function show(k,title,body,section="Carra Sound  /  Laboratory",foot=button("journal","Field book")+closeButton,side=true){
     const same=k===current;
+    const keepCard=same&&$("transitCard")?.open;
     const scroll=same?$("sheet").scrollTop:0;
     const active=document.activeElement?.dataset?.act;
     if(!dialog.open)release();
@@ -75,6 +76,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     $("category").textContent=section;
     $("title").textContent=title;
     $("body").innerHTML=body;
+    if(keepCard&&$("transitCard"))$("transitCard").open=true;
     lens();
     for(const plate of $("body").querySelectorAll(".glass-plate")){
       printPlate(plate.getContext("2d"),c.privatePlate,s,plate.width);
@@ -300,6 +302,11 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     const body=special[k]?.()||descriptions[k]?.(s);
     if(body)show(k,label(k),body);
   }
+  function turnFilter(stop){
+    if(current!=="polar"||s.pairReady||s.crossed&&s.specimen<0)return;
+    s[s.crossed?"tilt":"analyser"]=stop;
+    audio.play("click");open(current);invalidate();save();
+  }
   function act(action){
     const [op,arg]=action.split(":");
     const i=Number(arg);
@@ -358,7 +365,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       if(s.lamp)return error("The red lamp is reflecting in the plate. Switch it off first.");
       if(opticalBench(c,s)[1]!==0)return error("Light is getting through. Bring B to zero.");
       s.crossed=true;good();
-      return refresh(s.specimen<0?"Zero held. Look in the slide box beside the microscope.":"Zero held. Turn the middle slide.");
+      return refresh(s.specimen<0?"Zero held. Look in the slide box beside the microscope.":"Zero held. The dial now measures the middle slide. Start at 0°.");
     }
     if(op==="balance"&&s.request==="transit"&&!s.pairReady){
       if(!matches(c,s))return error("The levels don’t match Moth’s sector. Check your pin and both meters against the card.");
@@ -522,5 +529,5 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     open(current);$(id)?.focus({preventScroll:true});save();
   });
   dialog.addEventListener("cancel",e=>{e.preventDefault();if(handling())setHandling(false);else close()});
-  return {open,act,close,handling,active:()=>dialog.open,current:()=>current};
+  return {open,act,close,handling,turnFilter,active:()=>dialog.open,current:()=>current};
 }

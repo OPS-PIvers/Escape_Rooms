@@ -57,7 +57,14 @@ async function play(touch,seed){
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     const ndc=new T.Vector3(...point).project(cam);
     const x=(ndc.x+1)*viewport.width/2,y=(1-ndc.y)*viewport.height/2;
-    if(dy){
+    if(Array.isArray(dy)){
+      await pointer("Start",x,y);
+      for(const pos of dy){
+        const ndc=new T.Vector3(...pos).project(cam);
+        await pointer("Move",(ndc.x+1)*viewport.width/2,(1-ndc.y)*viewport.height/2);
+      }
+      await pointer("End");
+    }else if(dy){
       await pointer("Start",x,y);await pointer("Move",x,y+dy);await pointer("End");
     }else if(touch)await p.touchscreen.tap(x,y);
     else await p.mouse.click(x,y);
@@ -280,11 +287,28 @@ async function play(touch,seed){
       await walk(.55,.95);await comparator();
       await btn("dark");assert.match(await p.locator("#feedback").textContent(),/lamp/);
       await btn("lamp");await btn("dark");assert.ok(!(await state()).crossed);
+      if(direct){
+        const rim=n=>[.562+.072*Math.sin(n*Math.PI/12),1.042,-.35-.072*Math.cos(n*Math.PI/12)];
+        const card=p.locator("#transitCard");
+        await hit(card.locator("summary"));
+        await onBench("polar",rim(6),[rim(7),rim(8),rim(9)]);
+        assert.equal((await state()).analyser,3);
+        assert.ok(await card.evaluate(el=>el.open),"Reading the dials folded the transit card");
+        await onBench("polar",rim(9),[rim(8),rim(7),rim(6)]);
+        assert.equal((await state()).analyser,0);
+        await hit(card.locator("summary"));
+      }
       for(let j=0;j<Math.min(dark,12-dark);j++)await btn(dark<=6?"polar+":"polar-");
       await btn("dark");assert.ok((await state()).crossed);await close();
       await walk(-1.08,.87);await inspect(-1.097,1.09,-.454,"Spare slides");
       await btn("slide:"+specimen);assert.equal((await state()).specimen,specimen);await close();
       await walk(.55,.95);await comparator();
+      if(direct){
+        for(let j=1;j<=3;j++){
+          await onBench("polar",[.685,1.028,-.35]);
+          assert.equal((await state()).specimen,(specimen+j)%3);
+        }
+      }
       await btn("balance");assert.ok(!(await state()).pairReady);
       for(let j=0;j<tilt;j++)await btn("polar+");
       await shot("comparator");await btn("balance");

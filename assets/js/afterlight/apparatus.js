@@ -120,7 +120,7 @@ function printed(parts,c) {
   });
 }
 
-export function apparatus(scene,parts,c){
+export function apparatus(scene,parts,c,roomReflection){
   printed(parts,c);
   const gate=label(parts.home,.344,.344,1860,v(1.127,1.521,9.758),[0,Math.PI,0],()=>{});
   const gatePrint=gate.material.map;
@@ -224,7 +224,7 @@ export function apparatus(scene,parts,c){
   const pin=mount(parts.chart,new T.SphereGeometry(.023,18,12),0xb9321a,-3.585,0,0);
   const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
   const updateRelay=relay(parts,{mount,label,hand,pivot});
-  const updateComparator=mountComparator(parts,c,{v,hand,pivot,mount},T);
+  const updateComparator=mountComparator(parts,c,{v,hand,pivot,mount,roomReflection},T);
   const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
     mount(parts[name],new T.BoxGeometry(.925,.07,.012),0xed6421,0,2.736,z));
   const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);

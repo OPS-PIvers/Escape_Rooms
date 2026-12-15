@@ -8,14 +8,22 @@ export const blankTest={analyser:0,crossed:false,specimen:-1,tilt:0,pairReady:fa
 const projection=stops=>Math.cos(stops*Math.PI/12)**2;
 const meter=x=>Math.floor(x+.50000001);
 
-export function readings(grade,angle){
+function intensity(grade,angle){
   const entering=grades[grade]*projection(angle);
-  return [meter(entering),meter(entering*projection(6-angle))];
+  return [entering,entering*projection(6-angle)];
+}
+
+export const readings=(grade,angle)=>intensity(grade,angle).map(meter);
+
+// The drawn needles and the source in the glass see the unrounded flux
+// between detents. Only the recorded readings are rounded.
+export function flux(c,s,stops){
+  if(!s.crossed)return [100,100*projection(stops-c.transit.axis)];
+  return s.specimen<0?[100,0]:intensity(s.specimen,stops);
 }
 
 export function opticalBench(c,s){
-  if(!s.crossed)return [100,meter(100*projection(s.analyser-c.transit.axis))];
-  return s.specimen<0?[100,0]:readings(s.specimen,s.tilt);
+  return flux(c,s,s.crossed?s.tilt:s.analyser).map(meter);
 }
 
 export function rangeCard(next){
