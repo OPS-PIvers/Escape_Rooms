@@ -1,0 +1,717 @@
+"""Pine Hollow School, the main classroom.
+
+World coordinates, metres, Z up, north +Y. The room spans x -4..4,
+y -3.6..3.6, 3.6 m to the ceiling. The library nook lies west of x = -4.2.
+Every name passed to item() is something the game moves or examines;
+assets/js/lesson/ keeps the same numbers for collisions and hinges.
+"""
+
+from math import cos, pi, sin, tau
+
+from studio import (
+    aged,
+    atlas,
+    ball,
+    bar,
+    black,
+    box,
+    brass,
+    cyl,
+    dark,
+    ebony,
+    group,
+    item,
+    iron,
+    ivory,
+    lathe,
+    light,
+    linen,
+    material,
+    mesh,
+    opalescent,
+    paper,
+    plane,
+    ring,
+    steel,
+    text,
+    tube,
+    up_close,
+    wood,
+)
+
+from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv
+
+HALF_X = 4.0
+HALF_Y = 3.6
+HEIGHT = 3.6
+WINDOWS = (-2.3, 0.0, 2.3)  # centres along the east wall
+WINDOW_W = 1.2
+SILL = 0.95
+HEAD = 3.0
+BOOKCASE = (0.95, 2.25)  # y span of the secret door in the west wall
+DOOR = (2.3, 3.3)  # x span of the entry door in the south wall
+PLATFORM_Y = 2.3
+PLATFORM_H = 0.2
+DESK_X = (-2.4, -0.8, 0.8, 2.4)
+DESK_Y = (-2.3, -1.35, -0.4, 0.55)
+SEAT = 0.62  # seat centre ahead of each desk, for the pupil in front
+TEACHER = (1.45, 2.85)
+
+
+def art(key, pos, w, h, rot=(pi / 2, 0, 0)):
+    return plane(pos, w, h, atlas, UV[key], rot)
+
+
+def frame(x, y, z, w, h, depth=0.03, b=0.035, m=ebony, rot=0):
+    """Picture frame on a wall, facing -Y in its own group."""
+    with group((x, y, z), rot=(0, 0, rot)):
+        for s in (-1, 1):
+            box(s * (w + b) / 2, 0, 0, b, depth, h + 2 * b, m, 0.004)
+            box(0, 0, s * (h + b) / 2, w, depth, b, m, 0.004)
+
+
+def floor_boards(x0, x1, y0, y1, width=0.14, seed=0):
+    """Maple boards running north-south with staggered joints."""
+    n = round((x1 - x0) / width)
+    w = (x1 - x0) / n
+    for i in range(n):
+        x = x0 + w * (i + 0.5)
+        # Two or three lengths per course, joints offset row to row.
+        cut = y0 + (y1 - y0) * (0.31 + 0.37 * ((i * 7 + seed) % 5) / 5)
+        for a, b in ((y0, cut), (cut, y1)):
+            box(x, (a + b) / 2, -0.02, w - 0.004, b - a - 0.004, 0.04, floor_maple, 0.002)
+
+
+def wainscot(x0, x1, y, inward):
+    """Beadboard to 1.0 m with a cap and baseboard, along a wall at y,
+    built facing -Y (inward = -1) or +Y."""
+    length = x1 - x0
+    if length <= 0.02:
+        return
+    mid = (x0 + x1) / 2
+    box(mid, y + inward * 0.012, 0.5, length, 0.024, 1.0, beadboard, 0.001)
+    k = int(length / 0.1)
+    for i in range(1, k):
+        gx = x0 + i * length / k
+        box(gx, y + inward * 0.025, 0.52, 0.006, 0.004, 0.86, ebony, 0)
+    box(mid, y + inward * 0.03, 1.0, length, 0.05, 0.05, oak, 0.008)
+    box(mid, y + inward * 0.022, 0.08, length, 0.03, 0.16, oak, 0.004)
+
+
+def wall(x0, x1, y, inward, holes=()):
+    """A plaster wall face from x0 to x1 at y with rectangular holes
+    (a, b, bottom, top). Wainscot, picture rail and crown follow it."""
+    spans = []
+    cursor = x0
+    for a, b, lo, hi in sorted(holes):
+        spans.append((cursor, a))
+        # Above and below each opening.
+        box((a + b) / 2, y - inward * 0.05, (hi + HEIGHT) / 2, b - a, 0.12, HEIGHT - hi, plaster)
+        if lo > 0:
+            box((a + b) / 2, y - inward * 0.05, lo / 2, b - a, 0.12, lo, plaster)
+            wainscot(a, b, y, inward)
+        cursor = b
+    spans.append((cursor, x1))
+    for a, b in spans:
+        if b - a < 0.01:
+            continue
+        box((a + b) / 2, y - inward * 0.05, HEIGHT / 2, b - a, 0.12, HEIGHT, plaster)
+        wainscot(a, b, y, inward)
+    # Picture rail and crown run the full width over the openings.
+    box((x0 + x1) / 2, y + inward * 0.018, 2.42, x1 - x0, 0.036, 0.045, oak, 0.006)
+    box((x0 + x1) / 2, y + inward * 0.03, HEIGHT - 0.06, x1 - x0, 0.06, 0.12, oak, 0.01)
+
+
+def shell():
+    floor_boards(-HALF_X, HALF_X, -HALF_Y, HALF_Y)
+    # Ceiling: plaster between three cased beams.
+    box(0, 0, HEIGHT + 0.03, 2 * HALF_X + 0.4, 2 * HALF_Y + 0.4, 0.06, cream)
+    for y in (-1.8, 0.0, 1.8):
+        box(0, y, HEIGHT - 0.1, 2 * HALF_X, 0.22, 0.2, oak, 0.01)
+    # North and south walls are modelled in place; east and west turned.
+    wall(-HALF_X, HALF_X, HALF_Y, -1)
+    with group(rot=(0, 0, pi)):
+        # South wall seen from inside: x runs the other way.
+        wall(-HALF_X, HALF_X, HALF_Y, -1, [(-DOOR[1], -DOOR[0], 0, 2.32)])
+    with group(rot=(0, 0, -pi / 2)):
+        # East wall: local x is world -y, local y is world x.
+        wall(-HALF_Y, HALF_Y, HALF_X, -1, [(-c - WINDOW_W / 2, -c + WINDOW_W / 2, SILL, HEAD) for c in WINDOWS])
+    with group(rot=(0, 0, pi / 2)):
+        # West wall: local x is world y, local y is world -x.
+        wall(-HALF_Y, HALF_Y, HALF_X, -1, [(BOOKCASE[0], BOOKCASE[1], 0, 2.34)])
+
+
+def windows():
+    """Three tall double-hung sashes on the east wall. The game draws the
+    snowy yard and the frost on a live pane behind these frames."""
+    for c in WINDOWS:
+        with group((HALF_X, c, 0), rot=(0, 0, -pi / 2)):
+            # Local: wall plane at y = 0, room toward -Y... after the turn,
+            # local -Y points west into the room.
+            w = WINDOW_W
+            # Deep reveal and casing.
+            for s in (-1, 1):
+                box(s * (w / 2 + 0.01), 0.02, (SILL + HEAD) / 2, 0.02, 0.16, HEAD - SILL, cream)
+                box(s * (w / 2 + 0.06), -0.08, (SILL + HEAD) / 2 + 0.05, 0.1, 0.025, HEAD - SILL + 0.1, oak, 0.006)
+            box(0, -0.08, HEAD + 0.1, w + 0.22, 0.03, 0.14, oak, 0.008)
+            box(0, -0.06, SILL - 0.02, w + 0.26, 0.2, 0.04, oak, 0.008)
+            box(0, -0.06, SILL - 0.08, w + 0.1, 0.03, 0.1, oak, 0.006)
+            box(0, 0.02, HEAD - 0.01, w, 0.16, 0.02, cream)
+            # Two sashes, each six panes.
+            mid = (SILL + HEAD) / 2
+            for k, (lo, hi, yy) in enumerate(((SILL, mid + 0.03, 0.035), (mid - 0.03, HEAD, 0.075))):
+                h = hi - lo
+                with group((0, yy, lo + h / 2)):
+                    for s in (-1, 1):
+                        box(s * (w / 2 - 0.03), 0, 0, 0.06, 0.04, h, cream, 0.004)
+                        box(0, 0, s * (h / 2 - 0.03), w - 0.12, 0.04, 0.06, cream, 0.004)
+                    for i in (-1, 1):
+                        box(i * (w - 0.12) / 6, 0, 0, 0.02, 0.03, h - 0.12, cream, 0.002)
+                    box(0, 0, 0, w - 0.12, 0.03, 0.02, cream, 0.002)
+            # Sash lock and lifts.
+            box(0, 0.01, mid + 0.03, 0.08, 0.03, 0.015, brass, 0.003)
+            for s in (-1, 1):
+                box(s * 0.3, 0.005, SILL + 0.1, 0.06, 0.02, 0.02, brass, 0.003)
+        # Moonlight through the panes, pale and cool.
+        light((HALF_X + 0.6, c, 2.2), 70, "9fb6e8", 1.0, (0, c, 0.4), 1.5)
+
+
+def chalkboard():
+    """North wall: slate board, chalk tray, map case, alphabet border."""
+    y = HALF_Y - 0.06
+    with item("chalkboard"):
+        box(0, y - 0.005, 1.525, 5.4, 0.02, 1.35, slate, 0.002)
+        for s in (-1, 1):
+            box(s * 2.73, y - 0.02, 1.525, 0.06, 0.04, 1.47, oak, 0.006)
+        box(0, y - 0.02, 2.23, 5.52, 0.04, 0.06, oak, 0.006)
+        # Chalk tray with sticks and two felt erasers.
+        box(0, y - 0.06, 0.83, 5.52, 0.1, 0.02, oak, 0.004)
+        box(0, y - 0.11, 0.85, 5.52, 0.012, 0.04, oak, 0.003)
+    with up_close(), item("chalk"):
+        for i, x in enumerate((-1.9, -1.84, 0.4, 1.31, 2.2)):
+            cyl(x, y - 0.06, 0.85, 0.0055, 0.07 - 0.01 * i, chalk, (0, pi / 2, 0.2 * i), n=12)
+        for x in (-0.9, 1.7):
+            box(x, y - 0.065, 0.858, 0.13, 0.05, 0.02, oak, 0.004)
+            box(x, y - 0.065, 0.843, 0.13, 0.05, 0.012, felt, 0.002)
+    # Alphabet border.
+    art("alpha1", (-1.35, y - 0.01, 2.6), 2.65, 0.24)
+    art("alpha2", (1.35, y - 0.01, 2.6), 2.65, 0.24)
+    for x0 in (-1.35, 1.35):
+        for s in (-1, 1):
+            box(x0, y - 0.015, 2.6 + s * 0.125, 2.67, 0.012, 0.01, oak, 0.002)
+    # Map case over the board: an oak box with the roller inside.
+    with item("map-case"):
+        box(0, y - 0.07, 2.36, 2.3, 0.12, 0.14, oak, 0.01)
+        for s in (-1, 1):
+            cyl(s * 1.16, y - 0.07, 2.36, 0.07, 0.02, oak, (0, pi / 2, 0), n=20)
+            box(s * 1.08, y - 0.02, 2.36, 0.05, 0.05, 0.1, steel, 0.004)
+    # The pull-down map: drawn full length and scaled by the game.
+    with item("map"):
+        with group((0, y - 0.105, 2.29)):
+            art("map", (0, 0, -0.525), 2.1, 1.05)
+            box(0, 0.005, -1.06, 2.14, 0.02, 0.025, oak, 0.004)
+            ring(0, 0, -1.11, 0.028, 0.004, brass, (pi / 2, 0, 0))
+
+
+def clock():
+    """Schoolhouse regulator above the board. The hands are live props."""
+    with item("clock"), up_close(), group((0, HALF_Y - 0.06, 3.1)):
+        n = 8
+        pts = [(0.27 * cos(a), 0.27 * sin(a)) for a in [i * tau / n + tau / 16 for i in range(n)]]
+        for (x0, z0), (x1, z1) in zip(pts, pts[1:] + pts[:1]):
+            bar((x0, -0.04, z0), (x1, -0.04, z1), 0.024, oak, n=12)
+        cyl(0, -0.03, 0, 0.255, 0.05, oak, (pi / 2, 0, 0), n=48)
+        cyl(0, -0.064, 0, 0.2, 0.004, ivory, (pi / 2, 0, 0), n=48)
+        ring(0, -0.068, 0, 0.2, 0.008, brass, (pi / 2, 0, 0))
+        for i in range(12):
+            a = i * tau / 12
+            box(0.172 * sin(a), -0.067, 0.172 * cos(a), 0.008, 0.002, 0.03 if i % 3 == 0 else 0.018, ink_black, 0, (0, -a, 0))
+        text("PINE HOLLOW", 0, -0.0675, 0.085, 0.022, ink_black, "Serif-Bold")
+        cyl(0, -0.069, 0, 0.008, 0.006, brass, (pi / 2, 0, 0), n=16)
+
+
+ink_black = material("Ink", "231d17")
+groove = material("Beadboard groove", "5a3c20", 0.6)
+
+
+def platform():
+    """Teacher's dais along the north wall, with the cellar trapdoor."""
+    with item("platform"):
+        x0, x1 = -3.4, 3.4
+        d = HALF_Y - PLATFORM_Y
+        box(0, PLATFORM_Y + d / 2, PLATFORM_H / 2 - 0.02, x1 - x0, d, PLATFORM_H - 0.04, ebony)
+        n = int((x1 - x0) / 0.14)
+        for i in range(n):
+            x = x0 + (i + 0.5) * (x1 - x0) / n
+            box(x, PLATFORM_Y + d / 2, PLATFORM_H - 0.02, (x1 - x0) / n - 0.004, d, 0.04, floor_maple, 0.002)
+        box(0, PLATFORM_Y - 0.005, PLATFORM_H - 0.02, x1 - x0 + 0.03, 0.05, 0.045, oak, 0.012)
+        box(0, PLATFORM_Y + 0.01, (PLATFORM_H - 0.04) / 2, x1 - x0, 0.02, PLATFORM_H - 0.04, oak, 0.004)
+        for s in (-1, 1):
+            box(s * (x1 + 0.01), PLATFORM_Y + d / 2, PLATFORM_H / 2, 0.02, d, PLATFORM_H, oak, 0.004)
+    # The trapdoor: a framed square of boards with a sunk iron ring.
+    with item("trapdoor"):
+        cx, cy = -2.25, 3.08
+        for s in (-1, 1):
+            box(cx + s * 0.36, cy, PLATFORM_H + 0.001, 0.02, 0.74, 0.004, dark)
+            box(cx, cy + s * 0.36, PLATFORM_H + 0.001, 0.74, 0.02, 0.004, dark)
+        with up_close():
+            ring(cx, cy - 0.22, PLATFORM_H + 0.006, 0.035, 0.006, iron)
+            box(cx, cy - 0.22, PLATFORM_H + 0.003, 0.06, 0.03, 0.004, iron, 0.001)
+
+
+def teacher_desk():
+    """Oak teacher's desk on the dais, facing the class (south)."""
+    x, y = TEACHER
+    z = PLATFORM_H
+    w, dpt, h = 1.4, 0.75, 0.76
+    with group((x, y, z)):
+        with item("teacher-desk"):
+            box(0, 0, h - 0.02, w + 0.04, dpt + 0.04, 0.04, oak, 0.008)
+            # Modesty panel facing the class.
+            box(0, -dpt / 2 + 0.01, h / 2, w - 0.04, 0.02, h - 0.06, oak, 0.004)
+            for i in range(3):
+                box(-0.45 + 0.45 * i, -dpt / 2 - 0.002, h / 2, 0.3, 0.008, 0.4, oak, 0.004)
+            # Left pedestal (from the teacher's chair: east) with drawers.
+            for s in (-1, 1):
+                px = s * (w / 2 - 0.22)
+                box(px, 0, h / 2 - 0.02, 0.42, dpt - 0.04, h - 0.04, oak, 0.006)
+                for k in range(3):
+                    dz = 0.13 + k * 0.2
+                    box(px, dpt / 2 - 0.005, dz, 0.38, 0.02, 0.17, oak, 0.004)
+                    box(px, dpt / 2 + 0.01, dz + 0.04, 0.09, 0.012, 0.015, brass, 0.003)
+            box(0, 0, 0.02, w - 0.04, dpt - 0.04, 0.04, oak, 0.004)
+        # The centre drawer is locked; the globe holds its key.
+        with item("teacher-drawer"):
+            box(0, dpt / 2 - 0.06, h - 0.1, 0.5, 0.1, 0.1, oak, 0.004)
+            box(0, dpt / 2 - 0.005, h - 0.1, 0.5, 0.02, 0.1, oak, 0.004)
+            with up_close():
+                box(0, dpt / 2 + 0.008, h - 0.09, 0.03, 0.006, 0.03, brass, 0.002)
+                cyl(0, dpt / 2 + 0.011, h - 0.09, 0.005, 0.004, dark, (pi / 2, 0, 0), n=12)
+        # A plain chair behind it.
+        with item("teacher-chair"), group((0.05, 0.5, 0), rot=(0, 0, 0.08)):
+            chair()
+    # Desk top furniture, in world coordinates.
+    top = z + h
+    with item("roll-book"), up_close(), group((x - 0.25, y - 0.05, top), rot=(0, 0, 0.1)):
+        box(0, 0, 0.012, 0.32, 0.24, 0.024, green_cloth, 0.004)
+        box(0, 0, 0.026, 0.3, 0.22, 0.004, paper, 0.001)
+        box(0.155, 0, 0.013, 0.012, 0.245, 0.026, green_cloth, 0.004)
+        text("ROLL", 0, 0.0, 0.0285, 0.03, ink_black, "Serif-Bold", (0, 0, 0))
+    with item("bell"), up_close(), group((x - 0.6, y - 0.18, top)):
+        lathe(0, 0, 0, [(0, 0), (0.06, 0), (0.062, 0.006), (0.052, 0.02), (0.038, 0.05), (0.03, 0.08), (0.026, 0.09), (0, 0.092)], brass, 40)
+        lathe(0, 0, 0.09, [(0, 0), (0.012, 0), (0.016, 0.03), (0.012, 0.11), (0.02, 0.13), (0, 0.15)], ebony, 24)
+    with item("apple"), up_close(), group((x + 0.55, y - 0.22, top)):
+        ball(0, 0, 0.038, 0.08, 0.078, 0.072, apple_red)
+        bar((0, 0, 0.07), (0.004, 0.002, 0.09), 0.003, ebony, n=6)
+    with item("papers"), up_close(), group((x + 0.2, y - 0.05, top), rot=(0, 0, -0.06)):
+        for i in range(6):
+            box(0.004 * i, 0.003 * i, 0.002 + 0.002 * i, 0.215, 0.28, 0.0015, linen, 0.0005)
+        text("A+", 0.05, 0.08, 0.0145, 0.03, red_ink, "Serif-Bold", (0, 0, 0))
+    with item("pencils"), up_close(), group((x + 0.58, y + 0.15, top)):
+        cyl(0, 0, 0.05, 0.035, 0.1, aged, n=24)
+        for i in range(5):
+            a = i * tau / 5
+            bar((0.01 * cos(a), 0.01 * sin(a), 0.05), (0.03 * cos(a), 0.03 * sin(a), 0.2), 0.0035, pencil, n=6)
+
+
+green_cloth = material("Bookcloth green", "2a4a3a", 0.7, speckle=40, micro=300)
+apple_red = material("Apple polish", "8e1b14", 0.28, coat=0.5)
+red_ink = material("Red ink", "a3201a")
+pencil = material("Yellow lacquer", "d9a52c", 0.35, coat=0.3)
+
+
+def chair(seat=0.45):
+    """Plain oak schoolroom chair, built at the origin facing -Y."""
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(sx * 0.19, sy * 0.18, seat / 2, 0.035, 0.035, seat, oak, 0.005)
+    box(0, 0, seat, 0.44, 0.42, 0.03, oak, 0.008)
+    for sx in (-1, 1):
+        box(sx * 0.19, 0.19, seat + 0.25, 0.035, 0.03, 0.5, oak, 0.005)
+    for z in (0.18, 0.38):
+        box(0, 0.19, seat + z, 0.38, 0.025, 0.07 if z > 0.3 else 0.05, oak, 0.006)
+    for sy in (-1, 1):
+        box(0, sy * 0.18, 0.16, 0.36, 0.02, 0.025, oak, 0.004)
+
+
+def student_desk(i, seat=True):
+    """A combination desk: iron standards, oak seat in front belongs to the
+    desk behind. Built at the origin, the pupil facing +Y (north).
+    The lid hinges along its north edge, so the pupil lifts the near edge."""
+    with item(f"desk-{i}"):
+        top = 0.72
+        for s in (-1, 1):
+            x = s * 0.27
+            # Cast-iron standard: an openwork lyre.
+            tube([(x, -0.2, 0.0), (x, -0.16, 0.35), (x, -0.2, top - 0.04)], 0.012, iron, bezier=True)
+            tube([(x, 0.2, 0.0), (x, 0.16, 0.35), (x, 0.2, top - 0.04)], 0.012, iron, bezier=True)
+            tube([(x, -0.2, 0.0), (x, 0.2, 0.0)], 0.014, iron)
+            tube([(x, -0.17, 0.33), (x, 0.0, 0.42), (x, 0.17, 0.33)], 0.009, iron, bezier=True)
+            ring(x, 0, 0.42, 0.05, 0.008, iron, (0, pi / 2, 0), n=20)
+            box(x, -0.21, 0.005, 0.06, 0.04, 0.01, iron, 0.003)
+            box(x, 0.21, 0.005, 0.06, 0.04, 0.01, iron, 0.003)
+        # Book box under the lid.
+        box(0, 0.0, top - 0.09, 0.58, 0.42, 0.012, oak, 0.003)
+        for s in (-1, 1):
+            box(s * 0.285, 0.0, top - 0.05, 0.016, 0.42, 0.09, oak, 0.003)
+            box(0, s * 0.205, top - 0.05, 0.58, 0.016, 0.09, oak, 0.003)
+        # Fixed strip with the inkwell and pencil groove, at the far edge.
+        box(0, 0.19, top, 0.6, 0.08, 0.02, oak, 0.004)
+        with up_close():
+            cyl(0.2, 0.19, top + 0.006, 0.022, 0.012, glass_green, n=20)
+            ring(0.2, 0.19, top + 0.011, 0.022, 0.003, brass, n=20)
+            box(-0.05, 0.19, top + 0.009, 0.3, 0.012, 0.004, dark)
+        # The seat for the pupil in front hangs off the north standards.
+        if seat:
+            box(0, SEAT, 0.43, 0.5, 0.28, 0.025, oak, 0.006)
+            box(0, SEAT - 0.15, 0.64, 0.5, 0.03, 0.2, oak, 0.006)
+            for s in (-1, 1):
+                tube([(s * 0.27, 0.2, 0.02), (s * 0.25, SEAT - 0.1, 0.25), (s * 0.25, SEAT, 0.42)], 0.011, iron, bezier=True)
+                tube([(s * 0.25, SEAT - 0.15, 0.42), (s * 0.25, SEAT - 0.16, 0.74)], 0.009, iron)
+    with item(f"lid-{i}"):
+        box(0, -0.04, top + 0.008, 0.6, 0.32, 0.022, oak, 0.004)
+        # Carved initials on some lids, for character.
+        box(0, -0.18, top + 0.001, 0.6, 0.015, 0.02, oak, 0.003)
+
+
+glass_green = material("Inkwell glass", "22362e", 0.1, coat=0.6)
+
+
+def desks():
+    k = 0
+    for y in DESK_Y:
+        for x in DESK_X:
+            with group((x, y, 0)):
+                student_desk(k, y != DESK_Y[-1])
+            k += 1
+    # The back row still needs seats: loose ones behind it.
+    for x in DESK_X:
+        with item("back-seats"), group((x, DESK_Y[0] - 0.33, 0)):
+            box(0, 0, 0.43, 0.5, 0.28, 0.025, oak, 0.006)
+            box(0, -0.15, 0.64, 0.5, 0.03, 0.2, oak, 0.006)
+            for s in (-1, 1):
+                for t in (-1, 1):
+                    box(s * 0.22, t * 0.1, 0.21, 0.03, 0.03, 0.42, iron, 0.004)
+
+
+def radiator(k, y):
+    """Cast-iron column radiator under a window, silver paint."""
+    with item(f"radiator-{k}"), group((HALF_X - 0.17, y, 0)):
+        n = 14
+        for i in range(n):
+            yy = (i - (n - 1) / 2) * 0.065
+            with up_close():
+                lathe(0, yy, 0.09, [(0, 0), (0.05, 0), (0.06, 0.04), (0.06, 0.62), (0.05, 0.66), (0, 0.68)], radiator_paint, 16, (0, 0, 0), )
+            box(0, yy, 0.42, 0.1, 0.03, 0.56, radiator_paint, 0.01)
+        for z in (0.12, 0.74):
+            box(0, 0, z, 0.06, n * 0.065, 0.05, radiator_paint, 0.01)
+        for s in (-1, 1):
+            box(0, s * n * 0.0325, 0.045, 0.08, 0.06, 0.09, radiator_paint, 0.01)
+        bar((0.05, -n * 0.0325 - 0.03, 0.2), (0.12, -n * 0.0325 - 0.03, 0.2), 0.016, iron, n=12)
+        cyl(0.0, -n * 0.0325 - 0.05, 0.2, 0.035, 0.02, black, (0, pi / 2, 0), n=16)
+
+
+def pole():
+    """Window pole on two hooks between the north windows."""
+    with item("pole"), up_close():
+        x = HALF_X - 0.05
+        bar((x - 0.04, 1.15, 0.25), (x - 0.04, 1.15, 2.3), 0.014, oak, n=12)
+        tube([(x - 0.04, 1.15, 2.3), (x - 0.04, 1.15, 2.38), (x - 0.04, 1.1, 2.4), (x - 0.04, 1.08, 2.36)], 0.005, brass, bezier=True)
+    for z in (0.8, 1.8):
+        box(HALF_X - 0.015, 1.15, z, 0.03, 0.02, 0.04, brass, 0.004)
+        bar((HALF_X - 0.02, 1.15, z), (HALF_X - 0.07, 1.15, z + 0.02), 0.005, brass, n=8)
+
+
+def walls_decor():
+    # West wall: honour roll and the class photograph.
+    with item("honour"), group((-HALF_X + 0.04, -1.2, 1.75), rot=(0, 0, pi / 2)):
+        art("honour", (0, -0.005, 0), 0.62, 1.0)
+        frame(0, 0, 0, 0.62, 1.0, 0.04, 0.04, ebony)
+    with item("photo"), group((-HALF_X + 0.04, -2.6, 1.65), rot=(0, 0, pi / 2)):
+        art("photo", (0, -0.005, 0), 0.7, 0.7)
+        frame(0, 0, 0, 0.7, 0.7, 0.03, 0.035, oak)
+    # South wall: bulletin board, calendar.
+    with item("bulletin"), group((0.2, -HALF_Y + 0.04, 1.55), rot=(0, 0, pi)):
+        art("bulletin", (0, -0.006, 0), 1.3, 1.3)
+        frame(0, 0, 0, 1.3, 1.3, 0.04, 0.045, oak)
+    with item("calendar"), group((1.55, -HALF_Y + 0.03, 1.6), rot=(0, 0, pi)):
+        art("calendar", (0, -0.002, 0), 0.4, 0.43)
+    # East wall posters between the windows.
+    with group((HALF_X - 0.03, -1.15, 1.75), rot=(0, 0, -pi / 2)):
+        art("rules", (0, 0, 0), 0.5, 0.62)
+        frame(0, 0.005, 0, 0.5, 0.62, 0.02, 0.025, oak)
+    with group((HALF_X - 0.03, 1.15, 2.25), rot=(0, 0, -pi / 2)):
+        art("table", (0, 0, 0), 0.45, 0.45)
+    # Pencil sharpener by the door.
+    with item("sharpener"), up_close(), group((1.9, -HALF_Y + 0.05, 1.05)):
+        box(0, 0, 0, 0.05, 0.06, 0.08, steel, 0.008)
+        cyl(0, -0.04, 0, 0.022, 0.03, steel, (pi / 2, 0, 0), n=20)
+        bar((0.03, 0, 0.02), (0.07, -0.02, 0.07), 0.004, steel, n=8)
+        ball(0.07, -0.02, 0.075, 0.02, 0.02, 0.02, black)
+
+
+def door():
+    """The entry door, locked from the hall side for the demolition."""
+    x0, x1 = DOOR
+    cx = (x0 + x1) / 2
+    w = x1 - x0
+    y = -HALF_Y + 0.06
+    with item("door"):
+        box(cx, y, 1.12, w - 0.04, 0.05, 2.24, oak, 0.006)
+        for z in (0.45, 1.2):
+            for s in (-1, 1):
+                box(cx + s * 0.22, y + 0.03, z, 0.34, 0.012, 0.5 if z < 1 else 0.3, oak, 0.006)
+        # Frosted pane lit by the corridor.
+        box(cx, y + 0.02, 1.8, 0.7, 0.02, 0.5, frost)
+        with up_close():
+            ball(cx + 0.38, y + 0.06, 1.0, 0.055, 0.055, 0.055, brass)
+            box(cx + 0.38, y + 0.035, 0.98, 0.06, 0.02, 0.18, brass, 0.004)
+            cyl(cx + 0.38, y + 0.04, 0.93, 0.008, 0.01, dark, (pi / 2, 0, 0), n=12)
+    # Casing and transom.
+    for s in (-1, 1):
+        box(cx + s * (w / 2 + 0.04), y + 0.04, 1.2, 0.09, 0.03, 2.4, oak, 0.008)
+    box(cx, y + 0.04, 2.39, w + 0.17, 0.035, 0.12, oak, 0.008)
+
+
+frost = material("Frosted glass", "e8dccb", 0.45, emit=("f2c48c", 0.5))
+
+
+def piano():
+    """Upright piano against the south wall, keyboard to the north."""
+    with item("piano"), group((-2.5, -HALF_Y + 0.36, 0), rot=(0, 0, pi)):
+        w, d, h = 1.48, 0.6, 1.26
+        # Local -Y faces the room after the turn.
+        box(0, 0.08, h / 2, w, 0.36, h, black, 0.01)
+        box(0, 0.08, h + 0.02, w + 0.04, 0.4, 0.04, black, 0.012)
+        for s in (-1, 1):
+            box(s * (w / 2 - 0.03), -0.12, 0.38, 0.06, 0.44, 0.76, black, 0.012)
+            lathe(s * (w / 2 - 0.05), -0.31, 0, [(0, 0), (0.035, 0), (0.04, 0.02), (0.03, 0.08), (0.04, 0.2), (0.03, 0.3), (0.035, 0.42), (0, 0.42)], black, 20)
+        # Key bed, keys and fallboard (open).
+        box(0, -0.17, 0.7, w - 0.12, 0.3, 0.04, black, 0.006)
+        with up_close():
+            n = 52
+            kw = (w - 0.16) / n
+            for i in range(n):
+                box(-(w - 0.16) / 2 + kw * (i + 0.5), -0.21, 0.73, kw - 0.0015, 0.15, 0.02, ivory, 0.0015)
+            for i in range(n - 1):
+                if i % 7 in (2, 6):
+                    continue
+                box(-(w - 0.16) / 2 + kw * (i + 1), -0.17, 0.75, kw * 0.6, 0.09, 0.025, black, 0.002)
+        box(0, -0.05, 0.86, w - 0.12, 0.06, 0.22, black, 0.008)
+        box(0, -0.035, 1.0, w - 0.14, 0.04, 0.03, black, 0.006)
+        # Music desk with a sheet of the school song.
+        box(0, -0.02, 1.02, 0.8, 0.12, 0.02, black, 0.004)
+        with group((0, -0.065, 1.13), rot=(-0.22, 0, 0)):
+            box(0, 0, 0, 0.42, 0.004, 0.3, paper, 0.001)
+            text("Pine Hollow, Fair and Free", 0, -0.003, 0.12, 0.018, ink_black, "Serif-Italic")
+            for k in range(5):
+                for j in range(5):
+                    box(0, -0.003, 0.08 - 0.045 * k - 0.006 * j, 0.36, 0.001, 0.0008, ink_black, 0)
+        # Pedals and candle brackets.
+        for s in (-1, 0, 1):
+            box(s * 0.07, -0.24, 0.06, 0.03, 0.1, 0.012, brass, 0.004)
+        for s in (-1, 1):
+            tube([(s * 0.6, -0.04, 1.0), (s * 0.66, -0.16, 1.02), (s * 0.66, -0.2, 1.06)], 0.006, brass, bezier=True)
+    with item("bench"), group((-2.5, -HALF_Y + 0.95, 0)):
+        box(0, 0, 0.46, 0.8, 0.34, 0.05, black, 0.01)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                box(sx * 0.35, sy * 0.13, 0.22, 0.04, 0.04, 0.44, black, 0.006)
+
+
+def globe_mesh(r, north):
+    """A UV sphere half (north or south) mapped onto the atlas map."""
+    u0, v0, u1, v1 = map_uv()
+    rings = 14
+    segs = 40
+    verts, faces, uvs = [], [], []
+    lats = [i / rings * pi / 2 for i in range(rings + 1)]
+    if not north:
+        lats = [-a for a in lats]
+    for j, lat in enumerate(lats):
+        for i in range(segs + 1):
+            lon = -pi + i / segs * tau
+            verts.append((r * cos(lat) * cos(lon), r * cos(lat) * sin(lon), r * sin(lat)))
+            uvs.append((u0 + (u1 - u0) * i / segs, v0 + (v1 - v0) * (lat / pi + 0.5)))
+    for j in range(rings):
+        for i in range(segs):
+            a = j * (segs + 1) + i
+            b = a + segs + 1
+            faces.append((a, a + 1, b + 1, b) if north else (a, b, b + 1, a + 1))
+    # Close the equator so the opened globe shows a lining, not a void.
+    return verts, faces, uvs
+
+
+def globe():
+    """Floor-standing globe on the dais. The north half lifts on a hinge."""
+    gx, gy, gz = 3.05, 3.05, PLATFORM_H
+    r = 0.21
+    centre = gz + 0.92
+    tilt = 0.41  # 23.4 degrees
+    with item("globe"), up_close():
+        with group((gx, gy, gz)):
+            lathe(0, 0, 0, [(0, 0), (0.22, 0), (0.22, 0.03), (0.16, 0.05), (0.05, 0.08), (0.035, 0.12), (0.05, 0.3), (0.03, 0.5), (0.045, 0.56), (0.02, 0.6), (0, 0.6)], oak, 32)
+            for a in (0, tau / 3, 2 * tau / 3):
+                bar((0.05 * cos(a), 0.05 * sin(a), 0.1), (0.24 * cos(a), 0.24 * sin(a), 0.02), 0.014, oak, n=10)
+            # Meridian half-ring and the horizon ring.
+            ring(0, 0, 0.92, r + 0.035, 0.012, brass, (0, pi / 2, 0))
+            ring(0, 0, 0.92, r + 0.05, 0.01, brass)
+            box(0, 0, 0.62, 0.03, 0.03, 0.08, brass, 0.004)
+        with group((gx, gy, centre), rot=(0, tilt, 0)):
+            v, f, uv = globe_mesh(r, False)
+            mesh("Globe south", v, f, atlas, True, uvs_for(f, uv))
+            cyl(0, 0, -0.005, r - 0.004, 0.01, dark, n=40)
+            bar((0, 0, -r - 0.06), (0, 0, -r + 0.01), 0.004, brass, n=8)
+    with item("globe-top"), up_close():
+        with group((gx, gy, centre), rot=(0, tilt, 0)):
+            v, f, uv = globe_mesh(r, True)
+            mesh("Globe north", v, f, atlas, True, uvs_for(f, uv))
+            cyl(0, 0, 0.005, r - 0.004, 0.01, dark, n=40)
+            bar((0, 0, r - 0.01), (0, 0, r + 0.06), 0.004, brass, n=8)
+            # Two brass setting rings: latitude and longitude, engraved.
+            ring(0, 0, 0.0, r + 0.006, 0.004, brass)
+
+
+def uvs_for(faces, uv):
+    # studio.surface expects per-vertex UVs indexed by vertex.
+    return uv
+
+
+def cart():
+    """Library returns cart by the bookcase door: two sloped shelves."""
+    with item("cart"), group((-3.35, -0.15, 0), rot=(0, 0, pi / 2)):
+        w, d = 0.86, 0.42
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                box(sx * (w / 2 - 0.02), sy * (d / 2 - 0.02), 0.47, 0.035, 0.035, 0.82, oak, 0.006)
+                with up_close():
+                    cyl(sx * (w / 2 - 0.02), sy * (d / 2 - 0.02), 0.035, 0.03, 0.02, black, (pi / 2, 0, 0), n=16)
+        for z, tilt in ((0.3, 0.0), (0.68, 0.0)):
+            box(0, 0, z, w - 0.02, d - 0.02, 0.02, oak, 0.004)
+            box(0, -d / 2 + 0.02, z + 0.05, w - 0.02, 0.015, 0.08, oak, 0.003)
+        box(0, d / 2 - 0.02, 0.86, w - 0.02, 0.02, 0.06, oak, 0.004)
+        text("RETURNS", 0, -d / 2 + 0.01, 0.73, 0.03, ink_black, "Serif-Bold")
+
+
+def bookcase():
+    """The swinging bookcase that fills the west-wall opening. Its middle
+    shelf has the gaps for the returned books (live props)."""
+    y0, y1 = BOOKCASE
+    w = y1 - y0
+    depth = 0.34
+    h = 2.3
+    x = -HALF_X + depth / 2 + 0.0
+    with item("bookcase"), group((x, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
+        # Local: front faces -Y (east into the class), width along x.
+        for s in (-1, 1):
+            box(s * (w / 2 - 0.015), 0, h / 2, 0.03, depth, h, oak, 0.006)
+        box(0, depth / 2 - 0.006, h / 2, w - 0.04, 0.012, h, oak, 0.003)
+        box(0, 0, h - 0.015, w, depth, 0.03, oak, 0.006)
+        box(0, -0.01, h + 0.04, w + 0.06, depth + 0.04, 0.06, oak, 0.01)
+        box(0, -0.15, 0.05, w - 0.04, 0.03, 0.1, oak, 0.004)
+        shelves = (0.1, 0.55, 0.98, 1.4, 1.83)
+        for z in shelves:
+            box(0, 0, z, w - 0.04, depth - 0.02, 0.022, oak, 0.004)
+        # Books on all but the gap shelf (the third, z 0.98).
+        for k, z in enumerate(shelves):
+            if k == 2 or k == 4:
+                continue
+            hgt = 0.36
+            u0, v0, u1, v1 = UV["spines"]
+            row = k % 8
+            vv0 = v0 + (v1 - v0) * row / 8
+            vv1 = vv0 + (v1 - v0) / 8
+            plane((0, -0.06, z + 0.011 + hgt / 2), w - 0.06, hgt, atlas, (u0, vv0, u0 + (u1 - u0) * 0.35, vv1))
+            box(0, 0.04, z + 0.011 + hgt / 2 - 0.01, w - 0.06, 0.2, hgt - 0.02, dark)
+        # Top shelf: a few standing books and a plaster bust of a poet.
+        for i in range(9):
+            bw = 0.03 + 0.01 * (i % 3)
+            box(-0.5 + i * 0.05, -0.02, 1.84 + 0.12, bw, 0.2, 0.22 + 0.02 * (i % 2), book_cloth[i % len(book_cloth)], 0.003)
+        with up_close():
+            lathe(0.25, -0.02, 1.845, [(0, 0), (0.07, 0), (0.07, 0.04), (0.04, 0.06), (0.05, 0.12), (0.07, 0.16), (0.05, 0.2), (0.02, 0.24), (0, 0.24)], cream, 24)
+            ball(0.25, -0.02, 2.13, 0.075, 0.09, 0.1, cream)
+        # Gap shelf: a run of baked books with spaces the game fills.
+        # Call numbers are written on live labels so a new game can change them.
+        text("FICTION  ·  NONFICTION", 0, -depth / 2 - 0.002, 0.965, 0.018, ink_black, "Serif-Bold")
+
+
+book_cloth = [
+    material(f"Bookcloth {c}", c, 0.68, speckle=40, micro=300)
+    for c in ("6e1e1a", "223c2e", "1f2c50", "7a5a28", "4a3424", "5a4660")
+]
+
+
+def coat():
+    """The teacher's long coat on a stand by the door: the torch is in
+    its pocket."""
+    with item("coatstand"), group((1.55, -HALF_Y + 0.42, 0)):
+        lathe(0, 0, 0.0, [(0, 0), (0.18, 0), (0.18, 0.03), (0.06, 0.06), (0.03, 0.1), (0.022, 1.75), (0.03, 1.8), (0.02, 1.86), (0, 1.88)], ebony, 24)
+        for a in range(6):
+            ang = a * tau / 6
+            tube([(0, 0, 1.68), (0.12 * cos(ang), 0.12 * sin(ang), 1.74), (0.16 * cos(ang), 0.16 * sin(ang), 1.82)], 0.008, brass, bezier=True)
+    with item("coat"), group((1.55, -HALF_Y + 0.42, 0)):
+        # A long wool coat hanging from the east hook.
+        lathe(0.0, -0.08, 0.6, [(0, 0), (0.24, 0), (0.25, 0.1), (0.22, 0.6), (0.18, 0.95), (0.12, 1.12), (0.05, 1.2), (0, 1.21)], wool, 24, (0, 0, 0))
+        box(0.12, -0.32, 1.0, 0.14, 0.02, 0.12, wool, 0.01)
+        box(0.0, -0.33, 1.42, 0.08, 0.04, 0.14, wool_dark, 0.01)
+        # Scarf.
+        tube([(-0.1, -0.24, 1.72), (-0.05, -0.33, 1.4), (-0.02, -0.34, 1.1)], 0.03, scarf, bezier=True)
+        with up_close():
+            for k in range(4):
+                cyl(0.0, -0.33, 1.1 + 0.11 * k, 0.012, 0.008, aged, (pi / 2, 0, 0), n=12)
+
+
+wool = material("Grey wool felt", "4b4a48", 0.9, speckle=60, micro=200)
+wool_dark = material("Charcoal wool felt", "2c2b2b", 0.9, speckle=60)
+scarf = material("Red wool velvet", "7a2420", 0.85, velvet=0.3)
+
+
+def pendants():
+    for x in (-2.0, 2.0):
+        for y in (-1.6, 1.2):
+            with item("pendant"), up_close():
+                bar((x, y, HEIGHT - 0.2), (x, y, HEIGHT - 0.85), 0.008, brass, n=8)
+                lathe(x, y, HEIGHT - 0.92, [(0, 0), (0.06, 0), (0.07, 0.04), (0.03, 0.07), (0, 0.08)], brass, 20)
+                # A smooth opal globe, turned as a profile so it stays round.
+                r = 0.15
+                lathe(x, y, HEIGHT - 1.08 - r, [(r * sin(t * pi / 16), r - r * cos(t * pi / 16)) for t in range(17)], opalescent, 40)
+                cyl(x, y, HEIGHT - 0.2, 0.06, 0.02, brass, n=20)
+            light((x, y, HEIGHT - 1.1), 38, "ffd5a0", 0.15)
+
+
+def teacher_lamp():
+    from desk import lamp
+
+    x, y = TEACHER
+    with item("lamp"), group((x - 0.52, y + 0.2, PLATFORM_H + 0.76), rot=(0, 0, pi + 0.3)):
+        lamp()
+
+
+def wastebasket():
+    with item("basket"), group((0.55, 2.62, PLATFORM_H)):
+        lathe(0, 0, 0, [(0, 0), (0.12, 0), (0.15, 0.32), (0.145, 0.33), (0.105, 0.005), (0, 0.005)], radiator_paint, 28)
+        ball(0.02, 0.01, 0.27, 0.07, 0.06, 0.05, linen)
+
+
+def build():
+    with item("building"):
+        shell()
+    windows()
+    chalkboard()
+    clock()
+    platform()
+    teacher_desk()
+    teacher_lamp()
+    desks()
+    for k, y in enumerate(WINDOWS):
+        radiator(k, y)
+    pole()
+    walls_decor()
+    door()
+    piano()
+    globe()
+    cart()
+    bookcase()
+    coat()
+    pendants()
+    wastebasket()

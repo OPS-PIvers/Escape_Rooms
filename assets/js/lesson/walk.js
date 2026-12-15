@@ -1,0 +1,333 @@
+// Walking, climbing and crawling in Pine Hollow School.
+//
+// The set is modelled in Blender (x east, y north, z up) and drawn in
+// Three.js as (x, z, -y). Collision is kept in Three's ground plane: a
+// player is a disc of `radius` at (x, z) whose body spans feet .. feet +
+// height. Every obstacle is a box with a bottom and a top, so the same
+// list gives walls, things to climb onto, and ceilings to duck under.
+//
+// A box whose bottom is at least a crawl's height above the feet is an
+// overhead: it never blocks the way, it only lowers the player. A box
+// whose top is within a step of the feet is a floor to stand on. Anything
+// else is a wall. The numbers mirror art/last_lesson/*.py.
+
+export const STAND = 1.58;
+export const CROUCH = 1.02;
+export const CRAWL = 0.56;
+export const EYE = { stand: 1.475, crouch: 0.776, crawl: 0.4 };
+const STEP = 0.26;
+export const radius = 0.19;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+export const ease = (v) => v * v * (3 - 2 * v);
+
+// Blender box (x0, x1, y0, y1, bottom, top) to a Three ground-plane box.
+const B = (x0, x1, y0, y1, bot, top, climb = false, name = "") => ({
+  x0,
+  x1,
+  z0: -y1,
+  z1: -y0,
+  bot,
+  top,
+  climb,
+  name,
+});
+// Upright cylinders: posts, the globe stand, the coat stand.
+const C = (x, y, r, top, bot = 0) => ({ x, z: -y, r, bot, top });
+
+export const PLATFORM = { y0: 2.3, top: 0.2 };
+export const LOFT = { top: 1.72, y0: 2.0 };
+// The ladder leans on the loft edge. Climb it with W and S.
+export const LADDER = { x: -5.975, foot: -1.66, head: -1.8, top: 1.72, exit: -2.3 };
+const DESK_X = [-2.4, -0.8, 0.8, 2.4];
+const DESK_Y = [-2.3, -1.35, -0.4, 0.55];
+const SEAT = 0.62;
+
+function build() {
+  const out = [
+    // Classroom walls (with the west opening and the door kept shut).
+    B(-4.4, 4.4, 3.6, 3.9, 0, 4),
+    B(-4.4, 4.4, -3.9, -3.6, 0, 4),
+    B(4.0, 4.3, -3.9, 3.9, 0, 4),
+    B(-4.23, -4.0, -3.9, 0.95, 0, 4),
+    B(-4.23, -4.0, 2.25, 3.9, 0, 4),
+    B(-4.23, -4.0, 0.95, 2.25, 2.34, 4),
+    // Nook walls.
+    B(-7.5, -4.23, 3.6, 3.9, 0, 4),
+    B(-7.5, -4.23, -0.9, -0.6, 0, 4),
+    B(-7.5, -7.2, -0.9, 3.9, 0, 4),
+    // The dais is a step, the teacher's desk something to climb on.
+    B(-3.4, 3.4, 2.3, 3.6, 0, 0.2, true, "platform"),
+    B(0.73, 2.17, 2.455, 3.245, 0, 0.96, true, "teacher-desk"),
+    B(1.28, 1.72, 3.24, 3.58, 0, 0.67, true, "chair"),
+    // Radiators under the windows.
+    ...[-2.3, 0, 2.3].map((y) => B(3.74, 4.0, y - 0.5, y + 0.5, 0, 0.8, true, "radiator")),
+    // Piano and bench, cart, bookcase (when shut).
+    B(-3.26, -1.74, -3.6, -2.9, 0, 1.3),
+    B(-2.92, -2.08, -2.84, -2.46, 0, 0.49, true, "bench"),
+    B(-3.58, -3.12, -0.6, 0.3, 0, 0.9),
+    // The nook: catalogue, table, chairs, shelves, ladder, loft and deck.
+    B(-6.1, -5.3, -0.6, -0.12, 0, 1.28),
+    B(-7.2, -6.88, -0.6, 1.76, 0, 2.4),
+    B(-5.16, -4.34, -0.6, -0.28, 0, 2.4),
+    B(-7.16, -6.24, -0.6, -0.28, 0, 2.4),
+    B(-6.36, -5.04, 0.4, 1.16, 0, 0.77, true, "table"),
+    B(-6.77, -6.33, 0.58, 1.02, 0, 0.48, true, "chair"),
+    B(-5.12, -4.68, 0.52, 0.96, 0, 0.48, true, "chair"),
+    B(-6.24, -5.71, 1.6, 1.98, 0, 2.05, false, "ladder"),
+    B(-7.2, -4.23, 2.0, 3.6, 1.62, 1.72),
+    B(-7.2, -5.05, 2.72, 3.6, 0.58, 0.7),
+    // The loft railing, with the gap at the ladder held by a low guard.
+    B(-7.2, -6.31, 1.98, 2.08, 1.72, 2.68),
+    B(-5.64, -4.23, 1.98, 2.08, 1.72, 2.68),
+    B(-6.31, -5.64, 1.98, 2.02, 1.72, 2.68, false, "ladder-top"),
+    // Things on the loft.
+    B(-6.98, -6.12, 2.93, 3.43, 1.72, 2.2),
+    B(-4.9, -4.4, 2.5, 3.0, 1.72, 2.6),
+    B(-5.5, -5.2, 2.38, 2.62, 1.72, 1.98),
+  ];
+  for (const x of DESK_X)
+    for (const y of DESK_Y) {
+      out.push(B(x - 0.3, x + 0.3, y - 0.21, y + 0.21, 0, 0.74, true, "desk"));
+      if (y !== DESK_Y[3])
+        out.push(B(x - 0.26, x + 0.26, y + SEAT - 0.16, y + SEAT + 0.14, 0, 0.46, true, "seat"));
+    }
+  for (const x of DESK_X)
+    out.push(B(x - 0.26, x + 0.26, DESK_Y[0] - 0.48, DESK_Y[0] - 0.18, 0, 0.46, true, "seat"));
+  return out;
+}
+const solid = build();
+const round = [
+  C(3.05, 3.05, 0.26, 1.42),
+  C(1.55, -3.18, 0.26, 1.9),
+  C(0.55, 2.62, 0.17, 0.55),
+  C(-7.14, 2.05, 0.06, 1.72),
+  C(-5.0, 2.05, 0.06, 1.72),
+  C(-4.29, 2.05, 0.06, 1.72),
+  C(-5.09, 2.76, 0.04, 0.58),
+  C(-7.14, 2.76, 0.04, 0.58),
+  C(-6.125, 2.76, 0.04, 0.58),
+];
+
+// The bookcase door hinges at its north front corner (Blender -3.66, 2.25)
+// and swings east into the classroom.
+export const HINGE = { x: -3.66, z: -2.25 };
+export const bookcaseAngle = (v) => 1.45 * ease(v);
+function bookcase(p, open, height, feet) {
+  const a = bookcaseAngle(open);
+  // The door is a 1.3 m slab, 0.34 deep, behind the hinge line.
+  const along = [Math.sin(a), Math.cos(a)];
+  const back = [-Math.cos(a), Math.sin(a)];
+  const lx = p.x - HINGE.x,
+    lz = p.z - HINGE.z;
+  const u = lx * along[0] + lz * along[1];
+  const v = lx * back[0] + lz * back[1];
+  if (feet > 2.4) return;
+  const cu = clamp(u, 0, 1.3),
+    cv = clamp(v, 0, 0.34);
+  const dx = u - cu,
+    dv = v - cv;
+  const d = Math.hypot(dx, dv);
+  if (d >= radius) return;
+  if (d < 1e-6) {
+    // Inside the slab: leave by the nearest face.
+    const out = [
+      [cu, -radius - 0.001],
+      [cu, 0.34 + radius + 0.001],
+      [-radius - 0.001, cv],
+      [1.3 + radius + 0.001, cv],
+    ].sort((a2, b2) => Math.hypot(a2[0] - u, a2[1] - v) - Math.hypot(b2[0] - u, b2[1] - v))[0];
+    p.x = HINGE.x + out[0] * along[0] + out[1] * back[0];
+    p.z = HINGE.z + out[0] * along[1] + out[1] * back[1];
+    return;
+  }
+  const k = radius / d;
+  const nu = cu + dx * k,
+    nv = cv + dv * k;
+  p.x = HINGE.x + nu * along[0] + nv * back[0];
+  p.z = HINGE.z + nu * along[1] + nv * back[1];
+}
+
+function overlaps(p, s) {
+  const x = clamp(p.x, s.x0, s.x1),
+    z = clamp(p.z, s.z0, s.z1);
+  return Math.hypot(p.x - x, p.z - z) < radius - 1e-4;
+}
+function under(p, s) {
+  return p.x >= s.x0 && p.x <= s.x1 && p.z >= s.z0 && p.z <= s.z1;
+}
+function pushBox(p, s) {
+  const x = clamp(p.x, s.x0, s.x1),
+    z = clamp(p.z, s.z0, s.z1);
+  if (p.x === x && p.z === z) {
+    const edge = Math.min(x - s.x0, s.x1 - x, z - s.z0, s.z1 - z);
+    if (x - s.x0 === edge) p.x = s.x0 - radius;
+    else if (s.x1 - x === edge) p.x = s.x1 + radius;
+    else if (z - s.z0 === edge) p.z = s.z0 - radius;
+    else p.z = s.z1 + radius;
+    return;
+  }
+  const dx = p.x - x,
+    dz = p.z - z;
+  const d = Math.hypot(dx, dz);
+  if (d >= radius || d < 1e-8) return;
+  p.x = x + (dx / d) * radius;
+  p.z = z + (dz / d) * radius;
+}
+function pushRound(p, c) {
+  const dx = p.x - c.x,
+    dz = p.z - c.z;
+  const d = Math.hypot(dx, dz);
+  const r = c.r + radius;
+  if (d >= r || d < 1e-8) return;
+  p.x = c.x + (dx / d) * r;
+  p.z = c.z + (dz / d) * r;
+}
+const blocks = (s, feet) => s.top > feet + STEP && s.bot - feet < CRAWL;
+
+// Room above the player's head at (x, z): the lowest overhead.
+export function headroom(p, feet) {
+  let room = 9;
+  for (const s of solid)
+    if (s.bot - feet >= CRAWL - 1e-3 && overlaps(p, s)) room = Math.min(room, s.bot - feet);
+  return room;
+}
+// The highest floor under the player's centre within a step of the feet.
+export function ground(p, feet) {
+  let g = 0;
+  for (const s of solid)
+    if (s.top <= feet + STEP + 1e-3 && s.top > g && under(p, s)) g = s.top;
+  return g;
+}
+function collide(p, feet, pose) {
+  for (const s of solid) if (blocks(s, feet) && overlaps(p, s)) pushBox(p, s);
+  for (const c of round) if (c.top > feet + STEP && c.bot - feet < CRAWL) pushRound(p, c);
+  if (pose) bookcase(p, pose.bookcase, 0, feet);
+}
+
+// Move the player by (dx, dz) in small steps. Returns what stopped them.
+export function walk(player, dx, dz, pose) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.05));
+  for (let i = 0; i < steps; i++) {
+    player.x += dx / steps;
+    player.z += dz / steps;
+    collide(player, player.feet, pose);
+    collide(player, player.feet, pose);
+  }
+}
+
+// Each frame: settle onto the floor, fall from a desk, and fit the body
+// under whatever is overhead. Returns true while anything is changing.
+export function settle(player, dt) {
+  if (player.ladder) return false;
+  const g = ground(player, player.feet);
+  let moving = false;
+  if (g > player.feet) {
+    player.feet = g;
+    player.vy = 0;
+  } else if (g < player.feet - 1e-4) {
+    player.vy = (player.vy || 0) - 9.8 * dt;
+    player.feet = Math.max(g, player.feet + player.vy * dt);
+    if (player.feet === g) {
+      player.landed = (player.vy || 0) < -2.5;
+      player.vy = 0;
+    }
+    moving = true;
+  }
+  const want = player.crouch ? CROUCH : STAND;
+  const room = headroom(player, player.feet);
+  player.height = room < CROUCH ? CRAWL : Math.min(want, room < STAND ? CROUCH : want);
+  return moving;
+}
+export function posture(player) {
+  return player.height <= CRAWL ? "crawl" : player.height <= CROUCH ? "crouch" : "stand";
+}
+
+// Climb onto a desk, the teacher's desk, a radiator or a chair in front.
+// Returns the target point and height, or null.
+export function mantleTarget(player) {
+  const fx = Math.sin(player.yaw),
+    fz = -Math.cos(player.yaw);
+  for (const reach of [0.42, 0.6]) {
+    const px = player.x + fx * reach,
+      pz = player.z + fz * reach;
+    let best = null;
+    for (const s of solid) {
+      if (!s.climb) continue;
+      const rise = s.top - player.feet;
+      if (rise <= STEP || rise > 1.15) continue;
+      if (px < s.x0 - 0.05 || px > s.x1 + 0.05 || pz < s.z0 - 0.05 || pz > s.z1 + 0.05) continue;
+      // Stand as far onto the top as the box allows.
+      const m = Math.min(radius, (s.x1 - s.x0) / 2 - 0.02, (s.z1 - s.z0) / 2 - 0.02);
+      const t = {
+        x: clamp(px + fx * 0.12, s.x0 + m, s.x1 - m),
+        z: clamp(pz + fz * 0.12, s.z0 + m, s.z1 - m),
+        feet: s.top,
+        name: s.name,
+      };
+      if (headroom(t, s.top) < CROUCH) continue;
+      if (!best || s.top > best.feet) best = t;
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+// Near the foot of the ladder and facing it, or at the gap in the loft
+// rail and facing out.
+export function ladderTarget(player) {
+  const dx = LADDER.x - player.x;
+  const facing = (x, z) => {
+    const d = Math.hypot(x, z);
+    return d < 1e-3 ? 1 : (Math.sin(player.yaw) * x - Math.cos(player.yaw) * z) / d;
+  };
+  if (player.feet < 0.3) {
+    const dz = LADDER.foot - player.z;
+    if (Math.hypot(dx, dz) < 0.85 && facing(dx, dz) > 0.35) return "up";
+  } else if (Math.abs(player.feet - LOFT.top) < 0.05) {
+    const dz = LADDER.head - player.z;
+    if (Math.hypot(dx, dz) < 0.75 && facing(dx, dz) > 0.2) return "down";
+  }
+  return null;
+}
+// Hold W to climb, S to go down. Leaving at the top steps onto the loft.
+export function climbLadder(player, rise) {
+  const l = player.ladder;
+  l.at = clamp(l.at + rise, 0, 1);
+  player.x = LADDER.x;
+  player.z = LADDER.foot + 0.3 - l.at * 0.12;
+  player.feet = l.at * (LADDER.top + 0.02);
+  player.height = STAND;
+  if (l.at >= 1 && rise > 0) {
+    player.ladder = null;
+    player.z = LADDER.exit;
+    player.feet = LADDER.top;
+    player.yaw = Math.PI;
+    player.pitch = -0.3;
+    return "top";
+  }
+  if (l.at <= 0 && rise < 0) {
+    player.ladder = null;
+    player.z = LADDER.foot + 0.36;
+    player.feet = 0;
+    player.yaw = Math.PI;
+    player.pitch = 0;
+    return "bottom";
+  }
+  return null;
+}
+
+export function clampToWorld(player, pose) {
+  collide(player, player.feet, pose);
+}
+
+export const startPose = () => ({
+  x: 0,
+  z: 3.05,
+  feet: 0,
+  height: STAND,
+  yaw: 0,
+  pitch: -0.06,
+  crouch: false,
+  ladder: null,
+  vy: 0,
+});

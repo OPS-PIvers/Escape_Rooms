@@ -1,0 +1,522 @@
+/* The Last Lesson: overrides on top of archive.css (Night Shift). Chalk,
+   snow-light blues and schoolroom maple instead of the dock office. */
+:root {
+  --cover: url("../lesson/cover.webp");
+  --gold: #e9c98a;
+}
+body.lesson {
+  background: #0b0d12;
+}
+.lesson .rigs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.lesson .rigs.touch {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.climb-art {
+  width: 58px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.climb-art .hot {
+  stroke: var(--gold);
+}
+@media (max-width: 640px) {
+  .lesson .rigs,
+  .lesson .rigs.touch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* What Space would do, just under the dot. */
+#prompt {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 22px);
+  transform: translateX(-50%);
+  font: 600 12px/1.4 system-ui, sans-serif;
+  letter-spacing: 0.6px;
+  color: #fff3d6;
+  background: #0d0f13c4;
+  border: 1px solid #e9c98a5c;
+  border-radius: 3px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+#prompt::before {
+  content: "Space · ";
+  color: var(--gold);
+}
+@media (pointer: coarse), (any-pointer: coarse) and (max-width: 1024px) {
+  #prompt::before {
+    content: "";
+  }
+}
+#climb {
+  position: fixed;
+  pointer-events: auto;
+  touch-action: none;
+  width: 62px;
+  height: 62px;
+  right: max(34px, env(safe-area-inset-right));
+  bottom: calc(max(41px, env(safe-area-inset-bottom)) + 84px);
+  border-radius: 50%;
+  border: 1px solid #efe0b884;
+  background: #110d06a1;
+  color: #ffe5a8;
+  align-items: center;
+  justify-content: center;
+}
+#climb svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#climb .hot {
+  fill: currentColor;
+}
+#climb[hidden] {
+  display: none !important;
+}
+#hud.moving #climb {
+  opacity: 0.7;
+}
+#dawn b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Paper documents ---------------------------------------------------- */
+dialog.wide {
+  width: min(94vw, 640px);
+}
+.lesson .letter p,
+.lesson .postcard p,
+.lesson .diary p {
+  text-align: left;
+}
+.lesson .letter .sign,
+.lesson .postcard .sign,
+.lesson .diary .sign {
+  font: 30px/1 Ink, cursive;
+  text-align: right;
+  margin: 6px 0 4px;
+}
+.lesson .letter .ps {
+  font-style: italic;
+}
+.pencil {
+  font: 22px/1.3 Ink, cursive;
+  color: #4a4a52;
+  text-align: left;
+}
+.aside {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.postcard {
+  position: relative;
+  padding: 16px 18px 10px;
+  background: #fbf3df;
+  border: 1px solid #cdb68a;
+  box-shadow: 0 2px 8px #6a4a2240;
+  transform: rotate(-0.6deg);
+}
+.postmark {
+  float: right;
+  margin: 0 0 8px 12px;
+  padding: 10px 8px;
+  border: 2px solid #6c3a8aa8;
+  border-radius: 50%;
+  color: #6c3a8a;
+  font: 700 11px/1.3 system-ui, sans-serif;
+  letter-spacing: 1.5px;
+  text-align: center;
+  transform: rotate(9deg);
+}
+.lemon .ink {
+  font: 25px/1.35 Ink, cursive;
+  color: #8a5a22;
+  text-align: left;
+}
+.blank p {
+  font-style: italic;
+}
+.diary {
+  text-align: left;
+}
+.diary .day {
+  font: 600 12px/1.4 system-ui, sans-serif;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #7a2f2a;
+  margin: 18px 0 4px;
+}
+.diary p:not(.day):not(.sign) {
+  font: 21px/1.4 Ink, cursive;
+  margin: 0 0 8px;
+}
+.index-card {
+  background: #fffdf4;
+  border: 1px solid #c9b996;
+  border-top: 3px solid #b5463e;
+  padding: 10px 14px;
+  text-align: left;
+  font: 15px/1.45 "Type", "Courier New", monospace;
+  color: #2b2118;
+  box-shadow: 0 1px 4px #6a4a2230;
+}
+.index-card.found {
+  border-top-color: #2f6a8a;
+  background: #f7f3e6;
+}
+.card-head {
+  margin: 0 0 8px !important;
+}
+.cards {
+  display: grid;
+  gap: 10px;
+}
+.cards .index-card {
+  margin: 0;
+}
+.loans {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.loans td,
+.loans th {
+  border-bottom: 1px solid #cdbd9a;
+  padding: 4px 2px;
+  text-align: left;
+}
+.stamp {
+  display: inline-block;
+  margin: 10px 0 0 !important;
+  padding: 3px 8px;
+  border: 2px solid #a22a24;
+  color: #a22a24;
+  font: 700 12px system-ui, sans-serif;
+  letter-spacing: 1.5px;
+  transform: rotate(-3deg);
+}
+.words {
+  letter-spacing: 1px;
+}
+.snapshot .print {
+  margin: 0 auto 12px;
+  max-width: 300px;
+  aspect-ratio: 3 / 2;
+  display: grid;
+  place-items: end center;
+  padding: 10px;
+  background: linear-gradient(#a59e8d, #4f483d);
+  border: 10px solid #f6efdc;
+  box-shadow: 0 3px 10px #5c3b1a55;
+  color: #f6efdc;
+  font-size: 13px;
+  font-style: italic;
+}
+
+/* The seating plan in the register. */
+.seats {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 6px 0;
+}
+.seats caption {
+  font: 600 11px/1.4 system-ui, sans-serif;
+  letter-spacing: 1.4px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+.seats td,
+.seats th {
+  border: 1px solid #b8a37b;
+  padding: 6px 4px;
+}
+.seats th {
+  font: 700 12px system-ui, sans-serif;
+  width: 2em;
+}
+.seats .board-edge {
+  background: #2a3a34;
+  color: #e8efe9;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.absent {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  line-height: 1.3em;
+  border-radius: 50%;
+  background: #a22a24;
+  color: #fff;
+  font: 700 11px system-ui, sans-serif;
+  text-align: center;
+  font-style: normal;
+}
+.register-day {
+  text-align: left;
+}
+
+/* Chalk on slate, for the board. */
+dialog.board {
+  background: radial-gradient(ellipse at 40% 20%, #2f403a, #18221e 80%);
+  border: 10px solid #6f4b2c;
+  width: min(94vw, 620px);
+}
+.chalk {
+  text-align: left;
+  font: 23px/1.35 Ink, cursive;
+  color: #eef1e8;
+}
+.chalk b {
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+.chalk .board-title {
+  text-align: center;
+  font-size: 30px;
+}
+.chalk .smudge {
+  color: #c9cfc6;
+}
+
+/* The pull-down map. */
+dialog.map {
+  width: min(96vw, 1100px);
+}
+.map-view {
+  overflow: auto;
+  max-height: 64dvh;
+  border: 1px solid #b39058;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.map-view img {
+  display: block;
+  width: 200%;
+  max-width: none;
+}
+@media (min-width: 900px) {
+  .map-view img {
+    width: 140%;
+  }
+}
+
+/* Puzzles. */
+.dials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 10px 0 18px;
+}
+.dial span {
+  display: block;
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.turn b {
+  min-width: 7.5em;
+  padding: 8px 6px;
+  border: 1px solid #b39058;
+  background: #0e1311;
+  font: 18px/1 Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+.turn button {
+  width: 44px;
+  margin: 0;
+}
+dialog.shelving {
+  width: min(96vw, 820px);
+}
+.label {
+  margin: 14px 0 6px !important;
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.shelf,
+.cart-books {
+  list-style: none;
+  padding: 8px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  background: linear-gradient(#3b2416, #26170d);
+  border-bottom: 6px solid #6f4b2c;
+}
+.cart-books {
+  background: #0e1311;
+  border-bottom: none;
+}
+.shelf li,
+.cart-books li {
+  display: flex;
+}
+.spine,
+.shelf button,
+.cart-books button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 76px;
+  min-height: 120px;
+  margin: 0;
+  padding: 6px 4px;
+  border-radius: 2px;
+  font: 12px/1.25 Georgia, serif;
+  letter-spacing: 0;
+  color: #f2e6c9;
+  background: linear-gradient(90deg, #5d2e22, #7a3d2b 40%, #4b2419);
+  border: 1px solid #2a140c;
+  text-transform: none;
+}
+.spine:nth-child(3n),
+.cart-books li:nth-child(3n) button {
+  background: linear-gradient(90deg, #23382c, #2e4a39 40%, #1b2c22);
+}
+.spine:nth-child(4n + 1),
+.cart-books li:nth-child(4n + 2) button {
+  background: linear-gradient(90deg, #262f4a, #33406a 40%, #1d2440);
+}
+.spine i,
+.shelf button i,
+.cart-books button i {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.9;
+}
+.call {
+  display: block;
+  background: #efe6cf;
+  color: #1d1510;
+  font: 700 12px/1.2 Georgia, serif;
+  padding: 3px 4px;
+  min-width: 52px;
+  border-radius: 1px;
+}
+.gap button {
+  background: repeating-linear-gradient(45deg, #1a0f08, #1a0f08 6px, #24160c 6px, #24160c 12px);
+  border: 1px dashed #e9c98a88;
+  color: #e9c98a;
+  justify-content: center;
+}
+.gap.filled button {
+  border-style: solid;
+  background: linear-gradient(90deg, #5a4a20, #7a6430 40%, #4b3c18);
+}
+.cart-books button[aria-pressed="true"] {
+  outline: 3px solid var(--gold);
+  transform: translateY(-6px);
+}
+.cart-books .empty {
+  color: #c8bca0;
+  padding: 20px;
+}
+.drawers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 6px 0 14px;
+}
+.drawers button {
+  margin: 0;
+  font: 700 14px Georgia, serif;
+  letter-spacing: 1px;
+  background: linear-gradient(#6b4a2e, #4a311d);
+  border: 1px solid #2c1c10;
+  color: #f4e4c7;
+}
+dialog.piano {
+  width: min(96vw, 720px);
+}
+.keys {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 18px;
+  user-select: none;
+  touch-action: none;
+}
+.keys button {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font: 600 10px system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.keys .white {
+  width: 44px;
+  height: 160px;
+  background: linear-gradient(#f6f0de, #e6dcc2);
+  color: #6a5a44;
+  border: 1px solid #5a4a36;
+  border-radius: 0 0 4px 4px;
+  padding-bottom: 8px;
+}
+.keys .black {
+  width: 30px;
+  height: 100px;
+  margin: 0 -15px;
+  z-index: 1;
+  background: linear-gradient(#2a2622, #0d0b09);
+  color: #cfc4ad;
+  border: 1px solid #000;
+  border-radius: 0 0 3px 3px;
+  padding-bottom: 6px;
+}
+.keys .down {
+  filter: brightness(0.8);
+  transform: translateY(2px);
+}
+@media (max-width: 560px) {
+  .keys .white {
+    width: 30px;
+    height: 130px;
+  }
+  .keys .black {
+    width: 22px;
+    margin: 0 -11px;
+  }
+  .keys span {
+    display: none;
+  }
+}
+.notices {
+  text-align: left;
+  padding-left: 18px;
+}
+.notices li {
+  margin-bottom: 8px;
+}
+.next {
+  border-top: 1px solid #b8a37b;
+  padding-top: 12px;
+}
