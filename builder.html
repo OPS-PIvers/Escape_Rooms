@@ -268,7 +268,7 @@
         // Determine which room we are building for (default: office.html)
         const urlParams = new URLSearchParams(window.location.search);
         const room = urlParams.get('room') || 'office.html';
-        const targetRoomFile = room === 'science_lab.html' ? 'classic_lab.html' : room;
+        const targetRoomFile = room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
         // The baked 3D rooms share one lesson format: questions on cards at
@@ -287,6 +287,16 @@
                 end: 'before the players can wait for dawn',
                 pack: 'packLesson',
                 file: 'The Last Lesson file holds the whole 3D school, so it is about 14 MB and takes a few seconds to build.',
+            },
+            'science_lab.html': {
+                name: 'Afterlight',
+                cards: 'station check cards',
+                places: 'six instruments',
+                end: 'before the final signal can be sent',
+                sooner: 'Moth drift closer to the reef',
+                clock: 'Time before Moth reaches the reef',
+                pack: 'packAfterlight',
+                file: 'The Afterlight file holds the whole 3D laboratory, so it is about 13 MB and takes a few seconds to build.',
             },
         };
         const baked = bakedRooms[targetRoomFile];
@@ -307,9 +317,10 @@
             const select = document.getElementById('modeSelect');
             select.innerHTML = `
                 <option value="layered">Layered (recommended): solve each lock's puzzle and answer a question on it</option>
-                <option value="quick">Quick: answering the question opens each lock. Story and searching stay</option>
+                <option value="quick">Quick: answering the question ${baked.places ? 'does the work at each instrument' : 'opens each lock'}. Story and searching stay</option>
                 <option value="story">Story only: no questions, just the mystery</option>`;
-            document.getElementById('modeHelp').textContent = `Questions appear on ${baked.cards} at six locks and on other objects in the room. A wrong answer brings dawn closer and swaps in another question. Missed questions come back later and must be answered ${baked.end}.`;
+            document.getElementById('modeHelp').textContent = `Questions appear on ${baked.cards} at ${baked.places || 'six locks'} and on other objects in the room. A wrong answer ${baked.sooner ? 'makes ' + baked.sooner : 'brings dawn closer'} and swaps in another question. Missed questions come back later and must be answered ${baked.end}.`;
+            if (baked.clock) document.querySelector('label[for="minutesSelect"]').textContent = baked.clock;
             document.getElementById('archiveSettings').classList.remove('hidden');
             document.getElementById('modeLabel').textContent = "How the questions fit in";
             const minutes = document.getElementById('minutesSelect');
@@ -345,7 +356,7 @@
                 note.classList.add('warn');
                 note.textContent = `${n} questions. This works, but with fewer than ${recommendedQuestions} the same questions will come round again after wrong answers. Add ${recommendedQuestions - n} more for a fresh question every time.`;
             } else {
-                note.textContent = `${n} questions. Enough for all ${archiveLocks} locks with fresh questions after wrong answers. Each player gets them in a different order.`;
+                note.textContent = `${n} questions. Enough for all ${archiveLocks} ${baked.places ? 'instruments' : 'locks'} with fresh questions after wrong answers. Each player gets them in a different order.`;
             }
         }
 

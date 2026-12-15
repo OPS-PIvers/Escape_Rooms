@@ -167,7 +167,7 @@ export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
     mix:[0,0,0], matched:false, focus:0, read:false, drawer:-1, glass:false, fitted:false,
     mirrors:[0,0,0,0,0], aligned:false, dial:90, caller:null, tray:false, film:false,
     loaded:false, filter:0, shift:0, developed:false, finding:null, sector:0,
-    answer:"", signal:null, ended:false, elapsed:0, mistakes:0,
+    answer:"", signal:null, ended:false, elapsed:0, mistakes:0, beats:[],
   };
 }
 
@@ -192,7 +192,7 @@ export function restore(raw) {
     if(s.proof>=0&&(!s.developed||!validEvidence(makeCase(s.seed,s.edition),s.proof)))return null;
     if(!Number.isInteger(s.plot)||s.plot < -1||s.plot>8)return null;
     s.az??=1;s.alt??=1;s.sighted??=!!s.signal||s.edition===1;
-    for(const k of ["lamp","scans","wheels","locker","reel","played","attach"])s[k]??=defaults[k];
+    for(const k of ["lamp","scans","wheels","locker","reel","played","attach","beats"])s[k]??=defaults[k];
     for(const [k,v] of Object.entries(defaults)){
       if(v===null)continue;
       if(Array.isArray(v)){
