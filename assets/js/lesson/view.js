@@ -1,0 +1,718 @@
+// The Last Lesson in 3D: drawing, looking, walking, climbing and crawling.
+// Adapted from Night Shift's archiveView.js: same software-GPU detection,
+// Smooth/Sharp step-down, drag and pointer-lock looking, and touch pad.
+import * as T from "../../vendor/three.module.min.js";
+import { loadSet } from "../archiveModel.js";
+import { setAnisotropy } from "../kit/craft.js";
+import * as W from "./walk.js";
+import { mixScene } from "./sound.js";
+import { props } from "./props.js";
+
+const { clamp } = T.MathUtils;
+const $ = (selector) => document.querySelector(selector);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const ease = W.ease;
+const advance = (value, goal, step) => value + clamp((Number(goal) || 0) - value, -step, step);
+
+function mount(scene, parts) {
+  function pivot(name, x, y, z) {
+    const obj = new T.Group();
+    obj.position.set(x, y, z);
+    scene.add(obj);
+    obj.attach(parts[name]);
+    return obj;
+  }
+  const lids = [];
+  for (let k = 0; k < 16; k++) {
+    const box = new T.Box3().setFromObject(parts["lid-" + k]);
+    lids.push(pivot("lid-" + k, (box.min.x + box.max.x) / 2, box.max.y - 0.006, box.min.z));
+  }
+  // The globe's equator is tilted with its axis. Find the axis from the top
+  // half's vertices: their average lies on it, above the centre.
+  const centre = new T.Vector3(3.05, 1.12, -3.05);
+  const sum = new T.Vector3();
+  let count = 0;
+  parts["globe-top"].traverse((o) => {
+    if (!o.isMesh) return;
+    o.updateWorldMatrix(true, false);
+    const a = o.geometry.attributes.position;
+    const v = new T.Vector3();
+    for (let i = 0; i < a.count; i += 3) {
+      sum.add(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld));
+      count++;
+    }
+  });
+  const axis = sum.divideScalar(Math.max(1, count)).sub(centre).normalize();
+  if (!(axis.y > 0.5)) axis.set(0, 1, 0);
+  const tin = new T.MeshStandardMaterial({ color: 0x8c8270, metalness: 0.6, roughness: 0.45, side: T.DoubleSide });
+  const cap = (r) => {
+    const disc = new T.Mesh(new T.CircleGeometry(r, 40), tin);
+    disc.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), axis);
+    disc.position.copy(centre).addScaledVector(axis, -0.004);
+    disc.name = "globe";
+    scene.add(disc);
+    return disc;
+  };
+  cap(0.203);
+  const lidCap = cap(0.203);
+  lidCap.position.copy(centre).addScaledVector(axis, 0.004);
+  const pivots = {
+    globeAxis: axis,
+    globeCentre: centre,
+    lids,
+    bookcase: pivot("bookcase", W.HINGE.x, 0, W.HINGE.z),
+    globe: pivot("globe-top", 3.05, 1.12, -3.27),
+    map: pivot("map", 0, 2.29, -3.44),
+    trunk: pivot("trunk-lid", -6.55, 2.12, -3.43),
+    board: pivot("floorboard", -6.82, 0.012, -3.25),
+    clock: pivot("clock", 0, 3.37, -3.5),
+  };
+  pivots.globe.attach(lidCap);
+  const pose = {
+    lids: new Array(16).fill(0),
+    drawers: new Array(12).fill(0),
+    bookcase: 0,
+    globe: 0,
+    map: 0,
+    trunk: 0,
+    board: 0,
+    clock: 0,
+    teacher: 0,
+    lamp: 1,
+  };
+  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12 };
+  function animate(s, dt) {
+    const step = reduce.matches ? 1 : dt;
+    let moving = false;
+    for (let k = 0; k < 16; k++) {
+      const v = advance(pose.lids[k], s.lids.includes(k), step / 0.45);
+      moving ||= v !== pose.lids[k];
+      pose.lids[k] = v;
+      lids[k].rotation.x = -1.25 * ease(v);
+    }
+    for (let i = 0; i < 12; i++) {
+      const v = advance(pose.drawers[i], s.drawers.includes(i), step / 0.35);
+      moving ||= v !== pose.drawers[i];
+      pose.drawers[i] = v;
+      parts["drawer-" + i].position.z = -0.26 * ease(v);
+    }
+    const goals = {
+      bookcase: s.bookcaseOpen,
+      globe: s.globeOpen,
+      map: s.map,
+      trunk: s.trunkOpen,
+      board: s.boardUp,
+      clock: s.items.includes("photo") || s.clockOpen,
+      teacher: s.drawerOpen,
+      lamp: s.lamp,
+    };
+    for (const key in timing) {
+      const v = advance(pose[key], goals[key], step / timing[key]);
+      moving ||= v !== pose[key];
+      pose[key] = v;
+    }
+    pivots.bookcase.rotation.y = W.bookcaseAngle(pose.bookcase);
+    pivots.globe.rotation.x = -1.7 * ease(pose.globe);
+    pivots.map.scale.y = 0.03 + 0.97 * ease(pose.map);
+    parts.map.visible = pose.map > 0.02;
+    pivots.trunk.rotation.x = -1.75 * ease(pose.trunk);
+    pivots.board.rotation.z = 1.3 * ease(pose.board);
+    pivots.clock.rotation.z = 0.75 * ease(pose.clock);
+    parts["teacher-drawer"].position.z = -0.26 * ease(pose.teacher);
+    return moving;
+  }
+  return { pose, pivots, animate };
+}
+
+export async function createView({ progress, interact, sound, toast, pause, journal, save, minutes, onClimbChange }) {
+  const canvas = $("#room");
+  const software = (() => {
+    const probe = document.createElement("canvas").getContext("webgl2");
+    const info = probe?.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? probe.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|software/i.test(name);
+  })();
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !software, powerPreference: "high-performance" });
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x0b0d12);
+  const camera = new T.PerspectiveCamera(68, innerWidth / innerHeight, 0.02, 30);
+  scene.add(camera);
+  const gl = renderer.getContext();
+  const low = software;
+  const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  setAnisotropy(software ? 1 : anisotropy);
+  const model = await loadSet(scene, software, anisotropy, {
+    set: "assets/lesson/room.bin",
+    textures: { materials: "assets/lesson/materials.webp" },
+    onProgress: progress,
+  });
+  const { parts, uniforms } = model;
+  const { pose, pivots, animate } = mount(scene, parts);
+  // Live props get simple lights; the baked set lights itself.
+  scene.add(new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6));
+  const sun = new T.DirectionalLight(0xffe2b8, 1.3);
+  sun.position.set(1, 3, 1);
+  scene.add(sun);
+  // The flashlight also lights the live props.
+  const beam = new T.SpotLight(0xfff0d0, 0, 9, 0.42, 0.5, 1.4);
+  beam.position.set(0, -0.05, 0);
+  beam.target.position.set(0, -0.05, -1);
+  camera.add(beam, beam.target);
+  let caseOf = () => null;
+  const live = props(scene, parts, pivots, () => caseOf());
+
+  const ray = new T.Raycaster();
+  const keys = new Set();
+  const stick = { x: 0, y: 0 };
+  const dialog = $("dialog");
+  const fullBudget = 3200000,
+    floorBudget = 450000;
+  let budget = fullBudget;
+  let mode = "smooth";
+  try {
+    if (localStorage.getItem("last-lesson-quality") === "sharp") mode = "sharp";
+  } catch {}
+  let slow = 0,
+    lastSubmit = 0,
+    fence,
+    small = false,
+    previewUntil = 0,
+    motionTime = 0;
+  let s,
+    player,
+    enabled = false,
+    dirty = true,
+    drag,
+    zoom = false,
+    locked = false,
+    torchOn = false,
+    climb = null,
+    climbCheck = 0;
+  let travel = 0,
+    bob = 0,
+    eye = 1.475,
+    last = 0,
+    since = 0,
+    walked = 0,
+    rungs = 0;
+  const active = () => enabled && !dialog.open && !document.hidden && !s.done;
+  function settleInput() {
+    keys.clear();
+    drag = null;
+    padId = undefined;
+    stick.x = stick.y = 0;
+    motionTime = performance.now();
+    $("#stick").style.setProperty("transform", "");
+    zoom = false;
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    locked = false;
+    dirty = true;
+  }
+  function zoomTo(on) {
+    zoom = on;
+    dirty = true;
+  }
+  function resize() {
+    camera.aspect = innerWidth / innerHeight;
+    canvas.style.width = innerWidth + "px";
+    canvas.style.height = innerHeight + "px";
+    dirty = true;
+    scale(small, true);
+  }
+  function scale(next, force = false) {
+    if (next === small && !force) return;
+    small = next;
+    const pixels = small ? 98400 : low ? 1100000 : budget;
+    const ratio = Math.max(devicePixelRatio, low || budget < fullBudget ? 1 : 1.42);
+    const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
+    model.preview(small);
+  }
+  const eyeTarget = () => player.feet + W.EYE[W.posture(player)];
+  function orient() {
+    const y = eye + (reduce.matches ? 0 : Math.sin(travel * 8.6) * bob * 0.017);
+    camera.position.set(player.x, y, player.z);
+    camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
+    const fov = clamp(67 + 36 * (1.05 - camera.aspect), 65, 93);
+    camera.fov = zoom ? fov * 0.57 : fov;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+  function apply(state, c) {
+    settleInput();
+    s = state;
+    caseOf = () => c;
+    player = { ...W.startPose(), ...(state.player || {}) };
+    player.mantle = null;
+    s.player = player;
+    enabled = !state.done;
+    last = performance.now();
+    travel = bob = walked = since = 0;
+    climb = null;
+    live.fillDesks(c);
+    live.fillLibrary(c);
+    live.placeBooks(c, s.shelved);
+    animate(state, 4);
+    W.clampToWorld(player, pose);
+    W.settle(player, 0);
+    eye = eyeTarget();
+    torchOn = false;
+    uniforms.torch.value = 0;
+    beam.intensity = 0;
+    $("#torch").setAttribute("aria-pressed", "false");
+    $("#crouch").setAttribute("aria-pressed", String(player.crouch));
+    hasTorch(s.items.includes("torch"));
+    orient();
+    dirty = true;
+  }
+  function hasTorch(on) {
+    $("#torch").hidden = !on;
+  }
+  function toggleCrouch() {
+    if (player.ladder) return;
+    player.crouch = !player.crouch;
+    toast("");
+    save();
+    $("#crouch").setAttribute("aria-pressed", String(player.crouch));
+    dirty = true;
+  }
+  function setTorch(on) {
+    if (!s.items.includes("torch")) return;
+    torchOn = on;
+    uniforms.torch.value = on ? 1 : 0;
+    beam.intensity = on ? 7 : 0;
+    $("#torch").setAttribute("aria-pressed", String(on));
+    sound("torch");
+    dirty = true;
+  }
+  const toggleTorch = () => setTorch(!torchOn);
+  function look(dx, dy) {
+    clearView();
+    player.yaw += dx * (zoom ? 0.55 : 1);
+    player.pitch = clamp(player.pitch - dy * (zoom ? 0.55 : 1), -1.495, 1.41);
+    previewUntil = performance.now() + 138;
+    dirty = true;
+  }
+  function examine(x = innerWidth * 0.5, y = innerHeight * 0.5) {
+    if (!active() || player.mantle) return;
+    clearView();
+    orient();
+    scene.updateMatrixWorld();
+    ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera);
+    ray.far = 4.7;
+    if (small) model.preview(false);
+    const objects = [];
+    scene.traverseVisible((object) => {
+      if ((object.isMesh || object.isPoints) && object.name && object.isMesh) objects.push(object);
+    });
+    const hit = ray.intersectObjects(objects, false)[0];
+    if (small) model.preview(true);
+    if (!hit) return;
+    const far = hit.object.name === "window" ? 3.2 : hit.object.name === "clock" ? 2.6 : 2.02;
+    if (hit.distance > far) {
+      toast("Out of reach.");
+      return;
+    }
+    interact(hit.object.name, hit.point, { eye: camera.position.y, feet: player.feet, torch: torchOn, posture: W.posture(player), x: player.x, z: player.z });
+    dirty = true;
+  }
+  // Space climbs when there's something to climb, and examines otherwise.
+  function target() {
+    if (!s || player.ladder || player.mantle) return null;
+    const ladder = W.ladderTarget(player);
+    if (ladder) return { kind: "ladder", way: ladder };
+    const top = W.mantleTarget(player);
+    if (top) return { kind: "mantle", top };
+    return null;
+  }
+  const climbWords = {
+    desk: "Climb onto the desk",
+    "teacher-desk": "Climb onto Miss Avery’s desk",
+    chair: "Climb onto the chair",
+    seat: "Climb onto the seat",
+    radiator: "Climb onto the radiator",
+    bench: "Climb onto the bench",
+    table: "Climb onto the table",
+    platform: "Step up",
+  };
+  function promptFor(t) {
+    if (!t) return "";
+    if (t.kind === "ladder") return t.way === "up" ? "Climb the ladder" : "Climb down the ladder";
+    return climbWords[t.top.name] || "Climb up";
+  }
+  function doClimb() {
+    if (!active()) return;
+    const t = target();
+    if (!t) return examine();
+    clearView();
+    if (t.kind === "ladder") {
+      player.ladder = { at: t.way === "up" ? 0 : 1 };
+      player.yaw = 0;
+      player.pitch = t.way === "up" ? 0.35 : -0.25;
+      W.climbLadder(player, 0);
+      sound("climb");
+    } else {
+      player.mantle = { from: { x: player.x, z: player.z, feet: player.feet }, to: t.top, t: 0 };
+      sound("climb");
+    }
+    dirty = true;
+  }
+  canvas.oncontextmenu = (e) => e.preventDefault();
+  canvas.onpointerdown = (e) => {
+    if (!active()) return;
+    if (e.button === 2) return zoomTo(true);
+    if (e.button !== 0 || drag) return;
+    if (!locked) canvas.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, total: 0, touch: e.pointerType === "touch" };
+  };
+  canvas.onpointermove = (e) => {
+    if (!active()) return;
+    if (locked) return look(e.movementX * 0.0024, e.movementY * 0.0024);
+    if (e.pointerId !== drag?.id) return;
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    drag.total += Math.hypot(dx, dy);
+    const gain = (drag.touch ? 2.46 : 2.18) / Math.max(355, Math.min(innerWidth, innerHeight));
+    look(-dx * gain, -dy * gain);
+  };
+  canvas.onpointerup = (e) => {
+    if (e.button === 2) return zoomTo(false);
+    if (!drag || e.pointerId !== drag.id) return;
+    const tap = drag.total < 8;
+    drag = null;
+    save();
+    if (tap) locked ? examine() : examine(e.clientX, e.clientY);
+  };
+  canvas.onpointercancel = () => {
+    drag = null;
+    zoomTo(false);
+  };
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!active() || e.ctrlKey) return;
+      e.preventDefault();
+      zoomTo(e.deltaY < 0);
+    },
+    { passive: false },
+  );
+  document.addEventListener("pointerlockchange", () => {
+    locked = document.pointerLockElement === canvas;
+  });
+  document.addEventListener("pointerlockerror", () => toast("Drag the view to look around."));
+  async function capture() {
+    if (locked) return document.exitPointerLock();
+    try {
+      await canvas.requestPointerLock();
+    } catch {
+      toast("Drag the view to look around.");
+    }
+  }
+  const pad = $("#pad");
+  let padId;
+  function steer(e) {
+    if (padId !== e.pointerId) return;
+    updateMovement();
+    const r = pad.getBoundingClientRect();
+    const dx = e.clientX - r.left - r.width * 0.5,
+      dy = e.clientY - r.top - r.height * 0.5;
+    const reach = 0.36 * r.width,
+      dist = Math.max(Math.hypot(dx, dy), reach);
+    stick.x = dx / dist;
+    stick.y = dy / dist;
+    $("#stick").style.transform = "translate(" + stick.x * reach + "px," + stick.y * reach + "px)";
+  }
+  pad.onpointerdown = (e) => {
+    if (!active()) return;
+    padId = e.pointerId;
+    pad.setPointerCapture(padId);
+    steer(e);
+  };
+  pad.onpointermove = steer;
+  pad.onlostpointercapture = pad.onpointercancel = pad.onpointerup = (e) => {
+    if (e.pointerId !== padId) return;
+    updateMovement();
+    padId = undefined;
+    stick.x = stick.y = 0;
+    $("#stick").style.transform = "";
+    save();
+  };
+  $("#touch-use").onclick = () => examine();
+  $("#climb").onclick = doClimb;
+  $("#crouch").onclick = toggleCrouch;
+  $("#torch").onclick = toggleTorch;
+  const hud = $("#hud");
+  let touchButton, lastTap;
+  hud.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch" || !e.target.closest("button")) return;
+    touchButton = { button: e.target.closest("button"), id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  hud.addEventListener("pointerup", (e) => {
+    if (e.pointerId !== touchButton?.id) return;
+    const { x, y, button } = touchButton;
+    touchButton = null;
+    lastTap = { button, time: performance.now() };
+    if (Math.hypot(e.clientX - x, e.clientY - y) < 16) button.click();
+  });
+  hud.addEventListener(
+    "click",
+    (e) => {
+      if (e.detail && lastTap?.button === e.target.closest("button") && performance.now() - lastTap.time < 600) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    },
+    true,
+  );
+  const actions = {
+    KeyC: toggleCrouch,
+    KeyF: () => s.items.includes("torch") && toggleTorch(),
+    KeyE: () => examine(),
+    Space: doClimb,
+    KeyJ: journal,
+    Escape: pause,
+    KeyM: capture,
+    KeyZ: () => zoomTo(!zoom),
+    Home: () => {
+      player.pitch = 0;
+      zoomTo(false);
+    },
+  };
+  const moveKeys = ["KeyW", "KeyS", "KeyA", "KeyD", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "ShiftLeft", "ShiftRight"];
+  window.addEventListener("keydown", (e) => {
+    if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === "Space" && e.target.tagName === "BUTTON") return;
+    if (e.code in actions) {
+      e.preventDefault();
+      if (!e.repeat) actions[e.code]();
+    } else if (moveKeys.includes(e.code)) {
+      e.preventDefault();
+      if (keys.has(e.code)) return;
+      updateMovement();
+      keys.add(e.code);
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (!keys.has(e.code)) return;
+    updateMovement();
+    keys.delete(e.code);
+    save();
+  });
+  window.addEventListener("blur", settleInput);
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", () => {
+    settleInput();
+    last = performance.now();
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    fence = null;
+    dirty = true;
+  });
+  dialog.addEventListener("close", () => {
+    dirty = true;
+    canvas.focus({ preventScroll: true });
+  });
+  const key = (...codes) => Number(codes.some((code) => keys.has(code)));
+  const basics = $("#basics");
+  function clearView() {
+    if (!basics.classList.contains("fade")) basics.classList.add("fade");
+  }
+  function updateMovement() {
+    const now = performance.now();
+    const dt = clamp((now - motionTime) / 1000, 0, 0.2);
+    motionTime = now;
+    if (!active()) return false;
+    const moving = move(dt);
+    if (moving) previewUntil = now + 138;
+    return moving;
+  }
+  function move(dt) {
+    const side = stick.x + key("KeyD") - key("KeyA");
+    const fwd = -stick.y + key("KeyW") - key("KeyS");
+    const turn = key("ArrowRight") - key("ArrowLeft");
+    const tilt = key("ArrowDown", "PageDown") - key("ArrowUp", "PageUp");
+    if (turn || tilt) look(turn * dt * 1.85, tilt * dt * 1.42);
+    // A climb onto something: lift, then forward, over a third of a second.
+    if (player.mantle) {
+      const m = player.mantle;
+      m.t = Math.min(1, m.t + dt / (reduce.matches ? 0.05 : 0.42));
+      const up = ease(Math.min(1, m.t / 0.6)),
+        over = ease(Math.max(0, (m.t - 0.35) / 0.65));
+      player.feet = m.from.feet + (m.to.feet - m.from.feet) * up;
+      player.x = m.from.x + (m.to.x - m.from.x) * over;
+      player.z = m.from.z + (m.to.z - m.from.z) * over;
+      if (m.t >= 1) {
+        player.mantle = null;
+        player.vy = 0;
+        save();
+      }
+      eye = player.feet + W.EYE.stand;
+      return true;
+    }
+    // On the ladder, forward climbs and back goes down.
+    if (player.ladder) {
+      const rise = fwd * dt * 0.62;
+      if (rise) {
+        const before = player.ladder.at;
+        const out = W.climbLadder(player, rise);
+        rungs += Math.abs(rise);
+        if (rungs > 0.12) {
+          sound("rung");
+          rungs = 0;
+        }
+        if (out) {
+          sound("climb");
+          save();
+        }
+        eye = player.feet + W.EYE.stand;
+        return before !== player.ladder?.at || !!out;
+      }
+      return !!(turn || tilt);
+    }
+    const posture = W.posture(player);
+    const speed = posture === "crawl" ? 0.55 : posture === "crouch" ? 0.97 : key("ShiftLeft", "ShiftRight") ? 2.6 : 1.55;
+    const stride = (speed * dt) / Math.max(1, Math.hypot(side, fwd));
+    const sn = Math.sin(player.yaw),
+      cs = Math.cos(player.yaw);
+    const { x, z } = player;
+    W.walk(player, (sn * fwd + cs * side) * stride, (-cs * fwd + sn * side) * stride, pose);
+    const falling = W.settle(player, dt);
+    if (player.landed) {
+      player.landed = false;
+      sound("land");
+    }
+    const distance = Math.hypot(player.x - x, player.z - z);
+    if (distance > 0.001) clearView();
+    travel += distance;
+    walked += distance;
+    if (walked > (posture === "crawl" ? 0.35 : 0.65)) {
+      sound(posture === "crawl" ? "crawl" : "foot", player.feet > 0.1);
+      walked = 0;
+    }
+    const goal = eyeTarget();
+    const drop = Math.abs(eye - goal) > 1e-4;
+    eye = falling ? goal : advance(eye, goal, reduce.matches ? 1 : dt * 2.65);
+    bob = advance(bob, distance > 0.001, dt * 5);
+    if (distance || drop || bob > 0 || falling) dirty = true;
+    return distance > 0.0001 || drop || !!turn || !!tilt || falling;
+  }
+  let shownPrompt = "";
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (!enabled || document.hidden || !s || s.done) return;
+    const elapsed = Math.max(0, (now - last) / 1000);
+    const dt = Math.min(elapsed, 0.12);
+    last = now;
+    const paused = dialog.open;
+    mixScene(player, dialog.open && dialog.classList.contains("paused"));
+    // The clock only runs while you're in the room, not while you read.
+    if (!paused) {
+      since += elapsed;
+      if (since > 1) {
+        s.elapsed += Math.floor(since);
+        since %= 1;
+        save();
+      }
+    }
+    if (!active()) return;
+    const anim = animate(s, dt);
+    const walking = updateMovement() || !!drag;
+    // What Space would climb, checked a few times a second.
+    if (now > climbCheck) {
+      climbCheck = now + 150;
+      const words = promptFor(target());
+      if (words !== shownPrompt) {
+        shownPrompt = words;
+        onClimbChange(words);
+      }
+    }
+    // The ghost of lesson three shows in the flashlight's glancing beam.
+    const facingBoard = -Math.cos(player.yaw) < -0.5 && Math.abs(player.pitch) < 0.7;
+    const ghost = torchOn && player.z < 1.2 && facingBoard ? 0.85 : 0;
+    live.ghostLight(ghost);
+    const moving = walking || anim || !!player.mantle;
+    if (!software && mode === "smooth" && budget > floorBudget && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6) {
+      slow = 0;
+      budget = Math.max(floorBudget, budget * 0.66);
+      scale(small, true);
+    }
+    hud.classList.toggle("moving", !!(drag || bob > 0));
+    if (moving) {
+      dirty = true;
+      previewUntil = performance.now() + 138;
+    }
+    if (fence) {
+      const status = gl.clientWaitSync(fence, 0, 0);
+      if (status === gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(fence);
+      fence = null;
+    }
+    // The snow keeps falling, so redraw a few times a second even at rest.
+    const idle = now - lastSubmit > (low ? 500 : 66);
+    if (!dirty && !small && !idle) return;
+    if (small && !dirty && now < previewUntil) return;
+    scale(!!(low && mode === "smooth" && now < previewUntil));
+    orient();
+    uniforms.lamp.value = pose.lamp;
+    uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
+    live.update(s, pose, reduce.matches ? 0 : now * 0.001, minutes());
+    renderer.render(scene, camera);
+    if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    dirty = false;
+    lastSubmit = now;
+  }
+  resize();
+  renderer.compile(scene, camera);
+  requestAnimationFrame(loop);
+  function quality(next) {
+    if (next && next !== mode) {
+      mode = next;
+      budget = fullBudget;
+      slow = 0;
+      try {
+        localStorage.setItem("last-lesson-quality", mode);
+      } catch {}
+      scale(false, true);
+      dirty = true;
+    }
+    return mode;
+  }
+  function books(c) {
+    live.placeBooks(c, s.shelved);
+    dirty = true;
+  }
+  function mark() {
+    dirty = true;
+  }
+  // For tests and screenshots: stand somewhere and look.
+  function teleport(x, z, feet = 0, yaw = 0, pitch = 0) {
+    Object.assign(player, { x, z, feet, yaw, pitch, ladder: null, mantle: null });
+    W.settle(player, 0);
+    eye = eyeTarget();
+    dirty = true;
+  }
+  return {
+    apply,
+    settle: settleInput,
+    mark,
+    examine,
+    capture,
+    quality,
+    hasTorch,
+    setTorch,
+    books,
+    teleport,
+    get player() {
+      return player;
+    },
+    get torch() {
+      return torchOn;
+    },
+    pose,
+    parts,
+    camera,
+  };
+}

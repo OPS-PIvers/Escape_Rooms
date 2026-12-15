@@ -1,0 +1,304 @@
+// Every sound in Pine Hollow School is made here, in code. A blizzard
+// leans on the windows, the radiators knock, the clock ticks over the
+// board, and the piano and the hand bell can be played.
+let context, noise, out, effects, wind, gust, hiss;
+let lastMix = -1,
+  nextTick = 0,
+  nextKnock = 0,
+  paused = false;
+const KEY = "last-lesson-muted";
+
+function ramp(param, value, seconds = 0.15) {
+  param.setTargetAtTime(value, context.currentTime, seconds);
+}
+function loop(frequency, offset, type = "lowpass", q = 0.7) {
+  const source = context.createBufferSource(),
+    eq = context.createBiquadFilter(),
+    gain = context.createGain();
+  source.buffer = noise;
+  source.loop = true;
+  eq.type = type;
+  eq.frequency.value = frequency;
+  eq.Q.value = q;
+  gain.gain.value = 0;
+  source.connect(eq).connect(gain).connect(out);
+  source.start(context.currentTime, offset);
+  return { gain, eq };
+}
+function lfo(target, frequency, depth) {
+  const osc = context.createOscillator(),
+    gain = context.createGain();
+  osc.frequency.value = frequency;
+  gain.gain.value = depth;
+  osc.connect(gain).connect(target);
+  osc.start();
+}
+function ambience() {
+  out = context.createGain();
+  out.gain.value = 0.8;
+  out.connect(context.destination);
+  effects = context.createGain();
+  effects.connect(out);
+  // A small plaster room: one short, dull reflection.
+  const delay = context.createDelay(),
+    echo = context.createGain(),
+    damp = context.createBiquadFilter();
+  delay.delayTime.value = 0.067;
+  echo.gain.value = 0.16;
+  damp.frequency.value = 1500;
+  effects.connect(delay).connect(echo).connect(damp).connect(out);
+  noise = context.createBuffer(1, context.sampleRate * 6, context.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  // Wind outside the glass: a low roar and a whistling band that rises
+  // and falls with the gusts.
+  wind = loop(330, 0.4);
+  gust = loop(720, 2.9, "bandpass", 3.2);
+  hiss = loop(5200, 1.3, "highpass");
+  lfo(wind.gain.gain, 0.071, 0.006);
+  lfo(gust.eq.frequency, 0.13, 260);
+  lfo(gust.gain.gain, 0.19, 0.004);
+  lastMix = -1;
+  nextKnock = context.currentTime + 6;
+}
+function suspend(muted) {
+  if (!context || paused === muted) return;
+  paused = muted;
+  if (muted) context.suspend().catch(() => {});
+  else context.resume().catch(() => {});
+}
+document.addEventListener("visibilitychange", () => suspend(document.hidden));
+
+// Called every frame. `p` is the player; the clock hangs over the board.
+export function mixScene(p, freeze = false) {
+  if (!context) return;
+  suspend(freeze || document.hidden);
+  const t = context.currentTime;
+  if (paused || t - lastMix < 0.12) return;
+  lastMix = t;
+  // The nook is further from the windows; the loft is right under the roof.
+  const nook = p.x < -4.2;
+  const roof = p.feet > 1.5 ? 1.4 : 1;
+  ramp(wind.gain.gain, (nook ? 0.011 : 0.017) * roof, 0.6);
+  ramp(gust.gain.gain, (nook ? 0.004 : 0.008) * roof, 0.6);
+  ramp(hiss.gain.gain, nook ? 0.0015 : 0.003, 0.6);
+  // Snow ticking on the glass.
+  if (!nook && Math.random() < 0.35)
+    burst(Math.random() * 0.1, 3800 + Math.random() * 2400, 0.02, 0.004 + Math.random() * 0.005);
+  // The wall clock, loudest near the board.
+  if (t > nextTick) {
+    const d = Math.hypot(p.x, p.z + 3.4);
+    const level = 0.045 / (1 + d * 0.9);
+    const odd = Math.floor(t) % 2;
+    burst(0, odd ? 2100 : 2500, 0.045, level);
+    nextTick = Math.floor(t) + 1;
+  }
+  // Steam knocking in the radiators.
+  if (t > nextKnock) {
+    const level = nook ? 0.05 : 0.11;
+    for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) {
+      burst(i * 0.16 + Math.random() * 0.05, 420, 0.11, level, "lowpass", 0.5);
+      tone(i * 0.16, 130 + Math.random() * 40, 0.12, level * 0.3, 0.7);
+    }
+    nextKnock = t + 18 + Math.random() * 30;
+  }
+}
+
+function burst(offset, frequency, length, level, filter = "bandpass", decay = 1) {
+  const now = context.currentTime + offset;
+  const source = context.createBufferSource(),
+    g = context.createGain(),
+    eq = context.createBiquadFilter();
+  source.buffer = noise;
+  eq.type = filter;
+  eq.frequency.setValueAtTime(frequency, now);
+  eq.frequency.exponentialRampToValueAtTime(frequency * decay, now + length);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(level, now + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + length);
+  source.connect(eq).connect(g).connect(effects);
+  source.start(now, Math.random() * 3);
+  source.stop(now + length);
+}
+function tone(offset, frequency, length, level, ratio = 1, wave = "sine") {
+  const now = context.currentTime + offset;
+  const src = context.createOscillator(),
+    g = context.createGain();
+  src.type = wave;
+  src.frequency.setValueAtTime(frequency, now);
+  src.frequency.exponentialRampToValueAtTime(frequency * ratio, now + length);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(level, now + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + length);
+  src.connect(g).connect(effects);
+  src.start(now);
+  src.stop(now + length);
+}
+// An old upright, a little out of tune: three strings per note, slightly
+// apart, with a felt thump at the start.
+function pianoNote(midi, offset = 0) {
+  const f = 440 * 2 ** ((midi - 69) / 12);
+  const length = 2.4 - (midi - 48) * 0.02;
+  for (const [mult, level] of [
+    [1, 0.09],
+    [2, 0.035],
+    [3, 0.016],
+    [4, 0.008],
+  ])
+    for (const detune of [-0.0016, 0.0013])
+      tone(offset, f * mult * (1 + detune), length / mult ** 0.4, level * 0.6, 0.999);
+  burst(offset, 260, 0.06, 0.05, "lowpass");
+}
+export const NOTES = {
+  C4: 60, "C#4": 61, D4: 62, "D#4": 63, E4: 64, F4: 65, "F#4": 66,
+  G4: 67, "G#4": 68, A4: 69, "A#4": 70, B4: 71, C5: 72, "C#5": 73, D5: 74, "D#5": 75, E5: 76,
+};
+
+export function sound(kind, value) {
+  if (!context) return;
+  if (context.state === "suspended" && !paused) context.resume().catch(() => {});
+  switch (kind) {
+    case "foot":
+      // Maple boards; a hollow note on the loft and the platform.
+      burst(0, value ? 260 : 360, 0.2, 0.11, "lowpass", 0.5);
+      burst(0.03, 900, 0.12, 0.022);
+      if (value) tone(0.01, 92, 0.2, 0.05, 0.6);
+      break;
+    case "crawl":
+      burst(0, 520, 0.28, 0.05, "lowpass", 0.5);
+      break;
+    case "land":
+      burst(0, 200, 0.3, 0.3, "lowpass", 0.4);
+      tone(0, 70, 0.25, 0.12, 0.6);
+      break;
+    case "climb":
+      burst(0, 300, 0.25, 0.14, "lowpass", 0.5);
+      tone(0.05, 140, 0.18, 0.04, 0.7);
+      break;
+    case "rung":
+      burst(0, 480, 0.12, 0.08, "lowpass", 0.6);
+      tone(0, 190, 0.14, 0.03, 0.8);
+      break;
+    case "paper":
+      burst(0, 1900, 0.4, 0.055, "bandpass", 0.26);
+      burst(0.12, 3400, 0.23, 0.04);
+      break;
+    case "lid":
+      burst(0, 380, 0.3, 0.14, "lowpass", 0.6);
+      tone(0.02, 600, 0.3, 0.012, 1.4);
+      break;
+    case "slam":
+      burst(0, 240, 0.25, 0.32, "lowpass", 0.4);
+      tone(0, 95, 0.2, 0.1, 0.6);
+      break;
+    case "drawer":
+      burst(0, 700, 0.4, 0.12, "bandpass", 0.45);
+      burst(0.26, 160, 0.22, 0.4, "lowpass");
+      break;
+    case "card":
+      burst(0, 2600, 0.08, 0.05);
+      break;
+    case "chalk":
+      for (let i = 0; i < 5; i++) burst(i * 0.06, 3100 + i * 120, 0.05, 0.035);
+      break;
+    case "bookcase":
+      // A click, a grind of castors, then a soft knock against the stop.
+      burst(0, 1400, 0.12, 0.2);
+      for (let i = 0; i < 12; i++) burst(0.2 + i * 0.1, 210 + i * 8, 0.14, 0.12, "lowpass");
+      tone(0.25, 62, 1.2, 0.08, 1.2);
+      burst(1.5, 180, 0.3, 0.35, "lowpass", 0.5);
+      break;
+    case "globe":
+      for (let i = 0; i < 6; i++) burst(i * 0.05, 2400, 0.03, 0.07);
+      break;
+    case "click":
+      burst(0, 2600, 0.035, 0.12);
+      tone(0, 1300, 0.05, 0.02);
+      break;
+    case "open":
+      burst(0, 1500, 0.1, 0.2);
+      tone(0.05, 300, 0.4, 0.05, 1.3);
+      burst(0.1, 500, 0.5, 0.06, "bandpass", 0.6);
+      break;
+    case "locked":
+      burst(0, 1200, 0.06, 0.12);
+      burst(0.09, 900, 0.06, 0.1);
+      break;
+    case "board":
+      burst(0, 300, 0.25, 0.2, "lowpass", 0.5);
+      tone(0.02, 210, 0.3, 0.05, 1.5);
+      break;
+    case "bell":
+      // A brass hand bell: inharmonic partials, long ring.
+      for (let r = 0; r < (value || 3); r++)
+        for (const [freq, level, length] of [
+          [987, 0.07, 2.4],
+          [1975, 0.035, 1.6],
+          [2620, 0.025, 1.1],
+          [3950, 0.012, 0.7],
+        ])
+          tone(r * 0.32, freq, length, level);
+      break;
+    case "piano":
+      pianoNote(value);
+      break;
+    case "take":
+      tone(0, 1520, 0.25, 0.04);
+      tone(0.046, 1920, 0.29, 0.02);
+      burst(0.02, 1300, 0.1, 0.08);
+      break;
+    case "torch":
+      burst(0, 2300, 0.03, 0.12);
+      tone(0, 900, 0.04, 0.02);
+      break;
+    case "warm":
+      for (let i = 0; i < 6; i++) burst(i * 0.18, 4000, 0.15, 0.012, "highpass");
+      break;
+    case "chime":
+      for (const [i, hz] of [523.25, 659.25, 783.99, 1046.5].entries()) tone(i * 0.14, hz, 1.6, 0.05);
+      break;
+    case "hour":
+      for (let i = 0; i < (value || 1); i++) {
+        tone(i * 1.1, 392, 1.9, 0.07);
+        tone(i * 1.1, 784.5, 1.2, 0.025);
+      }
+      break;
+    case "end":
+      ramp(wind.gain.gain, 0.006, 1.5);
+      for (const [i, midi] of [60, 64, 67, 72, 76].entries()) pianoNote(midi, i * 0.28);
+      break;
+    default:
+      burst(0, 1900, 0.08, 0.12);
+      tone(0.01, 550, 0.07, 0.035, 0.7);
+  }
+}
+export function startSound() {
+  if (context) return true;
+  try {
+    if (localStorage.getItem(KEY) === "yes") return false;
+  } catch {}
+  return toggleSound();
+}
+export function toggleSound() {
+  if (context) {
+    context.close().catch(() => {});
+    context = null;
+    paused = false;
+    try {
+      localStorage.setItem(KEY, "yes");
+    } catch {}
+    return false;
+  }
+  try {
+    context = new AudioContext();
+    ambience();
+    try {
+      localStorage.setItem(KEY, "no");
+    } catch {}
+    return true;
+  } catch {
+    context?.close().catch(() => {});
+    context = null;
+    return false;
+  }
+}
