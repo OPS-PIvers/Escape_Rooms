@@ -801,11 +801,51 @@ function gramophone() {
 
 function hatch(at) {
   if (s.hatchOpen) return look("hatch");
-  if (!s.items.includes("pole")) return look("hatch");
+  if (s.pole !== "held") return look("hatch");
   s.hatchOpen = true;
   sound("hatch");
+  room.setDown(true);
   save();
-  toast("You hook the ring with the pole and pull. The hatch swings up and a ladder slides down.");
+  toast("You hook the ring with the pole and pull. The hatch swings up and a ladder slides down. You lay the pole aside.");
+}
+
+// The school flag hangs from Miss Avery's window pole, its hook hidden
+// under a brass eagle.
+function flag() {
+  const where = s.pole || "flag";
+  if (!s.flagDown) {
+    show(
+      "The school flag",
+      "<p>The Pine Hollow flag, green and gold, hangs from a tall oak staff in an iron stand, with a brass eagle on top. The staff is thin for a flagstaff, and there are two worn rings in the varnish, as if it usually hangs on hooks.</p>",
+      "paper look",
+    );
+    action("Untie the flag", () => {
+      s.flagDown = true;
+      save();
+      sound("take");
+      show(
+        "Under the eagle",
+        "<p>You untie the cords and fold the flag into a triangle. The eagle lifts off the top of the staff, and underneath it is a brass hook. This is no flagstaff. It’s Miss Avery’s window pole.</p>",
+        "paper look",
+      );
+      action("Take the pole", takePole);
+      action("Leave it", dismiss);
+    });
+    return action("Leave it", dismiss);
+  }
+  if (where === "flag") {
+    show("The flag stand", "<p>The school flag lies folded beside the stand, the brass eagle next to it. Miss Avery’s window pole stands in the socket, hook up.</p>", "paper look");
+    action("Take the pole", takePole);
+    return action("Leave it", dismiss);
+  }
+  look("flagstand");
+}
+function takePole() {
+  s.pole = "held";
+  save();
+  sound("take");
+  dismiss();
+  toast("You carry the window pole in both hands. Press G or tap Set down to put it down.");
 }
 
 function bricks(at) {
@@ -945,7 +985,7 @@ function pulley() {
 // ---- Interactions --------------------------------------------------------
 function region(p) {
   // The baked building has a few things painted onto its walls.
-  if (p.x > 3.82 && Math.abs(p.z + 3.28) < 0.14 && p.y > 0.3 && p.y < 2.4) return "pole";
+  if (p.x > 3.82 && Math.abs(p.z + 3.28) < 0.14 && p.y > 0.3 && p.y < 2.4) return "hooks";
   if (p.x > 3.9 && p.y > 0.95 && p.y < 3.0 && [-2.3, 0, 2.3].some((z) => Math.abs(p.z - z) < 0.6)) return "window";
   if (p.x > 3.9 && Math.abs(p.z - 1.15) < 0.3 && Math.abs(p.y - 1.75) < 0.35) return "rules";
   if (p.x > 3.9 && Math.abs(p.z + 1.15) < 0.27 && Math.abs(p.y - 1.75) < 0.27) return "times";
@@ -1129,9 +1169,15 @@ function interact(name, p, at) {
         toast("The hand bell rings through the empty school.");
       }
       return;
+    case "flag":
+      return flag();
     case "pole":
-      if (!s.items.includes("pole")) {
-        take("pole");
+      // The pole where it was set down: pick it back up.
+      if (s.pole && typeof s.pole === "object") {
+        s.pole = "held";
+        save();
+        sound("take");
+        toast("You pick up the window pole.");
         return;
       }
       return look("pole");
@@ -1233,7 +1279,6 @@ function interact(name, p, at) {
       return diary();
     default: {
       const r = name === "building" || name === "nook" ? region(p) : null;
-      if (r === "pole") return interact("pole", p, at);
       if (r) return look(r);
       if (looks(c, s)[name]) return look(name);
       if (name.startsWith("radiator")) return look("radiator");

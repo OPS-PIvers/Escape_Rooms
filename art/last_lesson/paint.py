@@ -283,7 +283,7 @@ def bulletin(w, h):
         d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(92, 60, 36))
     notices = [
         ((242, 236, 218), "NOTICE", ["Pine Hollow School closes", "Friday, 15 February 1957.", "Demolition at dawn by", "Hollow County Wrecking Co.", "(foreman W. Pruitt)"], 22),
-        ((236, 226, 160), "LOST & FOUND", ["One red mitten", "A harmonica", "Ask Mr. Gustafson"], 24),
+        ((236, 226, 160), "LOST & FOUND", ["One red mitten. A harmonica.", "MISSING: my window pole!", "Borrowed for the flag", "again? Back on its hooks,", "please. E.A."], 22),
         ((214, 228, 238), "COUNTY SPELLING BEE", ["Saturday 7 June 1947", "Grange Hall, 2 o'clock", "Good luck, Ruth & Walter!"], 24),
         ((242, 236, 218), "CLASS OF '47", ["Time capsule to be", "opened June 1957.", "Location: TOP SECRET!", "(Don't bother asking.)"], 24),
         ((236, 214, 214), "BOOK FAIR", ["Return all library", "books before the", "last day!"], 24),

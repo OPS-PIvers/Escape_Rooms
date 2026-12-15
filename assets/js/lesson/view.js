@@ -6,6 +6,7 @@ import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
+import { flagProps } from "./flag.js";
 import { props } from "./props.js";
 
 const { clamp } = T.MathUtils;
@@ -187,6 +188,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   camera.add(beam, beam.target);
   let caseOf = () => null;
   const live = props(scene, parts, pivots, () => caseOf());
+  const flag = flagProps(scene, camera);
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -373,11 +375,25 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (t.kind === "ladder") return ladderWords[t.id][t.way === "up" ? 0 : 1];
     return climbWords[t.top.name] || "Climb up";
   }
+  // The window pole is carried in both hands; it is laid on the floor
+  // beside you, running across your view.
+  function setDown(quiet = false) {
+    if (!s || s.pole !== "held") return false;
+    const dx = Math.cos(player.yaw),
+      dz = Math.sin(player.yaw);
+    s.pole = { x: player.x - dx * 1.1, z: player.z - dz * 1.1, y: player.feet, dx, dz };
+    save();
+    sound("take");
+    if (!quiet) toast("You lay the window pole on the floor.");
+    dirty = true;
+    return true;
+  }
   function doClimb() {
     if (!active()) return;
     const t = target();
     if (!t) return examine();
     clearView();
+    if (t.kind === "ladder" && setDown(true)) toast("You lay the window pole down to climb. Your hands are free.");
     if (t.kind === "ladder") {
       player.ladder = { at: t.way === "up" ? 0 : 1, id: t.id };
       player.yaw = 0;
@@ -476,6 +492,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   $("#climb").onclick = doClimb;
   $("#crouch").onclick = toggleCrouch;
   $("#torch").onclick = toggleTorch;
+  $("#setdown").onclick = () => setDown();
   const hud = $("#hud");
   let touchButton, lastTap;
   hud.addEventListener("pointerdown", (e) => {
@@ -502,6 +519,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const actions = {
     KeyC: toggleCrouch,
     KeyF: () => s.items.includes("torch") && toggleTorch(),
+    KeyG: () => setDown(),
     KeyE: () => examine(),
     Space: doClimb,
     KeyJ: journal,
@@ -691,6 +709,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     uniforms.lamp.value = pose.lamp;
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     live.update(s, pose, reduce.matches ? 0 : now * 0.001, minutes());
+    flag.update(s);
     renderer.render(scene, camera);
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
@@ -735,6 +754,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     quality,
     hasTorch,
     setTorch,
+    setDown,
     books,
     teleport,
     get player() {

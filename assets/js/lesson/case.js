@@ -287,6 +287,8 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   inked: false,
   lock: [0, 0, 0, 0],
   cartMoved: false,
+  flagDown: false,
+  pole: "flag",
   trapOpen: false,
   hatchOpen: false,
   boxOpen: false,

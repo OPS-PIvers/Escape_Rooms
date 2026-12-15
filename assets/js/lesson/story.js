@@ -299,7 +299,7 @@ export function looks(c, s) {
     ],
     bulletin: [
       "The notice board",
-      '<ul class="notices"><li><b>NOTICE.</b> This building will be demolished at dawn on 15 February 1957 by the Hollow County Wrecking Co. (foreman W. Pruitt). Pupils report to the new consolidated school on Monday.</li><li><b>LOST &amp; FOUND.</b> One red mitten (left). One harmonica. Ask at the desk.</li><li><b>COUNTY SPELLING BEE</b>, Saturday 7 June 1947. Good luck, Ruth &amp; Walter!</li><li><b>CLASS OF ’47 TIME CAPSULE.</b> To be opened June 1957. Location: TOP SECRET! (Don’t bother asking.)</li><li><b>BOOK FAIR</b> in the gymnasium, Friday.</li><li><b>BELL DRILL.</b> When you hear the hand bell, line up at the door.</li></ul><p>The spelling bee notice is ten years old. Somebody never took it down. And the foreman’s name on the demolition notice is one you’ve heard before.</p>',
+      '<ul class="notices"><li><b>NOTICE.</b> This building will be demolished at dawn on 15 February 1957 by the Hollow County Wrecking Co. (foreman W. Pruitt). Pupils report to the new consolidated school on Monday.</li><li><b>LOST &amp; FOUND.</b> One red mitten (left). One harmonica. Added in Miss Avery’s hand: <span class=\"pencil\">“MISSING: my window pole, from its hooks by the windows. Did someone borrow it for the flag again? E.A.”</span></li><li><b>COUNTY SPELLING BEE</b>, Saturday 7 June 1947. Good luck, Ruth &amp; Walter!</li><li><b>CLASS OF ’47 TIME CAPSULE.</b> To be opened June 1957. Location: TOP SECRET! (Don’t bother asking.)</li><li><b>BOOK FAIR</b> in the gymnasium, Friday.</li><li><b>BELL DRILL.</b> When you hear the hand bell, line up at the door.</li></ul><p>The spelling bee notice is ten years old. Somebody never took it down. And the foreman’s name on the demolition notice is one you’ve heard before.</p>',
     ],
     photo: [
       "Class of 1947",
@@ -337,7 +337,7 @@ export function looks(c, s) {
       "A hatch in the ceiling",
       s.hatchOpen
         ? "<p>The hatch is open and the folding ladder is down. Cold air and the smell of old timber come down from the attic.</p>"
-        : "<p>A square hatch in the ceiling over by the windows, with an iron ring set in it. It’s far out of reach, even from a desk. Something long with a hook on the end might catch the ring.</p>",
+        : "<p>A square hatch in the ceiling over by the windows, with an iron ring set in it. It’s far out of reach, even from a desk.</p>",
     ],
     "attic-ladder": ["The attic ladder", "<p>A folding pine ladder, hinged to the hatch. Face it and press Space, or tap Climb, to go up.</p>"],
     "cellar-ladder": ["Iron rungs", "<p>Rungs fixed to the side of the shaft, cold to the touch. Face them and press Space, or tap Climb.</p>"],
@@ -373,7 +373,9 @@ export function looks(c, s) {
     initials: ["Carved in the collar tie", "<p><b>R.L. + W.P. 1947</b>, cut with a pocketknife. Under them, smaller: <i>best spellers in the county</i>.</p>"],
     attic: ["The attic", "<p>Bare rafters and roof boards, frost on the nail points. The planks down the middle are safe to walk on; everywhere else is joists and lath.</p>"],
     cellar: ["The boiler room", "<p>Whitewashed stone walls, warm and dry. It smells of coal smoke and oil.</p>"],
-    pole: ["The window pole", "<p>A long wooden pole with a brass hook on the end, for the high windows and the hatches nobody can reach.</p>"],
+    pole: ["The window pole", "<p>A long oak pole with a brass hook on the end, for the high windows and the hatches nobody can reach. It lies where you set it down.</p>"],
+    hooks: ["The pole hooks", "<p>Two brass hooks on the pier by the windows, worn bright where a long pole has rested on them for years. They’re empty.</p>"],
+    flagstand: ["The flag stand", "<p>An iron stand with an empty socket. The school flag lies folded beside it, with its brass eagle.</p>"],
     coathooks: ["The coat hooks", "<p>A row of brass hooks on an oak rail by the door. Only Miss Avery’s winter coat and her red scarf are left.</p>"],
     "teacher-chair": ["Miss Avery’s chair", "<p>A wooden swivel chair with a flat cushion. It creaks when you turn it.</p>"],
     "map-case": ["The map case", "<p>A long wooden roller case above the board. A ring hangs down from it for pulling the map.</p>"],
@@ -418,7 +420,7 @@ export function trail(c, s) {
     ["olsen", seen("olsen"), "Under the cart is a trapdoor. Its padlock has a tag.", "The tag says Mr Olsen’s combination is a tune, and it’s in the bench. Which bench is in Room 4?", "Open the piano bench by the piano and read Mr Olsen’s sheet of music."],
     ["padlock", s.trapOpen, "Mr Olsen’s tune spells the padlock’s four letters.", "Name each note by where it sits on the staff. Lines bottom to top are E G B D F; spaces are F A C E.", "Set the padlock to " + c.tune.split("").join(" ") + "."],
     ["records", has("trophy"), "Ruth hid the trophy behind the old records in the boiler room.", "The school records are in boxes, one per year, labelled in Roman numerals. You need a light to read them.", "1947 is " + roman(1947) + ": M = 1000, CM = 900, XL = 40, VII = 7. Open that box on the shelving in the boiler room."],
-    ["hatch", s.hatchOpen, "Ruth’s clue says the capsule is up where the smoke goes out. The way up is a hatch.", "The hatch is in the ceiling by the windows. You can’t reach it by hand.", "Take the window pole from the east wall, stand under the hatch and examine it."],
+    ["hatch", s.hatchOpen, "Ruth’s clue says the capsule is up where the smoke goes out. The way up is a hatch.", "Ruth says to bring Miss Avery’s window pole. Its hooks by the windows are empty. The notice board says where it went.", "The school flag on the platform hangs from the window pole. Untie the flag, take the pole, and examine the hatch while you hold it."],
     ["bricks", s.bricksOut, "The capsule is behind a brick in the chimney, up in the attic.", "Crawl to the low south side of the chimney with your light on. Which letter did the judge miss in Ruth’s word?", "Ruth spelled " + c.word + " as " + slips[c.word] + ". Pull the brick marked " + wrongLetter[c.word] + "."],
     ["pulley", s.capsuleDown, "The capsule is too heavy to carry down a ladder. There’s a block and tackle over the hatch.", "More strands make it lighter to hold, but each strand needs " + DROP + " ft of rope. You can hold " + HOLD + " lb.", "Divide the capsule’s weight by the strands; keep it at " + HOLD + " lb or less. Multiply the strands by " + DROP + "; keep it within the rope’s length."],
     ["capsule", s.capsuleOpen, "The capsule is in the classroom. Open it.", "Examine the tin box on the classroom floor under the hatch.", "Open the capsule, decide what to do with the scorecard, then wait for first light."],

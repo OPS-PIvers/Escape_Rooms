@@ -507,12 +507,9 @@ def radiator(k, y):
 
 
 def pole():
-    """Window pole on two hooks in the pier north of the windows."""
+    """The window pole's two hooks in the pier north of the windows, empty:
+    the pole is flying the school flag (a live prop, flag.js)."""
     y = POLE_Y
-    with item("pole"), up_close():
-        x = HALF_X - 0.05
-        bar((x - 0.04, y, 0.25), (x - 0.04, y, 2.3), 0.014, oak, n=12)
-        tube([(x - 0.04, y, 2.3), (x - 0.04, y, 2.38), (x - 0.04, y - 0.05, 2.4), (x - 0.04, y - 0.07, 2.36)], 0.005, brass, bezier=True)
     for z in (0.8, 1.8):
         box(HALF_X - 0.015, y, z, 0.03, 0.02, 0.04, brass, 0.004)
         bar((HALF_X - 0.02, y, z), (HALF_X - 0.07, y, z + 0.02), 0.005, brass, n=8)
