@@ -21,11 +21,32 @@ try{
   const mode=p.locator("#benchMode");
   const close=()=>p.keyboard.press("Escape");
   const begin=()=>p.locator("#start").tap();
+  // Hold only the room mesh. The guide and cover must remain usable
+  // before the heavy geometry arrives, even on a cold first visit.
+  let resume;
+  const held=new Promise(resolve=>{resume=resolve});
+  await p.route("**/afterlight/station.bin",async route=>{
+    await held;
+    await route.continue();
+  },{times:1});
   await p.goto(url);
+  assert.ok(await p.locator("#preparing").isVisible());
+  assert.ok(await p.locator("#start").isDisabled());
   await p.locator("#guide").tap();
   assert.ok(await p.locator("#guideText").isVisible());
+  assert.ok(await p.locator("#guideText .touchGuide").first().isVisible());
+  assert.equal(await p.locator("#guideText .keyGuide").first().isVisible(),false);
+  assert.equal(await p.locator("#guideText li").count(),4);
+  assert.equal(await p.evaluate(()=>document.activeElement.id),"guideText");
+  await close();
+  assert.equal(await p.evaluate(()=>document.activeElement.id),"guide");
+  await p.locator("#guide").tap();
   await p.locator("#guideClose").tap();
   assert.equal(await p.locator("#guideText").isVisible(),false);
+  resume();
+  await p.locator("#start:enabled").waitFor();
+  assert.equal(await p.locator("#preparing").isVisible(),false);
+  console.log("Field guide, download status, keyboard focus and first ready frame passed.");
   await begin();
   const initial=await state();
   assert.equal(initial.reduced,false);

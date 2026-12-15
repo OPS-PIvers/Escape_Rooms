@@ -16,7 +16,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 a{color:#b9ccca;text-underline-offset:4px}
 #room,#hud,#cover{position:fixed;inset:0;width:100%;height:100%}
 #room,#hud{outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
-#cover{overflow-y:auto;background:linear-gradient(90deg,#05171cf7 0%,#071a20ef 23%,#071a20bd 38%,transparent 72%),linear-gradient(0deg,#071318a6,transparent 35%),url(../afterlight/bench.webp) center/cover;display:flex}
+#cover{overflow-y:auto;background:linear-gradient(90deg,#05171cf7 0%,#071a20ef 23%,#071a20cb 35%,transparent 65%),linear-gradient(0deg,#071318a6,transparent 35%),url(../afterlight/optics.webp) 59% center/cover;display:flex}
 #cover section{margin:auto 0;padding:clamp(32px,7vh,100px) 6.6vw;width:min(690px,58vw)}
 .brand,.over,header,.micro,.stamp,#watch{font:bold .75rem/1.45 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 .brand{display:flex;align-items:center;gap:15px;color:#e1e7d9;margin-bottom:clamp(45px,14vh,180px)}
@@ -26,14 +26,41 @@ h1{font:normal clamp(4rem,8.2vw,9rem)/1.05 Letter,Georgia,serif;letter-spacing:-
 #cover p{font:normal clamp(1.3rem,1.8vw,1.72rem)/1.32 Letter,Georgia,serif;max-width:430px}
 #cover .small{margin:17px 0 29px;color:#c4d6d5;font:1rem/1.55 system-ui,sans-serif;max-width:400px}
 #cover button{padding:.83rem 1.52rem;margin:0 .6rem .65rem 0;font-size:1rem}
-#cover #guide{background:#0c2023d9}
-#cover #guide:is(:hover,[aria-expanded=true]){color:var(--foam);border-color:var(--foam)}
-#guideText{max-width:448px;background:#071919ee;border:1px solid var(--edge);border-radius:8px;margin:5px 0;padding:20px}
-#cover #guideText p{font:.95rem/1.5 system-ui,sans-serif;margin:10px 0;color:#d4dedb}
-#guideText strong{color:var(--gold)}
-#cover #guideClose{padding:.55rem 1rem;margin:4px 0 0}
+#cover .launch{display:flex;gap:10px;flex-wrap:wrap}
+#cover .launch button{margin:0}
+#cover #guide,#cover #guideClose{background:#0c2023d9}
+#cover #guide:is(:hover,[aria-expanded=true]),#cover #guideClose:hover{color:var(--foam);border-color:var(--foam)}
+#cover.reading section{width:min(660px,100%);padding-block:4vh}
+#cover.reading a{margin-top:22px}
+#guideText{margin:0 0 18px;outline:0}
+#preparing{max-width:390px;padding-bottom:18px}
+#stage{font:600 .72rem/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#def4f1}
+#meshBytes{display:block;width:100%;margin-top:7px;accent-color:var(--foam);border:0;border-radius:2px;height:4px;overflow:hidden;background:#a7dad642}
+#meshBytes::-webkit-progress-bar{background:#a7dad642}
+#meshBytes::-webkit-progress-value{background:var(--foam)}
+#meshBytes:indeterminate{background:linear-gradient(90deg,#6fb4b35e,var(--foam),#6fb4b35e) 0 0 / 200% 100%}
+.handbook{--line:#1f494754;color:#19373a;background:linear-gradient(105deg,#f2edd7,#e6dabb);border-radius:3px;border:1px solid #fffbdf;padding:clamp(16px,2.4vw,28px);box-shadow:0 6px 28px #0310127a;text-align:left}
+#body .handbook{margin-top:14px;padding:14px}
+.handbook .bookhead{display:flex;gap:12px;align-items:center;font:bold .75rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#92351e}
+.handbook .bookhead i{flex:1;min-width:8px;border-top:1px solid}
+.handbook ol{padding:0;margin:12px 0 0}
+.handbook li{display:grid;align-items:center;grid-template-columns:17% 1fr;gap:6%;border-top:1px solid var(--line);padding:13px 0;font:.935rem/1.42 system-ui,sans-serif}
+.handbook svg{width:100%;max-width:68px;justify-self:center;color:#23515a}
+.handbook .mark{stroke:#a63d1d;stroke-width:2.3px}
+.handbook b{display:block;font:600 1.32rem/1.28 Letter,Georgia,serif;margin-bottom:3px}
+.handbook strong{font-weight:700}
+.handbook .keys{border-top:1px solid var(--line);padding-top:12px;color:#693724;font:600 .8rem/1.5 var(--mono)}
 @media(pointer:fine) and (hover:hover){.touchGuide{display:none}}
-@media(pointer:coarse) and (hover:none){.keyGuide{display:none}}
+@media(hover:none) and (prefers-reduced-motion:reduce){#meshBytes{animation:none}}
+@media(pointer:coarse),(hover:none){.keyGuide{display:none}}
+@media(max-width:425px){
+  .handbook .bookhead{font-size:.65rem}
+  .handbook li{font-size:.89rem;padding:11px 0}
+  .handbook .keys{font-size:.77rem}
+  .handbook b{font-size:1.21rem}
+  #cover .launch{gap:8px}
+  #cover #guideClose{padding:.7rem;font-size:.92rem}
+}
 #storage{max-width:395px;color:var(--gold);font-size:.87rem}
 #cover a{display:inline-block;margin-top:clamp(20px,6vh,80px);font-size:.85rem}
 #hud{pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#02091038)}
@@ -131,8 +158,12 @@ summary{cursor:pointer;color:var(--foam)}
 summary+p{padding-top:10px}
 @media(max-width:810px){
   #cover section{width:100%;max-width:580px}
-  #cover{background-position:56% center;background-image:linear-gradient(0deg,#061a1fee 0%,#061a1fc9 52%,#061a1f30 90%),url(../afterlight/bench.webp)}
-  .brand{text-shadow:0 1px 4px #000;margin-bottom:clamp(30px,22vh,210px)}
+  #cover{--photo-height:clamp(249px,116vw,57vh);background-color:#061a1f;background-image:linear-gradient(180deg,#08151985,transparent 29%,transparent 48%,#061a1ff5 94%,#061a1f 100%),url(../afterlight/optics.webp);background-size:100% calc(var(--photo-height) + 2px),auto var(--photo-height);background-position:center top,61% top;background-repeat:no-repeat}
+  #cover.reading section{max-width:540px;margin-inline:auto}
+  #cover:not(.reading) section{padding-top:clamp(20px,4.8vh,50px)}
+  #cover:not(.reading) .brand{margin-bottom:max(70px,calc(var(--photo-height)*.69 - 46px - 4.8vh));text-shadow:0 1px 6px #030a0b,0 2px 12px #030a0b}
+  #cover:not(.reading) .over{text-shadow:0 1px 4px #030a0b,0 2px 8px #030a0b}
+  .brand{text-shadow:0 1px 4px #000;margin-bottom:2rem}
   dialog.side{width:520px;margin:auto}
   dialog.side::backdrop{background:#030c0eae}
   nav button span,#watch span{display:none}
@@ -227,3 +258,34 @@ body:has(dialog.side.handling[open]) #benchTip:not(:empty){
 .glass-plate{display:block;width:min(100%,284px,42vh);max-width:100%;height:auto;aspect-ratio:1;margin:0 auto;border-radius:5px;outline:2px solid #b78758;box-shadow:0 0 20px #deaa510f}
 .alignment{display:grid;gap:4px;color:#d6e6dd;font-size:.87rem}
 .alignment b{color:var(--gold)}
+
+@media (min-width:520px) and (max-width:810px) and (max-height:680px){
+  #cover{background-size:100% 100%,cover;background-image:linear-gradient(90deg,#061a1f 0%,#061a1fce 54%,#061a1f42),url(../afterlight/optics.webp)}
+  #cover:not(.reading) .brand{margin-bottom:18px}
+}
+@media(max-width:520px){
+  #cover:not(.reading) section{margin:0}
+  #cover:not(.reading) .small{margin:12px 0 20px}
+  #cover:not(.reading) a{margin-top:22px}
+  #cover:not(.reading) #intro{filter:drop-shadow(0 1px 4px #050f14)}
+}
+
+@media (min-width:811px) and (max-height:640px){
+  #cover section{padding-block:21px}
+  .brand{margin-bottom:34px}
+  #cover a{margin-top:18px}
+}
+@media (max-width:520px) and (max-height:735px){
+  #cover{--photo-height:48vh}
+  #cover:not(.reading) section{padding-block:18px}
+  #cover:not(.reading) h1{margin-bottom:10px;font-size:clamp(3rem,15vw,3.65rem)}
+  #cover:not(.reading) .over{letter-spacing:.08em}
+  #cover:not(.reading) p{font-size:1.19rem}
+  #cover:not(.reading) .small{font-size:.88rem;margin:11px 0 16px}
+  #cover:not(.reading) a{margin-top:13px}
+}
+@media (max-width:359px){
+  #cover .launch{gap:6px}
+  #cover #start,#cover #guide,#cover #fresh,#cover #guideClose{padding-inline:.57rem;font-size:.852rem;margin:0}
+  #cover:not(.reading) .over{font-size:.58rem}
+}

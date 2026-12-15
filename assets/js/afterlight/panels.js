@@ -1,3 +1,4 @@
+import {handbook} from "./briefing.js";
 import {hasInspection} from "./physical.js";
 import {comparator,slideBox} from "./comparator.js";
 import {sectors} from "./instruments.js";
@@ -87,7 +88,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       <details id="detail"><summary>Walking detail · ${{auto:"Automatic",full:"Full",quick:"Faster"}[s.detail]}</summary>
       <p>Full keeps fine reflections while walking. Faster lowers detail in motion. Automatic adjusts to your device. All three restore full detail when you stop.</p>
       ${row(...[["auto","Automatic"],["full","Full"],["quick","Faster"]].map(([k,t])=>button("detail:"+k,t,"",`aria-pressed="${s.detail===k}"`)))}</details>
-      ${collection(book)}<details><summary>Controls</summary><p>Move with WASD or ↑ ↓. Drag to look, or turn with ← → and tilt with Page Up / Down. Home levels your view. Shift hurries. M locks mouse look. Click or use E / Space to examine. F torch, C crouch, Z zoom, J field book, Esc pause or close.</p><p>On touch screens, move with the left pad and swipe to look. Tap nearby objects or use ◎ at the centre dot. ＋ zooms.</p></details>`,
+      ${collection(book)}<details><summary>How to play</summary>${handbook()}</details>`,
       "Afterlight  /  Pause",menu+button("journal","Field book"),false);
   }
   function journal(){

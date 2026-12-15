@@ -1,3 +1,4 @@
+import {briefing} from "./briefing.js";
 import {inspectView,directControls} from "./physical.js";
 import {ledger,remember,fresh,revisit} from "./replay.js";
 import {world} from "./world.js";
@@ -10,17 +11,7 @@ import {persistence} from "./storage.js";
 
 const $=id=>document.getElementById(id);
 const canvas=$("room"), start=$("start");
-function guide(show){
-  $("guideText").hidden=!show;
-  $("guide").setAttribute("aria-expanded",String(show));
-  if(show)$("guideText").scrollIntoView({block:"nearest"});
-  else $("guide").focus({preventScroll:true});
-}
-$("guide").onclick=()=>guide($("guideText").hidden);
-$("guideClose").onclick=()=>guide(false);
-$("cover").addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&!$("guideText").hidden)guide(false);
-});
+const welcome=briefing();
 const coarse=matchMedia("(pointer:coarse),(hover:none)").matches;
 const logKey=key+"-watch-log";
 const store=persistence(window);
@@ -153,7 +144,7 @@ function game(w){
     if(b&&active&&(b.id!=="use"||e.detail===0))act(b.dataset.act);
   });
   function begin(fresh=false){
-    active=true;audio.start();$("cover").hidden=true;hud();
+    welcome.finish();active=true;audio.start();$("cover").hidden=true;hud();
     if(fresh){controls.open("pause");act("restart")}
     else if(s.ended)controls.open("end");
     else{
@@ -307,18 +298,21 @@ function game(w){
   }
   w.animate(s,10);move(p,w.motion);pose();
   // Submit off-axis shaders too, before the first turn to the instruments.
+  welcome.stage("Lighting the laboratory…");
   w.renderer.compile(w.scene,w.camera);
   w.draw(0,false,s.signal);
   requestAnimationFrame(frame);
+  welcome.ready();
   start.disabled=false;
   start.textContent=s.ended?"Read the ending":old?"Resume watch":"Enter the laboratory";
   $("fresh").hidden=!old||s.ended;
 }
 canvas.addEventListener("webglcontextlost",e=>{
   e.preventDefault();save();active=false;$("hud").hidden=true;$("cover").hidden=false;
-  start.disabled=false;start.textContent="Reload graphics";start.onclick=()=>location.reload();
+  welcome.ready();start.disabled=false;start.textContent="Reload graphics";start.onclick=()=>location.reload();
 });
-world(canvas,c).then(game).catch(error=>{
+world(canvas,c,welcome).then(game).catch(error=>{
+  welcome.ready();
   console.error(error);
   $("storage").textContent="The laboratory could not load. "+error.message;
   start.textContent="Try again";start.disabled=false;start.onclick=()=>location.reload();
