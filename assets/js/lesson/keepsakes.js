@@ -1,0 +1,473 @@
+// What the pupils of 1947 left in their desks: one small model for each
+// keepsake in case.js, built to sit on the floor of a desk's book box
+// (y = 0 is the floor), the near edge toward +z where the pupil sits.
+import * as T from "../../vendor/three.module.min.js";
+import { canvasMap, standard, seeded, paperTooth } from "../kit/craft.js";
+
+const tau = Math.PI * 2;
+const flat = (map, rough = 0.85) => new T.MeshStandardMaterial({ map, roughness: rough, metalness: 0 });
+
+// A sheet of paper lying flat, a hair off the floor, with a printed face.
+function sheet(w, d, paint, seed, tint = "#efe7d2") {
+  const map = canvasMap(w * 1000, d * 1000, (ctx, cw, ch) => {
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, cw, ch);
+    paperTooth(ctx, cw, ch, seed, 0.08);
+    paint(ctx, cw, ch);
+  }, 2);
+  const g = new T.BoxGeometry(w, 0.0015, d);
+  const edge = standard(tint, 0, 0.9);
+  const m = new T.Mesh(g, [edge, edge, flat(map), edge, edge, edge]);
+  m.position.y = 0.00075;
+  return m;
+}
+const pencilText = (ctx, text, x, y, size, colour = "rgba(60,60,70,0.85)") => {
+  ctx.fillStyle = colour;
+  ctx.font = "italic " + size + "px 'Comic Sans MS', 'Segoe Print', cursive";
+  ctx.fillText(text, x, y);
+};
+function ruled(ctx, w, h, top = 30, gap = 14, margin = 22) {
+  ctx.strokeStyle = "rgba(90,120,170,0.45)";
+  ctx.lineWidth = 0.8;
+  for (let y = top; y < h - 6; y += gap) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(190,70,70,0.5)";
+  ctx.beginPath();
+  ctx.moveTo(margin, 0);
+  ctx.lineTo(margin, h);
+  ctx.stroke();
+}
+
+// Every desk has a pupil's exercise book in it, whatever else.
+export function exerciseBook(k) {
+  const g = new T.Group();
+  const colours = ["#2f4a6a", "#6a2f2f", "#2f5a3a", "#5a4a2a"];
+  const cover = canvasMap(170, 210, (ctx, w, h) => {
+    ctx.fillStyle = colours[k % 4];
+    ctx.fillRect(0, 0, w, h);
+    paperTooth(ctx, w, h, k + 3, 0.12);
+    ctx.fillStyle = "#efe7d2";
+    ctx.fillRect(30, 40, 110, 46);
+    ctx.fillStyle = "#333";
+    ctx.font = "bold 11px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("EXERCISE BOOK", 85, 56);
+    ctx.strokeStyle = "#555";
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(42, 74);
+    ctx.lineTo(128, 74);
+    ctx.stroke();
+  });
+  const side = standard("#e8e0cc", 0, 0.9);
+  const coverMat = flat(cover);
+  const book = new T.Mesh(new T.BoxGeometry(0.17, 0.006, 0.21), [side, side, coverMat, side, side, side]);
+  book.position.set(-0.17, 0.003, -0.02);
+  book.rotation.y = 0.08 - (k % 3) * 0.06;
+  g.add(book);
+  return g;
+}
+
+function pencilMesh(len, colour = "#d8a92c") {
+  const g = new T.Group();
+  const body = new T.Mesh(new T.CylinderGeometry(0.0038, 0.0038, len, 6), standard(colour, 0, 0.55));
+  body.rotation.z = Math.PI / 2;
+  g.add(body);
+  const tip = new T.Mesh(new T.ConeGeometry(0.0038, 0.016, 6), standard("#e2c49a", 0, 0.8));
+  tip.rotation.z = -Math.PI / 2;
+  tip.position.x = len / 2 + 0.008;
+  g.add(tip);
+  const lead = new T.Mesh(new T.ConeGeometry(0.0012, 0.005, 6), standard("#333", 0.2, 0.5));
+  lead.rotation.z = -Math.PI / 2;
+  lead.position.x = len / 2 + 0.0145;
+  g.add(lead);
+  g.position.y = 0.0038;
+  return g;
+}
+
+const build = {
+  marbles(k) {
+    const g = new T.Group();
+    // A drawstring bag of ticking cloth, slumped on its side.
+    const bag = new T.Mesh(new T.SphereGeometry(0.045, 20, 14), standard("#cdbf9c", 0, 1));
+    bag.scale.set(1, 0.55, 0.85);
+    bag.position.set(0.02, 0.025, 0);
+    g.add(bag);
+    const neck = new T.Mesh(new T.CylinderGeometry(0.012, 0.02, 0.03, 12), standard("#cdbf9c", 0, 1));
+    neck.rotation.z = Math.PI / 2;
+    neck.position.set(0.07, 0.02, 0);
+    g.add(neck);
+    const cord = new T.Mesh(new T.TorusGeometry(0.013, 0.002, 6, 16), standard("#a8302a", 0, 0.9));
+    cord.rotation.y = Math.PI / 2;
+    cord.position.set(0.075, 0.02, 0);
+    g.add(cord);
+    // A few rolled out: glass, and the big blue shooter.
+    const glass = (c, r, x, z) => {
+      const m = new T.Mesh(new T.SphereGeometry(r, 16, 12), standard(c, 0, 0.08, { transparent: true, opacity: 0.85 }));
+      m.position.set(x, r, z);
+      g.add(m);
+    };
+    glass("#3a6ad8", 0.011, -0.05, 0.05);
+    glass("#d84a3a", 0.008, -0.02, 0.07);
+    glass("#4ab870", 0.008, 0.06, 0.06);
+    glass("#e8d27a", 0.008, -0.07, 0.0);
+    return g;
+  },
+  harmonica() {
+    const g = new T.Group();
+    const plate = standard("#c8c8c8", 0.9, 0.25);
+    for (const y of [0.0015, 0.0195]) {
+      const p = new T.Mesh(new T.BoxGeometry(0.1, 0.003, 0.026), plate);
+      p.position.y = y;
+      g.add(p);
+    }
+    const holes = canvasMap(200, 30, (ctx, w, h) => {
+      ctx.fillStyle = "#c9a26a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#1a1410";
+      for (let i = 0; i < 10; i++) ctx.fillRect(8 + i * 19, 7, 11, 16);
+    });
+    const wood = standard("#c9a26a", 0, 0.6);
+    const comb = new T.Mesh(new T.BoxGeometry(0.098, 0.016, 0.024), [wood, wood, wood, wood, flat(holes, 0.6), wood]);
+    comb.position.y = 0.0105;
+    g.add(comb);
+    g.rotation.y = 0.4;
+    return g;
+  },
+  mitten() {
+    const s = new T.Shape();
+    s.moveTo(-0.035, -0.07);
+    s.lineTo(0.035, -0.07);
+    s.lineTo(0.04, 0.02);
+    s.quadraticCurveTo(0.042, 0.075, 0.0, 0.075);
+    s.quadraticCurveTo(-0.04, 0.075, -0.04, 0.03);
+    s.lineTo(-0.045, 0.015);
+    s.quadraticCurveTo(-0.075, 0.03, -0.072, 0.0);
+    s.quadraticCurveTo(-0.07, -0.02, -0.04, -0.03);
+    s.closePath();
+    const geo = new T.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 16 });
+    const knit = canvasMap(120, 120, (ctx, w, h) => {
+      ctx.fillStyle = "#a52a22";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(60,10,10,0.35)";
+      for (let x = 0; x < w; x += 6)
+        for (let y = 0; y < h; y += 6) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 3, y + 5);
+          ctx.lineTo(x + 6, y);
+          ctx.stroke();
+        }
+    });
+    knit.wrapS = knit.wrapT = T.RepeatWrapping;
+    knit.repeat.set(12, 12);
+    const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: knit, roughness: 1 }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.006;
+    const g = new T.Group();
+    g.add(m);
+    // The white cuff band.
+    const cuff = new T.Mesh(new T.BoxGeometry(0.075, 0.028, 0.022), standard("#ece6da", 0, 1));
+    cuff.position.set(0, 0.013, 0.062);
+    g.add(cuff);
+    g.rotation.y = -0.3;
+    return g;
+  },
+  comic() {
+    return sheet(0.17, 0.25, (ctx, w, h) => {
+      ctx.fillStyle = "#e9c43a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#c8282a";
+      ctx.fillRect(0, 0, w, 56);
+      ctx.fillStyle = "#fff8e0";
+      ctx.font = "bold 22px Impact, 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("CAPTAIN", w / 2, 26);
+      ctx.fillText("MARVEL", w / 2, 50);
+      ctx.font = "bold 9px Arial, sans-serif";
+      ctx.fillStyle = "#222";
+      ctx.fillText("ADVENTURES  ·  10¢", w / 2, 70);
+      // A caped hero mid-leap, in flat colour.
+      ctx.fillStyle = "#c8282a";
+      ctx.beginPath();
+      ctx.moveTo(40, 130);
+      ctx.lineTo(80, 100);
+      ctx.lineTo(120, 210);
+      ctx.lineTo(60, 200);
+      ctx.fill();
+      ctx.fillStyle = "#b82a2a";
+      ctx.fillRect(72, 110, 30, 60);
+      ctx.fillStyle = "#f1c27a";
+      ctx.beginPath();
+      ctx.arc(88, 98, 13, 0, tau);
+      ctx.fill();
+      ctx.fillStyle = "#e9a020";
+      ctx.beginPath();
+      ctx.moveTo(84, 120);
+      ctx.lineTo(94, 132);
+      ctx.lineTo(84, 146);
+      ctx.fill();
+      ctx.fillStyle = "#3a5ea8";
+      ctx.fillRect(74, 168, 10, 40);
+      ctx.fillRect(90, 168, 10, 40);
+    }, 11, "#e9c43a");
+  },
+  note() {
+    // Folded in half and opened a little, like a tent.
+    const g = new T.Group();
+    const map = canvasMap(80, 60, (ctx, w, h) => {
+      ctx.fillStyle = "#f0ead8";
+      ctx.fillRect(0, 0, w, h);
+      ruled(ctx, w, h, 10, 8, 6);
+      pencilText(ctx, "skating?", 10, 22, 9);
+      pencilText(ctx, "YES  NO", 10, 38, 8);
+    });
+    const half = (sign) => {
+      const m = new T.Mesh(new T.PlaneGeometry(0.08, 0.03), new T.MeshStandardMaterial({ map, roughness: 0.9, side: T.DoubleSide }));
+      m.rotation.x = -Math.PI / 2 + sign * 0.35;
+      m.position.set(0, 0.005, sign * 0.0142);
+      return m;
+    };
+    g.add(half(-1), half(1));
+    g.rotation.y = 0.5;
+    return g;
+  },
+  homework(k) {
+    const g = new T.Group();
+    g.add(
+      sheet(0.2, 0.26, (ctx, w, h) => {
+        ruled(ctx, w, h);
+        pencilText(ctx, "Long Division", 30, 22, 11);
+        const r = seeded(k + 5);
+        for (let i = 0; i < 7; i++) {
+          const a = 100 + Math.floor(r() * 800),
+            b = 2 + Math.floor(r() * 8);
+          pencilText(ctx, i + 1 + ".  " + a + " ÷ " + b + " = " + (i < 4 ? Math.floor(a / b) : ""), 30, 46 + i * 28, 10);
+        }
+        ctx.save();
+        ctx.translate(110, 230);
+        ctx.rotate(-0.12);
+        pencilText(ctx, "Show your working. — E.A.", -60, 0, 9, "rgba(190,40,40,0.9)");
+        ctx.restore();
+      }, k),
+    );
+    const p = pencilMesh(0.13, "#b8302a");
+    p.position.set(0.04, 0.004, 0.1);
+    p.rotation.y = 0.3;
+    g.add(p);
+    return g;
+  },
+  drawing(k) {
+    return sheet(0.2, 0.26, (ctx, w, h) => {
+      ctx.strokeStyle = "rgba(50,50,55,0.8)";
+      ctx.lineWidth = 1;
+      // The blackboard and the teacher from behind.
+      ctx.strokeRect(20, 30, 160, 80);
+      ctx.fillStyle = "rgba(50,55,50,0.25)";
+      ctx.fillRect(20, 30, 160, 80);
+      ctx.beginPath();
+      ctx.arc(100, 120, 14, 0, tau);
+      ctx.moveTo(86, 136);
+      ctx.lineTo(70, 230);
+      ctx.lineTo(130, 230);
+      ctx.lineTo(114, 136);
+      ctx.moveTo(108, 150);
+      ctx.lineTo(140, 90);
+      ctx.stroke();
+      // The rubbed-out halo.
+      ctx.strokeStyle = "rgba(120,120,120,0.25)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(100, 100, 18, 5, 0, 0, tau);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(150,150,150,0.12)";
+      ctx.fillRect(76, 90, 48, 20);
+    }, k + 20);
+  },
+  jacks() {
+    const g = new T.Group();
+    const lid = canvasMap(100, 100, (ctx, w, h) => {
+      ctx.fillStyle = "#2a5a3a";
+      ctx.beginPath();
+      ctx.arc(50, 50, 50, 0, tau);
+      ctx.fill();
+      ctx.strokeStyle = "#d8b85a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(50, 50, 42, 0, tau);
+      ctx.stroke();
+      ctx.fillStyle = "#d8b85a";
+      ctx.font = "bold 13px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PRINCE", 50, 48);
+      ctx.font = "9px Georgia, serif";
+      ctx.fillText("TOBACCO", 50, 62);
+    });
+    const tin = standard("#2a5a3a", 0.7, 0.35);
+    const can = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.02, 32), [tin, flat(lid, 0.4), tin]);
+    can.position.y = 0.01;
+    g.add(can);
+    // Two jacks and the red ball out of the tin.
+    const jackMat = standard("#9aa0a8", 0.8, 0.35);
+    const jack = (x, z, r) => {
+      const j = new T.Group();
+      for (const axis of [[0, 0, 0], [0, 0, Math.PI / 2], [Math.PI / 2, 0, 0]]) {
+        const arm = new T.Mesh(new T.CylinderGeometry(0.0016, 0.0016, 0.022, 6), jackMat);
+        arm.rotation.set(...axis);
+        j.add(arm);
+      }
+      j.position.set(x, 0.009, z);
+      j.rotation.set(0.6, r, 0.4);
+      g.add(j);
+    };
+    jack(0.06, 0.03, 0.3);
+    jack(0.055, -0.03, 1.2);
+    const ball = new T.Mesh(new T.SphereGeometry(0.011, 16, 12), standard("#c8282a", 0, 0.35));
+    ball.position.set(-0.055, 0.011, 0.04);
+    g.add(ball);
+    return g;
+  },
+  valentine() {
+    const s = new T.Shape();
+    s.moveTo(0, -0.04);
+    s.bezierCurveTo(-0.06, 0.0, -0.05, 0.05, -0.022, 0.045);
+    s.bezierCurveTo(-0.008, 0.042, 0, 0.03, 0, 0.022);
+    s.bezierCurveTo(0, 0.03, 0.008, 0.042, 0.022, 0.045);
+    s.bezierCurveTo(0.05, 0.05, 0.06, 0.0, 0, -0.04);
+    const m = new T.Mesh(new T.ExtrudeGeometry(s, { depth: 0.001, bevelEnabled: false, curveSegments: 20 }), standard("#b8282a", 0, 0.85));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.001;
+    const g = new T.Group();
+    g.add(m);
+    g.rotation.y = 0.25;
+    return g;
+  },
+  recipe(k) {
+    return sheet(0.127, 0.076, (ctx, w, h) => {
+      ruled(ctx, w, h, 22, 9, 6);
+      ctx.fillStyle = "rgba(170,60,60,0.7)";
+      ctx.fillRect(0, 14, w, 1);
+      pencilText(ctx, "Grandma Holm’s Molasses Cookies", 6, 11, 6.5, "rgba(40,40,90,0.9)");
+      pencilText(ctx, "1 cup molasses, ½ cup butter,", 8, 30, 5.5, "rgba(40,40,90,0.8)");
+      pencilText(ctx, "2 eggs, 3 cups flour, ginger…", 8, 39, 5.5, "rgba(40,40,90,0.8)");
+      ctx.fillStyle = "rgba(180,140,70,0.25)";
+      ctx.beginPath();
+      ctx.arc(90, 55, 9, 0, tau);
+      ctx.fill();
+    }, k + 40, "#f3ead0");
+  },
+  ruler() {
+    const map = canvasMap(300, 35, (ctx, w, h) => {
+      ctx.fillStyle = "#c69a5c";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#3a2a1a";
+      ctx.fillStyle = "#3a2a1a";
+      ctx.font = "7px Arial";
+      for (let i = 0; i <= 96; i++) {
+        const x = 6 + i * 3;
+        const len = i % 8 === 0 ? 12 : i % 4 === 0 ? 8 : 4;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, len);
+        ctx.stroke();
+        if (i % 8 === 0 && i) ctx.fillText(String(i / 8), x - 2, 21);
+      }
+    });
+    const wood = standard("#b48a4e", 0, 0.7);
+    const m = new T.Mesh(new T.BoxGeometry(0.305, 0.005, 0.032), [wood, wood, flat(map, 0.6), wood, wood, wood]);
+    m.position.y = 0.0025;
+    const g = new T.Group();
+    g.add(m);
+    g.rotation.y = -0.15;
+    return g;
+  },
+  map(k) {
+    return sheet(0.18, 0.14, (ctx, w, h) => {
+      ctx.strokeStyle = "rgba(50,50,60,0.8)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(20, 20, 70, 45);
+      pencilText(ctx, "SCHOOL", 30, 47, 9);
+      ctx.beginPath();
+      ctx.moveTo(0, 90);
+      ctx.bezierCurveTo(60, 80, 120, 110, 180, 95);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(130, 30);
+      ctx.lineTo(130, 60);
+      ctx.stroke();
+      pencilText(ctx, "flagpole", 112, 26, 7);
+      ctx.strokeStyle = "rgba(190,40,40,0.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(138, 52);
+      ctx.lineTo(150, 64);
+      ctx.moveTo(150, 52);
+      ctx.lineTo(138, 64);
+      ctx.stroke();
+      pencilText(ctx, "NOT HERE", 120, 82, 9, "rgba(190,40,40,0.9)");
+    }, k + 60, "#e8dfc2");
+  },
+  stamps() {
+    const cover = canvasMap(160, 200, (ctx, w, h) => {
+      ctx.fillStyle = "#2a3f5a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#c8a84e";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+      ctx.fillStyle = "#c8a84e";
+      ctx.font = "bold 15px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("STAMPS", w / 2, 90);
+      ctx.font = "9px Georgia, serif";
+      ctx.fillText("OF THE WORLD", w / 2, 108);
+    });
+    const side = standard("#e8e0cc", 0, 0.9);
+    const cloth = standard("#2a3f5a", 0, 0.8);
+    const m = new T.Mesh(new T.BoxGeometry(0.16, 0.02, 0.2), [cloth, side, flat(cover, 0.75), cloth, side, side]);
+    m.position.y = 0.01;
+    const g = new T.Group();
+    g.add(m);
+    g.rotation.y = 0.12;
+    return g;
+  },
+  pencil() {
+    const g = pencilMesh(0.05);
+    g.rotation.y = 0.7;
+    // Tooth marks: a ragged chewed end.
+    const end = new T.Mesh(new T.CylinderGeometry(0.0036, 0.0042, 0.006, 6), standard("#b89040", 0, 1));
+    end.rotation.z = Math.PI / 2;
+    end.position.x = -0.027;
+    g.add(end);
+    return g;
+  },
+  postcard(k) {
+    return sheet(0.15, 0.1, (ctx, w, h) => {
+      ctx.strokeStyle = "rgba(60,60,70,0.6)";
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 10);
+      ctx.lineTo(w / 2, h - 10);
+      ctx.stroke();
+      ctx.strokeRect(w - 34, 8, 24, 28);
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(w / 2 + 8, 50 + i * 12);
+        ctx.lineTo(w - 10, 50 + i * 12);
+        ctx.stroke();
+      }
+      pencilText(ctx, "Dear Miss Avery,", 8, 22, 8, "rgba(30,40,100,0.85)");
+      pencilText(ctx, "We arrived safe…", 8, 36, 7, "rgba(30,40,100,0.8)");
+    }, k + 80, "#e8dfc4");
+  },
+  lemon(k) {
+    // Looks blank. That's the point.
+    return sheet(0.2, 0.14, () => {}, k + 90, "#f5efdc");
+  },
+};
+
+export function keepsake(id, k) {
+  return (build[id] || build.note)(k);
+}

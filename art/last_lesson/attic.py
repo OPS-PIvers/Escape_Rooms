@@ -203,8 +203,12 @@ def tackle():
         tube([(hx1 + 0.17, hy0 - 0.04, FLOOR + 0.2), (hx1 + 0.12, hy0 + 0.0, FLOOR + 0.14), (hx1 + 0.1, hy0 + 0.05, FLOOR + 0.06)], 0.012, iron, bezier=True)
 
 
-def old_desk(x, y, angle, tipped=False):
-    with group((x, y, FLOOR), rot=(0, (pi / 2 if tipped else 0), angle)):
+def old_desk(x, y, angle, tipped=False, z=0.0, upside_down=False):
+    # Tipped on its side, the standards would sink into the floor: lift it
+    # by their half-width. Upside down, it rests on its top.
+    lift = 0.29 if tipped else (0.715 if upside_down else 0.0)
+    rot = (pi if upside_down else 0, pi / 2 if tipped else 0, angle)
+    with group((x, y, FLOOR + z + lift), rot=rot):
         for s in (-1, 1):
             tube([(s * 0.27, -0.2, 0.0), (s * 0.27, -0.16, 0.35), (s * 0.27, -0.2, 0.68)], 0.012, iron, bezier=True)
             tube([(s * 0.27, 0.2, 0.0), (s * 0.27, 0.16, 0.35), (s * 0.27, 0.2, 0.68)], 0.012, iron, bezier=True)
@@ -216,10 +220,11 @@ def old_desk(x, y, angle, tipped=False):
 def clutter():
     # Retired desks stacked under the south slope.
     with item("attic-desks"):
-        old_desk(-1.8, -1.35, 0.1)
-        old_desk(-1.2, -1.45, -0.2)
-        with group((-1.5, -1.4, 0.72)):
-            old_desk(0, 0, pi + 0.15)
+        # Two standing, one upside down on top, the stack kept under the
+        # high middle of the roof.
+        old_desk(-1.8, -0.95, 0.1)
+        old_desk(-1.18, -1.0, -0.2)
+        old_desk(-1.5, -0.98, pi + 0.15, z=0.715, upside_down=True)
         old_desk(1.5, 1.4, 0.3, True)
     # The cardboard Christmas star from every December play.
     with item("star"), group((0.9, -1.05, FLOOR + 0.42), rot=(0.15, -0.25, 0.4)):
@@ -234,7 +239,7 @@ def clutter():
         for k in range(0, 10, 2):
             a = pts[k]
             box(a[0] / 2, 0, a[1] / 2, 0.05, 0.012, 0.36, star_card, 0.003, (0, -(k * tau / 10 + pi / 2) + pi / 2, 0))
-        box(0, 0.0, -0.4, 0.03, 0.03, 0.4, wood, 0.004)
+        box(0, 0.0, -0.2, 0.03, 0.03, 0.36, wood, 0.004)
     # A dress form from the Christmas play's costumes.
     with item("dress-form"), group((-2.6, 0.75, FLOOR)):
         for k in range(3):

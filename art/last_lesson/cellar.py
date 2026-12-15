@@ -154,11 +154,15 @@ def boiler():
         fx = -3.62
         tube([(fx, y1 - 0.25, top), (fx, y1 - 0.25, top + 0.35), (fx, y1 + 0.05, top + 0.55), (fx, CHIMNEY[2] + 0.02, top + 0.6)], 0.09, black, bezier=True)
         ring(fx, CHIMNEY[2] - 0.01, top + 0.6, 0.1, 0.015, iron, (pi / 2, 0, 0))
-        tube([(cx + 0.3, cy - 0.2, top + 0.02), (cx + 0.3, cy - 0.2, CEIL - 0.3)], 0.06, lagging)
-        tube([(cx + 0.3, cy - 0.2, CEIL - 0.3), (cx + 0.6, cy - 0.2, CEIL - 0.22), (X1, cy - 0.2, CEIL - 0.22)], 0.06, lagging, bezier=True)
-        tube([(cx - 0.2, y1 - 0.1, top), (cx - 0.2, y1 - 0.1, CEIL - 0.45), (X1, y1 - 0.1, CEIL - 0.45)], 0.035, iron)
+        # Both runs hug the joists, clear of the records shelving below.
+        tube([(cx + 0.3, cy - 0.2, top + 0.02), (cx + 0.3, cy - 0.2, CEIL - 0.2)], 0.06, lagging)
+        # They run east under the joists and turn up through the floor to the
+        # classroom radiators before they reach the records shelving.
+        rise = SHELF_X - 0.25
+        tube([(cx + 0.3, cy - 0.2, CEIL - 0.2), (cx + 0.6, cy - 0.2, CEIL - 0.1), (rise - 0.15, cy - 0.2, CEIL - 0.1), (rise, cy - 0.2, CEIL - 0.04), (rise, cy - 0.2, CEIL + 0.05)], 0.06, lagging, bezier=True)
+        tube([(cx - 0.2, y1 - 0.1, top), (cx - 0.2, y1 - 0.1, CEIL - 0.08), (rise + 0.1, y1 - 0.1, CEIL - 0.08), (rise + 0.1, y1 - 0.1, CEIL + 0.05)], 0.035, iron)
         for x in (-1.4, -0.2):
-            ring(x, cy - 0.2, CEIL - 0.22, 0.065, 0.008, iron, (0, pi / 2, 0))
+            ring(x, cy - 0.2, CEIL - 0.1, 0.065, 0.008, iron, (0, pi / 2, 0))
         with up_close():
             cyl(cx + 0.3, cy - 0.2, top + 0.4, 0.035, 0.08, brass, n=16)
             ring(cx + 0.3, cy - 0.26, top + 0.4, 0.07, 0.008, red_paint, (pi / 2, 0, 0), n=24)

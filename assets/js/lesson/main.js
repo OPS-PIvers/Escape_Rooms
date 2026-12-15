@@ -512,7 +512,7 @@ function shelving(from) {
   while (s.shelved.length < 4) s.shelved.push(null);
   show(
     "Shelving",
-    "<p>The middle shelf of the bookcase has four gaps, each just one book wide. The RETURNS cart beside it holds eight books, all ten years overdue. Pick a book, then pick a gap. Pick a filled gap to take its book back.</p>" +
+    "<p>The middle shelf of the bookcase has four gaps, each just one book wide. The RETURNS cart on the platform holds eight books, all ten years overdue. Pick a book, then pick a gap. Pick a filled gap to take its book back.</p>" +
       '<p class="label">The shelf, left to right</p><ol id="shelf" class="shelf"></ol><p class="label">On the cart</p><ul id="cart" class="cart-books"></ul><p id="shelf-note" class="aside" aria-live="polite"></p>',
     "puzzle shelving",
     from === "cart" ? "The RETURNS cart" : "The bookcase",
@@ -581,7 +581,7 @@ const pianoKeys = [
 function piano() {
   show(
     "The piano",
-    '<p>An upright piano with yellowed keys, a little out of tune. A hymn book is open on the stand to “In the Bleak Midwinter”. Play with the mouse, a finger, or the keys shown.</p><div class="keys" role="group" aria-label="Piano keys"></div>',
+    '<p>An upright piano with yellowed keys, a little out of tune. The school song, “Pine Hollow, Fair and Free”, is propped on the music desk. Play with the mouse, a finger, or the keys shown.</p><div class="keys" role="group" aria-label="Piano keys"></div>',
     "puzzle piano",
     "Room 4",
   );
@@ -801,11 +801,51 @@ function gramophone() {
 
 function hatch(at) {
   if (s.hatchOpen) return look("hatch");
-  if (!s.items.includes("pole")) return look("hatch");
+  if (s.pole !== "held") return look("hatch");
   s.hatchOpen = true;
   sound("hatch");
+  room.setDown(true);
   save();
-  toast("You hook the ring with the pole and pull. The hatch swings up and a ladder slides down.");
+  toast("You hook the ring with the pole and pull. The hatch swings up and a ladder slides down. You lay the pole aside.");
+}
+
+// The school flag hangs from Miss Avery's window pole, its hook hidden
+// under a brass eagle.
+function flag() {
+  const where = s.pole || "flag";
+  if (!s.flagDown) {
+    show(
+      "The school flag",
+      "<p>The Pine Hollow flag, green and gold, hangs from a tall oak staff in an iron stand, with a brass eagle on top. The staff is thin for a flagstaff, and there are two worn rings in the varnish, as if it usually hangs on hooks.</p>",
+      "paper look",
+    );
+    action("Untie the flag", () => {
+      s.flagDown = true;
+      save();
+      sound("take");
+      show(
+        "Under the eagle",
+        "<p>You untie the cords and fold the flag into a triangle. The eagle lifts off the top of the staff, and underneath it is a brass hook. This is no flagstaff. It’s Miss Avery’s window pole.</p>",
+        "paper look",
+      );
+      action("Take the pole", takePole);
+      action("Leave it", dismiss);
+    });
+    return action("Leave it", dismiss);
+  }
+  if (where === "flag") {
+    show("The flag stand", "<p>The school flag lies folded beside the stand, the brass eagle next to it. Miss Avery’s window pole stands in the socket, hook up.</p>", "paper look");
+    action("Take the pole", takePole);
+    return action("Leave it", dismiss);
+  }
+  look("flagstand");
+}
+function takePole() {
+  s.pole = "held";
+  save();
+  sound("take");
+  dismiss();
+  toast("You carry the window pole in both hands. Press G or tap Set down to put it down.");
 }
 
 function bricks(at) {
@@ -945,10 +985,10 @@ function pulley() {
 // ---- Interactions --------------------------------------------------------
 function region(p) {
   // The baked building has a few things painted onto its walls.
-  if (p.x > 3.82 && Math.abs(p.z + 1.12) < 0.14 && p.y > 0.3 && p.y < 2.4) return "pole";
+  if (p.x > 3.82 && Math.abs(p.z + 3.28) < 0.14 && p.y > 0.3 && p.y < 2.4) return "hooks";
   if (p.x > 3.9 && p.y > 0.95 && p.y < 3.0 && [-2.3, 0, 2.3].some((z) => Math.abs(p.z - z) < 0.6)) return "window";
   if (p.x > 3.9 && Math.abs(p.z - 1.15) < 0.3 && Math.abs(p.y - 1.75) < 0.35) return "rules";
-  if (p.x > 3.9 && Math.abs(p.z + 1.15) < 0.27 && Math.abs(p.y - 2.25) < 0.27) return "times";
+  if (p.x > 3.9 && Math.abs(p.z + 1.15) < 0.27 && Math.abs(p.y - 1.75) < 0.27) return "times";
   if (p.z < -3.4 && p.y > 2.45 && p.y < 2.75 && Math.abs(p.x) < 2.7) return "alphabet";
   if (p.z > 3.4 && p.x > 2.2 && p.x < 3.4 && p.y < 2.3) return "door";
   return null;
@@ -1062,7 +1102,16 @@ function interact(name, p, at) {
     case "globe-card":
       return globe();
     case "cart":
-      return shelving("cart");
+      if (!s.bookcaseOpen) return shelving("cart");
+      if (s.cartMoved) return look("cart");
+      show("The RETURNS cart", "<p>Empty now, and light enough to push. It’s parked squarely in the middle of the platform, as if somebody wanted it exactly there.</p>", "paper look");
+      return action("Roll it aside", () => {
+        s.cartMoved = true;
+        save();
+        sound("bookcase");
+        show("Under the cart", "<p>The cart rumbles along the platform on its casters. Where it stood, a square trapdoor is cut into the boards, held shut with a heavy padlock.</p>", "paper look");
+        action("Done", dismiss);
+      });
     case "bookcase":
       if (s.bookcaseOpen) {
         show("The bookcase door", "<p>The bookcase stands open on its hinges, a doorway into a little library.</p>", "paper look");
@@ -1120,9 +1169,15 @@ function interact(name, p, at) {
         toast("The hand bell rings through the empty school.");
       }
       return;
+    case "flag":
+      return flag();
     case "pole":
-      if (!s.items.includes("pole")) {
-        take("pole");
+      // The pole where it was set down: pick it back up.
+      if (s.pole && typeof s.pole === "object") {
+        s.pole = "held";
+        save();
+        sound("take");
+        toast("You pick up the window pole.");
         return;
       }
       return look("pole");
@@ -1145,10 +1200,11 @@ function interact(name, p, at) {
         });
       return action("Done", dismiss);
     case "platform":
-      if (p.x > -2.66 && p.x < -1.84 && p.z > -3.49 && p.z < -2.67) return interact("trapdoor", p, at);
+      if (s.cartMoved && p.x > -2.6 && p.x < -1.79 && p.z > -3.48 && p.z < -2.67) return interact("trapdoor", p, at);
       return look("platform");
     case "trapdoor":
     case "padlock":
+      if (!s.cartMoved) return interact("cart", p, at);
       if (s.trapOpen) return look("trapdoor");
       return padlock();
     case "bench":
@@ -1223,7 +1279,6 @@ function interact(name, p, at) {
       return diary();
     default: {
       const r = name === "building" || name === "nook" ? region(p) : null;
-      if (r === "pole") return interact("pole", p, at);
       if (r) return look(r);
       if (looks(c, s)[name]) return look(name);
       if (name.startsWith("radiator")) return look("radiator");
@@ -1251,7 +1306,7 @@ function steps() {
   if (!lesson) return rows;
   const where = {
     globe: "Examine the globe in the corner",
-    bookcase: "Examine the bookcase or the RETURNS cart beside it",
+    bookcase: "Examine the bookcase, or the RETURNS cart on the platform",
     trunk: "Climb to the loft and examine the trunk while you carry the brass key",
     padlock: "Examine the padlock on the trapdoor in the platform",
     records: "With your light on, examine the records shelving in the boiler room",
@@ -1607,7 +1662,7 @@ function begin(state) {
     learn("intro");
     show(
       "The last lesson",
-      "<p>The farewell supper is over and everyone has gone home. Miss Avery asked you to stay behind, and then the snow came down so hard the road closed and the door drifted shut.</p><p>Pine Hollow School comes down at dawn. Somewhere in it is a time capsule nobody has seen for ten years.</p><p>Miss Avery has left you a letter on her desk.</p>",
+      "<p>The farewell supper is over and everyone has gone home. You offered to stay and help Miss Avery look for a time capsule nobody has seen for ten years, while she went to fetch Mr Olsen and his sleigh.</p><p>Then the snow came down so hard the road closed, and the drift packed the door shut. Nobody can reach you before first light, and at dawn, Pine Hollow School comes down.</p><p>Miss Avery has left you a letter on her desk.</p>",
       "paper look",
       "5:00 pm &nbsp;•&nbsp; Thursday 14 February 1957",
     );

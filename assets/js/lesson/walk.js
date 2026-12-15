@@ -34,7 +34,7 @@ const B = (x0, x1, y0, y1, bot, top, climb = false, name = "") => ({
 // Upright cylinders: posts, the globe stand, the coat stand.
 const C = (x, y, r, top, bot = 0) => ({ x, z: -y, r, bot, top });
 
-export const PLATFORM = { y0: 2.3, top: 0.2 };
+export const PLATFORM = { y0: 1.95, top: 0.2 };
 export const LOFT = { top: 1.72, y0: 2.0 };
 // Floors below and above the classroom.
 export const CELLAR = { floor: -2.6 };
@@ -59,7 +59,7 @@ export const LADDERS = {
   attic: { x: hatchX, lo: 0, hi: ATTIC.floor, foot: 1.75, head: 0.9, z: [2.05, 0.95], top: { z: 0.1, yaw: -Math.PI / 2, pitch: -0.05 }, bottom: { z: 2.3, yaw: 0 }, open: (pose) => pose.hatch > 0.95 },
 };
 export const LADDER = LADDERS.loft;
-const DESK_X = [-2.4, -0.8, 0.8, 2.4];
+const DESK_X = [-2.2, -0.75, 0.75, 2.2];
 const DESK_Y = [-2.3, -1.35, -0.4, 0.55];
 const SEAT = 0.62;
 
@@ -78,15 +78,15 @@ function build() {
     B(-7.5, -4.23, -0.9, -0.6, 0, 4),
     B(-7.5, -7.2, -0.9, 3.9, 0, 4),
     // The dais is a step, the teacher's desk something to climb on.
-    B(-3.4, 3.4, 2.3, 3.6, 0, 0.2, true, "platform"),
-    B(0.73, 2.17, 2.455, 3.245, 0, 0.96, true, "teacher-desk"),
-    B(1.28, 1.72, 3.24, 3.58, 0, 0.67, true, "chair"),
+    B(-3.4, 3.4, 1.95, 3.6, 0, 0.2, true, "platform"),
+    B(0.48, 1.92, 2.155, 2.945, 0, 0.96, true, "teacher-desk"),
+    B(0.98, 1.42, 2.94, 3.36, 0, 0.67, true, "chair"),
     // Radiators under the windows.
     ...[-2.3, 0, 2.3].map((y) => B(3.74, 4.0, y - 0.5, y + 0.5, 0, 0.8, true, "radiator")),
-    // Piano and bench, cart, bookcase (when shut).
-    B(-3.26, -1.74, -3.6, -2.9, 0, 1.3),
-    B(-2.92, -2.08, -2.84, -2.46, 0, 0.49, true, "bench"),
-    B(-3.58, -3.12, -0.6, 0.3, 0, 0.9),
+    // Piano against the west wall and its bench; Miss Avery's coat.
+    B(-4.0, -3.36, -3.46, -1.98, 0, 1.3),
+    B(-3.29, -2.95, -3.12, -2.32, 0, 0.49, true, "bench"),
+    B(1.38, 1.86, -3.6, -3.3, 0.55, 1.75),
     // The nook: catalogue, table, chairs, shelves, ladder, loft and deck.
     B(-6.1, -5.3, -0.6, -0.12, 0, 1.28),
     B(-7.2, -6.88, -0.6, 1.76, 0, 2.4),
@@ -149,8 +149,9 @@ function build() {
 const solid = build();
 const round = [
   C(3.05, 3.05, 0.26, 1.42),
-  C(1.55, -3.18, 0.26, 1.9),
-  C(0.55, 2.62, 0.17, 0.55),
+  C(0.2, 2.78, 0.17, 0.55),
+  // The school flag's iron stand (flag.js).
+  C(3.25, 2.25, 0.2, 2.6),
   C(-7.14, 2.05, 0.06, 1.72),
   C(-5.0, 2.05, 0.06, 1.72),
   C(-4.29, 2.05, 0.06, 1.72),
@@ -259,7 +260,10 @@ const trapGuard = B(...TRAP, -0.3, 1.2, false, "trapdoor");
 const hatchGuard = B(...HATCH, 3.5, 4.6, false, "hatch");
 const atticLadder = B(hatchX - 0.25, hatchX + 0.25, -1.95, -0.45, 0, 3.6, false, "attic-ladder");
 function opened(pose) {
-  const out = [];
+  // The returns cart, wherever it has rolled to (eased like view.js).
+  const c = pose?.cart || 0;
+  const k = 0.9 * ease(c);
+  const out = [B(-2.63 + k, -1.77 + k, 2.62, 3.44, 0, 1.08, false, "cart")];
   if (pose?.trapdoor > 0) out.push(trapGuard);
   if (pose?.hatch > 0) out.push(hatchGuard, atticLadder);
   return out;

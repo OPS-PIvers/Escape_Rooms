@@ -7,7 +7,7 @@ leaves a crawlspace along the north wall, dark enough to need the torch.
 
 from math import pi, tau
 
-from classroom import ink_black, wall, floor_boards, book_cloth, chair, HEIGHT
+from classroom import book_row, ink_black, wall, floor_boards, book_cloth, chair, HEIGHT
 from layout import UV
 from studio import (
     aged,
@@ -72,17 +72,11 @@ def shelving(x, y, w, h, depth=0.3, rot=0, rows=5, seed=0):
             box(s * (w / 2 - 0.015), 0, h / 2, 0.03, depth, h, oak, 0.005)
         box(0, depth / 2 - 0.005, h / 2, w, 0.01, h, oak, 0.002)
         box(0, -0.01, h + 0.025, w + 0.04, depth + 0.03, 0.05, oak, 0.008)
-        u0, v0, u1, v1 = UV["spines"]
         pitch = (h - 0.12) / rows
         for k in range(rows):
             z = 0.1 + k * pitch
             box(0, 0, z, w - 0.03, depth - 0.02, 0.022, oak, 0.004)
-            bh = min(0.34, pitch - 0.06)
-            row = (k + seed) % 8
-            a = (seed * 0.27 + k * 0.13) % 0.6
-            vv0 = v0 + (v1 - v0) * row / 8
-            plane((0, -0.04, z + 0.011 + bh / 2), w - 0.06, bh, atlas, (u0 + (u1 - u0) * a, vv0, u0 + (u1 - u0) * (a + 0.4 * w / 1.3), vv0 + (v1 - v0) / 8))
-            box(0, 0.05, z + 0.011 + bh / 2, w - 0.06, 0.16, bh, dark)
+            book_row(-(w - 0.06) / 2, (w - 0.06) / 2, -depth / 2 + 0.015, z + 0.011, min(0.32, pitch - 0.07), seed=seed * 10 + k, lean=(k + seed) % 3 == 0, plain=True)
 
 
 def loft():
