@@ -33,7 +33,7 @@ class StationRules(Rules):
         return 124 if name == "desk" else 39 if name == "architecture" else 61
 
     def casts_shadow(self, name):
-        return name not in {"borosilicate","boat-packet","boat-rescue","feed0","feed1","feed2"} and not name.startswith("mov-")
+        return name not in {"borosilicate","boat-glass","boat-nell","boat-crew","boat-packet","boat-rescue","feed0","feed1","feed2"} and not name.startswith("mov-")
 
     def touch_up(self, name, verts, light, materials):
         if name.startswith("mov-"):

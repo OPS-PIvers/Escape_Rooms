@@ -248,11 +248,12 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       const launch=s.signal==="bell";
       const title=shelter?"Moth at the buoy":launch?"The launch":"Moth";
       const scene=shelter?"One end of the line is round the forward cleat. It comes taut on each wave. The lights are out. There’s no one left aboard.":
-        launch?s.secured?"Three people in the wheelhouse, watching the same patch of water. Behind the launch the buoy dips. The line holds.":
+        launch?s.secured?"The two keepers and Nell are watching the same patch of water. Behind the launch the buoy dips. The line holds.":
           "You count the keepers through a square of yellow light. A sleeve wipes the window clear. Nell is still looking for her boat.":
         s.signal==="transit"?"Two steady lights in the wheelhouse glass. On every roll of the boat they part for an instant and come together again.":
           "The little mast lamp sends the six flashes again. Nell’s kept her hand on the key, even here in the lee of the pier.";
-      show(k,title,"<p>"+scene+"</p>","Outer gallery  /  From the rail",button("close","Lower the glasses"));
+      const glance=!shelter&&s.privateLine?"<p>The red cap turns. Nell’s found your light.</p>":"";
+      show(k,title,"<p>"+scene+"</p>"+glance,"Outer gallery  /  From the rail",button("close","Lower the glasses"));
       setHandling(true);
       return;
     }

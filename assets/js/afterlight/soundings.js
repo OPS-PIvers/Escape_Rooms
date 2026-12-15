@@ -107,10 +107,10 @@ function sea(makeBoat,sky,secured=false){
     }`
   });
   surface.add(new T.Mesh(new T.PlaneGeometry(20,20,135,115),material));
-  const {boat,signal}=makeBoat(secured);
+  const {boat,signal}=makeBoat(secured,sky);
   const mooring=secured?rigMooring(surface,boat,sky):null;
   surface.add(boat);
-  function update(t,rescue,flash,course){
+  function update(t,rescue,flash,course,acknowledged=false){
     clock.value=t;
     drift.value.set(course?.x??0,course?.z??0);
     throttle.value=Math.min(1,(course?.speed??0)*.71);
@@ -126,7 +126,7 @@ function sea(makeBoat,sky,secured=false){
     boat.rotation.set((port-starboard)*.435,yaw,(bow-stern)*.289,"YXZ");
     pose.value.set(x,z,cs,sn);
     light.value=+flash;
-    signal(rescue,flash);
+    signal(rescue,flash,t,acknowledged);
     mooring?.(t,height);
   }
   return {surface,boat,update};
@@ -192,7 +192,7 @@ export function soundings(scene,set,c) {
     if(exterior.surface.visible){
       exterior.surface.position.set(-4.55-course.x*.745,-1.68,21.64-course.z*.745);
       const steady=s.signal==="transit"||s.reduced;
-      exterior.update(t,s.signal==="bell",steady||(s.signal==="bell"?t%1.63<.62:pulseAt(c.pulse,t)>=0),course);
+      exterior.update(t,s.signal==="bell",steady||(s.signal==="bell"?t%1.63<.62:pulseAt(c.pulse,t)>=0),course,!!s.privateLine);
     }
     berth.surface.visible=showGallery&&s.signal==="bell"&&s.secured;
     if(berth.surface.visible)berth.update(t,false,false);

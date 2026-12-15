@@ -117,7 +117,7 @@ s.signal="bell";sea(s,3,true);check();
 // share one set of detailed hull/rig meshes in place of hundreds of primitives.
 const count=meshes=>meshes.reduce((n,m)=>n+m.geometry.getAttribute("position").count,0);
 const ship=model.meshes.filter(o=>o.name.startsWith("boat-"));
-assert.equal(ship.length,4);
+assert.equal(ship.length,7);
 assert.ok(count(ship)>25000);
 assert.ok(count(model.meshes)>500000);
 scene.updateMatrixWorld();
@@ -127,6 +127,16 @@ assert.ok(keel.min.y < -1.68 && keel.max.y > -1.68);
 assert.ok(keel.min.x > -8 && keel.max.x < -1);
 assert.ok(scene.getObjectByName("boat-rescue").visible);
 assert.ok(!scene.getObjectByName("boat-packet").visible);
+const nell=scene.getObjectByName("boat-nell");
+assert.ok(nell.visible&&scene.getObjectByName("boat-crew").visible);
+const centreHead=()=>new T.Box3().setFromObject(nell,true).getCenter(new T.Vector3());
+const pivot=centreHead();
+const oldAngle=nell.rotation.y;
+sea({...s,privateLine:"steps"},3,true);
+scene.updateMatrixWorld();
+assert.ok(Math.abs(nell.rotation.y-oldAngle)>.9);
+assert.ok(pivot.distanceTo(centreHead())<.06,"Neck displaced when looking up at the private lamp");
+assert.ok(scene.getObjectByName("boat-glass").children[0].material.transparent);
 const winter=scene.getObjectByName("winter-mooring");
 assert.equal(winter.visible,false);
 s.secured=true;
@@ -145,6 +155,8 @@ for(const time of [0,.59,2.3,4.62]){
   assert.ok(end(0).distanceTo(cleat)<.019&&end(line.count-1).distanceTo(ring)<.019);
   assert.ok(winter.getObjectByName("boat-packet").visible);
   assert.ok(!winter.getObjectByName("boat-rescue").visible);
+  assert.ok(!winter.getObjectByName("boat-nell").visible&&!winter.getObjectByName("boat-crew").visible);
+  assert.equal(winter.getObjectByName("boat-glass").children[0].material.uniforms.dark.value,1);
 }
 sea(s,1.7,false);assert.equal(winter.visible,false);
 s.secured=false;

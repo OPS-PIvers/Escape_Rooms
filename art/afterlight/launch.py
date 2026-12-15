@@ -91,34 +91,120 @@ def planking():
                 tube([(x,y,z-.204) for x,y,z in poles],.009,steel)
 
 
+def glazing():
+    # Each pane is one outward-facing surface. At grazing angles the
+    # reflection of the harbour hides the figure behind the glass.
+    with item("boat-glass"):
+        for y in (-.519,0,.519):
+            with group((1.428,y,1.607),(0,.114,0)):
+                mesh("Windscreen",[(.041,v,z) for v,z in
+                     [(-.226,-.339),(.226,-.339),(.226,.339),(-.226,.339)]],[(0,1,2,3)],grey)
+        for s in (-1,1):
+            with group(rot=(0,0,pi if s==1 else 0)):
+                for i in range(4):
+                    x=-s*(.202+(i-1.5)*.581)
+                    mesh("Quarter light",[(x+u,-.857,1.614+z) for u,z in
+                         [(-.243,-.334),(.243,-.334),(.243,.334),(-.243,.334)]],[(0,1,2,3)],grey)
+
+
+def crew():
+    # The wheelhouse is only a few dozen pixels wide through the scope.
+    # Keep the profiles readable against the light. Nell stands at the
+    # wheel, the two keepers are seated against the engine casing.
+    oilskin = material("Oilskin", "d18219", .47)
+    cap = material("Watch cap", "273039", .81)
+    cheek = material("Face in shadow", "a15b3d", .85)
+    pea = material("Serge", "264644", .88)
+
+    def head(hat,brim=False):
+        ball(-.012,0,.017,.104,.086,.117,cheek,n=12)
+        ball(.031,0,-.042,.067,.069,.081,cheek,n=12)
+        ball(.095,0,-.012,.027,.016,.038,cheek,(0,-.39,0),n=10)
+        ball(-.059,0,.009,.071,.091,.117,cap,n=12)
+        ball(-.016,0,.079,.122,.108,.091,hat,(0,-.11,0),n=12)
+        if brim:
+            ball(.014,0,.058,.166,.131,.031,hat,(0,.047,0),n=14)
+        else:
+            cyl(-.009,0,.064,.115,.048,hat,(0,-.144,0),.013,14)
+
+    for i,(x,y,z,angle,coat,hat) in enumerate([
+        (.68,-.179,1.688,0,red,red),
+        (.043,-.414,1.566,-.52,oilskin,cap),
+        (-.567,-.359,1.607,.54,pea,oilskin),
+    ]):
+        with group((x,y,z),(0,0,angle)),item("boat-crew"):
+            ball(-.047,0,-.494,.17,.235,.37,coat,(0,.118,0),n=12)
+            ball(-.032,0,-.271,.15,.253,.131,coat,n=12)
+            cyl(-.03,0,-.151,.097,.159,cheek,n=12)
+            ball(-.068,0,-.145,.152,.157,.093,coat,(0,.28,0),n=12)
+            for s in (-1,1):
+                elbow=(.064,s*.267,-.47)
+                hand=(.424,s*.176,-.224) if not i else (.222,s*.111,-.487)
+                bar((-.015,s*.21,-.262),elbow,.082,coat,n=10)
+                ball(*elbow,.082,.078,.082,coat,n=10)
+                bar(elbow,hand,.061,coat,n=10)
+                ball(*hand,.061,.056,.068,cap,n=10)
+            if i:
+                head(hat,i==2)
+            else:
+                # The neck is the pivot when she turns to look at Kit.
+                with item("boat-nell"):
+                    head(hat)
+                    ball(-.107,0,-.089,.058,.067,.091,cap,n=10)
+    with item("boat-rescue"),group((.545,.431,1.625),(0,0,.15)):
+        # The coxswain on the far side of the launch.
+        ball(-.054,0,-.392,.166,.25,.324,navy,n=12)
+        cyl(-.019,0,-.148,.115,.138,navy,n=12)
+        head(cap,True)
+
+
 def cabin():
+    glazing()
+    crew()
     with item("boat-frame"):
         # Rounded coaming, stepped window frames and the engine trunk.
         box(.198,0,.793,2.706,1.803,.724,salt,.108)
         box(.193,0,1.164,2.758,1.839,.079,wood,.029)
-        box(.206,0,1.612,2.448,1.604,.882,navy,.096)
+        for z in (1.244,1.974):
+            box(.206,0,z,2.448,1.604,.118,navy,.029)
+        box(-.983,0,1.612,.084,1.612,.855,navy,.027)
+        box(-.929,0,1.623,.031,1.519,.726,cream,.016)
+        box(-1.034,0,1.54,.056,.71,1.001,wood,.019)
+        box(-1.068,0,1.695,.026,.574,.414,brass,.011)
+        box(-1.084,0,1.695,.013,.511,.358,grey,.006)
+        bar((-1.109,-.294,1.376),(-1.109,-.294,1.561),.016,steel)
+        # Real helm, brass binnacle and deckhead lamp.
+        box(1.254,0,1.294,.276,1.495,.181,oak,.018)
+        ring(1.112,-.179,1.413,.185,.021,oak,side,n=28)
+        cyl(1.156,-.179,1.413,.041,.141,brass,side)
+        for i in range(6):
+            a=i*pi/3
+            bar((1.112,-.179,1.413),(1.112,-.179+.22*cos(a),1.413+.22*sin(a)),.011,brass,n=8)
+        cyl(1.253,.193,1.411,.101,.102,brass)
+        ball(1.253,.193,1.462,.089,.089,.064,grey)
+        box(.036,.091,1.969,.645,.177,.051,window_light,.021)
+        light((.036,.091,1.924),6.8,'ffb051',.625,(.036,.091,1.078),.167)
         box(.177,0,2.037,2.684,1.716,.07,salt,.024)
         box(.203,0,2.119,2.867,1.904,.122,decking,.042)
+        for y in (-.784,-.26,.26,.784):
+            with group((1.428,y,1.607),(0,.114,0)):
+                box(0,0,0,.112,.082,.788,salt,.012)
         for y in (-.519,0,.519):
             with group((1.428,y,1.607),(0,.114,0)):
-                box(0,0,0,.089,.487,.734,salt,.043)
-                box(.044,0,0,.034,.425,.648,grey,.018)
+                for z in (-.356,.356):box(0,0,z,.112,.492,.064,salt,.007)
                 bar((.069,.164,-.287),(.069,-.117,.163),.011,rubber)
         for s in (-1,1):
             with group(rot=(0,0,pi if s==1 else 0)):
+                for i in range(5):
+                    x=-s*(.202+(i-2)*.581)
+                    box(x,-.798,1.615,.115,.12,.777,oak,.015)
+                    box(x,-.858,1.615,.067,.027,.725,salt,.009)
                 for j in range(4):
-                    x=.202-s*.006+(j-1.5)*.581
-                    x*= -s
-                    box(x,-.813,1.617,.565,.053,.734,oak,.024)
-                    box(x,-.843,1.613,.508,.022,.683,salt,.019)
-                    box(x,-.861,1.611,.46,.017,.626,window_light if j in (1,2) else grey,.016)
+                    x=-s*(.202+(j-1.5)*.581)
+                    for z in (1.274,1.955):
+                        box(x,-.834,z,.537,.067,.061,salt,.008)
                     box(x,-.873,1.762,.463,.018,.018,aged)
                     box(x,-.842,1.973,.498,.11,.034,wood,.005)
-                    if j==1:
-                        # A figure at the wheel, seen through the work lamp.
-                        ball(x,-.881,1.609,.076,.009,.098,ebony)
-                        ball(x,-.884,1.672,.09,.01,.044,rubber)
-                        ball(x,-.884,1.381,.172,.012,.125,ebony)
                 for x in (-.803*s,.71*s):
                     cyl(x,-.903,.966,.129,.033,brass,front)
                     cyl(x,-.926,.966,.105,.014,grey,front)
