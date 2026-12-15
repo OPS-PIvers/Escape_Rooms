@@ -1,3 +1,4 @@
+import {pits as pitLocations} from "./eyepiece.js";
 import {printPlate} from "./plate.js";
 import {relay} from "./relay.js";
 import {mountComparator} from "./comparator.js";
@@ -266,12 +267,12 @@ export function apparatus(scene,parts,c){
   pivot(parts["mov-slide"],scopeAt(0,-.05,.232),v(0,1,0),c.inverted?Math.PI:0);
   // The stage beneath the objectives and the magnified image share one
   // set of pits. Turning the specimen also turns the engraved marks.
-  const pits=[...codes[c.batch]].flatMap((count,i)=>Array.from({length:+count},(_,j)=>{
-    const centre=scopeAt((i-1)*.023-.003,-.05+(j-(count-1)/2)*.0103,.23626);
+  const pits=pitLocations(c).map(([x,y])=>{
+    const centre=scopeAt(.001*x,-.05+.001*y,.23626);
     const dot=mount(parts["mov-slide"],new T.CircleGeometry(.0036,18),0x243d46,...centre.toArray());
     dot.rotation.x=-Math.PI/2;
     return dot;
-  }));
+  });
   const spindle=scopeAt(0,.113,.213), spindleAxis=v(Math.cos(.54),0,-Math.sin(.54));
   function animate(s,dt) {
     pivot(parts["mov-focus"],spindle,spindleAxis,s.focus*.486);

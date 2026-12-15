@@ -28,24 +28,9 @@ export function bath(c,s){
 }
 
 export function scope(c,s){
-  const pattern=codes[c.batch];
-  const blur=!s.matched?11:Math.min(9,Math.abs(c.focus-s.focus)*2.4);
-  const diagram=svg(320,280,blur?"Blurred glass. Adjust focus.":`Clusters ${c.inverted?[...pattern].reverse().join(", "):[...pattern].join(", ")} left to right. Notch on the ${c.inverted?"right":"left"}.`,`
-    <defs>
-      <radialGradient id="light"><stop stop-color="#f9ffe0"/><stop offset=".76" stop-color="#b5d9d3"/><stop offset=".96" stop-color="#387383"/><stop offset="1" stop-color="#0b1b21"/></radialGradient>
-      <clipPath id="field"><circle cx="160" cy="140" r="126"/></clipPath>
-      <filter id="defocus"><feGaussianBlur stdDeviation="${blur}"/></filter>
-    </defs>
-    <circle cx="160" cy="140" r="134" fill="url(#light)" stroke="#0a1417" stroke-width="9"/>
-    <g clip-path="url(#field)">
-    ${repeat(63,i=>`<circle cx="${i*107%320}" cy="${i*i*29%277}" r="${i%5+.35}" stroke="#1849532e" fill="none"/>`)}
-    <g transform="rotate(${c.inverted?171:-9} 160 140)" filter="url(#defocus)">
-      <path d="M48 88h224v104H48v-36l18-16-18-16Z" fill="#7ab7ba50" stroke="#37626b" stroke-width="3"/>
-      ${repeat(3,i=>repeat(+pattern[i],j=>`<g transform="translate(${98+62*i} ${140+(j-(pattern[i]-1)/2)*26})"><circle r="10" fill="#183c4f" stroke="#56767e"/><path d="M-6 1A6 6 0 0 1 3-5" fill="none" stroke="#effbed" stroke-width="2"/></g>`))}
-    </g></g>
-    ${repeat(48,i=>`<path transform="rotate(${i*7.5} 160 140)" d="M160 17v${i%6?5:12}" stroke="#092632"/>`)}`);
+  const diagram='<canvas id="micrograph" class="'+(s.matched?'adjust':'')+'" role="img" width="800" height="800"></canvas>';
   return bench(diagram+(s.matched?range("focus",s.focus,0,10,"Fine focus"):""))+
-    (s.matched?"<p>Index marks run from the V-shaped notch. Count the pits in each group.</p>"+primary("record",s.read?"Check the slide":"Record in field book"):"<p>Scattered light fills the eyepiece. Use the three dispensing tubes to match the immersion fluid first.</p>");
+    (s.matched?"<p>Drag the image or turn the fine focus wheel. Count the pits in each group, starting at the V-shaped notch.</p>"+primary("record",s.read?"Check the slide":"Record in field book"):"<p>Scattered light fills the eyepiece. Use the three dispensing tubes to match the immersion fluid first.</p>");
 }
 
 export const indexBook=(c,s)=>paper("Reference glass • drawer index",`

@@ -20,7 +20,7 @@ const views={
   chart:[-2.2,1.676,1.77,-3.6,1.709,1.77,1.32,1.17],
   bath:[-1.476,1.519,.062,-1.092,1.344,-.798,.632,.998],
   rack:[-.084,1.236,.054,-.093,1.089,-.779,.711,.56],
-  scope:[-.104,1.474,-.117,-.716,1.285,-.558,.627,.908],
+  scope:[-.104,1.474,-.117,-.716,1.322,-.558,.627,.946],
   radio:[-2.013,1.406,-.057,-3.156,1.173,.012,1.234,.86],
   lockers:[-2.121,1.353,1.92,-2.106,1.269,2.755,.683,.729],
   viewer:[-.524,1.527,5.437,-1.553,1.252,5.437,.957,.844],
@@ -75,7 +75,7 @@ const guidance={
   optics:s=>s.aligned?"":s.fitted?"Turn a mirror or one of the five brass dials":s.glass?"Fit the lens in the round brass socket":"",
   rack:()=>"Press a filter button on the rack",
   bath:s=>s.matched?"":"Tap a feed tube or its coloured tap",
-  scope:s=>s.matched?"Drag the focus wheel up or down":"",
+  scope:(s,c)=>s.matched?(s.focus===c.focus?"Touch an eyepiece to record":"Drag the focus wheel up or down"):"",
   chart:()=>"Pin a square on the chart",
   radio:s=>s.caller===null?"Tune on the scale or drag the tuning knob":"",
   lockers:s=>s.locker?"":"Turn the wheels or inspect the photograph",
@@ -159,6 +159,7 @@ export function controlAt(hit,k,s,c){
       return dial("dial","Tune receiver",Math.round(70+(.145-z)/.0086));
     if(Math.hypot(z+.323,y-1.058)<.093)return dial("dial","Drag to tune");
   }
+  if(k==="scope"&&id==="scope"&&s.matched&&y>1.555&&z>-.55)return control("record","Record the image");
   if(k==="scope"&&(id==="mov-focus"||id==="scope"&&Math.hypot(x+.671,y-1.138,z+.721)<.083)&&s.matched)return dial("focus","Drag to focus");
   if(k==="tasklight"&&id==="tasklight")return control("lamp",s.lamp?"Switch off":"Switch on");
   if(k==="lockers"&&!s.locker){

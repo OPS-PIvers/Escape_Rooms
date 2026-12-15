@@ -1,3 +1,4 @@
+import {coupleLens} from "./eyepiece.js";
 import {handbook} from "./briefing.js";
 import {hasInspection} from "./physical.js";
 import {comparator,slideBox} from "./comparator.js";
@@ -26,6 +27,17 @@ const seenIds=["brief","notice","index","tide","schedule","chart","service","tap
 export function panels({s,c,save,audio,release,toast,invalidate,restart,book,complete,rewind,focus}){
   const dialog=document.querySelector("dialog");
   const mode=$("benchMode");
+  const lens=coupleLens(dialog,c,s);
+  // A tap directly after dragging a dial may not synthesize a click.
+  // Accept just one fingertip released on the button and cancel the
+  // browser's delayed activation, leaving mouse and keyboard clicks alone.
+  mode.addEventListener("touchend",e=>{
+    if(!e.cancelable||e.changedTouches.length!==1||e.touches.length)return;
+    const {clientX:x,clientY:y}=e.changedTouches[0];
+    e.preventDefault();
+    const b=mode.getBoundingClientRect();
+    if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)mode.click();
+  },{passive:false});
   const handling=()=>dialog.classList.contains("handling");
   function setHandling(full){
     if(handling()===full)return;
@@ -63,6 +75,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     $("category").textContent=section;
     $("title").textContent=title;
     $("body").innerHTML=body;
+    lens();
     for(const plate of $("body").querySelectorAll(".glass-plate")){
       printPlate(plate.getContext("2d"),c.privatePlate,s,plate.width);
     }
@@ -388,7 +401,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       s[k]=clamp(s[k]+(op.endsWith("+")?1:-1),min,max);return refresh();
     }
     if(op==="record"){
-      if(s.focus!==c.focus)return error("The pits are blurred. Bring their edges into focus.");
+      if(!s.matched||s.focus!==c.focus)return error("The pits are blurred. Bring their edges into focus.");
       s.read=true;good();return refresh("Slide copied. Compare it with the index at the six drawers.");
     }
     if(op==="take"){
@@ -473,7 +486,10 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     s[k]=Number(e.target.value);
     // Preserve pointer capture for the whole slider drag.
     e.target.previousElementSibling.querySelector("strong").textContent=s[k];
-    if(k==="focus")$("defocus").firstElementChild.setAttribute("stdDeviation",Math.min(9,Math.abs(c.focus-s.focus)*2.4));
+    if(k==="focus"){
+      lens();
+      info("");
+    }
     invalidate();
   });
   $("body").addEventListener("change",e=>{
@@ -483,6 +499,9 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     }
     if(!["focus","dial","shift"].includes(e.target.id))return;
     const id=e.target.id;
+    // Keep the specimen and the slider in the document until the browser
+    // has delivered touchend. Replacing them here swallows the next tap.
+    if(id==="focus"){save();return}
     open(current);$(id)?.focus({preventScroll:true});save();
   });
   dialog.addEventListener("cancel",e=>{e.preventDefault();if(handling())setHandling(false);else close()});

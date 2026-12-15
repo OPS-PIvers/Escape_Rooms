@@ -71,6 +71,8 @@ async function play(touch,seed){
     const [op,num]=action.split(":"),i=Number(num);
     const c=makeCase(seed);
     switch(op){
+      case "record":await onBench("scope",[-.569,1.615,-.418]);break;
+      case "finish":await onBench("basket",[0,1.155,9.879]);break;
       case "polar+":case "polar-":await onBench("polar",[op==="polar+"?.664:.46,1.018,-.246]);break;
       case "slide":await onBench("slides",[-1.097,1.1,-.333-i*.12]);break;
       case "dark":case "balance":await onBench("polar",[.562,1.023,-.227]);break;

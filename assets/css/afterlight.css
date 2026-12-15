@@ -289,3 +289,8 @@ body:has(dialog.side.handling[open]) #benchTip:not(:empty){
   #cover #start,#cover #guide,#cover #fresh,#cover #guideClose{padding-inline:.57rem;font-size:.852rem;margin:0}
   #cover:not(.reading) .over{font-size:.58rem}
 }
+
+#micrograph{display:block;width:min(100%,328px,41vh);height:auto;aspect-ratio:1;margin:0 auto 14px;filter:drop-shadow(0 4px 7px #021111c7)}
+#micrograph.adjust{touch-action:none;cursor:ns-resize}
+#ocular{display:none;position:fixed;right:4vw;top:5vh;width:min(27vw,32vh,215px);height:auto;pointer-events:none;filter:drop-shadow(0 3px 8px #0008)}
+body:has(dialog.side.handling[open]) #ocular{display:block}

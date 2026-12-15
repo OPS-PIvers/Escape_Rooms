@@ -202,6 +202,19 @@ press("radio",[-3.13,1.268,-.124],"dial");
 press("radio",[-3.122,1.051,-.323],"dial");
 s.matched=true;
 press("scope",[-.66,1.138,-.73],"focus");
+for(const side of [-1,1])press("scope",[-.608+.039*side,1.615,-.394-.024*side],"record");
+const glassAt=new T.Box3().setFromObject(model.parts["mov-slide"]);
+for(const focus of [0,10]){
+  s.focus=focus;gear.animate(s,1);
+  const barrel=new T.Box3().setFromObject(model.parts["mov-objective"]);
+  assert.ok(barrel.min.y>glassAt.max.y&&barrel.min.y-glassAt.max.y<.021);
+  // Check the optical axis on the stage. The broken end makes the
+  // bounding box of the shard several mm narrower on one side.
+  const centre=barrel.getCenter(new T.Vector3());
+  assert.ok(Math.abs(centre.x-(-.714+.05*Math.sin(.54)))<.0005);
+  assert.ok(Math.abs(centre.z-(-.572+.05*Math.cos(.54)))<.0005);
+  assert.ok(glassAt.containsPoint(new T.Vector3(centre.x,glassAt.max.y,centre.z)));
+}
 for(let i=0;i<9;i++){
   const y=1.71+.817/2-1.16*(185.5+193*Math.floor(i/3))/1000;
   const z=1.77-1.16*(300+260*(i%3)-500)/1000;
