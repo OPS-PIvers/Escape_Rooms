@@ -204,6 +204,7 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   trayFull: true,
   lock: [0, 0, 0, 0],
   studyOpen: false,
+  officeOpen: false,
   cartOpen: false,
   drawerOpen: false,
   searched: [],

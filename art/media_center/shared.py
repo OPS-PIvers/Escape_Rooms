@@ -44,7 +44,10 @@ Y0, Y1 = -6.0, 6.0
 HEIGHT = 2.9
 WALL = 0.2  # exterior wall thickness, built outward from the room face
 PART = 0.12  # stud partitions around the study rooms
-STUDY_Y = 8.8  # back wall of the study rooms and offices
+STUDY_Y = 9.3  # back wall of the study rooms and offices
+STUDY_CY = 7.6  # middle of the study rooms' tables, where the game's props expect them
+MY_OFFICE = (4.1, 6.48)  # the staff office you can walk into (office.py)
+MY_DOOR = (MY_OFFICE[0] + 0.15, MY_OFFICE[0] + 1.05)
 ROOM_A = (-3.2, 0.25)
 ROOM_B = (0.55, 3.95)
 DOOR_A = (-0.75, 0.15)
@@ -119,7 +122,8 @@ exit_glow = material("Exit green", "2fd35a", 0.3, emit=("3dff74", 4.0))
 screen_glow = material("Screen glow", "6aa0e8", 0.2, emit=("7fb2ff", 1.6))
 # Timber for the older pieces: honey oak shelving and doors.
 honey = timber("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16)
-door_oak = timber("Door oak", (4.6, 8.0, 9.5), 0.42, 0.18)
+# The office and study room doors: a red-brown cherry veneer.
+door_oak = timber("Door cherry", (0.95, 0.72, 0.58), 0.4, 0.2)
 studio.woods.update({honey, door_oak})
 
 atlas = studio.atlas

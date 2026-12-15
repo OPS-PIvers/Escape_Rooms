@@ -25,7 +25,7 @@ for node in studio.atlas.node_tree.nodes:
     if node.type == "TEX_IMAGE":
         node.image = studio.data.images.load(str(HERE / "materials.png"), check_existing=True)
 
-MOVING = {"door-a", "door-b", "door-l", "door-r", "staff-door", "cart-door-l", "cart-door-r", "cart-lock", "drawer", "tray"} | {f"range-{i}" for i in range(6)}
+MOVING = {"door-a", "door-office", "door-b", "door-l", "door-r", "staff-door", "cart-door-l", "cart-door-r", "cart-lock", "drawer", "tray"} | {f"range-{i}" for i in range(6)}
 studio.fine.update(
     MOVING
     | {
@@ -50,7 +50,7 @@ studio.fine.update(
         "office-doors",
     }
 )
-studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-")
+studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-")
 
 
 class Media(Rules):

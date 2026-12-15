@@ -55,15 +55,16 @@ function mount(scene, parts) {
   // Hinges, in Three's frame (Blender x, z, -y), turned frame.
   const pivots = {
     doorA: pivot("door-a", 0.13, 0, -6.03),
+    office: pivot("door-office", 5.13, 0, -6.03),
     cartL: pivot("cart-door-l", 6.33, 0.58, 1.314),
     cartR: pivot("cart-door-r", 5.37, 0.58, 1.314),
   };
-  const pose = { doorA: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0] };
-  const timing = { doorA: 0.9, cart: 0.7, drawer: 0.35 };
+  const pose = { doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0] };
+  const timing = { doorA: 0.9, office: 0.8, cart: 0.7, drawer: 0.35 };
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
-    const goals = { doorA: s.studyOpen, cart: s.cartOpen, drawer: s.drawerOpen };
+    const goals = { doorA: s.studyOpen, office: s.officeOpen, cart: s.cartOpen, drawer: s.drawerOpen };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
       moving ||= v !== pose[key];
@@ -80,6 +81,8 @@ function mount(scene, parts) {
     }
     pose.aisle = s.aisle;
     pivots.doorA.rotation.y = 1.3 * ease(pose.doorA);
+    // The office door swings in, the other way from door A.
+    pivots.office.rotation.y = -1.5 * ease(pose.office);
     // The cart's doors are baked open (circulation.py DOOR_SWING).
     pivots.cartL.rotation.y = 1.9 * (1 - ease(pose.cart));
     pivots.cartR.rotation.y = -1.9 * (1 - ease(pose.cart));

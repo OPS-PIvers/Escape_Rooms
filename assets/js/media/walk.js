@@ -46,14 +46,16 @@ const SEATS = [[4.2, -1.85], [5.1, -1.9], [4.1, -0.55], [5.0, -0.5], [6.9, -3.55
 // Turned frame.
 const STUDY = [-1.475, 2.25];
 const STUDY_CY = 7.6;
+// The office you can walk into (art/media_center/office.py), turned frame.
+const OFFICE = { x0: 4.085, x1: 6.48, back: 9.3, door: [4.25, 5.15] };
 const DESK_X = 4.3;
 
 function build() {
   const out = [
     // Plan: the outer walls, the half wall and the classroom's fittings.
-    BP(-8.9, 10.9, 9.0, 9.4),
+    BP(-9.5, 10.9, 9.0, 9.4),
     BP(10.5, 10.9, -5.9, 9.4),
-    BP(-8.9, 10.9, -5.9, -5.5),
+    BP(-9.5, 10.9, -5.9, -5.5),
     BP(1.95, 2.1, 4.3, 9.0),
     BP(3.6, 5.6, 8.42, 9.0, "display"),
     BP(2.0, 3.3, 8.2, 8.9, "lectern"),
@@ -66,12 +68,20 @@ function build() {
     // Turned: the office fronts with the doorways of Study Rooms A and B.
     BT(-5.6, -0.75, 6, 6.2),
     BT(0.15, 0.65, 6, 6.2),
-    BT(1.55, 9.1, 6, 6.2),
+    BT(1.55, OFFICE.door[0], 6, 6.2),
+    BT(OFFICE.door[1], 9.1, 6, 6.2),
     // Study room partitions and back wall.
-    BT(-3.3, -3.2, 6, 8.9),
-    BT(0.34, 0.46, 6, 8.9),
-    BT(3.95, 4.05, 6, 8.9),
-    BT(-3.3, 4.05, 8.8, 8.95),
+    BT(-3.3, -3.2, 6, 9.4),
+    BT(0.34, 0.46, 6, 9.4),
+    BT(3.95, OFFICE.x0, 6, 9.4),
+    BT(OFFICE.x1, 6.6, 6, 9.4),
+    BT(-5.6, 9.1, OFFICE.back, 9.45),
+    // The office: its U-shaped desk (run, leg, peninsula), task chair,
+    // guest chair, wastebasket and backpack.
+    BT(5.83, OFFICE.x1, 7.2, OFFICE.back, "office-desk"),
+    BT(4.75, 5.83, 8.65, OFFICE.back, "office-desk"),
+    BT(5.25, 5.83, 7.2, 7.85, "office-desk"),
+    BT(4.84, 5.12, 7.44, 7.66, "office-bin"),
     // The circulation desk, its drawer, the copier, the Chromebook cart,
     // the returns cart, the book bin, the pillar and the game shelf.
     BT(DESK_X - 0.07, DESK_X + 0.73, -1.95, 3.07, "desk"),
@@ -98,8 +108,15 @@ const round = [
   ...HIGHTOPS.flatMap(([x, y]) => [-0.45, 0.45].flatMap((dy) => [CP(x - 0.68, y + dy, 0.22), CP(x + 0.68, y + dy, 0.22)])),
   ...STUDY.flatMap((x) => [-0.5, 0.5].flatMap((dx) => [CT(x + dx, STUDY_CY - 0.7, 0.26), CT(x + dx, STUDY_CY + 0.7, 0.26)])),
   CT(DESK_X + 0.8, 0.4, 0.28),
+  CT(5.2, 8.25, 0.3),
+  CT(5.55, 6.72, 0.27),
+  CT(4.45, 9.0, 0.17),
   CP(-0.35, 1.65, 0.2),
 ];
+// The office door: shut across its doorway, or swung in against the
+// office wall beside the window (hinged on its north jamb).
+const officeShut = BT(OFFICE.door[0], OFFICE.door[1], 5.98, 6.2, "door-office");
+const officeOpen = BT(5.08, 5.2, 6.05, 6.9, "door-office");
 // Door A shuts its doorway until it is unlocked.
 const doorA = BT(-0.75, 0.15, 5.98, 6.2, "door-a");
 // Open, it swings out over the main floor like door B.
@@ -153,6 +170,8 @@ function collide(p, pose) {
   for (const s of ranges(pose)) if (overlaps(p, s)) pushBox(p, s);
   const door = pose?.doorA > 0.5 ? doorAOpen : doorA;
   if (overlaps(p, door)) pushBox(p, door);
+  const office = (pose?.office ?? 0) > 0.5 ? officeOpen : officeShut;
+  if (overlaps(p, office)) pushBox(p, office);
   for (const c of round) pushRound(p, c);
 }
 

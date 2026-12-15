@@ -21,6 +21,7 @@ from shared import (
     HALF_Y0,
     HEIGHT,
     MAIN,
+    MY_DOOR,
     NORTH_WIN,
     OFFICES,
     OPEN_H,
@@ -165,7 +166,7 @@ def door_leaf(w, h, m=door_oak, glass=False, lever=1):
 def front():
     """The office fronts (turned frame: the wall along y = Y1 facing -Y,
     rooms behind it): Study Rooms A and B with their glass and doors, and
-    three staff offices with closed doors and a window each."""
+    three staff offices with a door and a window each."""
     a0, a1 = FRONT
     mid = (a0 + a1) / 2
     holes = [
@@ -195,8 +196,10 @@ def front():
         door_leaf(DOOR_A[1] - DOOR_A[0] - 0.05, OPEN_H - 0.02)
     with item("door-b"), group((DOOR_B[0] + 0.02, Y1 + 0.03, 0), rot=(0, 0, -1.25)):
         door_leaf(DOOR_B[1] - DOOR_B[0] - 0.05, OPEN_H - 0.02)
-    with item("office-doors"):
-        for d0, d1 in office_doors:
+    for d0, d1 in office_doors:
+        # The office you can walk into has its own door (office.py hangs
+        # its coat hooks); the game swings it open and shut.
+        with item("door-office" if (d0, d1) == MY_DOOR else "office-doors"):
             with group((d1 - 0.02, Y1 + 0.03, 0), rot=(0, 0, pi)):
                 door_leaf(d1 - d0 - 0.05, OPEN_H - 0.02)
     # Partitions between the rooms and the back wall.

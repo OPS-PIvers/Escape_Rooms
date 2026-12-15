@@ -854,7 +854,7 @@ function region(name, plan, at) {
     return "desk";
   }
   if (name === "study-a") {
-    if (p.z < -8.6 && p.y > 0.95) return "whiteboard";
+    if (p.z < -9.1 && p.y > 0.95) return "whiteboard";
     if (Math.hypot(p.x + 0.725, p.z + 8.45) < 0.35) return "backpack";
     return "study-a-table";
   }
@@ -905,6 +905,22 @@ function interact(name, p, at) {
       return tray();
     case "door-a":
       return studyDoor(false);
+    case "door-office":
+      // Not locked: it just opens and shuts.
+      s.officeOpen = !s.officeOpen;
+      sound(s.officeOpen ? "open" : "latch");
+      save();
+      return;
+    case "office-desk":
+    case "office-monitors":
+    case "office-phone":
+    case "office-papers":
+    case "office-chair":
+    case "office-guest-chair":
+    case "office-banner":
+    case "office-quixote":
+    case "office-bin":
+      return look(name);
     case "keypad":
       return studyDoor(true);
     case "laptop":

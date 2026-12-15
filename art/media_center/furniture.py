@@ -27,7 +27,9 @@ from shared import (
     PLAN_Y1,
     ROOM_A,
     ROOM_B,
+    STUDY_CY,
     STUDY_Y,
+    MY_OFFICE,
     WALL,
     Y1,
     alu,
@@ -377,7 +379,7 @@ def posters():
 def study_rooms(c):
     for name, (x0, x1), sign in (("study-a", ROOM_A, 0), ("study-b", ROOM_B, 1)):
         cx = (x0 + x1) / 2
-        cy = (Y1 + WALL + STUDY_Y) / 2 + 0.1
+        cy = STUDY_CY
         with item(name), group((cx, cy, 0)):
             training_table(1.8, 0.9)
         for dx, dy, r in ((-0.5, -0.7, pi + 0.1), (0.5, -0.7, pi - 0.15), (-0.5, 0.7, 0.1), (0.5, 0.7, -0.2)):
@@ -393,7 +395,7 @@ def study_rooms(c):
         plane((ax, STUDY_Y - 0.034, 1.45), 1.6, 0.8, atlas, UV["whiteboard"])
         box(ax, STUDY_Y - 0.02, 1.45, 1.66, 0.025, 0.86, alu, 0.004)
         box(ax, STUDY_Y - 0.06, 1.03, 1.2, 0.06, 0.02, alu, 0.004)
-        cy = (Y1 + WALL + STUDY_Y) / 2 + 0.1
+        cy = STUDY_CY
         # Theo's things: a backpack on a chair and an open Chromebook.
         with group((ax + 0.75, cy + 0.85, 0)):
             backpack("3a4f2e")
@@ -411,9 +413,12 @@ SCREEN_X = 4.6
 
 
 def offices(c):
-    """The three staff offices: a desk against the back wall, a chair and
-    a low bookcase, seen through their windows."""
+    """The other two staff offices: a desk against the back wall, a chair
+    and a low bookcase, seen through their windows. The one you can walk
+    into is office.py's."""
     for o0, o1 in OFFICES:
+        if (o0, o1) == MY_OFFICE:
+            continue
         cx = (o0 + o1) / 2
         with item(f"table-office-{round(o0)}"), group((cx + 0.2, STUDY_Y - 0.4, 0), rot=(0, 0, pi)):
             training_table(1.5, 0.7)
@@ -435,5 +440,8 @@ def turned_build(c):
     posters()
     c = study_rooms(c)
     offices(c)
+    import office
+
+    office.build()
     with item("games"), group((5.8, Y1 - 0.25, 0)):
         game_shelf()
