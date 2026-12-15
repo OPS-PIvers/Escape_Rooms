@@ -162,6 +162,8 @@ export function targeting(camera,set,device){
     const h=ray.intersectObjects(targets,false).find(h=>visible(h.object));
     if(!h)return null;
     let id=h.object.name;
+    if(id==="mov-objective")id="scope";
+    if(id==="mov-watch")id="basket";
     if(id==="mov-home-wheel"||id==="mov-blades")id="home";
     else if(id==="mov-switch")id="tasklight";
     else if(id==="mov-tune")id="radio";

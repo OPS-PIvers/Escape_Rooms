@@ -264,9 +264,20 @@ export function apparatus(scene,parts,c){
     piece.position.copy(centre).applyQuaternion(piece.quaternion).negate().add(centre);
   }
   pivot(parts["mov-slide"],scopeAt(0,-.05,.232),v(0,1,0),c.inverted?Math.PI:0);
+  // The stage beneath the objectives and the magnified image share one
+  // set of pits. Turning the specimen also turns the engraved marks.
+  const pits=[...codes[c.batch]].flatMap((count,i)=>Array.from({length:+count},(_,j)=>{
+    const centre=scopeAt((i-1)*.023-.003,-.05+(j-(count-1)/2)*.0103,.23626);
+    const dot=mount(parts["mov-slide"],new T.CircleGeometry(.0036,18),0x243d46,...centre.toArray());
+    dot.rotation.x=-Math.PI/2;
+    return dot;
+  }));
   const spindle=scopeAt(0,.113,.213), spindleAxis=v(Math.cos(.54),0,-Math.sin(.54));
   function animate(s,dt) {
     pivot(parts["mov-focus"],spindle,spindleAxis,s.focus*.486);
+    parts["mov-objective"].position.y=(5-s.focus)*.00079;
+    for(const dot of pits)dot.visible=s.matched;
+    pivot(parts["mov-watch"],v(0,1.313,9.879),v(1,0,0),s.ended?1.17:0);
     update(s);
     hours(watchMinutes(s)*Math.PI/360);
     minutes(watchMinutes(s)*Math.PI/30);

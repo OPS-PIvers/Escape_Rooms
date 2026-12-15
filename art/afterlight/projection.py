@@ -303,11 +303,41 @@ def landing():
             cyl(i*1.056-2.112,-10.136,.542,.034,1.093,iron)
         for z in (.46,1.074):cyl(0,-10.136,z,.031,4.291,steel,side)
         light((0,-9.52,3.11),57,'9cc7ff',3,(0,-8,0))
-    with item('basket'),group((0,-10.032,0),(0,0,pi)):
+    with item('basket'),group((0,-10.032,0),(0,0,pi)),up_close():
         box(0,0,1.076,.731,.28,.126,teal,.019)
         plaque('SIGNAL    WATCH',0,-.156,1.073,.61,.093)
+        # Run the paired bell lines back to the gallery bulkhead over
+        # their own sheaves. A keeper can reset the right-hand return.
         for s in (-1,1):
-            cyl(s*.271,0,1.231,.028,.217,brass)
-            bar((s*.271,0,1.339),(s*.271,0,2.701),.009,steel)
-        box(0,0,1.316,.572,.231,.062,wood,.01)
-        ring(0,-.092,1.231,.079,.009,brass,front)
+            x=s*.271
+            cyl(x,0,1.231,.028,.217,brass)
+            for h in (1.145,1.174,1.276,1.344):
+                cyl(x,0,h,.036,.014,steel)
+            bar((x,0,1.339),(x,0,2.701),.006,steel)
+            box(x,-1.167,2.79,.044,2.59,.057,iron,.006)
+            cyl(x,.046,2.701,.057,.034,brass,side)
+            for sign in (-1,1):
+                cyl(x+sign*.019,.046,2.701,.062,.005,steel,side)
+            cyl(x,.046,2.701,.013,.063,black,side)
+            bar((x,.046,2.751),(x,-2.502,2.751),.006,steel)
+            box(x,-2.402,2.742,.108,.16,.16,teal,.012)
+            cyl(x,.001,1.477,.012,.093,brass)
+            for h in (1.426,1.53):
+                cyl(x,.001,h,.016,.014,steel,n=8)
+            for y in (-.136,-.087,.09):
+                cyl(x,y,1.118,.022,.089,steel,n=8)
+                cyl(x,y,1.162,.013,.012,brass,n=8)
+        box(0,0,1.316,.594,.231,.062,wood,.01)
+        for sign in (-1,1):
+            box(.255*sign,0,1.316,.037,.24,.068,brass,.003)
+            screw(.255*sign,-.121,1.316,.009)
+            box(sign*.035,-.134,1.314,.014,.069,.05,iron,.003)
+        plaque("PULL ONCE",.142,-.121,1.316,.149,.036,brass,black)
+        cyl(0,-.153,1.313,.008,.103,brass,side)
+        with item("mov-watch"):
+            cyl(0,-.153,1.313,.018,.051,brass,side)
+            ring(0,-.153,1.232,.077,.01,brass,front,n=72)
+            for i in range(-4,5):
+                a=.095*i
+                with group((0,-.153,1.232),(0,a,0)):
+                    cyl(0,0,-.077,.012,.004,aged,side,n=16)

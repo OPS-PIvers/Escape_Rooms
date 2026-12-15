@@ -70,6 +70,12 @@ def microscope():
     with item('scope'), up_close():
         box(0,0,.029,.255,.36,.058,cream,.024)
         box(0,-.032,.058,.224,.245,.015,teal,.007)
+        for x in (-.096,.096):
+            for y in (-.135,.073):
+                cyl(x,y,.066,.006,.002,steel,n=16)
+                box(x,y,.067,.008,.001,.0007,ink,0)
+        box(0,.139,.068,.084,.019,.003,iron,.001)
+        typeface('No.  67423',0,.139,.0697,.008,ivory,flat)
         for x in (-.094,.094):
             for y in (-.143,.143):cyl(x,y,.006,.018,.012,rubber)
         cyl(0,-.055,.085,.058,.037,black)
@@ -92,21 +98,58 @@ def microscope():
         cyl(0,-.056,.16,.048,.061,steel)
         ring(0,-.056,.135,.047,.006,black)
         cyl(0,-.053,.445,.063,.134,cream,b=.006)
-        cyl(0,-.053,.376,.081,.023,black)
-        for i in range(4):
-            a=i*pi/2
-            with group((0,-.053,.365),(0,0,a)), group((.04,0,0),(0,-.26,0)):
-                cyl(0,0,-.036,.022,.073,steel)
-                cyl(0,0,-.082,.016,.024,black)
-                cyl(0,0,-.063,.023,.008,[red,orange,blue,teal][i])
+        # One objective is actually on the optical axis. Its spring nose
+        # has just enough travel for the full range of the focus screw.
+        cyl(0,-.024,.379,.074,.028,iron,b=.004,n=56)
+        for z in [.369,.376,.383]:ring(0,-.024,z,.074,.001,steel)
+        for i,(index,power) in enumerate([(blue,'40'),(red,'4'),(orange,'10'),(teal,'16')]):
+            with group((0,-.013,.366),(0,0,i*pi/2)), group((0,-.037,0),(-.38 if i else 0,0,0)):
+                cyl(0,0,-.005,.022,.029,black,b=.003)
+                ring(0,0,-.016,.020,.002,brass)
+                with item("mov-objective" if i==0 else "scope"):
+                    tip=.112 if i==0 else [.0,.07,.082,.088][i]
+                    cyl(0,0,-.5*(tip-.001),.0185,tip-.014,silver,n=40)
+                    for j in range(3):ring(0,0,-.023-.003*j,.0186,.00075,steel,n=32)
+                    cyl(0,0,.018-tip,.019,.007,index)
+                    typeface(power+'x',0,-.01865,-.042,.006,ink)
+                    if i==0:typeface('0.65',0,-.0186,-.054,.0048,ink)
+                    cyl(0,0,.008-tip,.019,.011,black,b=.0014)
+                    cyl(0,0,.001-tip,.014,.009,steel)
+                    ring(0,0,-.003-tip,.010,.0015,brass,n=24)
+                    cyl(0,0,-.004-tip,.009,.003,lens)
+        # Condenser lever, iris, clamp and stage graduations.
+        for z in [.135,.141,.146]:ring(0,-.056,z,.047,.0013,iron)
+        bar((-.039,-.068,.145),(-.089,-.103,.155),.003,steel)
+        cyl(-.09,-.103,.155,.007,.013,black,side)
+        box(0,-.115,.224,.184,.009,.004,silver,.001)
+        for i in range(41):
+            box((i-20)*.004,-.116,.2261,.00065,.006 if i%5==0 else .003,.00032,ink,0)
         with group((0,-.053,.5),(.68,0,0)):
             cyl(0,0,.039,.057,.107,cream)
+            ring(0,0,.069,.057,.002,silver)
             box(0,0,.101,.164,.076,.053,teal,.019)
             for x in (-.046,.046):
                 cyl(x,0,.173,.026,.116,black)
                 for z in (.137,.198):cyl(x,0,z,.028,.011,silver)
-                cyl(x,0,.229,.034,.037,rubber,b=.006)
-                cyl(x,0,.248,.023,.003,lens)
+                cyl(x,0,.162,.0264,.028,iron)
+                for j in range(24):
+                    a=j*tau/24
+                    cyl(x+.0264*sin(a),.0264*cos(a),.162,.00091,.026,black,n=6)
+                for j in range(-5,6):
+                    a=j*.151
+                    with group((x,0,0),(0,0,a)):
+                        box(0,-.0262,.183,.00092,.0006,.008 if j%5==0 else .004,ivory,0)
+                # Recessed coated glass and a turned, folded rubber eyecup.
+                lathe(x,0,.221,[(.023,-.018),(.031,-.012),(.033,-.005),(.034,.009),(.036,.017),(.036,.024),(.034,.028),(.029,.028),(.027,.023),(.023,.014),(.023,-.018)],rubber,n=64)
+                ring(x,0,.217,.033,.0013,iron)
+                ring(x,0,.226,.034,.0012,black)
+                cyl(x,0,.23,.024,.005,iron)
+                ring(x,0,.233,.021,.001,black)
+                ring(x,0,.234,.017,.001,silver)
+                ball(x,0,.233,.017,.017,.004,lens)
+            cyl(0,-.038,.103,.015,.009,black,front)
+            ring(0,-.044,.103,.013,.001,brass,front)
+            typeface("L",0,-.044,.103,.014,ivory)
         plaque('LEITH   40x',0,-.183,.03,.133,.032)
         light((0,-.05,.259),.34,'8acfff',.045)
 

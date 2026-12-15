@@ -230,6 +230,7 @@ press("home",[1.208,1.238,9.727],"turnPlate");
 press("home",[1.014,1.234,9.732],"flipPlate");
 assert.equal(target([0,1.658,8.53],[1.127,1.521,9.758]),"home");
 assert.equal(target([0,1.658,8.53],[0,1.079,9.87]),"basket");
+press("basket",[0,1.155,9.879],"finish");
 s.signal=null;s.sighted=true;s.caller=1;s.sector=0;s.finding=null;
 s.proof=1;s.seen.push("service");gear.animate(s,10);
 press("signal",[1.432,1.023,4.971],"sector:8");

@@ -7,6 +7,7 @@ import {clamp} from "./walk.js";
 import {spectrum,sectorName,causes,landmarks,marks,rhythm} from "./case.js";
 
 const views={
+  basket:[0,1.472,9.27,0,1.216,9.923,.84,.66],
   polar:[.558,1.454,.038,.562,1.028,-.364,.352,.469],
   slides:[-1.097,1.588,-.041,-1.097,1.023,-.451,.391,.496],
   loupe:[-.292,1.308,-.078,-.292,.95,-.33,.353,.363],
@@ -19,7 +20,7 @@ const views={
   chart:[-2.2,1.676,1.77,-3.6,1.709,1.77,1.32,1.17],
   bath:[-1.476,1.519,.062,-1.092,1.344,-.798,.632,.998],
   rack:[-.084,1.236,.054,-.093,1.089,-.779,.711,.56],
-  scope:[-.104,1.474,-.117,-.716,1.259,-.558,.572,.815],
+  scope:[-.104,1.474,-.117,-.716,1.285,-.558,.627,.908],
   radio:[-2.013,1.406,-.057,-3.156,1.173,.012,1.234,.86],
   lockers:[-2.121,1.353,1.92,-2.106,1.269,2.755,.683,.729],
   viewer:[-.524,1.527,5.437,-1.553,1.252,5.437,.957,.844],
@@ -63,6 +64,7 @@ export function inspectView(camera,k,spot,s,w,h,full=false){
 }
 
 const guidance={
+  basket:()=>"Pull the brass ring to end your watch",
   polar:(s,c)=>s.pairReady?"Readings held":(!s.crossed||s.specimen>=0?
     "Turn the rim · "+15*(s.crossed?s.tilt:s.analyser)+"° · A / B  "+opticalBench(c,s).join(" / "):"Choose a slide beside the microscope"),
   slides:s=>s.pairReady?"Readings held":s.specimen<0?"Choose a brass tab":"Slide "+roman[s.specimen]+" selected",
@@ -86,6 +88,8 @@ const dial=(input,tip,value)=>({input,tip,value});
 export function controlAt(hit,k,s,c){
   if(!hit)return null;
   const {id,point:{x,y,z}}=hit;
+  if(k==="basket"&&id==="basket"&&s.signal&&Math.abs(x)<.098&&y>1.137&&y<1.321&&z<9.909)
+    return control("finish","End your watch");
   if(k==="slides"&&id==="slides"&&!s.pairReady){
     const i=Math.round((-z-.333)/.12);
     if(i>=0&&i<3&&Math.abs(x+1.097)<.1)return control("slide:"+i,"Select slide "+roman[i]);
