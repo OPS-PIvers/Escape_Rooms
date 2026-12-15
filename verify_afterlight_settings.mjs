@@ -1,0 +1,88 @@
+// Exercise fresh start, an unrestricted-motion watch, responsive inspection
+// and the tab fallback with a browser that can read but cannot write a save.
+import {createRequire} from "node:module";
+import {existsSync} from "node:fs";
+import assert from "node:assert/strict";
+import {key} from "./assets/js/afterlight/case.js";
+const {chromium}=createRequire(import.meta.url)("playwright");
+const url=process.env.AFTERLIGHT_URL||"http://127.0.0.1:3000/science_lab.html";
+const browser=await chromium.launch({
+  executablePath:process.env.CHROMIUM_PATH||(existsSync("/usr/bin/chromium")?"/usr/bin/chromium":undefined),
+  args:["--enable-unsafe-swiftshader"]
+});
+try{
+  const p=await browser.newPage({viewport:{width:375,height:768},hasTouch:true,isMobile:true,reducedMotion:"no-preference"});
+  p.setDefaultTimeout(60000);
+  const errors=[];
+  p.on("pageerror",e=>errors.push(e.message));
+  p.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,150))});
+  const state=()=>p.evaluate(key=>JSON.parse(sessionStorage.getItem(key+"-tab")||localStorage.getItem(key)),key);
+  const btn=op=>p.locator('dialog [data-act="'+op+'"]').first().tap();
+  const mode=p.locator("#benchMode");
+  const close=()=>p.keyboard.press("Escape");
+  const begin=()=>p.locator("#start").tap();
+  await p.goto(url);
+  await begin();
+  const initial=await state();
+  assert.equal(initial.reduced,false);
+  assert.equal(initial.detail,"auto");
+  await p.keyboard.press("e");
+  assert.equal(await p.locator("#title").textContent(),"For Kit Ross");
+  await mode.tap();
+  assert.equal(await p.locator("#sheet").isVisible(),false);
+  assert.equal(await p.evaluate(()=>document.activeElement.id),"benchMode");
+  await p.setViewportSize({width:844,height:390});
+  await close();
+  assert.ok(await p.locator("#sheet").isVisible());
+  assert.equal(await mode.getAttribute("aria-expanded"),"true");
+  await close();
+  assert.equal(await p.evaluate(()=>document.activeElement.id),"room");
+  await p.locator('nav [data-act="pause"]').tap();
+  await p.locator("#detail summary").tap();
+  for(const detail of ["full","auto","quick"]){
+    await btn("detail:"+detail);
+    assert.equal((await state()).detail,detail);
+    assert.equal(await p.locator('#detail [aria-pressed="true"]').getAttribute("data-act"),"detail:"+detail);
+  }
+  await btn("mute");
+  await btn("motion");
+  await btn("close");
+  await p.keyboard.down("w");
+  await p.waitForFunction(()=>document.querySelector("#room").width<innerWidth*.9);
+  await p.keyboard.up("w");
+  await p.waitForFunction(()=>document.querySelector("#room").width>=innerWidth);
+  const saved=await state();
+  assert.ok(saved.muted&&saved.reduced);
+  assert.ok(saved.position.z<initial.position.z);
+  assert.equal(saved.detail,"quick");
+  console.log("Live movement, reduced effects, walking resolution and inspection focus passed.");
+  await p.addInitScript(()=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(this===localStorage)throw new DOMException("Quota exceeded","QuotaExceededError");
+      return set.call(this,k,v);
+    };
+  });
+  await p.reload();
+  await begin();
+  assert.equal((await state()).seed,initial.seed);
+  assert.match(await p.locator("#storage").textContent(),/tab only/);
+  await p.keyboard.press("j");
+  await btn("tab:Notes");
+  await p.locator("#notes").fill("Across the Sound");
+  await close();
+  await p.reload();
+  await begin();
+  assert.equal((await state()).notes,"Across the Sound");
+  await p.locator('nav [data-act="pause"]').tap();
+  await btn("restart");
+  await Promise.all([p.waitForEvent("framenavigated"),btn("new")]);
+  await begin();
+  const fresh=await state();
+  assert.equal(fresh.notes,"");
+  assert.notEqual(fresh.seed,saved.seed);
+  assert.equal(fresh.detail,"quick");
+  assert.ok(fresh.muted&&fresh.reduced);
+  assert.deepEqual(errors,[]);
+  console.log("Tab-only notes, reload, fresh evidence and settings persistence passed.");
+}finally{await browser.close()}

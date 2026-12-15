@@ -154,14 +154,18 @@ let controls=0;
 function press(panel,point,expected){
   scene.updateMatrixWorld();
   camera.fov=59;
-  inspectView(camera,panel,null,s,960,614);
-  camera.updateProjectionMatrix();
-  camera.updateMatrixWorld();
-  const ndc=new T.Vector3(...point).project(camera);
-  assert.ok(Math.abs(ndc.y)<1&&ndc.x<.02&&ndc.x>-1,"Obscured by instrument sheet "+expected+" "+ndc.x+","+ndc.y);
-  const h=hit(ndc.x,ndc.y);
-  const m=controlAt(h,panel,s,c);
-  assert.equal(m?.action??m?.input,expected,panel+" picked "+h?.id+" instead of "+expected+" at "+h?.point.toArray());
+  for(const [w,h,full] of [[960,614,false],[390,844,true],[844,390,true]]){
+    inspectView(camera,panel,null,s,w,h,full);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const ndc=new T.Vector3(...point).project(camera);
+    const visible=full?ndc.y>2*68/h-1&&ndc.y<1-2*44/h&&Math.abs(ndc.x)<1:
+      Math.abs(ndc.y)<1&&ndc.x<.02&&ndc.x>-1;
+    assert.ok(visible,"Obscured by instrument sheet "+expected+" "+ndc.x+","+ndc.y+" at "+w+"×"+h);
+    const pick=hit(ndc.x,ndc.y);
+    const m=controlAt(pick,panel,s,c);
+    assert.equal(m?.action??m?.input,expected,panel+" picked "+pick?.id+" instead of "+expected+" at "+pick?.point.toArray());
+  }
   controls++;
 }
 s.fitted=false;s.glass=true;s.aligned=false;s.locker=false;
@@ -225,5 +229,5 @@ for(let az=0;az<3;az++)for(let alt=0;alt<3;alt++){
   model.parts["mov-survey"].updateMatrixWorld();
   press("telescope",model.parts["mov-survey"].localToWorld(eye).toArray(),"sight");
 }
-console.log(controls,"controls operated on the 3D equipment.");
+console.log(controls,"interactions with the 3D equipment passed at each of three screen sizes.");
 console.log(total,"geometry checks across closed, beam and tow states. Both storm bolts stop and release the player.");

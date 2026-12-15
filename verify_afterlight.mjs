@@ -63,6 +63,31 @@ async function play(touch,seed){
     const [op,num]=action.split(":"),i=Number(num);
     const c=makeCase(seed);
     switch(op){
+      case "az+":await onBench("telescope",[1.772,1.331,-2.464]);break;
+      case "alt+":await onBench("telescope",[2.092,1.331,-2.49]);break;
+      case "sight":{
+        const s=await state();
+        const centre=new T.Vector3(1.922,1.536,-2.634);
+        const eye=new T.Vector3(1.959,1.496,-2.091).sub(centre);
+        const rotation=new T.Euler((1-s.alt)*.097,(1-s.az)*.163,0,"YXZ");
+        await onBench("telescope",eye.applyEuler(rotation).add(centre).toArray());break;
+      }
+      case "finding":{
+        const n=i===3?(await state()).finding:i;
+        if(n===null)return false;
+        await onBench("report",[1.697-n*.265,1.101,6.808]);
+        assert.equal((await state()).finding,i===3?null:i);break;
+      }
+      case "sector":{
+        const turns=(i-(await state()).sector+9)%9;
+        const clockwise=turns<=4;
+        for(let n=0;n<Math.min(turns,9-turns);n++)await onBench("signal",[1.432,1.023,clockwise?5.903:4.971]);
+        assert.equal((await state()).sector,i);break;
+      }
+      case "short":case "long":case "erase":case "arm":{
+        const i=["short","long","erase","arm"].indexOf(op);
+        await onBench("signal",[1.411,.96,5.437+(i-1.5)*.148]);break;
+      }
       case "scan":await onBench("rack",[-.296+i*.065,.972,-.719]);assert.equal((await state()).scans.at(-1),i);break;
       case "add":{
         const before=(await state()).mix[i];
@@ -282,10 +307,12 @@ async function play(touch,seed){
       await walk(.023,5.388);
       await inspect(1.49,1.723,5.435,"Set the pilot light");
       await btn("sector:"+c.sector);
+      await btn("short");await btn("erase");assert.equal((await state()).answer,"");
       for(const n of reply(c))await btn(n==="1"?"long":"short");
+      await shot("relay");
       await btn("arm");await panel("Send the beam?");await btn("send:beam");
     }
-    await panel("Three accounted for");await close();
+    await panel("Three accounted for");await shot("transmitted");await close();
     await walk(0,8.53);await tick(205);await shot("outside");
     if((await state()).card){
       await inspect(1.127,1.521,9.758,"Private lamp");
