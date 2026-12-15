@@ -1,4 +1,5 @@
 import {hasInspection} from "./physical.js";
+import {bearingTo,floorPlan} from "./plan.js";
 import {canSpeak,printPlate,movePlate,registered} from "./plate.js";
 import {photograph,lantern,confirmation} from "./home.js";
 import {collection} from "./replay.js";
@@ -29,7 +30,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(dialog.open&&!mode.hidden)mode.focus({preventScroll:true});
     invalidate();
   }
-  let current="",drawer=0,prior="",page="Record",topic="";
+  let current="",drawer=0,prior="",page="Record",topic="",station=0;
   const info=(msg,bad=false)=>{
     $("feedback").textContent=msg;
     $("feedback").classList.toggle("bad",bad);
@@ -94,7 +95,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     if(!s.signal&&s.proof<0)list.push("film");
     if(!s.signal&&!s.played&&(s.seen.includes("keepsake")||s.scans.length||s.seen.includes("tape")))list.push("locker");
     if(!list.includes(topic))topic=main;
-    const tabs=`<div class="tabs">${["Record","Evidence","Notes","Hints"].map(t=>button("tab:"+t,t,"",`aria-pressed="${page===t}"`)).join("")}</div>`;
+    const tabs=`<div class="tabs">${["Record","Plan","Evidence","Notes","Hints"].map(t=>button("tab:"+t,t,"",`aria-pressed="${page===t}"`)).join("")}</div>`;
     let body="";
     if(page==="Record"){
       const goals=[
@@ -110,6 +111,8 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       <p class="line">${s.signal?"Follow the floor lines to the gallery. Pull the ring on the outside rail.":s.finding!==null?"Report ready · "+causes[s.finding]:"Optional · Find the missing control film and file a report by wire before you signal."}</p>
       ${s.signal&&!s.privateLine?"<p>Optional · Answer Nell with the small lamp on the rail. Look behind the locker photograph for the other half of the glass.</p>":""}
       <aside>Carrying · ${pack(s)||"Field book"}</aside>`;
+    }else if(page==="Plan"){
+      body=floorPlan(s,station);
     }else if(page==="Evidence"){
       const entries=[];
       if(s.privateLine)entries.push(["Private lamp",lantern(c,s)]);
@@ -253,6 +256,11 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     }
     if(op==="return"){const last=prior;prior="";return open(last)}
     if(op==="tab"){page=arg;return journal()}
+    if(op==="face"){
+      const {name,yaw,pitch}=bearingTo(s,station);
+      Object.assign(s.position,{yaw,pitch});
+      close();return toast(name,2600);
+    }
     if(op==="topic"){topic=arg;return journal()}
     if(op==="hint"){s.hints[topic]=(s.hints[topic]||0)+1;return journal()}
     if(op==="detail"){
@@ -417,6 +425,10 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     invalidate();
   });
   $("body").addEventListener("change",e=>{
+    if(e.target.id==="bearing"){
+      station=Number(e.target.value);
+      journal();$("bearing").focus({preventScroll:true});return;
+    }
     if(!["focus","dial","shift"].includes(e.target.id))return;
     const id=e.target.id;
     open(current);$(id)?.focus({preventScroll:true});save();

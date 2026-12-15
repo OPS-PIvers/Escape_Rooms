@@ -10,6 +10,17 @@ import {persistence} from "./storage.js";
 
 const $=id=>document.getElementById(id);
 const canvas=$("room"), start=$("start");
+function guide(show){
+  $("guideText").hidden=!show;
+  $("guide").setAttribute("aria-expanded",String(show));
+  if(show)$("guideText").scrollIntoView({block:"nearest"});
+  else $("guide").focus({preventScroll:true});
+}
+$("guide").onclick=()=>guide($("guideText").hidden);
+$("guideClose").onclick=()=>guide(false);
+$("cover").addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("guideText").hidden)guide(false);
+});
 const coarse=matchMedia("(pointer:coarse),(hover:none)").matches;
 const logKey=key+"-watch-log";
 const store=persistence(window);

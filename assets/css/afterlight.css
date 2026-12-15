@@ -26,6 +26,14 @@ h1{font:normal clamp(4rem,8.2vw,9rem)/1.05 Letter,Georgia,serif;letter-spacing:-
 #cover p{font:normal clamp(1.3rem,1.8vw,1.72rem)/1.32 Letter,Georgia,serif;max-width:430px}
 #cover .small{margin:17px 0 29px;color:#c4d6d5;font:1rem/1.55 system-ui,sans-serif;max-width:400px}
 #cover button{padding:.83rem 1.52rem;margin:0 .6rem .65rem 0;font-size:1rem}
+#cover #guide{background:#0c2023d9}
+#cover #guide:is(:hover,[aria-expanded=true]){color:var(--foam);border-color:var(--foam)}
+#guideText{max-width:448px;background:#071919ee;border:1px solid var(--edge);border-radius:8px;margin:5px 0;padding:20px}
+#cover #guideText p{font:.95rem/1.5 system-ui,sans-serif;margin:10px 0;color:#d4dedb}
+#guideText strong{color:var(--gold)}
+#cover #guideClose{padding:.55rem 1rem;margin:4px 0 0}
+@media(pointer:fine) and (hover:hover){.touchGuide{display:none}}
+@media(pointer:coarse) and (hover:none){.keyGuide{display:none}}
 #storage{max-width:395px;color:var(--gold);font-size:.87rem}
 #cover a{display:inline-block;margin-top:clamp(20px,6vh,80px);font-size:.85rem}
 #hud{pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#02091038)}
@@ -105,6 +113,16 @@ textarea{width:100%;padding:12px;background:#f7efd9;color:#162f38;resize:vertica
 .flash{font:bold 1.35rem var(--mono);letter-spacing:.08em;text-align:center}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tabs button{flex:auto;padding:5px 9px;font-size:.85rem}
+.plan{display:block;width:100%;margin-top:14px;border:5px solid #eee7cf;background:linear-gradient(135deg,#fff6da,#e4dbc0);font:bold 16px var(--mono);text-anchor:middle;border-radius:3px}
+#body .plan-here{color:var(--gold);margin:3px 0 0}
+.pointing{display:flex;gap:9px;margin:-7px 0 0}
+.pointing+.quiet{margin:0}
+.pointing select{flex:1;min-width:0;background:#13272a;border:1px solid var(--edge);border-radius:5px;color:white;font:inherit;padding:6px}
+@media(max-width:425px){
+  #cover #start,#cover #guide,#cover #fresh{padding:.78rem .84rem;margin-right:.2rem;font-size:.92rem}
+  .tabs{gap:3px}
+  .tabs button{font-size:.79rem;padding-inline:5px}
+}
 .bearing{font:1rem/1.48 var(--mono)}
 #body details{border-top:1px solid var(--edge);padding-top:10px}
 summary{cursor:pointer;color:var(--foam)}

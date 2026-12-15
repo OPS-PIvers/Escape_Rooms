@@ -22,6 +22,10 @@ try{
   const close=()=>p.keyboard.press("Escape");
   const begin=()=>p.locator("#start").tap();
   await p.goto(url);
+  await p.locator("#guide").tap();
+  assert.ok(await p.locator("#guideText").isVisible());
+  await p.locator("#guideClose").tap();
+  assert.equal(await p.locator("#guideText").isVisible(),false);
   await begin();
   const initial=await state();
   assert.equal(initial.reduced,false);
@@ -37,6 +41,19 @@ try{
   assert.equal(await mode.getAttribute("aria-expanded"),"true");
   await close();
   assert.equal(await p.evaluate(()=>document.activeElement.id),"room");
+  await p.keyboard.press("j");
+  await btn("tab:Plan");
+  assert.ok(await p.locator(".plan").isVisible());
+  await p.locator("#bearing").selectOption({label:"Radio"});
+  await btn("face");
+  const oriented=await state();
+  assert.equal(oriented.position.x,initial.position.x);
+  assert.equal(oriented.position.z,initial.position.z);
+  assert.ok(oriented.position.yaw<-.9);
+  await p.keyboard.press("j");
+  await btn("tab:Plan");
+  await p.locator("#bearing").selectOption({label:"Island bench"});
+  await btn("face");
   await p.locator('nav [data-act="pause"]').tap();
   await p.locator("#detail summary").tap();
   for(const detail of ["full","auto","quick"]){

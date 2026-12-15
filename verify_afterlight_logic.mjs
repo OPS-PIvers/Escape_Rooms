@@ -183,3 +183,18 @@ const noCard=newWatch(2);
 for(const key of Object.keys(initialPlate))delete noCard[key];
 assert.deepEqual(restore(JSON.stringify(noCard)),newWatch(2));
 console.log("96 private plates × eight orientations • six words • one legible registration each.");
+
+import {stationCount,bearingTo,floorPlan} from "./assets/js/afterlight/plan.js";
+for(const z of [-2.23,2.45,3.49,3.55,6.5,7.5,7.61,9.47]){
+  const s=newWatch(10);
+  Object.assign(s.position,{x:-.113,z,yaw:-14*Math.PI});
+  const before=structuredClone(s);
+  for(let i=0;i<stationCount;i++){
+    const route=bearingTo(s,i);
+    assert.ok(Number.isFinite(route.yaw)&&Number.isFinite(route.pitch));
+    assert.ok(!/NaN|undefined/.test(floorPlan(s,i)));
+    if(z<3.51&&i>=8)assert.ok(route.blocked);
+  }
+  assert.deepEqual(s,before);
+}
+console.log("Floor plan bearings across all three rooms and both doorways passed.");
