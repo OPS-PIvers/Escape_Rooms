@@ -4,14 +4,23 @@ import {move,clamp} from "./walk.js";
 import {sound} from "./audio.js";
 import {panels} from "./panels.js";
 import {names} from "./story.js";
+import {findLesson,lessonKey,newQuiz} from "../archiveQuiz.js";
+import {FINAL,esc} from "./lesson.js";
 
 const $=id=>document.getElementById(id);
 const canvas=$("room"), start=$("start");
 const coarse=matchMedia("(pointer:coarse),(hover:none)").matches;
+// A teacher's lesson (a downloaded file or a builder link) pins check cards
+// to the instruments. Lessons keep their own save, apart from a home game.
+const lesson=findLesson(window);
+const store=lesson?lessonKey(lesson,"afterlight-lesson-"):key;
 let old=null,storage=true;
-try{old=restore(localStorage.getItem(key))}catch{storage=false}
+try{old=restore(localStorage.getItem(store))}catch{storage=false}
 const s=old||newWatch();
 if(!old)s.reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The lesson's minutes are how long Moth can last before the harbour gives up.
+if(lesson&&!s.quiz){s.quiz=newQuiz(s.seed,lesson,FINAL);s.limit=lesson.minutes*60}
+if(!lesson){delete s.quiz;delete s.limit}
 const c=makeCase(s.seed,s.edition);
 let active=false,changingWatch=false,toastId=0,zoom=false;
 function toast(msg,duration=3700){
@@ -20,14 +29,14 @@ function toast(msg,duration=3700){
 }
 function save(){
   if(!active||changingWatch||!storage)return;
-  try{localStorage.setItem(key,JSON.stringify(s))}
+  try{localStorage.setItem(store,JSON.stringify(s))}
   catch{storage=false;toast("Browser storage full. This watch will only last in this tab.",7000)}
 }
 function restart(){
   changingWatch=true;
   const next=newWatch();
   next.muted=s.muted;next.reduced=s.reduced;
-  try{localStorage.setItem(key,JSON.stringify(next))}catch{}
+  try{localStorage.setItem(store,JSON.stringify(next))}catch{}
   location.reload();
 }
 const audio=sound(s);
@@ -39,7 +48,7 @@ function game(w){
   const keys=new Set();
   let drag=null,pad=null,dx=0,dz=0,eye=s.crouch?1.02:1.658;
   let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0,viewKey="";
-  const controls=panels({s,c,save,audio,release,toast,invalidate:w.invalidate,restart,focus:point=>{spot=point}});
+  const controls=panels({s,c,lesson,save,audio,release,toast,invalidate:w.invalidate,quality:w.quality,restart,focus:point=>{spot=point}});
   function release(){
     keys.clear();dx=dz=0;drag=pad=null;
     $("pad").firstElementChild.style.transform="";
@@ -78,7 +87,19 @@ function game(w){
     audio.play("click");
     controls.open(h.id);w.invalidate();save();
   }
+  // In a lesson the HUD counts down to the reef instead of showing the hour.
+  let shown="";
+  function clock(){
+    const left=s.limit&&!s.signal?Math.max(0,Math.ceil((s.limit-s.elapsed)/60)):null;
+    const text=left===null?watchTime(s):left+" min";
+    if(text===shown)return;
+    shown=text;
+    $("watch").querySelector("span").textContent=left===null?"Watch":"Reef in";
+    document.querySelector("time").textContent=text;
+    $("watch").classList.toggle("urgent",left!==null&&left<=5);
+  }
   function hud(){
+    clock();
     $("hud").hidden=!active||s.ended;
     for(const [id,value] of [["torch",s.torch],["crouch",s.crouch],["mute",s.muted],["zoom",zoom]]){
       document.querySelector(`[data-act="${id}"]`).setAttribute("aria-pressed",String(value));
@@ -237,15 +258,19 @@ function game(w){
       const minute=watchMinutes(s);
       if(minutes!==minute){
         minutes=minute;
-        document.querySelector("time").textContent=watchTime(s);
+        clock();
         w.invalidate();
       }
+      if(s.limit)clock();
+      if(s.limit&&!s.signal&&s.elapsed>=s.limit){controls.timeout();hud()}
       if(now>lastSave+1800){save();lastSave=now}
     }
     if(moving||changing||Math.abs(goal-eye)>.002)still=now+135;
     if(wasMoving&&!moving){save();w.invalidate()}
     wasMoving=moving;
-    if(!low&&elapsed>.068&&elapsed<.39&&moving){if(++slow>6)low=true}
+    // Judge the GPU only from frames drawn while walking: a dialog, a hidden
+    // tab or a first shader compile would otherwise cost a fast machine detail.
+    if(!low&&elapsed>.068&&elapsed<.39&&moving&&++slow>6){slow=0;w.degrade()}
     const fast=low&&now<still;
     const refresh=smooth&&!paused&&!low&&now-lastDraw>32;
     if(!moving&&!changing&&!w.needsDraw()&&!refresh&&!fast&&Math.abs(goal-eye)<.002)return;
@@ -267,6 +292,12 @@ function game(w){
   start.textContent=s.ended?"Read the ending":old?"Resume watch":"Enter the laboratory";
   $("fresh").hidden=!old||s.ended;
   if(!storage)$("storage").textContent="Browser storage unavailable. This watch lasts in this tab.";
+  if(lesson){
+    const note=document.createElement("p");
+    note.className="lesson-note";
+    note.innerHTML=`<b>${esc(lesson.title||"Your teacher’s lesson")}</b><br>${lesson.questions.length} questions · ${lesson.mode==="quick"?"Quick":"Layered"} · ${lesson.minutes} minutes before Moth reaches the reef`;
+    start.before(note);
+  }
 }
 canvas.addEventListener("webglcontextlost",e=>{
   e.preventDefault();save();active=false;$("hud").hidden=true;$("cover").hidden=false;

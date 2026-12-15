@@ -8,7 +8,9 @@ Carra Sound, November 1978. Three people are adrift, including your estranged si
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-Enter [Afterlight](http://127.0.0.1:3000/science_lab.html) in a recent WebGL 2 browser with gzip decompression streams. Start with the clipboard beneath the red lamp. [Classic Science Lab](http://127.0.0.1:3000/classic_lab.html) remains available to the mission builder.
+Enter [Afterlight](http://127.0.0.1:3000/science_lab.html) in a recent WebGL 2 browser with gzip decompression streams. Start with the clipboard beneath the red lamp. [Classic Science Lab](http://127.0.0.1:3000/classic_lab.html) and its classic builder remain available.
+
+Teachers can add their own questions in [the builder](http://127.0.0.1:3000/builder.html?room=science_lab.html), in the same lesson format as Night Shift and The Last Lesson. Station check cards go on six instruments (immersion bath, microscope, reference drawers, receiver, pilot chart and optical interlock), on about half the ordinary things and on the final transmission, where any missed card must be put right. Layered mode asks the card before the instrument can be used. Quick mode lets the right answer do the instrument’s work. The lesson’s minutes are how long Moth has before the reef, and a wrong answer brings it closer. If time runs out the harbour sends the launch on its own. The builder downloads one offline file of about 13 MB (`archivePack.js::packAfterlight`).
 
 Walk with WASD or the arrow keys. Drag to look, use M for mouse look, or turn with left and right and tilt with Page Up and Page Down. Click a nearby object or aim and press E or Space. Shift hurries, C crouches, Z zooms, F toggles the torch, and Home levels the view. On a phone, move with the left pad, swipe to look and tap an object or the ◎ button.
 
@@ -16,12 +18,13 @@ J opens your field book, with notes, copies of evidence and three tiers of optio
 
 ### Tests and offline build
 
-Run the first two checks with Node 22.7 or later. The browser walks need Playwright, Chromium and the server above. Set CHROMIUM_PATH to use your own browser executable. AFTERLIGHT_TEST=desktop or AFTERLIGHT_TEST=touch selects one walk. AFTERLIGHT_SHOTS sets a directory for screenshots. AFTERLIGHT_ROUTE selects master, witness, tow or berth for a single walk. AFTERLIGHT_SEED fixes the case number.
+Run the first two checks with Node 22.7 or later. The browser walks need Playwright, Chromium and the server above. Set CHROMIUM_PATH to use your own browser executable. AFTERLIGHT_TEST=desktop, touch or lesson selects one walk (lesson plays the desktop route with a Layered teacher lesson). Pause also has a Smooth / Sharp picture choice for slower computers. AFTERLIGHT_SHOTS sets a directory for screenshots. AFTERLIGHT_ROUTE selects master, witness, tow or berth for a single walk. AFTERLIGHT_SEED fixes the case number.
 
 ```sh
 node verify_afterlight_logic.mjs
 node verify_afterlight_mesh.mjs
 node verify_afterlight.mjs
+node verify_afterlight_builder.cjs http://127.0.0.1:3000/
 # With esbuild on PATH, make a single offline file
 node tools/pack_afterlight.mjs ../Afterlight.html
 ```

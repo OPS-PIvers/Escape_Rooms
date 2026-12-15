@@ -128,13 +128,19 @@ export async function world(canvas,c,onProgress) {
     if(id==="borosilicate")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
     return {id,distance:h.distance,point:h.point};
   }
+  // Smooth: a GPU that can't keep up while walking loses resolution a step
+  // at a time for the rest of the visit, down to a soft but detailed floor.
+  // Sharp keeps full resolution on any device. The choice is kept per device.
+  const fullBudget=3150000,floorBudget=450000;
+  let budget=fullBudget,mode="smooth";
+  try{if(localStorage.getItem("afterlight-quality")==="sharp")mode="sharp"}catch{}
   let small=null,dirty=true;
   function scale(next){
     if(next===small)return;
     small=next;
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const budget=next?(software?104000:640000):(software?1000000:3150000);
-    renderer.setDrawingBufferSize(w,h,Math.min(Math.max(devicePixelRatio,software?1:1.4),2,Math.sqrt(budget/(w*h))));
+    const pixels=next?(software?104000:640000):(software?1000000:budget);
+    renderer.setDrawingBufferSize(w,h,Math.min(Math.max(devicePixelRatio,software||budget<fullBudget?1:1.4),2,Math.sqrt(pixels/(w*h))));
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
     set.preview(next);
@@ -150,6 +156,19 @@ export async function world(canvas,c,onProgress) {
     renderer.render(scene,camera);
     dirty=false;
   }
-  return { ...set, ...device, marine, camera, scene, draw, renderer, rain, hit, software,
+  // Called after a run of slow frames while walking.
+  function degrade(){
+    if(software||mode!=="smooth"||budget<=floorBudget)return false;
+    budget=Math.max(floorBudget,budget*.66);small=null;dirty=true;
+    return true;
+  }
+  function quality(next){
+    if(next&&next!==mode){
+      mode=next;budget=fullBudget;small=null;dirty=true;
+      try{localStorage.setItem("afterlight-quality",mode)}catch{}
+    }
+    return mode;
+  }
+  return { ...set, ...device, marine, camera, scene, draw, renderer, rain, hit, software, degrade, quality,
     needsDraw:()=>dirty, invalidate:()=>{dirty=true} };
 }

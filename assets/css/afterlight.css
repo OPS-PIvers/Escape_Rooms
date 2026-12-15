@@ -166,3 +166,21 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .survey .plot:hover,.survey .plot:focus-visible{box-shadow:inset 0 0 0 3px #a34b27;outline:none;background:#edbc562c}
 .plot-note{color:#8a3924;font-weight:bold}
 .negative{margin:12px auto;max-width:415px}
+
+/* Teacher lessons: station check cards */
+.lesson-note{margin:-8px 0 18px;padding:10px 14px;border-left:3px solid var(--gold);background:#0b1d21b8;font:.92rem/1.5 system-ui,sans-serif;max-width:400px}
+.check .check-q{font:1.12rem/1.42 Letter,Georgia,serif;margin:.3em 0 .6em}
+.check .check-wait{font-style:italic;opacity:.75}
+.check-a{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.check-a li{display:flex;gap:11px;align-items:baseline}
+.check-a b{flex:none;display:inline-grid;place-items:center;width:1.7em;height:1.7em;border:2px solid currentColor;border-radius:50%;font:bold .92rem var(--mono)}
+.check-a li.struck span{text-decoration:line-through;opacity:.45}
+.check-a li.struck b{opacity:.35}
+.dial{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:6px 0 12px}
+.dial button{padding:.6rem 0;font:bold 1.05rem var(--mono)}
+@media(max-width:520px){.dial{grid-template-columns:repeat(5,1fr)}}
+#watch.urgent{color:#ffb38a;border-color:#ff8a5a}
+.lesson-report{margin-top:16px}
+.lesson-report ol{padding-left:1.2em;display:grid;gap:8px}
+.lesson-report li span{display:block;font-size:.86rem;opacity:.75}
+.paper .wire{font:bold .9rem/1.55 var(--mono);letter-spacing:.02em}

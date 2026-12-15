@@ -99,3 +99,34 @@ const resumed=restore(JSON.stringify(earlier));
 assert.equal(resumed.proof,1);
 assert.ok(validEvidence(makeCase(resumed.seed,resumed.edition),resumed.proof));
 console.log("Control exposures, secondary damage and earlier developed films passed.");
+
+// Teacher lessons. Quick mode's right answers must leave every instrument in
+// the state its own puzzle would, and cards land on about half of the
+// ordinary things in each watch.
+{
+  const {LOCKS,solve,ready,screened}=await import("./assets/js/afterlight/lesson.js");
+  let pinned=0,checked=0;
+  for(let seed=0;seed<512;seed++){
+    const c=makeCase(seed),s=newWatch(seed);
+    for(const lock of LOCKS){
+      if(lock==="chart")s.caller=seed%2;
+      assert.ok(ready(lock,s),lock+" ready in order");
+      solve(lock,s,c);
+    }
+    assert.deepEqual(offsets(s.mix),c.target);
+    assert.ok(s.matched&&s.read&&s.glass&&s.aligned);
+    assert.equal(s.focus,c.focus);
+    assert.equal(s.drawer,c.batch);
+    assert.equal(s.dial,c.freq);
+    assert.equal(s.plot,c.row*3+c.col);
+    assert.ok(trace(c.board,s.mirrors).ok);
+    assert.deepEqual(restore(JSON.stringify(s)),s);
+    for(const k of ["clock","wash","tide","schedule","service","index","telescope","lockers","rack","notice"]){checked++;if(screened(k,seed))pinned++}
+    for(const k of ["door","exit","bell","signal","report","mov-tray","basket"])assert.equal(screened(k,seed),false);
+  }
+  assert.ok(pinned/checked>.45&&pinned/checked<.65,"about half pinned: "+pinned/checked);
+  // Saves from before the radio log still load.
+  const older=newWatch(7);delete older.beats;
+  assert.deepEqual(restore(JSON.stringify(older)).beats,[]);
+  console.log("Quick-mode answers, check card placement and radio log saves passed.");
+}

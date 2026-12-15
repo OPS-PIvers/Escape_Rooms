@@ -73,9 +73,36 @@ export function epilogue(c,s){
   const detail=id===6||id===8?["All seven lenses go back to the works. You sign the recall together.","Nell testifies about the inverted mount. You testify about the pressure to sail. Her ticket is suspended for a month, then restored.","The trial circuit is sealed for the inquiry. Two keepers are reinstated."][c.cause]:s.attach?"The master is heard at the inquiry.":"";
   const secret=s.seen.includes("keepsake")?"You can still do the sums. I’ll stand up front and point.":"I’ve left a key under the blue pot.";
   const voice=s.statement?(s.caller===0?"Nell":"Iona")+" comes in person to sign the transcript.":"";
-  return [title,`<p>${story}</p>`+([wire,detail,voice].filter(Boolean).length?`<p>${wire} ${detail} ${voice}</p>`:"")+
+  const threat=!s.beats?.includes("vale")||s.signal==="bell"&&s.finding===null?"":s.finding===null?"Vale’s wire is still folded in your coat pocket. You don’t throw it away.":s.finding===c.cause?"Vale’s wire is read into the record beside your finding.":"Vale’s wire is never mentioned again.";
+  const late=s.timeout?"The harbour launch went out without your signal. It reached them with minutes to spare.":"";
+  return [title,(late?`<p>${late}</p>`:"")+`<p>${story}</p>`+([wire,detail,voice,threat].filter(Boolean).length?`<p>${[wire,detail,voice,threat].filter(Boolean).join(" ")}</p>`:"")+
     paper("Postmarked Stornoway • 24 November",`<p class="hand">Kit,<br>${letter} ${secret}<br>— Nell</p>`)+
     (s.seen.includes("tape")?"<aside>The two keepers request a copy of your original recorded objection. You make them one each.</aside>":"")+
     `<div class="line micro">Ending ${id+1} of ${endings.length} · ${s.signal==="bell"?"Recall":"Pilot beam"}</div>
     <aside>${s.finding===null?"No report":causes[s.finding]} · ${s.caller===0?"Moth":"Tower"} line · ${Math.floor(s.elapsed/60)} min on watch · ${Object.values(s.hints).reduce((n,v)=>v+n,0)} hints</aside>`];
+}
+
+// Radio and wire traffic that arrives while you work. Each beat fires once,
+// when you put an instrument away after its condition first holds, and is
+// kept in the field book. Nell is aboard Moth with the two keepers being
+// taken off, Angus and young Ewan. Iona is the third keeper, ashore in the tower.
+export const beats=[
+  {id:"lamp",when:s=>s.caller!==null&&s.aligned,from:s=>s.caller===0?"Moth":"Tower",
+    say:s=>s.caller===0?
+      "“Kit, it’s me again. Angus is on the pump. Ewan’s holding the lamp up so you can find us. He’s seventeen, Kit. He’s never been out in weather.”":
+      "“Station, tower. Your pilot’s still sweeping the wrong arc. I can see Moth’s stern light every pass. Angus is on the pump and young Ewan’s being sick over the side, poor lamb.”"},
+  {id:"vale",when:s=>s.developed,from:()=>"Harbour wire",
+    say:()=>"HARBOUR OFFICE 18:04 · DIRECTOR VALE TO CARRA · LIGHT FAILED IN WEATHER STOP NO FURTHER REPORT REQUIRED STOP ANY STATEMENT FROM THE STATION COMES THROUGH ME STOP THINK OF YOUR SISTER’S TICKET STOP"},
+  {id:"window",when:s=>s.caller!==null&&s.sighted,from:s=>s.caller===0?"Moth":"Tower",
+    say:s=>s.caller===0?
+      "“Was that you at the window just now? Something flashed up there. You always did stand too close to the glass.”":
+      "“You’ve got them in the big scope? Then you can see what I see. Nell keeps looking up at your window between waves.”"},
+  {id:"film",when:s=>s.caller===0&&s.developed&&s.beats.includes("vale"),from:()=>"Moth",
+    say:()=>"“You’ve printed the film. I can hear it in how quiet you’ve gone. Whatever’s on it, Kit, write it down true. Even if it’s me.”"},
+];
+export const toasts={lamp:"The receiver crackles. A voice from the Sound.",vale:"The wire machine in Projection chatters out a message.",window:"The receiver crackles again.",film:"Nell is back on the speaker."};
+export function radioLog(s){
+  return beats.filter(b=>s.beats.includes(b.id)).map(b=>b.id==="vale"?
+    paper("Teleprinter · "+b.from(s),`<p class="wire">${b.say(s)}</p>`):
+    `<div class="micro">${b.from(s)}</div>`+quote(b.say(s))).join("");
 }
