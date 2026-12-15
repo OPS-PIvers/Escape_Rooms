@@ -3,9 +3,13 @@ import {registered} from "./plate.js";
 // corner was picked. The eye and instrument are still in the actual room.
 // Entry format: eye, centre, least visible width and height, all in metres.
 import {clamp} from "./walk.js";
-import {spectrum} from "./case.js";
+import {spectrum,sectorName,causes,landmarks,marks,rhythm} from "./case.js";
 
 const views={
+  signal:[.26,1.52,5.437,1.52,1.424,5.437,1.54,1.64],
+  report:[1.432,1.67,5.826,1.432,1.222,6.847,1.234,1.19],
+  bell:[-1.431,1.537,5.72,-1.432,1.427,6.971,.941,1.637],
+  telescope:[2.038,1.344,-1.239,1.943,1.449,-2.512,.949,1.15],
   home:[1.114,1.579,8.853,1.127,1.472,9.802,.807,.939],
   optics:[1.94,1.702,.387,3.19,1.415,.379,1.59,1.23],
   chart:[-2.2,1.676,1.77,-3.6,1.709,1.77,1.32,1.17],
@@ -24,6 +28,8 @@ const views={
   tape:[-2.514,1.51,-1.251,-3.28,1.204,-1.126,.965,.843],
   cloth:[.756,1.026,1.079,1.151,.537,-.053,.56,.78],
 };
+views.beamCheck=views.signal;
+views.bellCheck=views.bell;
 
 function drawerView(i){
   const y=1.466-Math.floor(i/3)*.33,z=-1.509+(i%3-1)*.443;
@@ -53,6 +59,9 @@ export function inspectView(camera,k,spot,s,w,h,full=false){
 }
 
 const guidance={
+  signal:s=>s.sighted&&s.caller!==null?"Set the sector with K − or K + and key the return flashes":"",
+  report:s=>!s.signal&&s.proof>=0&&s.seen.includes("service")?"Turn a selector to draft a finding. Turn it again to withdraw.":"",
+  telescope:s=>s.signal?"":"Left sets north, right sets west. Touch the eyepiece to log.",
   home:(s,c)=>s.mounted&&!registered(c.privatePlate,s)?"Turn the brass wheel or press the ivory key":"",
   optics:s=>s.aligned?"":s.fitted?"Turn a mirror or one of the five brass dials":s.glass?"Fit the lens in the round brass socket":"",
   rack:()=>"Press a filter button on the rack",
@@ -70,6 +79,30 @@ const dial=(input,tip,value)=>({input,tip,value});
 export function controlAt(hit,k,s,c){
   if(!hit)return null;
   const {id,point:{x,y,z}}=hit;
+  if(k==="signal"&&id==="signal"&&!s.signal&&s.caller!==null&&s.sighted&&x<1.508){
+    const dz=z-5.437;
+    if(Math.abs(y-1.023)<.11&&Math.abs(Math.abs(dz)-.466)<.117){
+      const next=(s.sector+(dz<0?8:1))%9;
+      return control("sector:"+next,"Select "+sectorName(next));
+    }
+    if(Math.abs(y-.96)<.065&&Math.abs(dz)<.296){
+      const i=Math.floor((dz+.296)/.148);
+      return control(["short","long","erase","arm"][i],["Short flash","Long flash","Undo last flash","Check the sector and reply"][i]);
+    }
+  }
+  if(k==="report"&&id==="report"&&!s.signal&&s.proof>=0&&s.seen.includes("service")&&Math.abs(y-1.101)<.095){
+    const i=Math.round((1.697-x)/.265);
+    if(i>=0&&i<3&&Math.abs(1.697-x-.265*i)<.093){
+      return s.finding===i?control("finding:3","Withhold report"):control("finding:"+i,"Draft · "+causes[i]);
+    }
+  }
+  if(k==="telescope"&&id==="telescope"&&!s.signal){
+    if(Math.abs(y-1.331)<.076&&z< -2.34){
+      if(Math.abs(x-1.772)<.079)return control("az+","Next north landmark");
+      if(Math.abs(x-2.092)<.079)return control("alt+","Next west rock");
+    }
+    if(s.caller!==null&&!s.sighted&&z> -2.225&&y>1.371)return control("sight","Log mast flashes");
+  }
   if(k==="optics"&&(id==="optics"||id.startsWith("mirror"))&&!s.aligned){
     if(!s.fitted)return s.glass&&Math.hypot(z+.201,y-1.385)<.118?control("fit","Fit reference lens"):null;
     let i=c.board.posts.findIndex(n=>Math.hypot(y-(1.724-Math.floor(n/5)*.16),z-(.379+(n%5-2)*.16))<.079);
@@ -150,6 +183,10 @@ export function directControls({s,c,hit,inspect,controls}){
       if(id==="bath"&&!s.matched)help+=" · A "+s.mix[0]+"  B "+s.mix[1]+"  C "+s.mix[2];
       if(id==="scope"&&s.matched)help+=" · "+s.focus;
       if(id==="radio"&&s.caller===null)help+=" · "+s.dial;
+      if(id==="signal"&&help)help=sectorName(s.sector)+" · "+(rhythm(s.answer)||"No flashes")+" · "+help;
+      if(id==="report"&&help)help=(causes[s.finding]||"No draft")+" · "+help;
+      if(id==="telescope"&&!s.signal)help=landmarks[s.az]+" · "+marks[s.alt]+" · "+
+        (s.az===c.col&&s.alt===c.row?"Moth in sight":"Open water")+" · "+help;
     }
     if(tip.textContent!==help)tip.textContent=help;
     tip.classList.toggle("ready",!!next);

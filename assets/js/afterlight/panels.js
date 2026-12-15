@@ -166,15 +166,15 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
   }
   function confirm(kind){
     const beam=kind==="beam";
-    show("confirm",beam?"Send the beam?":"Call the tow?",
+    show(beam?"beamCheck":"bellCheck",beam?"Send the beam?":"Call the tow?",
       (beam?`<p>Reply accepted. A beam to ${sectorName(s.sector)} will guide Moth and the two keepers through the reef.</p>`:s.secured?`<p>The launch has a berth at ${sectorName(s.mooring)}. It can take all three aboard and leave Moth under shelter. The pilot light will shut down.</p>`:"<p>The launch can take all three people aboard, but the boat will have to be abandoned. The pilot light will shut down.</p>")+
       `<p>${s.finding===null?"No report will go out. To file one, use the negative reader and the public wire first.":"You will file <b>"+causes[s.finding]+"</b> under your name."} ${s.attach?"The uncut tape will become public.":""} ${s.statement?"The recorded witness statement will be filed.":""}</p>
       <p class="quiet">This discharges the relay, releases the gallery door and commits both decisions.</p>
       ${primary("send:"+kind,beam?"Transmit light & release door":"Ring bell & release door")}`,
-      "Final transmission",button("close","Keep investigating"),false);
+      "Final transmission",button("close","Keep investigating"));
   }
   function sent(){
-    show("sent","Three accounted for",
+    show(s.signal==="beam"?"beamCheck":"bellCheck","Three accounted for",
       quote(s.signal==="bell"?s.secured?"“Launch to Carra. Three aboard. Moth is fast to the buoy. Give your sister my regards.”":"“Launch to Carra. Three aboard. We’re cutting the line. Sorry about the boat, Kit.”":"“Moth here. I see your light. We’ve cleared the teeth. Kit, you can go outside now.”")+
       "<p>Follow the yellow lines through the far door of Projection. Pull the brass ring on the outer rail to take the watch.</p><aside>Before you pull, the small lamp on the left can carry one private message to Nell.</aside>","Harbour  /  Acknowledgement",closeButton);
   }

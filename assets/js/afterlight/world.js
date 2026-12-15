@@ -165,6 +165,10 @@ export function targeting(camera,set,device){
     if(id==="mov-home-wheel"||id==="mov-blades")id="home";
     else if(id==="mov-switch")id="tasklight";
     else if(id==="mov-tune")id="radio";
+    else if(id==="mov-clapper")id="bell";
+    else if(id==="mov-survey"||id.startsWith("mov-sight"))id="telescope";
+    else if(id.startsWith("mov-pulse")||id.startsWith("mov-sector"))id="signal";
+    else if(id.startsWith("mov-wire"))id="report";
     else if(id.startsWith("mov-pass"))id="rack";
     else if(id.startsWith("mov-key"))id="viewer";
     else if(id.startsWith("mov-dial"))id="optics";

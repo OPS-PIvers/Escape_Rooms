@@ -206,5 +206,24 @@ press("home",[1.208,1.238,9.727],"turnPlate");
 press("home",[1.014,1.234,9.732],"flipPlate");
 assert.equal(target([0,1.658,8.53],[1.127,1.521,9.758]),"home");
 assert.equal(target([0,1.658,8.53],[0,1.079,9.87]),"basket");
+s.signal=null;s.sighted=true;s.caller=1;s.sector=0;s.finding=null;
+s.proof=1;s.seen.push("service");gear.animate(s,10);
+press("signal",[1.432,1.023,4.971],"sector:8");
+press("signal",[1.432,1.023,5.903],"sector:1");
+["short","long","erase","arm"].forEach((action,i)=>press("signal",[1.411,.96,5.437+(i-1.5)*.148],action));
+for(let i=0;i<3;i++){
+  press("report",[1.697-i*.265,1.101,6.808],"finding:"+i);
+  s.finding=i;
+  press("report",[1.697-i*.265,1.101,6.808],"finding:3");
+}
+s.sighted=false;
+for(let az=0;az<3;az++)for(let alt=0;alt<3;alt++){
+  s.az=az;s.alt=alt;gear.animate(s,10);
+  press("telescope",[1.772,1.331,-2.464],"az+");
+  press("telescope",[2.092,1.331,-2.49],"alt+");
+  const eye=new T.Vector3(1.959,1.496,-2.091);
+  model.parts["mov-survey"].updateMatrixWorld();
+  press("telescope",model.parts["mov-survey"].localToWorld(eye).toArray(),"sight");
+}
 console.log(controls,"controls operated on the 3D equipment.");
 console.log(total,"geometry checks across closed, beam and tow states. Both storm bolts stop and release the player.");

@@ -1,4 +1,5 @@
 import {printPlate} from "./plate.js";
+import {relay} from "./relay.js";
 import {immersion} from "./liquid.js";
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import * as T from "../../vendor/three.module.min.js";
@@ -220,7 +221,7 @@ export function apparatus(scene,parts,c){
   }
   const pin=mount(parts.chart,new T.SphereGeometry(.023,18,12),0xb9321a,-3.585,0,0);
   const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
-  const bulb=mount(parts.signal,new T.SphereGeometry(.071,16,12),0xffad3b,1.457,1.721,5.437);
+  const updateRelay=relay(parts,{mount,label,hand,pivot});
   const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
     mount(parts[name],new T.BoxGeometry(.925,.07,.012),0xed6421,0,2.736,z));
   const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);
@@ -272,13 +273,13 @@ export function apparatus(scene,parts,c){
     pin.position.y=1.71+.817/2-1.16*(129+193*Math.floor(s.plot/3))/1000;
     pin.position.z=1.77-1.16*(377+260*(s.plot%3)-500)/1000;
     needle.position.z=.145-(s.dial-70)*.0086;
-    bulb.material.color.setHex(s.signal==="beam"?0xcaffff:s.signal?0x243233:0xffad3b);
     let changing=mixSolution(s,dt);
     function step(a,b,rate){
       const n=Math.sign(b-a)*Math.min(dt*rate,Math.abs(b-a))+a;
       if(n!==a)changing=true;
       return n;
     }
+    updateRelay(s,dt,step);
     for(const [i,name] of ["door","exit"].entries()){
       const open=i?!!s.signal:s.aligned;
       motion[name]=step(motion[name],+open,.91);

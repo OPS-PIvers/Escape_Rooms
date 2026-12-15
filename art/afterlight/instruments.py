@@ -177,7 +177,13 @@ def telescope():
         cyl(0,0,1.222,.088,.089,iron)
         cyl(0,0,1.334,.049,.158,brass)
         cyl(0,0,1.412,.069,.176,iron,side)
-        with group((0,0,1.536),(.073,0,0)):
+        box(0,-.032,1.329,.436,.089,.131,teal,.015)
+        for i,x in enumerate((-.16,.16)):
+            cyl(x,-.094,1.331,.066,.046,brass,front,.006)
+            with item('mov-sight'+str(i)):
+                knob(x,-.12,1.331,.053)
+                typeface('N' if i==0 else 'W',x,-.161,1.331,.035,black)
+        with item('mov-survey'),group((0,0,1.536),(.073,0,0)):
             for y,r,h,m in [(0,.086,.744,cream),(.358,.104,.19,teal),(.462,.107,.027,brass),(.48,.095,.01,lens),(-.386,.078,.082,black),(-.453,.047,.096,steel),(-.512,.042,.063,rubber),(-.546,.032,.007,lens)]:
                 cyl(0,y,0,r,h,m,front,.005,48)
             for y in (-.278,-.086,.086,.288):cyl(0,y,0,.093,.023,brass,front)

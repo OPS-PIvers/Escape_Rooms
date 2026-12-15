@@ -111,13 +111,41 @@ def notice():
                 lathe(0,0,0,[(.334+.092*cos(k*tau/12),.092*sin(k*tau/12)) for k in range(13)],orange if i%2==0 else cream,n=12,span=pi/4)
         ring(0,.188,.592,.46,.013,aged,front)
 
+def keybox():
+    # Six positions in the electromechanical register. Live text, pilots and
+    # moving hands are fitted to this instrument by relay.js.
+    box(0,-.344,.127,.648,.022,.215,brass,.009)
+    box(0,-.357,.127,.617,.012,.196,iron,.006)
+    box(0,-.365,.177,.58,.006,.071,black,.003)
+    for i,(label,finish,letter) in enumerate([
+        ('DOT',cream,ink),('DASH',cream,ink),('BACK',black,ivory),('TEST',teal,ivory)
+    ]):
+        x=(i-1.5)*.148
+        box(x,-.365,.079,.139,.012,.082,rubber,.005)
+        with item('mov-pulse'+str(i)):
+            box(x,-.383,.079,.126,.04,.068,finish,.009)
+            typeface(label,x,-.404,.079,.029,letter)
+    for s in (-1,1):
+        x=.466*s
+        for i in range(-4,5):
+            a=i*.44
+            box(x+.085*sin(a),-.34,.142+.085*cos(a),.003,.003,.016,ivory,.0005,(0,a,0))
+        with item('mov-sector'+str(int(s>0))):
+            knob(x,-.345,.142,.063)
+            for i in range(20):
+                a=i*tau/20
+                cyl(x+.061*sin(a),-.365,.142+.061*cos(a),.004,.027,black,front,n=8)
+        typeface('K  -' if s<0 else 'K  +',x,-.342,.043,.033)
+        for z in (.046,.219):screw(.578*s,-.342,z,.008)
+    box(0,-.22,.345,.355,.038,.182,iron,.009)
+    plaque('03   /   PILOT   LIGHT',0,-.241,.345,.327,.093,brass,black)
+
 def projector():
     with item('signal'),up_close():
         box(0,0,.127,1.289,.624,.254,iron,.026)
         box(0,-.321,.136,1.238,.036,.191,teal,.009)
-        plaque('03   /   PILOT   LIGHT',0,-.351,.143,.529,.094,brass,black)
+        keybox()
         for s in (-1,1):
-            knob(.436*s,-.361,.139,.063)
             box(.455*s,.09,.582,.124,.242,.67,teal,.021)
             cyl(.429*s,.09,.864,.132,.246,steel,side,.008)
             cyl(.558*s,.09,.864,.086,.04,black,side,.008)
@@ -134,9 +162,10 @@ def projector():
                 a=i*tau/16
                 cyl(.373*cos(a),.373*sin(a),.326,.012,.014,steel,n=6)
             ball(0,0,.351,.065,.065,.026,dial)
-        for x in (-.296,.296):gauge(x,-.193,.414,.087,'A')
+        for x in (-.296,.296):gauge(x,-.193,.414,.087,'A',driven=True)
         tube([(.52,.04,.864),(.698,.104,.755),(.707,-.084,.397),(.747,-.244,.069),(.732,-.093,-.032)],.026,black,bezier=True)
         light((0,-.362,.84),4,'ff8a36',.129)
+        light((0,-.694,.552),1.25,'ffcc98',.26)
 
 def viewer():
     with item('viewer'),up_close():
@@ -165,20 +194,30 @@ def transmitter():
         box(0,.075,.391,.882,.386,.784,teal,.034)
         box(0,-.134,.397,.839,.036,.704,iron,.011)
         for i in range(3):
-            gauge(-.265+i*.265,-.176,.571,.092,'mA')
+            x=-.265+i*.265
+            gauge(x,-.176,.571,.092,'mA',driven=True)
+            plaque(['GLASS','MOUNT','TRIAL'][i],x,-.158,.437,.205,.05)
             for j in range(3):
                 x=-.319+i*.265+j*.054
                 cyl(x,-.164,.368,.017,.019,black,front)
-                cyl(x,-.177,.368,.011,.013,[dial,ruby,led][(i+j)%3],front)
-            knob(-.265+i*.265,-.167,.241,.041)
-        plaque('P U B L I C    /    W I R E',0,-.159,.109,.492,.073)
+                ring(x,-.175,.368,.013,.002,brass,front,n=16)
+            with item('mov-wire'+str(i)):
+                knob(-.265+i*.265,-.167,.267,.053)
+        plaque('P U B L I C    /    W I R E',0,-.159,.714,.492,.064)
         box(0,-.267,.083,.76,.277,.166,mint,.024)
+        box(0,-.41,.084,.705,.009,.117,black,.008)
+        for s in (-1,1):
+            screw(.333*s,-.415,.086,.007)
+            for z in (.217,.686):screw(.379*s,-.156,z,.008)
+        keyboard=['ZXCVBNM,./-','ASDFGHJKL:;','QWERTYUIOP+']
         for i in range(11):
             for j in range(3):
                 x=-.288+i*.056+.014*j
                 y=-.339+j*.056
                 cyl(x,y,.179,.022,.029,black)
                 cyl(x,y,.195,.017,.003,ivory)
+                typeface(keyboard[j][i],x,y,.197,.019,ink,flat)
+        light((0,-.641,.857),1.75,'ffe6b1',.264)
         for j in range(3):box(0,.036,.795+j*.006,.34,.23,.005,linen,.001,(0,0,R(-.09,.09)))
 
 def projection():
@@ -234,9 +273,16 @@ def projection():
             cyl(0,-.077,1.889,.045,.134,bronze)
             lathe(0,-.077,1.367,[(.265,0),(.291,.023),(.284,.043),(.223,.086),(.189,.179),(.157,.361),(.128,.427),(.041,.454),(0,.454)],brass,64)
             ring(0,-.077,1.47,.22,.012,gold)
-            ball(0,-.077,1.341,.054,.054,.061,bronze)
-            cyl(0,-.077,1.127,.014,.386,ivory)
-            ring(0,-.077,.871,.073,.016,ivory,front)
+            with item('mov-clapper'):
+                cyl(0,-.077,1.539,.017,.369,iron)
+                ball(0,-.077,1.341,.054,.054,.061,bronze)
+                cyl(0,-.077,1.127,.011,.386,ivory)
+                for i in range(3):
+                    coords=[(.009*cos(a),-.077+.009*sin(a),.938+j*.0045)
+                        for j in range(84) for a in [i*tau/3+j*.42]]
+                    tube(coords,.005,linen)
+                for i in range(5):ring(0,-.077,.934+i*.008,.015,.005,ivory,n=16)
+                ring(0,-.077,.871,.073,.016,ivory,front)
             plaque('FOG   /   RECALL',0,.217,1.123,.571,.096)
             bulkhead(0,.281,2.309)
     landing()
