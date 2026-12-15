@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "archive.html"
+        ],
+        "createdAt": "2026-12-15T15:53:16.335Z",
+        "reason": "Only animation is the indeterminate download progress bar (.meter.busy), shown when file size is unknown; static under reduced motion; removed once loaded."
+      }
+    ]
+  }
+}
