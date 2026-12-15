@@ -126,7 +126,26 @@ assert.ok(keel.min.y < -1.68 && keel.max.y > -1.68);
 assert.ok(keel.min.x > -8 && keel.max.x < -1);
 assert.ok(scene.getObjectByName("boat-rescue").visible);
 assert.ok(!scene.getObjectByName("boat-packet").visible);
+const winter=scene.getObjectByName("winter-mooring");
+assert.equal(winter.visible,false);
+s.secured=true;
+for(const time of [0,.59,2.3,4.62]){
+  sea(s,time,true);scene.updateMatrixWorld();
+  assert.ok(winter.visible);
+  const line=winter.getObjectByName("mooring-line").geometry.attributes.position;
+  const buoy=winter.getObjectByName("winter-buoy");
+  const boat=winter.getObjectByName("boat-hull").parent;
+  const cleat=new T.Vector3(2.579,1.018,.571).applyMatrix4(boat.matrix);
+  const ring=buoy.children[1].position.clone().applyMatrix4(buoy.matrix);
+  const end=i=>new T.Vector3().fromBufferAttribute(line,i);
+  assert.ok(end(0).distanceTo(cleat)<.019&&end(line.count-1).distanceTo(ring)<.019);
+  assert.ok(winter.getObjectByName("boat-packet").visible);
+  assert.ok(!winter.getObjectByName("boat-rescue").visible);
+}
+sea(s,1.7,false);assert.equal(winter.visible,false);
+s.secured=false;
 sea(s,1.7,true);check();
+assert.equal(winter.visible,false);
 s.signal="beam";sea(s,2.7,true);check();
 assert.ok(scene.getObjectByName("boat-packet").visible);
 // Aiming at real surfaces through each inspection camera must reach the

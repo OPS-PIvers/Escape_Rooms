@@ -4,9 +4,9 @@ export const shipParts=["boat-hull","boat-frame","boat-packet","boat-rescue"];
 
 // The same baked hull, cabin and rigging are seen through the lens and
 // from the gallery. Use the outdoor light here, never the indoor cube maps.
-function marinePaint(set){
+function marinePaint(set,secured){
   return new T.ShaderMaterial({
-    uniforms:{flash:{value:0},chartMap:set.uniforms.atlas, timber:set.uniforms.patterns, sky:set.uniforms.harbour},
+    uniforms:{secured:{value:+secured},flash:{value:0},chartMap:set.uniforms.atlas, timber:set.uniforms.patterns, sky:set.uniforms.harbour},
     side:T.DoubleSide,
     vertexShader:`
       attribute vec4 pigment;
@@ -25,7 +25,7 @@ function marinePaint(set){
       }`,
     fragmentShader:`
       uniform sampler2D chartMap,timber,sky;
-      uniform float flash;
+      uniform float flash,secured;
       varying vec4 paint,coat,lit,coords;
       varying vec3 n,world,local;
       void main(){
@@ -49,6 +49,11 @@ function marinePaint(set){
         col+=reflection*shine;
         col+=vec3(1.,.66,.27)*pow(max(0.,dot(r,normalize(vec3(.41,.38,-.79)))),36.)*shine*1.4;
         if(kind>3.5)col=local.y>4.04?mix(vec3(.065,.044,.028),vec3(10.,7.,3.),flash):col+a*coat.w*.79;
+        if(secured>.5){
+          if(kind>3.5)col=reflection*.24+vec3(.007,.012,.019);
+          if(abs(local.z)>.866&&abs(local.z)<.912&&local.y>1.26&&local.y<1.942&&abs(local.x-.202)<.526)
+            col=reflection*.31+vec3(.009,.016,.021);
+        }
         col*=.45+.55*smoothstep(-.03,.51,local.y);
         col=col/(col+.78);
         col=mix(col,vec3(.076,.129,.179),.066+.047*smoothstep(6.,18.,length(cameraPosition-world)));
@@ -75,8 +80,8 @@ export function makeVessels(set) {
   gradient.addColorStop(0,"#fffbee");gradient.addColorStop(.14,"#ffdfa3a2");gradient.addColorStop(1,"#ffaf4e00");
   ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
   const glow=new T.SpriteMaterial({map:new T.CanvasTexture(disk),transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-  return ()=>{
-    const boat=new T.Group(),material=marinePaint(set);
+  return (secured=false)=>{
+    const boat=new T.Group(),material=marinePaint(set,secured);
     const copies=Object.fromEntries(shipParts.map(id=>{
       const part=shapes[id].clone();
       part.children.forEach(m=>{m.material=material});

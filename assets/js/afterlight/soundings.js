@@ -1,3 +1,4 @@
+import {rigMooring} from "./mooring.js";
 import {pulseAt} from "./signals.js";
 // Moth is a scale model with a flared hull. Its roll and pitch sample the
 // same swell as the vertices under it. Reuse the model on the outer gallery.
@@ -10,11 +11,11 @@ function swell(x,z,t){
     +.033*Math.sin(x*3.7+z*4.85-t*3.67);
 }
 
-function sea(makeBoat,sky){
+function sea(makeBoat,sky,secured=false){
   const surface=new T.Group();
   const clock={value:0}, pose={value:new T.Vector4()}, light={value:0};
   const material=new T.ShaderMaterial({
-    uniforms:{clock,pose,light,sky:{value:sky}},transparent:true,side:T.DoubleSide,forceSinglePass:true,
+    uniforms:{clock,pose,light,sky:{value:sky},cabin:{value:secured?0:1}},transparent:true,side:T.DoubleSide,forceSinglePass:true,
     vertexShader:`
     uniform float clock;
     varying vec3 pos;
@@ -25,7 +26,7 @@ function sea(makeBoat,sky){
       gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
     }`,
     fragmentShader:`
-    uniform float clock,light;
+    uniform float clock,light,cabin;
     uniform sampler2D sky;
     uniform vec4 pose;
     varying vec3 pos;
@@ -42,6 +43,10 @@ function sea(makeBoat,sky){
       n*=sign(n.y);
       vec2 q=mat2(pose.z,pose.w,-pose.w,pose.z)*(pos.xz-pose.xy);
       float distanceFromHull=waterline(q);
+      if(cabin<.5){
+        vec2 centre=vec2(4.272+.048*sin(clock),.179+.1*sin(clock*.571));
+        distanceFromHull=min(distanceFromHull,length(pos.xz-centre)-.33);
+      }
       // Capillary ripples and spray come from the same overcast sky as
       // the distant water. Ground the keel with a travelling foam line.
       vec2 sampleUV=vec2(.46,.202)+pos.xz*vec2(.043,.058)+vec2(clock*.005,clock*.027);
@@ -62,14 +67,15 @@ function sea(makeBoat,sky){
       float aft=smoothstep(.19,1.53,q.y)*exp(-.45*max(0.,q.y-.96));
       float x=pos.x-pose.x-.21+.62*n.x+.208*ripple+.177*spray;
       float broken=smoothstep(-.13,.67,n.z+.18*ripple+.6*chop+spray*.58);
-      c+=vec3(.35,.156,.043)*exp(-abs(x)*2.79)*aft*broken;
+      c+=cabin*vec3(.35,.156,.043)*exp(-abs(x)*2.79)*aft*broken;
       c+=light*vec3(.76,.72,.52)*exp(-abs(x)*7.)*aft*broken;
       gl_FragColor=vec4(c,1.-smoothstep(.0,3.19,distanceFromHull));
       #include <colorspace_fragment>
     }`
   });
   surface.add(new T.Mesh(new T.PlaneGeometry(20,20,135,115),material));
-  const {boat,signal}=makeBoat();
+  const {boat,signal}=makeBoat(secured);
+  const mooring=secured?rigMooring(surface,boat,sky):null;
   surface.add(boat);
   function update(t,rescue,flash){
     clock.value=t;
@@ -86,6 +92,7 @@ function sea(makeBoat,sky){
     pose.value.set(x,z,cs,sn);
     light.value=+flash;
     signal(rescue,flash);
+    mooring?.(t,swell);
   }
   return {surface,update};
 }
@@ -100,6 +107,13 @@ export function soundings(scene,set,c) {
   exterior.surface.scale.setScalar(.745);
   exterior.surface.position.set(-4.55,-1.68,21.64);
   scene.add(exterior.surface);
+  const berth=sea(makeBoat,photo,true);
+  berth.surface.name="winter-mooring";
+  berth.surface.rotation.y=Math.PI-.49;
+  berth.surface.scale.setScalar(.745);
+  berth.surface.position.set(5.14,-1.68,23.84);
+  berth.surface.visible=false;
+  scene.add(berth.surface);
   let viewer;
   function createView(){
     const stage=new T.Scene(), camera=new T.PerspectiveCamera(26,1.46,.05,60);
@@ -134,6 +148,8 @@ export function soundings(scene,set,c) {
   return (s,t,showGallery,signalTime=t)=>{
     exterior.surface.visible=showGallery&&!!s.signal;
     if(exterior.surface.visible)exterior.update(t,s.signal==="bell",s.reduced||(s.signal==="bell"?t%1.63<.62:pulseAt(c.pulse,t)>=0));
+    berth.surface.visible=showGallery&&s.signal==="bell"&&s.secured;
+    if(berth.surface.visible)berth.update(t+1.79,false,false);
     const mount=document.getElementById("finder");
     if(mount){
       viewer??=createView();
