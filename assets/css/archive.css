@@ -2211,3 +2211,44 @@ kbd.wide {
     opacity: 0.4;
   }
 }
+
+/* Picture quality in the pause menu. */
+.picture {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 4px 0 20px;
+  padding: 14px 0;
+  border-block: 1px solid #b3905838;
+}
+#picture-label {
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #6b4426;
+}
+.picture-choice {
+  display: flex;
+  gap: 6px;
+}
+article .picture-choice button {
+  min-height: 36px;
+  padding: 6px 15px;
+  font: 600 13px system-ui;
+  border-radius: 18px;
+}
+article .picture-choice button[aria-pressed="true"] {
+  background: #d4ab68;
+  color: var(--ink);
+  border-color: var(--gold);
+}
+article .picture-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: #4a3420;
+}

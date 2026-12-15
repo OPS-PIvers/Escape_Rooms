@@ -1265,6 +1265,40 @@ function pause() {
     "journal paused",
     "Night Shift",
   );
+  const picture = document.createElement("div");
+  picture.className = "picture";
+  picture.setAttribute("role", "group");
+  picture.setAttribute("aria-labelledby", "picture-label");
+  picture.innerHTML =
+    '<span id="picture-label">Picture</span><div class="picture-choice"></div><p class="picture-note"></p>';
+  const notes = {
+    smooth:
+      "Smooth: on a slower computer the picture gets a little softer so walking stays fluid.",
+    sharp: "Sharp: full resolution on any computer. Walking may be choppy on a slow one.",
+  };
+  const choice = picture.querySelector(".picture-choice");
+  const paint = () => {
+    const now = room.quality();
+    for (const b of choice.children)
+      b.setAttribute("aria-pressed", String(b.dataset.mode === now));
+    picture.querySelector(".picture-note").textContent = notes[now];
+  };
+  for (const [m, label] of [
+    ["smooth", "Smooth"],
+    ["sharp", "Sharp"],
+  ]) {
+    const b = document.createElement("button");
+    b.dataset.mode = m;
+    b.textContent = label;
+    b.onclick = () => {
+      room.quality(m);
+      sound("switch");
+      paint();
+    };
+    choice.append(b);
+  }
+  article.append(picture);
+  paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));
   action("Restart", () => {
