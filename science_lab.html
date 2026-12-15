@@ -46,7 +46,9 @@
     <button id="zoom" class="touch" data-act="zoom" aria-label="Zoom">＋</button>
   </div>
   <dialog aria-labelledby="title">
-    <header><span id="category"></span><button data-act="close" aria-label="Close">×</button></header>
+    <header><span id="category"></span><span id="benchName"></span>
+      <button id="benchMode" hidden data-act="handle" aria-controls="sheet" aria-expanded="true">3D view</button>
+      <button data-act="close" aria-label="Close">×</button></header>
     <div id="sheet"><h2 tabindex="-1" id="title"></h2><div id="body"></div></div>
     <div id="feedback" role="status"></div>
     <footer></footer>

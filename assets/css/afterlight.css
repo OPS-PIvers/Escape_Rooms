@@ -59,7 +59,9 @@ dialog.side::backdrop{background:linear-gradient(90deg,#07121516,#0712155c 48%,#
 dialog.side{margin:auto 3.5vw auto auto;width:min(475px,45vw)}
 header,footer{padding:9px var(--pad);flex:none}
 header{border-bottom:1px solid var(--edge);padding-block:4px}
-header button{border:none;background:none;font:1.53rem/1 system-ui;padding:0;width:44px;color:white;margin-right:-12px}
+header [data-act=close]{border:none;background:none;font:1.53rem/1 system-ui;padding:0;width:44px;flex:none;color:white;margin-right:-12px}
+#benchMode{margin-left:auto;flex:none;color:var(--foam);font:600 .83rem/1 system-ui;padding:0 .64rem}
+#benchName{display:none}
 #sheet{padding:17px var(--pad) 20px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#829591 #162528}
 h2{font:2.12rem/1.1 Letter,Georgia,serif;margin:0 0 15px}
 h3{font-size:1rem;color:var(--foam);margin-top:18px}
@@ -172,18 +174,31 @@ body:has(dialog[open]) #hud{visibility:hidden}
 
 /* Hints sit on the work area. The side panel retains full keyboard access. */
 #benchTip{display:none}
-@media(min-width:811px){
-  body:has(dialog.side[open]) #benchTip:not(:empty){
+body:has(dialog.side[open]) #benchTip:not(:empty){
     display:block;position:fixed;left:26%;bottom:max(24px,4.5vh);
     transform:translateX(-50%);color:#ffffec;background:#081719e6;
     font-size:.82rem;line-height:1.35;max-width:43vw;text-align:center;
     width:max-content;padding:8px 14px;border-radius:6px;pointer-events:none;
     box-shadow:0 3px 14px #0106064d;border:1px solid #c8d9c757;
-  }
-  body:has(dialog.side[open]) #benchTip.ready{color:#ffd392;border-color:#ffd392bf}
-  dialog.aiming::backdrop{cursor:pointer}
-  dialog.turning::backdrop{cursor:ew-resize}
-  #body button.indicated{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+}
+body:has(dialog.side[open]) #benchTip.ready{color:#ffd392;border-color:#ffd392bf}
+dialog.aiming::backdrop{cursor:pointer}
+dialog.turning::backdrop{cursor:ew-resize}
+#body button.indicated{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+dialog.side.handling[open]{
+  width:min(94vw,495px);margin:auto auto max(10px,env(safe-area-inset-bottom));
+  box-shadow:0 5px 18px #0006;touch-action:none;
+}
+dialog.side.handling::backdrop{background:transparent;touch-action:none}
+dialog.handling :is(#sheet,#category,footer){display:none}
+dialog.handling #benchName{display:block}
+dialog.handling header{border:0}
+body:has(dialog.side.handling[open]) #benchTip:not(:empty){
+  left:50%;top:max(12px,env(safe-area-inset-top));bottom:auto;max-width:90vw;
+}
+@media(max-width:810px){
+  body:has(dialog.side[open]:not(.handling)) #benchTip:not(:empty){display:none}
+  header{letter-spacing:.08em;font-size:.7rem}
 }
 .pulse [data-slots]{display:grid;grid-template-columns:repeat(6,min(1.51em,7vw));font-weight:600;text-align:center}
 .pulse [data-slots] span{border-radius:4px;line-height:1.54}

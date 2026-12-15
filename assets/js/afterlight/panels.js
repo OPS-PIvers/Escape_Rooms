@@ -1,3 +1,4 @@
+import {hasInspection} from "./physical.js";
 import {canSpeak,printPlate,movePlate,registered} from "./plate.js";
 import {photograph,lantern,confirmation} from "./home.js";
 import {collection} from "./replay.js";
@@ -18,6 +19,16 @@ const label=k=>names[k]||k;
 const seenIds=["brief","notice","index","tide","schedule","chart","service","tape","keepsake"];
 export function panels({s,c,save,audio,release,toast,invalidate,restart,book,complete,rewind,focus}){
   const dialog=document.querySelector("dialog");
+  const mode=$("benchMode");
+  const handling=()=>dialog.classList.contains("handling");
+  function setHandling(full){
+    if(handling()===full)return;
+    dialog.classList.toggle("handling",full);
+    mode.textContent=full?"Controls":"3D view";
+    mode.setAttribute("aria-expanded",String(!full));
+    if(dialog.open&&!mode.hidden)mode.focus({preventScroll:true});
+    invalidate();
+  }
   let current="",drawer=0,prior="",page="Record",topic="";
   const info=(msg,bad=false)=>{
     $("feedback").textContent=msg;
@@ -31,7 +42,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
   }
   function close(){
     if(s.ended)return;
-    current="";prior="";dialog.close();focus(null);release();invalidate();save();
+    current="";prior="";dialog.close();setHandling(false);focus(null);release();invalidate();save();
     $("room").focus({preventScroll:true});
   }
   function show(k,title,body,section="Carra Sound  /  Laboratory",foot=button("journal","Field book")+closeButton,side=true){
@@ -40,6 +51,9 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     const active=document.activeElement?.dataset?.act;
     if(!dialog.open)release();
     current=k;
+    mode.hidden=!side||!hasInspection(k);
+    if(!same||mode.hidden)setHandling(false);
+    $("benchName").textContent=title;
     $("category").textContent=section;
     $("title").textContent=title;
     $("body").innerHTML=body;
@@ -47,11 +61,12 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
       printPlate(plate.getContext("2d"),c.privatePlate,s,plate.width);
     }
     dialog.querySelector("footer").innerHTML=foot;
-    dialog.querySelector("header button").hidden=s.ended;
+    dialog.querySelector('header [data-act="close"]').hidden=s.ended;
     dialog.classList.toggle("side",side);
     info("");
     if(!dialog.open)dialog.showModal();
-    if(same&&active)Array.from(dialog.querySelectorAll("button")).find(el=>el.dataset.act===active)?.focus({preventScroll:true});
+    if(handling())mode.focus({preventScroll:true});
+    else if(same&&active)Array.from(dialog.querySelectorAll("button")).find(el=>el.dataset.act===active)?.focus({preventScroll:true});
     else $("title").focus({preventScroll:true});
     $("sheet").scrollTop=scroll;
     if(k==="journal"&&page==="Notes")$("notes").value=s.notes;
@@ -231,6 +246,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     const i=Number(arg);
     const refresh=(message="")=>{open(current);info(message)};
     if(op==="close")return close();
+    if(op==="handle"&&!mode.hidden)return setHandling(!handling());
     if(op==="journal"){
       prior=current&&current!=="journal"?current:"";
       page=prior&&prior!=="pause"?"Evidence":"Record";return journal();
@@ -253,7 +269,7 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     }
     if(op==="turnPlate"||op==="flipPlate"){
       movePlate(s,op==="turnPlate"?"turn":"flip");
-      if(registered(c.privatePlate,s))good();
+      if(registered(c.privatePlate,s)){setHandling(false);good()}
       refresh();$("sheet").scrollTop=0;return;
     }
     if(op==="lampBack")return open("home");
@@ -405,6 +421,6 @@ export function panels({s,c,save,audio,release,toast,invalidate,restart,book,com
     const id=e.target.id;
     open(current);$(id)?.focus({preventScroll:true});save();
   });
-  dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
-  return {open,act,close,active:()=>dialog.open,current:()=>current};
+  dialog.addEventListener("cancel",e=>{e.preventDefault();if(handling())setHandling(false);else close()});
+  return {open,act,close,handling,active:()=>dialog.open,current:()=>current};
 }

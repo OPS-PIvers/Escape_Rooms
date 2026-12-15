@@ -32,18 +32,32 @@ async function play(touch,seed){
     await p.screenshot({path:output+"/"+prefix+"-"+name+".png"});
   };
   const hit=async l=>touch?l.tap():l.click();
-  const direct=!touch&&process.env.AFTERLIGHT_BENCH==="1";
+  const direct=process.env.AFTERLIGHT_BENCH==="1";
+  const photographed=new Set();
   async function onBench(name,point,dy=0){
+    const toggle=p.locator("#benchMode");
+    if(touch){
+      await hit(toggle);await tick(86);
+      assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+      if(!photographed.has(name)){
+        await shot("hand-"+name);
+        photographed.add(name);
+      }
+    }
     const cam=new T.PerspectiveCamera(59,viewport.width/viewport.height,.023,48);
-    inspectView(cam,name,null,await state(),viewport.width,viewport.height);
+    inspectView(cam,name,null,await state(),viewport.width,viewport.height,touch);
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     const ndc=new T.Vector3(...point).project(cam);
     const x=(ndc.x+1)*viewport.width/2,y=(1-ndc.y)*viewport.height/2;
-    if(!dy)await p.mouse.click(x,y);
-    else{
-      await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy);await p.mouse.up();
-    }
+    if(dy){
+      await pointer("Start",x,y);await pointer("Move",x,y+dy);await pointer("End");
+    }else if(touch)await p.touchscreen.tap(x,y);
+    else await p.mouse.click(x,y);
     await tick(47);
+    if(touch&&await toggle.getAttribute("aria-expanded")==="false"){
+      await hit(toggle);await tick(48);
+      assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+    }
   }
   async function onInstrument(action){
     const [op,num]=action.split(":"),i=Number(num);

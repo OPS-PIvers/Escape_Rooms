@@ -65,7 +65,7 @@ function game(w){
     $("pad").firstElementChild.style.transform="";
     if(document.pointerLockElement)document.exitPointerLock();
   }
-  const inspect=()=>controls.active()&&document.querySelector("dialog").classList.contains("side")&&innerWidth>810&&spot;
+  const inspect=()=>controls.active()&&document.querySelector("dialog").classList.contains("side")&&(innerWidth>810||controls.handling())&&spot;
   function pose(){
     const cam=w.camera;
     cam.position.set(p.x,eye,p.z);
@@ -73,7 +73,7 @@ function game(w){
     const base=innerWidth<innerHeight?73:59;
     cam.fov=zoom?base*.55:base;
     if(inspect()){
-      inspectView(cam,controls.current(),spot,s,innerWidth,innerHeight);
+      inspectView(cam,controls.current(),spot,s,innerWidth,innerHeight,controls.handling());
     }else if(cam.view?.enabled)cam.clearViewOffset();
     cam.updateProjectionMatrix();
   }

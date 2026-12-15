@@ -30,18 +30,20 @@ function drawerView(i){
   return [2.582,y+.889,z-.106,2.947,y-.037,z,.753,.81];
 }
 
-export function inspectView(camera,k,spot,s,w,h){
+export const hasInspection=k=>Object.hasOwn(views,k)||k==="drawer";
+
+export function inspectView(camera,k,spot,s,w,h,full=false){
   const view=k==="drawer"&&s.drawer>=0?drawerView(s.drawer):views[k];
   // The sheet takes at most 45vw on the right. Letterbox the field of
   // view on narrow laptops so both ends of a scale remain accessible.
-  const shift=.239;
-  camera.setViewOffset(w,h,w*shift,0,w,h);
+  // With the sheet tucked away the header sits below the instrument.
+  camera.setViewOffset(w,h,full?0:w*.239,full?h*.045:0,w,h);
   if(view){
     const [x,y,z,a,b,d,width,height]=view;
     camera.position.set(x,y,z);
     camera.lookAt(a,b,d);
     const range=Math.hypot(x-a,y-b,z-d);
-    const extent=Math.max(height,width/(w*.492/h));
+    const extent=full?Math.max(height/.76,width/(w*.91/h)):Math.max(height,width/(w*.492/h));
     camera.fov=2*Math.atan(extent/(2*range))*180/Math.PI;
   }else{
     const dist=camera.position.distanceTo(spot);
@@ -60,7 +62,7 @@ const guidance={
   radio:s=>s.caller===null?"Tune on the scale or drag the tuning knob":"",
   lockers:s=>s.locker?"":"Turn the wheels or inspect the photograph",
   viewer:s=>s.developed?"Select a frame on the contact print":s.loaded?"Press a filter key":"",
-  drawer:()=>"Pull the brass handle to shut the drawer",
+  drawer:s=>s.glass?"Pull the brass handle to shut the drawer":"Touch the lens to take it or the handle to shut the drawer",
   tasklight:()=>"Touch the lamp to toggle the light",
 };
 const control=(action,tip)=>({action,tip});
@@ -143,7 +145,12 @@ export function directControls({s,c,hit,inspect,controls}){
   function update(next){
     hot=next;
     const id=k();
-    const help=next?.tip||guidance[id]?.(s,c)||"";
+    let help=next?.tip||guidance[id]?.(s,c)||"";
+    if(controls.handling()&&!next){
+      if(id==="bath"&&!s.matched)help+=" · A "+s.mix[0]+"  B "+s.mix[1]+"  C "+s.mix[2];
+      if(id==="scope"&&s.matched)help+=" · "+s.focus;
+      if(id==="radio"&&s.caller===null)help+=" · "+s.dial;
+    }
     if(tip.textContent!==help)tip.textContent=help;
     tip.classList.toggle("ready",!!next);
     if(last!==next?.action){
@@ -158,7 +165,9 @@ export function directControls({s,c,hit,inspect,controls}){
     return Array.from(dialog.querySelectorAll("button[data-act]")).find(b=>b.dataset.act===id&&!b.disabled);
   }
   function under(e){
-    if(!inspect()||e.clientX>=dialog.getBoundingClientRect().left)return null;
+    if(!inspect())return null;
+    const b=dialog.getBoundingClientRect();
+    if(controls.handling()?e.clientY>=b.top:e.clientX>=b.left)return null;
     return controlAt(hit(e.clientX,e.clientY),k(),s,c);
   }
   function adjust(e){
@@ -182,6 +191,11 @@ export function directControls({s,c,hit,inspect,controls}){
     if(control.input)adjust(e);
     else update(control);
   });
+  // A handled touch can change or close the sheet before the browser's
+  // synthetic click. Never let that click land on the surface underneath.
+  dialog.addEventListener("touchend",e=>{
+    if(e.target===dialog&&e.cancelable)e.preventDefault();
+  },{passive:false});
   dialog.addEventListener("pointermove",e=>{
     if(drag){
       if(drag.id===e.pointerId&&drag.control.input)adjust(e);
