@@ -159,6 +159,8 @@ Shared helpers for new live props are in `assets/js/kit/craft.js`:
 
 `archiveProps.js` keeps its own, different `canvasMap`, `standard` and `brass`, which the safe needs to look the same. Use `kit/craft.js` for new work.
 
+Look controls for every room are in `assets/js/kit/look.js`: `bindLook` (drag, swipe and locked mouse look, where the view follows your hand) and `lookSetting` (the pause menu's Normal / Invert row). `assets/js/starter.js` shows the smallest use.
+
 ## Loading and shading (`archiveModel.js`)
 
 `loadSet(scene, software, anisotropy, { set, textures, probe, twoSided })` reads the baked `.bin` and the textures, and returns `{ parts, uniforms, preview, meshes }`. `parts[name]` is the `THREE.Group` for each `item()` name, which is how game code moves drawers and doors.

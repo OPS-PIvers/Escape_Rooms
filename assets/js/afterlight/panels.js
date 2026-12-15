@@ -7,6 +7,7 @@ import {view,reveal,readDelay,answer,strike,clearOthers,outstanding,report} from
 import {LOCKS,FINAL,lockNames,ready,solve,screened,cardHTML,reportHTML,minutesText} from "./lesson.js";
 import {safeBerth,validEvidence,partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
 import {clamp} from "./walk.js";
+import {invertLook,setInvertLook,LOOK_NOTES} from "../kit/look.js";
 
 const $=id=>document.getElementById(id);
 const topics={berth:"Save Moth on the tow",locker:"Recover the master tape",bath:"Match the immersion fluid",scope:"Read the glass",index:"Find the reference lens",optics:"Release Projection",radio:"Reach the boat",telescope:"Find Moth in the survey telescope",signal:"Send a light or call a tow",film:"Investigate the control film",outside:"Take the watch outside"};
@@ -163,6 +164,9 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       <div class="inst-label" id="picture">Picture</div>
       <div class="controls" role="group" aria-labelledby="picture">${["smooth","sharp"].map(m=>button("quality:"+m,m==="smooth"?"Smooth":"Sharp","",`aria-pressed="${quality()===m}"`)).join("")}</div>
       <aside>${quality()==="smooth"?"Smooth: on a slower computer the picture gets a little softer so walking stays fluid.":"Sharp: full resolution on any computer. Walking may be choppy on a slow one."}</aside>
+      <div class="inst-label" id="look-label">Look</div>
+      <div class="controls" role="group" aria-labelledby="look-label">${["normal","invert"].map(m=>button("look:"+m,m==="normal"?"Normal":"Invert","",`aria-pressed="${(invertLook()?"invert":"normal")===m}"`)).join("")}</div>
+      <aside>${LOOK_NOTES[invertLook()?"invert":"normal"]}</aside>
       <details><summary>Controls</summary><p>Move with WASD or ↑ ↓. Drag to look, or turn with ← → and tilt with Page Up / Down. Home levels your view. Shift hurries. M locks mouse look. Click or use E / Space to examine. F torch, C crouch, Z zoom, J field book, Esc pause or close.</p><p>On touch screens, move with the left pad and swipe to look. Tap nearby objects or use ◎ at the centre dot. ＋ zooms.</p></details>`,
       "Afterlight  /  Pause",menu+button("journal","Field book"),false);
   }
@@ -331,6 +335,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     if(op==="hint"){s.hints[topic]=(s.hints[topic]||0)+1;return journal()}
     if(op==="motion"){s.reduced=!s.reduced;return pause()}
     if(op==="quality"){quality(arg);invalidate();return pause()}
+    if(op==="look"){setInvertLook(arg==="invert");return pause()}
     if(op==="figure"&&ward)return choose(i);
     if(op==="strike"&&ward){
       if(strike(s.quiz,lesson,ward.lock)<0)return;

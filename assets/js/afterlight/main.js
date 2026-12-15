@@ -1,6 +1,7 @@
 import {world} from "./world.js";
 import {newWatch,makeCase,key,restore,watchTime,watchMinutes} from "./case.js";
 import {move,clamp} from "./walk.js";
+import {bindLook} from "../kit/look.js";
 import {sound} from "./audio.js";
 import {panels} from "./panels.js";
 import {names} from "./story.js";
@@ -46,12 +47,13 @@ function game(w){
     Object.assign(p,newWatch(s.seed).position);
   }
   const keys=new Set();
-  let drag=null,pad=null,dx=0,dz=0,eye=s.crouch?1.02:1.658;
+  let lookInput=null,pad=null,dx=0,dz=0,eye=s.crouch?1.02:1.658;
   let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0,viewKey="";
   const controls=panels({s,c,lesson,save,audio,release,toast,invalidate:w.invalidate,quality:w.quality,restart,focus:point=>{spot=point}});
   function release(){
-    keys.clear();dx=dz=0;drag=pad=null;
+    keys.clear();dx=dz=0;pad=null;
     $("pad").firstElementChild.style.transform="";
+    lookInput?.reset();
     if(document.pointerLockElement)document.exitPointerLock();
   }
   const inspect=()=>controls.active()&&document.querySelector("dialog").classList.contains("side")&&innerWidth>810&&spot;
@@ -180,35 +182,20 @@ function game(w){
     audio.volume();
     if(document.hidden){release();save()}
   });
-  function look(x,y){
-    p.yaw+=x*(zoom?.002:.0042);p.pitch=clamp(p.pitch-y*(zoom?.002:.0042),-1.45,1.41);
+  // turn and tilt arrive in radians from the shared look standard (kit/look.js).
+  function look(turn,tilt){
+    const k=zoom?.476:1;
+    p.yaw+=turn*k;p.pitch=clamp(p.pitch-tilt*k,-1.45,1.41);
     w.invalidate();
   }
-  canvas.addEventListener("contextmenu",e=>e.preventDefault());
-  canvas.addEventListener("pointerdown",e=>{
-    if(!active||controls.active())return;
-    canvas.focus({preventScroll:true});
-    if(e.button===2){act("zoom");return}
-    if(drag||e.button!==0)return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
-    if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId);
+  const playing=()=>active&&!controls.active();
+  canvas.addEventListener("pointerdown",e=>{if(playing())canvas.focus({preventScroll:true})});
+  lookInput=bindLook(canvas,{
+    active:playing,look,
+    tap:(x,y)=>x===undefined?use():use(x,y),
+    end:save,
+    button:(e,down)=>{if(down&&e.button===2)act("zoom")},
   });
-  canvas.addEventListener("pointermove",e=>{
-    if(!active||controls.active())return;
-    if(document.pointerLockElement){look(e.movementX,e.movementY);return}
-    if(!drag||drag.id!==e.pointerId)return;
-    const x=e.clientX-drag.x,y=e.clientY-drag.y;
-    if(!drag.moved&&Math.hypot(x,y)<5)return;
-    drag.moved=true;
-    look(x,y);drag.x=e.clientX;drag.y=e.clientY;
-  });
-  canvas.addEventListener("pointerup",e=>{
-    if(drag?.id!==e.pointerId)return;
-    const click=!drag.moved;drag=null;
-    if(click)document.pointerLockElement?use():use(e.clientX,e.clientY);
-    save();
-  });
-  canvas.addEventListener("pointercancel",()=>drag=null);
   function stick(e){
     if(pad!==e.pointerId)return;
     const r=$("pad").getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
@@ -232,7 +219,7 @@ function game(w){
     move(p,w.motion,stride*(Math.cos(p.yaw)*side+Math.sin(p.yaw)*forward),stride*(Math.sin(p.yaw)*side-Math.cos(p.yaw)*forward));
     distance+=Math.hypot(p.x-x,p.z-z);
     if(distance>foot+.71){audio.play("step");foot=distance}
-    return !!(forward||side||turn||tilt||drag?.moved);
+    return !!(forward||side||turn||tilt||lookInput.turning());
   }
   let last=performance.now(),lastDraw=0,nextHover=0,still=0,low=w.software,slow=0,minutes=-1;
   function frame(now){

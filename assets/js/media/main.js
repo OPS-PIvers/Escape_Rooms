@@ -1,6 +1,7 @@
 // The Ghost Print Job: game state, puzzles and the page around the room.
 // Forked from The Last Lesson's main.js: the same dialogs, notebook, hints,
 // teacher question cards, pause and endings, around a different mystery.
+import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
 import { turned } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO, PIN } from "./case.js";
@@ -1162,7 +1163,7 @@ function pause() {
     };
     choice.append(b);
   }
-  article.append(picture);
+  article.append(picture, lookSetting(() => sound("click")));
   paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));

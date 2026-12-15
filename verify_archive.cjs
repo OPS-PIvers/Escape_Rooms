@@ -201,8 +201,10 @@ async function play(browser, touch, seed) {
     const gain =
       (touch ? 2.46 : 2.18) /
       Math.max(355, Math.min(viewport.width, viewport.height));
-    const dx = -dyaw / gain,
-      dy = dpitch / gain;
+    // The view follows the hand (assets/js/kit/look.js): drag right turns
+    // right, drag down looks down.
+    const dx = dyaw / gain,
+      dy = -dpitch / gain;
     const pieces = Math.ceil(
       Math.max(
         Math.abs(dx) / (0.4 * viewport.width),

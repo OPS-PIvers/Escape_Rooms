@@ -1,3 +1,4 @@
+import { lookSetting } from "./kit/look.js";
 import { createView } from "./archiveView.js";
 import {
   newGame,
@@ -1302,7 +1303,7 @@ function pause() {
     };
     choice.append(b);
   }
-  article.append(picture);
+  article.append(picture, lookSetting(() => sound("switch")));
   paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));

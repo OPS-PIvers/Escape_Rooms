@@ -1,4 +1,5 @@
 // The Last Lesson: game state, puzzles and the page around the room.
+import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, strandsFor, DROP, HOLD } from "./case.js";
 import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
@@ -1468,7 +1469,7 @@ function pause() {
     };
     choice.append(b);
   }
-  article.append(picture);
+  article.append(picture, lookSetting(() => sound("click")));
   paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));

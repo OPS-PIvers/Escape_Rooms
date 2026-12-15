@@ -3,6 +3,7 @@
 // assets/starter/room.bin. Copy this file and the page to begin a new room.
 import * as T from "../vendor/three.module.min.js";
 import { loadSet } from "./archiveModel.js";
+import { bindLook } from "./kit/look.js";
 
 const EYE = 1.475;
 // Blender metres, Z up -> Three.js, Y up: (x, y, z) -> (x, z, -y).
@@ -28,7 +29,6 @@ document.body.classList.add("ready");
 
 const player = { x: 0, z: 2.5, yaw: 0, pitch: -0.12 };
 const keys = new Set();
-let drag = null;
 let lit = true;
 
 function resize() {
@@ -48,17 +48,14 @@ addEventListener("keydown", (e) => {
   }
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
-canvas.addEventListener("pointerdown", (e) => {
-  drag = { x: e.clientX, y: e.clientY };
-  canvas.setPointerCapture(e.pointerId);
+// Drag, touch and mouse look follow the shared standard (kit/look.js):
+// the view follows your hand. Every room should use bindLook.
+bindLook(canvas, {
+  look: (turn, tilt) => {
+    player.yaw += turn;
+    player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - tilt));
+  },
 });
-canvas.addEventListener("pointermove", (e) => {
-  if (!drag) return;
-  player.yaw += (e.clientX - drag.x) * 0.004;
-  player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - (e.clientY - drag.y) * 0.004));
-  drag = { x: e.clientX, y: e.clientY };
-});
-canvas.addEventListener("pointerup", () => (drag = null));
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
