@@ -43,7 +43,7 @@ node verify_lesson.cjs
 The classroom uses the repository’s shared Three.js kit. New geometry, lighting and canvas artwork are built in `assets/js/lesson/`. Rebuilding the Blender scene leaves those files in place.
 
 - `light.js`, `schoolwork.js`, `atmosphere.js` and `shades.js` provide school-specific reflections, moving shade shadows, maple lids, writing surfaces, suspended chalk and a projection screen.
-- `relics.js`, `viewer.js`, `satchel.js`, `trunk.js`, `globe.js`, `keyboard.js` and `rig.js` provide the objects used by the investigations and their close-ups. The inspection views share one renderer.
+- `relics.js`, `viewer.js`, `satchel.js`, `cloakroom.js`, `trunk.js`, `globe.js`, `keyboard.js` and `rig.js` provide the objects used by the investigations and their close-ups. The inspection views share one renderer.
 - `winter.js`, `windows.js`, `schoolhouse.js`, `sleigh.js` and `yard.js` build the snowy exterior when a player goes outside. The window reflection uses a capture of Room 4.
 - The additional image assets `proofs.webp`, `friends.webp`, `farewell.webp`, `maple.webp`, `morning.webp` and `spruce.webp` were generated for this mission and encoded as WebP. The photography strip and drawings are 2 × 2 sheets. Keep the frame order in sync across the viewer, notebook and projection.
 

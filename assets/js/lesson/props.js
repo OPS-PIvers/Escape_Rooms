@@ -1,3 +1,4 @@
+import { cloakroom } from "./cloakroom.js";
 import { littleKey, travelTrunk } from "./trunk.js";
 import { prize, tin, markTin } from "./relics.js";
 import { loan } from "./ledger.js";
@@ -464,10 +465,8 @@ export function props(scene, parts, pivots, c0, lighting) {
   card.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), pivots.globeAxis);
   card.position.copy(pivots.globeCentre).addScaledVector(pivots.globeAxis, 0.0);
   const { diary, body: trunk } = travelTrunk(scene, parts, pivots);
-  const torch = named(new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.16, 12), standard("#2c2c2c", 0.7, 0.35)), "coat");
-  torch.position.set(1.52, 1.12, 3.32);
-  torch.rotation.x = 0.3;
-  group.add(key, card, torch);
+  const torch = cloakroom(scene, parts);
+  group.add(key, card);
 
   // --- Part Two: records labels, brick letters, capsule, trophy --------
   // Record boxes on the cellar shelving (cellar.py BOX_Z, BOX_Y): labels on
