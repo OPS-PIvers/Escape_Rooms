@@ -4,6 +4,7 @@ export const schoolLight = `
 uniform float morning;
 uniform float headlights;
 uniform vec3 blinds;
+uniform sampler2D furniture;
 // Distances below the head of the sash for the three cloth shades.
 float shadeLight(vec2 hit,float softness) {
   float len=hit.x < -1.15 ? blinds.x : (hit.x > 1.15 ? blinds.z : blinds.y);
@@ -45,8 +46,34 @@ export const schoolSurface = `
   if (at.x > -4.01 && at.y >= -.01 && at.y <= 3.61) {
     vec3 old = c;
     float oak = step(.5,paint.a)*(1.-step(1.5,paint.a));
-    // Lower the contrast of the shared walnut veneer on schoolroom maple.
-    c=mix(c,c*.77+.055*vec3(1.,.58,.29)*light.rgb,oak);
+    // The school uses close-grained maple. Keep the original woodcut
+    // direction on every board, preserving the dark bevels and pores.
+    // Pigment on the individual lids already compensates for the scan.
+    if (oak>.5 && paint.r>1.9) {
+      vec2 uv=(coords.xy-vec2(.506,.006))/.488;
+      vec3 veneer=texture2D(furniture,vec2(.009+.982*uv.x,.262+.225*uv.y)).rgb;
+      vec3 maple=veneer*paint.rgb*vec3(.212,.206,.258);
+      bool floorBoard=paint.r>2.63 && paint.r<2.8 && n.y>.84;
+      float mixMaple=floorBoard?.63:.72;
+      c=mix(c,(maple+vec3(.014,.01,.008))*light,mixMaple);
+      if(floorBoard) {
+        // Lighter hard wax where the aisle has worn smooth under boots.
+        float centre=abs(at.x);
+        float traffic=1.-smoothstep(.06,.63,min(centre,abs(centre-1.47)));
+        rough=clamp(rough-.119-.101*traffic,.37,.64);
+        gloss=1.-rough;
+        c*=.93+.062*traffic;
+      }
+    }
+    if (metal>.60 && metal<.72 && albedo.r<.055) {
+      // Satin highlights at the bend of the iron legs and on the feet.
+      float edge=pow(1.-max(0.,dot(n,v)),2.);
+      albedo=mix(albedo,vec3(.16,.147,.123),.48+.22*edge);
+      metal=.49;
+      rough=.36;
+      gloss=.64;
+      c+=vec3(.021,.021,.022)*(.25+max(0.,n.y+.35*n.x))+.012*edge;
+    }
     float east = smoothstep(-3.6,4.,at.x);
     float low = 1.-smoothstep(.2,2.45,at.y);
     float wall = max(abs(at.x)/4.,abs(at.z)/3.6);

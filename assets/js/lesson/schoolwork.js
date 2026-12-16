@@ -215,4 +215,5 @@ export async function mapleLids(parts, anisotropy) {
       }
     }
   }
+  return maple;
 }

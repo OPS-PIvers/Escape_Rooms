@@ -188,11 +188,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     customMaterials: Array.from({length:16}, (_,i) => "lid-"+i),
     lighting: schoolLight,
     surface: schoolSurface,
-    uniforms: { morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() } },
+    uniforms: { morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() }, furniture: { value: null } },
     onProgress: progress,
   });
   const { parts, uniforms } = model;
-  await mapleLids(parts, software ? 1 : anisotropy);
+  uniforms.furniture.value = await mapleLids(parts, software ? 1 : anisotropy);
   const { pose, pivots, animate } = mount(scene, parts);
   // Live props get simple lights; the baked set lights itself.
   scene.add(new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6));
