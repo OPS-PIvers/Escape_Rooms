@@ -1,3 +1,4 @@
+import { remarks } from "./supper.js";
 import { asset } from "../archiveModel.js";
 // Close-range marks stay on the moving lids and clock door. Only the
 // transparent marks are drawn over the baked oak, preserving its lighting.
@@ -286,25 +287,30 @@ export function schoolwork(scene, pivots) {
     ctx.fillStyle = "#702c22";
     ctx.textAlign = "center";
     ctx.font = "bold 12px Georgia";
-    ctx.fillText("PINE HOLLOW SCHOOL", w / 2, 26);
-    ctx.fillRect(18, 34, 180, 1);
+    ctx.fillText("PINE HOLLOW SCHOOL", w / 2, 25);
+    ctx.fillRect(18, 33, 180, 1);
     ctx.fillStyle = "#392b28";
+    ctx.font = "italic 11px Georgia";
+    ctx.fillText("Farewell supper    ·    Feb. 14, 1957", w / 2, 48);
     ctx.textAlign = "left";
-    ctx.font = "italic 12px Georgia";
-    [
-      "14 February 1957",
-      "My dear,",
-      "Thank you for staying. Ten years",
-      "ago, my class of 1947 hid a time",
-      "capsule somewhere in this building.",
-      "They were to open it together this",
-      "June. At dawn the wreckers come.",
-      "",
-      "Start at the board. My register",
-      "is here on the desk.",
-    ].forEach((line, i) => ctx.fillText(line, i ? 17 : 100, 52 + i * 17));
-    ctx.font = "italic 23px Georgia";
-    ctx.fillText("E. Avery", 99, 248);
+    ctx.font = "10px Georgia, serif";
+    let y = 69;
+    for (const paragraph of remarks) {
+      let line = "";
+      for (const word of paragraph.split(" ")) {
+        const next = line ? line + " " + word : word;
+        if (ctx.measureText(next).width > 183) {
+          ctx.fillText(line, 16, y);
+          y += 12;
+          line = word;
+        } else line = next;
+      }
+      ctx.fillText(line, 16, y);
+      y += 19;
+    }
+    ctx.font = "16px Ink, cursive";
+    ctx.fillStyle = "#54495c";
+    ctx.fillText("No one knew.", 99, 260);
   });
   sheet(1.44, -2.565, 0.976, 0.215, 0.28, -0.06, "papers", note);
   // Pairs of wire rims, arms folded on the table, separated from the

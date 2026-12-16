@@ -787,7 +787,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
         onClimbChange(words);
       }
     }
-    // The ghost of lesson three shows in the flashlight's glancing beam.
+    // The erased question shows in the flashlight’s glancing beam.
     const facingBoard = -Math.cos(player.yaw) < -0.5 && Math.abs(player.pitch) < 0.7;
     const ghost = torchOn && player.z < 1.2 && facingBoard ? 0.85 : 0;
     if (!outside) live.ghostLight(ghost);

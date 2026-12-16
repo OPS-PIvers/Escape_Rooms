@@ -1,3 +1,4 @@
+import { boardTexture } from "./chalk.js";
 import { cloakroom } from "./cloakroom.js";
 import { littleKey, travelTrunk } from "./trunk.js";
 import { prize, tin, markTin } from "./relics.js";
@@ -11,79 +12,7 @@ import { keepsakes, roman, DROP } from "./case.js";
 import { keepsake, exerciseBook } from "./keepsakes.js";
 import { asset } from "../archiveModel.js";
 
-const ink = (ctx, size, family = "Ink") => (ctx.font = size + "px " + family + ", 'Segoe Script', cursive");
-
-// Chalk on slate: a soft white with a little dust around each stroke.
-function chalkText(ctx, text, x, y, size, alpha = 0.92) {
-  ink(ctx, size);
-  ctx.fillStyle = "rgba(240,240,232," + alpha * 0.18 + ")";
-  for (const [dx, dy] of [
-    [1.2, 0.4],
-    [-0.8, 0.9],
-    [0.4, -1.1],
-  ])
-    ctx.fillText(text, x + dx, y + dy);
-  ctx.fillStyle = "rgba(238,240,230," + alpha + ")";
-  ctx.fillText(text, x, y);
-}
-function wrap(ctx, text, width) {
-  const out = [];
-  let line = "";
-  for (const word of text.split(" ")) {
-    const next = line ? line + " " + word : word;
-    if (ctx.measureText(next).width > width && line) {
-      out.push(line);
-      line = word;
-    } else line = next;
-  }
-  if (line) out.push(line);
-  return out;
-}
-// The slate is 5.3 m by 1.25 m. Lessons sit left and right so the map,
-// once pulled down over the middle, doesn't hide them.
 const BOARD = { x: 0, y: 1.54, z: -3.455, w: 5.3, h: 1.25 };
-function boardTexture(ghost) {
-  return canvasMap(
-    1060,
-    250,
-    (ctx, w, h) => {
-      ctx.textBaseline = "top";
-      if (ghost) {
-        chalkText(ctx, "Stand tall. Time keeps", 808, 22, 21, 0.75);
-        chalkText(ctx, "a secret over my head.", 808, 48, 21, 0.75);
-        return;
-      }
-      // Old erasures: broad grey sweeps.
-      for (let i = 0; i < 9; i++) {
-        const x = 40 + Math.random() * 980,
-          y = 20 + Math.random() * 200;
-        const g = ctx.createRadialGradient(x, y, 2, x, y, 60 + Math.random() * 60);
-        g.addColorStop(0, "rgba(220,226,220,0.05)");
-        g.addColorStop(1, "rgba(220,226,220,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(x - 130, y - 130, 260, 260);
-      }
-      chalkText(ctx, "The Last Lesson", 405, 16, 38);
-      chalkText(ctx, "Thursday, Feb. 14, 1957", 430, 62, 20);
-      const lesson = (x, y, head, body) => {
-        chalkText(ctx, head, x, y, 23);
-        ink(ctx, 18);
-        wrap(ctx, body, 245).forEach((line, i) => chalkText(ctx, line, x + 12, y + 30 + i * 23, 18));
-      };
-      lesson(20, 14, "1. Roll call", "Who sat where in 1947? Who missed the last day of school? (My register.)");
-      lesson(20, 128, "2. Geography", "An old friend wrote from far away. Find her on the map. The globe will want to know where.");
-      chalkText(ctx, "3.", 780, 14, 23);
-      // The rubbed-out lesson: a smear where the words were.
-      for (let i = 0; i < 40; i++) {
-        ctx.fillStyle = "rgba(225,230,224," + (0.03 + Math.random() * 0.05) + ")";
-        ctx.fillRect(805 + Math.random() * 200, 22 + Math.random() * 50, 40 + Math.random() * 60, 3 + Math.random() * 5);
-      }
-      lesson(780, 128, "Homework", "Return what is overdue.");
-      chalkText(ctx, "E. A.", 980, 214, 18, 0.8);
-    },
-    2,
-  );
-}
 
 // A book: a box with a printed spine facing +x (local), call-number label.
 const bookColours = ["#6d1f1b", "#1f3d2c", "#24324f", "#5b4630", "#6a5a2a", "#3e2647", "#7a3a14", "#2d4a4a", "#4b2a1d", "#3a3a3a"];

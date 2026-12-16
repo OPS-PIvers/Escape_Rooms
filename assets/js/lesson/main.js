@@ -1,3 +1,4 @@
+import { clockAfterword } from "./supper.js";
 import { lower } from "./lowering.js";
 import { album, albumPage } from "./album.js";
 import { pictures, pictureDialog, afterword } from "./farewell.js";
@@ -27,7 +28,7 @@ let room,
   basicsTimer,
   photos,
   finish = false;
-// A teacher's lesson file pins question cards to the locks. Without one the
+// A teacher's lesson adds question cards to the game. Without one the
 // game is the story alone.
 const lesson = findLesson(window);
 if (lesson) useGameKey(lessonKey(lesson, "last-lesson-lesson-"));
@@ -93,7 +94,7 @@ function secret(id) {
   toast("Secret found · " + found + " of " + secretsList.length);
 }
 
-// ---- Miss Avery's question cards ------------------------------------------
+// ---- Assignment question cards ------------------------------------------
 // Each card carries one of the teacher's questions with a number chalked
 // beside every answer. Chalking the right answer's number on the slate frees
 // the lock. In Layered lessons the lock's own puzzle comes first; in Quick
@@ -117,12 +118,12 @@ function minutesText(seconds) {
 function questionCard(lock, onSet) {
   const box = document.createElement("section");
   box.className = "slip lesson-card";
-  box.setAttribute("aria-label", "Miss Avery’s question card");
+  box.setAttribute("aria-label", "Assignment question card");
   article.append(box);
   const alive = () => box.isConnected && dialog.open;
   function sealed(note) {
     box.classList.add("set");
-    box.innerHTML = '<small>Miss Avery’s card</small><p class="slip-set">' + (note || "Answered. The card is ticked in red pencil.") + "</p>";
+    box.innerHTML = '<small>Assignment &nbsp; · &nbsp; Question card</small><p class="slip-set">' + (note || "Answered. This question is complete.") + "</p>";
   }
   function render(note = "") {
     clearInterval(cardTimer);
@@ -134,7 +135,7 @@ function questionCard(lock, onSet) {
     const hidden = wait > 0 || !s.quiz.cards[lock].shown;
     const left = hintBudget - s.hintLog.length;
     box.innerHTML =
-      "<small>Miss Avery’s card" +
+      "<small>Assignment &nbsp; · &nbsp; Question card" +
       (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : "") +
       '</small><p class="slip-q">' +
       esc(v.question) +
@@ -178,7 +179,7 @@ function questionCard(lock, onSet) {
         if (!alive()) return clearInterval(cardTimer);
         const seconds = Math.ceil((s.quiz.until - Date.now()) / 1000);
         if (seconds <= 0) return render(note);
-        out.textContent = (note ? note + " " : "") + "Miss Avery taps the card. Wait " + seconds + " s and read it again.";
+        out.textContent = (note ? note + " " : "") + "Take another look. Wait " + seconds + " s and read it again.";
       };
       count();
       cardTimer = setInterval(count, 250);
@@ -206,7 +207,7 @@ function questionCard(lock, onSet) {
     save();
     tick();
     render(
-      "Not that one. Miss Avery’s card turns over to a different question." +
+      "Try a different question." +
         (s.limit ? " Dawn comes " + minutesText(result.penalty) + " sooner." : "") +
         (result.flagged ? " Slow down and read it properly." : ""),
     );
@@ -241,7 +242,7 @@ function cardName(key) {
 function screen(key, then) {
   if (!screened(key) || s.quiz.solved[key]) return then();
   sound("paper");
-  warded(key, cardName(key), "A card pinned here", then);
+  warded(key, cardName(key), "Class assignment", then);
 }
 // Missed cards come back before the night can end.
 function lastCards(then) {
@@ -250,9 +251,8 @@ function lastCards(then) {
   const n = outstanding(s.quiz);
   show(
     "One more thing",
-    "<p>Pinned to the lid of the capsule is a card in Miss Avery’s hand: “Before you rest, put right what you got wrong.” " +
-      (n === 1 ? "One of her cards is still wrong." : n + " of her cards are still wrong.") +
-      "</p>",
+    "<p>" + (n === 1 ? "One question from your assignment needs another try." : n + " questions from your assignment need another try.") +
+      " Finish your review before you wait for morning.</p>",
     "paper look warded",
     "Room 4",
   );
@@ -310,14 +310,14 @@ function entry(key) {
     if (!lesson || !s.quiz.cards[lock]) return null;
     const v = view(s.quiz, lesson, lock);
     return [
-      "Miss Avery’s card: " + cardName(lock).replace(/^The /, "the "),
+      "Question card · " + cardName(lock).replace(/^The /, "the "),
       '<p class="slip-q">' +
         esc(v.question) +
         "</p><ul>" +
         v.answers.map((a) => "<li" + (a.struck ? ' class="struck"' : "") + ">" + esc(a.text) + "</li>").join("") +
-        "</ul><p>Chalk the answer where the card is pinned.</p>",
+        "</ul><p>Return to this object to answer the question.</p>",
       "paper",
-      "Copied from Miss Avery’s card" + (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : ""),
+      "Class assignment" + (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : ""),
     ];
   }
   if (docs[key]) return docs[key];
@@ -386,7 +386,7 @@ function globe() {
   }
   if (quick()) return warded("globe", "The old globe", "Room 4", openGlobe);
   if (!s.globe) s.globe = [0, 0];
-  const place = s.items.includes("postcard") ? "Ruth’s postmark &nbsp; · &nbsp; " + esc(c.place[0]) : "A postcard would give you a destination.";
+  const place = s.items.includes("postcard") ? "Ruth’s postmark &nbsp; · &nbsp; " + esc(c.place[0]) : "The brass plate reads “Postcard Geography · M. Olsen.”";
   show(
     "The old globe",
     '<div class="geography"><div class="globe-turn"></div><div class="coordinates"><p class="destination">' + place +
@@ -435,7 +435,7 @@ function globe() {
       sound("locked");
       output.textContent = "The catch holds. " + (s.items.includes("postcard")
         ? "Check the grid around " + c.place[0] + " on the wall map."
-        : "Miss Avery’s register may help you find the postcard.");
+        : "The desk exhibit includes mail. One of the postmarks might help.");
     }
   });
   if (s.seen.includes("map")) action("Check the map", () => read("map", ["Back to the globe", globe]));
@@ -534,13 +534,13 @@ function shelving(from) {
     if (c.walter.every((i, g) => s.shelved[g] === i)) warded("bookcase", "The bookcase", "The bookcase", openBookcase);
     else {
       sound("locked");
-      $("#shelf-note").textContent = "Every gap is full, but nothing happens. Either a book is in the wrong place, or it isn’t one of Walter’s.";
+      $("#shelf-note").textContent = "The books sit unevenly. Check the call numbers and the four titles on W. Pruitt’s card.";
     }
   };
   while (s.shelved.length < 4) s.shelved.push(null);
   show(
     "Shelving",
-    "<p>The middle shelf of the bookcase has four gaps, each just one book wide. The RETURNS cart on the platform holds eight books, all ten years overdue. Pick a book, then pick a gap. Pick a filled gap to take its book back.</p>" +
+    "<p>The middle shelf of the bookcase has four gaps, each just one book wide. Eight books came out for the supper exhibit. " + (s.items.includes("card") ? "Four match Walter’s card. The rest go to the new school." : "A tag on the cart reads “W. Pruitt · see borrower’s card.”") + " Pick a book, then pick a gap. Pick a filled gap to take its book back.</p>" +
       '<p class="label">The shelf, left to right</p><ol id="shelf" class="shelf"></ol><p class="label">On the cart</p><ul id="cart" class="cart-books"></ul><p id="shelf-note" class="aside" aria-live="polite"></p>',
     "puzzle shelving",
     from === "cart" ? "The RETURNS cart" : "The bookcase",
@@ -557,7 +557,7 @@ function openBookcase() {
 function finishShelving() {
   show(
     "The bookcase moves",
-    "<p>As the last book slides home there’s a click deep inside the bookcase. The whole case swings out from the wall on hidden hinges. Behind it, a narrow opening leads into a little library lit by a single lantern.</p><p>Walter’s books are back where they belong.</p>",
+    "<p>As the last book slides home, its spine lines up with three faded stripes. You push. The shelf tips under the weight and a latch lifts. The whole case swings out on hidden hinges.</p><p>Beyond it, a lantern still burns in the little library.</p>",
     "paper look",
     "Room 4",
   );
@@ -631,7 +631,7 @@ function padlock() {
   learn("tag");
   show(
     "Mr Olsen’s padlock",
-    '<p>A heavy padlock through a hasp on the trapdoor, with four brass wheels, each stamped A to G. A luggage tag hangs from the shackle: <span class="pencil">“For Mr Olsen, who forgets numbers but never a tune. It’s in the bench. E.A.”</span></p><div class="dials lock">' +
+    docs.tag[1] + '<div class="dials lock">' +
       [0, 1, 2, 3]
         .map(
           (i) =>
@@ -915,7 +915,7 @@ function mail() {
       mail();
     });
     if (posted) {
-      if (lesson) article.insertAdjacentHTML("beforeend", "<p>Finish Miss Avery’s lesson at the capsule before you wait.</p>");
+      if (lesson) article.insertAdjacentHTML("beforeend", "<p>Finish your assignment at the capsule before you wait.</p>");
       else action("Wait by the door", waitForSleigh);
     }
   }
@@ -1076,6 +1076,24 @@ function keepsakeDesk(k, id, closeLid) {
   action("Close the lid", closeLid);
   action("Leave it open", dismiss);
 }
+function inspectSlate(lit) {
+  if (lit && !s.seen.includes("ghost")) {
+    learn("ghost");
+    secret("ghost");
+  }
+  learn("board");
+  refresh();
+  sound("chalk");
+  show(...docs.board);
+  pin("board");
+  if (!s.seen.includes("ghost") && s.items.includes("torch")) {
+    action("Angle the flashlight across the slate", () => {
+      room.setTorch(true);
+      inspectSlate(true);
+    });
+  }
+  action("Step back", dismiss);
+}
 function interact(name, p, at) {
   if (name.startsWith("shade-")) {
     const i = Number(name.slice(6));
@@ -1121,13 +1139,7 @@ function interact(name, p, at) {
     case "roll-book":
       return screen("register", () => read("register"));
     case "chalkboard":
-      if (at.torch && at.z < 1.2) {
-        const first = !s.seen.includes("ghost");
-        learn("ghost");
-        if (first) secret("ghost");
-      }
-      sound("chalk");
-      return read("board");
+      return inspectSlate(at?.torch && at.z < 1.2);
     case "map-case":
       if (!s.map) {
         s.map = true;
@@ -1146,7 +1158,7 @@ function interact(name, p, at) {
     case "cart":
       if (!s.bookcaseOpen) return shelving("cart");
       if (s.cartMoved) return look("cart");
-      show("The RETURNS cart", "<p>Empty now, and light enough to push. It’s parked squarely in the middle of the platform, as if somebody wanted it exactly there.</p>", "paper look");
+      show("The RETURNS cart", "<p>With four books off the cart you can push it with one hand. Beneath the casters you notice a square seam in the platform.</p>", "paper look");
       return action("Roll it aside", () => {
         s.cartMoved = true;
         save();
@@ -1199,12 +1211,7 @@ function interact(name, p, at) {
         save();
       }
       learn("teacher-drawer");
-      show(
-        "Miss Avery’s drawer",
-        "<p>A tin of chalk, three red pencils, a box of gold stars and a folded note in her hand:</p><p class=\"pencil\">“When the board is blank, try a different light.”</p>",
-        "paper look",
-        "The teacher’s desk",
-      );
+      show(...looks(c, s).drawer, "paper look", "The teacher’s desk");
       pin("look:drawer");
       photos.slip("teacher-drawer");
       return action("Close the drawer", () => {
@@ -1360,14 +1367,14 @@ function diary() {
     "Close the diary",
     () => {
       dismiss();
-      if (first) toast("Ruth says the way down is under Miss Avery’s platform.");
+      if (first) toast("Ruth left a letter with the cup, under Miss Avery’s platform.");
     },
   ]);
 }
 
 // ---- Journal, hints, pause ----------------------------------------------
 const hintBudget = 3;
-// The main trail, with Miss Avery's cards added at the locks they guard.
+// The main trail, with the assignment shown at the corresponding locks.
 function steps() {
   const rows = trail(c, s);
   if (!lesson) return rows;
@@ -1382,8 +1389,8 @@ function steps() {
   return rows.map((row) => {
     const lock = row[0];
     if (!LOCKS.includes(lock)) return row;
-    if (quick() && lock !== "trunk") return [lock, row[1], row[2], where[lock] + ".", where[lock] + ", then answer Miss Avery’s card on it."];
-    return [...row.slice(0, 4), row[4] + " Then answer Miss Avery’s card."];
+    if (quick() && lock !== "trunk") return [lock, row[1], row[2], where[lock] + ".", where[lock] + ", then answer the question card."];
+    return [...row.slice(0, 4), row[4] + " Then answer the question card."];
   });
 }
 function hints() {
@@ -1462,7 +1469,7 @@ function journal() {
     const wrong = outstanding(s.quiz);
     article.insertAdjacentHTML(
       "beforeend",
-      "<h3>Miss Avery’s cards</h3><p>" +
+      "<h3>Assignment cards</h3><p>" +
         set +
         " of " +
         LOCKS.length +
@@ -1479,7 +1486,7 @@ function journal() {
       " of " +
       secretsList.length +
       " found" +
-      (found.length ? ": " + found.map(([, label]) => label.toLowerCase()).join(", ") + "." : ". The school hides more than the lesson needs.") +
+      (found.length ? ": " + found.map(([, label]) => label.toLowerCase()).join(", ") + "." : ". There’s more to discover around the school.") +
       "</p>",
   );
   article.append(document.createElement("hr"));
@@ -1496,9 +1503,9 @@ function howto() {
     box.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/><circle cx="16" cy="17" r="2.2"/></svg><p><b>Your teacher’s questions.</b> ' +
       (quick()
-        ? "Miss Avery’s question cards guard the locks. Chalk the number beside the right answer to get past."
-        : "Solve each lock, then answer Miss Avery’s card on it by chalking the number beside the right answer. You need both.") +
-      " Cards are pinned to other things too, and not all of them matter. A wrong answer brings dawn closer.</p>";
+        ? "At each lock, chalk the number beside the right answer to open it."
+        : "Solve each lock, then chalk the number beside the right answer on your question card. You need both.") +
+      " Questions can also appear when you inspect ordinary things. A wrong answer brings dawn closer.</p>";
   }
   return guide;
 }
@@ -1606,6 +1613,7 @@ setInterval(tick, 250);
 function summary() {
   const found = secretsList.filter(([key]) => s.seen.includes("secret:" + key)).length;
   return (
+    clockAfterword(s) +
     '<p class="summary">' +
     timeText(minutes()) +
     " &nbsp;·&nbsp; " +
@@ -1629,18 +1637,15 @@ function dawn() {
   finish = true;
   $("#hud").hidden = true;
   sound("end");
-  const rows = steps();
-  const done = rows.filter(([, ok]) => ok).length;
   album("dawn", s.picture);
   show(
     "First light",
-    "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. Behind them, on the hill road, the wreckers’ lorries are grinding up through the drifts.</p><p>“Well,” she says, looking round at the open desks. “You got further than I ever could.”</p><p>You got through " +
-      done +
-      " of " +
-      rows.length +
-      " steps of the lesson. " +
-      (s.bricksOut ? "You found the capsule, but it is still up in the attic. Walter sends two men for it before he lets the crew start." : "The capsule is still somewhere in the walls.") +
-      (s.proved ? " The contact strip, at least, is safe inside your notebook." : "") + "</p>" +
+    "<p>A shovel scrapes the sill. Miss Avery gets through the gap first. “Are you all right? We tried twice last night. We couldn’t get past the bend.”</p>" +
+      "<p>Mr Olsen hands you a cup of coffee. Behind him, a man in work boots is waving the wrecking crew to a stop. Miss Avery remembers him first. “Walter Pruitt?”</p>" +
+      (s.bricksOut
+        ? "<p>You tell him about the tin in the attic. He sends two men up for it. While you finish your coffee, sixteen letters come down the ladder.</p>"
+        : "<p>“Do you remember where your class hid that tin?” she asks. Walter shakes his head. In June, at the new school, he can still recite the first three lines of his letter.</p>") +
+      (s.proved ? "<p>The contact strip, at least, is safe inside your notebook.</p>" : "") +
       afterword(s) +
       summary() +
       lessonReport(),
@@ -1709,8 +1714,8 @@ function finale(kind) {
   sound("end");
   const [city, country] = c.place;
   const arrive = kind === "carbon"
-    ? "<p>At first light the shovel comes through the drift. Miss Avery reaches in for her coat. You hand her the satchel first. Behind her, the foreman of the wrecking crew takes off his cap.</p><p>“Morning, Miss Avery. It’s me, Walter.”</p>"
-    : "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. A lorry from the Hollow County Wrecking Company pulls up after them, and its foreman climbs down: a tall man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
+    ? "<p>At first light the shovel comes through the drift. Miss Avery calls your name through the gap. “Thank goodness,” she says when you answer. You hand her the satchel. Behind her, the foreman of the wrecking crew takes off his cap.</p><p>“Morning, Miss Avery. It’s me, Walter.”</p>"
+    : "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. “There you are! We tried twice to get back up the hill.” She takes your cold hands in hers. A lorry from the Hollow County Wrecking Company pulls up after them, and its foreman climbs down: a tall man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
   const text = correctionText(kind, s, c) || {
     library:
       "<p>“Almost,” you say. “There’s one thing left to return.”</p><p>Walter takes the ticket from the cup on his desk. He counts the September stamps with one calloused thumb.</p><p>“You kept renewing it?”</p><p>“I thought you might come in,” Miss Avery says.</p><p>He asks the men to start with the fence. Then he sits down on the library steps and finishes the last chapter of <i>" +
@@ -1783,7 +1788,7 @@ function begin(state) {
     learn("intro");
     show(
       "The last lesson",
-      "<p>The farewell supper is over and everyone has gone home. You offered to stay and help Miss Avery look for a time capsule nobody has seen for ten years, while she went to fetch Mr Olsen and his sleigh.</p><p>Then the snow came down so hard the road closed, and the drift packed the door shut. Nobody can reach you before first light, and at dawn, Pine Hollow School comes down.</p><p>A letter waits on Miss Avery’s desk. On the piano a little square of light shines through a slide. Someone has written on the mount: “They got it wrong.”</p>",
+      "<p>You stayed to pack up the desk exhibit after the farewell supper. Miss Avery caught a ride down the hill to fetch Mr Olsen and his sleigh. She said they’d be back for the boxes in twenty minutes.</p><p>Then the wind turned. You heard the plow back down the hill. Now the door opens an inch against the drift, and you’re the only one left in the school.</p><p>At seven tomorrow the wreckers start. Somewhere in these rooms are sixteen letters that were meant to be opened in June.</p><p>Miss Avery’s supper notes are still on her desk. On the piano, a single slide glows in the viewer.</p>",
       "paper look",
       "5:00 pm &nbsp;•&nbsp; Thursday 14 February 1957",
     );

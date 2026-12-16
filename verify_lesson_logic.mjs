@@ -4,7 +4,8 @@
 //   node verify_lesson_logic.mjs
 import assert from "node:assert";
 import { turnRings, makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICK } from "./assets/js/lesson/case.js";
-import { slips, endingOf } from "./assets/js/lesson/story.js";
+import { clockAfterword, slate } from "./assets/js/lesson/supper.js";
+import { slips, endingOf, documents, trail } from "./assets/js/lesson/story.js";
 import * as W from "./assets/js/lesson/walk.js";
 
 let checked = 0;
@@ -20,6 +21,14 @@ for (let seed = 1; seed <= 3000; seed++) {
   assert.strictEqual(c.contents[c.deskOf(c.absent[1])], "lemon");
   assert.strictEqual(Object.keys(c.contents).length, 16);
   assert.ok(!["postcard", "lemon"].includes(c.contents[c.falseBottom]));
+  // The supper exhibit works without the blackboard, whichever two seats hold mail.
+  const state = newGame(c.seed);
+  const doc = documents(c, state);
+  assert(doc.register[1].includes(pupils[c.absent[1]]));
+  assert(doc.postcard[1].includes(c.place[0]));
+  assert(doc.lemon[1].includes(pupils[c.absent[1]]));
+  assert(documents(c,{...state,inked:true}).lemon[1].includes("Dear " + pupils[c.absent[1]].split(" ")[0]));
+  assert(trail(c,state).find(([id]) => id === "register")[4].includes(pupils[c.absent[1]]));
   // The globe: tens of degrees, from the list.
   assert.ok(places.includes(c.place));
   assert.ok(c.place[2] % 10 === 0);
@@ -57,6 +66,17 @@ const g = newGame(7);
 assert.strictEqual(g.seed, 7);
 assert.deepStrictEqual(g.items, []);
 console.log("cases:", checked, "seeds solvable");
+// Older saves and notebook pins keep the same keys. The secret is optional.
+const plain = documents(makeCase(7), g);
+assert(plain.letter[1].includes("green register"));
+assert(!plain.board[1].includes(slate.erased));
+assert(!/Roll call|overdue|globe|register|hiding place/i.test(plain.board[1]));
+assert.equal(clockAfterword(g), "");
+const lit = { ...g, seen: ["board","ghost","secret:ghost"], notebook: ["letter","board"] };
+assert(documents(makeCase(7), lit).board[1].includes(slate.erased));
+assert(clockAfterword(lit).includes("Pine Hollow clock"));
+assert.equal(endingOf(lit), endingOf(g));
+console.log("Supper display and optional blackboard secret consistent");
 // Each misspelling has one letter too many or one in the wrong place, and
 // it is the letter the bricks ask for.
 for (const [word, slip] of Object.entries(slips)) {

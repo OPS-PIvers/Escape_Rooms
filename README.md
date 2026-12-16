@@ -4,7 +4,7 @@
 
 Minnesota, February 1957. At dawn the wreckers will tear down Pine Hollow School. Find a time capsule for the Class of ’47, work out what a newspaper photograph really shows, and choose what the foreman hears when he arrives.
 
-Serve this folder with `python3 -m http.server 3000 --bind 127.0.0.1` and open [The Last Lesson](http://127.0.0.1:3000/lesson.html) in a recent WebGL 2 browser. The first letter is on the teacher’s desk. For a shorter investigation, try the slide viewer on the piano. The school clock pauses while you read. Choose **No clock** to explore freely.
+Serve this folder with `python3 -m http.server 3000 --bind 127.0.0.1` and open [The Last Lesson](http://127.0.0.1:3000/lesson.html) in a recent WebGL 2 browser. Look for the supper notes and packing list on the teacher’s desk. For a shorter investigation, try the slide viewer on the piano. The school clock pauses while you read. Choose **No clock** to explore freely.
 
 The [teacher builder](http://127.0.0.1:3000/builder.html?room=lesson.html) can attach questions to the room and download a single offline HTML file. [Classic classroom](http://127.0.0.1:3000/classic_classroom.html) and existing four-digit assignments remain available. See [the classroom guide](CLASSROOM.md) for controls, the eleven endings, the test suite and a free-play export. The walkthrough contains spoilers.
 
