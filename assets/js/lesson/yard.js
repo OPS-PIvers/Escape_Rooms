@@ -1,3 +1,4 @@
+import { panes } from "./windows.js";
 import * as T from "../../vendor/three.module.min.js";
 import { winter } from "./winter.js";
 import { schoolhouse } from "./schoolhouse.js";
@@ -38,6 +39,7 @@ export async function schoolyard(low, sound, toast, exit) {
   const scene = new T.Scene();
   const materials = schoolhouse(scene);
   const [snow, sled] = await Promise.all([winter(scene, low), sleigh(scene, materials)]);
+  await panes(scene);
   const door = new T.Mesh(new T.BoxGeometry(1.32, 2.26, 0.34), new T.MeshBasicMaterial({ visible: false }));
   door.position.set(0, 1.58, 5.705);
   door.userData.action = "door";

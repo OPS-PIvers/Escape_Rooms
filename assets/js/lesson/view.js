@@ -711,6 +711,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     $("#yard-back").hidden = $("#yard-goal").hidden = !on;
     camera.far = on ? 124 : 30;
     renderer.shadowMap.enabled = on;
+    // The sun and set stand still. Refresh on each outing for its cargo.
+    renderer.shadowMap.autoUpdate = !on;
+    renderer.shadowMap.needsUpdate = on;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     $("#crouch").setAttribute("aria-pressed", String(on ? false : s.player.crouch));
     dirty = true;
@@ -786,7 +789,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     // The snow keeps falling, so redraw a few times a second even at rest.
     const idle = now - lastSubmit > (low ? 500 : 66);
-    if (!dirty && !small && !idle) return;
+    if (!dirty && !small && (!idle || (outside && reduce.matches))) return;
     if (small && !dirty && now < previewUntil) return;
     scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();

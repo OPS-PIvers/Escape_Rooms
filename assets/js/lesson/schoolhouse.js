@@ -48,7 +48,6 @@ function timber(scene) {
     wood: paint(0xd9975c),
     iron: standard(0x373638, 0.42, 0.54),
     snow: standard(0xe9eef8, 0, 0.94),
-    glass: standard(0x4a3327, 0.31, 0.18, { emissive: 0xd4873e, emissiveIntensity: 0.56 }),
     ink: standard(0x171916, 0, 0.92),
   };
   const lists = new Map();
@@ -106,7 +105,7 @@ function facade(scene, plank) {
     const y = 0.5 + i * 0.162;
     const w = 10.36 - Math.max(0, y - 4.45) * 3.65;
     plank("white", 0, y, 6, w, 0.178, 0.049, 0.105);
-    plank("rail", 0, y - 0.083, 5.986, w, 0.007, 0.02);
+    plank("trim", 0, y - 0.083, 5.972, w, 0.011, 0.019);
   }
   for (const side of sides) {
     plank("trim", side * 2.69, 5.89, 6.7, 6.28, 0.2, 2.6, 0, 0, -side * 0.5);
@@ -116,10 +115,6 @@ function facade(scene, plank) {
     for (const x of [side * 2.03, side * 3.93]) {
       plank("trim", x, 2.06, 5.93, 1.45, 2.37, 0.12);
       plank("ink", x, 2.06, 5.85, 1.29, 2.23, 0.088);
-      for (const col of sides)
-        for (let i = 0; i < 4; i++) {
-          plank("glass", x + col * 0.298, 1.29 + 0.515 * i, 5.8, 0.557, 0.48, 0.034);
-        }
       for (const dx of [-0.627, 0, 0.627])
         plank("cream", x + dx, 2.06, 5.77, 2.2, dx === 0 ? 0.035 : 0.085, 0.079, 0, 0, PI / 2);
       for (let i = 0; i < 5; i++) plank("cream", x, 1.032 + 0.515 * i, 5.77, 1.24, i % 2 === 1 ? 0.04 : 0.08, 0.085);
@@ -146,6 +141,43 @@ function facade(scene, plank) {
   for (const y of [1.305, 1.455])
     add(scene, mesh(new T.SphereGeometry(y > 1.4 ? 0.052 : 0.023, 22, 14), keyplate), -0.516, y, 5.633);
   add(scene, mesh(new T.BoxGeometry(0.09, 0.28, 0.034), keyplate), -0.516, 1.384, 5.694);
+  const panel = add(scene, mesh(new T.BoxGeometry(1.17, 0.145, 0.016), keyplate), 0, 0.548, 5.639);
+  panel.receiveShadow = true;
+  const pass = canvasMap(
+    310,
+    368,
+    (ctx, w, h) => {
+      ctx.fillStyle = "#eddfbe";
+      ctx.fillRect(0, 0, w, h);
+      ctx.textAlign = "center";
+      ctx.strokeStyle = "#7d3b2d";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(11, 11, w - 22, h - 22);
+      ctx.fillStyle = "#903a25";
+      ctx.font = "bold 29px Georgia";
+      ctx.fillText("LAST DAY", w / 2, 59);
+      ctx.fillStyle = "#40372e";
+      ctx.font = "bold 21px Georgia";
+      ctx.fillText("PINE HOLLOW", w / 2, 98);
+      ctx.font = "19px Georgia";
+      ctx.fillText("February 14th, 1957", w / 2, 128);
+      ctx.fillRect(49, 149, w - 98, 2);
+      ctx.font = "bold 23px Georgia";
+      ctx.fillText("Farewell supper", w / 2, 190);
+      ctx.font = "19px Georgia";
+      ctx.fillText("All classes welcome", w / 2, 222);
+      ctx.font = "25px Ink, Georgia";
+      ctx.fillText("Thank you for", w / 2, 281);
+      ctx.fillText("sixty-three good years.", w / 2, 316);
+      paperTooth(ctx, w, h, 1947, 0.24);
+    },
+    1.6,
+  );
+  const notice = add(scene, mesh(new T.PlaneGeometry(0.334, 0.396), printed(pass)), 0.31, 2.062, 5.638);
+  notice.rotation.y = PI;
+  notice.rotation.z = -0.053;
+  notice.receiveShadow = true;
+  add(scene, mesh(new T.SphereGeometry(0.009, 10, 7), keyplate), 0.31, 2.24, 5.631);
   // Enamel school sign. Carry the same year notation as the box labels.
   const sign = canvasMap(
     770,

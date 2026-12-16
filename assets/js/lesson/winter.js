@@ -91,7 +91,7 @@ export async function winter(scene, low) {
   for (let row = 0; row < 3; row++)
     for (let j = 0; j < 24 + 12 * row; j++) {
       const a = ((j + rand() * 0.82) * tau) / (24 + 12 * row) - Math.PI;
-      if (a > -0.96 && a < 0.27 && (row === 0 || rand() < 0.82)) continue;
+      if (a > -0.96 && a < 0.22) continue;
       const r = 9.6 + 9 * row + rand() * 7;
       const h = lerp(4, 11, rand()) * (row === 2 ? 1.2 : 1);
       const t = add(scene, mesh(types[Number(rand() < 0.46)], trunk), r * Math.sin(a), 0.46 * h, -r * Math.cos(a));
@@ -154,13 +154,14 @@ export async function winter(scene, low) {
     let y = 0.018 * wind + 0.025 * edge;
     const bank = ridge(r - 5.4, 0.84);
     y += bank * (0.36 + 0.19 * wind) + edge * (0.057 + 0.078 * wind);
+    if (z > 3.1 && Math.abs(x) < 2.55) y = Math.min(y,.25);
     if (z < 2.65 && z > -1.5) {
       const stride = Math.round(z / 0.42);
       const u = x - (-0.67 + Math.min(1, z / 2.1) * 0.51 + (stride % 2 ? 0.1 : -0.1) - 0.58 * ridge(z + 0.13, 0.6));
       const print = ridge(u, 0.006) * ridge(z - 0.42 * stride, 0.016);
       y -= 0.054 * print;
     }
-    const path = z - 0.03 - 0.06 * Math.sin(x * 1.2);
+    const path = z - 0.023 + (x * 0.103) / (1 + 0.028 * x * x);
     const trail = (ridge(path - 0.31, 0.006) + ridge(path + 0.31, 0.006)) * smoothstep(-x, -0.56, 0.1);
     y -= 0.028 * trail;
     const shade = 0.96 + 0.095 * wind - 0.105 * trail + Math.min(0, y) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
