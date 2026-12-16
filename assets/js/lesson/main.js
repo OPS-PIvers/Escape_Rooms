@@ -10,7 +10,8 @@ import { createView } from "./view.js";
 import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman } from "./case.js";
 import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, catalogue, keepsake, looks, trail, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
-import { sound, toggleSound, startSound, NOTES } from "./sound.js";
+import { sound, toggleSound, startSound } from "./sound.js";
+import { playPiano, whistle } from "./piano.js";
 import { asset } from "../archiveModel.js";
 
 const $ = (s) => document.querySelector(s);
@@ -607,67 +608,19 @@ function openDrawer(i) {
   });
 }
 
-// A playable piano: two rows of keys, mapped to the keyboard.
-const pianoKeys = [
-  ["C4", "A"], ["C#4", "W"], ["D4", "S"], ["D#4", "E"], ["E4", "D"], ["F4", "F"], ["F#4", "T"], ["G4", "G"],
-  ["G#4", "Y"], ["A4", "H"], ["A#4", "U"], ["B4", "J"], ["C5", "K"], ["C#5", "O"], ["D5", "L"], ["D#5", "P"], ["E5", ";"],
-];
 function piano() {
-  show(
-    "The piano",
-    '<p>An upright piano with yellowed keys, a little out of tune. The school song, “Pine Hollow, Fair and Free”, is propped on the music desk. Play with the mouse, a finger, or the keys shown.</p><div class="keys" role="group" aria-label="Piano keys"></div>',
-    "puzzle piano",
-    "Room 4",
-  );
-  const box = article.querySelector(".keys");
-  const byKey = {};
-  for (const [note, k] of pianoKeys) {
-    const b = document.createElement("button");
-    b.className = note.includes("#") ? "black" : "white";
-    b.innerHTML = "<span>" + k + "</span>";
-    b.setAttribute("aria-label", note.replace("#", " sharp"));
-    const play = () => {
-      sound("piano", NOTES[note]);
-      b.classList.add("down");
-      setTimeout(() => b.classList.remove("down"), 160);
-    };
-    b.onpointerdown = (e) => {
-      e.preventDefault();
-      play();
-    };
-    b.onkeydown = (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        play();
-      }
-    };
-    byKey[k] = play;
-    box.append(b);
-  }
-  dialog.onkeydown = (e) => {
-    const k = e.key.length === 1 ? e.key.toUpperCase() : "";
-    if (byKey[k] && !e.repeat) {
-      e.preventDefault();
-      byKey[k]();
-    }
-  };
-  learn("piano");
-  action("Look through the slide viewer", photos.viewer);
-  action("Close the lid", dismiss);
+  playPiano(s, c, { show, dialog, article, action, learn, dismiss, bench, viewer: photos.viewer, keysView: room.keysView });
 }
 
 // ---- Part Two ------------------------------------------------------------
 // Mr Olsen's padlock: four letter wheels, A to G.
 const LETTERS = "ABCDEFG";
-const STAFF_NOTE = { E: "E4", F: "F4", G: "G4", A: "A4", B: "B4", C: "C5", D: "D5" };
-function hum() {
-  c.tune.split("").forEach((ch, i) => setTimeout(() => sound("piano", NOTES[STAFF_NOTE[ch]]), i * 420));
-}
 function bench() {
   screen("olsen", () => {
     read("olsen");
     photos.slip("bench");
-    action("Play it on the piano", hum);
+    action("Hear the whistle", () => whistle(c, article.querySelector(".sheet")));
+    action("Play it on the piano", piano);
   });
 }
 function padlock() {
@@ -712,6 +665,14 @@ function padlock() {
     };
   paint();
   pin("tag");
+  if (s.seen.includes("rehearsed")) {
+    action("Set the tune I played", () => {
+      s.lock = c.tune.split("").map(ch => LETTERS.indexOf(ch));
+      sound("globe");
+      paint();
+      save();
+    });
+  }
   action("Pull the shackle", () => {
     if (s.lock.map((v) => LETTERS[v]).join("") === c.tune) warded("padlock", "Mr Olsen’s padlock", "The trapdoor", openTrap);
     else {

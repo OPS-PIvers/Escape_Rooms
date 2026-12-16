@@ -457,60 +457,208 @@ dialog.shelving {
   color: #f4e4c7;
 }
 dialog.piano {
-  width: min(96vw, 720px);
+  width: min(96vw, 690px);
+  padding: 18px 24px 14px;
+}
+.piano h2 {
+  font-size: clamp(27px, 4vw, 39px);
+}
+.piano .rehearsal {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  margin: 8px auto 0;
+  width: 100%;
+  max-width: 542px;
+  aspect-ratio: auto;
+  padding: 3px 12px;
+  color: #392219;
+  background: linear-gradient(111deg, #e6d5b1, #fff8e6, #e0cca6);
+  box-shadow: 0 3px 9px #160a05b0;
+}
+.rehearsal .staff {
+  width: 56%;
+  margin: -5px 0 -3px;
+}
+.rehearsal div {
+  white-space: nowrap;
+  font: 15px/1.55 Georgia, serif;
+  padding-left: 13px;
+  border-left: 1px solid #7f471f66;
+}
+.staff .heard, .staff .current {
+  fill: #aa2c19;
+  stroke: #aa2c19;
+  stroke-width: 3px;
+}
+.staff .heard {
+  stroke-width: 6px;
+}
+.piano .response {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  max-width: 542px;
+  text-align: left;
+  margin: 0 auto;
+}
+.piano output {
+  color: #fff1cd;
+  font: 16px/1.26 Georgia, serif;
+  margin: 0;
+}
+.bars {
+  display: flex;
+  gap: 4px;
+}
+.bars b {
+  display: grid;
+  place-content: center;
+  font: 600 19px Goudy, Georgia, serif;
+  width: 30px;
+  height: 35px;
+  color: #ffdfa0;
+  border-bottom: 2px solid #e6ba7280;
+  background: #0003;
+}
+.bars .retry {
+  border-bottom: 3px double #ff8462;
+}
+.keyframe {
+  max-width: clamp(285px, 59vh, 530px);
+  margin: auto;
+  padding: 5px 9px 9px;
+  border: 1px solid #926038;
+  background: linear-gradient(91deg, #61371c, #2d150c 4%, #673b24 80%, #24130c);
+  box-shadow: inset 0 1px #db9765, inset 0 -3px 4px #120801c4, 0 4px 16px #0008;
 }
 .keys {
   position: relative;
-  display: flex;
-  justify-content: center;
-  margin: 10px 0 18px;
+  aspect-ratio: 16 / 9;
   user-select: none;
   touch-action: none;
 }
+.keys canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #1c0a03;
+  pointer-events: none;
+}
 .keys button {
+  position: absolute;
   margin: 0;
-  padding: 0;
+  padding: 0 0 6%;
+  min-height: 0;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  font: 600 10px system-ui, sans-serif;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  transform: translateX(-50%);
+  font: 600 11px system-ui, sans-serif;
   letter-spacing: 0;
+  border-radius: 0;
+  gap: 2px;
+  touch-action: none;
+}
+.keys b {
+  font: 600 18px Georgia, serif;
 }
 .keys .white {
-  width: 44px;
-  height: 160px;
+  width: 10%;
+  height: 92%;
+  top: 8%;
   background: linear-gradient(#f6f0de, #e6dcc2);
-  color: #6a5a44;
+  color: #533c2a;
   border: 1px solid #5a4a36;
   border-radius: 0 0 4px 4px;
-  padding-bottom: 8px;
 }
 .keys .black {
-  width: 30px;
-  height: 100px;
-  margin: 0 -15px;
+  width: 6.2%;
+  height: 54%;
+  top: 2%;
+  padding-bottom: 3%;
   z-index: 1;
   background: linear-gradient(#2a2622, #0d0b09);
-  color: #cfc4ad;
+  color: #e3ddcd;
   border: 1px solid #000;
   border-radius: 0 0 3px 3px;
-  padding-bottom: 6px;
+}
+.keys.model button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.keys .range b::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin: 0 auto 4px;
+  background: #a03117;
+}
+.keys button:focus-visible {
+  outline: 3px solid #276fac;
+  outline-offset: -3px;
 }
 .keys .down {
-  filter: brightness(0.8);
-  transform: translateY(2px);
+  background-color: #d39a3a47 !important;
+  transform: translate(-50%, 1.6%);
 }
-@media (max-width: 560px) {
-  .keys .white {
-    width: 30px;
-    height: 130px;
+.piano .key-help {
+  font: 13px/1.4 system-ui, sans-serif;
+  color: #e6cfab;
+  margin: 10px auto;
+}
+@media (max-width: 540px) {
+  dialog.piano {
+    padding: 14px 12px 10px;
   }
-  .keys .black {
+  .piano h2 {
+    margin-block: 2px;
+  }
+  .piano .key-help {
+    margin: 5px auto;
+    font-size: 12px;
+  }
+  .piano article > button {
+    margin: 3px 2px;
+    padding: 7px 10px;
+    min-height: 40px;
+    letter-spacing: .3px;
+  }
+  .piano .rehearsal {
+    padding: 4px;
+  }
+  .rehearsal div {
+    font-size: 12px;
+    padding-left: 6px;
+  }
+  .rehearsal .staff {
+    width: 53%;
+  }
+  .piano output {
+    font-size: 14px;
+  }
+  .piano .response {
+    min-height: 66px;
+    gap: 6px;
+  }
+  .bars b {
     width: 22px;
-    margin: 0 -11px;
+    font-size: 16px;
   }
-  .keys span {
-    display: none;
+  .keyframe {
+    padding-inline: 3px;
+  }
+  .keys button {
+    font-size: 8px;
+  }
+  .keys b {
+    font-size: 14px;
   }
 }
 .notices {

@@ -1,3 +1,4 @@
+import { keyboardView } from "./keyboard.js";
 import { rigView } from "./rig.js";
 import { globeView } from "./globe.js";
 import { satchel } from "./satchel.js";
@@ -854,6 +855,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   return {
     stepOutside,
+    keysView: keyboardView(scene.environment),
     rigView: rigView(scene.environment),
     globeView: globeView(scene.environment),
     inspectCup: inspection(live.trophy, scene.environment),

@@ -268,6 +268,24 @@ export function sound(kind, value) {
         ])
           tone(r * 0.32, freq, length, level);
       break;
+    case "whistle": {
+      // A breath of air, a little scoop onto the pitch, then vibrato.
+      const at = context.currentTime, f = 440 * 2 ** ((value - 57) / 12);
+      const pipe = context.createOscillator(), amp = context.createGain();
+      pipe.frequency.setValueAtTime(f * .955, at);
+      pipe.frequency.linearRampToValueAtTime(f, at + .044);
+      for (let i = 1; i <= 14; i++)
+        pipe.frequency.linearRampToValueAtTime(f * (1 + .004 * Math.sin(i * .83)), at + .044 + i * .025);
+      amp.gain.setValueAtTime(0, at);
+      amp.gain.linearRampToValueAtTime(.092, at + .036);
+      amp.gain.linearRampToValueAtTime(.06, at + .304);
+      amp.gain.linearRampToValueAtTime(0, at + .39);
+      pipe.connect(amp).connect(effects);
+      pipe.start(at);
+      pipe.stop(at + .4);
+      burst(0, 2200, .16, .022);
+      break;
+    }
     case "piano":
       pianoNote(value);
       break;

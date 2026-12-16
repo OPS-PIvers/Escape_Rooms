@@ -41,6 +41,10 @@ export const itemNames = {
 
 // Mr Olsen's whistle on a treble staff: lines E G B D F, spaces F A C E.
 const STAFF_Y = { E: 100, F: 95, G: 90, A: 85, B: 80, C: 75, D: 70 };
+export function staffPosition(ch) {
+  const i = (100 - STAFF_Y[ch]) / 5;
+  return ["first", "second", "third", "fourth"][Math.floor(i / 2)] + (i % 2 ? " space" : " line") + " from the bottom";
+}
 export function staff(word) {
   const lines = [60, 70, 80, 90, 100].map((y) => '<line x1="8" x2="352" y1="' + y + '" y2="' + y + '" />').join("");
   const notes = word
@@ -56,7 +60,8 @@ export function staff(word) {
     })
     .join("");
   return (
-    '<svg class="staff" viewBox="0 0 360 140" role="img" aria-label="A treble staff with four notes on it">' +
+    '<svg class="staff" viewBox="0 0 360 140" role="img" aria-label="Treble staff. Notes on the ' +
+    word.split("").map(staffPosition).join(", ") + '.">' +
     lines +
     '<text class="clef" x="14" y="104">𝄞</text><line class="bar" x1="352" x2="352" y1="60" y2="100" />' +
     notes +
