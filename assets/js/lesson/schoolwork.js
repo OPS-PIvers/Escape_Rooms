@@ -136,8 +136,8 @@ function writingDesk(scene) {
 // two page blocks on the oak reading table (nook.py). Repaint in place
 // on a replay, so changing cases never leaves an old clue in the room.
 function dictionarySpread(scene) {
-  const pages = [-5.63, -5.9].map((x) => {
-    const page = add(scene, mesh(new T.PlaneGeometry(0.257, 0.357), printed(null)), x, 0.7907, -0.64);
+  const pages = [-5.13, -5.4].map((x) => {
+    const page = add(scene, mesh(new T.PlaneGeometry(0.257, 0.357), printed(null)), x, 0.7907, -0.42);
     page.rotation.set(-Math.PI / 2, 0, Math.PI);
     page.name = "table";
     return page;

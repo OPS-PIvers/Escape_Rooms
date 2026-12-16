@@ -179,23 +179,30 @@ def catalogue():
         shelving.card_catalogue(DRAWERS, oak, ink_black)
 
 
+# The reading table stands east of the loft ladder, clear of the walkway
+# to its foot and of the way in from the bookcase door. One reader sits at
+# its east end, facing west towards the oculus.
+TABLE = (-5.2, 0.47)
+
+
 def reading_table():
-    with item("table"), group((-5.7, 0.69, 0)):
-        tables.reading_table(1.08, 0.6, oak)
+    tx, ty = TABLE
+    with item("table"), group((tx, ty, 0)):
+        tables.reading_table(0.96, 0.5, oak)
         # The open dictionary. The printed spread is in schoolwork.js.
         with up_close():
             box(-0.2, -0.05, 0.775, 0.26, 0.36, 0.03, paper, 0.004)
             box(0.07, -0.05, 0.775, 0.26, 0.36, 0.03, paper, 0.004)
             box(-0.065, -0.05, 0.765, 0.56, 0.38, 0.012, book_cloth[2], 0.004)
-    for x, y, rot in ((-6.44, 0.69, pi / 2 - 0.06), (-4.96, 0.69, -pi / 2 + 0.08)):
+    for x, y, rot in ((tx + 0.7, ty, -pi / 2 + 0.08),):
         with item("table-chairs"), group((x, y, 0), rot=(0, 0, rot)):
             chair()
     # Hanging lamp over the table.
     with item("nook-lamp"):
-        bar((-5.7, 0.69, HEIGHT - 0.02), (-5.7, 0.69, 2.6), 0.006, brass, n=8)
-        lathe(-5.7, 0.69, 2.45, [(0, 0), (0.2, 0), (0.18, 0.04), (0.1, 0.12), (0.04, 0.16), (0, 0.17)], green_enamel, 32)
-        lathe(-5.7, 0.69, 2.44, [(0, 0), (0.05, 0), (0.05, 0.05), (0, 0.05)], opalescent, 16)
-    light((-5.7, 0.69, 2.38), 26, "ffd09a", 0.1)
+        bar((tx, ty, HEIGHT - 0.02), (tx, ty, 2.6), 0.006, brass, n=8)
+        lathe(tx, ty, 2.45, [(0, 0), (0.2, 0), (0.18, 0.04), (0.1, 0.12), (0.04, 0.16), (0, 0.17)], green_enamel, 32)
+        lathe(tx, ty, 2.44, [(0, 0), (0.05, 0), (0.05, 0.05), (0, 0.05)], opalescent, 16)
+    light((tx, ty, 2.38), 26, "ffd09a", 0.1)
 
 
 green_enamel = material("Green enamel", "1f4a3a", 0.3, coat=0.4)
