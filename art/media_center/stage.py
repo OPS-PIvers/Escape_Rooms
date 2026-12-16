@@ -2,7 +2,7 @@
 and its compact shelving.
 
     python3 art/media_center/paint.py
-    /tmp/night-shift-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /tmp/nightlight.so --out assets/media/room.bin
+    /opt/escape-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/media/room.bin
 
 paint.py draws materials.png (the room's art atlas) first. build() models
 the whole set; RULES carries the export rules for its pieces.

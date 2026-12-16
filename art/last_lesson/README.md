@@ -21,7 +21,7 @@ Run from the repository root. `paint.py` needs Pillow and NumPy. The export need
 
 ```sh
 python3 art/last_lesson/paint.py
-/tmp/night-shift-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /tmp/nightlight.so --out assets/lesson/room.bin
+/opt/escape-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/lesson/room.bin
 ```
 
 `paint.py` writes `materials.png` here, and `materials.webp`, `map.webp`, the views (`yard.webp` for the east windows, `oculus.webp`, `vent-east.webp`, `vent-west.webp`, `chute.webp`) and `class1947.webp` (the photograph's close-up) in `assets/lesson/`. The game projects the schoolyard through frosted glazing in `assets/js/lesson/props.js`. The three panes share a distant field and sunrise, so the sky stays continuous as you move. The class photograph also goes into the atlas for the frame on the west wall. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes a few minutes at quality 24 and makes a file of about 4–5 MB.

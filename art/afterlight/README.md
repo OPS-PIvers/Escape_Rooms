@@ -93,7 +93,7 @@ The shipped station.bin is already baked. To change the geometry, use Blender
 development files. From the repository root on Linux run
 
 ```sh
-g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/kit/irradiance.cpp -lembree4 -o /tmp/nightlight.so
+g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/kit/irradiance.cpp -lembree4 -o /opt/escape-tools/nightlight.so
 blender -b -t 2 -P art/afterlight/build.py -- 28
 ```
 

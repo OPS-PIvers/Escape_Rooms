@@ -9,7 +9,7 @@ The Python modules build the office, cable gallery, landing and launch. One Blen
 Setup and the shared tools are described in [../kit/README.md](../kit/README.md). `stage.py` assembles the set and holds Night Shift's export rules. `catalog.py` lists the props for the contact sheet. Run from the repository root:
 
 ```sh
-/tmp/night-shift-tools/bin/python art/kit/export.py --room art/night_shift --quality 24 --lib /tmp/nightlight.so --out assets/archive/office.bin
+/opt/escape-tools/bin/python art/kit/export.py --room art/night_shift --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/archive/office.bin
 ```
 
 The game export trims detail to keep the download small: boxes lose small bevels and round parts get fewer sides. Pieces in the `fine` set in `stage.py` keep full detail, as does anything modelled inside `with up_close():`. Add an object there if players can walk up to it or examine it.
@@ -19,7 +19,7 @@ The offline C++ pass computes occlusion and direct lighting. The alpha channel s
 ## Cover, reflections and editor file
 
 ```sh
-/tmp/night-shift-tools/bin/python art/night_shift/render.py --cover --env --save ../Night-Shift.blend
+/opt/escape-tools/bin/python art/night_shift/render.py --cover --env --save ../Night-Shift.blend
 ```
 
 Cycles renders the menu background and six small reflection probes. The packed Blender project includes a copy of the Liberation font license from `/usr/share/doc/fonts-liberation/copyright`. The editor uses static stand-ins for some moving parts. Three.js adds the working safe, survey scale, signal lenses, river and other effects at runtime.

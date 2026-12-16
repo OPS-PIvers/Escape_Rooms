@@ -15,13 +15,26 @@ These are the shared tools behind Night Shift's set, and any later room built th
 
 ## Setup
 
-These tools run on Linux with Python 3.13, bpy 5.2.5, NumPy 2.5.5, GCC with OpenMP, Embree 4 (development headers and library) and the Liberation TrueType fonts under `/usr/share/fonts/truetype/liberation`. Run every command from the repository root.
+These tools run on Linux with Python 3.13, bpy 5.2.5, NumPy 2.5.5, Pillow, GCC with OpenMP, Embree 4 (development headers and library) and the Liberation TrueType fonts under `/usr/share/fonts/truetype/liberation`. Run every command from the repository root.
 
 ```sh
-python3.13 -m venv /tmp/night-shift-tools
-/tmp/night-shift-tools/bin/python -m pip install bpy==5.2.5 numpy==2.5.5
-g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/kit/irradiance.cpp -lembree4 -o /tmp/nightlight.so
+bash tools/setup_tools.sh
 ```
+
+It checks the venv in `/opt/escape-tools` (or `$ESCAPE_TOOLS`), installs anything missing and builds the light baker `/opt/escape-tools/nightlight.so`, rebuilding it whenever `irradiance.cpp` is newer. `export.py` uses that baker by default.
+
+**Cloud sessions.** The project's cloud environment pre-installs the venv and Embree with this setup script, so a session only needs the few-second baker build:
+
+```sh
+#!/bin/bash
+apt-get update -qq && apt-get install -y -qq libembree-dev || true &
+( uv python install 3.13 && uv venv --python 3.13 /opt/escape-tools \
+  && uv pip install --python /opt/escape-tools/bin/python bpy==5.2.5 numpy==2.5.5 pillow ) || true &
+wait
+exit 0
+```
+
+with the environment variables `CHROMIUM_PATH=/usr/bin/google-chrome`, `BASH_DEFAULT_TIMEOUT_MS=600000` and `BASH_MAX_TIMEOUT_MS=1800000`. The browser checks and `tools/room_shots.cjs` launch `$CHROMIUM_PATH`, or Playwright's own Chromium when it is unset.
 
 ## A room folder
 
@@ -37,8 +50,8 @@ Each room has its own folder under `art/` with:
 Export and contact sheet:
 
 ```sh
-/tmp/night-shift-tools/bin/python art/kit/export.py --room art/<room> --quality 24 --lib /tmp/nightlight.so --out assets/<room>/room.bin
-/tmp/night-shift-tools/bin/python art/kit/contact_sheet.py --room art/<room> --out art/catalog
+/opt/escape-tools/bin/python art/kit/export.py --room art/<room> --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/<room>/room.bin
+/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/<room> --out art/catalog
 ```
 
 `--quality` sets the baking samples, from 1 to 64. Use 8 while working and 24 for the final export. A Night Shift export takes about 45 s.
@@ -78,7 +91,7 @@ Each piece calls `studio.mark()` to say what it is: `seat`, `table`, `screen`, `
 The export is deterministic. Re-exporting Night Shift must reproduce the committed `assets/archive/office.bin` byte for byte:
 
 ```sh
-/tmp/night-shift-tools/bin/python art/kit/export.py --room art/night_shift --quality 24 --lib /tmp/nightlight.so --out /tmp/check.bin
+/opt/escape-tools/bin/python art/kit/export.py --room art/night_shift --quality 24 --lib /opt/escape-tools/nightlight.so --out /tmp/check.bin
 cmp /tmp/check.bin assets/archive/office.bin && echo identical
 ```
 

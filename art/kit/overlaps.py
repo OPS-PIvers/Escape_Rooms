@@ -1,6 +1,6 @@
 """List pieces that pass through each other.
 
-    /tmp/night-shift-tools/bin/python art/kit/overlaps.py --room art/last_lesson
+    /opt/escape-tools/bin/python art/kit/overlaps.py --room art/last_lesson
 
 Builds the room's stage, then compares every object's world bounding box with
 every object in other pieces. A pair is reported when the boxes overlap by more
