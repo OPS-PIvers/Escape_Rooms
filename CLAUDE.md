@@ -32,6 +32,7 @@ There are two generations of rooms:
 For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It indexes every Night Shift prop with a thumbnail, size, function name and moving parts, plus the materials, modelling tools and live props. Reuse from there before modelling anything new, and open only the functions you need instead of reading whole files.
 
 - **New baked room:** copy `art/starter/stage.py` (a study built only from catalog props), `starter.html` and `assets/js/starter.js`. Export with `art/kit/export.py --room art/<room>` (see [art/kit/README.md](art/kit/README.md)).
+- **Toolchain:** run `bash tools/setup_tools.sh` first. Blender Python is `/opt/escape-tools/bin/python` and the light baker `/opt/escape-tools/nightlight.so`; browser checks use `$CHROMIUM_PATH`. See [art/kit/README.md](art/kit/README.md#setup).
 - **Shared tools:**
   - `art/kit/` holds the Blender modelling tools, materials, exporter and light baker.
   - `assets/js/kit/craft.js` holds the canvas and geometry helpers for live props.

@@ -11,7 +11,7 @@ const { chromium } = require("playwright");
 const base = process.argv[2] || "http://127.0.0.1:8081/";
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

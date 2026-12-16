@@ -4,7 +4,7 @@ Each prop is built alone in an empty scene, framed on its own bounds and
 rendered with Cycles. ImageMagick then tiles the thumbnails into one sheet.
 A room lists its props in catalog.py as PROPS = [(label, builder[, view])].
 
-    /tmp/night-shift-tools/bin/python art/kit/contact_sheet.py \
+    /opt/escape-tools/bin/python art/kit/contact_sheet.py \
         --room art/night_shift --out art/catalog [--only "desk lamp,chair"]
 """
 
