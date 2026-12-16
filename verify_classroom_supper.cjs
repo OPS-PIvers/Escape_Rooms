@@ -2,7 +2,7 @@
 // examining the optional erased question, then check both notebook and dawn.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
-const base = process.argv[2] || "http://127.0.0.1:3000/";
+const base = process.argv[2] || "http://127.0.0.1:8081/";
 (async () => {
   const { slate } = await import("./assets/js/lesson/supper.js");
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -98,7 +98,7 @@ const base = process.argv[2] || "http://127.0.0.1:3000/";
     }
     await p.evaluate(() => Object.assign(lesson.state(), { limit: 2400, elapsed: 2350 }));
     await use("door");
-    assert.match(await note(), /engine climbing the hill/);
+    assert.match(await note(), /engine is climbing the hill/);
     await close();
     // Run the clock out with the actual discovery still in this save.
     await p.evaluate(() => {
