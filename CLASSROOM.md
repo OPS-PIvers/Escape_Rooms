@@ -1,0 +1,16 @@
+# The Last Lesson • The missing frames
+
+Work branch `codex/classroom`, starting from ac83147. The primary classroom already has a baked set in lesson.html. Extend it in place and keep both the old story links and the four-digit classroom assignments working.
+
+## Investigation plan (spoilers)
+
+The demolition foreman was barred from borrowing books as a boy. A set of photographs tells only half the story. The Photography Club staged the disappearance **after** the theft. What was the principal doing with a cropped print?
+
+1. On the piano, a slide viewer and four loose transparencies. Put the sequence back together. The edge marks, read in order, identify a pupil by desk and a date by reference to a school document.
+2. Recover the photographer’s notes. Different nights lead to different witnesses and corroborating objects. Match the original negative to the cropped newspaper image and test its caption against the dates. Provide equivalent text for the plates and tactile controls for touch and keyboard.
+3. Decide who gets the correction. A private letter gives Walter first say. A public erratum repairs the school record. A corroborated joint account needs extra evidence. Leaving the plates alone preserves the six existing outcomes. Destruction, sealing and running out of time must have consistent consequences.
+4. Refresh the physical classroom, lighting and weather. Test desktop, touch, old saves, routes, replay, teacher exports and offline assets.
+
+## Recovery
+
+First checkpoint contains the contact sheet and pack registration. Next implement the investigation, room prop and route migration. Run node server.js, node verify_lesson_logic.mjs, node verify_lesson.cjs and node verify_lesson_builder.cjs from the repository root. Each new checkpoint updates this note.

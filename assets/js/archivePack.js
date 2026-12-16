@@ -34,7 +34,7 @@ export const roomAssets = [
 // pictures its documents show, plus the shared textures.
 export const lessonAssets = [
   ["assets/lesson/room.bin", "application/octet-stream"],
-  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947"].map((name) => [
+  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs"].map((name) => [
     "assets/lesson/" + name + ".webp",
     "image/webp",
   ]),
