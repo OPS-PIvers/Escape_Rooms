@@ -294,16 +294,22 @@ export function keepsake(id, k, falseBottom) {
 
 // Things that are only worth a look. Many are red herrings; some point the way.
 export function looks(c, s) {
-  const winner = s.seen.includes("diary") ? "Ruth Lindqvist" : "a name scraped away";
+  const firstLight = s.elapsed > (s.limit || 2400) * 0.923;
   return {
     honour: [
       "Spelling champions",
-      "<p>A varnished board with a gold-leaf name for every year: 1938 Agnes Moe, 1939 Carl Haugen, 1940 Lillian Strand, up to 1956 Peter Novak.</p><p>The space for <b>1947</b> has been scraped down to bare wood with a penknife. Only the tail of a capital L is left.</p>" +
-        (s.seen.includes("diary") ? "<p>Now you know the name was " + winner + ", and why she scraped it off.</p>" : ""),
+      "<p>Gold letters on walnut, from Harold Brandt in 1938 to Paul Ferraro in 1956. Between June Halvorsen and Frank Olafsson the gilding stops.</p><p>The space for <b>1947</b> has been scraped down to bare wood with a penknife. You can feel the cuts with your fingertip.</p>" +
+        (s.seen.includes("diary") ? "<p>You remember what Ruth Lindqvist wrote in her diary. Now you know whose name was here.</p>" : ""),
     ],
     bulletin: [
       "The notice board",
-      '<ul class="notices"><li><b>NOTICE.</b> This building will be demolished at dawn on 15 February 1957 by the Hollow County Wrecking Co. (foreman W. Pruitt). Pupils report to the new consolidated school on Monday.</li><li><b>LOST &amp; FOUND.</b> One red mitten (left). One harmonica. Added in Miss Avery’s hand: <span class=\"pencil\">“MISSING: my window pole, from its hooks by the windows. Did someone borrow it for the flag again? E.A.”</span></li><li><b>COUNTY SPELLING BEE</b>, Saturday 7 June 1947. Good luck, Ruth &amp; Walter!</li><li><b>CLASS OF ’47 TIME CAPSULE.</b> To be opened June 1957. Location: TOP SECRET! (Don’t bother asking.)</li><li><b>BOOK FAIR</b> in the gymnasium, Friday.</li><li><b>BELL DRILL.</b> When you hear the hand bell, line up at the door.</li></ul><p>The spelling bee notice is ten years old. Somebody never took it down. And the foreman’s name on the demolition notice is one you’ve heard before.</p>',
+      '<ul class="notices"><li><b>NOTICE.</b> Pine Hollow School closes Friday, 15 February 1957. Demolition at dawn by Hollow County Wrecking Co. (foreman W. Pruitt)</li>' +
+        '<li><b>LOST &amp; FOUND.</b> One red mitten. A harmonica. <span class="pencil">“MISSING: my window pole! Borrowed for the flag again? Back on its hooks, please. E.A.”</span></li>' +
+        '<li><b>COUNTY SPELLING BEE.</b> Saturday 7 June 1947. Grange Hall, 2 o’clock. Good luck, Ruth &amp; Walter!</li>' +
+        '<li><b>CLASS OF ’47.</b> Time capsule to be opened June 1957. Location: TOP SECRET! (Don’t bother asking.)</li>' +
+        '<li><b>BOOK FAIR.</b> Return all library books before the last day!</li>' +
+        '<li><b>BELL DRILL.</b> Three rings: line up. Four rings: indoors. Five rings: home time.</li></ul>' +
+        '<p>The two notices from 1947 have yellow edges and fresh pinholes. You read the foreman’s name again. W. Pruitt.</p>',
     ],
     photo: [
       "Class of 1947",
@@ -311,17 +317,23 @@ export function looks(c, s) {
     ],
     calendar: [
       "February 1957",
-      "<p>A grocer’s calendar. Every school day is crossed off up to the 14th. Friday the 15th has a red ring around it and one word: <b>DAWN</b>.</p>",
+      "<p>A grocer’s calendar. Someone crossed off the first fourteen days in blue pencil. The red circle around Friday the 15th nearly touches the slash through Valentine’s Day.</p>",
     ],
-    rules: ["Our rules", "<p>1. Listen. 2. Be kind. 3. Hands to yourself. 4. Return what you borrow. 5. Tell the truth, even when it’s hard.</p><p>Number 5 has been underlined so many times the paper is thin.</p>"],
+    rules: ["Our rules", "<p>1. Be on time.<br>2. Raise your hand.<br>3. Ink stays on paper.<br>4. Return every book.<br>5. Leave the room better than you found it.</p>"],
     times: ["Times tables", "<p>A printed chart from 1 × 1 to 12 × 12. Someone has pencilled a tiny star next to 7 × 8 = 56.</p>"],
     alphabet: ["The alphabet", "<p>Copperplate capitals and small letters run along the top of the board, from Aa to Zz. Miss Avery’s pupils traced them for forty years.</p>"],
     clockLow: ["The wall clock", "<p>The clock rattles against the plaster on every tick." + (s.items.includes("photo") ? "" : " A sliver of white paper shows behind the rim.") + " It’s out of reach from the floor.</p>"],
     clock: ["Behind the clock", s.items.includes("photo") ? "<p>The recess behind the clock is empty now.</p>" : "<p>You ease the clock away from the wall. Someone wedged a photograph behind the case to stop it rattling.</p>"],
-    window: ["The windows", s.elapsed > (s.limit || 2400) * .923
+    window: ["The windows", firstLight
       ? "<p>Beyond the split-rail fence, a strip of apricot light is rising over the field. You listen for the sleigh. The sashes are still frozen shut.</p>"
       : "<p>Snow is banked halfway up the glass. Above it, the schoolyard is blue under a full moon, and the split-rail fence runs off past the pines. The sashes are frozen shut.</p>"],
-    door: ["The door", "<p>The drift outside has packed against the door. It gives an inch, then stops. Nobody will dig through that before first light, when Miss Avery and Mr Olsen bring the sleigh ahead of the wreckers.</p>"],
+    door: [
+      "The door",
+      "<p>The knob turns freely. The door gives an inch against the drift and stops. A little ridge of snow spills over your shoes.</p>" +
+        (firstLight
+          ? "<p>You put your ear to the gap. Somewhere below the school an engine is climbing the hill.</p>"
+          : "<p>You listen for Mr Olsen’s sleigh bells. All you can hear is the wind whistling through the gap.</p>"),
+    ],
     radiator: ["A radiator", "<p>Hot cast iron, knocking now and then as the steam comes up. It’s the warmest thing in the room.</p>"],
     piano: ["The piano", "<p>An upright walnut piano with yellowed keys. The school song, “Pine Hollow, Fair and Free”, is propped on the music desk.</p>"],
     cart: ["The RETURNS cart", "<p>The cart stands clear of the trapdoor. Four books are still waiting for the move to the new school.</p>"],

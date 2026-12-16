@@ -938,7 +938,7 @@ function waitForSleigh() {
       : "You haven’t found the capsule. The class will lose their letters when the school comes down.";
   show(
     "Wait for first light?",
-    "<p>The sleigh will arrive at dawn. " + rescue + "</p>" +
+    "<p>You’ll wait here for Miss Avery and Mr Olsen. " + rescue + "</p>" +
       (delivery ? "<p>Delivery · " + delivery + "</p>" : "") +
       (s.items.includes("trophy") ? "<p>You still have the trophy.</p>" : "") +
       (s.items.includes("scorecard") ? "<p>You still have the scorecard.</p>" : "") +
@@ -1715,7 +1715,7 @@ function finale(kind) {
   const [city, country] = c.place;
   const arrive = kind === "carbon"
     ? "<p>At first light the shovel comes through the drift. Miss Avery calls your name through the gap. “Thank goodness,” she says when you answer. You hand her the satchel. Behind her, the foreman of the wrecking crew takes off his cap.</p><p>“Morning, Miss Avery. It’s me, Walter.”</p>"
-    : "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. “There you are! We tried twice to get back up the hill.” She takes your cold hands in hers. A lorry from the Hollow County Wrecking Company pulls up after them, and its foreman climbs down: a tall man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
+    : "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. “There you are! We tried twice to get back up the hill.” She takes your cold hands in hers. A truck from the Hollow County Wrecking Company pulls up behind them. A tall man with a tired, friendly face climbs down from the cab.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
   const text = correctionText(kind, s, c) || {
     library:
       "<p>“Almost,” you say. “There’s one thing left to return.”</p><p>Walter takes the ticket from the cup on his desk. He counts the September stamps with one calloused thumb.</p><p>“You kept renewing it?”</p><p>“I thought you might come in,” Miss Avery says.</p><p>He asks the men to start with the fence. Then he sits down on the library steps and finishes the last chapter of <i>" +
@@ -1810,7 +1810,7 @@ let ready = false,
   failed = false,
   returnFocus = null;
 const resume = saved && !saved.done;
-const startLabel = resume ? "Continue" : "Begin the lesson";
+const startLabel = resume ? "Continue" : lesson ? "Begin the lesson" : "Enter Room 4";
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
@@ -1830,7 +1830,7 @@ function closeBrief(restore = true) {
 function progress(loaded, total) {
   if (!total) {
     meter.classList.add("busy");
-    status.textContent = "Unlocking the school… " + (loaded / 1048576).toFixed(1) + " MB";
+    status.textContent = "Loading Room 4… " + (loaded / 1048576).toFixed(1) + " MB";
     return;
   }
   const done = Math.round((loaded / total) * 90);
@@ -1838,7 +1838,7 @@ function progress(loaded, total) {
   meter.setAttribute("aria-valuenow", String(done));
   status.textContent =
     loaded < total
-      ? "Unlocking the school… " + (loaded / 1048576).toFixed(1) + " of " + (total / 1048576).toFixed(1) + " MB"
+      ? "Loading Room 4… " + (loaded / 1048576).toFixed(1) + " of " + (total / 1048576).toFixed(1) + " MB"
       : "Setting out the desks…";
 }
 brief.querySelector(".howto-slot").replaceWith(howto());

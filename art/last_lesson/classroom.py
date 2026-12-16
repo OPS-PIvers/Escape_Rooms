@@ -556,7 +556,7 @@ def walls_decor():
 
 
 def door():
-    """The entry door, locked from the hall side for the demolition."""
+    """The entry door. A drift has packed against it from the yard."""
     x0, x1 = DOOR
     cx = (x0 + x1) / 2
     w = x1 - x0
@@ -566,7 +566,7 @@ def door():
         for z in (0.45, 1.2):
             for s in (-1, 1):
                 box(cx + s * 0.22, y + 0.03, z, 0.34, 0.012, 0.5 if z < 1 else 0.3, oak, 0.006)
-        # Frosted pane lit by the corridor.
+        # The porch light glows through the frosted pane.
         box(cx, y + 0.02, 1.8, 0.7, 0.02, 0.5, frost)
         with up_close():
             ball(cx + 0.38, y + 0.06, 1.0, 0.055, 0.055, 0.055, brass)

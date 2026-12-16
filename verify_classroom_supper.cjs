@@ -28,11 +28,15 @@ const base = process.argv[2] || "http://127.0.0.1:3000/";
     const slatePose = [2.25, -1.81, 0.2, -0.16, -0.115];
     await p.goto(base + "classroom.html");
     await p.waitForFunction(() => window.lesson, null, { timeout: 120000 });
-    await p.click("#enter");
+    await click("Enter Room 4");
     assert.match(await note(), /pack up the desk exhibit/);
     assert.match(await note(), /only one left/);
     await shot("intro");
     await click("Begin");
+    await use("door");
+    assert.match(await note(), /knob turns freely.*drift/i);
+    assert.doesNotMatch(await note(), /will arrive|locked|engine/i);
+    await close();
     // Neither the board nor the ghost is required for the main lead.
     await use("papers");
     assert.match(await note(), /14 keepsakes/);
@@ -86,12 +90,16 @@ const base = process.argv[2] || "http://127.0.0.1:3000/";
     await close();
     assert.equal(await p.evaluate(() => lesson.state().seen.filter((id) => id === "secret:ghost").length), 1);
     await p.setViewportSize({ width: 375, height: 730 });
-    for (const key of ["chalkboard", "papers"]) {
+    for (const key of ["chalkboard", "papers", "bulletin", "rules"]) {
       await use(key);
       assert(await p.locator("dialog").evaluate((d) => d.scrollWidth <= d.clientWidth + 1), key);
       await shot("phone-" + key);
       await close();
     }
+    await p.evaluate(() => Object.assign(lesson.state(), { limit: 2400, elapsed: 2350 }));
+    await use("door");
+    assert.match(await note(), /engine climbing the hill/);
+    await close();
     // Run the clock out with the actual discovery still in this save.
     await p.evaluate(() => {
       const s = lesson.state();

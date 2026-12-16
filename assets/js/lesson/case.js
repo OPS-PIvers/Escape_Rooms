@@ -1,7 +1,7 @@
 // The Last Lesson: what changes from one game to the next.
 //
 // A seed decides who sat where in 1947, who missed the last day, where
-// Ruth's postcard came from, which library books Walter never returned,
+// Ruth's postcard came from, which books were on Walter's library card,
 // what the other desks hold and the word Ruth misspelled. The story and
 // the room start in the same place each night.
 
@@ -170,7 +170,7 @@ export const keepsakes = [
 ];
 
 // The seating chart: rows A (front, by the blackboard) to D (back), seats
-// 1 to 4 from the windows' side... from the west wall to the windows.
+// 1 to 4 from the bookcase on the west wall to the windows.
 export const ROWS = ["A", "B", "C", "D"];
 // Desk index k in the model runs back row first (k = row * 4 + col with
 // row 0 at the back). Row A is the front row.
@@ -188,7 +188,7 @@ export function makeCase(seed) {
   const others = shuffle([...pupils.keys()].filter((i) => i > 1), r);
   const absent = [0, others[0]];
   const place = places[Math.floor(r() * places.length)];
-  // Walter's four overdue books, then four other returns on the cart.
+  // Walter's four books, then four other returns in the exhibit.
   const pool = shuffle(library.map((b, i) => i), r);
   const walter = pool.slice(0, 4).sort((a, b) => sortKey(library[a][0]) - sortKey(library[b][0]));
   const strays = pool.slice(4, 8);

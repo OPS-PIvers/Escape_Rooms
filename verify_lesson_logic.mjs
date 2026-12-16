@@ -5,7 +5,7 @@
 import assert from "node:assert";
 import { turnRings, makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICK } from "./assets/js/lesson/case.js";
 import { clockAfterword, slate } from "./assets/js/lesson/supper.js";
-import { slips, endingOf, documents, trail } from "./assets/js/lesson/story.js";
+import { slips, endingOf, documents, looks, trail } from "./assets/js/lesson/story.js";
 import * as W from "./assets/js/lesson/walk.js";
 
 let checked = 0;
@@ -68,6 +68,16 @@ assert.deepStrictEqual(g.items, []);
 console.log("cases:", checked, "seeds solvable");
 // Older saves and notebook pins keep the same keys. The secret is optional.
 const plain = documents(makeCase(7), g);
+// The player can check the exit at any time. Snow holds it shut, and a
+// change outside is audible only when the light at the windows changes.
+const early = looks(makeCase(7), g);
+const late = looks(makeCase(7), { ...g, elapsed: 2398, limit: 2400 });
+assert.match(early.door[1], /knob turns freely.*drift/i);
+assert.doesNotMatch(early.door[1], /locked|first light|engine|arrive/i);
+assert.match(late.door[1], /engine/i);
+assert.match(late.window[1], /apricot/i);
+assert.match(early.bulletin[1], /Return all library books before the last day/);
+assert.match(early.rules[1], /Leave the room better than you found it/);
 assert(plain.letter[1].includes("green register"));
 assert(!plain.board[1].includes(slate.erased));
 assert(!/Roll call|overdue|globe|register|hiding place/i.test(plain.board[1]));

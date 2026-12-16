@@ -129,7 +129,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await use("padlock");
   assert.ok(await ev(() => /RETURNS cart/.test(document.querySelector("#dialog h2, dialog h2, .modal h2")?.textContent || document.body.innerText)), "the cart stands over the trapdoor");
   await page.click("text=Roll it aside");
-  assert.ok((await state()).cartMoved, "the empty cart rolls aside");
+  assert.ok((await state()).cartMoved, "the lighter cart rolls aside");
   await close();
   await page.waitForFunction(() => window.lesson.room.pose.cart === 1);
   await use("padlock");
