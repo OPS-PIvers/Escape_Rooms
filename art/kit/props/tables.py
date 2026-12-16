@@ -179,3 +179,17 @@ def flip_table(w=1.5, d=0.75, h=0.74):
         for y in (-(d / 2 - 0.08), d / 2 - 0.08):
             caster(x, y)
     box(0, 0, h - 0.06, w - 0.26, 0.05, 0.03, F.silver, 0.006)
+
+
+def reading_table(w, d, wood, h=0.76):
+    """A library table with an oak apron and four turned legs."""
+    m = F.get(wood) if isinstance(wood, str) else wood
+    mark("table", w=w, d=d, h=h)
+    box(0, 0, h - 0.02, w, d, 0.04, m, 0.01)
+    for s in (-1, 1):
+        box(0, s * (d / 2 - 0.07), h - 0.08, w - 0.14, 0.025, 0.08, m, 0.004)
+        box(s * (w / 2 - 0.07), 0, h - 0.08, 0.025, d - 0.14, 0.08, m, 0.004)
+        for t in (-1, 1):
+            lathe(s * (w / 2 - 0.07), t * (d / 2 - 0.07), 0, [(0, 0), (0.03, 0),
+                  (0.035, 0.08), (0.025, 0.3), (0.035, h - 0.26), (0.03, h - 0.15),
+                  (0.037, h - 0.12), (0.037, h - 0.04), (0, h - 0.04)], m, 16)

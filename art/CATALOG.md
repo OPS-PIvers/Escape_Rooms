@@ -14,7 +14,17 @@ Thumbnails and the sheet come from `art/kit/contact_sheet.py`, which reads the p
 
 Setup, export and the per-room rules are in [kit/README.md](kit/README.md).
 
-The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a card catalogue, a globe, a pull-down map, a ladder and loft, a trapdoor, a ceiling hatch with a folding ladder, a coal boiler, records shelving, a gramophone, an attic roof with brick chimney and a block and tackle) are in `art/last_lesson/`. Its README lists which file holds what. They are not on the contact sheet yet.
+The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a globe, a pull-down map, a ladder and loft, a trapdoor, a ceiling hatch with a folding ladder, a coal boiler, records shelving, a gramophone, an attic roof with brick chimney and a block and tackle) are in `art/last_lesson/`. Its README lists which file holds what. They are not on the contact sheet yet.
+
+For the period schoolroom, use these shared builders in `art/kit/props/`.
+
+| Piece | Builder | Dimensions or fitting |
+|---|---|---|
+| Glazed oak door or braced plank door | `doors.hang` with `builder=` wrapping `doors.panelled` (pass the glass as `pane`), or `builder=doors.braced` | Room face toward +Y. Pair with `doors.frame` |
+| Built-in bookcase | `shelving.carcass(..., flush=True)` and `shelving.shelf` | Side panels reach the lintel without an overhang |
+| Card catalogue | `shelving.card_catalogue(labels, wood, ink)` | Four drawers per column, clear travel 0.26 m toward −Y |
+| Reading table | `tables.reading_table(w, d, wood)` | 0.76 m high, turned legs |
+| Wooden chair | `seating.school_chair(seat=0.45, wood="honey")` | Set the seat height to suit the work surface |
 
 ## Two layers
 
