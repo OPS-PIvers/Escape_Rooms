@@ -1,3 +1,5 @@
+import { prize, tin } from "./relics.js";
+import { loan } from "./ledger.js";
 // Live props for the Last Lesson: everything that changes from game to game
 // or moves on its own. The baked set comes from art/last_lesson; these sit
 // on top of it in plain Three.js.
@@ -480,28 +482,11 @@ export function props(scene, parts, pivots, c0, lighting) {
   const brickGroup = new T.Group();
   group.add(brickGroup);
   // The capsule: a green tin box.
-  const capsuleSides = standard("#2f4a36", 0.45, 0.5);
-  const capsuleFront = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.4 });
-  const capsule = named(new T.Mesh(new T.BoxGeometry(0.3, 0.24, 0.4), [capsuleSides, capsuleSides, capsuleSides, capsuleSides, capsuleFront, capsuleSides]), "capsule");
+  const { capsule, capsuleFront, lid, envelope } = tin();
   const rope = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 6), standard("#a48a5c", 0, 0.9));
   rope.raycast = () => {};
   // The trophy: a small silver cup on a black base.
-  const cup = new T.LatheGeometry(
-    [
-      [0, 0],
-      [0.035, 0],
-      [0.035, 0.018],
-      [0.012, 0.03],
-      [0.008, 0.07],
-      [0.03, 0.09],
-      [0.042, 0.15],
-      [0.036, 0.152],
-      [0.026, 0.095],
-      [0, 0.09],
-    ].map(([x, y]) => new T.Vector2(x, y)),
-    24,
-  );
-  const trophy = named(new T.Mesh(cup, standard("#d8d8d2", 0.95, 0.22)), "trophy");
+  const trophy = prize();
   group.add(capsule, rope, trophy);
   function fillPartTwo(c) {
     c.boxes.forEach((year, i) => {
@@ -569,7 +554,8 @@ export function props(scene, parts, pivots, c0, lighting) {
     capsuleFront.needsUpdate = true;
     const k = c.deskOf(1);
     const lid = deskThings.find((d) => d.k === k).centre;
-    trophy.position.set(lid.x + 0.15, 0.73, lid.z - 0.16);
+    trophy.userData.stamp(loan(c).code);
+    trophy.position.set(lid.x + .09, .74, lid.z + .04);
   }
 
   function update(s, pose, t, minutes) {
@@ -590,12 +576,14 @@ export function props(scene, parts, pivots, c0, lighting) {
     diary.visible = pose.trunk > 0.3 && !s.items.includes("diary");
     torch.visible = !s.items.includes("torch");
     photo.visible = !s.items.includes("photo");
-    trophy.visible = !!s.trophyLeft;
+    trophy.visible = !!s.trophyLeft && pose.lids[c0().deskOf(1)] < .02;
+    lid.rotation.x = -1.87 * pose.capsule;
+    envelope.visible = s.sealed;
     if (s.capsuleDown) {
-      capsule.position.set(3.52, 0.12, 1.0);
-      capsule.rotation.y = 0.35;
+      capsule.position.set(3.22, 0.12, .69);
+      capsule.rotation.y = -2.9;
       const top = new T.Vector3(3.025, 4.97, 0.9),
-        bottom = new T.Vector3(3.52, 0.24, 1.0);
+        bottom = new T.Vector3(3.22, 0.267, .69);
       rope.position.copy(top).add(bottom).multiplyScalar(0.5);
       rope.scale.y = top.distanceTo(bottom);
       rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), top.sub(bottom).normalize());
@@ -603,11 +591,11 @@ export function props(scene, parts, pivots, c0, lighting) {
       capsule.position.set(-3.655, 4.15, -2.93);
       capsule.rotation.y = 0;
     }
-    rope.visible = !!s.capsuleDown;
+    rope.visible = !!s.capsuleDown && !s.capsuleOpen;
     capsule.visible = !!(s.bricksOut || s.capsuleDown);
   }
   function ghostLight(on) {
     ghostMat.opacity = on;
   }
-  return { update, fillDesks, fillLibrary, placeBooks, fillPartTwo, ghostLight, board };
+  return { trophy, update, fillDesks, fillLibrary, placeBooks, fillPartTwo, ghostLight, board };
 }

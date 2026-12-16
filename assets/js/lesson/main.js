@@ -1,3 +1,4 @@
+import { claim, loan } from "./ledger.js";
 // The Last Lesson: game state, puzzles and the page around the room.
 import { investigation } from "./darkroom.js";
 import { correctionText, plateEnding } from "./plates.js";
@@ -563,12 +564,19 @@ function catalogueDialog() {
 function drawer(i) {
   screen("drawer-" + i, () => openDrawer(i));
 }
+function property(back = dismiss) {
+  return claim(s, c, { show, action, article, learn, sound, inspect: room.inspectCup, back });
+}
 function openDrawer(i) {
   if (!s.drawers.includes(i)) s.drawers.push(i);
   sound("drawer");
   learn("drawer-" + i);
   show(...catalogue(c, i));
   pin("drawer-" + i);
+  if (i === 9 && s.boxOpen) {
+    if (s.seen.includes("stamp")) action("Check the property slips", () => property().ledger());
+    else article.insertAdjacentHTML("beforeend", "<p>On the back: “Property returns. Copy the mark beneath the trophy before filing.”</p>");
+  }
   action("Other drawers", catalogueDialog);
   action("Done", () => {
     s.drawers = s.drawers.filter((d) => d !== i);
@@ -760,6 +768,7 @@ function openBox(i) {
     "paper look",
     "The boiler room",
   );
+  if (s.items.includes("trophy")) action("Turn the cup over", () => property(() => openBox(i)).cup());
   action("Read Ruth’s envelope", () => read("clue", ["Back to the box", () => openBox(i)]));
   if (scorecardHere())
     action("Read the scorecard", () => {
@@ -921,6 +930,16 @@ function capsule() {
   }
   read("capsule");
   article.insertAdjacentHTML("beforeend", "<p>Camera club · " + photos.next() + "</p>");
+  if (s.seen.includes("voucher")) {
+    if (s.trophyLeft) action(s.delivery === "library" ? "Take the ticket back" : "Send Walter his library ticket", () => {
+      s.delivery = s.delivery === "library" ? null : "library";
+      sound("paper");
+      save();
+      capsule();
+    });
+    else article.insertAdjacentHTML("beforeend", "<p>The ticket needs its last return. Leave the trophy on Walter’s desk.</p>");
+  }
+  if (s.delivery === "library") article.insertAdjacentHTML("beforeend", "<p>Walter’s ticket is ready. The photographs will stay private.</p>");
   if (s.proved) action(s.delivery ? "Change the address" : "Address the correction", () => photos.address(capsule));
   if (s.items.includes("scorecard") && !s.sealed && s.delivery !== "signed")
     action("Seal the scorecard inside", () => {
@@ -935,7 +954,7 @@ function capsule() {
     show(
       "Wait for first light?",
       "<p>Once you settle down to wait, the night is over. Anything you haven’t done stays undone.</p>" +
-        (plateEnding(s) ? "<p>Correction · " + ({ signed: "Joint account", press: "Gazette", private: "Walter only" })[s.delivery] + "</p>" : "") +
+        ((s.delivery === "library" || plateEnding(s)) ? "<p>Correction · " + ({ library: "Library ticket", signed: "Joint account", press: "Gazette", private: "Walter only" })[s.delivery] + "</p>" : "") +
         (s.items.includes("trophy") ? "<p>You still have the trophy.</p>" : "") +
         (s.items.includes("scorecard") ? "<p>You still have the scorecard.</p>" : ""),
       "paper look",
@@ -1005,6 +1024,7 @@ function region(p) {
 }
 function desk(k) {
   const id = c.contents[k];
+  if (s.trophyLeft && k === c.deskOf(1)) return property().cup();
   if (!s.lids.includes(k)) {
     s.lids.push(k);
     sound("lid");
@@ -1050,6 +1070,7 @@ function keepsakeDesk(k, id, closeLid) {
       action("Leave the trophy on Walter’s desk", () => {
         drop("trophy");
         s.trophyLeft = true;
+        s.lids = s.lids.filter(d => d !== k);
         save();
         sound("take");
         toast("You set the trophy on Walter’s desk.");
@@ -1193,6 +1214,8 @@ function interact(name, p, at) {
         return;
       }
       return look("pole");
+    case "trophy":
+      return property().cup();
     case "viewer":
       return photos.viewer();
     case "piano":
@@ -1385,6 +1408,11 @@ function journal() {
   );
   article.insertAdjacentHTML("beforeend", '<p class="aside">Camera club · ' + photos.next() + '</p>');
   if (s.seen.includes("developed")) action("The missing frames", photos.file).className = "entry";
+  if (s.items.includes("trophy")) action("Examine the county cup", () => property(journal).cup()).className = "entry";
+  if (s.seen.includes("stamp")) {
+    const lead = s.seen.includes("voucher") ? "Ticket found · Return the cup to Walter’s desk and address the ticket at the capsule." : "Check the library file under Walter’s surname.";
+    article.insertAdjacentHTML("beforeend", "<p class='aside'>Cup · " + loan(c).code + " · " + lead + "</p>");
+  }
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
@@ -1612,6 +1640,11 @@ function finale(kind) {
   const arrive =
     "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. A lorry from the Hollow County Wrecking Company pulls up after them, and its foreman climbs down: a tall man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
   const text = correctionText(kind, s, c) || {
+    library:
+      "<p>“Almost,” you say. “There’s one thing left to return.”</p><p>Walter takes the ticket from the cup on his desk. He counts the September stamps with one calloused thumb.</p><p>“You kept renewing it?”</p><p>“I thought you might come in,” Miss Avery says.</p><p>He asks the men to start with the fence. Then he sits down on the library steps and finishes the last chapter of <i>" +
+      esc(c.library[c.walter[0]][1]) +
+      "</i>. He still remembers which page he was on.</p><p>On Monday, the first borrower at the new school is a man in work boots. The second is his little girl.</p>" +
+      (s.burned ? "<p>The old result still stands. Nobody signs the correction.</p>" : s.sealed ? "<p>In June the class will find the scorecard together.</p>" : ""),
     friends:
       "<p>Before anyone can answer, he sees the silver cup standing on his old desk. He picks it up and turns it over in his hands for a long time.</p><p>" + (s.sealed ? "You tell him the scorecard is sealed inside for June" : "You give him the scorecard") + ", and hand him the photograph from behind the clock: <i>Friends whatever happens.</i></p><p>Walter laughs, and his eyes are wet. “She always mixed that word up. I knew it the minute she said it. I’d have told the judge, but she looked so happy.” He tucks the photo inside his coat. “" +
       esc(city) +
@@ -1658,6 +1691,7 @@ function begin(state) {
   toast("");
   s = state;
   c = makeCase(s.seed);
+  if (s.trophyLeft) s.lids = s.lids.filter(k => k !== c.deskOf(1));
   photos = investigation(s, c, { show, action, dismiss, save, sound, learn, article });
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();

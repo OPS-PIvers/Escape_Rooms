@@ -839,3 +839,19 @@ dialog.piano {
   .lesson :is(#focus,#prompt) { padding: 3px 6px; font-size: 11px; }
   .lesson #hud:has(#toast:not(:empty),#basics:not(.fade)) :is(#focus,#prompt) { visibility:hidden; }
 }
+
+.lesson .inspection {
+  width: min(92vw,570px);
+  background: radial-gradient(ellipse at center,#534b38,#222924 55%,#101412);
+}
+.specimen canvas {
+  display: block;
+  width: min(100%, 58vh);
+  margin: auto;
+  aspect-ratio: 10/7;
+  touch-action: none;
+  cursor: grab;
+}
+.specimen canvas:active { cursor: grabbing; }
+.inspection output { min-height: 3em; margin: 10px 0; color: #ffe6b8; }
+.ledger output { color: #762c18; }

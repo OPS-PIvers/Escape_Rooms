@@ -1,3 +1,4 @@
+import { inspection } from "./inspect.js";
 import { verb } from "./focus.js";
 import { schoolwork } from "./schoolwork.js";
 import { schoolLight, schoolSurface } from "./light.js";
@@ -94,8 +95,9 @@ function mount(scene, parts) {
     trapdoor: 0,
     hatch: 0,
     bricks: 0,
+    capsule: 0,
   };
-  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 0.7 };
+  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 0.7, capsule: .72 };
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
@@ -124,6 +126,7 @@ function mount(scene, parts) {
       trapdoor: s.trapOpen,
       hatch: s.hatchOpen,
       bricks: s.bricksOut,
+      capsule: s.capsuleOpen,
     };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
@@ -674,8 +677,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
         save();
       }
     }
-    if (!active()) return;
+    // Let a lid finish moving under the document. Walking and the clock
+    // remain paused. Render the final rest frame before going idle.
     const anim = animate(s, dt);
+    if (!active() && !anim && !dirty) return;
     const walking = updateMovement() || lookInput.dragging();
     // What Space would climb, checked a few times a second.
     if (now > climbCheck) {
@@ -697,7 +702,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       scale(small, true);
     }
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
-    if (moving || dirty) {
+    if (paused || moving || dirty) {
       if (!refocus) resetFocus();
     } else if (refocus && now > previewUntil && !player.ladder) updateFocus();
     if (moving) {
@@ -760,6 +765,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     dirty = true;
   }
   return {
+    inspectCup: inspection(live.trophy, scene.environment),
     apply,
     settle: settleInput,
     mark,

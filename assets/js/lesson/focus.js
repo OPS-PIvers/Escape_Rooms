@@ -3,7 +3,7 @@
 import { deskLabel } from "./case.js";
 
 const labels = {
-  viewer: "Use slide viewer", papers: "Read Miss Avery’s letter", "roll-book": "Read register",
+  trophy: "Turn the cup over", viewer: "Use slide viewer", papers: "Read Miss Avery’s letter", "roll-book": "Read register",
   bell: "Ring hand bell", coat: "Search coat", piano: "Play piano", bench: "Open piano bench",
   board: "Read board", chalkboard: "Read board", bookcase: "Inspect shelves",
   catalogue: "Search catalogue", trunk: "Inspect trunk", "trunk-lid": "Inspect trunk",

@@ -242,3 +242,16 @@ for (let seed = 0; seed < 3000; seed++) {
 }
 assert.equal(routes.size, 3);
 console.log("Camera club: 3000 reproducible sets, all three witnesses and corrections");
+
+const { loan } = await import("./assets/js/lesson/ledger.js");
+for (let seed = 0; seed < 3000; seed++) {
+  const { cards, code } = loan({seed});
+  const [word, digits] = code.split(" ");
+  assert.equal(new Set(cards.map(c=>c.label)).size,4);
+  assert.deepEqual(cards.filter(c=>c.match).map(c=>c.label), [word+" · "+roman(Number(digits))+" · 1947"]);
+}
+const returned = { capsuleOpen:true, trophyLeft:true, seen:["voucher"], delivery:"library" };
+assert.equal(endingOf(night(returned)), "library");
+assert.equal(endingOf(night({...returned,seen:[]})), "dark");
+assert.equal(endingOf(night({...returned,trophyLeft:false})), "dark");
+console.log("Property ledger: one matching ticket per case, last return required");
