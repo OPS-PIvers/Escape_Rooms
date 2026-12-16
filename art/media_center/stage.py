@@ -57,8 +57,10 @@ studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "offi
 
 
 class Media(Rules):
-    emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4}
-    switched = set()
+    kinds = {"Art": 2, "Spine print": 2}
+    emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4, "Office LED lens": 5}
+    # The walk-in office's ceiling light has a switch by its door.
+    switched = {"office-light"}
     zoned = {"building", "lights", "furniture"}
     # Daylight and white LED light bouncing off white walls and desks: a
     # neutral, slightly cool fill, stronger than Night Shift's lamplight.
@@ -66,7 +68,7 @@ class Media(Rules):
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name != "lights"
+        return name not in MOVING and name not in ("lights", "office-light")
 
     def probes(self, name, points):
         # Light each office drawer where it slides out to, not shut in
@@ -79,8 +81,19 @@ class Media(Rules):
             points[:, 0] += -PULL if int(name[-1]) < 3 else PULL
         return points
 
+    def charted(self, name, mat):
+        # Books are small and many: vertex light only, like Night Shift's.
+        return not mat.name.startswith(("Book jacket", "Page edges", "Spine print"))
+
     def density(self, name):
-        return 37 if name in {"building"} else 64
+        # The room is big now (the teacher's plan at full scale): the shell
+        # and the many repeated seats get fewer texels than the props you
+        # handle up close.
+        if name == "building":
+            return 30
+        if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
+            return 46
+        return 58
 
 
 RULES = Media()
@@ -99,8 +112,12 @@ def build(portable=True):
     # turned frame, a quarter turn into place (see shared.py).
     shell.build()
     c = furniture.plan_build()
+    from shared import EAST
+
     with studio.group(rot=(0, 0, pi / 2)):
-        shell.front()
+        # The office column, moved EAST in the plan: turned -y.
+        with studio.group((0, -EAST, 0)):
+            shell.front()
+            furniture.turned_build(c)
         shell.column()
-        furniture.turned_build(c)
         circulation.build()

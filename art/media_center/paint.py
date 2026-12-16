@@ -197,45 +197,84 @@ def vinyl(n=512):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+# The jacket colours, matching shared.py::JACKETS column for column.
+JACKETS = (
+    "7e2228", "1f3a66", "2c5536", "c39a3a", "ddd6c4", "1c1c20",
+    "5a3552", "b5532c", "37718f", "8a7a5c", "4d3626", "5d6670",
+)
+
+
 def spines(w=1024, h=512):
-    """Modern library books on shelves: laminated jackets, white call-number
-    labels near the foot of every spine, a few genre stickers."""
-    img = canvas(w, h, (34, 32, 30))
+    """Printed library spines for the modelled books (furniture.py::book):
+    24 columns in two rows, each cell one 4.5 cm spine. Columns 2j and 2j+1
+    are jacket colour j; the four designs of a colour (two columns, two
+    rows) differ in title layout. Every spine gets a white call-number
+    label near its foot. Designs keep to the middle so thinner books,
+    which crop the cell about its centre, still show them."""
+    img = canvas(w, h, (0, 0, 0))
     d = Pen(img)
     rng = random.Random(40)
-    colours = [
-        (196, 52, 44), (32, 70, 120), (240, 196, 60), (28, 28, 30), (230, 230, 226),
-        (60, 120, 90), (120, 60, 140), (220, 110, 40), (90, 160, 200), (170, 30, 70),
-        (70, 80, 90), (200, 180, 150), (40, 110, 110), (150, 170, 60),
-    ]
-    rows = 4
-    small = font("Sans-Bold", 9)
-    for r in range(rows):
-        x = 0
-        y0, y1 = r * h / rows + 3, (r + 1) * h / rows - 3
-        while x < w:
-            bw = rng.randint(14, 34)
-            c = rng.choice(colours)
-            top = y0 + rng.randint(0, 34)
-            d.rectangle([x, top, x + bw - 2, y1], fill=c)
-            shade = tuple(int(v * 0.72) for v in c)
-            d.line([(x, top), (x, y1)], fill=shade, width=2)
-            d.line([(x + bw - 3, top), (x + bw - 3, y1)], fill=tuple(min(255, int(v * 1.12)) for v in c), width=1)
-            # Title band and author line in a contrasting ink.
-            ink = (250, 250, 246) if sum(c) < 380 else (30, 30, 30)
-            for k in range(rng.randint(2, 5)):
-                yy = top + 10 + k * 7
-                if yy < y1 - 40:
-                    d.line([(x + 4, yy), (x + bw - 7, yy)], fill=ink, width=2)
-            # The call number label.
-            d.rectangle([x + 2, y1 - 28, x + bw - 4, y1 - 8], fill=(246, 244, 236))
+    cols = 24
+    for row in range(2):
+        y0, y1 = row * h // 2, (row + 1) * h // 2
+        for col in range(cols):
+            x0, x1 = round(col * w / cols), round((col + 1) * w / cols)
+            c = tuple(int(JACKETS[col // 2][i : i + 2], 16) for i in (0, 2, 4))
+            design = (col % 2) + 2 * row
+            dark = sum(c) < 400
+            ink = (246, 244, 236) if dark else (26, 26, 28)
+            accent = rng.choice([(214, 178, 92), (232, 228, 216), (180, 40, 40), (30, 30, 34)])
+            if accent == c or (not dark and accent == (232, 228, 216)):
+                accent = (30, 30, 34) if not dark else (214, 178, 92)
+            d.rectangle([x0, y0, x1, y1], fill=c)
+            cx = (x0 + x1) / 2
+            mw = (x1 - x0) * 0.34  # half-width of the printed area
+            H = y1 - y0
+
+            def lines(top, n, gap, width=2, colour=ink, short=False):
+                for k in range(n):
+                    half = mw * (rng.uniform(0.45, 0.9) if short else rng.uniform(0.7, 1.0))
+                    yy = top + k * gap
+                    d.line([(cx - half, yy), (cx + half, yy)], fill=colour, width=width)
+
+            if design == 0:
+                # Title stacked high, author lower.
+                lines(y0 + H * 0.1, 4, 7, 3)
+                lines(y0 + H * 0.52, 2, 6, 2, short=True)
+            elif design == 1:
+                # A band across the top with the title in it.
+                d.rectangle([x0, y0 + H * 0.12, x1, y0 + H * 0.36], fill=accent)
+                tint = (246, 244, 236) if sum(accent) < 400 else (26, 26, 28)
+                lines(y0 + H * 0.16, 4, 7, 3, tint)
+                lines(y0 + H * 0.5, 2, 6, 2, short=True)
+            elif design == 2:
+                # Thin rules top and bottom, the title between.
+                for yy in (y0 + H * 0.06, y0 + H * 0.09, y0 + H * 0.66):
+                    d.line([(x0, yy), (x1, yy)], fill=accent, width=2)
+                lines(y0 + H * 0.18, 5, 8, 3)
+                lines(y0 + H * 0.56, 1, 6, 2, short=True)
+            else:
+                # A big title block in a pale panel.
+                d.rectangle([cx - mw - 3, y0 + H * 0.14, cx + mw + 3, y0 + H * 0.5], fill=accent)
+                tint = (246, 244, 236) if sum(accent) < 400 else (26, 26, 28)
+                lines(y0 + H * 0.19, 6, 8, 3, tint)
+            # Publisher's mark.
+            d.rectangle([cx - 4, y0 + H * 0.7, cx + 4, y0 + H * 0.7 + 7], fill=ink)
+            # The call number label, and sometimes a genre sticker above.
+            d.rectangle([cx - mw - 4, y1 - H * 0.17, cx + mw + 4, y1 - H * 0.06], fill=(246, 244, 236))
             for k in range(3):
-                d.line([(x + 4, y1 - 25 + k * 5), (x + bw - 7, y1 - 25 + k * 5)], fill=(40, 40, 40), width=1)
-            if rng.random() < 0.15:
-                d.ellipse([x + bw / 2 - 6, y1 - 46, x + bw / 2 + 5, y1 - 35], fill=rng.choice([(250, 60, 60), (60, 170, 250), (250, 210, 40)]))
-            x += bw
-    del small
-    return grain(img, 0.04, 41)
+                yy = y1 - H * 0.155 + k * 6
+                d.line([(cx - mw, yy), (cx + mw * rng.uniform(0.3, 0.9), yy)], fill=(40, 40, 40), width=2)
+            if rng.random() < 0.3:
+                r = 6
+                sy = y1 - H * 0.23
+                d.ellipse([cx - r, sy - r, cx + r, sy + r], fill=rng.choice([(230, 60, 60), (60, 160, 240), (250, 205, 40), (90, 190, 90)]))
+            # Rounded spine: darker at the edges.
+            for k, f in enumerate((0.6, 0.78, 0.9)):
+                shade = tuple(int(v * f) for v in c)
+                d.line([(x0 + k, y0), (x0 + k, y1)], fill=shade, width=1)
+                d.line([(x1 - 1 - k, y0), (x1 - 1 - k, y1)], fill=shade, width=1)
+    return grain(img, 0.035, 41)
 
 
 def poster(key, w=341, h=512):
@@ -500,66 +539,155 @@ def _canvas_board(img, seed):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+def _centred(img, layer, cx, y):
+    img.paste(layer, (int(cx * K - layer.width / 2), int(y * K)), layer)
+
+
 def quixote_blue(w=360, h=460):
-    """A student's painted board: Don Quixote's windmill against blue."""
-    img = canvas(w, h, (35, 96, 170))
+    """A student's painted canvas, from the teacher's photo: a tall blue
+    windmill rising from the bottom edge to a peak near the top, its four
+    lattice sails radiating from a hub at the peak, on cream; "Don
+    Quixote" brushed in white across the mill, the author under it."""
+    img = canvas(w, h, (240, 234, 206))
     d = Pen(img)
     rng = random.Random(41)
-    for k in range(60):
-        y = rng.uniform(0, h)
-        d.line([(0, y), (w, y + rng.uniform(-30, 30))], fill=(30 + rng.randint(0, 25), 88 + rng.randint(0, 30), 160 + rng.randint(0, 30)), width=rng.uniform(3, 9))
-    # The mill's sail lattice sweeping across the top.
-    for i in range(9):
-        t = i / 8
-        d.line([(w * 0.15 + t * w * 0.85, 10), (w * 0.05 + t * w * 0.6, h * 0.42)], fill=(232, 240, 250), width=4)
-    for j in range(6):
-        y = 18 + j * h * 0.07
-        d.line([(w * 0.12 + j * 8, y), (w, y - 22)], fill=(232, 240, 250), width=4)
-    # A dark, curving lance of a shape across the middle.
-    d.polygon([(w * 0.02, h * 0.9), (w * 0.3, h * 0.5), (w * 0.62, h * 0.28), (w * 0.92, h * 0.2), (w * 0.7, h * 0.45), (w * 0.42, h * 0.7), (w * 0.2, h * 0.95)], fill=(18, 48, 110))
+    hub = (w * 0.44, h * 0.17)
+    # Sails first, so the mill paints over their roots: each a long frame
+    # of two rails and cross slats, in two blues.
+    for ang, length in ((-2.55, 0.62), (-0.55, 0.72), (0.2, 0.62), (-1.62, 0.3)):
+        ux, uy = cos(ang), sin(ang)
+        px, py = -uy, ux
+        L = length * w
+        for side in (0.0, 1.0):
+            off = side * 30
+            d.line([(hub[0] + px * off, hub[1] + py * off), (hub[0] + ux * L + px * off, hub[1] + uy * L + py * off)], fill=(60, 110, 190), width=4)
+        for k in range(1, 12):
+            t = 0.12 + k / 12 * 0.86
+            x0, y0 = hub[0] + ux * L * t, hub[1] + uy * L * t
+            d.line([(x0 - px * 2, y0 - py * 2), (x0 + px * 32, y0 + py * 32)], fill=(70, 125, 205) if k % 2 else (40, 90, 175), width=3)
+        for f in (0.33, 0.66):
+            d.line([(hub[0] + px * 30 * f + ux * 20, hub[1] + py * 30 * f + uy * 20), (hub[0] + ux * L + px * 30 * f, hub[1] + uy * L + py * 30 * f)], fill=(120, 160, 220), width=2)
+    # The mill: a swelling cone from the bottom edge up to the hub, painted
+    # in strokes from deep blue on the left to brighter on the right.
+    left = [(w * 0.0, h * 1.0), (w * 0.02, h * 0.72), (w * 0.14, h * 0.48), (w * 0.3, h * 0.28), (hub[0] - 8, hub[1] + 4)]
+    right = [(hub[0] + 10, hub[1] + 4), (w * 0.58, h * 0.24), (w * 0.72, h * 0.4), (w * 0.86, h * 0.56), (w * 0.98, h * 0.66), (w * 1.0, h * 1.0)]
+    d.polygon(left + right, fill=(30, 74, 160))
+    for k in range(140):
+        t = rng.random()
+        y = hub[1] + 10 + (h - hub[1]) * rng.random()
+        # Inside the cone at this height.
+        frac = (y - hub[1]) / (h - hub[1])
+        xa, xb = hub[0] - frac * (hub[0] + 10), hub[0] + frac * (w - hub[0] + 10)
+        x = xa + (xb - xa) * t
+        c = (int(24 + 40 * t), int(64 + 70 * t + rng.randint(-10, 10)), int(150 + 60 * t))
+        d.line([(x, y), (x + rng.uniform(10, 40), y + rng.uniform(-14, 6))], fill=c, width=rng.uniform(4, 10))
+    # The little arched door at the peak.
+    d.ellipse([hub[0] - 9, hub[1] + 2, hub[0] + 9, hub[1] + 20], fill=(250, 246, 230))
+    d.rectangle([hub[0] - 9, hub[1] + 11, hub[0] + 9, hub[1] + 26], fill=(250, 246, 230))
+    d.ellipse([hub[0] - 5, hub[1] + 7, hub[0] + 5, hub[1] + 17], fill=(20, 40, 90))
+    d.rectangle([hub[0] - 5, hub[1] + 12, hub[0] + 5, hub[1] + 24], fill=(20, 40, 90))
     img = _canvas_board(img, 42)
-    for text, size, x, y, ang in (("Don", 46, 0.38, 0.52, 6), ("Quixote", 60, 0.22, 0.62, 4)):
-        layer = _scrawl(text, size, (245, 248, 252), ang)
-        img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
-    layer = _scrawl("MIGUEL de CERVANTES", 15, (230, 236, 245), 2, "Sans-Regular")
-    img.paste(layer, (int(w * 0.3 * K), int(h * 0.82 * K)), layer)
+    _centred(img, _scrawl("Don", 54, (246, 246, 240), 3), w * 0.43, h * 0.47)
+    _centred(img, _scrawl("Quixote", 64, (246, 246, 240), 2), w * 0.5, h * 0.58)
+    _centred(img, _scrawl("MIGUEL  de  CERVANTES", 13, (240, 240, 236), 1, "Sans-Regular"), w * 0.52, h * 0.84)
     return img
 
 
 def quixote_cream(w=360, h=460):
-    """A student's painted board: the title in red over an ink sketch of the
-    knight and Sancho under a scribbled sun."""
-    img = canvas(w, h, (238, 226, 196))
+    """A student's painted canvas, from the teacher's photo: "DON QUIXOTE"
+    in orange brush capitals across the top of a cream board, the author
+    small under it, and a black ink sketch low on the right: the knight on
+    his thin horse with lance and shield, Sancho on his donkey, the sun."""
+    img = canvas(w, h, (244, 236, 206))
+    a = np.asarray(img).astype(np.float32)
+    yy = np.linspace(0, 1, a.shape[0])[:, None]
+    xx = np.linspace(0, 1, a.shape[1])[None, :]
+    a[..., 2] += (16 * (1 - yy) * (1 - xx))
+    a[..., 1] -= (10 * (1 - yy) * (1 - xx))
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     img = _canvas_board(img, 43)
+    orange = (214, 96, 34)
+    _centred(img, _scrawl("DON QUIXOTE", 46, orange, 1, "Serif-Regular"), w * 0.5, h * 0.06)
+    _centred(img, _scrawl("MIGUEL  de  CERVANTES", 12, orange, 1, "Sans-Regular"), w * 0.5, h * 0.17)
     d = Pen(img)
-    title_font = font("Serif-Bold", 38)
-    tw = d.textlength("DON QUIXOTE", font=title_font)
-    d.text(((w - tw) / 2, 40), "DON QUIXOTE", font=title_font, fill=(186, 38, 30))
-    sub = font("Sans-Regular", 13)
-    tw = d.textlength("MIGUEL de CERVANTES", font=sub)
-    d.text(((w - tw) / 2, 88), "MIGUEL de CERVANTES", font=sub, fill=(120, 60, 40))
-    ink = (40, 34, 30)
-    # Sun.
-    cx, cy = w * 0.62, h * 0.46
-    d.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], outline=ink, width=2)
-    for k in range(12):
-        a = k * pi / 6
-        d.line([(cx + 22 * cos(a), cy + 22 * sin(a)), (cx + 34 * cos(a), cy + 34 * sin(a))], fill=ink, width=2)
-    # The knight on a thin horse, lance up; Sancho on a donkey behind.
-    def rider(x, y, s, lance):
-        d.line([(x - 30 * s, y), (x + 30 * s, y)], fill=ink, width=3)
-        for dx in (-26, -14, 18, 28):
-            d.line([(x + dx * s, y), (x + (dx + 4) * s, y + 36 * s)], fill=ink, width=2)
-        d.line([(x + 30 * s, y), (x + 44 * s, y - 22 * s)], fill=ink, width=3)
-        d.ellipse([x + 40 * s, y - 30 * s, x + 54 * s, y - 18 * s], outline=ink, width=2)
-        d.line([(x, y), (x, y - 40 * s)], fill=ink, width=3)
-        d.ellipse([x - 7 * s, y - 56 * s, x + 7 * s, y - 42 * s], outline=ink, width=2)
-        if lance:
-            d.line([(x - 10 * s, y - 20 * s), (x + 60 * s, y - 90 * s)], fill=ink, width=2)
-    rider(w * 0.3, h * 0.78, 1.0, True)
-    rider(w * 0.7, h * 0.82, 0.7, False)
-    d.line([(20, h * 0.9), (w - 20, h * 0.88)], fill=ink, width=2)
+    ink = (28, 26, 24)
+    # The sun, a small loose circle with rays.
+    cx, cy = w * 0.6, h * 0.62
+    d.ellipse([cx - 9, cy - 7, cx + 9, cy + 7], outline=ink, width=1.5)
+    for k in range(9):
+        ang = -pi + k * pi / 8
+        d.line([(cx + 12 * cos(ang), cy + 10 * sin(ang)), (cx + 18 * cos(ang), cy + 15 * sin(ang))], fill=ink, width=1.2)
+    # Don Quixote: a tall, thin horse, the knight upright with lance and
+    # round shield.
+    hx, hy = w * 0.68, h * 0.86
+    d.line([(hx - 20, hy - 30), (hx + 18, hy - 32)], fill=ink, width=2.5)
+    for dx, lean in ((-18, -3), (-12, 3), (12, -2), (18, 4)):
+        d.line([(hx + dx, hy - 30), (hx + dx + lean, hy + 6)], fill=ink, width=1.6)
+    d.line([(hx + 18, hy - 32), (hx + 28, hy - 52)], fill=ink, width=2.2)
+    d.polygon([(hx + 26, hy - 56), (hx + 40, hy - 50), (hx + 30, hy - 46)], fill=ink)
+    d.line([(hx - 20, hy - 30), (hx - 30, hy - 12)], fill=ink, width=1.5)
+    d.line([(hx, hy - 34), (hx + 2, hy - 72)], fill=ink, width=2.5)
+    d.ellipse([hx - 3, hy - 84, hx + 7, hy - 72], outline=ink, width=1.5)
+    d.line([(hx - 6, hy - 88), (hx + 10, hy - 86)], fill=ink, width=1.5)
+    d.ellipse([hx + 6, hy - 66, hx + 20, hy - 50], outline=ink, width=1.8)
+    d.line([(hx - 4, hy - 56), (hx + 4, hy - 120)], fill=ink, width=1.6)
+    # Sancho on the donkey, short and round, to the left and behind.
+    sx, sy = w * 0.47, h * 0.9
+    d.ellipse([sx - 18, sy - 22, sx + 16, sy - 8], fill=ink)
+    for dx in (-14, -8, 8, 13):
+        d.line([(sx + dx, sy - 10), (sx + dx, sy + 6)], fill=ink, width=1.5)
+    d.line([(sx + 14, sy - 18), (sx + 26, sy - 26)], fill=ink, width=2)
+    d.line([(sx + 24, sy - 30), (sx + 22, sy - 40)], fill=ink, width=1.2)
+    d.line([(sx + 28, sy - 30), (sx + 29, sy - 40)], fill=ink, width=1.2)
+    d.ellipse([sx - 9, sy - 42, sx + 7, sy - 22], fill=ink)
+    d.ellipse([sx - 6, sy - 54, sx + 4, sy - 44], outline=ink, width=1.5)
+    # Ground, tufts and a couple of tiny windmills on the horizon.
+    rng = random.Random(44)
+    d.line([(w * 0.38, h * 0.93), (w * 0.92, h * 0.925)], fill=ink, width=1.2)
+    for k in range(9):
+        x = w * (0.4 + 0.055 * k) + rng.uniform(-4, 4)
+        d.line([(x, h * 0.93), (x - 3, h * 0.915)], fill=ink, width=1)
+        d.line([(x, h * 0.93), (x + 3, h * 0.912)], fill=ink, width=1)
+    for mx in (w * 0.4, w * 0.86):
+        my = h * 0.78
+        d.line([(mx, my), (mx, my - 12)], fill=ink, width=1.2)
+        for k in range(4):
+            ang = k * pi / 2 + 0.4
+            d.line([(mx, my - 12), (mx + 8 * cos(ang), my - 12 + 8 * sin(ang))], fill=ink, width=1)
     return img
+
+
+def fabric(w=512, h=683):
+    """Two upholstery swatches stacked in one cell. Top: the booths' woven
+    geometric of red, white and grey triangles (from the photos). Bottom:
+    the sectionals' navy with a lighter blue triangle lattice."""
+    img = canvas(w, h, (230, 228, 224))
+    d = Pen(img)
+    rng = random.Random(47)
+    half = h / 2
+    n = 6
+    cw, ch = w / n, half / 4
+    reds = [(196, 40, 46), (214, 72, 70), (236, 232, 228), (178, 172, 170), (150, 28, 36)]
+    for j in range(4):
+        for i in range(n):
+            x0, y0 = i * cw, j * ch
+            for tri in (((x0, y0), (x0 + cw, y0), (x0, y0 + ch)), ((x0 + cw, y0), (x0 + cw, y0 + ch), (x0, y0 + ch))):
+                d.polygon(list(tri), fill=rng.choice(reds))
+    for k in range(5):
+        d.line([(0, k * ch), (w, k * ch)], fill=(244, 242, 238), width=2)
+    blues = [(30, 56, 120), (38, 70, 140), (26, 48, 104), (70, 104, 170)]
+    for j in range(4):
+        for i in range(n):
+            x0, y0 = i * cw, half + j * ch
+            for tri in (((x0, y0), (x0 + cw, y0), (x0 + cw / 2, y0 + ch)), ((x0, y0), (x0 + cw / 2, y0 + ch), (x0, y0 + ch)), ((x0 + cw, y0), (x0 + cw, y0 + ch), (x0 + cw / 2, y0 + ch))):
+                d.polygon(list(tri), fill=rng.choice(blues[:3]))
+            d.line([(x0, y0), (x0 + cw / 2, y0 + ch), (x0 + cw, y0)], fill=(120, 150, 205), width=1.5)
+    img = grain(img, 0.06, 48)
+    # A woven texture over both.
+    a = np.asarray(img).astype(np.float32)
+    weave = ((np.indices(a.shape[:2]).sum(0) // K) % 3 == 0).astype(np.float32)
+    a *= (0.94 + 0.06 * weave)[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 def schedule(w=300, h=400):
@@ -660,6 +788,7 @@ def main():
     put(UV["quixote-blue"], quixote_blue())
     put(UV["quixote-cream"], quixote_cream())
     put(UV["schedule"], schedule())
+    put(UV["fabric"], fabric())
     put(UV["banner"], banner())
     put(UV["whiteboard"], whiteboard())
     put(UV["bulletin"], bulletin())

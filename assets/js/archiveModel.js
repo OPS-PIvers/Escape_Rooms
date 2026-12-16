@@ -13,6 +13,7 @@ uniform sampler2D patterns;
 uniform sampler2D atlas;
 uniform sampler2D harbour;
 uniform float lamp;
+uniform vec3 lampTint;
 uniform float torch;
 varying vec4 paint;
 varying vec4 coat;
@@ -26,7 +27,7 @@ void main(){
  vec3 albedo=paint.rgb;
  vec3 sky=vec3(.26,.19,.12);
  if(paint.a>.5&&paint.a<2.5)albedo*=texture2D(patterns,coords.xy).rgb;
- vec3 c=albedo*(light.rgb+light.a*lamp*vec3(1.,.63,.276)+coat.y*sky);
+ vec3 c=albedo*(light.rgb+light.a*lamp*lampTint+coat.y*sky);
  if(paint.a>3.5)c+=albedo*coat.w*(paint.a>4.5?lamp:1.);
  vec3 v=normalize(cameraPosition-at);
  if(paint.a>2.5&&paint.a<3.5){
@@ -76,6 +77,7 @@ uniform samplerCube roomReflection;
 uniform sampler2D dawn;
 uniform vec3 lanterns[4];
 uniform float lamp;
+uniform vec3 lampTint;
 uniform float torch;
 uniform float seconds;
 uniform float exposure;
@@ -199,7 +201,7 @@ void main(){
   vec4 illumination=coords.z>.0?texture2D(atlas,coords.zw):baked;
   illumination*=3.26923;
   illumination*=illumination;
-  vec3 light=illumination.rgb+lamp*illumination.a*vec3(1.,.63,.276);
+  vec3 light=illumination.rgb+lamp*illumination.a*lampTint;
   vec3 albedo=paint.rgb;
   if(kind>.5&&kind<2.5){
     vec3 wood=texture2D(patterns,coords.xy).rgb;
@@ -616,6 +618,8 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
     harbour: { value: harbour },
     atlas: { value: null },
     lamp: { value: 1 },
+    // The colour of the switched lights' baked light: Night Shift's desk lamp.
+    lampTint: { value: new T.Vector3(1, 0.63, 0.276) },
     torch: { value: 0 },
     seconds: { value: 0 },
     exposure: { value: 0.79 },

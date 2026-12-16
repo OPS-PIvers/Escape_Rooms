@@ -39,7 +39,7 @@ node verify_media_builder.cjs
 
 ## Reflections
 
-`assets/media/env/` is the room's own reflection probe: six 192 px faces rendered from the middle of the main floor with a cube camera in the game page. It replaces Night Shift's warm office probe, and `view.js` passes its own `roomLights()` so highlights come from the ceiling panels and the classroom windows. Re-render it after changing the layout (a cube camera at Three (2.5, 1.6, 0.5), faces flipped horizontally only).
+`assets/media/env/` is the room's own reflection probe: six 192 px faces rendered from the middle of the main floor with a cube camera in the game page. It replaces Night Shift's warm office probe, and `view.js` passes its own `roomLights()` so highlights come from the ceiling panels and the classroom windows. Re-render it after changing the layout (a cube camera at Three (4.0, 1.6, 3.0), faces flipped horizontally only).
 
 ## The cover
 

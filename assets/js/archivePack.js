@@ -47,6 +47,7 @@ export const mediaAssets = [
   ["assets/media/room.bin", "application/octet-stream"],
   ["assets/media/materials.webp", "image/webp"],
   ["assets/media/west.webp", "image/webp"],
+  ["assets/media/office-game.webp", "image/webp"],
   ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
   ...sharedAssets.filter(([path]) => !path.includes("/env/")),
 ];

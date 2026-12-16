@@ -33,7 +33,7 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   // The panels sit on a 2.44 m grid (art/media_center/shell.py).
   vec2 cell=floor((at.xz-vec2(.305,1.22))/2.44+.5)*2.44+vec2(.305,1.22);
   s+=vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
-  s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,6.,9.4),1.6,-9.),shine*.5);
+  s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,9.6,13.2),1.6,-9.),shine*.5);
   return s;
 }`;
 
@@ -53,15 +53,17 @@ function mount(scene, parts) {
     obj.attach(parts[name]);
     return obj;
   }
-  // Hinges, in Three's frame (Blender x, z, -y), turned frame.
+  // Hinges, in Three's frame (Blender x, z, -y), turned frame. The office
+  // column stands W.EAST east in the plan (+z here), the walk-in office a
+  // further W.MOVE along x (art/media_center/shared.py).
   const pivots = {
-    doorA: pivot("door-a", 0.13, 0, -6.03),
-    office: pivot("door-office", 5.13, 0, -6.03),
-    cartL: pivot("cart-door-l", 6.33, 0.58, 1.314),
-    cartR: pivot("cart-door-r", 5.37, 0.58, 1.314),
+    doorA: pivot("door-a", -8.97, 0, -6.03 + W.EAST),
+    office: pivot("door-office", 3.453 + W.MOVE, 0, -6.03 + W.EAST),
+    cartL: pivot("cart-door-l", 5.96, 0.58, 4.334),
+    cartR: pivot("cart-door-r", 5.0, 0.58, 4.334),
     // The office hutch's flipper doors hinge along their top front edge
     // (art/media_center/office.py HINGE).
-    hutch: [7.57, 8.71].map((y, k) => pivot("office-hutch-" + k, 6.085, 1.945, -y)),
+    hutch: [7.495, 8.685].map((y, k) => pivot("office-hutch-" + k, 7.205 + W.MOVE, 1.945, -y + W.EAST)),
   };
   const hutchAt = pivots.hutch.map((p) => p.position.x);
   const pose = { doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0], drawers: [0, 0, 0, 0, 0, 0], hutch: [0, 0] };
@@ -103,8 +105,9 @@ function mount(scene, parts) {
       pivots.hutch[i].position.x = hutchAt[i] + 0.3 * ease(clamp((v - 0.6) / 0.4, 0, 1));
     });
     pivots.doorA.rotation.y = 1.3 * ease(pose.doorA);
-    // The office door swings in, the other way from door A.
-    pivots.office.rotation.y = -1.5 * ease(pose.office);
+    // The office door is hinged on its south jamb and swings in against
+    // the south wall.
+    pivots.office.rotation.y = 1.5 * ease(pose.office);
     // The cart's doors are baked open (circulation.py DOOR_SWING).
     pivots.cartL.rotation.y = 1.9 * (1 - ease(pose.cart));
     pivots.cartR.rotation.y = -1.9 * (1 - ease(pose.cart));
@@ -527,7 +530,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();
-    uniforms.lamp.value = 0;
+    // The walk-in office's ceiling light is the room's one switched light
+    // (art/media_center/stage.py): baked white, on unless switched off.
+    uniforms.lamp.value = s.office?.dark ? 0 : 1;
+    uniforms.lampTint.value.set(1, 0.955, 0.89);
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     live.update(s, pose);
     renderer.render(scene, camera);

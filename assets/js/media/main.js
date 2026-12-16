@@ -3,7 +3,7 @@
 // teacher question cards, pause and endings, around a different mystery.
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { turned } from "./walk.js";
+import { turned, EAST } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO, PIN } from "./case.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, search, HERE } from "./story.js";
@@ -885,13 +885,14 @@ function region(name, plan, at) {
     return "desk";
   }
   if (name === "study-a") {
-    if (p.z < -9.1 && p.y > 0.95) return "whiteboard";
-    if (Math.hypot(p.x + 0.725, p.z + 8.45) < 0.35) return "backpack";
+    // The study rooms stand EAST metres east of where they were modelled.
+    if (p.z < -9.1 + EAST && p.y > 0.95) return "whiteboard";
+    if (Math.hypot(p.x + 9.315, p.z + 8.22 - EAST) < 0.35) return "backpack";
     return "study-a-table";
   }
   if (name === "building") {
-    if (Math.hypot(p.x - 1.95, p.z - 0.3) < 0.4) return "column";
-    if (plan.z < -8.8 && plan.x > 5.9 && plan.x < 9.5 && plan.y > 0.7) return "window";
+    if (Math.hypot(p.x - 0.78, p.z - 1.07) < 0.4) return "column";
+    if (plan.z < -8.8 && plan.x > 9.5 && plan.x < 13.3 && plan.y > 0.7) return "window";
     if (p.y > 2.8) return "lights";
   }
   return null;
@@ -904,6 +905,9 @@ function interact(name, p, at) {
   if (/^chair-/.test(name)) return look("chairs");
   if (/^stool-/.test(name)) return look("stools");
   if (/^table-cafe-/.test(name)) return look("cafe");
+  if (/^booth-[01]$/.test(name)) return look("booth");
+  if (/^booth-/.test(name)) return look("caf-booth");
+  if (/^lounge-/.test(name)) return look("sofa");
   if (name === "lectern") return look("lectern");
   if (name === "hightop") return look("hightop");
   if (/^table-/.test(name)) return look("tables");
@@ -946,6 +950,12 @@ function interact(name, p, at) {
       return;
     case "office-monitors":
       return officeComputer();
+    case "office-switch":
+      // The office light: off and on again, no questions asked.
+      s.office.dark = !s.office.dark;
+      sound("click");
+      save();
+      return;
     case "office-desk":
     case "office-phone":
     case "office-papers":
@@ -1015,11 +1025,16 @@ function interact(name, p, at) {
     case "shelf-0":
     case "shelf-1":
     case "shelf-3":
+    case "sofa":
+    case "reams":
     case "shelf-fiction":
+    case "cafe-counter":
+    case "conf-b":
     case "flag":
     case "clock":
     case "staff-door":
     case "exit-sign":
+    case "exit-door":
     case "lights":
     case "bin":
       return look(name);
@@ -1032,7 +1047,7 @@ function interact(name, p, at) {
 function range(i, plan, at) {
   // The end panels face the desk; the wheel and label are on them.
   const p = turned(plan);
-  if (p.x < 6.07) return i === 5 ? look("range-fixed") : crank(i, at);
+  if (p.x < 6.17) return i === 5 ? look("range-fixed") : crank(i, at);
   if (at.aisle === 5 && i === 5) return shelf900();
   if (at.aisle === 5 && i === 4) {
     show("The 800s", "<p>Literature: poetry, plays, essays. Shakespeare takes up most of a shelf.</p>", "paper look", "Compact shelving");
