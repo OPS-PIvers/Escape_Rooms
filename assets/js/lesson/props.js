@@ -1,3 +1,4 @@
+import { littleKey, travelTrunk } from "./trunk.js";
 import { prize, tin, markTin } from "./relics.js";
 import { loan } from "./ledger.js";
 // Live props for the Last Lesson: everything that changes from game to game
@@ -449,18 +450,15 @@ export function props(scene, parts, pivots, c0, lighting) {
   }
 
   // --- Small things that turn up --------------------------------------
-  const brass = standard("#b8924a", 0.85, 0.32);
-  const key = named(new T.Mesh(new T.BoxGeometry(0.06, 0.008, 0.018), brass), "key");
-  key.position.set(-6.76, 0.012, -3.24);
+  const key = littleKey();
   const card = named(new T.Mesh(new T.BoxGeometry(0.1, 0.004, 0.07), standard("#efe4c4", 0, 0.9)), "globe-card");
   card.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), pivots.globeAxis);
   card.position.copy(pivots.globeCentre).addScaledVector(pivots.globeAxis, 0.0);
-  const diary = named(new T.Mesh(new T.BoxGeometry(0.15, 0.03, 0.2), standard("#5a2430", 0, 0.7)), "diary");
-  diary.position.set(-6.55, 1.95, -3.2);
+  const { diary, body: trunk } = travelTrunk(scene, parts, pivots);
   const torch = named(new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.16, 12), standard("#2c2c2c", 0.7, 0.35)), "coat");
   torch.position.set(1.52, 1.12, 3.32);
   torch.rotation.x = 0.3;
-  group.add(key, card, diary, torch);
+  group.add(key, card, torch);
 
   // --- Part Two: records labels, brick letters, capsule, trophy --------
   // Record boxes on the cellar shelving (cellar.py BOX_Z, BOX_Y): labels on
@@ -564,7 +562,8 @@ export function props(scene, parts, pivots, c0, lighting) {
     for (const [i, m2] of cartBooks) m2.visible = !s.shelved.includes(i);
     key.visible = pose.board > 0.3 && !s.items.includes("key");
     card.visible = pose.globe > 0.3 && !s.items.includes("card");
-    diary.visible = pose.trunk > 0.3 && !s.items.includes("diary");
+    trunk.visible = pose.bookcase > 0 || s.player?.x < -4;
+    diary.visible = !s.items.includes("diary");
     torch.visible = !s.items.includes("torch");
     photo.visible = !s.items.includes("photo");
     trophy.visible = !!s.trophyLeft && pose.lids[c0().deskOf(1)] < .02;

@@ -1333,7 +1333,13 @@ function interact(name, p, at) {
           save();
           show("A trunk marked R. L.", "<p>The little brass key turns stiffly. Inside, on top of a folded scarf, is a diary with a cracked red cover.</p>", "paper look", "The loft");
           action("Read the diary", diary);
+          action("Look inside the trunk", dismiss);
         });
+      }
+      if (s.items.includes("diary") && name !== "diary") {
+        show("The folded scarf", "<p>One row of fringe has come apart. A single strand of red wool is missing, just the length of the loop on your key.</p><p>Ruth left a way back to her story.</p>", "paper look", "The loft");
+        action("Read the diary again", diary);
+        return action("Leave the scarf", dismiss);
       }
       return diary();
     default: {

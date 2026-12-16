@@ -18,8 +18,6 @@ const labels = {
   chalkboard: "Read board",
   bookcase: "Inspect shelves",
   catalogue: "Search catalogue",
-  trunk: "Inspect trunk",
-  "trunk-lid": "Inspect trunk",
   diary: "Read diary",
   map: "Read map",
   clock: "Inspect clock",
@@ -58,6 +56,10 @@ export function verb(name, s) {
   if (name.startsWith("drawer-")) return "Check index drawer";
   if (name.startsWith("radiator-")) return s.items.includes("lemon") && !s.inked ? "Warm blank sheet" : "Inspect radiator";
   switch (name) {
+    case "trunk":
+    case "trunk-lid":
+      return s.trunkOpen ? (s.items.includes("diary") ? "Inspect trunk" : "Read Ruth’s diary") :
+        s.items.includes("key") ? "Unlock Ruth’s trunk" : "Inspect trunk";
     case "satchel":
       return s.bagOpen ? "Read the carbon copy" : "Unbuckle satchel";
     case "map-case":
