@@ -26,3 +26,5 @@ The First Loan is a tenth ending. Rotate the actual prize, match the serial in c
 The class album tracks ten endings and four drawings. Revisit an open capsule during untimed or unexpired free play. Replays dispose of discarded book and keepsake resources. The drawing swap, saved coda and final-decision replay passed in Chromium. Next verify the full-resolution art path, cover, end-to-end walkthrough and final offline package.
 
 Press comparison checkpoint. Drag the right half of the slide until both halves align, or use the directional controls. The mask varies by seed. The camera club tests cover alignment, an incorrect press crop, and all three photographic outcomes.
+
+The maple lids and physical seat plates are installed. The next part of the ending takes place in a walkable yard at first light. The landscape, snow, timber work and schoolhouse live in winter.js and schoolhouse.js. They will load on demand with the sleigh, using the same renderer and input controls as the school. The player must be able to return to the existing report without changing the saved room or clock.

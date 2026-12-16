@@ -1,0 +1,249 @@
+// The white boards in Kit's picture used to be red. Bits of the old paint
+// show through under the sills and at the ends of the clapboards.
+import * as T from "../../vendor/three.module.min.js";
+import { add, mesh, lathe, canvasMap, paperTooth, seeded, printed, standard } from "../kit/craft.js";
+const PI = Math.PI;
+const sides = [-1, 1];
+const red = 0x823324;
+
+// Boards with the same finish share a single draw call. The first axis is
+// the grain, so turn the whole board for stiles, posts and balusters.
+function timber(scene) {
+  const r = seeded(9204);
+  const surface = canvasMap(
+    1024,
+    160,
+    (ctx, w, h) => {
+      ctx.fillStyle = "#eae5dc";
+      ctx.fillRect(0, 0, w, h);
+      for (let j = 0; j < 2600; j++) {
+        ctx.strokeStyle = "rgba(60,41,33," + r() * 0.21 + ")";
+        ctx.lineWidth = 0.32 + r() * 1.3;
+        const x = r() * w * 1.2 - 0.2 * w,
+          y = r() * h;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x + 90, y + r() * 2, x + 170, y + 3 - r() * 4, x + 280 * r(), y + 5 * r() - 2.5);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 42; i++) {
+        const x = r() * w,
+          y = r() < 0.6 ? r() * 8 : h - r() * 10;
+        ctx.fillStyle = "rgba(112,60,44," + r() * 0.7 + ")";
+        ctx.fillRect(x, y, 2 + r() * 32, r() * 3);
+      }
+      paperTooth(ctx, w, h, 34, 0.22);
+    },
+    1,
+  );
+  const paint = (tint) => printed(surface, 0.73, { color: tint, bumpMap: surface, bumpScale: 0.009 });
+  const m = {
+    white: paint(0xf8f5e9),
+    cream: paint(0xffedca),
+    rail: paint(0x82634d),
+    porch: paint(0xa78766),
+    green: paint(0x3e574d),
+    red: paint(red),
+    trim: paint(0x7f9286),
+    wood: paint(0xd9975c),
+    iron: standard(0x373638, 0.42, 0.54),
+    snow: standard(0xe9eef8, 0, 0.94),
+    glass: standard(0x4a3327, 0.31, 0.18, { emissive: 0xd4873e, emissiveIntensity: 0.56 }),
+    ink: standard(0x171916, 0, 0.92),
+  };
+  const lists = new Map();
+  const plank = (finish, x, y, z, w, h, d, tilt = 0, turn = 0, roll = 0) => {
+    const object = new T.Object3D();
+    object.scale.set(w, h, d);
+    object.position.set(x, y, z);
+    object.rotation.set(tilt, turn, roll, "YXZ");
+    object.updateMatrix();
+    if (!lists.has(finish)) lists.set(finish, []);
+    lists.get(finish).push(object.matrix);
+  };
+  const finish = () => {
+    const cube = new T.BoxGeometry(1, 1, 1);
+    for (const [key, matrices] of lists) {
+      const set = new T.InstancedMesh(cube, m[key], matrices.length);
+      matrices.forEach((matrix, i) => {
+        set.setMatrixAt(i, matrix);
+        const f = 1 - r() * (key === "rail" ? 0.25 : 0.098);
+        set.setColorAt(i, new T.Color(f, f, f));
+      });
+      set.castShadow = set.receiveShadow = true;
+      scene.add(set);
+    }
+  };
+  return { plank, m, finish };
+}
+
+function fence(plank) {
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 1.74;
+    plank("rail", x, 0.52, -5.35, 1.35, 0.14, 0.14, 0, 0, PI / 2);
+    plank("snow", x, 1.221, -5.35, 0.156, 0.055, 0.156);
+    if (i === 3) continue;
+    for (const y of [0.57, 0.97]) {
+      plank("rail", x + 0.87, y, -5.28, 1.75, 0.12, 0.06);
+      plank("snow", x + 0.87, y + 0.077, -5.28, 1.75, 0.038, 0.085);
+    }
+    for (const side of sides) {
+      const z = x + 1.74;
+      plank("rail", side * 5.22, 0.52, z, 1.35, 0.14, 0.14, 0, 0, PI / 2);
+      plank("snow", side * 5.22, 1.22, z, 0.158, 0.05, 0.16);
+      for (const y of [0.59, 0.98]) {
+        plank("rail", side * 5.16, y, z - 0.87, 1.76, 0.13, 0.06, 0, PI / 2);
+        plank("snow", side * 5.16, y + 0.084, z - 0.87, 1.76, 0.039, 0.088, 0, PI / 2);
+      }
+    }
+  }
+}
+
+function facade(scene, plank) {
+  // Foundation, clapboards and two slopes of the gable.
+  plank("rail", 0, 0.2, 6.15, 10.55, 0.55, 0.42);
+  for (let i = 0; i < 42; i++) {
+    const y = 0.5 + i * 0.162;
+    const w = 10.36 - Math.max(0, y - 4.45) * 3.65;
+    plank("white", 0, y, 6, w, 0.178, 0.049, 0.105);
+    plank("rail", 0, y - 0.083, 5.986, w, 0.007, 0.02);
+  }
+  for (const side of sides) {
+    plank("trim", side * 2.69, 5.89, 6.7, 6.28, 0.2, 2.6, 0, 0, -side * 0.5);
+    plank("snow", side * 2.69, 6.05, 6.7, 6.34, 0.16, 2.62, 0, 0, -side * 0.5);
+    plank("cream", side * 2.7, 5.74, 5.32, 6.28, 0.19, 0.17, 0, 0, -side * 0.5);
+    plank("white", side * 5.13, 2.4, 5.936, 4.05, 0.18, 0.12, 0, 0, PI / 2);
+    for (const x of [side * 2.03, side * 3.93]) {
+      plank("trim", x, 2.06, 5.93, 1.45, 2.37, 0.12);
+      plank("ink", x, 2.06, 5.85, 1.29, 2.23, 0.088);
+      for (const col of sides)
+        for (let i = 0; i < 4; i++) {
+          plank("glass", x + col * 0.298, 1.29 + 0.515 * i, 5.8, 0.557, 0.48, 0.034);
+        }
+      for (const dx of [-0.627, 0, 0.627])
+        plank("cream", x + dx, 2.06, 5.77, 2.2, dx === 0 ? 0.035 : 0.085, 0.079, 0, 0, PI / 2);
+      for (let i = 0; i < 5; i++) plank("cream", x, 1.032 + 0.515 * i, 5.77, 1.24, i % 2 === 1 ? 0.04 : 0.08, 0.085);
+      for (const y of [0.91, 3.24]) {
+        plank("red", x, y - 0.05, 5.81, 1.46, 0.038, 0.26);
+        plank("trim", x, y, 5.8, 1.53, 0.099, 0.31);
+        plank("snow", x, y + 0.081, 5.732, 1.51, 0.07, 0.164);
+      }
+    }
+  }
+  // Recessed double-panel school door. The bevelled frame is deep enough
+  // to catch the shadow of a small brass knocker.
+  plank("ink", 0, 1.565, 5.89, 1.46, 2.37, 0.16);
+  plank("green", 0, 1.575, 5.77, 1.28, 2.26, 0.1);
+  for (const x of [-0.32, 0.32])
+    for (const y of [1.05, 2.08]) {
+      plank("ink", x, y, 5.72, 0.506, 0.923, 0.017);
+      plank("green", x, y, 5.7, 0.47, 0.88, 0.052);
+      plank("green", x, y, 5.666, 0.41, 0.8, 0.027);
+    }
+  for (const side of sides) plank("trim", side * 0.725, 1.57, 5.735, 2.43, 0.14, 0.23, 0, 0, PI / 2);
+  plank("trim", 0, 2.78, 5.735, 1.68, 0.14, 0.23);
+  const keyplate = standard(0xa07639, 0.64, 0.35);
+  for (const y of [1.305, 1.455])
+    add(scene, mesh(new T.SphereGeometry(y > 1.4 ? 0.052 : 0.023, 22, 14), keyplate), -0.516, y, 5.633);
+  add(scene, mesh(new T.BoxGeometry(0.09, 0.28, 0.034), keyplate), -0.516, 1.384, 5.694);
+  // Enamel school sign. Carry the same year notation as the box labels.
+  const sign = canvasMap(
+    770,
+    154,
+    (ctx, w, h) => {
+      ctx.fillStyle = "#183930";
+      ctx.fillRect(0, 0, w, h);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#d6ae6e";
+      ctx.strokeRect(9, 9, w - 18, h - 18);
+      ctx.fillStyle = "#ffe6b4";
+      ctx.textAlign = "center";
+      ctx.font = "bold 58px Georgia";
+      ctx.fillText("PINE HOLLOW SCHOOL", w / 2, 80);
+      ctx.font = "bold 23px Georgia";
+      ctx.fillText("D I S T R I C T     4        •        M D C C C X C I V", w / 2, 123);
+      paperTooth(ctx, w, h, 99, 0.25);
+    },
+    1.6,
+  );
+  plank("green", 0, 3.605, 2.938, 2.82, 0.58, 0.09);
+  const plate = add(scene, mesh(new T.PlaneGeometry(2.78, 0.554), printed(sign, 0.35)), 0, 3.604, 2.89);
+  plate.rotation.y = PI;
+  plate.receiveShadow = true;
+  // The open belfry and its weathered copper cap.
+  plank("white", 0, 7.47, 6.36, 1.2, 0.66, 1.23);
+  for (const side of sides)
+    for (const fr of sides) plank("white", side * 0.52, 8.27, 6.36 + fr * 0.52, 1.24, 0.115, 0.115, 0, 0, PI / 2);
+  for (const y of [7.825, 8.875]) plank("green", 0, y, 6.36, 1.46, 0.12, 1.46);
+  const bell = add(
+    scene,
+    mesh(
+      lathe([
+        [0.34, 0],
+        [0.35, 0.056],
+        [0.26, 0.118],
+        [0.19, 0.42],
+        [0.16, 0.49],
+        [0.09, 0.53],
+        [0.04, 0.66],
+      ]),
+      keyplate,
+    ),
+    0,
+    8.15,
+    6.36,
+  );
+  bell.castShadow = true;
+  for (const [y, c] of [
+    [9.42, 0x354b40],
+    [9.48, 0xf7faff],
+  ]) {
+    const cone = add(scene, mesh(new T.ConeGeometry(1.15, 1.1, 4), standard(c)), 0, y, 6.36);
+    cone.rotation.y = PI / 4;
+  }
+}
+
+function steps(plank) {
+  plank("ink", 0, 0.17, 4.497, 4.72, 0.43, 2.605);
+  for (let i = 0; i < 14; i++) plank("porch", 0, 0.412, 3.292 + 0.188 * i, 4.87, 0.056, 0.185);
+  plank("green", 0, 0.176, 3.187, 4.81, 0.366, 0.083);
+  for (let i = 0; i < 2; i++) {
+    const y = (i + 1) * 0.146;
+    plank("rail", 0, y / 2, 2.675 + i * 0.343, 2.33, y, 0.345);
+    plank("porch", 0, y - 0.023, 2.675 + i * 0.343, 2.45, 0.051, 0.36);
+    plank("wood", 0, y - 0.026, 2.488 + i * 0.343, 2.45, 0.041, 0.038);
+  }
+  for (const side of sides) {
+    for (const z of [3.328, 5.59]) {
+      plank("white", side * 2.212, 1.926, z, 3.02, 0.186, 0.186, 0, 0, PI / 2);
+      for (const y of [0.54, 0.64, 3.08, 3.164]) plank("trim", side * 2.212, y, z, 0.255, 0.079, 0.255);
+    }
+    for (const y of [0.61, 1.3]) {
+      plank("white", side * 2.215, y, 4.442, 2.23, 0.093, 0.113, 0, PI / 2);
+      plank("white", side * 1.76, y, 3.33, 1.003, 0.093, 0.113);
+    }
+    for (let i = 0; i < 12; i++) plank("white", side * 2.215, 0.95, 3.447 + i * 0.179, 0.676, 0.056, 0.047, 0, 0, PI / 2);
+    for (let i = 0; i < 6; i++) plank("white", side * (1.256 + i * 0.16), 0.95, 3.33, 0.666, 0.056, 0.047, 0, 0, PI / 2);
+    plank("trim", side * 1.26, 0.898, 3.33, 0.967, 0.121, 0.121, 0, 0, PI / 2);
+    for (const [x, z, w, a] of [
+      [side * 1.728, 3.33, 1.13, 0],
+      [side * 2.215, 4.455, 2.29, PI / 2],
+    ]) {
+      plank("green", x, 1.359, z, w, 0.064, 0.167, 0, a);
+      plank("snow", x, 1.407, z, w, 0.048, 0.168, 0, a);
+    }
+    plank("cream", side * 1.88, 2.93, 3.368, 0.86, 0.089, 0.105, 0, 0, -side * 0.8);
+  }
+  plank("green", 0, 3.27, 3.37, 4.91, 0.217, 0.261);
+  plank("rail", 0, 3.57, 4.48, 5.06, 0.186, 3.09, -0.183);
+  plank("snow", 0, 3.722, 4.45, 5.144, 0.156, 3.18, -0.183);
+}
+
+export function schoolhouse(scene) {
+  const { plank, m, finish } = timber(scene);
+  fence(plank);
+  facade(scene, plank);
+  steps(plank);
+  finish();
+  return m;
+}
