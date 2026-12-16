@@ -28,7 +28,7 @@ const csv = [
 ].join("\n");
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   const context = await browser.newContext({ acceptDownloads: true });
   const p = await context.newPage();
   const errors = [];

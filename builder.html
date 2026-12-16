@@ -268,7 +268,7 @@
         // Determine which room we are building for (default: office.html)
         const urlParams = new URLSearchParams(window.location.search);
         const room = urlParams.get('room') || 'office.html';
-        const targetRoomFile = room;
+        const targetRoomFile = room === 'classroom.html' ? 'lesson.html' : room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
         // The baked 3D rooms share one lesson format: questions on cards at

@@ -4,7 +4,7 @@ import time
 
 def test_ui_elements(page: Page):
     # 1. Go to the page
-    page.goto("http://localhost:8000/classroom.html")
+    page.goto("http://localhost:8000/classic_classroom.html")
 
     # Wait for fonts to load (approx)
     page.wait_for_timeout(1000)
