@@ -1,3 +1,4 @@
+import { schoolyard, yardStart, walkYard } from "./yard.js";
 import { atmosphere } from "./atmosphere.js";
 import { inspection } from "./inspect.js";
 import { verb } from "./focus.js";
@@ -240,7 +241,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     since = 0,
     walked = 0,
     rungs = 0;
-  const active = () => enabled && !dialog.open && !document.hidden && !s.done;
+  let yard, outside = false, backToReport;
+  const active = () => enabled && !dialog.open && !document.hidden && (!s.done || outside);
   function settleInput() {
     keys.clear();
     padId = undefined;
@@ -357,6 +359,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   function examine(x, y) {
     if (!active() || player.mantle) return;
     clearView();
+    if (outside) {
+      orient();
+      return yard.use(camera, x, y);
+    }
     const result = pick(x, y);
     if (!result) return;
     const { hit, reachable } = result;
@@ -530,6 +536,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   window.addEventListener("keydown", (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space" && e.target.tagName === "BUTTON") return;
+    if (outside) {
+      if (["KeyG", "KeyJ", "KeyF"].includes(e.code)) return;
+      if (["Space", "Escape"].includes(e.code)) {
+        e.preventDefault();
+        if (!e.repeat) e.code === "Escape" ? leaveYard() : examine();
+        return;
+      }
+    }
     if (e.code in actions) {
       e.preventDefault();
       if (!e.repeat) actions[e.code]();
@@ -617,14 +631,18 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       }
       return !!(turn || tilt);
     }
+    if (outside) player.height = player.crouch ? W.CROUCH : W.STAND;
     const posture = W.posture(player);
     const speed = posture === "crawl" ? 0.55 : posture === "crouch" ? 0.97 : key("ShiftLeft", "ShiftRight") ? 2.6 : 1.55;
     const stride = (speed * dt) / Math.max(1, Math.hypot(side, fwd));
     const sn = Math.sin(player.yaw),
       cs = Math.cos(player.yaw);
     const { x, z } = player;
-    W.walk(player, (sn * fwd + cs * side) * stride, (-cs * fwd + sn * side) * stride, pose);
-    const falling = W.settle(player, dt);
+    const dx = (sn * fwd + cs * side) * stride;
+    const dz = (-cs * fwd + sn * side) * stride;
+    if (outside) walkYard(player, dx, dz);
+    else W.walk(player, dx, dz, pose);
+    const falling = !outside && W.settle(player, dt);
     if (player.landed) {
       player.landed = false;
       sound("land");
@@ -634,7 +652,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     travel += distance;
     walked += distance;
     if (walked > (posture === "crawl" ? 0.35 : 0.65)) {
-      sound(posture === "crawl" ? "crawl" : "foot", player.feet > 0.1);
+      sound(outside && player.feet === 0 ? "snow" : posture === "crawl" ? "crawl" : "foot", player.feet > 0.1);
       walked = 0;
     }
     const goal = eyeTarget();
@@ -656,24 +674,71 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   dialog.addEventListener("close", resetFocus);
   window.addEventListener("resize", resetFocus);
   function updateFocus() {
-    const result = pick();
-    const text = result?.reachable ? verb(result.hit.object.name, s) : "";
+    const result = outside ? yard.pick(camera) : pick();
+    const text = outside ? result?.label || "" : result?.reachable ? verb(result.hit.object.name, s) : "";
     $("#reticle").classList.toggle("within", !!text);
     focus.textContent = text;
     focus.hidden = !text;
     refocus = false;
   }
   let shownPrompt = "";
+  // Build the exterior only on request and reuse it across outings. The
+  // room keeps its lighting, inventory, clock and precise walking pose.
+  async function stepOutside(back) {
+    if (outside || !s?.done) return;
+    yard ??= await schoolyard(low, sound, toast, leaveYard);
+    yard.load(s, caseOf());
+    backToReport = back;
+    settleInput();
+    if (document.pointerLockElement) document.exitPointerLock();
+    resetFocus();
+    clearView();
+    toast("");
+    showYard(true);
+    player = yardStart();
+    eye = eyeTarget();
+    travel = bob = walked = 0;
+    last = performance.now();
+    previewUntil = 0;
+    orient();
+    dialog.close();
+    canvas.focus({preventScroll:true});
+  }
+  function showYard(on) {
+    outside = on;
+    hud.hidden = !on;
+    document.body.classList.toggle("outside",on);
+    $("#yard-back").hidden = $("#yard-goal").hidden = !on;
+    camera.far = on ? 124 : 30;
+    renderer.shadowMap.enabled = on;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    $("#crouch").setAttribute("aria-pressed", String(on ? false : s.player.crouch));
+    dirty = true;
+  }
+  function leaveYard() {
+    if (!outside) return;
+    settleInput();
+    if (document.pointerLockElement) document.exitPointerLock();
+    resetFocus();
+    toast("");
+    showYard(false);
+    player = s.player;
+    eye = eyeTarget();
+    travel = bob = walked = 0;
+    orient();
+    backToReport();
+  }
+  $("#yard-back").onclick = leaveYard;
   function loop(now) {
     requestAnimationFrame(loop);
-    if (!enabled || document.hidden || !s || s.done) return;
+    if (!enabled || document.hidden || !s || (s.done && !outside)) return;
     const elapsed = Math.max(0, (now - last) / 1000);
     const dt = Math.min(elapsed, 0.12);
     last = now;
     const paused = dialog.open;
-    mixScene(player, dialog.open && dialog.classList.contains("paused"));
+    mixScene(player, dialog.open && dialog.classList.contains("paused"), outside);
     // The clock only runs while you're in the room, not while you read.
-    if (!paused) {
+    if (!paused && !outside) {
       since += elapsed;
       if (since > 1) {
         s.elapsed += Math.floor(since);
@@ -683,11 +748,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     // Let a lid finish moving under the document. Walking and the clock
     // remain paused. Render the final rest frame before going idle.
-    const anim = animate(s, dt);
+    const anim = !outside && animate(s, dt);
     if (!active() && !anim && !dirty) return;
     const walking = updateMovement() || lookInput.dragging();
     // What Space would climb, checked a few times a second.
-    if (now > climbCheck) {
+    if (!outside && now > climbCheck) {
       climbCheck = now + 150;
       const words = promptFor(target());
       if (words !== shownPrompt) {
@@ -698,7 +763,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // The ghost of lesson three shows in the flashlight's glancing beam.
     const facingBoard = -Math.cos(player.yaw) < -0.5 && Math.abs(player.pitch) < 0.7;
     const ghost = torchOn && player.z < 1.2 && facingBoard ? 0.85 : 0;
-    live.ghostLight(ghost);
+    if (!outside) live.ghostLight(ghost);
     const moving = walking || anim || !!player.mantle;
     if (!software && mode === "smooth" && budget > floorBudget && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6) {
       slow = 0;
@@ -725,16 +790,20 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (small && !dirty && now < previewUntil) return;
     scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();
-    uniforms.lamp.value = pose.lamp;
-    uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
-    const minute = minutes();
-    uniforms.morning.value = T.MathUtils.smoothstep(minute, 735, 840);
-    uniforms.headlights.value = !reduce.matches && minute >= 825 && minute < 828 ? (minute-825)/3 : 0;
-    live.update(s, pose, reduce.matches ? 0 : now * 0.001, minute);
-    flag.update(s);
-    viewer(s);
-    weather(s);
-    renderer.render(scene, camera);
+    if (outside) {
+      yard.draw(renderer, camera, now * 0.001, reduce.matches);
+    } else {
+      uniforms.lamp.value = pose.lamp;
+      uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
+      const minute = minutes();
+      uniforms.morning.value = T.MathUtils.smoothstep(minute, 735, 840);
+      uniforms.headlights.value = !reduce.matches && minute >= 825 && minute < 828 ? (minute-825)/3 : 0;
+      live.update(s, pose, reduce.matches ? 0 : now * 0.001, minute);
+      flag.update(s);
+      viewer(s);
+      weather(s);
+      renderer.render(scene, camera);
+    }
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
     lastSubmit = now;
@@ -765,11 +834,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   // For tests and screenshots: stand somewhere and look.
   function teleport(x, z, feet = 0, yaw = 0, pitch = 0) {
     Object.assign(player, { x, z, feet, yaw, pitch, ladder: null, mantle: null });
-    W.settle(player, 0);
+    if (outside) walkYard(player, 0, 0);
+    else W.settle(player, 0);
     eye = eyeTarget();
     dirty = true;
   }
   return {
+    stepOutside,
     inspectCup: inspection(live.trophy, scene.environment),
     apply,
     settle: settleInput,

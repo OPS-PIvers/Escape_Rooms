@@ -28,3 +28,5 @@ The class album tracks ten endings and four drawings. Revisit an open capsule du
 Press comparison checkpoint. Drag the right half of the slide until both halves align, or use the directional controls. The mask varies by seed. The camera club tests cover alignment, an incorrect press crop, and all three photographic outcomes.
 
 The maple lids and physical seat plates are installed. The next part of the ending takes place in a walkable yard at first light. The landscape, snow, timber work and schoolhouse live in winter.js and schoolhouse.js. They will load on demand with the sleigh, using the same renderer and input controls as the school. The player must be able to return to the existing report without changing the saved room or clock.
+
+The sleigh and the yard are now playable using Step into the snow after any ending. The last bell, letters, lamp and tin use the same interaction and touch controls as the school. Verified the exterior and return to the capsule in Chromium. Next refine the exterior windows and check the ten branches, replay and offline build.

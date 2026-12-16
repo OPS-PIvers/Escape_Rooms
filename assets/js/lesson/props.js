@@ -1,4 +1,4 @@
-import { prize, tin } from "./relics.js";
+import { prize, tin, markTin } from "./relics.js";
 import { loan } from "./ledger.js";
 // Live props for the Last Lesson: everything that changes from game to game
 // or moves on its own. The baked set comes from art/last_lesson; these sit
@@ -556,19 +556,7 @@ export function props(scene, parts, pivots, c0, lighting) {
         parts["bricks-loose"].userData.letters.push(mark);
       } else brickGroup.add(mark);
     }
-    capsuleFront.map?.dispose();
-    capsuleFront.map = canvasMap(150, 120, (ctx, w, h) => {
-      ctx.fillStyle = "#2f4a36";
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(236,226,196,0.92)";
-      ctx.textAlign = "center";
-      ctx.font = "bold 17px 'Courier New', monospace";
-      ctx.fillText("CLASS OF 1947", w / 2, 40);
-      ctx.font = "bold 12px 'Courier New', monospace";
-      ctx.fillText("OPEN JUNE 1957", w / 2, 62);
-      ctx.fillText("WT. " + c.load[0] + " LB", w / 2, 92);
-    });
-    capsuleFront.needsUpdate = true;
+    markTin(capsuleFront, c);
     const k = c.deskOf(1);
     const lid = deskThings.find((d) => d.k === k).centre;
     trophy.userData.stamp(loan(c).code);

@@ -73,12 +73,19 @@ function suspend(muted) {
 document.addEventListener("visibilitychange", () => suspend(document.hidden));
 
 // Called every frame. `p` is the player; the clock hangs over the board.
-export function mixScene(p, freeze = false) {
+export function mixScene(p, freeze = false, outside = false) {
   if (!context) return;
   suspend(freeze || document.hidden);
   const t = context.currentTime;
   if (paused || t - lastMix < 0.12) return;
   lastMix = t;
+  if (outside) {
+    ramp(wind.gain.gain, .022, .7);
+    ramp(gust.gain.gain, .006, .7);
+    ramp(hiss.gain.gain, .0012);
+    ramp(roar.gain.gain, 0);
+    return;
+  }
   // The nook is further from the windows; the loft is right under the roof,
   // the attic more so. Below ground the wind is muffled and the fire roars.
   const nook = p.x < -4.2;
@@ -165,6 +172,11 @@ export function sound(kind, value) {
   if (!context) return;
   if (context.state === "suspended" && !paused) context.resume().catch(() => {});
   switch (kind) {
+    case "snow":
+      burst(0, 540, .13, .18, "lowpass", .65);
+      burst(.024, 2200 + Math.random() * 550, .095, .042);
+      for (let i = 0; i < 4; i++) burst(.04 + i * .034, 4500 + Math.random() * 1800, .038, .027);
+      break;
     case "foot":
       // Maple boards; a hollow note on the loft and the platform.
       burst(0, value ? 260 : 360, 0.2, 0.11, "lowpass", 0.5);

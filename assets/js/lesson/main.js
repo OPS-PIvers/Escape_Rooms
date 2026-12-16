@@ -1628,6 +1628,24 @@ function yearbook(back) {
 }
 function replay() {
   const seed = s.seed;
+  const outside = action("Step into the snow", async () => {
+    const controls = article.querySelectorAll("button");
+    controls.forEach(el => el.disabled = true);
+    outside.textContent = "Opening the school door…";
+    try {
+      await room.stepOutside(() => {
+        dialog.showModal();
+        outside.focus({preventScroll:true});
+      });
+    } catch (error) {
+      console.error(error);
+      outside.insertAdjacentHTML("afterend", "<p>The yard could not load. Your ending is safe. Try the door again.</p>");
+    } finally {
+      controls.forEach(el => el.disabled = false);
+      outside.textContent = "Step into the snow";
+    }
+  });
+  outside.className = "step-out";
   // Only free play can revisit a decision. No timer or teacher penalty
   // gets rolled back. Choosing a new night still randomises the case.
   if (!lesson && s.capsuleOpen && (!s.limit || s.elapsed < s.limit)) {

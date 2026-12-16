@@ -246,3 +246,19 @@ export function tin() {
   shadow.position.y = -0.119;
   return { capsule: g, capsuleFront: panel, lid, envelope };
 }
+
+export function markTin(capsuleFront, c) {
+  capsuleFront.map?.dispose();
+  capsuleFront.map = canvasMap(150, 120, (ctx, w, h) => {
+    ctx.fillStyle = "#2f4a36";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(236,226,196,0.92)";
+    ctx.textAlign = "center";
+    ctx.font = "bold 17px 'Courier New', monospace";
+    ctx.fillText("CLASS OF 1947", w / 2, 40);
+    ctx.font = "bold 12px 'Courier New', monospace";
+    ctx.fillText("OPEN JUNE 1957", w / 2, 62);
+    ctx.fillText("WT. " + c.load[0] + " LB", w / 2, 92);
+  });
+  capsuleFront.needsUpdate = true;
+}
