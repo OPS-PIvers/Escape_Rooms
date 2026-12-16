@@ -1,7 +1,7 @@
 """The Last Lesson: Pine Hollow School's classroom and library nook.
 
     python art/last_lesson/paint.py
-    /tmp/night-shift-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /tmp/nightlight.so --out assets/lesson/room.bin
+    /opt/escape-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/lesson/room.bin
 
 paint.py draws materials.png (the room's art atlas) first. build() models
 the whole set; RULES carries the export rules for its pieces.

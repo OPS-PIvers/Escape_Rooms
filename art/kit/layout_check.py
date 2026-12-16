@@ -1,6 +1,6 @@
 """Check a baked room's layout the way a person walking it would.
 
-    /tmp/night-shift-tools/bin/python art/kit/layout_check.py --room art/media_center [--map /tmp/plan.png]
+    /opt/escape-tools/bin/python art/kit/layout_check.py --room art/media_center [--map /tmp/plan.png]
 
 Builds the room's stage and runs every check below. Each failure is one
 line starting with FAIL; the exit status is 1 if there are any.

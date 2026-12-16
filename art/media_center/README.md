@@ -23,7 +23,7 @@ Run from the repository root. `paint.py` needs Pillow and NumPy. The export need
 
 ```sh
 python3 art/media_center/paint.py
-/tmp/night-shift-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /tmp/nightlight.so --out assets/media/room.bin
+/opt/escape-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/media/room.bin
 ```
 
 The export takes about 45 s at quality 24 and makes a file of about 6.5 MB. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.

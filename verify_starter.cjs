@@ -37,7 +37,7 @@ async function open(browser, url, offline) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const page = await open(browser, base + "starter.html", false);
   console.log("Starter page OK");
 

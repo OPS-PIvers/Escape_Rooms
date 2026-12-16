@@ -1,7 +1,7 @@
 """The classroom's reflection probe: six square Cycles renders from the middle
 of the room, in the face names and order archiveModel.js::loadProbe reads.
 
-    /tmp/night-shift-tools/bin/python art/last_lesson/env.py
+    /opt/escape-tools/bin/python art/last_lesson/env.py
 
 Glossy surfaces (the piano, varnished wainscot, the wastebasket, desk tops)
 reflect these, so they must show this room and not another.
