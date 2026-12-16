@@ -296,6 +296,11 @@ function oilLamp(g, iron, brass) {
 
 // One distinct note travels with each possible outcome.
 const luggage = {
+  carbon: [
+    "E. AVERY",
+    "COPY FOR FILE",
+    "A blue fingerprint beside Miss Avery’s name. Every letter she sends from now on will have a copy for Walter.",
+  ],
   library: [
     "PINE HOLLOW LIBRARY",
     "NEW READERS",

@@ -377,7 +377,7 @@ export function looks(c, s) {
     pole: ["The window pole", "<p>A long oak pole with a brass hook on the end, for the high windows and the hatches nobody can reach. It lies where you set it down.</p>"],
     hooks: ["The pole hooks", "<p>Two brass hooks on the pier by the windows, worn bright where a long pole has rested on them for years. They’re empty.</p>"],
     flagstand: ["The flag stand", "<p>An iron stand with an empty socket. The school flag lies folded beside it, with its brass eagle.</p>"],
-    coathooks: ["The coat hooks", "<p>A row of brass hooks on an oak rail by the door. Only Miss Avery’s winter coat and her red scarf are left.</p>"],
+    coathooks: ["The coat hooks", "<p>A row of brass hooks on an oak rail by the door. Miss Avery’s winter coat and red scarf hang next to a school satchel. The leather is worn through at both corners.</p>"],
     "teacher-chair": ["Miss Avery’s chair", "<p>A wooden swivel chair with a flat cushion. It creaks when you turn it.</p>"],
     "map-case": ["The map case", "<p>A long wooden roller case above the board. A ring hangs down from it for pulling the map.</p>"],
     lamp: ["The desk lamp", "<p>A brass lamp with a green glass shade.</p>"],
@@ -448,8 +448,10 @@ export const endings = [
   ["press", "Page One"],
   ["signed", "In Their Own Voices"],
   ["library", "The First Loan"],
+  ["carbon", "The Carbon Copy"],
 ];
 export function endingOf(s) {
+  if (plateEnding(s) === "carbon") return "carbon";
   if (!s.bricksOut) return "dawn";
   if (s.capsuleOpen && s.delivery === "library" && s.trophyLeft && s.seen.includes("voucher")) return "library";
   const correction = plateEnding(s);

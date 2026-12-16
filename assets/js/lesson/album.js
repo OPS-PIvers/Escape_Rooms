@@ -45,6 +45,7 @@ const leads = {
   press: "A front page can hurt someone. Can it put things right?",
   signed: "What might Ruth and Walter each say in their own words?",
   library: "The last thing Walter owes is recorded under his surname.",
+  carbon: "Whose unsent letter is still by the school door?",
 };
 export function albumPage({ outcomes, drawings }) {
   const rows = endings.map(([id, title], i) => {

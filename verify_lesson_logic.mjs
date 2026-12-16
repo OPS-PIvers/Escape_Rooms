@@ -74,6 +74,12 @@ assert.strictEqual(roman(1949), "MCMXLIX");
 // Endings: the first that fits.
 const night = (more) => ({ ...newGame(1), bricksOut: true, ...more });
 assert.strictEqual(endingOf(newGame(1)), "dawn");
+const mail = { ...newGame(13), seen: ["carbon"], proved: true, delivery: "carbon" };
+assert.equal(endingOf(mail), "carbon");
+assert.equal(endingOf({ ...mail, proved: false }), "dawn");
+assert.equal(endingOf({ ...mail, seen: [] }), "dawn");
+assert.equal(endingOf({ ...mail, quiz: {} }), "dawn");
+assert.equal(endingOf({ ...mail, quiz: {}, bricksOut: true, capsuleDown: true, capsuleOpen: true }), "carbon");
 assert.strictEqual(endingOf(night({ items: ["scorecard", "photo"], trophyLeft: true })), "friends");
 assert.strictEqual(endingOf(night({ items: ["photo"], trophyLeft: true, burned: true })), "ashes");
 assert.strictEqual(endingOf(night({ sealed: true })), "sealed");

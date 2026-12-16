@@ -10,6 +10,8 @@ const labels = {
   "roll-book": "Read register",
   bell: "Ring hand bell",
   coat: "Search coat",
+  coathooks: "Inspect coat hooks",
+  door: "Try the door",
   piano: "Play piano",
   bench: "Open piano bench",
   board: "Read board",
@@ -56,6 +58,8 @@ export function verb(name, s) {
   if (name.startsWith("drawer-")) return "Check index drawer";
   if (name.startsWith("radiator-")) return s.items.includes("lemon") && !s.inked ? "Warm blank sheet" : "Inspect radiator";
   switch (name) {
+    case "satchel":
+      return s.bagOpen ? "Read the carbon copy" : "Unbuckle satchel";
     case "map-case":
       return s.map ? "Read map" : "Pull map down";
     case "globe":

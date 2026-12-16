@@ -58,7 +58,9 @@ export function canSign(s) {
   return !s.burned && !s.sealed && s.items.includes("scorecard") && s.seen.includes("record") && s.seen.includes("diary");
 }
 export function plateEnding(s) {
-  if (!s.capsuleOpen || !s.proved) return null;
+  if (!s.proved) return null;
+  if (s.delivery === "carbon" && s.seen.includes("carbon") && (!s.quiz || s.capsuleOpen)) return "carbon";
+  if (!s.capsuleOpen) return null;
   if (s.delivery === "signed" && canSign(s)) return "signed";
   if (["private", "press"].includes(s.delivery)) return s.delivery;
   return null;
@@ -66,6 +68,32 @@ export function plateEnding(s) {
 
 export function correctionText(kind, s, c) {
   const { name, witness, day } = plateCase(c);
+  if (kind === "carbon") {
+    const letters = s.capsuleDown
+      ? "In June the old class takes turns reading its letters. Walter saves the new one for last."
+      : s.bricksOut
+        ? "You tell Walter where the tin is. Two of his crew go up for it. They come down white with plaster, carrying a whole class’s letters."
+        : "The letters go with the walls. In June, Walter brings sixteen blank sheets to the reunion. “Let’s see how much we remember.”";
+    const card = s.sealed
+      ? " The scorecard stays inside until June."
+      : s.burned
+        ? " The winning word will stay on the roll."
+        : s.items.includes("scorecard")
+          ? " You give Walter the judge’s card to keep."
+          : "";
+    return (
+      "<p>Miss Avery recognises the thin blue copy. “I typed this the day it came out. Then I waited for proof.”</p>" +
+      "<p>You show her the slip and the four slides. She reads " +
+      name +
+      "’s little caption on the back. Her thumb leaves a blue mark on her cheek.</p>" +
+      "<p>“May I put your name in the paper, Walter?”</p><p>“Once,” he says. “And yours twice.”</p>" +
+      "<p>On Saturday the Gazette prints a letter. <i>My name is E. Avery. I let a picture from a school exercise stand against Walter Pruitt. I was his teacher. I owe him ten years and an apology.</i></p>" +
+      "<p>She signs it in full.</p><p>" +
+      letters +
+      card +
+      "</p>"
+    );
+  }
   const note =
     "<p>On the back of a picture, in a child’s careful hand: <i>A story in four frames. June " +
     day +
@@ -97,7 +125,9 @@ export function correctionText(kind, s, c) {
     "</p>" +
     (s.trophyLeft
       ? "<p>He finds the cup waiting on his desk. He turns the engraving toward the windows.</p>"
-      : "<p>You unwrap the real cup. He knows it by the tiny nick in the base.</p>") +
+      : s.items.includes("trophy")
+        ? "<p>You unwrap the real cup. He knows it by the tiny nick in the base.</p>"
+        : "<p>The club’s cup was a stand-in. You have only the receipt to show for it.</p>") +
     (kind === "signed" ? "" : "<p>" + card + "</p>") +
     ending
   );

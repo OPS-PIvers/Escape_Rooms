@@ -1046,3 +1046,24 @@ details.yearbook { margin:16px 0; text-align:left; }
   .hoist .instruction, #pulley-note, .hoist .payout { font-size:14px; margin:3px 0; }
   .loading-tag { padding:3px 0; }
 }
+
+/* The typewriter ribbon faded halfway through the unsent letter. */
+.carbon-sheets {
+  margin: 1.3rem 0;
+  padding: .9rem 1.2rem;
+  transform: rotate(-.7deg);
+  text-align: left;
+  background: linear-gradient(176deg, #fff9e6, #ede3c9 48%, #d6cbb3 49%, #fff3da 51%, #fff7df);
+  box-shadow: -5px 5px 0 #283b5c, -5px 6px 4px #36221466;
+}
+.post .carbon-sheets p {
+  font: 16px/1.42 Type, "Courier New", monospace;
+  color: #243959;
+  margin: 0 0 .5em;
+}
+.post .carbon-sheets p:last-child {
+  color: #55678a;
+}
+.post .carbon-sheets p:first-child {
+  text-align: right;
+}

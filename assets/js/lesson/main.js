@@ -931,6 +931,65 @@ function pullBrick() {
   action("Look at the box", capsule);
   action("Done", dismiss);
 }
+function mail() {
+  s.bagOpen = true;
+  sound("paper");
+  learn("carbon");
+  const posted = s.delivery === "carbon";
+  const copy = '<div class="carbon-sheets"><p>June 14, 1947</p><p>Dear Editor,</p>' +
+    '<p>Walter came to my door with your paper this morning. He asked me to look at the photograph. I told him I knew better than to believe it.</p>' +
+    '<p>He said, “Then will you tell them?”</p><p>I have been his teacher for three years and I</p></div>' +
+    '<p class="pencil">In the margin, ten years later. “I put this away to finish when I had the original pictures. I ought to have looked harder. E.A.”</p>';
+  const lead = posted
+    ? "The four slides and the dated slip are tucked inside. Miss Avery can finish her letter when she arrives."
+    : !s.proved
+      ? "An empty envelope. The camera club kept its slides by the piano. You’ll need a dated source before anyone will print a correction."
+      : "You can put the four slides and the dated slip here. Miss Avery will have to put her own name to the correction.";
+  show("An unfinished letter", copy + "<p>" + lead + "</p>", "paper post", "The satchel   ·   Blue carbon copy");
+  if (s.proved) {
+    if (s.delivery && !posted) article.insertAdjacentHTML("beforeend", "<p>This will replace your delivery from the capsule.</p>");
+    action(posted ? "Take the evidence back" : "Ask Miss Avery to sign", () => {
+      s.delivery = posted ? null : "carbon";
+      save();
+      mail();
+    });
+    if (posted) {
+      if (lesson) article.insertAdjacentHTML("beforeend", "<p>Finish Miss Avery’s lesson at the capsule before you wait.</p>");
+      else action("Wait by the door", waitForSleigh);
+    }
+  }
+  action("Keep looking", dismiss);
+  action("Buckle the satchel", () => {
+    s.bagOpen = false;
+    sound("lid");
+    dismiss();
+  });
+}
+
+function waitForSleigh() {
+  const delivery = s.delivery === "library" ? "Library ticket" : {
+    carbon: "Miss Avery’s letter", signed: "Joint account", press: "Gazette", private: "Walter only",
+  }[plateEnding(s)];
+  const rescue = s.capsuleDown
+    ? "The green tin is ready for the sleigh."
+    : s.bricksOut
+      ? "The capsule is still in the attic. You can show the crew where it is."
+      : "You haven’t found the capsule. The class will lose their letters when the school comes down.";
+  show(
+    "Wait for first light?",
+    "<p>The sleigh will arrive at dawn. " + rescue + "</p>" +
+      (delivery ? "<p>Delivery · " + delivery + "</p>" : "") +
+      (s.items.includes("trophy") ? "<p>You still have the trophy.</p>" : "") +
+      (s.items.includes("scorecard") ? "<p>You still have the scorecard.</p>" : "") +
+      (s.sealed ? "<p>The scorecard is sealed in the tin until June.</p>" : "") +
+      (s.burned ? "<p>The scorecard has been burned.</p>" : ""),
+    "paper look",
+    "Room 4",
+  );
+  action("Wait for first light", () => lastCards(() => finale(endingOf(s))));
+  action("Not yet", dismiss);
+}
+
 function capsule() {
   if (!s.capsuleDown && s.rig) return pulley();
   if (!s.capsuleDown) {
@@ -973,19 +1032,7 @@ function capsule() {
       toast("You fold the scorecard and lay it on top of the letters.");
       capsule();
     });
-  action("Wait for first light", () => {
-    show(
-      "Wait for first light?",
-      "<p>The sleigh will arrive at dawn. What you leave in the school will go with the walls.</p>" +
-        ((s.delivery === "library" || plateEnding(s)) ?  "<p>Delivery · " + ({ library: "Library ticket", signed: "Joint account", press: "Gazette", private: "Walter only" })[s.delivery] + "</p>" : "") +
-        (s.items.includes("trophy") ? "<p>You still have the trophy.</p>" : "") +
-        (s.items.includes("scorecard") ? "<p>You still have the scorecard.</p>" : ""),
-      "paper look",
-      "Room 4",
-    );
-    action("Wait for first light", () => lastCards(() => finale(endingOf(s))));
-    action("Not yet", dismiss);
-  });
+  action("Wait for first light", waitForSleigh);
 }
 
 function pulley() {
@@ -1152,6 +1199,18 @@ function interact(name, p, at) {
         return action("Done", dismiss);
       }
       return shelving("bookcase");
+    case "satchel":
+      if (!s.bagOpen) {
+        s.bagOpen = true;
+        sound("lid");
+        save();
+        toast("An old carbon copy. Look inside the satchel to read it.");
+        return;
+      }
+      return mail();
+    case "door":
+    case "coathooks":
+      return look(name, () => action("Inspect the satchel", mail));
     case "coat":
       if (!s.items.includes("torch")) {
         take("torch", true);
@@ -1594,7 +1653,7 @@ function summary() {
   );
 }
 function dawn() {
-  if (s.capsuleDown) return finale(endingOf(s));
+  if (s.capsuleDown || (!lesson && plateEnding(s) === "carbon")) return finale(endingOf(s));
   s.done = true;
   s.over = "dawn";
   save();
@@ -1647,12 +1706,13 @@ function replay() {
   outside.className = "step-out";
   // Only free play can revisit a decision. No timer or teacher penalty
   // gets rolled back. Choosing a new night still randomises the case.
-  if (!lesson && s.capsuleOpen && (!s.limit || s.elapsed < s.limit)) {
-    action("Revisit the open capsule", () => {
+  if (!lesson && (s.capsuleOpen || s.over === "carbon") && (!s.limit || s.elapsed < s.limit)) {
+    action(s.capsuleOpen ? "Revisit the open capsule" : "Return to the satchel", () => {
       s.done = false;
       delete s.over;
       begin(s);
-      capsule();
+      if (s.capsuleOpen) capsule();
+      else mail();
     });
   }
   action("Try this night again", () => begin(newGame(seed)));
@@ -1679,8 +1739,9 @@ function finale(kind) {
   $("#hud").hidden = true;
   sound("end");
   const [city, country] = c.place;
-  const arrive =
-    "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. A lorry from the Hollow County Wrecking Company pulls up after them, and its foreman climbs down: a tall man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
+  const arrive = kind === "carbon"
+    ? "<p>At first light the shovel comes through the drift. Miss Avery reaches in for her coat. You hand her the satchel first. Behind her, the foreman of the wrecking crew takes off his cap.</p><p>“Morning, Miss Avery. It’s me, Walter.”</p>"
+    : "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. A lorry from the Hollow County Wrecking Company pulls up after them, and its foreman climbs down: a tall man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
   const text = correctionText(kind, s, c) || {
     library:
       "<p>“Almost,” you say. “There’s one thing left to return.”</p><p>Walter takes the ticket from the cup on his desk. He counts the September stamps with one calloused thumb.</p><p>“You kept renewing it?”</p><p>“I thought you might come in,” Miss Avery says.</p><p>He asks the men to start with the fence. Then he sits down on the library steps and finishes the last chapter of <i>" +

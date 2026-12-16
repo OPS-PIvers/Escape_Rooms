@@ -1,5 +1,6 @@
 import { rigView } from "./rig.js";
 import { globeView } from "./globe.js";
+import { satchel } from "./satchel.js";
 import { shades } from "./shades.js";
 import { schoolyard, yardStart, walkYard } from "./yard.js";
 import { atmosphere } from "./atmosphere.js";
@@ -206,6 +207,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   camera.add(beam, beam.target);
   let caseOf = () => null;
   const live = props(scene, parts, pivots, () => caseOf(), uniforms);
+  const openBag = satchel(scene);
   const lowerShades = shades(scene, uniforms, live.portrait);
   const flag = flagProps(scene, camera);
   const viewer = slideViewer(scene);
@@ -304,6 +306,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     live.fillPartTwo(c);
     animate(state, 4);
     lowerShades(state, 4);
+    openBag(state, 4);
     W.clampToWorld(player, pose);
     W.settle(player, 0);
     eye = eyeTarget();
@@ -757,7 +760,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // Let a lid finish moving under the document. Walking and the clock
     // remain paused. Render the final rest frame before going idle.
     const shadesMoving = !outside && lowerShades(s, reduce.matches ? 1 : dt);
-    const anim = (!outside && animate(s, dt)) || shadesMoving;
+    const bagMoving = !outside && openBag(s, reduce.matches ? 1 : dt);
+    const anim = (!outside && animate(s, dt)) || shadesMoving || bagMoving;
     if (!active() && !anim && !dirty) return;
     const walking = updateMovement() || lookInput.dragging();
     // What Space would climb, checked a few times a second.

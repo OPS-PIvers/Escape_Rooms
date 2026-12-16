@@ -33,7 +33,9 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
       return "The first two marks give a desk. A is nearest the board, 1 nearest the bookcase. Look under the lining.";
     if (!seen("receipt")) return f.witness.clue;
     if (!s.proved) return "Compare the clipping with the slides and the dated slip.";
-    if (!s.capsuleOpen) return "When you open the time capsule, decide who gets the correction.";
+    if (s.delivery === "carbon")
+      return "The slides are in Miss Avery’s satchel. You can still change the delivery before dawn.";
+    if (!s.capsuleOpen) return "Find Miss Avery’s satchel on the hooks by the door, or take the proof to the time capsule.";
     return s.delivery
       ? "Your instructions are in the capsule. You can change them until dawn."
       : "Address your correction at the open capsule.";
@@ -260,7 +262,15 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
         "Enclose the scorecard and the class recording. Ask permission to publish their own words.",
       );
     else add("<p>For a joint account, read the diary, play the cellar record and keep the scorecard loose and intact.</p>");
-    if (s.delivery) choose(null, "Withdraw the correction", "Let the cup and card speak for themselves.");
+    if (seen("carbon"))
+      choose("carbon", "Ask Miss Avery to sign", "Put the proof in her satchel with the letter she never sent.");
+    else add("<p>A teacher’s satchel still hangs on the coat hooks by the door.</p>");
+    if (s.delivery)
+      choose(
+        null,
+        s.delivery === "library" ? "Withdraw the ticket" : "Withdraw the correction",
+        "Let the cup and card speak for themselves.",
+      );
     action("Back to the capsule", back);
   }
   return { viewer, file, desk, slip, address, next };
