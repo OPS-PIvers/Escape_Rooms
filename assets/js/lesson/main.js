@@ -1174,19 +1174,20 @@ function interact(name, p, at) {
       return look(name, () => action("Inspect the satchel", mail));
     case "coat":
       if (!s.items.includes("torch")) {
-        take("torch", true);
-        room.hasTorch(true);
         show(
           "Miss Avery’s coat",
-          "<p>A heavy wool coat that smells of chalk and peppermints. In the right pocket is her flashlight, a stubby black one with a good bright bulb.</p><p class=\"aside\">Turn it on and off with <kbd>F</kbd> or the light button.</p>",
+          "<p>A heavy wool coat that smells of chalk and peppermints. In the breast pocket is her flashlight, a stubby black one with a good bright bulb.</p><p class=\"aside\">Turn it on and off with <kbd>F</kbd> or the light button.</p>",
           "paper look",
           "By the door",
         );
-        return action("Take the flashlight", () => {
+        action("Take the flashlight", () => {
+          take("torch", true);
+          room.hasTorch(true);
           dismiss();
           room.setTorch(true);
           toast("Flashlight on. Press F or tap the light to switch it off.");
         });
+        return action("Leave it in the pocket", dismiss);
       }
       show("Miss Avery’s coat", "<p>The pockets are empty now, apart from a peppermint wrapped in waxed paper.</p>", "paper look", "By the door");
       return action("Done", dismiss);

@@ -9,7 +9,6 @@ const labels = {
   papers: "Read Miss Avery’s letter",
   "roll-book": "Read register",
   bell: "Ring hand bell",
-  coat: "Search coat",
   coathooks: "Inspect coat hooks",
   door: "Try the door",
   piano: "Play piano",
@@ -60,6 +59,8 @@ export function verb(name, s) {
     case "trunk-lid":
       return s.trunkOpen ? (s.items.includes("diary") ? "Inspect trunk" : "Read Ruth’s diary") :
         s.items.includes("key") ? "Unlock Ruth’s trunk" : "Inspect trunk";
+    case "coat":
+      return s.items.includes("torch") ? "Check the pockets" : "Search coat";
     case "satchel":
       return s.bagOpen ? "Read the carbon copy" : "Unbuckle satchel";
     case "map-case":
