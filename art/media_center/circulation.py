@@ -39,7 +39,9 @@ from shared import (
     screen_glow,
     silver,
 )
-from furniture import books, caster, mesh_chair
+from forms import loft, rrect
+from furniture import book, books, caster, mesh_chair
+from pieces import keyboard, mouse, slim_monitor
 from studio import material
 
 rng = Random(57)
@@ -98,21 +100,22 @@ def desk():
     cyl(DESK_X - 0.12, 0.95, TOP + 0.06, 0.04, 0.09, chromebook)
 
 
-def monitor():
-    """Office monitor on a stand, screen to -Y, the screen picture on 'screen'."""
-    box(0, 0, 0.02, 0.24, 0.2, 0.015, black_plastic, 0.004)
-    box(0, 0.05, 0.2, 0.06, 0.03, 0.34, black_plastic, 0.006)
-    box(0, 0.0, 0.36, 0.56, 0.05, 0.34, black_plastic, 0.008)
-    plane((0, -0.026, 0.37), 0.52, 0.3, atlas, UV["screen"])
-
-
 def staff_side():
     with item("computer"), group((DESK_X + 0.42, 1.0, WORK + 0.015), rot=(0, 0, pi / 2)):
-        monitor()
-        box(0, -0.3, 0.01, 0.44, 0.14, 0.02, black_plastic, 0.004)
-        box(0.32, -0.3, 0.012, 0.06, 0.1, 0.025, black_plastic, 0.012)
-        # A barcode scanner in its cradle.
-        box(-0.35, -0.2, 0.05, 0.07, 0.07, 0.1, black_plastic, 0.01)
+        # The catalog's picture is live (assets/js/media/props.js).
+        with group((0, 0, 0.37)):
+            slim_monitor(0.56, 0.33, neck=0.205)
+        with group((-0.02, -0.3, 0)):
+            keyboard()
+        mouse(0.3, -0.3)
+        box(0.3, -0.3, 0.001, 0.22, 0.19, 0.002, rubber, 0.001)
+        # A barcode scanner standing in its cradle.
+        with group((-0.36, -0.18, 0)):
+            loft([rrect(0.08, 0.1, 0.03, 4, 0), rrect(0.08, 0.1, 0.03, 4, 0.03)], black_plastic, name="Scanner cradle")
+            with group((0, 0.0, 0.03), rot=(-0.35, 0, 0)):
+                cyl(0, 0, 0.06, 0.018, 0.12, black_plastic, n=16)
+                loft([rrect(0.07, 0.04, 0.018, 4, 0.12), rrect(0.075, 0.075, 0.02, 4, 0.17), rrect(0.06, 0.06, 0.016, 4, 0.18)], black_plastic, name="Scanner head")
+                box(0, -0.036, 0.165, 0.045, 0.002, 0.018, material("Scanner window", "5a1014", 0.2, coat=0.6), 0)
     with item("phone"), group((DESK_X + 0.42, -0.55, WORK + 0.015), rot=(0, 0, pi / 2 + 0.2)):
         box(0, 0, 0.03, 0.2, 0.22, 0.06, black_plastic, 0.01, rot=(0.25, 0, 0))
         box(-0.07, 0.01, 0.075, 0.05, 0.2, 0.04, black_plastic, 0.015)
@@ -127,13 +130,23 @@ def staff_side():
         box(px + 0.328, py, z + 0.06, 0.012, 0.16, 0.02, alu, 0.004)
     with item("chair-desk"), group((DESK_X + 0.85, 0.4, 0), rot=(0, 0, pi / 2 + 0.4)):
         mesh_chair()
-    # Blue tub of returns on the return worksurface.
-    with item("book-tub"), group((DESK_X + 0.4, DESK_Y1 - 0.45, WORK + 0.015), rot=(0, 0, pi / 2)):
-        from shared import bin_blue
-
-        box(0, 0, 0.12, 0.6, 0.4, 0.24, bin_blue, 0.02)
-        with group((0, 0.05, 0.2), rot=(0.3, 0, 0)):
-            books(0.5, 0.2, 0.1)
+    # The holds shelf: books waiting for students between two bookends on
+    # the return worksurface, a paper slip in each.
+    with item("book-tub"), group((DESK_X + 0.45, DESK_Y1 - 0.45, WORK + 0.015), rot=(0, 0, pi / 2)):
+        x = -0.24
+        for k in range(11):
+            t = rng.choice((0.022, 0.026, 0.03, 0.034, 0.04))
+            bh = rng.uniform(0.19, 0.25)
+            with group((x + t / 2, -0.1, 0), rot=(0, 0, rng.uniform(-0.03, 0.03))):
+                book(t, bh, rng.uniform(0.15, 0.19), rng.randrange(12))
+                box(rng.uniform(-0.003, 0.003), 0.06, bh + 0.035, 0.0008, 0.07, 0.08, paper_white, 0, rot=(0, rng.uniform(-0.1, 0.1), 0))
+            x += t + 0.001
+        for bx in (-0.255, x + 0.01):
+            box(bx, -0.02, 0.09, 0.0025, 0.13, 0.18, black_plastic, 0.0008)
+            box(bx + (0.06 if bx < 0 else -0.06), -0.02, 0.001, 0.12, 0.13, 0.0025, black_plastic, 0.0008)
+        # A printed label on the shelf edge.
+        box(0, -0.205, 0.02, 0.2, 0.002, 0.04, paper_white, 0)
+        text("HOLDS", 0, -0.207, 0.02, 0.024, black_plastic, "Sans-Bold")
 
 
 def copier():
@@ -206,20 +219,42 @@ def chromebook_cart():
 
 
 def returns_cart():
-    """Wooden book truck with shelves both sides, front to -Y."""
-    w, h = 0.9, 1.08
-    for s in (-1, 1):
-        box(s * w / 2, 0, h / 2 + 0.06, 0.025, 0.42, h, honey, 0.004)
-    box(0, 0, 0.6, w - 0.03, 0.012, 1.0, honey, 0.002)
-    for z in (0.16, 0.56):
-        box(0, 0, z, w - 0.03, 0.42, 0.02, honey, 0.003)
+    """Library book truck in honey oak, front to -Y: shaped end panels
+    with hand holes, a centre spine, three tiers of shelves sloping down
+    to the spine on each side so the books lean back, a kick rail, a
+    chrome push handle and four swivel casters."""
+    w, d, h = 0.9, 0.46, 1.04
+    base = 0.11
+    # End panels, a hand hole near the top through both faces.
+    for s_ in (-1, 1):
+        x = s_ * (w / 2 - 0.011)
+        box(x, 0, (h + base) / 2 - 0.02, 0.022, d, h - base + 0.04, honey, 0.012)
+        for f in (-1, 1):
+            hole = rrect(0.16, 0.04, 0.02, 5)
+            loft([[(x + f * 0.0105, py, pz + h - 0.12) for py, pz, _ in hole],
+                  [(x + f * 0.0113, py, pz + h - 0.12) for py, pz, _ in hole]], material("Hand hole", "1b1510", 0.8), name="Hand hole")
+    # Centre spine.
+    box(0, 0, (h + base) / 2, w - 0.04, 0.018, h - base - 0.02, honey, 0.003)
+    # Bottom deck and kick rails.
+    box(0, 0, base + 0.01, w - 0.04, d - 0.02, 0.02, honey, 0.003)
+    for sy in (-1, 1):
+        box(0, sy * (d / 2 - 0.012), base + 0.04, w - 0.04, 0.02, 0.07, honey, 0.004)
+    tilt = 0.22
+    for z in (0.17, 0.52, 0.86):
         for side in (-1, 1):
-            with group((0, side * 0.105, z + 0.01), rot=(0, 0, 0 if side < 0 else pi)):
-                books(w - 0.08, rng.uniform(0.21, 0.25), 0.18)
-    box(0, 0, h + 0.07, w + 0.03, 0.12, 0.02, honey, 0.004)
+            with group((0, 0, 0), rot=(0, 0, 0 if side < 0 else pi)):
+                with group((0, -d / 2 + 0.01, z + 0.05), rot=(-tilt, 0, 0)):
+                    # The shelf slopes from its front lip down to the spine.
+                    box(0, 0.105, -0.008, w - 0.044, 0.21, 0.016, honey, 0.003)
+                    box(0, 0.0, 0.012, w - 0.044, 0.016, 0.04, honey, 0.004)
+                    with group((0, 0.018, 0)):
+                        books(w - 0.09, rng.uniform(0.19, 0.24), 0.175)
+    # Push handle on one end.
+    hx = w / 2 + 0.06
+    tube([(w / 2 - 0.01, -0.13, h - 0.1), (hx, -0.13, h - 0.08), (hx, 0.13, h - 0.08), (w / 2 - 0.01, 0.13, h - 0.1)], 0.012, chrome)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            caster(sx * (w / 2 - 0.04), sy * 0.16)
+            caster(sx * (w / 2 - 0.07), sy * (d / 2 - 0.07), 0.07)
 
 
 def book_bin():
@@ -308,7 +343,7 @@ def build():
         desk()
     staff_side()
     # Beside the pillar, its front to the open floor.
-    with item("copier"), group((*COPIER, 0), rot=(0, 0, -pi / 2)):
+    with item("copier"), group((*COPIER, 0)):
         copier()
     # Behind the desk, backed against the half wall.
     with item("chromebooks"), group((*CART, 0), rot=(0, 0, pi)):

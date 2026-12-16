@@ -3,7 +3,7 @@
 // teacher question cards, pause and endings, around a different mystery.
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { turned } from "./walk.js";
+import { turned, EAST } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO, PIN } from "./case.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, search, HERE } from "./story.js";
@@ -885,8 +885,9 @@ function region(name, plan, at) {
     return "desk";
   }
   if (name === "study-a") {
-    if (p.z < -9.1 && p.y > 0.95) return "whiteboard";
-    if (Math.hypot(p.x + 0.725, p.z + 8.45) < 0.35) return "backpack";
+    // The study rooms stand EAST metres east of where they were modelled.
+    if (p.z < -9.1 + EAST && p.y > 0.95) return "whiteboard";
+    if (Math.hypot(p.x + 0.725, p.z + 8.45 - EAST) < 0.35) return "backpack";
     return "study-a-table";
   }
   if (name === "building") {
@@ -904,6 +905,8 @@ function interact(name, p, at) {
   if (/^chair-/.test(name)) return look("chairs");
   if (/^stool-/.test(name)) return look("stools");
   if (/^table-cafe-/.test(name)) return look("cafe");
+  if (/^booth-/.test(name)) return look("booth");
+  if (/^lounge-/.test(name)) return look("sofa");
   if (name === "lectern") return look("lectern");
   if (name === "hightop") return look("hightop");
   if (/^table-/.test(name)) return look("tables");
@@ -946,6 +949,12 @@ function interact(name, p, at) {
       return;
     case "office-monitors":
       return officeComputer();
+    case "office-switch":
+      // The office light: off and on again, no questions asked.
+      s.office.dark = !s.office.dark;
+      sound("click");
+      save();
+      return;
     case "office-desk":
     case "office-phone":
     case "office-papers":
@@ -1015,11 +1024,14 @@ function interact(name, p, at) {
     case "shelf-0":
     case "shelf-1":
     case "shelf-3":
+    case "sofa":
+    case "reams":
     case "shelf-fiction":
     case "flag":
     case "clock":
     case "staff-door":
     case "exit-sign":
+    case "exit-door":
     case "lights":
     case "bin":
       return look(name);

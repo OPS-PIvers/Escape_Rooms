@@ -10,7 +10,7 @@ frame."""
 
 from math import pi
 
-from studio import box, cyl, group, item, light, text
+from studio import box, cyl, group, item, light, material, text, tube
 
 from shared import (
     DOOR_A,
@@ -21,7 +21,7 @@ from shared import (
     HALF_Y0,
     HEIGHT,
     MAIN,
-    MY_DOOR,
+    EAST,
     NORTH_WIN,
     OFFICES,
     OPEN_H,
@@ -54,8 +54,12 @@ from shared import (
 )
 
 G = 0.61
-# The offices reach back to the turned STUDY_Y: plan x from -STUDY_Y.
-OFFICE_X0 = -STUDY_Y
+steel_door = material("Door steel", "8d9094", 0.42, 0.3)
+sign_red = material("Sign red", "c11f26", 0.4)
+office_led = material("Office LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
+# The offices reach back to the turned STUDY_Y: plan x from -STUDY_Y,
+# moved EAST with the rest of the office column.
+OFFICE_X0 = -STUDY_Y + EAST
 
 
 def wall(length, holes, *, tile=False, base=True):
@@ -121,14 +125,20 @@ def ceilings():
                 x, y = (a + 0.5) * G, (b + 1) * G
                 if PLAN_X0 + 0.5 < x < PLAN_X1 - 0.4 and PLAN_Y0 + 0.7 < y < PLAN_Y1 - 0.7 and abs(x - HALF_X) > 0.5:
                     panel(x, y)
-        # One in each office and study room.
-        for a, b in (ROOM_A, ROOM_B, *OFFICES):
-            panel(-(STUDY_Y + Y1) / 2, (a + b) / 2, power=34)
+        # One in each office and study room. The walk-in office's is on its
+        # own switch (stage.py), so its lens can go dark with it.
+        for k, (a, b) in enumerate((ROOM_A, ROOM_B, *OFFICES)):
+            if k == 3:
+                continue
+            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=34)
+    with item("office-light"):
+        a, b = OFFICES[1]
+        panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=40, lens=office_led)
 
 
-def panel(x, y, power=52):
+def panel(x, y, power=52, lens=None):
     box(x, y, HEIGHT - 0.012, G - 0.02, 2 * G - 0.02, 0.024, alu, 0.002)
-    box(x, y, HEIGHT - 0.026, G - 0.07, 2 * G - 0.07, 0.006, led, 0)
+    box(x, y, HEIGHT - 0.026, G - 0.07, 2 * G - 0.07, 0.006, lens or led, 0)
     light((x, y, HEIGHT - 0.06), power, "fff3e3", G - 0.08, (x, y, 0), 2 * G - 0.08)
 
 
@@ -196,10 +206,16 @@ def front():
         door_leaf(DOOR_A[1] - DOOR_A[0] - 0.05, OPEN_H - 0.02)
     with item("door-b"), group((DOOR_B[0] + 0.02, Y1 + 0.03, 0), rot=(0, 0, -1.25)):
         door_leaf(DOOR_B[1] - DOOR_B[0] - 0.05, OPEN_H - 0.02)
-    for d0, d1 in office_doors:
-        # The office you can walk into has its own door (office.py hangs
-        # its coat hooks); the game swings it open and shut.
-        with item("door-office" if (d0, d1) == MY_DOOR else "office-doors"):
+    for k, (d0, d1) in enumerate(office_doors):
+        # The office you can walk into (the second) has its own door
+        # (office.py hangs its coat hooks); the game swings it open and shut.
+        if k == 1:
+            # Hinged on its south jamb and filling the frame, so it shuts
+            # tight and swings in against the south wall.
+            with item("door-office"), group((d0 + 0.003, Y1 + 0.03, 0)):
+                door_leaf(d1 - d0 - 0.006, OPEN_H - 0.006)
+            continue
+        with item("office-doors"):
             with group((d1 - 0.02, Y1 + 0.03, 0), rot=(0, 0, pi)):
                 door_leaf(d1 - d0 - 0.05, OPEN_H - 0.02)
     # Partitions between the rooms and the back wall.
@@ -223,14 +239,26 @@ def outer():
     w0, w1 = NORTH_WIN
     with item("building"), group((mid_x, PLAN_Y1, 0)):
         a, b = w0 - mid_x, w1 - mid_x
-        wall(span_x, [(a, b, WEST_SILL, WEST_HEAD)], tile=True)
+        e0, e1 = EXIT_DOOR[0] - mid_x, EXIT_DOOR[1] - mid_x
+        wall(span_x, [(a, b, WEST_SILL, WEST_HEAD), (e0, e1, 0, OPEN_H + 0.04)], tile=True)
+        storefront(e0, e1, 0, OPEN_H + 0.04, depth=0.2, m=frame_grey, w=0.05)
         storefront(a, b, WEST_SILL, WEST_HEAD, [a + 1.2, a + 1.8], depth=0.16, m=frame_grey, w=0.06)
         box((a + b) / 2, 0.06, WEST_SILL - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
         box((a + b) / 2, -0.06, WEST_HEAD + 0.08, b - a, 0.1, 0.1, frame_grey, 0.01)
     light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 110, "dfe9ff", 2.6, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
-    # East wall, plain tile.
-    with item("building"), group((PLAN_X1, (PLAN_Y0 + PLAN_Y1) / 2, 0), rot=(0, 0, -pi / 2)):
-        wall(PLAN_Y1 - PLAN_Y0, [], tile=True)
+    emergency_exit()
+    # East wall: block tile, three bays of windows along its south part
+    # behind the booths and lounge chairs (the photos), tile piers between.
+    mid_y = (PLAN_Y0 + PLAN_Y1) / 2
+    with item("building"), group((PLAN_X1, mid_y, 0), rot=(0, 0, -pi / 2)):
+        # Local x runs south here: a plan y maps to local mid_y - y.
+        holes = [(mid_y - y1, mid_y - y0, WEST_SILL, WEST_HEAD) for y0, y1 in EAST_WIN]
+        wall(PLAN_Y1 - PLAN_Y0, holes, tile=True)
+        for a, b, lo, hi in holes:
+            storefront(a, b, lo, hi, [(a + b) / 2], depth=0.16, m=frame_grey, w=0.06)
+            box((a + b) / 2, 0.06, lo - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
+    for y0, y1 in EAST_WIN:
+        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 70, "dfe9ff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
     # South wall: the main doors and the staff workroom door.
     staff = (8.2, 9.2)
     _south(mid_x, span_x, staff)
@@ -241,6 +269,45 @@ def outer():
         for x in (HALF_X - 0.006, HALF_X + HALF_T + 0.006):
             box(x, y, 0.05, 0.012, PLAN_Y1 - HALF_Y0, 0.1, trim_grey, 0.001)
         box(HALF_X + HALF_T / 2, HALF_Y0 - 0.006, 0.05, HALF_T + 0.024, 0.012, 0.1, trim_grey, 0.001)
+
+
+EXIT_DOOR = (2.3, 3.25)
+EAST_WIN = ((-4.9, -2.75), (-2.45, -0.3), (0.0, 2.15))  # east windows, plan y  # the classroom's emergency exit, plan x
+
+
+def emergency_exit():
+    """A steel emergency exit door in the north wall between the half wall
+    and the display: closed, a panic bar across it, a red EMERGENCY EXIT
+    ONLY / ALARM WILL SOUND sign and the alarm box above the bar, a lit
+    exit sign over the frame."""
+    x0, x1 = EXIT_DOOR
+    w = x1 - x0 - 0.1
+    h = OPEN_H - 0.02
+    with item("exit-door"), group((x0 + 0.05, PLAN_Y1 + 0.03, 0)):
+        box(w / 2, 0, h / 2 + 0.01, w - 0.006, 0.045, h - 0.006, steel_door, 0.004)
+        # Panic bar: a housing at the hinge end, the push pad across.
+        box(w / 2 + 0.02, -0.05, 0.98, w - 0.16, 0.05, 0.075, alu, 0.012)
+        box(w / 2 + 0.02, -0.078, 0.98, w - 0.3, 0.012, 0.05, black_plastic, 0.006)
+        for x in (0.09, w - 0.05):
+            box(x, -0.04, 0.98, 0.08, 0.035, 0.1, alu, 0.01)
+        # The sign on the door.
+        box(w / 2, -0.024, 1.45, 0.5, 0.004, 0.24, sign_red, 0.002)
+        for z, label, size in ((1.52, "EMERGENCY EXIT ONLY", 0.034), (1.45, "ALARM WILL SOUND", 0.045), (1.38, "PUSH UNTIL ALARM SOUNDS", 0.022)):
+            text(label, w / 2, -0.027, z, size, laminate, "Sans-Bold")
+        # The alarm box on the door above the bar.
+        box(w - 0.2, -0.045, 1.18, 0.24, 0.05, 0.11, laminate, 0.008)
+        box(w - 0.12, -0.071, 1.18, 0.03, 0.004, 0.03, sign_red, 0.002)
+        text("ALARMED", w - 0.24, -0.071, 1.18, 0.02, sign_red, "Sans-Bold")
+        cyl(w - 0.3, -0.07, 1.18, 0.008, 0.006, alu, rot=(pi / 2, 0, 0), n=12)
+        # Hinges and the closer on top.
+        for z in (0.3, 1.1, 1.85):
+            cyl(-0.01, -0.02, z, 0.01, 0.1, alu, n=12)
+        box(0.3, -0.05, h - 0.08, 0.34, 0.06, 0.07, alu, 0.01)
+        tube([(0.45, -0.08, h - 0.08), (0.62, -0.1, h - 0.02)], 0.008, alu)
+    with item("exit-sign"), group(((x0 + x1) / 2, PLAN_Y1 - 0.08, OPEN_H + 0.3)):
+        box(0, 0, 0, 0.34, 0.05, 0.17, black_plastic, 0.006)
+        box(0, -0.026, 0, 0.3, 0.004, 0.13, exit_glow, 0)
+        text("EXIT", 0, -0.03, 0, 0.09, black_plastic, "Sans-Bold")
 
 
 def _south(mid_x, span_x, staff):

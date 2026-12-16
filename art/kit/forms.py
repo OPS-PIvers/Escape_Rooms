@@ -1,0 +1,136 @@
+"""Shaped solids for modern props: lofts through rounded sections and
+thickened curved sheets (moulded seats, chair backs, cloth, bins).
+
+    loft(sections, m)        closed rings, same count each, capped ends
+    sheet(grid, thick, m)    an open surface grid thickened into a solid
+    rrect(w, d, r)           a rounded rectangle as a ring of points
+
+Points are (x, y, z) in the current group(). Winding is fixed so faces
+point out whichever way the rows and columns run."""
+
+from math import cos, pi, sin
+
+from mathutils import Vector
+
+from studio import mesh
+
+
+def rrect(w, d, r, n=4, z=0.0, cx=0.0, cy=0.0):
+    """Ring of points round a w x d rectangle with corner radius r,
+    counter-clockwise seen from +Z, n points per corner."""
+    r = min(r, w / 2 - 1e-4, d / 2 - 1e-4)
+    out = []
+    for k, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        ox, oy = cx + sx * (w / 2 - r), cy + sy * (d / 2 - r)
+        for i in range(n):
+            a = k * pi / 2 + (pi / 2) * i / max(1, n - 1)
+            out.append((ox + r * cos(a), oy + r * sin(a), z))
+    return out
+
+
+def _centre(pts):
+    c = Vector((0, 0, 0))
+    for p in pts:
+        c += Vector(p)
+    return c / len(pts)
+
+
+def loft(sections, m, cap=(True, True), smooth=True, closed=True, name="Loft"):
+    """Skin a run of rings (each a list of points, all the same length).
+    Caps close the first and last ring with a fan to its centre."""
+    n = len(sections[0])
+    verts = [tuple(p) for s in sections for p in s]
+    faces = []
+    span = n if closed else n - 1
+    for k in range(len(sections) - 1):
+        for i in range(span):
+            a, b = k * n + i, k * n + (i + 1) % n
+            faces.append((a, b, b + n, a + n))
+    sides = len(faces)
+    for end, on in ((0, cap[0]), (len(sections) - 1, cap[1])):
+        if not on:
+            continue
+        verts.append(tuple(_centre(sections[end])))
+        c = len(verts) - 1
+        base = end * n
+        for i in range(span):
+            faces.append((base + i, c, base + (i + 1) % n))
+    _orient(verts, faces)
+    o = mesh(name, verts, faces, m, smooth)
+    if smooth and len(faces) > sides:
+        # Caps stay flat, so their edges read crisp against the smooth sides.
+        flags = [True] * sides + [False] * (len(faces) - sides)
+        o.data.polygons.foreach_set("use_smooth", flags)
+        o.data.update()
+    return o
+
+
+def sheet(grid, thick, m, smooth=True, name="Sheet"):
+    """Thicken an open surface (rows of points) into a closed solid: the
+    grid is one face, an offset copy `thick` behind it the other, and
+    strips close the edges."""
+    rows, cols = len(grid), len(grid[0])
+    P = [[Vector(p) for p in row] for row in grid]
+
+    def normal(i, j):
+        du = P[i][min(j + 1, cols - 1)] - P[i][max(j - 1, 0)]
+        dv = P[min(i + 1, rows - 1)][j] - P[max(i - 1, 0)][j]
+        n = du.cross(dv)
+        return n.normalized() if n.length > 1e-9 else Vector((0, 0, 1))
+
+    back = [[P[i][j] - normal(i, j) * thick for j in range(cols)] for i in range(rows)]
+    verts = [tuple(p) for row in P for p in row] + [tuple(p) for row in back for p in row]
+    off = rows * cols
+
+    def at(i, j, b=0):
+        return b * off + i * cols + j
+
+    faces = []
+    for i in range(rows - 1):
+        for j in range(cols - 1):
+            faces.append((at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)))
+            faces.append((at(i, j, 1), at(i + 1, j, 1), at(i + 1, j + 1, 1), at(i, j + 1, 1)))
+    ring = [(0, j) for j in range(cols)] + [(i, cols - 1) for i in range(1, rows)]
+    ring += [(rows - 1, j) for j in range(cols - 2, -1, -1)] + [(i, 0) for i in range(rows - 2, 0, -1)]
+    for k in range(len(ring)):
+        (i0, j0), (i1, j1) = ring[k], ring[(k + 1) % len(ring)]
+        faces.append((at(i0, j0), at(i0, j0, 1), at(i1, j1, 1), at(i1, j1)))
+    _orient(verts, faces)
+    return mesh(name, verts, faces, m, smooth)
+
+
+def _orient(verts, faces):
+    """Make the winding consistent across shared edges, then flip the
+    whole set if it points inward (signed volume below zero)."""
+    edges = {}
+    for fi, f in enumerate(faces):
+        for k in range(len(f)):
+            edges.setdefault(frozenset((f[k], f[(k + 1) % len(f)])), []).append(fi)
+    seen = [False] * len(faces)
+    for start in range(len(faces)):
+        if seen[start]:
+            continue
+        seen[start] = True
+        stack = [start]
+        while stack:
+            fi = stack.pop()
+            f = faces[fi]
+            for k in range(len(f)):
+                a, b = f[k], f[(k + 1) % len(f)]
+                for gi in edges[frozenset((a, b))]:
+                    if seen[gi]:
+                        continue
+                    g = faces[gi]
+                    # A neighbour wound the same way runs the shared edge b -> a.
+                    same = any(g[t] == a and g[(t + 1) % len(g)] == b for t in range(len(g)))
+                    if same:
+                        faces[gi] = tuple(reversed(g))
+                    seen[gi] = True
+                    stack.append(gi)
+    vol = 0.0
+    for f in faces:
+        p0 = Vector(verts[f[0]])
+        for t in range(1, len(f) - 1):
+            vol += p0.dot(Vector(verts[f[t]]).cross(Vector(verts[f[t + 1]])))
+    if vol < 0:
+        faces[:] = [tuple(reversed(f)) for f in faces]

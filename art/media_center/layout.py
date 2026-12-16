@@ -20,7 +20,7 @@ UV = {
 # picture is drawn at its own aspect and squeezed into its cell; the mesh
 # it's mapped to stretches it back.
 POSTERS = ["lighthouse", "winter", "moons", "field", "signal"]
-CELLS = POSTERS + ["prints", "quixote-blue", "quixote-cream", "schedule"]
+CELLS = POSTERS + ["prints", "quixote-blue", "quixote-cream", "schedule", "fabric"]
 for i, key in enumerate(CELLS):
     col, row = i % 4, i // 4
     UV[key] = (0.5 + col / 8 + 0.001, 1 - (row + 1) / 6 + 0.001, 0.5 + (col + 1) / 8 - 0.001, 1 - row / 6 - 0.001)
@@ -56,6 +56,21 @@ def range_uv(i):
     col, row = i % 3, i // 3
     w, h = (u1 - u0) / 3, (v1 - v0) / 2
     return (u0 + col * w, v1 - (row + 1) * h, u0 + (col + 1) * w, v1 - row * h)
+
+
+def fabric_uv(k, inset=0.004):
+    """Upholstery swatches in the spare cell: 0 the booths' red and white
+    geometric weave, 1 the sectionals' blue."""
+    u0, v0, u1, v1 = UV["fabric"]
+    h = (v1 - v0) / 2
+    return (u0 + inset, v1 - (k + 1) * h + inset, u1 - inset, v1 - k * h - inset)
+
+
+def cover_uv(key):
+    """Just the book cover inside one of the poster pictures (no mat)."""
+    u0, v0, u1, v1 = UV[key]
+    w, h = u1 - u0, v1 - v0
+    return (u0 + w * 36 / 341, v0 + h * 76 / 512, u0 + w * 305 / 341, v1 - h * 36 / 512)
 
 
 def print_uv(i):

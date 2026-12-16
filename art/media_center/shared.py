@@ -27,17 +27,21 @@ from layout import UV
 from studio import material, mesh, timber
 
 # --- The plan frame -------------------------------------------------------
-PLAN_X0, PLAN_X1 = -6.0, 10.5  # office fronts .. east wall
+# The offices, study rooms and their front wall are modelled with their
+# fronts at turned y = Y1 and built EAST (plan metres) closer to the
+# desk, as the teacher's photo out of his office door shows (stage.py).
+EAST = 1.5
+PLAN_X0, PLAN_X1 = -6.0 + EAST, 10.5  # office fronts .. east wall
 PLAN_Y0, PLAN_Y1 = -5.5, 9.0  # south wall .. north wall
 HALF_X = 1.95  # west face of the half wall
 HALF_T = 0.15
 HALF_Y0 = 4.3  # its south end, at the desk front
 # Classroom: four rows of four tables, long side east-west, facing north.
-CLASS_COLS = (2.9, 4.65, 6.4, 8.15)
-CLASS_ROWS = (7.75, 6.8, 5.85, 4.9)
+CLASS_COLS = (2.95, 4.5, 6.6, 8.15)
+CLASS_ROWS = (7.8, 6.45, 5.1, 3.75)
 SCREEN_X = 4.6
 NORTH_WIN = (6.0, 9.4)  # classroom windows in the north wall, x span
-HIGHTOPS = ((-3.15, 2.6), (-3.15, 0.25), (-3.15, -2.1))
+HIGHTOPS = ((-2.4, 2.4), (-2.4, -0.6), (-2.4, -3.6))
 # --- The turned frame (see above) ------------------------------------------
 X0, X1 = -9.0, 9.0
 Y0, Y1 = -6.0, 6.0
@@ -46,14 +50,19 @@ WALL = 0.2  # exterior wall thickness, built outward from the room face
 PART = 0.12  # stud partitions around the study rooms
 STUDY_Y = 9.3  # back wall of the study rooms and offices
 STUDY_CY = 7.6  # middle of the study rooms' tables, where the game's props expect them
-MY_OFFICE = (4.1, 6.48)  # the staff office you can walk into (office.py)
+# The staff office you can walk into, as modelled in office.py. It is
+# built MY_MOVE along turned x (south in the plan), so its door opens a
+# little south of the circulation desk's front, like the real one.
+MY_OFFICE = (4.1, 7.6)
 MY_DOOR = (MY_OFFICE[0] + 0.15, MY_OFFICE[0] + 1.05)
+MY_MOVE = -0.9
 ROOM_A = (-3.2, 0.25)
-ROOM_B = (0.55, 3.95)
+ROOM_B = (0.55, 3.05)
 DOOR_A = (-0.75, 0.15)
 DOOR_B = (0.65, 1.55)
 # The other offices along the same wall (turned x spans) and their doors.
-OFFICES = ((6.6, 9.0), (4.1, 6.48), (-5.5, -3.32))
+# The second is the walk-in office, where it is built.
+OFFICES = ((MY_OFFICE[1] + MY_MOVE + PART, 9.0), (MY_OFFICE[0] + MY_MOVE, MY_OFFICE[1] + MY_MOVE), (-5.5, -3.32))
 FRONT = (PLAN_Y0, PLAN_Y1)  # the office front wall's span, turned x
 OPEN_H = 2.06  # head of doors and interior windows
 SILL_IN = 0.86  # sill of the interior windows
@@ -68,13 +77,13 @@ RANGE_H = 2.2
 AISLE = 0.9
 FIXED_Y = 3.62  # south face of the fixed range
 # Grey vinyl behind the desk and under the shelving (plan frame).
-PLAN_VINYL = (-4.6, HALF_X, 4.3, PLAN_Y1)
+PLAN_VINYL = (PLAN_X0, HALF_X, 4.3, PLAN_Y1)
 # Circulation desk: one long counter along x = DESK_X from DESK_Y0 (its
 # plan-east end, against the half wall) to DESK_Y1, staff side to +x.
 DESK_X = 4.3
 DESK_Y0, DESK_Y1 = -1.88, 3.0
 COLUMN = (1.95, -0.3)  # centre of the square pillar
-COPIER = (1.95, -1.3)  # the copier, just east of the pillar in the plan
+COPIER = (1.95, -0.85)  # the copier, its back on the pillar, front east in the plan
 CART = (5.85, -1.62)  # the Chromebook cart, backed against the half wall
 
 
@@ -116,6 +125,14 @@ flag_blue = material("Flag blue", "1f2b5a", 0.8)
 flag_white = material("Flag white", "eeeeea", 0.8)
 gilt = material("Flag finial", "c9a24c", 0.3, 0.9)
 # Light: the LED panels glow; the exit signs glow green.
+# Library books: cloth and laminated jackets under mylar, page edges, the
+# white call-number labels the media center puts on every spine.
+JACKETS = (
+    "7e2228", "1f3a66", "2c5536", "c39a3a", "ddd6c4", "1c1c20",
+    "5a3552", "b5532c", "37718f", "8a7a5c", "4d3626", "5d6670",
+)
+jackets = [material(f"Book jacket {c}", c, 0.42, speckle=30, micro=200, coat=0.35) for c in JACKETS]
+pages = material("Page edges", "ece6d6", 0.85, speckle=20)
 led = material("LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
 led_off = material("LED lens off", "d8d9d6", 0.3)
 exit_glow = material("Exit green", "2fd35a", 0.3, emit=("3dff74", 4.0))
@@ -127,6 +144,10 @@ door_oak = timber("Door cherry", (0.95, 0.72, 0.58), 0.4, 0.2)
 studio.woods.update({honey, door_oak})
 
 atlas = studio.atlas
+# The printed spines (paint.py::spines), the same picture as the atlas but
+# its own material so the books can skip light charts (stage.py).
+spine_art = studio.print_mat("Spine print", "materials.png", rough=0.42)
+spine_art["surface"] = [0.42, 0, 0.35]
 
 
 def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0)):
