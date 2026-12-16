@@ -97,9 +97,11 @@ def braced(w, h, m):
         box(w * (k + 0.5) / 7, 0, (h + GAP) / 2, w / 7, 0.046, h - GAP, m, 0.003)
     for z in (0.28, h - 0.28):
         box(w / 2, 0.038, z, w - 0.018, 0.03, 0.12, m, 0.004)
-        box(0.135, 0.056, z, 0.26, 0.006, 0.04, iron, 0.003)
+        # Forged strap hinge: real thickness, a rounded tail and domed nails.
+        box(0.125, 0.059, z, 0.24, 0.011, 0.042, iron, 0.004)
+        cyl(0.245, 0.059, z, 0.024, 0.011, iron, (pi / 2, 0, 0), n=16)
         for x in (0.027, 0.124, 0.237):
-            cyl(x, 0.061, z, 0.006, 0.005, iron, (pi / 2, 0, 0), n=10)
+            ball(x, 0.066, z, 0.013, 0.008, 0.013, iron)
     dx, dz = w - 0.17, h - 0.72
     box(w / 2, 0.038, h / 2, 0.1, 0.03, hypot(dx, dz), m, 0.004, (0, atan2(dx, dz), 0))
     with up_close():

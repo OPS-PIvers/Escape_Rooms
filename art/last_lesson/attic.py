@@ -9,9 +9,11 @@ crawl reaches. assets/js/lesson/walk.js keeps the same numbers.
 
 from math import atan2, cos, pi, sin, tau
 
-from classroom import CHIMNEY, HALF_X, HALF_Y, HATCH, HEIGHT
+from classroom import CHIMNEY, HALF_X, HALF_Y, HATCH, HEIGHT, desk_frame, desk_lid
 from shared import brickwork, cream, mortar, oak, pine, rafter
+import studio
 from studio import (
+    timber,
     aged,
     ball,
     bar,
@@ -43,7 +45,8 @@ PITCH = atan2(RIDGE - EAVE, HALF_Y)
 WALK = 0.45  # walkway half-width
 GABLE = HALF_X + 0.06
 
-dust = material("Dusty lath", "6d6352", 0.95, speckle=30, micro=90)
+lath = timber("Sawn lath", (2.4, 3.7, 3.9), 0.9, 0.0)
+studio.woods.add(lath)
 boards = material("Roof boards", "4e3d2b", 0.9, speckle=40, micro=120)
 moon = material("Moonlit louvre", "8ea6cf", 0.6, emit=("8ea6cf", 0.6))
 rope = material("Hemp rope", "a48a5c", 0.9, speckle=60)
@@ -62,7 +65,9 @@ def floor():
     # The lath stops at the same trimmed opening as the ceiling below.
     for a, b, c, d in ((-HALF_X, hx0, -HALF_Y, HALF_Y), (hx1, HALF_X, -HALF_Y, HALF_Y),
                        (hx0, hx1, -HALF_Y, hy0), (hx0, hx1, hy1, HALF_Y)):
-        box((a + b) / 2, (c + d) / 2, 3.67, b - a, d - c, 0.02, dust)
+        # Rough sawn lath boards between the joists (a grained surface, not
+        # one box per strip, to keep the offline file small).
+        box((a + b) / 2, (c + d) / 2, 3.67, b - a, d - c, 0.02, lath, 0.0)
     x = -HALF_X + 0.2
     while x < HALF_X:
         if hx0 - 0.04 < x < hx1 + 0.04:
@@ -113,7 +118,9 @@ def roof():
         box(0, py, roof_z(py) - 0.06, 2 * HALF_X, 0.1, 0.12, rafter, 0.006, rot)
         # Wall plate and a low knee board at the eaves.
         box(0, side * (HALF_Y - 0.06), FLOOR + 0.06, 2 * HALF_X, 0.12, 0.12, rafter, 0.006)
-        box(0, side * (HALF_Y - 0.1), (FLOOR + EAVE) / 2 + 0.04, 2 * HALF_X, 0.02, EAVE - FLOOR + 0.08, boards, 0.002)
+        # The knee board runs down to the lath: blocking between the joists
+        # so no daylight shows under the wall plate.
+        box(0, side * (HALF_Y - 0.1), (3.66 + EAVE + 0.08) / 2, 2 * HALF_X, 0.02, EAVE + 0.08 - 3.66, boards, 0.002)
     # Ridge board.
     box(0, 0, RIDGE + DEPTH / 2, 2 * HALF_X, 0.04, DEPTH + 0.04, rafter, 0.004)
     # Collar ties high enough to walk under.
@@ -142,7 +149,7 @@ def gable(side):
             w = 2 * (0.25 ** 2 - (k * 0.065) ** 2) ** 0.5
             box(vx - side * 0.01, 0, 4.95 + k * 0.065, 0.012, w, 0.03, wood, 0.002, (0, side * 0.5, 0))
     # Winter moonlight through the vent, falling down the walkway.
-    light((x + side * 0.5, 0, 4.95), 26, "9fb6e8", 0.5, (x - side * 3.0, 0.2, FLOOR), 0.5)
+    light((x - side * 0.12, 0, 4.95), 40, "9fb6e8", 0.45, (x - side * 3.0, 0.2, FLOOR), 0.45)
 
 
 def chimney():
@@ -188,6 +195,9 @@ def tackle():
     hx0, hx1, hy0, hy1 = HATCH
     cx, cy = (hx0 + hx1) / 2, (hy0 + hy1) / 2
     z = roof_z(cy) - 0.08
+    # The classroom's pendants are lit below: their glow comes up through
+    # the open hatch and lights the underside of the roof.
+    light((cx, cy, FLOOR - 0.25), 45, "ffc98a", 0.8, (cx, cy, RIDGE), 0.6)
     with item("tackle"):
         # A beam across two rafters with an iron eye.
         box(cx, cy, z, 1.25, 0.08, 0.1, oak, 0.006)
@@ -206,18 +216,14 @@ def tackle():
         tube([(hx1 + 0.17, hy0 - 0.04, FLOOR + 0.2), (hx1 + 0.12, hy0 + 0.0, FLOOR + 0.14), (hx1 + 0.1, hy0 + 0.05, FLOOR + 0.06)], 0.012, iron, bezier=True)
 
 
-def old_desk(x, y, angle, tipped=False, z=0.0, upside_down=False):
-    # Tipped on its side, the standards would sink into the floor: lift it
-    # by their half-width. Upside down, it rests on its top.
-    lift = 0.3 if tipped else (0.715 if upside_down else 0.014)
-    rot = (pi if upside_down else 0, pi / 2 if tipped else 0, angle)
+def old_desk(x, y, angle, z=0.0, upside_down=False):
+    """A retired pupil's desk, the same casting as the classroom's.
+    Upside down it rests on its lid."""
+    lift = 0.742 if upside_down else 0.0
+    rot = (pi if upside_down else 0, 0, angle)
     with group((x, y, FLOOR + z + lift), rot=rot):
-        for s in (-1, 1):
-            tube([(s * 0.27, -0.2, 0.0), (s * 0.27, -0.16, 0.35), (s * 0.27, -0.2, 0.68)], 0.012, iron, bezier=True)
-            tube([(s * 0.27, 0.2, 0.0), (s * 0.27, 0.16, 0.35), (s * 0.27, 0.2, 0.68)], 0.012, iron, bezier=True)
-            tube([(s * 0.27, -0.2, 0.0), (s * 0.27, 0.2, 0.0)], 0.014, iron)
-        box(0, 0, 0.7, 0.6, 0.42, 0.03, oak, 0.004)
-        box(0, 0, 0.63, 0.58, 0.42, 0.012, oak, 0.003)
+        desk_frame(seat=False)
+        desk_lid()
 
 
 def clutter():
@@ -227,10 +233,10 @@ def clutter():
         # high middle of the roof.
         old_desk(-1.8, -0.95, 0.1)
         old_desk(-1.18, -1.0, -0.2)
-        old_desk(-1.5, -0.98, pi + 0.15, z=0.729, upside_down=True)
-        old_desk(1.5, 1.4, 0.3, True)
+        old_desk(-1.5, -0.98, pi + 0.15, z=0.742, upside_down=True)
+        old_desk(1.5, 1.4, 0.3)
     # The cardboard Christmas star from every December play.
-    with item("star"), group((0.9, -1.05, FLOOR + 0.42), rot=(0.15, -0.25, 0.4)):
+    with item("star"), group((0.9, -1.05, FLOOR + 0.42), rot=(0.15, -0.25, pi / 2 - 0.35)):
         pts = []
         for k in range(10):
             r = 0.36 if k % 2 == 0 else 0.15

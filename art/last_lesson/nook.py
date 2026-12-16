@@ -8,6 +8,7 @@ leaves a crawlspace along the north wall, dark enough to need the torch.
 from math import pi, tau
 from random import Random
 
+import bpy
 from props import shelving, tables
 
 from classroom import ink_black, wall, floor_boards, book_cloth, chair, HEIGHT
@@ -35,6 +36,8 @@ from studio import (
     text,
     up_close,
     wood,
+    woods,
+    data,
 )
 from shared import cream, maple, oak
 
@@ -110,8 +113,35 @@ def loft():
 def ladder():
     from records import ladder as library_ladder
 
+    before = set(data.objects)
     with item("ladder"), up_close(), group((LADDER[0], LADDER[1], 0), scale=(0.8, 0.8, 0.8)):
         library_ladder()
+    wood_rails(set(data.objects) - before)
+
+
+def wood_rails(objects):
+    """Keep a curve's wood grain inside the atlas's timber quadrant.
+
+    Curve bevels unwrap over the whole 0..1 square. Night Shift's atlas hides
+    that, but this room's atlas has book spines there, which showed as
+    spines painted down the ladder rails. Bake each wooden curve to a mesh
+    and squeeze its UVs into the timber quadrant that block() uses."""
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    for o in objects:
+        if o.type != "CURVE" or o.data.materials[0] not in woods:
+            continue
+        geo = data.meshes.new_from_object(o.evaluated_get(graph))
+        for loop in geo.uv_layers.active.data if geo.uv_layers else []:
+            u, v = loop.uv
+            loop.uv = (0.506 + 0.488 * min(max(u, 0.0), 1.0), 0.006 + 0.488 * min(max(v, 0.0), 1.0))
+        geo.transform(o.matrix_world)
+        mesh_o = data.objects.new(o.name, geo)
+        for c in o.users_collection:
+            c.objects.link(mesh_o)
+        for k in o.keys():
+            mesh_o[k] = o[k]
+        data.objects.remove(o)
 
 
 def deck():

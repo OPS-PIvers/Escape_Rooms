@@ -86,7 +86,11 @@ class Lesson(Rules):
         return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose"})
 
     def density(self, name):
-        return 52 if name in {"building", "nook", "cellar", "attic"} else 56
+        # The dim attic is seen by moonlight and torch: a coarser chart there
+        # keeps the offline file under its size limit.
+        if name == "attic":
+            return 34
+        return 52 if name in {"building", "nook", "cellar"} else 56
 
 
 RULES = Lesson()
