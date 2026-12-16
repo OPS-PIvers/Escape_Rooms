@@ -37,6 +37,14 @@ A room configures the checks with LAYOUT in its stage.py:
         audiences=[("display", x0, y0, x1, y1)],  # seats here face that screen
         ceiling=2.9,
         bounds=(x0, y0, x1, y1),       # area of the walkway map
+        # Optional for split-level rooms. Other props stay on the main floor.
+        levels={"basement": dict(floor=-2.6, ceiling=-0.3, pieces={"boiler"},
+                                 bounds=(x0, y0, x1, y1), walk=[...])},
+        # A stair or fixture through an opening has two physical limits.
+        spans={"ladder": (-2.6, 0.2)},
+        # A low step is a walking surface. Retractable pieces can be
+        # stowed for the walkway test. Both still get overlap checks.
+        surfaces={"dais": 0.2}, stowed={"folding-ladder"},
     )
 
 --map writes a top-down picture: obstacles dark, the walkable band (where a
@@ -399,14 +407,46 @@ def main():
     print(f"{len(items)} objects in {len({i[0] for i in items})} pieces, {len(studio.marks)} marks")
 
     overlaps(items, opt.depth, ignore, structure)
+    # Keep the world-space overlap pass above. A desk upstairs must not
+    # be able to poke through the ceiling below, even in a room with stairs.
+    levels = cfg.get("levels", {})
+    ranges = {}
+    for name, level in levels.items():
+        for piece in level["pieces"]:
+            if piece in ranges:
+                raise ValueError(f"{piece} is assigned to multiple storeys")
+            ranges[piece] = (level["floor"], level["ceiling"])
+    ranges.update(cfg.get("spans", {}))
     for piece, o, lo, hi, _ in items:
         if piece in structure:
             continue
-        if lo[2] < -0.005:
-            fail("floor", f"{piece} ({o.name}) reaches {lo[2] * 100:.1f} cm below the floor", ((lo + hi) / 2)[:2])
-        if ceiling and hi[2] > ceiling + 0.01:
-            fail("floor", f"{piece} ({o.name}) pokes {100 * (hi[2] - ceiling):.1f} cm into the ceiling", ((lo + hi) / 2)[:2])
+        floor_z, ceiling_z = ranges.get(piece, (0, ceiling))
+        if lo[2] < floor_z - 0.005:
+            fail("floor", f"{piece} ({o.name}) reaches {(lo[2] - floor_z) * 100:.1f} cm below the floor", ((lo + hi) / 2)[:2])
+        if ceiling_z is not None and hi[2] > ceiling_z + 0.01:
+            fail("floor", f"{piece} ({o.name}) pokes {100 * (hi[2] - ceiling_z):.1f} cm into the ceiling", ((lo + hi) / 2)[:2])
 
+    # Rasterize each walkable storey separately, but include geometry from
+    # every piece at that elevation. Unmarked rooms keep the original checks.
+    groups = {piece: name for name, level in levels.items() for piece in level["pieces"]}
+    for name, level in [("", cfg), *levels.items()]:
+        marks = [m for m in studio.marks if groups.get(m.get("leaf", m["piece"]), "") == name]
+        if name and not level.get("walk") and not marks:
+            continue  # No route or seats on this storage level.
+        target = opt.map
+        if name and target:
+            target = target.with_name(f"{target.stem}-{name}{target.suffix}")
+        check_plan(items, structure, marks, level, target)
+    print(f"{len(fails)} layout failures" if fails else "layout OK")
+    sys.exit(1 if fails else 0)
+
+
+def check_plan(items, structure, marks, cfg, target):
+    floor_z = cfg.get("floor", 0)
+    # Shallow steps are walkable surfaces. The deployed model of a folding
+    # ladder is baked below its hatch, but stowed when entering the room.
+    surfaces = cfg.get("surfaces", {})
+    stowed = cfg.get("stowed", set())
     # The walkway map: anything between ankle and head height blocks.
     if "bounds" in cfg:
         bounds = cfg["bounds"]
@@ -415,10 +455,14 @@ def main():
         hi = np.max([i[3] for i in items], 0)
         bounds = (lo[0], lo[1], hi[0], hi[1])
     plan = Plan(bounds)
-    doors_ = {m["leaf"] for m in studio.marks if m["kind"] == "door"}
+    doors_ = {m["leaf"] for m in marks if m["kind"] == "door"}
     props = np.zeros_like(plan.solid)
     for piece, o, lo, hi, corners in items:
-        if hi[2] < 0.12 or lo[2] > 1.9 or piece in doors_:
+        if piece in doors_ or piece in stowed:
+            continue
+        if piece in surfaces and hi[2] <= surfaces[piece] + 1e-4:
+            continue
+        if hi[2] < floor_z + 0.12 or lo[2] > floor_z + 1.9:
             continue
         # Flat things lying on the floor (rugs, mats) don't block.
         poly = hull(corners[:, :2]) if len(corners) < 400 else hull(corners[:: max(1, len(corners) // 400), :2])
@@ -439,16 +483,16 @@ def main():
                 row += "#" if plan.wall[i, j] else ("o" if props[i, j] else ".")
             print(f"{yy:7.2f} {row}")
         for piece, o, lo, hi, corners in items:
-            if lo[0] < x + 0.3 and hi[0] > x - 0.3 and lo[1] < y + 0.3 and hi[1] > y - 0.3 and hi[2] > 0.12 and lo[2] < 1.9:
+            if lo[0] < x + 0.3 and hi[0] > x - 0.3 and lo[1] < y + 0.3 and hi[1] > y - 0.3 and hi[2] > floor_z + 0.12 and lo[2] < floor_z + 1.9:
                 print(piece, o.name, np.round(lo, 2), np.round(hi, 2))
-    seated = seats(studio.marks, cfg.get("audiences", []))
-    doors(studio.marks, items, props, plan)
+    seated = seats(marks, cfg.get("audiences", []))
+    doors(marks, items, props, plan)
 
     free = ~plan.solid
     band = erode(free, CLEAR / 2)
     # Doorways are narrower than a walkway: a door at least DOOR_CLEAR wide
     # joins the walkways on its two sides through its free floor.
-    for dm in studio.marks:
+    for dm in marks:
         if dm["kind"] != "door":
             continue
         x0, x1 = dm["opening"][:2]
@@ -501,10 +545,8 @@ def main():
     else:
         main_id = None
 
-    if opt.map:
-        draw(opt.map, plan, props, band, lab, main_id, seated, walk)
-    print(f"{len(fails)} layout failures" if fails else "layout OK")
-    sys.exit(1 if fails else 0)
+    if target:
+        draw(target, plan, props, band, lab, main_id, seated, walk)
 
 
 def draw(path, plan, props, band, lab, main_id, seated, walk):

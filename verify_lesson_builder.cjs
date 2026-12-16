@@ -40,7 +40,7 @@ const csv = [
   await p.goto(root + "builder.html?room=lesson.html");
   assert.equal(await p.locator("h1").textContent(), "Mission Builder: The Last Lesson");
   assert.equal(await p.locator("#modeSelect").inputValue(), "layered");
-  assert.match(await p.locator("#modeHelp").textContent(), /Miss Avery's question cards/);
+  assert.match(await p.locator("#modeHelp").textContent(), /assignment cards at six locks/);
   await p.fill("#csvInput", csv);
   await p.click("text=Import Questions");
   assert.equal(await p.locator("#qCount").textContent(), "12");

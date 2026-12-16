@@ -6,8 +6,12 @@ leaves a crawlspace along the north wall, dark enough to need the torch.
 """
 
 from math import pi, tau
+from random import Random
 
-from classroom import book_row, ink_black, wall, floor_boards, book_cloth, chair, HEIGHT
+import bpy
+from props import shelving, tables
+
+from classroom import ink_black, wall, floor_boards, book_cloth, chair, HEIGHT
 from layout import UV
 from studio import (
     aged,
@@ -32,6 +36,8 @@ from studio import (
     text,
     up_close,
     wood,
+    woods,
+    data,
 )
 from shared import cream, maple, oak
 
@@ -43,7 +49,7 @@ DECK = 0.7  # storage deck top, the crawlspace ceiling is 0.62
 DECK_Y = 2.72
 DECK_X = -5.05
 LADDER = (-5.975, 1.62)
-CATALOGUE = (-5.7, -0.36)
+CATALOGUE = (-5.7, -0.33)
 DRAWERS = ["A–B", "C–D", "E–F", "G–H", "I–J", "K", "L", "M", "N–O", "P–Q", "R–S", "T–Z"]
 TRUNK = (-6.55, 3.18)
 BOARD = (-6.75, 3.25)
@@ -65,18 +71,9 @@ def shell():
     box(-4.11, 1.6, 2.33, 0.24, 1.3, 0.02, oak, 0.004)
 
 
-def shelving(x, y, w, h, depth=0.3, rot=0, rows=5, seed=0):
-    """Fixed library shelving built facing -Y in its own frame."""
+def stacks(x, y, w, rot, seed):
     with group((x, y, 0), rot=(0, 0, rot)):
-        for s in (-1, 1):
-            box(s * (w / 2 - 0.015), 0, h / 2, 0.03, depth, h, oak, 0.005)
-        box(0, depth / 2 - 0.005, h / 2, w, 0.01, h, oak, 0.002)
-        box(0, -0.01, h + 0.025, w + 0.04, depth + 0.03, 0.05, oak, 0.008)
-        pitch = (h - 0.12) / rows
-        for k in range(rows):
-            z = 0.1 + k * pitch
-            box(0, 0, z, w - 0.03, depth - 0.02, 0.022, oak, 0.004)
-            book_row(-(w - 0.06) / 2, (w - 0.06) / 2, -depth / 2 + 0.015, z + 0.011, min(0.32, pitch - 0.07), seed=seed * 10 + k, lean=(k + seed) % 3 == 0, plain=True)
+        shelving.bookcase(w=w, h=2.35, d=0.3, shelves=6, wood=oak, rng=Random(seed))
 
 
 def loft():
@@ -116,8 +113,35 @@ def loft():
 def ladder():
     from records import ladder as library_ladder
 
+    before = set(data.objects)
     with item("ladder"), up_close(), group((LADDER[0], LADDER[1], 0), scale=(0.8, 0.8, 0.8)):
         library_ladder()
+    wood_rails(set(data.objects) - before)
+
+
+def wood_rails(objects):
+    """Keep a curve's wood grain inside the atlas's timber quadrant.
+
+    Curve bevels unwrap over the whole 0..1 square. Night Shift's atlas hides
+    that, but this room's atlas has book spines there, which showed as
+    spines painted down the ladder rails. Bake each wooden curve to a mesh
+    and squeeze its UVs into the timber quadrant that block() uses."""
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    for o in objects:
+        if o.type != "CURVE" or o.data.materials[0] not in woods:
+            continue
+        geo = data.meshes.new_from_object(o.evaluated_get(graph))
+        for loop in geo.uv_layers.active.data if geo.uv_layers else []:
+            u, v = loop.uv
+            loop.uv = (0.506 + 0.488 * min(max(u, 0.0), 1.0), 0.006 + 0.488 * min(max(v, 0.0), 1.0))
+        geo.transform(o.matrix_world)
+        mesh_o = data.objects.new(o.name, geo)
+        for c in o.users_collection:
+            c.objects.link(mesh_o)
+        for k in o.keys():
+            mesh_o[k] = o[k]
+        data.objects.remove(o)
 
 
 def deck():
@@ -151,57 +175,34 @@ tape = material("Paper tape", "b89a64", 0.7)
 
 
 def catalogue():
-    """A small oak card catalogue on legs against the south wall,
-    three columns of four drawers, each with a brass label frame."""
-    x, y = CATALOGUE
-    with group((x, y, 0), rot=(0, 0, pi)):
-        # Local -Y faces into the nook (north) after the turn.
-        w, d, h = 0.78, 0.46, 0.62
-        z0 = 0.62
-        with item("catalogue"):
-            box(0, 0, z0 + h / 2, w, d, h, oak, 0.008)
-            box(0, 0, z0 + h + 0.02, w + 0.04, d + 0.04, 0.04, oak, 0.01)
-            for sx in (-1, 1):
-                for sy in (-1, 1):
-                    lathe(sx * (w / 2 - 0.05), sy * (d / 2 - 0.05), 0, [(0, 0), (0.025, 0), (0.03, 0.1), (0.022, 0.4), (0.03, 0.55), (0.035, z0), (0, z0)], oak, 16)
-            box(0, 0, z0 - 0.02, w, d, 0.04, oak, 0.006)
-        for k, label in enumerate(DRAWERS):
-            col = k // 4
-            row = 3 - k % 4
-            dx = (col - 1) * 0.25
-            dz = z0 + 0.08 + row * 0.15
-            with item(f"drawer-{k}"):
-                box(dx, -d / 2 + 0.14, dz, 0.23, 0.3, 0.13, oak, 0.004)
-                box(dx, -d / 2 - 0.004, dz, 0.235, 0.012, 0.135, oak, 0.004)
-                with up_close():
-                    box(dx, -d / 2 - 0.012, dz + 0.03, 0.08, 0.004, 0.035, brass, 0.002)
-                    box(dx, -d / 2 - 0.013, dz + 0.03, 0.068, 0.002, 0.026, linen, 0)
-                    text(label, dx, -d / 2 - 0.0145, dz + 0.03, 0.017, ink_black, "Serif-Bold")
-                    lathe(dx, -d / 2 - 0.03, dz - 0.025, [(0, 0), (0.012, 0), (0.014, 0.01), (0.006, 0.02), (0, 0.02)], brass, 16, (pi / 2, 0, 0))
+    with item("catalogue"), group((*CATALOGUE, 0), rot=(0, 0, pi)):
+        shelving.card_catalogue(DRAWERS, oak, ink_black)
+
+
+# The reading table stands east of the loft ladder, clear of the walkway
+# to its foot and of the way in from the bookcase door. One reader sits at
+# its east end, facing west towards the oculus.
+TABLE = (-5.2, 0.47)
 
 
 def reading_table():
-    with item("table"), group((-5.7, 0.78, 0)):
-        box(0, 0, 0.74, 1.3, 0.75, 0.04, oak, 0.01)
-        box(0, 0, 0.68, 1.2, 0.65, 0.08, oak, 0.006)
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                lathe(sx * 0.58, sy * 0.3, 0, [(0, 0), (0.03, 0), (0.035, 0.08), (0.025, 0.3), (0.035, 0.5), (0.03, 0.66), (0, 0.66)], oak, 16)
-        # An open dictionary and a stack of returned slips.
+    tx, ty = TABLE
+    with item("table"), group((tx, ty, 0)):
+        tables.reading_table(0.96, 0.5, oak)
+        # The open dictionary. The printed spread is in schoolwork.js.
         with up_close():
             box(-0.2, -0.05, 0.775, 0.26, 0.36, 0.03, paper, 0.004)
             box(0.07, -0.05, 0.775, 0.26, 0.36, 0.03, paper, 0.004)
             box(-0.065, -0.05, 0.765, 0.56, 0.38, 0.012, book_cloth[2], 0.004)
-            text("D", -0.2, 0.08, 0.792, 0.03, ink_black, "Serif-Bold", (0, 0, 0))
-    for x, y, rot in ((-6.55, 0.8, pi / 2 - 0.06), (-4.9, 0.74, -pi / 2 + 0.08)):
+    for x, y, rot in ((tx + 0.7, ty, -pi / 2 + 0.08),):
         with item("table-chairs"), group((x, y, 0), rot=(0, 0, rot)):
             chair()
     # Hanging lamp over the table.
     with item("nook-lamp"):
-        bar((-5.7, 0.78, HEIGHT - 0.02), (-5.7, 0.78, 2.6), 0.006, brass, n=8)
-        lathe(-5.7, 0.78, 2.45, [(0, 0), (0.2, 0), (0.18, 0.04), (0.1, 0.12), (0.04, 0.16), (0, 0.17)], green_enamel, 32)
-        lathe(-5.7, 0.78, 2.44, [(0, 0), (0.05, 0), (0.05, 0.05), (0, 0.05)], opalescent, 16)
-    light((-5.7, 0.78, 2.38), 26, "ffd09a", 0.1)
+        bar((tx, ty, HEIGHT - 0.02), (tx, ty, 2.6), 0.006, brass, n=8)
+        lathe(tx, ty, 2.45, [(0, 0), (0.2, 0), (0.18, 0.04), (0.1, 0.12), (0.04, 0.16), (0, 0.17)], green_enamel, 32)
+        lathe(tx, ty, 2.44, [(0, 0), (0.05, 0), (0.05, 0.05), (0, 0.05)], opalescent, 16)
+    light((tx, ty, 2.38), 26, "ffd09a", 0.1)
 
 
 green_enamel = material("Green enamel", "1f4a3a", 0.3, coat=0.4)
@@ -253,9 +254,9 @@ def build():
         shell()
     # Shelving on the west and south walls.
     with item("shelves"):
-        shelving(X0 + 0.17, 0.6, 2.3, 2.3, rot=pi / 2, rows=6, seed=1)
-        shelving(-4.75, Y0 + 0.17, 0.8, 2.3, rot=pi, rows=6, seed=4)
-        shelving(-6.7, Y0 + 0.17, 0.9, 2.3, rot=pi, rows=6, seed=6)
+        stacks(X0 + 0.22, 0.78, 1.85, pi / 2, 1)
+        stacks(-4.75, Y0 + 0.22, 0.8, pi, 4)
+        stacks(-6.6, Y0 + 0.22, 0.81, pi, 6)
     loft()
     ladder()
     deck()

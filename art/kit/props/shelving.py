@@ -13,7 +13,7 @@ counts it in the walkway map."""
 from math import pi
 from random import Random
 
-from studio import box, group, mark, material, plane
+from studio import box, brass, group, item, lathe, linen, mark, material, paper, plane, text, up_close
 
 from props import art
 from props import finishes as F
@@ -27,19 +27,24 @@ def _wood(wood):
     return F.get(wood) if isinstance(wood, str) else wood
 
 
-def carcass(w, h, d, wood="maple", back=True, kick=0.075, top=0.025):
+def carcass(w, h, d, wood="maple", back=True, kick=0.075, top=0.025, flush=False):
     """Two sides, a top that overhangs a little, a back let in, a toe kick
-    set back under the bottom shelf. Returns the bottom shelf's top z."""
+    set back under the bottom shelf. A built-in or swinging case has a
+    flush top and a matching wooden plinth. Returns the bottom shelf's top z."""
     m = _wood(wood)
     t = 0.019
+    side = h if flush else h - top
     for s in (-1, 1):
-        box(s * (w / 2 - t / 2), 0, (h - top) / 2, t, d, h - top, m, 0.002)
+        box(s * (w / 2 - t / 2), 0, side / 2, t, d, side, m, 0.002)
         # Edge banding on the front edge, a shade paler.
-        box(s * (w / 2 - t / 2), -d / 2 - 0.0006, (h - top) / 2, t - 0.002, 0.0012, h - top - 0.004, F.edge_band if wood != "maple" else m, 0)
-    box(0, -0.004, h - top / 2, w + 0.02, d + 0.016, top, m, 0.004)
+        box(s * (w / 2 - t / 2), -d / 2 - 0.0006, (h - top) / 2, t - 0.002, 0.0012, h - top - 0.004, F.edge_band if not flush and wood != "maple" else m, 0)
+    if flush:
+        box(0, 0, h - top / 2, w - 2 * t, d, top, m, 0.004)
+    else:
+        box(0, -0.004, h - top / 2, w + 0.02, d + 0.016, top, m, 0.004)
     if back:
         box(0, d / 2 - 0.008, (h - top) / 2, w - 2 * t + 0.01, 0.006, h - top, m, 0)
-    box(0, -d / 2 + 0.035, kick / 2, w - 2 * t, 0.019, kick, F.black_plastic, 0.002)
+    box(0, -d / 2 + 0.035, kick / 2, w - 2 * t, 0.019, kick, m if flush else F.black_plastic, 0.002)
     box(0, 0.01, kick + 0.0095, w - 2 * t, d - 0.02, 0.019, m, 0.002)
     return kick + 0.019
 
@@ -179,3 +184,46 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
                 box(x, 0.0, zz + 0.0275, 0.27, 0.215, 0.054, F.ream_wrap, 0.004, rot=(0, 0, rng.uniform(-0.03, 0.03)))
                 box(x, -0.109, zz + 0.0275, 0.1, 0.002, 0.05, F.ream_band, 0)
     box(0.1, 0.0, h + 0.07, 0.5, 0.3, 0.14, F.toner_box, 0.004)
+
+
+def card_catalogue(labels, wood, ink, rows=4, prefix="drawer-"):
+    """Oak catalogue on turned legs. Labels run down each column.
+    Each tray slides independently toward -Y, with a stop at 260 mm."""
+    if not labels or len(labels) % rows:
+        raise ValueError("The catalogue needs a label for every drawer")
+    cols = len(labels) // rows
+    w, d, h, z0 = cols * 0.25 + 0.03, 0.38, rows * 0.15 + 0.02, 0.62
+    m = _wood(wood)
+    mark("furniture", w=w, d=d, h=z0 + h + 0.04)
+    # The web frames carry the runners between the trays.
+    box(0, d / 2 - 0.01, z0 + h / 2, w, 0.02, h, m, 0.003)
+    for s in (-1, 1):
+        box(s * (w / 2 - 0.01), -0.01, z0 + h / 2, 0.02, d - 0.02, h, m, 0.003)
+        for t in (-1, 1):
+            lathe(s * (w / 2 - 0.05), t * (d / 2 - 0.05), 0,
+                  [(0, 0), (0.025, 0), (0.03, 0.1), (0.022, 0.4), (0.03, 0.55), (0.035, z0), (0, z0)], m, 16)
+    for col in range(1, cols):
+        box((col - cols / 2) * 0.25, -0.01, z0 + h / 2, 0.01, d - 0.02, h, m, 0.002)
+    for row in range(rows + 1):
+        box(0, -0.01, z0 + 0.005 + 0.15 * row, w - 0.04, d - 0.02, 0.01, m, 0.002)
+    box(0, 0, z0 + h + 0.02, w + 0.04, d + 0.04, 0.04, m, 0.01)
+    box(0, 0, z0 - 0.02, w, d, 0.04, m, 0.006)
+    for k, label in enumerate(labels):
+        dx = (k // rows - (cols - 1) / 2) * 0.25
+        dz = z0 + 0.08 + (rows - 1 - k % rows) * 0.15
+        with item(f"{prefix}{k}"), group((dx, -d / 2, dz)):
+            box(0, 0.148, -0.059, 0.23, 0.29, 0.012, m, 0.002)
+            for s in (-1, 1):
+                box(s * 0.11, 0.148, -0.013, 0.01, 0.29, 0.09, m, 0.002)
+            box(0, 0.29, -0.01, 0.21, 0.01, 0.1, m, 0.002)
+            # Ivory cards, with staggered buff index tabs above the pack.
+            box(0, 0.143, -0.002, 0.196, 0.254, 0.102, paper, 0.001)
+            for n in range(3):
+                box(0.062 * (n - 1), 0.05 + n * 0.078, 0.055, 0.058, 0.003, 0.015, linen, 0.001)
+            box(0, -0.004, 0, 0.235, 0.012, 0.135, m, 0.004)
+            with up_close():
+                box(0, -0.013, 0.03, 0.086, 0.006, 0.035, brass, 0.002)
+                box(0, -0.017, 0.03, 0.072, 0.002, 0.026, linen, 0)
+                text(label, 0, -0.0185, 0.03, 0.017, ink, "Serif-Bold")
+                lathe(0, -0.01, -0.025, [(0, 0), (0.014, 0), (0.012, 0.005), (0.006, 0.013),
+                       (0.016, 0.022), (0.013, 0.029), (0, 0.03)], brass, 16, (pi / 2, 0, 0))

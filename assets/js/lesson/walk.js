@@ -1,4 +1,4 @@
-// Walking, climbing and crawling in Pine Hollow School.
+// Walking, climbing and crawling in the schoolhouse.
 //
 // The set is modelled in Blender (x east, y north, z up) and drawn in
 // Three.js as (x, z, -y). Collision is kept in Three's ground plane: a
@@ -59,7 +59,7 @@ export const LADDERS = {
   attic: { x: hatchX, lo: 0, hi: ATTIC.floor, foot: 1.75, head: 0.9, z: [2.05, 0.95], top: { z: 0.1, yaw: -Math.PI / 2, pitch: -0.05 }, bottom: { z: 2.3, yaw: 0 }, open: (pose) => pose.hatch > 0.95 },
 };
 export const LADDER = LADDERS.loft;
-const DESK_X = [-2.2, -0.75, 0.75, 2.2];
+const DESK_X = [-2.2, -0.8, 0.8, 2.2];
 const DESK_Y = [-2.3, -1.35, -0.4, 0.55];
 const SEAT = 0.62;
 
@@ -69,16 +69,17 @@ function build() {
     B(-4.4, 4.4, 3.6, 3.9, 0, 3.6),
     B(-4.4, 4.4, -3.9, -3.6, 0, 3.6),
     B(4.0, 4.3, -3.9, 3.9, 0, 3.6),
-    B(-4.23, -4.0, -3.9, 0.95, 0, 3.6),
-    B(-4.23, -4.0, 2.25, 3.9, 0, 3.6),
-    B(-4.23, -4.0, 0.95, 2.25, 2.34, 3.6),
+    B(-4.23, -4.0, -3.9, 0.97, 0, 3.6),
+    B(-4.23, -4.0, 2.23, 3.9, 0, 3.6),
+    B(-4.23, -4.0, 0.97, 2.23, 2.32, 3.6),
     B(...CHIMNEY, 0, 3.6),
     // Nook walls.
     B(-7.5, -4.23, 3.6, 3.9, 0, 4),
     B(-7.5, -4.23, -0.9, -0.6, 0, 4),
     B(-7.5, -7.2, -0.9, 3.9, 0, 4),
     // The dais is a step, the teacher's desk something to climb on.
-    B(-3.4, 3.4, 1.95, 3.6, 0, 0.2, true, "platform"),
+    B(-3.4, -1.7, 2.32, 3.6, 0, 0.2, true, "platform"),
+    B(-1.7, 3.4, 1.95, 3.6, 0, 0.2, true, "platform"),
     B(0.48, 1.92, 2.155, 2.945, 0, 0.96, true, "teacher-desk"),
     B(0.98, 1.42, 2.94, 3.36, 0, 0.67, true, "chair"),
     // Radiators under the windows.
@@ -88,13 +89,12 @@ function build() {
     B(-3.29, -2.95, -3.12, -2.32, 0, 0.49, true, "bench"),
     B(1.38, 1.86, -3.6, -3.3, 0.55, 1.75),
     // The nook: catalogue, table, chairs, shelves, ladder, loft and deck.
-    B(-6.1, -5.3, -0.6, -0.12, 0, 1.28),
-    B(-7.2, -6.88, -0.6, 1.76, 0, 2.4),
-    B(-5.16, -4.34, -0.6, -0.28, 0, 2.4),
-    B(-7.16, -6.24, -0.6, -0.28, 0, 2.4),
-    B(-6.36, -5.04, 0.4, 1.16, 0, 0.77, true, "table"),
-    B(-6.77, -6.33, 0.58, 1.02, 0, 0.48, true, "chair"),
-    B(-5.12, -4.68, 0.52, 0.96, 0, 0.48, true, "chair"),
+    B(-6.11, -5.29, -0.54, -0.1, 0, 1.28),
+    B(-7.14, -6.82, -0.16, 1.72, 0, 2.35),
+    B(-5.16, -4.34, -0.54, -0.21, 0, 2.35),
+    B(-7.02, -6.18, -0.54, -0.21, 0, 2.35),
+    B(-5.68, -4.72, 0.22, 0.72, 0, 0.76, true, "table"),
+    B(-4.72, -4.28, 0.25, 0.69, 0, 0.47, true, "chair"),
     B(-6.24, -5.71, 1.6, 1.98, 0, 2.05, false, "ladder"),
     B(-7.2, -4.23, 2.0, 3.6, 1.62, 1.72),
     B(-7.2, -5.05, 2.72, 3.6, 0.58, 0.7),
@@ -112,10 +112,10 @@ function build() {
     B(0.6, 0.9, 0.3, 3.9, -2.6, -0.3),
     B(-4.3, 0.9, 0.3, 0.6, -2.6, -0.3),
     B(-4.3, 0.9, 3.6, 3.9, -2.6, -0.3),
-    B(-3.95, -2.85, 1.45, 2.6, -2.6, -1.0, false, "boiler"),
+    B(-3.95, -2.79, 1.45, 2.66, -2.6, -1.0, false, "boiler"),
     B(-4.0, -2.85, 2.6, 3.6, -2.6, -0.3),
-    B(-4.0, -3.05, 0.6, 1.4, -2.6, -1.8, false, "coal"),
-    B(-1.7, -0.3, 3.2, 3.6, -2.6, -1.72, false, "bench"),
+    B(-3.96, -3.05, 0.64, 1.4, -2.6, -1.8, false, "coal"),
+    B(-1.7, -0.3, 3.2, 3.56, -2.6, -1.72, false, "bench"),
     B(0.2, 0.6, 1.25, 3.05, -2.6, -0.5),
     B(-0.06, 0.46, 0.66, 1.18, -2.6, -1.6),
     B(trapX - 0.26, trapX + 0.26, 3.36, 3.6, -2.6, -0.3),
@@ -159,18 +159,18 @@ const round = [
   C(-7.14, 2.76, 0.04, 0.58),
   C(-6.125, 2.76, 0.04, 0.58),
   // Mr Olsen's chair and the ash can; the dress form in the attic.
-  C(-1.05, 2.7, 0.25, -2.0, -2.6),
+  C(-0.91, 2.78, 0.25, -1.55, -2.6),
   C(-2.55, 1.05, 0.23, -2.0, -2.6),
   C(-2.6, 0.75, 0.24, 5.4, 3.86),
 ];
 
-// The bookcase door hinges at its north front corner (Blender -3.66, 2.25)
+// The bookcase door hinges at its north front corner (Blender -3.66, 2.224)
 // and swings east into the classroom.
-export const HINGE = { x: -3.66, z: -2.25 };
+export const HINGE = { x: -3.66, z: -2.224, width: 1.248, depth: 0.3 };
 export const bookcaseAngle = (v) => 1.45 * ease(v);
 function bookcase(p, open, height, feet) {
   const a = bookcaseAngle(open);
-  // The door is a 1.3 m slab, 0.34 deep, behind the hinge line.
+  // Project the player into the moving case, behind the hinge line.
   const along = [Math.sin(a), Math.cos(a)];
   const back = [-Math.cos(a), Math.sin(a)];
   const lx = p.x - HINGE.x,
@@ -178,8 +178,8 @@ function bookcase(p, open, height, feet) {
   const u = lx * along[0] + lz * along[1];
   const v = lx * back[0] + lz * back[1];
   if (feet > 2.4 || feet < -1) return;
-  const cu = clamp(u, 0, 1.3),
-    cv = clamp(v, 0, 0.34);
+  const cu = clamp(u, 0, HINGE.width),
+    cv = clamp(v, 0, HINGE.depth);
   const dx = u - cu,
     dv = v - cv;
   const d = Math.hypot(dx, dv);
@@ -188,9 +188,9 @@ function bookcase(p, open, height, feet) {
     // Inside the slab: leave by the nearest face.
     const out = [
       [cu, -radius - 0.001],
-      [cu, 0.34 + radius + 0.001],
+      [cu, HINGE.depth + radius + 0.001],
       [-radius - 0.001, cv],
-      [1.3 + radius + 0.001, cv],
+      [HINGE.width + radius + 0.001, cv],
     ].sort((a2, b2) => Math.hypot(a2[0] - u, a2[1] - v) - Math.hypot(b2[0] - u, b2[1] - v))[0];
     p.x = HINGE.x + out[0] * along[0] + out[1] * back[0];
     p.z = HINGE.z + out[0] * along[1] + out[1] * back[1];
@@ -263,7 +263,7 @@ function opened(pose) {
   // The returns cart, wherever it has rolled to (eased like view.js).
   const c = pose?.cart || 0;
   const k = 0.9 * ease(c);
-  const out = [B(-2.63 + k, -1.77 + k, 2.62, 3.44, 0, 1.08, false, "cart")];
+  const out = [B(-2.63 + k, -1.77 + k, 2.59, 3.41, 0, 1.08, false, "cart")];
   if (pose?.trapdoor > 0) out.push(trapGuard);
   if (pose?.hatch > 0) out.push(hatchGuard, atticLadder);
   return out;

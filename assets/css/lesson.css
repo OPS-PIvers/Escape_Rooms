@@ -270,22 +270,66 @@ dialog.board {
   border: 10px solid #6f4b2c;
   width: min(94vw, 620px);
 }
-.chalk {
-  text-align: left;
+.board .chalk {
   font: 23px/1.35 Ink, cursive;
   color: #eef1e8;
 }
-.chalk b {
-  font-weight: 400;
+.board .chalk p { margin: 0; }
+.board .board-lists p { font: 19px/1.35 Goudy, Georgia, serif; }
+.board article .pin { color: #f9e7bd; border-color: #d2b474; }
+.board article .pin[aria-pressed="true"] { background: #fae5a717; }
+.board article .pin:hover { background: #fae5a729; color: white; }
+.remarks .margin-note {
+  font: 23px/1.15 Ink, cursive;
+  color: #534e62;
+  display: inline-block;
+  margin-left: .35em;
+  transform: rotate(-2deg);
+}
+.board .chalk b {
+  font: 24px/1.4 Ink, cursive;
+  color: #f1d697;
   text-decoration: underline;
   text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
-.chalk .board-title {
+.board .chalk .board-title {
+  font: 32px/1.3 Ink, cursive;
   text-align: center;
-  font-size: 30px;
+  color: #ffc5b7;
 }
-.chalk .smudge {
-  color: #c9cfc6;
+.board .chalk-date { text-align: center; font-size: 19px; }
+.board-lists {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  text-align: left;
+  margin: 20px 0 12px;
+  gap: 14px;
+}
+.board .smudge {
+  color: #d2d7cd;
+  border-top: 1px solid #e6e4db50;
+  font: italic 17px/1.35 Georgia, serif;
+  padding-top: 14px;
+}
+.board .rubbed-out { font: 26px/1.4 Ink, cursive; transform: rotate(-1deg); }
+.packing-slip {
+  background: #d4c49933;
+  border-block: 1px dashed #6e4f33a6;
+  padding: 10px 15px;
+  font-size: 16px;
+  text-align: left;
+  margin: 10px 0 18px;
+}
+.packing-slip b { font-size: 13px; letter-spacing: 1px; text-transform: uppercase; }
+.lesson dialog .packing-slip p { margin: 5px 0; }
+.clock-answer { font-style: italic; }
+@media (max-width: 500px) {
+  .board-lists { grid-template-columns: 1fr; gap: 9px; margin: 9px 0; }
+  .board .board-lists p { font-size: 17px; }
+  .board .chalk b { font-size: 21px; }
+  .board .chalk .board-title { font-size: 26px; }
+  .board .smudge { font-size: 15px; }
 }
 
 /* The pull-down map. */

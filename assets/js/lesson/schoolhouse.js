@@ -191,9 +191,9 @@ function facade(scene, plank) {
       ctx.fillStyle = "#ffe6b4";
       ctx.textAlign = "center";
       ctx.font = "bold 58px Georgia";
-      ctx.fillText("PINE HOLLOW SCHOOL", w / 2, 80);
+      ctx.fillText("DISTRICT NO. 4", w / 2, 80);
       ctx.font = "bold 23px Georgia";
-      ctx.fillText("D I S T R I C T     4        •        M D C C C X C I V", w / 2, 123);
+      ctx.fillText("P I N E    H O L L O W      •        M D C C C X C I V", w / 2, 123);
       paperTooth(ctx, w, h, 99, 0.25);
     },
     1.6,

@@ -1,12 +1,12 @@
 # The Last Lesson
 
-Pine Hollow School, Thursday 14 February 1957. A snowdrift has sealed the door. The school comes down at dawn. Miss Avery wants a time capsule back for a reunion. Walter Pruitt, the boy who lost his library card ten years ago, is coming back too. He is the foreman.
+Pine Hollow, Minnesota, Thursday 14 February 1957. You stayed behind to pack up the farewell supper exhibit. The plow turned back and a drift sealed the door. Sixteen letters meant for the June reunion are still missing, and the school comes down at dawn. Walter Pruitt, the boy who lost his library card ten years ago, is coming back too. He is the foreman.
 
 [Play the classroom](lesson.html) · [Build a teacher mission](builder.html?room=lesson.html) · [Classic classroom](classic_classroom.html)
 
 ## First visit
 
-Start with Miss Avery’s letter on the desk, or go to the light on the piano for a shorter investigation. The notebook keeps track of both. Try **No clock** to explore at leisure. The other nights allow 30, 40 or 60 minutes of movement, from 5 pm to 7 am on the school clock. Reading and puzzles pause the clock.
+Start with Miss Avery’s supper notes and the packing list on her desk, or go to the light on the piano for a shorter investigation. The notebook keeps track of both. Try **No clock** to explore at leisure. The other nights allow 30, 40 or 60 minutes of movement, from 5 pm to 7 am on the school clock. Reading and puzzles pause the clock.
 
 - Walk with WASD and look with the mouse, a drag or the arrow keys. Shift runs. Click an object or aim the dot and press E. Get closer if it is out of reach. Z magnifies the view.
 - Space climbs a nearby obstacle or ladder. Move forward or backward to use the rungs. C crouches. Low spaces make you crawl automatically. F switches on the flashlight after you find it. G sets down the pole.
@@ -20,11 +20,11 @@ Start with Miss Avery’s letter on the desk, or go to the light on the piano fo
 
 ### Rescue the letters
 
-1. Read the board, letter and register. Find the two pupils absent on 6 June 1947. Row A faces the board. Seat 1 is nearest the bookcase. Open their desks for a postcard and a sheet that smells of lemons.
-2. Find Ruth’s new city on the pull-down map. Set both rings of the globe to the nearest ten degrees. Take Walter’s card and shelve his four overdue books from the cart in call-number order.
+1. Match the packing list from the farewell supper to the green register. The two desks containing mail belonged to the pupils absent on 6 June 1947. Row A faces the board. Seat 1 is nearest the bookcase. Open their desks for a postcard and a sheet that smells of lemons.
+2. Find the city on Ruth’s postmark on the pull-down map. Set both rings of the globe to the nearest ten degrees. Take Walter’s card and shelve the four books listed on it from the cart in call-number order.
 3. Warm the blank sheet at a radiator. In the library behind the bookcase, look up Lindqvist in drawer L. Take the flashlight from the coat by the door. Under the reading deck, shine it on the loose floorboard in the far corner and take the key.
-4. Climb the library ladder. Unlock the green trunk and read the diary. Roll the empty returns cart off the trapdoor. The piano bench holds Mr Olsen’s whistle. Read the notes using the line and space guide, or rehearse the four notes on the upright and transfer them to the lock. Pull the shackle.
-5. Climb down and search the records by flashlight. The box for 1947 is marked **MCMXLVII**. Take the cup and decide whether to keep the scorecard. Play the record before you go. Burning the card at the boiler is permanent for this night.
+4. Climb the library ladder. Unlock the green trunk and read the diary. Roll the lighter returns cart off the trapdoor. The piano bench holds Mr Olsen’s whistle. Read the notes using the line and space guide, or rehearse the four notes on the upright and transfer them to the lock. Pull the shackle.
+5. Climb down and search the records by flashlight. The box for 1947 is marked **MCMXLVII**. Take the cup, read Ruth’s unsent letter to Walter and decide whether to keep the scorecard. Play the record before you go. Burning the card at the boiler is permanent for this night.
 6. Free the window pole from the flag. Use it at the ceiling hatch and climb up. Crawl to the low side of the chimney with the light on. Compare Ruth’s spelling with the winning word. Pull the brick bearing the letter the judge missed.
 7. Rig the block and tackle. For N supporting strands, weight divided by N must be at most 15 lb, and 12 feet times N must fit the rope. Test the rig, feed the line or lower steadily. The brake preserves the descent. Return to the classroom and open the tin under the hatch.
 8. Look over the scorecard and any outgoing mail before waiting. You can change the delivery until you commit. After the report, step outside to see what made it onto the sleigh. The handbell, mail, tin and lantern respond to examination. The door returns you to the report.
@@ -55,6 +55,8 @@ Only one delivery travels on the sleigh. Selecting a new recipient replaces the 
 | The First Loan | Turn the cup over. Match the workshop, number in Roman numerals and year in drawer P–Q. Keep the ticket, return the cup to Walter’s desk and send the ticket from the tin. |
 | The Carbon Copy | Prove the caption wrong and ask Miss Avery to finish the unsent letter in her satchel. Wait at the door in free play or take the letter through the full rescue. |
 
+The blackboard still has the farewell program and Monday’s bus reminder on it. Angle the flashlight across the rubbed-out line to hear a child’s question answered in the epilogue. The desk investigation works even if you never examine the board.
+
 The children of 1957 have a separate say. Turn over the drawings on the east wall and keep one. Its story follows you into the ending and its picture rides on the sleigh. Draw the rear roller shade after sorting the slides to screen them. The photograph behind the clock adds a fifth image.
 
 ## Running and checking the game
@@ -70,6 +72,7 @@ node verify_lesson_logic.mjs
 base=http://127.0.0.1:3000/
 node verify_lesson.cjs "$base"
 node verify_classroom.cjs "$base"
+node verify_classroom_supper.cjs "$base"
 node verify_classroom_objects.cjs "$base"
 node verify_classroom_instruments.cjs "$base"
 node verify_classroom_piano.cjs "$base"

@@ -19,9 +19,9 @@ the same as the game's animation (e.g. assets/js/media/view.js) or the
 check passes a door the player sees swing the other way.
 """
 
-from math import copysign, pi
+from math import atan2, copysign, hypot, pi
 
-from studio import box, cyl, group, item, mark, tube
+from studio import ball, box, brass, cyl, dark, group, iron, item, mark, tube, up_close
 
 from props import finishes as F
 
@@ -60,6 +60,57 @@ def door_leaf(w, h, m=None, glass=False, lever=1, closer=True):
         tube([(0.46, -0.075, h - 0.075), (0.6, -0.09, h - 0.03)], 0.008, F.alu)
 
 
+def panelled(w, h, m, *, pane):
+    """Four fielded panels, a glazed upper light and a brass mortice set.
+    Hang with the inside face toward +Y. The window is 700 by 500 mm."""
+    # Full-height stiles meet two rails above and below the glazing.
+    stile = (w - 0.7) / 2
+    for x in (stile / 2, w - stile / 2):
+        box(x, 0, (h + GAP) / 2, stile, 0.05, h - GAP, m, 0.004)
+    box(w / 2, 0, (h + 2.05) / 2, 0.7, 0.05, h - 2.05, m, 0.004)
+    box(w / 2, 0, 1.8, 0.7, 0.01, 0.5, pane)
+    box(w / 2, 0, (1.55 + GAP) / 2, 0.7, 0.034, 1.55 - GAP, m, 0.002)
+    for a, b in ((GAP, 0.2), (0.86, 1.01), (1.41, 1.55)):
+        box(w / 2, 0, (a + b) / 2, 0.7, 0.05, b - a, m, 0.003)
+    for a, b in ((0.2, 0.86), (1.01, 1.41)):
+        box(w / 2, 0, (a + b) / 2, 0.08, 0.05, b - a, m, 0.003)
+        for s in (-1, 1):
+            x = w / 2 + s * 0.195
+            box(x, 0, (a + b) / 2, 0.265, 0.046, b - a - 0.05, m, 0.009)
+            for t in (-1, 1):
+                box(x + t * 0.148, 0.024, (a + b) / 2, 0.014, 0.014, b - a, m, 0.004)
+                box(x, 0.024, (a + b) / 2 + t * ((b - a) / 2 - 0.007), 0.29, 0.014, 0.014, m, 0.004)
+    with up_close():
+        x = w - 0.085
+        box(x, 0.029, 0.985, 0.058, 0.009, 0.19, brass, 0.004)
+        for z, r, y, d in ((1.02, 0.026, 0.036, 0.008), (1.02, 0.012, 0.05, 0.025),
+                           (0.952, 0.006, 0.034, 0.002), (0.9, 0.003, 0.034, 0.002),
+                           (1.07, 0.003, 0.034, 0.002)):
+            cyl(x, y, z, r, d, brass if z == 1.02 else dark, (pi / 2, 0, 0), n=16)
+        box(x, 0.034, 0.942, 0.006, 0.002, 0.014, dark)
+        ball(x, 0.083, 1.02, 0.035, 0.03, 0.035, brass)
+
+
+def braced(w, h, m):
+    """Matchboard cellar door with a compression brace, straps and pull."""
+    for k in range(7):
+        box(w * (k + 0.5) / 7, 0, (h + GAP) / 2, w / 7, 0.046, h - GAP, m, 0.003)
+    for z in (0.28, h - 0.28):
+        box(w / 2, 0.038, z, w - 0.018, 0.03, 0.12, m, 0.004)
+        # Forged strap hinge: real thickness, a rounded tail and domed nails.
+        box(0.125, 0.059, z, 0.24, 0.011, 0.042, iron, 0.004)
+        cyl(0.245, 0.059, z, 0.024, 0.011, iron, (pi / 2, 0, 0), n=16)
+        for x in (0.027, 0.124, 0.237):
+            ball(x, 0.066, z, 0.013, 0.008, 0.013, iron)
+    dx, dz = w - 0.17, h - 0.72
+    box(w / 2, 0.038, h / 2, 0.1, 0.03, hypot(dx, dz), m, 0.004, (0, atan2(dx, dz), 0))
+    with up_close():
+        for z in (0.92, 1.08):
+            box(w - 0.1, 0.03, z, 0.045, 0.014, 0.05, iron, 0.005)
+        tube([(w - 0.1, y, z) for y, z in ((0.036, 0.92), (0.078, 0.935),
+                                            (0.078, 1.065), (0.036, 1.08))], 0.009, iron)
+
+
 def frame(x0, x1, head, depth=0.1, m=None, w=0.05, y=-0.01):
     """A storefront-style door frame round the opening x0..x1 up to head:
     two jambs and a head, no sill to trip on. The room face is y = 0."""
@@ -69,11 +120,12 @@ def frame(x0, x1, head, depth=0.1, m=None, w=0.05, y=-0.01):
     box((x0 + x1) / 2, y + depth / 2, head + w / 2, x1 - x0 + 2 * w, depth, w, m, 0.002)
 
 
-def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, open_=0.0, m=None, glass=False, closer=True, h=None):
+def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, open_=0.0, m=None, glass=False, closer=True, h=None, builder=None):
     """Hang a leaf in item `leaf` in the opening x0..x1 under `head`, its
     centre plane at y. open_ builds it standing open at that angle (a
     door the game never moves). h overrides the leaf's height (a pair of
-    doors under a transom)."""
+    doors under a transom). A custom builder(width, height, material) can
+    supply period joinery with the same measured frame and swing."""
     w = x1 - x0 - 2 * GAP
     hh = h if h is not None else head - 2 * GAP
     if hinge == "left":
@@ -86,7 +138,10 @@ def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, ope
         # opens toward, not its centre plane.
         k = copysign(0.0225, open_) if open_ else 0.0
         with item(leaf), group((0, k, 0), rot=(0, 0, open_)), group((0, -k, 0)):
-            door_leaf(w, hh, m, glass, closer=closer)
+            if builder:
+                builder(w, hh, m)
+            else:
+                door_leaf(w, hh, m, glass, closer=closer)
 
 
 def pair(x0, x1, head, leaves, *, y=0.03, swing=None, into=None, m=None, glass=True, h=None):

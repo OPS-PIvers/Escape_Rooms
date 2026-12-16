@@ -9,13 +9,16 @@ crawl reaches. assets/js/lesson/walk.js keeps the same numbers.
 
 from math import atan2, cos, pi, sin, tau
 
-from classroom import CHIMNEY, HALF_X, HALF_Y, HATCH, HEIGHT
+from classroom import CHIMNEY, HALF_X, HALF_Y, HATCH, HEIGHT, desk_frame, desk_lid
 from shared import brickwork, cream, mortar, oak, pine, rafter
+import studio
 from studio import (
+    timber,
     aged,
     ball,
     bar,
     black,
+    brass,
     box,
     cyl,
     dark,
@@ -43,12 +46,14 @@ PITCH = atan2(RIDGE - EAVE, HALF_Y)
 WALK = 0.45  # walkway half-width
 GABLE = HALF_X + 0.06
 
-dust = material("Dusty lath", "6d6352", 0.95, speckle=30, micro=90)
+lath = timber("Sawn lath", (2.4, 3.7, 3.9), 0.9, 0.0)
+studio.woods.add(lath)
 boards = material("Roof boards", "4e3d2b", 0.9, speckle=40, micro=120)
 moon = material("Moonlit louvre", "8ea6cf", 0.6, emit=("8ea6cf", 0.6))
 rope = material("Hemp rope", "a48a5c", 0.9, speckle=60)
 star_card = material("Gilt card", "b08a3c", 0.5, 0.5, speckle=40)
 ticking = material("Dress form ticking", "c9bfa6", 0.85, speckle=50)
+leather = material("Trunk leather", "4a2c1a", 0.6, speckle=40)
 
 
 def roof_z(y):
@@ -59,7 +64,12 @@ def roof_z(y):
 def floor():
     # Joists between the classroom ceiling and the attic floor, lath between.
     hx0, hx1, hy0, hy1 = HATCH
-    box(0, 0, 3.67, 2 * HALF_X, 2 * HALF_Y, 0.02, dust)
+    # The lath stops at the same trimmed opening as the ceiling below.
+    for a, b, c, d in ((-HALF_X, hx0, -HALF_Y, HALF_Y), (hx1, HALF_X, -HALF_Y, HALF_Y),
+                       (hx0, hx1, -HALF_Y, hy0), (hx0, hx1, hy1, HALF_Y)):
+        # Rough sawn lath boards between the joists (a grained surface, not
+        # one box per strip, to keep the offline file small).
+        box((a + b) / 2, (c + d) / 2, 3.67, b - a, d - c, 0.02, lath, 0.0)
     x = -HALF_X + 0.2
     while x < HALF_X:
         if hx0 - 0.04 < x < hx1 + 0.04:
@@ -110,7 +120,9 @@ def roof():
         box(0, py, roof_z(py) - 0.06, 2 * HALF_X, 0.1, 0.12, rafter, 0.006, rot)
         # Wall plate and a low knee board at the eaves.
         box(0, side * (HALF_Y - 0.06), FLOOR + 0.06, 2 * HALF_X, 0.12, 0.12, rafter, 0.006)
-        box(0, side * (HALF_Y - 0.1), (FLOOR + EAVE) / 2 + 0.04, 2 * HALF_X, 0.02, EAVE - FLOOR + 0.08, boards, 0.002)
+        # The knee board runs down to the lath: blocking between the joists
+        # so no daylight shows under the wall plate.
+        box(0, side * (HALF_Y - 0.1), (3.66 + EAVE + 0.08) / 2, 2 * HALF_X, 0.02, EAVE + 0.08 - 3.66, boards, 0.002)
     # Ridge board.
     box(0, 0, RIDGE + DEPTH / 2, 2 * HALF_X, 0.04, DEPTH + 0.04, rafter, 0.004)
     # Collar ties high enough to walk under.
@@ -139,7 +151,7 @@ def gable(side):
             w = 2 * (0.25 ** 2 - (k * 0.065) ** 2) ** 0.5
             box(vx - side * 0.01, 0, 4.95 + k * 0.065, 0.012, w, 0.03, wood, 0.002, (0, side * 0.5, 0))
     # Winter moonlight through the vent, falling down the walkway.
-    light((x + side * 0.5, 0, 4.95), 26, "9fb6e8", 0.5, (x - side * 3.0, 0.2, FLOOR), 0.5)
+    light((x - side * 0.12, 0, 4.95), 40, "9fb6e8", 0.45, (x - side * 3.0, 0.2, FLOOR), 0.45)
 
 
 def chimney():
@@ -185,6 +197,9 @@ def tackle():
     hx0, hx1, hy0, hy1 = HATCH
     cx, cy = (hx0 + hx1) / 2, (hy0 + hy1) / 2
     z = roof_z(cy) - 0.08
+    # The classroom's pendants are lit below: their glow comes up through
+    # the open hatch and lights the underside of the roof.
+    light((cx, cy, FLOOR - 0.25), 45, "ffc98a", 0.8, (cx, cy, RIDGE), 0.6)
     with item("tackle"):
         # A beam across two rafters with an iron eye.
         box(cx, cy, z, 1.25, 0.08, 0.1, oak, 0.006)
@@ -203,18 +218,14 @@ def tackle():
         tube([(hx1 + 0.17, hy0 - 0.04, FLOOR + 0.2), (hx1 + 0.12, hy0 + 0.0, FLOOR + 0.14), (hx1 + 0.1, hy0 + 0.05, FLOOR + 0.06)], 0.012, iron, bezier=True)
 
 
-def old_desk(x, y, angle, tipped=False, z=0.0, upside_down=False):
-    # Tipped on its side, the standards would sink into the floor: lift it
-    # by their half-width. Upside down, it rests on its top.
-    lift = 0.29 if tipped else (0.715 if upside_down else 0.0)
-    rot = (pi if upside_down else 0, pi / 2 if tipped else 0, angle)
+def old_desk(x, y, angle, z=0.0, upside_down=False):
+    """A retired pupil's desk, the same casting as the classroom's.
+    Upside down it rests on its lid."""
+    lift = 0.742 if upside_down else 0.0
+    rot = (pi if upside_down else 0, 0, angle)
     with group((x, y, FLOOR + z + lift), rot=rot):
-        for s in (-1, 1):
-            tube([(s * 0.27, -0.2, 0.0), (s * 0.27, -0.16, 0.35), (s * 0.27, -0.2, 0.68)], 0.012, iron, bezier=True)
-            tube([(s * 0.27, 0.2, 0.0), (s * 0.27, 0.16, 0.35), (s * 0.27, 0.2, 0.68)], 0.012, iron, bezier=True)
-            tube([(s * 0.27, -0.2, 0.0), (s * 0.27, 0.2, 0.0)], 0.014, iron)
-        box(0, 0, 0.7, 0.6, 0.42, 0.03, oak, 0.004)
-        box(0, 0, 0.63, 0.58, 0.42, 0.012, oak, 0.003)
+        desk_frame(seat=False)
+        desk_lid()
 
 
 def clutter():
@@ -224,10 +235,10 @@ def clutter():
         # high middle of the roof.
         old_desk(-1.8, -0.95, 0.1)
         old_desk(-1.18, -1.0, -0.2)
-        old_desk(-1.5, -0.98, pi + 0.15, z=0.715, upside_down=True)
-        old_desk(1.5, 1.4, 0.3, True)
+        old_desk(-1.5, -0.98, pi + 0.15, z=0.742, upside_down=True)
+        old_desk(1.5, 1.4, 0.3)
     # The cardboard Christmas star from every December play.
-    with item("star"), group((0.9, -1.05, FLOOR + 0.42), rot=(0.15, -0.25, 0.4)):
+    with item("star"), group((0.9, -1.05, FLOOR + 0.025), rot=(pi / 2, 0, 0.5)):
         pts = []
         for k in range(10):
             r = 0.36 if k % 2 == 0 else 0.15
@@ -239,12 +250,11 @@ def clutter():
         for k in range(0, 10, 2):
             a = pts[k]
             box(a[0] / 2, 0, a[1] / 2, 0.05, 0.012, 0.36, star_card, 0.003, (0, -(k * tau / 10 + pi / 2) + pi / 2, 0))
-        box(0, 0.0, -0.2, 0.03, 0.03, 0.36, wood, 0.004)
     # A dress form from the Christmas play's costumes.
     with item("dress-form"), group((-2.6, 0.75, FLOOR)):
         for k in range(3):
             a = k * tau / 3
-            bar((0, 0, 0.25), (0.22 * cos(a), 0.22 * sin(a), 0.0), 0.01, wood, n=8)
+            bar((0, 0, 0.25), (0.22 * cos(a), 0.22 * sin(a), 0.0065), 0.01, wood, n=8)
         bar((0, 0, 0.25), (0, 0, 0.75), 0.015, wood, n=8)
         lathe(0, 0, 0.72, [(0, 0), (0.15, 0), (0.17, 0.1), (0.14, 0.22), (0.16, 0.38), (0.19, 0.5), (0.1, 0.6), (0.05, 0.64), (0.05, 0.72), (0, 0.72)], ticking, 32)
         cyl(0, 0, 1.47, 0.03, 0.03, wood, n=12)
@@ -255,12 +265,23 @@ def clutter():
             box(0.4 + 0.004 * k, 0.75, FLOOR + 0.019 + k * 0.014, 0.26, 0.18, 0.002, dark, 0.0, (0, 0, 0.05 * (k % 3)))
         for k in range(8):
             box(2.0, 1.05, FLOOR + 0.02 + k * 0.035, 0.24, 0.17, 0.033, paper if k % 3 else cream, 0.003, (0, 0, 0.1 * ((k * 5) % 3)))
-    with item("attic-trunk"):
-        box(-0.9, 1.25, FLOOR + 0.2, 0.75, 0.42, 0.4, black, 0.01)
-        for s in (-1, 1):
-            box(-0.9 + s * 0.25, 1.25, FLOOR + 0.2, 0.04, 0.43, 0.41, wood, 0.004)
+    with item("attic-trunk"), group((-0.9, 1.25, FLOOR)):
+        # A camel-back steamer trunk: canvas body, oak slats, a rounded
+        # lid, brass corner caps, leather end handles and a hasp.
+        box(0, 0, 0.16, 0.75, 0.42, 0.32, black, 0.01)
+        cyl(0, 0, 0.33, 0.21, 0.75, black, (0, pi / 2, 0), n=24)
+        box(0, 0, 0.325, 0.752, 0.43, 0.012, wood, 0.003)
+        for x in (-0.25, 0.0, 0.25):
+            box(x, 0, 0.16, 0.04, 0.43, 0.32, wood, 0.004)
+            box(x, 0, 0.47, 0.04, 0.2, 0.03, wood, 0.004)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                box(sx * 0.36, sy * 0.196, 0.04, 0.05, 0.05, 0.08, brass, 0.006)
+                box(sx * 0.36, sy * 0.196, 0.3, 0.05, 0.05, 0.06, brass, 0.006)
+            box(sx * 0.381, 0, 0.22, 0.012, 0.16, 0.035, leather, 0.004)
         with up_close():
-            box(-0.9, 1.035, FLOOR + 0.33, 0.08, 0.012, 0.06, gold, 0.003)
+            box(0, -0.218, 0.3, 0.07, 0.012, 0.09, gold, 0.003)
+            cyl(0, -0.226, 0.27, 0.014, 0.01, gold, (pi / 2, 0, 0), n=12)
     # Initials cut into the collar tie nearest the chimney end.
     with item("initials"), up_close():
         x = -HALF_X + 0.1 + 1.2 + 0.06

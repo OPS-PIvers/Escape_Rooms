@@ -1,16 +1,17 @@
+import { speechNotes, blackboard } from "./supper.js";
 import { plateEnding } from "./plates.js";
 // The Last Lesson: everything the player reads.
 //
 // Each document is [title, html, style, eyebrow]. They take the seeded case
 // so names, seats, places, books and words change from game to game.
-import { pupils, keepsakes, deskLabel, ROWS, roman, wrongLetter, DROP, HOLD } from "./case.js";
+import { dictionary, pupils, keepsakes, deskLabel, ROWS, roman, wrongLetter, DROP, HOLD } from "./case.js";
 
 export const esc = (text) =>
   String(text).replace(
     /[&<>"']/g,
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   );
-const HERE = "Pine Hollow School &nbsp;•&nbsp; 1957";
+const HERE = "Pine Hollow, Minnesota &nbsp;•&nbsp; 1957";
 const first = (i) => pupils[i].split(" ")[0];
 
 // The two misspellings that matter: the word, and how Ruth spelled it.
@@ -36,7 +37,7 @@ export const itemNames = {
   list: "Walter’s spelling list",
   trophy: "The 1947 county trophy",
   scorecard: "The 1947 scorecard",
-  clue: "Ruth’s clue",
+  clue: "Ruth’s letter to Walter",
 };
 
 // Mr Olsen's whistle on a treble staff: lines E G B D F, spaces F A C E.
@@ -100,19 +101,16 @@ export function documents(c, s) {
   };
   const callNo = (i) => '<span class="call">' + esc(c.library[i][0]) + "</span>";
   const docs = {
+    // Keep the original document keys so old saves and pinned notes still work.
     letter: [
-      "A letter on the teacher’s desk",
-      '<div class="letter"><p>My dear,</p><p>Thank you for staying. Ten years ago, my class of 1947 hid a time capsule somewhere in this building. They were to open it together this June. At dawn the wreckers come, and the capsule will go with the walls unless somebody finds it tonight.</p><p>The class kept the hiding place secret, even from me. But one of them chose it, and she left a trail. I have spent ten years of evenings in this room, and I believe I know where that trail begins.</p><p>My knees no longer climb ladders. Yours do. So while I fetch Mr Olsen and his sleigh, I have written it out for you the only way I know how: as a lesson. Take it in order. The board will start you off, and my register is here on the desk.</p><p>Two of my pupils from that year have carried something heavy for ten years. I believe this old building can set it down for them, if you let it tell you how.</p><p>We will be back within the hour. Keep warm by the radiators.</p><p class="sign">E. Avery</p><p class="ps">P.S. My flashlight is in my coat by the door. The library is dark. P.P.S. The slide viewer on the piano still works. If you find the newspaper clipping, look at the date.</p></div>',
+      "Miss Avery’s supper notes",
+      speechNotes(),
       "paper",
-      "Thursday &nbsp;•&nbsp; 14 February 1957",
+      "Room 4 &nbsp; · &nbsp; 14 February 1957",
     ],
     board: [
       "The blackboard",
-      '<div class="chalk"><p class="board-title">The Last Lesson &nbsp;·&nbsp; Feb. 14, 1957</p><p><b>1. Roll call.</b> Who sat where in 1947? Who missed the last day of school? <i>(My register.)</i></p><p><b>2. Geography.</b> An old friend wrote from far away. Find her on the map. The globe will want to know where.</p><p><b>3.</b> <span class="smudge">' +
-        (s.seen.includes("ghost")
-          ? "Stand tall. Time keeps a secret over my head."
-          : "Rubbed out. Only a grey smear of chalk is left.") +
-        '</span></p><p><b>Homework.</b> Return what is overdue.</p></div>',
+      blackboard(s.seen.includes("ghost")),
       "board",
       "Room 4",
     ],
@@ -125,18 +123,16 @@ export function documents(c, s) {
         " (packing, family moving away) and " +
         esc(pupils[other]) +
         " (measles).</p>" +
-        '<p class="pencil">In pencil, newer: “I’ve left something in each of their desks. E.A.”</p>',
+        '<p class="pencil">Tucked under the ribbon is a little exhibit label. “Class of ’47. Fourteen keepsakes and two letters, in the pupils’ own desks.”</p>',
       "paper wide",
-      "Grade 7 &nbsp;•&nbsp; Pine Hollow School",
+      "Grade 7 &nbsp;•&nbsp; District No. 4",
     ],
     postcard: [
       "A postcard in " + esc(first(0)) + "’s old desk",
       '<div class="postcard"><div class="postmark">' +
         esc(city.toUpperCase()) +
-        "<br>12 JAN 1957</div><p>Dear Miss Avery,</p><p>I’m in " +
-        esc(country) +
-        " now with my own two children. Father’s work took us everywhere after Pine Hollow, and I never came back. When I heard the school is coming down, I knew I had to write.</p><p>I never told the truth about June 1947. Not to you, not to anyone. I wrote it down instead, and the diary is still in the school, where we kept our secrets. Please let a pupil find it. I’d be too ashamed for you to read it first.</p><p>Tell Walter I’m sorry, if you ever see him.</p><p class=\"sign\">Ruth (Lindqvist)</p></div>" +
-        '<p class="pencil">Underneath, in Miss Avery’s pencil: “Find her on my map. Set my globe to her, to the nearest ten degrees. E.A.”</p>',
+        "<br>12 JAN 1957</div><p>Dear Miss Avery,</p><p>We’re back in " + esc(city) + ", " + esc(country) +
+        ". It still looks just as it did when Father brought me here that June.</p><p>Remember Mr Olsen’s puzzle globe? The day we left I set the rings to this town. I put something of Walter’s inside. I thought he’d be the first to find it.</p><p>There’s something I should have told him about the spelling bee. I wrote it in my diary instead. I left that behind, too.</p><p class=\"sign\">Ruth (Lindqvist)</p></div>",
       "paper",
       "Postmarked " + esc(city),
     ],
@@ -148,18 +144,20 @@ export function documents(c, s) {
     ],
     card: [
       "Walter’s library card",
-      '<div class="index-card"><p class="card-head">PINE HOLLOW SCHOOL LIBRARY<br><b>Borrower: Walter Pruitt</b>, Grade 7</p><table class="loans"><tr><th>Title</th><th>Due</th></tr>' +
+      '<div class="index-card"><p class="card-head">DISTRICT NO. 4 LIBRARY<br><b>Borrower: Walter Pruitt</b>, Grade 7</p><table class="loans"><tr><th>Title</th><th>Due</th></tr>' +
         c.walter.map((i) => "<tr><td>" + esc(shelfOf(i)[1]) + "</td><td>13 June 1947</td></tr>").join("") +
         '</table><p class="stamp">PRIVILEGES WITHDRAWN 9 JUNE 1947</p></div>' +
-        '<p class="pencil">Clipped to it, a note from Miss Avery: “Walter was blamed for something I never believed he did, and he never came back to the library. His four books are on the RETURNS cart, ten years late. Shelve them where they belong. Every book has a number, and the numbers go in order. E.A.”</p>',
+        '<p class="pencil">On the back, in Ruth’s handwriting. “Walt, I fished this out of the wastebasket. I saw you bring all four back. They were on the returns cart when I left. I’ll tell Mr Olsen if you want me to.”</p>',
       "paper",
       "Inside the globe",
     ],
     lemon: [
       "A sheet of blank notepaper",
       s.inked
-        ? '<div class="letter lemon"><p>Brown letters have come up on the warm paper, in a careful school hand:</p><p class="ink">The library has more than books. Ask the card catalogue for the girl who won in 1947. It remembers what the honour roll has forgotten.</p></div>'
-        : '<div class="letter blank"><p>Nothing is written on it. It smells faintly of lemons. In the corner, in Miss Avery’s pencil: “A lesson for a cold night.”</p></div>',
+        ? '<div class="letter lemon"><p>Brown letters appear in a schoolgirl’s careful hand.</p><p class="ink">Dear ' + esc(first(other)) +
+          ',<br>I wish you’d been here on Saturday. They gave me the cup. I don’t want it. I’ve written it all down, but I can’t send my diary through the mail. I’ve filed it under my last name in the library like a proper author.</p><p class="sign">Ruth</p></div>'
+        : '<div class="letter blank"><p>A folded sheet from an envelope addressed to ' + esc(pupils[other]) +
+          ', postmarked June 1947. It looks blank, but smells faintly of lemons.</p><p>One corner has a brown scorch mark. Three letters show through there, in the shape of the mark.</p></div>',
       "paper",
       "From " + esc(first(other)) + "’s old desk",
     ],
@@ -171,13 +169,13 @@ export function documents(c, s) {
         esc(slips[c.word].split("").join("-")) +
         ". I heard myself get it wrong. But old Judge Harlan is deaf in his left ear, and he wrote it down as right. Walter went out the round before on a word nobody could spell, and he shook my hand and said I deserved it.</p>" +
         '<p class="day">Monday, 9 June</p><p>The trophy has gone from the case in the hall and everyone says Walter took it because he lost. The principal took his library card away. He didn’t take it. I did. I couldn’t stand to look at it. I carried it downstairs and hid it in Mr Olsen’s boiler room, behind the old records, with the scorecard that proves what I did.</p>' +
-        '<p class="day">Thursday, 12 June</p><p>We hid the time capsule today. I chose the place, high up where nobody goes, and I put a clue to it with the trophy, so whoever is brave enough to go down there will be the one who opens it. Father says we leave for good on Saturday.</p><p>Whoever reads this: the way down is under Miss Avery’s platform. I’m sorry, Walter.</p><p class="sign">R. L.</p></div>',
+        '<p class="day">Thursday, 12 June</p><p>We sealed our letters today. They picked the county champion to hide the tin. That should have been Walter’s job. Nobody but me knows where it is.</p><p>Father says we leave on Saturday. I wrote Walt a letter telling him where to look. I got as far as his gate. Then I turned round and went back down the trapdoor under Miss Avery’s platform. The letter is with the cup now.</p><p class="sign">R. L.</p></div>',
       "paper diary-page",
       "From the trunk in the loft",
     ],
     photo: [
       "A photograph behind the clock",
-      '<div class="snapshot"><div class="print"><img src="assets/lesson/friends.webp" alt="Ruth points to Walter’s ribbon. The two of them are laughing on the school steps."></div><p>A transparency is tucked behind the print. It will fit the slide viewer on the piano.</p><p class="pencil">On the back: “R. L. and W. P., Pine Hollow’s best spellers, spring 1947. Friends whatever happens.” And newer, in pencil: “Time kept this for me. E.A.”</p></div>',
+      '<div class="snapshot"><div class="print"><img src="assets/lesson/friends.webp" alt="Ruth points to Walter’s ribbon. The two of them are laughing on the school steps."></div><p>A transparency is tucked behind the print. It will fit the slide viewer on the piano.</p><p class="pencil">On the back: “R. L. and W. P., Pine Hollow’s best spellers, spring 1947. Friends whatever happens.” The corners are worn smooth from rubbing against the plaster.</p></div>',
       "paper",
       "A secret",
     ],
@@ -197,13 +195,13 @@ export function documents(c, s) {
       "Mr Olsen’s whistle",
       '<div class="sheet"><p class="card-head">A sheet of music manuscript paper, folded in four</p>' +
         staff(c.tune) +
-        '<p class="pencil">In Miss Avery’s pencil, under the staff: “Mr Olsen whistles this all day long, and he set his lock by it. The lines, bottom to top, are <b>E G B D F</b> (Every Good Boy Does Fine). The spaces spell <b>F A C E</b>.”</p></div>',
+        '<p class="pencil">“Mr Olsen’s whistle, taken down by ear. Music, Grade VII.”</p><p>Printed along the bottom of the exercise sheet. Lines from the bottom up are <b>E G B D F</b> (Every Good Boy Does Fine). Spaces spell <b>F A C E</b>.</p></div>',
       "paper",
       "In the piano bench",
     ],
     tag: [
       "A tag on the padlock",
-      '<div class="index-card"><p>A brass padlock with four letter wheels, each stamped A to G. A luggage tag is tied to the shackle:</p><p class="pencil">“For Mr Olsen, who forgets numbers but never a tune. It’s in the bench. E.A.”</p></div>',
+      '<div class="index-card"><p>Four brass wheels, each stamped A to G. A luggage tag in the caretaker’s square capitals hangs from the shackle.</p><p class="pencil">“Same four notes I whistle. Children wrote them down for me. Piano bench.”</p></div>',
       "paper",
       "The trapdoor",
     ],
@@ -219,8 +217,8 @@ export function documents(c, s) {
       "From the box marked " + roman(1947),
     ],
     clue: [
-      "An envelope: “For whoever is brave enough”",
-      '<div class="letter"><p>If you’ve come this far, you’re braver than I was.</p><p>We put the time capsule up where the smoke goes out, and bricked it in. It’s behind the brick with the letter the judge should have caught. You’ll know the word if you’ve read my diary.</p><p>Bring a light, and Miss Avery’s window pole. The hatch is in the ceiling over by the windows.</p><p class="sign">R. L., 12 June 1947</p></div>',
+      "An envelope addressed to Walter",
+      '<div class="letter"><p>Dear Walt,</p><p>You know how we used to get into the attic with Miss Avery’s window pole? I went up through that hatch by the windows today. I put our tin in the old chimney, on the low side where we carved the alphabet.</p><p>I had to put the bricks back by flashlight. I can still see the letter on the loose one when I close my eyes. It’s the one I said wrong on Saturday. Did you hear me say it?</p><p>I should have told you at the gate.</p><p class="sign">Ruth &nbsp; · &nbsp; 12 June 1947</p></div>',
       "paper",
       "From the box marked " + roman(1947),
     ],
@@ -261,7 +259,7 @@ export function catalogue(c, i) {
   if (i === 6)
     return [
       "Drawer L",
-      '<div class="cards"><p class="index-card">LANTERNS. 621.32 Lan.</p><p class="index-card found"><b>LINDQVIST, Ruth.</b> Library monitor, 1946–47.<br>Diary, 1947. Private. Not for loan.<br>Kept: <b>the loft, in the trunk marked R. L.</b></p><p class="index-card found">Trunk key: under the loose board below the reading deck. <i>Bring a light.</i> E.A.</p><p class="index-card">LITTLE WOMEN. Fic Alc.</p></div>',
+      '<div class="cards"><p class="index-card">LANTERNS. 621.32 Lan.</p><p class="index-card found"><b>LINDQVIST, Ruth.</b> Library monitor, 1946–47.<br><i>My diary.</i> One copy. Private. Kept in my trunk in the loft. R.L.</p><p class="index-card found">A different hand on the reverse. “Ruth, I saw your key drop through that loose board in the reading deck. Too dark to see where it landed. I’ll bring a flashlight tomorrow. W.”</p><p class="index-card">LITTLE WOMEN. Fic Alc.</p></div>',
       "",
       "The card catalogue",
     ];
@@ -296,16 +294,22 @@ export function keepsake(id, k, falseBottom) {
 
 // Things that are only worth a look. Many are red herrings; some point the way.
 export function looks(c, s) {
-  const winner = s.seen.includes("diary") ? "Ruth Lindqvist" : "a name scraped away";
+  const firstLight = s.elapsed > (s.limit || 2400) * 0.923;
   return {
     honour: [
       "Spelling champions",
-      "<p>A varnished board with a gold-leaf name for every year: 1938 Agnes Moe, 1939 Carl Haugen, 1940 Lillian Strand, up to 1956 Peter Novak.</p><p>The space for <b>1947</b> has been scraped down to bare wood with a penknife. Only the tail of a capital L is left.</p>" +
-        (s.seen.includes("diary") ? "<p>Now you know the name was " + winner + ", and why she scraped it off.</p>" : ""),
+      "<p>Gold letters on walnut, from Harold Brandt in 1938 to Paul Ferraro in 1956. Between June Halvorsen and Frank Olafsson the gilding stops.</p><p>The space for <b>1947</b> has been scraped down to bare wood with a penknife. You can feel the cuts with your fingertip.</p>" +
+        (s.seen.includes("diary") ? "<p>You remember what Ruth Lindqvist wrote in her diary. Now you know whose name was here.</p>" : ""),
     ],
     bulletin: [
       "The notice board",
-      '<ul class="notices"><li><b>NOTICE.</b> This building will be demolished at dawn on 15 February 1957 by the Hollow County Wrecking Co. (foreman W. Pruitt). Pupils report to the new consolidated school on Monday.</li><li><b>LOST &amp; FOUND.</b> One red mitten (left). One harmonica. Added in Miss Avery’s hand: <span class=\"pencil\">“MISSING: my window pole, from its hooks by the windows. Did someone borrow it for the flag again? E.A.”</span></li><li><b>COUNTY SPELLING BEE</b>, Saturday 7 June 1947. Good luck, Ruth &amp; Walter!</li><li><b>CLASS OF ’47 TIME CAPSULE.</b> To be opened June 1957. Location: TOP SECRET! (Don’t bother asking.)</li><li><b>BOOK FAIR</b> in the gymnasium, Friday.</li><li><b>BELL DRILL.</b> When you hear the hand bell, line up at the door.</li></ul><p>The spelling bee notice is ten years old. Somebody never took it down. And the foreman’s name on the demolition notice is one you’ve heard before.</p>',
+      '<ul class="notices"><li><b>NOTICE.</b> This building closes Friday, 15 February 1957. Demolition at dawn by Hollow County Wrecking Co. (foreman W. Pruitt)</li>' +
+        '<li><b>LOST &amp; FOUND.</b> One red mitten. A harmonica. <span class="pencil">“MISSING: my window pole! Borrowed for the flag again? Back on its hooks, please. E.A.”</span></li>' +
+        '<li><b>COUNTY SPELLING BEE.</b> Saturday 7 June 1947. Grange Hall, 2 o’clock. Good luck, Ruth &amp; Walter!</li>' +
+        '<li><b>CLASS OF ’47.</b> Time capsule to be opened June 1957. Location: TOP SECRET! (Don’t bother asking.)</li>' +
+        '<li><b>BOOK FAIR.</b> Return all library books before the last day!</li>' +
+        '<li><b>BELL DRILL.</b> Three rings: line up. Four rings: indoors. Five rings: home time.</li></ul>' +
+        '<p>The two notices from 1947 have yellow edges and fresh pinholes. You read the foreman’s name again. W. Pruitt.</p>',
     ],
     photo: [
       "Class of 1947",
@@ -313,24 +317,31 @@ export function looks(c, s) {
     ],
     calendar: [
       "February 1957",
-      "<p>A grocer’s calendar. Every school day is crossed off up to the 14th. Friday the 15th has a red ring around it and one word: <b>DAWN</b>.</p>",
+      "<p>A grocer’s calendar. Someone crossed off the first fourteen days in blue pencil. The red circle around Friday the 15th nearly touches the slash through Valentine’s Day.</p>",
     ],
-    rules: ["Our rules", "<p>1. Listen. 2. Be kind. 3. Hands to yourself. 4. Return what you borrow. 5. Tell the truth, even when it’s hard.</p><p>Number 5 has been underlined so many times the paper is thin.</p>"],
+    rules: ["Our rules", "<p>1. Be on time.<br>2. Raise your hand.<br>3. Ink stays on paper.<br>4. Return every book.<br>5. Leave the room better than you found it.</p>"],
     times: ["Times tables", "<p>A printed chart from 1 × 1 to 12 × 12. Someone has pencilled a tiny star next to 7 × 8 = 56.</p>"],
     alphabet: ["The alphabet", "<p>Copperplate capitals and small letters run along the top of the board, from Aa to Zz. Miss Avery’s pupils traced them for forty years.</p>"],
-    clockLow: ["The wall clock", "<p>A plain school clock high over the board, ticking loudly. It hangs out of reach from the floor. You’d need to stand on something.</p>"],
-    clock: ["Behind the clock", "<p>Standing on the desk, you lift the clock off its nail. Tucked into a hollow in the plaster behind it is a photograph.</p>"],
-    window: ["The windows", s.elapsed > (s.limit || 2400) * .923
+    clockLow: ["The wall clock", "<p>The clock rattles against the plaster on every tick." + (s.items.includes("photo") ? "" : " A sliver of white paper shows behind the rim.") + " It’s out of reach from the floor.</p>"],
+    clock: ["Behind the clock", s.items.includes("photo") ? "<p>The recess behind the clock is empty now.</p>" : "<p>You ease the clock away from the wall. Someone wedged a photograph behind the case to stop it rattling.</p>"],
+    window: ["The windows", firstLight
       ? "<p>Beyond the split-rail fence, a strip of apricot light is rising over the field. You listen for the sleigh. The sashes are still frozen shut.</p>"
       : "<p>Snow is banked halfway up the glass. Above it, the schoolyard is blue under a full moon, and the split-rail fence runs off past the pines. The sashes are frozen shut.</p>"],
-    door: ["The door", "<p>The drift outside has packed against the door. It gives an inch, then stops. Nobody will dig through that before first light, when Miss Avery and Mr Olsen bring the sleigh ahead of the wreckers.</p>"],
+    door: [
+      "The door",
+      "<p>The knob turns freely. The door gives an inch against the drift and stops. A little ridge of snow spills over your shoes.</p>" +
+        (firstLight
+          ? "<p>You put your ear to the gap. Somewhere below the school an engine is climbing the hill.</p>"
+          : "<p>You listen for Mr Olsen’s sleigh bells. All you can hear is the wind whistling through the gap.</p>"),
+    ],
     radiator: ["A radiator", "<p>Hot cast iron, knocking now and then as the steam comes up. It’s the warmest thing in the room.</p>"],
     piano: ["The piano", "<p>An upright walnut piano with yellowed keys. The school song, “Pine Hollow, Fair and Free”, is propped on the music desk.</p>"],
-    cart: ["The RETURNS cart", "<p>The library cart, empty now, pushed along the platform out of the way.</p>"],
+    cart: ["The RETURNS cart", "<p>The cart stands clear of the trapdoor. Four books are still waiting for the move to the new school.</p>"],
     apple: ["An apple", "<p>A polished red apple, a gift from somebody this morning. It still smells sweet.</p>"],
     pencils: ["A jar of pencils", "<p>Red and blue pencils, every one sharpened to a needle point.</p>"],
     sharpener: ["The pencil sharpener", "<p>A crank sharpener screwed to the wall, its drawer full of shavings. It smells of cedar.</p>"],
     basket: ["The wastepaper basket", "<p>Crumpled spelling tests and an orange peel. One test has a gold star on it.</p>"],
+    drawer: ["Miss Avery’s drawer", "<p>A tin of chalk, three red pencils and a box of gold stars. Under the box is a little slate. The sums have been wiped off, but when you tilt it toward the lamp every figure shows up in the dust.</p>"],
     chalk: ["The chalk ledge", "<p>Stubs of white chalk and a felt eraser, grey with dust.</p>"],
     platform: ["The teacher’s platform", "<p>A low wooden platform runs the width of the room so the teacher can see every desk.</p>"],
     trapdoor: [
@@ -338,7 +349,7 @@ export function looks(c, s) {
       s.trapOpen
         ? "<p>The trapdoor stands open against the wall. Iron rungs go down into the warm dark of the boiler room.</p>"
         : s.seen.includes("diary")
-          ? "<p>The trapdoor in the platform, held shut with a padlock stamped OLSEN. Ruth’s trophy, and the clue to the capsule, are down there in the boiler room.</p>"
+          ? "<p>The trapdoor in the platform, held shut with a padlock stamped OLSEN. Ruth’s trophy and her letter to Walter are down there in the boiler room.</p>"
           : "<p>A square trapdoor is cut into the platform, held shut with a padlock stamped OLSEN, the caretaker’s name. You hear the boiler humming somewhere far below.</p>",
     ],
     hatch: [
@@ -351,7 +362,7 @@ export function looks(c, s) {
     "cellar-ladder": ["Iron rungs", "<p>Rungs fixed to the side of the shaft, cold to the touch. Face them and press Space, or tap Climb.</p>"],
     boiler: [
       "The boiler",
-      "<p>A cast-iron boiler the size of a wardrobe, painted green, warm as a stove. Fire glows through the slots in the firebox door. The gauge reads a steady five pounds of steam. Somebody has kept it fed all night.</p>" +
+      "<p>A cast-iron boiler the size of a wardrobe, painted green, warm as a stove. Fire glows through the slots in the firebox door. The gauge reads a steady five pounds of steam. Mr Olsen banked the fire before supper.</p>" +
         (s.burned ? "<p>A curl of grey ash is all that’s left of the scorecard.</p>" : ""),
     ],
     coal: ["The coal bin", "<p>A plank bin heaped with coal, a shovel leaning on it. Mr Olsen filled it for one last night.</p>"],
@@ -362,7 +373,7 @@ export function looks(c, s) {
     "cellar-door": ["The coal-yard door", "<p>A plank door to the coal yard, drifted shut from outside. Snow has blown in under it in a thin white line.</p>"],
     "bench-olsen": ["Mr Olsen’s workbench", "<p>A pine bench with a vice and a pegboard of tools: a hammer, a saw, a spanner. His tin mug is still half full of cold coffee.</p>"],
     scale: ["A balance scale", "<p>A brass scale with two pans. A card propped against it in Mr Olsen’s square capitals: “ONE STRAND, YOU HOLD IT ALL. TWO STRANDS, HALF. THREE, A THIRD. BUT EVERY STRAND NEEDS ITS OWN LENGTH OF ROPE.”</p>"],
-    "olsen-chair": ["Mr Olsen’s chair", "<p>A kitchen chair, turned to face the boiler. The seat is polished by forty winters.</p>"],
+    "olsen-chair": ["Mr Olsen’s chair", "<p>A high chair pulled up to the bench. Forty winters have polished the seat and worn a hollow in the footrest.</p>"],
     "cellar-calendar": ["A coal merchant’s calendar", "<p>“Hollow County Coal, February 1957.” Each day has a tally of buckets in pencil. Friday the 15th just says: <b>LAST FIRE.</b></p>"],
     chimney: ["The chimney", "<p>Bare brick, warm from the boiler below. The chimney runs straight up through the ceiling.</p>"],
     "chimney-cellar": ["The chimney", "<p>The boiler’s flue goes into the bottom of the chimney here. It runs straight up through the school.</p>"],
@@ -384,14 +395,19 @@ export function looks(c, s) {
     pole: ["The window pole", "<p>A long oak pole with a brass hook on the end, for the high windows and the hatches nobody can reach. It lies where you set it down.</p>"],
     hooks: ["The pole hooks", "<p>Two brass hooks on the pier by the windows, worn bright where a long pole has rested on them for years. They’re empty.</p>"],
     flagstand: ["The flag stand", "<p>An iron stand with an empty socket. The school flag lies folded beside it, with its brass eagle.</p>"],
-    coathooks: ["The coat hooks", "<p>A row of brass hooks on an oak rail by the door. Miss Avery’s winter coat and red scarf hang next to a school satchel. The leather is worn through at both corners.</p>"],
-    "teacher-chair": ["Miss Avery’s chair", "<p>A wooden swivel chair with a flat cushion. It creaks when you turn it.</p>"],
+    coathooks: ["The coat hooks", "<p>A row of brass hooks on an oak rail by the door. Miss Avery’s spare coat hangs next to a leather satchel, worn through at both corners." + (s.items.includes("torch") ? "" : " The metal rim of a flashlight sticks out of the coat pocket.") + "</p>"],
+    "teacher-chair": ["Miss Avery’s chair", "<p>A straight-backed oak chair. The edge of the seat is worn smooth where Miss Avery perches when she reads aloud.</p>"],
     "map-case": ["The map case", "<p>A long wooden roller case above the board. A ring hangs down from it for pulling the map.</p>"],
     lamp: ["The desk lamp", "<p>A brass lamp with a green glass shade.</p>"],
     bench: ["The piano bench", "<p>The lid lifts, but there’s only sheet music inside: marches, hymns and “Turkey in the Straw”.</p>"],
-    shelves: ["The library shelves", "<p>Shelves of cloth-bound books from floor to ceiling, every spine labelled with a call number. They run in order: numbers first, smallest to largest, then the stories, by author.</p>"],
-    table: ["The reading table", "<p>A dictionary lies open on the table, at the S page. A pencil line runs under <i>separate (adj.)</i>.</p>"],
-    "table-chairs": ["A reading chair", "<p>A small chair, sized for a ten-year-old.</p>"],
+    shelves: ["The library shelves", "<p>Cloth-bound books with little paper labels. The numbers run from smallest to largest, followed by the stories in order by author.</p>"],
+    table: [
+      "The reading table",
+      "<p>The dictionary falls open at a dog-eared page. Someone underlined one entry in pencil.</p>" +
+        "<p><b>" + c.word.toLowerCase() + "</b> <i>(" + dictionary[c.word][0] + ")</i> " + dictionary[c.word][1] + "</p>" +
+        (s.seen.includes("diary") ? "<p>The same word Ruth spelled at the county bee. You can compare it with her diary.</p>" : ""),
+    ],
+    "table-chairs": ["A reading chair", "<p>An oak chair drawn up to the dictionary. One rung is worn pale where a reader rested a heel.</p>"],
     oculus: ["The round window", "<p>A round window high in the end wall. Moonlight falls through it onto the reading table.</p>"],
     loft: ["The loft", "<p>A gallery runs over the back of the library, reached by the ladder.</p>"],
     deck: ["The reading deck", "<p>A low platform under the loft, with crates of old magazines on it. There’s a dark space underneath, just high enough to crawl into.</p>"],
@@ -412,23 +428,23 @@ export function trail(c, s) {
   const [city, , lat, lon] = c.place;
   const deg = (v, pos, neg) => Math.abs(v) + "° " + (v >= 0 ? pos : neg);
   return [
-    ["letter", seen("letter"), "Miss Avery left something for you on her desk.", "Read the letter on the teacher’s desk, on the platform at the front.", "Walk up to the teacher’s desk and examine the papers beside the register."],
-    ["register", seen("register"), "The board says to take the roll. Miss Avery’s register will help.", "Read the register on the teacher’s desk. Look for who was absent on the last day.", "The register shows the seating plan and two absences on 6 June 1947. Their desks hold what Miss Avery left."],
+    ["letter", seen("letter"), "What did Miss Avery ask at the farewell supper?", "Her supper notes are on the teacher’s desk, up on the platform.", "Read the packing list with her speech. Two of the desks held mail instead of keepsakes."],
+    ["register", seen("register"), "Which two desks held mail for the exhibit?", "The green register on the teacher’s desk shows who was absent on the last day.", "Find Ruth Lindqvist and " + pupils[c.absent[1]] + " on the seating plan for June 6, 1947. Check both desks."],
     ["postcard", has("postcard"), "Two pupils missed the last day in 1947. Look in their old desks.", "Use the seating plan in the register to find " + first(0) + "’s desk. Lift the lid.", "Ruth sat at " + ruth + ". Row A is the front row and seat 1 is by the bookcase wall."],
     ["map", s.map, "The postcard says where Ruth lives now. Find it on a map.", "There’s a world map rolled up above the blackboard. Pull it down.", "Examine the map case above the middle of the board to pull the map down."],
     ["globe", s.globeOpen, "The globe in the corner wants a place: latitude and longitude.", "Find " + city + " on the map. Read its latitude and longitude to the nearest ten degrees, then set the globe’s rings.", "Set the globe to " + deg(lat, "N", "S") + " and " + deg(lon, "E", "W") + "."],
-    ["bookcase", s.bookcaseOpen, "Walter never returned his books. The RETURNS cart is on the platform.", "Pick out the four books on Walter’s card from the cart, then shelve them on the bookcase in call-number order.", "Each gap on the shelf sits between two numbers. Put each of Walter’s books in the gap where its number fits, smallest numbers on the left."],
+    ["bookcase", s.bookcaseOpen, "Ruth saw Walter’s four books on the returns cart. His card lists the titles.", "Pick out the four books on Walter’s card from the cart, then shelve them on the bookcase in call-number order.", "Match the four titles on Walter’s card. Shelve numbers from low to high, then fiction alphabetically by author."],
     ["lemon", s.inked, "The blank paper from the other absent pupil’s desk is not really blank.", "Lemon juice makes invisible ink. Heat brings it out. What is warm in this room?", "Take the paper from " + other + ", then examine a radiator under the windows while you hold it."],
-    ["catalogue", seen("drawer-6"), "The message says to ask the card catalogue about the girl who won in 1947.", "The catalogue is in the library behind the bookcase. Find the drawer for the winner’s surname.", "The winner was Ruth Lindqvist. Open drawer L."],
-    ["torch", has("torch"), "The crawlspace is too dark to search. Miss Avery’s letter mentions a flashlight.", "Miss Avery’s coat hangs on the hooks by the door.", "Examine the coat on the hooks by the door to find the flashlight, then press F or tap the light to turn it on."],
+    ["catalogue", seen("drawer-6"), "Ruth filed her diary like a library book. How are authors listed?", "The catalogue is in the library behind the bookcase. Find the drawer for the sender’s surname.", "The sender was Ruth Lindqvist. Open drawer L."],
+    ["torch", has("torch"), "The reading deck is dark. Look for something with a metal rim near the door.", "Miss Avery’s coat hangs on the hooks by the door.", "Examine the coat on the hooks by the door to find the flashlight, then press F or tap the light to turn it on."],
     ["key", has("key"), "The trunk key is under a loose board below the reading deck in the library.", "Crawl under the low reading deck beneath the loft. You’ll crawl on your own when the ceiling is low.", "Turn on the flashlight, crawl under the deck to the far left corner by the wall, and examine the loose floorboard."],
     ["trunk", s.trunkOpen, "The trunk marked R. L. is up in the loft.", "Climb the library ladder: face it and press Space, or tap Climb.", "Up in the loft, examine the trunk by the back wall while you carry the brass key."],
     ["diary", seen("diary"), "Read what Ruth wrote.", "Ruth’s diary is in the open trunk.", "Examine the diary in the trunk in the loft."],
-    ["cart", s.cartMoved, "Ruth wrote that the way down is under Miss Avery’s platform.", "Something on the platform is parked exactly where it shouldn’t be. Now that it’s empty, it will move.", "Examine the empty RETURNS cart on the platform and roll it aside."],
+    ["cart", s.cartMoved, "Ruth wrote that the way down is under Miss Avery’s platform.", "Check what’s parked on the platform. The cart is lighter once you’ve put Walter’s books back.", "Examine the RETURNS cart on the platform and roll it aside."],
     ["olsen", seen("olsen"), "Under the cart is a trapdoor. Its padlock has a tag.", "The tag says Mr Olsen’s combination is a tune, and it’s in the bench. Which bench is in Room 4?", "Open the piano bench by the piano and read Mr Olsen’s sheet of music."],
     ["padlock", s.trapOpen, "Mr Olsen’s tune spells the padlock’s four letters.", "Name each note by where it sits on the staff. Lines bottom to top are E G B D F; spaces are F A C E.", "Set the padlock to " + c.tune.split("").join(" ") + "."],
     ["records", s.boxOpen, "Ruth hid the trophy behind the old records in the boiler room.", "The school records are in boxes, one per year, labelled in Roman numerals. You need a light to read them.", "1947 is " + roman(1947) + ": M = 1000, CM = 900, XL = 40, VII = 7. Open that box on the shelving in the boiler room."],
-    ["hatch", s.hatchOpen, "Ruth’s clue says the capsule is up where the smoke goes out. The way up is a hatch.", "Ruth says to bring Miss Avery’s window pole. Its hooks by the windows are empty. The notice board says where it went.", "The school flag on the platform hangs from the window pole. Untie the flag, take the pole, and examine the hatch while you hold it."],
+    ["hatch", s.hatchOpen, "Ruth’s letter to Walter mentions a chimney and a hatch by the windows.", "Ruth used Miss Avery’s window pole. Its hooks by the windows are empty. The notice board says where it went.", "The school flag on the platform hangs from the window pole. Untie the flag, take the pole, and examine the hatch while you hold it."],
     ["bricks", s.bricksOut, "The capsule is behind a brick in the chimney, up in the attic.", "Crawl to the low south side of the chimney with your light on. Which letter did the judge miss in Ruth’s word?", "Ruth spelled " + c.word + " as " + slips[c.word] + ". Pull the brick marked " + wrongLetter[c.word] + "."],
     ["pulley", s.capsuleDown, "The capsule is too heavy to carry down a ladder. There’s a block and tackle over the hatch.", "More strands make it lighter to hold, but each strand needs " + DROP + " ft of rope. You can hold " + HOLD + " lb.", "Divide the capsule’s weight by the strands; keep it at " + HOLD + " lb or less. Multiply the strands by " + DROP + "; keep it within the rope’s length."],
     ["capsule", s.capsuleOpen, "The capsule is in the classroom. Open it.", "Examine the tin box on the classroom floor under the hatch.", "Open the capsule, decide what to do with the scorecard, then wait for first light."],
@@ -438,7 +454,7 @@ export function trail(c, s) {
 export const secretsList = [
   ["photo", "The photograph behind the clock"],
   ["list", "The false bottom in a desk"],
-  ["ghost", "The lesson that was rubbed out"],
+  ["ghost", "The question in the chalk dust"],
   ["record", "A record of the class singing"],
   ["initials", "Initials in the rafters"],
 ];

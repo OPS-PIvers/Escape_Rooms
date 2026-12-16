@@ -122,5 +122,72 @@
     "pitch": -0.06
    }
   ]
+ },
+ "lesson": {
+  "page": "lesson.html",
+  "hook": "lesson",
+  "dismiss": [
+   "Begin"
+  ],
+  "poses": [
+   {
+    "name": "classroom",
+    "x": -3.31,
+    "z": 3.21,
+    "yaw": 0.715,
+    "pitch": -0.08
+   },
+   {
+    "name": "blackboard",
+    "x": -0.22,
+    "z": -0.525,
+    "yaw": 0.058,
+    "pitch": 0.008
+   },
+   {
+    "name": "register",
+    "x": 2.22,
+    "z": -1.79,
+    "yaw": -0.895,
+    "pitch": -0.464
+   },
+   {
+    "name": "piano",
+    "x": -1.47,
+    "z": 1.61,
+    "yaw": -2.16,
+    "pitch": -0.17
+   },
+   {
+    "name": "entry",
+    "x": 2.98,
+    "z": 0.55,
+    "yaw": -2.86,
+    "pitch": -0.1
+   },
+   {
+    "name": "library",
+    "x": -4.47,
+    "z": -1.46,
+    "yaw": -1.94,
+    "pitch": -0.17
+   },
+   {
+    "name": "cellar",
+    "x": -2.25,
+    "z": -2.75,
+    "feet": -2.6,
+    "yaw": 2.38,
+    "pitch": -0.2
+   },
+   {
+    "name": "attic",
+    "x": 3.02,
+    "z": 0.1,
+    "feet": 3.86,
+    "yaw": -1.55,
+    "pitch": -0.29
+   }
+  ]
  }
 }

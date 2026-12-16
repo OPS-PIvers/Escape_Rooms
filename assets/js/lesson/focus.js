@@ -6,7 +6,7 @@ const labels = {
   trophy: "Turn the cup over",
   viewer: "Use slide viewer",
   projection: "Advance the slide",
-  papers: "Read Miss Avery’s letter",
+  papers: "Read the supper notes",
   "roll-book": "Read register",
   bell: "Ring hand bell",
   coathooks: "Inspect coat hooks",

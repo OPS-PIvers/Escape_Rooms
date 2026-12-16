@@ -361,7 +361,7 @@ def school_chair(seat=0.45, wood="honey"):
     """Plain wooden schoolroom chair, from The Last Lesson's classroom
     (classroom.py::chair): four square legs, stretchers, a two-rail back."""
     m = F.get(wood) if isinstance(wood, str) else wood
-    mark("seat")
+    mark("seat", seat=seat)
     for sx in (-1, 1):
         for sy in (-1, 1):
             box(sx * 0.19, sy * 0.18, seat / 2, 0.035, 0.035, seat, m, 0.005)

@@ -1,4 +1,4 @@
-// The Last Lesson, played in a browser from the letter to an ending, plus the
+// The Last Lesson, played in a browser from the supper notes to an ending, plus the
 // movement that gets you there: bookcase, ladders, crawling, desks, the
 // trapdoor into the boiler room and the hatch into the attic.
 //
@@ -44,9 +44,9 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   // The flashlight is hidden until it is found.
   assert.ok(await ev(() => document.querySelector("#torch").hidden), "no flashlight at the start");
 
-  // The letter, the register and the postcard in Ruth's desk.
+  // The supper notes, the register and the postcard in Ruth's desk.
   await use("papers");
-  assert.ok(await dialog(), "the letter opens");
+  assert.ok(await dialog(), "the supper notes open");
   await close();
   await use("roll-book");
   await close();
@@ -129,7 +129,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await use("padlock");
   assert.ok(await ev(() => /RETURNS cart/.test(document.querySelector("#dialog h2, dialog h2, .modal h2")?.textContent || document.body.innerText)), "the cart stands over the trapdoor");
   await page.click("text=Roll it aside");
-  assert.ok((await state()).cartMoved, "the empty cart rolls aside");
+  assert.ok((await state()).cartMoved, "the lighter cart rolls aside");
   await close();
   await page.waitForFunction(() => window.lesson.room.pose.cart === 1);
   await use("padlock");
@@ -258,9 +258,9 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.ok(await ev(() => document.body.textContent.includes("Sealed for June")), "the ending is shown");
 
   assert.deepStrictEqual(errors, [], "no console errors");
-  console.log("The Last Lesson: plays through from the letter to an ending");
+  console.log("The Last Lesson: plays through from the supper notes to an ending");
 
-  // A teacher's lesson, Layered: Miss Avery's cards on the locks and on
+  // A teacher's lesson, Layered: assignment cards on the locks and on
   // ordinary things, a wrong answer that comes back before dawn, and the
   // lesson report on the ending.
   const questions = Array.from({ length: 12 }, (_, i) => ({
