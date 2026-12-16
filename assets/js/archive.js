@@ -1912,6 +1912,7 @@ async function load() {
       journal,
       save,
     });
+    window.archive = { room, state: () => s };
     ready = true;
     meter.classList.remove("busy");
     meter.style.setProperty("--done", "100%");

@@ -24,7 +24,7 @@ from math import pi
 
 import studio
 from layout import UV
-from studio import material, mesh, timber
+from studio import material, mesh
 
 # --- The plan frame -------------------------------------------------------
 # The offices, study rooms and their front wall are modelled with their
@@ -48,8 +48,8 @@ HALF_T = 0.15
 HALF_Y0 = 3.41  # its south end, at the desk front
 # Classroom: five rows of three 1.8 m tables, long side east-west, two
 # chairs on each table's south side facing the screen on the north wall.
-CLASS_COLS = (6.95, 9.65, 12.35)
-CLASS_ROWS = (7.55, 6.2, 4.85, 3.5, 2.15)
+CLASS_COLS = (6.6, 9.5, 12.4)  # 1.1 m aisles between the columns
+CLASS_ROWS = (7.15, 5.9, 4.65, 3.4, 2.15)  # a metre clear in front of the screen
 SCREEN_X = 8.18
 NORTH_WIN = (9.6, 13.2)  # classroom windows in the north wall, x span
 # High-tops, long axis north-south, three stools a side.
@@ -118,56 +118,43 @@ def range_south(i, aisle):
     return y - AISLE if i < aisle else y
 
 
-# Plastic laminates, powder coats and fabrics of a 2020s school.
-laminate = material("White laminate", "eeeeea", 0.32, coat=0.15)
-laminate_grey = material("Fog laminate", "c9c8c2", 0.4)
-frame_grey = material("Storefront grey", "4f5357", 0.42, 0.55)
-silver = material("Silver powder coat", "b7babd", 0.4, 0.55, speckle=60)
-black_plastic = material("Black plastic", "1b1c1f", 0.48)
-mesh_black = material("Black mesh felt", "1d1e22", 0.86, speckle=90)
-seat_fabric = material("Charcoal seat felt", "26282d", 0.9, speckle=70)
-red = material("Red polypropylene", "bf2a2e", 0.38, coat=0.2)
+# Plastic laminates, powder coats, fabrics and timbers of a 2020s school,
+# and the library books' jackets, come from the kit (art/kit/props/);
+# the room's own finishes are here.
+from props import art  # noqa: E402
+from props.books import jackets as _jackets  # noqa: E402
+from props.finishes import (  # noqa: E402,F401
+    alu, black_plastic, cardboard, chrome, chromebook, door_oak, flag_blue, flag_red, flag_white, frame_grey,
+    gilt, honey, laminate, laminate_grey, mesh_black, pages, red, rubber, screen_dark, seat_fabric, silver,
+)
+
+jackets = _jackets()
 enamel = material("Shelving enamel", "5f6061", 0.5, 0.05, speckle=40)
 enamel_light = material("Almond enamel", "c9c3b6", 0.5, 0.2)
 paint = material("Eggshell wall plaster", "e9e8e3", 0.84, speckle=4, micro=45)
 trim_grey = material("Grey vinyl base", "55585c", 0.6)
-rubber = material("Black rubber", "121212", 0.7)
-chrome = material("Chrome", "d8d8d8", 0.12, 1.0)
-alu = material("Brushed aluminium", "a9abad", 0.3, 0.85, speckle=80)
 copier_white = material("Copier white", "e6e6e2", 0.4)
 copier_dark = material("Copier charcoal", "34363a", 0.45)
-cardboard = material("Cardboard", "a98458", 0.86, speckle=40)
 cork = material("Cork", "a77d55", 0.9, speckle=60)
 bin_blue = material("Bin blue", "2f63b8", 0.4)
-chromebook = material("Chromebook grey", "5d6066", 0.35, 0.4)
-screen_dark = material("Dark screen", "0b0d10", 0.12, coat=0.6)
-flag_red = material("Flag red", "a3212c", 0.8)
-flag_blue = material("Flag blue", "1f2b5a", 0.8)
-flag_white = material("Flag white", "eeeeea", 0.8)
-gilt = material("Flag finial", "c9a24c", 0.3, 0.9)
 # Light: the LED panels glow; the exit signs glow green.
-# Library books: cloth and laminated jackets under mylar, page edges, the
-# white call-number labels the media center puts on every spine.
-JACKETS = (
-    "7e2228", "1f3a66", "2c5536", "c39a3a", "ddd6c4", "1c1c20",
-    "5a3552", "b5532c", "37718f", "8a7a5c", "4d3626", "5d6670",
-)
-jackets = [material(f"Book jacket {c}", c, 0.42, speckle=30, micro=200, coat=0.35) for c in JACKETS]
-pages = material("Page edges", "ece6d6", 0.85, speckle=20)
 led = material("LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
 exit_glow = material("Exit green", "2fd35a", 0.3, emit=("3dff74", 4.0))
 screen_glow = material("Screen glow", "6aa0e8", 0.2, emit=("7fb2ff", 1.6))
-# Timber for the older pieces: honey oak shelving and doors.
-honey = timber("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16)
-# The office and study room doors: a red-brown cherry veneer.
-door_oak = timber("Door cherry", (0.95, 0.72, 0.58), 0.4, 0.2)
-studio.woods.update({honey, door_oak})
 
 atlas = studio.atlas
 # The printed spines (paint.py::spines), the same picture as the atlas but
 # its own material so the books can skip light charts (stage.py).
 spine_art = studio.print_mat("Spine print", "materials.png", rough=0.42)
 spine_art["surface"] = [0.42, 0, 0.35]
+
+# The pictures kit props look for (art/kit/props/art.py).
+from layout import POSTERS, cover_uv, fabric_uv  # noqa: E402
+
+art.register(spine_art, {"spines": UV["spines"]})
+art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1)})
+art.register(atlas, {key: UV[key] for key in POSTERS})
+art.register(atlas, {"cover." + key: cover_uv(key) for key in POSTERS})
 
 
 def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0)):

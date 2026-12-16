@@ -244,6 +244,36 @@ def up_close():
         close = prev
 
 
+# Layout facts for art/kit/layout_check.py: seats, tables, screens and doors
+# record where they stand as they are built. Nothing here reaches the
+# export. Each entry: kind, the transform of the builder's origin (local
+# -Y is its front), the item it belongs to, and the builder's numbers.
+marks = []
+
+
+def mark(kind, **info):
+    """Note a layout fact at the current origin: mark("seat"),
+    mark("table", w=1.8, d=0.6, h=0.74), mark("screen", w=1.9),
+    mark("door", ...). See layout_check.py for what each kind needs."""
+    marks.append(dict(kind=kind, matrix=transform.copy(), piece=piece, **{**info, **mark_extra}))
+
+
+@contextmanager
+def marking(**info):
+    """Add info (e.g. free=True for a seat that faces no table) to every
+    mark made inside."""
+    global mark_extra
+    prev = mark_extra
+    mark_extra = {**prev, **info}
+    try:
+        yield
+    finally:
+        mark_extra = prev
+
+
+mark_extra = {}
+
+
 def near():
     return close or piece in fine or piece.startswith(fine_prefixes)
 
@@ -325,6 +355,10 @@ def block(w, d, h, m, bevel, variant, detailed):
             a, b = sorted((i for i in range(3) if i != axis), key=dims.__getitem__, reverse=True)
             du = min(0.488, 0.31 * dims[a] + 0.085)
             dv = min(0.488, 0.48 * dims[b] + 0.016)
+            if m.get("straight"):
+                # Rift-cut stock (school maple, oak): a thin strip of the
+                # swatch across the board turns its figure into straight grain.
+                dv = min(dv, 0.035 + 0.05 * dims[b])
             u = 0.506 + rand.random() * (0.488 - du)
             v = 0.006 + rand.random() * (0.488 - dv)
             for loop in face.loops:

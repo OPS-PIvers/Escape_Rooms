@@ -57,7 +57,7 @@ function mount(scene, parts) {
   // column stands W.EAST east in the plan (+z here), the walk-in office a
   // further W.MOVE along x (art/media_center/shared.py).
   const pivots = {
-    doorA: pivot("door-a", -8.97, 0, -6.03 + W.EAST),
+    doorA: pivot("door-a", -8.953, 0, -6.03 + W.EAST),
     office: pivot("door-office", 3.453 + W.MOVE, 0, -6.03 + W.EAST),
     cartL: pivot("cart-door-l", 5.96, 0.58, 4.334),
     cartR: pivot("cart-door-r", 5.0, 0.58, 4.334),

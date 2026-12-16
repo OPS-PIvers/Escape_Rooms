@@ -98,6 +98,30 @@ class Media(Rules):
 
 RULES = Media()
 
+# art/kit/layout_check.py: the plan frame, metres. Walk points are places a
+# player must be able to reach along a 0.9 m wide path.
+LAYOUT = dict(
+    structure={"building"},
+    skip={"lights", "office-light"},
+    ceiling=2.9,
+    bounds=(-9.6, -16.8, 14.9, 9.7),
+    audiences=[("display", 5.3, 1.4, 14.2, 8.6)],
+    walk=[
+        ("main doors", -8.2, -13.4),
+        ("half caf", -4.6, -12.6),
+        ("lunch shelves", -1.0, -9.8),
+        ("high-tops", -0.5, -4.0),
+        ("office fronts", -4.7, 0.5),
+        ("desk front", 0.6, 2.4),
+        ("copier", 2.4, -0.6),
+        ("booths", 6.7, -2.6),
+        ("lounge", 10.2, -3.2),
+        ("south rooms", 8.2, -9.6),
+        ("classroom aisle", 8.05, 4.0),
+        ("classroom front", 6.2, 8.2),
+    ],
+)
+
 
 def build(portable=True):
     studio.portable = portable

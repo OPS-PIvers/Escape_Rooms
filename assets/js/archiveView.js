@@ -706,5 +706,11 @@ export async function createView({
     }
     return mode;
   }
-  return { apply, settle, mark, examine, capture, decoy, quality };
+  // For tests and screenshots: stand somewhere and look.
+  function teleport(x, z, yaw = 0, pitch = 0, crouch = false) {
+    Object.assign(player, { x, z, yaw, pitch, crouch });
+    eye = crouch ? 0.776 : 1.475;
+    dirty = true;
+  }
+  return { apply, settle, mark, examine, capture, decoy, quality, teleport };
 }

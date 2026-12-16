@@ -6,13 +6,12 @@ its rails, with an old print server forgotten on the fixed range."""
 from math import cos, pi, sin, tau
 from random import Random
 
-from studio import box, cyl, group, item, plane, ring, text, tube
+from studio import box, cyl, group, item, mark, plane, text, tube
 
-from layout import UV, print_uv, range_uv, sign_uv
+from layout import print_uv, range_uv, sign_uv
 from shared import (
     BOOK_BIN,
     RETURNS,
-    AISLE,
     CART,
     COPIER,
     DESK_X,
@@ -37,13 +36,14 @@ from shared import (
     laminate_grey,
     range_south,
     rubber,
-    screen_dark,
     screen_glow,
     silver,
 )
 from forms import loft, rrect
-from furniture import book, books, caster, mesh_chair
-from pieces import keyboard, mouse, slim_monitor
+from props.books import book, books
+from props.electronics import keyboard, mouse, slim_monitor
+from props.seating import caster
+from props.seating import nesting_chair as mesh_chair
 from studio import material
 
 rng = Random(57)
@@ -85,6 +85,8 @@ def desk():
         box(DESK_X + 0.37, y, TOP / 2, 0.7, 0.05, TOP, laminate_grey, 0.003)
     # Staff work surfaces.
     box(DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, WORK, 0.7, DESK_Y1 - DESK_Y0, 0.03, laminate, 0.004)
+    with group((DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, 0)):
+        mark("table", w=0.7, d=DESK_Y1 - DESK_Y0, h=WORK + 0.015)
     # Photo wall: prints taped along both faces.
     k = 0
     for y in [DESK_Y0 + 0.25 + i * 0.27 for i in range(6)] + [hi + 0.2 + i * 0.27 for i in range(4)]:
@@ -119,7 +121,7 @@ def staff_side():
                 loft([rrect(0.07, 0.04, 0.018, 4, 0.12), rrect(0.075, 0.075, 0.02, 4, 0.17), rrect(0.06, 0.06, 0.016, 4, 0.18)], black_plastic, name="Scanner head")
                 box(0, -0.036, 0.165, 0.045, 0.002, 0.018, material("Scanner window", "5a1014", 0.2, coat=0.6), 0)
     with item("phone"), group((DESK_X + 0.42, -0.55, WORK + 0.015), rot=(0, 0, pi / 2 + 0.2)):
-        box(0, 0, 0.03, 0.2, 0.22, 0.06, black_plastic, 0.01, rot=(0.25, 0, 0))
+        box(0, 0, 0.055, 0.2, 0.22, 0.06, black_plastic, 0.01, rot=(0.25, 0, 0))
         box(-0.07, 0.01, 0.075, 0.05, 0.2, 0.04, black_plastic, 0.015)
     # Drawer pedestal under the counter; the top drawer slides out to +X.
     px, py = DESK_X + 0.38, -1.35
@@ -130,7 +132,7 @@ def staff_side():
     for z in (0.38, 0.17):
         box(px + 0.31, py, z, 0.02, 0.4, 0.2, laminate_grey, 0.003)
         box(px + 0.328, py, z + 0.06, 0.012, 0.16, 0.02, alu, 0.004)
-    with item("chair-desk"), group((DESK_X + 0.85, 0.4, 0), rot=(0, 0, pi / 2 + 0.4)):
+    with item("chair-desk"), group((DESK_X + 1.0, 0.4, 0), rot=(0, 0, -pi / 2 + 0.4)):
         mesh_chair()
     # The holds shelf: books waiting for students between two bookends on
     # the return worksurface, a paper slip in each.
@@ -319,13 +321,14 @@ def range_unit(i, fixed=False):
 def print_server():
     """A beige print server from the 2000s and its little box, with cables,
     on the fixed range's bottom shelf, front to -Y."""
-    box(0, 0, 0.075, 0.42, 0.3, 0.15, beige, 0.008)
-    box(-0.12, -0.152, 0.1, 0.13, 0.004, 0.025, material("Drive slot", "3a3a36", 0.4), 0)
-    box(0.15, -0.152, 0.04, 0.012, 0.004, 0.012, material("Power LED", "40ff60", 0.3, emit=("40ff60", 3.0)), 0)
-    box(0.0, 0.03, 0.19, 0.18, 0.13, 0.05, beige, 0.006)
-    box(0.07, -0.036, 0.19, 0.006, 0.004, 0.006, material("Link LED", "ffb020", 0.3, emit=("ffb020", 3.0)), 0)
-    tube([(0.18, 0.15, 0.1), (0.25, 0.25, 0.12), (0.3, 0.32, 0.02)], 0.004, material("Grey cable", "8a8c8a", 0.6), bezier=True)
-    tube([(0.05, 0.1, 0.19), (0.1, 0.2, 0.24), (0.32, 0.3, 0.3)], 0.003, material("Blue cable", "3866c8", 0.5), bezier=True)
+    box(0, 0, 0.075, 0.42, 0.22, 0.15, beige, 0.008)
+    box(-0.12, -0.112, 0.1, 0.13, 0.004, 0.025, material("Drive slot", "3a3a36", 0.4), 0)
+    box(0.15, -0.112, 0.04, 0.012, 0.004, 0.012, material("Power LED", "40ff60", 0.3, emit=("40ff60", 3.0)), 0)
+    box(0.0, 0.01, 0.19, 0.18, 0.13, 0.05, beige, 0.006)
+    box(0.07, -0.056, 0.19, 0.006, 0.004, 0.006, material("Link LED", "ffb020", 0.3, emit=("ffb020", 3.0)), 0)
+    # Cables to the outlet strip on the centre divider behind.
+    tube([(0.18, 0.1, 0.1), (0.24, 0.13, 0.11), (0.3, 0.13, 0.02)], 0.004, material("Grey cable", "8a8c8a", 0.6), bezier=True)
+    tube([(0.05, 0.07, 0.19), (0.1, 0.12, 0.24), (0.3, 0.13, 0.28)], 0.003, material("Blue cable", "3866c8", 0.5), bezier=True)
 
 
 def shelving():
@@ -335,7 +338,7 @@ def shelving():
     for i in range(6):
         with item(f"range-{i}"), group((0, range_south(i, 0), 0)):
             range_unit(i, fixed=i == 5)
-    with item("server"), group((RANGE_X1 - 0.5, FIXED_Y + 0.17, 0.13)):
+    with item("server"), group((RANGE_X1 - 0.5, FIXED_Y + 0.14, 0.13)):
         print_server()
 
 

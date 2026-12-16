@@ -1,0 +1,156 @@
+"""Library books for any shelf: single books, rows spine-out and stacks.
+
+Built on Night Shift's bound volume (room.py::volume: a page block set
+back inside two boards and a rounded back) and The Last Lesson's shelf
+rows (classroom.py::book_row: mixed heights, a book leaning at the end),
+with the media center's printed jackets and call-number labels.
+
+A room may register a "spines" picture (art.register): a strip of
+SPINE_COLS x 2 printed spine designs, columns 2j and 2j+1 in jacket
+colour j, each cell SPINE_T wide (art/media_center/paint.py::spines
+paints one). Without it the spines are plain cloth with a white label.
+
+    with group((x, front_y, shelf_z)):   # spines at y = 0 facing -Y
+        books(w, tallest, depth, rng=Random(4))
+"""
+
+from math import sin
+from random import Random
+
+from studio import box, cyl, group, plane
+
+from props import art
+from props import finishes as F
+
+# Laminated jacket colours under mylar, as a school library buys them.
+JACKETS = (
+    "7e2228", "1f3a66", "2c5536", "c39a3a", "ddd6c4", "1c1c20",
+    "5a3552", "b5532c", "37718f", "8a7a5c", "4d3626", "5d6670",
+)
+SPINE_COLS = 24
+SPINE_T = 0.045
+_jackets = []
+_rng = Random(31)
+
+
+def jackets():
+    if not _jackets:
+        from studio import material
+
+        _jackets.extend(material(f"Book jacket {c}", c, 0.42, speckle=30, micro=200, coat=0.35) for c in JACKETS)
+    return _jackets
+
+
+def spine_uv(j, variant, t):
+    """(material, uv) of printed spine design `variant` (0-3) in jacket
+    colour j, cropped about its middle to a book t metres thick."""
+    pic = art.get("spines")
+    if not pic:
+        return None
+    mat, (u0, v0, u1, v1) = pic
+    cw = (u1 - u0) / SPINE_COLS
+    ch = (v1 - v0) / 2
+    col = 2 * j + variant % 2
+    row = variant // 2
+    uc = u0 + (col + 0.5) * cw
+    half = 0.5 * cw * min(0.92, t / SPINE_T)
+    top = v1 - row * ch
+    return mat, (uc - half, top - ch + 0.0015, uc + half, top - 0.0015)
+
+
+def book(t, bh, d, j, out=0.0, rng=None, bound=False):
+    """One book of jacket colour j standing at the origin's foot: spine t
+    wide at y = out facing -Y, bh tall, d deep, page edges on top.
+
+    bound=True models it like Night Shift's volumes: two boards a
+    little proud of a page block, and a rounded back that catches the
+    light. Use it for shelves the player stands at; leave it off for
+    rows seen from across the room (it costs about four times the
+    vertices)."""
+    rng = rng or _rng
+    m = jackets()[j]
+    pic = spine_uv(j, rng.randrange(4), t)
+    if bound and t > 0.017:
+        board = 0.0022
+        # Page block, set back from the boards' edges.
+        box(0, out + d / 2 + 0.002, bh / 2, t - 2 * board, d - 0.006, bh - 0.006, F.pages, 0)
+        for s in (-1, 1):
+            box(s * (t / 2 - board / 2), out + d / 2, bh / 2, board, d, bh, m, 0)
+        # The rounded back, a flattened half round proud of the boards.
+        bulge = min(0.006, t * 0.22)
+        with group((0, out + 0.004, bh / 2), scale=(1, bulge / (t / 2), 1)):
+            cyl(0, 0, 0, t / 2, bh - 0.002, m, n=12)
+        front = out + 0.004 - bulge - 0.0006
+    else:
+        box(0, out + d / 2, bh / 2, t - 0.0015, d, bh, m, 0)
+        box(0, out + d / 2 + 0.003, bh + 0.0006, t - 0.005, d - 0.008, 0.0012, F.pages, 0)
+        front = out - 0.0012
+    if pic:
+        plane((0, front, bh / 2), t - 0.0015, bh - 0.004, pic[0], pic[1])
+    else:
+        # A white call-number label near the foot.
+        box(0, front, 0.035, t * 0.8, 0.001, 0.03, F.label_white, 0)
+
+
+def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
+    """A shelf's worth of books standing spine-out across w, centred on
+    x = 0, spines at y = 0 facing -Y, on z = 0: mixed heights, thicknesses
+    and jackets, a few pushed back, and now and then one leaning on its
+    neighbour at the end of the row (as in The Last Lesson's rows).
+
+    stack: the chance (0-1) that the row ends in a short pile lying flat
+    instead, as librarians shelve oversize books (Night Shift's ledgers)."""
+    rng = rng or _rng
+    x = -w / 2 + rng.uniform(0.0, 0.02)
+    end = w / 2
+    pile = w > 0.45 and rng.random() < stack
+    if pile:
+        end -= 0.26
+    if lean is None:
+        lean = rng.random() < 0.45 and w > 0.3 and not pile
+    n = len(jackets())
+    while True:
+        t = rng.choice((0.016, 0.02, 0.024, 0.028, 0.032, 0.038, 0.045))
+        if x + t > end - (0.07 if lean else 0):
+            break
+        # Mostly hardcover YA height, some taller, the odd paperback.
+        bh = h * rng.choice((0.7, 0.78, 0.84, 0.88, 0.9, 0.93, 0.96, 1.0))
+        d = depth * rng.uniform(0.78, 1.0)
+        with group((x + t / 2, 0, 0)):
+            book(t, bh, d, rng.randrange(n), rng.uniform(0.0, 0.01), rng, bound)
+        x += t + rng.uniform(0.0, 0.0015)
+    if lean:
+        bh = h * 0.85
+        t = 0.026
+        with group((x + bh * sin(0.3) + 0.003, 0.004, 0), rot=(0, -0.3, 0)):
+            with group((t / 2, 0, 0)):
+                book(t, bh, depth * 0.9, rng.randrange(n), 0.0, rng, bound)
+    if pile:
+        flat(end + 0.13, rng.randint(2, 4), depth, rng)
+
+
+def flat(x, count, depth, rng=None):
+    """A short pile of big books lying flat, spines to -Y, centred on x."""
+    rng = rng or _rng
+    z = 0.0
+    for k in range(count):
+        bw = rng.uniform(0.2, 0.25)
+        th = rng.uniform(0.018, 0.035)
+        d = depth * rng.uniform(0.85, 1.0)
+        j = rng.randrange(len(jackets()))
+        with group((x + rng.uniform(-0.01, 0.01), d / 2, z), rot=(0, 0, rng.uniform(-0.05, 0.05))):
+            box(0, 0, th / 2, bw, d, th, jackets()[j], 0)
+            box(0.003, 0.002, th / 2, bw - 0.006, d - 0.004, th - 0.004, F.pages, 0)
+        z += th
+
+
+def bookend(x, h=0.16):
+    """A black steel L bookend standing at x, its upright facing -X."""
+    box(x, 0.09, 0.0008, 0.12, 0.13, 0.0016, F.black_plastic, 0)
+    box(x - 0.059, 0.09, h / 2, 0.0016, 0.13, h, F.black_plastic, 0)
+
+
+def shelf_label(w, z=0.0):
+    """A clear label holder clipped to a shelf's front edge, centred on
+    x = 0 at y = 0 facing -Y."""
+    box(0, -0.003, z, min(0.12, w * 0.5), 0.004, 0.03, F.label_white, 0.001)

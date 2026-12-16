@@ -10,7 +10,9 @@ frame."""
 
 from math import pi
 
-from studio import box, cyl, group, item, light, material, text, tube
+from studio import box, cyl, group, item, light, mark, material, text, tube
+
+from props.doors import frame, hang, pair
 
 from shared import (
     DOOR_A,
@@ -173,28 +175,6 @@ def storefront(x0, x1, z0, z1, mullions=(), depth=0.1, m=frame_grey, w=0.05):
         box((x0 + x1) / 2, depth / 2 - 0.01, z, x1 - x0, depth, w, m, 0.002)
 
 
-def door_leaf(w, h, m=door_oak, glass=False, lever=1):
-    """A door slab hinged at local x = 0, swinging into -Y, closed along +x.
-    Lever on the far edge at 1.02 m, on the room side (-Y)."""
-    if glass:
-        for x in (0.03, w - 0.03):
-            box(x, 0, h / 2, 0.06, 0.045, h, m, 0.003)
-        box(w / 2, 0, h - 0.05, w, 0.045, 0.1, m, 0.003)
-        box(w / 2, 0, 0.12, w, 0.045, 0.24, m, 0.003)
-        # Push bars on both faces.
-        for s in (-1, 1):
-            box(w / 2, s * 0.07, 1.0, w - 0.16, 0.035, 0.05, chrome, 0.01)
-            for x in (0.1, w - 0.1):
-                box(x, s * 0.045, 1.0, 0.03, 0.05, 0.06, chrome, 0.005)
-    else:
-        box(w / 2, 0, h / 2, w - 0.006, 0.045, h - 0.006, m, 0.003)
-        for s in (-1, 1):
-            cyl(w - 0.07, s * 0.04, 1.02, 0.025, 0.02, chrome, rot=(pi / 2, 0, 0))
-            box(w - 0.12, s * 0.06, 1.02, 0.12, 0.018, 0.018, chrome, 0.008)
-        # Kick plate.
-        box(w / 2, -0.024, 0.12, w - 0.04, 0.003, 0.22, alu, 0)
-
-
 def front():
     """The office fronts (turned frame: the wall along y = Y1 facing -Y,
     rooms behind it): Study Rooms A and B with their glass and doors, and
@@ -228,24 +208,20 @@ def front():
                 storefront(a, b, lo, hi, [a + (b - a) * k / n for k in range(1, n)])
                 box((a + b) / 2, WALL / 2, lo - 0.01, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
             else:
-                storefront(a - 0.05, b + 0.05, 0, hi + 0.05)
+                frame(a, b, hi)
     # Door A is locked; door B stands open; the staff offices are shut.
-    with item("door-a"), group((DOOR_A[1] - 0.02, Y1 + 0.03, 0), rot=(0, 0, pi)):
-        door_leaf(DOOR_A[1] - DOOR_A[0] - 0.05, OPEN_H - 0.02)
-    with item("door-b"), group((DOOR_B[0] + 0.02, Y1 + 0.03, 0), rot=(0, 0, -1.25)):
-        door_leaf(DOOR_B[1] - DOOR_B[0] - 0.05, OPEN_H - 0.02)
+    # The study rooms' doors open out over the main floor (their tables
+    # fill the rooms); assets/js/media/view.js swings door A to 1.3.
+    hang(*DOOR_A, OPEN_H, "door-a", hinge="right", y=Y1 + 0.03, swing=1.3, into=1)
+    hang(*DOOR_B, OPEN_H, "door-b", y=Y1 + 0.03, open_=-1.15, into=-1)
     for k, (d0, d1) in enumerate(office_doors):
         # The office you can walk into (the second) has its own door
-        # (office.py hangs its coat hooks); the game swings it open and shut.
+        # (office.py hangs its coat hooks); the game swings it open and
+        # shut, in against the south wall (view.js: 1.5).
         if k == 1:
-            # Hinged on its south jamb and filling the frame, so it shuts
-            # tight and swings in against the south wall.
-            with item("door-office"), group((d0 + 0.003, Y1 + 0.03, 0)):
-                door_leaf(d1 - d0 - 0.006, OPEN_H - 0.006)
+            hang(d0, d1, OPEN_H, "door-office", y=Y1 + 0.03, swing=1.5, into=1)
             continue
-        with item("office-doors"):
-            with group((d1 - 0.02, Y1 + 0.03, 0), rot=(0, 0, pi)):
-                door_leaf(d1 - d0 - 0.05, OPEN_H - 0.02)
+        hang(d0, d1, OPEN_H, f"office-door-{k}", hinge="right", y=Y1 + 0.03, into=-1)
     # Partitions between the rooms and the back wall.
     with item("building"):
         bounds = sorted([ROOM_A, ROOM_B, *OFFICES])
@@ -269,7 +245,7 @@ def outer():
         a, b = w0 - mid_x, w1 - mid_x
         e0, e1 = EXIT_DOOR[0] - mid_x, EXIT_DOOR[1] - mid_x
         wall(span_x, [(a, b, WEST_SILL, WEST_HEAD), (e0, e1, 0, OPEN_H + 0.04)], tile=True)
-        storefront(e0, e1, 0, OPEN_H + 0.04, depth=0.2, m=frame_grey, w=0.05)
+        frame(e0 + 0.05, e1 - 0.05, OPEN_H - 0.01, depth=0.2)
         storefront(a, b, WEST_SILL, WEST_HEAD, [a + 1.2, a + 1.8], depth=0.16, m=frame_grey, w=0.06)
         box((a + b) / 2, 0.06, WEST_SILL - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
         box((a + b) / 2, -0.06, WEST_HEAD + 0.08, b - a, 0.1, 0.1, frame_grey, 0.01)
@@ -314,9 +290,12 @@ def emergency_exit():
     ONLY / ALARM WILL SOUND sign and the alarm box above the bar, a lit
     exit sign over the frame."""
     x0, x1 = EXIT_DOOR
-    w = x1 - x0 - 0.1
+    w = x1 - x0 - 0.11
     h = OPEN_H - 0.02
-    with item("exit-door"), group((x0 + 0.05, PLAN_Y1 + 0.03, 0)):
+    with group((x0 + 0.055, PLAN_Y1 + 0.03, 0)):
+        # An exit opens outward, onto the way out.
+        mark("door", leaf="exit-door", opening=(-0.005, w + 0.005, OPEN_H - 0.01), swing=1.4, into=1)
+    with item("exit-door"), group((x0 + 0.055, PLAN_Y1 + 0.03, 0)):
         box(w / 2, 0, h / 2 + 0.01, w - 0.006, 0.045, h - 0.006, steel_door, 0.004)
         # Panic bar: a housing at the hinge end, the push pad across.
         box(w / 2 + 0.02, -0.05, 0.98, w - 0.16, 0.05, 0.075, alu, 0.012)
@@ -334,7 +313,7 @@ def emergency_exit():
         cyl(w - 0.3, -0.07, 1.18, 0.008, 0.006, alu, rot=(pi / 2, 0, 0), n=12)
         # Hinges and the closer on top.
         for z in (0.3, 1.1, 1.85):
-            cyl(-0.01, -0.02, z, 0.01, 0.1, alu, n=12)
+            cyl(0.0, -0.02, z, 0.01, 0.1, alu, n=12)
         box(0.3, -0.05, h - 0.08, 0.34, 0.06, 0.07, alu, 0.01)
         tube([(0.45, -0.08, h - 0.08), (0.62, -0.1, h - 0.02)], 0.008, alu)
     with item("exit-sign"), group(((x0 + x1) / 2, PLAN_Y1 - 0.08, OPEN_H + 0.3)):
@@ -375,7 +354,7 @@ def _room_sign(x, y, label, rz=0):
 
 
 SOUTH_DOORS = ((1.85, 2.75), (8.12, 8.95))  # Conference Room B, the office
-SE_DOOR = (12.1, 13.0)
+SE_DOOR = (12.25, 13.15)
 CONF_B_WIN = (3.2, 7.4)
 
 
@@ -396,22 +375,22 @@ def south():
         box(b1, (SOUTH_Y + PLAN_Y0) / 2, HEIGHT / 2, PART, PLAN_Y0 - SOUTH_Y, HEIGHT, paint, 0)
         box(o1 + PART / 2, (SOUTH_Y + PLAN_Y0) / 2, HEIGHT / 2, PART, PLAN_Y0 - SOUTH_Y, HEIGHT, paint, 0)
         for a, b in SOUTH_DOORS:
-            with group((0, PLAN_Y0, 0)):
-                with group((0, 0, 0), rot=(0, 0, pi)):
-                    storefront(-b - 0.05, -a + 0.05, 0, OPEN_H + 0.05)
+            with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
+                frame(-b, -a, OPEN_H)
         with group((0, sy, 0), rot=(0, 0, pi)):
-            storefront(-SE_DOOR[1] - 0.05, -SE_DOOR[0] + 0.05, 0, OPEN_H + 0.05)
+            frame(-SE_DOOR[1], -SE_DOOR[0], OPEN_H)
         a, b = CONF_B_WIN
         with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
             storefront(-b, -a, SILL_IN, OPEN_H, [-b + (b - a) * k / 4 for k in range(1, 4)])
             box(-(a + b) / 2, WALL / 2, SILL_IN - 0.01, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
         _room_sign(SOUTH_DOORS[0][1] + 0.3, PLAN_Y0 + 0.01, "CONFERENCE B", pi)
         _room_sign(SOUTH_DOORS[1][1] + 0.3, PLAN_Y0 + 0.01, "STAFF ONLY", pi)
-    for (a, b), name in zip(SOUTH_DOORS, ("office-doors", "staff-door")):
-        with item(name), group((a + 0.02, PLAN_Y0 + 0.03, 0)):
-            door_leaf(b - a - 0.05, OPEN_H - 0.02)
-    with item("office-doors"), group((SE_DOOR[0] + 0.02, sy + 0.03, 0)):
-            door_leaf(SE_DOOR[1] - SE_DOOR[0] - 0.05, OPEN_H - 0.02)
+    # Shut, each in its frame, hinged to swing into its room (south).
+    for (a, b), name in zip(SOUTH_DOORS, ("conf-b-door", "staff-door")):
+        with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
+            hang(-b, -a, OPEN_H, name, y=0.03, into=1)
+    with group((0, sy, 0), rot=(0, 0, pi)):
+        hang(-SE_DOOR[1], -SE_DOOR[0], OPEN_H, "office-door-se", y=0.03, into=1)
 
 
 def half_caf_walls():
@@ -433,13 +412,12 @@ def half_caf_walls():
         for y in (c - 3, c + 3):
             box(hx0 - 3.2, y, HEIGHT / 2, 6, 0.1, HEIGHT, paint, 0)
         with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
-            storefront(m0, m1, 0, OPEN_H + 0.3, [m0 + 0.95, m0 + 0.95 + 0.02], depth=0.14)
+            frame(m0, m1, OPEN_H + 0.3, depth=0.14)
     light((hx0 - 2.0, (m0 + m1) / 2, HEIGHT - 0.1), 30, "eef2ff", 0.6, (hx0 - 2.0, (m0 + m1) / 2, 0), 1.2)
-    # The pair hinge on their outer edges and meet in the middle.
-    with item("door-l"), group((hx0 - 0.07, m1 - 0.02, 0), rot=(0, 0, -pi / 2)):
-        door_leaf(0.92, OPEN_H + 0.26, frame_grey, glass=True)
-    with item("door-r"), group((hx0 - 0.07, m0 + 0.02, 0), rot=(0, 0, pi / 2)):
-        door_leaf(0.92, OPEN_H + 0.26, frame_grey, glass=True)
+    # The pair hinge on their outer edges, meet in the middle and open
+    # out into the corridor, the way out of the building.
+    with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
+        pair(m0, m1, OPEN_H + 0.3, ("door-r", "door-l"), y=0.06, swing=1.4, into=1, m=frame_grey)
     with item("exit-sign"), group((hx0 + 0.08, (m0 + m1) / 2, OPEN_H + 0.5), rot=(0, 0, pi / 2)):
         box(0, 0, 0, 0.34, 0.05, 0.17, black_plastic, 0.006)
         box(0, -0.026, 0, 0.3, 0.004, 0.13, exit_glow, 0)

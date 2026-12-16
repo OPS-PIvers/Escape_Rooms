@@ -1,0 +1,93 @@
+// Screenshots of a baked room from fixed camera poses, for visual review.
+//
+//   node server.js &
+//   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name]
+//
+// <room> is a key of tools/shots.json (media, archive, lesson, ...). Each
+// pose is { name, x, z, yaw, pitch[, crouch] } in the room's own Three
+// coordinates (yaw: positive turns right, i.e. atan2(dx, -dz)). The page is
+// told it runs on a hardware GPU so it renders at full quality and full
+// resolution even on a software-only test machine; everything but the 3D
+// canvas is hidden. Shots are 1366 x 768 at device scale 1 (a school
+// Chromebook's screen), saved as PNG.
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const args = process.argv.slice(2);
+const flag = (k, d) => {
+  const i = args.indexOf(k);
+  if (i < 0) return d;
+  const v = args[i + 1];
+  args.splice(i, 2);
+  return v;
+};
+const base = flag("--base", "http://127.0.0.1:8081/");
+const only = flag("--only", "");
+const [room, outdir = path.join("/tmp/shots", args[0] || "")] = args;
+const rooms = JSON.parse(fs.readFileSync(path.join(__dirname, "shots.json"), "utf8"));
+const spec = rooms[room];
+if (!spec) {
+  console.error("Unknown room. Pick one of: " + Object.keys(rooms).join(", "));
+  process.exit(2);
+}
+fs.mkdirSync(outdir, { recursive: true });
+
+(async () => {
+  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // Report a hardware renderer so the room keeps antialiasing and its full
+  // pixel budget. Only the name changes; drawing is still SwiftShader.
+  await page.addInitScript(() => {
+    for (const C of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      const get = C.prototype.getParameter;
+      C.prototype.getParameter = function (p) {
+        if (p === 0x9246) return "ANGLE (Shots, Review GPU, OpenGL)";
+        return get.call(this, p);
+      };
+    }
+  });
+  await page.goto(base + spec.page);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForFunction((hook) => window[hook]?.room, spec.hook, { timeout: 180000 });
+  await page.waitForSelector("#enter:enabled", { timeout: 180000 }).catch(() => {});
+  await page.click("#enter").catch(() => {});
+  await page.waitForTimeout(600);
+  for (const label of spec.dismiss || []) {
+    await page.evaluate((l) => {
+      const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === l && b.offsetParent);
+      b?.click();
+    }, label);
+    await page.waitForTimeout(300);
+  }
+  await page.evaluate(() => document.querySelector("dialog[open]")?.close());
+  await page.addStyleTag({
+    content: "body *{visibility:hidden!important} #room{visibility:visible!important}",
+  });
+  for (const pose of spec.poses) {
+    if (only && !only.split(",").includes(pose.name)) continue;
+    await page.evaluate(
+      ([hook, p]) => {
+        const r = window[hook].room;
+        r.teleport(p.x, p.z, p.yaw, p.pitch || 0, !!p.crouch);
+        r.mark?.();
+      },
+      [spec.hook, pose],
+    );
+    // Let the loop draw a few settled frames.
+    await page.waitForTimeout(pose.wait || 1500);
+    await page.evaluate(() => document.getElementById("room").getContext("webgl2")?.finish());
+    const file = path.join(outdir, room + "-" + pose.name + ".png");
+    await page.screenshot({ path: file });
+    console.log(file);
+  }
+  await browser.close();
+  if (errors.length) {
+    console.error(errors.join("\n"));
+    process.exit(1);
+  }
+})();
