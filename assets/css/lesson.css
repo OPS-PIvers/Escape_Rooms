@@ -211,19 +211,14 @@ dialog.wide {
   letter-spacing: 1px;
 }
 .snapshot .print {
-  margin: 0 auto 12px;
-  max-width: 300px;
-  aspect-ratio: 3 / 2;
-  display: grid;
-  place-items: end center;
-  padding: 10px;
-  background: linear-gradient(#a59e8d, #4f483d);
+  margin: 0 auto 20px;
+  max-width: 438px;
+  transform: rotate(-1deg);
   border: 10px solid #f6efdc;
+  border-bottom-width: 18px;
   box-shadow: 0 3px 10px #5c3b1a55;
-  color: #f6efdc;
-  font-size: 13px;
-  font-style: italic;
 }
+.snapshot .print img { display:block; width:100%; aspect-ratio:3/2; }
 
 /* The seating plan in the register. */
 .seats {

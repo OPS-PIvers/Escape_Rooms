@@ -296,6 +296,8 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   capsuleDown: false,
   capsuleOpen: false,
   frames: [],
+  shades: [false, false, false],
+  projection: null,
   printMatched: false,
   proved: false,
   delivery: null,

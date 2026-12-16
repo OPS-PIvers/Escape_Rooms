@@ -1090,6 +1090,26 @@ function keepsakeDesk(k, id, closeLid) {
   action("Leave it open", dismiss);
 }
 function interact(name, p, at) {
+  if (name.startsWith("shade-")) {
+    const i = Number(name.slice(6));
+    s.shades[i] = !s.shades[i];
+    if (i === 2) {
+      s.projection = s.shades[2] && s.seen.includes("developed") ? (s.items.includes("photo") ? 4 : 0) : null;
+      if (s.shades[2]) toast(s.projection === null ? "The back shade doubles as a screen. The viewer is on the piano." : "Select the image to change slides. Pull the ring to raise the shade.");
+    }
+    sound("shade");
+    save();
+    return;
+  }
+  if (name === "projection" && s.projection !== null) {
+    const total = s.items.includes("photo") ? 5 : 4;
+    s.projection = (s.projection + 1) % total;
+    sound("project");
+    save();
+    const captions = ["A silver cup.", "The open satchel.", "Two handles.", "A ring in the dust.", "Friends whatever happens.  ·  R. L. and W. P."];
+    toast((s.projection + 1) + " of " + total + "   ·   " + captions[s.projection]);
+    return;
+  }
   if (name.startsWith("painting-")) return pictureDialog(Number(name.slice(9)), s, { show, action, sound, save, dismiss });
   if (name.startsWith("lid-") || name.startsWith("desk-")) return desk(Number(name.split("-")[1]));
   if (name.startsWith("radiator-")) {
@@ -1733,7 +1753,7 @@ function begin(state) {
   s = state;
   c = makeCase(s.seed);
   if (s.trophyLeft) s.lids = s.lids.filter(k => k !== c.deskOf(1));
-  photos = investigation(s, c, { show, action, dismiss, save, sound, learn, article });
+  photos = investigation(s, c, { show, action, dismiss, save, sound, learn, article, toast });
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
   // A lesson sets its own length; otherwise the night is as long as the menu says.

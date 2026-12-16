@@ -22,7 +22,7 @@ const image = (i) =>
   '"></span>';
 const stamp = (n) => String.fromCharCode(65 + n);
 
-export function investigation(s, c, { show, action, dismiss, save, sound, learn, article }) {
+export function investigation(s, c, { show, action, dismiss, save, sound, learn, article, toast }) {
   const f = plateCase(c);
   const seen = (key) => s.seen.includes(key);
   const add = (html) => article.insertAdjacentHTML("beforeend", html);
@@ -149,6 +149,16 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
         article.querySelector(".lead").textContent = "Search " + f.witness.place + ".";
       });
     action(s.proved ? "Review the clipping" : "Inspect the clipping", clipping);
+    action(s.projection === null ? "Project on the back shade" : "Switch off the projector", () => {
+      if (s.projection === null) {
+        s.shades[2] = true;
+        s.projection = s.items.includes("photo") ? 4 : 0;
+      } else s.projection = null;
+      save();
+      sound("project");
+      dismiss();
+      if (s.projection !== null) toast("Look at the window opposite the piano. Select the image to change slides.");
+    });
     action("Back to the room", dismiss);
   }
   function clipping() {

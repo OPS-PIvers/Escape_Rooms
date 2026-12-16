@@ -172,7 +172,7 @@ export function documents(c, s) {
     ],
     photo: [
       "A photograph behind the clock",
-      '<div class="snapshot"><div class="print"><span>Two children on the school steps, each holding a county ribbon and grinning at the camera.</span></div><p class="pencil">On the back: “R. L. and W. P., Pine Hollow’s best spellers, spring 1947. Friends whatever happens.” And newer, in pencil: “Time kept this for me. E.A.”</p></div>',
+      '<div class="snapshot"><div class="print"><img src="assets/lesson/friends.webp" alt="Ruth points to Walter’s ribbon. The two of them are laughing on the school steps."></div><p>A transparency is tucked behind the print. It will fit the slide viewer on the piano.</p><p class="pencil">On the back: “R. L. and W. P., Pine Hollow’s best spellers, spring 1947. Friends whatever happens.” And newer, in pencil: “Time kept this for me. E.A.”</p></div>',
       "paper",
       "A secret",
     ],

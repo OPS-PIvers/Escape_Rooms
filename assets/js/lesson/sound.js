@@ -172,6 +172,16 @@ export function sound(kind, value) {
   if (!context) return;
   if (context.state === "suspended" && !paused) context.resume().catch(() => {});
   switch (kind) {
+    case "project":
+      burst(0, 620, .135, .16);
+      tone(.105, 975, .067, .075, .7);
+      burst(.12, 1200, .078, .09);
+      break;
+    case "shade":
+      burst(0, 560, .53, .11);
+      burst(.11, 2900, .61, .024);
+      tone(.44, 180, .12, .038, .65);
+      break;
     case "snow":
       burst(0, 540, .13, .18, "lowpass", .65);
       burst(.024, 2200 + Math.random() * 550, .095, .042);

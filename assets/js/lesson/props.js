@@ -227,34 +227,16 @@ export function props(scene, parts, pivots, c0, lighting) {
   pivots.clock.attach(hourHand);
   pivots.clock.attach(minuteHand);
   // A photograph in the hollow behind the clock.
-  const photo = named(
-    new T.Mesh(
-      new T.PlaneGeometry(0.16, 0.11),
-      new T.MeshStandardMaterial({
-        map: canvasMap(160, 110, (ctx, w, h) => {
-          ctx.fillStyle = "#f2ead6";
-          ctx.fillRect(0, 0, w, h);
-          const g = ctx.createLinearGradient(0, 0, 0, h);
-          g.addColorStop(0, "#9a9384");
-          g.addColorStop(1, "#4c463c");
-          ctx.fillStyle = g;
-          ctx.fillRect(8, 8, w - 16, h - 22);
-          ctx.fillStyle = "#2b2620";
-          for (const x of [58, 98]) {
-            ctx.beginPath();
-            ctx.arc(x, 40, 9, 0, 7);
-            ctx.fill();
-            ctx.fillRect(x - 11, 50, 22, 32);
-          }
-          ctx.fillStyle = "#3a5ea8";
-          ctx.fillRect(52, 58, 6, 10);
-          ctx.fillRect(98, 58, 6, 10);
-        }),
-        roughness: 0.6,
-      }),
-    ),
-    "photo-secret",
-  );
+  const portrait = new T.TextureLoader().load(asset("assets/lesson/friends.webp"));
+  portrait.colorSpace = T.SRGBColorSpace;
+  portrait.anisotropy = 4;
+  const photo = named(new T.Mesh(
+    new T.PlaneGeometry(.16, .112), standard(0xeee6d2, 0, .73)
+  ), "photo-secret");
+  const print = named(new T.Mesh(new T.PlaneGeometry(.148, .0987),
+    new T.MeshBasicMaterial({map:portrait,color:0xc9b396})), "photo-secret");
+  print.position.set(0,.002,.0008);
+  photo.add(print);
   photo.position.set(0, 3.08, -3.58);
   group.add(photo);
   const hole = new T.Mesh(new T.PlaneGeometry(0.3, 0.26), standard("#2a241c", 0, 1));
@@ -602,5 +584,5 @@ export function props(scene, parts, pivots, c0, lighting) {
   function ghostLight(on) {
     ghostMat.opacity = on;
   }
-  return { trophy, update, fillDesks, fillLibrary, placeBooks, fillPartTwo, ghostLight, board };
+  return { trophy, portrait, update, fillDesks, fillLibrary, placeBooks, fillPartTwo, ghostLight, board };
 }

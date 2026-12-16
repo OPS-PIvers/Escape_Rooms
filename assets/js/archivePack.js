@@ -34,7 +34,7 @@ export const roomAssets = [
 // pictures its documents show. Only the wood grain is shared.
 export const lessonAssets = [
   ["assets/lesson/room.bin", "application/octet-stream"],
-  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell", "maple", "morning", "spruce", "panes"].map((name) => [
+  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell", "maple", "morning", "spruce", "panes", "friends"].map((name) => [
     "assets/lesson/" + name + ".webp",
     "image/webp",
   ]),

@@ -1,3 +1,4 @@
+import { shades } from "./shades.js";
 import { schoolyard, yardStart, walkYard } from "./yard.js";
 import { atmosphere } from "./atmosphere.js";
 import { inspection } from "./inspect.js";
@@ -185,7 +186,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     customMaterials: Array.from({length:16}, (_,i) => "lid-"+i),
     lighting: schoolLight,
     surface: schoolSurface,
-    uniforms: { morning: { value: 0 }, headlights: { value: 0 } },
+    uniforms: { morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() } },
     onProgress: progress,
   });
   const { parts, uniforms } = model;
@@ -203,6 +204,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   camera.add(beam, beam.target);
   let caseOf = () => null;
   const live = props(scene, parts, pivots, () => caseOf(), uniforms);
+  const lowerShades = shades(scene, uniforms, live.portrait);
   const flag = flagProps(scene, camera);
   const viewer = slideViewer(scene);
   schoolwork(scene, pivots);
@@ -299,6 +301,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     live.placeBooks(c, s.shelved);
     live.fillPartTwo(c);
     animate(state, 4);
+    lowerShades(state, 4);
     W.clampToWorld(player, pose);
     W.settle(player, 0);
     eye = eyeTarget();
@@ -353,7 +356,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const hit = ray.intersectObjects(objects, false)[0];
     if (small) model.preview(true);
     if (!hit) return;
-    const far = { window: 3.2, clock: 2.6, hatch: 3.3, tackle: 2.6 }[hit.object.name] || 2.02;
+    const far = hit.object.name.startsWith("shade-") ? 3.2 : { projection: 3.2, window: 3.2, clock: 2.6, hatch: 3.3, tackle: 2.6 }[hit.object.name] || 2.02;
     return { hit, reachable: hit.distance <= far };
   }
   function examine(x, y) {
@@ -751,7 +754,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     // Let a lid finish moving under the document. Walking and the clock
     // remain paused. Render the final rest frame before going idle.
-    const anim = !outside && animate(s, dt);
+    const shadesMoving = !outside && lowerShades(s, reduce.matches ? 1 : dt);
+    const anim = (!outside && animate(s, dt)) || shadesMoving;
     if (!active() && !anim && !dirty) return;
     const walking = updateMovement() || lookInput.dragging();
     // What Space would climb, checked a few times a second.

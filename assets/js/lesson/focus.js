@@ -5,6 +5,7 @@ import { deskLabel } from "./case.js";
 const labels = {
   trophy: "Turn the cup over",
   viewer: "Use slide viewer",
+  projection: "Advance the slide",
   papers: "Read Miss Avery’s letter",
   "roll-book": "Read register",
   bell: "Ring hand bell",
@@ -50,6 +51,7 @@ export function verb(name, s) {
     const k = Number(name.split("-")[1]);
     return (s.lids.includes(k) ? "Search desk " : "Lift lid ") + deskLabel(k);
   }
+  if (name.startsWith("shade-")) return s.shades[Number(name.slice(6))] ? "Raise the shade" : "Draw the shade";
   if (name.startsWith("painting-")) return "Study drawing";
   if (name.startsWith("drawer-")) return "Check index drawer";
   if (name.startsWith("radiator-")) return s.items.includes("lemon") && !s.inked ? "Warm blank sheet" : "Inspect radiator";

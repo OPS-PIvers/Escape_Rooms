@@ -3,6 +3,12 @@
 export const schoolLight = `
 uniform float morning;
 uniform float headlights;
+uniform vec3 blinds;
+// Distances below the head of the sash for the three cloth shades.
+float shadeLight(vec2 hit,float softness) {
+  float len=hit.x < -1.15 ? blinds.x : (hit.x > 1.15 ? blinds.z : blinds.y);
+  return 1.-.92*smoothstep(3.06-len-softness,3.06-len+softness,hit.y);
+}
 vec3 roomLights(vec3 v, vec3 n, vec3 r, float rough, float shine, vec3 light) {
   // The schoolroom probe shouldn't put windows on cellar pipework.
   if (at.y < -.05 || at.x < -4.01 || at.y > 3.61) {
@@ -21,12 +27,13 @@ vec3 roomLights(vec3 v, vec3 n, vec3 r, float rough, float shine, vec3 light) {
   result += vec3(1.,.75,.45)*(3.6*spec(v,n,nearest,shine)+1.4*lamp*spec(v,n,vec3(.68,1.29,-2.67),shine));
   if(r.x>.001) {
     vec2 q=at.zy+r.zy*((4.-at.x)/r.x);
+    float clearGlass=shadeLight(q,.058+rough*.17);
     q-=vec2(clamp(floor(q.x/2.3+.5),-1.,1.)*2.3,1.98);
     float dist=max(abs(q.x)-.56,abs(q.y)-.98);
     float blur=.02+rough*.47;
     float panes=1.-smoothstep(-blur,blur,dist);
     panes*=.55+.45*smoothstep(0.,blur,abs(q.y));
-    result+=mix(vec3(.38,.59,.98),vec3(1.4,.98,.72),morning)*panes*(1.4-rough);
+    result+=mix(vec3(.38,.59,.98),vec3(1.4,.98,.72),morning)*panes*clearGlass*(1.4-rough);
   }
   return result;
 }
@@ -50,6 +57,7 @@ export const schoolSurface = `
     c*=mix(grade,vec3(1.08,.98,.89),task);
     float travel = max(0.,4.-at.x);
     vec2 p = at.zy + travel*vec2(-.41,.31);
+    float clearGlass=shadeLight(p,.066+.08*travel);
     p-=vec2(clamp(floor(p.x/2.3+.5),-1.,1.)*2.3,1.975);
     float penumbra=.035+.055*travel;
     float shape=max(abs(p.x)-.58,abs(p.y)-1.);
@@ -57,7 +65,9 @@ export const schoolSurface = `
     shaft*=.48+.52*smoothstep(.015,.035+penumbra,min(abs(p.y),abs(p.x)));
     float face = max(0.,dot(n,normalize(vec3(1.,.31,-.41))));
     vec3 sky = mix(vec3(.12,.21,.45),vec3(1.35,.85,.49),morning);
-    c+=albedo*sky*east*(.09+face*shaft)*(.38+.62*min(1.,light.g*3.));
+    float drawn=dot(blinds,vec3(.16));
+    c*=1.-.14*drawn*east;
+    c+=albedo*sky*east*(.09+face*shaft*clearGlass)*(.38+.62*min(1.,light.g*3.));
     if (headlights>0.) {
       float spot=length((at.zy-vec2(headlights*10.-5.,2.+travel*.25))*vec2(.55,1.1));
       c+=albedo*vec3(1.,.77,.46)*(1.-smoothstep(.2,1.45,spot))*.85;
