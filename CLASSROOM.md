@@ -14,3 +14,5 @@ The demolition foreman was barred from borrowing books as a boy. A set of photog
 ## Recovery
 
 First checkpoint contains the contact sheet and pack registration. Next implement the investigation, room prop and route migration. Run node server.js, node verify_lesson_logic.mjs, node verify_lesson.cjs and node verify_lesson_builder.cjs from the repository root. Each new checkpoint updates this note.
+
+The investigation now works in the room. The receipt varies between the teacher’s drawer, piano bench and cellar record. Returning the real trophy and keeping or destroying the scorecard modify the epilogue. The private, press and joint endings bring the total to nine. Run `CHROMIUM_PATH=/usr/bin/chromium node verify_classroom.cjs` to check all three. Logic and browser paths passed. Next address the shader, glass, desk details, clock, movement feedback and offline builder.

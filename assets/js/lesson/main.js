@@ -1,4 +1,6 @@
 // The Last Lesson: game state, puzzles and the page around the room.
+import { investigation } from "./darkroom.js";
+import { correctionText, plateEnding } from "./plates.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, strandsFor, DROP, HOLD } from "./case.js";
@@ -18,6 +20,7 @@ let room,
   docs,
   timer,
   basicsTimer,
+  photos,
   finish = false;
 // A teacher's lesson file pins question cards to the locks. Without one the
 // game is the story alone.
@@ -619,6 +622,7 @@ function piano() {
     }
   };
   learn("piano");
+  action("Look through the slide viewer", photos.viewer);
   action("Close the lid", dismiss);
 }
 
@@ -632,6 +636,7 @@ function hum() {
 function bench() {
   screen("olsen", () => {
     read("olsen");
+    photos.slip("bench");
     action("Play it on the piano", hum);
   });
 }
@@ -769,11 +774,11 @@ function openBox(i) {
 
 function boiler() {
   look("boiler", () => {
-    if (s.items.includes("scorecard")) action("Burn the scorecard", burn);
+    if (s.items.includes("scorecard") && s.delivery !== "signed") action("Burn the scorecard", burn);
   });
 }
 function burn() {
-  show("Burn it?", "<p>Nobody would ever know what Ruth did. Walter would never know either.</p>", "paper look", "The boiler room");
+  show("Burn it?", "<p>This destroys the original scorecard for good. Ruth’s diary survives, but you will lose the chance to send a joint account.</p>", "paper look", "The boiler room");
   action("Burn it", () => {
     drop("scorecard");
     s.burned = true;
@@ -797,6 +802,7 @@ function gramophone() {
     "The boiler room",
   );
   pin("look:gramophone");
+  photos.slip("record");
   action("Done", dismiss);
 }
 
@@ -914,7 +920,9 @@ function capsule() {
     save();
   }
   read("capsule");
-  if (s.items.includes("scorecard") && !s.sealed)
+  article.insertAdjacentHTML("beforeend", "<p>Camera club · " + photos.next() + "</p>");
+  if (s.proved) action(s.delivery ? "Change the address" : "Address the correction", () => photos.address(capsule));
+  if (s.items.includes("scorecard") && !s.sealed && s.delivery !== "signed")
     action("Seal the scorecard inside", () => {
       drop("scorecard");
       s.sealed = true;
@@ -927,6 +935,7 @@ function capsule() {
     show(
       "Wait for first light?",
       "<p>Once you settle down to wait, the night is over. Anything you haven’t done stays undone.</p>" +
+        (plateEnding(s) ? "<p>Correction · " + ({ signed: "Joint account", press: "Gazette", private: "Walter only" })[s.delivery] + "</p>" : "") +
         (s.items.includes("trophy") ? "<p>You still have the trophy.</p>" : "") +
         (s.items.includes("scorecard") ? "<p>You still have the scorecard.</p>" : ""),
       "paper look",
@@ -1034,6 +1043,7 @@ function keepsakeDesk(k, id, closeLid) {
   learn("desk-" + k);
   show(...keepsake(id, k, hollow));
   pin("desk-" + k);
+  photos.desk(k);
   if (k === c.deskOf(1)) {
     if (s.trophyLeft) article.insertAdjacentHTML("beforeend", "<p>The county trophy stands on the lid, where Walter will see it.</p>");
     else if (s.items.includes("trophy"))
@@ -1152,6 +1162,7 @@ function interact(name, p, at) {
         "The teacher’s desk",
       );
       pin("look:drawer");
+      photos.slip("teacher-drawer");
       return action("Close the drawer", () => {
         s.drawerOpen = false;
         sound("slam");
@@ -1182,6 +1193,8 @@ function interact(name, p, at) {
         return;
       }
       return look("pole");
+    case "viewer":
+      return photos.viewer();
     case "piano":
       return piano();
     case "clock":
@@ -1370,6 +1383,8 @@ function journal() {
     "journal notes",
     "Thursday &nbsp;•&nbsp; 14 February 1957",
   );
+  article.insertAdjacentHTML("beforeend", '<p class="aside">Camera club · ' + photos.next() + '</p>');
+  if (s.seen.includes("developed")) action("The missing frames", photos.file).className = "entry";
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
@@ -1596,9 +1611,9 @@ function finale(kind) {
   const [city, country] = c.place;
   const arrive =
     "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. A lorry from the Hollow County Wrecking Company pulls up after them, and its foreman climbs down: a tall man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
-  const text = {
+  const text = correctionText(kind, s, c) || {
     friends:
-      "<p>Before anyone can answer, he sees the silver cup standing on his old desk. He picks it up and turns it over in his hands for a long time.</p><p>You give him the scorecard, and Miss Avery gives him the photograph from behind the clock: <i>Friends whatever happens.</i></p><p>Walter laughs, and his eyes are wet. “She always mixed that word up. I knew it the minute she said it. I’d have told the judge, but she looked so happy.” He tucks the photo inside his coat. “" +
+      "<p>Before anyone can answer, he sees the silver cup standing on his old desk. He picks it up and turns it over in his hands for a long time.</p><p>" + (s.sealed ? "You tell him the scorecard is sealed inside for June" : "You give him the scorecard") + ", and hand him the photograph from behind the clock: <i>Friends whatever happens.</i></p><p>Walter laughs, and his eyes are wet. “She always mixed that word up. I knew it the minute she said it. I’d have told the judge, but she looked so happy.” He tucks the photo inside his coat. “" +
       esc(city) +
       ", you said? Then I’ve got a letter to write.”</p><p>The wreckers wait an extra hour that morning, while their foreman carries a time capsule out to a sleigh as carefully as if it were made of glass.</p>",
     truth:
@@ -1643,6 +1658,7 @@ function begin(state) {
   toast("");
   s = state;
   c = makeCase(s.seed);
+  photos = investigation(s, c, { show, action, dismiss, save, sound, learn, article });
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
   // A lesson sets its own length; otherwise the night is as long as the menu says.
@@ -1663,7 +1679,7 @@ function begin(state) {
     learn("intro");
     show(
       "The last lesson",
-      "<p>The farewell supper is over and everyone has gone home. You offered to stay and help Miss Avery look for a time capsule nobody has seen for ten years, while she went to fetch Mr Olsen and his sleigh.</p><p>Then the snow came down so hard the road closed, and the drift packed the door shut. Nobody can reach you before first light, and at dawn, Pine Hollow School comes down.</p><p>Miss Avery has left you a letter on her desk.</p>",
+      "<p>The farewell supper is over and everyone has gone home. You offered to stay and help Miss Avery look for a time capsule nobody has seen for ten years, while she went to fetch Mr Olsen and his sleigh.</p><p>Then the snow came down so hard the road closed, and the drift packed the door shut. Nobody can reach you before first light, and at dawn, Pine Hollow School comes down.</p><p>A letter waits on Miss Avery’s desk. On the piano a little square of light shines through a slide. Someone has written on the mount: “They got it wrong.”</p>",
       "paper look",
       "5:00 pm &nbsp;•&nbsp; Thursday 14 February 1957",
     );

@@ -213,3 +213,32 @@ for (let i = 0; i < 120; i++) {
 assert.strictEqual(W.posture(chimney), "crawl");
 assert.ok(Math.abs(chimney.z - (-2.7 + 0.19)) < 0.02, "crawled up to the chimney");
 console.log("movement: walk, bookcase, crawl, climb, ladders, boiler room and attic all pass");
+
+// The club log must be reachable through the ordinary keepsake path,
+// never hidden under Ruth's postcard or the lemon sheet.
+const { plateCase, canSign, correctionText } = await import("./assets/js/lesson/plates.js");
+const routes = new Set();
+for (let seed = 0; seed < 3000; seed++) {
+  const c = makeCase(seed);
+  const f = plateCase(c);
+  assert.deepEqual(f, plateCase(makeCase(seed)));
+  assert(!["postcard", "lemon"].includes(c.contents[f.desk]));
+  assert.notEqual(c.seats[f.desk], 1);
+  assert.match(f.marks, /^[A-D][1-4]1[0-3]$/);
+  assert.deepEqual(f.order.slice().sort(), [0, 1, 2, 3]);
+  assert.notDeepEqual(f.order, [0, 1, 2, 3]);
+  routes.add(f.witness.key);
+  const solved = night({ capsuleOpen: true, proved: true, seen: ["diary", "record"], items: ["scorecard"] });
+  for (const delivery of ["press", "private", "signed"]) {
+    const s = { ...solved, delivery };
+    assert.equal(endingOf(s), delivery);
+    assert(correctionText(delivery, s, c).includes(f.name));
+    assert.equal(endingOf({ ...s, proved: false }), "truth");
+    assert.equal(endingOf({ ...s, capsuleOpen: false }), "truth");
+  }
+  assert(!canSign({ ...solved, burned: true }));
+  assert(!canSign({ ...solved, sealed: true }));
+  assert(!canSign({ ...solved, seen: ["diary"] }));
+}
+assert.equal(routes.size, 3);
+console.log("Camera club: 3000 reproducible sets, all three witnesses and corrections");

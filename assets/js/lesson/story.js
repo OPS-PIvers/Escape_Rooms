@@ -1,3 +1,4 @@
+import { plateEnding } from "./plates.js";
 // The Last Lesson: everything the player reads.
 //
 // Each document is [title, html, style, eyebrow]. They take the seeded case
@@ -96,7 +97,7 @@ export function documents(c, s) {
   const docs = {
     letter: [
       "A letter on the teacher’s desk",
-      '<div class="letter"><p>My dear,</p><p>Thank you for staying. Ten years ago, my class of 1947 hid a time capsule somewhere in this building. They were to open it together this June. At dawn the wreckers come, and the capsule will go with the walls unless somebody finds it tonight.</p><p>The class kept the hiding place secret, even from me. But one of them chose it, and she left a trail. I have spent ten years of evenings in this room, and I believe I know where that trail begins.</p><p>My knees no longer climb ladders. Yours do. So while I fetch Mr Olsen and his sleigh, I have written it out for you the only way I know how: as a lesson. Take it in order. The board will start you off, and my register is here on the desk.</p><p>Two of my pupils from that year have carried something heavy for ten years. I believe this old building can set it down for them, if you let it tell you how.</p><p>We will be back within the hour. Keep warm by the radiators.</p><p class="sign">E. Avery</p><p class="ps">P.S. My flashlight is in my coat by the door. The library is dark.</p></div>',
+      '<div class="letter"><p>My dear,</p><p>Thank you for staying. Ten years ago, my class of 1947 hid a time capsule somewhere in this building. They were to open it together this June. At dawn the wreckers come, and the capsule will go with the walls unless somebody finds it tonight.</p><p>The class kept the hiding place secret, even from me. But one of them chose it, and she left a trail. I have spent ten years of evenings in this room, and I believe I know where that trail begins.</p><p>My knees no longer climb ladders. Yours do. So while I fetch Mr Olsen and his sleigh, I have written it out for you the only way I know how: as a lesson. Take it in order. The board will start you off, and my register is here on the desk.</p><p>Two of my pupils from that year have carried something heavy for ten years. I believe this old building can set it down for them, if you let it tell you how.</p><p>We will be back within the hour. Keep warm by the radiators.</p><p class="sign">E. Avery</p><p class="ps">P.S. My flashlight is in my coat by the door. The library is dark. P.P.S. The slide viewer on the piano still works. If you find the newspaper clipping, look at the date.</p></div>',
       "paper",
       "Thursday &nbsp;•&nbsp; 14 February 1957",
     ],
@@ -443,9 +444,14 @@ export const endings = [
   ["ashes", "Ashes"],
   ["dark", "Down in the Dark"],
   ["dawn", "First Light"],
+  ["private", "The First Reader"],
+  ["press", "Page One"],
+  ["signed", "In Their Own Voices"],
 ];
 export function endingOf(s) {
   if (!s.bricksOut) return "dawn";
+  const correction = plateEnding(s);
+  if (correction) return correction;
   if (s.trophyLeft && !s.burned && s.items.includes("photo") && (s.sealed || s.items.includes("scorecard"))) return "friends";
   if (s.burned) return "ashes";
   if (s.sealed) return "sealed";

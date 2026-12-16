@@ -1,3 +1,4 @@
+import { slideViewer } from "./viewer.js";
 // The Last Lesson in 3D: drawing, looking, walking, climbing and crawling.
 // Adapted from Night Shift's archiveView.js: same software-GPU detection,
 // Smooth/Sharp step-down, drag and pointer-lock looking, and touch pad.
@@ -190,6 +191,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   let caseOf = () => null;
   const live = props(scene, parts, pivots, () => caseOf());
   const flag = flagProps(scene, camera);
+  const viewer = slideViewer(scene);
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -682,6 +684,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     live.update(s, pose, reduce.matches ? 0 : now * 0.001, minutes());
     flag.update(s);
+    viewer(s);
     renderer.render(scene, camera);
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
