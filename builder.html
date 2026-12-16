@@ -286,7 +286,7 @@
                 cards: "Miss Avery's question cards",
                 end: 'before the players can wait for dawn',
                 pack: 'packLesson',
-                file: 'The Last Lesson file holds the whole 3D school, so it is about 14 MB and takes a few seconds to build.',
+                file: 'The Last Lesson file includes the whole 3D school and the snowy yard. Allow a few seconds for the 15 MB download.',
             },
             'media.html': {
                 name: 'The Ghost Print Job',
@@ -309,7 +309,8 @@
         };
         const baked = bakedRooms[targetRoomFile];
         const isArchive = !!baked;
-        const roomName = isArchive ? baked.name : targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
+        const roomName = isArchive ? baked.name : targetRoomFile === 'classic_classroom.html' ? 'Classic classroom' :
+            targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
         document.querySelector('h1').textContent = `Mission Builder: ${roomName}`;
         document.title = `Builder - ${roomName}`;
 
