@@ -1,6 +1,6 @@
 """Check a baked room's layout the way a person walking it would.
 
-    /tmp/night-shift-tools/bin/python art/kit/layout_check.py --room art/media_center [--map /tmp/plan.png]
+    /opt/escape-tools/bin/python art/kit/layout_check.py --room art/media_center [--map /tmp/plan.png]
 
 Builds the room's stage and runs every check below. Each failure is one
 line starting with FAIL; the exit status is 1 if there are any.
@@ -26,6 +26,14 @@ walk      The main walkways are narrower than CLEAR (0.9 m): every walk
           least that wide; a doorway (DOOR_CLEAR, 0.8 m, or wider) joins the
           walkways on its two sides. Each seat must also be reachable
           through a gap of SEAT_GAP (0.45 m) from that network.
+link      (rooms with levels) A stair, ladder or hatch between two levels
+          doesn't work: the climb must reach the lower floor and come within
+          a step (26 cm) of the upper one; a hatch must be at least 55 cm
+          each way (a gap onto a loft edge 55 cm wide); nothing but the
+          climb and the parts that swing away may sit in the opening, from
+          half a metre under its rim to head height above it; its foot and
+          head must be on their levels' walkways, within 1.5 m of the
+          opening. Every level people walk must join the main floor.
 
 A room configures the checks with LAYOUT in its stage.py:
 
@@ -37,19 +45,53 @@ A room configures the checks with LAYOUT in its stage.py:
         audiences=[("display", x0, y0, x1, y1)],  # seats here face that screen
         ceiling=2.9,
         bounds=(x0, y0, x1, y1),       # area of the walkway map
-        # Optional for split-level rooms. Other props stay on the main floor.
-        levels={"basement": dict(floor=-2.6, ceiling=-0.3, pieces={"boiler"},
-                                 bounds=(x0, y0, x1, y1), walk=[...])},
-        # A stair or fixture through an opening has two physical limits.
-        spans={"ladder": (-2.6, 0.2)},
-        # A low step is a walking surface. Retractable pieces can be
-        # stowed for the walkway test. Both still get overlap checks.
-        surfaces={"dais": 0.2}, stowed={"folding-ladder"},
+        surfaces={"dais": 0.2},        # low steps people walk on
+        stowed={"folding-ladder"},     # baked out, folded away while walking
     )
+
+Rooms on more than one level (a cellar, a loft, an attic, a mezzanine)
+add `levels` and the `links` between them. The main floor is level "main"
+at height 0. See art/last_lesson/stage.py.
+
+        levels={
+            "cellar": dict(floor=-2.6, ceiling=-0.3, bounds=(x0, y0, x1, y1),
+                           walk=[("boiler", x, y), ...]),
+            # Where a person can't stand upright, say how they move:
+            # stand (1.9 m clear), stoop (1.6), crouch (1.1, 0.8 m wide)
+            # or crawl (0.6 m, 0.6 m wide, across open joists). A walk
+            # point can take its own: ("bricks", x, y, "crawl").
+            "attic": dict(floor=3.86, ceiling=5.86, posture="crouch", walk=[...]),
+            # A level nobody walks (a sealed void) says so.
+            "void": dict(floor=..., reachable=False),
+        },
+        links={
+            "attic ladder": dict(piece="attic-ladder", lower="main", upper="attic",
+                                 opening=(x0, y0, x1, y1),  # the hole in the upper floor
+                                 foot=(x, y), head=(x, y),  # where you get on and off
+                                 top=3.86,                  # step-off height (default: upper floor)
+                                 kind="hatch",              # or "edge": onto a loft's open side
+                                 moving={"hatch"}),         # parts that swing out of the way
+        },
+        spans={"pipes": (-2.6, -0.06)},  # pieces that pass between levels
+    )
+
+Every piece is checked against the floor and ceiling of the level it stands
+on: the highest level whose bounds hold its centre and whose height range
+holds the whole piece. A piece that fits no level is checked against the
+one it stands nearest, so a sunken or poking prop still fails. A level's
+`pieces` set overrides the choice. A link's piece spans its two floors plus
+1.2 m of handrail. Overlaps are always tested in world space across levels.
+
+With levels, each level gets its own walkway plan: obstacles are cut to the
+level's head height, so a pitched roof blocks only where it is low, and
+only floor with footing is walkable. A gap in the boards wider than 20 cm
+(45 cm when crawling) is a hole: a stairwell, a hatch, bare joists.
 
 --map writes a top-down picture: obstacles dark, the walkable band (where a
 0.9 m wide person-shaped disc fits) pale green, failures in red, seats as
-blue ticks pointing the way they face. Look at it.
+blue ticks pointing the way they face. Each other level gets its own
+picture (plan-attic.png) with holes pale blue, openings in orange and walk
+points that need a lower posture in brown. Look at them.
 """
 
 import argparse
@@ -68,6 +110,7 @@ REACH = 0.9
 CLEAR = 0.9
 SEAT_GAP = 0.45
 DOOR_CLEAR = 0.8
+STEP = 0.26  # a rise people step up without climbing (walk.js STEP)
 CELL = 0.05
 fails = []
 
@@ -103,11 +146,13 @@ def objects(skip):
         m = np.array(o.matrix_world)
         world = co @ m[:3, :3].T + m[:3, 3]
         trees[o.name] = BVHTree.FromPolygons([Vector(v) for v in world], polys) if polys else None
+        faces[o.name] = polys
         out.append((o["piece"], o, world.min(0), world.max(0), world))
     return out
 
 
 trees = {}
+faces = {}
 
 
 def tree(o):
@@ -223,6 +268,20 @@ def erode(free, radius):
             if (di * di + dj * dj) * CELL * CELL > radius * radius + 1e-9:
                 continue
             out &= pad[r + di : r + di + ny, r + dj : r + dj + nx]
+    return out
+
+
+def dilate(mask, radius):
+    """Cells within `radius` metres of a set cell."""
+    r = int(math.ceil(radius / CELL - 0.5))
+    out = mask.copy()
+    pad = np.pad(mask, r, constant_values=False)
+    ny, nx = mask.shape
+    for di in range(-r, r + 1):
+        for dj in range(-r, r + 1):
+            if (di * di + dj * dj) * CELL * CELL > radius * radius + 1e-9:
+                continue
+            out |= pad[r + di : r + di + ny, r + dj : r + dj + nx]
     return out
 
 
@@ -386,6 +445,246 @@ def doors(marks, items, plan_props, plan):
 # --- main -----------------------------------------------------------------
 
 
+# --- levels ---------------------------------------------------------------
+
+# By how the player moves there: the clear height a walkway needs above its
+# floor, its width, and the widest gap in the floor that doesn't count as a
+# hole (board joints when walking; joist bays a crawler spans on hands and
+# knees). assets/js/lesson/walk.js: stand 1.58 m, crouch 1.02 m, crawl
+# 0.56 m tall; each gets a margin. A crouched walker is narrower.
+POSTURES = {
+    "stand": (1.9, CLEAR, 0.2),
+    "stoop": (1.6, CLEAR, 0.2),
+    "crouch": (1.1, 0.8, 0.2),
+    "crawl": (0.6, 0.6, 0.45),
+}
+EASE = ["stand", "stoop", "crouch", "crawl"]  # each band contains the one before
+OPENING = 0.55  # smallest side of a hatch or stairwell a person climbs through
+RAIL = 1.2  # a ladder's rails may rise this far above its landing
+LINK_REACH = 1.5  # a link's foot and head lie this close to its opening
+
+
+def posture(name):
+    if name not in POSTURES:
+        raise ValueError(f"posture '{name}': use one of {', '.join(POSTURES)}")
+    return name
+
+
+def inside(bounds, x, y, pad=0.0):
+    return bounds is None or (bounds[0] - pad <= x <= bounds[2] + pad and bounds[1] - pad <= y <= bounds[3] + pad)
+
+
+def read_levels(cfg):
+    """The main floor and every level in cfg["levels"], with their walk
+    points as (name, x, y, posture). Links add their foot and head."""
+    def level(name, c, floor):
+        stance = posture(c.get("posture", "stand"))
+        walk = [(w[0], w[1], w[2], posture(w[3]) if len(w) > 3 else stance) for w in c.get("walk", [])]
+        return dict(
+            name=name, floor=floor, ceiling=c.get("ceiling"), bounds=c.get("bounds"), walk=walk,
+            audiences=c.get("audiences", []), posture=stance, pieces=set(c.get("pieces", ())),
+            reachable=c.get("reachable", True),
+        )
+
+    out = [level("main", cfg, 0.0)]
+    for name, c in cfg.get("levels", {}).items():
+        out.append(level(name, c, c["floor"]))
+    by = {lv["name"]: lv for lv in out}
+    links = []
+    for name, c in cfg.get("links", {}).items():
+        lower, upper = by.get(c["lower"]), by.get(c["upper"])
+        if not lower or not upper:
+            raise ValueError(f"link {name}: unknown level {c['lower'] if not lower else c['upper']}")
+        link = dict(name=name, piece=c.get("piece"), lower=lower, upper=upper, foot=c["foot"], head=c["head"],
+                    opening=c["opening"], top=c.get("top", upper["floor"]), moving=set(c.get("moving", ())),
+                    kind=c.get("kind", "hatch"))
+        if link["kind"] not in ("hatch", "edge"):
+            raise ValueError(f"link {name}: kind is 'hatch' (a hole in the upper floor) or 'edge' (onto its edge)")
+        lower["walk"].append((f"{name} foot", *c["foot"], posture(c.get("posture", lower["posture"]))))
+        upper["walk"].append((f"{name} head", *c["head"], posture(c.get("posture", upper["posture"]))))
+        links.append(link)
+    return out, links
+
+
+def assign(items, structure, levels, spans):
+    """Each piece's (level, floor z, ceiling z). A piece belongs to the level
+    it was listed in, or else to the highest level whose footprint holds its
+    centre and whose floor-to-ceiling range holds the whole piece. A piece
+    that fits none is checked against the level it stands nearest, so a
+    sunken or poking prop still fails."""
+    listed = {}
+    for lv in levels:
+        for p in lv["pieces"]:
+            if p in listed:
+                raise ValueError(f"{p} is listed on two levels")
+            listed[p] = lv
+    box = {}
+    for piece, o, lo, hi, _ in items:
+        if piece in box:
+            box[piece] = (np.minimum(box[piece][0], lo), np.maximum(box[piece][1], hi))
+        else:
+            box[piece] = (lo, hi)
+    out = {}
+    for piece, (lo, hi) in box.items():
+        if piece in structure:
+            continue
+        if piece in spans:
+            out[piece] = (None, *spans[piece])
+            continue
+        c = (lo + hi) / 2
+        lv = listed.get(piece)
+        if lv is None:
+            here = [v for v in levels if inside(v["bounds"], c[0], c[1])] or levels
+            fits = [v for v in here if lo[2] >= v["floor"] - 0.005 and (v["ceiling"] is None or hi[2] <= v["ceiling"] + 0.01)]
+            if fits:
+                lv = max(fits, key=lambda v: v["floor"])
+            else:
+                below = [v for v in here if v["floor"] <= c[2]]
+                lv = max(below, key=lambda v: v["floor"]) if below else min(here, key=lambda v: v["floor"])
+        out[piece] = (lv, lv["floor"], lv["ceiling"])
+    return out
+
+
+def level_at(levels, x, y, z):
+    here = [v for v in levels if inside(v["bounds"], x, y) and v["floor"] <= z + 0.05]
+    return max(here, key=lambda v: v["floor"]) if here else levels[0]
+
+
+def clip(poly, z0, z1):
+    """The part of a 3D polygon between heights z0 and z1."""
+    for z, keep in ((z0, 1), (z1, -1)):
+        out = []
+        n = len(poly)
+        for k in range(n):
+            a, b = poly[k], poly[(k + 1) % n]
+            ina, inb = keep * (a[2] - z) >= 0, keep * (b[2] - z) >= 0
+            if ina:
+                out.append(a)
+            if ina != inb:
+                t = (z - a[2]) / (b[2] - a[2])
+                out.append(a + (b - a) * t)
+        poly = out
+        if not poly:
+            break
+    return poly
+
+
+def fill_slice(plan, grid, world, polys, z0, z1):
+    """Fill the plan cells under the faces of a mesh cut to z0..z1. A
+    pitched roof or a stair stringer blocks only where it is low enough."""
+    for f in polys:
+        part = clip([world[k] for k in f], z0, z1)
+        if not part:
+            continue
+        pts = np.array([q[:2] for q in part])
+        poly = hull(pts)
+        if len(poly) >= 3:
+            plan.fill(poly, grid)
+            continue
+        # An upright face cut to a line: mark the cells along it.
+        a, b = pts.min(0), pts.max(0)
+        if len(pts) > 1:
+            k = np.argmax(np.linalg.norm(pts - pts[0], axis=1))
+            a, b = pts[0], pts[k]
+        steps = max(1, int(np.linalg.norm(b - a) / (CELL / 2)))
+        for t in np.linspace(0, 1, steps + 1):
+            i, j = plan.ij(*(a + (b - a) * t))
+            if 0 <= i < plan.ny and 0 <= j < plan.nx:
+                grid[i, j] = True
+
+
+slopes = {}
+
+
+def sloped(o, world):
+    """True if a mesh has faces that are neither level nor upright, so its
+    footprint changes with height (a roof, a stringer, a leaning ladder).
+    Upright prisms keep their whole footprint at every height."""
+    if o.name not in slopes:
+        found = False
+        for f in faces.get(o.name, ()):
+            if len(f) < 3:
+                continue
+            a, b, c = world[f[0]], world[f[1]], world[f[2]]
+            n = np.cross(b - a, c - a)
+            ln = np.linalg.norm(n)
+            if ln > 1e-6 and 0.05 < abs(n[2]) / ln < 0.95:
+                found = True
+                break
+        slopes[o.name] = found
+    return slopes[o.name]
+
+
+def rasterize(plan, items, structure, z0, z1, leave, surfaces, cut=False):
+    """Walls and props between heights z0 and z1 as two plan grids. With
+    cut, a mesh reaching past z0 or z1 is sliced to that band rather than
+    blocking its whole footprint (pitched roofs, stairs, sloping ceilings)."""
+    wall = np.zeros_like(plan.solid)
+    props = np.zeros_like(plan.solid)
+    for piece, o, lo, hi, corners in items:
+        if piece in leave:
+            continue
+        if piece in surfaces and hi[2] <= surfaces[piece] + 1e-4:
+            continue
+        if hi[2] < z0 or lo[2] > z1:
+            continue
+        grid = wall if piece in structure else props
+        if cut and (lo[2] < z0 - 0.05 or hi[2] > z1 + 0.05) and sloped(o, corners):
+            fill_slice(plan, grid, corners, faces[o.name], z0, z1)
+            continue
+        # Flat things lying on the floor (rugs, mats) don't block.
+        poly = hull(corners[:, :2]) if len(corners) < 400 else hull(corners[:: max(1, len(corners) // 400), :2])
+        if len(poly) < 3:
+            continue
+        plan.fill(poly, grid)
+    return wall, props
+
+
+def footing(plan, items, z, leave):
+    """Cells with something to stand on: a surface within a step above or
+    5 cm below the level's floor. Elsewhere is a hole, the open side of a
+    stair, or bare joists."""
+    ok = np.zeros_like(plan.solid)
+    top, reach = z + STEP, STEP + 0.05
+    down = Vector((0, 0, -1))
+    for piece, o, lo, hi, _ in items:
+        if piece in leave or lo[2] > top or hi[2] < z - 0.05 or tree(o) is None:
+            continue
+        i0, j0 = plan.ij(lo[0], lo[1])
+        i1, j1 = plan.ij(hi[0], hi[1])
+        t = tree(o)
+        for i in range(max(i0, 0), min(i1, plan.ny - 1) + 1):
+            for j in range(max(j0, 0), min(j1, plan.nx - 1) + 1):
+                if ok[i, j]:
+                    continue
+                x, y = plan.xy(i, j)
+                if t.ray_cast(Vector((x, y, top)), down, reach)[0] is not None:
+                    ok[i, j] = True
+    return ok
+
+
+def bands(plan, free, width, marks):
+    """Where a disc `width` across fits, joined through doorways."""
+    band = erode(free, width / 2)
+    # Doorways are narrower than a walkway: a door at least DOOR_CLEAR wide
+    # joins the walkways on its two sides through its free floor.
+    for dm in marks:
+        if dm["kind"] != "door":
+            continue
+        x0, x1 = dm["opening"][:2]
+        if x1 - x0 < DOOR_CLEAR:
+            continue
+        m = dm["matrix"]
+        corners = [m @ Vector((x, y, 0.0)) for x in (x0 + 0.05, x1 - 0.05) for y in (-CLEAR / 2 - 0.15, CLEAR / 2 + 0.15)]
+        door = np.zeros_like(band)
+        plan.fill(hull(np.array([(c.x, c.y) for c in corners])), door)
+        band |= door & free
+    return band
+
+
+# --- main -----------------------------------------------------------------
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--room", type=Path, required=True)
@@ -402,53 +701,69 @@ def main():
     structure = set(cfg.get("structure", {"building"}))
     skip = set(cfg.get("skip", {"lights"}))
     ignore = {tuple(sorted(p.split("+"))) for p in cfg.get("ignore", [])}
-    ceiling = cfg.get("ceiling")
     items = objects(skip)
     print(f"{len(items)} objects in {len({i[0] for i in items})} pieces, {len(studio.marks)} marks")
 
+    # Overlaps are tested in world space across every level, so a desk
+    # upstairs can't poke through the ceiling below.
     overlaps(items, opt.depth, ignore, structure)
-    # Keep the world-space overlap pass above. A desk upstairs must not
-    # be able to poke through the ceiling below, even in a room with stairs.
-    levels = cfg.get("levels", {})
-    ranges = {}
-    for name, level in levels.items():
-        for piece in level["pieces"]:
-            if piece in ranges:
-                raise ValueError(f"{piece} is assigned to multiple storeys")
-            ranges[piece] = (level["floor"], level["ceiling"])
-    ranges.update(cfg.get("spans", {}))
+
+    levels, links = read_levels(cfg)
+    multi = len(levels) > 1
+    spans = dict(cfg.get("spans", {}))
+    for link in links:
+        if link["piece"]:
+            spans.setdefault(link["piece"], (link["lower"]["floor"], link["top"] + RAIL))
+    home = assign(items, structure, levels, spans)
     for piece, o, lo, hi, _ in items:
         if piece in structure:
             continue
-        floor_z, ceiling_z = ranges.get(piece, (0, ceiling))
+        lv, floor_z, ceiling_z = home[piece]
+        where = f" on the {lv['name']} level" if multi and lv else ""
         if lo[2] < floor_z - 0.005:
-            fail("floor", f"{piece} ({o.name}) reaches {(lo[2] - floor_z) * 100:.1f} cm below the floor", ((lo + hi) / 2)[:2])
+            fail("floor", f"{piece} ({o.name}) reaches {(floor_z - lo[2]) * 100:.1f} cm below the floor{where}", ((lo + hi) / 2)[:2])
         if ceiling_z is not None and hi[2] > ceiling_z + 0.01:
-            fail("floor", f"{piece} ({o.name}) pokes {100 * (hi[2] - ceiling_z):.1f} cm into the ceiling", ((lo + hi) / 2)[:2])
+            fail("floor", f"{piece} ({o.name}) pokes {100 * (hi[2] - ceiling_z):.1f} cm into the ceiling{where}", ((lo + hi) / 2)[:2])
 
-    # Rasterize each walkable storey separately, but include geometry from
-    # every piece at that elevation. Unmarked rooms keep the original checks.
-    groups = {piece: name for name, level in levels.items() for piece in level["pieces"]}
-    for name, level in [("", cfg), *levels.items()]:
-        marks = [m for m in studio.marks if groups.get(m.get("leaf", m["piece"]), "") == name]
-        if name and not level.get("walk") and not marks:
-            continue  # No route or seats on this storage level.
+    # Marks go with their piece's level, or where they stand.
+    def mark_level(m):
+        owner = home.get(m.get("leaf", m["piece"]))
+        if owner and owner[0]:
+            return owner[0]
+        t = m["matrix"].translation
+        return level_at(levels, t.x, t.y, t.z)
+
+    marks = {lv["name"]: [] for lv in levels}
+    for m in studio.marks:
+        marks[mark_level(m)["name"]].append(m)
+
+    reached = {}
+    for lv in levels:
+        if multi and not lv["walk"] and lv["reachable"]:
+            fail("walk", f"the {lv['name']} level has no walk points: list where players go there, or set reachable=False if they never do")
+        if lv["name"] != "main" and not lv["walk"] and not marks[lv["name"]]:
+            continue  # A storage level nobody walks: overlap and floor checks only.
         target = opt.map
-        if name and target:
-            target = target.with_name(f"{target.stem}-{name}{target.suffix}")
-        check_plan(items, structure, marks, level, target)
+        if lv["name"] != "main" and target:
+            target = target.with_name(f"{target.stem}-{lv['name']}{target.suffix}")
+        reached[lv["name"]] = check_level(items, structure, marks[lv["name"]], lv, cfg, links, multi, target)
+    check_links(items, links, levels, reached, skip)
     print(f"{len(fails)} layout failures" if fails else "layout OK")
     sys.exit(1 if fails else 0)
 
 
-def check_plan(items, structure, marks, cfg, target):
-    floor_z = cfg.get("floor", 0)
-    # Shallow steps are walkable surfaces. The deployed model of a folding
-    # ladder is baked below its hatch, but stowed when entering the room.
-    surfaces = cfg.get("surfaces", {})
-    stowed = cfg.get("stowed", set())
-    # The walkway map: anything between ankle and head height blocks.
-    if "bounds" in cfg:
+def check_level(items, structure, marks, lv, cfg, links, multi, target):
+    """Walkways, seats and doors on one level. Returns the walk points that
+    reached its main walkway."""
+    floor_z = lv["floor"]
+    # Shallow steps are walkable surfaces. A folding ladder is baked
+    # standing, but stowed while people walk the room.
+    surfaces = dict(cfg.get("surfaces", {}))
+    stowed = set(cfg.get("stowed", set()))
+    tag = f"{lv['name']}: " if multi else ""
+    if lv["bounds"]:
+        bounds = lv["bounds"]
+    elif cfg.get("bounds"):
         bounds = cfg["bounds"]
     else:
         lo = np.min([i[2] for i in items], 0)
@@ -456,78 +771,108 @@ def check_plan(items, structure, marks, cfg, target):
         bounds = (lo[0], lo[1], hi[0], hi[1])
     plan = Plan(bounds)
     doors_ = {m["leaf"] for m in marks if m["kind"] == "door"}
-    props = np.zeros_like(plan.solid)
-    for piece, o, lo, hi, corners in items:
-        if piece in doors_ or piece in stowed:
-            continue
-        if piece in surfaces and hi[2] <= surfaces[piece] + 1e-4:
-            continue
-        if hi[2] < floor_z + 0.12 or lo[2] > floor_z + 1.9:
-            continue
-        # Flat things lying on the floor (rugs, mats) don't block.
-        poly = hull(corners[:, :2]) if len(corners) < 400 else hull(corners[:: max(1, len(corners) // 400), :2])
-        if len(poly) < 3:
-            continue
-        if piece in structure:
-            plan.fill(poly, plan.wall)
+    leave = doors_ | stowed
+    stance = lv["posture"]
+    used = sorted({stance} | {w[3] for w in lv["walk"]}, key=EASE.index)
+    grids = {}
+    for p in used:
+        grids[p] = rasterize(plan, items, structure, floor_z + 0.12, floor_z + POSTURES[p][0], leave, surfaces, cut=multi)
+    plan.wall, props = grids[stance]
+    # In a room with more than one level, floors have holes: stairwells,
+    # hatches, joists with no boards. Only cells with footing are walkable.
+    # Board joints and slivers narrower than the posture's gap are not holes.
+    holes = {}
+    raw = ~footing(plan, items, floor_z, leave) if cfg.get("footing", multi) else None
+    for p in used:
+        if raw is None:
+            holes[p] = np.zeros_like(plan.solid)
         else:
-            plan.fill(poly, props)
-    plan.solid = plan.wall | props
+            r = POSTURES[p][2] / 2
+            holes[p] = dilate(erode(raw, r), r)
+    plan.solid = plan.wall | props | holes[stance]
 
     if os.environ.get("LAYOUT_DEBUG"):
-        x, y, r = map(float, os.environ["LAYOUT_DEBUG"].split(","))
-        for yy in np.arange(y + r, y - r, -CELL):
-            row = ""
-            for xx in np.arange(x - r, x + r, CELL):
-                i, j = plan.ij(xx, yy)
-                row += "#" if plan.wall[i, j] else ("o" if props[i, j] else ".")
-            print(f"{yy:7.2f} {row}")
-        for piece, o, lo, hi, corners in items:
-            if lo[0] < x + 0.3 and hi[0] > x - 0.3 and lo[1] < y + 0.3 and hi[1] > y - 0.3 and hi[2] > floor_z + 0.12 and lo[2] < floor_z + 1.9:
-                print(piece, o.name, np.round(lo, 2), np.round(hi, 2))
-    seated = seats(marks, cfg.get("audiences", []))
+        parts = os.environ["LAYOUT_DEBUG"].split(",")
+        if len(parts) < 4 or parts[3] == lv["name"]:
+            x, y, r = map(float, parts[:3])
+            print(f"-- {lv['name']} level around ({x}, {y}): # wall, o prop, _ no footing")
+            for yy in np.arange(y + r, y - r, -CELL):
+                row = ""
+                for xx in np.arange(x - r, x + r, CELL):
+                    i, j = plan.ij(xx, yy)
+                    row += "#" if plan.wall[i, j] else ("o" if props[i, j] else ("_" if holes[stance][i, j] else "."))
+                print(f"{yy:7.2f} {row}")
+            for piece, o, lo, hi, corners in items:
+                if lo[0] < x + 0.3 and hi[0] > x - 0.3 and lo[1] < y + 0.3 and hi[1] > y - 0.3 and hi[2] > floor_z + 0.12 and lo[2] < floor_z + 1.9:
+                    print(piece, o.name, np.round(lo, 2), np.round(hi, 2))
+    seated = seats(marks, lv["audiences"])
     doors(marks, items, props, plan)
-
-    free = ~plan.solid
-    band = erode(free, CLEAR / 2)
-    # Doorways are narrower than a walkway: a door at least DOOR_CLEAR wide
-    # joins the walkways on its two sides through its free floor.
     for dm in marks:
-        if dm["kind"] != "door":
-            continue
-        x0, x1 = dm["opening"][:2]
-        if x1 - x0 < DOOR_CLEAR:
-            fail("door", f"{dm['leaf']}: opening {100 * (x1 - x0):.0f} cm wide (want {100 * DOOR_CLEAR:.0f})", tuple(dm["matrix"].translation)[:2])
-            continue
-        m = dm["matrix"]
-        corners = [m @ Vector((x, y, 0.0)) for x in (x0 + 0.05, x1 - 0.05) for y in (-CLEAR / 2 - 0.15, CLEAR / 2 + 0.15)]
-        door = np.zeros_like(band)
-        plan.fill(hull(np.array([(c.x, c.y) for c in corners])), door)
-        band |= door & free
-    lab = label(band)
-    walk = cfg.get("walk", [])
+        if dm["kind"] == "door":
+            x0, x1 = dm["opening"][:2]
+            if x1 - x0 < DOOR_CLEAR:
+                fail("door", f"{dm['leaf']}: opening {100 * (x1 - x0):.0f} cm wide (want {100 * DOOR_CLEAR:.0f})", tuple(dm["matrix"].translation)[:2])
+
+    labs = {}
+    for p in used:
+        w, pr = grids[p]
+        free = ~(w | pr | holes[p])
+        labs[p] = (free, label(bands(plan, free, POSTURES[p][1], marks)))
+    free, lab = labs[stance]
+    band = lab > 0
+    walk = lv["walk"]
+    reached = set()
     comps = {}
-    for name, x, y in walk:
+    for name, x, y, p in walk:
         i, j = plan.ij(x, y)
         r = int(0.4 / CELL)
-        win = lab[max(i - r, 0) : i + r + 1, max(j - r, 0) : j + r + 1]
+        win = labs[p][1][max(i - r, 0) : i + r + 1, max(j - r, 0) : j + r + 1]
         ids = [v for v in np.unique(win) if v]
         if not ids:
-            fail("walk", f"'{name}' at ({x:.2f}, {y:.2f}) has no {CLEAR} m wide floor within 0.4 m", (x, y))
+            how = f"{POSTURES[p][1]} m wide floor" + ("" if p == "stand" else f" with {POSTURES[p][0]} m to {p}")
+            fail("walk", f"{tag}'{name}' at ({x:.2f}, {y:.2f}) has no {how} within 0.4 m", (x, y))
             continue
-        comps[name] = ids
+        comps[name] = (p, ids)
+    main_id = None
     if comps:
         counts = {}
-        for ids in comps.values():
+        for p, ids in comps.values():
+            if p != stance:
+                continue
             for v in ids:
                 counts[v] = counts.get(v, 0) + 1
-        main_id = max(counts, key=counts.get)
-        for name, x, y in walk:
-            if name in comps and main_id not in comps[name]:
-                fail("walk", f"'{name}' at ({x:.2f}, {y:.2f}) can't be reached from the main walkway through {CLEAR} m of clear floor", (x, y))
+        if counts:
+            main_id = max(counts, key=counts.get)
+            main_cells = lab == main_id
+        else:
+            # Every point here needs a lower posture: the most common one
+            # sets the main walkway.
+            p0, ids0 = next(iter(comps.values()))
+            main_id, main_cells = ids0[0], labs[p0][1] == ids0[0]
+        for name, x, y, p in walk:
+            if name not in comps:
+                continue
+            p, ids = comps[name]
+            # Join through the easier of the two postures: a crawl point is
+            # reached by crawling from the walkway, a standing point in a
+            # crouch-height attic by crouching to it.
+            q = max(p, stance, key=EASE.index)
+            if q == p:
+                via = set(ids)
+            else:
+                i, j = plan.ij(x, y)
+                r = int(0.4 / CELL)
+                win = labs[q][1][max(i - r, 0) : i + r + 1, max(j - r, 0) : j + r + 1]
+                via = {v for v in np.unique(win) if v}
+            joined = set(np.unique(labs[q][1][main_cells])) - {0}
+            if via & joined:
+                reached.add(name)
+            else:
+                how = f"{POSTURES[q][1]} m of clear floor" + ("" if q == "stand" else f" ({q}ing)")
+                fail("walk", f"{tag}'{name}' at ({x:.2f}, {y:.2f}) can't be reached from the main walkway through {how}", (x, y))
         # Seats: reachable from the main network through SEAT_GAP.
         reach = label(erode(free, SEAT_GAP / 2))
-        joined = set(np.unique(reach[lab == main_id])) - {0}
+        joined = set(np.unique(reach[main_cells])) - {0}
         for s, p, f in seated:
             ok = False
             side = np.array([-f[1], f[0]])
@@ -541,19 +886,95 @@ def check_plan(items, structure, marks, cfg, target):
                 if ok:
                     break
             if not ok:
-                fail("walk", f"{s['piece']} at ({p[0]:.2f}, {p[1]:.2f}) is boxed in: no {SEAT_GAP} m gap to it from the walkway", p)
-    else:
-        main_id = None
+                fail("walk", f"{tag}{s['piece']} at ({p[0]:.2f}, {p[1]:.2f}) is boxed in: no {SEAT_GAP} m gap to it from the walkway", p)
+        band = main_cells | band
+        lab = np.where(main_cells, main_id, lab)
 
     if target:
-        draw(target, plan, props, band, lab, main_id, seated, walk)
+        openings = [l["opening"] for l in links if lv in (l["lower"], l["upper"])]
+        draw(target, plan, props, band, lab, main_id, seated, walk, holes[stance] if raw is not None else None, openings)
+    return reached
 
 
-def draw(path, plan, props, band, lab, main_id, seated, walk):
+def check_links(items, links, levels, reached, skip):
+    """Stairs, ladders and hatches between levels: the climb reaches both
+    floors, the opening is big enough and clear, both ends are on their
+    level's walkway, and every level joins the main floor."""
+    for link in links:
+        name = link["name"]
+        x0, y0, x1, y1 = link["opening"]
+        lo_z, top = link["lower"]["floor"], link["top"]
+        at = ((x0 + x1) / 2, (y0 + y1) / 2)
+        if link["kind"] == "hatch" and min(x1 - x0, y1 - y0) < OPENING - 1e-4:
+            fail("link", f"{name}: opening {100 * (x1 - x0):.0f} x {100 * (y1 - y0):.0f} cm (want at least {100 * OPENING:.0f} cm each way)", at)
+        if link["kind"] == "edge" and max(x1 - x0, y1 - y0) < OPENING - 1e-4:
+            fail("link", f"{name}: gap {100 * max(x1 - x0, y1 - y0):.0f} cm wide (want at least {100 * OPENING:.0f} cm)", at)
+        for end, (x, y) in (("foot", link["foot"]), ("head", link["head"])):
+            dx = max(x0 - x, 0, x - x1)
+            dy = max(y0 - y, 0, y - y1)
+            if math.hypot(dx, dy) > LINK_REACH:
+                fail("link", f"{name}: {end} at ({x:.2f}, {y:.2f}) is {math.hypot(dx, dy):.1f} m from the opening (want {LINK_REACH})", (x, y))
+        if link["piece"]:
+            got = [(lo, hi) for piece, o, lo, hi, _ in items if piece == link["piece"]]
+            if not got:
+                fail("link", f"{name}: no objects in piece {link['piece']}", at)
+            else:
+                lo = min(g[0][2] for g in got)
+                hi = max(g[1][2] for g in got)
+                if lo > lo_z + 0.05:
+                    fail("link", f"{name}: {link['piece']} stops {100 * (lo - lo_z):.0f} cm above the {link['lower']['name']} floor", at)
+                if hi < top - STEP:
+                    fail("link", f"{name}: {link['piece']} stops {100 * (top - hi):.0f} cm short of the {link['upper']['name']} floor (the last step off may be {100 * STEP:.0f} cm)", at)
+        # The way through: from half a metre under the opening's rim (a
+        # hatch) or from the upper floor (onto an edge) to the upper
+        # level's head height above it, nothing but the climb itself and
+        # the parts that move out of the way (hatch, trapdoor).
+        z_lo = top - 0.5 if link["kind"] == "hatch" else top + 0.05
+        z_hi = top + POSTURES[link["upper"]["posture"]][0]
+        leave = link["moving"] | ({link["piece"]} if link["piece"] else set())
+        up = Vector((0, 0, 1))
+        hits = {}
+        for piece, o, lo, hi, _ in items:
+            if piece in leave or piece in hits or hi[2] < z_lo or lo[2] > z_hi or tree(o) is None:
+                continue
+            if hi[0] < x0 or lo[0] > x1 or hi[1] < y0 or lo[1] > y1:
+                continue
+            t = tree(o)
+            for x in np.arange(max(x0, lo[0]) + 0.03, min(x1, hi[0]) - 0.03 + 1e-6, CELL):
+                for y in np.arange(max(y0, lo[1]) + 0.03, min(y1, hi[1]) - 0.03 + 1e-6, CELL):
+                    hit = t.ray_cast(Vector((x, y, z_lo)), up, z_hi - z_lo)
+                    if hit[0] is not None:
+                        hits[piece] = (o.name, hit[0])
+                        break
+                if piece in hits:
+                    break
+        for piece, (oname, p) in hits.items():
+            fail("link", f"{name}: {piece} ({oname}) blocks the opening at ({p.x:.2f}, {p.y:.2f}, {p.z:.2f})", (p.x, p.y))
+    # Every level people walk must join the main floor through links whose
+    # two ends are on their levels' walkways.
+    graph = {lv["name"]: set() for lv in levels}
+    for link in links:
+        a, b = link["lower"]["name"], link["upper"]["name"]
+        if f"{link['name']} foot" in reached.get(a, ()) and f"{link['name']} head" in reached.get(b, ()):
+            graph[a].add(b)
+            graph[b].add(a)
+    seen, todo = {"main"}, ["main"]
+    while todo:
+        for n in graph[todo.pop()]:
+            if n not in seen:
+                seen.add(n)
+                todo.append(n)
+    for lv in levels:
+        if lv["walk"] and lv["reachable"] and lv["name"] not in seen:
+            fail("link", f"the {lv['name']} level can't be reached from the main floor: no stair or ladder whose two ends are on the walkways joins it")
+
+def draw(path, plan, props, band, lab, main_id, seated, walk, holes=None, openings=()):
     from PIL import Image, ImageDraw
 
     s = 4  # pixels per cell
     img = np.full((plan.ny, plan.nx, 3), 250, np.uint8)
+    if holes is not None:
+        img[holes] = (214, 222, 238)  # no footing
     img[band] = (205, 236, 205)
     if main_id:
         img[lab == main_id] = (170, 222, 170)
@@ -575,10 +996,14 @@ def draw(path, plan, props, band, lab, main_id, seated, walk):
         b = px(*(p + f * 0.35))
         d.line([a, b], fill=(40, 90, 220), width=3)
         d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fill=(40, 90, 220))
-    for name, x, y in walk:
+    for x0, y0, x1, y1 in openings:
+        a, b = px(x0, y1), px(x1, y0)
+        d.rectangle([a[0], a[1], b[0], b[1]], outline=(230, 130, 0), width=3)
+    for name, x, y, p in walk:
         a = px(x, y)
-        d.rectangle([a[0] - 5, a[1] - 5, a[0] + 5, a[1] + 5], outline=(0, 120, 0), width=2)
-        d.text((a[0] + 7, a[1] - 6), name, fill=(0, 90, 0))
+        colour = (0, 120, 0) if p == "stand" else (150, 90, 0)
+        d.rectangle([a[0] - 5, a[1] - 5, a[0] + 5, a[1] + 5], outline=colour, width=2)
+        d.text((a[0] + 7, a[1] - 6), name if p == "stand" else f"{name} ({p})", fill=colour)
     for check, msg, at in fails:
         if at is None:
             continue

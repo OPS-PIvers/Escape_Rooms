@@ -92,10 +92,15 @@ class Lesson(Rules):
 RULES = Lesson()
 
 
-# The lesson is a split-level set. The stage is a step, the reading loft
-# and its low deck are structural, and the attic and cellar sit beyond real
-# openings. Test all meshes against each other in world space before making
-# a separate plan of each occupied floor.
+# The lesson is a split-level set: the classroom (with the stage as a
+# step), the reading loft over the nook, the boiler room under the stage
+# and the attic over the classroom. Every level gets its own walkway plan,
+# each piece is checked against the floor and ceiling of the level it
+# stands on, and the ladders are checked as links: they reach both floors,
+# their openings are clear, and both ends are on a walkway. Numbers mirror
+# classroom.py, nook.py, attic.py and assets/js/lesson/walk.js.
+TRAP = (-2.55, 2.72, -1.8417, 3.43)
+HATCH = (2.6, -1.35, 3.45, -0.45)
 LAYOUT = dict(
     structure={
         "building", "nook", "loft", "deck", "platform", "cellar", "attic",
@@ -115,25 +120,41 @@ LAYOUT = dict(
     levels={
         "cellar": dict(
             floor=-2.6, ceiling=-0.3, bounds=(-4.3, 0.3, 0.9, 3.9),
-            pieces={"ashcan", "cellar-door", "cellar-ladder", "bench-olsen", "olsen-chair",
-                    "scale", "cellar-calendar", "boiler", "bulb", "chute", "coal",
-                    "gramophone", "pipes", "records"},
-            walk=[("ladder", -2.18, 2.64), ("boiler", -2.11, 1.94),
-                  ("yard", -1.22, 1.13), ("records", -0.43, 1.81)],
+            walk=[("boiler", -2.11, 1.94), ("yard", -1.22, 1.13), ("records", -0.43, 1.81)],
         ),
-        "loft": dict(floor=1.72, ceiling=3.6, pieces={"trunk", "trunk-lid", "loft-clutter"}),
+        # 1.88 m under the nook ceiling: upright for a student, a stoop
+        # for a tall adult (walk.js lets the player stand at 1.58 m).
+        "loft": dict(
+            floor=1.72, ceiling=3.6, bounds=(-7.2, 2.0, -4.23, 3.6), posture="stoop",
+            walk=[("trunk", -6.4, 2.55)],
+        ),
+        # Under the rafters: 2 m at the ridge, 0.25 m at the eaves. The
+        # boards run down the middle; elsewhere it is bare joists.
         "attic": dict(
-            floor=3.86, ceiling=5.86,
-            pieces={"attic-desks", "attic-trunk", "dress-form", "initials", "star",
-                    "tackle", "slates", "vent-east", "vent-west", "bricks-loose"},
+            floor=3.86, ceiling=5.86, bounds=(-4.3, -3.9, 4.3, 3.9), posture="crouch",
+            walk=[("west gable", -3.4, 0.0), ("ridge", 0.0, 0.0), ("chimney", -3.71, 2.3, "crawl")],
         ),
     },
-    # The shaft goes through the dais. The steam runs and the ceiling light
-    # are mounted in the joist bays. The retracting ladder hooks to the lintel.
-    spans={
-        "cellar-ladder": (-2.6, 0.2), "pipes": (-2.6, -0.06), "bulb": (-2.6, -0.06),
-        "attic-ladder": (0, 3.86), "hatch": (0, 3.86),
+    links={
+        # Fixed rungs down the trapdoor shaft from the stage.
+        "cellar ladder": dict(
+            piece="cellar-ladder", lower="cellar", upper="main", top=0.2, opening=TRAP,
+            foot=(-2.18, 2.64), head=(-2.2, 2.4), moving={"trapdoor", "padlock", "cart"},
+        ),
+        # The library ladder up to the gap in the loft railing.
+        "loft ladder": dict(
+            piece="ladder", lower="main", upper="loft", kind="edge",
+            opening=(-6.315, 1.95, -5.635, 2.1), foot=(-5.975, 1.2), head=(-5.975, 2.45),
+        ),
+        # The folding ladder under the attic hatch.
+        "attic ladder": dict(
+            piece="attic-ladder", lower="main", upper="attic", opening=HATCH,
+            foot=(3.025, -2.3), head=(3.025, -0.1), moving={"hatch"},
+        ),
     },
+    # The steam runs and the ceiling light are mounted in the joist bays;
+    # the hatch leaf hangs from its hinge into the classroom.
+    spans={"pipes": (-2.6, -0.06), "bulb": (-2.6, -0.06), "hatch": (0, 3.86)},
     # Articulated parts that meet by design. The classroom game deploys
     # the ladder and hatch sequentially and replaces the coat and trunk
     # with their moving counterparts after the bake.
