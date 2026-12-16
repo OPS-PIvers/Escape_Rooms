@@ -3,7 +3,7 @@
 // A seed decides who sat where in 1947, who missed the last day, where
 // Ruth's postcard came from, which library books Walter never returned,
 // what the other desks hold and the word Ruth misspelled. The story and
-// the room stay the same; the answers do not.
+// the room start in the same place each night.
 
 export const SAVE_KEY = "last-lesson-save";
 // A teacher's lesson keeps its own save, so a class file never resumes a home game.

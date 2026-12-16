@@ -403,7 +403,7 @@ export function looks(c, s) {
   };
 }
 
-// The main thread of PR 1 in order, with three hints for each step.
+// The rescue in order, with three hints for each step.
 export function trail(c, s) {
   const has = (id) => s.items.includes(id);
   const seen = (id) => s.seen.includes(id);

@@ -1,7 +1,7 @@
 import * as T from "../../vendor/three.module.min.js";
 
 // Only one detail view is open at a time. Reuse its context for the cup,
-// the globe and the block and tackle, even across repeated playthroughs.
+// the globe, the piano and the block and tackle across repeated plays.
 let renderer;
 export function detailStage(host, width, height) {
   renderer ??= new T.WebGLRenderer({ antialias: true, alpha: true });
