@@ -1,0 +1,126 @@
+{
+ "archive": {
+  "page": "archive.html",
+  "hook": "archive",
+  "dismiss": [
+   "Enter office",
+   "Begin"
+  ],
+  "poses": [
+   {
+    "name": "start",
+    "x": 0,
+    "z": 1.13,
+    "yaw": 0,
+    "pitch": -0.211
+   },
+   {
+    "name": "desk-close",
+    "x": 0.6,
+    "z": -1.2,
+    "yaw": -0.5,
+    "pitch": -0.45
+   },
+   {
+    "name": "west",
+    "x": 0.5,
+    "z": 0.8,
+    "yaw": -1.5707963267948966,
+    "pitch": -0.05
+   },
+   {
+    "name": "east",
+    "x": -0.5,
+    "z": 0.8,
+    "yaw": 1.5707963267948966,
+    "pitch": -0.05
+   },
+   {
+    "name": "south",
+    "x": 0,
+    "z": -1.0,
+    "yaw": 3.141592653589793,
+    "pitch": -0.05
+   }
+  ]
+ },
+ "media": {
+  "page": "media.html",
+  "hook": "media",
+  "dismiss": [
+   "Begin"
+  ],
+  "poses": [
+   {
+    "name": "desk",
+    "x": 2.0,
+    "z": 1.6,
+    "yaw": 0,
+    "pitch": -0.08
+   },
+   {
+    "name": "desk-close",
+    "x": 3.0,
+    "z": -1.6,
+    "yaw": -0.35,
+    "pitch": -0.35
+   },
+   {
+    "name": "classroom",
+    "x": 10.0,
+    "z": -0.2,
+    "yaw": 0,
+    "pitch": -0.08
+   },
+   {
+    "name": "classroom-seats",
+    "x": 10.0,
+    "z": -8.3,
+    "yaw": 3.1416,
+    "pitch": -0.25
+   },
+   {
+    "name": "hightops",
+    "x": 0.6,
+    "z": 4.0,
+    "yaw": -1.5708,
+    "pitch": -0.2
+   },
+   {
+    "name": "booths",
+    "x": 4.6,
+    "z": 3.0,
+    "yaw": 1.5708,
+    "pitch": -0.2
+   },
+   {
+    "name": "lounge",
+    "x": 9.5,
+    "z": 4.6,
+    "yaw": 1.8208,
+    "pitch": -0.15
+   },
+   {
+    "name": "south",
+    "x": 6.0,
+    "z": -0.0,
+    "yaw": 3.1416,
+    "pitch": -0.08
+   },
+   {
+    "name": "halfcaf",
+    "x": -0.8,
+    "z": 11.6,
+    "yaw": -1.9708,
+    "pitch": -0.12
+   },
+   {
+    "name": "offices",
+    "x": -2.0,
+    "z": 3.0,
+    "yaw": -1.5708,
+    "pitch": -0.06
+   }
+  ]
+ }
+}

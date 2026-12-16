@@ -81,18 +81,18 @@ export function mixScene(p, freeze = false, serverOn = true) {
   if (paused || t - lastMix < 0.12) return;
   lastMix = t;
   // Plan frame (art/media_center/shared.py): offices west of x = -6.
-  const study = p.x < -6.1;
+  const study = p.x < -5.8;
   ramp(air.gain.gain, study ? 0.006 : 0.011, 0.6);
-  // The corridor through the main doors in the south wall (Three z = 5.5).
-  const toDoors = Math.hypot(p.x - 4.25, p.z - 5.5);
+  // The corridor through the main doors in the Half Caf's west wall.
+  const toDoors = Math.hypot(p.x + 10.0, p.z - 13.4);
   ramp(hall.gain.gain, 0.012 / (1 + toDoors * 0.35), 0.6);
   ramp(hum.gain, 0.0018, 0.6);
   // The server sits on the fixed range's bottom shelf, by the north wall.
-  const toServer = Math.hypot(p.x + 3.79, p.z + 8.35);
+  const toServer = Math.hypot(p.x + 0.24, p.z + 8.45);
   ramp(fan.gain.gain, serverOn ? 0.03 / (1 + toServer * toServer * 2.2) : 0, 0.4);
   // The wall clock on the half wall ticks softly.
   if (t > nextTick) {
-    const d = Math.hypot(p.x - 1.95, p.z + 5.85);
+    const d = Math.hypot(p.x - 4.97, p.z + 5.48);
     burst(0, 2600, 0.03, 0.02 / (1 + d * 0.9));
     nextTick = Math.floor(t) + 1;
   }

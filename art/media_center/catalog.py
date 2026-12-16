@@ -1,0 +1,50 @@
+"""The media center's reusable props for art/kit/contact_sheet.py."""
+
+from props import decor, electronics, seating, shelving, tables
+
+PROPS = [
+    ("bar stool", seating.bar_stool),
+    ("nesting chair", seating.nesting_chair),
+    ("slim monitor", lambda: electronics.slim_monitor()),
+    ("keyboard", electronics.keyboard, (0.2, -1.0, 1.2)),
+    ("recycling bin", decor.recycling_bin, (0.1, -1.0, 0.1)),
+    ("trash can", decor.trash_can),
+    ("wall clock", decor.wall_clock, (0.1, -1.0, 0.1)),
+    ("flag", decor.flag, (1.0, -0.6, 0.2)),
+    ("puffer jacket", decor.puffer_jacket, (0.5, -1.0, 0.2)),
+    ("light switch", lambda: decor.light_switch(0, 0, 0, 0), (0.3, -1.0, 0.2)),
+]
+
+
+def _returns():
+    import circulation
+
+    circulation.returns_cart()
+
+
+def _computer():
+    import circulation
+    from studio import group
+
+    with group((-4.72, -1.0, -0.79)):
+        circulation.staff_side()
+
+
+PROPS += [("returns cart", _returns), ("exit door", lambda: __import__("shell").emergency_exit(), (0.3, -1.0, 0.2))]
+
+PROPS += [
+    ("booth", lambda: (seating.booth_bench(), __import__("studio").group((0, 0.78, 0), (0, 0, 3.14159)).__enter__() and None)),
+    ("booth bench", seating.booth_bench),
+    ("square table", tables.square_table),
+    ("poly chair", seating.poly_chair),
+    ("sectional", seating.sectional, (1.0, -1.0, 0.8)),
+    ("face-out shelf", shelving.face_out_shelf),
+    ("lounge chair", seating.lounge_chair),
+    ("privacy chair", seating.high_back_chair),
+    ("oval table", tables.oval_table),
+    ("ream shelf", shelving.ream_shelf),
+    ("round table", tables.round_table),
+    ("conference table", tables.conference_table, (1.0, -1.0, 0.8)),
+    ("base cabinets", lambda: tables.base_cabinets(1.8)),
+]
+PROPS = [p for p in PROPS if p[0] != "booth"]

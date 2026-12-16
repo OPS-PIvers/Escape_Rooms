@@ -1,0 +1,181 @@
+"""Tables, desks and counters.
+
+Each builds at the origin on z = 0 and calls mark("table", w=, d=, h=)
+with its footprint, so layout_check.py can find which table a seat faces.
+Long side along x unless noted."""
+
+from math import cos, pi, sin, tau
+
+from forms import loft, rrect, sheet
+from studio import box, cyl, lathe, mark, tube
+
+from props import finishes as F
+from props.seating import caster
+
+
+def training_table(w=1.5, d=0.6, h=0.74):
+    """Flip-top training table: white top, F.silver T legs on casters, a grey
+    perforated modesty panel."""
+    mark("table", w=w, d=d, h=h)
+    # White top over a grey edge band, as school training tables come.
+    box(0, 0, h - 0.004, w, d, 0.008, F.laminate, 0.003)
+    box(0, 0, h - 0.0155, w - 0.002, d - 0.002, 0.019, F.edge_band, 0.004)
+    box(0, 0, h - 0.0275, w - 0.02, d - 0.02, 0.006, F.rubber, 0.001)
+    # Grommet.
+    cyl(w * 0.28, d * 0.3, h + 0.0005, 0.03, 0.002, F.black_plastic, n=20)
+    for s in (-1, 1):
+        x = s * (w / 2 - 0.12)
+        box(x, 0, h / 2 - 0.02, 0.05, 0.035, h - 0.08, F.silver, 0.008)
+        box(x, 0, 0.065, 0.05, d - 0.05, 0.035, F.silver, 0.008)
+        # Angled brace up to the top rail.
+        box(x, 0, h - 0.07, 0.045, d - 0.14, 0.035, F.silver, 0.008)
+        for y in (-(d / 2 - 0.05), d / 2 - 0.05):
+            caster(x, y)
+    box(0, d * 0.2, h - 0.25, w - 0.3, 0.008, 0.32, F.panel_grey, 0.002)
+
+
+def puzzle_table(w=2.4, d=1.0, h=0.98):
+    """High-top table in whitewashed laminate, slab ends to the floor."""
+    mark("table", w=w, d=d, h=h)
+    box(0, 0, h - 0.019, w, d, 0.038, F.laminate_grey, 0.003)
+    for s in (-1, 1):
+        box(s * (w / 2 - 0.019), 0, (h - 0.038) / 2, 0.038, d, h - 0.038, F.laminate_grey, 0.003)
+    box(0, 0, h - 0.25, w - 0.08, 0.03, 0.4, F.laminate_grey, 0.002)
+
+
+def cafe_table():
+    mark("table", w=0.8, d=0.8, h=0.75)
+    box(0, 0, 0.735, 0.8, 0.8, 0.03, F.laminate, 0.004)
+    cyl(0, 0, 0.36, 0.035, 0.7, F.silver)
+    for a in range(4):
+        r = pi / 4 + a * pi / 2
+        box(0.24 * cos(r), 0.24 * sin(r), 0.03, 0.5, 0.05, 0.03, F.silver, 0.008, rot=(0, 0, r))
+
+
+def booth_table(length=1.8, d=0.75):
+    """The booths' long white table on two pedestal columns with feet."""
+    mark("table", w=length, d=d, h=0.75)
+    box(0, 0, 0.735, length, d, 0.03, F.laminate, 0.004)
+    for s in (-1, 1):
+        x = s * (length / 2 - 0.35)
+        cyl(x, 0, 0.37, 0.04, 0.7, F.silver, n=20)
+        box(x, 0, 0.02, 0.08, d - 0.1, 0.04, F.silver, 0.01)
+        box(x, 0, 0.7, 0.06, d - 0.25, 0.03, F.silver, 0.008)
+
+
+def square_table(w=0.9, h=0.74):
+    """Square white café table on a four-star base with glides."""
+    mark("table", w=w, d=w, h=h)
+    loft([rrect(w, w, 0.02, 3, h - 0.03), rrect(w, w, 0.02, 3, h)], F.laminate, name="Table top")
+    cyl(0, 0, h / 2, 0.035, h - 0.06, F.silver, n=20)
+    for k in range(4):
+        a = pi / 4 + k * pi / 2
+        tube([(0, 0, 0.08), (0.36 * cos(a), 0.36 * sin(a), 0.03)], 0.02, F.silver)
+        cyl(0.36 * cos(a), 0.36 * sin(a), 0.012, 0.022, 0.024, F.rubber, n=12)
+    for k in range(4):
+        a = pi / 4 + k * pi / 2
+        tube([(0, 0, h - 0.06), (0.2 * cos(a), 0.2 * sin(a), h - 0.035)], 0.012, F.silver)
+
+
+def round_table(dia=1.2, h=0.74):
+    """A round white conference table on a F.silver disc pedestal."""
+    mark("table", w=dia, d=dia, h=h, round=True)
+    r = dia / 2
+    loft([[(r * cos(k * tau / 40), r * sin(k * tau / 40), h - 0.03) for k in range(40)],
+          [(r * cos(k * tau / 40), r * sin(k * tau / 40), h) for k in range(40)]], F.laminate, name="Table top")
+    cyl(0, 0, h / 2, 0.05, h - 0.04, F.silver, n=24)
+    lathe(0, 0, 0, [(0.0, 0.0), (0.32, 0.0), (0.32, 0.012), (0.2, 0.03), (0.06, 0.045)], F.silver, 32)
+    cyl(0, 0, h - 0.045, 0.2, 0.02, F.silver, n=24)
+
+
+def conference_table(w=3.0, d=1.1, h=0.74):
+    """A long boat-ended conference table, white top with a grey edge, on
+    two F.silver panel legs joined by a beam, a power box in the middle."""
+    mark("table", w=w, d=d, h=h)
+    loft([rrect(w, d, d * 0.35, 8, h - 0.032), rrect(w, d, d * 0.35, 8, h - 0.004)], F.frame_grey, name="Table edge")
+    loft([rrect(w - 0.006, d - 0.006, d * 0.35 - 0.003, 8, h - 0.004), rrect(w - 0.008, d - 0.008, d * 0.35 - 0.004, 8, h)], F.laminate, name="Table top")
+    for s in (-1, 1):
+        box(s * (w / 2 - 0.45), 0, (h - 0.03) / 2, 0.06, d * 0.6, h - 0.03, F.silver, 0.01)
+        box(s * (w / 2 - 0.45), 0, 0.015, 0.09, d * 0.7, 0.03, F.silver, 0.008)
+    box(0, 0, h - 0.18, w - 0.9, 0.08, 0.06, F.silver, 0.008)
+    box(0, 0, h + 0.002, 0.28, 0.12, 0.006, F.alu, 0.002)
+
+
+def _racetrack(w, d, z, steps=10):
+    """Rows of points over a racetrack of w x d at height z (long axis x),
+    in strips across its width, so the face is quads rather than a fan of
+    slivers (a fan's thin triangles light in dashes)."""
+    r, c = d / 2, (w - d) / 2
+    xs = []
+    for k in range(steps, 0, -1):
+        phi = (pi / 2) * k / (steps + 0.5)
+        xs.append((-c - r * sin(phi), r * cos(phi)))
+    for k in range(5):
+        xs.append((-c + 2 * c * k / 4, r))
+    for k in range(1, steps + 1):
+        phi = (pi / 2) * k / (steps + 0.5)
+        xs.append((c + r * sin(phi), r * cos(phi)))
+    return [[(x, f * hw, z) for x, hw in xs] for f in (-1, -0.5, 0, 0.5, 1)]
+
+
+def oval_table(w=1.3, d=0.6, h=0.42):
+    """A low oval coffee table between the lounge chairs: a white
+    F.laminate racetrack top over a grey edge band, on a slim F.silver
+    column and a thin oval foot."""
+    mark("table", w=w, d=d, h=h)
+    sheet(_racetrack(w - 0.004, d - 0.004, h), 0.014, F.laminate, smooth=False, name="Oval table top")
+    r = d / 2 - 0.003
+    loft([rrect(w - 0.006, d - 0.006, r, 10, h - 0.03), rrect(w - 0.006, d - 0.006, r, 10, h - 0.0142)], F.edge_band,
+         cap=(True, False), name="Oval table band")
+    loft([rrect(0.22, 0.06, 0.029, 6, 0.012), rrect(0.22, 0.06, 0.029, 6, h - 0.03)], F.silver, name="Oval table column")
+    sheet(_racetrack(w * 0.4, d * 0.45, 0.012, 6), 0.012, F.silver, smooth=False, name="Oval table foot")
+
+
+def cube_table(s=0.62):
+    """An oak cube coffee table."""
+    mark("table", w=s, d=s, h=s * 0.7)
+    box(0, 0, s * 0.35, s, s, s * 0.7, F.honey, 0.008)
+
+
+def base_cabinets(w, d=0.6, h=0.9, top=None):
+    """A run of white F.laminate base cabinets with a countertop and steel
+    bar pulls, doors every 0.45 m or so, front toward -Y."""
+    mark("furniture", w=w, d=d, h=h)
+    n = max(1, round(w / 0.45))
+    dw = w / n
+    box(0, 0.01, 0.05, w - 0.02, d - 0.08, 0.1, F.black_plastic, 0.004)
+    box(0, 0.02, (h - 0.04) / 2 + 0.05, w, d - 0.04, h - 0.14, F.laminate, 0.004)
+    for i in range(n):
+        x = -w / 2 + (i + 0.5) * dw
+        box(x, -d / 2 + 0.019, 0.5, dw - 0.006, 0.018, h - 0.2, F.laminate, 0.003)
+        box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 + 0.005, 0.72, 0.012, 0.02, 0.14, F.alu, 0.003)
+    box(0, 0, h - 0.015, w + 0.02, d + 0.02, 0.03, top or F.frame_grey, 0.004)
+
+
+def wall_cabinets(w, d=0.33, h=0.7):
+    """Hanging cabinets, front toward -Y, hung from their top at z = 0."""
+    n = max(1, round(w / 0.45))
+    dw = w / n
+    box(0, 0, -h / 2, w, d - 0.02, h, F.laminate, 0.004)
+    for i in range(n):
+        x = -w / 2 + (i + 0.5) * dw
+        box(x, -d / 2 + 0.004, -h / 2, dw - 0.006, 0.018, h - 0.01, F.laminate, 0.003)
+        box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 - 0.01, -h + 0.12, 0.012, 0.02, 0.14, F.alu, 0.003)
+
+
+def flip_table(w=1.5, d=0.75, h=0.74):
+    """Nesting flip-top table from the media center's photos: a white top
+    with a grey edge, on a pair of silver X legs on casters joined by a
+    beam under the top."""
+    mark("table", w=w, d=d, h=h)
+    loft([rrect(w, d, 0.02, 3, h - 0.03), rrect(w, d, 0.02, 3, h - 0.004)], F.edge_band, name="Table edge")
+    loft([rrect(w - 0.004, d - 0.004, 0.018, 3, h - 0.004), rrect(w - 0.006, d - 0.006, 0.017, 3, h)], F.laminate, name="Table top")
+    for s in (-1, 1):
+        x = s * (w / 2 - 0.12)
+        # Two crossing legs in the y-z plane.
+        for t in (-1, 1):
+            tube([(x, t * (d / 2 - 0.08), 0.07), (x, -t * (d / 2 - 0.12), h - 0.05)], 0.016, F.silver)
+        box(x, 0, h - 0.045, 0.04, d - 0.16, 0.03, F.silver, 0.006)
+        for y in (-(d / 2 - 0.08), d / 2 - 0.08):
+            caster(x, y)
+    box(0, 0, h - 0.06, w - 0.26, 0.05, 0.03, F.silver, 0.006)

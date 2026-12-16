@@ -69,7 +69,7 @@ const csv = [
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "media-")), "media.html");
   await download.saveAs(file);
   const size = fs.statSync(file).size;
-  assert.ok(size > 6e6 && size < 24e6, "Unexpected size " + size);
+  assert.ok(size > 6e6 && size < 30e6, "Unexpected size " + size);
   const html = fs.readFileSync(file, "utf8");
   assert.ok(!/(src|href)="assets\//.test(html), "Relative asset left in the file");
   assert.ok(html.includes('"media-center/assets/js/archiveQuiz.js"'));
