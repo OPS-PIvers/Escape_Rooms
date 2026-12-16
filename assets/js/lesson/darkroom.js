@@ -1,3 +1,4 @@
+import { alignPrint, cropOrigin } from "./registerPrint.js";
 // Photography club. Only the viewer can sort the plates. The notebook
 // carries the resulting contact strip and evidence away from the piano.
 import { asset } from "../archiveModel.js";
@@ -162,6 +163,7 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
       "lightbox",
       "A clipping tucked in the box",
     );
+    article.querySelector(".crop .exposure").style.transformOrigin = cropOrigin(f.crop);
     const strip = article.querySelector(".contact");
     f.order.forEach((id, n) => {
       const b = document.createElement("button");
@@ -172,12 +174,21 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
           article.querySelector("output").textContent = "Compare the counter and the handles. " + captions[id];
           return;
         }
-        s.printMatched = true;
-        save();
-        sound("paper");
-        if (seen("receipt")) return verdict();
-        article.querySelector("output").textContent =
-          "A match. To challenge the caption, find a second dated source. " + next();
+        const match = () => {
+          s.printMatched = true;
+          save();
+          sound("paper");
+          if (seen("receipt")) return verdict();
+          show(
+            "A match",
+            "<p>The cut edges line up. To challenge the caption, find a second dated source.</p><p>" + next() + "</p>",
+            "paper look",
+            "Camera club",
+          );
+          action("Back to strip", file);
+        };
+        if (s.printMatched) return match();
+        alignPrint(f, s, image, { article, show, action, sound, save }, match, clipping);
       };
       strip.append(b);
     });

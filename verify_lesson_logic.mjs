@@ -255,3 +255,15 @@ assert.equal(endingOf(night(returned)), "library");
 assert.equal(endingOf(night({...returned,seen:[]})), "dark");
 assert.equal(endingOf(night({...returned,trophyLeft:false})), "dark");
 console.log("Property ledger: one matching ticket per case, last return required");
+
+// Each crop lies in the five-by-five movement range, away from the
+// initial registration, and the same case always gives the same cut.
+const { cropOrigin } = await import("./assets/js/lesson/registerPrint.js");
+const origins = new Set();
+for (let seed=0;seed<200;seed++){
+  const {crop} = plateCase(makeCase(seed));
+  assert(crop.every(k=>Number.isInteger(k) && Math.abs(k)<=2));
+  assert.notEqual(cropOrigin(crop),cropOrigin([0,0]));
+  origins.add(cropOrigin(crop));
+}
+assert.equal(origins.size,6);

@@ -40,7 +40,16 @@ export function plateCase(c) {
     [order[j], order[n]] = [order[n], order[j]];
   }
   if (order.every((v, i) => v === i)) order.reverse();
-  return { desk, name: pupils[pupil], witness, day, order, marks: deskLabel(desk) + day, print: pick([1, 2, 3]) };
+  return {
+    desk,
+    name: pupils[pupil],
+    witness,
+    day,
+    order,
+    marks: deskLabel(desk) + day,
+    print: pick([1, 2, 3]),
+    crop: [pick([-1, 1, 2]), pick([-1, 1])],
+  };
 }
 
 // A correction about the picture can stand alone. A signed account about

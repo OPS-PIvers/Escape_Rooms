@@ -24,3 +24,5 @@ Interaction checkpoint. The centre dot and examine use the same reach and occlus
 The First Loan is a tenth ending. Rotate the actual prize, match the serial in catalogue P–Q, put it back on Walter’s desk and choose the ticket in the capsule. The capsule now opens on hinges, and the cup has a turned base and handles. Run verify_classroom_objects.cjs with the same CHROMIUM_PATH. Next finish replay support, visual review and regression checks.
 
 The class album tracks ten endings and four drawings. Revisit an open capsule during untimed or unexpired free play. Replays dispose of discarded book and keepsake resources. The drawing swap, saved coda and final-decision replay passed in Chromium. Next verify the full-resolution art path, cover, end-to-end walkthrough and final offline package.
+
+Press comparison checkpoint. Drag the right half of the slide until both halves align, or use the directional controls. The mask varies by seed. The camera club tests cover alignment, an incorrect press crop, and all three photographic outcomes.

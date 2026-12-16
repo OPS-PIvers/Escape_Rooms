@@ -893,3 +893,26 @@ details.yearbook { margin:16px 0; text-align:left; }
   border:1px dashed #7d7156;
 }
 .souvenirs figcaption { font-size:14px; }
+
+.register-view {
+  position: relative;
+  width: min(100%,54vh);
+  margin: auto;
+  aspect-ratio: 1.5;
+  cursor: grab;
+  touch-action: none;
+  border: 6px solid #161411;
+  box-shadow: 0 0 0 1px #9f8358, 0 3px 12px #100c07;
+}
+.register-view:active { cursor:grabbing; }
+.register-view > div { position:absolute; inset:0; overflow:hidden; }
+.register-view .exposure { transform:scale(1.58); }
+.register-view .news-half { clip-path:inset(0 50% 0 0); }
+.register-view .film-half { clip-path:inset(0 0 0 50%); }
+.register-view::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(90deg,transparent 49.7%,#ebc582 49.7% 50.3%,transparent 50.3%) center/100% 5% space;
+  mask-image:linear-gradient(black 3%,transparent 3% 97%,black 97%);
+}
+.print-moves { margin:12px 0 6px; }
+.print-moves button { font-size:19px; min-height:42px; padding:4px 14px; }
