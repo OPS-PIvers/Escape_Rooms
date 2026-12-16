@@ -19,6 +19,25 @@ These hold for any change to a 3D room, prop or layout, whoever makes it.
 5. **Build from plans at true scale.** When the teacher gives a floor plan, build every part of it at its real size.
 6. **Stories must be plausible for a real school day.** Use no real student faces, and keep the school unnamed.
 
+## Images: write a prompt, don't draw with code (Claude only)
+
+This rule is for Claude. It is not in `AGENTS.md`, so other agents such as Codex aren't bound by it.
+
+Claude never makes raster art with code: no canvas or PIL drawing, no procedural or noise images, no SVG-to-PNG art. That covers textures and texture boards, wall art, posters, book covers, window landscapes and skies, signage art, decals, photo walls and any other picture in a room. When a room needs an image:
+
+1. **Write a detailed prompt** that Paul can paste into an image-generation model, in a fenced code block, one per image. Include:
+   - **Subject and use:** what it shows and where it goes in the room (which wall, prop or window, and how far the player stands from it).
+   - **Style:** photoreal or illustrated, era, and how it should sit with the room's baked lighting.
+   - **Palette:** named colours or hex values taken from the room.
+   - **Lighting:** direction, time of day, warm or cool, soft or hard.
+   - **Camera and framing:** straight-on or angled, lens feel, crop, and what must stay clear of the edges.
+   - **Exact size and aspect ratio** in pixels (for example 2048 × 1024, 2:1), and whether it must **tile seamlessly** on one or both axes.
+   - **What to avoid:** no text or lettering unless the text is spelled out in quotes, no logos, no watermarks, no real faces or recognisable people, nothing that names or identifies the school, no frames or borders unless the frame is wanted.
+2. **Ask Paul for the result** and say the file path where it will go (for example `assets/media/tex/poster_a.jpg`).
+3. **Use the image Paul provides.** Resize, crop or compress it as needed, but don't repaint it with code.
+
+Until the image arrives, a plain flat-colour placeholder is fine. Name it a placeholder in the reply and the PR, and keep a list of the prompts still waiting on Paul. Text that must be exact and readable (a clock face, a label, a clue code) can still be set in code with a font, because that is type, not artwork.
+
 ## Start here for new 3D work
 
 There are two generations of rooms:
