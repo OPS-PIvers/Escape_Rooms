@@ -44,6 +44,7 @@ nylon = material("Olive puffer nylon", "4b5136", 0.38, coat=0.3)
 nylon_dark = material("Olive quilting", "2f3422", 0.55)
 zip_black = material("Zip tape", "1a1b1d", 0.5)
 fabric_red = material("Booth weave felt", "c43a3c", 0.85, speckle=40)
+seat_vinyl = material("Bench seat grey vinyl", "8a8c8e", 0.45, coat=0.1)
 sofa_blue = material("Sectional blue felt", "24407f", 0.85, speckle=40)
 poly_blue = material("Chair blue polypropylene", "2d4c9a", 0.38, coat=0.15)
 ream_wrap = material("Ream wrapper", "f1efe8", 0.6)
@@ -497,18 +498,41 @@ def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03):
         plane((x, y, z + h / 2 + 0.0015), w - 2 * bevel, d - 2 * bevel, atlas, uv, rot=(0, 0, 0))
 
 
+def _woven(x, y, z, w, d, h, m, uv, faces):
+    """A padded block in `m` with the woven pattern on the named faces:
+    front (-Y), back (+Y), left (-X), right (+X), top."""
+    box(x, y, z, w, d, h, m, 0.02)
+    e = 0.0015
+    rots = {"front": ((x, y - d / 2 - e, z), w, h, (pi / 2, 0, 0)),
+            "back": ((x, y + d / 2 + e, z), w, h, (pi / 2, 0, pi)),
+            "left": ((x - w / 2 - e, y, z), d, h, (pi / 2, 0, -pi / 2)),
+            "right": ((x + w / 2 + e, y, z), d, h, (pi / 2, 0, pi / 2)),
+            "top": ((x, y, z + h / 2 + e), w, d, (0, 0, 0))}
+    for f in faces:
+        pos, pw, ph, rot = rots[f]
+        plane(pos, pw - 0.03, ph - 0.03, atlas, uv, rot=rot)
+
+
 def booth_bench(length=1.8):
-    """One side of a booth, seat toward -Y: a black plinth, a deep seat
-    cushion and a tall padded back in the red and white geometric weave,
-    the back's rear face plain for the bench behind to stand against."""
+    """A low-backed bench sofa like the ones round the long tables by the
+    windows, seat toward -Y: upholstered all over in the red and white
+    triangle weave, a grey vinyl seat cushion, a slim back about table
+    height plus a hand, on four tapered silver legs."""
     uv = fabric_uv(0)
-    box(0, 0.04, 0.05, length, 0.5, 0.1, black_plastic, 0.01)
-    _upholstered(0, -0.0, 0.33, length, 0.56, 0.44, fabric_red, uv)
-    with group((0, 0.24, 0.8), rot=(-0.08, 0, 0)):
-        _upholstered(0, 0, 0, length, 0.16, 0.62, fabric_red, uv, ("front",))
-    box(0, 0.33, 0.58, length, 0.04, 1.16, fabric_red, 0.01)
-    for s in (-1, 1):
-        box(s * (length / 2 + 0.015), 0.1, 0.58, 0.03, 0.5, 1.16, laminate, 0.006)
+    d = 0.6
+    # Legs: tapered silver posts at the corners.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (length / 2 - 0.07), sy * (d / 2 - 0.07)
+            loft([[(x + 0.016 * cos(k * tau / 12), y + 0.016 * sin(k * tau / 12), 0.0) for k in range(12)],
+                  [(x + 0.024 * cos(k * tau / 12), y + 0.024 * sin(k * tau / 12), 0.15) for k in range(12)]], silver, name="Bench leg")
+    # The base: a woven box under the seat.
+    _woven(0, -0.04, 0.27, length, d - 0.08, 0.24, fabric_red, uv, ("front", "left", "right"))
+    # The seat cushion in grey vinyl, a soft crown.
+    loft([rrect(length - 0.02, d - 0.2, 0.03, 4, 0.39, 0, -0.07), rrect(length - 0.02, d - 0.2, 0.04, 4, 0.44, 0, -0.07),
+          rrect(length - 0.05, d - 0.23, 0.05, 4, 0.46, 0, -0.07)], seat_vinyl, name="Bench seat")
+    # The back: a slim woven slab, its rear dressed too (seen from the far side).
+    _woven(0, d / 2 - 0.07, 0.53, length, 0.14, 0.76, fabric_red, uv, ("front", "back", "left", "right", "top"))
 
 
 def booth_table(length=1.8, d=0.75):
@@ -569,7 +593,7 @@ def sectional(a=2.2, b=1.6):
     _upholstered(0, d / 2 - 0.1, (seat + back) / 2 + 0.03, a, 0.2, back - seat + 0.06, sofa_blue, uv, ("front",))
     # The return, its seats facing +X.
     rx = -a / 2 + d / 2
-    with group((rx, -d / 2 - (b - d) / 2, 0), rot=(0, 0, -pi / 2)):
+    with group((rx, -d / 2 - (b - d) / 2, 0), rot=(0, 0, pi / 2)):
         _upholstered(0, 0, seat - 0.1, b - d, d, 0.2, sofa_blue, uv, ("front", "top"))
         _upholstered(0, d / 2 - 0.1, (seat + back) / 2 + 0.03, b - d, 0.2, back - seat + 0.06, sofa_blue, uv, ("front",))
     # An arm at the open end of the run.

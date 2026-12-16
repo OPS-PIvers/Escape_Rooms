@@ -51,11 +51,11 @@ const CLASS_COLS = [2.95, 4.5, 6.6, 8.15];
 const CLASS_ROWS = [7.8, 6.45, 5.1, 3.75];
 const HIGHTOPS = [[-2.4, 2.4], [-2.4, -0.6], [-2.4, -3.6]];
 // The open floor (art/media_center/furniture.py CAFES, SEATS, BOOTHS,
-// SECTIONAL): square café tables and their chairs, booths against the east
-// windows, lounge chairs and the sectional with its face-out displays.
-const CAFES = [[3.2, -1.2], [4.6, -2.6], [3.0, -3.6], [6.8, -3.3]];
-const SEATS = [[3.2, -1.92], [3.92, -1.15], [2.48, -1.25], [4.6, -3.32], [4.6, -1.88], [3.0, -4.32], [2.28, -3.55], [6.8, -4.02], [7.52, -3.3], [6.8, -2.58]];
-const BOOTHS = [-3.75, -1.945];
+// SECTIONAL): square café tables and their chairs, long tables and bench sofas by
+// the east windows, lounge chairs and the sectional with its face-out displays.
+const CAFES = [[3.2, -1.2], [4.6, -2.6], [3.0, -3.6], [6.4, -3.3]];
+const SEATS = [[3.2, -1.92], [3.92, -1.15], [2.48, -1.25], [4.6, -3.32], [4.6, -1.88], [3.0, -4.32], [2.28, -3.55], [6.4, -4.02], [7.12, -3.3], [6.4, -2.58]];
+const BOOTHS = [-3.6, -1.6];
 // Turned frame.
 const STUDY = [-1.475, 1.8];
 const STUDY_CY = 7.6;
@@ -106,17 +106,17 @@ function build() {
     BT(DESK_X - 0.7, DESK_X - 0.2, 3.02, 3.98, "returns"),
     BT(DESK_X - 0.83, DESK_X - 0.07, -1.68, -1.08, "book-bin"),
     BT(1.73, 2.17, -0.52, -0.08),
-    BP(0.5, 1.0, 2.3, 2.92, "bin"),
-    BP(0.4, 0.86, 1.06, 1.54, "bin"),
+    // The bins behind the paper shelf, west of the pillar.
+    BP(-0.36, 0.08, 0.72, 1.74, "bin"),
     BC(-3.7, -2.7, 5.6, 6.0, "games"),
     // Door B stands open into the main floor.
     BC(0.62, 0.98, 5.2, 6.05),
   ];
   for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.75, x + 0.75, y - 0.3, y + 0.3));
   for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 0.9, y + 0.9));
-  for (const y of BOOTHS) out.push(BP(8.6, 10.5, y - 0.92, y + 0.92, "booth"));
+  for (const y of BOOTHS) out.push(BP(7.9, 9.7, y - 0.92, y + 0.92, "booth"));
   // The sectional and its two face-out displays, the paper shelf.
-  out.push(BP(5.15, 7.45, -0.6, 0.6, "sofa"), BP(4.95, 5.95, -1.45, -0.6, "sofa"), BP(0.6, 1.05, 0.08, 1.02, "reams"));
+  out.push(BP(5.15, 7.45, -0.6, 0.6, "sofa"), BP(4.8, 5.95, -1.45, -0.6, "sofa"), BP(0.08, 0.54, 0.8, 1.73, "reams"));
   for (const x of STUDY) out.push(BC(x - 0.9, x + 0.9, STUDY_CY - 0.45, STUDY_CY + 0.45));
   return out;
 }

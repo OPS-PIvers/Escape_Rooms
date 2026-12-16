@@ -299,15 +299,22 @@ def classroom():
 
 
 # The open floor (plan frame), mirrored in assets/js/media/walk.js.
-CAFES = ((3.2, -1.2, 0.05), (4.6, -2.6, -0.1), (3.0, -3.6, 0.12), (6.8, -3.3, -0.05))
+CAFES = ((3.2, -1.2, 0.05), (4.6, -2.6, -0.1), (3.0, -3.6, 0.12), (6.4, -3.3, -0.05))
 SEATS = [
-    (3.2, -1.92, pi + 0.1, "blue"), (3.92, -1.15, pi / 2 + 0.2, "blue"), (2.48, -1.25, -pi / 2 - 0.1, "blue"),
+    (3.2, -1.92, pi + 0.1, "blue"), (3.92, -1.15, -pi / 2 + 0.2, "blue"), (2.48, -1.25, pi / 2 - 0.1, "blue"),
     (4.6, -3.32, pi - 0.15, "blue"), (4.6, -1.88, 0.1, "mesh"),
-    (3.0, -4.32, pi + 0.2, "blue"), (2.28, -3.55, -pi / 2, "blue"),
-    (6.8, -4.02, pi, "blue"), (7.52, -3.3, pi / 2 - 0.1, "blue"), (6.8, -2.58, -0.15, "mesh"),
+    (3.0, -4.32, pi + 0.2, "blue"), (2.28, -3.55, pi / 2, "blue"),
+    (6.4, -4.02, pi, "blue"), (7.12, -3.3, -pi / 2 - 0.1, "blue"), (6.4, -2.58, -0.15, "mesh"),
 ]
-BOOTHS = (-3.75, -1.945)  # booth table centres (y), against the east wall
+BOOTHS = (-3.6, -1.6)  # long window tables (centre y), long axis N-S
+BOOTH_X = PLAN_X1 - 1.7
 SECTIONAL = (6.3, -0.2)
+# The pillar is plan (0.3, 1.95), 0.44 square. Copy paper on a shelf hard
+# against its south face, facing east like the copier; the bins stand
+# behind the shelf, west, with room to pass the high-top stools.
+REAMS = (0.31, 1.265, 0)
+BIN_RECYCLE = (-0.14, 1.45, 0)
+BIN_TRASH = (-0.13, 0.95, 0)
 
 
 def lounge(c):
@@ -329,7 +336,7 @@ def lounge(c):
                 s += 1
     # The open floor east of the high-tops, from the teacher's photos:
     # square café tables with blue shell chairs (and a stray mesh chair),
-    # red and white booths against the east windows, two blue lounge
+    # long tables with red and white bench sofas by the east windows, two blue lounge
     # chairs by the windows, a blue sectional backed by a face-out display.
     for i, (x, y, r) in enumerate(CAFES):
         with item(f"table-cafe-{i}"), group((x, y, 0), rot=(0, 0, r)):
@@ -340,10 +347,10 @@ def lounge(c):
         c += 1
     for i, yc in enumerate(BOOTHS):
         with item(f"booth-{i}"):
-            with group((PLAN_X1 - 0.95, yc, 0)):
+            with group((BOOTH_X, yc, 0), rot=(0, 0, pi / 2)):
                 booth_table()
             for side in (-1, 1):
-                with group((PLAN_X1 - 0.95, yc + side * 0.555, 0), rot=(0, 0, 0 if side > 0 else pi)):
+                with group((BOOTH_X + side * 0.58, yc, 0), rot=(0, 0, -side * pi / 2)):
                     booth_bench()
     for i, y in enumerate((0.75, 1.85)):
         with item(f"lounge-{i}"), group((PLAN_X1 - 0.55, y, 0), rot=(0, 0, -pi / 2 + (0.25 if i else -0.15))):
@@ -358,7 +365,7 @@ def lounge(c):
     with item("sofa"), group((sx + 0.2, sy - 1.0, 0)):
         cube_table()
     # Copy paper on a low shelf beside the copier.
-    with item("reams"), group((0.82, 0.55, 0), rot=(0, 0, pi / 2)):
+    with item("reams"), group((REAMS[0], REAMS[1], 0), rot=(0, 0, pi / 2)):
         ream_shelf()
     # Low shelving: new books and graphic novels along the south wall, the
     # yearbooks and the paperbacks out on the floor.
@@ -373,9 +380,9 @@ def lounge(c):
     # The big blue recycling bin and a black trash can either side of the
     # copier, which stands with its back to the pillar.
     with item("bin"):
-        with group((0.75, 2.6, 0), rot=(0, 0, pi / 2 + 0.06)):
+        with group(BIN_RECYCLE, rot=(0, 0, pi / 2 + 0.06)):
             recycling_bin()
-        with group((0.64, 1.3, 0)):
+        with group(BIN_TRASH):
             trash_can()
     return c
 
