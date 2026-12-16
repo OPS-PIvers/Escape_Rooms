@@ -91,14 +91,70 @@ export const schoolSurface = `
     float shaft=(1.-smoothstep(-penumbra,penumbra,shape));
     shaft*=.48+.52*smoothstep(.015,.035+penumbra,min(abs(p.y),abs(p.x)));
     float face = max(0.,dot(n,normalize(vec3(1.,.31,-.41))));
-    vec3 sky = mix(vec3(.12,.21,.45),vec3(1.35,.85,.49),morning);
+    vec3 sky = mix(vec3(.135,.26,.60),vec3(2.02,1.14,.61),morning);
     float drawn=dot(blinds,vec3(.16));
     c*=1.-.14*drawn*east;
     c+=albedo*sky*east*(.09+face*shaft*clearGlass)*(.38+.62*min(1.,light.g*3.));
+    // Contact at the cast-iron lyres and a broader penumbra under each
+    // desktop. The moving lid is narrower than the fixed book box.
+    if (at.y < .022 && n.y > .65 && at.z > -1.54) {
+      float x = abs(at.x);
+      float deskX = x < 1.475 ? .75 : 2.2;
+      float deskZ = clamp(floor((at.z+.55)/.95+.5),0.,3.)*.95-.55;
+      vec2 q = vec2(x-deskX,at.z-deskZ);
+      vec2 under = (q+vec2(.032,-.018))*vec2(1.69,1.82);
+      vec2 foot = max(abs(q)-vec2(.27,.20),0.);
+      foot.x = abs(abs(q.x)-.27);
+      float contactTerm = exp2(-dot(foot,foot)*98.);
+      float shade = .28*exp2(-dot(under,under)*2.35)+.35*contactTerm+.24*exp2(-dot(foot,foot)*1100.);
+      c*=1.-shade;
+      gloss*=1.-shade*.89;
+    }
+    // The pendants have milk-glass globes. Their falloff leaves the
+    // finish on the desks bright, with a softer edge towards the aisles.
+    vec2 lampOffset = vec2(abs(at.x)-2.,abs(at.z-.2)-1.4);
+    float wash=exp2(-dot(lampOffset,lampOffset)*.67);
+    c*=mix(vec3(.905,.925,.982),vec3(1.18,1.105,.968),wash);
+    c*=1.-.125*smoothstep(2.68,3.6,at.y)*smoothstep(.6,1.,wall);
     if (headlights>0.) {
       float spot=length((at.zy-vec2(headlights*10.-5.,2.+travel*.25))*vec2(.55,1.1));
       c+=albedo*vec3(1.,.77,.46)*(1.-smoothstep(.2,1.45,spot))*.85;
     }
     if(paint.a>3.5)c=old;
+  } else if (paint.a<3.5) {
+    // Elsewhere in the building the exposed pine has the same dark
+    // medullary rays but less contrast than the shared walnut sample.
+    if (paint.a>.5 && paint.a<1.5 && paint.r>1.9) {
+      vec2 uv = (coords.xy-vec2(.506,.006))/.488;
+      vec3 pine = texture2D(furniture,vec2(.008+.98*uv.x,.008+.223*uv.y)).rgb;
+      c=mix(c,(pine*vec3(.25,.26,.29)*paint.rgb+.009)*light,.58);
+    }
+    if (at.y<-.01) {
+      // The red light from the draught ports can reach the front wall
+      // and the coal bin. The back of the boiler stays in shadow.
+      vec3 fire = vec3(-3.4,-1.88,-1.39) - at;
+      float breath = .91+.063*sin(5.2*seconds)+.03*sin(14.3*seconds+1.3);
+      float reach = smoothstep(-1.63,-1.42,at.z)*max(0.,dot(n,normalize(fire)));
+      c+=albedo*vec3(1.,.26,.046)*reach*breath*.51/(.24+dot(fire,fire));
+      vec3 cellar = vec3(-1.2,-.48,-1.4)-at;
+      float diffuse=max(0.,dot(n,normalize(cellar)));
+      c+=albedo*vec3(.52,.43,.30)*diffuse/(.86+dot(cellar,cellar));
+      vec3 chute=vec3(-3.94,-.65,-1.)-at;
+      c+=albedo*vec3(.096,.18,.37)*max(0.,dot(n,normalize(chute)))/(.55+dot(chute,chute));
+      if(at.y< -2.57) {
+        vec2 plane=at.xz;
+        float grit=texture2D(woodDetail,plane*.47).g;
+        c=(c+.004)*(.84+.52*grit);
+      }
+    } else if (at.x < -4.) {
+      vec3 oculus = vec3(-7.15,2.9,-.9)-at;
+      c+=albedo*vec3(.25,.4,.62)*max(0.,dot(n,normalize(oculus)))/(.63+dot(oculus,oculus));
+    } else if(at.y > 3.61) {
+      vec3 vent=vec3(at.x>0.?3.96:-3.96,4.95,0.)-at;
+      float cone=1.-smoothstep(.3,1.62,length(vent.yz*vec2(.89,.73))-.082*abs(vent.x));
+      vec3 sky=mix(vec3(.12,.23,.52),vec3(1.,.65,.36),morning);
+      c+=albedo*sky*(.042+cone*max(0.,dot(n,normalize(vent)))/(.53+.27*dot(vent,vent)));
+      c+=vec3(.002,.003,.008)*cone;
+    }
   }
 `;

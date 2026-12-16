@@ -320,7 +320,9 @@ export function looks(c, s) {
     alphabet: ["The alphabet", "<p>Copperplate capitals and small letters run along the top of the board, from Aa to Zz. Miss Avery’s pupils traced them for forty years.</p>"],
     clockLow: ["The wall clock", "<p>A plain school clock high over the board, ticking loudly. It hangs out of reach from the floor. You’d need to stand on something.</p>"],
     clock: ["Behind the clock", "<p>Standing on the desk, you lift the clock off its nail. Tucked into a hollow in the plaster behind it is a photograph.</p>"],
-    window: ["The windows", "<p>Snow is banked halfway up the glass. Above it, the schoolyard is blue under a full moon, and the split-rail fence runs off past the pines. The sashes are frozen shut.</p>"],
+    window: ["The windows", s.elapsed > (s.limit || 2400) * .923
+      ? "<p>Beyond the split-rail fence, a strip of apricot light is rising over the field. You listen for the sleigh. The sashes are still frozen shut.</p>"
+      : "<p>Snow is banked halfway up the glass. Above it, the schoolyard is blue under a full moon, and the split-rail fence runs off past the pines. The sashes are frozen shut.</p>"],
     door: ["The door", "<p>The drift outside has packed against the door. It gives an inch, then stops. Nobody will dig through that before first light, when Miss Avery and Mr Olsen bring the sleigh ahead of the wreckers.</p>"],
     radiator: ["A radiator", "<p>Hot cast iron, knocking now and then as the steam comes up. It’s the warmest thing in the room.</p>"],
     piano: ["The piano", "<p>An upright walnut piano with yellowed keys. The school song, “Pine Hollow, Fair and Free”, is propped on the music desk.</p>"],

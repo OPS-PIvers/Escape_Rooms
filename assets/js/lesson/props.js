@@ -257,12 +257,13 @@ export function props(scene, parts, pivots, c0, lighting) {
   // banked against the glass itself, about halfway up each window.
   const yard = picture("yard.webp");
   yard.wrapS = T.MirroredRepeatWrapping;
+  const sunrise = picture("morning.webp");
   [-2.3, 0, 2.3].forEach((z, i) => {
     const glass = new T.ShaderMaterial({
-      uniforms: { morning: lighting.morning, probe: lighting.roomReflection, yard: { value: yard }, seed: { value: i * 1.7 + 0.4 } },
+      uniforms: { morning: lighting.morning, probe: lighting.roomReflection, yard: { value: yard }, sunrise: { value: sunrise }, seed: { value: i * 1.7 + 0.4 } },
       vertexShader: `varying vec3 wpos; varying vec2 vUv;
         void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); wpos=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `uniform sampler2D yard; uniform float seed, morning; uniform samplerCube probe; varying vec3 wpos; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D yard, sunrise; uniform float seed, morning; uniform samplerCube probe; varying vec3 wpos; varying vec2 vUv;
         float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y); }
@@ -273,6 +274,14 @@ export function props(scene, parts, pivots, c0, lighting) {
           vec3 p=cameraPosition+d*((12.2-cameraPosition.x)/max(d.x,.05));
           vec2 uv=vec2(.5+p.z/22.,clamp(.42+(p.y-1.6)/9.4,.002,.998));
           vec3 c=texture2D(yard,uv).rgb;
+          // A single sunrise across all three panes. Keep the near trees
+          // and the rail fence in front of the far field as the sky turns.
+          if(morning>0.){
+            vec2 skyUV=clamp(vec2(.422+atan(d.z,d.x)*.272,.46+d.y*1.46),.002,.998);
+            vec3 dawn=texture2D(sunrise,skyUV).rgb;
+            float sky=smoothstep(.336,.69,uv.y)*smoothstep(.021,.094,c.b);
+            c=mix(c,dawn,sky*morning);
+          }
           // The drift: a wavy top edge, packed layers, blue in its depth.
           float x=vUv.x;
           float top=.4+.045*sin(x*5.+seed*3.1)+.02*sin(x*13.+seed*7.)+.03*noise(vec2(x*9.,seed))+.008*noise(vec2(x*60.,seed));
@@ -302,7 +311,7 @@ export function props(scene, parts, pivots, c0, lighting) {
           float fresnel=.115+.49*pow(1.-max(.0,d.x),3.);
           c=c*vec3(.85,.92,1.05)+reflection*fresnel;
           c=mix(c,vec3(.42,.54,.68),lace*(.18+.48*crystals));
-          c+=morning*(c*vec3(.98,.54,.27)+vec3(.39,.22,.13)*(.37+.63*smoothstep(.28,.8,vUv.y)));
+          c+=morning*(c*vec3(.54,.33,.21)+vec3(.27,.15,.086)*(.37+.63*smoothstep(.28,.8,vUv.y)));
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }`,

@@ -1218,6 +1218,7 @@ function interact(name, p, at) {
       save();
       return;
     case "bell":
+      room.ringBell();
       sound("bell", 3);
       if (!s.seen.includes("bell")) {
         learn("bell");

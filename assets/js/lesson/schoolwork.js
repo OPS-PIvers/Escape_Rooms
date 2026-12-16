@@ -2,10 +2,136 @@ import { asset } from "../archiveModel.js";
 // Close-range marks stay on the moving lids and clock door. Only the
 // transparent marks are drawn over the baked oak, preserving its lighting.
 import * as T from "../../vendor/three.module.min.js";
-import { canvasMap, paperTooth, seeded, printed, standard, add, mesh, contact, softBox } from "../kit/craft.js";
+import {
+  canvasMap,
+  paperTooth,
+  seeded,
+  speckle,
+  printed,
+  standard,
+  add,
+  mesh,
+  contact,
+  softBox,
+  lathe,
+} from "../kit/craft.js";
 import { deskLabel } from "./case.js";
 
+function writingDesk(scene) {
+  // A well-used leather writing pad under the register and Miss Avery's
+  // note. Its cast shadows line up with those two objects and the lamp.
+  const map = canvasMap(
+    830,
+    456,
+    (ctx, w, h) => {
+      const r = seeded(1206);
+      const pad = ctx.createRadialGradient(224, 131, 74, 329, 220, 490);
+      pad.addColorStop(0, "#59604c");
+      pad.addColorStop(0.77, "#304339");
+      pad.addColorStop(1, "#192d2a");
+      ctx.fillStyle = pad;
+      ctx.fillRect(0, 0, w, h);
+      speckle(ctx, w, h, 33500, ["#08051039", "#f7e0aa17", "#f1d3b021"], 1.08, 81);
+      // Gilt tooling and four leather corner pockets.
+      ctx.strokeStyle = "#b99956";
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(16, 16, w - 32, h - 32);
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(23, 23, w - 46, h - 46);
+      for (const x of [0, w])
+        for (const y of [0, h]) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(x ? -1 : 1, y ? -1 : 1);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(79, 0);
+          ctx.lineTo(0, 79);
+          ctx.closePath();
+          ctx.fillStyle = "#442419";
+          ctx.fill();
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.restore();
+        }
+      ctx.fillStyle = "#2a202081";
+      for (let i = 0; i < 13; i++) {
+        ctx.beginPath();
+        ctx.arc(637 + r() * 37, 360 + r() * 35, r() ** 4 * 5 + 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const [x, y, w, h, turn] of [
+        [275, 235, 320, 242, -0.1],
+        [611, 263, 215, 280, 0.06],
+      ]) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(turn);
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = "#030704de";
+        ctx.shadowOffsetX = 9;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = "#1b211c";
+        ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+        ctx.restore();
+      }
+    },
+    1.45,
+  );
+  const pad = add(
+    scene,
+    mesh(softBox(0.83, 0.456, 0.003, 0.001), printed(map, 0.69, { bumpMap: map, bumpScale: 0.0005 })),
+    1.247,
+    0.961,
+    -2.595,
+  );
+  pad.rotation.x = -Math.PI / 2;
+  pad.name = "teacher-desk";
+
+  // Capped fountain pen, just within reach of the chair.
+  const gold = standard(0xd3ac61, 0.6, 0.31);
+  const nib = add(scene, new T.Group(), 1.35, 0.969, -2.782);
+  nib.rotation.y = 0.048;
+  const barrel = add(
+    nib,
+    mesh(
+      lathe(
+        [
+          [0, -0.074],
+          [0.004, -0.073],
+          [0.006, -0.066],
+          [0.006, 0.018],
+          [0.007, 0.019],
+          [0.007, 0.066],
+          [0.005, 0.072],
+          [0, 0.073],
+        ],
+        16,
+      ),
+      standard(0x151611, 0.18, 0.25),
+    ),
+  );
+  barrel.rotation.z = -Math.PI / 2;
+  for (const x of [0.021, 0.026, 0.065]) {
+    add(nib, mesh(new T.CylinderGeometry(0.0073, 0.0073, 0.002, 16), gold), x, 0, 0).rotation.z = Math.PI / 2;
+  }
+  add(nib, mesh(softBox(0.035, 0.002, 0.003, 0.0008), gold), 0.051, 0.007, 0);
+  nib.traverse((o) => {
+    if (o.isMesh) o.name = "papers";
+  });
+  contact(nib, 0.185, 0.039).position.y = -0.006;
+  for (const [x, z, w, d] of [
+    [1.72, -2.35, 0.145, 0.138],
+    [1.78, -2.7, 0.183, 0.119],
+    [0.68, -2.67, 0.29, 0.24],
+    [0.6, -2.37, 0.208, 0.166],
+  ]) {
+    contact(scene, w, d, x, z).position.y = 0.9607;
+  }
+}
+
 export function schoolwork(scene, pivots) {
+  writingDesk(scene);
   const dial = canvasMap(
     300,
     300,
@@ -106,6 +232,22 @@ export function schoolwork(scene, pivots) {
     );
     top.rotation.x = -Math.PI / 2;
     top.name = "lid-" + k;
+    if ([2, 5, 7, 8, 11, 14].includes(k)) {
+      // On the stationary ledge behind the hinge. Each pupil sharpened
+      // the pencil to a different length. Picking it still opens the desk.
+      const length = 0.085 + 0.015 * (k % 6);
+      const pencil = add(scene, new T.Group(), lid.position.x - 0.056, 0.735, lid.position.z - 0.029);
+      pencil.rotation.y = ((k % 3) - 1) * 0.021;
+      const paint = standard(k === 5 ? 0x853524 : k === 11 ? 0x264438 : 0xd5983c);
+      add(pencil, mesh(new T.CylinderGeometry(0.0043, 0.0043, length, 6), paint)).rotation.z = Math.PI / 2;
+      add(pencil, mesh(new T.ConeGeometry(0.0042, 0.016, 8), standard(0xe8cd96)), length / 2 + 0.008, 0, 0).rotation.z =
+        -Math.PI / 2;
+      add(pencil, mesh(new T.ConeGeometry(0.0014, 0.005, 8), standard(0x362f26)), length / 2 + 0.015, 0, 0).rotation.z =
+        -Math.PI / 2;
+      pencil.traverse((o) => {
+        if (o.isMesh) o.name = "desk-" + k;
+      });
+    }
   }
 
   const sheet = (x, z, y, w, h, turn, name, map) => {
@@ -194,24 +336,30 @@ export async function mapleLids(parts, anisotropy) {
   maple.anisotropy = anisotropy;
   const source = parts["lid-0"].children[0].material;
   const finish = new T.ShaderMaterial({
-    uniforms: {...source.uniforms, patterns:{value:maple}},
-    vertexShader:source.vertexShader, fragmentShader:source.fragmentShader,
-    defines:source.defines, side:source.side
+    uniforms: { ...source.uniforms, patterns: { value: maple } },
+    vertexShader: source.vertexShader,
+    fragmentShader: source.fragmentShader,
+    defines: source.defines,
+    side: source.side,
   });
-  for(let k=0;k<16;k++) {
-    const lid = parts["lid-"+k];
+  for (let k = 0; k < 16; k++) {
+    const lid = parts["lid-" + k];
     const centre = new T.Box3().setFromObject(lid).getCenter(new T.Vector3());
-    const strip = [3,1,2,0,2,3,0,1,0,2,1,3,1,0,3,2][k];
+    const strip = [3, 1, 2, 0, 2, 3, 0, 1, 0, 2, 1, 3, 1, 0, 3, 2][k];
     const reverse = k % 3 === 0 || k % 5 === 0;
-    for(const m of lid.children){
-      m.material=finish;
-      const {uv, position, pigment}=m.geometry.attributes;
-      for(let j=0;j<position.count;j++){
-        const u=(position.getX(j)-centre.x)/.6;
-        const v=(position.getZ(j)-centre.z)/.32;
-        uv.setXY(j, .5+u*(reverse?-.49:.49)+(k%4-1.5)*.144, 1-(strip+.5+v*(k%2?.92:-.92))*.25);
-        const shade=[.78,.47,.61,.74][strip];
-        pigment.setXYZ(j,.71*shade,.95*shade,1.2*shade);
+    for (const m of lid.children) {
+      m.material = finish;
+      const { uv, position, pigment } = m.geometry.attributes;
+      for (let j = 0; j < position.count; j++) {
+        const u = (position.getX(j) - centre.x) / 0.6;
+        const v = (position.getZ(j) - centre.z) / 0.32;
+        uv.setXY(
+          j,
+          0.5 + u * (reverse ? -0.49 : 0.49) + ((k % 4) - 1.5) * 0.144,
+          1 - (strip + 0.5 + v * (k % 2 ? 0.92 : -0.92)) * 0.25,
+        );
+        const shade = [0.78, 0.47, 0.61, 0.74][strip];
+        pigment.setXYZ(j, 0.71 * shade, 0.95 * shade, 1.2 * shade);
       }
     }
   }

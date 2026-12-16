@@ -80,6 +80,7 @@ function mount(scene, parts) {
     trunk: pivot("trunk-lid", -6.55, 2.12, -3.43),
     board: pivot("floorboard", -6.82, 0.012, -3.25),
     clock: pivot("clock", 0, 3.37, -3.5),
+    bell: pivot("bell", 0.6, 1.143, -2.37),
     // Trapdoor and attic hatch hinge on their north edges (classroom.py).
     trapdoor: pivot("trapdoor", (W.TRAP[0] + W.TRAP[1]) / 2, 0.2, -W.TRAP[3]),
     hatch: pivot("hatch", (W.HATCH[0] + W.HATCH[1]) / 2, 3.6, -W.HATCH[3]),
@@ -105,9 +106,21 @@ function mount(scene, parts) {
     capsule: 0,
   };
   const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 0.7, capsule: .72 };
+  let bellTime = 1;
+  function ringBell() {
+    if (!reduce.matches) bellTime = 0;
+  }
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
+    if (bellTime < 1) {
+      // Three strokes 320 ms apart, in step with the ringing sound.
+      bellTime = Math.min(1, bellTime + (dt > 1 || reduce.matches ? 1 : dt / 1.04));
+      const lift = ease(Math.min(1, bellTime * 6, (1 - bellTime) * 4));
+      pivots.bell.position.y = 1.143 + 0.135 * lift;
+      pivots.bell.rotation.z = lift * 0.44 * Math.cos((bellTime * 1.04 * Math.PI) / 0.32);
+      moving = true;
+    }
     for (let k = 0; k < 16; k++) {
       const v = advance(pose.lids[k], s.lids.includes(k), step / 0.45);
       moving ||= v !== pose.lids[k];
@@ -162,7 +175,7 @@ function mount(scene, parts) {
     parts["bricks-loose"].position.set(0, -0.16 * b, 0.32 * b);
     return moving;
   }
-  return { pose, pivots, animate };
+  return { pose, pivots, animate, ringBell };
 }
 
 export async function createView({ progress, interact, sound, toast, pause, journal, save, minutes, onClimbChange }) {
@@ -195,7 +208,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   });
   const { parts, uniforms } = model;
   uniforms.furniture.value = await mapleLids(parts, software ? 1 : anisotropy);
-  const { pose, pivots, animate } = mount(scene, parts);
+  const { pose, pivots, animate, ringBell } = mount(scene, parts);
   // Live props get simple lights; the baked set lights itself.
   scene.add(new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6));
   const sun = new T.DirectionalLight(0xffe2b8, 1.3);
@@ -855,6 +868,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   return {
     stepOutside,
+    ringBell,
     keysView: keyboardView(scene.environment),
     rigView: rigView(scene.environment),
     globeView: globeView(scene.environment),
