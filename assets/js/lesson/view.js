@@ -225,7 +225,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const lowerShades = shades(scene, uniforms, live.portrait);
   const flag = flagProps(scene, camera);
   const viewer = slideViewer(scene);
-  schoolwork(scene, pivots);
+  const openDictionary = schoolwork(scene, pivots);
   const weather = atmosphere(scene, uniforms);
 
   const ray = new T.Raycaster();
@@ -314,6 +314,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     last = performance.now();
     travel = bob = walked = since = 0;
     climb = null;
+    openDictionary(c.word);
     live.fillDesks(c);
     live.fillLibrary(c);
     live.placeBooks(c, s.shelved);

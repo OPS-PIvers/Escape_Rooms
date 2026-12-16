@@ -19,7 +19,7 @@ const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
   article = $("article");
 const enter = $("#enter");
-const HERE = "Pine Hollow School &nbsp;•&nbsp; 1957";
+const HERE = "Pine Hollow, Minnesota &nbsp;•&nbsp; 1957";
 let room,
   s,
   c,

@@ -105,7 +105,17 @@ export const sortKey = (call) =>
     : parseFloat(call);
 
 // Words a county bee in 1947 might have used. Ruth misspelled one.
-export const words = ["SEPARATE", "OCCASION", "RHYTHM", "CEMETERY", "BOUNDARY", "CALENDAR"];
+// Keep the order stable so saved seeds still draw the same spelling word.
+// Each entry includes the two guide words for the open dictionary.
+export const dictionary = {
+  SEPARATE: ["adj.", "Set apart. Belonging to one alone.", "sentinel", "sequence"],
+  OCCASION: ["n.", "A particular time or event.", "obtain", "ocean"],
+  RHYTHM: ["n.", "A regular pattern of beats or sounds.", "reward", "ribbon"],
+  CEMETERY: ["n.", "A place set apart for burial.", "cellar", "century"],
+  BOUNDARY: ["n.", "A line that marks the limit of a place.", "bough", "bowl"],
+  CALENDAR: ["n.", "A table of the days and months of a year.", "cake", "call"],
+};
+export const words = Object.keys(dictionary);
 
 // The letter the judge should have caught in each of Ruth's slips (story.js).
 export const wrongLetter = { SEPARATE: "E", OCCASION: "S", RHYTHM: "Y", CEMETERY: "A", BOUNDARY: "E", CALENDAR: "E" };

@@ -4,14 +4,14 @@ import { plateEnding } from "./plates.js";
 //
 // Each document is [title, html, style, eyebrow]. They take the seeded case
 // so names, seats, places, books and words change from game to game.
-import { pupils, keepsakes, deskLabel, ROWS, roman, wrongLetter, DROP, HOLD } from "./case.js";
+import { dictionary, pupils, keepsakes, deskLabel, ROWS, roman, wrongLetter, DROP, HOLD } from "./case.js";
 
 export const esc = (text) =>
   String(text).replace(
     /[&<>"']/g,
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   );
-const HERE = "Pine Hollow School &nbsp;•&nbsp; 1957";
+const HERE = "Pine Hollow, Minnesota &nbsp;•&nbsp; 1957";
 const first = (i) => pupils[i].split(" ")[0];
 
 // The two misspellings that matter: the word, and how Ruth spelled it.
@@ -125,7 +125,7 @@ export function documents(c, s) {
         " (measles).</p>" +
         '<p class="pencil">Tucked under the ribbon is a little exhibit label. “Class of ’47. Fourteen keepsakes and two letters, in the pupils’ own desks.”</p>',
       "paper wide",
-      "Grade 7 &nbsp;•&nbsp; Pine Hollow School",
+      "Grade 7 &nbsp;•&nbsp; District No. 4",
     ],
     postcard: [
       "A postcard in " + esc(first(0)) + "’s old desk",
@@ -144,7 +144,7 @@ export function documents(c, s) {
     ],
     card: [
       "Walter’s library card",
-      '<div class="index-card"><p class="card-head">PINE HOLLOW SCHOOL LIBRARY<br><b>Borrower: Walter Pruitt</b>, Grade 7</p><table class="loans"><tr><th>Title</th><th>Due</th></tr>' +
+      '<div class="index-card"><p class="card-head">DISTRICT NO. 4 LIBRARY<br><b>Borrower: Walter Pruitt</b>, Grade 7</p><table class="loans"><tr><th>Title</th><th>Due</th></tr>' +
         c.walter.map((i) => "<tr><td>" + esc(shelfOf(i)[1]) + "</td><td>13 June 1947</td></tr>").join("") +
         '</table><p class="stamp">PRIVILEGES WITHDRAWN 9 JUNE 1947</p></div>' +
         '<p class="pencil">On the back, in Ruth’s handwriting. “Walt, I fished this out of the wastebasket. I saw you bring all four back. They were on the returns cart when I left. I’ll tell Mr Olsen if you want me to.”</p>',
@@ -303,7 +303,7 @@ export function looks(c, s) {
     ],
     bulletin: [
       "The notice board",
-      '<ul class="notices"><li><b>NOTICE.</b> Pine Hollow School closes Friday, 15 February 1957. Demolition at dawn by Hollow County Wrecking Co. (foreman W. Pruitt)</li>' +
+      '<ul class="notices"><li><b>NOTICE.</b> This building closes Friday, 15 February 1957. Demolition at dawn by Hollow County Wrecking Co. (foreman W. Pruitt)</li>' +
         '<li><b>LOST &amp; FOUND.</b> One red mitten. A harmonica. <span class="pencil">“MISSING: my window pole! Borrowed for the flag again? Back on its hooks, please. E.A.”</span></li>' +
         '<li><b>COUNTY SPELLING BEE.</b> Saturday 7 June 1947. Grange Hall, 2 o’clock. Good luck, Ruth &amp; Walter!</li>' +
         '<li><b>CLASS OF ’47.</b> Time capsule to be opened June 1957. Location: TOP SECRET! (Don’t bother asking.)</li>' +
@@ -373,7 +373,7 @@ export function looks(c, s) {
     "cellar-door": ["The coal-yard door", "<p>A plank door to the coal yard, drifted shut from outside. Snow has blown in under it in a thin white line.</p>"],
     "bench-olsen": ["Mr Olsen’s workbench", "<p>A pine bench with a vice and a pegboard of tools: a hammer, a saw, a spanner. His tin mug is still half full of cold coffee.</p>"],
     scale: ["A balance scale", "<p>A brass scale with two pans. A card propped against it in Mr Olsen’s square capitals: “ONE STRAND, YOU HOLD IT ALL. TWO STRANDS, HALF. THREE, A THIRD. BUT EVERY STRAND NEEDS ITS OWN LENGTH OF ROPE.”</p>"],
-    "olsen-chair": ["Mr Olsen’s chair", "<p>A kitchen chair, turned to face the boiler. The seat is polished by forty winters.</p>"],
+    "olsen-chair": ["Mr Olsen’s chair", "<p>A high chair pulled up to the bench. Forty winters have polished the seat and worn a hollow in the footrest.</p>"],
     "cellar-calendar": ["A coal merchant’s calendar", "<p>“Hollow County Coal, February 1957.” Each day has a tally of buckets in pencil. Friday the 15th just says: <b>LAST FIRE.</b></p>"],
     chimney: ["The chimney", "<p>Bare brick, warm from the boiler below. The chimney runs straight up through the ceiling.</p>"],
     "chimney-cellar": ["The chimney", "<p>The boiler’s flue goes into the bottom of the chimney here. It runs straight up through the school.</p>"],
@@ -396,13 +396,18 @@ export function looks(c, s) {
     hooks: ["The pole hooks", "<p>Two brass hooks on the pier by the windows, worn bright where a long pole has rested on them for years. They’re empty.</p>"],
     flagstand: ["The flag stand", "<p>An iron stand with an empty socket. The school flag lies folded beside it, with its brass eagle.</p>"],
     coathooks: ["The coat hooks", "<p>A row of brass hooks on an oak rail by the door. Miss Avery’s spare coat hangs next to a leather satchel, worn through at both corners." + (s.items.includes("torch") ? "" : " The metal rim of a flashlight sticks out of the coat pocket.") + "</p>"],
-    "teacher-chair": ["Miss Avery’s chair", "<p>A wooden swivel chair with a flat cushion. It creaks when you turn it.</p>"],
+    "teacher-chair": ["Miss Avery’s chair", "<p>A straight-backed oak chair. The edge of the seat is worn smooth where Miss Avery perches when she reads aloud.</p>"],
     "map-case": ["The map case", "<p>A long wooden roller case above the board. A ring hangs down from it for pulling the map.</p>"],
     lamp: ["The desk lamp", "<p>A brass lamp with a green glass shade.</p>"],
     bench: ["The piano bench", "<p>The lid lifts, but there’s only sheet music inside: marches, hymns and “Turkey in the Straw”.</p>"],
-    shelves: ["The library shelves", "<p>Shelves of cloth-bound books from floor to ceiling, every spine labelled with a call number. They run in order: numbers first, smallest to largest, then the stories, by author.</p>"],
-    table: ["The reading table", "<p>A dictionary lies open on the table, at the S page. A pencil line runs under <i>separate (adj.)</i>.</p>"],
-    "table-chairs": ["A reading chair", "<p>A small chair, sized for a ten-year-old.</p>"],
+    shelves: ["The library shelves", "<p>Cloth-bound books with little paper labels. The numbers run from smallest to largest, followed by the stories in order by author.</p>"],
+    table: [
+      "The reading table",
+      "<p>The dictionary falls open at a dog-eared page. Someone underlined one entry in pencil.</p>" +
+        "<p><b>" + c.word.toLowerCase() + "</b> <i>(" + dictionary[c.word][0] + ")</i> " + dictionary[c.word][1] + "</p>" +
+        (s.seen.includes("diary") ? "<p>The same word Ruth spelled at the county bee. You can compare it with her diary.</p>" : ""),
+    ],
+    "table-chairs": ["A reading chair", "<p>An oak chair drawn up to the dictionary. One rung is worn pale where a reader rested a heel.</p>"],
     oculus: ["The round window", "<p>A round window high in the end wall. Moonlight falls through it onto the reading table.</p>"],
     loft: ["The loft", "<p>A gallery runs over the back of the library, reached by the ladder.</p>"],
     deck: ["The reading deck", "<p>A low platform under the loft, with crates of old magazines on it. There’s a dark space underneath, just high enough to crawl into.</p>"],

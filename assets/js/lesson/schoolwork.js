@@ -1,3 +1,4 @@
+import { dictionary } from "./case.js";
 import { remarks } from "./supper.js";
 import { asset } from "../archiveModel.js";
 // Close-range marks stay on the moving lids and clock door. Only the
@@ -129,6 +130,94 @@ function writingDesk(scene) {
   ]) {
     contact(scene, w, d, x, z).position.y = 0.9607;
   }
+}
+
+// The book is open toward the aisle, its spine in the gap between the
+// two page blocks on the oak reading table (nook.py). Repaint in place
+// on a replay, so changing cases never leaves an old clue in the room.
+function dictionarySpread(scene) {
+  const pages = [-5.63, -5.9].map((x) => {
+    const page = add(scene, mesh(new T.PlaneGeometry(0.257, 0.357), printed(null)), x, 0.7907, -0.64);
+    page.rotation.set(-Math.PI / 2, 0, Math.PI);
+    page.name = "table";
+    return page;
+  });
+  let shown;
+  return (word) => {
+    if (word === shown) return;
+    shown = word;
+    const [part, definition, first, last] = dictionary[word];
+    pages.forEach((page, side) => {
+      const mat = page.material;
+      mat.map?.dispose();
+      mat.map = canvasMap(260, 360, (ctx, w, h) => {
+        const rnd = seeded(7481 + side);
+        const paper = ctx.createLinearGradient(side ? w : 0, 0, side ? 0 : w, 0);
+        paper.addColorStop(0, "#dbc69b");
+        paper.addColorStop(0.08, "#f1e6c4");
+        paper.addColorStop(0.84, "#eee0bd");
+        paper.addColorStop(1, "#a18a68");
+        ctx.fillStyle = paper;
+        ctx.fillRect(0, 0, w, h);
+        paperTooth(ctx, w, h, 741 + side, 0.38);
+        ctx.fillStyle = "#493727";
+        ctx.textAlign = "center";
+        ctx.font = "bold 11px Georgia";
+        ctx.fillText((side ? last : first).toUpperCase(), 130, 23);
+        ctx.fillRect(22, 29, 216, 0.8);
+        ctx.fillRect(130, 40, 0.6, 294);
+        // The fine letterpress in the columns falls below a screen pixel.
+        for (const x of [22, 139]) {
+          for (let line = 0; line < 42; line++) {
+            if (side && x === 22 && line >= 13 && line <= 20) continue;
+            const y = 40 + line * 7;
+            let pen = line % 7 ? x : x + 5;
+            while (pen < x + 94) {
+              const length = Math.min(4 + rnd() * 16, x + 97 - pen);
+              ctx.fillStyle = line % 7 || pen > x + 9 ? "#645344ad" : "#3e3024";
+              ctx.fillRect(pen, y, length, 2.3 + rnd());
+              pen += length + 1 + rnd() * 3;
+            }
+          }
+        }
+        if (!side) return;
+        ctx.textAlign = "left";
+        ctx.font = "bold 13px Georgia";
+        ctx.fillStyle = "#34221b";
+        ctx.fillText(word.toLowerCase(), 22, 148);
+        const end = 22 + ctx.measureText(word.toLowerCase()).width;
+        ctx.font = "italic 11px Georgia";
+        ctx.fillText(part, end + 6, 148);
+        ctx.font = "10px Georgia";
+        let line = "", y = 163;
+        for (const token of definition.split(" ")) {
+          if (ctx.measureText(line + token).width > 98) {
+            ctx.fillText(line, 22, y);
+            y += 10;
+            line = "";
+          }
+          line += token + " ";
+        }
+        ctx.fillText(line, 22, y);
+        ctx.strokeStyle = "#544e49";
+        ctx.beginPath();
+        ctx.moveTo(18, 152);
+        ctx.quadraticCurveTo(39, 150.5, end + 4, 151);
+        ctx.stroke();
+        ctx.fillStyle = "#b29c7a";
+        ctx.beginPath();
+        ctx.moveTo(232, 0);
+        ctx.lineTo(260, 0);
+        ctx.lineTo(260, 29);
+        ctx.fill();
+        ctx.fillStyle = "#d9c599";
+        ctx.lineTo(233, 26);
+        ctx.lineTo(232, 0);
+        ctx.fill();
+      }, 2);
+      mat.needsUpdate = true;
+    });
+  };
 }
 
 export function schoolwork(scene, pivots) {
@@ -269,7 +358,7 @@ export function schoolwork(scene, pivots) {
     ctx.fillStyle = "#d9b978";
     ctx.textAlign = "center";
     ctx.font = "bold 15px Georgia";
-    ctx.fillText("P I N E   H O L L O W", 150, 53);
+    ctx.fillText("D I S T R I C T   N o .   4", 150, 53);
     ctx.font = "bold 32px Georgia";
     ctx.fillText("REGISTER", 150, 104);
     ctx.fillRect(87, 118, 126, 1);
@@ -287,7 +376,7 @@ export function schoolwork(scene, pivots) {
     ctx.fillStyle = "#702c22";
     ctx.textAlign = "center";
     ctx.font = "bold 12px Georgia";
-    ctx.fillText("PINE HOLLOW SCHOOL", w / 2, 25);
+    ctx.fillText("DISTRICT NO. 4", w / 2, 25);
     ctx.fillRect(18, 33, 180, 1);
     ctx.fillStyle = "#392b28";
     ctx.font = "italic 11px Georgia";
@@ -331,6 +420,7 @@ export function schoolwork(scene, pivots) {
   glasses.traverse((o) => {
     if (o.isMesh) o.name = "roll-book";
   });
+  return dictionarySpread(scene);
 }
 
 // Reuse the full room shader and baked lighting on the sixteen lids. They

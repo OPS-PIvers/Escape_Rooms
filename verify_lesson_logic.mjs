@@ -24,6 +24,9 @@ for (let seed = 1; seed <= 3000; seed++) {
   // The supper exhibit works without the blackboard, whichever two seats hold mail.
   const state = newGame(c.seed);
   const doc = documents(c, state);
+  const entry = looks(c, state).table[1];
+  assert(entry.includes("<b>" + c.word.toLowerCase() + "</b>"), "the marked dictionary entry follows this spelling bee");
+  assert(!entry.includes("Ruth"), "the table does not give away who marked the word");
   assert(doc.register[1].includes(pupils[c.absent[1]]));
   assert(doc.postcard[1].includes(c.place[0]));
   assert(doc.lemon[1].includes(pupils[c.absent[1]]));

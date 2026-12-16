@@ -1,3 +1,4 @@
+import { HINGE } from "./walk.js";
 import { boardTexture } from "./chalk.js";
 import { cloakroom } from "./cloakroom.js";
 import { littleKey, travelTrunk } from "./trunk.js";
@@ -264,7 +265,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   view("vent-east.webp", new T.CircleGeometry(0.25, 48), [3.994, 4.95, 0], -Math.PI / 2, "vent-east");
   view("vent-west.webp", new T.CircleGeometry(0.25, 48), [-3.994, 4.95, 0], Math.PI / 2, "vent-west");
   // The coal chute window in the boiler room.
-  view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-3.958, -0.65, -1.0], Math.PI / 2, "chute");
+  view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-3.933, -0.65, -1.0], Math.PI / 2, "chute");
   const flakes = 700;
   const seeds = new Float32Array(flakes * 3);
   for (let i = 0; i < flakes; i++) {
@@ -327,7 +328,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   const shelfBooks = new Map();
   const shelfGroup = new T.Group();
   // The gap shelf, in the bookcase's own space: the pivot is at the hinge.
-  shelfGroup.position.set(-3.8 + 3.66, 1.0, 0);
+  shelfGroup.position.set(-0.14, 0.991, 0);
   pivots.bookcase.add(shelfGroup);
   const gapSlots = [];
   function fillLibrary(c) {
@@ -346,18 +347,18 @@ export function props(scene, parts, pivots, c0, lighting) {
       const w = book.userData.thick;
       book.name = "cart";
       book.rotation.y = -Math.PI / 2;
-      book.position.set(x + w / 2, 0.892 + book.userData.tall / 2, -2.76);
+      book.position.set(x + w / 2, 0.892 + book.userData.tall / 2, -2.73);
       x += w + 0.006;
       parts.cart.add(book);
       cartBooks.set(i, book);
     });
-    // On the shelf: books and gaps, centred along the 1.3 m shelf.
+    // On the shelf: books and gaps, centred between the uprights.
     const widths = c.shelf.map((e) => (e.book !== undefined ? makeBook(c.library[e.book], e.book) : null));
     const gapW = c.walter.map((i) => 0.034 + ((i * 7) % 5) * 0.005);
     let total = 0;
     c.shelf.forEach((e, n) => (total += e.book !== undefined ? widths[n].userData.thick + 0.004 : gapW[e.gap] + 0.012));
-    // The pivot is the hinge at the north end; the shelf runs 1.3 m toward +z.
-    let z = (1.3 - total) / 2;
+    // The pivot is the hinge at the north end; the shelf runs toward +z.
+    let z = (HINGE.width - total) / 2;
     c.shelf.forEach((e, n) => {
       if (e.book !== undefined) {
         const book = widths[n];

@@ -59,7 +59,10 @@ def roof_z(y):
 def floor():
     # Joists between the classroom ceiling and the attic floor, lath between.
     hx0, hx1, hy0, hy1 = HATCH
-    box(0, 0, 3.67, 2 * HALF_X, 2 * HALF_Y, 0.02, dust)
+    # The lath stops at the same trimmed opening as the ceiling below.
+    for a, b, c, d in ((-HALF_X, hx0, -HALF_Y, HALF_Y), (hx1, HALF_X, -HALF_Y, HALF_Y),
+                       (hx0, hx1, -HALF_Y, hy0), (hx0, hx1, hy1, HALF_Y)):
+        box((a + b) / 2, (c + d) / 2, 3.67, b - a, d - c, 0.02, dust)
     x = -HALF_X + 0.2
     while x < HALF_X:
         if hx0 - 0.04 < x < hx1 + 0.04:
@@ -206,7 +209,7 @@ def tackle():
 def old_desk(x, y, angle, tipped=False, z=0.0, upside_down=False):
     # Tipped on its side, the standards would sink into the floor: lift it
     # by their half-width. Upside down, it rests on its top.
-    lift = 0.29 if tipped else (0.715 if upside_down else 0.0)
+    lift = 0.3 if tipped else (0.715 if upside_down else 0.014)
     rot = (pi if upside_down else 0, pi / 2 if tipped else 0, angle)
     with group((x, y, FLOOR + z + lift), rot=rot):
         for s in (-1, 1):
@@ -224,7 +227,7 @@ def clutter():
         # high middle of the roof.
         old_desk(-1.8, -0.95, 0.1)
         old_desk(-1.18, -1.0, -0.2)
-        old_desk(-1.5, -0.98, pi + 0.15, z=0.715, upside_down=True)
+        old_desk(-1.5, -0.98, pi + 0.15, z=0.729, upside_down=True)
         old_desk(1.5, 1.4, 0.3, True)
     # The cardboard Christmas star from every December play.
     with item("star"), group((0.9, -1.05, FLOOR + 0.42), rot=(0.15, -0.25, 0.4)):
@@ -244,7 +247,7 @@ def clutter():
     with item("dress-form"), group((-2.6, 0.75, FLOOR)):
         for k in range(3):
             a = k * tau / 3
-            bar((0, 0, 0.25), (0.22 * cos(a), 0.22 * sin(a), 0.0), 0.01, wood, n=8)
+            bar((0, 0, 0.25), (0.22 * cos(a), 0.22 * sin(a), 0.0065), 0.01, wood, n=8)
         bar((0, 0, 0.25), (0, 0, 0.75), 0.015, wood, n=8)
         lathe(0, 0, 0.72, [(0, 0), (0.15, 0), (0.17, 0.1), (0.14, 0.22), (0.16, 0.38), (0.19, 0.5), (0.1, 0.6), (0.05, 0.64), (0.05, 0.72), (0, 0.72)], ticking, 32)
         cyl(0, 0, 1.47, 0.03, 0.03, wood, n=12)

@@ -1,7 +1,7 @@
 // One source for the slate, the sheet on the desk and their notebook copies.
 // These were written before the storm, for the families visiting Room 4.
 export const slate = {
-  greeting: "Goodbye, Pine Hollow!",
+  greeting: "Goodbye, Room 4!",
   date: "Thursday, February 14, 1957",
   supper: ["After supper", "Class of ’47 desk exhibit", "Slides at the piano"],
   bus: ["Monday", "Bus at seven", "Bring your lunch"],

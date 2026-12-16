@@ -1,6 +1,6 @@
 # The Last Lesson
 
-Pine Hollow School, Thursday 14 February 1957. You stayed behind to pack up the farewell supper exhibit. The plow turned back and a drift sealed the door. Sixteen letters meant for the June reunion are still missing, and the school comes down at dawn. Walter Pruitt, the boy who lost his library card ten years ago, is coming back too. He is the foreman.
+Pine Hollow, Minnesota, Thursday 14 February 1957. You stayed behind to pack up the farewell supper exhibit. The plow turned back and a drift sealed the door. Sixteen letters meant for the June reunion are still missing, and the school comes down at dawn. Walter Pruitt, the boy who lost his library card ten years ago, is coming back too. He is the foreman.
 
 [Play the classroom](lesson.html) · [Build a teacher mission](builder.html?room=lesson.html) · [Classic classroom](classic_classroom.html)
 

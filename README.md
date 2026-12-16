@@ -2,7 +2,7 @@
 
 ## The Last Lesson · The Classroom
 
-Minnesota, February 1957. At dawn the wreckers will tear down Pine Hollow School. Find a time capsule for the Class of ’47, work out what a newspaper photograph really shows, and choose what the foreman hears when he arrives.
+Minnesota, February 1957. At dawn the wreckers will tear down the old schoolhouse in Pine Hollow. Find a time capsule for the Class of ’47, work out what a newspaper photograph really shows, and choose what the foreman hears when he arrives.
 
 Serve this folder with `python3 -m http.server 3000 --bind 127.0.0.1` and open [The Last Lesson](http://127.0.0.1:3000/lesson.html) in a recent WebGL 2 browser. Look for the supper notes and packing list on the teacher’s desk. For a shorter investigation, try the slide viewer on the piano. The school clock pauses while you read. Choose **No clock** to explore freely.
 

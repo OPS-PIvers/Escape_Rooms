@@ -1,12 +1,12 @@
 # The Last Lesson art sources
 
-Pine Hollow School: the classroom, the library nook behind the bookcase, the loft above it, the boiler room under the trapdoor and the attic over the ceiling hatch. The game reads the checked-in files under `assets/lesson/`. You only need these tools to change the set. Setup and the shared tools are in [../kit/README.md](../kit/README.md), and the props and materials this room borrows are in [../CATALOG.md](../CATALOG.md).
+The set in Pine Hollow includes Room 4, the library nook behind the bookcase, the loft above it, the boiler room under the trapdoor and the attic over the ceiling hatch. The game reads the checked-in files under `assets/lesson/`. You only need these tools to change the set. Setup and the shared tools are in [../kit/README.md](../kit/README.md), and the props and materials this room borrows are in [../CATALOG.md](../CATALOG.md).
 
 | File | What it holds |
 |---|---|
 | `shared.py` | Room size, the timbers (maple, floor maple, beadboard, oak, pine, rafter), brickwork and shared materials |
-| `classroom.py` | Walls, windows, platform, trapdoor and padlock, ceiling hatch and folding ladder, chimney breast, blackboard, desks, piano, globe, map case, clock, pendants |
-| `nook.py` | The swinging bookcase, catalogue, reading table, ladder, loft, trunk and the loose floorboard |
+| `classroom.py` | Walls, windows, platform, trapdoor and padlock, ceiling hatch and folding ladder, chimney breast, blackboard, desks, swinging bookcase, piano, globe, map case, clock, pendants |
+| `nook.py` | The card catalogue, shelves, reading table, ladder, loft, trunk and the loose floorboard |
 | `cellar.py` | The boiler room: boiler, pipes, coal bin and chute, iron ladder, Mr Olsen's bench and scale, records shelving, gramophone |
 | `attic.py` | The attic: roof, gables and vents, the chimney with its loose bricks and cavity, block and tackle, stored desks, star, dress form, initials on the collar tie |
 | `layout.py` | Where each picture sits in the art atlas |

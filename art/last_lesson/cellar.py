@@ -8,6 +8,7 @@ assets/js/lesson/walk.js keeps the same numbers for collisions.
 
 from math import cos, pi, sin, tau
 
+from props import doors
 from classroom import CHIMNEY, TRAP, chair, ink_black
 from shared import brickwork, cream, mortar, oak, pine
 from studio import (
@@ -27,6 +28,7 @@ from studio import (
     light,
     linen,
     material,
+    mark,
     paper,
     ring,
     steel,
@@ -40,6 +42,7 @@ X0, X1 = -4.0, 0.6
 Y0, Y1 = 0.6, 3.6
 FLOOR = -2.6
 CEIL = -0.3
+YARD = (-1.65, -0.75, 1.92)  # left jamb, right jamb, lintel
 BOILER = (-3.95, -2.85, 1.55, 2.6)
 SHELF_X = 0.2  # front of the records shelving
 SHELF_Y = (1.25, 3.05)
@@ -71,10 +74,18 @@ def shell():
     zc = (FLOOR + CEIL) / 2 + 0.02
     box(X0 - t / 2, (Y0 + Y1) / 2, zc, t, d + 2 * t, h, stone)
     box(X1 + t / 2, (Y0 + Y1) / 2, zc, t, d + 2 * t, h, stone)
-    box((X0 + X1) / 2, Y0 - t / 2, zc, w, t, h, stone)
+    left, right, head = YARD
+    # A return behind the hinge leaves room for the thickness of the
+    # planks when the door swings fully out into the yard.
+    for a, b in ((X0, left - 0.04), (right, X1)):
+        box((a + b) / 2, Y0 - t / 2, zc, b - a, t, h, stone)
+        box((a + b) / 2, Y0 + 0.01, FLOOR + 0.2, b - a, 0.04, 0.4, footing)
+    box((left + right - 0.04) / 2, Y0 - t / 2, zc + head / 2, right - left + 0.04, t, h - head, stone)
+    with group((0, Y0, FLOOR)):
+        doors.frame(*YARD, y=0.025, m=pine, depth=0.055)
     box((X0 + X1) / 2, Y1 + t / 2, zc, w, t, h, stone)
     # A darker footing along the bottom of every wall.
-    for x, y, ww, dd in ((X0 + 0.01, (Y0 + Y1) / 2, 0.04, d), (X1 - 0.01, (Y0 + Y1) / 2, 0.04, d), ((X0 + X1) / 2, Y0 + 0.01, w, 0.04), ((X0 + X1) / 2, Y1 - 0.01, w, 0.04)):
+    for x, y, ww, dd in ((X0 + 0.01, (Y0 + Y1) / 2, 0.04, d), (X1 - 0.01, (Y0 + Y1) / 2, 0.04, d), ((X0 + X1) / 2, Y1 - 0.01, w, 0.04)):
         box(x, y, FLOOR + 0.2, ww, dd, 0.4, footing)
     # The classroom floor from below: subfloor boards on joists, open at the shaft.
     tx0, tx1, ty0, ty1 = TRAP
@@ -113,7 +124,7 @@ def boiler():
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     top = FLOOR + 1.5
     with item("boiler"):
-        box(cx, cy, FLOOR + 0.06, x1 - x0 + 0.12, y1 - y0 + 0.12, 0.12, concrete, 0.01)
+        box(cx + 0.03, cy, FLOOR + 0.06, x1 - x0 + 0.06, y1 - y0 + 0.12, 0.12, concrete, 0.01)
         n = 7
         sw = (x1 - x0) / n
         for i in range(n):
@@ -160,7 +171,11 @@ def boiler():
         # classroom radiators before they reach the records shelving.
         rise = SHELF_X - 0.25
         tube([(cx + 0.3, cy - 0.2, CEIL - 0.2), (cx + 0.6, cy - 0.2, CEIL - 0.1), (rise - 0.15, cy - 0.2, CEIL - 0.1), (rise, cy - 0.2, CEIL - 0.04), (rise, cy - 0.2, CEIL + 0.05)], 0.06, lagging, bezier=True)
-        tube([(cx - 0.2, y1 - 0.1, top), (cx - 0.2, y1 - 0.1, CEIL - 0.08), (rise + 0.1, y1 - 0.1, CEIL - 0.08), (rise + 0.1, y1 - 0.1, CEIL + 0.05)], 0.035, iron)
+        # An upright and a separate overhead run, coupled at the elbow.
+        elbow = (cx - 0.2, y1 - 0.1, CEIL - 0.08)
+        tube([(cx - 0.2, y1 - 0.1, top), elbow], 0.035, iron)
+        ball(*elbow, 0.044, 0.044, 0.044, iron)
+        tube([elbow, (rise + 0.1, y1 - 0.1, CEIL - 0.08), (rise + 0.1, y1 - 0.1, CEIL + 0.05)], 0.035, iron)
         for x in (-1.4, -0.2):
             ring(x, cy - 0.2, CEIL - 0.1, 0.065, 0.008, iron, (0, pi / 2, 0))
         with up_close():
@@ -172,7 +187,7 @@ def boiler():
 
 
 def coal_bin():
-    x0, x1, y0, y1 = X0, -3.05, Y0, 1.4
+    x0, x1, y0, y1 = X0 + 0.04, -3.05, Y0 + 0.04, 1.4
     with item("coal"):
         h = 0.8
         for s in range(5):
@@ -183,20 +198,20 @@ def coal_bin():
         for i in range(70):
             a = (i * 0.618) % 1
             b = (i * 0.414) % 1
-            x = x0 + 0.08 + a * (x1 - x0 - 0.2)
-            y = y0 + 0.08 + b * (y1 - y0 - 0.2)
+            x = x0 + 0.145 + a * (x1 - x0 - 0.325)
+            y = y0 + 0.125 + b * (y1 - y0 - 0.29)
             peak = 0.55 * (1 - 0.6 * ((x - x0) / (x1 - x0))) * (1 - 0.4 * ((y - y0) / (y1 - y0)))
             r = 0.07 + 0.04 * ((i * 7) % 5) / 5
-            ball(x, y, FLOOR + max(0.05, peak - 0.08 * ((i * 3) % 4)), r * 1.4, r * 1.2, r, coal)
+            ball(x, y, FLOOR + max(r, peak - 0.08 * ((i * 3) % 4)), r * 1.4, r * 1.2, r, coal)
         # Shovel leaning on the bin.
         tube([(x1 + 0.05, y1 - 0.3, FLOOR + 0.02), (x1 + 0.25, y1 - 0.3, FLOOR + 1.0)], 0.014, wood)
-        box(x1 + 0.03, y1 - 0.3, FLOOR + 0.1, 0.22, 0.02, 0.24, iron, 0.01, (0, -0.2, 0))
+        box(x1 + 0.03, y1 - 0.3, FLOOR + 0.14, 0.22, 0.02, 0.24, iron, 0.01, (0, -0.2, 0))
     # The coal chute window, snowed over, high in the west wall.
     with item("chute"):
         wy, wz = 1.0, CEIL - 0.35
-        box(X0 + 0.01, wy, wz, 0.06, 0.6, 0.36, oak, 0.006)
-        box(X0 + 0.03, wy, wz, 0.02, 0.5, 0.26, snowglass)
-        box(X0 + 0.05, wy, wz, 0.02, 0.02, 0.26, oak, 0.003)
+        box(X0 + 0.035, wy, wz, 0.06, 0.6, 0.36, oak, 0.006)
+        box(X0 + 0.055, wy, wz, 0.02, 0.5, 0.26, snowglass)
+        box(X0 + 0.075, wy, wz, 0.02, 0.02, 0.26, oak, 0.003)
     light((X0 - 0.5, wy, wz), 18, "a5bde6", 0.4, (-3.2, 1.2, FLOOR), 0.3)
 
 
@@ -207,7 +222,7 @@ def ladder():
     y = ty1 - 0.04
     with item("cellar-ladder"):
         for s in (-1, 1):
-            box(cx + s * 0.22, y, (FLOOR + 0.16) / 2, 0.05, 0.06, 0.16 - FLOOR, pine, 0.006)
+            box(cx + s * 0.22, y, (FLOOR + 0.125) / 2, 0.05, 0.06, 0.125 - FLOOR, pine, 0.006)
         z = FLOOR + 0.28
         while z < 0.15:
             cyl(cx, y - 0.01, z, 0.016, 0.44, iron, (0, pi / 2, 0), n=12)
@@ -216,9 +231,11 @@ def ladder():
 
 def workbench():
     x0, x1 = -1.7, -0.3
-    y0, y1 = 3.2, Y1
+    y0, y1 = 3.2, Y1 - 0.04
     top = FLOOR + 0.88
     with item("bench-olsen"):
+        with group(((x0 + x1) / 2, (y0 + y1) / 2, FLOOR)):
+            mark("table", w=x1 - x0, d=y1 - y0, h=top - FLOOR)
         box((x0 + x1) / 2, (y0 + y1) / 2, top - 0.03, x1 - x0, y1 - y0, 0.06, pine, 0.006)
         for x in (x0 + 0.05, x1 - 0.05):
             for y in (y0 + 0.05, y1 - 0.05):
@@ -248,9 +265,9 @@ def workbench():
                 a = k * tau / 3
                 bar((s * 0.16, 0, 0.3), (s * 0.16 + 0.05 * cos(a), 0.05 * sin(a), 0.14), 0.0015, brass, n=4)
             lathe(s * 0.16, 0, 0.12, [(0, 0), (0.07, 0.02), (0.075, 0.03), (0, 0.025)], brass, 24)
-    # His chair, turned to the boiler.
-    with item("olsen-chair"), group((-1.05, 2.7, FLOOR), rot=(0, 0, 2.6)):
-        chair()
+    # A high chair pulled up to the workbench.
+    with item("olsen-chair"), group((-0.91, 2.78, FLOOR), rot=(0, 0, 3.06)):
+        chair(0.55)
     # Calendar from the coal merchant.
     with item("cellar-calendar"):
         box(-0.15, Y1 - 0.015, top + 0.55, 0.3, 0.01, 0.4, paper)
@@ -266,15 +283,15 @@ def records():
     y0, y1 = SHELF_Y
     with item("records"):
         for y in (y0 + 0.02, y1 - 0.02):
-            for x in (SHELF_X + 0.02, X1 - 0.03):
+            for x in (SHELF_X + 0.02, X1 - 0.05):
                 box(x, y, FLOOR + 1.0, 0.03, 0.03, 2.0, shelf_steel, 0.003)
         for z in (-2.5, -2.0, -1.5, -1.0, -0.62):
-            box((SHELF_X + X1) / 2, (y0 + y1) / 2, z, X1 - SHELF_X - 0.02, y1 - y0, 0.02, shelf_steel, 0.003)
+            box((SHELF_X + X1 - 0.03) / 2, (y0 + y1) / 2, z, X1 - SHELF_X - 0.05, y1 - y0, 0.02, shelf_steel, 0.003)
         for row, zb in enumerate(BOX_Z):
             for col, yc in enumerate(BOX_Y):
                 m = cardboard if (row + col) % 3 else grey_board
-                box((SHELF_X + X1) / 2 + 0.03, yc, zb + 0.14, 0.32, 0.5, 0.28, m, 0.008)
-                box((SHELF_X + X1) / 2 + 0.03, yc, zb + 0.29, 0.33, 0.51, 0.03, m, 0.006)
+                box((SHELF_X + X1) / 2 + 0.015, yc, zb + 0.14, 0.29, 0.5, 0.28, m, 0.008)
+                box((SHELF_X + X1) / 2 + 0.015, yc, zb + 0.29, 0.30, 0.51, 0.03, m, 0.006)
                 with up_close():
                     ring(SHELF_X + 0.06, yc, zb + 0.08, 0.02, 0.004, aged, (0, pi / 2, 0), n=12)
         # A few loose ledgers on the top.
@@ -286,7 +303,7 @@ def gramophone():
     with item("gramophone"):
         from quay import crate
 
-        crate(0.2, 0.92, FLOOR, 0.48, 0.1, stencil="PINE H.", stencil_sub="SCHOOL")
+        crate(0.2, 0.92, FLOOR, 0.48, 0.1, stencil="DIST. 4", stencil_sub="MUSIC")
         with up_close(), group((0.2, 0.92, FLOOR + 0.48), rot=(0, 0, 0.4)):
             box(0, 0, 0.08, 0.34, 0.34, 0.16, wood, 0.01)
             cyl(0, 0, 0.165, 0.14, 0.01, black, n=40)
@@ -301,29 +318,28 @@ def gramophone():
                 lathe(0, 0, 0, [(0.015, 0), (0.02, 0.12), (0.04, 0.24), (0.08, 0.34), (0.16, 0.42), (0.2, 0.44), (0.19, 0.445), (0.15, 0.425), (0.07, 0.335), (0.03, 0.235), (0.012, 0.12), (0.01, 0)], horn_green, 40)
         # A stack of 78s in brown sleeves.
         for i in range(6):
-            box(0.42, 0.75, FLOOR + 0.5 + i * 0.012, 0.26, 0.26, 0.01, cardboard if i % 2 else paper, 0.002, (0, 0, 0.1 * i))
+            box(-0.265, 0.881, FLOOR + 0.005 + i * 0.01, 0.26, 0.26, 0.01, cardboard if i % 2 else paper, 0.002, (0, 0, 0.1 * i))
 
 
 def odds():
     with item("bulb"), up_close():
-        bar((-1.6, 2.0, -0.06), (-1.6, 2.0, -0.6), 0.004, black, n=6)
-        cyl(-1.6, 2.0, -0.63, 0.02, 0.06, brass, n=16)
-        ball(-1.6, 2.0, -0.7, 0.055, 0.055, 0.075, linen)
-        bar((-1.58, 2.0, -0.64), (-1.58, 2.0, -0.95), 0.002, steel, n=4)
+        bar((-0.9, 2.8, -0.28), (-0.9, 2.8, -0.6), 0.004, black, n=6)
+        cyl(-0.9, 2.8, -0.63, 0.02, 0.06, brass, n=16)
+        ball(-0.9, 2.8, -0.7, 0.055, 0.055, 0.075, linen)
+        bar((-0.88, 2.8, -0.64), (-0.88, 2.8, -0.95), 0.002, steel, n=4)
     with item("ashcan"):
         cyl(-2.55, 1.05, FLOOR + 0.3, 0.22, 0.6, galvanised, n=28)
         ring(-2.55, 1.05, FLOOR + 0.6, 0.22, 0.012, galvanised, n=28)
         for z in (0.15, 0.45):
             ring(-2.55, 1.05, FLOOR + z, 0.222, 0.008, galvanised, n=28)
     # The outside door to the coal yard, drifted shut.
-    with item("cellar-door"):
-        x = -1.2
-        box(x, Y0 + 0.02, FLOOR + 0.95, 0.85, 0.05, 1.9, pine, 0.006)
-        for z in (0.3, 1.0, 1.6):
-            box(x, Y0 + 0.05, FLOOR + z, 0.85, 0.02, 0.1, pine, 0.004)
-        box(x, Y0 + 0.05, FLOOR + 0.95, 0.1, 0.02, 1.6, pine, 0.004, (0, 0.47, 0))
-        with up_close():
-            box(x + 0.3, Y0 + 0.08, FLOOR + 1.0, 0.04, 0.04, 0.16, iron, 0.006)
+    with group((0, Y0, FLOOR)):
+        doors.hang(*YARD, "cellar-door", y=0.02, swing=-pi / 2, into=-1, m=pine, builder=doors.braced)
+        # A ribbon of snow, blown under the plank door from the yard.
+        with item("cellar-door"):
+            for k in range(10):
+                x = YARD[0] + 0.05 + k * 0.088
+                ball(x, 0.046, 0.003, 0.052, 0.009 + 0.004 * (k * 7 % 5), 0.004, cream)
 
 
 def build():
