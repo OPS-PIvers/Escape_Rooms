@@ -1,3 +1,5 @@
+import { album, albumPage } from "./album.js";
+import { pictures, pictureDialog, afterword } from "./farewell.js";
 import { claim, loan } from "./ledger.js";
 // The Last Lesson: game state, puzzles and the page around the room.
 import { investigation } from "./darkroom.js";
@@ -931,7 +933,7 @@ function capsule() {
   read("capsule");
   article.insertAdjacentHTML("beforeend", "<p>Camera club · " + photos.next() + "</p>");
   if (s.seen.includes("voucher")) {
-    if (s.trophyLeft) action(s.delivery === "library" ? "Take the ticket back" : "Send Walter his library ticket", () => {
+    if (s.trophyLeft) action(s.delivery === "library" ? "Withdraw the ticket" : "Send Walter his library ticket", () => {
       s.delivery = s.delivery === "library" ? null : "library";
       sound("paper");
       save();
@@ -953,8 +955,8 @@ function capsule() {
   action("Wait for first light", () => {
     show(
       "Wait for first light?",
-      "<p>Once you settle down to wait, the night is over. Anything you haven’t done stays undone.</p>" +
-        ((s.delivery === "library" || plateEnding(s)) ? "<p>Correction · " + ({ library: "Library ticket", signed: "Joint account", press: "Gazette", private: "Walter only" })[s.delivery] + "</p>" : "") +
+      "<p>The sleigh will arrive at dawn. What you leave in the school will go with the walls.</p>" +
+        ((s.delivery === "library" || plateEnding(s)) ?  "<p>Delivery · " + ({ library: "Library ticket", signed: "Joint account", press: "Gazette", private: "Walter only" })[s.delivery] + "</p>" : "") +
         (s.items.includes("trophy") ? "<p>You still have the trophy.</p>" : "") +
         (s.items.includes("scorecard") ? "<p>You still have the scorecard.</p>" : ""),
       "paper look",
@@ -1088,6 +1090,7 @@ function keepsakeDesk(k, id, closeLid) {
   action("Leave it open", dismiss);
 }
 function interact(name, p, at) {
+  if (name.startsWith("painting-")) return pictureDialog(Number(name.slice(9)), s, { show, action, sound, save, dismiss });
   if (name.startsWith("lid-") || name.startsWith("desk-")) return desk(Number(name.split("-")[1]));
   if (name.startsWith("radiator-")) {
     if (s.items.includes("lemon") && !s.inked) {
@@ -1413,6 +1416,7 @@ function journal() {
     const lead = s.seen.includes("voucher") ? "Ticket found · Return the cup to Walter’s desk and address the ticket at the capsule." : "Check the library file under Walter’s surname.";
     article.insertAdjacentHTML("beforeend", "<p class='aside'>Cup · " + loan(c).code + " · " + lead + "</p>");
   }
+  if (pictures[s.picture]) action(pictures[s.picture].title, () => pictureDialog(s.picture, s, { show, action, sound, save, dismiss }, false, true)).className = "entry";
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
@@ -1453,6 +1457,7 @@ function journal() {
   );
   article.append(document.createElement("hr"));
   action("Hints · " + (hintBudget - s.hintLog.length) + " left", hints);
+  action("Class album", () => yearbook(journal));
   action("Controls", () => controls(journal));
   action("Close notebook", dismiss);
 }
@@ -1521,7 +1526,7 @@ function pause() {
     action("Start over", () => begin(newGame()));
     action("Cancel", pause);
   });
-  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+  if (!document.querySelector("#room-assets")) article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
 
 // ---- The night -----------------------------------------------------------
@@ -1590,7 +1595,7 @@ function summary() {
   );
 }
 function dawn() {
-  if (s.bricksOut) return finale(endingOf(s));
+  if (s.capsuleDown) return finale(endingOf(s));
   s.done = true;
   s.over = "dawn";
   save();
@@ -1599,35 +1604,55 @@ function dawn() {
   sound("end");
   const rows = steps();
   const done = rows.filter(([, ok]) => ok).length;
-  endingsFound("dawn");
+  album("dawn", s.picture);
   show(
     "First light",
     "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. Behind them, on the hill road, the wreckers’ lorries are grinding up through the drifts.</p><p>“Well,” she says, looking round at the open desks. “You got further than I ever could.”</p><p>You got through " +
       done +
       " of " +
       rows.length +
-      " steps of the lesson. The capsule is still somewhere in the walls.</p>" +
+      " steps of the lesson. " +
+      (s.bricksOut ? "You found the capsule, but it is still up in the attic. Walter sends two men for it before he lets the crew start." : "The capsule is still somewhere in the walls.") +
+      (s.proved ? " The contact strip, at least, is safe inside your notebook." : "") + "</p>" +
+      afterword(s) +
       summary() +
       lessonReport(),
     "journal ending",
     "Friday &nbsp;•&nbsp; 15 February 1957",
   );
+  replay();
+}
+function yearbook(back) {
+  show("The class album", albumPage(album()), "journal yearbook", "Pine Hollow  ·  Across your nights");
+  action("Back", back);
+}
+function replay() {
   const seed = s.seed;
+  // Only free play can revisit a decision. No timer or teacher penalty
+  // gets rolled back. Choosing a new night still randomises the case.
+  if (!lesson && s.capsuleOpen && (!s.limit || s.elapsed < s.limit)) {
+    action("Revisit the open capsule", () => {
+      s.done = false;
+      delete s.over;
+      begin(s);
+      capsule();
+    });
+  }
   action("Try this night again", () => begin(newGame(seed)));
   action("New night", () => begin(newGame()));
-  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
-}
-const ENDINGS_KEY = "last-lesson-endings";
-function endingsFound(kind) {
-  let found = [];
-  try {
-    found = JSON.parse(localStorage.getItem(ENDINGS_KEY)) || [];
-  } catch {}
-  if (kind && !found.includes(kind)) found.push(kind);
-  try {
-    localStorage.setItem(ENDINGS_KEY, JSON.stringify(found));
-  } catch {}
-  return found;
+  const details = document.createElement("details");
+  details.className = "yearbook";
+  const heading = document.createElement("summary");
+  heading.textContent = "The class album";
+  details.append(heading);
+  // Render the collection on demand, including in offline builds.
+  details.ontoggle = () => {
+    if (details.open && details.children.length === 1) {
+      details.insertAdjacentHTML("beforeend", albumPage(album()).replaceAll("assets/lesson/farewell.webp", asset("assets/lesson/farewell.webp")));
+    }
+  };
+  article.append(details);
+  if (!document.querySelector("#room-assets")) article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
 function finale(kind) {
   s.done = true;
@@ -1663,7 +1688,7 @@ function finale(kind) {
       ", is the one piece of paper that would have set things right. Walter never learns what really happened in 1947.</p>",
   }[kind];
   const index = endings.findIndex(([k]) => k === kind);
-  const found = endingsFound(kind);
+  const found = album(kind, s.picture).outcomes;
   show(
     endings[index][1],
     arrive +
@@ -1673,17 +1698,15 @@ function finale(kind) {
       " of " +
       endings.length +
       " &nbsp;·&nbsp; " +
-      found.length +
+      found.size +
       " found so far. Choices you made tonight decide which one you get.</p>" +
+      afterword(s) +
       summary() +
       lessonReport(),
     "journal ending",
     "Friday &nbsp;•&nbsp; 15 February 1957",
   );
-  const seed = s.seed;
-  action("Try this night again", () => begin(newGame(seed)));
-  action("New night", () => begin(newGame()));
-  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+  replay();
 }
 function begin(state) {
   finish = false;
@@ -1781,6 +1804,8 @@ enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
 function menu() {
+  const progress = album();
+  if (progress.outcomes.size) $("#roll").textContent = progress.outcomes.size + " of " + endings.length + " endings  ·  " + progress.drawings.size + " of " + pictures.length + " drawings saved";
   const picker = $("#pace");
   for (const m of paces) {
     const b = document.createElement("button");

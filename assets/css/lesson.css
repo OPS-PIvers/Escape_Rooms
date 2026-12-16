@@ -855,3 +855,41 @@ dialog.piano {
 .specimen canvas:active { cursor: grabbing; }
 .inspection output { min-height: 3em; margin: 10px 0; color: #ffe6b8; }
 .ledger output { color: #762c18; }
+
+.sketch-back {
+  display: grid;
+  align-items: center;
+  aspect-ratio: 1.5;
+  background: var(--tooth), linear-gradient(165deg,#f8eacc,#dac4a2);
+  padding: 6%;
+  font: clamp(19px,3.3vw,28px)/1.42 Ink,cursive;
+  color: #3d3730;
+  text-align: left;
+}
+.kept-picture { border-top: 1px solid #56361455; padding-top: 18px; margin-top: 20px; }
+.kept-picture small { color: #7a4d2b; }
+
+.yearbook summary { cursor:pointer; color:#6e4024; }
+details.yearbook { margin:16px 0; text-align:left; }
+.yearbook .outcomes { list-style:none; padding:0; text-align:left; }
+.outcomes li {
+  display:grid;
+  grid-template-columns: 2.5em 1fr;
+  align-items:baseline;
+  border-bottom: 1px solid #56361433;
+  padding: 7px 0;
+}
+.outcomes li > span { font: 14px Type, monospace; color:#6d5b42; }
+.outcomes details { font-size:15px; }
+.outcomes details p { font-style:italic; }
+.souvenirs { display:grid; grid-template-columns: repeat(2,1fr); gap:10px; }
+.souvenirs figure { margin:0; }
+.souvenirs .exposure, .souvenirs > span {
+  display:grid;
+  place-content:center;
+  aspect-ratio:1.5;
+  overflow:hidden;
+  position:relative;
+  border:1px dashed #7d7156;
+}
+.souvenirs figcaption { font-size:14px; }

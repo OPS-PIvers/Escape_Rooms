@@ -3,18 +3,46 @@
 import { deskLabel } from "./case.js";
 
 const labels = {
-  trophy: "Turn the cup over", viewer: "Use slide viewer", papers: "Read Miss Avery’s letter", "roll-book": "Read register",
-  bell: "Ring hand bell", coat: "Search coat", piano: "Play piano", bench: "Open piano bench",
-  board: "Read board", chalkboard: "Read board", bookcase: "Inspect shelves",
-  catalogue: "Search catalogue", trunk: "Inspect trunk", "trunk-lid": "Inspect trunk",
-  diary: "Read diary", map: "Read map", clock: "Inspect clock", "photo-secret": "Inspect clock",
-  "globe-card": "Read card", bulletin: "Read notices", photo: "Study photograph",
-  window: "Look outside", books: "Inspect books", "teacher-drawer": "Check drawer",
-  "teacher-desk": "Check drawer", key: "Pick up key", floorboard: "Inspect floorboard",
-  records: "Search records", gramophone: "Play record", boiler: "Inspect boiler",
-  flag: "Inspect flag", pole: "Take window pole", tackle: "Inspect tackle", capsule: "Inspect capsule",
-  padlock: "Inspect padlock", "chimney-attic": "Inspect chimney", "bricks-loose": "Examine bricks",
-  "attic-ladder": "Inspect ladder", ladder: "Inspect ladder", initials: "Read carving",
+  trophy: "Turn the cup over",
+  viewer: "Use slide viewer",
+  papers: "Read Miss Avery’s letter",
+  "roll-book": "Read register",
+  bell: "Ring hand bell",
+  coat: "Search coat",
+  piano: "Play piano",
+  bench: "Open piano bench",
+  board: "Read board",
+  chalkboard: "Read board",
+  bookcase: "Inspect shelves",
+  catalogue: "Search catalogue",
+  trunk: "Inspect trunk",
+  "trunk-lid": "Inspect trunk",
+  diary: "Read diary",
+  map: "Read map",
+  clock: "Inspect clock",
+  "photo-secret": "Inspect clock",
+  "globe-card": "Read card",
+  bulletin: "Read notices",
+  photo: "Study photograph",
+  window: "Look outside",
+  books: "Inspect books",
+  "teacher-drawer": "Check drawer",
+  "teacher-desk": "Check drawer",
+  key: "Pick up key",
+  floorboard: "Inspect floorboard",
+  records: "Search records",
+  gramophone: "Play record",
+  boiler: "Inspect boiler",
+  flag: "Inspect flag",
+  pole: "Take window pole",
+  tackle: "Inspect tackle",
+  capsule: "Inspect capsule",
+  padlock: "Inspect padlock",
+  "chimney-attic": "Inspect chimney",
+  "bricks-loose": "Examine bricks",
+  "attic-ladder": "Inspect ladder",
+  ladder: "Inspect ladder",
+  initials: "Read carving",
 };
 
 export function verb(name, s) {
@@ -22,16 +50,24 @@ export function verb(name, s) {
     const k = Number(name.split("-")[1]);
     return (s.lids.includes(k) ? "Search desk " : "Lift lid ") + deskLabel(k);
   }
+  if (name.startsWith("painting-")) return "Study drawing";
   if (name.startsWith("drawer-")) return "Check index drawer";
   if (name.startsWith("radiator-")) return s.items.includes("lemon") && !s.inked ? "Warm blank sheet" : "Inspect radiator";
   switch (name) {
-    case "map-case": return s.map ? "Read map" : "Pull map down";
+    case "map-case":
+      return s.map ? "Read map" : "Pull map down";
     case "globe":
-    case "globe-top": return s.globeOpen ? "Inspect globe" : "Turn globe rings";
-    case "lamp": return s.lamp ? "Switch lamp off" : "Switch lamp on";
-    case "cart": return s.bookcaseOpen && !s.cartMoved ? "Move returns cart" : "Check returns";
-    case "hatch": return s.pole === "held" && !s.hatchOpen ? "Hook hatch ring" : "Inspect hatch";
-    case "trapdoor": return s.trapOpen ? "Inspect trapdoor" : "Check lock";
-    default: return labels[name] || "";
+    case "globe-top":
+      return s.globeOpen ? "Inspect globe" : "Turn globe rings";
+    case "lamp":
+      return s.lamp ? "Switch lamp off" : "Switch lamp on";
+    case "cart":
+      return s.bookcaseOpen && !s.cartMoved ? "Move returns cart" : "Check returns";
+    case "hatch":
+      return s.pole === "held" && !s.hatchOpen ? "Hook hatch ring" : "Inspect hatch";
+    case "trapdoor":
+      return s.trapOpen ? "Inspect trapdoor" : "Check lock";
+    default:
+      return labels[name] || "";
   }
 }

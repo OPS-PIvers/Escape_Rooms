@@ -174,6 +174,22 @@ export function makeBook(entry, index, author) {
   return book;
 }
 
+// Replaying a night rebuilds the labelled books, papers and keepsakes.
+// Release their geometry and private textures, retaining shared page edges.
+function discard(root) {
+  root.removeFromParent();
+  const materials = new Set();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    for (const m of [o.material].flat()) if (m !== pageEdges) materials.add(m);
+  });
+  for (const m of materials) {
+    m.map?.dispose();
+    m.dispose();
+  }
+}
+
 export function props(scene, parts, pivots, c0, lighting) {
   const group = new T.Group();
   scene.add(group);
@@ -367,7 +383,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   }
   function fillDesks(c) {
     for (const d of deskThings) {
-      if (d.mesh) group.remove(d.mesh);
+      if (d.mesh) discard(d.mesh);
       // On the floor of the book box (0.636 m), which is centred 4 cm
       // north of the lid: an exercise book, and the keepsake beside it.
       const id = c.contents[d.k];
@@ -393,7 +409,8 @@ export function props(scene, parts, pivots, c0, lighting) {
   pivots.bookcase.add(shelfGroup);
   const gapSlots = [];
   function fillLibrary(c) {
-    for (const m of [...cartBooks.values(), ...shelfBooks.values()]) m.parent?.remove(m);
+    for (const m of [...cartBooks.values(), ...shelfBooks.values(), ...placed.values()]) discard(m);
+    placed.clear();
     cartBooks.clear();
     shelfBooks.clear();
     gapSlots.length = 0;
@@ -438,7 +455,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   // Books from the cart that the player has shelved, in their gap.
   const placed = new Map();
   function placeBooks(c, shelved) {
-    for (const [i, m] of placed) if (!shelved.includes(i)) (m.parent?.remove(m), placed.delete(i));
+    for (const [i, m] of placed) if (!shelved.includes(i)) (discard(m), placed.delete(i));
     shelved.forEach((i, gap) => {
       if (i === null || i === undefined || placed.has(i)) return;
       const book = makeBook(c.library[i], i);
@@ -505,8 +522,8 @@ export function props(scene, parts, pivots, c0, lighting) {
       });
       m.needsUpdate = true;
     });
-    for (const m of [...brickGroup.children]) (m.parent.remove(m), m.material.map?.dispose());
-    for (const m of [...(parts["bricks-loose"].userData.letters || [])]) m.parent?.remove(m);
+    for (const m of [...brickGroup.children]) discard(m);
+    for (const m of parts["bricks-loose"].userData.letters || []) discard(m);
     parts["bricks-loose"].userData.letters = [];
     for (const b of c.bricks) {
       const [j, x] = b.slot;

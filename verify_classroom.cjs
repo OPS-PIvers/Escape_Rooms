@@ -15,38 +15,47 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   try {
     const errors = [];
     const page = await browser.newPage({ viewport: { width: 1040, height: 700 }, hasTouch: true, reducedMotion: "reduce" });
-    page.on("pageerror", e => errors.push(String(e)));
-    page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
     page.setDefaultTimeout(12000);
     const ready = () => page.waitForFunction(() => window.lesson, null, { timeout: 120000 });
     await page.goto(base + "classroom.html");
     await ready();
     assert(page.url().endsWith("/lesson.html"));
-    const tap = async locator => locator.tap();
-    const choose = name => tap(page.getByRole("button", { name, exact: true }));
+    const tap = async (locator) => locator.tap();
+    const choose = (name) => tap(page.getByRole("button", { name, exact: true }));
     const close = () => tap(page.locator("#close"));
-    const use = key => page.evaluate(key => lesson.interact(key, {}, { eye: 1.6 }), key);
+    const use = (key) => page.evaluate((key) => lesson.interact(key, {}, { eye: 1.6 }), key);
     const state = () => page.evaluate(() => lesson.state());
-    const snap = async name => {
+    const snap = async (name) => {
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + name + ".jpg" });
-      assert(await page.locator("dialog").evaluate(el => el.scrollWidth <= el.clientWidth + 1), name + " overflows");
+      assert(await page.locator("dialog").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), name + " overflows");
     };
     let first = true;
     for (const [key, { seed, f }] of routes) {
       console.log("Investigating", key, seed);
-      await page.evaluate(async seed => {
+      await page.evaluate(async (seed) => {
         const { newGame } = await import("./assets/js/lesson/case.js");
         lesson.begin(newGame(seed));
       }, seed);
       await choose("Begin");
-      await page.evaluate(() => lesson.room.teleport(-2.5, 2.33, 0, -Math.PI / 2, -.08));
+      await page.evaluate(() => lesson.room.teleport(-2.5, 2.33, 0, -Math.PI / 2, -0.08));
       await page.waitForTimeout(700);
-      await page.waitForFunction(() => document.querySelector("#focus")?.textContent === "Use slide viewer" && !document.querySelector("#focus").hidden);
+      await page.waitForFunction(
+        () =>
+          document.querySelector("#focus")?.textContent === "Use slide viewer" && !document.querySelector("#focus").hidden,
+      );
       await page.keyboard.press("e");
       await page.locator(".mounts").waitFor();
       await snap(first ? "tray" : "mobile");
-      assert(await page.locator(".mounts img").evaluateAll(imgs => imgs.length === 4 && imgs.every(i => i.naturalWidth > 0 && i.clientWidth > 90)));
-      const load = id => tap(page.locator(".mounts .frame-" + id).locator(".."));
+      assert(
+        await page
+          .locator(".mounts img")
+          .evaluateAll((imgs) => imgs.length === 4 && imgs.every((i) => i.naturalWidth > 0 && i.clientWidth > 90)),
+      );
+      const load = (id) => tap(page.locator(".mounts .frame-" + id).locator(".."));
       for (const i of [1, 0, 2, 3]) await load(i);
       await choose("Switch on the viewer");
       assert.match(await page.locator("dialog output").textContent(), /satchel/);
@@ -84,7 +93,9 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await choose("The club staged this later");
       assert((await state()).proved);
       await close();
-      await page.evaluate(() => Object.assign(lesson.state(), { bricksOut: true, capsuleDown: true, items: ["scorecard", "trophy"] }));
+      await page.evaluate(() =>
+        Object.assign(lesson.state(), { bricksOut: true, capsuleDown: true, items: ["scorecard", "trophy"] }),
+      );
       await use("capsule");
       await choose("Address the correction");
       const [button, ending] = {
@@ -95,7 +106,10 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       if (key === "record") {
         assert.equal(await page.getByText(button).count(), 0);
         await close();
-        await page.evaluate(() => { lesson.state().trunkOpen = true; lesson.interact("diary"); });
+        await page.evaluate(() => {
+          lesson.state().trunkOpen = true;
+          lesson.interact("diary");
+        });
         await close();
         await use("capsule");
         await choose("Address the correction");
@@ -110,5 +124,10 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     }
     assert.deepEqual(errors, []);
     console.log("All three evidence routes, outcomes, wrong answers, reload and touch controls passed");
-  } finally { await browser.close(); }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

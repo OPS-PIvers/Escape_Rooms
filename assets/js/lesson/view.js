@@ -1,3 +1,4 @@
+import { atmosphere } from "./atmosphere.js";
 import { inspection } from "./inspect.js";
 import { verb } from "./focus.js";
 import { schoolwork } from "./schoolwork.js";
@@ -202,6 +203,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const flag = flagProps(scene, camera);
   const viewer = slideViewer(scene);
   schoolwork(scene, pivots);
+  const weather = atmosphere(scene, uniforms);
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -729,6 +731,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     live.update(s, pose, reduce.matches ? 0 : now * 0.001, minute);
     flag.update(s);
     viewer(s);
+    weather(s);
     renderer.render(scene, camera);
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
