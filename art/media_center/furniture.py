@@ -21,6 +21,8 @@ from pieces import (
     booth_bench,
     booth_table,
     cube_table,
+    high_back_chair,
+    oval_table,
     face_out_shelf,
     lounge_chair,
     poly_chair,
@@ -298,17 +300,28 @@ def classroom():
     return c
 
 
-# The open floor (plan frame), mirrored in assets/js/media/walk.js.
-CAFES = ((3.2, -1.2, 0.05), (4.6, -2.6, -0.1), (3.0, -3.6, 0.12), (6.4, -3.3, -0.05))
+# The open floor (plan frame), mirrored in assets/js/media/walk.js, from
+# the teacher's detailed plan (/mnt/project-files/media-center/
+# floor-plan-detailed.png). A grid of pillars (shared.PILLARS) runs
+# across the floor in two rows; the red bench booths stand in the middle
+# between the east pair, the lounge chairs in groups of three round oval
+# tables along the east wall, two tall privacy chairs either side of the
+# south-east pillar, the blue sectional with its face-out displays east of
+# the high-tops, low square tables by the copier and by the south wall.
+CAFES = ((2.15, 1.95, 0.03), (3.45, 1.95, -0.04), (1.9, -4.6, 0.05), (3.4, -4.6, -0.06))
 SEATS = [
-    (3.2, -1.92, pi + 0.1, "blue"), (3.92, -1.15, -pi / 2 + 0.2, "blue"), (2.48, -1.25, pi / 2 - 0.1, "blue"),
-    (4.6, -3.32, pi - 0.15, "blue"), (4.6, -1.88, 0.1, "mesh"),
-    (3.0, -4.32, pi + 0.2, "blue"), (2.28, -3.55, pi / 2, "blue"),
-    (6.4, -4.02, pi, "blue"), (7.12, -3.3, -pi / 2 - 0.1, "blue"), (6.4, -2.58, -0.15, "mesh"),
+    (2.15, 1.25, pi + 0.1, "blue"), (2.15, 2.67, -0.08, "blue"),
+    (3.45, 1.25, pi - 0.12, "mesh"),
+    (1.9, -3.88, 0.12, "blue"), (1.18, -4.6, -pi / 2 + 0.1, "blue"),
+    (3.4, -3.88, -0.1, "mesh"),
 ]
-BOOTHS = (-3.6, -1.6)  # long window tables (centre y), long axis N-S
-BOOTH_X = PLAN_X1 - 1.7
-SECTIONAL = (6.3, -0.2)
+BOOTHS = (0.7, -1.2)  # booth table centres (y), long axis N-S
+BOOTH_X = 5.1
+LOUNGE_XS = (7.45, 8.3, 9.15)  # the three chairs of each row
+LOUNGE_ROWS = ((1.3, 0.0), (-0.3, pi), (-1.14, 0.0), (-2.72, pi))  # (y, facing)
+OVALS = (0.5, -1.93)
+PRIVACY = ((10.0, -2.62), (10.0, -3.98))
+SECTIONAL = (2.2, -1.0)
 # The pillar is plan (0.3, 1.95), 0.44 square. Copy paper on a shelf hard
 # against its south face, facing east like the copier; the bins stand
 # behind the shelf, west, with room to pass the high-top stools.
@@ -352,9 +365,18 @@ def lounge(c):
             for side in (-1, 1):
                 with group((BOOTH_X + side * 0.58, yc, 0), rot=(0, 0, -side * pi / 2)):
                     booth_bench()
-    for i, y in enumerate((0.75, 1.85)):
-        with item(f"lounge-{i}"), group((PLAN_X1 - 0.55, y, 0), rot=(0, 0, -pi / 2 + (0.25 if i else -0.15))):
-            lounge_chair()
+    k = 0
+    for y, face in LOUNGE_ROWS:
+        for x in LOUNGE_XS:
+            with item(f"lounge-{k}"), group((x, y, 0), rot=(0, 0, face + rng.uniform(-0.03, 0.03))):
+                lounge_chair()
+            k += 1
+    for i, y in enumerate(OVALS):
+        with item(f"lounge-table-{i}"), group((LOUNGE_XS[1], y, 0)):
+            oval_table(1.9, 0.55)
+    for i, (x, y) in enumerate(PRIVACY):
+        with item(f"lounge-tall-{i}"), group((x, y, 0), rot=(0, 0, -pi / 2 + (0.1 if i else -0.1))):
+            high_back_chair()
     sx, sy = SECTIONAL
     with item("sofa"), group((sx, sy, 0)):
         sectional()
@@ -362,7 +384,7 @@ def lounge(c):
         face_out_shelf(2.2, 1.0)
     with item("shelf-3"), group((sx - 1.29, sy - 0.6, 0), rot=(0, 0, -pi / 2)):
         face_out_shelf(1.2, 1.0, keys=("moons", "winter", "lighthouse"))
-    with item("sofa"), group((sx + 0.2, sy - 1.0, 0)):
+    with item("sofa"), group((sx + 0.25, sy - 1.0, 0)):
         cube_table()
     # Copy paper on a low shelf beside the copier.
     with item("reams"), group((REAMS[0], REAMS[1], 0), rot=(0, 0, pi / 2)):

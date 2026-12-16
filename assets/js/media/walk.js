@@ -51,11 +51,21 @@ const CLASS_COLS = [2.95, 4.5, 6.6, 8.15];
 const CLASS_ROWS = [7.8, 6.45, 5.1, 3.75];
 const HIGHTOPS = [[-2.4, 2.4], [-2.4, -0.6], [-2.4, -3.6]];
 // The open floor (art/media_center/furniture.py CAFES, SEATS, BOOTHS,
-// SECTIONAL): square café tables and their chairs, long tables and bench sofas by
-// the east windows, lounge chairs and the sectional with its face-out displays.
-const CAFES = [[3.2, -1.2], [4.6, -2.6], [3.0, -3.6], [6.4, -3.3]];
-const SEATS = [[3.2, -1.92], [3.92, -1.15], [2.48, -1.25], [4.6, -3.32], [4.6, -1.88], [3.0, -4.32], [2.28, -3.55], [6.4, -4.02], [7.12, -3.3], [6.4, -2.58]];
-const BOOTHS = [-3.6, -1.6];
+// SECTIONAL): square café tables and their chairs, long tables and bench sofas in
+// the middle, lounge chairs and the sectional with its face-out displays.
+const CAFES = [[2.15, 1.95], [3.45, 1.95], [1.9, -4.6], [3.4, -4.6]];
+const SEATS = [[2.15, 1.25], [2.15, 2.67], [3.45, 1.25], [1.9, -3.88], [1.18, -4.6], [3.4, -3.88]];
+const BOOTHS = [0.7, -1.2];
+const BOOTH_X = 5.1;
+// Lounge chairs in rows of three round two oval tables on the east side,
+// two tall privacy chairs by the south-east pillar (furniture.py).
+const LOUNGE_XS = [7.45, 8.3, 9.15];
+const LOUNGE_ROWS = [1.3, -0.3, -1.14, -2.72];
+const OVALS = [0.5, -1.93];
+const PRIVACY = [[10.0, -2.62], [10.0, -3.98]];
+const SECTIONAL = [2.2, -1.0];
+// The pillar grid past the first (shared.py PILLARS).
+const PILLARS = [[4.37, 1.95], [10.17, 1.95], [0.3, -3.3], [4.37, -3.3], [10.17, -3.3]];
 // Turned frame.
 const STUDY = [-1.475, 1.8];
 const STUDY_CY = 7.6;
@@ -114,9 +124,12 @@ function build() {
   ];
   for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.75, x + 0.75, y - 0.3, y + 0.3));
   for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 0.9, y + 0.9));
-  for (const y of BOOTHS) out.push(BP(7.9, 9.7, y - 0.92, y + 0.92, "booth"));
+  for (const y of BOOTHS) out.push(BP(BOOTH_X - 0.9, BOOTH_X + 0.9, y - 0.92, y + 0.92, "booth"));
+  for (const y of OVALS) out.push(BP(LOUNGE_XS[1] - 0.95, LOUNGE_XS[1] + 0.95, y - 0.28, y + 0.28));
+  for (const [x, y] of PILLARS) out.push(BP(x - 0.23, x + 0.23, y - 0.23, y + 0.23));
   // The sectional and its two face-out displays, the paper shelf.
-  out.push(BP(5.15, 7.45, -0.6, 0.6, "sofa"), BP(4.8, 5.95, -1.45, -0.6, "sofa"), BP(0.08, 0.54, 0.8, 1.73, "reams"));
+  const [sx, sy] = SECTIONAL;
+  out.push(BP(sx - 1.1, sx + 1.1, sy - 0.39, sy + 0.77, "sofa"), BP(sx - 1.48, sx - 0.32, sy - 1.6, sy - 0.39, "sofa"), BP(0.08, 0.54, 0.8, 1.73, "reams"));
   for (const x of STUDY) out.push(BC(x - 0.9, x + 0.9, STUDY_CY - 0.45, STUDY_CY + 0.45));
   return out;
 }
@@ -125,9 +138,9 @@ const round = [
   ...CLASS_ROWS.flatMap((y) => CLASS_COLS.flatMap((x) => [CP(x - 0.33, y - 0.55, 0.25), CP(x + 0.33, y - 0.55, 0.25)])),
   ...CAFES.map(([x, y]) => CP(x, y, 0.42)),
   ...SEATS.map(([x, y]) => CP(x, y, 0.27)),
-  CP(9.95, 0.75, 0.42),
-  CP(9.95, 1.85, 0.42),
-  CP(6.5, -1.2, 0.4),
+  ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.38))),
+  ...PRIVACY.map(([x, y]) => CP(x, y, 0.42)),
+  CP(SECTIONAL[0] + 0.25, SECTIONAL[1] - 1.0, 0.4),
   ...HIGHTOPS.flatMap(([x, y]) => [-0.45, 0.45].flatMap((dy) => [CP(x - 0.68, y + dy, 0.22), CP(x + 0.68, y + dy, 0.22)])),
   ...STUDY.flatMap((x) => [-0.5, 0.5].flatMap((dx) => [CC(x + dx, STUDY_CY - 0.7, 0.26), CC(x + dx, STUDY_CY + 0.7, 0.26)])),
   CT(DESK_X + 0.8, 0.4, 0.28),

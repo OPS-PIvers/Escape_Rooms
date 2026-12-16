@@ -351,9 +351,20 @@ def column():
         box(x, y, 0.05, 0.456, 0.456, 0.1, trim_grey, 0.002)
 
 
+def pillars():
+    """The rest of the pillar grid, in the plan frame."""
+    from shared import PILLARS
+
+    with item("building"):
+        for x, y in PILLARS:
+            box(x, y, HEIGHT / 2, 0.44, 0.44, HEIGHT, paint, 0.006)
+            box(x, y, 0.05, 0.456, 0.456, 0.1, trim_grey, 0.002)
+
+
 def build():
     """The plan-frame shell. stage.py adds front() and column() inside the
     quarter turn."""
     floors()
     ceilings()
     outer()
+    pillars()

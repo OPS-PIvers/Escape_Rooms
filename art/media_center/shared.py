@@ -42,6 +42,9 @@ CLASS_ROWS = (7.8, 6.45, 5.1, 3.75)
 SCREEN_X = 4.6
 NORTH_WIN = (6.0, 9.4)  # classroom windows in the north wall, x span
 HIGHTOPS = ((-2.4, 2.4), (-2.4, -0.6), (-2.4, -3.6))
+# The rest of the pillar grid (plan), from the teacher's detailed plan; the
+# first pillar, by the copier, is COLUMN in the turned frame (plan 0.3, 1.95).
+PILLARS = ((4.37, 1.95), (10.17, 1.95), (0.3, -3.3), (4.37, -3.3), (10.17, -3.3))
 # --- The turned frame (see above) ------------------------------------------
 X0, X1 = -9.0, 9.0
 Y0, Y1 = -6.0, 6.0

@@ -638,16 +638,69 @@ def cube_table(s=0.62):
 
 
 def lounge_chair():
-    """A boxy blue lounge armchair on short black legs, seat toward -Y."""
+    """A navy club armchair, seat toward -Y: a back that leans and curves
+    round the sitter, rolled arms that slope down to the front, a crowned
+    seat cushion in the blue weave, on four slim tapered silver legs."""
     uv = fabric_uv(1)
-    _upholstered(0, 0, 0.32, 0.6, 0.62, 0.16, sofa_blue, uv, ("front", "top"))
-    box(0, 0.28, 0.6, 0.78, 0.18, 0.62, sofa_blue, 0.04)
+    w, d = 0.8, 0.78
+    # Shell under the seat: a softened box.
+    loft([rrect(w, d, 0.06, 6, 0.14), rrect(w, d, 0.07, 6, 0.2), rrect(w - 0.01, d - 0.01, 0.07, 6, 0.36)], sofa_blue, name="Chair body")
+    # Back: lofted sections tilting back, wider at the shoulders.
+    secs = []
+    for z, ww, yy, th in ((0.34, w, d / 2 - 0.1, 0.18), (0.55, w + 0.01, d / 2 - 0.085, 0.17), (0.74, w - 0.02, d / 2 - 0.05, 0.15),
+                          (0.8, w - 0.06, d / 2 - 0.04, 0.12), (0.815, w - 0.14, d / 2 - 0.04, 0.07)):
+        secs.append(rrect(ww, th, min(0.06, th / 2 - 0.001), 6, z, 0, yy))
+    loft(secs, sofa_blue, name="Chair back")
+    # Rolled arms sloping down toward the front.
+    for sx in (-1, 1):
+        x = sx * (w / 2 - 0.07)
+        secs = []
+        for z, dd, yy in ((0.34, d - 0.02, 0.0), (0.56, d - 0.04, 0.0), (0.62, d - 0.1, 0.02), (0.64, d - 0.18, 0.04)):
+            secs.append(rrect(0.14 if z < 0.6 else 0.12, dd, 0.05, 6, z, x, yy))
+        loft(secs, sofa_blue, name="Chair arm")
+    # The cushion, its top and front in the weave.
+    _upholstered(0, -0.04, 0.42, w - 0.28, d - 0.2, 0.12, sofa_blue, uv, ("front", "top"), bevel=0.035)
+    with group((0, d / 2 - 0.2, 0.62), rot=(-0.12, 0, 0)):
+        _upholstered(0, 0, 0, w - 0.3, 0.1, 0.34, sofa_blue, uv, ("front",), bevel=0.03)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (w / 2 - 0.08), sy * (d / 2 - 0.08)
+            loft([[(x + 0.012 * cos(k * tau / 10), y + 0.012 * sin(k * tau / 10), 0.0) for k in range(10)],
+                  [(x + 0.02 * cos(k * tau / 10), y + 0.02 * sin(k * tau / 10), 0.145) for k in range(10)]], silver, name="Chair leg")
+
+
+def oval_table(w=1.3, d=0.6, h=0.42):
+    """A low oval coffee table between the lounge chairs: a white
+    laminate racetrack top with a dark edge band on a black plinth."""
+    r = d / 2 - 0.001
+    loft([rrect(w, d, r, 10, h - 0.035), rrect(w, d, r, 10, h - 0.005)], black_plastic, name="Oval table edge")
+    loft([rrect(w - 0.01, d - 0.01, r - 0.005, 10, h - 0.005), rrect(w - 0.012, d - 0.012, r - 0.006, 10, h)], laminate, name="Oval table top")
+    loft([rrect(w * 0.6, d * 0.45, d * 0.2, 6, 0.0), rrect(w * 0.6, d * 0.45, d * 0.2, 6, h - 0.035)], black_plastic, name="Oval table plinth")
+
+
+def high_back_chair():
+    """A tall navy privacy lounge chair, seat toward -Y: a moulded shell
+    whose back and wings rise well above a seated head, a grey patterned
+    seat and back cushion inside, on a black four-star swivel base."""
+    uv = fabric_uv(1)
+    w, d, top = 0.78, 0.78, 1.32
+    # The shell: back slab and two wings, rounded, in navy felt.
+    box(0, d / 2 - 0.06, top / 2 + 0.06, w, 0.12, top - 0.12, sofa_blue, 0.05)
     for s in (-1, 1):
-        box(s * 0.35, 0.0, 0.42, 0.14, 0.72, 0.36, sofa_blue, 0.04)
-    box(0, 0.0, 0.17, 0.78, 0.72, 0.14, black_plastic, 0.01)
-    for x in (-0.33, 0.33):
-        for y in (-0.3, 0.3):
-            cyl(x, y, 0.05, 0.018, 0.1, black_plastic, n=10)
+        loft([[(s * (w / 2 - 0.05) + x, y, z) for x, y, z in rrect(0.1, d - 0.1, 0.04, 4, 0.24, 0, 0.03)],
+              [(s * (w / 2 - 0.05) + x, y, z) for x, y, z in rrect(0.1, d - 0.1, 0.04, 4, 0.66, 0, 0.03)],
+              [(s * (w / 2 - 0.05) + x, y, z) for x, y, z in rrect(0.1, d * 0.55, 0.04, 4, top - 0.02, 0, d * 0.2)]],
+             sofa_blue, name="Chair wing")
+    box(0, 0.0, 0.2, w, d - 0.04, 0.12, sofa_blue, 0.03)
+    # Cushions in the grey weave.
+    _woven(0, -0.03, 0.33, w - 0.2, d - 0.18, 0.14, sofa_blue, uv, ("front", "top"))
+    with group((0, d / 2 - 0.16, 0.72), rot=(-0.1, 0, 0)):
+        _woven(0, 0, 0, w - 0.2, 0.1, 0.7, sofa_blue, uv, ("front",))
+    # Swivel base.
+    cyl(0, 0, 0.09, 0.03, 0.12, black_plastic, n=16)
+    for k in range(4):
+        a = pi / 4 + k * pi / 2
+        tube([(0, 0, 0.04), (0.3 * cos(a), 0.3 * sin(a), 0.015)], 0.018, black_plastic)
 
 
 def ream_shelf(w=0.9, h=1.1, d=0.42):

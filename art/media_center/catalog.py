@@ -40,6 +40,8 @@ PROPS += [
     ("sectional", pieces.sectional, (1.0, -1.0, 0.8)),
     ("face-out shelf", pieces.face_out_shelf),
     ("lounge chair", pieces.lounge_chair),
+    ("privacy chair", pieces.high_back_chair),
+    ("oval table", pieces.oval_table),
     ("ream shelf", pieces.ream_shelf),
 ]
 PROPS = [p for p in PROPS if p[0] != "booth"]
