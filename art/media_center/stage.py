@@ -86,7 +86,14 @@ class Media(Rules):
         return not mat.name.startswith(("Book jacket", "Page edges", "Spine print"))
 
     def density(self, name):
-        return 37 if name in {"building"} else 64
+        # The room is big now (the teacher's plan at full scale): the shell
+        # and the many repeated seats get fewer texels than the props you
+        # handle up close.
+        if name == "building":
+            return 30
+        if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
+            return 46
+        return 58
 
 
 RULES = Media()

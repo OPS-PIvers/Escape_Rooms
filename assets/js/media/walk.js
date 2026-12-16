@@ -26,8 +26,8 @@ const CP = (x, y, r) => ({ x, z: -y, r });
 // The office column (study rooms, offices, their front wall) is built
 // EAST metres east in the plan, and the walk-in office MOVE along turned x
 // from where office.py models it (shared.py EAST, MY_MOVE).
-export const EAST = 1.5;
-export const MOVE = -0.9;
+export const EAST = 0.34;
+export const MOVE = -1.98;
 const BC = (x0, x1, y0, y1, name = "") => BT(x0, x1, y0 - EAST, y1 - EAST, name);
 const CC = (x, y, r) => CT(x, y - EAST, r);
 const BM = (x0, x1, y0, y1, name = "") => BC(x0 + MOVE, x1 + MOVE, y0, y1, name);
@@ -36,7 +36,7 @@ const CM = (x, y, r) => CC(x + MOVE, y, r);
 export const turned = (p) => ({ x: -p.z, y: p.y, z: p.x });
 
 // The compact shelving (shared.py, turned frame): ranges 0..4 roll, 5 is fixed.
-export const RANGE = { x0: 6.05, x1: 8.85, d: 0.62, aisle: 0.9, fixed: 3.62 };
+export const RANGE = { x0: 6.15, x1: 8.95, d: 0.62, aisle: 0.9, fixed: 0.07 };
 // South face (turned Blender y) of range i with the open aisle at `a`,
 // which may be fractional while the ranges roll: range i moves as the
 // aisle passes it.
@@ -46,60 +46,68 @@ export function rangeSouth(i, a) {
   return y - RANGE.aisle * clamp(a - i, 0, 1);
 }
 
-// Plan frame (shared.py).
-const CLASS_COLS = [2.95, 4.5, 6.6, 8.15];
-const CLASS_ROWS = [7.8, 6.45, 5.1, 3.75];
-const HIGHTOPS = [[-2.4, 2.4], [-2.4, -0.6], [-2.4, -3.6]];
-// The open floor (art/media_center/furniture.py CAFES, SEATS, BOOTHS,
-// SECTIONAL): square café tables and their chairs, long tables and bench sofas in
-// the middle, lounge chairs and the sectional with its face-out displays.
-const CAFES = [[2.15, 1.95], [3.45, 1.95], [1.9, -4.6], [3.4, -4.6]];
-const SEATS = [[2.15, 1.25], [2.15, 2.67], [3.45, 1.25], [1.9, -3.88], [1.18, -4.6], [3.4, -3.88]];
-const BOOTHS = [0.7, -1.2];
-const BOOTH_X = 5.1;
-// Lounge chairs in rows of three round two oval tables on the east side,
-// two tall privacy chairs by the south-east pillar (furniture.py).
-const LOUNGE_XS = [7.45, 8.3, 9.15];
-const LOUNGE_ROWS = [1.3, -0.3, -1.14, -2.72];
-const OVALS = [0.5, -1.93];
-const PRIVACY = [[10.0, -2.62], [10.0, -3.98]];
-const SECTIONAL = [2.2, -1.0];
-// The pillar grid past the first (shared.py PILLARS).
-const PILLARS = [[4.37, 1.95], [10.17, 1.95], [0.3, -3.3], [4.37, -3.3], [10.17, -3.3]];
-// Turned frame.
-const STUDY = [-1.475, 1.8];
+// Plan frame (shared.py), the teacher's detailed plan at full scale.
+const CLASS_COLS = [6.95, 9.65, 12.35];
+const CLASS_ROWS = [7.55, 6.2, 4.85, 3.5, 2.15];
+const SCREEN_X = 8.18;
+const HIGHTOPS = [[-2.14, -0.1], [-2.14, -4.15], [-2.14, -8.12]];
+// The open floor (art/media_center/furniture.py): low square tables with
+// a chair each side, the booths in the middle, lounge chairs in rows of
+// three round two oval tables, two tall privacy chairs by the south-east
+// pillar, the two sectionals with their face-out displays.
+const LOWER = [[3.7, 0.4], [6.0, 0.4], [3.85, -10.0], [6.45, -10.0]];
+const BOOTHS = [-1.35, -3.74];
+const BOOTH_X = 8.28;
+const LOUNGE_XS = [11.33, 12.35, 13.37];
+const LOUNGE_ROWS = [-0.34, -2.68, -3.8, -5.73];
+const OVALS = [-1.51, -4.76];
+const PRIVACY = [[13.8, -6.68], [13.8, -8.65]];
+const LUNCH_SHELVES = [[-3.95, -10.95, 0], [-1.86, -11.1, -0.35], [0.02, -11.88, -0.65]];
+// Every pillar, the copier's first (shared.py COLUMN, PILLARS).
+const PILLARS = [[1.07, 0.78], [7.51, 0.78], [13.73, 0.78], [1.07, -7.68], [7.51, -7.68], [13.73, -7.68]];
+// The Half Caf (shared.py HALF_CAF): x0, x1, y0, y1.
+const CAF = [-8.96, 1.61, -16.15, -11.15];
+// Turned frame: Study Room A (Conference Room A) and B (Conference Room C).
+const ROOM_A = [-11.1, -8.77];
+const ROOM_B = [-1.82, 1.2];
+const DOOR_A = [-9.85, -8.95];
+const DOOR_B = [0.2, 1.1];
 const STUDY_CY = 7.6;
-// The office you can walk into (art/media_center/office.py), turned frame.
-const OFFICE = { x0: 4.085, x1: 7.6, back: 9.3, door: [4.25, 5.15] };
-const DESK_X = 4.3;
+// The office you can walk into (art/media_center/office.py), turned frame
+// as modelled (BM adds MOVE).
+const OFFICE = { x0: 3.3, x1: 7.6, back: 9.3, door: [3.45, 4.35] };
+const DESK_X = 3.6;
+// The office column's front wall (turned x) and its room partitions.
+const FRONT = [-11.15, 9.06];
+const PARTS = [-11.16, -8.71, -5.39, -1.88, 1.26, 5.68, 9.06];
 
 function build() {
+  const [cx0, cx1, cy0, cy1] = CAF;
   const out = [
-    // Plan: the outer walls, the half wall and the classroom's fittings.
-    BP(-9.5, 10.9, 9.0, 9.4),
-    BP(10.5, 10.9, -5.9, 9.4),
-    BP(-9.5, 10.9, -5.9, -5.5),
-    BP(1.95, 2.1, 4.3, 9.0),
-    BP(3.6, 5.6, 8.42, 9.0, "display"),
-    BP(5.75, 7.05, 8.2, 8.85, "lectern"),
-    BP(10.1, 10.5, 6.15, 7.05),
-    // The low shelves.
-    BP(-4.3, -2.5, -5.35, -4.85),
-    BP(-2.2, -0.4, -5.35, -4.85),
-    BP(-0.85, -0.35, -2.7, -1.1, "shelf-2"),
-    BP(8.35, 8.85, -1.4, 0.2),
+    // Plan: the north and east walls, the closed rooms along the south
+    // (Conference Room B, an office, the corner office), the Half Caf's
+    // walls, the half wall and the classroom's fittings.
+    BP(-9.4, 14.7, 9.0, 9.4),
+    BP(14.29, 14.7, -16.4, 9.4),
+    BP(11.95, 14.7, -16.4, -9.71),
+    BP(1.55, 14.7, -16.4, -11.15),
+    BP(cx0 - 0.2, cx0, -16.4, cy1),
+    BP(cx0 - 0.2, cx1, cy0 - 0.2, cy0),
+    BP(4.97, 5.12, 3.41, 9.0),
+    BP(SCREEN_X - 1.0, SCREEN_X + 1.0, 8.42, 9.0, "display"),
+    BP(10.25, 11.55, 8.15, 8.85, "lectern"),
+    BP(13.9, 14.29, 1.88, 4.17, "shelf-fiction"),
+    // The Half Caf: the counter along Conference Room A, the wall booths.
+    BP(cx0, cx0 + 3.27, cy1 - 0.71, cy1, "cafe-counter"),
+    BP(cx0, cx1 - 0.06, cy0, cy0 + 1.1, "booth"),
     // Turned: the office fronts with the doorways of Study Rooms A and B
-    // and the walk-in office.
-    BC(-5.6, -0.75, 6, 6.2),
-    BC(0.15, 0.65, 6, 6.2),
-    BC(1.55, OFFICE.door[0] + MOVE, 6, 6.2),
-    BC(OFFICE.door[1] + MOVE, 9.1, 6, 6.2),
-    // Study room partitions and back wall.
-    BC(-3.3, -3.2, 6, 9.4),
-    BC(0.34, 0.46, 6, 9.4),
-    BC(3.05, OFFICE.x0 + MOVE, 6, 9.4),
-    BC(OFFICE.x1 + MOVE, OFFICE.x1 + MOVE + 0.12, 6, 9.4),
-    BC(-5.6, 9.1, OFFICE.back, 9.45),
+    // and the walk-in office; the other office doors stay shut.
+    BC(FRONT[0], DOOR_A[0], 6, 6.2),
+    BC(DOOR_A[1], DOOR_B[0], 6, 6.2),
+    BC(DOOR_B[1], OFFICE.door[0] + MOVE, 6, 6.2),
+    BC(OFFICE.door[1] + MOVE, FRONT[1], 6, 6.2),
+    ...PARTS.map((x) => BC(x - 0.06, x + 0.06, 6, 9.4)),
+    BC(FRONT[0] - 0.1, FRONT[1] + 0.1, OFFICE.back, 9.45),
     // The office: its U-shaped desk (run, leg, peninsula), task chair,
     // guest chair, wastebasket and backpack.
     BM(OFFICE.x1 - 0.7, OFFICE.x1, 6.85, OFFICE.back, "office-desk"),
@@ -108,55 +116,67 @@ function build() {
     BM(5.25, 5.83, 6.95, 7.55, "office-desk"),
     BM(4.96, 5.24, 7.19, 7.41, "office-bin"),
     // The circulation desk, its drawer, the copier, the Chromebook cart,
-    // the returns cart, the book bin, the pillar and the game shelf.
-    BT(DESK_X - 0.07, DESK_X + 0.73, -1.95, 3.07, "desk"),
+    // the returns cart, the book bin, the game shelf.
+    BT(DESK_X - 0.07, DESK_X + 0.73, -3.9, 3.07, "desk"),
     BT(DESK_X + 0.73, DESK_X + 1.25, -1.62, -1.08, "drawer"),
-    BT(1.62, 2.28, -1.2, -0.5, "copier"),
-    BT(5.37, 6.33, -1.95, -1.29, "chromebooks"),
-    BT(DESK_X - 0.7, DESK_X - 0.2, 3.02, 3.98, "returns"),
-    BT(DESK_X - 0.83, DESK_X - 0.07, -1.68, -1.08, "book-bin"),
-    BT(1.73, 2.17, -0.52, -0.08),
-    // The bins behind the paper shelf, west of the pillar.
-    BP(-0.36, 0.08, 0.72, 1.74, "bin"),
+    BT(0.45, 1.11, -1.97, -1.27, "copier"),
+    BT(5.0, 5.96, -4.97, -4.31, "chromebooks"),
+    BT(4.72, 5.68, 4.82, 5.32, "returns"),
+    BT(3.52, 4.28, 4.77, 5.37, "book-bin"),
+    // The bins behind the paper shelf, west of the pillar, and the shelf.
+    BP(0.41, 0.86, -0.45, 0.52, "bin"),
+    BP(0.85, 1.31, -0.37, 0.56, "reams"),
     BC(-3.7, -2.7, 5.6, 6.0, "games"),
     // Door B stands open into the main floor.
-    BC(0.62, 0.98, 5.2, 6.05),
+    BC(DOOR_B[0] - 0.03, DOOR_B[0] + 0.33, 5.2, 6.05),
+    // Study Room B's long table, across the room.
+    BC((ROOM_B[0] + ROOM_B[1]) / 2 - 0.5, (ROOM_B[0] + ROOM_B[1]) / 2 + 0.5, STUDY_CY + 0.25 - 1.1, STUDY_CY + 0.25 + 1.1),
+    // The two sectionals and their face-out displays (L shapes).
+    BP(2.13, 4.7, -5.29, -4.14, "sofa"),
+    BP(2.13, 3.28, -6.11, -5.29, "sofa"),
+    BP(3.5, 6.07, -8.16, -7.01, "sofa"),
+    BP(4.92, 6.07, -7.01, -6.19, "sofa"),
   ];
-  for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.75, x + 0.75, y - 0.3, y + 0.3));
-  for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 0.9, y + 0.9));
-  for (const y of BOOTHS) out.push(BP(BOOTH_X - 0.9, BOOTH_X + 0.9, y - 0.92, y + 0.92, "booth"));
-  for (const y of OVALS) out.push(BP(LOUNGE_XS[1] - 0.95, LOUNGE_XS[1] + 0.95, y - 0.28, y + 0.28));
-  for (const [x, y] of PILLARS) out.push(BP(x - 0.23, x + 0.23, y - 0.23, y + 0.23));
-  // The sectional and its two face-out displays, the paper shelf.
-  const [sx, sy] = SECTIONAL;
-  out.push(BP(sx - 1.1, sx + 1.1, sy - 0.39, sy + 0.77, "sofa"), BP(sx - 1.48, sx - 0.32, sy - 1.6, sy - 0.39, "sofa"), BP(0.08, 0.54, 0.8, 1.73, "reams"));
-  for (const x of STUDY) out.push(BC(x - 0.9, x + 0.9, STUDY_CY - 0.45, STUDY_CY + 0.45));
+  for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.9, x + 0.9, y - 0.3, y + 0.3));
+  for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 1.125, y + 1.125));
+  for (const [x, y] of LOWER) out.push(BP(x - 0.45, x + 0.45, y - 0.45, y + 0.45));
+  for (const y of BOOTHS) out.push(BP(BOOTH_X - 1.06, BOOTH_X + 1.06, y - 1.05, y + 1.05, "booth"));
+  for (const y of OVALS) out.push(BP(LOUNGE_XS[1] - 1.0, LOUNGE_XS[1] + 1.0, y - 0.35, y + 0.35));
+  for (const [x, y] of PILLARS) out.push(BP(x - 0.22, x + 0.22, y - 0.22, y + 0.22));
+  for (const x of [cx0 + 1.25, cx0 + 3.1]) out.push(BP(x - 0.75, x + 0.75, -14.15, -13.35));
   return out;
 }
 const solid = build();
+const ax = (ROOM_A[0] + ROOM_A[1]) / 2;
+const bx = (ROOM_B[0] + ROOM_B[1]) / 2;
 const round = [
-  ...CLASS_ROWS.flatMap((y) => CLASS_COLS.flatMap((x) => [CP(x - 0.33, y - 0.55, 0.25), CP(x + 0.33, y - 0.55, 0.25)])),
-  ...CAFES.map(([x, y]) => CP(x, y, 0.42)),
-  ...SEATS.map(([x, y]) => CP(x, y, 0.27)),
-  ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.38))),
+  ...CLASS_ROWS.flatMap((y) => CLASS_COLS.flatMap((x) => [CP(x - 0.45, y - 0.58, 0.25), CP(x + 0.45, y - 0.58, 0.25)])),
+  ...LOWER.flatMap(([x, y]) => [CP(x, y + 0.64, 0.25), CP(x, y - 0.64, 0.25), CP(x + 0.64, y, 0.25), CP(x - 0.64, y, 0.25)]),
+  ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.36))),
   ...PRIVACY.map(([x, y]) => CP(x, y, 0.42)),
-  CP(SECTIONAL[0] + 0.25, SECTIONAL[1] - 1.0, 0.4),
-  ...HIGHTOPS.flatMap(([x, y]) => [-0.45, 0.45].flatMap((dy) => [CP(x - 0.68, y + dy, 0.22), CP(x + 0.68, y + dy, 0.22)])),
-  ...STUDY.flatMap((x) => [-0.5, 0.5].flatMap((dx) => [CC(x + dx, STUDY_CY - 0.7, 0.26), CC(x + dx, STUDY_CY + 0.7, 0.26)])),
-  CT(DESK_X + 0.8, 0.4, 0.28),
+  CP(4.1, -6.15, 0.38),
+  ...HIGHTOPS.flatMap(([x, y]) => [-0.72, 0, 0.72].flatMap((dy) => [CP(x - 0.7, y + dy, 0.22), CP(x + 0.7, y + dy, 0.22)])),
+  ...LUNCH_SHELVES.flatMap(([x, y, r]) => [-0.35, 0, 0.35].map((t) => CP(x + t * Math.cos(r), y + t * Math.sin(r), 0.27))),
+  // The Half Caf's stools and the chairs round its two tables.
+  ...[0, 1, 2, 3, 4, 5].map((k) => CP(CAF[0] + 0.3 + k * 0.56, CAF[3] - 1.0, 0.22)),
+  ...[CAF[0] + 1.25, CAF[0] + 3.1].flatMap((x) => [-0.38, 0.38].flatMap((dx) => [CP(x + dx, -13.13, 0.25), CP(x + dx, -14.37, 0.25)])),
+  // Study Room A's round table and its chairs, Study Room B's chairs.
+  CC(ax, STUDY_CY, 0.6),
+  ...[1, 3, 5, 7].map((k) => CC(ax + 0.88 * Math.cos((k * Math.PI) / 4), STUDY_CY + 0.88 * Math.sin((k * Math.PI) / 4), 0.26)),
+  ...[-0.88, 0.88].flatMap((dx) => [-0.45, 0.45].map((dy) => CC(bx + dx, STUDY_CY + 0.25 + dy, 0.26))),
+  CT(DESK_X + 0.85, 0.4, 0.28),
   CM(6.4, 8.15, 0.3),
   CM(5.95, 6.52, 0.27),
   CM(4.5, 9.0, 0.17),
-  CP(-0.35, 1.65, 0.2),
 ];
 // The office door: shut across its doorway, or swung in against the
-// office wall beside the window (hinged on its north jamb).
+// office wall beside the window (hinged on its south jamb).
 const officeShut = BM(OFFICE.door[0], OFFICE.door[1], 5.98, 6.2, "door-office");
-const officeOpen = BM(4.2, 4.36, 6.2, 7.12, "door-office");
+const officeOpen = BM(OFFICE.door[0] - 0.05, OFFICE.door[0] + 0.11, 6.2, 7.12, "door-office");
 // Door A shuts its doorway until it is unlocked.
-const doorA = BC(-0.75, 0.15, 5.98, 6.2, "door-a");
+const doorA = BC(DOOR_A[0], DOOR_A[1], 5.98, 6.2, "door-a");
 // Open, it swings out over the main floor like door B.
-const doorAOpen = BC(-0.14, 0.17, 5.18, 5.95, "door-a");
+const doorAOpen = BC(DOOR_A[1] - 0.29, DOOR_A[1] + 0.02, 5.18, 5.95, "door-a");
 
 function overlaps(p, s) {
   const x = clamp(p.x, s.x0, s.x1),
@@ -250,11 +270,11 @@ export function inAisle(player, pose) {
 
 // Research day: you've been at the café tables, and the copier just woke up.
 export const startPose = () => ({
-  x: 3.1,
-  z: 0.2,
+  x: 3.7,
+  z: 0.95,
   feet: 0,
   height: STAND,
-  yaw: -0.75,
+  yaw: -0.9,
   pitch: -0.08,
   crouch: false,
 });

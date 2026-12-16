@@ -43,5 +43,8 @@ PROPS += [
     ("privacy chair", pieces.high_back_chair),
     ("oval table", pieces.oval_table),
     ("ream shelf", pieces.ream_shelf),
+    ("round table", pieces.round_table),
+    ("conference table", pieces.conference_table, (1.0, -1.0, 0.8)),
+    ("base cabinets", lambda: pieces.base_cabinets(1.8)),
 ]
 PROPS = [p for p in PROPS if p[0] != "booth"]

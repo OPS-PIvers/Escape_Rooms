@@ -301,11 +301,11 @@ export function looks(c, s) {
     ],
     games: ["The game shelf", "<p>Chess sets, a dented Scrabble box, three decks of Uno held together with rubber bands and a Rubik’s cube that has been solved and scrambled ten thousand times.</p>"],
     returns: ["The returns cart", "<p>Today’s returns waiting to be shelved: graphic novels, a driver’s ed manual and a cookbook with flour on the cover.</p>"],
-    "book-bin": ["The book drop", "<p>A grey bin on springs under the slot in the wall. It’s nearly empty. People return things on Fridays.</p>"],
+    "book-bin": ["The book drop", "<p>A grey bin on springs by the office doors, where the returns go. It’s nearly empty. People return things on Fridays.</p>"],
     "shelf-0": ["New books", "<p>The new-arrivals shelf, face-out: a robot novel, a memoir by a goalie and a book about octopuses.</p>"],
     "shelf-1": ["Graphic novels", "<p>The most-borrowed shelf in the building. The spines are held on with tape.</p>"],
     "shelf-2": [
-      "The low shelf by the column",
+      "The low shelf by the Half Caf",
       s.seen.includes("secret:yearbook")
         ? "<p>The old yearbooks, back in their row.</p>"
         : "<p>Old yearbooks, one for every year, the spines in school colours. The one for <b>2006</b> sticks out a little, as if someone pulled it recently.</p>",
@@ -328,11 +328,14 @@ export function looks(c, s) {
     tables: ["A training table", "<p>A white table on locking casters. Somebody has drawn a tiny dragon on the edge in pencil.</p>"],
     chairs: ["A chair", "<p>A chair on casters. They all roll. They’re not supposed to.</p>"],
     stools: ["A stool", "<p>A red high-top stool, the kind everybody fights over at lunch.</p>"],
-    hightop: ["A high-top table", "<p>Another tall table, across from the study rooms. Somebody’s chemistry notes are under a sticky ring of orange juice.</p>"],
+    hightop: ["A high-top table", "<p>Another tall table, across from the offices. Somebody’s chemistry notes are under a sticky ring of orange juice.</p>"],
     "shelf-3": ["The face-out display", "<p>New books turned cover-out behind the blue couch. A sign on top says “Judge these by their covers.”</p>"],
     cafe: ["A café table", "<p>A square white table on a four-legged star base. A water bottle ring is drying on the top.</p>"],
     booth: ["The booth tables", "<p>Two long tables in the middle of the floor with red and white bench sofas either side, the best seats in the building. Somebody has left a pencil in the crack of the cushion.</p>"],
     sofa: ["The blue couches", "<p>Low blue seats, mostly for reading and partly for napping. The oak cube table is covered in pencilled tic-tac-toe.</p>"],
+    "caf-booth": ["A Half Caf booth", "<p>Red and white benches either side of a little white table, a row of them along the wall. At lunch they fill up in about forty seconds. Right now there’s a lone crouton under one of them.</p>"],
+    "cafe-counter": ["The Half Caf counter", "<p>A long counter along the wall with bar stools, for eating standing up or sitting high. A sign: “Wipe it like your grandma is watching.”</p>"],
+    "conf-b": ["Conference Room B", "<p>Through the glass: a long table, a dozen chairs and a counter with cabinets. A department meeting left a ring of coffee cups and a whiteboard that just says “TBD”.</p>"],
     reams: ["Copy paper", "<p>Reams of copy paper stacked by the copier, and a box of toner nobody wants to open.</p>"],
     lectern: ["The front table", "<p>Ms. Varga’s laptop is plugged into the big display, open to the same slide.</p>"],
     "study-b": [
@@ -373,8 +376,8 @@ export function trail(c, s) {
   const [call] = c.book;
   return [
     ["varga", seen("varga"), "Ms. Varga left you a note before she ran out.", "Look on the circulation desk counter.", "Examine the yellow sticky note on the circulation desk."],
-    ["page1", has("page1"), "Start where the pages came out.", "The copier stands by the south wall, near the circulation desk.", "Examine the copier’s output tray and take the page."],
-    ["slip", seen("slip"), "Theo is gone and his study room is locked. Something is taped to its door.", "Study Room A is on the north side, to the left of the open one.", "Examine the door of Study Room A to read the slip."],
+    ["page1", has("page1"), "Start where the pages came out.", "The copier stands against the pillar just south of the circulation desk.", "Examine the copier’s output tray and take the page."],
+    ["slip", seen("slip"), "Theo is gone and his study room is locked. Something is taped to its door.", "Study Room A is the last room along the west wall, at the south end by the Half Caf.", "Examine the door of Study Room A to read the slip."],
     ["sheet", seen("sheet"), "The door code depends on the Chromebook Theo signed out.", "Chromebooks are signed out on a clipboard on their cart, by the east wall.", "Examine the clipboard on the Chromebook cart."],
     ["study", s.studyOpen, "Use the sign-out sheet to work out Theo’s door code.", "Find Theo Bergstrom (not Teo Marsh) in 4th period. The code is the last four digits of his asset tag.", "Theo’s tag is " + theo.tag + ". Enter " + c.doorCode + " on Study Room A’s keypad."],
     ["page2", has("page2"), "Theo’s things are on the table in Study Room A.", "Look at the papers by his Chromebook.", "Examine the papers on the table in Study Room A."],

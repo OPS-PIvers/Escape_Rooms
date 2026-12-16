@@ -30,21 +30,33 @@ from studio import material, mesh, timber
 # The offices, study rooms and their front wall are modelled with their
 # fronts at turned y = Y1 and built EAST (plan metres) closer to the
 # desk, as the teacher's photo out of his office door shows (stage.py).
-EAST = 1.5
-PLAN_X0, PLAN_X1 = -6.0 + EAST, 10.5  # office fronts .. east wall
-PLAN_Y0, PLAN_Y1 = -5.5, 9.0  # south wall .. north wall
-HALF_X = 1.95  # west face of the half wall
+EAST = 0.34
+PLAN_X0, PLAN_X1 = -6.0 + EAST, 14.29  # office fronts .. east wall
+PLAN_Y0, PLAN_Y1 = -11.15, 9.0  # the south rooms' front wall .. north wall
+# The teacher's detailed plan (/mnt/project-files/media-center/
+# floor-plan-detailed.png) at 41 px per metre: x = (px - 434) / 41 - 5.66,
+# y = 9 - (py - 192) / 41. Its 72-inch training tables set the scale.
+# South of PLAN_Y0: Conference Room B and two offices along the south wall
+# (SOUTH_ROOMS), and the Half Caf to the south-west (HALF_CAF), open to the
+# main floor east of the office column.
+SOUTH_Y = -14.3  # the south rooms' back wall
+SOUTH_ROOMS = ((1.61, 7.75), (7.75, 11.95))  # Conference Room B, an office
+SE_OFFICE = (11.95, -9.71)  # the corner office: its west wall x, north wall y
+HALF_CAF = (-6.0 + EAST - 3.3, 1.61, -16.15, PLAN_Y0)  # x0, x1, y0, y1
+HALF_X = 4.97  # west face of the half wall
 HALF_T = 0.15
-HALF_Y0 = 4.3  # its south end, at the desk front
-# Classroom: four rows of four tables, long side east-west, facing north.
-CLASS_COLS = (2.95, 4.5, 6.6, 8.15)
-CLASS_ROWS = (7.8, 6.45, 5.1, 3.75)
-SCREEN_X = 4.6
-NORTH_WIN = (6.0, 9.4)  # classroom windows in the north wall, x span
-HIGHTOPS = ((-2.4, 2.4), (-2.4, -0.6), (-2.4, -3.6))
+HALF_Y0 = 3.41  # its south end, at the desk front
+# Classroom: five rows of three 1.8 m tables, long side east-west, two
+# chairs on each table's south side facing the screen on the north wall.
+CLASS_COLS = (6.95, 9.65, 12.35)
+CLASS_ROWS = (7.55, 6.2, 4.85, 3.5, 2.15)
+SCREEN_X = 8.18
+NORTH_WIN = (9.6, 13.2)  # classroom windows in the north wall, x span
+# High-tops, long axis north-south, three stools a side.
+HIGHTOPS = ((-2.14, -0.1), (-2.14, -4.15), (-2.14, -8.12))
 # The rest of the pillar grid (plan), from the teacher's detailed plan; the
-# first pillar, by the copier, is COLUMN in the turned frame (plan 0.3, 1.95).
-PILLARS = ((4.37, 1.95), (10.17, 1.95), (0.3, -3.3), (4.37, -3.3), (10.17, -3.3))
+# first pillar, by the copier, is COLUMN in the turned frame (plan 1.07, 0.78).
+PILLARS = ((7.51, 0.78), (13.73, 0.78), (1.07, -7.68), (7.51, -7.68), (13.73, -7.68))
 # --- The turned frame (see above) ------------------------------------------
 X0, X1 = -9.0, 9.0
 Y0, Y1 = -6.0, 6.0
@@ -56,38 +68,44 @@ STUDY_CY = 7.6  # middle of the study rooms' tables, where the game's props expe
 # The staff office you can walk into, as modelled in office.py. It is
 # built MY_MOVE along turned x (south in the plan), so its door opens a
 # little south of the circulation desk's front, like the real one.
-MY_OFFICE = (4.1, 7.6)
+MY_OFFICE = (3.3, 7.6)
 MY_DOOR = (MY_OFFICE[0] + 0.15, MY_OFFICE[0] + 1.05)
-MY_MOVE = -0.9
-ROOM_A = (-3.2, 0.25)
-ROOM_B = (0.55, 3.05)
-DOOR_A = (-0.75, 0.15)
-DOOR_B = (0.65, 1.55)
+MY_MOVE = -1.98
+# Down the west side, north to south: an office, the walk-in office,
+# Conference Room C (the game's Study Room B), two offices, Conference
+# Room A (Study Room A).
+ROOM_A = (-11.1, -8.77)
+ROOM_B = (-1.82, 1.2)
+DOOR_A = (-9.85, -8.95)
+DOOR_B = (0.2, 1.1)
 # The other offices along the same wall (turned x spans) and their doors.
 # The second is the walk-in office, where it is built.
-OFFICES = ((MY_OFFICE[1] + MY_MOVE + PART, 9.0), (MY_OFFICE[0] + MY_MOVE, MY_OFFICE[1] + MY_MOVE), (-5.5, -3.32))
-FRONT = (PLAN_Y0, PLAN_Y1)  # the office front wall's span, turned x
+OFFICES = ((MY_OFFICE[1] + MY_MOVE + PART, 9.0), (MY_OFFICE[0] + MY_MOVE, MY_OFFICE[1] + MY_MOVE), (-5.33, -1.94), (-8.65, -5.45))
+DOOR_NORTH = {3}  # offices whose door is at their north end
+FRONT = (-11.15, PLAN_Y1)  # the office front wall's span, turned x
 OPEN_H = 2.06  # head of doors and interior windows
 SILL_IN = 0.86  # sill of the interior windows
 WEST_SILL, WEST_HEAD = 0.78, 2.3
-# Main doors in the south wall (plan x span).
-MAIN = (3.3, 5.2)
+# Main doors in the Half Caf's west wall, from the cafeteria (plan y span).
+MAIN = (-14.35, -12.45)
 # The compact shelving: ranges run east-west from RANGE_X0 to RANGE_X1 and
 # roll north-south on rails. Ranges 0..4 move; range 5 is fixed at the north.
-RANGE_X0, RANGE_X1 = 6.05, 8.85
+RANGE_X0, RANGE_X1 = 6.15, 8.95
 RANGE_D = 0.62
 RANGE_H = 2.2
 AISLE = 0.9
-FIXED_Y = 3.62  # south face of the fixed range
+FIXED_Y = 0.07  # south face of the fixed range
 # Grey vinyl behind the desk and under the shelving (plan frame).
-PLAN_VINYL = (PLAN_X0, HALF_X, 4.3, PLAN_Y1)
+PLAN_VINYL = (PLAN_X0, HALF_X, 4.35, PLAN_Y1)
 # Circulation desk: one long counter along x = DESK_X from DESK_Y0 (its
 # plan-east end, against the half wall) to DESK_Y1, staff side to +x.
-DESK_X = 4.3
-DESK_Y0, DESK_Y1 = -1.88, 3.0
-COLUMN = (1.95, -0.3)  # centre of the square pillar
-COPIER = (1.95, -0.85)  # the copier, its back on the pillar, front east in the plan
-CART = (5.85, -1.62)  # the Chromebook cart, backed against the half wall
+DESK_X = 3.6
+DESK_Y0, DESK_Y1 = -3.83, 3.0
+COLUMN = (0.78, -1.07)  # centre of the square pillar
+COPIER = (0.78, -1.62)  # the copier, its back on the pillar, front east in the plan
+CART = (5.48, -4.64)  # the Chromebook cart, backed against the half wall
+RETURNS = (5.2, 5.07)  # the returns cart and book bin by the office fronts
+BOOK_BIN = (3.9, 5.07)
 
 
 def range_south(i, aisle):
@@ -137,7 +155,6 @@ JACKETS = (
 jackets = [material(f"Book jacket {c}", c, 0.42, speckle=30, micro=200, coat=0.35) for c in JACKETS]
 pages = material("Page edges", "ece6d6", 0.85, speckle=20)
 led = material("LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
-led_off = material("LED lens off", "d8d9d6", 0.3)
 exit_glow = material("Exit green", "2fd35a", 0.3, emit=("3dff74", 4.0))
 screen_glow = material("Screen glow", "6aa0e8", 0.2, emit=("7fb2ff", 1.6))
 # Timber for the older pieces: honey oak shelving and doors.

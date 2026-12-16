@@ -433,7 +433,7 @@ export function props(scene, parts, pivots) {
   const view = loader.load(asset("assets/media/west.webp"));
   view.colorSpace = T.SRGBColorSpace;
   const pane = named(new T.Mesh(new T.PlaneGeometry(9, 2.85), new T.MeshBasicMaterial({ map: view, toneMapped: false })), "window");
-  pane.position.set(7.7, 1.6, -9.6);
+  pane.position.set(11.4, 1.6, -9.6);
   scene.add(pane);
   // The same fields through the east windows behind the booths
   // (art/media_center/shell.py EAST_WIN), seen from the other side.
@@ -442,13 +442,13 @@ export function props(scene, parts, pivots) {
   eastView.offset.set(0.9, 0);
   eastView.wrapS = T.RepeatWrapping;
   const east = named(new T.Mesh(new T.PlaneGeometry(8.2, 2.85), new T.MeshBasicMaterial({ map: eastView, toneMapped: false })), "window");
-  east.position.set(11.2, 1.6, 1.375);
+  east.position.set(14.99, 1.6, 2.675);
   east.rotation.y = -Math.PI / 2;
   scene.add(east);
 
   // --- Ms. Varga's sticky note on the counter --------------------------
   const note = named(sheet(0.1, 0.1, stickyMap(), "up"), "note");
-  note.position.copy(at(4.15, -0.85, 1.102));
+  note.position.copy(at(3.45, -0.85, 1.102));
   note.rotation.z = 0.12;
   group.add(note);
 
@@ -465,12 +465,12 @@ export function props(scene, parts, pivots) {
 
   // --- Study Room A: the slip on the door, the keypad, Theo's things ---
   const slip = named(new T.Mesh(new T.PlaneGeometry(0.17, 0.12), new T.MeshStandardMaterial({ map: slipMap(), roughness: 0.8 })), "door-a");
-  slip.position.copy(at(-0.42, 6.0035, 1.48));
+  slip.position.copy(at(-9.52, 6.0035, 1.48));
   column.add(slip);
   slip.updateMatrixWorld();
   pivots.doorA.attach(slip);
   const keypadBody = named(new T.Mesh(new T.BoxGeometry(0.075, 0.12, 0.022), standard("#26282b", 0.3, 0.4)), "keypad");
-  keypadBody.position.copy(at(0.29, 5.989, 1.22));
+  keypadBody.position.copy(at(-8.81, 5.989, 1.22));
   column.add(keypadBody);
   const keys = canvasMap(75, 120, (ctx, w, h) => {
     ctx.fillStyle = "#2b2d31";
@@ -487,16 +487,16 @@ export function props(scene, parts, pivots) {
     });
   });
   const keypadFace = named(new T.Mesh(new T.PlaneGeometry(0.07, 0.112), new T.MeshStandardMaterial({ map: keys, roughness: 0.5 })), "keypad");
-  keypadFace.position.copy(at(0.29, 5.977, 1.22));
+  keypadFace.position.copy(at(-8.81, 5.977, 1.22));
   column.add(keypadFace);
   const ledMat = new T.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false });
   const led = new T.Mesh(new T.CircleGeometry(0.0055, 12), ledMat);
-  led.position.copy(at(0.29, 5.976, 1.263));
+  led.position.copy(at(-8.81, 5.976, 1.263));
   led.raycast = () => {};
   column.add(led);
 
   // Theo's Chromebook screen and his papers.
-  const laptop = frame(column, -1.775, 7.45, 0.74, 0.2);
+  const laptop = frame(column, -10.235, 7.45, 0.74, 0.2);
   const lid = new T.Group();
   lid.position.copy(at(0, 0.11, 0.016));
   lid.rotation.x = -0.3;
@@ -505,12 +505,12 @@ export function props(scene, parts, pivots) {
   screen.position.copy(at(0, -0.0052, 0.11));
   lid.add(screen);
   const papers = named(sheet(0.17, 0.22, papersMap(), "up"), "theo-papers");
-  papers.position.copy(at(-1.25, 7.42, 0.7425));
+  papers.position.copy(at(-9.71, 7.42, 0.7425));
   papers.rotation.z = -0.25;
   column.add(papers);
 
   // --- The copier's screen ---------------------------------------------
-  const copier = frame(group, 1.95, -0.85, 0, 0);
+  const copier = frame(group, 0.78, -1.62, 0, 0);
   const panel = new T.Group();
   panel.position.copy(at(0.2, -0.34, 0.86));
   panel.rotation.x = 0.7;
@@ -523,13 +523,13 @@ export function props(scene, parts, pivots) {
 
   // --- The circulation computer's screen --------------------------------
   const monitor = named(new T.Mesh(new T.PlaneGeometry(0.52, 0.3), new T.MeshBasicMaterial({ map: catalogMap(), toneMapped: false })), "computer");
-  monitor.position.copy(at(4.7262, 1.0, 1.161));
+  monitor.position.copy(at(4.0262, 1.0, 1.161));
   monitor.rotation.y = Math.PI / 2;
   group.add(monitor);
 
   // --- The tag on the cart's lock --------------------------------------
   const tag = named(new T.Mesh(new T.PlaneGeometry(0.07, 0.046), new T.MeshStandardMaterial({ map: tagMap(), roughness: 0.8, side: T.DoubleSide })), "cart-lock");
-  tag.position.copy(at(5.85, -1.27, 0.52));
+  tag.position.copy(at(5.48, -4.29, 0.52));
   tag.rotation.set(0, Math.PI, 0.08);
   group.add(tag);
 

@@ -887,12 +887,12 @@ function region(name, plan, at) {
   if (name === "study-a") {
     // The study rooms stand EAST metres east of where they were modelled.
     if (p.z < -9.1 + EAST && p.y > 0.95) return "whiteboard";
-    if (Math.hypot(p.x + 0.725, p.z + 8.45 - EAST) < 0.35) return "backpack";
+    if (Math.hypot(p.x + 9.315, p.z + 8.22 - EAST) < 0.35) return "backpack";
     return "study-a-table";
   }
   if (name === "building") {
-    if (Math.hypot(p.x - 1.95, p.z - 0.3) < 0.4) return "column";
-    if (plan.z < -8.8 && plan.x > 5.9 && plan.x < 9.5 && plan.y > 0.7) return "window";
+    if (Math.hypot(p.x - 0.78, p.z - 1.07) < 0.4) return "column";
+    if (plan.z < -8.8 && plan.x > 9.5 && plan.x < 13.3 && plan.y > 0.7) return "window";
     if (p.y > 2.8) return "lights";
   }
   return null;
@@ -905,7 +905,8 @@ function interact(name, p, at) {
   if (/^chair-/.test(name)) return look("chairs");
   if (/^stool-/.test(name)) return look("stools");
   if (/^table-cafe-/.test(name)) return look("cafe");
-  if (/^booth-/.test(name)) return look("booth");
+  if (/^booth-[01]$/.test(name)) return look("booth");
+  if (/^booth-/.test(name)) return look("caf-booth");
   if (/^lounge-/.test(name)) return look("sofa");
   if (name === "lectern") return look("lectern");
   if (name === "hightop") return look("hightop");
@@ -1027,6 +1028,8 @@ function interact(name, p, at) {
     case "sofa":
     case "reams":
     case "shelf-fiction":
+    case "cafe-counter":
+    case "conf-b":
     case "flag":
     case "clock":
     case "staff-door":
@@ -1044,7 +1047,7 @@ function interact(name, p, at) {
 function range(i, plan, at) {
   // The end panels face the desk; the wheel and label are on them.
   const p = turned(plan);
-  if (p.x < 6.07) return i === 5 ? look("range-fixed") : crank(i, at);
+  if (p.x < 6.17) return i === 5 ? look("range-fixed") : crank(i, at);
   if (at.aisle === 5 && i === 5) return shelf900();
   if (at.aisle === 5 && i === 4) {
     show("The 800s", "<p>Literature: poetry, plays, essays. Shakespeare takes up most of a shelf.</p>", "paper look", "Compact shelving");

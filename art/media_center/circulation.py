@@ -10,6 +10,8 @@ from studio import box, cyl, group, item, plane, ring, text, tube
 
 from layout import UV, print_uv, range_uv, sign_uv
 from shared import (
+    BOOK_BIN,
+    RETURNS,
     AISLE,
     CART,
     COPIER,
@@ -348,8 +350,10 @@ def build():
     # Behind the desk, backed against the half wall.
     with item("chromebooks"), group((*CART, 0), rot=(0, 0, pi)):
         chromebook_cart()
-    with item("returns"), group((DESK_X - 0.45, DESK_Y1 + 0.5, 0), rot=(0, 0, -pi / 2 + 0.15)):
+    # The returns cart and the book bin stand in front of the walk-in
+    # office, between the office fronts and the desk's west end.
+    with item("returns"), group((*RETURNS, 0), rot=(0, 0, 0.04)):
         returns_cart()
-    with item("book-bin"), group((DESK_X - 0.45, DESK_Y0 + 0.5, 0)):
+    with item("book-bin"), group((*BOOK_BIN, 0)):
         book_bin()
     shelving()

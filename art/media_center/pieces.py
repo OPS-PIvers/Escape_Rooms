@@ -17,6 +17,7 @@ from shared import (
     atlas,
     honey,
     black_plastic,
+    frame_grey,
     chrome,
     flag_blue,
     flag_red,
@@ -49,6 +50,10 @@ sofa_blue = material("Sectional blue felt", "24407f", 0.85, speckle=40)
 poly_blue = material("Chair blue polypropylene", "2d4c9a", 0.38, coat=0.15)
 ream_wrap = material("Ream wrapper", "f1efe8", 0.6)
 ream_band = material("Ream band", "2f62b0", 0.5)
+page_edges = material("Page edges", "ece6d6", 0.85)
+copy_paper = material("Copy paper", "f4f4f0", 0.7)
+bin_liner = material("Bin liner", "8d9093", 0.35, coat=0.3)
+toner_box = material("Toner box", "e9e2d2", 0.7)
 
 
 def caster(x, y, z=0.03):
@@ -274,8 +279,8 @@ def recycling_bin():
         text("RECYCLE", 0, -0.002, -0.14, 0.055, print_white, "Sans-Bold")
     # Paper near the top: a few sheets and a crumpled ball.
     for k, (x, y, r) in enumerate(((-0.05, 0.02, 0.3), (0.07, -0.04, -0.5), (0.0, 0.05, 1.2))):
-        box(x, y, h - 0.12 + k * 0.012, 0.215, 0.28, 0.002, material("Copy paper", "f4f4f0", 0.7), 0, rot=(0.05 * k, 0.04, r))
-    ball(0.1, 0.06, h - 0.08, 0.04, 0.035, 0.032, material("Copy paper", "f4f4f0", 0.7))
+        box(x, y, h - 0.12 + k * 0.012, 0.215, 0.28, 0.002, copy_paper, 0, rot=(0.05 * k, 0.04, r))
+    ball(0.1, 0.06, h - 0.08, 0.04, 0.035, 0.032, copy_paper)
 
 
 def trash_can(r=0.2, h=0.62):
@@ -288,7 +293,7 @@ def trash_can(r=0.2, h=0.62):
         a = k * tau / 4 + pi / 4
         rr = r * 0.93
         box(rr * cos(a), rr * sin(a), h * 0.45, 0.03, 0.03, h * 0.75, bin_black, 0.01, rot=(0, 0, a))
-    lathe(0, 0, h - 0.03, [(r * 1.0, 0), (r * 1.075, 0.02), (r * 1.08, 0.055), (r * 0.98, 0.06)], material("Bin liner", "8d9093", 0.35, coat=0.3), 40)
+    lathe(0, 0, h - 0.03, [(r * 1.0, 0), (r * 1.075, 0.02), (r * 1.08, 0.055), (r * 0.98, 0.06)], bin_liner, 40)
 
 
 # Wall pieces --------------------------------------------------------------
@@ -513,13 +518,12 @@ def _woven(x, y, z, w, d, h, m, uv, faces):
         plane(pos, pw - 0.03, ph - 0.03, atlas, uv, rot=rot)
 
 
-def booth_bench(length=1.8):
+def booth_bench(length=1.8, d=0.6):
     """A low-backed bench sofa like the ones round the long tables by the
     windows, seat toward -Y: upholstered all over in the red and white
     triangle weave, a grey vinyl seat cushion, a slim back about table
     height plus a hand, on four tapered silver legs."""
     uv = fabric_uv(0)
-    d = 0.6
     # Legs: tapered silver posts at the corners.
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -629,7 +633,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
             with group((x, -d / 2 + 0.06, z + 0.01), rot=(-0.18, 0, rng.uniform(-0.04, 0.04))):
                 box(0, 0.012, bh / 2, bw, 0.024, bh, black_plastic, 0.002)
                 plane((0, -0.0005, bh / 2), bw - 0.004, bh - 0.004, atlas, cover_uv(key))
-                box(0, 0.026, bh / 2 - 0.003, bw - 0.008, 0.004, bh - 0.008, material("Page edges", "ece6d6", 0.85), 0)
+                box(0, 0.026, bh / 2 - 0.003, bw - 0.008, 0.004, bh - 0.008, page_edges, 0)
 
 
 def cube_table(s=0.62):
@@ -637,36 +641,116 @@ def cube_table(s=0.62):
     box(0, 0, s * 0.35, s, s, s * 0.7, honey, 0.008)
 
 
+def _sweep(path, heights, th, z0, m, name):
+    """Sweep a slab th thick, from z0 up to heights[i] at path[i], along a
+    plan path; its top edge fully rounded. Used for wrap-round chair shells."""
+    rings = []
+    n = len(path)
+    for i, ((x, y), top) in enumerate(zip(path, heights)):
+        ax, ay = path[max(i - 1, 0)]
+        bx, by = path[min(i + 1, n - 1)]
+        tx, ty = bx - ax, by - ay
+        L = sqrt(tx * tx + ty * ty) or 1.0
+        nx, ny = ty / L, -tx / L
+        h = top - z0
+        sec = rrect(th, h, th / 2 - 0.002, 5, 0, 0, z0 + h / 2)
+        rings.append([(x + a * nx, y + a * ny, b) for a, b, _ in sec])
+    loft(rings, m, name=name)
+
+
 def lounge_chair():
-    """A navy club armchair, seat toward -Y: a back that leans and curves
-    round the sitter, rolled arms that slope down to the front, a crowned
-    seat cushion in the blue weave, on four slim tapered silver legs."""
+    """A small navy tub chair, seat toward -Y, like the ones by the east
+    windows: one thin wrap-round shell for back and arms, rounded on top,
+    falling from shoulder height at the back to low arms at the front; a
+    soft crowned seat cushion in the blue weave; four slim tapered legs."""
     uv = fabric_uv(1)
-    w, d = 0.8, 0.78
-    # Shell under the seat: a softened box.
-    loft([rrect(w, d, 0.06, 6, 0.14), rrect(w, d, 0.07, 6, 0.2), rrect(w - 0.01, d - 0.01, 0.07, 6, 0.36)], sofa_blue, name="Chair body")
-    # Back: lofted sections tilting back, wider at the shoulders.
-    secs = []
-    for z, ww, yy, th in ((0.34, w, d / 2 - 0.1, 0.18), (0.55, w + 0.01, d / 2 - 0.085, 0.17), (0.74, w - 0.02, d / 2 - 0.05, 0.15),
-                          (0.8, w - 0.06, d / 2 - 0.04, 0.12), (0.815, w - 0.14, d / 2 - 0.04, 0.07)):
-        secs.append(rrect(ww, th, min(0.06, th / 2 - 0.001), 6, z, 0, yy))
-    loft(secs, sofa_blue, name="Chair back")
-    # Rolled arms sloping down toward the front.
-    for sx in (-1, 1):
-        x = sx * (w / 2 - 0.07)
-        secs = []
-        for z, dd, yy in ((0.34, d - 0.02, 0.0), (0.56, d - 0.04, 0.0), (0.62, d - 0.1, 0.02), (0.64, d - 0.18, 0.04)):
-            secs.append(rrect(0.14 if z < 0.6 else 0.12, dd, 0.05, 6, z, x, yy))
-        loft(secs, sofa_blue, name="Chair arm")
-    # The cushion, its top and front in the weave.
-    _upholstered(0, -0.04, 0.42, w - 0.28, d - 0.2, 0.12, sofa_blue, uv, ("front", "top"), bevel=0.035)
-    with group((0, d / 2 - 0.2, 0.62), rot=(-0.12, 0, 0)):
-        _upholstered(0, 0, 0, w - 0.3, 0.1, 0.34, sofa_blue, uv, ("front",), bevel=0.03)
+    w, d, th = 0.72, 0.7, 0.075
+    hw, hd, R = w / 2 - th / 2, d / 2 - th / 2, 0.24
+    path, tops = [], []
+
+    def add(x, y, t):
+        path.append((x, y))
+        tops.append(t)
+
+    arm, back = 0.6, 0.76
+    for k in range(5):
+        add(-hw, -hd + 0.03 + k * (hd - R + hd - 0.03) / 5, arm - 0.02 + 0.02 * k / 5)
+    for k in range(9):
+        a = pi - (pi / 2) * k / 8
+        add(-hw + R + R * cos(a), hd - R + R * sin(a), arm + (back - arm) * (0.5 - 0.5 * cos(pi * k / 8)))
+    for k in range(1, 4):
+        add(-hw + R + (2 * (hw - R)) * k / 4, hd, back + 0.015 * sin(pi * k / 4))
+    for k in range(9):
+        a = pi / 2 - (pi / 2) * k / 8
+        add(hw - R + R * cos(a), hd - R + R * sin(a), back - (back - arm) * (0.5 - 0.5 * cos(pi * k / 8)))
+    for k in range(1, 6):
+        add(hw, hd - R - k * (hd - R + hd - 0.03) / 5, arm - 0.02 * k / 5)
+    _sweep(path, tops, th, 0.17, sofa_blue, "Chair shell")
+    # The seat deck under the cushion, inside the shell, rounded at the back.
+    loft([rrect(w - 0.02, d - 0.02, 0.2, 6, 0.17), rrect(w - 0.02, d - 0.02, 0.2, 6, 0.33)], sofa_blue, name="Chair deck")
+    # A soft crowned cushion: wider at its waist, domed on top.
+    cw, cd = w - 2 * th - 0.01, d - th - 0.06
+    loft([rrect(cw - 0.02, cd - 0.02, 0.1, 6, 0.33, 0, -0.03), rrect(cw, cd, 0.11, 6, 0.38, 0, -0.03),
+          rrect(cw - 0.02, cd - 0.02, 0.1, 6, 0.425, 0, -0.03), rrect(cw - 0.1, cd - 0.1, 0.07, 6, 0.44, 0, -0.03)],
+         sofa_blue, name="Chair cushion")
+    plane((0, -0.03, 0.4405), cw - 0.12, cd - 0.12, atlas, uv, rot=(0, 0, 0))
+    # A loose back cushion leaning on the shell.
+    with group((0, hd - th / 2 - 0.07, 0.55), rot=(-0.18, 0, 0)):
+        loft([rrect(cw - 0.06, 0.06, 0.03, 5, -0.17), rrect(cw - 0.02, 0.11, 0.05, 5, -0.12), rrect(cw - 0.02, 0.12, 0.055, 5, 0.0),
+              rrect(cw - 0.02, 0.11, 0.05, 5, 0.12), rrect(cw - 0.08, 0.06, 0.03, 5, 0.17)], sofa_blue, name="Chair back cushion")
+        plane((0, -0.0605, 0), cw - 0.12, 0.26, atlas, uv)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x, y = sx * (w / 2 - 0.08), sy * (d / 2 - 0.08)
-            loft([[(x + 0.012 * cos(k * tau / 10), y + 0.012 * sin(k * tau / 10), 0.0) for k in range(10)],
-                  [(x + 0.02 * cos(k * tau / 10), y + 0.02 * sin(k * tau / 10), 0.145) for k in range(10)]], silver, name="Chair leg")
+            x, y = sx * (w / 2 - 0.09), sy * (d / 2 - 0.09)
+            loft([[(x + 0.011 * cos(k * tau / 10), y + 0.011 * sin(k * tau / 10), 0.0) for k in range(10)],
+                  [(x + 0.017 * cos(k * tau / 10), y + 0.017 * sin(k * tau / 10), 0.175) for k in range(10)]], silver, name="Chair leg")
+
+
+def round_table(dia=1.2, h=0.74):
+    """A round white conference table on a silver disc pedestal."""
+    r = dia / 2
+    loft([[(r * cos(k * tau / 40), r * sin(k * tau / 40), h - 0.03) for k in range(40)],
+          [(r * cos(k * tau / 40), r * sin(k * tau / 40), h) for k in range(40)]], laminate, name="Table top")
+    cyl(0, 0, h / 2, 0.05, h - 0.04, silver, n=24)
+    lathe(0, 0, 0, [(0.0, 0.0), (0.32, 0.0), (0.32, 0.012), (0.2, 0.03), (0.06, 0.045)], silver, 32)
+    cyl(0, 0, h - 0.045, 0.2, 0.02, silver, n=24)
+
+
+def conference_table(w=3.0, d=1.1, h=0.74):
+    """A long boat-ended conference table, white top with a grey edge, on
+    two silver panel legs joined by a beam, a power box in the middle."""
+    loft([rrect(w, d, d * 0.35, 8, h - 0.032), rrect(w, d, d * 0.35, 8, h - 0.004)], frame_grey, name="Table edge")
+    loft([rrect(w - 0.006, d - 0.006, d * 0.35 - 0.003, 8, h - 0.004), rrect(w - 0.008, d - 0.008, d * 0.35 - 0.004, 8, h)], laminate, name="Table top")
+    for s in (-1, 1):
+        box(s * (w / 2 - 0.45), 0, (h - 0.03) / 2, 0.06, d * 0.6, h - 0.03, silver, 0.01)
+        box(s * (w / 2 - 0.45), 0, 0.015, 0.09, d * 0.7, 0.03, silver, 0.008)
+    box(0, 0, h - 0.18, w - 0.9, 0.08, 0.06, silver, 0.008)
+    box(0, 0, h + 0.002, 0.28, 0.12, 0.006, alu, 0.002)
+
+
+def base_cabinets(w, d=0.6, h=0.9, top=None):
+    """A run of white laminate base cabinets with a countertop and steel
+    bar pulls, doors every 0.45 m or so, front toward -Y."""
+    n = max(1, round(w / 0.45))
+    dw = w / n
+    box(0, 0.01, 0.05, w - 0.02, d - 0.08, 0.1, black_plastic, 0.004)
+    box(0, 0.02, (h - 0.04) / 2 + 0.05, w, d - 0.04, h - 0.14, laminate, 0.004)
+    for i in range(n):
+        x = -w / 2 + (i + 0.5) * dw
+        box(x, -d / 2 + 0.019, 0.5, dw - 0.006, 0.018, h - 0.2, laminate, 0.003)
+        box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 + 0.005, 0.72, 0.012, 0.02, 0.14, alu, 0.003)
+    box(0, 0, h - 0.015, w + 0.02, d + 0.02, 0.03, top or frame_grey, 0.004)
+
+
+def wall_cabinets(w, d=0.33, h=0.7):
+    """Hanging cabinets, front toward -Y, hung from their top at z = 0."""
+    n = max(1, round(w / 0.45))
+    dw = w / n
+    box(0, 0, -h / 2, w, d - 0.02, h, laminate, 0.004)
+    for i in range(n):
+        x = -w / 2 + (i + 0.5) * dw
+        box(x, -d / 2 + 0.004, -h / 2, dw - 0.006, 0.018, h - 0.01, laminate, 0.003)
+        box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 - 0.01, -h + 0.12, 0.012, 0.02, 0.14, alu, 0.003)
 
 
 def oval_table(w=1.3, d=0.6, h=0.42):
@@ -724,4 +808,4 @@ def ream_shelf(w=0.9, h=1.1, d=0.42):
                     break
                 box(x, 0.0, zz + 0.0275, 0.28, 0.215, 0.054, ream_wrap, 0.004, rot=(0, 0, rng.uniform(-0.03, 0.03)))
                 box(x, -0.109, zz + 0.0275, 0.1, 0.002, 0.05, ream_band, 0)
-    box(0.1, 0.0, h + 0.08, 0.5, 0.3, 0.14, material("Toner box", "e9e2d2", 0.7), 0.004)
+    box(0.1, 0.0, h + 0.08, 0.5, 0.3, 0.14, toner_box, 0.004)
