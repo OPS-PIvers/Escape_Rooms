@@ -1,7 +1,7 @@
 import { atmosphere } from "./atmosphere.js";
 import { inspection } from "./inspect.js";
 import { verb } from "./focus.js";
-import { schoolwork } from "./schoolwork.js";
+import { schoolwork, mapleLids } from "./schoolwork.js";
 import { schoolLight, schoolSurface } from "./light.js";
 import { slideViewer } from "./viewer.js";
 // The Last Lesson in 3D: drawing, looking, walking, climbing and crawling.
@@ -181,12 +181,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     set: "assets/lesson/room.bin",
     textures: { materials: "assets/lesson/materials.webp", thames: "assets/lesson/yard.webp", dawn: "assets/lesson/oculus.webp" },
     probe: "assets/lesson/env",
+    customMaterials: Array.from({length:16}, (_,i) => "lid-"+i),
     lighting: schoolLight,
     surface: schoolSurface,
     uniforms: { morning: { value: 0 }, headlights: { value: 0 } },
     onProgress: progress,
   });
   const { parts, uniforms } = model;
+  await mapleLids(parts, software ? 1 : anisotropy);
   const { pose, pivots, animate } = mount(scene, parts);
   // Live props get simple lights; the baked set lights itself.
   scene.add(new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6));

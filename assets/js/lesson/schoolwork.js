@@ -1,3 +1,4 @@
+import { asset } from "../archiveModel.js";
 // Close-range marks stay on the moving lids and clock door. Only the
 // transparent marks are drawn over the baked oak, preserving its lighting.
 import * as T from "../../vendor/three.module.min.js";
@@ -182,4 +183,36 @@ export function schoolwork(scene, pivots) {
   glasses.traverse((o) => {
     if (o.isMesh) o.name = "roll-book";
   });
+}
+
+// Reuse the full room shader and baked lighting on the sixteen lids. They
+// share one extra material, with the school atlas replaced by four scans.
+// Map in the original geometry coordinates so the grain follows the hinge.
+export async function mapleLids(parts, anisotropy) {
+  const maple = await new T.TextureLoader().loadAsync(asset("assets/lesson/maple.webp"));
+  maple.colorSpace = T.SRGBColorSpace;
+  maple.anisotropy = anisotropy;
+  const source = parts["lid-0"].children[0].material;
+  const finish = new T.ShaderMaterial({
+    uniforms: {...source.uniforms, patterns:{value:maple}},
+    vertexShader:source.vertexShader, fragmentShader:source.fragmentShader,
+    defines:source.defines, side:source.side
+  });
+  for(let k=0;k<16;k++) {
+    const lid = parts["lid-"+k];
+    const centre = new T.Box3().setFromObject(lid).getCenter(new T.Vector3());
+    const strip = [3,1,2,0,2,3,0,1,0,2,1,3,1,0,3,2][k];
+    const reverse = k % 3 === 0 || k % 5 === 0;
+    for(const m of lid.children){
+      m.material=finish;
+      const {uv, position, pigment}=m.geometry.attributes;
+      for(let j=0;j<position.count;j++){
+        const u=(position.getX(j)-centre.x)/.6;
+        const v=(position.getZ(j)-centre.z)/.32;
+        uv.setXY(j, .5+u*(reverse?-.49:.49)+(k%4-1.5)*.144, 1-(strip+.5+v*(k%2?.92:-.92))*.25);
+        const shade=[.78,.47,.61,.74][strip];
+        pigment.setXYZ(j,.71*shade,.95*shade,1.2*shade);
+      }
+    }
+  }
 }

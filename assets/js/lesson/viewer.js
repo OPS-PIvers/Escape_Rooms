@@ -42,7 +42,7 @@ export function slideViewer(scene) {
     ctx.fillRect(0, 0, w, h);
     paperTooth(ctx, w, h, 47, 0.23);
     ctx.fillStyle = "#35291f";
-    ctx.font = "bold 31px Georgia";
+    ctx.font = "bold 27px Georgia";
     ctx.textAlign = "center";
     ctx.fillText("P. H.   •   CAMERA CLUB", 175, 39);
   });

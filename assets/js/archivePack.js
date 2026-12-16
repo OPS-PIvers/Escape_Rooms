@@ -34,7 +34,7 @@ export const roomAssets = [
 // pictures its documents show. Only the wood grain is shared.
 export const lessonAssets = [
   ["assets/lesson/room.bin", "application/octet-stream"],
-  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell"].map((name) => [
+  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell", "maple"].map((name) => [
     "assets/lesson/" + name + ".webp",
     "image/webp",
   ]),
@@ -199,6 +199,9 @@ export async function packRoom({
   let css = "";
   for (const one of sheets) {
     let text = await get(one);
+    if (page === "lesson.html" && one === "assets/css/archive.css") {
+      text = text.replace(/--cover:\s*url\("\.\.\/archive\/desk\.webp"\);/, "");
+    }
     const inline = [...new Set(text.match(/\.\.\/[\w./-]+\.(?:woff2|webp|png|jpg)/g) ?? [])];
     for (const ref of inline) {
       const file = new URL(ref, new URL(one, root));
