@@ -1,3 +1,4 @@
+import { globeView } from "./globe.js";
 import { shades } from "./shades.js";
 import { schoolyard, yardStart, walkYard } from "./yard.js";
 import { atmosphere } from "./atmosphere.js";
@@ -848,6 +849,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   return {
     stepOutside,
+    globeView: globeView(scene.environment),
     inspectCup: inspection(live.trophy, scene.environment),
     apply,
     settle: settleInput,

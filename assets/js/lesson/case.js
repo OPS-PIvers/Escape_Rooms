@@ -54,6 +54,13 @@ export const pupils = [
 
 // Places Ruth could have written from. Each lies close to a ten-degree
 // crossing on the 1946 map, so the globe's rings can be set exactly.
+export function turnRings(latitude, longitude) {
+  // The school globe has one mark for the date line and no pole stops.
+  const lat = Math.min(80, Math.max(-80, Math.round(latitude / 10) * 10)) || 0;
+  const wrapped = Math.round(longitude / 10) * 10;
+  return [lat, ((((wrapped + 170) % 360) + 360) % 360) - 170];
+}
+
 export const places = [
   ["Cairo", "Egypt", 30, 30],
   ["Reykjavik", "Iceland", 60, -20],

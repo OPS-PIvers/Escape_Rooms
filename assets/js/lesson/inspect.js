@@ -1,13 +1,26 @@
 import * as T from "../../vendor/three.module.min.js";
 
+// Only one detail view is open at a time. Reuse its context for the cup,
+// the globe and the block and tackle, even across repeated playthroughs.
+let renderer;
+export function detailStage(host, width, height) {
+  renderer ??= new T.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(width, height, false);
+  const canvas = renderer.domElement;
+  canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onlostpointercapture = canvas.onkeydown = null;
+  canvas.removeAttribute("tabindex");
+  canvas.removeAttribute("aria-label");
+  host.append(canvas);
+  return renderer;
+}
+
 // The inspection uses the very same geometry, hall probe and serial as the
 // object on the desk. Reuse one small canvas. No continuous render loop.
 export function inspection(trophy, probe) {
-  let renderer, table, camera, mount;
+  let table, camera, mount;
   return (host, onRead) => {
-    if (!renderer) {
-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setSize(900, 630, false);
+    const renderer = detailStage(host, 900, 630);
+    if (!table) {
       table = new T.Scene();
       table.environment = probe;
       table.environmentIntensity = 1.9;
@@ -31,7 +44,6 @@ export function inspection(trophy, probe) {
       }
     }
     const canvas = renderer.domElement;
-    host.append(canvas);
     canvas.tabIndex = 0;
     canvas.setAttribute("aria-label", "Turn the cup with arrow keys or drag. Tip it toward you to see underneath.");
     let yaw = -0.22,

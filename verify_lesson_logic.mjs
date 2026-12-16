@@ -3,7 +3,7 @@
 //
 //   node verify_lesson_logic.mjs
 import assert from "node:assert";
-import { makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICK } from "./assets/js/lesson/case.js";
+import { turnRings, makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICK } from "./assets/js/lesson/case.js";
 import { slips, endingOf } from "./assets/js/lesson/story.js";
 import * as W from "./assets/js/lesson/walk.js";
 
@@ -267,3 +267,11 @@ for (let seed=0;seed<200;seed++){
   origins.add(cropOrigin(crop));
 }
 assert.equal(origins.size,6);
+
+// Both directions through the date line have to reach the same detent.
+assert.deepStrictEqual(turnRings(88, 190),[80,-170]);
+assert.deepStrictEqual(turnRings(-92,-180),[-80,180]);
+assert.deepStrictEqual(turnRings(-1,0),[0,0]);
+for (const [, , lat, lon] of places) {
+  for (const turns of [-2,-1,0,1,2]) assert.deepStrictEqual(turnRings(lat, lon + 360 * turns), [lat, lon]);
+}

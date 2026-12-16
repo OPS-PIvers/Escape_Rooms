@@ -6,7 +6,7 @@ import { investigation } from "./darkroom.js";
 import { correctionText, plateEnding } from "./plates.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, strandsFor, DROP, HOLD } from "./case.js";
+import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, strandsFor, DROP, HOLD } from "./case.js";
 import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, catalogue, keepsake, looks, trail, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
 import { sound, toggleSound, startSound, NOTES } from "./sound.js";
@@ -384,40 +384,59 @@ function globe() {
   }
   if (quick()) return warded("globe", "The old globe", "Room 4", openGlobe);
   if (!s.globe) s.globe = [0, 0];
-  const paint = () => {
-    $("#lat").textContent = latText(s.globe[0]);
-    $("#lon").textContent = lonText(s.globe[1]);
-  };
+  const place = s.items.includes("postcard") ? "Ruth’s postmark &nbsp; · &nbsp; " + esc(c.place[0]) : "A postcard would give you a destination.";
   show(
     "The old globe",
-    '<p>A schoolroom globe on an oak stand. Two brass rings circle it, each stamped in tens of degrees, and a small catch sits on the Equator. Something rattles inside when you nudge it.</p><div class="dials"><div class="ring"><span>Latitude ring</span><div class="turn"><button data-d="lat:-10" aria-label="Turn south">◀</button><b id="lat" aria-live="polite"></b><button data-d="lat:10" aria-label="Turn north">▶</button></div></div><div class="ring"><span>Longitude ring</span><div class="turn"><button data-d="lon:-10" aria-label="Turn west">◀</button><b id="lon" aria-live="polite"></b><button data-d="lon:10" aria-label="Turn east">▶</button></div></div></div>',
+    '<div class="geography"><div class="globe-turn"></div><div class="coordinates"><p class="destination">' + place +
+    '</p><p>Turn the map beneath the sight. Set both rings to the nearest ten degrees.</p>' +
+    '<div class="dials"><div class="ring"><span>Latitude ring</span><div class="turn"><button data-d="lat:-10" aria-label="Turn south">S</button><b id="lat" aria-live="polite"></b><button data-d="lat:10" aria-label="Turn north">N</button></div></div><div class="ring"><span>Longitude ring</span><div class="turn"><button data-d="lon:-10" aria-label="Turn west">W</button><b id="lon" aria-live="polite"></b><button data-d="lon:10" aria-label="Turn east">E</button></div></div></div>' +
+    '</div></div><output aria-live="polite"></output>',
     "puzzle globe-dialog",
-    "Room 4",
+    "Room 4 &nbsp; · &nbsp; Geography",
   );
-  for (const b of article.querySelectorAll("[data-d]"))
-    b.onclick = () => {
-      const [which, by] = b.dataset.d.split(":");
-      const n = Number(by);
-      if (which === "lat") s.globe[0] = Math.max(-80, Math.min(80, s.globe[0] + n));
-      else {
-        let v = s.globe[1] + n;
-        if (v > 180) v = -170;
-        if (v < -170) v = 180;
-        s.globe[1] = v;
-      }
-      sound("globe");
-      paint();
-      save();
-    };
+  const output = article.querySelector("output");
+  let update;
+  function paint() {
+    $("#lat").textContent = latText(s.globe[0]);
+    $("#lon").textContent = lonText(s.globe[1]);
+    update?.();
+  }
+  function change(latitude, longitude) {
+    const [a, b] = turnRings(latitude, longitude);
+    if (a === s.globe[0] && b === s.globe[1]) return;
+    s.globe[0] = a;
+    s.globe[1] = b;
+    output.textContent = "";
+    sound("globe");
+    paint();
+    save();
+  }
+  const host = article.querySelector(".globe-turn");
+  try {
+    update = room.globeView(host, s.globe, change);
+  } catch {
+    // Keep the engraved dial controls available on one-context devices.
+    host.remove();
+    article.querySelector(".geography").classList.add("only-rings");
+    article.querySelector(".coordinates p:nth-child(2)").textContent = "Set both rings to the nearest ten degrees.";
+  }
+  for (const b of article.querySelectorAll("[data-d]")) b.onclick = () => {
+    const [which, by] = b.dataset.d.split(":");
+    const [lat, lon] = s.globe;
+    change(lat + (which === "lat" ? Number(by) : 0), lon + (which === "lon" ? Number(by) : 0));
+  };
   paint();
   action("Press the catch", () => {
     const [, , lat, lon] = c.place;
     if (s.globe[0] === lat && s.globe[1] === lon) warded("globe", "The old globe", "Room 4", openGlobe);
     else {
       sound("locked");
-      toast("The catch won’t give.");
+      output.textContent = "The catch holds. " + (s.items.includes("postcard")
+        ? "Check the grid around " + c.place[0] + " on the wall map."
+        : "Miss Avery’s register may help you find the postcard.");
     }
   });
+  if (s.seen.includes("map")) action("Check the map", () => read("map", ["Back to the globe", globe]));
   action("Leave it", dismiss);
 }
 

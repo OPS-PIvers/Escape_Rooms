@@ -944,3 +944,65 @@ details.yearbook { margin:16px 0; text-align:left; }
   }
   .lesson.outside #yard-back span { display:none; }
 }
+
+.lesson .globe-dialog {
+  width:min(94vw,776px);
+  background:radial-gradient(ellipse at 32% 46%, #4f4532, #26291c 47%, #161912 96%);
+}
+.geography {
+  display:grid;
+  grid-template-columns:1.4fr 1fr;
+  align-items:center;
+  gap:0 20px;
+  margin:8px auto 16px;
+}
+.geography.only-rings { display:block; }
+.globe-turn canvas {
+  width:100%;
+  display:block;
+  aspect-ratio:1;
+  cursor:grab;
+  touch-action:none;
+  filter:drop-shadow(0 16px 14px #08070177);
+}
+.globe-turn canvas:active { cursor:grabbing; }
+.geography .dials { display:grid; grid-template-columns:1fr; margin-bottom:0; }
+.geography .destination {
+  border-block:1px solid #be9b575c;
+  font:italic 19px/1.34 Georgia,serif;
+  color:var(--gold);
+  margin:0;
+  padding:9px 0;
+}
+.geography .turn b { max-width:none; }
+.geography .turn button { padding:5px 6px; flex-shrink:0; }
+.lesson .globe-dialog output { color:#f6d69e; margin:7px auto; }
+@media (max-width:660px) {
+  .lesson .globe-dialog { padding:27px 14px 17px; }
+  .globe-dialog h2 { margin-bottom:4px; }
+  .geography { grid-template-columns:1fr; gap:6px; }
+  .globe-turn { width:min(82vw,34dvh); margin:0 auto; }
+  .geography .coordinates p { font-size:15px; margin:4px auto 7px; padding:3px 0; }
+  .geography .ring { display:grid; grid-template-columns:.8fr 2fr; gap:2px; align-items:center; }
+  .geography .ring span { margin:0; font-size:10px; }
+  .geography .turn b { font-size:15px; }
+  .geography .dials { gap:3px; margin-top:4px; }
+  .geography .turn button { width:42px; margin:0; }
+}
+@media (max-height:537px) and (min-width:661px) {
+  .lesson .globe-dialog { padding:17px 30px; }
+  .globe-dialog :is(small,h2) { display:none; }
+  .geography { margin-block:0 6px; grid-template-columns:1fr 1.1fr; }
+  .globe-turn { width:min(38vw,69dvh); margin:auto; }
+  .geography .coordinates p { margin:2px auto 4px; font-size:15px; padding:2px 0; }
+  .geography .dials { gap:6px; }
+  .geography .ring span { margin-bottom:2px; }
+}
+.geography .turn button {
+  color: #f0d098;
+  font: bold 17px Georgia, serif;
+  border-radius: 50%;
+  border-color: #b0874f;
+}
+.geography .turn button:is(:hover,:focus-visible) { color:#241909; }
+.globe-turn canvas:focus-visible { outline-offset:-3px; border-radius:50%; }
