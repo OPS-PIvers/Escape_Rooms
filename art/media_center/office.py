@@ -14,8 +14,11 @@ stage.py builds the whole office MY_MOVE along x."""
 from math import atan2, cos, pi, sin, tau
 
 from forms import loft, rrect
-from pieces import keyboard, keycap, light_switch, mouse, puffer_jacket, slim_monitor
-from studio import ball, box, cyl, group, item, lathe, material, mesh, plane, ring, tube
+from props.decor import light_switch, puffer_jacket
+from props.electronics import keyboard, mouse, slim_monitor
+from props.finishes import keycap
+from props.seating import task_chair
+from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, ring, tube
 
 from layout import UV, print_uv
 from shared import (
@@ -25,7 +28,6 @@ from shared import (
     ROOM_B,
     OPEN_H,
     PART,
-    SILL_IN,
     STUDY_Y,
     WALL,
     Y1,
@@ -35,14 +37,11 @@ from shared import (
     cardboard,
     chrome,
     chromebook,
-    frame_grey,
     laminate,
     laminate_grey,
-    mesh_black,
     paint,
     rubber,
     screen_dark,
-    seat_fabric,
     silver,
 )
 
@@ -88,6 +87,8 @@ plate = material("Switch plate", "f1f0ea", 0.35)
 
 def top(x0, x1, y0, y1):
     box((x0 + x1) / 2, (y0 + y1) / 2, TOP - 0.015, x1 - x0, y1 - y0, 0.03, laminate, 0.004)
+    with group(((x0 + x1) / 2, (y0 + y1) / 2, 0)):
+        mark("table", w=x1 - x0, d=y1 - y0, h=TOP)
 
 
 def post(x, y):
@@ -161,25 +162,6 @@ def pedestal(x, y, rot, first):
                     drawer_things(k, side)
 
 
-def task_chair():
-    """Mesh-back task chair: five-star base on casters, grey loop arms."""
-    for k in range(5):
-        a = k * 2 * pi / 5
-        tube([(0, 0, 0.09), (0.3 * cos(a), 0.3 * sin(a), 0.07)], 0.018, black_plastic)
-        cyl(0.3 * cos(a), 0.3 * sin(a), 0.03, 0.025, 0.04, rubber, rot=(pi / 2, 0, a))
-    cyl(0, 0, 0.27, 0.028, 0.36, chrome)
-    box(0, 0, 0.47, 0.5, 0.48, 0.07, seat_fabric, 0.025)
-    with group((0, 0.27, 0.8), rot=(-0.16, 0, 0)):
-        box(0, 0, 0, 0.47, 0.014, 0.52, mesh_black, 0.02)
-        for s in (-1, 1):
-            box(s * 0.24, 0, 0, 0.03, 0.035, 0.56, black_plastic, 0.01)
-        box(0, 0, 0.27, 0.5, 0.035, 0.035, black_plastic, 0.012)
-    tube([(0, 0.25, 0.47), (0, 0.27, 0.56)], 0.025, black_plastic)
-    for s in (-1, 1):
-        tube([(s * 0.25, 0.14, 0.48), (s * 0.27, 0.1, 0.66), (s * 0.27, -0.12, 0.66), (s * 0.25, -0.14, 0.5)], 0.016, silver, bezier=True)
-        box(s * 0.27, -0.01, 0.67, 0.06, 0.22, 0.02, black_plastic, 0.008)
-
-
 HINGE = 1.945  # top front edge of the hutch's flipper doors
 
 
@@ -229,7 +211,7 @@ def hutch():
     # Tack board and standards.
     box(X1 - 0.012, mid, 1.2, 0.02, y1 - y0, 0.58, tack, 0.004)
     for y in (y0 + 0.02, mid, y1 - 0.02):
-        box(X1 - 0.008, y, 1.25, 0.016, 0.025, 1.3, silver, 0.003)
+        box(X1 - 0.008, y, 1.31, 0.016, 0.025, 1.12, silver, 0.003)
     # Sticky notes and a photo pinned to the board.
     for k, (dy, dz, col) in enumerate(((0.3, 0.15, "f7e46a"), (0.42, 0.05, "f4f4ee"), (0.95, 0.12, "f7e46a"))):
         box(X1 - 0.024, y0 + dy, 1.2 + dz, 0.002, 0.08, 0.08, material(f"Sticky {k}", col, 0.7), 0)
@@ -342,10 +324,10 @@ def desk_things():
     # Chrome mic on its tripod, the mini PC with the speaker on top.
     with group((X1 - 0.55, 8.5, TOP), rot=(0, 0, -pi / 2 + 0.3)):
         blue_mic()
-    with group((X1 - 0.18, 8.32, TOP), rot=(0, 0, -pi / 2)):
+    with group((X1 - 0.18, 8.26, TOP), rot=(0, 0, -pi / 2)):
         loft([rrect(0.18, 0.18, 0.012, 3, 0.0), rrect(0.18, 0.18, 0.012, 3, 0.036)], black_plastic, name="Mini PC")
         box(-0.06, -0.091, 0.018, 0.012, 0.002, 0.004, material("Power white", "f0f0f0", 0.3, emit=("ffffff", 1.2)), 0)
-        with group((0, 0, 0.036 + 0.035), rot=(0, pi / 2, 0)):
+        with group((0, 0, 0.036 + 0.091), rot=(0, pi / 2, 0)):
             loft([[(z, y, x) for x, y, z in rrect(0.07, 0.07, 0.033, 6, -0.09)], [(z, y, x) for x, y, z in rrect(0.07, 0.07, 0.033, 6, 0.09)]], black_plastic, name="Speaker")
     # The desk phone, angled toward the chair.
     with item("office-phone"), group((X1 - 0.3, ARM_Y - 0.62, TOP + 0.022), rot=(0, 0, -pi / 2 + 0.25)):
@@ -469,7 +451,8 @@ def build():
     desk()
     with item("office-chair"), group((X1 - 1.2, 8.15, 0), rot=(0, 0, pi / 2 - 0.3)):
         task_chair()
-    from furniture import backpack, mesh_chair
+    from props.decor import backpack
+    from props.seating import nesting_chair as mesh_chair
 
     with item("office-guest-chair"), group((PEN[0] + 0.55, 6.52, 0), rot=(0, 0, pi + 0.15)):
         mesh_chair()

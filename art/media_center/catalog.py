@@ -1,18 +1,18 @@
 """The media center's reusable props for art/kit/contact_sheet.py."""
 
-import pieces
+from props import decor, electronics, seating, shelving, tables
 
 PROPS = [
-    ("bar stool", pieces.bar_stool),
-    ("nesting chair", pieces.nesting_chair),
-    ("slim monitor", lambda: pieces.slim_monitor()),
-    ("keyboard", pieces.keyboard, (0.2, -1.0, 1.2)),
-    ("recycling bin", pieces.recycling_bin, (0.1, -1.0, 0.1)),
-    ("trash can", pieces.trash_can),
-    ("wall clock", pieces.wall_clock, (0.1, -1.0, 0.1)),
-    ("flag", pieces.flag, (1.0, -0.6, 0.2)),
-    ("puffer jacket", pieces.puffer_jacket, (0.5, -1.0, 0.2)),
-    ("light switch", lambda: pieces.light_switch(0, 0, 0, 0), (0.3, -1.0, 0.2)),
+    ("bar stool", seating.bar_stool),
+    ("nesting chair", seating.nesting_chair),
+    ("slim monitor", lambda: electronics.slim_monitor()),
+    ("keyboard", electronics.keyboard, (0.2, -1.0, 1.2)),
+    ("recycling bin", decor.recycling_bin, (0.1, -1.0, 0.1)),
+    ("trash can", decor.trash_can),
+    ("wall clock", decor.wall_clock, (0.1, -1.0, 0.1)),
+    ("flag", decor.flag, (1.0, -0.6, 0.2)),
+    ("puffer jacket", decor.puffer_jacket, (0.5, -1.0, 0.2)),
+    ("light switch", lambda: decor.light_switch(0, 0, 0, 0), (0.3, -1.0, 0.2)),
 ]
 
 
@@ -33,18 +33,18 @@ def _computer():
 PROPS += [("returns cart", _returns), ("exit door", lambda: __import__("shell").emergency_exit(), (0.3, -1.0, 0.2))]
 
 PROPS += [
-    ("booth", lambda: (pieces.booth_bench(), __import__("studio").group((0, 0.78, 0), (0, 0, 3.14159)).__enter__() and None)),
-    ("booth bench", pieces.booth_bench),
-    ("square table", pieces.square_table),
-    ("poly chair", pieces.poly_chair),
-    ("sectional", pieces.sectional, (1.0, -1.0, 0.8)),
-    ("face-out shelf", pieces.face_out_shelf),
-    ("lounge chair", pieces.lounge_chair),
-    ("privacy chair", pieces.high_back_chair),
-    ("oval table", pieces.oval_table),
-    ("ream shelf", pieces.ream_shelf),
-    ("round table", pieces.round_table),
-    ("conference table", pieces.conference_table, (1.0, -1.0, 0.8)),
-    ("base cabinets", lambda: pieces.base_cabinets(1.8)),
+    ("booth", lambda: (seating.booth_bench(), __import__("studio").group((0, 0.78, 0), (0, 0, 3.14159)).__enter__() and None)),
+    ("booth bench", seating.booth_bench),
+    ("square table", tables.square_table),
+    ("poly chair", seating.poly_chair),
+    ("sectional", seating.sectional, (1.0, -1.0, 0.8)),
+    ("face-out shelf", shelving.face_out_shelf),
+    ("lounge chair", seating.lounge_chair),
+    ("privacy chair", seating.high_back_chair),
+    ("oval table", tables.oval_table),
+    ("ream shelf", shelving.ream_shelf),
+    ("round table", tables.round_table),
+    ("conference table", tables.conference_table, (1.0, -1.0, 0.8)),
+    ("base cabinets", lambda: tables.base_cabinets(1.8)),
 ]
 PROPS = [p for p in PROPS if p[0] != "booth"]

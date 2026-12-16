@@ -47,20 +47,20 @@ export function rangeSouth(i, a) {
 }
 
 // Plan frame (shared.py), the teacher's detailed plan at full scale.
-const CLASS_COLS = [6.95, 9.65, 12.35];
-const CLASS_ROWS = [7.55, 6.2, 4.85, 3.5, 2.15];
+const CLASS_COLS = [6.6, 9.5, 12.4];
+const CLASS_ROWS = [7.15, 5.9, 4.65, 3.4, 2.15];
 const SCREEN_X = 8.18;
 const HIGHTOPS = [[-2.14, -0.1], [-2.14, -4.15], [-2.14, -8.12]];
 // The open floor (art/media_center/furniture.py): low square tables with
 // a chair each side, the booths in the middle, lounge chairs in rows of
 // three round two oval tables, two tall privacy chairs by the south-east
 // pillar, the two sectionals with their face-out displays.
-const LOWER = [[3.7, 0.4], [6.0, 0.4], [3.85, -10.0], [6.45, -10.0]];
+const LOWER = [[3.7, -0.1], [6.0, -0.1], [3.85, -10.0], [6.45, -10.0]];
 const BOOTHS = [-1.35, -3.74];
 const BOOTH_X = 8.28;
 const LOUNGE_XS = [11.33, 12.35, 13.37];
-const LOUNGE_ROWS = [-0.34, -2.68, -3.8, -5.73];
-const OVALS = [-1.51, -4.76];
+const LOUNGE_ROWS = [-0.34, -2.6, -3.88, -5.73];
+const OVALS = [-1.47, -4.8];
 const PRIVACY = [[13.8, -6.68], [13.8, -8.65]];
 const LUNCH_SHELVES = [[-3.95, -10.95, 0], [-1.86, -11.1, -0.35], [0.02, -11.88, -0.65]];
 // Every pillar, the copier's first (shared.py COLUMN, PILLARS).
@@ -99,7 +99,7 @@ function build() {
     BP(13.9, 14.29, 1.88, 4.17, "shelf-fiction"),
     // The Half Caf: the counter along Conference Room A, the wall booths.
     BP(cx0, cx0 + 3.27, cy1 - 0.71, cy1, "cafe-counter"),
-    BP(cx0, cx1 - 0.06, cy0, cy0 + 1.1, "booth"),
+    BP(cx0, cx1 - 0.06, cy0, cy0 + 0.92, "booth"),
     // Turned: the office fronts with the doorways of Study Rooms A and B
     // and the walk-in office; the other office doors stay shut.
     BC(FRONT[0], DOOR_A[0], 6, 6.2),
@@ -129,8 +129,8 @@ function build() {
     BC(-3.7, -2.7, 5.6, 6.0, "games"),
     // Door B stands open into the main floor.
     BC(DOOR_B[0] - 0.03, DOOR_B[0] + 0.33, 5.2, 6.05),
-    // Study Room B's long table, across the room.
-    BC((ROOM_B[0] + ROOM_B[1]) / 2 - 0.5, (ROOM_B[0] + ROOM_B[1]) / 2 + 0.5, STUDY_CY + 0.25 - 1.1, STUDY_CY + 0.25 + 1.1),
+    // Study Room B's table, its long axis plan north-south.
+    BC((ROOM_B[0] + ROOM_B[1]) / 2 - 0.9, (ROOM_B[0] + ROOM_B[1]) / 2 + 0.9, STUDY_CY + 0.08 - 0.5, STUDY_CY + 0.08 + 0.5),
     // The two sectionals and their face-out displays (L shapes).
     BP(2.13, 4.7, -5.29, -4.14, "sofa"),
     BP(2.13, 3.28, -6.11, -5.29, "sofa"),
@@ -143,7 +143,7 @@ function build() {
   for (const y of BOOTHS) out.push(BP(BOOTH_X - 1.06, BOOTH_X + 1.06, y - 1.05, y + 1.05, "booth"));
   for (const y of OVALS) out.push(BP(LOUNGE_XS[1] - 1.0, LOUNGE_XS[1] + 1.0, y - 0.35, y + 0.35));
   for (const [x, y] of PILLARS) out.push(BP(x - 0.22, x + 0.22, y - 0.22, y + 0.22));
-  for (const x of [cx0 + 1.25, cx0 + 3.1]) out.push(BP(x - 0.75, x + 0.75, -14.15, -13.35));
+  for (const x of [cx0 + 2.25, cx0 + 4.1]) out.push(BP(x - 0.75, x + 0.75, -14.675, -13.925));
   return out;
 }
 const solid = build();
@@ -158,13 +158,13 @@ const round = [
   ...HIGHTOPS.flatMap(([x, y]) => [-0.72, 0, 0.72].flatMap((dy) => [CP(x - 0.7, y + dy, 0.22), CP(x + 0.7, y + dy, 0.22)])),
   ...LUNCH_SHELVES.flatMap(([x, y, r]) => [-0.35, 0, 0.35].map((t) => CP(x + t * Math.cos(r), y + t * Math.sin(r), 0.27))),
   // The Half Caf's stools and the chairs round its two tables.
-  ...[0, 1, 2, 3, 4, 5].map((k) => CP(CAF[0] + 0.3 + k * 0.56, CAF[3] - 1.0, 0.22)),
-  ...[CAF[0] + 1.25, CAF[0] + 3.1].flatMap((x) => [-0.38, 0.38].flatMap((dx) => [CP(x + dx, -13.13, 0.25), CP(x + dx, -14.37, 0.25)])),
+  ...[0, 1, 2, 3, 4, 5].map((k) => CP(CAF[0] + 0.3 + k * 0.56, CAF[3] - 1.02, 0.22)),
+  ...[CAF[0] + 2.25, CAF[0] + 4.1].flatMap((x) => [-0.38, 0.38].map((dx) => CP(x + dx, -13.72, 0.25))),
   // Study Room A's round table and its chairs, Study Room B's chairs.
-  CC(ax, STUDY_CY, 0.6),
-  ...[1, 3, 5, 7].map((k) => CC(ax + 0.88 * Math.cos((k * Math.PI) / 4), STUDY_CY + 0.88 * Math.sin((k * Math.PI) / 4), 0.26)),
-  ...[-0.88, 0.88].flatMap((dx) => [-0.45, 0.45].map((dy) => CC(bx + dx, STUDY_CY + 0.25 + dy, 0.26))),
-  CT(DESK_X + 0.85, 0.4, 0.28),
+  CC(ax, STUDY_CY + 0.15, 0.54),
+  ...[Math.PI / 2 - 0.48, Math.PI / 2 + 0.48, -Math.PI / 2 - 0.48, -Math.PI / 2 + 0.48].map((a) => CC(ax + 0.77 * Math.cos(a), STUDY_CY + 0.15 + 0.77 * Math.sin(a), 0.26)),
+  ...[-0.8, 0.8].flatMap((dy) => [-0.45, 0.45].map((dx) => CC(bx + dx, STUDY_CY + 0.08 + dy, 0.26))),
+  CT(DESK_X + 1.0, 0.4, 0.28),
   CM(6.4, 8.15, 0.3),
   CM(5.95, 6.52, 0.27),
   CM(4.5, 9.0, 0.17),

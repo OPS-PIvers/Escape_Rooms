@@ -244,6 +244,36 @@ def up_close():
         close = prev
 
 
+# Layout facts for art/kit/layout_check.py: seats, tables, screens and doors
+# record where they stand as they are built. Nothing here reaches the
+# export. Each entry: kind, the transform of the builder's origin (local
+# -Y is its front), the item it belongs to, and the builder's numbers.
+marks = []
+
+
+def mark(kind, **info):
+    """Note a layout fact at the current origin: mark("seat"),
+    mark("table", w=1.8, d=0.6, h=0.74), mark("screen", w=1.9),
+    mark("door", ...). See layout_check.py for what each kind needs."""
+    marks.append(dict(kind=kind, matrix=transform.copy(), piece=piece, **{**info, **mark_extra}))
+
+
+@contextmanager
+def marking(**info):
+    """Add info (e.g. free=True for a seat that faces no table) to every
+    mark made inside."""
+    global mark_extra
+    prev = mark_extra
+    mark_extra = {**prev, **info}
+    try:
+        yield
+    finally:
+        mark_extra = prev
+
+
+mark_extra = {}
+
+
 def near():
     return close or piece in fine or piece.startswith(fine_prefixes)
 

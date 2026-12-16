@@ -19,6 +19,10 @@ class Rules:
     # The baker's stand-in for bounce light: None keeps Night Shift's warm
     # and cool fill; a room may give (r, g, b, gain) instead.
     fill = None
+    # (reach in metres, share of direct light it shades[, contact]) for the
+    # openness term; contact (0-1) adds a 15 cm look that darkens where
+    # things meet. None keeps Night Shift's (.29, .25). Needs `fill`.
+    occlusion = None
 
     def in_preview(self, obj, name, p):
         """Whether a part is drawn while moving on slow devices."""

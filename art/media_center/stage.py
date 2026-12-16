@@ -61,10 +61,13 @@ class Media(Rules):
     emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4, "Office LED lens": 5}
     # The walk-in office's ceiling light has a switch by its door.
     switched = {"office-light"}
-    zoned = {"building", "lights", "furniture"}
+    zoned = {"building", "floor", "lights", "furniture"}
     # Daylight and white LED light bouncing off white walls and desks: a
     # neutral, slightly cool fill, stronger than Night Shift's lamplight.
-    fill = (0.93, 0.95, 1.0, 1.9)
+    fill = (0.93, 0.95, 1.0, 1.5)
+    # Contact shadows under the furniture and darker corners: openness rays
+    # reach under seats and tables and shade the panels' light as well.
+    occlusion = (0.9, 0.85, 0.6)
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
@@ -90,13 +93,39 @@ class Media(Rules):
         # and the many repeated seats get fewer texels than the props you
         # handle up close.
         if name == "building":
-            return 30
+            return 22
+        if name == "floor":
+            return 44
         if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
             return 46
         return 58
 
 
 RULES = Media()
+
+# art/kit/layout_check.py: the plan frame, metres. Walk points are places a
+# player must be able to reach along a 0.9 m wide path.
+LAYOUT = dict(
+    structure={"building", "floor"},
+    skip={"lights", "office-light"},
+    ceiling=2.9,
+    bounds=(-9.6, -16.8, 14.9, 9.7),
+    audiences=[("display", 5.3, 1.4, 14.2, 8.6)],
+    walk=[
+        ("main doors", -8.2, -13.4),
+        ("half caf", -4.6, -12.6),
+        ("lunch shelves", -1.0, -9.8),
+        ("high-tops", -0.5, -4.0),
+        ("office fronts", -4.7, 0.5),
+        ("desk front", 0.6, 2.4),
+        ("copier", 2.4, -0.6),
+        ("booths", 6.7, -2.6),
+        ("lounge", 10.2, -3.2),
+        ("south rooms", 8.2, -9.6),
+        ("classroom aisle", 8.05, 4.0),
+        ("classroom front", 6.2, 8.2),
+    ],
+)
 
 
 def build(portable=True):

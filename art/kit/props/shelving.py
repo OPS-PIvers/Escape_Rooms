@@ -1,0 +1,181 @@
+"""Bookcases and library shelving, filled from props.books.
+
+Each builds at the origin on z = 0, its front toward -Y (double-sided
+pieces show both faces). Joinery follows The Last Lesson's swinging
+bookcase and Night Shift's bookcases: real side panels with edge banding,
+a recessed toe kick, a back panel let in behind the shelves, shelves with
+a front lip, a top that overhangs. `wood` is any finish name in
+props.finishes (maple for a modern school, honey for older oak).
+
+Every case calls mark("furniture") with its footprint so layout_check.py
+counts it in the walkway map."""
+
+from math import pi
+from random import Random
+
+from studio import box, group, mark, material, plane
+
+from props import art
+from props import finishes as F
+from props.books import bookend, books, flat, shelf_label
+
+_rng = Random(31)
+_games = []
+
+
+def _wood(wood):
+    return F.get(wood) if isinstance(wood, str) else wood
+
+
+def carcass(w, h, d, wood="maple", back=True, kick=0.075, top=0.025):
+    """Two sides, a top that overhangs a little, a back let in, a toe kick
+    set back under the bottom shelf. Returns the bottom shelf's top z."""
+    m = _wood(wood)
+    t = 0.019
+    for s in (-1, 1):
+        box(s * (w / 2 - t / 2), 0, (h - top) / 2, t, d, h - top, m, 0.002)
+        # Edge banding on the front edge, a shade paler.
+        box(s * (w / 2 - t / 2), -d / 2 - 0.0006, (h - top) / 2, t - 0.002, 0.0012, h - top - 0.004, F.edge_band if wood != "maple" else m, 0)
+    box(0, -0.004, h - top / 2, w + 0.02, d + 0.016, top, m, 0.004)
+    if back:
+        box(0, d / 2 - 0.008, (h - top) / 2, w - 2 * t + 0.01, 0.006, h - top, m, 0)
+    box(0, -d / 2 + 0.035, kick / 2, w - 2 * t, 0.019, kick, F.black_plastic, 0.002)
+    box(0, 0.01, kick + 0.0095, w - 2 * t, d - 0.02, 0.019, m, 0.002)
+    return kick + 0.019
+
+
+def shelf(w, d, z, wood="maple"):
+    """An adjustable shelf with a thicker front lip, top at z."""
+    m = _wood(wood)
+    box(0, 0.005, z - 0.0095, w, d - 0.012, 0.019, m, 0.002)
+    box(0, -d / 2 + 0.008, z - 0.016, w, 0.016, 0.032, m, 0.003)
+
+
+def fill(w, h, d, rng, bound, labels=True):
+    """Books for one shelf bay w wide with h clear above the shelf,
+    spines a little back from the front edge."""
+    tall = min(h - 0.03, rng.uniform(0.21, 0.27))
+    left = rng.random() < 0.2
+    with group((0, -d / 2 + 0.03, 0)):
+        if left:
+            # A gap at one end held by a bookend.
+            gap = rng.uniform(0.08, 0.2)
+            with group((gap / 2, 0, 0)):
+                books(w - gap, tall, d * 0.78, rng, bound, stack=0.15, lean=False)
+            bookend(-w / 2 + gap - 0.002, min(0.16, tall * 0.7))
+        else:
+            books(w, tall, d * 0.78, rng, bound, stack=0.15)
+    if labels:
+        shelf_label(w, -0.0)
+
+
+def bookcase(w=0.9, h=1.9, d=0.32, shelves=5, wood="maple", rng=None, bound=False):
+    """Single-faced bookcase full of books, front to -Y."""
+    rng = rng or _rng
+    mark("furniture", w=w, d=d, h=h)
+    z0 = carcass(w, h, d, wood)
+    inner = w - 0.038
+    step = (h - 0.025 - z0) / shelves
+    for k in range(shelves):
+        z = z0 + k * step
+        if k:
+            shelf(inner, d - 0.02, z, wood)
+        with group((0, 0, z)):
+            fill(inner - 0.02, step - 0.02, d, rng, bound, labels=k == 0)
+
+
+def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=2):
+    """Double-faced low library shelving: solid end panels with a rounded
+    top edge, a canopy top, books on both faces."""
+    rng = rng or _rng
+    m = _wood(wood)
+    mark("furniture", w=w, d=d, h=h)
+    t = 0.032
+    for s in (-1, 1):
+        box(s * (w / 2 - t / 2), 0, (h - 0.03) / 2, t, d, h - 0.03, m, 0.006)
+    box(0, 0, h - 0.015, w + 0.016, d + 0.016, 0.03, m, 0.008)
+    box(0, 0, (h - 0.03) / 2, w - 2 * t, 0.012, h - 0.05, m, 0)
+    inner = w - 2 * t
+    for side in (-1, 1):
+        with group((0, side * d / 4, 0), rot=(0, 0, 0 if side < 0 else pi)):
+            box(0, -d / 4 + 0.03, 0.04, inner, 0.019, 0.08, F.black_plastic, 0.002)
+            z0 = 0.099
+            box(0, 0, z0 - 0.0095, inner, d / 2 - 0.012, 0.019, m, 0.002)
+            step = (h - 0.03 - z0) / shelves
+            for k in range(shelves):
+                z = z0 + k * step
+                if k:
+                    shelf(inner, d / 2 - 0.006, z, wood)
+                with group((0, 0, z)):
+                    fill(inner - 0.02, step - 0.03, d / 2, rng, bound)
+
+
+def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons", "field", "signal"), wood="maple", rng=None):
+    """A low display with sloped face-out shelves on its front, the books'
+    covers to the room (registered pictures 'cover.<key>'), a flat top."""
+    rng = rng or Random(int(w * 100) + len(keys))
+    m = _wood(wood)
+    mark("furniture", w=w, d=d, h=h)
+    carcass(w, h, d, wood)
+    for z in (0.104, 0.42, 0.74):
+        # A shelf with a lip; books lean back on the sloped back.
+        box(0, 0.0, z, w - 0.04, d - 0.04, 0.018, m, 0.003)
+        box(0, -d / 2 + 0.02, z + 0.03, w - 0.04, 0.012, 0.045, m, 0.003)
+        n = max(2, int((w - 0.06) / 0.27))
+        for i in range(n):
+            x = -w / 2 + 0.03 + (i + 0.5) * (w - 0.06) / n
+            key = keys[rng.randrange(len(keys))]
+            bw, bh = 0.2, 0.27
+            with group((x, -d / 2 + 0.06, z + 0.01), rot=(-0.18, 0, rng.uniform(-0.04, 0.04))):
+                box(0, 0.012, bh / 2, bw, 0.024, bh, F.black_plastic, 0.002)
+                pic = art.get("cover." + key)
+                if pic:
+                    plane((0, -0.0005, bh / 2), bw - 0.004, bh - 0.004, pic[0], pic[1])
+                box(0, 0.026, bh / 2 - 0.003, bw - 0.008, 0.004, bh - 0.008, F.pages, 0)
+        # Books spine-out behind the display ledge, seen over the top.
+    with group((0, d / 2 - 0.13, h)):
+        flat(-w / 2 + 0.2, 3, 0.22, rng)
+
+
+def game_shelf(w=1.0, d=0.36, h=0.92, wood="maple", rng=None):
+    """Low case of board games and jigsaw boxes."""
+    rng = rng or _rng
+    mark("furniture", w=w, d=d, h=h)
+    z0 = carcass(w, h, d, wood)
+    if not _games:
+        _games.extend(material("Game box " + c, c, 0.4) for c in ("c43b2b", "2f63b8", "e8b628", "2a8a4a", "7c3e9a", "e07a2a", "d9d4c8", "1d1d1d"))
+    for k, z in enumerate((z0, z0 + 0.29, z0 + 0.58)):
+        if k:
+            shelf(w - 0.04, d - 0.02, z, wood)
+        x = -w / 2 + 0.05
+        while x < w / 2 - 0.3:
+            bw = rng.uniform(0.25, 0.31)
+            stack = z
+            for _ in range(rng.randint(2, 5)):
+                hh = rng.uniform(0.04, 0.07)
+                box(x + bw / 2 + rng.uniform(-0.01, 0.01), -0.02, stack + hh / 2 + 0.001, bw, 0.24, hh, rng.choice(_games), 0.003)
+                stack += hh
+                if stack > z + 0.22:
+                    break
+            x += bw + 0.03
+
+
+def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
+    """A low shelf stacked with reams of copy paper in their wrappers, a
+    box of toner on the top."""
+    rng = Random(53)
+    mark("furniture", w=w, d=d, h=h)
+    z0 = carcass(w, h, d, wood)
+    for k, z in enumerate((z0, z0 + 0.33, z0 + 0.66)):
+        if k:
+            shelf(w - 0.04, d - 0.02, z, wood)
+        for i in range(3):
+            n = rng.randint(3, 6) if k < 2 else rng.randint(1, 4)
+            for j in range(n):
+                x = -w / 2 + 0.16 + i * 0.29 + rng.uniform(-0.01, 0.01)
+                zz = z + 0.055 * j
+                if zz > z + 0.27:
+                    break
+                box(x, 0.0, zz + 0.0275, 0.27, 0.215, 0.054, F.ream_wrap, 0.004, rot=(0, 0, rng.uniform(-0.03, 0.03)))
+                box(x, -0.109, zz + 0.0275, 0.1, 0.002, 0.05, F.ream_band, 0)
+    box(0.1, 0.0, h + 0.07, 0.5, 0.3, 0.14, F.toner_box, 0.004)

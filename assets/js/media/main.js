@@ -887,7 +887,7 @@ function region(name, plan, at) {
   if (name === "study-a") {
     // The study rooms stand EAST metres east of where they were modelled.
     if (p.z < -9.1 + EAST && p.y > 0.95) return "whiteboard";
-    if (Math.hypot(p.x + 9.315, p.z + 8.22 - EAST) < 0.35) return "backpack";
+    if (Math.hypot(p.x + 10.785, p.z + 9.0 - EAST) < 0.35) return "backpack";
     return "study-a-table";
   }
   if (name === "building") {

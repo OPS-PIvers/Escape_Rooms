@@ -371,7 +371,13 @@ void main(){
   if(kind>4.5&&kind<5.5)albedo*=vec3(.21,.21,.29);
   vec3 c=albedo*light;
   /* roomSurface */
+  // Night Shift's waterfront lies beyond z = 10.32; other rooms that reach
+  // that far pass outside: false so their floors don't mirror its dawn.
+  #ifdef NO_OUTSIDE
+  bool outside=false;
+  #else
   bool outside=at.z>10.32;
+  #endif
   bool wet=outside&&at.y<.03&&at.y>-.064&&n.y>.87;
   if(wet)rough=.26;
   if(rough<.62||metal>.05){
@@ -636,7 +642,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
         .replace("/* roomSurface */", () => options.surface ?? ""),
       uniforms,
       side,
-      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}) },
+      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}), ...(options.outside === false ? { NO_OUTSIDE: 1 } : {}) },
     });
   }
   const material = surface(surfaceFragment, T.FrontSide);
