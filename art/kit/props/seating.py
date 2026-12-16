@@ -10,7 +10,7 @@ nothing in particular (a lounge chair by a window) is placed inside
 from math import cos, pi, sin, sqrt, tau
 
 from forms import loft, rrect, sheet
-from studio import ball, box, cyl, group, mark, plane, ring, tube
+from studio import ball, box, cyl, group, mark, mesh, plane, ring, tube
 
 from props import art
 from props import finishes as F
@@ -20,6 +20,32 @@ def _print(pos, w, h, pic, rot=(pi / 2, 0, 0)):
     """A registered fabric picture (art.get) laid on a face, if the room has one."""
     if pic:
         plane(pos, w, h, pic[0], pic[1], rot=rot)
+
+
+def _swatch(pos, w, h, pic, size, rot=(pi / 2, 0, 0)):
+    """Like _print, but the picture is a repeat of `size` (metres, w x h)
+    tiled across the face at its real scale, cut at the edges, so a small
+    side panel shows a few repeats rather than the whole swatch squeezed."""
+    if not pic:
+        return
+    mat, (u0, v0, u1, v1) = pic
+    sw, sh = size
+    verts, faces, uvs = [], [], []
+    y = -h / 2
+    while y < h / 2 - 1e-6:
+        y1 = min(h / 2, y + sh)
+        x = -w / 2
+        while x < w / 2 - 1e-6:
+            x1 = min(w / 2, x + sw)
+            a, b = u0 + (u1 - u0) * (x1 - x) / sw, v0 + (v1 - v0) * (y1 - y) / sh
+            k = len(verts)
+            verts += [(x, y, 0), (x1, y, 0), (x1, y1, 0), (x, y1, 0)]
+            uvs += [(u0, v0), (a, v0), (a, b), (u0, b)]
+            faces.append((k, k + 1, k + 2, k + 3))
+            x = x1
+        y = y1
+    with group(pos, rot):
+        mesh("Print", verts, faces, mat, uv=uvs)
 
 
 def caster(x, y, z=0.03):
@@ -244,6 +270,10 @@ def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03):
         _print((x, y, z + h / 2 + 0.0015), w - 2 * bevel, d - 2 * bevel, uv, rot=(0, 0, 0))
 
 
+# The booth weave repeats every 36 x 24 cm (twelve by eight 3 cm triangles).
+WEAVE = (0.36, 0.24)
+
+
 def _woven(x, y, z, w, d, h, m, uv, faces):
     """A padded block in `m` with the woven pattern on the named faces:
     front (-Y), back (+Y), left (-X), right (+X), top."""
@@ -256,7 +286,7 @@ def _woven(x, y, z, w, d, h, m, uv, faces):
             "top": ((x, y, z + h / 2 + e), w, d, (0, 0, 0))}
     for f in faces:
         pos, pw, ph, rot = rots[f]
-        _print(pos, pw - 0.03, ph - 0.03, uv, rot=rot)
+        _swatch(pos, pw - 0.03, ph - 0.03, uv, WEAVE, rot=rot)
 
 
 def booth_bench(length=1.8, d=0.6):

@@ -53,6 +53,12 @@ static uint8_t encode(float x) {
 struct Sky {
   Vec low, high;
   float split, gain;
+  // How far the openness rays look for occluders (m), and how much of the
+  // direct light that openness takes away. Night Shift: .29 m and .25.
+  float reach = .29f, shade = .25f;
+  // Contact darkening: a second, short look (15 cm) for where things meet
+  // the floor and walls. 0 (Night Shift) skips it.
+  float contact = 0;
 };
 static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
                 const Light *lamps, int nl, const Probe *points, int count,
@@ -98,9 +104,18 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
     float openness = 0;
     for (auto a : hemisphere) {
       Vec dir = tx * a.x + ty * a.y + n * a.z;
-      openness += clear(scene, p, dir, .29f);
+      openness += clear(scene, p, dir, fill.reach);
     }
     openness /= occ;
+    float near = 1;
+    if (fill.contact > 0) {
+      near = 0;
+      for (auto a : hemisphere) {
+        Vec dir = tx * a.x + ty * a.y + n * a.z;
+        near += clear(scene, p, dir, .15f);
+      }
+      near = 1 - fill.contact + fill.contact * near / occ;
+    }
     Vec direct{0, 0, 0};
     float bank = 0;
     for (int l = 0; l < nl; l++) {
@@ -141,7 +156,7 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
     Vec sky = fill.low;
     if (p.y > fill.split)
       sky = fill.high;
-    Vec c = sky * ambient + direct * (.75f + .25f * openness);
+    Vec c = (sky * ambient + direct * (1 - fill.shade + fill.shade * openness)) * near;
     out[j] = {encode(c.x), encode(c.y), encode(c.z), encode(bank)};
   }
   auto err = rtcGetDeviceError(dev);
@@ -164,4 +179,17 @@ extern "C" int irradiance_fill(const Vec *v, int nv, const uint32_t *tri,
                                float gain) {
   return bake(v, nv, tri, nt, lamps, nl, points, count, out, quality,
               {{r, g, b}, {r, g, b}, 1.6f, gain});
+}
+
+// A room's own fill plus its own occlusion: a big, evenly lit room needs
+// openness rays that reach under tables and chairs (contact shadows) and
+// let that openness shade the direct light too.
+extern "C" int irradiance_occluded(const Vec *v, int nv, const uint32_t *tri,
+                                   int nt, const Light *lamps, int nl,
+                                   const Probe *points, int count, Pixel *out,
+                                   int quality, float r, float g, float b,
+                                   float gain, float reach, float shade,
+                                   float contact) {
+  return bake(v, nv, tri, nt, lamps, nl, points, count, out, quality,
+              {{r, g, b}, {r, g, b}, 1.6f, gain, reach, shade, contact});
 }

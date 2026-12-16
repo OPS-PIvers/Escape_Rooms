@@ -11,11 +11,11 @@ way a sitter looks, toward -Y) and is placed with group()."""
 from math import cos, pi, sin
 from random import Random
 
-from studio import box, group, item, mark, marking, plane, text
+from studio import box, cyl, group, item, mark, marking, material, plane, text
 
 from layout import POSTERS, UV, sign_uv
 from props.decor import backpack, flag, poster_frame, recycling_bin, trash_can, wall_clock
-from props.electronics import display, laptop
+from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
 from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench
 from props.seating import nesting_chair as mesh_chair
@@ -321,6 +321,11 @@ def study_rooms(c):
 
 
 
+paper = material("Office paper", "f2f2ee", 0.7)
+mug_white = material("Mug white", "eeeeea", 0.25, coat=0.4)
+mug_blue = material("Mug blue", "2b4a8c", 0.25, coat=0.4)
+
+
 def offices(c):
     """The other two staff offices: a desk against the back wall, a chair
     and a low bookcase, seen through their windows. The one you can walk
@@ -329,8 +334,26 @@ def offices(c):
         if k == 1:
             continue
         cx = (o0 + o1) / 2
-        with item(f"table-office-{round(o0)}"), group((cx + 0.2, STUDY_Y - 0.4, 0), rot=(0, 0, pi)):
-            training_table(1.5, 0.7)
+        with item(f"table-office-{round(o0)}"):
+            with group((cx + 0.2, STUDY_Y - 0.4, 0), rot=(0, 0, pi)):
+                training_table(1.5, 0.7)
+            # A working desk: two monitors, keyboard and mouse, a phone,
+            # papers and a mug, a pen cup.
+            top = 0.74
+            for dx, turn in ((-0.29, 0.18), (0.29, -0.18)):
+                with group((cx + 0.2 + dx, STUDY_Y - 0.22, top), rot=(0, 0, turn)), group((0, 0, 0.37)):
+                    slim_monitor(0.54, 0.32, neck=0.205)
+            with group((cx + 0.2, STUDY_Y - 0.55, top)):
+                keyboard()
+            with group((cx + 0.2, STUDY_Y - 0.55, top)):
+                mouse(0.32, 0.0)
+            with group((cx - 0.4, STUDY_Y - 0.35, top), rot=(0, 0, 0.3 + 0.2 * k)):
+                box(0, 0, 0.03, 0.2, 0.22, 0.06, black_plastic, 0.01, rot=(0.25, 0, 0))
+                box(-0.07, 0.01, 0.075, 0.05, 0.2, 0.04, black_plastic, 0.015)
+            for j in range(4 + k):
+                box(cx + 0.78, STUDY_Y - 0.45, top + 0.002 + j * 0.004, 0.216, 0.279, 0.003, paper, 0, rot=(0, 0, rng.uniform(-0.12, 0.12)))
+            cyl(cx + 0.7, STUDY_Y - 0.68, top + 0.05, 0.04, 0.1, mug_white if k % 2 else mug_blue)
+            cyl(cx - 0.5, STUDY_Y - 0.15, top + 0.05, 0.035, 0.1, black_plastic)
         with item(f"chair-{c}"), group((cx + 0.2, STUDY_Y - 1.05, 0), rot=(0, 0, pi + rng.uniform(-0.4, 0.4))):
             mesh_chair()
         c += 1

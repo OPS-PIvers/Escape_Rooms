@@ -355,10 +355,6 @@ def block(w, d, h, m, bevel, variant, detailed):
             a, b = sorted((i for i in range(3) if i != axis), key=dims.__getitem__, reverse=True)
             du = min(0.488, 0.31 * dims[a] + 0.085)
             dv = min(0.488, 0.48 * dims[b] + 0.016)
-            if m.get("straight"):
-                # Rift-cut stock (school maple, oak): a thin strip of the
-                # swatch across the board turns its figure into straight grain.
-                dv = min(dv, 0.035 + 0.05 * dims[b])
             u = 0.506 + rand.random() * (0.488 - du)
             v = 0.006 + rand.random() * (0.488 - dv)
             for loop in face.loops:

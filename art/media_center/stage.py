@@ -61,10 +61,13 @@ class Media(Rules):
     emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4, "Office LED lens": 5}
     # The walk-in office's ceiling light has a switch by its door.
     switched = {"office-light"}
-    zoned = {"building", "lights", "furniture"}
+    zoned = {"building", "floor", "lights", "furniture"}
     # Daylight and white LED light bouncing off white walls and desks: a
     # neutral, slightly cool fill, stronger than Night Shift's lamplight.
-    fill = (0.93, 0.95, 1.0, 1.9)
+    fill = (0.93, 0.95, 1.0, 1.5)
+    # Contact shadows under the furniture and darker corners: openness rays
+    # reach under seats and tables and shade the panels' light as well.
+    occlusion = (0.9, 0.85, 0.6)
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
@@ -90,7 +93,9 @@ class Media(Rules):
         # and the many repeated seats get fewer texels than the props you
         # handle up close.
         if name == "building":
-            return 30
+            return 22
+        if name == "floor":
+            return 44
         if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
             return 46
         return 58
@@ -101,7 +106,7 @@ RULES = Media()
 # art/kit/layout_check.py: the plan frame, metres. Walk points are places a
 # player must be able to reach along a 0.9 m wide path.
 LAYOUT = dict(
-    structure={"building"},
+    structure={"building", "floor"},
     skip={"lights", "office-light"},
     ceiling=2.9,
     bounds=(-9.6, -16.8, 14.9, 9.7),

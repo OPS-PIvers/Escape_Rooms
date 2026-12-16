@@ -6,7 +6,7 @@ Long side along x unless noted."""
 
 from math import cos, pi, sin, tau
 
-from forms import loft, rrect
+from forms import loft, rrect, sheet
 from studio import box, cyl, lathe, mark, tube
 
 from props import finishes as F
@@ -17,7 +17,9 @@ def training_table(w=1.5, d=0.6, h=0.74):
     """Flip-top training table: white top, F.silver T legs on casters, a grey
     perforated modesty panel."""
     mark("table", w=w, d=d, h=h)
-    box(0, 0, h - 0.0125, w, d, 0.025, F.laminate, 0.003)
+    # White top over a grey edge band, as school training tables come.
+    box(0, 0, h - 0.004, w, d, 0.008, F.laminate, 0.003)
+    box(0, 0, h - 0.0155, w - 0.002, d - 0.002, 0.019, F.edge_band, 0.004)
     box(0, 0, h - 0.0275, w - 0.02, d - 0.02, 0.006, F.rubber, 0.001)
     # Grommet.
     cyl(w * 0.28, d * 0.3, h + 0.0005, 0.03, 0.002, F.black_plastic, n=20)
@@ -99,14 +101,34 @@ def conference_table(w=3.0, d=1.1, h=0.74):
     box(0, 0, h + 0.002, 0.28, 0.12, 0.006, F.alu, 0.002)
 
 
+def _racetrack(w, d, z, steps=10):
+    """Rows of points over a racetrack of w x d at height z (long axis x),
+    in strips across its width, so the face is quads rather than a fan of
+    slivers (a fan's thin triangles light in dashes)."""
+    r, c = d / 2, (w - d) / 2
+    xs = []
+    for k in range(steps, 0, -1):
+        phi = (pi / 2) * k / (steps + 0.5)
+        xs.append((-c - r * sin(phi), r * cos(phi)))
+    for k in range(5):
+        xs.append((-c + 2 * c * k / 4, r))
+    for k in range(1, steps + 1):
+        phi = (pi / 2) * k / (steps + 0.5)
+        xs.append((c + r * sin(phi), r * cos(phi)))
+    return [[(x, f * hw, z) for x, hw in xs] for f in (-1, -0.5, 0, 0.5, 1)]
+
+
 def oval_table(w=1.3, d=0.6, h=0.42):
     """A low oval coffee table between the lounge chairs: a white
-    F.laminate racetrack top with a dark edge band on a black plinth."""
+    F.laminate racetrack top over a grey edge band, on a slim F.silver
+    column and a thin oval foot."""
     mark("table", w=w, d=d, h=h)
-    r = d / 2 - 0.001
-    loft([rrect(w, d, r, 10, h - 0.035), rrect(w, d, r, 10, h - 0.005)], F.black_plastic, name="Oval table edge")
-    loft([rrect(w - 0.01, d - 0.01, r - 0.005, 10, h - 0.005), rrect(w - 0.012, d - 0.012, r - 0.006, 10, h)], F.laminate, name="Oval table top")
-    loft([rrect(w * 0.6, d * 0.45, d * 0.2, 6, 0.0), rrect(w * 0.6, d * 0.45, d * 0.2, 6, h - 0.035)], F.black_plastic, name="Oval table plinth")
+    sheet(_racetrack(w - 0.004, d - 0.004, h), 0.014, F.laminate, smooth=False, name="Oval table top")
+    r = d / 2 - 0.003
+    loft([rrect(w - 0.006, d - 0.006, r, 10, h - 0.03), rrect(w - 0.006, d - 0.006, r, 10, h - 0.0142)], F.edge_band,
+         cap=(True, False), name="Oval table band")
+    loft([rrect(0.22, 0.06, 0.029, 6, 0.012), rrect(0.22, 0.06, 0.029, 6, h - 0.03)], F.silver, name="Oval table column")
+    sheet(_racetrack(w * 0.4, d * 0.45, 0.012, 6), 0.012, F.silver, smooth=False, name="Oval table foot")
 
 
 def cube_table(s=0.62):

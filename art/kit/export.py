@@ -236,7 +236,14 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     library = ctypes.CDLL(str(lib.resolve()))
     ptr = lambda values: ctypes.c_void_p(values.ctypes.data)
     fill = getattr(rules, "fill", None)
-    if fill:
+    occlusion = getattr(rules, "occlusion", None)
+    if fill and occlusion:
+        # Its fill, and openness that reaches further and shades direct light.
+        # (reach, shade[, contact]): contact darkens where things meet.
+        reach, shade, contact = (*occlusion, 0)[:3]
+        r, g, b, gain, reach, shade, contact = (ctypes.c_float(x) for x in (*fill, reach, shade, contact))
+        bake = lambda *args: library.irradiance_occluded(*args, r, g, b, gain, reach, shade, contact)
+    elif fill:
         # A room's own fill colour and strength in place of Night Shift's.
         r, g, b, gain = (ctypes.c_float(x) for x in fill)
         bake = lambda *args: library.irradiance_fill(*args, r, g, b, gain)

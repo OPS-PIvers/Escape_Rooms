@@ -13,6 +13,12 @@ from math import pi
 from studio import box, cyl, group, item, light, mark, material, text, tube
 
 from props.doors import frame, hang, pair
+from props import finishes as F
+
+fixture_white = F.ceiling_white
+black_plastic = F.black_plastic
+grille = material("Speaker grille", "d9d9d4", 0.6, speckle=140)
+chrome_head = F.chrome
 
 from shared import (
     DOOR_A,
@@ -102,7 +108,9 @@ def turn(i, j):
 
 
 def floors():
-    with item("building"):
+    # Its own piece so it gets finer light charts (contact shadows) than
+    # the walls and ceiling.
+    with item("floor"):
         # Carpet tiles a metre square, each turned a random quarter, so the
         # long seams run off in all directions like the real floor.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
@@ -131,7 +139,7 @@ def ceilings():
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, HEIGHT, 2 * G, "ceiling", face=-1)
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, HEIGHT + 0.08, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, paint, 0)
-    # Every 2x4 LED troffer is on: it's the middle of a school day. They run
+    # Every 2x2 LED panel is on: it's the middle of a school day. They run
     # north-south on the 0.61 m grid, every fourth column and row.
     from shared import PILLARS, COLUMN
 
@@ -139,13 +147,32 @@ def ceilings():
     with item("lights"):
         for a in range(-16, 26, 4):
             for b in range(-28, 15, 4):
-                x, y = (a + 0.5) * G, (b + 1) * G
+                x, y = (a + 0.5) * G, (b + 0.5) * G
                 main = PLAN_X0 + 0.5 < x < PLAN_X1 - 0.4 and PLAN_Y0 + 0.7 < y < PLAN_Y1 - 0.7 and abs(x - HALF_X) > 0.5
                 main = main and not (x > SE_OFFICE[0] - 0.4 and y < SE_OFFICE[1] + 0.7)
                 caf = hx0 + 0.5 < x < hx1 - 0.4 and hy0 + 0.7 < y < hy1 - 0.3
                 clear = all(abs(x - px) > 0.6 or abs(y - py) > 0.9 for px, py in posts)
                 if (main or caf) and clear:
-                    panel(x, y)
+                    panel(x, y, tiles=1)
+    # Between the troffers, like the photos: square supply diffusers and
+    # round speaker grilles on the grid, a sprinkler head here and there.
+    with item("building"):
+        for a in range(-16, 26, 4):
+            for b in range(-28, 15, 4):
+                x, y = (a + 2.5) * G, (b + 2.5) * G
+                main = PLAN_X0 + 0.5 < x < PLAN_X1 - 0.4 and PLAN_Y0 + 0.5 < y < PLAN_Y1 - 0.5 and abs(x - HALF_X) > 0.5
+                main = main and not (x > SE_OFFICE[0] - 0.4 and y < SE_OFFICE[1] + 0.5)
+                caf = hx0 + 0.5 < x < hx1 - 0.4 and hy0 + 0.5 < y < hy1 - 0.3
+                clear = all(abs(x - px) > 0.6 or abs(y - py) > 0.6 for px, py in posts)
+                if not ((main or caf) and clear):
+                    continue
+                k = (a // 4) + 3 * (b // 4)
+                if k % 3 == 0:
+                    diffuser(x, y)
+                elif k % 3 == 1:
+                    speaker(x, y)
+                else:
+                    sprinkler(x, y)
         # One in each office and study room. The walk-in office's is on its
         # own switch (stage.py), so its lens can go dark with it.
         for k, (a, b) in enumerate((ROOM_A, ROOM_B, *OFFICES)):
@@ -160,10 +187,42 @@ def ceilings():
         panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=40, lens=office_led)
 
 
-def panel(x, y, power=52, lens=None):
-    box(x, y, HEIGHT - 0.012, G - 0.02, 2 * G - 0.02, 0.024, alu, 0.002)
-    box(x, y, HEIGHT - 0.026, G - 0.07, 2 * G - 0.07, 0.006, lens or led, 0)
-    light((x, y, HEIGHT - 0.06), power, "fff3e3", G - 0.08, (x, y, 0), 2 * G - 0.08)
+def diffuser(x, y):
+    """A 2x2 square-plaque supply diffuser: a flat face plate with three
+    stepped louvre rings and a dark throat between them."""
+    z = HEIGHT - 0.004
+    box(x, y, z + 0.02, 0.5, 0.5, 0.01, black_plastic, 0)
+    for k, (s_, drop) in enumerate(((0.595, 0.0), (0.46, 0.012), (0.33, 0.022), (0.2, 0.03))):
+        t = 0.045 if k < 3 else 0.2
+        for sx, sy, w, d in ((0, (s_ - t) / 2, s_, t), (0, -(s_ - t) / 2, s_, t), ((s_ - t) / 2, 0, t, s_ - 2 * t), (-(s_ - t) / 2, 0, t, s_ - 2 * t)):
+            if k == 3:
+                box(x, y, z - drop, s_, s_, 0.01, fixture_white, 0.002)
+                break
+            box(x + sx, y + sy, z - drop, w, d, 0.01, fixture_white, 0.002)
+
+
+def speaker(x, y):
+    """A round ceiling speaker grille in a white trim ring."""
+    z = HEIGHT - 0.004
+    cyl(x, y, z, 0.16, 0.008, fixture_white, n=32)
+    cyl(x, y, z - 0.005, 0.135, 0.004, grille, n=32)
+
+
+def sprinkler(x, y):
+    """A recessed sprinkler head: an escutcheon cup and a small deflector."""
+    z = HEIGHT - 0.004
+    cyl(x, y, z, 0.03, 0.008, fixture_white, n=16)
+    cyl(x, y, z - 0.02, 0.006, 0.03, chrome_head, n=8)
+    cyl(x, y, z - 0.036, 0.014, 0.003, chrome_head, n=12)
+
+
+def panel(x, y, power=52, lens=None, tiles=2):
+    """An LED flat panel in the ceiling grid: 2x2 ft (tiles=1) on the main
+    floor as in the photos, 2x4 (tiles=2) in the small rooms."""
+    L = tiles * G
+    box(x, y, HEIGHT - 0.012, G - 0.02, L - 0.02, 0.024, alu, 0.002)
+    box(x, y, HEIGHT - 0.026, G - 0.07, L - 0.07, 0.006, lens or led, 0)
+    light((x, y, HEIGHT - 0.06), power, "fff3e3", G - 0.08, (x, y, 0), L - 0.08)
 
 
 def storefront(x0, x1, z0, z1, mullions=(), depth=0.1, m=frame_grey, w=0.05):

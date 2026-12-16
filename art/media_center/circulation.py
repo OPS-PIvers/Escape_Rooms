@@ -42,6 +42,7 @@ from shared import (
 from forms import loft, rrect
 from props.books import book, books
 from props.electronics import keyboard, mouse, slim_monitor
+from props.finishes import edge_band, grey_plastic
 from props.seating import caster
 from props.seating import nesting_chair as mesh_chair
 from studio import material
@@ -49,6 +50,7 @@ from studio import material
 rng = Random(57)
 beige = material("Beige plastic", "cfc4a8", 0.5)
 paper_white = material("Copy paper", "f4f4f0", 0.7)
+tape = material("Clear tape", "e9e6d8", 0.3, coat=0.4)
 sanitizer = material("Sanitizer bottle", "d9e8ea", 0.2, coat=0.5)
 bin_grey = material("Bin grey", "7a7d80", 0.45)
 TOP = 1.07  # transaction counter
@@ -79,7 +81,10 @@ def desk():
     # Transaction tops overhang toward the customer.
     for a, b in ((DESK_Y0, lo), (hi, DESK_Y1 + 0.05)):
         box(DESK_X - 0.1, (a + b) / 2, TOP + 0.015, 0.38, b - a, 0.03, laminate, 0.004)
+        # A dark edge band on the customer side, as the real counter has.
+        box(DESK_X - 0.2915, (a + b) / 2, TOP + 0.015, 0.003, b - a - 0.006, 0.026, edge_band, 0)
     box(DESK_X - 0.06, (lo + hi) / 2, WORK + 0.015, 0.2, hi - lo, 0.03, laminate, 0.004)
+    box(DESK_X - 0.1615, (lo + hi) / 2, WORK + 0.015, 0.003, hi - lo - 0.006, 0.026, edge_band, 0)
     # End panels.
     for y in (DESK_Y0, DESK_Y1):
         box(DESK_X + 0.37, y, TOP / 2, 0.7, 0.05, TOP, laminate_grey, 0.003)
@@ -90,9 +95,15 @@ def desk():
     # Photo wall: prints taped along both faces.
     k = 0
     for y in [DESK_Y0 + 0.25 + i * 0.27 for i in range(6)] + [hi + 0.2 + i * 0.27 for i in range(4)]:
-        z = 0.75 + (0.28 if k % 2 else 0) + rng.uniform(-0.03, 0.03)
-        with group((DESK_X - 0.027, y, z), rot=(0, 0, -pi / 2 + rng.uniform(-0.04, 0.04))):
-            plane((0, 0, 0), 0.2, 0.25, atlas, print_uv(k % 6))
+        z = 0.6 + (0.28 if k % 2 else 0) + rng.uniform(-0.03, 0.03)
+        # Each print sits a little crooked in the plane of the panel, held
+        # by a strip of tape across each top corner.
+        with group((DESK_X - 0.0265, y, z), rot=(0, 0, -pi / 2)):
+            roll = rng.uniform(-0.05, 0.05)
+            plane((0, 0, 0), 0.2, 0.25, atlas, print_uv(k % 6), rot=(pi / 2, roll, 0))
+            with group((0, -0.0012, 0), rot=(0, roll, 0)):
+                for sx in (-1, 1):
+                    box(sx * 0.093, 0, 0.118, 0.045, 0.0006, 0.016, tape, 0, rot=(0, sx * 0.75, 0))
         k += 1
     # "Please return books here" card in a stand on the counter.
     with group((DESK_X - 0.12, -1.25, TOP + 0.03), rot=(0, 0, -pi / 2)):
@@ -154,27 +165,57 @@ def staff_side():
 
 
 def copier():
-    """Floor-standing copier, front to -Y: paper drawers, the print engine
-    with its output bay, the scanner and document feeder, a tilted panel."""
-    box(0, 0, 0.24, 0.62, 0.66, 0.46, copier_white, 0.01)
-    for z in (0.1, 0.24, 0.38):
-        box(0, -0.332, z, 0.58, 0.006, 0.004, copier_dark, 0)
-        box(0, -0.335, z + 0.05, 0.16, 0.01, 0.02, copier_dark, 0.004)
-    box(0, 0.02, 0.62, 0.62, 0.62, 0.32, copier_white, 0.01)
-    # Output bay: a dark recess with paper in it.
-    box(0, -0.12, 0.62, 0.5, 0.42, 0.16, copier_dark, 0.004)
+    """Floor-standing copier, front to -Y, like the one by the pillar: a
+    charcoal paper deck of three drawers on a toe plinth, the white print
+    engine with its output bay, the scanner bed, the document feeder with
+    paper in its tray, and the touch panel on a tilted arm."""
+    W, D = 0.62, 0.64
+    box(0, 0.01, 0.03, W - 0.06, D - 0.06, 0.06, copier_dark, 0.004)
+    loft([rrect(W, D, 0.025, 4, 0.06), rrect(W, D, 0.025, 4, 0.49)], copier_dark, name="Copier deck")
+    for k, (z0, z1) in enumerate(((0.07, 0.205), (0.211, 0.346), (0.352, 0.487))):
+        zc = (z0 + z1) / 2
+        box(0, -D / 2 - 0.006, zc, W - 0.03, 0.014, z1 - z0, copier_dark, 0.004)
+        # Recessed pull along the top edge and the paper gauge window.
+        box(0, -D / 2 - 0.0135, z1 - 0.022, 0.3, 0.003, 0.018, black_plastic, 0)
+        box(0.2, -D / 2 - 0.0135, zc - 0.02, 0.05, 0.002, 0.012, material("Gauge white", "dcdcd8", 0.4), 0)
+    # Print engine: white, rounded, with the dark output bay.
+    by0, by1 = -D / 2 + 0.01, -D / 2 + 0.36
+    for z0, z1 in ((0.49, 0.565), (0.775, 0.86)):
+        loft([rrect(W, D - 0.02, 0.03, 5, z0, 0, 0.01), rrect(W, D - 0.02, 0.03, 5, z1, 0, 0.01)], copier_white, name="Copier engine")
+    # Behind and beside the output bay.
+    box(0, (by1 + D / 2) / 2 + 0.005, 0.67, W, D / 2 - by1 + 0.01, 0.21, copier_white, 0.004)
+    for sx in (-1, 1):
+        box(sx * (W / 2 - 0.02), (by0 + by1) / 2, 0.67, 0.04, by1 - by0, 0.21, copier_white, 0.004)
+    # The bay is open at the front: floor, roof and back in charcoal.
+    for z in (0.57, 0.77):
+        box(0, (by0 + by1) / 2, z, W - 0.08, by1 - by0, 0.01, copier_dark, 0.002)
+    box(0, by1, 0.67, W - 0.08, 0.01, 0.2, copier_dark, 0.002)
+    box(0, -D / 2 + 0.005, 0.77, W - 0.06, 0.012, 0.02, copier_white, 0.004)
     with item("tray"):
         for k in range(6):
-            box(0.02 + rng.uniform(-0.01, 0.01), -0.14, 0.55 + k * 0.003, 0.22, 0.29, 0.002, paper_white, 0, rot=(0, 0, rng.uniform(-0.04, 0.04)))
-    box(0, 0.02, 0.84, 0.62, 0.62, 0.12, copier_white, 0.01)
-    box(0, 0.04, 0.92, 0.5, 0.42, 0.06, copier_dark, 0.01)
-    with group((0.2, -0.34, 0.86), rot=(0.7, 0, 0)):
-        box(0, 0, 0, 0.26, 0.17, 0.02, copier_dark, 0.006)
-        box(0, -0.011, 0.0, 0.22, 0.003, 0.13, screen_glow, 0, rot=(pi / 2, 0, 0))
-    # The red badge of the brand on the front.
-    cyl(-0.22, -0.335, 0.72, 0.035, 0.008, material("Badge red", "c8262b", 0.3), rot=(pi / 2, 0, 0))
+            box(0.02 + rng.uniform(-0.01, 0.01), -0.14, 0.577 + k * 0.003, 0.22, 0.29, 0.002, paper_white, 0, rot=(0, 0, rng.uniform(-0.04, 0.04)))
+    # Front access door seam and the toner door handle.
+    box(-W / 2 + 0.005, -D / 2 + 0.01, 0.67, 0.004, 0.004, 0.34, black_plastic, 0)
+    box(0.26, -D / 2 + 0.004, 0.53, 0.06, 0.006, 0.02, copier_dark, 0.003)
+    # Scanner bed and the document feeder on top.
+    loft([rrect(W + 0.01, D, 0.02, 4, 0.86), rrect(W + 0.01, D, 0.02, 4, 0.95)], copier_white, name="Scanner bed")
+    loft([rrect(0.52, 0.44, 0.04, 5, 0.95, 0, 0.06), rrect(0.5, 0.42, 0.04, 5, 1.03, 0, 0.06)], copier_white, name="Document feeder")
+    box(0, 0.06, 1.035, 0.44, 0.34, 0.01, copier_dark, 0.004)
+    with group((0.02, 0.08, 1.05), rot=(-0.12, 0, 0)):
+        box(0, 0, 0, 0.3, 0.3, 0.006, copier_dark, 0.002)
+        for k in range(5):
+            box(0, 0.01, 0.006 + k * 0.002, 0.216, 0.279, 0.0018, paper_white, 0)
+        box(0.12, 0, 0.012, 0.006, 0.2, 0.012, grey_plastic, 0)
+    # Touch panel on its arm, angled up to the user.
+    box(0.2, -D / 2 - 0.04, 0.9, 0.08, 0.1, 0.03, copier_white, 0.008)
+    with group((0.2, -D / 2 - 0.1, 0.93), rot=(0.75, 0, 0)):
+        loft([rrect(0.28, 0.18, 0.015, 4, -0.012), rrect(0.28, 0.18, 0.015, 4, 0.012)], copier_dark, name="Copier panel")
+        box(0, 0, 0.0125, 0.22, 0.13, 0.002, screen_glow, 0)
+        cyl(0.125, -0.06, 0.013, 0.008, 0.003, material("Start green", "3fd46a", 0.3, emit=("3fd46a", 1.5)), n=12)
+    # The brand's red badge.
+    cyl(-0.22, -D / 2 + 0.008, 0.82, 0.03, 0.006, material("Badge red", "c8262b", 0.3), rot=(pi / 2, 0, 0), n=20)
     for x in (-0.25, 0.25):
-        for y in (-0.28, 0.3):
+        for y in (-0.26, 0.28):
             caster(x, y, 0.015)
 
 

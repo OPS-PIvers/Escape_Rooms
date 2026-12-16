@@ -31,7 +31,7 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #endif
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   // The panels sit on a 2.44 m grid (art/media_center/shell.py).
-  vec2 cell=floor((at.xz-vec2(.305,1.22))/2.44+.5)*2.44+vec2(.305,1.22);
+  vec2 cell=floor((at.xz-vec2(.305,1.525))/2.44+.5)*2.44+vec2(.305,1.525);
   s+=vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
   s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,9.6,13.2),1.6,-9.),shine*.5);
   return s;
@@ -142,6 +142,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     textures: { materials: "assets/media/materials.webp" },
     probe: "assets/media/env",
     lighting,
+    // The Half Caf runs past z = 10.32, where Night Shift keeps its harbour.
+    outside: false,
     onProgress: progress,
   });
   const { parts, uniforms } = model;

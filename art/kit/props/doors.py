@@ -51,7 +51,7 @@ def door_leaf(w, h, m=None, glass=False, lever=1, closer=True):
             box(w - 0.12, s * 0.052, 1.02, 0.12, 0.018, 0.018, F.chrome, 0.008)
             cyl(w - 0.07, s * 0.04, 1.02, 0.011, 0.024, F.chrome, rot=(pi / 2, 0, 0), n=12)
             # Kick plate.
-            box(w / 2, s * 0.0235, 0.13, w - 0.04, 0.002, 0.22, F.alu, 0)
+            box(w / 2, s * 0.0235, 0.13, w - 0.04, 0.002, 0.22, F.kick_steel, 0)
         for z in (0.25, 1.05, h - 0.25):
             cyl(0.0, -0.024, z, 0.0065, 0.11, F.alu, n=12)
     if closer:
