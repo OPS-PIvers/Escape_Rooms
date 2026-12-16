@@ -31,7 +31,7 @@ export const roomAssets = [
   ...sharedAssets,
 ];
 // The Last Lesson: its set, its atlas, the views out of the windows and the
-// pictures its documents show, plus the shared textures.
+// pictures its documents show. Only the wood grain is shared.
 export const lessonAssets = [
   ["assets/lesson/room.bin", "application/octet-stream"],
   ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs"].map((name) => [
@@ -39,7 +39,7 @@ export const lessonAssets = [
     "image/webp",
   ]),
   ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
-  ...sharedAssets,
+  ["assets/archive/wood_detail.webp", "image/webp"],
 ];
 // The Ghost Print Job: its set, atlas, window view and its own reflection
 // probe, plus the shared textures loadSet() fetches by default.

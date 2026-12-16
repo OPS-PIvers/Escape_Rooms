@@ -1,3 +1,4 @@
+import { verb } from "./focus.js";
 import { schoolwork } from "./schoolwork.js";
 import { schoolLight, schoolSurface } from "./light.js";
 import { slideViewer } from "./viewer.js";
@@ -174,7 +175,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   setAnisotropy(software ? 1 : anisotropy);
   const model = await loadSet(scene, software, anisotropy, {
     set: "assets/lesson/room.bin",
-    textures: { materials: "assets/lesson/materials.webp" },
+    textures: { materials: "assets/lesson/materials.webp", thames: "assets/lesson/yard.webp", dawn: "assets/lesson/oculus.webp" },
     probe: "assets/lesson/env",
     lighting: schoolLight,
     surface: schoolSurface,
@@ -330,9 +331,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     previewUntil = performance.now() + 138;
     dirty = true;
   }
-  function examine(x = innerWidth * 0.5, y = innerHeight * 0.5) {
-    if (!active() || player.mantle) return;
-    clearView();
+  function pick(x = innerWidth * 0.5, y = innerHeight * 0.5) {
     orient();
     scene.updateMatrixWorld();
     ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera);
@@ -340,14 +339,22 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (small) model.preview(false);
     const objects = [];
     scene.traverseVisible((object) => {
-      if ((object.isMesh || object.isPoints) && object.name && object.isMesh) objects.push(object);
+      if (object.isMesh && object.name) objects.push(object);
     });
     const hit = ray.intersectObjects(objects, false)[0];
     if (small) model.preview(true);
     if (!hit) return;
     const far = { window: 3.2, clock: 2.6, hatch: 3.3, tackle: 2.6 }[hit.object.name] || 2.02;
-    if (hit.distance > far) {
-      toast("Out of reach.");
+    return { hit, reachable: hit.distance <= far };
+  }
+  function examine(x, y) {
+    if (!active() || player.mantle) return;
+    clearView();
+    const result = pick(x, y);
+    if (!result) return;
+    const { hit, reachable } = result;
+    if (!reachable) {
+      toast("Move closer to reach it.");
       return;
     }
     interact(hit.object.name, hit.point, { eye: camera.position.y, feet: player.feet, torch: torchOn, posture: W.posture(player), x: player.x, z: player.z });
@@ -630,6 +637,25 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (distance || drop || bob > 0 || falling) dirty = true;
     return distance > 0.0001 || drop || !!turn || !!tilt || falling;
   }
+  // Only cast once the player has settled. The exact same surface and
+  // distance rules are used for the hand button, E and the label.
+  const focus = $("#focus");
+  let refocus = true;
+  const resetFocus = () => {
+    refocus = true;
+    focus.hidden = true;
+    $("#reticle").classList.remove("within");
+  };
+  dialog.addEventListener("close", resetFocus);
+  window.addEventListener("resize", resetFocus);
+  function updateFocus() {
+    const result = pick();
+    const text = result?.reachable ? verb(result.hit.object.name, s) : "";
+    $("#reticle").classList.toggle("within", !!text);
+    focus.textContent = text;
+    focus.hidden = !text;
+    refocus = false;
+  }
   let shownPrompt = "";
   function loop(now) {
     requestAnimationFrame(loop);
@@ -671,6 +697,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       scale(small, true);
     }
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
+    if (moving || dirty) {
+      if (!refocus) resetFocus();
+    } else if (refocus && now > previewUntil && !player.ladder) updateFocus();
     if (moving) {
       dirty = true;
       previewUntil = performance.now() + 138;

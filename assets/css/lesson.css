@@ -806,3 +806,36 @@ dialog.piano {
   .lightbox .contact button { padding: 4px; }
   .lightbox .news { padding: 10px; }
 }
+
+/* Keep the sight line clear while looking down into a desk. */
+.lesson #reticle.within {
+  outline: 1px solid #ffe9bcce;
+  outline-offset: 4px;
+}
+.lesson :is(#focus,#prompt) {
+  position: absolute;
+  left: 50%;
+  top: auto;
+  bottom: 17%;
+  transform: translateX(-50%);
+  background: #100f0cce;
+  color: #fff3d6;
+  border: 1px solid #e9c98a55;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font: 600 12px/1.45 system-ui,sans-serif;
+  text-align: center;
+  white-space: nowrap;
+}
+#focus::before { content: "E · "; color: var(--gold); }
+.lesson #prompt:not([hidden]) + #focus { bottom: calc(17% + 33px); }
+.lesson #hud.moving :is(#focus,#prompt) { visibility: hidden; }
+@media (pointer:coarse), (any-pointer:coarse) and (max-width:1024px) {
+  #focus::before { content: ""; }
+  .lesson :is(#focus,#prompt) { bottom: 27%; }
+  .lesson #prompt:not([hidden]) + #focus { bottom: calc(27% + 33px); }
+}
+@media (max-height:520px) {
+  .lesson :is(#focus,#prompt) { padding: 3px 6px; font-size: 11px; }
+  .lesson #hud:has(#toast:not(:empty),#basics:not(.fade)) :is(#focus,#prompt) { visibility:hidden; }
+}

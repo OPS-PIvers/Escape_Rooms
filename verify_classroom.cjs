@@ -41,6 +41,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await choose("Begin");
       await page.evaluate(() => lesson.room.teleport(-2.5, 2.33, 0, -Math.PI / 2, -.08));
       await page.waitForTimeout(700);
+      await page.waitForFunction(() => document.querySelector("#focus")?.textContent === "Use slide viewer" && !document.querySelector("#focus").hidden);
       await page.keyboard.press("e");
       await page.locator(".mounts").waitFor();
       await snap(first ? "tray" : "mobile");
@@ -53,9 +54,12 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await load(0);
       if (first) {
         await close();
+        await use("coat");
+        await choose("Take the flashlight");
         await page.reload();
         await ready();
         await tap(page.locator("#enter"));
+        assert(await page.evaluate(() => lesson.room.torch), "flashlight remains on after reload");
         assert.deepEqual((await state()).frames, [0]);
         await use("viewer");
       }
