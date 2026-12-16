@@ -1,49 +1,25 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Escape Room: Classroom</title>
-    <link rel="stylesheet" href="assets/css/main.css">
-</head>
-<body>
-
-    <div id="instructions">
-        <h1>The Classroom Escape</h1>
-        <p><b>CLICK TO START</b></p>
-        <p>WASD to Move | ARROWS to Look</p>
-        <p>SPACE to Interact/Close | CLICK to Select</p>
-        <p>Find 4 clues to get 4 digits.</p>
-        <p>Write them down. You will need them to unlock the door.</p>
-    </div>
-
-    <div id="crosshair"></div>
-
-    <!-- Clue Modal -->
-    <div id="clueModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <h2 id="modalTitle">Evidence Found</h2>
-        <div id="modalContent"></div>
-        <div id="optionsContainer"></div>
-        <div id="modalFeedback"></div>
-        <button id="closeModalBtn" aria-label="Close modal">Close</button>
-    </div>
-
-    <!-- Victory Modal -->
-    <div id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
-        <h1 id="victoryTitle">Mission Accomplished</h1>
-        <p>You have escaped the classroom!</p>
-        <div id="victoryTime"></div>
-    </div>
-
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
-
-    <script type="module" src="assets/js/classroom.js?v=b2f6aed"></script>
-</body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Classroom · Pine Hollow School</title>
+<script>
+  // Older teacher links carry a four-digit game. Preserve the entire URL
+  // for the appropriate engine, including fragments and encoded questions.
+  const target = new URL(location.href);
+  const data = target.searchParams.get("data");
+  let classic = false;
+  if (data) {
+    try {
+      const mode = JSON.parse(atob(data)).config?.mode;
+      classic = !["quick", "layered", "story"].includes(mode);
+    } catch {
+      classic = true;
+    }
+  }
+  target.pathname = target.pathname.replace(/classroom\.html$/, classic ? "classic_classroom.html" : "lesson.html");
+  location.replace(target.href);
+</script>
+<a href="lesson.html">Play The Last Lesson</a>
+<a href="classic_classroom.html">Classic classroom</a>
 </html>

@@ -1,3 +1,4 @@
+import { plateEnding } from "./plates.js";
 // The Last Lesson: everything the player reads.
 //
 // Each document is [title, html, style, eyebrow]. They take the seeded case
@@ -40,6 +41,10 @@ export const itemNames = {
 
 // Mr Olsen's whistle on a treble staff: lines E G B D F, spaces F A C E.
 const STAFF_Y = { E: 100, F: 95, G: 90, A: 85, B: 80, C: 75, D: 70 };
+export function staffPosition(ch) {
+  const i = (100 - STAFF_Y[ch]) / 5;
+  return ["first", "second", "third", "fourth"][Math.floor(i / 2)] + (i % 2 ? " space" : " line") + " from the bottom";
+}
 export function staff(word) {
   const lines = [60, 70, 80, 90, 100].map((y) => '<line x1="8" x2="352" y1="' + y + '" y2="' + y + '" />').join("");
   const notes = word
@@ -55,7 +60,8 @@ export function staff(word) {
     })
     .join("");
   return (
-    '<svg class="staff" viewBox="0 0 360 140" role="img" aria-label="A treble staff with four notes on it">' +
+    '<svg class="staff" viewBox="0 0 360 140" role="img" aria-label="Treble staff. Notes on the ' +
+    word.split("").map(staffPosition).join(", ") + '.">' +
     lines +
     '<text class="clef" x="14" y="104">𝄞</text><line class="bar" x1="352" x2="352" y1="60" y2="100" />' +
     notes +
@@ -96,7 +102,7 @@ export function documents(c, s) {
   const docs = {
     letter: [
       "A letter on the teacher’s desk",
-      '<div class="letter"><p>My dear,</p><p>Thank you for staying. Ten years ago, my class of 1947 hid a time capsule somewhere in this building. They were to open it together this June. At dawn the wreckers come, and the capsule will go with the walls unless somebody finds it tonight.</p><p>The class kept the hiding place secret, even from me. But one of them chose it, and she left a trail. I have spent ten years of evenings in this room, and I believe I know where that trail begins.</p><p>My knees no longer climb ladders. Yours do. So while I fetch Mr Olsen and his sleigh, I have written it out for you the only way I know how: as a lesson. Take it in order. The board will start you off, and my register is here on the desk.</p><p>Two of my pupils from that year have carried something heavy for ten years. I believe this old building can set it down for them, if you let it tell you how.</p><p>We will be back within the hour. Keep warm by the radiators.</p><p class="sign">E. Avery</p><p class="ps">P.S. My flashlight is in my coat by the door. The library is dark.</p></div>',
+      '<div class="letter"><p>My dear,</p><p>Thank you for staying. Ten years ago, my class of 1947 hid a time capsule somewhere in this building. They were to open it together this June. At dawn the wreckers come, and the capsule will go with the walls unless somebody finds it tonight.</p><p>The class kept the hiding place secret, even from me. But one of them chose it, and she left a trail. I have spent ten years of evenings in this room, and I believe I know where that trail begins.</p><p>My knees no longer climb ladders. Yours do. So while I fetch Mr Olsen and his sleigh, I have written it out for you the only way I know how: as a lesson. Take it in order. The board will start you off, and my register is here on the desk.</p><p>Two of my pupils from that year have carried something heavy for ten years. I believe this old building can set it down for them, if you let it tell you how.</p><p>We will be back within the hour. Keep warm by the radiators.</p><p class="sign">E. Avery</p><p class="ps">P.S. My flashlight is in my coat by the door. The library is dark. P.P.S. The slide viewer on the piano still works. If you find the newspaper clipping, look at the date.</p></div>',
       "paper",
       "Thursday &nbsp;•&nbsp; 14 February 1957",
     ],
@@ -171,7 +177,7 @@ export function documents(c, s) {
     ],
     photo: [
       "A photograph behind the clock",
-      '<div class="snapshot"><div class="print"><span>Two children on the school steps, each holding a county ribbon and grinning at the camera.</span></div><p class="pencil">On the back: “R. L. and W. P., Pine Hollow’s best spellers, spring 1947. Friends whatever happens.” And newer, in pencil: “Time kept this for me. E.A.”</p></div>',
+      '<div class="snapshot"><div class="print"><img src="assets/lesson/friends.webp" alt="Ruth points to Walter’s ribbon. The two of them are laughing on the school steps."></div><p>A transparency is tucked behind the print. It will fit the slide viewer on the piano.</p><p class="pencil">On the back: “R. L. and W. P., Pine Hollow’s best spellers, spring 1947. Friends whatever happens.” And newer, in pencil: “Time kept this for me. E.A.”</p></div>',
       "paper",
       "A secret",
     ],
@@ -314,7 +320,9 @@ export function looks(c, s) {
     alphabet: ["The alphabet", "<p>Copperplate capitals and small letters run along the top of the board, from Aa to Zz. Miss Avery’s pupils traced them for forty years.</p>"],
     clockLow: ["The wall clock", "<p>A plain school clock high over the board, ticking loudly. It hangs out of reach from the floor. You’d need to stand on something.</p>"],
     clock: ["Behind the clock", "<p>Standing on the desk, you lift the clock off its nail. Tucked into a hollow in the plaster behind it is a photograph.</p>"],
-    window: ["The windows", "<p>Snow is banked halfway up the glass. Above it, the schoolyard is blue under a full moon, and the split-rail fence runs off past the pines. The sashes are frozen shut.</p>"],
+    window: ["The windows", s.elapsed > (s.limit || 2400) * .923
+      ? "<p>Beyond the split-rail fence, a strip of apricot light is rising over the field. You listen for the sleigh. The sashes are still frozen shut.</p>"
+      : "<p>Snow is banked halfway up the glass. Above it, the schoolyard is blue under a full moon, and the split-rail fence runs off past the pines. The sashes are frozen shut.</p>"],
     door: ["The door", "<p>The drift outside has packed against the door. It gives an inch, then stops. Nobody will dig through that before first light, when Miss Avery and Mr Olsen bring the sleigh ahead of the wreckers.</p>"],
     radiator: ["A radiator", "<p>Hot cast iron, knocking now and then as the steam comes up. It’s the warmest thing in the room.</p>"],
     piano: ["The piano", "<p>An upright walnut piano with yellowed keys. The school song, “Pine Hollow, Fair and Free”, is propped on the music desk.</p>"],
@@ -376,7 +384,7 @@ export function looks(c, s) {
     pole: ["The window pole", "<p>A long oak pole with a brass hook on the end, for the high windows and the hatches nobody can reach. It lies where you set it down.</p>"],
     hooks: ["The pole hooks", "<p>Two brass hooks on the pier by the windows, worn bright where a long pole has rested on them for years. They’re empty.</p>"],
     flagstand: ["The flag stand", "<p>An iron stand with an empty socket. The school flag lies folded beside it, with its brass eagle.</p>"],
-    coathooks: ["The coat hooks", "<p>A row of brass hooks on an oak rail by the door. Only Miss Avery’s winter coat and her red scarf are left.</p>"],
+    coathooks: ["The coat hooks", "<p>A row of brass hooks on an oak rail by the door. Miss Avery’s winter coat and red scarf hang next to a school satchel. The leather is worn through at both corners.</p>"],
     "teacher-chair": ["Miss Avery’s chair", "<p>A wooden swivel chair with a flat cushion. It creaks when you turn it.</p>"],
     "map-case": ["The map case", "<p>A long wooden roller case above the board. A ring hangs down from it for pulling the map.</p>"],
     lamp: ["The desk lamp", "<p>A brass lamp with a green glass shade.</p>"],
@@ -395,7 +403,7 @@ export function looks(c, s) {
   };
 }
 
-// The main thread of PR 1 in order, with three hints for each step.
+// The rescue in order, with three hints for each step.
 export function trail(c, s) {
   const has = (id) => s.items.includes(id);
   const seen = (id) => s.seen.includes(id);
@@ -419,7 +427,7 @@ export function trail(c, s) {
     ["cart", s.cartMoved, "Ruth wrote that the way down is under Miss Avery’s platform.", "Something on the platform is parked exactly where it shouldn’t be. Now that it’s empty, it will move.", "Examine the empty RETURNS cart on the platform and roll it aside."],
     ["olsen", seen("olsen"), "Under the cart is a trapdoor. Its padlock has a tag.", "The tag says Mr Olsen’s combination is a tune, and it’s in the bench. Which bench is in Room 4?", "Open the piano bench by the piano and read Mr Olsen’s sheet of music."],
     ["padlock", s.trapOpen, "Mr Olsen’s tune spells the padlock’s four letters.", "Name each note by where it sits on the staff. Lines bottom to top are E G B D F; spaces are F A C E.", "Set the padlock to " + c.tune.split("").join(" ") + "."],
-    ["records", has("trophy"), "Ruth hid the trophy behind the old records in the boiler room.", "The school records are in boxes, one per year, labelled in Roman numerals. You need a light to read them.", "1947 is " + roman(1947) + ": M = 1000, CM = 900, XL = 40, VII = 7. Open that box on the shelving in the boiler room."],
+    ["records", s.boxOpen, "Ruth hid the trophy behind the old records in the boiler room.", "The school records are in boxes, one per year, labelled in Roman numerals. You need a light to read them.", "1947 is " + roman(1947) + ": M = 1000, CM = 900, XL = 40, VII = 7. Open that box on the shelving in the boiler room."],
     ["hatch", s.hatchOpen, "Ruth’s clue says the capsule is up where the smoke goes out. The way up is a hatch.", "Ruth says to bring Miss Avery’s window pole. Its hooks by the windows are empty. The notice board says where it went.", "The school flag on the platform hangs from the window pole. Untie the flag, take the pole, and examine the hatch while you hold it."],
     ["bricks", s.bricksOut, "The capsule is behind a brick in the chimney, up in the attic.", "Crawl to the low south side of the chimney with your light on. Which letter did the judge miss in Ruth’s word?", "Ruth spelled " + c.word + " as " + slips[c.word] + ". Pull the brick marked " + wrongLetter[c.word] + "."],
     ["pulley", s.capsuleDown, "The capsule is too heavy to carry down a ladder. There’s a block and tackle over the hatch.", "More strands make it lighter to hold, but each strand needs " + DROP + " ft of rope. You can hold " + HOLD + " lb.", "Divide the capsule’s weight by the strands; keep it at " + HOLD + " lb or less. Multiply the strands by " + DROP + "; keep it within the rope’s length."],
@@ -443,9 +451,18 @@ export const endings = [
   ["ashes", "Ashes"],
   ["dark", "Down in the Dark"],
   ["dawn", "First Light"],
+  ["private", "The First Reader"],
+  ["press", "Page One"],
+  ["signed", "In Their Own Voices"],
+  ["library", "The First Loan"],
+  ["carbon", "The Carbon Copy"],
 ];
 export function endingOf(s) {
+  if (plateEnding(s) === "carbon") return "carbon";
   if (!s.bricksOut) return "dawn";
+  if (s.capsuleOpen && s.delivery === "library" && s.trophyLeft && s.seen.includes("voucher")) return "library";
+  const correction = plateEnding(s);
+  if (correction) return correction;
   if (s.trophyLeft && !s.burned && s.items.includes("photo") && (s.sealed || s.items.includes("scorecard"))) return "friends";
   if (s.burned) return "ashes";
   if (s.sealed) return "sealed";

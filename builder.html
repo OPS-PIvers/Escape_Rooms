@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Escape Room Mission Builder</title>
+    <link rel="icon" type="image/svg+xml" href="assets/mission.svg">
     <style>
         body { font-family: sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; background: #f0f0f0; }
         h1 { color: #333; }
@@ -268,7 +269,7 @@
         // Determine which room we are building for (default: office.html)
         const urlParams = new URLSearchParams(window.location.search);
         const room = urlParams.get('room') || 'office.html';
-        const targetRoomFile = room;
+        const targetRoomFile = room === 'classroom.html' ? 'lesson.html' : room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
         // The baked 3D rooms share one lesson format: questions on cards at
@@ -286,7 +287,7 @@
                 cards: "Miss Avery's question cards",
                 end: 'before the players can wait for dawn',
                 pack: 'packLesson',
-                file: 'The Last Lesson file holds the whole 3D school, so it is about 14 MB and takes a few seconds to build.',
+                file: 'The Last Lesson file includes the whole 3D school and the snowy yard. Allow a few seconds for the 15 MB download.',
             },
             'media.html': {
                 name: 'The Ghost Print Job',
@@ -309,7 +310,8 @@
         };
         const baked = bakedRooms[targetRoomFile];
         const isArchive = !!baked;
-        const roomName = isArchive ? baked.name : targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
+        const roomName = isArchive ? baked.name : targetRoomFile === 'classic_classroom.html' ? 'Classic classroom' :
+            targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
         document.querySelector('h1').textContent = `Mission Builder: ${roomName}`;
         document.title = `Builder - ${roomName}`;
 

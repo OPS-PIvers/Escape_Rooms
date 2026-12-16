@@ -1,3 +1,15 @@
+import { keyboardView } from "./keyboard.js";
+import { rigView } from "./rig.js";
+import { globeView } from "./globe.js";
+import { satchel } from "./satchel.js";
+import { shades } from "./shades.js";
+import { schoolyard, yardStart, walkYard } from "./yard.js";
+import { atmosphere } from "./atmosphere.js";
+import { inspection } from "./inspect.js";
+import { verb } from "./focus.js";
+import { schoolwork, mapleLids } from "./schoolwork.js";
+import { schoolLight, schoolSurface } from "./light.js";
+import { slideViewer } from "./viewer.js";
 // The Last Lesson in 3D: drawing, looking, walking, climbing and crawling.
 // Adapted from Night Shift's archiveView.js: same software-GPU detection,
 // Smooth/Sharp step-down, drag and pointer-lock looking, and touch pad.
@@ -68,6 +80,7 @@ function mount(scene, parts) {
     trunk: pivot("trunk-lid", -6.55, 2.12, -3.43),
     board: pivot("floorboard", -6.82, 0.012, -3.25),
     clock: pivot("clock", 0, 3.37, -3.5),
+    bell: pivot("bell", 0.6, 1.143, -2.37),
     // Trapdoor and attic hatch hinge on their north edges (classroom.py).
     trapdoor: pivot("trapdoor", (W.TRAP[0] + W.TRAP[1]) / 2, 0.2, -W.TRAP[3]),
     hatch: pivot("hatch", (W.HATCH[0] + W.HATCH[1]) / 2, 3.6, -W.HATCH[3]),
@@ -90,11 +103,24 @@ function mount(scene, parts) {
     trapdoor: 0,
     hatch: 0,
     bricks: 0,
+    capsule: 0,
   };
-  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 0.7 };
+  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 0.7, capsule: .72 };
+  let bellTime = 1;
+  function ringBell() {
+    if (!reduce.matches) bellTime = 0;
+  }
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
+    if (bellTime < 1) {
+      // Three strokes 320 ms apart, in step with the ringing sound.
+      bellTime = Math.min(1, bellTime + (dt > 1 || reduce.matches ? 1 : dt / 1.04));
+      const lift = ease(Math.min(1, bellTime * 6, (1 - bellTime) * 4));
+      pivots.bell.position.y = 1.143 + 0.135 * lift;
+      pivots.bell.rotation.z = lift * 0.44 * Math.cos((bellTime * 1.04 * Math.PI) / 0.32);
+      moving = true;
+    }
     for (let k = 0; k < 16; k++) {
       const v = advance(pose.lids[k], s.lids.includes(k), step / 0.45);
       moving ||= v !== pose.lids[k];
@@ -120,6 +146,7 @@ function mount(scene, parts) {
       trapdoor: s.trapOpen,
       hatch: s.hatchOpen,
       bricks: s.bricksOut,
+      capsule: s.capsuleOpen,
     };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
@@ -148,7 +175,7 @@ function mount(scene, parts) {
     parts["bricks-loose"].position.set(0, -0.16 * b, 0.32 * b);
     return moving;
   }
-  return { pose, pivots, animate };
+  return { pose, pivots, animate, ringBell };
 }
 
 export async function createView({ progress, interact, sound, toast, pause, journal, save, minutes, onClimbChange }) {
@@ -171,12 +198,17 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   setAnisotropy(software ? 1 : anisotropy);
   const model = await loadSet(scene, software, anisotropy, {
     set: "assets/lesson/room.bin",
-    textures: { materials: "assets/lesson/materials.webp" },
+    textures: { materials: "assets/lesson/materials.webp", thames: "assets/lesson/yard.webp", dawn: "assets/lesson/oculus.webp" },
     probe: "assets/lesson/env",
+    customMaterials: Array.from({length:16}, (_,i) => "lid-"+i),
+    lighting: schoolLight,
+    surface: schoolSurface,
+    uniforms: { morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() }, furniture: { value: null } },
     onProgress: progress,
   });
   const { parts, uniforms } = model;
-  const { pose, pivots, animate } = mount(scene, parts);
+  uniforms.furniture.value = await mapleLids(parts, software ? 1 : anisotropy);
+  const { pose, pivots, animate, ringBell } = mount(scene, parts);
   // Live props get simple lights; the baked set lights itself.
   scene.add(new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6));
   const sun = new T.DirectionalLight(0xffe2b8, 1.3);
@@ -188,8 +220,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   beam.target.position.set(0, -0.05, -1);
   camera.add(beam, beam.target);
   let caseOf = () => null;
-  const live = props(scene, parts, pivots, () => caseOf());
+  const live = props(scene, parts, pivots, () => caseOf(), uniforms);
+  const openBag = satchel(scene);
+  const lowerShades = shades(scene, uniforms, live.portrait);
   const flag = flagProps(scene, camera);
+  const viewer = slideViewer(scene);
+  schoolwork(scene, pivots);
+  const weather = atmosphere(scene, uniforms);
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -224,7 +261,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     since = 0,
     walked = 0,
     rungs = 0;
-  const active = () => enabled && !dialog.open && !document.hidden && !s.done;
+  let yard, outside = false, backToReport;
+  const active = () => enabled && !dialog.open && !document.hidden && (!s.done || outside);
   function settleInput() {
     keys.clear();
     padId = undefined;
@@ -281,13 +319,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     live.placeBooks(c, s.shelved);
     live.fillPartTwo(c);
     animate(state, 4);
+    lowerShades(state, 4);
+    openBag(state, 4);
     W.clampToWorld(player, pose);
     W.settle(player, 0);
     eye = eyeTarget();
-    torchOn = false;
-    uniforms.torch.value = 0;
-    beam.intensity = 0;
-    $("#torch").setAttribute("aria-pressed", "false");
+    torchOn = s.torch && s.items.includes("torch");
+    uniforms.torch.value = torchOn ? 1 : 0;
+    beam.intensity = torchOn ? 7 : 0;
+    $("#torch").setAttribute("aria-pressed", String(torchOn));
     $("#crouch").setAttribute("aria-pressed", String(player.crouch));
     hasTorch(s.items.includes("torch"));
     orient();
@@ -306,7 +346,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   function setTorch(on) {
     if (!s.items.includes("torch")) return;
-    torchOn = on;
+    s.torch = torchOn = on;
+    save();
     uniforms.torch.value = on ? 1 : 0;
     beam.intensity = on ? 7 : 0;
     $("#torch").setAttribute("aria-pressed", String(on));
@@ -321,9 +362,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     previewUntil = performance.now() + 138;
     dirty = true;
   }
-  function examine(x = innerWidth * 0.5, y = innerHeight * 0.5) {
-    if (!active() || player.mantle) return;
-    clearView();
+  function pick(x = innerWidth * 0.5, y = innerHeight * 0.5) {
     orient();
     scene.updateMatrixWorld();
     ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera);
@@ -331,14 +370,26 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (small) model.preview(false);
     const objects = [];
     scene.traverseVisible((object) => {
-      if ((object.isMesh || object.isPoints) && object.name && object.isMesh) objects.push(object);
+      if (object.isMesh && object.name) objects.push(object);
     });
     const hit = ray.intersectObjects(objects, false)[0];
     if (small) model.preview(true);
     if (!hit) return;
-    const far = { window: 3.2, clock: 2.6, hatch: 3.3, tackle: 2.6 }[hit.object.name] || 2.02;
-    if (hit.distance > far) {
-      toast("Out of reach.");
+    const far = hit.object.name.startsWith("shade-") ? 3.2 : { projection: 3.2, window: 3.2, clock: 2.6, hatch: 3.3, tackle: 2.6 }[hit.object.name] || 2.02;
+    return { hit, reachable: hit.distance <= far };
+  }
+  function examine(x, y) {
+    if (!active() || player.mantle) return;
+    clearView();
+    if (outside) {
+      orient();
+      return yard.use(camera, x, y);
+    }
+    const result = pick(x, y);
+    if (!result) return;
+    const { hit, reachable } = result;
+    if (!reachable) {
+      toast("Move closer to reach it.");
       return;
     }
     interact(hit.object.name, hit.point, { eye: camera.position.y, feet: player.feet, torch: torchOn, posture: W.posture(player), x: player.x, z: player.z });
@@ -507,6 +558,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   window.addEventListener("keydown", (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space" && e.target.tagName === "BUTTON") return;
+    if (outside) {
+      if (["KeyG", "KeyJ", "KeyF"].includes(e.code)) return;
+      if (["Space", "Escape"].includes(e.code)) {
+        e.preventDefault();
+        if (!e.repeat) e.code === "Escape" ? leaveYard() : examine();
+        return;
+      }
+    }
     if (e.code in actions) {
       e.preventDefault();
       if (!e.repeat) actions[e.code]();
@@ -594,14 +653,18 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       }
       return !!(turn || tilt);
     }
+    if (outside) player.height = player.crouch ? W.CROUCH : W.STAND;
     const posture = W.posture(player);
     const speed = posture === "crawl" ? 0.55 : posture === "crouch" ? 0.97 : key("ShiftLeft", "ShiftRight") ? 2.6 : 1.55;
     const stride = (speed * dt) / Math.max(1, Math.hypot(side, fwd));
     const sn = Math.sin(player.yaw),
       cs = Math.cos(player.yaw);
     const { x, z } = player;
-    W.walk(player, (sn * fwd + cs * side) * stride, (-cs * fwd + sn * side) * stride, pose);
-    const falling = W.settle(player, dt);
+    const dx = (sn * fwd + cs * side) * stride;
+    const dz = (-cs * fwd + sn * side) * stride;
+    if (outside) walkYard(player, dx, dz);
+    else W.walk(player, dx, dz, pose);
+    const falling = !outside && W.settle(player, dt);
     if (player.landed) {
       player.landed = false;
       sound("land");
@@ -611,7 +674,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     travel += distance;
     walked += distance;
     if (walked > (posture === "crawl" ? 0.35 : 0.65)) {
-      sound(posture === "crawl" ? "crawl" : "foot", player.feet > 0.1);
+      sound(outside && player.feet === 0 ? "snow" : posture === "crawl" ? "crawl" : "foot", player.feet > 0.1);
       walked = 0;
     }
     const goal = eyeTarget();
@@ -621,17 +684,86 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (distance || drop || bob > 0 || falling) dirty = true;
     return distance > 0.0001 || drop || !!turn || !!tilt || falling;
   }
+  // Only cast once the player has settled. The exact same surface and
+  // distance rules are used for the hand button, E and the label.
+  const focus = $("#focus");
+  let refocus = true;
+  const resetFocus = () => {
+    refocus = true;
+    focus.hidden = true;
+    $("#reticle").classList.remove("within");
+  };
+  dialog.addEventListener("close", resetFocus);
+  window.addEventListener("resize", resetFocus);
+  function updateFocus() {
+    const result = outside ? yard.pick(camera) : pick();
+    const text = outside ? result?.label || "" : result?.reachable ? verb(result.hit.object.name, s) : "";
+    $("#reticle").classList.toggle("within", !!text);
+    focus.textContent = text;
+    focus.hidden = !text;
+    refocus = false;
+  }
   let shownPrompt = "";
+  // Build the exterior only on request and reuse it across outings. The
+  // room keeps its lighting, inventory, clock and precise walking pose.
+  async function stepOutside(back) {
+    if (outside || !s?.done) return;
+    yard ??= await schoolyard(low, sound, toast, leaveYard);
+    yard.load(s, caseOf());
+    backToReport = back;
+    settleInput();
+    if (document.pointerLockElement) document.exitPointerLock();
+    resetFocus();
+    clearView();
+    toast("");
+    showYard(true);
+    player = yardStart();
+    eye = eyeTarget();
+    travel = bob = walked = 0;
+    last = performance.now();
+    previewUntil = 0;
+    orient();
+    dialog.close();
+    canvas.focus({preventScroll:true});
+  }
+  function showYard(on) {
+    outside = on;
+    hud.hidden = !on;
+    document.body.classList.toggle("outside",on);
+    $("#yard-back").hidden = $("#yard-goal").hidden = !on;
+    camera.far = on ? 124 : 30;
+    renderer.shadowMap.enabled = on;
+    // The sun and set stand still. Refresh on each outing for its cargo.
+    renderer.shadowMap.autoUpdate = !on;
+    renderer.shadowMap.needsUpdate = on;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    $("#crouch").setAttribute("aria-pressed", String(on ? false : s.player.crouch));
+    dirty = true;
+  }
+  function leaveYard() {
+    if (!outside) return;
+    settleInput();
+    if (document.pointerLockElement) document.exitPointerLock();
+    resetFocus();
+    toast("");
+    showYard(false);
+    player = s.player;
+    eye = eyeTarget();
+    travel = bob = walked = 0;
+    orient();
+    backToReport();
+  }
+  $("#yard-back").onclick = leaveYard;
   function loop(now) {
     requestAnimationFrame(loop);
-    if (!enabled || document.hidden || !s || s.done) return;
+    if (!enabled || document.hidden || !s || (s.done && !outside)) return;
     const elapsed = Math.max(0, (now - last) / 1000);
     const dt = Math.min(elapsed, 0.12);
     last = now;
     const paused = dialog.open;
-    mixScene(player, dialog.open && dialog.classList.contains("paused"));
+    mixScene(player, dialog.open && dialog.classList.contains("paused"), outside);
     // The clock only runs while you're in the room, not while you read.
-    if (!paused) {
+    if (!paused && !outside) {
       since += elapsed;
       if (since > 1) {
         s.elapsed += Math.floor(since);
@@ -639,11 +771,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
         save();
       }
     }
-    if (!active()) return;
-    const anim = animate(s, dt);
+    // Let a lid finish moving under the document. Walking and the clock
+    // remain paused. Render the final rest frame before going idle.
+    const shadesMoving = !outside && lowerShades(s, reduce.matches ? 1 : dt);
+    const bagMoving = !outside && openBag(s, reduce.matches ? 1 : dt);
+    const anim = (!outside && animate(s, dt)) || shadesMoving || bagMoving;
+    if (!active() && !anim && !dirty) return;
     const walking = updateMovement() || lookInput.dragging();
     // What Space would climb, checked a few times a second.
-    if (now > climbCheck) {
+    if (!outside && now > climbCheck) {
       climbCheck = now + 150;
       const words = promptFor(target());
       if (words !== shownPrompt) {
@@ -654,7 +790,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // The ghost of lesson three shows in the flashlight's glancing beam.
     const facingBoard = -Math.cos(player.yaw) < -0.5 && Math.abs(player.pitch) < 0.7;
     const ghost = torchOn && player.z < 1.2 && facingBoard ? 0.85 : 0;
-    live.ghostLight(ghost);
+    if (!outside) live.ghostLight(ghost);
     const moving = walking || anim || !!player.mantle;
     if (!software && mode === "smooth" && budget > floorBudget && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6) {
       slow = 0;
@@ -662,6 +798,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       scale(small, true);
     }
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
+    if (paused || moving || dirty) {
+      if (!refocus) resetFocus();
+    } else if (refocus && now > previewUntil && !player.ladder) updateFocus();
     if (moving) {
       dirty = true;
       previewUntil = performance.now() + 138;
@@ -674,15 +813,24 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     // The snow keeps falling, so redraw a few times a second even at rest.
     const idle = now - lastSubmit > (low ? 500 : 66);
-    if (!dirty && !small && !idle) return;
+    if (!dirty && !small && (!idle || (outside && reduce.matches))) return;
     if (small && !dirty && now < previewUntil) return;
     scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();
-    uniforms.lamp.value = pose.lamp;
-    uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
-    live.update(s, pose, reduce.matches ? 0 : now * 0.001, minutes());
-    flag.update(s);
-    renderer.render(scene, camera);
+    if (outside) {
+      yard.draw(renderer, camera, now * 0.001, reduce.matches);
+    } else {
+      uniforms.lamp.value = pose.lamp;
+      uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
+      const minute = minutes();
+      uniforms.morning.value = T.MathUtils.smoothstep(minute, 735, 840);
+      uniforms.headlights.value = !reduce.matches && minute >= 825 && minute < 828 ? (minute-825)/3 : 0;
+      live.update(s, pose, reduce.matches ? 0 : now * 0.001, minute);
+      flag.update(s);
+      viewer(s);
+      weather(s);
+      renderer.render(scene, camera);
+    }
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
     lastSubmit = now;
@@ -713,11 +861,18 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   // For tests and screenshots: stand somewhere and look.
   function teleport(x, z, feet = 0, yaw = 0, pitch = 0) {
     Object.assign(player, { x, z, feet, yaw, pitch, ladder: null, mantle: null });
-    W.settle(player, 0);
+    if (outside) walkYard(player, 0, 0);
+    else W.settle(player, 0);
     eye = eyeTarget();
     dirty = true;
   }
   return {
+    stepOutside,
+    ringBell,
+    keysView: keyboardView(scene.environment),
+    rigView: rigView(scene.environment),
+    globeView: globeView(scene.environment),
+    inspectCup: inspection(live.trophy, scene.environment),
     apply,
     settle: settleInput,
     mark,

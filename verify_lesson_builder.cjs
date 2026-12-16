@@ -28,7 +28,7 @@ const csv = [
 ].join("\n");
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   const context = await browser.newContext({ acceptDownloads: true });
   const p = await context.newPage();
   const errors = [];
@@ -78,12 +78,28 @@ const csv = [
   console.log("Builder OK (" + (size / 1048576).toFixed(1) + " MB)");
 
   // Play the file from disk with every network request refused.
-  const off = await context.newPage();
   const offErrors = [];
-  off.on("pageerror", (e) => offErrors.push(String(e)));
-  off.on("console", (m) => m.type() === "error" && offErrors.push(m.text()));
-  await off.route("**/*", (r) => (/^(file|data|blob):/.test(r.request().url()) ? r.continue() : r.abort()));
-  await off.goto("file://" + file);
+  async function offlinePage() {
+    const page = await context.newPage();
+    page.on("pageerror", (e) => offErrors.push(String(e)));
+    page.on("console", (m) => m.type() === "error" && offErrors.push(m.text()));
+    await page.route("**/*", (r) => (/^(file|data|blob):/.test(r.request().url()) ? r.continue() : r.abort()));
+    return page;
+  }
+  let off = await offlinePage();
+  try {
+    await off.goto("file://" + file);
+  } catch (error) {
+    // Managed Chrome can disable file: navigation. Supply the exact
+    // downloaded bytes as the only document and refuse every dependency.
+    if (!String(error).includes("ERR_BLOCKED_BY_ADMINISTRATOR")) throw error;
+    console.log("file: disabled in this browser, testing intercepted HTML with network blocked");
+    await off.close();
+    off = await offlinePage();
+    const url = root + "offline-check.html";
+    await off.route(url, route => route.fulfill({ path: file, contentType: "text/html; charset=utf-8" }));
+    await off.goto(url);
+  }
   await off.locator("#enter:enabled").waitFor({ timeout: 180000 });
   assert.match(await off.locator(".lesson-note").textContent(), /Science review/);
   await off.click("#enter");
@@ -100,6 +116,11 @@ const csv = [
   await off.click('.lesson-card .slate button[data-figure="' + right + '"]');
   await off.waitForFunction(() => window.lesson.state().globeOpen, null, { timeout: 5000 });
   assert.match(await off.locator("#title").textContent(), /Click/);
+  await off.evaluate(() => window.lesson.interact("viewer"));
+  await off.waitForFunction(() => {
+    const images = [...document.querySelectorAll(".mounts img")];
+    return images.length === 4 && images.every(img => img.src.startsWith("data:") && img.naturalWidth > 0);
+  });
   assert.deepEqual(offErrors, [], "no errors offline");
   console.log("Offline file OK: the card opened the globe with no network");
   await browser.close();

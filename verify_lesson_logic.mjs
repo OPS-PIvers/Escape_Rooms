@@ -3,7 +3,7 @@
 //
 //   node verify_lesson_logic.mjs
 import assert from "node:assert";
-import { makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICK } from "./assets/js/lesson/case.js";
+import { turnRings, makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICK } from "./assets/js/lesson/case.js";
 import { slips, endingOf } from "./assets/js/lesson/story.js";
 import * as W from "./assets/js/lesson/walk.js";
 
@@ -74,6 +74,12 @@ assert.strictEqual(roman(1949), "MCMXLIX");
 // Endings: the first that fits.
 const night = (more) => ({ ...newGame(1), bricksOut: true, ...more });
 assert.strictEqual(endingOf(newGame(1)), "dawn");
+const mail = { ...newGame(13), seen: ["carbon"], proved: true, delivery: "carbon" };
+assert.equal(endingOf(mail), "carbon");
+assert.equal(endingOf({ ...mail, proved: false }), "dawn");
+assert.equal(endingOf({ ...mail, seen: [] }), "dawn");
+assert.equal(endingOf({ ...mail, quiz: {} }), "dawn");
+assert.equal(endingOf({ ...mail, quiz: {}, bricksOut: true, capsuleDown: true, capsuleOpen: true }), "carbon");
 assert.strictEqual(endingOf(night({ items: ["scorecard", "photo"], trophyLeft: true })), "friends");
 assert.strictEqual(endingOf(night({ items: ["photo"], trophyLeft: true, burned: true })), "ashes");
 assert.strictEqual(endingOf(night({ sealed: true })), "sealed");
@@ -213,3 +219,65 @@ for (let i = 0; i < 120; i++) {
 assert.strictEqual(W.posture(chimney), "crawl");
 assert.ok(Math.abs(chimney.z - (-2.7 + 0.19)) < 0.02, "crawled up to the chimney");
 console.log("movement: walk, bookcase, crawl, climb, ladders, boiler room and attic all pass");
+
+// The club log must be reachable through the ordinary keepsake path,
+// never hidden under Ruth's postcard or the lemon sheet.
+const { plateCase, canSign, correctionText } = await import("./assets/js/lesson/plates.js");
+const routes = new Set();
+for (let seed = 0; seed < 3000; seed++) {
+  const c = makeCase(seed);
+  const f = plateCase(c);
+  assert.deepEqual(f, plateCase(makeCase(seed)));
+  assert(!["postcard", "lemon"].includes(c.contents[f.desk]));
+  assert.notEqual(c.seats[f.desk], 1);
+  assert.match(f.marks, /^[A-D][1-4]1[0-3]$/);
+  assert.deepEqual(f.order.slice().sort(), [0, 1, 2, 3]);
+  assert.notDeepEqual(f.order, [0, 1, 2, 3]);
+  routes.add(f.witness.key);
+  const solved = night({ capsuleOpen: true, proved: true, seen: ["diary", "record"], items: ["scorecard"] });
+  for (const delivery of ["press", "private", "signed"]) {
+    const s = { ...solved, delivery };
+    assert.equal(endingOf(s), delivery);
+    assert(correctionText(delivery, s, c).includes(f.name));
+    assert.equal(endingOf({ ...s, proved: false }), "truth");
+    assert.equal(endingOf({ ...s, capsuleOpen: false }), "truth");
+  }
+  assert(!canSign({ ...solved, burned: true }));
+  assert(!canSign({ ...solved, sealed: true }));
+  assert(!canSign({ ...solved, seen: ["diary"] }));
+}
+assert.equal(routes.size, 3);
+console.log("Camera club: 3000 reproducible sets, all three witnesses and corrections");
+
+const { loan } = await import("./assets/js/lesson/ledger.js");
+for (let seed = 0; seed < 3000; seed++) {
+  const { cards, code } = loan({seed});
+  const [word, digits] = code.split(" ");
+  assert.equal(new Set(cards.map(c=>c.label)).size,4);
+  assert.deepEqual(cards.filter(c=>c.match).map(c=>c.label), [word+" · "+roman(Number(digits))+" · 1947"]);
+}
+const returned = { capsuleOpen:true, trophyLeft:true, seen:["voucher"], delivery:"library" };
+assert.equal(endingOf(night(returned)), "library");
+assert.equal(endingOf(night({...returned,seen:[]})), "dark");
+assert.equal(endingOf(night({...returned,trophyLeft:false})), "dark");
+console.log("Property ledger: one matching ticket per case, last return required");
+
+// Each crop lies in the five-by-five movement range, away from the
+// initial registration, and the same case always gives the same cut.
+const { cropOrigin } = await import("./assets/js/lesson/registerPrint.js");
+const origins = new Set();
+for (let seed=0;seed<200;seed++){
+  const {crop} = plateCase(makeCase(seed));
+  assert(crop.every(k=>Number.isInteger(k) && Math.abs(k)<=2));
+  assert.notEqual(cropOrigin(crop),cropOrigin([0,0]));
+  origins.add(cropOrigin(crop));
+}
+assert.equal(origins.size,6);
+
+// Both directions through the date line have to reach the same detent.
+assert.deepStrictEqual(turnRings(88, 190),[80,-170]);
+assert.deepStrictEqual(turnRings(-92,-180),[-80,180]);
+assert.deepStrictEqual(turnRings(-1,0),[0,0]);
+for (const [, , lat, lon] of places) {
+  for (const turns of [-2,-1,0,1,2]) assert.deepStrictEqual(turnRings(lat, lon + 360 * turns), [lat, lon]);
+}

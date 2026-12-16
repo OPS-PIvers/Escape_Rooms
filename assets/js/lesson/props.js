@@ -1,9 +1,13 @@
+import { cloakroom } from "./cloakroom.js";
+import { littleKey, travelTrunk } from "./trunk.js";
+import { prize, tin, markTin } from "./relics.js";
+import { loan } from "./ledger.js";
 // Live props for the Last Lesson: everything that changes from game to game
 // or moves on its own. The baked set comes from art/last_lesson; these sit
 // on top of it in plain Three.js.
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, standard } from "../kit/craft.js";
-import { keepsakes, roman } from "./case.js";
+import { keepsakes, roman, DROP } from "./case.js";
 import { keepsake, exerciseBook } from "./keepsakes.js";
 import { asset } from "../archiveModel.js";
 
@@ -172,7 +176,23 @@ export function makeBook(entry, index, author) {
   return book;
 }
 
-export function props(scene, parts, pivots, c0) {
+// Replaying a night rebuilds the labelled books, papers and keepsakes.
+// Release their geometry and private textures, retaining shared page edges.
+function discard(root) {
+  root.removeFromParent();
+  const materials = new Set();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    for (const m of [o.material].flat()) if (m !== pageEdges) materials.add(m);
+  });
+  for (const m of materials) {
+    m.map?.dispose();
+    m.dispose();
+  }
+}
+
+export function props(scene, parts, pivots, c0, lighting) {
   const group = new T.Group();
   scene.add(group);
   const named = (mesh, name) => ((mesh.name = name), mesh);
@@ -209,34 +229,16 @@ export function props(scene, parts, pivots, c0) {
   pivots.clock.attach(hourHand);
   pivots.clock.attach(minuteHand);
   // A photograph in the hollow behind the clock.
-  const photo = named(
-    new T.Mesh(
-      new T.PlaneGeometry(0.16, 0.11),
-      new T.MeshStandardMaterial({
-        map: canvasMap(160, 110, (ctx, w, h) => {
-          ctx.fillStyle = "#f2ead6";
-          ctx.fillRect(0, 0, w, h);
-          const g = ctx.createLinearGradient(0, 0, 0, h);
-          g.addColorStop(0, "#9a9384");
-          g.addColorStop(1, "#4c463c");
-          ctx.fillStyle = g;
-          ctx.fillRect(8, 8, w - 16, h - 22);
-          ctx.fillStyle = "#2b2620";
-          for (const x of [58, 98]) {
-            ctx.beginPath();
-            ctx.arc(x, 40, 9, 0, 7);
-            ctx.fill();
-            ctx.fillRect(x - 11, 50, 22, 32);
-          }
-          ctx.fillStyle = "#3a5ea8";
-          ctx.fillRect(52, 58, 6, 10);
-          ctx.fillRect(98, 58, 6, 10);
-        }),
-        roughness: 0.6,
-      }),
-    ),
-    "photo-secret",
-  );
+  const portrait = new T.TextureLoader().load(asset("assets/lesson/friends.webp"));
+  portrait.colorSpace = T.SRGBColorSpace;
+  portrait.anisotropy = 4;
+  const photo = named(new T.Mesh(
+    new T.PlaneGeometry(.16, .112), standard(0xeee6d2, 0, .73)
+  ), "photo-secret");
+  const print = named(new T.Mesh(new T.PlaneGeometry(.148, .0987),
+    new T.MeshBasicMaterial({map:portrait,color:0xc9b396})), "photo-secret");
+  print.position.set(0,.002,.0008);
+  photo.add(print);
   photo.position.set(0, 3.08, -3.58);
   group.add(photo);
   const hole = new T.Mesh(new T.PlaneGeometry(0.3, 0.26), standard("#2a241c", 0, 1));
@@ -256,12 +258,13 @@ export function props(scene, parts, pivots, c0) {
   // banked against the glass itself, about halfway up each window.
   const yard = picture("yard.webp");
   yard.wrapS = T.MirroredRepeatWrapping;
+  const sunrise = picture("morning.webp");
   [-2.3, 0, 2.3].forEach((z, i) => {
     const glass = new T.ShaderMaterial({
-      uniforms: { yard: { value: yard }, seed: { value: i * 1.7 + 0.4 } },
+      uniforms: { morning: lighting.morning, probe: lighting.roomReflection, yard: { value: yard }, sunrise: { value: sunrise }, seed: { value: i * 1.7 + 0.4 } },
       vertexShader: `varying vec3 wpos; varying vec2 vUv;
         void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); wpos=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `uniform sampler2D yard; uniform float seed; varying vec3 wpos; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D yard, sunrise; uniform float seed, morning; uniform samplerCube probe; varying vec3 wpos; varying vec2 vUv;
         float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y); }
@@ -272,10 +275,18 @@ export function props(scene, parts, pivots, c0) {
           vec3 p=cameraPosition+d*((12.2-cameraPosition.x)/max(d.x,.05));
           vec2 uv=vec2(.5+p.z/22.,clamp(.42+(p.y-1.6)/9.4,.002,.998));
           vec3 c=texture2D(yard,uv).rgb;
+          // A single sunrise across all three panes. Keep the near trees
+          // and the rail fence in front of the far field as the sky turns.
+          if(morning>0.){
+            vec2 skyUV=clamp(vec2(.422+atan(d.z,d.x)*.272,.46+d.y*1.46),.002,.998);
+            vec3 dawn=texture2D(sunrise,skyUV).rgb;
+            float sky=smoothstep(.336,.69,uv.y)*smoothstep(.021,.094,c.b);
+            c=mix(c,dawn,sky*morning);
+          }
           // The drift: a wavy top edge, packed layers, blue in its depth.
           float x=vUv.x;
           float top=.4+.045*sin(x*5.+seed*3.1)+.02*sin(x*13.+seed*7.)+.03*noise(vec2(x*9.,seed))+.008*noise(vec2(x*60.,seed));
-          float under=smoothstep(top+.006,top-.012,vUv.y);
+          float under=1.-smoothstep(top-.012,top+.006,vUv.y);
           float n=noise(vUv*vec2(70.,110.))*.6+noise(vUv*vec2(17.,23.))*.4;
           float bands=sin((vUv.y+.02*sin(x*9.+seed))*140.)*.5+.5;
           vec3 snow=mix(vec3(.07,.09,.15),vec3(.2,.24,.34),smoothstep(top-.35,top,vUv.y));
@@ -291,6 +302,17 @@ export function props(scene, parts, pivots, c0) {
           vec2 q=abs(vUv-.5)*2.;
           float frost=smoothstep(.72,1.,max(q.x*.9,q.y)+.25*noise(vUv*38.))*(1.-under*.6);
           c=mix(c,vec3(.26,.3,.38),frost*.35);
+          // Reflected room and fine ice along the actual sash edges.
+          vec2 panel=abs(wpos.zy-vec2(floor(wpos.z/2.3+.5)*2.3,1.975));
+          float rim=max(panel.x/.6,panel.y/1.025);
+          float crystals=noise(wpos.zy*92.)*.26+noise(wpos.zy*27.)*.28+noise(wpos.zy*8.)*.46;
+          float lace=smoothstep(.88,1.09,rim+crystals*.31);
+          vec3 back=reflect(d,vec3(-1.,0.,0.));
+          vec3 reflection=textureCube(probe,back*vec3(-1.,1.,1.)).rgb;
+          float fresnel=.115+.49*pow(1.-max(.0,d.x),3.);
+          c=c*vec3(.85,.92,1.05)+reflection*fresnel;
+          c=mix(c,vec3(.42,.54,.68),lace*(.18+.48*crystals));
+          c+=morning*(c*vec3(.54,.33,.21)+vec3(.27,.15,.086)*(.37+.63*smoothstep(.28,.8,vUv.y)));
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }`,
@@ -334,7 +356,7 @@ export function props(scene, parts, pivots, c0) {
         p.y=1.85+fall*1.4;
         p.z+=sin(time*.8+p.y*3.+p.z*11.)*.05+time*.02;
         p.z=mod(p.z+3.,6.)-3.;
-        p.x+=fract(p.z*13.1)*.25;
+        p.x+=fract(position.z*13.1)*.012;
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
         gl_PointSize=clamp(9./-mv.z,1.,5.);
@@ -354,7 +376,7 @@ export function props(scene, parts, pivots, c0) {
   }
   function fillDesks(c) {
     for (const d of deskThings) {
-      if (d.mesh) group.remove(d.mesh);
+      if (d.mesh) discard(d.mesh);
       // On the floor of the book box (0.636 m), which is centred 4 cm
       // north of the lid: an exercise book, and the keepsake beside it.
       const id = c.contents[d.k];
@@ -380,7 +402,8 @@ export function props(scene, parts, pivots, c0) {
   pivots.bookcase.add(shelfGroup);
   const gapSlots = [];
   function fillLibrary(c) {
-    for (const m of [...cartBooks.values(), ...shelfBooks.values()]) m.parent?.remove(m);
+    for (const m of [...cartBooks.values(), ...shelfBooks.values(), ...placed.values()]) discard(m);
+    placed.clear();
     cartBooks.clear();
     shelfBooks.clear();
     gapSlots.length = 0;
@@ -425,7 +448,7 @@ export function props(scene, parts, pivots, c0) {
   // Books from the cart that the player has shelved, in their gap.
   const placed = new Map();
   function placeBooks(c, shelved) {
-    for (const [i, m] of placed) if (!shelved.includes(i)) (m.parent?.remove(m), placed.delete(i));
+    for (const [i, m] of placed) if (!shelved.includes(i)) (discard(m), placed.delete(i));
     shelved.forEach((i, gap) => {
       if (i === null || i === undefined || placed.has(i)) return;
       const book = makeBook(c.library[i], i);
@@ -437,18 +460,13 @@ export function props(scene, parts, pivots, c0) {
   }
 
   // --- Small things that turn up --------------------------------------
-  const brass = standard("#b8924a", 0.85, 0.32);
-  const key = named(new T.Mesh(new T.BoxGeometry(0.06, 0.008, 0.018), brass), "key");
-  key.position.set(-6.76, 0.012, -3.24);
+  const key = littleKey();
   const card = named(new T.Mesh(new T.BoxGeometry(0.1, 0.004, 0.07), standard("#efe4c4", 0, 0.9)), "globe-card");
   card.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), pivots.globeAxis);
   card.position.copy(pivots.globeCentre).addScaledVector(pivots.globeAxis, 0.0);
-  const diary = named(new T.Mesh(new T.BoxGeometry(0.15, 0.03, 0.2), standard("#5a2430", 0, 0.7)), "diary");
-  diary.position.set(-6.55, 1.95, -3.2);
-  const torch = named(new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.16, 12), standard("#2c2c2c", 0.7, 0.35)), "coat");
-  torch.position.set(1.52, 1.12, 3.32);
-  torch.rotation.x = 0.3;
-  group.add(key, card, diary, torch);
+  const { diary, body: trunk } = travelTrunk(scene, parts, pivots);
+  const torch = cloakroom(scene, parts);
+  group.add(key, card);
 
   // --- Part Two: records labels, brick letters, capsule, trophy --------
   // Record boxes on the cellar shelving (cellar.py BOX_Z, BOX_Y): labels on
@@ -469,29 +487,16 @@ export function props(scene, parts, pivots, c0) {
   const brickGroup = new T.Group();
   group.add(brickGroup);
   // The capsule: a green tin box.
-  const capsuleSides = standard("#2f4a36", 0.45, 0.5);
-  const capsuleFront = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.4 });
-  const capsule = named(new T.Mesh(new T.BoxGeometry(0.3, 0.24, 0.4), [capsuleSides, capsuleSides, capsuleSides, capsuleSides, capsuleFront, capsuleSides]), "capsule");
-  const rope = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 6), standard("#a48a5c", 0, 0.9));
-  rope.raycast = () => {};
+  const { capsule, capsuleFront, lid, envelope } = tin();
+  const cord = standard("#a48a5c", 0, 0.9);
+  const strands = Array.from({length:4}, () => {
+    const line = new T.Mesh(new T.CylinderGeometry(.005, .005, 1, 8),cord);
+    line.raycast = () => {};
+    return line;
+  });
   // The trophy: a small silver cup on a black base.
-  const cup = new T.LatheGeometry(
-    [
-      [0, 0],
-      [0.035, 0],
-      [0.035, 0.018],
-      [0.012, 0.03],
-      [0.008, 0.07],
-      [0.03, 0.09],
-      [0.042, 0.15],
-      [0.036, 0.152],
-      [0.026, 0.095],
-      [0, 0.09],
-    ].map(([x, y]) => new T.Vector2(x, y)),
-    24,
-  );
-  const trophy = named(new T.Mesh(cup, standard("#d8d8d2", 0.95, 0.22)), "trophy");
-  group.add(capsule, rope, trophy);
+  const trophy = prize();
+  group.add(capsule, ...strands, trophy);
   function fillPartTwo(c) {
     c.boxes.forEach((year, i) => {
       const m = labels[i].material;
@@ -509,8 +514,8 @@ export function props(scene, parts, pivots, c0) {
       });
       m.needsUpdate = true;
     });
-    for (const m of [...brickGroup.children]) (m.parent.remove(m), m.material.map?.dispose());
-    for (const m of [...(parts["bricks-loose"].userData.letters || [])]) m.parent?.remove(m);
+    for (const m of [...brickGroup.children]) discard(m);
+    for (const m of parts["bricks-loose"].userData.letters || []) discard(m);
     parts["bricks-loose"].userData.letters = [];
     for (const b of c.bricks) {
       const [j, x] = b.slot;
@@ -543,28 +548,17 @@ export function props(scene, parts, pivots, c0) {
         parts["bricks-loose"].userData.letters.push(mark);
       } else brickGroup.add(mark);
     }
-    capsuleFront.map?.dispose();
-    capsuleFront.map = canvasMap(150, 120, (ctx, w, h) => {
-      ctx.fillStyle = "#2f4a36";
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(236,226,196,0.92)";
-      ctx.textAlign = "center";
-      ctx.font = "bold 17px 'Courier New', monospace";
-      ctx.fillText("CLASS OF 1947", w / 2, 40);
-      ctx.font = "bold 12px 'Courier New', monospace";
-      ctx.fillText("OPEN JUNE 1957", w / 2, 62);
-      ctx.fillText("WT. " + c.load[0] + " LB", w / 2, 92);
-    });
-    capsuleFront.needsUpdate = true;
+    markTin(capsuleFront, c);
     const k = c.deskOf(1);
     const lid = deskThings.find((d) => d.k === k).centre;
-    trophy.position.set(lid.x + 0.15, 0.73, lid.z - 0.16);
+    trophy.userData.stamp(loan(c).code);
+    trophy.position.set(lid.x + .09, .74, lid.z + .04);
   }
 
   function update(s, pose, t, minutes) {
     snowMat.uniforms.time.value = t;
     // Hands: minutes since noon decide both.
-    const m = minutes % 720;
+    const m = (minutes + 5 * 60) % 720;
     hourHand.rotation.z = -(m / 720) * Math.PI * 2;
     minuteHand.rotation.z = -((m % 60) / 60) * Math.PI * 2;
     for (const d of deskThings) {
@@ -576,27 +570,37 @@ export function props(scene, parts, pivots, c0) {
     for (const [i, m2] of cartBooks) m2.visible = !s.shelved.includes(i);
     key.visible = pose.board > 0.3 && !s.items.includes("key");
     card.visible = pose.globe > 0.3 && !s.items.includes("card");
-    diary.visible = pose.trunk > 0.3 && !s.items.includes("diary");
+    trunk.visible = pose.bookcase > 0 || s.player?.x < -4;
+    diary.visible = !s.items.includes("diary");
     torch.visible = !s.items.includes("torch");
     photo.visible = !s.items.includes("photo");
-    trophy.visible = !!s.trophyLeft;
-    if (s.capsuleDown) {
-      capsule.position.set(3.52, 0.12, 1.0);
-      capsule.rotation.y = 0.35;
-      const top = new T.Vector3(3.025, 4.97, 0.9),
-        bottom = new T.Vector3(3.52, 0.24, 1.0);
-      rope.position.copy(top).add(bottom).multiplyScalar(0.5);
-      rope.scale.y = top.distanceTo(bottom);
-      rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), top.sub(bottom).normalize());
+    trophy.visible = !!s.trophyLeft && pose.lids[c0().deskOf(1)] < .02;
+    lid.rotation.x = -1.87 * pose.capsule;
+    envelope.visible = s.sealed;
+    const hoisted = !!(s.capsuleDown || s.rig);
+    if (hoisted) {
+      const fraction = s.capsuleDown ? 1 : s.rig.drop / DROP;
+      capsule.position.set(3.22, .12 + (1-fraction)*3.66, .69);
+      capsule.rotation.y = -2.9;
     } else {
       capsule.position.set(-3.655, 4.15, -2.93);
       capsule.rotation.y = 0;
     }
-    rope.visible = !!s.capsuleDown;
+    const n = s.rig?.n || 1;
+    strands.forEach((rope, i) => {
+      rope.visible = hoisted && i<n && !s.capsuleOpen;
+      if (!rope.visible) return;
+      const dx=(i-(n-1)*.5);
+      const top = new T.Vector3(3.025 + dx*.064, 4.97, .9);
+      const bottom = capsule.position.clone().add(new T.Vector3(dx*.021, .148, 0));
+      rope.position.copy(top).add(bottom).multiplyScalar(.5);
+      rope.scale.y = top.distanceTo(bottom);
+      rope.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),top.sub(bottom).normalize());
+    });
     capsule.visible = !!(s.bricksOut || s.capsuleDown);
   }
   function ghostLight(on) {
     ghostMat.opacity = on;
   }
-  return { update, fillDesks, fillLibrary, placeBooks, fillPartTwo, ghostLight, board };
+  return { trophy, portrait, update, fillDesks, fillLibrary, placeBooks, fillPartTwo, ghostLight, board };
 }

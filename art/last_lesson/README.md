@@ -24,7 +24,7 @@ python3 art/last_lesson/paint.py
 /tmp/night-shift-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /tmp/nightlight.so --out assets/lesson/room.bin
 ```
 
-`paint.py` writes `materials.png` here, and `materials.webp`, `map.webp`, the views (`yard.webp` for the east windows, `oculus.webp`, `vent-east.webp`, `vent-west.webp`, `chute.webp`) and `class1947.webp` (the photograph's close-up) in `assets/lesson/`. The game draws each view on a flat pane just behind its window, in `assets/js/lesson/props.js`. The class photograph also goes into the atlas for the frame on the west wall. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes a few minutes at quality 24 and makes a file of about 4–5 MB.
+`paint.py` writes `materials.png` here, and `materials.webp`, `map.webp`, the views (`yard.webp` for the east windows, `oculus.webp`, `vent-east.webp`, `vent-west.webp`, `chute.webp`) and `class1947.webp` (the photograph's close-up) in `assets/lesson/`. The game projects the schoolyard through frosted glazing in `assets/js/lesson/props.js`. The three panes share a distant field and sunrise, so the sky stays continuous as you move. The class photograph also goes into the atlas for the frame on the west wall. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes a few minutes at quality 24 and makes a file of about 4–5 MB.
 
 Things that move in the game have their own named group (`item()`) and are animated in `assets/js/lesson/view.js`: desk lids, the bookcase, the globe's top, the map, the catalogue drawers, the teacher's drawer, the trunk lid, the floorboard, the clock, the trapdoor and padlock, the hatch and its ladder, and the loose bricks. Collision is kept by hand in `assets/js/lesson/walk.js`. If you move furniture, wall openings, a ladder, the loft, the trapdoor, the hatch or anything in the boiler room or attic, update the boxes there too, then run both checks:
 
@@ -36,7 +36,18 @@ node verify_lesson.cjs
 
 ## The cover
 
-`assets/lesson/cover.webp` is a game screenshot at 2304 × 1440 (a 1152 × 720 view at device scale 2), taken from the south-west corner: `lesson.room.teleport(-3.6, 3.2, 0, 0.62, -0.02)` with the interface hidden.
+`assets/lesson/cover.webp` is a game screenshot reduced to 2016 × 1261. Enter Room 4 at night, hide the HUD for the capture and use `lesson.room.teleport(-3.31, 3.21, 0, .715, -.08)`. The original capture used an 1180 × 738 viewport at device scale 2.
+
+## Live art
+
+The classroom uses the repository’s shared Three.js kit. New geometry, lighting and canvas artwork are built in `assets/js/lesson/`. Rebuilding the Blender scene leaves those files in place.
+
+- `light.js`, `schoolwork.js`, `atmosphere.js` and `shades.js` provide school-specific reflections, moving shade shadows, maple lids, writing surfaces, suspended chalk and a projection screen.
+- `relics.js`, `viewer.js`, `satchel.js`, `cloakroom.js`, `trunk.js`, `globe.js`, `keyboard.js` and `rig.js` provide the objects used by the investigations and their close-ups. The inspection views share one renderer.
+- `winter.js`, `windows.js`, `schoolhouse.js`, `sleigh.js` and `yard.js` build the snowy exterior when a player goes outside. The window reflection uses a capture of Room 4.
+- The additional image assets `proofs.webp`, `friends.webp`, `farewell.webp`, `maple.webp`, `morning.webp` and `spruce.webp` were generated for this mission and encoded as WebP. The photography strip and drawings are 2 × 2 sheets. Keep the frame order in sync across the viewer, notebook and projection.
+
+See [the classroom guide](../../CLASSROOM.md) for browser, assignment and offline checks.
 
 ## Map data
 

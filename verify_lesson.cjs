@@ -10,7 +10,7 @@ const { chromium } = require("playwright");
 const base = process.argv[2] || "http://127.0.0.1:8081/";
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -214,8 +214,19 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await page.click("text=Rig the block and tackle");
   const strands = [1, 2, 3, 4].find((n) => c.load[0] / n <= 15 && n * 12 <= c.load[1]);
   await page.click(".strands button >> nth=" + (strands === 1 ? 1 : 0));
+  await page.click(".test-rig");
   assert.ok(!(await state()).capsuleDown, "the wrong rigging doesn't lower it");
+  assert.match(await page.locator("#pulley-note").textContent(), /slips|runs out/);
   await page.click(".strands button >> nth=" + (strands - 1));
+  await page.click(".test-rig");
+  await page.locator("#line").focus();
+  await page.keyboard.press("ArrowRight");
+  assert.strictEqual((await state()).rig.drop, .25, "a little line out");
+  await page.click("text=Set the brake and leave");
+  await use("tackle");
+  assert.strictEqual(await page.locator("#line").inputValue(), "0.25", "brake held");
+  await page.click(".lower");
+  await page.waitForFunction(() => window.lesson.state().capsuleDown);
   assert.ok((await state()).capsuleDown, "the capsule comes down to the classroom");
   await close();
 

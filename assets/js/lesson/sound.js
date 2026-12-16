@@ -73,12 +73,19 @@ function suspend(muted) {
 document.addEventListener("visibilitychange", () => suspend(document.hidden));
 
 // Called every frame. `p` is the player; the clock hangs over the board.
-export function mixScene(p, freeze = false) {
+export function mixScene(p, freeze = false, outside = false) {
   if (!context) return;
   suspend(freeze || document.hidden);
   const t = context.currentTime;
   if (paused || t - lastMix < 0.12) return;
   lastMix = t;
+  if (outside) {
+    ramp(wind.gain.gain, .022, .7);
+    ramp(gust.gain.gain, .006, .7);
+    ramp(hiss.gain.gain, .0012);
+    ramp(roar.gain.gain, 0);
+    return;
+  }
   // The nook is further from the windows; the loft is right under the roof,
   // the attic more so. Below ground the wind is muffled and the fire roars.
   const nook = p.x < -4.2;
@@ -165,6 +172,21 @@ export function sound(kind, value) {
   if (!context) return;
   if (context.state === "suspended" && !paused) context.resume().catch(() => {});
   switch (kind) {
+    case "project":
+      burst(0, 620, .135, .16);
+      tone(.105, 975, .067, .075, .7);
+      burst(.12, 1200, .078, .09);
+      break;
+    case "shade":
+      burst(0, 560, .53, .11);
+      burst(.11, 2900, .61, .024);
+      tone(.44, 180, .12, .038, .65);
+      break;
+    case "snow":
+      burst(0, 540, .13, .18, "lowpass", .65);
+      burst(.024, 2200 + Math.random() * 550, .095, .042);
+      for (let i = 0; i < 4; i++) burst(.04 + i * .034, 4500 + Math.random() * 1800, .038, .027);
+      break;
     case "foot":
       // Maple boards; a hollow note on the loft and the platform.
       burst(0, value ? 260 : 360, 0.2, 0.11, "lowpass", 0.5);
@@ -246,6 +268,24 @@ export function sound(kind, value) {
         ])
           tone(r * 0.32, freq, length, level);
       break;
+    case "whistle": {
+      // A breath of air, a little scoop onto the pitch, then vibrato.
+      const at = context.currentTime, f = 440 * 2 ** ((value - 57) / 12);
+      const pipe = context.createOscillator(), amp = context.createGain();
+      pipe.frequency.setValueAtTime(f * .955, at);
+      pipe.frequency.linearRampToValueAtTime(f, at + .044);
+      for (let i = 1; i <= 14; i++)
+        pipe.frequency.linearRampToValueAtTime(f * (1 + .004 * Math.sin(i * .83)), at + .044 + i * .025);
+      amp.gain.setValueAtTime(0, at);
+      amp.gain.linearRampToValueAtTime(.092, at + .036);
+      amp.gain.linearRampToValueAtTime(.06, at + .304);
+      amp.gain.linearRampToValueAtTime(0, at + .39);
+      pipe.connect(amp).connect(effects);
+      pipe.start(at);
+      pipe.stop(at + .4);
+      burst(0, 2200, .16, .022);
+      break;
+    }
     case "piano":
       pianoNote(value);
       break;
@@ -289,9 +329,9 @@ export function sound(kind, value) {
       burst(1.15, 280, 0.18, 0.2, "lowpass");
       break;
     case "pulley":
-      // Rope creaking through the sheaves, then the box set down.
-      for (let i = 0; i < 14; i++) tone(i * 0.22, 380 + (i % 3) * 40, 0.16, 0.015, 1.3, "triangle");
-      burst(3.2, 150, 0.35, 0.35, "lowpass", 0.5);
+      // Sound follows the rope, including a stop at the brake.
+      tone(0, 360 + (Math.floor(value) % 3) * 36, .148, .024, 1.28, "triangle");
+      burst(.021, 890, .102, .053);
       break;
     case "fire":
       burst(0, 600, 1.4, 0.18, "lowpass", 2.5);

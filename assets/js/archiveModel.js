@@ -368,6 +368,7 @@ void main(){
   light+=vec3(1.,.932,.757)*(4.1*beam/(.39+d*d));
   if(kind>4.5&&kind<5.5)albedo*=vec3(.21,.21,.29);
   vec3 c=albedo*light;
+  /* roomSurface */
   bool outside=at.z>10.32;
   bool wet=outside&&at.y<.03&&at.y>-.064&&n.y>.87;
   if(wet)rough=.26;
@@ -626,7 +627,9 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   function surface(fragmentShader, side) {
     return new T.ShaderMaterial({
       vertexShader: surfaceVertex,
-      fragmentShader: fragmentShader.replace("/* roomLighting */", () => options.lighting ?? ""),
+      fragmentShader: fragmentShader
+        .replace("/* roomLighting */", () => options.lighting ?? "")
+        .replace("/* roomSurface */", () => options.surface ?? ""),
       uniforms,
       side,
       defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}) },
