@@ -18,6 +18,7 @@ from studio import (
     ball,
     bar,
     black,
+    brass,
     box,
     cyl,
     dark,
@@ -52,6 +53,7 @@ moon = material("Moonlit louvre", "8ea6cf", 0.6, emit=("8ea6cf", 0.6))
 rope = material("Hemp rope", "a48a5c", 0.9, speckle=60)
 star_card = material("Gilt card", "b08a3c", 0.5, 0.5, speckle=40)
 ticking = material("Dress form ticking", "c9bfa6", 0.85, speckle=50)
+leather = material("Trunk leather", "4a2c1a", 0.6, speckle=40)
 
 
 def roof_z(y):
@@ -236,7 +238,7 @@ def clutter():
         old_desk(-1.5, -0.98, pi + 0.15, z=0.742, upside_down=True)
         old_desk(1.5, 1.4, 0.3)
     # The cardboard Christmas star from every December play.
-    with item("star"), group((0.9, -1.05, FLOOR + 0.42), rot=(0.15, -0.25, pi / 2 - 0.35)):
+    with item("star"), group((0.9, -1.05, FLOOR + 0.025), rot=(pi / 2, 0, 0.5)):
         pts = []
         for k in range(10):
             r = 0.36 if k % 2 == 0 else 0.15
@@ -248,7 +250,6 @@ def clutter():
         for k in range(0, 10, 2):
             a = pts[k]
             box(a[0] / 2, 0, a[1] / 2, 0.05, 0.012, 0.36, star_card, 0.003, (0, -(k * tau / 10 + pi / 2) + pi / 2, 0))
-        box(0, 0.0, -0.2, 0.03, 0.03, 0.36, wood, 0.004)
     # A dress form from the Christmas play's costumes.
     with item("dress-form"), group((-2.6, 0.75, FLOOR)):
         for k in range(3):
@@ -264,12 +265,23 @@ def clutter():
             box(0.4 + 0.004 * k, 0.75, FLOOR + 0.019 + k * 0.014, 0.26, 0.18, 0.002, dark, 0.0, (0, 0, 0.05 * (k % 3)))
         for k in range(8):
             box(2.0, 1.05, FLOOR + 0.02 + k * 0.035, 0.24, 0.17, 0.033, paper if k % 3 else cream, 0.003, (0, 0, 0.1 * ((k * 5) % 3)))
-    with item("attic-trunk"):
-        box(-0.9, 1.25, FLOOR + 0.2, 0.75, 0.42, 0.4, black, 0.01)
-        for s in (-1, 1):
-            box(-0.9 + s * 0.25, 1.25, FLOOR + 0.2, 0.04, 0.43, 0.41, wood, 0.004)
+    with item("attic-trunk"), group((-0.9, 1.25, FLOOR)):
+        # A camel-back steamer trunk: canvas body, oak slats, a rounded
+        # lid, brass corner caps, leather end handles and a hasp.
+        box(0, 0, 0.16, 0.75, 0.42, 0.32, black, 0.01)
+        cyl(0, 0, 0.33, 0.21, 0.75, black, (0, pi / 2, 0), n=24)
+        box(0, 0, 0.325, 0.752, 0.43, 0.012, wood, 0.003)
+        for x in (-0.25, 0.0, 0.25):
+            box(x, 0, 0.16, 0.04, 0.43, 0.32, wood, 0.004)
+            box(x, 0, 0.47, 0.04, 0.2, 0.03, wood, 0.004)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                box(sx * 0.36, sy * 0.196, 0.04, 0.05, 0.05, 0.08, brass, 0.006)
+                box(sx * 0.36, sy * 0.196, 0.3, 0.05, 0.05, 0.06, brass, 0.006)
+            box(sx * 0.381, 0, 0.22, 0.012, 0.16, 0.035, leather, 0.004)
         with up_close():
-            box(-0.9, 1.035, FLOOR + 0.33, 0.08, 0.012, 0.06, gold, 0.003)
+            box(0, -0.218, 0.3, 0.07, 0.012, 0.09, gold, 0.003)
+            cyl(0, -0.226, 0.27, 0.014, 0.01, gold, (pi / 2, 0, 0), n=12)
     # Initials cut into the collar tie nearest the chimney end.
     with item("initials"), up_close():
         x = -HALF_X + 0.1 + 1.2 + 0.06
