@@ -1,3 +1,5 @@
+import { schoolwork } from "./schoolwork.js";
+import { schoolLight, schoolSurface } from "./light.js";
 import { slideViewer } from "./viewer.js";
 // The Last Lesson in 3D: drawing, looking, walking, climbing and crawling.
 // Adapted from Night Shift's archiveView.js: same software-GPU detection,
@@ -174,6 +176,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     set: "assets/lesson/room.bin",
     textures: { materials: "assets/lesson/materials.webp" },
     probe: "assets/lesson/env",
+    lighting: schoolLight,
+    surface: schoolSurface,
+    uniforms: { morning: { value: 0 }, headlights: { value: 0 } },
     onProgress: progress,
   });
   const { parts, uniforms } = model;
@@ -189,9 +194,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   beam.target.position.set(0, -0.05, -1);
   camera.add(beam, beam.target);
   let caseOf = () => null;
-  const live = props(scene, parts, pivots, () => caseOf());
+  const live = props(scene, parts, pivots, () => caseOf(), uniforms);
   const flag = flagProps(scene, camera);
   const viewer = slideViewer(scene);
+  schoolwork(scene, pivots);
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -286,10 +292,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     W.clampToWorld(player, pose);
     W.settle(player, 0);
     eye = eyeTarget();
-    torchOn = false;
-    uniforms.torch.value = 0;
-    beam.intensity = 0;
-    $("#torch").setAttribute("aria-pressed", "false");
+    torchOn = s.torch && s.items.includes("torch");
+    uniforms.torch.value = torchOn ? 1 : 0;
+    beam.intensity = torchOn ? 7 : 0;
+    $("#torch").setAttribute("aria-pressed", String(torchOn));
     $("#crouch").setAttribute("aria-pressed", String(player.crouch));
     hasTorch(s.items.includes("torch"));
     orient();
@@ -308,7 +314,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   function setTorch(on) {
     if (!s.items.includes("torch")) return;
-    torchOn = on;
+    s.torch = torchOn = on;
+    save();
     uniforms.torch.value = on ? 1 : 0;
     beam.intensity = on ? 7 : 0;
     $("#torch").setAttribute("aria-pressed", String(on));
@@ -682,7 +689,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     orient();
     uniforms.lamp.value = pose.lamp;
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
-    live.update(s, pose, reduce.matches ? 0 : now * 0.001, minutes());
+    const minute = minutes();
+    uniforms.morning.value = T.MathUtils.smoothstep(minute, 735, 840);
+    uniforms.headlights.value = !reduce.matches && minute >= 825 && minute < 828 ? (minute-825)/3 : 0;
+    live.update(s, pose, reduce.matches ? 0 : now * 0.001, minute);
     flag.update(s);
     viewer(s);
     renderer.render(scene, camera);

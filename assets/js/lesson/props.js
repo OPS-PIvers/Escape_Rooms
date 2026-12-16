@@ -172,7 +172,7 @@ export function makeBook(entry, index, author) {
   return book;
 }
 
-export function props(scene, parts, pivots, c0) {
+export function props(scene, parts, pivots, c0, lighting) {
   const group = new T.Group();
   scene.add(group);
   const named = (mesh, name) => ((mesh.name = name), mesh);
@@ -258,10 +258,10 @@ export function props(scene, parts, pivots, c0) {
   yard.wrapS = T.MirroredRepeatWrapping;
   [-2.3, 0, 2.3].forEach((z, i) => {
     const glass = new T.ShaderMaterial({
-      uniforms: { yard: { value: yard }, seed: { value: i * 1.7 + 0.4 } },
+      uniforms: { morning: lighting.morning, probe: lighting.roomReflection, yard: { value: yard }, seed: { value: i * 1.7 + 0.4 } },
       vertexShader: `varying vec3 wpos; varying vec2 vUv;
         void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); wpos=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `uniform sampler2D yard; uniform float seed; varying vec3 wpos; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D yard; uniform float seed, morning; uniform samplerCube probe; varying vec3 wpos; varying vec2 vUv;
         float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y); }
@@ -275,7 +275,7 @@ export function props(scene, parts, pivots, c0) {
           // The drift: a wavy top edge, packed layers, blue in its depth.
           float x=vUv.x;
           float top=.4+.045*sin(x*5.+seed*3.1)+.02*sin(x*13.+seed*7.)+.03*noise(vec2(x*9.,seed))+.008*noise(vec2(x*60.,seed));
-          float under=smoothstep(top+.006,top-.012,vUv.y);
+          float under=1.-smoothstep(top-.012,top+.006,vUv.y);
           float n=noise(vUv*vec2(70.,110.))*.6+noise(vUv*vec2(17.,23.))*.4;
           float bands=sin((vUv.y+.02*sin(x*9.+seed))*140.)*.5+.5;
           vec3 snow=mix(vec3(.07,.09,.15),vec3(.2,.24,.34),smoothstep(top-.35,top,vUv.y));
@@ -291,6 +291,17 @@ export function props(scene, parts, pivots, c0) {
           vec2 q=abs(vUv-.5)*2.;
           float frost=smoothstep(.72,1.,max(q.x*.9,q.y)+.25*noise(vUv*38.))*(1.-under*.6);
           c=mix(c,vec3(.26,.3,.38),frost*.35);
+          // Reflected room and fine ice along the actual sash edges.
+          vec2 panel=abs(wpos.zy-vec2(floor(wpos.z/2.3+.5)*2.3,1.975));
+          float rim=max(panel.x/.6,panel.y/1.025);
+          float crystals=noise(wpos.zy*92.)*.26+noise(wpos.zy*27.)*.28+noise(wpos.zy*8.)*.46;
+          float lace=smoothstep(.88,1.09,rim+crystals*.31);
+          vec3 back=reflect(d,vec3(-1.,0.,0.));
+          vec3 reflection=textureCube(probe,back*vec3(-1.,1.,1.)).rgb;
+          float fresnel=.115+.49*pow(1.-max(.0,d.x),3.);
+          c=c*vec3(.85,.92,1.05)+reflection*fresnel;
+          c=mix(c,vec3(.42,.54,.68),lace*(.18+.48*crystals));
+          c+=morning*(c*vec3(.98,.54,.27)+vec3(.39,.22,.13)*(.37+.63*smoothstep(.28,.8,vUv.y)));
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }`,
@@ -334,7 +345,7 @@ export function props(scene, parts, pivots, c0) {
         p.y=1.85+fall*1.4;
         p.z+=sin(time*.8+p.y*3.+p.z*11.)*.05+time*.02;
         p.z=mod(p.z+3.,6.)-3.;
-        p.x+=fract(p.z*13.1)*.25;
+        p.x+=fract(position.z*13.1)*.012;
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
         gl_PointSize=clamp(9./-mv.z,1.,5.);
@@ -564,7 +575,7 @@ export function props(scene, parts, pivots, c0) {
   function update(s, pose, t, minutes) {
     snowMat.uniforms.time.value = t;
     // Hands: minutes since noon decide both.
-    const m = minutes % 720;
+    const m = (minutes + 5 * 60) % 720;
     hourHand.rotation.z = -(m / 720) * Math.PI * 2;
     minuteHand.rotation.z = -((m % 60) / 60) * Math.PI * 2;
     for (const d of deskThings) {
