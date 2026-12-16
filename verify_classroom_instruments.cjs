@@ -98,8 +98,44 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await p.click("#enter");
     assert.equal((await state()).projection, 4);
     assert.deepEqual((await state()).shades, [false, false, true]);
+    await p.setViewportSize({ width: 1080, height: 730 });
+    await p.evaluate(() => {
+      Object.assign(lesson.state(), { bricksOut: true, hatchOpen: true });
+    });
+    const [weight, length] = await p.evaluate(() => lesson.case().load);
+    const strands = Math.ceil(weight / 15);
+    await use("tackle");
+    for (let i = 1; i <= 4; i++) {
+      if (i === strands) continue;
+      await p
+        .locator(".strands button")
+        .nth(i - 1)
+        .click();
+      await choose("Test the rig");
+      assert.match(await p.locator("#pulley-note").textContent(), i * 12 > length ? /runs out/ : /rope slips/);
+      assert.equal((await state()).capsuleDown, false);
+    }
+    await shot("wrong-rig");
+    await p
+      .locator(".strands button")
+      .nth(strands - 1)
+      .click();
+    await choose("Test the rig");
+    await shot("rig");
+    await p.locator("#line").focus();
+    await p.keyboard.press("PageUp");
+    const partial = (await state()).rig.drop;
+    assert(partial > 0 && partial < 12);
+    await choose("Set the brake and leave");
+    await p.setViewportSize({ width: 375, height: 700 });
+    await use("tackle");
+    assert.equal(Number(await p.locator("#line").inputValue()), partial);
+    await shot("rig-touch");
+    await choose("Lower steadily");
+    assert.equal((await state()).capsuleDown, true);
+    assert.equal((await state()).rig.drop, 12);
     assert.deepEqual(errors, []);
-    console.log("Touch and keyboard globe, shared cup inspection, screen, extra frame and reload passed");
+    console.log("Touch and keyboard globe, shared cup inspection, screen, extra frame, reload and hoist passed");
   } finally {
     await browser.close();
   }

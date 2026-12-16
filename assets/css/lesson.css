@@ -1006,3 +1006,43 @@ details.yearbook { margin:16px 0; text-align:left; }
 }
 .geography .turn button:is(:hover,:focus-visible) { color:#241909; }
 .globe-turn canvas:focus-visible { outline-offset:-3px; border-radius:50%; }
+
+/* The tin, free end and chosen number of supporting strands stay visible
+   through testing, lowering, setting the brake and resuming. */
+.lesson .pulley { width:min(94vw,830px); }
+.hoist { display:grid; grid-template-columns:1fr 1.05fr; align-items:center; gap:18px; }
+.hoist.only-rings { display:block; }
+.hoist .model canvas { width:100%; display:block; filter:drop-shadow(2px 7px 9px #0007); }
+.loading-tag {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+  padding:10px 0; border-block:1px solid #e4ba7257;
+  font:600 18px/1.25 Georgia,serif; font-variant-numeric:tabular-nums;
+}
+.loading-tag small { display:block; text-transform:uppercase; margin:0 0 4px; color:var(--gold); }
+.hoist .strands button[aria-pressed="true"], .hoist .strands button[aria-pressed="true"]:disabled {
+  background:#eac582; color:#231b0f; opacity:1;
+}
+.hoist .strands button { padding:8px 0; margin:0; }
+.hoist .strands button span { font-size:10px; letter-spacing:.4px; }
+.hoist .instruction { margin:12px 0 14px; }
+#pulley-note { color:#f8deb2; margin:10px auto; font-size:16px; }
+#pulley-note:empty { display:none; }
+.hoist .feed { font:600 14px/1.4 system-ui,sans-serif; }
+.hoist .payout { font:16px Georgia,serif; margin:0 auto 10px; }
+.hoist input[type=range] { accent-color:#efcc92; width:94%; height:34px; margin:0 auto; cursor:ew-resize; }
+@media(max-width:660px) {
+  .lesson .pulley { padding:25px 15px 18px; }
+  .pulley h2 { margin-bottom:2px; }
+  .hoist { grid-template-columns:1fr; gap:4px; }
+  .hoist .model { width:min(62vw,29dvh); margin:auto; }
+  .hoist .instruction, #pulley-note { font-size:15px; margin:6px 0; }
+  .hoist .strands button { padding:5px 0; }
+  .loading-tag { padding:5px 0; }
+}
+@media(max-height:515px) and (min-width:661px) {
+  .lesson .pulley { padding:10px 22px; }
+  .pulley article>small,.pulley h2 { position:absolute;left:-9999px; }
+  .hoist .model { width:min(38vw,70dvh); margin:auto; }
+  .hoist .instruction, #pulley-note, .hoist .payout { font-size:14px; margin:3px 0; }
+  .loading-tag { padding:3px 0; }
+}

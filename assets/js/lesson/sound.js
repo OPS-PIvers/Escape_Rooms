@@ -311,9 +311,9 @@ export function sound(kind, value) {
       burst(1.15, 280, 0.18, 0.2, "lowpass");
       break;
     case "pulley":
-      // Rope creaking through the sheaves, then the box set down.
-      for (let i = 0; i < 14; i++) tone(i * 0.22, 380 + (i % 3) * 40, 0.16, 0.015, 1.3, "triangle");
-      burst(3.2, 150, 0.35, 0.35, "lowpass", 0.5);
+      // Sound follows the rope, including a stop at the brake.
+      tone(0, 360 + (Math.floor(value) % 3) * 36, .148, .024, 1.28, "triangle");
+      burst(.021, 890, .102, .053);
       break;
     case "fire":
       burst(0, 600, 1.4, 0.18, "lowpass", 2.5);

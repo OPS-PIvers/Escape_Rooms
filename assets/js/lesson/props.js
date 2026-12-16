@@ -5,7 +5,7 @@ import { loan } from "./ledger.js";
 // on top of it in plain Three.js.
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, standard } from "../kit/craft.js";
-import { keepsakes, roman } from "./case.js";
+import { keepsakes, roman, DROP } from "./case.js";
 import { keepsake, exerciseBook } from "./keepsakes.js";
 import { asset } from "../archiveModel.js";
 
@@ -482,11 +482,15 @@ export function props(scene, parts, pivots, c0, lighting) {
   group.add(brickGroup);
   // The capsule: a green tin box.
   const { capsule, capsuleFront, lid, envelope } = tin();
-  const rope = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 6), standard("#a48a5c", 0, 0.9));
-  rope.raycast = () => {};
+  const cord = standard("#a48a5c", 0, 0.9);
+  const strands = Array.from({length:4}, () => {
+    const line = new T.Mesh(new T.CylinderGeometry(.005, .005, 1, 8),cord);
+    line.raycast = () => {};
+    return line;
+  });
   // The trophy: a small silver cup on a black base.
   const trophy = prize();
-  group.add(capsule, rope, trophy);
+  group.add(capsule, ...strands, trophy);
   function fillPartTwo(c) {
     c.boxes.forEach((year, i) => {
       const m = labels[i].material;
@@ -566,19 +570,26 @@ export function props(scene, parts, pivots, c0, lighting) {
     trophy.visible = !!s.trophyLeft && pose.lids[c0().deskOf(1)] < .02;
     lid.rotation.x = -1.87 * pose.capsule;
     envelope.visible = s.sealed;
-    if (s.capsuleDown) {
-      capsule.position.set(3.22, 0.12, .69);
+    const hoisted = !!(s.capsuleDown || s.rig);
+    if (hoisted) {
+      const fraction = s.capsuleDown ? 1 : s.rig.drop / DROP;
+      capsule.position.set(3.22, .12 + (1-fraction)*3.66, .69);
       capsule.rotation.y = -2.9;
-      const top = new T.Vector3(3.025, 4.97, 0.9),
-        bottom = new T.Vector3(3.22, 0.267, .69);
-      rope.position.copy(top).add(bottom).multiplyScalar(0.5);
-      rope.scale.y = top.distanceTo(bottom);
-      rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), top.sub(bottom).normalize());
     } else {
       capsule.position.set(-3.655, 4.15, -2.93);
       capsule.rotation.y = 0;
     }
-    rope.visible = !!s.capsuleDown && !s.capsuleOpen;
+    const n = s.rig?.n || 1;
+    strands.forEach((rope, i) => {
+      rope.visible = hoisted && i<n && !s.capsuleOpen;
+      if (!rope.visible) return;
+      const dx=(i-(n-1)*.5);
+      const top = new T.Vector3(3.025 + dx*.064, 4.97, .9);
+      const bottom = capsule.position.clone().add(new T.Vector3(dx*.021, .148, 0));
+      rope.position.copy(top).add(bottom).multiplyScalar(.5);
+      rope.scale.y = top.distanceTo(bottom);
+      rope.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),top.sub(bottom).normalize());
+    });
     capsule.visible = !!(s.bricksOut || s.capsuleDown);
   }
   function ghostLight(on) {

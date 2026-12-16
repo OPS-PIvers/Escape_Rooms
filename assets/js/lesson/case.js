@@ -300,6 +300,7 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   hatchOpen: false,
   boxOpen: false,
   bricksOut: false,
+  rig: null,
   capsuleDown: false,
   capsuleOpen: false,
   frames: [],

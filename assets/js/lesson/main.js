@@ -1,3 +1,4 @@
+import { lower } from "./lowering.js";
 import { album, albumPage } from "./album.js";
 import { pictures, pictureDialog, afterword } from "./farewell.js";
 import { claim, loan } from "./ledger.js";
@@ -6,7 +7,7 @@ import { investigation } from "./darkroom.js";
 import { correctionText, plateEnding } from "./plates.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, strandsFor, DROP, HOLD } from "./case.js";
+import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman } from "./case.js";
 import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, catalogue, keepsake, looks, trail, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
 import { sound, toggleSound, startSound, NOTES } from "./sound.js";
@@ -931,6 +932,7 @@ function pullBrick() {
   action("Done", dismiss);
 }
 function capsule() {
+  if (!s.capsuleDown && s.rig) return pulley();
   if (!s.capsuleDown) {
     const [weight] = c.load;
     show(
@@ -987,49 +989,7 @@ function capsule() {
 }
 
 function pulley() {
-  const [weight, rope] = c.load;
-  show(
-    "The block and tackle",
-    "<p>The capsule weighs <b>" +
-      weight +
-      " lb</b>. The coil of rope is tagged <b>" +
-      rope +
-      " ft</b>. From the hatch to the classroom floor is <b>" +
-      DROP +
-      " ft</b>, and up here on your knees you can hold about <b>" +
-      HOLD +
-      " lb</b> steady.</p><p>Mr Olsen’s card said it: with more strands of rope between the pulleys, each strand takes less of the weight, but you need that much more rope. How many strands will you rig?</p>" +
-      '<div class="strands" role="group" aria-label="Strands of rope"></div><p id="pulley-note" class="aside" aria-live="polite"></p>',
-    "puzzle pulley",
-    "The attic",
-  );
-  const row = article.querySelector(".strands");
-  for (const n of [1, 2, 3, 4]) {
-    const b = document.createElement("button");
-    b.innerHTML = "<b>" + n + "</b><span>" + (n === 1 ? "strand" : "strands") + "</span>";
-    b.onclick = () => {
-      const note = $("#pulley-note");
-      if (strandsFor(c.load).includes(n)) {
-        s.capsuleDown = true;
-        sound("pulley");
-        save();
-        show(
-          "Hand over hand",
-          "<p>You thread the rope through the blocks, hook the capsule on and ease it over the edge of the hatch. Hand over hand it sinks into the warm classroom, until it settles on the floorboards with a soft knock.</p>",
-          "paper look",
-          "The attic",
-        );
-        return action("Done", dismiss);
-      }
-      sound("locked");
-      note.textContent =
-        weight / n > HOLD
-          ? "With " + n + (n === 1 ? " strand" : " strands") + " you’d be holding " + Math.round(weight / n) + " lb. The rope starts to slip through your hands and you haul it back."
-          : "With " + n + " strands you need " + n * DROP + " ft of rope, and you only have " + rope + " ft. The capsule would hang in mid-air.";
-    };
-    row.append(b);
-  }
-  action("Leave it", dismiss);
+  lower(s, c, { article, show, save, sound, inspect: room.rigView, dismiss, action });
 }
 
 // ---- Interactions --------------------------------------------------------

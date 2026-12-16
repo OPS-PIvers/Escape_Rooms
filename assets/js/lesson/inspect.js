@@ -8,6 +8,7 @@ export function detailStage(host, width, height) {
   renderer.setSize(width, height, false);
   const canvas = renderer.domElement;
   canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onlostpointercapture = canvas.onkeydown = null;
+  canvas.removeAttribute("role");
   canvas.removeAttribute("tabindex");
   canvas.removeAttribute("aria-label");
   host.append(canvas);
