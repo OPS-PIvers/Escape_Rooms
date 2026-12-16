@@ -11,7 +11,9 @@ from math import cos, pi, sin, tau
 from props import doors
 from classroom import CHIMNEY, TRAP, chair, ink_black
 from shared import brickwork, cream, mortar, oak, pine
+import studio
 from studio import (
+    timber,
     aged,
     ball,
     bar,
@@ -50,9 +52,12 @@ SHELF_Y = (1.25, 3.05)
 BOX_Z = (-0.98, -1.48, -1.98, -2.48)
 BOX_Y = (2.73, 2.15, 1.57)
 
-stone = material("Whitewashed stone plaster", "8b867a", 0.95, speckle=10, micro=80)
+stone = material("Board-formed concrete", "8a877f", 0.95, speckle=46, micro=160)
+seam = material("Form seam", "77746c", 0.95, speckle=20)
 footing = material("Cellar footing plaster", "5b5850", 0.95, speckle=10, micro=80)
-concrete = material("Cellar floor slate", "4b4842", 0.92, speckle=12, micro=120)
+casing = timber("Weathered casing", (1.05, 1.35, 1.4), 0.75, 0.02)
+studio.woods.add(casing)
+concrete = material("Cellar floor concrete", "6a675f", 0.9, speckle=8, micro=60)
 enamel = material("Boiler enamel", "34503f", 0.55, 0.25, speckle=24, micro=150)
 fire = material("Firebox glow", "ff7a2a", 0.6, emit=("ff8a3a", 14))
 lagging = material("Pipe lagging", "cfc6b2", 0.92, speckle=30)
@@ -82,8 +87,24 @@ def shell():
         box((a + b) / 2, Y0 + 0.01, FLOOR + 0.2, b - a, 0.04, 0.4, footing)
     box((left + right - 0.04) / 2, Y0 - t / 2, zc + head / 2, right - left + 0.04, t, h - head, stone)
     with group((0, Y0, FLOOR)):
-        doors.frame(*YARD, y=0.025, m=pine, depth=0.055)
+        # A broad weathered casing so the plank door reads as hung in the wall.
+        doors.frame(*YARD, y=-0.02, m=casing, depth=0.09, w=0.085)
     box((X0 + X1) / 2, Y1 + t / 2, zc, w, t, h, stone)
+    # Board-formed foundation: the joints of the form boards stand a few
+    # millimetres proud in level courses round the walls.
+    left, right, head = YARD
+    z = FLOOR + 0.55
+    while z < CEIL - 0.1:
+        box(X0 + 0.003, (Y0 + Y1) / 2, z, 0.004, d, 0.008, seam, 0.0)
+        box(X1 - 0.003, (Y0 + Y1) / 2, z, 0.004, d, 0.008, seam, 0.0)
+        box((X0 + X1) / 2, Y1 - 0.003, z, w, 0.004, 0.008, seam, 0.0)
+        for a, b in ((X0, left - 0.11), (right + 0.09, X1)) if z < FLOOR + head + 0.1 else ((X0, X1),):
+            box((a + b) / 2, Y0 + 0.003, z, b - a, 0.004, 0.008, seam, 0.0)
+        z += 0.3
+    # Saw-cut joints in the floor slab.
+    for x in (-2.5, -1.0):
+        box(x, (Y0 + Y1) / 2, FLOOR + 0.0005, 0.008, d, 0.001, seam, 0.0)
+    box((X0 + X1) / 2, 2.1, FLOOR + 0.0005, w, 0.008, 0.001, seam, 0.0)
     # A darker footing along the bottom of every wall.
     for x, y, ww, dd in ((X0 + 0.01, (Y0 + Y1) / 2, 0.04, d), (X1 - 0.01, (Y0 + Y1) / 2, 0.04, d), ((X0 + X1) / 2, Y1 - 0.01, w, 0.04)):
         box(x, y, FLOOR + 0.2, ww, dd, 0.4, footing)
@@ -337,9 +358,12 @@ def odds():
         doors.hang(*YARD, "cellar-door", y=0.02, swing=-pi / 2, into=-1, m=pine, builder=doors.braced)
         # A ribbon of snow, blown under the plank door from the yard.
         with item("cellar-door"):
-            for k in range(10):
-                x = YARD[0] + 0.05 + k * 0.088
-                ball(x, 0.046, 0.003, 0.052, 0.009 + 0.004 * (k * 7 % 5), 0.004, cream)
+            # One low tapered drift along the sill with two soft heaps,
+            # not a row of beads.
+            mid = (YARD[0] + YARD[1]) / 2
+            ball(mid, 0.075, 0.011, (YARD[1] - YARD[0]) * 0.47, 0.05, 0.014, cream)
+            for dx, r in ((-0.22, 0.07), (0.18, 0.09)):
+                ball(mid + dx, 0.085, 0.017, r, 0.045, 0.02, cream)
 
 
 def build():

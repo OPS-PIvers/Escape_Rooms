@@ -1,7 +1,7 @@
 """The Last Lesson: Room 4 and the library nook in Pine Hollow.
 
     python art/last_lesson/paint.py
-    /tmp/night-shift-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /tmp/nightlight.so --out assets/lesson/room.bin
+    /opt/escape-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/lesson/room.bin
 
 paint.py draws materials.png (the room's art atlas) first. build() models
 the whole set; RULES carries the export rules for its pieces.
@@ -86,7 +86,11 @@ class Lesson(Rules):
         return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose"})
 
     def density(self, name):
-        return 52 if name in {"building", "nook", "cellar", "attic"} else 56
+        # The dim attic is seen by moonlight and torch: a coarser chart there
+        # keeps the offline file under its size limit.
+        if name == "attic":
+            return 34
+        return 52 if name in {"building", "nook", "cellar"} else 56
 
 
 RULES = Lesson()

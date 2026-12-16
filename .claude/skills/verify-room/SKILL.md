@@ -12,8 +12,8 @@ Never weaken a check, skip a test or loosen a threshold to get a pass. If a chec
 
 ## 0. Set up (fresh container)
 
-- Toolchain: see `art/kit/README.md` (Python 3.13 venv `/tmp/night-shift-tools` with `bpy`, `numpy`, `pillow`; `apt-get install libembree-dev`; build `/tmp/nightlight.so`).
-- Serve the repo: `node server.js &` (port 8081). Browser checks need `CHROMIUM_PATH=/opt/pw-browsers/chromium` in the cloud.
+- Toolchain: run `bash tools/setup_tools.sh`. It checks the venv `/opt/escape-tools` (`bpy`, `numpy`, `pillow`; the cloud environment pre-installs it), installs Embree if missing and builds `/opt/escape-tools/nightlight.so`. Details in `art/kit/README.md`.
+- Serve the repo: `node server.js &` (port 8081). Browser checks launch `$CHROMIUM_PATH` (the cloud environment sets `/usr/bin/google-chrome`), or Playwright's Chromium when it is unset. Checks that default to port 3000 need `ARCHIVE_URL`, `ARCHIVE_ROOT` or `AFTERLIGHT_URL` pointed at 8081.
 - Paul's reference photos and plans: `/mnt/project-files/<room>/` (media center real photos: `photos-2/`, `photos-office-2/`; plans: `floor-plan*.png`). Many other images there are renders, not photos.
 
 ## 1. Reuse gate
@@ -25,7 +25,7 @@ A room-local prop function that duplicates a kit piece fails this gate. Move it 
 ## 2. Layout gate (automated)
 
 ```sh
-/tmp/night-shift-tools/bin/python art/kit/layout_check.py --room art/<room> --map /tmp/shots/<room>-plan.png
+/opt/escape-tools/bin/python art/kit/layout_check.py --room art/<room> --map /tmp/shots/<room>-plan.png
 ```
 
 It must print `layout OK` (exit 0). It fails on:

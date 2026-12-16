@@ -14,6 +14,7 @@ import ctypes
 import gzip
 import importlib
 import json
+import os
 import struct
 import sys
 from collections import defaultdict
@@ -349,7 +350,7 @@ if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--room", type=Path, required=True, help="Folder holding stage.py")
     args.add_argument("--out", type=Path, required=True)
-    args.add_argument("--lib", type=Path, default=Path("/tmp/nightlight.so"))
+    args.add_argument("--lib", type=Path, default=Path(os.environ.get("ESCAPE_TOOLS", "/opt/escape-tools")) / "nightlight.so")
     args.add_argument("--quality", type=int, default=8, choices=range(1, 65))
     opt = args.parse_args()
     export(load_stage(opt.room).build, opt.out, opt.lib, opt.quality)

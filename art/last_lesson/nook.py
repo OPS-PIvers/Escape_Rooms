@@ -8,6 +8,7 @@ leaves a crawlspace along the north wall, dark enough to need the torch.
 from math import pi, tau
 from random import Random
 
+import bpy
 from props import shelving, tables
 
 from classroom import ink_black, wall, floor_boards, book_cloth, chair, HEIGHT
@@ -35,6 +36,8 @@ from studio import (
     text,
     up_close,
     wood,
+    woods,
+    data,
 )
 from shared import cream, maple, oak
 
@@ -110,8 +113,35 @@ def loft():
 def ladder():
     from records import ladder as library_ladder
 
+    before = set(data.objects)
     with item("ladder"), up_close(), group((LADDER[0], LADDER[1], 0), scale=(0.8, 0.8, 0.8)):
         library_ladder()
+    wood_rails(set(data.objects) - before)
+
+
+def wood_rails(objects):
+    """Keep a curve's wood grain inside the atlas's timber quadrant.
+
+    Curve bevels unwrap over the whole 0..1 square. Night Shift's atlas hides
+    that, but this room's atlas has book spines there, which showed as
+    spines painted down the ladder rails. Bake each wooden curve to a mesh
+    and squeeze its UVs into the timber quadrant that block() uses."""
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    for o in objects:
+        if o.type != "CURVE" or o.data.materials[0] not in woods:
+            continue
+        geo = data.meshes.new_from_object(o.evaluated_get(graph))
+        for loop in geo.uv_layers.active.data if geo.uv_layers else []:
+            u, v = loop.uv
+            loop.uv = (0.506 + 0.488 * min(max(u, 0.0), 1.0), 0.006 + 0.488 * min(max(v, 0.0), 1.0))
+        geo.transform(o.matrix_world)
+        mesh_o = data.objects.new(o.name, geo)
+        for c in o.users_collection:
+            c.objects.link(mesh_o)
+        for k in o.keys():
+            mesh_o[k] = o[k]
+        data.objects.remove(o)
 
 
 def deck():
@@ -149,23 +179,30 @@ def catalogue():
         shelving.card_catalogue(DRAWERS, oak, ink_black)
 
 
+# The reading table stands east of the loft ladder, clear of the walkway
+# to its foot and of the way in from the bookcase door. One reader sits at
+# its east end, facing west towards the oculus.
+TABLE = (-5.2, 0.47)
+
+
 def reading_table():
-    with item("table"), group((-5.7, 0.69, 0)):
-        tables.reading_table(1.08, 0.6, oak)
+    tx, ty = TABLE
+    with item("table"), group((tx, ty, 0)):
+        tables.reading_table(0.96, 0.5, oak)
         # The open dictionary. The printed spread is in schoolwork.js.
         with up_close():
             box(-0.2, -0.05, 0.775, 0.26, 0.36, 0.03, paper, 0.004)
             box(0.07, -0.05, 0.775, 0.26, 0.36, 0.03, paper, 0.004)
             box(-0.065, -0.05, 0.765, 0.56, 0.38, 0.012, book_cloth[2], 0.004)
-    for x, y, rot in ((-6.44, 0.69, pi / 2 - 0.06), (-4.96, 0.69, -pi / 2 + 0.08)):
+    for x, y, rot in ((tx + 0.7, ty, -pi / 2 + 0.08),):
         with item("table-chairs"), group((x, y, 0), rot=(0, 0, rot)):
             chair()
     # Hanging lamp over the table.
     with item("nook-lamp"):
-        bar((-5.7, 0.69, HEIGHT - 0.02), (-5.7, 0.69, 2.6), 0.006, brass, n=8)
-        lathe(-5.7, 0.69, 2.45, [(0, 0), (0.2, 0), (0.18, 0.04), (0.1, 0.12), (0.04, 0.16), (0, 0.17)], green_enamel, 32)
-        lathe(-5.7, 0.69, 2.44, [(0, 0), (0.05, 0), (0.05, 0.05), (0, 0.05)], opalescent, 16)
-    light((-5.7, 0.69, 2.38), 26, "ffd09a", 0.1)
+        bar((tx, ty, HEIGHT - 0.02), (tx, ty, 2.6), 0.006, brass, n=8)
+        lathe(tx, ty, 2.45, [(0, 0), (0.2, 0), (0.18, 0.04), (0.1, 0.12), (0.04, 0.16), (0, 0.17)], green_enamel, 32)
+        lathe(tx, ty, 2.44, [(0, 0), (0.05, 0), (0.05, 0.05), (0, 0.05)], opalescent, 16)
+    light((tx, ty, 2.38), 26, "ffd09a", 0.1)
 
 
 green_enamel = material("Green enamel", "1f4a3a", 0.3, coat=0.4)

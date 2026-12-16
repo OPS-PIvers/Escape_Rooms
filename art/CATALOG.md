@@ -9,7 +9,7 @@ Everything built for Night Shift that a new room can reuse: props, materials, mo
 Thumbnails and the sheet come from `art/kit/contact_sheet.py`, which reads the props listed in `art/night_shift/catalog.py`. Re-run it from the repository root after adding or changing a prop (about 20 s):
 
 ```sh
-/tmp/night-shift-tools/bin/python art/kit/contact_sheet.py --room art/night_shift --out art/catalog
+/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/night_shift --out art/catalog
 ```
 
 Setup, export and the per-room rules are in [kit/README.md](kit/README.md).

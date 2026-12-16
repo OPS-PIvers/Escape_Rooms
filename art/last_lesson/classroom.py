@@ -436,42 +436,57 @@ def student_desk(i, seat=True):
     desk behind. Built at the origin, the pupil facing +Y (north).
     The lid hinges along its north edge, so the pupil lifts the near edge."""
     with item(f"desk-{i}"):
-        top = 0.72
-        mark("table", w=0.6, d=0.42, h=top)
-        for s in (-1, 1):
-            x = s * 0.27
-            # Cast-iron standard: an openwork lyre.
-            tube([(x, -0.2, 0.014), (x, -0.16, 0.35), (x, -0.2, top - 0.04)], 0.012, iron, bezier=True)
-            tube([(x, 0.2, 0.014), (x, 0.16, 0.35), (x, 0.2, top - 0.04)], 0.012, iron, bezier=True)
-            tube([(x, -0.2, 0.014), (x, 0.2, 0.014)], 0.014, iron)
-            tube([(x, -0.17, 0.33), (x, 0.0, 0.42), (x, 0.17, 0.33)], 0.009, iron, bezier=True)
-            ring(x, 0, 0.42, 0.05, 0.008, iron, (0, pi / 2, 0), n=20)
-            box(x, -0.21, 0.005, 0.06, 0.04, 0.01, iron, 0.003)
-            box(x, 0.21, 0.005, 0.06, 0.04, 0.01, iron, 0.003)
-        # Book box under the lid.
-        box(0, 0.0, top - 0.09, 0.58, 0.42, 0.012, oak, 0.003)
-        for s in (-1, 1):
-            box(s * 0.285, 0.0, top - 0.05, 0.016, 0.42, 0.09, oak, 0.003)
-            box(0, s * 0.205, top - 0.05, 0.58, 0.016, 0.09, oak, 0.003)
-        # Fixed strip with the inkwell and pencil groove, at the far edge.
-        box(0, 0.19, top, 0.6, 0.08, 0.02, oak, 0.004)
-        with up_close():
-            cyl(0.2, 0.19, top + 0.006, 0.022, 0.012, glass_green, n=20)
-            ring(0.2, 0.19, top + 0.011, 0.022, 0.003, brass, n=20)
-            box(-0.05, 0.19, top + 0.009, 0.3, 0.012, 0.004, dark)
-        # The seat for the pupil in front hangs off the north standards.
+        mark("table", w=0.6, d=0.42, h=DESK_TOP)
+        desk_frame(seat)
         if seat:
             with group((0, SEAT, 0), rot=(0, 0, pi)):
                 mark("seat", seat=0.43)
-            box(0, SEAT, 0.43, 0.5, 0.28, 0.025, oak, 0.006)
-            box(0, SEAT - 0.15, 0.64, 0.5, 0.03, 0.2, oak, 0.006)
-            for s in (-1, 1):
-                tube([(s * 0.27, 0.2, 0.02), (s * 0.25, SEAT - 0.1, 0.25), (s * 0.25, SEAT, 0.42)], 0.011, iron, bezier=True)
-                tube([(s * 0.25, SEAT - 0.15, 0.42), (s * 0.25, SEAT - 0.16, 0.74)], 0.009, iron)
     with item(f"lid-{i}"):
-        box(0, -0.04, top + 0.008, 0.6, 0.32, 0.022, oak, 0.004)
-        # Carved initials on some lids, for character.
-        box(0, -0.18, top + 0.001, 0.6, 0.015, 0.02, oak, 0.003)
+        desk_lid()
+
+
+DESK_TOP = 0.72
+
+
+def desk_frame(seat=True):
+    """The desk's iron standards, book box and ink strip (and the hanging
+    seat), with no item or marks, so the attic can reuse retired desks."""
+    top = DESK_TOP
+    for s in (-1, 1):
+        x = s * 0.27
+        # Cast-iron standard: an openwork lyre.
+        tube([(x, -0.2, 0.014), (x, -0.16, 0.35), (x, -0.2, top - 0.04)], 0.012, iron, bezier=True)
+        tube([(x, 0.2, 0.014), (x, 0.16, 0.35), (x, 0.2, top - 0.04)], 0.012, iron, bezier=True)
+        tube([(x, -0.2, 0.014), (x, 0.2, 0.014)], 0.014, iron)
+        tube([(x, -0.17, 0.33), (x, 0.0, 0.42), (x, 0.17, 0.33)], 0.009, iron, bezier=True)
+        ring(x, 0, 0.42, 0.05, 0.008, iron, (0, pi / 2, 0), n=20)
+        box(x, -0.21, 0.005, 0.06, 0.04, 0.01, iron, 0.003)
+        box(x, 0.21, 0.005, 0.06, 0.04, 0.01, iron, 0.003)
+    # Book box under the lid.
+    box(0, 0.0, top - 0.09, 0.58, 0.42, 0.012, oak, 0.003)
+    for s in (-1, 1):
+        box(s * 0.285, 0.0, top - 0.05, 0.016, 0.42, 0.09, oak, 0.003)
+        box(0, s * 0.205, top - 0.05, 0.58, 0.016, 0.09, oak, 0.003)
+    # Fixed strip with the inkwell and pencil groove, at the far edge.
+    box(0, 0.19, top, 0.6, 0.08, 0.02, oak, 0.004)
+    with up_close():
+        cyl(0.2, 0.19, top + 0.006, 0.022, 0.012, glass_green, n=20)
+        ring(0.2, 0.19, top + 0.011, 0.022, 0.003, brass, n=20)
+        box(-0.05, 0.19, top + 0.009, 0.3, 0.012, 0.004, dark)
+    # The seat for the pupil in front hangs off the north standards.
+    if seat:
+        box(0, SEAT, 0.43, 0.5, 0.28, 0.025, oak, 0.006)
+        box(0, SEAT - 0.15, 0.64, 0.5, 0.03, 0.2, oak, 0.006)
+        for s in (-1, 1):
+            tube([(s * 0.27, 0.2, 0.02), (s * 0.25, SEAT - 0.1, 0.25), (s * 0.25, SEAT, 0.42)], 0.011, iron, bezier=True)
+            tube([(s * 0.25, SEAT - 0.15, 0.42), (s * 0.25, SEAT - 0.16, 0.74)], 0.009, iron)
+
+
+def desk_lid():
+    top = DESK_TOP
+    box(0, -0.04, top + 0.008, 0.6, 0.32, 0.022, oak, 0.004)
+    # Carved initials on some lids, for character.
+    box(0, -0.18, top + 0.001, 0.6, 0.015, 0.02, oak, 0.003)
 
 
 glass_green = material("Inkwell glass", "22362e", 0.1, coat=0.6)
@@ -608,6 +623,17 @@ def piano():
             for k in range(5):
                 for j in range(5):
                     box(0, -0.003, 0.08 - 0.045 * k - 0.006 * j, 0.36, 0.001, 0.0008, ink_black, 0)
+        # Panelled case: a toe plinth, two fielded panels in the kick board
+        # and two flanking the music desk, each in a moulded frame.
+        box(0, -0.108, 0.04, w - 0.12, 0.024, 0.08, piano_case, 0.006)
+        for s, cx, cz, pw, ph in ((-1, -0.32, 0.37, 0.52, 0.44), (1, 0.32, 0.37, 0.52, 0.44),
+                                  (-1, -0.5, 1.12, 0.26, 0.2), (1, 0.5, 1.12, 0.26, 0.2)):
+            m = 0.028
+            for dz in (-1, 1):
+                box(cx, -0.106, cz + dz * (ph - m) / 2, pw, 0.016, m, piano_case, 0.005)
+            for dx in (-1, 1):
+                box(cx + dx * (pw - m) / 2, -0.106, cz, m, 0.016, ph - 2 * m, piano_case, 0.005)
+            box(cx, -0.104, cz, pw - 2 * m - 0.012, 0.012, ph - 2 * m - 0.012, piano_case, 0.012)
         # Pedals and candle brackets.
         for s in (-1, 0, 1):
             box(s * 0.07, -0.24, 0.06, 0.03, 0.1, 0.012, brass, 0.004)
