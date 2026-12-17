@@ -16,14 +16,27 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SIZE = 4096
-# 10:7 slots, two to a quadrant, in image pixels (x0, y0, x1, y1) from the
-# top left: the four hall paintings in the top half.
-W, H = 1463, 1024
+# Slots in image pixels (x0, y0, x1, y1) from the top left, each the shape
+# of the frame or bed it fills. The bottom-right quadrant is the kit's
+# walnut swatch and stays clear. Each picture is cropped to its slot's
+# shape before it goes in pictures/ (IMAGES.md), so nothing is stretched.
 SLOTS = {
-    "hall_prairie.jpg": (292, 0, 292 + W, H),
-    "hall_pines.jpg": (292, H, 292 + W, 2 * H),
-    "hall_north_shore.jpg": (2048 + 292, 0, 2048 + 292 + W, H),
-    "hall_river_bluffs.jpg": (2048 + 292, H, 2048 + 292 + W, 2 * H),
+    # Hall paintings, 1.5 x 1.05 m (10:7).
+    "hall_prairie.jpg": (0, 0, 1300, 910),
+    "hall_pines.jpg": (1300, 0, 2600, 910),
+    "hall_north_shore.jpg": (2600, 0, 3900, 910),
+    "hall_river_bluffs.jpg": (0, 910, 1300, 1820),
+    # Rotunda frames, 1.7 x 1.25 m.
+    "rotunda_capitol.jpg": (1300, 910, 2500, 1792),
+    "rotunda_falls.jpg": (2500, 910, 3700, 1792),
+    # Timeline bay pictures, 0.46 x 0.34 m.
+    "bay_1849.jpg": (3700, 910, 4096, 1203),
+    "bay_1948.jpg": (3700, 1203, 4096, 1496),
+    # Gallery III: the map table's bed, 1.86 x 1.11 m, and three frames.
+    "map_cessions.jpg": (0, 2048, 2048, 3270),
+    "g3_capitol.jpg": (0, 3270, 800, 3870),
+    "g3_ramsey.jpg": (800, 3270, 1420, 4045),
+    "g3_treaty.jpg": (1420, 3270, 2048, 3741),
 }
 # Pixels kept clear inside each slot's edge in the UVs, against bleeding.
 INSET = 3

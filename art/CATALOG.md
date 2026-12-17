@@ -102,7 +102,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Label stand | `museum.py::label_stand` | 0.45 × 0.26 × 1.07 | origin | — | `lines` |
 | Exhibit panel (field is a placeholder colour) | `museum.py::exhibit_panel` | (w+0.05) × 0.05 × (h+0.05) | wall, centre `z` | — | `title`, `lines` |
 | Picture frame with mat; picture light (lit) | `museum.py::picture_frame`, `picture_light` | (w+0.24) × 0.06 × (h+0.24) | wall, centre `z` | — | — |
-| Map table, glass bed, front drawer | `museum.py::map_table` | 2.00 × 1.25 × 0.90 | origin | `drawer` argument | — |
+| Map table, glass bed, front drawer | `museum.py::map_table` | 2.00 × 1.25 × 0.90 | origin | `drawer`; `image` lays an atlas picture on the bed | — |
 | Treaty plate; plate rack | `museum.py::plate`, `plate_rack` | 0.77 × 0.52 × 0.88 (rack) | origin | one `items` name per plate | `labels` |
 | Gallery bench, buttoned leather (free seat) | `museum.py::gallery_bench` | 1.81 × 0.53 × 0.47 | origin | — | — |
 | Archive cart, three shelves | `museum.py::archive_cart` | 1.21 × 0.60 × 1.00 | origin | — | — |

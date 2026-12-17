@@ -14,23 +14,26 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 
 ## Arrived
 
-| Where | File | Notes |
+| Where | File | Source and rights |
 |---|---|---|
 | Hall, west wall, near the fire doors | `hall_prairie.jpg` | From prompt 1, 2048 × 1434, supplied by Paul. |
 | Hall, west wall, near the rotunda | `hall_pines.jpg` | From prompt 2, 2048 × 1434, supplied by Paul. |
 | Hall, east wall, near the fire doors | `hall_north_shore.jpg` | From prompt 3, 2048 × 1434, supplied by Paul. |
 | Hall, east wall, near the rotunda | `hall_river_bluffs.jpg` | From prompt 4, 2048 × 1434, supplied by Paul. |
+| Gallery III, under the map table's glass | `map_cessions.jpg` | Charles C. Royce, *Indian Land Cessions in the United States*, 18th Annual Report of the Bureau of American Ethnology (1899), plates CXL and CXLI, "Minnesota 1" and "Minnesota 2" (A. Hoen & Co., lith.), set side by side and trimmed top and bottom. Library of Congress, https://www.loc.gov/item/13023487/ (images 33 and 34). Rights: "The contents of this collection are in the public domain and are free to use and reuse." |
+| Timeline bay 1849 | `bay_1849.jpg` | Capt. John Pope, *Map of the Territory of Minnesota exhibiting the route of the expedition to the Red River of the North, in the summer of 1849*, drawn by P. S. Morawski (1849). Library of Congress, https://www.loc.gov/item/74696065/. Rights: free to use and reuse (no Rights Advisory on the record); a US federal work. Cropped to the title cartouche, Lake Superior and the northern territory, so it reads at the bay's small size. |
+| Rotunda, west of the entrance arch | `rotunda_capitol.jpg` | *Minnesota state capitol, St. Paul, Minn.*, Detroit Publishing Co., c1908, glass negative. Library of Congress, https://www.loc.gov/item/2016814524/. Rights: "No known restrictions on publication." Border and catalogue number trimmed. |
+| Rotunda, east of the entrance arch | `rotunda_falls.jpg` | *St. Anthony's Falls, Minneapolis, Minn.*, Detroit Publishing Co., c1908, glass negative. Library of Congress, https://www.loc.gov/item/2016814542/. Rights: "No known restrictions on publication." Border trimmed. |
+| Gallery III, south wall | `g3_ramsey.jpg` | *Hon. Alexander Ramsey*, Brady-Handy collection, between 1855 and 1865, wet-plate negative. Library of Congress, https://www.loc.gov/item/2017896918/. Rights: "No known restrictions on publication." |
+| Gallery III, north wall (frame 1.0 × 0.75 m) | `g3_capitol.jpg` | "The Capitol" (the first territorial capitol, where both 1857 conventions met), wood engraving signed J. W. Orr, in J. Fletcher Williams, *A History of the City of Saint Paul* (Minnesota Historical Society, 1876), p. 339. Internet Archive, https://archive.org/details/historyofcityofs00will. Public domain: published in the US in 1876. |
 
 ## Still waiting (vertical slice)
 
-| Where | Size in the room | Kind | File |
+| Where | Size in the room | Status | File |
 |---|---|---|---|
-| Gallery III, under the map table's glass | 1.9 × 1.15 m | Archival: Royce, *Indian Land Cessions in the United States* (1899), the Minnesota plates (Smithsonian, public domain) | `map_cessions.jpg` |
-| Gallery III, in the case once loaded | 0.42 × 0.56 m | Archival: a page of each 1857 constitution, if a public-domain scan exists; otherwise blank paper in the two tints with only the heading set in type | `constitution_blue.jpg`, `constitution_white.jpg` |
-| Gallery III, three frames (north, south, west) | 0.8 × 0.8, 1.0 × 1.25, 1.2 × 0.9 m | Archival: the territorial capitol in St. Paul (where both conventions met), Alexander Ramsey, a treaty signing scene from a public-domain print | `g3_capitol.jpg`, `g3_ramsey.jpg`, `g3_treaty.jpg` |
-| Rotunda, two frames | 1.7 × 1.25 m | Archival: the State Capitol (Detroit Publishing Co., Library of Congress), St. Anthony Falls (Library of Congress) | `rotunda_capitol.jpg`, `rotunda_falls.jpg` |
-| Timeline bay 1849 | 0.46 × 0.34 m | Archival: the 1849 territorial map or Ramsey's proclamation | `bay_1849.jpg` |
-| Timeline bay 1948 | 0.46 × 0.34 m | Archival: Hubert Humphrey at the 1948 Democratic convention (public-domain source to confirm) | `bay_1948.jpg` |
+| Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission, or keep blank paper in the two tints with only the heading set in type. | `constitution_blue.jpg`, `constitution_white.jpg` |
+| Gallery III, west wall | 1.2 × 0.9 m | **Held for approval.** Found: "The Treaty of Traverse des Sioux", a halftone of Frank B. Mayer's painting in Folwell, *A History of Minnesota*, vol. 1 (Minnesota Historical Society, 1921), opposite p. 280, Internet Archive https://archive.org/details/historyofminneso01folwuoft (not in copyright). It shows Dakota people, so it goes up only if the district's American Indian education staff approve it. It is about 1.8:1, so it would need a crop or a wider frame. | `g3_treaty.jpg` |
+| Timeline bay 1948 | 0.46 × 0.34 m | No public-domain picture of Humphrey's 1948 convention speech found yet (the Library of Congress copy is an Associated Press photograph, "Publication may be restricted"). A US Senate or other federal photograph of Humphrey would do. | `bay_1948.jpg` |
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them.
 

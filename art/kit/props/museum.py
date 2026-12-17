@@ -333,11 +333,12 @@ def picture_light(w=0.5, power=3.0):
 # ---- The map table and its plates ----------------------------------------
 
 
-def map_table(w=2.0, d=1.25, h=0.86, bed=None, drawer=None):
+def map_table(w=2.0, d=1.25, h=0.86, bed=None, drawer=None, image=None):
     """An oak map table with a raised lip round a sunken map bed. The
-    bed is a flat placeholder until the archival map arrives. With
-    `drawer`, a shallow drawer (that item) slides out of the front
-    apron. mark('furniture')."""
+    bed is a flat placeholder until the archival map arrives: `image`,
+    (print material, uv) as picture_frame takes it, lays it on the bed,
+    its top edge to the far side (+Y). With `drawer`, a shallow drawer
+    (that item) slides out of the front apron. mark('furniture')."""
     bed = bed or F.placeholder_map
     mark("furniture", w=w, d=d, h=h)
     for sx in (-1, 1):
@@ -377,6 +378,8 @@ def map_table(w=2.0, d=1.25, h=0.86, bed=None, drawer=None):
     for sx in (-1, 1):
         box(sx * (w / 2 - 0.035), 0, h + 0.015, 0.07, d - 0.14, 0.04, ebony, 0.008)
     box(0, 0, h - 0.028, w - 0.14, d - 0.14, 0.004, bed, 0)
+    if image:
+        studio.plane((0, 0, h - 0.0255), w - 0.14, d - 0.14, image[0], image[1], rot=(0, 0, 0))
     # A brass ruler along the front lip.
     box(0, -d / 2 + 0.02, h + 0.037, w * 0.7, 0.02, 0.004, brass, 0.001)
 

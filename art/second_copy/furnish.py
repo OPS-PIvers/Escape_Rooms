@@ -137,7 +137,7 @@ def rotunda():
             fixed = FIXED.get(date)
             museum.timeline_bay(date, BAY_W, BAY_H, BAY_Z, hook=not fixed)
             if fixed:
-                museum.picture_frame(0.46, 0.34, BAY_Z + 0.88)
+                museum.picture_frame(0.46, 0.34, BAY_Z + 0.88, image=picture(f"bay_{date}.jpg"))
                 box(0, -0.03, BAY_Z + 0.42, 0.56, 0.01, 0.16, F.label_card, 0.002)
                 for j, line in enumerate(fixed):
                     text(line, 0, -0.036, BAY_Z + 0.45 - j * 0.05, 0.03, ebony, "Serif-Bold")
@@ -151,9 +151,9 @@ def rotunda():
             museum.exhibit_panel(2.3, 1.5, title, lines, z=2.05, title_size=0.08, body_size=0.05)
             with item("lights"), group((0, 0, 3.05)):
                 museum.picture_light(1.2, 4.0)
-    for k in (2, 10):
+    for k, file in ((2, "rotunda_capitol.jpg"), (10, "rotunda_falls.jpg")):
         with on_face(k), item(f"rotunda-frame-{k}"):
-            framed(1.7, 1.25, 2.15)
+            framed(1.7, 1.25, 2.15, image=file)
     # The bench under the dome, and on it the curator's tray of tags
     # from the closed galleries, waiting to be rehung.
     cx, cy = ROT
@@ -212,7 +212,7 @@ def gallery3():
         museum.label_stand(("THE MINNESOTA CONSTITUTION, 1857", "Two conventions wrote it, meeting in", "separate rooms. Each signed its own copy.", "The copies differ in more than 300 small", "ways. On display: the Democratic copy,", "on blue-tinted paper."), w=0.46, title_size=0.022, body_size=0.0135)
     # The map table and the rack of treaty plates.
     with item("map-table"), group((MAP[0], MAP[1], 0), rot=(0, 0, pi)):
-        museum.map_table(drawer="map-drawer")
+        museum.map_table(drawer="map-drawer", image=picture("map_cessions.jpg"))
     with item("plate-rack"), group((RACK[0], RACK[1], 0), rot=(0, 0, pi)):
         museum.plate_rack([f"TREATY OF {y}" for y in PLATE_YEARS], [f"plate-{y}" for y in PLATE_YEARS])
     with item("label-map"), group((-6.2, 3.05, 0), rot=(0, 0, pi - 0.5)):
@@ -234,10 +234,10 @@ def gallery3():
             museum.exhibit_panel(2.0 if wall != "east" else 1.5, 1.3, title, lines, z=2.05, title_size=0.075, body_size=0.046)
             with item("lights"), group((0, 0, 2.95)):
                 museum.picture_light(1.0, 3.0)
-    frames = [("north", 5.5, 0.8, 0.8), ("south", 6.4, 1.0, 1.25), ("west", 3.85, 1.2, 0.9)]
-    for wall, u, w, h in frames:
+    frames = [("north", 5.5, 1.0, 0.75, "g3_capitol.jpg"), ("south", 6.4, 1.0, 1.25, "g3_ramsey.jpg"), ("west", 3.85, 1.2, 0.9, "g3_treaty.jpg")]
+    for wall, u, w, h, file in frames:
         with run(*_ends(wall)), item(f"frame-g3-{wall}"), group((u, 0, 0)):
-            framed(w, h, 2.15)
+            framed(w, h, 2.15, image=file)
 
 
 def _ends(wall):

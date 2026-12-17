@@ -204,6 +204,20 @@
     "pitch": 0.12
    },
    {
+    "name": "rotunda-falls",
+    "x": 1.6,
+    "z": -30.3,
+    "yaw": -2.094,
+    "pitch": 0.08
+   },
+   {
+    "name": "rotunda-capitol",
+    "x": -1.6,
+    "z": -30.3,
+    "yaw": 2.094,
+    "pitch": 0.08
+   },
+   {
     "name": "dome",
     "x": 0,
     "z": -29.5,
