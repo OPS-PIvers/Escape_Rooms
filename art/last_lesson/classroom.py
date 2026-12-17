@@ -751,6 +751,12 @@ def bookcase():
     gap = 0.006
     w, depth, h = y1 - y0 - 2 * (0.02 + gap), 0.3, 2.305
     hinge = (-3.66, y1 - 0.02 - gap, 0)
+    # The case stands proud of the wall, so an oak casing round the opening
+    # closes the slot between its back and the plaster: without it the nook
+    # shows past the case's sides. 3 mm clear of the case, which swings away
+    # from the casing as it opens.
+    with item("building"), group((-HALF_X + 0.01, 0, 0), rot=(0, 0, pi / 2)):
+        doors.frame(y0 + 0.023, y1 - 0.023, 2.32, depth=0.045, m=oak, w=0.075, y=-0.045)
     with item("bookcase"), group(hinge, rot=(0, 0, -pi / 2)):
         mark("door", leaf="bookcase", opening=(-gap, w + gap, 2.32), swing=1.45, into=1)
     with item("bookcase"), group((hinge[0] - depth / 2, (y0 + y1) / 2, gap), rot=(0, 0, pi / 2)):
