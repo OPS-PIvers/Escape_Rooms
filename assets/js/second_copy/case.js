@@ -1,0 +1,113 @@
+// The Second Copy: what changes from one game to the next, and the save.
+//
+// A seed decides each object tag's number, so the storage code changes
+// every game. The story, the timeline and the treaty dates stay the same.
+
+export const SAVE_KEY = "second-copy-save";
+let gameKey = SAVE_KEY;
+export function useGameKey(key) {
+  gameKey = key;
+}
+export const VERSION = 1;
+
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The timeline's eight bays, oldest on the left (art/second_copy/shared.py
+// TIMELINE). Two hold fixed museum objects; each of the other six takes
+// one gallery's tag.
+export const BAYS = [
+  { date: "About 12,000 years ago", tag: "g1" },
+  { date: "1820", tag: "g2" },
+  { date: "1849", fixed: "Minnesota Territory is created." },
+  { date: "1858", tag: "g3" },
+  { date: "1862", tag: "g4" },
+  { date: "1890", tag: "g5" },
+  { date: "1948", fixed: "Humphrey calls for civil rights." },
+  { date: "1975 and after", tag: "g6" },
+];
+// Each gallery's object tag: an event, no date.
+export const TAGS = {
+  g1: { gallery: "I", event: "Glaciers melt and leave thousands of lakes." },
+  g2: { gallery: "II", event: "Soldiers lay the cornerstone of a fort at Bdote." },
+  g3: { gallery: "III", event: "Minnesota becomes the 32nd state." },
+  g4: { gallery: "IV", event: "War comes to Minnesota, in the state and in the South." },
+  g5: { gallery: "V", event: "Iron ore is found on the Mesabi Range." },
+  g6: { gallery: "VI", event: "Hmong families begin arriving as refugees." },
+};
+// The tags from galleries that are closed in this build wait on the
+// curator's tray in the rotunda.
+export const TRAY = ["g1", "g2", "g4", "g5", "g6"];
+
+// The treaty plates, in the order they were signed.
+export const PLATES = [1837, 1851, 1854, 1855, 1863];
+
+export function makeCase(seed) {
+  const r = rng(seed ^ 0x5eed);
+  const number = {};
+  for (const id of Object.keys(TAGS)) number[id] = 1 + Math.floor(r() * 9);
+  // The storage code: the tags' numbers read left to right along the timeline.
+  const code = BAYS.filter((b) => b.tag)
+    .map((b) => number[b.tag])
+    .join("");
+  // The rack holds the plates out of order.
+  const rack = PLATES.slice();
+  do
+    for (let i = rack.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [rack[i], rack[j]] = [rack[j], rack[i]];
+    }
+  while (rack.every((y, i) => y === PLATES[i]));
+  return { seed, number, code, rack };
+}
+
+export function newGame(seed = (Math.random() * 2 ** 32) >>> 0) {
+  return {
+    version: VERSION,
+    seed,
+    elapsed: 0,
+    limit: 0,
+    seen: [],
+    items: [],
+    notebook: [],
+    jotted: "",
+    hintLog: [],
+    hints: 0,
+    warned: [],
+    // Plates laid on the map, in order.
+    plates: [],
+    mapOpen: false,
+    // Tags in hand, and which tag hangs in which bay.
+    held: [],
+    hung: {},
+    storeOpen: false,
+    // "blue", "white" or null: the folder in your hands, the one in the case.
+    carrying: null,
+    loaded: null,
+    note: null,
+    done: false,
+    over: null,
+    player: null,
+  };
+}
+export function readGame() {
+  try {
+    const s = JSON.parse(localStorage.getItem(gameKey));
+    return s && s.version === VERSION ? s : null;
+  } catch {
+    return null;
+  }
+}
+export function saveGame(s) {
+  try {
+    localStorage.setItem(gameKey, JSON.stringify(s));
+  } catch {}
+}

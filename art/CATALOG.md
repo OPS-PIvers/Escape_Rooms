@@ -95,6 +95,42 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 
 Whole-wall assemblies, useful as layout examples rather than for reuse: `room.py::architecture`, `desk.py::furniture`, `hall.py::south`, `records.py::west`, `vault.py::east`, `quay.py::quay`, `passage.py::passage` (the cable gallery), `playable.py::build` (the whole set in order).
 
+## Museum props (`art/kit/props/museum.py`)
+
+Display cases, labels, a map table with treaty plates, a gallery bench, an archive cart and a timeline, first built for The Second Copy (`art/second_copy/`). Every piece builds at the origin with its front toward −Y; **wall** pieces hang on a +Y wall face at y = 0. Glass the game draws live uses the `Glazing` material, which the exporter skips (it shows white on the sheet). The room's whole layout is in `art/second_copy/furnish.py`.
+
+![Museum props](catalog/museum/contact_sheet.webp)
+
+Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/second_copy --out art/catalog/museum` (about 10 s).
+
+| Prop | Function | Size m | Placement | Moving parts | Text |
+|---|---|---|---|---|---|
+| Vitrine, oak plinth, glass hood | `museum.py::vitrine` | 1.63 × 0.83 × 1.28 | origin | — | — |
+| Document case, tilted deck, loading drawer, case glow | `museum.py::document_case` | 1.35 × 0.93 × 1.09 | origin | `drawer` argument | — |
+| Tall wall case with shelves | `museum.py::wall_case` | 1.50 × 0.52 × 2.27 | wall | — | — |
+| Brass stanchion, velvet rope | `museum.py::stanchion`, `rope` | 1.50 × 0.30 × 1.00 (pair) | `x, y` / two points | — | — |
+| Label stand | `museum.py::label_stand` | 0.45 × 0.26 × 1.07 | origin | — | `lines` |
+| Exhibit panel (field is a placeholder colour) | `museum.py::exhibit_panel` | (w+0.05) × 0.05 × (h+0.05) | wall, centre `z` | — | `title`, `lines` |
+| Picture frame with mat; picture light (lit) | `museum.py::picture_frame`, `picture_light` | (w+0.24) × 0.06 × (h+0.24) | wall, centre `z` | — | — |
+| Map table, glass bed, front drawer | `museum.py::map_table` | 2.00 × 1.25 × 0.90 | origin | `drawer`; `image` lays an atlas picture on the bed | — |
+| Treaty plate; plate rack | `museum.py::plate`, `plate_rack` | 0.77 × 0.52 × 0.88 (rack) | origin | one `items` name per plate | `labels` |
+| Gallery bench, buttoned leather (free seat) | `museum.py::gallery_bench` | 1.81 × 0.53 × 0.47 | origin | — | — |
+| Archive cart, three shelves | `museum.py::archive_cart` | 1.21 × 0.60 × 1.00 | origin | — | — |
+| Archival folder | `museum.py::folder` | 0.62 × 0.46 × 0.01 | origin | — | `label` |
+| Steel flat file, eight drawers | `museum.py::flat_file` | 1.32 × 0.97 × 0.92 | origin | — | — |
+| Notepad and pencil | `museum.py::notepad` | 0.18 × 0.21 × 0.01 | origin | — | — |
+| Door keypad (lit) | `museum.py::keypad` | 0.11 × 0.03 × 0.17 | wall | — | — |
+| Steel staff door leaf, push bar | `museum.py::steel_leaf` (+ `push_bar`) | 0.96 × 0.19 × 2.10 | leaf frame, for `doors.hang(build=…)` | — | — |
+| Installation hoarding: slate board, oak base and cap, padlocked access door, vinyl banner, notice | `museum.py::partition` | 2.10 × 0.12 × 3.20 | wall (in a doorway) | — | `lines`, `banner` |
+| Timeline bay, date plate, hook; object tag | `museum.py::timeline_bay`, `object_tag` | 1.11 × 0.08 × 1.56 | wall, foot `z` | — | `date` (long dates wrap) |
+| Pilaster (optional dado-height pedestal: stop wainscot at `pedestal_half(w)`), wainscot, base moulding, cornice, trim | `museum.py::pilaster`, `wainscot`, `base_moulding`, `cornice`, `trim`, `moulding` | parameters | wall | — | — |
+| Desk phone (moved from the media center) | `electronics.py::desk_phone` | 0.25 × 0.35 × 0.10 | origin | — | — |
+| Wall phone shelf, steel brackets | `museum.py::wall_phone_shelf` (`m=` for an oak shelf) | 0.34 × 0.26 × 0.21 | wall | — | — |
+| Fire extinguisher on bracket, sign above | `museum.py::fire_extinguisher` | 0.24 × 0.20 × 1.60 | wall | — | — |
+| Steel archival shelving: record cartons, document boxes, map boxes, rolls | `museum.py::archive_shelving` (`both=True` for a free-standing range) | 1.20 × 0.60 × 2.60 (top boxes to 2.85) | origin | — | box numbers from `start` |
+| Dehumidifier on castors | `museum.py::dehumidifier` | 0.40 × 0.30 × 0.68 | origin | — | — |
+| Rolling step stool (kick stool) | `museum.py::step_stool` | 0.43 × 0.43 × 0.43 | origin | — | — |
+
 ## Materials (`art/kit/studio.py`)
 
 Import by name: `from studio import wood, brass, ...`. Make a new one with `material(name, hex, rough, metal, speckle=, micro=, coat=, emit=, velvet=)`; the name decides which close-up detail the game shader adds (see the shader section below).

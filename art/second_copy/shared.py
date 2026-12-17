@@ -1,0 +1,93 @@
+"""Measurements for The Second Copy, in metres, Blender frame (x east,
+y north, z up). The game draws it as Three (x, z, -y): change
+assets/js/second_copy/walk.js with these.
+
+The plan, south to north:
+
+    hall      x -4..4,  y 0..24, ceiling 7.2, fire doors in the south wall
+    galleries off the hall, 8 m each along it: west G3 (y 0..8), G2, G1;
+              east G6, G5, G4. Only G3 is built so far; the other five
+              doorways are closed by installation partitions.
+    G3        x -12.6..-4.4, y 0.2..7.8, ceiling 4.5, doorway in its east wall
+    vestibule x -1.5..1.5, y 24.4..ROT_SOUTH, between hall and rotunda
+    rotunda   a twelve-sided drum round ROT, circumradius ROT_R, walls to
+              7.0 m and a dome to 10 m; the south face is open, the north
+              face holds the keypad door to storage
+    storage   x -3..3, y STORE_Y0..STORE_Y1, ceiling 3.2, exit door in the
+              east wall
+"""
+
+from math import cos, pi, sin
+
+HALL_W = 4.0  # half width
+HALL_L = 24.0
+HALL_H = 7.2
+WALL_T = 0.4
+GALLERY_H = 4.5
+STRING = 4.62  # string course on the hall walls, at the galleries' roof line
+CLERESTORY = (4.95, 6.6)
+
+# Gallery doorways in the hall's long walls: centre y, width, head.
+DOORWAYS = {"G3": ("west", 4.0), "G2": ("west", 12.0), "G1": ("west", 20.0), "G6": ("east", 4.0), "G5": ("east", 12.0), "G4": ("east", 20.0)}
+DOOR_W = 2.2
+DOOR_HEAD = 3.3
+TITLES = {
+    "G1": ("GALLERY I", "LAND & FIRST PEOPLES"),
+    "G2": ("GALLERY II", "FUR TRADE & FORT SNELLING"),
+    "G3": ("GALLERY III", "TREATIES, TERRITORY & STATEHOOD"),
+    "G4": ("GALLERY IV", "1862 & THE CIVIL WAR"),
+    "G5": ("GALLERY V", "RAILROADS, IMMIGRANTS & INDUSTRY"),
+    "G6": ("GALLERY VI", "20TH CENTURY TO TODAY"),
+}
+
+# Gallery III.
+G3 = dict(x0=-12.6, x1=-4.4, y0=0.2, y1=7.8)
+
+# The rotunda: twelve faces, the first centred due south (open).
+ROT = (0.0, 31.2)
+ROT_R = 6.4  # circumradius
+SIDES = 12
+APOTHEM = ROT_R * cos(pi / SIDES)
+FACE_W = 2 * ROT_R * sin(pi / SIDES)
+ROT_SOUTH = ROT[1] - APOTHEM
+ROT_NORTH = ROT[1] + APOTHEM
+ROT_WALL = 7.0
+DOME_TOP = 10.0
+OCULUS = 1.3
+ARCH_W = 3.0
+ARCH_H = 4.6
+
+# Collections storage, behind the rotunda's north face.
+STORE_Y0 = ROT_NORTH + 0.3
+STORE_Y1 = STORE_Y0 + 8.0
+STORE_W = 3.0  # half width
+STORE_H = 3.2
+STORE_DOOR = (-0.5, 0.5, 2.15)  # keypad door opening in the north face (x0, x1, head)
+EXIT_DOOR = (STORE_Y1 - 2.0, STORE_Y1 - 1.0, 2.15)  # in the storage east wall (y0, y1, head)
+
+# Fire doors in the hall's south wall.
+FIRE = (-1.0, 1.0, 2.4)
+
+
+def face(k):
+    """Centre (x, y) and yaw of rotunda face k (0 = south, counting
+    counter-clockwise seen from above: 3 = east, 6 = north, 9 = west).
+    yaw turns a +Y wall (room toward -Y) onto that face."""
+    a = -pi / 2 + k * 2 * pi / SIDES
+    x = ROT[0] + APOTHEM * cos(a)
+    y = ROT[1] + APOTHEM * sin(a)
+    return x, y, a - pi / 2
+
+
+# The timeline round the north half: (face, side of face, date, tag or fixed).
+# Bays read left to right for someone standing in the middle facing north.
+TIMELINE = [
+    (8, -1, "ABOUT 12,000 YEARS AGO"),
+    (8, 1, "1820"),
+    (7, -1, "1849"),
+    (7, 1, "1858"),
+    (5, -1, "1862"),
+    (5, 1, "1890"),
+    (4, -1, "1948"),
+    (4, 1, "1975 AND AFTER"),
+]
