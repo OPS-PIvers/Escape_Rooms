@@ -98,6 +98,10 @@ class Media(Rules):
             return 44
         if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
             return 46
+        # The office desk is seen up close with small things on it: finer
+        # texels keep their contact shadows clean instead of jagged.
+        if name == "office-desk":
+            return 160
         return 58
 
 

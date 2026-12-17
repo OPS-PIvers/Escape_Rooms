@@ -15,8 +15,7 @@ from math import atan2, cos, pi, sin, tau
 
 from forms import loft, rrect
 from props.decor import light_switch, puffer_jacket
-from props.electronics import desk_phone as phone, keyboard, mouse, slim_monitor
-from props.finishes import keycap
+from props.electronics import desk_phone as phone, keyboard, laptop, mouse, slim_monitor
 from props.seating import task_chair
 from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, ring, tube
 
@@ -36,7 +35,6 @@ from shared import (
     black_plastic,
     cardboard,
     chrome,
-    chromebook,
     laminate,
     laminate_grey,
     paint,
@@ -228,17 +226,9 @@ def laptop_on_stand(screen_open=0.0):
     box(0, 0.12, 0.14, 0.26, 0.02, 0.012, black_plastic, 0.003)
     tilt = atan2(0.09, 0.22)
     with group((0, 0.0, 0.105), rot=(tilt, 0, 0)):
-        loft([rrect(0.32, 0.22, 0.01, 3, 0), rrect(0.32, 0.22, 0.01, 3, 0.016)], laptop_silver, name="Laptop base")
-        # Keys as a dark inset with rows, a trackpad and the red nub.
-        box(0, 0.02, 0.0165, 0.27, 0.1, 0.001, keycap, 0)
-        for r in range(5):
-            box(0, -0.025 + r * 0.019, 0.0172, 0.26, 0.002, 0.0006, laptop_silver, 0)
-        box(0, -0.075, 0.0165, 0.1, 0.055, 0.0006, laptop_pad, 0)
-        cyl(0, 0.003, 0.018, 0.003, 0.002, sign_red, n=8)
-        # The lid, open a little past upright, its screen dark.
-        with group((0, 0.11, 0.016), rot=(-1.85 + screen_open, 0, 0)):
-            box(0, 0, 0.11, 0.32, 0.006, 0.22, laptop_silver, 0.003)
-            box(0, -0.0035, 0.115, 0.3, 0.001, 0.19, screen_dark, 0)
+        # Opened about 125 degrees from the tilted base, so the screen
+        # leans a little back from upright, toward the chair.
+        laptop(lid=0.6 - screen_open, body=laptop_silver, pad=laptop_pad)
 
 
 def blue_mic():
@@ -250,9 +240,11 @@ def blue_mic():
     cyl(0, 0, 0.13, 0.006, 0.07, chrome, n=12)
     ring(0, 0, 0.215, 0.072, 0.008, chrome, rot=(0, pi / 2, 0), n=32)
     ball(0, 0, 0.215, 0.066, 0.066, 0.066, chrome, n=32)
+    # The front half is a dark perforated grille behind the chrome band.
+    ball(0, -0.03, 0.215, 0.056, 0.0415, 0.056, material("Mic grille", "7d8186", 0.42, 0.9, speckle=260), n=32)
     # The badge and the red light.
-    box(0, -0.067, 0.235, 0.05, 0.004, 0.018, material("Mic badge", "c9cdd2", 0.3, 0.7), 0.002)
-    ball(0, -0.05, 0.27, 0.008, 0.008, 0.008, material("Mic light", "ff3020", 0.3, emit=("ff3020", 1.5)))
+    box(0, -0.071, 0.235, 0.05, 0.004, 0.018, material("Mic badge", "c9cdd2", 0.3, 0.7), 0.002)
+    ball(0, -0.042, 0.27, 0.008, 0.008, 0.008, material("Mic light", "ff3020", 0.3, emit=("ff3020", 1.5)))
 
 
 def desk_phone():
@@ -304,9 +296,9 @@ def desk_things():
     # Keyboard on a gel wrist rest, mouse on its pad.
     with group((X1 - 0.5, ARM_Y + 0.25, TOP), rot=(0, 0, -pi / 2)):
         keyboard()
-        loft([rrect(0.43, 0.075, 0.03, 5, 0.0), rrect(0.43, 0.075, 0.03, 5, 0.014), rrect(0.4, 0.06, 0.025, 5, 0.02)], rubber, name="Wrist rest")
+        loft([rrect(0.43, 0.075, 0.03, 5, 0.0, 0, -0.108), rrect(0.43, 0.075, 0.03, 5, 0.014, 0, -0.108), rrect(0.4, 0.06, 0.025, 5, 0.02, 0, -0.108)], rubber, name="Wrist rest")
     with group((X1 - 0.5, ARM_Y - 0.3, TOP), rot=(0, 0, -pi / 2)):
-        loft([rrect(0.24, 0.2, 0.03, 4, 0.0), rrect(0.24, 0.2, 0.03, 4, 0.004)], rubber, name="Mouse pad")
+        loft([rrect(0.27, 0.22, 0.03, 4, 0.0), rrect(0.27, 0.22, 0.03, 4, 0.004)], rubber, name="Mouse pad")
         with group((0.0, 0.02, 0.004)):
             mouse()
     # Chrome mic on its tripod, the mini PC with the speaker on top.
@@ -321,9 +313,10 @@ def desk_things():
     with item("office-phone"), group((X1 - 0.3, ARM_Y - 0.62, TOP + 0.022), rot=(0, 0, -pi / 2 + 0.25)):
         desk_phone()
     # A closed Chromebook beside it, and a tablet near the corner.
-    loft([rrect(0.29, 0.2, 0.01, 3, TOP, X1 - 0.45, 6.97), rrect(0.29, 0.2, 0.01, 3, TOP + 0.018, X1 - 0.45, 6.97)], chromebook, name="Chromebook")
+    with group((X1 - 0.45, 6.97, TOP)):
+        laptop(open_=False)
     with group((X1 - 0.5, 9.0, TOP), rot=(0, 0, 0.5)):
-        loft([rrect(0.26, 0.19, 0.015, 3, 0.0), rrect(0.26, 0.19, 0.015, 3, 0.012)], black_plastic, name="Tablet case")
+        loft([rrect(0.252, 0.182, 0.012, 3, 0.001), rrect(0.26, 0.19, 0.015, 3, 0.004), rrect(0.26, 0.19, 0.015, 3, 0.012)], black_plastic, name="Tablet case")
         box(0, 0, 0.0125, 0.22, 0.155, 0.001, screen_dark, 0)
     # The corner: a maroon mug of pens, tumblers, the #1 DAD cup, frames.
     cup(X1 - 0.12, 9.16, 0.042, 0.1, maroon)
@@ -356,7 +349,8 @@ def desk_things():
         cyl(px - 0.05, 7.07, TOP + 0.015, 0.008, 0.12, highlighter, rot=(pi / 2, 0, 0.4))
         cyl(px + 0.11, 7.27, TOP + 0.01, 0.005, 0.14, black_plastic, rot=(pi / 2, 0, -0.3))
         box(px + 0.18, 7.0, TOP + 0.008, 0.05, 0.02, 0.012, cork, 0.003)
-    loft([rrect(0.29, 0.2, 0.01, 3, TOP, PEN[0] + 1.15, 7.2), rrect(0.29, 0.2, 0.01, 3, TOP + 0.018, PEN[0] + 1.15, 7.2)], chromebook, name="Chromebook")
+    with group((PEN[0] + 1.15, 7.2, TOP)):
+        laptop(open_=False)
 
 
 ARM_Y = 7.85  # where the monitor arm clamps to the run
@@ -378,7 +372,10 @@ def desk():
         box(X1 - 0.03, (RUN[2] + YB) / 2, 0.42, 0.02, YB - RUN[2] - 0.1, 0.5, laminate_grey, 0.002)
         box((LEG[0] + LEG[1]) / 2, YB - 0.03, 0.42, LEG[1] - LEG[0], 0.02, 0.5, laminate_grey, 0.002)
     hutch()
-    desk_things()
+    # The things on the desk count as the desk: clicking one inspects it,
+    # and they get the desk's finer light texels.
+    with item("office-desk"):
+        desk_things()
 
 
 def walls():
