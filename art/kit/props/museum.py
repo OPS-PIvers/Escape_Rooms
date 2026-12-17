@@ -219,9 +219,10 @@ def document_case(drawer="case-drawer", w=1.32, d=0.86, h=0.82, tilt=0.26, glow=
         light((0, 0.1, h + rise + 0.12), glow, "ffe2b8", 0.4, (0, -0.1, h), 0.1)
 
 
-def wall_case(w=1.4, h=2.2, d=0.42, shelves=2):
+def wall_case(w=1.4, h=2.2, d=0.42, shelves=2, light_power=2.2):
     """A tall wall case on a +Y wall face at y = 0: oak carcass and
-    cornice, glass front (live), felt back and glass shelves."""
+    cornice, glass front (live), felt back and glass shelves, lit from
+    the cornice (light_power in watts)."""
     mark("furniture", w=w, d=d, h=h)
     box(0, -d / 2, 0.08, w - 0.06, d - 0.04, 0.16, ebony, 0.004)
     for sx in (-1, 1):
@@ -239,7 +240,7 @@ def wall_case(w=1.4, h=2.2, d=0.42, shelves=2):
     box(0, -d + 0.02, h / 2 + 0.02, w - 0.16, 0.008, h - 0.4, glazing(), 0)
     for x in (-w / 2 + 0.085, w / 2 - 0.085):
         box(x, -d + 0.02, h / 2 + 0.02, 0.012, 0.02, h - 0.4, bronze, 0.002)
-    light((0, -d / 2, h - 0.2), 2.2, "ffe7c4", 0.3, (0, -d / 2, 0.4), 0.06)
+    light((0, -d / 2, h - 0.2), light_power, "ffe7c4", 0.3, (0, -d / 2, 0.4), 0.06)
 
 
 # ---- Rope and labels ------------------------------------------------------
@@ -795,3 +796,349 @@ def step_stool(h=0.42):
     for k in range(3):
         a = k * tau / 3
         cyl(0.155 * cos(a), 0.155 * sin(a), 0.09, 0.02, 0.008, F.black_plastic, rot=(pi / 2, 0, a), n=12)
+
+
+# ---- Gallery I: the relief table, the canoe and its tools ---------------------
+
+
+def relief_table(w=1.86, d=1.96, h=0.86, bed_w=1.62, bed_d=1.72, bed_z=0.8, drawer=None, drawer_x=0.0):
+    """An oak table for a relief model: a deep tray sunk in a wide rim
+    (the model goes in at bed_z, bed_w by bed_d), six turned legs, a deep
+    apron for selector plates (selector_plate) and, with `drawer`, a
+    shallow drawer (that item) in the front apron at drawer_x, under the
+    tray. The front is -Y. mark('furniture')."""
+    mark("furniture", w=w, d=d, h=h)
+    leg_top = h - 0.2
+    legs = [(sx * (w / 2 - 0.1), sy * (d / 2 - 0.1)) for sx in (-1, 1) for sy in (-1, 0, 1)]
+    for x, y in legs:
+        lathe(x, y, 0, [(0, 0), (0.05, 0), (0.055, 0.04), (0.042, 0.1), (0.036, 0.3), (0.046, leg_top - 0.16), (0.055, leg_top - 0.08), (0.05, leg_top), (0.0, leg_top)], oak, n=24)
+        box(x, y, leg_top + 0.08, 0.1, 0.1, 0.16, oak, 0.004)
+    # Stretchers near the floor, a shelf-rail on each long side.
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.1), 0, 0.14, 0.04, d - 0.2, 0.05, oak, 0.004)
+    box(0, 0, 0.14, w - 0.2, 0.04, 0.05, oak, 0.004)
+    # The apron, 16 cm deep, the front one cut round the drawer.
+    az, ah = h - 0.12, 0.16
+    dw, dz0, dz1 = 0.5, h - 0.19, h - 0.095
+    box(0, d / 2 - 0.02, az, w - 0.02, 0.04, ah, oak, 0.004)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.02), 0, az, 0.04, d - 0.02, ah, oak, 0.004)
+    if drawer:
+        x0, x1 = drawer_x - dw / 2 - 0.005, drawer_x + dw / 2 + 0.005
+        for a, b in ((-w / 2 + 0.01, x0), (x1, w / 2 - 0.01)):
+            box((a + b) / 2, -d / 2 + 0.02, az, b - a, 0.04, ah, oak, 0.004)
+        box(drawer_x, -d / 2 + 0.02, (dz1 + 0.005 + h - 0.04) / 2, x1 - x0, 0.04, h - 0.04 - dz1 - 0.005, oak, 0.004)
+        box(drawer_x, -d / 2 + 0.02, (az - ah / 2 + dz0 - 0.005) / 2, x1 - x0, 0.04, dz0 - 0.005 - (az - ah / 2), oak, 0.004)
+        # Runners under the tray.
+        for sx in (-1, 1):
+            box(drawer_x + sx * (dw / 2 + 0.015), -d / 2 + 0.3, dz0 - 0.005, 0.03, 0.52, 0.02, oak, 0.002)
+        with item(drawer):
+            box(drawer_x, -d / 2 + 0.012, (dz0 + dz1) / 2, dw - 0.006, 0.024, dz1 - dz0 - 0.004, oak, 0.004)
+            trim(drawer_x, -d / 2 - 0.001, (dz0 + dz1) / 2, dw - 0.05, dz1 - dz0 - 0.03, 0.01, 0.004, ebony)
+            box(drawer_x, -d / 2 + 0.26, dz0 + 0.006, dw - 0.03, 0.48, 0.01, oak, 0.002)
+            for sx in (-1, 1):
+                box(drawer_x + sx * (dw / 2 - 0.02), -d / 2 + 0.26, (dz0 + dz1) / 2 - 0.004, 0.012, 0.48, dz1 - dz0 - 0.02, oak, 0.002)
+            box(drawer_x, -d / 2 + 0.494, (dz0 + dz1) / 2 - 0.004, dw - 0.04, 0.012, dz1 - dz0 - 0.02, oak, 0.002)
+            box(drawer_x, -d / 2 + 0.26, dz0 + 0.0115, dw - 0.05, 0.46, 0.002, F.drawer_baize, 0)
+            bar((drawer_x - 0.05, -d / 2 - 0.02, (dz0 + dz1) / 2), (drawer_x + 0.05, -d / 2 - 0.02, (dz0 + dz1) / 2), 0.005, brass)
+            for e in (-0.05, 0.05):
+                cyl(drawer_x + e, -d / 2 - 0.01, (dz0 + dz1) / 2, 0.006, 0.02, brass, rot=(pi / 2, 0, 0), n=12)
+    else:
+        box(0, -d / 2 + 0.02, az, w - 0.02, 0.04, ah, oak, 0.004)
+    # The tray the model sits in, and the rim round it.
+    box(0, 0, bed_z - 0.014, bed_w + 0.02, bed_d + 0.02, 0.012, oak, 0.002)
+    rim = ((w - bed_w) / 2, (d - bed_d) / 2)
+    for sy in (-1, 1):
+        box(0, sy * (d - rim[1]) / 2, h - 0.025, w, rim[1], 0.05, oak, 0.006)
+    for sx in (-1, 1):
+        box(sx * (w - rim[0]) / 2, 0, h - 0.025, rim[0], bed_d, 0.05, oak, 0.006)
+    # Tray walls down to the bed, and a brass lip round its edge.
+    wall_h = h - 0.05 - (bed_z - 0.008)
+    for sy in (-1, 1):
+        box(0, sy * (bed_d / 2 + 0.01), bed_z - 0.008 + wall_h / 2, bed_w + 0.04, 0.02, wall_h, oak, 0.002)
+        box(0, sy * (bed_d / 2 + 0.006), h - 0.002, bed_w + 0.028, 0.012, 0.006, brass, 0.0015)
+    for sx in (-1, 1):
+        box(sx * (bed_w / 2 + 0.01), 0, bed_z - 0.008 + wall_h / 2, 0.02, bed_d, wall_h, oak, 0.002)
+        box(sx * (bed_w / 2 + 0.006), 0, h - 0.002, 0.012, bed_d + 0.004, 0.006, brass, 0.0015)
+    # An ebony moulding round the outside of the rim.
+    for sy in (-1, 1):
+        box(0, sy * (d / 2 + 0.006), h - 0.018, w + 0.024, 0.012, 0.036, ebony, 0.005)
+    for sx in (-1, 1):
+        box(sx * (w / 2 + 0.006), 0, h - 0.018, 0.012, d, 0.036, ebony, 0.005)
+
+
+def selector_plate(labels, pointer, w=0.32, h=0.115):
+    """A brass selector plate on a +Y face at y = 0 (an apron or a
+    wall): three settings lettered across the top, two lines each, and
+    a needle (item `pointer`) pivoting at the bottom centre, built
+    pointing straight up at the middle setting. The game turns it about
+    the plate's normal: -SELECT_ANGLE for the left setting, +SELECT_ANGLE
+    for the right."""
+    box(0, -0.0025, 0, w, 0.005, h, brass, 0.0015)
+    trim(0, -0.0055, 0, w - 0.008, h - 0.008, 0.005, 0.0015, studio.aged)
+    for i, label in enumerate(labels):
+        x = (i - 1) * w / 3
+        lines = label.split("\n")
+        for k, line in enumerate(lines):
+            text(line, x, -0.0057, h / 2 - 0.022 - k * 0.013, 0.0105, ebony, "Sans-Bold", spacing=1.1)
+        # A tick where the needle points for this setting.
+        a = (i - 1) * SELECT_ANGLE
+        r0, r1 = 0.058, 0.066
+        cz = -h / 2 + 0.018
+        bar((r0 * sin(a), -0.0058, cz + r0 * cos(a)), (r1 * sin(a), -0.0058, cz + r1 * cos(a)), 0.0012, ebony, n=6)
+    cz = -h / 2 + 0.018
+    cyl(0, -0.006, cz, 0.009, 0.004, studio.aged, rot=(pi / 2, 0, 0), n=20)
+    with item(pointer):
+        cyl(0, -0.0095, cz, 0.006, 0.004, brass, rot=(pi / 2, 0, 0), n=16)
+        mesh_pts = [(-0.004, -0.0105, cz), (0.004, -0.0105, cz), (0.0008, -0.0105, cz + 0.056), (-0.0008, -0.0105, cz + 0.056)]
+        studio.mesh("Needle", mesh_pts, [(0, 1, 2, 3)], ebony)
+        box(0, -0.0102, cz + 0.028, 0.0045, 0.0014, 0.05, ebony, 0)
+
+
+SELECT_ANGLE = 0.62
+
+
+def vial_stand():
+    """A small brass stand on a table rim holding a stoppered glass vial
+    of water and a dropper. mark('furniture')."""
+    mark("furniture", w=0.1, d=0.08, h=0.13)
+    box(0, 0, 0.004, 0.09, 0.07, 0.008, brass, 0.002)
+    ring(0, 0, 0.05, 0.016, 0.0025, brass, n=24)
+    for sx in (-1, 1):
+        bar((sx * 0.03, 0, 0.008), (sx * 0.018, 0, 0.05), 0.0025, brass, n=8)
+    lathe(0, 0, 0.012, [(0, 0), (0.012, 0), (0.013, 0.004), (0.013, 0.08), (0.01, 0.086), (0.0075, 0.09), (0.0075, 0.098), (0.0, 0.098)], F.plate_glass, n=24)
+    lathe(0, 0, 0.012, [(0, 0.002), (0.0115, 0.002), (0.0115, 0.055), (0, 0.055)], F.meltwater, n=24)
+    lathe(0, 0, 0.108, [(0, 0), (0.0085, 0), (0.0095, 0.012), (0.0, 0.014)], F.spruce_root, n=16)
+
+
+def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.26):
+    """An Anishinaabe birchbark canoe, built at the origin along x with
+    its keel at z = 0: the bark hull sewn in panels with spruce root and
+    sealed with spruce gum, cedar sheathing, ribs and gunwales lashed in
+    groups, three thwarts, and ends that sweep up. mark('furniture')."""
+    mark("furniture", w=length, d=beam, h=depth + rise)
+    n, m = 64, 12
+
+    def half_beam(t):
+        return beam / 2 * max(0.0, 1 - t * t) ** 0.55
+
+    def sheer(t):
+        return depth + rise * abs(t) ** 5
+
+    def keel(t):
+        return 0.035 * t ** 4
+
+    def point(t, u, side, inset=0.0):
+        b = max(0.0, half_beam(t) - inset)
+        zg, zk = sheer(t), keel(t) + inset
+        a = u * pi / 2
+        y = side * b * cos(a) ** 0.6
+        z = zg - (zg - zk) * sin(a) ** 1.3
+        # The stem's top tucks back toward the middle.
+        x = t * length / 2 - (1 if t > 0 else -1) * 0.12 * abs(t) ** 8 * (1 - u) ** 2
+        return (x, y, z)
+
+    ts = [-1 + 2 * i / n for i in range(n + 1)]
+    us = [j / m for j in range(m + 1)]
+    for side in (-1, 1):
+        for inset, m_, flip in ((0.0, F.birch_bark, False), (0.006, F.cedar, True)):
+            verts = [point(t, u, side, inset) for t in ts for u in us]
+            faces = []
+            for i in range(n):
+                for j in range(m):
+                    a, b = i * (m + 1) + j, (i + 1) * (m + 1) + j
+                    f = (a, b, b + 1, a + 1)
+                    if (side < 0) != flip:
+                        f = f[::-1]
+                    faces.append(f)
+            studio.mesh("Canoe hull", verts, faces, m_, True)
+    # The gunwale caps and gunwales, lashed with spruce root in groups.
+    for side in (-1, 1):
+        top = [point(t, 0, side) for t in ts[2:-2]]
+        tube([(x, y + side * 0.008, z - 0.006) for x, y, z in top], 0.011, F.cedar)
+        tube([(x, y - side * 0.012, z - 0.008) for x, y, z in top], 0.010, F.cedar)
+        tube([(x, y - side * 0.002, z + 0.004) for x, y, z in top], 0.008, F.cedar)
+        k = 0
+        while True:
+            t0 = -0.92 + k * 0.105
+            if t0 > 0.86:
+                break
+            pts = []
+            turns, steps = 7, 6
+            for q in range(turns * steps + 1):
+                t = t0 + 0.07 * q / (turns * steps)
+                x, y, z = point(t, 0, side)
+                a = tau * q / steps
+                pts.append((x, y - side * 0.002 + 0.024 * cos(a), z - 0.004 + 0.02 * sin(a)))
+            tube(pts, 0.0022, F.spruce_root, res=0)
+            k += 1
+    # Spruce gum over the seams: two panel seams each side and the stems.
+    for t in (-0.55, -0.2, 0.2, 0.55):
+        for side in (-1, 1):
+            pts = [point(t, u, side) for u in us[2:]]
+            out = [(x, y + side * 0.002, z - 0.001) for x, y, z in pts]
+            tube(out, 0.0045, F.spruce_gum, res=1)
+    for t in (-1, 1):
+        stem = [point(t * 0.985, u, 1) for u in us]
+        tube([(x, 0, z) for x, y, z in stem], 0.012, F.spruce_gum)
+    # Ribs across the inside.
+    for i in range(1, 30):
+        t = -0.82 + i * 1.64 / 30
+        pts = [point(t, u, -1, 0.012) for u in us] + [point(t, u, 1, 0.012) for u in us[::-1]][1:]
+        tube(pts, 0.0045, F.cedar, res=1)
+    # Three thwarts.
+    for t in (-0.42, 0.0, 0.42):
+        x, y, z = point(t, 0, 1)
+        box(x, 0, z - 0.03, 0.055, 2 * y - 0.01, 0.018, F.cedar, 0.004)
+
+
+def canoe_stand(length=4.6, beam=0.86, h=0.42, plinth=(5.0, 1.15, 0.14)):
+    """A low carpeted plinth with two padded oak trestles for a canoe:
+    the canoe's keel sits at z = plinth height + h. mark('furniture')."""
+    pw, pd, ph = plinth
+    mark("furniture", w=pw, d=pd, h=ph + h)
+    box(0, 0, ph / 2, pw, pd, ph, ebony, 0.006)
+    box(0, 0, ph + 0.003, pw - 0.06, pd - 0.06, 0.006, F.case_felt, 0.002)
+    for x in (-length * 0.26, length * 0.26):
+        for sy in (-1, 1):
+            bar((x, sy * 0.22, ph), (x, sy * 0.07, ph + h - 0.04), 0.022, oak, n=12)
+        box(x, 0, ph + h - 0.025, 0.07, 0.32, 0.05, oak, 0.006)
+        box(x, 0, ph + h - 0.002, 0.08, 0.24, 0.006, F.case_felt, 0.002)
+        box(x, 0, ph + 0.12, 0.04, 0.4, 0.03, oak, 0.004)
+
+
+def crooked_knife():
+    """A crooked knife (a carver's draw knife), handle along x: a curved
+    steel blade lashed to a bent wooden handle with a thumb rest."""
+    tube([(0.0, 0, 0.012), (0.06, 0, 0.014), (0.11, 0, 0.012), (0.14, 0, 0.022)], 0.008, F.cedar, bezier=True)
+    box(-0.04, 0, 0.01, 0.06, 0.006, 0.016, studio.steel, 0.001)
+    for i in range(6):
+        ring(-0.014 + i * 0.006, 0, 0.011, 0.0095, 0.0018, F.spruce_root, rot=(0, pi / 2, 0), n=12)
+
+
+def awl():
+    """A bone-handled awl for piercing bark, lying along x."""
+    lathe(0, 0, 0, [(0, 0), (0.008, 0.0), (0.009, 0.02), (0.007, 0.07), (0.004, 0.075), (0.0, 0.076)], F.bone, n=16, rot=(0, pi / 2, 0))
+    cyl(-0.03, 0, 0, 0.0018, 0.06, studio.steel, rot=(0, pi / 2, 0), n=8)
+
+
+def bark_panel(w=0.8, h=0.34):
+    """A sheet of birch bark as a maker's sample, standing in the x-z
+    plane (face toward -y, back at y = 0): the bark with its dark
+    lenticel lines across, two pieces lapped and sewn with split spruce
+    root in a running stitch, the seam sealed with gum, on a thin oak
+    mount."""
+    from random import Random
+
+    box(0, -0.004, h / 2, w + 0.06, 0.008, h + 0.06, oak, 0.002)
+    lap = 0.12 * w
+    for x0, x1, dy in ((-w / 2, lap / 2, -0.011), (-lap / 2, w / 2, -0.0145)):
+        box((x0 + x1) / 2, dy, h / 2, x1 - x0, 0.0035, h, F.birch_bark, 0.001)
+        r = Random(int(x0 * 1000))
+        for k in range(9):
+            z = 0.03 + (h - 0.06) * (k + r.random() * 0.6) / 9
+            span = (x1 - x0) * (0.15 + 0.25 * r.random())
+            cx = x0 + 0.02 + r.random() * (x1 - x0 - span - 0.04) + span / 2
+            box(cx, dy - 0.0019, z, span, 0.0008, 0.0022, F.spruce_gum, 0)
+    for k in range(10):
+        z = 0.025 + (h - 0.05) * (k + 0.5) / 10
+        for x in (-lap / 2 + 0.012, lap / 2 - 0.012):
+            box(x, -0.0168, z, 0.004, 0.0016, 0.018, F.spruce_root, 0.0006)
+    tube([(lap / 2 - 0.002, -0.0168, 0.01), (lap / 2 - 0.002, -0.0168, h - 0.01)], 0.0028, F.spruce_gum, res=1)
+
+
+def rib_bundle(n=4, length=0.62):
+    """Split cedar ribs, bent to the hull's curve and tied in a bundle
+    to hold their shape while they dry, lying along x."""
+    for k in range(n):
+        dy = (k - (n - 1) / 2) * 0.03
+        pts = []
+        for q in range(9):
+            t = q / 8 - 0.5
+            pts.append((t * length, dy, 0.012 + 0.12 * (1 - 4 * t * t) * (1 - 0.08 * k)))
+        tube(pts, 0.006, F.cedar, res=1)
+    for x in (-0.3 * length, 0.3 * length):
+        z = 0.012 + 0.12 * (1 - 4 * (x / length) ** 2)
+        ring(x, 0, z - 0.004, 0.055, 0.0025, F.spruce_root, rot=(0, pi / 2, 0), n=16)
+
+
+def root_coil(r=0.06, turns=6):
+    """A coil of split spruce root, lying flat."""
+    pts = []
+    for q in range(turns * 16 + 1):
+        a = tau * q / 16
+        rr = r * (0.55 + 0.45 * q / (turns * 16))
+        pts.append((rr * cos(a), rr * sin(a), 0.004 + 0.0025 * sin(a * 3.0)))
+    tube(pts, 0.0035, F.spruce_root)
+
+
+def makak(w=0.16, d=0.11, h=0.12):
+    """A birchbark makak (lidded container), its rim sewn with spruce
+    root: an oval in plan, w by d."""
+    r = w / 2
+    with group((0, 0, 0), scale=(1, d / w, 1)):
+        lathe(0, 0, 0, [(0, 0), (r * 0.94, 0), (r, h * 0.12), (r, h * 0.86), (r * 0.98, h), (0, h)], F.birch_bark, n=28)
+        ring(0, 0, h - 0.008, r + 0.001, 0.003, F.spruce_root, n=28)
+        lathe(0, 0, h, [(0, 0), (r * 1.03, 0), (r * 1.04, 0.012), (r * 0.9, 0.018), (0, 0.02)], F.birch_inner, n=28)
+
+
+def pitch_cake():
+    """A lump of spruce gum pitch on a scrap of bark."""
+    box(0, 0, 0.002, 0.09, 0.06, 0.004, F.birch_bark, 0.001)
+    ball(0, 0, 0.012, 0.05, 0.04, 0.022, F.spruce_gum, n=16)
+
+
+def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0, wall_t=0.3):
+    """A habitat diorama let into a +Y wall: the opening (w by h, its sill
+    at `sill`) is in the wall face at y = 0 and the recess runs back to
+    y = depth behind it. Builds the oak architrave and label sill on the
+    room side, the glass (live), the recess's lined sides and ceiling, a
+    curved backdrop (a cyclorama: flat `backdrop` colour until its picture
+    arrives; `image` is (material, uv) for it, mapped across the whole
+    curve) and a hidden light over the opening. The scene inside is the
+    room's own. mark('furniture') for the sill."""
+    top = sill + h
+    # Room side: a deep oak architrave with an ebony bead, and a sloped
+    # label sill under the glass.
+    for sx in (-1, 1):
+        box(sx * (w / 2 + 0.07), -0.03, (sill + top + 0.14) / 2, 0.14, 0.06, h + 0.14, oak, 0.006)
+        box(sx * (w / 2 + 0.005), -0.062, (sill + top) / 2, 0.012, 0.01, h, ebony, 0.002)
+    box(0, -0.03, top + 0.09, w + 0.28, 0.06, 0.18, oak, 0.006)
+    for dz, grow, dd, hh in ((0.19, 0.34, 0.08, 0.04), (0.23, 0.38, 0.1, 0.03)):
+        box(0, -dd / 2, top + dz, w + grow, dd, hh, ebony if dz > 0.2 else oak, 0.005)
+    box(0, -0.005 - 0.03, top + 0.002, w, 0.01, 0.012, ebony, 0.002)
+    with group((0, 0, sill)):
+        mark("furniture", w=w + 0.28, d=0.3, h=sill)
+        box(0, -0.13, -0.02, w + 0.28, 0.26, 0.04, oak, 0.008)
+        box(0, -0.25, -0.05, w + 0.3, 0.03, 0.1, ebony, 0.006)
+    # The glass, live, set back in the opening.
+    box(0, 0.06, (sill + top) / 2, w, 0.008, h, glazing(), 0)
+    # The recess: sides, ceiling and a floor under the scene, dark.
+    lining = F.case_felt
+    for sx in (-1, 1):
+        box(sx * (w / 2 + 0.01), (wall_t + depth) / 2, (sill + top + 0.3) / 2 - 0.1, 0.02, depth - wall_t, h + 0.5, lining, 0)
+    box(0, (wall_t + depth) / 2, top + 0.31, w + 0.04, depth - wall_t, 0.02, lining, 0)
+    box(0, (wall_t + depth) / 2, sill - 0.12, w + 0.04, depth - wall_t, 0.02, lining, 0)
+    # The cyclorama: flat across the back, curving forward at each end to
+    # the sides, from below the scene to above the opening.
+    m = backdrop or F.diorama_sky
+    n = 40
+    verts, faces, uvs = [], [], []
+    z0, z1 = sill - 0.1, top + 0.3
+    for i in range(n + 1):
+        a = pi * i / n
+        x = -w / 2 * cos(a)
+        y = wall_t + 0.05 + (depth - wall_t - 0.08) * abs(sin(a)) ** 0.3
+        verts += [(x, y, z0), (x, y, z1)]
+        uvs += [(i / n, 0.0), (i / n, 1.0)]
+    for i in range(n):
+        k = 2 * i
+        faces.append((k, k + 2, k + 3, k + 1))
+    if image:
+        mat, (u0, v0, u1, v1) = image
+        studio.mesh("Backdrop", verts, faces, mat, True, uv=[(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in uvs])
+    else:
+        studio.mesh("Backdrop", verts, faces, m, True)
+    # The hidden lights, in the header, washing the scene and backdrop.
+    for x in (-w / 4, w / 4):
+        light((x, wall_t + 0.15, top + 0.2), light_power, "e9f1ff", 0.5, (x * 0.6, depth * 0.75, sill), 0.1)

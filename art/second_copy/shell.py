@@ -9,7 +9,7 @@ import studio
 from props import doors, museum
 from props import finishes as F
 from shared import (
-    APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G3,
+    APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G1, G1_DIORAMA, G1_TOOLS_CASE, G3,
     GALLERY_H, HALL_H, HALL_L, HALL_W, OCULUS, ROT, ROT_NORTH, ROT_R, ROT_SOUTH, ROT_WALL, SIDES, STORE_DOOR,
     STORE_H, STORE_W, STORE_Y0, STORE_Y1, STRING, TITLES, WALL_T, face,
 )
@@ -600,11 +600,17 @@ def rotunda():
         stone_floor(-ARCH_W / 2, HALL_L, ARCH_W / 2, ROT_SOUTH + 0.05, tile=0.5, border=0.25)
 
 
-# ---- Gallery III ----------------------------------------------------------------
+# ---- Galleries ----------------------------------------------------------------
 
 
-def gallery3():
-    x0, x1, y0, y1 = G3["x0"], G3["x1"], G3["y0"], G3["y1"]
+def gallery(rect, door_y, m, openings=None, breaks=None):
+    """One period-room gallery west of the hall: board floor, plaster
+    walls in `m` over oak wainscot, its doorway in the east (hall) wall at
+    door_y, a coved ceiling and four dimmed drum lights. `openings` adds
+    holes (u0, u1, zlo, zhi) to the north, south or west wall, above the
+    wainscot (a diorama window); `breaks` leaves runs (u0, u1) of a
+    wall without wainscot, where a case stands against the plaster."""
+    x0, x1, y0, y1 = rect["x0"], rect["x1"], rect["y0"], rect["y1"]
     with item("floor"):
         board_floor(x0, y0, x1, y1)
     # Walls, clockwise: north (west -> east), east (north -> south, with
@@ -613,33 +619,35 @@ def gallery3():
     east = ((x1, y1), (x1, y0))
     south = ((x1, y0), (x0, y0))
     west = ((x0, y0), (x0, y1))
+    names = {north: "north", south: "south", west: "west", east: "east"}
     for a, b in (north, south, west, east):
         holes = []
         if (a, b) == east:
-            u = y1 - 4.0
+            u = y1 - door_y
             holes = [(u - DOOR_W / 2, u + DOOR_W / 2, 0, DOOR_HEAD)]
+        windows = (openings or {}).get(names[(a, b)], [])
         with run(a, b) as L:
             if (a, b) != east:
-                solid(L, GALLERY_H + 0.2, holes, t=0.3, m=F.oxblood_plaster)
-            for u0, u1 in spans(L, holes, 0.22):
+                solid(L, GALLERY_H + 0.2, holes + windows, t=0.3, m=m)
+            for u0, u1 in cut(spans(L, holes, 0.22), (breaks or {}).get(names[(a, b)], [])):
                 stretch(u0, u1, museum.wainscot, 0.95)
                 stretch(u0, u1, museum.base_moulding)
             stretch(0, L, museum.cornice, GALLERY_H - 0.02, oak, ebony)
             # A picture rail.
             stretch(0, L, lambda w: box(0, -0.02, DOOR_HEAD + 0.06, w, 0.04, 0.05, oak, 0.006))
             if (a, b) == east:
-                # The hall wall's gallery face: oxblood plaster on the
-                # hall's own masonry, which the hall builds (its skin faces
+                # The hall wall's gallery face: the gallery's plaster on
+                # the hall's own masonry, which the hall builds (its skin faces
                 # the hall only), including the band over the doorway.
                 for u0, u1 in spans(L, holes):
-                    box((u0 + u1) / 2, -0.005, GALLERY_H / 2, u1 - u0, 0.01, GALLERY_H, F.oxblood_plaster, 0)
+                    box((u0 + u1) / 2, -0.005, GALLERY_H / 2, u1 - u0, 0.01, GALLERY_H, m, 0)
                 for u0, u1, _, head in holes:
-                    box((u0 + u1) / 2, -0.005, (head + GALLERY_H) / 2, u1 - u0, 0.01, GALLERY_H - head, F.oxblood_plaster, 0)
+                    box((u0 + u1) / 2, -0.005, (head + GALLERY_H) / 2, u1 - u0, 0.01, GALLERY_H - head, m, 0)
     # A plaster bead in each corner closes the hairline where two wall
     # skins meet.
     for cxx, sx in ((x0, 1), (x1, -1)):
         for cyy, sy in ((y0, 1), (y1, -1)):
-            box(cxx + sx * 0.006, cyy + sy * 0.006, 2.6, 0.012, 0.012, 3.3, F.oxblood_plaster, 0)
+            box(cxx + sx * 0.006, cyy + sy * 0.006, 2.6, 0.012, 0.012, 3.3, m, 0)
     # Ceiling with a deep cove and four drum lights, dimmed.
     box((x0 + x1) / 2, (y0 + y1) / 2, GALLERY_H + 0.1, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
     for gx, gy in ((a, b) for a in (x0 + 2.05, x0 + 6.15) for b in (y0 + 1.9, y0 + 5.7)):
@@ -647,6 +655,17 @@ def gallery3():
             lathe(gx, gy, GALLERY_H - 0.16, [(0, 0), (0.24, 0), (0.25, 0.02), (0.25, 0.14), (0.2, 0.16), (0, 0.16)], studio.bronze, n=32)
             cyl(gx, gy, GALLERY_H - 0.165, 0.2, 0.01, studio.opalescent, n=32)
             light((gx, gy, GALLERY_H - 0.25), 50, "ffd6a0", 0.35)
+
+
+def gallery3():
+    gallery(G3, DOORWAYS["G3"][1], F.oxblood_plaster)
+
+
+def gallery1():
+    # The glacier diorama is let into the north wall (furnish.py).
+    x0, x1 = G1_DIORAMA[0] - G1["x0"], G1_DIORAMA[1] - G1["x0"]
+    case = (G1_TOOLS_CASE - 0.72 - G1["x0"], G1_TOOLS_CASE + 0.72 - G1["x0"])
+    gallery(G1, DOORWAYS["G1"][1], F.pine_plaster, {"north": [(x0, x1, G1_DIORAMA[2], G1_DIORAMA[3])]}, {"north": [case]})
 
 
 # ---- Collections storage ---------------------------------------------------------
@@ -723,4 +742,5 @@ def build():
     hall_ceiling()
     rotunda()
     gallery3()
+    gallery1()
     storage()

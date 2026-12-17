@@ -6,9 +6,10 @@ The plan, south to north:
 
     hall      x -4..4,  y 0..24, ceiling 7.2, fire doors in the south wall
     galleries off the hall, 8 m each along it: west G3 (y 0..8), G2, G1;
-              east G6, G5, G4. Only G3 is built so far; the other five
+              east G6, G5, G4. G1 and G3 are built so far; the other four
               doorways are closed by installation partitions.
     G3        x -12.6..-4.4, y 0.2..7.8, ceiling 4.5, doorway in its east wall
+    G1        x -12.6..-4.4, y 16.2..23.8, the same, doorway at y 20
     vestibule x -1.5..1.5, y 24.4..ROT_SOUTH, between hall and rotunda
     rotunda   a twelve-sided drum round ROT, circumradius ROT_R, walls to
               7.0 m and a dome to 10 m; the south face is open, the north
@@ -42,6 +43,15 @@ TITLES = {
 
 # Gallery III.
 G3 = dict(x0=-12.6, x1=-4.4, y0=0.2, y1=7.8)
+# Gallery I.
+G1 = dict(x0=-12.6, x1=-4.4, y0=16.2, y1=23.8)
+# Its glacier diorama window in the north wall (x0, x1, sill, head), the
+# recess 1.5 m deep behind it; the relief table's centre.
+G1_DIORAMA = (-10.9, -7.3, 1.02, 2.47)
+G1_DIORAMA_DEPTH = 1.5
+RELIEF = (-8.6, 20.0)
+# The canoe maker's wall case on the north wall (its centre x), 1.4 m wide.
+G1_TOOLS_CASE = -5.85
 
 # The rotunda: twelve faces, the first centred due south (open).
 ROT = (0.0, 31.2)

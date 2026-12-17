@@ -37,6 +37,15 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 |---|---|---|---|
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 to 6, as far as the two leaves hold) written in a copperplate script font (Pinyon Script, SIL Open Font License, `assets/second_copy/fonts/`), word by word with the ink of a dipped pen on the blank period paper from prompts 5 and 6. | `constitution_blue.jpg`, `constitution_white.jpg` |
 
+## Still waiting (Gallery I)
+
+| Where | Size in the room | Status | File |
+|---|---|---|---|
+| Gallery I, glacier diorama backdrop (north wall) | a curved cyclorama about 5.8 m round by 1.85 m tall, seen through a 3.6 × 1.45 m window | Prompt 7. Too wide for an atlas slot: it gets its own texture, wired when it arrives. | `g1_diorama_sky.jpg` |
+| Gallery I, west wall, south frame | 1.5 × 1.0 m | Prompt 8. Atlas needs a new slot (re-layout). | `g1_prairie.jpg` |
+| Gallery I, west wall, middle frame | 1.5 × 1.0 m | Prompt 9. As above. | `g1_big_woods.jpg` |
+| Gallery I, west wall, north frame | 1.5 × 1.0 m | Prompt 10. As above. | `g1_north_woods.jpg` |
+
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 
 ## Prompt 1: tallgrass prairie (hall)
@@ -115,3 +124,50 @@ Size: 2048 × 1536 pixels (4:3), landscape. Does not tile.
 Avoid: no writing, ink, ruled lines, letters, numbers, seals or signatures of any kind; no stains bigger than a fingertip; no tears or holes; no frame or border; no logos or watermarks.
 ```
 
+## Prompt 7: glacier diorama backdrop (Gallery I)
+
+```
+Subject and use: the painted backdrop of a museum diorama, showing the edge of the last glacier in Minnesota about 12,000 years ago. It is printed on a curved cyclorama behind a model scene: the model has a blue-white ice cliff at the left meeting a grey meltwater lake, a gravel ridge with grey boulders in front, and a flat outwash plain of gravel and low green-brown tundra moss at the right. The painting must continue that land into the distance. Players see it through glass from 1 to 3 metres away.
+Style: a classic natural-history-museum diorama background painting, realistic but painterly, soft atmospheric perspective, in the manner of 1930s to 1950s museum habitat dioramas. Matte, no gloss.
+Palette: glacier white (#e8f0f2) and ice blue (#8fb7c9) at the left, slate meltwater (#52707a), grey till (#8b8172), tundra olive (#6c6e47), pale cool sky (#c9d6de) fading to warm cream (#efe6d6) near the horizon.
+Lighting: overcast late-summer daylight, cool and soft, light from slightly left, no hard shadows.
+Camera and framing: a very wide panorama at eye level. The horizon sits 18 % up from the bottom edge across the whole width. Left quarter: the ice sheet's edge continues as a low white wall stretching away to the left horizon, with meltwater streams. Centre: a broad grey meltwater lake narrowing into the distance, low gravel ridges, small scattered icebergs. Right quarter: a flat outwash plain with braided streams, a few low dark spruce trees far away, more tundra. Sky fills the top 80 %: high thin cloud, calm. The left and right ends wrap round the diorama's sides, so keep both ends simple (sky, distant land) and the same height of horizon.
+Size: 4096 × 1320 pixels (about 3.1:1), landscape. Does not tile.
+Avoid: no text or signature, no people, no animals, no buildings, no trees in the left half, no strong sun or dramatic sunset, no frame or border, no logos or watermarks, no visible seams or vignettes.
+```
+
+## Prompt 8: tallgrass prairie (Gallery I biome view)
+
+```
+Subject and use: a nature photograph of native tallgrass prairie in western Minnesota in late August, framed on the wall of a museum gallery about land and ecosystems; seen from 1.5 to 4 metres away. It should read as a modern colour photograph, different from the oil paintings in the museum's hall.
+Style: a fine-art landscape photograph, natural colour, printed matte, realistic, sharp foreground.
+Palette: big bluestem in bronze and wine-red (#8a4b3a), Indian grass gold (#c9a24a), green (#6f8a4a), purple blazing star and yellow goldenrod accents, blue sky (#8fb3d1) with white cumulus.
+Lighting: late afternoon sun from the left, warm, gentle shadows in the grass.
+Camera and framing: eye level, slightly low, grass heads in sharp focus in the lower third, a gently rolling prairie to a far horizon about one third from the bottom, open sky above. Nothing important within 5 % of any edge.
+Size: 1800 × 1200 pixels (3:2), landscape. Does not tile.
+Avoid: no text, no people, no buildings, fences, roads, power lines or farm fields, no animals, no frame or border, no logos or watermarks.
+```
+
+## Prompt 9: Big Woods deciduous forest (Gallery I biome view)
+
+```
+Subject and use: a nature photograph inside a mature maple-basswood forest (the "Big Woods" of south-central Minnesota) in early October, framed on the wall of a museum gallery about land and ecosystems; seen from 1.5 to 4 metres away. It should read as a modern colour photograph.
+Style: a fine-art landscape photograph, natural colour, printed matte, realistic.
+Palette: sugar maple orange and red (#c8602a, #a83a26), basswood yellow (#d4b048), dark grey trunks (#4a4440), leaf litter brown (#7a5a3a), a little remaining green.
+Lighting: soft morning light filtering through the canopy from the upper right, gentle shafts, no harsh contrast.
+Camera and framing: eye level, looking along a gentle slope between tall straight trunks, the canopy filling the top third, leaf-covered ground in the lower third, depth fading into soft light. Nothing important within 5 % of any edge.
+Size: 1800 × 1200 pixels (3:2), landscape. Does not tile.
+Avoid: no text, no people, no trails, signs, benches or buildings, no animals, no frame or border, no logos or watermarks.
+```
+
+## Prompt 10: northern coniferous forest (Gallery I biome view)
+
+```
+Subject and use: a nature photograph of northern Minnesota's coniferous forest on the edge of a quiet lake, with red and white pine, spruce, balsam fir and a few white birch on pink-grey granite bedrock, in early summer; framed on the wall of a museum gallery about land and ecosystems; seen from 1.5 to 4 metres away. It should read as a modern colour photograph, different in mood from the hall's pine painting.
+Style: a fine-art landscape photograph, natural colour, printed matte, realistic.
+Palette: deep conifer green (#2f4a3a), birch white (#e9e6de), granite pink-grey (#94807a), lichen grey-green (#9aa58a), lake slate-blue (#5c7584), pale sky.
+Lighting: clear early morning, low sun from the left, a little mist on the water, cool overall with warm light on the trunks.
+Camera and framing: eye level from a rocky shore, bedrock and lichen in the near foreground, a shoreline of mixed conifers and a few birches across the middle, still water reflecting them. Nothing important within 5 % of any edge.
+Size: 1800 × 1200 pixels (3:2), landscape. Does not tile.
+Avoid: no text, no people, no canoes, docks, cabins or buildings, no animals, no frame or border, no logos or watermarks.
+```

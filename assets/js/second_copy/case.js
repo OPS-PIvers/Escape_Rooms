@@ -8,7 +8,8 @@ let gameKey = SAVE_KEY;
 export function useGameKey(key) {
   gameKey = key;
 }
-export const VERSION = 1;
+// 2: Gallery I opened (its tag left the tray; the Three Waters table).
+export const VERSION = 2;
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -45,7 +46,14 @@ export const TAGS = {
 };
 // The tags from galleries that are closed in this build wait on the
 // curator's tray in the rotunda.
-export const TRAY = ["g1", "g2", "g4", "g5", "g6"];
+export const TRAY = ["g2", "g4", "g5", "g6"];
+
+// Gallery I's Three Waters table: a dial where each channel from the Hill
+// of Three Waters leaves the map, each set to one of three seas
+// (art/second_copy/relief.py, art/kit/props/museum.py selector_plate).
+export const CHANNELS = ["north", "south", "east"];
+export const SEAS = ["Hudson Bay", "the Gulf of Mexico", "the Atlantic Ocean"];
+export const SEA_OF = { north: 0, south: 1, east: 2 };
 
 // The treaty plates, in the order they were signed.
 export const PLATES = [1837, 1851, 1854, 1855, 1863];
@@ -66,7 +74,11 @@ export function makeCase(seed) {
       [rack[i], rack[j]] = [rack[j], rack[i]];
     }
   while (rack.every((y, i) => y === PLATES[i]));
-  return { seed, number, code, rack };
+  // The dials as the last visitor left them: at most one already right.
+  let gates;
+  do gates = Object.fromEntries(CHANNELS.map((k) => [k, Math.floor(r() * 3)]));
+  while (CHANNELS.filter((k) => gates[k] === SEA_OF[k]).length > 1);
+  return { seed, number, code, rack, gates };
 }
 
 export function newGame(seed = (Math.random() * 2 ** 32) >>> 0) {
@@ -85,6 +97,11 @@ export function newGame(seed = (Math.random() * 2 ** 32) >>> 0) {
     // Plates laid on the map, in order.
     plates: [],
     mapOpen: false,
+    // Gallery I: the dials (null until first turned: the case's), the last
+    // drop poured ({ n, right: { north, south, east } }) and the drawer.
+    gates: null,
+    pour: null,
+    reliefOpen: false,
     // Tags in hand, and which tag hangs in which bay.
     held: [],
     hung: {},

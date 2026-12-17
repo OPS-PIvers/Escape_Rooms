@@ -5,7 +5,7 @@
 //   node verify_second_copy_logic.mjs
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { makeCase, newGame, BAYS, TAGS, TRAY, PLATES } from "./assets/js/second_copy/case.js";
+import { makeCase, newGame, BAYS, TAGS, TRAY, PLATES, CHANNELS, SEAS, SEA_OF } from "./assets/js/second_copy/case.js";
 import { trail, looks, documents, plateText, endings, tagHtml } from "./assets/js/second_copy/story.js";
 import { BANK } from "./assets/js/second_copy/bank.js";
 import { readLesson } from "./assets/js/archiveQuiz.js";
@@ -20,17 +20,35 @@ for (let seed = 1; seed <= 5000; seed++) {
   assert.deepStrictEqual([...c.rack].sort(), PLATES.map(String).sort().map(Number));
   assert.notDeepStrictEqual(c.rack, PLATES);
   assert.ok(tagHtml(c, "g3").includes("Object No. " + c.number.g3));
+  // The relief table's dials never start solved: at most one is right.
+  assert.ok(CHANNELS.every((k) => [0, 1, 2].includes(c.gates[k])));
+  assert.ok(CHANNELS.filter((k) => c.gates[k] === SEA_OF[k]).length <= 1, "the dials start unsolved");
   codes.add(c.code);
 }
 assert.ok(codes.size > 4000, "codes vary between games");
 console.log("cases: 5000 seeds, " + codes.size + " different codes");
 
 // The timeline: eight bays oldest to newest, six tags, each tag once; the
-// tray holds every tag but Gallery III's.
+// tray holds every tag but those of the open galleries, I and III.
 const years = BAYS.map((b) => (/12,000/.test(b.date) ? -10000 : parseInt(b.date)));
 assert.deepStrictEqual([...years].sort((a, b) => a - b), years, "bays run oldest to newest");
 assert.deepStrictEqual(BAYS.filter((b) => b.tag).map((b) => b.tag).sort(), Object.keys(TAGS).sort());
-assert.deepStrictEqual([...TRAY, "g3"].sort(), Object.keys(TAGS).sort());
+assert.deepStrictEqual([...TRAY, "g1", "g3"].sort(), Object.keys(TAGS).sort());
+// Three Waters: north to Hudson Bay, south to the Gulf, east to the Atlantic,
+// matching the channels and seas the set was built with.
+const relief = JSON.parse(readFileSync("assets/second_copy/relief.json", "utf8"));
+assert.deepStrictEqual(Object.keys(relief.channels).sort(), [...CHANNELS].sort());
+for (const k of CHANNELS) {
+  assert.strictEqual(SEAS[SEA_OF[k]].replace(/^the /, ""), relief.seas[k], "the " + k + " channel's sea");
+  const pts = relief.channels[k];
+  assert.ok(pts.length > 40 && pts.every((p) => p.length === 3));
+  // Each runs from the hill to the bed's edge, on the table.
+  assert.ok(Math.hypot(pts[0][0] - relief.hill[0], pts[0][1] - relief.hill[1]) < 0.01, k + " starts at the hill");
+  assert.ok(pts.every(([x, y, z]) => Math.abs(x + 8.6) <= 0.811 && Math.abs(y - 20) <= 0.861 && z > 0.79 && z < 0.84), k + " stays on the bed");
+}
+const ends = Object.fromEntries(CHANNELS.map((k) => [k, relief.channels[k].at(-1)]));
+assert.ok(ends.north[1] > 20.8 && ends.south[1] < 19.2 && ends.east[0] > -7.8, "channels leave by the north, south and east edges");
+assert.deepStrictEqual(Object.keys(relief.gates).sort(), [...CHANNELS].sort());
 assert.deepStrictEqual([...PLATES].sort((a, b) => a - b), PLATES, "plates in signing order");
 for (const y of PLATES) assert.ok(plateText[y]?.length === 3, "plate text for " + y);
 for (const t of Object.values(TAGS)) assert.ok(!/\b1[0-9]{3}\b/.test(t.event), "a tag gives no date: " + t.event);
@@ -45,6 +63,8 @@ for (const b of BAYS.filter((b) => b.tag)) {
   assert.ok(timeline.toLowerCase().includes((word + ": " + b.date).toLowerCase()), "hint names " + word + " with " + b.date);
 }
 assert.ok(rows.find(([k]) => k === "plates")[4].includes(PLATES.join(", ")));
+const reliefHint = rows.find(([k]) => k === "relief")[4];
+for (const k of CHANNELS) assert.ok(reliefHint.includes(SEAS[SEA_OF[k]].replace(/^the /, "")), "relief hint names " + SEAS[SEA_OF[k]]);
 assert.ok(rows.find(([k]) => k === "keypad")[4].includes(c.code));
 for (const row of rows) assert.strictEqual(row.length, 5, "three hints for " + row[0]);
 assert.strictEqual(endings.length, 5);
@@ -64,8 +84,8 @@ for (const q of BANK) {
 }
 const csv = readFileSync("art/second_copy/question_bank.csv", "utf8").trim().split("\n");
 assert.strictEqual(csv.length - 1, BANK.length, "bank.js is made from the CSV (node art/second_copy/make_bank.mjs)");
-const lesson = readLesson({ questions: BANK.filter((q) => q.g === 3), config: { mode: "layered", minutes: 45 } });
-assert.ok(lesson && lesson.questions.length === 8 && lesson.minutes === 45 && lesson.mode === "layered");
+const lesson = readLesson({ questions: BANK.filter((q) => q.g === 1 || q.g === 3), config: { mode: "layered", minutes: 45 } });
+assert.ok(lesson && lesson.questions.length === 16 && lesson.minutes === 45 && lesson.mode === "layered");
 console.log("question bank: ok");
 
 // Walking: flood the floor from the start in 10 cm steps.
@@ -109,6 +129,13 @@ const places = {
   "the map table": [-7.6, 3.0],
   "the plate rack": [-9.75, 2.4],
   "the convention model": [-7.6, 5.5],
+  "the relief table's east side (its north and east dials)": [-7.15, 20.3],
+  "the relief table's south side (its drawer and south dial)": [-8.4, 18.5],
+  "the relief table's north side": [-8.8, 21.5],
+  "the glacier diorama": [-9.1, 22.9],
+  "the canoe": [-8.6, 18.4],
+  "the tools case": [-5.85, 22.9],
+  "the biome views": [-11.9, 20.0],
   "the hall's middle": [2, 12],
   "the rotunda bench and its tray": [0, 33.0],
   "the 1820 bay": [-3.6, 34.0],

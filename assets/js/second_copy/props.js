@@ -8,7 +8,8 @@
 // art/second_copy/furnish.py and art/kit/props/museum.py.
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, seeded } from "../kit/craft.js";
-import { BAYS, TAGS, PLATES } from "./case.js";
+import { asset } from "../archiveModel.js";
+import { BAYS, TAGS, PLATES, CHANNELS } from "./case.js";
 
 const at = (x, y, z) => new T.Vector3(x, z, -y);
 
@@ -230,6 +231,68 @@ const CASE_SIZE = { w: 1.32, d: 0.86, h: 0.82, tilt: 0.26 };
 const MAP = [-7.6, 1.75];
 const MODEL = [-7.6, 6.5];
 const TRAY = [-0.3, ROT[1] + 0.7, 0.466 + 0.014];
+// Gallery I (shared.py RELIEF, G1_DIORAMA; furnish.py RELIEF_TABLE).
+const RELIEF = [-8.6, 20.0];
+const RELIEF_TABLE = { w: 1.86, d: 1.96, h: 0.86, drawerX: -0.3 };
+const DIORAMA = { x0: -10.9, x1: -7.3, sill: 1.02, head: 2.47, wall: 23.8 };
+
+// The curator's card on the relief table's rim, in her blue pen.
+const RELIEF_CARD = ["Three Waters \u2014", "test before we reopen!", "One drop to each sea,", "from the Hill of Three Waters.", "Set each dial to the sea", "that river reaches. \u2014 R.H."];
+function reliefCard(ctx, w, h) {
+  const random = seeded(3);
+  ctx.fillStyle = "#efe9da";
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(170, 80, 80, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, 30);
+  ctx.lineTo(w, 30);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(120, 150, 190, 0.3)";
+  for (let y = 54; y < h; y += 24) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 58, 165, 0.95)";
+  ctx.lineWidth = 0.5;
+  RELIEF_CARD.forEach((line, i) => {
+    ctx.save();
+    ctx.translate(12 + random() * 4, 24 + i * 24 + (random() - 0.5) * 2);
+    ctx.rotate(-0.01 + (random() - 0.5) * 0.012);
+    ctx.font = `${i ? 17 : 19}px "${NOTE_HAND}", cursive`;
+    ctx.strokeText(line, 0, 0);
+    ctx.fillText(line, 0, 0);
+    ctx.restore();
+  });
+}
+
+// The light a drop makes running down a channel: a thin ribbon a hair over
+// the model's painted river, revealed from the hill outward.
+function ribbon(points, width) {
+  const pos = [],
+    index = [];
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    const a = points[Math.max(0, i - 1)],
+      b = points[Math.min(points.length - 1, i + 1)];
+    let dx = b.x - a.x,
+      dz = b.z - a.z;
+    const L = Math.hypot(dx, dz) || 1;
+    dx /= L;
+    dz /= L;
+    pos.push(p.x - dz * width, p.y, p.z + dx * width, p.x + dz * width, p.y, p.z - dx * width);
+    if (i) {
+      const k = 2 * i;
+      index.push(k - 2, k - 1, k, k - 1, k + 1, k);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setIndex(index);
+  return g;
+}
 
 // Where a tag hangs on bay i (Blender), and the bay's facing.
 export function hookOf(i) {
@@ -435,6 +498,8 @@ export function props(scene, parts, uniforms) {
     .then((face) => {
       document.fonts.add(face);
       noteInk.map = canvasMap(381, 228, caseNote, 4);
+      cardInk.map = canvasMap(300, 165, reliefCard, 4);
+      cardInk.needsUpdate = true;
       // The live lights over the case are tuned for the page under the
       // glass; the note sits on top of it and would otherwise glow.
       noteInk.color.set(0xc4c4c0);
@@ -442,6 +507,36 @@ export function props(scene, parts, uniforms) {
     })
     .catch(() => {});
   vitrineGlass(root, MODEL[0], MODEL[1], 0, 1.6, 0.8, 0.9, 0.38, galleryGlass, "convention-model");
+  // Gallery I: the diorama's glass, the curator's card and the light trace.
+  const pineGlass = glassMaterial(uniforms, 0.3, [0.7, 0.85, 0.7]);
+  const dioramaPane = pane(root, DIORAMA.x1 - DIORAMA.x0, DIORAMA.head - DIORAMA.sill, pineGlass, "diorama");
+  dioramaPane.position.copy(at((DIORAMA.x0 + DIORAMA.x1) / 2, DIORAMA.wall + 0.06, (DIORAMA.sill + DIORAMA.head) / 2));
+  root.add(dioramaPane);
+  const cardInk = new T.MeshStandardMaterial({ color: 0xd8d4ca, roughness: 0.9 });
+  const cardFrame = frame(root, RELIEF[0] + RELIEF_TABLE.w / 2 - 0.062, RELIEF[1] - 0.72, RELIEF_TABLE.h + 0.0008, Math.PI / 2 + 0.06);
+  const card = named(new T.Mesh(new T.PlaneGeometry(0.1, 0.075), cardInk), "relief-card");
+  card.rotation.x = -Math.PI / 2;
+  cardFrame.add(card);
+  const trace = { lines: {}, heads: {}, shown: undefined, t: 2, right: {} };
+  const glow = new T.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending });
+  fetch(asset("assets/second_copy/relief.json"))
+    .then((r) => r.json())
+    .then((data) => {
+      for (const k of CHANNELS) {
+        const pts = data.channels[k].map(([x, y, z]) => at(x, y, z));
+        const m = new T.Mesh(ribbon(pts, 0.0026), glow.clone());
+        m.name = "relief-table";
+        m.renderOrder = 2;
+        m.visible = false;
+        root.add(m);
+        trace.lines[k] = { mesh: m, n: pts.length };
+        const head = new T.Mesh(new T.SphereGeometry(0.006, 12, 8), glow.clone());
+        head.visible = false;
+        root.add(head);
+        trace.heads[k] = { mesh: head, pts };
+      }
+    })
+    .catch(() => {});
   vitrineGlass(root, 0, 12.0, Math.PI / 2, 1.8, 0.85, 0.9, 0.38, glass, "hall-case");
 
   // The tags: one mesh each, moved between the tray, the drawer, the
@@ -469,6 +564,11 @@ export function props(scene, parts, uniforms) {
   const drawerFrame = new T.Group();
   drawerFrame.position.copy(at(MAP[0], MAP[1] + 0.29, 0.706));
   drawer.add(drawerFrame);
+  // The g1 tag lies in the relief table's drawer, which slides out south.
+  const reliefDrawer = parts["relief-drawer"];
+  const reliefFrame = new T.Group();
+  reliefFrame.position.copy(at(RELIEF[0] + RELIEF_TABLE.drawerX, RELIEF[1] - RELIEF_TABLE.d / 2 + 0.26, RELIEF_TABLE.h - 0.19 + 0.0125));
+  reliefDrawer?.add(reliefFrame);
   const hooks = TIMELINE.map((_, i) => {
     const p = hookOf(i);
     const g = frame(root, p.x, p.y, p.z, p.yaw);
@@ -516,6 +616,15 @@ export function props(scene, parts, uniforms) {
         m.visible = true;
       } else if (s.held.includes(id) || hung.has(id)) {
         // In your hands: not drawn.
+      } else if (id === "g1") {
+        if (s.reliefOpen) {
+          reliefFrame.add(m);
+          m.position.set(0.04, 0, 0);
+          // Upright to someone at the drawer, south of the table.
+          m.rotation.set(-Math.PI / 2, 0, -0.15);
+          m.scale.setScalar(1);
+          m.visible = true;
+        }
       } else if (id === "g3") {
         if (s.mapOpen) {
           drawerFrame.add(m);
@@ -526,10 +635,10 @@ export function props(scene, parts, uniforms) {
           m.visible = true;
         }
       } else if (!s.seen.includes("tray")) {
-        const k = ["g1", "g2", "g4", "g5", "g6"].indexOf(id);
+        const k = ["g2", "g4", "g5", "g6"].indexOf(id);
         trayFrame.add(m);
-        m.position.set(-0.22 + k * 0.11, 0.002 + k * 0.0004, (k % 2) * 0.05 - 0.02);
-        m.rotation.set(-Math.PI / 2, 0, (k - 2) * 0.12);
+        m.position.set(-0.17 + k * 0.11, 0.002 + k * 0.0004, (k % 2) * 0.05 - 0.02);
+        m.rotation.set(-Math.PI / 2, 0, (k - 1.5) * 0.12);
         m.scale.setScalar(1);
         m.visible = true;
       }
@@ -555,6 +664,36 @@ export function props(scene, parts, uniforms) {
     page.visible = !!s.loaded;
     note.visible = !s.loaded;
     if (s.loaded) page.material = papers[s.loaded];
+    traceFrame(s, 0);
   }
-  return { update, hookOf };
+  // The drop's light: grows from the hill down all three channels over
+  // 2.6 s, holds, then fades where a dial is wrong. A pour already made when
+  // the game loads shows at once.
+  function traceFrame(s, dt) {
+    if (!trace.lines.north) return false;
+    const n = s.pour?.n;
+    if (n !== trace.shown) {
+      trace.t = trace.shown === undefined ? 2 : 0;
+      trace.shown = n;
+    }
+    const right = s.reliefOpen ? { north: true, south: true, east: true } : s.pour?.right || {};
+    const was = trace.t;
+    if (trace.t < 2) trace.t = Math.min(2, trace.t + dt / 2.6);
+    const grow = Math.min(1, trace.t);
+    const fade = Math.max(0, Math.min(1, (trace.t - 1.4) / 0.6));
+    for (const k of CHANNELS) {
+      const { mesh, n: count } = trace.lines[k];
+      const on = !!(s.pour || s.reliefOpen);
+      const level = right[k] ? 1 : 1 - fade;
+      mesh.visible = on && level > 0.01;
+      mesh.geometry.setDrawRange(0, 6 * Math.max(1, Math.floor(grow * (count - 1))));
+      mesh.material.opacity = 0.9 * level;
+      const head = trace.heads[k];
+      const i = Math.min(head.pts.length - 1, Math.floor(grow * (head.pts.length - 1)));
+      head.mesh.position.copy(head.pts[i]);
+      head.mesh.visible = on && trace.t < 1.4;
+    }
+    return trace.t !== was;
+  }
+  return { update, hookOf, animate: traceFrame };
 }
