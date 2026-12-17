@@ -289,9 +289,12 @@ def label_stand(lines, w=0.42, title_size=0.03, body_size=0.016):
         box(0, 0, 0, w + 0.03, 0.022, 0.3, bronze, 0.004)
         box(0, -0.013, 0, w, 0.006, 0.27, F.label_card, 0.001)
         if lines:
-            text(lines[0], 0, -0.0175, 0.1, title_size, ebony, "Serif-Bold")
+            # Type a hair (0.4 mm) proud of the card, as on exhibit_panel:
+            # any further and the baker reads the letters as occluders and
+            # smudges the card round them.
+            text(lines[0], 0, -0.0164, 0.1, title_size, ebony, "Serif-Bold")
             for i, line in enumerate(lines[1:]):
-                text(line, 0, -0.0175, 0.055 - i * body_size * 1.55, body_size, ebony, "Serif-Regular")
+                text(line, 0, -0.0164, 0.055 - i * body_size * 1.55, body_size, ebony, "Serif-Regular")
 
 
 def exhibit_panel(w, h, title, lines=(), field=None, frame=None, title_size=0.07, body_size=0.032, z=1.5):
@@ -889,7 +892,7 @@ def selector_plate(labels, pointer, w=0.32, h=0.115):
         x = (i - 1) * w / 3
         lines = label.split("\n")
         for k, line in enumerate(lines):
-            text(line, x, -0.0057, h / 2 - 0.022 - k * 0.013, 0.0105, ebony, "Sans-Bold", spacing=1.1)
+            text(line, x, -0.0057, h / 2 - 0.022 - k * 0.0145, 0.0122, ebony, "Sans-Bold", spacing=1.1)
         # A tick where the needle points for this setting.
         a = (i - 1) * SELECT_ANGLE
         r0, r1 = 0.058, 0.066
@@ -926,11 +929,13 @@ def vial_stand():
     lathe(0, 0, 0.108, [(0, 0), (0.0085, 0), (0.0095, 0.012), (0.0, 0.014)], F.spruce_root, n=16)
 
 
-def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.26):
+def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
     """An Anishinaabe birchbark canoe, built at the origin along x with
     its keel at z = 0: the bark hull sewn in panels with spruce root and
     sealed with spruce gum, cedar sheathing, ribs and gunwales lashed in
     groups, three thwarts, and ends that sweep up. mark('furniture')."""
+    from random import Random
+
     mark("furniture", w=length, d=beam, h=depth + rise)
     n, m = 64, 12
 
@@ -947,7 +952,7 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.26):
         # The end's outline, out from the plain hull: the head curls back
         # inboard, the middle of the stem sweeps out, and the forefoot
         # rounds in under the water line.
-        return 0.1 * sin(pi * u) - 0.16 * u ** 3 - 0.06 * (1 - u) ** 4
+        return 0.15 * sin(pi * u) ** 0.8 - 0.16 * u ** 3 - 0.08 * (1 - u) ** 4
 
     def point(t, u, side, inset=0.0):
         b = max(0.0, half_beam(t) - inset)
@@ -997,6 +1002,42 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.26):
             for j in range(side_seam):
                 x, y, z = point(c, (j + 0.5) / m, side)
                 box(x, y + side * 0.003, z, 0.02, 0.0015, 0.004, F.spruce_root, 0)
+        # The bark's grain: dark lenticel streaks running along the hull,
+        # laid on the skin a hair proud of it.
+        rnd = Random(41 + side)
+        verts, faces = [], []
+        for k in range(320):
+            t = -0.93 + 1.86 * rnd.random()
+            u = 0.04 + 0.9 * rnd.random()
+            dt = (0.015 + 0.06 * rnd.random() ** 2) / (length / 2)
+            du = 0.004 + 0.004 * rnd.random()
+            a, b = point(t - dt / 2, u, side), point(t + dt / 2, u, side)
+            c_, d_ = point(t, u + du, side), point(t, u - du, side)
+            nx = (b[1] - a[1]) * (c_[2] - d_[2]) - (b[2] - a[2]) * (c_[1] - d_[1])
+            ny = (b[2] - a[2]) * (c_[0] - d_[0]) - (b[0] - a[0]) * (c_[2] - d_[2])
+            nz = (b[0] - a[0]) * (c_[1] - d_[1]) - (b[1] - a[1]) * (c_[0] - d_[0])
+            ln = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1
+            if ny * side < 0:
+                nx, ny, nz = -nx, -ny, -nz
+            off = 0.0008 / ln
+            q = [(p_[0] + nx * off, p_[1] + ny * off, p_[2] + nz * off) for p_ in (point(t - dt / 2, u - du / 3, side), point(t + dt / 2, u - du / 3, side), point(t + dt / 2, u + du / 3, side), point(t - dt / 2, u + du / 3, side))]
+            base = len(verts)
+            verts += q
+            f = (base, base + 1, base + 2, base + 3)
+            faces.append(f[::-1] if side < 0 else f)
+        studio.mesh("Canoe bark grain", verts, faces, F.lenticel, False)
+        # The stems: bark folded over the stem piece and bound with root in
+        # a tight wrap from the forefoot to the head.
+        for end in (-1, 1):
+            pts = []
+            turns = 34
+            for q in range(turns * 6 + 1):
+                u = 0.04 + 0.84 * q / (turns * 6)
+                x, _, z = point(end * 0.995, u, 1)
+                ang = tau * q / 6
+                pts.append((x - end * 0.006 + end * 0.006 * cos(ang), 0.012 * sin(ang), z))
+            if side > 0:
+                tube(pts, 0.0022, F.spruce_root, res=0)
     # The gunwale caps and gunwales, lashed with spruce root in groups.
     for side in (-1, 1):
         top = [point(t, 0, side) for t in ts[2:-2]]
@@ -1119,9 +1160,11 @@ def gunwale_sample(length=1.0):
     box(0, -0.034, 0.0, length, 0.016, 0.02, F.cedar, 0.002)
     box(0, -0.056, -0.002, length, 0.014, 0.018, F.cedar, 0.002)
     box(0, -0.045, -0.018, length - 0.04, 0.004, 0.045, F.birch_white, 0.0005)
-    for k in range(7):
-        x = -L + 0.08 + k * (length - 0.16) / 6
-        tube([(x, -0.03, -0.006), (x + 0.01, -0.022, -0.06), (x + 0.03, -0.016, -0.12)], 0.006, F.cedar, bezier=True, res=1)
+    # Rib ends: flat split-cedar slats tucked up under the inwale,
+    # standing against the mount behind the bark.
+    for k in range(6):
+        x = -L + 0.1 + k * (length - 0.2) / 5
+        box(x, -0.038, -0.1, 0.045, 0.006, 0.19, F.cedar, 0.0015)
     for g in range(5):
         x0 = -L + 0.1 + g * (length - 0.2) / 4 - 0.035
         pts = []
@@ -1152,8 +1195,12 @@ def root_coil(r=0.06, turns=6):
     for q in range(turns * 16 + 1):
         a = tau * q / 16
         rr = r * (0.55 + 0.45 * q / (turns * 16))
-        pts.append((rr * cos(a), rr * sin(a), 0.004 + 0.0025 * sin(a * 3.0)))
-    tube(pts, 0.0035, F.spruce_root)
+        pts.append((rr * cos(a), rr * sin(a), 0.004 + 0.0025 * sin(a * 3.0) + 0.006 * (q % 32 > 16) * (q / (turns * 16))))
+    tube(pts, 0.0045, F.spruce_root)
+    # A second, looser layer lying over the first, and a loose end.
+    pts = [(r * 0.8 * cos(tau * q / 16 + 0.5), r * 0.8 * sin(tau * q / 16 + 0.5), 0.012 + 0.002 * sin(q)) for q in range(2 * 16 + 1)]
+    pts.append((r * 1.4, r * 0.3, 0.004))
+    tube(pts, 0.004, F.spruce_root)
 
 
 def makak(w=0.16, d=0.11, h=0.12):

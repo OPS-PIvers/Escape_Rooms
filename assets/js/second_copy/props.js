@@ -520,19 +520,19 @@ export function props(scene, parts, uniforms) {
   const trace = { lines: {}, heads: {}, shown: undefined, t: 2, right: {} };
   // A strong blue core in a soft halo: it has to read over the pale
   // plaster and the painted rivers from a step back.
-  const glow = new T.MeshBasicMaterial({ color: 0x1f7ae0, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide });
+  const glow = new T.MeshBasicMaterial({ color: 0x1a8cff, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide });
   const haloGlow = new T.MeshBasicMaterial({ color: 0x7fd2ff, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide });
   fetch(asset("assets/second_copy/relief.json"))
     .then((r) => r.json())
     .then((data) => {
       for (const k of CHANNELS) {
         const pts = data.channels[k].map(([x, y, z]) => at(x, y, z));
-        const m = new T.Mesh(ribbon(pts, 0.0032), glow.clone());
+        const m = new T.Mesh(ribbon(pts, 0.0042), glow.clone());
         m.name = "relief-table";
         m.renderOrder = 3;
         m.visible = false;
         root.add(m);
-        const halo = new T.Mesh(ribbon(pts.map((p) => p.clone().setY(p.y - 0.0004)), 0.009), haloGlow.clone());
+        const halo = new T.Mesh(ribbon(pts.map((p) => p.clone().setY(p.y - 0.0004)), 0.012), haloGlow.clone());
         halo.name = "relief-table";
         halo.renderOrder = 2;
         halo.visible = false;

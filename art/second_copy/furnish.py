@@ -526,7 +526,7 @@ def gallery1():
             text("seams sealed with spruce gum.", 0, 0.018, 0.0025, 0.0105, ebony, "Serif-Regular", rot=(0, 0, 0))
     # The canoe maker's tools in a wall case.
     with item("tools-case"), group((G1_TOOLS_CASE, G1["y1"], 0)):
-        museum.wall_case(1.4, 2.2, 0.42, shelves=2, light_power=6.0, shelf_m=F.case_felt, bay_power=3.0)
+        museum.wall_case(1.4, 2.2, 0.42, shelves=2, light_power=6.0, shelf_m=F.case_felt, bay_power=6.0)
         _tools()
     # Panels and the biome views.
     for wall, u, w, title, lines in G1_PANELS:
