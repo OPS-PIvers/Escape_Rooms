@@ -30,6 +30,11 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Timeline bay 1948 | `bay_1948.jpg` | *[Senator Hubert Humphrey announcing that he will run for president, Washington, D.C.]*, John T. Bledsoe, 1959, U.S. News & World Report Magazine Photograph Collection. Library of Congress, https://www.loc.gov/item/2021792148/. Rights: "No known restrictions on publication." Film border trimmed. No free picture of the 1948 speech itself was found, so the bay's label card says "Photographed in 1959". |
 | Gallery III, constitution case (blue copy) | `constitution_paper_blue.jpg` | From prompt 5, 2000 × 1500, supplied by Paul. Blank paper only: the 1857 words are set over it in the room (`assets/js/second_copy/props.js`). Served resized as `assets/second_copy/paper_blue.jpg`. |
 | Gallery III, constitution case (white copy) | `constitution_paper_white.jpg` | From prompt 6, 2000 × 1500, supplied by Paul. Blank paper only, as above. Served resized as `assets/second_copy/paper_white.jpg`. |
+| Gallery I, glacier diorama backdrop (north wall) | `g1_diorama_sky.jpg` | From prompt 7, 3574 × 1152, supplied by Paul. Mapped across the whole curved cyclorama (`museum.diorama_window`). |
+| Gallery I, west wall, south frame | `g1_prairie.jpg` | From prompt 8, 2496 × 1664, supplied by Paul. |
+| Gallery I, west wall, middle frame | `g1_big_woods.jpg` | From prompt 9, 2496 × 1664, supplied by Paul. |
+| Gallery I, west wall, north frame | `g1_north_woods.jpg` | From prompt 10, 2496 × 1664, supplied by Paul. |
+| Gallery I, birchbark canoe hull | `canoe_bark.jpg` | From prompt 11, 2880 × 1440, supplied by Paul; stored at 2048 × 1024. Its own sheet, not in the atlas: `atlas.py` writes `assets/second_copy/bark.webp` and its average colour to `assets/js/second_copy/bark.js`, and each sewn sheet of the hull takes a window of it (`museum.birchbark_canoe`, shader kind 6 in `view.js`). |
 
 ## Still waiting (vertical slice)
 
@@ -115,3 +120,70 @@ Size: 2048 × 1536 pixels (4:3), landscape. Does not tile.
 Avoid: no writing, ink, ruled lines, letters, numbers, seals or signatures of any kind; no stains bigger than a fingertip; no tears or holes; no frame or border; no logos or watermarks.
 ```
 
+## Prompt 7: glacier diorama backdrop (Gallery I)
+
+```
+Subject and use: the painted backdrop of a museum diorama, showing the edge of the last glacier in Minnesota about 12,000 years ago. It is printed on a curved cyclorama behind a model scene: the model has a blue-white ice cliff at the left meeting a grey meltwater lake, a gravel ridge with grey boulders in front, and a flat outwash plain of gravel and low green-brown tundra moss at the right. The painting must continue that land into the distance. Players see it through glass from 1 to 3 metres away.
+Style: a classic natural-history-museum diorama background painting, realistic but painterly, soft atmospheric perspective, in the manner of 1930s to 1950s museum habitat dioramas. Matte, no gloss.
+Palette: glacier white (#e8f0f2) and ice blue (#8fb7c9) at the left, slate meltwater (#52707a), grey till (#8b8172), tundra olive (#6c6e47), pale cool sky (#c9d6de) fading to warm cream (#efe6d6) near the horizon.
+Lighting: overcast late-summer daylight, cool and soft, light from slightly left, no hard shadows.
+Camera and framing: a very wide panorama at eye level. The horizon sits 18 % up from the bottom edge across the whole width. Left quarter: the ice sheet's edge continues as a low white wall stretching away to the left horizon, with meltwater streams. Centre: a broad grey meltwater lake narrowing into the distance, low gravel ridges, small scattered icebergs. Right quarter: a flat outwash plain with braided streams, a few low dark spruce trees far away, more tundra. Sky fills the top 80 %: high thin cloud, calm. The left and right ends wrap round the diorama's sides, so keep both ends simple (sky, distant land) and the same height of horizon.
+Size: 4096 × 1320 pixels (about 3.1:1), landscape. Does not tile.
+Avoid: no text or signature, no people, no animals, no buildings, no trees in the left half, no strong sun or dramatic sunset, no frame or border, no logos or watermarks, no visible seams or vignettes.
+```
+
+## Prompt 8: tallgrass prairie (Gallery I biome view)
+
+```
+Subject and use: a nature photograph of native tallgrass prairie in western Minnesota in late August, framed on the wall of a museum gallery about land and ecosystems; seen from 1.5 to 4 metres away. It should read as a modern colour photograph, different from the oil paintings in the museum's hall.
+Style: a fine-art landscape photograph, natural colour, printed matte, realistic, sharp foreground.
+Palette: big bluestem in bronze and wine-red (#8a4b3a), Indian grass gold (#c9a24a), green (#6f8a4a), purple blazing star and yellow goldenrod accents, blue sky (#8fb3d1) with white cumulus.
+Lighting: late afternoon sun from the left, warm, gentle shadows in the grass.
+Camera and framing: eye level, slightly low, grass heads in sharp focus in the lower third, a gently rolling prairie to a far horizon about one third from the bottom, open sky above. Nothing important within 5 % of any edge.
+Size: 1800 × 1200 pixels (3:2), landscape. Does not tile.
+Avoid: no text, no people, no buildings, fences, roads, power lines or farm fields, no animals, no frame or border, no logos or watermarks.
+```
+
+## Prompt 9: Big Woods deciduous forest (Gallery I biome view)
+
+```
+Subject and use: a nature photograph inside a mature maple-basswood forest (the "Big Woods" of south-central Minnesota) in early October, framed on the wall of a museum gallery about land and ecosystems; seen from 1.5 to 4 metres away. It should read as a modern colour photograph.
+Style: a fine-art landscape photograph, natural colour, printed matte, realistic.
+Palette: sugar maple orange and red (#c8602a, #a83a26), basswood yellow (#d4b048), dark grey trunks (#4a4440), leaf litter brown (#7a5a3a), a little remaining green.
+Lighting: soft morning light filtering through the canopy from the upper right, gentle shafts, no harsh contrast.
+Camera and framing: eye level, looking along a gentle slope between tall straight trunks, the canopy filling the top third, leaf-covered ground in the lower third, depth fading into soft light. Nothing important within 5 % of any edge.
+Size: 1800 × 1200 pixels (3:2), landscape. Does not tile.
+Avoid: no text, no people, no trails, signs, benches or buildings, no animals, no frame or border, no logos or watermarks.
+```
+
+## Prompt 10: northern coniferous forest (Gallery I biome view)
+
+```
+Subject and use: a nature photograph of northern Minnesota's coniferous forest on the edge of a quiet lake, with red and white pine, spruce, balsam fir and a few white birch on pink-grey granite bedrock, in early summer; framed on the wall of a museum gallery about land and ecosystems; seen from 1.5 to 4 metres away. It should read as a modern colour photograph, different in mood from the hall's pine painting.
+Style: a fine-art landscape photograph, natural colour, printed matte, realistic.
+Palette: deep conifer green (#2f4a3a), birch white (#e9e6de), granite pink-grey (#94807a), lichen grey-green (#9aa58a), lake slate-blue (#5c7584), pale sky.
+Lighting: clear early morning, low sun from the left, a little mist on the water, cool overall with warm light on the trunks.
+Camera and framing: eye level from a rocky shore, bedrock and lichen in the near foreground, a shoreline of mixed conifers and a few birches across the middle, still water reflecting them. Nothing important within 5 % of any edge.
+Size: 1800 × 1200 pixels (3:2), landscape. Does not tile.
+Avoid: no text, no people, no canoes, docks, cabins or buildings, no animals, no frame or border, no logos or watermarks.
+```
+
+## Prompt 11: birchbark canoe hull texture (Gallery I)
+
+```
+A seamless, tileable texture photograph of the outside skin of a traditional birchbark canoe, for a 3D museum model. Use: it wraps the canoe's hull, which visitors see from 1 to 3 metres away. The image's horizontal axis runs along the canoe's length and covers about 1.5 m by 0.75 m of bark.
+
+Subject: one continuous sheet of birch bark seen straight on and filling the whole frame. Show the warm inner face of the bark, which is the side that faces outward on these canoes. Include fine dark horizontal lenticel dashes of many lengths running left to right, faint horizontal growth bands, gentle mottling, slight papery fibre, a few small scuffs and a few darker weathered patches. The bark should be aged by years of use but whole: no holes, tears or peeling.
+
+Style: photoreal macro surface scan, like a material library scan. Sharp detail everywhere, no depth of field.
+
+Palette: warm golden tan to reddish brown, centred on #A2683F, ranging from #B07A4D in the light areas to #6F4529 in the dark areas. Lenticels a dark umber, #3B2A1F. No white outer birch bark.
+
+Lighting: flat, even and shadowless, like a scanned albedo map. No highlights, no shine, no vignette and no directional shading, because the 3D scene adds its own lighting.
+
+Camera and framing: perfectly orthographic and straight on, with no perspective and no curvature. The texture fills the frame to every edge.
+
+Size: 2048 × 1024 pixels, 2:1. It must tile seamlessly on both axes, with no visible repeat seam when copies are placed side by side or stacked.
+
+Avoid: stitching, seams, lacing, spruce gum, ribs, gunwales or any canoe structure (the model adds these). Also avoid cut edges, decorations, etched or scraped designs, symbols, text, lettering, logos, watermarks, borders, frames, people and hands.
+```

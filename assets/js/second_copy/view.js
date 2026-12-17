@@ -10,6 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
 import { props } from "./props.js";
+import { BARK_MEAN } from "./bark.js";
 
 const { clamp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
@@ -55,16 +56,42 @@ function mount(scene, parts) {
     store: pivot("store-door", -0.5 + GAP, 0, -(NORTH + 0.27)),
     stair: pivot("exit-door", 3.25, 0, -(43.68 + GAP)),
   };
-  const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0 };
-  const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4 };
+  // Gallery I's three gate dials: each needle turns about its plate's
+  // normal (art/second_copy/furnish.py _apron, _gate_pivots; Blender
+  // positions here, turned into Three's frame).
+  const RELIEF = [-8.6, 20.0],
+    TABLE = { w: 1.86, d: 1.96, h: 0.86 };
+  // museum.SELECT_H 0.15, SELECT_PIVOT 0.02.
+  const needleZ = TABLE.h - 0.12 - 0.15 / 2 + 0.02;
+  const plates = {
+    north: { x: RELIEF[0] - 0.212, y: RELIEF[1] + TABLE.d / 2, ax: 0, ay: -1 },
+    south: { x: RELIEF[0] + 0.432, y: RELIEF[1] - TABLE.d / 2, ax: 0, ay: 1 },
+    east: { x: RELIEF[0] + TABLE.w / 2, y: RELIEF[1] + 0.266, ax: -1, ay: 0 },
+  };
+  const needles = {};
+  for (const [k, p] of Object.entries(plates)) {
+    const x = p.x - p.ax * 0.0105,
+      y = p.y - p.ay * 0.0105;
+    if (parts["gate-needle-" + k]) needles[k] = { group: pivot("gate-needle-" + k, x, needleZ, -y), axis: new T.Vector3(p.ax, 0, -p.ay), angle: 0 };
+  }
+  const SELECT = 0.62;
+  const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0, reliefDrawer: 0 };
+  const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4, reliefDrawer: 0.4 };
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
-    const goals = { store: s.storeOpen, stair: s.done && s.over !== "closing" && s.over !== "escorted", caseDrawer: s.caseOpen, mapDrawer: s.mapOpen };
+    const goals = { store: s.storeOpen, stair: s.done && s.over !== "closing" && s.over !== "escorted", caseDrawer: s.caseOpen, mapDrawer: s.mapOpen, reliefDrawer: s.reliefOpen };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
       moving ||= v !== pose[key];
       pose[key] = v;
+    }
+    for (const [k, n] of Object.entries(needles)) {
+      const goal = ((s.gates?.[k] ?? 1) - 1) * SELECT;
+      const v = dt >= 99 || reduce.matches ? goal : n.angle + Math.sign(goal - n.angle) * Math.min(Math.abs(goal - n.angle), dt * 4);
+      moving ||= v !== n.angle;
+      n.angle = v;
+      n.group.quaternion.setFromAxisAngle(n.axis, v);
     }
     pivots.store.rotation.y = 1.45 * ease(pose.store);
     pivots.stair.rotation.y = -1.4 * ease(pose.stair);
@@ -72,6 +99,8 @@ function mount(scene, parts) {
     // the map table's out of its north side (Three -z).
     parts["case-drawer"].position.x = -0.3 * ease(pose.caseDrawer);
     parts["map-drawer"].position.z = -0.3 * ease(pose.mapDrawer);
+    // The relief table's out of its south side (Three +z).
+    if (parts["relief-drawer"]) parts["relief-drawer"].position.z = 0.3 * ease(pose.reliefDrawer);
     return moving;
   }
   return { pose, pivots, animate };
@@ -99,9 +128,17 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     loadSet(scene, software, anisotropy, {
       set: "assets/second_copy/room.bin",
       // The room's pictures and the walnut swatch (art/second_copy/atlas.py).
-      textures: { materials: "assets/second_copy/materials.webp" },
+      // The canoe's bark rides in the harbour slot, which only Night Shift's
+      // windows use (kind 3; this room has none).
+      textures: { materials: "assets/second_copy/materials.webp", thames: "assets/second_copy/bark.webp" },
       probe: "assets/second_copy/env",
       lighting,
+      // Kind 6 is the canoe hull (stage.py): its bark picture as a ratio to
+      // the picture's own average, so each sewn sheet keeps its tone and
+      // gains the bark's streaks and mottling.
+      surface: `if(kind>5.5&&kind<6.5){
+        c*=texture2D(harbour,coords.xy).rgb/vec3(${BARK_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
+      }`,
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.
       outside: false,
       onProgress: progress,
@@ -440,8 +477,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
         save();
       }
     }
-    // Doors and drawers keep moving even with a dialog open.
-    const anim = animate(s, dt);
+    // Doors and drawers keep moving even with a dialog open, and so does
+    // the light of a drop on the relief table.
+    const moved = animate(s, dt);
+    const traced = live.animate(s, dt);
+    const anim = moved || traced;
     if (anim) dirty = true;
     if (!active() && !anim) return;
     const walking = active() && (updateMovement() || lookInput.dragging());

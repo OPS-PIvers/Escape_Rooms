@@ -264,6 +264,139 @@
     "pitch": -0.05
    },
    {
+    "name": "g1-doorway",
+    "x": -2.6,
+    "z": -20,
+    "yaw": -1.5708,
+    "pitch": -0.05
+   },
+   {
+    "name": "g1-room",
+    "x": -5.0,
+    "z": -23.2,
+    "yaw": -2.3,
+    "pitch": -0.1
+   },
+   {
+    "name": "g1-room-se",
+    "x": -5.0,
+    "z": -16.8,
+    "yaw": -0.8,
+    "pitch": -0.08
+   },
+   {
+    "name": "g1-relief",
+    "x": -7.05,
+    "z": -20.0,
+    "yaw": -1.5708,
+    "pitch": -0.75
+   },
+   {
+    "name": "g1-relief-lit",
+    "x": -7.05,
+    "z": -20.0,
+    "yaw": -1.5708,
+    "pitch": -0.75,
+    "state": {
+     "pour": {
+      "n": 1,
+      "right": {
+       "north": true,
+       "south": true,
+       "east": true
+      }
+     },
+     "reliefOpen": true,
+     "gates": {
+      "north": 0,
+      "south": 1,
+      "east": 2
+     }
+    }
+   },
+   {
+    "name": "g1-dials",
+    "x": -7.0,
+    "z": -21.7,
+    "yaw": -2.386,
+    "pitch": -0.45,
+    "state": {
+     "pour": {
+      "n": 2,
+      "right": {
+       "north": true,
+       "south": false,
+       "east": true
+      }
+     },
+     "reliefOpen": false,
+     "gates": {
+      "north": 0,
+      "south": 0,
+      "east": 2
+     }
+    },
+    "wait": 4200
+   },
+   {
+    "name": "g1-drawer",
+    "x": -8.3,
+    "z": -18.35,
+    "yaw": 0,
+    "pitch": -0.75,
+    "state": {
+     "pour": {
+      "n": 1,
+      "right": {
+       "north": true,
+       "south": true,
+       "east": true
+      }
+     },
+     "reliefOpen": true,
+     "gates": {
+      "north": 0,
+      "south": 1,
+      "east": 2
+     }
+    }
+   },
+   {
+    "name": "g1-diorama",
+    "x": -9.1,
+    "z": -22.4,
+    "yaw": 0,
+    "pitch": -0.12
+   },
+   {
+    "name": "g1-canoe",
+    "x": -6.0,
+    "z": -19.0,
+    "yaw": -2.35,
+    "pitch": -0.3
+   },
+   {
+    "name": "g1-tools",
+    "x": -5.85,
+    "z": -22.3,
+    "yaw": 0,
+    "pitch": -0.15
+   },
+   {
+    "name": "g1-west",
+    "x": -9.6,
+    "z": -20.0,
+    "yaw": -1.5708,
+    "pitch": 0.05
+   },
+   {
+    "name": "g1-south",
+    "x": -8.6,
+    "z": -19.3,
+    "yaw": 3.1416,
+    "pitch": 0.12
+   },
+   {
     "name": "rotunda",
     "x": 0,
     "z": -26.6,

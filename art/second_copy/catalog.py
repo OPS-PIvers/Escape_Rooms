@@ -26,6 +26,25 @@ def _frame():
         museum.picture_light(0.6, 0)
 
 
+def _canoe():
+    museum.canoe_stand(4.6, 0.86)
+    with group((0, 0, 0.56)):
+        museum.birchbark_canoe()
+
+
+def _tools():
+    with group((-0.25, 0, 0)):
+        museum.crooked_knife()
+    with group((0.0, 0, 0)):
+        museum.awl()
+    with group((0.25, 0, 0)):
+        museum.root_coil()
+    with group((-0.2, 0.25, 0)):
+        museum.makak()
+    with group((0.15, 0.25, 0)):
+        museum.pitch_cake()
+
+
 def _bay():
     museum.timeline_bay("1858", 1.05, 1.5, 0)
     with group((0, -0.075, 0.95)):
@@ -65,4 +84,13 @@ PROPS = [
     ("archive shelving", lambda: museum.archive_shelving()),
     ("archive range, both faces", lambda: museum.archive_shelving(h=2.3, levels=5, both=True, seed=31)),
     ("dehumidifier", lambda: museum.dehumidifier()),
+    ("relief table", lambda: museum.relief_table(drawer="relief-drawer", drawer_x=-0.3)),
+    ("selector plate", lambda: museum.selector_plate(("HUDSON\nBAY", "GULF OF\nMEXICO", "ATLANTIC\nOCEAN"), "needle"), WALL),
+    ("vial stand", lambda: museum.vial_stand(), (0.2, -1.0, 1.4)),
+    ("birchbark canoe on stand", _canoe),
+    ("canoe tools", _tools, (0.2, -1.0, 1.2)),
+    ("bark panel", lambda: museum.bark_panel(), WALL),
+    ("cedar rib bundle", lambda: museum.rib_bundle(), (0.2, -1.0, 1.2)),
+    ("gunwale sample", lambda: museum.gunwale_sample(), WALL),
+    ("diorama window", lambda: museum.diorama_window(3.6, 1.45, 1.5, 1.02), WALL),
 ]

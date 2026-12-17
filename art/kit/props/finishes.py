@@ -81,6 +81,7 @@ SPECS = {
     "museum_plaster": (material, ("Museum plaster", "d8cbb1", 0.86), dict(speckle=4, micro=45)),
     "ceiling_plaster": (material, ("Ceiling plaster", "e4dac6", 0.88), dict(speckle=3, micro=40)),
     "oxblood_plaster": (material, ("Oxblood plaster", "6e2a24", 0.84), dict(speckle=4, micro=45)),
+    "pine_plaster": (material, ("Pine green plaster", "46543f", 0.85), dict(speckle=4, micro=45)),
     "storage_plaster": (material, ("Storage block plaster", "bdb7a9", 0.9), dict(speckle=6, micro=80)),
     "case_felt": (material, ("Case lining felt", "2f2a27", 0.93), dict(speckle=40)),
     "document_felt": (material, ("Document bed felt", "26303b", 0.93), dict(speckle=40)),
@@ -124,11 +125,48 @@ SPECS = {
     "skylight_glass": (material, ("Skylight glass", "b9cfe2", 0.3), dict(emit=("a9c6e0", 1.0))),
     "lantern_glass": (material, ("Lantern milk glass", "f3dcb4", 0.35), dict(emit=("ffd49a", 1.6))),
     "fluorescent": (material, ("Fluorescent lens", "f4f7fb", 0.3), dict(emit=("f4f8ff", 3.0))),
+    # Gallery I (The Second Copy): the birchbark canoe and its tools, and
+    # the glacier diorama.
+    "birch_bark": (material, ("Birch bark leather", "a2683f", 0.56), dict(speckle=55, micro=160)),
+    "birch_inner": (material, ("Birch bark inner leather", "b7834f", 0.72), dict(speckle=40, micro=120)),
+    "birch_white": (material, ("Birch bark white leather", "e4ddcc", 0.75), dict(speckle=60, micro=200)),
+    "birch_dark": (material, ("Birch winter bark leather", "6f4529", 0.56), dict(speckle=55, micro=160)),
+    "birch_tan": (material, ("Birch bark tan leather", "93603a", 0.56), dict(speckle=55, micro=160)),
+    "birch_umber": (material, ("Birch bark umber leather", "805234", 0.56), dict(speckle=55, micro=160)),
+    # The canoe hull's bark: the same tones under their own names, which a
+    # room's export rules can map to its bark picture.
+    "canoe_bark": (material, ("Canoe bark golden", "a2683f", 0.56), dict(speckle=55, micro=160)),
+    "canoe_tan": (material, ("Canoe bark tan", "93603a", 0.56), dict(speckle=55, micro=160)),
+    "canoe_umber": (material, ("Canoe bark umber", "805234", 0.56), dict(speckle=55, micro=160)),
+    "canoe_dark": (material, ("Canoe bark dark", "6f4529", 0.56), dict(speckle=55, micro=160)),
+    "bark_streak": (material, ("Birch bark streak leather", "4b3222", 0.72), dict(speckle=20)),
+    "lenticel": (material, ("Birch lenticel slate", "3b3430", 0.8), dict(speckle=20)),
+    "spruce_gum": (material, ("Spruce gum glaze", "1d1712", 0.3), dict(coat=0.3, speckle=20)),
+    "spruce_root": (material, ("Spruce root lashing", "6b4a2c", 0.62), dict(speckle=60)),
+    "bone": (material, ("Bone handle", "d9ccb0", 0.45), dict(speckle=30)),
+    "glacier_ice": (material, ("Glacier ice glaze", "cfe2ea", 0.22), dict(coat=0.5, speckle=6)),
+    "glacier_dirty": (material, ("Dirty ice glaze", "8a877d", 0.5), dict(coat=0.3, speckle=40)),
+    "glacier_strata": (material, ("Banded ice glaze", "86a6b4", 0.28), dict(coat=0.4, speckle=10)),
+    "glacier_deep": (material, ("Crevasse blue ice glaze", "6ea3bf", 0.2), dict(coat=0.5, speckle=6)),
+    "glacier_shadow": (material, ("Glacier blue ice glaze", "8fb7c9", 0.2), dict(coat=0.5, speckle=6)),
+    "meltwater": (material, ("Meltwater glaze", "52707a", 0.08), dict(coat=0.7)),
+    "plinth_felt": (material, ("Charcoal plinth felt", "564c43", 0.92), dict(speckle=60, micro=300, velvet=0.3)),
+    "kettle_water": (material, ("Kettle pond glaze", "1f4a5c", 0.06), dict(coat=0.8)),
+    "till": (material, ("Glacial till slate", "8b8172", 0.9), dict(speckle=30, micro=200)),
+    "granite": (material, ("Granite slate", "7b7b79", 0.6), dict(speckle=45, micro=120)),
+    "granite_pink": (material, ("Pink granite slate", "94807a", 0.6), dict(speckle=45, micro=120)),
+    # Split cedar for canoe sheathing, ribs and gunwales: a plain colour,
+    # since tubes and meshes carry no veneer map.
+    "cedar": (material, ("Canoe cedar", "b48a62", 0.6), dict(speckle=40, micro=220)),
+    "tundra": (material, ("Tundra moss felt", "6c6e47", 0.95), dict(speckle=50)),
+    "diorama_sky": (material, ("Diorama backdrop placeholder", "b9c6cc", 0.95), {}),
     # Timbers. The kit's woods all multiply one walnut swatch (in linear
     # colour), so pale woods need large green and blue factors.
     "honey": (timber, ("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16), {}),
     "maple": (timber, ("School maple", (3.1, 5.0, 5.4), 0.38, 0.18), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),
+    # A canoe's split cedar sheathing: pale and warm, unvarnished.
+    "cedar_sheathing": (timber, ("Cedar sheathing", (6.4, 8.4, 8.6), 0.85, 0.0), {}),
 }
 
 _made = {}

@@ -8,7 +8,7 @@ Every picture is a flat placeholder until its archival image arrives
 (art/second_copy/DESIGN.md, Images). Lettering is type.
 """
 
-from math import pi, sin
+from math import cos, pi, sin
 
 import atlas
 import studio
@@ -19,7 +19,8 @@ from props.electronics import desk_phone
 from props.tables import base_cabinets
 from quay import crate
 from shared import (
-    DOOR_HEAD, DOOR_W, DOORWAYS, G3, HALL_L, HALL_W, ROT, STORE_W, STORE_Y0, STORE_Y1, TIMELINE, face,
+    DOOR_HEAD, DOOR_W, DOORWAYS, G1, GALLERY_H, G1_DIORAMA, G1_DIORAMA_DEPTH, G1_TOOLS_CASE, G3, HALL_L, HALL_W, RELIEF, ROT, STORE_W, STORE_Y0, STORE_Y1,
+    TIMELINE, face,
 )
 from shell import run
 from studio import box, bronze, ebony, group, item, oak, text
@@ -106,7 +107,7 @@ def hall():
                     text("INSTALL MONDAY", 0.06, -0.05, 0.0258, 0.018, ebony, "Sans-Bold", rot=(0, 0, 0))
     # The five closed doorways: installation partitions.
     for key, (side, y) in DOORWAYS.items():
-        if key == "G3":
+        if key in ("G1", "G3"):
             continue
         s = -1 if side == "west" else 1
         frame, u = hall_wall(s)
@@ -253,8 +254,8 @@ def gallery3():
             framed(w, h, 2.15, image=file)
 
 
-def _ends(wall):
-    x0, x1, y0, y1 = G3["x0"], G3["x1"], G3["y0"], G3["y1"]
+def _ends(wall, rect=G3):
+    x0, x1, y0, y1 = rect["x0"], rect["x1"], rect["y0"], rect["y1"]
     return {
         "north": ((x0, y1), (x1, y1)),
         "south": ((x1, y0), (x0, y0)),
@@ -428,8 +429,240 @@ def storage():
             museum.folder(0.48, 0.42, board, label)
 
 
+# ---- Gallery I ------------------------------------------------------------------
+
+# The relief table (shared.RELIEF is its centre): its size, and where each
+# channel leaves the bed, on the apron below (relief.py).
+RELIEF_TABLE = dict(w=1.86, d=1.96, h=0.86, bed_z=0.78, drawer_x=-0.3)
+GATES = {
+    # name: (apron, offset along it)
+    "north": ("north", -0.212),
+    "south": ("south", 0.432),
+    "east": ("east", 0.266),
+}
+SEA_LABELS = ("HUDSON\nBAY", "GULF OF\nMEXICO", "ATLANTIC\nOCEAN")
+
+G1_PANELS = [
+    # (wall, u, width, title, lines)
+    ("south", 7.05, 1.8, "BDOTE", ("In Dakota, bdote means a place where", "two waters come together. Where the", "Minnesota River meets the Mississippi", "is, for many Dakota people, the place", "of their beginning.")),
+    ("south", 5.1, 1.8, "MNI S\u00d3TA MAKOCE", ("The Dakota homeland: the land where", "the waters reflect the skies. Dakota", "people have lived here for thousands", "of years, and live here today.")),
+    ("south", 3.15, 1.8, "THE GREAT MIGRATION", ("Anishinaabe teachings tell of a", "journey west from the Atlantic shore", "to the place where food grows on", "the water: manoomin, wild rice.")),
+    ("south", 1.2, 1.8, "THE SEASONAL ROUND", ("Spring: the sugar bush, tapping maples.", "Summer: fishing, gardens, birchbark.", "Late summer: ricing on the lakes.", "Winter: hunting, trapping, stories.")),
+    ("north", 0.65, 1.1, "THREE WATERS", ("Rain that falls on Minnesota", "leaves for three seas: Hudson", "Bay, the Gulf of Mexico and the", "Atlantic Ocean. Near Hibbing,", "one hill sheds water to all three.")),
+    ("east", 6.2, 1.5, "GALLERY I", ("Land & First Peoples", "From the ice to today")),
+]
+LANGUAGE = (
+    "WORDS FOR THE LAND",
+    (
+        "DAKOTA",
+        "Mni S\u00f3ta Makoce \u00b7 land where the waters reflect the skies",
+        "Bdote \u00b7 where two waters come together",
+        "w\u00e9tu, spring \u00b7 bdok\u00e9tu, summer \u00b7 pta\u014by\u00e9tu, fall \u00b7 wan\u00edyetu, winter",
+        "",
+        "OJIBWE",
+        "Gichigami \u00b7 Lake Superior, the great sea",
+        "Misi-ziibi \u00b7 the Mississippi, the great river",
+        "ziigwan, spring \u00b7 niibin, summer \u00b7 dagwaagin, fall \u00b7 biboon, winter",
+    ),
+)
+BIOMES = [
+    # (u along the west wall, title, lines, photograph)
+    (1.55, "TALLGRASS PRAIRIE", ("Grasses taller than a person once", "covered the south and west."), "g1_prairie.jpg"),
+    (3.8, "DECIDUOUS FOREST", ("The Big Woods: maple, basswood and", "oak, from the southeast to the northwest."), "g1_big_woods.jpg"),
+    (6.05, "CONIFEROUS FOREST", ("Pine, spruce and fir across the", "north, on thin soil over old rock."), "g1_north_woods.jpg"),
+]
+CANOE = (-8.6, 17.25)
+
+
+def gallery1():
+    import diorama
+    import relief
+
+    cx, cy = RELIEF
+    T = RELIEF_TABLE
+    # The Three Waters table: the relief of Minnesota in a deep tray, the
+    # three gate dials on the aprons where its channels leave the bed, the
+    # drawer for the tag, and a vial of water on the rim.
+    with item("relief-table"):
+        with group((cx, cy, 0)):
+            museum.relief_table(T["w"], T["d"], T["h"], relief.BED_W, relief.BED_D, T["bed_z"], drawer="relief-drawer", drawer_x=T["drawer_x"])
+        relief.build(cx, cy, T["bed_z"], dials=_gate_pivots())
+        with item("vial"), group((cx + T["w"] / 2 - 0.06, cy + T["d"] / 2 - 0.12, T["h"])):
+            museum.vial_stand()
+    for key, (apron, off) in GATES.items():
+        with item(f"gate-{key}"), group(*_apron(apron, off)):
+            museum.selector_plate(SEA_LABELS, f"gate-needle-{key}")
+    with item("lights"):
+        studio.light((cx, cy, 4.2), 70, "ffe3bf", 0.6, (cx, cy, 0.8), 0.6)
+    with item("label-relief"), group((-7.25, 18.55, 0), rot=(0, 0, pi / 2 + 0.6)):
+        museum.label_stand(("THREE WATERS", "A plaster relief of Minnesota. Turn the", "dial where each river leaves the map", "to the sea its water reaches, then", "pour a drop on the Hill of Three Waters."), w=0.46, title_size=0.027, body_size=0.016)
+    # The glacier diorama in the north wall.
+    x0, x1, sill, head = G1_DIORAMA
+    with item("diorama"), group(((x0 + x1) / 2, G1["y1"], 0)):
+        museum.diorama_window(x1 - x0, head - sill, G1_DIORAMA_DEPTH, sill, image=picture("g1_diorama_sky.jpg"), light_power=10.0)
+        with group((0, 0, sill)):
+            diorama.build(x1 - x0, G1_DIORAMA_DEPTH)
+        # The label on a low oak rail along the sill, tipped toward the
+        # visitor so it reads from a step back. Kept low and shallow so it
+        # doesn't hide the lake's front edge from a standing visitor.
+        with group((0, -0.15, sill + 0.025), rot=(0.25, 0, 0)):
+            box(0, -0.01, 0.015, 1.9, 0.17, 0.03, oak, 0.004)
+            with group((0, 0, 0.0305)):
+                box(0, -0.01, 0.0, 1.8, 0.15, 0.002, F.label_card, 0.0005)
+                text("THE ICE MELTS \u00b7 ABOUT 12,000 YEARS AGO", 0, 0.03, 0.0014, 0.034, ebony, "Serif-Bold", rot=(0, 0, 0))
+                text("A model of the last glacier\u2019s edge as it melted back, leaving", 0, -0.02, 0.0014, 0.022, ebony, "Serif-Regular", rot=(0, 0, 0))
+                text("lakes, gravel ridges and boulders carried from the north.", 0, -0.055, 0.0014, 0.022, ebony, "Serif-Regular", rot=(0, 0, 0))
+    # The birchbark canoe on its plinth, before the Anishinaabe panels.
+    with item("canoe"), group((CANOE[0], CANOE[1], 0)):
+        museum.canoe_stand()
+        with group((0, 0, 0.14 + 0.42)):
+            # The bark picture (canoe_bark.jpg, view.js) gives the grain.
+            museum.birchbark_canoe(grain=not (atlas.HERE / "pictures" / atlas.BARK).exists())
+    # Two track spots on the ceiling in front of it, each thrown along the
+    # hull from one end, so the light rakes the bark and picks out the ribs
+    # pressing through it, the lapped panels and the seams.
+    with item("lights"):
+        # Between the gallery's drum lights (y 18.1), clear of both.
+        ty, tz = CANOE[1] + 1.5, GALLERY_H
+        box(CANOE[0], ty, tz - 0.015, 3.0, 0.04, 0.03, studio.black, 0.004)
+        for sx in (-1, 1):
+            hx = CANOE[0] + sx * 1.3
+            aim = (CANOE[0] - sx * 0.55, CANOE[1] + 0.32, 0.72)
+            head = (hx, ty, tz - 0.19)
+            studio.bar((hx, ty, tz - 0.03), head, 0.008, studio.black)
+            d = [aim[k] - head[k] for k in range(3)]
+            ln = sum(c * c for c in d) ** 0.5
+            d = [c / ln for c in d]
+            back = tuple(head[k] - d[k] * 0.06 for k in range(3))
+            mouth = tuple(head[k] + d[k] * 0.1 for k in range(3))
+            studio.bar(back, mouth, 0.045, studio.black, n=24)
+            studio.light(tuple(mouth[k] + d[k] * 0.01 for k in range(3)), 22, "ffe6c4", 0.08, aim, 0.08)
+    # Its label on the plinth by the stern, facing the visitor (north).
+    with item("label-canoe"), group((CANOE[0] + 1.9, CANOE[1] + 0.36, 0.1465), rot=(0, 0, pi)):
+        box(0, 0, 0.06, 0.42, 0.12, 0.12, ebony, 0.004)
+        # Tipped toward the visitor (local -Y, north once turned), the
+        # heading on the upper edge.
+        with group((0, 0.0, 0.15), rot=(0.5, 0, 0)):
+            box(0, 0, 0, 0.4, 0.1, 0.004, F.label_card, 0.001)
+            text("BIRCHBARK CANOE", 0, 0.027, 0.0025, 0.02, ebony, "Serif-Bold", rot=(0, 0, 0))
+            text("Bark sewn with spruce root over cedar,", 0, 0.0, 0.0025, 0.0128, ebony, "Serif-Regular", rot=(0, 0, 0))
+            text("seams sealed with spruce gum.", 0, -0.02, 0.0025, 0.0128, ebony, "Serif-Regular", rot=(0, 0, 0))
+    # The canoe maker's tools in a wall case.
+    with item("tools-case"), group((G1_TOOLS_CASE, G1["y1"], 0)):
+        museum.wall_case(1.4, 2.2, 0.42, shelves=2, light_power=6.0, shelf_m=F.case_felt, bay_power=6.0)
+        _tools()
+    # Panels and the biome views.
+    for wall, u, w, title, lines in G1_PANELS:
+        with run(*_ends(wall, G1)), item(f"panel-g1-{wall}-{int(u * 10)}"), group((u, -0.011 if wall == "east" else 0, 0)):
+            # Each panel sized to its text, with the margins the hall's use.
+            # A wall's panels share one height and one line, set by its
+            # longest text.
+            body = 0.05 if w > 1.2 else 0.042
+            rows = max(len(p[4]) for p in G1_PANELS if p[0] == wall)
+            h = 0.25 + rows * body * 1.6 + 0.12
+            museum.exhibit_panel(w, h, title, lines, z=2.0, title_size=0.08 if w > 1.2 else 0.07, body_size=body)
+            with item("lights"), group((0, 0, 2.0 + h / 2 + 0.24)):
+                museum.picture_light(min(1.0, w * 0.6), 3.0)
+    with run(*_ends("east", G1)), item("panel-g1-words"), group((1.35, -0.011, 0)):
+        h = 0.25 + len(LANGUAGE[1]) * 0.045 * 1.6 + 0.12
+        museum.exhibit_panel(2.3, h, LANGUAGE[0], LANGUAGE[1], z=2.0, title_size=0.075, body_size=0.045)
+        with item("lights"), group((0, 0, 2.0 + h / 2 + 0.24)):
+            museum.picture_light(1.2, 3.0)
+    for u, title, lines, photo in BIOMES:
+        with run(*_ends("west", G1)), item(f"frame-g1-{int(u * 10)}"), group((u, 0, 0)):
+            framed(1.5, 1.0, 2.2, image=photo)
+            museum.exhibit_panel(1.1, 0.28, title, lines, z=1.39, title_size=0.05, body_size=0.042, title_drop=0.065, body_drop=0.14)
+
+
+def _apron(apron, off):
+    """The group (pos, rot) for a selector plate on an apron face."""
+    cx, cy = RELIEF
+    T = RELIEF_TABLE
+    z = T["h"] - 0.12
+    if apron == "north":
+        return (cx + off, cy + T["d"] / 2, z), (0, 0, pi)
+    if apron == "south":
+        return (cx + off, cy - T["d"] / 2, z), (0, 0, 0)
+    return (cx + T["w"] / 2, cy + off, z), (0, 0, pi / 2)
+
+
+def _gate_pivots():
+    """Each gate needle's pivot and turning axis (the plate's normal, into
+    the table) in the room's frame, for the game."""
+    out = {}
+    for key, (apron, off) in GATES.items():
+        (x, y, z), (_, _, yaw) = _apron(apron, off)
+        # The plate's local +Y (into its face) turned by the yaw; the
+        # needle pivots 1.05 cm in front of the face, SELECT_PIVOT above the
+        # plate's bottom edge (museum.selector_plate).
+        ax, ay = -sin(yaw), cos(yaw)
+        out[key] = dict(
+            pivot=[round(x - ax * 0.0105, 4), round(y - ay * 0.0105, 4), round(z - museum.SELECT_H / 2 + museum.SELECT_PIVOT, 4)],
+            axis=[round(ax, 4), round(ay, 4), 0.0],
+            angle=museum.SELECT_ANGLE,
+        )
+    return out
+
+
+def _tools():
+    """The canoe maker's tools on the wall case's deck and shelves, each
+    with its label card (wall case frame: the wall at y = 0)."""
+    shelves = [0.24, 0.24 + 1.8 / 3, 0.24 + 3.6 / 3]
+    deck, low, high = shelves[0] + 0.005, shelves[1] + 0.006, shelves[2] + 0.006
+    with group((-0.38, -0.22, deck)):
+        museum.makak()
+    with group((0.05, -0.2, deck), rot=(0, 0, 0.15)):
+        cyl_roll()
+    with group((0.36, -0.2, deck), rot=(0, 0, pi / 2)):
+        museum.rib_bundle(4, 0.3)
+    # A length of sewn gunwale on brackets on the felt of the middle bay.
+    with group((0, -0.03, (low + high) / 2 + 0.08)):
+        museum.gunwale_sample(1.0)
+    # A sewn bark sample on the felt above the top shelf.
+    with group((0, -0.031, high + 0.1)):
+        museum.bark_panel(0.8, 0.34, picture=(atlas.HERE / "pictures" / atlas.BARK).exists())
+    with group((-0.34, -0.21, low), rot=(0, 0, 0.2)):
+        museum.crooked_knife()
+    with group((-0.08, -0.22, low + 0.008), rot=(0, 0, -0.3)):
+        museum.awl()
+    with group((0.2, -0.17, low)):
+        museum.root_coil()
+    with group((0.4, -0.25, low), rot=(0, 0, 0.7)):
+        museum.root_coil(0.042, 5)
+    with group((0.02, -0.12, low), rot=(0, 0, 0.1)):
+        cyl_roll(0.6)
+    with group((-0.2, -0.2, high)):
+        museum.pitch_cake()
+    with group((0.22, -0.2, high), rot=(0, 0, 0.4)):
+        museum.makak(0.11, 0.08, 0.08)
+    cards = [
+        (deck, "Makak and bark roll", "Containers for rice and sugar."),
+        (low, "Crooked knife, awl, root", "For shaping cedar and sewing bark."),
+        (high, "Spruce gum, small makak", "Gum seals the canoe\u2019s seams."),
+    ]
+    for z, title, line in cards:
+        # Tipped toward the visitor, the heading on the upper (back) edge.
+        with group((0, -0.33, z + 0.017), rot=(0.35, 0, 0)):
+            box(0, 0, 0.0, 0.5, 0.09, 0.003, F.label_card, 0.0008)
+            text(title, 0, 0.016, 0.0018, 0.021, ebony, "Serif-Bold", rot=(0, 0, 0))
+            text(line, 0, -0.018, 0.0018, 0.0155, ebony, "Serif-Regular", rot=(0, 0, 0))
+
+
+def cyl_roll(s=1.0):
+    """A roll of birch bark, white side out, tied with root (s scales it)."""
+    r, L = 0.045 * s, 0.26 * s
+    studio.cyl(0, 0, r, r, L, F.birch_white, rot=(0, pi / 2, 0), n=24)
+    studio.cyl(L / 2 + 0.001, 0, r, r * 0.84, 0.004, F.birch_inner, rot=(0, pi / 2, 0), n=24)
+    for x in (-0.27 * L, 0.27 * L):
+        studio.ring(x, 0, r, r + 0.001, 0.002, F.spruce_root, rot=(0, pi / 2, 0), n=24)
+    for k in range(8):
+        a = 0.4 + k * 0.7
+        studio.box(-L / 2 + 0.03 + k * (L - 0.06) / 7, -r * sin(a) * 1.01, r + r * cos(a) * 1.01, 0.02 * s, 0.0018, 0.001, F.lenticel, 0, rot=(a, 0, 0))
+
+
 def build():
     hall()
     rotunda()
     gallery3()
+    gallery1()
     storage()

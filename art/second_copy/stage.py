@@ -1,7 +1,7 @@
 """The Second Copy: a state history museum's historic wing after it closes
-early on a field-trip day. The vertical slice: the hall, the rotunda with
-its timeline, Gallery III (treaties, territory and statehood) and
-collections storage.
+early on a field-trip day: the hall, the rotunda with its timeline,
+Gallery I (land and first peoples), Gallery III (treaties, territory and
+statehood) and collections storage.
 
     /opt/escape-tools/bin/python art/kit/layout_check.py --room art/second_copy --map /tmp/second_copy-plan.png
     /opt/escape-tools/bin/python art/kit/export.py --room art/second_copy --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/second_copy/room.bin
@@ -20,9 +20,12 @@ sys.path.insert(0, str(HERE))
 
 import studio  # noqa: E402
 from rules import Rules  # noqa: E402
+from props import museum  # noqa: E402
 
 # Pieces the game moves, opens or lets the player pick up.
-MOVING = {"store-door", "exit-door", "case-drawer", "map-drawer", "folder-white", "folder-blue"}
+MOVING = {"store-door", "exit-door", "case-drawer", "map-drawer", "folder-white", "folder-blue", "relief-drawer"}
+NEEDLES = {f"gate-needle-{k}" for k in ("north", "south", "east")}
+MOVING |= NEEDLES
 PLATES = {f"plate-{y}" for y in (1837, 1851, 1854, 1855, 1863)}
 MOVING |= PLATES
 studio.fine.update(
@@ -40,6 +43,14 @@ studio.fine.update(
         "tray",
         "convention-model",
         "fire-doors",
+        "relief-table",
+        "gate-north",
+        "gate-south",
+        "gate-east",
+        "vial",
+        "diorama",
+        "canoe",
+        "tools-case",
     }
 )
 studio.fine_prefixes = ("bay-", "label-", "panel-")
@@ -47,6 +58,9 @@ studio.fine_prefixes = ("bay-", "label-", "panel-")
 
 class SecondCopy(Rules):
     emissive = {"Exit green": 4, "Phone screen": 4, "Status red": 4}
+    # Kind 6: the canoe hull's bark, which view.js shades with the bark
+    # picture (assets/second_copy/bark.webp, written by atlas.py).
+    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6}
     zoned = {"building", "floor", "lights", "furniture", "dome", "dome-ribs"}
     # Glass the game draws live, and the walls' masonry cores (shell.py).
     skipped = {"Glazing", "Masonry core"}
@@ -58,7 +72,7 @@ class SecondCopy(Rules):
     occlusion = (0.5, 0.65, 0.85)
 
     def casts_shadow(self, name):
-        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto")
+        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", museum.MARKS, "diorama-moss")
 
     def probes(self, name, points):
         # Light each drawer where it slides out to, not shut in its table.
@@ -66,12 +80,14 @@ class SecondCopy(Rules):
             points[:, 1] += 0.6
         if name == "case-drawer":
             points[:, 0] -= 0.6
+        if name == "relief-drawer":
+            points[:, 1] -= 0.3
         return points
 
     def charted(self, name, mat):
         # Light-atlas samples are not moved by probes(), so the drawers
         # keep vertex light, which is sampled where they slide out to.
-        return name not in ("map-drawer", "case-drawer")
+        return name not in ("map-drawer", "case-drawer", "relief-drawer")
 
     def density(self, name):
         # A big building: the shell gets fewer texels than the things the
@@ -94,6 +110,9 @@ RULES = SecondCopy()
 LAYOUT = dict(
     structure={"building", "floor"},
     skip={"lights"},
+    # The diorama's moss and the bark's lenticels and stitches are their
+    # own pieces only so they cast no shadow; they sit on their objects.
+    ignore=["diorama+diorama-moss", "bark-marks+canoe", "bark-marks+tools-case"],
     ceiling=10.6,
     bounds=(-13.2, -0.6, 7.0, 46.4),
     walk=[
@@ -113,6 +132,15 @@ LAYOUT = dict(
         ("case back", -11.0, 4.0),
         ("map table", -7.6, 3.1),
         ("model", -7.6, 5.4),
+        ("g1 door", -5.2, 20.0),
+        ("relief east", -7.15, 20.0),
+        ("relief west", -10.05, 20.0),
+        ("relief north", -8.6, 21.5),
+        ("relief south", -8.6, 18.55),
+        ("diorama", -9.1, 22.9),
+        ("biomes", -11.9, 20.0),
+        ("tools case", -5.85, 22.8),
+        ("canoe end", -5.6, 17.3),
     ],
 )
 

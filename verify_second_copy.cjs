@@ -1,5 +1,6 @@
 // The Second Copy, played in a browser: the note on the empty case, the
-// treaty plates and their card, the curator's tray, the timeline, the storage
+// treaty plates and their card, Gallery I's Three Waters table (its dials,
+// the drop of light, its card and drawer), the curator's tray, the timeline, the storage
 // keypad and the cards that come back there, the cart, the case's loading
 // drawer, a note for the curator and the stair door. Then the other four
 // endings, the walls and doors the player can't pass, and the art loading.
@@ -111,10 +112,56 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await press("Take the tag");
   assert.deepStrictEqual((await state()).held, ["g3"]);
 
-  // The tray: five tags.
+  // Gallery I: the Three Waters table. Wrong dials first: the drop runs,
+  // the wrong channels fade, and the drawer stays shut.
+  await use("relief-card");
+  assert.match(await text(), /Hill of Three Waters/);
+  await use("relief-table");
+  assert.strictEqual(await title(), "Three Waters");
+  const want = { north: 0, south: 1, east: 2 };
+  const turnTo = async (k, v) => {
+    for (let i = 0; i < 3 && (await state()).gates[k] !== v; i++) await press("Turn the " + k + " dial");
+    assert.strictEqual((await state()).gates[k], v, "the " + k + " dial turns");
+  };
+  await turnTo("north", 0);
+  await turnTo("south", 0);
+  await turnTo("east", 2);
+  await press("Pour a drop on the Hill of Three Waters");
+  assert.ok(!(await ev(() => document.querySelector("dialog").open)), "you watch the table while the drop runs");
+  await page.waitForTimeout(3700);
+  assert.strictEqual(await title(), "Not yet");
+  assert.deepStrictEqual((await state()).pour.right, { north: true, south: false, east: true });
+  assert.match(await text(), /Swan River into the Mississippi/);
+  assert.ok(!(await state()).reliefOpen, "a wrong dial keeps the drawer shut");
+  // The dials turn from the room too, by clicking a plate.
+  await use("gate-needle-south");
+  assert.strictEqual((await state()).gates.south, 1);
+  assert.match(await ev(() => document.querySelector("#toast").textContent), /south dial now points to Gulf of Mexico/);
+  await use("relief-table");
+  await press("Pour a drop on the Hill of Three Waters");
+  await page.waitForTimeout(3700);
+  assert.strictEqual(await title(), "Three seas");
+  await press("Open it");
+  // The card here brings back the one missed at the map table first; miss
+  // it again, so it is still owed at the storage door.
+  assert.strictEqual(await card(false), "relief");
+  assert.ok(!(await state()).reliefOpen, "a wrong answer keeps the drawer shut");
+  await card(true);
+  assert.ok((await state()).reliefOpen, "the three seas and the card open the drawer");
+  assert.strictEqual(await title(), "The drawer opens");
+  await press("Take the tag");
+  assert.deepStrictEqual((await state()).held, ["g3", "g1"]);
+  await use("relief-table");
+  assert.match(await text(), /open and empty/);
+  for (const name of ["diorama", "canoe", "tools-case", "panel-g1-words", "panel-g1-south-70", "frame-g1-38"]) {
+    await use(name);
+    assert.ok((await title()).length > 3 && (await text()).length > 40, "Gallery I's " + name + " reads");
+  }
+
+  // The tray: the four tags from the closed galleries.
   await use("tray");
   assert.match(await text(), /For rehang/);
-  await press("Take the five tags");
+  await press("Take the four tags");
   assert.strictEqual((await state()).held.length, 6);
 
   // The timeline: one tag in the wrong bay, then all in the right ones.
@@ -240,15 +287,15 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await press("New game");
   await press("Begin");
   await use("tray");
-  await press("Take the five tags");
+  await press("Take the four tags");
   await page.reload();
   await page.waitForFunction(() => window.secondCopy?.room, null, { timeout: 120000 });
   assert.strictEqual(await ev(() => document.querySelector("#enter").textContent), "Continue");
   await page.click("#enter");
-  assert.strictEqual((await state()).held.length, 5, "the tags are still in hand after a reload");
+  assert.strictEqual((await state()).held.length, 4, "the tags are still in hand after a reload");
 
   assert.deepStrictEqual(errors, [], "no console errors or failed requests");
-  console.log("second copy OK: plates, tray, timeline, keypad, cart, case, note and five endings");
+  console.log("second copy OK: plates, Three Waters, tray, timeline, keypad, cart, case, note and five endings");
   await browser.close();
 })().catch((e) => {
   console.error(e);

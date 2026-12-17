@@ -3,7 +3,7 @@
 // hints, question cards, pause and endings, around a different story.
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { makeCase, newGame, readGame, saveGame, useGameKey, BAYS, TAGS, TRAY, PLATES } from "./case.js";
+import { makeCase, newGame, readGame, saveGame, useGameKey, BAYS, TAGS, TRAY, PLATES, CHANNELS, SEAS, SEA_OF } from "./case.js";
 import { findLesson, readLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, itemNames, esc, endings, plateText, tagHtml, HERE } from "./story.js";
 import { BANK } from "./bank.js";
@@ -22,12 +22,12 @@ let room,
   basicsTimer,
   finish = false;
 // A teacher's lesson replaces the built-in bank. Without one, the room
-// uses the bank's Gallery III questions (the galleries built so far).
+// uses the bank's questions for the galleries built so far (I and III).
 const teacher = findLesson(window);
 const lesson =
   teacher ||
   readLesson({
-    questions: BANK.filter((q) => q.g === 3),
+    questions: BANK.filter((q) => q.g === 1 || q.g === 3),
     config: { mode: "layered", minutes: 45, title: "Minnesota history review" },
   });
 if (teacher) useGameKey(lessonKey(teacher, "second-copy-lesson-"));
@@ -82,9 +82,10 @@ function changed() {
 // Each card carries one question with a number beside every answer. Tapping
 // the right answer's number frees the lock. In Layered mode the lock's own
 // puzzle comes first; in Quick mode the card alone opens it.
-const LOCKS = ["map"];
+const LOCKS = ["relief", "map"];
 const FINAL = "store";
 const lockNames = {
+  relief: "The relief table’s drawer",
   map: "The map table’s drawer",
   store: "The storage door",
 };
@@ -546,6 +547,121 @@ function takeG3() {
   toast("You take the tag from Gallery III.");
 }
 
+// Gallery I: the Three Waters table. A dial on the apron where each
+// channel leaves the map is set to a sea; a drop poured on the Hill of
+// Three Waters runs down all three, and stays lit only where the dial is
+// right (assets/js/second_copy/props.js draws the light).
+const CHANNEL_NAMES = { north: "north", south: "south", east: "east" };
+function gates() {
+  if (!s.gates) s.gates = { ...c.gates };
+  return s.gates;
+}
+function seaName(i) {
+  return SEAS[i].replace(/^the /, "");
+}
+function reliefTable() {
+  if (s.reliefOpen) return reliefDrawer();
+  if (quick()) return warded("relief", lockNames.relief, "Gallery I", openRelief);
+  refresh();
+  learn("relief");
+  const g = gates();
+  show(
+    "Three Waters",
+    "<p>A plaster relief of Minnesota fills the table, its lakes glazed blue and its rivers painted in. A brass pin marks the Hill of Three Waters, near Hibbing. Three channels run from it to the edges of the map, and where each one leaves, a brass dial on the table’s side points to a sea.</p>" +
+      docs.reliefCard[1] +
+      "<p>The dials read: north edge, <b>" +
+      seaName(g.north) +
+      "</b>; south edge, <b>" +
+      seaName(g.south) +
+      "</b>; east edge, <b>" +
+      seaName(g.east) +
+      "</b>.</p>",
+    "puzzle relief",
+    "Gallery I · the relief table",
+  );
+  for (const k of CHANNELS) action("Turn the " + CHANNEL_NAMES[k] + " dial", () => {
+    turnGate(k, false);
+    reliefTable();
+  });
+  action("Pour a drop on the Hill of Three Waters", pour);
+  action("Step back", dismiss);
+}
+function turnGate(k, say = true) {
+  const g = gates();
+  g[k] = (g[k] + 1) % 3;
+  sound("click");
+  changed();
+  if (say) toast("The " + CHANNEL_NAMES[k] + " dial now points to " + seaName(g[k]) + ".");
+}
+let pourTimer;
+function pour() {
+  const g = gates();
+  const right = Object.fromEntries(CHANNELS.map((k) => [k, g[k] === SEA_OF[k]]));
+  s.pour = { n: (s.pour?.n || 0) + 1, right };
+  learn("poured");
+  sound("glass");
+  changed();
+  dismiss();
+  toast("You tip the vial over the brass pin. A bead of light runs down three ways at once.");
+  clearTimeout(pourTimer);
+  pourTimer = setTimeout(() => pourResult(right), 3400);
+}
+const ROUTES = {
+  north: "north down the Little Fork to the Rainy River and Lake of the Woods, and off the top of the map",
+  south: "south down the Swan River into the Mississippi, past the Twin Cities and off the bottom of the map",
+  east: "east down the St. Louis River into Lake Superior at Duluth, and off the map’s east edge",
+};
+function pourResult(right) {
+  if (s.done) return;
+  const all = CHANNELS.every((k) => right[k]);
+  const lines = CHANNELS.map(
+    (k) =>
+      "<p>The drop runs " +
+      ROUTES[k] +
+      ". The dial there says <b>" +
+      seaName(gates()[k]) +
+      "</b>: " +
+      (right[k] ? "the channel stays lit, all the way to the edge." : "the light fades back. That isn’t where this water ends up.") +
+      "</p>",
+  );
+  if (all) {
+    show("Three seas", lines.join("") + "<p>All three channels stay lit. Somewhere under the table, a catch clicks.</p>", "paper look", "Gallery I · the relief table");
+    return action("Open it", () => warded("relief", lockNames.relief, "Gallery I", openRelief));
+  }
+  show("Not yet", lines.join(""), "paper look", "Gallery I · the relief table");
+  action("Back to the table", reliefTable);
+  action("Step back", dismiss);
+}
+function openRelief() {
+  s.reliefOpen = true;
+  sound("drawer");
+  changed();
+  show(
+    "The drawer opens",
+    "<p>The shallow drawer in the table’s south side slides open. Inside, on green felt, lies one of the curator’s buff object tags.</p>",
+    "paper look",
+    "Gallery I · the relief table",
+  );
+  action("Take the tag", takeG1);
+  action("Leave it for now", dismiss);
+}
+function reliefDrawer() {
+  if (s.held.includes("g1") || Object.values(s.hung).includes("g1")) {
+    show("The relief table", "<p>All three channels glow from the Hill of Three Waters to the edges of the map. The drawer is open and empty.</p>", "paper look", "Gallery I");
+    return action("Done", dismiss);
+  }
+  show("The relief table’s drawer", "<p>An object tag lies on the felt in the open drawer.</p>" + tagHtml(c, "g1"), "paper look", "Gallery I");
+  action("Take the tag", takeG1);
+  action("Step back", dismiss);
+}
+function takeG1() {
+  s.held.push("g1");
+  sound("take");
+  changed();
+  dismiss();
+  toast("You take the tag from Gallery I.");
+}
+
 // The curator's tray on the rotunda bench.
 function tray() {
   refresh();
@@ -557,18 +673,18 @@ function tray() {
   sound("paper");
   show(
     "The curator’s tray",
-    "<p>A felt tray on the bench holds five object tags from the closed galleries, and a note.</p>" + docs.tray[1] + TRAY.map((id) => tagHtml(c, id)).join(""),
+    "<p>A felt tray on the bench holds four object tags from the closed galleries, and a note.</p>" + docs.tray[1] + TRAY.map((id) => tagHtml(c, id)).join(""),
     "paper",
     "The rotunda",
   );
   pin("tray");
-  action("Take the five tags", () => {
+  action("Take the four tags", () => {
     learn("tray");
     for (const id of TRAY) if (!s.held.includes(id)) s.held.push(id);
     sound("take");
     changed();
     dismiss();
-    toast("Five tags, from Galleries I, II, IV, V and VI.");
+    toast("Four tags, from Galleries II, IV, V and VI.");
   });
   action("Leave them", dismiss);
 }
@@ -758,11 +874,14 @@ function interact(name, p, at) {
   if (/^shelving-/.test(name)) return look("shelving");
   if (/^(stanchion|rope)/.test(name)) return look("stanchions");
   if (/^plate-/.test(name)) return mapTable();
+  const gate = /^gate-(?:needle-)?(north|south|east)$/.exec(name);
+  if (gate) return s.reliefOpen ? reliefDrawer() : turnGate(gate[1]);
+  if (/^(panel-g1|frame-g1)/.test(name)) return look(name);
   if (/^tag-/.test(name)) {
     const id = name.slice(4);
     const bayIndex = Object.keys(s.hung).find((k) => s.hung[k] === id);
     if (bayIndex !== undefined) return bay(Number(bayIndex));
-    return id === "g3" ? mapDrawer() : tray();
+    return id === "g3" ? mapDrawer() : id === "g1" ? reliefDrawer() : tray();
   }
   switch (name) {
     case "case":
@@ -776,6 +895,13 @@ function interact(name, p, at) {
     case "plate-rack":
     case "label-map":
       return mapTable();
+    case "relief-table":
+    case "relief-drawer":
+    case "vial":
+    case "label-relief":
+      return reliefTable();
+    case "relief-card":
+      return read("reliefCard");
     case "tray":
       return tray();
     case "keypad":
@@ -1082,6 +1208,8 @@ function begin(state) {
   toast("");
   s = state;
   c = makeCase(s.seed);
+  // The relief table's dials start as the last visitor left them.
+  if (!s.gates) s.gates = { ...c.gates };
   if (!s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
   if (!s.limit) s.limit = lesson.minutes * 60;
