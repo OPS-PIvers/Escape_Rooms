@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#14110d" />
+    <title>The Second Copy · Minnesota History</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg viewBox=%270 0 32 32%27 xmlns=%27http://www.w3.org/2000/svg%27%3E%3Crect fill=%27%23241d16%27 width=%2732%27 height=%2732%27 rx=%277%27/%3E%3Cpath d=%27M16 4 27 16 16 28 5 16Z%27 stroke=%27%23cda85d%27 fill=%27none%27/%3E%3Cpath d=%27M16 11 20 16 16 21 12 16Z%27 fill=%27%23cda85d%27/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="assets/css/archive.css" />
+    <link rel="stylesheet" href="assets/css/lesson.css" />
+    <link rel="stylesheet" href="assets/css/media.css" />
+    <link rel="stylesheet" href="assets/css/second_copy.css" />
+  </head>
+  <body class="menu lesson media second-copy">
+    <canvas
+      id="room"
+      tabindex="-1"
+      aria-label="Walk through the museum’s historic wing. Use WASD to move, the arrow keys or a drag to look, and E or Space to examine."
+    ></canvas>
+    <div class="glass" aria-hidden="true"></div>
+    <section id="welcome" aria-labelledby="name">
+      <div class="welcome-copy">
+        <div class="imprint">
+          <svg viewBox="0 0 40 42" aria-hidden="true">
+            <path d="M4 16 20 6l16 10M6 16h28M9 19v14m7-14v14m8-14v14m7-14v14M5 36h30" />
+          </svg>
+          The Historic Wing
+        </div>
+        <h1 id="name">The Second Copy</h1>
+        <small>Field trip &nbsp; · &nbsp; Minnesota history</small>
+        <p>
+          At 2:00 the museum’s historic wing closed behind your class, with
+          you still inside. Your phone is on the bus, the bus leaves at 2:45,
+          and the case that should hold one of Minnesota’s two original
+          constitutions is empty.
+        </p>
+        <div class="start-actions">
+          <button id="enter" disabled>Opening the galleries…</button>
+          <button id="guide">How to play</button>
+        </div>
+        <p id="roll"></p>
+        <div id="load" role="status"></div>
+      </div>
+    </section>
+    <section
+      id="brief"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="brief-title"
+      hidden
+    >
+      <div class="brief-card">
+        <button id="brief-close" aria-label="Back to the menu">×</button>
+        <header>
+          <small>Before you go in</small>
+          <h2 id="brief-title">How to play</h2>
+        </header>
+        <div class="howto-slot"></div>
+        <footer>
+          <div class="brief-load">
+            <div
+              class="meter"
+              role="progressbar"
+              aria-label="Loading the museum"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <i></i>
+            </div>
+            <p id="brief-status" aria-live="polite">Opening the galleries…</p>
+          </div>
+          <button id="brief-go" disabled>Start</button>
+        </footer>
+      </div>
+    </section>
+    <div id="hud" hidden>
+      <div id="dawn" role="timer" aria-label="Time until the bus">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <span>Bus 2:45 ·</span> <b>2:00</b>
+      </div>
+      <nav aria-label="Field controls">
+        <button id="notes" aria-label="Notebook" title="Notebook (J)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M5 21V4q0-2 2-2h12v17H7q-2 0-2 2t2 1h12M9 2v17m4-17v8l2-2 2 2V2"
+            />
+          </svg>
+          <span>Notebook</span>
+        </button>
+        <button
+          id="crouch"
+          aria-label="Crouch"
+          title="Crouch or stand (C)"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="16.5" cy="4.5" r="2.3" />
+            <path d="M13 8 7 13l7 2 3 6M12 9l3 3h5M10 16l-4 4H2" />
+          </svg>
+        </button>
+        <button
+          id="audio"
+          aria-label="Sound"
+          title="Sound effects"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-5v16l-5-5H3z" />
+            <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+            <path class="slash" d="m16 9 6 6m0-6-6 6" />
+          </svg>
+        </button>
+        <button id="pause" aria-label="Pause" title="Pause and controls (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-width="3" d="M8 5v14m8-14v14" />
+          </svg>
+        </button>
+      </nav>
+      <div id="reticle" aria-hidden="true"></div>
+      <div id="toast" role="status"></div>
+      <div id="prompt" hidden aria-live="polite"></div>
+      <div id="basics">
+        <span class="mouse"
+          >WASD move &nbsp; · &nbsp; Arrows or drag to look &nbsp; · &nbsp;
+          Click or E to examine</span
+        ><span class="touch"
+          >Move with the left pad. Swipe to look. Tap to examine.</span
+        >
+      </div>
+      <div class="touch" id="pad" aria-label="Move"><div id="stick"></div></div>
+      <button class="touch" id="touch-use" aria-label="Examine">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M5 13c-2-3-4-1-3 1l5 7q2 2 7 1 6 0 6-6v-6c0-3-3-3-3 0V6c0-3-3-3-3 0V4c0-3-3-3-3 0v2c0-3-3-3-3 0v8zM17 10v3m-3-7v6m-3-6v6"
+          />
+        </svg>
+      </button>
+    </div>
+    <dialog aria-labelledby="title">
+      <button id="close" aria-label="Close">×</button>
+      <article></article>
+    </dialog>
+    <template id="howto">
+      <div class="howto">
+        <p class="howto-goal">
+          Find the missing copy of the constitution and get it into its case
+          before the bus leaves, then get out. Nothing is marked, and plenty
+          of what you find is just a museum being a museum.
+        </p>
+        <div class="howto-lesson" hidden></div>
+        <div class="rigs mouse">
+          <figure class="rig">
+            <div class="art">
+              <span class="pad-keys"
+                ><kbd class="up">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span
+              >
+            </div>
+            <figcaption>
+              <b>Walk</b><span>Hold <kbd class="mini wide">Shift</kbd> to hurry</span>
+            </figcaption>
+          </figure>
+          <figure class="rig">
+            <div class="art">
+              <span class="pad-keys"
+                ><kbd class="up" aria-label="Up">↑</kbd><kbd aria-label="Left">←</kbd
+                ><kbd aria-label="Down">↓</kbd><kbd aria-label="Right">→</kbd></span
+              >
+              <i class="or">or</i>
+              <svg class="mouse-art" viewBox="0 0 44 52" aria-hidden="true">
+                <rect x="12" y="4" width="20" height="32" rx="10" />
+                <path d="M22 4v11M12 15h20" />
+                <path class="hot" d="M5 45h34M9 41l-4 4 4 4M35 41l4 4-4 4" />
+              </svg>
+            </div>
+            <figcaption>
+              <b>Look</b><span>Drag, or <kbd class="mini">M</kbd> to lock the mouse</span>
+            </figcaption>
+          </figure>
+          <figure class="rig">
+            <div class="art">
+              <svg class="aim-art" viewBox="0 0 64 48" aria-hidden="true">
+                <rect x="6" y="5" width="52" height="38" rx="2" />
+                <path d="M12 11h40v12H12zM12 27h40v10H12zM27 17h10M27 32h10" />
+                <circle class="hot" cx="32" cy="17" r="7" />
+                <circle class="dot" cx="32" cy="17" r="2.2" />
+              </svg>
+              <span class="press"><kbd>E</kbd><i class="or">or</i
+                ><svg class="click-art" viewBox="0 0 24 32" aria-hidden="true">
+                  <path class="fill" d="M12 2a9 9 0 0 0-9 9v1h9z" />
+                  <rect x="3" y="2" width="18" height="28" rx="9" />
+                  <path d="M12 2v10M3 12h18" /></svg
+              ></span>
+            </div>
+            <figcaption>
+              <b>Examine</b><span>Aim the dot at something close</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="rigs touch">
+          <figure class="rig">
+            <div class="art">
+              <svg class="pad-art" viewBox="0 0 56 56" aria-hidden="true">
+                <circle cx="28" cy="28" r="24" />
+                <circle class="fill" cx="34" cy="21" r="9" />
+                <path class="hot" d="m28 9-3 3h6zM28 47l-3-3h6zM9 28l3-3v6zM47 28l-3-3v6z" />
+              </svg>
+            </div>
+            <figcaption><b>Walk</b><span>Push the left pad</span></figcaption>
+          </figure>
+          <figure class="rig">
+            <div class="art">
+              <svg class="swipe-art" viewBox="0 0 64 48" aria-hidden="true">
+                <path class="hot" d="M8 38h48M13 33l-5 5 5 5M51 33l5 5-5 5" />
+                <path
+                  d="M28 30V10a3 3 0 0 1 6 0v12l9 2q4 1 3 5l-2 9H30l-8-8q-2-3 1-4l5 2"
+                />
+              </svg>
+            </div>
+            <figcaption><b>Look</b><span>Swipe anywhere else</span></figcaption>
+          </figure>
+          <figure class="rig">
+            <div class="art">
+              <span class="btn-art"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M5 13c-2-3-4-1-3 1l5 7q2 2 7 1 6 0 6-6v-6c0-3-3-3-3 0V6c0-3-3-3-3 0V4c0-3-3-3-3 0v2c0-3-3-3-3 0v8zM17 10v3m-3-7v6m-3-6v6"
+                  /></svg
+              ></span>
+            </div>
+            <figcaption><b>Examine</b><span>Tap it, or aim and tap the hand</span></figcaption>
+          </figure>
+        </div>
+        <ul class="tools">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="16.5" cy="4.5" r="2.3" />
+              <path d="M13 8 7 13l7 2 3 6M12 9l3 3h5M10 16l-4 4H2" />
+            </svg>
+            <b>Crouch</b><span>Look under things</span><kbd class="mouse">C</kbd>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 21V4q0-2 2-2h12v17H7q-2 0-2 2t2 1h12M9 2v17m4-17v8l2-2 2 2V2" />
+            </svg>
+            <b>Notebook</b><span>Notes and hints</span><kbd class="mouse">J</kbd>
+          </li>
+          <li class="mouse">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.5" />
+              <path d="m15 15 6 6M7.5 10h5M10 7.5v5" />
+            </svg>
+            <b>Zoom</b><span>Small print</span><kbd>Z</kbd>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-width="3" d="M8 5v14m8-14v14" />
+            </svg>
+            <b>Pause</b><span>Smooth or Sharp</span><kbd class="mouse wide">Esc</kbd>
+          </li>
+        </ul>
+        <ul class="tips">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 3h10l4 4v14H5zM15 3v4h4M12 10v7m-3.5-3.5h7" />
+            </svg>
+            <p><b>Add to notebook</b> to keep what you read. Nothing is written down for you.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9h18v4H3zM5 13v8m14-8v8M3 9l3-5h12l3 5" />
+            </svg>
+            <p><b>Read the labels.</b> Panels, plates and tags tell you what you need. Crouch to see what’s low down.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" />
+            </svg>
+            <p><b>Three hints</b> a game, in the notebook. Each one gets more specific.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5h16v11H4zM2 19h20M9 10.5l2 2 4-4" />
+            </svg>
+            <p><b>Saves as you go</b> on this device. Each new game changes the object numbers and the door code.</p>
+          </li>
+        </ul>
+      </div>
+    </template>
+    <script type="module" src="assets/js/second_copy/main.js"></script>
+  </body>
+</html>

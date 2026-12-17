@@ -125,7 +125,8 @@ def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, ope
     centre plane at y. open_ builds it standing open at that angle (a
     door the game never moves). h overrides the leaf's height (a pair of
     doors under a transom). A custom builder(width, height, material) can
-    supply period joinery with the same measured frame and swing."""
+    supply period joinery, or another kind of leaf (e.g. props/museum.py
+    steel_leaf), with the same measured frame and swing."""
     w = x1 - x0 - 2 * GAP
     hh = h if h is not None else head - 2 * GAP
     if hinge == "left":

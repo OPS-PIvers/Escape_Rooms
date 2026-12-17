@@ -15,7 +15,7 @@ from math import atan2, cos, pi, sin, tau
 
 from forms import loft, rrect
 from props.decor import light_switch, puffer_jacket
-from props.electronics import keyboard, mouse, slim_monitor
+from props.electronics import desk_phone as phone, keyboard, mouse, slim_monitor
 from props.finishes import keycap
 from props.seating import task_chair
 from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, ring, tube
@@ -256,20 +256,8 @@ def blue_mic():
 
 
 def desk_phone():
-    """A grey VoIP desk phone: a sloped body with a colour screen and a
-    key grid, the handset in its cradle on the left, a coiled cord."""
-    with group(rot=(0.32, 0, 0)):
-        loft([rrect(0.2, 0.2, 0.02, 4, 0), rrect(0.2, 0.2, 0.02, 4, 0.03), rrect(0.18, 0.18, 0.018, 4, 0.04)], phone_grey, name="Phone body")
-        box(0.03, -0.01, 0.041, 0.085, 0.055, 0.001, screen_glow_dim, 0)
-        for r in range(4):
-            for c in range(3):
-                box(0.0 + c * 0.024, -0.08 + r * 0.016 - 0.0, 0.041, 0.016, 0.01, 0.003, keycap, 0.001)
-    loft([rrect(0.05, 0.21, 0.018, 4, 0.03, -0.12, 0.0), rrect(0.05, 0.21, 0.018, 4, 0.065, -0.12, 0.0)], phone_grey, name="Handset")
-    pts = [(-0.12, -0.1, 0.03)]
-    for k in range(18):
-        a = k * 1.4
-        pts.append((-0.14 + 0.012 * cos(a), -0.12 - k * 0.006, 0.02 + 0.012 * sin(a)))
-    tube(pts + [(-0.1, -0.24, 0.005)], 0.003, black_plastic, bezier=True)
+    """The grey VoIP desk phone (props.electronics.desk_phone)."""
+    phone(phone_grey, screen_glow_dim)
 
 
 def picture_frame(k, w=0.15, h=0.2):

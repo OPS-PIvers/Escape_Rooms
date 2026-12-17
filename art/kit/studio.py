@@ -469,12 +469,13 @@ def font(style):
     return data.fonts.load("/usr/share/fonts/truetype/liberation/Liberation" + style + ".ttf")
 
 
-def text(label, x, y, z, size, m, style="Serif-Regular", rot=front, spacing=1.05, depth=0.0002):
+def text(label, x, y, z, size, m, style="Serif-Regular", rot=front, spacing=1.05, depth=0.0002, align="CENTER"):
+    """Type centred on (x, z), or with align="LEFT" starting at x."""
     f = data.curves.new(label, "FONT")
     f.body = label
     f.font = font(style)
     f.space_character = spacing
-    f.align_x = "CENTER"
+    f.align_x = align
     f.align_y = "CENTER"
     f.resolution_u = 2 if portable else 4
     f.size = size
