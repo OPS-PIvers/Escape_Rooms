@@ -17,13 +17,13 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Where | File | Notes |
 |---|---|---|
 | Hall, west wall, near the fire doors | `hall_prairie.jpg` | From prompt 1, 2048 × 1434, supplied by Paul. |
+| Hall, west wall, near the rotunda | `hall_pines.jpg` | From prompt 2, 2048 × 1434, supplied by Paul. |
+| Hall, east wall, near the fire doors | `hall_north_shore.jpg` | From prompt 3, 2048 × 1434, supplied by Paul. |
 
 ## Still waiting (vertical slice)
 
 | Where | Size in the room | Kind | File |
 |---|---|---|---|
-| Hall, west wall, near the rotunda | 1.5 × 1.05 m | Prompt 2 | `hall_pines.jpg` |
-| Hall, east wall, near the fire doors | 1.5 × 1.05 m | Prompt 3 | `hall_north_shore.jpg` |
 | Hall, east wall, near the rotunda | 1.5 × 1.05 m | Prompt 4 | `hall_river_bluffs.jpg` |
 | Gallery III, under the map table's glass | 1.9 × 1.15 m | Archival: Royce, *Indian Land Cessions in the United States* (1899), the Minnesota plates (Smithsonian, public domain) | `map_cessions.jpg` |
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | Archival: a page of each 1857 constitution, if a public-domain scan exists; otherwise blank paper in the two tints with only the heading set in type | `constitution_blue.jpg`, `constitution_white.jpg` |

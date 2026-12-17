@@ -69,8 +69,8 @@ HALL_PANELS = {
 HALL_PAINTINGS = {
     (-1, 6.5): "hall_prairie.jpg",
     (-1, 17.5): "hall_pines.jpg",
-    (1, 17.5): "hall_north_shore.jpg",
-    (1, 6.5): "hall_river_bluffs.jpg",
+    (1, 6.5): "hall_north_shore.jpg",
+    (1, 17.5): "hall_river_bluffs.jpg",
 }
 
 
