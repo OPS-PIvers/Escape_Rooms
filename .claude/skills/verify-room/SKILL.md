@@ -35,10 +35,12 @@ It must print `layout OK` (exit 0). It fails on:
 - seats (`mark("seat")`) that don't face a table (`mark("table")`) within reach and at a usable height, or an audience screen
 - doors (`props/doors.py` `hang`/`pair`) that don't fit their opening (jamb 1 to 12 mm, head 1 to 20 mm, floor 3 to 30 mm), swing the wrong way or strike something
 - walkways under 0.9 m between the room's walk points, doorways under 0.8 m, seats with no 0.45 m way in
+- in rooms on several levels: each level's own walkways (cut to its headroom, holes in the floor left out), and every stair, ladder or hatch between levels (reaches both floors, an opening at least 55 cm and clear, both ends on a walkway, every level reachable from the main floor)
 
 Configure it with `LAYOUT` in the room's `stage.py` (structure pieces, walk points, audiences, ceiling, bounds).
-Use `LAYOUT_DEBUG=x,y,r` to print the walk raster and the objects around a point.
-Open the map PNG and look at it: red circles are failures, blue ticks are seats and their facing.
+Levels are part of the design, not an exception to the rules. A room with a cellar, loft, attic or mezzanine declares each as a level (floor, ceiling, bounds, walk points, and `posture` where people stoop, crouch or crawl) and each stair, ladder or hatch as a link. Never leave a level out, give it no walk points or hand-list pieces to dodge a failure. The docstring at the top of `layout_check.py` has the format; `art/last_lesson/stage.py` is the worked example.
+Use `LAYOUT_DEBUG=x,y,r` (or `x,y,r,attic` for one level) to print the walk raster and the objects around a point.
+Open the map PNG and look at it: red circles are failures, blue ticks are seats and their facing. A room with levels writes one map per level (`<room>-plan-attic.png`): pale blue is floor with no footing, orange boxes are openings.
 A new kit prop must call `mark()` for what it is (seat, table, screen, door, furniture). Use `marking(free=True)` only for seats that face no table on purpose, such as lounge or privacy chairs.
 
 When Paul gave a floor plan, also compare the map against it at true scale: every part present, nothing squeezed.
