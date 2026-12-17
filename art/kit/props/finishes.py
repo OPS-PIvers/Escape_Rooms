@@ -136,6 +136,7 @@ SPECS = {
     "spruce_root": (material, ("Spruce root lashing", "6b4a2c", 0.62), dict(speckle=60)),
     "bone": (material, ("Bone handle", "d9ccb0", 0.45), dict(speckle=30)),
     "glacier_ice": (material, ("Glacier ice glaze", "cfe2ea", 0.22), dict(coat=0.5, speckle=6)),
+    "glacier_dirty": (material, ("Dirty ice glaze", "8a877d", 0.5), dict(coat=0.3, speckle=40)),
     "glacier_shadow": (material, ("Glacier blue ice glaze", "8fb7c9", 0.2), dict(coat=0.5, speckle=6)),
     "meltwater": (material, ("Meltwater glaze", "52707a", 0.08), dict(coat=0.7)),
     "till": (material, ("Glacial till slate", "8b8172", 0.9), dict(speckle=30, micro=200)),

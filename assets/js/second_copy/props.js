@@ -511,7 +511,10 @@ export function props(scene, parts, uniforms) {
   const pineGlass = glassMaterial(uniforms, 0.3, [0.7, 0.85, 0.7]);
   const dioramaPane = pane(root, DIORAMA.x1 - DIORAMA.x0, DIORAMA.head - DIORAMA.sill, pineGlass, "diorama");
   dioramaPane.position.copy(at((DIORAMA.x0 + DIORAMA.x1) / 2, DIORAMA.wall + 0.06, (DIORAMA.sill + DIORAMA.head) / 2));
-  root.add(dioramaPane);
+  // The tools case's glass front (museum.wall_case: 1.4 × 2.2, 0.42 deep).
+  const toolsPane = pane(root, 1.24, 1.8, pineGlass, "tools-case");
+  toolsPane.position.copy(at(-5.85, DIORAMA.wall - 0.42 + 0.016, 1.12));
+  root.add(dioramaPane, toolsPane);
   const cardInk = new T.MeshStandardMaterial({ color: 0xd8d4ca, roughness: 0.9 });
   const cardFrame = frame(root, RELIEF[0] + RELIEF_TABLE.w / 2 - 0.062, RELIEF[1] - 0.72, RELIEF_TABLE.h + 0.0008, Math.PI / 2 + 0.06);
   const card = named(new T.Mesh(new T.PlaneGeometry(0.1, 0.075), cardInk), "relief-card");

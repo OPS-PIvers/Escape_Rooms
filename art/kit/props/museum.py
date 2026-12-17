@@ -943,7 +943,8 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
     n, m = 64, 12
 
     def half_beam(t):
-        return beam / 2 * max(0.0, 1 - t * t) ** 0.55
+        # Full amidships, fining to a sharp entry at each end.
+        return beam / 2 * max(0.0, 1 - t * t) ** 0.85
 
     def sheer(t):
         return depth + rise * abs(t) ** 4
@@ -1009,7 +1010,7 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
         # laid on the skin a hair proud of it.
         rnd = Random(41 + side)
         verts, faces = [], []
-        for k in range(320):
+        for k in range(720):
             t = -0.93 + 1.86 * rnd.random()
             u = 0.04 + 0.9 * rnd.random()
             dt = (0.015 + 0.06 * rnd.random() ** 2) / (length / 2)
@@ -1038,9 +1039,9 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
                 u = 0.04 + 0.84 * q / (turns * 6)
                 x, _, z = point(end * 0.995, u, 1)
                 ang = tau * q / 6
-                pts.append((x - end * 0.006 + end * 0.006 * cos(ang), 0.012 * sin(ang), z))
+                pts.append((x - end * 0.008 + end * 0.008 * cos(ang), 0.014 * sin(ang), z))
             if side > 0:
-                tube(pts, 0.0022, F.spruce_root, res=0)
+                tube(pts, 0.003, F.spruce_root, res=0)
     # The gunwale caps and gunwales, lashed with spruce root in groups.
     for side in (-1, 1):
         top = [point(t, 0, side) for t in ts[2:-2]]
