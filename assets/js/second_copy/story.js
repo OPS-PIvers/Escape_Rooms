@@ -52,7 +52,7 @@ export const plateText = {
 export function documents(c, s) {
   return {
     note: [
-      "A note taped to the glass",
+      "A sticky note on the glass",
       '<p class="script">Rotation day!<br>Republican copy (white) back to storage.<br>Democratic copy (blue) goes in for the anniversary.<br>Cart is by the hall doors. Load through the drawer at the back.<br>— R.H.</p>',
       "paper",
       "Gallery III · the constitution case",
@@ -133,7 +133,7 @@ export const endings = [
 export function trail(c, s) {
   const allHung = BAYS.every((b) => b.fixed || s.hung[BAYS.indexOf(b)] === b.tag);
   return [
-    ["note", s.seen.includes("note"), "Halvorsen left notes all over the wing. Start with the empty case in Gallery III.", "The note is taped to the case’s glass.", "Walk into Gallery III, the open doorway on the left of the hall, and examine the note on the empty case."],
+    ["note", s.seen.includes("note"), "Halvorsen left notes all over the wing. Start with the empty case in Gallery III.", "The note is stuck to the case’s glass.", "Walk into Gallery III, the open doorway on the left of the hall, and examine the note on the empty case."],
     ["plates", s.mapOpen, "Halvorsen’s checklist: “Gallery III: put the treaty plates back on the map table.”", "The plates go on the map in the order the treaties were signed.", "Oldest first: 1837, 1851, 1854, 1855, 1863."],
     ["drawer", s.items.includes("g3") || s.held.includes("g3") || Object.values(s.hung).includes("g3"), "Something opened in Gallery III.", "The map table’s drawer is open.", "Take the tag from the map table’s drawer."],
     ["tray", s.seen.includes("tray"), "The other galleries’ tags were left out for rehanging.", "Look on the bench under the dome.", "Take the tags from the curator’s tray on the rotunda bench."],

@@ -30,7 +30,6 @@ studio.fine.update(
     | {
         "keypad",
         "case",
-        "case-note",
         "case-card",
         "map-table",
         "plate-rack",
@@ -59,7 +58,7 @@ class SecondCopy(Rules):
     occlusion = (0.5, 0.65, 0.85)
 
     def casts_shadow(self, name):
-        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", "case-note")
+        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto")
 
     def probes(self, name, points):
         # Light each drawer where it slides out to, not shut in its table.

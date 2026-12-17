@@ -215,12 +215,8 @@ def gallery3():
                     x, y = sx * 0.283, sy * 0.213
                     box(x - sx * 0.016, y, -0.0138, 0.04, 0.007, 0.0024, bronze, 0.0005)
                     box(x, y - sy * 0.016, -0.0138, 0.007, 0.04, 0.0024, bronze, 0.0005)
-        with item("case-note"), group((0, 0, h + 0.02 + rise / 2), rot=(tilt, 0, 0)), group((0.38, -0.12, 0.0445)):
-            box(0, 0, 0.001, 0.15, 0.11, 0.002, F.lined_blue, 0)
-            # The writing on it is live (assets/js/second_copy/props.js).
-            box(0, 0, 0.0022, 0.146, 0.106, 0.0004, F.copy_paper, 0)
-            for sx in (-1, 1):
-                box(sx * 0.07, 0.05, 0.0028, 0.04, 0.018, 0.0004, F.label_card, 0)
+        # The staff's sticky note on the glass is live, so it can come away
+        # once a copy is loaded (assets/js/second_copy/props.js).
     with item("stanchions"):
         for y in (2.95, 5.05):
             museum.stanchion(-9.0, y)

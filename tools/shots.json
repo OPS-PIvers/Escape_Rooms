@@ -318,11 +318,31 @@
     }
    },
    {
+    "name": "g3-note",
+    "x": -9.3,
+    "z": -3.75,
+    "yaw": -1.5708,
+    "pitch": -0.95,
+    "state": {
+     "loaded": null
+    }
+   },
+   {
     "name": "g3-case-loaded",
     "x": -7.7,
     "z": -4.1,
     "yaw": -1.5708,
     "pitch": -0.35,
+    "state": {
+     "loaded": "blue"
+    }
+   },
+   {
+    "name": "g3-case-close",
+    "x": -9.3,
+    "z": -4.0,
+    "yaw": -1.5708,
+    "pitch": -0.95,
     "state": {
      "loaded": "blue"
     }

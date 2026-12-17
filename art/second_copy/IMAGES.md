@@ -35,7 +35,7 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 
 | Where | Size in the room | Status | File |
 |---|---|---|---|
-| Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 to 4) written in a copperplate script font (Petit Formal Script, SIL Open Font License, `assets/second_copy/fonts/`) on the blank period paper from prompts 5 and 6. | `constitution_blue.jpg`, `constitution_white.jpg` |
+| Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 to 6, as far as the two leaves hold) written in a copperplate script font (Pinyon Script, SIL Open Font License, `assets/second_copy/fonts/`), word by word with the ink of a dipped pen on the blank period paper from prompts 5 and 6. | `constitution_blue.jpg`, `constitution_white.jpg` |
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 

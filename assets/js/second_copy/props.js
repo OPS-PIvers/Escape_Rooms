@@ -13,23 +13,27 @@ import { BAYS, TAGS, PLATES } from "./case.js";
 const at = (x, y, z) => new T.Vector3(x, z, -y);
 
 // The constitution's opening (the 1857 text), set in a copperplate script
-// in iron-gall ink on a sheet of its paper, as an open spread. Type, not a
+// (Pinyon Script, SIL OFL) in iron-gall ink on a sheet of its paper, as an open spread. Type, not a
 // facsimile: a scan of the handwritten copy needs the historical society's
 // permission (art/second_copy/IMAGES.md).
 const HAND = "ConstitutionHand";
+const HAND_S = "ConstitutionCapitalS";
 const NOTE_HAND = "NoteHand";
-// The note taped to the case glass, as story.js gives it, in blue pen.
+// The sticky note on the case glass, as story.js gives it, in blue pen.
 const NOTE = ["Rotation day!", "Republican copy (white) back", "to storage. Democratic copy (blue)", "goes in for the anniversary.", "Cart is by the hall doors.", "Load through the drawer at the back.", "\u2014 R.H."];
 function caseNote(ctx, w, h) {
   const random = seeded(7);
-  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 38, 92, 0.92)";
-  ctx.lineWidth = 0.6;
+  // A canary sticky note (flat colour; the room's light does the rest).
+  ctx.fillStyle = "#f3e48a";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 58, 165, 0.95)";
+  ctx.lineWidth = 0.5;
   ctx.textBaseline = "alphabetic";
   NOTE.forEach((line, i) => {
     ctx.save();
-    ctx.translate(i === NOTE.length - 1 ? w - 150 : 26 + random() * 4, 52 + i * 39 + (random() - 0.5) * 3);
-    ctx.rotate(-0.012 + (random() - 0.5) * 0.012);
-    ctx.font = `${i ? 25 : 30}px "${NOTE_HAND}", cursive`;
+    ctx.translate(i === NOTE.length - 1 ? w - 96 : 16 + random() * 4, 34 + i * 28.5 + (random() - 0.5) * 2.5);
+    ctx.rotate(-0.014 + (random() - 0.5) * 0.012);
+    ctx.font = `${i ? 19 : 23}px "${NOTE_HAND}", cursive`;
     ctx.strokeText(line, 0, 0);
     ctx.fillText(line, 0, 0);
     ctx.restore();
@@ -47,6 +51,8 @@ const CONSTITUTION = [
   ["body", "Sec. 2. No member of this State shall be disfranchised, or deprived of any of the rights or privileges secured to any citizen thereof, unless by the law of the land, or the judgment of his peers. There shall be neither slavery nor involuntary servitude in the State otherwise than in the punishment of crime whereof the party shall have been duly convicted."],
   ["body", "Sec. 3. The liberty of the press shall forever remain inviolate, and all persons may freely speak, write and publish their sentiments on all subjects, being responsible for the abuse of such right."],
   ["body", "Sec. 4. The right of trial by jury shall remain inviolate, and shall extend to all cases at law without regard to the amount in controversy."],
+  ["body", "Sec. 5. Excessive bail shall not be required, nor shall excessive fines be imposed, nor shall cruel or unusual punishments be inflicted."],
+  ["body", "Sec. 6. In all criminal prosecutions the accused shall enjoy the right to a speedy and public trial by an impartial jury of the county or district wherein the crime shall have been committed, which county or district shall have been previously ascertained by law, and to be informed of the nature and cause of the accusation, to be confronted with the witnesses against him, to have compulsory process for obtaining witnesses in his favor, and to have the assistance of counsel in his defence."],
 ];
 function constitutionPage(ctx, cw, ch, paper, sheet) {
   ctx.fillStyle = paper;
@@ -68,58 +74,114 @@ function constitutionPage(ctx, cw, ch, paper, sheet) {
     ctx.stroke();
   }
   const font = (px) => `${px}px "${HAND}", cursive`;
-  // Both leaves share their margins; the staff note is taped to the glass
-  // past the sheet's edge (art/second_copy/furnish.py, "case-note").
+  // Both leaves share their margins.
   // The near edge looms larger from the rope line, so its margin is smaller.
-  const top = 60, bottom = h - 24, width = w / 2 - 62;
+  // Units are millimetres of paper: a clerk's hand, x-height about 3 mm.
+  const top = 50, bottom = h - 30, width = w / 2 - 54, body = 13, lead = 17.5;
   let c = 0, y = top;
-  const left = () => c * (w / 2) + 34;
+  const left = () => c * (w / 2) + 28;
   const mid = () => left() + width / 2;
-  // Iron-gall ink, dark brown, a little heavier or lighter line to line.
-  const ink = () => `rgba(${24 + 10 * random()}, ${15 + 6 * random()}, ${9 + 4 * random()}, ${0.94 + 0.06 * random()})`;
   // Turn to the right leaf when this one is full (or would leave a heading
   // alone at its foot).
   const room = (need) => {
     if (y + need <= bottom) return c < 2;
     c += 1;
-    y = top - 10;
+    y = top + 6;
     return c < 2;
   };
-  // One written line: a hair off level, as a pen leaves it.
+  // The pen: dipped, it writes dark and a little wide, and the ink spreads
+  // a hair into the paper; over the next words it runs drier and browner.
+  // The pen: dipped, it writes darkest; over the next dozen or so words it
+  // runs drier and browner. The ink is shaded along each word, so it fades
+  // through the words rather than stepping between them.
+  let load = 1, words = 14;
+  const colourAt = (l) => {
+    const mix = (wet, dry) => Math.round(dry + (wet - dry) * l);
+    // Iron-gall brown, dark and warm enough that a thin stroke seen from
+    // the rope line still reads brown over the blue paper, not grey.
+    return `rgba(${mix(66, 112)}, ${mix(22, 48)}, ${mix(0, 2)}, ${(0.95 + 0.05 * l).toFixed(3)})`;
+  };
+  const advance = () => {
+    if (--words <= 0) {
+      // A fresh dip comes back gently: the first stroke takes the excess.
+      load = Math.min(1, load + 0.55 + 0.15 * random());
+      words = 12 + Math.floor(random() * 10);
+    } else load *= 0.95 + 0.02 * random();
+  };
+  // The hand's own drift: a slow wander of the baseline along each line.
+  let drift = 0;
+  const wander = () => (drift = 0.8 * drift + (random() - 0.5) * 0.9);
+  // One written line, word by word: each word a hair different in slant
+  // and width, the line a hair off level.
   const write = (text, x, size, align) => {
-    ctx.save();
-    ctx.translate(x, y + (random() - 0.5) * 1.2);
-    ctx.rotate((random() - 0.5) * 0.008);
     ctx.font = font(size);
-    ctx.textAlign = align;
-    ctx.fillStyle = ctx.strokeStyle = ink();
-    // A broad nib: thicken the font's hairlines so they survive at a distance.
-    ctx.lineWidth = size * 0.1;
-    ctx.lineJoin = "round";
-    ctx.strokeText(text, 0, 0);
-    ctx.fillText(text, 0, 0);
+    const parts = text.split(" ");
+    const space = ctx.measureText(" ").width;
+    const widths = parts.map((p) => ctx.measureText(p).width);
+    const total = widths.reduce((a, b) => a + b, 0) + space * (parts.length - 1);
+    let at = align === "center" ? x - total / 2 : x;
+    ctx.save();
+    ctx.translate(0, y + (random() - 0.5) * 0.8);
+    ctx.rotate((random() - 0.5) * 0.009);
+    ctx.textAlign = "left";
+    drift = 0;
+    parts.forEach((word, k) => {
+      const from = load;
+      advance();
+      const fill = ctx.createLinearGradient(at, 0, at + widths[k], 0);
+      fill.addColorStop(0, colourAt(from));
+      fill.addColorStop(1, colourAt(load));
+      const squeeze = 0.97 + 0.06 * random();
+      ctx.save();
+      ctx.translate(at, wander());
+      ctx.transform(squeeze, 0, (random() - 0.5) * 0.07, 1, 0, 0);
+      ctx.fillStyle = ctx.strokeStyle = fill;
+      // A fresh dip writes heavier; the weight thins as the pen runs dry.
+      // Even the driest strokes keep enough weight to survive the distance.
+      ctx.lineWidth = size * (0.024 + 0.016 * from);
+      ctx.lineJoin = "round";
+      // Wet ink spreads a hair into the paper.
+      ctx.shadowColor = colourAt(from).replace(/[\d.]+\)$/, `${(0.18 * from).toFixed(3)})`);
+      ctx.shadowBlur = 1.2;
+      // Pinyon's capital S reads as an F at this size: take that one
+      // letter from the plainer formal hand.
+      if (word[0] === "S") {
+        ctx.font = `${size * 0.95}px "${HAND_S}", cursive`;
+        ctx.strokeText("S", 0, 0);
+        ctx.fillText("S", 0, 0);
+        const sw = ctx.measureText("S").width;
+        ctx.font = font(size);
+        ctx.strokeText(word.slice(1), sw * 0.92, 0);
+        ctx.fillText(word.slice(1), sw * 0.92, 0);
+      } else {
+        ctx.strokeText(word, 0, 0);
+        ctx.fillText(word, 0, 0);
+      }
+      ctx.restore();
+      at += widths[k] * squeeze + space * (0.85 + 0.35 * random());
+    });
     ctx.restore();
   };
   for (const [kind, text] of CONSTITUTION) {
     if (kind === "title") {
       if (!room(0)) break;
-      write(text, mid(), 36, "center");
-      y += 32;
+      write(text, mid(), 34, "center");
+      y += 26;
     } else if (kind === "sub") {
       if (!room(0)) break;
       write(text, mid(), 17, "center");
-      y += 28;
+      y += 25;
     } else if (kind === "label") {
-      if (!room(50)) break;
-      write(text, mid(), 19, "center");
-      y += 24;
+      if (!room(40)) break;
+      write(text, mid(), 18, "center");
+      y += 20;
     } else {
-      ctx.font = font(16.5);
+      ctx.font = font(body);
       const lines = [];
       let line = "";
       for (const word of text.split(" ")) {
         const next = line ? `${line} ${word}` : word;
-        if (ctx.measureText(next).width > width - (lines.length ? 0 : 18) && line) {
+        if (ctx.measureText(next).width > width - (lines.length ? 0 : 16) && line) {
           lines.push(line);
           line = word;
         } else line = next;
@@ -127,10 +189,10 @@ function constitutionPage(ctx, cw, ch, paper, sheet) {
       lines.push(line);
       lines.forEach((l, k) => {
         if (!room(0)) return;
-        write(l, left() + (k ? 0 : 18), 16.5, "left");
-        y += 25;
+        write(l, left() + (k ? 0 : 16), body, "left");
+        y += lead;
       });
-      y += 6;
+      y += 3;
     }
   }
 }
@@ -317,16 +379,18 @@ export function props(scene, parts, uniforms) {
       img.src = new URL(file, import.meta.url).href;
     });
   // Write the pages once the hand has loaded (until then, plain paper).
-  const hand = new FontFace(HAND, `url(${new URL("../../second_copy/fonts/PetitFormalScript-Regular.ttf", import.meta.url)})`);
-  Promise.all([hand.load(), picture(sheets.blue), picture(sheets.white)])
-    .then(([face, ...found]) => {
+  const hand = new FontFace(HAND, `url(${new URL("../../second_copy/fonts/PinyonScript-Regular.ttf", import.meta.url)})`);
+  const capitalS = new FontFace(HAND_S, `url(${new URL("../../second_copy/fonts/PetitFormalScript-Regular.ttf", import.meta.url)})`);
+  Promise.all([hand.load(), capitalS.load(), picture(sheets.blue), picture(sheets.white)])
+    .then(([face, sFace, ...found]) => {
       document.fonts.add(face);
+      document.fonts.add(sFace);
       const paperOf = { blue: found[0], white: found[1] };
       for (const [name, paper] of Object.entries(tints)) {
-        papers[name].map = canvasMap(420, 560, (ctx, w, h) => constitutionPage(ctx, w, h, paper, paperOf[name]), 3);
+        papers[name].map = canvasMap(420, 560, (ctx, w, h) => constitutionPage(ctx, w, h, paper, paperOf[name]), 4);
         // The case light is low and warm: cool the blue copy's paper a
         // touch in the material, so it still reads blue beside the white.
-        papers[name].color.set(paperOf[name] && name === "blue" ? 0xd4e0f2 : 0xffffff);
+        papers[name].color.set(paperOf[name] && name === "blue" ? 0xdfe7f4 : 0xffffff);
         papers[name].needsUpdate = true;
       }
     })
@@ -337,20 +401,43 @@ export function props(scene, parts, uniforms) {
   page.position.y = -0.013;
   page.visible = false;
   deck.add(page);
-  // The staff note taped to the glass: its words in pen over the baked
-  // paper (art/second_copy/furnish.py, "case-note").
-  const noteInk = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  const note = named(new T.Mesh(new T.PlaneGeometry(0.146, 0.106), noteInk), "case");
+  // The staff's sticky note on the case glass, in blue pen. Its gummed top
+  // edge holds to the glass; the free edge lifts a few millimetres. It comes
+  // away once a copy is in the case (update below).
+  // It sits over the empty mount, where the copy is to go, in the pool of
+  // the case light.
+  const STICKY = [0.127, 0.076];
+  const NOTE_AT = [0.06, 0.04];
+  const noteGeo = new T.PlaneGeometry(STICKY[0], STICKY[1], 12, 8);
+  const pos = noteGeo.attributes.position;
+  const shade = [];
+  for (let i = 0; i < pos.count; i++) {
+    const below = Math.max(0, 0.012 - pos.getY(i));
+    pos.setZ(i, 3.4 * below * below);
+    // The live lights are flat, so the note carries the baked case light's
+    // falloff from the mount's centre, and the lifted edge, turned from the
+    // lamp, takes a little less.
+    const d = Math.hypot(NOTE_AT[0] + pos.getX(i), NOTE_AT[1] - pos.getY(i));
+    const s = (1 - 1.6 * d) * (1 - 9 * below);
+    shade.push(s, s, s);
+  }
+  noteGeo.setAttribute("color", new T.Float32BufferAttribute(shade, 3));
+  noteGeo.computeVertexNormals();
+  const noteInk = new T.MeshStandardMaterial({ color: 0xaba062, roughness: 0.85, side: T.DoubleSide, vertexColors: true });
+  const note = named(new T.Mesh(noteGeo, noteInk), "case-note");
   note.rotation.x = -Math.PI / 2;
-  note.position.set(0.38, 0.0445 + 0.0027, 0.12);
+  note.rotation.z = 0.09;
+  note.position.set(NOTE_AT[0], 0.0447, NOTE_AT[1]);
   deck.add(note);
   const pen = new FontFace(NOTE_HAND, `url(${new URL("../../archive/fonts/la-belle-aurore.woff2", import.meta.url)})`);
   pen
     .load()
     .then((face) => {
       document.fonts.add(face);
-      noteInk.map = canvasMap(438, 318, caseNote, 3);
-      noteInk.opacity = 1;
+      noteInk.map = canvasMap(381, 228, caseNote, 4);
+      // The live lights over the case are tuned for the page under the
+      // glass; the note sits on top of it and would otherwise glow.
+      noteInk.color.set(0xc4c4c0);
       noteInk.needsUpdate = true;
     })
     .catch(() => {});
@@ -466,6 +553,7 @@ export function props(scene, parts, uniforms) {
       if (part) part.visible = s.carrying !== f && s.loaded !== f;
     }
     page.visible = !!s.loaded;
+    note.visible = !s.loaded;
     if (s.loaded) page.material = papers[s.loaded];
   }
   return { update, hookOf };

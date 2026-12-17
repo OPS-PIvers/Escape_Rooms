@@ -54,7 +54,7 @@ The constitution case in Gallery 3 is empty. Its card reads:
 
 > **Minnesota has two original constitutions.** In 1857 the Republican and Democratic delegates refused to meet in the same room, so each party wrote and signed its own copy. The Republican copy is on white paper and the Democratic copy on blue-tinted paper. They differ in more than 300 places, but only in small details of wording and punctuation. *To protect them from light, the two copies take turns on display.*
 
-A note taped to the glass, in the curator's hand, says: *Rotation day. Republican copy back to storage. Democratic (blue) copy goes in for the anniversary. Cart is by the hall doors.* But the cart isn't there. When the wing closed, a maintenance worker moved it into collections storage, behind a keypad door in the rotunda.
+A yellow sticky note on the glass, in the curator's hand, says: *Rotation day. Republican copy back to storage. Democratic (blue) copy goes in for the anniversary. Cart is by the hall doors.* But the cart isn't there. When the wing closed, a maintenance worker moved it into collections storage, behind a keypad door in the rotunda.
 
 The curator, **R. Halvorsen** (a fictional character), left her exhibit-change checklist and handwritten notes around the galleries. These notes guide the player and carry the hints.
 

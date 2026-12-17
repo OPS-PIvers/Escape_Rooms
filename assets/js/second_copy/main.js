@@ -410,7 +410,7 @@ function caseFront() {
   sound("paper");
   show(
     "The constitution case",
-    "<p>The case is empty. Under the glass there is only grey felt and a small card. Someone has taped a note to the glass.</p>" + docs.note[1],
+    "<p>The case is empty. Under the glass there is only grey felt and a small card. Someone has stuck a yellow note to the glass.</p>" + docs.note[1],
     "paper",
     "Gallery III",
   );
