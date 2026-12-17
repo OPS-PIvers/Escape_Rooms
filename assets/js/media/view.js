@@ -300,6 +300,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     end: save,
     button: (e, down) => e.button === 2 && zoomTo(down),
     cancel: () => zoomTo(false),
+    refused: () => toast("Drag the view to look around."),
   });
   canvas.addEventListener(
     "wheel",
@@ -310,15 +311,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     },
     { passive: false },
   );
-  document.addEventListener("pointerlockerror", () => toast("Drag the view to look around."));
-  async function capture() {
-    if (lookInput.locked()) return document.exitPointerLock();
-    try {
-      await canvas.requestPointerLock();
-    } catch {
-      toast("Drag the view to look around.");
-    }
-  }
+  // M: mouse lock on or off. Closing a card brings it back (kit/look.js).
+  const capture = () => lookInput.capture();
   const pad = $("#pad");
   let padId;
   function steer(e) {
@@ -419,6 +413,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   dialog.addEventListener("close", () => {
     dirty = true;
     canvas.focus({ preventScroll: true });
+    // If M had locked the mouse, lock it again once the card is gone, unless
+    // another card opens straight away.
+    setTimeout(() => lookInput.resume());
   });
   const key = (...codes) => Number(codes.some((code) => keys.has(code)));
   const basics = $("#basics");

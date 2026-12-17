@@ -15,8 +15,15 @@
 //     button: (e, down) => zoom(down),    // optional: right button etc.
 //     cancel: () => zoom(false),          // optional
 //     end: () => save(),                  // optional: any press lifts
+//     refused: () => toast("Drag to look."),  // optional: M lock refused
 //   });
 //   view.locked(); view.dragging(); view.turning(); view.reset();
+//   view.capture();   // the M key: lock or unlock mouse look
+//   view.resume();    // after a card closes: lock again if M had locked it
+//
+// Mouse lock is the player's choice. Off by default; M turns it on or off.
+// A card has to free the cursor (reset), but closing the card brings the
+// lock back (resume). Pressing Esc, the browser's own release, turns it off.
 //
 // turn > 0 means turn right and tilt > 0 means look down, already scaled to
 // radians and with the invert setting applied. Multiply by a zoom factor in
@@ -60,9 +67,31 @@ export const LOOK_NOTES = {
   invert: "Invert: drag or move the mouse up to look down, like a flight stick.",
 };
 
-export function bindLook(canvas, { active = () => true, look, tap = () => {}, button, cancel, end } = {}) {
+export function bindLook(canvas, { active = () => true, look, tap = () => {}, button, cancel, end, refused = () => {} } = {}) {
   let drag = null;
   let locked = false;
+  // The player turned mouse lock on with M and hasn't turned it off.
+  let wanted = false;
+  // The room released the lock itself (to show a card), so keep the choice.
+  let parked = false;
+  // The player pressed M: a refusal is worth a word. A quiet resume isn't.
+  let asked = false;
+  function request(loud) {
+    asked = loud;
+    let ask;
+    try {
+      ask = canvas.requestPointerLock();
+    } catch {
+      ask = Promise.reject();
+    }
+    // Older browsers return nothing and report only through pointerlockerror.
+    Promise.resolve(ask).catch(() => {
+      if (!loud || !asked) return;
+      asked = false;
+      wanted = false;
+      refused();
+    });
+  }
   const send = (x, y, gain) => look(x * gain, y * gain * (invertLook() ? -1 : 1));
 
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -101,6 +130,18 @@ export function bindLook(canvas, { active = () => true, look, tap = () => {}, bu
   });
   document.addEventListener("pointerlockchange", () => {
     locked = document.pointerLockElement === canvas;
+    if (locked) {
+      asked = false;
+      parked = false;
+    } else if (parked) parked = false;
+    // Esc, a lost window or another element took it: the player let go.
+    else wanted = false;
+  });
+  document.addEventListener("pointerlockerror", () => {
+    if (!asked) return;
+    asked = false;
+    wanted = false;
+    refused();
   });
 
   return {
@@ -109,11 +150,33 @@ export function bindLook(canvas, { active = () => true, look, tap = () => {}, bu
     dragging: () => !!drag,
     // ...and it has moved far enough to turn the view.
     turning: () => !!drag?.moved,
+    // Free the cursor, for a card or a pause. resume() can bring it back.
     reset() {
       drag = null;
-      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      if (document.pointerLockElement === canvas) {
+        parked = true;
+        document.exitPointerLock();
+      }
       locked = false;
     },
+    // The M key.
+    capture() {
+      if (locked || document.pointerLockElement === canvas) {
+        wanted = false;
+        document.exitPointerLock();
+        return;
+      }
+      wanted = true;
+      request(true);
+    },
+    // Back in the room after a card: lock again if the player had it locked.
+    // Closing the card with a click or key counts as the gesture browsers need.
+    resume() {
+      if (!wanted || locked || document.pointerLockElement || !active()) return;
+      request(false);
+    },
+    // Mouse lock is on, or will come back when the card closes.
+    wanted: () => wanted,
   };
 }
 
