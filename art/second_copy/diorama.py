@@ -23,6 +23,8 @@ from studio import ball, group, mesh
 
 # The piece the tundra moss goes in.
 MOSS = "diorama-moss"
+# Medial moraines: lines of rubble riding back across the ice.
+MORAINES = (-1.15, -0.35)
 
 
 def _rng(seed):
@@ -70,8 +72,8 @@ class Scene:
         lip = max(0.0, 1 - b / 0.1)
         top += lip * 0.035 * max(0.0, sin(x * 37) * sin(x * 13 + 0.7) + 0.3 * sin(x * 71 + 2.0)) ** 0.6
         for c in self.CREVASSES:
-            cut = max(0.0, 1 - abs(b - c) / 0.008)
-            top -= cut * 0.04 * max(0.0, 0.4 + 0.6 * sin(x * 9 + c * 40))
+            cut = max(0.0, 1 - abs(b - c) / 0.017) ** 0.7
+            top -= cut * 0.075 * max(0.0, 0.35 + 0.65 * sin(x * 9 + c * 40))
         # The ice thins to its east edge in a lower cliff.
         side = min(1.0, max(0.0, (self.ICE_X - x) / 0.06)) ** 0.35
         return top * side
@@ -144,6 +146,38 @@ class Rocks:
                 faces.append((ring(i, j), ring(i + 1, j), ring(i + 1, j + 1), ring(i, j + 1)))
             faces.append((ring(rings - 2, j + 1), ring(rings - 2, j), bot))
 
+    def boulder(self, m, x, y, z, rx, ry, rz, r, yaw=0.0, e=0.5, seg=22, rings=13):
+        """A weathered block: a superellipsoid (flat faces, rounded
+        edges) bent by slow waves, not speckled per vertex, so it reads
+        as stone rather than a lump. Flattened underneath."""
+        verts, faces = self.parts.setdefault((m.name, True), (m, [], []))[1:]
+        base = len(verts)
+        c, s_ = cos(yaw), sin(yaw)
+        a1, a2, a3 = 6.28 * r(), 6.28 * r(), 6.28 * r()
+
+        def se(v, p):
+            return (1 if v >= 0 else -1) * abs(v) ** p
+
+        def at(ph, th):
+            k = 1 + 0.07 * sin(2 * th + a1) * sin(3 * ph + a2) + 0.04 * sin(5 * th + 2 * ph + a3)
+            px = rx * k * se(sin(ph), e) * se(cos(th), e)
+            py = ry * k * se(sin(ph), e) * se(sin(th), e)
+            pz = max(rz * k * se(cos(ph), e), -0.4 * rz)
+            return (x + px * c - py * s_, y + px * s_ + py * c, z + pz)
+
+        verts.append(at(0.0, 0.0))
+        for i in range(1, rings):
+            for j in range(seg):
+                verts.append(at(pi * i / rings, 2 * pi * j / seg))
+        verts.append((x, y, z - 0.4 * rz))
+        top, bot = base, len(verts) - 1
+        ring = lambda i, j: base + 1 + i * seg + j % seg
+        for j in range(seg):
+            faces.append((top, ring(0, j), ring(0, j + 1)))
+            for i in range(rings - 2):
+                faces.append((ring(i, j), ring(i + 1, j), ring(i + 1, j + 1), ring(i, j + 1)))
+            faces.append((ring(rings - 2, j + 1), ring(rings - 2, j), bot))
+
     def emit(self):
         for (name, smooth), (m, verts, faces) in self.parts.items():
             if m is F.tundra:
@@ -206,13 +240,13 @@ def build(w, depth, wall_t=0.3):
             continue
         size = 0.012 + 0.045 * r() ** 2.2
         m = F.granite_pink if r() < 0.3 else F.granite
-        rocks.add(m, x, y, sc.ground(x, y), size * (1.1 + 0.4 * r()), size * (0.9 + 0.3 * r()), size * (0.6 + 0.25 * r()), r, yaw=pi * r(), seg=10, rings=7, rough=0.18, smooth=True)
+        rocks.boulder(m, x, y, sc.ground(x, y), size * (1.1 + 0.4 * r()), size * (0.9 + 0.3 * r()), size * (0.6 + 0.25 * r()), r, yaw=pi * r(), e=0.45 + 0.25 * r(), seg=14, rings=9)
         placed += 1
     # One big erratic on the ridge, front and centre, split by frost.
     ex, ey = 0.35, sc.y0 + 0.16
     ez = sc.ground(ex, ey)
-    rocks.add(F.granite, ex, ey, ez + 0.02, 0.17, 0.12, 0.1, r, yaw=0.6, seg=18, rings=11, rough=0.14, smooth=True)
-    rocks.add(F.granite_pink, ex + 0.17, ey - 0.03, sc.ground(ex + 0.17, ey - 0.03) + 0.005, 0.05, 0.04, 0.035, r, yaw=1.4, seg=12, rings=8, rough=0.16, smooth=True)
+    rocks.boulder(F.granite, ex, ey, ez + 0.025, 0.16, 0.115, 0.1, r, yaw=0.6, e=0.42, seg=28, rings=16)
+    rocks.boulder(F.granite_pink, ex + 0.17, ey - 0.03, sc.ground(ex + 0.17, ey - 0.03) + 0.008, 0.05, 0.04, 0.035, r, yaw=1.4, e=0.5, seg=18, rings=11)
     # Gravel and cobbles over the till, thickest on the moraine.
     placed = 0
     while placed < 260:
@@ -237,7 +271,25 @@ def build(w, depth, wall_t=0.3):
         size = 0.015 + 0.03 * r()
         rocks.add(F.tundra, x, y, sc.ground(x, y) - 0.002, size * (1 + 0.6 * r()), size, 0.006 + 0.006 * r(), r, yaw=pi * r(), seg=8, rings=3, rough=0.2, smooth=True)
         placed += 1
+    # Rubble carried on the ice along the medial moraines.
+    back = depth - 0.06
+    for mx in MORAINES:
+        placed = 0
+        while placed < 90:
+            y = sc.ice_front(mx) + 0.07 + r() * (back - sc.ice_front(mx) - 0.08)
+            x = mx + 0.022 * (2 * r() - 1) + 0.008 * sin(y * 20)
+            h = sc.ice(x, y)
+            if h <= 0:
+                continue
+            size = 0.004 + 0.011 * r() ** 2
+            m = (F.granite, F.granite_pink, F.glacier_dirty)[int(r() * 2.99)]
+            rocks.add(m, x, y, h - size * 0.2, size * (1 + 0.5 * r()), size, size * 0.7, r, yaw=pi * r(), seg=6, rings=4, rough=0.3)
+            placed += 1
     rocks.emit()
+    # Footlights hidden behind the front lip, as habitat dioramas have,
+    # washing up onto the ice face that the header lights only graze.
+    for x in (-1.1, -0.35, 0.4):
+        studio.light((x, sc.y0 - 0.02, 0.02), 3.5, "e4eefa", 0.9, (x, 0.85, 0.32), 0.05)
     # A braided outwash stream from the ice's foot to the lake.
     for off in (-0.02, 0.025):
         pts = []
@@ -247,6 +299,32 @@ def build(w, depth, wall_t=0.3):
             y = sc.ice_front(0.62) + 0.02 - 0.3 * t
             pts.append((x, y, max(sc.WATER, sc.ground(x, y)) + 0.002))
         studio.tube(pts, 0.006, F.meltwater)
+
+
+def _knots(seed, x0=-3.0, x1=3.0):
+    r = _rng(seed)
+    out, x = [], x0
+    while x < x1:
+        v = r() - 0.5
+        out.append((x, v))
+        # Now and then the next slab stands out or back in a sharp step,
+        # its side a narrow face that catches shadow like a fresh crack.
+        if r() < 0.4:
+            x += 0.012
+            out.append((x, v + (0.55 if v < 0 else -0.55)))
+        x += 0.045 + 0.07 * r()
+    out.append((x, r() - 0.5))
+    return out
+
+
+def _knot(knots, x):
+    for (a, A), (b, B) in zip(knots, knots[1:]):
+        if x <= b:
+            return A + (B - A) * (x - a) / (b - a)
+    return knots[-1][1]
+
+
+KNOTS = (_knots(11), _knots(23), _knots(37))
 
 
 def _ice(sc, x0, back):
@@ -263,21 +341,20 @@ def _ice(sc, x0, back):
     while ss[-1] < back:
         ss.append(ss[-1] + 0.035)
     for c in sc.CREVASSES:
-        ss += [c - 0.009, c - 0.004, c, c + 0.004, c + 0.009]
+        ss += [c - 0.02, c - 0.012, c - 0.006, c, c + 0.006, c + 0.012, c + 0.02]
     ss = sorted(set(round(v, 6) for v in ss))
 
     def z(x, s):
-        # Melt flutes down the cliff: the face wavers in and out.
-        # Melt flutes and broken slabs: uneven along the face and up it,
-        # so the cliff reads as faceted ice, not a moulded edge.
-        # Broken slabs every 6 cm, eased between, so the face steps in and
-        # out in broad planes rather than 2 cm stripes.
-        u = (x + 3) / 0.06
-        k = int(u)
-        t = _smooth(u - k)
-        jag = (1 - t) * (((k * 7919) % 97) / 97.0 - 0.5) + t * ((((k + 1) * 7919) % 97) / 97.0 - 0.5)
-        flute = (0.006 * sin(x * 55) + 0.004 * sin(x * 131 + 1.0) + 0.014 * jag * (0.4 + 0.6 * sin(x * 7.3) ** 2)) * (1 if s <= 0.06 else 0)
-        flute += 0.006 * sin(x * 23 + s * 90) * (1 if 0.0 < s <= 0.06 else 0)
+        # The face is broken into flat fracture planes: the depth is
+        # pieced linearly between knots at uneven spacing along the front,
+        # with its own knots at the foot, at mid height and at the lip, so
+        # each piece is a tilted plane meeting its neighbours in sharp
+        # creases, a fractured face and not a moulded or fluted one.
+        flute = 0.0
+        if s <= 0.06:
+            f = min(1.0, max(0.0, s) / 0.05) ** 0.35
+            lo, hi, w = (0, 1, f / 0.5) if f < 0.5 else (1, 2, (f - 0.5) / 0.5)
+            flute = 0.045 * (_knot(KNOTS[lo], x) * (1 - w) + _knot(KNOTS[hi], x) * w)
         y = min(back, sc.ice_front(x) + s + flute)
         if s <= 0.0:
             return y, sc.ground(x, y) - 0.012
@@ -306,7 +383,7 @@ def _ice(sc, x0, back):
             y, h = z(x, s)
             verts.append((x, y, h))
     n = len(xs)
-    top, cliff, dirty, strata = [], [], [], []
+    top, cliff, dirty, strata, deep = [], [], [], [], []
     for j in range(len(ss) - 1):
         for i in range(n - 1):
             a = j * n + i
@@ -329,11 +406,13 @@ def _ice(sc, x0, back):
             layer = 0.36 < frac < 0.44 or 0.68 < frac < 0.76
             if face:
                 (dirty if frac < 0.21 else strata if layer else cliff).append(f)
-            elif not steep and any(abs(xc - mx) < 0.035 + 0.01 * sin(sum(p[1] for p in pts) * 20) for mx in (-1.15, -0.35)):
+            elif not steep and any(abs(xc - mx) < 0.02 + 0.008 * sin(sum(p[1] for p in pts) * 20) for mx in MORAINES):
                 dirty.append(f)
             else:
-                (cliff if steep else top).append(f)
-    for faces, m, smooth in ((top, F.glacier_ice, True), (cliff, F.glacier_shadow, True), (strata, F.glacier_strata, True), (dirty, F.glacier_dirty, True)):
+                (deep if steep else top).append(f)
+    for faces, m, smooth in ((top, F.glacier_ice, True), (cliff, F.glacier_shadow, True), (strata, F.glacier_strata, True), (dirty, F.glacier_dirty, True), (deep, F.glacier_deep, True)):
+        if not faces:
+            continue
         used = sorted({k for f in faces for k in f})
         remap = {k: q for q, k in enumerate(used)}
         mesh("Diorama ice", [verts[k] for k in used], [tuple(remap[k] for k in f) for f in faces], m, smooth)
@@ -381,7 +460,7 @@ def _water(field, x0, x1, y0, y1, step, level=0.004, m=None):
 
 def _berg(x, y, s, r):
     """A small tabular berg: an irregular slab, white over blue."""
-    n = 7
+    n = 11
     ring = []
     for k in range(n):
         a = 2 * pi * k / n + 0.3 * r()

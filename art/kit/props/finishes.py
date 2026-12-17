@@ -127,10 +127,13 @@ SPECS = {
     "fluorescent": (material, ("Fluorescent lens", "f4f7fb", 0.3), dict(emit=("f4f8ff", 3.0))),
     # Gallery I (The Second Copy): the birchbark canoe and its tools, and
     # the glacier diorama.
-    "birch_bark": (material, ("Birch bark leather", "a2683f", 0.7), dict(speckle=55, micro=160)),
+    "birch_bark": (material, ("Birch bark leather", "a2683f", 0.56), dict(speckle=55, micro=160)),
     "birch_inner": (material, ("Birch bark inner leather", "b7834f", 0.72), dict(speckle=40, micro=120)),
     "birch_white": (material, ("Birch bark white leather", "e4ddcc", 0.75), dict(speckle=60, micro=200)),
-    "birch_dark": (material, ("Birch winter bark leather", "6f4529", 0.7), dict(speckle=55, micro=160)),
+    "birch_dark": (material, ("Birch winter bark leather", "6f4529", 0.56), dict(speckle=55, micro=160)),
+    "birch_tan": (material, ("Birch bark tan leather", "93603a", 0.56), dict(speckle=55, micro=160)),
+    "birch_umber": (material, ("Birch bark umber leather", "805234", 0.56), dict(speckle=55, micro=160)),
+    "bark_streak": (material, ("Birch bark streak leather", "4b3222", 0.72), dict(speckle=20)),
     "lenticel": (material, ("Birch lenticel slate", "3b3430", 0.8), dict(speckle=20)),
     "spruce_gum": (material, ("Spruce gum glaze", "1d1712", 0.3), dict(coat=0.3, speckle=20)),
     "spruce_root": (material, ("Spruce root lashing", "6b4a2c", 0.62), dict(speckle=60)),
@@ -138,6 +141,7 @@ SPECS = {
     "glacier_ice": (material, ("Glacier ice glaze", "cfe2ea", 0.22), dict(coat=0.5, speckle=6)),
     "glacier_dirty": (material, ("Dirty ice glaze", "8a877d", 0.5), dict(coat=0.3, speckle=40)),
     "glacier_strata": (material, ("Banded ice glaze", "86a6b4", 0.28), dict(coat=0.4, speckle=10)),
+    "glacier_deep": (material, ("Crevasse blue ice glaze", "6ea3bf", 0.2), dict(coat=0.5, speckle=6)),
     "glacier_shadow": (material, ("Glacier blue ice glaze", "8fb7c9", 0.2), dict(coat=0.5, speckle=6)),
     "meltwater": (material, ("Meltwater glaze", "52707a", 0.08), dict(coat=0.7)),
     "plinth_felt": (material, ("Charcoal plinth felt", "564c43", 0.92), dict(speckle=60, micro=300, velvet=0.3)),

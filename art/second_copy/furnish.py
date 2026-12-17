@@ -19,7 +19,7 @@ from props.electronics import desk_phone
 from props.tables import base_cabinets
 from quay import crate
 from shared import (
-    DOOR_HEAD, DOOR_W, DOORWAYS, G1, G1_DIORAMA, G1_DIORAMA_DEPTH, G1_TOOLS_CASE, G3, HALL_L, HALL_W, RELIEF, ROT, STORE_W, STORE_Y0, STORE_Y1,
+    DOOR_HEAD, DOOR_W, DOORWAYS, G1, GALLERY_H, G1_DIORAMA, G1_DIORAMA_DEPTH, G1_TOOLS_CASE, G3, HALL_L, HALL_W, RELIEF, ROT, STORE_W, STORE_Y0, STORE_Y1,
     TIMELINE, face,
 )
 from shell import run
@@ -517,14 +517,35 @@ def gallery1():
         museum.canoe_stand()
         with group((0, 0, 0.14 + 0.42)):
             museum.birchbark_canoe()
+    # Two track spots on the ceiling in front of it, each thrown along the
+    # hull from one end, so the light rakes the bark and picks out the ribs
+    # pressing through it, the lapped panels and the seams.
+    with item("lights"):
+        # Between the gallery's drum lights (y 18.1), clear of both.
+        ty, tz = CANOE[1] + 1.5, GALLERY_H
+        box(CANOE[0], ty, tz - 0.015, 3.0, 0.04, 0.03, studio.black, 0.004)
+        for sx in (-1, 1):
+            hx = CANOE[0] + sx * 1.3
+            aim = (CANOE[0] - sx * 0.55, CANOE[1] + 0.32, 0.72)
+            head = (hx, ty, tz - 0.19)
+            studio.bar((hx, ty, tz - 0.03), head, 0.008, studio.black)
+            d = [aim[k] - head[k] for k in range(3)]
+            ln = sum(c * c for c in d) ** 0.5
+            d = [c / ln for c in d]
+            back = tuple(head[k] - d[k] * 0.06 for k in range(3))
+            mouth = tuple(head[k] + d[k] * 0.1 for k in range(3))
+            studio.bar(back, mouth, 0.045, studio.black, n=24)
+            studio.light(tuple(mouth[k] + d[k] * 0.01 for k in range(3)), 22, "ffe6c4", 0.08, aim, 0.08)
     # Its label on the plinth by the stern, facing the visitor (north).
     with item("label-canoe"), group((CANOE[0] + 1.9, CANOE[1] + 0.36, 0.1465), rot=(0, 0, pi)):
         box(0, 0, 0.06, 0.42, 0.12, 0.12, ebony, 0.004)
-        with group((0, -0.02, 0.125), rot=(-0.5, 0, 0)):
+        # Tipped toward the visitor (local -Y, north once turned), the
+        # heading on the upper edge.
+        with group((0, 0.0, 0.15), rot=(0.5, 0, 0)):
             box(0, 0, 0, 0.4, 0.1, 0.004, F.label_card, 0.001)
-            text("BIRCHBARK CANOE", 0, -0.025, 0.0025, 0.018, ebony, "Serif-Bold", rot=(0, 0, 0))
-            text("Bark sewn with spruce root over cedar,", 0, 0.0, 0.0025, 0.0105, ebony, "Serif-Regular", rot=(0, 0, 0))
-            text("seams sealed with spruce gum.", 0, 0.018, 0.0025, 0.0105, ebony, "Serif-Regular", rot=(0, 0, 0))
+            text("BIRCHBARK CANOE", 0, 0.027, 0.0025, 0.02, ebony, "Serif-Bold", rot=(0, 0, 0))
+            text("Bark sewn with spruce root over cedar,", 0, 0.0, 0.0025, 0.0128, ebony, "Serif-Regular", rot=(0, 0, 0))
+            text("seams sealed with spruce gum.", 0, -0.02, 0.0025, 0.0128, ebony, "Serif-Regular", rot=(0, 0, 0))
     # The canoe maker's tools in a wall case.
     with item("tools-case"), group((G1_TOOLS_CASE, G1["y1"], 0)):
         museum.wall_case(1.4, 2.2, 0.42, shelves=2, light_power=6.0, shelf_m=F.case_felt, bay_power=6.0)

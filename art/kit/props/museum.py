@@ -945,7 +945,13 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
     from random import Random
 
     mark("furniture", w=length, d=beam, h=depth + rise)
-    n, m = 64, 12
+    ribs = [-0.82 + i * 1.64 / 30 for i in range(1, 30)]
+    # Gore seams on the sides, and the cross seam that joins the two
+    # sheets of the bottom.
+    # Closer together toward the ends, where the bark has to bend most.
+    seams = (-0.88, -0.75, -0.48, -0.16, 0.16, 0.48, 0.75, 0.88)
+    bottom_seam = 0.04
+    long_u = 0.5
 
     def half_beam(t):
         # Full amidships, fining to a sharp entry at each end.
@@ -973,74 +979,151 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
         x = t * length / 2 + (1 if t > 0 else -1) * abs(t) ** 6 * stem_out(u)
         return (x, y, z)
 
-    # Bark panels: one wide bottom sheet, and side panels sewn on at the
-    # gore seams, each sheet a slightly different colour.
-    seams = (-0.75, -0.48, -0.16, 0.16, 0.48, 0.75)
-    side_seam = 6
+    def outward(t, u, side):
+        # The hull's outer normal, from the plain surface either side.
+        e = 0.004
+        a, b = point(t - e, u, side), point(t + e, u, side)
+        c, d = point(t, min(1.0, u + e), side), point(t, max(0.0, u - e), side)
+        tx, ty, tz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+        ux, uy, uz = c[0] - d[0], c[1] - d[1], c[2] - d[2]
+        nx, ny, nz = ty * uz - tz * uy, tz * ux - tx * uz, tx * uy - ty * ux
+        ln = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1.0
+        nx, ny, nz = nx / ln, ny / ln, nz / ln
+        x, y, z = point(t, u, side)
+        if ny * y + nz * (z - depth) < 0 and abs(ny) + abs(nz) > 1e-6:
+            nx, ny, nz = -nx, -ny, -nz
+        return nx, ny, nz
 
-    def bark(i, j, side):
-        if j >= side_seam:
-            return F.birch_bark
-        t = -1 + 2 * (i + 0.5) / n
-        k = sum(1 for c in seams if t > c)
-        return F.birch_dark if (k + (side > 0)) % 2 else F.birch_bark
+    def panel(t, u):
+        # Which sheet of bark this point is on: the side panels between
+        # the gore seams above the long seam, the two bottom sheets below.
+        if u < long_u:
+            return sum(1 for c in seams if t > c)
+        return 10 + (t > bottom_seam)
 
-    ts = [-1 + 2 * i / n for i in range(n + 1)]
-    us = [j / m for j in range(m + 1)]
+    def proud(t, u):
+        # How far the bark stands off the plain hull: each sheet laps over
+        # its neighbour (the side panels over the bottom sheet, alternate
+        # panels over the next), the ribs press it out in low ridges, and
+        # a hand-built hull is never quite true.
+        k = panel(t, u)
+        lap = 0.0012 * (k % 2) + (0.0018 if k < 10 else 0.0)
+        lap *= min(1.0, max(0.0, (0.985 - abs(t)) / 0.06))
+        rib = 0.0
+        for r in ribs:
+            d = abs(t - r) * length / 2
+            if d < 0.034:
+                rib = max(rib, cos(pi / 2 * d / 0.034) ** 2)
+        rib *= 0.0048 * min(1.0, u / 0.12) * min(1.0, max(0.0, (0.9 - abs(t)) / 0.08))
+        wave = (0.0016 * (1 + sin(t * 23 + u * 3.1)) + 0.0008 * (1 + sin(t * 61 - u * 7.0))) * sin(pi * u) * (1 - t * t)
+        return lap + rib + wave
+
+    def skin(t, u, side, lift=0.0):
+        x, y, z = point(t, u, side)
+        nx, ny, nz = outward(t, u, side)
+        d = proud(t, u) + lift
+        return (x + nx * d, y + ny * d, z + nz * d)
+
+    # A fine grid, with extra rows at each rib and each seam so the
+    # ridges and the lapped edges stay crisp under vertex light.
+    ts = {round(-1 + 2 * i / 140, 5) for i in range(141)}
+    for r in ribs:
+        ts.update(round(r + o / (length / 2), 5) for o in (-0.034, -0.017, 0.0, 0.017, 0.034))
+    for c in seams + (bottom_seam,):
+        ts.update((round(c - 0.0012, 5), round(c + 0.0012, 5)))
+    ts = sorted(ts)
+    us = sorted({j / 24 for j in range(25)} | {long_u - 0.006, long_u + 0.006})
+    tones = (F.birch_bark, F.birch_umber, F.birch_tan, F.birch_dark, F.birch_bark, F.birch_umber, F.birch_tan)
+    bottom = {10: F.birch_umber, 11: F.birch_tan}
+
+    def bark(t, u, side):
+        k = panel(t, u)
+        if k >= 10:
+            return bottom[k]
+        return tones[(k + (3 if side > 0 else 0)) % len(tones)]
+
+    rows = len(us)
     for side in (-1, 1):
-        for inset, flip in ((0.0, False), (0.006, True)):
-            verts = [point(t, u, side, inset) for t in ts for u in us]
+        for flip in (False, True):
+            if flip:
+                verts = [point(t, u, side, 0.006) for t in ts for u in us]
+            else:
+                verts = [skin(t, u, side) for t in ts for u in us]
             groups = {}
-            for i in range(n):
-                for j in range(m):
-                    a, b = i * (m + 1) + j, (i + 1) * (m + 1) + j
+            for i in range(len(ts) - 1):
+                tm = (ts[i] + ts[i + 1]) / 2
+                for j in range(rows - 1):
+                    a, b = i * rows + j, (i + 1) * rows + j
                     f = (a, b, b + 1, a + 1)
                     if (side < 0) != flip:
                         f = f[::-1]
-                    m_ = F.cedar if flip else bark(i, j, side)
+                    m_ = F.cedar if flip else bark(tm, (us[j] + us[j + 1]) / 2, side)
                     groups.setdefault(m_.name, (m_, []))[1].append(f)
             for m_, faces in groups.values():
                 studio.mesh("Canoe hull", verts, faces, m_, True)
         # The gore seams, sewn with root: the long seam where the side
-        # panels meet the bottom sheet, and each panel's end seam.
-        long = [point(t, us[side_seam], side) for t in ts[3:-3]]
+        # panels meet the bottom sheet, each panel's end seam and the
+        # bottom's cross seam, in paired stitches you can count.
+        long = [(t, skin(t, long_u - 0.003, side, 0.0012)) for t in ts if -0.86 < t < 0.86]
         with item(MARKS):
-            tube([(x, y + side * 0.0015, z) for x, y, z in long], 0.0032, F.spruce_gum, res=1)
-        with item(MARKS):
-            for k in range(0, len(long) - 1, 2):
-                (x0, y0, z0), (x1, y1, z1) = long[k], long[k + 1]
-                box((x0 + x1) / 2, (y0 + y1) / 2 + side * 0.003, (z0 + z1) / 2, 0.004, 0.0015, 0.022, F.spruce_root, 0, rot=(side * 0.6, 0, 0))
-            for c in seams:
-                for j in range(side_seam):
-                    x, y, z = point(c, (j + 0.5) / m, side)
-                    box(x, y + side * 0.003, z, 0.02, 0.0015, 0.004, F.spruce_root, 0)
+            tube([p for _, p in long], 0.0028, F.spruce_gum, res=1)
+            t = -0.85
+            while t < 0.85:
+                for du in (-0.026, 0.02):
+                    a, b = skin(t, long_u + du, side, 0.0012), skin(t, long_u + du * 0.25, side, 0.0012)
+                    tube([a, b], 0.0024, F.spruce_root, res=0)
+                t += 0.024 / (length / 2)
+            for c in seams + (bottom_seam,):
+                lo, hi = (0.03, long_u - 0.01) if c != bottom_seam else (long_u + 0.01, 0.985)
+                u = lo
+                while u < hi:
+                    a, b = skin(c - 0.012, u, side, 0.0014), skin(c + 0.007, u, side, 0.0014)
+                    tube([a, b], 0.0024, F.spruce_root, res=0)
+                    u += 0.026
         # The bark's grain: dark lenticel streaks running along the hull,
-        # laid on the skin a hair proud of it.
+        # laid on the skin a hair proud of it, cut short wherever a rib or
+        # a seam would bury them.
         rnd = Random(41 + side)
         verts, faces = [], []
-        for k in range(720):
-            t = -0.93 + 1.86 * rnd.random()
-            u = 0.04 + 0.9 * rnd.random()
-            dt = (0.015 + 0.06 * rnd.random() ** 2) / (length / 2)
-            du = 0.004 + 0.004 * rnd.random()
-            a, b = point(t - dt / 2, u, side), point(t + dt / 2, u, side)
-            c_, d_ = point(t, u + du, side), point(t, u - du, side)
-            nx = (b[1] - a[1]) * (c_[2] - d_[2]) - (b[2] - a[2]) * (c_[1] - d_[1])
-            ny = (b[2] - a[2]) * (c_[0] - d_[0]) - (b[0] - a[0]) * (c_[2] - d_[2])
-            nz = (b[0] - a[0]) * (c_[1] - d_[1]) - (b[1] - a[1]) * (c_[0] - d_[0])
-            ln = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1
-            if ny * side < 0:
-                nx, ny, nz = -nx, -ny, -nz
-            off = 0.0008 / ln
-            q = [(p_[0] + nx * off, p_[1] + ny * off, p_[2] + nz * off) for p_ in (point(t - dt / 2, u - du / 3, side), point(t + dt / 2, u - du / 3, side), point(t + dt / 2, u + du / 3, side), point(t - dt / 2, u + du / 3, side))]
-            base = len(verts)
-            verts += q
-            f = (base, base + 1, base + 2, base + 3)
-            faces.append(f[::-1] if side < 0 else f)
+        for k in range(1500):
+            t = -0.9 + 1.8 * rnd.random()
+            u = 0.04 + 0.93 * rnd.random()
+            dt = (0.012 + 0.1 * rnd.random() ** 2.5) / (length / 2)
+            du = 0.003 + 0.005 * rnd.random() ** 2
+            steps = max(1, int(dt * length / 2 / 0.006))
+            for s_ in range(steps):
+                t0 = t - dt / 2 + dt * s_ / steps
+                t1 = t0 + dt / steps
+                q = [skin(t0, u - du / 2, side, 0.0007), skin(t1, u - du / 2, side, 0.0007), skin(t1, u + du / 2, side, 0.0007), skin(t0, u + du / 2, side, 0.0007)]
+                base = len(verts)
+                verts += q
+                f = (base, base + 1, base + 2, base + 3)
+                faces.append(f[::-1] if side < 0 else f)
         # In MARKS, so a room can keep the streaks from shadowing the
         # vertex-lit hull they sit a hair above.
         with item(MARKS):
-            studio.mesh("Canoe bark grain", verts, faces, F.lenticel, False)
+            studio.mesh("Canoe bark grain", verts, faces, F.bark_streak, False)
+        # Two old repairs on each side: a small sheet of bark sewn over a
+        # tear and gummed round its edge.
+        for t0, u0, wt, wu in ((-0.3 + 0.5 * (side > 0), 0.62, 0.05, 0.11), (0.38 - 0.7 * (side > 0), 0.3, 0.04, 0.1)):
+            gt, gu = 6, 5
+            pv = []
+            for a in range(gt + 1):
+                for b in range(gu + 1):
+                    pv.append(skin(t0 + wt * (a / gt - 0.5), u0 + wu * (b / gu - 0.5), side, 0.0022))
+            pf = []
+            for a in range(gt):
+                for b in range(gu):
+                    f = (a * (gu + 1) + b, (a + 1) * (gu + 1) + b, (a + 1) * (gu + 1) + b + 1, a * (gu + 1) + b + 1)
+                    pf.append(f[::-1] if side < 0 else f)
+            ring_ = [(t0 + wt * (a / gt - 0.5), u0 - wu / 2) for a in range(gt + 1)] + [(t0 + wt / 2, u0 + wu * (b / gu - 0.5)) for b in range(1, gu + 1)]
+            ring_ += [(t0 + wt * (a / gt - 0.5), u0 + wu / 2) for a in range(gt - 1, -1, -1)] + [(t0 - wt / 2, u0 + wu * (b / gu - 0.5)) for b in range(gu - 1, -1, -1)]
+            with item(MARKS):
+                studio.mesh("Canoe bark patch", pv, pf, F.birch_tan, True)
+                # Whipped round its edge with root, a stitch every 1.5 cm.
+                for a_, b_ in ring_:
+                    ca, cb = a_ - t0, b_ - u0
+                    tube([skin(t0 + ca * 1.12, u0 + cb * 1.12, side, 0.0026), skin(t0 + ca * 0.85, u0 + cb * 0.85, side, 0.0026)], 0.0016, F.spruce_root, res=0)
         # The stems: bark folded over the stem piece and bound with root in
         # a tight wrap from the forefoot to the head.
         for end in (-1, 1):
@@ -1055,10 +1138,10 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
                 tube(pts, 0.003, F.spruce_root, res=0)
     # The gunwale caps and gunwales, lashed with spruce root in groups.
     for side in (-1, 1):
-        top = [point(t, 0, side) for t in ts[2:-2]]
-        tube([(x, y + side * 0.008, z - 0.006) for x, y, z in top], 0.011, F.cedar)
-        tube([(x, y - side * 0.012, z - 0.008) for x, y, z in top], 0.010, F.cedar)
-        tube([(x, y - side * 0.002, z + 0.004) for x, y, z in top], 0.008, F.cedar)
+        top = [point(t, 0, side) for t in ts if -0.94 < t < 0.94]
+        tube([(x, y + side * 0.008, z - 0.006) for x, y, z in top[::2]], 0.011, F.cedar)
+        tube([(x, y - side * 0.012, z - 0.008) for x, y, z in top[::2]], 0.010, F.cedar)
+        tube([(x, y - side * 0.002, z + 0.004) for x, y, z in top[::2]], 0.008, F.cedar)
         k = 0
         while True:
             t0 = -0.92 + k * 0.105
@@ -1073,13 +1156,12 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
                 pts.append((x, y - side * 0.002 + 0.024 * cos(a), z - 0.004 + 0.02 * sin(a)))
             tube(pts, 0.0022, F.spruce_root, res=0)
             k += 1
-    # Spruce gum over the seams: two panel seams each side and the stems.
+    # Spruce gum over the gore seams.
     for t in seams:
         for side in (-1, 1):
-            pts = [point(t, u, side) for u in us[: side_seam + 1]]
-            out = [(x, y + side * 0.002, z - 0.001) for x, y, z in pts]
+            pts = [skin(t, u, side, 0.0016) for u in us if u <= long_u]
             with item(MARKS):
-                tube(out, 0.0045, F.spruce_gum, res=1)
+                tube(pts, 0.0034, F.spruce_gum, res=1)
     for t in (-1, 1):
         stem = [point(t * 0.985, u, 1) for u in us]
         tube([(x, 0, z) for x, y, z in stem], 0.012, F.spruce_gum)
