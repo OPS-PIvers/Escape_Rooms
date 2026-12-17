@@ -284,8 +284,11 @@ def label_stand(lines, w=0.42, title_size=0.03, body_size=0.016):
     type, not artwork. mark('furniture')."""
     mark("furniture", w=w, d=0.3, h=1.05)
     lathe(0, 0, 0, [(0, 0), (0.13, 0), (0.13, 0.012), (0.11, 0.022), (0.03, 0.04), (0, 0.045)], bronze, n=32)
-    cyl(0, 0, 0.47, 0.018, 0.86, bronze, n=16)
-    with group((0, 0, 0.94), rot=(0.55, 0, 0)):
+    cyl(0, 0, 0.465, 0.018, 0.85, bronze, n=16)
+    # The plate leans back, its face up toward a standing reader; the post
+    # meets a bracket on its back, behind the lower half.
+    with group((0, 0, 0.94), rot=(-0.55, 0, 0)):
+        box(0, 0.026, -0.06, 0.08, 0.03, 0.06, bronze, 0.003)
         box(0, 0, 0, w + 0.03, 0.022, 0.3, bronze, 0.004)
         box(0, -0.013, 0, w, 0.006, 0.27, F.label_card, 0.001)
         if lines:
@@ -1083,7 +1086,7 @@ def canoe_stand(length=4.6, beam=0.86, h=0.42, plinth=(5.0, 1.15, 0.14)):
     the canoe's keel sits at z = plinth height + h. mark('furniture')."""
     pw, pd, ph = plinth
     mark("furniture", w=pw, d=pd, h=ph + h)
-    box(0, 0, ph / 2, pw, pd, ph, ebony, 0.006)
+    box(0, 0, ph / 2, pw, pd, ph, wood, 0.006)
     box(0, 0, ph + 0.003, pw - 0.06, pd - 0.06, 0.006, F.case_felt, 0.002)
     for x in (-length * 0.26, length * 0.26):
         for sy in (-1, 1):
@@ -1119,7 +1122,9 @@ def bark_panel(w=0.8, h=0.34):
     box(0, -0.004, h / 2, w + 0.06, 0.008, h + 0.06, oak, 0.002)
     lap = 0.12 * w
     rnd = Random(7)
-    for x0, x1, base, free in ((-w / 2, lap / 2, -0.012, -w / 2), (-lap / 2, w / 2, -0.016, w / 2)):
+    # The left sheet shows the white outer bark; the right is turned to
+    # show the warm inner face that goes outside on a canoe.
+    for x0, x1, base, free, face, back_m in ((-w / 2, lap / 2, -0.012, -w / 2, F.birch_white, F.birch_inner), (-lap / 2, w / 2, -0.016, w / 2, F.birch_bark, F.birch_white)):
 
         def y_at(x):
             # Lifts off the mount toward the free edge.
@@ -1130,10 +1135,10 @@ def bark_panel(w=0.8, h=0.34):
         xs = [x0 + (x1 - x0) * i / nx for i in range(nx + 1)]
         verts = [(x, y_at(x), h * j / nz) for j in range(nz + 1) for x in xs]
         faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(nz) for i in range(nx)]
-        studio.mesh("Bark sheet", verts, faces, F.birch_white, True)
-        # The back, so the curl shows tan inner bark from the side.
+        studio.mesh("Bark sheet", verts, faces, face, True)
+        # The back, so the curl shows the other face from the side.
         back = [(x, y + 0.002, z) for x, y, z in verts]
-        studio.mesh("Bark sheet back", back, [f[::-1] for f in faces], F.birch_inner, True)
+        studio.mesh("Bark sheet back", back, [f[::-1] for f in faces], back_m, True)
         # Lenticels: short dark dashes across the grain.
         for k in range(22):
             z = 0.02 + (h - 0.04) * rnd.random()
@@ -1163,8 +1168,17 @@ def gunwale_sample(length=1.0):
     # Rib ends: flat split-cedar slats tucked up under the inwale,
     # standing against the mount behind the bark.
     for k in range(6):
-        x = -L + 0.1 + k * (length - 0.2) / 5
-        box(x, -0.038, -0.1, 0.045, 0.006, 0.19, F.cedar, 0.0015)
+        x0 = -L + 0.1 + k * (length - 0.2) / 5
+        rows = []
+        for q in range(9):
+            t = q / 8
+            half = 0.022 - 0.008 * t
+            y = -0.038 - 0.035 * t ** 2
+            rows.append([(x0 - half, y, -0.004 - 0.2 * t), (x0 + half, y, -0.004 - 0.2 * t)])
+        verts = [p for row in rows for p in row]
+        faces = [(2 * q, 2 * q + 1, 2 * q + 3, 2 * q + 2) for q in range(8)]
+        studio.mesh("Rib end", verts, [f[::-1] for f in faces], F.cedar, True)
+        studio.mesh("Rib end back", [(x, y + 0.005, z) for x, y, z in verts], faces, F.cedar, True)
     for g in range(5):
         x0 = -L + 0.1 + g * (length - 0.2) / 4 - 0.035
         pts = []

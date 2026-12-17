@@ -83,7 +83,7 @@ class Scene:
         return hypot((x - cx) / 0.95, (y - cy) / 0.3) - 1 + 0.06 * sin(x * 9) * cos(y * 7)
 
     WATER = 0.0
-    KETTLE = (1.05, 0.55, 0.16)
+    KETTLE = (1.42, 0.62, 0.14)
 
     def ground(self, x, y):
         """The till surface (z above the sill)."""
@@ -196,12 +196,12 @@ def build(w, depth, wall_t=0.3):
             continue
         size = 0.012 + 0.045 * r() ** 2.2
         m = F.granite_pink if r() < 0.3 else F.granite
-        rocks.add(m, x, y, sc.ground(x, y), size * (1.1 + 0.4 * r()), size * (0.9 + 0.3 * r()), size * (0.6 + 0.25 * r()), r, yaw=pi * r(), seg=8, rings=5, rough=0.22)
+        rocks.add(m, x, y, sc.ground(x, y), size * (1.1 + 0.4 * r()), size * (0.9 + 0.3 * r()), size * (0.6 + 0.25 * r()), r, yaw=pi * r(), seg=10, rings=7, rough=0.18, smooth=True)
         placed += 1
     # One big erratic on the ridge, front and centre, split by frost.
     ex, ey = 0.35, sc.y0 + 0.16
     ez = sc.ground(ex, ey)
-    rocks.add(F.granite_pink, ex, ey, ez + 0.02, 0.17, 0.12, 0.1, r, yaw=0.6, seg=11, rings=7, rough=0.16)
+    rocks.add(F.granite_pink, ex, ey, ez + 0.02, 0.17, 0.12, 0.1, r, yaw=0.6, seg=14, rings=9, rough=0.12, smooth=True)
     rocks.add(F.granite_pink, ex + 0.17, ey - 0.03, sc.ground(ex + 0.17, ey - 0.03) + 0.005, 0.05, 0.04, 0.035, r, yaw=1.4, seg=7, rings=5)
     # Gravel and cobbles over the till, thickest on the moraine.
     placed = 0
@@ -318,8 +318,12 @@ def _water(field, x0, x1, y0, y1, step, level=0.004):
                     poly.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
             if len(poly) >= 3:
                 faces.append(tuple(v(*p) for p in poly))
-    if faces:
-        mesh("Diorama water", verts, faces, F.meltwater)
+    # Quads and cut shore pieces in separate meshes: a small mesh that
+    # mixes them would get light-chart space for its quads only, and the
+    # rest would read the chart's empty corner (black).
+    for part in ([f for f in faces if len(f) == 4], [f for f in faces if len(f) != 4]):
+        if part:
+            mesh("Diorama water", verts, part, F.meltwater)
 
 
 def _berg(x, y, s, r):
