@@ -10,6 +10,7 @@ Every picture is a flat placeholder until its archival image arrives
 
 from math import pi, sin
 
+import atlas
 import studio
 from props import museum
 from props import finishes as F
@@ -28,9 +29,18 @@ BAY_Z, BAY_H, BAY_W, BAY_OFF = 1.2, 1.5, 1.05, 0.68
 FIXED = {"1849": ("MINNESOTA TERRITORY", "IS CREATED"), "1948": ("HUMPHREY CALLS FOR", "CIVIL RIGHTS")}
 
 
-def framed(w, h, z, light=True, field=None):
-    """A placeholder picture with a picture light over it, on a +Y wall."""
-    museum.picture_frame(w, h, z, field=field)
+def picture(file):
+    """(material, uv) for a picture in the room's atlas (atlas.py), or
+    None while it hasn't arrived."""
+    if file not in atlas.arrived():
+        return None
+    return studio.atlas, atlas.uv(file)
+
+
+def framed(w, h, z, light=True, field=None, image=None):
+    """A picture with a picture light over it, on a +Y wall: the image
+    file once it has arrived, a flat placeholder until then."""
+    museum.picture_frame(w, h, z, field=field, image=picture(image) if image else None)
     if light:
         with item("lights"), group((0, 0, z + h / 2 + 0.24)):
             museum.picture_light(min(0.9, w * 0.6), 3.0)
@@ -52,6 +62,15 @@ HALL_PANELS = {
     (-1, 14.5): ("COLLECTING A STATE", ("Letters, maps, tools and clothing", "given by families across", "Minnesota fill these rooms.", "Most of the collection is in storage.")),
     (1, 9.5): ("WHOSE HISTORY?", ("Dakota and Anishinaabe people,", "fur traders, farmers, workers", "and new arrivals all made", "Minnesota. Every gallery asks", "whose voices we hear.")),
     (1, 14.5): ("HANDLE WITH CARE", ("Paper, cloth and leather fade", "in light. Cases are kept dim", "and documents are rotated", "between display and storage.")),
+}
+
+
+# The four hall paintings (IMAGES.md, prompts 1-4), 10:7.
+HALL_PAINTINGS = {
+    (-1, 6.5): "hall_prairie.jpg",
+    (-1, 17.5): "hall_pines.jpg",
+    (1, 17.5): "hall_north_shore.jpg",
+    (1, 6.5): "hall_river_bluffs.jpg",
 }
 
 
@@ -86,7 +105,7 @@ def hall():
         with frame:
             for y in (6.5, 17.5):
                 with item(f"hall-frame-{s}-{int(y)}"), group((u(y), 0, 0)):
-                    framed(1.1, 0.8, 2.15)
+                    framed(1.5, 1.05, 2.15, image=HALL_PAINTINGS[(s, y)])
             for y in (9.5, 14.5):
                 title, lines = HALL_PANELS[(s, y)]
                 with item(f"panel-hall-{s}-{int(y)}"), group((u(y), 0, 0)):
@@ -157,7 +176,7 @@ def rotunda():
 
 CASE = (-10.0, 4.0)
 MAP = (-7.6, 1.75)
-RACK = (-9.35, 1.5)
+RACK = (-9.75, 1.5)
 MODEL = (-7.6, 6.5)
 PLATE_YEARS = (1837, 1851, 1854, 1855, 1863)
 
@@ -233,35 +252,92 @@ def _ends(wall):
 
 def convention_model():
     """Two chambers of the old capitol in miniature on a board, a hall
-    between them: Republicans in one, Democrats in the other."""
+    between them: Republicans in one, Democrats in the other. A cutaway
+    model: tall windowed back walls stepping down to low fronts, so the
+    visitor looks in on each chamber at its work."""
+    from random import Random
+
+    rnd = Random(1857)
     z = 0.916
     box(0, 0, z + 0.015, 1.36, 0.58, 0.03, oak, 0.004)
-    box(0, 0, z + 0.031, 1.32, 0.54, 0.002, F.limestone, 0)
+    box(0, 0, z + 0.031, 1.32, 0.54, 0.002, F.case_felt, 0)
+    coats = (ebony, studio.wood, F.cart_grey, F.archive_blue, F.bench_leather)
     for cx, name in ((-0.36, "REPUBLICANS"), (0.36, "DEMOCRATS")):
         with group((cx, 0.03, z + 0.032)):
-            for sx in (-1, 1):
-                box(sx * 0.25, 0, 0.04, 0.012, 0.38, 0.08, F.museum_plaster, 0.001)
-            box(0, 0.19, 0.04, 0.512, 0.012, 0.08, F.museum_plaster, 0.001)
-            for sx in (-1, 1):
-                box(sx * 0.15, -0.19, 0.04, 0.2, 0.012, 0.08, F.museum_plaster, 0.001)
-            # A carpeted floor, the chair's dais and rows of desks facing it,
-            # a delegate seated at each (tiny figures, no faces).
+            _chamber_walls()
+            # A carpeted floor, the speaker's dais and rows of desks.
             box(0, 0, 0.001, 0.488, 0.368, 0.002, F.oxblood_plaster, 0)
-            box(0, 0.15, 0.012, 0.18, 0.06, 0.024, oak, 0.001)
-            box(0, 0.165, 0.03, 0.03, 0.025, 0.035, ebony, 0.001)
+            box(0, 0.14, 0.008, 0.22, 0.08, 0.016, oak, 0.001)
+            box(0, 0.125, 0.025, 0.12, 0.03, 0.018, oak, 0.001)
+            box(0, 0.165, 0.035, 0.034, 0.012, 0.05, ebony, 0.001)
+            box(0, 0.155, 0.022, 0.034, 0.03, 0.006, ebony, 0.001)
+            _delegate(0, 0.155, 0.016, rnd, ebony, seated=True)
             for r in range(4):
                 for c in range(5):
                     x, y = -0.16 + c * 0.08, 0.06 - r * 0.06
                     box(x, y, 0.008, 0.05, 0.025, 0.016, oak, 0.001)
-                    coat = (ebony, F.cart_grey, studio.wood)[(r * 5 + c) % 3]
-                    studio.cyl(x, y - 0.024, 0.016, 0.009, 0.03, coat, n=10)
-                    studio.ball(x, y - 0.024, 0.036, 0.011, 0.011, 0.012, F.tag_buff, n=10)
+                    if rnd.random() < 0.6:
+                        box(x + rnd.uniform(-0.01, 0.01), y, 0.0165, 0.014, 0.01, 0.001, F.copy_paper, 0)
+                    roll = rnd.random()
+                    if roll < 0.1:
+                        continue
+                    coat = rnd.choice(coats)
+                    if roll < 0.22:
+                        _delegate(x + 0.03, y - 0.012, 0.002, rnd, coat, seated=False)
+                    else:
+                        _delegate(x, y - 0.024, 0.002, rnd, coat, seated=True)
             text(name, 0, -0.24, 0.001, 0.022, ebony, "Serif-Bold", rot=(0, 0, 0))
     # The corridor between the chambers, and a committee table where
     # members of both sides met to agree on one text.
     with group((0, 0.03, z + 0.032)):
-        box(0, -0.06, 0.001, 0.2, 0.2, 0.002, F.oxblood_plaster, 0)
-        box(0, -0.06, 0.012, 0.1, 0.06, 0.024, oak, 0.001)
+        box(0, -0.06, 0.001, 0.2, 0.26, 0.002, F.oxblood_plaster, 0)
+        box(0, -0.06, 0.012, 0.09, 0.05, 0.024, oak, 0.001)
+        box(0, -0.06, 0.0245, 0.03, 0.02, 0.001, F.copy_paper, 0)
+        for k, (dx, dy) in enumerate(((-0.06, -0.075), (-0.06, -0.045), (0.06, -0.075), (0.06, -0.045), (0.0, -0.1))):
+            _delegate(dx, dy, 0.002, rnd, coats[k % len(coats)], seated=True)
+
+
+def _chamber_walls():
+    """Walls of one chamber, centred: a back wall with tall windows and a
+    cornice, side walls that step down toward the front, and a low front
+    wall with a doorway."""
+    m, trim_m = F.limestone, F.limestone_dark
+    w, d, t = 0.5, 0.38, 0.012
+    tall, low = 0.13, 0.035
+    box(0, d / 2, tall / 2, w + t, t, tall, m, 0.001)
+    box(0, d / 2, tall - 0.004, w + t + 0.008, t + 0.008, 0.008, trim_m, 0.001)
+    box(0, d / 2, 0.006, w + t + 0.006, t + 0.006, 0.012, trim_m, 0.001)
+    # Tall windows, seen from inside and out.
+    for k in range(5):
+        x = -0.2 + k * 0.1
+        for face in (-1, 1):
+            box(x, d / 2 + face * 0.0065, 0.075, 0.03, 0.002, 0.07, F.slot_dark, 0)
+            box(x, d / 2 + face * 0.009, 0.039, 0.036, 0.006, 0.004, trim_m, 0.001)
+            box(x, d / 2 + face * 0.0075, 0.113, 0.038, 0.003, 0.006, trim_m, 0.001)
+    for sx in (-1, 1):
+        x = sx * w / 2
+        box(x, d / 4, tall / 2, t, d / 2, tall, m, 0.001)
+        box(x, d / 4, tall - 0.004, t + 0.008, d / 2 + 0.008, 0.008, trim_m, 0.001)
+        box(x, -d / 4, (low + 0.03) / 2, t, d / 2, low + 0.03, m, 0.001)
+        for y in (0.05, 0.13):
+            box(x, y, 0.08, t + 0.002, 0.03, 0.07, F.slot_dark, 0)
+    for sx in (-1, 1):
+        box(sx * 0.15, -d / 2, low / 2, 0.2, t, low, m, 0.001)
+
+
+def _delegate(x, y, z, rnd, coat, seated=True):
+    """A tiny faceless figure: a coat, a head, and for some a dark crown
+    of hair. Seated figures face the speaker (+Y)."""
+    body = rnd.uniform(0.026, 0.032) if seated else rnd.uniform(0.045, 0.052)
+    r = rnd.uniform(0.0085, 0.0105)
+    lean = rnd.uniform(-0.12, 0.12)
+    with group((x, y, z), rot=(0, 0, lean)):
+        studio.cyl(0, 0, body / 2, r, body, coat, n=12)
+        studio.cyl(0, 0, body - 0.002, r * 1.15, 0.006, coat, n=12)
+        head = rnd.uniform(0.0095, 0.0115)
+        studio.ball(0, 0.001, body + head * 0.95, head, head, head * 1.08, F.tag_buff, n=12)
+        if rnd.random() < 0.7:
+            studio.ball(0, -0.001, body + head * 1.3, head * 1.02, head * 1.02, head * 0.7, rnd.choice((ebony, studio.wood, F.cart_grey)), n=12)
 
 
 # ---- Collections storage -------------------------------------------------------------
@@ -322,10 +398,15 @@ def storage():
     # The curator's cart with both sealed folders and the rotation card.
     with item("cart"), group((CART[0], CART[1], 0)):
         museum.archive_cart()
-        with item("rotation-card"), group((0.62, 0, 0.98), rot=(0, 0, pi / 2)):
-            box(0, -0.004, -0.06, 0.13, 0.003, 0.1, F.label_card, 0.001)
-            text("ROTATION", 0, -0.0062, -0.03, 0.016, ebony, "Sans-Bold")
-            box(0, -0.004, 0.0, 0.06, 0.008, 0.02, F.alu, 0.002)
+        # Hung on the push handle by a spring clip, facing out from the end.
+        with item("rotation-card"), group((0.665, 0, 0.96), rot=(0, 0, pi / 2)):
+            box(0, 0, 0.0185, 0.03, 0.042, 0.003, F.alu, 0.001)
+            box(0, -0.0195, -0.008, 0.03, 0.003, 0.05, F.alu, 0.001)
+            box(0, 0.0195, 0.004, 0.03, 0.003, 0.026, F.alu, 0.001)
+            box(0, -0.0225, -0.078, 0.13, 0.003, 0.1, F.label_card, 0.001)
+            text("ROTATION", 0, -0.0245, -0.05, 0.016, ebony, "Sans-Bold")
+            for k in range(3):
+                box(0, -0.0242, -0.075 - k * 0.014, 0.09, 0.0004, 0.002, ebony, 0)
     for name, x, board, label in (
         ("folder-white", -0.26, F.archival_board, "REPUBLICAN COPY · 1857"),
         ("folder-blue", 0.26, F.blue_board, "DEMOCRATIC COPY · 1857"),

@@ -107,7 +107,7 @@ const places = {
   "the front of the constitution case": [-8.3, 4],
   "the back of the case (its loading drawer)": [-11.2, 4],
   "the map table": [-7.6, 3.0],
-  "the plate rack": [-9.35, 2.4],
+  "the plate rack": [-9.75, 2.4],
   "the convention model": [-7.6, 5.5],
   "the hall's middle": [2, 12],
   "the rotunda bench and its tray": [0, 33.0],

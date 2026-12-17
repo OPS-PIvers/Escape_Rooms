@@ -5,13 +5,23 @@ No picture in this room is drawn with code (CLAUDE.md). Until each one arrives, 
 - **Archival, public domain.** Real records stay real: nothing historical is generated. Each source is recorded here when it is chosen.
 - **Prompts for Paul.** Paintings and views that make no claim to be a historical record. Paste the prompt into an image model, then put the file at the path given.
 
-All files go in `art/second_copy/pictures/`. The set bakes them in, so re-run the export after adding one.
+All files go in `art/second_copy/pictures/`. `art/second_copy/atlas.py` pastes each one, only resized, into its slot in the room's picture atlas (`assets/second_copy/materials.webp`) and the frame shows it once the set is exported again:
+
+    /opt/escape-tools/bin/python art/second_copy/atlas.py
+    /opt/escape-tools/bin/python art/kit/export.py --room art/second_copy --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/second_copy/room.bin
+
+A picture without a slot in `atlas.SLOTS` needs one added first.
+
+## Arrived
+
+| Where | File | Notes |
+|---|---|---|
+| Hall, west wall, near the fire doors | `hall_prairie.jpg` | From prompt 1, 2048 × 1434, supplied by Paul. |
 
 ## Still waiting (vertical slice)
 
 | Where | Size in the room | Kind | File |
 |---|---|---|---|
-| Hall, west wall, near the fire doors | 1.5 × 1.05 m | Prompt 1 | `hall_prairie.jpg` |
 | Hall, west wall, near the rotunda | 1.5 × 1.05 m | Prompt 2 | `hall_pines.jpg` |
 | Hall, east wall, near the fire doors | 1.5 × 1.05 m | Prompt 3 | `hall_north_shore.jpg` |
 | Hall, east wall, near the rotunda | 1.5 × 1.05 m | Prompt 4 | `hall_river_bluffs.jpg` |

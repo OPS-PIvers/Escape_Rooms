@@ -98,6 +98,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const [model] = await Promise.all([
     loadSet(scene, software, anisotropy, {
       set: "assets/second_copy/room.bin",
+      // The room's pictures and the walnut swatch (art/second_copy/atlas.py).
+      textures: { materials: "assets/second_copy/materials.webp" },
       probe: "assets/second_copy/env",
       lighting,
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.

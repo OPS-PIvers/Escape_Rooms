@@ -93,19 +93,38 @@ def cornice(w, z, m=None, accent=None):
         box(0, -d / 2, z + dz, w, d, h, mm, 0.005)
 
 
-def pilaster(h, w=0.42, m=None, cap=None):
-    """A flat pilaster on a +Y wall face: plinth, fluted shaft, capital."""
+def pilaster(h, w=0.42, m=None, cap=None, dado=None):
+    """A flat pilaster on a +Y wall face: plinth, fluted shaft, capital.
+    With `dado` (a height) it stands on a pedestal that tall instead, for
+    a wall with wainscot: the wainscot stops against the pedestal's die,
+    pedestal_half(w) either side of the centre."""
     m = m or F.limestone
     cap = cap or F.limestone_dark
-    box(0, -0.07, 0.25, w + 0.1, 0.14, 0.5, cap, 0.008)
-    box(0, -0.085, 0.52, w + 0.06, 0.17, 0.04, cap, 0.006)
+    if dado:
+        # Pedestal: plinth, die and cap, deeper than the wainscot.
+        box(0, -0.075, 0.12, w + 0.12, 0.15, 0.24, cap, 0.008)
+        box(0, -0.065, dado / 2, w + 0.08, 0.13, dado, cap, 0.006)
+        trim(0, -0.133, (0.24 + dado - 0.06) / 2, w - 0.04, dado - 0.42, 0.025, 0.008, m)
+        box(0, -0.08, dado - 0.03, w + 0.12, 0.16, 0.06, cap, 0.008)
+        box(0, -0.06, dado + 0.025, w + 0.04, 0.12, 0.05, cap, 0.006)
+        foot = dado + 0.15
+    else:
+        box(0, -0.07, 0.25, w + 0.1, 0.14, 0.5, cap, 0.008)
+        box(0, -0.085, 0.52, w + 0.06, 0.17, 0.04, cap, 0.006)
+        foot = 0.625
     box(0, -0.05, h / 2, w, 0.1, h, m, 0.006)
     flutes = 5
+    top = h - 0.425
     for i in range(flutes):
         x = -w / 2 + w * (i + 0.5) / flutes
-        box(x, -0.103, h / 2 + 0.1, 0.022, 0.01, h - 1.05, cap, 0.004)
+        box(x, -0.103, (foot + top) / 2, 0.022, 0.01, top - foot, cap, 0.004)
     for dz, ww, d, hh in [(-0.3, w + 0.03, 0.12, 0.05), (-0.22, w + 0.08, 0.15, 0.1), (-0.1, w + 0.14, 0.19, 0.06), (-0.04, w + 0.18, 0.22, 0.08)]:
         box(0, -d / 2, h + dz, ww, d, hh, cap, 0.006)
+
+
+def pedestal_half(w):
+    """Half the width of pilaster(dado=...)'s die: where wainscot stops."""
+    return (w + 0.08) / 2
 
 
 # ---- Cases ----------------------------------------------------------------
@@ -172,11 +191,21 @@ def document_case(drawer="case-drawer", w=1.32, d=0.86, h=0.82, tilt=0.26, glow=
         for sx in (-1, 1):
             box(sx * (w / 2 - 0.035), 0, 0.02, 0.03, d * 0.9 - 0.01, 0.05, bronze, 0.004)
         box(0, 0, 0.04, w - 0.1, d * 0.9 - 0.06, 0.008, glazing(), 0)
-    # Raised back and cheeks of the slant, in oak.
+        # Cheeks that follow the slope, standing 2 cm proud of the frame,
+        # deep enough below to meet the cabinet at the back.
+        drop = (rise + 0.04) * cos(tilt) + 0.03
+        for sx in (-1, 1):
+            box(sx * (w / 2 - 0.02), -0.012, (0.065 - drop) / 2, 0.04, d * 0.9, 0.065 + drop, oak, 0.004)
+            box(sx * (w / 2 - 0.02), -0.012, 0.0675, 0.05, d * 0.9 + 0.01, 0.012, ebony, 0.003)
+    # The raised back, panelled on its outer face, with an ebony cap, and
+    # a corner post where each cheek meets it.
+    top = h + rise + 0.08
     for sx in (-1, 1):
-        box(sx * (w / 2 - 0.02), d * 0.05, h + 0.02 + rise / 2, 0.04, d * 0.9, rise + 0.04, oak, 0.004)
-    box(0, d / 2 - 0.02, h + 0.02 + rise / 2 + 0.01, w, 0.04, rise + 0.06, oak, 0.004)
-    box(0, d / 2 - 0.02, h + rise + 0.06, w + 0.02, 0.06, 0.025, ebony, 0.004)
+        box(sx * (w / 2 - 0.02), d / 2 - 0.06, (h + top) / 2, 0.04, 0.08, top - h, oak, 0.004)
+    box(0, d / 2 - 0.02, (h + top) / 2, w, 0.04, top - h, oak, 0.004)
+    trim(0, d / 2 + 0.004, (h + top) / 2, w - 0.12, top - h - 0.07, 0.022, 0.012, ebony)
+    box(0, d / 2 + 0.002, (h + top) / 2, w - 0.2, 0.008, top - h - 0.15, oak, 0.006)
+    box(0, d / 2 - 0.02, top, w + 0.02, 0.06, 0.025, ebony, 0.004)
     # The loading drawer in the back face, with brass pulls and a lock.
     with item(drawer):
         box(0, d / 2 + 0.012, h - 0.12, w - 0.24, 0.024, 0.13, oak, 0.004)
@@ -271,14 +300,19 @@ def exhibit_panel(w, h, title, lines=(), field=None, frame=None, title_size=0.07
         text(line, 0, -0.0404, z + h / 2 - 0.25 - i * body_size * 1.6, body_size, ebony, "Serif-Regular")
 
 
-def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None):
+def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None, image=None):
     """A gilt-and-ebony frame with a cream mat on a +Y wall face, the
-    picture area a flat placeholder (field) until its image arrives."""
+    picture area a flat placeholder (field) until its image arrives.
+    `image` is (print material, uv) for the picture, as art.get gives."""
     field = field or F.placeholder_print
     mat_m = mat_m or linen
     frame = frame or ebony
     box(0, -0.015, z, w + 0.16, 0.03, h + 0.16, mat_m, 0.002)
-    box(0, -0.032, z, w, 0.004, h, field, 0)
+    if image:
+        box(0, -0.032, z, w, 0.004, h, mat_m, 0)
+        studio.plane((0, -0.0345, z), w, h, image[0], image[1])
+    else:
+        box(0, -0.032, z, w, 0.004, h, field, 0)
     for dy, grow, b, m in [(-0.04, 0.24, 0.05, frame), (-0.052, 0.2, 0.015, studio.gold), (-0.06, 0.18, 0.01, frame)]:
         trim(0, dy, z, w + grow, h + grow, b, 0.03, m)
 
@@ -409,11 +443,16 @@ def archive_cart(w=1.05, d=0.6, h=1.0, shelves=(0.2, 0.55, 0.9)):
     for sx in (-1, 1):
         for sy in (-1, 1):
             box(sx * (w / 2 - 0.015), sy * (d / 2 - 0.015), (h + 0.08) / 2, 0.03, 0.03, h - 0.08, m, 0.004)
-            # Casters.
-            with group((sx * (w / 2 - 0.05), sy * (d / 2 - 0.05), 0)):
-                box(0, 0, 0.1, 0.05, 0.04, 0.012, F.chrome, 0.002)
-                box(0, 0.0, 0.075, 0.012, 0.03, 0.04, F.chrome, 0.002)
-                cyl(0, 0, 0.04, 0.04, 0.03, F.rubber, rot=(0, pi / 2, 0), n=20)
+            # A swivel caster under each post: top plate, swivel, fork
+            # and a rubber wheel on an axle.
+            with group((sx * (w / 2 - 0.02), sy * (d / 2 - 0.02), 0)):
+                box(0, 0, 0.074, 0.05, 0.05, 0.012, F.chrome, 0.002)
+                cyl(0, 0, 0.062, 0.014, 0.012, F.chrome, n=16)
+                box(0, 0, 0.054, 0.04, 0.036, 0.006, F.chrome, 0.001)
+                for fx in (-1, 1):
+                    box(fx * 0.019, 0.004, 0.041, 0.004, 0.034, 0.03, F.chrome, 0.001)
+                cyl(0, 0.008, 0.032, 0.006, 0.042, F.chrome, rot=(0, pi / 2, 0), n=10)
+                cyl(0, 0.008, 0.032, 0.032, 0.026, F.rubber, rot=(0, pi / 2, 0), n=24)
     for z in shelves:
         box(0, 0, z, w, d, 0.02, m, 0.004)
         for sy in (-1, 1):
@@ -543,9 +582,10 @@ def archive_shelving(w=1.2, d=0.6, h=2.6, levels=6, seed=1, both=False, start=1)
                 for k in range(rnd.randint(5, 8)):
                     r = rnd.uniform(0.035, 0.05)
                     x = -w / 2 + 0.1 + k * (w - 0.2) / 7
-                    with group((x, yc, z + 0.0015 + r), rot=(pi / 2, 0, rnd.uniform(-0.05, 0.05))):
-                        cyl(0, 0, 0, r, depth - 0.02, F.copy_paper if k % 3 else F.carton_buff, n=16)
-                        cyl(0, 0, 0, r * 0.3, depth - 0.018, F.slot_dark, n=10)
+                    # Round ends: the player sees these end-on, close by.
+                    with group((x, yc, z + 0.0015 + r), rot=(pi / 2, 0, rnd.uniform(-0.05, 0.05))), studio.up_close():
+                        cyl(0, 0, 0, r, depth - 0.02, F.copy_paper if k % 3 else F.carton_buff, n=40)
+                        cyl(0, 0, 0, r * 0.3, depth - 0.018, F.slot_dark, n=20)
 
 
 def dehumidifier():

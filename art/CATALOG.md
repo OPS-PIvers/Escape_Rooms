@@ -113,7 +113,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Steel staff door leaf, push bar | `museum.py::steel_leaf` (+ `push_bar`) | 0.96 × 0.19 × 2.10 | leaf frame, for `doors.hang(build=…)` | — | — |
 | Installation hoarding: slate board, oak base and cap, padlocked access door, vinyl banner, notice | `museum.py::partition` | 2.10 × 0.12 × 3.20 | wall (in a doorway) | — | `lines`, `banner` |
 | Timeline bay, date plate, hook; object tag | `museum.py::timeline_bay`, `object_tag` | 1.11 × 0.08 × 1.56 | wall, foot `z` | — | `date` (long dates wrap) |
-| Pilaster, wainscot, base moulding, cornice, trim | `museum.py::pilaster`, `wainscot`, `base_moulding`, `cornice`, `trim`, `moulding` | parameters | wall | — | — |
+| Pilaster (optional dado-height pedestal: stop wainscot at `pedestal_half(w)`), wainscot, base moulding, cornice, trim | `museum.py::pilaster`, `wainscot`, `base_moulding`, `cornice`, `trim`, `moulding` | parameters | wall | — | — |
 | Desk phone (moved from the media center) | `electronics.py::desk_phone` | 0.25 × 0.35 × 0.10 | origin | — | — |
 | Wall phone shelf, steel brackets | `museum.py::wall_phone_shelf` (`m=` for an oak shelf) | 0.34 × 0.26 × 0.21 | wall | — | — |
 | Fire extinguisher on bracket, sign above | `museum.py::fire_extinguisher` | 0.24 × 0.20 × 1.60 | wall | — | — |

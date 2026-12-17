@@ -54,10 +54,12 @@ class SecondCopy(Rules):
     # Daylight from the clerestory and the oculus off limestone and pale
     # plaster: a neutral fill, a touch warm from the oak.
     fill = (1.0, 0.97, 0.93, 1.0)
-    occlusion = (0.9, 0.85, 0.6)
+    # A shorter reach than the media center's keeps soft halos off the
+    # big pale floors; a stronger contact term seats things on them.
+    occlusion = (0.6, 0.85, 0.85)
 
     def casts_shadow(self, name):
-        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto")
+        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", "case-note")
 
     def probes(self, name, points):
         # Light each drawer where it slides out to, not shut in its table.
@@ -78,7 +80,7 @@ class SecondCopy(Rules):
         if name == "building":
             return 18
         if name == "floor":
-            return 30
+            return 40
         if name in ("dome", "dome-ribs"):
             return 40
         if name in studio.fine or name.startswith(studio.fine_prefixes):

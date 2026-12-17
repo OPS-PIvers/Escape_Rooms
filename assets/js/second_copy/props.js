@@ -59,9 +59,13 @@ export function hookOf(i) {
 }
 
 // ---- Glass ------------------------------------------------------------------
-function glassMaterial(uniforms) {
+// One reflection probe serves the whole building, taken in the bright
+// rotunda. `gain` scales what a pane shows of it, `tint` colours it toward
+// the pane's own room: low and warm red in Gallery III, so cream walls and
+// dark doorways from elsewhere don't print on its glass.
+function glassMaterial(uniforms, gain = 1, tint = [1, 1, 1]) {
   return new T.ShaderMaterial({
-    uniforms: { reflection: uniforms.roomReflection },
+    uniforms: { reflection: uniforms.roomReflection, gain: { value: gain }, tint: { value: new T.Vector3(...tint) } },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
@@ -76,6 +80,8 @@ function glassMaterial(uniforms) {
       }`,
     fragmentShader: `
       uniform samplerCube reflection;
+      uniform float gain;
+      uniform vec3 tint;
       varying vec3 world;
       varying vec3 axis;
       void main(){
@@ -85,9 +91,13 @@ function glassMaterial(uniforms) {
         vec3 r=reflect(-v,n);
         float grazing=1.-clamp(dot(n,v),0.,1.);
         float fresnel=.04+.9*pow(grazing,4.);
-        vec3 c=textureCube(reflection,vec3(-r.x,r.y,r.z)).rgb*1.4;
+        // Five taps: a soft reflection, as worn old glass gives.
+        vec3 q=vec3(-r.x,r.y,r.z),a=normalize(cross(q,vec3(0.,1.,.01))),b=cross(q,a);
+        vec3 c=(textureCube(reflection,q).rgb*2.
+          +textureCube(reflection,normalize(q+a*.12)).rgb+textureCube(reflection,normalize(q-a*.12)).rgb
+          +textureCube(reflection,normalize(q+b*.12)).rgb+textureCube(reflection,normalize(q-b*.12)).rgb)/6.*1.4*gain*tint;
         // The oculus and the clerestory: a soft white sheen from above.
-        float sky=pow(max(0.,r.y),6.)*.35;
+        float sky=pow(max(0.,r.y),6.)*.35*gain;
         gl_FragColor=vec4(c+sky,clamp(.05+fresnel*.8+sky*.4,0.,.9));
       }`,
   });
@@ -156,11 +166,12 @@ export function props(scene, parts, uniforms) {
   const root = new T.Group();
   scene.add(root);
   const glass = glassMaterial(uniforms);
+  const galleryGlass = glassMaterial(uniforms, 0.35, [1, 0.62, 0.55]);
   // The document case's tilted deck.
   const { w, d, h, tilt } = CASE_SIZE;
   const rise = d * 0.9 * Math.sin(tilt);
   const deck = frame(root, CASE[0], CASE[1], h + 0.02 + rise / 2, Math.PI / 2, tilt);
-  const lid = pane(deck, w - 0.1, d * 0.9 - 0.06, glass, "case");
+  const lid = pane(deck, w - 0.1, d * 0.9 - 0.06, galleryGlass, "case");
   lid.rotation.x = -Math.PI / 2;
   lid.position.y = 0.044;
   deck.add(lid);
@@ -176,7 +187,7 @@ export function props(scene, parts, uniforms) {
   page.position.y = -0.013;
   page.visible = false;
   deck.add(page);
-  vitrineGlass(root, MODEL[0], MODEL[1], 0, 1.6, 0.8, 0.9, 0.38, glass, "convention-model");
+  vitrineGlass(root, MODEL[0], MODEL[1], 0, 1.6, 0.8, 0.9, 0.38, galleryGlass, "convention-model");
   vitrineGlass(root, 0, 12.0, Math.PI / 2, 1.8, 0.85, 0.9, 0.38, glass, "hall-case");
 
   // The tags: one mesh each, moved between the tray, the drawer, the
