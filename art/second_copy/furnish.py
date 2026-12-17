@@ -620,7 +620,7 @@ def _tools():
         museum.gunwale_sample(1.0)
     # A sewn bark sample on the felt above the top shelf.
     with group((0, -0.031, high + 0.1)):
-        museum.bark_panel(0.8, 0.34)
+        museum.bark_panel(0.8, 0.34, picture=(atlas.HERE / "pictures" / atlas.BARK).exists())
     with group((-0.34, -0.21, low), rot=(0, 0, 0.2)):
         museum.crooked_knife()
     with group((-0.08, -0.22, low + 0.008), rot=(0, 0, -0.3)):

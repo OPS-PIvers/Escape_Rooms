@@ -165,6 +165,8 @@ SPECS = {
     "honey": (timber, ("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16), {}),
     "maple": (timber, ("School maple", (3.1, 5.0, 5.4), 0.38, 0.18), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),
+    # A canoe's split cedar sheathing: pale and warm, unvarnished.
+    "cedar_sheathing": (timber, ("Cedar sheathing", (6.4, 8.4, 8.6), 0.85, 0.0), {}),
 }
 
 _made = {}
