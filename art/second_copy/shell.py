@@ -537,7 +537,8 @@ def rotunda():
         big_lathe(cx, cy, 0, shell, F.museum_plaster, n=128)
     # Coffer ribs: 16 meridians and 4 rings of square-cut stone, a piece
     # of their own that throws no shadow on the shell, so each coffer
-    # reads clean. Each meridian lands on a corbel on the drum band.
+    # reads clean. They sit 1 cm off the shell, and each meridian runs down
+    # onto the stone ring and stands on a plinth there.
     def shell_at(a):
         r = OCULUS + (APOTHEM - 0.05 - OCULUS) * cos(a * 0.99)
         z = ROT_WALL + 0.35 + (DOME_TOP - ROT_WALL - 0.35) * sin(a)
@@ -552,7 +553,7 @@ def rotunda():
                 a = i / steps * pi / 2
                 r, z = shell_at(a)
                 nr, nz = dome_normal(a)
-                prof.append((max(r - 0.08 * nr, OCULUS + 0.11), max(z - 0.08 * nz, band_top + 0.16)))
+                prof.append((max(r - 0.06 * nr, OCULUS + 0.11), max(z - 0.06 * nz, band_top + 0.012)))
             for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
                 dr, dz = r1 - r0, z1 - z0
                 ln = hypot(dr, dz)
@@ -561,20 +562,17 @@ def rotunda():
                 rm, zm = (r0 + r1) / 2, (z0 + z1) / 2
                 with group((cx + rm * cos(yaw), cy + rm * sin(yaw), zm), rot=(atan2(-dr, dz), 0, yaw - pi / 2)):
                     box(0, 0, 0, 0.13, 0.1, ln + 0.02, F.limestone, 0)
-            # The corbel under the meridian's foot.
+            # The plinth the meridian's foot stands on, on the stone ring.
             r0 = prof[0][0]
-            with group((cx + (r0 - 0.02) * cos(yaw), cy + (r0 - 0.02) * sin(yaw), band_top), rot=(0, 0, yaw - pi / 2)):
-                # Stepped out from a narrow foot to the rib's width.
-                box(0, 0.015, 0.05, 0.12, 0.1, 0.1, F.limestone, 0.006)
-                box(0, 0.005, 0.125, 0.16, 0.12, 0.05, F.limestone, 0.006)
-                box(0, -0.005, 0.175, 0.2, 0.14, 0.05, F.limestone, 0.006)
-                box(0, -0.01, 0.21, 0.23, 0.15, 0.02, F.limestone, 0.004)
+            with group((cx + (r0 - 0.012) * cos(yaw), cy + (r0 - 0.012) * sin(yaw), band_top), rot=(0, 0, yaw - pi / 2)):
+                box(0, 0, 0.045, 0.19, 0.12, 0.086, F.limestone, 0.006)
+                box(0, 0, 0.096, 0.16, 0.105, 0.016, F.limestone, 0.004)
         for t in (0.22, 0.45, 0.66, 0.84):
             a = t * pi / 2
             r, z = shell_at(a)
             nr, nz = dome_normal(a)
             tr, tz = -nz, nr
-            corners = [(r - d * nr + u * tr, z - d * nz + u * tz) for d, u in ((0.03, -0.065), (0.13, -0.065), (0.13, 0.065), (0.03, 0.065))]
+            corners = [(r - d * nr + u * tr, z - d * nz + u * tz) for d, u in ((0.01, -0.065), (0.11, -0.065), (0.11, 0.065), (0.01, 0.065))]
             area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1]))
             if area < 0:
                 corners = corners[::-1]

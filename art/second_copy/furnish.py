@@ -26,9 +26,20 @@ from studio import box, bronze, ebony, group, item, oak, text
 
 # Hook height on the timeline bays: the game hangs the tags here.
 BAY_Z, BAY_H, BAY_W, BAY_OFF = 1.2, 1.5, 1.05, 0.68
-FIXED = {"1849": ("MINNESOTA TERRITORY", "IS CREATED"), "1948": ("HUMPHREY CALLS FOR", "CIVIL RIGHTS")}
-# A credit line where the picture is not from the bay's own year.
-CREDIT = {"1948": "Photographed in 1959"}
+# The two bays that come filled: a picture and a museum label (title,
+# caption, picture credit).
+FIXED = {
+    "1849": (
+        "Minnesota Territory is created",
+        ("Congress creates Minnesota Territory on", "March 3, 1849. Alexander Ramsey is its", "first governor."),
+        ("Capt. John Pope\u2019s map of the territory, 1849.", "Library of Congress"),
+    ),
+    "1948": (
+        "Humphrey calls for civil rights",
+        ("At the Democratic National Convention,", "Minneapolis mayor Hubert H. Humphrey asks his", "party to \u201cwalk forthrightly into the bright", "sunshine of human rights.\u201d"),
+        ("Senator Humphrey in Washington, D.C., 1959.", "Library of Congress"),
+    ),
+}
 
 
 def picture(file):
@@ -140,11 +151,14 @@ def rotunda():
             museum.timeline_bay(date, BAY_W, BAY_H, BAY_Z, hook=not fixed)
             if fixed:
                 museum.picture_frame(0.46, 0.34, BAY_Z + 0.88, image=picture(f"bay_{date}.jpg"))
-                box(0, -0.03, BAY_Z + 0.42, 0.56, 0.01, 0.16, F.label_card, 0.002)
-                for j, line in enumerate(fixed):
-                    text(line, 0, -0.036, BAY_Z + 0.45 - j * 0.05, 0.03, ebony, "Serif-Bold")
-                if date in CREDIT:
-                    text(CREDIT[date], 0, -0.036, BAY_Z + 0.357, 0.026, ebony, "Serif-Regular")
+                title, caption, credit = fixed
+                box(0, -0.03, BAY_Z + 0.41, 0.44, 0.012, 0.24, F.label_card, 0.002)
+                left = -0.18
+                text(title, left, -0.0365, BAY_Z + 0.49, 0.03, ebony, "Serif-Bold", align="LEFT")
+                for j, line in enumerate(caption):
+                    text(line, left, -0.0365, BAY_Z + 0.452 - j * 0.024, 0.019, ebony, "Serif-Regular", align="LEFT")
+                for j, line in enumerate(credit):
+                    text(line, left, -0.0365, BAY_Z + 0.335 - j * 0.02, 0.015, ebony, "Serif-Italic", align="LEFT")
     # The timeline's title over the storage door.
     with on_face(6), item("timeline-title"):
         box(0, -0.012, 3.35, 2.4, 0.024, 0.3, studio.bronze, 0.004)
@@ -203,9 +217,8 @@ def gallery3():
                     box(x, y - sy * 0.016, -0.0138, 0.007, 0.04, 0.0024, bronze, 0.0005)
         with item("case-note"), group((0, 0, h + 0.02 + rise / 2), rot=(tilt, 0, 0)), group((0.32, -0.12, 0.0445)):
             box(0, 0, 0.001, 0.15, 0.11, 0.002, F.lined_blue, 0)
+            # The writing on it is live (assets/js/second_copy/props.js).
             box(0, 0, 0.0022, 0.146, 0.106, 0.0004, F.copy_paper, 0)
-            for j in range(6):
-                box(-0.01 + (j % 2) * 0.008, 0.035 - j * 0.014, 0.0026, 0.1 - (j % 3) * 0.02, 0.003, 0.0002, ebony, 0)
             for sx in (-1, 1):
                 box(sx * 0.07, 0.05, 0.0028, 0.04, 0.018, 0.0004, F.label_card, 0)
     with item("stanchions"):

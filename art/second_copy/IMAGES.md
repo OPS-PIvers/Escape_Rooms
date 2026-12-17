@@ -33,7 +33,7 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 
 | Where | Size in the room | Status | File |
 |---|---|---|---|
-| Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission, or keep blank paper in the two tints with only the heading set in type. | `constitution_blue.jpg`, `constitution_white.jpg` |
+| Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 and 2) written in a copperplate script font (Petit Formal Script, SIL Open Font License, `assets/second_copy/fonts/`) on flat paper of the two tints; prompts 5 and 6 below give it real paper. | `constitution_blue.jpg`, `constitution_white.jpg` |
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 
@@ -84,3 +84,32 @@ Camera and framing: from a high bluff looking down the river as it bends away; h
 Size: 2048 × 1434 pixels (10:7), landscape. Does not tile.
 Avoid: no text or signature, no people, no boats, no towns, bridges or railways, no frame or border, no logos or watermarks.
 ```
+
+## Prompt 5: blank blue-tinted paper (constitution case)
+
+Goes at `art/second_copy/pictures/constitution_paper_blue.jpg`. The 1857 text is written over it in type, so the paper must be blank.
+
+```
+Subject and use: a flat, straight-on scan of two facing pages of blank 1850s blue-tinted writing paper, the left and right leaves of an open handwritten document, lying under glass in a museum case; seen from about 1 metre.
+Style: photoreal archival scan, evenly lit, no perspective.
+Palette: pale blue-grey paper (#c9d6e2), slightly warmer and darker at the edges (#b9c3c9), faint brown age spots (#a8916f).
+Lighting: flat and even, as on a scanner bed; no shadows except a soft fold down the exact vertical centre where the two leaves meet.
+Camera and framing: exactly straight down, both leaves filling the whole image edge to edge, the fold on the vertical centre line; no table, felt or background showing.
+Size: 2048 × 1536 pixels (4:3), landscape. Does not tile.
+Avoid: no writing, ink, ruled lines, letters, numbers, seals or signatures of any kind; no stains bigger than a fingertip; no tears or holes; no frame or border; no logos or watermarks.
+```
+
+## Prompt 6: blank white paper (constitution case)
+
+Goes at `art/second_copy/pictures/constitution_paper_white.jpg`.
+
+```
+Subject and use: a flat, straight-on scan of two facing pages of blank 1850s white rag writing paper, gone slightly ivory with age, the left and right leaves of an open handwritten document, lying under glass in a museum case; seen from about 1 metre.
+Style: photoreal archival scan, evenly lit, no perspective.
+Palette: warm ivory paper (#ece5d4), slightly darker toward the edges (#d9cdb2), faint brown age spots (#a8916f).
+Lighting: flat and even, as on a scanner bed; no shadows except a soft fold down the exact vertical centre where the two leaves meet.
+Camera and framing: exactly straight down, both leaves filling the whole image edge to edge, the fold on the vertical centre line; no table, felt or background showing.
+Size: 2048 × 1536 pixels (4:3), landscape. Does not tile.
+Avoid: no writing, ink, ruled lines, letters, numbers, seals or signatures of any kind; no stains bigger than a fingertip; no tears or holes; no frame or border; no logos or watermarks.
+```
+

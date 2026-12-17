@@ -7,75 +7,110 @@
 // turned into Three's (x, z, -y) by `at`, so they can be checked against
 // art/second_copy/furnish.py and art/kit/props/museum.py.
 import * as T from "../../vendor/three.module.min.js";
-import { canvasMap } from "../kit/craft.js";
+import { canvasMap, seeded } from "../kit/craft.js";
 import { BAYS, TAGS, PLATES } from "./case.js";
 
 const at = (x, y, z) => new T.Vector3(x, z, -y);
 
-// The constitution's opening, set in type on a flat sheet of its paper.
+// The constitution's opening (the 1857 text), set in a copperplate script
+// in iron-gall ink on a sheet of its paper, as an open spread. Type, not a
+// facsimile: a scan of the handwritten copy needs the historical society's
+// permission (art/second_copy/IMAGES.md).
+const HAND = "ConstitutionHand";
+const NOTE_HAND = "NoteHand";
+// The note taped to the case glass, as story.js gives it, in blue pen.
+const NOTE = ["Rotation day!", "Republican copy (white) back", "to storage. Democratic copy (blue)", "goes in for the anniversary.", "Cart is by the hall doors.", "Load through the drawer at the back.", "\u2014 R.H."];
+function caseNote(ctx, w, h) {
+  const random = seeded(7);
+  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 38, 92, 0.92)";
+  ctx.lineWidth = 0.6;
+  ctx.textBaseline = "alphabetic";
+  NOTE.forEach((line, i) => {
+    ctx.save();
+    ctx.translate(i === NOTE.length - 1 ? w - 150 : 26 + random() * 4, 52 + i * 39 + (random() - 0.5) * 3);
+    ctx.rotate(-0.012 + (random() - 0.5) * 0.012);
+    ctx.font = `${i ? 25 : 30}px "${NOTE_HAND}", cursive`;
+    ctx.strokeText(line, 0, 0);
+    ctx.fillText(line, 0, 0);
+    ctx.restore();
+  });
+}
 const CONSTITUTION = [
-  ["head", "CONSTITUTION"],
-  ["sub", "of the State of Minnesota"],
-  ["rule"],
-  ["label", "Preamble"],
-  ["body", "We, the people of the State of Minnesota, grateful to God for our civil and religious liberty, and desiring to perpetuate its blessings and secure the same to ourselves and our posterity, do ordain and establish this Constitution."],
-  ["label", "Article I. Bill of Rights"],
-  ["body", "Section 1. Government is instituted for the security, benefit and protection of the people, in whom all political power is inherent, together with the right to alter, modify or reform such government, whenever the public good may require it."],
+  [
+    ["title", "Constitution"],
+    ["sub", "of the State of Minnesota."],
+    ["label", "Preamble."],
+    ["body", "We, the people of the State of Minnesota, grateful to God for our civil and religious liberty, and desiring to perpetuate its blessings and secure the same to ourselves and our posterity, do ordain and establish this Constitution."],
+  ],
+  [
+    ["label", "Article 1."],
+    ["sub", "Bill of Rights."],
+    ["body", "Sec. 1. Government is instituted for the security, benefit and protection of the people, in whom all political power is inherent, together with the right to alter, modify or reform such government, whenever the public good may require it."],
+    ["body", "Sec. 2. No member of this State shall be disfranchised, or deprived of any of the rights or privileges secured to any citizen thereof, unless by the law of the land, or the judgment of his peers. There shall be neither slavery nor involuntary servitude in the State otherwise than in the punishment of crime whereof the party shall have been duly convicted."],
+  ],
 ];
 function constitutionPage(ctx, cw, ch, paper) {
-  const serif = '"Times New Roman", "Liberation Serif", "DejaVu Serif", serif';
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, cw, ch);
-  // The sheet lies across the case, so lay the type out along its long side
+  // The sheet lies across the case, so lay the hand out along its long side
   // (canvas down is the visitor's right).
   ctx.transform(0, 1, -1, 0, cw, 0);
   const w = ch, h = cw;
-  ctx.fillStyle = "#2b2a33";
-  ctx.strokeStyle = "rgba(43, 42, 51, 0.35)";
-  ctx.lineWidth = 1;
+  const random = seeded(1857);
+  // The fold between the two leaves, a hairline.
+  ctx.strokeStyle = "rgba(60, 50, 40, 0.28)";
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.moveTo(w / 2, 24);
-  ctx.lineTo(w / 2, h - 24);
+  ctx.moveTo(w / 2, 6);
+  ctx.lineTo(w / 2, h - 6);
   ctx.stroke();
-  const columns = [CONSTITUTION.slice(0, 5), CONSTITUTION.slice(5)];
-  columns.forEach((items, c) => {
+  const font = (px) => `${px}px "${HAND}", cursive`;
+  CONSTITUTION.forEach((items, c) => {
     // The right page keeps clear of the staff note taped over its edge.
-    const left = c * (w / 2) + 30, width = w / 2 - (c ? 100 : 60), mid = left + width / 2;
-    let y = c ? 60 : 56;
+    const left = c * (w / 2) + 34, width = w / 2 - (c ? 100 : 62), mid = left + width / 2;
+    let y = 66;
+    // Iron-gall ink, dark brown, a little heavier or lighter line to line.
+    const ink = () => `rgba(${24 + 10 * random()}, ${15 + 6 * random()}, ${9 + 4 * random()}, ${0.94 + 0.06 * random()})`;
+    // One written line: a hair off level, as a pen leaves it.
+    const write = (text, x, size, align) => {
+      if (y > h - 24) return;
+      ctx.save();
+      ctx.translate(x, y + (random() - 0.5) * 1.2);
+      ctx.rotate((random() - 0.5) * 0.008);
+      ctx.font = font(size);
+      ctx.textAlign = align;
+      ctx.fillStyle = ctx.strokeStyle = ink();
+      // A broad nib: thicken the font's hairlines so they survive at a distance.
+      ctx.lineWidth = size * 0.1;
+      ctx.lineJoin = "round";
+      ctx.strokeText(text, 0, 0);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    };
     for (const [kind, text] of items) {
-      ctx.textAlign = "center";
-      if (kind === "head") {
-        ctx.font = `bold 28px ${serif}`;
-        ctx.fillText(text, mid, y);
-        y += 26;
-      } else if (kind === "sub") {
-        ctx.font = `italic 17px ${serif}`;
-        ctx.fillText(text, mid, y);
-        y += 20;
-      } else if (kind === "rule") {
-        ctx.beginPath();
-        ctx.moveTo(mid - 50, y);
-        ctx.lineTo(mid + 50, y);
-        ctx.stroke();
+      if (kind === "title") {
+        write(text, mid, 36, "center");
         y += 32;
+      } else if (kind === "sub") {
+        write(text, mid, 17, "center");
+        y += 28;
       } else if (kind === "label") {
-        ctx.font = `italic 16px ${serif}`;
-        ctx.fillText(text, mid, y);
-        y += 26;
+        write(text, mid, 19, "center");
+        y += 24;
       } else {
-        ctx.textAlign = "left";
-        ctx.font = `14px ${serif}`;
-        let line = "";
+        ctx.font = font(15);
+        let line = "", indent = 18;
         for (const word of text.split(" ")) {
           const next = line ? `${line} ${word}` : word;
-          if (ctx.measureText(next).width > width && line) {
-            ctx.fillText(line, left, y);
-            y += 20;
+          if (ctx.measureText(next).width > width - indent && line) {
+            write(line, left + indent, 15, "left");
+            y += 23;
             line = word;
+            indent = 0;
           } else line = next;
         }
-        ctx.fillText(line, left, y);
-        y += 34;
+        write(line, left + indent, 15, "left");
+        y += 29;
       }
     }
   });
@@ -247,15 +282,47 @@ export function props(scene, parts, uniforms) {
   // The constitution, once loaded: a sheet of its paper colour with the
   // opening set in type (the 1857 heading, preamble and Article I, Sec. 1),
   // until a facsimile of the handwritten copy is approved for display.
-  const sheet = (paper) =>
-    new T.MeshStandardMaterial({ map: canvasMap(420, 560, (ctx, w, h) => constitutionPage(ctx, w, h, paper), 2), roughness: 0.9 });
-  const papers = { blue: sheet("#c9d6e2"), white: sheet("#ece5d4") };
+  // Stronger than the cart's folders: the case light is low and warm.
+  const tints = { blue: "#a9c2de", white: "#f1e8d2" };
+  const papers = {};
+  for (const [name, paper] of Object.entries(tints))
+    papers[name] = new T.MeshStandardMaterial({ color: paper, roughness: 0.9 });
+  // Write the pages once the hand has loaded (until then, plain paper).
+  const hand = new FontFace(HAND, `url(${new URL("../../second_copy/fonts/PetitFormalScript-Regular.ttf", import.meta.url)})`);
+  hand
+    .load()
+    .then((face) => {
+      document.fonts.add(face);
+      for (const [name, paper] of Object.entries(tints)) {
+        papers[name].map = canvasMap(420, 560, (ctx, w, h) => constitutionPage(ctx, w, h, paper), 3);
+        papers[name].color.set(0xffffff);
+        papers[name].needsUpdate = true;
+      }
+    })
+    .catch(() => {});
   const page = named(new T.Mesh(new T.PlaneGeometry(0.42, 0.56), papers.blue), "case");
   page.rotation.x = -Math.PI / 2;
   page.rotation.z = Math.PI / 2;
   page.position.y = -0.013;
   page.visible = false;
   deck.add(page);
+  // The staff note taped to the glass: its words in pen over the baked
+  // paper (art/second_copy/furnish.py, "case-note").
+  const noteInk = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const note = named(new T.Mesh(new T.PlaneGeometry(0.146, 0.106), noteInk), "case");
+  note.rotation.x = -Math.PI / 2;
+  note.position.set(0.32, 0.0445 + 0.0027, 0.12);
+  deck.add(note);
+  const pen = new FontFace(NOTE_HAND, `url(${new URL("../../archive/fonts/la-belle-aurore.woff2", import.meta.url)})`);
+  pen
+    .load()
+    .then((face) => {
+      document.fonts.add(face);
+      noteInk.map = canvasMap(438, 318, caseNote, 3);
+      noteInk.opacity = 1;
+      noteInk.needsUpdate = true;
+    })
+    .catch(() => {});
   vitrineGlass(root, MODEL[0], MODEL[1], 0, 1.6, 0.8, 0.9, 0.38, galleryGlass, "convention-model");
   vitrineGlass(root, 0, 12.0, Math.PI / 2, 1.8, 0.85, 0.9, 0.38, glass, "hall-case");
 
