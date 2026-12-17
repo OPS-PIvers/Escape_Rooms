@@ -27,6 +27,8 @@ from studio import box, bronze, ebony, group, item, oak, text
 # Hook height on the timeline bays: the game hangs the tags here.
 BAY_Z, BAY_H, BAY_W, BAY_OFF = 1.2, 1.5, 1.05, 0.68
 FIXED = {"1849": ("MINNESOTA TERRITORY", "IS CREATED"), "1948": ("HUMPHREY CALLS FOR", "CIVIL RIGHTS")}
+# A credit line where the picture is not from the bay's own year.
+CREDIT = {"1948": "Photographed in 1959"}
 
 
 def picture(file):
@@ -141,6 +143,8 @@ def rotunda():
                 box(0, -0.03, BAY_Z + 0.42, 0.56, 0.01, 0.16, F.label_card, 0.002)
                 for j, line in enumerate(fixed):
                     text(line, 0, -0.036, BAY_Z + 0.45 - j * 0.05, 0.03, ebony, "Serif-Bold")
+                if date in CREDIT:
+                    text(CREDIT[date], 0, -0.036, BAY_Z + 0.357, 0.026, ebony, "Serif-Regular")
     # The timeline's title over the storage door.
     with on_face(6), item("timeline-title"):
         box(0, -0.012, 3.35, 2.4, 0.024, 0.3, studio.bronze, 0.004)
@@ -234,7 +238,7 @@ def gallery3():
             museum.exhibit_panel(2.0 if wall != "east" else 1.5, 1.3, title, lines, z=2.05, title_size=0.075, body_size=0.046)
             with item("lights"), group((0, 0, 2.95)):
                 museum.picture_light(1.0, 3.0)
-    frames = [("north", 5.5, 1.0, 0.75, "g3_capitol.jpg"), ("south", 6.4, 1.0, 1.25, "g3_ramsey.jpg"), ("west", 3.85, 1.2, 0.9, "g3_treaty.jpg")]
+    frames = [("north", 5.5, 1.0, 0.75, "g3_capitol.jpg"), ("south", 6.4, 1.0, 1.25, "g3_ramsey.jpg"), ("west", 3.85, 1.62, 0.9, "g3_treaty.jpg")]
     for wall, u, w, h, file in frames:
         with run(*_ends(wall)), item(f"frame-g3-{wall}"), group((u, 0, 0)):
             framed(w, h, 2.15, image=file)

@@ -274,6 +274,13 @@
     }
    },
    {
+    "name": "bay-1948",
+    "x": 3.88,
+    "z": -34.23,
+    "yaw": 1.047,
+    "pitch": 0.1
+   },
+   {
     "name": "store-door",
     "x": 0.4,
     "z": -34.6,
@@ -308,6 +315,16 @@
     "pitch": -0.05,
     "state": {
      "storeOpen": true
+    }
+   },
+   {
+    "name": "g3-case-loaded",
+    "x": -7.7,
+    "z": -4.1,
+    "yaw": -1.5708,
+    "pitch": -0.35,
+    "state": {
+     "loaded": "blue"
     }
    }
   ]

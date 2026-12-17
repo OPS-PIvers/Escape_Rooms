@@ -22,22 +22,25 @@ SIZE = 4096
 # shape before it goes in pictures/ (IMAGES.md), so nothing is stretched.
 SLOTS = {
     # Hall paintings, 1.5 x 1.05 m (10:7).
-    "hall_prairie.jpg": (0, 0, 1300, 910),
-    "hall_pines.jpg": (1300, 0, 2600, 910),
-    "hall_north_shore.jpg": (2600, 0, 3900, 910),
-    "hall_river_bluffs.jpg": (0, 910, 1300, 1820),
+    "hall_prairie.jpg": (0, 0, 1200, 840),
+    "hall_pines.jpg": (1200, 0, 2400, 840),
+    "hall_north_shore.jpg": (2400, 0, 3600, 840),
+    "hall_river_bluffs.jpg": (0, 840, 1200, 1680),
     # Rotunda frames, 1.7 x 1.25 m.
-    "rotunda_capitol.jpg": (1300, 910, 2500, 1792),
-    "rotunda_falls.jpg": (2500, 910, 3700, 1792),
-    # Timeline bay pictures, 0.46 x 0.34 m.
-    "bay_1849.jpg": (3700, 910, 4096, 1203),
-    "bay_1948.jpg": (3700, 1203, 4096, 1496),
-    # Gallery III: the map table's bed, 1.86 x 1.11 m, and three frames.
+    "rotunda_capitol.jpg": (1200, 840, 2400, 1722),
+    "rotunda_falls.jpg": (2400, 840, 3600, 1722),
+    # Gallery III's first capitol, 1.0 x 0.75 m, and the timeline bay
+    # pictures, 0.46 x 0.34 m, down the right edge.
+    "g3_capitol.jpg": (3600, 0, 4096, 372),
+    "bay_1849.jpg": (3600, 372, 4096, 739),
+    "bay_1948.jpg": (3600, 739, 4096, 1106),
+    # Gallery III: the map table's bed, 1.86 x 1.11 m, the treaty print,
+    # 1.62 x 0.9 m, and Ramsey, 1.0 x 1.25 m.
     "map_cessions.jpg": (0, 2048, 2048, 3270),
-    "g3_capitol.jpg": (0, 3270, 800, 3870),
-    "g3_ramsey.jpg": (800, 3270, 1420, 4045),
-    "g3_treaty.jpg": (1420, 3270, 2048, 3741),
+    "g3_treaty.jpg": (0, 3270, 1300, 3992),
+    "g3_ramsey.jpg": (1300, 3270, 1960, 4095),
 }
+
 # Pixels kept clear inside each slot's edge in the UVs, against bleeding.
 INSET = 3
 

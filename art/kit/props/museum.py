@@ -309,8 +309,10 @@ def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None, image=None):
     frame = frame or ebony
     box(0, -0.015, z, w + 0.16, 0.03, h + 0.16, mat_m, 0.002)
     if image:
+        # 2 mm proud of the board behind it: closer, the two fight for
+        # depth seen from across a room and the board's weave shows through.
         box(0, -0.032, z, w, 0.004, h, mat_m, 0)
-        studio.plane((0, -0.0345, z), w, h, image[0], image[1])
+        studio.plane((0, -0.036, z), w, h, image[0], image[1])
     else:
         box(0, -0.032, z, w, 0.004, h, field, 0)
     for dy, grow, b, m in [(-0.04, 0.24, 0.05, frame), (-0.052, 0.2, 0.015, studio.gold), (-0.06, 0.18, 0.01, frame)]:

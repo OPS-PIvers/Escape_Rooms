@@ -26,16 +26,16 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Rotunda, east of the entrance arch | `rotunda_falls.jpg` | *St. Anthony's Falls, Minneapolis, Minn.*, Detroit Publishing Co., c1908, glass negative. Library of Congress, https://www.loc.gov/item/2016814542/. Rights: "No known restrictions on publication." Border trimmed. |
 | Gallery III, south wall | `g3_ramsey.jpg` | *Hon. Alexander Ramsey*, Brady-Handy collection, between 1855 and 1865, wet-plate negative. Library of Congress, https://www.loc.gov/item/2017896918/. Rights: "No known restrictions on publication." |
 | Gallery III, north wall (frame 1.0 × 0.75 m) | `g3_capitol.jpg` | "The Capitol" (the first territorial capitol, where both 1857 conventions met), wood engraving signed J. W. Orr, in J. Fletcher Williams, *A History of the City of Saint Paul* (Minnesota Historical Society, 1876), p. 339. Internet Archive, https://archive.org/details/historyofcityofs00will. Public domain: published in the US in 1876. |
+| Gallery III, west wall (frame 1.62 × 0.9 m) | `g3_treaty.jpg` | "The Treaty of Traverse des Sioux", a halftone of Frank B. Mayer's painting, in William Watts Folwell, *A History of Minnesota*, vol. 1 (Minnesota Historical Society, 1921), opposite p. 280. Internet Archive, https://archive.org/details/historyofminneso01folwuoft ("NOT_IN_COPYRIGHT"). Page margins and caption trimmed. It shows Dakota people; hung at Paul's go-ahead, so the American Indian education staff should still see it before students do. |
+| Timeline bay 1948 | `bay_1948.jpg` | *[Senator Hubert Humphrey announcing that he will run for president, Washington, D.C.]*, John T. Bledsoe, 1959, U.S. News & World Report Magazine Photograph Collection. Library of Congress, https://www.loc.gov/item/2021792148/. Rights: "No known restrictions on publication." Film border trimmed. No free picture of the 1948 speech itself was found, so the bay's label card says "Photographed in 1959". |
 
 ## Still waiting (vertical slice)
 
 | Where | Size in the room | Status | File |
 |---|---|---|---|
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission, or keep blank paper in the two tints with only the heading set in type. | `constitution_blue.jpg`, `constitution_white.jpg` |
-| Gallery III, west wall | 1.2 × 0.9 m | **Held for approval.** Found: "The Treaty of Traverse des Sioux", a halftone of Frank B. Mayer's painting in Folwell, *A History of Minnesota*, vol. 1 (Minnesota Historical Society, 1921), opposite p. 280, Internet Archive https://archive.org/details/historyofminneso01folwuoft (not in copyright). It shows Dakota people, so it goes up only if the district's American Indian education staff approve it. It is about 1.8:1, so it would need a crop or a wider frame. | `g3_treaty.jpg` |
-| Timeline bay 1948 | 0.46 × 0.34 m | No public-domain picture of Humphrey's 1948 convention speech found yet (the Library of Congress copy is an Associated Press photograph, "Publication may be restricted"). A US Senate or other federal photograph of Humphrey would do. | `bay_1948.jpg` |
 
-Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them.
+Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 
 ## Prompt 1: tallgrass prairie (hall)
 

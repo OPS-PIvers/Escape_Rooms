@@ -11,6 +11,75 @@ import { canvasMap } from "../kit/craft.js";
 import { BAYS, TAGS, PLATES } from "./case.js";
 
 const at = (x, y, z) => new T.Vector3(x, z, -y);
+
+// The constitution's opening, set in type on a flat sheet of its paper.
+const CONSTITUTION = [
+  ["head", "CONSTITUTION"],
+  ["sub", "of the State of Minnesota"],
+  ["rule"],
+  ["label", "Preamble"],
+  ["body", "We, the people of the State of Minnesota, grateful to God for our civil and religious liberty, and desiring to perpetuate its blessings and secure the same to ourselves and our posterity, do ordain and establish this Constitution."],
+  ["label", "Article I. Bill of Rights"],
+  ["body", "Section 1. Government is instituted for the security, benefit and protection of the people, in whom all political power is inherent, together with the right to alter, modify or reform such government, whenever the public good may require it."],
+];
+function constitutionPage(ctx, cw, ch, paper) {
+  const serif = '"Times New Roman", "Liberation Serif", "DejaVu Serif", serif';
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, cw, ch);
+  // The sheet lies across the case, so lay the type out along its long side
+  // (canvas down is the visitor's right).
+  ctx.transform(0, 1, -1, 0, cw, 0);
+  const w = ch, h = cw;
+  ctx.fillStyle = "#2b2a33";
+  ctx.strokeStyle = "rgba(43, 42, 51, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 24);
+  ctx.lineTo(w / 2, h - 24);
+  ctx.stroke();
+  const columns = [CONSTITUTION.slice(0, 5), CONSTITUTION.slice(5)];
+  columns.forEach((items, c) => {
+    // The right page keeps clear of the staff note taped over its edge.
+    const left = c * (w / 2) + 30, width = w / 2 - (c ? 100 : 60), mid = left + width / 2;
+    let y = c ? 60 : 56;
+    for (const [kind, text] of items) {
+      ctx.textAlign = "center";
+      if (kind === "head") {
+        ctx.font = `bold 28px ${serif}`;
+        ctx.fillText(text, mid, y);
+        y += 26;
+      } else if (kind === "sub") {
+        ctx.font = `italic 17px ${serif}`;
+        ctx.fillText(text, mid, y);
+        y += 20;
+      } else if (kind === "rule") {
+        ctx.beginPath();
+        ctx.moveTo(mid - 50, y);
+        ctx.lineTo(mid + 50, y);
+        ctx.stroke();
+        y += 32;
+      } else if (kind === "label") {
+        ctx.font = `italic 16px ${serif}`;
+        ctx.fillText(text, mid, y);
+        y += 26;
+      } else {
+        ctx.textAlign = "left";
+        ctx.font = `14px ${serif}`;
+        let line = "";
+        for (const word of text.split(" ")) {
+          const next = line ? `${line} ${word}` : word;
+          if (ctx.measureText(next).width > width && line) {
+            ctx.fillText(line, left, y);
+            y += 20;
+            line = word;
+          } else line = next;
+        }
+        ctx.fillText(line, left, y);
+        y += 34;
+      }
+    }
+  });
+}
 // A Blender-style frame: at (x, y, z), turned rz about the vertical, then
 // tilted rx about its own x axis. Children use Three axes in that frame
 // (Three +Z is Blender -y, the front).
@@ -175,12 +244,12 @@ export function props(scene, parts, uniforms) {
   lid.rotation.x = -Math.PI / 2;
   lid.position.y = 0.044;
   deck.add(lid);
-  // The constitution, once loaded: a placeholder sheet of its paper colour
-  // until the archival facsimile arrives.
-  const papers = {
-    blue: new T.MeshStandardMaterial({ color: 0xc9d6e2, roughness: 0.9 }),
-    white: new T.MeshStandardMaterial({ color: 0xece5d4, roughness: 0.9 }),
-  };
+  // The constitution, once loaded: a sheet of its paper colour with the
+  // opening set in type (the 1857 heading, preamble and Article I, Sec. 1),
+  // until a facsimile of the handwritten copy is approved for display.
+  const sheet = (paper) =>
+    new T.MeshStandardMaterial({ map: canvasMap(420, 560, (ctx, w, h) => constitutionPage(ctx, w, h, paper), 2), roughness: 0.9 });
+  const papers = { blue: sheet("#c9d6e2"), white: sheet("#ece5d4") };
   const page = named(new T.Mesh(new T.PlaneGeometry(0.42, 0.56), papers.blue), "case");
   page.rotation.x = -Math.PI / 2;
   page.rotation.z = Math.PI / 2;
