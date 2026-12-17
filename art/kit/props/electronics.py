@@ -108,10 +108,12 @@ def display():
     tube([(0.34, 0.1, zc - 0.4), (0.37, 0.14, 0.7), (0.4, 0.12, 0.3), (0.5, 0.3, 0.004)], 0.006, F.rubber, bezier=True)
 
 
-def desk_phone(body=None, screen=None):
+def desk_phone(body=None, screen=None, cord_back=False):
     """A grey VoIP desk phone: a sloped body with a colour screen and a
     key grid, the handset in its cradle on the left, a coiled cord.
-    body and screen default to the shared phone finishes."""
+    body and screen default to the shared phone finishes. cord_back
+    coils the cord behind the body instead of out in front, for a phone
+    on a narrow shelf."""
     body = body or F.phone_grey
     screen = screen or F.phone_screen
     with group(rot=(0.32, 0, 0)):
@@ -121,6 +123,15 @@ def desk_phone(body=None, screen=None):
             for c in range(3):
                 box(0.0 + c * 0.024, -0.08 + r * 0.016 - 0.0, 0.041, 0.016, 0.01, 0.003, F.keycap, 0.001)
     loft([rrect(0.05, 0.21, 0.018, 4, 0.03, -0.12, 0.0), rrect(0.05, 0.21, 0.018, 4, 0.065, -0.12, 0.0)], body, name="Handset")
+    if cord_back:
+        # Out of the handset's back end, coiled along the back of the
+        # body, into the base.
+        pts = [(-0.12, 0.1, 0.03)]
+        for k in range(18):
+            a = k * 1.4
+            pts.append((-0.115 + k * 0.006, 0.112 + 0.009 * cos(a), 0.016 + 0.009 * sin(a)))
+        tube(pts + [(0.0, 0.1, 0.012)], 0.003, F.black_plastic, bezier=True)
+        return
     pts = [(-0.12, -0.1, 0.03)]
     for k in range(18):
         a = k * 1.4

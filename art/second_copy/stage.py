@@ -56,7 +56,7 @@ class SecondCopy(Rules):
     fill = (1.0, 0.97, 0.93, 1.0)
     # A shorter reach than the media center's keeps soft halos off the
     # big pale floors; a stronger contact term seats things on them.
-    occlusion = (0.6, 0.85, 0.85)
+    occlusion = (0.5, 0.65, 0.85)
 
     def casts_shadow(self, name):
         return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", "case-note")

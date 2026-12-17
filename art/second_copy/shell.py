@@ -3,7 +3,7 @@ the clerestory and the light that comes in, the doorways and their
 architraves, the fire doors and the storage room's doors."""
 
 from contextlib import contextmanager
-from math import atan2, cos, hypot, pi, sin, tau
+from math import atan2, ceil, cos, hypot, pi, sin, tau
 
 import studio
 from props import doors, museum
@@ -209,8 +209,17 @@ def rose_floor(cx, cy, r):
     marble round an eight-point compass star in verde and black."""
     big_lathe(cx, cy, -0.11, [(0, 0), (r + 0.4, 0), (r + 0.4, 0.1), (0, 0.1)], F.limestone_dark, n=144)
     rings = [(r + 0.4, F.limestone), (r - 0.35, F.marble_black), (r - 0.55, F.limestone), (2.3, F.marble_black), (2.15, F.limestone_dark), (1.75, F.limestone)]
-    for (ro, m), (ri, _) in zip(rings, rings[1:] + [(0.0, None)]):
-        big_lathe(cx, cy, -0.012, [(ri, 0.0), (ro - 0.002, 0.0), (ro - 0.002, 0.012), (ri, 0.012)], m, n=160)
+    # The centre disc stops under the brass boss: a ring of quads, not a
+    # fan of slivers round one vertex.
+    # Ring tops are cut into steps of about 10 cm: a lathe's faces take
+    # vertex light, and a vertex 2 m from the next smears a bench's shade
+    # across the floor.
+    for (ro, m), (ri, _) in zip(rings, rings[1:] + [(0.12, None)]):
+        # The centre disc, under the bench, is cut finer still.
+        step, n = (0.035, 420) if ri < 1 else (0.1, 160)
+        k = max(1, ceil((ro - ri) / step))
+        top = [(ro - 0.002 - (ro - 0.002 - ri) * i / k, 0.012) for i in range(k + 1)]
+        big_lathe(cx, cy, -0.012, [(ri, 0.0), (ro - 0.002, 0.0)] + top, m, n=n)
     # Joints across the outer limestone band: 24 radial seams.
     for k in range(24):
         a = k * tau / 24
@@ -223,12 +232,26 @@ def rose_floor(cx, cy, r):
         tip = 1.7 if long_ else 1.15
         half = 0.32 if long_ else 0.26
         m = F.marble_green if long_ else F.marble_black
-        verts = [(0, 0, 0.0125 if long_ else 0.0122), (tip * cos(a), tip * sin(a), 0.0125 if long_ else 0.0122)]
+        verts = [(0, 0, 0.001 if long_ else 0.0008), (tip * cos(a), tip * sin(a), 0.001 if long_ else 0.0008)]
         for s in (-1, 1):
             b = a + s * pi / 8
-            verts.append((half * cos(b), half * sin(b), 0.0125 if long_ else 0.0122))
+            verts.append((half * cos(b), half * sin(b), 0.001 if long_ else 0.0008))
         with group((cx, cy, 0)):
-            mesh("Star", [verts[0], verts[2], verts[1], verts[3]], [(0, 1, 2), (0, 2, 3)], m)
+            # The inlay lies under a millimetre above the floor, below the
+            # baker's sample points on it, so it casts no false contact
+            # shade on the marble round it.
+            # A fine grid, not two triangles: the star takes vertex light,
+            # and a bench's shade should stay under the bench instead of
+            # spreading along the whole point from the shared centre.
+            c0, l0, t0, r0 = verts[0], verts[2], verts[1], verts[3]
+            g = 28
+            grid = []
+            for i in range(g + 1):
+                for j in range(g + 1):
+                    u, v = i / g, j / g
+                    grid.append(tuple((1 - u) * (1 - v) * c0[q] + u * (1 - v) * l0[q] + u * v * t0[q] + (1 - u) * v * r0[q] for q in range(3)))
+            faces = [(i * (g + 1) + j, (i + 1) * (g + 1) + j, (i + 1) * (g + 1) + j + 1, i * (g + 1) + j + 1) for i in range(g) for j in range(g)]
+            mesh("Star", grid, faces, m)
     cyl(cx, cy, 0.0128, 0.14, 0.001, F.limestone, n=32)
     ring(cx, cy, 0.0129, 0.14, 0.008, studio.brass, n=48)
 
@@ -434,7 +457,7 @@ def lantern(x, y, top, drop):
 def dome_normal(a):
     """The dome shell's outward normal (r, z) at profile angle a."""
     nr = (DOME_TOP - ROT_WALL - 0.35) * cos(a)
-    nz = (APOTHEM - 0.05 - OCULUS) * 0.98 * sin(a * 0.98)
+    nz = (APOTHEM - 0.05 - OCULUS) * 0.99 * sin(a * 0.99)
     n = hypot(nr, nz)
     return nr / n, nz / n
 
@@ -465,7 +488,8 @@ def rotunda():
             # The corner pilasters stand at 15 degrees to the face, so the
             # wainscot stops a little short of the pedestal's half width.
             corner = museum.pedestal_half(0.4) * cos(pi / SIDES) - 0.01
-            for u0, u1 in cut(spans(FACE_W, holes, 0.2), [(-1, corner), (FACE_W - corner, FACE_W + 1)]):
+            # Against the store door the wainscot butts the casing.
+            for u0, u1 in cut(spans(FACE_W, holes, 0.07 if k == 6 else 0.2), [(-1, corner), (FACE_W - corner, FACE_W + 1)]):
                 stretch(u0, u1, museum.wainscot, 1.12)
                 stretch(u0, u1, museum.base_moulding)
             stretch(-0.25, FACE_W + 0.25, museum.cornice, STRING, F.limestone, F.limestone_dark)
@@ -493,12 +517,18 @@ def rotunda():
     # so no sky shows at the twelve corners where circle meets polygon.
     inner = (APOTHEM - 0.3) / cos(pi / SIDES)
     lathe(cx, cy, ROT_WALL, [(ROT_R + 0.3, 0.35), (inner, 0.35), (inner, 0.0), (ROT_R + 0.3, 0.0)], F.museum_plaster, n=SIDES, rot=(0, 0, pi / SIDES))
+    # A round stone ring stands inside the band's twelve faces, so the
+    # eye reads a round dome on a round base, not a circle in a polygon.
+    ri, ro = APOTHEM - 0.39, inner + 0.02
+    ring = [(ro, 0.35), (ri, 0.35), (ri, 0.26), (ri + 0.04, 0.23), (ri + 0.04, 0.05), (ri + 0.01, 0.02), (ri + 0.01, -0.01), (ri + 0.12, -0.01), (ri + 0.12, 0.005), (ro, 0.005)]
+    big_lathe(cx, cy, ROT_WALL, ring, F.limestone, 128)
     shell = []
     steps = 14
-    for i in range(steps + 1):
-        t = i / steps
+    # Finer steps by the oculus, where the shell runs in under the gilt
+    # ring: its shade there stays a hairline, not a halo.
+    for t in [i / steps for i in range(steps)] + [0.96, 0.98, 0.99, 0.995, 1.0]:
         a = t * pi / 2
-        r = OCULUS + (APOTHEM - 0.05 - OCULUS) * cos(a * 0.98)
+        r = OCULUS + (APOTHEM - 0.05 - OCULUS) * cos(a * 0.99)
         z = ROT_WALL + 0.35 + (DOME_TOP - ROT_WALL - 0.35) * sin(a)
         shell.append((r, z))
     # Top to bottom, so the shell's faces look inward and down.
@@ -509,7 +539,7 @@ def rotunda():
     # of their own that throws no shadow on the shell, so each coffer
     # reads clean. Each meridian lands on a corbel on the drum band.
     def shell_at(a):
-        r = OCULUS + (APOTHEM - 0.05 - OCULUS) * cos(a * 0.98)
+        r = OCULUS + (APOTHEM - 0.05 - OCULUS) * cos(a * 0.99)
         z = ROT_WALL + 0.35 + (DOME_TOP - ROT_WALL - 0.35) * sin(a)
         return r, z
 
@@ -522,7 +552,7 @@ def rotunda():
                 a = i / steps * pi / 2
                 r, z = shell_at(a)
                 nr, nz = dome_normal(a)
-                prof.append((r - 0.08 * nr, max(z - 0.08 * nz, band_top + 0.16)))
+                prof.append((max(r - 0.08 * nr, OCULUS + 0.11), max(z - 0.08 * nz, band_top + 0.16)))
             for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
                 dr, dz = r1 - r0, z1 - z0
                 ln = hypot(dr, dz)
@@ -534,8 +564,11 @@ def rotunda():
             # The corbel under the meridian's foot.
             r0 = prof[0][0]
             with group((cx + (r0 - 0.02) * cos(yaw), cy + (r0 - 0.02) * sin(yaw), band_top), rot=(0, 0, yaw - pi / 2)):
-                box(0, 0, 0.09, 0.2, 0.14, 0.18, F.limestone, 0.004)
-                box(0, -0.01, 0.195, 0.24, 0.16, 0.03, F.limestone_dark, 0.004)
+                # Stepped out from a narrow foot to the rib's width.
+                box(0, 0.015, 0.05, 0.12, 0.1, 0.1, F.limestone, 0.006)
+                box(0, 0.005, 0.125, 0.16, 0.12, 0.05, F.limestone, 0.006)
+                box(0, -0.005, 0.175, 0.2, 0.14, 0.05, F.limestone, 0.006)
+                box(0, -0.01, 0.21, 0.23, 0.15, 0.02, F.limestone, 0.004)
         for t in (0.22, 0.45, 0.66, 0.84):
             a = t * pi / 2
             r, z = shell_at(a)
@@ -604,13 +637,18 @@ def gallery3():
                     box((u0 + u1) / 2, -0.005, GALLERY_H / 2, u1 - u0, 0.01, GALLERY_H, F.oxblood_plaster, 0)
                 for u0, u1, _, head in holes:
                     box((u0 + u1) / 2, -0.005, (head + GALLERY_H) / 2, u1 - u0, 0.01, GALLERY_H - head, F.oxblood_plaster, 0)
+    # A plaster bead in each corner closes the hairline where two wall
+    # skins meet.
+    for cxx, sx in ((x0, 1), (x1, -1)):
+        for cyy, sy in ((y0, 1), (y1, -1)):
+            box(cxx + sx * 0.006, cyy + sy * 0.006, 2.6, 0.012, 0.012, 3.3, F.oxblood_plaster, 0)
     # Ceiling with a deep cove and four drum lights, dimmed.
     box((x0 + x1) / 2, (y0 + y1) / 2, GALLERY_H + 0.1, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
     for gx, gy in ((a, b) for a in (x0 + 2.05, x0 + 6.15) for b in (y0 + 1.9, y0 + 5.7)):
         with item("lights"):
             lathe(gx, gy, GALLERY_H - 0.16, [(0, 0), (0.24, 0), (0.25, 0.02), (0.25, 0.14), (0.2, 0.16), (0, 0.16)], studio.bronze, n=32)
             cyl(gx, gy, GALLERY_H - 0.165, 0.2, 0.01, studio.opalescent, n=32)
-            light((gx, gy, GALLERY_H - 0.25), 26, "ffd6a0", 0.35)
+            light((gx, gy, GALLERY_H - 0.25), 50, "ffd6a0", 0.35)
 
 
 # ---- Collections storage ---------------------------------------------------------
@@ -658,6 +696,19 @@ def storage():
     # Ceiling, exposed ducts and two fluorescent fixtures.
     box(0, (y0 + y1) / 2, h + 0.1, 2 * w + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
     cyl(-1.9, (y0 + y1) / 2, h - 0.25, 0.2, y1 - y0, F.alu, rot=(pi / 2, 0, 0), n=24)
+    # Wall collars where it goes through, rolled seams along it, and
+    # strap hangers on threaded rods from the slab.
+    for y in (y0 + 0.02, y1 - 0.02):
+        cyl(-1.9, y, h - 0.25, 0.255, 0.04, F.cart_grey, rot=(pi / 2, 0, 0), n=24)
+    n = int((y1 - y0) / 1.2)
+    for i in range(1, n + 1):
+        y = y0 + i * (y1 - y0) / (n + 1)
+        cyl(-1.9, y, h - 0.25, 0.204, 0.02, F.alu, rot=(pi / 2, 0, 0), n=24)
+        if i % 2:
+            cyl(-1.9, y + 0.15, h - 0.25, 0.209, 0.035, F.cart_grey, rot=(pi / 2, 0, 0), n=24)
+            for sx in (-1, 1):
+                cyl(-1.9 + sx * 0.218, y + 0.15, h - 0.12, 0.006, 0.25, F.cart_grey, n=8)
+                box(-1.9 + sx * 0.212, y + 0.15, h - 0.25, 0.012, 0.035, 0.08, F.cart_grey, 0.002)
     for y in (y0 + 2.2, y0 + 5.6):
         with item("lights"):
             box(0.6, y, h - 0.05, 0.4, 1.25, 0.08, F.ceiling_white, 0.01)
