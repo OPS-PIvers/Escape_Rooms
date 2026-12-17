@@ -14,6 +14,7 @@ const rooms = {
   lesson: { start: "#enter", close: "#close" },
   media: { start: "#enter", close: "#close" },
   science_lab: { start: "#start", close: 'dialog [data-act="close"]' },
+  second_copy: { start: "#enter", close: "#close" },
 };
 const only = process.argv.slice(3);
 

@@ -128,12 +128,27 @@ export function bindLook(canvas, { active = () => true, look, tap = () => {}, bu
     drag = null;
     cancel?.();
   });
+  // A resume that came while the room's own release was still under way.
+  let again = false;
   document.addEventListener("pointerlockchange", () => {
     locked = document.pointerLockElement === canvas;
     if (locked) {
       asked = false;
       parked = false;
-    } else if (parked) parked = false;
+      again = false;
+      // The lock came through after a card had already opened: free it.
+      if (!active()) {
+        parked = true;
+        locked = false;
+        document.exitPointerLock();
+      }
+    } else if (parked) {
+      parked = false;
+      if (again) {
+        again = false;
+        if (wanted && active()) request(false);
+      }
+    }
     // Esc, a lost window or another element took it: the player let go.
     else wanted = false;
   });
@@ -172,8 +187,10 @@ export function bindLook(canvas, { active = () => true, look, tap = () => {}, bu
     // Back in the room after a card: lock again if the player had it locked.
     // Closing the card with a click or key counts as the gesture browsers need.
     resume() {
-      if (!wanted || locked || document.pointerLockElement || !active()) return;
-      request(false);
+      if (!wanted || !active()) return;
+      // Still letting go of it for the card: ask once that has finished.
+      if (parked) again = true;
+      else if (!locked && !document.pointerLockElement) request(false);
     },
     // Mouse lock is on, or will come back when the card closes.
     wanted: () => wanted,
