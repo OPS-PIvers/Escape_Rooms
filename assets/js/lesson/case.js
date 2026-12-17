@@ -1,7 +1,7 @@
 // The Last Lesson: what changes from one game to the next.
 //
 // A seed decides who sat where in 1947, who missed the last day, where
-// Ruth's postcard came from, which library books Walter never returned,
+// Ruth's postcard came from, which books were on Walter's library card,
 // what the other desks hold and the word Ruth misspelled. The story and
 // the room start in the same place each night.
 
@@ -105,7 +105,17 @@ export const sortKey = (call) =>
     : parseFloat(call);
 
 // Words a county bee in 1947 might have used. Ruth misspelled one.
-export const words = ["SEPARATE", "OCCASION", "RHYTHM", "CEMETERY", "BOUNDARY", "CALENDAR"];
+// Keep the order stable so saved seeds still draw the same spelling word.
+// Each entry includes the two guide words for the open dictionary.
+export const dictionary = {
+  SEPARATE: ["adj.", "Set apart. Belonging to one alone.", "sentinel", "sequence"],
+  OCCASION: ["n.", "A particular time or event.", "obtain", "ocean"],
+  RHYTHM: ["n.", "A regular pattern of beats or sounds.", "reward", "ribbon"],
+  CEMETERY: ["n.", "A place set apart for burial.", "cellar", "century"],
+  BOUNDARY: ["n.", "A line that marks the limit of a place.", "bough", "bowl"],
+  CALENDAR: ["n.", "A table of the days and months of a year.", "cake", "call"],
+};
+export const words = Object.keys(dictionary);
 
 // The letter the judge should have caught in each of Ruth's slips (story.js).
 export const wrongLetter = { SEPARATE: "E", OCCASION: "S", RHYTHM: "Y", CEMETERY: "A", BOUNDARY: "E", CALENDAR: "E" };
@@ -170,7 +180,7 @@ export const keepsakes = [
 ];
 
 // The seating chart: rows A (front, by the blackboard) to D (back), seats
-// 1 to 4 from the windows' side... from the west wall to the windows.
+// 1 to 4 from the bookcase on the west wall to the windows.
 export const ROWS = ["A", "B", "C", "D"];
 // Desk index k in the model runs back row first (k = row * 4 + col with
 // row 0 at the back). Row A is the front row.
@@ -188,7 +198,7 @@ export function makeCase(seed) {
   const others = shuffle([...pupils.keys()].filter((i) => i > 1), r);
   const absent = [0, others[0]];
   const place = places[Math.floor(r() * places.length)];
-  // Walter's four overdue books, then four other returns on the cart.
+  // Walter's four books, then four other returns in the exhibit.
   const pool = shuffle(library.map((b, i) => i), r);
   const walter = pool.slice(0, 4).sort((a, b) => sortKey(library[a][0]) - sortKey(library[b][0]));
   const strays = pool.slice(4, 8);

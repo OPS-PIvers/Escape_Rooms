@@ -99,7 +99,7 @@ export const schoolSurface = `
     // desktop. The moving lid is narrower than the fixed book box.
     if (at.y < .022 && n.y > .65 && at.z > -1.54) {
       float x = abs(at.x);
-      float deskX = x < 1.475 ? .75 : 2.2;
+      float deskX = x < 1.5 ? .8 : 2.2;
       float deskZ = clamp(floor((at.z+.55)/.95+.5),0.,3.)*.95-.55;
       vec2 q = vec2(x-deskX,at.z-deskZ);
       vec2 under = (q+vec2(.032,-.018))*vec2(1.69,1.82);

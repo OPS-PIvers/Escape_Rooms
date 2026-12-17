@@ -4,7 +4,7 @@
 //   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name]
 //
 // <room> is a key of tools/shots.json (media, archive, lesson, ...). Each
-// pose is { name, x, z, yaw, pitch[, crouch][, state] } in the room's own Three
+// pose is { name, x, z, yaw, pitch[, crouch, feet][, state] } in the room's own Three
 // coordinates (yaw: positive turns right, i.e. atan2(dx, -dz)). The page is
 // told it runs on a hardware GPU so it renders at full quality and full
 // resolution even on a software-only test machine; everything but the 3D
@@ -65,6 +65,10 @@ fs.mkdirSync(outdir, { recursive: true });
     await page.waitForTimeout(300);
   }
   await page.evaluate(() => document.querySelector("dialog[open]")?.close());
+  await page.evaluate(async hook => {
+    await document.fonts.ready;
+    window[hook].room.quality?.("sharp");
+  }, spec.hook);
   await page.addStyleTag({
     content: "body *{visibility:hidden!important} #room{visibility:visible!important}",
   });
@@ -78,7 +82,10 @@ fs.mkdirSync(outdir, { recursive: true });
           Object.assign(window[hook].state(), p.state);
           r.refresh?.();
         }
-        r.teleport(p.x, p.z, p.yaw, p.pitch || 0, !!p.crouch);
+        // Room 4 has several floors. Its third argument is the height of
+        // the player's feet, while the other rooms take yaw here.
+        if (hook === "lesson") r.teleport(p.x, p.z, p.feet ?? 0, p.yaw, p.pitch || 0);
+        else r.teleport(p.x, p.z, p.yaw, p.pitch || 0, !!p.crouch);
         r.mark?.();
       },
       [spec.hook, pose],
@@ -87,7 +94,7 @@ fs.mkdirSync(outdir, { recursive: true });
     await page.waitForTimeout(pose.wait || 1500);
     await page.evaluate(() => document.getElementById("room").getContext("webgl2")?.finish());
     const file = path.join(outdir, room + "-" + pose.name + ".png");
-    await page.screenshot({ path: file });
+    await page.screenshot({ path: file, timeout: 90000 });
     console.log(file);
   }
   await browser.close();
@@ -95,4 +102,7 @@ fs.mkdirSync(outdir, { recursive: true });
     console.error(errors.join("\n"));
     process.exit(1);
   }
-})();
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

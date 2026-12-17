@@ -230,7 +230,7 @@ def honour_roll(w, h):
     gold = (226, 186, 104)
     d.rectangle([14, 14, w - 14, h - 14], outline=gold, width=4)
     d.text((w / 2, 62), "SPELLING CHAMPIONS", font=font("Serif-Bold", 40), fill=gold, anchor="mm")
-    d.text((w / 2, 104), "Pine Hollow School  ·  County Bee", font=font("Serif-Italic", 24), fill=gold, anchor="mm")
+    d.text((w / 2, 104), "District No. 4  ·  County Bee", font=font("Serif-Italic", 24), fill=gold, anchor="mm")
     names = [
         ("1938", "Harold Brandt"),
         ("1939", "Edna Sorensen"),
@@ -282,7 +282,7 @@ def bulletin(w, h):
         x, y = rng.randrange(20, w - 20), rng.randrange(20, h - 20)
         d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(92, 60, 36))
     notices = [
-        ((242, 236, 218), "NOTICE", ["Pine Hollow School closes", "Friday, 15 February 1957.", "Demolition at dawn by", "Hollow County Wrecking Co.", "(foreman W. Pruitt)"], 22),
+        ((242, 236, 218), "NOTICE", ["This building closes", "Friday, 15 February 1957.", "Demolition at dawn by", "Hollow County Wrecking Co.", "(foreman W. Pruitt)"], 22),
         ((236, 226, 160), "LOST & FOUND", ["One red mitten. A harmonica.", "MISSING: my window pole!", "Borrowed for the flag", "again? Back on its hooks,", "please. E.A."], 22),
         ((214, 228, 238), "COUNTY SPELLING BEE", ["Saturday 7 June 1947", "Grange Hall, 2 o'clock", "Good luck, Ruth & Walter!"], 24),
         ((242, 236, 218), "CLASS OF '47", ["Time capsule to be", "opened June 1957.", "Location: TOP SECRET!", "(Don't bother asking.)"], 24),
@@ -326,32 +326,43 @@ def wood_swatch(size):
 
 
 def spines(w, h):
-    """Cloth book spines: rows of colours with gilt bands, for shelves."""
-    img = Image.new("RGB", (w, h), (40, 30, 24))
-    d = ImageDraw.Draw(img)
-    rng = random.Random(40)
-    colours = [(110, 30, 28), (34, 60, 44), (30, 44, 80), (120, 90, 40), (70, 50, 36), (90, 70, 90), (140, 120, 90), (50, 70, 70), (150, 60, 30)]
-    rows = 8
-    for r in range(rows):
-        x = 0
-        y0, y1 = r * h / rows + 4, (r + 1) * h / rows - 4
-        while x < w:
-            bw = rng.randint(18, 44)
-            c = rng.choice(colours)
-            top = y0 + rng.randint(0, 30)
-            d.rectangle([x, top, x + bw - 2, y1], fill=c)
-            dark = tuple(int(v * 0.7) for v in c)
-            d.line([(x, top), (x, y1)], fill=dark, width=3)
-            if rng.random() < 0.7:
-                gold = (200, 168, 96)
-                yy = top + 16
-                d.line([(x + 3, yy), (x + bw - 5, yy)], fill=gold, width=2)
-                d.line([(x + 3, y1 - 16), (x + bw - 5, y1 - 16)], fill=gold, width=2)
-                d.rectangle([x + 6, top + 34, x + bw - 8, top + 60], fill=tuple(int(v * 0.8) for v in c))
-            if rng.random() < 0.5:
-                d.rectangle([x + 5, y1 - 40, x + bw - 7, y1 - 26], fill=(226, 216, 190))
-            x += bw
-    return grain(img, 0.05, 41)
+    """A 24 × 2 strip for props.books.spine_uv. Four embossed designs
+    per cloth colour, with enough bleed for narrow bindings."""
+    titles = [
+        "WILD FLOWERS", "THE SECRET GARDEN", "PETER PAN", "WIND AND WEATHER",
+        "RIVERS", "THE JUNGLE BOOK", "THE LITTLE PRINCE", "KING ARTHUR",
+        "BIRDS OF THE NORTH", "THE WATER BABIES", "KIM", "LITTLE WOMEN",
+        "A CHILD’S GARDEN", "THE GOLDEN ROAD", "MAPS AND STARS", "BLACK BEAUTY",
+        "MY ÁNTONIA", "THE BLUE FAIRY BOOK", "THE ODYSSEY", "THE CALL OF THE WILD",
+        "TREASURE ISLAND", "THE RAILWAY CHILDREN", "THE SEA WOLF", "THE LOST WORLD",
+        "ROBIN HOOD", "THE WIND IN THE WILLOWS", "A TALE OF TWO CITIES", "RIP VAN WINKLE",
+        "THE WHITE BIRCH", "FIELD NOTES", "PRAIRIE DAYS", "A BOOK OF VERSE",
+        "GREAT EXPECTATIONS", "THE SNOW QUEEN", "THE TIME MACHINE", "THE BLACK ARROW",
+        "ANNE OF GREEN GABLES", "UP NORTH", "THE SILVER SKATES", "ROSE IN BLOOM",
+        "THE LAST OF THE MOHICANS", "THE LIGHT IN THE FOREST", "ROBINSON CRUSOE", "KILMENY",
+        "THE SINGING TREE", "HOMER PRICE", "THE SWISS FAMILY", "THE WONDER BOOK",
+    ]
+    colours = ["742329", "263755", "344b33", "a47631", "c4a971", "292326",
+               "53344b", "974626", "365c65", "826238", "442923", "445365"]
+    img = Image.new("RGB", (w, h))
+    for i, title in enumerate(titles):
+        col, row = i % 24, i // 24
+        # Typeset horizontally at twice the final resolution, then turn
+        # it down the length of the book. Keep the title on the centreline.
+        strip = Image.new("RGB", (1024, 86), "#" + colours[col // 2])
+        d = ImageDraw.Draw(strip)
+        foil = "#402314" if col // 2 in (3, 4) else "#ecc680"
+        if i % 3 != 1:
+            d.rectangle((0, 0, 1024, 86), outline="#392312", width=5)
+            for x in (42, 52, 932, 942):
+                d.line((x, 3, x, 83), fill=foil, width=5)
+        face = font("Serif-Bold" if i % 2 else "Serif-Regular", 35)
+        d.text((407, 43), title, font=face, fill=foil, anchor="mm")
+        d.rectangle((805, 6, 892, 80), fill="#e5d6b3", outline="#98775a", width=2)
+        d.text((848, 43), title.replace("THE ", "")[:3], font=font("Mono-Bold", 25), fill="#2a1c10", anchor="mm")
+        left, right = round(col * w / 24), round((col + 1) * w / 24)
+        img.paste(strip.transpose(Image.Transpose.ROTATE_270).resize((right - left, h // 2), Image.LANCZOS), (left, row * h // 2))
+    return grain(img, 0.04, 41)
 
 
 def main():
@@ -385,7 +396,7 @@ def main():
     # The kit's walnut stays in its quadrant (u .5-1, v 0-.5).
     atlas.paste(wood_swatch(size // 2), (size // 2, size // 2))
     atlas.save(HERE / "materials.png")
-    atlas.save(out / "materials.webp", quality=92)
+    atlas.save(out / "materials.webp", quality=87, method=6)
     # Views out of the building, drawn live in front of the baked set.
     # East windows: three panes 2.0 by 2.6, a third of the painting each.
     view("schoolyard.webp").save(out / "yard.webp", quality=86)

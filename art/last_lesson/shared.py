@@ -19,7 +19,7 @@ beadboard = timber("Varnished beadboard", (2.1, 3.3, 3.2), 0.48, 0.16)
 oak = timber("Golden oak", (2.5, 4.0, 4.2), 0.42, 0.2)
 # Rough sawn pine for the ladders, the attic and Mr Olsen's bench.
 pine = timber("Ladder pine", (2.6, 4.2, 4.0), 0.6, 0.1)
-rafter = timber("Attic rafters", (1.7, 2.5, 2.4), 0.85, 0.0)
+rafter = timber("Attic rafters", (1.9, 3.1, 3.4), 0.9, 0.0)
 # Every box in these materials gets veneer UVs like the kit's woods.
 studio.woods.update({maple, floor_maple, beadboard, oak, pine, rafter})
 plaster = material("Schoolroom plaster", "a7ad8f", 0.86, speckle=4, micro=45)

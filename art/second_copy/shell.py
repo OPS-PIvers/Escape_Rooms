@@ -652,7 +652,7 @@ def gallery3():
 # ---- Collections storage ---------------------------------------------------------
 
 
-def raised_leaf(w, h):
+def raised_leaf(w, h, m=None):
     """A steel leaf clear of the floor by a centimetre."""
     with group((0, 0, 0.012)):
         museum.steel_leaf(w, h - 0.012)
@@ -679,7 +679,7 @@ def storage():
         hole = (y1 - EXIT_DOOR[1], y1 - EXIT_DOOR[0], 0, EXIT_DOOR[2])
         solid(L, h + 0.2, [hole], t=0.3, m=F.storage_plaster)
         doors.frame(hole[0], hole[1], EXIT_DOOR[2], depth=0.32, m=F.fire_door, w=0.05)
-        doors.hang(hole[0], hole[1], EXIT_DOOR[2], "exit-door", hinge="right", swing=-1.4, into=-1, y=0.25, build=raised_leaf)
+        doors.hang(hole[0], hole[1], EXIT_DOOR[2], "exit-door", hinge="right", swing=-1.4, into=-1, y=0.25, builder=raised_leaf)
         # An aluminium saddle through the doorway and the stair landing's
         # concrete beyond it, seen under the raised leaf.
         mid, span = (hole[0] + hole[1]) / 2, hole[1] - hole[0]

@@ -1,4 +1,4 @@
-// Every sound in Pine Hollow School is made here, in code. A blizzard
+// Every sound in the schoolhouse is made here, in code. A blizzard
 // leans on the windows, the radiators knock, the clock ticks over the
 // board, and the piano and the hand bell can be played.
 let context, noise, out, effects, wind, gust, hiss, roar;

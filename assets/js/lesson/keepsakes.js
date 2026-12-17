@@ -459,7 +459,7 @@ const build = {
         ctx.stroke();
       }
       pencilText(ctx, "Dear Miss Avery,", 8, 22, 8, "rgba(30,40,100,0.85)");
-      pencilText(ctx, "We arrived safe…", 8, 36, 7, "rgba(30,40,100,0.8)");
+      pencilText(ctx, "We’re back in…", 8, 36, 7, "rgba(30,40,100,0.8)");
     }, k + 80, "#e8dfc4");
   },
   lemon(k) {
