@@ -21,6 +21,7 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Piece | Builder | Dimensions or fitting |
 |---|---|---|
 | Glazed oak door or braced plank door | `doors.hang` with `builder=` wrapping `doors.panelled` (pass the glass as `pane`), or `builder=doors.braced` | Room face toward +Y. Pair with `doors.frame` |
+| Moulded architrave (door or bookcase casing) | `doors.casing(x0, x1, head, m, accent, w, stop, plinth, cap)` | Same frame as `doors.frame`. Stop bead, face, quirk, back-band and plinth blocks; `cap` adds a frieze and cap for a picture rail to die into. The Last Lesson's bookcase uses it |
 | Built-in bookcase | `shelving.carcass(..., flush=True)` and `shelving.shelf` | Side panels reach the lintel without an overhang |
 | Card catalogue | `shelving.card_catalogue(labels, wood, ink)` | Four drawers per column, clear travel 0.26 m toward −Y |
 | Reading table | `tables.reading_table(w, d, wood)` | 0.76 m high, turned legs |

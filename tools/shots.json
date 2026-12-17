@@ -211,6 +211,24 @@
     "state": {
      "bookcaseOpen": true
     }
+   },
+   {
+    "name": "bookcase-casing",
+    "x": -3.2,
+    "z": -0.55,
+    "yaw": -1.05,
+    "pitch": -0.35,
+    "crouch": true
+   },
+   {
+    "name": "bookcase-plinth",
+    "x": -3.2,
+    "z": -0.3,
+    "yaw": -0.84,
+    "pitch": -0.55,
+    "state": {
+     "bookcaseOpen": true
+    }
    }
   ]
  },

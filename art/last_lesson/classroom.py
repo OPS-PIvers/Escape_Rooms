@@ -156,25 +156,40 @@ def wainscot(x0, x1, y, inward):
 
 def wall(x0, x1, y, inward, holes=()):
     """A plaster wall face from x0 to x1 at y with rectangular holes
-    (a, b, bottom, top). Wainscot, picture rail and crown follow it."""
+    (a, b, bottom, top[, casing, ear]). Wainscot, picture rail and crown
+    follow it; a cased hole stops them at its casing."""
     spans = []
+    rails = []
     cursor = x0
-    for a, b, lo, hi in sorted(holes):
-        spans.append((cursor, a))
+    rail = x0
+    for a, b, lo, hi, *trim in sorted(holes):
+        # A cased opening (trim = casing width from the hole's edges, and
+        # the cap's overhang) stops the wainscot and the picture rail.
+        t, ear = trim if trim else (0, None)
+        spans.append((cursor, a, t))
+        if ear is not None:
+            rails.append((rail, a - t - ear))
+            rail = b + t + ear
         # Above and below each opening.
         box((a + b) / 2, y - inward * 0.05, (hi + HEIGHT) / 2, b - a, 0.12, HEIGHT - hi, plaster)
         if lo > 0:
             box((a + b) / 2, y - inward * 0.05, lo / 2, b - a, 0.12, lo, plaster)
             wainscot(a, b, y, inward)
         cursor = b
-    spans.append((cursor, x1))
-    for a, b in spans:
+    spans.append((cursor, x1, 0))
+    rails.append((rail, x1))
+    lead = 0
+    for a, b, t in spans:
         if b - a < 0.01:
+            lead = t
             continue
         box((a + b) / 2, y - inward * 0.05, HEIGHT / 2, b - a, 0.12, HEIGHT, plaster)
-        wainscot(a, b, y, inward)
-    # Picture rail and crown run the full width over the openings.
-    box((x0 + x1) / 2, y + inward * 0.018, 2.42, x1 - x0, 0.036, 0.045, oak, 0.006)
+        wainscot(a + lead, b - t, y, inward)
+        lead = t
+    # Picture rail over plain openings; it dies into a cased one's head.
+    for a, b in rails:
+        box((a + b) / 2, y + inward * 0.018, 2.42, b - a, 0.036, 0.045, oak, 0.006)
+    # The crown runs the full width.
     box((x0 + x1) / 2, y + inward * 0.03, HEIGHT - 0.06, x1 - x0, 0.06, 0.12, oak, 0.01)
 
 
@@ -201,7 +216,9 @@ def shell():
         wall(-HALF_Y, HALF_Y, HALF_X, -1, [(-c - WINDOW_W / 2, -c + WINDOW_W / 2, SILL, HEAD) for c in WINDOWS])
     with group(rot=(0, 0, pi / 2)):
         # West wall: local x is world y, local y is world -x.
-        wall(-HALF_Y, HALF_Y, HALF_X, -1, [(BOOKCASE[0], BOOKCASE[1], 0, 2.34)])
+        # The bookcase opening is cased (see bookcase()): 52 mm of casing
+        # each side, and a head cap 12 mm wider still.
+        wall(-HALF_Y, HALF_Y, HALF_X, -1, [(BOOKCASE[0], BOOKCASE[1], 0, 2.34, 0.052, 0.012)])
 
 
 def windows():
@@ -751,12 +768,14 @@ def bookcase():
     gap = 0.006
     w, depth, h = y1 - y0 - 2 * (0.02 + gap), 0.3, 2.305
     hinge = (-3.66, y1 - 0.02 - gap, 0)
-    # The case stands proud of the wall, so an oak casing round the opening
-    # closes the slot between its back and the plaster: without it the nook
+    # The case stands proud of the wall, so a moulded oak casing round the
+    # opening closes the slot between its back and the plaster: without it the nook
     # shows past the case's sides. 3 mm clear of the case, which swings away
     # from the casing as it opens.
     with item("building"), group((-HALF_X + 0.01, 0, 0), rot=(0, 0, pi / 2)):
-        doors.frame(y0 + 0.023, y1 - 0.023, 2.32, depth=0.045, m=oak, w=0.075, y=-0.045)
+        # Moulded like the trim on the rest of the room. The wainscot stops
+        # against its legs and the picture rail dies into its capped head.
+        doors.casing(y0 + 0.023, y1 - 0.023, 2.32, m=oak, accent=ebony, w=0.075, stop=0.045, cap=0.09)
     with item("bookcase"), group(hinge, rot=(0, 0, -pi / 2)):
         mark("door", leaf="bookcase", opening=(-gap, w + gap, 2.32), swing=1.45, into=1)
     with item("bookcase"), group((hinge[0] - depth / 2, (y0 + y1) / 2, gap), rot=(0, 0, pi / 2)):
