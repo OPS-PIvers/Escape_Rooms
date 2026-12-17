@@ -193,14 +193,20 @@
     "x": -2.75,
     "z": -0.55,
     "yaw": -1.25,
-    "pitch": 0.05
+    "pitch": 0.05,
+    "state": {
+     "bookcaseOpen": false
+    }
    },
    {
     "name": "bookcase-graze",
     "x": -3.5,
     "z": 0.2,
     "yaw": -0.75,
-    "pitch": 0.0
+    "pitch": 0.0,
+    "state": {
+     "bookcaseOpen": false
+    }
    },
    {
     "name": "bookcase-open",
@@ -218,7 +224,10 @@
     "z": -0.55,
     "yaw": -1.05,
     "pitch": -0.35,
-    "crouch": true
+    "crouch": true,
+    "state": {
+     "bookcaseOpen": false
+    }
    },
    {
     "name": "bookcase-plinth",
@@ -228,6 +237,16 @@
     "pitch": -0.55,
     "state": {
      "bookcaseOpen": true
+    }
+   },
+   {
+    "name": "bookcase-foot",
+    "x": -2.9,
+    "z": -0.2,
+    "yaw": -1.0,
+    "pitch": -0.45,
+    "state": {
+     "bookcaseOpen": false
     }
    }
   ]
