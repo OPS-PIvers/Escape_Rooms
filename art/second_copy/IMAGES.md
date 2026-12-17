@@ -19,12 +19,12 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Hall, west wall, near the fire doors | `hall_prairie.jpg` | From prompt 1, 2048 × 1434, supplied by Paul. |
 | Hall, west wall, near the rotunda | `hall_pines.jpg` | From prompt 2, 2048 × 1434, supplied by Paul. |
 | Hall, east wall, near the fire doors | `hall_north_shore.jpg` | From prompt 3, 2048 × 1434, supplied by Paul. |
+| Hall, east wall, near the rotunda | `hall_river_bluffs.jpg` | From prompt 4, 2048 × 1434, supplied by Paul. |
 
 ## Still waiting (vertical slice)
 
 | Where | Size in the room | Kind | File |
 |---|---|---|---|
-| Hall, east wall, near the rotunda | 1.5 × 1.05 m | Prompt 4 | `hall_river_bluffs.jpg` |
 | Gallery III, under the map table's glass | 1.9 × 1.15 m | Archival: Royce, *Indian Land Cessions in the United States* (1899), the Minnesota plates (Smithsonian, public domain) | `map_cessions.jpg` |
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | Archival: a page of each 1857 constitution, if a public-domain scan exists; otherwise blank paper in the two tints with only the heading set in type | `constitution_blue.jpg`, `constitution_white.jpg` |
 | Gallery III, three frames (north, south, west) | 0.8 × 0.8, 1.0 × 1.25, 1.2 × 0.9 m | Archival: the territorial capitol in St. Paul (where both conventions met), Alexander Ramsey, a treaty signing scene from a public-domain print | `g3_capitol.jpg`, `g3_ramsey.jpg`, `g3_treaty.jpg` |
