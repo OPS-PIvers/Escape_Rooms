@@ -1,0 +1,294 @@
+// Live props for the museum: the case glass, the object tags (on the tray,
+// in the map drawer, in your hand or hung on the timeline), the treaty
+// plates laid on the map, and the constitution in its case. The baked set
+// comes from art/second_copy; these sit on top of it in plain Three.js.
+//
+// Positions are worked out in Blender's frame (x east, y north, z up) and
+// turned into Three's (x, z, -y) by `at`, so they can be checked against
+// art/second_copy/furnish.py and art/kit/props/museum.py.
+import * as T from "../../vendor/three.module.min.js";
+import { canvasMap } from "../kit/craft.js";
+import { BAYS, TAGS, PLATES } from "./case.js";
+
+const at = (x, y, z) => new T.Vector3(x, z, -y);
+// A Blender-style frame: at (x, y, z), turned rz about the vertical, then
+// tilted rx about its own x axis. Children use Three axes in that frame
+// (Three +Z is Blender -y, the front).
+function frame(parent, x, y, z, rz = 0, rx = 0) {
+  const outer = new T.Group();
+  outer.position.copy(at(x, y, z));
+  outer.rotation.y = rz;
+  const inner = new T.Group();
+  inner.rotation.x = rx;
+  outer.add(inner);
+  parent.add(outer);
+  return inner;
+}
+const named = (mesh, name) => ((mesh.name = name), mesh);
+
+// Measurements mirrored from art/second_copy/shared.py and furnish.py.
+const ROT = [0, 31.2];
+const APOTHEM = 6.4 * Math.cos(Math.PI / 12);
+const BAY = { z: 1.2, h: 1.5, off: 0.68 };
+const TIMELINE = [
+  [8, -1],
+  [8, 1],
+  [7, -1],
+  [7, 1],
+  [5, -1],
+  [5, 1],
+  [4, -1],
+  [4, 1],
+];
+const CASE = [-10.0, 4.0];
+const CASE_SIZE = { w: 1.32, d: 0.86, h: 0.82, tilt: 0.26 };
+const MAP = [-7.6, 1.75];
+const MODEL = [-7.6, 6.5];
+const TRAY = [-0.3, ROT[1] + 0.7, 0.466 + 0.014];
+
+// Where a tag hangs on bay i (Blender), and the bay's facing.
+export function hookOf(i) {
+  const [k, side] = TIMELINE[i];
+  const a = -Math.PI / 2 + (k * Math.PI) / 6;
+  const yaw = a - Math.PI / 2;
+  const cx = ROT[0] + APOTHEM * Math.cos(a) * (1 - 0.004 / 6),
+    cy = ROT[1] + APOTHEM * Math.sin(a) * (1 - 0.004 / 6);
+  const u = side * BAY.off,
+    v = -0.072;
+  return { x: cx + u * Math.cos(yaw) - v * Math.sin(yaw), y: cy + u * Math.sin(yaw) + v * Math.cos(yaw), z: BAY.z + BAY.h * 0.62 + 0.02, yaw };
+}
+
+// ---- Glass ------------------------------------------------------------------
+function glassMaterial(uniforms) {
+  return new T.ShaderMaterial({
+    uniforms: { reflection: uniforms.roomReflection },
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    vertexShader: `
+      varying vec3 world;
+      varying vec3 axis;
+      void main(){
+        vec4 p=modelMatrix*vec4(position,1.);
+        world=p.xyz;
+        axis=normalize(mat3(modelMatrix)*normal);
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader: `
+      uniform samplerCube reflection;
+      varying vec3 world;
+      varying vec3 axis;
+      void main(){
+        vec3 v=normalize(cameraPosition-world);
+        vec3 n=normalize(axis);
+        if(dot(n,v)<0.)n=-n;
+        vec3 r=reflect(-v,n);
+        float grazing=1.-clamp(dot(n,v),0.,1.);
+        float fresnel=.04+.9*pow(grazing,4.);
+        vec3 c=textureCube(reflection,vec3(-r.x,r.y,r.z)).rgb*1.4;
+        // The oculus and the clerestory: a soft white sheen from above.
+        float sky=pow(max(0.,r.y),6.)*.35;
+        gl_FragColor=vec4(c+sky,clamp(.05+fresnel*.8+sky*.4,0.,.9));
+      }`,
+  });
+}
+function pane(parent, w, h, material, name) {
+  return named(new T.Mesh(new T.PlaneGeometry(w, h), material), name);
+}
+// The bronze-framed hood of museum.vitrine(w, d, h, hood).
+function vitrineGlass(parent, x, y, rz, w, d, h, hood, material, name) {
+  const top = frame(parent, x, y, h + hood - 0.004, rz);
+  const lid = pane(top, w - 0.04, d - 0.04, material, name);
+  lid.rotation.x = -Math.PI / 2;
+  top.add(lid);
+  for (const sy of [-1, 1]) {
+    const f = frame(parent, x, y, 0, rz);
+    const p = pane(f, w - 0.04, hood - 0.03, material, name);
+    p.position.set(0, h + hood / 2, -sy * (d / 2 - 0.016));
+    f.add(p);
+  }
+  for (const sx of [-1, 1]) {
+    const f = frame(parent, x, y, 0, rz);
+    const p = pane(f, d - 0.04, hood - 0.03, material, name);
+    p.rotation.y = Math.PI / 2;
+    p.position.set(sx * (w / 2 - 0.016), h + hood / 2, 0);
+    f.add(p);
+  }
+}
+
+// ---- Type on card ------------------------------------------------------------
+// The tags are plain buff card with their words set in type.
+function tagMap(c, id) {
+  const t = TAGS[id];
+  return canvasMap(160, 160, (ctx, w, h) => {
+    ctx.fillStyle = "#d9c49a";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#a88d5f";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.beginPath();
+    ctx.arc(w / 2, 16, 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#2b2118";
+    ctx.textAlign = "center";
+    ctx.font = "600 11px Georgia, 'Times New Roman', serif";
+    ctx.fillText("GALLERY " + t.gallery, w / 2, 40);
+    ctx.font = "13px Georgia, 'Times New Roman', serif";
+    const words = t.event.split(" ");
+    let line = "",
+      y = 62;
+    for (const word of words) {
+      const next = line ? line + " " + word : word;
+      if (ctx.measureText(next).width > w - 24) {
+        ctx.fillText(line, w / 2, y);
+        y += 16;
+        line = word;
+      } else line = next;
+    }
+    ctx.fillText(line, w / 2, y);
+    ctx.fillStyle = "#8c2418";
+    ctx.font = "700 18px system-ui, 'Segoe UI', sans-serif";
+    ctx.fillText("No. " + c.number[id], w / 2, h - 18);
+  });
+}
+
+export function props(scene, parts, uniforms) {
+  const root = new T.Group();
+  scene.add(root);
+  const glass = glassMaterial(uniforms);
+  // The document case's tilted deck.
+  const { w, d, h, tilt } = CASE_SIZE;
+  const rise = d * 0.9 * Math.sin(tilt);
+  const deck = frame(root, CASE[0], CASE[1], h + 0.02 + rise / 2, Math.PI / 2, tilt);
+  const lid = pane(deck, w - 0.1, d * 0.9 - 0.06, glass, "case");
+  lid.rotation.x = -Math.PI / 2;
+  lid.position.y = 0.044;
+  deck.add(lid);
+  // The constitution, once loaded: a placeholder sheet of its paper colour
+  // until the archival facsimile arrives.
+  const papers = {
+    blue: new T.MeshStandardMaterial({ color: 0xc9d6e2, roughness: 0.9 }),
+    white: new T.MeshStandardMaterial({ color: 0xece5d4, roughness: 0.9 }),
+  };
+  const page = named(new T.Mesh(new T.PlaneGeometry(0.42, 0.56), papers.blue), "case");
+  page.rotation.x = -Math.PI / 2;
+  page.rotation.z = Math.PI / 2;
+  page.position.y = -0.013;
+  page.visible = false;
+  deck.add(page);
+  vitrineGlass(root, MODEL[0], MODEL[1], 0, 1.6, 0.8, 0.9, 0.38, glass, "convention-model");
+  vitrineGlass(root, 0, 12.0, Math.PI / 2, 1.8, 0.85, 0.9, 0.38, glass, "hall-case");
+
+  // The tags: one mesh each, moved between the tray, the drawer, the
+  // player's hands and the timeline.
+  const tagGeo = new T.PlaneGeometry(0.16, 0.16);
+  const tags = {};
+  let built = null;
+  function makeTags(c) {
+    if (built === c.seed) return;
+    built = c.seed;
+    for (const id of Object.keys(tags)) {
+      tags[id].removeFromParent();
+      tags[id].material.map.dispose();
+      tags[id].material.dispose();
+    }
+    for (const id of Object.keys(TAGS)) {
+      const m = new T.Mesh(tagGeo, new T.MeshStandardMaterial({ map: tagMap(c, id), roughness: 0.92, side: T.DoubleSide }));
+      m.name = "tag-" + id;
+      tags[id] = m;
+    }
+  }
+  const trayFrame = frame(root, TRAY[0], TRAY[1], TRAY[2]);
+  // The g3 tag lies in the map drawer and slides out with it.
+  const drawer = parts["map-drawer"];
+  const drawerFrame = new T.Group();
+  drawerFrame.position.copy(at(MAP[0], MAP[1] + 0.29, 0.706));
+  drawer.add(drawerFrame);
+  const hooks = TIMELINE.map((_, i) => {
+    const p = hookOf(i);
+    const g = frame(root, p.x, p.y, p.z, p.yaw);
+    return g;
+  });
+
+  // Treaty plates laid on the map, in the order they went down. The baked
+  // plate leaves the rack; a live one, frosted and labelled in type, lies
+  // on the map bed (art/kit/props/museum.py map_table, plate).
+  const mapBed = frame(root, MAP[0], MAP[1], 0.86 - 0.026, Math.PI);
+  const frost = new T.MeshStandardMaterial({ color: 0xe9f1ef, roughness: 0.35, transparent: true, opacity: 0.45, depthWrite: false });
+  const laid = {};
+  for (const y of PLATES) {
+    const label = canvasMap(256, 32, (ctx, w, h) => {
+      ctx.fillStyle = "#7b6a4c";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#1b140e";
+      ctx.textAlign = "center";
+      ctx.font = "700 18px Georgia, 'Times New Roman', serif";
+      ctx.fillText("TREATY OF " + y, w / 2, 22);
+    });
+    const g = new T.Group();
+    const glassPlate = named(new T.Mesh(new T.BoxGeometry(0.5, 0.008, 0.34), frost), "map-table");
+    const band = named(new T.Mesh(new T.PlaneGeometry(0.5, 0.0625), new T.MeshStandardMaterial({ map: label, roughness: 0.6 })), "map-table");
+    band.rotation.x = -Math.PI / 2;
+    band.position.set(0, 0.0045, 0.17 - 0.032);
+    g.add(glassPlate, band);
+    g.visible = false;
+    mapBed.add(g);
+    laid[y] = g;
+  }
+
+  function update(s, c) {
+    makeTags(c);
+    const hung = new Set(Object.values(s.hung));
+    for (const [id, m] of Object.entries(tags)) {
+      m.visible = false;
+      const bay = Object.keys(s.hung).find((k) => s.hung[k] === id);
+      if (bay !== undefined) {
+        hooks[bay].add(m);
+        // Hung on the timeline the tag reads from the middle of the room.
+        m.position.set(0, -0.12, 0);
+        m.rotation.set(0, 0, 0.03 * (Number(bay) % 2 ? 1 : -1));
+        m.scale.setScalar(1.5);
+        m.visible = true;
+      } else if (s.held.includes(id) || hung.has(id)) {
+        // In your hands: not drawn.
+      } else if (id === "g3") {
+        if (s.mapOpen) {
+          drawerFrame.add(m);
+          m.position.set(0.05, 0, 0);
+          // Upright to someone at the drawer, on the table's north side.
+          m.rotation.set(-Math.PI / 2, 0, Math.PI + 0.2);
+          m.scale.setScalar(1);
+          m.visible = true;
+        }
+      } else if (!s.seen.includes("tray")) {
+        const k = ["g1", "g2", "g4", "g5", "g6"].indexOf(id);
+        trayFrame.add(m);
+        m.position.set(-0.22 + k * 0.11, 0.002 + k * 0.0004, (k % 2) * 0.05 - 0.02);
+        m.rotation.set(-Math.PI / 2, 0, (k - 2) * 0.12);
+        m.scale.setScalar(1);
+        m.visible = true;
+      }
+    }
+    // Plates: laid ones leave the rack and lie on the map, a little
+    // fanned so every label shows.
+    PLATES.forEach((y) => {
+      const k = s.plates.indexOf(y);
+      if (parts["plate-" + y]) parts["plate-" + y].visible = k < 0;
+      laid[y].visible = k >= 0;
+      if (k >= 0) {
+        // Three then two, side by side, so no plate hides another's label.
+        const [px, pz] = [[-0.6, -0.2], [0, -0.2], [0.6, -0.2], [-0.3, 0.22], [0.3, 0.22]][k];
+        laid[y].position.set(px, 0.006, pz);
+        laid[y].rotation.y = 0;
+      }
+    });
+    // The folders: on the cart, in your hands or in the case.
+    for (const f of ["blue", "white"]) {
+      const part = parts["folder-" + f];
+      if (part) part.visible = s.carrying !== f && s.loaded !== f;
+    }
+    page.visible = !!s.loaded;
+    if (s.loaded) page.material = papers[s.loaded];
+  }
+  return { update, hookOf };
+}

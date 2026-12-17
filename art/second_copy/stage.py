@@ -1,0 +1,125 @@
+"""The Second Copy: a state history museum's historic wing after it closes
+early on a field-trip day. The vertical slice: the hall, the rotunda with
+its timeline, Gallery III (treaties, territory and statehood) and
+collections storage.
+
+    /opt/escape-tools/bin/python art/kit/layout_check.py --room art/second_copy --map /tmp/second_copy-plan.png
+    /opt/escape-tools/bin/python art/kit/export.py --room art/second_copy --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/second_copy/room.bin
+
+build() models the whole set; RULES carries the export rules for its
+pieces. Measurements are in shared.py.
+"""
+
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "kit"))
+sys.path.insert(0, str(HERE.parent / "night_shift"))
+sys.path.insert(0, str(HERE))
+
+import studio  # noqa: E402
+from rules import Rules  # noqa: E402
+
+# Pieces the game moves, opens or lets the player pick up.
+MOVING = {"store-door", "exit-door", "case-drawer", "map-drawer", "folder-white", "folder-blue"}
+PLATES = {f"plate-{y}" for y in (1837, 1851, 1854, 1855, 1863)}
+MOVING |= PLATES
+studio.fine.update(
+    MOVING
+    | {
+        "keypad",
+        "case",
+        "case-note",
+        "case-card",
+        "map-table",
+        "plate-rack",
+        "cart",
+        "phone",
+        "notepad",
+        "rotation-card",
+        "tray",
+        "convention-model",
+        "fire-doors",
+    }
+)
+studio.fine_prefixes = ("bay-", "label-", "panel-")
+
+
+class SecondCopy(Rules):
+    emissive = {"Exit green": 4, "Phone screen": 4, "Status red": 4}
+    zoned = {"building", "floor", "lights", "furniture", "dome", "dome-ribs"}
+    # Glass the game draws live, and the walls' masonry cores (shell.py).
+    skipped = {"Glazing", "Masonry core"}
+    # Daylight from the clerestory and the oculus off limestone and pale
+    # plaster: a neutral fill, a touch warm from the oak.
+    fill = (1.0, 0.97, 0.93, 1.0)
+    occlusion = (0.9, 0.85, 0.6)
+
+    def casts_shadow(self, name):
+        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto")
+
+    def probes(self, name, points):
+        # Light each drawer where it slides out to, not shut in its table.
+        if name == "map-drawer":
+            points[:, 1] += 0.6
+        if name == "case-drawer":
+            points[:, 0] -= 0.6
+        return points
+
+    def charted(self, name, mat):
+        # Light-atlas samples are not moved by probes(), so the drawers
+        # keep vertex light, which is sampled where they slide out to.
+        return name not in ("map-drawer", "case-drawer")
+
+    def density(self, name):
+        # A big building: the shell gets fewer texels than the things the
+        # player handles up close.
+        if name == "building":
+            return 18
+        if name == "floor":
+            return 30
+        if name in ("dome", "dome-ribs"):
+            return 40
+        if name in studio.fine or name.startswith(studio.fine_prefixes):
+            return 61
+        return 44
+
+
+RULES = SecondCopy()
+
+# art/kit/layout_check.py: the plan frame, metres. Walk points are places a
+# player must be able to reach along a 0.9 m wide path.
+LAYOUT = dict(
+    structure={"building", "floor"},
+    skip={"lights"},
+    ceiling=10.6,
+    bounds=(-13.2, -0.6, 7.0, 46.4),
+    walk=[
+        ("fire doors", 0.0, 1.2),
+        ("hall middle", 2.0, 12.0),
+        ("hall north", 0.0, 22.6),
+        ("vestibule", 0.0, 24.8),
+        ("rotunda south", 0.0, 27.4),
+        ("timeline west", -3.6, 34.0),
+        ("timeline east", 3.6, 34.0),
+        ("store door", 0.0, 36.2),
+        ("storage", 0.0, 39.0),
+        ("cart", -0.8, 42.6),
+        ("stair door", 2.2, 44.2),
+        ("gallery door", -5.2, 4.0),
+        ("case front", -8.0, 4.0),
+        ("case back", -11.0, 4.0),
+        ("map table", -7.6, 3.1),
+        ("model", -7.6, 5.4),
+    ],
+)
+
+
+def build(portable=True):
+    studio.portable = portable
+    import furnish
+    import shell
+
+    shell.build()
+    furnish.build()

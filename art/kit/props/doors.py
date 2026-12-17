@@ -69,11 +69,12 @@ def frame(x0, x1, head, depth=0.1, m=None, w=0.05, y=-0.01):
     box((x0 + x1) / 2, y + depth / 2, head + w / 2, x1 - x0 + 2 * w, depth, w, m, 0.002)
 
 
-def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, open_=0.0, m=None, glass=False, closer=True, h=None):
+def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, open_=0.0, m=None, glass=False, closer=True, h=None, build=None):
     """Hang a leaf in item `leaf` in the opening x0..x1 under `head`, its
     centre plane at y. open_ builds it standing open at that angle (a
     door the game never moves). h overrides the leaf's height (a pair of
-    doors under a transom)."""
+    doors under a transom). build(w, h) models another kind of leaf in
+    door_leaf's frame (e.g. props/museum.py steel_leaf)."""
     w = x1 - x0 - 2 * GAP
     hh = h if h is not None else head - 2 * GAP
     if hinge == "left":
@@ -86,7 +87,10 @@ def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, ope
         # opens toward, not its centre plane.
         k = copysign(0.0225, open_) if open_ else 0.0
         with item(leaf), group((0, k, 0), rot=(0, 0, open_)), group((0, -k, 0)):
-            door_leaf(w, hh, m, glass, closer=closer)
+            if build:
+                build(w, hh)
+            else:
+                door_leaf(w, hh, m, glass, closer=closer)
 
 
 def pair(x0, x1, head, leaves, *, y=0.03, swing=None, into=None, m=None, glass=True, h=None):

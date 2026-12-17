@@ -1,0 +1,752 @@
+"""Museum fittings: display cases, the document case, stanchions, label
+stands, a map table with its glass plates, a gallery bench, an archive
+cart, flat files, timeline bays, a keypad, exhibit panels, installation
+partitions and the old building's oak and stone trim.
+
+Every piece builds at the origin with its front toward -Y, like the rest
+of the kit, unless its docstring says it hangs on a wall (then the wall
+face is y = 0 and the piece stands on the -Y side). Glass the game draws
+itself is modelled in the "Glazing" material, which the exporter skips
+(rules.Rules.skipped), so the layout check still sees it.
+
+First used by The Second Copy (art/second_copy/).
+"""
+
+from math import cos, pi, sin, tau
+
+import studio
+from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, material, oak, ring, text, tube, wood
+
+from props import finishes as F
+
+# Glass the game draws live: skipped by the exporter, seen by the layout check.
+_glass = None
+
+
+def glazing():
+    global _glass
+    if _glass is None:
+        _glass = material("Glazing", "dfe9e6", 0.05)
+    return _glass
+
+
+def trim(x, y, z, w, h, b, d, m):
+    """Four rails with outside size w by h, in the wall plane (x, z)."""
+    for side in (-1, 1):
+        box(x + side * (w - b) / 2, y, z, b, d, h, m, min(0.004, b * 0.25))
+        box(x, y, z + side * (h - b) / 2, w - 2 * b, d, b, m, min(0.004, b * 0.25))
+
+
+def moulding(x, y, z, w, steps, m_list):
+    """A stepped horizontal moulding along x on a +Y wall face at y.
+    steps: (dz, depth, height) from the wall face outward."""
+    for (dz, d, h), m in zip(steps, m_list):
+        box(x, y - d / 2, z + dz, w, d, h, m, 0.004)
+
+
+# ---- Building trim -------------------------------------------------------
+
+
+def wainscot(w, h=1.05, panel=0.62, m=None, rail=None):
+    """Oak panelled wainscot on a +Y wall face at y = 0, from x = -w/2 to
+    w/2: base, raised fielded panels, chair rail and cap. Stands 0.06 m
+    proud of the wall."""
+    m = m or oak
+    rail = rail or ebony
+    box(0, -0.03, h / 2, w, 0.06, h, m, 0.003)
+    count = max(1, round(w / panel))
+    pw = w / count
+    for i in range(count):
+        u = -w / 2 + (i + 0.5) * pw
+        trim(u, -0.072, 0.18 + (h - 0.3) / 2, pw - 0.05, h - 0.36, 0.03, 0.03, rail)
+        trim(u, -0.09, 0.18 + (h - 0.3) / 2, pw - 0.075, h - 0.39, 0.012, 0.014, m)
+        box(u, -0.075, 0.18 + (h - 0.3) / 2, pw - 0.15, 0.03, h - 0.48, m, 0.015)
+    for z, d, hh, mm in [
+        (0.07, 0.11, 0.14, rail),
+        (0.155, 0.085, 0.03, m),
+        (h - 0.07, 0.095, 0.04, rail),
+        (h - 0.03, 0.11, 0.05, m),
+        (h + 0.008, 0.125, 0.018, m),
+    ]:
+        box(0, -d / 2, z, w, d, hh, mm, 0.004)
+
+
+
+def base_moulding(w, m=None):
+    """A stone or timber skirting on a +Y wall face at y = 0."""
+    m = m or ebony
+    box(0, -0.035, 0.11, w, 0.07, 0.22, m, 0.004)
+    box(0, -0.055, 0.235, w, 0.03, 0.03, m, 0.006)
+
+
+def cornice(w, z, m=None, accent=None):
+    """A stepped plaster and oak cornice at height z on a +Y wall face."""
+    m = m or oak
+    accent = accent or ebony
+    for dz, d, h, mm in [
+        (-0.18, 0.05, 0.06, accent),
+        (-0.12, 0.09, 0.05, m),
+        (-0.07, 0.14, 0.035, accent),
+        (-0.035, 0.2, 0.05, m),
+        (0.0, 0.26, 0.04, accent),
+    ]:
+        box(0, -d / 2, z + dz, w, d, h, mm, 0.005)
+
+
+def pilaster(h, w=0.42, m=None, cap=None):
+    """A flat pilaster on a +Y wall face: plinth, fluted shaft, capital."""
+    m = m or F.limestone
+    cap = cap or F.limestone_dark
+    box(0, -0.07, 0.25, w + 0.1, 0.14, 0.5, cap, 0.008)
+    box(0, -0.085, 0.52, w + 0.06, 0.17, 0.04, cap, 0.006)
+    box(0, -0.05, h / 2, w, 0.1, h, m, 0.006)
+    flutes = 5
+    for i in range(flutes):
+        x = -w / 2 + w * (i + 0.5) / flutes
+        box(x, -0.103, h / 2 + 0.1, 0.022, 0.01, h - 1.05, cap, 0.004)
+    for dz, ww, d, hh in [(-0.3, w + 0.03, 0.12, 0.05), (-0.22, w + 0.08, 0.15, 0.1), (-0.1, w + 0.14, 0.19, 0.06), (-0.04, w + 0.18, 0.22, 0.08)]:
+        box(0, -d / 2, h + dz, ww, d, hh, cap, 0.006)
+
+
+# ---- Cases ----------------------------------------------------------------
+
+
+def _plinth(w, d, h, m):
+    """A recessed kick plinth and a cabinet body with a top moulding."""
+    box(0, 0, 0.05, w - 0.08, d - 0.08, 0.1, ebony, 0.004)
+    box(0, 0, 0.1 + (h - 0.1) / 2, w, d, h - 0.1, m, 0.004)
+    for z, grow, hh in [(0.11, 0.02, 0.025), (h - 0.012, 0.03, 0.024)]:
+        box(0, 0, z, w + grow, d + grow, hh, ebony, 0.006)
+    # Raised panels on the long faces and the ends.
+    count = max(1, round(w / 0.55))
+    for s in (-1, 1):
+        for i in range(count):
+            x = -w / 2 + w * (i + 0.5) / count
+            with group((x, s * (d / 2), 0), rot=(0, 0, 0 if s < 0 else pi)):
+                trim(0, -0.006, 0.12 + (h - 0.12) / 2, w / count - 0.08, h - 0.3, 0.022, 0.014, ebony)
+                box(0, -0.005, 0.12 + (h - 0.12) / 2, w / count - 0.15, 0.012, h - 0.37, m, 0.01)
+        with group((s * (w / 2), 0, 0), rot=(0, 0, s * pi / 2)):
+            trim(0, -0.006, 0.12 + (h - 0.12) / 2, d - 0.12, h - 0.3, 0.022, 0.014, ebony)
+
+
+def vitrine(w=1.6, d=0.8, h=0.9, hood=0.38, lining=None):
+    """An island table case: oak cabinet, felt deck, bronze-framed glass
+    hood (the glass is live). mark('furniture')."""
+    mark("furniture", w=w, d=d, h=h + hood)
+    lining = lining or F.case_felt
+    _plinth(w, d, h, oak)
+    box(0, 0, h + 0.008, w - 0.06, d - 0.06, 0.016, lining, 0.002)
+    # Bronze hood frame: posts at the corners, rails top and bottom.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(sx * (w / 2 - 0.012), sy * (d / 2 - 0.012), h + hood / 2, 0.022, 0.022, hood, bronze, 0.003)
+    for z in (h + 0.012, h + hood - 0.01):
+        for sy in (-1, 1):
+            box(0, sy * (d / 2 - 0.012), z, w, 0.024, 0.022, bronze, 0.003)
+        for sx in (-1, 1):
+            box(sx * (w / 2 - 0.012), 0, z, 0.024, d, 0.022, bronze, 0.003)
+    g = glazing()
+    box(0, 0, h + hood - 0.004, w - 0.04, d - 0.04, 0.008, g, 0)
+    for sy in (-1, 1):
+        box(0, sy * (d / 2 - 0.016), h + hood / 2, w - 0.04, 0.008, hood - 0.03, g, 0)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.016), 0, h + hood / 2, 0.008, d - 0.04, hood - 0.03, g, 0)
+    # A brass lock plate on one end.
+    box(w / 2 + 0.002, 0, h - 0.06, 0.006, 0.05, 0.07, brass, 0.002)
+
+
+def document_case(drawer="case-drawer", w=1.32, d=0.86, h=0.82, tilt=0.26, glow=0.0):
+    """The slant-topped case for a large document: an oak cabinet whose
+    glass deck tips toward the viewer at `tilt` radians, a felt bed, a
+    low conservation light inside the hood, and a loading drawer in the
+    back (item `drawer`) that the game slides out. The front is -Y.
+    mark('furniture')."""
+    mark("furniture", w=w, d=d, h=h + 0.3)
+    _plinth(w, d, h, oak)
+    rise = d * 0.9 * sin(tilt)
+    with group((0, 0, h + 0.02 + rise / 2), rot=(tilt, 0, 0)):
+        # Felt bed and bronze frame round the glass.
+        box(0, 0, -0.03, w - 0.1, d * 0.9 / cos(tilt) - 0.08, 0.03, F.document_felt, 0.004)
+        for sy in (-1, 1):
+            box(0, sy * (d * 0.45 - 0.015), 0.02, w - 0.04, 0.03, 0.05, bronze, 0.004)
+        for sx in (-1, 1):
+            box(sx * (w / 2 - 0.035), 0, 0.02, 0.03, d * 0.9 - 0.01, 0.05, bronze, 0.004)
+        box(0, 0, 0.04, w - 0.1, d * 0.9 - 0.06, 0.008, glazing(), 0)
+    # Raised back and cheeks of the slant, in oak.
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.02), d * 0.05, h + 0.02 + rise / 2, 0.04, d * 0.9, rise + 0.04, oak, 0.004)
+    box(0, d / 2 - 0.02, h + 0.02 + rise / 2 + 0.01, w, 0.04, rise + 0.06, oak, 0.004)
+    box(0, d / 2 - 0.02, h + rise + 0.06, w + 0.02, 0.06, 0.025, ebony, 0.004)
+    # The loading drawer in the back face, with brass pulls and a lock.
+    with item(drawer):
+        box(0, d / 2 + 0.012, h - 0.12, w - 0.24, 0.024, 0.13, oak, 0.004)
+        trim(0, d / 2 + 0.026, h - 0.12, w - 0.3, 0.1, 0.014, 0.006, ebony)
+        for x in (-0.3, 0.3):
+            bar((x - 0.05, d / 2 + 0.05, h - 0.12), (x + 0.05, d / 2 + 0.05, h - 0.12), 0.007, brass)
+            for e in (-0.05, 0.05):
+                cyl(x + e, d / 2 + 0.035, h - 0.12, 0.008, 0.03, brass, rot=(pi / 2, 0, 0), n=12)
+        cyl(0, d / 2 + 0.03, h - 0.12, 0.016, 0.012, brass, rot=(pi / 2, 0, 0), n=16)
+    if glow:
+        light((0, 0.1, h + rise + 0.12), glow, "ffe2b8", 0.4, (0, -0.1, h), 0.1)
+
+
+def wall_case(w=1.4, h=2.2, d=0.42, shelves=2):
+    """A tall wall case on a +Y wall face at y = 0: oak carcass and
+    cornice, glass front (live), felt back and glass shelves."""
+    mark("furniture", w=w, d=d, h=h)
+    box(0, -d / 2, 0.08, w - 0.06, d - 0.04, 0.16, ebony, 0.004)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.04), -d / 2, h / 2, 0.08, d, h, oak, 0.004)
+    box(0, -d / 2, 0.2, w, d, 0.08, oak, 0.004)
+    box(0, -d / 2, h - 0.08, w, d, 0.16, oak, 0.004)
+    for dz, grow, hh in [(0.0, 0.04, 0.04), (0.03, 0.07, 0.03), (0.055, 0.1, 0.03)]:
+        box(0, -d / 2 - grow / 2, h + dz, w + grow, d + grow, hh, ebony if dz else oak, 0.006)
+    box(0, -0.015, h / 2, w - 0.16, 0.03, h - 0.4, F.case_felt, 0.002)
+    for i in range(shelves):
+        z = 0.24 + (h - 0.4) * (i + 1) / (shelves + 1)
+        box(0, -d / 2 + 0.02, z, w - 0.18, d - 0.08, 0.01, glazing(), 0)
+        for sx in (-1, 1):
+            box(sx * (w / 2 - 0.1), -0.06, z - 0.01, 0.02, 0.03, 0.02, brass, 0.002)
+    box(0, -d + 0.02, h / 2 + 0.02, w - 0.16, 0.008, h - 0.4, glazing(), 0)
+    for x in (-w / 2 + 0.085, w / 2 - 0.085):
+        box(x, -d + 0.02, h / 2 + 0.02, 0.012, 0.02, h - 0.4, bronze, 0.002)
+    light((0, -d / 2, h - 0.2), 2.2, "ffe7c4", 0.3, (0, -d / 2, 0.4), 0.06)
+
+
+# ---- Rope and labels ------------------------------------------------------
+
+
+def stanchion(x=0.0, y=0.0):
+    """A brass rope post with a weighted base and a ball top."""
+    with group((x, y, 0)):
+        mark("furniture", w=0.3, d=0.3, h=0.95)
+        lathe(0, 0, 0, [(0, 0), (0.15, 0), (0.15, 0.015), (0.13, 0.03), (0.06, 0.055), (0.025, 0.08), (0, 0.085)], aged, n=40)
+        cyl(0, 0, 0.5, 0.022, 0.84, brass, n=24)
+        lathe(0, 0, 0.9, [(0, 0), (0.035, 0.0), (0.04, 0.02), (0.03, 0.035), (0.0, 0.035)], brass, n=24)
+        ball(0, 0, 0.955, 0.04, 0.04, 0.04, brass)
+        ring(0, 0, 0.88, 0.024, 0.006, brass)
+
+
+def rope(a, b, sag=0.08, z=0.86):
+    """A velvet rope hung between two stanchions at (x, y)."""
+    (x0, y0), (x1, y1) = a, b
+    pts = []
+    for i in range(9):
+        t = i / 8
+        pts.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z - sag * 4 * t * (1 - t)))
+    tube(pts, 0.016, F.rope_velvet, bezier=True)
+    for x, y in (a, b):
+        cyl(x, y, z, 0.02, 0.05, brass, n=12)
+
+
+def label_stand(lines, w=0.42, title_size=0.03, body_size=0.016):
+    """A bronze label lectern, 1 m tall, its plate tipped toward the
+    viewer. lines[0] is the title; the rest are set smaller. Text is
+    type, not artwork. mark('furniture')."""
+    mark("furniture", w=w, d=0.3, h=1.05)
+    lathe(0, 0, 0, [(0, 0), (0.13, 0), (0.13, 0.012), (0.11, 0.022), (0.03, 0.04), (0, 0.045)], bronze, n=32)
+    cyl(0, 0, 0.47, 0.018, 0.86, bronze, n=16)
+    with group((0, 0, 0.94), rot=(0.55, 0, 0)):
+        box(0, 0, 0, w + 0.03, 0.022, 0.3, bronze, 0.004)
+        box(0, -0.013, 0, w, 0.006, 0.27, F.label_card, 0.001)
+        if lines:
+            text(lines[0], 0, -0.0175, 0.1, title_size, ebony, "Serif-Bold")
+            for i, line in enumerate(lines[1:]):
+                text(line, 0, -0.0175, 0.055 - i * body_size * 1.55, body_size, ebony, "Serif-Regular")
+
+
+def exhibit_panel(w, h, title, lines=(), field=None, frame=None, title_size=0.07, body_size=0.032, z=1.5):
+    """A framed graphic panel on a +Y wall face at y = 0, centred at
+    height z. The field is a flat colour (a placeholder until the
+    archival picture for it arrives); the heading and lines are type."""
+    field = field or F.panel_cream
+    frame = frame or ebony
+    box(0, -0.02, z, w, 0.04, h, field, 0.003)
+    trim(0, -0.035, z, w + 0.05, h + 0.05, 0.035, 0.03, frame)
+    trim(0, -0.048, z, w + 0.01, h + 0.01, 0.01, 0.01, aged)
+    # Type sits a hair proud of the field, so a picture light above throws
+    # no second, shadow copy of every line.
+    text(title, 0, -0.0404, z + h / 2 - 0.12, title_size, ebony, "Serif-Bold")
+    for i, line in enumerate(lines):
+        text(line, 0, -0.0404, z + h / 2 - 0.25 - i * body_size * 1.6, body_size, ebony, "Serif-Regular")
+
+
+def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None):
+    """A gilt-and-ebony frame with a cream mat on a +Y wall face, the
+    picture area a flat placeholder (field) until its image arrives."""
+    field = field or F.placeholder_print
+    mat_m = mat_m or linen
+    frame = frame or ebony
+    box(0, -0.015, z, w + 0.16, 0.03, h + 0.16, mat_m, 0.002)
+    box(0, -0.032, z, w, 0.004, h, field, 0)
+    for dy, grow, b, m in [(-0.04, 0.24, 0.05, frame), (-0.052, 0.2, 0.015, studio.gold), (-0.06, 0.18, 0.01, frame)]:
+        trim(0, dy, z, w + grow, h + grow, b, 0.03, m)
+
+
+def picture_light(w=0.5, power=3.0):
+    """A brass picture light on a +Y wall face at y = 0, arm down to a
+    hood that throws light on the wall below it."""
+    box(0, -0.01, 0, 0.08, 0.02, 0.05, brass, 0.004)
+    tube([(0, -0.02, 0), (0, -0.12, 0.04), (0, -0.2, 0.02)], 0.008, brass, bezier=True)
+    with group((0, -0.2, 0.02)):
+        box(0, 0, 0, w, 0.05, 0.03, brass, 0.008)
+        cyl(0, -0.005, -0.012, 0.012, w - 0.04, studio.opalescent, rot=(0, pi / 2, 0), n=12)
+        for sx in (-1, 1):
+            box(sx * w / 2, 0, -0.01, 0.01, 0.06, 0.05, brass, 0.003)
+    light((0, -0.18, -0.02), power, "ffd9a6", w * 0.8, (0, 0.05, -0.8), 0.04)
+
+
+# ---- The map table and its plates ----------------------------------------
+
+
+def map_table(w=2.0, d=1.25, h=0.86, bed=None, drawer=None):
+    """An oak map table with a raised lip round a sunken map bed. The
+    bed is a flat placeholder until the archival map arrives. With
+    `drawer`, a shallow drawer (that item) slides out of the front
+    apron. mark('furniture')."""
+    bed = bed or F.placeholder_map
+    mark("furniture", w=w, d=d, h=h)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            lathe(sx * (w / 2 - 0.09), sy * (d / 2 - 0.09), 0, [(0, 0), (0.045, 0), (0.05, 0.04), (0.04, 0.09), (0.035, 0.45), (0.045, 0.62), (0.05, 0.7), (0.0, 0.7)], oak, n=24)
+    # Apron rails, the front one opened round the drawer.
+    az, ah = h - 0.12, 0.12
+    box(0, d / 2 - 0.07, az, w - 0.1, 0.04, ah, oak, 0.004)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.07), 0, az, 0.04, d - 0.1, ah, oak, 0.004)
+    dw = 0.64
+    if drawer:
+        side = w / 2 - 0.05 - (dw / 2 + 0.01)
+        for sx in (-1, 1):
+            box(sx * (dw / 2 + 0.01 + side / 2), -d / 2 + 0.07, az, side, 0.04, ah, oak, 0.004)
+        # Runners the drawer slides on.
+        for sx in (-1, 1):
+            box(sx * (dw / 2 + 0.02), -d / 2 + 0.36, az - ah / 2 + 0.01, 0.03, 0.6, 0.02, oak, 0.002)
+        with item(drawer):
+            box(0, -d / 2 + 0.06, az, dw - 0.006, 0.022, ah - 0.014, oak, 0.004)
+            trim(0, -d / 2 + 0.048, az, dw - 0.06, ah - 0.05, 0.01, 0.004, ebony)
+            box(0, -d / 2 + 0.33, az - ah / 2 + 0.016, dw - 0.03, 0.52, 0.01, oak, 0.002)
+            for sx in (-1, 1):
+                box(sx * (dw / 2 - 0.022), -d / 2 + 0.33, az - 0.01, 0.012, 0.52, ah - 0.04, oak, 0.002)
+            box(0, -d / 2 + 0.584, az - 0.01, dw - 0.05, 0.012, ah - 0.04, oak, 0.002)
+            box(0, -d / 2 + 0.33, az - ah / 2 + 0.022, dw - 0.06, 0.48, 0.002, F.drawer_baize, 0)
+            bar((-0.06, -d / 2 + 0.03, az), (0.06, -d / 2 + 0.03, az), 0.006, brass)
+            for e in (-0.06, 0.06):
+                cyl(e, -d / 2 + 0.04, az, 0.007, 0.02, brass, rot=(pi / 2, 0, 0), n=12)
+    else:
+        box(0, -d / 2 + 0.07, az, w - 0.1, 0.04, ah, oak, 0.004)
+    for sy in (-1, 1):
+        box(0, sy * (d / 2 - 0.05), 0.12, w - 0.2, 0.04, 0.05, oak, 0.004)
+    box(0, 0, h - 0.045, w, d, 0.03, oak, 0.006)
+    for sy in (-1, 1):
+        box(0, sy * (d / 2 - 0.035), h + 0.015, w, 0.07, 0.04, ebony, 0.008)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.035), 0, h + 0.015, 0.07, d - 0.14, 0.04, ebony, 0.008)
+    box(0, 0, h - 0.028, w - 0.14, d - 0.14, 0.004, bed, 0)
+    # A brass ruler along the front lip.
+    box(0, -d / 2 + 0.02, h + 0.037, w * 0.7, 0.02, 0.004, brass, 0.001)
+
+
+def plate(label, w=0.62, d=0.44):
+    """One etched glass plate, lying flat: a frosted slab with a bronze
+    edge and its treaty set in type on the front edge band."""
+    box(0, 0, 0.004, w, d, 0.008, F.plate_glass, 0.002)
+    for sy in (-1, 1):
+        box(0, sy * (d / 2 - 0.006), 0.0045, w, 0.012, 0.009, bronze, 0.002)
+    text(label, 0, -d / 2 + 0.045, 0.0092, 0.028, ebony, "Serif-Bold", rot=(0, 0, 0))
+
+
+def plate_rack(labels, items, w=0.74, d=0.5, h=0.86):
+    """A low oak rack beside the map table holding the plates on slatted
+    shelves, one plate per item name. mark('furniture')."""
+    mark("furniture", w=w, d=d, h=h)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.02), 0, h / 2, 0.04, d, h, oak, 0.004)
+    box(0, d / 2 - 0.01, h / 2, w, 0.02, h, oak, 0.004)
+    box(0, 0, h + 0.012, w + 0.03, d + 0.02, 0.024, ebony, 0.005)
+    box(0, 0, 0.05, w - 0.08, d - 0.04, 0.1, ebony, 0.004)
+    n = len(labels)
+    step = (h - 0.2) / n
+    for i, (label, name) in enumerate(zip(labels, items)):
+        z = 0.14 + i * step
+        box(0, 0, z, w - 0.06, d - 0.04, 0.014, oak, 0.003)
+        with item(name), group((0, -0.01, z + 0.007)):
+            plate(label, w - 0.12, d - 0.1)
+
+
+# ---- Seating ---------------------------------------------------------------
+
+
+def gallery_bench(length=1.8, d=0.52, h=0.46):
+    """A backless gallery bench: oak frame on turned legs, a buttoned
+    leather top. A seat that faces no table, on purpose."""
+    with studio.marking(free=True):
+        mark("seat", seat=h)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            lathe(sx * (length / 2 - 0.08), sy * (d / 2 - 0.07), 0, [(0, 0), (0.03, 0), (0.035, 0.03), (0.026, 0.08), (0.022, 0.25), (0.03, 0.3), (0.034, h - 0.12), (0.0, h - 0.12)], oak, n=20)
+    box(0, 0, h - 0.1, length - 0.06, d - 0.06, 0.08, oak, 0.006)
+    for sy in (-1, 1):
+        box(0, sy * (d / 2 - 0.07), 0.12, length - 0.2, 0.03, 0.03, oak, 0.004)
+    box(0, 0, 0.12, 0.03, d - 0.16, 0.03, oak, 0.004)
+    box(0, 0, h - 0.035, length, d, 0.07, F.bench_leather, 0.02)
+    # Buttons in two rows.
+    for i in range(7):
+        for j in (-1, 1):
+            ball(-length / 2 + length * (i + 0.5) / 7, j * d * 0.2, h + 0.0, 0.014, 0.014, 0.008, F.bench_leather)
+    box(0, 0, h - 0.072, length + 0.012, d + 0.012, 0.012, ebony, 0.003)
+
+
+# ---- Storage --------------------------------------------------------------
+
+
+def archive_cart(w=1.05, d=0.6, h=1.0, shelves=(0.2, 0.55, 0.9)):
+    """A grey steel archive cart: three shelves with lips, corner posts,
+    a push handle at one end and four casters. Things on it are built
+    by the caller on the shelf heights. mark('furniture')."""
+    mark("furniture", w=w + 0.2, d=d, h=h + 0.05)
+    m = F.cart_grey
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(sx * (w / 2 - 0.015), sy * (d / 2 - 0.015), (h + 0.08) / 2, 0.03, 0.03, h - 0.08, m, 0.004)
+            # Casters.
+            with group((sx * (w / 2 - 0.05), sy * (d / 2 - 0.05), 0)):
+                box(0, 0, 0.1, 0.05, 0.04, 0.012, F.chrome, 0.002)
+                box(0, 0.0, 0.075, 0.012, 0.03, 0.04, F.chrome, 0.002)
+                cyl(0, 0, 0.04, 0.04, 0.03, F.rubber, rot=(0, pi / 2, 0), n=20)
+    for z in shelves:
+        box(0, 0, z, w, d, 0.02, m, 0.004)
+        for sy in (-1, 1):
+            box(0, sy * (d / 2 - 0.005), z + 0.02, w, 0.01, 0.03, m, 0.002)
+        for sx in (-1, 1):
+            box(sx * (w / 2 - 0.005), 0, z + 0.02, 0.01, d, 0.03, m, 0.002)
+    # Push handle at +x.
+    for sy in (-1, 1):
+        bar((w / 2, sy * 0.2, h - 0.08), (w / 2 + 0.14, sy * 0.2, h - 0.04), 0.012, F.chrome)
+    bar((w / 2 + 0.14, -0.22, h - 0.04), (w / 2 + 0.14, 0.22, h - 0.04), 0.016, F.rubber)
+
+
+def folder(w=0.62, d=0.46, board=None, label="", label_m=None):
+    """A closed archival folder lying flat, front edge toward -Y, with a
+    typed label on its cover."""
+    board = board or F.archival_board
+    box(0, 0, 0.006, w, d, 0.012, board, 0.002)
+    box(0, 0, 0.0125, w - 0.004, d - 0.004, 0.001, board, 0)
+    box(-w / 2 + 0.006, 0, 0.006, 0.012, d - 0.01, 0.0125, ebony, 0.002)
+    if label:
+        box(0.08, -d / 4, 0.0135, 0.26, 0.07, 0.001, label_m or linen, 0)
+        text(label, 0.08, -d / 4, 0.0142, 0.017, ebony, "Sans-Regular", rot=(0, 0, 0))
+
+
+def flat_file(w=1.3, d=0.95, drawers=8, h=0.9):
+    """A steel flat-file cabinet of shallow map drawers on a plinth,
+    each drawer with a pull and a label holder. mark('furniture')."""
+    mark("furniture", w=w, d=d, h=h)
+    m = F.cart_grey
+    box(0, 0, 0.05, w - 0.06, d - 0.06, 0.1, F.black_plastic, 0.004)
+    box(0, 0.01, h / 2 + 0.05, w, d - 0.02, h - 0.1, m, 0.006)
+    box(0, 0, h + 0.012, w + 0.02, d + 0.02, 0.025, m, 0.006)
+    step = (h - 0.14) / drawers
+    for i in range(drawers):
+        z = 0.14 + step * (i + 0.5)
+        box(0, -d / 2 + 0.004, z, w - 0.04, 0.012, step - 0.008, m, 0.003)
+        box(0, -d / 2 - 0.006, z, 0.3, 0.015, 0.02, F.chrome, 0.004)
+        box(-0.4, -d / 2 - 0.003, z, 0.09, 0.006, 0.035, F.chrome, 0.001)
+        box(-0.4, -d / 2 - 0.006, z, 0.08, 0.002, 0.026, linen, 0)
+
+
+def wall_phone_shelf(w=0.34, m=None):
+    """A small shelf on steel brackets on a +Y wall face at y = 0, 0.95 m
+    high, for a staff telephone. `m` is the shelf (default powder-coated
+    steel, for back rooms; pass oak for a public space)."""
+    m = m or F.shelf_steel
+    box(0, -0.13, 0.95, w, 0.26, 0.02, m, 0.003)
+    box(0, -0.255, 0.935, w, 0.01, 0.03, m, 0.002)
+    for sx in (-1, 1):
+        with group((sx * (w / 2 - 0.04), 0, 0.95)):
+            box(0, -0.008, -0.1, 0.03, 0.016, 0.2, F.cart_grey, 0.003)
+            bar((0, -0.016, -0.18), (0, -0.2, -0.015), 0.008, F.cart_grey)
+            for z in (-0.05, -0.15):
+                cyl(0, -0.017, z, 0.006, 0.003, F.alu, rot=(pi / 2, 0, 0), n=10)
+
+
+def archive_shelving(w=1.2, d=0.6, h=2.6, levels=6, seed=1, both=False, start=1):
+    """A bay of steel archival shelving, front to -Y: angle uprights with
+    slot strips, lipped steel shelves, X bracing at the back, and the
+    collection: lidded record cartons, blue-grey document boxes with
+    labelled ends and finger holes, stacks of flat map boxes and rolled
+    drawings. `both` fills it to be reached from both faces (a
+    free-standing range: no bracing). Box numbers count from `start`.
+    mark('furniture')."""
+    from random import Random
+
+    rnd = Random(seed)
+    mark("furniture", w=w, d=d, h=h)
+    # Uprights: steel angles at each corner, slots on the front faces.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (w / 2 - 0.018), sy * (d / 2 - 0.018)
+            box(x, y + sy * 0.0165, h / 2, 0.036, 0.003, h, F.shelf_steel, 0.001)
+            box(x + sx * 0.0165, y, h / 2, 0.003, 0.036, h, F.shelf_steel, 0.001)
+            box(x, y + sy * 0.018, h / 2 + 0.02, 0.008, 0.001, h - 0.12, F.slot_dark, 0)
+            box(x, y, 0.01, 0.05, 0.05, 0.02, F.black_plastic, 0.003)
+    if not both:
+        for z0, z1 in ((0.15, h / 2), (h / 2, h - 0.1)):
+            for s in (-1, 1):
+                bar((-s * (w / 2 - 0.04), d / 2 - 0.01, z0), (s * (w / 2 - 0.04), d / 2 - 0.01, z1), 0.004, F.shelf_steel, n=8)
+    step = (h - 0.12) / (levels - 1)
+    number = start
+    faces = (-1, 1) if both else (-1,)
+    for i in range(levels):
+        z = 0.12 + i * step
+        box(0, 0, z, w - 0.01, d - 0.01, 0.003, F.shelf_steel, 0)
+        for sy in (-1, 1):
+            box(0, sy * (d / 2 - 0.012), z - 0.012, w - 0.04, 0.003, 0.03, F.shelf_steel, 0.001)
+        if i == levels - 1:
+            # The top shelf: flat map boxes, too big for anything else.
+            for k in range(rnd.randint(2, 4)):
+                box(rnd.uniform(-0.02, 0.02), rnd.uniform(-0.02, 0.02), z + 0.03 + k * 0.055, w - 0.1, d - 0.08, 0.05, rnd.choice((F.archive_grey, F.archive_blue)), 0.004)
+            continue
+        clear = step - 0.05
+        kind = rnd.choice(("cartons", "boxes", "boxes", "boxes", "rolls")) if i else "cartons"
+        for face in faces:
+            depth = d - 0.06 if not both else d / 2 - 0.04
+            yc = face * (d / 2 - 0.03 - depth / 2) if both else 0.0
+            if kind == "cartons":
+                for k in range(3):
+                    x = (k - 1) * 0.37
+                    m = F.carton_buff
+                    with group((x, yc + rnd.uniform(-0.02, 0.01), z + 0.0015), rot=(0, 0, rnd.uniform(-0.03, 0.03) + (pi if face > 0 else 0))):
+                        ch = min(0.26, clear - 0.04)
+                        box(0, 0, ch / 2, 0.31, min(0.39, depth), ch, m, 0.005)
+                        box(0, 0, ch - 0.02, 0.322, min(0.4, depth + 0.01), 0.045, m, 0.005)
+                        box(0, -min(0.39, depth) / 2 - 0.001, ch * 0.62, 0.09, 0.002, 0.03, F.slot_dark, 0)
+                        box(0, -min(0.39, depth) / 2 - 0.002, ch * 0.35, 0.14, 0.002, 0.07, F.label_card, 0)
+                        text("%04d" % (2000 + number * 7), 0, -min(0.39, depth) / 2 - 0.0035, ch * 0.35, 0.028, ebony, "Mono-Regular")
+                        number += 1
+            elif kind == "boxes":
+                n = int((w - 0.08) / 0.135)
+                for k in range(n):
+                    if rnd.random() < 0.12:
+                        continue
+                    x = -w / 2 + 0.04 + 0.0675 + k * 0.135
+                    bh = min(0.27, clear - 0.03)
+                    m = F.archive_blue if rnd.random() < 0.75 else F.archive_grey
+                    with group((x, yc, z + 0.0015), rot=(0, 0, (pi if face > 0 else 0) + rnd.uniform(-0.02, 0.02))):
+                        bd = min(0.4, depth)
+                        box(0, 0, bh / 2, 0.125, bd, bh, m, 0.004)
+                        box(0, -bd / 2 - 0.001, bh * 0.62, 0.075, 0.002, 0.05, F.label_card, 0)
+                        text("%02d" % (number % 100), 0, -bd / 2 - 0.0025, bh * 0.62, 0.026, ebony, "Mono-Regular")
+                        cyl(0, -bd / 2 - 0.001, bh * 0.3, 0.012, 0.003, F.slot_dark, rot=(pi / 2, 0, 0), n=12)
+                        number += 1
+            else:
+                for k in range(rnd.randint(5, 8)):
+                    r = rnd.uniform(0.035, 0.05)
+                    x = -w / 2 + 0.1 + k * (w - 0.2) / 7
+                    with group((x, yc, z + 0.0015 + r), rot=(pi / 2, 0, rnd.uniform(-0.05, 0.05))):
+                        cyl(0, 0, 0, r, depth - 0.02, F.copy_paper if k % 3 else F.carton_buff, n=16)
+                        cyl(0, 0, 0, r * 0.3, depth - 0.018, F.slot_dark, n=10)
+
+
+def dehumidifier():
+    """A floor-standing dehumidifier on castors, front to -Y: rounded
+    white case, a dark intake grille, a control strip and a carry
+    handle. mark('furniture')."""
+    mark("furniture", w=0.4, d=0.3, h=0.66)
+    box(0, 0, 0.35, 0.38, 0.28, 0.58, F.laminate, 0.02)
+    box(0, 0, 0.645, 0.3, 0.2, 0.02, F.laminate, 0.008)
+    box(0, -0.141, 0.3, 0.3, 0.004, 0.34, F.slot_dark, 0.002)
+    for k in range(14):
+        box(0, -0.144, 0.15 + k * 0.022, 0.3, 0.003, 0.006, F.laminate, 0.001)
+    box(0, -0.141, 0.56, 0.26, 0.004, 0.05, F.black_plastic, 0.002)
+    box(-0.07, -0.144, 0.56, 0.05, 0.003, 0.02, F.screen_dark, 0.001)
+    for x in (0.03, 0.07, 0.11):
+        cyl(x, -0.144, 0.56, 0.008, 0.004, F.keycap, rot=(pi / 2, 0, 0), n=10)
+    box(0, 0.06, 0.672, 0.16, 0.03, 0.025, F.black_plastic, 0.008)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl(sx * 0.15, sy * 0.1, 0.03, 0.025, 0.02, F.black_plastic, rot=(0, pi / 2, 0), n=12)
+            box(sx * 0.15, sy * 0.1, 0.055, 0.04, 0.04, 0.012, F.cart_grey, 0.002)
+
+
+def notepad(w=0.15, d=0.21):
+    """A lined notepad with a pencil, lying flat."""
+    box(0, 0, 0.004, w, d, 0.008, F.copy_paper, 0.001)
+    box(0, d / 2 - 0.012, 0.0085, w, 0.024, 0.002, F.flag_red, 0.001)
+    for i in range(10):
+        box(0, d / 2 - 0.045 - i * 0.015, 0.0082, w - 0.02, 0.0012, 0.0002, F.lined_blue, 0)
+    bar((w / 2 + 0.02, -d / 2 + 0.03, 0.006), (w / 2 + 0.03, d / 2 - 0.04, 0.006), 0.0035, F.pencil_yellow)
+
+
+# ---- Doors and keypads -----------------------------------------------------
+
+
+def keypad(lit=True):
+    """A wall keypad on a +Y wall face at y = 0, centred at its own
+    origin: brushed steel plate, twelve keys, a small display and a red
+    status light."""
+    box(0, -0.012, 0, 0.11, 0.024, 0.17, F.alu, 0.006)
+    box(0, -0.025, 0.055, 0.08, 0.004, 0.025, F.screen_dark, 0.001)
+    for r in range(4):
+        for c in range(3):
+            box(-0.026 + c * 0.026, -0.027, 0.02 - r * 0.026, 0.02, 0.008, 0.018, F.keycap, 0.003)
+    cyl(0.04, -0.026, 0.075, 0.005, 0.004, F.status_red if lit else F.keycap, rot=(pi / 2, 0, 0), n=10)
+
+
+def push_bar(w, z=1.0, hand=1):
+    """A panic bar across a door leaf at height z, on the room face of a
+    leaf at y = 0 (the bar stands toward -Y). hand=-1 builds along -x."""
+    for x in (0.08, w - 0.08):
+        box(hand * x, -0.04, z, 0.05, 0.08, 0.08, F.alu, 0.008)
+    box(hand * w / 2, -0.07, z, w - 0.18, 0.04, 0.05, F.alu, 0.01)
+    box(hand * w / 2, -0.09, z, w - 0.3, 0.005, 0.03, F.status_red, 0.002)
+
+
+def steel_leaf(w, h, push=True, window=False, hand=1):
+    """A painted steel fire-door leaf hinged at x = 0, closed along +x
+    (along -x with hand=-1), faces at y = +-0.0225, with a push bar on
+    the -Y face."""
+    m = F.fire_door
+    c = hand * w / 2
+    box(c, 0, h / 2, w, 0.045, h, m, 0.003)
+    for s in (-1, 1):
+        trim(c, s * 0.024, h * 0.55, w - 0.16, h * 0.72, 0.012, 0.004, m)
+    if window:
+        box(c, 0, h * 0.72, 0.12, 0.05, 0.6, F.screen_dark, 0.004)
+    for z in (0.25, 1.05, h - 0.25):
+        cyl(0.0, -0.024, z, 0.0065, 0.11, F.alu, n=12)
+    if push:
+        with group((0, -0.0225, 0)):
+            push_bar(w, hand=hand)
+    box(hand * 0.32, 0.05, h - 0.09, 0.3, 0.055, 0.065, F.alu, 0.01)
+
+
+def partition(w, h, lines=(), sign_w=1.2, banner=("ANNIVERSARY GALLERIES", "OPENING SOON")):
+    """Temporary installation hoarding filling an opening: slate-painted
+    board between an oak base and cap, vinyl lettering across the top, a
+    padlocked access door at the left and a printed notice (`lines`) at
+    the right. Its face is y = 0, standing toward -Y; 0.1 m thick."""
+    box(0, 0.05, h / 2, w, 0.1, h, F.hoarding_paint, 0.004)
+    # Sheet joints, and the reveal where the board meets the opening.
+    for x in [i * 1.22 - w / 2 for i in range(1, int(w / 1.22) + 1)]:
+        if -w / 2 + 0.2 < x < w / 2 - 0.2:
+            box(x, -0.001, h / 2, 0.004, 0.002, h, F.hoarding_seam, 0)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.02), -0.006, h / 2, 0.04, 0.012, h, F.hoarding_seam, 0.002)
+    # Oak skirting and cap rail, like the hall's own joinery.
+    box(0, -0.012, 0.08, w - 0.04, 0.024, 0.16, oak, 0.004)
+    box(0, -0.014, 0.165, w - 0.04, 0.028, 0.02, ebony, 0.003)
+    box(0, -0.015, h - 0.04, w - 0.04, 0.03, 0.08, oak, 0.005)
+    # Vinyl lettering near the top.
+    if banner:
+        text(banner[0], 0, -0.0015, h - 0.34, 0.1, F.label_card, "Serif-Bold", spacing=1.08)
+        if len(banner) > 1:
+            text(banner[1], 0, -0.0015, h - 0.5, 0.06, F.label_card, "Sans-Bold", spacing=1.15)
+        box(0, -0.0012, h - 0.42, min(w - 0.4, 1.3), 0.001, 0.008, F.label_card, 0)
+    # The access door: a cut in the board, three hinges, a pull and a
+    # hasp with a brass padlock.
+    dw, dh, dx = 0.78, 2.02, -w / 2 + 0.16
+    for z in (0.18, 0.18 + dh):
+        box(dx + dw / 2, -0.001, z, dw, 0.002, 0.005, F.hoarding_seam, 0)
+    for x in (dx, dx + dw):
+        box(x, -0.001, 0.18 + dh / 2, 0.005, 0.002, dh, F.hoarding_seam, 0)
+    for z in (0.45, 1.2, 1.95):
+        box(dx + 0.02, -0.004, z, 0.07, 0.006, 0.09, F.alu, 0.002)
+        cyl(dx, -0.008, z, 0.008, 0.1, F.alu, n=10)
+    hx = dx + dw - 0.1
+    box(hx, -0.004, 1.1, 0.04, 0.006, 0.16, F.alu, 0.002)
+    for z in (1.04, 1.16):
+        box(hx, -0.022, z, 0.02, 0.036, 0.016, F.alu, 0.003)
+    box(hx, -0.042, 1.1, 0.02, 0.012, 0.14, F.alu, 0.003)
+    box(dx + dw + 0.06, -0.006, 1.1, 0.06, 0.01, 0.05, F.alu, 0.002)
+    box(hx + 0.035, -0.05, 1.0, 0.045, 0.02, 0.05, brass, 0.006)
+    ring(hx + 0.035, -0.05, 1.035, 0.014, 0.004, F.chrome, rot=(pi / 2, 0, 0), n=16)
+    if lines:
+        # The printed notice, readable from across the hall.
+        left, right = dx + dw + 0.18, w / 2 - 0.1
+        sw = min(max(sign_w, 1.5), right - left)
+        cx = (left + right) / 2
+        sh = 0.24 + 0.1 * len(lines)
+        box(cx, -0.006, 1.55, sw, 0.012, sh, F.label_card, 0.002)
+        trim(cx, -0.014, 1.55, sw + 0.02, sh + 0.02, 0.012, 0.006, ebony)
+        box(cx, -0.0135, 1.55 + sh / 2 - 0.035, sw - 0.06, 0.001, 0.03, F.enamel_red, 0)
+        for i, line in enumerate(lines):
+            size = 0.075 if i == 0 else 0.048
+            text(line, cx, -0.0123, 1.55 + sh / 2 - 0.15 - i * 0.1, size, ebony, "Sans-Bold" if i == 0 else "Sans-Regular")
+
+
+# ---- Timeline -------------------------------------------------------------
+
+
+def timeline_bay(date, w=1.05, h=1.6, z=0.75, hook=True, field=None):
+    """One bay of a museum timeline on a +Y wall face at y = 0: an oak
+    frame round a coloured field, a brass date plate at its foot and a
+    brass hook where an object tag hangs. The tag's hook point is at
+    (0, -0.06, z + h * 0.62)."""
+    field = field or F.timeline_field
+    box(0, -0.012, z + h / 2, w, 0.024, h, field, 0.002)
+    trim(0, -0.03, z + h / 2, w + 0.06, h + 0.06, 0.05, 0.035, oak)
+    trim(0, -0.05, z + h / 2, w - 0.02, h - 0.02, 0.012, 0.01, ebony)
+    # The date, big enough to read from the middle of the room: one line,
+    # or two for a long one ("ABOUT 12,000 / YEARS AGO").
+    words = date.split()
+    rows = [date]
+    if len(date) > 9 and len(words) > 1:
+        cut = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))))
+        rows = [" ".join(words[:cut]), " ".join(words[cut:])]
+    size = 0.085 if len(rows) == 1 else 0.06
+    plate_h = 0.15 if len(rows) == 1 else 0.19
+    box(0, -0.03, z + 0.06 + plate_h / 2, w * 0.82, 0.012, plate_h, brass, 0.004)
+    for i, row in enumerate(rows):
+        text(row, 0, -0.0364, z + 0.06 + plate_h / 2 + (len(rows) - 1) * 0.037 - i * 0.074, size, ebony, "Serif-Bold")
+    if hook:
+        hz = z + h * 0.62
+        cyl(0, -0.03, hz + 0.05, 0.015, 0.012, brass, rot=(pi / 2, 0, 0), n=16)
+        tube([(0, -0.03, hz + 0.05), (0, -0.07, hz + 0.05), (0, -0.075, hz + 0.02)], 0.004, brass)
+
+
+def object_tag(label, number):
+    """A curator's buff object tag hanging from a string loop, its event
+    and object number set in type. Origin at the loop."""
+    tube([(0, -0.003, 0), (-0.01, -0.003, -0.03), (0, -0.003, -0.05), (0.01, -0.003, -0.03), (0, -0.003, 0)], 0.0015, F.string, bezier=True)
+    with group((0, 0, -0.13)):
+        box(0, 0, 0, 0.16, 0.003, 0.16, F.tag_buff, 0.002)
+        ring(0, -0.002, 0.065, 0.008, 0.0025, F.tag_buff, rot=(pi / 2, 0, 0), n=16)
+        for i, line in enumerate(label):
+            text(line, 0, -0.0018, 0.02 - i * 0.022, 0.0135, ebony, "Serif-Regular")
+        text(number, 0, -0.0018, -0.06, 0.02, F.flag_red, "Sans-Bold")
+
+
+# ---- Building fittings -----------------------------------------------------
+
+
+def fire_extinguisher():
+    """A red stored-pressure extinguisher on a wall bracket with its sign
+    above, on a +Y wall face at y = 0. mark('furniture')."""
+    mark("furniture", w=0.24, d=0.2, h=1.6)
+    box(0, -0.01, 1.05, 0.08, 0.02, 0.12, F.cart_grey, 0.003)
+    with group((0, -0.1, 0.55)):
+        cyl(0, 0, 0.25, 0.075, 0.5, F.enamel_red, n=24)
+        ball(0, 0, 0.5, 0.075, 0.075, 0.03, F.enamel_red, n=16)
+        cyl(0, 0, 0.55, 0.022, 0.06, F.chrome, n=12)
+        box(0.04, 0, 0.6, 0.1, 0.025, 0.012, F.black_plastic, 0.003)
+        box(0, -0.076, 0.28, 0.1, 0.002, 0.14, F.label_card, 0)
+        tube([(-0.02, 0, 0.56), (-0.09, 0, 0.5), (-0.085, -0.02, 0.2)], 0.008, F.black_plastic, bezier=True)
+    box(0, -0.006, 1.45, 0.2, 0.012, 0.2, F.enamel_red, 0.002)
+    text("FIRE", 0, -0.0125, 1.49, 0.045, F.label_card, "Sans-Bold")
+    text("EXTINGUISHER", 0, -0.0125, 1.42, 0.022, F.label_card, "Sans-Bold")
+
+
+def step_stool(h=0.42):
+    """A round rolling step stool ("kick stool") for reaching top shelves."""
+    mark("furniture", w=0.4, d=0.4, h=h)
+    lathe(0, 0, 0, [(0, 0.0), (0.2, 0.0), (0.2, 0.03), (0.14, h - 0.02), (0.15, h - 0.02), (0.15, h), (0, h)], F.cart_grey, n=32)
+    # Ribbed rubber tread, and the rubber bumper round the foot that
+    # makes it read as a kick stool rather than a bin.
+    cyl(0, 0, h + 0.004, 0.142, 0.008, F.black_plastic, n=32)
+    for r in (0.04, 0.075, 0.11):
+        ring(0, 0, h + 0.009, r, 0.005, F.black_plastic)
+    ring(0, 0, 0.03, 0.2, 0.014, F.black_plastic)
+    for k in range(3):
+        a = k * tau / 3
+        cyl(0.155 * cos(a), 0.155 * sin(a), 0.09, 0.02, 0.008, F.black_plastic, rot=(pi / 2, 0, a), n=12)

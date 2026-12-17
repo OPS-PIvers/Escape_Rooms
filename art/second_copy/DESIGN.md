@@ -233,14 +233,14 @@ All six galleries follow the same pattern. The puzzle opens a lock, a question c
 ### Rotunda finale: the timeline
 
 - The timeline has eight dated bays: *About 12,000 years ago · 1820 · 1849 · 1858 · 1862 · 1890 · 1948 · 1975 and after*. Two bays (1849 and 1948) hold fixed museum objects, so the six tags must go in the other six.
-- Each tag carries one letter-and-digit object number. Read in timeline order, they give the six-character keypad code.
+- Each tag carries a one-digit object number (1–9) that changes every game. Read in timeline order, they give the six-digit keypad code.
 - A wrong order shows how many tags are in the right bay, with no other hint (hints come from the hint budget).
 
 ### Collections storage
 
 - The curator's cart holds both sealed folders: white (Republican, to be filed) and blue (Democratic, for display). The rotation card is clipped to the cart.
-- The staff phone (*Guard desk: dial 0*) leads to the Escorted ending. Writing on the notepad by the cart leads to the note endings.
-- Carrying the chosen folder back to Gallery 3 and loading it into the case's drawer completes the return. The stair door then opens, and the player heads for the bus.
+- The staff phone (*Guard desk: dial 0*) leads to the Escorted ending. A note written on the worktop notepad changes the ending text.
+- Carrying the chosen folder back to Gallery 3 and loading it into the case's drawer completes the return. The stair door (Stair B) is the way out at any time, but not while holding a folder; which folder is in the case decides the ending.
 
 ## 6. Question cards
 
@@ -363,6 +363,14 @@ Every phase goes through `.claude/skills/verify-room/SKILL.md` until all gates p
 3. **Galleries 1, 2, 4, 5 and 6.** Each with its puzzle, card lock and tag.
 4. **Systems.** Endings, album, read-aloud in the kit, completion codes, builder entry and **Check codes**, offline pack.
 5. **Release review.** Sign-off from the teachers and the American Indian education staff, then a classroom pilot with one section.
+
+### Vertical slice: what is built
+
+- **Set** (`art/second_copy/`): `shell.py` (hall, rotunda drum and dome, Gallery III, storage, doors), `furnish.py` (everything in them), `stage.py` (rules and the layout check), `walkmap.py` (the walkable grid, `assets/second_copy/walk.json`), `env.py` (the reflection probe), `catalog.py` (the museum contact sheet). New props are in the shared kit, `art/kit/props/museum.py`, and listed in `art/CATALOG.md`.
+- **Game** (`second_copy.html`, `assets/js/second_copy/`): Gallery III's plates and card open the map drawer and its tag; the five other tags wait on a curator's tray on the rotunda bench; the timeline, the keypad (with missed cards coming back at the door), the cart, the case's loading drawer, the notepad, the phone, the stair door, the clock and all five endings work. The built-in lesson is Gallery III's eight bank questions; a teacher's lesson replaces it.
+- **Walls:** each wall's room face is one watertight skin with reveals through its thickness; the masonry behind it (`Masonry core`) is used only by the layout check and the walk map and is left out of the export, so its joints can't flicker through a coarse depth buffer.
+- **Checks:** `node verify_second_copy_logic.mjs` (cases, bank, hints, walking reach) and `node verify_second_copy.cjs` (a full playthrough and every ending, with `node server.js` running). Renders: `node tools/room_shots.cjs second_copy`.
+- **Not yet:** galleries I, II, IV, V and VI (closed by installation hoarding), read-aloud, completion codes, the builder entry and the offline pack (phase 4). Every picture is a flat placeholder until its image arrives (`IMAGES.md`).
 
 ## 14. Open items for reviewers
 

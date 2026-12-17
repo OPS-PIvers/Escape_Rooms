@@ -2,6 +2,8 @@
 mark("screen") so the layout check can test that its audience faces it."""
 
 
+from math import cos, sin
+
 from forms import loft, rrect
 from studio import ball, box, group, mark, tube
 
@@ -104,3 +106,23 @@ def display():
     box(0, -0.12, 0.5, 0.7, 0.35, 0.02, F.black_plastic, 0.004)
     # A tangle of cables down one post.
     tube([(0.34, 0.1, zc - 0.4), (0.37, 0.14, 0.7), (0.4, 0.12, 0.3), (0.5, 0.3, 0.004)], 0.006, F.rubber, bezier=True)
+
+
+def desk_phone(body=None, screen=None):
+    """A grey VoIP desk phone: a sloped body with a colour screen and a
+    key grid, the handset in its cradle on the left, a coiled cord.
+    body and screen default to the shared phone finishes."""
+    body = body or F.phone_grey
+    screen = screen or F.phone_screen
+    with group(rot=(0.32, 0, 0)):
+        loft([rrect(0.2, 0.2, 0.02, 4, 0), rrect(0.2, 0.2, 0.02, 4, 0.03), rrect(0.18, 0.18, 0.018, 4, 0.04)], body, name="Phone body")
+        box(0.03, -0.01, 0.041, 0.085, 0.055, 0.001, screen, 0)
+        for r in range(4):
+            for c in range(3):
+                box(0.0 + c * 0.024, -0.08 + r * 0.016 - 0.0, 0.041, 0.016, 0.01, 0.003, F.keycap, 0.001)
+    loft([rrect(0.05, 0.21, 0.018, 4, 0.03, -0.12, 0.0), rrect(0.05, 0.21, 0.018, 4, 0.065, -0.12, 0.0)], body, name="Handset")
+    pts = [(-0.12, -0.1, 0.03)]
+    for k in range(18):
+        a = k * 1.4
+        pts.append((-0.14 + 0.012 * cos(a), -0.12 - k * 0.006, 0.02 + 0.012 * sin(a)))
+    tube(pts + [(-0.1, -0.24, 0.005)], 0.003, F.black_plastic, bezier=True)

@@ -1,0 +1,638 @@
+"""The building: floors, walls, ceilings, the rotunda's drum and dome,
+the clerestory and the light that comes in, the doorways and their
+architraves, the fire doors and the storage room's doors."""
+
+from contextlib import contextmanager
+from math import atan2, cos, hypot, pi, sin, tau
+
+import studio
+from props import doors, museum
+from props import finishes as F
+from shared import (
+    APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G3,
+    GALLERY_H, HALL_H, HALL_L, HALL_W, OCULUS, ROT, ROT_NORTH, ROT_R, ROT_SOUTH, ROT_WALL, SIDES, STORE_DOOR,
+    STORE_H, STORE_W, STORE_Y0, STORE_Y1, STRING, TITLES, WALL_T, face,
+)
+from studio import box, cyl, ebony, group, item, lathe, light, material, mesh, oak, ring, text, wood
+
+
+@contextmanager
+def run(a, b):
+    """Work in a wall's frame: local x runs from a to b (0..length), the
+    wall face is y = 0 and the room is on the -Y side (to the right of
+    the direction a -> b)."""
+    yaw = atan2(b[1] - a[1], b[0] - a[0])
+    with group((a[0], a[1], 0), rot=(0, 0, yaw)):
+        yield hypot(b[0] - a[0], b[1] - a[1])
+
+
+def skin(length, h, holes=(), m=None, z0=0.0, y=0.0, reveal=0.0):
+    """A wall's room face as one watertight mesh over local x 0..length,
+    z0..h, facing -Y at y, with the holes (u0, u1, zlo, zhi) left open.
+    Separate strips meeting at an opening leave rasterising cracks along
+    their joints, and the dark insides of the wall show through them as
+    hairlines; one mesh on a shared grid has no such joints."""
+    m = m or F.museum_plaster
+    us = sorted({0.0, length} | {e for hole in holes for e in hole[:2] if 0 < e < length})
+    zs = sorted({z0, h} | {e for hole in holes for e in hole[2:] if z0 < e < h})
+    # Each row of cells merges into as few quads as its holes allow:
+    # light-chart seams show on a split down a plain wall, never on a
+    # cut along a hole's edge.
+    verts, faces = [], []
+    for j in range(len(zs) - 1):
+        z0_, z1_ = zs[j], zs[j + 1]
+        zm = (z0_ + z1_) / 2
+        run_start = None
+        for i in range(len(us)):
+            open_ = i < len(us) - 1 and not any(a < (us[i] + us[i + 1]) / 2 < b and lo < zm < hi for a, b, lo, hi in holes)
+            if open_ and run_start is None:
+                run_start = us[i]
+            if not open_ and run_start is not None:
+                k = len(verts)
+                verts += [(run_start, y, z0_), (us[i], y, z0_), (us[i], y, z1_), (run_start, y, z1_)]
+                faces.append((k, k + 1, k + 2, k + 3))
+                run_start = None
+    # Line each opening back to `reveal`, where the masonry begins.
+    if reveal:
+        r = y + reveal
+        for a, b, lo, hi in holes:
+            a, b, lo, hi = max(a, 0.0), min(b, length), max(lo, z0), min(hi, h)
+            quads = []
+            if a > 0:
+                quads.append([(a, y, lo), (a, r, lo), (a, r, hi), (a, y, hi)])
+            if b < length:
+                quads.append([(b, y, lo), (b, y, hi), (b, r, hi), (b, r, lo)])
+            if hi < h and not any(q[2] <= hi + 1e-6 < q[3] and q[0] < b and q[1] > a for q in holes if q[2] >= hi - 1e-6):
+                quads.append([(a, y, hi), (a, r, hi), (b, r, hi), (b, y, hi)])
+            if lo > z0 and not any(q[3] >= lo - 1e-6 and q[2] < lo and q[0] < b and q[1] > a for q in holes if q[3] <= lo + 1e-6):
+                quads.append([(a, y, lo), (b, y, lo), (b, r, lo), (a, r, lo)])
+            # Each its own object: the layout check reads an object's
+            # convex hull as its footprint, and one hull round both sides
+            # of a doorway would wall it up.
+            for quad in quads:
+                mesh("Reveal", quad, [(0, 1, 2, 3)], m)
+    mesh("Wall", verts, faces, m)
+
+
+# The masonry behind each wall's skin: it gives the walls their volume
+# for the layout check and the walk map, but stage.py leaves it out of
+# the export. Drawn, its joints meet edge-on just behind the skin and
+# flicker through it at a distance (a coarse depth buffer can't part
+# them), as hairlines over every opening.
+MASONRY = material("Masonry core", "808080", 0.9)
+
+
+def solid(length, h, holes=(), t=WALL_T, m=None, z0=0.0):
+    """A wall from local x 0..length, z0..h, thickness t behind the face,
+    with rectangular holes (u0, u1, zlo, zhi). Holes may share a run of
+    the wall (a doorway under a window). What shows is a watertight
+    skin() with reveals through the full thickness; the masonry behind
+    it is MASONRY."""
+    m = m or F.museum_plaster
+    skin(length, h, holes, m, z0, reveal=t)
+    cuts = sorted({0.0, length} | {e for hole in holes for e in hole[:2] if 0 < e < length})
+    for u0, u1 in zip(cuts, cuts[1:]):
+        mid = (u0 + u1) / 2
+        gaps = sorted((lo, hi) for a, b, lo, hi in holes if a < mid < b)
+        z = z0
+        for lo, hi in gaps + [(h, h)]:
+            if lo > z + 1e-6:
+                box(mid, t / 2, (z + lo) / 2, u1 - u0, t, lo - z, MASONRY, 0)
+            z = max(z, hi)
+
+
+def stretch(u0, u1, fn, *args, **kw):
+    """Build a centred kit piece (wainscot, cornice...) over local x u0..u1."""
+    if u1 - u0 < 0.05:
+        return
+    with group(((u0 + u1) / 2, 0, 0)):
+        fn(u1 - u0, *args, **kw)
+
+
+def spans(length, holes, pad=0.0):
+    """The runs of wall between holes, as (u0, u1)."""
+    out, u = [], 0.0
+    for hole in sorted(holes):
+        u0, u1 = hole[0], hole[1]
+        if u0 - pad > u:
+            out.append((u, u0 - pad))
+        u = u1 + pad
+    if u < length:
+        out.append((u, length))
+    return out
+
+
+def big_lathe(x, y, z, profile, m, n, rot=(0, 0, 0)):
+    """studio.lathe without its segment cap: the cap keeps small turned
+    props light, but a dome or a floor ring metres across needs every
+    segment it asks for, or it shows as a polygon."""
+    return studio.obj(m.name, studio.turned(tuple(profile), m, n, tau), (x, y, z), rot)
+
+
+def big_ring(x, y, z, r, minor, m, n):
+    count = 10
+    return big_lathe(x, y, z, [(r + minor * cos(i * tau / count), minor * sin(i * tau / count)) for i in range(count + 1)], m, n)
+
+
+# ---- Floors ------------------------------------------------------------------
+
+
+def stone_floor(x0, y0, x1, y1, tile=0.61, border=0.3):
+    """Honed limestone tiles laid square with a black marble border, each
+    tile its own slab with a hairline joint."""
+    box((x0 + x1) / 2, (y0 + y1) / 2, -0.06, x1 - x0, y1 - y0, 0.1, F.limestone_dark, 0)
+    for x in (x0 + border / 2, x1 - border / 2):
+        box(x, (y0 + y1) / 2, -0.006, border - 0.004, y1 - y0 - 0.004, 0.012, F.marble_black, 0.001)
+    for y in (y0 + border / 2, y1 - border / 2):
+        box((x0 + x1) / 2, y, -0.006, x1 - x0 - 2 * border - 0.004, border - 0.004, 0.012, F.marble_black, 0.001)
+    ix0, ix1, iy0, iy1 = x0 + border, x1 - border, y0 + border, y1 - border
+    nx = max(1, round((ix1 - ix0) / tile))
+    ny = max(1, round((iy1 - iy0) / tile))
+    tw, td = (ix1 - ix0) / nx, (iy1 - iy0) / ny
+    for i in range(nx):
+        for j in range(ny):
+            m = F.limestone if (i + j) % 7 else F.limestone_dark
+            box(ix0 + (i + 0.5) * tw, iy0 + (j + 0.5) * td, -0.006, tw - 0.004, td - 0.004, 0.012, m, 0.0015)
+
+
+def board_floor(x0, y0, x1, y1, width=0.14):
+    """Quarter-sawn oak boards of random lengths, running along y."""
+    box((x0 + x1) / 2, (y0 + y1) / 2, -0.04, x1 - x0, y1 - y0, 0.06, ebony, 0)
+    cols = round((x1 - x0) / width)
+    w = (x1 - x0) / cols
+    for c in range(cols):
+        y = y0
+        while y < y1 - 0.01:
+            length = min(y1 - y, studio.R(0.9, 2.2))
+            box(x0 + (c + 0.5) * w, y + length / 2, -0.006, w - 0.003, length - 0.003, 0.012, studio.rng.choice([oak, oak, wood]), 0.001)
+            y += length
+
+
+def concrete_floor(x0, y0, x1, y1):
+    box((x0 + x1) / 2, (y0 + y1) / 2, -0.05, x1 - x0, y1 - y0, 0.1, F.sealed_concrete, 0.002)
+    # Saw-cut control joints every 2 m.
+    x = x0 + 2.0
+    while x < x1 - 0.5:
+        box(x, (y0 + y1) / 2, 0.0005, 0.006, y1 - y0, 0.001, F.board_seam, 0)
+        x += 2.0
+    y = y0 + 2.0
+    while y < y1 - 0.5:
+        box((x0 + x1) / 2, y, 0.0005, x1 - x0, 0.006, 0.001, F.board_seam, 0)
+        y += 2.0
+
+
+def rose_floor(cx, cy, r):
+    """The rotunda's floor: concentric rings of limestone and black
+    marble round an eight-point compass star in verde and black."""
+    big_lathe(cx, cy, -0.11, [(0, 0), (r + 0.4, 0), (r + 0.4, 0.1), (0, 0.1)], F.limestone_dark, n=144)
+    rings = [(r + 0.4, F.limestone), (r - 0.35, F.marble_black), (r - 0.55, F.limestone), (2.3, F.marble_black), (2.15, F.limestone_dark), (1.75, F.limestone)]
+    for (ro, m), (ri, _) in zip(rings, rings[1:] + [(0.0, None)]):
+        big_lathe(cx, cy, -0.012, [(ri, 0.0), (ro - 0.002, 0.0), (ro - 0.002, 0.012), (ri, 0.012)], m, n=160)
+    # Joints across the outer limestone band: 24 radial seams.
+    for k in range(24):
+        a = k * tau / 24
+        with group((cx, cy, 0), rot=(0, 0, a)):
+            box((r - 0.55 + 2.3) / 2 + 0.05, 0, 0.0005, r - 2.95, 0.004, 0.001, F.board_seam, 0)
+    # Eight-point star: long points verde, short black.
+    for k in range(8):
+        a = k * tau / 8
+        long_ = k % 2 == 0
+        tip = 1.7 if long_ else 1.15
+        half = 0.32 if long_ else 0.26
+        m = F.marble_green if long_ else F.marble_black
+        verts = [(0, 0, 0.0125 if long_ else 0.0122), (tip * cos(a), tip * sin(a), 0.0125 if long_ else 0.0122)]
+        for s in (-1, 1):
+            b = a + s * pi / 8
+            verts.append((half * cos(b), half * sin(b), 0.0125 if long_ else 0.0122))
+        with group((cx, cy, 0)):
+            mesh("Star", [verts[0], verts[2], verts[1], verts[3]], [(0, 1, 2), (0, 2, 3)], m)
+    cyl(cx, cy, 0.0128, 0.14, 0.001, F.limestone, n=32)
+    ring(cx, cy, 0.0129, 0.14, 0.008, studio.brass, n=48)
+
+
+# ---- Hall -----------------------------------------------------------------------
+
+
+def hall_side(side):
+    """One long wall of the hall (side -1 west, +1 east), built in its
+    own frame. Holes: three gallery doorways and three clerestory windows."""
+    x = side * HALL_W
+    # Room on the right: the west wall runs north (y up), the east wall south.
+    a, b = ((x, 0), (x, HALL_L)) if side < 0 else ((x, HALL_L), (x, 0))
+    holes, keys = [], []
+    for key, (s, y) in DOORWAYS.items():
+        if (s == "west") == (side < 0):
+            u = y if side < 0 else HALL_L - y
+            holes.append((u - DOOR_W / 2, u + DOOR_W / 2, 0, DOOR_HEAD))
+            keys.append(key)
+    windows = []
+    for y in (4.0, 12.0, 20.0):
+        u = y
+        windows.append((u - 1.3, u + 1.3, CLERESTORY[0], CLERESTORY[1]))
+    with run(a, b) as L:
+        solid(L, HALL_H + 0.2, holes + windows)
+        # Wainscot and skirting between the doorways.
+        for u0, u1 in spans(L, holes, 0.22):
+            stretch(u0, u1, museum.wainscot, 1.12)
+            stretch(u0, u1, museum.base_moulding)
+        # String course at the galleries' roof line, and the cornice.
+        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark)
+        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony)
+        # Pilasters between the bays, carrying the beams overhead.
+        for u in (0.25, 8.0, 16.0, L - 0.25):
+            with group((u, 0, 0)):
+                museum.pilaster(STRING - 0.25, 0.46)
+        # Doorway architraves.
+        for (u0, u1, _, head), key in zip(holes, keys):
+            architrave(u0, u1, head)
+            doorway_title((u0 + u1) / 2, head, key)
+        # Clerestory windows: deep reveal, oak sash, glowing glass.
+        for u0, u1, lo, hi in windows:
+            clerestory(u0, u1, lo, hi, sun=side < 0)
+
+
+def architrave(u0, u1, head):
+    """Stone architrave round a gallery doorway, with a keystone and a
+    cornice above, in a +Y wall frame."""
+    w = u1 - u0
+    c = (u0 + u1) / 2
+    for u in (u0 - 0.11, u1 + 0.11):
+        box(u, -0.05, head / 2, 0.22, 0.1, head, F.limestone, 0.008)
+        box(u, -0.105, head / 2, 0.16, 0.01, head - 0.1, F.limestone_dark, 0.003)
+    box(c, -0.05, head + 0.13, w + 0.44, 0.1, 0.26, F.limestone, 0.008)
+    box(c, -0.09, head + 0.13, 0.32, 0.18, 0.3, F.limestone_dark, 0.01)
+    for dz, grow, d, hh in [(0.3, 0.55, 0.14, 0.05), (0.36, 0.62, 0.18, 0.08), (0.43, 0.7, 0.22, 0.05)]:
+        box(c, -d / 2, head + dz, w + grow, d, hh, F.limestone_dark, 0.006)
+    # Reveals lining the opening, through the wall's thickness.
+    for u in (u0 + 0.02, u1 - 0.02):
+        box(u, WALL_T / 2, head / 2, 0.04, WALL_T, head, F.limestone, 0.004)
+    box(c, WALL_T / 2, head - 0.02, w, WALL_T, 0.04, F.limestone, 0.004)
+    box(c, WALL_T / 2, 0.004, w + 0.04, WALL_T + 0.1, 0.008, F.marble_black, 0.002)
+
+
+def doorway_title(u, head, key):
+    """The gallery's name cut in a bronze plaque above its doorway."""
+    numeral, name = TITLES[key]
+    with group((u, -0.12, head + 0.86)):
+        box(0, 0.005, 0, 2.6, 0.02, 0.42, studio.bronze, 0.004)
+        museum.trim(0, -0.008, 0, 2.62, 0.44, 0.02, 0.012, studio.aged)
+        text(numeral, 0, -0.012, 0.09, 0.07, studio.gold, "Serif-Bold", spacing=1.4)
+        text(name, 0, -0.012, -0.07, 0.085 if len(name) < 26 else 0.07, studio.gold, "Serif-Bold", spacing=1.15)
+
+
+def clerestory(u0, u1, lo, hi, sun=False):
+    w = u1 - u0
+    c = (u0 + u1) / 2
+    for u in (u0 + 0.03, u1 - 0.03):
+        box(u, WALL_T / 2, (lo + hi) / 2, 0.06, WALL_T, hi - lo, F.museum_plaster, 0.004)
+    box(c, WALL_T / 2, lo + 0.02, w, WALL_T + 0.08, 0.05, F.limestone, 0.004)
+    # Sash: four lights wide, three high, oak bars.
+    gy = WALL_T * 0.6
+    # The glass lets the sun through: it is its own piece, left out of the
+    # shadow casters (stage.py).
+    with item("sky-glass"):
+        box(c, gy + 0.03, (lo + hi) / 2, w - 0.13, 0.02, hi - lo - 0.06, F.clerestory_glass, 0)
+    for i in range(5):
+        u = u0 + 0.05 + (w - 0.1) * i / 4
+        box(u, gy, (lo + hi) / 2, 0.05, 0.06, hi - lo - 0.04, oak, 0.004)
+    for k in range(4):
+        z = lo + 0.04 + (hi - lo - 0.08) * k / 3
+        box(c, gy, z, w - 0.06, 0.06, 0.05, oak, 0.004)
+    # Afternoon sky through the glass, falling into the hall.
+    light((c, -0.2, (lo + hi) / 2), 260, "e8eef5", w * 0.9, (c, -4.0, 0.0), hi - lo - 0.2)
+    if sun:
+        # Low afternoon sun from the south-west, far outside, so the sash
+        # throws its bars across the floor and the far wall.
+        light((c - 2.0, 7.5, (lo + hi) / 2 + 4.6), 26000, "ffd9a8", 0.35, (c + 0.6, -7.6, 0.2))
+
+
+def hall_ends():
+    """The south wall with the fire doors, and the north wall with the
+    arch to the rotunda's vestibule."""
+    # South wall: runs east to west so the room is on its right.
+    fire = (HALL_W - FIRE[1], HALL_W - FIRE[0], 0, FIRE[2])
+    with run((HALL_W, 0), (-HALL_W, 0)) as L:
+        solid(L, HALL_H + 0.2, [fire], t=WALL_T)
+        for u0, u1 in spans(L, [fire], 0.18):
+            stretch(u0, u1, museum.wainscot, 1.12)
+            stretch(u0, u1, museum.base_moulding)
+        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark)
+        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony)
+        # Fire door frame and two steel leaves, closed and locked.
+        c = (fire[0] + fire[1]) / 2
+        doors.frame(fire[0], fire[1], FIRE[2], depth=WALL_T + 0.02, m=F.fire_door, w=0.06)
+        with item("fire-doors"):
+            half = (fire[1] - fire[0]) / 2
+            with group((fire[0] + 0.003, 0.05, 0.003)):
+                museum.steel_leaf(half - 0.005, FIRE[2] - 0.009)
+            with group((fire[1] - 0.003, 0.05, 0.003)):
+                museum.steel_leaf(half - 0.005, FIRE[2] - 0.009, hand=-1)
+        # A green exit sign over them, unlit: the wing is closed.
+        with group((c, -0.06, FIRE[2] + 0.4)):
+            box(0, 0, 0, 0.7, 0.06, 0.26, F.exit_sign, 0.01)
+            text("FIRE DOORS CLOSED", 0, -0.032, 0.01, 0.045, F.flag_white, "Sans-Bold")
+        # A donor plaque either side.
+        for u, lines in ((1.6, ("THIS WING", "WAS BUILT IN 1915", "FOR THE PEOPLE", "OF MINNESOTA")), (L - 1.6, ("THE HISTORIC WING", "RESTORED 2008", "WITH THANKS TO", "ITS MEMBERS"))):
+            with group((u, 0, 0)):
+                plaque(lines)
+    # North wall with the arch: runs west to east.
+    arch = (HALL_W - ARCH_W / 2, HALL_W + ARCH_W / 2, 0, ARCH_H)
+    with run((-HALL_W, HALL_L), (HALL_W, HALL_L)) as L:
+        solid(L, HALL_H + 0.2, [arch], t=WALL_T)
+        for u0, u1 in spans(L, [arch], 0.24):
+            stretch(u0, u1, museum.wainscot, 1.12)
+            stretch(u0, u1, museum.base_moulding)
+        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark)
+        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony)
+        architrave(arch[0], arch[1], ARCH_H)
+        with group(((arch[0] + arch[1]) / 2, -0.12, ARCH_H + 0.86)):
+            box(0, 0.005, 0, 2.6, 0.02, 0.42, studio.bronze, 0.004)
+            museum.trim(0, -0.008, 0, 2.62, 0.44, 0.02, 0.012, studio.aged)
+            text("THE ROTUNDA", 0, -0.012, 0.07, 0.08, studio.gold, "Serif-Bold", spacing=1.4)
+            text("MINNESOTA THROUGH TIME", 0, -0.012, -0.08, 0.06, studio.gold, "Serif-Bold", spacing=1.2)
+
+
+def plaque(lines):
+    """A bronze donor plaque on a +Y wall at eye height."""
+    with group((0, -0.02, 1.85)):
+        box(0, 0, 0, 0.9, 0.03, 0.62, studio.bronze, 0.006)
+        museum.trim(0, -0.018, 0, 0.86, 0.58, 0.02, 0.01, studio.aged)
+        for i, line in enumerate(lines):
+            text(line, 0, -0.018, 0.18 - i * 0.12, 0.055 if i == 0 else 0.045, studio.gold, "Serif-Bold")
+
+
+def hall_ceiling():
+    """Plaster ceiling with deep oak beams over the pilasters and coffers
+    between them, and four dim pendant lanterns (the wing's after-hours
+    lighting)."""
+    box(0, HALL_L / 2, HALL_H + 0.1, 2 * HALL_W + 2 * WALL_T, HALL_L + 2 * WALL_T, 0.2, F.ceiling_plaster, 0)
+    for y in (0.0, 8.0, 16.0, 24.0):
+        yy = min(max(y, 0.25), HALL_L - 0.25)
+        box(0, yy, HALL_H - 0.22, 2 * HALL_W, 0.42, 0.44, oak, 0.01)
+        box(0, yy, HALL_H - 0.45, 2 * HALL_W, 0.3, 0.04, ebony, 0.006)
+    for y0 in (0.0, 8.0, 16.0):
+        for x in (-HALL_W / 3, HALL_W / 3):
+            box(x, y0 + 4.0, HALL_H - 0.12, 0.22, 8.0 - 0.4, 0.24, oak, 0.008)
+        for k in range(1, 4):
+            box(0, y0 + k * 2.0, HALL_H - 0.1, 2 * HALL_W, 0.18, 0.2, oak, 0.008)
+        # Coffer panels and egg-and-dart stand-in mouldings.
+        for i in range(3):
+            for j in range(4):
+                x = -HALL_W + (i + 0.5) * 2 * HALL_W / 3
+                y = y0 + (j + 0.5) * 2.0
+                with group((x, y, HALL_H - 0.01), rot=(pi / 2, 0, 0)):
+                    museum.trim(0, 0, 0, 2 * HALL_W / 3 - 0.32, 1.72, 0.04, 0.03, ebony)
+    with item("lights"):
+        for y in (6.0, 18.0):
+            lantern(0, y, HALL_H - 0.45, 2.3)
+
+
+def lantern(x, y, top, drop):
+    """A bronze pendant lantern with milk-glass panels, on a chain,
+    dimmed to the wing's after-hours level."""
+    z = top - drop
+    for k in range(int(drop / 0.08)):
+        ring(x, y, top - 0.04 - k * 0.08, 0.018, 0.004, studio.bronze, rot=(pi / 2 * (k % 2), 0, 0), n=12)
+    lathe(x, y, z, [(0, 0), (0.08, 0.0), (0.24, 0.12), (0.26, 0.55), (0.2, 0.62), (0.08, 0.7), (0.03, 0.78), (0, 0.8)], studio.bronze, n=8)
+    for k in range(8):
+        a = k * tau / 8 + tau / 16
+        with group((x + 0.242 * cos(a), y + 0.242 * sin(a), z + 0.335), rot=(0, 0, a + pi / 2)):
+            box(0, 0, 0, 0.17, 0.008, 0.38, F.lantern_glass, 0)
+    light((x, y, z + 0.3), 55, "ffcf94", 0.2)
+
+
+# ---- Rotunda ------------------------------------------------------------------
+
+
+def dome_normal(a):
+    """The dome shell's outward normal (r, z) at profile angle a."""
+    nr = (DOME_TOP - ROT_WALL - 0.35) * cos(a)
+    nz = (APOTHEM - 0.05 - OCULUS) * 0.98 * sin(a * 0.98)
+    n = hypot(nr, nz)
+    return nr / n, nz / n
+
+
+def rotunda():
+    cx, cy = ROT
+    with item("floor"):
+        rose_floor(cx, cy, APOTHEM)
+    for k in range(SIDES):
+        x, y, yaw = face(k)
+        holes = []
+        if k == 0:
+            holes = [(FACE_W / 2 - ARCH_W / 2, FACE_W / 2 + ARCH_W / 2, 0, ARCH_H)]
+        if k == 6:
+            holes = [(FACE_W / 2 + STORE_DOOR[0], FACE_W / 2 + STORE_DOOR[1], 0, STORE_DOOR[2])]
+        with group((x, y, 0), rot=(0, 0, yaw)), group((-FACE_W / 2, 0, 0)):
+            solid(FACE_W, ROT_WALL + 0.1, holes, t=0.3)
+            if k == 6:
+                # The keypad door to collections storage, opening inward.
+                d0, d1 = holes[0][0], holes[0][1]
+                doors.frame(d0, d1, STORE_DOOR[2], depth=0.32, m=ebony, w=0.07)
+                doors.hang(d0, d1, STORE_DOOR[2], "store-door", hinge="left", y=0.27, swing=1.45, into=1, m=oak)
+                with group((d1 + 0.22, -0.002, 1.35)), item("keypad"):
+                    museum.keypad()
+                with group(((d0 + d1) / 2, -0.04, STORE_DOOR[2] + 0.28)):
+                    box(0, 0, 0, 0.7, 0.03, 0.16, studio.bronze, 0.004)
+                    text("COLLECTIONS · STAFF ONLY", 0, -0.017, 0, 0.038, studio.gold, "Sans-Bold")
+            for u0, u1 in spans(FACE_W, holes, 0.2):
+                stretch(u0, u1, museum.wainscot, 1.12)
+                stretch(u0, u1, museum.base_moulding)
+            stretch(-0.25, FACE_W + 0.25, museum.cornice, STRING, F.limestone, F.limestone_dark)
+            stretch(-0.25, FACE_W + 0.25, museum.cornice, ROT_WALL - 0.02, oak, ebony)
+            if k == 0:
+                architrave(holes[0][0], holes[0][1], ARCH_H)
+            # The upper drum: a moulded stone panel on every face, and the
+            # state motto cut over the storage door, facing the entrance.
+            lo, hi = STRING + 0.06, ROT_WALL - 0.22
+            zc, ph = (lo + hi) / 2 + 0.02, hi - lo - 0.42
+            museum.trim(FACE_W / 2, -0.02, zc, FACE_W - 0.8, ph, 0.08, 0.04, F.limestone)
+            museum.trim(FACE_W / 2, -0.03, zc, FACE_W - 0.98, ph - 0.18, 0.025, 0.03, F.limestone_dark)
+            if k == 6:
+                # Its own piece, so it draws after the wall it is cut in.
+                with item("motto"):
+                    text("L'ÉTOILE DU NORD", FACE_W / 2, -0.0025, zc + 0.12, 0.16, studio.bronze, "Serif-Bold", spacing=1.15)
+                    text("THE STAR OF THE NORTH", FACE_W / 2, -0.0025, zc - 0.2, 0.085, studio.bronze, "Serif-Regular", spacing=1.25)
+            # A pilaster at each corner of the drum, standing in the angle.
+            with group((0, 0, 0), rot=(0, 0, -pi / SIDES)):
+                museum.pilaster(STRING - 0.25, 0.4)
+                # A flat stone strip carries the corner on up the drum.
+                box(0, -0.02, (STRING + ROT_WALL - 0.2) / 2, 0.34, 0.04, ROT_WALL - 0.2 - STRING, F.limestone, 0.004)
+    # The dome: a drum band, a coffered shell and the oculus.
+    # The drum band's inner edge stands inside the dome's foot all round,
+    # so no sky shows at the twelve corners where circle meets polygon.
+    inner = (APOTHEM - 0.3) / cos(pi / SIDES)
+    lathe(cx, cy, ROT_WALL, [(ROT_R + 0.3, 0.35), (inner, 0.35), (inner, 0.0), (ROT_R + 0.3, 0.0)], F.museum_plaster, n=SIDES, rot=(0, 0, pi / SIDES))
+    shell = []
+    steps = 14
+    for i in range(steps + 1):
+        t = i / steps
+        a = t * pi / 2
+        r = OCULUS + (APOTHEM - 0.05 - OCULUS) * cos(a * 0.98)
+        z = ROT_WALL + 0.35 + (DOME_TOP - ROT_WALL - 0.35) * sin(a)
+        shell.append((r, z))
+    # Top to bottom, so the shell's faces look inward and down.
+    shell = shell[::-1]
+    with item("dome"):
+        big_lathe(cx, cy, 0, shell, F.museum_plaster, n=128)
+    # Coffer ribs: 16 meridians and 4 rings of square-cut stone, a piece
+    # of their own that throws no shadow on the shell, so each coffer
+    # reads clean. Each meridian lands on a corbel on the drum band.
+    def shell_at(a):
+        r = OCULUS + (APOTHEM - 0.05 - OCULUS) * cos(a * 0.98)
+        z = ROT_WALL + 0.35 + (DOME_TOP - ROT_WALL - 0.35) * sin(a)
+        return r, z
+
+    band_top = ROT_WALL + 0.35
+    with item("dome-ribs"):
+        for k in range(16):
+            yaw = k * tau / 16
+            prof = []
+            for i in range(steps + 1):
+                a = i / steps * pi / 2
+                r, z = shell_at(a)
+                nr, nz = dome_normal(a)
+                prof.append((r - 0.08 * nr, max(z - 0.08 * nz, band_top + 0.16)))
+            for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+                dr, dz = r1 - r0, z1 - z0
+                ln = hypot(dr, dz)
+                if ln < 1e-4:
+                    continue
+                rm, zm = (r0 + r1) / 2, (z0 + z1) / 2
+                with group((cx + rm * cos(yaw), cy + rm * sin(yaw), zm), rot=(atan2(-dr, dz), 0, yaw - pi / 2)):
+                    box(0, 0, 0, 0.13, 0.1, ln + 0.02, F.limestone, 0)
+            # The corbel under the meridian's foot.
+            r0 = prof[0][0]
+            with group((cx + (r0 - 0.02) * cos(yaw), cy + (r0 - 0.02) * sin(yaw), band_top), rot=(0, 0, yaw - pi / 2)):
+                box(0, 0, 0.09, 0.2, 0.14, 0.18, F.limestone, 0.004)
+                box(0, -0.01, 0.195, 0.24, 0.16, 0.03, F.limestone_dark, 0.004)
+        for t in (0.22, 0.45, 0.66, 0.84):
+            a = t * pi / 2
+            r, z = shell_at(a)
+            nr, nz = dome_normal(a)
+            tr, tz = -nz, nr
+            corners = [(r - d * nr + u * tr, z - d * nz + u * tz) for d, u in ((0.03, -0.065), (0.13, -0.065), (0.13, 0.065), (0.03, 0.065))]
+            area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1]))
+            if area < 0:
+                corners = corners[::-1]
+            big_lathe(cx, cy, 0, corners + corners[:1], F.limestone, 128)
+    with item("dome"):
+        big_ring(cx, cy, DOME_TOP - 0.02, OCULUS, 0.09, studio.gold, 64)
+    # The oculus: a glazed skylight onto a bright afternoon.
+    cyl(cx, cy, DOME_TOP + 0.3, OCULUS + 0.05, 0.02, F.skylight_glass, n=48)
+    for k in range(6):
+        with group((cx, cy, DOME_TOP + 0.27), rot=(0, 0, k * pi / 6)):
+            box(0, 0, 0, 2 * OCULUS, 0.05, 0.05, studio.bronze, 0.004)
+    light((cx, cy, DOME_TOP + 0.2), 1400, "f2f5f8", 2.4, (cx, cy, 0.0))
+    # Cove lights hidden on the drum band wash the dome from below.
+    with item("lights"):
+        for k in range(SIDES):
+            a = k * tau / SIDES + pi / SIDES
+            r = APOTHEM - 0.45
+            light((cx + r * cos(a), cy + r * sin(a), ROT_WALL + 0.45), 260, "ffe2b8", 0.8, (cx + 1.5 * cos(a), cy + 1.5 * sin(a), DOME_TOP))
+    # Vestibule between hall and rotunda.
+    for a, b in (((ARCH_W / 2, ROT_SOUTH), (ARCH_W / 2, HALL_L + WALL_T)), ((-ARCH_W / 2, HALL_L + WALL_T), (-ARCH_W / 2, ROT_SOUTH))):
+        with run(a, b) as L:
+            solid(L, ARCH_H, t=0.3, m=F.limestone)
+    box(0, (HALL_L + ROT_SOUTH) / 2 + WALL_T / 2, ARCH_H + 0.15, ARCH_W, ROT_SOUTH - HALL_L, 0.3, F.limestone, 0.004)
+    with item("floor"):
+        stone_floor(-ARCH_W / 2, HALL_L, ARCH_W / 2, ROT_SOUTH + 0.05, tile=0.5, border=0.25)
+
+
+# ---- Gallery III ----------------------------------------------------------------
+
+
+def gallery3():
+    x0, x1, y0, y1 = G3["x0"], G3["x1"], G3["y0"], G3["y1"]
+    with item("floor"):
+        board_floor(x0, y0, x1, y1)
+    # Walls, clockwise: north (west -> east), east (north -> south, with
+    # the doorway), south (east -> west), west (south -> north).
+    north = ((x0, y1), (x1, y1))
+    east = ((x1, y1), (x1, y0))
+    south = ((x1, y0), (x0, y0))
+    west = ((x0, y0), (x0, y1))
+    for a, b in (north, south, west, east):
+        holes = []
+        if (a, b) == east:
+            u = y1 - 4.0
+            holes = [(u - DOOR_W / 2, u + DOOR_W / 2, 0, DOOR_HEAD)]
+        with run(a, b) as L:
+            if (a, b) != east:
+                solid(L, GALLERY_H + 0.2, holes, t=0.3, m=F.oxblood_plaster)
+            for u0, u1 in spans(L, holes, 0.22):
+                stretch(u0, u1, museum.wainscot, 0.95)
+                stretch(u0, u1, museum.base_moulding)
+            stretch(0, L, museum.cornice, GALLERY_H - 0.02, oak, ebony)
+            # A picture rail.
+            stretch(0, L, lambda w: box(0, -0.02, 3.3, w, 0.04, 0.05, oak, 0.006))
+            if (a, b) == east:
+                # The hall wall's gallery face: oxblood plaster on the
+                # hall's own masonry, which the hall builds.
+                for u0, u1 in spans(L, holes):
+                    box((u0 + u1) / 2, -0.005, GALLERY_H / 2, u1 - u0, 0.01, GALLERY_H, F.oxblood_plaster, 0)
+    # Ceiling with a deep cove and four drum lights, dimmed.
+    box((x0 + x1) / 2, (y0 + y1) / 2, GALLERY_H + 0.1, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
+    for gx, gy in ((a, b) for a in (x0 + 2.05, x0 + 6.15) for b in (y0 + 1.9, y0 + 5.7)):
+        with item("lights"):
+            lathe(gx, gy, GALLERY_H - 0.16, [(0, 0), (0.24, 0), (0.25, 0.02), (0.25, 0.14), (0.2, 0.16), (0, 0.16)], studio.bronze, n=32)
+            cyl(gx, gy, GALLERY_H - 0.165, 0.2, 0.01, studio.opalescent, n=32)
+            light((gx, gy, GALLERY_H - 0.25), 26, "ffd6a0", 0.35)
+
+
+# ---- Collections storage ---------------------------------------------------------
+
+
+def raised_leaf(w, h):
+    """A steel leaf clear of the floor by a centimetre."""
+    with group((0, 0, 0.012)):
+        museum.steel_leaf(w, h - 0.012)
+
+
+def storage():
+    w, y0, y1, h = STORE_W, STORE_Y0, STORE_Y1, STORE_H
+    with item("floor"):
+        concrete_floor(-w, y0, w, y1)
+    # The south wall is the rotunda's north face (rotunda()); only the
+    # side walls of the drum's face reach past the storage's width.
+    with run((w, y0), (-w, y0)) as L:
+        hole = (w - STORE_DOOR[1] - 0.07, w - STORE_DOOR[0] + 0.07, 0, STORE_DOOR[2] + 0.07)
+        skin(L, h, [hole], F.storage_plaster, y=-0.01)
+        # Masonry behind it seals the storage's corners against the
+        # drum, for the walk map (not drawn).
+        for u0, u1 in spans(L, [hole]):
+            box((u0 + u1) / 2, 0.0, h / 2, u1 - u0, 0.02, h, MASONRY, 0)
+    with run((-w, y0), (-w, y1)) as L:
+        solid(L, h + 0.2, t=0.3, m=F.storage_plaster)
+    with run((-w, y1), (w, y1)) as L:
+        solid(L, h + 0.2, t=0.3, m=F.storage_plaster)
+    with run((w, y1), (w, y0)) as L:
+        hole = (y1 - EXIT_DOOR[1], y1 - EXIT_DOOR[0], 0, EXIT_DOOR[2])
+        solid(L, h + 0.2, [hole], t=0.3, m=F.storage_plaster)
+        doors.frame(hole[0], hole[1], EXIT_DOOR[2], depth=0.32, m=F.fire_door, w=0.05)
+        doors.hang(hole[0], hole[1], EXIT_DOOR[2], "exit-door", hinge="right", swing=-1.4, into=-1, y=0.25, build=raised_leaf)
+        with group(((hole[0] + hole[1]) / 2, -0.04, EXIT_DOOR[2] + 0.3)):
+            box(0, 0, 0, 0.42, 0.05, 0.18, F.exit_sign, 0.008)
+            text("EXIT · STAIR B", 0, -0.027, 0.0, 0.05, F.exit_glow, "Sans-Bold")
+            with item("lights"):
+                light((0, -0.12, -0.12), 6, "7dffa0", 0.2)
+    # Ceiling, exposed ducts and two fluorescent fixtures.
+    box(0, (y0 + y1) / 2, h + 0.1, 2 * w + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
+    cyl(-1.9, (y0 + y1) / 2, h - 0.25, 0.2, y1 - y0, F.alu, rot=(pi / 2, 0, 0), n=24)
+    for y in (y0 + 2.2, y0 + 5.6):
+        with item("lights"):
+            box(0.6, y, h - 0.05, 0.4, 1.25, 0.08, F.ceiling_white, 0.01)
+            box(0.6, y, h - 0.095, 0.32, 1.18, 0.01, F.fluorescent, 0)
+            light((0.6, y, h - 0.2), 95, "eef3ff", 0.3, (0.6, y, 0), 1.1)
+
+
+def build():
+    with item("floor"):
+        stone_floor(-HALL_W, 0, HALL_W, HALL_L)
+    hall_side(-1)
+    hall_side(1)
+    hall_ends()
+    hall_ceiling()
+    rotunda()
+    gallery3()
+    storage()
