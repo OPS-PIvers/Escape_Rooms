@@ -15,7 +15,7 @@ from math import atan2, cos, pi, sin, tau
 
 from forms import loft, rrect
 from props.decor import light_switch, puffer_jacket
-from props.electronics import desk_phone as phone, keyboard, laptop, mouse, slim_monitor
+from props.electronics import desk_phone as phone, keyboard, laptop, mouse, slim_keyboard, slim_monitor
 from props.seating import task_chair
 from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, ring, tube
 
@@ -241,9 +241,9 @@ def blue_mic():
     ring(0, 0, 0.215, 0.072, 0.008, chrome, rot=(0, pi / 2, 0), n=32)
     ball(0, 0, 0.215, 0.066, 0.066, 0.066, chrome, n=32)
     # The front half is a dark perforated grille behind the chrome band.
-    ball(0, -0.03, 0.215, 0.056, 0.0415, 0.056, material("Mic grille", "7d8186", 0.42, 0.9, speckle=260), n=32)
+    ball(0, -0.03, 0.215, 0.056, 0.0415, 0.056, material("Mic grille", "8a8e93", 0.5, 0.85, speckle=120), n=32)
     # The badge and the red light.
-    box(0, -0.071, 0.235, 0.05, 0.004, 0.018, material("Mic badge", "c9cdd2", 0.3, 0.7), 0.002)
+    box(0, -0.071, 0.232, 0.028, 0.004, 0.012, material("Mic badge", "c9cdd2", 0.3, 0.7), 0.004)
     ball(0, -0.042, 0.27, 0.008, 0.008, 0.008, material("Mic light", "ff3020", 0.3, emit=("ff3020", 1.5)))
 
 
@@ -336,8 +336,13 @@ def desk_things():
     loft([rrect(0.3, 0.18, 0.04, 4, TOP + 0.0, lx + 0.7, YB - 0.3), rrect(0.3, 0.18, 0.05, 4, TOP + 0.2, lx + 0.7, YB - 0.3),
           rrect(0.28, 0.16, 0.05, 4, TOP + 0.22, lx + 0.7, YB - 0.3)], material("Lunch bag", "1d1e21", 0.8, speckle=60), name="Lunch bag")
     tube([(lx + 0.6, YB - 0.3, TOP + 0.22), (lx + 0.7, YB - 0.3, TOP + 0.3), (lx + 0.8, YB - 0.3, TOP + 0.22)], 0.01, black_plastic, bezier=True)
-    box(lx + 1.15, YB - 0.32, TOP + 0.006, 0.36, 0.23, 0.012, black_plastic, 0.004)
-    box(lx + 1.6, YB - 0.4, TOP + 0.005, 0.29, 0.11, 0.01, black_plastic, 0.003)
+    # The portable monitor's padded sleeve, zipped round three sides.
+    loft([rrect(0.35, 0.22, 0.025, 4, TOP, lx + 1.15, YB - 0.32), rrect(0.36, 0.23, 0.03, 4, TOP + 0.007, lx + 1.15, YB - 0.32),
+          rrect(0.345, 0.215, 0.025, 4, TOP + 0.016, lx + 1.15, YB - 0.32)], material("Sleeve neoprene", "26282c", 0.85, speckle=90), name="Monitor sleeve")
+    tube([(lx + 0.97, YB - 0.21, TOP + 0.0075), (lx + 1.33, YB - 0.21, TOP + 0.0075)], 0.0018, rubber)
+    box(lx + 1.31, YB - 0.2, TOP + 0.008, 0.025, 0.008, 0.003, chrome, 0.001)
+    with group((lx + 1.6, YB - 0.4, TOP)):
+        slim_keyboard()
     for k in range(3):
         box(lx + 1.62, YB - 0.22, TOP + 0.002 + 0.002 * k, 0.24, 0.31, 0.002, (manila, material("Folder blue", "2d4f8f", 0.6), paper)[k], 0, rot=(0, 0, 0.1 * k - 0.1))
     # Papers, a legal pad with a highlighter and a pen on the peninsula.

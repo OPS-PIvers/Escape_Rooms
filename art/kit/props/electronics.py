@@ -74,6 +74,21 @@ def keyboard():
             box(px + (c + kw / 2) * u - (u / 2 if kw == 2 else 0) + (u / 2 if kw == 2 else 0), (2 - r) * u, 0.021, kw * u - 0.003, u - 0.003, 0.008, F.keycap, 0.0015)
 
 
+def slim_keyboard(w=0.29, d=0.11):
+    """A slim wireless keyboard, keys toward a user at -Y: a thin rounded
+    deck, rows of low chiclet keys with a wide space bar, a lighter
+    battery bar along the back."""
+    loft([rrect(w - 0.004, d - 0.004, 0.008, 3, 0.0), rrect(w, d, 0.01, 3, 0.002), rrect(w, d, 0.01, 3, 0.008)], F.grey_plastic, name="Slim keyboard")
+    box(0, d / 2 - 0.012, 0.0095, w - 0.03, 0.012, 0.003, F.black_plastic, 0.0015)
+    u = (w - 0.02) / 13.5
+    y0 = d / 2 - 0.028
+    for r, keys in enumerate(([1] * 13 + [1.5], [1.5] + [1] * 13, [1.75] + [1] * 11 + [1.75], [2.25] + [1] * 10 + [2.25], [1.25, 1, 1.25, 6.5, 1.25, 1, 1.25])):
+        x = -sum(keys) * u / 2
+        for k in keys:
+            box(x + k * u / 2, y0 - r * u * 0.95, 0.0092, k * u - 0.003, u * 0.95 - 0.003, 0.0018, F.keycap, 0.0008)
+            x += k * u
+
+
 def mouse(x=0.0, y=0.0):
     """A mouse for a user at -Y (like keyboard()): an egg-shaped shell that
     rises toward the palm at the back, the wheel and the split between
