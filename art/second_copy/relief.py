@@ -136,7 +136,9 @@ SEAS = {"north": "Hudson Bay", "south": "Gulf of Mexico", "east": "Atlantic Ocea
 NEIGHBOURS = [
     ("NORTH DAKOTA", -98.0, 47.6, 0), ("SOUTH DAKOTA", -97.4, 44.4, 0), ("IOWA", -93.4, 43.36, 0),
     ("WISCONSIN", -91.0, 45.3, 0), ("ONTARIO", -91.0, 49.0, 0), ("MANITOBA", -96.4, 49.3, 0),
-    ("LAKE SUPERIOR", -89.9, 47.15, 0.33),
+    # Kept west of the bed's east rim, so the whole name reads, and south
+    # of the east channel's light along the lake.
+    ("LAKE SUPERIOR", -90.25, 47.0, 0.12),
 ]
 
 
@@ -491,7 +493,8 @@ def build(cx, cy, z, cell=0.01, dials=None):
         for label, lon, lat, rot in NEIGHBOURS:
             x, y = xy(lon, lat)
             if abs(x) < hw - 0.05 and abs(y) < hd - 0.02:
-                text(label, x, y, 0.0025 if label.startswith("LAKE") else 0.0004, 0.028, M["ink"], "Serif-Bold", rot=(0, 0, rot), spacing=1.3)
+                lake = label.startswith("LAKE")
+                text(label, x, y, 0.0025 if lake else 0.0004, 0.02 if lake else 0.028, M["ink"], "Serif-Bold", rot=(0, 0, rot), spacing=1.2 if lake else 1.3)
         # The Hill of Three Waters: a brass spring point with a name plate.
         hx, hy = xy(*HILL)
         hz = height(*HILL)
@@ -577,8 +580,15 @@ def channel_points(cx, cy, z):
             # model's flat triangles ride above a valley's true floor.
             i, j = floor((x + hw) / 0.01), floor((y + hd) / 0.01)
             corners = [surface_z(-hw + (i + a) * 0.01, -hd + (j + b) * 0.01) for a in (0, 1) for b in (0, 1)]
-            line.append([round(cx + x, 4), round(cy + y, 4), round(z + max([surface_z(x, y)] + corners) + 0.0016, 4)])
-        out[key] = line
+            line.append([cx + x, cy + y, z + max([surface_z(x, y)] + corners) + 0.0016])
+        # Never drop more than 3 mm per 8 mm step, from either end: the
+        # light eases down off the shore's edge instead of zigzagging over
+        # the grid's corners. It only ever rises, so it stays on top.
+        for order in (range(1, len(line)), range(len(line) - 2, -1, -1)):
+            for i in order:
+                j = i - 1 if order.step == 1 else i + 1
+                line[i][2] = max(line[i][2], line[j][2] - 0.003)
+        out[key] = [[round(v, 4) for v in p] for p in line]
     return out
 
 

@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 
 import studio  # noqa: E402
 from rules import Rules  # noqa: E402
+from props import museum  # noqa: E402
 
 # Pieces the game moves, opens or lets the player pick up.
 MOVING = {"store-door", "exit-door", "case-drawer", "map-drawer", "folder-white", "folder-blue", "relief-drawer"}
@@ -68,7 +69,7 @@ class SecondCopy(Rules):
     occlusion = (0.5, 0.65, 0.85)
 
     def casts_shadow(self, name):
-        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto")
+        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", museum.MARKS, "diorama-moss")
 
     def probes(self, name, points):
         # Light each drawer where it slides out to, not shut in its table.
@@ -106,6 +107,9 @@ RULES = SecondCopy()
 LAYOUT = dict(
     structure={"building", "floor"},
     skip={"lights"},
+    # The diorama's moss and the bark's lenticels and stitches are their
+    # own pieces only so they cast no shadow; they sit on their objects.
+    ignore=["diorama+diorama-moss", "bark-marks+canoe", "bark-marks+tools-case"],
     ceiling=10.6,
     bounds=(-13.2, -0.6, 7.0, 46.4),
     walk=[

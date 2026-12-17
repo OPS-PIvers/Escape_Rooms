@@ -300,10 +300,12 @@ def label_stand(lines, w=0.42, title_size=0.03, body_size=0.016):
                 text(line, 0, -0.0164, 0.055 - i * body_size * 1.55, body_size, ebony, "Serif-Regular")
 
 
-def exhibit_panel(w, h, title, lines=(), field=None, frame=None, title_size=0.07, body_size=0.032, z=1.5):
+def exhibit_panel(w, h, title, lines=(), field=None, frame=None, title_size=0.07, body_size=0.032, z=1.5, title_drop=0.12, body_drop=0.25):
     """A framed graphic panel on a +Y wall face at y = 0, centred at
     height z. The field is a flat colour (a placeholder until the
-    archival picture for it arrives); the heading and lines are type."""
+    archival picture for it arrives); the heading and lines are type,
+    the heading title_drop and the first line body_drop below the top
+    edge (smaller for a small caption)."""
     field = field or F.panel_cream
     frame = frame or ebony
     box(0, -0.02, z, w, 0.04, h, field, 0.003)
@@ -311,9 +313,9 @@ def exhibit_panel(w, h, title, lines=(), field=None, frame=None, title_size=0.07
     trim(0, -0.048, z, w + 0.01, h + 0.01, 0.01, 0.01, aged)
     # Type sits a hair proud of the field, so a picture light above throws
     # no second, shadow copy of every line.
-    text(title, 0, -0.0404, z + h / 2 - 0.12, title_size, ebony, "Serif-Bold")
+    text(title, 0, -0.0404, z + h / 2 - title_drop, title_size, ebony, "Serif-Bold")
     for i, line in enumerate(lines):
-        text(line, 0, -0.0404, z + h / 2 - 0.25 - i * body_size * 1.6, body_size, ebony, "Serif-Regular")
+        text(line, 0, -0.0404, z + h / 2 - body_drop - i * body_size * 1.6, body_size, ebony, "Serif-Regular")
 
 
 def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None, image=None):
@@ -882,32 +884,33 @@ def relief_table(w=1.86, d=1.96, h=0.86, bed_w=1.62, bed_d=1.72, bed_z=0.8, draw
         box(sx * (w / 2 + 0.006), 0, h - 0.018, 0.012, d, 0.036, ebony, 0.005)
 
 
-def selector_plate(labels, pointer, w=0.32, h=0.115):
+def selector_plate(labels, pointer, w=0.32, h=None):
     """A brass selector plate on a +Y face at y = 0 (an apron or a
     wall): three settings lettered across the top, two lines each, and
-    a needle (item `pointer`) pivoting at the bottom centre, built
-    pointing straight up at the middle setting. The game turns it about
-    the plate's normal: -SELECT_ANGLE for the left setting, +SELECT_ANGLE
-    for the right."""
+    a needle (item `pointer`) pivoting at the bottom centre, SELECT_PIVOT
+    above the bottom edge, built pointing straight up at the middle
+    setting. The needle and knob stay clear of the lettering. The game
+    turns it about the plate's normal: -SELECT_ANGLE for the left
+    setting, +SELECT_ANGLE for the right."""
+    h = h or SELECT_H
     box(0, -0.0025, 0, w, 0.005, h, brass, 0.0015)
     trim(0, -0.0055, 0, w - 0.008, h - 0.008, 0.005, 0.0015, studio.aged)
+    cz = -h / 2 + SELECT_PIVOT
     for i, label in enumerate(labels):
         x = (i - 1) * w / 3
         lines = label.split("\n")
         for k, line in enumerate(lines):
-            text(line, x, -0.0057, h / 2 - 0.022 - k * 0.0145, 0.0122, ebony, "Sans-Bold", spacing=1.1)
+            text(line, x, -0.0057, h / 2 - 0.025 - k * 0.0185, 0.0155, ebony, "Sans-Bold", spacing=1.08)
         # A tick where the needle points for this setting.
         a = (i - 1) * SELECT_ANGLE
-        r0, r1 = 0.058, 0.066
-        cz = -h / 2 + 0.018
+        r0, r1 = 0.05, 0.058
         bar((r0 * sin(a), -0.0058, cz + r0 * cos(a)), (r1 * sin(a), -0.0058, cz + r1 * cos(a)), 0.0012, ebony, n=6)
-    cz = -h / 2 + 0.018
     cyl(0, -0.006, cz, 0.009, 0.004, studio.aged, rot=(pi / 2, 0, 0), n=20)
     with item(pointer):
         cyl(0, -0.0095, cz, 0.006, 0.004, brass, rot=(pi / 2, 0, 0), n=16)
-        mesh_pts = [(-0.004, -0.0105, cz), (0.004, -0.0105, cz), (0.0008, -0.0105, cz + 0.056), (-0.0008, -0.0105, cz + 0.056)]
+        mesh_pts = [(-0.004, -0.0105, cz), (0.004, -0.0105, cz), (0.0008, -0.0105, cz + 0.047), (-0.0008, -0.0105, cz + 0.047)]
         studio.mesh("Needle", mesh_pts, [(0, 1, 2, 3)], ebony)
-        box(0, -0.0102, cz + 0.028, 0.0045, 0.0014, 0.05, ebony, 0)
+        box(0, -0.0102, cz + 0.024, 0.0045, 0.0014, 0.042, ebony, 0)
         # A knurled brass knob over the hub, to turn it by.
         lathe(0, -0.0115, cz, [(0, 0), (0.0095, 0), (0.0105, 0.003), (0.0105, 0.013), (0.0085, 0.017), (0, 0.018)], brass, n=24, rot=(pi / 2, 0, 0))
         for k in range(14):
@@ -916,6 +919,8 @@ def selector_plate(labels, pointer, w=0.32, h=0.115):
             bar((x, -0.0145, z), (x, -0.0235, z), 0.0008, studio.aged, n=4)
 
 
+SELECT_H = 0.15
+SELECT_PIVOT = 0.02
 SELECT_ANGLE = 0.62
 
 
@@ -956,7 +961,8 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
         # The end's outline, out from the plain hull: the head curls back
         # inboard, the middle of the stem sweeps out, and the forefoot
         # rounds in under the water line.
-        return 0.15 * sin(pi * u) ** 0.8 - 0.16 * u ** 3 - 0.08 * (1 - u) ** 4
+        # Kept modest, so the end stays a sewn stem, not a flat fan.
+        return 0.06 * sin(pi * u) ** 0.8 - 0.06 * u ** 3 - 0.035 * (1 - u) ** 4
 
     def point(t, u, side, inset=0.0):
         b = max(0.0, half_beam(t) - inset)
@@ -998,14 +1004,16 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
         # The gore seams, sewn with root: the long seam where the side
         # panels meet the bottom sheet, and each panel's end seam.
         long = [point(t, us[side_seam], side) for t in ts[3:-3]]
-        tube([(x, y + side * 0.0015, z) for x, y, z in long], 0.0032, F.spruce_gum, res=1)
-        for k in range(0, len(long) - 1, 2):
-            (x0, y0, z0), (x1, y1, z1) = long[k], long[k + 1]
-            box((x0 + x1) / 2, (y0 + y1) / 2 + side * 0.003, (z0 + z1) / 2, 0.004, 0.0015, 0.022, F.spruce_root, 0, rot=(side * 0.6, 0, 0))
-        for c in seams:
-            for j in range(side_seam):
-                x, y, z = point(c, (j + 0.5) / m, side)
-                box(x, y + side * 0.003, z, 0.02, 0.0015, 0.004, F.spruce_root, 0)
+        with item(MARKS):
+            tube([(x, y + side * 0.0015, z) for x, y, z in long], 0.0032, F.spruce_gum, res=1)
+        with item(MARKS):
+            for k in range(0, len(long) - 1, 2):
+                (x0, y0, z0), (x1, y1, z1) = long[k], long[k + 1]
+                box((x0 + x1) / 2, (y0 + y1) / 2 + side * 0.003, (z0 + z1) / 2, 0.004, 0.0015, 0.022, F.spruce_root, 0, rot=(side * 0.6, 0, 0))
+            for c in seams:
+                for j in range(side_seam):
+                    x, y, z = point(c, (j + 0.5) / m, side)
+                    box(x, y + side * 0.003, z, 0.02, 0.0015, 0.004, F.spruce_root, 0)
         # The bark's grain: dark lenticel streaks running along the hull,
         # laid on the skin a hair proud of it.
         rnd = Random(41 + side)
@@ -1029,7 +1037,10 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
             verts += q
             f = (base, base + 1, base + 2, base + 3)
             faces.append(f[::-1] if side < 0 else f)
-        studio.mesh("Canoe bark grain", verts, faces, F.lenticel, False)
+        # In MARKS, so a room can keep the streaks from shadowing the
+        # vertex-lit hull they sit a hair above.
+        with item(MARKS):
+            studio.mesh("Canoe bark grain", verts, faces, F.lenticel, False)
         # The stems: bark folded over the stem piece and bound with root in
         # a tight wrap from the forefoot to the head.
         for end in (-1, 1):
@@ -1067,7 +1078,8 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
         for side in (-1, 1):
             pts = [point(t, u, side) for u in us[: side_seam + 1]]
             out = [(x, y + side * 0.002, z - 0.001) for x, y, z in pts]
-            tube(out, 0.0045, F.spruce_gum, res=1)
+            with item(MARKS):
+                tube(out, 0.0045, F.spruce_gum, res=1)
     for t in (-1, 1):
         stem = [point(t * 0.985, u, 1) for u in us]
         tube([(x, 0, z) for x, y, z in stem], 0.012, F.spruce_gum)
@@ -1088,7 +1100,7 @@ def canoe_stand(length=4.6, beam=0.86, h=0.42, plinth=(5.0, 1.15, 0.14)):
     pw, pd, ph = plinth
     mark("furniture", w=pw, d=pd, h=ph + h)
     box(0, 0, ph / 2, pw, pd, ph, wood, 0.006)
-    box(0, 0, ph + 0.003, pw - 0.06, pd - 0.06, 0.006, F.case_felt, 0.002)
+    box(0, 0, ph + 0.003, pw - 0.06, pd - 0.06, 0.006, F.plinth_felt, 0.002)
     for x in (-length * 0.26, length * 0.26):
         for sy in (-1, 1):
             bar((x, sy * 0.22, ph), (x, sy * 0.07, ph + h - 0.04), 0.022, oak, n=12)
@@ -1112,6 +1124,10 @@ def awl():
     cyl(-0.03, 0, 0, 0.0018, 0.06, studio.steel, rot=(0, pi / 2, 0), n=8)
 
 
+# The piece that bark_panel's lenticels and stitches go in.
+MARKS = "bark-marks"
+
+
 def bark_panel(w=0.8, h=0.34):
     """A sewn birch bark sample, standing in the x-z plane (face toward
     -y, back at y = 0) on a thin oak mount: two sheets of white outer
@@ -1123,34 +1139,58 @@ def bark_panel(w=0.8, h=0.34):
     box(0, -0.004, h / 2, w + 0.06, 0.008, h + 0.06, oak, 0.002)
     lap = 0.12 * w
     rnd = Random(7)
+
+    def ripple(x, z):
+        # Bark never lies flat: low waves along the grain, always toward
+        # the room, the same under both sheets so the lap stays parallel.
+        return 0.0016 * (1 + sin(z * 23 + x * 6)) + 0.0008 * (1 + sin(x * 41 + z * 5))
+
     # The left sheet shows the white outer bark; the right is turned to
     # show the warm inner face that goes outside on a canoe.
-    for x0, x1, base, free, face, back_m in ((-w / 2, lap / 2, -0.012, -w / 2, F.birch_white, F.birch_inner), (-lap / 2, w / 2, -0.016, w / 2, F.birch_bark, F.birch_white)):
+    for x0, x1, base, free, face, back_m in ((-w / 2, lap / 2, -0.012, -w / 2, F.birch_white, F.birch_inner), (-lap / 2, w / 2, -0.0165, w / 2, F.birch_bark, F.birch_white)):
 
-        def y_at(x):
-            # Lifts off the mount toward the free edge.
-            t = max(0.0, 1 - abs(x - free) / (0.35 * (x1 - x0)))
-            return base - 0.03 * t ** 2.5
+        def y_at(x, z):
+            # Rolls up off the mount toward the free edge, as dry bark does.
+            t = max(0.0, 1 - abs(x - free) / (0.4 * (x1 - x0)))
+            return base - ripple(x, z) - 0.055 * t ** 2.2 * (1 + 0.15 * sin(z * 9))
 
-        nx, nz = 16, 3
+        # Under 160 faces, so the sheet gets a light chart: vertex light
+        # smudges round the lenticels.
+        nx, nz = 16, 9
         xs = [x0 + (x1 - x0) * i / nx for i in range(nx + 1)]
-        verts = [(x, y_at(x), h * j / nz) for j in range(nz + 1) for x in xs]
-        faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(nz) for i in range(nx)]
+        zs = [h * j / nz for j in range(nz + 1)]
+        verts = [(x, y_at(x, z), z) for z in zs for x in xs]
+        row = nx + 1
+        faces = [(j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i) for j in range(nz) for i in range(nx)]
         studio.mesh("Bark sheet", verts, faces, face, True)
-        # The back, so the curl shows the other face from the side.
-        back = [(x, y + 0.002, z) for x, y, z in verts]
+        # The back, so the curl shows the other face from the side, and
+        # the sheet's cut edges, 2.5 mm thick.
+        back = [(x, y + 0.0025, z) for x, y, z in verts]
         studio.mesh("Bark sheet back", back, [f[::-1] for f in faces], back_m, True)
-        # Lenticels: short dark dashes across the grain.
-        for k in range(22):
+        both = verts + back
+        m = len(verts)
+        ring = [i for i in range(row)] + [j * row + nx for j in range(1, nz + 1)] + [nz * row + i for i in range(nx - 1, -1, -1)] + [j * row for j in range(nz - 1, -1, -1)]
+        edges = [(ring[k + 1], ring[k], m + ring[k], m + ring[k + 1]) for k in range(len(ring) - 1)]
+        studio.mesh("Bark edge", both, edges, F.birch_inner, False)
+        # Lenticels: dark dashes across the grain, of every length, each
+        # set on the nearest point of the bark under it so none is buried.
+        flat0, flat1 = (x0 + 0.03, x1 - lap - 0.02) if free == x0 else (x0 + lap + 0.02, x1 - 0.03)
+        for k in range(34):
             z = 0.02 + (h - 0.04) * rnd.random()
-            span = 0.015 + 0.06 * rnd.random() ** 2
-            cx = x0 + 0.02 + rnd.random() * (x1 - x0 - span - 0.04) + span / 2
-            box(cx, y_at(cx) - 0.0006, z, span, 0.0012, 0.0016 + 0.0016 * rnd.random(), F.lenticel, 0)
+            span = 0.006 + 0.04 * rnd.random() ** 2.5
+            cx = flat0 + 0.015 + rnd.random() * (flat1 - flat0 - span - 0.03) + span / 2
+            y = min(y_at(cx + d * span / 2, z) for d in (-1, -0.5, 0, 0.5, 1))
+            # Their own piece (MARKS), which a room can keep from casting
+            # shadow: marks this thin would smudge the bark's light.
+            with item(MARKS):
+                box(cx, y - 0.0005, z, span, 0.001, 0.001 + 0.0022 * rnd.random(), F.lenticel, 0)
     for k in range(10):
         z = 0.025 + (h - 0.05) * (k + 0.5) / 10
         for x in (-lap / 2 + 0.012, lap / 2 - 0.012):
-            box(x, -0.0175, z, 0.004, 0.0016, 0.018, F.spruce_root, 0.0006)
-    tube([(lap / 2 - 0.002, -0.0178, 0.01), (lap / 2 - 0.002, -0.0178, h - 0.01)], 0.0028, F.spruce_gum, res=1)
+            with item(MARKS):
+                box(x, -0.0165 - ripple(x, z) - 0.0009, z, 0.004, 0.0016, 0.018, F.spruce_root, 0.0006)
+    gx = lap / 2 - 0.002
+    tube([(gx, -0.0165 - ripple(gx, z) - 0.0024, z) for z in [0.01 + (h - 0.02) * q / 12 for q in range(13)]], 0.0028, F.spruce_gum, res=1)
 
 
 def gunwale_sample(length=1.0):
@@ -1159,27 +1199,49 @@ def gunwale_sample(length=1.0):
     bark edge sandwiched between, rib ends tucked under the inwale, and
     the whole bound with split spruce root in groups, on two brass
     brackets."""
-    for x in (-0.36 * length, 0.36 * length):
-        box(x, -0.02, -0.025, 0.02, 0.04, 0.008, brass, 0.001)
-        box(x, -0.003, -0.01, 0.02, 0.006, 0.04, brass, 0.001)
+    # Two brass L-brackets screwed to the case's back, the gunwale resting
+    # in them.
+    # Between the rib ends, clear of them.
+    for x in (-0.32 * length, 0.32 * length):
+        box(x, -0.003, -0.012, 0.03, 0.006, 0.07, brass, 0.001)
+        box(x, -0.031, -0.044, 0.03, 0.056, 0.006, brass, 0.001)
+        box(x, -0.057, -0.036, 0.03, 0.004, 0.022, brass, 0.001)
+        for dz in (-0.03, 0.01):
+            cyl(x, -0.0065, dz, 0.004, 0.002, studio.aged, rot=(pi / 2, 0, 0), n=12)
     L = length / 2
     box(0, -0.034, 0.0, length, 0.016, 0.02, F.cedar, 0.002)
     box(0, -0.056, -0.002, length, 0.014, 0.018, F.cedar, 0.002)
-    box(0, -0.045, -0.018, length - 0.04, 0.004, 0.045, F.birch_white, 0.0005)
-    # Rib ends: flat split-cedar slats tucked up under the inwale,
-    # standing against the mount behind the bark.
+    box(0, -0.045, -0.018, length - 0.04, 0.004, 0.045, F.birch_bark, 0.0005)
+    # Rib ends: flat split-cedar strips tucked up under the inwale,
+    # standing against the mount behind the bark, cut square. Each split
+    # by hand: its own width, length, lean and bend.
+    from random import Random
+
+    rnd = Random(31)
     for k in range(6):
-        x0 = -L + 0.1 + k * (length - 0.2) / 5
-        rows = []
-        for q in range(9):
-            t = q / 8
-            half = 0.022 - 0.008 * t
-            y = -0.038 - 0.035 * t ** 2
-            rows.append([(x0 - half, y, -0.004 - 0.2 * t), (x0 + half, y, -0.004 - 0.2 * t)])
-        verts = [p for row in rows for p in row]
-        faces = [(2 * q, 2 * q + 1, 2 * q + 3, 2 * q + 2) for q in range(8)]
-        studio.mesh("Rib end", verts, [f[::-1] for f in faces], F.cedar, True)
-        studio.mesh("Rib end back", [(x, y + 0.005, z) for x, y, z in verts], faces, F.cedar, True)
+        x0 = -L + 0.1 + k * (length - 0.2) / 5 + rnd.uniform(-0.012, 0.012)
+        long_ = rnd.uniform(0.15, 0.23)
+        wide = rnd.uniform(0.017, 0.025)
+        lean = rnd.uniform(-0.006, 0.006)
+        bow = rnd.uniform(0.028, 0.045)
+        front, back = [], []
+        n = 10
+        for q in range(n + 1):
+            t = q / n
+            # A flat strip, a little narrower toward its square-cut end.
+            half = wide * (1 - 0.15 * t)
+            thick = 0.0045 * (1 - 0.3 * t)
+            x = x0 + lean * t * t
+            y = -0.038 - bow * t ** 2
+            z = -0.004 - long_ * t
+            front.append([(x - half, y, z), (x + half, y, z)])
+            back.append([(x - half, y + thick, z), (x + half, y + thick, z)])
+        verts = [p for row in front for p in row] + [p for row in back for p in row]
+        m = 2 * (n + 1)
+        faces = [(2 * q, 2 * q + 1, 2 * q + 3, 2 * q + 2) for q in range(n)]
+        sides = [(2 * q, 2 * q + 2, m + 2 * q + 2, m + 2 * q) for q in range(n)]
+        sides += [(2 * q + 3, 2 * q + 1, m + 2 * q + 1, m + 2 * q + 3) for q in range(n)]
+        studio.mesh("Rib end", verts, [f[::-1] for f in faces] + [tuple(m + i for i in f) for f in faces] + sides, F.cedar, True)
     for g in range(5):
         x0 = -L + 0.1 + g * (length - 0.2) / 4 - 0.035
         pts = []

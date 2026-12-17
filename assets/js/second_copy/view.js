@@ -60,7 +60,8 @@ function mount(scene, parts) {
   // positions here, turned into Three's frame).
   const RELIEF = [-8.6, 20.0],
     TABLE = { w: 1.86, d: 1.96, h: 0.86 };
-  const needleZ = TABLE.h - 0.12 - 0.115 / 2 + 0.018;
+  // museum.SELECT_H 0.15, SELECT_PIVOT 0.02.
+  const needleZ = TABLE.h - 0.12 - 0.15 / 2 + 0.02;
   const plates = {
     north: { x: RELIEF[0] - 0.212, y: RELIEF[1] + TABLE.d / 2, ax: 0, ay: -1 },
     south: { x: RELIEF[0] + 0.432, y: RELIEF[1] - TABLE.d / 2, ax: 0, ay: 1 },

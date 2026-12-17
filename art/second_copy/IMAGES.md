@@ -30,21 +30,16 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Timeline bay 1948 | `bay_1948.jpg` | *[Senator Hubert Humphrey announcing that he will run for president, Washington, D.C.]*, John T. Bledsoe, 1959, U.S. News & World Report Magazine Photograph Collection. Library of Congress, https://www.loc.gov/item/2021792148/. Rights: "No known restrictions on publication." Film border trimmed. No free picture of the 1948 speech itself was found, so the bay's label card says "Photographed in 1959". |
 | Gallery III, constitution case (blue copy) | `constitution_paper_blue.jpg` | From prompt 5, 2000 × 1500, supplied by Paul. Blank paper only: the 1857 words are set over it in the room (`assets/js/second_copy/props.js`). Served resized as `assets/second_copy/paper_blue.jpg`. |
 | Gallery III, constitution case (white copy) | `constitution_paper_white.jpg` | From prompt 6, 2000 × 1500, supplied by Paul. Blank paper only, as above. Served resized as `assets/second_copy/paper_white.jpg`. |
+| Gallery I, glacier diorama backdrop (north wall) | `g1_diorama_sky.jpg` | From prompt 7, 3574 × 1152, supplied by Paul. Mapped across the whole curved cyclorama (`museum.diorama_window`). |
+| Gallery I, west wall, south frame | `g1_prairie.jpg` | From prompt 8, 2496 × 1664, supplied by Paul. |
+| Gallery I, west wall, middle frame | `g1_big_woods.jpg` | From prompt 9, 2496 × 1664, supplied by Paul. |
+| Gallery I, west wall, north frame | `g1_north_woods.jpg` | From prompt 10, 2496 × 1664, supplied by Paul. |
 
 ## Still waiting (vertical slice)
 
 | Where | Size in the room | Status | File |
 |---|---|---|---|
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 to 6, as far as the two leaves hold) written in a copperplate script font (Pinyon Script, SIL Open Font License, `assets/second_copy/fonts/`), word by word with the ink of a dipped pen on the blank period paper from prompts 5 and 6. | `constitution_blue.jpg`, `constitution_white.jpg` |
-
-## Still waiting (Gallery I)
-
-| Where | Size in the room | Status | File |
-|---|---|---|---|
-| Gallery I, glacier diorama backdrop (north wall) | a curved cyclorama about 5.8 m round by 1.85 m tall, seen through a 3.6 × 1.45 m window | Prompt 7. Too wide for an atlas slot: it gets its own texture, wired when it arrives. | `g1_diorama_sky.jpg` |
-| Gallery I, west wall, south frame | 1.5 × 1.0 m | Prompt 8. Atlas needs a new slot (re-layout). | `g1_prairie.jpg` |
-| Gallery I, west wall, middle frame | 1.5 × 1.0 m | Prompt 9. As above. | `g1_big_woods.jpg` |
-| Gallery I, west wall, north frame | 1.5 × 1.0 m | Prompt 10. As above. | `g1_north_woods.jpg` |
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 

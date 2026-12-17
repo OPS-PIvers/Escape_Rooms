@@ -21,19 +21,24 @@ SIZE = 4096
 # walnut swatch and stays clear. Each picture is cropped to its slot's
 # shape before it goes in pictures/ (IMAGES.md), so nothing is stretched.
 SLOTS = {
+    # Top row: Gallery I's diorama backdrop, a cyclorama about 5.8 x 1.85 m
+    # (3.1:1), and the rotunda frames, 1.7 x 1.25 m.
+    "g1_diorama_sky.jpg": (0, 0, 2160, 697),
+    "rotunda_capitol.jpg": (2160, 0, 3108, 697),
+    "rotunda_falls.jpg": (3108, 0, 4056, 697),
     # Hall paintings, 1.5 x 1.05 m (10:7).
-    "hall_prairie.jpg": (0, 0, 1200, 840),
-    "hall_pines.jpg": (1200, 0, 2400, 840),
-    "hall_north_shore.jpg": (2400, 0, 3600, 840),
-    "hall_river_bluffs.jpg": (0, 840, 1200, 1680),
-    # Rotunda frames, 1.7 x 1.25 m.
-    "rotunda_capitol.jpg": (1200, 840, 2400, 1722),
-    "rotunda_falls.jpg": (2400, 840, 3600, 1722),
-    # Gallery III's first capitol, 1.0 x 0.75 m, and the timeline bay
-    # pictures, 0.46 x 0.34 m, down the right edge.
-    "g3_capitol.jpg": (3600, 0, 4096, 372),
-    "bay_1849.jpg": (3600, 372, 4096, 739),
-    "bay_1948.jpg": (3600, 739, 4096, 1106),
+    "hall_prairie.jpg": (0, 697, 1024, 1414),
+    "hall_pines.jpg": (1024, 697, 2048, 1414),
+    "hall_north_shore.jpg": (2048, 697, 3072, 1414),
+    "hall_river_bluffs.jpg": (3072, 697, 4096, 1414),
+    # Gallery I's biome photographs, 1.5 x 1.0 m (3:2), Gallery III's first
+    # capitol, 1.0 x 0.75 m, and the timeline bay pictures, 0.46 x 0.34 m.
+    "g1_prairie.jpg": (0, 1414, 951, 2048),
+    "g1_big_woods.jpg": (951, 1414, 1902, 2048),
+    "g1_north_woods.jpg": (1902, 1414, 2853, 2048),
+    "g3_capitol.jpg": (2853, 1414, 3698, 2048),
+    "bay_1849.jpg": (3698, 1414, 4096, 1709),
+    "bay_1948.jpg": (3698, 1709, 4096, 2004),
     # Gallery III: the map table's bed, 1.86 x 1.11 m, the treaty print,
     # 1.62 x 0.9 m, and Ramsey, 1.0 x 1.25 m.
     "map_cessions.jpg": (0, 2048, 2048, 3270),

@@ -466,10 +466,10 @@ LANGUAGE = (
     ),
 )
 BIOMES = [
-    # (u along the west wall, title, lines)
-    (1.55, "TALLGRASS PRAIRIE", ("Grasses taller than a person once", "covered the south and west.")),
-    (3.8, "DECIDUOUS FOREST", ("The Big Woods: maple, basswood and", "oak, from the southeast to the northwest.")),
-    (6.05, "CONIFEROUS FOREST", ("Pine, spruce and fir across the", "north, on thin soil over old rock.")),
+    # (u along the west wall, title, lines, photograph)
+    (1.55, "TALLGRASS PRAIRIE", ("Grasses taller than a person once", "covered the south and west."), "g1_prairie.jpg"),
+    (3.8, "DECIDUOUS FOREST", ("The Big Woods: maple, basswood and", "oak, from the southeast to the northwest."), "g1_big_woods.jpg"),
+    (6.05, "CONIFEROUS FOREST", ("Pine, spruce and fir across the", "north, on thin soil over old rock."), "g1_north_woods.jpg"),
 ]
 CANOE = (-8.6, 17.25)
 
@@ -499,14 +499,15 @@ def gallery1():
     # The glacier diorama in the north wall.
     x0, x1, sill, head = G1_DIORAMA
     with item("diorama"), group(((x0 + x1) / 2, G1["y1"], 0)):
-        museum.diorama_window(x1 - x0, head - sill, G1_DIORAMA_DEPTH, sill, light_power=10.0)
+        museum.diorama_window(x1 - x0, head - sill, G1_DIORAMA_DEPTH, sill, image=picture("g1_diorama_sky.jpg"), light_power=10.0)
         with group((0, 0, sill)):
             diorama.build(x1 - x0, G1_DIORAMA_DEPTH)
         # The label on a low oak rail along the sill, tipped toward the
-        # visitor so it reads from a step back.
-        with group((0, -0.15, sill + 0.04), rot=(0.4, 0, 0)):
-            box(0, -0.01, 0.025, 1.9, 0.17, 0.05, oak, 0.004)
-            with group((0, 0, 0.0505)):
+        # visitor so it reads from a step back. Kept low and shallow so it
+        # doesn't hide the lake's front edge from a standing visitor.
+        with group((0, -0.15, sill + 0.025), rot=(0.25, 0, 0)):
+            box(0, -0.01, 0.015, 1.9, 0.17, 0.03, oak, 0.004)
+            with group((0, 0, 0.0305)):
                 box(0, -0.01, 0.0, 1.8, 0.15, 0.002, F.label_card, 0.0005)
                 text("THE ICE MELTS \u00b7 ABOUT 12,000 YEARS AGO", 0, 0.03, 0.0014, 0.034, ebony, "Serif-Bold", rot=(0, 0, 0))
                 text("A model of the last glacier\u2019s edge as it melted back, leaving", 0, -0.02, 0.0014, 0.022, ebony, "Serif-Regular", rot=(0, 0, 0))
@@ -545,10 +546,10 @@ def gallery1():
         museum.exhibit_panel(2.3, h, LANGUAGE[0], LANGUAGE[1], z=2.0, title_size=0.075, body_size=0.045)
         with item("lights"), group((0, 0, 2.0 + h / 2 + 0.24)):
             museum.picture_light(1.2, 3.0)
-    for u, title, lines in BIOMES:
+    for u, title, lines, photo in BIOMES:
         with run(*_ends("west", G1)), item(f"frame-g1-{int(u * 10)}"), group((u, 0, 0)):
-            framed(1.5, 1.0, 2.2)
-            museum.exhibit_panel(1.1, 0.26, title, lines, z=1.38, title_size=0.04, body_size=0.026)
+            framed(1.5, 1.0, 2.2, image=photo)
+            museum.exhibit_panel(1.1, 0.28, title, lines, z=1.39, title_size=0.05, body_size=0.042, title_drop=0.065, body_drop=0.14)
 
 
 def _apron(apron, off):
@@ -570,11 +571,11 @@ def _gate_pivots():
     for key, (apron, off) in GATES.items():
         (x, y, z), (_, _, yaw) = _apron(apron, off)
         # The plate's local +Y (into its face) turned by the yaw; the
-        # needle pivots 1.05 cm in front of the face, 1.8 cm above the
+        # needle pivots 1.05 cm in front of the face, SELECT_PIVOT above the
         # plate's bottom edge (museum.selector_plate).
         ax, ay = -sin(yaw), cos(yaw)
         out[key] = dict(
-            pivot=[round(x - ax * 0.0105, 4), round(y - ay * 0.0105, 4), round(z - 0.115 / 2 + 0.018, 4)],
+            pivot=[round(x - ax * 0.0105, 4), round(y - ay * 0.0105, 4), round(z - museum.SELECT_H / 2 + museum.SELECT_PIVOT, 4)],
             axis=[round(ax, 4), round(ay, 4), 0.0],
             angle=museum.SELECT_ANGLE,
         )
@@ -606,7 +607,7 @@ def _tools():
         museum.root_coil()
     with group((0.4, -0.25, low), rot=(0, 0, 0.7)):
         museum.root_coil(0.042, 5)
-    with group((0.1, -0.29, low), rot=(0, 0, 0.1)):
+    with group((0.02, -0.12, low), rot=(0, 0, 0.1)):
         cyl_roll(0.6)
     with group((-0.2, -0.2, high)):
         museum.pitch_cake()
@@ -618,10 +619,11 @@ def _tools():
         (high, "Spruce gum, small makak", "Gum seals the canoe\u2019s seams."),
     ]
     for z, title, line in cards:
-        with group((0, -0.36, z + 0.002), rot=(-0.35, 0, 0)):
-            box(0, 0, 0.0, 0.34, 0.07, 0.003, F.label_card, 0.0008)
-            text(title, 0, -0.012, 0.0018, 0.012, ebony, "Serif-Bold", rot=(0, 0, 0))
-            text(line, 0, 0.012, 0.0018, 0.009, ebony, "Serif-Regular", rot=(0, 0, 0))
+        # Tipped toward the visitor, the heading on the upper (back) edge.
+        with group((0, -0.33, z + 0.017), rot=(0.35, 0, 0)):
+            box(0, 0, 0.0, 0.5, 0.09, 0.003, F.label_card, 0.0008)
+            text(title, 0, 0.016, 0.0018, 0.021, ebony, "Serif-Bold", rot=(0, 0, 0))
+            text(line, 0, -0.018, 0.0018, 0.0155, ebony, "Serif-Regular", rot=(0, 0, 0))
 
 
 def cyl_roll(s=1.0):
