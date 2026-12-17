@@ -34,6 +34,7 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Gallery I, west wall, south frame | `g1_prairie.jpg` | From prompt 8, 2496 × 1664, supplied by Paul. |
 | Gallery I, west wall, middle frame | `g1_big_woods.jpg` | From prompt 9, 2496 × 1664, supplied by Paul. |
 | Gallery I, west wall, north frame | `g1_north_woods.jpg` | From prompt 10, 2496 × 1664, supplied by Paul. |
+| Gallery I, birchbark canoe hull | `canoe_bark.jpg` | From prompt 11, 2880 × 1440, supplied by Paul; stored at 2048 × 1024. Its own sheet, not in the atlas: `atlas.py` writes `assets/second_copy/bark.webp` and its average colour to `assets/js/second_copy/bark.js`, and each sewn sheet of the hull takes a window of it (`museum.birchbark_canoe`, shader kind 6 in `view.js`). |
 
 ## Still waiting (vertical slice)
 
@@ -165,4 +166,24 @@ Lighting: clear early morning, low sun from the left, a little mist on the water
 Camera and framing: eye level from a rocky shore, bedrock and lichen in the near foreground, a shoreline of mixed conifers and a few birches across the middle, still water reflecting them. Nothing important within 5 % of any edge.
 Size: 1800 × 1200 pixels (3:2), landscape. Does not tile.
 Avoid: no text, no people, no canoes, docks, cabins or buildings, no animals, no frame or border, no logos or watermarks.
+```
+
+## Prompt 11: birchbark canoe hull texture (Gallery I)
+
+```
+A seamless, tileable texture photograph of the outside skin of a traditional birchbark canoe, for a 3D museum model. Use: it wraps the canoe's hull, which visitors see from 1 to 3 metres away. The image's horizontal axis runs along the canoe's length and covers about 1.5 m by 0.75 m of bark.
+
+Subject: one continuous sheet of birch bark seen straight on and filling the whole frame. Show the warm inner face of the bark, which is the side that faces outward on these canoes. Include fine dark horizontal lenticel dashes of many lengths running left to right, faint horizontal growth bands, gentle mottling, slight papery fibre, a few small scuffs and a few darker weathered patches. The bark should be aged by years of use but whole: no holes, tears or peeling.
+
+Style: photoreal macro surface scan, like a material library scan. Sharp detail everywhere, no depth of field.
+
+Palette: warm golden tan to reddish brown, centred on #A2683F, ranging from #B07A4D in the light areas to #6F4529 in the dark areas. Lenticels a dark umber, #3B2A1F. No white outer birch bark.
+
+Lighting: flat, even and shadowless, like a scanned albedo map. No highlights, no shine, no vignette and no directional shading, because the 3D scene adds its own lighting.
+
+Camera and framing: perfectly orthographic and straight on, with no perspective and no curvature. The texture fills the frame to every edge.
+
+Size: 2048 × 1024 pixels, 2:1. It must tile seamlessly on both axes, with no visible repeat seam when copies are placed side by side or stacked.
+
+Avoid: stitching, seams, lacing, spruce gum, ribs, gunwales or any canoe structure (the model adds these). Also avoid cut edges, decorations, etched or scraped designs, symbols, text, lettering, logos, watermarks, borders, frames, people and hands.
 ```

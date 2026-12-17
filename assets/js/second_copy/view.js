@@ -10,6 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
 import { props } from "./props.js";
+import { BARK_MEAN } from "./bark.js";
 
 const { clamp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
@@ -127,9 +128,17 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     loadSet(scene, software, anisotropy, {
       set: "assets/second_copy/room.bin",
       // The room's pictures and the walnut swatch (art/second_copy/atlas.py).
-      textures: { materials: "assets/second_copy/materials.webp" },
+      // The canoe's bark rides in the harbour slot, which only Night Shift's
+      // windows use (kind 3; this room has none).
+      textures: { materials: "assets/second_copy/materials.webp", thames: "assets/second_copy/bark.webp" },
       probe: "assets/second_copy/env",
       lighting,
+      // Kind 6 is the canoe hull (stage.py): its bark picture as a ratio to
+      // the picture's own average, so each sewn sheet keeps its tone and
+      // gains the bark's streaks and mottling.
+      surface: `if(kind>5.5&&kind<6.5){
+        c*=texture2D(harbour,coords.xy).rgb/vec3(${BARK_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
+      }`,
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.
       outside: false,
       onProgress: progress,

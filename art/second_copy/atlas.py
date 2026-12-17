@@ -46,6 +46,9 @@ SLOTS = {
     "g3_ramsey.jpg": (1300, 3270, 1960, 4095),
 }
 
+# The canoe's bark picture, its own sheet (not in the atlas).
+BARK = "canoe_bark.jpg"
+
 # Pixels kept clear inside each slot's edge in the UVs, against bleeding.
 INSET = 3
 
@@ -77,6 +80,24 @@ def main():
     out = ROOT / "assets/second_copy/materials.webp"
     atlas.save(out, quality=90)
     print("wrote", out, out.stat().st_size // 1024, "KB")
+    # The canoe's bark on its own sheet, 2048 x 1024 (1.5 x 0.75 m of bark),
+    # which the hull's sheets each take a window of (museum.birchbark_canoe,
+    # view.js). Until it arrives, a flat mid-grey placeholder: the shader
+    # uses the picture as a ratio to its own average, so flat changes nothing.
+    src = HERE / "pictures" / BARK
+    bark = Image.open(src).convert("RGB").resize((2048, 1024), Image.LANCZOS) if src.exists() else Image.new("RGB", (8, 8), (128, 128, 128))
+    out = ROOT / "assets/second_copy/bark.webp"
+    bark.save(out, quality=90)
+    print("wrote", out, "(placeholder)" if not src.exists() else "")
+    # Its average colour, linear, which the shader divides by: written as a
+    # module so the game needs no extra request.
+    import numpy as np
+
+    lin = (np.asarray(bark, np.float64) / 255) ** 2.2
+    mean = [round(float(v), 5) for v in lin.reshape(-1, 3).mean(axis=0)]
+    js = ROOT / "assets/js/second_copy/bark.js"
+    js.write_text("// Written by art/second_copy/atlas.py: the bark picture's average linear\n// colour, which view.js divides the picture by.\nexport const BARK_MEAN = [" + ", ".join(map(str, mean)) + "];\n")
+    print("wrote", js, mean)
 
 
 if __name__ == "__main__":

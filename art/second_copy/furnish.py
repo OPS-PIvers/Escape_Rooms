@@ -516,7 +516,8 @@ def gallery1():
     with item("canoe"), group((CANOE[0], CANOE[1], 0)):
         museum.canoe_stand()
         with group((0, 0, 0.14 + 0.42)):
-            museum.birchbark_canoe()
+            # The bark picture (canoe_bark.jpg, view.js) gives the grain.
+            museum.birchbark_canoe(grain=not (atlas.HERE / "pictures" / atlas.BARK).exists())
     # Two track spots on the ceiling in front of it, each thrown along the
     # hull from one end, so the light rakes the bark and picks out the ribs
     # pressing through it, the lapped panels and the seams.

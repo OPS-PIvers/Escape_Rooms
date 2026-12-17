@@ -937,11 +937,13 @@ def vial_stand():
     lathe(0, 0, 0.108, [(0, 0), (0.0085, 0), (0.0095, 0.012), (0.0, 0.014)], F.spruce_root, n=16)
 
 
-def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
+def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3, grain=True):
     """An Anishinaabe birchbark canoe, built at the origin along x with
     its keel at z = 0: the bark hull sewn in panels with spruce root and
     sealed with spruce gum, cedar sheathing, ribs and gunwales lashed in
-    groups, three thwarts, and ends that sweep up. mark('furniture')."""
+    groups, three thwarts, and ends that sweep up. grain=False leaves out
+    the modelled lenticel streaks, for a room that shades the hull's bark
+    finishes (F.canoe_*) with a bark picture instead. mark('furniture')."""
     from random import Random
 
     mark("furniture", w=length, d=beam, h=depth + rise)
@@ -1033,8 +1035,10 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
         ts.update((round(c - 0.0012, 5), round(c + 0.0012, 5)))
     ts = sorted(ts)
     us = sorted({j / 24 for j in range(25)} | {long_u - 0.006, long_u + 0.006})
-    tones = (F.birch_bark, F.birch_umber, F.birch_tan, F.birch_dark, F.birch_bark, F.birch_umber, F.birch_tan)
-    bottom = {10: F.birch_umber, 11: F.birch_tan}
+    # The hull's own bark finishes, so a room can give them the bark
+    # picture (canoe_bark) without touching the loose bark samples.
+    tones = (F.canoe_bark, F.canoe_umber, F.canoe_tan, F.canoe_dark, F.canoe_bark, F.canoe_umber, F.canoe_tan)
+    bottom = {10: F.canoe_umber, 11: F.canoe_tan}
 
     def bark(t, u, side):
         k = panel(t, u)
@@ -1057,10 +1061,27 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
                     f = (a, b, b + 1, a + 1)
                     if (side < 0) != flip:
                         f = f[::-1]
-                    m_ = F.cedar if flip else bark(tm, (us[j] + us[j + 1]) / 2, side)
-                    groups.setdefault(m_.name, (m_, []))[1].append(f)
-            for m_, faces in groups.values():
-                studio.mesh("Canoe hull", verts, faces, m_, True)
+                    um = (us[j] + us[j + 1]) / 2
+                    m_ = F.cedar if flip else bark(tm, um, side)
+                    key = (m_.name, None if flip else panel(tm, um))
+                    groups.setdefault(key, (m_, []))[1].append(f)
+            for (_, k), (m_, faces) in groups.items():
+                if k is None:
+                    studio.mesh("Canoe hull", verts, faces, m_, True)
+                    continue
+                # Each sheet its own mesh, so it can take its own window of
+                # the bark picture: x along the grain (the picture is 1.5 m
+                # of bark across), u round the hull as v. The seam between
+                # sheets hides the break.
+                used = sorted({q for f in faces for q in f})
+                remap = {q: n_ for n_, q in enumerate(used)}
+                lo = min(ts[q // rows] for q in used) * length / 2
+                hi = max(ts[q // rows] for q in used) * length / 2
+                span = (hi - lo) / 1.5
+                scale = min(1.0, 1.0 / span) / 1.5
+                start = ((k * 0.29 + (0.5 if side > 0 else 0.0)) % 1.0) * max(0.0, 1 - span)
+                uv = [(min(1.0, max(0.0, start + (ts[q // rows] * length / 2 - lo) * scale)), us[q % rows]) for q in used]
+                studio.mesh("Canoe hull", [verts[q] for q in used], [tuple(remap[q] for q in f) for f in faces], m_, True, uv=uv)
         # The gore seams, sewn with root: the long seam where the side
         # panels meet the bottom sheet, each panel's end seam and the
         # bottom's cross seam, in paired stitches you can count.
@@ -1085,7 +1106,7 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
         # a seam would bury them.
         rnd = Random(41 + side)
         verts, faces = [], []
-        for k in range(1500):
+        for k in range(1500 if grain else 0):
             t = -0.9 + 1.8 * rnd.random()
             u = 0.04 + 0.93 * rnd.random()
             dt = (0.012 + 0.1 * rnd.random() ** 2.5) / (length / 2)
@@ -1101,8 +1122,9 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3):
                 faces.append(f[::-1] if side < 0 else f)
         # In MARKS, so a room can keep the streaks from shadowing the
         # vertex-lit hull they sit a hair above.
-        with item(MARKS):
-            studio.mesh("Canoe bark grain", verts, faces, F.bark_streak, False)
+        if faces:
+            with item(MARKS):
+                studio.mesh("Canoe bark grain", verts, faces, F.bark_streak, False)
         # Two old repairs on each side: a small sheet of bark sewn over a
         # tear and gummed round its edge.
         for t0, u0, wt, wu in ((-0.3 + 0.5 * (side > 0), 0.62, 0.05, 0.11), (0.38 - 0.7 * (side > 0), 0.3, 0.04, 0.1)):
