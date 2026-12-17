@@ -35,21 +35,20 @@ function caseNote(ctx, w, h) {
     ctx.restore();
   });
 }
+// Written straight through, running from the left leaf onto the right.
 const CONSTITUTION = [
-  [
-    ["title", "Constitution"],
-    ["sub", "of the State of Minnesota."],
-    ["label", "Preamble."],
-    ["body", "We, the people of the State of Minnesota, grateful to God for our civil and religious liberty, and desiring to perpetuate its blessings and secure the same to ourselves and our posterity, do ordain and establish this Constitution."],
-  ],
-  [
-    ["label", "Article 1."],
-    ["sub", "Bill of Rights."],
-    ["body", "Sec. 1. Government is instituted for the security, benefit and protection of the people, in whom all political power is inherent, together with the right to alter, modify or reform such government, whenever the public good may require it."],
-    ["body", "Sec. 2. No member of this State shall be disfranchised, or deprived of any of the rights or privileges secured to any citizen thereof, unless by the law of the land, or the judgment of his peers. There shall be neither slavery nor involuntary servitude in the State otherwise than in the punishment of crime whereof the party shall have been duly convicted."],
-  ],
+  ["title", "Constitution"],
+  ["sub", "of the State of Minnesota."],
+  ["label", "Preamble."],
+  ["body", "We, the people of the State of Minnesota, grateful to God for our civil and religious liberty, and desiring to perpetuate its blessings and secure the same to ourselves and our posterity, do ordain and establish this Constitution."],
+  ["label", "Article 1."],
+  ["sub", "Bill of Rights."],
+  ["body", "Sec. 1. Government is instituted for the security, benefit and protection of the people, in whom all political power is inherent, together with the right to alter, modify or reform such government, whenever the public good may require it."],
+  ["body", "Sec. 2. No member of this State shall be disfranchised, or deprived of any of the rights or privileges secured to any citizen thereof, unless by the law of the land, or the judgment of his peers. There shall be neither slavery nor involuntary servitude in the State otherwise than in the punishment of crime whereof the party shall have been duly convicted."],
+  ["body", "Sec. 3. The liberty of the press shall forever remain inviolate, and all persons may freely speak, write and publish their sentiments on all subjects, being responsible for the abuse of such right."],
+  ["body", "Sec. 4. The right of trial by jury shall remain inviolate, and shall extend to all cases at law without regard to the amount in controversy."],
 ];
-function constitutionPage(ctx, cw, ch, paper) {
+function constitutionPage(ctx, cw, ch, paper, sheet) {
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, cw, ch);
   // The sheet lies across the case, so lay the hand out along its long side
@@ -57,63 +56,83 @@ function constitutionPage(ctx, cw, ch, paper) {
   ctx.transform(0, 1, -1, 0, cw, 0);
   const w = ch, h = cw;
   const random = seeded(1857);
-  // The fold between the two leaves, a hairline.
-  ctx.strokeStyle = "rgba(60, 50, 40, 0.28)";
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(w / 2, 6);
-  ctx.lineTo(w / 2, h - 6);
-  ctx.stroke();
+  // The blank paper (art/second_copy/IMAGES.md, prompts 5 and 6), fold and all.
+  if (sheet) ctx.drawImage(sheet, 0, 0, w, h);
+  else {
+    // Without it, the fold between the two leaves as a hairline.
+    ctx.strokeStyle = "rgba(60, 50, 40, 0.28)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 6);
+    ctx.lineTo(w / 2, h - 6);
+    ctx.stroke();
+  }
   const font = (px) => `${px}px "${HAND}", cursive`;
-  CONSTITUTION.forEach((items, c) => {
-    // The right page keeps clear of the staff note taped over its edge.
-    const left = c * (w / 2) + 34, width = w / 2 - (c ? 100 : 62), mid = left + width / 2;
-    let y = 66;
-    // Iron-gall ink, dark brown, a little heavier or lighter line to line.
-    const ink = () => `rgba(${24 + 10 * random()}, ${15 + 6 * random()}, ${9 + 4 * random()}, ${0.94 + 0.06 * random()})`;
-    // One written line: a hair off level, as a pen leaves it.
-    const write = (text, x, size, align) => {
-      if (y > h - 24) return;
-      ctx.save();
-      ctx.translate(x, y + (random() - 0.5) * 1.2);
-      ctx.rotate((random() - 0.5) * 0.008);
-      ctx.font = font(size);
-      ctx.textAlign = align;
-      ctx.fillStyle = ctx.strokeStyle = ink();
-      // A broad nib: thicken the font's hairlines so they survive at a distance.
-      ctx.lineWidth = size * 0.1;
-      ctx.lineJoin = "round";
-      ctx.strokeText(text, 0, 0);
-      ctx.fillText(text, 0, 0);
-      ctx.restore();
-    };
-    for (const [kind, text] of items) {
-      if (kind === "title") {
-        write(text, mid, 36, "center");
-        y += 32;
-      } else if (kind === "sub") {
-        write(text, mid, 17, "center");
-        y += 28;
-      } else if (kind === "label") {
-        write(text, mid, 19, "center");
-        y += 24;
-      } else {
-        ctx.font = font(15);
-        let line = "", indent = 18;
-        for (const word of text.split(" ")) {
-          const next = line ? `${line} ${word}` : word;
-          if (ctx.measureText(next).width > width - indent && line) {
-            write(line, left + indent, 15, "left");
-            y += 23;
-            line = word;
-            indent = 0;
-          } else line = next;
-        }
-        write(line, left + indent, 15, "left");
-        y += 29;
+  // Both leaves share their margins; the staff note is taped to the glass
+  // past the sheet's edge (art/second_copy/furnish.py, "case-note").
+  // The near edge looms larger from the rope line, so its margin is smaller.
+  const top = 60, bottom = h - 24, width = w / 2 - 62;
+  let c = 0, y = top;
+  const left = () => c * (w / 2) + 34;
+  const mid = () => left() + width / 2;
+  // Iron-gall ink, dark brown, a little heavier or lighter line to line.
+  const ink = () => `rgba(${24 + 10 * random()}, ${15 + 6 * random()}, ${9 + 4 * random()}, ${0.94 + 0.06 * random()})`;
+  // Turn to the right leaf when this one is full (or would leave a heading
+  // alone at its foot).
+  const room = (need) => {
+    if (y + need <= bottom) return c < 2;
+    c += 1;
+    y = top - 10;
+    return c < 2;
+  };
+  // One written line: a hair off level, as a pen leaves it.
+  const write = (text, x, size, align) => {
+    ctx.save();
+    ctx.translate(x, y + (random() - 0.5) * 1.2);
+    ctx.rotate((random() - 0.5) * 0.008);
+    ctx.font = font(size);
+    ctx.textAlign = align;
+    ctx.fillStyle = ctx.strokeStyle = ink();
+    // A broad nib: thicken the font's hairlines so they survive at a distance.
+    ctx.lineWidth = size * 0.1;
+    ctx.lineJoin = "round";
+    ctx.strokeText(text, 0, 0);
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  };
+  for (const [kind, text] of CONSTITUTION) {
+    if (kind === "title") {
+      if (!room(0)) break;
+      write(text, mid(), 36, "center");
+      y += 32;
+    } else if (kind === "sub") {
+      if (!room(0)) break;
+      write(text, mid(), 17, "center");
+      y += 28;
+    } else if (kind === "label") {
+      if (!room(50)) break;
+      write(text, mid(), 19, "center");
+      y += 24;
+    } else {
+      ctx.font = font(16.5);
+      const lines = [];
+      let line = "";
+      for (const word of text.split(" ")) {
+        const next = line ? `${line} ${word}` : word;
+        if (ctx.measureText(next).width > width - (lines.length ? 0 : 18) && line) {
+          lines.push(line);
+          line = word;
+        } else line = next;
       }
+      lines.push(line);
+      lines.forEach((l, k) => {
+        if (!room(0)) return;
+        write(l, left() + (k ? 0 : 18), 16.5, "left");
+        y += 25;
+      });
+      y += 6;
     }
-  });
+  }
 }
 // A Blender-style frame: at (x, y, z), turned rz about the vertical, then
 // tilted rx about its own x axis. Children use Three axes in that frame
@@ -287,15 +306,27 @@ export function props(scene, parts, uniforms) {
   const papers = {};
   for (const [name, paper] of Object.entries(tints))
     papers[name] = new T.MeshStandardMaterial({ color: paper, roughness: 0.9 });
+  // The blank paper each copy is written on, where it has arrived.
+  const sheets = { blue: "../../second_copy/paper_blue.jpg", white: "../../second_copy/paper_white.jpg" };
+  const picture = (file) =>
+    new Promise((done) => {
+      if (!file) return done(null);
+      const img = new Image();
+      img.onload = () => done(img);
+      img.onerror = () => done(null);
+      img.src = new URL(file, import.meta.url).href;
+    });
   // Write the pages once the hand has loaded (until then, plain paper).
   const hand = new FontFace(HAND, `url(${new URL("../../second_copy/fonts/PetitFormalScript-Regular.ttf", import.meta.url)})`);
-  hand
-    .load()
-    .then((face) => {
+  Promise.all([hand.load(), picture(sheets.blue), picture(sheets.white)])
+    .then(([face, ...found]) => {
       document.fonts.add(face);
+      const paperOf = { blue: found[0], white: found[1] };
       for (const [name, paper] of Object.entries(tints)) {
-        papers[name].map = canvasMap(420, 560, (ctx, w, h) => constitutionPage(ctx, w, h, paper), 3);
-        papers[name].color.set(0xffffff);
+        papers[name].map = canvasMap(420, 560, (ctx, w, h) => constitutionPage(ctx, w, h, paper, paperOf[name]), 3);
+        // The case light is low and warm: cool the blue copy's paper a
+        // touch in the material, so it still reads blue beside the white.
+        papers[name].color.set(paperOf[name] && name === "blue" ? 0xd4e0f2 : 0xffffff);
         papers[name].needsUpdate = true;
       }
     })
@@ -311,7 +342,7 @@ export function props(scene, parts, uniforms) {
   const noteInk = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   const note = named(new T.Mesh(new T.PlaneGeometry(0.146, 0.106), noteInk), "case");
   note.rotation.x = -Math.PI / 2;
-  note.position.set(0.32, 0.0445 + 0.0027, 0.12);
+  note.position.set(0.38, 0.0445 + 0.0027, 0.12);
   deck.add(note);
   const pen = new FontFace(NOTE_HAND, `url(${new URL("../../archive/fonts/la-belle-aurore.woff2", import.meta.url)})`);
   pen
