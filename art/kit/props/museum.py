@@ -219,10 +219,12 @@ def document_case(drawer="case-drawer", w=1.32, d=0.86, h=0.82, tilt=0.26, glow=
         light((0, 0.1, h + rise + 0.12), glow, "ffe2b8", 0.4, (0, -0.1, h), 0.1)
 
 
-def wall_case(w=1.4, h=2.2, d=0.42, shelves=2, light_power=2.2):
+def wall_case(w=1.4, h=2.2, d=0.42, shelves=2, light_power=2.2, shelf_m=None, bay_power=0.0):
     """A tall wall case on a +Y wall face at y = 0: oak carcass and
     cornice, glass front (live), felt back and glass shelves, lit from
-    the cornice (light_power in watts)."""
+    the cornice (light_power in watts). With `shelf_m`, solid shelves of
+    that material with a lip; with `bay_power`, a hidden strip light
+    under each shelf's front edge lighting the bay below."""
     mark("furniture", w=w, d=d, h=h)
     box(0, -d / 2, 0.08, w - 0.06, d - 0.04, 0.16, ebony, 0.004)
     for sx in (-1, 1):
@@ -234,7 +236,14 @@ def wall_case(w=1.4, h=2.2, d=0.42, shelves=2, light_power=2.2):
     box(0, -0.015, h / 2, w - 0.16, 0.03, h - 0.4, F.case_felt, 0.002)
     for i in range(shelves):
         z = 0.24 + (h - 0.4) * (i + 1) / (shelves + 1)
-        box(0, -d / 2 + 0.02, z, w - 0.18, d - 0.08, 0.01, glazing(), 0)
+        if shelf_m:
+            box(0, -d / 2 + 0.02, z - 0.005, w - 0.16, d - 0.08, 0.02, shelf_m, 0.003)
+            box(0, -d + 0.07, z - 0.012, w - 0.16, 0.018, 0.034, oak, 0.003)
+        else:
+            box(0, -d / 2 + 0.02, z, w - 0.18, d - 0.08, 0.01, glazing(), 0)
+        if bay_power:
+            box(0, -d + 0.1, z - 0.02, w - 0.3, 0.012, 0.006, brass, 0.001)
+            light((0, -d + 0.1, z - 0.03), bay_power, "ffe7c4", 0.25, (0, -d / 2 + 0.05, z - 0.5), 0.04)
         for sx in (-1, 1):
             box(sx * (w / 2 - 0.1), -0.06, z - 0.01, 0.02, 0.03, 0.02, brass, 0.002)
     box(0, -d + 0.02, h / 2 + 0.02, w - 0.16, 0.008, h - 0.4, glazing(), 0)
@@ -893,6 +902,12 @@ def selector_plate(labels, pointer, w=0.32, h=0.115):
         mesh_pts = [(-0.004, -0.0105, cz), (0.004, -0.0105, cz), (0.0008, -0.0105, cz + 0.056), (-0.0008, -0.0105, cz + 0.056)]
         studio.mesh("Needle", mesh_pts, [(0, 1, 2, 3)], ebony)
         box(0, -0.0102, cz + 0.028, 0.0045, 0.0014, 0.05, ebony, 0)
+        # A knurled brass knob over the hub, to turn it by.
+        lathe(0, -0.0115, cz, [(0, 0), (0.0095, 0), (0.0105, 0.003), (0.0105, 0.013), (0.0085, 0.017), (0, 0.018)], brass, n=24, rot=(pi / 2, 0, 0))
+        for k in range(14):
+            a = tau * k / 14
+            x, z = 0.0106 * cos(a), cz + 0.0106 * sin(a)
+            bar((x, -0.0145, z), (x, -0.0235, z), 0.0008, studio.aged, n=4)
 
 
 SELECT_ANGLE = 0.62
@@ -923,10 +938,16 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.26):
         return beam / 2 * max(0.0, 1 - t * t) ** 0.55
 
     def sheer(t):
-        return depth + rise * abs(t) ** 5
+        return depth + rise * abs(t) ** 4
 
     def keel(t):
         return 0.035 * t ** 4
+
+    def stem_out(u):
+        # The end's outline, out from the plain hull: the head curls back
+        # inboard, the middle of the stem sweeps out, and the forefoot
+        # rounds in under the water line.
+        return 0.1 * sin(pi * u) - 0.16 * u ** 3 - 0.06 * (1 - u) ** 4
 
     def point(t, u, side, inset=0.0):
         b = max(0.0, half_beam(t) - inset)
@@ -934,24 +955,48 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.26):
         a = u * pi / 2
         y = side * b * cos(a) ** 0.6
         z = zg - (zg - zk) * sin(a) ** 1.3
-        # The stem's top tucks back toward the middle.
-        x = t * length / 2 - (1 if t > 0 else -1) * 0.12 * abs(t) ** 8 * (1 - u) ** 2
+        x = t * length / 2 + (1 if t > 0 else -1) * abs(t) ** 6 * stem_out(u)
         return (x, y, z)
+
+    # Bark panels: one wide bottom sheet, and side panels sewn on at the
+    # gore seams, each sheet a slightly different colour.
+    seams = (-0.75, -0.48, -0.16, 0.16, 0.48, 0.75)
+    side_seam = 6
+
+    def bark(i, j, side):
+        if j >= side_seam:
+            return F.birch_bark
+        t = -1 + 2 * (i + 0.5) / n
+        k = sum(1 for c in seams if t > c)
+        return F.birch_dark if (k + (side > 0)) % 2 else F.birch_bark
 
     ts = [-1 + 2 * i / n for i in range(n + 1)]
     us = [j / m for j in range(m + 1)]
     for side in (-1, 1):
-        for inset, m_, flip in ((0.0, F.birch_bark, False), (0.006, F.cedar, True)):
+        for inset, flip in ((0.0, False), (0.006, True)):
             verts = [point(t, u, side, inset) for t in ts for u in us]
-            faces = []
+            groups = {}
             for i in range(n):
                 for j in range(m):
                     a, b = i * (m + 1) + j, (i + 1) * (m + 1) + j
                     f = (a, b, b + 1, a + 1)
                     if (side < 0) != flip:
                         f = f[::-1]
-                    faces.append(f)
-            studio.mesh("Canoe hull", verts, faces, m_, True)
+                    m_ = F.cedar if flip else bark(i, j, side)
+                    groups.setdefault(m_.name, (m_, []))[1].append(f)
+            for m_, faces in groups.values():
+                studio.mesh("Canoe hull", verts, faces, m_, True)
+        # The gore seams, sewn with root: the long seam where the side
+        # panels meet the bottom sheet, and each panel's end seam.
+        long = [point(t, us[side_seam], side) for t in ts[3:-3]]
+        tube([(x, y + side * 0.0015, z) for x, y, z in long], 0.0032, F.spruce_gum, res=1)
+        for k in range(0, len(long) - 1, 2):
+            (x0, y0, z0), (x1, y1, z1) = long[k], long[k + 1]
+            box((x0 + x1) / 2, (y0 + y1) / 2 + side * 0.003, (z0 + z1) / 2, 0.004, 0.0015, 0.022, F.spruce_root, 0, rot=(side * 0.6, 0, 0))
+        for c in seams:
+            for j in range(side_seam):
+                x, y, z = point(c, (j + 0.5) / m, side)
+                box(x, y + side * 0.003, z, 0.02, 0.0015, 0.004, F.spruce_root, 0)
     # The gunwale caps and gunwales, lashed with spruce root in groups.
     for side in (-1, 1):
         top = [point(t, 0, side) for t in ts[2:-2]]
@@ -973,9 +1018,9 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.26):
             tube(pts, 0.0022, F.spruce_root, res=0)
             k += 1
     # Spruce gum over the seams: two panel seams each side and the stems.
-    for t in (-0.55, -0.2, 0.2, 0.55):
+    for t in seams:
         for side in (-1, 1):
-            pts = [point(t, u, side) for u in us[2:]]
+            pts = [point(t, u, side) for u in us[: side_seam + 1]]
             out = [(x, y + side * 0.002, z - 0.001) for x, y, z in pts]
             tube(out, 0.0045, F.spruce_gum, res=1)
     for t in (-1, 1):
@@ -1023,28 +1068,67 @@ def awl():
 
 
 def bark_panel(w=0.8, h=0.34):
-    """A sheet of birch bark as a maker's sample, standing in the x-z
-    plane (face toward -y, back at y = 0): the bark with its dark
-    lenticel lines across, two pieces lapped and sewn with split spruce
-    root in a running stitch, the seam sealed with gum, on a thin oak
-    mount."""
+    """A sewn birch bark sample, standing in the x-z plane (face toward
+    -y, back at y = 0) on a thin oak mount: two sheets of white outer
+    bark with their dark lenticels, each curling at its free edge the way
+    bark rolls, lapped in the middle and sewn with split spruce root in
+    a running stitch, the seam sealed with gum."""
     from random import Random
 
     box(0, -0.004, h / 2, w + 0.06, 0.008, h + 0.06, oak, 0.002)
     lap = 0.12 * w
-    for x0, x1, dy in ((-w / 2, lap / 2, -0.011), (-lap / 2, w / 2, -0.0145)):
-        box((x0 + x1) / 2, dy, h / 2, x1 - x0, 0.0035, h, F.birch_bark, 0.001)
-        r = Random(int(x0 * 1000))
-        for k in range(9):
-            z = 0.03 + (h - 0.06) * (k + r.random() * 0.6) / 9
-            span = (x1 - x0) * (0.15 + 0.25 * r.random())
-            cx = x0 + 0.02 + r.random() * (x1 - x0 - span - 0.04) + span / 2
-            box(cx, dy - 0.0019, z, span, 0.0008, 0.0022, F.spruce_gum, 0)
+    rnd = Random(7)
+    for x0, x1, base, free in ((-w / 2, lap / 2, -0.012, -w / 2), (-lap / 2, w / 2, -0.016, w / 2)):
+
+        def y_at(x):
+            # Lifts off the mount toward the free edge.
+            t = max(0.0, 1 - abs(x - free) / (0.35 * (x1 - x0)))
+            return base - 0.03 * t ** 2.5
+
+        nx, nz = 16, 3
+        xs = [x0 + (x1 - x0) * i / nx for i in range(nx + 1)]
+        verts = [(x, y_at(x), h * j / nz) for j in range(nz + 1) for x in xs]
+        faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(nz) for i in range(nx)]
+        studio.mesh("Bark sheet", verts, faces, F.birch_white, True)
+        # The back, so the curl shows tan inner bark from the side.
+        back = [(x, y + 0.002, z) for x, y, z in verts]
+        studio.mesh("Bark sheet back", back, [f[::-1] for f in faces], F.birch_inner, True)
+        # Lenticels: short dark dashes across the grain.
+        for k in range(22):
+            z = 0.02 + (h - 0.04) * rnd.random()
+            span = 0.015 + 0.06 * rnd.random() ** 2
+            cx = x0 + 0.02 + rnd.random() * (x1 - x0 - span - 0.04) + span / 2
+            box(cx, y_at(cx) - 0.0006, z, span, 0.0012, 0.0016 + 0.0016 * rnd.random(), F.lenticel, 0)
     for k in range(10):
         z = 0.025 + (h - 0.05) * (k + 0.5) / 10
         for x in (-lap / 2 + 0.012, lap / 2 - 0.012):
-            box(x, -0.0168, z, 0.004, 0.0016, 0.018, F.spruce_root, 0.0006)
-    tube([(lap / 2 - 0.002, -0.0168, 0.01), (lap / 2 - 0.002, -0.0168, h - 0.01)], 0.0028, F.spruce_gum, res=1)
+            box(x, -0.0175, z, 0.004, 0.0016, 0.018, F.spruce_root, 0.0006)
+    tube([(lap / 2 - 0.002, -0.0178, 0.01), (lap / 2 - 0.002, -0.0178, h - 0.01)], 0.0028, F.spruce_gum, res=1)
+
+
+def gunwale_sample(length=1.0):
+    """A maker's sample of a canoe's sheer, lying along x for a wall
+    mount (back at y = 0): inwale and outwale of split cedar with the
+    bark edge sandwiched between, rib ends tucked under the inwale, and
+    the whole bound with split spruce root in groups, on two brass
+    brackets."""
+    for x in (-0.36 * length, 0.36 * length):
+        box(x, -0.02, -0.025, 0.02, 0.04, 0.008, brass, 0.001)
+        box(x, -0.003, -0.01, 0.02, 0.006, 0.04, brass, 0.001)
+    L = length / 2
+    box(0, -0.034, 0.0, length, 0.016, 0.02, F.cedar, 0.002)
+    box(0, -0.056, -0.002, length, 0.014, 0.018, F.cedar, 0.002)
+    box(0, -0.045, -0.018, length - 0.04, 0.004, 0.045, F.birch_white, 0.0005)
+    for k in range(7):
+        x = -L + 0.08 + k * (length - 0.16) / 6
+        tube([(x, -0.03, -0.006), (x + 0.01, -0.022, -0.06), (x + 0.03, -0.016, -0.12)], 0.006, F.cedar, bezier=True, res=1)
+    for g in range(5):
+        x0 = -L + 0.1 + g * (length - 0.2) / 4 - 0.035
+        pts = []
+        for q in range(8 * 8 + 1):
+            a = tau * q / 8
+            pts.append((x0 + 0.07 * q / 64, -0.045 + 0.022 * cos(a), -0.001 + 0.018 * sin(a)))
+        tube(pts, 0.0018, F.spruce_root, res=0)
 
 
 def rib_bundle(n=4, length=0.62):

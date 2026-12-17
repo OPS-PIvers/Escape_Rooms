@@ -433,7 +433,7 @@ def storage():
 
 # The relief table (shared.RELIEF is its centre): its size, and where each
 # channel leaves the bed, on the apron below (relief.py).
-RELIEF_TABLE = dict(w=1.86, d=1.96, h=0.86, bed_z=0.8, drawer_x=-0.3)
+RELIEF_TABLE = dict(w=1.86, d=1.96, h=0.86, bed_z=0.78, drawer_x=-0.3)
 GATES = {
     # name: (apron, offset along it)
     "north": ("north", -0.212),
@@ -444,10 +444,10 @@ SEA_LABELS = ("HUDSON\nBAY", "GULF OF\nMEXICO", "ATLANTIC\nOCEAN")
 
 G1_PANELS = [
     # (wall, u, width, title, lines)
-    ("south", 7.1, 1.8, "BDOTE", ("In Dakota, bdote means a place where", "two waters come together. Where the", "Minnesota River meets the Mississippi", "is, for many Dakota people, the place", "of their beginning.")),
-    ("south", 5.2, 1.8, "MNI S\u00d3TA MAKOCE", ("The Dakota homeland: the land where", "the waters reflect the skies. Dakota", "people have lived here for thousands", "of years, and live here today.")),
-    ("south", 3.0, 1.8, "THE GREAT MIGRATION", ("Anishinaabe teachings tell of a", "journey west from the Atlantic shore", "to the place where food grows on", "the water: manoomin, wild rice.")),
-    ("south", 1.1, 1.8, "THE SEASONAL ROUND", ("Spring: the sugar bush, tapping maples.", "Summer: fishing, gardens, birchbark.", "Late summer: ricing on the lakes.", "Winter: hunting, trapping, stories.")),
+    ("south", 7.05, 1.8, "BDOTE", ("In Dakota, bdote means a place where", "two waters come together. Where the", "Minnesota River meets the Mississippi", "is, for many Dakota people, the place", "of their beginning.")),
+    ("south", 5.1, 1.8, "MNI S\u00d3TA MAKOCE", ("The Dakota homeland: the land where", "the waters reflect the skies. Dakota", "people have lived here for thousands", "of years, and live here today.")),
+    ("south", 3.15, 1.8, "THE GREAT MIGRATION", ("Anishinaabe teachings tell of a", "journey west from the Atlantic shore", "to the place where food grows on", "the water: manoomin, wild rice.")),
+    ("south", 1.2, 1.8, "THE SEASONAL ROUND", ("Spring: the sugar bush, tapping maples.", "Summer: fishing, gardens, birchbark.", "Late summer: ricing on the lakes.", "Winter: hunting, trapping, stories.")),
     ("north", 0.65, 1.1, "THREE WATERS", ("Rain that falls on Minnesota", "leaves for three seas: Hudson", "Bay, the Gulf of Mexico and the", "Atlantic Ocean. Near Hibbing,", "one hill sheds water to all three.")),
     ("east", 6.2, 1.5, "GALLERY I", ("Land & First Peoples", "From the ice to today")),
 ]
@@ -495,18 +495,22 @@ def gallery1():
     with item("lights"):
         studio.light((cx, cy, 4.2), 70, "ffe3bf", 0.6, (cx, cy, 0.8), 0.6)
     with item("label-relief"), group((-7.25, 18.55, 0), rot=(0, 0, pi / 2 + 0.6)):
-        museum.label_stand(("THREE WATERS", "A plaster relief of Minnesota. Turn the", "dial where each river leaves the map", "to the sea its water reaches, then", "pour a drop on the Hill of Three Waters."), w=0.46, title_size=0.024, body_size=0.0135)
+        museum.label_stand(("THREE WATERS", "A plaster relief of Minnesota. Turn the", "dial where each river leaves the map", "to the sea its water reaches, then", "pour a drop on the Hill of Three Waters."), w=0.46, title_size=0.027, body_size=0.016)
     # The glacier diorama in the north wall.
     x0, x1, sill, head = G1_DIORAMA
     with item("diorama"), group(((x0 + x1) / 2, G1["y1"], 0)):
         museum.diorama_window(x1 - x0, head - sill, G1_DIORAMA_DEPTH, sill, light_power=10.0)
         with group((0, 0, sill)):
             diorama.build(x1 - x0, G1_DIORAMA_DEPTH)
-        with group((0, -0.13, sill + 0.0005)):
-            box(0, -0.04, 0.0, 1.5, 0.12, 0.002, F.label_card, 0.0005)
-            text("THE ICE MELTS \u00b7 ABOUT 12,000 YEARS AGO", 0, -0.01, 0.0014, 0.024, ebony, "Serif-Bold", rot=(0, 0, 0))
-            text("A model of the last glacier\u2019s edge as it melted back, leaving", 0, -0.05, 0.0014, 0.015, ebony, "Serif-Regular", rot=(0, 0, 0))
-            text("lakes, gravel ridges and boulders carried from the north.", 0, -0.075, 0.0014, 0.015, ebony, "Serif-Regular", rot=(0, 0, 0))
+        # The label on a low oak rail along the sill, tipped toward the
+        # visitor so it reads from a step back.
+        with group((0, -0.15, sill + 0.04), rot=(0.4, 0, 0)):
+            box(0, -0.01, 0.025, 1.9, 0.17, 0.05, oak, 0.004)
+            with group((0, 0, 0.0505)):
+                box(0, -0.01, 0.0, 1.8, 0.15, 0.002, F.label_card, 0.0005)
+                text("THE ICE MELTS \u00b7 ABOUT 12,000 YEARS AGO", 0, 0.03, 0.0014, 0.034, ebony, "Serif-Bold", rot=(0, 0, 0))
+                text("A model of the last glacier\u2019s edge as it melted back, leaving", 0, -0.02, 0.0014, 0.022, ebony, "Serif-Regular", rot=(0, 0, 0))
+                text("lakes, gravel ridges and boulders carried from the north.", 0, -0.055, 0.0014, 0.022, ebony, "Serif-Regular", rot=(0, 0, 0))
     # The birchbark canoe on its plinth, before the Anishinaabe panels.
     with item("canoe"), group((CANOE[0], CANOE[1], 0)):
         museum.canoe_stand()
@@ -522,14 +526,17 @@ def gallery1():
             text("seams sealed with spruce gum.", 0, 0.018, 0.0025, 0.0105, ebony, "Serif-Regular", rot=(0, 0, 0))
     # The canoe maker's tools in a wall case.
     with item("tools-case"), group((G1_TOOLS_CASE, G1["y1"], 0)):
-        museum.wall_case(1.4, 2.2, 0.42, shelves=2, light_power=6.5)
+        museum.wall_case(1.4, 2.2, 0.42, shelves=2, light_power=6.0, shelf_m=F.case_felt, bay_power=3.0)
         _tools()
     # Panels and the biome views.
     for wall, u, w, title, lines in G1_PANELS:
         with run(*_ends(wall, G1)), item(f"panel-g1-{wall}-{int(u * 10)}"), group((u, -0.011 if wall == "east" else 0, 0)):
             # Each panel sized to its text, with the margins the hall's use.
+            # A wall's panels share one height and one line, set by its
+            # longest text.
             body = 0.05 if w > 1.2 else 0.042
-            h = 0.25 + len(lines) * body * 1.6 + 0.12
+            rows = max(len(p[4]) for p in G1_PANELS if p[0] == wall)
+            h = 0.25 + rows * body * 1.6 + 0.12
             museum.exhibit_panel(w, h, title, lines, z=2.0, title_size=0.08 if w > 1.2 else 0.07, body_size=body)
             with item("lights"), group((0, 0, 2.0 + h / 2 + 0.24)):
                 museum.picture_light(min(1.0, w * 0.6), 3.0)
@@ -585,15 +592,22 @@ def _tools():
         cyl_roll()
     with group((0.36, -0.2, deck), rot=(0, 0, pi / 2)):
         museum.rib_bundle(4, 0.3)
+    # A length of sewn gunwale on brackets on the felt of the middle bay.
+    with group((0, -0.03, (low + high) / 2 + 0.08)):
+        museum.gunwale_sample(1.0)
     # A sewn bark sample on the felt above the top shelf.
     with group((0, -0.031, high + 0.1)):
         museum.bark_panel(0.8, 0.34)
-    with group((-0.32, -0.21, low), rot=(0, 0, 0.2)):
+    with group((-0.34, -0.21, low), rot=(0, 0, 0.2)):
         museum.crooked_knife()
-    with group((0.0, -0.22, low + 0.008), rot=(0, 0, -0.3)):
+    with group((-0.08, -0.22, low + 0.008), rot=(0, 0, -0.3)):
         museum.awl()
-    with group((0.33, -0.2, low)):
+    with group((0.2, -0.17, low)):
         museum.root_coil()
+    with group((0.4, -0.25, low), rot=(0, 0, 0.7)):
+        museum.root_coil(0.042, 5)
+    with group((0.1, -0.29, low), rot=(0, 0, 0.1)):
+        cyl_roll(0.6)
     with group((-0.2, -0.2, high)):
         museum.pitch_cake()
     with group((0.22, -0.2, high), rot=(0, 0, 0.4)):
@@ -610,12 +624,16 @@ def _tools():
             text(line, 0, 0.012, 0.0018, 0.009, ebony, "Serif-Regular", rot=(0, 0, 0))
 
 
-def cyl_roll():
-    """A roll of birch bark, tied."""
-    studio.cyl(0, 0, 0.045, 0.045, 0.26, F.birch_bark, rot=(0, pi / 2, 0), n=24)
-    studio.cyl(0.131, 0, 0.045, 0.038, 0.004, F.birch_inner, rot=(0, pi / 2, 0), n=24)
-    for x in (-0.07, 0.07):
-        studio.ring(x, 0, 0.045, 0.046, 0.002, F.spruce_root, rot=(0, pi / 2, 0), n=24)
+def cyl_roll(s=1.0):
+    """A roll of birch bark, white side out, tied with root (s scales it)."""
+    r, L = 0.045 * s, 0.26 * s
+    studio.cyl(0, 0, r, r, L, F.birch_white, rot=(0, pi / 2, 0), n=24)
+    studio.cyl(L / 2 + 0.001, 0, r, r * 0.84, 0.004, F.birch_inner, rot=(0, pi / 2, 0), n=24)
+    for x in (-0.27 * L, 0.27 * L):
+        studio.ring(x, 0, r, r + 0.001, 0.002, F.spruce_root, rot=(0, pi / 2, 0), n=24)
+    for k in range(8):
+        a = 0.4 + k * 0.7
+        studio.box(-L / 2 + 0.03 + k * (L - 0.06) / 7, -r * sin(a) * 1.01, r + r * cos(a) * 1.01, 0.02 * s, 0.0018, 0.001, F.lenticel, 0, rot=(a, 0, 0))
 
 
 def build():

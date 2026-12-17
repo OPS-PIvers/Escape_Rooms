@@ -518,19 +518,27 @@ export function props(scene, parts, uniforms) {
   card.rotation.x = -Math.PI / 2;
   cardFrame.add(card);
   const trace = { lines: {}, heads: {}, shown: undefined, t: 2, right: {} };
-  const glow = new T.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.95, depthWrite: false, blending: T.AdditiveBlending });
+  // A strong blue core in a soft halo: it has to read over the pale
+  // plaster and the painted rivers from a step back.
+  const glow = new T.MeshBasicMaterial({ color: 0x1f7ae0, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide });
+  const haloGlow = new T.MeshBasicMaterial({ color: 0x7fd2ff, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide });
   fetch(asset("assets/second_copy/relief.json"))
     .then((r) => r.json())
     .then((data) => {
       for (const k of CHANNELS) {
         const pts = data.channels[k].map(([x, y, z]) => at(x, y, z));
-        const m = new T.Mesh(ribbon(pts, 0.0026), glow.clone());
+        const m = new T.Mesh(ribbon(pts, 0.0032), glow.clone());
         m.name = "relief-table";
-        m.renderOrder = 2;
+        m.renderOrder = 3;
         m.visible = false;
         root.add(m);
-        trace.lines[k] = { mesh: m, n: pts.length };
-        const head = new T.Mesh(new T.SphereGeometry(0.006, 12, 8), glow.clone());
+        const halo = new T.Mesh(ribbon(pts.map((p) => p.clone().setY(p.y - 0.0004)), 0.009), haloGlow.clone());
+        halo.name = "relief-table";
+        halo.renderOrder = 2;
+        halo.visible = false;
+        root.add(halo);
+        trace.lines[k] = { mesh: m, halo, n: pts.length };
+        const head = new T.Mesh(new T.SphereGeometry(0.008, 12, 8), haloGlow.clone());
         head.visible = false;
         root.add(head);
         trace.heads[k] = { mesh: head, pts };
@@ -682,12 +690,14 @@ export function props(scene, parts, uniforms) {
     const grow = Math.min(1, trace.t);
     const fade = Math.max(0, Math.min(1, (trace.t - 1.4) / 0.6));
     for (const k of CHANNELS) {
-      const { mesh, n: count } = trace.lines[k];
+      const { mesh, halo, n: count } = trace.lines[k];
       const on = !!(s.pour || s.reliefOpen);
       const level = right[k] ? 1 : 1 - fade;
-      mesh.visible = on && level > 0.01;
-      mesh.geometry.setDrawRange(0, 6 * Math.max(1, Math.floor(grow * (count - 1))));
-      mesh.material.opacity = 0.9 * level;
+      for (const [part, alpha] of [[mesh, 0.95], [halo, 0.45]]) {
+        part.visible = on && level > 0.01;
+        part.geometry.setDrawRange(0, 6 * Math.max(1, Math.floor(grow * (count - 1))));
+        part.material.opacity = alpha * level;
+      }
       const head = trace.heads[k];
       const i = Math.min(head.pts.length - 1, Math.floor(grow * (head.pts.length - 1)));
       head.mesh.position.copy(head.pts[i]);

@@ -107,7 +107,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 |---|---|---|---|---|---|
 | Vitrine, oak plinth, glass hood | `museum.py::vitrine` | 1.63 × 0.83 × 1.28 | origin | — | — |
 | Document case, tilted deck, loading drawer, case glow | `museum.py::document_case` | 1.35 × 0.93 × 1.09 | origin | `drawer` argument | — |
-| Tall wall case with shelves (`light_power` for its cornice light) | `museum.py::wall_case` | 1.50 × 0.52 × 2.27 | wall | — | — |
+| Tall wall case with shelves (`light_power` for its cornice light; `shelf_m` for solid shelves, `bay_power` for a strip light under each) | `museum.py::wall_case` | 1.50 × 0.52 × 2.27 | wall | — | — |
 | Brass stanchion, velvet rope | `museum.py::stanchion`, `rope` | 1.50 × 0.30 × 1.00 (pair) | `x, y` / two points | — | — |
 | Label stand | `museum.py::label_stand` | 0.45 × 0.26 × 1.07 | origin | — | `lines` |
 | Exhibit panel (field is a placeholder colour) | `museum.py::exhibit_panel` | (w+0.05) × 0.05 × (h+0.05) | wall, centre `z` | — | `title`, `lines` |
@@ -135,7 +135,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Glass vial on a brass stand | `museum.py::vial_stand` | 0.09 × 0.07 × 0.12 | origin | — | — |
 | Birchbark canoe: bark hull, cedar sheathing, ribs, root-lashed gunwales, gum seams, thwarts; padded trestle plinth | `museum.py::birchbark_canoe`, `canoe_stand` | 5.00 × 1.15 × 1.14 (on stand) | origin, keel at z = 0 | — | — |
 | Canoe maker's tools: crooked knife, awl, spruce-root coil, birchbark makak, spruce-gum cake | `museum.py::crooked_knife`, `awl`, `root_coil`, `makak`, `pitch_cake` | 0.63 × 0.37 × 0.15 (set) | origin | — | — |
-| Sewn birchbark sample on an oak mount; bent cedar rib bundle | `museum.py::bark_panel`, `rib_bundle` | 0.86 × 0.02 × 0.40; 0.63 × 0.12 × 0.13 | wall; origin | — | — |
+| Sewn birchbark sample (curling white bark, lenticels) on an oak mount; bent cedar rib bundle; sewn gunwale sample on brackets | `museum.py::bark_panel`, `rib_bundle`, `gunwale_sample` | 0.86 × 0.05 × 0.40; 0.63 × 0.12 × 0.13; 1.00 × 0.07 × 0.15 | wall; origin; wall | — | — |
 | Diorama window: oak architrave, label sill, glazing, lined recess, cyclorama backdrop, hidden lights | `museum.py::diorama_window` | 3.98 × 1.76 × 1.97 (3.6 × 1.45 opening) | wall hole | — | `image` for the backdrop |
 
 ## Materials (`art/kit/studio.py`)

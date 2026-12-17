@@ -153,7 +153,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.deepStrictEqual((await state()).held, ["g3", "g1"]);
   await use("relief-table");
   assert.match(await text(), /open and empty/);
-  for (const name of ["diorama", "canoe", "tools-case", "panel-g1-words", "panel-g1-south-71", "frame-g1-38"]) {
+  for (const name of ["diorama", "canoe", "tools-case", "panel-g1-words", "panel-g1-south-70", "frame-g1-38"]) {
     await use(name);
     assert.ok((await title()).length > 3 && (await text()).length > 40, "Gallery I's " + name + " reads");
   }

@@ -20,7 +20,7 @@ assets/second_copy/relief.json for the game's light trace
 
 import json
 from functools import lru_cache
-from math import cos, exp, hypot, radians
+from math import cos, exp, floor, hypot, radians
 from pathlib import Path
 
 import studio
@@ -36,7 +36,8 @@ SCALE = 0.2775  # metres per degree of latitude
 KX = SCALE * cos(radians(46.0))
 BED_W, BED_D = 1.62, 1.72
 LIFT = 0.006  # the state's plinth over its neighbours
-VERT = 0.04 / 520.0  # metres of model per metre of land above 180 m
+WATER_Z = 0.0004  # the big lakes off the state, painted on the bed
+VERT = 0.07 / 520.0  # metres of model per metre of land above 180 m
 
 
 def xy(lon, lat):
@@ -66,8 +67,9 @@ BORDER = [
 
 SUPERIOR = [
     (-92.20, 46.65), (-92.10, 46.75), (-91.80, 46.95), (-91.40, 47.15), (-91.00, 47.35), (-90.60, 47.55),
-    (-90.20, 47.75), (-89.95, 47.85), (-89.58, 47.98), (-88.9, 48.1), (-88.9, 46.55), (-90.40, 46.58),
-    (-91.00, 46.85), (-91.80, 46.70), (-92.10, 46.69),
+    (-90.20, 47.75), (-89.95, 47.85), (-89.58, 47.98), (-88.9, 48.1), (-88.9, 47.0), (-89.31, 46.87),
+    (-89.9, 46.78), (-90.44, 46.57), (-90.88, 46.59), (-90.75, 46.8), (-90.8, 46.97), (-91.1, 46.86),
+    (-91.39, 46.78), (-91.80, 46.70), (-92.10, 46.69),
 ]
 
 
@@ -194,6 +196,10 @@ def _elevation(lon, lat):
     e = 183 + (e - 183) * min(1.0, d / 0.09) ** 0.6
     # A little texture: rolling till, never above a few metres.
     e += 6 * sin(lon * 13.1 + lat * 7.3) * sin(lat * 11.7 - lon * 3.1)
+    # Broader hills and hollows a modeller would carve, so the plaster
+    # catches the light: a few tens of metres, less in the old lake beds.
+    flat = 1.0 - 0.7 * max(0.0, min(1.0, (-95.7 - lon) / 1.0))
+    e += flat * (14 * sin(lon * 5.3 - lat * 3.9 + 1.1) * sin(lat * 6.1 + lon * 2.2) + 9 * sin(lon * 9.7 + 0.4) * sin(lat * 8.9 - 1.3))
     return e
 
 
@@ -404,7 +410,7 @@ def surface_z(x, y):
     if inside(lon, lat, BORDER):
         return height(lon, lat)
     if inside(lon, lat, SUPERIOR) or inside(lon, lat, LAKES["Lake of the Woods"]):
-        return 0.0012
+        return WATER_Z
     return 0.0
 
 
@@ -439,7 +445,7 @@ def build(cx, cy, z, cell=0.01, dials=None):
         sup = _clip_convex([xy(*p) for p in SUPERIOR][::-1] if _area([xy(*p) for p in SUPERIOR]) < 0 else [xy(*p) for p in SUPERIOR], [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)])
         lakes = Builder("Relief water")
         for a, b, c in ears(sup):
-            lakes.poly(M["water"], [(*sup[a], 0.0012), (*sup[b], 0.0012), (*sup[c], 0.0012)])
+            lakes.poly(M["water"], [(*sup[a], WATER_Z), (*sup[b], WATER_Z), (*sup[c], WATER_Z)])
         # The state: each grid triangle clipped to the border, then cut
         # along the band heights so the painted bands have clean edges.
         land = Builder("Relief land")
@@ -473,7 +479,7 @@ def build(cx, cy, z, cell=0.01, dials=None):
         if _area(poly) < 0:
             poly = poly[::-1]
         for a, b, c in ears(poly):
-            lakes.poly(M["water"], [(*poly[a], 0.0012), (*poly[b], 0.0012), (*poly[c], 0.0012)])
+            lakes.poly(M["water"], [(*poly[a], WATER_Z), (*poly[b], WATER_Z), (*poly[c], WATER_Z)])
         lakes.emit(smooth=False)
         # Rivers, painted ribbons a hair over the land.
         rivers = Builder("Relief rivers")
@@ -567,7 +573,11 @@ def channel_points(cx, cy, z):
         line = []
         for p in _resample([xy(*q) for q in pts], 0.008):
             x, y = max(-hw, min(hw, p[0])), max(-hd, min(hd, p[1]))
-            line.append([round(cx + x, 4), round(cy + y, 4), round(z + surface_z(x, y) + 0.0016, 4)])
+            # Over the highest corner of the grid cell it crosses: the
+            # model's flat triangles ride above a valley's true floor.
+            i, j = floor((x + hw) / 0.01), floor((y + hd) / 0.01)
+            corners = [surface_z(-hw + (i + a) * 0.01, -hd + (j + b) * 0.01) for a in (0, 1) for b in (0, 1)]
+            line.append([round(cx + x, 4), round(cy + y, 4), round(z + max([surface_z(x, y)] + corners) + 0.0016, 4)])
         out[key] = line
     return out
 

@@ -88,8 +88,9 @@ PROPS = [
     ("selector plate", lambda: museum.selector_plate(("HUDSON\nBAY", "GULF OF\nMEXICO", "ATLANTIC\nOCEAN"), "needle"), WALL),
     ("vial stand", lambda: museum.vial_stand(), (0.2, -1.0, 1.4)),
     ("birchbark canoe on stand", _canoe),
-    ("canoe maker's tools", _tools, (0.2, -1.0, 1.2)),
+    ("canoe tools", _tools, (0.2, -1.0, 1.2)),
     ("bark panel", lambda: museum.bark_panel(), WALL),
     ("cedar rib bundle", lambda: museum.rib_bundle(), (0.2, -1.0, 1.2)),
+    ("gunwale sample", lambda: museum.gunwale_sample(), WALL),
     ("diorama window", lambda: museum.diorama_window(3.6, 1.45, 1.5, 1.02), WALL),
 ]

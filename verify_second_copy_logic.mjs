@@ -44,7 +44,7 @@ for (const k of CHANNELS) {
   assert.ok(pts.length > 40 && pts.every((p) => p.length === 3));
   // Each runs from the hill to the bed's edge, on the table.
   assert.ok(Math.hypot(pts[0][0] - relief.hill[0], pts[0][1] - relief.hill[1]) < 0.01, k + " starts at the hill");
-  assert.ok(pts.every(([x, y, z]) => Math.abs(x + 8.6) <= 0.811 && Math.abs(y - 20) <= 0.861 && z > 0.79 && z < 0.84), k + " stays on the bed");
+  assert.ok(pts.every(([x, y, z]) => Math.abs(x + 8.6) <= 0.811 && Math.abs(y - 20) <= 0.861 && z > 0.77 && z < 0.86), k + " stays on the bed, under the rim");
 }
 const ends = Object.fromEntries(CHANNELS.map((k) => [k, relief.channels[k].at(-1)]));
 assert.ok(ends.north[1] > 20.8 && ends.south[1] < 19.2 && ends.east[0] > -7.8, "channels leave by the north, south and east edges");

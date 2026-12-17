@@ -129,6 +129,9 @@ SPECS = {
     # the glacier diorama.
     "birch_bark": (material, ("Birch bark leather", "9a7650", 0.7), dict(speckle=55, micro=160)),
     "birch_inner": (material, ("Birch bark inner leather", "b7834f", 0.72), dict(speckle=40, micro=120)),
+    "birch_white": (material, ("Birch bark white leather", "e4ddcc", 0.75), dict(speckle=60, micro=200)),
+    "birch_dark": (material, ("Birch winter bark leather", "7d5a3c", 0.7), dict(speckle=55, micro=160)),
+    "lenticel": (material, ("Birch lenticel slate", "3b3430", 0.8), dict(speckle=20)),
     "spruce_gum": (material, ("Spruce gum glaze", "1d1712", 0.3), dict(coat=0.3, speckle=20)),
     "spruce_root": (material, ("Spruce root lashing", "6b4a2c", 0.62), dict(speckle=60)),
     "bone": (material, ("Bone handle", "d9ccb0", 0.45), dict(speckle=30)),
