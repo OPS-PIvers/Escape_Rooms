@@ -67,7 +67,7 @@ class Media(Rules):
     fill = (0.93, 0.95, 1.0, 1.5)
     # Contact shadows under the furniture and darker corners: openness rays
     # reach under seats and tables and shade the panels' light as well.
-    occlusion = (1.4, 0.9, 0.9)
+    occlusion = (2.0, 0.9, 1.0)
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.

@@ -244,7 +244,7 @@ def blue_mic():
     ring(0, 0, 0.215, 0.072, 0.008, chrome, rot=(0, pi / 2, 0), n=32)
     ball(0, 0, 0.215, 0.066, 0.066, 0.066, chrome, n=32)
     # The front half is a dark perforated grille behind the chrome band.
-    ball(0, -0.03, 0.215, 0.056, 0.0415, 0.056, material("Mic grille", "8a8e93", 0.5, 0.85, speckle=120), n=32)
+    ball(0, -0.03, 0.215, 0.056, 0.0415, 0.056, material("Mic grille", "3c3f44", 0.55, 0.6, speckle=160), n=32)
     # The badge and the red light.
     box(0, -0.071, 0.232, 0.028, 0.004, 0.012, material("Mic badge", "c9cdd2", 0.3, 0.7), 0.004)
     ball(0, -0.042, 0.27, 0.008, 0.008, 0.008, material("Mic light", "ff3020", 0.3, emit=("ff3020", 1.5)))

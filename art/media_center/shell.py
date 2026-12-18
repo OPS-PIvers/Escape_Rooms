@@ -70,7 +70,7 @@ G = 0.61
 CARPET = 2.0  # metres per carpet picture (photos/carpet.jpg)
 BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
 shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
-tbar = material("Ceiling T-bar", "eeeeea", 0.45, 0.2)
+tbar = material("Ceiling T-bar", "d6d6d2", 0.5, 0.2)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
 office_led = material("Office LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
@@ -108,7 +108,9 @@ def wall(length, holes, *, tile=False, base=True):
 
 
 def turn(i, j):
-    return (i * 7 + j * 13 + (i * j) % 5) % 4
+    # A hashed quarter turn per 2 m square, so the repeat makes no grid.
+    h = (i * 73856093) ^ (j * 19349663) ^ (i * j * 83492791)
+    return (h >> 7) % 4
 
 
 def floors():
