@@ -628,10 +628,10 @@ def main():
         box = (round(u0 * SIZE), round((1 - v1) * SIZE), round(u1 * SIZE), round((1 - v0) * SIZE))
         atlas.paste(art.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
 
-    # Carpet: one 2 m square of planks. Ceiling: two by two 61 cm tiles
+    # Carpet: one 2 m square, 4 x 4 faceted tiles. Ceiling: two by two 61 cm tiles
     # (the T-bar grid is geometry, shell.py). Wall: the 1.6 x 0.8 m block
     # picture stacked two high, 1.6 m square.
-    put(UV["carpet"], mute(photo("carpet.jpg"), 0.55, (72, 78, 94)))
+    put(UV["carpet"], photo("carpet-2.jpg"))
     put(UV["ceiling"], mute(stack(photo("ceiling-tile.jpg"), 2, 2), 1.0, (196, 195, 189)))
     put(UV["tile"], stack(photo("block-wall.jpg"), 1, 2))
     put(UV["vinyl"], vinyl())

@@ -108,17 +108,16 @@ def wall(length, holes, *, tile=False, base=True):
 
 
 def turn(i, j):
-    # Half turns only: the planks keep one direction (quarter turns read
-    # as separate rugs), but the 2 m repeat is broken up.
-    return 2 * ((i * 7 + j * 13 + (i * j) % 5) % 2)
+    return (i * 7 + j * 13 + (i * j) % 5) % 4
 
 
 def floors():
     # Its own piece so it gets finer light charts (contact shadows) than
     # the walls and ceiling.
     with item("floor"):
-        # Carpet planks: Paul's picture covers 2 m square; squares are
-        # turned end for end here and there to break up the repeat.
+        # Carpet: Paul's picture covers 2 m square (4 x 4 tiles with angled
+        # stripe facets); squares are turned here and there so the repeat
+        # doesn't show.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
         tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "carpet", rotate=turn)
         tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
