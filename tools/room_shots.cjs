@@ -1,7 +1,7 @@
 // Screenshots of a baked room from fixed camera poses, for visual review.
 //
 //   node server.js &
-//   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name]
+//   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name] [--scale 2]
 //
 // <room> is a key of tools/shots.json (media, archive, lesson, ...). Each
 // pose is { name, x, z, yaw, pitch[, crouch, feet][, state] } in the room's own Three
@@ -24,6 +24,8 @@ const flag = (k, d) => {
 };
 const base = flag("--base", "http://127.0.0.1:8081/");
 const only = flag("--only", "");
+// --scale 2 for pictures a person will look at (the default 1 is for checks).
+const scale = Number(flag("--scale", "1")) || 1;
 const [room, outdir = path.join("/tmp/shots", args[0] || "")] = args;
 const rooms = JSON.parse(fs.readFileSync(path.join(__dirname, "shots.json"), "utf8"));
 const spec = rooms[room];
@@ -35,7 +37,7 @@ fs.mkdirSync(outdir, { recursive: true });
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: scale, reducedMotion: "reduce" });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
