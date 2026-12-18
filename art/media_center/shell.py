@@ -8,7 +8,7 @@ front() is modelled in the turned frame (see shared.py) and stage.py
 builds it inside the quarter turn; everything else here is in the plan
 frame."""
 
-from math import pi
+from math import ceil, floor, pi
 
 from studio import box, cyl, group, item, light, mark, material, text, tube
 
@@ -67,6 +67,9 @@ from shared import (
 )
 
 G = 0.61
+CARPET = 2.0  # metres per carpet picture (photos/carpet.jpg)
+BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
+tbar = material("Ceiling T-bar", "eeeeea", 0.45, 0.2)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
 office_led = material("Office LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
@@ -89,43 +92,39 @@ def wall(length, holes, *, tile=False, base=True):
         if lo > 0:
             box((a + b) / 2, WALL / 2, lo / 2, b - a, WALL, lo, paint, 0)
             if tile:
-                wall_face(a, b, 0, lo, -0.002, -1, "tile", 1.22, -half)
+                wall_face(a, b, 0, lo, -0.002, -1, "tile", BLOCK, -half)
         if tile:
-            wall_face(a, b, hi, HEIGHT, -0.002, -1, "tile", 1.22, -half)
+            wall_face(a, b, hi, HEIGHT, -0.002, -1, "tile", BLOCK, -half)
         cursor = b
     if cursor < half:
         spans.append((cursor, half))
     for a, b in spans:
         box((a + b) / 2, WALL / 2, HEIGHT / 2, b - a, WALL, HEIGHT, paint, 0)
         if tile:
-            wall_face(a, b, 0, HEIGHT, -0.002, -1, "tile", 1.22, -half)
+            wall_face(a, b, 0, HEIGHT, -0.002, -1, "tile", BLOCK, -half)
         elif base:
             box((a + b) / 2, -0.006, 0.05, b - a, 0.012, 0.1, trim_grey, 0.001)
-
-
-def turn(i, j):
-    return (i * 7 + j * 13 + (i * j) % 5) % 4
 
 
 def floors():
     # Its own piece so it gets finer light charts (contact shadows) than
     # the walls and ceiling.
     with item("floor"):
-        # Carpet tiles a metre square, each turned a random quarter, so the
-        # long seams run off in all directions like the real floor.
+        # Carpet planks: Paul's picture covers 2 m square and tiles
+        # seamlessly, laid unturned so the planks run on across repeats.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
-        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, 1.0, "carpet", rotate=turn)
-        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, 1.0, "carpet", rotate=turn)
-        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, 1.0, "carpet", rotate=turn)
+        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "carpet")
+        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "carpet")
+        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "carpet")
         tiled(vx0, vx1, vy0, vy1, 0.001, 1.22, "vinyl")
         box(vx0, (vy0 + vy1) / 2, 0.003, 0.03, vy1 - vy0, 0.006, alu, 0.001)
         box((vx0 + vx1) / 2, vy0, 0.003, vx1 - vx0, 0.03, 0.006, alu, 0.001)
         # The offices and study rooms.
-        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, 1.0, "carpet", rotate=turn)
+        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "carpet")
         # The Half Caf and Conference Room B (seen through its window).
         hx0, hx1, hy0, hy1 = HALF_CAF
-        tiled(hx0, hx1, hy0, hy1, 0, 1.0, "carpet", rotate=turn)
-        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, 1.0, "carpet", rotate=turn)
+        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "carpet")
+        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "carpet")
         # The slab under everything, so nothing shows through gaps.
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, -0.06, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, trim_grey, 0)
@@ -137,6 +136,13 @@ def ceilings():
         tiled(OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(hx0, hx1, hy0, hy1, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, HEIGHT, 2 * G, "ceiling", face=-1)
+        # The white T-bar grid every 0.61 m (the ceiling picture is bare
+        # tile): thin flanges just under the tile face.
+        for gx0, gx1, gy0, gy1 in ((OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1), (hx0, hx1, hy0, hy1), (SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0)):
+            for k in range(ceil(gx0 / G + 1e-6), floor(gx1 / G - 1e-6) + 1):
+                box(k * G, (gy0 + gy1) / 2, HEIGHT - 0.003, 0.024, gy1 - gy0, 0.006, tbar, 0)
+            for k in range(ceil(gy0 / G + 1e-6), floor(gy1 / G - 1e-6) + 1):
+                box((gx0 + gx1) / 2, k * G, HEIGHT - 0.0035, gx1 - gx0, 0.024, 0.006, tbar, 0)
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, HEIGHT + 0.08, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, paint, 0)
     # Every 2x2 LED panel is on: it's the middle of a school day. They run

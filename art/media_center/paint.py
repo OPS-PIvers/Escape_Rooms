@@ -1,11 +1,13 @@
-"""Printed art for The Ghost Print Job (the media center), drawn from scratch.
+"""Printed art for The Ghost Print Job (the media center).
 
     python3 art/media_center/paint.py
 
 Writes art/media_center/materials.png (the room's art atlas, with the kit's
 walnut swatch kept in its quadrant so `timber()` still works) and, in
 assets/media/, materials.webp and the dusk view out of the west windows
-(west.webp). Every picture here is drawn by this script: no photographs.
+(west.webp). Surfaces, posters, student art and the window view are
+Paul's pictures in photos/; what is still drawn here is type (signs, labels,
+titles) and the placeholders listed in quality-pass-2/IMAGE-PROMPTS.md.
 """
 
 import random
@@ -87,92 +89,41 @@ def grain(img, amount, seed=1):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def carpet(n=512):
-    """One metre of the carpet tile: a slate grey-blue cut pile in fine tufted rows,
-    with long straight seams of pale yarn that cross the tiles at angles and
-    split the floor into big facets, each tufted in a slightly different
-    direction and shade."""
-    rng = np.random.default_rng(7)
-    N = n * K
-    y, x = np.mgrid[0:N, 0:N].astype(np.float32) / K
-    out = np.zeros((N, N), np.float32)
-    # Facets: the tile is cut by three seams into regions.
-    seams = [((0, 0.18), (1, 0.62)), ((0.34, 0), (0.78, 1)), ((0, 0.86), (0.55, 1))]
-    region = np.zeros((N, N), np.int32)
-    for k, ((ax, ay), (bx, by)) in enumerate(seams):
-        side = (bx - ax) * (y / n - ay) - (by - ay) * (x / n - ax)
-        region += (side > 0).astype(np.int32) << k
-    angles = {r: rng.uniform(-0.5, 0.5) + (pi / 2 if r % 3 == 0 else 0) for r in range(8)}
-    shade = {r: rng.uniform(0.8, 1.15) for r in range(8)}
-    streak = rng.random((n * 2,)).astype(np.float32)
-    for r in range(8):
-        mask = region == r
-        if not mask.any():
-            continue
-        a = angles[r]
-        u = (x * cos(a) + y * sin(a)) * 0.9
-        idx = (u.astype(np.int32) % (n * 2))
-        rows = streak[idx]
-        # Tufted rows: the light catches every third tuft line.
-        rows = 0.55 + 0.45 * rows + 0.12 * np.sin(u * 2.1)
-        out[mask] = (rows * shade[r])[mask]
-    fuzz = noise(N, N, 3, 11) * 0.35 + noise(N, N, 40 * K, 12) * 0.25
-    out = out * (0.75 + fuzz)
-    base = np.array([70, 73, 83], np.float32)
-    hi = np.array([99, 102, 113], np.float32)
-    t = np.clip((out - 0.55) / 0.9, 0, 1)[..., None]
-    rgb = base * (1 - t) + hi * t
-    img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
-    d = Pen(img)
-    # The pale seam yarn, a little broken.
-    for (ax, ay), (bx, by) in seams:
-        steps = 60
-        for i in range(steps):
-            if rng.random() < 0.12:
-                continue
-            p = (ax + (bx - ax) * i / steps) * n, (ay + (by - ay) * i / steps) * n
-            q = (ax + (bx - ax) * (i + 1) / steps) * n, (ay + (by - ay) * (i + 1) / steps) * n
-            d.line([p, q], fill=(92, 98, 116), width=2)
-    return grain(img.filter(ImageFilter.GaussianBlur(0.5)), 0.08, 3)
+# Paul's pictures (answers to quality-pass-2/IMAGE-PROMPTS.md), kept in
+# art/media_center/photos/. Only resized, cropped and stacked here.
+PHOTOS = HERE / "photos"
 
 
-def ceiling(n=512):
-    """Two by two acoustic tiles (1.22 m) in their white T-bar grid."""
-    N = n * K
-    base = 222 + 18 * (noise(N, N, 2, 21) - 0.5)
-    fiss = noise(N, N, 3 * K, 22)
-    base -= 40 * np.clip((0.22 - fiss) / 0.22, 0, 1)  # pinholes and fissures
-    base -= 10 * noise(N, N, 120 * K, 23)
-    rgb = np.stack([base, base - 2, base - 6], -1)
-    img = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
-    d = Pen(img)
-    half = n // 2
-    for k in (0, half):
-        # Tegular shadow line inside the grid, then the bar itself.
-        d.rectangle([k - 7, 0, k + 7, n], fill=(196, 194, 190))
-        d.rectangle([0, k - 7, n, k + 7], fill=(196, 194, 190))
-        d.rectangle([k - 4, 0, k + 4, n], fill=(238, 237, 234))
-        d.rectangle([0, k - 4, n, k + 4], fill=(238, 237, 234))
-    for k in (n - 1,):
-        d.rectangle([k - 4, 0, k + 4, n], fill=(238, 237, 234))
-        d.rectangle([0, k - 4, n, k + 4], fill=(238, 237, 234))
-    return img
+def photo(name):
+    return Image.open(PHOTOS / name).convert("RGB")
 
 
-def wall_tile(n=512, count=6):
-    """Glazed 8-inch white block tile with pale grout, 1.22 m square."""
-    img = canvas(n, n, (196, 196, 191))
-    d = Pen(img)
-    s = n / count
-    rng = random.Random(5)
-    for i in range(count):
-        for j in range(count):
-            v = 236 + rng.randint(-5, 4)
-            x0, y0 = i * s + 2, j * s + 2
-            d.rectangle([x0, y0, x0 + s - 4, y0 + s - 4], fill=(v, v, v - 3))
-            # A soft glaze highlight in the upper left of every tile.
-            d.rectangle([x0 + 3, y0 + 3, x0 + s - 12, y0 + 9], fill=(v + 8, v + 8, v + 6))
-    return grain(img.filter(ImageFilter.GaussianBlur(0.8)), 0.015, 6)
+def fit(img, size):
+    """Crop `img` at its centre to the aspect of `size`, then resize."""
+    w, h = size
+    s = min(img.width / w, img.height / h)
+    cw, ch = round(w * s), round(h * s)
+    x0, y0 = (img.width - cw) // 2, (img.height - ch) // 2
+    return img.crop((x0, y0, x0 + cw, y0 + ch)).resize(size, Image.LANCZOS)
+
+
+def stack(img, cols, rows):
+    out = Image.new("RGB", (img.width * cols, img.height * rows))
+    for i in range(cols):
+        for j in range(rows):
+            out.paste(img, (i * img.width, j * img.height))
+    return out
+
+
+POSTER_ART = {"lighthouse": "poster-1.jpg", "winter": "poster-2.jpg", "moons": "poster-3.jpg", "field": "poster-4.jpg"}
+# Titles set in type over each cover: ink, author, lines, size, face.
+POSTER_TITLES = {
+    "lighthouse": ((246, 236, 206), "M. E. HOLLOWAY", ["THE LIGHTHOUSE", "AT GULL POINT"], 26, "Serif-Bold"),
+    "winter": ((34, 36, 40), "JOSEPH RED CLOUD", ["WINTER", "COUNT"], 44, "Serif-Bold"),
+    "moons": ((232, 190, 90), "ADA LINDQVIST", ["PAPER", "MOONS"], 42, "Sans-Bold"),
+    "field": ((70, 52, 22), "TERESA OYELARAN", ["THE LONG", "FIELD"], 40, "Serif-Bold"),
+    "signal": ((240, 240, 240), "DANIEL OKAFOR", ["SIGNAL", "FIRE"], 46, "Sans-Bold"),
+}
 
 
 def vinyl(n=512):
@@ -296,58 +247,17 @@ def poster(key, w=341, h=512):
             tw = c.textlength(line, font=f)
             c.text(((cw - tw) / 2, y + i * (size + 4)), line, font=f, fill=colour)
 
-    if key == "lighthouse":
-        # Night sea, a lighthouse with its beam.
-        for yy in range(ch):
-            t = yy / ch
-            c.line([(0, yy), (cw, yy)], fill=(int(20 + 30 * t), int(36 + 40 * t), int(70 + 30 * t)))
-        c.polygon([(cw * 0.55, ch * 0.42), (cw, ch * 0.30), (cw, ch * 0.48)], fill=(250, 232, 160))
-        c.rectangle([cw * 0.5, ch * 0.42, cw * 0.6, ch * 0.78], fill=(236, 230, 220))
-        for k in range(3):
-            c.rectangle([cw * 0.5, ch * (0.5 + k * 0.1), cw * 0.6, ch * (0.53 + k * 0.1)], fill=(180, 40, 40))
-        c.polygon([(0, ch * 0.8), (cw * 0.7, ch * 0.76), (cw, ch * 0.82), (cw, ch), (0, ch)], fill=(18, 22, 30))
-        title(["THE", "LIGHTHOUSE", "AT GULL POINT"], (250, 240, 210), 24, 30)
-        c.text((20, ch - 30), "M. E. HOLLOWAY", font=by_font, fill=(220, 220, 220))
-    elif key == "winter":
-        c.rectangle([0, 0, cw, ch], fill=(214, 226, 234))
-        for i in range(18):
-            x = rng.uniform(0, cw)
-            hh = rng.uniform(ch * 0.15, ch * 0.45)
-            c.line([(x, ch * 0.72), (x, ch * 0.72 - hh)], fill=(40, 44, 50), width=3)
-            for k in range(4):
-                yy = ch * 0.72 - hh * (0.3 + 0.17 * k)
-                c.line([(x, yy), (x + rng.uniform(-24, 24), yy - rng.uniform(8, 22))], fill=(40, 44, 50), width=2)
-        c.rectangle([0, ch * 0.72, cw, ch], fill=(246, 248, 250))
-        title(["WINTER", "COUNT"], (30, 40, 60), ch * 0.08, 46)
-        c.text((20, ch - 30), "JOSEPH RED CLOUD", font=by_font, fill=(60, 70, 90))
-    elif key == "moons":
-        c.rectangle([0, 0, cw, ch], fill=(36, 30, 64))
-        for i in range(5):
-            r = 26 + i * 6
-            cx, cy = cw * (0.2 + i * 0.15), ch * (0.42 + 0.06 * sin(i))
-            c.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(240, 220, 150))
-            c.ellipse([cx - r + i * 9 - 10, cy - r, cx + r + i * 9 - 10, cy + r], fill=(36, 30, 64))
-        title(["PAPER", "MOONS"], (240, 220, 150), ch * 0.68, 44, "Sans-Bold")
-        c.text((20, ch - 30), "ADA LINDQVIST", font=by_font, fill=(200, 190, 220))
-    elif key == "field":
-        c.rectangle([0, 0, cw, ch * 0.45], fill=(238, 200, 120))
-        for k in range(14):
-            yy = min(ch - 1, ch * 0.45 + k * k * 1.7)
-            c.rectangle([0, yy, cw, ch], fill=(int(160 - k * 6), int(130 - k * 4), int(50 - k * 2)))
-        c.ellipse([cw * 0.62, ch * 0.18, cw * 0.82, ch * 0.18 + cw * 0.2], fill=(250, 240, 210))
-        title(["THE LONG", "FIELD"], (60, 40, 20), ch * 0.05, 40)
-        c.text((20, ch - 30), "TERESA OYELARAN", font=by_font, fill=(250, 240, 220))
-    elif key == "signal":
-        c.rectangle([0, 0, cw, ch], fill=(18, 18, 20))
-        for k in range(40):
-            a = rng.uniform(-pi * 0.9, -pi * 0.1)
-            r = rng.uniform(20, ch * 0.5)
-            x, y = cw / 2 + r * cos(a), ch * 0.75 + r * sin(a)
-            c.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(250, rng.randint(120, 200), 40))
-        c.polygon([(cw * 0.5, ch * 0.45), (cw * 0.62, ch * 0.78), (cw * 0.38, ch * 0.78)], fill=(240, 120, 30))
-        c.polygon([(cw * 0.5, ch * 0.56), (cw * 0.56, ch * 0.78), (cw * 0.44, ch * 0.78)], fill=(250, 220, 90))
-        title(["SIGNAL", "FIRE"], (250, 250, 250), ch * 0.08, 48, "Sans-Bold")
-        c.text((20, ch - 30), "DANIEL OKAFOR", font=by_font, fill=(200, 200, 200))
+    # The cover art is Paul's picture (from-paul/poster-N.jpg); the title is
+    # set over its calm top band. "signal" has no picture yet: a flat
+    # placeholder until one arrives.
+    art_file = POSTER_ART.get(key)
+    if art_file:
+        cover.paste(fit(photo(art_file), cover.size), (0, 0))
+    else:
+        c.rectangle([0, 0, cw, ch], fill=(30, 30, 34))
+    ink, by, lines, size, face = POSTER_TITLES[key]
+    title(lines, ink, 18, size, face)
+    c.text((20, ch - 30), by, font=by_font, fill=ink)
     img.paste(cover, (m * K, m * K))
     # The library's line under each cover.
     lf = font("Sans-Bold", 17)
@@ -357,98 +267,20 @@ def poster(key, w=341, h=512):
     return grain(img, 0.02, hash(key) % 1000)
 
 
-def _sky(d, pw, top, bottom, h):
-    for yy in range(int(h)):
-        t = yy / max(h - 1, 1)
-        d.line([(0, yy), (pw, yy)], fill=tuple(int(top[k] * (1 - t) + bottom[k] * t) for k in range(3)))
-
-
-def _tree(d, rng, x, base, size, leaf):
-    d.line([(x, base), (x, base - size * 0.5)], fill=(70, 52, 38), width=max(2, size * 0.08))
-    for _ in range(14):
-        ox, oy = rng.gauss(0, size * 0.28), rng.gauss(-size * 0.7, size * 0.22)
-        r = size * rng.uniform(0.14, 0.24)
-        shade = rng.uniform(0.7, 1.15)
-        d.ellipse([x + ox - r, base + oy - r, x + ox + r, base + oy + r], fill=tuple(min(255, int(v * shade)) for v in leaf))
-
-
 def prints(w=341, h=512):
-    """Six photographs for the circulation desk's photo wall, the kind a
-    school prints: the football field under lights, the spring musical's
-    stage, the robotics club's robot, the school in autumn, a lake on the
-    biology trip, the art show wall. No people."""
+    """Six pieces of student art for the circulation desk's photo wall,
+    Paul's pictures from-paul/art-1..6.jpg, each on a white paper border."""
     img = canvas(w, h, (250, 250, 250))
-    rng = random.Random(77)
     for i in range(6):
         u0, v0, u1, v1 = print_uv(i)
         cu0, cv0, cu1, cv1 = UV["prints"]
-        x0 = round((u0 - cu0) / (cu1 - cu0) * w) + 5
-        x1 = round((u1 - cu0) / (cu1 - cu0) * w) - 5
-        y0 = round((cv1 - v1) / (cv1 - cv0) * h) + 5
-        y1 = round((cv1 - v0) / (cv1 - cv0) * h) - 5
-        pw, ph = x1 - x0, y1 - y0
-        p = canvas(pw, ph, (0, 0, 0))
-        d = Pen(p)
-        hz = ph * 0.45
-        if i == 0:  # The field at night under the lights.
-            _sky(d, pw, (14, 20, 44), (40, 52, 90), hz)
-            d.rectangle([0, hz, pw, ph], fill=(46, 120, 58))
-            for k in range(6):
-                yy = hz + (ph - hz) * (k + 1) / 7
-                d.line([(0, yy), (pw, yy)], fill=(230, 235, 230), width=1)
-            for x in (pw * 0.12, pw * 0.88):
-                d.line([(x, hz + 4), (x, ph * 0.08)], fill=(150, 150, 150), width=2)
-                d.rectangle([x - 9, ph * 0.05, x + 9, ph * 0.11], fill=(255, 250, 220))
-            d.rectangle([pw * 0.3, hz - ph * 0.12, pw * 0.7, hz], fill=(60, 64, 72))
-            d.rectangle([pw * 0.33, hz - ph * 0.1, pw * 0.67, hz - ph * 0.05], fill=(240, 60, 40))
-        elif i == 1:  # The musical's stage: red curtains, warm light, set.
-            d.rectangle([0, 0, pw, ph], fill=(24, 16, 18))
-            d.polygon([(pw * 0.2, ph * 0.15), (pw * 0.8, ph * 0.15), (pw * 0.95, ph * 0.8), (pw * 0.05, ph * 0.8)], fill=(150, 110, 70))
-            d.rectangle([pw * 0.3, ph * 0.3, pw * 0.7, ph * 0.62], fill=(90, 130, 170))
-            d.rectangle([pw * 0.42, ph * 0.42, pw * 0.58, ph * 0.62], fill=(200, 170, 110))
-            for k in range(6):
-                d.rectangle([k * pw * 0.035, 0, (k + 0.8) * pw * 0.035, ph], fill=(150 - k * 8, 20, 28))
-                d.rectangle([pw - (k + 0.8) * pw * 0.035, 0, pw - k * pw * 0.035, ph], fill=(150 - k * 8, 20, 28))
-            d.rectangle([0, 0, pw, ph * 0.1], fill=(130, 18, 26))
-            d.rectangle([0, ph * 0.8, pw, ph], fill=(30, 24, 22))
-        elif i == 2:  # The robot on the competition field.
-            d.rectangle([0, 0, pw, ph], fill=(70, 72, 80))
-            d.polygon([(0, ph * 0.55), (pw, ph * 0.5), (pw, ph), (0, ph)], fill=(120, 122, 126))
-            d.line([(0, ph * 0.78), (pw, ph * 0.74)], fill=(220, 200, 40), width=3)
-            d.rectangle([pw * 0.3, ph * 0.42, pw * 0.7, ph * 0.7], fill=(40, 44, 52))
-            d.rectangle([pw * 0.34, ph * 0.3, pw * 0.44, ph * 0.44], fill=(200, 200, 205))
-            d.line([(pw * 0.55, ph * 0.44), (pw * 0.72, ph * 0.22)], fill=(200, 200, 205), width=4)
-            d.rectangle([pw * 0.36, ph * 0.5, pw * 0.64, ph * 0.56], fill=(30, 80, 190))
-            for x in (pw * 0.34, pw * 0.66):
-                d.ellipse([x - 10, ph * 0.64, x + 10, ph * 0.76], fill=(20, 20, 22))
-        elif i == 3:  # The school in autumn.
-            _sky(d, pw, (120, 170, 220), (200, 220, 235), hz)
-            d.rectangle([0, hz, pw, ph], fill=(90, 130, 60))
-            d.rectangle([pw * 0.1, hz - ph * 0.2, pw * 0.9, hz + ph * 0.05], fill=(176, 120, 96))
-            for k in range(7):
-                xx = pw * (0.14 + k * 0.105)
-                d.rectangle([xx, hz - ph * 0.15, xx + pw * 0.06, hz - ph * 0.06], fill=(60, 80, 100))
-            for x in (pw * 0.05, pw * 0.92):
-                _tree(d, rng, x, hz + ph * 0.1, ph * 0.4, (210, 110, 30))
-        elif i == 4:  # A lake on the biology trip.
-            _sky(d, pw, (110, 160, 215), (210, 225, 235), hz)
-            d.polygon([(0, hz), (pw * 0.3, hz - ph * 0.12), (pw * 0.6, hz - ph * 0.05), (pw, hz - ph * 0.15), (pw, hz), (0, hz)], fill=(70, 100, 70))
-            d.rectangle([0, hz, pw, ph], fill=(60, 100, 140))
-            for k in range(9):
-                yy = hz + (ph - hz) * rng.random()
-                d.line([(rng.uniform(0, pw), yy), (rng.uniform(0, pw), yy)], fill=(140, 175, 205), width=1)
-            for x in (pw * 0.1, pw * 0.25):
-                _tree(d, rng, x, hz, ph * 0.3, (40, 90, 45))
-        else:  # The art show: framed work on a grey wall.
-            d.rectangle([0, 0, pw, ph], fill=(200, 200, 196))
-            d.rectangle([0, ph * 0.8, pw, ph], fill=(110, 96, 80))
-            for k, (fx, fy, fw, fh) in enumerate(((0.08, 0.15, 0.36, 0.4), (0.54, 0.1, 0.38, 0.3), (0.56, 0.48, 0.3, 0.26))):
-                d.rectangle([pw * fx - 3, ph * fy - 3, pw * (fx + fw) + 3, ph * (fy + fh) + 3], fill=(30, 30, 30))
-                d.rectangle([pw * fx, ph * fy, pw * (fx + fw), ph * (fy + fh)], fill=[(230, 180, 60), (70, 120, 190), (200, 70, 80)][k])
-                d.ellipse([pw * (fx + fw * 0.3), ph * (fy + fh * 0.3), pw * (fx + fw * 0.7), ph * (fy + fh * 0.7)], fill=[(40, 90, 160), (240, 220, 120), (250, 240, 230)][k])
-        p = p.filter(ImageFilter.GaussianBlur(0.5 * K))
-        img.paste(p, (x0 * K, y0 * K))
-    return grain(img, 0.03, 78)
+        x0 = round((u0 - cu0) / (cu1 - cu0) * w) + 4
+        x1 = round((u1 - cu0) / (cu1 - cu0) * w) - 4
+        y0 = round((cv1 - v1) / (cv1 - cv0) * h) + 4
+        y1 = round((cv1 - v0) / (cv1 - cv0) * h) - 4
+        size = ((x1 - x0) * K, (y1 - y0) * K)
+        img.paste(photo(f"art-{i + 1}.jpg").resize(size, Image.LANCZOS), (x0 * K, y0 * K))
+    return img
 
 
 def whiteboard(w=512, h=256):
@@ -521,88 +353,15 @@ def ranges(w=512, h=256):
     return img
 
 
-def west_view(w=2400, h=760):
-    """A bright December morning over the fields west of the school: a pale
-    winter sky, snow, a marsh of brown reeds and bare trees."""
-    rng = random.Random(3)
-    sky = np.zeros((h, w, 3), np.float32)
-    t = np.linspace(0, 1, h)[:, None]
-    top = np.array([118, 158, 206], np.float32)
-    mid = np.array([178, 202, 226], np.float32)
-    low = np.array([226, 230, 234], np.float32)
-    horizon = 0.62
-    a = np.clip(t / horizon, 0, 1)
-    col = np.where(a < 0.7, top + (mid - top) * (a / 0.7), mid + (low - mid) * ((a - 0.7) / 0.3))
-    sky[:] = col[:, None, :] if col.ndim == 2 else col
-    sky = sky.reshape(h, 1, 3).repeat(w, 1) if sky.shape[1] == 1 else sky
-    img = Image.fromarray(np.clip(sky, 0, 255).astype(np.uint8))
-    d = ImageDraw.Draw(img)
-    hy = int(h * horizon)
-    # Distant tree line.
-    x = 0
-    while x < w:
-        tw = rng.randint(10, 40)
-        th = rng.randint(14, 60)
-        d.ellipse([x, hy - th, x + tw * 2, hy + 10], fill=(118, 104, 98))
-        x += tw
-    # Snow field with blue shadows.
-    for yy in range(hy, h):
-        k = (yy - hy) / (h - hy)
-        v = (214 + 30 * k, 220 + 28 * k, 232 + 18 * k)
-        d.line([(0, yy), (w, yy)], fill=tuple(int(c) for c in v))
-    # Brown reeds poking through the snow along the marsh.
-    for i in range(900):
-        rx = rng.uniform(0, w)
-        ry = hy + rng.uniform(4, 70)
-        d.line([(rx, ry), (rx + rng.uniform(-3, 3), ry - rng.uniform(6, 22))], fill=(150, 120, 80), width=1)
-    img = img.filter(ImageFilter.GaussianBlur(0.8))
-    d = ImageDraw.Draw(img)
-
-    def tree(x, y, length, angle, width, depth):
-        if depth == 0 or length < 3:
-            return
-        x2, y2 = x + length * cos(angle), y - length * sin(angle)
-        d.line([(x, y), (x2, y2)], fill=(64, 58, 58), width=max(1, int(width)))
-        n = rng.randint(2, 4)
-        for k in range(n):
-            # Branches climb, as on a bare maple or oak, rather than spreading
-            # flat.
-            spread = (k - (n - 1) / 2) * 0.42 + rng.uniform(-0.2, 0.2)
-            a = min(pi - 0.6, max(0.6, angle + spread + 0.25 * (pi / 2 - angle)))
-            tree(x2, y2, length * rng.uniform(0.66, 0.8), a, width * 0.62, depth - 1)
-
-    # Spruces in the windbreak behind the field, dark against the snow.
-    for i in range(26):
-        sx = rng.uniform(0, w)
-        sh = rng.uniform(40, 95)
-        base = hy + rng.uniform(2, 12)
-        for k in range(6):
-            yk = base - sh * k / 6
-            wk = sh * 0.32 * (1 - k / 6) + 3
-            d.polygon([(sx - wk, yk), (sx + wk, yk), (sx, yk - sh / 4)], fill=(38, 54, 46))
-    def leader(x, y, height, width):
-        # A trunk that keeps going up, branches leaving it all the way.
-        n = 7
-        for i in range(n):
-            seg = height / n * rng.uniform(0.85, 1.15)
-            x2, y2 = x + rng.uniform(-4, 4), y - seg
-            wd = width * (1 - i / (n + 2))
-            d.line([(x, y), (x2, y2)], fill=(64, 58, 58), width=max(1, int(wd)))
-            if i >= 2:
-                for side in (-1, 1):
-                    if rng.random() < 0.8:
-                        tree(x2, y2, height * 0.3 * (1.1 - i / n), pi / 2 + side * rng.uniform(0.45, 0.9), wd * 0.55, 5)
-            x, y = x2, y2
-        tree(x, y, height * 0.12, pi / 2, width * 0.3, 4)
-
-    # Bare trees in the near field, like the ones outside the real windows.
-    for tx in (180, 560, 900, 1400, 1760, 2150):
-        base = h - rng.randint(60, 140)
-        leader(tx, base, rng.uniform(300, 380), 14)
-    return grain(img, 0.02, 4)
+def west_view():
+    """Paul's west-view.jpg (4:1), cropped at the centre to the window
+    pane's 9 x 2.85 m (props.js)."""
+    img = photo("west-view.jpg")
+    cw = round(img.height * 9 / 2.85)
+    x0 = (img.width - cw) // 2
+    return img.crop((x0, 0, x0 + cw, img.height))
 
 
-# ---- The staff office ------------------------------------------------------
 def _scrawl(text, size, colour, angle, face="Serif-Italic"):
     """A line of marker or brush lettering on its own transparent layer, tilted."""
     f = font(face, size)
@@ -743,40 +502,15 @@ def quixote_cream(w=360, h=460):
 
 
 def fabric(w=512, h=683):
-    """Two upholstery swatches stacked in one cell. Top: the booths' woven
-    geometric of red, white and grey triangles (from the photos). Bottom:
-    the sectionals' navy with a lighter blue triangle lattice."""
+    """Two upholstery swatches stacked in one cell, squeezed to fit (the
+    seat meshes stretch them back): top, the booths' red and white
+    triangles (Paul's booth-fabric.jpg, 60 cm square); bottom, the navy
+    lounge weave (navy-fabric.jpg, 30 cm square)."""
     img = canvas(w, h, (230, 228, 224))
-    d = Pen(img)
-    rng = random.Random(47)
-    half = h / 2
-    # The booths' weave is fine and mostly white: small right triangles,
-    # red and two greys scattered on it.
-    n = 12
-    cw, ch = w / n, half / 8
-    white = (236, 232, 228)
-    reds = [white] * 5 + [(182, 52, 58), (198, 84, 82), (178, 172, 170), (206, 202, 198), (146, 44, 50)]
-    for j in range(8):
-        for i in range(n):
-            x0, y0 = i * cw, j * ch
-            for tri in (((x0, y0), (x0 + cw, y0), (x0, y0 + ch)), ((x0 + cw, y0), (x0 + cw, y0 + ch), (x0, y0 + ch))):
-                d.polygon(list(tri), fill=rng.choice(reds))
-    for k in range(9):
-        d.line([(0, k * ch), (w, k * ch)], fill=(244, 242, 238), width=1)
-    blues = [(38, 46, 72), (44, 54, 84), (34, 41, 64), (78, 92, 122)]
-    cw, ch = w / 6, half / 4
-    for j in range(4):
-        for i in range(6):
-            x0, y0 = i * cw, half + j * ch
-            for tri in (((x0, y0), (x0 + cw, y0), (x0 + cw / 2, y0 + ch)), ((x0, y0), (x0 + cw / 2, y0 + ch), (x0, y0 + ch)), ((x0 + cw, y0), (x0 + cw, y0 + ch), (x0 + cw / 2, y0 + ch))):
-                d.polygon(list(tri), fill=rng.choice(blues[:3]))
-            d.line([(x0, y0), (x0 + cw / 2, y0 + ch), (x0 + cw, y0)], fill=(92, 106, 140), width=1.5)
-    img = grain(img, 0.06, 48)
-    # A woven texture over both.
-    a = np.asarray(img).astype(np.float32)
-    weave = ((np.indices(a.shape[:2]).sum(0) // K) % 3 == 0).astype(np.float32)
-    a *= (0.94 + 0.06 * weave)[..., None]
-    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    half = img.height // 2
+    img.paste(photo("booth-fabric.jpg").resize((img.width, half), Image.LANCZOS), (0, 0))
+    img.paste(photo("navy-fabric.jpg").resize((img.width, img.height - half), Image.LANCZOS), (0, half))
+    return img
 
 
 def schedule(w=300, h=400):
@@ -853,39 +587,20 @@ def banner(w=600, h=400):
 
 
 def wood_swatch(size):
-    """The room's veneer, in the quadrant where the kit keeps its walnut so
-    `timber()` multiplies it the same way: rift-cut oak and maple as a
-    school buys them, straight grain along u with soft growth rings and
-    fine pores, not the kit walnut's swirling figure. Kept at the walnut's
-    mean colour so the kit's colour factors still land."""
+    """The room's veneer in the quadrant where the kit keeps its walnut, so
+    `timber()` multiplies it the same way: Paul's maple.jpg (1.2 x 0.3 m,
+    grain along u) stacked four high into a square, its colour scaled to
+    the walnut's mean so the kit's colour factors still land."""
     kit = Image.open(ROOT / "art/kit/materials.png").convert("RGB")
     w, h = kit.size
-    walnut = np.asarray(kit.crop((w // 2, h // 2, w, h)), np.float32)
-    mean = walnut.reshape(-1, 3).mean(0)
-    rng = np.random.default_rng(31)
-    n = size
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    # Growth rings: a random profile across v (fine, medium and broad
-    # bands, sharp late-wood lines), drifting gently along the board.
-    def profile(cell, seed):
-        r = np.random.default_rng(seed).random(n // cell + 3).astype(np.float32)
-        t = np.arange(n * 2, dtype=np.float32) / cell
-        k = t.astype(np.int32) % (len(r) - 1)
-        f = t - np.floor(t)
-        f = f * f * (3 - 2 * f)
-        return r[k] * (1 - f) + r[k + 1] * f
-
-    prof = 0.3 * profile(3, 41) + 0.4 * profile(13, 42) + 0.3 * profile(90, 43)
-    late = np.clip((prof - 0.62) / 0.12, 0, 1) ** 2
-    drift = 5 * np.sin(x / n * 2 * pi + 0.7) + 2.5 * np.sin(x / n * 2 * pi * 3 + 2.1)
-    idx = np.clip((y + drift + n // 2).astype(np.int32), 0, 2 * n - 1)
-    rings = (prof[idx] - 0.5) * 1.4 - 0.9 * late[idx]
-    # Fine pores: short dark dashes along the grain.
-    dashes = Image.fromarray((rng.random((n, n // 24)) * 255).astype(np.uint8))
-    pores = np.asarray(dashes.resize((n, n), Image.BILINEAR), np.float32) / 255
-    tone = 0.3 * rings - 0.08 * np.clip((0.35 - pores) / 0.35, 0, 1) + 0.03 * (noise(n, n, n // 6, 34) - 0.5)
-    rgb = mean[None, None, :] * (1 + tone[..., None] * np.array([1.0, 1.05, 1.12], np.float32))
-    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+    mean = np.asarray(kit.crop((w // 2, h // 2, w, h)), np.float32).reshape(-1, 3).mean(0)
+    maple = photo("maple.jpg")
+    sq = Image.new("RGB", (maple.width, maple.height * 4))
+    for k in range(4):
+        sq.paste(maple, (0, k * maple.height))
+    a = np.asarray(sq.resize((size, size), Image.LANCZOS), np.float32)
+    a *= (mean / a.reshape(-1, 3).mean(0))[None, None, :]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 def main():
@@ -896,9 +611,12 @@ def main():
         box = (round(u0 * SIZE), round((1 - v1) * SIZE), round(u1 * SIZE), round((1 - v0) * SIZE))
         atlas.paste(art.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
 
-    put(UV["carpet"], carpet())
-    put(UV["ceiling"], ceiling())
-    put(UV["tile"], wall_tile())
+    # Carpet: one 2 m square of planks. Ceiling: two by two 61 cm tiles
+    # (the T-bar grid is geometry, shell.py). Wall: the 1.6 x 0.8 m block
+    # picture stacked two high, 1.6 m square.
+    put(UV["carpet"], photo("carpet.jpg"))
+    put(UV["ceiling"], stack(photo("ceiling-tile.jpg"), 2, 2))
+    put(UV["tile"], stack(photo("block-wall.jpg"), 1, 2))
     put(UV["vinyl"], vinyl())
     put(UV["spines"], spines())
     for key in POSTERS:
