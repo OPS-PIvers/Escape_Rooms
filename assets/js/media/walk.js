@@ -119,7 +119,7 @@ function build() {
     // the returns cart, the book bin, the game shelf.
     BT(DESK_X - 0.07, DESK_X + 0.73, -3.9, 3.07, "desk"),
     BT(DESK_X + 0.73, DESK_X + 1.25, -1.62, -1.08, "drawer"),
-    BT(0.45, 1.11, -1.97, -1.27, "copier"),
+    BT(0.25, 1.37, -1.97, -1.27, "copier"),
     BT(5.0, 5.96, -4.97, -4.31, "chromebooks"),
     BT(4.72, 5.68, 4.82, 5.32, "returns"),
     BT(3.52, 4.28, 4.77, 5.37, "book-bin"),

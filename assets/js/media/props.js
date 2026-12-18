@@ -512,13 +512,14 @@ export function props(scene, parts, pivots) {
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
   const panel = new T.Group();
-  panel.position.copy(at(0.2, -0.34, 0.86));
-  panel.rotation.x = 0.7;
+  // On top of the copier's white paper tower (circulation.py copier()).
+  panel.position.copy(at(0.404, -0.19, 1.0));
+  panel.rotation.x = 0.55;
   copier.add(panel);
   const copierMat = new T.MeshBasicMaterial({ map: copierMap(false), toneMapped: false });
-  const copierScreen = named(new T.Mesh(new T.PlaneGeometry(0.22, 0.13), copierMat), "copier");
+  const copierScreen = named(new T.Mesh(new T.PlaneGeometry(0.25, 0.15), copierMat), "copier");
   copierScreen.rotation.x = -Math.PI / 2;
-  copierScreen.position.y = 0.0112;
+  copierScreen.position.set(0, 0.0145, -0.005);
   panel.add(copierScreen);
 
   // --- The circulation computer's screen --------------------------------
