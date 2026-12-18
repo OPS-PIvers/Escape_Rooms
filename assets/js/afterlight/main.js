@@ -54,7 +54,6 @@ function game(w){
     keys.clear();dx=dz=0;pad=null;
     $("pad").firstElementChild.style.transform="";
     lookInput?.reset();
-    if(document.pointerLockElement)document.exitPointerLock();
   }
   const inspect=()=>controls.active()&&document.querySelector("dialog").classList.contains("side")&&innerWidth>810&&spot;
   function pose(){
@@ -170,8 +169,8 @@ function game(w){
       return;
     }
     if(k==="KeyM"&&!e.repeat){
-      if(document.pointerLockElement)document.exitPointerLock();
-      else canvas.requestPointerLock?.()?.catch(()=>toast("Mouse lock unavailable. Drag to look."));
+      // Mouse lock on or off. Closing a panel brings it back (kit/look.js).
+      lookInput.capture();
     }else if(k==="Home"){p.pitch=0;w.invalidate()}
     else if(/^(Key[WASD]|Arrow|Shift|Page)/.test(k)){keys.add(k);e.preventDefault()}
   });
@@ -195,7 +194,11 @@ function game(w){
     tap:(x,y)=>x===undefined?use():use(x,y),
     end:save,
     button:(e,down)=>{if(down&&e.button===2)act("zoom")},
+    refused:()=>toast("Mouse lock unavailable. Drag to look."),
   });
+  // If M had locked the mouse, lock it again once a panel closes, unless
+  // another panel opens straight away.
+  document.querySelector("dialog").addEventListener("close",()=>setTimeout(()=>lookInput.resume()));
   function stick(e){
     if(pad!==e.pointerId)return;
     const r=$("pad").getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;

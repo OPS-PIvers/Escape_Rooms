@@ -2,142 +2,548 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MN History Escape Rooms</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Escape Rooms</title>
     <link rel="icon" type="image/svg+xml" href="assets/mission.svg">
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #222; color: #eee; margin: 0; padding: 40px; text-align: center; }
-        h1 { margin-bottom: 40px; font-size: 3em; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-        .container { display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; max-width: 1200px; margin: 0 auto; }
-        
+        :root {
+            --bg: #16191c;
+            --panel: #24282d;
+            --panel-2: #2d3238;
+            --ink: #f2efe8;
+            --muted: #a7a9ab;
+            --gold: #cda85d;
+            --play: #3f9b5a;
+            --play-hover: #48ad66;
+            --build: #2f78c4;
+            --build-hover: #3a86d4;
+            --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+            --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+            --card-w: min(440px, 76vw);
+        }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+            background: radial-gradient(ellipse 120% 900px at 50% 0%, #262b31 0%, var(--bg) 70%) no-repeat var(--bg);
+            color: var(--ink);
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: max(28px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom));
+            text-align: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1 { margin: 8px 0 4px; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: 0.02em; text-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+        .subtitle { margin: 0 0 18px; color: var(--muted); font-size: 1rem; }
+
+        /* ---------- Buttons ---------- */
+        .btn-group { display: flex; gap: 10px; margin-top: 14px; }
+        .btn {
+            flex: 1; padding: 11px 10px; border: none; border-radius: 6px; cursor: pointer;
+            font: inherit; font-weight: 700; font-size: 0.92em; text-align: center; text-decoration: none;
+            transition: background-color 150ms ease, transform 120ms var(--ease-out);
+            touch-action: manipulation;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-play { background: var(--play); color: #fff; }
+        .btn-build { background: var(--build); color: #fff; }
+        .btn-disabled { background: #474c52; color: #9a9da0; cursor: not-allowed; }
+        .btn-disabled:active { transform: none; }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-play:hover { background: var(--play-hover); }
+            .btn-build:hover { background: var(--build-hover); }
+        }
+        .btn:focus-visible, .arrow:focus-visible, .dot:focus-visible, .link-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+        .link-btn {
+            background: transparent; color: var(--ink); border: 1px solid #4a5057; border-radius: 999px;
+            padding: 9px 20px; font: inherit; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+            transition: background-color 150ms ease, border-color 150ms ease, transform 120ms var(--ease-out);
+            touch-action: manipulation;
+        }
+        .link-btn:active { transform: scale(0.97); }
+        @media (hover: hover) and (pointer: fine) {
+            .link-btn:hover { background: #2a2f35; border-color: #6a7077; }
+        }
+
+        /* ---------- Card ---------- */
         .card {
-            background: #333;
-            border-radius: 15px;
-            width: 300px;
-            padding: 20px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-            transition: transform 0.2s, box-shadow 0.2s;
+            background: var(--panel);
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 14px 30px rgba(0,0,0,0.4);
             text-align: left;
             position: relative;
-            overflow: hidden;
             display: flex;
             flex-direction: column;
         }
-        .card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
-        
-        .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 15px; background: #444; }
-        
-        .card h2 { margin: 0 0 10px 0; color: #fff; }
-        .card p { color: #aaa; font-size: 0.9em; flex-grow: 1; }
-        
-        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
-        .btn { flex: 1; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; text-align: center; text-decoration: none; font-size: 0.9em; transition: background 0.2s; }
-        
-        .btn-play { background: #4CAF50; color: white; }
-        .btn-play:hover { background: #45a049; }
-        
-        .btn-build { background: #2196F3; color: white; }
-        .btn-build:hover { background: #1e88e5; }
-        
-        .btn-disabled { background: #555; color: #888; cursor: not-allowed; }
-        
-        .tag { position: absolute; top: 15px; right: 15px; background: #ff9800; color: #000; padding: 4px 8px; border-radius: 4px; font-size: 0.7em; font-weight: bold; }
-        .tag-new { background: #4CAF50; color: white; }
+        .card img, .card .placeholder {
+            display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover;
+            border-radius: 10px; margin-bottom: 14px; background: #3a3f45;
+            -webkit-user-drag: none; user-select: none;
+        }
+        .card .placeholder {
+            display: flex; align-items: center; justify-content: center;
+            color: #c9ccd0; font-weight: 700; letter-spacing: 0.08em; font-size: 0.9rem;
+        }
+        .card h2 { margin: 0 0 4px; font-size: 1.4rem; }
+        .card .kicker { margin: 0 0 8px; color: var(--gold); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+        .card p.blurb { color: var(--muted); font-size: 0.92em; line-height: 1.45; margin: 0; flex-grow: 1; }
+        .tag { position: absolute; top: 28px; right: 28px; background: #ff9800; color: #000; padding: 4px 8px; border-radius: 4px; font-size: 0.7em; font-weight: 800; letter-spacing: 0.04em; }
+        .tag-new { background: var(--play); color: #fff; }
+
+        /* ---------- Carousel ---------- */
+        .views { position: relative; }
+        .view { transition: opacity 220ms var(--ease-out); }
+        .view[hidden] { display: none; }
+        .view.fading { opacity: 0; }
+
+        .carousel { position: relative; max-width: 1200px; margin: 0 auto; outline: none; }
+        .stage {
+            position: relative;
+            height: 560px;
+            perspective: 1400px;
+            perspective-origin: 50% 40%;
+            touch-action: pan-y;
+            user-select: none;
+            overflow: hidden;
+            /* soft fade at the far edges, like the ends of a record crate */
+            -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+                    mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+        }
+        .stage .card {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            width: var(--card-w);
+            margin-left: calc(var(--card-w) / -2);
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+            will-change: transform, opacity;
+        }
+        .stage .card:not(.is-active) { cursor: pointer; }
+        .stage .card:not(.is-active) .btn { pointer-events: none; }
+        .stage .card:not(.is-active) .tag { opacity: 0; }
+
+        .arrow {
+            position: absolute; top: var(--arrow-top, 180px); translate: 0 -50%; z-index: 50;
+            width: 52px; height: 52px; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.14);
+            background: rgba(22,25,28,0.78);
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+            color: var(--ink); cursor: pointer; display: grid; place-items: center;
+            transition: background-color 150ms ease, transform 140ms var(--ease-out);
+            touch-action: manipulation;
+        }
+        .arrow svg { width: 22px; height: 22px; }
+        .arrow.prev { left: 8px; }
+        .arrow.next { right: 8px; }
+        .arrow:active { transform: scale(0.92); }
+        @media (hover: hover) and (pointer: fine) {
+            .arrow:hover { background: rgba(48,54,60,0.92); }
+        }
+
+        .dots { display: flex; justify-content: center; gap: 8px; margin: 2px 0 18px; }
+        .dot {
+            position: relative; width: 28px; height: 6px; padding: 0; border: 0; border-radius: 3px;
+            background: #3d4249; cursor: pointer; overflow: hidden;
+        }
+        .dot::before { content: ""; position: absolute; inset: -10px -3px; } /* bigger tap target */
+        .dot { transition: background-color 200ms ease; }
+        .dot.is-active { background: var(--gold); }
+
+        .row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+        /* ---------- Grid ---------- */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 26px; max-width: 1200px; margin: 6px auto 26px; }
+        .grid .card { animation: rise 320ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+        @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+        /* ---------- Classic rooms ---------- */
+        .classic { max-width: 1200px; margin: 34px auto 0; border-top: 1px solid #30353b; padding-top: 22px; }
+        .classic h3 { margin: 18px 0 4px; font-size: 1.3rem; }
+        .classic .note { color: var(--muted); margin: 0 0 18px; font-size: 0.92rem; }
+        .classic .grid { grid-template-columns: repeat(auto-fit, minmax(290px, 380px)); justify-content: center; }
+        .classic .grid .card { background: #202428; }
+
+        @media (max-width: 560px) {
+            body { padding-left: 12px; padding-right: 12px; }
+            .arrow { width: 42px; height: 42px; }
+            .arrow.prev { left: 2px; }
+            .arrow.next { right: 2px; }
+            .stage { -webkit-mask-image: none; mask-image: none; }
+            /* side cards show only the picture and title on a phone */
+            .stage .card .blurb, .stage .card .btn-group { opacity: calc(1 - var(--near) * 1.6); }
+            .card { padding: 14px; }
+            .tag { top: 22px; right: 22px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .stage .card { transition: opacity 200ms ease, filter 200ms ease; }
+            .grid .card { animation: fade 200ms ease both; animation-delay: 0ms; }
+            @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+        }
     </style>
 </head>
 <body>
 
-    <h1>Select Your Mission</h1>
+    <h1>Escape Rooms</h1>
+    <p class="subtitle">Choose a mission</p>
 
-    <div class="container">
+    <noscript>
+        <p><a href="archive.html">Night Shift</a> · <a href="lesson.html">The Last Lesson</a> · <a href="science_lab.html">Afterlight</a> · <a href="media.html">The Ghost Print Job</a> · <a href="second_copy.html">The Second Copy</a></p>
+    </noscript>
 
-        <!-- Card 1: Office -->
-        <div class="card">
-            <div class="tag tag-new">ACTIVE</div>
-            <img src="assets/archive/desk.webp" alt="A green desk lamp illuminates a sealed letter above the London docks.">
-            
-            <h2>The Archive</h2>
-            <p>London, 1936. Follow Ada’s trail through the shipping office and save the crew register before dawn.</p>
-            
-            <div class="btn-group">
-                <a href="archive.html" class="btn btn-play">Play Night Shift</a>
-                <a href="builder.html?room=archive.html" class="btn btn-build">Create Mission</a>
+    <div class="views">
+        <section id="carouselView" class="view" aria-label="Rooms">
+            <div class="carousel" id="carousel" tabindex="0" aria-roledescription="carousel">
+                <div class="stage" id="stage"></div>
+                <button class="arrow prev" id="prev" type="button" aria-label="Previous room">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+                </button>
+                <button class="arrow next" id="next" type="button" aria-label="Next room">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+                </button>
+                <div class="dots" id="dots" role="tablist" aria-label="Pick a room"></div>
+                <p class="sr-status" id="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
             </div>
-            <div class="btn-group">
-                <a href="office.html" class="btn btn-build">Classic office</a>
-                <a href="builder.html?room=office.html" class="btn btn-build">Classic mission</a>
-            </div>
-        </div>
+            <div class="row"><button class="link-btn" id="seeAll" type="button">See all rooms</button></div>
+        </section>
 
-        <!-- Card 2: Classroom -->
-        <div class="card">
-            <div class="tag tag-new">NEW</div>
-            <img src="assets/lesson/cover.webp" alt="Rows of wooden desks face a blackboard that reads “Goodbye, Room 4!” Snow banks against the windows.">
-
-            <h2>The Classroom</h2>
-            <p>Minnesota, 1957. Snowed in after the farewell supper, find a missing time capsule before the wreckers arrive. Four photographs may clear the boy blamed for a theft.</p>
-
-            <div class="btn-group">
-                <a href="lesson.html" class="btn btn-play">Play The Last Lesson</a>
-                <a href="builder.html?room=lesson.html" class="btn btn-build">Create Mission</a>
-            </div>
-            <div class="btn-group">
-                <a href="classic_classroom.html" class="btn btn-build">Classic classroom</a>
-                <a href="builder.html?room=classic_classroom.html" class="btn btn-build">Classic mission</a>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="tag tag-new">ACTIVE</div>
-            <img src="assets/afterlight/bench.webp" alt="A microscope and glassware in a coastal laboratory overlooking a storm.">
-            <h2>The Laboratory</h2>
-            <p>Carra Sound, 1978. Test a broken lens, answer a distress call and bring three people home.</p>
-            <div class="btn-group">
-                <a href="science_lab.html" class="btn btn-play">Play Afterlight</a>
-                <a href="builder.html?room=science_lab.html" class="btn btn-build">Create Mission</a>
-            </div>
-            <div class="btn-group">
-                <a href="classic_lab.html" class="btn btn-build">Classic lab</a>
-                <a href="builder.html?room=classic_lab.html" class="btn btn-build">Classic mission</a>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="tag tag-new">NEW</div>
-            <img src="assets/media/cover.webp" alt="A high school media center at midday: a copier beside the circulation desk, study rooms with glass walls, and rolling shelves of books.">
-            <h2>The Media Center</h2>
-            <p>4th period, research day. The copier is printing pages nobody sent. Find out who before the bell at 11:50.</p>
-            <div class="btn-group">
-                <a href="media.html" class="btn btn-play">Play The Ghost Print Job</a>
-                <a href="builder.html?room=media.html" class="btn btn-build">Create Mission</a>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="tag">IN PROGRESS</div>
-            <img src="assets/second_copy/cover.webp" alt="A long museum hall with a coffered ceiling, landscape paintings on cream walls and a pale stone floor leading to a domed rotunda.">
-            <h2>The History Museum</h2>
-            <p>Field trip, 2:00. The historic wing has closed with your class inside, and the case for one of Minnesota’s two original constitutions is empty. The bus leaves at 2:45.</p>
-            <div class="btn-group">
-                <a href="second_copy.html" class="btn btn-play">Play The Second Copy</a>
-                <span class="btn btn-disabled">Missions soon</span>
-            </div>
-        </div>
-
-        <!-- Card: Template Room -->
-        <div class="card">
-            <div class="tag">DEV</div>
-            <div style="width: 100%; height: 150px; background: linear-gradient(45deg, #cccccc, #eeeeee); border-radius: 8px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; color: #555; font-weight: bold;">BLANK TEMPLATE</div>
-
-            <h2>Blank Room</h2>
-            <p>A blank canvas for testing room generation and new mechanics.</p>
-
-            <div class="btn-group">
-                <a href="blank_room_template.html" class="btn btn-play">Play Now</a>
-                <a href="builder.html?room=blank_room_template.html" class="btn btn-build">Create Mission</a>
-            </div>
-        </div>
-
+        <section id="gridView" class="view" hidden aria-label="All rooms">
+            <div class="grid" id="grid"></div>
+            <div class="row"><button class="link-btn" id="backToCarousel" type="button">Back to the carousel</button></div>
+        </section>
     </div>
+
+    <section class="classic">
+        <div class="row"><button class="link-btn" id="classicToggle" type="button" aria-expanded="false" aria-controls="classicRooms">Show classic rooms</button></div>
+        <div id="classicRooms" hidden>
+            <h3>Classic rooms</h3>
+            <p class="note">The first versions: find four clues, get four digits, unlock the door.</p>
+            <div class="grid" id="classicGrid"></div>
+        </div>
+    </section>
+
+    <script>
+    (() => {
+        const ROOMS = [
+            {
+                title: "The Archive", kicker: "Night Shift", tag: "ACTIVE",
+                img: "assets/archive/desk.webp",
+                alt: "A green desk lamp illuminates a sealed letter above the London docks.",
+                blurb: "London, 1936. Follow Ada’s trail through the shipping office and save the crew register before dawn.",
+                play: ["archive.html", "Play Night Shift"], build: "builder.html?room=archive.html",
+            },
+            {
+                title: "The Classroom", kicker: "The Last Lesson", tag: "NEW",
+                img: "assets/lesson/cover.webp",
+                alt: "Rows of wooden desks face a blackboard that reads “Goodbye, Room 4!” Snow banks against the windows.",
+                blurb: "Minnesota, 1957. Snowed in after the farewell supper, find a missing time capsule before the wreckers arrive. Four photographs may clear the boy blamed for a theft.",
+                play: ["lesson.html", "Play The Last Lesson"], build: "builder.html?room=lesson.html",
+            },
+            {
+                title: "The Laboratory", kicker: "Afterlight", tag: "ACTIVE",
+                img: "assets/afterlight/bench.webp",
+                alt: "A microscope and glassware in a coastal laboratory overlooking a storm.",
+                blurb: "Carra Sound, 1978. Test a broken lens, answer a distress call and bring three people home.",
+                play: ["science_lab.html", "Play Afterlight"], build: "builder.html?room=science_lab.html",
+            },
+            {
+                title: "The Media Center", kicker: "The Ghost Print Job", tag: "NEW",
+                img: "assets/media/cover.webp",
+                alt: "A high school media center at midday: a copier beside the circulation desk, study rooms with glass walls, and rolling shelves of books.",
+                blurb: "4th period, research day. The copier is printing pages nobody sent. Find out who before the bell at 11:50.",
+                play: ["media.html", "Play The Ghost Print Job"], build: "builder.html?room=media.html",
+            },
+            {
+                title: "The History Museum", kicker: "The Second Copy", tag: "IN PROGRESS",
+                img: "assets/second_copy/cover.webp",
+                alt: "A long museum hall with a coffered ceiling, landscape paintings on cream walls and a pale stone floor leading to a domed rotunda.",
+                blurb: "Field trip, 2:00. The historic wing has closed with your class inside, and the case for one of Minnesota’s two original constitutions is empty. The bus leaves at 2:45.",
+                play: ["second_copy.html", "Play The Second Copy"], build: null, buildLabel: "Missions soon",
+            },
+        ];
+
+        // Version 1 rooms that still work. The classic classroom is left out:
+        // its scene was emptied in Nov 2025 and only the bare shell is left.
+        const CLASSIC = [
+            {
+                title: "The Executive Office", kicker: "Classic office",
+                blurb: "The original office escape: search the desk, shelves and hidden room for four digits.",
+                play: ["office.html", "Play classic office"], build: "builder.html?room=office.html", buildLabel: "Classic mission",
+            },
+            {
+                title: "The Science Lab", kicker: "Classic lab",
+                blurb: "The original science lab escape with its four-digit lock.",
+                play: ["classic_lab.html", "Play classic lab"], build: "builder.html?room=classic_lab.html", buildLabel: "Classic mission",
+            },
+        ];
+
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+        function cardHTML(r) {
+            const tagClass = r.tag === "IN PROGRESS" ? "tag" : "tag tag-new";
+            const art = r.img
+                ? `<img src="${esc(r.img)}" alt="${esc(r.alt)}" draggable="false" loading="lazy">`
+                : `<div class="placeholder">${esc(r.kicker.toUpperCase())}</div>`;
+            const build = r.build
+                ? `<a href="${esc(r.build)}" class="btn btn-build">${esc(r.buildLabel || "Create Mission")}</a>`
+                : `<span class="btn btn-disabled">${esc(r.buildLabel)}</span>`;
+            return `${r.tag ? `<div class="${tagClass}">${esc(r.tag)}</div>` : ""}${art}
+                <h2>${esc(r.title)}</h2>
+                <p class="kicker">${esc(r.kicker)}</p>
+                <p class="blurb">${esc(r.blurb)}</p>
+                <div class="btn-group">
+                    <a href="${esc(r.play[0])}" class="btn btn-play">${esc(r.play[1])}</a>
+                    ${build}
+                </div>`;
+        }
+
+        function fillGrid(el, rooms) {
+            el.innerHTML = rooms.map((r, i) => `<article class="card" style="--i:${i}">${cardHTML(r)}</article>`).join("");
+        }
+
+        // ---------- Carousel ----------
+        // The ring drifts slowly and constantly. Arrows, dots, swipes and clicks
+        // glide it to a room, then the drift carries on from there.
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+        const carousel = document.getElementById("carousel");
+        const stage = document.getElementById("stage");
+        const dotsEl = document.getElementById("dots");
+        const status = document.getElementById("status");
+        const n = ROOMS.length;
+        const CRUISE = 1 / 9000;     // one room every 9 s
+        const GLIDE_MS = 650;
+
+        const cards = ROOMS.map((r, i) => {
+            const el = document.createElement("article");
+            el.className = "card";
+            el.innerHTML = cardHTML(r);
+            el.setAttribute("aria-roledescription", "slide");
+            el.setAttribute("aria-label", `${i + 1} of ${n}: ${r.title}`);
+            el.querySelector("img").loading = "eager";
+            stage.append(el);
+            return el;
+        });
+        const dots = ROOMS.map((r, i) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "dot";
+            b.setAttribute("role", "tab");
+            b.setAttribute("aria-label", r.title);
+            b.addEventListener("click", () => glideTo(i));
+            dotsEl.append(b);
+            return b;
+        });
+
+        // cubic-bezier(0.77, 0, 0.175, 1), the page's --ease-in-out, solved in JS
+        function bezier(x1, y1, x2, y2) {
+            const c = (a, b, t) => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
+            return (x) => {
+                let lo = 0, hi = 1, t = x;
+                for (let k = 0; k < 24; k++) { t = (lo + hi) / 2; if (c(x1, x2, t) < x) lo = t; else hi = t; }
+                return c(y1, y2, t);
+            };
+        }
+        const easeInOut = bezier(0.77, 0, 0.175, 1);
+
+        let pos = 0;              // ring position, in rooms; fractional while moving
+        let speed = 0;            // current drift, rooms per ms
+        let glide = null;         // { from, to, start }
+        let dragging = false;
+        let front = -1;
+        const hold = new Set();   // reasons the drift eases to a stop
+
+        // Shortest signed distance around the ring, so the carousel loops.
+        function ring(i, centre) {
+            let d = i - centre;
+            d = ((d % n) + n) % n;
+            if (d > n / 2) d -= n;
+            return d;
+        }
+        const wrapIndex = (i) => ((Math.round(i) % n) + n) % n;
+
+        function place() {
+            cards.forEach((el, i) => {
+                const d = ring(i, pos);
+                const a = Math.abs(d);
+                const s = Math.sign(d);
+                const near = Math.min(a, 1);
+                const far = Math.max(a - 1, 0);
+                if (reduce.matches) {
+                    el.style.transform = "none";
+                    el.style.opacity = a < 0.5 ? "1" : "0";
+                } else {
+                    const x = s * (near * 62 + far * 34);
+                    const z = -(near * 160 + far * 90);
+                    const rot = -s * near * 42;
+                    el.style.transform = `translateX(${x.toFixed(2)}%) translateZ(${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg) scale(${(1 - near * 0.08).toFixed(4)})`;
+                    // fade out at the back of the ring, before a card wraps to the other side
+                    const op = a <= 2 ? 1 - far * 0.35 : 0.65 * Math.max(0, 1 - (a - 2) / 0.4);
+                    el.style.opacity = op.toFixed(3);
+                }
+                el.style.filter = `brightness(${(1 - near * 0.38).toFixed(3)})`;
+                el.style.setProperty("--near", near.toFixed(3));
+                el.style.zIndex = String(100 - Math.round(a * 10));
+            });
+            const f = wrapIndex(pos);
+            if (f !== front) {
+                front = f;
+                cards.forEach((el, i) => {
+                    const on = i === f;
+                    el.classList.toggle("is-active", on);
+                    el.setAttribute("aria-hidden", on ? "false" : "true");
+                    el.querySelectorAll("a").forEach((link) => { link.tabIndex = on ? 0 : -1; });
+                });
+                dots.forEach((d, k) => {
+                    d.classList.toggle("is-active", k === f);
+                    d.setAttribute("aria-selected", k === f ? "true" : "false");
+                });
+                status.textContent = `${ROOMS[f].title}, ${f + 1} of ${n}`;
+            }
+        }
+
+        const base = () => (glide ? glide.to : Math.round(pos));   // repeated clicks stack up
+        function glideTo(i) {
+            // go the short way round to room i
+            const target = pos + ring(i, pos);
+            glideBy(target - pos);
+        }
+        function glideBy(rooms) {
+            const to = Math.round(pos + rooms);
+            if (reduce.matches) { glide = null; pos = to; place(); return; }
+            glide = { from: pos, to, start: performance.now() };
+        }
+
+        let last = performance.now();
+        function frame(now) {
+            const dt = Math.min(64, now - last);
+            last = now;
+            if (glide) {
+                const t = Math.min(1, (now - glide.start) / GLIDE_MS);
+                pos = glide.from + (glide.to - glide.from) * easeInOut(t);
+                if (t >= 1) glide = null;
+                speed = 0;   // the drift picks up again gently after a glide
+            } else if (!dragging) {
+                const target = reduce.matches || hold.size ? 0 : CRUISE;
+                speed += (target - speed) * Math.min(1, dt / 400);   // ease in and out of the drift
+                pos += speed * dt;
+            }
+            place();
+            requestAnimationFrame(frame);
+        }
+
+        carousel.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hold.add("hover"); });
+        carousel.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hold.delete("hover"); });
+        carousel.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) hold.add("focus"); });
+        carousel.addEventListener("focusout", () => hold.delete("focus"));
+        reduce.addEventListener("change", () => { pos = Math.round(pos); place(); });
+
+        document.getElementById("prev").addEventListener("click", () => glideBy(base() - 1 - pos));
+        document.getElementById("next").addEventListener("click", () => glideBy(base() + 1 - pos));
+        carousel.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft") { e.preventDefault(); glideBy(base() - 1 - pos); }
+            if (e.key === "ArrowRight") { e.preventDefault(); glideBy(base() + 1 - pos); }
+        });
+
+        // Clicking a side card brings it to the front.
+        cards.forEach((el, i) => el.addEventListener("click", (e) => {
+            if (suppressClick) { e.preventDefault(); e.stopPropagation(); return; }
+            if (i !== front) { e.preventDefault(); glideTo(i); }
+        }, true));
+
+        // ---------- Swipe / drag ----------
+        let startX = 0, startY = 0, startPos = 0, lastX = 0, lastT = 0, vel = 0, tracking = false, decided = false, suppressClick = false, pid = null;
+        const cardPx = () => cards[0].offsetWidth * 0.62;
+
+        stage.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0) return;
+            tracking = true; decided = false; suppressClick = false; pid = e.pointerId;
+            startX = lastX = e.clientX; startY = e.clientY; lastT = e.timeStamp; vel = 0;
+            if (e.pointerType !== "mouse") hold.add("touch");
+        });
+        stage.addEventListener("pointermove", (e) => {
+            if (!tracking || e.pointerId !== pid) return;
+            const dx = e.clientX - startX, dy = e.clientY - startY;
+            if (!decided) {
+                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                if (Math.abs(dy) > Math.abs(dx)) { tracking = false; hold.delete("touch"); return; }   // vertical: let the page scroll
+                decided = true; suppressClick = true; dragging = true;
+                glide = null; speed = 0; startPos = pos;
+                stage.setPointerCapture(pid);
+            }
+            const dt = Math.max(1, e.timeStamp - lastT);
+            vel = (e.clientX - lastX) / dt;   // px per ms
+            lastX = e.clientX; lastT = e.timeStamp;
+            pos = startPos - Math.max(-1.4 * cardPx(), Math.min(1.4 * cardPx(), dx)) / cardPx();
+        });
+        function endDrag(e) {
+            if (!tracking || (e && e.pointerId !== pid)) return;
+            tracking = false;
+            hold.delete("touch");
+            if (!decided) return;
+            dragging = false;
+            let to = Math.round(pos);
+            if (to === Math.round(startPos) && Math.abs(vel) > 0.35) to += vel < 0 ? 1 : -1;  // a quick flick counts
+            glideBy(to - pos);
+            setTimeout(() => { suppressClick = false; }, 0);
+        }
+        stage.addEventListener("pointerup", endDrag);
+        stage.addEventListener("pointercancel", endDrag);
+
+        // ---------- See all / back ----------
+        const carouselView = document.getElementById("carouselView");
+        const gridView = document.getElementById("gridView");
+        fillGrid(document.getElementById("grid"), ROOMS);
+
+        function swap(from, to, focusEl) {
+            from.classList.add("fading");
+            setTimeout(() => {
+                from.hidden = true; from.classList.remove("fading");
+                to.hidden = false; to.classList.add("fading");
+                requestAnimationFrame(() => requestAnimationFrame(() => to.classList.remove("fading")));
+                focusEl.focus({ preventScroll: true });
+            }, reduce.matches ? 0 : 200);
+        }
+        document.getElementById("seeAll").addEventListener("click", () => { hold.add("grid"); swap(carouselView, gridView, document.getElementById("backToCarousel")); });
+        document.getElementById("backToCarousel").addEventListener("click", () => { swap(gridView, carouselView, document.getElementById("seeAll")); hold.delete("grid"); });
+
+        // ---------- Classic rooms ----------
+        const classicToggle = document.getElementById("classicToggle");
+        const classicRooms = document.getElementById("classicRooms");
+        fillGrid(document.getElementById("classicGrid"), CLASSIC);
+        classicToggle.addEventListener("click", () => {
+            const open = classicRooms.hidden;
+            classicRooms.hidden = !open;
+            classicToggle.setAttribute("aria-expanded", String(open));
+            classicToggle.textContent = open ? "Hide classic rooms" : "Show classic rooms";
+            if (open) classicRooms.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "start" });
+        });
+
+        // Every card in the ring is the height of the tallest, and the stage fits them.
+        function size() {
+            cards.forEach((c) => { c.style.minHeight = ""; });
+            const h = Math.max(...cards.map((c) => c.offsetHeight));
+            cards.forEach((c) => { c.style.minHeight = h + "px"; });
+            stage.style.height = h + 34 + "px";
+            const img = cards[0].querySelector("img");
+            const mid = 14 + img.offsetTop + img.offsetHeight / 2;
+            carousel.style.setProperty("--arrow-top", mid + "px");
+        }
+        let resizeQueued = false;
+        addEventListener("resize", () => {
+            if (resizeQueued) return;
+            resizeQueued = true;
+            requestAnimationFrame(() => { resizeQueued = false; size(); });
+        });
+        size();
+
+        // start the drift
+        place();
+        requestAnimationFrame(frame);
+    })();
+    </script>
 </body>
 </html>

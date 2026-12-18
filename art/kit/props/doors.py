@@ -120,6 +120,49 @@ def frame(x0, x1, head, depth=0.1, m=None, w=0.05, y=-0.01):
     box((x0 + x1) / 2, y + depth / 2, head + w / 2, x1 - x0 + 2 * w, depth, w, m, 0.002)
 
 
+def casing(x0, x1, head, m=None, accent=None, w=0.075, stop=0.045, plinth=0.2, cap=0.0):
+    """A moulded architrave round the opening x0..x1 up to head, on the
+    wall face at y = 0 with the room toward -Y (the same frame as frame()).
+    Each leg has, from the opening outward: a rounded stop `stop` deep
+    (deep enough to close the slot behind a leaf or case that stands
+    proud of the wall), a flat face, a quirk in `accent` and a raised
+    back-band. The legs stand on plinth blocks `plinth` tall that a
+    skirting or wainscot base can butt into. Overall width w. With `cap`
+    (a height) the head carries a frieze and a projecting cap moulding,
+    so a picture rail at that height can die into it; the cap overhangs
+    the legs by 12 mm. Returns the height of the top."""
+    m = m or F.frame_grey
+    accent = accent or m
+    bead, band = 0.2 * w, 0.27 * w
+    face = w - bead - band
+    # (offset from the opening edge, width, depth, material, bevel)
+    profile = [
+        (0.0, bead, stop, m, 0.006),
+        (bead, face, 0.6 * stop, m, 0.002),
+        (bead + face - 0.003, 0.004, 0.6 * stop + 0.004, accent, 0.001),
+        (bead + face, band, 0.95 * stop, m, 0.005),
+    ]
+    top = head + w
+    for o, b, d, mm, bev in profile:
+        for side, edge in ((-1, x0), (1, x1)):
+            x = edge + side * (o + b / 2)
+            z0 = plinth if plinth else 0
+            box(x, -d / 2, (z0 + head + o + b) / 2, b, d, head + o + b - z0, mm, bev)
+        box((x0 + x1) / 2, -d / 2, head + o + b / 2, x1 - x0 + 2 * o, d, b, mm, bev)
+    if plinth:
+        for side, edge in ((-1, x0), (1, x1)):
+            box(edge + side * (w + 0.008) / 2, -(stop + 0.006) / 2, plinth / 2, w + 0.008, stop + 0.006, plinth, m, 0.004)
+            box(edge + side * (w + 0.008) / 2, -(stop + 0.01) / 2, plinth - 0.006, w + 0.012, stop + 0.01, 0.012, m, 0.003)
+    if cap:
+        span = x1 - x0 + 2 * w
+        frieze = 0.62 * cap
+        box((x0 + x1) / 2, -0.95 * stop / 2, top + frieze / 2, span, 0.95 * stop, frieze, m, 0.003)
+        box((x0 + x1) / 2, -(0.95 * stop + 0.004) / 2, top + frieze - 0.004, span + 0.006, 0.95 * stop + 0.004, 0.006, accent, 0.001)
+        box((x0 + x1) / 2, -(stop + 0.012) / 2, top + frieze + (cap - frieze) / 2, span + 0.024, stop + 0.012, cap - frieze, m, 0.006)
+        top += cap
+    return top
+
+
 def hang(x0, x1, head, leaf, *, hinge="left", y=0.03, swing=None, into=None, open_=0.0, m=None, glass=False, closer=True, h=None, builder=None):
     """Hang a leaf in item `leaf` in the opening x0..x1 under `head`, its
     centre plane at y. open_ builds it standing open at that angle (a

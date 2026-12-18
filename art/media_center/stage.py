@@ -67,11 +67,11 @@ class Media(Rules):
     fill = (0.93, 0.95, 1.0, 1.5)
     # Contact shadows under the furniture and darker corners: openness rays
     # reach under seats and tables and shade the panels' light as well.
-    occlusion = (0.9, 0.85, 0.6)
+    occlusion = (2.0, 0.9, 1.0)
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes")
 
     def probes(self, name, points):
         # Light each office drawer where it slides out to, not shut in
@@ -86,7 +86,7 @@ class Media(Rules):
 
     def charted(self, name, mat):
         # Books are small and many: vertex light only, like Night Shift's.
-        return not mat.name.startswith(("Book jacket", "Page edges", "Spine print"))
+        return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky"))
 
     def density(self, name):
         # The room is big now (the teacher's plan at full scale): the shell
@@ -98,6 +98,10 @@ class Media(Rules):
             return 44
         if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
             return 46
+        # The office desk is seen up close with small things on it: finer
+        # texels keep their contact shadows clean instead of jagged.
+        if name == "office-desk":
+            return 160
         return 58
 
 

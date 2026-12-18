@@ -26,9 +26,19 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
   #else
   // Painted steel and laminate blur the room to soft tone, not a smudged
-  // mirror; only chrome and screens keep a clear image.
-  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),1.2+6.*rough).rgb;
+  // mirror. Chrome and screens stay the clearest, but the probe is small
+  // (192 px) and a sharp sample shows its texels as blocks, so even they
+  // see it a few mips down: the soft sheen of an anti-glare panel.
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),2.8+4.4*rough).rgb;
   #endif
+  // The probe sees the main floor. Inside the staff office (art/media_center
+  // office.py; walk.js OFFICE in Three) its shelves and booths would show
+  // in the screens, so there the room is the office's own: pale grey walls
+  // under a white ceiling over the navy carpet, a smooth gradient.
+  vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
+  vec3 office=mix(vec3(.16,.17,.22),vec3(.62,.63,.65),smoothstep(-.45,.05,r.y));
+  office=mix(office,vec3(.9,.91,.93),smoothstep(.35,.9,r.y));
+  room=mix(room,office,inside.x*inside.y);
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   // The panels sit on a 2.44 m grid (art/media_center/shell.py).
   vec2 cell=floor((at.xz-vec2(.305,1.525))/2.44+.5)*2.44+vec2(.305,1.525);
@@ -300,6 +310,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     end: save,
     button: (e, down) => e.button === 2 && zoomTo(down),
     cancel: () => zoomTo(false),
+    refused: () => toast("Drag the view to look around."),
   });
   canvas.addEventListener(
     "wheel",
@@ -310,15 +321,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     },
     { passive: false },
   );
-  document.addEventListener("pointerlockerror", () => toast("Drag the view to look around."));
-  async function capture() {
-    if (lookInput.locked()) return document.exitPointerLock();
-    try {
-      await canvas.requestPointerLock();
-    } catch {
-      toast("Drag the view to look around.");
-    }
-  }
+  // M: mouse lock on or off. Closing a card brings it back (kit/look.js).
+  const capture = () => lookInput.capture();
   const pad = $("#pad");
   let padId;
   function steer(e) {
@@ -419,6 +423,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   dialog.addEventListener("close", () => {
     dirty = true;
     canvas.focus({ preventScroll: true });
+    // If M had locked the mouse, lock it again once the card is gone, unless
+    // another card opens straight away.
+    setTimeout(() => lookInput.resume());
   });
   const key = (...codes) => Number(codes.some((code) => keys.has(code)));
   const basics = $("#basics");
