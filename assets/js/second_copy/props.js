@@ -9,7 +9,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, seeded } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { BAYS, TAGS, PLATES, CHANNELS } from "./case.js";
+import { BAYS, TAGS, PLATES, CHANNELS, TRAY as TRAY_TAGS } from "./case.js";
 
 const at = (x, y, z) => new T.Vector3(x, z, -y);
 
@@ -235,6 +235,42 @@ const TRAY = [-0.3, ROT[1] + 0.7, 0.466 + 0.014];
 const RELIEF = [-8.6, 20.0];
 const RELIEF_TABLE = { w: 1.86, d: 1.96, h: 0.86, drawerX: -0.3 };
 const DIORAMA = { x0: -10.9, x1: -7.3, sill: 1.02, head: 2.47, wall: 23.8 };
+// Gallery II (shared.py COUNTER, FORT_CASE; furnish.py STRONGBOX).
+const COUNTER = [-10.2, 14.25, 0.96];
+const FORT = [-8.0, 12.1];
+const STRONGBOX = [-8.15, 14.25];
+
+// The curator's card on the trading post's counter.
+const LEDGER_CARD = ["The Trader\u2019s Ledger \u2014", "test before we reopen!", "Settle each open entry at the", "board\u2019s prices: beaver brought in,", "less the goods taken home.", "Balances, in order, open the box. \u2014 R.H."];
+function ledgerCard(ctx, w, h) {
+  const random = seeded(5);
+  ctx.fillStyle = "#efe9da";
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(170, 80, 80, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, 30);
+  ctx.lineTo(w, 30);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(120, 150, 190, 0.3)";
+  for (let y = 54; y < h; y += 24) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 58, 165, 0.95)";
+  ctx.lineWidth = 0.5;
+  LEDGER_CARD.forEach((line, i) => {
+    ctx.save();
+    ctx.translate(12 + random() * 4, 24 + i * 24 + (random() - 0.5) * 2);
+    ctx.rotate(-0.01 + (random() - 0.5) * 0.012);
+    ctx.font = `${i ? 16 : 19}px "${NOTE_HAND}", cursive`;
+    ctx.strokeText(line, 0, 0);
+    ctx.fillText(line, 0, 0);
+    ctx.restore();
+  });
+}
 
 // The curator's card on the relief table's rim, in her blue pen.
 const RELIEF_CARD = ["Three Waters \u2014", "test before we reopen!", "One drop to each sea,", "from the Hill of Three Waters.", "Set each dial to the sea", "that river reaches. \u2014 R.H."];
@@ -500,6 +536,8 @@ export function props(scene, parts, uniforms) {
       noteInk.map = canvasMap(381, 228, caseNote, 4);
       cardInk.map = canvasMap(300, 165, reliefCard, 4);
       cardInk.needsUpdate = true;
+      ledgerInk.map = canvasMap(300, 165, ledgerCard, 4);
+      ledgerInk.needsUpdate = true;
       // The live lights over the case are tuned for the page under the
       // glass; the note sits on top of it and would otherwise glow.
       noteInk.color.set(0xc4c4c0);
@@ -507,6 +545,15 @@ export function props(scene, parts, uniforms) {
     })
     .catch(() => {});
   vitrineGlass(root, MODEL[0], MODEL[1], 0, 1.6, 0.8, 0.9, 0.38, galleryGlass, "convention-model");
+  // Gallery II: the fort model's case and the curator's card on the counter.
+  vitrineGlass(root, FORT[0], FORT[1], 0, 1.6, 0.8, 0.9, 0.38, glassMaterial(uniforms, 0.35, [0.62, 0.74, 0.9]), "fort-model");
+  const ledgerInk = new T.MeshStandardMaterial({ color: 0xd8d4ca, roughness: 0.9 });
+  const ledgerFrame = frame(root, COUNTER[0] - 0.32, COUNTER[1] - 0.29, COUNTER[2] + 0.0008, 0.12);
+  const ledgerCardMesh = named(new T.Mesh(new T.PlaneGeometry(0.1, 0.055), ledgerInk), "ledger-card");
+  ledgerCardMesh.rotation.x = -Math.PI / 2;
+  ledgerFrame.add(ledgerCardMesh);
+  // The g2 tag lies on the felt floor of the strongbox.
+  const boxFrame = frame(root, STRONGBOX[0], STRONGBOX[1], 0.034, 0.1);
   // Gallery I: the diorama's glass, the curator's card and the light trace.
   const pineGlass = glassMaterial(uniforms, 0.3, [0.7, 0.85, 0.7]);
   const dioramaPane = pane(root, DIORAMA.x1 - DIORAMA.x0, DIORAMA.head - DIORAMA.sill, pineGlass, "diorama");
@@ -647,8 +694,17 @@ export function props(scene, parts, uniforms) {
           m.scale.setScalar(1);
           m.visible = true;
         }
+      } else if (id === "g2") {
+        if (s.boxOpen) {
+          boxFrame.add(m);
+          m.position.set(0, 0, 0);
+          // Upright to someone in front of the box (south).
+          m.rotation.set(-Math.PI / 2, 0, 0);
+          m.scale.setScalar(1);
+          m.visible = true;
+        }
       } else if (!s.seen.includes("tray")) {
-        const k = ["g2", "g4", "g5", "g6"].indexOf(id);
+        const k = TRAY_TAGS.indexOf(id);
         trayFrame.add(m);
         m.position.set(-0.17 + k * 0.11, 0.002 + k * 0.0004, (k % 2) * 0.05 - 0.02);
         m.rotation.set(-Math.PI / 2, 0, (k - 1.5) * 0.12);

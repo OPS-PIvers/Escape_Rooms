@@ -9,7 +9,7 @@ import studio
 from props import doors, museum
 from props import finishes as F
 from shared import (
-    APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G1, G1_DIORAMA, G1_TOOLS_CASE, G3,
+    APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G1, G1_DIORAMA, G1_TOOLS_CASE, G2, G3,
     GALLERY_H, HALL_H, HALL_L, HALL_W, OCULUS, ROT, ROT_NORTH, ROT_R, ROT_SOUTH, ROT_WALL, SIDES, STORE_DOOR,
     STORE_H, STORE_W, STORE_Y0, STORE_Y1, STRING, TITLES, WALL_T, face,
 )
@@ -661,6 +661,11 @@ def gallery3():
     gallery(G3, DOORWAYS["G3"][1], F.oxblood_plaster)
 
 
+def gallery2():
+    # The trading post's shelves stand against the north wall's plaster.
+    gallery(G2, DOORWAYS["G2"][1], F.lake_plaster, None, {"north": [(0.6, 4.55)]})
+
+
 def gallery1():
     # The glacier diorama is let into the north wall (furnish.py).
     x0, x1 = G1_DIORAMA[0] - G1["x0"], G1_DIORAMA[1] - G1["x0"]
@@ -742,5 +747,6 @@ def build():
     hall_ceiling()
     rotunda()
     gallery3()
+    gallery2()
     gallery1()
     storage()

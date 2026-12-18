@@ -138,7 +138,7 @@ All six galleries follow the same pattern. The puzzle opens a lock, a question c
   - A panel on Dred and Harriet Scott.
 - **Puzzle: The Trader's Ledger.**
   - A post's price list is chalked on a board, priced in **beaver pelts** (for example, a kettle for 6 pelts or a blanket for 4).
-  - An open ledger records three unfinished trades, each written as a short entry from a trader's day: who brought what, and what they took home.
+  - An open ledger records four trades, each written as a short entry from a trader's day: who brought what, and what they took home. The first is settled, as a worked example; three have no balance yet.
   - The player settles each entry: the furs brought in minus the goods taken home. The three balances are the three digits on the strongbox under the counter.
   - Reading the entries also teaches that trade happened between relatives and partners, not as one-sided buying.
 - **Tag:** *"Soldiers lay the cornerstone of a fort at Bdote."* Timeline bay: *1820.*
@@ -371,7 +371,8 @@ Every phase goes through `.claude/skills/verify-room/SKILL.md` until all gates p
 - **Walls:** each wall's room face is one watertight skin with reveals through its thickness; the masonry behind it (`Masonry core`) is used only by the layout check and the walk map and is left out of the export, so its joints can't flicker through a coarse depth buffer.
 - **Checks:** `node verify_second_copy_logic.mjs` (cases, bank, hints, walking reach) and `node verify_second_copy.cjs` (a full playthrough and every ending, with `node server.js` running). Renders: `node tools/room_shots.cjs second_copy`.
 - **Gallery I** (added after the slice): the Three Waters relief table (three river-gate dials on the apron, a vial to pour at the Hill of Three Waters, traces that run to the seas, and the drawer with tag No. 8 once every drop reaches the right sea, behind the gallery's question card), the glacier diorama, a birchbark canoe, the canoe maker's tools, panels on Bdote, Mni Sóta Makoce, the migration story and the seasonal round, a Dakota and Ojibwe words panel and three biome frames. Its built-in lesson questions join Gallery III's. The rotunda tray now holds four tags.
-- **Not yet:** galleries II, IV, V and VI (closed by installation hoarding), read-aloud, completion codes, the builder entry and the offline pack (phase 4). Every picture is a flat placeholder until its image arrives (`IMAGES.md`).
+- **Gallery II** (added after Gallery I): the trading post (plank counter, shelves of cloth, blankets, kettles and tobacco, hooped pelts, the trader's open ledger in a period hand, a chalked price board, the curator's test card) and the strongbox at the counter's end, whose three number wheels (code 376) open behind the gallery's question card on its tag; a north canoe on trestles with bales and paddles; a model of Fort Snelling at Bdote under glass; panels on kinship and trade, the voyageurs, Grand Portage, the fort and Dred and Harriet Scott. Its built-in lesson questions join the others (24 in all). The rotunda tray now holds three tags (IV, V and VI). Pictures that don't fit the full atlas go on a second sheet (`atlas.SHEET2`, `assets/second_copy/pictures2.webp`, shader kind 6.3).
+- **Not yet:** galleries IV, V and VI (closed by installation hoarding), read-aloud, completion codes, the builder entry and the offline pack (phase 4). Every picture is a flat placeholder until its image arrives (`IMAGES.md`).
 
 ## 14. Open items for reviewers
 

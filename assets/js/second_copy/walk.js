@@ -19,8 +19,9 @@ export const ease = (v) => v * v * (3 - 2 * v);
 export const PLAN = {
   storeDoor: { x0: -0.5, x1: 0.5, y0: 37.36, y1: 37.7 },
   stairDoor: { x0: 2.9, x1: 3.32, y0: 43.68, y1: 44.68 },
-  // Where each floor is, for footsteps: Gallery III's oak, the storage concrete.
-  gallery: { x0: -12.6, x1: -4.4, y0: 0.2, y1: 7.8 },
+  // Where each floor is, for footsteps: the galleries' oak boards (III, II
+  // and I, south to north), the storage concrete.
+  galleries: { x0: -12.6, x1: -4.4, y0: 0.2, y1: 23.8 },
   storeY: 37.68,
 };
 
@@ -110,7 +111,7 @@ export function posture(player) {
 }
 export function floorAt(player) {
   const y = -player.z,
-    g = PLAN.gallery;
+    g = PLAN.galleries;
   if (player.x > g.x0 && player.x < g.x1 && y > g.y0 && y < g.y1) return "wood";
   return y > PLAN.storeY ? "concrete" : "stone";
 }

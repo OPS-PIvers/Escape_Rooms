@@ -138,6 +138,13 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Canoe maker's tools: crooked knife, awl, spruce-root coil, birchbark makak, spruce-gum cake | `museum.py::crooked_knife`, `awl`, `root_coil`, `makak`, `pitch_cake` | 0.63 × 0.37 × 0.15 (set) | origin | — | — |
 | Sewn birchbark sample (curling white bark, lenticels) on an oak mount; bent cedar rib bundle; sewn gunwale sample on brackets | `museum.py::bark_panel`, `rib_bundle`, `gunwale_sample` | 0.86 × 0.05 × 0.40; 0.63 × 0.12 × 0.13; 1.00 × 0.07 × 0.15 | wall; origin; wall | — | — |
 | Diorama window: oak architrave, label sill, glazing, lined recess, cyclorama backdrop, hidden lights | `museum.py::diorama_window` | 3.98 × 1.76 × 1.97 (3.6 × 1.45 opening) | wall hole | — | `image` for the backdrop |
+| Trading post counter: plank top overhanging the customer's side, nailed upright front boards, trader's shelf | `museum.py::trade_counter` | 3.40 × 0.72 × 0.96 | origin | — | — |
+| Trade shelving: board back, plank shelves on cleats, crown with pegs | `museum.py::trade_shelves` | 3.60 × 0.42 × 2.30 | wall | — | — |
+| Trade goods: bolt of stroud, folded point blanket, copper kettle with bail, trade silver tray, beaver pelt (hooped or packed), steel trap, trade axe, hank of beads, carrot of twist tobacco | `museum.py::cloth_bolt`, `folded_blanket`, `copper_kettle`, `trade_silver`, `beaver_pelt`, `steel_trap`, `trade_axe`, `bead_hank`, `tobacco_carrot` | 0.62 × 0.30 × 0.09 (bolt); 0.30 × 0.26 × 0.26 (kettle); 0.34 × 0.07 × 0.07 (tobacco) | origin | — | — |
+| Iron-bound strongbox, hollow, felt-lined, brass lock with three number wheels | `museum.py::strongbox` | 0.48 × 0.32 × 0.30 | origin | `lid` argument (lid builds alone, hinge at the back top, `STRONGBOX_LID`) | `digits` |
+| Open account book: leather boards, wedge page blocks, ruled pages | `museum.py::open_ledger` | 0.64 × 0.44 × 0.05 | origin | — | `left`, `right` lines; `hand` takes a font file path |
+| Chalked price board in a plank frame | `museum.py::chalk_board` | (w+0.1) × 0.05 × (h+0.1) | wall, centre `z` | — | `title`, `rows` of (item, price) |
+| Canoe trestle with blanket pad; fur bale with stencilled mark; canoe paddle | `museum.py::trestle`, `fur_bale`, `paddle` | 0.12 × 0.90 × 0.64 (trestle) | origin | — | `mark_text` |
 
 ## Materials (`art/kit/studio.py`)
 

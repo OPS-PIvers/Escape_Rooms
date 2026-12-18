@@ -35,12 +35,23 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Gallery I, west wall, middle frame | `g1_big_woods.jpg` | From prompt 9, 2496 × 1664, supplied by Paul. |
 | Gallery I, west wall, north frame | `g1_north_woods.jpg` | From prompt 10, 2496 × 1664, supplied by Paul. |
 | Gallery I, birchbark canoe hull | `canoe_bark.jpg` | From prompt 11, 2880 × 1440, supplied by Paul; stored at 2048 × 1024. Its own sheet, not in the atlas: `atlas.py` writes `assets/second_copy/bark.webp` and its average colour to `assets/js/second_copy/bark.js`, and each sewn sheet of the hull takes a window of it (`museum.birchbark_canoe`, shader kind 6 in `view.js`). |
+| Gallery II, north wall (frame 1.2 × 0.68 m) | `g2_scott.jpg` | Portraits of Dred Scott and Harriet Scott, wood engravings in *Frank Leslie's Illustrated Newspaper*, June 27, 1857, p. 49. Library of Congress, https://www.loc.gov/item/2002707034/ (LC-DIG-ds-12470). Rights: "No known restrictions on publication." Cropped to the two portraits; the page's article text and captions are left out. On the second picture sheet (`atlas.SHEET2`). |
+| Gallery II, east wall (frame 0.88 × 0.85 m) | `g2_fort.jpg` | *Fort Snelling--at the Junctions of the Mississippi and Minnesota, Minnesota*, Whitney & Zimmerman, stereograph, between 1865 and 1875. Library of Congress, https://www.loc.gov/item/2024722742/ (LC-DIG-stereo-1s53917). Rights: "No known restrictions on publication." The left frame only. On the second picture sheet. |
 
 ## Still waiting (vertical slice)
 
 | Where | Size in the room | Status | File |
 |---|---|---|---|
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 to 6, as far as the two leaves hold) written in a copperplate script font (Pinyon Script, SIL Open Font License, `assets/second_copy/fonts/`), word by word with the ink of a dipped pen on the blank period paper from prompts 5 and 6. | `constitution_blue.jpg`, `constitution_white.jpg` |
+
+## Still waiting (Gallery II)
+
+| Where | Size in the room | Prompt | File |
+|---|---|---|---|
+| Gallery II, west wall, captioned GRAND PORTAGE | 1.5 × 1.0 m | 12 | `g2_portage.jpg` |
+| Gallery II, south wall, over the north canoe | 2.0 × 1.0 m | 13 | `g2_voyageurs.jpg` |
+
+Both have slots on the second picture sheet (`atlas.SHEET2`, served as `assets/second_copy/pictures2.webp`), so dropping the files in and running the two commands above is enough. Until then each frame shows a flat placeholder.
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 
@@ -187,3 +198,31 @@ Size: 2048 × 1024 pixels, 2:1. It must tile seamlessly on both axes, with no vi
 
 Avoid: stitching, seams, lacing, spruce gum, ribs, gunwales or any canoe structure (the model adds these). Also avoid cut edges, decorations, etched or scraped designs, symbols, text, lettering, logos, watermarks, borders, frames, people and hands.
 ```
+
+## Prompt 12: Grand Portage interpretive map (Gallery II)
+
+```
+Subject and use: a modern museum interpretive map of the Grand Portage, the fur traders' path around the falls of the Pigeon River in far northeastern Minnesota, framed on the wall of a history gallery about the fur trade, under a caption reading "GRAND PORTAGE"; seen from 1 to 4 metres away. It is a museum-made graphic, not a historical document.
+Content: Lake Superior's shore across the bottom right, with Grand Portage Bay and a small stockaded trading post at its head, labelled "Grand Portage". A dotted trail runs north-west about nine miles through forest and over ridges to the Pigeon River, ending at a second small stockade labelled "Fort Charlotte". The Pigeon River winds from the upper left down to Lake Superior at the right, with its falls marked and labelled "High Falls" and "Cascades". A small canoe symbol on the lake and another on the river above Fort Charlotte. A north arrow in the top left corner and a simple scale bar labelled "0" and "3 miles" in the bottom left.
+Text: only these labels, spelled exactly: "Lake Superior", "Grand Portage", "Fort Charlotte", "Pigeon River", "High Falls", "Cascades", "0", "3 miles". Small serif capitals and lower case, dark brown ink. No title (the wall caption gives it).
+Style: a hand-painted museum map in watercolour and ink, like a mid-20th-century national park interpretive map: soft relief shading on the ridges, stippled forest, calm and legible.
+Palette: lake blue (#6f8fa3), forest greens (#5d6e4a, #7d8a5c), ridge grey-brown (#8a7d68), paper cream (#ece2c8), trail and label ink dark brown (#3a2a1c), stockades in warm brown (#7a5a3a).
+Lighting: flat, even, like a printed map; no shadows, no paper texture creases.
+Camera and framing: straight on, top-down map, filling the whole image. Keep labels and the trail at least 5 % in from every edge.
+Size: 1536 × 1024 pixels (3:2), landscape. Does not tile.
+Avoid: any text other than the labels listed, no people, no portraits, no modern roads, highways, towns or borders, no logos, watermarks or signatures, no frame or border.
+```
+
+## Prompt 13: voyageurs in a north canoe on Lake Superior (Gallery II)
+
+```
+Subject and use: a painting of a fur-trade north canoe paddled by a crew of eight voyageurs along the rocky north shore of Lake Superior at dawn, about 1800. It hangs in a gilt frame over a real birchbark north canoe in a museum gallery about the fur trade; seen from 1.5 to 4 metres away.
+Style: a 19th-century oil painting in the documentary manner of Canadian fur-trade canoe paintings of the 1860s and 1870s: careful, quiet, realistic, slightly soft, with visible but fine brushwork and a warm varnish tone. Matte, no gloss.
+Content: one long birchbark canoe, cream and tan bark with dark stitched seams and a red-painted design on the raised bow and stern, low in the water with canvas-wrapped bales and kegs amidships. The paddlers kneel in pairs, small in the scene, seen from the side and a little behind, wearing red or blue knitted caps, loose shirts and coloured sashes; a steersman stands at the stern with a long paddle. Behind them, dark spruce and pine on pink-grey granite headlands fade into morning mist; calm grey-blue water with long reflections.
+Palette: lake grey-blue (#6b7e8a), mist cream (#e4ddcf), spruce green-black (#2e3a2e), granite pink-grey (#9a837a), bark tan (#c9a77c), caps and sashes in muted red (#a8402f) and blue (#3e5a7a).
+Lighting: early morning, low sun hidden in mist to the left, soft warm light on the bark and paddles, cool shadows.
+Camera and framing: a wide view from the water at the canoe's height. The canoe crosses the lower middle from left to right, taking about 60 % of the width, its bow pointing right. Shore and headlands across the upper middle, sky in the top third. Nothing important within 5 % of any edge.
+Size: 2048 × 1024 pixels (2:1), landscape. Does not tile.
+Avoid: no text, signature or date, no recognisable faces (the figures are small and seen from behind or the side), no weapons, no flags, no modern boats or buildings, no frame or border, no logos or watermarks.
+```
+

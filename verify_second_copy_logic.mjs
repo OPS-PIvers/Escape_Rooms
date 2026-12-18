@@ -5,7 +5,7 @@
 //   node verify_second_copy_logic.mjs
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { makeCase, newGame, BAYS, TAGS, TRAY, PLATES, CHANNELS, SEAS, SEA_OF } from "./assets/js/second_copy/case.js";
+import { makeCase, newGame, BAYS, TAGS, TRAY, PLATES, CHANNELS, SEAS, SEA_OF, BOX_CODE, BOX_START } from "./assets/js/second_copy/case.js";
 import { trail, looks, documents, plateText, endings, tagHtml } from "./assets/js/second_copy/story.js";
 import { BANK } from "./assets/js/second_copy/bank.js";
 import { readLesson } from "./assets/js/archiveQuiz.js";
@@ -29,11 +29,11 @@ assert.ok(codes.size > 4000, "codes vary between games");
 console.log("cases: 5000 seeds, " + codes.size + " different codes");
 
 // The timeline: eight bays oldest to newest, six tags, each tag once; the
-// tray holds every tag but those of the open galleries, I and III.
+// tray holds every tag but those of the open galleries, I, II and III.
 const years = BAYS.map((b) => (/12,000/.test(b.date) ? -10000 : parseInt(b.date)));
 assert.deepStrictEqual([...years].sort((a, b) => a - b), years, "bays run oldest to newest");
 assert.deepStrictEqual(BAYS.filter((b) => b.tag).map((b) => b.tag).sort(), Object.keys(TAGS).sort());
-assert.deepStrictEqual([...TRAY, "g1", "g3"].sort(), Object.keys(TAGS).sort());
+assert.deepStrictEqual([...TRAY, "g1", "g2", "g3"].sort(), Object.keys(TAGS).sort());
 // Three Waters: north to Hudson Bay, south to the Gulf, east to the Atlantic,
 // matching the channels and seas the set was built with.
 const relief = JSON.parse(readFileSync("assets/second_copy/relief.json", "utf8"));
@@ -66,6 +66,36 @@ assert.ok(rows.find(([k]) => k === "plates")[4].includes(PLATES.join(", ")));
 const reliefHint = rows.find(([k]) => k === "relief")[4];
 for (const k of CHANNELS) assert.ok(reliefHint.includes(SEAS[SEA_OF[k]].replace(/^the /, "")), "relief hint names " + SEAS[SEA_OF[k]]);
 assert.ok(rows.find(([k]) => k === "keypad")[4].includes(c.code));
+// The Trader's Ledger: settle each open entry at the board's prices; the
+// balances, in order, are the strongbox code, and the wheels start wrong.
+const docs = documents(c, s);
+const board = Object.fromEntries(
+  [...docs.prices[1].matchAll(/(?:<br>|>)([A-Z][^<·]*?) · (\d+)/g)].map(([, item, n]) => [item.trim().toLowerCase(), +n]),
+);
+const priceOf = (word) => {
+  const k = Object.keys(board).find((b) => b.split(/[ ,]+/).some((w) => w && word.startsWith(w.replace(/s$/, ""))));
+  assert.ok(k, "the board prices " + word);
+  return board[k];
+};
+const count = { a: 1, an: 1, two: 2, three: 3 };
+const entries = [...docs.ledger[1].matchAll(/brings? (\d+)[^.]*\. Takes? ([^.]*)\. <b>Balance ([^<]*)<\/b>/g)];
+assert.strictEqual(entries.length, 4, "four ledger entries");
+const balances = entries.map(([, beaver, goods, shown]) => {
+  let spent = 0;
+  for (const part of goods.split(/, | and /)) {
+    const m = part.trim().match(/^(a|an|two|three) (?:fathom of |string of )?(\w+)/);
+    assert.ok(m, "a priced good: " + part);
+    const word = m[2].replace(/s$/, "");
+    spent += count[m[1]] * priceOf(/^(fathom|cloth)/.test(part.replace(/^(a|an|two|three) /, "")) ? "cloth" : /string of/.test(part) ? "beads" : word);
+  }
+  const left = +beaver - spent;
+  if (!/_/.test(shown)) assert.strictEqual(+shown, left, "the settled entry agrees with the board");
+  return [left, /_/.test(shown)];
+});
+assert.strictEqual(balances.filter(([, open]) => open).map(([n]) => n).join(""), BOX_CODE, "open balances set the box code");
+assert.ok(balances.every(([n]) => n >= 1 && n <= 9));
+assert.notStrictEqual(BOX_START.join(""), BOX_CODE, "the wheels start wrong");
+assert.ok(rows.find(([k]) => k === "ledger")[4].includes(BOX_CODE.split("").join(" ")));
 for (const row of rows) assert.strictEqual(row.length, 5, "three hints for " + row[0]);
 assert.strictEqual(endings.length, 5);
 for (const v of Object.values(looks(c, s))) assert.ok(v[0] && v[1]);
@@ -84,8 +114,8 @@ for (const q of BANK) {
 }
 const csv = readFileSync("art/second_copy/question_bank.csv", "utf8").trim().split("\n");
 assert.strictEqual(csv.length - 1, BANK.length, "bank.js is made from the CSV (node art/second_copy/make_bank.mjs)");
-const lesson = readLesson({ questions: BANK.filter((q) => q.g === 1 || q.g === 3), config: { mode: "layered", minutes: 45 } });
-assert.ok(lesson && lesson.questions.length === 16 && lesson.minutes === 45 && lesson.mode === "layered");
+const lesson = readLesson({ questions: BANK.filter((q) => q.g <= 3), config: { mode: "layered", minutes: 45 } });
+assert.ok(lesson && lesson.questions.length === 24 && lesson.minutes === 45 && lesson.mode === "layered");
 console.log("question bank: ok");
 
 // Walking: flood the floor from the start in 10 cm steps.
@@ -136,6 +166,16 @@ const places = {
   "the canoe": [-8.6, 18.4],
   "the tools case": [-5.85, 22.9],
   "the biome views": [-11.9, 20.0],
+  "the Gallery II doorway": [-5.2, 12],
+  "the trading post counter": [-10.2, 13.3],
+  "the strongbox": [-8.15, 13.55],
+  "the price board": [-7.45, 15.0],
+  "the fort model's west side": [-9.3, 12.1],
+  "the fort model's east side": [-6.7, 12.1],
+  "the voyageur canoe": [-9.0, 11.0],
+  "the Grand Portage map": [-11.9, 11.85],
+  "the Scott portraits": [-5.6, 15.0],
+  "the fort picture": [-5.1, 9.5],
   "the hall's middle": [2, 12],
   "the rotunda bench and its tray": [0, 33.0],
   "the 1820 bay": [-3.6, 34.0],

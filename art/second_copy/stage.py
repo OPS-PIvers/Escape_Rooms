@@ -1,7 +1,8 @@
 """The Second Copy: a state history museum's historic wing after it closes
 early on a field-trip day: the hall, the rotunda with its timeline,
-Gallery I (land and first peoples), Gallery III (treaties, territory and
-statehood) and collections storage.
+Gallery I (land and first peoples), Gallery II (the fur trade and Fort
+Snelling), Gallery III (treaties, territory and statehood) and
+collections storage.
 
     /opt/escape-tools/bin/python art/kit/layout_check.py --room art/second_copy --map /tmp/second_copy-plan.png
     /opt/escape-tools/bin/python art/kit/export.py --room art/second_copy --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/second_copy/room.bin
@@ -23,7 +24,7 @@ from rules import Rules  # noqa: E402
 from props import museum  # noqa: E402
 
 # Pieces the game moves, opens or lets the player pick up.
-MOVING = {"store-door", "exit-door", "case-drawer", "map-drawer", "folder-white", "folder-blue", "relief-drawer"}
+MOVING = {"store-door", "exit-door", "case-drawer", "map-drawer", "folder-white", "folder-blue", "relief-drawer", "strongbox-lid"}
 NEEDLES = {f"gate-needle-{k}" for k in ("north", "south", "east")}
 MOVING |= NEEDLES
 PLATES = {f"plate-{y}" for y in (1837, 1851, 1854, 1855, 1863)}
@@ -51,6 +52,13 @@ studio.fine.update(
         "diorama",
         "canoe",
         "tools-case",
+        "counter",
+        "ledger",
+        "counter-goods",
+        "strongbox",
+        "price-board",
+        "fort-model",
+        "voyageur-canoe",
     }
 )
 studio.fine_prefixes = ("bay-", "label-", "panel-")
@@ -58,9 +66,10 @@ studio.fine_prefixes = ("bay-", "label-", "panel-")
 
 class SecondCopy(Rules):
     emissive = {"Exit green": 4, "Phone screen": 4, "Status red": 4}
-    # Kind 6: the canoe hull's bark, which view.js shades with the bark
-    # picture (assets/second_copy/bark.webp, written by atlas.py).
-    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6}
+    # Kind 6: the canoe hulls' bark, which view.js shades with the bark
+    # picture (assets/second_copy/bark.webp, written by atlas.py); 6.3: the
+    # pictures on the second sheet (pictures2.webp).
+    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Art second sheet": 6.3}
     zoned = {"building", "floor", "lights", "furniture", "dome", "dome-ribs"}
     # Glass the game draws live, and the walls' masonry cores (shell.py).
     skipped = {"Glazing", "Masonry core"}
@@ -112,7 +121,7 @@ LAYOUT = dict(
     skip={"lights"},
     # The diorama's moss and the bark's lenticels and stitches are their
     # own pieces only so they cast no shadow; they sit on their objects.
-    ignore=["diorama+diorama-moss", "bark-marks+canoe", "bark-marks+tools-case"],
+    ignore=["diorama+diorama-moss", "bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe"],
     ceiling=10.6,
     bounds=(-13.2, -0.6, 7.0, 46.4),
     walk=[
@@ -141,6 +150,16 @@ LAYOUT = dict(
         ("biomes", -11.9, 20.0),
         ("tools case", -5.85, 22.8),
         ("canoe end", -5.6, 17.3),
+        ("g2 door", -5.2, 12.0),
+        ("counter", -10.2, 13.3),
+        ("strongbox", -8.15, 13.55),
+        ("price board", -7.45, 15.0),
+        ("fort model west", -9.3, 12.1),
+        ("fort model east", -6.7, 12.1),
+        ("voyageur canoe", -9.0, 11.0),
+        ("portage map", -11.9, 11.85),
+        ("scott", -5.6, 15.0),
+        ("fort picture", -5.1, 9.5),
     ],
 )
 

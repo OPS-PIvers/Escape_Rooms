@@ -46,6 +46,20 @@ SLOTS = {
     "g3_ramsey.jpg": (1300, 3270, 1960, 4095),
 }
 
+# The second sheet, 4096 x 4096: pictures for the galleries opened after
+# the atlas filled. view.js loads it in the set's `dawn` slot (no window
+# here looks out at Night Shift's dawn) and draws the "Art second sheet"
+# finish (shader kind 6.3, stage.py) from it. Slots as above.
+SHEET2 = {
+    # Gallery II: Dred and Harriet Scott, 1.2 x 0.68 m; the fort on its
+    # bluff, 0.88 x 0.85 m; the Grand Portage map, 1.5 x 1.0 m; the
+    # voyageur painting over the canoe, 2.0 x 1.0 m.
+    "g2_scott.jpg": (0, 0, 2048, 1161),
+    "g2_fort.jpg": (2048, 0, 3250, 1161),
+    "g2_portage.jpg": (0, 1161, 1536, 2185),
+    "g2_voyageurs.jpg": (1536, 1161, 3584, 2185),
+}
+
 # The canoe's bark picture, its own sheet (not in the atlas).
 BARK = "canoe_bark.jpg"
 
@@ -60,8 +74,19 @@ def uv(file):
     return (x0 / SIZE, 1 - y1 / SIZE, x1 / SIZE, 1 - y0 / SIZE)
 
 
+def uv2(file):
+    """A second-sheet slot's (u0, v0, u1, v1), as uv() gives."""
+    x0, y0, x1, y1 = SHEET2[file]
+    x0, y0, x1, y1 = x0 + INSET, y0 + INSET, x1 - INSET, y1 - INSET
+    return (x0 / SIZE, 1 - y1 / SIZE, x1 / SIZE, 1 - y0 / SIZE)
+
+
 def arrived():
     return {file for file in SLOTS if (HERE / "pictures" / file).exists()}
+
+
+def arrived2():
+    return {file for file in SHEET2 if (HERE / "pictures" / file).exists()}
 
 
 def main():
@@ -79,6 +104,15 @@ def main():
         print("placed", file)
     out = ROOT / "assets/second_copy/materials.webp"
     atlas.save(out, quality=90)
+    print("wrote", out, out.stat().st_size // 1024, "KB")
+    sheet = Image.new("RGB", (SIZE, SIZE), (128, 128, 128))
+    for file in sorted(arrived2()):
+        x0, y0, x1, y1 = SHEET2[file]
+        picture = Image.open(HERE / "pictures" / file).convert("RGB")
+        sheet.paste(picture.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+        print("placed", file, "(second sheet)")
+    out = ROOT / "assets/second_copy/pictures2.webp"
+    sheet.save(out, quality=88)
     print("wrote", out, out.stat().st_size // 1024, "KB")
     # The canoe's bark on its own sheet, 2048 x 1024 (1.5 x 0.75 m of bark),
     # which the hull's sheets each take a window of (museum.birchbark_canoe,
