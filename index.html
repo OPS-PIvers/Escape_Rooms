@@ -120,11 +120,8 @@
             margin-left: calc(var(--card-w) / -2);
             transform-style: preserve-3d;
             backface-visibility: hidden;
-            transition: transform 620ms var(--ease-in-out), opacity 620ms var(--ease-in-out), filter 620ms var(--ease-in-out), --near 620ms var(--ease-in-out);
             will-change: transform, opacity;
         }
-        @property --near { syntax: "<number>"; inherits: true; initial-value: 0; }
-        .stage.dragging .card, .stage .card.no-anim { transition: none; }
         .stage .card:not(.is-active) { cursor: pointer; }
         .stage .card:not(.is-active) .btn { pointer-events: none; }
         .stage .card:not(.is-active) .tag { opacity: 0; }
@@ -153,14 +150,8 @@
             background: #3d4249; cursor: pointer; overflow: hidden;
         }
         .dot::before { content: ""; position: absolute; inset: -10px -3px; } /* bigger tap target */
-        .dot::after {
-            content: ""; position: absolute; inset: 0; background: var(--gold);
-            transform: scaleX(0); transform-origin: left center;
-        }
-        .dot.is-active::after { transform: scaleX(1); }
-        .carousel.auto .dot.is-active::after { animation: fill var(--auto-ms, 6500ms) linear both; }
-        .carousel.auto.paused .dot.is-active::after { animation-play-state: paused; }
-        @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        .dot { transition: background-color 200ms ease; }
+        .dot.is-active { background: var(--gold); }
 
         .row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 
@@ -315,14 +306,16 @@
         }
 
         // ---------- Carousel ----------
+        // The ring drifts slowly and constantly. Arrows, dots, swipes and clicks
+        // glide it to a room, then the drift carries on from there.
         const reduce = matchMedia("(prefers-reduced-motion: reduce)");
         const carousel = document.getElementById("carousel");
         const stage = document.getElementById("stage");
         const dotsEl = document.getElementById("dots");
         const status = document.getElementById("status");
         const n = ROOMS.length;
-        const AUTO_MS = 6500;
-        carousel.style.setProperty("--auto-ms", AUTO_MS + "ms");
+        const CRUISE = 1 / 9000;     // one room every 9 s
+        const GLIDE_MS = 650;
 
         const cards = ROOMS.map((r, i) => {
             const el = document.createElement("article");
@@ -340,14 +333,28 @@
             b.className = "dot";
             b.setAttribute("role", "tab");
             b.setAttribute("aria-label", r.title);
-            b.addEventListener("click", () => { go(i); restartAuto(); });
+            b.addEventListener("click", () => glideTo(i));
             dotsEl.append(b);
             return b;
         });
 
-        let active = 0;
-        let drag = 0;          // drag progress in cards (fractional)
-        const lastOffset = new Array(n).fill(null);
+        // cubic-bezier(0.77, 0, 0.175, 1), the page's --ease-in-out, solved in JS
+        function bezier(x1, y1, x2, y2) {
+            const c = (a, b, t) => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
+            return (x) => {
+                let lo = 0, hi = 1, t = x;
+                for (let k = 0; k < 24; k++) { t = (lo + hi) / 2; if (c(x1, x2, t) < x) lo = t; else hi = t; }
+                return c(y1, y2, t);
+            };
+        }
+        const easeInOut = bezier(0.77, 0, 0.175, 1);
+
+        let pos = 0;              // ring position, in rooms; fractional while moving
+        let speed = 0;            // current drift, rooms per ms
+        let glide = null;         // { from, to, start }
+        let dragging = false;
+        let front = -1;
+        const hold = new Set();   // reasons the drift eases to a stop
 
         // Shortest signed distance around the ring, so the carousel loops.
         function ring(i, centre) {
@@ -356,129 +363,131 @@
             if (d > n / 2) d -= n;
             return d;
         }
+        const wrapIndex = (i) => ((Math.round(i) % n) + n) % n;
 
         function place() {
-            const centre = active + drag;
             cards.forEach((el, i) => {
-                const d = ring(i, centre);
+                const d = ring(i, pos);
                 const a = Math.abs(d);
                 const s = Math.sign(d);
-                // A card that wraps from one end to the other jumps without animating.
-                const prev = lastOffset[i];
-                const wrapped = prev !== null && Math.abs(d - prev) > 1.5;
-                lastOffset[i] = d;
                 const near = Math.min(a, 1);
-                const x = reduce.matches ? d * 100 : s * (near * 62 + Math.max(a - 1, 0) * 34);
-                const rot = reduce.matches ? 0 : -s * near * 42;
-                const z = reduce.matches ? 0 : -(near * 160 + Math.max(a - 1, 0) * 90);
-                const scale = 1 - near * 0.08;
-                el.style.transform = `translateX(${x}%) translateZ(${z}px) rotateY(${rot}deg) scale(${scale})`;
-                el.style.opacity = a > 2.4 ? 0 : String(1 - Math.max(a - 1, 0) * 0.35);
-                el.style.filter = `brightness(${1 - near * 0.38})`;
+                const far = Math.max(a - 1, 0);
+                if (reduce.matches) {
+                    el.style.transform = "none";
+                    el.style.opacity = a < 0.5 ? "1" : "0";
+                } else {
+                    const x = s * (near * 62 + far * 34);
+                    const z = -(near * 160 + far * 90);
+                    const rot = -s * near * 42;
+                    el.style.transform = `translateX(${x.toFixed(2)}%) translateZ(${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg) scale(${(1 - near * 0.08).toFixed(4)})`;
+                    // fade out at the back of the ring, before a card wraps to the other side
+                    const op = a <= 2 ? 1 - far * 0.35 : 0.65 * Math.max(0, 1 - (a - 2) / 0.4);
+                    el.style.opacity = op.toFixed(3);
+                }
+                el.style.filter = `brightness(${(1 - near * 0.38).toFixed(3)})`;
                 el.style.setProperty("--near", near.toFixed(3));
                 el.style.zIndex = String(100 - Math.round(a * 10));
-                if (reduce.matches) el.style.opacity = a < 0.5 ? "1" : "0";
-                if (wrapped) el.classList.add("no-anim");
-                const front = Math.round(a * 100) === 0;
-                el.classList.toggle("is-active", front);
-                el.setAttribute("aria-hidden", front ? "false" : "true");
-                el.querySelectorAll("a").forEach((link) => { link.tabIndex = front ? 0 : -1; });
             });
-            if (cards.some((c) => c.classList.contains("no-anim"))) {
-                requestAnimationFrame(() => requestAnimationFrame(() => cards.forEach((c) => c.classList.remove("no-anim"))));
+            const f = wrapIndex(pos);
+            if (f !== front) {
+                front = f;
+                cards.forEach((el, i) => {
+                    const on = i === f;
+                    el.classList.toggle("is-active", on);
+                    el.setAttribute("aria-hidden", on ? "false" : "true");
+                    el.querySelectorAll("a").forEach((link) => { link.tabIndex = on ? 0 : -1; });
+                });
+                dots.forEach((d, k) => {
+                    d.classList.toggle("is-active", k === f);
+                    d.setAttribute("aria-selected", k === f ? "true" : "false");
+                });
+                status.textContent = `${ROOMS[f].title}, ${f + 1} of ${n}`;
             }
         }
 
-        function go(i) {
-            active = ((i % n) + n) % n;
-            dots.forEach((d, k) => {
-                d.classList.toggle("is-active", k === active);
-                d.setAttribute("aria-selected", k === active ? "true" : "false");
-            });
-            // restart the progress fill on the new dot
-            const dot = dots[active];
-            dot.classList.remove("is-active"); void dot.offsetWidth; dot.classList.add("is-active");
-            status.textContent = `${ROOMS[active].title}, ${active + 1} of ${n}`;
+        const base = () => (glide ? glide.to : Math.round(pos));   // repeated clicks stack up
+        function glideTo(i) {
+            // go the short way round to room i
+            const target = pos + ring(i, pos);
+            glideBy(target - pos);
+        }
+        function glideBy(rooms) {
+            const to = Math.round(pos + rooms);
+            if (reduce.matches) { glide = null; pos = to; place(); return; }
+            glide = { from: pos, to, start: performance.now() };
+        }
+
+        let last = performance.now();
+        function frame(now) {
+            const dt = Math.min(64, now - last);
+            last = now;
+            if (glide) {
+                const t = Math.min(1, (now - glide.start) / GLIDE_MS);
+                pos = glide.from + (glide.to - glide.from) * easeInOut(t);
+                if (t >= 1) glide = null;
+                speed = 0;   // the drift picks up again gently after a glide
+            } else if (!dragging) {
+                const target = reduce.matches || hold.size ? 0 : CRUISE;
+                speed += (target - speed) * Math.min(1, dt / 400);   // ease in and out of the drift
+                pos += speed * dt;
+            }
             place();
+            requestAnimationFrame(frame);
         }
 
-        // ---------- Auto-advance ----------
-        let timer = 0;
-        const hold = new Set();   // reasons the carousel is paused
-        function autoOn() { return !reduce.matches; }
-        function schedule() {
-            clearTimeout(timer);
-            carousel.classList.toggle("auto", autoOn());
-            carousel.classList.toggle("paused", hold.size > 0);
-            if (!autoOn() || hold.size) return;
-            timer = setTimeout(() => { go(active + 1); schedule(); }, remaining);
-            startedAt = performance.now();
-        }
-        let remaining = AUTO_MS, startedAt = 0;
-        function pause(why) {
-            if (!hold.size && autoOn()) remaining = Math.max(400, remaining - (performance.now() - startedAt));
-            hold.add(why); schedule();
-        }
-        function resume(why) { hold.delete(why); schedule(); }
-        function restartAuto() { remaining = AUTO_MS; schedule(); }
+        carousel.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hold.add("hover"); });
+        carousel.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hold.delete("hover"); });
+        carousel.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) hold.add("focus"); });
+        carousel.addEventListener("focusout", () => hold.delete("focus"));
+        reduce.addEventListener("change", () => { pos = Math.round(pos); place(); });
 
-        carousel.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") pause("hover"); });
-        carousel.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") resume("hover"); });
-        carousel.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) pause("focus"); });
-        carousel.addEventListener("focusout", () => resume("focus"));
-        document.addEventListener("visibilitychange", () => document.hidden ? pause("hidden") : resume("hidden"));
-        reduce.addEventListener("change", () => { place(); restartAuto(); });
-
-        document.getElementById("prev").addEventListener("click", () => { go(active - 1); restartAuto(); });
-        document.getElementById("next").addEventListener("click", () => { go(active + 1); restartAuto(); });
+        document.getElementById("prev").addEventListener("click", () => glideBy(base() - 1 - pos));
+        document.getElementById("next").addEventListener("click", () => glideBy(base() + 1 - pos));
         carousel.addEventListener("keydown", (e) => {
-            if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); restartAuto(); }
-            if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1); restartAuto(); }
+            if (e.key === "ArrowLeft") { e.preventDefault(); glideBy(base() - 1 - pos); }
+            if (e.key === "ArrowRight") { e.preventDefault(); glideBy(base() + 1 - pos); }
         });
 
         // Clicking a side card brings it to the front.
         cards.forEach((el, i) => el.addEventListener("click", (e) => {
             if (suppressClick) { e.preventDefault(); e.stopPropagation(); return; }
-            if (i !== active) { e.preventDefault(); go(i); restartAuto(); }
+            if (i !== front) { e.preventDefault(); glideTo(i); }
         }, true));
 
         // ---------- Swipe / drag ----------
-        let startX = 0, startY = 0, lastX = 0, lastT = 0, vel = 0, tracking = false, decided = false, suppressClick = false, pid = null;
+        let startX = 0, startY = 0, startPos = 0, lastX = 0, lastT = 0, vel = 0, tracking = false, decided = false, suppressClick = false, pid = null;
         const cardPx = () => cards[0].offsetWidth * 0.62;
 
         stage.addEventListener("pointerdown", (e) => {
             if (e.button !== 0) return;
             tracking = true; decided = false; suppressClick = false; pid = e.pointerId;
             startX = lastX = e.clientX; startY = e.clientY; lastT = e.timeStamp; vel = 0;
+            if (e.pointerType !== "mouse") hold.add("touch");
         });
         stage.addEventListener("pointermove", (e) => {
             if (!tracking || e.pointerId !== pid) return;
             const dx = e.clientX - startX, dy = e.clientY - startY;
             if (!decided) {
                 if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-                if (Math.abs(dy) > Math.abs(dx)) { tracking = false; return; }   // vertical: let the page scroll
-                decided = true; suppressClick = true;
+                if (Math.abs(dy) > Math.abs(dx)) { tracking = false; hold.delete("touch"); return; }   // vertical: let the page scroll
+                decided = true; suppressClick = true; dragging = true;
+                glide = null; speed = 0; startPos = pos;
                 stage.setPointerCapture(pid);
-                stage.classList.add("dragging");
-                pause("drag");
             }
             const dt = Math.max(1, e.timeStamp - lastT);
             vel = (e.clientX - lastX) / dt;   // px per ms
             lastX = e.clientX; lastT = e.timeStamp;
-            drag = Math.max(-1.4, Math.min(1.4, -dx / cardPx()));
-            place();
+            pos = startPos - Math.max(-1.4 * cardPx(), Math.min(1.4 * cardPx(), dx)) / cardPx();
         });
         function endDrag(e) {
             if (!tracking || (e && e.pointerId !== pid)) return;
             tracking = false;
+            hold.delete("touch");
             if (!decided) return;
-            stage.classList.remove("dragging");
-            let steps = Math.round(drag);
-            if (steps === 0 && Math.abs(vel) > 0.35) steps = vel < 0 ? 1 : -1;  // a quick flick counts
-            drag = 0;
-            go(active + steps);
-            remaining = AUTO_MS;
-            resume("drag");
+            dragging = false;
+            let to = Math.round(pos);
+            if (to === Math.round(startPos) && Math.abs(vel) > 0.35) to += vel < 0 ? 1 : -1;  // a quick flick counts
+            glideBy(to - pos);
             setTimeout(() => { suppressClick = false; }, 0);
         }
         stage.addEventListener("pointerup", endDrag);
@@ -498,8 +507,8 @@
                 focusEl.focus({ preventScroll: true });
             }, reduce.matches ? 0 : 200);
         }
-        document.getElementById("seeAll").addEventListener("click", () => { pause("grid"); swap(carouselView, gridView, document.getElementById("backToCarousel")); });
-        document.getElementById("backToCarousel").addEventListener("click", () => { swap(gridView, carouselView, document.getElementById("seeAll")); resume("grid"); });
+        document.getElementById("seeAll").addEventListener("click", () => { hold.add("grid"); swap(carouselView, gridView, document.getElementById("backToCarousel")); });
+        document.getElementById("backToCarousel").addEventListener("click", () => { swap(gridView, carouselView, document.getElementById("seeAll")); hold.delete("grid"); });
 
         // ---------- Classic rooms ----------
         const classicToggle = document.getElementById("classicToggle");
@@ -531,10 +540,9 @@
         });
         size();
 
-        // first frame without a fly-in, then start
-        cards.forEach((c) => c.classList.add("no-anim"));
-        go(0);
-        schedule();
+        // start the drift
+        place();
+        requestAnimationFrame(frame);
     })();
     </script>
 </body>
