@@ -14,7 +14,7 @@ from random import Random
 from studio import box, cyl, group, item, mark, marking, material, plane, text
 
 from layout import POSTERS, UV, sign_uv
-from props.decor import backpack, flag, poster_frame, recycling_bin, trash_can, wall_clock
+from props.decor import backpack, flag, jigsaw, jigsaw_box, poster_frame, recycling_bin, trash_can, wall_clock
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
 from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench
@@ -57,11 +57,15 @@ from shared import (
     alu,
     atlas,
     black_plastic,
-    cardboard,
     honey,
 )
 
 rng = Random(31)
+# The jigsaw is the lighthouse poster's picture without its lettering (a
+# crop of its atlas cell). This is only its baked base: the game draws the
+# face over it at full resolution with its cut lines and the four holes,
+# which change with each game (assets/js/media/props.js).
+JIGSAW_CROP = (54 / 503, 150 / 674, 450 / 503, 528 / 674)
 # paint.py::spines paints SPINE_COLS columns of spine designs in two rows:
 # column 2j and 2j+1 are jacket colour j, each cell a 4.5 cm spine.
 SPINE_COLS = 24
@@ -133,8 +137,12 @@ def lounge(c):
         with item(name), group((hx, hy, 0), rot=(0, 0, pi / 2)):
             puzzle_table(2.25)
             if n == 0:
-                # The jigsaw's box stands on end at one corner.
-                box(0.85, 0.32, 1.12, 0.3, 0.06, 0.24, cardboard, 0.003)
+                # The aides' lighthouse jigsaw, done but for four pieces in
+                # a row near the top right of the sky, and its box.
+                with group((0.42, 0.02, 0.98), rot=(0, 0, 0.03)):
+                    jigsaw("lighthouse", 0.56, 0.6, crop=JIGSAW_CROP, seams=False)
+                with group((-0.12, 0.08, 0.98)):
+                    jigsaw_box("lighthouse", crop=JIGSAW_CROP)
         # Three stools down each long side.
         for dy in (-0.72, 0.0, 0.72):
             for side in (-1, 1):

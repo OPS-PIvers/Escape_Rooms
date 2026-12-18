@@ -3,8 +3,10 @@
 //
 //   node verify_media_logic.mjs
 import assert from "node:assert";
-import { makeCase, newGame, beads, poems, locals, nicknames, THEO, PIN, SENT, callKey } from "./assets/js/media/case.js";
+import { makeCase, newGame, beads, poems, locals, nicknames, THEO, SPOTS, callKey } from "./assets/js/media/case.js";
+import { fits, sides, GAP_COLS, GAP_ROW, COLS, ROWS } from "./assets/js/media/jigsaw.js";
 import { endingOf, search, trail, documents, looks } from "./assets/js/media/story.js";
+import { riddles } from "./assets/js/media/case.js";
 import * as W from "./assets/js/media/walk.js";
 
 let checked = 0;
@@ -48,12 +50,35 @@ for (let seed = 1; seed <= 3000; seed++) {
   assert.strictEqual(word, c.nickname);
   assert.strictEqual(loop[(heart - c.nickname.length - 1 + n * 4) % n], "•", "a plain bead ends the word");
   assert.ok(nicknames.includes(c.nickname));
-  // The PIN is the date on the queue.
-  assert.strictEqual(PIN, String(SENT.month).padStart(2, "0") + String(SENT.day).padStart(2, "0"));
+  // The jigsaw: four pieces, one in the envelope and three in different
+  // places; each fits only its own hole, and only upright.
+  assert.match(c.pin, /^\d{4}$/);
+  assert.strictEqual(c.pieces.length, 4);
+  assert.strictEqual(c.pieces[0].where, "envelope");
+  assert.deepStrictEqual(c.pieces.map((p) => p.gap).sort(), [0, 1, 2, 3]);
+  assert.strictEqual(new Set(c.pieces.map((p) => p.where)).size, 4);
+  for (const p of c.pieces.slice(1)) assert.ok(SPOTS.includes(p.where));
+  for (let k = 0; k < 4; k++)
+    for (let g = 0; g < 4; g++)
+      for (let t = 0; t < 4; t++) assert.strictEqual(fits(c.cuts, c.pieces[k].gap, t, g), g === c.pieces[k].gap && t === 0, "piece " + k + " only fits its own hole upright");
+  // Neighbouring pieces lock together: a tab on one side is a hole on the other.
+  for (let row = 0; row < ROWS; row++)
+    for (let col = 0; col < COLS; col++) {
+      if (col < COLS - 1) assert.strictEqual(sides(c.cuts, col, row)[1], -sides(c.cuts, col + 1, row)[3]);
+      if (row < ROWS - 1) assert.strictEqual(sides(c.cuts, col, row)[2], -sides(c.cuts, col, row + 1)[0]);
+    }
+  assert.ok(GAP_COLS.every((col) => col > 0 && col < COLS - 1) && GAP_ROW > 0, "the holes are inside the corner, not on its edge");
+  // The job was sent on a school day in May 2006.
+  assert.strictEqual(c.sent.year, 2006);
+  assert.strictEqual(c.sent.month, 5);
+  assert.ok(![20, 21, 27, 28, 29].includes(c.sent.day), "not a weekend or Memorial Day");
   // The story renders for a fresh and a finished game.
   const s = newGame(seed);
   for (const doc of Object.values(documents(c, s))) assert.strictEqual(doc.length, 4);
   for (const look of Object.values(looks(c, s))) assert.strictEqual(look.length, 2);
+  // Every hint names a real step, and the hiding places are in the hints.
+  const docs = documents(c, s);
+  for (const spot of c.spots) assert.ok(docs.envelope[1].includes(riddles[spot].slice(0, 20).replace(/’/g, "’")) || docs.queue[1].includes(riddles[spot].slice(0, 20)), "each hiding place has a riddle");
   const steps = trail(c, s);
   for (const row of steps) assert.strictEqual(row.length, 5);
   assert.ok(steps.every(([, done]) => !done) || steps[0][1] === false);
@@ -110,6 +135,8 @@ const places = {
   "the yearbook shelf": [0.4, 11.2],
   "the classroom": [8.3, -4.2],
   "the puzzle table": [-2.14, -1.4],
+  "the game shelf": [-4.8, 3.2],
+  "the fiction bookcase": [13.4, -3.0],
   "inside the staff office": [-6.4, -2.0],
   "the office desk chair": [-7.6, -3.6],
   "the Half Caf": [-4.0, 13.5],
