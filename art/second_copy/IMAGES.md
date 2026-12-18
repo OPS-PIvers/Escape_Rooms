@@ -37,6 +37,8 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Gallery I, birchbark canoe hull | `canoe_bark.jpg` | From prompt 11, 2880 × 1440, supplied by Paul; stored at 2048 × 1024. Its own sheet, not in the atlas: `atlas.py` writes `assets/second_copy/bark.webp` and its average colour to `assets/js/second_copy/bark.js`, and each sewn sheet of the hull takes a window of it (`museum.birchbark_canoe`, shader kind 6 in `view.js`). |
 | Gallery II, north wall (frame 1.2 × 0.68 m) | `g2_scott.jpg` | Portraits of Dred Scott and Harriet Scott, wood engravings in *Frank Leslie's Illustrated Newspaper*, June 27, 1857, p. 49. Library of Congress, https://www.loc.gov/item/2002707034/ (LC-DIG-ds-12470). Rights: "No known restrictions on publication." Cropped to the two portraits; the page's article text and captions are left out. On the second picture sheet (`atlas.SHEET2`). |
 | Gallery II, east wall (frame 0.88 × 0.85 m) | `g2_fort.jpg` | *Fort Snelling--at the Junctions of the Mississippi and Minnesota, Minnesota*, Whitney & Zimmerman, stereograph, between 1865 and 1875. Library of Congress, https://www.loc.gov/item/2024722742/ (LC-DIG-stereo-1s53917). Rights: "No known restrictions on publication." The left frame only. On the second picture sheet. |
+| Gallery II, west wall, captioned GRAND PORTAGE (frame 1.5 × 1.0 m) | `g2_portage.jpg` | From prompt 12, 1248 × 832, supplied by Paul. On the second picture sheet. |
+| Gallery II, south wall, over the north canoe (frame 2.0 × 1.0 m) | `g2_voyageurs.jpg` | From prompt 13, 1408 × 704, supplied by Paul. On the second picture sheet. |
 
 ## Still waiting (vertical slice)
 
@@ -48,11 +50,8 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 
 | Where | Size in the room | Prompt | File |
 |---|---|---|---|
-| Gallery II, west wall, captioned GRAND PORTAGE | 1.5 × 1.0 m | 12 | `g2_portage.jpg` |
-| Gallery II, south wall, over the north canoe | 2.0 × 1.0 m | 13 | `g2_voyageurs.jpg` |
 | Gallery II, beaver pelts (wall hoops and the counter's pack), optional | tiles on the pelts | 14 | `beaver_fur.jpg` (needs a sheet slot or a shader kind like the canoe bark before it shows) |
 
-Both have slots on the second picture sheet (`atlas.SHEET2`, served as `assets/second_copy/pictures2.webp`), so dropping the files in and running the two commands above is enough. Until then each frame shows a flat placeholder.
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 
