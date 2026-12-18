@@ -376,7 +376,10 @@
                     el.style.transform = "none";
                     el.style.opacity = a < 0.5 ? "1" : "0";
                 } else {
-                    const x = s * (near * 62 + far * 34);
+                    // Ease the sideways move so the two cards trading the front spot are
+                    // clear of each other at the halfway point, where their stacking swaps.
+                    const spread = 1 - (1 - near) * (1 - near);
+                    const x = s * (spread * 62 + far * 34);
                     const z = -(near * 160 + far * 90);
                     const rot = -s * near * 42;
                     el.style.transform = `translateX(${x.toFixed(2)}%) translateZ(${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg) scale(${(1 - near * 0.08).toFixed(4)})`;
