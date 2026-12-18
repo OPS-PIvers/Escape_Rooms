@@ -1,6 +1,7 @@
 """Bins, clocks, flags, switches, clothes and frames."""
 
 from math import atan2, cos, pi, sin, sqrt, tau
+from random import Random
 
 from forms import loft, rrect, sheet
 from studio import ball, box, cyl, group, lathe, material, mesh, plane, text, tube
@@ -284,3 +285,149 @@ def poster_frame(key, w=0.44, h=0.66):
     for s in (-1, 1):
         box(s * (w / 2 + 0.009), -0.008, 0, 0.018, 0.02, h + 0.036, F.frame_grey, 0.002)
         box(0, -0.008, s * (h / 2 + 0.009), w, 0.02, 0.018, F.frame_grey, 0.002)
+
+
+# ---- Jigsaw puzzles ----------------------------------------------------------
+# The same tab curve as the media center game draws (assets/js/media/jigsaw.js),
+# so a hole on the table looks like the holes in the game.
+_TAB = [
+    ((0.36, 0), (0.41, 0), (0.43, 0.05), (0.39, 0.11)),
+    ((0.39, 0.11), (0.33, 0.2), (0.39, 0.3), (0.5, 0.3)),
+    ((0.5, 0.3), (0.61, 0.3), (0.67, 0.2), (0.61, 0.11)),
+    ((0.61, 0.11), (0.57, 0.05), (0.59, 0), (0.64, 0)),
+]
+
+
+def _bez(p, t):
+    u = 1 - t
+    return tuple(u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d for a, b, c, d in zip(*p))
+
+
+def jigsaw_outline(s, sides, z=0.0, cx=0.0, cy=0.0, steps=4):
+    """A jigsaw piece s across centred on (cx, cy), counter-clockwise seen
+    from +Z. sides = (top, right, bottom, left): +1 a tab out, -1 a hole
+    in, 0 straight; a fraction makes a smaller tab."""
+    corners = [(-1, 1), (1, 1), (1, -1), (-1, -1)]
+    out = []
+    # Clockwise seen from +Z (top, right, bottom, left), reversed at the end.
+    for k, bulge in enumerate(sides):
+        x0, y0 = corners[k]
+        x1, y1 = corners[(k + 1) % 4]
+        x0, y0, x1, y1 = cx + x0 * s / 2, cy + y0 * s / 2, cx + x1 * s / 2, cy + y1 * s / 2
+        dx, dy = (x1 - x0) / s, (y1 - y0) / s
+        nx, ny = -dy, dx  # outward for a clockwise run with y up
+        pts = [(0.0, 0.0)]
+        if bulge:
+            for j, seg in enumerate(_TAB):
+                pts += [_bez(seg, i / steps) for i in range(0 if j == 0 else 1, steps + 1)]
+        out += [(x0 + (dx * t + nx * n * bulge) * s, y0 + (dy * t + ny * n * bulge) * s, z) for t, n in pts]
+    return out[::-1]
+
+
+jigsaw_edge = material("Jigsaw cut edge", "4a4844", 0.9)
+jigsaw_seam = material("Jigsaw seam", "4c515b", 0.9)
+# The table seen down a hole the depth of the board, in the pieces' shade.
+jigsaw_hole = material("Jigsaw hole", "b4b1aa", 0.8)
+
+
+def jigsaw_cuts(cols, rows, seed=7):
+    """Tab directions for a cols x rows jigsaw, rows counted from the top.
+    v[c][r]: the line left of column c (1..cols-1), +1 bulging right;
+    h[r][c]: the line above row r (1..rows-1), +1 bulging down. Each is a
+    signed size, 0.85 to 1."""
+    rng = Random(seed)
+    tab = lambda: (1 if rng.random() < 0.5 else -1) * rng.uniform(0.85, 1.0)
+    v = [[tab() for r in range(rows)] for c in range(cols)]
+    h = [[tab() for c in range(cols)] for r in range(rows)]
+    return v, h
+
+
+def jigsaw_sides(cuts, cols, rows, c, r):
+    """(top, right, bottom, left) of piece (c, r), + a tab out."""
+    v, h = cuts
+    return (
+        -h[r][c] if r else 0,
+        v[c + 1][r] if c < cols - 1 else 0,
+        h[r + 1][c] if r < rows - 1 else 0,
+        -v[c][r] if c else 0,
+    )
+
+
+def _strip(points, width, z, m, name):
+    """A flat ribbon `width` wide along a polyline in the XY plane."""
+    verts, faces = [], []
+    for i, (x, y) in enumerate(points):
+        a = points[max(i - 1, 0)]
+        b = points[min(i + 1, len(points) - 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        k = width / 2 / max(1e-9, sqrt(dx * dx + dy * dy))
+        verts += [(x - dy * k, y + dx * k, z), (x + dy * k, y - dx * k, z)]
+        if i:
+            j = 2 * i
+            faces.append((j - 2, j - 1, j + 1, j))
+    mesh(name, verts, faces, m)
+
+
+def _seam(p0, step, normal, cells, signs, size_t, size_n, steps=3):
+    """One cut line across the puzzle: straight runs and a tab per cell."""
+    pts = []
+    for i in range(cells):
+        s = signs[i]
+        seg = [(0.0, 0.0)] + [_bez(b, j / steps) for b in _TAB for j in range(0 if b is _TAB[0] else 1, steps + 1)]
+        for t, n in seg:
+            pts.append((p0[0] + step[0] * (i + t) * size_t + normal[0] * n * s * size_n,
+                        p0[1] + step[1] * (i + t) * size_t + normal[1] * n * s * size_n))
+    pts.append((p0[0] + step[0] * cells * size_t, p0[1] + step[1] * cells * size_t))
+    return pts
+
+
+def jigsaw(key, w, h, grid=(23, 25), holes=(), crop=(0, 0, 1, 1), seed=7, seams=True):
+    """A nearly finished jigsaw lying on a table: the picture `key` from
+    the room's art (a crop of it, in fractions of its cell: u0, v0 from the
+    top, u1, v1), cut into grid = (cols, rows) pieces by fine seams, on a
+    board a couple of millimetres thick. `holes` are (col, row) pieces,
+    rows from the top, that are missing so the table shows through."""
+    cols, rows = grid
+    sx, sy = w / cols, h / rows
+    box(0, 0, 0.001, w + 0.004, h + 0.004, 0.002, F.cardboard, 0.0005)
+    pic = art.get(key)
+    if pic:
+        m, (a, b, c, d) = pic
+        u0, v0, u1, v1 = crop
+        uv = (a + (c - a) * u0, d - (d - b) * v1, a + (c - a) * u1, d - (d - b) * v0)
+        plane((0, 0, 0.0021), w, h, m, uv, rot=(0, 0, 0))
+    cuts = jigsaw_cuts(cols, rows, seed)
+    v, hh = cuts
+    for k in range(1, cols if seams else 1):
+        _strip(_seam((-w / 2 + k * sx, h / 2), (0, -1), (1, 0), rows, v[k], sy, sx), 0.0012, 0.0024, jigsaw_seam, "Jigsaw seam")
+    for k in range(1, rows if seams else 1):
+        _strip(_seam((-w / 2, h / 2 - k * sy), (1, 0), (0, -1), cols, hh[k], sx, sy), 0.0012, 0.0024, jigsaw_seam, "Jigsaw seam")
+    for col, row in holes:
+        x, y = -w / 2 + (col + 0.5) * sx, h / 2 - (row + 0.5) * sy
+        sides = jigsaw_sides(cuts, cols, rows, col, row)
+        # The cut edge of the pieces round the hole, then the table.
+        ring = jigsaw_outline(sx * 1.1, sides, 0.0025, x, y)
+        mesh("Jigsaw hole edge", ring, [tuple(range(len(ring)))], jigsaw_edge)
+        ring = jigsaw_outline(sx, sides, 0.0026, x, y)
+        mesh("Jigsaw hole", ring, [tuple(range(len(ring)))], jigsaw_hole)
+
+
+jigsaw_print = material("Jigsaw box print", "1f2c4c", 0.7)
+
+
+def jigsaw_box(key, w=0.32, d=0.44, h=0.05, crop=(0, 0, 1, 1), turn=0.04):
+    """A jigsaw's box: the bottom, and its lid on top a touch askew, the
+    picture on the lid and printed navy sides."""
+    box(0, 0, h / 2 - 0.002, w - 0.006, d - 0.006, h - 0.004, jigsaw_print, 0.002)
+    with group((0.003, -0.002, 0), rot=(0, 0, turn)):
+        box(0, 0, h - 0.012, w, d, 0.024, jigsaw_print, 0.002)
+        pic = art.get(key)
+        if pic:
+            m, (a, b, c, dd) = pic
+            u0, v0, u1, v1 = crop
+            uv = (a + (c - a) * u0, dd - (dd - b) * v1, a + (c - a) * u1, dd - (dd - b) * v0)
+            plane((0, 0, h + 0.0003), w - 0.012, d - 0.012, m, uv, rot=(0, 0, 0))
+        # The piece count on the lid's long sides, in type.
+        for s in (-1, 1):
+            with group((s * (w / 2 + 0.0004), 0, h - 0.013), rot=(0, 0, s * pi / 2)):
+                text("500 PIECES", 0, 0, 0, 0.011, F.pages, "Sans-Bold")

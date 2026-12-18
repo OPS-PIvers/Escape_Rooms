@@ -8,7 +8,8 @@
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, standard } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { THEO, PIN } from "./case.js";
+import { THEO, makeCase } from "./case.js";
+import * as J from "./jigsaw.js";
 import * as W from "./walk.js";
 
 const at = (x, y, z) => new T.Vector3(x, z, -y);
@@ -552,8 +553,110 @@ export function props(scene, parts, pivots) {
     return lit;
   });
 
+  // --- The jigsaw on the puzzle table ----------------------------------
+  // The baked set has the board and a low-resolution print of the picture
+  // (art/media_center/furniture.py); the face you see is drawn here at full
+  // resolution, with its cut lines and this game's four holes, cut the same
+  // as the game's close-up (jigsaw.js). The puzzle table stands at
+  // HIGHTOPS[0] turned a quarter; the jigsaw 0.42 m along it, turned 0.03.
+  const tableFrame = new T.Group();
+  tableFrame.position.set(-2.14, 0, 0.1);
+  tableFrame.rotation.y = Math.PI / 2;
+  scene.add(tableFrame);
+  const puzzleFrame = new T.Group();
+  puzzleFrame.position.set(0.42, 0.98, -0.02);
+  puzzleFrame.rotation.y = 0.03;
+  tableFrame.add(puzzleFrame);
+  const faceMap = loader.load(asset(J.FACE));
+  faceMap.colorSpace = T.SRGBColorSpace;
+  faceMap.anisotropy = 8;
+  // Lifted to the baked light on the table top round it.
+  const faceMat = new T.MeshBasicMaterial({ map: faceMap, color: new T.Color().setScalar(2.2) });
+  const face = named(new T.Mesh(new T.PlaneGeometry(J.BIG.w, J.BIG.h), faceMat), "puzzle-table");
+  face.rotation.x = -Math.PI / 2;
+  face.position.y = 0.0024;
+  puzzleFrame.add(face);
+  // Piece units (y down from the top left) to the jigsaw's own metres.
+  const sx = J.BIG.w / J.BIG.cols,
+    sy = J.BIG.h / J.BIG.rows;
+  const metres = ([x, y]) => [-J.BIG.w / 2 + x * sx, J.BIG.h / 2 - y * sy];
+  function flat(points, mat, y, uv) {
+    const shape = new T.Shape(points.map((p) => new T.Vector2(...metres(p))));
+    const geometry = new T.ShapeGeometry(shape);
+    if (uv) {
+      const pos = geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) geometry.attributes.uv.setXY(i, (pos.getX(i) + J.BIG.w / 2) / J.BIG.w, (pos.getY(i) + J.BIG.h / 2) / J.BIG.h);
+    }
+    const mesh = named(new T.Mesh(geometry, mat), "puzzle-table");
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = y;
+    return mesh;
+  }
+  function ring(points, mat, y) {
+    const flatPts = [];
+    points.forEach((p, i) => {
+      const q = points[(i + 1) % points.length];
+      const [ax, ay] = metres(p),
+        [bx, by] = metres(q);
+      flatPts.push(ax, 0, -ay, bx, 0, -by);
+    });
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute("position", new T.Float32BufferAttribute(flatPts, 3));
+    const lines = new T.LineSegments(geometry, mat);
+    lines.position.y = y;
+    lines.raycast = () => {};
+    return lines;
+  }
+  const seamMat = new T.LineBasicMaterial({ color: 0x15181f, transparent: true, opacity: 0.3 });
+  const rimMat = new T.LineBasicMaterial({ color: 0x24262b, transparent: true, opacity: 0.85 });
+  const holeMat = new T.MeshBasicMaterial({ color: new T.Color("rgb(188, 185, 178)") });
+  let cutFor = null;
+  let holes = [],
+    fills = [];
+  function cutPuzzle(c) {
+    cutFor = c.seed;
+    for (const o of [...puzzleFrame.children]) if (o !== face) puzzleFrame.remove(o);
+    const cuts = J.bigCut(c);
+    const pieces = [];
+    for (let row = 0; row < J.BIG.rows; row++) for (let col = 0; col < J.BIG.cols; col++) pieces.push(J.piecePoints(cuts, col, row, 3));
+    // Every piece's outline: shared edges are drawn twice, evenly.
+    const all = [];
+    pieces.forEach((pts) =>
+      pts.forEach((p, i) => {
+        const q = pts[(i + 1) % pts.length];
+        const [ax, ay] = metres(p),
+          [bx, by] = metres(q);
+        all.push(ax, 0, -ay, bx, 0, -by);
+      }),
+    );
+    const lineGeometry = new T.BufferGeometry();
+    lineGeometry.setAttribute("position", new T.Float32BufferAttribute(all, 3));
+    const seams = new T.LineSegments(lineGeometry, seamMat);
+    seams.raycast = () => {};
+    seams.position.y = 0.0026;
+    puzzleFrame.add(seams);
+    holes = [];
+    fills = [];
+    J.GAP_COLS.forEach((gcol, g) => {
+      const pts = J.piecePoints(cuts, J.CORNER_COL + gcol, J.GAP_ROW, 5);
+      const hole = new T.Group();
+      hole.add(flat(pts, holeMat, 0.0027), ring(pts, rimMat, 0.0028));
+      const fill = new T.Group();
+      fill.add(flat(pts, faceMat, 0.0029, true), ring(pts, seamMat, 0.003));
+      fill.visible = false;
+      puzzleFrame.add(hole, fill);
+      holes.push(hole);
+      fills.push(fill);
+    });
+  }
+
   let released = null;
   function update(s, pose) {
+    if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
+    fills.forEach((fill, g) => {
+      fill.visible = !!s.placed?.includes(g);
+      holes[g].visible = !fill.visible;
+    });
     for (const lit of screens) lit.visible = !!s.office?.screen;
     led.material.color.set(s.studyOpen ? 0x33ff66 : 0xff3a2a);
     papers.visible = !s.items.includes("page2");

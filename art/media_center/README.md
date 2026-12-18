@@ -37,6 +37,10 @@ node verify_media.cjs
 node verify_media_builder.cjs
 ```
 
+## The jigsaw
+
+The puzzle table's lighthouse jigsaw is part of the mission. The set bakes only its board, a low-resolution print of the picture and its box (`furniture.py`, the kit's `props/decor.py` `jigsaw()` and `jigsaw_box()`). The face you see is drawn live in `assets/js/media/props.js` from `assets/media/jigsaw-face.webp`, with its cut lines and this game's four holes, cut from the same seeded shapes as the game's close-up (`assets/js/media/jigsaw.js`, picture `assets/media/jigsaw.webp`). Pieces fill in as the player puts them back. Both pictures are crops of Paul's `poster-1.jpg`, made by `paint.py` `jigsaw_pictures()`. If you move the puzzle table, update the frame at the top of that part of `props.js`.
+
 ## Reflections
 
 `assets/media/env/` is the room's own reflection probe: six 192 px faces rendered from the middle of the main floor with a cube camera in the game page. It replaces Night Shift's warm office probe, and `view.js` passes its own `roomLights()` so highlights come from the ceiling panels and the classroom windows. Re-render it after changing the layout (a cube camera at Three (4.0, 1.6, 3.0), faces flipped horizontally only).
