@@ -117,6 +117,13 @@ def mute(img, contrast, toward):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+def desat(img, keep):
+    """Tone only: keep `keep` of the picture's saturation."""
+    a = np.asarray(img, np.float32)
+    grey = a.mean(-1, keepdims=True)
+    return Image.fromarray(np.clip(grey + (a - grey) * keep, 0, 255).astype(np.uint8))
+
+
 def stack(img, cols, rows):
     out = Image.new("RGB", (img.width * cols, img.height * rows))
     for i in range(cols):
@@ -518,7 +525,7 @@ def fabric(w=512, h=683):
     lounge weave (navy-fabric.jpg, 30 cm square)."""
     img = canvas(w, h, (230, 228, 224))
     half = img.height // 2
-    img.paste(photo("booth-fabric.jpg").resize((img.width, half), Image.LANCZOS), (0, 0))
+    img.paste(desat(photo("booth-fabric.jpg"), 0.8).resize((img.width, half), Image.LANCZOS), (0, 0))
     img.paste(photo("navy-fabric.jpg").resize((img.width, img.height - half), Image.LANCZOS), (0, half))
     return img
 
@@ -624,8 +631,8 @@ def main():
     # Carpet: one 2 m square of planks. Ceiling: two by two 61 cm tiles
     # (the T-bar grid is geometry, shell.py). Wall: the 1.6 x 0.8 m block
     # picture stacked two high, 1.6 m square.
-    put(UV["carpet"], mute(photo("carpet.jpg"), 0.62, (88, 96, 116)))
-    put(UV["ceiling"], mute(stack(photo("ceiling-tile.jpg"), 2, 2), 1.0, (205, 205, 200)))
+    put(UV["carpet"], mute(photo("carpet.jpg"), 0.55, (72, 78, 94)))
+    put(UV["ceiling"], mute(stack(photo("ceiling-tile.jpg"), 2, 2), 1.0, (196, 195, 189)))
     put(UV["tile"], stack(photo("block-wall.jpg"), 1, 2))
     put(UV["vinyl"], vinyl())
     put(UV["spines"], spines())

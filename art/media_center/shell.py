@@ -108,16 +108,17 @@ def wall(length, holes, *, tile=False, base=True):
 
 
 def turn(i, j):
-    return (i * 7 + j * 13 + (i * j) % 5) % 4
+    # Half turns only: the planks keep one direction (quarter turns read
+    # as separate rugs), but the 2 m repeat is broken up.
+    return 2 * ((i * 7 + j * 13 + (i * j) % 5) % 2)
 
 
 def floors():
     # Its own piece so it gets finer light charts (contact shadows) than
     # the walls and ceiling.
     with item("floor"):
-        # Carpet planks: Paul's picture covers 2 m square; each square is
-        # turned a quarter here and there, so plank directions change
-        # across the floor like the photos.
+        # Carpet planks: Paul's picture covers 2 m square; squares are
+        # turned end for end here and there to break up the repeat.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
         tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "carpet", rotate=turn)
         tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
@@ -524,7 +525,7 @@ def bounce():
     with item("lights"):
         for x in (PLAN_X0 + 2.6, PLAN_X0 + 7.6, PLAN_X0 + 12.6, PLAN_X1 - 2.6):
             for y in (PLAN_Y0 + 2.8, PLAN_Y0 + 8.0, PLAN_Y0 + 13.2, PLAN_Y1 - 2.8):
-                light((x, y, 1.0), 80, "f4f1ea", 4.4, (x, y, HEIGHT), 4.4)
+                light((x, y, 1.0), 50, "f4f1ea", 4.4, (x, y, HEIGHT), 4.4)
 
 
 def build():
