@@ -132,7 +132,7 @@ def stack(img, cols, rows):
     return out
 
 
-POSTER_ART = {"lighthouse": "poster-1.jpg", "winter": "poster-2.jpg", "moons": "poster-3.jpg", "field": "poster-4.jpg"}
+POSTER_ART = {"lighthouse": "poster-1.jpg", "winter": "poster-2.jpg", "moons": "poster-3.jpg", "field": "poster-4.jpg", "signal": "poster-5.jpg"}
 # Titles set in type over each cover: ink, author, lines, size, face.
 POSTER_TITLES = {
     "lighthouse": ((246, 236, 206), "M. E. HOLLOWAY", ["THE LIGHTHOUSE", "AT GULL POINT"], 26, "Serif-Bold"),
@@ -143,26 +143,9 @@ POSTER_TITLES = {
 }
 
 
-def vinyl(n=512):
-    """Pale grey luxury vinyl planks, 1.22 m swatch, plank ends staggered."""
-    img = canvas(n, n, (180, 180, 178))
-    d = Pen(img)
-    rng = random.Random(9)
-    rows = 6
-    h = n / rows
-    streak = noise(n * K, n * K, 4 * K, 31)
-    for r in range(rows):
-        x = -rng.randint(0, n // 2)
-        while x < n:
-            w = rng.randint(n // 2, n)
-            v = rng.randint(170, 196)
-            d.rectangle([x + 1, r * h + 1, x + w - 1, (r + 1) * h - 1], fill=(v, v, v - 2))
-            d.line([(x, r * h), (x, (r + 1) * h)], fill=(140, 140, 138), width=2)
-            x += w
-        d.line([(0, r * h), (n, r * h)], fill=(140, 140, 138), width=2)
-    a = np.asarray(img).astype(np.float32)
-    a *= 0.94 + 0.12 * streak[..., None]
-    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+def vinyl():
+    """Paul's vinyl.jpg: pale grey planks, 1.2 m square."""
+    return photo("vinyl.jpg")
 
 
 # The jacket colours, matching shared.py::JACKETS column for column.
@@ -316,10 +299,9 @@ def whiteboard(w=512, h=256):
 
 
 def bulletin(w=256, h=256):
-    """A cork board of flyers."""
-    img = canvas(w, h, (170, 130, 86))
-    a = np.asarray(img).astype(np.float32) * (0.85 + 0.3 * noise(w * K, h * K, 3 * K, 51)[..., None])
-    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    """A cork board of flyers: Paul's cork.jpg (60 cm square, cropped to
+    the board's share), with paper flyers pinned on it."""
+    img = fit(photo("cork.jpg"), (w * K, h * K))
     d = Pen(img)
     rng = random.Random(52)
     for k in range(7):
@@ -405,116 +387,24 @@ def _centred(img, layer, cx, y):
 
 
 def quixote_blue(w=360, h=460):
-    """A student's painted canvas, from the teacher's photo: a tall blue
-    windmill rising from the bottom edge to a peak near the top, its four
-    lattice sails radiating from a hub at the peak, on cream; "Don
-    Quixote" brushed in white across the mill, the author under it."""
-    img = canvas(w, h, (240, 234, 206))
-    d = Pen(img)
-    rng = random.Random(41)
-    hub = (w * 0.44, h * 0.17)
-    # Sails first, so the mill paints over their roots: each a long frame
-    # of two rails and cross slats, in two blues.
-    for ang, length in ((-2.55, 0.62), (-0.55, 0.72), (0.2, 0.62), (-1.62, 0.3)):
-        ux, uy = cos(ang), sin(ang)
-        px, py = -uy, ux
-        L = length * w
-        for side in (0.0, 1.0):
-            off = side * 30
-            d.line([(hub[0] + px * off, hub[1] + py * off), (hub[0] + ux * L + px * off, hub[1] + uy * L + py * off)], fill=(60, 110, 190), width=4)
-        for k in range(1, 12):
-            t = 0.12 + k / 12 * 0.86
-            x0, y0 = hub[0] + ux * L * t, hub[1] + uy * L * t
-            d.line([(x0 - px * 2, y0 - py * 2), (x0 + px * 32, y0 + py * 32)], fill=(70, 125, 205) if k % 2 else (40, 90, 175), width=3)
-        for f in (0.33, 0.66):
-            d.line([(hub[0] + px * 30 * f + ux * 20, hub[1] + py * 30 * f + uy * 20), (hub[0] + ux * L + px * 30 * f, hub[1] + uy * L + py * 30 * f)], fill=(120, 160, 220), width=2)
-    # The mill: a swelling cone from the bottom edge up to the hub, painted
-    # in strokes from deep blue on the left to brighter on the right.
-    left = [(w * 0.0, h * 1.0), (w * 0.02, h * 0.72), (w * 0.14, h * 0.48), (w * 0.3, h * 0.28), (hub[0] - 8, hub[1] + 4)]
-    right = [(hub[0] + 10, hub[1] + 4), (w * 0.58, h * 0.24), (w * 0.72, h * 0.4), (w * 0.86, h * 0.56), (w * 0.98, h * 0.66), (w * 1.0, h * 1.0)]
-    d.polygon(left + right, fill=(30, 74, 160))
-    for k in range(140):
-        t = rng.random()
-        y = hub[1] + 10 + (h - hub[1]) * rng.random()
-        # Inside the cone at this height.
-        frac = (y - hub[1]) / (h - hub[1])
-        xa, xb = hub[0] - frac * (hub[0] + 10), hub[0] + frac * (w - hub[0] + 10)
-        x = xa + (xb - xa) * t
-        c = (int(24 + 40 * t), int(64 + 70 * t + rng.randint(-10, 10)), int(150 + 60 * t))
-        d.line([(x, y), (x + rng.uniform(10, 40), y + rng.uniform(-14, 6))], fill=c, width=rng.uniform(4, 10))
-    # The little arched door at the peak.
-    d.ellipse([hub[0] - 9, hub[1] + 2, hub[0] + 9, hub[1] + 20], fill=(250, 246, 230))
-    d.rectangle([hub[0] - 9, hub[1] + 11, hub[0] + 9, hub[1] + 26], fill=(250, 246, 230))
-    d.ellipse([hub[0] - 5, hub[1] + 7, hub[0] + 5, hub[1] + 17], fill=(20, 40, 90))
-    d.rectangle([hub[0] - 5, hub[1] + 12, hub[0] + 5, hub[1] + 24], fill=(20, 40, 90))
-    img = _canvas_board(img, 42)
-    _centred(img, _scrawl("Don", 54, (246, 246, 240), 3), w * 0.43, h * 0.47)
-    _centred(img, _scrawl("Quixote", 64, (246, 246, 240), 2), w * 0.5, h * 0.58)
-    _centred(img, _scrawl("MIGUEL  de  CERVANTES", 13, (240, 240, 236), 1, "Sans-Regular"), w * 0.52, h * 0.84)
+    """A student's painted canvas (Paul's quixote-blue.jpg): the tall blue
+    windmill on cream, with "Don Quixote" set in white across the mill
+    and the author under it."""
+    img = fit(photo("quixote-blue.jpg"), (w * K, h * K))
+    _centred(img, _scrawl("Don", 54, (246, 246, 240), 3), w * 0.43, h * 0.5)
+    _centred(img, _scrawl("Quixote", 64, (246, 246, 240), 2), w * 0.5, h * 0.61)
+    _centred(img, _scrawl("MIGUEL  de  CERVANTES", 13, (240, 240, 236), 1, "Sans-Regular"), w * 0.52, h * 0.86)
     return img
 
 
 def quixote_cream(w=360, h=460):
-    """A student's painted canvas, from the teacher's photo: "DON QUIXOTE"
-    in orange brush capitals across the top of a cream board, the author
-    small under it, and a black ink sketch low on the right: the knight on
-    his thin horse with lance and shield, Sancho on his donkey, the sun."""
-    img = canvas(w, h, (244, 236, 206))
-    a = np.asarray(img).astype(np.float32)
-    yy = np.linspace(0, 1, a.shape[0])[:, None]
-    xx = np.linspace(0, 1, a.shape[1])[None, :]
-    a[..., 2] += (16 * (1 - yy) * (1 - xx))
-    a[..., 1] -= (10 * (1 - yy) * (1 - xx))
-    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-    img = _canvas_board(img, 43)
+    """A student's painted canvas (Paul's quixote-cream.jpg): the ink
+    sketch of the knight and Sancho low on the right, with "DON QUIXOTE"
+    set in orange across the top and the author under it."""
+    img = fit(photo("quixote-cream.jpg"), (w * K, h * K))
     orange = (214, 96, 34)
     _centred(img, _scrawl("DON QUIXOTE", 46, orange, 1, "Serif-Regular"), w * 0.5, h * 0.06)
     _centred(img, _scrawl("MIGUEL  de  CERVANTES", 12, orange, 1, "Sans-Regular"), w * 0.5, h * 0.17)
-    d = Pen(img)
-    ink = (28, 26, 24)
-    # The sun, a small loose circle with rays.
-    cx, cy = w * 0.6, h * 0.62
-    d.ellipse([cx - 9, cy - 7, cx + 9, cy + 7], outline=ink, width=1.5)
-    for k in range(9):
-        ang = -pi + k * pi / 8
-        d.line([(cx + 12 * cos(ang), cy + 10 * sin(ang)), (cx + 18 * cos(ang), cy + 15 * sin(ang))], fill=ink, width=1.2)
-    # Don Quixote: a tall, thin horse, the knight upright with lance and
-    # round shield.
-    hx, hy = w * 0.68, h * 0.86
-    d.line([(hx - 20, hy - 30), (hx + 18, hy - 32)], fill=ink, width=2.5)
-    for dx, lean in ((-18, -3), (-12, 3), (12, -2), (18, 4)):
-        d.line([(hx + dx, hy - 30), (hx + dx + lean, hy + 6)], fill=ink, width=1.6)
-    d.line([(hx + 18, hy - 32), (hx + 28, hy - 52)], fill=ink, width=2.2)
-    d.polygon([(hx + 26, hy - 56), (hx + 40, hy - 50), (hx + 30, hy - 46)], fill=ink)
-    d.line([(hx - 20, hy - 30), (hx - 30, hy - 12)], fill=ink, width=1.5)
-    d.line([(hx, hy - 34), (hx + 2, hy - 72)], fill=ink, width=2.5)
-    d.ellipse([hx - 3, hy - 84, hx + 7, hy - 72], outline=ink, width=1.5)
-    d.line([(hx - 6, hy - 88), (hx + 10, hy - 86)], fill=ink, width=1.5)
-    d.ellipse([hx + 6, hy - 66, hx + 20, hy - 50], outline=ink, width=1.8)
-    d.line([(hx - 4, hy - 56), (hx + 4, hy - 120)], fill=ink, width=1.6)
-    # Sancho on the donkey, short and round, to the left and behind.
-    sx, sy = w * 0.47, h * 0.9
-    d.ellipse([sx - 18, sy - 22, sx + 16, sy - 8], fill=ink)
-    for dx in (-14, -8, 8, 13):
-        d.line([(sx + dx, sy - 10), (sx + dx, sy + 6)], fill=ink, width=1.5)
-    d.line([(sx + 14, sy - 18), (sx + 26, sy - 26)], fill=ink, width=2)
-    d.line([(sx + 24, sy - 30), (sx + 22, sy - 40)], fill=ink, width=1.2)
-    d.line([(sx + 28, sy - 30), (sx + 29, sy - 40)], fill=ink, width=1.2)
-    d.ellipse([sx - 9, sy - 42, sx + 7, sy - 22], fill=ink)
-    d.ellipse([sx - 6, sy - 54, sx + 4, sy - 44], outline=ink, width=1.5)
-    # Ground, tufts and a couple of tiny windmills on the horizon.
-    rng = random.Random(44)
-    d.line([(w * 0.38, h * 0.93), (w * 0.92, h * 0.925)], fill=ink, width=1.2)
-    for k in range(9):
-        x = w * (0.4 + 0.055 * k) + rng.uniform(-4, 4)
-        d.line([(x, h * 0.93), (x - 3, h * 0.915)], fill=ink, width=1)
-        d.line([(x, h * 0.93), (x + 3, h * 0.912)], fill=ink, width=1)
-    for mx in (w * 0.4, w * 0.86):
-        my = h * 0.78
-        d.line([(mx, my), (mx, my - 12)], fill=ink, width=1.2)
-        for k in range(4):
-            ang = k * pi / 2 + 0.4
-            d.line([(mx, my - 12), (mx + 8 * cos(ang), my - 12 + 8 * sin(ang))], fill=ink, width=1)
     return img
 
 
@@ -565,26 +455,11 @@ def schedule(w=300, h=400):
 
 
 def banner(w=600, h=400):
-    """A fabric banner a class signed for their teacher: paper flags strung
-    across the top, a big thank-you and a crowd of signatures. Invented
-    names, no photographs."""
-    img = canvas(w, h, (242, 240, 234))
-    a = np.asarray(img).astype(np.float32)
-    a *= (0.94 + 0.08 * noise(w * K, h * K, 40 * K, 45, blur=4 * K))[..., None]  # fabric folds
-    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-    d = Pen(img)
+    """A fabric banner a class signed for their teacher: Paul's banner.jpg
+    (paper flags strung across plain cloth), with a big thank-you and a
+    crowd of invented signatures set in type."""
+    img = fit(photo("banner.jpg"), (w * K, h * K))
     rng = random.Random(46)
-    colours = [(200, 40, 50), (30, 60, 150), (250, 250, 250), (0, 120, 70), (240, 190, 30), (230, 110, 40), (110, 60, 160)]
-    for row, (y0, sag) in enumerate(((14, 26), (56, 18))):
-        pts = [(x, y0 + sag * (1 - ((x - w / 2) / (w / 2)) ** 2)) for x in range(0, w + 1, 10)]
-        d.line(pts, fill=(80, 80, 80), width=1)
-        for i in range(14 - row * 2):
-            x = 16 + i * (w - 32) / (13 - row * 2)
-            y = y0 + sag * (1 - ((x - w / 2) / (w / 2)) ** 2)
-            c1 = colours[(i + row * 3) % len(colours)]
-            c2 = colours[(i * 3 + 1 + row) % len(colours)]
-            d.polygon([(x - 16, y), (x + 16, y), (x + 16, y + 30), (x - 16, y + 30)], fill=c1)
-            d.rectangle([x - 16, y + 10, x + 16, y + 20], fill=c2)
     for text, size, x, y, ang, col in (
         ("THANK YOU!", 64, 0.16, 0.32, 3, (30, 60, 150)),
         ("Best. Class. Ever.", 26, 0.44, 0.52, -4, (200, 40, 50)),
@@ -600,7 +475,7 @@ def banner(w=600, h=400):
     for name, (x, y) in zip(names, spots):
         layer = _scrawl(name, rng.uniform(15, 22), rng.choice(inks), rng.uniform(-14, 14))
         img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
-    return grain(img, 0.02, 47)
+    return img
 
 
 def wood_swatch(size):
