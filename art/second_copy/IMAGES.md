@@ -50,6 +50,7 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 |---|---|---|---|
 | Gallery II, west wall, captioned GRAND PORTAGE | 1.5 × 1.0 m | 12 | `g2_portage.jpg` |
 | Gallery II, south wall, over the north canoe | 2.0 × 1.0 m | 13 | `g2_voyageurs.jpg` |
+| Gallery II, beaver pelts (wall hoops and the counter's pack), optional | tiles on the pelts | 14 | `beaver_fur.jpg` (needs a sheet slot or a shader kind like the canoe bark before it shows) |
 
 Both have slots on the second picture sheet (`atlas.SHEET2`, served as `assets/second_copy/pictures2.webp`), so dropping the files in and running the two commands above is enough. Until then each frame shows a flat placeholder.
 
@@ -224,5 +225,18 @@ Lighting: early morning, low sun hidden in mist to the left, soft warm light on 
 Camera and framing: a wide view from the water at the canoe's height. The canoe crosses the lower middle from left to right, taking about 60 % of the width, its bow pointing right. Shore and headlands across the upper middle, sky in the top third. Nothing important within 5 % of any edge.
 Size: 2048 × 1024 pixels (2:1), landscape. Does not tile.
 Avoid: no text, signature or date, no recognisable faces (the figures are small and seen from behind or the side), no weapons, no flags, no modern boats or buildings, no frame or border, no logos or watermarks.
+```
+
+## Prompt 14: beaver fur texture (Gallery II, optional)
+
+```
+A seamless, tileable texture photograph of the fur side of a dried, stretched beaver pelt, for 3D museum props: two pelts hung on willow hoops on a wall and a tied pack of pelts on a trading-post counter, seen from 1 to 4 metres away. The image covers about 30 cm by 30 cm of fur.
+Subject: dense, short, soft underfur with longer glossy guard hairs lying flat in one direction (top to bottom of the image), slight natural partings and swirls, a few flattened patches where pelts were pressed together in a pack. Whole and clean: no holes, seams, skin edges, heads, tails or paws.
+Style: photoreal macro surface scan, like a material library scan; sharp everywhere, no depth of field.
+Palette: rich warm brown centred on #5a3e2a, from #7a5638 in the lighter tips to #2f2219 in the dark underfur; guard hairs with a faint golden sheen.
+Lighting: flat, even and shadowless, like a scanned albedo map; no highlights or vignette, because the 3D scene adds its own lighting.
+Camera and framing: perfectly orthographic, straight down onto the fur, filling the frame to every edge.
+Size: 1024 × 1024 pixels, 1:1. Must tile seamlessly on both axes with no visible seam or repeat.
+Avoid: no skin side, no stitching, hoops, cords or labels, no text, logos, watermarks or borders, no animals or body parts.
 ```
 

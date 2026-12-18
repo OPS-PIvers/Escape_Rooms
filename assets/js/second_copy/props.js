@@ -549,7 +549,7 @@ export function props(scene, parts, uniforms) {
   vitrineGlass(root, FORT[0], FORT[1], 0, 1.6, 0.8, 0.9, 0.38, glassMaterial(uniforms, 0.35, [0.62, 0.74, 0.9]), "fort-model");
   const ledgerInk = new T.MeshStandardMaterial({ color: 0xd8d4ca, roughness: 0.9 });
   const ledgerFrame = frame(root, COUNTER[0] - 0.32, COUNTER[1] - 0.29, COUNTER[2] + 0.0008, 0.12);
-  const ledgerCardMesh = named(new T.Mesh(new T.PlaneGeometry(0.1, 0.055), ledgerInk), "ledger-card");
+  const ledgerCardMesh = named(new T.Mesh(new T.PlaneGeometry(0.14, 0.077), ledgerInk), "ledger-card");
   ledgerCardMesh.rotation.x = -Math.PI / 2;
   ledgerFrame.add(ledgerCardMesh);
   // The g2 tag lies on the felt floor of the strongbox.

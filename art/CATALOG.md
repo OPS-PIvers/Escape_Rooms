@@ -141,10 +141,12 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Trading post counter: plank top overhanging the customer's side, nailed upright front boards, trader's shelf | `museum.py::trade_counter` | 3.40 × 0.72 × 0.96 | origin | — | — |
 | Trade shelving: board back, plank shelves on cleats, crown with pegs | `museum.py::trade_shelves` | 3.60 × 0.42 × 2.30 | wall | — | — |
 | Trade goods: bolt of stroud, folded point blanket, copper kettle with bail, trade silver tray, beaver pelt (hooped or packed), steel trap, trade axe, hank of beads, carrot of twist tobacco | `museum.py::cloth_bolt`, `folded_blanket`, `copper_kettle`, `trade_silver`, `beaver_pelt`, `steel_trap`, `trade_axe`, `bead_hank`, `tobacco_carrot` | 0.62 × 0.30 × 0.09 (bolt); 0.30 × 0.26 × 0.26 (kettle); 0.34 × 0.07 × 0.07 (tobacco) | origin | — | — |
-| Iron-bound strongbox, hollow, felt-lined, brass lock with three number wheels | `museum.py::strongbox` | 0.48 × 0.32 × 0.30 | origin | `lid` argument (lid builds alone, hinge at the back top, `STRONGBOX_LID`) | `digits` |
+| Iron-bound strongbox, boarded, baize-lined, brass lock with three number wheels | `museum.py::strongbox` | 0.60 × 0.40 × 0.36 | origin | `lid` argument (lid builds alone, hinge at the back top, `STRONGBOX_LID`) | `digits` |
 | Open account book: leather boards, wedge page blocks, ruled pages | `museum.py::open_ledger` | 0.64 × 0.44 × 0.05 | origin | — | `left`, `right` lines; `hand` takes a font file path |
-| Chalked price board in a plank frame | `museum.py::chalk_board` | (w+0.1) × 0.05 × (h+0.1) | wall, centre `z` | — | `title`, `rows` of (item, price) |
-| Canoe trestle with blanket pad; fur bale with stencilled mark; canoe paddle | `museum.py::trestle`, `fur_bale`, `paddle` | 0.12 × 0.90 × 0.64 (trestle) | origin | — | `mark_text` |
+| Chalked price board in a plank frame, chalk ledge | `museum.py::chalk_board` | (w+0.1) × 0.07 × (h+0.16) | wall, centre `z` | — | `title`, `rows` of (item, price), `ghosts` (half-erased lines), `hand` font file |
+| Canoe trestle with blanket pad; corded canvas fur bale with stencilled mark; canoe paddle | `museum.py::trestle`, `fur_bale`, `paddle` | 0.12 × 0.90 × 0.64 (trestle) | origin | — | `mark_text` |
+| Pressed pack of beaver pelts tied with rawhide; soft bulging block for bales and bundles (`pillow`, vertices all over for per-vertex light) | `museum.py::pelt_pack`, `pillow` | 0.46 × 0.34 × 0.11 (pack) | origin | — | — |
+| Bear-paw snowshoe, ash frame and rawhide web | `museum.py::snowshoe` | 0.30 × 0.03 × 1.05 | wall (centre) | — | — |
 
 ## Materials (`art/kit/studio.py`)
 

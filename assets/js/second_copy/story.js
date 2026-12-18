@@ -161,6 +161,7 @@ export function looks(c, s) {
     counter: panel("The counter", "Rough pine planks, worn pale along the front edge where arms and goods slid across."),
     "counter-goods": panel("On the counter", "Bolts of red and blue wool cloth, a stack of dried beaver pelts, a tray of trade silver brooches and arm bands, a copper kettle, and an inkwell and quill by the ledger."),
     "trade-shelves": panel("The trader’s shelves", "Point blankets with their coloured stripes, bolts of wool cloth, nested copper kettles, axes, steel traps, hanks of glass beads and a bale still in its canvas."),
+    snowshoes: panel("Snowshoes", "A pair of bent-ash snowshoes laced with rawhide, the kind traders and hunters wore to travel and run traplines in deep winter snow."),
     pelts: panel("Beaver pelts", "Pelts stretched on willow hoops to dry. Beaver fur was felted into hats in Europe, and a prime winter pelt was the trade’s unit of value."),
     diorama: panel("The ice melts", "A model of the last glacier’s edge, about 12,000 years ago. As the ice melted back it left meltwater lakes, ridges of gravel, boulders carried from far to the north, and hollows where buried ice melted out. Many of Minnesota’s lakes began this way."),
     canoe: panel("Birchbark canoe", "Anishinaabe canoe makers sewed sheets of birch bark with split spruce root over a frame of white cedar, then sealed the seams with spruce gum. Light enough for one person to carry between lakes."),

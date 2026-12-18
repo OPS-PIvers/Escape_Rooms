@@ -950,6 +950,7 @@ function interact(name, p, at) {
   if (gate) return s.reliefOpen ? reliefDrawer() : turnGate(gate[1]);
   if (/^(panel-g1|frame-g1|panel-g2|frame-g2)/.test(name)) return look(name);
   if (/^pelt-hung-/.test(name)) return look("pelts");
+  if (name === "snowshoes") return look("snowshoes");
   if (/^tag-/.test(name)) {
     const id = name.slice(4);
     const bayIndex = Object.keys(s.hung).find((k) => s.hung[k] === id);

@@ -57,9 +57,9 @@ function mount(scene, parts) {
     stair: pivot("exit-door", 3.25, 0, -(43.68 + GAP)),
   };
   // Gallery II's strongbox lid hinges at the back of its top edge
-  // (art/second_copy/furnish.py STRONGBOX, museum.strongbox: 0.32 deep,
-  // the lid's underside at 0.225 m).
-  if (parts["strongbox-lid"]) pivots.box = pivot("strongbox-lid", -8.15, 0.225, -(14.25 + 0.16 + 0.009));
+  // (art/second_copy/furnish.py STRONGBOX, museum.strongbox: 0.4 deep,
+  // the lid's underside at 0.285 m).
+  if (parts["strongbox-lid"]) pivots.box = pivot("strongbox-lid", -8.15, 0.285, -(14.25 + 0.2 + 0.009));
   // Gallery I's three gate dials: each needle turns about its plate's
   // normal (art/second_copy/furnish.py _apron, _gate_pivots; Blender
   // positions here, turned into Three's frame).

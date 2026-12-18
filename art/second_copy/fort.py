@@ -92,36 +92,39 @@ def height(x, y):
 
 
 def terrain():
-    nx, ny = 130, 52
+    nx, ny = 220, 88
     xs = [-W / 2 + W * i / nx for i in range(nx + 1)]
     ys = [-D / 2 + D * j / ny for j in range(ny + 1)]
     z = [[height(x, y) for x in xs] for y in ys]
+    # Each cell as two triangles, each coloured by its own slope and
+    # height, so the bluff's edges step half as coarsely.
     groups = {F.model_grass: [], F.model_bluff: [], F.model_flat: []}
+    cell = W / nx
     for j in range(ny):
         for i in range(nx):
-            zs = (z[j][i], z[j][i + 1], z[j + 1][i + 1], z[j + 1][i])
-            if max(zs) < WATER - 0.001:
-                continue
-            slope = (max(zs) - min(zs)) / (W / nx)
-            top = sum(zs) / 4
-            if slope > 0.9:
-                m = F.model_bluff
-            elif top > PLATEAU * 0.8:
-                m = F.model_grass
-            else:
-                m = F.model_flat
-            groups[m].append((i, j))
-    for m, cells in groups.items():
+            for tri in (((i, j), (i + 1, j), (i + 1, j + 1)), ((i, j), (i + 1, j + 1), (i, j + 1))):
+                zs = [z[b][a] for a, b in tri]
+                if max(zs) < WATER - 0.001:
+                    continue
+                slope = (max(zs) - min(zs)) / cell
+                top = sum(zs) / 3
+                if slope > 0.9:
+                    m = F.model_bluff
+                elif top > PLATEAU * 0.8:
+                    m = F.model_grass
+                else:
+                    m = F.model_flat
+                groups[m].append(tri)
+    for m, tris in groups.items():
         index, verts, faces = {}, [], []
-        for i, j in cells:
-            quad = []
-            for di, dj in ((0, 0), (1, 0), (1, 1), (0, 1)):
-                key = (i + di, j + dj)
+        for tri in tris:
+            face = []
+            for key in tri:
                 if key not in index:
                     index[key] = len(verts)
                     verts.append((xs[key[0]], ys[key[1]], z[key[1]][key[0]]))
-                quad.append(index[key])
-            faces.append(tuple(quad))
+                face.append(index[key])
+            faces.append(tuple(face))
         if faces:
             mesh("Model ground", verts, faces, m, True)
     # The rivers: one sheet of glaze under the ground, showing in the beds.
@@ -226,7 +229,7 @@ def fort():
     L, Wd = 0.2, 0.075
     corners = {"point": (L, 0.0), "back": (-L, 0.0), "north": (-0.02, Wd), "south": (0.02, -Wd)}
     order = ("back", "north", "point", "south")
-    t, hgt = 0.006, 0.026
+    t, hgt = 0.008, 0.026
     with group((fx, fy, z), rot=(0, 0, yaw)):
         # The parade ground, gravel inside the walls.
         # A fine grid, since the set is lit per vertex and the corners

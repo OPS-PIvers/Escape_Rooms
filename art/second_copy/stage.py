@@ -91,12 +91,26 @@ class SecondCopy(Rules):
             points[:, 0] -= 0.6
         if name == "relief-drawer":
             points[:, 1] -= 0.3
+        if name == "strongbox-lid":
+            # Light the lid's underside where it swings open to (view.js
+            # pivots.box: about its back hinge, 1.85 rad), so its baize
+            # isn't black; its top keeps the light of the shut box.
+            import numpy as np
+
+            a = -1.85
+            c, s_ = np.cos(a), np.sin(a)
+            hy, hz = 14.25 + 0.2 + 0.009, 0.285
+            under = points[:, 5] < -0.5
+            y, z = points[under, 1] - hy, points[under, 2] - hz
+            points[under, 1], points[under, 2] = hy + y * c - z * s_, hz + y * s_ + z * c
+            ny, nz = points[under, 4].copy(), points[under, 5].copy()
+            points[under, 4], points[under, 5] = ny * c - nz * s_, ny * s_ + nz * c
         return points
 
     def charted(self, name, mat):
         # Light-atlas samples are not moved by probes(), so the drawers
         # keep vertex light, which is sampled where they slide out to.
-        return name not in ("map-drawer", "case-drawer", "relief-drawer")
+        return name not in ("map-drawer", "case-drawer", "relief-drawer", "strongbox-lid")
 
     def density(self, name):
         # A big building: the shell gets fewer texels than the things the

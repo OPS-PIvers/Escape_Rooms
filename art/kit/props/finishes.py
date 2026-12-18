@@ -181,6 +181,8 @@ SPECS = {
     "sinew": (material, ("Sinew lacing", "c4ad86", 0.6), {}),
     "blackboard": (material, ("Blackboard slate", "282c2a", 0.8), dict(speckle=30, micro=300)),
     "chalk": (material, ("Chalk", "e6e4da", 0.92), {}),
+    "chalk_ghost": (material, ("Chalk ghost", "4a4e4a", 0.9), {}),
+    "rawhide": (material, ("Rawhide leather", "b89a6a", 0.7), dict(speckle=40, micro=200)),
     "bale_canvas": (material, ("Bale tarpaulin", "a8946d", 0.88), dict(speckle=60, micro=300)),
     "bale_rope": (material, ("Bale hawser", "7b6646", 0.85), dict(speckle=60)),
     "vermilion": (material, ("Paddle vermilion paint", "963024", 0.6), dict(speckle=30)),

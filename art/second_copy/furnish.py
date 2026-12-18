@@ -712,6 +712,7 @@ LEDGER_RIGHT = (
     ("Balance", ""),
 )
 HAND = str(atlas.ROOT / "assets/second_copy/fonts/PetitFormalScript-Regular.ttf")
+CHALK = str(atlas.ROOT / "assets/second_copy/fonts/Kalam-Regular.ttf")
 G2_PANELS = [
     # (wall, u, width, title, lines)
     ("south", 1.4, 1.7, "KINSHIP AND TRADE", ("Trade ran on relationships. Traders", "married into Dakota and Ojibwe", "families, and goods passed between", "relatives and partners as gifts and", "credit. A trader who broke faith", "soon had no one to trade with.")),
@@ -763,6 +764,12 @@ def gallery2():
         with item(f"pelt-hung-{k}"), group((x, y1 - 0.03, 2.78), rot=(pi / 2, 0, 0.12 * (1 - 2 * k))):
             museum.beaver_pelt(0.27, 0.33, hoop=True, seed=4 + k)
             studio.cyl(0, 0.36, 0.0, 0.005, 0.05, studio.iron, rot=(pi / 2, 0, 0), n=8)
+    # A pair of snowshoes hung in the corner west of the shelves.
+    with item("snowshoes"):
+        for k, (x, tilt) in enumerate(((-12.3, 0.14), (-12.08, -0.1))):
+            with group((x, y1 - 0.018 * k, 1.8), rot=(0, tilt, 0)):
+                museum.snowshoe(1.0, 0.3)
+                studio.cyl(0, -0.021, 0.53, 0.004, 0.04, studio.iron, rot=(pi / 2, 0, 0), n=8)
     with item("counter"), group((cx, cy, 0)):
         museum.trade_counter(COUNTER_W, COUNTER_D, COUNTER_H)
     with item("ledger"), group((cx + 0.15, cy - 0.12, top), rot=(0, 0, 0.04)):
@@ -775,7 +782,7 @@ def gallery2():
         museum.strongbox(lid=True)
     with run(*_ends("north", G2)), group((5.15, 0, 0)):
         with item("price-board"):
-            museum.chalk_board(0.95, 1.05, "PRICES IN BEAVER", PRICES, z=1.55)
+            museum.chalk_board(0.95, 1.05, "Prices in Beaver", PRICES, z=1.55, hand=CHALK, ghosts=(("Brigade due in June", -0.38, -0.47),))
     # The voyageur canoe on its trestles, loaded with bales, a kettle and
     # paddles, along the south wall.
     vx, vy = VOYAGEUR
@@ -788,20 +795,23 @@ def gallery2():
             museum.birchbark_canoe(5.6, 1.1, 0.42, 0.45, grain=not (atlas.HERE / "pictures" / atlas.BARK).exists())
             for x, yaw in ((-0.75, 0.04), (0.45, -0.05)):
                 with group((x, 0, 0.045), rot=(0, 0, yaw)):
-                    museum.fur_bale(0.58, 0.4, 0.3)
+                    museum.fur_bale(0.58, 0.4, 0.3, seed=3 + int(x * 10))
             with group((-1.55, 0.0, 0.05), rot=(0, 0, 0.3)):
                 museum.copper_kettle(0.12, 0.14, bail=1.2)
-            for k, (x, y, yaw) in enumerate(((-1.3, 0.12, 0.05), (-1.15, -0.1, -0.06))):
-                with group((x, y, 0.36 + 0.012 * k), rot=(0.0, 0.0, yaw)):
+            # Two paddles laid across the gunwales, grips toward the
+            # visitors.
+            for k, (x, yaw) in enumerate(((-1.32, 0.06), (-1.08, -0.05))):
+                with group((x, 0.62, 0.445 + 0.014 * k), rot=(0.0, 0.0, -pi / 2 + yaw)):
                     museum.paddle(1.75)
             with group((1.4, 0.0, 0.05), rot=(0, 0, -0.2)):
-                museum.folded_blanket(0.5, 0.36, 0.08)
+                museum.folded_blanket(0.5, 0.36, 0.08, field=F.blanket_red, stripes=(F.blanket_indigo,))
     # The Fort Snelling model in its island case.
     fx, fy = FORT_CASE
     with item("fort-model"), group((fx, fy, 0)):
-        museum.vitrine(1.6, 0.8, 0.9)
-        # On a felt-covered riser, so the plateau sits near the glass.
-        box(0, 0, 0.916 + 0.04, 1.3, 0.52, 0.08, F.case_felt, 0.004)
+        museum.vitrine(1.6, 0.8, 0.9, lining=F.drawer_baize)
+        # On an oak riser, so the plateau sits near the glass.
+        box(0, 0, 0.916 + 0.04, 1.3, 0.52, 0.08, studio.oak, 0.004)
+        box(0, 0, 0.916 + 0.004, 1.34, 0.56, 0.008, studio.oak, 0.003)
         with group((0, 0, 0.996)):
             fort.build()
     with item("label-fort"), group((fx + 1.15, fy - 0.55, 0), rot=(0, 0, 1.2)):
@@ -881,16 +891,26 @@ def _shelf_goods(rnd):
     for i in range(3):
         with group((0.66 + i * 0.02, -0.06 - i * 0.07, lv[1] + i * 0.006), rot=(0, 0, 0.05 * i)):
             museum.trade_axe()
+    # Green and yellow blankets, the traps on top of them.
+    for i, m in enumerate((F.blanket_green, F.blanket_yellow, F.blanket_green)):
+        with group((1.45, y, lv[1] + i * 0.075), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
+            museum.folded_blanket(0.44, 0.34, 0.075, field=m, stripes=(F.blanket_indigo,), points=2 + i % 2)
     for i in range(2):
-        with group((1.3, -0.12 - i * 0.15, lv[1] + i * 0.004), rot=(0, 0, 0.1 - 0.2 * i)):
+        with group((1.45 + 0.1 * (i - 0.5), -0.2, lv[1] + 3 * 0.075 + i * 0.004), rot=(0, 0, 0.1 - 0.5 * i)):
             museum.steel_trap()
+    # A nest of kettles beside the blue cloth.
+    for k, r in enumerate((0.12, 0.1, 0.08)):
+        with group((0.36, y + 0.01, lv[1] + 0.05 * k), rot=(0, 0, 0.7 * k)):
+            museum.copper_kettle(r, r * 1.15, bail=0.6 + 0.5 * k)
     # Third: smaller kettles, more blankets, a tray of knives as bundles.
-    for i, (x, r) in enumerate(((-1.47, 0.13), (-1.13, 0.115), (-0.83, 0.1))):
+    for i, (x, r, hh) in enumerate(((-1.46, 0.14, 1.0), (-1.12, 0.1, 1.4), (-0.84, 0.115, 0.85))):
         with group((x, y + 0.01, lv[2]), rot=(0, 0, i)):
-            museum.copper_kettle(r, r * 1.15, bail=0.9 + 0.3 * i)
-    for i in range(3):
-        with group((0.0, y, lv[2] + i * 0.075), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
-            museum.folded_blanket(0.5, 0.34, 0.075, stripes=(F.blanket_indigo,), points=2 + i % 2)
+            museum.copper_kettle(r, r * hh, bail=0.9 + 0.3 * i)
+    with group((-1.46, y + 0.01, lv[2] + 0.07), rot=(0, 0, 2.0)):
+        museum.copper_kettle(0.1, 0.11, bail=-0.4)
+    for i, m in enumerate((None, None, F.blanket_red, None)):
+        with group((0.0 + rnd.uniform(-0.015, 0.015), y, lv[2] + i * 0.075), rot=(0, 0, rnd.uniform(-0.05, 0.05))):
+            museum.folded_blanket(0.5 - 0.03 * (i % 2), 0.34, 0.075, field=m, stripes=(F.blanket_indigo,), points=2 + i % 2)
     # Carrots of twist tobacco in two piles, stacked three, two, one.
     for px in (0.98, 1.36):
         for row, xs in enumerate(((-0.066, 0.0, 0.066), (-0.033, 0.033), (0.0,))):
@@ -898,9 +918,9 @@ def _shelf_goods(rnd):
                 with group((px + dx, -0.2 + rnd.uniform(-0.012, 0.012), lv[2] + row * 0.0565), rot=(0, 0, pi / 2 + rnd.uniform(-0.04, 0.04))):
                     museum.tobacco_carrot(0.34, 0.032)
     # Top: bolts, blankets and a nest of kettles.
-    for i, m in enumerate((F.stroud_blue, F.stroud_red)):
-        with group((-1.2, y, lv[3] + i * 0.09), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
-            museum.cloth_bolt(m, 0.62, 0.3, 0.09, seed=7 + i)
+    for i, m in enumerate((F.stroud_blue, F.stroud_red, F.stroud_blue)):
+        with group((-1.2 + rnd.uniform(-0.03, 0.03), y, lv[3] + i * 0.09), rot=(0, 0, rnd.uniform(-0.05, 0.05))):
+            museum.cloth_bolt(m, 0.62 - 0.04 * i, 0.3, 0.09, seed=7 + i)
     for i in range(2):
         with group((-0.2, y, lv[3] + i * 0.075)):
             museum.folded_blanket(0.5, 0.34, 0.075)
@@ -920,10 +940,9 @@ def _counter_goods(rnd, cx, cy, top):
     for i, m in enumerate((F.stroud_red, F.stroud_blue)):
         with group((cx - 1.25 + 0.03 * i, cy + 0.02, top + i * 0.09), rot=(0, 0, 0.08 - 0.14 * i)):
             museum.cloth_bolt(m, 0.62, 0.3, 0.09, seed=11 + i)
-    # A trader's pack of dried pelts, skin to skin and fur to fur.
-    for i in range(7):
-        with group((cx - 0.58 + rnd.uniform(-0.04, 0.04), cy + 0.02 + rnd.uniform(-0.04, 0.04), top + 0.0015 + i * 0.0165), rot=(0, 0, rnd.uniform(-0.6, 0.6))):
-            museum.beaver_pelt(0.2 + rnd.uniform(-0.015, 0.015), 0.24 + rnd.uniform(-0.015, 0.015), hoop=False, fur_up=i % 2 == 0, seed=20 + i)
+    # A trader's pack of dried pelts, tied with rawhide.
+    with group((cx - 0.64, cy + 0.06, top), rot=(0, 0, 0.12)):
+        museum.pelt_pack(0.46, 0.34, 7)
     with group((cx + 0.95, cy + 0.02, top)):
         museum.trade_silver()
     with group((cx + 1.45, cy + 0.12, top), rot=(0, 0, 0.5)):
