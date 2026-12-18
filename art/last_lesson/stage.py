@@ -80,10 +80,11 @@ class Lesson(Rules):
     zoned = {"building", "nook", "cellar", "attic"}
 
     def casts_shadow(self, name):
-        # Lids, the map sheet and the swinging pieces move during play. The
+        # Lids, the map sheet and the swinging pieces (the bookcase too, or it
+        # leaves a dark patch where it stood) move during play. The
         # pendants' opal globes enclose their bulbs, so they must not shade
         # their own light (it broke the ceiling into faceted shadows).
-        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose"})
+        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "bookcase", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose"})
 
     def density(self, name):
         # The dim attic is seen by moonlight and torch: a coarser chart there
