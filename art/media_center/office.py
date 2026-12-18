@@ -210,11 +210,14 @@ def hutch():
     box(X1 - 0.012, mid, 1.2, 0.02, y1 - y0, 0.58, tack, 0.004)
     for y in (y0 + 0.02, mid, y1 - 0.02):
         box(X1 - 0.008, y, 1.31, 0.016, 0.025, 1.12, silver, 0.003)
-    # Sticky notes and a photo pinned to the board.
-    for k, (dy, dz, col) in enumerate(((0.3, 0.15, "f7e46a"), (0.42, 0.05, "f4f4ee"), (0.95, 0.12, "f7e46a"))):
-        box(X1 - 0.024, y0 + dy, 1.2 + dz, 0.002, 0.08, 0.08, material(f"Sticky {k}", col, 0.7), 0)
-    with group((X1 - 0.024, y0 + 0.4, 1.18), rot=(0, 0, -pi / 2)):
-        plane((0, 0, 0), 0.09, 0.13, atlas, print_uv(1))
+    # Sticky notes and a photo pinned to the board: their own piece that
+    # casts no shadow, so the board's coarse light chart round them
+    # doesn't smudge dark.
+    with item("office-notes"):
+        for k, (dy, dz, col) in enumerate(((0.3, 0.15, "f7e46a"), (0.42, 0.05, "f4f4ee"), (0.95, 0.12, "f7e46a"))):
+            box(X1 - 0.024, y0 + dy, 1.2 + dz, 0.002, 0.08, 0.08, material(f"Sticky {k}", col, 0.7), 0)
+        with group((X1 - 0.024, y0 + 0.4, 1.18), rot=(0, 0, -pi / 2)):
+            plane((0, 0, 0), 0.09, 0.13, atlas, print_uv(1))
 
 
 def laptop_on_stand(screen_open=0.0):

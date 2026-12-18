@@ -270,9 +270,10 @@ def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03):
         _swatch((x, y, z + h / 2 + 0.0015), w - 2 * bevel, d - 2 * bevel, uv, LOUNGE, rot=(0, 0, 0))
 
 
-# The booth fabric's picture covers 60 x 60 cm (6 cm triangles); the
+# The booth fabric's picture shown at 1 x 1 m (10 cm triangles, as in the
+# photos); the
 # lounge navy's 30 x 30 cm.
-WEAVE = (0.6, 0.6)
+WEAVE = (1.0, 1.0)
 LOUNGE = (0.3, 0.3)
 
 

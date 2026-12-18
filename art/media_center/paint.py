@@ -107,6 +107,16 @@ def fit(img, size):
     return img.crop((x0, y0, x0 + cw, y0 + ch)).resize(size, Image.LANCZOS)
 
 
+def mute(img, contrast, toward):
+    """Tone only: pull a picture's contrast toward a colour (the photos'
+    carpet is softer and bluer than the generated one)."""
+    a = np.asarray(img, np.float32)
+    mean = a.reshape(-1, 3).mean(0)
+    a = mean + (a - mean) * contrast
+    a = a + (np.array(toward, np.float32) - mean) * 0.6
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
 def stack(img, cols, rows):
     out = Image.new("RGB", (img.width * cols, img.height * rows))
     for i in range(cols):
@@ -614,8 +624,8 @@ def main():
     # Carpet: one 2 m square of planks. Ceiling: two by two 61 cm tiles
     # (the T-bar grid is geometry, shell.py). Wall: the 1.6 x 0.8 m block
     # picture stacked two high, 1.6 m square.
-    put(UV["carpet"], photo("carpet.jpg"))
-    put(UV["ceiling"], stack(photo("ceiling-tile.jpg"), 2, 2))
+    put(UV["carpet"], mute(photo("carpet.jpg"), 0.62, (88, 96, 116)))
+    put(UV["ceiling"], mute(stack(photo("ceiling-tile.jpg"), 2, 2), 1.0, (205, 205, 200)))
     put(UV["tile"], stack(photo("block-wall.jpg"), 1, 2))
     put(UV["vinyl"], vinyl())
     put(UV["spines"], spines())

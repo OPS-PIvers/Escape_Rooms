@@ -69,6 +69,7 @@ from shared import (
 G = 0.61
 CARPET = 2.0  # metres per carpet picture (photos/carpet.jpg)
 BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
+shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
 tbar = material("Ceiling T-bar", "eeeeea", 0.45, 0.2)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
@@ -106,25 +107,30 @@ def wall(length, holes, *, tile=False, base=True):
             box((a + b) / 2, -0.006, 0.05, b - a, 0.012, 0.1, trim_grey, 0.001)
 
 
+def turn(i, j):
+    return (i * 7 + j * 13 + (i * j) % 5) % 4
+
+
 def floors():
     # Its own piece so it gets finer light charts (contact shadows) than
     # the walls and ceiling.
     with item("floor"):
-        # Carpet planks: Paul's picture covers 2 m square and tiles
-        # seamlessly, laid unturned so the planks run on across repeats.
+        # Carpet planks: Paul's picture covers 2 m square; each square is
+        # turned a quarter here and there, so plank directions change
+        # across the floor like the photos.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
-        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "carpet")
-        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "carpet")
-        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "carpet")
+        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "carpet", rotate=turn)
+        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
+        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
         tiled(vx0, vx1, vy0, vy1, 0.001, 1.22, "vinyl")
         box(vx0, (vy0 + vy1) / 2, 0.003, 0.03, vy1 - vy0, 0.006, alu, 0.001)
         box((vx0 + vx1) / 2, vy0, 0.003, vx1 - vx0, 0.03, 0.006, alu, 0.001)
         # The offices and study rooms.
-        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "carpet")
+        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
         # The Half Caf and Conference Room B (seen through its window).
         hx0, hx1, hy0, hy1 = HALF_CAF
-        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "carpet")
-        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "carpet")
+        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "carpet", rotate=turn)
+        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "carpet", rotate=turn)
         # The slab under everything, so nothing shows through gaps.
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, -0.06, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, trim_grey, 0)
@@ -329,7 +335,8 @@ def outer():
             box((a + b) / 2, 0.06, lo - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
             # Grey roller blinds, pulled a third of the way down.
             box((a + b) / 2, 0.1, hi - 0.06, b - a + 0.06, 0.12, 0.12, frame_grey, 0.01)
-            box((a + b) / 2, 0.08, hi - 0.06 - 0.3, b - a - 0.04, 0.006, 0.6, trim_grey, 0.001)
+            box((a + b) / 2, 0.08, hi - 0.06 - 0.3, b - a - 0.04, 0.004, 0.6, shade_fabric, 0.001)
+            cyl(b - 0.08, 0.07, hi - 0.06 - 0.45, 0.003, 0.7, trim_grey)
             box((a + b) / 2, 0.075, hi - 0.06 - 0.6, b - a - 0.04, 0.02, 0.025, frame_grey, 0.004)
     for y0, y1 in EAST_WIN:
         light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 70, "dfe9ff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
@@ -517,7 +524,7 @@ def bounce():
     with item("lights"):
         for x in (PLAN_X0 + 2.6, PLAN_X0 + 7.6, PLAN_X0 + 12.6, PLAN_X1 - 2.6):
             for y in (PLAN_Y0 + 2.8, PLAN_Y0 + 8.0, PLAN_Y0 + 13.2, PLAN_Y1 - 2.8):
-                light((x, y, 1.0), 120, "f4f1ea", 4.4, (x, y, HEIGHT), 4.4)
+                light((x, y, 1.0), 80, "f4f1ea", 4.4, (x, y, HEIGHT), 4.4)
 
 
 def build():
