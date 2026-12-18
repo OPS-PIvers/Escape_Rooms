@@ -2,7 +2,7 @@
 mark("screen") so the layout check can test that its audience faces it."""
 
 
-from math import cos, sin
+from math import cos, pi, sin
 
 from forms import loft, rrect
 from studio import ball, box, group, mark, tube
@@ -74,18 +74,78 @@ def keyboard():
             box(px + (c + kw / 2) * u - (u / 2 if kw == 2 else 0) + (u / 2 if kw == 2 else 0), (2 - r) * u, 0.021, kw * u - 0.003, u - 0.003, 0.008, F.keycap, 0.0015)
 
 
+def slim_keyboard(w=0.29, d=0.11):
+    """A slim wireless keyboard, keys toward a user at -Y: a thin rounded
+    deck, rows of low chiclet keys with a wide space bar, a lighter
+    battery bar along the back."""
+    loft([rrect(w - 0.004, d - 0.004, 0.008, 3, 0.0), rrect(w, d, 0.01, 3, 0.002), rrect(w, d, 0.01, 3, 0.008)], F.grey_plastic, name="Slim keyboard")
+    box(0, d / 2 - 0.012, 0.0095, w - 0.03, 0.012, 0.003, F.black_plastic, 0.0015)
+    u = (w - 0.02) / 13.5
+    y0 = d / 2 - 0.028
+    for r, keys in enumerate(([1] * 13 + [1.5], [1.5] + [1] * 13, [1.75] + [1] * 11 + [1.75], [2.25] + [1] * 10 + [2.25], [1.25, 1, 1.25, 6.5, 1.25, 1, 1.25])):
+        x = -sum(keys) * u / 2
+        for k in keys:
+            box(x + k * u / 2, y0 - r * u * 0.95, 0.0092, k * u - 0.003, u * 0.95 - 0.003, 0.0018, F.keycap, 0.0008)
+            x += k * u
+
+
 def mouse(x=0.0, y=0.0):
-    ball(x, y, 0.014, 0.031, 0.056, 0.019, F.grey_plastic)
-    box(x, y - 0.03, 0.0285, 0.004, 0.012, 0.004, F.rubber, 0.001)
+    """A mouse for a user at -Y (like keyboard()): an egg-shaped shell that
+    rises toward the palm at the back, the wheel and the split between
+    the buttons at the front, +Y end, pointing away from the person."""
+    secs = []
+    for z, w, d, cy in ((0.0, 0.054, 0.098, 0.0), (0.004, 0.06, 0.106, 0.0), (0.014, 0.062, 0.108, -0.002), (0.024, 0.054, 0.094, -0.008),
+                        (0.031, 0.04, 0.068, -0.014), (0.035, 0.018, 0.032, -0.018)):
+        secs.append(rrect(w, d, min(w, d) / 2 - 0.0005, 6, z, 0, cy))
+    with group((x, y, 0)):
+        loft(secs, F.grey_plastic, name="Mouse")
+        box(0, 0.02, 0.029, 0.006, 0.016, 0.006, F.rubber, 0.0015)
+        box(0, 0.04, 0.0235, 0.0012, 0.018, 0.004, F.rubber, 0, rot=(-0.35, 0, 0))
 
 
-def laptop(open_=True):
-    box(0, 0, 0.008, 0.32, 0.22, 0.016, F.chromebook, 0.004)
-    box(0, -0.02, 0.0165, 0.27, 0.11, 0.001, F.black_plastic, 0)
+def laptop(open_=True, lid=0.3, body=None, pad=None):
+    """A thin laptop centred on the origin, keyboard toward the user at -Y
+    and the hinge at +Y: a rounded base with chiclet keycaps, a recessed
+    trackpad and a hinge barrel. Open, the lid leans `lid` radians back
+    from upright, its screen in a bezel facing -Y. Closed (open_=False)
+    the lid lies on the base with a seam, a front notch and a logo.
+    body and pad default to the Chromebook greys."""
+    body = body or F.chromebook
+    pad = pad or F.grey_plastic
+    w, d, t = 0.32, 0.22, 0.016
+    loft([rrect(w - 0.006, d - 0.006, 0.01, 3, 0.0), rrect(w, d, 0.012, 3, 0.003), rrect(w, d, 0.012, 3, t)], body, name="Laptop base")
+    # The hinge barrel along the back edge.
+    with group((0, d / 2 - 0.006, t)):
+        loft([[(z, y, x) for x, y, z in rrect(0.012, 0.012, 0.0055, 4, -0.11)], [(z, y, x) for x, y, z in rrect(0.012, 0.012, 0.0055, 4, 0.11)]], F.black_plastic, name="Laptop hinge")
+    # Chiclet keys: a function row, four rows and a row with the space bar.
+    u = 0.0188
+    top = t + 0.0012
+    y0 = 0.072
+    for c in range(14):
+        box(-6.5 * u + c * u, y0, top, u - 0.004, 0.009, 0.0016, F.keycap, 0.0008)
+    for r, keys in enumerate(([1] * 13 + [1.5], [1.5] + [1] * 13, [1.75] + [1] * 11 + [1.75], [2.25] + [1] * 10 + [2.25])):
+        x = -sum(keys) * u / 2
+        for k in keys:
+            box(x + k * u / 2, y0 - 0.016 - r * u, top, k * u - 0.0035, u - 0.0035, 0.0016, F.keycap, 0.0008)
+            x += k * u
+    x = -7 * u
+    for k in (1, 1, 1, 1.25, 5, 1.25, 1, 1, 1):
+        if x + k * u <= 7 * u + 0.0001:
+            box(x + k * u / 2, y0 - 0.016 - 4 * u, top, k * u - 0.0035, u - 0.0035, 0.0016, F.keycap, 0.0008)
+        x += k * u
+    # The trackpad, set a hair into the palm rest.
+    loft([rrect(0.105, 0.062, 0.006, 3, t - 0.0004, 0, -0.072), rrect(0.105, 0.062, 0.006, 3, t + 0.0002, 0, -0.072)], pad, name="Trackpad")
     if open_:
-        with group((0, 0.11, 0.016), rot=(-0.3, 0, 0)):
-            box(0, 0, 0.11, 0.32, 0.008, 0.22, F.chromebook, 0.003)
-            box(0, -0.0045, 0.11, 0.29, 0.001, 0.18, F.screen_dark, 0)
+        with group((0, d / 2 - 0.006, t), rot=(-lid, 0, 0)):
+            lp = rrect(w, d - 0.006, 0.01, 3)
+            loft([[(x, 0.003, z + (d - 0.006) / 2 + 0.002) for x, z, _ in lp], [(x, -0.0025, z + (d - 0.006) / 2 + 0.002) for x, z, _ in lp]], body, name="Laptop lid")
+            box(0, -0.0028, (d - 0.006) / 2 + 0.008, w - 0.016, 0.0008, d - 0.036, F.black_plastic, 0)
+            box(0, -0.0034, (d - 0.006) / 2 + 0.009, w - 0.03, 0.0006, d - 0.05, F.screen_dark, 0)
+            box(0, -0.0034, d - 0.016, 0.004, 0.0006, 0.004, F.grey_plastic, 0)
+    else:
+        loft([rrect(w, d - 0.004, 0.012, 3, t + 0.0015, 0, -0.002), rrect(w, d - 0.004, 0.012, 3, t + 0.008, 0, -0.002)], body, name="Laptop lid")
+        box(0, -d / 2 + 0.001, t + 0.004, 0.05, 0.006, 0.003, F.black_plastic, 0.001)
+        ball(0, 0.01, t + 0.0082, 0.012, 0.012, 0.0006, F.alu, n=16)
 
 
 def display():

@@ -221,12 +221,12 @@ def lounge_chair():
     loft([rrect(cw - 0.02, cd - 0.02, 0.1, 6, 0.33, 0, -0.03), rrect(cw, cd, 0.11, 6, 0.38, 0, -0.03),
           rrect(cw - 0.02, cd - 0.02, 0.1, 6, 0.425, 0, -0.03), rrect(cw - 0.1, cd - 0.1, 0.07, 6, 0.44, 0, -0.03)],
          F.sofa_blue, name="Chair cushion")
-    _print((0, -0.03, 0.4405), cw - 0.12, cd - 0.12, uv, rot=(0, 0, 0))
+    _swatch((0, -0.03, 0.4405), cw - 0.12, cd - 0.12, uv, LOUNGE, rot=(0, 0, 0))
     # A loose back cushion leaning on the shell.
     with group((0, hd - th / 2 - 0.07, 0.55), rot=(-0.18, 0, 0)):
         loft([rrect(cw - 0.06, 0.06, 0.03, 5, -0.17), rrect(cw - 0.02, 0.11, 0.05, 5, -0.12), rrect(cw - 0.02, 0.12, 0.055, 5, 0.0),
               rrect(cw - 0.02, 0.11, 0.05, 5, 0.12), rrect(cw - 0.08, 0.06, 0.03, 5, 0.17)], F.sofa_blue, name="Chair back cushion")
-        _print((0, -0.0605, 0), cw - 0.12, 0.26, uv)
+        _swatch((0, -0.0605, 0), cw - 0.12, 0.26, uv, LOUNGE)
     for sx in (-1, 1):
         for sy in (-1, 1):
             x, y = sx * (w / 2 - 0.09), sy * (d / 2 - 0.09)
@@ -250,9 +250,9 @@ def high_back_chair():
              F.sofa_blue, name="Chair wing")
     box(0, 0.0, 0.2, w, d - 0.04, 0.12, F.sofa_blue, 0.03)
     # Cushions in the grey weave.
-    _woven(0, -0.03, 0.33, w - 0.2, d - 0.18, 0.14, F.sofa_blue, uv, ("front", "top"))
+    _woven(0, -0.03, 0.33, w - 0.2, d - 0.18, 0.14, F.sofa_blue, uv, ("front", "top"), LOUNGE)
     with group((0, d / 2 - 0.16, 0.72), rot=(-0.1, 0, 0)):
-        _woven(0, 0, 0, w - 0.2, 0.1, 0.7, F.sofa_blue, uv, ("front",))
+        _woven(0, 0, 0, w - 0.2, 0.1, 0.7, F.sofa_blue, uv, ("front",), LOUNGE)
     # Swivel base.
     cyl(0, 0, 0.09, 0.03, 0.12, F.black_plastic, n=16)
     for k in range(4):
@@ -265,16 +265,19 @@ def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03):
     you see (front faces -Y, top faces +Z)."""
     box(x, y, z, w, d, h, m, bevel)
     if "front" in faces:
-        _print((x, y - d / 2 - 0.0015, z), w - 2 * bevel, h - 2 * bevel, uv)
+        _swatch((x, y - d / 2 - 0.0015, z), w - 2 * bevel, h - 2 * bevel, uv, LOUNGE)
     if "top" in faces:
-        _print((x, y, z + h / 2 + 0.0015), w - 2 * bevel, d - 2 * bevel, uv, rot=(0, 0, 0))
+        _swatch((x, y, z + h / 2 + 0.0015), w - 2 * bevel, d - 2 * bevel, uv, LOUNGE, rot=(0, 0, 0))
 
 
-# The booth weave repeats every 36 x 24 cm (twelve by eight 3 cm triangles).
-WEAVE = (0.36, 0.24)
+# The booth fabric's picture shown at 1 x 1 m (10 cm triangles, as in the
+# photos); the
+# lounge navy's 30 x 30 cm.
+WEAVE = (1.0, 1.0)
+LOUNGE = (0.3, 0.3)
 
 
-def _woven(x, y, z, w, d, h, m, uv, faces):
+def _woven(x, y, z, w, d, h, m, uv, faces, size=None):
     """A padded block in `m` with the woven pattern on the named faces:
     front (-Y), back (+Y), left (-X), right (+X), top."""
     box(x, y, z, w, d, h, m, 0.02)
@@ -286,7 +289,7 @@ def _woven(x, y, z, w, d, h, m, uv, faces):
             "top": ((x, y, z + h / 2 + e), w, d, (0, 0, 0))}
     for f in faces:
         pos, pw, ph, rot = rots[f]
-        _swatch(pos, pw - 0.03, ph - 0.03, uv, WEAVE, rot=rot)
+        _swatch(pos, pw - 0.03, ph - 0.03, uv, size or WEAVE, rot=rot)
 
 
 def booth_bench(length=1.8, d=0.6):

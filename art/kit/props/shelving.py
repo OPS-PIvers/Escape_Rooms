@@ -184,6 +184,10 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
                 box(x, 0.0, zz + 0.0275, 0.27, 0.215, 0.054, F.ream_wrap, 0.004, rot=(0, 0, rng.uniform(-0.03, 0.03)))
                 box(x, -0.109, zz + 0.0275, 0.1, 0.002, 0.05, F.ream_band, 0)
     box(0.1, 0.0, h + 0.07, 0.5, 0.3, 0.14, F.toner_box, 0.004)
+    # Its telescoping lid's lip and the hand holes in each end.
+    box(0.1, 0.0, h + 0.112, 0.506, 0.306, 0.056, F.toner_box, 0.003)
+    for sx in (-1, 1):
+        box(0.1 + sx * 0.2515, 0.0, h + 0.09, 0.002, 0.09, 0.028, F.black_plastic, 0.004)
 
 
 def card_catalogue(labels, wood, ink, rows=4, prefix="drawer-"):

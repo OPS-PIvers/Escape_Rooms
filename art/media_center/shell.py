@@ -8,7 +8,7 @@ front() is modelled in the turned frame (see shared.py) and stage.py
 builds it inside the quarter turn; everything else here is in the plan
 frame."""
 
-from math import pi
+from math import ceil, floor, pi
 
 from studio import box, cyl, group, item, light, mark, material, text, tube
 
@@ -67,6 +67,10 @@ from shared import (
 )
 
 G = 0.61
+CARPET = 2.0  # metres per carpet picture (photos/carpet.jpg)
+BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
+shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
+tbar = material("Ceiling T-bar", "eeeeea", 0.45, 0.2)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
 office_led = material("Office LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
@@ -89,16 +93,16 @@ def wall(length, holes, *, tile=False, base=True):
         if lo > 0:
             box((a + b) / 2, WALL / 2, lo / 2, b - a, WALL, lo, paint, 0)
             if tile:
-                wall_face(a, b, 0, lo, -0.002, -1, "tile", 1.22, -half)
+                wall_face(a, b, 0, lo, -0.002, -1, "tile", BLOCK, -half)
         if tile:
-            wall_face(a, b, hi, HEIGHT, -0.002, -1, "tile", 1.22, -half)
+            wall_face(a, b, hi, HEIGHT, -0.002, -1, "tile", BLOCK, -half)
         cursor = b
     if cursor < half:
         spans.append((cursor, half))
     for a, b in spans:
         box((a + b) / 2, WALL / 2, HEIGHT / 2, b - a, WALL, HEIGHT, paint, 0)
         if tile:
-            wall_face(a, b, 0, HEIGHT, -0.002, -1, "tile", 1.22, -half)
+            wall_face(a, b, 0, HEIGHT, -0.002, -1, "tile", BLOCK, -half)
         elif base:
             box((a + b) / 2, -0.006, 0.05, b - a, 0.012, 0.1, trim_grey, 0.001)
 
@@ -111,21 +115,22 @@ def floors():
     # Its own piece so it gets finer light charts (contact shadows) than
     # the walls and ceiling.
     with item("floor"):
-        # Carpet tiles a metre square, each turned a random quarter, so the
-        # long seams run off in all directions like the real floor.
+        # Carpet: Paul's picture covers 2 m square (4 x 4 tiles with angled
+        # stripe facets); squares are turned here and there so the repeat
+        # doesn't show.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
-        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, 1.0, "carpet", rotate=turn)
-        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, 1.0, "carpet", rotate=turn)
-        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, 1.0, "carpet", rotate=turn)
+        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "carpet", rotate=turn)
+        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
+        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
         tiled(vx0, vx1, vy0, vy1, 0.001, 1.22, "vinyl")
         box(vx0, (vy0 + vy1) / 2, 0.003, 0.03, vy1 - vy0, 0.006, alu, 0.001)
         box((vx0 + vx1) / 2, vy0, 0.003, vx1 - vx0, 0.03, 0.006, alu, 0.001)
         # The offices and study rooms.
-        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, 1.0, "carpet", rotate=turn)
+        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
         # The Half Caf and Conference Room B (seen through its window).
         hx0, hx1, hy0, hy1 = HALF_CAF
-        tiled(hx0, hx1, hy0, hy1, 0, 1.0, "carpet", rotate=turn)
-        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, 1.0, "carpet", rotate=turn)
+        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "carpet", rotate=turn)
+        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "carpet", rotate=turn)
         # The slab under everything, so nothing shows through gaps.
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, -0.06, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, trim_grey, 0)
@@ -137,6 +142,13 @@ def ceilings():
         tiled(OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(hx0, hx1, hy0, hy1, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, HEIGHT, 2 * G, "ceiling", face=-1)
+        # The white T-bar grid every 0.61 m (the ceiling picture is bare
+        # tile): thin flanges just under the tile face.
+        for gx0, gx1, gy0, gy1 in ((OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1), (hx0, hx1, hy0, hy1), (SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0)):
+            for k in range(ceil(gx0 / G + 1e-6), floor(gx1 / G - 1e-6) + 1):
+                box(k * G, (gy0 + gy1) / 2, HEIGHT - 0.003, 0.024, gy1 - gy0, 0.006, tbar, 0)
+            for k in range(ceil(gy0 / G + 1e-6), floor(gy1 / G - 1e-6) + 1):
+                box((gx0 + gx1) / 2, k * G, HEIGHT - 0.0035, gx1 - gx0, 0.024, 0.006, tbar, 0)
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, HEIGHT + 0.08, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, paint, 0)
     # Every 2x2 LED panel is on: it's the middle of a school day. They run
@@ -323,7 +335,8 @@ def outer():
             box((a + b) / 2, 0.06, lo - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
             # Grey roller blinds, pulled a third of the way down.
             box((a + b) / 2, 0.1, hi - 0.06, b - a + 0.06, 0.12, 0.12, frame_grey, 0.01)
-            box((a + b) / 2, 0.08, hi - 0.06 - 0.3, b - a - 0.04, 0.006, 0.6, trim_grey, 0.001)
+            box((a + b) / 2, 0.08, hi - 0.06 - 0.3, b - a - 0.04, 0.004, 0.6, shade_fabric, 0.001)
+            cyl(b - 0.08, 0.07, hi - 0.06 - 0.45, 0.003, 0.7, trim_grey)
             box((a + b) / 2, 0.075, hi - 0.06 - 0.6, b - a - 0.04, 0.02, 0.025, frame_grey, 0.004)
     for y0, y1 in EAST_WIN:
         light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 70, "dfe9ff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
@@ -503,10 +516,22 @@ def pillars():
             box(x, y, 0.05, 0.456, 0.456, 0.1, trim_grey, 0.002)
 
 
+def bounce():
+    """The light the carpet, desks and walls throw back up. The baker has
+    no real second bounce, so broad, dim lights a little above the desks
+    face the ceiling: the tiles brighten round the room's middle and fall
+    off into the corners, as in the photos, instead of one flat grey."""
+    with item("lights"):
+        for x in (PLAN_X0 + 2.6, PLAN_X0 + 7.6, PLAN_X0 + 12.6, PLAN_X1 - 2.6):
+            for y in (PLAN_Y0 + 2.8, PLAN_Y0 + 8.0, PLAN_Y0 + 13.2, PLAN_Y1 - 2.8):
+                light((x, y, 1.0), 50, "f4f1ea", 4.4, (x, y, HEIGHT), 4.4)
+
+
 def build():
     """The plan-frame shell. stage.py adds front() and column() inside the
     quarter turn."""
     floors()
     ceilings()
+    bounce()
     outer()
     pillars()
