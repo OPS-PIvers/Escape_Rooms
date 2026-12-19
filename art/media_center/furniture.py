@@ -17,6 +17,7 @@ from layout import POSTERS, UV, sign_uv
 from props.decor import backpack, flag, jigsaw, jigsaw_box, poster_frame, recycling_bin, trash_can, wall_clock
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
+from props import workspace
 from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench
 from props.seating import nesting_chair as mesh_chair
 from props.shelving import bookcase, face_out_shelf, game_shelf, low_shelf, ream_shelf
@@ -94,6 +95,10 @@ def classroom():
         training_table(1.2, 0.6)
         with group((0.1, 0, 0.74)):
             laptop()
+        with group((-.362,.062,.74)):
+            workspace.stack(5,seed=93)
+        with group((.415,-.04,.74),rot=(0,0,-.04)):
+            workspace.stack(2,seed=81)
     with item("flag"), group((NORTH_WIN[1] + 0.45, PLAN_Y1, 1.72)):
         flag(1.3)
     # Two bookcases of fiction on the east wall, south of the exit.

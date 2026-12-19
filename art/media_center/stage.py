@@ -2,7 +2,7 @@
 and its compact shelving.
 
     python3 art/media_center/paint.py
-    /opt/escape-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/media/room.bin
+    /opt/escape-tools/bin/python art/kit/export.py --room art/media_center --quality 48 --lib /opt/escape-tools/nightlight.so --out assets/media/room.bin
 
 paint.py draws materials.png (the room's art atlas) first. build() models
 the whole set; RULES carries the export rules for its pieces.
@@ -29,6 +29,8 @@ MOVING = {"door-a", "door-office", "door-b", "door-l", "door-r", "staff-door", "
 # The office pedestals' drawers and the hutch's flipper doors.
 OFFICE_DRAWERS = {f"office-drawer-{k}" for k in range(6)}
 MOVING |= {"lab-door", "lab-shelf", "spool-0", "spool-1"}
+FLAT_FILES = {f"lab-file-{i}" for i in range(1, 8)}
+MOVING |= FLAT_FILES | {"lab-arm"}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
     MOVING
@@ -52,6 +54,8 @@ studio.fine.update(
         "lectern",
         "hightop",
         "office-doors",
+        "lab-flat-file", "lab-trimmer", "lab-proof", "lab-track",
+        "booth-deck", "booth-desk", "booth-mic", "holds-truck",
     }
 )
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-")
@@ -75,13 +79,15 @@ class Media(Rules):
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light", "office-notes")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "ceiling-grid")
 
     def probes(self, name, points):
         # Light each office drawer where it slides out to, not shut in
         # its pedestal. The office was modelled a quarter turn round
         # (shared.py): the peninsula's drawers (0-2) open west in the
         # turned frame, which is world -x; the leg's open toward +x.
+        if name in FLAT_FILES:
+            points[:, 1] -= .315
         if name in OFFICE_DRAWERS:
             from office import PULL
 
@@ -98,7 +104,7 @@ class Media(Rules):
         # handle up close.
         if name.startswith(("lab-", "booth-deck", "booth-desk")):
             return 82
-        if name == "building":
+        if name in ("building", "ceiling-grid"):
             return 22
         if name == "floor":
             return 44

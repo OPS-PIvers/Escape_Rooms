@@ -203,13 +203,16 @@ def light_switch(x, y, z, face):
         cyl(0, -0.0062, -0.045, 0.0025, 0.001, F.chrome, rot=(pi / 2, 0, 0), n=8)
 
 
-def puffer_jacket():
+def puffer_jacket(*, hanging=False):
     """A quilted puffer jacket hung by its hood loop from a hook at the
     origin, its back against a surface at y = 0 and its front toward -Y:
     a lofted body that bulges between horizontal baffles, a bunched hood,
     sleeves hanging down the front in baffles of their own, a zip."""
     # Body rows: z below the hook, half width, depth.
     rows = [(0.04, 0.05, 0.04), (0.09, 0.12, 0.08), (0.14, 0.2, 0.12), (0.2, 0.23, 0.14), (0.7, 0.23, 0.15), (0.78, 0.22, 0.14), (0.8, 0.2, 0.12)]
+
+    if hanging:
+        rows = [(.04,.035,.065),(.11,.072,.085),(.215,.138,.123),(.4,.19,.15),(.65,.21,.135),(.8,.196,.133)]
 
     def size_at(dz):
         for (a, wa, da), (b, wb, db) in zip(rows, rows[1:]):
@@ -231,16 +234,29 @@ def puffer_jacket():
             # Flattened at the back where it lies against the door.
             ca, sa = cos(a), sin(a)
             yy = -d * (max(sa, 0) * puff + max(-sa, 0) * 0.12) - 0.01
-            ring_.append((hw * ca * (puff if sa > 0 else 1.0), yy + 0.0, -dz))
+            if hanging:
+                # Gather the fabric from one hook, letting the hem pull
+                # below the sides. The two sleeves fold over one another.
+                fold = .008*sin(6*a+dz*2.1)+.003*sin(15*a+dz*6)
+                ring_.append(((hw+fold)*ca*puff,.994*yy+fold,
+                              -dz+.021*dz*sin(2*a+dz)))
+            else:
+                ring_.append((hw * ca * (puff if sa > 0 else 1.0), yy, -dz))
         secs.append(ring_)
     loft(secs, F.nylon, name="Puffer body")
     # Zip down the front, and the hood bunched at the hook.
     tube([(0.0, -0.161 * 1.0 - 0.012, -0.22), (0.0, -0.17, -0.5), (0.0, -0.155, -0.79)], 0.004, F.zip_black, bezier=True)
-    ball(0, -0.06, -0.06, 0.11, 0.07, 0.08, F.nylon)
+    if hanging:
+        tube([(-.025,-.03,-.062),(.0,-.052,.019),(.025,-.024,-.06)],.005,F.zip_black,bezier=True)
+        ball(0,-.067,-.092,.073,.051,.069,F.nylon)
+    else:
+        ball(0, -0.06, -0.06, 0.11, 0.07, 0.08, F.nylon)
     tube([(-0.08, -0.12, -0.14), (0, -0.15, -0.16), (0.08, -0.12, -0.14)], 0.03, F.nylon, bezier=True)
     # Sleeves: hanging from the shoulders down the front, baffled.
     for s in (-1, 1):
         path = [(s * 0.21, -0.1, -0.2), (s * 0.22, -0.17, -0.38), (s * 0.18, -0.2, -0.62), (s * 0.16, -0.2, -0.76)]
+        if hanging:
+            path = [(.106*s,-.09,-.195),(.188*s,-.129,-.381),(.106*s-.04,-.167,-.568),(.043*s-.081,-.167,-.693+s*.04)]
         pts = []
         for i in range(len(path) - 1):
             for j in range(6):

@@ -70,7 +70,7 @@ G = 0.61
 CARPET = 2.0  # metres per carpet picture (photos/carpet.jpg)
 BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
 shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
-tbar = material("Ceiling T-bar", "d6d6d2", 0.5, 0.2)
+tbar = material("Ceiling T-bar", "bcbcb9", 0.53, 0.06)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
 office_led = material("Office LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
@@ -144,13 +144,15 @@ def ceilings():
         tiled(OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(hx0, hx1, hy0, hy1, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, HEIGHT, 2 * G, "ceiling", face=-1)
+    with item("ceiling-grid"):
         # The white T-bar grid every 0.61 m (the ceiling picture is bare
         # tile): thin flanges just under the tile face.
         for gx0, gx1, gy0, gy1 in ((OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1), (hx0, hx1, hy0, hy1), (SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0)):
             for k in range(ceil(gx0 / G + 1e-6), floor(gx1 / G - 1e-6) + 1):
-                box(k * G, (gy0 + gy1) / 2, HEIGHT - 0.003, 0.024, gy1 - gy0, 0.006, tbar, 0)
+                box(k * G, (gy0 + gy1) / 2, HEIGHT - .001, .024, gy1 - gy0, .0012, tbar, 0)
             for k in range(ceil(gy0 / G + 1e-6), floor(gy1 / G - 1e-6) + 1):
-                box((gx0 + gx1) / 2, k * G, HEIGHT - 0.0035, gx1 - gx0, 0.024, 0.006, tbar, 0)
+                box((gx0 + gx1) / 2, k * G, HEIGHT - .0018, gx1 - gx0, .024, .0012, tbar, 0)
+    with item("building"):
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, HEIGHT + 0.08, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, paint, 0)
     # Every 2x2 LED panel is on: it's the middle of a school day. They run
@@ -330,7 +332,22 @@ def outer():
         storefront(a, b, WEST_SILL, WEST_HEAD, [a + 1.2, a + 1.8], depth=0.16, m=frame_grey, w=0.06)
         box((a + b) / 2, 0.06, WEST_SILL - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
         box((a + b) / 2, -0.06, WEST_HEAD + 0.08, b - a, 0.1, 0.1, frame_grey, 0.01)
-    light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 110, "dfe9ff", 2.6, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
+        # Top lights and a black rubber seal inside the movable sash.
+        box((a+b)/2, .055, 1.98, b-a-.075,.068,.042,frame_grey,.002)
+        for x in (a+1.271, a+1.73):
+            box(x,.038,1.388,.039,.055,1.097,frame_grey,.003)
+        for z in (.85,1.935):
+            box(a+1.5,.038,z,.476,.055,.034,frame_grey,.002)
+        box(a+1.683,-.008,1.34,.023,.065,.163,frame_grey,.004)
+        box((a+b)/2, .01, 2.225, b-a-.07, .014, .117,shade_fabric,.001)
+        # A fin-tube radiator along the low block wall.
+        box((a+b)/2, -.077, .196, b-a-.12, .151,.295,trim_grey,.003)
+        box((a+b)/2, -.083, .359, b-a-.094, .175,.03,frame_grey,.004)
+        for i in range(82):
+            box(a+.13+i*.041, -.114,.375,.022,.075,.002,black_plastic,0)
+        for i in range(4):
+            box((a+b)/2,-.154,.106+i*.024,b-a-.19,.004,.012,black_plastic,0)
+    light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 295, "adceff", 3.05, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
     emergency_exit()
     # East wall: block tile, three bays of windows along its south part
     # behind the booths and lounge chairs (the photos), tile piers between.
@@ -340,16 +357,17 @@ def outer():
         # Local x runs south here: a plan y maps to local mid_y - y.
         holes = [(mid_y - y1, mid_y - y0, WEST_SILL, WEST_HEAD) for y0, y1 in EAST_WIN]
         wall(PLAN_Y1 - ey0, holes, tile=True)
-        for a, b, lo, hi in holes:
+        for bay, (a, b, lo, hi) in enumerate(holes):
             storefront(a, b, lo, hi, [(a + b) / 2], depth=0.16, m=frame_grey, w=0.06)
             box((a + b) / 2, 0.06, lo - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
-            # Grey roller blinds, pulled a third of the way down.
+            # Adjacent solar shades are set independently.
+            drop = [.27, .79, .55][bay]
             box((a + b) / 2, 0.1, hi - 0.06, b - a + 0.06, 0.12, 0.12, frame_grey, 0.01)
-            box((a + b) / 2, 0.08, hi - 0.06 - 0.3, b - a - 0.04, 0.004, 0.6, shade_fabric, 0.001)
+            box((a + b) / 2, 0.08, hi - 0.06 - drop/2, b - a - 0.04, 0.004, drop, shade_fabric, 0.001)
             cyl(b - 0.08, 0.07, hi - 0.06 - 0.45, 0.003, 0.7, trim_grey)
-            box((a + b) / 2, 0.075, hi - 0.06 - 0.6, b - a - 0.04, 0.02, 0.025, frame_grey, 0.004)
+            box((a + b) / 2, 0.075, hi - 0.06 - drop, b - a - 0.04, 0.02, 0.025, frame_grey, 0.004)
     for y0, y1 in EAST_WIN:
-        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 70, "dfe9ff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
+        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 179, "bddaff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
     # Low winter sun from the south-east. Cast through the real roller
     # shades and mullions so the bands also fall across chairs and books.
     light((28, -11, 7.25), 4620, "ffe2b6", .52, (10, 0, .28))

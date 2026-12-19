@@ -41,7 +41,8 @@ from shared import (
 )
 from forms import loft, rrect
 from props.books import book, books
-from props.electronics import keyboard, mouse, slim_monitor
+from props.electronics import keyboard, mouse, slim_monitor, desk_phone
+from props import workspace, finishes as F
 from props.finishes import edge_band, grey_plastic
 from props.seating import caster
 from props.seating import nesting_chair as mesh_chair
@@ -65,8 +66,8 @@ def panel_run(x, y0, y1, h, face):
     step = (y1 - y0) / n
     for k in range(n):
         a = y0 + k * step
-        box(x, a + step / 2, h / 2 + 0.01, 0.05, step - 0.012, h - 0.02, laminate_grey, 0.003)
-        box(x - face * 0.005, a, h / 2, 0.04, 0.012, h, black_plastic, 0)
+        box(x, a + step / 2, h / 2 + 0.01, 0.05, step - 0.004, h - 0.02, laminate_grey, 0.003)
+        box(x - face * 0.005, a, h / 2, 0.04, 0.006, h, black_plastic, 0)
 
 
 def desk():
@@ -92,19 +93,49 @@ def desk():
     box(DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, WORK, 0.7, DESK_Y1 - DESK_Y0, 0.03, laminate, 0.004)
     with group((DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, 0)):
         mark("table", w=0.7, d=DESK_Y1 - DESK_Y0, h=WORK + 0.015)
-    # Photo wall: prints taped along both faces.
-    k = 0
-    for y in [DESK_Y0 + 0.25 + i * 0.27 for i in range(6)] + [hi + 0.2 + i * 0.27 for i in range(4)]:
-        z = 0.6 + (0.28 if k % 2 else 0) + rng.uniform(-0.03, 0.03)
-        # Each print sits a little crooked in the plane of the panel, held
-        # by a strip of tape across each top corner.
-        with group((DESK_X - 0.0265, y, z), rot=(0, 0, -pi / 2)):
-            roll = rng.uniform(-0.05, 0.05)
-            plane((0, 0, 0), 0.2, 0.25, atlas, print_uv(k % 6), rot=(pi / 2, roll, 0))
-            with group((0, -0.0012, 0), rot=(0, roll, 0)):
-                for sx in (-1, 1):
-                    box(sx * 0.093, 0, 0.118, 0.045, 0.0006, 0.016, tape, 0, rot=(0, sx * 0.75, 0))
-        k += 1
+    # The counter doubles as a gallery. Use the room's original, anonymous
+    # art with a sliver of white mount, a few crooked prints and taped corners.
+    prints = Random(385)
+    for end, cols in [(-2.555, 9), (1.02, 8)]:
+        for i in range(cols):
+            for row in range(2 if i % 5 != 2 else 1):
+                y = end + i*.242 + prints.uniform(-.005,.005)
+                h = prints.choice([.223,.235,.249])
+                w = prints.choice([.198,.207,.218])
+                z = 1.045 - h/2 - .263*row - prints.uniform(0,.012)
+                j = (3*i + i//2 + 2*row + cols) % 6
+                with group((DESK_X-.026, y, z), rot=(0,0,-pi/2)):
+                    with group(rot=(0,prints.uniform(-.035,.035),0)):
+                        box(0,0,0,w,.001,h,paper_white,0)
+                        plane((0,-.0009,.004),w-.014,h-.024,atlas,print_uv(j))
+                        for side in (-1,1):
+                            box(side*(w/2-.011),-.0016,h/2-.006,.036,.0006,.012,tape,0,
+                                rot=(0,side*.62,0))
+    # A stack waiting for checkout, a posy from art class and a pack of
+    # paper slips on the low stretch of counter. Keep the note clear.
+    with group((DESK_X-.116,-1.91,TOP+.03),rot=(0,0,-1.45)):
+        workspace.stack(2)
+    with group((DESK_X-.045,-.133,WORK+.03)):
+        workspace.posy()
+    with group((DESK_X-.04,.12,WORK+.03),rot=(0,0,-1.51)):
+        workspace.index_cards()
+    with group((DESK_X-.14,1.13,TOP+.03)):
+        workspace.pen_cup()
+    # A second monitor on the high return, with a riser and a loose cord.
+    with group((DESK_X-.07,-2.88,TOP+.03),rot=(0,0,pi/2)):
+        box(0,0,.013,.635,.317,.026,honey,.005)
+        with group((0,0,.224)):
+            slim_monitor(.49,.295,neck=.197)
+        tube([(.018,.04,.19),(.025,.033,.052),(.068,.078,.03),(.217,.107,.03),(.307,.078,.031),
+              (.322,.076,.009),(.328,.024,.005),(.334,-.19,.005),(.37,-.264,-.08)],.004,rubber,bezier=True)
+    # A small award on a plinth, from the student radio club.
+    with group((DESK_X-.11,-.45,TOP+.03),rot=(0,0,-pi/2)):
+        box(0,0,.011,.13,.09,.022,black_plastic,.004)
+        box(0,-.045,.012,.099,.002,.014,F.gilt,0)
+        cyl(0,0,.062,.022,.08,F.gilt)
+        box(0,0,.154,.107,.016,.107,F.gilt,.004,rot=(0,pi/4,0))
+        cyl(0,-.013,.154,.039,.012,black_plastic,rot=(pi/2,0,0))
+        text("FM",0,-.02,.154,.026,paper_white,"Sans-Bold")
     # "Please return books here" card in a stand on the counter.
     with group((DESK_X - 0.12, -1.25, TOP + 0.03), rot=(0, 0, -pi / 2)):
         box(0, 0.02, 0.06, 0.24, 0.004, 0.12, alu, 0.001, rot=(0.25, 0, 0))
@@ -112,7 +143,7 @@ def desk():
     # Sanitizer and a pencil cup on the counter.
     cyl(DESK_X - 0.15, 1.6, TOP + 0.1, 0.035, 0.17, sanitizer)
     cyl(DESK_X - 0.15, 1.6, TOP + 0.2, 0.012, 0.03, copier_white)
-    cyl(DESK_X - 0.12, 0.95, TOP + 0.06, 0.04, 0.09, chromebook)
+    box(DESK_X - .15, 1.62, TOP+.222, .014,.066,.009, copier_white, .002)
 
 
 def staff_side():
@@ -132,8 +163,9 @@ def staff_side():
                 loft([rrect(0.07, 0.04, 0.018, 4, 0.12), rrect(0.075, 0.075, 0.02, 4, 0.17), rrect(0.06, 0.06, 0.016, 4, 0.18)], black_plastic, name="Scanner head")
                 box(0, -0.036, 0.165, 0.045, 0.002, 0.018, material("Scanner window", "5a1014", 0.2, coat=0.6), 0)
     with item("phone"), group((DESK_X + 0.42, -0.55, WORK + 0.015), rot=(0, 0, pi / 2 + 0.2)):
-        box(0, 0, 0.055, 0.2, 0.22, 0.06, black_plastic, 0.01, rot=(0.25, 0, 0))
-        box(-0.07, 0.01, 0.075, 0.05, 0.2, 0.04, black_plastic, 0.015)
+        box(0,.046,.016,.163,.078,.032,black_plastic,.005)
+        with group((0,0,.032)):
+            desk_phone(cord_back=True)
     # Drawer pedestal under the counter; the top drawer slides out to +X.
     px, py = DESK_X + 0.38, -1.35
     box(px, py, 0.35, 0.6, 0.42, 0.7, laminate_grey, 0.003)
@@ -252,7 +284,22 @@ def copier():
 def chromebook_cart():
     """Grey steel charging cart, doors to -Y, thirty Chromebooks in slots."""
     w, d, h = 0.96, 0.6, 1.0
-    box(0, 0, h / 2 + 0.08, w, d, h - 0.06, enamel, 0.008)
+    # A folded metal carcass with a clear front. A solid block here
+    # hides every charger and laptop when the doors are unlocked.
+    for s in (-1,1):
+        box(s*(w/2-.008),0,h/2+.08,.016,d,h-.06,enamel,.004)
+    box(0,d/2-.009,h/2+.08,w-.032,.018,h-.06,enamel,.003)
+    box(0,0,.119,w,d,.018,enamel,.003)
+    box(0,0,.244,w-.032,d-.005,.014,enamel,.003)
+    box(0,-d/2+.01,.177,w-.032,.018,.115,enamel,.003)
+    for row,z in enumerate((.36,.78)):
+        box(0,0,z-.116,w-.038,d-.05,.012,enamel_light,.003)
+        for k in range(16):
+            box(-.45+k*.06,0,z-.035,.007,.438,.15,enamel_light,.002)
+        for k in range(15):
+            x=-.42+k*.06
+            tube([(x,.185,z+.1),(x,.157,z+.168),(x+.012,.048,z+.196),(x+.012,-.11,z+.156),
+                  (x,-.124,z+.104)],.0025,rubber,bezier=True)
     box(0, 0, h + 0.07, w + 0.03, d + 0.03, 0.03, enamel, 0.008)
     # Vents on the sides.
     for s in (-1, 1):
@@ -286,6 +333,16 @@ def chromebook_cart():
     for sx in (-1, 1):
         for sy in (-1, 1):
             caster(sx * (w / 2 - 0.06), sy * (d / 2 - 0.06))
+    # A shallow blue parts bin and a spare USB lead.
+    with group((.19,.071,1.085)):
+        box(0,0,.008,.38,.265,.016,F.poly_blue,.005)
+        for a in (-1,1):
+            box(0,a*.128,.077,.38,.009,.143,F.poly_blue,.003)
+            box(a*.186,0,.077,.009,.258,.143,F.poly_blue,.003)
+            box(0,a*.131,.146,.398,.018,.014,F.poly_navy,.003)
+            box(a*.192,0,.146,.016,.254,.014,F.poly_navy,.003)
+        with group((0,0,.016)):
+            workspace.spliced_cord()
     # Sign-out clipboard on top.
     with item("clipboard"), group((-0.18, 0.05, h + 0.087), rot=(0, 0, 0.15)):
         box(0, 0, 0, 0.23, 0.32, 0.004, material("Hardboard", "6b4a2e", 0.6), 0.002)
@@ -418,6 +475,8 @@ def build():
     with item("desk"):
         desk()
     staff_side()
+    with item("holds-truck"), group((3.11, -3.29, 0), rot=(0,0,-pi/2-.023)):
+        workspace.book_truck()
     # Beside the pillar, its front to the open floor.
     with item("copier"), group((*COPIER, 0)):
         copier()

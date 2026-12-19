@@ -49,11 +49,18 @@ PROPS += [
 ]
 PROPS = [p for p in PROPS if p[0] != "booth"]
 
-from props import recording
+from props import recording, workspace
 
 PROPS += [
     ("proof box", recording.proof_box, (0.2, -0.8, 0.55)),
     ("tape recorder", recording.recorder),
     ("studio speaker", recording.monitor_speaker),
     ("tape reel", recording.reel),
+    ("broadcast mic", recording.studio_mic),
+    ("studio headphones", recording.headphones),
+    ("book truck", workspace.book_truck),
+    ("paper flowers", workspace.posy),
+    ("book stack", workspace.stack),
+    ("desk pen cup", workspace.pen_cup),
+    ("trimmer", recording.paper_trimmer, (.2,-.7,.7)),
 ]
