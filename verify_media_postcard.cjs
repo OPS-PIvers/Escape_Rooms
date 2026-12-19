@@ -50,8 +50,9 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await lowered();
     };
     await ready();
-    for (const [which,seed] of [26,27].entries()) {
-      if (which) await page.setViewportSize({width:1110,height:690});
+    for (const [run,seed] of [26,27,72,73].entries()) {
+      const which = run === 1 || run === 2;
+      if (run===2) await page.setViewportSize({width:1110,height:690});
       const s = {...newGame(seed),serverIn:true,seen:["intro"],elapsed:70,released:true,
         items:["page6","pages"],trayFull:false};
       // Simulate an existing save from before the cabinet was functional.
@@ -68,7 +69,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await light();
       assert.match(await page.locator("output").innerText(),new RegExp("FLAT FILE\\s+0"+card.drawer));
       await back();
-      if (!which) for (let n=1;n<=7;n++) {
+      if (!run) for (let n=1;n<=7;n++) {
         await file(n);
         assert.equal((await proof()).file,n);
         await page.waitForFunction(i=>window.media.room.pose.files[i]===1,n-1,{timeout:90000});
@@ -95,7 +96,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       assert.equal((await proof()).cuts,0);
       assert.equal((await proof()).scraps,1);
       await cut(hat);
-      if (!which) {
+      if (!run) {
         await page.reload();
         await ready();
         await page.click("#enter");
@@ -136,6 +137,11 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await fits();
       await click("Leave the note");
       assert.equal((await state()).over,which?"live":"waiting");
+      await click("▷ Play the recording");
+      await click("■ Stop playback");
+      await page.locator(".history summary").click();
+      assert.match(await page.locator(".history").innerText(), which ? /Both Mics Live/ : /Two O’Clock/);
+      await fits();
       const saved = await ev(()=>JSON.parse(localStorage.getItem("media-center-endings")));
       assert.ok(saved.includes(which?"live":"waiting"));
       await click("New case");

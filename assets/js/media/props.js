@@ -7,6 +7,7 @@
 // the .py files that place the furniture.
 import * as T from "../../vendor/three.module.min.js";
 import { winder } from "../kit/crank.js";
+import { winterWindows } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
@@ -446,21 +447,7 @@ export function props(scene, parts, pivots) {
 
   // --- The winter fields through the classroom's north windows --------
   const loader = new T.TextureLoader();
-  const view = loader.load(asset("assets/media/west.webp"));
-  view.colorSpace = T.SRGBColorSpace;
-  const pane = named(new T.Mesh(new T.PlaneGeometry(9, 2.85), new T.MeshBasicMaterial({ map: view, toneMapped: false })), "window");
-  pane.position.set(11.4, 1.6, -9.6);
-  scene.add(pane);
-  // The same fields through the east windows behind the booths
-  // (art/media_center/shell.py EAST_WIN), seen from the other side.
-  const eastView = view.clone();
-  eastView.repeat.set(-0.8, 1);
-  eastView.offset.set(0.9, 0);
-  eastView.wrapS = T.RepeatWrapping;
-  const east = named(new T.Mesh(new T.PlaneGeometry(8.2, 2.85), new T.MeshBasicMaterial({ map: eastView, toneMapped: false })), "window");
-  east.position.set(14.99, 1.6, 2.675);
-  east.rotation.y = -Math.PI / 2;
-  scene.add(east);
+  winterWindows(scene,loader.load(asset("assets/media/west.webp")));
 
   // --- Ms. Varga's sticky note on the counter --------------------------
   const note = named(sheet(0.1, 0.1, stickyMap(), "up"), "note");
@@ -719,7 +706,7 @@ export function props(scene, parts, pivots) {
     shadow.position.set(loose.position.x+.055,.444,-3.34);
     air.visible = !!pose.playing;
     handle.visible = p.fitted;
-    handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2;
+    handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2 - (pose.dragTurn || 0);
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
   let released = null;

@@ -94,7 +94,7 @@ const csv = [
     const ctx = new AudioContext();
     const durations = {};
     try {
-      for (const track of ["clip0", "clip1", "clip2", "master0", "master1", "tail0", "tail1"]) {
+      for (const track of ["clip0", "clip1", "clip2", "master0", "master1", "tail0", "tail1", "live", "waiting"]) {
         const src = assets["assets/media/tape/" + track + ".mp3"];
         if (!src?.startsWith("data:audio/mpeg;base64,")) throw Error("Missing offline tape " + track);
         const data = await (await fetch(src)).arrayBuffer();
@@ -106,7 +106,7 @@ const csv = [
     return durations;
   });
   for (const [name, seconds] of Object.entries(recordings)) assert.ok(seconds > 1, "Short recording " + name);
-  console.log("Offline tape OK: all seven MP3s decoded");
+  console.log("Offline tape and replies OK: all nine MP3s decoded");
   await off.waitForTimeout(500);
   await off.keyboard.press("Escape");
   // Quick: the keypad's card alone opens Study Room A.

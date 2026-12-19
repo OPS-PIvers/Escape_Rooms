@@ -8,7 +8,7 @@ import numpy as np
 import onnxruntime as rt
 from scipy import signal
 
-OUT = Path(__file__).resolve().parents[2] / "assets" / "media" / "tape"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[2] / "assets" / "media" / "tape"
 OUT.mkdir(exist_ok=True)
 MODELS = Path(sys.argv[1])
 opts = rt.SessionOptions()
@@ -79,3 +79,33 @@ master("tail0", say(jess,"Kay? This is the copy I sent in. They offered me one p
 master("tail1", say(kay,"Jess, that was take nineteen. I wanted you to have it before you went away."),
        pause(.32),say(kay,"I was mad you didn't tell me. I was never mad you got in.",.95),pause(.4),
        say(kay,"Please go.",.9))
+
+# A present-day reply plays through the office handset. The reunion outro
+# uses the cleaner studio microphones. Both have in-game transcripts.
+def today(name, *parts):
+    telephone = name == "waiting"
+    x = np.concatenate([pause(.15), *parts, pause(.32)])
+    x += (.042 if telephone else .055) * np.roll(x, 670)
+    band = [300, 3500] if telephone else [80, 10000]
+    x = signal.sosfilt(signal.butter(2, band, btype="bandpass", fs=RATE, output="sos"), x)
+    x = np.tanh(1.45*x)
+    x *= .78 / np.max(np.abs(x))
+    print(name, round(len(x)/RATE, 2), flush=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1",
+                    "-i", "-", "-b:a", "80k", str(OUT / (name + ".mp3"))], input=x.astype("<f4").tobytes(), check=True)
+
+
+today("waiting", ping(850, .16, .12), pause(.35),
+      say(jess, "Hi, Kay. It's Jess.", .94), pause(.53),
+      say(jess, "I got your note. Saturday still works for me."), pause(.21),
+      say(jess, "Same place?", .96), pause(.69),
+      say(jess, "You know what? Let's say the place out loud this time."), pause(.3),
+      say(jess, "The library. Two o'clock.", .94), pause(.3),
+      say(jess, "I'll bring the root beers.", 1.02), pause(.25),
+      ping(680, .12, .08))
+today("live", noise(.22, 250, 4700, .13, 60), pause(.35),
+      say(kay, "Are you ready?", .98), pause(.28),
+      say(jess, "I've been ready since two."), pause(.62),
+      say(kay, "I'm Kay.", .95), pause(.09), say(jess, "And I'm Jess.", 1.02),
+      pause(.2), say(kay, "And this is Side B."), pause(.35),
+      say(jess, "Take one!", 1.07), pause(.25), horn())

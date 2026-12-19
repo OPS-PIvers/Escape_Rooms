@@ -3,7 +3,7 @@
 // teacher question cards, pause and endings, around a different mystery.
 import { lab } from "./lab.js";
 import { cardKey, signs, emblems, messageRows } from "./postcard.js";
-import { records, bundles, edition, newProof, proofCase, resolution, dispositionNames, instructions, cue } from "./proof.js";
+import { records, bundles, edition, newProof, proofCase, resolution, replies, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
 import { turned, EAST } from "./walk.js";
@@ -11,7 +11,7 @@ import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.
 import { COLS, ROWS, GAP_COLS, GAP_ROW, U, VIEW, outline, picture, pieceFront } from "./jigsaw.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, search, HERE } from "./story.js";
-import { stopTape, sound, toggleSound, startSound } from "./sound.js";
+import { audition, audible, stopTape, sound, toggleSound, startSound } from "./sound.js";
 import { asset } from "../archiveModel.js";
 
 const $ = (s) => document.querySelector(s);
@@ -69,6 +69,7 @@ dialog.addEventListener("close", () => {
   // when another examination has already opened in the same frame.
   if (dialog.open) return;
   stopTape();
+  room?.previewTurn(0);
   if (s?.proof) s.proof.file = 0;
   room?.playTape(0);
   save();
@@ -1452,6 +1453,7 @@ function journal() {
       (found.length ? ": " + found.map(([, label]) => label.toLowerCase()).join(", ") + "." : ". The media center remembers more than the case needs.") +
       "</p>",
   );
+  article.insertAdjacentHTML("beforeend", historyShelf(endingsFound()));
   article.append(document.createElement("hr"));
   action("Hints · " + (hintBudget - s.hintLog.length) + " left", hints);
   action("Controls", () => controls(journal));
@@ -1609,7 +1611,8 @@ function closing(kind, title, html) {
   const found = endingsFound(kind);
   show(
     title,
-    html +
+    html + (replies[kind] ? '<section class="reply"><h3>' + replies[kind].label +
+      '</h3><p>' + replies[kind].transcript + '</p></section>' : "") +
       '<p class="next">Ending ' +
       (index + 1) +
       " of " +
@@ -1617,17 +1620,52 @@ function closing(kind, title, html) {
       " &nbsp;·&nbsp; " +
       found.length +
       " found so far.</p>" +
-      (s.serverIn && !s.proof.booth ? "<p>There’s a second story in the print lab. Follow the reunion request on the server.</p>" :
-        s.proof.restored ? "<p>A new case can turn up another recording. Replaying this case keeps the same master.</p>" : "") +
+      nextLead(kind) + historyShelf(found) +
       summary() +
       lessonReport(),
     "journal ending",
     "11:50 &nbsp;•&nbsp; The bell",
   );
+  if (replies[kind]) {
+    const button = action(audible() ? "▷ Play the recording" : "Enable sound and play the recording", async () => {
+      if (button.dataset.playing) {
+        stopTape();
+        return playing(0);
+      }
+      if (!audible() && !toggleSound()) {
+        button.textContent = "Audio unavailable";
+        return;
+      }
+      const ok = await audition(kind,playing);
+      if (!ok && button.isConnected) button.textContent = "▷ Retry audio";
+    });
+    function playing(seconds) {
+      button.dataset.playing = seconds ? "on" : "";
+      button.textContent = seconds ? "■ Stop playback" : "▷ Play the recording";
+    }
+    article.querySelector(".reply").append(button);
+  }
   const seed = s.seed;
   action("Try this case again", () => begin(newGame(seed)));
   action("New case", newCase);
   article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+}
+function nextLead(kind) {
+  const line = kind === "bell" ? "Try the same case with another strategy. Your codes will still work."
+    : kind === "wrong" ? "Check which machine sent the job. The submission time and the restart are different clues."
+    : !s.proof.open ? "The print lab has a second story. Follow the reunion request on the old library server."
+    : !s.proof.reply ? "On another visit, look for Kay’s handwriting along the bottom edge of the colour proof."
+    : !s.proof.booth ? "What’s behind the books? Take the AV crank to the print lab."
+    : !s.proof.verified ? "Try checking the tape box against the three releases on the classroom tables."
+    : "A new case brings a different recording. Trying this case again keeps the same one.";
+  return '<p class="replay-lead">' + line + "</p>";
+}
+function historyShelf(found) {
+  if (!found.length) return "";
+  return '<details class="history"><summary>Endings on this device · ' + found.length + " of " + endings.length +
+    "</summary><ol>" + endings.map(([id, title],i) => '<li class="' + (found.includes(id) ? "found" : "unseen") +
+      '"><span>' + String(i+1).padStart(2,"0") + "</span> " + (found.includes(id) ? title : "Undiscovered") +
+      "</li>").join("") + "</ol></details>";
 }
 function newCase() {
   const next = newGame();
@@ -1700,6 +1738,8 @@ function finale(kind) {
 }
 function begin(state) {
   finish = false;
+  stopTape();
+  room.playTape(0);
   if (dialog.open) dialog.close();
   toast("");
   s = state;

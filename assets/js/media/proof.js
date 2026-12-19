@@ -130,11 +130,23 @@ export const dispositionNames = {
   master: "Submit the whole reel for the reunion",
   cut: "Submit only the broadcast section",
 };
+export const replies = {
+  waiting: {
+    label: "Friday · A message on the office phone",
+    transcript: "A short beep. “Hi, Kay. It’s Jess. I got your note. Saturday still works for me. Same place?” A pause. “You know what? Let’s say the place out loud this time. The library. Two o’clock. I’ll bring the root beers.”",
+  },
+  live: {
+    label: "Three weeks later · Reunion radio",
+    transcript: "“Are you ready?” “I’ve been ready since two.”<br>“I’m Kay.” “And I’m Jess.”<br>“And this is Side B.” “Take one!”<br>The bus horn plays its three notes.",
+  },
+};
 export function resolution(kind, key, s) {
   const detail = key.variant
     ? "“Nineteen takes,” she says. “On the first eighteen I kept leaving a space for Jess to say her name.”"
     : "“That horn,” she says. “The driver was my dad. I haven’t heard that in years.”";
-  const receipt = s.gave ? "<p>She folds page six into her pocket. “Saturday at two,” she murmurs.</p>" : "";
+  const receipt = s.gave ? "<p>She smooths out page six. “Saturday at two,” she murmurs.</p>" : "";
+  const paired = s.gaveReply && s.proof.reply && !["waiting","live"].includes(kind)
+    ? "<p>Then she sees the slip you tucked inside. “That’s my writing. I waited for her too.” She slips the two notes into the same envelope.</p>" : "";
   const finish = {
     waiting: "“Wait a second.” She takes your paper mask and slides it across the type. “That’s mine. I made that for Jess. I put it in the flat file on Friday because I was too scared to give it to her.” She lines up the two invitations. Same Saturday. Same time. Two different places.<br><br>The first thing she does is laugh. Then she has to sit down. On a fresh sticky note she writes <i>One place this time. Your pick.</i> She asks the reunion office to pass it on." + (s.proof.disposition === "seal" ? " She takes the sealed reel with her." : ""),
     live: "She slides your paper mask over the type and goes absolutely still. “I thought I was the only one who waited that Saturday.” She puts both invitations in her wallet. She signs off on your edit, exactly to the red leader.<br><br>Three weeks later, you’re at the sound desk. Somebody taps the glass. There are two women outside with root beers and a paper bag. Each has drawn a cow on it. You pull up both microphones.",
@@ -147,7 +159,7 @@ export function resolution(kind, key, s) {
   }[kind];
   return finish ? "<p>“LIBSRV01,” she reads. “So it finally printed.” " +
     (s.proof?.disposition ? "She sees the reel number below the date." : "She turns over the second slip of paper.") + "</p>" +
-    receipt + "<p>" + finish + "</p>" + (["sealed","both","edit"].includes(kind) ? "<p>" + detail + "</p>" : "") : "";
+    receipt + paired + "<p>" + finish + "</p>" + (["sealed","both","edit"].includes(kind) ? "<p>" + detail + "</p>" : "") : "";
 }
 
 // Research day: three sets of permission records, filed by source and

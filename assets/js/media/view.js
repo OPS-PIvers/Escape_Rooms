@@ -9,6 +9,7 @@ import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene, tapeLevel } from "./sound.js";
+import { finish } from "./daylight.js";
 import { props } from "./props.js";
 
 const { clamp } = T.MathUtils;
@@ -207,6 +208,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     },
     probe: "assets/media/env",
     lighting,
+    surface: finish,
     // The Half Caf runs past z = 10.32, where Night Shift keeps its harbour.
     outside: false,
     onProgress: progress,
@@ -384,6 +386,19 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const far = {window:5.5,lights:4,display:3.2,clock:4,"exit-sign":4,"study-b":3.2}[name] ||
       (/^poster-/.test(name) ? 3.4 : 2.1);
     return { name, point: hit.point, near: hit.distance <= far };
+  }
+  // The knob and the paper guide move on different planes. Intersect the
+  // pointer with the actual plane so zoom and perspective don't change a turn.
+  const drivePlane = new T.Plane(new T.Vector3(0,0,1),-4.85);
+  const boardPlane = new T.Plane(new T.Vector3(0,1,0),-.948);
+  function workPoint(e, drive = false) {
+    orient();
+    ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
+    return ray.ray.intersectPlane(drive ? drivePlane : boardPlane,new T.Vector3());
+  }
+  function inspectHit(e) {
+    orient();
+    return target(e.clientX,e.clientY)?.name;
   }
   function describe() {
     const hit = target(innerWidth/2,innerHeight/2);
@@ -709,6 +724,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     mark,
     examine,
     labels,
+    workPoint,
+    inspectHit,
+    previewTurn(radians) {
+      pose.dragTurn = radians;
+      dirty = true;
+    },
     setGuide(n) { pose.stop = n; dirty = true; },
     cutPaper() {
       if (pose.blade && !reduce.matches) return false;
