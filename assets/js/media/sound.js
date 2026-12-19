@@ -1,4 +1,5 @@
 import { asset } from "../archiveModel.js";
+import { launch } from "../kit/paperFeed.js";
 
 // Environmental sound is synthesized here. The booth plays local masters,
 // routed through the same mute, pause and output controls.
@@ -272,7 +273,7 @@ export function sound(kind, value) {
       const n = value || 2;
       tone(0, 180, 1.2, 0.03, 1.6, "sawtooth");
       for (let k = 0; k < n; k++) {
-        const at = 1.1 + k * 1.4;
+        const at = launch(k);
         for (let i = 0; i < 6; i++) burst(at + i * 0.07, 700 + i * 40, 0.08, 0.05, "bandpass", 1.2);
         burst(at + 0.55, 2400, 0.25, 0.06, "bandpass", 0.4);
         burst(at + 0.85, 260, 0.12, 0.18, "lowpass");

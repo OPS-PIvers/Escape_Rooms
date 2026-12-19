@@ -4,25 +4,9 @@ import { audition, audible, stopTape } from "./sound.js";
 import { cardKey, cutCopy, grille, dairySlip, emblems, signs, windowWords } from "./postcard.js";
 import { records, bundles, proofCase, angles, drawProof, instructions, inks, colors, wind, cuts, timeline, cue, restoredText, tailText, dispositionNames } from "./proof.js";
 
-export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, keypad, room, article }) {
+export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea }) {
   const p = s.proof, key = proofCase(c), card = cardKey(c.seed);
   const set = (title, body, tag = "Print lab  /  Yearbook staff") => show(title, body, "side-b", tag);
-  function inspect(id) {
-    const d = article.closest("dialog");
-    d.classList.add("inspection");
-    d.dataset.insert = id;
-    room.mark();
-  }
-  // A modal's backdrop normally consumes every click. A transparent area
-  // inside it lets wide-screen players manipulate the exposed model itself.
-  // Keep the same labelled controls available for keys and small screens.
-  function workArea() {
-    const panel = document.createElement("div");
-    panel.className = "rig-hit-area";
-    panel.setAttribute("aria-hidden","true");
-    article.append(panel);
-    return panel;
-  }
   const close = () => action("Step back", dismiss);
   const update = () => { save(); room.mark(); };
   function transport() {

@@ -7,6 +7,7 @@ import * as T from "../../vendor/three.module.min.js";
 import { bindLook } from "../kit/look.js";
 import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
+import { feedDuration } from "../kit/paperFeed.js";
 import * as W from "./walk.js";
 import { mixScene, tapeLevel } from "./sound.js";
 import { finish } from "./daylight.js";
@@ -98,6 +99,9 @@ function mount(scene, parts) {
     files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
   };
   const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: 0.35 };
+  // Keep the static pages in the art catalog. The playable copy has real
+  // printed sheets, one in the tray and four still waiting on the server.
+  parts.tray.visible = false;
   function animate(s, dt) {
     const step = reduce.matches ? 99 : dt;
     let moving = false;
@@ -175,7 +179,11 @@ function mount(scene, parts) {
     pivots.cartR.rotation.y = -1.9 * (1 - ease(pose.cart));
     parts["cart-lock"].visible = !s.cartOpen;
     parts.drawer.position.z = -0.3 * ease(pose.drawer);
-    parts.tray.visible = !!s.trayFull;
+    if (pose.feed != null) {
+      const t = (performance.now() - pose.feedStart) / 1000;
+      pose.feed = !s.trayFull || reduce.matches || t >= feedDuration(4) ? null : t;
+      moving = true;
+    }
     return moving;
   }
   return { pose, pivots, animate };
@@ -299,6 +307,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   // Examination inserts use the physical models, including the live reels
   // and drive. Keep the walking camera and saved player pose untouched.
   const inserts = {
+    copier: [2.18,1.33,-1.12, 1.80,1.009,-1.184, 42],
+    output: [2.29,.982,-.374, 1.793,.88,-.69, 33],
     drive: [-8.23,1.32,4.35, -8.56,1.17,4.918, 40],
     deck: [-7.53,1.44,7.18, -8.25,1.188,7.06, 54],
     drawer: [-7.86,.78,-3.34, -8.22,.456,-3.39, 43],
@@ -310,6 +320,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const wide = matchMedia("(min-width: 860px) and (min-height: 520px)");
   function orient() {
     camera.clearViewOffset();
+    if (!dialog.open || dialog.dataset.insert !== "copier") pose.pin = "";
     pose.showStrip = dialog.open ? dialog.dataset.insert === "strip" : !!s?.proof?.reply;
     const detail = dialog.open && wide.matches && inserts[dialog.dataset.insert];
     if (detail) {
@@ -333,6 +344,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     settleInput();
     s = state;
     player = { ...W.startPose(), ...(state.player || {}) };
+    pose.feed = null;
+    pose.pin = "";
     s.player = player;
     enabled = !state.done;
     last = performance.now();
@@ -632,7 +645,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       dirty = anim = true;
     }
     // Let a paused examination reveal changes on the physical object.
-    if (!active() && !anim && !dirty) return;
+    if (!active() && !anim && !dirty && settled) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
     const moving = walking || anim;
     if (walking && elapsed < 0.39) {
@@ -740,6 +753,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       return true;
     },
     playTape(seconds) { tapeUntil = performance.now() + seconds * 1000; },
+    printPages() {
+      pose.feedStart = performance.now();
+      pose.feed = reduce.matches ? null : 0;
+      dirty = true;
+    },
+    displayPIN(value) { pose.pin = value; dirty = true; },
     refresh() { animate(s,99); dirty = true; },
     capture,
     quality,

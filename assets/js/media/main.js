@@ -61,6 +61,20 @@ function show(title, html = "", style = "", eyebrow = HERE) {
 function dismiss() {
   if (!finish) dialog.close();
 }
+function inspect(id) {
+  dialog.dataset.insert = id;
+  room.mark();
+}
+// A modal's backdrop normally consumes every click. On larger screens,
+// expose a part of the physical object to the right dialog's own events.
+// The labelled controls stay available for keys and smaller screens.
+function workArea() {
+  const panel = document.createElement("div");
+  panel.className = "rig-hit-area";
+  panel.setAttribute("aria-hidden","true");
+  article.append(panel);
+  return panel;
+}
 $("#close").onclick = dismiss;
 dialog.addEventListener("cancel", (e) => {
   if (finish) e.preventDefault();
@@ -381,7 +395,11 @@ function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, sty
     eyebrow,
   );
   const read = article.querySelector(".keypad-read");
-  const paint = (note) => (read.textContent = note || typed.padEnd(length, "·").split("").join(" "));
+  const paint = (note) => {
+    if (!read.isConnected) return;
+    read.textContent = note || typed.padEnd(length, "·").split("").join(" ");
+    if (style === "copier-keys") room.displayPIN(note || typed);
+  };
   const press = (k) => {
     if (k === "⌫") typed = typed.slice(0, -1);
     else if (k === "✓") {
@@ -400,7 +418,13 @@ function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, sty
   };
   for (const b of article.querySelectorAll("[data-k]")) b.onclick = () => press(b.dataset.k);
   dialog.onkeydown = (e) => {
-    if (/^[0-9]$/.test(e.key)) press(e.key);
+    if (/^[0-9]$/.test(e.key)) {
+      // Focus the readout for a typed code so Enter submits it even if
+      // the dialog initially placed focus on its close button.
+      read.tabIndex = -1;
+      read.focus({preventScroll:true});
+      press(e.key);
+    }
     else if (e.key === "Backspace") press("⌫");
     else if (e.key === "Enter" && e.target.tagName !== "BUTTON") press("✓");
     else return;
@@ -734,10 +758,18 @@ function logIn() {
 
 // The copier: its screen, the held job's PIN, the output tray.
 function copierPanel() {
-  if (s.released) return look("copierDone");
+  if (s.released) return look("copierDone", () => {
+    inspect("output");
+    if (s.trayFull) action("Take the pages", tray);
+  });
+  const firstPage = () => {
+    inspect("copier");
+    if (!s.items.includes("page1")) action("Read the page in the tray", tray);
+  };
   if (quick())
     return screen("look:copierShut", () => {
       show(...lookOf("copierShut"));
+      firstPage();
       action("Release the job", () => warded("copier", lockNames.copier, "The copier", release));
       action("Step back", dismiss);
     });
@@ -761,6 +793,7 @@ function copierPanel() {
     },
     style: "copier-keys",
   });
+  firstPage();
   action("Step back", dismiss);
 }
 const lookOf = (id) => {
@@ -770,20 +803,27 @@ const lookOf = (id) => {
 function release() {
   s.released = true;
   s.trayFull = true;
+  room.printPages();
   sound("print", 4);
   save();
   show(
     "Four pages",
-    "<p>The copier hums, thinks about it, and starts to print. Four pages slide out one after another into the tray, still warm.</p>",
+    "<p>Three. Four. A drawing of two cows. Then one last page, with a signature where the initials used to be.</p>",
     "paper look",
     "The copier",
   );
-  action("Take them", () => {
-    takePages();
-  });
+  inspect("output");
+  workArea().onpointerdown = e => {
+    if (e.isPrimary && e.button === 0 && room.inspectHit(e) === "tray") takePages();
+  };
+  action("Take them", takePages);
+  action("Leave in the tray", dismiss);
 }
 function takePages() {
   s.trayFull = false;
+  // Quick lessons and repeat players can release the other four before
+  // picking up the first. It stays under them, still available to read.
+  if (!s.items.includes("page1")) take("page1",true);
   take("pages", true);
   take("page6", true);
   save();
@@ -1754,7 +1794,7 @@ function begin(state) {
   s = state;
   s.proof = { ...newProof(), ...s.proof, file: 0 };
   c = makeCase(s.seed);
-  sideB = lab(s,c,{ show, action, dismiss, save, sound, toast, secret, keypad, room, article });
+  sideB = lab(s,c,{ show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea });
   if (s.trayFull === undefined) s.trayFull = !s.items.includes("page1");
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();

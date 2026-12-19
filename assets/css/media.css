@@ -567,27 +567,36 @@ body.media {
 /* On larger displays leave the live mechanism visible beside the controls. */
 .media .rig-hit-area { display:none; }
 @media (min-width: 860px) and (min-height: 520px) {
-  .media .inspection .rig-hit-area {
+  .media [data-insert] .rig-hit-area {
     display:block;
     position:fixed;
     inset:0 calc(min(41vw,480px) + 3vw) 0 0;
     touch-action:none;
     cursor:grab;
   }
-  .media .inspection[data-insert=file] .rig-hit-area { cursor:pointer; }
-  .media .inspection .rig-hit-area:active { cursor:grabbing; }
-  .media dialog.side-b.inspection {
+  .media [data-insert=file] .rig-hit-area { cursor:pointer; }
+  .media [data-insert] .rig-hit-area:active { cursor:grabbing; }
+  .media dialog[data-insert] {
     width: min(41vw, 480px);
     margin: auto 3vw auto auto;
   }
-  .media dialog.inspection::backdrop {
+  .media dialog[data-insert=copier] { padding: 21px 20px; }
+  .media dialog[data-insert=copier] h2 { margin-block:4px; }
+  .media dialog[data-insert=copier] article>p { margin-block:4px; }
+  .media .keypad-dialog[data-insert=copier] .screen { margin-block:8px; }
+  .media .keypad-dialog[data-insert=copier] article>p { display:none; }
+  .media .keypad-dialog[data-insert=copier] .screen p:not(.screen-head) { margin:4px 0; font:14px/1.42 system-ui,sans-serif; }
+  .media [data-insert=copier] .keypad-keys button { height:44px; }
+  .media dialog[data-insert]::backdrop {
     background: linear-gradient(90deg,#080e1308 30%,#040b10a1 95%);
     backdrop-filter: none;
   }
-  .media .inspection .drive { display:none; }
-  .media .inspection strong { display:block; margin-block:18px; }
+  .media [data-insert] .drive { display:none; }
+  .media .side-b[data-insert] strong { display:block; margin-block:18px; }
+  .media [data-insert=output] .rig-hit-area { cursor:pointer; }
+  .media dialog[data-insert=output] { border-radius:3px; }
 }
-.media:has(.inspection[open]) #hud { visibility: hidden; }
+.media:has([data-insert][open]) #hud { visibility: hidden; }
 .media #prompt { bottom: auto; top: calc(50% + 24px); max-width: 90vw; }
 .media #toast:not(:empty) + #prompt { visibility: hidden; }
 .media .side-b .drive { touch-action:none; cursor:grab; }
@@ -601,7 +610,7 @@ body.media {
 .reference { background:#f4ead1; color:#302f39; padding:10px; }
 .reference summary { font:600 15px system-ui,sans-serif; cursor:pointer; }
 .reference[open] summary { margin-bottom:10px; }
-.side-b output { display:block; }
+.side-b output { display:block; min-height:3em; color:#ffe6b8; }
 .side-b .rule { margin:15px auto 0; padding:8px 4px; background:linear-gradient(#32454b,#152228); }
 .side-b .marks, .file-index { display:grid; gap:3px; grid-template-columns:repeat(5,minmax(0,1fr)); }
 .file-index { grid-template-columns:repeat(7,minmax(0,1fr)); }

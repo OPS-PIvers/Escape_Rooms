@@ -341,7 +341,8 @@ export function looks(c, s) {
         JOB +
         "</b><br>from \\\\LIBSRV01 &nbsp;·&nbsp; owner jmoreno<br>2 pages printed &nbsp;·&nbsp; 4 pages held (private print)</p><p>Enter the 4-digit PIN to release.</p></div>",
     ],
-    copierDone: ["The copier", "<p>The screen is back to its usual “Ready”. The held job is gone from the list.</p>"],
+    copierDone: ["The copier", s.trayFull ? "<p>The last four pages are in the output tray. Through the slot you can just see a signature.</p>" :
+      "<p>The screen is back to its usual “Ready”. The held job is gone from the list.</p>"],
     trayEmpty: ["The output tray", "<p>Empty now. The copier has nothing else to say.</p>"],
     display: [
       "The big display",
@@ -410,7 +411,7 @@ export function looks(c, s) {
     "office-quixote": ["Two painted boards", "<p>Student paintings of <i>Don Quixote</i>: a windmill against a blue sky, and the knight with Sancho riding under a scribbled sun. Tilting at windmills, the classic.</p>"],
     "office-bin": ["The wastebasket", "<p>A crumpled sticky note and a granola bar wrapper. Nothing printed.</p>"],
     "study-a-open": ["Study Room A", "<p>The door stands open. Theo’s backpack, his Chromebook and his bio textbook are on the table.</p>"],
-    desk: ["The circulation desk", "<p>A long grey counter with a photo wall along its front: book club, the robotics team, a dog in a graduation cap. Ms. Varga’s note is stuck to the top.</p>"],
+    desk: ["The circulation desk", "<p>Book jackets and art prints, taped up two deep along the counter. A little radio trophy catches the light. Ms. Varga’s note is stuck to the top.</p>"],
     "study-a-table": ["Theo’s table", "<p>A bio textbook, a pencil case and a water bottle covered in stickers.</p>"],
     backpack: ["Theo’s backpack", "<p>A green backpack hanging on a chair. You don’t go through someone’s backpack.</p>"],
     whiteboard: [

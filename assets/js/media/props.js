@@ -11,6 +11,8 @@ import { winterWindows } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
+import { printJob } from "./printJob.js";
+import { launch } from "../kit/paperFeed.js";
 import { canvasMap, standard, softBox, contact } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { THEO, makeCase } from "./case.js";
@@ -105,7 +107,7 @@ function tagMap() {
     wrap(ctx, "Combo = slots still signed out, smallest first. — KV", 60).forEach((line, i) => ctx.fillText(line, 5, 12 + i * 10));
   });
 }
-function copierMap(released) {
+function copierMap(released, pin = "", feeding = 0) {
   return canvasMap(220, 130, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#1d4f8a");
@@ -115,10 +117,10 @@ function copierMap(released) {
     ctx.fillStyle = "#fff";
     if (released) {
       sans(ctx, 20, "bold");
-      ctx.fillText("Ready", 14, 40);
+      ctx.fillText(feeding ? "Printing…" : "Ready", 14, 40);
       sans(ctx, 11);
       ctx.fillStyle = "#cfe0f5";
-      ctx.fillText("No held jobs", 14, 62);
+      ctx.fillText(feeding ? "Private print    /    "+feeding+" of 4" : "No held jobs",14,62);
       return;
     }
     ctx.fillStyle = "#f2b233";
@@ -137,7 +139,7 @@ function copierMap(released) {
     ctx.fillRect(10, 86, 120, 30);
     ctx.fillStyle = "#555";
     sans(ctx, 12);
-    ctx.fillText("PIN: _ _ _ _", 18, 106);
+    ctx.fillText(pin === "ERROR" ? "Try again" : "PIN: "+pin.padEnd(4,"_").split("").join(" "),18,106);
   });
 }
 function catalogMap() {
@@ -514,6 +516,7 @@ export function props(scene, parts, pivots) {
 
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
+  const updateJob = printJob(copier);
   const panel = new T.Group();
   // On top of the copier's white paper tower (circulation.py copier()).
   panel.position.copy(at(0.404, -0.19, 1.0));
@@ -709,10 +712,11 @@ export function props(scene, parts, pivots) {
     handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2 - (pose.dragTurn || 0);
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
-  let released = null;
+  let screenState;
   function update(s, pose, minutes) {
     clock.update(minutes);
     updateBench(s,pose);
+    updateJob(s,pose);
     setMeters(pose.signal || 0);
     updateLab(s,pose);
     if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
@@ -724,10 +728,12 @@ export function props(scene, parts, pivots) {
     led.material.color.set(s.studyOpen ? 0x33ff66 : 0xff3a2a);
     papers.visible = !s.items.includes("page2");
     tag.visible = !s.cartOpen;
-    if (released !== s.released) {
-      released = s.released;
+    const feeding = pose.feed == null ? 0 : 1+[1,2,3].filter(i=>pose.feed>=launch(i)).length;
+    const status = [s.released,pose.pin,feeding].join("/");
+    if (screenState !== status) {
+      screenState = status;
       copierMat.map.dispose();
-      copierMat.map = copierMap(released);
+      copierMat.map = copierMap(s.released,pose.pin,feeding);
       copierMat.needsUpdate = true;
     }
   }
