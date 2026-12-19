@@ -46,8 +46,25 @@ SLOTS = {
     "g3_ramsey.jpg": (1300, 3270, 1960, 4095),
 }
 
+# The second sheet, 4096 x 4096: pictures for the galleries opened after
+# the atlas filled. view.js loads it in the set's `dawn` slot (no window
+# here looks out at Night Shift's dawn) and draws the "Art second sheet"
+# finish (shader kind 6.3, stage.py) from it. Slots as above.
+SHEET2 = {
+    # Gallery II: Dred and Harriet Scott, 1.2 x 0.68 m; the fort on its
+    # bluff, 0.88 x 0.85 m; the Grand Portage map, 1.5 x 1.0 m; the
+    # voyageur painting over the canoe, 2.0 x 1.0 m.
+    "g2_scott.jpg": (0, 0, 2048, 1161),
+    "g2_fort.jpg": (2048, 0, 3250, 1161),
+    "g2_portage.jpg": (0, 1161, 1536, 2185),
+    "g2_voyageurs.jpg": (1536, 1161, 3584, 2185),
+}
+
 # The canoe's bark picture, its own sheet (not in the atlas).
 BARK = "canoe_bark.jpg"
+# The beaver pelts' fur, a tiling picture on its own sheet too
+# (museum.fur_uv, shader kind 6.45 in view.js).
+FUR = "beaver_fur.jpg"
 
 # Pixels kept clear inside each slot's edge in the UVs, against bleeding.
 INSET = 3
@@ -60,8 +77,19 @@ def uv(file):
     return (x0 / SIZE, 1 - y1 / SIZE, x1 / SIZE, 1 - y0 / SIZE)
 
 
+def uv2(file):
+    """A second-sheet slot's (u0, v0, u1, v1), as uv() gives."""
+    x0, y0, x1, y1 = SHEET2[file]
+    x0, y0, x1, y1 = x0 + INSET, y0 + INSET, x1 - INSET, y1 - INSET
+    return (x0 / SIZE, 1 - y1 / SIZE, x1 / SIZE, 1 - y0 / SIZE)
+
+
 def arrived():
     return {file for file in SLOTS if (HERE / "pictures" / file).exists()}
+
+
+def arrived2():
+    return {file for file in SHEET2 if (HERE / "pictures" / file).exists()}
 
 
 def main():
@@ -80,6 +108,15 @@ def main():
     out = ROOT / "assets/second_copy/materials.webp"
     atlas.save(out, quality=90)
     print("wrote", out, out.stat().st_size // 1024, "KB")
+    sheet = Image.new("RGB", (SIZE, SIZE), (128, 128, 128))
+    for file in sorted(arrived2()):
+        x0, y0, x1, y1 = SHEET2[file]
+        picture = Image.open(HERE / "pictures" / file).convert("RGB")
+        sheet.paste(picture.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+        print("placed", file, "(second sheet)")
+    out = ROOT / "assets/second_copy/pictures2.webp"
+    sheet.save(out, quality=88)
+    print("wrote", out, out.stat().st_size // 1024, "KB")
     # The canoe's bark on its own sheet, 2048 x 1024 (1.5 x 0.75 m of bark),
     # which the hull's sheets each take a window of (museum.birchbark_canoe,
     # view.js). Until it arrives, a flat mid-grey placeholder: the shader
@@ -93,11 +130,27 @@ def main():
     # module so the game needs no extra request.
     import numpy as np
 
-    lin = (np.asarray(bark, np.float64) / 255) ** 2.2
-    mean = [round(float(v), 5) for v in lin.reshape(-1, 3).mean(axis=0)]
+    def mean_of(picture):
+        lin = (np.asarray(picture, np.float64) / 255) ** 2.2
+        return [round(float(v), 5) for v in lin.reshape(-1, 3).mean(axis=0)]
+
+    mean = mean_of(bark)
+    # The fur, 1024 x 1024, tiling both ways (prompt 14); flat grey until
+    # it arrives, which changes nothing, as for the bark.
+    src = HERE / "pictures" / FUR
+    fur = Image.open(src).convert("RGB").resize((1024, 1024), Image.LANCZOS) if src.exists() else Image.new("RGB", (8, 8), (128, 128, 128))
+    out = ROOT / "assets/second_copy/fur.webp"
+    fur.save(out, quality=90)
+    print("wrote", out, "(placeholder)" if not src.exists() else "")
+    fur_mean = mean_of(fur)
     js = ROOT / "assets/js/second_copy/bark.js"
-    js.write_text("// Written by art/second_copy/atlas.py: the bark picture's average linear\n// colour, which view.js divides the picture by.\nexport const BARK_MEAN = [" + ", ".join(map(str, mean)) + "];\n")
-    print("wrote", js, mean)
+    js.write_text(
+        "// Written by art/second_copy/atlas.py: the bark and fur pictures' average\n"
+        "// linear colours, which view.js divides each picture by.\n"
+        "export const BARK_MEAN = [" + ", ".join(map(str, mean)) + "];\n"
+        "export const FUR_MEAN = [" + ", ".join(map(str, fur_mean)) + "];\n"
+    )
+    print("wrote", js, mean, fur_mean)
 
 
 if __name__ == "__main__":

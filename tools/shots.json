@@ -360,6 +360,114 @@
     "pitch": -0.05
    },
    {
+    "name": "g2-doorway",
+    "x": -2.6,
+    "z": -12,
+    "yaw": -1.5708,
+    "pitch": -0.05
+   },
+   {
+    "name": "g2-room",
+    "x": -5.0,
+    "z": -15.2,
+    "yaw": -2.3,
+    "pitch": -0.1
+   },
+   {
+    "name": "g2-room-se",
+    "x": -5.0,
+    "z": -8.8,
+    "yaw": -0.8,
+    "pitch": -0.08
+   },
+   {
+    "name": "g2-counter",
+    "x": -10.2,
+    "z": -12.4,
+    "yaw": 0,
+    "pitch": -0.18
+   },
+   {
+    "name": "g2-ledger",
+    "x": -10.05,
+    "z": -13.45,
+    "yaw": 0,
+    "pitch": -0.85
+   },
+   {
+    "name": "g2-strongbox",
+    "x": -8.0,
+    "z": -13.35,
+    "yaw": 0,
+    "pitch": -0.95
+   },
+   {
+    "name": "g2-strongbox-open",
+    "x": -8.0,
+    "z": -13.35,
+    "yaw": 0,
+    "pitch": -0.95,
+    "state": {
+     "boxOpen": true
+    }
+   },
+   {
+    "name": "g2-priceboard",
+    "x": -7.45,
+    "z": -13.7,
+    "yaw": 0,
+    "pitch": 0.0
+   },
+   {
+    "name": "g2-canoe",
+    "x": -6.0,
+    "z": -11.2,
+    "yaw": -1.95,
+    "pitch": -0.25
+   },
+   {
+    "name": "g2-fort",
+    "x": -7.05,
+    "z": -11.25,
+    "yaw": -0.8,
+    "pitch": -0.6
+   },
+   {
+    "name": "g2-fort-top",
+    "x": -7.9,
+    "z": -11.85,
+    "yaw": 0,
+    "pitch": -1.3
+   },
+   {
+    "name": "g2-west",
+    "x": -6.0,
+    "z": -12.0,
+    "yaw": -1.5708,
+    "pitch": 0.05
+   },
+   {
+    "name": "g2-south",
+    "x": -8.6,
+    "z": -12.6,
+    "yaw": 3.1416,
+    "pitch": 0.12
+   },
+   {
+    "name": "g2-east",
+    "x": -10.8,
+    "z": -11.5,
+    "yaw": 1.5708,
+    "pitch": 0.05
+   },
+   {
+    "name": "g2-north",
+    "x": -10.2,
+    "z": -11.6,
+    "yaw": 0,
+    "pitch": 0.15
+   },
+   {
     "name": "g1-doorway",
     "x": -2.6,
     "z": -20,

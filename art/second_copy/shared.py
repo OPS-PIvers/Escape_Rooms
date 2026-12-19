@@ -6,9 +6,10 @@ The plan, south to north:
 
     hall      x -4..4,  y 0..24, ceiling 7.2, fire doors in the south wall
     galleries off the hall, 8 m each along it: west G3 (y 0..8), G2, G1;
-              east G6, G5, G4. G1 and G3 are built so far; the other four
-              doorways are closed by installation partitions.
+              east G6, G5, G4. G1, G2 and G3 are built so far; the other
+              three doorways are closed by installation partitions.
     G3        x -12.6..-4.4, y 0.2..7.8, ceiling 4.5, doorway in its east wall
+    G2        x -12.6..-4.4, y 8.2..15.8, the same, doorway at y 12
     G1        x -12.6..-4.4, y 16.2..23.8, the same, doorway at y 20
     vestibule x -1.5..1.5, y 24.4..ROT_SOUTH, between hall and rotunda
     rotunda   a twelve-sided drum round ROT, circumradius ROT_R, walls to
@@ -43,6 +44,14 @@ TITLES = {
 
 # Gallery III.
 G3 = dict(x0=-12.6, x1=-4.4, y0=0.2, y1=7.8)
+# Gallery II: the trading post's counter (centre; its customers' side
+# faces south), the voyageur canoe's keel centre on its trestles, and the
+# Fort Snelling model's case.
+G2 = dict(x0=-12.6, x1=-4.4, y0=8.2, y1=15.8)
+COUNTER = (-10.2, 14.25)
+COUNTER_W, COUNTER_D, COUNTER_H = 3.4, 0.72, 0.96
+VOYAGEUR = (-9.0, 9.75)
+FORT_CASE = (-8.0, 12.1)
 # Gallery I.
 G1 = dict(x0=-12.6, x1=-4.4, y0=16.2, y1=23.8)
 # Its glacier diorama window in the north wall (x0, x1, sill, head), the

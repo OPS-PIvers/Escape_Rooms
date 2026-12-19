@@ -466,6 +466,9 @@ front = (pi / 2, 0, 0)
 
 @lru_cache(None)
 def font(style):
+    # A Liberation style ("Serif-Bold"), or the full path of a font file.
+    if style.endswith((".ttf", ".otf")):
+        return data.fonts.load(style)
     return data.fonts.load("/usr/share/fonts/truetype/liberation/Liberation" + style + ".ttf")
 
 

@@ -22,6 +22,26 @@ body.second-copy {
   letter-spacing: 0.02em;
 }
 
+/* The trader's ledger: ruled ledger paper, entries in brown ink. */
+.ledger {
+  margin: 12px 0 4px;
+  padding: 10px 16px 6px 22px;
+  background: #efe3c4 repeating-linear-gradient(transparent 0 29px, #b9c4cf 29px 30px);
+  border-left: 2px solid #b0504a;
+  box-shadow: 0 1px 4px #3a2a0a33;
+  text-align: left;
+}
+.ledger p {
+  font: 20px/30px Ink, cursive;
+  color: #4a2e1a;
+  margin: 0 0 8px;
+}
+.ledger b {
+  font-weight: normal;
+  white-space: nowrap;
+  color: #2a1a0e;
+}
+
 /* An object tag: buff card, a gallery line, the event and its number. */
 .tag-card {
   display: grid;

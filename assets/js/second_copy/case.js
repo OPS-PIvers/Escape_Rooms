@@ -9,7 +9,8 @@ export function useGameKey(key) {
   gameKey = key;
 }
 // 2: Gallery I opened (its tag left the tray; the Three Waters table).
-export const VERSION = 2;
+// 3: Gallery II opened (its tag left the tray; the trader's strongbox).
+export const VERSION = 3;
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -46,7 +47,13 @@ export const TAGS = {
 };
 // The tags from galleries that are closed in this build wait on the
 // curator's tray in the rotunda.
-export const TRAY = ["g2", "g4", "g5", "g6"];
+export const TRAY = ["g4", "g5", "g6"];
+
+// Gallery II's strongbox: the balances of the trader's three open ledger
+// entries at the price board's prices (art/second_copy/furnish.py LEDGER_*,
+// PRICES; story.js ledger), and its wheels as the last visitor left them.
+export const BOX_CODE = "376";
+export const BOX_START = [1, 4, 8];
 
 // Gallery I's Three Waters table: a dial where each channel from the Hill
 // of Three Waters leaves the map, each set to one of three seas
@@ -102,6 +109,9 @@ export function newGame(seed = (Math.random() * 2 ** 32) >>> 0) {
     gates: null,
     pour: null,
     reliefOpen: false,
+    // Gallery II: the strongbox's wheels (null until first set) and lid.
+    wheels: null,
+    boxOpen: false,
     // Tags in hand, and which tag hangs in which bay.
     held: [],
     hung: {},

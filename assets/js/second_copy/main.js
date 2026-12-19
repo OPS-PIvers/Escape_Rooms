@@ -3,7 +3,7 @@
 // hints, question cards, pause and endings, around a different story.
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { makeCase, newGame, readGame, saveGame, useGameKey, BAYS, TAGS, TRAY, PLATES, CHANNELS, SEAS, SEA_OF } from "./case.js";
+import { makeCase, newGame, readGame, saveGame, useGameKey, BAYS, TAGS, TRAY, PLATES, CHANNELS, SEAS, SEA_OF, BOX_CODE, BOX_START } from "./case.js";
 import { findLesson, readLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, itemNames, esc, endings, plateText, tagHtml, HERE } from "./story.js";
 import { BANK } from "./bank.js";
@@ -22,12 +22,12 @@ let room,
   basicsTimer,
   finish = false;
 // A teacher's lesson replaces the built-in bank. Without one, the room
-// uses the bank's questions for the galleries built so far (I and III).
+// uses the bank's questions for the galleries built so far (I, II and III).
 const teacher = findLesson(window);
 const lesson =
   teacher ||
   readLesson({
-    questions: BANK.filter((q) => q.g === 1 || q.g === 3),
+    questions: BANK.filter((q) => q.g <= 3),
     config: { mode: "layered", minutes: 45, title: "Minnesota history review" },
   });
 if (teacher) useGameKey(lessonKey(teacher, "second-copy-lesson-"));
@@ -82,10 +82,11 @@ function changed() {
 // Each card carries one question with a number beside every answer. Tapping
 // the right answer's number frees the lock. In Layered mode the lock's own
 // puzzle comes first; in Quick mode the card alone opens it.
-const LOCKS = ["relief", "map"];
+const LOCKS = ["relief", "ledger", "map"];
 const FINAL = "store";
 const lockNames = {
   relief: "The relief table’s drawer",
+  ledger: "The trader’s strongbox",
   map: "The map table’s drawer",
   store: "The storage door",
 };
@@ -346,7 +347,7 @@ function look(id, extra) {
 }
 
 // ---- Puzzles -------------------------------------------------------------
-function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, style = "" }) {
+function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, style = "", wrong = "ERROR" }) {
   let typed = "";
   show(
     title,
@@ -371,7 +372,7 @@ function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, sty
       if (!ok) {
         sound("locked");
         typed = "";
-        paint("ERROR");
+        paint(wrong);
         setTimeout(() => dialog.open && paint(), 700);
       }
       return;
@@ -662,6 +663,77 @@ function takeG1() {
   toast("You take the tag from Gallery I.");
 }
 
+// Gallery II: the trading post. Each open entry in the trader's ledger
+// settles to one digit at the price board's prices (beaver brought in, less
+// the goods taken home); the three, in order, set the strongbox's wheels.
+function ledger() {
+  refresh();
+  learn("ledger");
+  sound("paper");
+  show(...docs.ledger);
+  pin("ledger");
+  action("Read the price board", () => read("prices", ["Back to the ledger", ledger]));
+  action("Read the curator’s card", () => read("ledgerCard", ["Back to the ledger", ledger]));
+  action("Try the strongbox", strongbox);
+  action("Step back", dismiss);
+}
+function strongbox() {
+  if (s.boxOpen) return boxInside();
+  if (quick()) return warded("ledger", lockNames.ledger, "Gallery II", openBox);
+  learn("strongbox");
+  const w = s.wheels || BOX_START;
+  keypad({
+    title: "The strongbox",
+    intro:
+      "<p>An iron-bound oak box on the floor at the end of the counter. Its hasp drops over a brass lock with three number wheels, which read <b>" +
+      w.join(" ") +
+      "</b>.</p><p>Set the wheels, then lift the lid.</p>",
+    eyebrow: "Gallery II · the trading post",
+    length: 3,
+    label: "Lift the lid",
+    wrong: "SHUT",
+    check: (code) => {
+      s.wheels = code.split("").map(Number);
+      changed();
+      if (code !== BOX_CODE) return false;
+      sound("latch");
+      warded("ledger", lockNames.ledger, "Gallery II", openBox);
+      return true;
+    },
+  });
+  action("Read the ledger", ledger);
+  action("Step back", dismiss);
+}
+function openBox() {
+  s.boxOpen = true;
+  sound("open");
+  changed();
+  show(
+    "The lid lifts",
+    "<p>The hasp swings free and the heavy lid lifts on its strap hinges. On the green felt inside lies one of the curator’s buff object tags.</p>",
+    "paper look",
+    "Gallery II · the strongbox",
+  );
+  action("Take the tag", takeG2);
+  action("Leave it for now", dismiss);
+}
+function boxInside() {
+  if (s.held.includes("g2") || Object.values(s.hung).includes("g2")) {
+    show("The strongbox", "<p>The lid stands open on its hinges. The felt inside is empty.</p>", "paper look", "Gallery II");
+    return action("Done", dismiss);
+  }
+  show("The strongbox", "<p>An object tag lies on the felt inside the open box.</p>" + tagHtml(c, "g2"), "paper look", "Gallery II");
+  action("Take the tag", takeG2);
+  action("Step back", dismiss);
+}
+function takeG2() {
+  s.held.push("g2");
+  sound("take");
+  changed();
+  dismiss();
+  toast("You take the tag from Gallery II.");
+}
+
 // The curator's tray on the rotunda bench.
 function tray() {
   refresh();
@@ -673,18 +745,18 @@ function tray() {
   sound("paper");
   show(
     "The curator’s tray",
-    "<p>A felt tray on the bench holds four object tags from the closed galleries, and a note.</p>" + docs.tray[1] + TRAY.map((id) => tagHtml(c, id)).join(""),
+    "<p>A felt tray on the bench holds three object tags from the closed galleries, and a note.</p>" + docs.tray[1] + TRAY.map((id) => tagHtml(c, id)).join(""),
     "paper",
     "The rotunda",
   );
   pin("tray");
-  action("Take the four tags", () => {
+  action("Take the three tags", () => {
     learn("tray");
     for (const id of TRAY) if (!s.held.includes(id)) s.held.push(id);
     sound("take");
     changed();
     dismiss();
-    toast("Four tags, from Galleries II, IV, V and VI.");
+    toast("Three tags, from Galleries IV, V and VI.");
   });
   action("Leave them", dismiss);
 }
@@ -876,12 +948,14 @@ function interact(name, p, at) {
   if (/^plate-/.test(name)) return mapTable();
   const gate = /^gate-(?:needle-)?(north|south|east)$/.exec(name);
   if (gate) return s.reliefOpen ? reliefDrawer() : turnGate(gate[1]);
-  if (/^(panel-g1|frame-g1)/.test(name)) return look(name);
+  if (/^(panel-g1|frame-g1|panel-g2|frame-g2)/.test(name)) return look(name);
+  if (/^pelt-hung-/.test(name)) return look("pelts");
+  if (name === "snowshoes") return look("snowshoes");
   if (/^tag-/.test(name)) {
     const id = name.slice(4);
     const bayIndex = Object.keys(s.hung).find((k) => s.hung[k] === id);
     if (bayIndex !== undefined) return bay(Number(bayIndex));
-    return id === "g3" ? mapDrawer() : id === "g1" ? reliefDrawer() : tray();
+    return id === "g3" ? mapDrawer() : id === "g1" ? reliefDrawer() : id === "g2" ? boxInside() : tray();
   }
   switch (name) {
     case "case":
@@ -902,6 +976,15 @@ function interact(name, p, at) {
       return reliefTable();
     case "relief-card":
       return read("reliefCard");
+    case "ledger":
+      return ledger();
+    case "ledger-card":
+      return read("ledgerCard");
+    case "price-board":
+      return read("prices");
+    case "strongbox":
+    case "strongbox-lid":
+      return strongbox();
     case "tray":
       return tray();
     case "keypad":

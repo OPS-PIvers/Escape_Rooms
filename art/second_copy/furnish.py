@@ -1,5 +1,5 @@
 """What stands in the building: the hall's benches, case, frames and the
-installation partitions in the five closed doorways; the rotunda's
+installation partitions in the three closed doorways; the rotunda's
 timeline, panels and the bench with the curator's tray; Gallery III's
 document case, map table, plate rack, convention model and panels; and
 collections storage with its shelving, cart, flat file, phone and crates.
@@ -19,8 +19,8 @@ from props.electronics import desk_phone
 from props.tables import base_cabinets
 from quay import crate
 from shared import (
-    DOOR_HEAD, DOOR_W, DOORWAYS, G1, GALLERY_H, G1_DIORAMA, G1_DIORAMA_DEPTH, G1_TOOLS_CASE, G3, HALL_L, HALL_W, RELIEF, ROT, STORE_W, STORE_Y0, STORE_Y1,
-    TIMELINE, face,
+    COUNTER, COUNTER_D, COUNTER_H, COUNTER_W, DOOR_HEAD, DOOR_W, DOORWAYS, FORT_CASE, G1, G2, GALLERY_H, G1_DIORAMA, G1_DIORAMA_DEPTH, G1_TOOLS_CASE, G3, HALL_L,
+    HALL_W, RELIEF, ROT, STORE_W, STORE_Y0, STORE_Y1, TIMELINE, VOYAGEUR, face,
 )
 from shell import run
 from studio import box, bronze, ebony, group, item, oak, text
@@ -54,7 +54,8 @@ def picture(file):
 def framed(w, h, z, light=True, field=None, image=None):
     """A picture with a picture light over it, on a +Y wall: the image
     file once it has arrived, a flat placeholder until then."""
-    museum.picture_frame(w, h, z, field=field, image=picture(image) if image else None)
+    pic = (picture2(image) if image in atlas.SHEET2 else picture(image)) if image else None
+    museum.picture_frame(w, h, z, field=field, image=pic)
     if light:
         with item("lights"), group((0, 0, z + h / 2 + 0.24)):
             museum.picture_light(min(0.9, w * 0.6), 3.0)
@@ -105,9 +106,9 @@ def hall():
                 else:
                     box(0.06, -0.05, 0.025, 0.2, 0.08, 0.001, F.copy_paper, 0)
                     text("INSTALL MONDAY", 0.06, -0.05, 0.0258, 0.018, ebony, "Sans-Bold", rot=(0, 0, 0))
-    # The five closed doorways: installation partitions.
+    # The closed doorways: installation partitions.
     for key, (side, y) in DOORWAYS.items():
-        if key in ("G1", "G3"):
+        if key in ("G1", "G2", "G3"):
             continue
         s = -1 if side == "west" else 1
         frame, u = hall_wall(s)
@@ -659,10 +660,304 @@ def cyl_roll(s=1.0):
         a = 0.4 + k * 0.7
         studio.box(-L / 2 + 0.03 + k * (L - 0.06) / 7, -r * sin(a) * 1.01, r + r * cos(a) * 1.01, 0.02 * s, 0.0018, 0.001, F.lenticel, 0, rot=(a, 0, 0))
 
+# ---- Gallery II ------------------------------------------------------------------
+
+# The strongbox stands on the floor at the counter's east end, its lid
+# hinged at the back (the game opens it, view.js).
+STRONGBOX = (-8.15, 14.25)
+# Fixed: the trader's three unsettled entries (story.js ledger) come to 3,
+# 7 and 6 at the board's prices. The wheels as the last visitor left them.
+STRONGBOX_DIGITS = (1, 4, 8)
+PRICES = [
+    ("Copper kettle", 6),
+    ("Wool blanket", 4),
+    ("Cloth, one fathom", 3),
+    ("Steel trap", 3),
+    ("Axe", 2),
+    ("Knife", 1),
+    ("Silver brooches, four", 1),
+    ("Beads, one string", 1),
+]
+# The open ledger's two pages, as written (story.js has the same entries).
+LEDGER_LEFT = (
+    "May the 1st.",
+    "The widow at the rice lake,",
+    "my wife\u2019s aunt, brings 9",
+    "beaver. Takes a blanket and",
+    "a fathom of cloth.",
+    ("Balance", "2"),
+    "",
+    "May the 4th.",
+    "My wife\u2019s father, from the",
+    "Pigeon River, brings 14",
+    "beaver. Takes a kettle, a",
+    "blanket and a knife.",
+    ("Balance", ""),
+)
+LEDGER_RIGHT = (
+    "May the 9th.",
+    "Her brother and his son,",
+    "back from the winter hunt,",
+    "bring 15. Take an axe, a",
+    "steel trap and a fathom",
+    "of cloth.",
+    ("Balance", ""),
+    "",
+    "May the 12th.",
+    "Our partner, who winters",
+    "with my wife\u2019s people,",
+    "brings 21. Takes two",
+    "blankets, a kettle and a",
+    "string of beads.",
+    ("Balance", ""),
+)
+HAND = str(atlas.ROOT / "assets/second_copy/fonts/PetitFormalScript-Regular.ttf")
+CHALK = str(atlas.ROOT / "assets/second_copy/fonts/Kalam-Regular.ttf")
+G2_PANELS = [
+    # (wall, u, width, title, lines)
+    ("south", 1.4, 1.7, "KINSHIP AND TRADE", ("Trade ran on relationships. Traders", "married into Dakota and Ojibwe", "families, and goods passed between", "relatives and partners as gifts and", "credit. A trader who broke faith", "soon had no one to trade with.")),
+    ("west", 1.35, 1.6, "THE VOYAGEURS", ("Paddlers from Montreal carried trade", "goods west and furs east, singing to", "keep the stroke. Where rapids or land", "blocked the way, they carried every", "load on their backs in 90-pound packs.")),
+    ("east", 1.35, 1.5, "GALLERY II", ("Fur Trade & Fort Snelling", "1700s to 1840s")),
+]
+SCOTT = ("DRED AND HARRIET SCOTT", ("In the 1830s, Dred Scott and Harriet Robinson", "were enslaved at Fort Snelling, where federal", "law banned slavery. They married at the fort.", "Years later they sued for their freedom. In 1857", "the U.S. Supreme Court ruled against them.", "The decision helped bring on the Civil War."))
+FORT_PANEL = ("THE FORT AT BDOTE", ("Soldiers began the stone fort in 1820 on", "the bluff over the meeting of the rivers:", "Bdote, a sacred place for Dakota people.", "The fort guarded the fur trade and the", "United States\u2019 claim to the land."))
+
+
+def picture2(file):
+    """(material, uv) for a picture on the second sheet (atlas.SHEET2), or
+    None while it hasn't arrived."""
+    if file not in atlas.arrived2():
+        return None
+    return _sheet2(), atlas.uv2(file)
+
+
+_sheet = []
+
+
+def _sheet2():
+    if not _sheet:
+        _sheet.append(studio.print_mat("Art second sheet", "materials.png"))
+    return _sheet[0]
+
+
+def _panel(w, title, lines, body=0.046, z=2.0, title_size=0.075):
+    h = 0.25 + len(lines) * body * 1.6 + 0.12
+    museum.exhibit_panel(w, h, title, lines, z=z, title_size=title_size, body_size=body)
+    return h
+
+
+def gallery2():
+    import fort
+    from random import Random
+
+    rnd = Random(1798)
+    x0, x1, y0, y1 = G2["x0"], G2["x1"], G2["y0"], G2["y1"]
+    cx, cy = COUNTER
+    top = COUNTER_H
+    # The trading post: plank shelves of goods on the north wall, the
+    # counter before them, the price board and the strongbox at its east
+    # end, beaver pelts hung high on the wall.
+    with item("trade-shelves"), group((cx + 0.2, y1, 0)):
+        museum.trade_shelves(3.6, 2.3, 0.42, levels=(0.32, 0.8, 1.26, 1.72), pegs=6)
+        _shelf_goods(rnd)
+    for k, x in enumerate((-11.05, -9.55)):
+        with item(f"pelt-hung-{k}"), group((x, y1 - 0.03, 2.78), rot=(pi / 2, 0, 0.12 * (1 - 2 * k))):
+            museum.beaver_pelt(0.27, 0.33, hoop=True, seed=4 + k)
+            studio.cyl(0, 0.36, 0.0, 0.005, 0.05, studio.iron, rot=(pi / 2, 0, 0), n=8)
+    # A pair of snowshoes hung in the corner west of the shelves.
+    with item("snowshoes"):
+        for k, (x, tilt) in enumerate(((-12.3, 0.14), (-12.08, -0.1))):
+            with group((x, y1 - 0.018 * k, 1.8), rot=(0, tilt, 0)):
+                museum.snowshoe(1.0, 0.3)
+                studio.cyl(0, -0.021, 0.53, 0.004, 0.04, studio.iron, rot=(pi / 2, 0, 0), n=8)
+    with item("counter"), group((cx, cy, 0)):
+        museum.trade_counter(COUNTER_W, COUNTER_D, COUNTER_H)
+    with item("ledger"), group((cx + 0.15, cy - 0.12, top), rot=(0, 0, 0.04)):
+        museum.open_ledger(0.64, 0.44, LEDGER_LEFT, LEDGER_RIGHT, hand=HAND, rule_n=18)
+    with item("counter-goods"):
+        _counter_goods(rnd, cx, cy, top)
+    with item("strongbox"), group((STRONGBOX[0], STRONGBOX[1], 0)):
+        museum.strongbox(digits=STRONGBOX_DIGITS)
+    with item("strongbox-lid"), group((STRONGBOX[0], STRONGBOX[1], 0)):
+        museum.strongbox(lid=True)
+    with run(*_ends("north", G2)), group((5.15, 0, 0)):
+        with item("price-board"):
+            museum.chalk_board(0.95, 1.05, "Prices in Beaver", PRICES, z=1.55, hand=CHALK, ghosts=(("Brigade due in June", -0.38, -0.47),))
+    # The voyageur canoe on its trestles, loaded with bales, a kettle and
+    # paddles, along the south wall.
+    vx, vy = VOYAGEUR
+    keel = 0.62 + 0.024
+    with item("voyageur-canoe"):
+        for dx in (-1.4, 1.4):
+            with group((vx + dx, vy, 0)):
+                museum.trestle(0.95, 0.62)
+        with group((vx, vy, keel)):
+            museum.birchbark_canoe(5.6, 1.1, 0.42, 0.45, grain=not (atlas.HERE / "pictures" / atlas.BARK).exists())
+            for x, yaw in ((-0.75, 0.04), (0.45, -0.05)):
+                with group((x, 0, 0.045), rot=(0, 0, yaw)):
+                    museum.fur_bale(0.58, 0.4, 0.3, seed=3 + int(x * 10))
+            with group((-1.55, 0.0, 0.05), rot=(0, 0, 0.3)):
+                museum.copper_kettle(0.12, 0.14, bail=1.2)
+            # Two paddles laid across the gunwales, grips toward the
+            # visitors.
+            for k, (x, yaw) in enumerate(((-1.32, 0.06), (-1.08, -0.05))):
+                with group((x, 0.62, 0.445 + 0.014 * k), rot=(0.0, 0.0, -pi / 2 + yaw)):
+                    museum.paddle(1.75)
+            with group((1.4, 0.0, 0.05), rot=(0, 0, -0.2)):
+                museum.folded_blanket(0.5, 0.36, 0.08, field=F.blanket_red, stripes=(F.blanket_indigo,))
+    # The Fort Snelling model in its island case.
+    fx, fy = FORT_CASE
+    with item("fort-model"), group((fx, fy, 0)):
+        museum.vitrine(1.6, 0.8, 0.9, lining=F.drawer_baize)
+        # On an oak riser, so the plateau sits near the glass.
+        box(0, 0, 0.916 + 0.04, 1.3, 0.52, 0.08, studio.oak, 0.004)
+        box(0, 0, 0.916 + 0.004, 1.34, 0.56, 0.008, studio.oak, 0.003)
+        with group((0, 0, 0.996)):
+            fort.build()
+    with item("label-fort"), group((fx + 1.15, fy - 0.55, 0), rot=(0, 0, 1.2)):
+        museum.label_stand(("FORT SNELLING AT BDOTE, ABOUT 1825", "A model of the stone fort on its bluff", "above the meeting of the Minnesota and", "Mississippi rivers. Soldiers laid its", "cornerstone in 1820."), w=0.46, title_size=0.02, body_size=0.0145)
+    with item("label-voyageur"), group((vx + 3.25, vy + 0.15, 0), rot=(0, 0, pi / 2 + 0.25)):
+        museum.label_stand(("NORTH CANOE", "Smaller than the great Montreal", "canoes, north canoes carried trade", "goods and furs on the rivers west", "of Grand Portage."), w=0.44, title_size=0.024, body_size=0.0145)
+    with item("label-counter"), group((cx - 1.25, cy - 0.95, 0), rot=(0, 0, -0.35)):
+        museum.label_stand(("A TRADING POST", "Cloth, blankets, kettles, tools and", "silver came by canoe from Montreal.", "Families brought furs, and the trader", "kept each account in his ledger."), w=0.44, title_size=0.024, body_size=0.0145)
+    # Track spots between the drum lights: on the counter, the board and
+    # strongbox, the canoe and the model.
+    with item("lights"):
+        ty, tz = (y0 + y1) / 2, GALLERY_H
+        box((x0 + x1) / 2 - 0.6, ty, tz - 0.015, 4.6, 0.04, 0.03, studio.black, 0.004)
+        for hx, aim, power in (
+            (-10.7, (cx, cy - 0.05, 1.0), 26),
+            (-9.5, (vx, vy, 1.0), 24),
+            (-8.4, (fx, fy, 1.0), 14),
+            (-7.3, (-7.75, 14.4, 1.0), 18),
+        ):
+            head = (hx, ty, tz - 0.19)
+            studio.bar((hx, ty, tz - 0.03), head, 0.008, studio.black)
+            d = [aim[k] - head[k] for k in range(3)]
+            ln = sum(c * c for c in d) ** 0.5
+            d = [c / ln for c in d]
+            back = tuple(head[k] - d[k] * 0.06 for k in range(3))
+            mouth = tuple(head[k] + d[k] * 0.1 for k in range(3))
+            studio.bar(back, mouth, 0.045, studio.black, n=24)
+            studio.light(tuple(mouth[k] + d[k] * 0.01 for k in range(3)), power, "ffe6c4", 0.08, aim, 0.1)
+    # Panels, the pictures and their captions.
+    for wall, u, w, title, lines in G2_PANELS:
+        with run(*_ends(wall, G2)), item(f"panel-g2-{wall}-{int(u * 10)}"), group((u, -0.011 if wall == "east" else 0, 0)):
+            h = _panel(w, title, lines, body=0.046 if w > 1.55 else 0.044)
+            with item("lights"), group((0, 0, 2.0 + h / 2 + 0.24)):
+                museum.picture_light(min(1.0, w * 0.6), 3.0)
+    # Over the canoe, the voyageur painting (prompt 13).
+    with run(*_ends("south", G2)), item("frame-g2-voyageurs"), group((x1 - vx, 0, 0)):
+        framed(2.0, 1.0, 2.45, image="g2_voyageurs.jpg")
+    # The Grand Portage map (prompt 12) on the west wall, captioned.
+    with run(*_ends("west", G2)), item("frame-g2-portage"), group((3.65, 0, 0)):
+        framed(1.5, 1.0, 2.2, image="g2_portage.jpg")
+        museum.exhibit_panel(1.3, 0.3, "GRAND PORTAGE", ("Nine miles round the Pigeon River\u2019s falls,", "from Lake Superior to the canoe routes west."), z=1.38, title_size=0.05, body_size=0.034, title_drop=0.065, body_drop=0.14)
+    # Dred and Harriet Scott (Frank Leslie's, 1857) on the north wall's
+    # east end; the fort on its bluff (about 1870) on the east wall.
+    with run(*_ends("north", G2)), item("frame-g2-scott"), group((x1 - x0 - 1.25, 0, 0)):
+        framed(1.2, 0.68, 2.42, image="g2_scott.jpg")
+        _panel(1.5, SCOTT[0], SCOTT[1], body=0.038, z=1.42, title_size=0.062)
+    with run(*_ends("east", G2)), item("frame-g2-fort"), group((6.3, -0.011, 0)):
+        framed(0.88, 0.85, 2.38, image="g2_fort.jpg")
+        _panel(1.45, FORT_PANEL[0], FORT_PANEL[1], body=0.04, z=1.42, title_size=0.062)
+
+
+def _shelf_goods(rnd):
+    """The trading post's stock on its shelves (shelf frame: the wall at
+    y = 0, shelves 3.6 m wide in three bays at x -1.2, 0, 1.2)."""
+    y = -0.215
+    lv = [z + 0.015 for z in (0.32, 0.8, 1.26, 1.72)]
+    # Bottom: blankets in stacks, nested kettles, a bale.
+    for i in range(3):
+        with group((-1.38 + rnd.uniform(-0.01, 0.01), y, lv[0] + i * 0.075), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
+            museum.folded_blanket(0.5, 0.34, 0.075)
+    for i in range(2):
+        with group((-0.86, y, lv[0] + i * 0.075), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
+            museum.folded_blanket(0.44, 0.34, 0.075, field=F.blanket_red, stripes=(F.blanket_indigo,))
+    with group((-0.15, y, lv[0])):
+        museum.copper_kettle(0.15, 0.17, bail=1.3)
+    with group((0.28, y + 0.02, lv[0]), rot=(0, 0, 0.6)):
+        museum.copper_kettle(0.12, 0.14, bail=-1.2)
+    with group((1.2, y, lv[0])):
+        museum.fur_bale(0.62, 0.36, 0.3)
+    # Second: bolts of red and blue stroud, axes and traps.
+    for i, m in enumerate((F.stroud_red, F.stroud_blue, F.stroud_red)):
+        with group((-1.2 + rnd.uniform(-0.02, 0.02), y, lv[1] + i * 0.09), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
+            museum.cloth_bolt(m, 0.62, 0.3, 0.09, seed=i)
+    for i, m in enumerate((F.stroud_blue, F.stroud_blue)):
+        with group((-0.2 + i * 0.03, y, lv[1] + i * 0.09), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
+            museum.cloth_bolt(m, 0.62, 0.3, 0.09, seed=4 + i)
+    for i in range(3):
+        with group((0.66 + i * 0.02, -0.06 - i * 0.07, lv[1] + i * 0.006), rot=(0, 0, 0.05 * i)):
+            museum.trade_axe()
+    # Green and yellow blankets, the traps on top of them.
+    for i, m in enumerate((F.blanket_green, F.blanket_yellow, F.blanket_green)):
+        with group((1.45, y, lv[1] + i * 0.075), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
+            museum.folded_blanket(0.44, 0.34, 0.075, field=m, stripes=(F.blanket_indigo,), points=2 + i % 2)
+    for i in range(2):
+        with group((1.45 + 0.1 * (i - 0.5), -0.2, lv[1] + 3 * 0.075 + i * 0.004), rot=(0, 0, 0.1 - 0.5 * i)):
+            museum.steel_trap()
+    # A nest of kettles beside the blue cloth.
+    for k, r in enumerate((0.12, 0.1, 0.08)):
+        with group((0.36, y + 0.01, lv[1] + 0.05 * k), rot=(0, 0, 0.7 * k)):
+            museum.copper_kettle(r, r * 1.15, bail=0.6 + 0.5 * k)
+    # Third: smaller kettles, more blankets, a tray of knives as bundles.
+    for i, (x, r, hh) in enumerate(((-1.46, 0.14, 1.0), (-1.12, 0.1, 1.4), (-0.84, 0.115, 0.85))):
+        with group((x, y + 0.01, lv[2]), rot=(0, 0, i)):
+            museum.copper_kettle(r, r * hh, bail=0.9 + 0.3 * i)
+    with group((-1.46, y + 0.01, lv[2] + 0.07), rot=(0, 0, 2.0)):
+        museum.copper_kettle(0.1, 0.11, bail=-0.4)
+    for i, m in enumerate((None, None, F.blanket_red, None)):
+        with group((0.0 + rnd.uniform(-0.015, 0.015), y, lv[2] + i * 0.075), rot=(0, 0, rnd.uniform(-0.05, 0.05))):
+            museum.folded_blanket(0.5 - 0.03 * (i % 2), 0.34, 0.075, field=m, stripes=(F.blanket_indigo,), points=2 + i % 2)
+    # Carrots of twist tobacco in two piles, stacked three, two, one.
+    for px in (0.98, 1.36):
+        for row, xs in enumerate(((-0.066, 0.0, 0.066), (-0.033, 0.033), (0.0,))):
+            for dx in xs:
+                with group((px + dx, -0.2 + rnd.uniform(-0.012, 0.012), lv[2] + row * 0.0565), rot=(0, 0, pi / 2 + rnd.uniform(-0.04, 0.04))):
+                    museum.tobacco_carrot(0.34, 0.032)
+    # Top: bolts, blankets and a nest of kettles.
+    for i, m in enumerate((F.stroud_blue, F.stroud_red, F.stroud_blue)):
+        with group((-1.2 + rnd.uniform(-0.03, 0.03), y, lv[3] + i * 0.09), rot=(0, 0, rnd.uniform(-0.05, 0.05))):
+            museum.cloth_bolt(m, 0.62 - 0.04 * i, 0.3, 0.09, seed=7 + i)
+    for i in range(2):
+        with group((-0.2, y, lv[3] + i * 0.075)):
+            museum.folded_blanket(0.5, 0.34, 0.075)
+    with group((0.33, y + 0.01, lv[3]), rot=(0, 0, 0.4)):
+        museum.copper_kettle(0.12, 0.14, bail=-0.8)
+    with group((1.2, y, lv[3])):
+        museum.fur_bale(0.56, 0.34, 0.28, mark_text="")
+    # Hanks of beads hung from the pegs under the crown.
+    for k, m in enumerate((F.bead_blue, F.bead_white, F.bead_red, F.bead_blue, F.bead_white, F.bead_red)):
+        with group((-1.5 + 3.0 * k / 5, -0.5, 2.3 - 0.08)):
+            museum.bead_hank(m, 0.2, seed=k)
+
+
+def _counter_goods(rnd, cx, cy, top):
+    """What lies on the counter top: bolts of cloth, a stack of dried
+    pelts, the tray of trade silver, a kettle and the inkwell and quill."""
+    for i, m in enumerate((F.stroud_red, F.stroud_blue)):
+        with group((cx - 1.25 + 0.03 * i, cy + 0.02, top + i * 0.09), rot=(0, 0, 0.08 - 0.14 * i)):
+            museum.cloth_bolt(m, 0.62, 0.3, 0.09, seed=11 + i)
+    # A trader's pack of dried pelts, tied with rawhide.
+    with group((cx - 0.64, cy + 0.06, top), rot=(0, 0, 0.12)):
+        museum.pelt_pack(0.46, 0.34, 7)
+    with group((cx + 0.95, cy + 0.02, top)):
+        museum.trade_silver()
+    with group((cx + 1.45, cy + 0.12, top), rot=(0, 0, 0.5)):
+        museum.copper_kettle(0.13, 0.15)
+    # The inkwell and a quill, by the ledger.
+    with group((cx + 0.56, cy + 0.12, top)):
+        studio.lathe(0, 0, 0, [(0, 0), (0.032, 0), (0.034, 0.008), (0.03, 0.034), (0.012, 0.042), (0.012, 0.05), (0.0, 0.05)], studio.black, n=24)
+        studio.bar((0.0, 0.0, 0.045), (0.05, 0.12, 0.11), 0.0018, studio.linen, n=6)
+        studio.ball(0.04, 0.095, 0.095, 0.02, 0.07, 0.003, studio.linen, rot=(0.5, 0, 0.4), n=12)
+
 
 def build():
     hall()
     rotunda()
     gallery3()
+    gallery2()
     gallery1()
     storage()

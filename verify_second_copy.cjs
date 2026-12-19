@@ -1,6 +1,7 @@
 // The Second Copy, played in a browser: the note on the empty case, the
 // treaty plates and their card, Gallery I's Three Waters table (its dials,
-// the drop of light, its card and drawer), the curator's tray, the timeline, the storage
+// the drop of light, its card and drawer), Gallery II's trader's ledger and
+// strongbox, the curator's tray, the timeline, the storage
 // keypad and the cards that come back there, the cart, the case's loading
 // drawer, a note for the curator and the stair door. Then the other four
 // endings, the walls and doors the player can't pass, and the art loading.
@@ -158,10 +159,41 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     assert.ok((await title()).length > 3 && (await text()).length > 40, "Gallery I's " + name + " reads");
   }
 
-  // The tray: the four tags from the closed galleries.
+  // Gallery II: the trader's ledger, the price board, the curator's card,
+  // then the strongbox: a wrong code, then 3 7 6 (the wheels remember).
+  await use("ledger");
+  assert.strictEqual(await title(), "The trader’s ledger");
+  assert.match(await text(), /Balance 2/);
+  await press("Read the price board");
+  assert.match(await text(), /Copper kettle · 6/);
+  await press("Back to the ledger");
+  await press("Read the curator’s card");
+  assert.match(await text(), /Trader’s Ledger/);
+  await use("strongbox");
+  assert.strictEqual(await title(), "The strongbox");
+  assert.match(await text(), /read 1 4 8/);
+  await keys("123");
+  assert.ok(!(await state()).boxOpen, "a wrong code keeps the box shut");
+  assert.deepStrictEqual((await state()).wheels, [1, 2, 3], "the wheels stay where you set them");
+  await keys("376");
+  assert.strictEqual(await card(true), "ledger");
+  assert.ok((await state()).boxOpen, "the balances and the card open the box");
+  assert.strictEqual(await title(), "The lid lifts");
+  await ev(() => new Promise((r) => setTimeout(r, 1000)));
+  assert.ok((await ev(() => window.secondCopy.room.pose.box)) > 0.95, "the lid swings open on its hinges");
+  await press("Take the tag");
+  assert.deepStrictEqual((await state()).held, ["g3", "g1", "g2"]);
+  await use("strongbox-lid");
+  assert.match(await text(), /empty/);
+  for (const name of ["price-board", "ledger-card", "fort-model", "voyageur-canoe", "counter-goods", "pelt-hung-0", "panel-g2-south-14", "frame-g2-scott", "frame-g2-fort"]) {
+    await use(name);
+    assert.ok((await title()).length > 3 && (await text()).length > 40, "Gallery II's " + name + " reads");
+  }
+
+  // The tray: the three tags from the closed galleries.
   await use("tray");
   assert.match(await text(), /For rehang/);
-  await press("Take the four tags");
+  await press("Take the three tags");
   assert.strictEqual((await state()).held.length, 6);
 
   // The timeline: one tag in the wrong bay, then all in the right ones.
@@ -177,10 +209,10 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     g6: "Hmong families begin arriving as refugees.",
   };
   await use("bay-0");
-  await press("Hang: " + tagText.g2);
+  await press("Hang: " + tagText.g4);
   await use("bay-0");
   await press("Take it down");
-  assert.ok((await state()).held.includes("g2"));
+  assert.ok((await state()).held.includes("g4"));
   await close();
   for (const [id, i] of Object.entries(bays)) {
     await use("bay-" + i);
@@ -287,15 +319,15 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await press("New game");
   await press("Begin");
   await use("tray");
-  await press("Take the four tags");
+  await press("Take the three tags");
   await page.reload();
   await page.waitForFunction(() => window.secondCopy?.room, null, { timeout: 120000 });
   assert.strictEqual(await ev(() => document.querySelector("#enter").textContent), "Continue");
   await page.click("#enter");
-  assert.strictEqual((await state()).held.length, 4, "the tags are still in hand after a reload");
+  assert.strictEqual((await state()).held.length, 3, "the tags are still in hand after a reload");
 
   assert.deepStrictEqual(errors, [], "no console errors or failed requests");
-  console.log("second copy OK: plates, Three Waters, tray, timeline, keypad, cart, case, note and five endings");
+  console.log("second copy OK: plates, Three Waters, ledger and strongbox, tray, timeline, keypad, cart, case, note and five endings");
   await browser.close();
 })().catch((e) => {
   console.error(e);

@@ -10,7 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
 import { props } from "./props.js";
-import { BARK_MEAN } from "./bark.js";
+import { BARK_MEAN, FUR_MEAN } from "./bark.js";
 
 const { clamp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
@@ -21,6 +21,7 @@ const advance = (value, goal, step) => value + clamp((Number(goal) || 0) - value
 // Reflections for a stone hall lit from above: the room's own probe, a
 // glint from the oculus in the dome and from the hall's clerestory windows.
 const lighting = `
+uniform sampler2D fur;
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #ifdef LOW_POWER
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
@@ -56,6 +57,10 @@ function mount(scene, parts) {
     store: pivot("store-door", -0.5 + GAP, 0, -(NORTH + 0.27)),
     stair: pivot("exit-door", 3.25, 0, -(43.68 + GAP)),
   };
+  // Gallery II's strongbox lid hinges at the back of its top edge
+  // (art/second_copy/furnish.py STRONGBOX, museum.strongbox: 0.4 deep,
+  // the lid's underside at 0.285 m).
+  if (parts["strongbox-lid"]) pivots.box = pivot("strongbox-lid", -8.15, 0.285, -(14.25 + 0.2 + 0.009));
   // Gallery I's three gate dials: each needle turns about its plate's
   // normal (art/second_copy/furnish.py _apron, _gate_pivots; Blender
   // positions here, turned into Three's frame).
@@ -75,12 +80,12 @@ function mount(scene, parts) {
     if (parts["gate-needle-" + k]) needles[k] = { group: pivot("gate-needle-" + k, x, needleZ, -y), axis: new T.Vector3(p.ax, 0, -p.ay), angle: 0 };
   }
   const SELECT = 0.62;
-  const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0, reliefDrawer: 0 };
-  const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4, reliefDrawer: 0.4 };
+  const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0, reliefDrawer: 0, box: 0 };
+  const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4, reliefDrawer: 0.4, box: 0.9 };
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
-    const goals = { store: s.storeOpen, stair: s.done && s.over !== "closing" && s.over !== "escorted", caseDrawer: s.caseOpen, mapDrawer: s.mapOpen, reliefDrawer: s.reliefOpen };
+    const goals = { store: s.storeOpen, stair: s.done && s.over !== "closing" && s.over !== "escorted", caseDrawer: s.caseOpen, mapDrawer: s.mapOpen, reliefDrawer: s.reliefOpen, box: s.boxOpen };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
       moving ||= v !== pose[key];
@@ -101,6 +106,8 @@ function mount(scene, parts) {
     parts["map-drawer"].position.z = -0.3 * ease(pose.mapDrawer);
     // The relief table's out of its south side (Three +z).
     if (parts["relief-drawer"]) parts["relief-drawer"].position.z = 0.3 * ease(pose.reliefDrawer);
+    // The strongbox lid lifts its front up and back, past upright.
+    if (pivots.box) pivots.box.rotation.x = -1.85 * ease(pose.box);
     return moving;
   }
   return { pose, pivots, animate };
@@ -124,21 +131,39 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const low = software;
   const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   setAnisotropy(software ? 1 : anisotropy);
+  // The beaver pelts' fur (kind 6.45), a picture that tiles both ways.
+  const fur = new T.TextureLoader().load("assets/second_copy/fur.webp", (t) => {
+    t.needsUpdate = true;
+  });
+  fur.colorSpace = T.SRGBColorSpace;
+  fur.wrapS = fur.wrapT = T.RepeatWrapping;
+  fur.anisotropy = software ? 1 : anisotropy;
   const [model] = await Promise.all([
     loadSet(scene, software, anisotropy, {
       set: "assets/second_copy/room.bin",
       // The room's pictures and the walnut swatch (art/second_copy/atlas.py).
       // The canoe's bark rides in the harbour slot, which only Night Shift's
       // windows use (kind 3; this room has none).
-      textures: { materials: "assets/second_copy/materials.webp", thames: "assets/second_copy/bark.webp" },
+      // The second picture sheet (Gallery II onward) rides in the dawn slot,
+      // which only Night Shift's wet landing samples (outside: false here).
+      textures: { materials: "assets/second_copy/materials.webp", thames: "assets/second_copy/bark.webp", dawn: "assets/second_copy/pictures2.webp" },
       probe: "assets/second_copy/env",
       lighting,
       // Kind 6 is the canoe hull (stage.py): its bark picture as a ratio to
       // the picture's own average, so each sewn sheet keeps its tone and
       // gains the bark's streaks and mottling.
-      surface: `if(kind>5.5&&kind<6.5){
+      // Kind 6.3 is a picture on the second sheet.
+      // Kind 6.45 is beaver fur: the fur picture as a ratio to its average,
+      // repeated every 0.3 m (museum.FUR_SPAN / FUR_TILE = 8 repeats).
+      // Kinds over 6.5 are Night Shift's ribbed glass, so stay under.
+      surface: `if(kind>5.5&&kind<6.15){
         c*=texture2D(harbour,coords.xy).rgb/vec3(${BARK_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
+      }else if(kind>6.15&&kind<6.4){
+        c*=texture2D(dawn,coords.xy).rgb;
+      }else if(kind>6.4&&kind<6.5){
+        c*=texture2D(fur,coords.xy*8.).rgb/vec3(${FUR_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
       }`,
+      uniforms: { fur: { value: fur } },
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.
       outside: false,
       onProgress: progress,
@@ -146,6 +171,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     W.loadFloor(),
   ]);
   const { parts, uniforms } = model;
+  uniforms.dawn.value.anisotropy = software ? 1 : anisotropy;
+  uniforms.dawn.value.wrapS = T.ClampToEdgeWrapping;
+  uniforms.dawn.value.needsUpdate = true;
   const { pose, pivots, animate } = mount(scene, parts);
   // Live props get a soft top light; the baked set lights itself.
   scene.add(new T.HemisphereLight(0xfff6ea, 0x5d564e, 1.5));
