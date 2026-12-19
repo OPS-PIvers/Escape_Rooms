@@ -237,6 +237,15 @@ export function ranges(pose) {
   }
   return out;
 }
+// The visitor guide shares the same furniture footprints as the player,
+// including the open gap in the movable stacks. Leave door swings clear.
+export function mapFootprint(aisle) {
+  return {
+    boxes: [...solid, ...ranges({ aisle })].filter(b =>
+      b.x1 > -8.96 && b.z1 > -9 && b.x0 < 14.29 && b.z0 < 16.15),
+    seats: round,
+  };
+}
 function collide(p, pose) {
   for (const s of solid) if (overlaps(p, s)) pushBox(p, s);
   for (const s of ranges(pose)) if (overlaps(p, s)) pushBox(p, s);

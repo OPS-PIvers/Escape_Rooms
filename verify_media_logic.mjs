@@ -5,13 +5,17 @@
 import assert from "node:assert";
 import { makeCase, newGame, beads, poems, locals, nicknames, THEO, SPOTS, callKey } from "./assets/js/media/case.js";
 import { fits, sides, GAP_COLS, GAP_ROW, COLS, ROWS } from "./assets/js/media/jigsaw.js";
-import { endingOf, search, trail, documents, looks } from "./assets/js/media/story.js";
+import { endingOf, search, trail, documents, looks, jamText } from "./assets/js/media/story.js";
 import { riddles } from "./assets/js/media/case.js";
 import * as W from "./assets/js/media/walk.js";
 
 let checked = 0;
 for (let seed = 1; seed <= 3000; seed++) {
   const c = makeCase(seed * 2654435761);
+  // The incident log crosses the hour for the 2:58 submission.
+  const [hour, minute] = c.sent.time.split(" ")[0].split(":").map(Number);
+  const [, jamHour, jamMinute] = jamText(c).match(/ (\d+):([0-5]\d) PM$/);
+  assert.equal(Number(jamHour) * 60 + Number(jamMinute), hour * 60 + minute + 2);
   // Theo: one row, 4th period, still out; the door code is his tag's last four.
   const theo = c.rows.filter((r) => r.name === THEO);
   assert.strictEqual(theo.length, 1);

@@ -2,6 +2,7 @@
 // Forked from The Last Lesson's main.js: the same dialogs, notebook, hints,
 // teacher question cards, pause and endings, around a different mystery.
 import { lab } from "./lab.js";
+import { guide } from "./guide.js";
 import { cardKey, signs, emblems, messageRows } from "./postcard.js";
 import { records, bundles, edition, newProof, proofCase, resolution, replies, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
@@ -1367,6 +1368,13 @@ function reread(key) {
   pin(key);
   action("Back to notebook", journal);
 }
+function floorPlan() {
+  const map = guide(s);
+  show("Floor plan", map.html, "journal directory", "Media center / Visitor guide");
+  map.bind(article);
+  action("Back to notebook", journal);
+  action("Close map", dismiss);
+}
 function journal() {
   refresh();
   const inventory = s.items
@@ -1382,6 +1390,7 @@ function journal() {
     "journal notes",
     "Research day &nbsp;•&nbsp; Tuesday, December 15",
   );
+  article.querySelector(".mission").after(action("Floor plan", floorPlan));
   if (s.proof.registered || s.proof.stock || s.items.includes("pages")) {
     const {drawer,marks} = cardKey(c.seed);
     const stamp = i => signs[i] + " " + emblems[i];
@@ -1867,7 +1876,7 @@ function menu() {
 }
 async function load() {
   try {
-    room = await createView({ progress, interact, sound, toast, pause, journal, save, minutes: () => START + minutes() });
+    room = await createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, minutes: () => START + minutes() });
     window.media = { room, state: () => s, case: () => c, interact, begin };
     ready = true;
     meter.classList.remove("busy");

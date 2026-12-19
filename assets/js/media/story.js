@@ -42,7 +42,8 @@ export const sentText = (c) => c.sent.month + "/" + c.sent.day + "/" + c.sent.ye
 export function jamText(c) {
   const [hm, ap] = c.sent.time.split(" ");
   const [h, m] = hm.split(":").map(Number);
-  return c.sent.month + "/" + c.sent.day + "/" + c.sent.year + " " + h + ":" + two(m + 2) + " " + ap;
+  const jam = h * 60 + m + 2;
+  return c.sent.month + "/" + c.sent.day + "/" + c.sent.year + " " + Math.floor(jam / 60) + ":" + two(jam % 60) + " " + ap;
 }
 
 // Where Jess meant to meet, by the word in the poem.

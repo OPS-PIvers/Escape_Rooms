@@ -150,6 +150,8 @@ body.media {
 .bracelet {
   display: block;
   width: min(300px, 100%);
+  height: auto;
+  stroke: none;
   margin: 6px auto 0;
 }
 .bracelet .thread {
@@ -592,7 +594,7 @@ body.media {
 
 /* Jess's two crop marks stay readable without colour or a custom font. */
 .dairy { margin-inline:auto; max-width:390px; text-align:center; color:#43394a; }
-.dairy svg { display:block; margin:auto; width:100%; max-height:210px; }
+.dairy svg { display:block; margin:auto; width:100%; height:auto; max-height:210px; }
 .dairy svg text { text-anchor:middle; font: 22px sans-serif; stroke:none; fill:#372340; }
 .dairy p { font: 23px/1.1 Ink, cursive; }
 .dairy p.crop-key { font: 14px/1.55 system-ui,sans-serif; font-style:normal; }
@@ -629,6 +631,37 @@ body.media {
 .media .history li { font:15px/1.4 Georgia,serif; }
 .media .history span { font:12px ui-monospace,monospace; padding-right:6px; }
 .media .history .unseen { opacity:.68; font-style:italic; }
+
+/* Folded into the field notebook. SVG units here are metres on the plan. */
+.media dialog.directory { width:min(96vw,580px); padding:20px clamp(14px,4vw,32px); }
+.media .directory h2 { margin-block:4px; }
+.media .directory .plan { background:#dfe6df; border:1px solid #9cabac; }
+.media .plan svg { display:block; width:100%; height:auto; max-height:51dvh; stroke:none; stroke-width:0; pointer-events:auto; }
+.media .plan text { text-anchor:middle; font:600 .72px system-ui,sans-serif; fill:#253f4e; }
+.media .map-spot { cursor:pointer; }
+.media .map-spot rect { fill:#244858; }
+.media .map-spot text { fill:white; }
+.media .map-spot:hover rect { fill:#126068; }
+.media .map-spot.marked rect { fill:#87391a; stroke:white; stroke-width:.09; }
+.media .map-you { pointer-events:none; }
+.media .directory :is(.you,.directions,label,select) { font:15px/1.35 system-ui,sans-serif; }
+.media .directory p { margin-block:8px; }
+.media .directory .you { font-weight:bold; color:#8a331a; }
+.media .directory select { background:#fffcf3; color:#223d4a; border:1px solid #85908b; padding:6px; min-height:40px; }
+.media .directory .directions { min-height:2.7em; }
+@media (min-width:780px) and (min-height:521px) {
+  .media dialog.directory { width:min(96vw,890px); }
+  .media .directory .plan { float:left; width:61%; margin-right:24px; }
+  .media .plan svg { max-height:70dvh; }
+  .media .directory .you { margin-top:24px; }
+  .media .directory .directions { margin-block:16px; }
+  .media .directory :is(.you,.directions,label,select) { font-size:16px; }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .media dialog.directory { width:min(95vw,840px); }
+  .media .directory .plan { float:left; width:45%; margin-right:14px; }
+  .media .plan svg { max-height:65dvh; }
+}
 @media (max-width:360px) {
   .side-b .grille { font-size:9px; }
 }

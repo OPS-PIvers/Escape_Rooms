@@ -181,7 +181,7 @@ function mount(scene, parts) {
   return { pose, pivots, animate };
 }
 
-export async function createView({ progress, interact, sound, toast, pause, journal, save, minutes }) {
+export async function createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, minutes }) {
   const canvas = $("#room");
   const software = (() => {
     const probe = document.createElement("canvas").getContext("webgl2");
@@ -519,6 +519,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     KeyE: () => examine(),
     Space: () => examine(),
     KeyJ: journal,
+    KeyF: floorPlan,
     Escape: pause,
     KeyM: capture,
     KeyZ: () => zoomTo(!zoom),
