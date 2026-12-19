@@ -6,6 +6,12 @@ import { records, bundles, proofCase, angles, drawProof, instructions, inks, col
 export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, keypad, room, article }) {
   const p = s.proof, key = proofCase(c);
   const set = (title, body, tag = "Print lab  /  Yearbook staff") => show(title, body, "side-b", tag);
+  function inspect(id) {
+    const d = article.closest("dialog");
+    d.classList.add("inspection");
+    d.dataset.insert = id;
+    room.mark();
+  }
   const close = () => action("Step back", dismiss);
   const update = () => { save(); room.mark(); };
   function door() {
@@ -31,7 +37,8 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
   }
   function takeHandle() {
     if (p.handle) return;
-    set("A folding crank", "<p>Behind the chargers, a heavy little crank with a square drive. There’s printer’s ink in the knurling.</p><blockquote>AV • RETURN TO MIDDLE DRAWER<br>For the rolling case in the print lab.</blockquote>", "Staff office  /  Equipment loan");
+    set("A removable crank", "<p>Beside the chargers, a heavy little crank with a square drive. There’s printer’s ink in the knurling.</p><blockquote>AV • RETURN TO MIDDLE DRAWER<br>For the rolling case in the print lab.</blockquote>", "Staff office  /  Equipment loan");
+    inspect("drawer");
     action("Borrow the crank", () => {
       p.handle = true;
       update();
@@ -74,7 +81,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       }
       if (!p.registered) sound("chime");
       p.registered = true;
-      output.innerHTML = "<strong>CASE DRIVE &nbsp;·&nbsp; " + instructions(key) + "</strong><br>One click per quarter turn. Borrow the AV crank from the middle drawer under the staff office’s back counter, past Study B. Fit it beside the books here.";
+      output.innerHTML = "<strong>BACK VIEW &nbsp;·&nbsp; " + instructions(key,true) + "</strong><br>These marks show the back of the mechanism. You’ll be facing its front. Borrow the AV crank from the middle drawer under the staff office’s back counter, past Study B. Fit it beside the books here.";
     }
     paint();
     close();
@@ -91,12 +98,14 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     }
     if (!p.fitted) {
       set("A perfect fit", "<p>The crank’s square end matches the socket. A ratchet under the shelf clicks when you press against the books.</p>");
+      inspect("drive");
       action("Fit the crank", () => { p.fitted = true; sound("latch"); update(); socket(); });
       close();
       return;
     }
-    set("The rolling case", '<p>Quarter turns, facing the brass socket. A wrong turn trips the spring.</p><div class="drive"><span></span></div><strong>' +
-      instructions(key) + '</strong><output aria-live="polite"></output>', "Case drive  /  Manual release");
+    set("The rolling case", '<p>Each click is a quarter turn. The proof shows the shaft from behind. You’re facing the front. Keep the order and mirror each turn.</p><div class="drive"><span></span></div><strong>' +
+      "BACK VIEW · " + instructions(key,true) + '</strong><output aria-live="polite"></output>', "Case drive  /  Manual release");
+    inspect("drive");
     const display = (reset = false) => {
       const steps = [0,1,0,-1,0];
       article.querySelector(".drive span").style.transform = "rotate(" + steps[p.winding]*key.winds[0]*90 + "deg)";
@@ -107,6 +116,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       sound(ok ? "latch" : "locked");
       update();
       display(!ok);
+      if (!ok && p.resets >= 2) article.querySelector("output").textContent += " From this side try " + instructions(key) + ".";
       if (p.booth) {
         dismiss();
         sound("crank");
@@ -114,6 +124,27 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
         toast("The case rolls along the wall. Behind it, a pair of meters glow.");
       }
     }
+    const dial = article.querySelector(".drive");
+    const angle = event => {
+      const rect = dial.getBoundingClientRect();
+      return Math.atan2(event.clientY-rect.top-rect.height/2,event.clientX-rect.left-rect.width/2);
+    };
+    let previous, arc = 0;
+    dial.onpointerdown = event => {
+      dial.setPointerCapture(event.pointerId);
+      previous = angle(event);
+      arc = 0;
+    };
+    dial.onpointermove = event => {
+      if (!dial.hasPointerCapture(event.pointerId) || p.booth) return;
+      const next = angle(event), delta = next-previous;
+      previous = next;
+      arc += Math.atan2(Math.sin(delta), Math.cos(delta));
+      if (Math.abs(arc) >= Math.PI*.45) {
+        turn(Math.sign(arc));
+        arc = 0;
+      }
+    };
     action("↶ Left", () => turn(-1));
     action("Right ↷", () => turn(1));
     display();
@@ -123,11 +154,12 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     if (!p.booth) return;
     if (p.restored) return transfer();
     set("Three loose cuts", "<blockquote>" + cue(key) + "</blockquote><p>Audition the clips. Splice them into the journey on Kay’s cue card. Each sound has a written caption.</p>" +
-      '<div class="cuts"></div><p class="caption" aria-live="polite">Press ▶ on any cut to listen.</p><output aria-live="polite"></output>', "Sound booth  /  Quarter-inch tape");
+      '<div class="cuts"></div><p class="caption" aria-live="polite">Press ▷ on any cut to listen.</p><output aria-live="polite"></output>', "Sound booth  /  Quarter-inch tape");
+    inspect("deck");
     const buttons = [];
     for (const [i,id] of key.order.entries()) {
       const letter = "ABC"[i];
-      const play = action("▶ " + letter, () => {
+      const play = action("▷ " + letter, () => {
         audition("clip" + id, room.playTape);
         article.querySelector(".caption").textContent = letter + " · " + cuts[id][1];
       });
@@ -206,8 +238,9 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       (p.verified ? "<p>Release attached for the broadcast section only.</p>" :
         "<p>For a signed release, match the tape box in your notebook with a coloured file at the classroom display.</p>") +
       "<p>The reunion editor wants the recording. Mark a transfer slip or leave the reel here. Only your final note sends instructions to Ms. Varga.</p>", "Sound booth  /  Playback transcript");
-    action("▶ Replay program", () => audition("master" + key.variant, room.playTape));
-    action(p.tail ? "▶ Replay private tail" : "Listen past the leader", () => {
+    inspect("deck");
+    action("▷ Replay program", () => audition("master" + key.variant, room.playTape));
+    action(p.tail ? "▷ Replay private tail" : "Listen past the leader", () => {
       p.tail = true;
       audition("tail" + key.variant, room.playTape);
       update();

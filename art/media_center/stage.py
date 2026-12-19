@@ -58,6 +58,9 @@ studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "offi
 
 
 class Media(Rules):
+    # A squarer layout keeps both dimensions under the WebGL 4096 limit
+    # without lowering the sampling density on furniture.
+    atlas_width = 3584
     kinds = {"Art": 2, "Spine print": 2}
     emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4, "Office LED lens": 5, "Milk glass": 4}
     # The walk-in office's ceiling light has a switch by its door.
@@ -93,6 +96,8 @@ class Media(Rules):
         # The room is big now (the teacher's plan at full scale): the shell
         # and the many repeated seats get fewer texels than the props you
         # handle up close.
+        if name.startswith(("lab-", "booth-deck", "booth-desk")):
+            return 82
         if name == "building":
             return 22
         if name == "floor":

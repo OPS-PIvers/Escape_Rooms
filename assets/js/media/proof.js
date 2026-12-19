@@ -12,12 +12,13 @@ export function proofCase(c) {
     code, variant, order,
     // A half-turn is two clicks. Directions face the square socket.
     winds: variant ? [1, -2, 1] : [-1, 2, -1],
-    offsets: [1 + (c.seed % 3), 1 + ((c.seed >>> 4) % 3), 1 + ((c.seed >>> 8) % 3)],
+    // The films start on three different corners, so no plate hides another.
+    offsets: order.map((_,i) => 1 + ((order[(i+1)%3] + (c.seed >>> 9)) % 3)),
   };
 }
 export const newProof = () => ({
   open: false, plate: [0, 0, 0], registered: false,
-  handle: false, fitted: false, winding: 0, booth: false,
+  handle: false, fitted: false, winding: 0, resets: 0, booth: false,
   splice: [], restored: false, tail: false, disposition: null,
   checked: [], verified: false,
 });
@@ -27,6 +28,7 @@ export function wind(p, key, direction) {
   const sequence = key.winds.flatMap(v => Array(Math.abs(v)).fill(Math.sign(v)));
   if (sequence[p.winding] !== direction) {
     p.winding = 0;
+    p.resets++;
     return false;
   }
   p.booth = ++p.winding === sequence.length;
@@ -45,8 +47,8 @@ export function dispositionEnding(s) {
 
 export const inks = ["Cyan", "Magenta", "Yellow"];
 export const colors = ["#009ec8", "#df2861", "#f6c913"];
-export const instructions = key => key.winds.map(n =>
-  (n < 0 ? "left" : "right") + " " + Math.abs(n)
+export const instructions = (key, mirrored = false) => key.winds.map(n =>
+  ((mirrored ? -n : n) < 0 ? "left" : "right") + " " + Math.abs(n)
 ).join("  /  ");
 
 export function angles(p, key) {
@@ -91,6 +93,11 @@ export function drawProof(ctx, p, key) {
     ctx.fillText("K. VARGA   +   J. MORENO",i-1,110);
     ctx.restore();
   });
+  if (p.registered || !angles(p,key).some(Boolean)) {
+    ctx.fillStyle = "#162c32";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText("BACK   /   " + instructions(key,true).toUpperCase(),0,135);
+  }
   ctx.restore();
 }
 

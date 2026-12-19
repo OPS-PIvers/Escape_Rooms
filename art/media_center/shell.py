@@ -350,6 +350,9 @@ def outer():
             box((a + b) / 2, 0.075, hi - 0.06 - 0.6, b - a - 0.04, 0.02, 0.025, frame_grey, 0.004)
     for y0, y1 in EAST_WIN:
         light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 70, "dfe9ff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
+    # Low winter sun from the south-east. Cast through the real roller
+    # shades and mullions so the bands also fall across chairs and books.
+    light((28, -11, 7.25), 4620, "ffe2b6", .52, (10, 0, .28))
     # The south rooms, the corner office and the Half Caf.
     south()
     half_caf_walls()

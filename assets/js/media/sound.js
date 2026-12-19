@@ -142,12 +142,20 @@ function tone(offset, frequency, length, level, ratio = 1, wave = "sine") {
   src.stop(now + length);
 }
 
-let tape, reelId = 0;
+let tape, reelId = 0, meter;
+const samples = new Float32Array(1024);
+export function tapeLevel() {
+  if (!meter) return 0;
+  meter.getFloatTimeDomainData(samples);
+  let sum = 0;
+  for (const sample of samples) sum += sample*sample;
+  return Math.min(1, Math.sqrt(sum/samples.length)*5);
+}
 const tracks = new Map();
 export function stopTape() {
   reelId++;
   tape?.stop();
-  tape = null;
+  tape = meter = null;
 }
 
 export async function audition(name, play) {
@@ -166,7 +174,9 @@ export async function audition(name, play) {
     tape.buffer = clip;
     const trim = ctx.createGain();
     trim.gain.value = .53;
-    tape.connect(trim).connect(out);
+    meter = ctx.createAnalyser();
+    meter.fftSize = samples.length;
+    tape.connect(meter).connect(trim).connect(out);
     tape.start();
     play(clip.duration);
   } catch {

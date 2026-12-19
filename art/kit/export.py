@@ -52,7 +52,7 @@ class Atlas:
         self.charts.append((size, p[0], b, c, n, dest, indices))
 
     def arrange(self):
-        self.width = 3072
+        self.width = getattr(rules, "atlas_width", 3072)
         cursor = y = row = 0
         self.locations = []
         self.charts.sort(key=lambda item: -item[0][1])

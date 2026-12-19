@@ -561,3 +561,21 @@ body.media {
 .side-b .leader { background: #932e27; color: white; padding: 4px; font-size:12px; }
 .side-b article button.transfer { display:block; width:100%; margin:7px auto; }
 .transfer-summary { padding:12px; border:1px dashed currentColor; }
+
+/* On larger displays leave the live mechanism visible beside the controls. */
+@media (min-width: 860px) and (min-height: 520px) {
+  .media dialog.side-b.inspection {
+    width: min(41vw, 480px);
+    margin: auto 3vw auto auto;
+  }
+  .media dialog.inspection::backdrop {
+    background: linear-gradient(90deg,#080e1308 30%,#040b10a1 95%);
+    backdrop-filter: none;
+  }
+  .media .inspection .drive { display:none; }
+  .media .inspection strong { display:block; margin-block:18px; }
+}
+.media:has(.inspection[open]) #hud { visibility: hidden; }
+.media #prompt { bottom: auto; top: calc(50% + 24px); max-width: 90vw; }
+.media #toast:not(:empty) + #prompt { visibility: hidden; }
+.media .side-b .drive { touch-action:none; cursor:grab; }
