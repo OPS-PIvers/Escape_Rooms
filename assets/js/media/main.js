@@ -4,7 +4,8 @@
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
 import { turned, EAST } from "./walk.js";
-import { makeCase, newGame, readGame, saveGame, useGameKey, THEO, PIN } from "./case.js";
+import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.js";
+import { COLS, ROWS, GAP_COLS, GAP_ROW, U, VIEW, outline, picture, pieceFront } from "./jigsaw.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, search, HERE } from "./story.js";
 import { sound, toggleSound, startSound } from "./sound.js";
@@ -46,7 +47,7 @@ function show(title, html = "", style = "", eyebrow = HERE) {
   room?.settle();
   dialog.className = style;
   dialog.onkeydown = null;
-  html = html.replace(/src="(assets\/[^"]+)"/g, (_, path) => 'src="' + asset(path) + '"');
+  html = html.replace(/(src|href)="(assets\/[^"]+)"/g, (_, attr, path) => attr + '="' + asset(path) + '"');
   article.innerHTML = "<small>" + eyebrow + '</small><h2 id="title">' + title + "</h2>" + html;
   $("#close").hidden = finish;
   if (!dialog.open) dialog.showModal();
@@ -614,6 +615,15 @@ function crank(i, at) {
       save();
       dismiss();
     });
+  if (i === 0)
+    action("Slide out the label card", () =>
+      findPiece(
+        "label",
+        "<p>The label card slides up out of its metal holder. Behind it, pressed flat against the end panel, is a single jigsaw piece.</p>",
+        ["The label card", "<p>The card slides up out of its holder. Behind it: dust, and an older card that says 000 – 099 in typewriter letters. You slide them both back.</p>", "paper look"],
+        "Compact shelving",
+      ),
+    );
   action("Leave it", dismiss);
 }
 function shelf900() {
@@ -654,15 +664,21 @@ function openBook() {
   s.found = true;
   take("envelope", true);
   take("bracelet", true);
+  take("piece-0", true);
   sound("paper");
   save();
   show(
     esc(c.book[1]),
-    "<p>The book is fat and stiff, and it falls open by itself. Tucked inside the back cover is a small envelope, never opened, with <b>K</b> written on it in purple gel pen. Something soft and lumpy is inside.</p>",
+    "<p>The book is fat and stiff, and it falls open by itself. Tucked inside the back cover is a small envelope, never opened, with <b>K</b> written on it in purple gel pen. Something soft and lumpy is inside, and something small and flat.</p>",
     "paper look",
     c.book[0],
   );
-  action("Open the envelope", () => read("envelope", ["Look at the bracelet", () => read("bracelet")]));
+  action("Open the envelope", () =>
+    read("envelope", [
+      "Look at the bracelet",
+      () => read("bracelet", ["Look at the jigsaw piece", () => read("piece-0")]),
+    ]),
+  );
 }
 
 // The print server: a login, then its queue.
@@ -720,7 +736,14 @@ function copierPanel() {
     eyebrow: "The copier",
     label: "Release",
     check: (pin) => {
-      if (pin !== PIN) return false;
+      if (pin !== c.pin) {
+        // A guess at the PIN costs the time it takes the copier to complain.
+        if (s.limit && pin.length === 4) {
+          s.limit = Math.max(s.elapsed + 30, s.limit - 20);
+          tick();
+        }
+        return false;
+      }
       warded("copier", lockNames.copier, "The copier", release);
       return true;
     },
@@ -790,6 +813,144 @@ function drawer() {
     dismiss();
   });
   action("Leave it open", dismiss);
+}
+
+// ---- The jigsaw ----------------------------------------------------------
+// Jess's four pieces of sky, hidden where nothing has moved in twenty years.
+function hidden(where) {
+  return c.pieces.findIndex((p) => p.where === where);
+}
+function findPiece(where, html, empty, eyebrow) {
+  const k = hidden(where);
+  if (k < 0 || s.items.includes("piece-" + k)) {
+    show(...empty);
+    return action("Done", dismiss);
+  }
+  take("piece-" + k, true);
+  sound("chime");
+  refresh();
+  show(docs["piece-" + k][0], html + docs["piece-" + k][1].replace(/^<p>.*?<\/p>/, ""), "paper", eyebrow);
+  pin("piece-" + k);
+  action("Put it in your folder", dismiss);
+}
+const held = () => c.pieces.map((_, k) => k).filter((k) => s.items.includes("piece-" + k) && s.placed[k] < 0);
+let chosen = -1;
+function puzzle() {
+  const done = s.placed.every((g) => g >= 0);
+  const loose = held();
+  if (!loose.includes(chosen)) chosen = loose[0] ?? -1;
+  // The corner of the sky: every piece that's in, then the holes.
+  const present = [];
+  const holes = [];
+  for (let row = 0; row < ROWS; row++)
+    for (let col = 0; col < COLS; col++) {
+      const g = row === GAP_ROW ? GAP_COLS.indexOf(col) : -1;
+      if (g < 0 || s.placed.includes(g)) present.push(outline(c.cuts, col, row));
+      else holes.push([g, outline(c.cuts, col, row)]);
+    }
+  const board =
+    '<svg class="jigsaw-board" viewBox="' + VIEW.x + " " + VIEW.y + " " + VIEW.w + " " + VIEW.h + '" role="img" aria-label="The top right corner of the lighthouse jigsaw: dark blue night sky with a few stars.' +
+    (holes.length ? " " + holes.length + (holes.length === 1 ? " hole" : " holes") + " in the second row." : " It’s finished.") + '">' +
+    // Seams only inside the corner: its west and south sides run on into
+    // the rest of the puzzle.
+    '<defs><clipPath id="jz-inside"><rect x="1" y="-50" width="' + (COLS * U + 60) + '" height="' + (ROWS * U + 49) + '"/></clipPath>' +
+    '<filter id="jz-lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity="0.45"/></filter></defs>' +
+    '<rect class="table" x="' + VIEW.x + '" y="' + VIEW.y + '" width="' + VIEW.w + '" height="' + VIEW.h + '"/>' +
+    '<g filter="url(#jz-lift)">' + picture() + "</g>" +
+    holes.map(([g, d]) => '<path class="hole" data-g="' + g + '" d="' + d + '" tabindex="0" role="button" aria-label="Hole ' + (g + 1) + ' in the sky"/>').join("") +
+    '<g class="seams" clip-path="url(#jz-inside)">' + present.map((d) => '<path d="' + d + '"/>').join("") + "</g>" +
+    "</svg>";
+  const tray = loose.length
+    ? '<div class="jigsaw-tray" role="radiogroup" aria-label="Your pieces">' +
+      loose
+        .map(
+          (k) =>
+            '<button role="radio" data-p="' + k + '" aria-checked="' + (k === chosen) + '" aria-label="Jigsaw piece, turned ' + ((c.pieces[k].turn + s.turned[k]) % 4) * 90 + ' degrees">' +
+            pieceFront(c, k, (c.pieces[k].turn + s.turned[k]) % 4, "jt" + k) +
+            "</button>",
+        )
+        .join("") +
+      "</div>"
+    : "";
+  const missing = 4 - s.placed.filter((g) => g >= 0).length;
+  show(
+    "The lighthouse jigsaw",
+    "<p>" +
+      (done
+        ? s.flipped
+          ? "The sky is finished. Four pieces, twenty years late."
+          : "The last piece clicks in. For the first time since anyone can remember, the sky is finished."
+        : "Up close, the unfinished corner of the sky: " +
+          missing +
+          (missing === 1 ? " hole" : " holes") +
+          " in a row where the night is just table." +
+          (loose.length ? " Pick one of your pieces, turn it until its tabs match a hole, then tap the hole." : s.items.some((id) => /^piece-/.test(id)) ? " You need the rest of Jess’s pieces." : " The pieces aren’t anywhere on the table.")) +
+      "</p>" +
+      board +
+      tray +
+      '<output id="jz-out" aria-live="polite"></output>',
+    "puzzle jigsaw",
+    "The puzzle table",
+  );
+  for (const b of article.querySelectorAll("[data-p]"))
+    b.onclick = () => {
+      chosen = Number(b.dataset.p);
+      sound("card");
+      puzzle();
+    };
+  for (const h of article.querySelectorAll("[data-g]")) {
+    const tryIt = () => {
+      if (chosen < 0) return ($("#jz-out").textContent = loose.length ? "Pick a piece first." : "You don’t have a piece for it.");
+      const g = Number(h.dataset.g);
+      const t = (c.pieces[chosen].turn + s.turned[chosen]) % 4;
+      if (c.pieces[chosen].gap !== g || t) {
+        sound("locked");
+        h.classList.remove("nope");
+        void h.getBBox();
+        h.classList.add("nope");
+        $("#jz-out").textContent = c.pieces[chosen].gap === g ? "Nearly. It wants to go in, but not that way round." : "It doesn’t fit there.";
+        return;
+      }
+      s.placed[chosen] = g;
+      sound("take");
+      save();
+      chosen = -1;
+      puzzle();
+      if (s.placed.every((x) => x >= 0)) toast("The sky is finished.");
+    };
+    h.onclick = tryIt;
+    h.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tryIt());
+  }
+  if (chosen >= 0)
+    action("Turn it", () => {
+      s.turned[chosen] = (s.turned[chosen] + 1) % 4;
+      sound("card");
+      save();
+      puzzle();
+    });
+  if (done)
+    action(s.flipped ? "Look at the backs again" : "Turn the strip over", () => {
+      if (!s.flipped) {
+        s.flipped = true;
+        if (!s.notebook.includes("jigsaw")) s.notebook.push("jigsaw");
+        save();
+      }
+      read("jigsaw", ["Back to the puzzle", puzzle]);
+    });
+  if (!done) action("Look in the box lid", lid);
+  action("Step back", dismiss);
+}
+function lid() {
+  findPiece(
+    "lid",
+    "<p>The lid is soft at the corners and taped twice. You peel up the paper liner inside it, and there, flat against the cardboard, is a single piece of sky.</p>",
+    ["The box lid", "<p>Soft at the corners and taped twice. LIBRARY AIDES 05–06 in marker, and under it in pencil, smaller: <i>K + J, finish by graduation!!</i> Nothing inside but crumbs of cardboard.</p>", "paper look"],
+    "The puzzle table",
+  );
+  action("Back to the puzzle", puzzle);
+}
+function puzzleTable() {
+  screen("look:puzzle-table", puzzle);
 }
 
 // The staff office: drawers that slide, hutch doors that lift, a computer
@@ -1001,6 +1162,14 @@ function interact(name, p, at) {
       });
     case "shelf-2":
       return look("shelf-2", () => {
+        action("Pull out the 2002 yearbook", () =>
+          findPiece(
+            "yearbooks",
+            "<p>You slide the 2002 yearbook out. Taped to the back of the shelf behind it, with tape gone yellow and brittle, is a single jigsaw piece.</p>",
+            ["The 2002 yearbook", "<p>Class photos, a spirit week, a football team with very big hair. Nothing behind it but the back of the shelf.</p>", "paper look"],
+            "The low shelf",
+          ),
+        );
         if (s.seen.includes("secret:yearbook")) return;
         action("Pull out the 2006 yearbook", () => {
           secret("yearbook");
@@ -1013,13 +1182,35 @@ function interact(name, p, at) {
           action("Put it back", dismiss);
         });
       });
+    case "puzzle-table":
+      return puzzleTable();
+    case "games":
+      return look("games", () =>
+        action("Open the Scrabble box", () =>
+          findPiece(
+            "games",
+            "<p>The box is dented on one corner and held shut with a rubber band. Under the bag of tiles, in the bottom of the box, is a single jigsaw piece.</p>",
+            ["The Scrabble box", "<p>A bag of tiles, four racks and a score pad. The top sheet says <b>K 412, J 389</b> and, underneath, <i>QUIXOTIC!!! 98</i>.</p>", "paper look"],
+            "The game shelf",
+          ),
+        ),
+      );
+    case "shelf-fiction":
+      return look("shelf-fiction", () =>
+        action("Take down The Lighthouse at Gull Point", () =>
+          findPiece(
+            "fiction",
+            "<p>FIC HOL, an old hardback with the same lighthouse on its cover as the jigsaw. A jigsaw piece is tucked in the back as a bookmark.</p>",
+            ["The Lighthouse at Gull Point", "<p>An old hardback, the same lighthouse on the cover as the jigsaw on the puzzle table. The due-date slip in the back is stamped all through 2005 and 2006. Nothing else in it.</p>", "paper look"],
+            "Fiction",
+          ),
+        ),
+      );
     case "door-l":
     case "door-r":
       return look("doors");
     case "window":
     case "display":
-    case "puzzle-table":
-    case "games":
     case "returns":
     case "book-bin":
     case "shelf-0":
@@ -1027,7 +1218,6 @@ function interact(name, p, at) {
     case "shelf-3":
     case "sofa":
     case "reams":
-    case "shelf-fiction":
     case "cafe-counter":
     case "conf-b":
     case "flag":
@@ -1061,6 +1251,7 @@ const hintBudget = 3;
 function steps() {
   const rows = trail(c, s);
   if (!lesson) return rows;
+  // In Quick lessons the copier's card opens the job, so the jigsaw is optional.
   const where = {
     study: "Use the keypad by Study Room A’s door",
     cart: "Examine the lock on the Chromebook cart",
@@ -1069,7 +1260,9 @@ function steps() {
     server: "Examine the old server on the 900s shelf",
     copier: "Examine the copier’s screen",
   };
-  return rows.map((row) => {
+  return rows
+    .filter(([step]) => !quick() || (step !== "pieces" && step !== "jigsaw"))
+    .map((row) => {
     const step = row[0];
     if (!where[step]) return row;
     if (quick()) return [step, row[1], row[2], where[step] + ".", where[step] + ", then answer the card on it."];
@@ -1121,7 +1314,7 @@ function journal() {
   show(
     "Notebook",
     '<p class="mission">Find out who is printing to the copier, and leave Ms. Varga a note before the bell.</p><h3>In your folder</h3><p class="items">' +
-      (s.items.map((id) => itemNames[id]).join(" · ") || "Nothing yet") +
+      (s.items.filter((id) => !/^piece-/.test(id) || s.placed[Number(id.slice(6))] < 0).map((id) => itemNames[id]).join(" · ") || "Nothing yet") +
       "</p><h3>Notes</h3>",
     "journal notes",
     "Research day &nbsp;•&nbsp; Tuesday, December 15",
@@ -1129,7 +1322,7 @@ function journal() {
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
-  for (const id of ["page1", "page2", "envelope", "bracelet", "pages", "page6", "workorder"])
+  for (const id of ["page1", "page2", "envelope", "bracelet", "piece-0", "piece-1", "piece-2", "piece-3", "jigsaw", "pages", "page6", "workorder"])
     if (s.items.includes(id) && !kept.includes(id)) action(entry(id)[0], () => reread(id)).className = "entry";
   article.insertAdjacentHTML(
     "beforeend",

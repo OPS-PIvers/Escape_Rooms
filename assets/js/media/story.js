@@ -3,7 +3,8 @@
 // Each document is [title, html, style, eyebrow]. They take the seeded case
 // so the Chromebooks, the poem, the book and the password change from game
 // to game.
-import { THEO, poems, locals, SENT, PIN, beads } from "./case.js";
+import { THEO, poems, locals, beads, riddles } from "./case.js";
+import { pieceFront, pieceBack, stripBack } from "./jigsaw.js";
 
 export const esc = (text) =>
   String(text).replace(
@@ -21,7 +22,26 @@ export const itemNames = {
   bracelet: "Half a friendship bracelet",
   pages: "Pages 3 to 5",
   page6: "Page 6",
+  "piece-0": "A jigsaw piece from Jess’s envelope",
+  "piece-1": "A jigsaw piece",
+  "piece-2": "Another jigsaw piece",
+  "piece-3": "The last jigsaw piece",
 };
+// Where each hiding place is, in plain words, for the hints.
+export const spotPlaces = {
+  games: "the dented Scrabble box on the game shelf, against the office fronts",
+  fiction: "The Lighthouse at Gull Point (FIC HOL) in the fiction bookcases on the east wall",
+  yearbooks: "behind the 2002 yearbook on the low shelf by the Half Caf",
+  label: "behind the label card on the end of the 000 – 199 range of the rolling shelving",
+  lid: "under the liner of the jigsaw box lid on the puzzle table",
+};
+const two = (n) => String(n).padStart(2, "0");
+export const sentText = (c) => c.sent.month + "/" + c.sent.day + "/" + c.sent.year + " " + c.sent.time;
+export function jamText(c) {
+  const [hm, ap] = c.sent.time.split(" ");
+  const [h, m] = hm.split(":").map(Number);
+  return c.sent.month + "/" + c.sent.day + "/" + c.sent.year + " " + h + ":" + two(m + 2) + " " + ap;
+}
 
 // Where Jess meant to meet, by the word in the poem.
 const places = {
@@ -179,7 +199,11 @@ export function documents(c, s) {
     ],
     envelope: [
       "An envelope inside the book",
-      '<div class="letter"><p>K —</p><p>You found it. Of course you did.</p><p>Here’s my half of the bracelet. You’ve still got yours. I know you do.</p><p>The rest of the pages are waiting at the library printer. I sent them private so nobody but you would get them. The PIN is the day I sent this, month then day, two digits each.</p><p>If you’ve forgotten the day (you won’t), the library server remembers. Log in as me. We’re aides, you know my login. My password is what you called me in seventh grade: start after the heart and go the way a clock doesn’t.</p><p class="sign">— J</p></div>',
+      '<div class="letter"><p>K —</p><p>You found it. Of course you did.</p><p>Here’s my half of the bracelet. You’ve still got yours. I know you do.</p><p>The rest of the pages are waiting at the library printer. I sent them private so nobody but you would get them, and I didn’t write the PIN anywhere you’d think to look. Remember Mr. H.’s lighthouse puzzle, the one we swore we’d finish before graduation? I took four pieces out of the sky and wrote the PIN across the backs while they were still joined. Put them back where they go and turn that bit over.</p><p>Here’s the first one.</p><p>' +
+        esc(riddles[c.spots[0]]) +
+        "</p><p>" +
+        esc(riddles[c.spots[1]]) +
+        '</p><p>I wrote down where the last one is on the library server, so I don’t forget. Log in as me. We’re aides, you know my login. My password is what you called me in seventh grade: start after the heart and go the way a clock doesn’t.</p><p class="sign">— J</p></div>',
       "paper",
       "Inside " + esc(title),
     ],
@@ -194,14 +218,13 @@ export function documents(c, s) {
       '<div class="screen old"><p class="screen-head">LIB-COPIER on LIBSRV01 &nbsp;·&nbsp; Printer queue</p><table class="loans"><tr><th>Document</th><th>Owner</th><th>Pages</th><th>Submitted</th><th>Status</th></tr><tr><td>' +
         JOB +
         "</td><td>jmoreno</td><td>6</td><td>" +
-        SENT.month +
-        "/" +
-        SENT.day +
-        "/" +
-        SENT.year +
-        " " +
-        SENT.time +
-        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam reported 5/24/2006 3:14 PM. Job resumed 12/15 11:01 AM after the printer came back online.</p></div>" +
+        sentText(c) +
+        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam reported " +
+        jamText(c) +
+        ". Job resumed 12/15 11:01 AM after the printer came back online.</p>" +
+        '<div class="notepad"><p class="screen-head">for_K.txt - Notepad</p><p>last piece, in case i forget:</p><p>' +
+        esc(riddles[c.spots[2]]) +
+        "</p></div></div>" +
         "<p>Twenty years. The job never finished: the old library printer jammed after two pages, then the server was left forgotten behind the shelving. When the switch rebooted this morning, it found a printer at its old address, the new copier, and carried on where it stopped.</p>",
       "paper wide",
       "On the server’s little monitor",
@@ -231,7 +254,38 @@ export function documents(c, s) {
       "paper",
       "Released from the copier",
     ],
+    jigsaw: [
+      "The backs of the four pieces",
+      "<p>You slide the finished strip off the edge of the table onto your palm and turn it over. Across the grey backs, in purple gel pen, faded but readable:</p>" +
+        stripBack(c) +
+        "<p>A four-digit number, written across all four pieces so it only reads when they’re together.</p>",
+      "paper",
+      "The puzzle table",
+    ],
   };
+  // The pieces, each as it turned up, face up and face down.
+  const found = {
+    envelope: "It was in Jess’s envelope, with the bracelet.",
+    games: "It was in the bottom of the old Scrabble box, under the tile bag.",
+    fiction: "It was tucked in the back of The Lighthouse at Gull Point, as a bookmark.",
+    yearbooks: "It was taped to the back of the shelf behind the 2002 yearbook.",
+    label: "It was behind the label card on the end of the 000 – 199 range.",
+    lid: "It was under the paper liner in the jigsaw box lid, all this time.",
+  };
+  c.pieces.forEach((p, k) => {
+    docs["piece-" + k] = [
+      itemNames["piece-" + k],
+      "<p>A single jigsaw piece, a little soft at the corners: dark blue sky, nothing else. " +
+        found[p.where] +
+        '</p><div class="piece-faces"><figure>' +
+        pieceFront(c, k, p.turn, "pf" + k) +
+        "<figcaption>Face up</figcaption></figure><figure>" +
+        pieceBack(c, k, p.turn, "pb" + k) +
+        "<figcaption>Face down</figcaption></figure></div>",
+      "paper",
+      "In your folder",
+    ];
+  });
   return docs;
 }
 
@@ -290,14 +344,14 @@ export function looks(c, s) {
       "The big display",
       "<p>A wall-sized touch screen on a rolling stand. Ms. Varga’s slide is still up: <b>Research Day · Is it a good source?</b> Who made it? When? Why? Can you check it somewhere else?</p><p>Good questions for a print job too.</p>",
     ],
-    "poster-0": ["A poster", "<p><i>The Lighthouse at Gull Point</i>, M. E. Holloway. A READ poster from the publisher, sun-faded on the left.</p>"],
+    "poster-0": ["A poster", "<p><i>The Lighthouse at Gull Point</i>, M. E. Holloway. A READ poster from the publisher, sun-faded on the left. The same picture as the jigsaw on the puzzle table.</p>"],
     "poster-1": ["A poster", "<p><i>Winter Count</i>, Joseph Red Cloud. Somebody has stuck a “Staff pick!” star on the frame.</p>"],
     "poster-2": ["A poster", "<p><i>Paper Moons</i>, Ada Lindqvist. There are four copies on hold.</p>"],
     "poster-3": ["A poster", "<p><i>The Long Field</i>, Teresa Oyelaran. The book club’s pick for January.</p>"],
     "poster-4": ["A poster", "<p>A black-and-white print of the old school building, back when it had a bell tower. A brass plate reads 1924.</p>"],
     "puzzle-table": [
       "The puzzle table",
-      "<p>A thousand-piece jigsaw of a lighthouse, about two-thirds done. The sky is always the last part. A sign says “Add a piece, take a breath.”</p>",
+      "<p>A five-hundred-piece jigsaw of a lighthouse at night, done except for four holes in a row in the sky. The box lid beside it has <b>LIBRARY AIDES 05–06</b> on it in marker, and a sign says “Add a piece, take a breath.”</p><p>Ms. Varga gets it out every December. It has never once been finished.</p>",
     ],
     games: ["The game shelf", "<p>Chess sets, a dented Scrabble box, three decks of Uno held together with rubber bands and a Rubik’s cube that has been solved and scrambled ten thousand times.</p>"],
     returns: ["The returns cart", "<p>Today’s returns waiting to be shelved: graphic novels, a driver’s ed manual and a cookbook with flour on the cover.</p>"],
@@ -310,7 +364,7 @@ export function looks(c, s) {
         ? "<p>The old yearbooks, back in their row.</p>"
         : "<p>Old yearbooks, one for every year, the spines in school colours. The one for <b>2006</b> sticks out a little, as if someone pulled it recently.</p>",
     ],
-    "shelf-fiction": ["Fiction", "<p>A tall bookcase of fiction, A to Z by author, against the back of the half wall.</p>"],
+    "shelf-fiction": ["Fiction", "<p>Two tall bookcases of fiction on the east wall, A to Z by author. The H’s are on the lower shelves.</p>"],
     flag: ["The flag", "<p>A classroom flag on a slanted pole by the windows, hanging still. A gold cord and tassel hang from the top of the pole.</p>"],
     clock: ["The clock", "<p>A plain school clock on the half wall over the Chromebook cart. Its minute hand jumps forward every sixty seconds with a little clunk.</p>"],
     window: ["The windows", "<p>Snow on the lawn and the bare trees by the road. The sky is the pale blue of the middle of December.</p>"],
@@ -374,6 +428,7 @@ export function trail(c, s) {
   const seen = (id) => s.seen.includes(id);
   const theo = c.rows.find((r) => r.name === THEO);
   const [call] = c.book;
+  const missing = c.pieces.map((_, k) => k).filter((k) => k && !has("piece-" + k));
   return [
     ["varga", seen("varga"), "Ms. Varga left you a note before she ran out.", "Look on the circulation desk counter.", "Examine the yellow sticky note on the circulation desk."],
     ["page1", has("page1"), "Start where the pages came out.", "The copier stands against the pillar just south of the circulation desk.", "Examine the copier’s output tray and take the page."],
@@ -387,7 +442,9 @@ export function trail(c, s) {
     ["aisle", s.aisle === 5, "The book is in the 900s, on the rolling shelving by the east wall.", "Turn the wheel on a range to open the aisle just north of it. The 900s are on the range that doesn’t move.", "Turn the wheel on the range labelled 800 – 899 to open the aisle in front of the 900s."],
     ["book", has("envelope"), "Find the book from the catalog on the shelf that never moves.", "Walk into the open aisle and examine the 900s, on the range at the back.", "Take out " + call + " from the 900s."],
     ["server", s.serverIn, "Jess’s note says to log in to the library server as her.", "The server is the beige box low down on the 900s shelf, at the far end of the aisle. Read the bracelet from the bead after the heart, anticlockwise.", "Log in as jmoreno with the password " + c.nickname + "."],
-    ["copier", s.released, "The PIN for the held pages is the day Jess sent them.", "The server’s print queue shows when the job was submitted.", "Enter " + PIN + " on the copier."],
+    ["pieces", missing.length === 0, "Jess hid the jigsaw’s missing pieces. Her envelope and the server say where.", "Still missing: " + missing.length + ". Reread Jess’s envelope" + (s.serverIn ? " and the note on the server." : ", then read the note on the server."), "Look " + missing.map((k) => spotPlaces[c.pieces[k].where]).join("; and ") + "."],
+    ["jigsaw", s.flipped, "Put the four pieces back in the lighthouse jigsaw on the puzzle table.", "Each piece fits one hole, and only the right way up. Turn a piece until its tabs match the hole.", "Once all four are in, turn the strip over and read the backs."],
+    ["copier", s.released, "The PIN for the held pages is on the backs of the jigsaw pieces.", "It only reads with the four pieces joined in the puzzle and turned over.", "Enter " + c.pin + " on the copier."],
     ["report", s.done, "You know who’s been printing. Tell Ms. Varga before the bell.", "Leave her an answer on her sticky note at the circulation desk.", "Examine Ms. Varga’s note on the counter and write your answer."],
   ];
 }

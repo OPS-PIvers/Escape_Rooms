@@ -86,7 +86,7 @@ class Media(Rules):
 
     def charted(self, name, mat):
         # Books are small and many: vertex light only, like Night Shift's.
-        return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky"))
+        return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky", "Jigsaw seam"))
 
     def density(self, name):
         # The room is big now (the teacher's plan at full scale): the shell

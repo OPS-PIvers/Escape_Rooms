@@ -2,15 +2,17 @@
 //
 // A seed decides Theo's Chromebook, who has the cart's laptops out, the word
 // hidden in page 2, which local history book holds the envelope and what
-// Kay used to call Jess. The story and the room stay the same; the answers
-// do not.
+// Kay used to call Jess, the day Jess sent the job, where the jigsaw's
+// missing pieces are hidden, how they're cut and the PIN on their backs.
+// The story and the room stay the same; the answers do not.
+import { cut } from "./jigsaw.js";
 
 export const SAVE_KEY = "media-center-save";
 let gameKey = SAVE_KEY;
 export function useGameKey(key) {
   gameKey = key;
 }
-export const VERSION = 1;
+export const VERSION = 2;
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -112,9 +114,22 @@ export const shelf900 = [
 // What Kay called Jess in seventh grade.
 export const nicknames = ["MOOSE", "PICKLE", "BISCUIT", "SPROCKET", "JAYBIRD", "WAFFLES"];
 
-// Release PIN for the held pages: the day Jess sent them.
-export const SENT = { month: 5, day: 24, year: 2006, time: "3:12 PM" };
-export const PIN = "0524";
+// When Jess sent the job: a school day in May 2006 (the 29th was Memorial
+// Day). The old printer jammed two minutes later.
+const MAY_DAYS = [15, 16, 17, 18, 19, 22, 23, 24, 25, 26, 30, 31];
+const TIMES = ["2:41", "2:58", "3:06", "3:12", "3:19"];
+
+// Where Jess hid three of the four jigsaw pieces in 2006: places in the
+// media center that haven't changed in twenty years. The fourth is in her
+// envelope. Her envelope gives riddles for two; the server holds the last.
+export const SPOTS = ["games", "fiction", "yearbooks", "label", "lid"];
+export const riddles = {
+  games: "One is in the box of letters with the dent in it, where you beat me with QUIXOTIC and never let me forget it.",
+  fiction: "One is in the book the puzzle is the cover of. Fiction, under H. You know which.",
+  yearbooks: "One is behind the yearbook for the year we met, on the low shelf by the lunch tables.",
+  label: "One is behind the card on the end of the range that starts at zero. Slide it out.",
+  lid: "One never left the puzzle table. It’s under the liner in the box lid, where nobody looks because nobody ever looks.",
+};
 
 export function makeCase(seed) {
   const r = rng(seed);
@@ -162,8 +177,21 @@ export function makeCase(seed) {
   // anticlockwise from the bead after the heart, with spacer beads between.
   const start = Math.floor(r() * 12);
   // The shelf: the twelve others with the four local books in call-number order.
+  // The job's date, the PIN on the pieces and where they are.
+  const day = pick(MAY_DAYS, r);
+  const sent = { month: 5, day, year: 2006, time: pick(TIMES, r) + " PM" };
+  let pin;
+  do pin = String(1000 + Math.floor(r() * 9000));
+  while (new Set(pin).size < 3);
+  const spots = shuffle(SPOTS, r).slice(0, 3);
+  const cuts = cut(r);
+  // pieces[k]: piece k fits the hole GAP_COLS[pieces[k].gap]; it turns up
+  // turned a number of quarter turns. Piece 0 is the one in the envelope.
+  const gaps = shuffle([0, 1, 2, 3], r);
+  const turns = shuffle([0, 1, 2, 3], r);
+  const pieces = gaps.map((gap, k) => ({ gap, turn: turns[k], where: k ? spots[k - 1] : "envelope" }));
   const books = [...shelf900, ...Object.values(locals).map(([call, title]) => [call, title])].sort((a, b) => callKey(a[0]) - callKey(b[0]));
-  return { seed, theoTag, doorCode, rows, cartCode, out, word, book: locals[word], nickname, start, books };
+  return { seed, theoTag, doorCode, rows, cartCode, out, word, book: locals[word], nickname, start, books, sent, pin, cuts, pieces, spots };
 }
 export const callKey = (call) => parseFloat(call);
 
@@ -209,6 +237,11 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   // hutch doors and computer.
   office: { drawers: [false, false, false, false, false, false], hutch: [false, false], screen: false, dark: false },
   cartOpen: false,
+  // The jigsaw: which hole each piece is in (-1 for in your folder), and
+  // how far you've turned the loose ones.
+  placed: [-1, -1, -1, -1],
+  turned: [0, 0, 0, 0],
+  flipped: false,
   drawerOpen: false,
   searched: [],
   found: false,

@@ -48,6 +48,8 @@ export const mediaAssets = [
   ["assets/media/materials.webp", "image/webp"],
   ["assets/media/west.webp", "image/webp"],
   ["assets/media/office-game.webp", "image/webp"],
+  ["assets/media/jigsaw.webp", "image/webp"],
+  ["assets/media/jigsaw-face.webp", "image/webp"],
   ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
   ...sharedAssets.filter(([path]) => !path.includes("/env/")),
 ];

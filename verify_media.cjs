@@ -56,7 +56,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await press("Begin");
   const c = await ev(() => {
     const k = window.media.case();
-    return { doorCode: k.doorCode, cartCode: k.cartCode, word: k.word, book: k.book, nickname: k.nickname, books: k.books };
+    return { doorCode: k.doorCode, cartCode: k.cartCode, word: k.word, book: k.book, nickname: k.nickname, books: k.books, pin: k.pin, pieces: k.pieces, sent: k.sent };
   });
 
   // Ms. Varga's note, page 1 from the tray, the slip on the door.
@@ -124,8 +124,12 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await ev((i) => document.querySelector('[data-b="' + i + '"]').click(), c.books.findIndex(([call]) => call === c.book[0]));
   await press("Open the envelope");
   assert.match(await text(), /what you called me/);
+  assert.match(await text(), /four pieces out of the sky/);
   await press("Look at the bracelet");
   assert.ok(await ev(() => !!document.querySelector(".bracelet")), "the bracelet is drawn");
+  await press("Look at the jigsaw piece");
+  assert.ok(await ev(() => document.querySelectorAll(".piece-faces svg").length === 2), "the piece shows both faces");
+  assert.ok((await state()).items.includes("piece-0"), "the envelope's piece");
 
   // The server: the nickname, then the queue.
   await use("server");
@@ -139,13 +143,53 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     document.querySelector(".login button").click();
   }, c.nickname);
   assert.ok((await state()).serverIn, "the nickname logs in");
-  assert.match(await text(), /5\/24\/2006/);
+  assert.ok((await text()).includes(c.sent.month + "/" + c.sent.day + "/2006"), "the queue shows the day it was sent");
+  assert.match(await text(), /last piece, in case i forget/);
 
-  // The copier: the date as the PIN, then the pages.
+  // The pieces, wherever this case hid them. A place without one says so.
+  const empty = ["games", "fiction", "yearbooks", "label", "lid"].find((w) => !c.pieces.some((p) => p.where === w));
+  const visit = {
+    games: async () => (await use("games"), await press("Open the Scrabble box")),
+    fiction: async () => (await use("shelf-fiction"), await press("Take down The Lighthouse at Gull Point")),
+    yearbooks: async () => (await use("shelf-2"), await press("Pull out the 2002 yearbook")),
+    label: async () => (await use("range-0", { x: -3, y: 1.1, z: 0.0 }), await press("Slide out the label card")),
+    lid: async () => (await use("puzzle-table"), await press("Look in the box lid")),
+  };
+  await visit[empty]();
+  assert.strictEqual((await state()).items.filter((i) => /^piece-/.test(i)).length, 1, "nothing where nothing was hidden");
+  for (const p of c.pieces.slice(1)) await visit[p.where]();
+  assert.strictEqual((await state()).items.filter((i) => /^piece-/.test(i)).length, 4, "all four pieces found");
+
+  // The jigsaw: a wrong hole, a right hole the wrong way round, then each
+  // piece turned upright into its own hole.
+  await use("puzzle-table");
+  assert.ok(await ev(() => !!document.querySelector(".jigsaw-board")), "the jigsaw opens");
+  const pick = (k) => ev((k) => document.querySelector('[data-p="' + k + '"]').click(), k);
+  const hole = (g) => ev((g) => document.querySelector('[data-g="' + g + '"]').dispatchEvent(new MouseEvent("click", { bubbles: true })), g);
+  const wrongHole = (c.pieces[0].gap + 1) % 4;
+  await pick(0);
+  await hole(wrongHole);
+  assert.strictEqual((await state()).placed[0], -1, "a piece won't go in the wrong hole");
+  for (let k = 0; k < 4; k++) {
+    await pick(k);
+    const turns = (4 - c.pieces[k].turn) % 4;
+    if (turns) {
+      await hole(c.pieces[k].gap);
+      assert.strictEqual((await state()).placed[k], -1, "or the right hole turned the wrong way");
+    }
+    for (let i = 0; i < turns; i++) await press("Turn it");
+    await hole(c.pieces[k].gap);
+    assert.strictEqual((await state()).placed[k], c.pieces[k].gap, "piece " + k + " goes in");
+  }
+  await press("Turn the strip over");
+  assert.ok((await state()).flipped);
+  assert.ok(await ev(() => !!document.querySelector(".strip")), "the backs show");
+
+  // The copier: the PIN from the backs, then the pages.
   await use("copier");
-  await keys("1215");
+  await keys(c.pin === "1215" ? "1216" : "1215");
   assert.ok(!(await state()).released, "a wrong PIN");
-  await keys("0524");
+  await keys(c.pin);
   assert.ok((await state()).released, "the PIN releases the job");
   await press("Take them");
   await press("Read page 6");

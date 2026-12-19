@@ -495,6 +495,20 @@ def wood_swatch(size):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+def jigsaw_pictures(out):
+    """The lighthouse jigsaw on the puzzle table, from Paul's poster-1.jpg
+    (only cropped and resized). jigsaw-face.webp is the whole puzzle, the
+    part of the picture under the poster's title (furniture.py JIGSAW_CROP
+    in the original's pixels). jigsaw.webp is the game's close-up of its
+    top right corner, 6.4 x 4.4 of its 23 x 25 pieces, matched to the
+    atlas's tone and lifted to how the lit puzzle reads on the table."""
+    raw = photo("poster-1.jpg")
+    raw.crop((10, 310, 1016, 1387)).save(out / "jigsaw-face.webp", quality=86)
+    corner = np.asarray(raw.crop((736, 310, 1017, 499))).astype(float)
+    corner = np.clip(corner * np.array([0.982, 0.988, 0.993]) * 1.5, 0, 255).astype("uint8")
+    Image.fromarray(corner).resize((768, 528), Image.LANCZOS).save(out / "jigsaw.webp", quality=86)
+
+
 def main():
     atlas = Image.new("RGB", (SIZE, SIZE), (128, 128, 128))
 
@@ -531,6 +545,7 @@ def main():
     atlas.save(HERE / "materials.png")
     atlas.save(out / "materials.webp", quality=92)
     west_view().save(out / "west.webp", quality=86)
+    jigsaw_pictures(out)
     print("painted", out)
 
 

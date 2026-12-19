@@ -364,3 +364,134 @@ body.media {
   width: 20px;
   height: 20px;
 }
+
+/* The lighthouse jigsaw: the unfinished corner of the sky, your pieces. */
+.jigsaw-board {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  aspect-ratio: 676 / 476;
+  margin: 8px auto 4px;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px #0004;
+}
+.jigsaw-board .table {
+  fill: #e4e3df;
+}
+.jigsaw-board .seams path,
+.piece .edge,
+.strip .edges path {
+  fill: none;
+  stroke: #0008;
+  stroke-width: 1.4;
+}
+.jigsaw-board .seams path {
+  stroke: #ffffff1c;
+  stroke-width: 1.2;
+}
+.jigsaw-board .hole {
+  fill: #bcb9b2;
+  stroke: #24262b;
+  stroke-width: 1.6;
+  cursor: pointer;
+}
+.jigsaw-board .hole:hover,
+.jigsaw-board .hole:focus-visible {
+  fill: #b7d0e8;
+  outline: none;
+}
+.jigsaw-board .hole.nope {
+  animation: nope 0.32s;
+}
+@keyframes nope {
+  20%,
+  60% {
+    fill: #d88;
+  }
+}
+.jigsaw-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+.jigsaw-tray button {
+  width: 84px;
+  height: 84px;
+  margin: 0;
+  padding: 4px;
+  background: #e9e6dc;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+.jigsaw-tray button[aria-checked="true"] {
+  border-color: #2f6a8a;
+  background: #d7e6ef;
+}
+.jigsaw-tray .piece {
+  width: 100%;
+  height: 100%;
+}
+.piece .board,
+.strip .board {
+  fill: #b9b3a6;
+}
+.jess-ink text {
+  font: 46px Ink, cursive;
+  fill: #6b3fa0;
+  text-anchor: middle;
+}
+.jess-ink path {
+  fill: none;
+  stroke: #6b3fa0;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.piece-faces {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 8px 0;
+}
+.piece-faces figure {
+  margin: 0;
+  text-align: center;
+}
+.piece-faces .piece {
+  width: 120px;
+  height: 120px;
+}
+.piece-faces figcaption {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.strip {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  aspect-ratio: 480 / 180;
+  margin: 8px auto;
+}
+#jz-out {
+  display: block;
+  min-height: 1.4em;
+  text-align: center;
+  font-size: 14px;
+}
+.notepad {
+  margin-top: 10px;
+  background: #fff;
+  color: #111;
+  border: 1px solid #888;
+  font: 13px/1.4 "Courier New", monospace;
+  padding: 0 8px 6px;
+}
+.notepad .screen-head {
+  margin: 0 -8px 6px;
+  background: linear-gradient(#0a246a, #3a6ea5);
+  color: #fff;
+  font-family: Tahoma, Verdana, sans-serif;
+}
