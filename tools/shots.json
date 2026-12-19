@@ -56,7 +56,10 @@
     "x": 2.0,
     "z": 1.6,
     "yaw": 0,
-    "pitch": -0.08
+    "pitch": -0.08,
+    "state": {
+     "seed": 27
+    }
    },
    {
     "name": "desk-close",
@@ -95,15 +98,15 @@
    },
    {
     "name": "lounge",
-    "x": 9.5,
+    "x": 9.62,
     "z": 4.6,
     "yaw": 1.8208,
     "pitch": -0.15
    },
    {
     "name": "south",
-    "x": 6.0,
-    "z": -0.0,
+    "x": 5.0,
+    "z": 1.06,
     "yaw": 3.1416,
     "pitch": -0.08
    },
@@ -116,29 +119,29 @@
    },
    {
     "name": "offices",
-    "x": -2.0,
-    "z": 3.0,
+    "x": -2,
+    "z": 2.66,
     "yaw": -1.5708,
     "pitch": -0.06
    },
    {
     "name": "office-laptop",
-    "x": -7.9,
-    "z": -4.2,
+    "x": -8.01,
+    "z": -3.89,
     "yaw": -0.45,
     "pitch": -0.5
    },
    {
     "name": "office-desk-run",
-    "x": -7.4,
-    "z": -4.2,
+    "x": -7.35,
+    "z": -4.18,
     "yaw": 0.2,
     "pitch": -0.6
    },
    {
     "name": "copier",
-    "x": 3.9,
-    "z": -0.9,
+    "x": 4.15,
+    "z": -1.15,
     "yaw": -1.5708,
     "pitch": -0.22
    },
@@ -151,17 +154,17 @@
    },
    {
     "name": "puzzle-close",
-    "x": -1.25,
-    "z": 0.25,
+    "x": -1.07,
+    "z": 0.4,
     "yaw": -1.011,
     "pitch": -0.55
    },
    {
     "name": "counter-approach",
-    "x": 3.35,
-    "z": -0.5,
-    "yaw": -0.49,
-    "pitch": -0.07
+    "x": 3.04,
+    "z": -0.49,
+    "yaw": -0.48,
+    "pitch": -0.065
    },
    {
     "name": "classroom-entry",
@@ -179,9 +182,9 @@
    },
    {
     "name": "office-glass",
-    "x": -6.21,
-    "z": -3.89,
-    "yaw": 1.44,
+    "x": -6.13,
+    "z": -3.48,
+    "yaw": 1.415,
     "pitch": -0.045
    },
    {
@@ -193,17 +196,23 @@
    },
    {
     "name": "office-doorway",
-    "x": -6.35,
-    "z": -4.24,
-    "yaw": -3,
-    "pitch": -0.11
+    "x": -6.29,
+    "z": -4.49,
+    "yaw": -2.99,
+    "pitch": -0.15,
+    "state": {
+     "officeOpen": true
+    }
    },
    {
     "name": "office-corner",
     "x": -6.29,
     "z": -2.66,
     "yaw": -0.91,
-    "pitch": -0.18
+    "pitch": -0.18,
+    "state": {
+     "officeOpen": false
+    }
    },
    {
     "name": "office-wide",
@@ -214,17 +223,17 @@
    },
    {
     "name": "reading-floor",
-    "x": -0.91,
-    "z": 8.48,
-    "yaw": 1.05,
-    "pitch": -0.1
+    "x": 0.55,
+    "z": 6.84,
+    "yaw": 0.88,
+    "pitch": -0.105
    },
    {
     "name": "radio-files",
-    "x": 9.84,
-    "z": -5.13,
-    "yaw": -0.63,
-    "pitch": -0.69
+    "x": 8.34,
+    "z": -5.54,
+    "yaw": 1.21,
+    "pitch": -0.695
    },
    {
     "name": "research",
@@ -374,6 +383,175 @@
       "open": true
      }
     }
+   },
+   {
+    "name": "file-open",
+    "x": -6.85,
+    "z": 4.05,
+    "yaw": 0.225,
+    "pitch": -0.337,
+    "crouch": true,
+    "state": {
+     "proof": {
+      "plate": [
+       1,
+       2,
+       3
+      ],
+      "open": true,
+      "registered": true,
+      "winding": 0,
+      "file": 5
+     }
+    }
+   },
+   {
+    "name": "trimmer",
+    "x": -6.55,
+    "z": 3.11,
+    "yaw": 0.175,
+    "pitch": -0.672,
+    "state": {
+     "proof": {
+      "plate": [
+       1,
+       2,
+       3
+      ],
+      "open": true,
+      "registered": true,
+      "winding": 0,
+      "stock": true,
+      "cuts": 1
+     }
+    }
+   },
+   {
+    "name": "window-card",
+    "x": -7.74,
+    "z": 3.16,
+    "yaw": -1.571,
+    "pitch": -0.56,
+    "state": {
+     "proof": {
+      "plate": [
+       1,
+       2,
+       3
+      ],
+      "open": true,
+      "registered": true,
+      "winding": 0,
+      "stock": true,
+      "cuts": 2,
+      "reply": true,
+      "strip": 1
+     }
+    }
+   },
+   {
+    "name": "office-crank",
+    "x": -7.68,
+    "z": -3.37,
+    "yaw": -1.59,
+    "pitch": -0.6,
+    "crouch": true,
+    "state": {
+     "proof": {
+      "plate": [
+       1,
+       2,
+       3
+      ],
+      "open": true,
+      "registered": true,
+      "winding": 0
+     },
+     "officeOpen": true,
+     "office": {
+      "drawers": [
+       false,
+       false,
+       false,
+       false,
+       true,
+       false
+      ],
+      "hutch": [
+       false,
+       false
+      ],
+      "screen": true,
+      "dark": false
+     }
+    }
+   },
+   {
+    "name": "office-files",
+    "x": -7.56,
+    "z": -3.25,
+    "yaw": 0,
+    "pitch": -0.03,
+    "state": {
+     "office": {
+      "drawers": [
+       false,
+       false,
+       false,
+       false,
+       false,
+       false
+      ],
+      "hutch": [
+       true,
+       true
+      ],
+      "screen": true,
+      "dark": false
+     }
+    }
+   },
+   {
+    "name": "classroom-side",
+    "x": 8.05,
+    "z": -2.33,
+    "yaw": 0.39,
+    "pitch": -0.12
+   },
+   {
+    "name": "lounge-aisle",
+    "x": 3.34,
+    "z": 9.32,
+    "yaw": 1.09,
+    "pitch": -0.11
+   },
+   {
+    "name": "returns",
+    "x": 1.87,
+    "z": -1.74,
+    "yaw": 0.02,
+    "pitch": -0.115
+   },
+   {
+    "name": "study-a",
+    "x": -6.64,
+    "z": 9.04,
+    "yaw": -2.23,
+    "pitch": -0.32,
+    "state": {
+     "studyOpen": true
+    }
+   },
+   {
+    "name": "server",
+    "x": 0.53,
+    "z": -7.76,
+    "yaw": -0.71,
+    "pitch": -0.565,
+    "state": {
+     "aisle": 5
+    },
+    "crouch": true
    }
   ]
  },
