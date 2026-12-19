@@ -543,7 +543,7 @@ def main():
     out = ROOT / "assets/media"
     out.mkdir(parents=True, exist_ok=True)
     atlas.save(HERE / "materials.png")
-    atlas.save(out / "materials.webp", quality=92)
+    atlas.save(out / "materials.webp", quality=88)  # 92 pushed the offline file past 30 MB
     west_view().save(out / "west.webp", quality=86)
     jigsaw_pictures(out)
     print("painted", out)
