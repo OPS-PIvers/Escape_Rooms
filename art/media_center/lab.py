@@ -3,7 +3,7 @@ The shelf is baked parked (passage clear), then rolls 1.28 m at runtime.
 """
 from math import pi
 from studio import box, cyl, ring, brass, group, item, text, light, opalescent, tube
-from props import finishes as F, recording, tables, shelving, museum
+from props import finishes as F, recording, tables, shelving, museum, decor
 
 
 def build():
@@ -27,6 +27,22 @@ def build():
         light((0, .202, 1.746), 5, "ffdfaf", 1.61, (0, 0, .9), .045)
     with item("lab-proof"), group((-3.16, 8.86, .9)):
         recording.proof_box()
+    # The east wall: a steel flat file of proof sheets with a trimmer on
+    # top, the paper stock, a clock, and recycling by the bench.
+    with item("lab-flat-file"), group((-2.43, 6.9, 0), rot=(0, 0, -pi/2)):
+        museum.flat_file(1.05, .82, 7, .88)
+        with group((.08, .02, .905)):
+            recording.paper_trimmer()
+        with group((-.38, .05, .905), rot=(0, 0, .12)):
+            for i in range(3):
+                with group((0, 0, .014*i), rot=(0, 0, .05*i)):
+                    museum.folder(.36, .27)
+    with item("lab-reams"), group((-2.23, 8.03, 0), rot=(0, 0, -pi/2)):
+        shelving.ream_shelf(wood="honey")
+    with item("lab-clock"), group((-2.0, 6.9, 2.05), rot=(0, 0, -pi/2)):
+        decor.wall_clock()
+    with item("lab-bin"), group((-4.58, 8.9, 0), rot=(0, 0, .1)):
+        decor.recycling_bin()
     # Twin rails and the spring return live inside the header. A brass
     # square socket on the fixed stile takes the detachable crank.
     with item("lab-track"):

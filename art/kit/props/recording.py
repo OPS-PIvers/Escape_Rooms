@@ -98,3 +98,34 @@ def monitor_speaker():
         for i in range(4):
             a = i*pi/2 + pi/4
             cyl(r*cos(a), -.128, z+r*sin(a), .002, .003, F.silver, rot=face)
+
+
+def paper_trimmer(w=0.52, d=0.38):
+    """A rotary-arm guillotine trimmer: a grey cutting board printed with a
+    cm grid, a steel rule and squaring fence, and a blade arm hinged at the
+    back right corner, raised a little. Operator at -Y."""
+    mark("furniture", w=w, d=d, h=.16)
+    for x in (-w/2 + .03, w/2 - .03):
+        for y in (-d/2 + .03, d/2 - .03):
+            cyl(x, y, .004, .012, .008, F.rubber)
+    box(0, 0, .02, w, d, .024, F.cart_grey, .004)
+    box(0, 0, .0325, w - .012, d - .012, .001, F.keycap)
+    for i in range(1, int(w / .05)):
+        box(-w/2 + i*.05, 0, .0332, .0008, d - .03, .0004, F.black_plastic, 0)
+    for i in range(1, int(d / .05)):
+        box(0, -d/2 + i*.05, .0332, w - .03, .0008, .0004, F.black_plastic, 0)
+    # Squaring fence along the back and the steel cutting rule on the right.
+    box(-.02, d/2 - .012, .041, w - .06, .014, .018, F.alu, .002)
+    box(w/2 - .018, 0, .036, .022, d - .01, .008, F.silver, .001)
+    for i in range(-15, 16):
+        box(w/2 - .03, i*.011, .0342, .006 if i % 5 else .012, .0008, .0004, F.black_plastic, 0)
+    # The blade arm, hinged at the back right corner.
+    with group((w/2 - .02, d/2 - .02, .05), rot=(.22, 0, 0)):
+        cyl(0, 0, 0, .022, .03, F.black_plastic, rot=(0, pi/2, 0))
+        box(0, -(d - .06)/2, .004, .03, d - .06, .016, F.alu, .003)
+        box(-.017, -(d - .06)/2, -.002, .004, d - .08, .01, F.silver, .0005)
+        box(0, -d + .07, .03, .036, .09, .036, F.black_plastic, .012)
+        cyl(0, -d + .07, .05, .018, .03, F.black_plastic)
+    # A trimmed sheet and its offcut.
+    box(-.06, -.02, .0345, .21, .297, .0008, F.copy_paper, 0, rot=(0, 0, .04))
+    box(.18, -.05, .0345, .03, .26, .0008, F.copy_paper, 0, rot=(0, 0, -.1))
