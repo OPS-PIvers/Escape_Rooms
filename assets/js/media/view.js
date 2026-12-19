@@ -173,7 +173,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   setAnisotropy(software ? 1 : anisotropy);
   const model = await loadSet(scene, software, anisotropy, {
     set: "assets/media/room.bin",
-    textures: { materials: "assets/media/materials.webp" },
+    textures: {
+      materials: "assets/media/materials.webp",
+      thames: "assets/media/west.webp",
+      dawn: "assets/media/env/ceiling.webp",
+    },
     probe: "assets/media/env",
     lighting,
     // The Half Caf runs past z = 10.32, where Night Shift keeps its harbour.

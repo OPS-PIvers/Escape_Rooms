@@ -157,6 +157,69 @@
     "pitch": -0.55
    },
    {
+    "name": "counter-approach",
+    "x": 3.35,
+    "z": -0.5,
+    "yaw": -0.49,
+    "pitch": -0.07
+   },
+   {
+    "name": "classroom-entry",
+    "x": 5.42,
+    "z": -0.68,
+    "yaw": 0.77,
+    "pitch": -0.095
+   },
+   {
+    "name": "shelves-to-windows",
+    "x": 0.94,
+    "z": 10.07,
+    "yaw": 1.09,
+    "pitch": -0.115
+   },
+   {
+    "name": "office-glass",
+    "x": -6.21,
+    "z": -3.89,
+    "yaw": 1.44,
+    "pitch": -0.045
+   },
+   {
+    "name": "office-guest",
+    "x": -7.94,
+    "z": -2.16,
+    "yaw": 1.1,
+    "pitch": -0.15
+   },
+   {
+    "name": "office-doorway",
+    "x": -6.35,
+    "z": -4.24,
+    "yaw": -3,
+    "pitch": -0.11
+   },
+   {
+    "name": "office-corner",
+    "x": -6.29,
+    "z": -2.66,
+    "yaw": -0.91,
+    "pitch": -0.18
+   },
+   {
+    "name": "office-wide",
+    "x": -7.46,
+    "z": -1.82,
+    "yaw": 0.01,
+    "pitch": -0.135
+   },
+   {
+    "name": "reading-floor",
+    "x": -0.91,
+    "z": 8.48,
+    "yaw": 1.05,
+    "pitch": -0.1
+   },
+   {
     "name": "radio-files",
     "x": 9.84,
     "z": -5.13,
@@ -291,6 +354,24 @@
       "winding": 0,
       "open": true,
       "booth": true
+     }
+    }
+   },
+   {
+    "name": "print-file",
+    "x": -6.72,
+    "z": 4.18,
+    "yaw": -0.15,
+    "pitch": -0.26,
+    "state": {
+     "proof": {
+      "plate": [
+       0,
+       0,
+       0
+      ],
+      "winding": 0,
+      "open": true
      }
     }
    }

@@ -110,6 +110,10 @@ function build() {
     BC(-5.34, -4.96, 6.31, 6.37),
     BC(-5.34, -4.96, 8.87, 8.93),
     BC(-4.26, -2.06, 8.51, 9.25, "lab-bench"),
+    // The flat file and stock added along the wall opposite the track.
+    BP(-7.145, -6.025, -2.854, -2.011, "lab-flat-file"),
+    BP(-8.15, -7.23, -2.452, -2.016, "lab-reams"),
+    BP(-8.798, -8.322, -4.887, -4.272, "lab-bin"),
     BC(-8.24, -5.88, 8.355, 9.12, "booth-desk"),
     BC(-8.64, -8.51, 6.2, 9.3),
     BC(-8.6, -6.63, 6.2, 6.33),
