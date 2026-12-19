@@ -41,17 +41,17 @@ export const lessonAssets = [
   ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
   ["assets/archive/wood_detail.webp", "image/webp"],
 ];
-// The Ghost Print Job: its set, atlas, window view and its own reflection
-// probe, plus the shared textures loadSet() fetches by default.
+// The Ghost Print Job supplies its own atlas, window and sky. Only the
+// veneer detail is shared with the office.
 export const mediaAssets = [
-  ...["clip0","clip1","clip2","master0","master1","tail0","tail1"].map(name => ["assets/media/tape/" + name + ".mp3", "audio/mpeg"]),
+  ...["clip0","clip1","clip2","master0","master1","tail0","tail1","waiting","live"].map(name => ["assets/media/tape/" + name + ".mp3", "audio/mpeg"]),
   ["assets/media/room.bin", "application/octet-stream"],
   ["assets/media/materials.webp", "image/webp"],
   ["assets/media/west.webp", "image/webp"],
   ["assets/media/jigsaw.webp", "image/webp"],
   ["assets/media/jigsaw-face.webp", "image/webp"],
   ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
-  ...sharedAssets.filter(([path]) => !path.includes("/env/")),
+  ["assets/archive/wood_detail.webp", "image/webp"],
 ];
 // Afterlight: its set, the view of the Sound, both sets of reflection probes
 // and the shared atlas and wood detail. It doesn't use the Thames or dawn.

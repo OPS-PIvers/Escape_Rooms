@@ -3,6 +3,7 @@
 // Each document is [title, html, style, eyebrow]. They take the seeded case
 // so the Chromebooks, the poem, the book and the password change from game
 // to game.
+import { dairySlip, replyEnding } from "./postcard.js";
 import { dispositionEnding } from "./proof.js";
 import { THEO, poems, locals, beads, riddles } from "./case.js";
 import { pieceFront, pieceBack, stripBack } from "./jigsaw.js";
@@ -41,7 +42,8 @@ export const sentText = (c) => c.sent.month + "/" + c.sent.day + "/" + c.sent.ye
 export function jamText(c) {
   const [hm, ap] = c.sent.time.split(" ");
   const [h, m] = hm.split(":").map(Number);
-  return c.sent.month + "/" + c.sent.day + "/" + c.sent.year + " " + h + ":" + two(m + 2) + " " + ap;
+  const jam = h * 60 + m + 2;
+  return c.sent.month + "/" + c.sent.day + "/" + c.sent.year + " " + Math.floor(jam / 60) + ":" + two(jam % 60) + " " + ap;
 }
 
 // Where Jess meant to meet, by the word in the poem.
@@ -139,7 +141,7 @@ export function documents(c, s) {
       '<div class="sticky"><p>Somebody is printing junk to the copier and I can’t stay to find out who. Sub emergency in the front office.</p><p>Theo was at the copier when it started, and now he’s at the nurse with his study room locked. IT was here this morning. And the seniors have that scavenger hunt going.</p><p>Can you figure out who’s doing it before the bell? Leave me a note right here. I’ll owe you one.</p><p class="sign">— Ms. V</p></div>' +
         '<p class="aside">A name plate at the end of the counter reads <b>K. VARGA · Media Specialist</b>.</p>',
       "paper",
-      "Circulation desk &nbsp;•&nbsp; 11:04",
+      "Circulation desk &nbsp;•&nbsp; 11:12",
     ],
     page1: [
       "Page 1",
@@ -193,7 +195,7 @@ export function documents(c, s) {
     ],
     workorder: [
       "A work order",
-      '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> K. Varga<br><b>Issue:</b> Chromebook cart B not charging (bottom row). Network jack behind the compact shelving dead.</p><p class="pencil">7:40 Replaced the cart’s power strip. Bottom row charging OK.<br>7:55 Traced the dead jack to the fixed range (900s), back corner. Found an old beige box on the bottom shelf, STILL POWERED. Label says LIBSRV01. Not on our inventory?! Didn’t touch it. Ask KV before unplugging anything that old.<br>10:58 Re-patched the jack, rebooted the media center switch. All ports up.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
+      '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> K. Varga<br><b>Issue:</b> Chromebook cart B not charging (bottom row). Restore the radio club’s 2006 archive for the reunion.</p><p class="pencil">7:40 Replaced the cart’s power strip. Bottom row charging OK.<br>7:55 Set up a loan machine on the fixed range (900s), back corner. Loaded the last backup from LIBSRV01, including the old lab controls. Jess and Kay’s shared account still works.<br>10:58 Reconnected the print lab, rebooted the media center switch. The copier has the old printer’s address. Check for held jobs before shutdown.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
         "<p>It was lying on top of the Chromebooks, where he must have set it down.</p>",
       "paper",
       "Inside the Chromebook cart",
@@ -220,13 +222,13 @@ export function documents(c, s) {
         JOB +
         "</td><td>jmoreno</td><td>6</td><td>" +
         sentText(c) +
-        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam reported " +
+        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam before page 1 · " +
         jamText(c) +
-        ". Job resumed 12/15 11:01 AM after the printer came back online.</p>" +
+        ". 12/15 11:01 AM · Queue restored. 11:02 AM · Two cover pages delivered. Four pages await PIN.</p>" +
         '<div class="notepad"><p class="screen-head">for_K.txt - Notepad</p><p>last piece, in case i forget:</p><p>' +
         esc(riddles[c.spots[2]]) +
         "</p></div></div>" +
-        "<p>Twenty years. The job never finished: the old library printer jammed after two pages, then the server was left forgotten behind the shelving. When the switch rebooted this morning, it found a printer at its old address, the new copier, and carried on where it stopped.</p><div class='index-card'><b>REUNION REQUEST · SIDE B</b><p>The radio club wants a 2006 master. Try the PRINT LAB between Study A and Study B. The reader is awake. Use the submitted time above in 24-hour format. Please mark what can be shared. — KV</p></div>",
+        "<p>Jess pressed Print in 2006. The jam stopped even the first page from coming out. This morning the restored backup brought her job back with it. The new copier answered at the old printer’s address.</p><div class='index-card'><b>REUNION REQUEST · SIDE B</b><p>The radio club wants a 2006 master. Try the PRINT LAB between Study A and Study B. The reader is awake. Use the submitted time above in 24-hour format. Please mark what can be shared. — KV</p></div>",
       "paper wide",
       "On the server’s little monitor",
     ],
@@ -240,7 +242,7 @@ export function documents(c, s) {
           4,
           "<p><b>What actually happened</b></p><p>I got the letter on a Tuesday. I was going to tell you at lunch, then you were so happy about your sister’s wedding, then it was Friday, then you knew, and you knew I hadn’t told you, and that was worse than the program part.</p>",
         ) +
-        printed(5, "<p>(This page is just a drawing of us as the two cows on the dairy sign. You’re the one with the hat.)</p>", "drawing"),
+        printed(5, dairySlip(c.seed), "drawing"),
       "paper wide",
       "Released from the copier",
     ],
@@ -339,7 +341,8 @@ export function looks(c, s) {
         JOB +
         "</b><br>from \\\\LIBSRV01 &nbsp;·&nbsp; owner jmoreno<br>2 pages printed &nbsp;·&nbsp; 4 pages held (private print)</p><p>Enter the 4-digit PIN to release.</p></div>",
     ],
-    copierDone: ["The copier", "<p>The screen is back to its usual “Ready”. The held job is gone from the list.</p>"],
+    copierDone: ["The copier", s.trayFull ? "<p>The last four pages are in the output tray. Through the slot you can just see a signature.</p>" :
+      "<p>The screen is back to its usual “Ready”. The held job is gone from the list.</p>"],
     trayEmpty: ["The output tray", "<p>Empty now. The copier has nothing else to say.</p>"],
     display: [
       "The big display",
@@ -398,8 +401,9 @@ export function looks(c, s) {
       "<p>The door stands open. A cork board on the back wall is covered in flyers: the book club, open mic night, and a bright yellow one:</p><div class=\"index-card\"><p class=\"card-head\">SENIOR SCAVENGER HUNT</p><p>Friday! Clues hidden all over school. First team to the finish gets front-row seats at graduation. — Student Council</p></div>",
     ],
     "office-desk": ["The office desk", "<p>A white U-shaped desk under a grey hutch, the kind you could lose a stapler in for a semester. Nobody is here. The chair is still turning a little.</p>"],
+    "holds-truck": ["An empty book truck", "<p>Inside the top tray someone has written <i>Returned books go here. Loose papers to the lab.</i> A strip of card is still caught in the join.</p><p>It has a row of little windows cut into it. You can see one word through each slot.</p>"],
     "office-monitors": ["The transfer desk", "<p>The left screen shows a reunion request for <i>Side B</i>. The right one shows two tracks of audio. A red line marks where the broadcast ends. A note in the margin reads <i>The leader is a boundary. Their conversation stays theirs.</i></p><p>AV crank on loan to the library. Check the middle drawer of the back counter.</p>"],
-    "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “Kay, it’s Dale. That old machine by the 900s came up when I reset the switch. Were you expecting it to do anything?”</p>"],
+    "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “Kay, it’s Dale. Your backup came up when I reset the switch. I heard the copier start. Were you expecting anything on paper?”</p>"],
     "office-papers": ["Equipment loans", "<p>AV crank • print lab • square drive. Someone crossed out <i>lost</i> and pencilled in <i>with the chargers in the middle drawer, under the back counter</i>.</p>"],
     "office-chair": ["The desk chair", "<p>A mesh task chair, set to exactly the height of one particular person.</p>"],
     "office-guest-chair": ["The guest chair", "<p>For students who drop in with a question. Or a Chromebook that won’t turn on.</p>"],
@@ -407,7 +411,7 @@ export function looks(c, s) {
     "office-quixote": ["Two painted boards", "<p>Student paintings of <i>Don Quixote</i>: a windmill against a blue sky, and the knight with Sancho riding under a scribbled sun. Tilting at windmills, the classic.</p>"],
     "office-bin": ["The wastebasket", "<p>A crumpled sticky note and a granola bar wrapper. Nothing printed.</p>"],
     "study-a-open": ["Study Room A", "<p>The door stands open. Theo’s backpack, his Chromebook and his bio textbook are on the table.</p>"],
-    desk: ["The circulation desk", "<p>A long grey counter with a photo wall along its front: book club, the robotics team, a dog in a graduation cap. Ms. Varga’s note is stuck to the top.</p>"],
+    desk: ["The circulation desk", "<p>Book jackets and art prints, taped up two deep along the counter. A little radio trophy catches the light. Ms. Varga’s note is stuck to the top.</p>"],
     "study-a-table": ["Theo’s table", "<p>A bio textbook, a pencil case and a water bottle covered in stickers.</p>"],
     backpack: ["Theo’s backpack", "<p>A green backpack hanging on a chair. You don’t go through someone’s backpack.</p>"],
     whiteboard: [
@@ -452,6 +456,7 @@ export function trail(c, s) {
 
 export const secretsList = [
   ["studio", "The sound booth behind the books"],
+  ["reply", "Kay’s unsent invitation"],
   ["yearbook", "The 2006 yearbook"],
   ["flyer", "The flyer under the flyers"],
   ["initials", "Initials under the counter"],
@@ -470,6 +475,8 @@ export const endings = [
   ["overrun", "The Weather Instead"],
   ["edit", "Two Signatures"],
   ["credits", "Roll Credits"],
+  ["waiting", "Two O’Clock"],
+  ["live", "Both Mics Live"],
 ];
 export const suspects = [
   ["theo", "Theo Bergstrom"],
@@ -479,5 +486,5 @@ export const suspects = [
 ];
 export function endingOf(s) {
   if (s.blamed !== "2006") return "wrong";
-  return dispositionEnding(s) || (s.gave ? "twenty" : "closed");
+  return replyEnding(s, dispositionEnding(s) || (s.gave ? "twenty" : "closed"));
 }

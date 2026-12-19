@@ -5,13 +5,17 @@
 import assert from "node:assert";
 import { makeCase, newGame, beads, poems, locals, nicknames, THEO, SPOTS, callKey } from "./assets/js/media/case.js";
 import { fits, sides, GAP_COLS, GAP_ROW, COLS, ROWS } from "./assets/js/media/jigsaw.js";
-import { endingOf, search, trail, documents, looks } from "./assets/js/media/story.js";
+import { endingOf, search, trail, documents, looks, jamText } from "./assets/js/media/story.js";
 import { riddles } from "./assets/js/media/case.js";
 import * as W from "./assets/js/media/walk.js";
 
 let checked = 0;
 for (let seed = 1; seed <= 3000; seed++) {
   const c = makeCase(seed * 2654435761);
+  // The incident log crosses the hour for the 2:58 submission.
+  const [hour, minute] = c.sent.time.split(" ")[0].split(":").map(Number);
+  const [, jamHour, jamMinute] = jamText(c).match(/ (\d+):([0-5]\d) PM$/);
+  assert.equal(Number(jamHour) * 60 + Number(jamMinute), hour * 60 + minute + 2);
   // Theo: one row, 4th period, still out; the door code is his tag's last four.
   const theo = c.rows.filter((r) => r.name === THEO);
   assert.strictEqual(theo.length, 1);
@@ -141,7 +145,15 @@ const places = {
   "the office desk chair": [-7.6, -3.6],
   "the Half Caf": [-4.0, 13.5],
   "the lounge chairs": [11.3, 1.0],
+  "the four sides of the reading group, north": [2.45,1.46],
+  "the west display": [.24,3.48],
+  "the east display": [5.72,4.45],
+  "the south display": [3.45,6.76],
+  "the former centre of the sofas": [4.1,6.15],
 };
+assert.ok(!open(W.READING.x,W.READING.z), "the centre table has collision");
+assert.ok(!open(2.5,2.4), "the north display has moved with the sectional");
+assert.ok(!open(3.5,5.8), "the south display has moved with the sectional");
 for (const [name, [x, z]] of Object.entries(places)) assert.ok(open(x, z), "can reach " + name);
 const shut = reach({ aisle: 0, doorA: 0 });
 assert.ok(!shut(-6.2, 9.4), "Study Room A is shut until its code is in");
@@ -155,6 +167,11 @@ const lab = reach({ lab: 1 });
 const studio = reach({ lab: 1, booth: 1 });
 assert.ok(!shut(-7.08, 3.6), "no entry through locked lab door");
 assert.ok(lab(-7.08, 3.6), "reachable light table");
+assert.ok(lab(-6.58, 3.41), "can stand at the flat file");
+assert.ok(!lab(-6.59, 2.45, .12), "cannot walk into the trimmer stand");
+assert.ok(!lab(-7.68, 2.24, .12), "cannot walk through the paper stock");
+assert.ok(!lab(-8.52, 4.57, .12), "recycling bin stays solid");
+assert.ok(lab(-7.85, 4.08), "can reach the crank without standing in the bin");
 assert.ok(!lab(-7.08, 7.1), "shelf conceals the sound booth");
 assert.ok(studio(-7.08, 7.1), "can reach the recorder");
 assert.ok(studio(-7.9, 5.39), "passage is clear at full travel");

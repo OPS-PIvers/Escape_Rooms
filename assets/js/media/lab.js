@@ -1,19 +1,40 @@
 // Side B. These interactions share the room dialog, clock, save and audio
 // paths, but have no access to the teacher's final-question gate.
-import { audition } from "./sound.js";
+import { audition, audible, stopTape } from "./sound.js";
+import { cardKey, cutCopy, grille, dairySlip, emblems, signs, windowWords } from "./postcard.js";
 import { records, bundles, proofCase, angles, drawProof, instructions, inks, colors, wind, cuts, timeline, cue, restoredText, tailText, dispositionNames } from "./proof.js";
 
-export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, keypad, room, article }) {
-  const p = s.proof, key = proofCase(c);
+export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea }) {
+  const p = s.proof, key = proofCase(c), card = cardKey(c.seed);
   const set = (title, body, tag = "Print lab  /  Yearbook staff") => show(title, body, "side-b", tag);
-  function inspect(id) {
-    const d = article.closest("dialog");
-    d.classList.add("inspection");
-    d.dataset.insert = id;
-    room.mark();
-  }
   const close = () => action("Step back", dismiss);
   const update = () => { save(); room.mark(); };
+  function transport() {
+    const bar = document.createElement("div");
+    bar.className = "transport";
+    bar.innerHTML = '<div class="tape-run" aria-hidden="true"><i></i></div><small role="status"></small>';
+    const stop = action("■ Stop", () => { stopTape(); play(0); });
+    bar.append(stop);
+    article.append(bar);
+    const status = bar.querySelector("small");
+    const head = bar.querySelector("i");
+    function play(seconds) {
+      room.playTape(seconds);
+      stop.disabled = !seconds;
+      head.style.animation = "none";
+      if (seconds && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        void head.offsetWidth;
+        head.style.animation = "media-run " + seconds + "s linear forwards";
+      }
+      status.textContent = !audible() ? "Muted · captions on" : seconds ? "Playing · " + Math.ceil(seconds) + " s" : "Stopped";
+    }
+    play(0);
+    return async track => {
+      if (!await audition(track,play) && audible() && bar.isConnected && stop.disabled) {
+        status.textContent = "Transcript available";
+      }
+    };
+  }
   function door() {
     if (p.open) return toast("The PRINT LAB door is unlocked. The light box is on the back counter.");
     if (!s.serverIn) {
@@ -48,11 +69,13 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     });
     close();
   }
-  function proof() {
+  function proof(filmsOnly = false) {
     if (!p.open) return door();
+    if (p.cuts === 2 && !filmsOnly) return windowCard();
     set("The last proof", '<p>Rotate each film until all three dots meet the black square. The top edge stays fixed.</p>' +
       '<canvas width="720" height="720" role="img" aria-label="Three overprinted films with a target at top left"></canvas>' +
       '<div class="films"></div><output aria-live="polite"></output>', "Light box  /  Spring 2006");
+    inspect("proof");
     const ctx = article.querySelector("canvas").getContext("2d");
     ctx.scale(2,2);
     const output = article.querySelector("output");
@@ -81,9 +104,185 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       }
       if (!p.registered) sound("chime");
       p.registered = true;
-      output.innerHTML = "<strong>BACK VIEW &nbsp;·&nbsp; " + instructions(key,true) + "</strong><br>These marks show the back of the mechanism. You’ll be facing its front. Borrow the AV crank from the middle drawer under the staff office’s back counter, past Study B. Fit it beside the books here.";
+      output.innerHTML = "<strong>BACK VIEW &nbsp;·&nbsp; " + instructions(key,true) + "</strong>" +
+        (p.booth ? "The passage behind the books is open." :
+        "You'll face the front of the mechanism. " + (p.handle ? "Turn the crank beside the books." :
+          "Borrow the AV crank from the middle drawer under the staff office’s back counter, past Study B. Fit it beside the books here.")) +
+        "<strong>WINDOW CARDS &nbsp;·&nbsp; FLAT FILE 0" + key.drawer + "</strong>" +
+        (p.cuts === 2 ? "A strip of type is tucked under the films." : "The last line is in Kay’s handwriting. There’s a steel cabinet under the paper cutter.");
     }
     paint();
+    if (p.cuts === 2) action("Read the window card", windowCard);
+    close();
+  }
+
+  // Each metal pull selects the actual drawer. The index also lets keyboard
+  // and touch players land on a particular pull without pixel hunting.
+  function file(number = 0) {
+    if (!p.open) return door();
+    p.file = number;
+    set("Flat file", '<div class="file-index" role="group" aria-label="Flat file drawers, top to bottom"></div>' +
+      '<div class="contents" aria-live="polite"></div>', "Print lab  /  Student projects");
+    inspect("file");
+    const contents = article.querySelector(".contents");
+    const folders = [
+      "A charcoal skyline on thin tracing paper. The old water tower is still there.",
+      "Ticket stubs for a spring concert. Each one says ADMIT TWO.",
+      "An uncut sheet of bookplates. A tiny owl on the last one is fast asleep.",
+      "Bus routes, drawn in bright ink. Someone marked a pothole with a skull.",
+      "A stencil of a paper airplane. The wing tips are still blue with ink.",
+      "Tiny strips of sunset for the yearbook endpapers. No two the same colour.",
+      "The rejected covers for the radio club. Every single one has a pun on it.",
+    ];
+    const drawers = folders.map((_, i) => {
+      const b = action("0" + (i+1), () => select(p.file === i+1 ? 0 : i+1));
+      b.setAttribute("aria-label", "Drawer " + (i+1));
+      article.querySelector(".file-index").append(b);
+      return b;
+    });
+    const take = action("Take a practice copy", () => {
+      if (!p.registered || p.file !== card.drawer || p.stock) return;
+      p.stock = true;
+      p.file = 0;
+      sound("paper");
+      update();
+      dismiss();
+      toast("Practice copy in your folder. The trimmer is on top of the cabinet.");
+    });
+    function select(n) {
+      p.file = n;
+      drawers.forEach((b,i) => b.setAttribute("aria-pressed", String(n === i+1)));
+      const match = n && p.registered && n === card.drawer;
+      const line = !n ? "Seven shallow drawers. Each one holds a different project."
+        : !p.registered ? "The sheets are unlabelled. The registration films on the light box are the index."
+        : !match ? folders[n-1]
+        : p.stock ? "The original window card stays in its folder. You have a copy."
+        : "Under a stack of spare copies, a thin card with seven perforated tabs. Two edge bands hold them in place.";
+      contents.innerHTML = "<p>" + line + "</p>" + (match ?
+        "<blockquote>WINDOW CARDS &nbsp; / &nbsp; 06<br>Trim the two bands at our marks to free the windows. Jess drew them on page five. Keep the original safe. &nbsp; — K</blockquote>" :
+        p.registered ? "<small>WINDOW CARDS &nbsp; / &nbsp; 0" + card.drawer + "</small>" : "");
+      take.hidden = !match || p.stock;
+      if (n) sound("drawer");
+      update();
+    }
+    select(number);
+    workArea().onpointerdown = e => {
+      const name = room.inspectHit(e);
+      if (name && /^lab-file-[1-7]$/.test(name)) drawers[Number(name.slice(-1))-1].click();
+    };
+    close();
+  }
+  function trim() {
+    if (!p.open) return door();
+    const hasMarks = s.items.includes("pages");
+    const ready = p.stock && hasMarks && p.cuts < 2;
+    const clue = !p.stock ? "A metal guide rides along the ruler. It takes a window card from the cabinet below. Check the films on the light box for the drawer number."
+      : p.cuts === 2 ? "Seven little tabs have fallen out. Slip the card over the type on the light box."
+      : !hasMarks ? "Two bands are marked HAT and BELL. Jess drew the two stops on page five. The copier still has it."
+      : "Set the guide at the matching stamp, then lower the arm. The first edge is marked HAT. The second is BELL.";
+    set("Paper trimmer", "<p>" + clue + "</p>" + (ready ?
+      '<details class="reference"><summary>Unfold page five</summary>' + dairySlip(c.seed) + '</details>' +
+      '<div class="rule"><div class="marks"></div><input type="range" min="0" max="4" step="1" value="2" aria-label="Paper guide"></div>' +
+      '<output aria-live="polite"></output>' : ""), "Print lab  /  Window cards");
+    inspect("trim");
+    if (ready) {
+      const slider = article.querySelector("input");
+      const output = article.querySelector("output");
+      const marks = signs.map((sign, i) => {
+        const b = action(sign, () => align(i));
+        b.setAttribute("aria-label","Set guide to " + emblems[i]);
+        article.querySelector(".marks").append(b);
+        return b;
+      });
+      function align(i) {
+        slider.value = i;
+        slider.setAttribute("aria-valuetext", emblems[i]);
+        marks.forEach((b,j) => b.setAttribute("aria-pressed", String(i === j)));
+        output.textContent = (p.cuts ? "2 / BELL" : "1 / HAT") + "   ·   " + emblems[i].toUpperCase();
+        room.setGuide(i);
+      }
+      slider.oninput = () => align(+slider.value);
+      align(2);
+      const lower = action("Lower the arm", () => {
+        if (!room.cutPaper()) return;
+        const good = cutCopy(p,card,+slider.value);
+        sound("cut");
+        update();
+        if (!good) {
+          output.textContent = "The blade nicked a window. Fresh copy, back to the hat. Check both stamps on page five.";
+        } else if (p.cuts === 1) {
+          output.textContent = "Hat edge clean. Now set the guide for the bell.";
+        } else {
+          output.textContent = "Seven tabs drop free. Lay your window card on the light box.";
+          lower.disabled = slider.disabled = true;
+          marks.forEach(b => b.disabled = true);
+        }
+      });
+      const board = workArea();
+      const slide = point => {
+        if (point && p.cuts < 2) align(Math.max(0, Math.min(4, Math.round((-6.469-point.x)/.042))));
+      };
+      board.onpointerdown = e => {
+        if (p.cuts === 2 || !e.isPrimary || e.button !== 0) return;
+        const part = room.inspectHit(e);
+        if (part === "lab-arm") return lower.click();
+        if (part !== "lab-trimmer") return;
+        const point = room.workPoint(e);
+        if (!point || Math.abs(point.x+6.469+.042*slider.value) > .045) return;
+        board.setPointerCapture(e.pointerId);
+      };
+      board.onpointermove = e => {
+        if (board.hasPointerCapture(e.pointerId)) slide(room.workPoint(e));
+      };
+    }
+    close();
+  }
+  function windowCard() {
+    set("The window trick", '<div class="strip"></div><output aria-live="polite"></output>' +
+      (p.reply ? "<p>Jess was waiting with two root beers. Kay had arranged to meet her somewhere else. The two slips fit inside the same fold.</p>" :
+        "<p>There are four notes on the same strip. Find the one Kay wrote to Jess.</p>"), "Light box  /  A private message");
+    inspect("strip");
+    const output = article.querySelector("output");
+    const paint = () => {
+      article.querySelector(".strip").innerHTML = grille(c.seed,key.variant,p.strip);
+      output.textContent = p.strip == null ? "A strip of type under the films." : windowWords(c.seed,key.variant,p.strip).join(" · ");
+    };
+    function shift(to) {
+      p.strip = to;
+      sound("paper");
+      update();
+      paint();
+    }
+    paint();
+    if (p.strip == null) action("Lay the card over the type", () => {
+      shift((card.position + 1 + (c.seed % 3)) % 4);
+      windowCard();
+    });
+    else if (!p.reply) {
+      const left = action("← Back", () => move(-1));
+      const right = action("Next →", () => move(1));
+      function move(dir) {
+        shift(p.strip + dir);
+        limits();
+      }
+      function limits() {
+        left.disabled = p.strip === 0;
+        right.disabled = p.strip === 3;
+      }
+      limits();
+      action("Trace this message", () => {
+        if (p.strip !== card.position) {
+          sound("locked");
+          output.textContent = "That one is signed by somebody else. Check the top and bottom windows.";
+          return;
+        }
+        p.reply = true;
+        secret("reply");
+        update();
+        windowCard();
+      });
+    }
+    action("Check the films", () => proof(true));
     close();
   }
   function socket() {
@@ -103,7 +302,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       close();
       return;
     }
-    set("The rolling case", '<p>Each click is a quarter turn. The proof shows the shaft from behind. You’re facing the front. Keep the order and mirror each turn.</p><div class="drive"><span></span></div><strong>' +
+    set("The rolling case", '<p>Drag the handle or use the buttons. Each click is a quarter turn. The proof shows the shaft from behind. Keep the order and mirror each turn.</p><div class="drive"><span></span></div><strong>' +
       "BACK VIEW · " + instructions(key,true) + '</strong><output aria-live="polite"></output>', "Case drive  /  Manual release");
     inspect("drive");
     const display = (reset = false) => {
@@ -126,25 +325,39 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     }
     const dial = article.querySelector(".drive");
     const angle = event => {
+      if (event.currentTarget !== dial) {
+        const point = room.workPoint(event,true);
+        if (!point) return null;
+        const x = -8.56-point.x, y = 1.21-point.y;
+        const r = Math.hypot(x,y);
+        return r < .025 || (event.type === "pointerdown" && r > .185) ? null : Math.atan2(y,x);
+      }
       const rect = dial.getBoundingClientRect();
       return Math.atan2(event.clientY-rect.top-rect.height/2,event.clientX-rect.left-rect.width/2);
     };
     let previous, arc = 0;
-    dial.onpointerdown = event => {
-      dial.setPointerCapture(event.pointerId);
+    const panel = workArea();
+    panel.onpointerdown = dial.onpointerdown = event => {
+      if (!event.isPrimary || event.button !== 0) return;
       previous = angle(event);
+      if (previous == null) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
       arc = 0;
     };
-    dial.onpointermove = event => {
-      if (!dial.hasPointerCapture(event.pointerId) || p.booth) return;
-      const next = angle(event), delta = next-previous;
+    panel.onpointermove = dial.onpointermove = event => {
+      if (!event.currentTarget.hasPointerCapture(event.pointerId) || p.booth) return;
+      const next = angle(event);
+      if (next == null) return;
+      const delta = next-previous;
       previous = next;
       arc += Math.atan2(Math.sin(delta), Math.cos(delta));
       if (Math.abs(arc) >= Math.PI*.45) {
+        room.previewTurn(0);
         turn(Math.sign(arc));
         arc = 0;
-      }
+      } else room.previewTurn(arc);
     };
+    panel.onlostpointercapture = dial.onlostpointercapture = () => room.previewTurn(0);
     action("↶ Left", () => turn(-1));
     action("Right ↷", () => turn(1));
     display();
@@ -156,12 +369,16 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     set("Three loose cuts", "<blockquote>" + cue(key) + "</blockquote><p>Audition the clips. Splice them into the journey on Kay’s cue card. Each sound has a written caption.</p>" +
       '<div class="cuts"></div><p class="caption" aria-live="polite">Press ▷ on any cut to listen.</p><output aria-live="polite"></output>', "Sound booth  /  Quarter-inch tape");
     inspect("deck");
+    const listen = transport();
     const buttons = [];
+    const heard = new Set();
     for (const [i,id] of key.order.entries()) {
       const letter = "ABC"[i];
       const play = action("▷ " + letter, () => {
-        audition("clip" + id, room.playTape);
+        heard.add(id);
+        listen("clip" + id);
         article.querySelector(".caption").textContent = letter + " · " + cuts[id][1];
+        paint();
       });
       play.setAttribute("aria-label", "Audition cut " + letter);
       const add = action("Splice " + letter, () => {
@@ -176,6 +393,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     const undo = action("Undo splice", () => { p.splice.pop(); update(); paint(); });
     const run = action("Play assembly", () => {
       if (!timeline(key).every((id,i) => p.splice[i] === id)) {
+        listen(p.splice.map(id => "clip"+id));
         sound("locked");
         const missed = timeline(key).findIndex((id,i) => p.splice[i] !== id);
         article.querySelector(".caption").textContent = "Check cut " + (missed+1) + ". You hear " + cuts[p.splice[missed]][0].toLowerCase() + " where Kay marked " + cuts[timeline(key)[missed]][0].toLowerCase() + ".";
@@ -183,15 +401,20 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       }
       p.restored = true;
       update();
-      audition("master" + key.variant, room.playTape);
-      transfer();
+      transfer(true);
     });
     function paint() {
       buttons.forEach((b,i) => b.disabled = p.splice.includes(key.order[i]));
       undo.disabled = !p.splice.length;
       run.disabled = p.splice.length !== 3;
-      article.querySelector("output").textContent = [0,1,2].map(i =>
-        i < p.splice.length ? "ABC"[key.order.indexOf(p.splice[i])] : "–").join("   /   ");
+      const reel = article.querySelector("output");
+      reel.className = "splices";
+      reel.setAttribute("aria-label","Tape sequence");
+      reel.innerHTML = [0,1,2].map(i => {
+        const id = p.splice[i];
+        if (id == null) return "<b>–</b>";
+        return "<b>" + "ABC"[key.order.indexOf(id)] + (heard.has(id) ? " · " + cuts[id][0].slice(4) : "") + "</b>";
+      }).join("");
     }
     paint();
     close();
@@ -231,7 +454,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     });
     close();
   }
-  function transfer() {
+  function transfer(auto = false) {
     set("Side B", "<blockquote>" + restoredText(key) + "</blockquote>" +
       '<p class="leader">RED LEADER &nbsp; / &nbsp; END OF PROGRAM</p>' +
       (p.tail ? "<p>After the leader, a voice much closer to the mic.</p><blockquote>" + tailText(key) + "</blockquote>" : "<p>Another few feet of tape remain. In pencil on the hub, <i>Just between us.</i></p>") +
@@ -239,12 +462,14 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
         "<p>For a signed release, match the tape box in your notebook with a coloured file at the classroom display.</p>") +
       "<p>The reunion editor wants the recording. Mark a transfer slip or leave the reel here. Only your final note sends instructions to Ms. Varga.</p>", "Sound booth  /  Playback transcript");
     inspect("deck");
-    action("▷ Replay program", () => audition("master" + key.variant, room.playTape));
+    const listen = transport();
+    const assembly = [...p.splice.map(id => "clip"+id), "master"+key.variant];
+    if (auto) listen(auto === "tail" ? "tail"+key.variant : assembly);
+    action("▷ Replay program", () => listen(assembly));
     action(p.tail ? "▷ Replay private tail" : "Listen past the leader", () => {
       p.tail = true;
-      audition("tail" + key.variant, room.playTape);
       update();
-      transfer();
+      transfer("tail");
     });
     for (const [id, label] of Object.entries(dispositionNames)) {
       const b = action(label, () => {
@@ -257,8 +482,8 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       b.setAttribute("aria-pressed", String(p.disposition === id));
       b.className = "transfer";
     }
-    if (p.disposition) action("Cancel transfer slip", () => { p.disposition = null; update(); transfer(); });
+    if (p.disposition) action("Cancel transfer slip", () => { p.disposition = null; stopTape(); update(); transfer(); });
     close();
   }
-  return { door, proof, socket, deck, takeHandle, folder, research };
+  return { door, proof, file, trim, socket, deck, takeHandle, folder, research };
 }

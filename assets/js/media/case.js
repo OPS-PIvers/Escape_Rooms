@@ -237,7 +237,7 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   officeOpen: false,
   // The staff office's drawers (peninsula 0-2, leg 3-5, top to bottom),
   // hutch doors and computer.
-  office: { drawers: [false, false, false, false, false, false], hutch: [false, false], screen: false, dark: false },
+  office: { drawers: [false, false, false, false, false, false], hutch: [false, false], screen: true, dark: false },
   cartOpen: false,
   // The jigsaw: which hole each piece is in (-1 for in your folder), and
   // how far you've turned the loose ones.
@@ -253,6 +253,7 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   released: false,
   blamed: null,
   gave: false,
+  gaveReply: false,
   done: false,
 });
 

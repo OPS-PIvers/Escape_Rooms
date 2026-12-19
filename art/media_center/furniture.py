@@ -11,12 +11,13 @@ way a sitter looks, toward -Y) and is placed with group()."""
 from math import cos, pi, sin
 from random import Random
 
-from studio import box, cyl, group, item, mark, marking, material, plane, text
+from studio import box, cyl, group, item, mark, marking, material, plane, text, tube
 
-from layout import POSTERS, UV, sign_uv
+from layout import POSTERS, UV, print_uv, sign_uv
 from props.decor import backpack, flag, jigsaw, jigsaw_box, poster_frame, recycling_bin, trash_can, wall_clock
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
+from props import workspace, finishes as F
 from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench
 from props.seating import nesting_chair as mesh_chair
 from props.shelving import bookcase, face_out_shelf, game_shelf, low_shelf, ream_shelf
@@ -81,11 +82,11 @@ def classroom():
     for y in CLASS_ROWS:
         for x in CLASS_COLS:
             with item(f"table-{k}"), group((x + rng.uniform(-0.02, 0.02), y, 0), rot=(0, 0, rng.uniform(-0.015, 0.015))):
-                training_table(1.8, 0.6)
+                training_table(1.8, 0.6, folding=True)
             k += 1
             for dx in (-0.45, 0.45):
                 with item(f"chair-{c}"), group((x + dx + rng.uniform(-0.03, 0.03), y - 0.56 - rng.uniform(0, 0.05), 0), rot=(0, 0, pi + rng.uniform(-0.12, 0.12))):
-                    mesh_chair()
+                    mesh_chair(arms=False, folding=True)
                 c += 1
     with item("display"), group((SCREEN_X, PLAN_Y1 - 0.42, 0)):
         display()
@@ -94,6 +95,10 @@ def classroom():
         training_table(1.2, 0.6)
         with group((0.1, 0, 0.74)):
             laptop()
+        with group((-.362,.062,.74)):
+            workspace.stack(5,seed=93)
+        with group((.415,-.04,.74),rot=(0,0,-.04)):
+            workspace.stack(2,seed=81)
     with item("flag"), group((NORTH_WIN[1] + 0.45, PLAN_Y1, 1.72)):
         flag(1.3)
     # Two bookcases of fiction on the east wall, south of the exit.
@@ -119,8 +124,10 @@ LOUNGE_XS = (11.33, 12.35, 13.37)  # the three chairs of each row
 LOUNGE_ROWS = ((-0.34, 0.0), (-2.6, pi), (-3.88, 0.0), (-5.73, pi))  # (y, facing)
 OVALS = (-1.47, -4.8)
 PRIVACY = ((13.8, -6.68), (13.8, -8.65))
-# Two L sectionals back to back with the face-out displays behind them.
-SECTIONALS = ((3.6, -4.9, 0.0), (4.6, -7.4, pi))
+# Centre the complete reading group between the high-tops and booths.
+# The two Ls face the same cube table. Keep every shelf attached to its L.
+READING = (3.0, -4.0)
+SECTIONALS = ((READING[0]-.5, READING[1]+1.25, 0.0), (READING[0]+.5, READING[1]-1.25, pi))
 # Copy paper on a shelf hard against the pillar's south face, facing east
 # like the copier; the bins stand behind it, west.
 REAMS = (1.08, 0.095)
@@ -185,11 +192,11 @@ def lounge(c):
             sectional()
         # Face-out displays behind the long run and along the return.
         with item("shelf-3"), group((sx, sy + (0.58 if n == 0 else -0.58), 0), rot=(0, 0, pi + r)):
-            face_out_shelf(2.2, 1.0)
+            face_out_shelf(2.2, 1.0, rng=Random(104+n))
         side = -1 if n == 0 else 1
         with item("shelf-3"), group((sx + side * 1.29, sy + (-0.6 if n == 0 else 0.6), 0), rot=(0, 0, -side * pi / 2)):
-            face_out_shelf(1.2, 1.0, keys=("moons", "winter", "lighthouse"))
-    with item("sofa"), group((4.1, -6.15, 0)):
+            face_out_shelf(1.2, 1.0, keys=("moons", "winter", "lighthouse"), rng=Random(205+n))
+    with item("sofa"), group((*READING, 0)):
         cube_table()
     # Copy paper on a low shelf beside the copier.
     with item("reams"), group((REAMS[0], REAMS[1], 0), rot=(0, 0, pi / 2)):
@@ -202,6 +209,29 @@ def lounge(c):
     # On the half wall over the Chromebook cart, like the real one.
     with item("clock"), group((HALF_X - 0.005, 5.48, 2.32), rot=(0, 0, -pi / 2)):
         wall_clock()
+        # Pinned student art and a bell above the charging cart. These are
+        # small copies from the same anonymous gallery as the counter.
+        for j, index in enumerate((2,4,3,1,0)):
+            with group((.24-.213*(j%3),.002,-.505-.255*(j//3)),rot=(0,.021*(j-2),0)):
+                box(0,0,0,.199,.001,.245,F.copy_paper,0)
+                plane((0,-.001,.01),.154,.171,atlas,print_uv(index))
+                cyl(0,-.003,.116,.005,.005,F.alu,rot=(pi/2,0,0))
+        box(.59,-.021,.226,.182,.045,.086,F.laminate,.009)
+        for side in (-1,1):
+            cyl(.59+.047*side,-.045,.226,.022,.005,F.panel_grey,rot=(pi/2,0,0))
+    with item("chromebooks"):
+        with group((HALF_X-.002,4.59,.286),rot=(0,0,-pi/2)):
+            workspace.outlet()
+            box(0,-.025,-.025,.032,.044,.035,F.black_plastic,.004)
+        # Cord from the charging cabinet with slack by the wall.
+        tube([(4.908,4.59,.262),(4.875,4.59,.251),(4.843,4.591,.212),
+              (4.796,4.562,.068),(4.78,4.551,.03),(4.76,4.542,.012),
+              (4.73,4.539,.006),(4.708,4.541,.0055)], .005, F.rubber)
+        tube([(4.708,4.541,.0055),(4.573,4.696,.0055),(4.612,4.81,.0055),
+              (4.73,4.77,.0055),(4.766,4.64,.0055),(4.872,4.778,.0055),
+              (4.866,4.87,.0055)], .005, F.rubber, bezier=True)
+        tube([(4.866,4.87,.0055),(4.866,4.903,.014),(4.863,4.93,.047),
+              (4.849,4.989,.21),(4.843,4.996,.23)], .005, F.rubber)
     with item("bin"):
         with group((BIN_RECYCLE[0], BIN_RECYCLE[1], 0), rot=(0, 0, pi / 2 + 0.06)):
             recycling_bin()

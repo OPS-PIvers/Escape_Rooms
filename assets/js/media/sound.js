@@ -1,9 +1,9 @@
 import { asset } from "../archiveModel.js";
+import { launch } from "../kit/paperFeed.js";
 
 // Environmental sound is synthesized here. The booth plays local masters,
 // routed through the same mute, pause and output controls.
-// The air handling,
-// the hallway beyond the doors, the copier, the shelving wheels, keypads,
+// Air handling, the hallway, the copier, the shelving wheels, keypads,
 // an old server's fan and the school bell.
 let context, noise, out, effects, air, hall, hum, fan;
 let lastMix = -1,
@@ -158,18 +158,38 @@ export function stopTape() {
   tape = meter = null;
 }
 
-export async function audition(name, play) {
+export function audible() {
+  return !!context;
+}
+
+// Match the splice on the screen. Decode each mono cut once, then join
+// samples end to end so scheduling a busy frame can't put gaps in a reel.
+export async function audition(sequence, play = () => {}) {
   stopTape();
+  play(0);
   const ticket = reelId;
-  if (!context) return;
+  if (!context) return false;
   const ctx = context;
+  if (ctx.state === "suspended" && !paused) ctx.resume().catch(() => {});
+  const names = Array.isArray(sequence) ? sequence : [sequence];
   try {
-    if (!tracks.has(name)) {
-      tracks.set(name, fetch(asset("assets/media/tape/" + name + ".mp3"))
-        .then(r => r.arrayBuffer()).then(data => ctx.decodeAudioData(data)));
+    const decoded = await Promise.all(names.map(name => {
+      if (!tracks.has(name)) {
+        tracks.set(name, fetch(asset("assets/media/tape/" + name + ".mp3"))
+          .then(r => r.arrayBuffer()).then(data => ctx.decodeAudioData(data)));
+      }
+      return tracks.get(name);
+    }));
+    if (ticket !== reelId || ctx !== context) return false;
+    let clip = decoded[0];
+    if (decoded.length > 1) {
+      clip = ctx.createBuffer(1,decoded.reduce((length,b) => length+b.length,0),decoded[0].sampleRate);
+      let offset = 0;
+      for (const b of decoded) {
+        clip.copyToChannel(b.getChannelData(0),0,offset);
+        offset += b.length;
+      }
     }
-    const clip = await tracks.get(name);
-    if (ticket !== reelId || ctx !== context) return;
     tape = ctx.createBufferSource();
     tape.buffer = clip;
     const trim = ctx.createGain();
@@ -177,11 +197,18 @@ export async function audition(name, play) {
     meter = ctx.createAnalyser();
     meter.fftSize = samples.length;
     tape.connect(meter).connect(trim).connect(out);
+    tape.onended = () => {
+      if (ticket !== reelId) return;
+      tape = meter = null;
+      play(0);
+    };
     tape.start();
     play(clip.duration);
+    return true;
   } catch {
     // The transcript stays usable if a device cannot decode the clip.
-    tracks.delete(name);
+    for (const name of names) tracks.delete(name);
+    return false;
   }
 }
 export function sound(kind, value) {
@@ -198,6 +225,12 @@ export function sound(kind, value) {
     case "paper":
       burst(0, 1900, 0.4, 0.055, "bandpass", 0.26);
       burst(0.12, 3400, 0.23, 0.04);
+      break;
+    case "cut":
+      burst(0, 3800, .17, .13, "bandpass", .42);
+      burst(.09, 2100, .16, .09);
+      burst(.17, 260, .15, .28, "lowpass");
+      tone(.19, 390, .07, .023);
       break;
     case "drawer":
       burst(0, 900, 0.3, 0.1, "bandpass", 0.5);
@@ -240,7 +273,7 @@ export function sound(kind, value) {
       const n = value || 2;
       tone(0, 180, 1.2, 0.03, 1.6, "sawtooth");
       for (let k = 0; k < n; k++) {
-        const at = 1.1 + k * 1.4;
+        const at = launch(k);
         for (let i = 0; i < 6; i++) burst(at + i * 0.07, 700 + i * 40, 0.08, 0.05, "bandpass", 1.2);
         burst(at + 0.55, 2400, 0.25, 0.06, "bandpass", 0.4);
         burst(at + 0.85, 260, 0.12, 0.18, "lowpass");

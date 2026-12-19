@@ -79,6 +79,25 @@ def trash_can(r=0.2, h=0.62):
     lathe(0, 0, h - 0.03, [(r * 1.0, 0), (r * 1.075, 0.02), (r * 1.08, 0.055), (r * 0.98, 0.06)], F.bin_liner, 40)
 
 
+def square_diffuser():
+    """A pressed steel four-way diffuser, local z=0 at the T-bar."""
+    box(0,0,-.004,.566,.566,.005,F.grey_plastic,0)
+    rim = material("Pearl enamel louvres","b6b5ae",.45,metal=.22)
+    # Folded annular sections with a return lip catch the strip lights on
+    # their inner slopes. Leave a shadow gap to the next smaller section.
+    for k in range(3):
+        outer, z = .297-.063*k, -.016-.013*k
+        verts, faces = [], []
+        for delta,dz in ((0,0),(.006,-.003),(.034,-.003),(.049,.012),(.049,.015)):
+            r = outer-delta
+            n = len(verts)
+            verts.extend((x*r,y*r,z+dz) for x,y in ((-1,-1),(1,-1),(1,1),(-1,1)))
+            if n:
+                faces.extend((n-4+i,n+i,n+(i+1)%4,n-4+(i+1)%4) for i in range(4))
+        mesh("Rolled air deflector",verts,faces,rim)
+    box(0,0,-.049,.218,.218,.012,rim,.005)
+
+
 def wall_clock(hour=11, minute=2, second=40):
     """School wall clock, face to -Y, its back on the wall at y = 0: a
     rounded black case, a white dial with minute ticks, numerals, tapered
@@ -203,13 +222,16 @@ def light_switch(x, y, z, face):
         cyl(0, -0.0062, -0.045, 0.0025, 0.001, F.chrome, rot=(pi / 2, 0, 0), n=8)
 
 
-def puffer_jacket():
+def puffer_jacket(*, hanging=False):
     """A quilted puffer jacket hung by its hood loop from a hook at the
     origin, its back against a surface at y = 0 and its front toward -Y:
     a lofted body that bulges between horizontal baffles, a bunched hood,
     sleeves hanging down the front in baffles of their own, a zip."""
     # Body rows: z below the hook, half width, depth.
     rows = [(0.04, 0.05, 0.04), (0.09, 0.12, 0.08), (0.14, 0.2, 0.12), (0.2, 0.23, 0.14), (0.7, 0.23, 0.15), (0.78, 0.22, 0.14), (0.8, 0.2, 0.12)]
+
+    if hanging:
+        rows = [(.04,.035,.065),(.11,.072,.085),(.215,.138,.123),(.4,.19,.15),(.65,.21,.135),(.8,.196,.133)]
 
     def size_at(dz):
         for (a, wa, da), (b, wb, db) in zip(rows, rows[1:]):
@@ -231,16 +253,34 @@ def puffer_jacket():
             # Flattened at the back where it lies against the door.
             ca, sa = cos(a), sin(a)
             yy = -d * (max(sa, 0) * puff + max(-sa, 0) * 0.12) - 0.01
-            ring_.append((hw * ca * (puff if sa > 0 else 1.0), yy + 0.0, -dz))
+            if hanging:
+                # Gather the fabric from one hook, letting the hem pull
+                # below the sides. The two sleeves fold over one another.
+                fold = .008*sin(6*a+dz*2.1)+.003*sin(15*a+dz*6)
+                ring_.append(((hw+fold)*ca*puff,.994*yy+fold,
+                              -dz+.021*dz*sin(2*a+dz)))
+            else:
+                ring_.append((hw * ca * (puff if sa > 0 else 1.0), yy, -dz))
         secs.append(ring_)
     loft(secs, F.nylon, name="Puffer body")
     # Zip down the front, and the hood bunched at the hook.
     tube([(0.0, -0.161 * 1.0 - 0.012, -0.22), (0.0, -0.17, -0.5), (0.0, -0.155, -0.79)], 0.004, F.zip_black, bezier=True)
-    ball(0, -0.06, -0.06, 0.11, 0.07, 0.08, F.nylon)
+    if hanging:
+        tube([(-.025,-.03,-.062),(.0,-.052,.019),(.025,-.024,-.06)],.005,F.zip_black,bezier=True)
+        ball(0,-.067,-.092,.073,.051,.069,F.nylon)
+    else:
+        ball(0, -0.06, -0.06, 0.11, 0.07, 0.08, F.nylon)
     tube([(-0.08, -0.12, -0.14), (0, -0.15, -0.16), (0.08, -0.12, -0.14)], 0.03, F.nylon, bezier=True)
     # Sleeves: hanging from the shoulders down the front, baffled.
     for s in (-1, 1):
         path = [(s * 0.21, -0.1, -0.2), (s * 0.22, -0.17, -0.38), (s * 0.18, -0.2, -0.62), (s * 0.16, -0.2, -0.76)]
+        if hanging:
+            # One sleeve hangs against the door. The other has fallen
+            # diagonally across the jacket, over the zip.
+            path = [(.106*s,-.09,-.195),(.153*s-.026,-.129,-.381),
+                    (.085*s-.096,-.16,-.532),(-.152,-.105,-.739)] if s < 0 else [
+                        (.112,-.081,-.207),(.147,-.137,-.383),
+                        (.06,-.197,-.542),(-.072,-.193,-.627)]
         pts = []
         for i in range(len(path) - 1):
             for j in range(6):
@@ -261,8 +301,13 @@ def puffer_jacket():
             b1 = tuple(c / bl for c in b1)
             a2 = (b1[1] * t[2] - b1[2] * t[1], b1[2] * t[0] - b1[0] * t[2], b1[0] * t[1] - b1[1] * t[0])
             r = 0.058 * (1 + 0.1 * abs(sin(pi * i / 3))) * (1 - 0.15 * i / len(pts))
+            if hanging:
+                r *= (1.06 if i%3 else .91) * (1+.036*cos(i*1.4))
             sl.append([tuple(p[c] + r * (cos(tau * k / 14) * a2[c] + sin(tau * k / 14) * b1[c]) for c in range(3)) for k in range(14)])
         loft(sl, F.nylon, name="Puffer sleeve")
+        if hanging:
+            for ring in sl[3:-1:3]:
+                tube(ring,.0018,F.nylon_dark,closed=True)
         x, y, z = pts[-1]
         cyl(x, y, z - 0.015, 0.045, 0.03, F.nylon_dark, n=14)
 

@@ -30,13 +30,13 @@ def build():
     # The east wall: a steel flat file of proof sheets with a trimmer on
     # top, the paper stock, a clock, and recycling by the bench.
     with item("lab-flat-file"), group((-2.43, 6.9, 0), rot=(0, 0, -pi/2)):
-        museum.flat_file(1.05, .82, 7, .88)
-        with group((.08, .02, .905)):
-            recording.paper_trimmer()
-        with group((-.38, .05, .905), rot=(0, 0, .12)):
+        museum.flat_file(1.05, .82, 7, .88, prefix="lab-file-")
+        with item("lab-trimmer"), group((.08, .02, .905)):
+            recording.paper_trimmer(arm="lab-arm")
+        with group((-.341, .05, .905), rot=(0, 0, .12)):
             for i in range(3):
                 with group((0, 0, .014*i), rot=(0, 0, .05*i)):
-                    museum.folder(.36, .27)
+                    museum.folder(.28, .24)
     with item("lab-reams"), group((-2.23, 8.03, 0), rot=(0, 0, -pi/2)):
         shelving.ream_shelf(wood="honey")
     with item("lab-clock"), group((-2.0, 6.9, 2.05), rot=(0, 0, -pi/2)):
@@ -89,6 +89,10 @@ def build():
             museum.notepad()
         with group((.56, -.19, .926), rot=(pi/2, 0, -.13)):
             recording.reel()
+    with item("booth-mic"), group((-8.06,8.5,.9), rot=(0,0,.14)):
+        recording.studio_mic()
+    with item("booth-phones"), group((-6.326,9.188,1.81)):
+        recording.headphones()
     with item("booth-deck"), group((-7.06, 8.735, .9)):
         recording.recorder(False)
     for k, x in enumerate([-7.202, -6.918]):

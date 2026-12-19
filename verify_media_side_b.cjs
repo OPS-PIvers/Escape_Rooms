@@ -29,8 +29,12 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       btn.click();
     },label);
     const use = id => ev(n => window.media.interact(n,{x:0,y:1,z:0},{x:-7,z:3.2}),id);
-    const aim = (x,z,yaw,pitch) => ev(args => {
+    const aim = (x,z,yaw,pitch) => ev(async args => {
       const r = window.media.room;
+      const { shove } = await import("./assets/js/media/walk.js");
+      const p = {x:args[0],z:args[1]};
+      shove(p,r.pose);
+      if (Math.hypot(p.x-args[0],p.z-args[1]) > .01) throw Error("Blocked camera position " + args);
       r.teleport(...args);
       r.examine();
     },[x,z,yaw,pitch]);
@@ -63,7 +67,10 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       }
       assert.ok((await state()).registered);
       await close();
-      await use("office-drawer-4");
+      await use("door-office");
+      await page.waitForFunction(() => window.media.room.pose.office === 1,null,{timeout:120000});
+      await aim(-7.61,-3.42,-Math.PI/2,-.95);
+      assert.equal(await title(),"A removable crank");
       await click("Borrow the crank");
       await aim(-7.85,4.08,-2.44,-.24);
       assert.equal(await title(),"A perfect fit");
@@ -82,10 +89,15 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       for (const l of [...letters].reverse()) await click("Splice "+l);
       await click("Play assembly");
       assert.ok(!(await state()).restored);
+      await page.waitForFunction(() => /Playing/.test(document.querySelector(".transport small").textContent),null,{timeout:45000});
+      await click("■ Stop");
       for (let i=0;i<3;i++) await click("Undo splice");
       for (const l of letters) await click("Splice "+l);
       await click("Play assembly");
       assert.ok((await state()).restored);
+      await page.waitForFunction(() => /Playing/.test(document.querySelector(".transport small").textContent),null,{timeout:45000});
+      const seconds = await ev(() => parseInt(document.querySelector(".transport small").textContent.match(/\d+/)[0]));
+      assert.ok(seconds >= 17, "The player hears their three splices before the program");
       await noOverflow();
       const save = await ev(() => JSON.parse(localStorage.getItem("media-center-save")));
       assert.ok(save.proof.restored && save.proof.booth);
@@ -97,7 +109,8 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
         await ev(s => window.media.begin(s), {...save, items: give ? ["page6"] : []});
         if (kind === "credits") {
           for (let i = 0; i < 3; i++) {
-            await aim([6.28,9.18,12.08][i],-5.05,0,-.71);
+            // Stand in each side aisle, clear of both the table and chairs.
+            await aim([5.37,8.27,11.17][i],-5.9,Math.PI/2,-.667);
             assert.match(await title(), /file$/);
             await close();
           }

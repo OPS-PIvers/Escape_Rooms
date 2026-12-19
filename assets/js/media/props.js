@@ -7,8 +7,13 @@
 // the .py files that place the furniture.
 import * as T from "../../vendor/three.module.min.js";
 import { winder } from "../kit/crank.js";
+import { winterWindows } from "./daylight.js";
+import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof } from "./proof.js";
-import { canvasMap, standard, softBox } from "../kit/craft.js";
+import { drawWindow, printBench } from "./printBench.js";
+import { printJob } from "./printJob.js";
+import { launch } from "../kit/paperFeed.js";
+import { canvasMap, standard, softBox, contact } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { THEO, makeCase } from "./case.js";
 import * as J from "./jigsaw.js";
@@ -102,7 +107,7 @@ function tagMap() {
     wrap(ctx, "Combo = slots still signed out, smallest first. — KV", 60).forEach((line, i) => ctx.fillText(line, 5, 12 + i * 10));
   });
 }
-function copierMap(released) {
+function copierMap(released, pin = "", feeding = 0) {
   return canvasMap(220, 130, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#1d4f8a");
@@ -112,10 +117,10 @@ function copierMap(released) {
     ctx.fillStyle = "#fff";
     if (released) {
       sans(ctx, 20, "bold");
-      ctx.fillText("Ready", 14, 40);
+      ctx.fillText(feeding ? "Printing…" : "Ready", 14, 40);
       sans(ctx, 11);
       ctx.fillStyle = "#cfe0f5";
-      ctx.fillText("No held jobs", 14, 62);
+      ctx.fillText(feeding ? "Private print    /    "+feeding+" of 4" : "No held jobs",14,62);
       return;
     }
     ctx.fillStyle = "#f2b233";
@@ -134,7 +139,7 @@ function copierMap(released) {
     ctx.fillRect(10, 86, 120, 30);
     ctx.fillStyle = "#555";
     sans(ctx, 12);
-    ctx.fillText("PIN: _ _ _ _", 18, 106);
+    ctx.fillText(pin === "ERROR" ? "Try again" : "PIN: "+pin.padEnd(4,"_").split("").join(" "),18,106);
   });
 }
 function catalogMap() {
@@ -429,6 +434,10 @@ function meters(column) {
 
 export function props(scene, parts, pivots) {
   glazing(scene);
+  const clock = schoolClock();
+  clock.mount(scene, "clock", 4.908, 2.32, -5.48, -Math.PI/2);
+  clock.mount(scene, "lab-clock", -6.56, 2.05, 2.057);
+  const updateBench = printBench(scene);
   // Everything here but the window view sits on the offices, the desk or
   // the copier, which were modelled a quarter turn from the floor plan
   // (art/media_center/shared.py): place them in that frame and turn it.
@@ -440,21 +449,7 @@ export function props(scene, parts, pivots) {
 
   // --- The winter fields through the classroom's north windows --------
   const loader = new T.TextureLoader();
-  const view = loader.load(asset("assets/media/west.webp"));
-  view.colorSpace = T.SRGBColorSpace;
-  const pane = named(new T.Mesh(new T.PlaneGeometry(9, 2.85), new T.MeshBasicMaterial({ map: view, toneMapped: false })), "window");
-  pane.position.set(11.4, 1.6, -9.6);
-  scene.add(pane);
-  // The same fields through the east windows behind the booths
-  // (art/media_center/shell.py EAST_WIN), seen from the other side.
-  const eastView = view.clone();
-  eastView.repeat.set(-0.8, 1);
-  eastView.offset.set(0.9, 0);
-  eastView.wrapS = T.RepeatWrapping;
-  const east = named(new T.Mesh(new T.PlaneGeometry(8.2, 2.85), new T.MeshBasicMaterial({ map: eastView, toneMapped: false })), "window");
-  east.position.set(14.99, 1.6, 2.675);
-  east.rotation.y = -Math.PI / 2;
-  scene.add(east);
+  winterWindows(scene,loader.load(asset("assets/media/west.webp")));
 
   // --- Ms. Varga's sticky note on the counter --------------------------
   const note = named(sheet(0.1, 0.1, stickyMap(), "up"), "note");
@@ -521,6 +516,7 @@ export function props(scene, parts, pivots) {
 
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
+  const updateJob = printJob(copier);
   const panel = new T.Group();
   // On top of the copier's white paper tower (circulation.py copier()).
   panel.position.copy(at(0.404, -0.19, 1.0));
@@ -666,6 +662,7 @@ export function props(scene, parts, pivots) {
   const drive = frame(column,-4.918,8.9,1.21,Math.PI/2);
   drive.add(handle);
   const loose = winder("lab-crank");
+  const shadow = contact(scene,.2,.118);
   scene.add(loose);
   loose.rotation.z = Math.PI / 2;
   const page = canvasMap(360,360,() => {},2);
@@ -676,27 +673,50 @@ export function props(scene, parts, pivots) {
   lamps.position.copy(at(-5.235,5.962,1.295));
   lamps.name = "lab-lock";
   column.add(lamps);
+  const airMap = canvasMap(440,86,(ctx,w,h) => {
+    ctx.fillStyle = "#bd2d1f";
+    ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle = "#ff8871";
+    ctx.strokeRect(3,3,w-6,h-6);
+    ctx.textAlign = "center";
+    ctx.font = "bold 69px sans-serif";
+    ctx.shadowColor = "#ffd1b3";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = "#fff4db";
+    ctx.fillText("ON   AIR",w/2,68);
+  },2);
+  const air = named(sheet(1.087,.206,airMap,"front",true),"booth-deck");
+  air.position.copy(at(-7.06,9.114,1.93));
+  column.add(air);
   let registration = "", proofKey;
   function updateLab(s,pose) {
     const p = s.proof;
     if (!p) return;
-    const stamp = s.seed + "/" + p.plate.join();
+    const strip = p.cuts === 2 && pose.showStrip;
+    const stamp = [s.seed, p.plate.join(), strip, p.strip].join("/");
     if (stamp !== registration) {
       proofKey = proofCase(makeCase(s.seed));
-      drawProof(page.image.getContext("2d"), p, proofKey);
+      const ctx = page.image.getContext("2d");
+      if (strip) drawWindow(ctx, s.seed, proofKey.variant, p.strip);
+      else drawProof(ctx, p, proofKey);
       page.needsUpdate = true;
       registration = stamp;
     }
-    loose.visible = !p.handle && pose.drawers[4] > .01;
+    shadow.visible = loose.visible = !p.handle && pose.drawers[4] > .01;
     // Drawer 4's deck of file cards (office.py). Lie the crank on its
     // side, with its projecting knob across the cards.
-    loose.position.set(-8.53+.28*W.ease(pose.drawers[4]),.469,-3.38);
+    loose.position.set(-8.53+.28*W.ease(pose.drawers[4]),.461,-3.38);
+    shadow.position.set(loose.position.x+.055,.444,-3.34);
+    air.visible = !!pose.playing;
     handle.visible = p.fitted;
-    handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2;
+    handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2 - (pose.dragTurn || 0);
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
-  let released = null;
-  function update(s, pose) {
+  let screenState;
+  function update(s, pose, minutes) {
+    clock.update(minutes);
+    updateBench(s,pose);
+    updateJob(s,pose);
     setMeters(pose.signal || 0);
     updateLab(s,pose);
     if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
@@ -708,10 +728,12 @@ export function props(scene, parts, pivots) {
     led.material.color.set(s.studyOpen ? 0x33ff66 : 0xff3a2a);
     papers.visible = !s.items.includes("page2");
     tag.visible = !s.cartOpen;
-    if (released !== s.released) {
-      released = s.released;
+    const feeding = pose.feed == null ? 0 : 1+[1,2,3].filter(i=>pose.feed>=launch(i)).length;
+    const status = [s.released,pose.pin,feeding].join("/");
+    if (screenState !== status) {
+      screenState = status;
       copierMat.map.dispose();
-      copierMat.map = copierMap(released);
+      copierMat.map = copierMap(s.released,pose.pin,feeding);
       copierMat.needsUpdate = true;
     }
   }

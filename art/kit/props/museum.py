@@ -12,6 +12,7 @@ itself is modelled in the "Glazing" material, which the exporter skips
 First used by The Second Copy (art/second_copy/).
 """
 
+from contextlib import nullcontext
 from math import atan2, cos, pi, sin, tau
 
 import studio
@@ -500,21 +501,44 @@ def folder(w=0.62, d=0.46, board=None, label="", label_m=None):
         text(label, 0.08, -d / 4, 0.0142, 0.017, ebony, "Sans-Regular", rot=(0, 0, 0))
 
 
-def flat_file(w=1.3, d=0.95, drawers=8, h=0.9):
+def flat_file(w=1.3, d=0.95, drawers=8, h=0.9, *, prefix=None):
     """A steel flat-file cabinet of shallow map drawers on a plinth,
     each drawer with a pull and a label holder. mark('furniture')."""
     mark("furniture", w=w, d=d, h=h)
     m = F.cart_grey
     box(0, 0, 0.05, w - 0.06, d - 0.06, 0.1, F.black_plastic, 0.004)
-    box(0, 0.01, h / 2 + 0.05, w, d - 0.02, h - 0.1, m, 0.006)
+    if prefix:
+        # Real runners need an open carcase. Give every drawer a moving
+        # group numbered from the top. Plain museum cases stay static.
+        for side in (-1, 1):
+            box(side*(w/2-.008),.005,h/2+.05,.016,d-.01,h-.1,m,.003)
+        box(0,d/2-.009,h/2+.05,w-.032,.018,h-.1,m,.003)
+        box(0,0,.119,w-.032,d,.038,m,.003)
+    else:
+        box(0, 0.01, h / 2 + 0.05, w, d - 0.02, h - 0.1, m, 0.006)
     box(0, 0, h + 0.012, w + 0.02, d + 0.02, 0.025, m, 0.006)
     step = (h - 0.14) / drawers
     for i in range(drawers):
         z = 0.14 + step * (i + 0.5)
-        box(0, -d / 2 + 0.004, z, w - 0.04, 0.012, step - 0.008, m, 0.003)
-        box(0, -d / 2 - 0.006, z, 0.3, 0.015, 0.02, F.chrome, 0.004)
-        box(-0.4, -d / 2 - 0.003, z, 0.09, 0.006, 0.035, F.chrome, 0.001)
-        box(-0.4, -d / 2 - 0.006, z, 0.08, 0.002, 0.026, linen, 0)
+        number = drawers - i
+        with item(prefix + str(number)) if prefix else nullcontext():
+            box(0, -d / 2 + 0.004, z, w - 0.04, 0.012, step - 0.008, m, 0.003)
+            box(0, -d / 2 - 0.006, z, 0.3, 0.015, 0.02, F.chrome, 0.004)
+            box(-0.4, -d / 2 - 0.003, z, 0.09, 0.006, 0.035, F.chrome, 0.001)
+            box(-0.4, -d / 2 - 0.006, z, 0.08, 0.002, 0.026, linen, 0)
+            if prefix:
+                text("%02d" % number, -.4, -d/2-.0075, z, .019, F.keycap, "Sans-Bold")
+                bottom = z - step/2+.012
+                box(0,-.014,bottom,w-.06,d-.055,.008,m,.001)
+                for side in (-1,1):
+                    box(side*(w/2-.033),-.014,bottom+.027,.007,d-.055,.053,m,.001)
+                for j in range(2):
+                    dx=(w-.12)*(.25 if j else -.25)
+                    box(dx,-.084,bottom+.011,(w-.15)/2,d-.225,.012,F.pages,.001)
+                    box(dx,-.14,bottom+.018,(w-.185)/2,d-.35,.001,F.copy_paper,.0002)
+                    box(dx,-.288,bottom+.0195,.338,.019,.001,F.poly_blue,0)
+                    text("MEDIA   /   %02d" % number,dx,-.317,bottom+.019,.019,F.keycap,"Sans-Bold",rot=(0,0,0))
+
 
 
 def wall_phone_shelf(w=0.34, m=None):

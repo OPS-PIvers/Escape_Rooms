@@ -11,6 +11,7 @@ export const STAND = 1.58;
 export const CROUCH = 1.02;
 export const EYE = { stand: 1.475, crouch: 0.86 };
 export const radius = 0.19;
+export const FILE_PULL = .315;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const ease = (v) => v * v * (3 - 2 * v);
 
@@ -58,6 +59,8 @@ const HIGHTOPS = [[-2.14, -0.1], [-2.14, -4.15], [-2.14, -8.12]];
 const LOWER = [[3.7, -0.1], [6.0, -0.1], [3.85, -10.0], [6.45, -10.0]];
 const BOOTHS = [-1.35, -3.74];
 const BOOTH_X = 8.28;
+// Keep this centre in sync with READING in furniture.py.
+export const READING = { x: 3, z: 4 };
 const LOUNGE_XS = [11.33, 12.35, 13.37];
 const LOUNGE_ROWS = [-0.34, -2.6, -3.88, -5.73];
 const OVALS = [-1.47, -4.8];
@@ -94,6 +97,7 @@ function build() {
     BP(cx0 - 0.2, cx0, -16.4, cy1),
     BP(cx0 - 0.2, cx1, cy0 - 0.2, cy0),
     BP(4.97, 5.12, 3.41, 9.0),
+    BP(9.65,13.15,8.83,9.0),
     BP(SCREEN_X - 1.0, SCREEN_X + 1.0, 8.42, 9.0, "display"),
     BP(10.25, 11.55, 8.15, 8.85, "lectern"),
     BP(13.9, 14.29, 1.88, 4.17, "shelf-fiction"),
@@ -110,6 +114,10 @@ function build() {
     BC(-5.34, -4.96, 6.31, 6.37),
     BC(-5.34, -4.96, 8.87, 8.93),
     BC(-4.26, -2.06, 8.51, 9.25, "lab-bench"),
+    // The flat file and stock added along the wall opposite the track.
+    BP(-7.145, -6.025, -2.854, -2.011, "lab-flat-file"),
+    BP(-8.15, -7.23, -2.452, -2.016, "lab-reams"),
+    BP(-8.798, -8.322, -4.887, -4.272, "lab-bin"),
     BC(-8.24, -5.88, 8.355, 9.12, "booth-desk"),
     BC(-8.64, -8.51, 6.2, 9.3),
     BC(-8.6, -6.63, 6.2, 6.33),
@@ -127,6 +135,7 @@ function build() {
     // The circulation desk, its drawer, the copier, the Chromebook cart,
     // the returns cart, the book bin, the game shelf.
     BT(DESK_X - 0.07, DESK_X + 0.73, -3.9, 3.07, "desk"),
+    BP(2.84, 3.74, 2.92, 3.30, "holds-truck"),
     BT(DESK_X + 0.73, DESK_X + 1.25, -1.62, -1.08, "drawer"),
     BT(0.25, 1.37, -1.97, -1.27, "copier"),
     BT(5.0, 5.96, -4.97, -4.31, "chromebooks"),
@@ -140,12 +149,12 @@ function build() {
     BC(DOOR_B[0] - 0.03, DOOR_B[0] + 0.33, 5.2, 6.05),
     // Study Room B's table, its long axis plan north-south.
     BC((ROOM_B[0] + ROOM_B[1]) / 2 - 0.9, (ROOM_B[0] + ROOM_B[1]) / 2 + 0.9, STUDY_CY + 0.08 - 0.5, STUDY_CY + 0.08 + 0.5),
-    // The two sectionals and their face-out displays (L shapes).
-    BP(2.13, 4.7, -5.29, -4.14, "sofa"),
-    BP(2.13, 3.28, -6.11, -5.29, "sofa"),
-    BP(3.5, 6.07, -8.16, -7.01, "sofa"),
-    BP(4.92, 6.07, -7.01, -6.19, "sofa"),
   ];
+  // Both sectionals, their bookshelves and the square table move as one.
+  const { x, z } = READING;
+  const lounge = (a,b,c,d) => BP(x+a,x+b,-z-d,-z-c,"sofa");
+  out.push(lounge(-1.97, .6, -2.01, -.86), lounge(-1.97,-.82,-.86,-.04),
+    lounge(-.6,1.97,.86,2.01), lounge(.82,1.97,.04,.86), lounge(-.31,.31,-.31,.31));
   for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.9, x + 0.9, y - 0.3, y + 0.3));
   for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 1.125, y + 1.125));
   for (const [x, y] of LOWER) out.push(BP(x - 0.45, x + 0.45, y - 0.45, y + 0.45));
@@ -163,7 +172,6 @@ const round = [
   ...LOWER.flatMap(([x, y]) => [CP(x, y + 0.64, 0.25), CP(x, y - 0.64, 0.25), CP(x + 0.64, y, 0.25), CP(x - 0.64, y, 0.25)]),
   ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.36))),
   ...PRIVACY.map(([x, y]) => CP(x, y, 0.42)),
-  CP(4.1, -6.15, 0.38),
   ...HIGHTOPS.flatMap(([x, y]) => [-0.72, 0, 0.72].flatMap((dy) => [CP(x - 0.7, y + dy, 0.22), CP(x + 0.7, y + dy, 0.22)])),
   ...LUNCH_SHELVES.flatMap(([x, y, r]) => [-0.35, 0, 0.35].map((t) => CP(x + t * Math.cos(r), y + t * Math.sin(r), 0.27))),
   // The Half Caf's stools and the chairs round its two tables.
@@ -230,6 +238,15 @@ export function ranges(pose) {
   }
   return out;
 }
+// The visitor guide shares the same furniture footprints as the player,
+// including the open gap in the movable stacks. Leave door swings clear.
+export function mapFootprint(aisle) {
+  return {
+    boxes: [...solid, ...ranges({ aisle })].filter(b =>
+      b.x1 > -8.96 && b.z1 > -9 && b.x0 < 14.29 && b.z0 < 16.15),
+    seats: round,
+  };
+}
 function collide(p, pose) {
   for (const s of solid) if (overlaps(p, s)) pushBox(p, s);
   for (const s of ranges(pose)) if (overlaps(p, s)) pushBox(p, s);
@@ -239,6 +256,13 @@ function collide(p, pose) {
     ? BC(-4.42, -4.22, 5.13, 6.04)
     : BC(-5.18, -4.28, 5.98, 6.2);
   if (overlaps(p, lab)) pushBox(p, lab);
+  if (pose?.files) {
+    const extension = FILE_PULL * ease(Math.max(...pose.files));
+    if (extension) {
+      const tray = BP(-7.065, -6.055, -2.854-extension, -2.011);
+      if (overlaps(p, tray)) pushBox(p, tray);
+    }
+  }
   const center = 8.25 - 1.28 * ease(pose?.booth ?? 0);
   const shelf = BC(-5.32, -4.98, center - .59, center + .59);
   if (overlaps(p, shelf)) pushBox(p, shelf);
@@ -286,11 +310,11 @@ export function inAisle(player, pose) {
 
 // Research day: you've been at the café tables, and the copier just woke up.
 export const startPose = () => ({
-  x: 3.7,
-  z: 0.95,
+  x: 3.05,
+  z: 1.33,
   feet: 0,
   height: STAND,
-  yaw: -0.9,
-  pitch: -0.08,
+  yaw: -0.59,
+  pitch: -0.21,
   crouch: false,
 });

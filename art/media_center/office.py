@@ -15,6 +15,7 @@ from math import atan2, cos, pi, sin, tau
 
 from forms import loft, rrect
 from props.decor import light_switch, puffer_jacket
+from props import workspace, decor
 from props.electronics import desk_phone as phone, keyboard, laptop, mouse, slim_keyboard, slim_monitor
 from props.seating import task_chair
 from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, ring, tube
@@ -126,12 +127,20 @@ def drawer_things(k, h):
             box(0.1 + 0.01 * j, -0.07, 0.03, 0.008, 0.03, 0.003, silver, 0.001)
         box(0, 0.08, 0.04, 0.05, 0.16, 0.05, black_plastic, 0.01)  # stapler
         return
-    # Middle drawer: index cards, a box of staples, chargers and a mug.
-    box(-0.08, -0.13, 0.04, 0.13, 0.08, 0.05, paper, 0.002)
-    box(0.07, -0.17, 0.025, 0.08, 0.05, 0.02, material("Staples box", "c8402e", 0.5), 0.002)
-    for j in range(3):
-        tube([(0.02 + 0.03 * j, -0.08, 0.025), (0.1, -0.03 + 0.02 * j, 0.03), (0.0, 0.02, 0.025), (0.11, 0.07, 0.025)], 0.004, black_plastic, bezier=True)
-    cyl(0.08, -0.08, 0.05, 0.04, 0.08, material("Mug white", "f2f1ec", 0.25), rot=(0, 0, 0))
+    # The AV kit rests on ruled cards in the rear pedestal. These surfaces
+    # sit just above the drawer floor at local .004.
+    with group((-.08,-.13,.0002)):
+        workspace.index_cards()
+    with group((.07,-.17,.004)):
+        workspace.staples()
+    with group((-.018,.037,.004),rot=(0,0,.26)):
+        workspace.spliced_cord()
+    with group((.08,-.063,.004)):
+        cup(0,0,.039,.088,dad_white)
+        tube([(.034,0,.072),(.061,0,.076),(.062,0,.037),(.035,0,.027)],.004,dad_white,bezier=True)
+        ring(0,0,.087,.0375,.00185,dad_white)
+        ring(0,0,.019,.035,.003,maroon)
+        cyl(0,0,.012,.034,.002,maroon)
 
 
 def pedestal(x, y, rot, first):
@@ -321,8 +330,9 @@ def desk_things():
     with group((X1 - 0.5, 9.0, TOP), rot=(0, 0, 0.5)):
         loft([rrect(0.252, 0.182, 0.012, 3, 0.001), rrect(0.26, 0.19, 0.015, 3, 0.004), rrect(0.26, 0.19, 0.015, 3, 0.012)], black_plastic, name="Tablet case")
         box(0, 0, 0.0125, 0.22, 0.155, 0.001, screen_dark, 0)
-    # The corner: a maroon mug of pens, tumblers, the #1 DAD cup, frames.
-    cup(X1 - 0.12, 9.16, 0.042, 0.1, maroon)
+    # The corner: a maroon mug of pens, tumblers and framed student art.
+    with group((0, 0, TOP)):
+        cup(X1 - 0.12, 9.16, 0.042, 0.1, maroon)
     for k in range(6):
         tube([(X1 - 0.12, 9.16, TOP + 0.05), (X1 - 0.12 + 0.02 * cos(k), 9.16 + 0.02 * sin(k), TOP + 0.2)], 0.004, material(f"Pen {k}", ("1f3f8a", "c23b31", "111111", "f2e43a", "1f3f8a", "3a7a4a")[k], 0.4))
     with group((0, 0, TOP)):
@@ -348,12 +358,26 @@ def desk_things():
         slim_keyboard()
     for k in range(3):
         box(lx + 1.62, YB - 0.22, TOP + 0.002 + 0.002 * k, 0.24, 0.31, 0.002, (manila, material("Folder blue", "2d4f8f", 0.6), paper)[k], 0, rot=(0, 0, 0.1 * k - 0.1))
+    with group((lx+1.14,YB-.3,TOP+.016), rot=(0,0,.23)):
+        workspace.spliced_cord()
+    # The monitor and USB cords fall from the arm, then run to a grommet.
+    for k in range(4):
+        y = ARM_Y+.018*k
+        tube([(X1-.254,y+.13,.996),(X1-.12,y+.08,.857),(X1-.16,y-.03,TOP+.004+k*.003),
+              (X1-.32,y+.09,TOP+.01),(X1-.23,y+.15,TOP+.007),(X1-.12,8.32,TOP+.005)],
+             .003,rubber,bezier=True)
+    cyl(X1-.12,8.32,TOP+.002,.037,.005,black_plastic,n=32)
     # Papers, a legal pad with a highlighter and a pen on the peninsula.
     with item("office-papers"):
         px = PEN[0] + 0.45
         for x, y, r, m in ((px, 7.15, 0.1, legal), (px + 0.5, 7.2, 0.3, paper), (px + 0.35, 7.25, -0.1, paper)):
             with group((x, y, TOP + 0.002), rot=(0, 0, r)):
                 box(0, 0, 0.003, 0.22, 0.3, 0.006 if m is legal else 0.002, m, 0)
+        with group((px,7.15,TOP+.0082),rot=(0,0,.1)):
+            for j in range(19):
+                box(0,-.129+j*.014,.0002,.21,.0005,.0002,silver,0)
+            box(-.075,0,.0003,.0008,.289,.0002,cork,0)
+            cyl(0,.14,.004,.006,.217,legal,rot=(0,pi/2,0))
         cyl(px - 0.05, 7.07, TOP + 0.015, 0.008, 0.12, highlighter, rot=(pi / 2, 0, 0.4))
         cyl(px + 0.11, 7.27, TOP + 0.01, 0.005, 0.14, black_plastic, rot=(pi / 2, 0, -0.3))
         box(px + 0.18, 7.0, TOP + 0.008, 0.05, 0.02, 0.012, cork, 0.003)
@@ -395,6 +419,11 @@ def walls():
         cyl((a + b) / 2, YF + 0.05, OPEN_H - 0.05, 0.035, b - a, shade, rot=(0, pi / 2, 0))
         box((a + b) / 2, YF + 0.06, OPEN_H - 0.1, b - a - 0.02, 0.012, 0.02, silver, 0.004)
         box(a + 0.02, YF + 0.04, OPEN_H - 0.05, 0.01, 0.03, 0.08, alu, 0.002)
+    # Chain loops inside the roller, against the centre mullion.
+    for x in (mid-.042,mid+.042):
+        tube([(x-.012, YF+.093, 2.0),(x-.012, YF+.093, 1.02),
+              (x, YF+.093, .987),(x+.012, YF+.093, 1.02),(x+.012,YF+.093,2.)],.0023,chrome)
+        box(x,YF+.093,.992,.022,.012,.048,alu,.005)
     # The light switch, flush on the south wall where the open door
     # doesn't cover it. Clicking it turns the office light off and on.
     with item("office-switch"):
@@ -402,11 +431,10 @@ def walls():
     # Door stop on the floor by the south wall.
     cyl(X0 + 0.16, YF + 0.86, 0.02, 0.018, 0.04, chrome)
     # Outlets, their plates flat on the walls.
-    for x, y, rot in ((X0 + 0.003, 8.2, 0), (X1 - 0.003, 6.6, 0), (LEG[0] - 0.3, YB - 0.003, 1)):
-        if rot:
-            box(x, y, 0.4, 0.07, 0.006, 0.115, plate, 0.002)
-        else:
-            box(x, y, 0.4, 0.006, 0.07, 0.115, plate, 0.002)
+    for x,y,angle in ((X0+.002,8.2,pi/2),(X1-.002,6.6,-pi/2),(LEG[0]-.3,YB-.002,0),
+                      (6.35,YF+.002,pi)):
+        with group((x,y,.395),rot=(0,0,angle)):
+            workspace.outlet(black_plastic)
     # Ceiling vent: a square diffuser.
     from shared import HEIGHT
 
@@ -416,10 +444,7 @@ def walls():
         box(5.4, 8.5, HEIGHT - 0.03 - 0.008 * k, s, s, 0.012, laminate, 0.004)
     # The class banner on the back wall, held by four grommets.
     with item("office-banner"), group(((LEG[0] + LEG[1]) / 2, YB - 0.012, 1.75)):
-        plane((0, 0, 0), 1.42, 0.92, atlas, UV["banner"])
-        for sx in (-0.69, 0.69):
-            for sz in (-0.44, 0.44):
-                cyl(sx, -0.003, sz, 0.008, 0.004, chrome, rot=(pi / 2, 0, 0))
+        workspace.wall_banner(1.42,.92,atlas,UV["banner"])
     # The two painted canvases on the north wall, by the window corner.
     with item("office-quixote"):
         for key, z in (("quixote-blue", 1.74), ("quixote-cream", 1.13)):
@@ -436,8 +461,8 @@ def door_side():
         for x, z in ((0.5, 1.74), (0.7, 1.74)):
             box(x, 0.026, z, 0.03, 0.008, 0.06, chrome, 0.004)
             tube([(x, 0.03, z - 0.01), (x, 0.07, z), (x, 0.075, z + 0.03)], 0.005, chrome)
-        with group((0.5, 0.0245, 1.73), rot=(0, 0, pi)):
-            puffer_jacket()
+        with group((0.5, .03, 1.742), rot=(0, -.073, pi)):
+            puffer_jacket(hanging=True)
 
 
 def build():
@@ -453,7 +478,10 @@ def build():
         backpack("1d1d20")
     # The wastebasket by the peninsula, a clear liner over its rim.
     with item("office-bin"):
-        box(PEN[0] - 0.3, 7.3, 0.17, 0.26, 0.2, 0.34, black_plastic, 0.01)
-        box(PEN[0] - 0.3, 7.3, 0.33, 0.27, 0.21, 0.04, liner, 0.012)
+        with group((PEN[0]-.3,7.3,0)):
+            sections=[rrect(.223,.175,.018,4,.002), rrect(.252,.195,.022,4,.294), rrect(.26,.2,.023,4,.307)]
+            decor._hollow(sections,1.04,liner,"Lined wastebasket")
+            for j in range(3):
+                box(-.013+j*.018,.015*j,.092+j*.02,.121,.078,.014,paper,.003,rot=(.18,.27,.73*j))
     walls()
     door_side()
