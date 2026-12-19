@@ -95,6 +95,10 @@ class Media(Rules):
         return points
 
     def charted(self, name, mat):
+        # A static light chart under the steel lid bakes every page black.
+        # Use the open drawer's displaced vertex probes for its contents.
+        if name in FLAT_FILES:
+            return False
         # Books are small and many: vertex light only, like Night Shift's.
         return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky", "Jigsaw seam"))
 
@@ -137,6 +141,10 @@ LAYOUT = dict(
         ("office fronts", -4.7, 0.5),
         ("desk front", 0.6, 2.4),
         ("copier", 2.4, -0.6),
+        ("reading north", 2.45, -1.46),
+        ("reading west", .24, -3.48),
+        ("reading south", 3.45, -6.76),
+        ("reading east", 5.72, -4.45),
         ("booths", 6.7, -2.6),
         ("lounge", 10.2, -3.2),
         ("south rooms", 8.2, -9.6),

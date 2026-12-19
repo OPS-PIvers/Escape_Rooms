@@ -519,6 +519,27 @@
     "pitch": -0.12
    },
    {
+    "name": "central-reading",
+    "x": 6.32,
+    "z": 7.32,
+    "yaw": -0.762,
+    "pitch": -0.222
+   },
+   {
+    "name": "central-display",
+    "x": -0.43,
+    "z": 4.87,
+    "yaw": 1.136,
+    "pitch": -0.26
+   },
+   {
+    "name": "start",
+    "x": 3.05,
+    "z": 1.33,
+    "yaw": -0.59,
+    "pitch": -0.21
+   },
+   {
     "name": "lounge-aisle",
     "x": 3.34,
     "z": 9.32,

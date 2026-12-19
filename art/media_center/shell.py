@@ -13,6 +13,7 @@ from math import ceil, floor, pi
 from studio import box, cyl, group, item, light, mark, material, mesh, plane, text, tube
 
 from props.doors import frame, hang, pair
+from props.decor import square_diffuser
 from props import finishes as F
 
 fixture_white = F.ceiling_white
@@ -200,7 +201,8 @@ def ceilings():
                     continue
                 k = (a // 4) + 3 * (b // 4)
                 if k % 3 == 0:
-                    diffuser(x, y)
+                    with group((x,y,HEIGHT)):
+                        square_diffuser()
                 elif k % 3 == 1:
                     speaker(x, y)
                 else:
@@ -217,20 +219,6 @@ def ceilings():
     with item("office-light"):
         a, b = OFFICES[1]
         panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=40, lens=office_led)
-
-
-def diffuser(x, y):
-    """A 2x2 square-plaque supply diffuser: a flat face plate with three
-    stepped louvre rings and a dark throat between them."""
-    z = HEIGHT - 0.004
-    box(x, y, z + 0.02, 0.5, 0.5, 0.01, black_plastic, 0)
-    for k, (s_, drop) in enumerate(((0.595, 0.0), (0.46, 0.012), (0.33, 0.022), (0.2, 0.03))):
-        t = 0.045 if k < 3 else 0.2
-        for sx, sy, w, d in ((0, (s_ - t) / 2, s_, t), (0, -(s_ - t) / 2, s_, t), ((s_ - t) / 2, 0, t, s_ - 2 * t), (-(s_ - t) / 2, 0, t, s_ - 2 * t)):
-            if k == 3:
-                box(x, y, z - drop, s_, s_, 0.01, fixture_white, 0.002)
-                break
-            box(x + sx, y + sy, z - drop, w, d, 0.01, fixture_white, 0.002)
 
 
 def speaker(x, y):

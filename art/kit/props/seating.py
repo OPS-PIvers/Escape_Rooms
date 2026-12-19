@@ -341,22 +341,26 @@ def sectional(a=2.2, b=1.6):
     mark("seat", w=a, free=True)
     uv = art.get("fabric.lounge")
     d, seat, back = 0.78, 0.42, 0.78
-    # The long run.
-    _upholstered(0, 0, seat - 0.1, a, d, 0.2, F.sofa_blue, uv, ("front", "top"))
-    _upholstered(0, d / 2 - 0.1, (seat + back) / 2 + 0.03, a, 0.2, back - seat + 0.06, F.sofa_blue, uv, ("front",))
-    # The return, its seats facing +X.
-    rx = -a / 2 + d / 2
-    with group((rx, -d / 2 - (b - d) / 2, 0), rot=(0, 0, pi / 2)):
-        _upholstered(0, 0, seat - 0.1, b - d, d, 0.2, F.sofa_blue, uv, ("front", "top"))
-        _upholstered(0, d / 2 - 0.1, (seat + back) / 2 + 0.03, b - d, 0.2, back - seat + 0.06, F.sofa_blue, uv, ("front",))
-    # An arm at the open end of the run.
-    box(a / 2 - 0.08, 0, 0.5, 0.16, d, 0.26, F.sofa_blue, 0.04)
-    box(0, 0, 0.1, a, d, 0.12, F.black_plastic, 0.01)
-    with group((rx, -d / 2 - (b - d) / 2, 0), rot=(0, 0, -pi / 2)):
-        box(0, 0, 0.1, b - d, d, 0.12, F.black_plastic, 0.01)
-    for x, y in ((-a / 2 + 0.06, d / 2 - 0.06), (a / 2 - 0.06, d / 2 - 0.06), (a / 2 - 0.06, -d / 2 + 0.06),
-                 (-a / 2 + 0.06, -b + d / 2 + 0.06), (-a / 2 + d - 0.06, -b + d / 2 + 0.06)):
-        cyl(x, y, 0.02, 0.02, 0.04, F.black_plastic, n=10)
+    # Small shadow gaps and softly rolled seams between the cushions.
+    count = max(2, round(a/.73))
+    width = a/count
+    for i in range(count):
+        x = (i-(count-1)/2)*width
+        _upholstered(x,0,seat-.106,width-.004,d,.212,F.sofa_blue,uv,("front","top"),.026)
+        _upholstered(x,d/2-.1,(seat+back)/2+.033,width-.004,.2,back-seat+.06,
+                     F.sofa_blue,uv,("front",),.036)
+    rx = -a/2 + d/2
+    with group((rx,-d/2-(b-d)/2,0),rot=(0,0,pi/2)):
+        _upholstered(0,0,seat-.106,b-d-.004,d,.212,F.sofa_blue,uv,("front","top"),.027)
+        _upholstered(0,d/2-.1,(seat+back)/2+.033,b-d-.004,.2,back-seat+.06,
+                     F.sofa_blue,uv,("front",),.036)
+    # Brushed tapered feet and a thin recessed frame under the textile.
+    box(0,0,.188,a-.065,d-.065,.04,F.poly_navy,.008)
+    box(rx,-b/2,.188,d-.065,b-d-.065,.04,F.poly_navy,.008)
+    for x,y in ((-a/2+.077,d/2-.077),(a/2-.077,d/2-.077),(a/2-.077,-d/2+.077),
+                (-a/2+.077,-b+d/2+.077),(-a/2+d-.077,-b+d/2+.077),(rx+.3,-d/2+.077)):
+        cyl(x,y,.087,.021,.164,F.alu,n=12)
+        cyl(x,y,.006,.022,.012,F.black_plastic,n=12)
 
 
 def task_chair():

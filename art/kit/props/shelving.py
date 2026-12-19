@@ -121,25 +121,60 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
     rng = rng or Random(int(w * 100) + len(keys))
     m = _wood(wood)
     mark("furniture", w=w, d=d, h=h)
-    carcass(w, h, d, wood)
-    for z in (0.104, 0.42, 0.74):
-        # A shelf with a lip; books lean back on the sloped back.
-        box(0, 0.0, z, w - 0.04, d - 0.04, 0.018, m, 0.003)
-        box(0, -d / 2 + 0.02, z + 0.03, w - 0.04, 0.012, 0.045, m, 0.003)
-        n = max(2, int((w - 0.06) / 0.27))
-        for i in range(n):
-            x = -w / 2 + 0.03 + (i + 0.5) * (w - 0.06) / n
-            key = keys[rng.randrange(len(keys))]
-            bw, bh = 0.2, 0.27
-            with group((x, -d / 2 + 0.06, z + 0.01), rot=(-0.18, 0, rng.uniform(-0.04, 0.04))):
-                box(0, 0.012, bh / 2, bw, 0.024, bh, F.black_plastic, 0.002)
+    # Clear compartments for stacks, each with a single book pulled
+    # forward on a little angled cradle. Vary the featured titles.
+    base = carcass(w, h, d, wood)
+    middle = (base + h) / 2
+    shelf(w-.038, d-.016, middle, wood)
+    cols = max(2, round(w/.69))
+    pitch = (w-.038)/cols
+    for k in range(1,cols):
+        x = -(w-.038)/2 + k*pitch
+        for lo,hi in ((base,middle-.02), (middle,h-.025)):
+            box(x,0,(lo+hi)/2,.019,d-.024,hi-lo,m,.001)
+    start = rng.randrange(len(keys))
+
+    def display(x, y, z, key, size=1.0):
+        bw, bh = .204*size, .278*size
+        with group((x,y,z)):
+            # Folded display easel and the book, with separate boards,
+            # spine, inset page block and printed front.
+            box(0,.046,.002,bw*.74,.108,.004,F.grey_plastic,.001)
+            box(0,.062,.09,bw*.6,.006,.18,F.grey_plastic,.001,rot=(-.21,0,0))
+            box(0,-.009,.009,bw*.72,.005,.018,F.grey_plastic,.001)
+            with group((0,0,.005),rot=(-.21,0,0)):
+                box(0,.016,bh/2,bw-.008,.025,bh-.008,F.pages,.001)
+                for side in (.001, .03):
+                    box(0,side,bh/2,bw,.004,bh,F.poly_navy,.001)
+                box(-bw/2+.001,.016,bh/2,.004,.031,bh,F.poly_navy,.001)
                 pic = art.get("cover." + key)
                 if pic:
-                    plane((0, -0.0005, bh / 2), bw - 0.004, bh - 0.004, pic[0], pic[1])
-                box(0, 0.026, bh / 2 - 0.003, bw - 0.008, 0.004, bh - 0.008, F.pages, 0)
-        # Books spine-out behind the display ledge, seen over the top.
-    with group((0, d / 2 - 0.13, h)):
-        flat(-w / 2 + 0.2, 3, 0.22, rng)
+                    plane((0,-.0015,bh/2),bw-.003,bh-.004,pic[0],pic[1])
+
+    for k in range(cols):
+        x = (k-(cols-1)/2)*pitch
+        for row,z in enumerate((base,middle)):
+            direction = 1 if (k+row+start)%2 else -1
+            gap = .27 if k != 1 or row else .07
+            width = pitch-.045-gap
+            with group((x-direction*gap/2, -d/2+.048, z)):
+                books(width, rng.uniform(.238,.285), .208, rng, lean=False)
+            if gap>.1:
+                display(x+direction*(pitch/2-.156), -d/2+.034,z, keys[(start+k+row*2)%len(keys)], .87)
+    if w>1.45:
+        with group((0,-.106,h)):
+            flat(-w/2+.25, 3, .203, rng)
+        display(w/2-.26, -.046,h, keys[(start+2)%len(keys)],1.04)
+        # A stiff folded tent card above the book the staff picked.
+        with group((.10,-.025,h)):
+            with group(rot=(-.12,0,0)):
+                box(0,0,.082,.225,.002,.164,F.copy_paper,0)
+                box(0,-.0015,.143,.196,.0004,.018,F.flag_red,0)
+                for label,z,sz in (("JUDGE",.106,.037), ("THESE BY THEIR",.073,.018), ("COVERS",.037,.032)):
+                    text(label,0,-.0018,z,sz,F.poly_navy,"Sans-Bold")
+            box(0,.04,.082,.225,.002,.164,F.pages,0,rot=(.12,0,0))
+    else:
+        display(.18,-.05,h,keys[start])
 
 
 def game_shelf(w=1.0, d=0.36, h=0.92, wood="maple", rng=None):

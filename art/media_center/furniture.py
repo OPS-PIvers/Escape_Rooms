@@ -124,8 +124,10 @@ LOUNGE_XS = (11.33, 12.35, 13.37)  # the three chairs of each row
 LOUNGE_ROWS = ((-0.34, 0.0), (-2.6, pi), (-3.88, 0.0), (-5.73, pi))  # (y, facing)
 OVALS = (-1.47, -4.8)
 PRIVACY = ((13.8, -6.68), (13.8, -8.65))
-# Two L sectionals back to back with the face-out displays behind them.
-SECTIONALS = ((3.6, -4.9, 0.0), (4.6, -7.4, pi))
+# Centre the complete reading group between the high-tops and booths.
+# The two Ls face the same cube table. Keep every shelf attached to its L.
+READING = (3.0, -4.0)
+SECTIONALS = ((READING[0]-.5, READING[1]+1.25, 0.0), (READING[0]+.5, READING[1]-1.25, pi))
 # Copy paper on a shelf hard against the pillar's south face, facing east
 # like the copier; the bins stand behind it, west.
 REAMS = (1.08, 0.095)
@@ -190,11 +192,11 @@ def lounge(c):
             sectional()
         # Face-out displays behind the long run and along the return.
         with item("shelf-3"), group((sx, sy + (0.58 if n == 0 else -0.58), 0), rot=(0, 0, pi + r)):
-            face_out_shelf(2.2, 1.0)
+            face_out_shelf(2.2, 1.0, rng=Random(104+n))
         side = -1 if n == 0 else 1
         with item("shelf-3"), group((sx + side * 1.29, sy + (-0.6 if n == 0 else 0.6), 0), rot=(0, 0, -side * pi / 2)):
-            face_out_shelf(1.2, 1.0, keys=("moons", "winter", "lighthouse"))
-    with item("sofa"), group((4.1, -6.15, 0)):
+            face_out_shelf(1.2, 1.0, keys=("moons", "winter", "lighthouse"), rng=Random(205+n))
+    with item("sofa"), group((*READING, 0)):
         cube_table()
     # Copy paper on a low shelf beside the copier.
     with item("reams"), group((REAMS[0], REAMS[1], 0), rot=(0, 0, pi / 2)):

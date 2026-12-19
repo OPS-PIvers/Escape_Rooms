@@ -75,17 +75,17 @@ def posy():
     lathe(0, 0, 0, [(0, 0), (.05, 0), (.056, .005), (.061, .077), (.03, .14),
                     (.026, .166), (.031, .173), (.027, .176), (.022, .17), (.021, .137)], glaze, 16)
     cyl(0, 0, .145, .023, .005, stem)
-    for i in range(7):
+    for i in range(11):
         a = i * 2.4
-        x, y = .069*cos(a), .069*sin(a)
-        h = .218 + ((i * 71) % 100)*.0008
+        x, y = .089*cos(a), .089*sin(a)
+        h = .238 + ((i * 71) % 100)*.001
         tube([(0, 0, .14), (.22*x, .22*y, .18), (x, y, h)], .0022, stem, bezier=True)
         with group((x, y, h), rot=(.72, -.23, a)):
             cyl(0, 0, 0, .012, .018, gold, n=10)
             for j in range(6):
                 with group(rot=(0, 0, tau*j/6)):
                     # Folded tissue petals. The cup faces partly upwards.
-                    box(0, .015, .009, .017, .02, .002, [pink, F.copy_paper, blue, gold][i%4], .0008,
+                    box(0, .022, .015, .024, .032, .003, [pink, F.copy_paper, blue, gold][i%4], .0008,
                         rot=(.63, .12, .03))
 
 

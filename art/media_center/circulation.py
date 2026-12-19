@@ -8,7 +8,7 @@ from random import Random
 
 from studio import box, cyl, group, item, mark, plane, text, tube
 
-from layout import print_uv, range_uv, sign_uv
+from layout import POSTERS, cover_uv, print_uv, range_uv, sign_uv
 from shared import (
     BOOK_BIN,
     RETURNS,
@@ -96,18 +96,21 @@ def desk():
     # The counter doubles as a gallery. Use the room's original, anonymous
     # art with a sliver of white mount, a few crooked prints and taped corners.
     prints = Random(385)
-    for end, cols in [(-2.555, 9), (1.02, 8)]:
+    # Anonymous still life, colour studies and illustrations from the book
+    # posters. Stagger portrait and landscape mats instead of tiling a strip.
+    gallery = [print_uv(i) for i in range(6)] + [cover_uv(key) for key in POSTERS]
+    for end, cols in [(-2.54, 8), (1.035, 7)]:
         for i in range(cols):
-            for row in range(2 if i % 5 != 2 else 1):
-                y = end + i*.242 + prints.uniform(-.005,.005)
-                h = prints.choice([.223,.235,.249])
-                w = prints.choice([.198,.207,.218])
-                z = 1.045 - h/2 - .263*row - prints.uniform(0,.012)
-                j = (3*i + i//2 + 2*row + cols) % 6
+            for row in range(2 if (i+cols) % 4 else 1):
+                y = end + i*.272 + prints.uniform(-.012,.012)
+                h = prints.choice([.19,.227,.243,.259])
+                w = prints.choice([.195,.226,.242])
+                z = 1.045 - h/2 - .27*row - prints.uniform(0,.01)
+                j = (5*i + 3*row + cols) % len(gallery)
                 with group((DESK_X-.026, y, z), rot=(0,0,-pi/2)):
                     with group(rot=(0,prints.uniform(-.035,.035),0)):
                         box(0,0,0,w,.001,h,paper_white,0)
-                        plane((0,-.0009,.004),w-.014,h-.024,atlas,print_uv(j))
+                        plane((0,-.0009,.004),w-.014,h-.024,atlas,gallery[j])
                         for side in (-1,1):
                             box(side*(w/2-.011),-.0016,h/2-.006,.036,.0006,.012,tape,0,
                                 rot=(0,side*.62,0))

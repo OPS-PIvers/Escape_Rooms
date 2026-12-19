@@ -160,7 +160,13 @@ def oval_table(w=1.3, d=0.6, h=0.42):
 def cube_table(s=0.62):
     """An oak cube coffee table."""
     mark("table", w=s, d=s, h=s * 0.7)
-    box(0, 0, s * 0.35, s, s, s * 0.7, F.honey, 0.008)
+    h = s * .7
+    for i in (-1,1):
+        for j in (-1,1):
+            box(i*(s/2-.072),j*(s/2-.072),.036,.068,.068,.072,F.black_plastic,.004)
+    box(0,0,(h+.072-.024)/2,s-.006,s-.006,h-.024-.072,F.maple,.003)
+    box(0,0,h-.021,s-.009,s-.009,.006,F.edge_band,.001)
+    box(0,0,h-.009,s,s,.018,F.maple,.004)
 
 
 def base_cabinets(w, d=0.6, h=0.9, top=None):

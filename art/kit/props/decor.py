@@ -79,6 +79,25 @@ def trash_can(r=0.2, h=0.62):
     lathe(0, 0, h - 0.03, [(r * 1.0, 0), (r * 1.075, 0.02), (r * 1.08, 0.055), (r * 0.98, 0.06)], F.bin_liner, 40)
 
 
+def square_diffuser():
+    """A pressed steel four-way diffuser, local z=0 at the T-bar."""
+    box(0,0,-.004,.566,.566,.005,F.grey_plastic,0)
+    rim = material("Pearl enamel louvres","b6b5ae",.45,metal=.22)
+    # Folded annular sections with a return lip catch the strip lights on
+    # their inner slopes. Leave a shadow gap to the next smaller section.
+    for k in range(3):
+        outer, z = .297-.063*k, -.016-.013*k
+        verts, faces = [], []
+        for delta,dz in ((0,0),(.006,-.003),(.034,-.003),(.049,.012),(.049,.015)):
+            r = outer-delta
+            n = len(verts)
+            verts.extend((x*r,y*r,z+dz) for x,y in ((-1,-1),(1,-1),(1,1),(-1,1)))
+            if n:
+                faces.extend((n-4+i,n+i,n+(i+1)%4,n-4+(i+1)%4) for i in range(4))
+        mesh("Rolled air deflector",verts,faces,rim)
+    box(0,0,-.049,.218,.218,.012,rim,.005)
+
+
 def wall_clock(hour=11, minute=2, second=40):
     """School wall clock, face to -Y, its back on the wall at y = 0: a
     rounded black case, a white dial with minute ticks, numerals, tapered
