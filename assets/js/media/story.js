@@ -3,6 +3,7 @@
 // Each document is [title, html, style, eyebrow]. They take the seeded case
 // so the Chromebooks, the poem, the book and the password change from game
 // to game.
+import { dispositionEnding } from "./proof.js";
 import { THEO, poems, locals, beads, riddles } from "./case.js";
 import { pieceFront, pieceBack, stripBack } from "./jigsaw.js";
 
@@ -225,7 +226,7 @@ export function documents(c, s) {
         '<div class="notepad"><p class="screen-head">for_K.txt - Notepad</p><p>last piece, in case i forget:</p><p>' +
         esc(riddles[c.spots[2]]) +
         "</p></div></div>" +
-        "<p>Twenty years. The job never finished: the old library printer jammed after two pages, then the server was left forgotten behind the shelving. When the switch rebooted this morning, it found a printer at its old address, the new copier, and carried on where it stopped.</p>",
+        "<p>Twenty years. The job never finished: the old library printer jammed after two pages, then the server was left forgotten behind the shelving. When the switch rebooted this morning, it found a printer at its old address, the new copier, and carried on where it stopped.</p><div class='index-card'><b>REUNION REQUEST · SIDE B</b><p>The radio club wants a 2006 master. Try the PRINT LAB between Study A and Study B. The reader is awake. Use the submitted time above in 24-hour format. Please mark what can be shared. — KV</p></div>",
       "paper wide",
       "On the server’s little monitor",
     ],
@@ -397,9 +398,9 @@ export function looks(c, s) {
       "<p>The door stands open. A cork board on the back wall is covered in flyers: the book club, open mic night, and a bright yellow one:</p><div class=\"index-card\"><p class=\"card-head\">SENIOR SCAVENGER HUNT</p><p>Friday! Clues hidden all over school. First team to the finish gets front-row seats at graduation. — Student Council</p></div>",
     ],
     "office-desk": ["The office desk", "<p>A white U-shaped desk under a grey hutch, the kind you could lose a stapler in for a semester. Nobody is here. The chair is still turning a little.</p>"],
-    "office-monitors": ["Two monitors", "<p>On the left, the Claude app, in the middle of a conversation called <i>Media center office</i>. Somebody asked it to make the drawers in this office slide out, the cabinets above the desk lift open and the computer wake up when it’s clicked. Claude has ticked off the drawers and is busy on the screens. <i>Thinking…</i></p><p>On the right, a code editor is open to <code>office.py</code>, the file that builds this desk. Somebody has been building this room for a while.</p>"],
-    "office-phone": ["The office phone", "<p>A desk phone with a red light blinking: one new voicemail. You leave it alone.</p>"],
-    "office-papers": ["Papers", "<p>A legal pad of notes in fast handwriting: <i>loading bar</i>, <i>sharper</i>, <i>half wall??</i>, <i>fix the layout</i>, <i>drawers that open!</i>. Next to it, a highlighter with the cap off.</p>"],
+    "office-monitors": ["The transfer desk", "<p>The left screen shows a reunion request for <i>Side B</i>. The right one shows two tracks of audio. A red line marks where the broadcast ends. A note in the margin reads <i>The leader is a boundary. Their conversation stays theirs.</i></p><p>AV crank on loan to the library. Check the middle drawer of the back counter.</p>"],
+    "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “Kay, it’s Dale. That old machine by the 900s came up when I reset the switch. Were you expecting it to do anything?”</p>"],
+    "office-papers": ["Equipment loans", "<p>AV crank • print lab • square drive. Someone crossed out <i>lost</i> and pencilled in <i>with the chargers in the middle drawer, under the back counter</i>.</p>"],
     "office-chair": ["The desk chair", "<p>A mesh task chair, set to exactly the height of one particular person.</p>"],
     "office-guest-chair": ["The guest chair", "<p>For students who drop in with a question. Or a Chromebook that won’t turn on.</p>"],
     "office-banner": ["A signed banner", "<p>A fabric banner from a class: THANK YOU! in big blue letters, paper flags across the top and two dozen signatures in every colour of marker. Someone wrote <i>Best. Class. Ever.</i> and underlined it twice.</p>"],
@@ -433,13 +434,13 @@ export function trail(c, s) {
     ["varga", seen("varga"), "Ms. Varga left you a note before she ran out.", "Look on the circulation desk counter.", "Examine the yellow sticky note on the circulation desk."],
     ["page1", has("page1"), "Start where the pages came out.", "The copier stands against the pillar just south of the circulation desk.", "Examine the copier’s output tray and take the page."],
     ["slip", seen("slip"), "Theo is gone and his study room is locked. Something is taped to its door.", "Study Room A is the last room along the west wall, at the south end by the Half Caf.", "Examine the door of Study Room A to read the slip."],
-    ["sheet", seen("sheet"), "The door code depends on the Chromebook Theo signed out.", "Chromebooks are signed out on a clipboard on their cart, by the east wall.", "Examine the clipboard on the Chromebook cart."],
+    ["sheet", seen("sheet"), "The door code depends on the Chromebook Theo signed out.", "Chromebooks are signed out on a clipboard on their cart, by the half wall beside the classroom.", "Examine the clipboard on the Chromebook cart."],
     ["study", s.studyOpen, "Use the sign-out sheet to work out Theo’s door code.", "Find Theo Bergstrom (not Teo Marsh) in 4th period. The code is the last four digits of his asset tag.", "Theo’s tag is " + theo.tag + ". Enter " + c.doorCode + " on Study Room A’s keypad."],
     ["page2", has("page2"), "Theo’s things are on the table in Study Room A.", "Look at the papers by his Chromebook.", "Examine the papers on the table in Study Room A."],
     ["cart", s.cartOpen, "The Chromebook cart’s lock has a tag on it.", "The tag says to use the slots still signed out this period, smallest first. Check the sheet.", "The 4th period slots without a tick are " + c.out.map((n) => String(n).padStart(2, "0")).join(" and ") + ". Set the cart’s lock to " + c.cartCode + "."],
     ["workorder", seen("workorder"), "Something was left inside the Chromebook cart.", "Mr. Dale from IT worked on the cart this morning.", "Open the cart and read the work order on top."],
     ["catalog", s.found, "Page 2 hides a word to look up.", "Read the first letter of each line of the poem. Search the catalog on the circulation computer for it.", "Search the catalog for " + c.word + ". The book is " + call + "."],
-    ["aisle", s.aisle === 5, "The book is in the 900s, on the rolling shelving by the east wall.", "Turn the wheel on a range to open the aisle just north of it. The 900s are on the range that doesn’t move.", "Turn the wheel on the range labelled 800 – 899 to open the aisle in front of the 900s."],
+    ["aisle", s.aisle === 5, "The book is in the 900s, on the rolling shelving along the north wall.", "Turn the wheel on a range to open the aisle on its west side. The 900s are on the range that doesn’t move.", "Turn the wheel on the range labelled 800 – 899 to open the aisle in front of the 900s."],
     ["book", has("envelope"), "Find the book from the catalog on the shelf that never moves.", "Walk into the open aisle and examine the 900s, on the range at the back.", "Take out " + call + " from the 900s."],
     ["server", s.serverIn, "Jess’s note says to log in to the library server as her.", "The server is the beige box low down on the 900s shelf, at the far end of the aisle. Read the bracelet from the bead after the heart, anticlockwise.", "Log in as jmoreno with the password " + c.nickname + "."],
     ["pieces", missing.length === 0, "Jess hid the jigsaw’s missing pieces. Her envelope and the server say where.", "Still missing: " + missing.length + ". Reread Jess’s envelope" + (s.serverIn ? " and the note on the server." : ", then read the note on the server."), "Look " + missing.map((k) => spotPlaces[c.pieces[k].where]).join("; and ") + "."],
@@ -450,6 +451,7 @@ export function trail(c, s) {
 }
 
 export const secretsList = [
+  ["studio", "The sound booth behind the books"],
   ["yearbook", "The 2006 yearbook"],
   ["flyer", "The flyer under the flyers"],
   ["initials", "Initials under the counter"],
@@ -462,6 +464,12 @@ export const endings = [
   ["closed", "Case Closed"],
   ["wrong", "Wrong Number"],
   ["bell", "The Bell"],
+  ["sealed", "For Kay Only"],
+  ["both", "Both Sides Now"],
+  ["air", "Dead Air"],
+  ["overrun", "The Weather Instead"],
+  ["edit", "Two Signatures"],
+  ["credits", "Roll Credits"],
 ];
 export const suspects = [
   ["theo", "Theo Bergstrom"],
@@ -471,5 +479,5 @@ export const suspects = [
 ];
 export function endingOf(s) {
   if (s.blamed !== "2006") return "wrong";
-  return s.gave ? "twenty" : "closed";
+  return dispositionEnding(s) || (s.gave ? "twenty" : "closed");
 }
