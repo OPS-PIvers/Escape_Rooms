@@ -145,7 +145,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Open account book: leather boards, wedge page blocks, ruled pages | `museum.py::open_ledger` | 0.64 × 0.44 × 0.05 | origin | — | `left`, `right` lines; `hand` takes a font file path |
 | Chalked price board in a plank frame, chalk ledge | `museum.py::chalk_board` | (w+0.1) × 0.07 × (h+0.16) | wall, centre `z` | — | `title`, `rows` of (item, price), `ghosts` (half-erased lines), `hand` font file |
 | Canoe trestle with blanket pad; corded canvas fur bale with stencilled mark; canoe paddle | `museum.py::trestle`, `fur_bale`, `paddle` | 0.12 × 0.90 × 0.64 (trestle) | origin | — | `mark_text` |
-| Pressed pack of beaver pelts tied with rawhide; soft bulging block for bales and bundles (`pillow`, vertices all over for per-vertex light) | `museum.py::pelt_pack`, `pillow` | 0.46 × 0.34 × 0.11 (pack) | origin | — | — |
+| Pressed pack of beaver pelts tied with rawhide; soft bulging block for bales and bundles (`pillow`, vertices all over for per-vertex light; `fur=True` gives it `fur_uv` UVs for a tiling fur picture) | `museum.py::pelt_pack`, `pillow` | 0.46 × 0.34 × 0.11 (pack) | origin | — | — |
 | Bear-paw snowshoe, ash frame and rawhide web | `museum.py::snowshoe` | 0.30 × 0.03 × 1.05 | wall (centre) | — | — |
 
 ## Materials (`art/kit/studio.py`)

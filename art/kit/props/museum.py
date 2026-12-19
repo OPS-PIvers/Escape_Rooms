@@ -12,7 +12,7 @@ itself is modelled in the "Glazing" material, which the exporter skips
 First used by The Second Copy (art/second_copy/).
 """
 
-from math import cos, pi, sin, tau
+from math import atan2, cos, pi, sin, tau
 
 import studio
 from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, material, oak, ring, text, tube, wood
@@ -1679,6 +1679,31 @@ def trade_silver(w=0.42, d=0.28, seed=5):
         lathe(x, -d / 2 + 0.04, z, [(0.0, 0.0), (0.006, 0.0), (0.002, 0.022), (0.0, 0.022)], ag, n=12)
 
 
+# Fur pictures tile every FUR_TILE metres. UVs are stored 0..1 (export
+# clips them), so a pelt's fur side is mapped flat across FUR_SPAN metres
+# and the room's shader repeats the picture FUR_SPAN / FUR_TILE times.
+FUR_TILE = 0.3
+FUR_SPAN = 2.4
+
+
+def fur_uv(verts, seed=0, tile=FUR_TILE, axes=(0, 1), spine=None, mirror=False):
+    """UVs for a fur side, projected along the third axis onto `axes`
+    (XY by default), one picture repeat every `tile` metres (FUR_TILE or
+    more) with the hair running down the second axis. A seed shifts the
+    picture so neighbouring pelts don't match; `spine` (a fraction across
+    the picture) puts that column of it at the pelt's middle instead, for
+    a picture with a darker band down it."""
+    from random import Random
+
+    rnd = Random(seed)
+    unit = FUR_TILE / FUR_SPAN / tile
+    du = rnd.uniform(0, FUR_TILE / FUR_SPAN) if spine is None else spine * FUR_TILE / FUR_SPAN
+    dv = rnd.uniform(0, FUR_TILE / FUR_SPAN)
+    a, b = axes
+    su = -unit if mirror else unit
+    return [(0.5 + du + p[a] * su, 0.5 + dv + p[b] * unit) for p in verts]
+
+
 def beaver_pelt(rx=0.3, ry=0.34, hoop=True, fur_up=True, seed=1):
     """A beaver pelt stretched oval on a willow hoop, laced to it all the
     way round, lying in the XY plane at z = 0 with the fur up (or the
@@ -1712,14 +1737,13 @@ def beaver_pelt(rx=0.3, ry=0.34, hoop=True, fur_up=True, seed=1):
 
     up, down = (F.beaver, F.beaver_skin) if fur_up else (F.beaver_skin, F.beaver)
     v, f = surface(1)
-    studio.mesh("Pelt", v, f, up, True)
+    # One repeat of the fur across the pelt, its darker band down the
+    # middle like the back of the animal (prompt 14's picture has one at
+    # its middle column), so no stripes repeat across it.
+    fur = dict(tile=max(FUR_TILE, 2.2 * rx), spine=0.5, mirror=seed % 2 == 1)
+    studio.mesh("Pelt", v, f, up, True, uv=fur_uv(v, seed, **fur) if fur_up else None)
     v, f = surface(-1)
-    studio.mesh("Pelt", v, f, down, True)
-    if fur_up and hoop:
-        # Darker guard hair down the back, from the head end.
-        for k in range(9):
-            t = k / 8
-            ball(0, ry * (0.55 - 1.0 * t), 0.024 - 0.008 * abs(t - 0.4), rx * (0.32 - 0.12 * abs(t - 0.4)), ry * 0.16, 0.006, F.beaver_guard, n=16)
+    studio.mesh("Pelt", v, f, down, True, uv=None if fur_up else fur_uv(v, seed, **fur))
     if hoop:
         gap = 0.05
         pts = []
@@ -1862,11 +1886,13 @@ def _pillow_point(xn, yn, zn, p):
     return xn / r, yn / r, zn / r
 
 
-def pillow(w, d, h, m, p=5.0, n=8, wrinkle=0.0, seed=1, flat=True):
+def pillow(w, d, h, m, p=5.0, n=8, wrinkle=0.0, seed=1, flat=True, fur=False, ragged=0.0):
     """A soft, bulging block w x d x h standing on z = 0: a rounded box
     with vertices all over it (the set is lit per vertex), its faces
-    gently wrinkled. For bales, bundles and packs."""
-    verts, faces = [], []
+    gently wrinkled. For bales, bundles and packs. fur=True gives it fur
+    UVs (fur_uv), each face projected straight on so the sides don't
+    smear; ragged pushes its outline in and out, like a dried hide."""
+    verts, faces, uvs = [], [], []
     for a in range(3):
         b, c = (a + 1) % 3, (a + 2) % 3
         for sgn in (-1, 1):
@@ -1884,13 +1910,23 @@ def pillow(w, d, h, m, p=5.0, n=8, wrinkle=0.0, seed=1, flat=True):
                     zz = z * h / 2 * k + h / 2
                     if flat:
                         zz = max(0.0, zz)
-                    verts.append((x * w / 2 * k, y * d / 2 * k, zz))
+                    r = k
+                    if ragged:
+                        t = atan2(y, x)
+                        r *= 1 + ragged * (0.6 * sin(3 * t + seed) + 0.4 * sin(5 * t + 2.3 * seed) + 0.25 * sin(11 * t + seed * 0.7))
+                    verts.append((x * w / 2 * r, y * d / 2 * r, zz))
+            if fur:
+                # Project each face along its own axis: the top and bottom
+                # onto XY, the sides onto their upright plane with the hair
+                # running along the edge, as a packed pelt's edge hair lies.
+                axes = (0, 1) if a == 2 else ((2, 1) if a == 0 else (2, 0))
+                uvs += fur_uv(verts[base:], seed + a, axes=axes)
             for j in range(n):
                 for i in range(n):
                     v = base + j * (n + 1) + i
                     quad = (v, v + 1, v + n + 2, v + n + 1)
                     faces.append(quad if sgn > 0 else quad[::-1])
-    studio.mesh("Pillow", verts, faces, m, True)
+    studio.mesh("Pillow", verts, faces, m, True, uv=uvs if fur else None)
 
 
 def _cord_loop(w, d, h, p, axis, at, r, m, lift=0.004):
@@ -1937,18 +1973,18 @@ def pelt_pack(w=0.5, d=0.36, layers=7, seed=3):
     rnd = Random(seed)
     th = 0.016
     for i in range(layers):
-        m = F.beaver if i % 2 == 0 else F.beaver_skin
-        with group((rnd.uniform(-0.012, 0.012), rnd.uniform(-0.012, 0.012), i * th), rot=(0, 0, rnd.uniform(-0.05, 0.05))):
-            pillow(w + rnd.uniform(-0.02, 0.02), d + rnd.uniform(-0.02, 0.02), th * 1.12, m, p=5.0, n=6, wrinkle=0.04, seed=seed + i)
+        # Fur layers, and between them the skin sides, drawn in a little,
+        # so the pack's edges show mostly fur. Each a ragged dried hide.
+        fur = i % 2 == 0
+        m = F.beaver if fur else F.beaver_skin
+        inset = 0.0 if fur else 0.03
+        with group((rnd.uniform(-0.015, 0.015), rnd.uniform(-0.015, 0.015), i * th), rot=(0, 0, rnd.uniform(-0.08, 0.08))):
+            pillow(w - inset + rnd.uniform(-0.02, 0.02), d - inset + rnd.uniform(-0.02, 0.02), th * 1.12, m, p=3.2, n=10, wrinkle=0.04, seed=seed + i, fur=fur, ragged=0.05)
     h = layers * th
     p = 4.0
     for x in (-w * 0.22, w * 0.22):
-        _cord_loop(w + 0.01, d + 0.01, h, p, 0, x, 0.0045, F.rawhide, lift=0.002)
-    _cord_loop(w + 0.01, d + 0.01, h, p, 1, 0.0, 0.0045, F.rawhide, lift=0.002)
-    # The guard hair of the top pelt, darker down its middle.
-    for k in range(7):
-        t = k / 6
-        ball(0.0, d * (0.32 - 0.64 * t), h + 0.0015, w * (0.28 - 0.08 * abs(t - 0.5)), d * 0.1, 0.004, F.beaver_guard, n=12)
+        _cord_loop(w + 0.03, d + 0.03, h, p, 0, x, 0.0045, F.rawhide, lift=0.002)
+    _cord_loop(w + 0.03, d + 0.03, h, p, 1, 0.0, 0.0045, F.rawhide, lift=0.002)
 
 
 def snowshoe(length=1.05, width=0.3):

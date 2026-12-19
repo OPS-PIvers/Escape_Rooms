@@ -62,6 +62,9 @@ SHEET2 = {
 
 # The canoe's bark picture, its own sheet (not in the atlas).
 BARK = "canoe_bark.jpg"
+# The beaver pelts' fur, a tiling picture on its own sheet too
+# (museum.fur_uv, shader kind 6.45 in view.js).
+FUR = "beaver_fur.jpg"
 
 # Pixels kept clear inside each slot's edge in the UVs, against bleeding.
 INSET = 3
@@ -127,11 +130,27 @@ def main():
     # module so the game needs no extra request.
     import numpy as np
 
-    lin = (np.asarray(bark, np.float64) / 255) ** 2.2
-    mean = [round(float(v), 5) for v in lin.reshape(-1, 3).mean(axis=0)]
+    def mean_of(picture):
+        lin = (np.asarray(picture, np.float64) / 255) ** 2.2
+        return [round(float(v), 5) for v in lin.reshape(-1, 3).mean(axis=0)]
+
+    mean = mean_of(bark)
+    # The fur, 1024 x 1024, tiling both ways (prompt 14); flat grey until
+    # it arrives, which changes nothing, as for the bark.
+    src = HERE / "pictures" / FUR
+    fur = Image.open(src).convert("RGB").resize((1024, 1024), Image.LANCZOS) if src.exists() else Image.new("RGB", (8, 8), (128, 128, 128))
+    out = ROOT / "assets/second_copy/fur.webp"
+    fur.save(out, quality=90)
+    print("wrote", out, "(placeholder)" if not src.exists() else "")
+    fur_mean = mean_of(fur)
     js = ROOT / "assets/js/second_copy/bark.js"
-    js.write_text("// Written by art/second_copy/atlas.py: the bark picture's average linear\n// colour, which view.js divides the picture by.\nexport const BARK_MEAN = [" + ", ".join(map(str, mean)) + "];\n")
-    print("wrote", js, mean)
+    js.write_text(
+        "// Written by art/second_copy/atlas.py: the bark and fur pictures' average\n"
+        "// linear colours, which view.js divides each picture by.\n"
+        "export const BARK_MEAN = [" + ", ".join(map(str, mean)) + "];\n"
+        "export const FUR_MEAN = [" + ", ".join(map(str, fur_mean)) + "];\n"
+    )
+    print("wrote", js, mean, fur_mean)
 
 
 if __name__ == "__main__":

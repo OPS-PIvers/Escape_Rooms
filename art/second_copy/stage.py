@@ -68,8 +68,9 @@ class SecondCopy(Rules):
     emissive = {"Exit green": 4, "Phone screen": 4, "Status red": 4}
     # Kind 6: the canoe hulls' bark, which view.js shades with the bark
     # picture (assets/second_copy/bark.webp, written by atlas.py); 6.3: the
-    # pictures on the second sheet (pictures2.webp).
-    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Art second sheet": 6.3}
+    # pictures on the second sheet (pictures2.webp); 6.45: beaver fur, shaded
+    # with the tiling fur picture (fur.webp) along museum.fur_uv's UVs.
+    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Art second sheet": 6.3, "Beaver pelt velvet": 6.45}
     zoned = {"building", "floor", "lights", "furniture", "dome", "dome-ribs"}
     # Glass the game draws live, and the walls' masonry cores (shell.py).
     skipped = {"Glazing", "Masonry core"}

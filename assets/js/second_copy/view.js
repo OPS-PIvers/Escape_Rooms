@@ -10,7 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
 import { props } from "./props.js";
-import { BARK_MEAN } from "./bark.js";
+import { BARK_MEAN, FUR_MEAN } from "./bark.js";
 
 const { clamp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
@@ -21,6 +21,7 @@ const advance = (value, goal, step) => value + clamp((Number(goal) || 0) - value
 // Reflections for a stone hall lit from above: the room's own probe, a
 // glint from the oculus in the dome and from the hall's clerestory windows.
 const lighting = `
+uniform sampler2D fur;
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #ifdef LOW_POWER
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
@@ -130,6 +131,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const low = software;
   const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   setAnisotropy(software ? 1 : anisotropy);
+  // The beaver pelts' fur (kind 6.45), a picture that tiles both ways.
+  const fur = new T.TextureLoader().load("assets/second_copy/fur.webp", (t) => {
+    t.needsUpdate = true;
+  });
+  fur.colorSpace = T.SRGBColorSpace;
+  fur.wrapS = fur.wrapT = T.RepeatWrapping;
+  fur.anisotropy = software ? 1 : anisotropy;
   const [model] = await Promise.all([
     loadSet(scene, software, anisotropy, {
       set: "assets/second_copy/room.bin",
@@ -145,11 +153,17 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       // the picture's own average, so each sewn sheet keeps its tone and
       // gains the bark's streaks and mottling.
       // Kind 6.3 is a picture on the second sheet.
+      // Kind 6.45 is beaver fur: the fur picture as a ratio to its average,
+      // repeated every 0.3 m (museum.FUR_SPAN / FUR_TILE = 8 repeats).
+      // Kinds over 6.5 are Night Shift's ribbed glass, so stay under.
       surface: `if(kind>5.5&&kind<6.15){
         c*=texture2D(harbour,coords.xy).rgb/vec3(${BARK_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
-      }else if(kind>6.15&&kind<6.5){
+      }else if(kind>6.15&&kind<6.4){
         c*=texture2D(dawn,coords.xy).rgb;
+      }else if(kind>6.4&&kind<6.5){
+        c*=texture2D(fur,coords.xy*8.).rgb/vec3(${FUR_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
       }`,
+      uniforms: { fur: { value: fur } },
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.
       outside: false,
       onProgress: progress,

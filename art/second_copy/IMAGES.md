@@ -39,18 +39,13 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Gallery II, east wall (frame 0.88 × 0.85 m) | `g2_fort.jpg` | *Fort Snelling--at the Junctions of the Mississippi and Minnesota, Minnesota*, Whitney & Zimmerman, stereograph, between 1865 and 1875. Library of Congress, https://www.loc.gov/item/2024722742/ (LC-DIG-stereo-1s53917). Rights: "No known restrictions on publication." The left frame only. On the second picture sheet. |
 | Gallery II, west wall, captioned GRAND PORTAGE (frame 1.5 × 1.0 m) | `g2_portage.jpg` | From prompt 12, 1248 × 832, supplied by Paul. On the second picture sheet. |
 | Gallery II, south wall, over the north canoe (frame 2.0 × 1.0 m) | `g2_voyageurs.jpg` | From prompt 13, 1408 × 704, supplied by Paul. On the second picture sheet. |
+| Gallery II, beaver pelts (the two hooped pelts and the counter's pack) | `beaver_fur.jpg` | From prompt 14, 1024 × 1024, tiling, supplied by Paul. Its own sheet like the bark: `atlas.py` writes `assets/second_copy/fur.webp` and its average colour to `assets/js/second_copy/bark.js`; the fur sides take UVs from `museum.fur_uv` and repeat it every 0.3 m (shader kind 6.45 in `view.js`). |
 
 ## Still waiting (vertical slice)
 
 | Where | Size in the room | Status | File |
 |---|---|---|---|
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 to 6, as far as the two leaves hold) written in a copperplate script font (Pinyon Script, SIL Open Font License, `assets/second_copy/fonts/`), word by word with the ink of a dipped pen on the blank period paper from prompts 5 and 6. | `constitution_blue.jpg`, `constitution_white.jpg` |
-
-## Still waiting (Gallery II)
-
-| Where | Size in the room | Prompt | File |
-|---|---|---|---|
-| Gallery II, beaver pelts (wall hoops and the counter's pack), optional | tiles on the pelts | 14 | `beaver_fur.jpg` (needs a sheet slot or a shader kind like the canoe bark before it shows) |
 
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
