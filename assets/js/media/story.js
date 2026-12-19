@@ -139,7 +139,7 @@ export function documents(c, s) {
       '<div class="sticky"><p>Somebody is printing junk to the copier and I can’t stay to find out who. Sub emergency in the front office.</p><p>Theo was at the copier when it started, and now he’s at the nurse with his study room locked. IT was here this morning. And the seniors have that scavenger hunt going.</p><p>Can you figure out who’s doing it before the bell? Leave me a note right here. I’ll owe you one.</p><p class="sign">— Ms. V</p></div>' +
         '<p class="aside">A name plate at the end of the counter reads <b>K. VARGA · Media Specialist</b>.</p>',
       "paper",
-      "Circulation desk &nbsp;•&nbsp; 11:04",
+      "Circulation desk &nbsp;•&nbsp; 11:12",
     ],
     page1: [
       "Page 1",
@@ -193,7 +193,7 @@ export function documents(c, s) {
     ],
     workorder: [
       "A work order",
-      '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> K. Varga<br><b>Issue:</b> Chromebook cart B not charging (bottom row). Network jack behind the compact shelving dead.</p><p class="pencil">7:40 Replaced the cart’s power strip. Bottom row charging OK.<br>7:55 Traced the dead jack to the fixed range (900s), back corner. Found an old beige box on the bottom shelf, STILL POWERED. Label says LIBSRV01. Not on our inventory?! Didn’t touch it. Ask KV before unplugging anything that old.<br>10:58 Re-patched the jack, rebooted the media center switch. All ports up.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
+      '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> K. Varga<br><b>Issue:</b> Chromebook cart B not charging (bottom row). Restore the radio club’s 2006 archive for the reunion.</p><p class="pencil">7:40 Replaced the cart’s power strip. Bottom row charging OK.<br>7:55 Set up a loan machine on the fixed range (900s), back corner. Loaded the last backup from LIBSRV01, including the old lab controls. Jess and Kay’s shared account still works.<br>10:58 Reconnected the print lab, rebooted the media center switch. The copier has the old printer’s address. Check for held jobs before shutdown.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
         "<p>It was lying on top of the Chromebooks, where he must have set it down.</p>",
       "paper",
       "Inside the Chromebook cart",
@@ -220,13 +220,13 @@ export function documents(c, s) {
         JOB +
         "</td><td>jmoreno</td><td>6</td><td>" +
         sentText(c) +
-        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam reported " +
+        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam before page 1 · " +
         jamText(c) +
-        ". Job resumed 12/15 11:01 AM after the printer came back online.</p>" +
+        ". 12/15 11:01 AM · Queue restored. 11:02 AM · Two cover pages delivered. Four pages await PIN.</p>" +
         '<div class="notepad"><p class="screen-head">for_K.txt - Notepad</p><p>last piece, in case i forget:</p><p>' +
         esc(riddles[c.spots[2]]) +
         "</p></div></div>" +
-        "<p>Twenty years. The job never finished: the old library printer jammed after two pages, then the server was left forgotten behind the shelving. When the switch rebooted this morning, it found a printer at its old address, the new copier, and carried on where it stopped.</p><div class='index-card'><b>REUNION REQUEST · SIDE B</b><p>The radio club wants a 2006 master. Try the PRINT LAB between Study A and Study B. The reader is awake. Use the submitted time above in 24-hour format. Please mark what can be shared. — KV</p></div>",
+        "<p>Jess pressed Print in 2006. The jam stopped even the first page from coming out. This morning the restored backup brought her job back with it. The new copier answered at the old printer’s address.</p><div class='index-card'><b>REUNION REQUEST · SIDE B</b><p>The radio club wants a 2006 master. Try the PRINT LAB between Study A and Study B. The reader is awake. Use the submitted time above in 24-hour format. Please mark what can be shared. — KV</p></div>",
       "paper wide",
       "On the server’s little monitor",
     ],
@@ -399,7 +399,7 @@ export function looks(c, s) {
     ],
     "office-desk": ["The office desk", "<p>A white U-shaped desk under a grey hutch, the kind you could lose a stapler in for a semester. Nobody is here. The chair is still turning a little.</p>"],
     "office-monitors": ["The transfer desk", "<p>The left screen shows a reunion request for <i>Side B</i>. The right one shows two tracks of audio. A red line marks where the broadcast ends. A note in the margin reads <i>The leader is a boundary. Their conversation stays theirs.</i></p><p>AV crank on loan to the library. Check the middle drawer of the back counter.</p>"],
-    "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “Kay, it’s Dale. That old machine by the 900s came up when I reset the switch. Were you expecting it to do anything?”</p>"],
+    "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “Kay, it’s Dale. Your backup came up when I reset the switch. I heard the copier start. Were you expecting anything on paper?”</p>"],
     "office-papers": ["Equipment loans", "<p>AV crank • print lab • square drive. Someone crossed out <i>lost</i> and pencilled in <i>with the chargers in the middle drawer, under the back counter</i>.</p>"],
     "office-chair": ["The desk chair", "<p>A mesh task chair, set to exactly the height of one particular person.</p>"],
     "office-guest-chair": ["The guest chair", "<p>For students who drop in with a question. Or a Chromebook that won’t turn on.</p>"],

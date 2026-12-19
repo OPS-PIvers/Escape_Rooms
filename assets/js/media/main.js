@@ -1343,10 +1343,14 @@ function reread(key) {
 }
 function journal() {
   refresh();
+  const inventory = s.items
+    .filter((id) => !/^piece-/.test(id) || s.placed[Number(id.slice(6))] < 0)
+    .map((id) => itemNames[id]);
+  if (s.proof.handle && !s.proof.fitted) inventory.push("AV crank");
   show(
     "Notebook",
     '<p class="mission">Find out who is printing to the copier, and leave Ms. Varga a note before the bell.</p><h3>In your folder</h3><p class="items">' +
-      (s.items.filter((id) => !/^piece-/.test(id) || s.placed[Number(id.slice(6))] < 0).map((id) => itemNames[id]).join(" · ") || "Nothing yet") +
+      (inventory.join(" · ") || "Nothing yet") +
       "</p><h3>Notes</h3>",
     "journal notes",
     "Research day &nbsp;•&nbsp; Tuesday, December 15",
@@ -1364,6 +1368,7 @@ function journal() {
     const note = p.disposition ? "Transfer slip · " + dispositionNames[p.disposition] + ". Change it at the tape deck."
       : p.restored ? "The recording is restored. Choose a transfer at the booth or leave the reel in place."
       : p.booth ? "Booth cue · " + cue(key)
+      : p.fitted ? "Crank fitted. Back view · " + instructions(key, true) + ". You’re facing the front."
       : p.registered ? "Back view · " + instructions(key,true) + ". Mirror each turn at the front. " + (p.handle ? "Fit the crank beside the rolling case." : "Staff office beyond Study B, middle drawer of the back counter.")
       : p.open ? "Register the films on the print lab light box."
       : s.serverIn ? "Jess submitted her job at " + c.sent.time + ". Try the PRINT LAB door between Study A and Study B."
@@ -1482,7 +1487,7 @@ function pause() {
   action("Resume", dismiss);
   action("Controls", () => controls(pause));
   action("Restart", () => {
-    show("Start over?", "<p>This starts again with a different Chromebook, a different poem and a different password.</p>", "journal paused");
+    show("Start over?", "<p>Start a new investigation with fresh clues and another recording. Your ending collection stays on this device.</p>", "journal paused");
     action("Start over", () => begin(newGame()));
     action("Cancel", pause);
   });
@@ -1623,8 +1628,8 @@ function finale(kind) {
   const placeWord = { FERRY: "the ferry landing", MILLS: "the mill bridge", DEPOT: "the depot", DAIRY: "the dairy bar" }[c.word];
   const wrong = {
     theo: "<p>“Theo?” She frowns. “Theo printed two pages about enzymes. He showed me.” She pulls up the copier’s log on her computer, scrolls, and stops. “This job came from something called LIBSRV01. That isn’t Theo’s Chromebook.”</p><p>The bell rings before either of you can work out what is. Theo comes back from the nurse to collect his backpack and looks very confused about why everyone is staring at him.</p>",
-    dale: "<p>“Mr. Dale?” She laughs. “Mr. Dale can barely print his own timesheet.” She calls him anyway. He says he rebooted the switch at 10:58, and then there’s a pause, and he says, “Oh. Oh, that old box.”</p><p>The bell rings before he gets there. By the time IT unplugs LIBSRV01 that afternoon, nobody has thought to ask what it was trying to print.</p>",
-    seniors: "<p>“The seniors?” She sighs. “It would be just like them.” She marches down to the student council room and gives a speech about wasting paper to six very confused seniors who haven’t printed anything since October.</p><p>The bell rings. The four held pages stay in the copier’s memory until someone clears the queue on Friday.</p>",
+    dale: "<p>“Mr. Dale?” She laughs. “Mr. Dale can barely print his own timesheet.” She calls him anyway. He says he rebooted the switch at 10:58, and then there’s a pause, and he says, “Wait. I restored the whole backup.”</p><p>The bell rings before he gets there. By the time IT unplugs LIBSRV01 that afternoon, nobody has thought to ask what it was trying to print.</p>",
+    seniors: "<p>“The seniors?” She sighs. “It would be just like them.” She marches down to the student council room and gives a speech about wasting paper to six very confused seniors who haven’t printed anything since October.</p><p>By the time she comes back the bell has gone. She pockets your note. All afternoon she keeps thinking of a scavenger hunt she made up with a friend, before any of those seniors were born.</p>",
   };
   let text;
   const recovered = resolution(kind, proofCase(c), s);
@@ -1637,8 +1642,8 @@ function finale(kind) {
       text =
         told +
         (s.items.includes("page6")
-          ? "<p>You keep page 6 in your folder. It doesn’t feel like yours to hand over, and it doesn’t feel like yours to keep either. At 11:50 the bell rings, and you walk out with it.</p>"
-          : "<p>The copier still holds four pages behind a PIN. Ms. Varga calls IT about the old server, and Mr. Dale unplugs it that afternoon. Whatever Jess wanted to say stays in the queue.</p>") +
+          ? "<p>You keep page 6 in your folder. You can still see the two initials through the fold. At 11:50 the bell rings, and you walk out with it.</p>"
+          : s.released ? "<p>You leave the printout in the tray. That afternoon the closing aide files it in the recycling bin, between a lunch menu and a crossword.</p>" : "<p>The copier still holds four pages behind a PIN. Ms. Varga calls IT about the old server, and Mr. Dale unplugs it that afternoon. Whatever Jess wanted to say stays in the queue.</p>") +
         "<p>Case closed. Mostly.</p>";
     else
       text =
@@ -1682,7 +1687,7 @@ function begin(state) {
     learn("intro");
     show(
       "The ghost print job",
-      "<p>Research day, 4th period. At 11:02 the copier by the circulation desk woke up on its own and printed a couple of pages. Nobody thought much of it.</p><p>Ten minutes later Ms. Varga, the media specialist, picked up what was left in the tray, frowned at it, and then her phone rang: a sub emergency in the front office. She left you a yellow sticky note on the counter. On her way out she called back, “If the print lab wakes up too, check the reunion request!”</p><p>The bell is at 11:50.</p>",
+      "<p>Research day, 4th period. At 11:02 the copier by the circulation desk woke up on its own and printed a couple of pages. Nobody thought much of it.</p><p>Ten minutes later Ms. Varga, the media specialist, read the top sheet and put it back. Her phone rang. The front office needed someone to cover a class. She left you a yellow sticky note on the counter. On her way out she called back, “If the print lab wakes up too, check the reunion request!”</p><p>The bell is at 11:50.</p>",
       "paper look",
       "11:12 &nbsp;•&nbsp; Tuesday, December 15",
     );
