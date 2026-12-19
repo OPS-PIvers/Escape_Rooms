@@ -11,6 +11,7 @@ export const STAND = 1.58;
 export const CROUCH = 1.02;
 export const EYE = { stand: 1.475, crouch: 0.86 };
 export const radius = 0.19;
+export const FILE_PULL = .315;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const ease = (v) => v * v * (3 - 2 * v);
 
@@ -94,6 +95,7 @@ function build() {
     BP(cx0 - 0.2, cx0, -16.4, cy1),
     BP(cx0 - 0.2, cx1, cy0 - 0.2, cy0),
     BP(4.97, 5.12, 3.41, 9.0),
+    BP(9.65,13.15,8.83,9.0),
     BP(SCREEN_X - 1.0, SCREEN_X + 1.0, 8.42, 9.0, "display"),
     BP(10.25, 11.55, 8.15, 8.85, "lectern"),
     BP(13.9, 14.29, 1.88, 4.17, "shelf-fiction"),
@@ -131,6 +133,7 @@ function build() {
     // The circulation desk, its drawer, the copier, the Chromebook cart,
     // the returns cart, the book bin, the game shelf.
     BT(DESK_X - 0.07, DESK_X + 0.73, -3.9, 3.07, "desk"),
+    BP(2.84, 3.74, 2.92, 3.30, "holds-truck"),
     BT(DESK_X + 0.73, DESK_X + 1.25, -1.62, -1.08, "drawer"),
     BT(0.25, 1.37, -1.97, -1.27, "copier"),
     BT(5.0, 5.96, -4.97, -4.31, "chromebooks"),
@@ -243,6 +246,13 @@ function collide(p, pose) {
     ? BC(-4.42, -4.22, 5.13, 6.04)
     : BC(-5.18, -4.28, 5.98, 6.2);
   if (overlaps(p, lab)) pushBox(p, lab);
+  if (pose?.files) {
+    const extension = FILE_PULL * ease(Math.max(...pose.files));
+    if (extension) {
+      const tray = BP(-7.065, -6.055, -2.854-extension, -2.011);
+      if (overlaps(p, tray)) pushBox(p, tray);
+    }
+  }
   const center = 8.25 - 1.28 * ease(pose?.booth ?? 0);
   const shelf = BC(-5.32, -4.98, center - .59, center + .59);
   if (overlaps(p, shelf)) pushBox(p, shelf);

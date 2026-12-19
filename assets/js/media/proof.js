@@ -1,15 +1,19 @@
+import { cardKey } from "./postcard.js";
+
 // The second trail is generated separately so a resumed game keeps every
 // original answer (including the cuts and rotations of the jigsaw).
+export const edition = seed => ((seed >>> 5) ^ seed) & 1;
+
 export function proofCase(c) {
   const [h, m] = c.sent.time.split(" ")[0].split(":").map(Number);
   const code = String((h + 12) * 100 + m);
-  const variant = ((c.seed >>> 5) ^ c.seed) & 1;
+  const variant = edition(c.seed);
   const order = [0, 1, 2];
   const n = c.seed % 6;
   order.unshift(...order.splice(n % 3, 1));
   if (n >= 3) [order[1], order[2]] = [order[2], order[1]];
   return {
-    code, variant, order,
+    code, variant, order, drawer: cardKey(c.seed).drawer,
     // A half-turn is two clicks. Directions face the square socket.
     winds: variant ? [1, -2, 1] : [-1, 2, -1],
     // The films start on three different corners, so no plate hides another.
@@ -21,6 +25,8 @@ export const newProof = () => ({
   handle: false, fitted: false, winding: 0, resets: 0, booth: false,
   splice: [], restored: false, tail: false, disposition: null,
   checked: [], verified: false,
+  // The removable grille is optional, even in teacher-led games.
+  file: 0, stock: false, cuts: 0, scraps: 0, strip: null, reply: false,
 });
 
 export function wind(p, key, direction) {
@@ -97,6 +103,7 @@ export function drawProof(ctx, p, key) {
     ctx.fillStyle = "#162c32";
     ctx.font = "bold 13px monospace";
     ctx.fillText("BACK   /   " + instructions(key,true).toUpperCase(),0,135);
+    ctx.fillText("WINDOW CARDS   /   FLAT FILE  0" + key.drawer,0,169);
   }
   ctx.restore();
 }
@@ -129,6 +136,8 @@ export function resolution(kind, key, s) {
     : "“That horn,” she says. “The driver was my dad. I haven’t heard that in years.”";
   const receipt = s.gave ? "<p>She folds page six into her pocket. “Saturday at two,” she murmurs.</p>" : "";
   const finish = {
+    waiting: "“Wait a second.” She takes your paper mask and slides it across the type. “That’s mine. I made that for Jess. I put it in the flat file on Friday because I was too scared to give it to her.” She lines up the two invitations. Same Saturday. Same time. Two different places.<br><br>The first thing she does is laugh. Then she has to sit down. On a fresh sticky note she writes <i>One place this time. Your pick.</i> She asks the reunion office to pass it on." + (s.proof.disposition === "seal" ? " She takes the sealed reel with her." : ""),
+    live: "She slides your paper mask over the type and goes absolutely still. “I thought I was the only one who waited that Saturday.” She puts both invitations in her wallet. She signs off on your edit, exactly to the red leader.<br><br>Three weeks later, you’re at the sound desk. Somebody taps the glass. There are two women outside with root beers and a paper bag. Each has drawn a cow on it. You pull up both microphones.",
     credits: "She checks the signatures on the photocopy against the names on the tape box. “You even stopped at the red bit.” She looks at you over the top of page six. “I don’t think I would have.”<br><br>Three weeks later the club gives you the first pair of headphones. The old program plays. Then there’s a new introduction, taped yesterday at the circulation desk. “I’m Kay.” “And I’m Jess.” A pause. “Sorry, you can’t hear that on radio. We’re holding hands.”",
     sealed: "She turns the envelope over. FOR KAY. “You could’ve put it in the reunion pile.” She runs her thumb under the flap. “Thank you for asking me first.” She pulls up a second chair and hands you one side of the headphones.",
     both: "She reads the last page with the headphones on. Halfway through she stops the tape with her little finger. “I thought we’d both gone quiet on purpose.” She calls the alumni office. “Could you forward a message? Tell her I’ll bring the root beers this time.”",
@@ -136,7 +145,8 @@ export function resolution(kind, key, s) {
     overrun: "The reunion editor reads your cue sheet. “You listened past the red tape and still marked the whole thing for air?” She crosses out the transfer. Ms. Varga takes the reel home. That evening the club fills its two minutes with the weather.",
     edit: "At the reunion, the speakers cut cleanly to silence at the red leader. Someone in the back row taps out the horn on a glass. Ms. Varga saves the private tail in a box marked RETURN TO BOTH PRODUCERS. On Monday there are two signatures on the release.",
   }[kind];
-  return finish ? "<p>“LIBSRV01,” she reads. “So it finally printed.” She sees the reel number below the date.</p>" +
+  return finish ? "<p>“LIBSRV01,” she reads. “So it finally printed.” " +
+    (s.proof?.disposition ? "She sees the reel number below the date." : "She turns over the second slip of paper.") + "</p>" +
     receipt + "<p>" + finish + "</p>" + (["sealed","both","edit"].includes(kind) ? "<p>" + detail + "</p>" : "") : "";
 }
 

@@ -579,3 +579,30 @@ body.media {
 .media #prompt { bottom: auto; top: calc(50% + 24px); max-width: 90vw; }
 .media #toast:not(:empty) + #prompt { visibility: hidden; }
 .media .side-b .drive { touch-action:none; cursor:grab; }
+
+/* Jess's two crop marks stay readable without colour or a custom font. */
+.dairy { margin-inline:auto; max-width:390px; text-align:center; color:#43394a; }
+.dairy svg { display:block; margin:auto; width:100%; max-height:210px; }
+.dairy svg text { text-anchor:middle; font: 22px sans-serif; stroke:none; fill:#372340; }
+.dairy p { font: 23px/1.1 Ink, cursive; }
+.dairy p.crop-key { font: 14px/1.55 system-ui,sans-serif; font-style:normal; }
+.reference { background:#f4ead1; color:#302f39; padding:10px; }
+.reference summary { font:600 15px system-ui,sans-serif; cursor:pointer; }
+.reference[open] summary { margin-bottom:10px; }
+.side-b output { display:block; }
+.side-b .rule { margin:15px auto 0; padding:8px 4px; background:linear-gradient(#32454b,#152228); }
+.side-b .marks, .file-index { display:grid; gap:3px; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.file-index { grid-template-columns:repeat(7,minmax(0,1fr)); }
+.side-b article :is(.marks,.file-index) button { margin:0; padding:0; min-width:0; }
+.side-b article .marks button { font:24px sans-serif; }
+.side-b .rule input { margin:0; width:calc(80% + 16px); height:46px; accent-color:#ffcb89; cursor:ew-resize;
+  background:repeating-linear-gradient(90deg,#fffbda80 0 1px,transparent 1px 2.5%) center/94% 12px no-repeat; }
+.side-b .grille { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:10px 5px; color:#372944;
+  font:700 clamp(10px,2.1vw,14px)/2.25 ui-monospace,monospace; background:#fffce2; box-shadow:0 0 16px #fff1b84d; }
+.grille span { letter-spacing:-.04em; }
+.side-b .grille.masked { background:repeating-linear-gradient(15deg,#f4b26407 0 1px,transparent 1px 3px),#964732; }
+.grille .hidden-ink { color:transparent; user-select:none; }
+.grille .window { border-radius:2px; box-shadow: inset 2px 3px 5px #4d241f90; background:#fffce2; }
+@media (max-width:360px) {
+  .side-b .grille { font-size:9px; }
+}

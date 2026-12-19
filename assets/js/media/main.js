@@ -2,7 +2,8 @@
 // Forked from The Last Lesson's main.js: the same dialogs, notebook, hints,
 // teacher question cards, pause and endings, around a different mystery.
 import { lab } from "./lab.js";
-import { records, bundles, newProof, proofCase, resolution, dispositionNames, instructions, cue } from "./proof.js";
+import { cardKey, signs, emblems, messageRows } from "./postcard.js";
+import { records, bundles, edition, newProof, proofCase, resolution, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
 import { turned, EAST } from "./walk.js";
@@ -64,7 +65,11 @@ dialog.addEventListener("cancel", (e) => {
   if (finish) e.preventDefault();
 });
 dialog.addEventListener("close", () => {
+  // A close event is delivered asynchronously. Don't clear a new insert
+  // when another examination has already opened in the same frame.
+  if (dialog.open) return;
   stopTape();
+  if (s?.proof) s.proof.file = 0;
   room?.playTape(0);
   save();
   room?.mark();
@@ -1002,6 +1007,7 @@ function noteDialog() {
 function writeReport() {
   let who = s.blamed;
   let give = s.gave;
+  let pair = s.gaveReply;
   const hasPage = s.items.includes("page6");
   show(
     "Your note for Ms. Varga",
@@ -1012,6 +1018,8 @@ function writeReport() {
       (hasPage
         ? '<label class="give"><input type="checkbox" id="give" /> Leave page 6 with the note, face down, for her to read.</label>'
         : "") +
+      (s.proof.reply && hasPage
+        ? '<label class="give"><input type="checkbox" id="pair" /> Tuck Kay’s window message inside page 6.</label>' : "") +
       (s.proof.disposition ? '<p class="transfer-summary">Transfer slip · ' + dispositionNames[s.proof.disposition] +
         '. Only a report identifying the original print job can authorize the transfer.</p>' :
         s.serverIn ? '<p class="aside">The reunion request is still open. You can leave the recording alone or investigate the print lab between Study A and Study B.</p>' : "") +
@@ -1021,6 +1029,11 @@ function writeReport() {
   const buttons = article.querySelectorAll("[data-who]");
   const paint = () => {
     buttons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.who === who)));
+    const reply = $("#pair");
+    if (reply) {
+      reply.disabled = !give;
+      reply.checked = give && !!pair;
+    }
     leave.disabled = !who;
   };
   buttons.forEach(
@@ -1033,11 +1046,13 @@ function writeReport() {
   );
   if (hasPage) {
     $("#give").checked = !!give;
-    $("#give").onchange = (e) => (give = e.target.checked);
+    $("#give").onchange = e => { give = e.target.checked; paint(); };
+    if ($("#pair")) $("#pair").onchange = e => { pair = e.target.checked; };
   }
   const leave = action("Leave the note", () => {
     s.blamed = who;
     s.gave = hasPage && !!give;
+    s.gaveReply = s.gave && s.proof.reply && !!pair;
     save();
     lastCards(() => finale(endingOf(s)));
   });
@@ -1083,9 +1098,19 @@ function interact(name, p, at) {
   if (name === "hightop") return look("hightop");
   if (/^table-/.test(name)) return look("tables");
   // A window is a sight line, never a shortcut to the workbench.
-  if (/^(lab-|booth-(wall|desk|deck)|spool-)/.test(name) && !["lab-door", "lab-lock", "lab-crank"].includes(name)
+  if (/^(lab-|booth-(wall|desk|deck|mic|phones)|spool-)/.test(name) && !["lab-door", "lab-lock", "lab-crank"].includes(name)
       && at.x > -5.79) return toast("Behind glass. Try the PRINT LAB door between Study A and Study B.");
+  if (/^lab-file-[1-7]$/.test(name)) return sideB.file(Number(name.slice(-1)));
   switch (name) {
+    case "lab-flat-file": return sideB.file();
+    case "lab-arm":
+    case "lab-trimmer": return sideB.trim();
+    case "lab-reams": return toast("Practice copies for the window cards. Keep the originals in the flat file.");
+    case "lab-bin": return toast("The offcuts all bear fragments of stars, hearts and moons.");
+    case "lab-clock": return toast(timeText(minutes()) + " · The label on the back says “All lab times are in 24-hour format.”");
+    case "booth-phones":
+    case "booth-mic": return sideB.deck();
+    case "holds-truck": return look(name);
     case "interior-glass":
       return toast(at.x < -5.8 ? "The library is on the other side of the glass." : "Glass partition. Try the door next to the window.");
     case "lab-door":
@@ -1347,6 +1372,7 @@ function journal() {
     .filter((id) => !/^piece-/.test(id) || s.placed[Number(id.slice(6))] < 0)
     .map((id) => itemNames[id]);
   if (s.proof.handle && !s.proof.fitted) inventory.push("AV crank");
+  if (s.proof.stock) inventory.push(s.proof.reply ? "Kay’s message" : s.proof.cuts === 2 ? "Paper grille" : "Practice copy");
   show(
     "Notebook",
     '<p class="mission">Find out who is printing to the copier, and leave Ms. Varga a note before the bell.</p><h3>In your folder</h3><p class="items">' +
@@ -1355,6 +1381,17 @@ function journal() {
     "journal notes",
     "Research day &nbsp;•&nbsp; Tuesday, December 15",
   );
+  if (s.proof.registered || s.proof.stock || s.items.includes("pages")) {
+    const {drawer,marks} = cardKey(c.seed);
+    const stamp = i => signs[i] + " " + emblems[i];
+    const sizes = s.items.includes("pages") ? "Page five · Hat " + stamp(marks[0]) + ", then bell " + stamp(marks[1]) + "." : "";
+    const clue = s.proof.reply ? messageRows(edition(c.seed)).join(" · ") + ". Return both invitations together at the counter."
+      : s.proof.cuts === 2 ? "Set the grille over the letterpress sheet on the light box."
+      : s.proof.stock ? (sizes || "Find page five before cutting.") + " Use the trimmer on top of the flat file."
+      : s.proof.registered ? "Window cards · flat file drawer 0" + drawer + " in the print lab. " + sizes
+      : "Find the films on the light box in the print lab. " + sizes;
+    article.insertAdjacentHTML("beforeend", "<h3>Window trick · Optional</h3><p>" + clue + "</p>");
+  }
   if (s.proof.checked.length || s.proof.restored) {
     const files = records(c);
     const ref = files.find(r => r.match);
@@ -1488,7 +1525,7 @@ function pause() {
   action("Controls", () => controls(pause));
   action("Restart", () => {
     show("Start over?", "<p>Start a new investigation with fresh clues and another recording. Your ending collection stays on this device.</p>", "journal paused");
-    action("Start over", () => begin(newGame()));
+    action("Start over", newCase);
     action("Cancel", pause);
   });
   article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
@@ -1530,6 +1567,7 @@ function tick() {
   $("#dawn").classList.toggle("late", !!s.limit && m >= 28);
   $("#dawn").classList.toggle("last", !!s.limit && m >= 35);
   const minute = Math.floor(m);
+  if (minute !== lastMinute) room?.mark();
   if (lastMinute >= 0 && minute > lastMinute && minute % 10 === 8 && !dialog.open) sound("hour");
   lastMinute = minute;
   if (!s.limit) return;
@@ -1588,14 +1626,13 @@ function closing(kind, title, html) {
   );
   const seed = s.seed;
   action("Try this case again", () => begin(newGame(seed)));
-  // Deliberately offer the other radio edition on a fresh run.
-  action("New case", () => {
-    let next = newGame();
-    if (proofCase(makeCase(next.seed)).variant === proofCase(c).variant)
-      next = newGame((next.seed ^ 1) >>> 0);
-    begin(next);
-  });
+  action("New case", newCase);
   article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+}
+function newCase() {
+  const next = newGame();
+  if (edition(next.seed) === edition(c.seed)) next.seed = (next.seed ^ 1) >>> 0;
+  begin(next);
 }
 function bell() {
   sound("bell", 2);
@@ -1617,7 +1654,9 @@ function endingsFound(kind) {
   try {
     found = JSON.parse(localStorage.getItem(ENDINGS_KEY)) || [];
   } catch {}
-  if (kind && !found.includes(kind)) found.push(kind);
+  const known = new Set(Array.isArray(found) ? found : []);
+  if (kind) known.add(kind);
+  found = endings.map(([id]) => id).filter(id => known.has(id));
   try {
     localStorage.setItem(ENDINGS_KEY, JSON.stringify(found));
   } catch {}
@@ -1664,7 +1703,7 @@ function begin(state) {
   if (dialog.open) dialog.close();
   toast("");
   s = state;
-  s.proof = { ...newProof(), ...s.proof };
+  s.proof = { ...newProof(), ...s.proof, file: 0 };
   c = makeCase(s.seed);
   sideB = lab(s,c,{ show, action, dismiss, save, sound, toast, secret, keypad, room, article });
   if (s.trayFull === undefined) s.trayFull = !s.items.includes("page1");
@@ -1788,7 +1827,7 @@ function menu() {
 }
 async function load() {
   try {
-    room = await createView({ progress, interact, sound, toast, pause, journal, save, minutes });
+    room = await createView({ progress, interact, sound, toast, pause, journal, save, minutes: () => START + minutes() });
     window.media = { room, state: () => s, case: () => c, interact, begin };
     ready = true;
     meter.classList.remove("busy");

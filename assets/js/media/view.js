@@ -86,7 +86,16 @@ function mount(scene, parts) {
     hutch: [7.495, 8.685].map((y, k) => pivot("office-hutch-" + k, 7.205 + W.MOVE, 1.945, -y + W.EAST)),
   };
   const hutchAt = pivots.hutch.map((p) => p.position.x);
-  const pose = { turn: 0, lab: 0, booth: 0, doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0], drawers: [0, 0, 0, 0, 0, 0], hutch: [0, 0] };
+  const blade = new T.Group();
+  blade.position.set(-6.24, .967, 2.24);
+  scene.add(blade);
+  blade.updateMatrixWorld();
+  blade.attach(parts["lab-arm"]);
+  const pose = {
+    turn: 0, lab: 0, booth: 0, doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0,
+    shift: [0, 0, 0, 0, 0], drawers: [0, 0, 0, 0, 0, 0], hutch: [0, 0],
+    files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
+  };
   const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: 0.35 };
   function animate(s, dt) {
     const step = reduce.matches ? 99 : dt;
@@ -122,6 +131,22 @@ function mount(scene, parts) {
     // A drawer slides 0.28 m (office.py PULL): the peninsula's three
     // toward the plan's -x, the leg's three toward +x.
     pose.drawers.forEach((v, i) => (parts["office-drawer-" + i].position.x = (i < 3 ? -0.28 : 0.28) * ease(v)));
+    pose.files.forEach((was, i) => {
+      const v = advance(was, s.proof?.file === i + 1, step / .42);
+      moving ||= v !== was;
+      pose.files[i] = v;
+      parts["lab-file-" + (i+1)].position.z = W.FILE_PULL * ease(v);
+    });
+    if (pose.guide !== pose.stop) {
+      pose.guide = advance(pose.guide,pose.stop,step*17);
+      moving = true;
+    }
+    if (pose.blade) {
+      pose.blade = advance(pose.blade, 0, step / .56);
+      const down = Math.min((1-pose.blade)/.34, 1, pose.blade/.56);
+      blade.rotation.x = .22 * ease(down);
+      moving = true;
+    }
     // A flipper door swings up to level, then slides back into its bin.
     pose.hutch.forEach((v, i) => {
       pivots.hutch[i].rotation.z = (-Math.PI / 2) * ease(clamp(v / 0.6, 0, 1));
@@ -130,6 +155,8 @@ function mount(scene, parts) {
     pivots.lab.rotation.y = 1.5 * ease(pose.lab);
     parts["lab-shelf"].position.x = -1.28 * (1 - ease(pose.booth));
     const playing = !reduce.matches && performance.now() < tapeUntil;
+    if (pose.playing !== playing) moving = true;
+    pose.playing = playing;
     const signal = playing ? tapeLevel() : 0;
     const old = pose.signal || 0;
     pose.signal = advance(old, signal, dt * (old > signal ? 3 : 9));
@@ -273,10 +300,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     drive: [-8.23,1.32,4.35, -8.56,1.17,4.918, 40],
     deck: [-7.53,1.44,7.18, -8.25,1.188,7.06, 54],
     drawer: [-7.86,.78,-3.34, -8.22,.456,-3.39, 43],
+    proof: [-7.91,1.59,3.16, -8.52,.974,3.16, 47],
+    file: [-6.85,1.33,4.29, -6.56,.50,2.86, 49],
+    trim: [-6.51,1.61,2.85, -6.39,.94,2.41, 51],
   };
+  inserts.strip = inserts.proof;
   const wide = matchMedia("(min-width: 860px) and (min-height: 520px)");
   function orient() {
     camera.clearViewOffset();
+    pose.showStrip = dialog.open ? dialog.dataset.insert === "strip" : !!s?.proof?.reply;
     const detail = dialog.open && wide.matches && inserts[dialog.dataset.insert];
     if (detail) {
       camera.position.set(...detail.slice(0,3));
@@ -361,7 +393,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (/^range-/.test(name)) return "Rolling stacks";
     if (/^office-drawer-/.test(name)) return "Desk drawer";
     if (/^office-hutch-/.test(name)) return "Overhead cabinet";
+    if (/^lab-file-/.test(name)) return "Flat file · 0" + name.slice(-1);
     return ({
+      "lab-clock": "Lab clock", "lab-reams": "Paper stock", "lab-bin": "Offcuts",
+      "lab-arm": "Cutting arm", "lab-trimmer": "Paper trimmer", "lab-flat-file": "Flat file",
+      "holds-truck": "Returns cart", "booth-mic": "Studio microphone", "booth-phones": "Headphones",
       "lab-door": "Print lab", "lab-lock": "Lab reader",
       "lab-track": "Brass socket", "lab-shelf": "Bookcase",
       "lab-bench": "Print counter", "lab-proof": "Registration films",
@@ -632,7 +668,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     uniforms.lamp.value = s.office?.dark ? 0 : 1;
     uniforms.lampTint.value.set(1, 0.955, 0.89);
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
-    live.update(s, pose);
+    live.update(s, pose, minutes());
     const caption = rest && captions && active() ? describe() : "";
     if (prompt.textContent !== caption) prompt.textContent = caption;
     prompt.hidden = !caption;
@@ -673,6 +709,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     mark,
     examine,
     labels,
+    setGuide(n) { pose.stop = n; dirty = true; },
+    cutPaper() {
+      if (pose.blade && !reduce.matches) return false;
+      pose.guide = pose.stop;
+      pose.blade = 1;
+      dirty = true;
+      return true;
+    },
     playTape(seconds) { tapeUntil = performance.now() + seconds * 1000; },
     refresh() { animate(s,99); dirty = true; },
     capture,
@@ -687,7 +731,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // For tests: draw once now, even with the loop idle.
     draw() {
       orient();
-      live.update(s, pose);
+      live.update(s, pose, minutes());
       renderer.render(scene, camera);
     },
   };

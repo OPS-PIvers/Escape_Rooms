@@ -3,6 +3,7 @@
 // Each document is [title, html, style, eyebrow]. They take the seeded case
 // so the Chromebooks, the poem, the book and the password change from game
 // to game.
+import { dairySlip, replyEnding } from "./postcard.js";
 import { dispositionEnding } from "./proof.js";
 import { THEO, poems, locals, beads, riddles } from "./case.js";
 import { pieceFront, pieceBack, stripBack } from "./jigsaw.js";
@@ -240,7 +241,7 @@ export function documents(c, s) {
           4,
           "<p><b>What actually happened</b></p><p>I got the letter on a Tuesday. I was going to tell you at lunch, then you were so happy about your sister’s wedding, then it was Friday, then you knew, and you knew I hadn’t told you, and that was worse than the program part.</p>",
         ) +
-        printed(5, "<p>(This page is just a drawing of us as the two cows on the dairy sign. You’re the one with the hat.)</p>", "drawing"),
+        printed(5, dairySlip(c.seed), "drawing"),
       "paper wide",
       "Released from the copier",
     ],
@@ -398,6 +399,7 @@ export function looks(c, s) {
       "<p>The door stands open. A cork board on the back wall is covered in flyers: the book club, open mic night, and a bright yellow one:</p><div class=\"index-card\"><p class=\"card-head\">SENIOR SCAVENGER HUNT</p><p>Friday! Clues hidden all over school. First team to the finish gets front-row seats at graduation. — Student Council</p></div>",
     ],
     "office-desk": ["The office desk", "<p>A white U-shaped desk under a grey hutch, the kind you could lose a stapler in for a semester. Nobody is here. The chair is still turning a little.</p>"],
+    "holds-truck": ["An empty book truck", "<p>Inside the top tray someone has written <i>Returned books go here. Loose papers to the lab.</i> A strip of card is still caught in the join.</p><p>It has a row of little windows cut into it. You can see one word through each slot.</p>"],
     "office-monitors": ["The transfer desk", "<p>The left screen shows a reunion request for <i>Side B</i>. The right one shows two tracks of audio. A red line marks where the broadcast ends. A note in the margin reads <i>The leader is a boundary. Their conversation stays theirs.</i></p><p>AV crank on loan to the library. Check the middle drawer of the back counter.</p>"],
     "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “Kay, it’s Dale. Your backup came up when I reset the switch. I heard the copier start. Were you expecting anything on paper?”</p>"],
     "office-papers": ["Equipment loans", "<p>AV crank • print lab • square drive. Someone crossed out <i>lost</i> and pencilled in <i>with the chargers in the middle drawer, under the back counter</i>.</p>"],
@@ -452,6 +454,7 @@ export function trail(c, s) {
 
 export const secretsList = [
   ["studio", "The sound booth behind the books"],
+  ["reply", "Kay’s unsent invitation"],
   ["yearbook", "The 2006 yearbook"],
   ["flyer", "The flyer under the flyers"],
   ["initials", "Initials under the counter"],
@@ -470,6 +473,8 @@ export const endings = [
   ["overrun", "The Weather Instead"],
   ["edit", "Two Signatures"],
   ["credits", "Roll Credits"],
+  ["waiting", "Two O’Clock"],
+  ["live", "Both Mics Live"],
 ];
 export const suspects = [
   ["theo", "Theo Bergstrom"],
@@ -479,5 +484,5 @@ export const suspects = [
 ];
 export function endingOf(s) {
   if (s.blamed !== "2006") return "wrong";
-  return dispositionEnding(s) || (s.gave ? "twenty" : "closed");
+  return replyEnding(s, dispositionEnding(s) || (s.gave ? "twenty" : "closed"));
 }

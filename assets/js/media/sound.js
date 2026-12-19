@@ -199,6 +199,12 @@ export function sound(kind, value) {
       burst(0, 1900, 0.4, 0.055, "bandpass", 0.26);
       burst(0.12, 3400, 0.23, 0.04);
       break;
+    case "cut":
+      burst(0, 3800, .17, .13, "bandpass", .42);
+      burst(.09, 2100, .16, .09);
+      burst(.17, 260, .15, .28, "lowpass");
+      tone(.19, 390, .07, .023);
+      break;
     case "drawer":
       burst(0, 900, 0.3, 0.1, "bandpass", 0.5);
       burst(0.22, 200, 0.18, 0.3, "lowpass");

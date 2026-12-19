@@ -7,8 +7,10 @@
 // the .py files that place the furniture.
 import * as T from "../../vendor/three.module.min.js";
 import { winder } from "../kit/crank.js";
+import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof } from "./proof.js";
-import { canvasMap, standard, softBox } from "../kit/craft.js";
+import { drawWindow, printBench } from "./printBench.js";
+import { canvasMap, standard, softBox, contact } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { THEO, makeCase } from "./case.js";
 import * as J from "./jigsaw.js";
@@ -429,6 +431,10 @@ function meters(column) {
 
 export function props(scene, parts, pivots) {
   glazing(scene);
+  const clock = schoolClock();
+  clock.mount(scene, "clock", 4.908, 2.32, -5.48, -Math.PI/2);
+  clock.mount(scene, "lab-clock", -6.56, 2.05, 2.057);
+  const updateBench = printBench(scene);
   // Everything here but the window view sits on the offices, the desk or
   // the copier, which were modelled a quarter turn from the floor plan
   // (art/media_center/shared.py): place them in that frame and turn it.
@@ -666,6 +672,7 @@ export function props(scene, parts, pivots) {
   const drive = frame(column,-4.918,8.9,1.21,Math.PI/2);
   drive.add(handle);
   const loose = winder("lab-crank");
+  const shadow = contact(scene,.2,.118);
   scene.add(loose);
   loose.rotation.z = Math.PI / 2;
   const page = canvasMap(360,360,() => {},2);
@@ -676,27 +683,49 @@ export function props(scene, parts, pivots) {
   lamps.position.copy(at(-5.235,5.962,1.295));
   lamps.name = "lab-lock";
   column.add(lamps);
+  const airMap = canvasMap(440,86,(ctx,w,h) => {
+    ctx.fillStyle = "#bd2d1f";
+    ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle = "#ff8871";
+    ctx.strokeRect(3,3,w-6,h-6);
+    ctx.textAlign = "center";
+    ctx.font = "bold 69px sans-serif";
+    ctx.shadowColor = "#ffd1b3";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = "#fff4db";
+    ctx.fillText("ON   AIR",w/2,68);
+  },2);
+  const air = named(sheet(1.087,.206,airMap,"front",true),"booth-deck");
+  air.position.copy(at(-7.06,9.114,1.93));
+  column.add(air);
   let registration = "", proofKey;
   function updateLab(s,pose) {
     const p = s.proof;
     if (!p) return;
-    const stamp = s.seed + "/" + p.plate.join();
+    const strip = p.cuts === 2 && pose.showStrip;
+    const stamp = [s.seed, p.plate.join(), strip, p.strip].join("/");
     if (stamp !== registration) {
       proofKey = proofCase(makeCase(s.seed));
-      drawProof(page.image.getContext("2d"), p, proofKey);
+      const ctx = page.image.getContext("2d");
+      if (strip) drawWindow(ctx, s.seed, proofKey.variant, p.strip);
+      else drawProof(ctx, p, proofKey);
       page.needsUpdate = true;
       registration = stamp;
     }
-    loose.visible = !p.handle && pose.drawers[4] > .01;
+    shadow.visible = loose.visible = !p.handle && pose.drawers[4] > .01;
     // Drawer 4's deck of file cards (office.py). Lie the crank on its
     // side, with its projecting knob across the cards.
-    loose.position.set(-8.53+.28*W.ease(pose.drawers[4]),.469,-3.38);
+    loose.position.set(-8.53+.28*W.ease(pose.drawers[4]),.461,-3.38);
+    shadow.position.set(loose.position.x+.055,.444,-3.34);
+    air.visible = !!pose.playing;
     handle.visible = p.fitted;
     handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2;
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
   let released = null;
-  function update(s, pose) {
+  function update(s, pose, minutes) {
+    clock.update(minutes);
+    updateBench(s,pose);
     setMeters(pose.signal || 0);
     updateLab(s,pose);
     if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
