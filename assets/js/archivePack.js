@@ -44,6 +44,7 @@ export const lessonAssets = [
 // The Ghost Print Job: its set, atlas, window view and its own reflection
 // probe, plus the shared textures loadSet() fetches by default.
 export const mediaAssets = [
+  ...["clip0","clip1","clip2","master0","master1","tail0","tail1"].map(name => ["assets/media/tape/" + name + ".mp3", "audio/mpeg"]),
   ["assets/media/room.bin", "application/octet-stream"],
   ["assets/media/materials.webp", "image/webp"],
   ["assets/media/west.webp", "image/webp"],

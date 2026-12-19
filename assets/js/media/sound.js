@@ -1,4 +1,8 @@
-// Every sound in the media center is made here, in code: the air handling,
+import { asset } from "../archiveModel.js";
+
+// Environmental sound is synthesized here. The booth plays local masters,
+// routed through the same mute, pause and output controls.
+// The air handling,
 // the hallway beyond the doors, the copier, the shelving wheels, keypads,
 // an old server's fan and the school bell.
 let context, noise, out, effects, air, hall, hum, fan;
@@ -82,10 +86,11 @@ export function mixScene(p, freeze = false, serverOn = true) {
   lastMix = t;
   // Plan frame (art/media_center/shared.py): offices west of x = -6.
   const study = p.x < -5.8;
-  ramp(air.gain.gain, study ? 0.006 : 0.011, 0.6);
+  const studio = study && p.z > 5.39 && p.z < 8.71;
+  ramp(air.gain.gain, studio ? 0.001 : study ? 0.006 : 0.011, 0.6);
   // The corridor through the main doors in the Half Caf's west wall.
   const toDoors = Math.hypot(p.x + 10.0, p.z - 13.4);
-  ramp(hall.gain.gain, 0.012 / (1 + toDoors * 0.35), 0.6);
+  ramp(hall.gain.gain, studio ? 0 : 0.012 / (1 + toDoors * 0.35), 0.6);
   ramp(hum.gain, 0.0018, 0.6);
   // The server sits on the fixed range's bottom shelf, by the north wall.
   const toServer = Math.hypot(p.x + 0.24, p.z + 8.45);
@@ -137,6 +142,38 @@ function tone(offset, frequency, length, level, ratio = 1, wave = "sine") {
   src.stop(now + length);
 }
 
+let tape, reelId = 0;
+const tracks = new Map();
+export function stopTape() {
+  reelId++;
+  tape?.stop();
+  tape = null;
+}
+
+export async function audition(name, play) {
+  stopTape();
+  const ticket = reelId;
+  if (!context) return;
+  const ctx = context;
+  try {
+    if (!tracks.has(name)) {
+      tracks.set(name, fetch(asset("assets/media/tape/" + name + ".mp3"))
+        .then(r => r.arrayBuffer()).then(data => ctx.decodeAudioData(data)));
+    }
+    const clip = await tracks.get(name);
+    if (ticket !== reelId || ctx !== context) return;
+    tape = ctx.createBufferSource();
+    tape.buffer = clip;
+    const trim = ctx.createGain();
+    trim.gain.value = .53;
+    tape.connect(trim).connect(out);
+    tape.start();
+    play(clip.duration);
+  } catch {
+    // The transcript stays usable if a device cannot decode the clip.
+    tracks.delete(name);
+  }
+}
 export function sound(kind, value) {
   if (!context) return;
   if (context.state === "suspended" && !paused) context.resume().catch(() => {});
@@ -251,6 +288,7 @@ export function startSound() {
 }
 export function toggleSound() {
   if (context) {
+    stopTape();
     context.close().catch(() => {});
     context = null;
     paused = false;
