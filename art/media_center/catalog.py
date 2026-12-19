@@ -48,3 +48,12 @@ PROPS += [
     ("base cabinets", lambda: tables.base_cabinets(1.8)),
 ]
 PROPS = [p for p in PROPS if p[0] != "booth"]
+
+from props import recording
+
+PROPS += [
+    ("proof box", recording.proof_box, (0.2, -0.8, 0.55)),
+    ("tape recorder", recording.recorder),
+    ("studio speaker", recording.monitor_speaker),
+    ("tape reel", recording.reel),
+]

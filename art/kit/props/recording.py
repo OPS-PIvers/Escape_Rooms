@@ -1,0 +1,100 @@
+"""Print and audio equipment. The operator stands at -Y, base at z=0."""
+from math import pi, sin, cos, tau
+from studio import box, cyl, ring, mark, group, tube, text, brass, opalescent, light
+from props import finishes as F
+
+face = (pi / 2, 0, 0)
+
+
+def proof_box():
+    """A3 registration light box with an aluminium bed and spring clip."""
+    mark("furniture", w=.64, d=.46, h=.087)
+    for x in (-.265, .265):
+        for y in (-.18, .18):
+            cyl(x, y, .007, .019, .014, F.rubber)
+    box(0, 0, .043, .64, .46, .058, F.alu, .009)
+    box(0, 0, .073, .617, .436, .004, F.black_plastic)
+    box(0, 0, .076, .58, .40, .004, opalescent)
+    for i in range(-28, 29):
+        box(i*.01, -.208, .0753, .0008, .011 if i % 5 == 0 else .005, .0006, F.copy_paper, 0)
+    for s in [-1, 1]:
+        cyl(.25*s, .205, .08, .006, .014, brass)
+        box(.311*s, 0, .066, .013, .43, .017, F.black_plastic, .003)
+        for i in range(13):
+            box(s*(.22 + i*.006), -.2301, .042, .003, .001, .023, F.rubber, .0004)
+    box(-.16, -.232, .04, .036, .01, .024, F.keycap)
+    cyl(-.12, -.232, .04, .004, .006, F.status_red, rot=face)
+    text("LUX   /   420", 0, -.231, .043, .018, F.black_plastic)
+    light((0, 0, .092), 1.8, "ffedd4", .4, (0, 0, 1))
+
+
+def reel():
+    """Front plate, three spokes and locking hub about the spindle at 0."""
+    mark("furniture", w=.242, d=.035, h=.242)
+    ring(0, 0, 0, .117, .004, F.alu, rot=face, n=80)
+    ring(0, 0, 0, .109, .006, F.silver, rot=face, n=80)
+    cyl(0, 0, 0, .047, .008, F.alu, rot=face)
+    for i in range(3):
+        with group(rot=(0, i*tau/3, 0)):
+            box(0, 0, .072, .034, .006, .078, F.alu, .002)
+            box(0, -.0035, .079, .017, .001, .039, F.black_plastic, .0004)
+            cyl(0, -.005, .035, .003, .004, brass, rot=face)
+    cyl(0, -.008, 0, .022, .022, F.black_plastic, rot=face)
+    cyl(0, -.021, 0, .013, .006, F.silver, rot=face)
+    box(0, -.026, 0, .02, .004, .004, F.keycap)
+
+
+def recorder(spools=True):
+    """Quarter-inch stereo recorder with walnut cheeks and VU meters."""
+    mark("furniture", w=.62, d=.27, h=.56)
+    for s in (-1, 1):
+        box(.246*s, 0, .011, .064, .19, .022, F.rubber)
+        box(s*.296, 0, .288, .028, .215, .536, F.honey, .006)
+    box(0, 0, .285, .565, .202, .526, F.black_plastic, .009)
+    box(0, -.103, .352, .558, .008, .384, F.alu, .003)
+    box(0, -.105, .091, .556, .008, .133, F.keycap)
+    for s in (-1, 1):
+        x = .142*s
+        cyl(x, -.112, .396, .119, .008, F.keycap, rot=face, n=64)
+        cyl(x, -.128, .396, .092 if s < 0 else .069, .025, F.rubber, rot=face, n=64)
+        for r in [.048, .052, .061, .066]:
+            ring(x, -.141, .396, r, .0008, F.black_plastic, rot=face)
+        if spools:
+            with group((x, -.146, .396)):
+                reel()
+        cyl(.19*s, -.128, .242, .019, .042, F.rubber, rot=face)
+        cyl(.19*s, -.152, .242, .012, .008, F.silver, rot=face)
+        box(s*.068, -.113, .108, .12, .022, .069, F.rubber, .005)
+        box(s*.068, -.125, .108, .108, .004, .055, opalescent)
+        for j in range(-6, 7):
+            a = j*.11
+            box(s*.068+.061*sin(a), -.128, .059+.061*cos(a), .0015, .001, .009 if j%3 == 0 else .005,
+                F.status_red if j > 4 else F.black_plastic, .0002, rot=(0, a, 0))
+        box(s*.068-.008, -.129, .099, .0018, .001, .039, F.black_plastic, 0, rot=(0, -.42, 0))
+        for j in range(2):
+            xx = s*(.171+j*.066)
+            cyl(xx, -.12, .096, .028, .031, F.rubber, rot=face)
+            cyl(xx, -.137, .096, .024, .006, F.alu, rot=face)
+            box(xx, -.141, .112, .002, .002, .012, F.keycap)
+    tube([(-.231, -.129, .39), (-.207, -.129, .231), (-.19, -.129, .222), (.19, -.129, .222),
+          (.207, -.129, .231), (.209, -.129, .398)], .003, F.black_plastic)
+    box(0, -.137, .218, .255, .068, .086, F.keycap, .009)
+    text("STEREO    /    2 TRACK", 0, -.172, .217, .018, F.silver)
+    for i in range(-2, 3):
+        box(i*.045, -.123, .048, .042, .029, .025, F.status_red if i == -2 else F.silver)
+    for i in range(19):
+        box((i-9)*.022, 0, .549, .009, .125, .002, F.rubber, .0006)
+
+
+def monitor_speaker():
+    mark("furniture", w=.235, d=.222, h=.388)
+    box(0, 0, .194, .235, .222, .388, F.honey, .007)
+    box(0, -.112, .194, .222, .009, .376, F.black_plastic, .003)
+    for z, r in [(.127, .09), (.291, .041)]:
+        cyl(0, -.119, z, r, .009, F.rubber, rot=face, n=48)
+        ring(0, -.125, z, r*.96, .003, F.alu, rot=face)
+        ring(0, -.126, z, r*.8, .007, F.keycap, rot=face)
+        cyl(0, -.13, z, r*.35, .016, F.keycap, rot=face, b=.006)
+        for i in range(4):
+            a = i*pi/2 + pi/4
+            cyl(r*cos(a), -.128, z+r*sin(a), .002, .003, F.silver, rot=face)

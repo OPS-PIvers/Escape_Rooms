@@ -148,3 +148,14 @@ assert.ok(!shut(-6.2, 9.4), "Study Room A is shut until its code is in");
 assert.ok(!shut(0.15, -8.4), "the 900s aisle is shut until the shelving rolls");
 assert.ok(!shut(-6.4, -2.0), "the staff office door starts shut");
 console.log("walking: ok");
+
+// The public door of the booth stays shut. The only path is through
+// the print lab, and only after the shelf rolls away.
+const lab = reach({ lab: 1 });
+const studio = reach({ lab: 1, booth: 1 });
+assert.ok(!shut(-7.08, 3.6), "no entry through locked lab door");
+assert.ok(lab(-7.08, 3.6), "reachable light table");
+assert.ok(!lab(-7.08, 7.1), "shelf conceals the sound booth");
+assert.ok(studio(-7.08, 7.1), "can reach the recorder");
+assert.ok(studio(-7.9, 5.39), "passage is clear at full travel");
+console.log("print lab and sound booth: interlocks and routes OK");

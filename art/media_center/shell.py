@@ -190,7 +190,7 @@ def ceilings():
         # One in each office and study room. The walk-in office's is on its
         # own switch (stage.py), so its lens can go dark with it.
         for k, (a, b) in enumerate((ROOM_A, ROOM_B, *OFFICES)):
-            if k == 3:
+            if k in (3, 5):
                 continue
             panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=34)
         # Conference Room B.
@@ -294,6 +294,9 @@ def front():
         if k == 1:
             hang(d0, d1, OPEN_H, "door-office", y=Y1 + 0.03, swing=1.5, into=1)
             continue
+        if k == 2:
+            hang(d0, d1, OPEN_H, "lab-door", hinge="right", y=Y1 + 0.03, swing=1.5, into=1)
+            continue
         hang(d0, d1, OPEN_H, f"office-door-{k}", hinge="right", y=Y1 + 0.03, into=-1)
     # Partitions between the rooms and the back wall.
     with item("building"):
@@ -302,6 +305,11 @@ def front():
         for (p0, p1), (q0, q1) in zip(bounds, bounds[1:]):
             cuts.add((p1 + q0) / 2)
         for x in cuts:
+            if abs(x + 5.39) < .001:
+                for a, b in [(Y1 + WALL, 7.72), (8.78, STUDY_Y)]:
+                    box(x, (a+b)/2, HEIGHT/2, PART, b-a, HEIGHT, paint, 0)
+                box(x, 8.25, (HEIGHT+2.12)/2, PART, 1.06, HEIGHT-2.12, paint, 0)
+                continue
             box(x, (Y1 + STUDY_Y) / 2 + WALL / 2, HEIGHT / 2, PART, STUDY_Y - Y1 - WALL, HEIGHT, paint, 0)
         box(mid, STUDY_Y + PART / 2, HEIGHT / 2, a1 - a0 + 2 * PART, PART, HEIGHT, paint, 0)
         for x0, x1 in bounds:

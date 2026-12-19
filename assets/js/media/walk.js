@@ -79,7 +79,7 @@ const OFFICE = { x0: 3.3, x1: 7.6, back: 9.3, door: [3.45, 4.35] };
 const DESK_X = 3.6;
 // The office column's front wall (turned x) and its room partitions.
 const FRONT = [-11.15, 9.06];
-const PARTS = [-11.16, -8.71, -5.39, -1.88, 1.26, 5.68, 9.06];
+const PARTS = [-11.16, -8.71, -1.88, 1.26, 5.68, 9.06];
 
 function build() {
   const [cx0, cx1, cy0, cy1] = CAF;
@@ -103,7 +103,16 @@ function build() {
     // Turned: the office fronts with the doorways of Study Rooms A and B
     // and the walk-in office; the other office doors stay shut.
     BC(FRONT[0], DOOR_A[0], 6, 6.2),
-    BC(DOOR_A[1], DOOR_B[0], 6, 6.2),
+    BC(DOOR_A[1], -5.18, 6, 6.2),
+    BC(-4.28, DOOR_B[0], 6, 6.2),
+    BC(-5.45, -5.33, 6.2, 7.72),
+    BC(-5.45, -5.33, 8.78, 9.3),
+    BC(-5.34, -4.96, 6.31, 6.37),
+    BC(-5.34, -4.96, 8.87, 8.93),
+    BC(-4.26, -2.06, 8.51, 9.25, "lab-bench"),
+    BC(-8.24, -5.88, 8.355, 9.12, "booth-desk"),
+    BC(-8.64, -8.51, 6.2, 9.3),
+    BC(-8.6, -6.63, 6.2, 6.33),
     BC(DOOR_B[1], OFFICE.door[0] + MOVE, 6, 6.2),
     BC(OFFICE.door[1] + MOVE, FRONT[1], 6, 6.2),
     ...PARTS.map((x) => BC(x - 0.06, x + 0.06, 6, 9.4)),
@@ -226,6 +235,13 @@ function collide(p, pose) {
   for (const s of ranges(pose)) if (overlaps(p, s)) pushBox(p, s);
   const door = pose?.doorA > 0.5 ? doorAOpen : doorA;
   if (overlaps(p, door)) pushBox(p, door);
+  const lab = (pose?.lab ?? 0) > 0.8
+    ? BC(-4.42, -4.22, 5.13, 6.04)
+    : BC(-5.18, -4.28, 5.98, 6.2);
+  if (overlaps(p, lab)) pushBox(p, lab);
+  const center = 8.25 - 1.28 * ease(pose?.booth ?? 0);
+  const shelf = BC(-5.32, -4.98, center - .59, center + .59);
+  if (overlaps(p, shelf)) pushBox(p, shelf);
   const office = (pose?.office ?? 0) > 0.5 ? officeOpen : officeShut;
   if (overlaps(p, office)) pushBox(p, office);
   for (const c of round) pushRound(p, c);

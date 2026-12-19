@@ -231,3 +231,15 @@ Look controls for every room are in `assets/js/kit/look.js`: `bindLook` (drag, s
 The surface shader adds detail by material family, chosen from the material's display name: wood, leather (`leather|oxhide`), paper (`parchment|white stock|cardboard|grey board`), woven, pile (`felt|velvet`), metal (metal > 0.5), masonry (`plaster|brick|slate`) and polish (`bakelite|lacquer|china|…`). Name a new material to match a family to get that detail.
 
 With no options it loads Night Shift. A new room passes `set: "assets/<room>/room.bin"` and reuses Night Shift's textures and reflection probe. Still written for Night Shift only: the window-view and river constants, and the light positions used for highlights. They do no harm in another room. `archivePack.js::packRoom({ base, page, entry, css, assets, data })` packs any room page into one offline HTML file. `verify_starter.cjs` shows it for the starter: the room's `.bin` plus `sharedAssets`, about 8 MB.
+
+## Print and recording equipment (props/recording.py)
+
+| Piece | Builder | Size in metres |
+|---|---|---|
+| Illuminated registration board | `proof_box()` | 0.64 × 0.46 × 0.087 |
+| Two-track recorder | `recorder(spools=True)` | 0.62 × 0.27 × 0.56 |
+| Removable reel | `reel()` | 0.242 across, centred at spindle, faces −Y |
+| Studio speaker | `monitor_speaker()` | 0.235 × 0.222 × 0.388 |
+
+The removable square-drive crank for a rolling shelf or a wind-up machine is
+`winder(name)` in `assets/js/kit/crank.js`. Origin at the socket, +Z out.

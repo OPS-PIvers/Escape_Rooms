@@ -1,0 +1,80 @@
+"""The two rooms between A and B. Coordinates in the turned office frame.
+The shelf is baked parked (passage clear), then rolls 1.28 m at runtime.
+"""
+from math import pi
+from studio import box, cyl, ring, brass, group, item, text, light, opalescent, tube
+from props import finishes as F, recording, tables, shelving, museum
+
+
+def build():
+    with item("lab-lock"), group((-5.275, 5.992, 1.22)):
+        museum.keypad()
+    with item("lab-door"):
+        box(-4.73, 6.001, 1.56, .68, .013, .18, F.poly_blue, .009)
+        text("PRINT   LAB", -4.73, 5.993, 1.56, .086, F.copy_paper, "Sans-Regular")
+    # Flat work bench, exposure unit and file copies.
+    with item("lab-bench"), group((-3.16, 8.88, 0)):
+        tables.base_cabinets(2.18, .72, top=F.honey)
+        with group((-.69, .03, .9), rot=(0, 0, .08)):
+            for i in range(4):
+                with group((0, 0, .014*i), rot=(0, 0, -.03*i)):
+                    museum.folder(.45, .34, label="SPRING   06" if i == 3 else "")
+        with group((.6, -.09, .9), rot=(0, 0, -.25)):
+            museum.notepad()
+        with group((0, .22, 2.32)):
+            tables.wall_cabinets(2.1, .26, .54)
+        box(0, .202, 1.767, 1.73, .044, .024, opalescent)
+        light((0, .202, 1.746), 5, "ffdfaf", 1.61, (0, 0, .9), .045)
+    with item("lab-proof"), group((-3.16, 8.86, .9)):
+        recording.proof_box()
+    # Twin rails and the spring return live inside the header. A brass
+    # square socket on the fixed stile takes the detachable crank.
+    with item("lab-track"):
+        for x in (-5.28, -5.045):
+            box(x, 7.61, .003, .043, 2.61, .006, F.alu, .001)
+        box(-5.15, 7.61, 2.242, .36, 2.65, .084, F.honey, .006)
+        box(-4.97, 7.61, 2.232, .01, 2.59, .018, brass)
+        for y in (6.34, 8.9):
+            box(-5.155, y, 1.10, .35, .05, 2.2, F.honey, .004)
+        with group((-4.976, 8.9, 1.21), rot=(0, 0, pi/2)):
+            box(0, -.015, 0, .125, .036, .205, F.black_plastic, .008)
+            cyl(0, -.043, 0, .056, .024, brass, rot=recording.face)
+            ring(0, -.057, 0, .042, .003, F.alu, rot=recording.face)
+            box(0, -.056, 0, .031, .004, .031, F.rubber)
+            for x in [-.045, .045]:
+                for z in [-.083, .083]:
+                    cyl(x, -.035, z, .005, .005, F.silver, rot=recording.face)
+    with item("lab-shelf"), group((-5.15, 6.97, .008), rot=(0, 0, pi/2)):
+        shelving.bookcase(1.16, 2.176, .324, 6, wood="honey")
+    # Deep acoustic panels behind the public glazing, with a reveal and
+    # felt baffles. The old outside door is still in its original frame.
+    with item("booth-wall"):
+        box(-7.61, 6.265, 1.38, 1.91, .046, 2.62, F.sofa_blue, .008)
+        for i in range(16):
+            box(-8.53 + i*.12, 6.308, 1.39, .045, .042, 2.55, F.honey, .004)
+        for i in range(6):
+            box(-8.566, 6.56+i*.48, 1.45, .105, .442, 1.84, F.sofa_blue, .023)
+        for i in range(23):
+            box(-8.45+i*.127, 9.243, 1.51, .094, .073, 2.55, F.honey if i%4 == 0 else F.sofa_blue, .012)
+        box(-7.06, 9.16, 1.93, 1.13, .081, .23, F.black_plastic, .012)
+        text("ON    AIR", -7.06, 9.118, 1.935, .152, opalescent, "Sans-Regular")
+        with group((-7.06, 9.19, 2.215)):
+            museum.picture_light(.94, 6)
+        light((-7.06, 8.38, 2.42), 14, "ffba78", .85, (-7.06, 8.9, .95))
+        light((-7.07, 6.85, 2.26), 6, "95ceff", .6, (-8.5, 7.46, 1.45))
+    with item("booth-desk"), group((-7.06, 8.735, 0)):
+        tables.base_cabinets(2.34, .74, top=F.honey)
+        for side in [-1, 1]:
+            with group((.77*side, .1, .9), rot=(0, 0, -side*.25)):
+                recording.monitor_speaker()
+            tube([(.25*side, .12, .98), (.37*side, .22, .91), (.64*side, .29, .91),
+                  (.77*side, .29, .97), (.77*side, .19, 1.01)], .005, F.rubber, bezier=True)
+        with group((-.72, -.19, .9), rot=(0, 0, .14)):
+            museum.notepad()
+        with group((.56, -.19, .926), rot=(pi/2, 0, -.13)):
+            recording.reel()
+    with item("booth-deck"), group((-7.06, 8.735, .9)):
+        recording.recorder(False)
+    for k, x in enumerate([-7.202, -6.918]):
+        with item("spool-" + str(k)), group((x, 8.589, 1.296)):
+            recording.reel()
