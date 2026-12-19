@@ -256,7 +256,12 @@ def puffer_jacket(*, hanging=False):
     for s in (-1, 1):
         path = [(s * 0.21, -0.1, -0.2), (s * 0.22, -0.17, -0.38), (s * 0.18, -0.2, -0.62), (s * 0.16, -0.2, -0.76)]
         if hanging:
-            path = [(.106*s,-.09,-.195),(.188*s,-.129,-.381),(.106*s-.04,-.167,-.568),(.043*s-.081,-.167,-.693+s*.04)]
+            # One sleeve hangs against the door. The other has fallen
+            # diagonally across the jacket, over the zip.
+            path = [(.106*s,-.09,-.195),(.153*s-.026,-.129,-.381),
+                    (.085*s-.096,-.16,-.532),(-.152,-.105,-.739)] if s < 0 else [
+                        (.112,-.081,-.207),(.147,-.137,-.383),
+                        (.06,-.197,-.542),(-.072,-.193,-.627)]
         pts = []
         for i in range(len(path) - 1):
             for j in range(6):
@@ -277,8 +282,13 @@ def puffer_jacket(*, hanging=False):
             b1 = tuple(c / bl for c in b1)
             a2 = (b1[1] * t[2] - b1[2] * t[1], b1[2] * t[0] - b1[0] * t[2], b1[0] * t[1] - b1[1] * t[0])
             r = 0.058 * (1 + 0.1 * abs(sin(pi * i / 3))) * (1 - 0.15 * i / len(pts))
+            if hanging:
+                r *= (1.06 if i%3 else .91) * (1+.036*cos(i*1.4))
             sl.append([tuple(p[c] + r * (cos(tau * k / 14) * a2[c] + sin(tau * k / 14) * b1[c]) for c in range(3)) for k in range(14)])
         loft(sl, F.nylon, name="Puffer sleeve")
+        if hanging:
+            for ring in sl[3:-1:3]:
+                tube(ring,.0018,F.nylon_dark,closed=True)
         x, y, z = pts[-1]
         cyl(x, y, z - 0.015, 0.045, 0.03, F.nylon_dark, n=14)
 

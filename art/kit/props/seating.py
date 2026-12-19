@@ -101,7 +101,7 @@ def bar_stool(seat=0.76):
     ring(0, 0, zr, sqrt(0.16 ** 2 + 0.15 ** 2) * k, 0.009, F.silver)
 
 
-def nesting_chair(arms=True):
+def nesting_chair(arms=True, *, folding=False):
     """Nesting training chair: a curved black mesh back in a moulded frame,
     a sculpted padded seat, a black tubular sled frame on casters, loop
     arms with pads."""
@@ -131,6 +131,25 @@ def nesting_chair(arms=True):
         tube([(x, y + 0.002, z) for x, y, z in frame], 0.012, F.black_plastic, closed=True)
         # Spine down the back to the seat.
         tube([(0, 0.01, -0.2), (0, 0.05, -0.27), (0, 0.04, -0.33)], 0.016, F.black_plastic, bezier=True)
+        if folding:
+            # Moulded top rail and curved lumbar brace under the mesh.
+            tube([(x,y+.006,z) for x,y,z in grid[-1]], .019, F.grey_plastic)
+            tube([(x,y+.014,z-.014) for x,y,z in grid[1]], .016, F.grey_plastic)
+            for s in (-1,1):
+                tube([(.19*s,-.039,-.15),(.2*s,-.01,-.25),(.194*s,-.12,-.37)],
+                     .016,F.grey_plastic,bezier=True)
+    if folding:
+        for side in (-1,1):
+            x = side*.208
+            for s in (-1,1):
+                dx = x+side*s*.014
+                tube([(dx,.25*s,.057),(dx,.25*s,.089),(dx,-.192*s,.405),(dx,-.192*s,.44)],
+                     .0125, F.black_plastic)
+                caster(dx,.25*s,.029)
+            cyl(x,0,.267,.02,.056,F.grey_plastic,rot=(0,pi/2,0))
+            cyl(x+side*.029,0,.267,.009,.005,F.silver,rot=(0,pi/2,0),n=10)
+        tube([(-.22,.16,.403),(.22,.16,.403)],.012,F.black_plastic)
+        return
     # Sled legs: front and back legs of one bent tube each side, casters.
     for s in (-1, 1):
         x = s * 0.235

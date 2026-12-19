@@ -2,10 +2,34 @@
 from math import cos, pi, sin, tau
 from random import Random
 
-from studio import box, brass, cyl, group, lathe, mark, material, text, tube
+from studio import box, brass, cyl, group, lathe, mark, material, mesh, text, tube
 from props import finishes as F
 from props.books import book
 from props.seating import caster
+
+
+def wall_banner(w, h, picture, uv):
+    """A light cloth banner stretched between four metal eyelets."""
+    mark("furniture", w=w, d=.045, h=h)
+    u0,v0,u1,v1 = uv
+    verts, coords, faces = [], [], []
+    for j in range(13):
+        v = j / 12
+        for i in range(25):
+            u = i / 24
+            sag = sin(u*pi)
+            fold = .007*sin(7*pi*u+v*2.3) + .005*sin(11*pi*u-3.1*v)
+            verts.append((w*(u-.5), -sag*(.022+fold+.012*(1-v)), h*(v-.5)-.038*sag+.007*sin(6*u)*sag))
+            coords.append((u0+(u1-u0)*u,v0+(v1-v0)*v))
+            if i and j:
+                n = len(verts)-1
+                faces.append((n-26,n-25,n,n-1))
+    mesh("Printed cloth",verts,faces,picture,smooth=True,uv=coords)
+    for sx in (-1,1):
+        for sz in (-1,1):
+            x,z = sx*(w/2-.021),sz*(h/2-.021)-.002
+            cyl(x,-.003,z,.009,.005,F.chrome,rot=(pi/2,0,0))
+            cyl(x,-.006,z,.004,.002,F.keycap,rot=(pi/2,0,0))
 
 
 def book_truck():

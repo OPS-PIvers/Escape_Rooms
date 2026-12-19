@@ -11,13 +11,13 @@ way a sitter looks, toward -Y) and is placed with group()."""
 from math import cos, pi, sin
 from random import Random
 
-from studio import box, cyl, group, item, mark, marking, material, plane, text
+from studio import box, cyl, group, item, mark, marking, material, plane, text, tube
 
-from layout import POSTERS, UV, sign_uv
+from layout import POSTERS, UV, print_uv, sign_uv
 from props.decor import backpack, flag, jigsaw, jigsaw_box, poster_frame, recycling_bin, trash_can, wall_clock
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
-from props import workspace
+from props import workspace, finishes as F
 from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench
 from props.seating import nesting_chair as mesh_chair
 from props.shelving import bookcase, face_out_shelf, game_shelf, low_shelf, ream_shelf
@@ -82,11 +82,11 @@ def classroom():
     for y in CLASS_ROWS:
         for x in CLASS_COLS:
             with item(f"table-{k}"), group((x + rng.uniform(-0.02, 0.02), y, 0), rot=(0, 0, rng.uniform(-0.015, 0.015))):
-                training_table(1.8, 0.6)
+                training_table(1.8, 0.6, folding=True)
             k += 1
             for dx in (-0.45, 0.45):
                 with item(f"chair-{c}"), group((x + dx + rng.uniform(-0.03, 0.03), y - 0.56 - rng.uniform(0, 0.05), 0), rot=(0, 0, pi + rng.uniform(-0.12, 0.12))):
-                    mesh_chair()
+                    mesh_chair(arms=False, folding=True)
                 c += 1
     with item("display"), group((SCREEN_X, PLAN_Y1 - 0.42, 0)):
         display()
@@ -207,6 +207,29 @@ def lounge(c):
     # On the half wall over the Chromebook cart, like the real one.
     with item("clock"), group((HALF_X - 0.005, 5.48, 2.32), rot=(0, 0, -pi / 2)):
         wall_clock()
+        # Pinned student art and a bell above the charging cart. These are
+        # small copies from the same anonymous gallery as the counter.
+        for j, index in enumerate((2,4,3,1,0)):
+            with group((.24-.213*(j%3),.002,-.505-.255*(j//3)),rot=(0,.021*(j-2),0)):
+                box(0,0,0,.199,.001,.245,F.copy_paper,0)
+                plane((0,-.001,.01),.154,.171,atlas,print_uv(index))
+                cyl(0,-.003,.116,.005,.005,F.alu,rot=(pi/2,0,0))
+        box(.59,-.021,.226,.182,.045,.086,F.laminate,.009)
+        for side in (-1,1):
+            cyl(.59+.047*side,-.045,.226,.022,.005,F.panel_grey,rot=(pi/2,0,0))
+    with item("chromebooks"):
+        with group((HALF_X-.002,4.59,.286),rot=(0,0,-pi/2)):
+            workspace.outlet()
+            box(0,-.025,-.025,.032,.044,.035,F.black_plastic,.004)
+        # Cord from the charging cabinet with slack by the wall.
+        tube([(4.908,4.59,.262),(4.875,4.59,.251),(4.843,4.591,.212),
+              (4.796,4.562,.068),(4.78,4.551,.03),(4.76,4.542,.012),
+              (4.73,4.539,.006),(4.708,4.541,.0055)], .005, F.rubber)
+        tube([(4.708,4.541,.0055),(4.573,4.696,.0055),(4.612,4.81,.0055),
+              (4.73,4.77,.0055),(4.766,4.64,.0055),(4.872,4.778,.0055),
+              (4.866,4.87,.0055)], .005, F.rubber, bezier=True)
+        tube([(4.866,4.87,.0055),(4.866,4.903,.014),(4.863,4.93,.047),
+              (4.849,4.989,.21),(4.843,4.996,.23)], .005, F.rubber)
     with item("bin"):
         with group((BIN_RECYCLE[0], BIN_RECYCLE[1], 0), rot=(0, 0, pi / 2 + 0.06)):
             recycling_bin()

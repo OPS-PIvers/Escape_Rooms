@@ -10,7 +10,7 @@ frame."""
 
 from math import ceil, floor, pi
 
-from studio import box, cyl, group, item, light, mark, material, text, tube
+from studio import box, cyl, group, item, light, mark, material, mesh, plane, text, tube
 
 from props.doors import frame, hang, pair
 from props import finishes as F
@@ -82,16 +82,32 @@ OFFICE_X0 = -STUDY_Y + EAST
 def wall(length, holes, *, tile=False, base=True):
     """A wall along local x from -length/2 to length/2, its room face at
     y = 0 facing -Y, solid behind. holes: (x0, x1, z0, z1)."""
+    # Only expose the end grain on the reveals. A row of closed boxes
+    # left buried, shadowed end faces at every join, visible as subpixel
+    # black lines over the windows and doors.
+    def span(a,b,lo,hi):
+        verts = [(x,y,z) for z in (lo,hi) for y in (0,WALL) for x in (a,b)]
+        faces = [(0,1,5,4),(2,6,7,3),(0,2,3,1),(4,5,7,6)]
+        mesh("Wall span",verts,faces,paint)
+
+    def jamb(x,lo,hi,direction):
+        face = (0,1,2,3) if direction > 0 else (0,3,2,1)
+        mesh("Reveal",[(x,0,lo),(x,WALL,lo),(x,WALL,hi),(x,0,hi)],[face],paint)
+
     half = length / 2
+    jamb(-half,0,HEIGHT,-1)
+    jamb(half,0,HEIGHT,1)
     cursor = -half
     spans = []
     for a, b, lo, hi in sorted(holes):
         if a > cursor:
             spans.append((cursor, a))
         # Above and below the opening.
-        box((a + b) / 2, WALL / 2, (hi + HEIGHT) / 2, b - a, WALL, HEIGHT - hi, paint, 0)
+        jamb(a,lo,hi,1)
+        jamb(b,lo,hi,-1)
+        span(a,b,hi,HEIGHT)
         if lo > 0:
-            box((a + b) / 2, WALL / 2, lo / 2, b - a, WALL, lo, paint, 0)
+            span(a,b,0,lo)
             if tile:
                 wall_face(a, b, 0, lo, -0.002, -1, "tile", BLOCK, -half)
         if tile:
@@ -100,7 +116,7 @@ def wall(length, holes, *, tile=False, base=True):
     if cursor < half:
         spans.append((cursor, half))
     for a, b in spans:
-        box((a + b) / 2, WALL / 2, HEIGHT / 2, b - a, WALL, HEIGHT, paint, 0)
+        span(a,b,0,HEIGHT)
         if tile:
             wall_face(a, b, 0, HEIGHT, -0.002, -1, "tile", BLOCK, -half)
         elif base:
@@ -149,9 +165,9 @@ def ceilings():
         # tile): thin flanges just under the tile face.
         for gx0, gx1, gy0, gy1 in ((OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1), (hx0, hx1, hy0, hy1), (SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0)):
             for k in range(ceil(gx0 / G + 1e-6), floor(gx1 / G - 1e-6) + 1):
-                box(k * G, (gy0 + gy1) / 2, HEIGHT - .001, .024, gy1 - gy0, .0012, tbar, 0)
+                plane((k*G,(gy0+gy1)/2,HEIGHT-.002),.021,gy1-gy0,tbar,rot=(pi,0,0))
             for k in range(ceil(gy0 / G + 1e-6), floor(gy1 / G - 1e-6) + 1):
-                box((gx0 + gx1) / 2, k * G, HEIGHT - .0018, gx1 - gx0, .024, .0012, tbar, 0)
+                plane(((gx0+gx1)/2,k*G,HEIGHT-.0025),gx1-gx0,.021,tbar,rot=(pi,0,0))
     with item("building"):
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, HEIGHT + 0.08, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, paint, 0)

@@ -124,8 +124,8 @@ def desk():
     # A second monitor on the high return, with a riser and a loose cord.
     with group((DESK_X-.07,-2.88,TOP+.03),rot=(0,0,pi/2)):
         box(0,0,.013,.635,.317,.026,honey,.005)
-        with group((0,0,.224)):
-            slim_monitor(.49,.295,neck=.197)
+        with group((0,0,.026 + .128 + .295/2)):
+            slim_monitor(.49,.295,neck=.128)
         tube([(.018,.04,.19),(.025,.033,.052),(.068,.078,.03),(.217,.107,.03),(.307,.078,.031),
               (.322,.076,.009),(.328,.024,.005),(.334,-.19,.005),(.37,-.264,-.08)],.004,rubber,bezier=True)
     # A small award on a plinth, from the student radio club.

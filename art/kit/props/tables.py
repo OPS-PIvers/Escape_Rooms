@@ -4,7 +4,7 @@ Each builds at the origin on z = 0 and calls mark("table", w=, d=, h=)
 with its footprint, so layout_check.py can find which table a seat faces.
 Long side along x unless noted."""
 
-from math import cos, pi, sin, tau
+from math import atan2, cos, hypot, pi, sin, tau
 
 from forms import loft, rrect, sheet
 from studio import box, cyl, lathe, mark, tube
@@ -13,7 +13,7 @@ from props import finishes as F
 from props.seating import caster
 
 
-def training_table(w=1.5, d=0.6, h=0.74):
+def training_table(w=1.5, d=0.6, h=0.74, *, folding=False):
     """Flip-top training table: white top, F.silver T legs on casters, a grey
     perforated modesty panel."""
     mark("table", w=w, d=d, h=h)
@@ -22,6 +22,32 @@ def training_table(w=1.5, d=0.6, h=0.74):
     box(0, 0, h - 0.0155, w - 0.002, d - 0.002, 0.019, F.edge_band, 0.004)
     box(0, 0, h - 0.0275, w - 0.02, d - 0.02, 0.006, F.rubber, 0.001)
     # Grommet.
+    if folding:
+        # Recessed cable grommet with a notched cover.
+        cyl(0, .08, h+.0006, .034, .002, F.rubber, n=24)
+        cyl(0, .08, h+.0018, .029, .001, F.grey_plastic, n=24)
+        box(0, .103, h+.0024, .019, .01, .001, F.black_plastic, 0)
+        # Two nested, offset X frames. The castors remain vertical as
+        # the rails scissor. Pivot heads and stops on the outside faces.
+        dz, dy = h-.141, d-.147
+        for side in (-1,1):
+            x = side*(w/2-.12)
+            box(x,0,h-.055,.077,d-.096,.044,F.silver,.007)
+            for s in (-1,1):
+                dx = x+side*s*.018
+                box(dx,0,.075+dz/2,.034,.047,hypot(dz,dy),F.silver,.008,
+                    rot=(s*atan2(dy,dz),0,0))
+                cyl(dx,s*dy/2,.075,.023,.032,F.edge_band,n=12)
+                caster(dx,s*dy/2,.04)
+            cyl(x,0,.075+dz/2,.025,.079,F.edge_band,rot=(0,pi/2,0))
+            cyl(x+.041*side,0,.075+dz/2,.014,.008,F.chrome,rot=(0,pi/2,0),n=12)
+            cyl(x+side*.044,.176,h-.059,.019,.028,F.black_plastic,rot=(0,pi/2,0))
+        # Flip latch, tube and a rolled edge on the perforated screen.
+        box(0,.157,h-.064,w-.204,.035,.039,F.edge_band,.004)
+        box(0,.171,h-.187,w-.322,.01,.21,F.panel_grey,.002)
+        cyl(0,.166,h-.289,.011,w-.314,F.silver,rot=(0,pi/2,0),n=12)
+        box(0,-.184,h-.05,.147,.074,.024,F.black_plastic,.006)
+        return
     cyl(w * 0.28, d * 0.3, h + 0.0005, 0.03, 0.002, F.black_plastic, n=20)
     for s in (-1, 1):
         x = s * (w / 2 - 0.12)

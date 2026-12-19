@@ -330,7 +330,7 @@ def desk_things():
     with group((X1 - 0.5, 9.0, TOP), rot=(0, 0, 0.5)):
         loft([rrect(0.252, 0.182, 0.012, 3, 0.001), rrect(0.26, 0.19, 0.015, 3, 0.004), rrect(0.26, 0.19, 0.015, 3, 0.012)], black_plastic, name="Tablet case")
         box(0, 0, 0.0125, 0.22, 0.155, 0.001, screen_dark, 0)
-    # The corner: a maroon mug of pens, tumblers, the #1 DAD cup, frames.
+    # The corner: a maroon mug of pens, tumblers and framed student art.
     with group((0, 0, TOP)):
         cup(X1 - 0.12, 9.16, 0.042, 0.1, maroon)
     for k in range(6):
@@ -444,10 +444,7 @@ def walls():
         box(5.4, 8.5, HEIGHT - 0.03 - 0.008 * k, s, s, 0.012, laminate, 0.004)
     # The class banner on the back wall, held by four grommets.
     with item("office-banner"), group(((LEG[0] + LEG[1]) / 2, YB - 0.012, 1.75)):
-        plane((0, 0, 0), 1.42, 0.92, atlas, UV["banner"])
-        for sx in (-0.69, 0.69):
-            for sz in (-0.44, 0.44):
-                cyl(sx, -0.003, sz, 0.008, 0.004, chrome, rot=(pi / 2, 0, 0))
+        workspace.wall_banner(1.42,.92,atlas,UV["banner"])
     # The two painted canvases on the north wall, by the window corner.
     with item("office-quixote"):
         for key, z in (("quixote-blue", 1.74), ("quixote-cream", 1.13)):
