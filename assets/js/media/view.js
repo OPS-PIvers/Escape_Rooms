@@ -8,7 +8,7 @@ import { bindLook } from "../kit/look.js";
 import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
-import { mixScene } from "./sound.js";
+import { mixScene, tapeLevel } from "./sound.js";
 import { props } from "./props.js";
 
 const { clamp } = T.MathUtils;
@@ -39,7 +39,14 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   vec3 office=mix(vec3(.16,.17,.22),vec3(.62,.63,.65),smoothstep(-.45,.05,r.y));
   office=mix(office,vec3(.9,.91,.93),smoothstep(.35,.9,r.y));
   room=mix(room,office,inside.x*inside.y);
+  // In the sound booth the chrome sees walnut and blue felt, with a
+  // strip of amber from the hood above the deck, not the open library.
+  float booth=step(at.x,-5.86)*step(5.45,at.z)*step(at.z,8.65);
+  vec3 lining=mix(vec3(.115,.13,.17),vec3(.42,.225,.105),smoothstep(-.6,.4,r.y));
+  lining+=vec3(1.,.74,.45)*.64*exp(-95.*pow(abs(r.y-.48),2.));
+  room=mix(room,lining,booth);
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
+  s+=booth*vec3(1.,.68,.36)*2.5*spec(v,n,vec3(-8.19,2.18,7.06),shine);
   // The panels sit on a 2.44 m grid (art/media_center/shell.py).
   vec2 cell=floor((at.xz-vec2(.305,1.525))/2.44+.5)*2.44+vec2(.305,1.525);
   s+=vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
@@ -47,6 +54,7 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   return s;
 }`;
 
+let tapeUntil = 0;
 function mount(scene, parts) {
   // The offices, desk and shelving were modelled a quarter turn from the
   // floor plan (art/media_center/shared.py): their hinges are given in
@@ -67,6 +75,8 @@ function mount(scene, parts) {
   // column stands W.EAST east in the plan (+z here), the walk-in office a
   // further W.MOVE along x (art/media_center/shared.py).
   const pivots = {
+    lab: pivot("lab-door", -4.283, 0, -6.03 + W.EAST),
+    reels: [-7.202, -6.918].map((x, i) => pivot("spool-" + i, x, 1.296, -8.589 + W.EAST)),
     doorA: pivot("door-a", -8.953, 0, -6.03 + W.EAST),
     office: pivot("door-office", 3.453 + W.MOVE, 0, -6.03 + W.EAST),
     cartL: pivot("cart-door-l", 5.96, 0.58, 4.334),
@@ -76,12 +86,15 @@ function mount(scene, parts) {
     hutch: [7.495, 8.685].map((y, k) => pivot("office-hutch-" + k, 7.205 + W.MOVE, 1.945, -y + W.EAST)),
   };
   const hutchAt = pivots.hutch.map((p) => p.position.x);
-  const pose = { doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0], drawers: [0, 0, 0, 0, 0, 0], hutch: [0, 0] };
-  const timing = { doorA: 0.9, office: 0.8, cart: 0.7, drawer: 0.35 };
+  const pose = { turn: 0, lab: 0, booth: 0, doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0, shift: [0, 0, 0, 0, 0], drawers: [0, 0, 0, 0, 0, 0], hutch: [0, 0] };
+  const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: 0.35 };
   function animate(s, dt) {
-    const step = reduce.matches ? 1 : dt;
+    const step = reduce.matches ? 99 : dt;
     let moving = false;
-    const goals = { doorA: s.studyOpen, office: s.officeOpen, cart: s.cartOpen, drawer: s.drawerOpen };
+    const lastTurn = pose.turn;
+    pose.turn = advance(lastTurn, [0,1,0,-1,0][s.proof?.winding ?? 0], step*4.5);
+    moving = pose.turn !== lastTurn;
+    const goals = { lab: s.proof?.open, booth: s.proof?.booth, doorA: s.studyOpen, office: s.officeOpen, cart: s.cartOpen, drawer: s.drawerOpen };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
       moving ||= v !== pose[key];
@@ -114,6 +127,17 @@ function mount(scene, parts) {
       pivots.hutch[i].rotation.z = (-Math.PI / 2) * ease(clamp(v / 0.6, 0, 1));
       pivots.hutch[i].position.x = hutchAt[i] + 0.3 * ease(clamp((v - 0.6) / 0.4, 0, 1));
     });
+    pivots.lab.rotation.y = 1.5 * ease(pose.lab);
+    parts["lab-shelf"].position.x = -1.28 * (1 - ease(pose.booth));
+    const playing = !reduce.matches && performance.now() < tapeUntil;
+    const signal = playing ? tapeLevel() : 0;
+    const old = pose.signal || 0;
+    pose.signal = advance(old, signal, dt * (old > signal ? 3 : 9));
+    if (pose.signal !== old) moving = true;
+    if (playing) {
+      pivots.reels.forEach((r, i) => r.rotation.z -= dt * (i ? 2.9 : 2.2));
+      moving = true;
+    }
     pivots.doorA.rotation.y = 1.3 * ease(pose.doorA);
     // The office door is hinged on its south jamb and swings in against
     // the south wall.
@@ -184,7 +208,6 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     ceiling = Infinity,
     size = "",
     settled = false,
-    lastSubmit = 0,
     fence,
     small = false,
     previewUntil = 0,
@@ -240,7 +263,26 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
   }
   const eyeTarget = () => W.EYE[W.posture(player)];
+  // Examination inserts use the physical models, including the live reels
+  // and drive. Keep the walking camera and saved player pose untouched.
+  const inserts = {
+    drive: [-8.23,1.32,4.35, -8.56,1.17,4.918, 40],
+    deck: [-7.53,1.44,7.18, -8.25,1.188,7.06, 54],
+    drawer: [-7.86,.78,-3.34, -8.22,.456,-3.39, 43],
+  };
+  const wide = matchMedia("(min-width: 860px) and (min-height: 520px)");
   function orient() {
+    camera.clearViewOffset();
+    const detail = dialog.open && wide.matches && inserts[dialog.dataset.insert];
+    if (detail) {
+      camera.position.set(...detail.slice(0,3));
+      camera.lookAt(...detail.slice(3,6));
+      camera.fov = detail[6];
+      const offset = dialog.offsetWidth / 2 + innerWidth * .02;
+      camera.setViewOffset(innerWidth,innerHeight,offset,0,innerWidth,innerHeight);
+      camera.updateMatrixWorld();
+      return;
+    }
     const y = eye + (reduce.matches ? 0 : Math.sin(travel * 8.6) * bob * 0.017);
     camera.position.set(player.x, y, player.z);
     camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
@@ -279,27 +321,67 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     previewUntil = performance.now() + 138;
     dirty = true;
   }
+  // Use the same occlusion and distance for labels and actions. Only test
+  // the centre ray once the player has stopped, never once per animation.
+  const prompt = $("#prompt");
+  let captions = true;
+  try { captions = localStorage.getItem("media-object-names") !== "off"; } catch {}
+  function labels(on) {
+    if (on !== undefined) {
+      captions = !!on;
+      try { localStorage.setItem("media-object-names", on ? "on" : "off"); } catch {}
+      dirty = true;
+    }
+    return captions;
+  }
+  function target(x,y) {
+    scene.updateMatrixWorld();
+    ray.setFromCamera(new T.Vector2((2*x)/innerWidth-1, 1-(2*y)/innerHeight),camera);
+    ray.far = 6;
+    if (small) model.preview(false);
+    const objects = [];
+    scene.traverseVisible(object => { if (object.isMesh && object.name) objects.push(object); });
+    const hit = ray.intersectObjects(objects,false)[0];
+    if (small) model.preview(true);
+    if (!hit) return null;
+    const name = hit.object.name;
+    const far = {window:5.5,lights:4,display:3.2,clock:4,"exit-sign":4,"study-b":3.2}[name] ||
+      (/^poster-/.test(name) ? 3.4 : 2.1);
+    return { name, point: hit.point, near: hit.distance <= far };
+  }
+  function describe() {
+    const hit = target(innerWidth/2,innerHeight/2);
+    if (!hit?.near) return "";
+    const {name} = hit;
+    if (/^release-/.test(name)) return "Radio release";
+    if (/^range-/.test(name)) return "Rolling stacks";
+    if (/^office-drawer-/.test(name)) return "Desk drawer";
+    if (/^office-hutch-/.test(name)) return "Overhead cabinet";
+    return ({
+      "lab-door": "Print lab", "lab-lock": "Lab reader",
+      "lab-track": "Brass socket", "lab-shelf": "Bookcase",
+      "lab-bench": "Print counter", "lab-proof": "Registration films",
+      "lab-crank": "Square-drive crank", "booth-desk": "Recording desk",
+      "booth-deck": "Tape recorder", "spool-0": "Supply reel", "spool-1": "Take-up reel",
+      "door-a": "Study A", "door-b": "Study B", "door-office": s.officeOpen ? "Close office" : "Open office",
+      "office-monitors": "Staff workstation", "office-switch": "Light switch",
+      "office-phone": "Desk phone", "office-papers": "Loan records",
+      "cart-lock": "Combination lock", "cart-door-l": "Chromebook cart", "cart-door-r": "Chromebook cart",
+      "theo-papers": "Loose pages", "shelf-fiction": "Fiction", "shelf-2": "Yearbooks",
+      "puzzle-table": "Lighthouse jigsaw", display:"Research display", computer:"Catalog",
+      note:"Sticky note", desk:"Circulation desk", tray:"Output tray", copier:"Copier",
+      keypad:"Keypad", clipboard:"Sign-out sheet", server:"Print server", laptop:"Chromebook",
+      drawer:"Desk drawer", games:"Games", chromebooks:"Chromebook cart",
+    })[name] || "";
+  }
   function examine(x = innerWidth * 0.5, y = innerHeight * 0.5) {
     if (!active()) return;
     clearView();
     orient();
-    scene.updateMatrixWorld();
-    ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera);
-    ray.far = 6;
-    if (small) model.preview(false);
-    const objects = [];
-    scene.traverseVisible((object) => {
-      if (object.isMesh && object.name) objects.push(object);
-    });
-    const hit = ray.intersectObjects(objects, false)[0];
-    if (small) model.preview(true);
+    const hit = target(x,y);
     if (!hit) return;
-    const far = { window: 5.5, lights: 4, display: 3.2, clock: 4, "exit-sign": 4, "study-b": 3.2 }[hit.object.name] || (/^poster-/.test(hit.object.name) ? 3.4 : 2.1);
-    if (hit.distance > far) {
-      toast("Out of reach.");
-      return;
-    }
-    interact(hit.object.name, hit.point, { eye: camera.position.y, crouch: player.crouch, x: player.x, z: player.z, aisle: W.inAisle(player, pose) });
+    if (!hit.near) return toast("Out of reach.");
+    interact(hit.name,hit.point,{eye:camera.position.y,crouch:player.crouch,x:player.x,z:player.z,aisle:W.inAisle(player,pose)});
     dirty = true;
   }
   // Drag, touch and locked mouse look: the shared standard in kit/look.js.
@@ -472,7 +554,6 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     requestAnimationFrame(loop);
     if (!enabled || document.hidden || !s || s.done) return;
     const elapsed = Math.max(0, (now - last) / 1000);
-    const dt = Math.min(elapsed, 0.12);
     last = now;
     const paused = dialog.open;
     mixScene(player, dialog.open && dialog.classList.contains("paused"), true);
@@ -486,12 +567,16 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       }
     }
     // The shelving keeps rolling even with a dialog open.
-    const anim = animate(s, dt);
-    if (anim) {
+    // Keep mechanical travel tied to elapsed time even on software GPUs.
+    // Integrate in short steps so moving shelves cannot cross the player.
+    let anim = false;
+    for (let rest = Math.min(3, elapsed); rest > 0; rest -= .08) {
+      if (!animate(s, Math.min(rest,.08))) break;
       W.shove(player, pose);
-      dirty = true;
+      dirty = anim = true;
     }
-    if (!active() && !anim) return;
+    // Let a paused examination reveal changes on the physical object.
+    if (!active() && !anim && !dirty) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
     const moving = walking || anim;
     if (walking && elapsed < 0.39) {
@@ -525,10 +610,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     // A still view that was drawn smaller while walking gets one sharp redraw.
     if (!moving && !settled && now > stillFrom) dirty = true;
-    // Nothing in this room animates on its own, so a still view needs only
-    // an occasional refresh; dialogs and moves mark the view dirty.
-    const idle = now - lastSubmit > 1500;
-    if (!dirty && !small && !idle) return;
+    // A finished frame is static. Avoid re-submitting a multi-million
+    // triangle scene every 1.5 seconds on a resting Chromebook.
+    if (!dirty && !small) return;
     if (small && !dirty && now < previewUntil) return;
     // Wait a moment before sharpening a still view, so stop and go walking
     // doesn't resize the buffer at every pause.
@@ -537,7 +621,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       settled = rest;
       scale(small, true);
     }
-    scale(!!(low && mode === "smooth" && now < previewUntil));
+    scale(!!(low && mode === "smooth" && now < previewUntil && !paused));
     orient();
     // The walk-in office's ceiling light is the room's one switched light
     // (art/media_center/stage.py): baked white, on unless switched off.
@@ -545,10 +629,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     uniforms.lampTint.value.set(1, 0.955, 0.89);
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     live.update(s, pose);
+    const caption = rest && captions && active() ? describe() : "";
+    if (prompt.textContent !== caption) prompt.textContent = caption;
+    prompt.hidden = !caption;
     renderer.render(scene, camera);
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
-    lastSubmit = now;
   }
   resize();
   renderer.compile(scene, camera);
@@ -582,6 +668,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     settle: settleInput,
     mark,
     examine,
+    labels,
+    playTape(seconds) { tapeUntil = performance.now() + seconds * 1000; },
+    refresh() { animate(s,99); dirty = true; },
     capture,
     quality,
     teleport,
