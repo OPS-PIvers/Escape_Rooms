@@ -59,6 +59,8 @@ const HIGHTOPS = [[-2.14, -0.1], [-2.14, -4.15], [-2.14, -8.12]];
 const LOWER = [[3.7, -0.1], [6.0, -0.1], [3.85, -10.0], [6.45, -10.0]];
 const BOOTHS = [-1.35, -3.74];
 const BOOTH_X = 8.28;
+// Keep this centre in sync with READING in furniture.py.
+export const READING = { x: 3, z: 4 };
 const LOUNGE_XS = [11.33, 12.35, 13.37];
 const LOUNGE_ROWS = [-0.34, -2.6, -3.88, -5.73];
 const OVALS = [-1.47, -4.8];
@@ -147,12 +149,12 @@ function build() {
     BC(DOOR_B[0] - 0.03, DOOR_B[0] + 0.33, 5.2, 6.05),
     // Study Room B's table, its long axis plan north-south.
     BC((ROOM_B[0] + ROOM_B[1]) / 2 - 0.9, (ROOM_B[0] + ROOM_B[1]) / 2 + 0.9, STUDY_CY + 0.08 - 0.5, STUDY_CY + 0.08 + 0.5),
-    // The two sectionals and their face-out displays (L shapes).
-    BP(2.13, 4.7, -5.29, -4.14, "sofa"),
-    BP(2.13, 3.28, -6.11, -5.29, "sofa"),
-    BP(3.5, 6.07, -8.16, -7.01, "sofa"),
-    BP(4.92, 6.07, -7.01, -6.19, "sofa"),
   ];
+  // Both sectionals, their bookshelves and the square table move as one.
+  const { x, z } = READING;
+  const lounge = (a,b,c,d) => BP(x+a,x+b,-z-d,-z-c,"sofa");
+  out.push(lounge(-1.97, .6, -2.01, -.86), lounge(-1.97,-.82,-.86,-.04),
+    lounge(-.6,1.97,.86,2.01), lounge(.82,1.97,.04,.86), lounge(-.31,.31,-.31,.31));
   for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.9, x + 0.9, y - 0.3, y + 0.3));
   for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 1.125, y + 1.125));
   for (const [x, y] of LOWER) out.push(BP(x - 0.45, x + 0.45, y - 0.45, y + 0.45));
@@ -170,7 +172,6 @@ const round = [
   ...LOWER.flatMap(([x, y]) => [CP(x, y + 0.64, 0.25), CP(x, y - 0.64, 0.25), CP(x + 0.64, y, 0.25), CP(x - 0.64, y, 0.25)]),
   ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.36))),
   ...PRIVACY.map(([x, y]) => CP(x, y, 0.42)),
-  CP(4.1, -6.15, 0.38),
   ...HIGHTOPS.flatMap(([x, y]) => [-0.72, 0, 0.72].flatMap((dy) => [CP(x - 0.7, y + dy, 0.22), CP(x + 0.7, y + dy, 0.22)])),
   ...LUNCH_SHELVES.flatMap(([x, y, r]) => [-0.35, 0, 0.35].map((t) => CP(x + t * Math.cos(r), y + t * Math.sin(r), 0.27))),
   // The Half Caf's stools and the chairs round its two tables.
@@ -309,11 +310,11 @@ export function inAisle(player, pose) {
 
 // Research day: you've been at the café tables, and the copier just woke up.
 export const startPose = () => ({
-  x: 3.7,
-  z: 0.95,
+  x: 3.05,
+  z: 1.33,
   feet: 0,
   height: STAND,
-  yaw: -0.9,
-  pitch: -0.08,
+  yaw: -0.59,
+  pitch: -0.21,
   crouch: false,
 });

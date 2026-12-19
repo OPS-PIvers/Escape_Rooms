@@ -1,6 +1,6 @@
 // A printed visitor guide with the player's current pencil mark. Ground
 // coordinates are the walkable model's, with north (-z) at the top.
-import { mapFootprint } from "./walk.js";
+import { mapFootprint, READING } from "./walk.js";
 
 const rooms = [
   ["counter", "Circulation", .2,-3.96, "The long split counter. Approach the short section from the carpet."],
@@ -12,7 +12,8 @@ const rooms = [
   ["study-a", "Study A", -7.35,9.87, "At the south end of the glass wall, beside the café."],
   ["class", "Classroom", 9.75,-4.95, "Beyond the short wall with the clock. A display stands by the winter windows."],
   ["puzzle", "Jigsaw", -2.14,.1, "On the first long, high table south of the counter, surrounded by red chairs."],
-  ["lounge", "Lounge", 10.86,3.18, "Take the open aisles between the booths and the window chairs."],
+  ["lounge", "Lounge", READING.x,READING.z, "Two blue sofas with low bookshelves, between the high tables and the patterned booths."],
+  ["windows", "Windows", 11.80,3.18, "Follow the aisle between the booths and the window chairs."],
   ["lunch", "Low shelves", -1.92,10.96, "Three short bookcases form the entrance to the café."],
   ["caf", "Half Caf", -4.55,13.97, "Past the low shelves, at the double doors to the corridor."],
 ];
