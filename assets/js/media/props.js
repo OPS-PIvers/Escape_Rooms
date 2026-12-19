@@ -6,7 +6,9 @@
 // turned into Three's (x, z, -y) by `at`, so they can be checked against
 // the .py files that place the furniture.
 import * as T from "../../vendor/three.module.min.js";
-import { canvasMap, standard } from "../kit/craft.js";
+import { winder } from "../kit/crank.js";
+import { proofCase, drawProof } from "./proof.js";
+import { canvasMap, standard, softBox } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { THEO, makeCase } from "./case.js";
 import * as J from "./jigsaw.js";
@@ -207,223 +209,230 @@ function papersMap() {
   });
 }
 
-// The staff office's two monitors, once woken: the Claude desktop app in
-// the middle of a session on the left, a code editor on the right. Drawn
-// in millimetres of the 580 x 322 screen.
-const serif = (ctx, size, weight = "") => (ctx.font = weight + " " + size + "px Georgia, 'Times New Roman', serif");
-function round(ctx, x, y, w, h, r, fill, stroke) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  if (fill) ((ctx.fillStyle = fill), ctx.fill());
-  if (stroke) ((ctx.strokeStyle = stroke), (ctx.lineWidth = 0.8), ctx.stroke());
-}
-// Claude's mark: a small orange burst of rounded rays.
-function burst(ctx, x, y, r, colour = "#d97757") {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.strokeStyle = colour;
-  ctx.lineCap = "round";
-  ctx.lineWidth = r * 0.28;
-  for (let k = 0; k < 12; k++) {
-    const a = (k * Math.PI) / 6 + 0.13;
-    const len = r * (k % 2 ? 0.78 : 1);
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r * 0.18, Math.sin(a) * r * 0.18);
-    ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-// The Claude desktop app in its dark theme, mid-session, as on the
-// teacher's centre monitor.
-function claudeMap() {
-  return canvasMap(580, 322, (ctx, w, h) => {
-    ctx.fillStyle = "#262624";
-    ctx.fillRect(0, 0, w, h);
-    // Window bar.
-    ctx.fillStyle = "#1f1e1d";
-    ctx.fillRect(0, 0, w, 14);
-    ["#ec6a5e", "#f4bf4f", "#61c554"].forEach((c, i) => {
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      ctx.arc(9 + i * 9, 7, 2.6, 0, 7);
-      ctx.fill();
-    });
-    // Sidebar: new chat, project, recents.
-    ctx.fillStyle = "#1f1e1d";
-    ctx.fillRect(0, 14, 118, h - 14);
-    ctx.fillStyle = "#3a3935";
-    ctx.fillRect(118, 14, 0.6, h - 14);
-    burst(ctx, 14, 26, 5.5);
-    ctx.fillStyle = "#ece9e1";
-    serif(ctx, 11);
-    ctx.fillText("Claude", 23, 30);
-    round(ctx, 7, 39, 104, 15, 4, "#3a3935");
-    ctx.fillStyle = "#d97757";
-    sans(ctx, 9, "bold");
-    ctx.fillText("+", 13, 50);
-    ctx.fillStyle = "#d6d3ca";
-    sans(ctx, 7.2, "500");
-    ctx.fillText("New chat", 22, 49.5);
-    sans(ctx, 6.2, "600");
-    ctx.fillStyle = "#8f8c84";
-    ctx.fillText("Projects", 9, 68);
-    ctx.fillText("Recents", 9, 118);
-    sans(ctx, 6.8);
-    ["Escape rooms", "Tech Tips", "PD planning"].forEach((t, i) => {
-      ctx.fillStyle = "#d6d3ca";
-      ctx.fillText(t, 13, 80 + i * 11);
-    });
-    const recents = ["Media center office", "Ghost print job story", "Afterlight polish", "Chromebook cart labels", "Sub plans, Friday", "Grant: makerspace", "Tech Tip: tab groups"];
-    recents.forEach((t, i) => {
-      if (!i) round(ctx, 6, 123, 106, 12, 3, "#363531");
-      ctx.fillStyle = i ? "#b9b6ad" : "#ece9e1";
-      ctx.fillText(t, 11, 131 + i * 12);
-    });
-    round(ctx, 7, h - 22, 104, 16, 4, null, "#3e3d39");
-    ctx.beginPath();
-    ctx.arc(16, h - 14, 4.5, 0, 7);
-    ctx.fillStyle = "#3b6ea8";
-    ctx.fill();
+// The staff workstation can be read from the room. Both screens reflect
+// the same transfer policy as the printed slips in the classroom.
+function stationMap(index) {
+  return canvasMap(640,360,(ctx,w,h) => {
+    ctx.fillStyle = index ? "#182633" : "#ebeef2";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#183a55";
+    ctx.fillRect(0,0,w,38);
     ctx.fillStyle = "#fff";
-    sans(ctx, 5.2, "bold");
-    ctx.fillText("PI", 13.6, h - 12.2);
-    ctx.fillStyle = "#d6d3ca";
-    sans(ctx, 6.6);
-    ctx.fillText("Media center", 25, h - 11.7);
-
-    // The conversation.
-    const left = 150,
-      right = w - 30,
-      text = right - left;
-    ctx.fillStyle = "#d6d3ca";
-    sans(ctx, 7.2, "500");
-    ctx.fillText("Media center office", left - 14, 27);
-    ctx.fillStyle = "#8f8c84";
-    sans(ctx, 6.4);
-    ctx.fillText("Escape rooms", right - 40, 27);
-    // The teacher's message, in a bubble on the right.
-    sans(ctx, 7.6);
-    const ask = wrap(ctx, "Make sure most things are interactive, like pull out drawers, the cabinets above the desk open upwards, and when the computer is clicked the screen should turn on.", 230);
-    const bw = 250,
-      bh = 8 + ask.length * 10.5;
-    round(ctx, right - bw, 38, bw, bh, 7, "#141413");
-    ctx.fillStyle = "#ece9e1";
-    ask.forEach((t, i) => ctx.fillText(t, right - bw + 10, 50 + i * 10.5));
-    let y = 48 + bh;
-    // Claude's answer, in a serif, no bubble.
-    serif(ctx, 8.4);
-    ctx.fillStyle = "#ece9e1";
-    const answer = "I’ll make the drawers slide out, have the hutch doors lift up and back like real flipper doors, and wake the monitors when they’re clicked. First the drawers: the pedestals need open carcasses so there’s room for them to move.";
-    for (const t of wrap(ctx, answer, text)) {
-      ctx.fillText(t, left, y);
-      y += 11.5;
+    sans(ctx,13,"bold");
+    ctx.fillText(index ? "AUDIO   /   TRANSFER GUIDE" : "LIBRARY   /   EQUIPMENT DESK",20,24);
+    ctx.fillText("4th period",540,24);
+    if (!index) {
+      ctx.fillStyle = "#d7e1ea";
+      ctx.fillRect(0,38,145,h);
+      ctx.fillStyle = "#213e56";
+      ["Requests   3","Loans","Repairs","★   Pinned","Radio club","Staff"].forEach((t,i) => ctx.fillText(t,18,80+33*i));
+      sans(ctx,24,"bold");
+      ctx.fillText("Reunion special",174,88);
+      sans(ctx,15);
+      ["To   /   K. Varga     •     10:54 AM","Could you look for Side B?","The club has the releases, but the recording","is missing. Check the proof in the print lab.","","The square crank is in with the chargers.","Back counter, middle drawer."].forEach((t,i) => ctx.fillText(t,174,121+i*29));
+      return;
     }
-    y += 4;
-    // Two finished tool steps and one running.
-    const steps = [
-      ["done", "Edited", "art/media_center/office.py", "+86 −14"],
-      ["done", "Edited", "assets/js/media/view.js", "+21 −2"],
-      ["run", "Running", "node verify_media.cjs", ""],
-    ];
-    round(ctx, left, y, text, 12 * steps.length + 8, 5, "#30302e", "#3a3935");
-    steps.forEach(([state, verb, file, diff], i) => {
-      const yy = y + 12 + i * 12;
-      ctx.fillStyle = state === "done" ? "#5a8f4e" : "#d97757";
-      sans(ctx, 7, "bold");
-      ctx.fillText(state === "done" ? "✓" : "●", left + 8, yy);
-      ctx.fillStyle = "#d6d3ca";
-      sans(ctx, 7, "600");
-      ctx.fillText(verb, left + 18, yy);
-      const vw = ctx.measureText(verb).width;
-      ctx.fillStyle = "#a9a69d";
-      ctx.font = "6.6px ui-monospace, Menlo, Consolas, monospace";
-      ctx.fillText(file, left + 22 + vw, yy);
-      if (diff) {
-        ctx.fillStyle = "#5a8f4e";
-        ctx.fillText(diff, right - 40, yy);
+    ctx.fillStyle="#d1d9df";
+    sans(ctx,17,"bold");
+    ctx.fillText("Reel transfer    /    stopping at the leader",22,76);
+    for(let j=0;j<2;j++) {
+      ctx.fillStyle="#0f1e29";
+      ctx.fillRect(20,98+97*j,600,90);
+      for(let i=0;i<295;i++) {
+        const a = Math.abs(Math.sin(i*.27)*Math.sin(i*13.4+j)*Math.cos(i*.05))*36+1;
+        ctx.fillStyle = i<220 ? "#70d2bf" : "#ee885b";
+        ctx.fillRect(25+2*i,142+j*97-a,1.5,a*2);
       }
-    });
-    y += 12 * steps.length + 20;
-    serif(ctx, 8.4);
-    ctx.fillStyle = "#ece9e1";
-    for (const t of wrap(ctx, "The drawers are in. Now the screens: they start dark and", text)) {
-      ctx.fillText(t, left, y);
-      y += 11.5;
     }
-    burst(ctx, left + 5, y + 2, 4.5);
-    ctx.fillStyle = "#8f8c84";
-    sans(ctx, 6.8, "italic");
-    ctx.fillText("Thinking…", left + 14, y + 4.5);
+    ctx.fillStyle="#fead83";
+    ctx.fillRect(465,90,2,204);
+    ctx.fillText("PROGRAM",22,322);
+    ctx.fillText("PRIVATE",478,322);
+  },2);
+}
 
-    // The reply box.
-    const by = h - 52;
-    round(ctx, left - 8, by, text + 16, 40, 9, "#30302e", "#46453f");
-    ctx.fillStyle = "#8a877f";
-    sans(ctx, 7.6);
-    ctx.fillText("Reply to Claude…", left + 2, by + 14);
-    ctx.fillStyle = "#a3a097";
-    sans(ctx, 9);
-    ctx.fillText("+", left + 1, by + 32);
-    sans(ctx, 6.6);
-    ctx.fillText("Opus 5.5  ⌄", right - 62, by + 31);
-    round(ctx, right - 13, by + 23, 14, 12, 4, "#d97757");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(right - 7, by + 26, 2, 7);
-    ctx.fillText("^", right - 8.6, by + 31);
-  }, 2);
+function researchMap() {
+  return canvasMap(960,540,(ctx,w,h) => {
+    ctx.fillStyle="#102c40";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#8fcec5";
+    sans(ctx,21,"bold");
+    ctx.fillText("04     /     RESEARCH DAY                                  MEDIA CENTER     •     DEC 15",54,57);
+    ctx.fillRect(54,78,852,2);
+    ctx.font="bold 74px Georgia,serif";
+    ctx.fillStyle="#fbf4dd";
+    ctx.fillText("Is it a good source?",52,181);
+    sans(ctx,30);
+    ["Who made it?","When?  Why?","Can you check it somewhere else?"].forEach((t,i) => {
+      ctx.fillStyle="#f9d693";
+      ctx.fillText("0"+(i+1),58,257+i*56);
+      ctx.fillStyle="#d7edee";
+      ctx.fillText(t,131,257+i*56);
+    });
+    ctx.fillStyle="#fae2af";
+    ctx.fillRect(0,438,w,102);
+    ctx.fillStyle="#193348";
+    sans(ctx,25,"bold");
+    ctx.fillText("RADIO CLUB     /     Match the reel to its signed release   →",56,499);
+  },1.5);
 }
-// The game itself in a browser, as on the teacher's right-hand monitor:
-// a tab strip, the address bar and a frame of the media center.
-function browserMap() {
-  let tex;
-  const chrome = (ctx, w, h) => {
-    ctx.fillStyle = "#202124";
-    ctx.fillRect(0, 0, w, h);
-    // Tabs.
-    ctx.fillStyle = "#35363a";
-    round(ctx, 8, 3, 112, 13, 4, "#35363a");
-    ctx.fillStyle = "#e8eaed";
-    sans(ctx, 6.4);
-    ctx.fillText("The Ghost Print Job", 22, 12);
-    ctx.fillStyle = "#d97757";
-    ctx.fillRect(13, 6.5, 6, 6);
-    ctx.fillStyle = "#9aa0a6";
-    ctx.fillText("Escape rooms · builder", 132, 12);
-    ctx.fillText("+", 232, 12);
-    // Address bar.
-    ctx.fillStyle = "#35363a";
-    ctx.fillRect(0, 16, w, 16);
-    round(ctx, 46, 19, w - 92, 11, 5.5, "#202124");
-    ctx.fillStyle = "#bdc1c6";
-    sans(ctx, 6.2);
-    ctx.fillText("ops-pivers.github.io/escape_rooms/media.html", 58, 27);
-    ctx.fillStyle = "#9aa0a6";
-    sans(ctx, 8);
-    ctx.fillText("‹  ›  ⟳", 8, 28);
-    ctx.fillText("⋮", w - 14, 28);
-  };
-  tex = canvasMap(580, 322, (ctx, w, h) => {
-    chrome(ctx, w, h);
-    ctx.fillStyle = "#dfe6ee";
-    ctx.fillRect(0, 32, w, h - 32);
-    const img = new Image();
-    img.onload = () => {
-      const ctx2 = tex.image.getContext("2d");
-      ctx2.save();
-      ctx2.scale(2, 2);
-      ctx2.drawImage(img, 0, 32, w, h - 32);
-      ctx2.restore();
-      tex.needsUpdate = true;
+
+function researchProps(scene) {
+  const slide = researchMap();
+  const display = named(sheet(1.907,1.085,slide,"front",true),"display");
+  display.position.set(8.18,1.30,-8.536);
+  scene.add(display);
+  const lectern = frame(scene,10.9,8.5,.74,-.05);
+  const lid = frame(lectern,.1,.11,.016,0,-.3);
+  const screen = named(sheet(.29,.18,slide,"front",true),"lectern");
+  screen.position.copy(at(0,-.0052,.11));
+  lid.add(screen);
+  const label = canvasMap(210,270,(ctx,w,h) => {
+    ctx.fillStyle="#faf6e8";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#203d55";
+    ctx.fillRect(15,14,180,30);
+    ctx.fillStyle="#fff";
+    sans(ctx,11,"bold");
+    ctx.fillText("AV    /    REUNION RADIO",27,33);
+    ctx.fillStyle="#1d3545";
+    sans(ctx,19,"bold");
+    ctx.fillText("Release form",15,76);
+    for(let j=0;j<12;j++) ctx.fillRect(16,92+j*8,j%4===3 ? 102 : 173,1.5);
+    hand(ctx,14);
+    ctx.fillText("K. Varga",17,214);
+    ctx.fillText("J. Moreno",112,217);
+    ctx.fillRect(16,222,178,1);
+  });
+  // File boards have a coloured back, a tab, a stack of copies and a clip.
+  [6.6,9.5,12.4].forEach((x,i) => {
+    const g = frame(scene,x-.32,5.9,.741,[.12,-.08,.16][i]);
+    const board = standard([0xeaa43e,0x327bc4,0xd8596f][i]);
+    const metal = standard(0xb3b8ba,.74,.32);
+    const part = (w,h,d,m,a,b,z) => {
+      const model = named(new T.Mesh(softBox(w,h,d,.0015),m),"release-"+i);
+      model.position.set(a,b,z);
+      g.add(model);
     };
-    img.src = asset("assets/media/office-game.webp");
-  }, 2);
-  return tex;
+    part(.292,.005,.369,board,0,.0025,0);
+    part(.08,.004,.027,board,-.098,.002,-.19);
+    part(.21,.009,.27,standard(0xfbf6eb),0,.0095,0);
+    part(.081,.01,.035,metal,0,.019,-.134);
+    const form = named(sheet(.21,.27,label,"up"),"release-"+i);
+    form.position.y=.0144;
+    g.add(form);
+  });
 }
+
+// A low-iron pane still reflects almost everything at grazing incidence.
+// Sample the room's existing cube map, with a second offset reflection
+// for the far glass surface. Ray hits on interior panes must stop here.
+function glazing(scene) {
+  const glass = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide,
+    uniforms: { room: {value: scene.environment} },
+    vertexShader: `
+      varying vec3 p, face;
+      void main(){
+        vec4 world = modelMatrix * vec4(position,1.);
+        p = world.xyz;
+        face = mat3(modelMatrix)*normal;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: `
+      uniform samplerCube room;
+      varying vec3 p, face;
+      void main(){
+        vec3 v = normalize(p-cameraPosition);
+        vec3 r = reflect(v,normalize(face));
+        float f = pow(1.-abs(dot(v,normalize(face))),5.);
+        r.x = -r.x;
+        vec3 sky = .8*textureCube(room,r,1.15).rgb +
+                   .2*textureCube(room,r+vec3(.007,.003,.005),1.3).rgb;
+        gl_FragColor = vec4(sky*.88+vec3(.016,.037,.044),.074+.52*f);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const pane = (x,y,z,w,h,angle,name) => {
+    const g = named(new T.Mesh(new T.PlaneGeometry(w,h),glass),name);
+    g.position.set(x,y,z);
+    g.rotation.y = angle;
+    scene.add(g);
+  };
+  for (const [a,b] of [[-10.9,-9.97],[-8.45,-6.62],[-4.16,-2.14],[-1.62,.08],[2.49,5.42],[6.91,8.8]]) {
+    pane(-5.714,1.46,-(a+b)/2,b-a-.04,1.16,Math.PI/2,"interior-glass");
+  }
+  pane(11.4,1.54,-9.08,3.56,1.49,0,"window");
+  for (const z of [5.225,2.675,.125]) pane(14.35,1.54,z,2.1,1.48,-Math.PI/2,"window");
+}
+
+// Use the actual recorded signal for the VU movement. The desk scales
+// remain readable in the web player even when sound is disabled.
+function meters(column) {
+  const dial = canvasMap(270,134,(ctx,w,h) => {
+    const lit = ctx.createRadialGradient(125,58,10,135,68,154);
+    lit.addColorStop(0,"#fff8d9");
+    lit.addColorStop(1,"#d9b17c");
+    ctx.fillStyle = lit;
+    ctx.fillRect(0,0,w,h);
+    ctx.translate(135,129);
+    ctx.textAlign = "center";
+    for (let k=-12;k<=12;k++) {
+      ctx.save();
+      ctx.rotate(k*.066);
+      ctx.fillStyle = k >= 6 ? "#a92414" : "#292321";
+      ctx.fillRect(-.9,-106,1.8,k%3 ? 7 : 13);
+      if (!(k%3)) {
+        sans(ctx,13,"bold");
+        ctx.fillText(["−20","10","7","5","3","1","0","+1","+3"][4+k/3],0,-110);
+      }
+      ctx.restore();
+    }
+    ctx.strokeStyle="#b5301b";
+    ctx.lineWidth=5;
+    ctx.beginPath();
+    ctx.arc(0,0,87,-1.174,-.78);
+    ctx.stroke();
+    ctx.fillStyle="#30291f";
+    sans(ctx,18,"bold");
+    ctx.fillText("VU",0,-50);
+    sans(ctx,10,"bold");
+    ctx.fillText("0 VU   =   +4 dBu",0,-29);
+  },2);
+  const deck = frame(column,-7.06,8.735,.9);
+  const needles = [-.068,.068].map(x => {
+    const scale = named(sheet(.108,.054,dial,"front",true),"booth-deck");
+    scale.position.copy(at(x,-.131,.108));
+    deck.add(scale);
+    const pivot = frame(deck,x,-.132,.082);
+    const needle = new T.Mesh(new T.PlaneGeometry(.0011,.043),new T.MeshBasicMaterial({color:0x39261a}));
+    needle.name="booth-deck";
+    needle.position.y=.0215;
+    pivot.add(needle);
+    return pivot;
+  });
+  const badges = canvasMap(500,48,(ctx,w,h) => {
+    ctx.fillStyle="#1a1b1e";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#f5ead6";
+    ctx.textAlign="center";
+    sans(ctx,20,"bold");
+    ["REC","◀◀","STOP","PLAY","▶▶"].forEach((text,i)=>ctx.fillText(text,i*100+50,30));
+  });
+  const legend = named(sheet(.224,.018,badges,"front",true),"booth-deck");
+  legend.position.copy(at(0,-.128,.071));
+  deck.add(legend);
+  return level => {
+    needles.forEach((n,i) => n.rotation.z = .73 - 1.46 * Math.min(1,level*(i ? .96 : 1)));
+  };
+}
+
 export function props(scene, parts, pivots) {
+  glazing(scene);
   // Everything here but the window view sits on the offices, the desk or
   // the copier, which were modelled a quarter turn from the floor plan
   // (art/media_center/shared.py): place them in that frame and turn it.
+  researchProps(scene);
   const group = new T.Group();
   group.rotation.y = Math.PI / 2;
   scene.add(group);
@@ -538,9 +547,9 @@ export function props(scene, parts, pivots) {
   // --- The staff office's monitors, lit once someone wakes them --------
   // The arm stands at the back of the run (art/media_center/office.py
   // desk_things, ARM_Y), each screen 0.31 m to its side and turned in
-  // 0.2 rad: Claude on the left, the game in a browser on the right.
+  // 0.2 rad, with the transfer request and audio editor.
   const arm = frame(mine, 7.54, 7.85, 0.74, -Math.PI / 2);
-  const screens = [claudeMap(), browserMap()].map((map, i) => {
+  const screens = [stationMap(0), stationMap(1)].map((map, i) => {
     const side = i ? 1 : -1;
     const holder = new T.Group();
     holder.position.copy(at(side * 0.31, -0.3, 0.37));
@@ -650,8 +659,46 @@ export function props(scene, parts, pivots) {
     });
   }
 
+  // Two instances of one tool. Only one can ever be visible: on the
+  // index cards in the open drawer, or engaged in the square drive.
+  const setMeters = meters(column);
+  const handle = winder("lab-crank");
+  const drive = frame(column,-4.918,8.9,1.21,Math.PI/2);
+  drive.add(handle);
+  const loose = winder("lab-crank");
+  scene.add(loose);
+  loose.rotation.z = Math.PI / 2;
+  const page = canvasMap(360,360,() => {},2);
+  const films = named(sheet(.37,.37,page,"up",true),"lab-proof");
+  films.position.copy(at(-3.16,8.86,.979));
+  column.add(films);
+  const lamps = new T.Mesh(new T.CircleGeometry(.006,16), new T.MeshBasicMaterial());
+  lamps.position.copy(at(-5.235,5.962,1.295));
+  lamps.name = "lab-lock";
+  column.add(lamps);
+  let registration = "", proofKey;
+  function updateLab(s,pose) {
+    const p = s.proof;
+    if (!p) return;
+    const stamp = s.seed + "/" + p.plate.join();
+    if (stamp !== registration) {
+      proofKey = proofCase(makeCase(s.seed));
+      drawProof(page.image.getContext("2d"), p, proofKey);
+      page.needsUpdate = true;
+      registration = stamp;
+    }
+    loose.visible = !p.handle && pose.drawers[4] > .01;
+    // Drawer 4's deck of file cards (office.py). Lie the crank on its
+    // side, with its projecting knob across the cards.
+    loose.position.set(-8.53+.28*W.ease(pose.drawers[4]),.469,-3.38);
+    handle.visible = p.fitted;
+    handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2;
+    lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
+  }
   let released = null;
   function update(s, pose) {
+    setMeters(pose.signal || 0);
+    updateLab(s,pose);
     if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
     fills.forEach((fill, g) => {
       fill.visible = !!s.placed?.includes(g);

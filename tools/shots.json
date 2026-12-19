@@ -155,6 +155,144 @@
     "z": 0.25,
     "yaw": -1.011,
     "pitch": -0.55
+   },
+   {
+    "name": "radio-files",
+    "x": 9.84,
+    "z": -5.13,
+    "yaw": -0.63,
+    "pitch": -0.69
+   },
+   {
+    "name": "research",
+    "x": 8.25,
+    "z": -6.39,
+    "yaw": -0.07,
+    "pitch": -0.09
+   },
+   {
+    "name": "print-door",
+    "x": -3.81,
+    "z": 4.34,
+    "yaw": -1.65,
+    "pitch": -0.07
+   },
+   {
+    "name": "print-lab",
+    "x": -6.21,
+    "z": 4.46,
+    "yaw": -1.1,
+    "pitch": -0.19,
+    "state": {
+     "proof": {
+      "plate": [
+       0,
+       0,
+       0
+      ],
+      "winding": 0,
+      "open": true
+     }
+    }
+   },
+   {
+    "name": "lightbox",
+    "x": -7.64,
+    "z": 3.16,
+    "yaw": -1.57,
+    "pitch": -0.53,
+    "state": {
+     "proof": {
+      "plate": [
+       0,
+       0,
+       0
+      ],
+      "winding": 0,
+      "open": true
+     }
+    }
+   },
+   {
+    "name": "winder",
+    "x": -7.59,
+    "z": 4.06,
+    "yaw": -2.32,
+    "pitch": -0.22,
+    "state": {
+     "proof": {
+      "plate": [
+       0,
+       0,
+       0
+      ],
+      "winding": 0,
+      "open": true,
+      "registered": true,
+      "handle": true,
+      "fitted": true
+     }
+    }
+   },
+   {
+    "name": "passage",
+    "x": -7.61,
+    "z": 3.86,
+    "yaw": -2.95,
+    "pitch": -0.14,
+    "state": {
+     "proof": {
+      "plate": [
+       0,
+       0,
+       0
+      ],
+      "winding": 0,
+      "open": true,
+      "registered": true,
+      "handle": true,
+      "fitted": true,
+      "booth": true
+     }
+    }
+   },
+   {
+    "name": "studio",
+    "x": -6.28,
+    "z": 6.26,
+    "yaw": -1.96,
+    "pitch": -0.09,
+    "state": {
+     "proof": {
+      "plate": [
+       0,
+       0,
+       0
+      ],
+      "winding": 0,
+      "open": true,
+      "booth": true
+     }
+    }
+   },
+   {
+    "name": "recorder",
+    "x": -7.54,
+    "z": 7.19,
+    "yaw": -1.44,
+    "pitch": -0.33,
+    "state": {
+     "proof": {
+      "plate": [
+       0,
+       0,
+       0
+      ],
+      "winding": 0,
+      "open": true,
+      "booth": true
+     }
+    }
    }
   ]
  },

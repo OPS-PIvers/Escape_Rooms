@@ -1,0 +1,131 @@
+// Exercise Side B on top of a resolved server login. The original browser
+// walkthrough covers the login itself and the four original endings.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const base = process.argv[2] || "http://127.0.0.1:8081/";
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ["--enable-unsafe-swiftshader"] });
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:760}, reducedMotion:"reduce"});
+    const errors = [], audio = new Set();
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("response", r => {
+      if (!r.ok() && r.status() !== 304) errors.push(r.status()+" "+r.url());
+      if (r.url().includes("/tape/")) audio.add(r.url().split("/").pop());
+    });
+    await page.goto(base + "media.html");
+    await page.waitForFunction(() => window.media?.room, null, {timeout:180000});
+    const ev = (fn, a) => page.evaluate(fn,a);
+    const { proofCase, timeline, records } = await import("./assets/js/media/proof.js");
+    const { makeCase, newGame } = await import("./assets/js/media/case.js");
+    const state = () => ev(() => window.media.state().proof);
+    const title = () => ev(() => document.querySelector("#title")?.textContent);
+    const close = () => ev(() => document.querySelector("dialog").close());
+    const click = label => ev(l => {
+      const btn = [...document.querySelectorAll("article button")].find(b => b.textContent === l);
+      if (!btn || btn.disabled) throw Error("Unusable button " + l + " on " + document.querySelector("#title").textContent);
+      btn.click();
+    },label);
+    const use = id => ev(n => window.media.interact(n,{x:0,y:1,z:0},{x:-7,z:3.2}),id);
+    const aim = (x,z,yaw,pitch) => ev(args => {
+      const r = window.media.room;
+      r.teleport(...args);
+      r.examine();
+    },[x,z,yaw,pitch]);
+    const type = digits => ev(d => {
+      for (const k of d+"✓") document.querySelector('[data-k="'+k+'"]').click();
+    }, digits);
+    const noOverflow = async () => assert.ok(await ev(() => {
+      const d = document.querySelector("dialog");
+      return d.scrollWidth <= d.clientWidth+1;
+    }), "dialog fits phone width");
+    for (const seed of [0,1]) {
+      const c = makeCase(seed), key = proofCase(c);
+      const s = {...newGame(seed), seen:["intro"], serverIn:false};
+      await ev(s => window.media.begin(s), s);
+      await aim(-4.55,4.73,-Math.PI/2,.06);
+      assert.equal(await title(),"Print lab");
+      assert.equal(await ev(() => !!document.querySelector(".keypad")),false);
+      await close();
+      await ev(() => window.media.state().serverIn = true);
+      await aim(-4.55,4.73,-Math.PI/2,.06);
+      await type("0000");
+      assert.ok(!(await state()).open);
+      await type(key.code);
+      await page.waitForFunction(() => window.media.room.pose.lab === 1,null,{timeout:120000});
+      await aim(-7.4,3.16,-Math.PI/2,-.42);
+      assert.equal(await title(),"The last proof");
+      await noOverflow();
+      for (const [i, ink] of ["Cyan","Magenta","Yellow"].entries()) {
+        for (let j=key.offsets[i];j<4;j++) await click("↻ "+ink);
+      }
+      assert.ok((await state()).registered);
+      await close();
+      await use("office-drawer-4");
+      await click("Borrow the crank");
+      await aim(-7.85,4.08,-2.44,-.24);
+      assert.equal(await title(),"A perfect fit");
+      await click("Fit the crank");
+      const turn = dir => click(dir<0 ? "↶ Left":"Right ↷");
+      await turn(-key.winds[0]);
+      assert.equal((await state()).winding,0);
+      for (const dir of key.winds) for (let j=0;j<Math.abs(dir);j++) await turn(dir);
+      assert.ok((await state()).booth);
+      await page.waitForFunction(() => window.media.room.pose.booth === 1,null,{timeout:120000});
+      await aim(-7.12,7.06,-Math.PI/2,-.17);
+      assert.equal(await title(),"Three loose cuts");
+      await noOverflow();
+      for (const letter of "ABC") await click("▷ "+letter);
+      const letters = timeline(key).map(id => "ABC"[key.order.indexOf(id)]);
+      for (const l of [...letters].reverse()) await click("Splice "+l);
+      await click("Play assembly");
+      assert.ok(!(await state()).restored);
+      for (let i=0;i<3;i++) await click("Undo splice");
+      for (const l of letters) await click("Splice "+l);
+      await click("Play assembly");
+      assert.ok((await state()).restored);
+      await noOverflow();
+      const save = await ev(() => JSON.parse(localStorage.getItem("media-center-save")));
+      assert.ok(save.proof.restored && save.proof.booth);
+      await close();
+      for (const [kind,option,tail,give] of [
+        ["sealed",0,false,false], ["both",0,false,true], ["air",1,false,false],
+        ["overrun",1,true,false], ["edit",2,false,false], ["credits",2,false,true],
+      ]) {
+        await ev(s => window.media.begin(s), {...save, items: give ? ["page6"] : []});
+        if (kind === "credits") {
+          for (let i = 0; i < 3; i++) {
+            await aim([6.28,9.18,12.08][i],-5.05,0,-.71);
+            assert.match(await title(), /file$/);
+            await close();
+          }
+          await aim(8.18,-7.46,0,0);
+          await click("Check the radio releases");
+          const index = records(c).findIndex(r => r.match);
+          const file = n => ev(i => document.querySelectorAll(".transfer")[i].click(), n);
+          await file((index+1)%3);
+          assert.ok(!(await state()).verified);
+          await file(index);
+          assert.ok((await state()).verified);
+          await close();
+        }
+        await use("booth-deck");
+        if (tail) await click("Listen past the leader");
+        await ev(i => document.querySelectorAll(".transfer")[i].click(), option);
+        await use("note");
+        await click("Write your answer");
+        await ev(g => {
+          document.querySelector('[data-who="2006"]').click();
+          if (g) document.querySelector("#give").click();
+        },give);
+        await click("Leave the note");
+        assert.equal(await ev(() => window.media.state().over),kind);
+      }
+      console.log("Side B edition",key.variant,"passed all six outcomes");
+    }
+    assert.equal(audio.size,7,"all seven local recordings requested");
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

@@ -339,7 +339,7 @@ def offices(c):
     and a low bookcase, seen through their windows. The one you can walk
     into is office.py's."""
     for k, (o0, o1) in enumerate(OFFICES):
-        if k == 1:
+        if k in (1, 2, 3):
             continue
         cx = (o0 + o1) / 2
         with item(f"table-office-{round(o0)}"):

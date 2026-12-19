@@ -48,3 +48,19 @@ The puzzle table's lighthouse jigsaw is part of the mission. The set bakes only 
 ## The cover
 
 `assets/media/cover.webp` is a game screenshot at 2304 × 1440 (a 1152 × 720 view at device scale 2) with the interface hidden: `media.room.teleport(5.5, 1.5, -0.5, -0.03)`.
+
+## Side B sound sources
+
+The seven short MP3 files under `assets/media/tape` ship with the room
+and the teacher's offline file. They use two synthetic English voices
+(Kokoro af_heart and af_bella) and original sound effects. No microphone,
+network speech service, real student recordings or runtime TTS are used.
+Every cut also has a transcript and a description of its sounds.
+
+To rebuild, install ffmpeg and a Python 3.12 environment with kokoro-onnx
+0.6.1, onnxruntime, numpy and scipy. Put `kokoro-v1.0.int8.onnx` and
+`voices-v1.0.bin` from the [Kokoro ONNX v1.0 release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)
+in a folder outside the repo and run
+`python art/media_center/recordings.py /path/to/models`. The
+[Kokoro model](https://huggingface.co/hexgrad/Kokoro-82M) is Apache 2.0.
+Only the generated speech and sound effects ship.

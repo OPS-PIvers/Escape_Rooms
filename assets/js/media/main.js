@@ -1,6 +1,8 @@
 // The Ghost Print Job: game state, puzzles and the page around the room.
 // Forked from The Last Lesson's main.js: the same dialogs, notebook, hints,
 // teacher question cards, pause and endings, around a different mystery.
+import { lab } from "./lab.js";
+import { records, bundles, newProof, proofCase, resolution, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
 import { turned, EAST } from "./walk.js";
@@ -8,14 +10,14 @@ import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.
 import { COLS, ROWS, GAP_COLS, GAP_ROW, U, VIEW, outline, picture, pieceFront } from "./jigsaw.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, search, HERE } from "./story.js";
-import { sound, toggleSound, startSound } from "./sound.js";
+import { stopTape, sound, toggleSound, startSound } from "./sound.js";
 import { asset } from "../archiveModel.js";
 
 const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
   article = $("article");
 const enter = $("#enter");
-let room,
+let sideB, room,
   s,
   c,
   docs,
@@ -45,6 +47,7 @@ function action(text, fn) {
 }
 function show(title, html = "", style = "", eyebrow = HERE) {
   room?.settle();
+  delete dialog.dataset.insert;
   dialog.className = style;
   dialog.onkeydown = null;
   html = html.replace(/(src|href)="(assets\/[^"]+)"/g, (_, attr, path) => attr + '="' + asset(path) + '"');
@@ -61,6 +64,8 @@ dialog.addEventListener("cancel", (e) => {
   if (finish) e.preventDefault();
 });
 dialog.addEventListener("close", () => {
+  stopTape();
+  room?.playTape(0);
   save();
   room?.mark();
 });
@@ -967,6 +972,7 @@ function officeDrawer(i) {
   const open = (s.office.drawers[i] = !s.office.drawers[i]);
   sound("drawer");
   save();
+  if (open && i === 4 && !s.proof.handle) return sideB.takeHandle();
   if (open) toast(officeDrawers[i].replace(/<[^>]*>/g, ""));
 }
 function officeHutch(i) {
@@ -1006,6 +1012,9 @@ function writeReport() {
       (hasPage
         ? '<label class="give"><input type="checkbox" id="give" /> Leave page 6 with the note, face down, for her to read.</label>'
         : "") +
+      (s.proof.disposition ? '<p class="transfer-summary">Transfer slip · ' + dispositionNames[s.proof.disposition] +
+        '. Only a report identifying the original print job can authorize the transfer.</p>' :
+        s.serverIn ? '<p class="aside">The reunion request is still open. You can leave the recording alone or investigate the print lab between Study A and Study B.</p>' : "") +
       '<p class="aside">Once you leave it, she’ll be back to read it. You can’t take it back.</p>',
     "puzzle report",
   );
@@ -1059,6 +1068,7 @@ function region(name, plan, at) {
   return null;
 }
 function interact(name, p, at) {
+  if (/^release-[012]$/.test(name)) return sideB.folder(Number(name.at(-1)));
   if (/^range-\d$/.test(name)) return range(Number(name.slice(6)), p, at);
   if (/^office-drawer-\d$/.test(name)) return officeDrawer(Number(name.slice(-1)));
   if (/^office-hutch-\d$/.test(name)) return officeHutch(Number(name.slice(-1)));
@@ -1067,12 +1077,33 @@ function interact(name, p, at) {
   if (/^stool-/.test(name)) return look("stools");
   if (/^table-cafe-/.test(name)) return look("cafe");
   if (/^booth-[01]$/.test(name)) return look("booth");
-  if (/^booth-/.test(name)) return look("caf-booth");
+  if (/^booth-\d+$/.test(name)) return look("caf-booth");
   if (/^lounge-/.test(name)) return look("sofa");
   if (name === "lectern") return look("lectern");
   if (name === "hightop") return look("hightop");
   if (/^table-/.test(name)) return look("tables");
+  // A window is a sight line, never a shortcut to the workbench.
+  if (/^(lab-|booth-(wall|desk|deck)|spool-)/.test(name) && !["lab-door", "lab-lock", "lab-crank"].includes(name)
+      && at.x > -5.79) return toast("Behind glass. Try the PRINT LAB door between Study A and Study B.");
   switch (name) {
+    case "interior-glass":
+      return toast(at.x < -5.8 ? "The library is on the other side of the glass." : "Glass partition. Try the door next to the window.");
+    case "lab-door":
+    case "lab-lock": return sideB.door();
+    case "lab-bench":
+    case "lab-proof": return sideB.proof();
+    case "lab-crank":
+      if (!s.proof.handle) return sideB.takeHandle();
+      return sideB.socket();
+    case "lab-track":
+    case "lab-shelf": return sideB.socket();
+    case "booth-deck":
+    case "booth-desk":
+    case "spool-0":
+    case "spool-1": return sideB.deck();
+    case "booth-wall":
+    case "office-door-3":
+      return toast(s.proof.booth ? "Acoustic lining. The way back is beside the recorder." : "A retired recording booth. The original door is sealed.");
     case "note":
       return noteDialog();
     case "desk": {
@@ -1209,8 +1240,9 @@ function interact(name, p, at) {
     case "door-l":
     case "door-r":
       return look("doors");
-    case "window":
     case "display":
+      return look("display", () => action("Check the radio releases", sideB.research));
+    case "window":
     case "returns":
     case "book-bin":
     case "shelf-0":
@@ -1319,6 +1351,25 @@ function journal() {
     "journal notes",
     "Research day &nbsp;•&nbsp; Tuesday, December 15",
   );
+  if (s.proof.checked.length || s.proof.restored) {
+    const files = records(c);
+    const ref = files.find(r => r.match);
+    const details = s.proof.checked.map(i => bundles[i] + " · " + files[i].access + " / Take " + files[i].take);
+    if (s.proof.restored) details.unshift("Tape box · " + ref.access + " / Take " + ref.take);
+    article.insertAdjacentHTML("beforeend","<h3>Radio releases</h3><p>" + details.join("<br>") +
+      (s.proof.verified ? "<br>Signed release attached." : "<br>Compare at the classroom display.") + "</p>");
+  }
+  if (s.serverIn || s.proof.handle) {
+    const p = s.proof, key = proofCase(c);
+    const note = p.disposition ? "Transfer slip · " + dispositionNames[p.disposition] + ". Change it at the tape deck."
+      : p.restored ? "The recording is restored. Choose a transfer at the booth or leave the reel in place."
+      : p.booth ? "Booth cue · " + cue(key)
+      : p.registered ? "Back view · " + instructions(key,true) + ". Mirror each turn at the front. " + (p.handle ? "Fit the crank beside the rolling case." : "Staff office beyond Study B, middle drawer of the back counter.")
+      : p.open ? "Register the films on the print lab light box."
+      : s.serverIn ? "Jess submitted her job at " + c.sent.time + ". Try the PRINT LAB door between Study A and Study B."
+      : "Borrowed an AV crank. The library server controls print lab access.";
+    article.insertAdjacentHTML("beforeend", "<h3>Side B · Optional</h3><p>" + note + "</p>");
+  }
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
@@ -1422,6 +1473,12 @@ function pause() {
   }
   article.append(picture, lookSetting(() => sound("click")));
   paint();
+  const labels = action("", () => { room.labels(!room.labels()); label(); });
+  function label() {
+    labels.setAttribute("aria-pressed",String(room.labels()));
+    labels.textContent = "Object names " + (room.labels() ? "on" : "off");
+  }
+  label();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));
   action("Restart", () => {
@@ -1516,7 +1573,9 @@ function closing(kind, title, html) {
       endings.length +
       " &nbsp;·&nbsp; " +
       found.length +
-      " found so far. What you find, and what you leave for her, decides which one you get.</p>" +
+      " found so far.</p>" +
+      (s.serverIn && !s.proof.booth ? "<p>There’s a second story in the print lab. Follow the reunion request on the server.</p>" :
+        s.proof.restored ? "<p>A new case can turn up another recording. Replaying this case keeps the same master.</p>" : "") +
       summary() +
       lessonReport(),
     "journal ending",
@@ -1524,7 +1583,13 @@ function closing(kind, title, html) {
   );
   const seed = s.seed;
   action("Try this case again", () => begin(newGame(seed)));
-  action("New case", () => begin(newGame()));
+  // Deliberately offer the other radio edition on a fresh run.
+  action("New case", () => {
+    let next = newGame();
+    if (proofCase(makeCase(next.seed)).variant === proofCase(c).variant)
+      next = newGame((next.seed ^ 1) >>> 0);
+    begin(next);
+  });
   article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
 function bell() {
@@ -1562,7 +1627,9 @@ function finale(kind) {
     seniors: "<p>“The seniors?” She sighs. “It would be just like them.” She marches down to the student council room and gives a speech about wasting paper to six very confused seniors who haven’t printed anything since October.</p><p>The bell rings. The four held pages stay in the copier’s memory until someone clears the queue on Friday.</p>",
   };
   let text;
-  if (kind === "wrong") text = wrong[s.blamed] || wrong.seniors;
+  const recovered = resolution(kind, proofCase(c), s);
+  if (recovered) text = recovered;
+  else if (kind === "wrong") text = wrong[s.blamed] || wrong.seniors;
   else {
     const told =
       "<p>She reads it twice. “A print job from 2006?” She looks at the copier, then at the shelving. “J. Moreno.” She sits down on the edge of the counter. “Jess. We were library aides here. We stopped talking the spring of junior year, and I never knew why she just… gave up on me.”</p>";
@@ -1592,7 +1659,9 @@ function begin(state) {
   if (dialog.open) dialog.close();
   toast("");
   s = state;
+  s.proof = { ...newProof(), ...s.proof };
   c = makeCase(s.seed);
+  sideB = lab(s,c,{ show, action, dismiss, save, sound, toast, secret, keypad, room, article });
   if (s.trayFull === undefined) s.trayFull = !s.items.includes("page1");
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
@@ -1613,7 +1682,7 @@ function begin(state) {
     learn("intro");
     show(
       "The ghost print job",
-      "<p>Research day, 4th period. At 11:02 the copier by the circulation desk woke up on its own and printed a couple of pages. Nobody thought much of it.</p><p>Ten minutes later Ms. Varga, the media specialist, picked up what was left in the tray, frowned at it, and then her phone rang: a sub emergency in the front office. She scribbled something on a sticky note, stuck it to the counter and pointed at you on her way out.</p><p>The bell is at 11:50.</p>",
+      "<p>Research day, 4th period. At 11:02 the copier by the circulation desk woke up on its own and printed a couple of pages. Nobody thought much of it.</p><p>Ten minutes later Ms. Varga, the media specialist, picked up what was left in the tray, frowned at it, and then her phone rang: a sub emergency in the front office. She left you a yellow sticky note on the counter. On her way out she called back, “If the print lab wakes up too, check the reunion request!”</p><p>The bell is at 11:50.</p>",
       "paper look",
       "11:12 &nbsp;•&nbsp; Tuesday, December 15",
     );

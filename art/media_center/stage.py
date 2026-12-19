@@ -28,6 +28,7 @@ for node in studio.atlas.node_tree.nodes:
 MOVING = {"door-a", "door-office", "door-b", "door-l", "door-r", "staff-door", "cart-door-l", "cart-door-r", "cart-lock", "drawer", "tray"} | {f"range-{i}" for i in range(6)}
 # The office pedestals' drawers and the hutch's flipper doors.
 OFFICE_DRAWERS = {f"office-drawer-{k}" for k in range(6)}
+MOVING |= {"lab-door", "lab-shelf", "spool-0", "spool-1"}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
     MOVING
@@ -57,8 +58,11 @@ studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "offi
 
 
 class Media(Rules):
+    # A squarer layout keeps both dimensions under the WebGL 4096 limit
+    # without lowering the sampling density on furniture.
+    atlas_width = 3584
     kinds = {"Art": 2, "Spine print": 2}
-    emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4, "Office LED lens": 5}
+    emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4, "Office LED lens": 5, "Milk glass": 4}
     # The walk-in office's ceiling light has a switch by its door.
     switched = {"office-light"}
     zoned = {"building", "floor", "lights", "furniture"}
@@ -92,6 +96,8 @@ class Media(Rules):
         # The room is big now (the teacher's plan at full scale): the shell
         # and the many repeated seats get fewer texels than the props you
         # handle up close.
+        if name.startswith(("lab-", "booth-deck", "booth-desk")):
+            return 82
         if name == "building":
             return 22
         if name == "floor":
@@ -116,6 +122,8 @@ LAYOUT = dict(
     bounds=(-9.6, -16.8, 14.9, 9.7),
     audiences=[("display", 5.3, 1.4, 14.2, 8.6)],
     walk=[
+        ("print lab", -7.42, -3.58),
+        ("recording booth", -7.12, -7.06),
         ("main doors", -8.2, -13.4),
         ("half caf", -4.6, -12.6),
         ("lunch shelves", -1.0, -9.8),
@@ -151,6 +159,8 @@ def build(portable=True):
         # The office column, moved EAST in the plan: turned -y.
         with studio.group((0, -EAST, 0)):
             shell.front()
+            import lab
+            lab.build()
             furniture.turned_build(c)
         shell.column()
         circulation.build()

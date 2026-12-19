@@ -4,7 +4,8 @@
 // hidden in page 2, which local history book holds the envelope and what
 // Kay used to call Jess, the day Jess sent the job, where the jigsaw's
 // missing pieces are hidden, how they're cut and the PIN on their backs.
-// The story and the room stay the same; the answers do not.
+// Side B has two editions and an independent set of puzzle variations.
+import { newProof } from "./proof.js";
 import { cut } from "./jigsaw.js";
 
 export const SAVE_KEY = "media-center-save";
@@ -229,6 +230,7 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   hintLog: [],
   hints: 0,
   warned: [],
+  proof: newProof(),
   trayFull: true,
   lock: [0, 0, 0, 0],
   studyOpen: false,

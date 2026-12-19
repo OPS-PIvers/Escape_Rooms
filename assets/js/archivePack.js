@@ -44,10 +44,10 @@ export const lessonAssets = [
 // The Ghost Print Job: its set, atlas, window view and its own reflection
 // probe, plus the shared textures loadSet() fetches by default.
 export const mediaAssets = [
+  ...["clip0","clip1","clip2","master0","master1","tail0","tail1"].map(name => ["assets/media/tape/" + name + ".mp3", "audio/mpeg"]),
   ["assets/media/room.bin", "application/octet-stream"],
   ["assets/media/materials.webp", "image/webp"],
   ["assets/media/west.webp", "image/webp"],
-  ["assets/media/office-game.webp", "image/webp"],
   ["assets/media/jigsaw.webp", "image/webp"],
   ["assets/media/jigsaw-face.webp", "image/webp"],
   ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
@@ -212,7 +212,9 @@ export async function packRoom({
       text = text.split(ref).join(url);
       step("Packing " + ref);
     }
-    css += text + "\n";
+    // Keep the single-file lesson under the classroom attachment limit.
+    // Retain line breaks and licence comments, drop CSS indentation only.
+    css += text.replace(/^[ \t]+/gm, "") + "\n";
   }
 
   const assets = {};
@@ -226,10 +228,12 @@ export async function packRoom({
 
   let html = await get(page);
   const quote = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  // A cache version on a room entry point is only for web loads.
+  const version = "(?:\\?v=[a-zA-Z0-9._-]+)?";
   const links = sheets.map(
-    (one) => new RegExp(`<link\\s+rel="stylesheet"\\s+href="${quote(one)}"\\s*\\/?>`),
+    (one) => new RegExp(`<link\\s+rel="stylesheet"\\s+href="${quote(one)}${version}"\\s*\\/?>`),
   );
-  const script = new RegExp(`<script\\s+type="module"\\s+src="${quote(entry)}"><\\/script>`);
+  const script = new RegExp(`<script\\s+type="module"\\s+src="${quote(entry)}${version}"><\\/script>`);
   if (links.some((link) => !link.test(html)) || !script.test(html))
     throw new Error(page + " has changed. The packer needs updating.");
   // All the sheets go where the first one was linked, in the same order.
