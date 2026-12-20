@@ -40,7 +40,7 @@ from shared import (
     silver,
 )
 from forms import loft, rrect
-from props.books import book, books
+from props.books import book, books, reference_set
 from props.electronics import keyboard, mouse, slim_monitor, desk_phone, print_server
 from props import workspace, shelving as shelves_kit, finishes as F
 from props.finishes import edge_band, grey_plastic
@@ -434,7 +434,11 @@ def range_unit(i, fixed=False):
                     continue  # the print server sits here
                 fy = 0.04 if face < 0 else d - 0.04
                 with group((sx, fy, z + 0.009), rot=(0, 0, 0 if face < 0 else pi)):
-                    books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
+                    if fixed and face < 0 and k == 1 and z == shelves[3]:
+                        reference_set("history-",16,.863)
+                    else:
+                        with item(f"books-{i}-{'south' if face<0 else 'north'}"):
+                            books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
     box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d + 0.01, RANGE_H + 0.04, enamel, 0.008)

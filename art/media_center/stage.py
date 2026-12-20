@@ -32,11 +32,14 @@ MOVING |= {"lab-door", "lab-shelf", "spool-0", "spool-1"}
 FLAT_FILES = {f"lab-file-{i}" for i in range(1, 8)}
 MOVING |= FLAT_FILES | {"lab-arm"}
 MOVING |= {"tin-lid","stack-card"} | {f"wheel-{i}" for i in range(5)}
+MOVING |= {f"history-{i}" for i in range(16)}
+MOVING |= {f"books-{i}-{side}" for i in range(6) for side in ("north","south")}
+MOVING |= {"game-key","game-lid","game-pad"}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
     MOVING
     | {
-        "desk", "server",
+        "desk", "server", "game-chest", "game-pieces",
         "computer",
         "phone",
         "copier",

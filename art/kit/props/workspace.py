@@ -216,6 +216,48 @@ def drawer_supplies():
             box(i*.019,0,.069,.065,.002,.035,F.copy_paper,.0004,rot=(i*.27,i*.21,i*.08))
 
 
+def magnetic_bookmark():
+    """Red book ribbon with a magnetic clasp at its origin."""
+    mark("furniture", w=.046, d=.135, h=.007)
+    cyl(0,0,.002,.019,.004,F.chrome,n=28)
+    cyl(0,0,.004,.021,.003,F.flag_red,n=28)
+    box(0,-.051,.004,.04,.105,.003,F.flag_red,.001)
+    for s in (-1,1):
+        box(.017*s,-.052,.00555,.0007,.095,.0002,F.pages,0)
+        box(0,0,.00584,.005,.023,.0005,F.pages,0,rot=(0,0,s*.69))
+    text("K   +   J",0,-.06,.0057,.014,F.pages,"Sans-Bold",rot=(0,0,0))
+    for i in range(12):
+        box(-.017+.0031*i,-.106,.0039,.002,.009+.005*sin(i),.0015,F.flag_red,0)
+
+
+def game_tray():
+    """A divided tray with wood counters, two pencils and an elastic band."""
+    mark("furniture",w=.185,d=.445,h=.049)
+    box(0,0,.005,.18,.44,.01,F.honey,.002)
+    for s in [-1,1]:
+        box(.085*s,0,.026,.01,.44,.035,F.honey,.002)
+        box(0,.215*s,.026,.16,.01,.035,F.honey,.002)
+    for i in [-1,0,1]:
+        box(0,.105*i,.026,.16,.008,.035,F.honey,.001)
+    for i in range(3):
+        for s in [-1,1]:
+            for j in range(2+i%2):
+                x,y=.035*s+.002*sin(7*i+j),-.157+.105*i+.009*cos(5*i+j)
+                cyl(x,y,.014+j*.008,.031,.008,F.red if s<0 else F.poly_blue,n=28)
+                if s<0:
+                    for rot in [-.7,.7]:
+                        box(x,y,.0182+j*.008,.005,.035,.0004,F.pages,0,rot=(0,0,rot+j*.24))
+                else:
+                    ring(x,y,.017+j*.008,.013,.003,F.pages,n=18)
+    for i in range(2):
+        y=.137+.038*i
+        cyl(.007,y,.015,.004,.12,F.honey,rot=(0,pi/2,.05*i),n=6)
+        cyl(.061,y+.003*i,.015,.0046,.012,F.silver,rot=(0,pi/2,0),n=12)
+        cyl(.069,y+.003*i,.015,.004,.006,F.red,rot=(0,pi/2,0),n=12)
+        lathe(-.053,y-.003*i,.015,[(.004,0),(.0005,.015)],F.pages,8,rot=(0,-pi/2,0))
+    ring(.013,.158,.022,.033,.0012,F.flag_red,n=24)
+
+
 def keepsake_tin(letters, lid):
     """Enamel mint tin. A separate lid hinges at (0, .046, .031)."""
     mark("furniture", w=.15, d=.10, h=.035)

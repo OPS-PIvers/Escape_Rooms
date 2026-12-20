@@ -7,7 +7,7 @@ Long side along x unless noted."""
 from math import atan2, cos, hypot, pi, sin, tau
 
 from forms import loft, rrect, sheet
-from studio import box, cyl, lathe, mark, tube
+from studio import box, brass, cyl, item, lathe, mark, tube
 
 from props import finishes as F
 from props.seating import caster
@@ -157,16 +157,43 @@ def oval_table(w=1.3, d=0.6, h=0.42):
     sheet(_racetrack(w * 0.4, d * 0.45, 0.012, 6), 0.012, F.silver, smooth=False, name="Oval table foot")
 
 
-def cube_table(s=0.62):
-    """An oak cube coffee table."""
+def cube_table(s=0.62, *, lid=None):
+    """A cube coffee table, optionally with a shallow built-in games chest."""
     mark("table", w=s, d=s, h=s * 0.7)
     h = s * .7
     for i in (-1,1):
         for j in (-1,1):
             box(i*(s/2-.072),j*(s/2-.072),.036,.068,.068,.072,F.black_plastic,.004)
-    box(0,0,(h+.072-.024)/2,s-.006,s-.006,h-.024-.072,F.maple,.003)
-    box(0,0,h-.021,s-.009,s-.009,.006,F.edge_band,.001)
-    box(0,0,h-.009,s,s,.018,F.maple,.004)
+    if not lid:
+        box(0,0,(h+.072-.024)/2,s-.006,s-.006,h-.024-.072,F.maple,.003)
+        box(0,0,h-.021,s-.009,s-.009,.006,F.edge_band,.001)
+        box(0,0,h-.009,s,s,.018,F.maple,.004)
+        return
+    # The recessed false bottom keeps the game pieces within reach.
+    box(0,0,(h+.072-.096)/2,s-.006,s-.006,h-.096-.072,F.maple,.003)
+    box(0,0,h-.095,s-.042,s-.042,.002,F.sofa_blue,0)
+    for side in (-1,1):
+        box(0,side*(s/2-.012),h-.058,s-.006,.018,.076,F.maple,.002)
+        box(side*(s/2-.012),0,h-.058,.018,s-.042,.076,F.maple,.002)
+        # Barrel hinges along the back and two felt bumpers at the front.
+        x = side*(s/2-.099)
+        cyl(x,s/2-.009,h-.018,.005,.075,brass,rot=(0,pi/2,0))
+        cyl(x,-s/2+.011,h-.019,.006,.002,F.rubber)
+    with item(lid):
+        box(0,0,h-.009,s,s,.018,F.maple,.004)
+        for side in (-1,1):
+            x = side*(s/2-.099)
+            box(x,s/2-.031,h-.019,.068,.042,.002,brass,.0005)
+            for k in (-1,1):
+                cyl(x+.024*k,s/2-.045,h-.020,.0028,.001,F.keycap_light,n=10)
+        # Thumb recess and the keeper underneath it.
+        box(0,-s/2-.001,h-.012,.084,.003,.008,F.keycap,.001)
+        box(0,-s/2+.039,h-.023,.074,.022,.009,brass,.0015)
+        for x in [-.108,0,.108]:
+            for y in [-.108,0,.108]:
+                cyl(x,y,h+.00065,.038,.0013,F.cardboard,n=40)
+                cyl(x,y,h+.0016,.035,.0016,F.alu,n=40)
+                cyl(x,y,h+.0025,.031,.001,F.pages,n=36)
 
 
 def base_cabinets(w, d=0.6, h=0.9, top=None):

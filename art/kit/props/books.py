@@ -17,7 +17,7 @@ paints one). Without it the spines are plain cloth with a white label.
 from math import sin
 from random import Random
 
-from studio import box, cyl, group, plane
+from studio import box, cyl, group, item, mark, plane
 
 from props import art
 from props import finishes as F
@@ -58,7 +58,7 @@ def spine_uv(j, variant, t):
     return mat, (uc - half, top - ch + 0.0015, uc + half, top - 0.0015)
 
 
-def book(t, bh, d, j, out=0.0, rng=None, bound=False):
+def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
     """One book of jacket colour j standing at the origin's foot: spine t
     wide at y = out facing -Y, bh tall, d deep, page edges on top.
 
@@ -85,11 +85,27 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False):
         box(0, out + d / 2, bh / 2, t - 0.0015, d, bh, m, 0)
         box(0, out + d / 2 + 0.003, bh + 0.0006, t - 0.005, d - 0.008, 0.0012, F.pages, 0)
         front = out - 0.0012
+    if not imprint:  # The game wraps this volume in its own printed jacket.
+        return
     if pic:
         plane((0, front, bh / 2), t - 0.0015, bh - 0.004, pic[0], pic[1])
     else:
         # A white call-number label near the foot.
         box(0, front, 0.035, t * 0.8, 0.001, 0.03, F.label_white, 0)
+
+
+def reference_set(prefix, count, w, depth=.231, seed=216):
+    """Individually removable reference volumes. Each gets a live spine."""
+    rng = Random(seed)
+    mark("furniture", w=w,d=depth+.016,h=.293)
+    weights = [rng.uniform(.76,1.23) for _ in range(count)]
+    x = -w/2
+    for i,weight in enumerate(weights):
+        step = w * weight / sum(weights)
+        with item(prefix+str(i)), group((x+step/2,0,0)):
+            book(step-.0025,rng.uniform(.232,.291),depth-rng.random()*.031,
+                 (7*i+1)%12,rng.uniform(0,.013),rng,bound=True,imprint=False)
+        x += step
 
 
 def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
