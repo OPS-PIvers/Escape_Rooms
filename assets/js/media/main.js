@@ -2,6 +2,8 @@
 // Forked from The Last Lesson's main.js: the same dialogs, notebook, hints,
 // teacher question cards, pause and endings, around a different mystery.
 import { lab } from "./lab.js";
+import { lunch } from "./lunch.js";
+import { canSendGame } from "./draw.js";
 import { guide } from "./guide.js";
 import { cardKey, signs, emblems, messageRows } from "./postcard.js";
 import { records, bundles, edition, newProof, proofCase, resolution, replies, dispositionNames, instructions, cue } from "./proof.js";
@@ -19,7 +21,7 @@ const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
   article = $("article");
 const enter = $("#enter");
-let sideB, room,
+let sideB, league, room,
   s,
   c,
   docs,
@@ -87,6 +89,8 @@ dialog.addEventListener("close", () => {
   room?.previewTurn(0);
   room?.turnRange(0);
   room?.liftLabel(false);
+  room?.browse(-1);
+  room?.dragMagnet(null);
   if (s?.proof) s.proof.file = 0;
   room?.playTape(0);
   save();
@@ -704,19 +708,31 @@ function crank(i, at) {
 function shelf900() {
   if (s.items.includes("envelope")) {
     show("The 900s", "<p>History and geography, in call-number order. The gap where " + esc(c.book[1]) + " was is still there.</p>", "paper look", "Compact shelving");
+    inspect("spines");
     return action("Done", dismiss);
   }
   if (quick()) return warded("stacks", lockNames.stacks, "Compact shelving", openBook);
   show(
     "The 900s",
-    "<p>The south face of the fixed range: history and geography, every spine labelled with a call number, smallest to largest. Pick a book to take it down.</p><ol class=\"spines\">" +
+    '<p>History and geography. Choose a book by call number.</p>' +
+      '<p class="hands-on">Choose a spine or use the shelf list.</p><ol class="spines">' +
       c.books.map(([call, title], i) => '<li><button data-b="' + i + '"><span class="call">' + esc(call) + "</span><i>" + esc(title) + "</i></button></li>").join("") +
       "</ol>",
-    "puzzle shelving",
+    "paper shelving",
     "Compact shelving",
   );
-  for (const b of article.querySelectorAll("[data-b]"))
+  inspect("spines");
+  const row = [...article.querySelectorAll("[data-b]")];
+  const preview = i => {
+    article.querySelector("[data-raised]")?.removeAttribute("data-raised");
+    if (row[i]) row[i].dataset.raised = "";
+    room.browse(i);
+  };
+  for (const b of row) {
+    b.onpointerenter = b.onfocus = () => preview(Number(b.dataset.b));
+    b.onpointerleave = b.onblur = () => preview(-1);
     b.onclick = () => {
+      room.browse(-1);
       const [call, title] = c.books[Number(b.dataset.b)];
       sound("card");
       if (call === c.book[0]) return warded("stacks", lockNames.stacks, "Compact shelving", openBook);
@@ -732,6 +748,20 @@ function shelf900() {
       action("Back to the shelf", shelf900);
       action("Done", dismiss);
     };
+  }
+  const panel = workArea();
+  let pick = -1;
+  panel.onpointermove = e => {
+    const i = room.inspectVolume(e);
+    if (i === pick) return;
+    pick = i;
+    preview(i);
+    row[i]?.scrollIntoView({block:"nearest"});
+  };
+  panel.onpointerleave = () => { pick = -1; preview(-1); };
+  panel.onpointerdown = e => {
+    if (e.button === 0) row[room.inspectVolume(e)]?.click();
+  };
   action("Step back", dismiss);
 }
 function openBook() {
@@ -1146,6 +1176,7 @@ function writeReport() {
   let who = s.blamed;
   let give = s.gave;
   let pair = s.gaveReply;
+  let send = s.leftGame;
   const hasPage = s.items.includes("page6");
   show(
     "Your note for Ms. Varga",
@@ -1158,6 +1189,12 @@ function writeReport() {
         : "") +
       (s.proof.reply && hasPage
         ? '<label class="give"><input type="checkbox" id="pair" /> Tuck Kay’s window message inside page 6.</label>' : "") +
+      (canSendGame(s)
+        ? '<label class="give"><input type="checkbox" id="challenge" /> Leave just the challenge card with the note. Let Kay make the next move.</label>'
+        : s.items.includes("challenge")
+          ? '<p class="aside">' + (s.proof.disposition
+            ? 'To send the challenge by itself, cancel the transfer at the tape deck first.'
+            : 'Check the sender of the print job on the old server before leaving the challenge card.') + '</p>' : "") +
       (s.proof.disposition ? '<p class="transfer-summary">Transfer slip · ' + dispositionNames[s.proof.disposition] +
         '. Only a report identifying the original print job can authorize the transfer.</p>' :
         s.serverIn ? '<p class="aside">The reunion request is still open. You can leave the recording alone or investigate the print lab between Study A and Study B.</p>' : "") +
@@ -1167,6 +1204,8 @@ function writeReport() {
   const buttons = article.querySelectorAll("[data-who]");
   const paint = () => {
     buttons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.who === who)));
+    if ($("#give")) $("#give").checked = !!give;
+    if ($("#challenge")) $("#challenge").checked = !!send;
     const reply = $("#pair");
     if (reply) {
       reply.disabled = !give;
@@ -1183,14 +1222,23 @@ function writeReport() {
       }),
   );
   if (hasPage) {
-    $("#give").checked = !!give;
-    $("#give").onchange = e => { give = e.target.checked; paint(); };
+    $("#give").onchange = e => {
+      give = e.target.checked;
+      if (give) send = false;
+      paint();
+    };
     if ($("#pair")) $("#pair").onchange = e => { pair = e.target.checked; };
   }
+  if ($("#challenge")) $("#challenge").onchange = e => {
+    send = e.target.checked;
+    if (send) give = false;
+    paint();
+  };
   const leave = action("Leave the note", () => {
     s.blamed = who;
     s.gave = hasPage && !!give;
     s.gaveReply = s.gave && s.proof.reply && !!pair;
+    s.leftGame = !!send && !s.gave && canSendGame(s);
     save();
     lastCards(() => finale(endingOf(s)));
   });
@@ -1221,6 +1269,7 @@ function region(name, plan, at) {
   return null;
 }
 function interact(name, p, at) {
+  if (/^history-\d+$/.test(name)) return at.aisle === 5 && s.aisle === 5 ? shelf900() : look("range-books");
   if (/^release-[012]$/.test(name)) return sideB.folder(Number(name.at(-1)));
   if (/^range-\d$/.test(name)) return range(Number(name.slice(6)), p, at);
   if (/^office-drawer-\d$/.test(name)) return officeDrawer(Number(name.slice(-1)));
@@ -1240,6 +1289,15 @@ function interact(name, p, at) {
       && at.x > -5.79) return toast("Behind glass. Try the PRINT LAB door between Study A and Study B.");
   if (/^lab-file-[1-7]$/.test(name)) return sideB.file(Number(name.slice(-1)));
   switch (name) {
+    case "game-key":
+      return s.gameOpen ? league.table() : screen("look:shelf-3", league.bookmark);
+    case "game-chest":
+    case "game-pieces":
+    case "game-pad":
+      return league.table();
+    case "shelf-3":
+      if (p.z < 2.65 && !s.items.includes("magnet")) return screen("look:shelf-3", league.bookmark);
+      return look("shelf-3");
     case "lab-flat-file": return sideB.file();
     case "lab-arm":
     case "lab-trimmer": return sideB.trim();
@@ -1410,7 +1468,6 @@ function interact(name, p, at) {
     case "book-bin":
     case "shelf-0":
     case "shelf-1":
-    case "shelf-3":
     case "sofa":
     case "reams":
     case "cafe-counter":
@@ -1514,6 +1571,7 @@ function floorPlan() {
 function journal() {
   refresh();
   const inventory = s.items
+    .filter(id => id !== "magnet" || !s.gameOpen)
     .filter((id) => !/^piece-/.test(id) || s.placed[Number(id.slice(6))] < 0)
     .map((id) => itemNames[id]);
   if (s.proof.handle && !s.proof.fitted) inventory.push("AV crank");
@@ -1561,7 +1619,7 @@ function journal() {
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
-  for (const id of ["page1", "page2", "envelope", "bracelet", "piece-0", "piece-1", "piece-2", "piece-3", "jigsaw", "pages", "page6", "workorder"])
+  for (const id of ["page1", "page2", "envelope", "bracelet", "piece-0", "piece-1", "piece-2", "piece-3", "jigsaw", "pages", "page6", "workorder", "magnet", "challenge"])
     if (s.items.includes(id) && !kept.includes(id)) action(entry(id)[0], () => reread(id)).className = "entry";
   article.insertAdjacentHTML(
     "beforeend",
@@ -1798,10 +1856,13 @@ function closing(kind, title, html) {
 function nextLead(kind) {
   const line = kind === "bell" ? "Try the same case with another strategy. Your codes will still work."
     : kind === "wrong" ? "Check which machine sent the job. The submission time and the restart are different clues."
+    : s.gameOpen && !s.items.includes("challenge") ? "The score pad in the table has a loose card tucked under its binding."
+    : kind !== "draw" && s.items.includes("challenge") ? "Try leaving just the lunch challenge with the note. Check the sender first."
     : !s.proof.open ? "The print lab has a second story. Follow the reunion request on the old library server."
     : !s.proof.reply ? "On another visit, look for Kay’s handwriting along the bottom edge of the colour proof."
     : !s.proof.booth ? "What’s behind the books? Take the AV crank to the print lab."
     : !s.proof.verified ? "Try checking the tape box against the three releases on the classroom tables."
+    : !s.gameOpen ? "At lunch, those blue couches were somebody’s favourite place to play. Look behind them."
     : "A new case brings a different recording. Trying this case again keeps the same one.";
   return '<p class="replay-lead">' + line + "</p>";
 }
@@ -1857,6 +1918,12 @@ function finale(kind) {
   const recovered = resolution(kind, proofCase(c), s);
   if (recovered) text = recovered;
   else if (kind === "wrong") text = wrong[s.blamed] || wrong.seniors;
+  else if (kind === "draw") text =
+    "<p>“I know that X.” She looks up from the challenge card. “I got up in the middle of this game. Jess kept trying to tell me something and I kept telling her it was her turn.”</p>" +
+    "<p>She reads the name on your note. Then she walks over to the blue couches to see if you’ve got the move right.</p>" +
+    "<p>At lunch she calls the reunion office. “Could you forward a move for me?” A pause. “No. Just the one.”</p>" +
+    "<p>On Friday an envelope comes back. One blue circle. Ms. Varga fills the last square, counts the lines twice and writes <i>436 draws</i> on the pad.</p>" +
+    "<p>On Monday there’s a woman on the other couch. Two root beers on the carpet, two pencils on the table. “Your move, Kay.”</p>";
   else {
     const told =
       "<p>She reads it twice. “A print job from 2006?” She looks at the copier, then at the shelving. “J. Moreno.” She sits down on the edge of the counter. “Jess. We were library aides here. We stopped talking the spring of junior year, and I never knew why she just… gave up on me.”</p>";
@@ -1891,6 +1958,7 @@ function begin(state) {
   s.proof = { ...newProof(), ...s.proof, file: 0 };
   c = makeCase(s.seed);
   sideB = lab(s,c,{ show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea });
+  league = lunch(s,{ room, article, show, action, take, sound, read, dismiss, secret, inspect, workArea });
   if (s.trayFull === undefined) s.trayFull = !s.items.includes("page1");
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();

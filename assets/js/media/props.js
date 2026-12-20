@@ -12,6 +12,7 @@ import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof, records, bundles } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
 import { printJob } from "./printJob.js";
+import { lunchTable, bindShelf } from "./reading.js";
 import { launch } from "../kit/paperFeed.js";
 import { canvasMap, standard, softBox, contact } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
@@ -508,6 +509,8 @@ function meters(column) {
 }
 
 export function props(scene, parts, pivots) {
+  bindShelf(parts);
+  const updateTable = lunchTable(parts,pivots);
   glazing(scene);
   const clock = schoolClock();
   clock.mount(scene, "clock", 4.908, 2.32, -5.48, -Math.PI/2);
@@ -821,6 +824,7 @@ export function props(scene, parts, pivots) {
   }
   let screenState;
   function update(s, pose, minutes) {
+    updateTable(s,pose);
     clock.update(minutes);
     updateTerminal(s,pose);
     updateForms(s);

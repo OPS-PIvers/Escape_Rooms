@@ -581,6 +581,40 @@
     "state": { "drawerOpen": true, "tinOpen": true }
    },
    {
+    "name": "history",
+    "x": 0.42,
+    "z": -7.55,
+    "yaw": -1.5708,
+    "pitch": -0.348,
+    "state": { "aisle": 5, "bookOut": false }
+   },
+   {
+    "name": "bookmark",
+    "x": 2.867,
+    "z": 1.587,
+    "yaw": 3.03,
+    "pitch": -0.54,
+    "state": { "items": [], "gameOpen": false }
+   },
+   {
+    "name": "league",
+    "x": 3.21,
+    "z": 4.59,
+    "yaw": -0.342,
+    "pitch": -0.622,
+    "crouch": true,
+    "state": { "seed": 27, "gameOpen": false, "items": ["magnet"] }
+   },
+   {
+    "name": "league-open",
+    "x": 3.21,
+    "z": 4.59,
+    "yaw": -0.342,
+    "pitch": -0.475,
+    "crouch": true,
+    "state": { "seed": 27, "gameOpen": true, "gameMove": 5, "items": ["magnet"] }
+   },
+   {
     "name": "server",
     "x": 0.53,
     "z": -7.76,

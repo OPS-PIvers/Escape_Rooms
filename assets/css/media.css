@@ -262,41 +262,85 @@ body.media {
   color: #1f4e79;
 }
 
-/* The 900s shelf. */
+/* The matching shelf list stays usable on a phone and with a keyboard. */
+.media dialog.shelving { padding:26px 18px 16px; }
+.shelving h2, .shelving article > p { margin-block:4px; }
 .spines {
-  list-style: none;
-  padding: 0;
-  margin: 10px 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  list-style:none;
+  padding:0;
+  margin:16px 0 10px;
+  max-height:clamp(150px, 53dvh, 525px);
+  overflow-y:auto;
+  background:#fffdf6;
+  border-block:2px solid #555d6d;
+  scrollbar-color:#73879b #d5dce2;
 }
-.spines button {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  width: 84px;
-  min-height: 132px;
-  margin: 0;
-  padding: 6px 4px;
-  font: 12px/1.25 Georgia, serif;
-  background: #33465e;
-  color: #f2ead6;
-  border-radius: 2px;
+.media .spines button {
+  display:grid;
+  grid-template-columns:9ch 1fr;
+  align-items:center;
+  gap:10px;
+  text-align:left;
+  width:100%;
+  min-height:44px;
+  margin:0;
+  padding:6px 9px;
+  font:15px/1.2 Georgia, serif;
+  background:transparent;
+  border:0;
+  border-bottom:1px solid #2f5b7a47;
+  box-shadow:none;
+  color:#1a222f;
+  border-radius:0;
+  letter-spacing:normal;
+  text-transform:none;
 }
-.spines li:nth-child(3n) button {
-  background: #5a2f2a;
+.media .spines .call { color:#1b4261; font:700 12px/1.35 monospace; }
+.media .spines button:is(:hover,:focus-visible,[data-raised]) { background:#ffea9e; outline-offset:-2px; }
+
+/* The three empty discs have the same hit areas as their etched marks. */
+.league {
+  padding:12px;
+  color:#19365e;
+  margin:14px 0;
+  background:repeating-linear-gradient(#fffef5 0 26px,#b3caec 26px 27px);
+  box-shadow:0 2px 3px #3923072b;
+  font:21px/27px Ink,cursive;
 }
-.spines li:nth-child(4n + 1) button {
-  background: #2f4a3a;
+.media dialog.lunch { padding:28px 22px 18px; }
+.lunch article > p { margin:8px 0; }
+.lunch-board {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:2px;
+  width:clamp(153px,31dvh,228px);
+  margin:14px auto;
+  background:#5e5342;
 }
-.spines .call {
-  background: #fbf7ea;
-  color: #1d1510;
-  padding: 2px 4px;
-  font: 700 11px Georgia, serif;
+.lunch-board button {
+  display:grid;
+  place-items:center;
+  width:100%;
+  aspect-ratio:1;
+  padding:0;
+  margin:0;
+  box-shadow:none;
+  border:0;
+  border-radius:0;
+  font:700 28px/1 system-ui,sans-serif;
 }
+.lunch-board button:disabled, .lunch-board .cell-open {
+  opacity:1;
+  color:#295482;
+  background:radial-gradient(circle,#fffcf3 48%,#9b9283 50%,#dcd6c7 53%,#ecd9b7 55%);
+}
+.lunch-board .cell-X:disabled { color:#963e32; }
+.lunch-board button.cell-open:enabled:is(:hover,:focus-visible) {
+  background:#963e32;
+  color:white;
+  outline-offset:1px;
+}
+.lunch-result { min-height:2.6em; color:#642d21; font-size:16px; }
 
 /* The server's log-on box. */
 .login {
@@ -592,7 +636,7 @@ body.media {
     touch-action:none;
     cursor:grab;
   }
-  .media [data-insert=file] .rig-hit-area { cursor:pointer; }
+  .media :is([data-insert=file],[data-insert=bookmark],[data-insert=scorebook],[data-insert=spines]) .rig-hit-area { cursor:pointer; }
   .media [data-insert] .rig-hit-area:active { cursor:grabbing; }
   .media dialog[data-insert] {
     width: min(41vw, 480px);
