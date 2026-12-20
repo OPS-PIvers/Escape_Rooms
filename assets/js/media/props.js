@@ -19,7 +19,7 @@ import { proofCase, drawProof, records, bundles } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
 import { printJob } from "./printJob.js";
 import { lunchTable, bindShelf } from "./reading.js";
-import { launch } from "../kit/paperFeed.js";
+import { touchDisplay } from "./copier.js";
 import { canvasMap, standard, softBox, contact } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { THEO, makeCase, poems } from "./case.js";
@@ -104,41 +104,6 @@ function slipMap() {
     wrap(ctx, "Door code: the last four digits of the asset tag on the Chromebook you signed out today.", 150).forEach((line, i) => ctx.fillText(line, 10, 78 + i * 13));
     ctx.fillStyle = "rgba(40,80,160,0.25)";
     ctx.fillRect(0, 0, 4, h);
-  });
-}
-function copierMap(released, pin = "", feeding = 0) {
-  return canvasMap(220, 130, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#1d4f8a");
-    g.addColorStop(1, "#0f2f58");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#fff";
-    if (released) {
-      sans(ctx, 20, "bold");
-      ctx.fillText(feeding ? "Printing…" : "Ready", 14, 40);
-      sans(ctx, 11);
-      ctx.fillStyle = "#cfe0f5";
-      ctx.fillText(feeding ? "Private print    /    "+feeding+" of 4" : "No held jobs",14,62);
-      return;
-    }
-    ctx.fillStyle = "#f2b233";
-    ctx.fillRect(0, 0, w, 22);
-    ctx.fillStyle = "#1a1a1a";
-    sans(ctx, 11, "bold");
-    ctx.fillText("HELD JOB · PRIVATE PRINT", 10, 15);
-    ctx.fillStyle = "#fff";
-    sans(ctx, 11, "bold");
-    ctx.fillText("scavenger_for_KV.doc", 10, 42);
-    sans(ctx, 10);
-    ctx.fillStyle = "#cfe0f5";
-    ctx.fillText("from \\\\LIBSRV01 · jmoreno", 10, 58);
-    ctx.fillText("2 printed · 4 held", 10, 73);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(10, 86, 120, 30);
-    ctx.fillStyle = "#555";
-    sans(ctx, 12);
-    ctx.fillText(pin === "ERROR" ? "Try again" : "PIN: "+pin.padEnd(4,"_").split("").join(" "),18,106);
   });
 }
 // The screen in the last bay keeps the job's original submission time,
@@ -601,16 +566,7 @@ export function props(scene, parts, pivots) {
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
   const updateJob = printJob(copier);
-  const panel = new T.Group();
-  // On top of the copier's white paper tower (circulation.py copier()).
-  panel.position.copy(at(0.404, -0.19, 1.0));
-  panel.rotation.x = 0.55;
-  copier.add(panel);
-  const copierMat = new T.MeshBasicMaterial({ map: copierMap(false), toneMapped: false });
-  const copierScreen = named(new T.Mesh(new T.PlaneGeometry(0.25, 0.15), copierMat), "copier");
-  copierScreen.rotation.x = -Math.PI / 2;
-  copierScreen.position.set(0, 0.0145, -0.005);
-  panel.add(copierScreen);
+  const updateDisplay = touchDisplay(copier);
 
   // --- The circulation computer's screen --------------------------------
   const updateCatalog = terminal(scene);
@@ -804,7 +760,6 @@ export function props(scene, parts, pivots) {
     handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2 - (pose.dragTurn || 0);
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
-  let screenState;
   function update(s, pose, minutes) {
     updateTable(s,pose);
     switchPanels(!s.office?.dark);
@@ -837,14 +792,7 @@ export function props(scene, parts, pivots) {
     }
     papers.visible = !s.items.includes("page2") || pose.readPoem;
     guide.position.x = stripX(s.column);
-    const feeding = pose.feed == null ? 0 : 1+[1,2,3].filter(i=>pose.feed>=launch(i)).length;
-    const status = [s.released,pose.pin,feeding].join("/");
-    if (screenState !== status) {
-      screenState = status;
-      copierMat.map.dispose();
-      copierMat.map = copierMap(s.released,pose.pin,feeding);
-      copierMat.needsUpdate = true;
-    }
+    updateDisplay(s,pose);
   }
   return { update };
 }

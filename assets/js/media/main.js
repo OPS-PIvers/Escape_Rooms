@@ -6,6 +6,7 @@ import { lunch } from "./lunch.js";
 import { dialLock, loanNotes, markRows } from "./loanDesk.js";
 import { marginNote, readPoem } from "./acrostic.js";
 import { callSlip, tapCatalog } from "./catalog.js";
+import { copierKey } from "./copier.js";
 import { canSendGame } from "./draw.js";
 import { guide } from "./guide.js";
 import { cardKey, signs, emblems, messageRows } from "./postcard.js";
@@ -418,7 +419,7 @@ function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, sty
   const paint = (note,key) => {
     if (!read.isConnected) return;
     read.textContent = note || typed.padEnd(length, "·").split("").join(" ");
-    if (style === "copier-keys") room.displayPIN(note || typed);
+    if (style === "copier-keys") room.displayPIN(note || typed,key);
     if (style === "study-keys") room.studyCode(note || typed,key);
   };
   const press = (k) => {
@@ -438,6 +439,15 @@ function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, sty
     paint("",k);
   };
   for (const b of article.querySelectorAll("[data-k]")) b.onclick = () => press(b.dataset.k);
+  if (style === "copier-keys") {
+    workArea().onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      const hit = room.inspectPoint(e);
+      const key = hit?.name === "copier-screen" ? copierKey(hit.uv) :
+        hit?.name.startsWith("copier:") ? hit.name.slice(7) : null;
+      if (key) press(key);
+    };
+  }
   if (style === "study-keys") {
     inspect("studyKeys");
     workArea().onpointerdown = e => {
@@ -886,7 +896,10 @@ function logIn() {
 function copierPanel() {
   if (s.released) return look("copierDone", () => {
     inspect("output");
-    if (s.trayFull) action("Take the pages", tray);
+    if (s.trayFull) {
+      pickUpCopies();
+      action("Take the pages", tray);
+    }
   });
   const firstPage = () => {
     inspect("copier");
@@ -939,11 +952,14 @@ function release() {
     "The copier",
   );
   inspect("output");
+  pickUpCopies();
+  action("Take them", takePages);
+  action("Leave in the tray", dismiss);
+}
+function pickUpCopies() {
   workArea().onpointerdown = e => {
     if (e.isPrimary && e.button === 0 && room.inspectHit(e) === "tray") takePages();
   };
-  action("Take them", takePages);
-  action("Leave in the tray", dismiss);
 }
 function takePages() {
   s.trayFull = false;
@@ -1323,6 +1339,7 @@ function region(name, plan, at) {
 }
 function interact(name, p, at) {
   if (name.startsWith("keypad:")) return studyDoor(true);
+  if (name === "copier-screen" || name.startsWith("copier:")) return copierPanel();
   // The glass and the live display sit over a baked laptop. The keyboard,
   // bezel and trackpad should respond to the same action as the display.
   if (name === "study-a" && p.y>.741 && p.y<.98 && Math.hypot(p.z-10.235,p.x+7.45-EAST)<.212) name = "laptop";

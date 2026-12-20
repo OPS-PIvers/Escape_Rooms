@@ -26,8 +26,6 @@ from shared import (
     atlas,
     black_plastic,
     chrome,
-    copier_dark,
-    copier_white,
     enamel,
     enamel_light,
     honey,
@@ -35,11 +33,11 @@ from shared import (
     laminate_grey,
     range_south,
     rubber,
-    screen_glow,
     silver,
 )
 from forms import loft, rrect
 from props.books import book, books, reference_set
+from props.copier import copier, copier_white
 from props.electronics import charging_device, keyboard, mouse, slim_monitor, desk_phone, print_server
 from props import workspace, shelving as shelves_kit, finishes as F
 from props.finishes import edge_band, grey_plastic
@@ -48,7 +46,7 @@ from props.seating import nesting_chair as mesh_chair
 from studio import material, ring
 
 rng = Random(57)
-paper_white = material("Copy paper", "f4f4f0", 0.7)
+paper_white = F.copy_paper
 tape = material("Clear tape", "e9e6d8", 0.3, coat=0.4)
 sanitizer = material("Sanitizer bottle", "d9e8ea", 0.2, coat=0.5)
 bin_grey = material("Bin grey", "7a7d80", 0.45)
@@ -203,91 +201,6 @@ def staff_side():
         # A printed label on the shelf edge.
         box(0, -0.205, 0.02, 0.2, 0.002, 0.04, paper_white, 0)
         text("HOLDS", 0, -0.207, 0.02, 0.024, black_plastic, "Sans-Bold")
-
-
-gauge_white = material("Gauge white", "dcdcd8", 0.4)
-status_blue = material("Status blue", "3a7bff", 0.3, emit=("3a7bff", 1.5))
-badge_red = material("Badge red", "c8262b", 0.3)
-start_green = material("Start green", "3fd46a", 0.3, emit=("3fd46a", 1.5))
-
-def copier():
-    """Floor-standing copier, front to -Y, like the one by the pillar (the
-    photos): a charcoal main body with four paper drawers, a front door
-    with a white label plate, the dark output bay and a scanner with its
-    document feeder on top, a bypass tray folded out of the left side; a
-    white paper tower on its right with a red ring badge, the touch panel
-    tilted on top of it."""
-    W, D, T = 0.6, 0.62, 0.34  # main body width, depth; the tower's width
-    mx = -T / 2 + 0.1  # the main body's centre; the tower sits at +X
-    tx = mx + W / 2 + T / 2 + 0.004
-    # --- Main body ---------------------------------------------------
-    box(mx, 0.01, 0.03, W - 0.06, D - 0.06, 0.06, black_plastic, 0.004)
-    loft([rrect(W, D, 0.02, 4, 0.06, mx), rrect(W, D, 0.02, 4, 0.56, mx)], copier_dark, name="Copier deck")
-    for k in range(4):
-        z0 = 0.07 + k * 0.122
-        z1 = z0 + 0.116
-        zc = (z0 + z1) / 2
-        box(mx, -D / 2 - 0.006, zc, W - 0.024, 0.012, z1 - z0, copier_dark, 0.004)
-        # A recessed pull under the drawer's top edge and a paper gauge.
-        box(mx, -D / 2 - 0.0125, z1 - 0.024, 0.28, 0.003, 0.02, black_plastic, 0.002)
-        box(mx + 0.21, -D / 2 - 0.0125, zc - 0.018, 0.05, 0.002, 0.01, gauge_white, 0)
-    # The front door above the drawers, its seams, the label plate and
-    # a status light.
-    loft([rrect(W, D - 0.01, 0.02, 4, 0.56, mx, 0.005), rrect(W, D - 0.01, 0.02, 4, 0.84, mx, 0.005)], copier_dark, name="Copier engine")
-    for x in (mx - W / 2 + 0.01, mx + W / 2 - 0.01):
-        box(x, -D / 2 + 0.0, 0.7, 0.004, 0.006, 0.26, black_plastic, 0)
-    box(mx, -D / 2 + 0.0, 0.575, W - 0.02, 0.006, 0.004, black_plastic, 0)
-    box(mx - 0.06, -D / 2 - 0.002, 0.66, 0.11, 0.004, 0.06, gauge_white, 0.002)
-    box(mx - 0.06, -D / 2 - 0.0045, 0.665, 0.08, 0.002, 0.012, black_plastic, 0)
-    box(mx - 0.06, -D / 2 - 0.0045, 0.645, 0.06, 0.002, 0.008, black_plastic, 0)
-    cyl(mx - 0.06, -D / 2 - 0.002, 0.74, 0.006, 0.004, status_blue, rot=(pi / 2, 0, 0), n=12)
-    box(mx + 0.2, -D / 2 - 0.004, 0.8, 0.08, 0.008, 0.018, black_plastic, 0.004)
-    # The output bay: open at the front and left, paper on its floor.
-    by0, by1 = -D / 2 + 0.01, -D / 2 + 0.34
-    box(mx, 0.0, 0.845, W, D - 0.02, 0.01, copier_dark, 0.002)
-    box(mx + W / 2 - 0.05, (by1 + D / 2) / 2, 0.895, 0.1, D / 2 - by1, 0.1, copier_dark, 0.004)
-    box(mx, (by1 + D / 2) / 2 + 0.0, 0.895, W, D / 2 - by1, 0.1, copier_dark, 0.004)
-    with item("tray"):
-        for k in range(6):
-            box(mx - 0.02 + rng.uniform(-0.01, 0.01), -0.14, 0.852 + k * 0.003, 0.22, 0.29, 0.002, paper_white, 0, rot=(0, 0, rng.uniform(-0.04, 0.04)))
-    # Scanner bed and the document feeder, both charcoal.
-    loft([rrect(W + 0.01, D, 0.02, 4, 0.945, mx), rrect(W + 0.01, D, 0.02, 4, 1.0, mx)], copier_dark, name="Scanner bed")
-    box(mx, -D / 2 + 0.03, 0.973, W - 0.04, 0.004, 0.012, black_plastic, 0)
-    loft([rrect(W - 0.04, 0.46, 0.04, 5, 1.0, mx, 0.05), rrect(W - 0.06, 0.44, 0.04, 5, 1.09, mx, 0.05)], copier_dark, name="Document feeder")
-    with group((mx - 0.02, 0.0, 1.095), rot=(-0.1, 0, 0)):
-        box(0, 0, 0, 0.32, 0.3, 0.006, black_plastic, 0.002)
-        for k in range(5):
-            box(0, 0.01, 0.006 + k * 0.002, 0.216, 0.279, 0.0018, paper_white, 0)
-        box(0.13, 0, 0.012, 0.006, 0.2, 0.012, grey_plastic, 0)
-    # Vents on the left side and the bypass tray folded out of it.
-    for k in range(7):
-        box(mx - W / 2 - 0.001, 0.12, 0.62 + k * 0.025, 0.003, 0.24, 0.008, black_plastic, 0)
-    # (A short ledge, nearly flat, as in the photo.)
-    with group((mx - W / 2, -0.08, 0.78), rot=(0, -0.08, 0)):
-        box(-0.075, 0, 0, 0.15, 0.28, 0.012, grey_plastic, 0.004)
-        box(-0.06, 0, 0.008, 0.1, 0.24, 0.002, paper_white, 0)
-        box(-0.145, 0, 0.012, 0.012, 0.28, 0.018, grey_plastic, 0.004)
-    # --- The white paper tower ---------------------------------------
-    loft([rrect(T, D, 0.02, 4, 0.03, tx), rrect(T, D, 0.02, 4, 0.94, tx)], copier_white, name="Copier tower")
-    box(tx, 0.0, 0.015, T - 0.04, D - 0.06, 0.03, black_plastic, 0.004)
-    for z in (0.32, 0.6):
-        box(tx, -D / 2 - 0.001, z, T - 0.02, 0.004, 0.004, grey_plastic, 0)
-    box(tx, -D / 2 - 0.004, 0.31, 0.1, 0.006, 0.016, grey_plastic, 0.004)
-    box(tx, -D / 2 - 0.004, 0.59, 0.1, 0.006, 0.016, grey_plastic, 0.004)
-    cyl(tx - T / 2 + 0.03, -D / 2 - 0.002, 0.08, 0.004, 0.004, black_plastic, rot=(pi / 2, 0, 0), n=10)
-    # The red ring badge.
-    cyl(tx, -D / 2 - 0.002, 0.8, 0.032, 0.004, badge_red, rot=(pi / 2, 0, 0), n=24)
-    cyl(tx, -D / 2 - 0.004, 0.8, 0.02, 0.004, copier_white, rot=(pi / 2, 0, 0), n=20)
-    cyl(tx, -D / 2 - 0.006, 0.8, 0.011, 0.004, badge_red, rot=(pi / 2, 0, 0), n=16)
-    # Touch panel on top of the tower, tilted up to the user.
-    box(tx, 0.0, 0.955, T, D - 0.04, 0.03, copier_white, 0.008)
-    with group((tx, -D / 2 + 0.12, 1.0), rot=(0.55, 0, 0)):
-        loft([rrect(0.3, 0.2, 0.015, 4, -0.012), rrect(0.3, 0.2, 0.015, 4, 0.012)], black_plastic, name="Copier panel")
-        box(0, 0.005, 0.0125, 0.25, 0.15, 0.002, screen_glow, 0)
-        cyl(0.13, -0.07, 0.013, 0.008, 0.003, start_green, n=12)
-    for x in (mx - 0.25, tx + 0.12):
-        for y in (-0.26, 0.26):
-            caster(x, y, 0.015)
 
 
 def chromebook_cart():
@@ -484,7 +397,7 @@ def build():
         workspace.book_truck()
     # Beside the pillar, its front to the open floor.
     with item("copier"), group((*COPIER, 0)):
-        copier()
+        copier(rng)
     # Behind the desk, backed against the half wall.
     with item("chromebooks"), group((*CART, 0), rot=(0, 0, pi)):
         chromebook_cart()

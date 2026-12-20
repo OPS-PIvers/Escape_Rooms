@@ -15,7 +15,7 @@ export const esc = (text) =>
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   );
 export const HERE = "Media Center &nbsp;•&nbsp; 4th period";
-const JOB = "scavenger_for_KV.doc";
+export const JOB = "scavenger_for_KV.doc";
 export const queueStatus = s => s.released ? "Complete. 6 of 6 printed" : "2 of 6 printed. 4 held (private print)";
 
 export const itemNames = {

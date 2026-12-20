@@ -167,6 +167,21 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     assert.equal(await heldPages(),1);
     await interact("copier");
     const pin = await ev(()=>window.media.case().pin);
+    const pressPanel = async (x,z,h=.0145) => {
+      const a = .55;
+      await page.mouse.click(...await point(1.81+h*Math.sin(a)+z*Math.cos(a),
+        1.037+h*Math.cos(a)-z*Math.sin(a),-1.184-x));
+    };
+    const tap = async digit => {
+      const n = [..."123456789⌫0✓"].indexOf(digit);
+      await pressPanel((438+98*(n%3)+45.5)/3000-.125, (87+86*Math.floor(n/3)+39.5)/3000-.08);
+    };
+    await tap("3");
+    await tap("0");
+    await tap("⌫");
+    assert.equal(await ev(()=>window.media.room.pose.pin),"3");
+    await pressPanel(-.135,.062,.0159); // delete button beside the screen
+    assert.equal(await ev(()=>window.media.room.pose.pin),"");
     await page.keyboard.type(pin);
     assert.equal(await ev(()=>window.media.room.pose.pin),pin);
     await shot("pin");
@@ -190,9 +205,12 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     console.log("The PIN, all five physical sheets and the release survive a reload.");
     await start({...early,items:["page1"],trayFull:false});
     await interact("copier");
+    for (const k of "9999✓") await tap(k);
+    assert.equal(await ev(()=>window.media.state().released),false);
+    for (const k of pin) await tap(k);
+    assert.equal(await ev(()=>window.media.room.pose.pin),pin);
     await page.emulateMedia({reducedMotion:"no-preference"});
-    await page.keyboard.type(pin);
-    await page.keyboard.press("Enter");
+    await pressPanel(.135,.062,.0159); // green release key
     assert.ok(await ev(()=>window.media.room.pose.feed != null));
     await wait(()=>window.media.room.pose.feed == null);
     assert.equal(await heldPages(),4);

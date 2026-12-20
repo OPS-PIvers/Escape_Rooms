@@ -866,7 +866,8 @@ body.media {
     cursor:grab;
   }
   .media :is([data-insert=file],[data-insert=bookmark],[data-insert=scorebook],[data-insert=spines],
-    [data-insert=studyKeys],[data-insert=loans],[data-insert=cart],[data-insert=theo]) .rig-hit-area { cursor:pointer; }
+    [data-insert=studyKeys],[data-insert=loans],[data-insert=cart],[data-insert=theo],
+    [data-insert=copier]) .rig-hit-area { cursor:pointer; }
   .media [data-insert] .rig-hit-area:active { cursor:grabbing; }
   .media dialog[data-insert] {
     width: min(41vw, 480px);

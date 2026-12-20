@@ -129,7 +129,7 @@ function mount(scene, parts) {
     files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
     lid: 0, label: 0, range: 0, turnBy: 0, rim: 0, grip: 0,
     game: 0, volume: -1, pulls: Array(16).fill(0),
-    dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0,
+    dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0, copierDepth: 0,
   };
   const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: .41, lid: .34, label: .36, game: .86 };
   // Keep the static pages in the art catalog. The playable copy has real
@@ -159,7 +159,7 @@ function mount(scene, parts) {
       pose.dials[i] = advance(position,goal,step*17);
       moving ||= pose.dials[i] !== position;
     });
-    for (const key of ["rebound","studyDepth"]) {
+    for (const key of ["rebound","studyDepth","copierDepth"]) {
       if (pose[key]) {
         pose[key] = advance(pose[key],0,step*6);
         moving = true;
@@ -271,7 +271,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const renderer = new T.WebGLRenderer({ canvas, antialias: !software, powerPreference: "high-performance" });
   const scene = new T.Scene();
   scene.background = new T.Color(0xdfe6ee);
-  const camera = new T.PerspectiveCamera(68, innerWidth / innerHeight, 0.02, 40);
+  // The sight line across this room is over 30 m. The closest insert
+  // still leaves the lens over 15 cm from the lock. Keep depth precision
+  // for the printed surfaces and thin frames on the far side.
+  const camera = new T.PerspectiveCamera(68, innerWidth / innerHeight, .055, 40);
   scene.add(camera);
   const gl = renderer.getContext();
   const low = software;
@@ -377,7 +380,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   // Examination inserts use the physical models, including the live reels
   // and drive. Keep the walking camera and saved player pose untouched.
   const inserts = {
-    copier: [2.18,1.33,-1.12, 1.80,1.009,-1.184, 42],
+    copier: [2.095,1.42,-1.13, 1.814,1.052,-1.184, 32,.325],
     output: [2.29,.982,-.374, 1.793,.88,-.69, 33],
     dials: [4.053,.636,-5.48, 4.258,.603,-5.48, 56,.182],
     loans: [4.536,1.624,-5.6585, 4.6801,1.09,-5.6585, 35,.277],
@@ -407,7 +410,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const wide = matchMedia("(min-width: 860px) and (min-height: 520px)");
   function orient() {
     camera.clearViewOffset();
-    if (!dialog.open || dialog.dataset.insert !== "copier") pose.pin = "";
+    pose.enterPIN = dialog.open && dialog.dataset.insert === "copier" && dialog.classList.contains("keypad-dialog");
+    if (!pose.enterPIN) pose.pin = "";
     if (!dialog.open || dialog.dataset.insert !== "studyKeys") pose.studyCode = "";
     if (!dialog.open || dialog.dataset.insert !== "catalog") pose.query = pose.results = "";
     pose.readPoem = dialog.open && dialog.dataset.insert === "poem";
@@ -454,7 +458,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     player = { ...W.startPose(), ...(state.player || {}) };
     pose.feed = null;
     pose.pin = "";
-    pose.pulling = pose.rebound = pose.studyDepth = 0;
+    pose.pulling = pose.rebound = pose.studyDepth = pose.copierDepth = 0;
     pose.studyCode = "";
     pose.lift = false;
     pose.volume = -1;
@@ -531,13 +535,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       lock: lockPlane, poem: poemPlane, catalog: catalogPlane }[surface];
     return ray.ray.intersectPlane(plane,new T.Vector3());
   }
-  function inspectHit(e) {
+  function inspectPoint(e) {
     orient();
-    return target(e.clientX,e.clientY)?.name;
+    return target(e.clientX,e.clientY);
+  }
+  function inspectHit(e) {
+    return inspectPoint(e)?.name;
   }
   function pagePoint(e, name = "clipboard") {
-    orient();
-    const hit = target(e.clientX,e.clientY);
+    const hit = inspectPoint(e);
     return hit?.name === name ? hit.uv : null;
   }
   function inspectVolume(e) {
@@ -550,6 +556,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const hit = target(innerWidth/2,innerHeight/2);
     if (!hit?.near) return "";
     const {name} = hit;
+    if (name === "copier-screen" || name.startsWith("copier:")) return "Copier touchscreen";
     if (/^release-/.test(name)) return "Radio release";
     if (name.startsWith("keypad:")) return "Keypad";
     if (name === "cart-note") return "Folded work order";
@@ -878,6 +885,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     labels,
     workPoint,
     inspectHit,
+    inspectPoint,
     pagePoint,
     pullLock(t) {
       if (!t) pose.rebound = pose.pulling;
@@ -944,7 +952,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       pose.feed = reduce.matches ? null : 0;
       dirty = true;
     },
-    displayPIN(value) { pose.pin = value; dirty = true; },
+    displayPIN(value,key) {
+      pose.pin = value;
+      if (key) {
+        pose.copierKey = key;
+        pose.copierDepth = 1;
+      }
+      dirty = true;
+    },
     catalog(query,results) { pose.query = query; pose.results = results; dirty = true; },
     passwordLength(n) { pose.passwordSize = n; dirty = true; },
     refresh() { animate(s,99); dirty = true; },
