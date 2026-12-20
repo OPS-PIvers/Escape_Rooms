@@ -74,6 +74,7 @@ const csv = [
   assert.ok(size > 6e6, "Unexpected size " + size);
   if (size >= 30e6) console.warn("Warning: offline file is " + (size / 1e6).toFixed(1) + " MB, over the 30 MB target");
   const html = fs.readFileSync(file, "utf8");
+  assert.equal((html.match(/--cover:\s*url\("data:image\/webp/g) || []).length,1, "one media cover, no unused title art");
   assert.ok(!/(src|href)="assets\//.test(html), "Relative asset left in the file");
   assert.ok(html.includes('"media-center/assets/js/archiveQuiz.js"'));
   assert.match(await p.locator("#packStatus").textContent(), /works offline/);
