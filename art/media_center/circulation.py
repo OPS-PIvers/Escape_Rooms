@@ -3,7 +3,7 @@ photo wall, computer and phone, the copier, the Chromebook cart, the
 returns cart, the book bin under the drop and the compact shelving on
 its rails, with an old print server forgotten on the fixed range."""
 
-from math import cos, pi, sin, tau
+from math import pi
 from random import Random
 
 from studio import box, cyl, group, item, mark, plane, text, tube
@@ -41,15 +41,14 @@ from shared import (
 )
 from forms import loft, rrect
 from props.books import book, books
-from props.electronics import keyboard, mouse, slim_monitor, desk_phone
-from props import workspace, finishes as F
+from props.electronics import keyboard, mouse, slim_monitor, desk_phone, print_server
+from props import workspace, shelving as shelves_kit, finishes as F
 from props.finishes import edge_band, grey_plastic
 from props.seating import caster
 from props.seating import nesting_chair as mesh_chair
 from studio import material
 
 rng = Random(57)
-beige = material("Beige plastic", "cfc4a8", 0.5)
 paper_white = material("Copy paper", "f4f4f0", 0.7)
 tape = material("Clear tape", "e9e6d8", 0.3, coat=0.4)
 sanitizer = material("Sanitizer bottle", "d9e8ea", 0.2, coat=0.5)
@@ -171,13 +170,21 @@ def staff_side():
             desk_phone(cord_back=True)
     # Drawer pedestal under the counter; the top drawer slides out to +X.
     px, py = DESK_X + 0.38, -1.35
-    box(px, py, 0.35, 0.6, 0.42, 0.7, laminate_grey, 0.003)
-    with item("drawer"), group((px + 0.31, py, 0.58)):
-        box(0, 0, 0, 0.02, 0.4, 0.16, laminate_grey, 0.003)
-        box(0.018, 0, 0, 0.012, 0.16, 0.02, alu, 0.004)
+    box(px, py, .25, .6, .42, .5, laminate_grey, .003)
+    for side in (-1,1):
+        box(px, py+side*.2, .6, .6, .02, .2, laminate_grey, .003)
+    box(px-.29, py, .6, .02, .38, .2, laminate_grey, .003)
+    box(px, py, .69, .6, .38, .02, laminate_grey, .003)
+    with item("drawer"), group((px+.31, py, .58), rot=(0,0,pi/2)):
+        workspace.utility_drawer()
+        with group((0,0,-.061)):
+            workspace.drawer_supplies()
+            with group((0,.216,0)):
+                workspace.keepsake_tin("KAYAK","tin-lid")
     for z in (0.38, 0.17):
         box(px + 0.31, py, z, 0.02, 0.4, 0.2, laminate_grey, 0.003)
-        box(px + 0.328, py, z + 0.06, 0.012, 0.16, 0.02, alu, 0.004)
+        with group((px+.32,py,z+.06),rot=(0,0,pi/2)):
+            workspace.pull_handle()
     with item("chair-desk"), group((DESK_X + 1.0, 0.4, 0), rot=(0, 0, -pi / 2 + 0.4)):
         mesh_chair()
     # The holds shelf: books waiting for students between two bookends on
@@ -401,16 +408,6 @@ def book_bin():
             caster(sx * 0.3, sy * 0.2)
 
 
-def handwheel():
-    """Three-spoke handwheel facing -X at the origin."""
-    with group(rot=(0, 0, -pi / 2)):
-        cyl(0, -0.03, 0, 0.05, 0.06, black_plastic, rot=(pi / 2, 0, 0), n=24)
-        for k in range(3):
-            a = k * tau / 3 + pi / 2
-            box(0.13 * cos(a), -0.06, 0.13 * sin(a), 0.26, 0.03, 0.04, black_plastic, 0.012, rot=(0, -a, 0))
-            cyl(0.25 * cos(a), -0.09, 0.25 * sin(a), 0.025, 0.07, black_plastic, rot=(pi / 2, 0, 0), n=16)
-
-
 def range_unit(i, fixed=False):
     """One double-faced range, south face at y = 0, from RANGE_X0 to
     RANGE_X1, its end panel and wheel facing west."""
@@ -441,25 +438,14 @@ def range_unit(i, fixed=False):
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
     box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d + 0.01, RANGE_H + 0.04, enamel, 0.008)
-    box(ex - 0.027, d / 2, 1.8, 0.004, 0.32, 0.22, alu, 0.002)
-    with group((ex - 0.03, d / 2, 1.8), rot=(0, 0, -pi / 2)):
-        plane((0, 0, 0), 0.3, 0.2, atlas, range_uv(i))
+    with group((ex-.028,d/2,1.63), rot=(0,0,-pi/2)):
+        shelves_kit.index_frame()
+        with item("stack-card" if i == 0 else f"range-{i}"):
+            box(0,-.005,0,.212,.002,.134,paper_white,.0005)
+            plane((0,-.0065,0), .212,.134,atlas,range_uv(i))
     if not fixed:
-        with group((ex - 0.03, d / 2, 1.08)):
-            handwheel()
-
-
-def print_server():
-    """A beige print server from the 2000s and its little box, with cables,
-    on the fixed range's bottom shelf, front to -Y."""
-    box(0, 0, 0.075, 0.42, 0.22, 0.15, beige, 0.008)
-    box(-0.12, -0.112, 0.1, 0.13, 0.004, 0.025, material("Drive slot", "3a3a36", 0.4), 0)
-    box(0.15, -0.112, 0.04, 0.012, 0.004, 0.012, material("Power LED", "40ff60", 0.3, emit=("40ff60", 3.0)), 0)
-    box(0.0, 0.01, 0.19, 0.18, 0.13, 0.05, beige, 0.006)
-    box(0.07, -0.056, 0.19, 0.006, 0.004, 0.006, material("Link LED", "ffb020", 0.3, emit=("ffb020", 3.0)), 0)
-    # Cables to the outlet strip on the centre divider behind.
-    tube([(0.18, 0.1, 0.1), (0.24, 0.13, 0.11), (0.3, 0.13, 0.02)], 0.004, material("Grey cable", "8a8c8a", 0.6), bezier=True)
-    tube([(0.05, 0.07, 0.19), (0.1, 0.12, 0.24), (0.3, 0.13, 0.28)], 0.003, material("Blue cable", "3866c8", 0.5), bezier=True)
+        with item(f"wheel-{i}"), group((ex-.027,d/2,1.08),rot=(0,0,-pi/2)):
+            shelves_kit.handwheel()
 
 
 def shelving():
@@ -469,8 +455,8 @@ def shelving():
     for i in range(6):
         with item(f"range-{i}"), group((0, range_south(i, 0), 0)):
             range_unit(i, fixed=i == 5)
-    with item("server"), group((RANGE_X1 - 0.5, FIXED_Y + 0.14, 0.13)):
-        print_server()
+    with item("server"), group((RANGE_X1 - .5, FIXED_Y + .14, .129)):
+        print_server("LIBSRV01")
 
 
 def build():

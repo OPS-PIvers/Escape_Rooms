@@ -31,11 +31,12 @@ OFFICE_DRAWERS = {f"office-drawer-{k}" for k in range(6)}
 MOVING |= {"lab-door", "lab-shelf", "spool-0", "spool-1"}
 FLAT_FILES = {f"lab-file-{i}" for i in range(1, 8)}
 MOVING |= FLAT_FILES | {"lab-arm"}
+MOVING |= {"tin-lid","stack-card"} | {f"wheel-{i}" for i in range(5)}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
     MOVING
     | {
-        "desk",
+        "desk", "server",
         "computer",
         "phone",
         "copier",
@@ -88,6 +89,12 @@ class Media(Rules):
         # turned frame, which is world -x; the leg's open toward +x.
         if name in FLAT_FILES:
             points[:, 1] -= .315
+        if name in ("drawer", "tin-lid"):
+            # Circulation faces north in the plan. The opened tray clears
+            # the worktop, including the lid's hinge at the back of the tin.
+            points[:, 1] += .40
+            if name == "tin-lid":
+                points[:, 2] += .08
         if name in OFFICE_DRAWERS:
             from office import PULL
 
@@ -97,7 +104,7 @@ class Media(Rules):
     def charted(self, name, mat):
         # A static light chart under the steel lid bakes every page black.
         # Use the open drawer's displaced vertex probes for its contents.
-        if name in FLAT_FILES:
+        if name in FLAT_FILES or name in ("drawer","tin-lid"):
             return False
         # Books are small and many: vertex light only, like Night Shift's.
         return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky", "Jigsaw seam"))

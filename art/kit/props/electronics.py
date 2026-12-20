@@ -5,7 +5,7 @@ mark("screen") so the layout check can test that its audience faces it."""
 from math import cos, pi, sin
 
 from forms import loft, rrect
-from studio import ball, box, group, mark, tube
+from studio import ball, box, cyl, group, mark, material, text, tube
 
 from props import finishes as F
 from props.seating import caster
@@ -87,6 +87,53 @@ def slim_keyboard(w=0.29, d=0.11):
         for k in keys:
             box(x + k * u / 2, y0 - r * u * 0.95, 0.0092, k * u - 0.003, u * 0.95 - 0.003, 0.0018, F.keycap, 0.0008)
             x += k * u
+
+
+def print_server(label="PRINT"):
+    """A shelf-height print station. The LCD's glass faces -Y at y=.0295."""
+    mark("furniture", w=.82, d=.276, h=.30)
+    beige = material("Beige plastic", "cfc4a8", .5)
+    green = material("Power LED", "40ff60", .3, emit=("40ff60",3.0))
+    amber = material("Link LED", "ffb020", .3, emit=("ffb020",3.0))
+    face = (pi/2,0,0)
+    with group((-.175,0,0)):
+        for x in (-.161,.161):
+            for y in (-.082,.082):
+                cyl(x,y,.005,.013,.01,F.rubber,n=12)
+        box(0,0,.086,.39,.22,.152,beige,.007)
+        box(0,-.111,.085,.386,.012,.141,beige,.005)
+        # Recessed CD drive and eject button, air intakes and power switch.
+        box(-.09,-.118,.119,.17,.004,.038,F.panel_grey,.002)
+        box(-.09,-.121,.119,.166,.003,.034,beige,.001)
+        box(-.096,-.123,.124,.147,.002,.014,F.laminate_grey,.001)
+        box(-.032,-.124,.108,.021,.002,.005,F.panel_grey,.002)
+        for i in range(20):
+            box(-.172+.0084*i,-.118,.053,.004,.002,.036,F.grey_plastic,.001)
+        cyl(.153,-.12,.058,.017,.009,F.panel_grey,rot=face,n=24)
+        cyl(.153,-.125,.058,.014,.003,beige,rot=face,n=24)
+        cyl(.117,-.119,.062,.004,.004,green,rot=face,n=12)
+        box(.082,-.119,.123,.129,.003,.033,F.pages,.001,rot=(0,.034,0))
+        text(label,.082,-.121,.123,.022,F.keycap,"Sans-Bold",rot=(pi/2,.034,0))
+        # Network adapter with separate status lamps and plugged-in cabling.
+        with group((-.015,.001,.162),rot=(0,0,.054)):
+            box(0,0,.024,.188,.136,.048,F.frame_grey,.004)
+            box(0,-.068,.023,.178,.005,.036,F.black_plastic,.002)
+            for i in range(7):
+                box(-.073+i*.014,-.071,.023,.005,.002,.005,green if i in (0,2) else amber if i == 6 else F.keycap_light,0)
+        for i,wire in enumerate((F.grey_plastic,F.poly_blue)):
+            tube([(-.066+i*.084,.069,.18),(.025+i*.048,.108,.194),
+                  (.152,.125,.171-i*.018),(.07,.111,.122-i*.026)],.004,wire,bezier=True)
+    with group((.252,.035,.184)):
+        slim_monitor(.365,.24,base=False)
+        box(0,.049,-.106,.056,.032,.145,F.grey_plastic,.003)
+        box(0,.055,-.177,.194,.087,.014,F.black_plastic,.006)
+        cyl(.155,-.005,-.11,.0027,.003,green,rot=face,n=12)
+    with group((.248,-.068,0),rot=(0,0,-.015)):
+        slim_keyboard(.315,.1)
+    tube([(.163,-.022,.006),(.13,.042,.008),(.069,.071,.026),(.086,.114,.113),
+          (.229,.115,.143),(.245,.067,.138)],.003,F.rubber,bezier=True)
+    tube([(.298,.068,.134),(.186,.124,.099),(-.042,.129,.059),
+          (-.08,.111,.059)],.004,F.grey_plastic,bezier=True)
 
 
 def mouse(x=0.0, y=0.0):

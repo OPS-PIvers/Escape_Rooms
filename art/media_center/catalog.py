@@ -63,4 +63,8 @@ PROPS += [
     ("book stack", workspace.stack),
     ("desk pen cup", workspace.pen_cup),
     ("trimmer", recording.paper_trimmer, (.2,-.7,.7)),
+    ("stack handwheel", shelving.handwheel, (.28,-1,.16)),
+    ("mint tin", lambda: workspace.keepsake_tin("KAYAK","tin-lid"),(.35,-.5,1)),
+    ("steel drawer", workspace.utility_drawer, (.3,-.63,.6)),
+    ("print station",electronics.print_server,(.3,-1,.35)),
 ]
