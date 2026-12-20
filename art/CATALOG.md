@@ -196,6 +196,9 @@ Conventions: 1 unit = 1 m, Z up. The viewer side is −Y. Walls are modelled as 
 
 | Prop | Function | Changes during play |
 |---|---|---|
+| Cloth-bound volume | `kit/binding.js::boundVolume` | matching dimensions, opening boards, custom endpapers and jacket |
+| Stationery envelope | `kit/binding.js::envelope` | separate pocket, backing, seams and hinged flap |
+| Braided charm bracelet | `kit/beadwork.js::bracelet` | pickable alphabet beads, spacers, charm and knot with independent rotation |
 | Safe door, dial, handle, bolts | `archiveProps.js::safe` | door swings, bolts retract |
 | Desk calendar | `archiveCurios.js::calendar` | — |
 | Cut-glass ashtray with cigar | `archiveCurios.js::ashtray` | — |
