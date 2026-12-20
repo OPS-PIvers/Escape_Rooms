@@ -14,7 +14,7 @@
     />
     <link rel="stylesheet" href="assets/css/archive.css" />
     <link rel="stylesheet" href="assets/css/lesson.css" />
-    <link rel="stylesheet" href="assets/css/media.css?v=circulation-1" />
+    <link rel="stylesheet" href="assets/css/media.css?v=circulation-2" />
   </head>
   <body class="menu lesson media">
     <canvas
@@ -26,21 +26,21 @@
     <section id="welcome" aria-labelledby="name">
       <div class="welcome-copy">
         <div class="imprint">
-          <svg viewBox="0 0 40 42" aria-hidden="true">
-            <path d="M8 16h24v14H8zM12 16V6h16v10M12 30v6h16v-6" />
-            <path d="M15 21h10M15 25h6" />
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M10 27H4V14q0-2 2-2h28q2 0 2 2v13h-6M10 12V3h20v9M8 22h24M10 22v14h20V22M14 27h12m-12 4h8" />
+            <circle cx="30" cy="17" r="1" />
           </svg>
           The Media Center
         </div>
-        <h1 id="name">The Ghost Print Job</h1>
-        <small>4th period &nbsp; · &nbsp; Research day</small>
-        <p>
-          At 11:02 the media center copier printed pages nobody sent. The
-          librarian has been called away, the bell is at 11:50, and everyone
-          has a theory. Follow the paper trail and decide what belongs on the air.
+        <h1 id="name"><span>The Ghost</span> <span>Print Job</span></h1>
+        <small>December 15 &nbsp; · &nbsp; 4th period</small>
+        <p class="opening">
+          “Find it all before it stops being May.”
+          <span>That’s what the letter in the copier says. It’s December.
+          Page two is missing. Find the sender before the bell.</span>
         </p>
         <div class="pace">
-          <span id="pace-label">Length of the period</span>
+          <span id="pace-label">Time to play</span>
           <div id="pace" role="group" aria-labelledby="pace-label"></div>
         </div>
         <div class="start-actions">
@@ -155,8 +155,9 @@
     <template id="howto">
       <div class="howto">
         <p class="howto-goal">
-          Find out who is printing to the copier before the bell, and leave
-          Ms. Varga a note at the circulation desk. Aim at nearby objects to see their names. Switch names off in Pause for a harder search.
+          Start at the yellow note on the circulation desk. Find the sender
+          and report back there. Aim at nearby objects to see their names.
+          You can turn names off in Pause.
         </p>
         <div class="howto-lesson" hidden></div>
         <div class="rigs mouse">
@@ -280,7 +281,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 9h18v4H3zM5 13v8m14-8v8M3 9l3-5h12l3 5" />
             </svg>
-            <p><b>Open what opens.</b> Doors, drawers, carts and even the shelving. Crouch to see what’s low down.</p>
+            <p><b>Try the hardware.</b> Turn wheels and pull drawers. Crouch for a better view of the lowest shelves.</p>
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -297,6 +298,6 @@
         </ul>
       </div>
     </template>
-    <script type="module" src="assets/js/media/main.js?v=circulation-1"></script>
+    <script type="module" src="assets/js/media/main.js?v=circulation-2"></script>
   </body>
 </html>

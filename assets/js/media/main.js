@@ -1967,9 +1967,11 @@ function endingsFound(kind) {
   const known = new Set(Array.isArray(found) ? found : []);
   if (kind) known.add(kind);
   found = endings.map(([id]) => id).filter(id => known.has(id));
-  try {
-    localStorage.setItem(ENDINGS_KEY, JSON.stringify(found));
-  } catch {}
+  if (kind) {
+    try {
+      localStorage.setItem(ENDINGS_KEY, JSON.stringify(found));
+    } catch {}
+  }
   return found;
 }
 function finale(kind) {
@@ -2076,12 +2078,15 @@ function startGame() {
 function openBrief() {
   if (!brief.hidden) return;
   returnFocus = document.activeElement;
+  $("#welcome").inert = $("#room").inert = true;
   brief.hidden = false;
+  brief.scrollTop = 0;
   (ready || failed ? go : $("#brief-close")).focus({ preventScroll: true });
 }
 function closeBrief(restore = true) {
   if (brief.hidden) return;
   brief.hidden = true;
+  $("#welcome").inert = $("#room").inert = false;
   if (restore) returnFocus?.focus?.({ preventScroll: true });
 }
 function progress(loaded, total) {
@@ -2103,6 +2108,11 @@ go.textContent = startLabel;
 go.onclick = startGame;
 $("#brief-close").onclick = () => closeBrief();
 brief.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const close = $("#brief-close");
+    (e.target === close && !go.disabled ? go : close).focus();
+  }
   if (e.key === "Escape") {
     e.preventDefault();
     closeBrief();
@@ -2128,6 +2138,11 @@ function menu() {
     picker.append(b);
   }
   picker.parentElement.hidden = !!resume || !!lesson;
+  const count = endingsFound().length;
+  if (resume || count) {
+    const progress = resume ? "Saved on this device" : "New case";
+    $("#roll").textContent = progress + (count ? "   ·   " + count + " of " + endings.length + " endings found" : "");
+  }
   if (lesson) {
     const note = document.createElement("p");
     note.className = "lesson-note";
@@ -2154,7 +2169,7 @@ async function load() {
     meter.setAttribute("aria-valuenow", "100");
     status.textContent = "The media center is ready.";
     go.disabled = false;
-    if (!brief.hidden) go.focus({ preventScroll: true });
+    if (!brief.hidden && go.getBoundingClientRect().bottom <= innerHeight) go.focus({ preventScroll: true });
   } catch (error) {
     console.error(error);
     failed = true;
