@@ -194,7 +194,7 @@ export function documents(c, s) {
     ],
     sheet: [
       "The sign-out sheet",
-      "<p>A clipboard hung on the cart’s handle. Every Chromebook that leaves the cart gets a line, and a tick when it comes back.</p>" + sheet(c),
+      "<p>Each return gets a tick. Circle up to two rows to keep them in your notebook. Tap again to erase.</p>" + sheet(c),
       "paper wide",
       "Chromebook cart",
     ],
@@ -215,7 +215,7 @@ export function documents(c, s) {
     workorder: [
       "A work order",
       '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> K. Varga<br><b>Issue:</b> Chromebook cart B not charging (bottom row). Restore the radio club’s 2006 archive for the reunion.</p><p class="pencil">7:40 Replaced the cart’s power strip. Bottom row charging OK.<br>7:55 Set up a loan machine on the fixed range (900s), back corner. Loaded the last backup from LIBSRV01, including the old lab controls. Jess and Kay’s shared account still works.<br>10:58 Reconnected the print lab, rebooted the media center switch. The copier has the old printer’s address. Check for held jobs before shutdown.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
-        "<p>It was lying on top of the Chromebooks, where he must have set it down.</p>",
+        "<p>Mr. Dale folded it over the rail inside the cart.</p>",
       "paper",
       "Inside the Chromebook cart",
     ],

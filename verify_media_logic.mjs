@@ -29,9 +29,10 @@ for (let seed = 1; seed <= 3000; seed++) {
   const out = c.rows.filter((r) => r.period === 4 && !r.back).map((r) => r.slot);
   assert.strictEqual(out.length, 2);
   assert.strictEqual(c.cartCode, out.sort((a, b) => a - b).map((n) => String(n).padStart(2, "0")).join(""));
+  assert.deepStrictEqual(c.out, out, "only current, unsigned returns leave an empty slot");
   assert.strictEqual(new Set(c.rows.map((r) => r.slot)).size, c.rows.length, "every row has its own slot");
   assert.strictEqual(new Set(c.rows.map((r) => r.tag)).size, c.rows.length, "every row has its own tag");
-  assert.ok(c.rows.some((r) => r.period < 4 && !r.back && r.note), "an earlier row without a tick was returned at lunch");
+  assert.ok(c.rows.some((r) => r.period < 4 && !r.back && r.note === "returned 10:48, KV"), "an earlier row without a tick came back before fourth period");
   // Page 2: the first letters spell the word, and searching it finds one book.
   assert.strictEqual(poems[c.word].map((line) => line[0]).join(""), c.word);
   const hits = search(c, c.word);
@@ -164,6 +165,21 @@ assert.ok(!shut(-6.2, 9.4), "Study Room A is shut until its code is in");
 assert.ok(!shut(0.15, -8.4), "the 900s aisle is shut until the shelving rolls");
 assert.ok(!shut(-6.4, -2.0), "the staff office door starts shut");
 console.log("walking: ok");
+
+// The leaves move through the aisle. The opened doors allow a central
+// approach to the folded work order, and block a sideways step through steel.
+for (const side of [-1,1]) {
+  const p = {x:4.05,z:-5.48}, free = {...p};
+  W.walk(free,0,side*.84,{cart:0});
+  assert(Math.abs(free.z+5.48)>.83);
+  W.walk(p,0,side*.84,{cart:1});
+  assert(Math.abs(p.z+5.48)<.49, "open leaf blocks lateral movement");
+}
+const grip = {x:4.09,z:-5.48};
+for (let i=0;i<=20;i++) W.shove(grip,{cart:i/20});
+assert(grip.x < 3.9, "the doors push you clear");
+W.walk(grip,.9,0,{cart:1});
+assert(grip.x>4.07 && grip.x<4.13, "can lean into the opening but not enter the cart");
 
 // The public door of the booth stays shut. The only path is through
 // the print lab, and only after the shelf rolls away.

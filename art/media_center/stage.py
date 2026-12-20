@@ -36,6 +36,7 @@ MOVING |= {"tin-lid","stack-card"} | {f"wheel-{i}" for i in range(5)}
 MOVING |= {f"history-{i}" for i in range(16)}
 MOVING |= {f"books-{i}-{side}" for i in range(6) for side in ("north","south")}
 MOVING |= {"game-key","game-lid","game-pad"}
+MOVING |= {f"cart-device-{k}" for k in range(1,31)}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
     MOVING
@@ -112,6 +113,13 @@ class Media(Rules):
                 dz = points[back, b] - v
                 points[back, a] = u + co * dy - si * dz
                 points[back, b] = v + si * dy + co * dz
+            # A hinge sits right on the lip. Sampling that contact for an
+            # entire 62 cm panel paints a broad black band up its reverse.
+            points[back,2] = points[back,2].clip(min=z + (.085 if name == "game-lid" else .014))
+        if name.startswith("cart-device-"):
+            # The narrow front edges face the aisle when the doors open.
+            # Sample just outside the shadow of the divider comb.
+            points[:,0] -= .125
         if name in OFFICE_DRAWERS:
             from office import PULL
 
@@ -121,7 +129,7 @@ class Media(Rules):
     def charted(self, name, mat):
         # A static light chart under the steel lid bakes every page black.
         # Use the open drawer's displaced vertex probes for its contents.
-        if name in FLAT_FILES or name in ("drawer","tin-lid","game-lid"):
+        if name in FLAT_FILES or name in ("drawer","tin-lid","game-lid") or name.startswith("cart-device-"):
             return False
         # Books are small and many: vertex light only, like Night Shift's.
         return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky", "Jigsaw seam"))

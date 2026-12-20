@@ -26,7 +26,6 @@ from shared import (
     atlas,
     black_plastic,
     chrome,
-    chromebook,
     copier_dark,
     copier_white,
     enamel,
@@ -41,12 +40,12 @@ from shared import (
 )
 from forms import loft, rrect
 from props.books import book, books, reference_set
-from props.electronics import keyboard, mouse, slim_monitor, desk_phone, print_server
+from props.electronics import charging_device, keyboard, mouse, slim_monitor, desk_phone, print_server
 from props import workspace, shelving as shelves_kit, finishes as F
 from props.finishes import edge_band, grey_plastic
 from props.seating import caster
 from props.seating import nesting_chair as mesh_chair
-from studio import material
+from studio import material, ring
 
 rng = Random(57)
 paper_white = material("Copy paper", "f4f4f0", 0.7)
@@ -302,40 +301,49 @@ def chromebook_cart():
     box(0,0,.119,w,d,.018,enamel,.003)
     box(0,0,.244,w-.032,d-.005,.014,enamel,.003)
     box(0,-d/2+.01,.177,w-.032,.018,.115,enamel,.003)
-    for row,z in enumerate((.36,.78)):
+    for first,z in ((16,.36),(1,.78)):
         box(0,0,z-.116,w-.038,d-.05,.012,enamel_light,.003)
+        # Rolled lip with a recessed number strip below the divider comb.
+        box(0,-.254,z-.14,w-.038,.038,.04,enamel,.003)
+        box(0,-.273,z-.14,.904,.003,.032,grey_plastic,.001)
         for k in range(16):
             box(-.45+k*.06,0,z-.035,.007,.438,.15,enamel_light,.002)
+        # Every slot is independently removable. The two gaps and their
+        # absent leads follow the actual loans for this playthrough.
         for k in range(15):
-            x=-.42+k*.06
-            tube([(x,.185,z+.1),(x,.157,z+.168),(x+.012,.048,z+.196),(x+.012,-.11,z+.156),
-                  (x,-.124,z+.104)],.0025,rubber,bezier=True)
+            with item(f"cart-device-{first+k}"), group((-.42+k*.06,0,z-.11)):
+                charging_device()
     box(0, 0, h + 0.07, w + 0.03, d + 0.03, 0.03, enamel, 0.008)
     # Vents on the sides.
     for s in (-1, 1):
         for k in range(5):
             box(s * (w / 2 + 0.001), 0, 0.3 + k * 0.05, 0.004, 0.3, 0.012, black_plastic, 0)
-    # Inside: Chromebooks standing in slots, seen when the doors open.
-    box(0, 0.02, 0.62, w - 0.06, d - 0.1, 0.012, enamel_light, 0)
-    for row, z in enumerate((0.36, 0.78)):
-        for k in range(15):
-            x = -w / 2 + 0.06 + k * (w - 0.12) / 14
-            if (row, k) in ((0, 3), (1, 9)):
-                continue
-            box(x, 0.02, z, 0.02, 0.3, 0.22, chromebook, 0.003)
+    box(0,.02,.62,w-.06,d-.1,.012,enamel_light,0)
     # The doors are modelled (and baked) swung open, so the inside of the
     # cart gets light; the game turns them shut until the lock is solved.
     for side, name in ((-1, "cart-door-l"), (1, "cart-door-r")):
         with item(name), group((side * (w / 2 - 0.005), -d / 2 - 0.006, 0.58), rot=(0, 0, side * DOOR_SWING)):
             box(-side * w / 4, 0, 0, w / 2 - 0.012, 0.012, h - 0.1, enamel, 0.004)
-            box(-side * (w / 2 - 0.06), -0.015, 0.05, 0.02, 0.02, 0.18, chrome, 0.006)
+            # Returns, hinge knuckles, handles, and a pair of eye plates.
+            for z in (-.33,.33):
+                cyl(0,0,z,.01,.072,chrome,n=16)
+            for z in (-.44,.44):
+                box(-side*w/4,.009,z,w/2-.019,.012,.012,enamel,.002)
+            with group((-side*.376,-.007,.04)):
+                tube([(0,0,-.068),(0,-.027,-.061),(0,-.035,-.035),
+                      (0,-.035,.035),(0,-.027,.061),(0,0,.068)],.007,chrome,bezier=True)
+                cyl(0,-.035,0,.009,.093,grey_plastic,n=20)
+            box(-side*.441,-.009,.128,.047,.008,.038,alu,.001)
+            box(-side*.463,-.019,.128,.009,.022,.036,alu,.001)
+            ring(-side*.463,-.04,.128,.019,.0035,chrome,(0,pi/2,0),n=28)
+            for z in (.118,.138):
+                cyl(-side*.426,-.013,z,.003,.002,chrome,(pi/2,0,0),n=12)
             for k in range(6):
                 box(-side * w / 4, -0.007, 0.25 + k * 0.025, w / 2 - 0.12, 0.002, 0.008, black_plastic, 0)
+                box(-side*w/4,-.009,.255+k*.025,w/2-.118,.007,.003,enamel,.001,rot=(.42,0,0))
     # The combination lock that holds the doors.
-    with item("cart-lock"), group((0, -d / 2 - 0.03, 0.62)):
-        box(0, 0, 0, 0.05, 0.025, 0.07, black_plastic, 0.006)
-        for k in range(4):
-            cyl(0, -0.014, 0.02 - k * 0.013, 0.012, 0.01, alu, rot=(0, pi / 2, 0), n=12)
+    with item("cart-lock"), group((0,-.358,.62)):
+        workspace.combination_lock()
     # Push handle and casters.
     for s in (-1, 1):
         box(s * (w / 2 + 0.03), -0.2, h - 0.05, 0.025, 0.025, 0.08, chrome, 0.006)

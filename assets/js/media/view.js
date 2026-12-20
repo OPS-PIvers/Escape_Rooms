@@ -81,8 +81,8 @@ function mount(scene, parts) {
     reels: [-7.202, -6.918].map((x, i) => pivot("spool-" + i, x, 1.296, -8.589 + W.EAST)),
     doorA: pivot("door-a", -8.953, 0, -6.03 + W.EAST),
     office: pivot("door-office", 3.453 + W.MOVE, 0, -6.03 + W.EAST),
-    cartL: pivot("cart-door-l", 5.96, 0.58, 4.334),
-    cartR: pivot("cart-door-r", 5.0, 0.58, 4.334),
+    cartL: pivot("cart-door-l", 5.955, 0.58, 4.334),
+    cartR: pivot("cart-door-r", 5.005, 0.58, 4.334),
     // The office hutch's flipper doors hinge along their top front edge
     // (art/media_center/office.py HINGE).
     hutch: [7.495, 8.685].map((y, k) => pivot("office-hutch-" + k, 7.205 + W.MOVE, 1.945, -y + W.EAST)),
@@ -129,6 +129,7 @@ function mount(scene, parts) {
     files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
     lid: 0, label: 0, range: 0, turnBy: 0, rim: 0, grip: 0,
     game: 0, volume: -1, pulls: Array(16).fill(0),
+    dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0,
   };
   const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: .41, lid: .34, label: .36, game: .86 };
   // Keep the static pages in the art catalog. The playable copy has real
@@ -149,6 +150,20 @@ function mount(scene, parts) {
       const v = advance(pose[key], goals[key], step / timing[key]);
       moving ||= v !== pose[key];
       pose[key] = v;
+    }
+    // Roll to the nearest detent, including across the 9/0 seam. The
+    // saved values are discrete, the pose keeps a continuous revolution.
+    pose.dials.forEach((position,i) => {
+      const digit = s.lock?.[i] || 0;
+      const goal = digit + 10*Math.round((position-digit)/10);
+      pose.dials[i] = advance(position,goal,step*17);
+      moving ||= pose.dials[i] !== position;
+    });
+    for (const key of ["rebound","studyDepth"]) {
+      if (pose[key]) {
+        pose[key] = advance(pose[key],0,step*6);
+        moving = true;
+      }
     }
     // Turning a wheel rolls that range and every one south of it together,
     // at about a third of a metre a second.
@@ -231,6 +246,7 @@ function mount(scene, parts) {
     pivots.cartL.rotation.y = 1.9 * (1 - ease(pose.cart));
     pivots.cartR.rotation.y = -1.9 * (1 - ease(pose.cart));
     parts["cart-lock"].visible = !s.cartOpen;
+    parts["cart-lock"].position.y = -.005*Math.max(pose.pulling,pose.rebound);
     parts.drawer.position.z = -W.DESK_PULL * ease(pose.drawer);
     lid.rotation.x = ease(pose.lid) * 1.91;
     if (pose.feed != null) {
@@ -363,6 +379,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const inserts = {
     copier: [2.18,1.33,-1.12, 1.80,1.009,-1.184, 42],
     output: [2.29,.982,-.374, 1.793,.88,-.69, 33],
+    dials: [4.053,.636,-5.48, 4.258,.603,-5.48, 56,.182],
+    loans: [4.536,1.624,-5.6585, 4.6801,1.09,-5.6585, 35,.277],
+    cart: [3.37,.765,-5.48, 4.42,.62,-5.48, 62,1.255],
+    studyKeys: [-5.38,1.246,8.81, -5.973+W.EAST,1.22,8.81, 46,.164],
+    slip: [-5.295,1.515,9.52, -6.003+W.EAST,1.48,9.52, 31,.241],
+    theo: [-6.738,1.1,10.102, -7.586+W.EAST,.848,10.257, 38,.462],
     drive: [-8.23,1.32,4.35, -8.56,1.17,4.918, 40],
     deck: [-7.53,1.44,7.18, -8.25,1.188,7.06, 54],
     drawer: [-7.86,.78,-3.34, -8.22,.456,-3.39, 43],
@@ -384,6 +406,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   function orient() {
     camera.clearViewOffset();
     if (!dialog.open || dialog.dataset.insert !== "copier") pose.pin = "";
+    if (!dialog.open || dialog.dataset.insert !== "studyKeys") pose.studyCode = "";
+    if (!dialog.open || dialog.dataset.insert !== "dials") pose.pulling = 0;
     if (!dialog.open || dialog.dataset.insert !== "server") pose.passwordSize = 0;
     if (!dialog.open || dialog.dataset.insert !== "spines") pose.volume = -1;
     pose.atTable = dialog.open && dialog.dataset.insert === "lunch";
@@ -426,6 +450,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     player = { ...W.startPose(), ...(state.player || {}) };
     pose.feed = null;
     pose.pin = "";
+    pose.pulling = pose.rebound = pose.studyDepth = 0;
+    pose.studyCode = "";
     pose.lift = false;
     pose.volume = -1;
     pose.magnet = null;
@@ -483,7 +509,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const name = hit.object.name;
     const far = {window:5.5,lights:4,display:3.2,clock:4,"exit-sign":4,"study-b":3.2}[name] ||
       (/^poster-/.test(name) ? 3.4 : 2.1);
-    return { name, point: hit.point, near: hit.distance <= far };
+    return { name, point: hit.point, uv:hit.uv, near: hit.distance <= far };
   }
   // The knob and the paper guide move on different planes. Intersect the
   // pointer with the actual plane so zoom and perspective don't change a turn.
@@ -491,15 +517,21 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const boardPlane = new T.Plane(new T.Vector3(0,1,0),-.948);
   const wheelPlane = new T.Plane(new T.Vector3(0,0,1),5.99);
   const lunchPlane = new T.Plane(new T.Vector3(0,1,0),-.437);
+  const lockPlane = new T.Plane(new T.Vector3(1,0,0),-4.245);
   function workPoint(e, surface = "board") {
     orient();
     ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
-    const plane = { wheel: wheelPlane, drive: drivePlane, board: boardPlane, lunch: lunchPlane }[surface];
+    const plane = { wheel: wheelPlane, drive: drivePlane, board: boardPlane, lunch: lunchPlane, lock: lockPlane }[surface];
     return ray.ray.intersectPlane(plane,new T.Vector3());
   }
   function inspectHit(e) {
     orient();
     return target(e.clientX,e.clientY)?.name;
+  }
+  function pagePoint(e) {
+    orient();
+    const hit = target(e.clientX,e.clientY);
+    return hit?.name === "clipboard" ? hit.uv : null;
   }
   function inspectVolume(e) {
     orient();
@@ -512,6 +544,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!hit?.near) return "";
     const {name} = hit;
     if (/^release-/.test(name)) return "Radio release";
+    if (name.startsWith("keypad:")) return "Keypad";
+    if (name === "cart-note") return "Folded work order";
     if (/^range-/.test(name)) return "Rolling stacks";
     if (/^history-/.test(name)) return "History and geography";
     if (/^game-/.test(name)) return s.gameOpen ? "Lunch league" : name === "game-key" ? "Red ribbon" : "Tic-tac-toe";
@@ -837,6 +871,20 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     labels,
     workPoint,
     inspectHit,
+    pagePoint,
+    pullLock(t) {
+      if (!t) pose.rebound = pose.pulling;
+      pose.pulling = t;
+      dirty = true;
+    },
+    studyCode(value,key) {
+      pose.studyCode = value;
+      if (key) {
+        pose.studyKey = key;
+        pose.studyDepth = 1;
+      }
+      dirty = true;
+    },
     inspectVolume,
     browse(i) { if (pose.volume !== i) { pose.volume = i; dirty = true; } },
     dragMagnet(p) { pose.magnet = p; dirty = true; },

@@ -554,6 +554,46 @@
     "pitch": -0.115
    },
    {
+    "name": "cart-lock",
+    "x": 3.94,
+    "z": -5.48,
+    "yaw": 1.5708,
+    "pitch": -0.65,
+    "crouch": true,
+    "state": {
+     "cartOpen": false
+    }
+   },
+   {
+    "name": "cart-sheet",
+    "x": 4.05,
+    "z": -5.66,
+    "yaw": 1.5708,
+    "pitch": -0.56
+   },
+   {
+    "name": "cart-open",
+    "x": 3.39,
+    "z": -5.48,
+    "yaw": 1.5708,
+    "pitch": -0.247,
+    "crouch": true,
+    "state": {
+     "cartOpen": true
+    }
+   },
+   {
+    "name": "study-lock",
+    "x": -5.17,
+    "z": 9.07,
+    "yaw": -1.54,
+    "pitch": -0.25,
+    "state": {
+     "studyOpen": false,
+     "cartOpen": false
+    }
+   },
+   {
     "name": "study-a",
     "x": -6.64,
     "z": 9.04,

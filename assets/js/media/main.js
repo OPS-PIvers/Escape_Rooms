@@ -3,6 +3,7 @@
 // teacher question cards, pause and endings, around a different mystery.
 import { lab } from "./lab.js";
 import { lunch } from "./lunch.js";
+import { dialLock, loanNotes, markRows } from "./loanDesk.js";
 import { canSendGame } from "./draw.js";
 import { guide } from "./guide.js";
 import { cardKey, signs, emblems, messageRows } from "./postcard.js";
@@ -369,6 +370,8 @@ function read(id, after) {
   learn(id);
   sound("paper");
   show(...docs[id]);
+  if (id === "sheet") markRows(s,c,{article,room,inspect,workArea,sound,save});
+  if (id === "theo") inspect("theo");
   pin(id);
   action(after ? after[0] : "Put away", after ? after[1] : dismiss);
 }
@@ -401,28 +404,37 @@ function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, sty
     eyebrow,
   );
   const read = article.querySelector(".keypad-read");
-  const paint = (note) => {
+  const paint = (note,key) => {
     if (!read.isConnected) return;
     read.textContent = note || typed.padEnd(length, "·").split("").join(" ");
     if (style === "copier-keys") room.displayPIN(note || typed);
+    if (style === "study-keys") room.studyCode(note || typed,key);
   };
   const press = (k) => {
     if (k === "⌫") typed = typed.slice(0, -1);
     else if (k === "✓") {
-      if (typed.length < length) return paint();
+      if (typed.length < length) return paint("",k);
       const ok = check(typed);
       if (!ok) {
         sound("locked");
         typed = "";
-        paint("ERROR");
+        paint("ERROR",k);
         setTimeout(() => dialog.open && paint(), 700);
       }
       return;
     } else if (typed.length < length) typed += k;
     sound("key");
-    paint();
+    paint("",k);
   };
   for (const b of article.querySelectorAll("[data-k]")) b.onclick = () => press(b.dataset.k);
+  if (style === "study-keys") {
+    inspect("studyKeys");
+    workArea().onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      const name = room.inspectHit(e);
+      if (name?.startsWith("keypad:")) press(name.slice(7));
+    };
+  }
   dialog.onkeydown = (e) => {
     if (/^[0-9]$/.test(e.key)) {
       // Focus the readout for a typed code so Enter submits it even if
@@ -447,6 +459,7 @@ function studyDoor(onKeypad) {
   if (!onKeypad) {
     sound("paper");
     show(...docs.slip);
+    inspect("slip");
     pin("slip");
     action("Use the keypad", () => studyKeypad());
     return action("Step back", dismiss);
@@ -458,7 +471,8 @@ function studyKeypad() {
   if (quick()) return warded("study", lockNames.study, "Study Room A", openStudy);
   keypad({
     title: "Study Room A",
-    intro: "<p>A keypad by the door with a red light. The slip on the door says the code is the last four digits of Theo’s Chromebook asset tag.</p>",
+    intro: "<p>The slip says to use the last four digits of Theo’s Chromebook asset tag.</p>" + loanNotes(c,s),
+    style: "study-keys",
     eyebrow: "Study Room A",
     check: (code) => {
       if (code !== c.doorCode) return false;
@@ -490,7 +504,7 @@ function cart() {
       take("workorder", true);
       return read("workorder");
     }
-    return look("cart-open");
+    return look("cart-open",() => inspect("cart"));
   }
   refresh();
   learn("tag");
@@ -498,7 +512,8 @@ function cart() {
   if (!Array.isArray(s.lock) || s.lock.length !== 4) s.lock = [0, 0, 0, 0];
   show(
     "The Chromebook cart",
-    '<p>The doors are held by a combination lock with four wheels. The tag on it, in Ms. Varga’s writing: <span class="pencil">“Combo = the slots still signed out this period, smallest first, two digits each. (So you have to check the sheet every time. You’re welcome. — KV)”</span></p><div class="dials lock">' +
+    '<p class="pencil">“Combo = slots still signed out this period. Smallest first, two digits each. — KV”</p>' +
+      loanNotes(c,s) + '<p class="hands-on">Drag a wheel up or down. Pull the black grip down to test it, or type four digits and press Enter.</p><div class="dials lock">' +
       [0, 1, 2, 3]
         .map(
           (i) =>
@@ -517,29 +532,23 @@ function cart() {
             ' down">▼</button></div></div>',
         )
         .join("") +
-      "</div>",
+      '</div><p class="lock-message" role="status"></p>',
     "puzzle padlock",
     "Chromebook cart",
   );
-  const paint = () => s.lock.forEach((v, i) => ($("#w" + i).textContent = v));
-  for (const b of article.querySelectorAll("[data-w]"))
-    b.onclick = () => {
-      const [i, by] = b.dataset.w.split(":").map(Number);
-      s.lock[i] = (s.lock[i] + by + 10) % 10;
-      sound("click");
-      paint();
-      save();
-    };
-  paint();
-  pin("tag");
-  action("Pull the lock", () => {
+  const pull = () => {
     if (s.lock.join("") === c.cartCode) warded("chromebooks", lockNames.chromebooks, "Chromebook cart", openCart);
     else {
       sound("locked");
-      toast("The lock won’t open.");
+      room.pullLock(1);
+      room.pullLock(0);
+      article.querySelector(".lock-message").textContent = "The shackle holds. Check the slot numbers against the sheet.";
     }
-  });
-  action("Read the sign-out sheet", () => read("sheet", ["Back to the lock", cart]));
+  };
+  dialLock(s,{article,dialog,room,inspect,workArea,sound,save,pull});
+  pin("tag");
+  action("Pull the lock", pull);
+  action("Read the sign-out sheet", () => screen("look:sheet", () => read("sheet", ["Back to the lock", cart])));
   action("Leave it", dismiss);
 }
 function openCart() {
@@ -549,14 +558,20 @@ function openCart() {
   save();
   show(
     "Clunk.",
-    "<p>The lock drops open and both doors swing wide. Rows of Chromebooks glow with little green charging lights. Lying across the top row is a folded sheet of paper with the district logo on it.</p>",
+    "<p>The doors swing wide. Two slots are empty, "+c.out.map(n => String(n).padStart(2,"0")).join(" and ")+". Someone hooked a folded work order over the top rail.</p>",
     "paper look",
     "Chromebook cart",
   );
-  action("Read it", () => {
+  inspect("cart");
+  const collect = () => {
     take("workorder", true);
     read("workorder");
-  });
+  };
+  workArea().onpointerdown = e => {
+    if (e.isPrimary && e.button === 0 && room.inspectHit(e) === "cart-note") collect();
+  };
+  action("Read it", collect);
+  action("Leave it on the rail", dismiss);
 }
 
 // The library catalog on the circulation computer.
@@ -1269,6 +1284,13 @@ function region(name, plan, at) {
   return null;
 }
 function interact(name, p, at) {
+  if (name.startsWith("keypad:")) return studyDoor(true);
+  // The glass and the live display sit over a baked laptop. The keyboard,
+  // bezel and trackpad should respond to the same action as the display.
+  if (name === "study-a" && p.y>.741 && p.y<.98 && Math.hypot(p.z-10.235,p.x+7.45-EAST)<.212) name = "laptop";
+  if ((name === "laptop" || name === "theo-papers") && (!s.studyOpen || at?.x > -6+EAST)) {
+    return s.studyOpen ? toast("Step inside Study Room A to reach the table.") : studyDoor(false);
+  }
   if (/^history-\d+$/.test(name)) return at.aisle === 5 && s.aisle === 5 ? shelf900() : look("range-books");
   if (/^release-[012]$/.test(name)) return sideB.folder(Number(name.at(-1)));
   if (/^range-\d$/.test(name)) return range(Number(name.slice(6)), p, at);
@@ -1391,6 +1413,7 @@ function interact(name, p, at) {
     case "cart-door-l":
     case "cart-door-r":
     case "cart-lock":
+    case "cart-note":
       return cart();
     case "clipboard":
       return screen("look:sheet", () => read("sheet"));
@@ -1558,6 +1581,7 @@ function hints() {
 }
 function reread(key) {
   show(...entry(key));
+  if (key === "sheet") markRows(s,c,{article,room,inspect,workArea,sound,save});
   pin(key);
   action("Back to notebook", journal);
 }
@@ -1585,6 +1609,7 @@ function journal() {
     "Research day &nbsp;•&nbsp; Tuesday, December 15",
   );
   article.querySelector(".mission").after(action("Floor plan", floorPlan));
+  if (s.loans.length) article.insertAdjacentHTML("beforeend",loanNotes(c,s));
   if (s.proof.registered || s.proof.stock || s.items.includes("pages")) {
     const {drawer,marks} = cardKey(c.seed);
     const stamp = i => signs[i] + " " + emblems[i];
@@ -1617,7 +1642,7 @@ function journal() {
     article.insertAdjacentHTML("beforeend", "<h3>Side B · Optional</h3><p>" + note + "</p>");
   }
   const kept = s.notebook.filter((key) => entry(key));
-  if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
+  if (!kept.length && !s.loans.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
   for (const id of ["page1", "page2", "envelope", "bracelet", "piece-0", "piece-1", "piece-2", "piece-3", "jigsaw", "pages", "page6", "workorder", "magnet", "challenge"])
     if (s.items.includes(id) && !kept.includes(id)) action(entry(id)[0], () => reread(id)).className = "entry";

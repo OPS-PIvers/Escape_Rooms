@@ -2,8 +2,8 @@
 //
 // The set is modelled in Blender (x east, y north, z up) and drawn in
 // Three.js as (x, z, -y). Collision is kept in Three's ground plane: a
-// player is a disc of `radius` at (x, z). Every obstacle is a box or an
-// upright cylinder. The compact shelving ranges move, so their boxes are
+// player is a disc of `radius` at (x, z). Obstacles are boxes, cylinders
+// and moving door segments. The compact shelving ranges move, so their boxes are
 // worked out from the pose each step. The numbers mirror
 // art/media_center/*.py: change both together.
 
@@ -249,6 +249,17 @@ export function mapFootprint(aisle) {
     seats: round,
   };
 }
+// Swing the two leaves from the same pins as the cart's visible hinges.
+// Keep the middle clear for reading the work order inside the cabinet.
+function cartDoors(p, t) {
+  const angle = 1.9*ease(t);
+  const dx = -Math.sin(angle), dz = -Math.cos(angle);
+  for (const side of [-1,1]) {
+    const z = -5.48+side*.475;
+    const distance = clamp((p.x-4.334)*dx+(p.z-z)*side*dz,0,.474);
+    pushRound(p,{x:4.334+dx*distance,z:z+side*dz*distance,r:.023});
+  }
+}
 function collide(p, pose) {
   for (const s of solid) if (overlaps(p, s)) pushBox(p, s);
   for (const s of ranges(pose)) if (overlaps(p, s)) pushBox(p, s);
@@ -258,6 +269,7 @@ function collide(p, pose) {
     ? BC(-4.42, -4.22, 5.13, 6.04)
     : BC(-5.18, -4.28, 5.98, 6.2);
   if (overlaps(p, lab)) pushBox(p, lab);
+  if (pose?.cart && p.x>3.58 && Math.abs(p.z+5.48)<.98) cartDoors(p,pose.cart);
   if (pose?.drawer) {
     const front = DESK_X + .731 + DESK_PULL * ease(pose.drawer);
     const drawer = BT(DESK_X + .19, front, -1.55, -1.15, "drawer");

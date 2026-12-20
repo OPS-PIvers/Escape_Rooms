@@ -6,6 +6,8 @@
 // turned into Three's (x, z, -y) by `at`, so they can be checked against
 // the .py files that place the furniture.
 import * as T from "../../vendor/three.module.min.js";
+import { accessPad } from "../kit/accessPad.js";
+import { loanCart } from "./loans.js";
 import { winder } from "../kit/crank.js";
 import { winterWindows, panelLight } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
@@ -16,7 +18,7 @@ import { lunchTable, bindShelf } from "./reading.js";
 import { launch } from "../kit/paperFeed.js";
 import { canvasMap, standard, softBox, contact } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { THEO, makeCase } from "./case.js";
+import { THEO, makeCase, poems } from "./case.js";
 import { queueStatus, sentText } from "./story.js";
 import * as J from "./jigsaw.js";
 import * as W from "./walk.js";
@@ -98,15 +100,6 @@ function slipMap() {
     wrap(ctx, "Door code: the last four digits of the asset tag on the Chromebook you signed out today.", 150).forEach((line, i) => ctx.fillText(line, 10, 78 + i * 13));
     ctx.fillStyle = "rgba(40,80,160,0.25)";
     ctx.fillRect(0, 0, 4, h);
-  });
-}
-function tagMap() {
-  return canvasMap(70, 46, (ctx, w, h) => {
-    ctx.fillStyle = "#efe7cf";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#2a3550";
-    hand(ctx, 8);
-    wrap(ctx, "Combo = slots still signed out, smallest first. — KV", 60).forEach((line, i) => ctx.fillText(line, 5, 12 + i * 10));
   });
 }
 function copierMap(released, pin = "", feeding = 0) {
@@ -221,7 +214,7 @@ function catalogMap() {
     }
   });
 }
-function laptopMap() {
+function laptopMap(tag = "") {
   return canvasMap(200, 124, (ctx, w, h) => {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, w, h);
@@ -229,7 +222,7 @@ function laptopMap() {
     ctx.fillRect(0, 0, w, 16);
     ctx.fillStyle = "#333";
     sans(ctx, 9, "bold");
-    ctx.fillText("Print jobs", 8, 11);
+    ctx.fillText("Print jobs     " + tag, 8, 11);
     sans(ctx, 8.5);
     const rows = [
       ["Bio lab report — Enzymes", "2 pp", "11:01 AM"],
@@ -251,18 +244,41 @@ function laptopMap() {
     ctx.fillText("Close", 22, 107);
   });
 }
-function papersMap() {
-  return canvasMap(85, 110, (ctx, w, h) => {
-    ctx.fillStyle = "#f7f7f3";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#555";
-    for (let i = 0; i < 12; i++) ctx.fillRect(10, 14 + i * 7, 50 + ((i * 29) % 20), 2);
-    // Theo's sticky note on top.
-    ctx.fillStyle = "#9fe0f2";
-    ctx.fillRect(38, 58, 40, 40);
-    ctx.fillStyle = "#123";
-    hand(ctx, 6);
-    ["Ms V —", "not mine?", "— Theo"].forEach((t, i) => ctx.fillText(t, 42, 70 + i * 9));
+function papersMap(word) {
+  return canvasMap(864,1116,(ctx,w,h) => {
+    ctx.fillStyle = "#fffdf5";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#27282d";
+    ctx.font = "bold 24px monospace";
+    ctx.fillText("scavenger_for_KV.doc",56,72);
+    ctx.fillText("jmoreno  ·  page 2 of 6",508,72);
+    ctx.fillRect(56,96,w-112,2.5);
+    ctx.font = "20px monospace";
+    poems[word].forEach((line,i) => ctx.fillText(line,60,198+64*i));
+    ctx.font = "32px Georgia,serif";
+    ctx.fillText("Look the word up. I’ve left the next part in the",60,557);
+    ctx.fillText("book about it, on the shelf that never moves.",60,599);
+    ctx.fillText("— J",60,653);
+    ctx.fillStyle = "#777";
+    ctx.fillRect(56,990,w-112,1.6);
+    ctx.font = "24px monospace";
+    ctx.fillText("MAY 2006   /   LIBRARY AIDES",56,1040);
+    ctx.fillText("page 2 of 6",640,1040);
+  },1.5);
+}
+
+function studyNote() {
+  return canvasMap(268,268,(ctx,w,h) => {
+    const bg = ctx.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,"#93cddc");
+    bg.addColorStop(.84,"#acf0ff");
+    bg.addColorStop(1,"#baeefa");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#1e345a";
+    hand(ctx,20);
+    ["Ms. V, I think I grabbed","this off the copier with","my lab report by","accident?? Not mine.","Had to go to the nurse.","— Theo"].forEach(
+      (line,i)=>ctx.fillText(line,i===5?147:15,43+i*36,w-28));
   });
 }
 
@@ -511,6 +527,7 @@ function meters(column) {
 export function props(scene, parts, pivots) {
   bindShelf(parts);
   const updateTable = lunchTable(parts,pivots);
+  const updateLoans = loanCart(scene,parts);
   const switchPanels = panelLight(parts);
   glazing(scene);
   const clock = schoolClock();
@@ -568,45 +585,31 @@ export function props(scene, parts, pivots) {
   column.add(slip);
   slip.updateMatrixWorld();
   pivots.doorA.attach(slip);
-  const keypadBody = named(new T.Mesh(new T.BoxGeometry(0.075, 0.12, 0.022), standard("#26282b", 0.3, 0.4)), "keypad");
-  keypadBody.position.copy(at(-8.81, 5.989, 1.22));
-  column.add(keypadBody);
-  const keys = canvasMap(75, 120, (ctx, w, h) => {
-    ctx.fillStyle = "#2b2d31";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#d9dde2";
-    sans(ctx, 11, "bold");
-    "123456789*0#".split("").forEach((ch, i) => {
-      const x = 10 + (i % 3) * 21,
-        y = 30 + Math.floor(i / 3) * 21;
-      ctx.fillStyle = "#4a4e55";
-      ctx.fillRect(x, y, 16, 16);
-      ctx.fillStyle = "#e8ebef";
-      ctx.fillText(ch, x + 4.5, y + 12);
-    });
-  });
-  const keypadFace = named(new T.Mesh(new T.PlaneGeometry(0.07, 0.112), new T.MeshStandardMaterial({ map: keys, roughness: 0.5 })), "keypad");
-  keypadFace.position.copy(at(-8.81, 5.977, 1.22));
-  column.add(keypadFace);
-  const ledMat = new T.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false });
-  const led = new T.Mesh(new T.CircleGeometry(0.0055, 12), ledMat);
-  led.position.copy(at(-8.81, 5.976, 1.263));
-  led.raycast = () => {};
-  column.add(led);
+  const reader = frame(column,-8.81,5.999,1.22);
+  const updateReader = accessPad(reader,"keypad");
 
   // Theo's Chromebook screen and his papers.
   const laptop = frame(column, -10.235, 7.45, 0.74, 0.2);
   const lid = new T.Group();
-  lid.position.copy(at(0, 0.11, 0.016));
+  lid.position.copy(at(0, 0.104, 0.016));
   lid.rotation.x = -0.3;
   laptop.add(lid);
-  const screen = named(sheet(0.29, 0.18, laptopMap(), "front", true), "laptop");
-  screen.position.copy(at(0, -0.0052, 0.11));
+  let laptopSeed;
+  const screen = named(sheet(.29,.17,null,"front",true),"laptop");
+  screen.position.copy(at(0, -0.0043, 0.119));
   lid.add(screen);
-  const papers = named(sheet(0.17, 0.22, papersMap(), "up"), "theo-papers");
-  papers.position.copy(at(-9.71, 7.42, 0.7425));
-  papers.rotation.z = -0.25;
-  column.add(papers);
+  // Page two travelled with Theo's lab report. Both the poem and the
+  // smaller blue slip are readable at the table before they are taken.
+  const papers = frame(column,-9.71,7.53,.74,-.2);
+  const poem = named(sheet(.216,.279,null,"up"),"theo-papers");
+  poem.position.y = .0012;
+  papers.add(poem);
+  contact(papers,.249,.311);
+  const sticky = frame(papers,.042,-.066,.0012,.14);
+  const note2 = named(sheet(.076,.076,studyNote(),"up"),"theo-papers");
+  note2.position.y = .001;
+  sticky.add(note2);
+  contact(sticky,.091,.087);
 
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
@@ -627,12 +630,6 @@ export function props(scene, parts, pivots) {
   monitor.position.copy(at(4.0262, 1.0, 1.161));
   monitor.rotation.y = Math.PI / 2;
   group.add(monitor);
-
-  // --- The tag on the cart's lock --------------------------------------
-  const tag = named(new T.Mesh(new T.PlaneGeometry(0.07, 0.046), new T.MeshStandardMaterial({ map: tagMap(), roughness: 0.8, side: T.DoubleSide })), "cart-lock");
-  tag.position.copy(at(5.48, -4.29, 0.52));
-  tag.rotation.set(0, Math.PI, 0.08);
-  group.add(tag);
 
   // --- The staff office's monitors, lit once someone wakes them --------
   // The arm stands at the back of the run (art/media_center/office.py
@@ -841,9 +838,19 @@ export function props(scene, parts, pivots) {
       holes[g].visible = !fill.visible;
     });
     for (const lit of screens) lit.visible = !!s.office?.screen;
-    led.material.color.set(s.studyOpen ? 0x33ff66 : 0xff3a2a);
+    updateLoans(s,pose);
+    updateReader(s.studyOpen,pose.studyCode,pose.studyKey,pose.studyDepth);
+    if (s.seed !== laptopSeed) {
+      laptopSeed = s.seed;
+      screen.material.map?.dispose();
+      const current = makeCase(s.seed);
+      poem.material.map?.dispose();
+      poem.material.map = papersMap(current.word);
+      poem.material.needsUpdate = true;
+      screen.material.map = laptopMap(current.theoTag);
+      screen.material.needsUpdate = true;
+    }
     papers.visible = !s.items.includes("page2");
-    tag.visible = !s.cartOpen;
     const feeding = pose.feed == null ? 0 : 1+[1,2,3].filter(i=>pose.feed>=launch(i)).length;
     const status = [s.released,pose.pin,feeding].join("/");
     if (screenState !== status) {
