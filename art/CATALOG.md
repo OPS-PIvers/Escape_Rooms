@@ -24,6 +24,8 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Moulded architrave (door or bookcase casing) | `doors.casing(x0, x1, head, m, accent, w, stop, plinth, cap)` | Same frame as `doors.frame`. Stop bead, face, quirk, back-band and plinth blocks; `cap` adds a frieze and cap for a picture rail to die into. The Last Lesson's bookcase uses it |
 | Built-in bookcase | `shelving.carcass(..., flush=True)` and `shelving.shelf` | Side panels reach the lintel without an overhang |
 | Card catalogue | `shelving.card_catalogue(labels, wood, ink)` | Four drawers per column, clear travel 0.26 m toward −Y |
+| Racked Chromebook | `electronics.charging_device()` | Closed laptop on edge with charging lead and status lamp. Base at shelf height, front to −Y |
+| Four-wheel combination padlock | `workspace.combination_lock()` | 106 mm body centred at the origin, front to −Y. Moving number barrels in `assets/js/kit/combination.js` |
 | Reading table | `tables.reading_table(w, d, wood)` | 0.76 m high, turned legs |
 | Wooden chair | `seating.school_chair(seat=0.45, wood="honey")` | Set the seat height to suit the work surface |
 

@@ -93,7 +93,7 @@ def print_server(label="PRINT"):
     """A shelf-height print station. The LCD's glass faces -Y at y=.0295."""
     mark("furniture", w=.82, d=.276, h=.30)
     beige = material("Beige plastic", "cfc4a8", .5)
-    green = material("Power LED", "40ff60", .3, emit=("40ff60",3.0))
+    green = F.power_led
     amber = material("Link LED", "ffb020", .3, emit=("ffb020",3.0))
     face = (pi/2,0,0)
     with group((-.175,0,0)):
@@ -164,25 +164,26 @@ def laptop(open_=True, lid=0.3, body=None, pad=None):
     # The hinge barrel along the back edge.
     with group((0, d / 2 - 0.006, t)):
         loft([[(z, y, x) for x, y, z in rrect(0.012, 0.012, 0.0055, 4, -0.11)], [(z, y, x) for x, y, z in rrect(0.012, 0.012, 0.0055, 4, 0.11)]], F.black_plastic, name="Laptop hinge")
-    # Chiclet keys: a function row, four rows and a row with the space bar.
-    u = 0.0188
-    top = t + 0.0012
-    y0 = 0.072
-    for c in range(14):
-        box(-6.5 * u + c * u, y0, top, u - 0.004, 0.009, 0.0016, F.keycap, 0.0008)
-    for r, keys in enumerate(([1] * 13 + [1.5], [1.5] + [1] * 13, [1.75] + [1] * 11 + [1.75], [2.25] + [1] * 10 + [2.25])):
-        x = -sum(keys) * u / 2
-        for k in keys:
-            box(x + k * u / 2, y0 - 0.016 - r * u, top, k * u - 0.0035, u - 0.0035, 0.0016, F.keycap, 0.0008)
-            x += k * u
-    x = -7 * u
-    for k in (1, 1, 1, 1.25, 5, 1.25, 1, 1, 1):
-        if x + k * u <= 7 * u + 0.0001:
-            box(x + k * u / 2, y0 - 0.016 - 4 * u, top, k * u - 0.0035, u - 0.0035, 0.0016, F.keycap, 0.0008)
-        x += k * u
-    # The trackpad, set a hair into the palm rest.
-    loft([rrect(0.105, 0.062, 0.006, 3, t - 0.0004, 0, -0.072), rrect(0.105, 0.062, 0.006, 3, t + 0.0002, 0, -0.072)], pad, name="Trackpad")
+    # A closed lid hides the keyboard and the trackpad completely.
     if open_:
+        # Chiclet keys: a function row, four rows and a row with the space bar.
+        u = 0.0188
+        top = t + 0.0012
+        y0 = 0.072
+        for c in range(14):
+            box(-6.5 * u + c * u, y0, top, u - 0.004, 0.009, 0.0016, F.keycap, 0.0008)
+        for r, keys in enumerate(([1] * 13 + [1.5], [1.5] + [1] * 13, [1.75] + [1] * 11 + [1.75], [2.25] + [1] * 10 + [2.25])):
+            x = -sum(keys) * u / 2
+            for k in keys:
+                box(x + k * u / 2, y0 - 0.016 - r * u, top, k * u - 0.0035, u - 0.0035, 0.0016, F.keycap, 0.0008)
+                x += k * u
+        x = -7 * u
+        for k in (1, 1, 1, 1.25, 5, 1.25, 1, 1, 1):
+            if x + k * u <= 7 * u + 0.0001:
+                box(x + k * u / 2, y0 - 0.016 - 4 * u, top, k * u - 0.0035, u - 0.0035, 0.0016, F.keycap, 0.0008)
+            x += k * u
+        # The trackpad, set a hair into the palm rest.
+        loft([rrect(0.105, 0.062, 0.006, 3, t - 0.0004, 0, -0.072), rrect(0.105, 0.062, 0.006, 3, t + 0.0002, 0, -0.072)], pad, name="Trackpad")
         with group((0, d / 2 - 0.006, t), rot=(-lid, 0, 0)):
             lp = rrect(w, d - 0.006, 0.01, 3)
             loft([[(x, 0.003, z + (d - 0.006) / 2 + 0.002) for x, z, _ in lp], [(x, -0.0025, z + (d - 0.006) / 2 + 0.002) for x, z, _ in lp]], body, name="Laptop lid")
@@ -193,6 +194,28 @@ def laptop(open_=True, lid=0.3, body=None, pad=None):
         loft([rrect(w, d - 0.004, 0.012, 3, t + 0.0015, 0, -0.002), rrect(w, d - 0.004, 0.012, 3, t + 0.008, 0, -0.002)], body, name="Laptop lid")
         box(0, -d / 2 + 0.001, t + 0.004, 0.05, 0.006, 0.003, F.black_plastic, 0.001)
         ball(0, 0.01, t + 0.0082, 0.012, 0.012, 0.0006, F.alu, n=16)
+
+
+def charging_device():
+    """A closed Chromebook racked on its side, long axis along +Y, z=0
+    on the shelf. A right-angle charging cable runs to a socket behind it."""
+    mark("furniture",w=.026,d=.32,h=.22)
+    with group((-.012,.02,.11),rot=(pi/2,0,pi/2)):
+        laptop(open_=False)
+    # Rubber skid pads, recessed ports, reset hole and charging LED.
+    for z in (.028,.192):
+        for y in (-.107,.147):
+            box(-.012,y,z,.002,.017,.006,F.rubber,.0008)
+    for z,h in ((.083,.013),(.107,.009)):
+        box(-.002,-.1402,z,.007,.001,h+.002,F.alu,.0004)
+        box(-.002,-.1409,z,.0045,.0008,h,F.rubber,.0004)
+    cyl(-.002,-.1403,.154,.0013,.001,F.rubber,(pi/2,0,0),n=10)
+    box(-.002,-.1404,.167,.002,.001,.004,F.power_led,.0004)
+    box(-.003,-.149,.183,.011,.018,.013,F.black_plastic,.002)
+    cyl(-.003,-.154,.193,.0037,.012,F.rubber,n=12)
+    tube([(-.003,-.154,.197),(-.003,-.144,.24),(.008,-.075,.278),(.008,.059,.288),
+          (-.006,.218,.26),(0,.275,.214)],.0023,F.rubber,bezier=True)
+    box(0,.281,.214,.014,.019,.013,F.black_plastic,.001)
 
 
 def display():

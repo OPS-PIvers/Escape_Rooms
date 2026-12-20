@@ -259,6 +259,34 @@ def game_tray():
     ring(.013,.158,.022,.033,.0012,F.flag_red,n=24)
 
 
+def combination_lock():
+    """Steel shackle, brass and rubber armour, front to -Y. Four rotating
+    .017 m number barrels sit on the exposed axle (kit/combination.js).
+    Origin at the body centre. The door keeps its two staples."""
+    mark("furniture", w=.106, d=.053, h=.109)
+    tube([(-.027,0,.027),(-.027,0,.052),(-.022,0,.064),(-.012,0,.069),
+          (.012,0,.069),(.022,0,.064),(.027,0,.052),(.027,0,.027)],
+         .005,F.chrome,bezier=True)
+    box(0,0,0,.106,.032,.072,F.grey_plastic,.006)
+    for side in (-1,1):
+        cyl(.027*side,0,.036,.008,.003,brass,n=24)
+        box(0,-.019,side*.023+.003,.096,.027,.016,brass,.003)
+        box(0,-.034,side*.023+.003,.066,.003,.006,F.black_plastic,.001)
+        for j in range(10):
+            box((j-4.5)*.0066,-.0358,side*.023+.003,.0013,.0008,.005,F.grey_plastic,0)
+        box(.045*side,-.019,.003,.012,.028,.037,F.grey_plastic,.002)
+        for k in [-1,1]:
+            box(.044*side,-.0333,.003+.0017*k,.009,.001,.0018,F.keycap_light,.0003,
+                rot=(0,-side*k*.4,0))
+        for off in [-.026,.026]:
+            cyl(.042*side,-.0328,off+.003,.0024,.001,F.chrome,(pi/2,0,0),n=12)
+    cyl(0,-.022,.003,.009,.079,F.rubber,(0,pi/2,0),n=24)
+    # The boot is large enough to grip and pull without disturbing a dial.
+    box(0,-.007,-.034,.104,.045,.012,F.rubber,.004)
+    for k in range(3):
+        box(0,-.0298,-.037+k*.003,.078,.001,.001,F.grey_plastic,.0003)
+
+
 def keepsake_tin(letters, lid):
     """Enamel mint tin. A separate lid hinges at (0, .046, .031)."""
     mark("furniture", w=.15, d=.10, h=.035)

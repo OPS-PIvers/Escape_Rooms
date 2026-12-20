@@ -67,6 +67,8 @@ PROPS += [
     ("mint tin", lambda: workspace.keepsake_tin("KAYAK","tin-lid"),(.35,-.5,1)),
     ("steel drawer", workspace.utility_drawer, (.3,-.63,.6)),
     ("print station",electronics.print_server,(.3,-1,.35)),
+    ("charging Chromebook",electronics.charging_device,(.42,-1,.28)),
+    ("combination lock",workspace.combination_lock,(.35,-1,.21)),
     ("magnetic bookmark", workspace.magnetic_bookmark,(.1,-.5,1)),
     ("game tray",workspace.game_tray,(.2,-.4,1)),
     ("storage cube",lambda: tables.cube_table(lid="game-lid"),(.4,-1,.95)),
