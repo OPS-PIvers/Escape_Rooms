@@ -393,6 +393,8 @@ body.media {
   stroke-width: 1.2;
 }
 .jigsaw-board .hole {
+  /* archive.css treats SVGs as decorative icons. These paths are controls. */
+  pointer-events:all;
   fill: #bcb9b2;
   stroke: #24262b;
   stroke-width: 1.6;

@@ -63,6 +63,95 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await page.waitForFunction(()=>window.media?.room,null,{timeout:180000});
     const early = { ...newGame(27), seen:["intro"], elapsed:40 };
     const start = s=>ev(s=>window.media.begin(s),s);
+    const wheel = async i => {
+      const x = await ev(i => {
+        const r = window.media.room;
+        const bearing = r.parts["wheel-"+i].parent;
+        return bearing.getWorldPosition(r.camera.position.clone()).x;
+      },i);
+      await ev(x => {
+        const r = window.media.room;
+        r.teleport(x,-5.28,0,-.46);
+        r.draw();
+        r.examine(innerWidth/2,innerHeight/2);
+        r.draw();
+      },x);
+      assert.equal(await ev(()=>document.querySelector("dialog").dataset.insert),"wheel");
+      return x;
+    };
+    const dragWheel = async (x,arc) => {
+      const start = -Math.PI/2 - await getAngle();
+      const grip = a => point(x+.243*Math.cos(a),1.08-.243*Math.sin(a),-5.99);
+      // The pawl commits at 60° and closes the insert while the last
+      // pointer events are in flight. Project the drag on the initial view.
+      const path = await Promise.all([0,.3,.6,.75,1].map(v=>grip(start+v*arc)));
+      await move(path.shift());
+      await page.mouse.down();
+      for (const p of path) await move(p);
+      await page.mouse.up();
+      await ev(()=>{const r=window.media.room; r.refresh(); r.draw();});
+    };
+    await start(early);
+    const x = await wheel(4);
+    await shot("wheel");
+    const getAngle = () => ev(()=>window.media.room.parts["wheel-4"].parent.rotation.z);
+    const initial = await getAngle();
+    await dragWheel(x,.4);
+    assert.equal(await getAngle(),initial,"unfinished turns spring back");
+    await dragWheel(x,1.27);
+    assert.equal(await ev(()=>window.media.state().aisle),5);
+    assert.notEqual(await getAngle(),initial);
+    assert.ok(await ev(()=>window.media.room.pose.shift.every(d=>d===.9)));
+    await interact("server");
+    await page.keyboard.type("ABC");
+    assert.equal(await ev(()=>window.media.room.pose.passwordSize),3);
+    await shot("terminal");
+    await click("Step back");
+    const moved = await wheel(4);
+    assert.ok(Math.abs(moved-x-.9)<.001);
+    await dragWheel(moved,-1.27);
+    assert.equal(await ev(()=>window.media.state().aisle),0);
+    const first = await wheel(0);
+    await page.mouse.click(...await point(first,1.63,-6.09));
+    await wait(()=>window.media.room.pose.label===1);
+    assert.ok(await ev(()=>window.media.state().items.includes("piece-2")));
+    await shot("label");
+    await click("Put it in your folder");
+    await wait(()=>window.media.room.pose.label===0);
+    console.log("The shelf cranks turn, roll both ways and carry the label and its hidden piece.");
+    await interact("drawer");
+    await interact("drawer");
+    assert.equal(await ev(()=>window.media.room.pose.lid),1);
+    await shot("tin");
+    await click("Close the drawer");
+    await wait(()=>window.media.room.pose.drawer===0 && window.media.room.pose.lid===0);
+    console.log("The mint tin hinges open and closes with its drawer.");
+    await start({...early, items: [0,1,2,3].map(i=>"piece-"+i)});
+    await interact("puzzle-table");
+    const place = async (k,g) => {
+      const piece = page.locator('[data-p="'+k+'"]');
+      const hole = page.locator('[data-g="'+g+'"]');
+      await piece.dragTo(hole);
+      assert.equal(await page.locator(".in-hand, .under-piece").count(),0);
+      return ev(k=>window.media.state().placed[k],k);
+    };
+    assert.equal(await place(0,1),-1,"drag to wrong hole");
+    assert.equal(await place(3,3),-1,"drag before turning");
+    await page.getByRole("button",{name:"Turn it"}).press("Enter");
+    assert.equal(await place(3,3),3);
+    assert.equal(await place(0,2),2);
+    await shot("puzzle");
+    for (const [k,g,turns] of [[1,1,3],[2,0,2]]) {
+      await page.locator('[data-p="'+k+'"]').press("Space");
+      for (let n=0;n<turns;n++) await page.locator(".spin-piece").press("Enter");
+      await page.locator('[data-g="'+g+'"]').press("Enter");
+      assert.equal(await ev(k=>window.media.state().placed[k],k),g);
+    }
+    await click("Turn the strip over");
+    assert.ok(await ev(()=>window.media.state().flipped));
+    await click("Back to the puzzle");
+    await click("Step back");
+    console.log("Drag, rotate and keyboard controls fit the actual shapes and reveal the writing.");
     const heldPages = () => ev(() => {
       const r = window.media.room;
       r.draw();
@@ -116,6 +205,9 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await start(s);
     await maps(false);
     console.log("Floor plan locates rooms, keeps the hidden passage secret and preserves position.");
+    await interact("release-1");
+    await shot("form");
+    await page.keyboard.press("Escape");
 
     await interact("lab-file-1");
     await shot("pulls");
@@ -125,7 +217,9 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await wait(()=>window.media.room.pose.files[0]===0);
     await pull(5);
     assert.equal((await proof()).file,5);
-    await click("Take a practice copy");
+    await wait(()=>window.media.room.pose.files[4]===1);
+    await shot("stock");
+    await page.mouse.click(...await point(-6.793,.384,3.046));
     await wait(()=>window.media.room.pose.files.every(v=>!v));
     assert.ok((await proof()).stock);
     console.log("Physical drawer pulls close, select and release the practice copy.");
