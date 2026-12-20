@@ -4,6 +4,8 @@
 import { lab } from "./lab.js";
 import { lunch } from "./lunch.js";
 import { dialLock, loanNotes, markRows } from "./loanDesk.js";
+import { marginNote, readPoem } from "./acrostic.js";
+import { callSlip, tapCatalog } from "./catalog.js";
 import { canSendGame } from "./draw.js";
 import { guide } from "./guide.js";
 import { cardKey, signs, emblems, messageRows } from "./postcard.js";
@@ -371,7 +373,16 @@ function read(id, after) {
   sound("paper");
   show(...docs[id]);
   if (id === "sheet") markRows(s,c,{article,room,inspect,workArea,sound,save});
-  if (id === "theo") inspect("theo");
+  if (id === "theo") {
+    inspect("theo");
+    workArea().onclick = e => {
+      const uv = room.pagePoint(e,"laptop");
+      if (!uv || uv.x < .04 || uv.x > .32 || (1-uv.y)*124 < 96 || (1-uv.y)*124 > 112) return;
+      sound("key");
+      dismiss();
+    };
+  }
+  if (id === "page2") readPoem(s,c,{article,room,inspect,workArea,sound,save});
   pin(id);
   action(after ? after[0] : "Put away", after ? after[1] : dismiss);
 }
@@ -578,13 +589,27 @@ function openCart() {
 function catalogDialog(query = "") {
   show(
     "Library Catalog",
-    '<p>The catalog is open on Ms. Varga’s computer. Search by title, author or subject.</p><form class="opac" autocomplete="off"><input id="q" type="search" aria-label="Search the catalog" placeholder="Search…" maxlength="40" /><button>Search</button></form><div id="hits" class="hits" aria-live="polite"></div>',
+    '<p>Search by title, author or subject. Copy a call number for the trip into the stacks.</p>' + marginNote(s,c) +
+    '<form class="opac" autocomplete="off"><input id="q" type="search" aria-label="Search the catalog" placeholder="Search…" maxlength="40" /><button>Search</button></form><div id="hits" class="hits" aria-live="polite"></div><div class="copy-slip" role="status">'+callSlip(s,c)+'</div>',
     "puzzle opac-dialog",
     "Circulation computer",
   );
   const input = $("#q");
   const form = article.querySelector("form");
   const hits = $("#hits");
+  inspect("catalog");
+  const type = () => {
+    hits.textContent = "";
+    room.catalog(input.value,null);
+  };
+  type();
+  input.oninput = type;
+  workArea().onclick = e => {
+    const target = tapCatalog(room.workPoint(e,"catalog"));
+    if (target === "go") form.requestSubmit();
+    else if (target === "edit") input.focus();
+    else if (Number.isInteger(target)) hits.querySelectorAll("button")[target]?.click();
+  };
   const run = () => {
     const q = input.value.trim();
     if (!q) return;
@@ -601,6 +626,7 @@ function catalogDialog(query = "") {
         catalogDialog(q);
       });
     }
+    room.catalog(q,found);
     hits.innerHTML = found.length
       ? '<p class="label">' +
         found.length +
@@ -620,11 +646,21 @@ function catalogDialog(query = "") {
               esc(b.call) +
               '</span><span class="where">' +
               b.where +
-              " &nbsp;·&nbsp; Available</span></li>",
+              " &nbsp;·&nbsp; Available</span><button>Copy call number</button></li>",
           )
           .join("") +
         "</ul>"
       : "<p>No results for “" + esc(q) + "”.</p>";
+    hits.querySelectorAll("button").forEach((b,i) => {
+      b.setAttribute("aria-label","Copy "+found[i].call);
+      b.onclick = () => {
+        s.call = found[i].call;
+        sound("paper");
+        article.querySelector(".copy-slip").innerHTML = callSlip(s,c);
+        room.mark();
+        save();
+      };
+    });
     if (word === c.word) learn("record");
   };
   form.onsubmit = (e) => {
@@ -643,6 +679,8 @@ function catalogDialog(query = "") {
     input.value = query;
     run();
   } else input.focus();
+  if (s.items.includes("page2")) action("Check page 2", () =>
+    read("page2",["Back to the catalog",() => catalogDialog(input.value)]));
   action("Step back", dismiss);
 }
 
@@ -729,7 +767,7 @@ function shelf900() {
   if (quick()) return warded("stacks", lockNames.stacks, "Compact shelving", openBook);
   show(
     "The 900s",
-    '<p>History and geography. Choose a book by call number.</p>' +
+    '<p>History and geography. Choose a book by call number.</p>' + callSlip(s,c) +
       '<p class="hands-on">Choose a spine or use the shelf list.</p><ol class="spines">' +
       c.books.map(([call, title], i) => '<li><button data-b="' + i + '"><span class="call">' + esc(call) + "</span><i>" + esc(title) + "</i></button></li>").join("") +
       "</ol>",
@@ -1582,6 +1620,7 @@ function hints() {
 function reread(key) {
   show(...entry(key));
   if (key === "sheet") markRows(s,c,{article,room,inspect,workArea,sound,save});
+  if (key === "page2") readPoem(s,c,{article,room,inspect,workArea,sound,save});
   pin(key);
   action("Back to notebook", journal);
 }
@@ -1610,6 +1649,8 @@ function journal() {
   );
   article.querySelector(".mission").after(action("Floor plan", floorPlan));
   if (s.loans.length) article.insertAdjacentHTML("beforeend",loanNotes(c,s));
+  if (s.column >= 0) article.insertAdjacentHTML("beforeend",marginNote(s,c));
+  if (s.call) article.insertAdjacentHTML("beforeend",callSlip(s,c));
   if (s.proof.registered || s.proof.stock || s.items.includes("pages")) {
     const {drawer,marks} = cardKey(c.seed);
     const stamp = i => signs[i] + " " + emblems[i];
@@ -1642,7 +1683,7 @@ function journal() {
     article.insertAdjacentHTML("beforeend", "<h3>Side B · Optional</h3><p>" + note + "</p>");
   }
   const kept = s.notebook.filter((key) => entry(key));
-  if (!kept.length && !s.loans.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
+  if (!kept.length && !s.loans.length && !s.call && !(s.column >= 0)) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
   for (const id of ["page1", "page2", "envelope", "bracelet", "piece-0", "piece-1", "piece-2", "piece-3", "jigsaw", "pages", "page6", "workorder", "magnet", "challenge"])
     if (s.items.includes(id) && !kept.includes(id)) action(entry(id)[0], () => reread(id)).className = "entry";

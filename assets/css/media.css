@@ -73,6 +73,21 @@ body.media {
   margin: 0 0 4px;
   font-style: italic;
 }
+.media [data-insert=poem] {padding:23px 21px;}
+.media [data-insert=poem] h2 {margin-block:5px;}
+.media [data-insert=poem] .rig-hit-area {cursor:ew-resize;}
+.media .reader-strip {
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:3px;
+  margin-bottom:12px; padding:11px 14px; background:#e8eef1; color:#143554;
+  font:14px/1.35 system-ui,sans-serif; text-align:left;
+  border-block:1px solid #7696ad;
+}
+.media .reader-strip label {font-weight:700;}
+.media .reader-strip input {width:100%; height:27px; margin:0; accent-color:#1a5875; cursor:ew-resize;}
+.media .reader-strip :is(input,span) {grid-column:1/-1;}
+.media .reader-strip output, .media .sample b {font:bold 18px/1.3 monospace;letter-spacing:.19em;}
+.media .poem mark {color:#103648; background:#92d9ed;outline:1px solid #2983a3;}
+.media .sample {font:italic 16px Georgia,serif;}
 
 /* Screens: the copier, Theo's Chromebook, the old server. */
 .screen {
@@ -166,6 +181,17 @@ body.media {
 .media .dials.lock .turn b:focus {outline:2px solid currentColor;outline-offset:3px;}
 .media .padlock .dials {margin-block:12px;}
 .media .padlock article > p {margin-block:8px;}
+.media .padlock article > .pencil {
+  padding:8px 14px; background:#fae7b5; color:#273452;
+  box-shadow:0 3px 5px #0004; font-size:20px; line-height:1.18;
+}
+.media .padlock .hands-on {font-size:15px;line-height:1.36;}
+.media dialog.puzzle:not(.paper) article > .pin {
+  color:#ffe1a9; border-color:#d7b679;
+}
+.media dialog.puzzle:not(.paper) article > .pin:is(:hover,:focus-visible,[aria-pressed=true]) {
+  color:white; background:#fbdb952b; border-style:solid;
+}
 @media(max-width:430px), (min-width:860px) and (max-width:1010px) {
   .media dialog[data-insert=loans] {padding-inline:12px;}
   .media .signout, .media .signout .pencil {font-size:14px;}
@@ -254,6 +280,19 @@ body.media {
 }
 
 /* The catalog. */
+.media [data-insert=catalog] .rig-hit-area {cursor:pointer;}
+.media .hits li button {
+  justify-self:start; margin:4px 0 0; font:600 13px system-ui,sans-serif;
+  padding:6px 11px; color:#fff; background:#156a71; border:1px solid #155d66;
+}
+.media .hits li button:hover {background:#174e60;}
+.media .call-slip {
+  display:flex; align-items:center; gap:11px; margin-block:9px;
+  padding:10px 12px; text-align:left; border:1px dashed #877047;
+  font:13px/1.36 system-ui,sans-serif; color:#23354c; background:#fff5d4;
+}
+.media .call-slip b {font:700 15px/1.2 monospace;min-width:7ch;}
+.media .shelving:has(.call-slip) .spines {max-height:min(37vh,370px);}
 .opac {
   display: flex;
   gap: 8px;
@@ -675,7 +714,7 @@ body.media {
     cursor:grab;
   }
   .media :is([data-insert=file],[data-insert=bookmark],[data-insert=scorebook],[data-insert=spines],
-    [data-insert=studyKeys],[data-insert=loans],[data-insert=cart]) .rig-hit-area { cursor:pointer; }
+    [data-insert=studyKeys],[data-insert=loans],[data-insert=cart],[data-insert=theo]) .rig-hit-area { cursor:pointer; }
   .media [data-insert] .rig-hit-area:active { cursor:grabbing; }
   .media dialog[data-insert] {
     width: min(41vw, 480px);

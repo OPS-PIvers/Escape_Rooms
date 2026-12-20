@@ -385,6 +385,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     studyKeys: [-5.38,1.246,8.81, -5.973+W.EAST,1.22,8.81, 46,.164],
     slip: [-5.295,1.515,9.52, -6.003+W.EAST,1.48,9.52, 31,.241],
     theo: [-6.738,1.1,10.102, -7.586+W.EAST,.848,10.257, 38,.462],
+    poem: [-7.115,1.155,9.725, -7.19,.741,9.71, 43,.26],
+    catalog: [-1,1.28,-4.683, -1,1.156,-4.0262, 36,.626],
     drive: [-8.23,1.32,4.35, -8.56,1.17,4.918, 40],
     deck: [-7.53,1.44,7.18, -8.25,1.188,7.06, 54],
     drawer: [-7.86,.78,-3.34, -8.22,.456,-3.39, 43],
@@ -407,6 +409,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     camera.clearViewOffset();
     if (!dialog.open || dialog.dataset.insert !== "copier") pose.pin = "";
     if (!dialog.open || dialog.dataset.insert !== "studyKeys") pose.studyCode = "";
+    if (!dialog.open || dialog.dataset.insert !== "catalog") pose.query = pose.results = "";
+    pose.readPoem = dialog.open && dialog.dataset.insert === "poem";
     if (!dialog.open || dialog.dataset.insert !== "dials") pose.pulling = 0;
     if (!dialog.open || dialog.dataset.insert !== "server") pose.passwordSize = 0;
     if (!dialog.open || dialog.dataset.insert !== "spines") pose.volume = -1;
@@ -518,20 +522,23 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const wheelPlane = new T.Plane(new T.Vector3(0,0,1),5.99);
   const lunchPlane = new T.Plane(new T.Vector3(0,1,0),-.437);
   const lockPlane = new T.Plane(new T.Vector3(1,0,0),-4.245);
+  const poemPlane = new T.Plane(new T.Vector3(0,1,0),-.743);
+  const catalogPlane = new T.Plane(new T.Vector3(0,0,1),4.0262);
   function workPoint(e, surface = "board") {
     orient();
     ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
-    const plane = { wheel: wheelPlane, drive: drivePlane, board: boardPlane, lunch: lunchPlane, lock: lockPlane }[surface];
+    const plane = { wheel: wheelPlane, drive: drivePlane, board: boardPlane, lunch: lunchPlane,
+      lock: lockPlane, poem: poemPlane, catalog: catalogPlane }[surface];
     return ray.ray.intersectPlane(plane,new T.Vector3());
   }
   function inspectHit(e) {
     orient();
     return target(e.clientX,e.clientY)?.name;
   }
-  function pagePoint(e) {
+  function pagePoint(e, name = "clipboard") {
     orient();
     const hit = target(e.clientX,e.clientY);
-    return hit?.name === "clipboard" ? hit.uv : null;
+    return hit?.name === name ? hit.uv : null;
   }
   function inspectVolume(e) {
     orient();
@@ -938,6 +945,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       dirty = true;
     },
     displayPIN(value) { pose.pin = value; dirty = true; },
+    catalog(query,results) { pose.query = query; pose.results = results; dirty = true; },
     passwordLength(n) { pose.passwordSize = n; dirty = true; },
     refresh() { animate(s,99); dirty = true; },
     capture,

@@ -30,6 +30,18 @@ function barrel() {
 // Centre the parent on the lock body, front toward +Z. Use continuous
 // detent positions to carry the short turn from 9 through 0 in either direction.
 export function barrels(parent, name) {
+  // Inlaid pointers identify the centre row even in shadow.
+  const arrow = new T.Shape();
+  arrow.moveTo(-.004,-.004);
+  arrow.lineTo(.005,0);
+  arrow.lineTo(-.004,.004);
+  arrow.closePath();
+  const shape = new T.ShapeGeometry(arrow);
+  const paint = new T.MeshBasicMaterial({color:0xffbc45,toneMapped:false});
+  for (const sign of [-1,1]) {
+    const marker = add(parent,mesh(shape,paint),sign*.044,.003,.0342);
+    if (sign>0) marker.rotation.z = Math.PI;
+  }
   const map = canvasMap(96,520,(ctx,w) => {
     const shine = ctx.createLinearGradient(0,0,w,0);
     for (const [p,c] of [[0,"#665c52"],[.06,"#ddd4bb"],[.14,"#fff9e9"],[.8,"#eeeae0"],[.96,"#e0d7be"],[1,"#807463"]])

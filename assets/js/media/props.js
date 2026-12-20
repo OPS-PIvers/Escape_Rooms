@@ -7,7 +7,11 @@
 // the .py files that place the furniture.
 import * as T from "../../vendor/three.module.min.js";
 import { accessPad } from "../kit/accessPad.js";
+import { keycaps } from "../kit/keycaps.js";
 import { loanCart } from "./loans.js";
+import { readingStrip } from "../kit/readingStrip.js";
+import { terminal } from "./catalog.js";
+import { stripX } from "./acrostic.js";
 import { winder } from "../kit/crank.js";
 import { winterWindows, panelLight } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
@@ -90,7 +94,7 @@ function slipMap() {
     ctx.fillRect(0, 0, w, 22);
     ctx.fillStyle = "#fff";
     sans(ctx, 12, "bold");
-    ctx.fillText("STUDY ROOM A · RESERVED", 10, 15);
+    ctx.fillText("STUDY ROOM A · RESERVED", 10, 15, 150);
     ctx.fillStyle = "#222";
     sans(ctx, 11);
     ctx.fillText("4th period, 10:58 – 11:50", 10, 40);
@@ -187,33 +191,6 @@ function oldTerminal(group) {
   };
 }
 
-function catalogMap() {
-  return canvasMap(260, 150, (ctx, w, h) => {
-    ctx.fillStyle = "#f4f6f9";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#1f4e79";
-    ctx.fillRect(0, 0, w, 24);
-    ctx.fillStyle = "#fff";
-    sans(ctx, 12, "bold");
-    ctx.fillText("Library Catalog", 10, 16);
-    ctx.fillStyle = "#fff";
-    ctx.strokeStyle = "#9aa7b8";
-    ctx.fillRect(14, 38, 170, 22);
-    ctx.strokeRect(14, 38, 170, 22);
-    ctx.fillStyle = "#8a93a0";
-    sans(ctx, 10);
-    ctx.fillText("Search title, author, subject…", 20, 53);
-    ctx.fillStyle = "#1f4e79";
-    ctx.fillRect(190, 38, 56, 22);
-    ctx.fillStyle = "#fff";
-    ctx.fillText("Search", 200, 53);
-    ctx.fillStyle = "#4a5568";
-    for (let i = 0; i < 4; i++) {
-      ctx.fillRect(14, 76 + i * 17, 140 + ((i * 37) % 80), 5);
-      ctx.fillRect(14, 84 + i * 17, 70 + ((i * 23) % 50), 3);
-    }
-  });
-}
 function laptopMap(tag = "") {
   return canvasMap(200, 124, (ctx, w, h) => {
     ctx.fillStyle = "#ffffff";
@@ -253,7 +230,7 @@ function papersMap(word) {
     ctx.fillText("scavenger_for_KV.doc",56,72);
     ctx.fillText("jmoreno  ·  page 2 of 6",508,72);
     ctx.fillRect(56,96,w-112,2.5);
-    ctx.font = "20px monospace";
+    ctx.font = "20px 'Courier New',monospace";
     poems[word].forEach((line,i) => ctx.fillText(line,60,198+64*i));
     ctx.font = "32px Georgia,serif";
     ctx.fillText("Look the word up. I’ve left the next part in the",60,557);
@@ -356,9 +333,10 @@ function researchProps(scene) {
   display.position.set(8.18,1.30,-8.536);
   scene.add(display);
   const lectern = frame(scene,10.9,8.5,.74,-.05);
-  const lid = frame(lectern,.1,.11,.016,0,-.3);
-  const screen = named(sheet(.29,.18,slide,"front",true),"lectern");
-  screen.position.copy(at(0,-.0052,.11));
+  keycaps(lectern,.1);
+  const lid = frame(lectern,.1,.104,.016,0,-.3);
+  const screen = named(sheet(.29,.17,slide,"front",true),"lectern");
+  screen.position.copy(at(0,-.0043,.119));
   lid.add(screen);
   const folders=[];
   // File boards have a coloured back, a tab, a stack of copies and a clip.
@@ -582,6 +560,13 @@ export function props(scene, parts, pivots) {
   // --- Study Room A: the slip on the door, the keypad, Theo's things ---
   const slip = named(new T.Mesh(new T.PlaneGeometry(0.17, 0.12), new T.MeshStandardMaterial({ map: slipMap(), roughness: 0.8 })), "door-a");
   slip.position.copy(at(-9.52, 6.0035, 1.48));
+  const tape = standard(0xffefbe,0,.32,{transparent:true,opacity:.55,depthWrite:false});
+  for (const [x,y,angle] of [[-.063,.059,.08],[.062,-.058,-.12]]) {
+    const strip = new T.Mesh(new T.PlaneGeometry(.04,.013),tape);
+    strip.position.set(x,y,.0004);
+    strip.rotation.z = angle;
+    slip.add(strip);
+  }
   column.add(slip);
   slip.updateMatrixWorld();
   pivots.doorA.attach(slip);
@@ -590,6 +575,7 @@ export function props(scene, parts, pivots) {
 
   // Theo's Chromebook screen and his papers.
   const laptop = frame(column, -10.235, 7.45, 0.74, 0.2);
+  keycaps(laptop);
   const lid = new T.Group();
   lid.position.copy(at(0, 0.104, 0.016));
   lid.rotation.x = -0.3;
@@ -605,6 +591,7 @@ export function props(scene, parts, pivots) {
   poem.position.y = .0012;
   papers.add(poem);
   contact(papers,.249,.311);
+  const guide = readingStrip(papers,"theo-papers",-.06025);
   const sticky = frame(papers,.042,-.066,.0012,.14);
   const note2 = named(sheet(.076,.076,studyNote(),"up"),"theo-papers");
   note2.position.y = .001;
@@ -626,10 +613,7 @@ export function props(scene, parts, pivots) {
   panel.add(copierScreen);
 
   // --- The circulation computer's screen --------------------------------
-  const monitor = named(new T.Mesh(new T.PlaneGeometry(0.52, 0.3), new T.MeshBasicMaterial({ map: catalogMap(), toneMapped: false })), "computer");
-  monitor.position.copy(at(4.0262, 1.0, 1.161));
-  monitor.rotation.y = Math.PI / 2;
-  group.add(monitor);
+  const updateCatalog = terminal(scene);
 
   // --- The staff office's monitors, lit once someone wakes them --------
   // The arm stands at the back of the run (art/media_center/office.py
@@ -826,6 +810,7 @@ export function props(scene, parts, pivots) {
     switchPanels(!s.office?.dark);
     clock.update(minutes);
     updateTerminal(s,pose);
+    updateCatalog(s,pose);
     updateForms(s);
     updateBench(s,pose);
     updateJob(s,pose);
@@ -850,7 +835,8 @@ export function props(scene, parts, pivots) {
       screen.material.map = laptopMap(current.theoTag);
       screen.material.needsUpdate = true;
     }
-    papers.visible = !s.items.includes("page2");
+    papers.visible = !s.items.includes("page2") || pose.readPoem;
+    guide.position.x = stripX(s.column);
     const feeding = pose.feed == null ? 0 : 1+[1,2,3].filter(i=>pose.feed>=launch(i)).length;
     const status = [s.released,pose.pin,feeding].join("/");
     if (screenState !== status) {
