@@ -330,8 +330,12 @@ def chromebook_cart():
             for z in (-.44,.44):
                 box(-side*w/4,.009,z,w/2-.019,.012,.012,enamel,.002)
             with group((-side*.376,-.007,.04)):
-                tube([(0,0,-.068),(0,-.027,-.061),(0,-.035,-.035),
-                      (0,-.035,.035),(0,-.027,.061),(0,0,.068)],.007,chrome,bezier=True)
+                # End the two curved elbows inside the straight sleeve.
+                # A single Bezier tube bows out through the grip at centre.
+                for end in (-1,1):
+                    tube([(0,0,end*.068),(0,-.019,end*.068),(0,-.03,end*.064),
+                          (0,-.035,end*.055),(0,-.035,end*.042)],.007,chrome,bezier=True)
+                    cyl(0,-.035,end*.046,.0096,.003,F.rubber,n=20)
                 cyl(0,-.035,0,.009,.093,grey_plastic,n=20)
             box(-side*.441,-.009,.128,.047,.008,.038,alu,.001)
             box(-side*.463,-.019,.128,.009,.022,.036,alu,.001)
