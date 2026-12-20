@@ -166,20 +166,24 @@ def staff_side():
         with group((0,0,.032)):
             desk_phone(cord_back=True)
     # Drawer pedestal under the counter; the top drawer slides out to +X.
+    # A full-height carcass: the side panels and top run forward flush with
+    # the drawer faces, and the fronts sit between them with 2 mm reveals.
     px, py = DESK_X + 0.38, -1.35
-    box(px, py, .25, .6, .42, .5, laminate_grey, .003)
+    front = .376
     for side in (-1,1):
-        box(px, py+side*.2, .6, .6, .02, .2, laminate_grey, .003)
-    box(px-.29, py, .6, .02, .38, .2, laminate_grey, .003)
-    box(px, py, .69, .6, .38, .02, laminate_grey, .003)
+        box(px+.01, py+side*.2, .35, .62, .02, .7, laminate_grey, .003)
+    box(px+.01, py, .69, .62, .38, .02, laminate_grey, .003)
+    box(px-.29, py, .35, .02, .38, .66, laminate_grey, .003)
+    box(px-.01, py, .245, .56, .38, .49, laminate_grey, .003)
+    box(px+.29, py, .035, .02, .38, .07, black_plastic, .002)
     with item("drawer"), group((px+.31, py, .58), rot=(0,0,pi/2)):
-        workspace.utility_drawer()
+        workspace.utility_drawer(front)
         with group((0,0,-.061)):
             workspace.drawer_supplies()
             with group((0,.216,0)):
                 workspace.keepsake_tin("KAYAK","tin-lid")
     for z in (0.38, 0.17):
-        box(px + 0.31, py, z, 0.02, 0.4, 0.2, laminate_grey, 0.003)
+        box(px + 0.31, py, z, 0.02, front, 0.2, laminate_grey, 0.003)
         with group((px+.32,py,z+.06),rot=(0,0,pi/2)):
             workspace.pull_handle()
     with item("chair-desk"), group((DESK_X + 1.0, 0.4, 0), rot=(0, 0, -pi / 2 + 0.4)):

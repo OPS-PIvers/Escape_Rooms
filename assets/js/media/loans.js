@@ -165,11 +165,25 @@ export function loanCart(scene, parts) {
   });
   // Each leaf of the work order hooks over the top rail inside the cart.
   const rail = place(tray,mesh(softBox(.32,.017,.015,.003),standard("#787e86",.66,.4)),"chromebooks",.04,1.048,.229);
-  const slip = add(tray,new T.Group(),.04,1.053,.237);
+  // The fold rests on top of the rail and a binder clip pinches both
+  // leaves to it, so the slip visibly hangs from something.
+  const slip = add(tray,new T.Group(),.04,1.0575,.237);
   slip.rotation.z = -.025;
   place(slip,mesh(new T.BoxGeometry(.21,.144,.001),standard("#f2efdd")),"cart-note",.003,-.072,-.018);
   place(slip,mesh(new T.BoxGeometry(.208,.001,.018),standard("#fffdf3")),"cart-note",0,0,-.009);
   place(slip,label(.21,.15,order()),"cart-note",0,-.075,.001);
+  const black = standard("#16171a",.35,.2), steel = standard("#c9ccd1",.25,.9);
+  for (const x of [-.086,.086]) {
+    const clip = add(slip,new T.Group(),x,0,-.0085);
+    place(clip,mesh(softBox(.032,.016,.0225,.0015),black),"cart-note",0,-.009,0);
+    for (const side of [-1,1]) {
+      const handle = new T.CatmullRomCurve3([
+        [-.011,-.004,side*.0118],[-.012,.006,side*.016],[0,.012,side*.0175],
+        [.012,.006,side*.016],[.011,-.004,side*.0118],
+      ].map(v => new T.Vector3(...v)));
+      place(clip,mesh(new T.TubeGeometry(handle,16,.0009,6),steel),"cart-note",0,0,0);
+    }
+  }
   const paperBoard = mount(scene,4.6801,1.0906,-5.6585);
   paperBoard.rotation.y += .15;
   const page = place(paperBoard,label(.21,.28,null),"clipboard",0,0,0);
