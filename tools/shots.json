@@ -564,6 +564,23 @@
     }
    },
    {
+    "name": "compact-stacks",
+    "x": 2.96,
+    "z": -5.02,
+    "yaw": -0.95,
+    "pitch": -0.19,
+    "state": { "aisle": 0 }
+   },
+   {
+    "name": "counter-drawer",
+    "x": 1.387,
+    "z": -5.038,
+    "yaw": -3.08,
+    "pitch": -0.56,
+    "crouch": true,
+    "state": { "drawerOpen": true, "tinOpen": true }
+   },
+   {
     "name": "server",
     "x": 0.53,
     "z": -7.76,

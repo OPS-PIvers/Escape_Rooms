@@ -83,6 +83,10 @@ for (let seed = 1; seed <= 3000; seed++) {
   // Every hint names a real step, and the hiding places are in the hints.
   const docs = documents(c, s);
   for (const spot of c.spots) assert.ok(docs.envelope[1].includes(riddles[spot].slice(0, 20).replace(/’/g, "’")) || docs.queue[1].includes(riddles[spot].slice(0, 20)), "each hiding place has a riddle");
+  assert.match(docs.queue[1], /4 held/);
+  const delivered = documents(c,{...s,released:true}).queue[1];
+  assert.match(delivered,/6 of 6 printed/);
+  assert.doesNotMatch(delivered,/4 held|await PIN/);
   const steps = trail(c, s);
   for (const row of steps) assert.strictEqual(row.length, 5);
   assert.ok(steps.every(([, done]) => !done) || steps[0][1] === false);

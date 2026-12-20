@@ -245,6 +245,7 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   turned: [0, 0, 0, 0],
   flipped: false,
   drawerOpen: false,
+  tinOpen: false,
   searched: [],
   found: false,
   aisle: 0,

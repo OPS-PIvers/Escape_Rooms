@@ -399,6 +399,7 @@ body.media {
   cursor: pointer;
 }
 .jigsaw-board .hole:hover,
+.jigsaw-board .under-piece,
 .jigsaw-board .hole:focus-visible {
   fill: #b7d0e8;
   outline: none;
@@ -420,8 +421,12 @@ body.media {
   margin: 6px 0;
 }
 .jigsaw-tray button {
-  width: 84px;
-  height: 84px;
+  touch-action:none;
+  cursor:grab;
+  user-select:none;
+  width: min(84px,calc(25% - 8px));
+  height: auto;
+  aspect-ratio:1;
   margin: 0;
   padding: 4px;
   background: #e9e6dc;
@@ -435,7 +440,17 @@ body.media {
 .jigsaw-tray .piece {
   width: 100%;
   height: 100%;
+  pointer-events:none;
 }
+.jigsaw-tray .in-hand {
+  position:fixed;
+  z-index:3;
+  transform:translate(-50%,-50%);
+  filter:drop-shadow(2px 5px 4px #14111b99);
+}
+.jigsaw-tray button:active { cursor:grabbing; }
+.jigsaw-board .under-piece { stroke:#f4c06a; stroke-width:6; }
+.media .jigsaw-board { max-width:min(560px,55vh); }
 .piece .board,
 .strip .board {
   fill: #b9b3a6;
@@ -565,8 +580,9 @@ body.media {
 .transfer-summary { padding:12px; border:1px dashed currentColor; }
 
 /* On larger displays leave the live mechanism visible beside the controls. */
-.media .rig-hit-area { display:none; }
+.media .rig-hit-area, .media .hands-on { display:none; }
 @media (min-width: 860px) and (min-height: 520px) {
+  .media .hands-on { display:block; font-style:italic; }
   .media [data-insert] .rig-hit-area {
     display:block;
     position:fixed;

@@ -15,6 +15,7 @@ export const esc = (text) =>
   );
 export const HERE = "Media Center &nbsp;•&nbsp; 4th period";
 const JOB = "scavenger_for_KV.doc";
+export const queueStatus = s => s.released ? "Complete. 6 of 6 printed" : "2 of 6 printed. 4 held (private print)";
 
 export const itemNames = {
   page1: "Page 1 of the print job",
@@ -222,9 +223,10 @@ export function documents(c, s) {
         JOB +
         "</td><td>jmoreno</td><td>6</td><td>" +
         sentText(c) +
-        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam before page 1 · " +
+        "</td><td>" + queueStatus(s) + "</td></tr></table><p class=\"screen-note\">Paper jam before page 1 · " +
         jamText(c) +
-        ". 12/15 11:01 AM · Queue restored. 11:02 AM · Two cover pages delivered. Four pages await PIN.</p>" +
+        ". 12/15 11:01 AM · Queue restored. 11:02 AM · Two cover pages delivered. " +
+        (s.released ? "PIN accepted. Pages 3–6 delivered." : "Four pages await PIN.") + "</p>" +
         '<div class="notepad"><p class="screen-head">for_K.txt - Notepad</p><p>last piece, in case i forget:</p><p>' +
         esc(riddles[c.spots[2]]) +
         "</p></div></div>" +

@@ -7,7 +7,7 @@ import { cardKey, signs, emblems, messageRows } from "./postcard.js";
 import { records, bundles, edition, newProof, proofCase, resolution, replies, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { turned, EAST } from "./walk.js";
+import { turned, EAST, wheelX } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.js";
 import { COLS, ROWS, GAP_COLS, GAP_ROW, U, VIEW, outline, picture, pieceFront } from "./jigsaw.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
@@ -85,6 +85,8 @@ dialog.addEventListener("close", () => {
   if (dialog.open) return;
   stopTape();
   room?.previewTurn(0);
+  room?.turnRange(0);
+  room?.liftLabel(false);
   if (s?.proof) s.proof.file = 0;
   room?.playTape(0);
   save();
@@ -629,37 +631,74 @@ function catalogDialog(query = "") {
 const rangeLabels = ["000 – 199", "200 – 399", "400 – 599", "600 – 799", "800 – 899", "900 – 999"];
 function crank(i, at) {
   const a = i + 1;
+  const open = s.aisle === a;
   show(
     "Range " + rangeLabels[i],
-    "<p>A big three-spoke wheel on the end of the range. The label card reads <b>" +
-      rangeLabels[i] +
-      "</b>. Turning it rolls this range and every one south of it along the rails, opening the aisle on this range’s north side" +
-      (a === 5 ? ", in front of the 900s." : ".") +
-      "</p>" +
-      (s.aisle === a ? "<p>That aisle is already open.</p>" : ""),
+    (open ? "<p>This aisle is open. Turn the handle to roll the shelves back together.</p>"
+      : "<p>The three handles are worn smooth. Turning one rolls the shelves along the rails. The gap opens between this label and <b>" + rangeLabels[a] + "</b>.</p>") +
+    '<p class="hands-on">Drag a handle around the hub or use the button below.</p>',
     "paper look",
     "Compact shelving",
   );
-  if (s.aisle !== a)
-    action("Turn the wheel", () => {
-      if (at.aisle !== null && at.aisle !== undefined) {
-        toast("Step out of the aisle first. Nobody gets squashed on your watch.");
-        return;
-      }
-      s.aisle = a;
-      sound("crank");
-      save();
-      dismiss();
-    });
-  if (i === 0)
-    action("Slide out the label card", () =>
-      findPiece(
-        "label",
-        "<p>The label card slides up out of its metal holder. Behind it, pressed flat against the end panel, is a single jigsaw piece.</p>",
-        ["The label card", "<p>The card slides up out of its holder. Behind it: dust, and an older card that says 000 – 099 in typewriter letters. You slide them both back.</p>", "paper look"],
-        "Compact shelving",
-      ),
+  room.focusRange(i);
+  inspect("wheel");
+  const turn = (arc=0) => {
+    if (at.aisle != null) {
+      room.turnRange(0);
+      return toast("Step out of the aisle first. Nobody gets squashed on your watch.");
+    }
+    room.turnRange(arc,true);
+    s.aisle = open ? 0 : a;
+    sound("crank");
+    save();
+    dismiss();
+  };
+  function lift() {
+    const k = hidden("label");
+    room.liftLabel(true,k >= 0 && !s.items.includes("piece-"+k));
+    sound("paper");
+    findPiece(
+      "label",
+      "<p>The label card slides up out of its metal holder. Behind it, pressed flat against the end panel, is a single jigsaw piece.</p>",
+      ["The label card", "<p>Behind the card there’s dust, and an older card that says 000 – 099 in typewriter letters.</p>", "paper look"],
+      "Compact shelving",
     );
+    inspect("label");
+  }
+  action(open ? "Close this aisle" : "Turn the wheel", () => turn());
+  if (i === 0) action("Slide out the label card", lift);
+  const panel = workArea();
+  let previous, arc = 0;
+  const angle = event => {
+    const point = room.workPoint(event,"wheel");
+    if (!point) return null;
+    const x = point.x-wheelX(i,room.pose), y = 1.08-point.y;
+    if (event.type === "pointerdown" && i === 0 && Math.abs(x)<.13 && Math.abs(y+.57)<.09) {
+      lift();
+      return null;
+    }
+    if (event.type === "pointerdown" && !room.wheelGrip(x,y)) return null;
+    return Math.hypot(x,y) < .047 ? null : Math.atan2(y,x);
+  };
+  panel.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    previous = angle(event);
+    if (previous == null) return;
+    arc = 0;
+    panel.setPointerCapture(event.pointerId);
+  };
+  panel.onpointermove = event => {
+    if (!panel.hasPointerCapture(event.pointerId) || !dialog.open) return;
+    const next = angle(event);
+    if (next == null) return;
+    const delta = next-previous;
+    arc += Math.atan2(Math.sin(delta),Math.cos(delta));
+    previous = next;
+    if (Math.abs(arc) < Math.PI/3) return room.turnRange(arc);
+    panel.releasePointerCapture(event.pointerId);
+    turn(arc);
+  };
+  panel.onlostpointercapture = () => room.turnRange(0);
   action("Leave it", dismiss);
 }
 function shelf900() {
@@ -722,9 +761,10 @@ function server() {
   if (s.aisle !== 5) return toast("You can’t get at it from here.");
   if (s.serverIn) return read("queue");
   const intro =
-    "<p>A beige box on the bottom shelf, humming, with a green light on. A label on the front says <b>LIBSRV01</b> in faded marker. Behind it, facing the wall, is a little old monitor and a grimy keyboard. You twist the monitor round and tap a key.</p>";
+    "<p>You follow the hum down to the bottom shelf. A green light blinks under a strip of tape marked <b>LIBSRV01</b>. You tap a key. Someone left their name in the login box.</p>";
   if (quick()) {
     show("LIBSRV01", intro, "paper look", "Compact shelving");
+    inspect("server");
     return action("Wake the screen", () => warded("server", lockNames.server, "Compact shelving", logIn));
   }
   sound("server");
@@ -735,8 +775,10 @@ function server() {
     "puzzle server-dialog",
     "Compact shelving",
   );
+  inspect("server");
   const form = article.querySelector("form");
   const pw = $("#pw");
+  pw.oninput = () => room.passwordLength(pw.value.length);
   pw.focus();
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -744,6 +786,7 @@ function server() {
     if (word === c.nickname) return warded("server", lockNames.server, "Compact shelving", logIn);
     sound("locked");
     pw.value = "";
+    room.passwordLength(0);
     $("#pw-out").textContent = "The system could not log you on. Make sure your user name and password are correct.";
   };
   if (s.items.includes("bracelet")) action("Look at the bracelet", () => read("bracelet", ["Back to the server", server]));
@@ -845,20 +888,25 @@ function drawer() {
     s.drawerOpen = true;
     sound("drawer");
     save();
-    return toast("The top drawer slides open.");
+    return toast("The drawer slides open. A green tin sits behind the oat bar.");
   }
+  s.tinOpen = true;
+  sound("latch");
+  save();
   const has = s.items.includes("bracelet");
   show(
     "Ms. Varga’s drawer",
-    "<p>Pens, a stapler, a box of tissues, a granola bar. At the back, a mint tin. Inside it: two old lanyards, a photo-booth strip with the faces worn off by fingers, and half a friendship bracelet, letter beads on faded embroidery thread.</p>" +
+    "<p>The mint tin opens with a hollow pop. Two old lanyards, a photo-booth strip worn blank, and half a friendship bracelet on faded embroidery thread.</p>" +
       (has
         ? "<p>The thread is the same colours as the half from Jess’s envelope. The beads spell <b>KAYAK</b>, the same both ways. She’s kept it in her desk for twenty years.</p>"
         : "<p>The beads spell <b>KAYAK</b>. It reads the same both ways.</p>"),
     "paper look",
     "Circulation desk",
   );
+  inspect("tin");
   if (has) secret("half");
   action("Close the drawer", () => {
+    s.tinOpen = false;
     s.drawerOpen = false;
     sound("drawer");
     save();
@@ -901,7 +949,7 @@ function puzzle() {
       else holes.push([g, outline(c.cuts, col, row)]);
     }
   const board =
-    '<svg class="jigsaw-board" viewBox="' + VIEW.x + " " + VIEW.y + " " + VIEW.w + " " + VIEW.h + '" role="img" aria-label="The top right corner of the lighthouse jigsaw: dark blue night sky with a few stars.' +
+    '<svg class="jigsaw-board" viewBox="' + VIEW.x + " " + VIEW.y + " " + VIEW.w + " " + VIEW.h + '" role="group" aria-label="The top right corner of the lighthouse jigsaw: dark blue night sky with a few stars.' +
     (holes.length ? " " + holes.length + (holes.length === 1 ? " hole" : " holes") + " in the second row." : " It’s finished.") + '">' +
     // Seams only inside the corner: its west and south sides run on into
     // the rest of the puzzle.
@@ -917,7 +965,7 @@ function puzzle() {
       loose
         .map(
           (k) =>
-            '<button role="radio" data-p="' + k + '" aria-checked="' + (k === chosen) + '" aria-label="Jigsaw piece, turned ' + ((c.pieces[k].turn + s.turned[k]) % 4) * 90 + ' degrees">' +
+            '<button role="radio" data-p="' + k + '" aria-checked="' + (k === chosen) + '" aria-label="Piece ' + (k+1) + ', turned ' + ((c.pieces[k].turn + s.turned[k]) % 4) * 90 + ' degrees">' +
             pieceFront(c, k, (c.pieces[k].turn + s.turned[k]) % 4, "jt" + k) +
             "</button>",
         )
@@ -936,7 +984,7 @@ function puzzle() {
           missing +
           (missing === 1 ? " hole" : " holes") +
           " in a row where the night is just table." +
-          (loose.length ? " Pick one of your pieces, turn it until its tabs match a hole, then tap the hole." : s.items.some((id) => /^piece-/.test(id)) ? " You need the rest of Jess’s pieces." : " The pieces aren’t anywhere on the table.")) +
+          (loose.length ? " Turn a piece to line up the tabs. Drag it into place or select it and tap a hole." : s.items.some((id) => /^piece-/.test(id)) ? " You need the rest of Jess’s pieces." : " The pieces aren’t anywhere on the table.")) +
       "</p>" +
       board +
       tray +
@@ -944,12 +992,59 @@ function puzzle() {
     "puzzle jigsaw",
     "The puzzle table",
   );
-  for (const b of article.querySelectorAll("[data-p]"))
-    b.onclick = () => {
-      chosen = Number(b.dataset.p);
-      sound("card");
-      puzzle();
+  const pieces = [...article.querySelectorAll("[data-p]")];
+  const select = b => {
+    chosen = Number(b.dataset.p);
+    for (const other of pieces) other.setAttribute("aria-checked",String(b === other));
+    $("#jz-out").textContent = "";
+    sound("card");
+  };
+  for (const b of pieces) {
+    const face = b.querySelector("svg");
+    let down, destination, moved;
+    const reset = () => {
+      down = destination = null;
+      face.classList.remove("in-hand");
+      face.removeAttribute("style");
+      article.querySelector(".under-piece")?.classList.remove("under-piece");
     };
+    b.onclick = e => {
+      if (!moved || !e.detail) select(b);
+      moved = false;
+    };
+    b.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      moved = false;
+      down = [e.clientX,e.clientY];
+      b.setPointerCapture(e.pointerId);
+    };
+    b.onpointermove = e => {
+      if (!down || !b.hasPointerCapture(e.pointerId)) return;
+      if (!moved) {
+        if (Math.hypot(e.clientX-down[0],e.clientY-down[1]) < 6) return;
+        moved = true;
+        select(b);
+        // Use the same piece and scale as the hole, preserving its clipped
+        // illustration and rotation. The SVG moves but its button stays put.
+        const width = article.querySelector(".jigsaw-board").getBoundingClientRect().width;
+        const size = width * face.viewBox.baseVal.width / VIEW.w;
+        face.style.width = face.style.height = size+"px";
+        face.classList.add("in-hand");
+      }
+      face.style.left = e.clientX+"px";
+      face.style.top = e.clientY+"px";
+      destination?.classList.remove("under-piece");
+      destination = document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-g]");
+      destination?.classList.add("under-piece");
+    };
+    b.onpointerup = e => {
+      if (!down || !b.hasPointerCapture(e.pointerId)) return;
+      const target = destination;
+      reset();
+      target?.onclick();
+    };
+    b.onlostpointercapture = b.onpointercancel = reset;
+  }
   for (const h of article.querySelectorAll("[data-g]")) {
     const tryIt = () => {
       if (chosen < 0) return ($("#jz-out").textContent = loose.length ? "Pick a piece first." : "You don’t have a piece for it.");
@@ -979,7 +1074,8 @@ function puzzle() {
       sound("card");
       save();
       puzzle();
-    });
+      article.querySelector(".spin-piece").focus({preventScroll:true});
+    }).classList.add("spin-piece");
   if (done)
     action(s.flipped ? "Look at the backs again" : "Turn the strip over", () => {
       if (!s.flipped) {
@@ -1005,8 +1101,8 @@ function puzzleTable() {
   screen("look:puzzle-table", puzzle);
 }
 
-// The staff office: drawers that slide, hutch doors that lift, a computer
-// that wakes. Nothing in here is part of the case; it is just a real room.
+// The staff office: drawers that slide, hutch doors that lift, and the
+// borrowed crank among the equipment under the back counter.
 const officeDrawers = [
   "Pens, sticky pads in three colours, a pink eraser and a stapler.",
   "Index cards, a box of staples, a tangle of chargers and a clean mug.",
