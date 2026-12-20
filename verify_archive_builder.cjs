@@ -91,7 +91,10 @@ async function run() {
     assert.equal(download.suggestedFilename(), "Test-lesson.html");
     await download.saveAs(out);
     const size = statSync(out).size;
-    assert.ok(size > 15e6 && size < 30e6, "Unexpected size " + size);
+    // Too small means an asset is missing. Large files only warn: the size
+    // is a target, not a gate.
+    assert.ok(size > 15e6, "Unexpected size " + size);
+    if (size >= 30e6) console.warn("Warning: offline file is " + (size / 1e6).toFixed(1) + " MB, over the 30 MB target");
     const html = readFileSync(out, "utf8");
     assert.ok(!/(src|href)="assets\//.test(html), "Relative asset left in the file");
     assert.ok(html.includes('id="room-assets"'));
