@@ -1,0 +1,195 @@
+// Matching physical copies of the cart's sign-out sheet, numbered slots,
+// loan devices, lock and folded work order. World coordinates, metres.
+import * as T from "../../vendor/three.module.min.js";
+import { add, canvasMap, mesh, printed, softBox, standard } from "../kit/craft.js";
+import { barrels } from "../kit/combination.js";
+import { makeCase } from "./case.js";
+
+const sheetWidth = 630, sheetHeight = 840, firstLine = 166, lineHeight = 51;
+const two = n => String(n).padStart(2,"0");
+
+export function loanAt(uv) {
+  if (!uv || uv.x < .034 || uv.x > .966) return -1;
+  const row = Math.floor(((1-uv.y)*sheetHeight-firstLine)/lineHeight);
+  return row >= 0 && row < 11 ? row : -1;
+}
+
+function signOut(c, marks) {
+  return canvasMap(sheetWidth,sheetHeight,(ctx,w,h) => {
+    ctx.fillStyle = "#fffdf7";
+    ctx.fillRect(0,0,w,h);
+    const shade = ctx.createLinearGradient(0,0,0,63);
+    shade.addColorStop(0,"#3020126b");
+    shade.addColorStop(1,"#30201200");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0,0,w,63);
+    ctx.fillStyle = "#173555";
+    ctx.font = "bold 37px system-ui";
+    ctx.fillText("CHROMEBOOK CART  B",24,84,373);
+    ctx.font = "bold 16px system-ui";
+    ctx.fillText("SIGN OUT  /  SIGN IN",425,83,180);
+    ctx.fillStyle = "#a63b32";
+    ctx.fillRect(24,101,582,5);
+    ctx.fillStyle = "#183559";
+    ctx.fillRect(24,124,582,42);
+    const xs = [34,220,270,334,498];
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 18px system-ui";
+    ["NAME","PD","SLOT","ASSET TAG","BACK"].forEach((s,i) => ctx.fillText(s,xs[i],151));
+    for (const row of c.rows) {
+      const y = firstLine + row.k*lineHeight;
+      ctx.fillStyle = row.k%2 ? "#f0f3f2" : "#fffdf7";
+      ctx.fillRect(24,y,582,lineHeight);
+      ctx.fillStyle = "#b1bbc4";
+      ctx.fillRect(24,y+lineHeight-1,582,1);
+      for (const x of xs.slice(1)) ctx.fillRect(x-9,y,1,lineHeight);
+      ctx.fillStyle = "#253757";
+      ctx.font = "italic 21px Georgia, serif";
+      [row.name,row.period,two(row.slot)].forEach((s,i) => ctx.fillText(s,xs[i],y+32,i===0 ? 170 : 40));
+      ctx.font = "bold 21px monospace";
+      ctx.fillText(row.tag,xs[3],y+32,145);
+      if (row.note) {
+        ctx.font = "italic 16px Georgia, serif";
+        ctx.fillText("returned",xs[4],y+20);
+        ctx.fillText(row.note.slice(9),xs[4],y+39);
+      } else if (row.back) {
+        ctx.font = "25px system-ui";
+        ctx.fillText("✓",xs[4]+22,y+32);
+      }
+      if (marks.includes(row.k)) {
+        ctx.strokeStyle = "#b6332c";
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.ellipse(w/2,y+26,301,26,.006,0,6.23);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#2d4660";
+    ctx.font = "bold 17px system-ui";
+    ctx.fillText("Return the device to its numbered slot. Plug in the lead.",27,768);
+    ctx.font = "16px system-ui";
+    ctx.fillText("MEDIA CENTER   /   LOANS",27,809);
+    ctx.fillText("01  –  30",518,809);
+  },2);
+}
+
+function order() {
+  return canvasMap(450,320,(ctx,w,h) => {
+    ctx.fillStyle = "#fffdf3";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#1b4460";
+    ctx.fillRect(0,0,w,62);
+    ctx.fillStyle = "#fefef8";
+    ctx.font = "bold 22px system-ui";
+    ctx.fillText("DISTRICT TECHNOLOGY",20,42);
+    ctx.fillStyle = "#133e59";
+    ctx.font = "bold 30px system-ui";
+    ctx.fillText("WORK ORDER   #26-4471",20,106);
+    ctx.font = "19px system-ui";
+    ctx.fillText("Media Center   /   K. Varga",20,141);
+    ctx.fillRect(20,155,410,2);
+    ctx.font = "italic 24px Georgia, serif";
+    ctx.fillText("Cart B • Restore radio archive",20,188);
+    ctx.fillText("Check held jobs at shutdown.",20,224);
+    ctx.fillStyle = "#a43d29";
+    ctx.fillText("10:58    Closed    G. Dale",20,285);
+    const shade = ctx.createLinearGradient(0,125,0,200);
+    shade.addColorStop(0,"#211c1400");
+    shade.addColorStop(.49,"#211c1433");
+    shade.addColorStop(.5,"#fff8");
+    shade.addColorStop(1,"#fff0");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0,125,w,75);
+  },2);
+}
+
+function tag() {
+  return canvasMap(560,288,(ctx,w,h) => {
+    ctx.fillStyle = "#f4dc9b";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#7b6750";
+    ctx.beginPath();
+    ctx.arc(280,24,16,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = "#34332d";
+    ctx.beginPath();
+    ctx.arc(280,24,8,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = "#203865";
+    ctx.font = "italic 38px Georgia, serif";
+    ctx.textAlign = "center";
+    ["Combo = slots still signed out","this period. Smallest first,","two digits each.","— KV"].forEach((s,i) => ctx.fillText(s,280,94+i*53,w-32));
+  },2);
+}
+
+function numberStrip(start) {
+  return canvasMap(1350,42,(ctx,w,h) => {
+    ctx.fillStyle = "#eae9df";
+    ctx.fillRect(0,0,w,h);
+    ctx.textAlign = "center";
+    ctx.font = "bold 32px monospace";
+    ctx.fillStyle = "#192e47";
+    for (let i=0; i<15; i++) {
+      if (i) ctx.fillRect(90*i,0,2,h);
+      ctx.fillText(two(start+i),i*90+45,32);
+    }
+  },1);
+}
+
+function place(parent, obj, name,x,y,z) {
+  obj.name = name;
+  return add(parent,obj,x,y,z);
+}
+const label = (w,h,map) => mesh(new T.PlaneGeometry(w,h),printed(map));
+function mount(parent,x,y,z) {
+  const group = add(parent,new T.Group(),x,y,z);
+  group.rotation.y = -Math.PI/2;
+  return group;
+}
+
+export function loanCart(scene, parts) {
+  const lock = mount(parts["cart-lock"],4.282,.62,-5.48);
+  const turn = barrels(lock,"cart-lock");
+  const string = new T.CatmullRomCurve3([
+    [.03,-.038,0],[.03,-.056,.01],[0,-.066,.018],[-.004,-.061,.022],[.008,-.053,.019],[.03,-.038,.016],
+  ].map(v => new T.Vector3(...v)));
+  place(lock,mesh(new T.TubeGeometry(string,16,.0008,6),standard("#8b7650")),"cart-lock",0,0,0);
+  const paper = place(lock,label(.116,.0595,tag()),"cart-lock",.002,-.09,.019);
+  paper.rotation.z = .06;
+  const tray = mount(parts.chromebooks,4.64,0,-5.48);
+  const strips = [1,16].map((n,i) => place(tray,label(.9,.028,numberStrip(n)),"chromebooks",0,.64-i*.42,.2753));
+  const devices = Array.from({length:30},(_,i) => {
+    const device = parts["cart-device-"+(i+1)];
+    device.traverse(obj => { if (obj.isMesh) obj.name = "chromebooks"; });
+    return device;
+  });
+  // Each leaf of the work order hooks over the top rail inside the cart.
+  const rail = place(tray,mesh(softBox(.32,.017,.015,.003),standard("#787e86",.66,.4)),"chromebooks",.04,1.048,.229);
+  const slip = add(tray,new T.Group(),.04,1.053,.237);
+  slip.rotation.z = -.025;
+  place(slip,mesh(new T.BoxGeometry(.21,.144,.001),standard("#f2efdd")),"cart-note",.003,-.072,-.018);
+  place(slip,mesh(new T.BoxGeometry(.208,.001,.018),standard("#fffdf3")),"cart-note",0,0,-.009);
+  place(slip,label(.21,.15,order()),"cart-note",0,-.075,.001);
+  const paperBoard = mount(scene,4.6801,1.0906,-5.6585);
+  paperBoard.rotation.y += .15;
+  const page = place(paperBoard,label(.21,.28,null),"clipboard",0,0,0);
+  page.rotation.x = -Math.PI/2;
+  let key, layout;
+  return (s,pose) => {
+    if (!layout || s.seed !== layout.seed) layout = makeCase(s.seed);
+    const selected = s.loans || [];
+    const next = s.seed + "/" + selected;
+    if (next !== key) {
+      page.material.map?.dispose();
+      page.material.map = signOut(layout,selected);
+      page.material.needsUpdate = true;
+      key = next;
+    }
+    turn(pose.dials);
+    const opening = pose.cart > .001;
+    devices.forEach((model,i) => model.visible = opening && !layout.out.includes(i+1));
+    strips.forEach(strip => strip.visible = opening);
+    rail.visible = opening;
+    slip.visible = opening && !s.items.includes("workorder");
+  };
+}

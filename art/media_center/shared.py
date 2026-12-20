@@ -133,14 +133,11 @@ enamel = material("Shelving enamel", "5f6061", 0.5, 0.05, speckle=40)
 enamel_light = material("Almond enamel", "c9c3b6", 0.5, 0.2)
 paint = material("Eggshell wall plaster", "e9e8e3", 0.84, speckle=4, micro=45)
 trim_grey = material("Grey vinyl base", "55585c", 0.6)
-copier_white = material("Copier white", "e6e6e2", 0.4)
-copier_dark = material("Copier charcoal", "34363a", 0.45)
 cork = material("Cork", "a77d55", 0.9, speckle=60)
 bin_blue = material("Bin blue", "2f63b8", 0.4)
 # Light: the LED panels glow; the exit signs glow green.
 led = material("LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
 exit_glow = material("Exit green", "2fd35a", 0.3, emit=("3dff74", 4.0))
-screen_glow = material("Screen glow", "6aa0e8", 0.2, emit=("7fb2ff", 1.6))
 
 atlas = studio.atlas
 # The printed spines (paint.py::spines), the same picture as the atlas but

@@ -29,7 +29,7 @@ const out = process.argv[3] || "assets/media/env";
       const ctx = target.getContext("2d");
       ctx.translate(192,0);
       ctx.scale(-1,1);
-      const cam = new T.PerspectiveCamera(90,1,.025,45);
+      const cam = new T.PerspectiveCamera(90,1,.08,45);
       cam.position.set(4,1.6,3);
       const pics = {};
       for (const [name, x,y,z] of [

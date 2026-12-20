@@ -9,6 +9,7 @@ the whole set; RULES carries the export rules for its pieces.
 """
 
 import sys
+from math import cos, sin
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -31,11 +32,16 @@ OFFICE_DRAWERS = {f"office-drawer-{k}" for k in range(6)}
 MOVING |= {"lab-door", "lab-shelf", "spool-0", "spool-1"}
 FLAT_FILES = {f"lab-file-{i}" for i in range(1, 8)}
 MOVING |= FLAT_FILES | {"lab-arm"}
+MOVING |= {"tin-lid","stack-card"} | {f"wheel-{i}" for i in range(5)}
+MOVING |= {f"history-{i}" for i in range(16)}
+MOVING |= {f"books-{i}-{side}" for i in range(6) for side in ("north","south")}
+MOVING |= {"game-key","game-lid","game-pad"}
+MOVING |= {f"cart-device-{k}" for k in range(1,31)}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
     MOVING
     | {
-        "desk",
+        "desk", "server", "game-chest", "game-pieces", "sofa",
         "computer",
         "phone",
         "copier",
@@ -88,6 +94,32 @@ class Media(Rules):
         # turned frame, which is world -x; the leg's open toward +x.
         if name in FLAT_FILES:
             points[:, 1] -= .315
+        if name in ("drawer", "tin-lid"):
+            # Circulation faces north in the plan. The opened tray clears
+            # the worktop, including the lid's hinge at the back of the tin.
+            points[:, 1] += .40
+        if name in ("tin-lid", "game-lid"):
+            # Only the outside is seen when latched. Bake the reverse of
+            # each lid at its actual open angle, position AND normal. The
+            # tin's pivot rides with the drawer. Coordinates are Blender's.
+            y, z, tilt = ((4.428, .55, 1.91) if name == "tin-lid"
+                          else (-3.699, .416, -1.69))
+            back = points[:, 5] < -.18
+            # Also move the lower edges of hinges and the inside catch.
+            back |= points[:, 2] < z - .001
+            co, si = cos(tilt), sin(tilt)
+            for a, b, u, v in ((1, 2, y, z), (4, 5, 0, 0)):
+                dy = points[back, a] - u
+                dz = points[back, b] - v
+                points[back, a] = u + co * dy - si * dz
+                points[back, b] = v + si * dy + co * dz
+            # A hinge sits right on the lip. Sampling that contact for an
+            # entire 62 cm panel paints a broad black band up its reverse.
+            points[back,2] = points[back,2].clip(min=z + (.085 if name == "game-lid" else .014))
+        if name.startswith("cart-device-"):
+            # The narrow front edges face the aisle when the doors open.
+            # Sample just outside the shadow of the divider comb.
+            points[:,0] -= .125
         if name in OFFICE_DRAWERS:
             from office import PULL
 
@@ -97,7 +129,7 @@ class Media(Rules):
     def charted(self, name, mat):
         # A static light chart under the steel lid bakes every page black.
         # Use the open drawer's displaced vertex probes for its contents.
-        if name in FLAT_FILES:
+        if name in FLAT_FILES or name in ("drawer","tin-lid","game-lid") or name.startswith("cart-device-"):
             return False
         # Books are small and many: vertex light only, like Night Shift's.
         return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky", "Jigsaw seam"))
@@ -116,7 +148,7 @@ class Media(Rules):
             return 46
         # The office desk is seen up close with small things on it: finer
         # texels keep their contact shadows clean instead of jagged.
-        if name == "office-desk":
+        if name in ("office-desk", "copier"):
             return 160
         return 58
 

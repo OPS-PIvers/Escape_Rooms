@@ -162,70 +162,86 @@ def spines(w=1024, h=512):
     rows) differ in title layout. Every spine gets a white call-number
     label near its foot. Designs keep to the middle so thinner books,
     which crop the cell about its centre, still show them."""
+    # The foreground local history books receive their real titles in
+    # reading.js. These are the other print runs on surrounding shelves.
+    titles = (
+        "The Railway Map", "Sails of Fire", "Midwinter Sky", "The Watchtower",
+        "The Red Valley", "Back Roads", "Cobalt", "How Rivers Turn",
+        "Signal Flags", "The City Atlas", "Salt & Ice", "Field Notes",
+        "The Spinning World", "Outpost", "After the Ice", "Longitude",
+        "The Port at Dusk", "Transit", "The Long Way", "Under Glass",
+        "Ember", "Made of Stone", "The Open Road", "Words on Water",
+        "The Old Crossing", "The Silent City", "All the Americas", "The Inland Sea",
+        "The Black Hills", "Driftless", "By Riverboat", "The Road West",
+        "Cartography", "Miles by Train", "The Mapmaker", "True North",
+        "Long Shadows", "The Green Coast", "Foundations", "In the Pines",
+        "A Lost Continent", "On the Ridge", "Working Water", "Two Rivers",
+        "The Harbor", "An Ocean Apart", "Canyon Country", "Routes of Trade",
+    )
     img = canvas(w, h, (0, 0, 0))
     d = Pen(img)
     rng = random.Random(40)
-    cols = 24
-    for row in range(2):
-        y0, y1 = row * h // 2, (row + 1) * h // 2
-        for col in range(cols):
-            x0, x1 = round(col * w / cols), round((col + 1) * w / cols)
-            c = tuple(int(JACKETS[col // 2][i : i + 2], 16) for i in (0, 2, 4))
-            design = (col % 2) + 2 * row
-            dark = sum(c) < 400
-            ink = (246, 244, 236) if dark else (26, 26, 28)
-            accent = rng.choice([(214, 178, 92), (232, 228, 216), (180, 40, 40), (30, 30, 34)])
-            if accent == c or (not dark and accent == (232, 228, 216)):
-                accent = (30, 30, 34) if not dark else (214, 178, 92)
-            d.rectangle([x0, y0, x1, y1], fill=c)
-            cx = (x0 + x1) / 2
-            mw = (x1 - x0) * 0.34  # half-width of the printed area
-            H = y1 - y0
-
-            def lines(top, n, gap, width=2, colour=ink, short=False):
-                for k in range(n):
-                    half = mw * (rng.uniform(0.45, 0.9) if short else rng.uniform(0.7, 1.0))
-                    yy = top + k * gap
-                    d.line([(cx - half, yy), (cx + half, yy)], fill=colour, width=width)
-
-            if design == 0:
-                # Title stacked high, author lower.
-                lines(y0 + H * 0.1, 4, 7, 3)
-                lines(y0 + H * 0.52, 2, 6, 2, short=True)
-            elif design == 1:
-                # A band across the top with the title in it.
-                d.rectangle([x0, y0 + H * 0.12, x1, y0 + H * 0.36], fill=accent)
-                tint = (246, 244, 236) if sum(accent) < 400 else (26, 26, 28)
-                lines(y0 + H * 0.16, 4, 7, 3, tint)
-                lines(y0 + H * 0.5, 2, 6, 2, short=True)
-            elif design == 2:
-                # Thin rules top and bottom, the title between.
-                for yy in (y0 + H * 0.06, y0 + H * 0.09, y0 + H * 0.66):
-                    d.line([(x0, yy), (x1, yy)], fill=accent, width=2)
-                lines(y0 + H * 0.18, 5, 8, 3)
-                lines(y0 + H * 0.56, 1, 6, 2, short=True)
-            else:
-                # A big title block in a pale panel.
-                d.rectangle([cx - mw - 3, y0 + H * 0.14, cx + mw + 3, y0 + H * 0.5], fill=accent)
-                tint = (246, 244, 236) if sum(accent) < 400 else (26, 26, 28)
-                lines(y0 + H * 0.19, 6, 8, 3, tint)
-            # Publisher's mark.
-            d.rectangle([cx - 4, y0 + H * 0.7, cx + 4, y0 + H * 0.7 + 7], fill=ink)
-            # The call number label, and sometimes a genre sticker above.
-            d.rectangle([cx - mw - 4, y1 - H * 0.17, cx + mw + 4, y1 - H * 0.06], fill=(246, 244, 236))
-            for k in range(3):
-                yy = y1 - H * 0.155 + k * 6
-                d.line([(cx - mw, yy), (cx + mw * rng.uniform(0.3, 0.9), yy)], fill=(40, 40, 40), width=2)
-            if rng.random() < 0.3:
-                r = 6
-                sy = y1 - H * 0.23
-                d.ellipse([cx - r, sy - r, cx + r, sy + r], fill=rng.choice([(230, 60, 60), (60, 160, 240), (250, 205, 40), (90, 190, 90)]))
-            # Rounded spine: darker at the edges.
-            for k, f in enumerate((0.6, 0.78, 0.9)):
-                shade = tuple(int(v * f) for v in c)
-                d.line([(x0 + k, y0), (x0 + k, y1)], fill=shade, width=1)
-                d.line([(x1 - 1 - k, y0), (x1 - 1 - k, y1)], fill=shade, width=1)
-    return grain(img, 0.035, 41)
+    columns = 24
+    ivory, navy, gold = (243, 238, 215), (22, 30, 49), (226, 188, 96)
+    for i, title in enumerate(titles):
+        row, col = divmod(i, columns)
+        x0, x1 = round(col*w/columns), round((col+1)*w/columns)
+        y, height = row*h//2, h//2
+        cx = (x0+x1)/2
+        base = tuple(int(JACKETS[col//2][k:k+2], 16) for k in (0, 2, 4))
+        lighter = sum(base) > 427
+        ink, trim = (navy, (126, 37, 39)) if lighter else (ivory, gold)
+        d.rectangle([x0, y, x1, y+height], fill=base)
+        design = (col % 2) + 2*row
+        if design == 0:
+            for line in (12, 16, 149, 186):
+                d.line([(x0+2,y+line),(x1-2,y+line)], fill=trim, width=1)
+        elif design == 1:
+            d.rectangle([x0, y+140, x1, y+183], fill=trim)
+        elif design == 2:
+            d.rectangle([x0+5, y+14, x1-5, y+146], fill=ivory)
+            ink = navy
+        else:
+            for line in (20, 143):
+                d.line([(x0+4,y+line),(x1-4,y+line)], fill=trim, width=2)
+        # Print down the spine, with a gilt or cream publisher's device
+        # below it. Keep the text within the thinnest paperback's crop.
+        face = ("Serif-Bold", "Sans-Bold", "Serif-Italic", "Sans-Regular")[design]
+        line = title.upper() if design in (0, 3) else title
+        f = font(face, 14)
+        tw = round(f.getlength(line))+3
+        strip = Image.new("RGBA", (tw, 18*K))
+        ImageDraw.Draw(strip).text((tw/2, 9*K), line, font=f, anchor="mm", fill=ink)
+        strip = strip.transpose(Image.Transpose.ROTATE_270)
+        length = min(119*K, strip.height)
+        strip = strip.resize((strip.width, length), Image.LANCZOS)
+        img.paste(strip,(round((cx-9)*K),round((y+82)*K-length/2)),strip)
+        logo = navy if design == 1 else trim
+        d.ellipse([cx-5,y+159,cx+5,y+169], outline=logo, width=1)
+        d.line([(cx-3,y+167),(cx,y+160),(cx+3,y+167)], fill=logo, width=.8)
+        # Wrapped circulation label, accession, shelf letters and barcode.
+        top = y + rng.uniform(199,205)
+        d.rectangle([x0+2,top+1,x1-2,top+40], fill=(89,81,70))
+        d.rectangle([x0+2,top,x1-2,top+38], fill=(240,239,229))
+        letters = "".join(word[0] for word in title.upper().split())
+        prefix = (letters + title.split()[-1].upper())[:3]
+        for text, offset in ((f"{116+i:03}",7),(prefix,17)):
+            d.text((cx,top+offset), text, font=font("Mono-Bold",8), fill=navy, anchor="mm")
+        for k in range(16):
+            xx = cx-10+1.3*k
+            if rng.random() > .25:
+                d.line([(xx,top+24),(xx,top+32)], fill=navy, width=rng.choice((.5,1)))
+        if rng.random() < .27:
+            d.ellipse([cx-5,y+185,cx+5,y+195], fill=rng.choice([(202,61,64),(66,147,186),gold]))
+        # The narrow, rounded shoulder catches a long, diffused highlight.
+        band = np.asarray(img.crop((x0*K, y*K, x1*K, (y+height)*K)), np.float32)
+        u = np.linspace(-1, 1, band.shape[1])
+        shoulder = 1 - .58*u**4 + .12*np.exp(-((u+.53)/.19)**2)
+        v = np.linspace(0, 1, len(band))
+        ends = 1 - .25*np.exp(-v*32) - .37*np.exp((v-1)*24)
+        band *= (ends[:,None] * shoulder)[...,None]
+        img.paste(Image.fromarray(np.clip(band,0,255).astype(np.uint8)), (x0*K,y*K))
+    return grain(img, 0.034, 41)
 
 
 def poster(key, w=341, h=512):

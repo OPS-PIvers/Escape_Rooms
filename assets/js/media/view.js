@@ -50,7 +50,7 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   s+=booth*vec3(1.,.68,.36)*2.5*spec(v,n,vec3(-8.19,2.18,7.06),shine);
   // The panels sit on a 2.44 m grid (art/media_center/shell.py).
-  vec2 cell=floor((at.xz-vec2(.305,1.525))/2.44+.5)*2.44+vec2(.305,1.525);
+  vec2 cell=floor((at.xz-vec2(.305,-.305))/2.44+.5)*2.44+vec2(.305,-.305);
   s+=vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
   s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,9.6,13.2),1.6,-9.),shine*.5);
   return s;
@@ -81,8 +81,8 @@ function mount(scene, parts) {
     reels: [-7.202, -6.918].map((x, i) => pivot("spool-" + i, x, 1.296, -8.589 + W.EAST)),
     doorA: pivot("door-a", -8.953, 0, -6.03 + W.EAST),
     office: pivot("door-office", 3.453 + W.MOVE, 0, -6.03 + W.EAST),
-    cartL: pivot("cart-door-l", 5.96, 0.58, 4.334),
-    cartR: pivot("cart-door-r", 5.0, 0.58, 4.334),
+    cartL: pivot("cart-door-l", 5.955, 0.58, 4.334),
+    cartR: pivot("cart-door-r", 5.005, 0.58, 4.334),
     // The office hutch's flipper doors hinge along their top front edge
     // (art/media_center/office.py HINGE).
     hutch: [7.495, 8.685].map((y, k) => pivot("office-hutch-" + k, 7.205 + W.MOVE, 1.945, -y + W.EAST)),
@@ -93,12 +93,45 @@ function mount(scene, parts) {
   scene.add(blade);
   blade.updateMatrixWorld();
   blade.attach(parts["lab-arm"]);
+  // These hinges ride on other moving parts. Keep meshes addressable by
+  // the parent in the pick ray, even when the only thing in view is a knob.
+  function ridingPivot(child, parent, x, y, z) {
+    const mount = new T.Group();
+    mount.position.set(x,y,z);
+    parts[parent].add(mount);
+    mount.attach(parts[child]);
+    parts[child].traverse(o => { if (o.isMesh) o.name = parent; });
+    return mount;
+  }
+  const lid = ridingPivot("tin-lid","drawer",1.35,.55,-4.028);
+  const wheels = Array.from({ length:5 }, (_,i) =>
+    ridingPivot("wheel-"+i,"range-"+i,W.wheelX(i),1.08,-6.098));
+  pivots.angles = [-.32,.78,-.72,.09,.5];
+  const label = ridingPivot("stack-card","range-0",0,0,0);
+  pivots.game = ridingPivot("game-lid","game-chest",W.READING.x,.416,W.READING.z-.301);
+  // Hide the books sandwiched between the steel ranges. As the handwheel
+  // transfers a gap we may see two sets of books at once. The outside
+  // faces stay stocked and the volumes ride with the steel carriage.
+  const stacks = Array.from({ length:6 }, (_,i) => {
+    const name = "range-"+i;
+    const sides = ["south","north"].map(face => {
+      const row = parts["books-"+i+"-"+face];
+      parts[name].attach(row);
+      row.traverse(o => { if (o.isMesh) o.name = name; });
+      return row;
+    });
+    return { south:sides[0], north:sides[1] };
+  });
+  const volumes = Array.from({ length:16 }, (_,i) => parts["history-"+i]);
   const pose = {
     turn: 0, lab: 0, booth: 0, doorA: 0, office: 0, cart: 0, drawer: 0, aisle: 0,
     shift: [0, 0, 0, 0, 0], drawers: [0, 0, 0, 0, 0, 0], hutch: [0, 0],
     files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
+    lid: 0, label: 0, range: 0, turnBy: 0, rim: 0, grip: 0,
+    game: 0, volume: -1, pulls: Array(16).fill(0),
+    dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0, copierDepth: 0,
   };
-  const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: 0.35 };
+  const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: .41, lid: .34, label: .36, game: .86 };
   // Keep the static pages in the art catalog. The playable copy has real
   // printed sheets, one in the tray and four still waiting on the server.
   parts.tray.visible = false;
@@ -108,21 +141,56 @@ function mount(scene, parts) {
     const lastTurn = pose.turn;
     pose.turn = advance(lastTurn, [0,1,0,-1,0][s.proof?.winding ?? 0], step*4.5);
     moving = pose.turn !== lastTurn;
-    const goals = { lab: s.proof?.open, booth: s.proof?.booth, doorA: s.studyOpen, office: s.officeOpen, cart: s.cartOpen, drawer: s.drawerOpen };
+    const goals = {
+      lab: s.proof?.open, booth: s.proof?.booth, doorA: s.studyOpen, office: s.officeOpen,
+      cart: s.cartOpen, drawer: s.drawerOpen, lid: s.drawerOpen && s.tinOpen, label: pose.lift,
+      game: s.gameOpen,
+    };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
       moving ||= v !== pose[key];
       pose[key] = v;
     }
+    // Roll to the nearest detent, including across the 9/0 seam. The
+    // saved values are discrete, the pose keeps a continuous revolution.
+    pose.dials.forEach((position,i) => {
+      const digit = s.lock?.[i] || 0;
+      const goal = digit + 10*Math.round((position-digit)/10);
+      pose.dials[i] = advance(position,goal,step*17);
+      moving ||= pose.dials[i] !== position;
+    });
+    for (const key of ["rebound","studyDepth","copierDepth"]) {
+      if (pose[key]) {
+        pose[key] = advance(pose[key],0,step*6);
+        moving = true;
+      }
+    }
     // Turning a wheel rolls that range and every one south of it together,
     // at about a third of a metre a second.
+    const next = advance(pose.rim, pose.turnBy, step*3.8);
+    moving ||= next !== pose.rim;
+    pose.rim = next;
     for (let i = 0; i < 5; i++) {
       const v = advance(pose.shift[i], i < s.aisle ? W.RANGE.aisle : 0, reduce.matches ? 9 : dt * 0.36);
       moving ||= v !== pose.shift[i];
       pose.shift[i] = v;
       // A turned-frame shift south is a shift east in the plan.
       parts["range-" + i].position.x = v;
+      wheels[i].rotation.z = pivots.angles[i] - v*5.85 - (i === pose.range ? pose.rim + pose.grip : 0);
     }
+    label.position.y = .153 * ease(pose.label);
+    pivots.game.rotation.x = -1.69 * ease(pose.game);
+    for (let i=0; i<5; i++) {
+      const gap = pose.shift[i] - (pose.shift[i+1] || 0);
+      stacks[i].north.visible = stacks[i+1].south.visible = gap > .001;
+    }
+    volumes.forEach((book,i) => {
+      book.visible = stacks[5].south.visible && (!s.bookOut || i !== pose.missing);
+      const v = advance(pose.pulls[i], i === pose.volume && book.visible, step/.21);
+      moving ||= v !== pose.pulls[i];
+      book.position.x = .049 * ease(v);
+      pose.pulls[i] = v;
+    });
     pose.aisle = s.aisle;
     // The office's six pedestal drawers and two hutch doors.
     const spans = { drawers: 0.35, hutch: 1.1 };
@@ -178,7 +246,9 @@ function mount(scene, parts) {
     pivots.cartL.rotation.y = 1.9 * (1 - ease(pose.cart));
     pivots.cartR.rotation.y = -1.9 * (1 - ease(pose.cart));
     parts["cart-lock"].visible = !s.cartOpen;
-    parts.drawer.position.z = -0.3 * ease(pose.drawer);
+    parts["cart-lock"].position.y = -.005*Math.max(pose.pulling,pose.rebound);
+    parts.drawer.position.z = -W.DESK_PULL * ease(pose.drawer);
+    lid.rotation.x = ease(pose.lid) * 1.91;
     if (pose.feed != null) {
       const t = (performance.now() - pose.feedStart) / 1000;
       pose.feed = !s.trayFull || reduce.matches || t >= feedDuration(4) ? null : t;
@@ -186,7 +256,7 @@ function mount(scene, parts) {
     }
     return moving;
   }
-  return { pose, pivots, animate };
+  return { pose, pivots, animate, volumes };
 }
 
 export async function createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, minutes }) {
@@ -201,7 +271,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const renderer = new T.WebGLRenderer({ canvas, antialias: !software, powerPreference: "high-performance" });
   const scene = new T.Scene();
   scene.background = new T.Color(0xdfe6ee);
-  const camera = new T.PerspectiveCamera(68, innerWidth / innerHeight, 0.02, 40);
+  // The sight line across this room is over 30 m. The closest insert
+  // still leaves the lens over 15 cm from the lock. Keep depth precision
+  // for the printed surfaces and thin frames on the far side.
+  const camera = new T.PerspectiveCamera(68, innerWidth / innerHeight, .055, 40);
   scene.add(camera);
   const gl = renderer.getContext();
   const low = software;
@@ -222,7 +295,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     onProgress: progress,
   });
   const { parts, uniforms } = model;
-  const { pose, pivots, animate } = mount(scene, parts);
+  const { pose, pivots, animate, volumes } = mount(scene, parts);
   // Live props get simple daylight; the baked set lights itself.
   scene.add(new T.HemisphereLight(0xf4f7ff, 0x6a6e78, 1.7));
   const sun = new T.DirectionalLight(0xffffff, 1.1);
@@ -307,27 +380,66 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   // Examination inserts use the physical models, including the live reels
   // and drive. Keep the walking camera and saved player pose untouched.
   const inserts = {
-    copier: [2.18,1.33,-1.12, 1.80,1.009,-1.184, 42],
+    copier: [2.095,1.42,-1.13, 1.814,1.052,-1.184, 32,.325],
     output: [2.29,.982,-.374, 1.793,.88,-.69, 33],
+    dials: [4.053,.636,-5.48, 4.258,.603,-5.48, 56,.182],
+    loans: [4.536,1.624,-5.6585, 4.6801,1.09,-5.6585, 35,.277],
+    cart: [3.37,.765,-5.48, 4.42,.62,-5.48, 62,1.255],
+    studyKeys: [-5.38,1.246,8.81, -5.973+W.EAST,1.22,8.81, 46,.164],
+    slip: [-5.295,1.515,9.52, -6.003+W.EAST,1.48,9.52, 31,.241],
+    theo: [-6.738,1.1,10.102, -7.586+W.EAST,.848,10.257, 38,.462],
+    poem: [-7.115,1.155,9.725, -7.19,.741,9.71, 43,.26],
+    catalog: [-1,1.28,-4.683, -1,1.156,-4.0262, 36,.626],
     drive: [-8.23,1.32,4.35, -8.56,1.17,4.918, 40],
     deck: [-7.53,1.44,7.18, -8.25,1.188,7.06, 54],
     drawer: [-7.86,.78,-3.34, -8.22,.456,-3.39, 43],
+    tin: [1.35,.82,-4.603, 1.35,.544,-4.468, 36,.207],
+    server: [.52,.382,-8.4, -.164,.265,-8.503, 61,.934],
+    spines: [.55,1.30,-7.55, -.11,1.274,-7.55, 47,.952],
+    bookmark: [2.918,1.38,1.90, 2.915,1.028,2.166, 43,.29],
+    lunch: [3,1.217,4.164, 3,.434,4, 49,.71],
+    scorebook: [3.054,1.074,4.579, 3,.454,3.984, 56,.755],
     proof: [-7.91,1.59,3.16, -8.52,.974,3.16, 47],
     file: [-6.85,1.33,4.29, -6.56,.50,2.86, 49],
     trim: [-6.51,1.61,2.85, -6.39,.94,2.41, 51],
   };
   inserts.strip = inserts.proof;
+  [6.28,9.18,12.08].forEach((x,i) => {
+    inserts["release-"+i] = [x,1.205,-5.775,x,.755,-5.9,49,.36];
+  });
   const wide = matchMedia("(min-width: 860px) and (min-height: 520px)");
   function orient() {
     camera.clearViewOffset();
-    if (!dialog.open || dialog.dataset.insert !== "copier") pose.pin = "";
+    pose.enterPIN = dialog.open && dialog.dataset.insert === "copier" && dialog.classList.contains("keypad-dialog");
+    if (!pose.enterPIN) pose.pin = "";
+    if (!dialog.open || dialog.dataset.insert !== "studyKeys") pose.studyCode = "";
+    if (!dialog.open || dialog.dataset.insert !== "catalog") pose.query = pose.results = "";
+    pose.readPoem = dialog.open && dialog.dataset.insert === "poem";
+    if (!dialog.open || dialog.dataset.insert !== "dials") pose.pulling = 0;
+    if (!dialog.open || dialog.dataset.insert !== "server") pose.passwordSize = 0;
+    if (!dialog.open || dialog.dataset.insert !== "spines") pose.volume = -1;
+    pose.atTable = dialog.open && dialog.dataset.insert === "lunch";
+    if (!pose.atTable) pose.magnet = null;
     pose.showStrip = dialog.open ? dialog.dataset.insert === "strip" : !!s?.proof?.reply;
+    if (dialog.open && (dialog.dataset.insert === "wheel" || dialog.dataset.insert === "label")) {
+      const x = W.wheelX(pose.range,pose);
+      inserts.wheel = [x,1.38,-5.19, x,1.27,-6.045, 62,.67];
+      inserts.label = [x,1.68,-5.63, x,1.701,-6.086, 47,.32];
+    }
     const detail = dialog.open && wide.matches && inserts[dialog.dataset.insert];
     if (detail) {
       camera.position.set(...detail.slice(0,3));
       camera.lookAt(...detail.slice(3,6));
       camera.fov = detail[6];
       const offset = dialog.offsetWidth / 2 + innerWidth * .02;
+      // Fit the hardware beside the card on portrait tablets as well as
+      // widescreen laptops. The optional last value is the visible span in m.
+      if (detail[7]) {
+        const aspect = (innerWidth-2*offset)/innerHeight;
+        const distance = Math.hypot(detail[0]-detail[3],detail[1]-detail[4],detail[2]-detail[5]);
+        const needed = 2*Math.atan2(detail[7]/2,aspect*distance);
+        camera.fov = Math.max(camera.fov,T.MathUtils.radToDeg(needed));
+      }
       camera.setViewOffset(innerWidth,innerHeight,offset,0,innerWidth,innerHeight);
       camera.updateMatrixWorld();
       return;
@@ -346,6 +458,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     player = { ...W.startPose(), ...(state.player || {}) };
     pose.feed = null;
     pose.pin = "";
+    pose.pulling = pose.rebound = pose.studyDepth = pose.copierDepth = 0;
+    pose.studyCode = "";
+    pose.lift = false;
+    pose.volume = -1;
+    pose.magnet = null;
+    pose.missing = c.books.findIndex(([call]) => call === c.book[0]);
+    pose.grip = pose.rim = pose.turnBy = 0;
     s.player = player;
     enabled = !state.done;
     last = performance.now();
@@ -398,27 +517,52 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const name = hit.object.name;
     const far = {window:5.5,lights:4,display:3.2,clock:4,"exit-sign":4,"study-b":3.2}[name] ||
       (/^poster-/.test(name) ? 3.4 : 2.1);
-    return { name, point: hit.point, near: hit.distance <= far };
+    return { name, point: hit.point, uv:hit.uv, near: hit.distance <= far };
   }
   // The knob and the paper guide move on different planes. Intersect the
   // pointer with the actual plane so zoom and perspective don't change a turn.
   const drivePlane = new T.Plane(new T.Vector3(0,0,1),-4.85);
   const boardPlane = new T.Plane(new T.Vector3(0,1,0),-.948);
-  function workPoint(e, drive = false) {
+  const wheelPlane = new T.Plane(new T.Vector3(0,0,1),5.99);
+  const lunchPlane = new T.Plane(new T.Vector3(0,1,0),-.437);
+  const lockPlane = new T.Plane(new T.Vector3(1,0,0),-4.245);
+  const poemPlane = new T.Plane(new T.Vector3(0,1,0),-.743);
+  const catalogPlane = new T.Plane(new T.Vector3(0,0,1),4.0262);
+  function workPoint(e, surface = "board") {
     orient();
     ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
-    return ray.ray.intersectPlane(drive ? drivePlane : boardPlane,new T.Vector3());
+    const plane = { wheel: wheelPlane, drive: drivePlane, board: boardPlane, lunch: lunchPlane,
+      lock: lockPlane, poem: poemPlane, catalog: catalogPlane }[surface];
+    return ray.ray.intersectPlane(plane,new T.Vector3());
+  }
+  function inspectPoint(e) {
+    orient();
+    return target(e.clientX,e.clientY);
   }
   function inspectHit(e) {
+    return inspectPoint(e)?.name;
+  }
+  function pagePoint(e, name = "clipboard") {
+    const hit = inspectPoint(e);
+    return hit?.name === name ? hit.uv : null;
+  }
+  function inspectVolume(e) {
     orient();
-    return target(e.clientX,e.clientY)?.name;
+    ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
+    const hit = ray.intersectObjects(volumes.filter(book => book.visible))[0];
+    return hit ? Number(hit.object.name.slice(8)) : -1;
   }
   function describe() {
     const hit = target(innerWidth/2,innerHeight/2);
     if (!hit?.near) return "";
     const {name} = hit;
+    if (name === "copier-screen" || name.startsWith("copier:")) return "Copier touchscreen";
     if (/^release-/.test(name)) return "Radio release";
+    if (name.startsWith("keypad:")) return "Keypad";
+    if (name === "cart-note") return "Folded work order";
     if (/^range-/.test(name)) return "Rolling stacks";
+    if (/^history-/.test(name)) return "History and geography";
+    if (/^game-/.test(name)) return s.gameOpen ? "Lunch league" : name === "game-key" ? "Red ribbon" : "Tic-tac-toe";
     if (/^office-drawer-/.test(name)) return "Desk drawer";
     if (/^office-hutch-/.test(name)) return "Overhead cabinet";
     if (/^lab-file-/.test(name)) return "Flat file · 0" + name.slice(-1);
@@ -436,6 +580,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       "office-phone": "Desk phone", "office-papers": "Loan records",
       "cart-lock": "Combination lock", "cart-door-l": "Chromebook cart", "cart-door-r": "Chromebook cart",
       "theo-papers": "Loose pages", "shelf-fiction": "Fiction", "shelf-2": "Yearbooks",
+      "shelf-3":"Display books", sofa:"Blue couches",
       "puzzle-table": "Lighthouse jigsaw", display:"Research display", computer:"Catalog",
       note:"Sticky note", desk:"Circulation desk", tray:"Output tray", copier:"Copier",
       keypad:"Keypad", clipboard:"Sign-out sheet", server:"Print server", laptop:"Chromebook",
@@ -740,6 +885,55 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     labels,
     workPoint,
     inspectHit,
+    inspectPoint,
+    pagePoint,
+    pullLock(t) {
+      if (!t) pose.rebound = pose.pulling;
+      pose.pulling = t;
+      dirty = true;
+    },
+    studyCode(value,key) {
+      pose.studyCode = value;
+      if (key) {
+        pose.studyKey = key;
+        pose.studyDepth = 1;
+      }
+      dirty = true;
+    },
+    inspectVolume,
+    browse(i) { if (pose.volume !== i) { pose.volume = i; dirty = true; } },
+    dragMagnet(p) { pose.magnet = p; dirty = true; },
+    wheelGrip(x,y) {
+      // Drags start on a real arm or its handle. Allow for fingertips.
+      const wheel = parts["wheel-"+pose.range].parent;
+      for (let i=0;i<3;i++) {
+        const a = Math.PI/2 + wheel.rotation.z + i*2*Math.PI/3;
+        const dx = Math.cos(a), dy = -Math.sin(a);
+        const t = clamp(dx*x+dy*y,.078,.243);
+        if (Math.hypot(x-t*dx, y-t*dy) < .047) return true;
+      }
+      return false;
+    },
+    focusRange(i) {
+      // Finish the previous handle's rotation without changing its angle.
+      pivots.angles[pose.range] -= pose.rim;
+      pose.rim = pose.turnBy = pose.grip = 0;
+      pose.range = i;
+      dirty = true;
+    },
+    turnRange(arc, release = false) {
+      if (release) {
+        pose.rim += arc;
+        pose.grip = 0;
+        pose.turnBy += (Math.sign(arc) || 1) * Math.PI/2;
+      } else pose.grip = arc;
+      dirty = true;
+    },
+    liftLabel(lift, piece = false) {
+      pose.lift = lift;
+      pose.labelPiece = piece;
+      dirty = true;
+    },
     previewTurn(radians) {
       pose.dragTurn = radians;
       dirty = true;
@@ -758,7 +952,16 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       pose.feed = reduce.matches ? null : 0;
       dirty = true;
     },
-    displayPIN(value) { pose.pin = value; dirty = true; },
+    displayPIN(value,key) {
+      pose.pin = value;
+      if (key) {
+        pose.copierKey = key;
+        pose.copierDepth = 1;
+      }
+      dirty = true;
+    },
+    catalog(query,results) { pose.query = query; pose.results = results; dirty = true; },
+    passwordLength(n) { pose.passwordSize = n; dirty = true; },
     refresh() { animate(s,99); dirty = true; },
     capture,
     quality,

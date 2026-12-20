@@ -5,6 +5,7 @@
 // to game.
 import { dairySlip, replyEnding } from "./postcard.js";
 import { dispositionEnding } from "./proof.js";
+import { canSendGame } from "./draw.js";
 import { THEO, poems, locals, beads, riddles } from "./case.js";
 import { pieceFront, pieceBack, stripBack } from "./jigsaw.js";
 
@@ -14,7 +15,8 @@ export const esc = (text) =>
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   );
 export const HERE = "Media Center &nbsp;•&nbsp; 4th period";
-const JOB = "scavenger_for_KV.doc";
+export const JOB = "scavenger_for_KV.doc";
+export const queueStatus = s => s.released ? "Complete. 6 of 6 printed" : "2 of 6 printed. 4 held (private print)";
 
 export const itemNames = {
   page1: "Page 1 of the print job",
@@ -22,6 +24,8 @@ export const itemNames = {
   workorder: "Mr. Dale’s work order",
   envelope: "Jess’s envelope",
   bracelet: "Half a friendship bracelet",
+  magnet: "Red magnetic bookmark",
+  challenge: "Game 436 · Challenge card",
   pages: "Pages 3 to 5",
   page6: "Page 6",
   "piece-0": "A jigsaw piece from Jess’s envelope",
@@ -136,6 +140,21 @@ export function documents(c, s) {
   const [call, title, author] = c.book;
   const place = places[c.word];
   const docs = {
+    magnet: [
+      "The red bookmark",
+      '<p>There’s a tiny magnet inside the stitched X. The back of the ribbon is covered in neat little capitals.</p>' +
+        '<div class="index-card"><p class="pencil">K — Bring this to our table between the blue couches. I’m still circles. You’re crosses. Block my line without finishing yours. We’re going for 436 draws in a row. — J</p></div>',
+      "paper",
+      "From the display behind the blue couch",
+    ],
+    challenge: [
+      "Game 436",
+      '<div class="index-card"><p class="card-head">LUNCH LEAGUE &nbsp;·&nbsp; MAY 2006</p><p class="pencil">K — I saved our game just how it was when you got up. If you ever feel like playing again, send me the next move. You don’t have to write anything else.</p><p class="sign">J</p></div>' +
+        '<p>The last square you played is there in red. The signature has the same long hook as the one on the copier page.</p>' +
+        '<p class="aside">Check the sender in the old server’s queue. You can leave the challenge with your report if you keep page 6 and leave the recording in place.</p>',
+      "paper",
+      "In the oak table",
+    ],
     varga: [
       "A sticky note on the counter",
       '<div class="sticky"><p>Somebody is printing junk to the copier and I can’t stay to find out who. Sub emergency in the front office.</p><p>Theo was at the copier when it started, and now he’s at the nurse with his study room locked. IT was here this morning. And the seniors have that scavenger hunt going.</p><p>Can you figure out who’s doing it before the bell? Leave me a note right here. I’ll owe you one.</p><p class="sign">— Ms. V</p></div>' +
@@ -175,7 +194,7 @@ export function documents(c, s) {
     ],
     sheet: [
       "The sign-out sheet",
-      "<p>A clipboard hung on the cart’s handle. Every Chromebook that leaves the cart gets a line, and a tick when it comes back.</p>" + sheet(c),
+      "<p>Each return gets a tick. Circle up to two rows to keep them in your notebook. Tap again to erase.</p>" + sheet(c),
       "paper wide",
       "Chromebook cart",
     ],
@@ -196,7 +215,7 @@ export function documents(c, s) {
     workorder: [
       "A work order",
       '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> K. Varga<br><b>Issue:</b> Chromebook cart B not charging (bottom row). Restore the radio club’s 2006 archive for the reunion.</p><p class="pencil">7:40 Replaced the cart’s power strip. Bottom row charging OK.<br>7:55 Set up a loan machine on the fixed range (900s), back corner. Loaded the last backup from LIBSRV01, including the old lab controls. Jess and Kay’s shared account still works.<br>10:58 Reconnected the print lab, rebooted the media center switch. The copier has the old printer’s address. Check for held jobs before shutdown.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
-        "<p>It was lying on top of the Chromebooks, where he must have set it down.</p>",
+        "<p>Mr. Dale folded it over the rail inside the cart.</p>",
       "paper",
       "Inside the Chromebook cart",
     ],
@@ -222,9 +241,10 @@ export function documents(c, s) {
         JOB +
         "</td><td>jmoreno</td><td>6</td><td>" +
         sentText(c) +
-        "</td><td>Printing: 2 of 6. 4 held (private print)</td></tr></table><p class=\"screen-note\">Paper jam before page 1 · " +
+        "</td><td>" + queueStatus(s) + "</td></tr></table><p class=\"screen-note\">Paper jam before page 1 · " +
         jamText(c) +
-        ". 12/15 11:01 AM · Queue restored. 11:02 AM · Two cover pages delivered. Four pages await PIN.</p>" +
+        ". 12/15 11:01 AM · Queue restored. 11:02 AM · Two cover pages delivered. " +
+        (s.released ? "PIN accepted. Pages 3–6 delivered." : "Four pages await PIN.") + "</p>" +
         '<div class="notepad"><p class="screen-head">for_K.txt - Notepad</p><p>last piece, in case i forget:</p><p>' +
         esc(riddles[c.spots[2]]) +
         "</p></div></div>" +
@@ -387,10 +407,13 @@ export function looks(c, s) {
     chairs: ["A chair", "<p>A chair on casters. They all roll. They’re not supposed to.</p>"],
     stools: ["A stool", "<p>A red high-top stool, the kind everybody fights over at lunch.</p>"],
     hightop: ["A high-top table", "<p>Another tall table, across from the offices. Somebody’s chemistry notes are under a sticky ring of orange juice.</p>"],
-    "shelf-3": ["The face-out display", "<p>New books turned cover-out behind the blue couch. A sign on top says “Judge these by their covers.”</p>"],
+    "shelf-3": ["The face-out display", "<p>Books turned cover-out behind the blue couches.</p>" +
+      (s.items.includes("magnet") ? "<p>There’s a dent in a book where the little red clasp sat.</p>" : "<p>On the shelf nearest the copier, a red ribbon sticks out of a book laid flat.</p>")],
     cafe: ["A café table", "<p>A square white table on a four-legged star base. A water bottle ring is drying on the top.</p>"],
     booth: ["The booth tables", "<p>Two long tables in the middle of the floor with red and white bench sofas either side, the best seats in the building. Somebody has left a pencil in the crack of the cushion.</p>"],
-    sofa: ["The blue couches", "<p>Low blue seats, mostly for reading and partly for napping. The oak cube table is covered in pencilled tic-tac-toe.</p>"],
+    sofa: ["The blue couches", "<p>Low blue seats, mostly for reading and partly for napping.</p>" +
+      (s.gameOpen ? "<p>The table stands open between them. There’s a little tray of counters inside.</p>" :
+        "<p>Someone scratched a game of tic-tac-toe into the table between them. Two tiny brass hinges catch the light.</p>")],
     "caf-booth": ["A Half Caf booth", "<p>Red and white benches either side of a little white table, a row of them along the wall. At lunch they fill up in about forty seconds. Right now there’s a lone crouton under one of them.</p>"],
     "cafe-counter": ["The Half Caf counter", "<p>A long counter along the wall with bar stools, for eating standing up or sitting high. A sign: “Wipe it like your grandma is watching.”</p>"],
     "conf-b": ["Conference Room B", "<p>Through the glass: a long table, a dozen chairs and a counter with cabinets. A department meeting left a ring of coffee cups and a whiteboard that just says “TBD”.</p>"],
@@ -461,6 +484,7 @@ export const secretsList = [
   ["flyer", "The flyer under the flyers"],
   ["initials", "Initials under the counter"],
   ["half", "The other half"],
+  ["game", "The lunch league’s last game"],
 ];
 
 // How the period ends.
@@ -477,6 +501,7 @@ export const endings = [
   ["credits", "Roll Credits"],
   ["waiting", "Two O’Clock"],
   ["live", "Both Mics Live"],
+  ["draw", "Your Move"],
 ];
 export const suspects = [
   ["theo", "Theo Bergstrom"],
@@ -486,5 +511,6 @@ export const suspects = [
 ];
 export function endingOf(s) {
   if (s.blamed !== "2006") return "wrong";
+  if (s.leftGame && !s.gave && canSendGame(s)) return "draw";
   return replyEnding(s, dispositionEnding(s) || (s.gave ? "twenty" : "closed"));
 }

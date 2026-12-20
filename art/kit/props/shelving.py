@@ -10,10 +10,11 @@ props.finishes (maple for a modern school, honey for older oak).
 Every case calls mark("furniture") with its footprint so layout_check.py
 counts it in the walkway map."""
 
-from math import pi
+from math import pi, tau
 from random import Random
 
-from studio import box, brass, group, item, lathe, linen, mark, material, paper, plane, text, up_close
+from forms import loft, rrect
+from studio import box, brass, cyl, group, item, lathe, linen, mark, material, paper, plane, ring, text, up_close
 
 from props import art
 from props import finishes as F
@@ -21,6 +22,42 @@ from props.books import bookend, books, flat, shelf_label
 
 _rng = Random(31)
 _games = []
+
+
+def handwheel():
+    """A geared three-arm crank for compact shelving. The axle is local -Y."""
+    mark("furniture", w=.54, d=.134, h=.54)
+    face = (pi/2, 0, 0)
+    # Turned hub, release button and bearing. The handles have separate
+    # axles so a hand can keep its grip through a full turn.
+    lathe(0,0,0,[(0,0),(.068,0),(.068,.012),(.06,.017),(.041,.025),
+                  (.041,.034),(.054,.04),(.054,.064),(.046,.072),(0,.072)],
+          F.black_plastic, n=32, rot=face)
+    ring(0,-.072,0,.030,.002,F.keycap_light,rot=face,n=30)
+    cyl(0,-.074,0,.020,.008,F.grey_plastic,rot=face,n=24)
+    cyl(0,-.079,0,.008,.003,F.red,rot=face,n=16)
+    for i in range(3):
+        with group(rot=(0,tau*i/3,0)):
+            shapes = [(.022,.074,.034),(.061,.061,.035),(.206,.034,.027),
+                      (.239,.042,.031),(.249,.039,.029),(.26,.027,.022),(.264,.012,.016)]
+            loft([rrect(w,d,.011,5,h,cy=-.048) for h,w,d in shapes],
+                 F.black_plastic, name="Tapered wheel arm")
+            cyl(0,-.068,.243,.012,.019,F.chrome,rot=face,n=18)
+            lathe(0,-.074,.243,[(.013,0),(.019,.003),(.021,.014),(.022,.039),
+                                 (.024,.046),(.022,.055),(.015,.058),(0,.058)],
+                  F.grey_plastic,n=20,rot=face)
+            ring(0,-.126,.243,.022,.0018,F.rubber,rot=face,n=18)
+            cyl(0,-.132,.243,.009,.002,F.black_plastic,rot=face,n=16)
+
+
+def index_frame(w=.214, h=.136):
+    """Painted steel library label holder with a slot along its upper edge."""
+    mark("furniture", w=w+.024,d=.014,h=h+.02)
+    box(0,-.001,0,w+.024,.005,h+.02,F.grey_plastic,.002)
+    for s in (-1,1):
+        box(s*(w/2+.004),-.007,0,.014,.012,h+.019,F.black_plastic,.002)
+        cyl(s*(w/2+.004),-.013,h*.35,.0028,.001,F.silver,rot=(pi/2,0,0),n=10)
+    box(0,-.007,-h/2-.003,w+.017,.012,.012,F.black_plastic,.002)
 
 
 def _wood(wood):

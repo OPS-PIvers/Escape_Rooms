@@ -93,5 +93,5 @@ assert.equal(drawers.size, 7);
 assert.equal(offsets.size, 4);
 assert.equal(pairs.size, 20);
 assert.deepEqual(stories, new Set([...outcomes,"waiting","live"]));
-assert.deepEqual(new Set(endings.map(([id])=>id)), new Set([...stories,"wrong","closed","twenty","bell"]));
+assert.deepEqual(new Set(endings.map(([id])=>id)), new Set([...stories,"wrong","closed","twenty","bell","draw"]));
 console.log("Print lab: 1,024 cases, two editions, six tape orders, seven drawers, twenty stamp pairs and eight additional outcomes OK");

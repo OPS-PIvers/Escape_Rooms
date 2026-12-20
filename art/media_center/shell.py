@@ -89,6 +89,12 @@ def wall(length, holes, *, tile=False, base=True):
     def span(a,b,lo,hi):
         verts = [(x,y,z) for z in (lo,hi) for y in (0,WALL) for x in (a,b)]
         faces = [(0,1,5,4),(2,6,7,3),(0,2,3,1),(4,5,7,6)]
+        if tile:
+            # Finish the room face in tile. Leaving a second unlit face
+            # 2 mm behind it gave dark chequers across the long diagonal
+            # from the printer to the booths.
+            faces = faces[1:]
+            wall_face(a,b,lo,hi,0,-1,"tile",BLOCK,-length/2)
         mesh("Wall span",verts,faces,paint)
 
     def jamb(x,lo,hi,direction):
@@ -109,18 +115,12 @@ def wall(length, holes, *, tile=False, base=True):
         span(a,b,hi,HEIGHT)
         if lo > 0:
             span(a,b,0,lo)
-            if tile:
-                wall_face(a, b, 0, lo, -0.002, -1, "tile", BLOCK, -half)
-        if tile:
-            wall_face(a, b, hi, HEIGHT, -0.002, -1, "tile", BLOCK, -half)
         cursor = b
     if cursor < half:
         spans.append((cursor, half))
     for a, b in spans:
         span(a,b,0,HEIGHT)
-        if tile:
-            wall_face(a, b, 0, HEIGHT, -0.002, -1, "tile", BLOCK, -half)
-        elif base:
+        if base and not tile:
             box((a + b) / 2, -0.006, 0.05, b - a, 0.012, 0.1, trim_grey, 0.001)
 
 

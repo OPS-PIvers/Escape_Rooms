@@ -6,16 +6,24 @@
 // turned into Three's (x, z, -y) by `at`, so they can be checked against
 // the .py files that place the furniture.
 import * as T from "../../vendor/three.module.min.js";
+import { accessPad } from "../kit/accessPad.js";
+import { keycaps } from "../kit/keycaps.js";
+import { loanCart } from "./loans.js";
+import { readingStrip } from "../kit/readingStrip.js";
+import { terminal } from "./catalog.js";
+import { stripX } from "./acrostic.js";
 import { winder } from "../kit/crank.js";
-import { winterWindows } from "./daylight.js";
+import { winterWindows, panelLight } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
-import { proofCase, drawProof } from "./proof.js";
+import { proofCase, drawProof, records, bundles } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
 import { printJob } from "./printJob.js";
-import { launch } from "../kit/paperFeed.js";
+import { lunchTable, bindShelf } from "./reading.js";
+import { touchDisplay } from "./copier.js";
 import { canvasMap, standard, softBox, contact } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { THEO, makeCase } from "./case.js";
+import { THEO, makeCase, poems } from "./case.js";
+import { queueStatus, sentText } from "./story.js";
 import * as J from "./jigsaw.js";
 import * as W from "./walk.js";
 
@@ -86,7 +94,7 @@ function slipMap() {
     ctx.fillRect(0, 0, w, 22);
     ctx.fillStyle = "#fff";
     sans(ctx, 12, "bold");
-    ctx.fillText("STUDY ROOM A · RESERVED", 10, 15);
+    ctx.fillText("STUDY ROOM A · RESERVED", 10, 15, 150);
     ctx.fillStyle = "#222";
     sans(ctx, 11);
     ctx.fillText("4th period, 10:58 – 11:50", 10, 40);
@@ -98,78 +106,57 @@ function slipMap() {
     ctx.fillRect(0, 0, 4, h);
   });
 }
-function tagMap() {
-  return canvasMap(70, 46, (ctx, w, h) => {
-    ctx.fillStyle = "#efe7cf";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#2a3550";
-    hand(ctx, 8);
-    wrap(ctx, "Combo = slots still signed out, smallest first. — KV", 60).forEach((line, i) => ctx.fillText(line, 5, 12 + i * 10));
-  });
-}
-function copierMap(released, pin = "", feeding = 0) {
-  return canvasMap(220, 130, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#1d4f8a");
-    g.addColorStop(1, "#0f2f58");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#fff";
-    if (released) {
-      sans(ctx, 20, "bold");
-      ctx.fillText(feeding ? "Printing…" : "Ready", 14, 40);
-      sans(ctx, 11);
-      ctx.fillStyle = "#cfe0f5";
-      ctx.fillText(feeding ? "Private print    /    "+feeding+" of 4" : "No held jobs",14,62);
-      return;
+// The screen in the last bay keeps the job's original submission time,
+// even after the copier reports all six pages delivered. Only the length
+// of the player's entry is used to draw the login box.
+function oldTerminal(group) {
+  const map = canvasMap(600,360,()=>{},1.5);
+  const lcd = named(sheet(.348,.208,map,"front",true),"server");
+  lcd.position.copy(at(8.702,.2386,.319));
+  group.add(lcd);
+  const ctx = map.image.getContext("2d");
+  let last;
+  return (s, pose) => {
+    const stamp = [s.seed,s.serverIn,s.released,pose.passwordSize].join("/");
+    if (last === stamp) return;
+    last = stamp;
+    function box(x,y,w,h,color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x,y,w,h);
     }
-    ctx.fillStyle = "#f2b233";
-    ctx.fillRect(0, 0, w, 22);
-    ctx.fillStyle = "#1a1a1a";
-    sans(ctx, 11, "bold");
-    ctx.fillText("HELD JOB · PRIVATE PRINT", 10, 15);
-    ctx.fillStyle = "#fff";
-    sans(ctx, 11, "bold");
-    ctx.fillText("scavenger_for_KV.doc", 10, 42);
-    sans(ctx, 10);
-    ctx.fillStyle = "#cfe0f5";
-    ctx.fillText("from \\\\LIBSRV01 · jmoreno", 10, 58);
-    ctx.fillText("2 printed · 4 held", 10, 73);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(10, 86, 120, 30);
-    ctx.fillStyle = "#555";
-    sans(ctx, 12);
-    ctx.fillText(pin === "ERROR" ? "Try again" : "PIN: "+pin.padEnd(4,"_").split("").join(" "),18,106);
-  });
-}
-function catalogMap() {
-  return canvasMap(260, 150, (ctx, w, h) => {
-    ctx.fillStyle = "#f4f6f9";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#1f4e79";
-    ctx.fillRect(0, 0, w, 24);
-    ctx.fillStyle = "#fff";
-    sans(ctx, 12, "bold");
-    ctx.fillText("Library Catalog", 10, 16);
-    ctx.fillStyle = "#fff";
-    ctx.strokeStyle = "#9aa7b8";
-    ctx.fillRect(14, 38, 170, 22);
-    ctx.strokeRect(14, 38, 170, 22);
-    ctx.fillStyle = "#8a93a0";
-    sans(ctx, 10);
-    ctx.fillText("Search title, author, subject…", 20, 53);
-    ctx.fillStyle = "#1f4e79";
-    ctx.fillRect(190, 38, 56, 22);
-    ctx.fillStyle = "#fff";
-    ctx.fillText("Search", 200, 53);
-    ctx.fillStyle = "#4a5568";
-    for (let i = 0; i < 4; i++) {
-      ctx.fillRect(14, 76 + i * 17, 140 + ((i * 37) % 80), 5);
-      ctx.fillRect(14, 84 + i * 17, 70 + ((i * 23) % 50), 3);
+    function ink(label,x,y,size,colour="#1b2132") {
+      ctx.font = "bold "+size+"px Arial, sans-serif";
+      ctx.fillStyle = colour;
+      ctx.fillText(label,x,y);
     }
-  });
+    box(0,0,600,360,"#386c97");
+    box(23,35,554,287,"#15293f");
+    box(20,33,554,285,"#dfded3");
+    box(24,37,546,35,"#123f92");
+    ink(s.serverIn ? "LIBSRV01     /     Private print" : "LIBSRV01     /     Log On",37,62,22,"#fff");
+    if (s.serverIn) {
+      box(34,88,526,128,"#fafcfb");
+      ink("scavenger_for_KV.doc",47,121,24);
+      ink(sentText(makeCase(s.seed)),47,158,20);
+      ink(queueStatus(s),47,193,19,s.released ? "#255339" : "#763f27");
+      ink("for_K.txt",45,259,20);
+      ink("last piece, in case i forget…",45,288,18);
+    } else {
+      for (const y of [105,170]) box(200,y,331,40,"#fff");
+      ink("User name",64,133,20);
+      ink("Password",64,198,20);
+      ink("jmoreno",212,133,22);
+      ink("•".repeat(pose.passwordSize || 0),213,199,25);
+      box(411,246,120,41,"#54575a");
+      box(413,248,116,37,"#eeeae1");
+      ink("OK",454,274,20);
+    }
+    for (let i=0;i<360;i+=3) box(0,i,600,1,"#001b3216");
+    map.needsUpdate = true;
+  };
 }
-function laptopMap() {
+
+function laptopMap(tag = "") {
   return canvasMap(200, 124, (ctx, w, h) => {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, w, h);
@@ -177,7 +164,7 @@ function laptopMap() {
     ctx.fillRect(0, 0, w, 16);
     ctx.fillStyle = "#333";
     sans(ctx, 9, "bold");
-    ctx.fillText("Print jobs", 8, 11);
+    ctx.fillText("Print jobs     " + tag, 8, 11);
     sans(ctx, 8.5);
     const rows = [
       ["Bio lab report — Enzymes", "2 pp", "11:01 AM"],
@@ -199,18 +186,41 @@ function laptopMap() {
     ctx.fillText("Close", 22, 107);
   });
 }
-function papersMap() {
-  return canvasMap(85, 110, (ctx, w, h) => {
-    ctx.fillStyle = "#f7f7f3";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#555";
-    for (let i = 0; i < 12; i++) ctx.fillRect(10, 14 + i * 7, 50 + ((i * 29) % 20), 2);
-    // Theo's sticky note on top.
-    ctx.fillStyle = "#9fe0f2";
-    ctx.fillRect(38, 58, 40, 40);
-    ctx.fillStyle = "#123";
-    hand(ctx, 6);
-    ["Ms V —", "not mine?", "— Theo"].forEach((t, i) => ctx.fillText(t, 42, 70 + i * 9));
+function papersMap(word) {
+  return canvasMap(864,1116,(ctx,w,h) => {
+    ctx.fillStyle = "#fffdf5";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#27282d";
+    ctx.font = "bold 24px monospace";
+    ctx.fillText("scavenger_for_KV.doc",56,72);
+    ctx.fillText("jmoreno  ·  page 2 of 6",508,72);
+    ctx.fillRect(56,96,w-112,2.5);
+    ctx.font = "20px 'Courier New',monospace";
+    poems[word].forEach((line,i) => ctx.fillText(line,60,198+64*i));
+    ctx.font = "32px Georgia,serif";
+    ctx.fillText("Look the word up. I’ve left the next part in the",60,557);
+    ctx.fillText("book about it, on the shelf that never moves.",60,599);
+    ctx.fillText("— J",60,653);
+    ctx.fillStyle = "#777";
+    ctx.fillRect(56,990,w-112,1.6);
+    ctx.font = "24px monospace";
+    ctx.fillText("MAY 2006   /   LIBRARY AIDES",56,1040);
+    ctx.fillText("page 2 of 6",640,1040);
+  },1.5);
+}
+
+function studyNote() {
+  return canvasMap(268,268,(ctx,w,h) => {
+    const bg = ctx.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,"#93cddc");
+    bg.addColorStop(.84,"#acf0ff");
+    bg.addColorStop(1,"#baeefa");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#1e345a";
+    hand(ctx,20);
+    ["Ms. V, I think I grabbed","this off the copier with","my lab report by","accident?? Not mine.","Had to go to the nurse.","— Theo"].forEach(
+      (line,i)=>ctx.fillText(line,i===5?147:15,43+i*36,w-28));
   });
 }
 
@@ -288,27 +298,12 @@ function researchProps(scene) {
   display.position.set(8.18,1.30,-8.536);
   scene.add(display);
   const lectern = frame(scene,10.9,8.5,.74,-.05);
-  const lid = frame(lectern,.1,.11,.016,0,-.3);
-  const screen = named(sheet(.29,.18,slide,"front",true),"lectern");
-  screen.position.copy(at(0,-.0052,.11));
+  keycaps(lectern,.1);
+  const lid = frame(lectern,.1,.104,.016,0,-.3);
+  const screen = named(sheet(.29,.17,slide,"front",true),"lectern");
+  screen.position.copy(at(0,-.0043,.119));
   lid.add(screen);
-  const label = canvasMap(210,270,(ctx,w,h) => {
-    ctx.fillStyle="#faf6e8";
-    ctx.fillRect(0,0,w,h);
-    ctx.fillStyle="#203d55";
-    ctx.fillRect(15,14,180,30);
-    ctx.fillStyle="#fff";
-    sans(ctx,11,"bold");
-    ctx.fillText("AV    /    REUNION RADIO",27,33);
-    ctx.fillStyle="#1d3545";
-    sans(ctx,19,"bold");
-    ctx.fillText("Release form",15,76);
-    for(let j=0;j<12;j++) ctx.fillRect(16,92+j*8,j%4===3 ? 102 : 173,1.5);
-    hand(ctx,14);
-    ctx.fillText("K. Varga",17,214);
-    ctx.fillText("J. Moreno",112,217);
-    ctx.fillRect(16,222,178,1);
-  });
+  const folders=[];
   // File boards have a coloured back, a tab, a stack of copies and a clip.
   [6.6,9.5,12.4].forEach((x,i) => {
     const g = frame(scene,x-.32,5.9,.741,[.12,-.08,.16][i]);
@@ -323,10 +318,50 @@ function researchProps(scene) {
     part(.08,.004,.027,board,-.098,.002,-.19);
     part(.21,.009,.27,standard(0xfbf6eb),0,.0095,0);
     part(.081,.01,.035,metal,0,.019,-.134);
-    const form = named(sheet(.21,.27,label,"up"),"release-"+i);
-    form.position.y=.0144;
+    const map = canvasMap(210,270,()=>{},4);
+    folders.push(map);
+    const form = named(sheet(.21,.27,map,"up"),"release-"+i);
+    form.position.y=.0146;
     g.add(form);
   });
+  let last;
+  return s => {
+    if (last === s.seed) return;
+    last = s.seed;
+    records(makeCase(last)).forEach((record,i) => {
+      const map = folders[i], ctx=map.image.getContext("2d");
+      ctx.fillStyle="#faf6e8";
+      ctx.fillRect(0,0,210,270);
+      ctx.fillStyle="#203d55";
+      ctx.fillRect(15,19,180,23);
+      ctx.fillStyle="#fff";
+      sans(ctx,10,"bold");
+      ctx.fillText("AV    /    REUNION RADIO",26,34);
+      ctx.fillStyle="#1d3545";
+      sans(ctx,17,"bold");
+      ctx.fillText("Release form",15,68);
+      sans(ctx,8);
+      ctx.fillText("STUDENT RADIO    /    MAY 2006",16,82);
+      ctx.fillStyle=["#9d6312","#215e8c","#973e5f"][i];
+      ctx.fillRect(16,92,178,1.6);
+      ctx.font="bold 14px monospace";
+      ctx.fillText(record.access+"   •   TAKE "+record.take,16,115);
+      ctx.font="italic 14px Georgia";
+      ctx.fillText(record.title,16,135);
+      ctx.fillStyle="#1d3545";
+      sans(ctx,10);
+      ctx.fillText("Reunion use permitted through",16,163);
+      ctx.fillText("the red leader only.",16,177);
+      ctx.font="15px Ink, cursive";
+      ctx.fillText("K. Varga",17,211);
+      ctx.fillText("J. Moreno",112,214);
+      ctx.fillRect(16,218,178,1);
+      sans(ctx,8);
+      ctx.fillText("PRODUCERS",17,230);
+      ctx.fillText(bundles[i].toUpperCase()+"    /    FILE COPY",112,250);
+      map.needsUpdate=true;
+    });
+  };
 }
 
 // A low-iron pane still reflects almost everything at grazing incidence.
@@ -433,19 +468,38 @@ function meters(column) {
 }
 
 export function props(scene, parts, pivots) {
+  bindShelf(parts);
+  const updateTable = lunchTable(parts,pivots);
+  const updateLoans = loanCart(scene,parts);
+  const switchPanels = panelLight(parts);
   glazing(scene);
   const clock = schoolClock();
   clock.mount(scene, "clock", 4.908, 2.32, -5.48, -Math.PI/2);
   clock.mount(scene, "lab-clock", -6.56, 2.05, 2.057);
-  const updateBench = printBench(scene);
+  const updateBench = printBench(scene,parts);
   // Everything here but the window view sits on the offices, the desk or
   // the copier, which were modelled a quarter turn from the floor plan
   // (art/media_center/shared.py): place them in that frame and turn it.
-  researchProps(scene);
+  const updateForms = researchProps(scene);
   const group = new T.Group();
   group.rotation.y = Math.PI / 2;
   scene.add(group);
   group.updateMatrixWorld();
+  const updateTerminal = oldTerminal(group);
+  // The card and its backing ride with range zero. The raised ID card
+  // exposes a typewritten classification left in the steel holder.
+  const archiveLabel = named(sheet(.207,.127,canvasMap(207,127,(ctx,w,h) => {
+    ctx.fillStyle = "#e6dab7";
+    ctx.fillRect(0,0,w,h);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#5c4540";
+    ctx.font = "bold 23px monospace";
+    ctx.fillText("000 – 099",w/2,53);
+    ctx.font = "13px monospace";
+    ctx.fillText("GENERAL WORKS",w/2,79);
+  })),"range-0");
+  archiveLabel.position.set(W.wheelX(0),1.63,-6.093);
+  parts["range-0"].add(archiveLabel);
 
   // --- The winter fields through the classroom's north windows --------
   const loader = new T.TextureLoader();
@@ -471,74 +525,51 @@ export function props(scene, parts, pivots) {
   // --- Study Room A: the slip on the door, the keypad, Theo's things ---
   const slip = named(new T.Mesh(new T.PlaneGeometry(0.17, 0.12), new T.MeshStandardMaterial({ map: slipMap(), roughness: 0.8 })), "door-a");
   slip.position.copy(at(-9.52, 6.0035, 1.48));
+  const tape = standard(0xffefbe,0,.32,{transparent:true,opacity:.55,depthWrite:false});
+  for (const [x,y,angle] of [[-.063,.059,.08],[.062,-.058,-.12]]) {
+    const strip = new T.Mesh(new T.PlaneGeometry(.04,.013),tape);
+    strip.position.set(x,y,.0004);
+    strip.rotation.z = angle;
+    slip.add(strip);
+  }
   column.add(slip);
   slip.updateMatrixWorld();
   pivots.doorA.attach(slip);
-  const keypadBody = named(new T.Mesh(new T.BoxGeometry(0.075, 0.12, 0.022), standard("#26282b", 0.3, 0.4)), "keypad");
-  keypadBody.position.copy(at(-8.81, 5.989, 1.22));
-  column.add(keypadBody);
-  const keys = canvasMap(75, 120, (ctx, w, h) => {
-    ctx.fillStyle = "#2b2d31";
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#d9dde2";
-    sans(ctx, 11, "bold");
-    "123456789*0#".split("").forEach((ch, i) => {
-      const x = 10 + (i % 3) * 21,
-        y = 30 + Math.floor(i / 3) * 21;
-      ctx.fillStyle = "#4a4e55";
-      ctx.fillRect(x, y, 16, 16);
-      ctx.fillStyle = "#e8ebef";
-      ctx.fillText(ch, x + 4.5, y + 12);
-    });
-  });
-  const keypadFace = named(new T.Mesh(new T.PlaneGeometry(0.07, 0.112), new T.MeshStandardMaterial({ map: keys, roughness: 0.5 })), "keypad");
-  keypadFace.position.copy(at(-8.81, 5.977, 1.22));
-  column.add(keypadFace);
-  const ledMat = new T.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false });
-  const led = new T.Mesh(new T.CircleGeometry(0.0055, 12), ledMat);
-  led.position.copy(at(-8.81, 5.976, 1.263));
-  led.raycast = () => {};
-  column.add(led);
+  const reader = frame(column,-8.81,5.999,1.22);
+  const updateReader = accessPad(reader,"keypad");
 
   // Theo's Chromebook screen and his papers.
   const laptop = frame(column, -10.235, 7.45, 0.74, 0.2);
+  keycaps(laptop);
   const lid = new T.Group();
-  lid.position.copy(at(0, 0.11, 0.016));
+  lid.position.copy(at(0, 0.104, 0.016));
   lid.rotation.x = -0.3;
   laptop.add(lid);
-  const screen = named(sheet(0.29, 0.18, laptopMap(), "front", true), "laptop");
-  screen.position.copy(at(0, -0.0052, 0.11));
+  let laptopSeed;
+  const screen = named(sheet(.29,.17,null,"front",true),"laptop");
+  screen.position.copy(at(0, -0.0043, 0.119));
   lid.add(screen);
-  const papers = named(sheet(0.17, 0.22, papersMap(), "up"), "theo-papers");
-  papers.position.copy(at(-9.71, 7.42, 0.7425));
-  papers.rotation.z = -0.25;
-  column.add(papers);
+  // Page two travelled with Theo's lab report. Both the poem and the
+  // smaller blue slip are readable at the table before they are taken.
+  const papers = frame(column,-9.71,7.53,.74,-.2);
+  const poem = named(sheet(.216,.279,null,"up"),"theo-papers");
+  poem.position.y = .0012;
+  papers.add(poem);
+  contact(papers,.249,.311);
+  const guide = readingStrip(papers,"theo-papers",-.06025);
+  const sticky = frame(papers,.042,-.066,.0012,.14);
+  const note2 = named(sheet(.076,.076,studyNote(),"up"),"theo-papers");
+  note2.position.y = .001;
+  sticky.add(note2);
+  contact(sticky,.091,.087);
 
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
   const updateJob = printJob(copier);
-  const panel = new T.Group();
-  // On top of the copier's white paper tower (circulation.py copier()).
-  panel.position.copy(at(0.404, -0.19, 1.0));
-  panel.rotation.x = 0.55;
-  copier.add(panel);
-  const copierMat = new T.MeshBasicMaterial({ map: copierMap(false), toneMapped: false });
-  const copierScreen = named(new T.Mesh(new T.PlaneGeometry(0.25, 0.15), copierMat), "copier");
-  copierScreen.rotation.x = -Math.PI / 2;
-  copierScreen.position.set(0, 0.0145, -0.005);
-  panel.add(copierScreen);
+  const updateDisplay = touchDisplay(copier);
 
   // --- The circulation computer's screen --------------------------------
-  const monitor = named(new T.Mesh(new T.PlaneGeometry(0.52, 0.3), new T.MeshBasicMaterial({ map: catalogMap(), toneMapped: false })), "computer");
-  monitor.position.copy(at(4.0262, 1.0, 1.161));
-  monitor.rotation.y = Math.PI / 2;
-  group.add(monitor);
-
-  // --- The tag on the cart's lock --------------------------------------
-  const tag = named(new T.Mesh(new T.PlaneGeometry(0.07, 0.046), new T.MeshStandardMaterial({ map: tagMap(), roughness: 0.8, side: T.DoubleSide })), "cart-lock");
-  tag.position.copy(at(5.48, -4.29, 0.52));
-  tag.rotation.set(0, Math.PI, 0.08);
-  group.add(tag);
+  const updateCatalog = terminal(scene);
 
   // --- The staff office's monitors, lit once someone wakes them --------
   // The arm stands at the back of the run (art/media_center/office.py
@@ -615,12 +646,20 @@ export function props(scene, parts, pivots) {
   const seamMat = new T.LineBasicMaterial({ color: 0x15181f, transparent: true, opacity: 0.3 });
   const rimMat = new T.LineBasicMaterial({ color: 0x24262b, transparent: true, opacity: 0.85 });
   const holeMat = new T.MeshBasicMaterial({ color: new T.Color("rgb(188, 185, 178)") });
-  let cutFor = null;
+  let cutFor = null, behindLabel;
   let holes = [],
     fills = [];
   function cutPuzzle(c) {
     cutFor = c.seed;
-    for (const o of [...puzzleFrame.children]) if (o !== face) puzzleFrame.remove(o);
+    for (const o of [...puzzleFrame.children]) if (o !== face) {
+      puzzleFrame.remove(o);
+      o.traverse(child => child.geometry?.dispose());
+    }
+    if (behindLabel) {
+      behindLabel.removeFromParent();
+      behindLabel.geometry.dispose();
+      behindLabel = null;
+    }
     const cuts = J.bigCut(c);
     const pieces = [];
     for (let row = 0; row < J.BIG.rows; row++) for (let col = 0; col < J.BIG.cols; col++) pieces.push(J.piecePoints(cuts, col, row, 3));
@@ -644,6 +683,15 @@ export function props(scene, parts, pivots) {
     fills = [];
     J.GAP_COLS.forEach((gcol, g) => {
       const pts = J.piecePoints(cuts, J.CORNER_COL + gcol, J.GAP_ROW, 5);
+      if (c.pieces.some(p => p.gap === g && p.where === "label")) {
+        behindLabel = flat(pts,faceMat,0,true);
+        behindLabel.geometry.center();
+        behindLabel.position.set(W.wheelX(0)+.052,1.599,-6.092);
+        behindLabel.rotation.set(0,0,-.37);
+        behindLabel.name = "range-0";
+        behindLabel.visible = false;
+        parts["range-0"].add(behindLabel);
+      }
       const hole = new T.Group();
       hole.add(flat(pts, holeMat, 0.0027), ring(pts, rimMat, 0.0028));
       const fill = new T.Group();
@@ -712,30 +760,39 @@ export function props(scene, parts, pivots) {
     handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2 - (pose.dragTurn || 0);
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
-  let screenState;
   function update(s, pose, minutes) {
+    updateTable(s,pose);
+    switchPanels(!s.office?.dark);
     clock.update(minutes);
+    updateTerminal(s,pose);
+    updateCatalog(s,pose);
+    updateForms(s);
     updateBench(s,pose);
     updateJob(s,pose);
     setMeters(pose.signal || 0);
     updateLab(s,pose);
     if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
+    if (behindLabel) behindLabel.visible = !!pose.labelPiece;
     fills.forEach((fill, g) => {
       fill.visible = !!s.placed?.includes(g);
       holes[g].visible = !fill.visible;
     });
     for (const lit of screens) lit.visible = !!s.office?.screen;
-    led.material.color.set(s.studyOpen ? 0x33ff66 : 0xff3a2a);
-    papers.visible = !s.items.includes("page2");
-    tag.visible = !s.cartOpen;
-    const feeding = pose.feed == null ? 0 : 1+[1,2,3].filter(i=>pose.feed>=launch(i)).length;
-    const status = [s.released,pose.pin,feeding].join("/");
-    if (screenState !== status) {
-      screenState = status;
-      copierMat.map.dispose();
-      copierMat.map = copierMap(s.released,pose.pin,feeding);
-      copierMat.needsUpdate = true;
+    updateLoans(s,pose);
+    updateReader(s.studyOpen,pose.studyCode,pose.studyKey,pose.studyDepth);
+    if (s.seed !== laptopSeed) {
+      laptopSeed = s.seed;
+      screen.material.map?.dispose();
+      const current = makeCase(s.seed);
+      poem.material.map?.dispose();
+      poem.material.map = papersMap(current.word);
+      poem.material.needsUpdate = true;
+      screen.material.map = laptopMap(current.theoTag);
+      screen.material.needsUpdate = true;
     }
+    papers.visible = !s.items.includes("page2") || pose.readPoem;
+    guide.position.x = stripX(s.column);
+    updateDisplay(s,pose);
   }
   return { update };
 }

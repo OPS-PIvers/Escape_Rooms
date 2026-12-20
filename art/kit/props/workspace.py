@@ -2,7 +2,8 @@
 from math import cos, pi, sin, tau
 from random import Random
 
-from studio import box, brass, cyl, group, lathe, mark, material, mesh, text, tube
+from forms import loft, rrect
+from studio import ball, box, brass, cyl, group, item, lathe, mark, material, mesh, ring, text, tube
 from props import finishes as F
 from props.books import book
 from props.seating import caster
@@ -150,3 +151,180 @@ def staples():
         box(-.029, .002*i, .0204, .008, .0007, .0002, F.black_plastic, 0)
     text("26 / 6", .007, .008, .0203, .011, F.copy_paper, "Sans-Bold", rot=(0, 0, 0))
     text("STAPLES", .007, -.009, .0203, .008, F.copy_paper, "Sans-Bold", rot=(0, 0, 0))
+
+
+def pull_handle():
+    """Brushed loop pull. The two feet sit on the front of the drawer."""
+    for s in (-1, 1):
+        box(s*.071, -.011, 0, .012, .022, .015, F.alu, .002)
+    box(0, -.025, 0, .161, .012, .014, F.alu, .004)
+
+
+def utility_drawer():
+    """40 cm pencil drawer, origin at the centre of the front. Deck at -.061."""
+    mark("furniture", w=.4, d=.514, h=.16)
+    box(0, 0, 0, .4, .02, .16, F.laminate_grey, .003)
+    with group((0, -.01, .017)):
+        pull_handle()
+    box(0, .253, -.065, .344, .486, .008, F.laminate_grey, .002)
+    for s in (-1,1):
+        x = s*.175
+        box(x, .255, -.008, .007, .49, .121, F.panel_grey, .001)
+        box(x, .255, .053, .009, .49, .003, F.silver, .001)
+        box(s*.181, .265, -.034, .005, .445, .022, F.alu, .001)
+        box(s*.184, .288, -.034, .003, .394, .008, F.keycap_light, .0005)
+    box(0, .495, -.008, .344, .009, .12, F.panel_grey, .001)
+    # A pair of dividers bent from one piece of sheet metal.
+    for x in [-.108, .106]:
+        box(x, .184, -.039, .003, .348, .044, F.silver, .001)
+    box(0, .358, -.038, .343, .003, .046, F.silver, .001)
+
+
+def drawer_supplies():
+    """The open space between these supplies takes a tin or a stack of cards."""
+    mark("furniture", w=.33, d=.47, h=.081)
+    # Pens, with a soft collar, clip and exposed point.
+    for i, col in enumerate((F.poly_blue, F.red, F.black_plastic)):
+        with group((-.16+.017*i, .126+i*.03, .0054), rot=(-pi/2, 0, -.05+.04*i)):
+            cyl(0, 0, 0, .0049, .135, col, n=12)
+            cyl(0, 0, .051, .0054, .031, F.grey_plastic, n=12)
+            box(0, -.006, -.041, .003, .0015, .044, F.chrome, .0005)
+            cyl(0, 0, -.069, .003, .006, F.silver, n=12)
+            lathe(0, 0, .0675, [(.0045, 0), (.00065, .009)], F.alu, 10)
+    # Stapler, with crimp plate, hinge pin, magazine and curved top.
+    with group((.138, .123, 0),rot=(0,0,.04)):
+        box(0, 0, .006, .042, .151, .012, F.rubber, .005)
+        box(0, -.053, .0125, .031, .032, .002, F.chrome, .001)
+        box(0, .055, .02, .039, .035, .027, F.grey_plastic, .003)
+        cyl(0, .055, .027, .004, .043, F.alu, rot=(0,pi/2,0))
+        box(0, -.004, .024, .021, .131, .01, F.alu, .002, rot=(-.047,0,0))
+        loft([rrect(w,d,.013,6,z) for z,w,d in [(.031,.034,.143),(.043,.039,.15),
+             (.051,.037,.143),(.054,.024,.115)]], F.black_plastic, name="Stapler hood")
+    # A sealed snack bar with crimped wrapper. Printed band wraps over it.
+    with group((.002,.076,0),rot=(0,0,.1)):
+        box(0,0,.009,.127,.039,.018,F.flag_blue,.006)
+        box(0,0,.01,.069,.0395,.019,F.cardboard,.004)
+        for s in (-1,1):
+            for i in range(7):
+                box(s*(.062+.002*i),0,.006,.0022,.041,.0016,F.poly_blue,.0005)
+        text("OAT", 0,0,.0197,.018,F.copy_paper,"Sans-Bold",rot=(0,0,0))
+    # Tissue box across the back, folded edges above the slot.
+    with group((-.021, .425, 0)):
+        box(0,0,.028,.205,.106,.056,F.blue_board,.003)
+        box(0,0,.0565,.109,.022,.001,F.panel_grey,.0003)
+        for i in (-1, 0, 1):
+            box(i*.019,0,.069,.065,.002,.035,F.copy_paper,.0004,rot=(i*.27,i*.21,i*.08))
+
+
+def magnetic_bookmark():
+    """Red book ribbon with a magnetic clasp at its origin."""
+    mark("furniture", w=.046, d=.135, h=.007)
+    cyl(0,0,.002,.019,.004,F.chrome,n=28)
+    cyl(0,0,.004,.021,.003,F.flag_red,n=28)
+    box(0,-.051,.004,.04,.105,.003,F.flag_red,.001)
+    for s in (-1,1):
+        box(.017*s,-.052,.00555,.0007,.095,.0002,F.pages,0)
+        box(0,0,.00584,.005,.023,.0005,F.pages,0,rot=(0,0,s*.69))
+    for i,letter in enumerate("K+J"):
+        text(letter,0,-.041-i*.021,.00595,.018,F.pages,"Sans-Bold",rot=(0,0,0))
+    for i in range(12):
+        box(-.017+.0031*i,-.106,.0039,.002,.009+.005*sin(i),.0015,F.flag_red,0)
+
+
+def game_tray():
+    """A divided tray with wood counters, two pencils and an elastic band."""
+    mark("furniture",w=.185,d=.445,h=.049)
+    box(0,0,.005,.18,.44,.01,F.honey,.002)
+    for s in [-1,1]:
+        box(.085*s,0,.026,.01,.44,.035,F.honey,.002)
+        box(0,.215*s,.026,.16,.01,.035,F.honey,.002)
+    for i in [-1,0,1]:
+        box(0,.105*i,.026,.16,.008,.035,F.honey,.001)
+    for i in range(3):
+        for s in [-1,1]:
+            for j in range(2+i%2):
+                x,y=.035*s+.002*sin(7*i+j),-.157+.105*i+.009*cos(5*i+j)
+                cyl(x,y,.014+j*.008,.031,.008,F.red if s<0 else F.poly_blue,n=28)
+                if s<0:
+                    for rot in [-.7,.7]:
+                        box(x,y,.0182+j*.008,.005,.035,.0004,F.pages,0,rot=(0,0,rot+j*.24))
+                else:
+                    ring(x,y,.017+j*.008,.013,.003,F.pages,n=18)
+    for i in range(2):
+        y=.137+.038*i
+        cyl(.007,y,.015,.004,.12,F.honey,rot=(0,pi/2,.05*i),n=6)
+        cyl(.061,y+.003*i,.015,.0046,.012,F.silver,rot=(0,pi/2,0),n=12)
+        cyl(.069,y+.003*i,.015,.004,.006,F.red,rot=(0,pi/2,0),n=12)
+        lathe(-.053,y-.003*i,.015,[(.004,0),(.0005,.015)],F.pages,8,rot=(0,-pi/2,0))
+    ring(.013,.158,.022,.033,.0012,F.flag_red,n=24)
+
+
+def combination_lock():
+    """Steel shackle, brass and rubber armour, front to -Y. Four rotating
+    .017 m number barrels sit on the exposed axle (kit/combination.js).
+    Origin at the body centre. The door keeps its two staples."""
+    mark("furniture", w=.106, d=.053, h=.109)
+    tube([(-.027,0,.027),(-.027,0,.052),(-.022,0,.064),(-.012,0,.069),
+          (.012,0,.069),(.022,0,.064),(.027,0,.052),(.027,0,.027)],
+         .005,F.chrome,bezier=True)
+    box(0,0,0,.106,.032,.072,F.grey_plastic,.006)
+    for side in (-1,1):
+        cyl(.027*side,0,.036,.008,.003,brass,n=24)
+        box(0,-.019,side*.023+.003,.096,.027,.016,brass,.003)
+        box(0,-.034,side*.023+.003,.066,.003,.006,F.black_plastic,.001)
+        for j in range(10):
+            box((j-4.5)*.0066,-.0358,side*.023+.003,.0013,.0008,.005,F.grey_plastic,0)
+        box(.045*side,-.019,.003,.012,.028,.037,F.grey_plastic,.002)
+        for k in [-1,1]:
+            box(.044*side,-.0333,.003+.0017*k,.009,.001,.0018,F.keycap_light,.0003,
+                rot=(0,-side*k*.4,0))
+        for off in [-.026,.026]:
+            cyl(.042*side,-.0328,off+.003,.0024,.001,F.chrome,(pi/2,0,0),n=12)
+    cyl(0,-.022,.003,.009,.079,F.rubber,(0,pi/2,0),n=24)
+    # The boot is large enough to grip and pull without disturbing a dial.
+    box(0,-.007,-.034,.104,.045,.012,F.rubber,.004)
+    for k in range(3):
+        box(0,-.0298,-.037+k*.003,.078,.001,.001,F.grey_plastic,.0003)
+
+
+def keepsake_tin(letters, lid):
+    """Enamel mint tin. A separate lid hinges at (0, .046, .031)."""
+    mark("furniture", w=.15, d=.10, h=.035)
+    teal = material("Mint enamel", "378780", .27, .25, coat=.4)
+    pink = material("Faded thread", "d99b86", .92)
+    # Rolled rim with a bare aluminium inner face.
+    loft([rrect(.145,.091,.014,6,0),rrect(.15,.094,.014,6,.003),
+          rrect(.15,.094,.014,6,.028),rrect(.146,.09,.013,6,.028),
+          rrect(.146,.09,.013,6,.002)],teal, name="Mint tin")
+    loft([rrect(.146,.09,.013,6,.0021),rrect(.146,.09,.013,6,.029),
+          rrect(.143,.087,.012,6,.029),rrect(.143,.087,.012,6,.003)], F.silver,
+         cap=(False,True), name="Tin lining")
+    # Two folded lanyards, a worn, blank contact strip and a split ring.
+    for i,col in enumerate((F.flag_blue, F.red)):
+        for k in range(4):
+            box(-.005+.006*k, (.02 if i else -.02),.005+k*.002,.095,.026,.002,col,.0009,rot=(0,0,.031*(k-1)))
+    ring(.054,.019,.012,.012,.00155,F.chrome,n=24)
+    with group((-.01,.009,.012),rot=(0,0,-.14)):
+        box(0,0,.0005,.114,.026,.001,F.pages,.0004)
+        for i in range(4):
+            box((i-1.5)*.027,0,.0012,.025,.022,.0003,F.cardboard,0)
+    # The letters face up. Strands continue past the knots, to frayed ends.
+    for i,col in enumerate((pink,teal,F.pages)):
+        tube([(-.06,.007*i-.018,.014),(-.047,-.008,.015),(-.035,-.009,.018),
+              (.033,-.009,.018),(.047,-.008,.015),(.058,-.023+i*.007,.016)],.0009,col,bezier=True)
+    for s in (-1,1):
+        for i,col in enumerate((pink,teal,pink)):
+            ball(s*(.032+.005*i),-.009,.018,.0025,.003,.003,col,n=10)
+    for i,ch in enumerate(letters):
+        x = .012*(i-(len(letters)-1)/2)
+        cyl(x,-.009,.018,.0059,.007,F.print_white,n=20)
+        text(ch,x,-.009,.02165,.011,F.black_plastic,"Sans-Bold",rot=(0,0,0))
+    for x in [-.039,.039]:
+        cyl(x,.046,.031,.0027,.023,F.chrome,rot=(0,pi/2,0),n=14)
+    with item(lid):
+        loft([rrect(.153,.097,.014,6,.027),rrect(.153,.097,.014,6,.032),
+              rrect(.149,.093,.013,6,.034)],teal, name="Tin cover")
+        box(0,0,.0341,.116,.053,.0003,F.pages,.0001)
+        text("MINTS",0,0,.0345,.034,teal,"Serif-Bold",rot=(0,0,0))
+        box(0,-.047,.028,.036,.006,.005,F.chrome,.001)
+        text("2006",0,0,.0266,.023,F.pages,"Serif-Regular",rot=(pi,0,0))

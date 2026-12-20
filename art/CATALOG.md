@@ -24,6 +24,9 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Moulded architrave (door or bookcase casing) | `doors.casing(x0, x1, head, m, accent, w, stop, plinth, cap)` | Same frame as `doors.frame`. Stop bead, face, quirk, back-band and plinth blocks; `cap` adds a frieze and cap for a picture rail to die into. The Last Lesson's bookcase uses it |
 | Built-in bookcase | `shelving.carcass(..., flush=True)` and `shelving.shelf` | Side panels reach the lintel without an overhang |
 | Card catalogue | `shelving.card_catalogue(labels, wood, ink)` | Four drawers per column, clear travel 0.26 m toward −Y |
+| Racked Chromebook | `electronics.charging_device()` | Closed laptop on edge with charging lead and status lamp. Base at shelf height, front to −Y |
+| Floor copier | `copier.copier(rng)` | Four paper drawers, duplex original feeder, bypass tray and tilted .25 × .15 m touch display. Front to −Y. Supply a random generator for the stack, or hide the tray and mount `kit/paperFeed.js` at (−.09, .024, .8522) in Blender coordinates |
+| Four-wheel combination padlock | `workspace.combination_lock()` | 106 mm body centred at the origin, front to −Y. Moving number barrels in `assets/js/kit/combination.js` |
 | Reading table | `tables.reading_table(w, d, wood)` | 0.76 m high, turned legs |
 | Wooden chair | `seating.school_chair(seat=0.45, wood="honey")` | Set the seat height to suit the work surface |
 
@@ -193,6 +196,9 @@ Conventions: 1 unit = 1 m, Z up. The viewer side is −Y. Walls are modelled as 
 
 | Prop | Function | Changes during play |
 |---|---|---|
+| Cloth-bound volume | `kit/binding.js::boundVolume` | matching dimensions, opening boards, custom endpapers and jacket |
+| Stationery envelope | `kit/binding.js::envelope` | separate pocket, backing, seams and hinged flap |
+| Braided charm bracelet | `kit/beadwork.js::bracelet` | pickable alphabet beads, spacers, charm and knot with independent rotation |
 | Safe door, dial, handle, bolts | `archiveProps.js::safe` | door swings, bolts retract |
 | Desk calendar | `archiveCurios.js::calendar` | — |
 | Cut-glass ashtray with cigar | `archiveCurios.js::ashtray` | — |

@@ -196,8 +196,22 @@ def lounge(c):
         side = -1 if n == 0 else 1
         with item("shelf-3"), group((sx + side * 1.29, sy + (-0.6 if n == 0 else 0.6), 0), rot=(0, 0, -side * pi / 2)):
             face_out_shelf(1.2, 1.0, keys=("moons", "winter", "lighthouse"), rng=Random(205+n))
-    with item("sofa"), group((*READING, 0)):
-        cube_table()
+    with item("game-chest"), group((*READING, 0)):
+        cube_table(lid="game-lid")
+        with item("game-pieces"),group((.156,0,.34)):
+            workspace.game_tray()
+        from props import museum
+        with item("game-pad"),group((-.112,-.01,.34),rot=(0,0,-.053)):
+            museum.folder(.245,.308,board=F.flag_blue)
+            with group((-.012,-.005,.013)):
+                museum.notepad(.187,.244)
+    # A magnetic bookmark on a bound volume on the north display.
+    from props.books import book
+    with item("shelf-3"),group((2.919,-2.166,1),rot=(0,0,pi-.085)):
+        with group((-.094,-.105,.015),rot=(0,pi/2,0)):
+            book(.03,.188,.22,2,rng=Random(81),bound=True)
+        with item("game-key"),group((.003,.038,.030)):
+            workspace.magnetic_bookmark()
     # Copy paper on a low shelf beside the copier.
     with item("reams"), group((REAMS[0], REAMS[1], 0), rot=(0, 0, pi / 2)):
         ream_shelf()

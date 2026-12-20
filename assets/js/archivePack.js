@@ -205,6 +205,11 @@ export async function packRoom({
     if (page === "lesson.html" && one === "assets/css/archive.css") {
       text = text.replace(/--cover:\s*url\("\.\.\/archive\/desk\.webp"\);/, "");
     }
+    // The media stylesheet follows both of these sheets. Its --cover
+    // wins the cascade. Don't embed two other rooms' unused title images.
+    if (page === "media.html" && one !== "assets/css/media.css") {
+      text = text.replace(/--cover:\s*url\("[^"]+"\);/, "");
+    }
     const inline = [...new Set(text.match(/\.\.\/[\w./-]+\.(?:woff2|webp|png|jpg)/g) ?? [])];
     for (const ref of inline) {
       const file = new URL(ref, new URL(one, root));

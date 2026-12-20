@@ -151,13 +151,13 @@ export function makeCase(seed) {
   const rows = [];
   let k = 0;
   const add = (name, period, extra = {}) => rows.push({ name, period, slot: slots[k], tag: extra.tag || tag(), back: true, ...extra, k: k++ });
-  // Periods 1 to 3: all back, except one that came back at lunch with a note.
+  // All earlier loans came back before period 4. One has a note instead of a tick.
   add(roster[0], 1);
   add(roster[1], 1);
   add("Teo Marsh", 2);
   add(roster[2], 2);
   add(roster[3], 2);
-  add(roster[4], 3, { back: false, note: "returned at lunch, KV" });
+  add(roster[4], 3, { back: false, note: "returned 10:48, KV" });
   add(roster[5], 3);
   // Period 4: Theo and one other are still out; two others brought theirs back early.
   const fourth = shuffle(
@@ -233,6 +233,9 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   proof: newProof(),
   trayFull: true,
   lock: [0, 0, 0, 0],
+  loans: [],
+  column: -1,
+  call: "",
   studyOpen: false,
   officeOpen: false,
   // The staff office's drawers (peninsula 0-2, leg 3-5, top to bottom),
@@ -245,10 +248,14 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   turned: [0, 0, 0, 0],
   flipped: false,
   drawerOpen: false,
+  tinOpen: false,
   searched: [],
   found: false,
   aisle: 0,
   bookOut: false,
+  gameOpen: false,
+  gameMove: -1,
+  leftGame: false,
   serverIn: false,
   released: false,
   blamed: null,

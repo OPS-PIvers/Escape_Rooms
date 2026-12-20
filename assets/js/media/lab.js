@@ -168,6 +168,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     select(number);
     workArea().onpointerdown = e => {
       const name = room.inspectHit(e);
+      if (name === "practice-copy" && !take.hidden) return take.click();
       if (name && /^lab-file-[1-7]$/.test(name)) drawers[Number(name.slice(-1))-1].click();
     };
     close();
@@ -326,7 +327,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     const dial = article.querySelector(".drive");
     const angle = event => {
       if (event.currentTarget !== dial) {
-        const point = room.workPoint(event,true);
+        const point = room.workPoint(event,"drive");
         if (!point) return null;
         const x = -8.56-point.x, y = 1.21-point.y;
         const r = Math.hypot(x,y);
@@ -429,6 +430,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       "</b><br>Reunion use permitted through the red leader only.<br><i>K. Varga &nbsp; / &nbsp; J. Moreno</i></blockquote>" +
       (p.restored ? "<p>Compare the accession and take with the tape box in your notebook. File the matching release at the classroom display.</p>"
         : "<p>One of these releases belongs to the recording the radio club is looking for. You copy its details into your notebook.</p>"), "Research day  /  Source file");
+    inspect("release-"+i);
     close();
   }
   function research() {

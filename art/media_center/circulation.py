@@ -3,7 +3,7 @@ photo wall, computer and phone, the copier, the Chromebook cart, the
 returns cart, the book bin under the drop and the compact shelving on
 its rails, with an old print server forgotten on the fixed range."""
 
-from math import cos, pi, sin, tau
+from math import pi
 from random import Random
 
 from studio import box, cyl, group, item, mark, plane, text, tube
@@ -26,9 +26,6 @@ from shared import (
     atlas,
     black_plastic,
     chrome,
-    chromebook,
-    copier_dark,
-    copier_white,
     enamel,
     enamel_light,
     honey,
@@ -36,21 +33,20 @@ from shared import (
     laminate_grey,
     range_south,
     rubber,
-    screen_glow,
     silver,
 )
 from forms import loft, rrect
-from props.books import book, books
-from props.electronics import keyboard, mouse, slim_monitor, desk_phone
-from props import workspace, finishes as F
+from props.books import book, books, reference_set
+from props.copier import copier, copier_white
+from props.electronics import charging_device, keyboard, mouse, slim_monitor, desk_phone, print_server
+from props import workspace, shelving as shelves_kit, finishes as F
 from props.finishes import edge_band, grey_plastic
 from props.seating import caster
 from props.seating import nesting_chair as mesh_chair
-from studio import material
+from studio import material, ring
 
 rng = Random(57)
-beige = material("Beige plastic", "cfc4a8", 0.5)
-paper_white = material("Copy paper", "f4f4f0", 0.7)
+paper_white = F.copy_paper
 tape = material("Clear tape", "e9e6d8", 0.3, coat=0.4)
 sanitizer = material("Sanitizer bottle", "d9e8ea", 0.2, coat=0.5)
 bin_grey = material("Bin grey", "7a7d80", 0.45)
@@ -171,13 +167,21 @@ def staff_side():
             desk_phone(cord_back=True)
     # Drawer pedestal under the counter; the top drawer slides out to +X.
     px, py = DESK_X + 0.38, -1.35
-    box(px, py, 0.35, 0.6, 0.42, 0.7, laminate_grey, 0.003)
-    with item("drawer"), group((px + 0.31, py, 0.58)):
-        box(0, 0, 0, 0.02, 0.4, 0.16, laminate_grey, 0.003)
-        box(0.018, 0, 0, 0.012, 0.16, 0.02, alu, 0.004)
+    box(px, py, .25, .6, .42, .5, laminate_grey, .003)
+    for side in (-1,1):
+        box(px, py+side*.2, .6, .6, .02, .2, laminate_grey, .003)
+    box(px-.29, py, .6, .02, .38, .2, laminate_grey, .003)
+    box(px, py, .69, .6, .38, .02, laminate_grey, .003)
+    with item("drawer"), group((px+.31, py, .58), rot=(0,0,pi/2)):
+        workspace.utility_drawer()
+        with group((0,0,-.061)):
+            workspace.drawer_supplies()
+            with group((0,.216,0)):
+                workspace.keepsake_tin("KAYAK","tin-lid")
     for z in (0.38, 0.17):
         box(px + 0.31, py, z, 0.02, 0.4, 0.2, laminate_grey, 0.003)
-        box(px + 0.328, py, z + 0.06, 0.012, 0.16, 0.02, alu, 0.004)
+        with group((px+.32,py,z+.06),rot=(0,0,pi/2)):
+            workspace.pull_handle()
     with item("chair-desk"), group((DESK_X + 1.0, 0.4, 0), rot=(0, 0, -pi / 2 + 0.4)):
         mesh_chair()
     # The holds shelf: books waiting for students between two bookends on
@@ -199,91 +203,6 @@ def staff_side():
         text("HOLDS", 0, -0.207, 0.02, 0.024, black_plastic, "Sans-Bold")
 
 
-gauge_white = material("Gauge white", "dcdcd8", 0.4)
-status_blue = material("Status blue", "3a7bff", 0.3, emit=("3a7bff", 1.5))
-badge_red = material("Badge red", "c8262b", 0.3)
-start_green = material("Start green", "3fd46a", 0.3, emit=("3fd46a", 1.5))
-
-def copier():
-    """Floor-standing copier, front to -Y, like the one by the pillar (the
-    photos): a charcoal main body with four paper drawers, a front door
-    with a white label plate, the dark output bay and a scanner with its
-    document feeder on top, a bypass tray folded out of the left side; a
-    white paper tower on its right with a red ring badge, the touch panel
-    tilted on top of it."""
-    W, D, T = 0.6, 0.62, 0.34  # main body width, depth; the tower's width
-    mx = -T / 2 + 0.1  # the main body's centre; the tower sits at +X
-    tx = mx + W / 2 + T / 2 + 0.004
-    # --- Main body ---------------------------------------------------
-    box(mx, 0.01, 0.03, W - 0.06, D - 0.06, 0.06, black_plastic, 0.004)
-    loft([rrect(W, D, 0.02, 4, 0.06, mx), rrect(W, D, 0.02, 4, 0.56, mx)], copier_dark, name="Copier deck")
-    for k in range(4):
-        z0 = 0.07 + k * 0.122
-        z1 = z0 + 0.116
-        zc = (z0 + z1) / 2
-        box(mx, -D / 2 - 0.006, zc, W - 0.024, 0.012, z1 - z0, copier_dark, 0.004)
-        # A recessed pull under the drawer's top edge and a paper gauge.
-        box(mx, -D / 2 - 0.0125, z1 - 0.024, 0.28, 0.003, 0.02, black_plastic, 0.002)
-        box(mx + 0.21, -D / 2 - 0.0125, zc - 0.018, 0.05, 0.002, 0.01, gauge_white, 0)
-    # The front door above the drawers, its seams, the label plate and
-    # a status light.
-    loft([rrect(W, D - 0.01, 0.02, 4, 0.56, mx, 0.005), rrect(W, D - 0.01, 0.02, 4, 0.84, mx, 0.005)], copier_dark, name="Copier engine")
-    for x in (mx - W / 2 + 0.01, mx + W / 2 - 0.01):
-        box(x, -D / 2 + 0.0, 0.7, 0.004, 0.006, 0.26, black_plastic, 0)
-    box(mx, -D / 2 + 0.0, 0.575, W - 0.02, 0.006, 0.004, black_plastic, 0)
-    box(mx - 0.06, -D / 2 - 0.002, 0.66, 0.11, 0.004, 0.06, gauge_white, 0.002)
-    box(mx - 0.06, -D / 2 - 0.0045, 0.665, 0.08, 0.002, 0.012, black_plastic, 0)
-    box(mx - 0.06, -D / 2 - 0.0045, 0.645, 0.06, 0.002, 0.008, black_plastic, 0)
-    cyl(mx - 0.06, -D / 2 - 0.002, 0.74, 0.006, 0.004, status_blue, rot=(pi / 2, 0, 0), n=12)
-    box(mx + 0.2, -D / 2 - 0.004, 0.8, 0.08, 0.008, 0.018, black_plastic, 0.004)
-    # The output bay: open at the front and left, paper on its floor.
-    by0, by1 = -D / 2 + 0.01, -D / 2 + 0.34
-    box(mx, 0.0, 0.845, W, D - 0.02, 0.01, copier_dark, 0.002)
-    box(mx + W / 2 - 0.05, (by1 + D / 2) / 2, 0.895, 0.1, D / 2 - by1, 0.1, copier_dark, 0.004)
-    box(mx, (by1 + D / 2) / 2 + 0.0, 0.895, W, D / 2 - by1, 0.1, copier_dark, 0.004)
-    with item("tray"):
-        for k in range(6):
-            box(mx - 0.02 + rng.uniform(-0.01, 0.01), -0.14, 0.852 + k * 0.003, 0.22, 0.29, 0.002, paper_white, 0, rot=(0, 0, rng.uniform(-0.04, 0.04)))
-    # Scanner bed and the document feeder, both charcoal.
-    loft([rrect(W + 0.01, D, 0.02, 4, 0.945, mx), rrect(W + 0.01, D, 0.02, 4, 1.0, mx)], copier_dark, name="Scanner bed")
-    box(mx, -D / 2 + 0.03, 0.973, W - 0.04, 0.004, 0.012, black_plastic, 0)
-    loft([rrect(W - 0.04, 0.46, 0.04, 5, 1.0, mx, 0.05), rrect(W - 0.06, 0.44, 0.04, 5, 1.09, mx, 0.05)], copier_dark, name="Document feeder")
-    with group((mx - 0.02, 0.0, 1.095), rot=(-0.1, 0, 0)):
-        box(0, 0, 0, 0.32, 0.3, 0.006, black_plastic, 0.002)
-        for k in range(5):
-            box(0, 0.01, 0.006 + k * 0.002, 0.216, 0.279, 0.0018, paper_white, 0)
-        box(0.13, 0, 0.012, 0.006, 0.2, 0.012, grey_plastic, 0)
-    # Vents on the left side and the bypass tray folded out of it.
-    for k in range(7):
-        box(mx - W / 2 - 0.001, 0.12, 0.62 + k * 0.025, 0.003, 0.24, 0.008, black_plastic, 0)
-    # (A short ledge, nearly flat, as in the photo.)
-    with group((mx - W / 2, -0.08, 0.78), rot=(0, -0.08, 0)):
-        box(-0.075, 0, 0, 0.15, 0.28, 0.012, grey_plastic, 0.004)
-        box(-0.06, 0, 0.008, 0.1, 0.24, 0.002, paper_white, 0)
-        box(-0.145, 0, 0.012, 0.012, 0.28, 0.018, grey_plastic, 0.004)
-    # --- The white paper tower ---------------------------------------
-    loft([rrect(T, D, 0.02, 4, 0.03, tx), rrect(T, D, 0.02, 4, 0.94, tx)], copier_white, name="Copier tower")
-    box(tx, 0.0, 0.015, T - 0.04, D - 0.06, 0.03, black_plastic, 0.004)
-    for z in (0.32, 0.6):
-        box(tx, -D / 2 - 0.001, z, T - 0.02, 0.004, 0.004, grey_plastic, 0)
-    box(tx, -D / 2 - 0.004, 0.31, 0.1, 0.006, 0.016, grey_plastic, 0.004)
-    box(tx, -D / 2 - 0.004, 0.59, 0.1, 0.006, 0.016, grey_plastic, 0.004)
-    cyl(tx - T / 2 + 0.03, -D / 2 - 0.002, 0.08, 0.004, 0.004, black_plastic, rot=(pi / 2, 0, 0), n=10)
-    # The red ring badge.
-    cyl(tx, -D / 2 - 0.002, 0.8, 0.032, 0.004, badge_red, rot=(pi / 2, 0, 0), n=24)
-    cyl(tx, -D / 2 - 0.004, 0.8, 0.02, 0.004, copier_white, rot=(pi / 2, 0, 0), n=20)
-    cyl(tx, -D / 2 - 0.006, 0.8, 0.011, 0.004, badge_red, rot=(pi / 2, 0, 0), n=16)
-    # Touch panel on top of the tower, tilted up to the user.
-    box(tx, 0.0, 0.955, T, D - 0.04, 0.03, copier_white, 0.008)
-    with group((tx, -D / 2 + 0.12, 1.0), rot=(0.55, 0, 0)):
-        loft([rrect(0.3, 0.2, 0.015, 4, -0.012), rrect(0.3, 0.2, 0.015, 4, 0.012)], black_plastic, name="Copier panel")
-        box(0, 0.005, 0.0125, 0.25, 0.15, 0.002, screen_glow, 0)
-        cyl(0.13, -0.07, 0.013, 0.008, 0.003, start_green, n=12)
-    for x in (mx - 0.25, tx + 0.12):
-        for y in (-0.26, 0.26):
-            caster(x, y, 0.015)
-
-
 def chromebook_cart():
     """Grey steel charging cart, doors to -Y, thirty Chromebooks in slots."""
     w, d, h = 0.96, 0.6, 1.0
@@ -295,40 +214,53 @@ def chromebook_cart():
     box(0,0,.119,w,d,.018,enamel,.003)
     box(0,0,.244,w-.032,d-.005,.014,enamel,.003)
     box(0,-d/2+.01,.177,w-.032,.018,.115,enamel,.003)
-    for row,z in enumerate((.36,.78)):
+    for first,z in ((16,.36),(1,.78)):
         box(0,0,z-.116,w-.038,d-.05,.012,enamel_light,.003)
+        # Rolled lip with a recessed number strip below the divider comb.
+        box(0,-.254,z-.14,w-.038,.038,.04,enamel,.003)
+        box(0,-.273,z-.14,.904,.003,.032,grey_plastic,.001)
         for k in range(16):
             box(-.45+k*.06,0,z-.035,.007,.438,.15,enamel_light,.002)
+        # Every slot is independently removable. The two gaps and their
+        # absent leads follow the actual loans for this playthrough.
         for k in range(15):
-            x=-.42+k*.06
-            tube([(x,.185,z+.1),(x,.157,z+.168),(x+.012,.048,z+.196),(x+.012,-.11,z+.156),
-                  (x,-.124,z+.104)],.0025,rubber,bezier=True)
+            with item(f"cart-device-{first+k}"), group((-.42+k*.06,0,z-.11)):
+                charging_device()
     box(0, 0, h + 0.07, w + 0.03, d + 0.03, 0.03, enamel, 0.008)
     # Vents on the sides.
     for s in (-1, 1):
         for k in range(5):
             box(s * (w / 2 + 0.001), 0, 0.3 + k * 0.05, 0.004, 0.3, 0.012, black_plastic, 0)
-    # Inside: Chromebooks standing in slots, seen when the doors open.
-    box(0, 0.02, 0.62, w - 0.06, d - 0.1, 0.012, enamel_light, 0)
-    for row, z in enumerate((0.36, 0.78)):
-        for k in range(15):
-            x = -w / 2 + 0.06 + k * (w - 0.12) / 14
-            if (row, k) in ((0, 3), (1, 9)):
-                continue
-            box(x, 0.02, z, 0.02, 0.3, 0.22, chromebook, 0.003)
+    box(0,.02,.62,w-.06,d-.1,.012,enamel_light,0)
     # The doors are modelled (and baked) swung open, so the inside of the
     # cart gets light; the game turns them shut until the lock is solved.
     for side, name in ((-1, "cart-door-l"), (1, "cart-door-r")):
         with item(name), group((side * (w / 2 - 0.005), -d / 2 - 0.006, 0.58), rot=(0, 0, side * DOOR_SWING)):
             box(-side * w / 4, 0, 0, w / 2 - 0.012, 0.012, h - 0.1, enamel, 0.004)
-            box(-side * (w / 2 - 0.06), -0.015, 0.05, 0.02, 0.02, 0.18, chrome, 0.006)
+            # Returns, hinge knuckles, handles, and a pair of eye plates.
+            for z in (-.33,.33):
+                cyl(0,0,z,.01,.072,chrome,n=16)
+            for z in (-.44,.44):
+                box(-side*w/4,.009,z,w/2-.019,.012,.012,enamel,.002)
+            with group((-side*.376,-.007,.04)):
+                # End the two curved elbows inside the straight sleeve.
+                # A single Bezier tube bows out through the grip at centre.
+                for end in (-1,1):
+                    tube([(0,0,end*.068),(0,-.019,end*.068),(0,-.03,end*.064),
+                          (0,-.035,end*.055),(0,-.035,end*.042)],.007,chrome,bezier=True)
+                    cyl(0,-.035,end*.046,.0096,.003,F.rubber,n=20)
+                cyl(0,-.035,0,.009,.093,grey_plastic,n=20)
+            box(-side*.441,-.009,.128,.047,.008,.038,alu,.001)
+            box(-side*.463,-.019,.128,.009,.022,.036,alu,.001)
+            ring(-side*.463,-.04,.128,.019,.0035,chrome,(0,pi/2,0),n=28)
+            for z in (.118,.138):
+                cyl(-side*.426,-.013,z,.003,.002,chrome,(pi/2,0,0),n=12)
             for k in range(6):
                 box(-side * w / 4, -0.007, 0.25 + k * 0.025, w / 2 - 0.12, 0.002, 0.008, black_plastic, 0)
+                box(-side*w/4,-.009,.255+k*.025,w/2-.118,.007,.003,enamel,.001,rot=(.42,0,0))
     # The combination lock that holds the doors.
-    with item("cart-lock"), group((0, -d / 2 - 0.03, 0.62)):
-        box(0, 0, 0, 0.05, 0.025, 0.07, black_plastic, 0.006)
-        for k in range(4):
-            cyl(0, -0.014, 0.02 - k * 0.013, 0.012, 0.01, alu, rot=(0, pi / 2, 0), n=12)
+    with item("cart-lock"), group((0,-.358,.62)):
+        workspace.combination_lock()
     # Push handle and casters.
     for s in (-1, 1):
         box(s * (w / 2 + 0.03), -0.2, h - 0.05, 0.025, 0.025, 0.08, chrome, 0.006)
@@ -401,16 +333,6 @@ def book_bin():
             caster(sx * 0.3, sy * 0.2)
 
 
-def handwheel():
-    """Three-spoke handwheel facing -X at the origin."""
-    with group(rot=(0, 0, -pi / 2)):
-        cyl(0, -0.03, 0, 0.05, 0.06, black_plastic, rot=(pi / 2, 0, 0), n=24)
-        for k in range(3):
-            a = k * tau / 3 + pi / 2
-            box(0.13 * cos(a), -0.06, 0.13 * sin(a), 0.26, 0.03, 0.04, black_plastic, 0.012, rot=(0, -a, 0))
-            cyl(0.25 * cos(a), -0.09, 0.25 * sin(a), 0.025, 0.07, black_plastic, rot=(pi / 2, 0, 0), n=16)
-
-
 def range_unit(i, fixed=False):
     """One double-faced range, south face at y = 0, from RANGE_X0 to
     RANGE_X1, its end panel and wheel facing west."""
@@ -437,29 +359,22 @@ def range_unit(i, fixed=False):
                     continue  # the print server sits here
                 fy = 0.04 if face < 0 else d - 0.04
                 with group((sx, fy, z + 0.009), rot=(0, 0, 0 if face < 0 else pi)):
-                    books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
+                    if fixed and face < 0 and k == 1 and z == shelves[3]:
+                        reference_set("history-",16,.863)
+                    else:
+                        with item(f"books-{i}-{'south' if face<0 else 'north'}"):
+                            books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
     box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d + 0.01, RANGE_H + 0.04, enamel, 0.008)
-    box(ex - 0.027, d / 2, 1.8, 0.004, 0.32, 0.22, alu, 0.002)
-    with group((ex - 0.03, d / 2, 1.8), rot=(0, 0, -pi / 2)):
-        plane((0, 0, 0), 0.3, 0.2, atlas, range_uv(i))
+    with group((ex-.028,d/2,1.63), rot=(0,0,-pi/2)):
+        shelves_kit.index_frame()
+        with item("stack-card" if i == 0 else f"range-{i}"):
+            box(0,-.005,0,.212,.002,.134,paper_white,.0005)
+            plane((0,-.0065,0), .212,.134,atlas,range_uv(i))
     if not fixed:
-        with group((ex - 0.03, d / 2, 1.08)):
-            handwheel()
-
-
-def print_server():
-    """A beige print server from the 2000s and its little box, with cables,
-    on the fixed range's bottom shelf, front to -Y."""
-    box(0, 0, 0.075, 0.42, 0.22, 0.15, beige, 0.008)
-    box(-0.12, -0.112, 0.1, 0.13, 0.004, 0.025, material("Drive slot", "3a3a36", 0.4), 0)
-    box(0.15, -0.112, 0.04, 0.012, 0.004, 0.012, material("Power LED", "40ff60", 0.3, emit=("40ff60", 3.0)), 0)
-    box(0.0, 0.01, 0.19, 0.18, 0.13, 0.05, beige, 0.006)
-    box(0.07, -0.056, 0.19, 0.006, 0.004, 0.006, material("Link LED", "ffb020", 0.3, emit=("ffb020", 3.0)), 0)
-    # Cables to the outlet strip on the centre divider behind.
-    tube([(0.18, 0.1, 0.1), (0.24, 0.13, 0.11), (0.3, 0.13, 0.02)], 0.004, material("Grey cable", "8a8c8a", 0.6), bezier=True)
-    tube([(0.05, 0.07, 0.19), (0.1, 0.12, 0.24), (0.3, 0.13, 0.28)], 0.003, material("Blue cable", "3866c8", 0.5), bezier=True)
+        with item(f"wheel-{i}"), group((ex-.027,d/2,1.08),rot=(0,0,-pi/2)):
+            shelves_kit.handwheel()
 
 
 def shelving():
@@ -469,8 +384,8 @@ def shelving():
     for i in range(6):
         with item(f"range-{i}"), group((0, range_south(i, 0), 0)):
             range_unit(i, fixed=i == 5)
-    with item("server"), group((RANGE_X1 - 0.5, FIXED_Y + 0.14, 0.13)):
-        print_server()
+    with item("server"), group((RANGE_X1 - .5, FIXED_Y + .14, .129)):
+        print_server("LIBSRV01")
 
 
 def build():
@@ -482,7 +397,7 @@ def build():
         workspace.book_truck()
     # Beside the pillar, its front to the open floor.
     with item("copier"), group((*COPIER, 0)):
-        copier()
+        copier(rng)
     # Behind the desk, backed against the half wall.
     with item("chromebooks"), group((*CART, 0), rot=(0, 0, pi)):
         chromebook_cart()

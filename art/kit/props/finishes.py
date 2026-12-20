@@ -42,6 +42,7 @@ SPECS = {
     # Screens and devices.
     "screen_dark": (material, ("Dark screen", "0b0d10", 0.12), dict(coat=0.6)),
     "chromebook": (material, ("Chromebook grey", "5d6066", 0.35, 0.4), {}),
+    "power_led": (material, ("Power LED", "40ff60", .3), dict(emit=("40ff60",3.0))),
     "keycap": (material, ("Keycap", "2a2c30", 0.5), {}),
     "keycap_light": (material, ("Keycap legend grey", "3b3e44", 0.5), {}),
     # Paper and books.

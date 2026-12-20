@@ -146,6 +146,13 @@
     "pitch": -0.22
    },
    {
+    "name": "scanner",
+    "x": 2.66,
+    "z": -1.308,
+    "yaw": -2.416,
+    "pitch": -0.458
+   },
+   {
     "name": "puzzle-table",
     "x": -0.3,
     "z": 1.4,
@@ -554,6 +561,53 @@
     "pitch": -0.115
    },
    {
+    "name": "catalog",
+    "x": -1,
+    "z": -4.73,
+    "yaw": 3.14159,
+    "pitch": -0.422
+   },
+   {
+    "name": "cart-lock",
+    "x": 3.94,
+    "z": -5.48,
+    "yaw": 1.5708,
+    "pitch": -0.65,
+    "crouch": true,
+    "state": {
+     "cartOpen": false
+    }
+   },
+   {
+    "name": "cart-sheet",
+    "x": 4.05,
+    "z": -5.66,
+    "yaw": 1.5708,
+    "pitch": -0.56
+   },
+   {
+    "name": "cart-open",
+    "x": 3.39,
+    "z": -5.48,
+    "yaw": 1.5708,
+    "pitch": -0.247,
+    "crouch": true,
+    "state": {
+     "cartOpen": true
+    }
+   },
+   {
+    "name": "study-lock",
+    "x": -4.97,
+    "z": 9.15,
+    "yaw": -1.54,
+    "pitch": -0.25,
+    "state": {
+     "studyOpen": false,
+     "cartOpen": false
+    }
+   },
+   {
     "name": "study-a",
     "x": -6.64,
     "z": 9.04,
@@ -562,6 +616,57 @@
     "state": {
      "studyOpen": true
     }
+   },
+   {
+    "name": "compact-stacks",
+    "x": 2.96,
+    "z": -5.02,
+    "yaw": -0.95,
+    "pitch": -0.19,
+    "state": { "aisle": 0 }
+   },
+   {
+    "name": "counter-drawer",
+    "x": 1.387,
+    "z": -5.038,
+    "yaw": -3.08,
+    "pitch": -0.56,
+    "crouch": true,
+    "state": { "drawerOpen": true, "tinOpen": true }
+   },
+   {
+    "name": "history",
+    "x": 0.42,
+    "z": -7.55,
+    "yaw": -1.5708,
+    "pitch": -0.348,
+    "state": { "aisle": 5, "bookOut": false }
+   },
+   {
+    "name": "bookmark",
+    "x": 2.867,
+    "z": 1.587,
+    "yaw": 3.03,
+    "pitch": -0.54,
+    "state": { "items": [], "gameOpen": false }
+   },
+   {
+    "name": "league",
+    "x": 3.21,
+    "z": 4.59,
+    "yaw": -0.342,
+    "pitch": -0.622,
+    "crouch": true,
+    "state": { "seed": 27, "gameOpen": false, "items": ["magnet"] }
+   },
+   {
+    "name": "league-open",
+    "x": 3.21,
+    "z": 4.59,
+    "yaw": -0.342,
+    "pitch": -0.475,
+    "crouch": true,
+    "state": { "seed": 27, "gameOpen": true, "gameMove": 5, "items": ["magnet"] }
    },
    {
     "name": "server",
