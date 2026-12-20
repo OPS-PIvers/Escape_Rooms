@@ -283,6 +283,16 @@ def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03):
     """A padded block in `m` with the woven pattern printed on the faces
     you see (front faces -Y, top faces +Z)."""
     box(x, y, z, w, d, h, m, bevel)
+    # Welt sewn across the edge of a boxed cushion. Follow the rolled
+    # shoulder a few mm in so the cord doesn't float on its corners.
+    radius = .0028
+    inset = bevel*.21
+    if "top" in faces:
+        path = rrect(w-2*inset,d-2*inset,bevel-inset,6,z+h/2-bevel*.42,x,y)
+    else:
+        path = [(u,y-d/2+bevel*.42,v)
+                for u,v,_ in rrect(w-2*inset,h-2*inset,bevel-inset,6,0,x,z)]
+    tube(path,radius,m,closed=True,res=1)
     if "front" in faces:
         _swatch((x, y - d / 2 - 0.0015, z), w - 2 * bevel, h - 2 * bevel, uv, LOUNGE)
     if "top" in faces:

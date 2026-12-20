@@ -7,7 +7,7 @@
 // the .py files that place the furniture.
 import * as T from "../../vendor/three.module.min.js";
 import { winder } from "../kit/crank.js";
-import { winterWindows } from "./daylight.js";
+import { winterWindows, panelLight } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof, records, bundles } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
@@ -511,6 +511,7 @@ function meters(column) {
 export function props(scene, parts, pivots) {
   bindShelf(parts);
   const updateTable = lunchTable(parts,pivots);
+  const switchPanels = panelLight(parts);
   glazing(scene);
   const clock = schoolClock();
   clock.mount(scene, "clock", 4.908, 2.32, -5.48, -Math.PI/2);
@@ -825,6 +826,7 @@ export function props(scene, parts, pivots) {
   let screenState;
   function update(s, pose, minutes) {
     updateTable(s,pose);
+    switchPanels(!s.office?.dark);
     clock.update(minutes);
     updateTerminal(s,pose);
     updateForms(s);

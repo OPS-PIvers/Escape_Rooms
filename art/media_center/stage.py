@@ -9,6 +9,7 @@ the whole set; RULES carries the export rules for its pieces.
 """
 
 import sys
+from math import cos, sin
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -39,7 +40,7 @@ MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
     MOVING
     | {
-        "desk", "server", "game-chest", "game-pieces",
+        "desk", "server", "game-chest", "game-pieces", "sofa",
         "computer",
         "phone",
         "copier",
@@ -96,8 +97,21 @@ class Media(Rules):
             # Circulation faces north in the plan. The opened tray clears
             # the worktop, including the lid's hinge at the back of the tin.
             points[:, 1] += .40
-            if name == "tin-lid":
-                points[:, 2] += .08
+        if name in ("tin-lid", "game-lid"):
+            # Only the outside is seen when latched. Bake the reverse of
+            # each lid at its actual open angle, position AND normal. The
+            # tin's pivot rides with the drawer. Coordinates are Blender's.
+            y, z, tilt = ((4.428, .55, 1.91) if name == "tin-lid"
+                          else (-3.699, .416, -1.69))
+            back = points[:, 5] < -.18
+            # Also move the lower edges of hinges and the inside catch.
+            back |= points[:, 2] < z - .001
+            co, si = cos(tilt), sin(tilt)
+            for a, b, u, v in ((1, 2, y, z), (4, 5, 0, 0)):
+                dy = points[back, a] - u
+                dz = points[back, b] - v
+                points[back, a] = u + co * dy - si * dz
+                points[back, b] = v + si * dy + co * dz
         if name in OFFICE_DRAWERS:
             from office import PULL
 
@@ -107,7 +121,7 @@ class Media(Rules):
     def charted(self, name, mat):
         # A static light chart under the steel lid bakes every page black.
         # Use the open drawer's displaced vertex probes for its contents.
-        if name in FLAT_FILES or name in ("drawer","tin-lid"):
+        if name in FLAT_FILES or name in ("drawer","tin-lid","game-lid"):
             return False
         # Books are small and many: vertex light only, like Night Shift's.
         return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky", "Jigsaw seam"))

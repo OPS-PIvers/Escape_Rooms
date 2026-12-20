@@ -25,6 +25,27 @@ export const finish = `
   c+=vec3(.94,.989,1.10)*bounce*((.003+.007*black)*(.42+.71*fill)+.007*grazing*black);
   c+=vec3(.52,.77,1.18)*skyFacing*(.39*albedo+.008)*(.32+.65*fill);
   c*=vec3(1.+.016*fill,1.,.973)+vec3(-.065,.066,.23)*windowLight;
+  // A rolling range can't cast permanent shadows on its neighbour.
+  // Approximate occlusion inside each 34 cm shelf bay in the range's
+  // unrolled coordinates, including the narrow contact at each foot.
+  if(local.z< -6.15 && local.z> -8.95 && local.x>-.69 && local.x<3.03 &&
+     at.y>.127 && at.y<2.22) {
+    float depth=.31-abs(fract((local.x+.69)/.62)-.5)*.62;
+    float bay=.466667-abs(fract((-local.z-6.15)/.933333)-.5)*.933333;
+    float shelf=mod(local.y-.12,.34);
+    float obscure=smoothstep(.0,.15,depth);
+    float edgeShade=1.-smoothstep(.012,.12,bay);
+    float pocket=1.-smoothstep(.015,.174,.34-shelf);
+    float foot=1.-smoothstep(.009,.034,shelf);
+    float shade=.24*edgeShade+.34*pocket+.43*foot;
+    c*=max(.18,1.-(1.-.95*max(n.y,0.))*(shade+.58*obscure));
+  }
+  if(kind>3.5 && kind<5.5 && at.y>2.85) {
+    // Warm centre and slightly cooler edges of a prismatic LED diffuser.
+    vec2 localPanel=abs(fract(at.xz/.61)-.5);
+    float glowAtEdge=smoothstep(.28,.465,max(localPanel.x,localPanel.y));
+    albedo*=mix(vec3(1.,.93,.764),vec3(.57,.61,.644),glowAtEdge);
+  }
   if(at.y>2.895){
     // Slightly warmer mineral tiles than the painted T-bar. The dark
     // shadow line is filtered by coverage, including at a grazing angle.
@@ -62,6 +83,69 @@ export const finish = `
     c*=mix(1.-hole*.87,.841,smoothstep(.19,.87,footprint));
   }
 `;
+
+// Gentle scatter at the edge of each bright panel, in one draw. Use the
+// actual lens triangles so no stray highlights appear over vents, the
+// half wall, or the gaps left for columns. The office is on its own switch.
+export function panelLight(parts) {
+  function strips(group) {
+    const byCentre = new Map();
+    group.traverse(obj => {
+      if (!obj.isMesh) return;
+      const {position,pigment,normal} = obj.geometry.attributes;
+      const index = obj.geometry.index;
+      for (let i=0; i<index.count; i+=3) {
+        const a = index.getX(i);
+        if (pigment.getW(a)<3.5 || normal.getY(a)>-.95 || position.getY(a)<2.85) continue;
+        const points = [a,index.getX(i+1),index.getX(i+2)];
+        const x = points.map(p=>position.getX(p)), z = points.map(p=>position.getZ(p));
+        const x0 = Math.min(...x), x1 = Math.max(...x), z0 = Math.min(...z), z1 = Math.max(...z);
+        if (x1-x0<.50 || z1-z0<.50) continue;
+        byCentre.set([x0,z0].map(v=>v.toFixed(2)).join(),[x0,x1,z0,z1]);
+      }
+    });
+    const vertices = [], uv = [], faces = [];
+    for (const [x0,x1,z0,z1] of byCentre.values()) {
+      const n = vertices.length/3;
+      const x = (x0+x1)/2, z = (z0+z1)/2;
+      const w = (x1-x0)/2, d = (z1-z0)/2;
+      for (const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+        vertices.push(x+(w+.25)*a,2.869,z+(d+.25)*b);
+        uv.push(a*(w+.25),b*(d+.25),w,d);
+      }
+      faces.push(n,n+1,n+2,n,n+2,n+3);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+    geo.setAttribute("edge",new T.Float32BufferAttribute(uv,4));
+    geo.setIndex(faces);
+    const mat = new T.ShaderMaterial({
+      transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+      vertexShader:`
+        attribute vec4 edge;
+        varying vec4 diffuser;
+        void main() {
+          diffuser=edge;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        varying vec4 diffuser;
+        void main() {
+          vec2 outside=max(vec2(0.),abs(diffuser.xy)-diffuser.zw);
+          float d=length(outside);
+          float glow=.23*exp(-36.*d)+.082*exp(-12.*d);
+          gl_FragColor=vec4(1.,.945,.803,glow*(1.-smoothstep(.18,.25,d)));
+        }`,
+    });
+    const bloom = new T.Mesh(geo,mat);
+    bloom.frustumCulled = false;
+    group.add(bloom);
+    return bloom;
+  }
+  strips(parts.lights);
+  const office = strips(parts["office-light"]);
+  return on => { office.visible=on; };
+}
 
 // A distant view is projected by the ray through the glass, not mapped
 // to a plane a few centimetres behind a sash. Walk sideways and foreground

@@ -189,6 +189,17 @@ def cube_table(s=0.62, *, lid=None):
         # Thumb recess and the keeper underneath it.
         box(0,-s/2-.001,h-.012,.084,.003,.008,F.keycap,.001)
         box(0,-s/2+.039,h-.023,.074,.022,.009,brass,.0015)
+        # The lock body, spring linkage and spring-clip sockets are visible
+        # under the upturned lid. A cross-bar pulls the brass strike.
+        box(0,-.025,h-.022,.368,.303,.008,F.edge_band,.006)
+        for x in [-.17,.17]:
+            for y in [-.155,.105]:
+                cyl(x,y,h-.027,.005,.003,brass,n=16)
+                box(x,y,h-.0286,.005,.001,.0003,F.rubber,0)
+        box(0,-.214,h-.021,.021,.082,.005,F.silver,.001)
+        box(0,-.223,h-.024,.041,.017,.003,brass,.001)
+        for x in [-.015,.015]:
+            cyl(x,-.223,h-.026,.0026,.001,F.keycap_light,n=12)
         for x in [-.108,0,.108]:
             for y in [-.108,0,.108]:
                 cyl(x,y,h+.00065,.038,.0013,F.cardboard,n=40)

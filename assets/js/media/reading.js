@@ -185,6 +185,49 @@ function scorecard(ctx,grid,move) {
   ctx.fillText("Nothing else.   — J",89,155);
 }
 
+// The pencil tally is pinned to the back of the moving lid. Only games
+// finished before the friends' last lunch have a tick in both columns.
+function tally(ctx,w,h) {
+  ctx.fillStyle = "#ecdfb6";
+  ctx.fillRect(0,0,w,h);
+  ctx.fillStyle = "#f9f4df";
+  ctx.fillRect(4,4,w-8,h-8);
+  speckle(ctx,w,h,3600,["#7b5b2021","#e0a95226"],.63,431);
+  ctx.strokeStyle = "#885138";
+  ctx.strokeRect(9,9,w-18,h-18);
+  ctx.fillStyle = "#923430";
+  ctx.textAlign = "center";
+  ctx.font = "bold 16px Georgia,serif";
+  ctx.fillText("L U N C H   L E A G U E",w/2,37);
+  const cols = [58,156,244];
+  ctx.fillStyle = "#514333";
+  ctx.font = "bold 11px monospace";
+  ["GAME","KAY  ×","JESS  O"].forEach((s,i) => ctx.fillText(s,cols[i],59));
+  for (let n=0;n<6;n++) {
+    const y = 78 + n*20;
+    ctx.strokeStyle = "#92674473";
+    ctx.beginPath();
+    ctx.moveTo(22,y+5);
+    ctx.lineTo(w-22,y+5);
+    ctx.stroke();
+    ctx.fillStyle = "#392b1d";
+    ctx.fillText(String(431+n),cols[0],y);
+    if (n===5) continue;
+    for (const x of cols.slice(1)) {
+      ctx.strokeStyle = x===cols[1] ? "#843128" : "#1c416a";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x-7,y-5);
+      ctx.lineTo(x-2,y+1);
+      ctx.lineTo(x+5+Math.cos(x*n)*2,y-10);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+  }
+  ctx.font = "italic 13px Georgia,serif";
+  ctx.fillText("If the bell goes, leave it set up for tomorrow.",w/2,206);
+}
+
 export function lunchTable(parts,pivots) {
   const game = pivots.game;
   const make = (w,h,map,part,alpha) => {
@@ -196,6 +239,9 @@ export function lunchTable(parts,pivots) {
   const boardInk = canvasMap(600,600,()=>{},2);
   const ink = make(.6,.6,boardInk,"game-chest",true);
   add(game,ink,0,.02135,.301);
+  const league = make(.303,.229,canvasMap(300,227,tally,3),"game-chest",false);
+  league.rotation.x = Math.PI/2;
+  add(game,league,0,-.0087,.326);
   // The magnet hangs from its clasp, first on a book on the display,
   // then on the table. Its local frame follows the lid as the catch lifts.
   const key = parts["game-key"], pin = new T.Group();

@@ -225,7 +225,8 @@ def magnetic_bookmark():
     for s in (-1,1):
         box(.017*s,-.052,.00555,.0007,.095,.0002,F.pages,0)
         box(0,0,.00584,.005,.023,.0005,F.pages,0,rot=(0,0,s*.69))
-    text("K   +   J",0,-.06,.0057,.014,F.pages,"Sans-Bold",rot=(0,0,0))
+    for i,letter in enumerate("K+J"):
+        text(letter,0,-.041-i*.021,.00595,.018,F.pages,"Sans-Bold",rot=(0,0,0))
     for i in range(12):
         box(-.017+.0031*i,-.106,.0039,.002,.009+.005*sin(i),.0015,F.flag_red,0)
 
