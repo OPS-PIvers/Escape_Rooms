@@ -72,14 +72,22 @@ def dress_extinguisher():
         cyl(0,-.026,.552,.0155,.012,steel,front,n=28)
         cyl(0,-.0325,.552,.0125,.0012,ivory,front,n=28)
         box(.003,-.0336,.555,.0014,.0008,.011,red,0,(0,.5,0))
-        # Printed label.
-        y=-.0776
-        box(0,y,.335,.1,.0008,.022,red,0)
-        typeface('WATER',0,y-.0008,.335,.0135,ivory)
-        for i,t in enumerate(('1  PULL  PIN','2  AIM  LOW','3  SQUEEZE')):typeface(t,0,y-.0006,.305-i*.019,.0084,ink)
-        box(0,y,.250,.088,.0006,.0012,ink,0)
-        typeface('NOT  FOR',0,y-.0006,.236,.0075,red)
-        typeface('ELECTRICAL  FIRES',0,y-.0006,.223,.0075,red)
+        # Printed label, wrapped round the body word by word.
+        def wrap(lo,hi,m,r=.0762,span=1.5):
+            lathe(0,0,0,[(r-.0008,lo),(r,lo),(r,hi),(r-.0008,hi)],m,72,(0,0,-pi/2-span/2),span)
+        def words(line,z,size,m):
+            wide=[len(t)*size*.66 for t in line];gap=size*.36
+            u=-(sum(wide)+gap*(len(wide)-1))/2
+            for t,k in zip(line,wide):
+                with group(rot=(0,0,(u+k/2)/.077)):typeface(t,0,-.0768,z,size,m)
+                u+=k+gap
+        wrap(.205,.355,ivory)
+        wrap(.322,.350,red,.0766,1.44)
+        words('WATER',.336,.0155,ivory)
+        for i,t in enumerate(('1 PULL PIN','2 AIM LOW','3 SQUEEZE')):words(t.split(),.304-i*.0185,.0092,ink)
+        wrap(.2470,.2482,ink,.0766,1.2)
+        words(('NOT','FOR'),.233,.0085,red)
+        words(('ELECTRICAL','FIRES'),.219,.0076,red)
         # Inspection tag wired to the pin.
         tube([(-.004,-.046,.574),(-.024,-.060,.545),(-.036,-.074,.512)],.0011,steel,bezier=True)
         with group((-.036,-.0805,.478),(0,.09,0)):
@@ -160,10 +168,10 @@ def optical():
             cyl(x,-.443,.135,.051,.012,brass)
             box(x,-.443,.143,.068,.007,.004,ink,0,(0,0,i*.75))
             typeface('M'+str(i+1),x,-.557,.0425,.028)
-        box(.985,.314,.284,.152,.061,.192,cream,.006)
-        cyl(.985,.267,.284,.048,.064,black,front,b=.01)
-        tube([(.668,-.078,.583),(.800,-.086,.654),(.812,.143,.152),(.846,.171,.034),
-              (.925,.161,.048),(.985,.178,.262),(.985,.246,.284)],.01,red,bezier=True)
+        box(.870,.314,.284,.152,.061,.192,cream,.006)
+        cyl(.870,.267,.284,.048,.064,black,front,b=.01)
+        tube([(.668,-.078,.583),(.800,-.086,.654),(.812,.143,.152),(.822,.171,.040),
+              (.848,.161,.048),(.870,.178,.262),(.870,.246,.284)],.01,red,bezier=True)
     with item('insert'):
         cyl(-.58,-.255,.485,.078,.024,lens,front)
         ring(-.58,-.275,.485,.08,.009,gold,front)
@@ -296,5 +304,5 @@ def walls():
         with group((.02,-.3,0),(0,0,.2)):boots()
     from props.museum import fire_extinguisher
     with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):
-        fire_extinguisher()
+        fire_extinguisher(card=False)
         dress_extinguisher()

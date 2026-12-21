@@ -33,6 +33,12 @@ export function glazing(set) {
         vec3 n=normalize(axis);
         vec3 r=reflect(-v,n);
         float grazing=1.-clamp(dot(n,v),0.,1.);
+        // Upright walls seen from above lie almost edge-on to the eye all over.
+        // Judge their bright edge by the outline of the vessel instead, or a
+        // full beaker turns to blue porcelain.
+        float upright=smoothstep(.75,.97,length(n.xz));
+        float outline=1.-abs(dot(normalize(n.xz+1e-5),normalize(v.xz+1e-5)));
+        grazing=mix(grazing,outline,upright*.8);
         float fresnel=.047+.91*pow(grazing,3.7);
         vec3 reflected=textureCube(reflection,vec3(-r.x,r.y,r.z)).rgb;
         vec3 nv=mat3(viewMatrix)*n;
@@ -47,6 +53,7 @@ export function glazing(set) {
           thru*=thru;
         }
         vec3 rim=vec3(.19,.48,.51)*smoothstep(.63,.98,grazing);
+        rim=mix(rim,thru*1.25+.03,.55);
         float white=pow(max(0.,dot(r,normalize(vec3(.14,.33,-1.)))),91.);
         float strip=pow(max(0.,dot(normalize(r.xz),normalize(vec2(-.69,-1.)))),230.)*smoothstep(-.54,.11,r.y);
         float tungsten=pow(max(0.,dot(r,normalize(vec3(.57,1.44,-.74)-world))),88.);

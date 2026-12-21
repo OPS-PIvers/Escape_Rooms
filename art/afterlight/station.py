@@ -34,10 +34,10 @@ def shell():
                 if a==0:
                     box(0,.07,.47,w,.14,.94,chalk)
                     box(0,.07,3,w,.14,.6,chalk)
-                    for s in (-1,1):box(s*3.18,.07,1.8,1.24,.14,1.81,chalk)
+                    for s in (-1,1):box(s*3.18,.07,1.82,1.24,.14,1.76,chalk)
                 elif a==pi:
                     for s in (-1,1):box(s*2.24,.07,1.65,3.14,.14,3.3,chalk)
-                    box(0,.07,2.8,1.36,.14,1,chalk)
+                    box(0,.07,2.8,1.34,.14,1,chalk)
                 else:box(0,.07,1.65,w,.14,3.3,chalk)
                 for i in range(round(w/.4)):
                     u=i*.4-w/2+.2

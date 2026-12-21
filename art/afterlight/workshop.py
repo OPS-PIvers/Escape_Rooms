@@ -20,6 +20,7 @@ lens = material('Glaze optical','084067',.08,.48,coat=.75)
 copper = material('Copper','bc6637',.32,.83)
 day = material('Strip','ddf9ff',emit=('c5edff',3))
 dial = material('Tungsten','ffbc65',emit=('ffac46',2))
+flame = material('Lamp flame','ffcf7a',emit=('ffb24a',5))
 led = material('Pilot','8affd5',emit=('4fffbb',2))
 dim_ruby = material('Safety lamp end','5a0d06',.4)
 ruby = material('Safety','ff2706',emit=('ff2405',2))
@@ -116,14 +117,15 @@ def jar(x,y,z,h,m,label=''):
 
 def shelf(w,rows=3):
     for s in (-1,1):
-        box(s*(w/2-.08),.12,.16*rows,.028,.027,.33*rows,steel)
+        # Struts and uprights carry the shelf ends, clear of what stands on it.
+        box(s*(w/2+.013),.12,.16*rows,.024,.027,.33*rows,steel)
     for i in range(rows):
         z=i*.345
         box(0,0,z,w,.32,.035,oak,.005)
         for s in (-1,1):
-            bar((s*(w/2-.08),.117,z-.193),(s*(w/2-.08),-.118,z-.02),.012,steel)
+            bar((s*(w/2+.012),.117,z-.193),(s*(w/2+.012),-.118,z-.004),.011,steel)
             cyl(s*(w/2-.018),-.145,z+.062,.009,.12,brass)
-            box(s*(w/2-.08),.135,z-.193,.04,.008,.05,steel,.002)
+            box(s*(w/2+.012),.135,z-.193,.034,.008,.05,steel,.002)
         cyl(0,-.145,z+.11,.007,w,brass,side)
         for j in range(int(w/.139)):
             x=-w/2+.087+j*.139

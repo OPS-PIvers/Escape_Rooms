@@ -38,7 +38,7 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
     s+=vec3(1.,.18,.04)*1.75*spec(v,n,vec3(sign(at.x)*1.79,2.13,5.44),shine*.77);
     s+=vec3(.45,.81,1.)*5.3*spec(v,n,vec3(0.,2.72,4.42),shine*.48);
     s+=vec3(1.,.52,.17)*3.9*spec(v,n,vec3(-1.43,2.31,6.83),shine);
-    if(max(abs(at.x)-2.06,max(at.z-7.36,3.64-at.z))>0.)s=mix(s,plain,.93)*.22;
+    if(abs(n.y)<.5&&max(abs(at.x)-2.06,max(at.z-7.36,3.64-at.z))>0.)s=mix(s,plain,.93)*.22;
   }else{
     // Reflected daylight is constrained to the actual six panes.
     vec2 windowPoint=at.xy+r.xy*((-3.39-at.z)/min(r.z,-.0005));
@@ -66,6 +66,7 @@ export const grain=([name,,,,kind,,metal])=>{
   if(/enamel/i.test(name))return 20;
   if(/bakelite|lacquer|glaze|porthole/i.test(name))return 25;
   if(name==="Sea tile")return 21;
+  if(/^plaster/i.test(name))return 26;
   if(/^slate \d/i.test(name))return 23;
   if(/^slate work/i.test(name))return 24;
   if(metal>.5)return 22;
@@ -120,7 +121,7 @@ if(family>=20){
     // Crackle-glazed tile: pooled colour, a little waviness.
     float pool=cloud(at*6.),wave=cloud(at*31.);
     albedo*=.8+.4*pool;
-    dr=.09+.07*(wave-.5);
+    dr=.24+.07*(wave-.5);
     n=ripple(ripple(n,31.,.00011*facing),73.,.00003*facing);
   }else if(family==25){
     // Lacquer, bakelite and glazes: smooth, with a wiped-on variation. The
@@ -138,8 +139,14 @@ if(family>=20){
     float riven=cloud(at*vec3(5.,5.,7.)),grit=cloud(at*vec3(70.,70.,85.));
     float damp=smoothstep(.46,.6,cloud(at*vec3(1.35,1.,1.1)+7.));
     albedo*=(.72+.55*riven+.14*(grit-.5))*(1.-.24*damp);
-    dr=.12*(grit-.5)+.1*(riven-.5)-.2*damp;
+    dr=.05+.06*(grit-.5)+.1*(riven-.5)-.1*damp;
     h=(.0011*riven+.00016*grit*resolve(.012,footprint))*(1.-.75*damp)*facing;
+  }else if(family==26){
+    // Lime plaster under old distemper: trowel sweeps, a fine sand and the
+    // odd damp bloom. The octaves are turned, so no square lattice shows.
+    float trowel=cloud(at*vec3(2.1,3.3,2.1)),sand=cloud(at*170.)*resolve(.004,footprint),bloom=cloud(at*9.);
+    albedo*=.93+.09*trowel+.05*(bloom-.45)+.05*(sand-.45)*resolve(.004,footprint);
+    h=.00022*trowel+.00007*sand;
   }else if(family==24){
     // Honed slate and matt panels: rubbed smooth, wiped marks, no pebble.
     float wipe=cloud(at*vec3(7.,11.,7.)),grit=noise3(at*900.)*resolve(.0011,footprint);

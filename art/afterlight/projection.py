@@ -244,7 +244,7 @@ def projection():
     with item('gallery'),up_close():
         with group((-2.07,-6.42,1.96),(0,0,pi/2)):coil(.12,5,.0105,seed=-6.42)
         with group((-1.86,-6.16,.881),(0,0,.4)):storm_lantern()
-        light((-1.86,-6.16,.985),3.4,'ffae58',.07)
+        light((-1.86,-6.16,1.0),5,'ffae58',.05)
     with group((1.432,-7.08,.0),(0,0,pi)):
         with item('wirebase'):bench(1.069,.834,.758)
         with group((0,0,.834)):transmitter()
@@ -279,7 +279,10 @@ def landing():
             box(s*2.512,-7.573,1.622,.622,.208,3.24,teal)
             for j in range(4):
                 stanchion(s*2.118,-7.741-j*.809)
-            for z in (.46,1.074):cyl(s*2.118,-8.929,z,.024,2.56,galvanised,front)
+            for z in (.46,1.074):
+                cyl(s*2.118,-8.929,z,.024,2.56,galvanised,front)
+                cyl(s*2.118,-7.684,z,.050,.016,galvanised,front,b=.003,n=36)
+                cyl(s*2.118,-7.704,z,.033,.026,galvanised,front,b=.005,n=28)
             with group((s*1.622,-7.688,1.834)):bulkhead(0,0,0)
         for i in range(5):
             stanchion(i*1.056-2.112,-10.136)

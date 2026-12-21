@@ -135,7 +135,7 @@ function vessel(rescue=false){
       add(new T.TorusGeometry(.115,.046,10,26),iron,at(x,.24,s*(z+.055),.12*s));
       rod(rope,[x,.34,s*(z+.05)],[x,sheer(t),s*(side(t,sheer(t))[2]+.03)],.008);
     }
-    box(s>0?port:starboard,.86,1.86,s*.62,.1,.07,.05);box(iron,.86,1.85,s*.585,.2,.12,.02);
+    box(s>0?starboard:port,.86,1.86,s*.62,.1,.07,.05);box(iron,.86,1.85,s*.585,.2,.12,.02);
   }
   add(new T.TorusGeometry(.17,.045,12,36),oil,at(.05,.86,.645));
   for(let k=0;k<4;k++)add(new T.TorusGeometry(.17,.0475,12,8,.34),cream,at(.05,.86,.645,0,0,k*Math.PI/2+.3));

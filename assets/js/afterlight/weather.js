@@ -171,7 +171,7 @@ export function weather(scene,photo){
         // where they meet the water.
         float slant=out_*46.+(p.y-.4)*16.,fall=fbm(vec2(slant,p.y*3.5+time*.5)),band=fbm(vec2(slant*.23+3.,p.y*2.4));
         vec3 air=mix(vec3(.050,.074,.112),vec3(.034,.050,.084),smoothstep(.45,.75,p.y));
-        air*=.72+.5*band+.35*(fall-.5);
+        air*=.42+.85*band+.5*(fall-.5)+.55*(fbm(vec2(out_*9.+time*.006,p.y*5.+2.))-.42);
         // Under it the water, with its own chop, running up into the rain.
         float deep=max(.012,.452-p.y),row_=1./deep;
         vec2 w=vec2(out_*26.*(1.+.09*row_),row_*2.6);
