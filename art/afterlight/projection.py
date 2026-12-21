@@ -125,7 +125,7 @@ def projector():
         light((0,-.48,.84),5,'ffb066',.2)
 
 reader=material('Reader glass','f6e8cd',.3,emit=('ffdca6',.62),coat=.2)
-panel=material('Deep enamel','1f4541',.42,.2,coat=.2)
+panel=material('Deep enamel','2c5f58',.42,.2,coat=.2)
 
 def viewer():
     with item('viewer'),up_close():
@@ -181,8 +181,8 @@ def projection():
     with item('gallery'):
         # Low warm working light on the wire keys. The north side of
         # the doorway stays dark to protect the photographic bench.
-        light((.84,-6.08,2.285),13,'ffd49c',.61,(1.432,-7.02,1.12),.27)
-        light((-1.01,-6.088,2.25),7,'ffbb7a',.49,(-1.432,-6.94,1.57),.23)
+        light((.84,-6.08,2.285),17,'ffd49c',.61,(1.432,-7.02,1.12),.27)
+        light((-1.01,-6.088,2.25),13,'ffbb7a',.49,(-1.432,-6.94,1.57),.23)
         box(0,-5.535,-.048,4.6,4.07,.094,iron)
         box(0,-5.535,3.031,4.6,4.07,.086,work)
         for i in range(8):
@@ -208,7 +208,7 @@ def projection():
                 strip(0,-.048,2.197,1.45,'ff5a2a',12,ruby)
                 for i in (-1,1):box(.631*i,.105,2.25,.052,.467,.058,iron)
                 for i in range(3 if s==1 else 1):jar(-.999+i*.161,.081,.882,.293,amber,'D')
-                with group((.934,.153,1.302)):shelf(.482,2)
+                with group((1.01,.153,1.302)):shelf(.44,2)
         box(0,-7.558,2.65,1.34,.16,.7,teal)
         strip(0,-4.417,2.772,1.288,'85ceff',13,day)
         for s in (-1,1):box(.526*s,-4.417,2.888,.048,.049,.232,iron)
@@ -218,8 +218,7 @@ def projection():
     # Working clutter on the photographic side: coils of heaving line on
     # the ribs, a storm lantern lit on the far end of the bench.
     with item('gallery'),up_close():
-        for y in (-4.6,-6.42):
-            with group((-2.07,y,1.96),(0,0,pi/2)):coil(.12,5,.0105,seed=y)
+        with group((-2.07,-6.42,1.96),(0,0,pi/2)):coil(.12,5,.0105,seed=-6.42)
         with group((-1.86,-6.16,.881),(0,0,.4)):storm_lantern()
         light((-1.86,-6.16,.985),3.4,'ffae58',.03)
     with group((1.432,-7.08,.0),(0,0,pi)):

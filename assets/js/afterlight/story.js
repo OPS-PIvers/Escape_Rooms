@@ -51,7 +51,7 @@ export const descriptions={
   polar:(s,c)=>pages.polar(c,s),keypress:(s,c)=>pages.keypress(c),register:(s,c)=>pages.register(c),
   telephone:()=>"<p>No tone. The harbour line went down with the first gust. You can hear wind in it, a long way off.</p>",
   stool:()=>"<p>Three bright scrapes on the slate, a hand’s width apart. Nell never could sit still.</p>",
-  oilskins:()=>"<p>Two pegs. Your duffel, bone dry. Nell’s spare oilskin beside it, too small for you and still damp at the cuffs.</p>",
+  oilskins:()=>"<p>Your duffel is under there somewhere, bone dry. Nell has hung a spare oilskin over it, too small for you and still damp at the cuffs.</p>",
   extinguisher:()=>"<p>Inspected in March. Iona’s initials on the tag, and a pressed daisy tucked behind it.</p>",
   wirebase:()=>"<p>The wire runs straight to the harbour office. Vale cannot edit a sheet once it leaves the machine.</p>",
 };

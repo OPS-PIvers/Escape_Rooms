@@ -35,7 +35,7 @@ def shell():
                 else:box(0,.07,1.65,w,.14,3.3,chalk)
                 for i in range(round(w/.4)):
                     u=i*.4-w/2+.2
-                    if a==pi and abs(u)<.8:continue
+                    if a==pi and abs(u)<.79:continue
                     for j in range(4 if a==0 else 6):
                         box(u,-.009,.19+j*.2,.395,.02,.196,tile,.004)
                 for z,d,h,m in [(.065,.065,.13,iron),(1.302,.06,.049,wood),(2.89,.052,.045,steel),(2.98,.049,.028,copper)]:
