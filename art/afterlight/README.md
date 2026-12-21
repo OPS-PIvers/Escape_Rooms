@@ -5,6 +5,8 @@ You are Kit Ross, the glass technician who signed off the new pilot lights.
 Your estranged sister Nell is taking the last two keepers ashore aboard Moth.
 The automated light is steering them toward a reef. The rescue launch can follow
 your beam, but the station locks the storm exit until a signal goes out.
+The watch opens at 16:20 with Nell's call on the receiver. One line under the
+clock always names the next thing to do.
 
 ## Two independent leads, then a crossing
 
@@ -31,9 +33,18 @@ your beam, but the station locks the storm exit until a signal goes out.
 * Optional investigation → recover the strip under the work surface, develop
   the latent frames in the viewer, cross-check the maintenance sheet and file
   a finding. The failing part, operator error and management override leave
-  distinct marks. The cassette contains a clear frame at 17:38, the fault at
-  17:42 and a second mark from the surge at 17:46. The time stamps determine
+  distinct marks. The cassette contains a clear frame at 16:08, the fault at
+  16:12 and a second mark from the surge at 16:16. The time stamps determine
   the correct evidence even when the three slots change order. A family keepsake and a recorded message add context.
+* The film only says what changed. One exhibit says how, and it has to go down
+  the wire with the finding. The other two turn up clean. A signed statement
+  does the same job as the right exhibit.
+
+  | Cause | Exhibit that proves it | What it shows |
+  | --- | --- | --- |
+  | Glass fault | Strain viewer on the Photometry bench | At 90° the spare lens keeps a bright fork |
+  | Manual inversion | Key press by the Projection door | The cam crank is one turn past its tag, seal snapped |
+  | Trial override | Day sheet under the key press | The trial key was out at 16:12 and never came back |
 * Optional master tape → compare three photometer passes on the seven witness tubes against the slip on the locker. Use the matching tube numbers, retrieve the reel and play it at the receiver bench. The recording can accompany a signed finding.
 * Walk through the released outer door. Nothing ends on a keypad.
 
@@ -67,6 +78,7 @@ harbour launch on its own bell (endings 1 or 8).
 | Bell with a berth | Any | All three aboard the launch. Moth survives the storm. |
 | Beam | Withheld | A family secret. The fault remains on the next watch. |
 | Beam | Incorrect | A scapegoat. The wrong repair goes ahead. |
+| Beam | Correct, wrong exhibit or none, no statement | Not proven. |
 | Beam | Correct, equipment | Recall of the flawed glass. |
 | Beam | Correct, Nell | Testimony costs Nell her ticket. |
 | Beam | Correct, management | Public inquiry into the trial. |
@@ -86,15 +98,35 @@ The two indoor spaces use independent reflection probes taken in the game.
 Room-specific shading lives in `assets/js/afterlight/finish.js` and
 `glazing.js`. The other rooms use the default lighting in `archiveModel.js`.
 
-### Rebuild
+`stage.py` holds the room's `LAYOUT` for `art/kit/layout_check.py`. Its ignore
+list names only parts that really sit inside each other, such as a lamp in its
+housing. Small working props are in `fittings.py`.
 
-The shipped station.bin is already baked. To change the geometry, use Blender
-4.3.2 with Python and NumPy, Liberation fonts, g++ with OpenMP and Embree 4
-development files. From the repository root on Linux run
+The sea, rain, lightning and Moth are live (`weather.js`, `soundings.js`), not
+baked. The strain viewer draws real photoelastic colours from a stress field
+(`exhibits.js`), since the player turns it.
+
+### Voices
+
+`assets/js/afterlight/voice.js` is the one table of spoken lines. The captions
+and the recordings both come from it, and `verify_afterlight_logic.mjs` fails
+if a line has no clip. Record changed lines with
 
 ```sh
-g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/kit/irradiance.cpp -lembree4 -o /opt/escape-tools/nightlight.so
-blender -b -t 2 -P art/afterlight/build.py -- 28
+python art/afterlight/voices.py --models DIR --only open,film
+```
+
+DIR holds the Kokoro model (Apache-2.0). The 46 clips take about 0.9 MB. Every
+line has a caption, and the game plays the same without them.
+
+### Rebuild
+
+The shipped station.bin is already baked. To change the geometry, run
+`bash tools/setup_tools.sh` once, then from the repository root
+
+```sh
+/opt/escape-tools/bin/python art/kit/export.py --room art/afterlight --quality 24 \
+  --lib /opt/escape-tools/nightlight.so --out assets/afterlight/station.bin
 ```
 
 One Blender unit is one metre. North is positive Y in Blender and negative Z
@@ -103,7 +135,6 @@ and apparatus.js in sync with geometry changes. The baked studio uses
 Night Shift's wood swatch, CC0 detail map, lighting pass, font and Three.js
 licenses. sound.webp is original generated coastal artwork. bench.webp and
 the environment reflections are game captures.
-
 
 After moving large objects, serve the repository on port 3000 and run
 `node tools/capture_afterlight.mjs` with Playwright installed to refresh
