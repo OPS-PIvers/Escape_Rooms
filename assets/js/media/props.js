@@ -407,7 +407,7 @@ function glazing(scene) {
   }
   pane(11.4,1.54,-9.08,3.56,1.49,0,"window");
   for (const z of [5.225,2.675,.125]) pane(14.35,1.54,z,2.1,1.48,-Math.PI/2,"window");
-  return power => { glass.uniforms.level.value = .13 + .87*power; };
+  return power => { glass.uniforms.level.value = .05 + .95*power; };
 }
 
 // Use the actual recorded signal for the VU movement. The desk scales
@@ -466,7 +466,10 @@ function meters(column) {
   const legend = named(sheet(.224,.018,badges,"front",true),"booth-deck");
   legend.position.copy(at(0,-.128,.071));
   deck.add(legend);
-  return level => {
+  const faces = [legend,...deck.children.filter(m => m.material?.map === dial)];
+  return (level,grid) => {
+    // The scale lamps are on the bench's ordinary circuit.
+    for (const face of faces) face.material.color.setScalar(.07 + .93*grid);
     needles.forEach((n,i) => n.rotation.z = .73 - 1.46 * Math.min(1,level*(i ? .96 : 1)));
   };
 }
@@ -630,6 +633,23 @@ export function props(scene, parts, pivots, uniforms) {
     mesh.position.y = y;
     return mesh;
   }
+  // Cut lines as flat ribbons lying on the board. GL lines stay a pixel
+  // wide at any distance, so from across the room they sparkled.
+  function ribbons(ends, mat, half) {
+    const out = [];
+    for (let i = 0; i < ends.length; i += 6) {
+      const [ax, , az, bx, , bz] = ends.slice(i, i + 6);
+      const k = half / (Math.hypot(bx - ax, bz - az) || 1);
+      const nx = (bz - az) * k, nz = (ax - bx) * k;
+      out.push(ax + nx, 0, az + nz, bx + nx, 0, bz + nz, bx - nx, 0, bz - nz,
+        ax + nx, 0, az + nz, bx - nx, 0, bz - nz, ax - nx, 0, az - nz);
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute("position", new T.Float32BufferAttribute(out, 3));
+    const lines = new T.Mesh(geometry, mat);
+    lines.raycast = () => {};
+    return lines;
+  }
   function ring(points, mat, y) {
     const flatPts = [];
     points.forEach((p, i) => {
@@ -638,15 +658,12 @@ export function props(scene, parts, pivots, uniforms) {
         [bx, by] = metres(q);
       flatPts.push(ax, 0, -ay, bx, 0, -by);
     });
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute("position", new T.Float32BufferAttribute(flatPts, 3));
-    const lines = new T.LineSegments(geometry, mat);
+    const lines = ribbons(flatPts, mat, .0005);
     lines.position.y = y;
-    lines.raycast = () => {};
     return lines;
   }
-  const seamMat = new T.LineBasicMaterial({ color: 0x15181f, transparent: true, opacity: 0.3 });
-  const rimMat = new T.LineBasicMaterial({ color: 0x24262b, transparent: true, opacity: 0.85 });
+  const seamMat = new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x15181f, transparent: true, opacity: 0.3 });
+  const rimMat = new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x24262b, transparent: true, opacity: 0.85 });
   const holeMat = new T.MeshBasicMaterial({ color: new T.Color("rgb(188, 185, 178)") });
   let cutFor = null, behindLabel;
   let holes = [],
@@ -675,10 +692,7 @@ export function props(scene, parts, pivots, uniforms) {
         all.push(ax, 0, -ay, bx, 0, -by);
       }),
     );
-    const lineGeometry = new T.BufferGeometry();
-    lineGeometry.setAttribute("position", new T.Float32BufferAttribute(all, 3));
-    const seams = new T.LineSegments(lineGeometry, seamMat);
-    seams.raycast = () => {};
+    const seams = ribbons(all, seamMat, .0004);
     seams.position.y = 0.0026;
     puzzleFrame.add(seams);
     holes = [];
@@ -775,7 +789,7 @@ export function props(scene, parts, pivots, uniforms) {
     updateForms(s);
     updateBench(s,pose);
     updateJob(s,pose);
-    setMeters(pose.signal || 0);
+    setMeters(pose.signal || 0,pose.grid ?? 1);
     updateLab(s,pose);
     if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
     if (behindLabel) behindLabel.visible = !!pose.labelPiece;

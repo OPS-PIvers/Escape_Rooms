@@ -222,94 +222,151 @@ def light_switch(x, y, z, face):
         cyl(0, -0.0062, -0.045, 0.0025, 0.001, F.chrome, rot=(pi / 2, 0, 0), n=8)
 
 
-def puffer_jacket(*, hanging=False):
-    """A quilted puffer jacket hung by its hood loop from a hook at the
-    origin, its back against a surface at y = 0 and its front toward -Y:
-    a lofted body that bulges between horizontal baffles, a bunched hood,
-    sleeves hanging down the front in baffles of their own, a zip."""
-    # Body rows: z below the hook, half width, depth.
-    rows = [(0.04, 0.05, 0.04), (0.09, 0.12, 0.08), (0.14, 0.2, 0.12), (0.2, 0.23, 0.14), (0.7, 0.23, 0.15), (0.78, 0.22, 0.14), (0.8, 0.2, 0.12)]
+def puffer_jacket():
+    """A down jacket hung by its loop from a hook at the origin, its back
+    against a surface at y = 0 and its front toward -Y. The shoulders have
+    collapsed from the loop, the sleeves hang down either side, one swung
+    a little across the front. Narrow quilted channels sag between their
+    stitching, and the shell puckers where the thread pulls it in."""
+    channel = 0.057
 
-    if hanging:
-        rows = [(.04,.035,.065),(.11,.072,.085),(.215,.138,.123),(.4,.19,.15),(.65,.21,.135),(.8,.196,.133)]
+    def along(rows, t):
+        for a, b in zip(rows, rows[1:]):
+            if t <= b[0]:
+                k = max(0, (t - a[0]) / (b[0] - a[0]))
+                k = k * k * (3 - 2 * k)
+                return [u + (v - u) * k for u, v in zip(a[1:], b[1:])]
+        return rows[-1][1:]
 
-    def size_at(dz):
-        for (a, wa, da), (b, wb, db) in zip(rows, rows[1:]):
-            if a <= dz <= b:
-                t = (dz - a) / (b - a)
-                return wa + (wb - wa) * t, da + (db - da) * t
-        return rows[-1][1], rows[-1][2]
+    def quilt(t, a, loft_, seed):
+        """How far the down pushes the shell out: full in the middle of a
+        channel, pinched at the thread, never quite even."""
+        u = t / channel
+        row = int(u // 1)
+        u = 2 * (u - row) - 1
+        full = 1 + 0.28 * sin(a * 2 + row * 2.3 + seed) + 0.16 * sin(a * 5 - row * 1.7 + seed)
+        swell = (1 - abs(u) ** 2.4) * loft_ * full
+        # Puckers run away from the stitching and die out before mid-channel.
+        pucker = abs(u) ** 3 * loft_ * 0.5 * (sin(a * 17 + row * 4.1 + seed) + 0.6 * sin(a * 29 + row * 1.3))
+        crease = 0.1 * loft_ * sin(a * 9 + 6 * u + row * 2.9 + seed)
+        return swell + pucker + crease
 
+    # Down from the loop: half width, depth, and how far the front falls open.
+    rows = [(0.02, 0.07, 0.06), (0.09, 0.088, 0.085), (0.16, 0.14, 0.1), (0.25, 0.178, 0.115),
+            (0.42, 0.196, 0.125), (0.66, 0.212, 0.13), (0.76, 0.205, 0.122)]
+    n, steps = 72, 108
     secs = []
-    baffle = 0.1
-    n = 22
-    for k in range(57):
-        dz = 0.04 + k * (0.76 / 56)
-        hw, d = size_at(dz)
-        puff = 1 + (0.07 * abs(sin(pi * (dz - 0.2) / baffle)) if dz > 0.2 else 0)
+    for k in range(steps + 1):
+        t = 0.02 + 0.74 * k / steps
+        hw, d = along(rows, t)
         ring_ = []
         for i in range(n):
             a = tau * i / n
-            # Flattened at the back where it lies against the door.
             ca, sa = cos(a), sin(a)
-            yy = -d * (max(sa, 0) * puff + max(-sa, 0) * 0.12) - 0.01
-            if hanging:
-                # Gather the fabric from one hook, letting the hem pull
-                # below the sides. The two sleeves fold over one another.
-                fold = .008*sin(6*a+dz*2.1)+.003*sin(15*a+dz*6)
-                ring_.append(((hw+fold)*ca*puff,.994*yy+fold,
-                              -dz+.021*dz*sin(2*a+dz)))
-            else:
-                ring_.append((hw * ca * (puff if sa > 0 else 1.0), yy, -dz))
+            front = max(sa, 0)
+            # Flat where it lies against the door, full at the front.
+            x = hw * (abs(ca) ** 0.86) * (1 if ca > 0 else -1)
+            y = d * (front ** 0.8 if sa > 0 else sa * 0.14)
+            # The weight hangs in a few long, soft folds.
+            fold = 0.011 * sin(4.2 * a + 0.9) * min(1, t / 0.3) * (0.45 + 0.55 * front)
+            puff = quilt(t + 0.012 * sin(2 * a + 0.4) - 0.01 * front, a, 0.009, 0.7) * (0.25 + 0.75 * max(front, ca * ca))
+            # The two fronts meet in a shallow valley at the zip.
+            valley = 0.016 * max(0, 1 - abs(x) / 0.026) ** 2 if sa > 0 else 0
+            out = puff + fold - valley
+            sag = 0.02 * front * (t / 0.76) + 0.008 * sin(3 * a + 1.2) * t
+            ring_.append((x + out * ca, -(max(y, 0) + max(sa, 0) * out) - (0.012 if sa > 0 else 0.012 * (1 + sa)) , -t - sag))
         secs.append(ring_)
     loft(secs, F.nylon, name="Puffer body")
-    # Zip down the front, and the hood bunched at the hook.
-    tube([(0.0, -0.161 * 1.0 - 0.012, -0.22), (0.0, -0.17, -0.5), (0.0, -0.155, -0.79)], 0.004, F.zip_black, bezier=True)
-    if hanging:
-        tube([(-.025,-.03,-.062),(.0,-.052,.019),(.025,-.024,-.06)],.005,F.zip_black,bezier=True)
-        ball(0,-.067,-.092,.073,.051,.069,F.nylon)
-    else:
-        ball(0, -0.06, -0.06, 0.11, 0.07, 0.08, F.nylon)
-    tube([(-0.08, -0.12, -0.14), (0, -0.15, -0.16), (0.08, -0.12, -0.14)], 0.03, F.nylon, bezier=True)
-    # Sleeves: hanging from the shoulders down the front, baffled.
+
+    # A bound hem that gathers the last channel in.
+    hem = []
+    for k in range(5):
+        ring_ = secs[-1]
+        squeeze = (0.985, 0.94, 0.935, 0.94, 0.9)[k]
+        dz = (0.0, 0.006, 0.02, 0.032, 0.036)[k]
+        hem.append([(x * squeeze, (y + 0.06) * squeeze - 0.06, z - dz - 0.0014 * (i % 2)) for i, (x, y, z) in enumerate(ring_)])
+    loft(hem, F.nylon_dark, name="Puffer hem")
+
+    # Stand-up collar, slouched and open at the front, and its lining.
+    grid = []
+    for r in range(7):
+        t = r / 6
+        row = []
+        for c in range(41):
+            a = -0.5 * pi + 0.22 + (tau - 0.44) * c / 40
+            flare = 1 + 0.16 * t + 0.05 * sin(3 * a + 1)
+            puff = 0.005 * abs(sin(pi * t * 2)) * (1 + 0.4 * sin(a * 7))
+            x = (0.074 * flare + puff) * cos(a)
+            y = (0.05 * flare + puff) * sin(a) - 0.054
+            row.append((x, min(y, -0.004), -0.055 + 0.064 * t - 0.03 * max(0, -sin(a)) * t))
+        grid.append(row)
+    sheet(grid, 0.009, F.nylon, name="Puffer collar")
+    ball(0, -0.052, -0.045, 0.062, 0.04, 0.012, F.nylon_dark)
+    tube([(-0.022, -0.012, -0.03), (-0.012, -0.016, 0.004), (0.012, -0.016, 0.004), (0.022, -0.012, -0.03)], 0.0028, F.zip_black, bezier=True)
+
+    # The zip lies in the valley: tape, teeth and a hanging pull.
+    def front_y(t):
+        ring_ = secs[min(steps, max(0, round((t - 0.02) / 0.74 * steps)))]
+        return min(ring_[n // 4 - 1][1], ring_[n // 4 + 1][1]), ring_[n // 4][2]
+
+    path = []
+    for k in range(15):
+        y, z = front_y(0.1 + 0.655 * k / 14)
+        path.append((0.0015 * sin(k * 1.3), y + 0.0015, z))
+    tube(path, 0.0042, F.zip_black, bezier=True)
+    x, y, z = path[1]
+    box(x, y - 0.006, z - 0.006, 0.009, 0.004, 0.014, F.chrome, 0.0015)
+    tube([(x, y - 0.008, z - 0.012), (x + 0.002, y - 0.01, z - 0.04)], 0.0024, F.zip_black)
+    # Slanted hand pockets.
     for s in (-1, 1):
-        path = [(s * 0.21, -0.1, -0.2), (s * 0.22, -0.17, -0.38), (s * 0.18, -0.2, -0.62), (s * 0.16, -0.2, -0.76)]
-        if hanging:
-            # One sleeve hangs against the door. The other has fallen
-            # diagonally across the jacket, over the zip.
-            path = [(.106*s,-.09,-.195),(.153*s-.026,-.129,-.381),
-                    (.085*s-.096,-.16,-.532),(-.152,-.105,-.739)] if s < 0 else [
-                        (.112,-.081,-.207),(.147,-.137,-.383),
-                        (.06,-.197,-.542),(-.072,-.193,-.627)]
+        tube([(s * 0.1, -0.152, -0.54), (s * 0.122, -0.146, -0.6), (s * 0.138, -0.139, -0.665)], 0.0028, F.zip_black, bezier=True)
+
+    # Sleeves: straight down from the shoulder with a slack elbow.
+    for s, run in ((-1, [(0.072, -0.056, -0.158), (0.152, -0.064, -0.25), (0.196, -0.074, -0.42), (0.204, -0.094, -0.6), (0.196, -0.112, -0.755)]),
+                   (1, [(0.072, -0.058, -0.158), (0.15, -0.072, -0.25), (0.196, -0.1, -0.41), (0.176, -0.142, -0.57), (0.134, -0.168, -0.7)])):
         pts = []
-        for i in range(len(path) - 1):
-            for j in range(6):
-                t = j / 6
-                pts.append(tuple(path[i][c] + (path[i + 1][c] - path[i][c]) * t for c in range(3)))
-        pts.append(path[-1])
-        sl = []
+        steps_ = 72
+        for i in range(steps_ + 1):
+            f = i / steps_ * (len(run) - 1)
+            j = min(int(f), len(run) - 2)
+            u = f - j
+            p0, p1, p2, p3 = run[max(j - 1, 0)], run[j], run[j + 1], run[min(j + 2, len(run) - 1)]
+            pts.append([0.5 * (2 * p1[c] + (p2[c] - p0[c]) * u + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * u * u
+                               + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * u ** 3) for c in range(3)])
+        secs_, m, gone = [], 34, 0.0
         for i, p in enumerate(pts):
-            q = pts[min(i + 1, len(pts) - 1)]
-            o = pts[max(i - 1, 0)]
-            dx, dy, dz = q[0] - o[0], q[1] - o[1], q[2] - o[2]
-            L = sqrt(dx * dx + dy * dy + dz * dz) or 1
-            t = (dx / L, dy / L, dz / L)
-            # Two axes across the sleeve.
-            a1 = (1, 0, 0)
-            b1 = (t[1] * a1[2] - t[2] * a1[1], t[2] * a1[0] - t[0] * a1[2], t[0] * a1[1] - t[1] * a1[0])
-            bl = sqrt(sum(c * c for c in b1)) or 1
-            b1 = tuple(c / bl for c in b1)
-            a2 = (b1[1] * t[2] - b1[2] * t[1], b1[2] * t[0] - b1[0] * t[2], b1[0] * t[1] - b1[1] * t[0])
-            r = 0.058 * (1 + 0.1 * abs(sin(pi * i / 3))) * (1 - 0.15 * i / len(pts))
-            if hanging:
-                r *= (1.06 if i%3 else .91) * (1+.036*cos(i*1.4))
-            sl.append([tuple(p[c] + r * (cos(tau * k / 14) * a2[c] + sin(tau * k / 14) * b1[c]) for c in range(3)) for k in range(14)])
-        loft(sl, F.nylon, name="Puffer sleeve")
-        if hanging:
-            for ring in sl[3:-1:3]:
-                tube(ring,.0018,F.nylon_dark,closed=True)
-        x, y, z = pts[-1]
-        cyl(x, y, z - 0.015, 0.045, 0.03, F.nylon_dark, n=14)
+            q, o = pts[min(i + 1, steps_)], pts[max(i - 1, 0)]
+            t = [q[c] - o[c] for c in range(3)]
+            L = sqrt(sum(v * v for v in t)) or 1
+            t = [v / L for v in t]
+            if i:
+                gone += sqrt(sum((p[c] - pts[i - 1][c]) ** 2 for c in range(3)))
+            # Across the sleeve: out to the side, and toward the viewer.
+            across = (-t[2], 0, t[0])
+            L = sqrt(sum(v * v for v in across)) or 1
+            across = [v / L for v in across]
+            toward = [t[1] * across[2] - t[2] * across[1], t[2] * across[0] - t[0] * across[2], t[0] * across[1] - t[1] * across[0]]
+            f = i / steps_
+            # It grows out of the shoulder, so the armhole seam sits
+            # inside the body.
+            shoulder = max(0, 1 - f / 0.22) ** 2
+            half, deep = 0.062 - 0.015 * f + 0.02 * shoulder, 0.05 - 0.008 * f + 0.02 * shoulder
+            # Creases gather inside the elbow.
+            elbow = max(0, 1 - abs(f - 0.55) / 0.16)
+            ring_ = []
+            for k in range(m):
+                a = tau * k / m
+                out = quilt(gone + 0.007 * sin(a + s) + 0.004 * sin(2 * a), a, 0.0068, 2.1 * s) - 0.006 * elbow * max(0, cos(a)) * (1 + sin(gone * 260))
+                u, v = (half + out) * cos(a), (deep + out) * sin(a)
+                ring_.append((s * (p[0] + u * across[0] + v * toward[0]),
+                              min(-0.006, p[1] + u * across[1] + v * toward[1]),
+                              p[2] + u * across[2] + v * toward[2]))
+            secs_.append(ring_)
+        loft(secs_, F.nylon, name="Puffer sleeve")
+        # Elastic cuff, and the dark inside of it.
+        end = pts[-1]
+        for r, dz, tall, mat in ((0.036, 0.012, 0.03, F.nylon_dark), (0.029, 0.0275, 0.002, F.zip_black)):
+            cyl(s * end[0], end[1], end[2] - dz, r, tall, mat, n=28)
 
 
 def backpack(colour):

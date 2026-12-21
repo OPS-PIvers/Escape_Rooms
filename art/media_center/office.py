@@ -462,7 +462,7 @@ def door_side():
             box(x, 0.026, z, 0.03, 0.008, 0.06, chrome, 0.004)
             tube([(x, 0.03, z - 0.01), (x, 0.07, z), (x, 0.075, z + 0.03)], 0.005, chrome)
         with group((0.5, .03, 1.742), rot=(0, -.073, pi)):
-            puffer_jacket(hanging=True)
+            puffer_jacket()
 
 
 def build():

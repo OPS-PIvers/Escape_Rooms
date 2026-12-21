@@ -24,6 +24,9 @@ varying vec3 at;
 void main(){
  float lampNow=lampHere();
  vec4 light=coords.z>.0?texture2D(atlas,coords.zw):baked;
+ #ifdef FINE_LIGHT
+ light*=light;
+ #endif
  light*=3.26923;
  light*=light;
  vec3 albedo=paint.rgb;
@@ -212,6 +215,9 @@ void main(){
   float gloss=1.-rough;
   float kind=paint.a;
   vec4 illumination=coords.z>.0?texture2D(atlas,coords.zw):baked;
+  #ifdef FINE_LIGHT
+  illumination*=illumination;
+  #endif
   illumination*=3.26923;
   illumination*=illumination;
   vec3 light=illumination.rgb*STANDING+lampNow*illumination.a*lampTint;
@@ -454,6 +460,10 @@ void main(){
   #else
   gl_FragColor=vec4(tone(c),1.);
   #include <colorspace_fragment>
+  #ifdef FINE_LIGHT
+  // A step of noise under the last bit, so dim walls don't band.
+  gl_FragColor.rgb+=(hash3(vec3(gl_FragCoord.xy,3.))+hash3(vec3(gl_FragCoord.yx,8.))-1.)/255.;
+  #endif
   #endif
 }`;
 
@@ -658,7 +668,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
         .replace("/* roomSurface */", () => options.surface ?? ""),
       uniforms,
       side,
-      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}), ...(options.outside === false ? { NO_OUTSIDE: 1 } : {}) },
+      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}), ...(options.outside === false ? { NO_OUTSIDE: 1 } : {}), ...(options.fineLight ? { FINE_LIGHT: 1 } : {}) },
     });
   }
   const material = surface(surfaceFragment, T.FrontSide);

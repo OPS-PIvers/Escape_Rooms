@@ -45,9 +45,35 @@ static bool clear(RTCScene scene, Vec p, Vec d, float distance) {
   rtcOccluded1(scene, &ray);
   return ray.tfar > 0;
 }
+// How open a direction is, from 0 where something touches the point to 1
+// where nothing stands within `distance`: near things darken more than far
+// ones, so a small room isn't grey all over and shading has no hard rim.
+static float open(RTCScene scene, Vec p, Vec d, float distance) {
+  RTCRayHit hit{};
+  hit.ray.org_x = p.x;
+  hit.ray.org_y = p.y;
+  hit.ray.org_z = p.z;
+  hit.ray.dir_x = d.x;
+  hit.ray.dir_y = d.y;
+  hit.ray.dir_z = d.z;
+  hit.ray.tnear = .00015f;
+  hit.ray.tfar = distance;
+  hit.ray.mask = 0xffffffff;
+  hit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
+  rtcIntersect1(scene, &hit);
+  if (hit.hit.geomID == RTC_INVALID_GEOMETRY_ID)
+    return 1;
+  return std::sqrt(hit.ray.tfar / distance);
+}
 static float fract(float x) { return x - std::floor(x); }
 static uint8_t encode(float x) {
   return uint8_t(std::min(255.f, std::sqrt(std::max(0.f, x)) * 78.f + .5f));
+}
+// Fourth root instead of square root: a room that also has to be dark needs
+// finer steps near black, or the light falls in visible patches. The shader
+// undoes it (FINE_LIGHT in archiveModel.js).
+static uint8_t encodeFine(float x) {
+  return uint8_t(std::min(255.f, std::sqrt(std::sqrt(std::max(0.f, x)) * 78.f / 255.f) * 255.f + .5f));
 }
 // The fill light that stands in for bounce. Night Shift's defaults: warm
 // below a line at y = 1.6 m, cool beyond it. A room can pass its own.
@@ -98,6 +124,11 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
     disc.push_back(
         {std::cos(i * 2.399963f) * r, std::sin(i * 2.399963f) * r, 0});
   }
+  // A room that goes dark shows every step in a weak light: trace those with
+  // more rays, and follow them further down.
+  bool fine = fill.switched > 0;
+  float faint = fine ? .0008f : .004f;
+  int some = std::min(fine ? 12 : 4, quality), few = std::min(fine ? 6 : 1, quality);
 #pragma omp parallel for schedule(dynamic, 256) num_threads(omp_get_num_procs())
   for (int j = 0; j < count; j++) {
     auto &probe = points[j];
@@ -109,7 +140,8 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
     float openness = 0;
     for (auto a : hemisphere) {
       Vec dir = tx * a.x + ty * a.y + n * a.z;
-      openness += clear(scene, p, dir, fill.reach);
+      openness += fine ? open(scene, p, dir, fill.reach)
+                       : clear(scene, p, dir, fill.reach);
     }
     openness /= occ;
     float near = 1;
@@ -117,7 +149,7 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
       near = 0;
       for (auto a : hemisphere) {
         Vec dir = tx * a.x + ty * a.y + n * a.z;
-        near += clear(scene, p, dir, .15f);
+        near += fine ? open(scene, p, dir, .15f) : clear(scene, p, dir, .15f);
       }
       near = 1 - fill.contact + fill.contact * near / occ;
     }
@@ -135,11 +167,11 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
       if (light.area)
         flux *= std::max(0.f, -light.axis.dot(direction) * inv);
       float power = flux * std::max(light.rgb.x, light.rgb.z);
-      if (power < .004f)
+      if (power < faint)
         continue;
       int rays = power > .14f    ? quality
-                 : power > .032f ? std::min(4, quality)
-                                 : 1;
+                 : power > .032f ? some
+                                 : few;
       float trans = 0;
       for (int i = 0; i < rays; i++) {
         Vec d = direction;
@@ -161,13 +193,14 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
     Vec sky = fill.low;
     if (p.y > fill.split)
       sky = fill.high;
-    if (fill.switched > 0) {
+    if (fine) {
       float bounce = ambient * fill.switched;
       ambient -= bounce;
       bank = (bounce + bank * (1 - fill.shade + fill.shade * openness)) * near;
     }
     Vec c = (sky * ambient + direct * (1 - fill.shade + fill.shade * openness)) * near;
-    out[j] = {encode(c.x), encode(c.y), encode(c.z), encode(bank)};
+    auto pack = fine ? encodeFine : encode;
+    out[j] = {pack(c.x), pack(c.y), pack(c.z), pack(bank)};
   }
   auto err = rtcGetDeviceError(dev);
   rtcReleaseScene(scene);

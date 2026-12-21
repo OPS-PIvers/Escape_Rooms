@@ -8,8 +8,9 @@ front() is modelled in the turned frame (see shared.py) and stage.py
 builds it inside the quarter turn; everything else here is in the plan
 frame."""
 
-from math import ceil, floor, pi
+from math import ceil, floor, pi, sin
 
+from forms import loft
 from studio import box, cyl, group, item, light, mark, material, mesh, plane, text, tube
 
 from props.doors import frame, hang, pair
@@ -74,6 +75,7 @@ shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
 tbar = material("Ceiling T-bar", "bcbcb9", 0.53, 0.06)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
+snow = material("Drifted snow", "e6edf5", 0.92, micro=60)
 office_led = material("Office LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
 # The offices reach back to the turned STUDY_Y: plan x from -STUDY_Y,
 # moved EAST with the rest of the office column.
@@ -86,15 +88,18 @@ def wall(length, holes, *, tile=False, base=True):
     # Only expose the end grain on the reveals. A row of closed boxes
     # left buried, shadowed end faces at every join, visible as subpixel
     # black lines over the windows and doors.
-    def span(a,b,lo,hi):
-        verts = [(x,y,z) for z in (lo,hi) for y in (0,WALL) for x in (a,b)]
+    def span(a,b,lo,hi,lap=0):
+        # The pieces over and under an opening tuck 3 mm behind their tall
+        # neighbours: where corners only meet, pinholes sparkle through.
+        a, b, front = a - lap, b + lap, .0002 if lap else 0
+        verts = [(x,y,z) for z in (lo,hi) for y in (front,WALL) for x in (a,b)]
         faces = [(0,1,5,4),(2,6,7,3),(0,2,3,1),(4,5,7,6)]
         if tile:
             # Finish the room face in tile. Leaving a second unlit face
             # 2 mm behind it gave dark chequers across the long diagonal
             # from the printer to the booths.
             faces = faces[1:]
-            wall_face(a,b,lo,hi,0,-1,"tile",BLOCK,-length/2)
+            wall_face(a,b,lo,hi,front,-1,"tile",BLOCK,-length/2)
         mesh("Wall span",verts,faces,paint)
 
     def jamb(x,lo,hi,direction):
@@ -112,9 +117,9 @@ def wall(length, holes, *, tile=False, base=True):
         # Above and below the opening.
         jamb(a,lo,hi,1)
         jamb(b,lo,hi,-1)
-        span(a,b,hi,HEIGHT)
+        span(a,b,hi,HEIGHT,.003)
         if lo > 0:
-            span(a,b,0,lo)
+            span(a,b,0,lo,.003)
         cursor = b
     if cursor < half:
         spans.append((cursor, half))
@@ -213,13 +218,35 @@ def ceilings():
         for k, (a, b) in enumerate((ROOM_A, ROOM_B, *OFFICES)):
             if k in (3, 5):
                 continue
-            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=34)
+            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=54)
+            upward(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2)
         # Conference Room B.
         a, b = SOUTH_ROOMS[0]
-        panel((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2, power=34)
+        panel((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2, power=54)
+        upward((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2)
     with item("office-light"):
         a, b = OFFICES[1]
-        panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=40, lens=office_led)
+        panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=58, lens=office_led)
+        upward(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2)
+
+
+def upward(x, y):
+    """What a small room's desk and white walls send back to its ceiling."""
+    light((x, y, .95), 15, "f4f1ea", 1.5, (x, y, HEIGHT), 1.5)
+
+
+def snow_ledge(x0, x1, z, seed):
+    """What the wind has left on the ledge outside a window: a soft bank
+    along the glass, swept up into the corners."""
+    n, rows = 64, []
+    for i in range(n + 1):
+        t = i / n
+        x = x0 + .062 + (x1 - x0 - .124) * t
+        corner = max(0, 1 - min(t, 1 - t) * (x1 - x0) / .34) ** 2
+        high = .046 + .011 * sin(x * 3.1 + seed) + .006 * sin(x * 8.7 + 2 * seed) + .003 * sin(x * 23) + .055 * corner
+        rows.append([(x, y, z - .012 + high * h) for y, h in
+                     ((.152, 0), (.153, .55), (.162, .86), (.185, 1), (.215, 1.02), (.25, .9), (.285, .6), (.305, .2), (.308, 0))])
+    loft(rows, snow, name="Snow ledge")
 
 
 def speaker(x, y):
@@ -337,6 +364,7 @@ def outer():
         storefront(a, b, WEST_SILL, WEST_HEAD, [a + 1.2, a + 1.8], depth=0.16, m=frame_grey, w=0.06)
         box((a + b) / 2, 0.06, WEST_SILL - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
         box((a + b) / 2, -0.06, WEST_HEAD + 0.08, b - a, 0.1, 0.1, frame_grey, 0.01)
+        snow_ledge(a, b, WEST_SILL, 1)
         # Top lights and a black rubber seal inside the movable sash.
         box((a+b)/2, .055, 1.98, b-a-.075,.068,.042,frame_grey,.002)
         for x in (a+1.271, a+1.73):
@@ -365,6 +393,7 @@ def outer():
         for bay, (a, b, lo, hi) in enumerate(holes):
             storefront(a, b, lo, hi, [(a + b) / 2], depth=0.16, m=frame_grey, w=0.06)
             box((a + b) / 2, 0.06, lo - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
+            snow_ledge(a, b, lo, bay + 2)
             # Adjacent solar shades are set independently.
             drop = [.27, .79, .55][bay]
             box((a + b) / 2, 0.1, hi - 0.06, b - a + 0.06, 0.12, 0.12, frame_grey, 0.01)

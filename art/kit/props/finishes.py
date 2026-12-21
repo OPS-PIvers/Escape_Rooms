@@ -64,7 +64,7 @@ SPECS = {
     "ceiling_white": (material, ("Ceiling fixture white", "f1f1ee", 0.5), {}),
     "print_white": (material, ("Moulded white print", "f2f2ee", 0.4), {}),
     "fringe_gold": (material, ("Fringe gold", "c9a24c", 0.55, 0.4), dict(speckle=40)),
-    "nylon": (material, ("Olive puffer nylon", "4b5136", 0.38), dict(coat=0.3)),
+    "nylon": (material, ("Olive puffer nylon", "4b5136", 0.6), dict(micro=420)),
     "nylon_dark": (material, ("Olive quilting", "2f3422", 0.55), {}),
     "zip_black": (material, ("Zip tape", "1a1b1d", 0.5), {}),
     "ream_wrap": (material, ("Ream wrapper", "f1efe8", 0.6), {}),

@@ -9,7 +9,7 @@ import * as T from "../../vendor/three.module.min.js";
 export const power = `
 // A flashlight with a hot centre, a wide spill and a little bounce off
 // whatever it hits. It is stopped down close up, as eyes would do.
-#define TORCH_BEAM(c,f,d2) ((.78*smoothstep(.925,.997,c)+.29*smoothstep(.72,.955,c))*max(.05,f)*16./(5.2+d2)+.055/(1.+.12*d2))
+#define TORCH_BEAM(c,f,d2) ((.78*smoothstep(.925,.997,c)+.29*smoothstep(.72,.955,c))*max(.05,f)*17./(8.5+d2)+.055/(1.+.12*d2))
 // Lanterns and emergency lamps count for little once the banks are on.
 #define STANDING (1.-.5*lampNow)
 uniform float grid;
@@ -196,17 +196,29 @@ export function winterWindows(scene, view, uniforms) {
           p+=dot(p,p.yx+19.19);
           return fract((p.x+p.y)*p.x);
         }
-        // One sheet of falling snow, a flake to a cell, driven sideways.
-        float flakes(vec2 p,float size,float fall){
-          p.x+=p.y*.42;
-          p.y+=seconds*fall;
+        float gust(vec2 p){
+          vec2 i=floor(p),f=fract(p);
+          f=f*f*(3.-2.*f);
+          return mix(mix(speck(i),speck(i+vec2(1.,0.)),f.x),mix(speck(i+vec2(0.,1.)),speck(i+vec2(1.)),f.x),f.y);
+        }
+        // One sheet of falling snow, a flake to a cell. The wind leans it
+        // over, and a flake smears a little along the way it falls. Each
+        // column of cells falls at its own pace, so no two keep formation.
+        float flakes(vec2 p,float size,float fall,float lean,float soft){
+          p.x+=p.y*lean+seconds*fall*lean*.35;
           p/=size;
-          vec2 id=floor(p),f=fract(p)-.5;
+          float lane=floor(p.x);
+          p.y+=seconds*fall/size*(.78+.44*speck(vec2(lane,size*77.)));
+          vec2 id=vec2(lane,floor(p.y)),f=fract(p)-.5;
           float r=speck(id+size*911.);
-          vec2 middle=vec2(speck(id+3.7)-.5,speck(id+8.1)-.5)*.62;
-          vec2 d=(f-middle)*vec2(1.,.62);
-          float soft=fwidth(p.x)+.03;
-          return step(.42,r)*(1.-smoothstep(.10*r,.10*r+soft+.05,length(d)));
+          vec2 middle=vec2(speck(id+3.7)-.5,speck(id+8.1)-.5)*vec2(.66,.5);
+          middle.x+=.1*sin(seconds*(1.+2.*r)+r*40.);
+          float wide=mix(.05,.15,r*r);
+          float d=length((f-middle)*vec2(1.,.55));
+          float blur=max(fwidth(p.x),soft);
+          // Keep the light of a flake thinner than a pixel, not its size.
+          float faint=min(1.,wide*2.2/blur);
+          return step(size>.02?.56:.38,r)*faint*(1.-smoothstep(wide-blur*.5,wide+blur,d));
         }
         void main(){
           vec3 ray=normalize(point-cameraPosition);
@@ -225,10 +237,22 @@ export function winterWindows(scene, view, uniforms) {
           c=mix(c,sky,smoothstep(.86,.99,v));
           // Snow in the air: the trees thin out to a blue-grey nothing.
           float grey=dot(c,vec3(.3,.55,.15));
-          vec3 storm=vec3(.40,.50,.62);
-          c=mix(mix(vec3(grey),c,.35)*vec3(.62,.74,.90),storm,.60+.18*smoothstep(.4,.8,v));
+          vec3 storm=vec3(.42,.515,.625);
+          // Squalls drift across the lot: the far side comes and goes.
+          vec2 drift=vec2(angle*3.2+seconds*.11,ray.y*5.-seconds*.02);
+          float squall=.6*gust(drift)+.4*gust(drift*2.3+seconds*.07);
+          float haze=clamp(.40+.42*squall+.16*smoothstep(.4,.8,v),0.,.93);
+          c=mix(mix(vec3(grey),c,.42)*vec3(.62,.74,.90),storm,haze);
           vec2 air=vec2(angle,ray.y);
-          c+=vec3(.42,.46,.5)*(.24*flakes(air,.011,.10)+.36*flakes(air+.37,.021,.17)+.5*flakes(air+.71,.043,.31));
+          float lean=.34+.3*gust(vec2(seconds*.09,3.));
+          // From across the room only the distant snow is in view.
+          float near=1.-smoothstep(2.,7.5,distance(point,cameraPosition));
+          float far=max(flakes(air,.0075,.055,lean,.12)*.34,flakes(air+.37,.0125,.10,lean,.10)*.46);
+          float close=max(flakes(air+.71,.024,.20,lean*1.1,.09)*.66*mix(.35,1.,near),
+            flakes(air+1.3,.062,.46,lean*1.25,.16)*.42*near);
+          // White against the trees, all but lost against snow and sky.
+          c=mix(c,vec3(.80,.86,.92),far*(.7+.5*squall));
+          c=mix(c,vec3(.86,.90,.95),close);
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }`,

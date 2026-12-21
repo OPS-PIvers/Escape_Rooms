@@ -74,7 +74,8 @@ class Media(Rules):
     atlas_width = 3584
     kinds = {"Art": 2, "Spine print": 2}
     emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 6,
-                "Standby lens": 6.4, "Lantern lens": 4, "Ready lamp": 4}
+                "Standby lens": 6.4, "Lantern lens": 4, "Ready lamp": 4,
+                "Phone screen": 6, "Mic light": 6, "Power white": 6}
     # The power fails during the game: everything on the lighting circuit is
     # baked apart from the daylight, the exit signs and the batteries
     # (storm.py). view.js brings it up and down, and the walk-in office also

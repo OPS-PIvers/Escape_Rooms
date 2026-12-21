@@ -277,7 +277,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     probe?.getExtension("WEBGL_lose_context")?.loseContext();
     return /swiftshader|llvmpipe|software/i.test(name);
   })();
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !software, powerPreference: "high-performance" });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !software, preserveDrawingBuffer: true, powerPreference: "high-performance" });
   const scene = new T.Scene();
   scene.background = new T.Color(0xdfe6ee);
   // The sight line across this room is over 30 m. The closest insert
@@ -303,6 +303,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     surface: finish,
     // The Half Caf runs past z = 10.32, where Night Shift keeps its harbour.
     outside: false,
+    // Its light is stored with finer steps near black (irradiance_switched).
+    fineLight: true,
     onProgress: progress,
   });
   const { parts, uniforms } = model;
@@ -781,6 +783,16 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (distance || drop || bob > 0) dirty = true;
     return distance > 0.0001 || drop || !!turn || !!tilt;
   }
+  // How far the eyes have got used to the dark: a few slow seconds going
+  // in, a blink coming back out.
+  let eyes = -1;
+  function adapt(dt) {
+    const goal = 1 - Math.floor(pose.grid * 7 + 1e-4) / 7;
+    if (eyes < 0 || eyes === goal) return;
+    const next = eyes + (goal - eyes) * (1 - Math.exp(-dt * (goal > eyes ? .9 : 3.2)));
+    eyes = Math.abs(goal - next) < .004 ? goal : next;
+    dirty = true;
+  }
   function light() {
     uniforms.lamp.value = s.office?.dark ? 0 : 1;
     uniforms.lampTint.value.set(1, 0.955, 0.89);
@@ -788,12 +800,38 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const lit = Math.floor(pose.grid * 7 + 1e-4) / 7;
     const dark = 1 - lit;
     uniforms.grid.value = lit;
-    // Eyes adapt: a dark room is shown a little brighter than it is.
-    uniforms.exposure.value = .79 + .75 * dark;
+    // A dark room is shown a little brighter than it is, once the eyes
+    // have had time (adapt).
+    if (reduce.matches || eyes < 0) eyes = dark;
+    uniforms.exposure.value = .79 + .58 * eyes;
     uniforms.torch.value = s.torch ? .6 + .4 * dark : 0;
     beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
     dome.intensity = 1.7 - 1.35 * dark;
     sun.intensity = 1.1 - .95 * dark;
+  }
+  // The snow never stops, even when you do. A view at rest is one finished
+  // frame, so only the windows are drawn again on top of it: their own depth
+  // from that frame keeps every chair and mullion in front.
+  const openings = [[[9.6,.78,-9.4],[13.2,2.3,-9]],...[[3.9,6.3],[1.6,3.8],[-1,1.2]].map(([a,b]) => [[14.2,.78,a],[14.7,2.3,b]])]
+    .map(([a,b]) => new T.Box3(new T.Vector3(...a),new T.Vector3(...b)));
+  const lens = new T.Frustum(), sight = new T.Matrix4();
+  let flurry = 0;
+  scene.traverse(o => { if (o.isMesh && o.name === "window") o.layers.enable(5); });
+  function snowfall(now) {
+    if (reduce.matches || now - flurry < (low ? 120 : 30) || camera.position.x < -5.6) return;
+    sight.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    lens.setFromProjectionMatrix(sight);
+    if (!openings.some(box => lens.intersectsBox(box))) return;
+    flurry = now;
+    uniforms.seconds.value = now * .001;
+    const behind = scene.background, seen = camera.layers.mask;
+    scene.background = null;
+    scene.matrixWorldAutoUpdate = renderer.autoClear = false;
+    camera.layers.set(5);
+    renderer.render(scene,camera);
+    camera.layers.mask = seen;
+    scene.matrixWorldAutoUpdate = renderer.autoClear = true;
+    scene.background = behind;
   }
   function loop(now) {
     requestAnimationFrame(loop);
@@ -820,6 +858,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       W.shove(player, pose);
       dirty = anim = true;
     }
+    adapt(Math.min(elapsed, .1));
     // Let a paused examination reveal changes on the physical object.
     if (!active() && !anim && !dirty && settled) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
@@ -857,7 +896,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!moving && !settled && now > stillFrom) dirty = true;
     // A finished frame is static. Avoid re-submitting a multi-million
     // triangle scene every 1.5 seconds on a resting Chromebook.
-    if (!dirty && !small) return;
+    if (!dirty && !small) return snowfall(now);
     if (small && !dirty && now < previewUntil) return;
     // Wait a moment before sharpening a still view, so stop and go walking
     // doesn't resize the buffer at every pause.

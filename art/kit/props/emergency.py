@@ -42,7 +42,11 @@ def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=
             cyl(0, -0.016, 0, 0.05, 0.022, housing, rot=face, n=32)
             ring(0, -0.028, 0, 0.0465, 0.0036, F.panel_grey, rot=face, n=32)
             cyl(0, -0.0275, 0, 0.043, 0.003, standby_lens, rot=face, n=32)
-        light((x, -0.17, 0.12), power, "ffe6c2", spread, (tx, ty, -drop))
+        # Traced from a little way into the room: right at the lens, the
+        # wall behind it would be cut into a hard black wedge.
+        light((side * 0.12, -0.95, -0.12), power, "ffe6c2", spread, (tx, ty - 0.6, -drop))
+    # Stray light round the unit, so the wall behind it isn't a black hole.
+    light((0, -0.9, -0.35), power * 0.11, "ffe6c2", 0.4)
 
 
 def lantern(power=5.5):
@@ -67,7 +71,7 @@ def lantern(power=5.5):
     tube([(-0.052, 0, 0.158), (-0.06, 0.006, 0.19), (-0.04, 0.012, 0.232), (0, 0.014, 0.246), (0.04, 0.012, 0.232), (0.06, 0.006, 0.19), (0.052, 0, 0.158)], 0.0022, F.chrome, bezier=True)
     # The flame, and what the ceiling and walls hand back of it.
     light((0, 0, 0.12), power * .55, "ffc682", 0.1)
-    light((0, 0, 1.45), power * .5, "ffcf98", 0.45)
+    light((0, 0, 0.85), power * .42, "ffcf98", 0.5)
 
 
 def red_outlet():
