@@ -246,7 +246,7 @@ async function play(touch,seed,withLesson=false){
     await walk(.52,5.85);
     await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:"+c.cause);
     if(path==="master"){
-      await btn("exhibit:"+(c.cause+1)%3);assert.equal(ending(c,{...await state(),signal:"beam"}),9);
+      await btn("exhibit:"+[1,0,0][c.cause]);assert.equal(ending(c,{...await state(),signal:"beam"}),9);
       await btn("exhibit:"+c.cause);assert.equal((await state()).exhibit,c.cause);
       await shot("wire");await btn("attach");
     }
