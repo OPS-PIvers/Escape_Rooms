@@ -281,14 +281,24 @@ export function sea(){
       // Torn foam along the breaking crests and round the hull.
       float lace=fbm(pos.xz*5.5+vec2(clock*.13,-clock*.2)),fine=fbm(pos.xz*17.-clock*.3);
       float top=smoothstep(.115,.235,crest+.17*(lace-.5));
-      vec2 b=(pos.xz-vec2(.05,0.))/vec2(2.95,1.12);
-      float hug=exp(-pow(max(0.,length(b)-.93)*3.1,2.));
+      // Distance off her waterline plan, turned with her heading.
+      float yaw=.27+.07*sin(.41*clock),cy=cos(yaw),sy=sin(yaw);
+      vec2 b=vec2(pos.x*cy-pos.z*sy,pos.x*sy+pos.z*cy);
+      float st=clamp((b.x+2.65)/5.05,0.,1.);
+      float wide=st>.44?1.-pow((st-.44)/.56,2.35):1.-.34*pow((.44-st)/.44,2.2);
+      float off=max(abs(b.y)-wide*.80,max(b.x-2.42,-2.70-b.x));
+      float hug=exp(-pow(max(0.,off)*3.4,2.));
+      // Wet shade right under the planks, with a broken lip of foam on it.
+      float shade=exp(-max(0.,off)*9.);
+      float lip=exp(-pow((off-.035-.05*lace)*17.,2.))*smoothstep(.30,.55,noise(b*vec2(5.,7.)+vec2(clock*.9,0.)));
       // Bow wave peeling away on both sides, and the slick she leaves astern.
       vec2 s=vec2(pos.x,abs(pos.z));
       float peel=exp(-pow((s.y-.16-.36*(2.6-s.x))*3.4,2.))*smoothstep(2.9,2.3,s.x)*smoothstep(-1.6,1.9,s.x);
       float wake=smoothstep(-2.3,-2.9,s.x)*exp(-pow(s.y/(.85+.12*(-2.6-s.x)),4.))*smoothstep(-7.5,-3.,s.x);
       hug=max(hug,max(peel*.95,wake*.8));
       float foam=clamp(top*smoothstep(.36,.62,lace)+hug*smoothstep(.36,.66,lace+.13*sin(clock*1.3)),0.,1.)*(.3+.7*smoothstep(.34,.6,fine))*(.74+.26*smoothstep(.36,.58,fbm(pos.xz*41.+clock*.2)));
+      c*=1.-.6*shade;
+      foam=max(foam,lip*.8);
       c=mix(c,vec3(.33,.41,.49),foam*.82);
       // Mast lamp and cabin light broken up on the water.
       float d=length(pos.xz-vec2(.3,1.2));
@@ -315,7 +325,7 @@ export function sea(){
     const yaw=.27+.07*Math.sin(.41*t),cos=Math.cos(yaw),sin=Math.sin(yaw);
     const probe=(a,b)=>surge(a*cos+b*sin,-a*sin+b*cos,t);
     const fore=probe(1.7,0),aft=probe(-1.7,0),left=probe(0,.75),right=probe(0,-.75);
-    boat.position.set(.1*Math.sin(t*.5),(fore+aft+left+right)/4-.02,.1*Math.sin(t*.37));
+    boat.position.set(.1*Math.sin(t*.5),(fore+aft+left+right)/4-.10,.1*Math.sin(t*.37));
     boat.rotation.set(-Math.atan2(left-right,1.5)*.9+(rescue?0:.045),yaw,Math.atan2(fore-aft,3.4)*.95+.015,"YXZ");
     tick(t);
     halo.visible=flash;lamp.material.color.setHex(flash?0xfff3c8:0x5a3014);

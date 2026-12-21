@@ -45,10 +45,47 @@ def recorder():
         knob(.24,-.203,.038,.023)
         for s in (-1,1):
             tube([(s*.221,.135,.369),(s*.221,.123,.481),(s*.221,-.126,.481),(s*.221,-.126,.369)],.011,iron)
-        tube([(.261,.135,.103),(.376,.184,.136),(.367,.199,.332),(.366,.216,.561)],.012,black,bezier=True)
-        cyl(.367,.216,.85,.016,.584,copper)
-        gauge(.367,.191,1.042,.103,'ft',driven=True)
+        # The gauge stands on its own copper riser, flanged to the bench.
+        cyl(.367,.133,.571,.016,1.142,copper)
+        cyl(.367,.133,.007,.050,.014,brass,b=.003)
+        cyl(.367,.133,.028,.026,.030,brass,b=.004)
+        for i in range(4):
+            a=pi/4+i*pi/2;cyl(.367+.036*cos(a),.133+.036*sin(a),.017,.006,.007,steel,n=6)
+        for z in (.36,.80):cyl(.367,.133,z,.022,.030,brass,b=.003)
+        cyl(.367,.133,.150,.024,.044,brass,b=.004)
+        tube(smooth([(.268,.03,.103),(.312,.045,.100),(.344,.082,.128),(.362,.118,.150)],6),.010,black)
+        gauge(.367,.108,1.042,.103,'ft',driven=True)
         light((0,-.61,.513),6,"ffca8a",.24)
+
+def dress_extinguisher():
+    """The valve, gauge, safety pin, instruction label and inspection tag on
+    the shared extinguisher body, which stands at (0,-.1,.55) here."""
+    with group((0,-.1,.55)):
+        # Valve body between the neck and the squeeze lever, and the lower grip.
+        cyl(0,0,.583,.019,.030,black,b=.002,n=24)
+        box(.012,0,.594,.052,.022,.020,black,.003)
+        bar((.012,0,.584),(.086,0,.566),.0065,black)
+        cyl(-.004,-.012,.583,.0035,.030,steel,front,n=12)
+        ring(-.004,-.036,.583,.011,.0016,steel,front)
+        cyl(-.020,0,.562,.010,.026,steel,side,n=16)
+        # Pressure gauge on the front of the neck.
+        cyl(0,-.026,.552,.0155,.012,steel,front,n=28)
+        cyl(0,-.0325,.552,.0125,.0012,ivory,front,n=28)
+        box(.003,-.0336,.555,.0014,.0008,.011,red,0,(0,.5,0))
+        # Printed label.
+        y=-.0776
+        box(0,y,.335,.1,.0008,.022,red,0)
+        typeface('WATER',0,y-.0008,.335,.0135,ivory)
+        for i,t in enumerate(('1  PULL  PIN','2  AIM  LOW','3  SQUEEZE')):typeface(t,0,y-.0006,.305-i*.019,.0084,ink)
+        box(0,y,.250,.088,.0006,.0012,ink,0)
+        typeface('NOT  FOR',0,y-.0006,.236,.0075,red)
+        typeface('ELECTRICAL  FIRES',0,y-.0006,.223,.0075,red)
+        # Inspection tag wired to the pin.
+        tube([(-.004,-.046,.574),(-.024,-.060,.545),(-.036,-.074,.512)],.0011,steel,bezier=True)
+        with group((-.036,-.0805,.478),(0,.09,0)):
+            box(0,0,0,.038,.0012,.062,linen,.0004)
+            typeface('MARCH',0,-.0012,.010,.0085,ink)
+            typeface('I. M.',0,-.0012,-.010,.0085,blue)
 
 def wallboard(x,z,w,h,title):
     box(x,.265,z,w,.083,h,wood,.009)
@@ -258,4 +295,6 @@ def walls():
         with group((.018,-.076,1.735),(0,0,.06),(.82,1,1)):coat(oilskin,soot,.2)
         with group((.02,-.3,0),(0,0,.2)):boots()
     from props.museum import fire_extinguisher
-    with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):fire_extinguisher()
+    with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):
+        fire_extinguisher()
+        dress_extinguisher()

@@ -71,7 +71,8 @@ export function pilotLens(set,relay){
       }`,
   });
   for(const mesh of set.parts.fresnel.children)mesh.material=material;
-  // The beam in the damp air of the room, only once the relay fires.
+  // The beam in the damp air of the room, only once the relay fires. Seen
+  // end-on through the storm door it would only fog the far wall, so it thins.
   const shaft=new T.Mesh(new T.CylinderGeometry(.5,.33,3.1,64,1,true),new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
     vertexShader:`varying vec3 world,axis;varying float along;
@@ -81,7 +82,7 @@ export function pilotLens(set,relay){
         vec3 v=normalize(world-cameraPosition);
         float edge=pow(abs(dot(normalize(axis),v)),1.6);
         float haze=.75+.25*sin(world.x*7.+time*.5+sin(world.y*9.-time*.3));
-        gl_FragColor=vec4(tint*edge*haze*(1.-along)*.34*power,1.);
+        gl_FragColor=vec4(tint*edge*haze*(1.-along)*.34*power*mix(1.,.16,smoothstep(6.9,7.8,cameraPosition.z)),1.);
       }`
   }));
   shaft.rotation.z=Math.PI/2;

@@ -158,17 +158,18 @@ export function weather(scene,photo){
       void main(){
         vec3 d=normalize(world-cameraPosition);
         vec2 p=vec2(.5+atan(d.x,d.z)/3.14159,.48+asin(d.y)*.57);
-        // The painting covers the half of the horizon ahead. Beyond either end
-        // a squall closes the view, so the coast never repeats in reverse.
+        // The painting covers the half of the horizon ahead. Towards either end
+        // a squall closes the view and stays shut behind, so neither the coast
+        // nor the light ever repeats in reverse.
         float out_=abs(p.x-.5);
         float swirl=fbm(vec2(out_*15.+time*.02,p.y*6.));
-        float squall=.94*exp(-pow((out_+.07*(swirl-.5)-.515)/(.045+.03*p.y),2.));
+        float squall=smoothstep(.365-.03*p.y,.495,out_+.11*(swirl-.5));
         p.x=1.-abs(mod(p.x,2.)-1.);
         vec3 lamp=96.*vec3(-.775,.389,.498);
         vec3 c=view(p,d,lamp,squall*.6)*1.12+vec3(.010,.017,.027);
         // Curtains of rain, lit from the open sky on one side, lifting a little
         // where they meet the water.
-        float slant=out_*70.+(p.y-.4)*16.,fall=fbm(vec2(slant,p.y*2.5+time*.5)),band=fbm(vec2(slant*.23+3.,p.y*1.4));
+        float slant=out_*46.+(p.y-.4)*16.,fall=fbm(vec2(slant,p.y*3.5+time*.5)),band=fbm(vec2(slant*.23+3.,p.y*2.4));
         vec3 air=mix(vec3(.050,.074,.112),vec3(.034,.050,.084),smoothstep(.45,.75,p.y));
         air*=.72+.5*band+.35*(fall-.5);
         // Under it the water, with its own chop, running up into the rain.
@@ -178,7 +179,7 @@ export function weather(scene,photo){
         vec3 water=mix(vec3(.011,.025,.044),vec3(.034,.066,.104),smoothstep(.3,.68,chop));
         water+=vec3(.20,.26,.32)*smoothstep(.60,.76,chop*.62+lace*.46)*smoothstep(.02,.09,deep);
         vec3 veil=mix(water,air,smoothstep(.425,.452,p.y));
-        c=mix(c,veil*(1.-.55*night),min(1.,squall*1.15));
+        c=mix(c,veil*(1.-.55*night),squall);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`

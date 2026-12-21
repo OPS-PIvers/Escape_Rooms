@@ -86,6 +86,15 @@ def bench(w, height=.9, depth=.8, color=teal, faces=True):
                 pull(x,y-.02,z+(.158 if h>.2 else 0))
             for z in (.21,.5): cyl(x-w/count/2+.032,y-.02,z,.008,.075,steel,n=10)
 
+def smooth(points, n=12):
+    """A dense run of points along a curve through the given ones."""
+    p=[Vector(q) for q in points];p=[p[0]*2-p[1]]+p+[p[-1]*2-p[-2]];out=[]
+    for a,b,c,d in zip(p,p[1:],p[2:],p[3:]):
+        for k in range(n):
+            t=k/n
+            out.append(.5*(b*2+(c-a)*t+(a*2-b*5+c*4-d)*t*t+(b*3-a-c*3+d)*t**3))
+    return [tuple(q) for q in out+[p[-2]]]
+
 def clipboard(x,y,z,title,angle=0,rot=flat):
     # The game prints the top sheet of every board over this stack.
     with group((x,y,z),rot), group(rot=(0,0,angle)):

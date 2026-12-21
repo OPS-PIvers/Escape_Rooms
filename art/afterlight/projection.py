@@ -194,7 +194,7 @@ def projection():
         # Low warm working light on the wire keys. The north side of
         # the doorway stays dark to protect the photographic bench.
         light((.84,-6.08,2.285),17,'ffd49c',.61,(1.432,-7.02,1.12),.27)
-        light((-1.01,-6.088,2.25),13,'ffbb7a',.49,(-1.432,-6.94,1.57),.23)
+        light((-1.01,-6.088,2.25),13,'ffbb7a',.95,(-1.432,-6.94,1.57),.6)
         box(0,-5.535,-.048,4.6,4.07,.094,iron)
         box(0,-5.535,3.031,4.6,4.07,.086,work)
         for i in range(8):
@@ -244,7 +244,7 @@ def projection():
     with item('gallery'),up_close():
         with group((-2.07,-6.42,1.96),(0,0,pi/2)):coil(.12,5,.0105,seed=-6.42)
         with group((-1.86,-6.16,.881),(0,0,.4)):storm_lantern()
-        light((-1.86,-6.16,.985),3.4,'ffae58',.03)
+        light((-1.86,-6.16,.985),3.4,'ffae58',.07)
     with group((1.432,-7.08,.0),(0,0,pi)):
         with item('wirebase'):bench(1.069,.834,.758)
         with group((0,0,.834)):transmitter()
@@ -288,13 +288,13 @@ def landing():
         # deck, so nobody is blown along the gallery.
         for s in (-1,1):
             x=s*2.197
-            box(x,-8.52,1.22,.012,1.66,2.36,teal,.003)
-            for y in (-7.715,-8.52,-9.325):
+            ribs=(-7.715,-8.455,-9.195,-9.935)
+            box(x,-8.825,1.22,.012,2.27,2.36,teal,.003)
+            for y in ribs:
                 box(x-s*.020,y,1.22,.030,.044,2.40,rib,.004)
                 for k in range(9):cyl(x-s*.037,y,.16+k*.265,.0085,.006,steel,side,n=8)
-            for z in (.06,1.22,2.40):box(x-s*.019,-8.52,z,.028,1.654,.044,rib,.004)
-            bar((x-s*.03,-9.30,2.28),(x-s*.03,-8.55,1.27),.013,galvanised)
-            bar((x-s*.03,-8.49,2.28),(x-s*.03,-7.74,1.27),.013,galvanised)
+            for z in (.06,1.22,2.40):box(x-s*.019,-8.825,z,.028,2.264,.044,rib,.004)
+            for a,b in zip(ribs,ribs[1:]):bar((x-s*.03,b+.03,2.28),(x-s*.03,a-.03,1.27),.013,galvanised)
         # Toe board, and a spare line made up on the corner post.
         box(0,-10.150,.055,4.24,.012,.11,galvanised,.002)
         with group((1.056,-10.085,.98),(0,0,pi)):coil(.13,5,.0095,seed=2)

@@ -29,7 +29,9 @@ class StationRules(Rules):
         return not name.startswith("mov-")
 
     def density(self, name):
-        return 124 if name == "desk" else 39 if name == "architecture" else 61
+        # Small things read from a hand's breadth away need finer shadows.
+        return {"desk": 124, "architecture": 39, "keypress": 420, "register": 220,
+                "extinguisher": 160, "door": 110}.get(name, 61)
 
     def casts_shadow(self, name):
         return name != "borosilicate" and not name.startswith("mov-")

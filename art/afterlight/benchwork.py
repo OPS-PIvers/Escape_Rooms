@@ -32,14 +32,16 @@ def worktop(white):
         cyl(.014,.037,-.039,.004,.002,steel, n=6)
         cyl(-.082,.064,-.035,.036,.025,rubber,b=.004)
         ring(-.082,.064,-.02,.011,.002,brass,front)
-        # Beaded plug chain looped over the back lip.
-        points=[(-.082,.064,-.014),(-.12,.081,-.044),(-.143,.127,-.04),
-                (-.141,.143,.015),(-.118,.173,.083),(-.073,.18,.10)]
-        tube(points,.0016,brass,bezier=True)
-        for a,b in zip(points,points[1:]):
-            for j in range(6):
-                x,y,z=Vector(a).lerp(Vector(b),j/6)
-                ball(x,y,z,.003,.003,.003,brass)
+        # Beaded plug chain, slack on the basin floor and up to its eyelet.
+        chain=smooth([(-.082,.064,-.012),(-.094,.082,-.034),(-.112,.103,-.045),
+                      (-.108,.121,-.041),(-.094,.1285,-.012),(-.088,.131,.008),(-.086,.141,.0135)],14)
+        tube(chain[::3]+chain[-1:],.0011,brass)
+        gone=0
+        for a,b in zip(chain,chain[1:]):
+            gone+=(Vector(b)-Vector(a)).length
+            if gone>=.0058:
+                gone=0;ball(*b,.0025,.0025,.0025,brass)
+        ring(-.086,.143,.0125,.0045,.0012,brass)
         # Diamond scoring wheel laid in the front corner of the sink.
         with group((.028,-.074,-.037),(0,0,-.24)):
             cyl(.026,0,0,.011,.143,wood,side)
@@ -49,7 +51,8 @@ def worktop(white):
             cyl(-.084,0,-.002,.004,.009,silver,front)
         # Spout, union nuts and hot/cold ceramic buttons.
         cyl(0,.238,.12,.047,.061,steel)
-        tube([(0,.238,.135),(0,.238,.399),(0,.216,.456),(0,.085,.456),(0,.060,.416)],.017,silver,bezier=True)
+        arc=[(0,.149+.089*cos(k*pi/20),.385+.089*sin(k*pi/20)) for k in range(21)]
+        tube([(0,.238,.135),*arc],.016,silver,res=5)
         cyl(0,.06,.397,.021,.049,brass)
         cyl(0,.06,.38,.022,.019,nickel,b=.003,n=8)
         cyl(0,.06,.37,.015,.003,black)

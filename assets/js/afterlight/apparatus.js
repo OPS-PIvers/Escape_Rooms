@@ -237,7 +237,7 @@ export function apparatus(scene,parts,c){
   const minutes=hand("clock",v(-3.594,1.792,.421),Math.PI/2,.138,.006,0x35291b);
   const signalStrength=hand("radio",v(-3.124,1.08,-.118),Math.PI/2,.061,.0033,0xc31d16);
   const photometers=[1.643,1.385].map(y=>hand("optics",v(3.206,y,.961),-Math.PI/2,.071,.0035,0xec3e1f));
-  hand("tide",v(-1.115,1.954,-3.085),0,.078,.0033,0xbd251c)((c.level-2.5)*.81);
+  hand("tide",v(-1.115,1.954,-3.002),0,.078,.0033,0xbd251c)((c.level-2.5)*.81);
   const pen=v(-1.482+.418*.47,1.223-.418*(395-c.level*70)/1000,-2.607);
   const arm=v(-1.685,1.203,-2.605).sub(pen);
   const stylus=mount(parts.tide,new T.CylinderGeometry(.0035,.0055,arm.length(),12),0x58655e,...pen.clone().addScaledVector(arm,.5).toArray());
