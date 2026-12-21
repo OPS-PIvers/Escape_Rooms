@@ -59,13 +59,13 @@ export function drawStrain(canvas,fork,step){
 export function polariscope(c,s){
   const dark=s.analyser===crossed,fork=c.cause===0;
   return `<p>Our spare from the same pour sits between two polarisers. Turn the front one. Sound glass goes dark with the lamp. Strained glass stays lit.</p>
-    <div class="instrument"><canvas id="strain" role="img" aria-label="${dark?(fork?"A bright forked band crosses the dark glass.":"The glass is dark apart from a faint even cross."):"Lamplight floods the glass."}"></canvas>
+    <div class="instrument"><canvas id="strain" role="img" aria-label="${dark?(fork?"A bright forked band crosses the dark glass.":"The glass is dark apart from three small glows at the rim."):"Lamplight floods the glass."}"></canvas>
     <div class="row"><label class="inst-label" for="analyser">Front polariser</label><strong>${s.analyser*15}°</strong></div>
     <input type="range" id="analyser" min="0" max="${crossed}" value="${s.analyser}" aria-valuetext="${s.analyser*15} degrees">
     ${row(button("analyser-","− 15°","",'aria-label="Turn back 15 degrees"'),button("analyser+","＋ 15°","",'aria-label="Turn on 15 degrees"'))}</div>`+
     (dark?(fork?
-      "<p>The lamp goes out. A fork of colour stays lit, right through the middle of the glass. This spare has been in the rack since the day it was poured. Nothing that happened today could have put that in it.</p>":
-      "<p>The lamp goes out, and the glass goes with it. All that’s left is a faint even cross from the screws in the ring. There’s nothing wrong with this pour.</p>"):
+      "<p>The lamp goes out. A fork of colour stays lit, right through the middle of the glass. The glass looks sound by eye, but the stress was locked in when it was poured. Put it in a hot lamp and that’s where it would crack.</p>":
+      "<p>The lamp goes out. Three small glows sit where the screws grip the rim. The middle is dark. This pour is sound.</p>"):
       "<aside>The lamp still floods through. Cross the polarisers at 90° to see strain on its own.</aside>");
 }
 
@@ -75,16 +75,17 @@ export function keypress(c){
   return `<p>Every loose key in the station hangs here. The two under red labels work the pilot light.</p>`+
     paper("Tag on the timed cam crank",`<p class="hand">Set 2 turns. Seal it after. — N. Ross</p>
       <table><tr><th>Counter</th><td>${turns} turns</td></tr><tr><th>Lead seal</th><td>${sealed?"whole":"snapped"}</td></tr></table>`)+
-    (sealed?"<p>Two turns on the tag and two on the counter. The wire is still tight through the lead. Nobody has touched the mount since Nell set it.</p>":
-      "<p>One turn too many, and the wire has been pulled through the lead. Somebody came back to the mount after it was sealed.</p>")+
+    (sealed?"<p>Two turns on the tag and two on the counter. The wire is still tight through the lead. Nobody has touched the cam since Nell set it.</p>":
+      "<p>One turn too many, and the wire has been pulled through the lead. The cam was wound again after it was sealed. The day sheet underneath says who had the crank.</p>")+
     `<p>${c.cause===2?"The hook marked TRIAL is empty.":"The trial key is on its hook."}</p>`;
 }
 export function register(c){
   return paper("Pilot light • keys out • 17 November",`<table><tr><th>Out</th><th>Key</th><th>Taken by</th><th>Back</th></tr>
     ${keyLog(c).map(([out,item,who,back])=>`<tr><td>${out}</td><td>${item}</td><td>${who}</td><td>${back||"—"}</td></tr>`).join("")}</table>`)+
     (c.cause===2?"<p>Vale signed for the trial key and never signed it back in.</p>":
-      "<p>Both keys were back on their hooks by 16:06.</p>")+
-    "<aside>Nobody can close the test circuit without the trial key.</aside>";
+      c.cause===1?"<p>Nell brought the crank back at 15:53. A minute later she signed it out again. The trial key was home by 16:06.</p>":
+      "<p>Crank and trial key were both back on their hooks by 16:06.</p>")+
+    "<aside>Before the surge at 16:16, only the trial key could close the test circuit.</aside>";
 }
 export const pages={polar:polariscope,keypress,register};
-export const exhibitNames=["Strain viewer · spare lens","Key press · cam crank","Day sheet · trial key"];
+export const exhibitNames=["Strain viewer · spare lens","Key press · cam crank","Day sheet · keys out"];

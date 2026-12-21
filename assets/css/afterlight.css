@@ -186,9 +186,9 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .paper .wire{font:bold .9rem/1.55 var(--mono);letter-spacing:.02em}
 
 /* What to do now, and who is speaking */
-#goal{position:absolute;left:max(18px,env(safe-area-inset-left));top:calc(max(15px,env(safe-area-inset-top)) + 54px);max-width:min(330px,62vw);padding:0 4px 5px;font:.92rem/1.35 system-ui,sans-serif;color:#fff3d8;text-shadow:0 1px 3px #000,0 0 10px #000a}
+#goal{position:absolute;left:max(18px,env(safe-area-inset-left));top:calc(max(15px,env(safe-area-inset-top)) + 54px);max-width:min(330px,62vw);padding:8px 14px 11px;border:1px solid #e1e3c949;border-radius:6px;background:var(--glass);box-shadow:0 2px 7px #0003;font:.92rem/1.35 system-ui,sans-serif;color:#fff3d8}
 #goal:empty{display:none}
-#goal:after{content:"";position:absolute;left:4px;bottom:0;height:1.5px;width:34px;background:var(--gold);transform-origin:left}
+#goal:after{content:"";position:absolute;left:14px;bottom:5px;height:1.5px;width:34px;background:var(--gold);transform-origin:left}
 #goal.new:after{animation:goal 1.1s cubic-bezier(.2,.7,.2,1)}
 @keyframes goal{from{transform:scaleX(0)}40%{transform:scaleX(4)}to{transform:scaleX(1)}}
 #caption{position:absolute;left:50%;bottom:calc(3% + 58px);transform:translateX(-50%);width:max-content;max-width:min(640px,88vw);padding:11px 17px 12px;border-radius:5px;background:#061013d9;border-left:2px solid var(--gold);color:#fff8e6;display:grid;gap:3px;font:1.16rem/1.38 Letter,Georgia,serif}
@@ -199,3 +199,30 @@ body:has(dialog[open]) #hud{visibility:hidden}
 @media(pointer:coarse),(hover:none){#caption{bottom:auto;top:calc(max(15px,env(safe-area-inset-top)) + 112px);font-size:1.05rem}}
 @media(max-width:560px),(max-height:560px){#goal{top:calc(max(8px,env(safe-area-inset-top)) + 50px);left:12px;font-size:.84rem}}
 @media(prefers-reduced-motion:reduce){#goal.new:after{animation:none}}
+
+/* A phone on its side: the title shares a line with the close button, and the
+   picture sits beside its controls so a change is seen as it is made. */
+@media(max-height:500px) and (min-width:640px){
+  dialog,dialog.side{width:min(690px,calc(100vw - 16px));margin:auto}
+  header{position:absolute;top:0;right:0;border:0;padding:4px 16px;z-index:2}
+  /* The footer already has a way out. */
+  #category,dialog:has(footer [data-act=close]) header{display:none}
+  header button{background:#0b191be0;border-radius:50%;margin:0;height:44px}
+  #sheet{padding-top:10px}
+  h2{font-size:1.5rem;margin:0 52px 10px 0}
+  #body{gap:10px}
+  footer{padding-block:5px}
+  .instrument:has(>svg,>.board,>canvas,>.finder){grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;gap:7px 16px;padding:10px}
+  .instrument>svg,.instrument>.board,.instrument>canvas,.instrument>.finder{grid-column:1;grid-row:1/span 7}
+  .instrument:has(>svg,>.board,>canvas,>.finder)>:not(svg,.board,canvas,.finder){grid-column:2}
+  .instrument svg,.paper svg{max-height:210px}
+  .board{width:min(100%,228px)}
+  .survey{max-width:300px}
+  .vial{height:30px}
+  .instrument .screen table{font-size:.86rem}
+  .instrument .screen td,.instrument .screen th{padding:1px 3px}
+  .screen{padding:7px 10px}
+  td,th{padding:4px 3px}
+  #caption{top:auto;bottom:12px;max-width:min(440px,52vw);font-size:.98rem;padding:7px 12px 8px}
+  #goal{max-width:46vw}
+}

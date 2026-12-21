@@ -2,7 +2,7 @@ import {addendum} from "./rescue.js";
 import {note} from "./letter.js";
 import {bearing,said} from "./voice.js";
 import {pages} from "./exhibits.js";
-import {watchTime,causes,letters,ending,proven} from "./case.js";
+import {task,watchTime,causes,letters,ending,proven} from "./case.js";
 import {signals,paper,quote,button,row} from "./instruments.js";
 
 export const names={
@@ -26,22 +26,22 @@ for(const c of letters)names["mov-"+c]=names["mov-glass"+c]="Drawer "+c;
 for(let i=0;i<5;i++)names["mirror"+i]="Mirror "+(i+1);
 export const descriptions={
   brief:()=>paper("15:58 • left under the lamp",`<div class="hand">${note.map(lines=>"<p>"+lines.join(" ")+"</p>").join("")}</div>`),
-  clock:s=>paper("Greenwich Mean Time",`<p class="flash">${watchTime(s)}</p><p>16:20 · Automatic pilot isolated. Recorder stopped. Watch handed to K. Ross.</p><aside>The instrument traces are frozen at handover. Take all the time you need to read them.</aside>`),
+  clock:s=>paper("Greenwich Mean Time",`<p class="flash">${watchTime(s)}</p><p>16:20 · Automatic pilot will not answer. Tide pen lifted. Watch handed to K. Ross.</p><aside>The tide trace ends at handover. Take all the time you need to read it.</aside>`),
   wash:()=>"<p>An open drain, the plug on a chain. The station cuts the water when the storm shutters fall. A cold tap clicks once in the pipe.</p><p>One of Nell’s glass-cutting wheels is still wet. The glass chip should be on the stage of the microscope.</p>",
-  notice:()=>paper("Storm order • duty technician",`<p>Shutter the faulty light. Storm bolts remain engaged until a pilot signal or a recall is sent.</p><p>1. Receive the stranded boat’s position on the coastal set. Plot it on the wall chart.</p><p>2. Identify the lens at the microscope. Use its twin to align both test cells in Photometry. This releases Projection.</p><p>3. Reply to the boat’s six flashes <b>in reverse order</b>. The fog bell calls a tow if a beam is impossible.</p><p>File any evidence by public wire before signalling. The relay has one charge.</p>`),
-  service:()=>paper("Maintenance • pilot assembly",`<p>Three exposures, four minutes apart. The beam swung onto the reef at 16:16. Use the last exposure before that. The surge left a second mark.</p><p><b>Glass fault</b> — a forked stress line appears inside the lens. The mount stays upright. A fault from the pour will show in the spare too.</p><p><b>Manual inversion</b> — the white index triangle turns point down. The deck fitter alone sets the timed cam before sailing, then seals the crank in the key press.</p><p><b>Trial override</b> — two contacts bridge beside the lens. Only the trial key can close that circuit.</p><p class="hand">Fitter: N. Ross. Glass signed off by K. Ross.</p>`),
+  notice:()=>paper("Storm order • duty technician",`<p>The tower can’t close the faulty light. Storm bolts stay engaged until a pilot signal or a recall is sent.</p><p>1. Receive the stranded boat’s position on the coastal set. Plot it on the wall chart.</p><p>2. Every lens carries its maker’s pattern of bubbles in the rim. Read the chip at the microscope, find its twin and use that to align both test cells in Photometry. This releases Projection.</p><p>3. Reply to the boat’s six flashes <b>in reverse order</b>. A reply keyed by hand overrides the automatic pilot. The fog bell calls a tow if a beam is impossible.</p><p>File any evidence by public wire before signalling. The relay has one charge.</p>`),
+  service:()=>paper("Maintenance • pilot assembly",`<p>If the beam wanders, look for one of three faults. The control camera takes the lens every four minutes.</p><p><b>Glass fault</b>: a forked crack opens as the lens warms. Stress from the pour starts it, and the spare will show the same stress between polarisers.</p><p><b>Manual inversion</b>: the white index triangle turns point down. Two turns of the timed cam hold the mount upright. A third carries it over about fifteen minutes later. The fitter seals the crank after setting it.</p><p><b>Trial override</b>: the two contacts beside the lens are joined. Only the trial key can close that circuit.</p><p class="hand">Fitter: N. Ross. Glass signed off by K. Ross.</p>`),
   tape:()=>`<div class="micro">16:01 · A chair scrapes</div>`+quote("Kit. "+said("tape-kit"))+
     `<div class="micro">16:03 · Another voice, close to the machine</div>`+quote("Vale. "+said("tape-vale"))+
     "<p>The tape runs on in silence. Someone has cut away the last six minutes. In the hiss you can just make out a boat engine starting.</p>",
   keepsake:()=>paper("In the locker • 1964",`<p class="letter">An old print of a ship under sail. On the back, two lines of schoolgirl handwriting.</p><p class="hand">When we have a boat, Kit can do the sums and I’ll stand up front and point at things.</p><p class="hand">We’ll call her Moth. She’ll always come to a light.</p>`),
   lockers:()=>"<p>Your name is still between Nell’s and Iona’s. A little picture is pinned above the three wheels on your locker.</p>"+button("photo","Turn over the picture"),
-  window:()=>"<p>The lighthouse vanishes between gusts. The plunger on the tide recorder below this window is still moving.</p>",
+  window:()=>"<p>The lighthouse vanishes between gusts. Below this window the float of the tide recorder knocks against its shaft.</p>",
   glassware:()=>"<p>Thin coats of dye cling to the meniscus. Each flask has a different neck, but all are graduated in the same hand. These are retained standards. The matched fluids feed the three narrow tubes beside the microscope.</p>",
   rack:()=>"<p>Seven witness samples, one from every pour of pilot glass. You used to take two from the last pour and leave the spare at Nell’s place. One survives in the bath.</p>",
   slides:()=>"<p>A dozen coloured reference slips and a spare. One has a freshly chipped edge. The clip at the microscope already holds the damaged corner. A tiny V is cut in one end to tell you which way to read it.</p>",
   tasklight:()=>"<p>A crescent of chipped paint inside the shade. The bulb is hot. It has been burning since Nell set that clipboard down.</p>",
   pencil:()=>"<p>The red one is Nell’s. The yellow one belongs to you. Both sharpened with a knife, always flat on one side so they won’t roll off the table at sea.</p>"+button("journal","Write in field book"),
-  rolls:()=>"<p>Yesterday’s tide traces, wound tight. The live pen is on the instrument beside them.</p>",
+  rolls:()=>"<p>Yesterday’s tide traces, wound tight. Today’s is still on the instrument beside them.</p>",
   headset:()=>"<p>Salt has stiffened the cable. The jack is broken off in the set, so every word will come through the loudspeaker.</p>",
   lifering:()=>"<p>Three names under the new paint. Every time the station changes hands somebody paints the new name on top. The cork inside is still sound.</p>",
   desk:()=>"<p>The island is for testing optical glass. A brass label marks a shallow drawer under the clipboard. The larger cupboards below are bolted for sea weather.</p>",
@@ -63,12 +63,12 @@ export function call(c,s,interactive=false){
 }
 
 export const endings=[
-  ["The long tow","A harbour launch answers the bell. All three come over the side one by one. The towline parts where it rubs against the stone. At low water you find Moth’s painted name in a pool, still joined to the little brass cleat."],
+  ["The long tow","A harbour launch answers the bell. All three come over the side one by one. The towline parts where it rubs against the stone, and Moth goes with it. At low water you find Moth’s painted name in a pool, still joined to the little brass cleat."],
   ["A private light","Moth slips into harbour with three people on deck. The harbour clerk writes WEATHER across the blank report. By Monday, Vale is ordering another light to the same specification. Nell asks you for the negative. You have to decide whether you can trust each other with it."],
   ["The wrong name","The three arrive safely. Your report arrives first. By the time the next test fails, a fitter has lost a week’s wages dismantling the wrong part. The harbour clerk sends you the film in a plain envelope. On it, one word in pencil. Again."],
-  ["A flaw in the pour","The beam brings Moth in. By breakfast all seven lenses from the pour are back on the bench. A hairline fork runs through every one. The stamp on each certificate is yours. You sign the recall with the same pen."],
-  ["Point down","Moth answers your flashes and makes the channel. Nell gives up her fitter’s ticket at the hearing. She says the upper bracket had seized and she turned the mount to buy the keepers a tide. You sit beside her for the whole of it."],
-  ["On the public record","Moth comes in on the last of your light. A clerk pins the strip to the public board before Vale reaches the harbour. The bridge on the test contacts is unmistakable. Two keepers go back to work on Monday. This time the trial has witnesses."],
+  ["A flaw in the pour","The beam brings Moth in. By breakfast all seven lenses from the pour are back on the bench. Between the polarisers the same fork of colour runs through every one. The stamp on each certificate is yours. You sign the recall with the same pen."],
+  ["Point down","Moth answers your flashes and makes the channel. Nell gives up her fitter’s ticket at the hearing. She says she went back and gave the cam one more turn, to buy the keepers a tide. You sit beside her for the whole of it."],
+  ["On the public record","Moth comes in on the last of your light. A clerk pins the strip to the public board before Vale is out of his chair. The bridge on the test contacts is unmistakable. Two keepers go back to work on Monday. This time the trial has witnesses."],
   ["Both sides of the tape","Moth ties up at the stone steps. In the harbour office, the clerk threads your reel. Neither of you moves when it ends. Then Nell rewinds it and puts a pencil through the hub, the way you used to do on long crossings. “We could have asked each other,” she says."],
   ["The winter mooring","The launch takes all three aboard. At dawn you and Nell walk down to the sheltered buoy. Moth is there, stern towards the wind. A tin mug is still wedged in the scuppers. Nell empties the rain out of it and asks whether you take milk."],
   ["A watch of two","The crew make harbour under your light. At the hearing the clerk plays the statement twice. On Monday, two scratched brass nameplates reappear beside the tower door. When the new trial begins, one keeper watches the sea while the other watches the machine."],
@@ -95,7 +95,7 @@ export function epilogue(c,s){
 // kept in the field book. Nell is aboard Moth with the two keepers being
 // taken off, Angus and young Ewan. Iona is the third keeper, ashore in the
 // tower. "open" is the call that starts the watch.
-const wire="HARBOUR OFFICE 16:34 · DIRECTOR VALE TO CARRA · LIGHT FAILED IN WEATHER STOP NO FURTHER REPORT REQUIRED STOP ANY STATEMENT FROM THE STATION COMES THROUGH ME STOP THINK OF YOUR SISTER’S TICKET STOP";
+const wire=s=>"HARBOUR OFFICE "+(s.wired||watchTime(s))+" · DIRECTOR VALE TO CARRA · LIGHT FAILED IN WEATHER STOP NO FURTHER REPORT REQUIRED STOP ANY STATEMENT FROM THE STATION COMES THROUGH ME STOP THINK OF YOUR SISTER’S TICKET STOP";
 export const beats=[
   {id:"open",when:()=>false,from:()=>"Moth",clip:()=>"open"},
   {id:"lamp",when:s=>s.caller!==null&&s.matched,from:s=>s.caller===0?"Moth":"Tower",clip:s=>"lamp-"+s.caller},
@@ -106,18 +106,19 @@ export const beats=[
 export const valeToast="The wire machine in Projection chatters out a message. It’s in your field book.";
 export function radioLog(s){
   return beats.filter(b=>s.beats.includes(b.id)).map(b=>b.text?
-    paper("Teleprinter · "+b.from(s),`<p class="wire">${b.text}</p>`):
+    paper("Teleprinter · "+b.from(s),`<p class="wire">${b.text(s)}</p>`):
     `<div class="micro">${b.from(s)}</div>`+quote(said(b.clip(s)))).join("");
 }
 // The line under the watch: what to do now, in a breath.
 export const goals={
   radio:"Answer Moth on the coastal receiver",
   telescope:"Find Moth through the survey telescope",
-  bath:"Projection is locked. Make the glass chip vanish in the bath",
+  bath:"Identify the lens that opens Projection. Start by making its chip vanish in the bath",
   scope:"Read the chip under the microscope",
   index:"Find its twin in the six drawers",
   optics:"Fit the lens and turn the mirrors to open Projection",
-  signal:"Light Moth home from Projection",
+  signal:s=>s.finding===null?"Light Moth home, or first print the film and find out what went wrong":"Light Moth home from Projection",
   outside:"Follow the yellow lines out to the rail",
   end:"",
 };
+export const goalFor=s=>{const g=goals[task(s)]||"";return typeof g==="function"?g(s):g};

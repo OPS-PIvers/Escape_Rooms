@@ -1,7 +1,7 @@
 // One source for the physical page and its readable transcript.
 export const note=[
   ["Kit —"],
-  ["I took a chip from the spare rim", "before we sailed. It’s under your", "microscope. Match the bath first", "or the scratches look like stars."],
+  ["I don’t trust that lens. I took a", "chip off the spare’s rim. It’s under", "your microscope. Match the bath", "first or the scratches look like stars."],
   ["I put the camera back on the pilot.", "By twenty past four the film should", "drop into the drawer by your knees."],
   ["Two years is long enough to go", "without speaking to your sister.", "Try the radio."],
   ["Nell"],
@@ -64,7 +64,7 @@ export function bandPlan(g,h,c) {
   g.fillStyle="#203850";
   g.font="65px Note, cursive";
   g.rotate(-.024);
-  g.fillText("Drift today. Add "+(c.trim>0?"+":"")+c.trim+" to the dial.",480,1086,790);
+  g.fillText(c.trim?"Drift today. Add "+(c.trim>0?"+":"−")+Math.abs(c.trim)+" to the dial.":"No drift today.",480,1086,790);
   g.fillText("— Iona",676,1207);
 }
 
@@ -80,7 +80,7 @@ export function serviceSheet(g,h) {
     g.font="bold 53px monospace";
     g.fillText(label,312,y-29,563);
     g.font="42px monospace";
-    g.fillText(["Fork in the glass","Index points down","Pins bridged"][i],312,y+58,562);
+    g.fillText(["Forked crack","Index points down","Contacts joined"][i],312,y+58,562);
     g.fillStyle="#922910";g.strokeStyle="#922910";g.lineWidth=9;
     g.beginPath();
     if(i===0){g.moveTo(114,y+9);g.lineTo(181,y+29);g.lineTo(222,y-23);g.moveTo(181,y+29);g.lineTo(252,y+48)}

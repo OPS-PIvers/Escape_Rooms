@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime,frameMarks,validEvidence,safeBerth,mooringPlan,exhibits,cranks,keyLog,proven,crossed} from "./assets/js/afterlight/case.js";
+import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime,frameMarks,validEvidence,safeBerth,mooringPlan,exhibits,supports,cranks,keyLog,proven,crossed} from "./assets/js/afterlight/case.js";
 
 assert.equal(watchTime(newWatch(1)),"16:20");
 assert.equal(watchTime({elapsed:600}),"16:30");
@@ -36,10 +36,12 @@ for(let seed=0;seed<4096;seed++){
   // The right finding needs one thing from the station, or a witness, behind it.
   const found={...s,signal:"beam",finding:c.cause,seen:[...exhibits]};
   assert.equal(ending(c,found),9);
+  // The cam's third turn shows on the crank and on the day sheet.
+  assert.deepEqual(supports(c),[[0],[1,2],[2]][c.cause]);
   for(const exhibit of [0,1,2]){
-    const filed={...found,exhibit};
-    assert.equal(ending(c,filed),exhibit===c.cause?3+c.cause:9);
-    assert.equal(ending(c,{...filed,played:true,attach:true}),exhibit===c.cause?6:9);
+    const filed={...found,exhibit},right=supports(c).includes(exhibit);
+    assert.equal(ending(c,filed),right?3+c.cause:9);
+    assert.equal(ending(c,{...filed,played:true,attach:true}),right?6:9);
     assert.deepEqual(restore(JSON.stringify(filed)),filed);
     results.add(ending(c,filed));
   }
@@ -47,9 +49,14 @@ for(let seed=0;seed<4096;seed++){
   assert.equal(restore(JSON.stringify({...found,seen:[],exhibit:0})),null,"an exhibit must have been examined");
   assert.equal(restore(JSON.stringify({...s,exhibit:1,seen:[...exhibits]})),null,"an exhibit needs a finding");
   assert.equal(restore(JSON.stringify({...s,analyser:crossed+1})),null);
-  // Exactly one of the three exhibits is out of order in every watch.
-  const {turns,sealed}=cranks(c),out=keyLog(c)[1][3]==="";
-  assert.deepEqual([turns!==2,!sealed,out],[c.cause===1,c.cause===1,c.cause===2]);
+  // Each clue is out of order only in the watch it explains. No key trip
+  // overlaps another line for the same key, and they run in time order.
+  const {turns,sealed}=cranks(c),log=keyLog(c),trips=log.filter(r=>r[1]==="Timed cam crank").length;
+  const out=log.find(r=>r[1]==="Trial key")[3]==="";
+  assert.deepEqual([turns!==2,!sealed,trips>1,out],[c.cause===1,c.cause===1,c.cause===1,c.cause===2]);
+  assert.ok(log.every((r,i)=>(!r[3]||r[0]<r[3])&&(!i||log[i-1][0]<r[0])));
+  assert.deepEqual(restore(JSON.stringify({...s,wired:"16:21"})).wired,"16:21");
+  assert.equal(restore(JSON.stringify({...s,wired:"<b>"})),null);
   // Saves from before the exhibits keep their endings.
   assert.equal(ending(makeCase(seed,3),{...s,edition:3,signal:"beam",finding:c.cause}),3+c.cause);
   for(const caller of [0,1]){

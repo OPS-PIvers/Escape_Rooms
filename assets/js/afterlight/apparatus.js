@@ -31,14 +31,16 @@ function paper(ctx,h){
   ctx.fillStyle="#293331";
   ctx.strokeStyle="#293331";
 }
-function projectedFrame(g,h,c,index){
+function projectedFrame(g,h,c,index,printed){
   const [split,down,connected]=frameMarks(c,index);
   g.fillStyle="#312926";
   g.fillRect(0,0,1000,h);
+  // Until it is printed the reader only shows which frame this is.
   g.fillStyle="#e9dab9";
   g.font="bold 83px monospace";
-  g.fillText(timeMarks[c.order[index]],524,h-110);
   g.fillText("K / "+"ABC"[index],506,147);
+  if(!printed)return;
+  g.fillText(timeMarks[c.order[index]],524,h-110);
   g.translate(408,h/2);
   g.strokeStyle=g.fillStyle="#ffddb5";g.lineWidth=20;
   for(const r of [266,333]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()}
@@ -111,6 +113,7 @@ function printed(parts,c) {
       g.lineTo(70+i,395-70*tideHeight(c,i/900));
     }
     g.stroke();
+    g.fillStyle="#293331";g.fillText("03:20",105,418);g.fillText("16:20",945,418);
     g.fillStyle="#a33123";
     g.beginPath();g.arc(970,395-70*c.level,10,0,Math.PI*2);g.fill();
   });
@@ -202,8 +205,8 @@ export function apparatus(scene,parts,c){
   printed(parts,c);notices(parts);
   const strain=exhibitFaces(parts,c);
   parts["mov-trialkey"].visible=c.cause!==2;
-  const negatives=[0,1,2].map(i=>label(parts.negative,.199,.249,1470,
-    v(-1.589,1.343,5.672-i*.235),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i)));
+  const sheets=[false,true].map(printed=>[0,1,2].map(i=>label(parts.negative,.199,.249,1470,
+    v(-1.589,1.343,5.672-i*.235),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i,printed))));
   const group=new T.Group();
   group.name="optics";
   scene.add(group);
@@ -363,10 +366,11 @@ export function apparatus(scene,parts,c){
     parts["mov-film"].visible=!s.film;
     parts.negative.visible=s.loaded;
     parts.negative.position.z=s.developed?0:-(s.shift-c.shift)*.009;
-    negatives.forEach((frame,i)=>{
+    sheets.forEach((set,n)=>set.forEach((frame,i)=>{
+      frame.visible=!!n===s.developed;
       const gain=s.developed?(s.frame===i?1.25:.64):(s.filter===c.filter?.32:.07);
       frame.material.color.setHex(s.developed?0xffffff:filters[s.filter]).multiplyScalar(gain);
-    });
+    }));
     cabinet.forEach(([a,b],i)=>{
       a.position.x=b.position.x=step(a.position.x,s.drawer===i?-.322:0,.91);
       b.visible=!(s.glass&&i===c.batch);

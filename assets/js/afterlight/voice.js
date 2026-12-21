@@ -8,12 +8,12 @@ const add=(id,who,how,text,spoken=text)=>{lines[id]={who,how,text,spoken}};
 const statements=[
   [
     "I could hear that batch singing in the rack every time the door shut. Kit and I wrote it on the docket. Someone sent it back to us clean.",
-    "I set the cam to catch the early tide. I was afraid if we missed it he’d make them stay another winter. Put my name on what I did.",
+    "I went back and gave the cam one more turn, to catch the early tide. I was afraid if we missed it he’d make them stay another winter. Put my name on what I did.",
     "Vale asked me for the trial key on the steps. He put it on the same ring as his car keys. A wee silver fish on it.",
   ],
   [
-    "Our spare’s got a line in it. I can catch my nail on nothing, whichever side I try. The mark’s inside.",
-    "I was on the telephone while Nell wound the cam. Three clicks and a little rattle. It used to be two.",
+    "That spare looks sound, and it isn’t. I held my sunglasses across it once and the middle lit up like a church window.",
+    "I was on the telephone to Nell when she went back to the cam. One more click. That made three. It’s only ever been two.",
     "Vale told me to keep my hand off the shutter. I could hear the contactor in his office through the phone. I wrote down the time.",
   ]
 ];
@@ -21,8 +21,8 @@ add("open","Nell","radio","Carra, Carra, this is Moth. Your light’s wrong. It�
 add("n-hello","Nell","radio","You answered. I had a whole speech for you. I can’t remember a word of it.");
 landmarks.forEach((t,i)=>add("n-north-"+i,"Nell","radio",`Kit, the ${t} is due north of us.`));
 marks.forEach((t,i)=>add("n-west-"+i,"Nell","radio",`The ${t} is dead west. I can see its shadow every time that light goes round.`));
-add("n-ask","Nell","radio","Half of this is lost in the spray. Watch my mast through the big scope for the missing flashes. Then send them back to me, last one first. That machine can only repeat what it’s told. Backwards, and I’ll know it’s you.");
-add("i-hello","Iona","radio","I’ve had my foot on the shutter since that first bad flash. Before you ask, no, I can’t do another winter.");
+add("n-ask","Nell","radio","This set’s nearly dead. When it goes, all I’ll have is your light, and the automatic pilot only repeats what it sees. Get my flashes off the mast with the big scope. Send them back last one first, and I’ll know there’s a person behind it.");
+add("i-hello","Iona","radio","I’ve my foot on the shutter and it won’t close. Before you ask, no, I can’t do another winter.");
 add("i-plot","Iona","radio","Plot my ranges, Ross. I have three heads above the gunwale. Three.");
 for(let i=1;i<6;i++){
   add("i-r-"+i,"Iona","radio",`Moth’s on the rising line R${i}.`,`Moth’s on the rising line, R ${number[i]}.`);
@@ -43,8 +43,8 @@ add("master-2","Vale","tape","Your sister signed the redundancy order herself. A
 add("master-3","Kit","tape","I won’t sign. Is Nell still downstairs?");
 add("master-4","Vale","tape","Gone. She asked me to tell you there was no room for you on the boat.");
 add("sent-beam","Nell","radio","Moth here. I see your light. We’ve cleared the Teeth. Kit, you can go outside now.");
-add("sent-berth","Launch","radio","Launch to Carra. Three aboard. Moth is fast to the buoy. Give your sister my regards.");
-add("sent-tow","Launch","radio","Launch to Carra. Three aboard. We’re cutting the line. Sorry about the boat, Kit.");
+add("sent-berth","Launch","radio","Launch to Carra. Three aboard. Moth is fast to the buoy. Your sister sends her regards.");
+add("sent-tow","Launch","radio","Launch to Carra. Three aboard. The line’s parted on the stone. Sorry about the boat, Kit.");
 add("late-berth","Launch","radio","Harbour to Carra. We couldn’t wait any longer for your light. The launch went out on our own bell. Three aboard, and Moth on the buoy.");
 add("late-tow","Launch","radio","Harbour to Carra. We couldn’t wait any longer for your light. The launch went out on our own bell. Three aboard. Moth is gone.");
 

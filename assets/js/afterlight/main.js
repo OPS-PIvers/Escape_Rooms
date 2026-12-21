@@ -1,11 +1,11 @@
 import {world} from "./world.js";
-import {newWatch,makeCase,key,restore,watchTime,watchMinutes,task} from "./case.js";
+import {newWatch,makeCase,key,restore,watchTime,watchMinutes} from "./case.js";
 import {lines} from "./voice.js";
 import {move,clamp} from "./walk.js";
 import {bindLook} from "../kit/look.js";
 import {sound} from "./audio.js";
 import {panels} from "./panels.js";
-import {names,goals} from "./story.js";
+import {names,goalFor} from "./story.js";
 import {findLesson,lessonKey,newQuiz} from "../archiveQuiz.js";
 import {FINAL,esc} from "./lesson.js";
 
@@ -104,7 +104,7 @@ function game(w){
   // In a lesson the HUD counts down to the reef instead of showing the hour.
   let shown="",goal="";
   function clock(){
-    const next=goals[task(s)]||"";
+    const next=goalFor(s);
     if(next!==goal){
       goal=next;
       $("goal").textContent=goal;

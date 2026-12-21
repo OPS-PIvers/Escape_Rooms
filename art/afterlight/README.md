@@ -10,7 +10,7 @@ clock always names the next thing to do.
 
 ## Two independent leads, then a crossing
 
-* Island bench → recovered prism at the microscope. Focus and read the pits from
+* Island bench → recovered prism at the microscope. Focus and read the sealed bubbles from
   the notched end. Compare the ordered triplet against the brass drawer index.
   Retrieve a matching reference lens from a working drawer.
 * West receiver → use the tide recorder and the radio schedule to tune the
@@ -29,7 +29,7 @@ clock always names the next thing to do.
   pickups to release the interlock on the south projection room.
 * Projection room → set the beam sector and flash group from the chart and the
   authenticated call. Arm a route, then send a signal. The human alternative
-  is to shut down the false light and call the launch by fog bell.
+  is to call the launch by fog bell.
 * Optional investigation → recover the strip under the work surface, develop
   the latent frames in the viewer, cross-check the maintenance sheet and file
   a finding. The failing part, operator error and management override leave
@@ -37,13 +37,13 @@ clock always names the next thing to do.
   16:12 and a second mark from the surge at 16:16. The time stamps determine
   the correct evidence even when the three slots change order. A family keepsake and a recorded message add context.
 * The film only says what changed. One exhibit says how, and it has to go down
-  the wire with the finding. The other two turn up clean. A signed statement
+  the wire with the finding. Exhibits that don't explain this watch turn up clean. A signed statement
   does the same job as the right exhibit.
 
   | Cause | Exhibit that proves it | What it shows |
   | --- | --- | --- |
   | Glass fault | Strain viewer on the Photometry bench | At 90° the spare lens keeps a bright fork |
-  | Manual inversion | Key press by the Projection door | The cam crank is one turn past its tag, seal snapped |
+  | Manual inversion | Key press by the Projection door, or the day sheet | The cam crank is one turn past its tag, seal snapped, and Nell signed it out twice |
   | Trial override | Day sheet under the key press | The trial key was out at 16:12 and never came back |
 * Optional master tape → compare three photometer passes on the seven witness tubes against the slip on the locker. Use the matching tube numbers, retrieve the reel and play it at the receiver bench. The recording can accompany a signed finding.
 * Walk through the released outer door. Nothing ends on a keypad.
@@ -52,7 +52,7 @@ clock always names the next thing to do.
 
 Nell is aboard Moth with the two keepers being taken off the tower, old Angus
 and seventeen-year-old Ewan. Iona Hall is the third keeper, still ashore in the
-tower with her foot on the shutter. Director Vale wants the failure written
+tower with her foot on a shutter that won't close, so the false light keeps sweeping until Kit signals. Director Vale wants the failure written
 off as weather so the automation trial survives.
 
 Four messages arrive while you work, each the first time you put an instrument

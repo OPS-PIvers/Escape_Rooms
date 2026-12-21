@@ -1,13 +1,13 @@
 import {requestPrompt,towPlan,statement} from "./rescue.js";
 import {contact} from "./evidence.js";
 import {photo,readings,photometer,safe,master} from "./witness.js";
-import {plotName,telescope,signals,board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
+import {defocus,plotName,telescope,signals,board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
 import {call,descriptions,names,epilogue,beats,valeToast,radioLog} from "./story.js";
 import {drawStrain,exhibitNames} from "./exhibits.js";
 import {said,callClips,statementClips,sentClip} from "./voice.js";
 import {view,reveal,readDelay,answer,strike,clearOthers,outstanding,report} from "../archiveQuiz.js";
 import {LOCKS,FINAL,lockNames,ready,solve,screened,cardHTML,reportHTML,minutesText} from "./lesson.js";
-import {exhibits,crossed,proven,safeBerth,validEvidence,partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
+import {watchTime,exhibits,crossed,proven,safeBerth,validEvidence,partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
 import {clamp} from "./walk.js";
 import {invertLook,setInvertLook,LOOK_NOTES} from "../kit/look.js";
 
@@ -18,6 +18,7 @@ const menu='<a href="index.html">All rooms</a>';
 const pack=s=>[s.reel&&!s.played?"Master reel":null,s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
 const label=k=>names[k]||k;
 const seenIds=["brief","notice","index","tide","schedule","chart","service","tape","keypress","register","polar","keepsake"];
+const ticks=list=>`<div class="stack">${list.map(([ok,t])=>`<div style="color:${ok?"var(--foam)":"inherit"}">${ok?"✓":"○"} &nbsp;${t}</div>`).join("")}</div>`;
 export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,quality,restart,focus,caption}){
   const dialog=document.querySelector("dialog");
   let current="",drawer=0,prior="",page="Record",topic="";
@@ -48,6 +49,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     const beat=beats.find(b=>!s.beats.includes(b.id)&&b.when(s));
     if(beat&&!s.signal){
       s.beats.push(beat.id);
+      if(beat.id==="vale")s.wired=watchTime(s);
       // Wait for any message the closing instrument leaves on screen.
       const say=()=>{
         if(dialog.open)return;
@@ -162,6 +164,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     if(glass)drawStrain(glass,c.cause===0,s.analyser);
     audio.tune(k==="radio"&&s.caller===null?s.dial-c.freq:null);
     $("sheet").scrollTop=scroll;
+    if(k==="radio"&&s.dial===c.freq&&s.caller===null)$("body").querySelector('[data-act="call:0"]')?.scrollIntoView({block:"nearest"});
     if(k==="journal"&&page==="Notes")$("notes").value=s.notes;
     if(!same)invalidate();
     more();
@@ -204,8 +207,14 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
         [s.aligned,"Align Photometry to open Projection."],
         [s.signal,"Send a beam or call a tow from Projection."],
       ];
-      body=`<div class="micro">Next · ${topics[main]}</div><div class="stack">${goals.map(([ok,t])=>`<div style="color:${ok?"var(--foam)":"inherit"}">${ok?"✓":"○"} &nbsp;${t}</div>`).join("")}</div>
-      <p class="line">${s.signal?"Follow the floor lines to the gallery. Pull the ring on the outside rail.":s.finding!==null?"Report ready · "+causes[s.finding]+(s.edition<4||s.exhibit!==null||s.statement?"":". Nothing from the station backs it up yet."):"Optional · Find the missing control film and file a report by wire before you signal."}</p>
+      const mystery=[
+        [s.proof>=0,"Film. Print it in Projection and clip the frame that matters."],
+        [s.finding!==null,"Culprit. Name the fault at the public wire."],
+        ...(s.edition>3?[[s.finding!==null&&(s.exhibit!==null||s.statement),"Proof. Back it up with one thing from the station."]]:[]),
+      ];
+      body=`<div class="micro">Next · ${topics[main]}</div>${ticks(goals)}
+      <div class="line micro">What went wrong?</div>${ticks(mystery)}
+      <p class="line">${s.signal?"Follow the floor lines to the gallery. Pull the ring on the outside rail.":s.finding!==null?"Report ready · "+causes[s.finding]+(s.edition<4||s.exhibit!==null||s.statement?"":". Nothing from the station backs it up yet."):"You can signal without a report. Once you do, it’s too late to file one."}</p>
       <aside>Carrying · ${pack(s)||"Field book"}</aside>`;
     }else if(page==="Evidence"){
       const entries=[];
@@ -234,7 +243,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   function drawerPanel(){
     const empty=s.glass&&drawer===c.batch;
     show("drawer","Drawer "+letters[drawer],
-      `<p>${empty?"The felt recess is empty.":"A brass ring surrounds a blue reference lens. Its certificate lists three groups of pits."}</p>
+      `<p>${empty?"The felt recess is empty.":"A brass ring surrounds a blue reference lens. Its certificate lists three groups of bubbles."}</p>
       <div class="screen flash">${[...codes[drawer]].map(n=>"•".repeat(n)).join(" / ")}</div>`+
       (s.read?slideNote():"<aside>Take a microscope reading before removing a reference.</aside>")+
       (!empty?primary("take","Lift reference lens"):"")+button("shut","Slide drawer shut"));
@@ -243,8 +252,8 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     let content;
     if(s.signal)content="<p>The relay has discharged. Your watch is on the record.</p>";
     else if(!s.developed||s.proof<0||!s.seen.includes("service")){
-      const missing=[s.proof<0?"Clip the first altered frame at the negative reader.":"",!s.seen.includes("service")?"Read the service sheet on the Photometry worktop.":""];
-      content="<p>Two things have to accompany your name.</p><p>"+missing.join(" ")+"</p>";
+      const items=[[s.proof>=0,"The first altered frame, clipped at the negative reader."],[s.seen.includes("service"),"The service sheet from the Photometry worktop, read."]];
+      content="<p>Two things have to go with your name.</p>"+ticks(items);
     }
     else content=(s.beats.includes("vale")?radioLog({...s,beats:["vale"]}):"")+`<p>The report goes to the harbour office with your name on it when you signal. You can revise it until then.</p>
       <div class="stack">${[...causes,"Withhold report"].map((t,i)=>button("finding:"+i,t,"",`aria-pressed="${(s.finding??3)===i}"`)).join("")}</div>
@@ -258,7 +267,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   // The film says what changed. One thing from the station has to say how.
   function exhibitChoice(){
     const found=exhibits.map((k,i)=>[k,i]).filter(([k])=>s.seen.includes(k));
-    return `<div class="line inst-label">One exhibit from the station</div>
+    return `<div class="line inst-label" id="exhibit">One exhibit from the station</div>
       <p>The film shows <b>what</b> changed. Vale calls it weather. Send one thing that shows <b>how</b> it happened.</p>
       ${found.length?`<div class="stack">${found.map(([,i])=>button("exhibit:"+i,exhibitNames[i],"",`aria-pressed="${s.exhibit===i}"`)).join("")}</div>`:""}
       ${found.length<3?`<aside>${found.length?"There’s more to check. ":""}The service sheet says who had a hand on each part. Look at the ${[["polar","strain viewer in Photometry"],["keypress","key press by the Projection door"],["register","day sheet under it"]].filter(([k])=>!s.seen.includes(k)).map(v=>v[1]).join(", the ").replace(/, the ([^,]*)$/," and the $1")}.</aside>`:""}`;
@@ -323,7 +332,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     }
     if(k==="mov-film"){
       if(s.tray&&!s.film){s.film=true;audio.play("paper");}
-      return show(k,"Control film","<p>A sealed black envelope from the camera chute. Nell pencilled instructions on it before she left.</p>"+quote("“All three exposures. Print them in Projection. Don’t let him talk you into blaming the weather.”"));
+      return show(k,"Control film","<p>A sealed black envelope from the camera chute. Nell pencilled instructions on it before she left.</p>"+quote("“All three exposures. Print them in Projection. If it goes wrong, don’t let him blame the weather.”"));
     }
     if(k==="door"||k==="exit")return show(k,label(k),k==="door"?
       (s.aligned?"<p>The interlock is clear. Walk through to Projection.</p>":"<p>Optical interlock engaged. Two cells must register light at the board marked Photometry.</p>"):
@@ -445,12 +454,12 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       s[k]=clamp(s[k]+(op.endsWith("+")?1:-1),min,max);return refresh();
     }
     if(op==="record"){
-      if(s.focus!==c.focus)return error("The pits are blurred. Bring their edges into focus.");
+      if(Math.abs(s.focus-c.focus)>1)return error("The bubbles are blurred. Bring their edges into focus.");
       s.read=true;good();return refresh("Slide copied. Compare it with the index at the six drawers.");
     }
     if(op==="take"){
       if(!s.read)return error("Record the microscope pattern first.");
-      if(drawer!==c.batch)return error("The pits don’t agree. Start from the notch and compare all three groups.");
+      if(drawer!==c.batch)return error("The bubbles don’t agree. Start from the notch and compare all three groups.");
       s.glass=true;good();return refresh("Lens "+letters[drawer]+" packed. Fit it at the mirror board.");
     }
     if(op==="shut"){s.drawer=-1;audio.play("drawer");return close()}
@@ -496,7 +505,10 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       s.proof=s.frame;good();return refresh("Exposure clipped. Compare the mark with the service sheet.");
     }
     if(op==="finding"){
-      s.finding=i===3?null:i;if(s.finding===null){s.statement=s.attach=false;s.exhibit=null}wire();return info("Draft updated. The relay sends it with the signal.");
+      s.finding=i===3?null:i;if(s.finding===null){s.statement=s.attach=false;s.exhibit=null}wire();
+      if(s.finding===null)return info("No report will go out.");
+      if(s.edition>3&&s.exhibit===null&&!s.statement){$("exhibit").scrollIntoView({block:"start"});return info("Now choose one exhibit below.")}
+      return info("Draft updated. The relay sends it with the signal.");
     }
     if(op==="sector"){s.sector=i;return refresh()}
     if(op==="short"||op==="long"){
@@ -523,7 +535,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     e.target.previousElementSibling.querySelector("strong").textContent=k==="analyser"?s[k]*15+"°":s[k];
     if(k==="analyser")drawStrain($("strain"),c.cause===0,s[k]);
     if(k==="dial")audio.tune(s.dial-c.freq);
-    if(k==="focus")$("defocus").firstElementChild.setAttribute("stdDeviation",Math.min(9,Math.abs(c.focus-s.focus)*2.4));
+    if(k==="focus")$("defocus").firstElementChild.setAttribute("stdDeviation",defocus(c,s));
     invalidate();
   });
   $("body").addEventListener("change",e=>{
