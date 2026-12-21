@@ -162,10 +162,10 @@ export function weather(scene,photo){
         // a squall closes the view, so the coast never repeats in reverse.
         float out_=abs(p.x-.5);
         float swirl=fbm(vec2(out_*15.+time*.02,p.y*6.));
-        float squall=.94*exp(-pow((out_+.07*(swirl-.5)-.5)/(.082+.05*p.y),2.));
+        float squall=.94*exp(-pow((out_+.07*(swirl-.5)-.515)/(.045+.03*p.y),2.));
         p.x=1.-abs(mod(p.x,2.)-1.);
         vec3 lamp=96.*vec3(-.775,.389,.498);
-        vec3 c=view(p,d,lamp,squall*3.)*1.12+vec3(.010,.017,.027);
+        vec3 c=view(p,d,lamp,squall*1.2)*1.12+vec3(.010,.017,.027);
         // Curtains of rain, lit from the open sky on one side, lifting a little
         // where they meet the water.
         float slant=out_*70.+(p.y-.4)*16.,fall=fbm(vec2(slant,p.y*2.5+time*.5)),band=fbm(vec2(slant*.23+3.,p.y*1.4));

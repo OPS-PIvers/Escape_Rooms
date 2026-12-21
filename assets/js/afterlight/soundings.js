@@ -112,7 +112,7 @@ function vessel(rescue=false){
   rod(wood,[.2,1.86,0],[-1.7,2.33,0],.034,.022);
   const stay=(a,b)=>rod(iron,a,b,.0068);
   stay([.2,3.08,0],[2.92,1.0,0]);stay([.2,3.08,0],[-2.6,.66,0]);
-  for(const s of [-1,1]){stay([.2,3.0,0],[-.2,.62,s*.95]);stay([.2,3.0,0],[.62,.62,s*.95]);stay([.215,2.6,s*.5],[.2,3.08,0])}
+  for(const s of [-1,1]){for(const x of [-.5,.86]){stay([.2,3.0,0],[x,1.8,s*.71]);box(iron,x,1.8,s*.715,.05,.035,.03)}stay([.215,2.6,s*.5],[.2,3.08,0])}
   stay([.2,2.98,0],[-1.7,2.33,0]);stay([-1.7,2.33,0],[-2.5,.7,0]);
   rod(metal,[.95,1.76,-.45],[.99,3.1,-.45],.007);
   // Rails, stanchions, life-ring, tyres and side lamps.
@@ -179,9 +179,9 @@ function vessel(rescue=false){
   if(!rescue){
     person(.62,.55,.02,slate,0,[[[.09,.48,.13],[.2,.52,.08],1],[[.09,.47,-.13],[.2,.5,-.08],-1]],.1);
     pumping=person(-.98,.31,.42,oil,.5,[[[.1,.46,.14],[.23,.46,.05],1],[[.1,.45,-.13],[.23,.42,.01],-1]],.22);
-    person(-2.05,.31,-.12,oil,-.35,[[[.04,.7,-.16],[.085,.86,-.15],-1],[[.02,.44,.17],[.1,.35,.13],1]]);
+    person(-2.05,.31,-.12,oil,-.35,[[[.11,.5,-.16],[.24,.64,-.2],-1],[[.02,.44,.17],[.1,.35,.13],1]]);
     // The lantern hangs from the raised glove.
-    lantern=new T.Group();lantern.position.set(-1.913,1.083,-.227);
+    lantern=new T.Group();lantern.position.set(-1.734,.859,-.224);
     const glowing=new T.Mesh(new T.SphereGeometry(.03,14,10),glow(0xffd48a));glowing.scale.y=1.25;lantern.add(glowing);
     for(const [y,r,h] of [[-.045,.038,.022],[.045,.034,.018]]){const o=new T.Mesh(new T.CylinderGeometry(r*.8,r,h,14),iron);o.position.y=y;lantern.add(o)}
     const bail=new T.Mesh(new T.TorusGeometry(.036,.004,6,18,Math.PI),iron);bail.position.y=.058;lantern.add(bail);boat.add(lantern);
@@ -266,6 +266,8 @@ export function sea(){
       vec3 deep=vec3(.0095,.021,.037),lit=vec3(.021,.05,.071);
       vec3 c=mix(deep,lit,smoothstep(-.1,.26,crest)*.8+.2*max(0.,n.x));
       c=mix(c,sky,f*.72);
+      // The same slate blue as the water in the painting beyond.
+      c*=vec3(.80,.94,1.07);
       // Torn foam along the breaking crests and round the hull.
       float lace=fbm(pos.xz*5.5+vec2(clock*.13,-clock*.2)),fine=fbm(pos.xz*17.-clock*.3);
       float top=smoothstep(.115,.235,crest+.17*(lace-.5));
@@ -276,8 +278,8 @@ export function sea(){
       float peel=exp(-pow((s.y-.16-.36*(2.6-s.x))*3.4,2.))*smoothstep(2.9,2.3,s.x)*smoothstep(-1.6,1.9,s.x);
       float wake=smoothstep(-2.3,-2.9,s.x)*exp(-pow(s.y/(.85+.12*(-2.6-s.x)),4.))*smoothstep(-7.5,-3.,s.x);
       hug=max(hug,max(peel*.95,wake*.8));
-      float foam=clamp(top*smoothstep(.36,.62,lace)+hug*smoothstep(.36,.66,lace+.13*sin(clock*1.3)),0.,1.)*(.35+.65*smoothstep(.3,.62,fine));
-      c=mix(c,vec3(.33,.39,.46),foam*.7);
+      float foam=clamp(top*smoothstep(.36,.62,lace)+hug*smoothstep(.36,.66,lace+.13*sin(clock*1.3)),0.,1.)*(.3+.7*smoothstep(.34,.6,fine))*(.74+.26*smoothstep(.36,.58,fbm(pos.xz*41.+clock*.2)));
+      c=mix(c,vec3(.33,.41,.49),foam*.82);
       // Mast lamp and cabin light broken up on the water.
       float d=length(pos.xz-vec2(.3,1.2));
       c+=vec3(.9,.47,.15)*.55*exp(-d*1.15)*pow(max(0.,dot(r,normalize(vec3(-pos.x+.3,1.5,-pos.z+.2)))),12.);

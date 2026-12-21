@@ -157,26 +157,34 @@ def coat(m,trim,seed=0,length=1.06,fasten=brass):
         a0,a1=(.62,1.18) if s==0 else (pi-1.18,pi-.62)
         patch(a0,a1,.585,.79,.006,9,10)
         patch(a0-.03,a1+.03,.565,.635,.012,9,6)
-    # Collar: turned down over the shoulders, open at the throat.
-    def fall(a,t):
-        # a runs round the neck from one front point to the other.
-        w=.054+.030*t+.012*sin(pi*t);d=.046+.030*t
-        rise=.030*(1-t)**2-.074*t*t-.012
-        x=w*cos(a)*1.02;y=.006-d*max(0,sin(a))**.7-.012*t
-        return (x,y,rise+.006*sin(a*4+seed)*t)
-    for s in (0,1):
-        # Two halves, their points kept 3 cm apart.
-        a0,a1=(-.0,1.36) if s==0 else (pi,pi-1.36)
-        grid=[]
-        for k in range(9):
-            t=k/8;grid.append([])
-            for i in range(17):
-                u=i/16;a=a0+(a1-a0)*u*(1-.10*t*u)
-                x,y,z=fall(a,t)
-                grid[-1].append((x,y-.004,z-.020*u*u*t))
-        if s:grid=[row[::-1] for row in grid]
-        skin(grid,m)
-        skin([[(x*.97,y+.005,z-.004) for x,y,z in row] for row in grid],m)
+    # Collar: one folded piece. It stands up out of the neck, rolls over and
+    # lies on the shoulders, with its two points apart at the throat.
+    grid=[]
+    for k in range(17):
+        t=k/16
+        row=[]
+        for i in range(49):
+            u=i/48
+            for_side=-1 if u<.5 else 1
+            e=abs(u-.5)*2                       # 0 at the throat, 1 at the wall
+            open_=.10+.34*max(0,(t-.25)/.75)
+            a=pi/2+for_side*(open_+(pi/2-open_+.12)*e)
+            if t<.25:                           # inside, rising to the roll
+                q=t/.25;x,y,h=front_at(min(pi,max(0,a)),0)
+                x*=.80+.16*q;y=.004+(y-.004)*(.80+.16*q);h=-.045+.066*sin(q*pi/2)
+            else:
+                q=(t-.25)/.75
+                drop=(.070+.030*(1-e)**2)*q
+                x,y,h=front_at(min(pi,max(0,a)),drop,.007+.013*sin(pi*min(1,q*1.15))+.006*q)
+                h+=.021*(1-q)**2+.004
+            if a<0 or a>pi:y+=.012
+            row.append((x,y,h))
+        grid.append(row)
+    left=[r[:24] for r in grid];right=[r[25:] for r in grid]
+    for half_ in (left,right):
+        skin(half_,m)
+        # The turned underside gives the edge its thickness.
+        skin([[(x*.985,y+.0035,z-.0035) for x,y,z in r][::-1] for r in half_[4:]],m)
     # Inside of the neck, and the loop it hangs from.
     skin([[(.052*cos(pi*i/20),.004-.044*max(0,sin(pi*i/20))**.7,.012-.05*k) for i in range(21)] for k in range(2)],trim)
     tube([(-.022,.0,-.004),(-.012,-.006,.014),(0,-.008,.020),(.012,-.006,.014),(.022,.0,-.004)],.0028,trim,bezier=True)
@@ -196,13 +204,20 @@ def coat(m,trim,seed=0,length=1.06,fasten=brass):
                 w=.0042*sin(u*46+a*2+seed)*max(0,1-abs(u-.55)/.2)+.003*sin(u*70+a*3)*max(0,1-abs(u-.9)/.14)+.0022*sin(a*3+u*9)
                 row.append((s*(c[0]+(q*.80+w)*cos(a)),c[1]+(q*1.0+w)*sin(a),c[2]-.012+.018*cos(a)*u*.3))
             rows.append(row)
-        for shrink,up_ in ((.95,.002),(.86,.012),(.80,.07)):
-            c=[sum(p[j] for p in rows[40])/28 for j in range(3)]
-            rows.append([(c[0]+(x-c[0])*shrink,c[1]+(y-c[1])*shrink,z+up_) for x,y,z in rows[40]])
+        # The sleeve head is domed and set into the shoulder.
+        o=[sum(p[j] for p in rows[0])/28 for j in range(3)]
+        head=[]
+        for g in (0,.35,.7,.9):
+            r=(1-(1-g)**2)**.5;back=.034*(1-g)
+            head.append([(o[0]+(x-o[0])*r-s*back*.75,o[1]+(y-o[1])*r,o[2]+(z-o[2])*r+back*.65) for x,y,z in rows[0]])
+        rows=head+rows
+        for shrink,up_ in ((.95,.002),(.86,.010),(.74,.034)):
+            c=[sum(p[j] for p in rows[44])/28 for j in range(3)]
+            rows.append([(c[0]+(x-c[0])*shrink,c[1]+(y-c[1])*shrink+up_*.12,z+up_) for x,y,z in rows[44]])
         if s>0:rows=[row[::-1] for row in rows]
-        skin(rows[:42],m,True);skin(rows[41:],trim,True)
+        skin(rows[:46],m,True);skin(rows[45:],trim,True)
         # Storm tab and its stud on each cuff.
-        c=[sum(p[j] for p in rows[35])/28 for j in range(3)]
+        c=[sum(p[j] for p in rows[39])/28 for j in range(3)]
         cyl(c[0],c[1]-.056,c[2],.0075,.005,fasten,front,.001,18)
 
 
@@ -222,10 +237,10 @@ def boots():
     for s in (-1,1):
         with group((s*.075,0,0),(0,0,s*.13-.05)):
             box(0,-.045,.016,.094,.285,.03,black,.012)
-            lathe(0,.052,.03,[(.05,0),(.054,.05),(.052,.13),(.056,.3),(.06,.318),(.055,.32),(.05,.3)],wellington,40)
+            lathe(0,.052,.03,[(.05,0),(.054,.05),(.052,.13),(.056,.3),(.06,.318),(.055,.32),(.05,.3),(.047,.16),(.03,.12),(0,.115)],wellington,40)
             ball(0,-.066,.045,.048,.112,.05,wellington,n=32)
             ball(0,.02,.075,.05,.08,.075,wellington,n=32)
-            ring(0,.052,.338,.058,.004,cream,n=36)
+            ring(0,.052,.341,.0565,.0042,cream,n=36)
 
 
 def sweep(pts,r,m,n=6):

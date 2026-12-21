@@ -21,7 +21,7 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
     vec3 sky=mix(vec3(.030,.044,.062),vec3(.12,.165,.25),smoothstep(-.12,.34,r.y));
     sky+=vec3(.42,.17,.12)*exp(-pow((r.x-.62)*2.2,2.))*exp(-abs(r.y-.1)*8.)*step(0.,r.z);
     return sky*(1.-.5*rough)
-      +vec3(1.,.62,.26)*4.2*spec(v,n,vec3(sign(at.x)*1.622,1.834,7.87),shine*.6);
+      +vec3(1.,.62,.26)*1.5*spec(v,n,vec3(sign(at.x)*1.622,1.834,7.87),shine*.6);
   }
   bool relay=at.z>3.43;
   vec3 dir=reflectedRay(at,r,relay);
@@ -30,11 +30,15 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
                   textureLod(roomReflection,dir,lod).rgb;
   vec3 s=(.018+room*1.55+room*room*2.25)*(.52+.48*min(light,vec3(1.6)));
   if(relay){
+    // Broad painted walls show no lamp of their own: a round highlight there,
+    // away from any fitting, reads as a stain.
+    vec3 plain=s;
     // The inspection cabinet, red safe light and fog-bell fitting.
     s+=vec3(1.,.86,.59)*2.2*spec(v,n,vec3(-1.34,1.41,5.44),shine*.48);
     s+=vec3(1.,.18,.04)*1.75*spec(v,n,vec3(sign(at.x)*1.79,2.13,5.44),shine*.77);
     s+=vec3(.45,.81,1.)*5.3*spec(v,n,vec3(0.,2.72,4.42),shine*.48);
     s+=vec3(1.,.52,.17)*3.9*spec(v,n,vec3(-1.43,2.31,6.83),shine);
+    if(max(abs(at.x)-2.06,max(at.z-7.36,3.64-at.z))>0.)s=mix(s,plain,.93)*.5;
   }else{
     // Reflected daylight is constrained to the actual six panes.
     vec2 windowPoint=at.xy+r.xy*((-3.39-at.z)/min(r.z,-.0005));

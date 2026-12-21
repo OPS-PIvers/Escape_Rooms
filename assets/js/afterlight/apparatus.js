@@ -87,7 +87,7 @@ function printed(parts,c) {
       g.restore();
     }
   });
-  label(parts.index,.458,.225,1480,v(3.071,.952,-1.509),[-Math.PI/2,-Math.PI/2-.082,0,"YXZ"],(g,h)=>{
+  label(parts.index,.458,.225,1480,v(3.089,.952,-1.509),[-Math.PI/2,-Math.PI/2-.082,0,"YXZ"],(g,h)=>{
     paper(g,h);
     g.font="bold 58px monospace";
     for(let i=0;i<6;i++){
@@ -244,18 +244,18 @@ export function apparatus(scene,parts,c){
   stylus.quaternion.setFromUnitVectors(v(0,1,0),arm.normalize());
   mount(parts.tide,new T.SphereGeometry(.007,12,8),0xb7311e,...pen.toArray());
   // Board XY in the puzzle maps onto the ZY plane of the east wall.
-  const pos=k=>v(3.191,1.724-Math.floor(k/5)*.16,.379+(k%5-2)*.16);
+  const pos=k=>v(3.223,1.724-Math.floor(k/5)*.16,.379+(k%5-2)*.16);
   const mirrors=c.board.posts.map((k,i)=>{
     const p=pos(k);
     const obj=mount(group,new T.BoxGeometry(.018,.036,.141),0xb7ecf1,...p.toArray(),"mirror"+i);
-    mount(group,new T.TorusGeometry(.068,.003,6,32),0x678181,p.x+.009,p.y,p.z).rotation.y=-Math.PI/2;
+    mount(group,new T.TorusGeometry(.064,.003,8,48),0x678181,p.x+.018,p.y,p.z).rotation.y=-Math.PI/2;
     label(group,.047,.029,1500,v(p.x-.009,p.y+.063,p.z-.05),[0,-Math.PI/2,0],(g,h)=>{
       paper(g,h);g.font="bold 478px monospace";g.fillText(i+1,500,h/2);
     });
     return obj;
   });
   const cells=c.board.cells.map(k=>{
-    const obj=mount(group,new T.TorusGeometry(.045,.011,8,32),0xffb944,...pos(k).toArray());
+    const obj=mount(group,new T.TorusGeometry(.045,.011,12,48),0xffb944,...pos(k).toArray());
     obj.rotation.y=-Math.PI/2;return obj;
   });
   const source=mount(group,new T.SphereGeometry(.021),0x68f9fe,3.197,1.724-c.board.entry*.16,-.078);
@@ -287,7 +287,7 @@ export function apparatus(scene,parts,c){
     dest.material.color.setHex(path.ok?0x5aff97:0xe69940);
     let prev;
     for(const [x,y] of path.points){
-      const p=v(3.174,1.724-y*.16,.379+(x-2)*.16);
+      const p=v(3.206,1.724-y*.16,.379+(x-2)*.16);
       if(prev){
         for(const [geo,mat] of [[beamGeo,rayMat],[glowGeo,glowMat]]){
           const rod=new T.Mesh(geo,mat);

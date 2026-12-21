@@ -37,7 +37,13 @@ def hatch(name,title):
                 for i in range(-2,3):
                     v=i*.091
                     cyl(0,-.128,1.704+v,.0085,2*(.262**2-v*v)**.5,steel,side,n=20)
-                pull(.376,-.066,1.107,.204)
+                # A cast dog lever on a keep plate, the kind you lean on.
+                box(.41,-.053,1.10,.092,.014,.250,steel,.005)
+                for z in (1.0,1.2):screw(.41,-.061,z,.009)
+                cyl(.41,-.084,1.10,.034,.052,iron,front,.006,36)
+                cyl(.41,-.112,1.10,.022,.010,steel,front,.003,30)
+                tube([(.41,-.104,1.10),(.36,-.112,1.098),(.28,-.116,1.085),(.205,-.116,1.066)],.0125,steel,bezier=True,res=6)
+                ball(.198,-.116,1.064,.018,.018,.018,steel,n=24)
                 plaque('STORM   LOCK',-.138,-.073,1.159,.52,.107,orange,ink)
 
 def lockers():
@@ -274,10 +280,21 @@ def landing():
             for j in range(4):
                 stanchion(s*2.118,-7.741-j*.809)
             for z in (.46,1.074):cyl(s*2.118,-8.929,z,.024,2.56,galvanised,front)
-            with group((s*1.622,-7.688,1.834),(0,0,pi)):bulkhead(0,0,0)
+            with group((s*1.622,-7.688,1.834)):bulkhead(0,0,0)
         for i in range(5):
             stanchion(i*1.056-2.112,-10.136)
         for z in (.46,1.074):cyl(0,-10.136,z,.024,4.291,galvanised,side)
+        # Storm screens at both ends, bolted to the wall and braced to the
+        # deck, so nobody is blown along the gallery.
+        for s in (-1,1):
+            x=s*2.197
+            box(x,-8.52,1.22,.012,1.66,2.36,teal,.003)
+            for y in (-7.715,-8.52,-9.325):
+                box(x-s*.020,y,1.22,.030,.044,2.40,rib,.004)
+                for k in range(9):cyl(x-s*.037,y,.16+k*.265,.0085,.006,steel,side,n=8)
+            for z in (.06,1.22,2.40):box(x-s*.019,-8.52,z,.028,1.654,.044,rib,.004)
+            bar((x-s*.03,-9.30,2.28),(x-s*.03,-8.55,1.27),.013,galvanised)
+            bar((x-s*.03,-8.49,2.28),(x-s*.03,-7.74,1.27),.013,galvanised)
         # Toe board, and a spare line made up on the corner post.
         box(0,-10.150,.055,4.24,.012,.11,galvanised,.002)
         with group((1.056,-10.085,.98),(0,0,pi)):coil(.13,5,.0095,seed=2)
