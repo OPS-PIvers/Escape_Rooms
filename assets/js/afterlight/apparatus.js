@@ -314,7 +314,12 @@ export function apparatus(scene,parts,c){
     for(const [i,name] of ["door","exit"].entries()){
       const open=i?!!s.signal:s.aligned;
       motion[name]=step(motion[name],+open,.91);
-      parts["mov-"+name].position.x=-1.485*motion[name];
+      const leaf=parts["mov-"+name];
+      leaf.position.x=-1.485*motion[name];
+      // The fittings stand proud of the wall the leaf slides into, so it
+      // flattens a little about its own plane on the way.
+      leaf.scale.z=1-.53*motion[name];
+      leaf.position.z=[3.479,7.551][i]*(1-leaf.scale.z);
       statuses[i].material.color.setHex(open?0x71faca:0xff9933);
     }
     motion.locker=step(motion.locker,+s.locker,1.54);

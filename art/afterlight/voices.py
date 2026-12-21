@@ -50,7 +50,7 @@ for name, line in table.items():
         sf.write(raw, audio, rate)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', RADIO if line['how'] == 'radio' else TAPE,
                         '-ar', '22050', '-ac', '1', treated], check=True)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', treated, '-b:a', '40k', str(OUT / f'{name}.mp3')], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', treated, '-b:a', '32k', str(OUT / f'{name}.mp3')], check=True)
     total += (OUT / f'{name}.mp3').stat().st_size
     print(f'{name:12} {len(audio) / rate:5.1f} s  {text[:60]}')
 print(f'{len(table)} clips, {total / 1024:.0f} KB')

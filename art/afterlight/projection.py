@@ -212,6 +212,18 @@ def projection():
         box(0,-7.558,2.65,1.34,.16,.7,teal)
         strip(0,-4.417,2.772,1.288,'85ceff',13,day)
         for s in (-1,1):box(.526*s,-4.417,2.888,.048,.049,.232,iron)
+    # The back of the lab wall, lined in the same enamel so no plaster dust
+    # gets near the film. A drying line runs over the notice.
+    with item('gallery'),group((0,-3.545,0)):
+        for s in (-1,1):
+            box(s*1.49,-.008,1.49,1.42,.016,2.98,panel)
+            box(s*1.49,-.02,.075,1.42,.024,.15,black)
+            for x in (.83,2.13):box(s*x,-.026,1.49,.05,.022,2.96,iron,.004)
+            for z in (1.21,2.294):cyl(s*1.49,-.052,z,.022,1.36,copper,side)
+        box(0,-.008,2.69,1.56,.016,.62,panel)
+        plaque('SHUT  BOTH  DOORS',-1.47,-.03,1.74,.62,.1,cream,red)
+        plaque('FILM  DRYING',-1.47,-.03,1.62,.4,.07,cream,ink)
+        with group((1.47,-.09,2.0),(0,0,0)):coil(.14,6,.0105,seed=3)
     with group((0,-7.551,0),(0,0,pi)):hatch('exit','04    /    OUTER    GALLERY')
     with group((-1.815,-5.437,.881),(0,0,pi/2)):viewer()
     with group((1.815,-5.437,.881),(0,0,-pi/2)):projector()

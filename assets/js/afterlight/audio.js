@@ -62,7 +62,7 @@ export function sound(s){
       ac=new AudioContext();
       const limit=ac.createDynamicsCompressor();limit.threshold.value=-9;limit.ratio.value=8;limit.connect(ac.destination);
       master=gain(limit,s.muted?0:.62);
-      room=gain(master,1);voices=gain(master,1.15);
+      room=gain(master,1);voices=gain(master,1.5);
       hiss=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate);
       const samples=hiss.getChannelData(0);
       for(let j=0;j<samples.length;j++)samples[j]=Math.random()*2-1;
