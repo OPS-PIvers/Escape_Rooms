@@ -100,6 +100,15 @@ def wall(length, holes, *, tile=False, base=True, cuts=()):
     # Every piece is cut at the same heights, so corner meets corner all
     # along each join: a corner against the middle of a neighbour's edge
     # lets pinholes sparkle through.
+    # Where the block pattern starts: as far as it can be from cutting a
+    # sliver off beside an opening, too thin to get its own light chart.
+    edges = [-length / 2, length / 2, *(x for h in holes for x in h[:2])]
+
+    def sliver(first):
+        gaps = [(x - first) % BLOCK for x in edges]
+        return min(min(g, BLOCK - g) or BLOCK for g in (round(g, 4) % BLOCK for g in gaps))
+
+    start = max((-length / 2 + BLOCK * k / 32 for k in range(32)), key=lambda first: round(sliver(first), 3))
     levels = sorted({0, HEIGHT, *cuts, *(z for h in holes for z in h[2:])})
 
     def rows(lo,hi):
@@ -118,7 +127,7 @@ def wall(length, holes, *, tile=False, base=True, cuts=()):
             # 2 mm behind it gave dark chequers across the long diagonal
             # from the printer to the booths.
             faces = faces[1:]
-            wall_face(a,b,lo,hi,0,-1,"tile",BLOCK,-length/2)
+            wall_face(a,b,lo,hi,0,-1,"tile",BLOCK,start)
         mesh("Wall span",verts,faces,paint)
 
     def jamb(x,lo,hi,direction):
