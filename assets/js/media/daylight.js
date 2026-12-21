@@ -7,8 +7,11 @@ import * as T from "../../vendor/three.module.min.js";
 // has come back (0 dark, 1 all lit), so the light crosses the room as it
 // returns. A panel is on or off; the floor under a bank's edge is between.
 export const power = `
-// The flashlight is stopped down close up, as eyes would do.
-#define TORCH_NEAR 1.7
+// A flashlight with a hot centre, a wide spill and a little bounce off
+// whatever it hits. It is stopped down close up, as eyes would do.
+#define TORCH_BEAM(c,f,d2) ((.78*smoothstep(.925,.997,c)+.29*smoothstep(.72,.955,c))*max(.05,f)*16./(5.2+d2)+.055/(1.+.12*d2))
+// Lanterns and emergency lamps count for little once the banks are on.
+#define STANDING (1.-.5*lampNow)
 uniform float grid;
 float lampHere(){
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
@@ -31,6 +34,8 @@ export const finish = `
   float value=dot(albedo,vec3(.26,.64,.10));
   float black=1.-smoothstep(.025,.12,value);
   float fill=clamp(dot(light,vec3(.26,.64,.10)),.05,1.2);
+  // A ceiling panel with no power is grey plastic, not a dim lamp.
+  if(kind>5.5 && kind<6.2) c*=mix(.4,1.,lampNow);
   // The camera's toe holds the texture of black cloth even against the
   // white tops. Keep contact shadows and leave the switchable office dark.
   float booth=step(at.x,-5.86)*step(5.4,at.z)*step(at.z,8.65);

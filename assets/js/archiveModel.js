@@ -184,8 +184,14 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
   return pow(max(.0,dot(n,h)),shine)*max(dot(n,l),0.)/(.45+dot(d,d));
 }
 /* roomPower */
-#ifndef TORCH_NEAR
-#define TORCH_NEAR .39
+// The flashlight's reach: c is how centred, f how square-on, d2 how far
+// (squared). A room may shape its own beam, and turn down what the baked
+// standing light adds while the switched lamps are on.
+#ifndef TORCH_BEAM
+#define TORCH_BEAM(c,f,d2) (4.1*smoothstep(.832,.982,c)*max(.04,f)/(.39+d2))
+#endif
+#ifndef STANDING
+#define STANDING 1.
 #endif
 /* roomLighting */
 vec3 tone(vec3 x){
@@ -208,7 +214,7 @@ void main(){
   vec4 illumination=coords.z>.0?texture2D(atlas,coords.zw):baked;
   illumination*=3.26923;
   illumination*=illumination;
-  vec3 light=illumination.rgb+lampNow*illumination.a*lampTint;
+  vec3 light=illumination.rgb*STANDING+lampNow*illumination.a*lampTint;
   vec3 albedo=paint.rgb;
   if(kind>.5&&kind<2.5){
     vec3 wood=texture2D(patterns,coords.xy).rgb;
@@ -373,8 +379,7 @@ void main(){
   rough=widened;
   #endif
   vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
-  float beam=smoothstep(.832,.982,dot(v,forward))*max(.04,dot(n,v))*torch;
-  light+=vec3(1.,.932,.757)*(4.1*beam/(TORCH_NEAR+d*d));
+  light+=vec3(1.,.932,.757)*(torch*TORCH_BEAM(dot(v,forward),dot(n,v),d*d));
   if(kind>4.5&&kind<5.5)albedo*=vec3(.21,.21,.29);
   vec3 c=albedo*light;
   /* roomSurface */

@@ -314,7 +314,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   sun.position.set(-1, 3, 0.5);
   scene.add(sun);
   // The flashlight, for the live props; the set has its own in the shader.
-  const beam = new T.SpotLight(0xffeec2, 0, 14, .56, .75, 1.6);
+  const beam = new T.SpotLight(0xffeec2, 0, 14, .62, 1, 1);
   camera.add(beam, beam.target);
   beam.target.position.z = -1;
   const live = props(scene, parts, pivots, uniforms);
@@ -790,8 +790,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     uniforms.grid.value = lit;
     // Eyes adapt: a dark room is shown a little brighter than it is.
     uniforms.exposure.value = .79 + .75 * dark;
-    uniforms.torch.value = s.torch ? 1.5 + .9 * dark : 0;
-    beam.intensity = s.torch ? 2 + 2 * dark : 0;
+    uniforms.torch.value = s.torch ? .6 + .4 * dark : 0;
+    beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
     dome.intensity = 1.7 - 1.35 * dark;
     sun.intensity = 1.1 - .95 * dark;
   }

@@ -20,7 +20,7 @@ red_plate = material("Red outlet", "b3231c", 0.35, coat=0.3)
 ready_led = material("Ready lamp", "d8312a", 0.3, emit=("ff3a2c", 3.0))
 
 
-def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=0.055):
+def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=0.15):
     """A twin-head battery unit. `aim` is where each head points on the
     floor, from the unit, in metres; `drop` is how far below that floor is."""
     box(0, -0.036, 0, 0.3, 0.072, 0.15, housing, 0.012)
@@ -65,7 +65,9 @@ def lantern(power=5.5):
         a = k * tau / 12
         cyl(0.0505 * cos(a), 0.0505 * sin(a), 0.1585, 0.0026, 0.004, F.black_plastic, rot=(0, pi / 2, a), n=8)
     tube([(-0.052, 0, 0.158), (-0.06, 0.006, 0.19), (-0.04, 0.012, 0.232), (0, 0.014, 0.246), (0.04, 0.012, 0.232), (0.06, 0.006, 0.19), (0.052, 0, 0.158)], 0.0022, F.chrome, bezier=True)
-    light((0, 0, 0.12), power, "ffc682", 0.05)
+    # The flame, and what the ceiling and walls hand back of it.
+    light((0, 0, 0.12), power * .55, "ffc682", 0.1)
+    light((0, 0, 1.45), power * .5, "ffcf98", 0.45)
 
 
 def red_outlet():

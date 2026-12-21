@@ -272,11 +272,16 @@ def high_back_chair():
     _woven(0, -0.03, 0.33, w - 0.2, d - 0.18, 0.14, F.sofa_blue, uv, ("front", "top"), LOUNGE)
     with group((0, d / 2 - 0.16, 0.72), rot=(-0.1, 0, 0)):
         _woven(0, 0, 0, w - 0.2, 0.1, 0.7, F.sofa_blue, uv, ("front",), LOUNGE)
-    # Swivel base.
-    cyl(0, 0, 0.09, 0.03, 0.12, F.black_plastic, n=16)
+    # A cast four-star swivel base, bright enough to read against the carpet.
+    box(0, 0, 0.134, 0.34, 0.34, 0.012, F.black_plastic, 0.004)
+    cyl(0, 0, 0.1, 0.036, 0.075, F.alu, n=28)
+    cyl(0, 0, 0.05, 0.058, 0.034, F.alu, n=28)
     for k in range(4):
-        a = pi / 4 + k * pi / 2
-        tube([(0, 0, 0.04), (0.3 * cos(a), 0.3 * sin(a), 0.015)], 0.018, F.black_plastic)
+        with group(rot=(0, 0, pi / 4 + k * pi / 2)):
+            loft([[(0.03, y, z) for y, z, _ in rrect(0.066, 0.036, 0.012, 4, 0, 0, 0.048)],
+                  [(0.2, y, z) for y, z, _ in rrect(0.052, 0.026, 0.01, 4, 0, 0, 0.036)],
+                  [(0.36, y, z) for y, z, _ in rrect(0.04, 0.016, 0.007, 4, 0, 0, 0.024)]], F.alu, name="Chair base")
+            cyl(0.345, 0, 0.008, 0.017, 0.016, F.black_plastic, n=16)
 
 
 def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03, size=None):
