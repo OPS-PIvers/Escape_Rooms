@@ -116,6 +116,38 @@ function printed(parts,c) {
   });
 }
 
+// Six standing orders on the board, and the rules inside the key press.
+const orders=[
+  ["STORM SHUTTERS",["Close the seaward shutters when","the glass falls below 980.","Log the time."]],
+  ["WET GEAR","Oilskins on the hooks.|Boots off at the door.|Nothing dripping goes in|Projection.".split("|")],
+  ["PILOT LIGHT",["No lens goes into the lamp","without a second signature on","its certificate."]],
+  ["WATCHES",["Two on duty from dusk to dawn.","Nobody leaves the set while a","boat is out."]],
+  ["FOG BELL",["One stroke a minute in fog.","Continuous means recall. The","launch will come."]],
+  ["TRIAL",["The automatic light stays on","test until further notice.","Questions to the Director."]],
+];
+function notices(parts){
+  orders.forEach(([title,lines],i)=>{
+    const col=i%3,row=Math.floor(i/3),turn=[-.05,.03,-.02,.06,-.04,.02][i];
+    label(parts.notice,.211,.303,2300,v(2.118-(col-1)*.397,1.412+.364*row,3.1835),[0,Math.PI,turn],(g,h)=>{
+      g.fillStyle="#d8cfb6";g.fillRect(0,0,1000,h);
+      g.fillStyle="#7d2f1f";g.font="bold 62px monospace";g.fillText("STANDING ORDER "+(i+1),500,250);
+      g.fillRect(90,300,820,6);
+      g.fillStyle="#232b2b";g.font="bold 80px monospace";g.fillText(title,500,400);
+      g.textAlign="left";g.font="47px monospace";
+      lines.forEach((t,j)=>g.fillText(t,75,540+j*82));
+      g.textAlign="center";g.font="74px Note, cursive";g.fillStyle="#1a4358";g.fillText("D. Vale",690,h-330);
+      g.save();g.translate(330,h-190);g.rotate(-.12);g.strokeStyle=g.fillStyle="#a23a28";g.lineWidth=7;
+      g.strokeRect(-190,-50,380,100);g.font="bold 50px monospace";g.fillText("CARRA",0,4);g.restore();
+    });
+  });
+  label(parts.keypress,.2,.25,3000,v(1.3317,1.67,3.1105),[0,Math.PI+1.02,0],(g,h)=>{
+    g.fillStyle="#d8cfb6";g.fillRect(0,0,1000,h);
+    g.fillStyle="#7d2f1f";g.font="bold 92px monospace";g.fillText("KEYS",500,130);g.fillRect(90,195,820,7);
+    g.fillStyle="#232b2b";g.textAlign="left";g.font="54px monospace";
+    ["Sign every key out.","Sign it back in.","","Red labels need the","duty technician’s","leave.","","Set the crank, then","seal it."].forEach((t,i)=>g.fillText(t,95,300+i*98));
+  });
+}
+
 // The day sheet, the crank's tag and counter, and the lens in the strain
 // viewer. These carry the three exhibits, so they agree with the case.
 function exhibitFaces(parts,c){
@@ -135,27 +167,19 @@ function exhibitFaces(parts,c){
     });
   });
   const {turns,sealed}=cranks(c);
-  // The counter window, the maker's tag and the lead on its wire.
-  label(parts["mov-crank"],.021,.012,6200,v(.98,1.628,3.2974),[0,Math.PI,0],(g,h)=>{
-    g.fillStyle="#0c0f0f";g.fillRect(0,0,1000,h);g.fillStyle="#f3e6c4";g.font="bold 540px monospace";g.fillText("0"+turns,500,h*.54);
+  // The counter's drum, the maker's tag, and the lead whole or snapped.
+  label(parts["mov-crank"],.0208,.0104,9000,v(.98,1.6128,3.2976),[0,Math.PI,0],(g,h)=>{
+    const shade=g.createLinearGradient(0,0,0,h);shade.addColorStop(0,"#050606");shade.addColorStop(.5,"#1a1d1c");shade.addColorStop(1,"#040505");
+    g.fillStyle=shade;g.fillRect(0,0,1000,h);
+    g.fillStyle="#d9ceb2";g.font="bold 430px monospace";g.fillText("0",265,h*.54);g.fillText(turns,735,h*.54);
+    g.fillStyle="#000";g.fillRect(492,0,16,h);
   });
-  label(parts["mov-crank"],.058,.034,3600,v(.926,1.552,3.309),[0,Math.PI,.07],(g,h)=>{
+  label(parts["mov-crank"],.058,.034,3600,v(.934,1.552,3.309),[0,Math.PI,.07],(g,h)=>{
     g.fillStyle="#d9c694";g.fillRect(0,0,1000,h);g.fillStyle="#1a4358";g.font="205px Note, cursive";
     g.fillText("Set 2 turns.",500,h*.33,900);g.fillText("Seal. — N.R.",500,h*.72,900);
   });
-  const add=(geometry,color,x,y,z,turn=0)=>{
-    const m=new T.Mesh(geometry,new T.MeshBasicMaterial({color}));
-    m.position.set(x,y,z);m.rotation.z=turn;m.name="mov-crank";m.userData.print=true;parts["mov-crank"].add(m);return m;
-  };
-  const wire=(...points)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>v(...p))),24,.0006,6),0x6b6f6c,0,0,0);
-  if(sealed){
-    wire([.98,1.612,3.303],[1.002,1.588,3.29],[1.0,1.566,3.288],[.984,1.584,3.29],[.968,1.612,3.303]);
-    add(new T.CylinderGeometry(.0085,.0085,.0045,24),0x6d7377,1.0,1.561,3.287).rotation.x=Math.PI/2;
-  }else{
-    wire([.98,1.612,3.303],[1.004,1.586,3.29],[1.012,1.556,3.288],[1.006,1.541,3.287]);
-    wire([.968,1.612,3.303],[.962,1.59,3.29],[.968,1.574,3.286]);
-    add(new T.CylinderGeometry(.0085,.0085,.0045,24,1,false,0,Math.PI),0x6d7377,1.005,1.536,3.287).rotation.x=Math.PI/2;
-  }
+  parts["mov-sealwhole"].visible=sealed;
+  parts["mov-sealbroken"].visible=!sealed;
   const canvas=document.createElement("canvas"),map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const disc=new T.Mesh(new T.CircleGeometry(.1125,72),new T.MeshBasicMaterial({map}));
@@ -175,7 +199,7 @@ function exhibitFaces(parts,c){
 }
 
 export function apparatus(scene,parts,c){
-  printed(parts,c);
+  printed(parts,c);notices(parts);
   const strain=exhibitFaces(parts,c);
   parts["mov-trialkey"].visible=c.cause!==2;
   const negatives=[0,1,2].map(i=>label(parts.negative,.199,.249,1470,

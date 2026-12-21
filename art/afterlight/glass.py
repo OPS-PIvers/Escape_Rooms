@@ -85,7 +85,7 @@ def rack():
         flask(1.276,-.018,.919,.194,violet,.31,True)
         # A long glass rod rests against the near beaker.
         with item("borosilicate"):
-            bar((.946,-.389,.93),(1.097,-.371,1.212),.0046,rim)
+            bar((.946,-.389,.93),(1.097,-.371,1.212),.0065,rim)
         with group((.599,-.267,.919)):
             for j in range(3):
                 a=.008 if j==1 else 0

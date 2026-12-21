@@ -36,13 +36,18 @@ def shell():
                 for i in range(round(w/.4)):
                     u=i*.4-w/2+.2
                     if a==pi and abs(u)<.79:continue
+                    # The tiles either side of the door stop at its frame.
+                    cut=a==pi and abs(u)<.81
                     for j in range(4 if a==0 else 6):
-                        box(u,-.009,.19+j*.2,.395,.02,.196,tile,.004)
+                        box((.873 if u>0 else -.873) if cut else u,-.009,.19+j*.2,.249 if cut else .395,.02,.196,tile,.004)
                 for z,d,h,m in [(.065,.065,.13,iron),(1.302,.06,.049,wood),(2.89,.052,.045,steel),(2.98,.049,.028,copper)]:
                     if a==0 and z==1.302:continue
                     if a==pi and z<2.3:
-                        for s in (-1,1):box(s*2.24,-.033,z,3.14,d,h,m)
+                        for s in (-1,1):box(s*2.28,-.033,z,3.06,d,h,m)
                     else:box(0,-.033,z,w,d,h,m)
+                if a==pi:
+                    # Steel uprights carry the door track to the ceiling.
+                    for s in (-1,1):box(s*.68,-.032,2.94,.07,.064,.60,teal,.006)
                 for s in (-1,1):
                     box(s*(w/2-.106),-.056,1.63,.176,.135,3.26,teal,.006)
                     for z in (.2,1.31,2.83):

@@ -61,7 +61,8 @@ LAYOUT = dict(
         "exit+gallery", "exit+mov-exit", "gallery+mov-exit", "architecture+east", "architecture+west",
         "borosilicate+rack", "borosilicate+glassware", "borosilicate+bath",
         "bath+feed0", "bath+feed1", "bath+feed2", "mov-focus+scope", "fresnel+signal",
-        "receiver+telephone", "desk+mov-tray", "desk+wash", "basket+landing",
+        "receiver+telephone", "mov-sealbroken+mov-sealwhole",  # one of the two shows
+        "desk+mov-tray", "desk+wash", "basket+landing",
         *["cabinet+mov-" + c for c in "ABCDEF"],
     ],
     stowed={"door", "mov-door", "exit", "mov-exit"},  # slid open while walking

@@ -22,7 +22,7 @@ def receiver():
         gauge(.118,-.273,.18,.079,'S',driven=True)
         for x,label in [(-.336,'GAIN'),(-.172,'BAND'),(-.032,'AFC'),(.323,'TUNE')]:
             knob(x,-.269,.158,.079 if x>.3 else .047)
-            typeface(label,x,-.258,.062,.015)
+            typeface(label,x,-.258,.047 if label=='TUNE' else .062,.015)
         cyl(-.244,-.265,.188,.01,.019,led,front)
         light((.1,-.36,.37),.65,'ff9c4c',.165)
         light((-.18,-.89,.77),12,"ffe0af",.36)
@@ -123,10 +123,10 @@ def optical():
             cyl(x,-.443,.177,.051,.012,brass)
             box(x,-.443,.185,.068,.007,.004,ink,0,(0,0,i*.75))
             typeface('M'+str(i+1),x,-.557,.064,.028)
-        box(1.17,.314,.284,.152,.061,.192,cream,.006)
-        cyl(1.17,.267,.284,.048,.064,black,front,b=.01)
-        tube([(.668,-.078,.583),(.804,-.086,.654),(.834,.143,.152),(.916,.171,.034),
-              (1.086,.161,.048),(1.17,.178,.262),(1.17,.246,.284)],.01,red,bezier=True)
+        box(.985,.314,.284,.152,.061,.192,cream,.006)
+        cyl(.985,.267,.284,.048,.064,black,front,b=.01)
+        tube([(.668,-.078,.583),(.800,-.086,.654),(.812,.143,.152),(.846,.171,.034),
+              (.925,.161,.048),(.985,.178,.262),(.985,.246,.284)],.01,red,bezier=True)
     with item('insert'):
         cyl(-.58,-.255,.485,.078,.024,lens,front)
         ring(-.58,-.275,.485,.08,.009,gold,front)
@@ -195,7 +195,9 @@ def walls():
             with group((-1.99,.179,1.77)):shelf(.987,1)
             for i in range(4):jar(1.78+i*.193,-.131,0,.27,amber,'OIL')
             for x in (-.78,.78):
-                cyl(x,.291,1.092,.021,1.038,silver)
+                cyl(x,.291,.805,.021,1.612,silver)
+                cyl(x,.291,.006,.038,.012,silver)
+                for z in (.56,1.30):cyl(x,.291,z,.029,.03,iron)
                 box(x,.122,1.62,.038,.46,.038,steel)
             plaque('01    /    RECEPTION',0,.306,1.261,.946,.172,teal)
         with group((-.421,.242,.892)):radio_clock()
@@ -204,8 +206,8 @@ def walls():
             # protected switch block behind the coastal receiver.
             for i in range(2):
                 x=.543+.081*i
-                cyl(x,.311,.674,.012,1.025,copper)
-                for z in (.489,.661,.999):cyl(x,.311,z,.017,.024,iron)
+                cyl(x,.311,1.128,.012,1.934,copper)
+                for z in (.489,.661,.999,1.44,1.9):cyl(x,.311,z,.017,.024,iron)
             box(.478,.284,.841,.479,.089,.211,teal,.012)
             for i,t in enumerate(["MOTH","TOWER"]):
                 x=.378+i*.201
@@ -251,9 +253,9 @@ def walls():
         for x,y,a in ((-2.72,-.42,.3),(2.73,-.98,1.1)):
             with item('stool'),up_close(),group((x,y,0),(0,0,a)):lab_stool()
     with item('oilskins'),up_close(),group((-3.735,-2.79,0),(0,0,pi/2)):
-        peg_rail(.42)
-        with group((-.05,-.0,0),scale=(.72,1,1)):coat(duffel,ink,1.7)
-        with group((.055,-.085,0),scale=(.72,1,1)):coat(oilskin,hide,.2)
+        peg_rail((-.118,.018,.14),1.72,.40)
+        with group((-.118,-.050,1.735),(0,0,-.05),(.70,.42,1)):coat(duffel,ink,1.7,.98,ebony)
+        with group((.018,-.076,1.735),(0,0,.06),(.82,1,1)):coat(oilskin,soot,.2)
         with group((.02,-.3,0),(0,0,.2)):boots()
     from props.museum import fire_extinguisher
     with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):fire_extinguisher()

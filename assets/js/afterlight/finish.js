@@ -15,6 +15,14 @@ vec3 reflectedRay(vec3 p, vec3 ray, bool relay){
 }
 
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
+  // Out on the gallery there is only weather: a dim sky, the last light in
+  // the west, the sea, and the two caged lamps beside the door.
+  if(at.z>7.56){
+    vec3 sky=mix(vec3(.030,.044,.062),vec3(.12,.165,.25),smoothstep(-.12,.34,r.y));
+    sky+=vec3(.42,.17,.12)*exp(-pow((r.x-.62)*2.2,2.))*exp(-abs(r.y-.1)*8.)*step(0.,r.z);
+    return sky*(1.-.5*rough)
+      +vec3(1.,.62,.26)*4.2*spec(v,n,vec3(sign(at.x)*1.622,1.834,7.87),shine*.6);
+  }
   bool relay=at.z>3.43;
   vec3 dir=reflectedRay(at,r,relay);
   float lod=clamp(.25+rough*10.,.5,7.);
@@ -52,6 +60,7 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
 export const grain=([name,,,,kind,,metal])=>{
   if(kind!==0)return undefined;
   if(/enamel/i.test(name))return 20;
+  if(/bakelite|lacquer|glaze|porthole/i.test(name))return 25;
   if(name==="Sea tile")return 21;
   if(/^slate \d/i.test(name))return 23;
   if(/^slate work/i.test(name))return 24;
@@ -64,6 +73,15 @@ float cloud(vec3 p){
   float sum=.5*noise3(p);p=spin*p*2.03+3.1;
   sum+=.28*noise3(p);p=spin*p*2.11+1.7;
   return (sum+.22*noise3(p));
+}
+// Tilt from the slope of the noise itself, worked out at every pixel. The
+// screen-space version steps in 2 x 2 blocks, which glossy tiles show.
+vec3 ripple(vec3 n,float scale,float depth){
+  vec3 p=at*scale;const float e=.35;
+  float h=noise3(p);
+  vec3 g=vec3(noise3(p+vec3(e,0.,0.)),noise3(p+vec3(0.,e,0.)),noise3(p+vec3(0.,0.,e)))-h;
+  g*=depth*scale/e;
+  return normalize(n-(g-n*dot(g,n)));
 }
 vec3 relief(vec3 n,float h){
   vec3 dx=dFdx(at),dy=dFdy(at);
@@ -88,17 +106,24 @@ if(family>=20){
     float peel=noise3(at*430.)*resolve(.0023,footprint);
     float kick=(1.-smoothstep(.1,.52,at.y))*smoothstep(.43,.72,cloud(at*vec3(5.,19.,5.)));
     float chip=smoothstep(.755,.775,cloud(at*41.))*(1.-smoothstep(.0,.9,at.y))*resolve(.006,footprint);
-    k=.93+.13*broad+.035*(fine-.5);
+    k=.965+.07*broad+.035*(fine-.5);
     k*=1.-.2*kick;
     albedo=mix(albedo*k,vec3(.045,.043,.04),chip*.8);
-    dr=.10*(broad-.45)+.05*(fine-.5)+.18*kick+.25*chip;
-    h=.000022*peel*facing-.00005*chip;
+    dr=.13+.05*(broad-.45)+.04*(fine-.5)+.14*kick+.25*chip;
+    h=-.00005*chip;
+    if(peel>.001)n=ripple(n,430.,.000035*facing*resolve(.0023,footprint));
   }else if(family==21){
     // Crackle-glazed tile: pooled colour, a little waviness.
     float pool=cloud(at*6.),wave=cloud(at*31.);
     albedo*=.8+.4*pool;
-    dr=.07*(wave-.5);
-    h=.00017*wave*facing;
+    dr=.09+.07*(wave-.5);
+    n=ripple(ripple(n,31.,.00011*facing),73.,.00003*facing);
+  }else if(family==25){
+    // Lacquer, bakelite and glazes: smooth, with a wiped-on variation. The
+    // plinths under the benches are kicked dull.
+    float wipe=cloud(at*13.);
+    dr=.07*(wipe-.4);
+    if(at.y<.17)dr+=.5;
   }else if(family==22){
     // Metals: soft tarnish and fingerprints, no direction on long runs.
     float tarnish=cloud(at*9.),spot=cloud(at*58.);
@@ -124,4 +149,7 @@ if(family>=20){
   c=albedo*light;
 }
 #endif
+// Tubes and lamp glasses are brightest where you look straight into them.
+if(kind>3.5&&kind<4.5)albedo*=mix(vec3(.30,.26,.24),vec3(1.12),smoothstep(.05,.8,dot(n,v)))
+  +(albedo.r>albedo.g*8.?vec3(.0,.20,.10)*smoothstep(.55,1.,dot(n,v)):vec3(0.));
 `;

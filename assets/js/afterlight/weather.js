@@ -109,7 +109,7 @@ export function weather(scene,photo){
         float reach=3.1*fract(k*29.)+.6;
         float track=smoothstep(r*.8,r*.4,abs(x))*smoothstep(0.,.1,dy)*smoothstep(reach,reach*.25,dy)*on;
         vec2 g=vec2(x*8.,dy*3.1);
-        float gh=hash(vec2(floor(g.y),col*3.+cell));
+        float gh=max(.12,hash(vec2(floor(g.y),col*3.+cell)));
         vec2 e=vec2(g.x-(gh-.5)*.9,(fract(g.y)-.5)*1.4);
         float left=smoothstep(.42*gh,.26*gh,length(e))*step(.12,dy)*step(dy,reach*.9)*on;
         return vec4(d/r*m+e*left*1.4,max(m,left),track);
@@ -158,9 +158,20 @@ export function weather(scene,photo){
       void main(){
         vec3 d=normalize(world-cameraPosition);
         vec2 p=vec2(.5+atan(d.x,d.z)/3.14159,.48+asin(d.y)*.57);
+        // The painting covers the half of the horizon ahead. Beyond either end
+        // a squall closes the view, so the coast never repeats in reverse.
+        float out_=abs(p.x-.5);
+        float swirl=fbm(vec2(out_*15.+time*.02,p.y*6.));
+        float squall=.94*exp(-pow((out_+.07*(swirl-.5)-.5)/(.082+.05*p.y),2.));
         p.x=1.-abs(mod(p.x,2.)-1.);
         vec3 lamp=96.*vec3(-.775,.389,.498);
-        vec3 c=view(p,d,lamp,0.)*1.12+vec3(.010,.017,.027);
+        vec3 c=view(p,d,lamp,squall*3.)*1.12+vec3(.010,.017,.027);
+        // Curtains of rain, lit from the open sky on one side, lifting a little
+        // where they meet the water.
+        float slant=out_*70.+(p.y-.4)*16.,fall=fbm(vec2(slant,p.y*2.5+time*.5)),band=fbm(vec2(slant*.23+3.,p.y*1.4));
+        vec3 veil=textureLod(photo,vec2(.90,clamp(p.y*.55+.28,.36,.80)),5.).rgb;
+        veil*=(.62+.55*band+.35*(fall-.5))*(.72+.4*smoothstep(.38,.6,p.y));
+        c=mix(c,veil*(1.-.55*night),squall*(.62+.38*smoothstep(.34,.45,p.y)));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`

@@ -21,6 +21,7 @@ copper = material('Copper','bc6637',.32,.83)
 day = material('Strip','ddf9ff',emit=('c5edff',3))
 dial = material('Tungsten','ffbc65',emit=('ffac46',2))
 led = material('Pilot','8affd5',emit=('4fffbb',2))
+dim_ruby = material('Safety lamp end','5a0d06',.4)
 ruby = material('Safety','ff2706',emit=('ff2405',2))
 mat = material('Green felt','23433f',.68)
 side = (0,pi/2,0)
@@ -86,21 +87,13 @@ def bench(w, height=.9, depth=.8, color=teal, faces=True):
             for z in (.21,.5): cyl(x-w/count/2+.032,y-.02,z,.008,.075,steel,n=10)
 
 def clipboard(x,y,z,title,angle=0,rot=flat):
+    # The game prints the top sheet of every board over this stack.
     with group((x,y,z),rot), group(rot=(0,0,angle)):
         box(0,0,.006,.244,.332,.012,hide,.006)
         box(0,0,.014,.215,.307,.005,linen,.001)
         box(0,.148,.023,.104,.043,.012,steel,.005)
         box(0,.128,.025,.092,.006,.012,black)
-        # The game lays the handwritten sheet over this stack of copies.
-        if rot==flat:
-            return
-        typeface(title,0,.094,.017,.021,ink,flat)
-        box(0,.075,.017,.174,.002,.001,red,0)
-        for i in range(14):
-            w=R(.086,.174)
-            box(w/2-.086,.054-i*.012,.017,w,.002,.0005,ink,0)
-        box(.051,-.118,.017,.074,.023,.001,red)
-        typeface('CARRA',.051,-.118,.018,.011,linen,flat)
+
 
 def jar(x,y,z,h,m,label=''):
     with group((x,y,z),scale=(h,h,h)):
@@ -121,6 +114,7 @@ def shelf(w,rows=3):
         for s in (-1,1):
             bar((s*(w/2-.08),.117,z-.193),(s*(w/2-.08),-.118,z-.02),.012,steel)
             cyl(s*(w/2-.018),-.145,z+.062,.009,.12,brass)
+            box(s*(w/2-.08),.135,z-.193,.04,.008,.05,steel,.002)
         cyl(0,-.145,z+.11,.007,w,brass,side)
         for j in range(int(w/.139)):
             x=-w/2+.087+j*.139
@@ -135,9 +129,15 @@ def shelf(w,rows=3):
 
 def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day):
     box(x,y,z,w,.165,.083,teal,.016)
-    for dy in (-.036,.036): cyl(x,y+dy,z-.055,.021,w-.06,glow,side)
+    for dy in (-.036,.036):
+        cyl(x,y+dy,z-.055,.0185,w-.13,glow,side)
+        for s in (-1,1):
+            # Darkened tube ends, aluminium caps.
+            cyl(x+s*(w/2-.069),y+dy,z-.055,.0187,.012,dim_ruby if glow is ruby else aged,side)
+            cyl(x+s*(w/2-.055),y+dy,z-.055,.0192,.020,silver,side)
+    box(x,y,z-.030,w-.07,.152,.006,cream if glow is not ruby else red,.002)
     for s in (-1,1):
-        box(x+s*(w/2-.024),y,z-.044,.05,.15,.058,silver,.007)
+        box(x+s*(w/2-.024),y,z-.044,.046,.15,.058,silver,.007)
     light((x,y,z-.096),power,tint,w,(x,y,0),.14)
 
 def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
@@ -149,4 +149,4 @@ def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
             v=i*.041
             a=(.13**2-v*v)**.5
             tube([(-a,-.05,v),(-a*.76,-.116,v),(0,-.146,v),(a*.76,-.116,v),(a,-.05,v)],.005,iron,bezier=True)
-        light((0,-.184,0),16,tint,.12)
+        light((0,-.30,0),17,tint,.24)
