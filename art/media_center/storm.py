@@ -19,19 +19,19 @@ def plan():
     with item("emergency"):
         # Over the office fronts, down the line of high-tops.
         with group((PLAN_X0, -8.72, 2.52), rot=west):
-            emergency_light(27, ((-3.6, -3.2), (2.8, -3.4)))
+            emergency_light(34, ((-3.6, -3.2), (2.8, -3.4)))
         # On the half wall, across the desk and the shelving's wheels.
         with group((HALF_X, 3.75, 2.52), rot=(0, 0, -pi / 2)):
-            emergency_light(25, ((-3.4, -3.3), (.9, -4.6)))
+            emergency_light(32, ((-3.4, -3.3), (.9, -4.6)))
         # On the south wall, north across the sofas and booths.
         with group((1.92, PLAN_Y0, 2.52), rot=(0, 0, pi)):
-            emergency_light(31, ((-5.0, -4.6), (.4, -5.2)))
+            emergency_light(38, ((-5.0, -4.6), (.4, -5.2)))
         # By the classroom's emergency exit, down the rows of tables.
         with group((6.98, PLAN_Y1, 2.52)):
-            emergency_light(27, ((-.6, -4.8), (3.9, -4.4)))
+            emergency_light(34, ((-.6, -4.8), (3.9, -4.4)))
         # Inside the main doors, along the wall booths.
         with group((HALF_CAF[0], MAIN[1] + .62, 2.5), rot=west):
-            emergency_light(21, ((-1.4, -4.2), (.9, -4.6)))
+            emergency_light(27, ((-1.4, -4.2), (.9, -4.6)))
     with item("lantern"):
         hx, hy = HIGHTOPS[0]
         with group((hx, hy, 0), rot=(0, 0, pi / 2)), group((-.62, .1, .98), rot=(0, 0, .6)):

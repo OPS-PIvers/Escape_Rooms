@@ -32,6 +32,14 @@ def font(style, size):
     return ImageFont.truetype(f"{LIB}{style}.ttf", round(size * K))
 
 
+# Handwriting for what people wrote by hand (open licence, fonts/OFL.txt).
+HANDS = {"marker": "kalam-latin-400-normal", "loose": "caveat-latin-700-normal", "round": "patrick-hand-latin-400-normal"}
+
+
+def hand(style, size):
+    return ImageFont.truetype(str(HERE / "fonts" / f"{HANDS[style]}.woff"), round(size * K))
+
+
 def canvas(w, h, colour):
     return Image.new("RGB", (round(w * K), round(h * K)), colour)
 
@@ -302,13 +310,17 @@ def prints(w=341, h=512):
 def whiteboard(w=512, h=256):
     img = canvas(w, h, (238, 240, 240))
     d = Pen(img)
-    hand = font("Sans-Regular", 22)
-    d.text((24, 18), "BOOK CLUB — FRI 12/18", font=font("Sans-Bold", 24), fill=(30, 60, 140))
-    d.text((24, 60), "* finish ch. 9–14", font=hand, fill=(40, 40, 40))
-    d.text((24, 92), "* snacks: Maya / Theo", font=hand, fill=(40, 40, 40))
-    d.text((24, 124), "* vote on Jan. book!!", font=hand, fill=(160, 30, 30))
-    d.ellipse([340, 110, 470, 220], outline=(30, 120, 60), width=4)
-    d.text((360, 150), "Q&A?", font=font("Sans-Bold", 26), fill=(30, 120, 60))
+    # Dry-wipe marker: every line a little off level, no two the same size.
+    for text, x, y, size, ang, col in (
+        ("BOOK CLUB  Fri 12/18", 22, 6, 35, 1.2, (30, 60, 140)),
+        ("• finish ch. 9–14", 28, 62, 26, -0.6, (40, 40, 40)),
+        ("• snacks: Maya / Theo", 26, 99, 27, 0.8, (40, 40, 40)),
+        ("• vote on Jan. book!!", 30, 138, 25, 1.7, (160, 30, 30)),
+        ("Q & A?", 350, 132, 29, 5, (30, 120, 60)),
+    ):
+        layer = _scrawl(text, size, col, ang, "marker")
+        img.paste(layer, (x * K, y * K), layer)
+    d.d.arc([v * K for v in (336, 106, 474, 222)], 200, 545, fill=(30, 120, 60), width=4 * K)
     a = np.asarray(img).astype(np.float32)
     a -= 10 * noise(w * K, h * K, 60 * K, 91)[..., None]  # ghosting of old marker
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
@@ -379,7 +391,7 @@ def west_view():
 
 def _scrawl(text, size, colour, angle, face="Serif-Italic"):
     """A line of marker or brush lettering on its own transparent layer, tilted."""
-    f = font(face, size)
+    f = hand(face, size) if face in HANDS else font(face, size)
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     w = int(probe.textlength(text, font=f)) + 8 * K
     h = int(size * 1.5 * K)
@@ -482,19 +494,20 @@ def banner(w=600, h=400):
     img = fit(photo("banner.jpg"), (w * K, h * K))
     rng = random.Random(46)
     for text, size, x, y, ang, col in (
-        ("THANK YOU!", 64, 0.16, 0.32, 3, (30, 60, 150)),
-        ("Best. Class. Ever.", 26, 0.44, 0.52, -4, (200, 40, 50)),
+        ("THANK YOU!", 72, 0.18, 0.25, 3, (30, 60, 150)),
+        ("Best. Class. Ever.", 34, 0.4, 0.5, -4, (200, 40, 50)),
     ):
-        layer = _scrawl(text, size, col, ang, "Sans-Bold" if size > 40 else "Serif-Italic")
+        layer = _scrawl(text, size, col, ang, "marker" if size > 40 else "loose")
         img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
     names = ["Ava R.", "Liam", "Sofia!!", "Noah K", "Mia", "Ethan", "Grace", "Lucas", "Zoe", "Owen", "Chloe <3", "Jack",
              "Ella", "Henry", "Nora", "Leo", "Ruby", "Sam", "Isla", "Max", "Maya", "Ben", "Lily", "Caleb"]
-    spots = [(0.04, 0.3), (0.05, 0.5), (0.06, 0.68), (0.05, 0.84), (0.2, 0.62), (0.22, 0.78), (0.33, 0.88), (0.36, 0.66),
-             (0.5, 0.7), (0.52, 0.84), (0.64, 0.62), (0.66, 0.78), (0.78, 0.86), (0.8, 0.3), (0.82, 0.46), (0.84, 0.64),
-             (0.4, 0.76), (0.12, 0.92), (0.45, 0.94), (0.6, 0.93), (0.9, 0.78), (0.28, 0.5), (0.74, 0.5), (0.9, 0.92)]
+    spots = [(0.05, 0.31), (0.05, 0.51), (0.07, 0.67), (0.05, 0.83), (0.2, 0.62), (0.22, 0.77), (0.35, 0.86), (0.36, 0.64),
+             (0.5, 0.7), (0.53, 0.82), (0.65, 0.64), (0.67, 0.77), (0.78, 0.86), (0.88, 0.29), (0.86, 0.45), (0.84, 0.62),
+             (0.41, 0.76), (0.15, 0.89), (0.47, 0.89), (0.62, 0.89), (0.86, 0.74), (0.26, 0.5), (0.11, 0.42), (0.89, 0.87)]
     inks = [(20, 20, 20), (30, 60, 160), (190, 30, 40), (0, 110, 60), (120, 50, 150), (210, 90, 20)]
     for name, (x, y) in zip(names, spots):
-        layer = _scrawl(name, rng.uniform(15, 22), rng.choice(inks), rng.uniform(-14, 14))
+        layer = _scrawl(name, rng.uniform(20, 29), rng.choice(inks), rng.uniform(-14, 14),
+                         rng.choice(tuple(HANDS)))
         img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
     return img
 

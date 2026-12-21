@@ -13,7 +13,7 @@ import { readingStrip } from "../kit/readingStrip.js";
 import { terminal } from "./catalog.js";
 import { stripX } from "./acrostic.js";
 import { winder } from "../kit/crank.js";
-import { winterWindows, panelLight } from "./daylight.js";
+import { winterWindows, panelLight, standbyGlow } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof, records, bundles } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
@@ -479,6 +479,7 @@ export function props(scene, parts, pivots, uniforms) {
   const updateTable = lunchTable(parts,pivots);
   const updateLoans = loanCart(scene,parts);
   panelLight(parts, uniforms);
+  standbyGlow(parts, uniforms);
   const updateGlass = glazing(scene);
   const clock = schoolClock();
   clock.mount(scene, "clock", 4.908, 2.32, -5.48, -Math.PI/2);
@@ -546,7 +547,7 @@ export function props(scene, parts, pivots, uniforms) {
   const updateReader = accessPad(reader,"keypad");
 
   // Theo's Chromebook screen and his papers.
-  const laptop = frame(column, -10.235, 7.45, 0.74, 0.2);
+  const laptop = frame(column, -10.175, 7.5, 0.74, 0.2);
   keycaps(laptop);
   const lid = new T.Group();
   lid.position.copy(at(0, 0.104, 0.016));

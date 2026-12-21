@@ -65,7 +65,10 @@ def fabric_uv(k, inset=0.004):
     u0, v0, u1, v1 = UV["fabric"]
     h = (v1 - v0) / 2
     if k == 0:
-        return (u0 + inset, v1 - h + inset, u1 - inset, v1 - inset)
+        # The weave is a grid of 16 x 16 squares that repeats every 8, so
+        # its middle 8 x 8 tile without a seam and stay clear of the
+        # cell's edges.
+        return (u0 + (u1 - u0) / 4, v1 - h * 0.75, u1 - (u1 - u0) / 4, v1 - h / 4)
     w = (u1 - u0) / 2
     a = u0 + (k - 1) * w
     return (a + inset, v0 + inset, a + w - inset, v0 + h - inset)

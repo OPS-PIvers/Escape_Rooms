@@ -27,43 +27,92 @@ def _hollow(rings_out, lip, m, name):
     loft(secs, m, name=name)
 
 
+def crumple(x, y, z, r, seed=1, m=None):
+    """A sheet of paper screwed into a ball: creased facets, no two alike."""
+    rng = Random(seed)
+    rows, cols = 7, 11
+    verts, faces = [(0, 0, -r * 0.8)], []
+    for i in range(1, rows):
+        for j in range(cols):
+            a, b = tau * (j + 0.5 * (i % 2) + rng.uniform(-0.2, 0.2)) / cols, pi * (i + rng.uniform(-0.2, 0.2)) / rows - pi / 2
+            q = r * rng.uniform(0.74, 1.06)
+            verts.append((q * cos(b) * cos(a), q * cos(b) * sin(a) * 0.86, q * sin(b) * 0.9))
+    verts.append((0, 0, r * 0.8))
+    last = len(verts) - 1
+    for j in range(cols):
+        k = (j + 1) % cols
+        faces += [(0, 1 + k, 1 + j), (last, last - cols + j, last - cols + k)]
+        for i in range(rows - 2):
+            p, q, u, v = 1 + i * cols + j, 1 + i * cols + k, 1 + (i + 1) * cols + k, 1 + (i + 1) * cols + j
+            faces += [(p, q, u), (p, u, v)] if (i + j) % 2 else [(p, q, v), (q, u, v)]
+    with group((x, y, z)):
+        mesh("Crumpled paper", verts, faces, m or F.copy_paper, False)
+
+
+def _recycle_mark(R, width, m):
+    """The chasing-arrows mark as flat print on the XZ plane, facing -Y:
+    three bands, each folded round a corner of the triangle into a head."""
+    corner = [(R * cos(pi / 2 - k * tau / 3), R * sin(pi / 2 - k * tau / 3)) for k in range(3)]
+
+    def along(k, t):
+        (ax, az), (bx, bz) = corner[k % 3], corner[(k + 1) % 3]
+        return ax + (bx - ax) * t, az + (bz - az) * t
+
+    for k in range(3):
+        line = [along(k - 1, 0.64), along(k - 1, 0.86), along(k, 0.14), along(k, 0.36)]
+        left, right = [], []
+        for i, (x, z) in enumerate(line):
+            norms = []
+            for p, q in ((i - 1, i), (i, i + 1)):
+                if 0 <= p and q < len(line):
+                    dx, dz = line[q][0] - line[p][0], line[q][1] - line[p][1]
+                    L = sqrt(dx * dx + dz * dz)
+                    norms.append((-dz / L, dx / L))
+            nx, nz = sum(n[0] for n in norms), sum(n[1] for n in norms)
+            L = sqrt(nx * nx + nz * nz)
+            nx, nz = nx / L, nz / L
+            mitre = width / 2 / max(0.3, nx * norms[0][0] + nz * norms[0][1])
+            left.append((x + nx * mitre, 0, z + nz * mitre))
+            right.append((x - nx * mitre, 0, z - nz * mitre))
+        n = len(line)
+        mesh("Recycle band", left + right, [(n + i, n + i + 1, i + 1, i) for i in range(n - 1)], m)
+        (x, z), (tx, tz) = line[-1], along(k, 0.57)
+        dx, dz = tx - x, tz - z
+        L = sqrt(dx * dx + dz * dz)
+        nx, nz = -dz / L * width * 0.98, dx / L * width * 0.98
+        mesh("Recycle head", [(x + nx, 0, z + nz), (tx, 0, tz), (x - nx, 0, z - nz)], [(2, 1, 0)], m)
+
+
 def recycling_bin():
     """A large blue recycling container like the one by the copier: a
     tall tapered body with rounded corners, a rolled rim, moulded hand
-    holds, the recycling mark and RECYCLE on the front, paper inside."""
+    holds, the recycling mark and RECYCLE printed on the front, paper
+    inside."""
     w0, d0, w1, d1, h = 0.48, 0.36, 0.56, 0.42, 0.82
-    rings_out = [rrect(w0 - 0.02, d0 - 0.02, 0.06, 5, 0.0), rrect(w0, d0, 0.07, 5, 0.02)]
-    for k in range(1, 6):
-        t = k / 5
-        rings_out.append(rrect(w0 + (w1 - w0) * t, d0 + (d1 - d0) * t, 0.07 + 0.01 * t, 5, 0.02 + (h - 0.02) * t))
+    rings_out = [rrect(w0 - 0.02, d0 - 0.02, 0.06, 8, 0.0), rrect(w0, d0, 0.07, 8, 0.02)]
+    for k in range(1, 9):
+        t = k / 8
+        rings_out.append(rrect(w0 + (w1 - w0) * t, d0 + (d1 - d0) * t, 0.07 + 0.01 * t, 8, 0.02 + (h - 0.02) * t))
     _hollow(rings_out, 1.04, F.bin_blue, "Recycling bin")
-    # Hand holds moulded into the sides near the top, and vertical ribs.
+    # Hand holds moulded into the sides near the top.
     for s in (-1, 1):
         box(s * (w1 / 2 + 0.006), 0, h - 0.09, 0.03, 0.18, 0.035, F.bin_blue, 0.012)
-    # Vertical ribs either side of the front panel, leaning with the taper.
-    tilt = atan2((d1 - d0) / 2, h)
-    for s in (-1, 1):
-        box(s * 0.17, -(d0 + d1) / 4 - 0.004, h * 0.47, 0.028, 0.012, h * 0.8, F.bin_blue, 0.006, rot=(-tilt, 0, 0))
-    # The chasing-arrows mark: three bent arrows round a triangle.
-    fy = -(d0 + d1) / 4 - 0.012
-    with group((0, fy, h * 0.58), rot=(0.07, 0, 0)):
-        for k in range(3):
-            a = k * tau / 3 + pi / 2
-            b = a + tau / 3
-            p0 = (0.075 * cos(a), 0, 0.075 * sin(a))
-            p1 = (0.075 * cos(b), 0, 0.075 * sin(b))
-            mid = (0.6 * p0[0] + 0.4 * p1[0], 0, 0.6 * p0[2] + 0.4 * p1[2])
-            tube([(p0[0] * 0.8 + p1[0] * 0.2, 0, p0[2] * 0.8 + p1[2] * 0.2), mid, (p0[0] * 0.25 + p1[0] * 0.75, 0, p0[2] * 0.25 + p1[2] * 0.75)], 0.009, F.print_white)
-            tip = (p0[0] * 0.2 + p1[0] * 0.8, p0[2] * 0.2 + p1[2] * 0.8)
-            d = atan2(p1[2] - p0[2], p1[0] - p0[0])
-            pts = [(tip[0] + 0.026 * cos(d), tip[1] + 0.026 * sin(d)), (tip[0] + 0.024 * cos(d + 2.2), tip[1] + 0.024 * sin(d + 2.2)),
-                   (tip[0] + 0.024 * cos(d - 2.2), tip[1] + 0.024 * sin(d - 2.2))]
-            mesh("Arrow head", [(x, -0.003, z) for x, z in pts] + [(x, 0.003, z) for x, z in pts], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], F.print_white)
-        text("RECYCLE", 0, -0.002, -0.14, 0.055, F.print_white, "Sans-Bold")
-    # Paper near the top: a few sheets and a crumpled ball.
-    for k, (x, y, r) in enumerate(((-0.05, 0.02, 0.3), (0.07, -0.04, -0.5), (0.0, 0.05, 1.2))):
-        box(x, y, h - 0.12 + k * 0.012, 0.215, 0.28, 0.002, F.copy_paper, 0, rot=(0.05 * k, 0.04, r))
-    ball(0.1, 0.06, h - 0.08, 0.04, 0.035, 0.032, F.copy_paper)
+    # The print lies on the front, leaning out with its taper.
+    tilt = atan2((d1 - d0) / 2, h - 0.02)
+
+    def front(z):
+        return -(d0 + (d1 - d0) * (z - 0.02) / (h - 0.02)) / 2 - 0.0012
+
+    with group((0, front(h * 0.6), h * 0.6), rot=(tilt, 0, 0)):
+        _recycle_mark(0.108, 0.03, F.print_white)
+    with group((0, front(h * 0.38), h * 0.38), rot=(tilt, 0, 0)):
+        text("RECYCLE", 0, -0.0005, 0, 0.055, F.print_white, "Sans-Bold")
+    # Paper near the top, clear of the walls, and a few crumpled drafts.
+    for k, (x, y, r) in enumerate(((-0.07, 0.012, 0.12), (0.08, -0.012, -0.16), (0.015, 0.0, 1.45))):
+        box(x, y, h - 0.13 + k * 0.012, 0.215, 0.28, 0.002, F.copy_paper, 0, rot=(0.03 * k, 0.05 - 0.04 * k, r))
+    crumple(0.12, 0.07, h - 0.075, 0.043, 3)
+    crumple(-0.13, -0.05, h - 0.085, 0.036, 8)
+    crumple(0.05, 0.1, h - 0.08, 0.03, 5)
 
 
 def trash_can(r=0.2, h=0.62):
@@ -370,13 +419,32 @@ def puffer_jacket():
 
 
 def backpack(colour):
-    from studio import material
+    """A school backpack standing against a wall (its front to -Y): a soft
+    body that bulges low and rounds over at the top, a zipped front pocket,
+    a zip over the main compartment, a carry loop and padded straps."""
+    m = material("Backpack " + colour, colour, 0.75, speckle=60, micro=300)
 
-    m = material("Backpack " + colour, colour, 0.75, speckle=60)
-    box(0, 0, 0.22, 0.3, 0.17, 0.42, m, 0.05)
-    box(0, -0.1, 0.16, 0.24, 0.06, 0.22, m, 0.03)
+    def soft(profile, w, d, r, name):
+        loft([rrect(w * kw, d * kd, max(0.004, r * min(kw, kd)), 7, z, 0, y) for z, kw, kd, y in profile], m, name=name)
+
+    # Height, width and depth as shares, and how far the slump leans back.
+    soft([(0.0, .86, .80, 0), (.006, .93, .90, 0), (.022, .985, .98, 0), (.06, 1.0, 1.04, -.003), (.14, 1.0, 1.06, -.004), (.23, .985, 1.0, 0),
+          (.31, .95, .92, .006), (.36, .91, .82, .012), (.395, .85, .70, .018), (.42, .75, .54, .023), (.436, .6, .36, .027), (.443, .42, .2, .029)],
+         .31, .17, .075, "Backpack body")
+    with group((0, -.088, 0)):
+        soft([(.03, .84, .66, .006), (.036, .94, .88, 0), (.06, 1.0, 1.06, 0), (.12, 1.0, 1.14, 0), (.18, .97, 1.0, .003), (.215, .92, .74, .010), (.232, .84, .44, .018)],
+             .235, .062, .028, "Backpack pocket")
+        # The pocket's zip follows its shoulder.
+        tube([(-.108, .002, .15), (-.106, .0, .2), (-.086, -.004, .2235), (0, -.008, .2275), (.086, -.004, .2235), (.106, .0, .2), (.108, .002, .15)], .0026, F.black_plastic, bezier=True)
+        box(.078, -.0085, .213, .006, .003, .022, F.silver, .001, rot=(0, -.2, 0))
+    # The main zip runs up one side, over the top and down the other.
+    side = [(.1535, .02, .14), (.151, .02, .24), (.144, .02, .325), (.126, .02, .392), (.085, .019, .431), (0, .017, .4425)]
+    tube(side + [(-x, y, z) for x, y, z in reversed(side[:-1])], .003, F.black_plastic, bezier=True)
+    tube([(-.034, .04, .432), (-.03, .042, .464), (0, .043, .474), (.03, .042, .464), (.034, .04, .432)], .0062, F.black_plastic, bezier=True)
     for s in (-1, 1):
-        tube([(s * 0.09, 0.08, 0.42), (s * 0.11, 0.14, 0.3), (s * 0.1, 0.1, 0.06)], 0.014, F.black_plastic, bezier=True)
+        loft([[(s * (x0 + x), y0 + y, z) for x, y, _ in rrect(.052, .013, .006, 4)]
+              for x0, y0, z in ((.06, .05, .425), (.066, .073, .40), (.076, .092, .34), (.084, .099, .26), (.087, .097, .18), (.088, .088, .11))],
+             F.black_plastic, name="Backpack strap")
 
 
 def poster_frame(key, w=0.44, h=0.66):

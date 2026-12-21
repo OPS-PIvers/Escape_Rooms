@@ -8,6 +8,7 @@ PROPS = [
     ("slim monitor", lambda: electronics.slim_monitor()),
     ("keyboard", electronics.keyboard, (0.2, -1.0, 1.2)),
     ("recycling bin", decor.recycling_bin, (0.1, -1.0, 0.1)),
+    ("backpack", lambda: decor.backpack("2f3a4c")),
     ("trash can", decor.trash_can),
     ("wall clock", decor.wall_clock, (0.1, -1.0, 0.1)),
     ("flag", decor.flag, (1.0, -0.6, 0.2)),

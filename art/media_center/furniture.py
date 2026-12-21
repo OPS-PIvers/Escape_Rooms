@@ -362,7 +362,7 @@ def study_rooms(c):
         # Theo's things: a backpack on a chair and an open Chromebook.
         with group((ax - 0.85, STUDY_Y - 0.3, 0), rot=(0, 0, 0.3)):
             backpack("3a4f2e")
-        with group((ax - 0.3, STUDY_CY - 0.15, 0.74), rot=(0, 0, 0.2)):
+        with group((ax - 0.24, STUDY_CY - 0.1, 0.74), rot=(0, 0, 0.2)):
             laptop()
     with item("study-b"):
         with group((bx, STUDY_Y - 0.01, 1.5)):

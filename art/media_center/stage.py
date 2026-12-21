@@ -93,7 +93,7 @@ class Media(Rules):
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "ceiling-grid", "emergency", "lantern")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "lantern")
 
     def probes(self, name, points):
         # Light each office drawer where it slides out to, not shut in

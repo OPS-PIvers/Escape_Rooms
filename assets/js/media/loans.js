@@ -81,7 +81,7 @@ function order() {
     ctx.fillRect(0,0,w,62);
     ctx.fillStyle = "#fefef8";
     ctx.font = "bold 22px system-ui";
-    ctx.fillText("DISTRICT TECHNOLOGY",20,42);
+    ctx.fillText("DISTRICT TECHNOLOGY",88,43);
     ctx.fillStyle = "#133e59";
     ctx.font = "bold 30px system-ui";
     ctx.fillText("WORK ORDER   #26-4471",20,106);

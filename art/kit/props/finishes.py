@@ -15,7 +15,7 @@ from studio import material, timber
 # list them and a room can see what exists before inventing a new one.
 SPECS = {
     # Laminates and powder coats.
-    "laminate": (material, ("White laminate", "eeeeea", 0.32), dict(coat=0.15)),
+    "laminate": (material, ("White laminate", "e0dfda", 0.32), dict(coat=0.15)),
     "laminate_grey": (material, ("Fog laminate", "c9c8c2", 0.4), {}),
     "frame_grey": (material, ("Storefront grey", "4f5357", 0.42, 0.55), {}),
     "silver": (material, ("Silver powder coat", "b7babd", 0.4, 0.55), dict(speckle=60)),
@@ -35,12 +35,13 @@ SPECS = {
     # Fabrics and seat plastics.
     "mesh_black": (material, ("Black mesh felt", "1d1e22", 0.86), dict(speckle=90)),
     "seat_fabric": (material, ("Charcoal seat felt", "26282d", 0.9), dict(speckle=70)),
-    "red": (material, ("Red polypropylene", "bf2a2e", 0.38), dict(coat=0.2)),
-    "poly_blue": (material, ("Chair blue polypropylene", "24386a", 0.38), dict(coat=0.15)),
+    "red": (material, ("Red polypropylene", "a62529", 0.38), dict(coat=0.2)),
+    "poly_blue": (material, ("Chair blue polypropylene", "26375c", 0.38), dict(coat=0.15)),
     "poly_navy": (material, ("Navy polypropylene", "1c2a4f", 0.4), dict(coat=0.15, micro=300)),
     "fabric_red": (material, ("Booth weave felt", "c43a3c", 0.85), dict(speckle=40)),
     "seat_vinyl": (material, ("Bench seat grey vinyl", "8a8c8e", 0.45), dict(coat=0.1)),
-    "sofa_blue": (material, ("Sectional blue felt", "2b3456", 0.85), dict(speckle=40)),
+    "sofa_blue": (material, ("Sectional blue felt", "2c3751", 0.85), dict(speckle=40)),
+    "sofa_weave": (material, ("Lounge weave felt", "35425f", 0.9), dict(speckle=90, micro=320)),
     # Screens and devices.
     "screen_dark": (material, ("Dark screen", "0b0d10", 0.12), dict(coat=0.6)),
     "chromebook": (material, ("Chromebook grey", "5d6066", 0.35, 0.4), {}),
@@ -208,7 +209,7 @@ SPECS = {
     # Timbers. The kit's woods all multiply one walnut swatch (in linear
     # colour), so pale woods need large green and blue factors.
     "honey": (timber, ("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16), {}),
-    "maple": (timber, ("School maple", (3.1, 5.0, 5.4), 0.38, 0.18), {}),
+    "maple": (timber, ("School maple", (3.8, 6.9, 8.4), 0.38, 0.18), {}),
     "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.42, 0.18), {}),
     "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),

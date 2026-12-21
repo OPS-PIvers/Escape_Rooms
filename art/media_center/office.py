@@ -66,7 +66,9 @@ SWITCH = (X0, 7.32, 1.22)  # light switch on the south wall, past the open door
 hutch_grey = material("Hutch grey", "c3c4c2", 0.38)
 tack = material("Grey tack fabric", "a7a9a8", 0.92, speckle=80)
 paper = material("Copy paper", "f4f4f0", 0.7)
-legal = material("Legal pad", "f6f2dc", 0.7)
+legal = material("Legal pad", "f3e9b8", 0.7)
+rule = material("Pad ruling", "a9bccb", 0.7)
+margin = material("Pad margin", "cf8f86", 0.7)
 laptop_silver = material("Laptop silver", "b9bbbe", 0.32, 0.6)
 laptop_pad = material("Trackpad", "a9abae", 0.3, 0.5)
 phone_grey = material("Phone graphite", "3b3d41", 0.42)
@@ -157,6 +159,8 @@ def pedestal(x, y, rot, first):
         for j, (z, h) in enumerate(DRAWERS):
             k = first + j
             b = z - h / 2 + 0.008  # drawer box bottom
+            # A rail between the drawers, so the gap over a front shows steel.
+            box(0, -0.262, z + h / 2 - 0.006, 0.36, 0.012, 0.018, black_plastic, 0)
             with item(f"office-drawer-{k}"):
                 box(0, -0.279, z, 0.39, 0.012, h - 0.008, laminate_grey, 0.003)
                 box(0, -0.29, z + h / 2 - 0.035, 0.16, 0.012, 0.014, alu, 0.003)
@@ -207,7 +211,8 @@ def hutch():
         for sy in (-1, 1):
             box(x, yc + sy * (w / 2 - 0.014), 1.74, 0.38, 0.018, 0.48, hutch_grey, 0.004)
         box(X1 - 0.01, yc, 1.74, 0.02, w - 0.03, 0.44, hutch_grey, 0.002)
-        box(X1 - 0.37, yc, 1.545, 0.02, w - 0.03, 0.03, hutch_grey, 0.004)
+        # Laps up behind the door's lower edge, so no binder shows in the gap.
+        box(X1 - 0.362, yc, 1.5545, 0.02, w - 0.03, 0.049, hutch_grey, 0.004)
         bin_things(k, yc, w)
         with item(f"office-hutch-{k}"):
             box(X1 - 0.385, yc, HINGE - 0.19, 0.02, w - 0.06, 0.38, hutch_grey, 0.008)
@@ -370,14 +375,16 @@ def desk_things():
     # Papers, a legal pad with a highlighter and a pen on the peninsula.
     with item("office-papers"):
         px = PEN[0] + 0.45
-        for x, y, r, m in ((px, 7.15, 0.1, legal), (px + 0.5, 7.2, 0.3, paper), (px + 0.35, 7.25, -0.1, paper)):
-            with group((x, y, TOP + 0.002), rot=(0, 0, r)):
+        for k, (x, y, r, m) in enumerate(((px, 7.15, 0.1, legal), (px + 0.5, 7.2, 0.3, paper), (px + 0.35, 7.25, -0.1, paper))):
+            with group((x, y, TOP + 0.002 * max(1, k)), rot=(0, 0, r)):
                 box(0, 0, 0.003, 0.22, 0.3, 0.006 if m is legal else 0.002, m, 0)
         with group((px,7.15,TOP+.0082),rot=(0,0,.1)):
             for j in range(19):
-                box(0,-.129+j*.014,.0002,.21,.0005,.0002,silver,0)
-            box(-.075,0,.0003,.0008,.289,.0002,cork,0)
+                box(0,-.129+j*.014,.0002,.21,.0008,.0002,rule,0)
+            box(-.075,0,.0003,.0011,.289,.0002,margin,0)
             cyl(0,.14,.004,.006,.217,legal,rot=(0,pi/2,0))
+    # Flat paper casts no shadow (stage.py); what lies on it does.
+    with item("office-desk"):
         cyl(px - 0.05, 7.07, TOP + 0.015, 0.008, 0.12, highlighter, rot=(pi / 2, 0, 0.4))
         cyl(px + 0.11, 7.27, TOP + 0.01, 0.005, 0.14, black_plastic, rot=(pi / 2, 0, -0.3))
         box(px + 0.18, 7.0, TOP + 0.008, 0.05, 0.02, 0.012, cork, 0.003)

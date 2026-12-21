@@ -1364,7 +1364,7 @@ function interact(name, p, at) {
   if (name === "copier-screen" || name.startsWith("copier:")) return copierPanel();
   // The glass and the live display sit over a baked laptop. The keyboard,
   // bezel and trackpad should respond to the same action as the display.
-  if (name === "study-a" && p.y>.741 && p.y<.98 && Math.hypot(p.z-10.235,p.x+7.45-EAST)<.212) name = "laptop";
+  if (name === "study-a" && p.y>.741 && p.y<.98 && Math.hypot(p.z-10.175,p.x+7.5-EAST)<.212) name = "laptop";
   if ((name === "laptop" || name === "theo-papers") && (!s.studyOpen || at?.x > -6+EAST)) {
     return s.studyOpen ? toast("Step inside Study Room A to reach the table.") : studyDoor(false);
   }

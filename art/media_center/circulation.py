@@ -101,7 +101,7 @@ def desk():
                 y = end + i*.272 + prints.uniform(-.012,.012)
                 h = prints.choice([.19,.227,.243,.259])
                 w = prints.choice([.195,.226,.242])
-                z = 1.045 - h/2 - .27*row - prints.uniform(0,.01)
+                z = .985 - h/2 - .27*row - prints.uniform(0,.01)
                 j = (5*i + 3*row + cols) % len(gallery)
                 with group((DESK_X-.026, y, z), rot=(0,0,-pi/2)):
                     with group(rot=(0,prints.uniform(-.035,.035),0)):
@@ -216,8 +216,8 @@ def chromebook_cart():
         box(s*(w/2-.008),0,h/2+.08,.016,d,h-.06,enamel,.004)
     box(0,d/2-.009,h/2+.08,w-.032,.018,h-.06,enamel,.003)
     box(0,0,.119,w,d,.018,enamel,.003)
-    box(0,0,.244,w-.032,d-.005,.014,enamel,.003)
-    box(0,-d/2+.01,.177,w-.032,.018,.115,enamel,.003)
+    # The kick panel stops short of the lower shelf's lip and its numbers.
+    box(0,-d/2+.01,.158,w-.032,.018,.07,enamel,.003)
     for first,z in ((16,.36),(1,.78)):
         box(0,0,z-.116,w-.038,d-.05,.012,enamel_light,.003)
         # Rolled lip with a recessed number strip below the divider comb.

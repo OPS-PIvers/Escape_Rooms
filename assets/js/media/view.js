@@ -803,7 +803,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // A dark room is shown a little brighter than it is, once the eyes
     // have had time (adapt).
     if (reduce.matches || eyes < 0) eyes = dark;
-    uniforms.exposure.value = .72 + .65 * eyes;
+    uniforms.exposure.value = .70 + .65 * eyes;
     uniforms.torch.value = s.torch ? .6 + .4 * dark : 0;
     beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
     dome.intensity = 1.7 - 1.35 * dark;

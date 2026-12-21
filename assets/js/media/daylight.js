@@ -9,9 +9,11 @@ import * as T from "../../vendor/three.module.min.js";
 export const power = `
 // A flashlight with a hot centre, a wide spill and a little bounce off
 // whatever it hits. It is stopped down close up, as eyes would do.
-#define TORCH_BEAM(c,f,d2) ((.78*smoothstep(.925,.997,c)+.29*smoothstep(.72,.955,c))*max(.05,f)*17./(8.5+d2)+.055/(1.+.12*d2))
+#define TORCH_BEAM(c,f,d2) ((.98*smoothstep(.93,.995,c)+.27*smoothstep(.72,.955,c))*max(.05,f)*30./(18.+d2)+.05/(1.+.12*d2))
 // Lanterns and emergency lamps count for little once the banks are on.
-#define STANDING (1.-.5*lampNow)
+// With the banks off, what light there is stands out from what there isn't:
+// the corners no lamp or window reaches fall away, the pools hold.
+#define STANDING mix(mix(.42,1.12,smoothstep(.015,.30,dot(illumination.rgb,vec3(.3,.55,.15)))),.5,lampNow)
 uniform float grid;
 float lampHere(){
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
@@ -177,6 +179,80 @@ export function panelLight(parts, uniforms) {
   strips(parts["office-light"]);
 }
 
+// The bare lamps of the battery units and the lanterns' milky chimneys
+// bloom a little to eyes used to the dark. One soft sprite each, found from
+// the lens triangles themselves; a head glares most down its own beam.
+export function standbyGlow(parts, uniforms) {
+  const spots = [];
+  const gather = (group, reach, lens) => group?.traverse(obj => {
+    if (!obj.isMesh) return;
+    const { position, pigment, finish, normal } = obj.geometry.attributes;
+    const at = new T.Vector3(), face = new T.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      if (!lens(pigment.getW(i), finish.getW(i))) continue;
+      at.fromBufferAttribute(position, i);
+      face.fromBufferAttribute(normal, i);
+      let spot = spots.find(q => q.at.distanceTo(at) < reach);
+      if (!spot) spots.push(spot = { at: at.clone(), lo: at.clone(), hi: at.clone(), facing: new Map(), lantern: reach > .1 });
+      spot.lo.min(at); spot.hi.max(at);
+      // A head looks down, and its flat lens has the most corners that
+      // share one normal.
+      if (face.y > -.05) continue;
+      const key = face.toArray().map(v => v.toFixed(2)).join(), seen = spot.facing.get(key);
+      if (seen) seen.count++;
+      else spot.facing.set(key, { count: 1, face: face.toArray() });
+    }
+  });
+  gather(parts.emergency, .095, kind => kind > 6.3 && kind < 6.5);
+  gather(parts.lantern, .16, (kind, strength) => kind > 3.9 && kind < 4.1 && strength > 2);
+  const at = [], face = [], tint = [];
+  for (const q of spots) {
+    q.lo.add(q.hi).multiplyScalar(.5);
+    at.push(...q.lo);
+    face.push(...(q.lantern ? [0, 0, 0] : [...q.facing.values()].sort((a, b) => b.count - a.count)[0].face));
+    tint.push(...(q.lantern ? [1, .66, .33] : [1, .90, .74]));
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+  geo.setAttribute("face", new T.Float32BufferAttribute(face, 3));
+  geo.setAttribute("tint", new T.Float32BufferAttribute(tint, 3));
+  const mat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    uniforms: { grid: uniforms.grid },
+    vertexShader: `
+      attribute vec3 face;
+      attribute vec3 tint;
+      uniform float grid;
+      varying vec3 colour;
+      void main(){
+        vec3 toEye=normalize(cameraPosition-position);
+        float lantern=1.-min(1.,dot(face,face));
+        float beam=max(0.,dot(face,toEye));
+        colour=tint*(lantern>.5?.42:.16+.84*beam*beam)*(1.-.85*grid);
+        // Stand just clear of the housing, so it isn't cut in half.
+        vec4 p=viewMatrix*vec4(position+toEye*.09,1.);
+        gl_Position=projectionMatrix*p;
+        gl_PointSize=min(900.,GLOW_PX/max(.4,-p.z));
+      }`.replace("GLOW_PX", "HEIGHT*projectionMatrix[1][1]*.5*.95"),
+    fragmentShader: `
+      varying vec3 colour;
+      void main(){
+        float r=length(gl_PointCoord-.5)*2.;
+        float glow=.80*exp(-r*13.)+.42*exp(-r*4.2);
+        gl_FragColor=vec4(colour*glow*(1.-smoothstep(.62,1.,r)),1.);
+      }`,
+  });
+  const height = { value: 720 };
+  mat.uniforms.HEIGHT = height;
+  mat.vertexShader = "uniform float HEIGHT;" + mat.vertexShader;
+  const glow = new T.Points(geo, mat);
+  glow.name = "standby-glow";
+  glow.frustumCulled = false;
+  glow.onBeforeRender = renderer => { height.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height; };
+  parts.lights.add(glow);
+  return glow;
+}
+
 // A distant view is projected by the ray through the glass, not mapped
 // to a plane a few centimetres behind a sash. Walk sideways and foreground
 // frames pass the trees. Both views use the existing anonymised winter art.
@@ -208,24 +284,27 @@ export function winterWindows(scene, view, uniforms) {
           f=f*f*(3.-2.*f);
           return mix(mix(speck(i),speck(i+vec2(1.,0.)),f.x),mix(speck(i+vec2(0.,1.)),speck(i+vec2(1.)),f.x),f.y);
         }
-        // One sheet of falling snow, a flake to a cell. The wind leans it
-        // over, and a flake smears a little along the way it falls. Each
-        // column of cells falls at its own pace, so no two keep formation.
-        float flakes(vec2 p,float size,float fall,float lean,float soft){
+        // One sheet of falling snow a set way out from the glass, measured
+        // in metres so a flake keeps its size: it grows as you walk up to
+        // the window and thins to a shimmer from across the room. A flake
+        // to a cell. The wind leans the sheet over, and a flake smears a
+        // little along the way it falls. Each column of cells falls at its
+        // own pace, so no two keep formation.
+        float flakes(vec2 p,float cell,float size,float fall,float lean){
           p.x+=p.y*lean+seconds*fall*lean*.35;
-          p/=size;
+          p/=cell;
           float lane=floor(p.x);
-          p.y+=seconds*fall/size*(.78+.44*speck(vec2(lane,size*77.)));
+          p.y+=seconds*fall/cell*(.78+.44*speck(vec2(lane,cell*77.)));
           vec2 id=vec2(lane,floor(p.y)),f=fract(p)-.5;
-          float r=speck(id+size*911.);
-          vec2 middle=vec2(speck(id+3.7)-.5,speck(id+8.1)-.5)*vec2(.66,.5);
-          middle.x+=.1*sin(seconds*(1.+2.*r)+r*40.);
-          float wide=mix(.05,.15,r*r);
-          float d=length((f-middle)*vec2(1.,.55));
-          float blur=max(fwidth(p.x),soft);
+          float r=speck(id+cell*911.);
+          vec2 middle=vec2(speck(id+3.7)-.5,speck(id+8.1)-.5)*vec2(.7,.6);
+          middle.x+=.08*sin(seconds*(1.+2.*r)+r*40.);
+          float wide=size/cell*mix(.55,1.5,pow(speck(id+5.9),2.5));
+          float d=length((f-middle)*vec2(1.,.6));
+          float blur=max(fwidth(p.x),wide*.7);
           // Keep the light of a flake thinner than a pixel, not its size.
-          float faint=min(1.,wide*2.2/blur);
-          return step(size>.02?.56:.38,r)*faint*(1.-smoothstep(wide-blur*.5,wide+blur,d));
+          float faint=min(1.,wide*2./blur);
+          return step(.34,r)*faint*mix(.6,1.,r)*(1.-smoothstep(max(0.,wide-blur*.5),wide+blur*.7,d));
         }
         void main(){
           vec3 ray=normalize(point-cameraPosition);
@@ -250,13 +329,15 @@ export function winterWindows(scene, view, uniforms) {
           float squall=.6*gust(drift)+.4*gust(drift*2.3+seconds*.07);
           float haze=clamp(.40+.42*squall+.16*smoothstep(.4,.8,v),0.,.93);
           c=mix(mix(vec3(grey),c,.42)*vec3(.84,.91,1.),storm,haze);
-          vec2 air=vec2(angle,ray.y);
-          float lean=.34+.3*gust(vec2(seconds*.09,3.));
-          // From across the room only the distant snow is in view.
-          float near=1.-smoothstep(2.,7.5,distance(point,cameraPosition));
-          float far=max(flakes(air,.0075,.055,lean,.12)*.34,flakes(air+.37,.0125,.10,lean,.10)*.46);
-          float close=max(flakes(air+.71,.024,.20,lean*1.1,.09)*.66*mix(.35,1.,near),
-            flakes(air+1.3,.062,.46,lean*1.25,.16)*.42*near);
+          float lean=.3+.26*gust(vec2(seconds*.09,3.));
+          // The falling snow hangs in sheets behind the glass, each with
+          // its own true parallax.
+          vec2 here=vec2(east?point.z:point.x,point.y);
+          vec2 slope=vec2(horizontal,ray.y)/max(.05,abs(east?ray.x:ray.z));
+          float far=max(flakes(here+slope*17.,.42,.021,1.25,lean)*.42,
+            flakes(here+slope*8.+3.7,.27,.0135,1.2,lean)*.55);
+          float close=max(flakes(here+slope*3.2+7.1,.17,.0085,1.1,lean*1.1)*.7,
+            flakes(here+slope*.9+1.3,.125,.0055,1.,lean*1.25)*.8);
           // White against the trees, all but lost against snow and sky.
           c=mix(c,vec3(.90,.94,.98),far*(.7+.5*squall));
           c=mix(c,vec3(.95,.97,1.),close);
