@@ -44,7 +44,9 @@ node verify_media_builder.cjs
 
 The set is baked twice in one export: with the ceiling panels on, and with only what a power cut leaves (`Rules.fill_switched`, and `sky.switched` for the panels). The game mixes the two with the `grid` uniform, bank by bank from west to east (`assets/js/media/daylight.js`). In a finish's emission, kind 6 surfaces glow with the banks and kind 6.4 surfaces (lanterns, emergency lamps, ready lights) glow while they are out. Anything still lit in the dark has to be on the red-outlet generator circuit or a battery: the copier, the catalog computer, the Chromebook cart and the old server. `tools/room_shots.cjs media out --state '{"power":false,"torch":true}'` renders the dark; for the lit room use `--state '{"power":true,"seen":["began","dark"]}'`, because a new game loses its power on its own.
 
-The dark half needs finer steps than the lit half, so this room stores its light maps as fourth roots (`FINE_LIGHT` in `archiveModel.js`, on through `fineLight` in `view.js`) and adds a step of noise under the last bit. The snow keeps falling while you stand still: `snowfall()` in `view.js` redraws only the windows over the finished frame.
+The dark half needs finer steps than the lit half, so this room stores its light maps as fourth roots (`FINE_LIGHT` in `archiveModel.js`, on through `fineLight` in `view.js`) and adds a step of noise under the last bit. The snow keeps falling while you stand still: `snowfall()` in `view.js` redraws only the windows over the finished frame. Flakes are laid out in metres on sheets at real distances outside the glass, so near ones are larger, fall faster and shift as you walk.
+
+`daylight.js` also holds the flashlight beam (`TORCH_BEAM`), the contrast curve used while the power is out (`STANDING`) and the soft halos round the emergency heads and lanterns (`standbyGlow()`).
 
 ## Walls
 
@@ -54,7 +56,7 @@ Two faces built in the same plane flicker against each other, and a wall corner 
 /opt/escape-tools/bin/python art/kit/coplanar.py assets/media/room.bin --piece building
 ```
 
-SwiftShader's multisampling draws faint dotted lines along joins even where there is nothing wrong. Take pictures for people with `tools/room_shots.cjs ... --scale 2 --supersample`, which avoids them.
+SwiftShader's multisampling draws faint dotted lines along joins even where there is nothing wrong. Take pictures for people with `tools/room_shots.cjs ... --scale 4 --supersample` and shrink them to half size or less: it draws without multisampling at the exact size asked for (`room.resolution()`), past the pixel budget that play keeps to.
 
 ## The jigsaw
 

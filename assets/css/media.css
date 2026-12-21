@@ -1010,3 +1010,5 @@ body.media {
   .media #goal {top:calc(max(12px,env(safe-area-inset-top)) + 44px); font-size:12px; padding:4px 10px;}
   .media #radio {bottom:auto; top:92px; font-size:14px; max-width:min(520px,60vw);}
 }
+/* Each control hint stays whole when the line wraps. */
+.media #basics i {display:inline-block; font-style:normal; white-space:nowrap; margin:0 .75em;}

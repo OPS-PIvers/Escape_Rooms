@@ -279,7 +279,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   })();
   const renderer = new T.WebGLRenderer({ canvas, antialias: !software, preserveDrawingBuffer: true, powerPreference: "high-performance" });
   const scene = new T.Scene();
-  scene.background = new T.Color(0xdfe6ee);
+  const paper = new T.Color(0xc9c7c1);
+  scene.background = paper.clone();
   // The sight line across this room is over 30 m. The closest insert
   // still leaves the lens over 15 cm from the lock. Keep depth precision
   // for the printed surfaces and thin frames on the far side.
@@ -379,6 +380,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     dirty = true;
     scale(small, true);
   }
+  // Pictures (tools/room_shots.cjs) are drawn at an exact size, past what play
+  // allows, and shrunk afterwards.
+  let still = 0;
+  function resolution(times) {
+    still = times;
+    scale(small, true);
+    dirty = true;
+  }
   function scale(next, force = false) {
     if (next === small && !force) return;
     if (next !== small) model.preview(next);
@@ -386,7 +395,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // A still view is always drawn at full detail; only walking steps down.
     const pixels = small ? 98400 : low ? 1100000 : settled ? fullBudget : budget;
     const ratio = Math.max(devicePixelRatio, low || pixels < fullBudget ? 1 : 1.42);
-    const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    const dpr = still || Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
     // Resizing the drawing buffer reallocates it (a visible hitch), so only
     // do it when the size really changes.
     const next2 = Math.floor(innerWidth * dpr) + "x" + Math.floor(innerHeight * dpr);
@@ -808,6 +817,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
     dome.intensity = 1.7 - 1.35 * dark;
     sun.intensity = 1.1 - .95 * dark;
+    // Nothing should show this but a stray pixel along a join: keep it the
+    // walls' own tone, so it can't twinkle in the dark.
+    scene.background.set(0x14161a).lerp(paper, lit);
   }
   // The snow never stops, even when you do. A view at rest is one finished
   // frame, so only the windows are drawn again on top of it: their own depth
@@ -1044,6 +1056,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     refresh() { animate(s,99); dirty = true; },
     capture,
     quality,
+    resolution,
     teleport,
     get player() {
       return player;

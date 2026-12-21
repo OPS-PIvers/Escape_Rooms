@@ -109,6 +109,18 @@ Built for the media center's blackout. Thumbnails are in `art/catalog/media/shot
 | Camping lantern (lit) | `lantern(power)` | origin, on a surface | glows while the power is out |
 | Red generator outlet | `red_outlet()` | wall | marks what still has power |
 
+## Rebuilt from the media center photos
+
+Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours were measured from the photos, so change them there only on purpose.
+
+| Prop | Function | Placement | Notes |
+|---|---|---|---|
+| Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped, crowned seat cushion and curved back cushion |
+| School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |
+| Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
+
+Handwriting on boards and signs is set with the open-licence fonts in `art/media_center/fonts/`.
+
 ## Museum props (`art/kit/props/museum.py`)
 
 Display cases, labels, a map table with treaty plates, a gallery bench, an archive cart and a timeline, first built for The Second Copy (`art/second_copy/`). Every piece builds at the origin with its front toward −Y; **wall** pieces hang on a +Y wall face at y = 0. Glass the game draws live uses the `Glazing` material, which the exporter skips (it shows white on the sheet). The room's whole layout is in `art/second_copy/furnish.py`.

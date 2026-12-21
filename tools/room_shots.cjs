@@ -86,6 +86,9 @@ fs.mkdirSync(outdir, { recursive: true });
     await document.fonts.ready;
     window[hook].room.quality?.("sharp");
   }, spec.hook);
+  // The room's own pixel budget would otherwise stop short of the asked size
+  // and the browser would stretch the picture, stair steps and all.
+  if (supersample) await page.evaluate(([hook, n]) => window[hook].room.resolution?.(n), [spec.hook, scale]);
   await page.addStyleTag({
     content: "body *{visibility:hidden!important} #room{visibility:visible!important}",
   });
