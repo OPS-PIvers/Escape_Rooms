@@ -23,10 +23,10 @@ def pilot_lens():
     of the current frame. The glass is its own piece: the game shades each
     stepped prism as a real one, looking back at the filament behind it."""
     # Lamp house: an open drum with a silvered dish and a lamp holder.
-    lathe(0,0,0,[(0,-.232),(.352,-.232),(.379,-.205),(.385,-.17),(.385,.196),(.379,.212),(.356,.212)],black,96)
+    lathe(0,0,0,[(0,-.187),(.352,-.187),(.379,-.162),(.385,-.13),(.385,.196),(.379,.212),(.356,.212)],black,96)
     lathe(0,0,0,[(.356,.212),(.352,-.05)],soot,72)
-    lathe(0,0,0,[(.352,-.05),(.30,-.115),(.22,-.165),(.12,-.195),(0,-.205)],mirror,72)
-    for z in (-.19,-.06,.07):ring(0,0,z,.386,.009,brass,n=96)
+    lathe(0,0,0,[(.352,-.05),(.30,-.105),(.22,-.146),(.12,-.17),(0,-.178)],mirror,72)
+    for z in (-.145,-.04,.075):ring(0,0,z,.386,.009,brass,n=96)
     # Ventilated crown on the top of the drum, and two lifting eyes.
     for i in range(9):
         a=pi/2+(i-4)*.115
@@ -242,7 +242,7 @@ def key_press():
         with group((.012,-.006,-.012),(0,-.5,0)):
             cyl(0,0,-.024,.017,.002,red,front)
     # Hinged back: the door shows its slotted face and a card of rules.
-    with group((-w/2,-.098,0),(0,0,-.32)):
+    with group((-w/2,-.098,0),(0,0,1.02)):
         box(-w/2,0,0,w,.012,h,mint,.004)
         box(-w/2,-.0075,.05,.2,.002,.25,linen,0)
         for i in range(9):box(-w/2-.01*(i%3),-.0088,.13-.022*i,.15-.02*(i%3),.0006,.003,ink,0)

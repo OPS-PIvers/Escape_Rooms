@@ -47,3 +47,30 @@ def build(portable=True):
     studio.fine.update({"desk", "chart", "cabinet", "bell", "lamp"})
     import station
     station.build()
+
+
+# Checked by art/kit/layout_check.py. Blender coordinates: x east, y north
+# (the game's z is -y). The lab, Projection and the open gallery are one
+# level joined by two steel doors.
+LAYOUT = dict(
+    structure={"architecture", "building", "hall", "window", "landing", "gallery"},
+    # Parts of one instrument that hold each other, and joinery that is
+    # scribed round the skirting or let into a frame.
+    ignore=[
+        "architecture+door", "architecture+mov-door", "door+mov-door", "door+gallery",
+        "exit+gallery", "exit+mov-exit", "gallery+mov-exit", "architecture+east", "architecture+west",
+        "borosilicate+rack", "borosilicate+glassware", "borosilicate+bath",
+        "bath+feed0", "bath+feed1", "bath+feed2", "mov-focus+scope", "fresnel+signal",
+        "receiver+telephone", "desk+mov-tray", "desk+wash", "basket+landing",
+        *["cabinet+mov-" + c for c in "ABCDEF"],
+    ],
+    stowed={"door", "mov-door", "exit", "mov-exit"},  # slid open while walking
+    ceiling=3.25,
+    bounds=(-3.8, -10.0, 3.8, 3.3),
+    walk=[
+        ("clipboard", 0.12, -1.99), ("bath", -0.95, -0.75), ("receiver", -2.05, 0.32),
+        ("tide", -2.12, 1.88), ("telescope", 2.04, 1.48), ("photometry", 2.04, -0.37),
+        ("strain viewer", 2.11, -1.55), ("key press", 1.02, -2.4), ("lockers", -2.03, -1.6),
+        ("pilot light", 0.0, -5.4), ("gallery rail", 0.0, -8.6),
+    ],
+)

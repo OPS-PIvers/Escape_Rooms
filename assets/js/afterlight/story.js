@@ -20,7 +20,7 @@ export const names={
   desk:"Laboratory island",west:"Receiver bench",east:"Photometry bench",tidebase:"Recorder cabinet",
   gallery:"Projection room",wirebase:"Wire table",
   polar:"Strain viewer",polarlamp:"Strain viewer",keypress:"Key press","mov-crank":"Key press","mov-trialkey":"Key press",register:"Key day sheet",
-  telephone:"Harbour telephone",stool:"Lab stool",oilskins:"Oilskins and boots",extinguisher:"Fire extinguisher",
+  telephone:"Harbour telephone",receiver:"Harbour telephone",stool:"Lab stool",oilskins:"Oilskins and boots",extinguisher:"Fire extinguisher",
 };
 for(const c of letters)names["mov-"+c]=names["mov-glass"+c]="Drawer "+c;
 for(let i=0;i<5;i++)names["mirror"+i]="Mirror "+(i+1);

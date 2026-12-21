@@ -111,7 +111,7 @@ def notice():
 
 def projector():
     with item('signal'),up_close():
-        box(0,0,.127,1.289,.624,.254,iron,.026)
+        box(0,-.044,.127,1.289,.536,.254,iron,.026)
         box(0,-.321,.136,1.238,.036,.191,teal,.009)
         plaque('03   /   PILOT   LIGHT',0,-.351,.143,.529,.094,brass,black)
         for s in (-1,1):
@@ -172,7 +172,7 @@ def projection():
     with group((0,-3.479,0),(0,0,pi)):
         hatch('door','03     /     PROJECTION')
         with group((2.109,-.422,0)):lockers()
-        with group((-2.118,-.39,0)):notice()
+        with group((-2.118,-.45,0)):notice()
         for s in (-1,1):bulkhead(s*2.118,-.119,2.569)
         with group((-1.065,-.112,1.62)):
             with item('keypress'),up_close():key_press()
@@ -189,7 +189,7 @@ def projection():
             box(0,-3.821-i*.491,-.016,4.418,.486,.032,work,.004)
             for s in (-1,1):
                 box(.722*s,-3.821-i*.491,.002,.051,.483,.003,orange)
-                for x in (.133,.963,1.72):cyl(s*x,-3.997-i*.491,.003,.014,.005,steel,n=8)
+                for x in (.133,.84,1.72):cyl(s*x,-3.997-i*.491,.003,.014,.005,steel,n=8)
         for s in (-1,1):
             x=s*2.273
             box(x,-5.535,1.489,.111,4.064,3,panel)
@@ -207,7 +207,7 @@ def projection():
                 bench(2.468,.881,.781,teal)
                 strip(0,-.048,2.197,1.45,'ff5a2a',12,ruby)
                 for i in (-1,1):box(.631*i,.105,2.25,.052,.467,.058,iron)
-                for i in range(3):jar(-.999+i*.161,.081,.882,.293,amber,'D')
+                for i in range(3 if s==1 else 1):jar(-.999+i*.161,.081,.882,.293,amber,'D')
                 with group((.934,.153,1.302)):shelf(.482,2)
         box(0,-7.558,2.65,1.34,.16,.7,teal)
         strip(0,-4.417,2.772,1.288,'85ceff',13,day)
@@ -220,9 +220,9 @@ def projection():
     with item('gallery'),up_close():
         for y in (-4.6,-6.42):
             with group((-2.07,y,1.96),(0,0,pi/2)):coil(.12,5,.0105,seed=y)
-        with group((-1.86,-6.36,.881),(0,0,.4)):storm_lantern()
-        light((-1.86,-6.36,.985),3.4,'ffae58',.03)
-    with group((1.432,-7.012,.0),(0,0,pi)):
+        with group((-1.86,-6.16,.881),(0,0,.4)):storm_lantern()
+        light((-1.86,-6.16,.985),3.4,'ffae58',.03)
+    with group((1.432,-7.08,.0),(0,0,pi)):
         with item('wirebase'):bench(1.069,.834,.758)
         with group((0,0,.834)):transmitter()
     with group((-1.432,-7.012,.0),(0,0,pi)):

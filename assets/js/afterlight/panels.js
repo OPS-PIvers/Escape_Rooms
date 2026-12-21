@@ -290,7 +290,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     show("end",title,body+(lesson&&s.quiz?reportHTML(report(s.quiz,lesson)):""),"Afterlight  /  Watch complete",menu+primary("new","Play a new watch"),false);
   }
   function open(id){
-    const k=id==="mov-focus"||id==="mov-slide"?"scope":id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"?"viewer":id==="polarlamp"?"polar":id==="mov-crank"||id==="mov-trialkey"?"keypress":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
+    const k=id==="mov-focus"||id==="mov-slide"?"scope":id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"?"viewer":id==="polarlamp"?"polar":id==="receiver"?"telephone":id==="mov-crank"||id==="mov-trialkey"?"keypress":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
     if(k==="pause")return pause();
     if(k==="end")return end();
     if(k==="journal")return journal();

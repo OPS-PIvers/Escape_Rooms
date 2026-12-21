@@ -33,7 +33,7 @@ def receiver():
 
 def recorder():
     with item('tide'), up_close():
-        box(0,0,.197,.562,.385,.39,mint,.023)
+        box(0,-.0125,.197,.562,.36,.39,mint,.023)
         box(0,-.199,.215,.526,.022,.304,work,.008)
         for z in (.131,.312):
             cyl(0,-.236,z,.047,.42,linen,side)
@@ -60,8 +60,8 @@ def wallboard(x,z,w,h,title):
 def reference():
     with item('cabinet'):
         light((0,-.874,1.33),16,"ffe1ad",.37)
-        box(0,.015,.486,1.422,.551,.972,ebony,.018)
-        for z in (.024,.953):box(0,.015,z,1.474,.581,.047,oak,.008)
+        box(0,-.0205,.486,1.422,.48,.972,ebony,.018)
+        for z in (.024,.953):box(0,-.025,z,1.474,.5,.047,oak,.008)
         plaque('R E F E R E N C E    •    O P T I C A L   G L A S S',0,-.273,.832,1.228,.126,brass,ink)
     for i,c in enumerate('ABCDEF'):
         x=(i%3-1)*.443
@@ -77,7 +77,7 @@ def reference():
             ring(x,-.155,z-.048,.092,.007,black)
             ball(x,-.155,z-.052,.087,.087,.022,lens)
     with item('index'):
-        with group((0,-.392,0),(0,0,-.082)):
+        with group((0,-.439,0),(0,0,-.082)):
             box(0,0,.021,.494,.261,.035,blue,.008)
             box(0,0,.041,.462,.234,.014,linen)
             box(0,0,.05,.008,.249,.009,aged)
@@ -192,7 +192,7 @@ def walls():
             with group((0,0,-.9)):bench(5.11)
             strip(0,-.1,1.592,1.87,'ffcf8a',21,opalescent)
             with group((1.974,.184,.47)):shelf(1.064,4)
-            with group((-1.99,.179,1.54)):shelf(.987,2)
+            with group((-1.99,.179,1.77)):shelf(.987,1)
             for i in range(4):jar(1.78+i*.193,-.131,0,.27,amber,'OIL')
             for x in (-.78,.78):
                 cyl(x,.291,1.092,.021,1.038,silver)
@@ -204,8 +204,8 @@ def walls():
             # protected switch block behind the coastal receiver.
             for i in range(2):
                 x=.543+.081*i
-                cyl(x,.347,.674,.012,1.025,copper)
-                for z in (.489,.661,.999):cyl(x,.347,z,.017,.024,iron)
+                cyl(x,.311,.674,.012,1.025,copper)
+                for z in (.489,.661,.999):cyl(x,.311,z,.017,.024,iron)
             box(.478,.284,.841,.479,.089,.211,teal,.012)
             for i,t in enumerate(["MOTH","TOWER"]):
                 x=.378+i*.201
@@ -219,10 +219,10 @@ def walls():
         with item('chart'):
             wallboard(-1.77,.888,1.308,1.087,'C A R R A    /    S O U N D')
             plane((-1.77,.194,.81),1.16,.817,atlas,artUV['chart'])
-        with item('headset'),up_close(),group((-.86,.322,.735)):
+        with item('headset'),up_close(),group((-.95,.322,.735)):
             from props.recording import headphones
             headphones()
-        with item('telephone'),up_close(),group((-1.07,-.06,0),(0,0,.24)):
+        with item('telephone'),up_close(),group((-1.13,-.04,0),(0,0,.24)):
             telephone_set()
         with item('west'),up_close():
             with group((-1.72,-.1,0)):chart_tools()
@@ -235,7 +235,7 @@ def walls():
                 for s in (-1,1):box(x+s*.67,.122,1.562,.04,.492,.04,steel)
             with group((1.943,.179,.49)):shelf(1.084,4)
             plaque('02   /   PHOTOMETRY',.379,.292,1.293,1.148,.175,teal)
-        with group((-1.509,.053,0)):reference()
+        with group((-1.509,.1,0)):reference()
         with group((.379,.036,0)):optical()
         with item('polar'),up_close(),group((1.99,-.13,0)):polariscope()
         with item('service'):clipboard(1.411,-.149,.003,'SERVICE',-.134)
@@ -252,8 +252,8 @@ def walls():
             with item('stool'),up_close(),group((x,y,0),(0,0,a)):lab_stool()
     with item('oilskins'),up_close(),group((-3.735,-2.79,0),(0,0,pi/2)):
         peg_rail(.42)
-        with group((-.125,-.0,0)):coat(duffel,ink,1.7)
-        with group((.125,-.045,0)):coat(oilskin,hide,.2)
+        with group((-.05,-.0,0),scale=(.72,1,1)):coat(duffel,ink,1.7)
+        with group((.055,-.085,0),scale=(.72,1,1)):coat(oilskin,hide,.2)
         with group((.02,-.3,0),(0,0,.2)):boots()
     from props.museum import fire_extinguisher
     with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):fire_extinguisher()

@@ -146,7 +146,7 @@ def island():
             box(0,-.438,.668,.279,.154,.033,black,.008,rot=(0,0,.13))
             typeface('UNPROCESSED',0,-.44,.686,.022,orange,flat)
         with group((-.714,-.018,.925),(0,0,.54)):microscope()
-        with group((.931,.206,.919)):lamp()
+        with group((.914,.19,.919)):lamp()
         with item("lamp"):light((.415,.037,1.38),6.6,"ffaf53",.146)
         with item('brief'):clipboard(.093,-.227,.919,'K I T    R O S S',-.126)
         optics_tools()
@@ -157,10 +157,10 @@ def island():
                     cyl(0,.082,0,.0064,.015,steel,front)
                     lathe(0,-.086,0,[(.006,0),(.001,.021)],oak,8,front)
         with item('slides'):
-            box(-1.097,-.136,.967,.193,.345,.08,ebony,.008)
+            box(-1.097,-.184,.967,.193,.345,.08,ebony,.008)
             for i in range(13):
-                box(-1.097,-.281+i*.024,1.01,.16,.012,.091,rng.choice([lens,steel,bottle]),.003,(-.16,0,0))
-            plaque('SLIDES',-1.097,-.312,.971,.156,.037,brass,ink)
+                box(-1.097,-.329+i*.024,1.01,.16,.012,.091,rng.choice([lens,steel,bottle]),.003,(-.16,0,0))
+            plaque('SLIDES',-1.097,-.36,.971,.156,.037,brass,ink)
 def build():
     from projection import projection
     projection()
