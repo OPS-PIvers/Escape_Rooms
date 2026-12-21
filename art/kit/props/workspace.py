@@ -160,10 +160,11 @@ def pull_handle():
     box(0, -.025, 0, .161, .012, .014, F.alu, .004)
 
 
-def utility_drawer():
-    """40 cm pencil drawer, origin at the centre of the front. Deck at -.061."""
-    mark("furniture", w=.4, d=.514, h=.16)
-    box(0, 0, 0, .4, .02, .16, F.laminate_grey, .003)
+def utility_drawer(front=.4):
+    """40 cm pencil drawer, origin at the centre of the front. Deck at -.061.
+    Pass a narrower front to set it between a cabinet's side panels."""
+    mark("furniture", w=front, d=.514, h=.16)
+    box(0, 0, 0, front, .02, .16, F.laminate_grey, .003)
     with group((0, -.01, .017)):
         pull_handle()
     box(0, .253, -.065, .344, .486, .008, F.laminate_grey, .002)
