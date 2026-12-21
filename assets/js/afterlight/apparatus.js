@@ -169,8 +169,8 @@ function exhibitFaces(parts,c){
   const {turns,sealed}=cranks(c);
   // The counter's drum, the maker's tag, and the lead whole or snapped.
   label(parts["mov-crank"],.0208,.0104,9000,v(.98,1.6128,3.2976),[0,Math.PI,0],(g,h)=>{
-    const shade=g.createLinearGradient(0,0,0,h);shade.addColorStop(0,"#050606");shade.addColorStop(.5,"#1a1d1c");shade.addColorStop(1,"#040505");
-    g.fillStyle=shade;g.fillRect(0,0,1000,h);
+    // A drum: darker toward the top and bottom of the window.
+    for(let k=0;k<20;k++){const n=Math.round(6+20*Math.sin((k+.5)/20*Math.PI));g.fillStyle=`rgb(${n},${n+2},${n+2})`;g.fillRect(0,k*h/20,1000,h/20+1)}
     g.fillStyle="#d9ceb2";g.font="bold 430px monospace";g.fillText("0",265,h*.54);g.fillText(turns,735,h*.54);
     g.fillStyle="#000";g.fillRect(492,0,16,h);
   });
