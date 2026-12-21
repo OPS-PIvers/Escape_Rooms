@@ -5,10 +5,11 @@ import { launch } from "../kit/paperFeed.js";
 // routed through the same mute, pause and output controls.
 // Air handling, the hallway, the copier, the shelving wheels, keypads,
 // an old server's fan and the school bell.
-let context, noise, out, effects, air, hall, hum, fan;
+let context, noise, out, effects, air, hall, hum, fan, wind, voice;
 let lastMix = -1,
   nextTick = 0,
   nextVoice = 0,
+  nextGust = 0,
   paused = false;
 const KEY = "media-center-muted";
 
@@ -57,6 +58,7 @@ function ambience() {
   // Air from the diffusers, a mains hum from the LED drivers, the hallway.
   air = loop(900, 0.4, "lowpass", 0.5);
   hall = loop(420, 2.2, "bandpass", 1.2);
+  wind = loop(380, 3.1, "bandpass", 2.4);
   const osc = context.createOscillator();
   osc.frequency.value = 120;
   hum = context.createGain();
@@ -78,7 +80,7 @@ function suspend(muted) {
 document.addEventListener("visibilitychange", () => suspend(document.hidden));
 
 // Called every frame with the player (Three.js ground plane: x, z).
-export function mixScene(p, freeze = false, serverOn = true) {
+export function mixScene(p, freeze = false, serverOn = true, storm = false) {
   if (!context) return;
   suspend(freeze || document.hidden);
   const t = context.currentTime;
@@ -87,11 +89,19 @@ export function mixScene(p, freeze = false, serverOn = true) {
   // Plan frame (art/media_center/shared.py): offices west of x = -6.
   const study = p.x < -5.8;
   const studio = study && p.z > 5.39 && p.z < 8.71;
-  ramp(air.gain.gain, studio ? 0.001 : study ? 0.006 : 0.011, 0.6);
+  // In the outage the air handling and the lights' hum stop, and you can
+  // hear the wind at the windows.
+  ramp(air.gain.gain, storm ? 0.0008 : studio ? 0.001 : study ? 0.006 : 0.011, 0.6);
+  const toGlass = Math.min(Math.hypot(p.x - 11.4, p.z + 9), Math.hypot(p.x - 14.3, p.z - 2.7));
+  ramp(wind.gain.gain, (storm ? 0.05 : 0.012) / (1 + toGlass * 0.12), 0.8);
+  if (t > nextGust) {
+    ramp(wind.eq.frequency, 260 + Math.random() * 420, 1.6);
+    nextGust = t + 2.5 + Math.random() * 4;
+  }
   // The corridor through the main doors in the Half Caf's west wall.
   const toDoors = Math.hypot(p.x + 10.0, p.z - 13.4);
   ramp(hall.gain.gain, studio ? 0 : 0.012 / (1 + toDoors * 0.35), 0.6);
-  ramp(hum.gain, 0.0018, 0.6);
+  ramp(hum.gain, storm ? 0 : 0.0018, 0.6);
   // The server sits on the fixed range's bottom shelf, by the north wall.
   const toServer = Math.hypot(p.x + 0.24, p.z + 8.45);
   ramp(fan.gain.gain, serverOn ? 0.03 / (1 + toServer * toServer * 2.2) : 0, 0.4);
@@ -140,6 +150,37 @@ function tone(offset, frequency, length, level, ratio = 1, wave = "sine") {
   src.connect(g).connect(effects);
   src.start(now);
   src.stop(now + length);
+}
+
+// Ms. Varga on the radio: a recorded line if the clip loads, otherwise the
+// static and the caption. One at a time, and never over a tape.
+export function hush() {
+  voice?.stop();
+  voice = null;
+}
+export async function speak(id) {
+  hush();
+  if (!context) return;
+  const ctx = context;
+  sound("radio");
+  try {
+    const name = "radio/" + id;
+    if (!tracks.has(name))
+      tracks.set(name, fetch(asset("assets/media/" + name + ".mp3")).then((r) => {
+        if (!r.ok) throw new Error("no clip");
+        return r.arrayBuffer();
+      }).then((data) => ctx.decodeAudioData(data)));
+    const clip = await tracks.get(name);
+    if (ctx !== context) return;
+    voice = ctx.createBufferSource();
+    voice.buffer = clip;
+    const trim = ctx.createGain();
+    trim.gain.value = 0.6;
+    voice.connect(trim).connect(out);
+    voice.start(ctx.currentTime + 0.2);
+  } catch {
+    tracks.delete("radio/" + id);
+  }
 }
 
 let tape, reelId = 0, meter;
@@ -280,6 +321,24 @@ export function sound(kind, value) {
       }
       break;
     }
+    case "outage":
+      // Seven banks drop out, then the building runs down.
+      for (let i = 0; i < 7; i++) burst(i * 0.075, 520 - i * 30, 0.09, 0.32, "lowpass", 0.5);
+      tone(0.1, 118, 2.4, 0.09, 0.28, "sawtooth");
+      burst(0.35, 900, 2.2, 0.05, "lowpass", 0.12);
+      break;
+    case "relay":
+      // And come back one at a time, as the ceiling lights do.
+      for (let i = 0; i < 7; i++) {
+        burst(0.45 + i * 0.47, 900, 0.07, 0.34, "bandpass", 0.6);
+        burst(0.45 + i * 0.47, 190, 0.2, 0.3, "lowpass", 0.6);
+      }
+      tone(0.4, 52, 3.4, 0.07, 2.2, "sawtooth");
+      break;
+    case "radio":
+      burst(0, 1900, 0.16, 0.09, "bandpass", 1.4);
+      tone(0.05, 1240, 0.09, 0.03, 1, "square");
+      break;
     case "crank":
       // The handwheel's ratchet, then the range rolling on its rails.
       for (let i = 0; i < 10; i++) burst(i * 0.09, 2300, 0.025, 0.07);

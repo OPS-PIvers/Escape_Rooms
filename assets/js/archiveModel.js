@@ -20,15 +20,17 @@ varying vec4 coat;
 varying vec4 baked;
 varying vec4 coords;
 varying vec3 at;
+/* roomPower */
 void main(){
+ float lampNow=lampHere();
  vec4 light=coords.z>.0?texture2D(atlas,coords.zw):baked;
  light*=3.26923;
  light*=light;
  vec3 albedo=paint.rgb;
  vec3 sky=vec3(.26,.19,.12);
  if(paint.a>.5&&paint.a<2.5)albedo*=texture2D(patterns,coords.xy).rgb;
- vec3 c=albedo*(light.rgb+light.a*lamp*lampTint+coat.y*sky);
- if(paint.a>3.5)c+=albedo*coat.w*(paint.a>4.5?lamp:1.);
+ vec3 c=albedo*(light.rgb+light.a*lampNow*lampTint+coat.y*sky);
+ if(paint.a>3.5)c+=albedo*coat.w*(paint.a>6.2?1.-lampNow:paint.a>4.5?lampNow:1.);
  vec3 v=normalize(cameraPosition-at);
  if(paint.a>2.5&&paint.a<3.5){
     vec2 uv=.5+vec2((-v.x+.067*(cameraPosition.x+.26))*.84,
@@ -181,6 +183,10 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
   vec3 h=normalize(v+l);
   return pow(max(.0,dot(n,h)),shine)*max(dot(n,l),0.)/(.45+dot(d,d));
 }
+/* roomPower */
+#ifndef TORCH_NEAR
+#define TORCH_NEAR .39
+#endif
 /* roomLighting */
 vec3 tone(vec3 x){
   x*=exposure;
@@ -189,6 +195,7 @@ vec3 tone(vec3 x){
   return mix(film,vec3(luma),.104);
 }
 void main(){
+  float lampNow=lampHere();
   vec3 v=cameraPosition-at;
   float d=length(v);
   v/=max(.001,d);
@@ -201,7 +208,7 @@ void main(){
   vec4 illumination=coords.z>.0?texture2D(atlas,coords.zw):baked;
   illumination*=3.26923;
   illumination*=illumination;
-  vec3 light=illumination.rgb+lamp*illumination.a*lampTint;
+  vec3 light=illumination.rgb+lampNow*illumination.a*lampTint;
   vec3 albedo=paint.rgb;
   if(kind>.5&&kind<2.5){
     vec3 wood=texture2D(patterns,coords.xy).rgb;
@@ -367,7 +374,7 @@ void main(){
   #endif
   vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
   float beam=smoothstep(.832,.982,dot(v,forward))*max(.04,dot(n,v))*torch;
-  light+=vec3(1.,.932,.757)*(4.1*beam/(.39+d*d));
+  light+=vec3(1.,.932,.757)*(4.1*beam/(TORCH_NEAR+d*d));
   if(kind>4.5&&kind<5.5)albedo*=vec3(.21,.21,.29);
   vec3 c=albedo*light;
   /* roomSurface */
@@ -419,7 +426,7 @@ void main(){
      }else c=vec3(1.,.704,.365)*(.37+.32*high);
      c*=1.+.13*flute+.047*sin(at.x*23.+at.y*.91);
   }else if(kind>3.5){
-     float glow=coat.w*(kind>4.5?lamp:1.);
+     float glow=coat.w*(kind>6.2?1.-lampNow:kind>4.5?lampNow:1.);
      c+=albedo*glow;
      if(kind>4.5&&kind<5.5){
        float inner=1.-smoothstep(.14,.206,abs(at.x-.671));
@@ -632,12 +639,16 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
     roomReflection: { value: probe },
     ...options.uniforms,
   };
+  // A room may supply lampHere() when its switched light isn't the same
+  // everywhere (ceiling banks that come on in turn). Kind 5 and 6 surfaces
+  // glow with it; kind 6.4 is a battery light that glows while it is out.
   // A room may supply roomLights() for local highlights and reflections.
   // The default shader, moving preview and geometry streams stay shared.
   function surface(fragmentShader, side) {
     return new T.ShaderMaterial({
       vertexShader: surfaceVertex,
       fragmentShader: fragmentShader
+        .replace("/* roomPower */", () => options.power ?? "float lampHere(){return lamp;}")
         .replace("/* roomLighting */", () => options.lighting ?? "")
         .replace("/* roomSurface */", () => options.surface ?? ""),
       uniforms,

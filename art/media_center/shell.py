@@ -207,6 +207,7 @@ def ceilings():
                     speaker(x, y)
                 else:
                     sprinkler(x, y)
+    with item("lights"):
         # One in each office and study room. The walk-in office's is on its
         # own switch (stage.py), so its lens can go dark with it.
         for k, (a, b) in enumerate((ROOM_A, ROOM_B, *OFFICES)):
@@ -351,7 +352,7 @@ def outer():
             box(a+.13+i*.041, -.114,.375,.022,.075,.002,black_plastic,0)
         for i in range(4):
             box((a+b)/2,-.154,.106+i*.024,b-a-.19,.004,.012,black_plastic,0)
-    light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 295, "adceff", 3.05, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
+    light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 230, "8fbcff", 3.05, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
     emergency_exit()
     # East wall: block tile, three bays of windows along its south part
     # behind the booths and lounge chairs (the photos), tile piers between.
@@ -371,10 +372,8 @@ def outer():
             cyl(b - 0.08, 0.07, hi - 0.06 - 0.45, 0.003, 0.7, trim_grey)
             box((a + b) / 2, 0.075, hi - 0.06 - drop, b - a - 0.04, 0.02, 0.025, frame_grey, 0.004)
     for y0, y1 in EAST_WIN:
-        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 179, "bddaff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
-    # Low winter sun from the south-east. Cast through the real roller
-    # shades and mullions so the bands also fall across chairs and books.
-    light((28, -11, 7.25), 4620, "ffe2b6", .52, (10, 0, .28))
+        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 150, "94c0ff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
+    # No sun: it's snowing hard. The windows are the only daylight there is.
     # The south rooms, the corner office and the Half Caf.
     south()
     half_caf_walls()
@@ -520,7 +519,7 @@ def half_caf_walls():
             box(hx0 - 3.2, y, HEIGHT / 2, 6, 0.1, HEIGHT, paint, 0)
         with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
             frame(m0, m1, OPEN_H + 0.3, depth=0.14)
-    light((hx0 - 2.0, (m0 + m1) / 2, HEIGHT - 0.1), 30, "eef2ff", 0.6, (hx0 - 2.0, (m0 + m1) / 2, 0), 1.2)
+    light((hx0 - 2.0, (m0 + m1) / 2, HEIGHT - 0.1), 9, "ffe6c2", 0.6, (hx0 - 2.0, (m0 + m1) / 2, 0), 1.2)
     # The pair hinge on their outer edges, meet in the middle and open
     # out into the corridor, the way out of the building.
     with group((hx0, 0, 0), rot=(0, 0, pi / 2)):

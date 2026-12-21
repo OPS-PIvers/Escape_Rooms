@@ -23,6 +23,9 @@ class Rules:
     # openness term; contact (0-1) adds a 15 cm look that darkens where
     # things meet. None keeps Night Shift's (.29, .25). Needs `fill`.
     occlusion = None
+    # Share of the fill (0-1) that goes out with the switched lights, for a
+    # room that can lose its power. Needs `fill` and `occlusion`.
+    fill_switched = 0.0
 
     def in_preview(self, obj, name, p):
         """Whether a part is drawn while moving on slow devices."""

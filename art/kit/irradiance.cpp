@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <embree4/rtcore.h>
+#include <omp.h>
 #include <vector>
 
 struct Vec {
@@ -59,6 +60,10 @@ struct Sky {
   // Contact darkening: a second, short look (15 cm) for where things meet
   // the floor and walls. 0 (Night Shift) skips it.
   float contact = 0;
+  // Share of the fill that comes from the switched lights, so a room can go
+  // dark: it moves to the alpha channel with them, which then gets the same
+  // openness and contact shading as the direct light.
+  float switched = 0;
 };
 static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
                 const Light *lamps, int nl, const Probe *points, int count,
@@ -93,7 +98,7 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
     disc.push_back(
         {std::cos(i * 2.399963f) * r, std::sin(i * 2.399963f) * r, 0});
   }
-#pragma omp parallel for schedule(dynamic, 256) num_threads(2)
+#pragma omp parallel for schedule(dynamic, 256) num_threads(omp_get_num_procs())
   for (int j = 0; j < count; j++) {
     auto &probe = points[j];
     Vec n = probe.n;
@@ -156,6 +161,11 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
     Vec sky = fill.low;
     if (p.y > fill.split)
       sky = fill.high;
+    if (fill.switched > 0) {
+      float bounce = ambient * fill.switched;
+      ambient -= bounce;
+      bank = (bounce + bank * (1 - fill.shade + fill.shade * openness)) * near;
+    }
     Vec c = (sky * ambient + direct * (1 - fill.shade + fill.shade * openness)) * near;
     out[j] = {encode(c.x), encode(c.y), encode(c.z), encode(bank)};
   }
@@ -192,4 +202,15 @@ extern "C" int irradiance_occluded(const Vec *v, int nv, const uint32_t *tri,
                                    float contact) {
   return bake(v, nv, tri, nt, lamps, nl, points, count, out, quality,
               {{r, g, b}, {r, g, b}, 1.6f, gain, reach, shade, contact});
+}
+
+// The same again for a room whose lights can all go out.
+extern "C" int irradiance_switched(const Vec *v, int nv, const uint32_t *tri,
+                                   int nt, const Light *lamps, int nl,
+                                   const Probe *points, int count, Pixel *out,
+                                   int quality, float r, float g, float b,
+                                   float gain, float reach, float shade,
+                                   float contact, float switched) {
+  return bake(v, nv, tri, nt, lamps, nl, points, count, out, quality,
+              {{r, g, b}, {r, g, b}, 1.6f, gain, reach, shade, contact, switched});
 }

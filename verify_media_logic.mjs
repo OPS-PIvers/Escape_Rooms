@@ -5,7 +5,8 @@
 import assert from "node:assert";
 import { makeCase, newGame, beads, poems, locals, nicknames, THEO, SPOTS, callKey } from "./assets/js/media/case.js";
 import { fits, sides, GAP_COLS, GAP_ROW, COLS, ROWS } from "./assets/js/media/jigsaw.js";
-import { endingOf, search, trail, documents, looks, jamText } from "./assets/js/media/story.js";
+import { nextCall, calls } from "./assets/js/media/radio.js";
+import { endingOf, search, trail, goal, suspects, readers, knowsK, kClues, documents, looks, jamText } from "./assets/js/media/story.js";
 import { riddles } from "./assets/js/media/case.js";
 import * as W from "./assets/js/media/walk.js";
 
@@ -32,8 +33,8 @@ for (let seed = 1; seed <= 3000; seed++) {
   assert.deepStrictEqual(c.out, out, "only current, unsigned returns leave an empty slot");
   assert.strictEqual(new Set(c.rows.map((r) => r.slot)).size, c.rows.length, "every row has its own slot");
   assert.strictEqual(new Set(c.rows.map((r) => r.tag)).size, c.rows.length, "every row has its own tag");
-  assert.ok(c.rows.some((r) => r.period < 4 && !r.back && r.note === "returned 10:48, KV"), "an earlier row without a tick came back before fourth period");
-  // Page 2: the first letters spell the word, and searching it finds one book.
+  assert.ok(c.rows.some((r) => r.period < 4 && !r.back && r.note === "returned 10:48, V."), "an earlier row without a tick came back before fourth period");
+  // Page 1: the first letters spell the word, and searching it finds one book.
   assert.strictEqual(poems[c.word].map((line) => line[0]).join(""), c.word);
   const hits = search(c, c.word);
   assert.strictEqual(hits.length, 1, "the poem's word finds one book");
@@ -91,6 +92,12 @@ for (let seed = 1; seed <= 3000; seed++) {
   const steps = trail(c, s);
   for (const row of steps) assert.strictEqual(row.length, 5);
   assert.ok(steps.every(([, done]) => !done) || steps[0][1] === false);
+  // The cart is a detour in the story and a stop in a teacher's lesson.
+  assert.ok(!steps.some(([id]) => id === "cart") && trail(c, s, true).some(([id]) => id === "cart"));
+  // Nothing before the server gives Jess's name away.
+  for (const id of ["varga", "page1", "page2", "slip", "theo", "envelope", "workorder"])
+    assert.doesNotMatch(docs[id].join(" "), /Jess|Moreno/i, id + " keeps the sender's name for the server");
+  assert.match(docs.queue[1], /Moreno/);
   checked++;
 }
 console.log("cases:", checked, "seeds solvable");
@@ -103,6 +110,55 @@ assert.strictEqual(endingOf({ ...g, blamed: "seniors", gave: true }), "wrong");
 assert.strictEqual(endingOf({ ...g, blamed: "2006" }), "closed");
 assert.strictEqual(endingOf({ ...g, blamed: "2006", gave: true }), "twenty");
 console.log("endings: ok");
+
+// The report only offers a name once you have met it, and one K is right.
+assert.ok(!suspects(g).some(([k]) => k === "2006"), "J. Moreno isn't a suspect yet");
+assert.ok(suspects({ ...g, serverIn: true }).some(([k]) => k === "2006"));
+assert.ok(readers.filter(([k, , why]) => k !== "unsure" && !why).length === 1);
+for (const clue of kClues) assert.ok(knowsK({ ...g, seen: [clue] }), clue + " is enough to place K");
+
+// The radio: walk the case in order. Each call comes once, none out of
+// turn, and the goal line always names the next step until the report.
+{
+  const c = makeCase(7);
+  const s = { ...newGame(7), items: [], seen: [] };
+  const heard = [];
+  const listen = () => {
+    const call = nextCall(s);
+    if (call) (s.heard.push(call[0]), heard.push(call[0]));
+    assert.strictEqual(nextCall(s), null, "one call per moment");
+  };
+  const lines = new Set();
+  const step = (change) => {
+    change();
+    listen();
+    lines.add(goal(trail(c, s), s));
+  };
+  listen();
+  assert.deepStrictEqual(heard, [], "nothing on the radio while the lights are on");
+  step(() => (s.power = false));
+  step(() => (s.trayFull = true));
+  step(() => s.seen.push("varga"));
+  step(() => s.items.push("page2"));
+  step(() => s.seen.push("slip"));
+  step(() => s.seen.push("sheet"));
+  step(() => (s.studyOpen = true));
+  step(() => s.items.push("page1"));
+  step(() => (s.found = true));
+  step(() => (s.aisle = 5));
+  step(() => s.items.push("envelope", "piece-0"));
+  step(() => (s.serverIn = true));
+  step(() => s.items.push("piece-1", "piece-2", "piece-3"));
+  step(() => (s.flipped = true));
+  step(() => (s.released = true));
+  step(() => (s.power = true));
+  step(() => s.seen.push("secret:yearbook"));
+  assert.deepStrictEqual(heard, calls.map(([id]) => id), "all nine calls, in order");
+  assert.strictEqual(lines.size, trail(c, s).length, "every step has its own goal");
+  // Reloading late in the case doesn't replay what she'd have said.
+  assert.strictEqual(nextCall({ ...s, heard: ["lights"] }), null);
+}
+console.log("report, radio and goals: ok");
 
 // Walking: from the start, flood the floor in 10 cm steps and make sure every
 // place the case needs can be reached, with the shelving open on the 900s

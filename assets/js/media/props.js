@@ -80,7 +80,7 @@ function stickyMap() {
     ctx.fillRect(0, 0, w, 30);
     ctx.fillStyle = "#24306a";
     hand(ctx, 15);
-    const lines = wrap(ctx, "Somebody is printing junk to the copier. Can you find out who before the bell? Leave me a note here!", 140);
+    const lines = wrap(ctx, "Somebody is printing to the copier! Who sent it? Who’s it for? Write it here before the bell.", 140);
     lines.forEach((line, i) => ctx.fillText(line, 10, 28 + i * 19));
     hand(ctx, 16, "bold");
     ctx.fillText("— Ms. V", 86, 148);
@@ -136,7 +136,7 @@ function oldTerminal(group) {
     ink(s.serverIn ? "LIBSRV01     /     Private print" : "LIBSRV01     /     Log On",37,62,22,"#fff");
     if (s.serverIn) {
       box(34,88,526,128,"#fafcfb");
-      ink("scavenger_for_KV.doc",47,121,24);
+      ink("scavenger_for_K.doc",47,121,24);
       ink(sentText(makeCase(s.seed)),47,158,20);
       ink(queueStatus(s),47,193,19,s.released ? "#255339" : "#763f27");
       ink("for_K.txt",45,259,20);
@@ -192,8 +192,8 @@ function papersMap(word) {
     ctx.fillRect(0,0,w,h);
     ctx.fillStyle = "#27282d";
     ctx.font = "bold 24px monospace";
-    ctx.fillText("scavenger_for_KV.doc",56,72);
-    ctx.fillText("jmoreno  ·  page 2 of 6",508,72);
+    ctx.fillText("scavenger_for_K.doc",56,72);
+    ctx.fillText("LIBSRV01  ·  page 1 of 6",508,72);
     ctx.fillRect(56,96,w-112,2.5);
     ctx.font = "20px 'Courier New',monospace";
     poems[word].forEach((line,i) => ctx.fillText(line,60,198+64*i));
@@ -205,7 +205,7 @@ function papersMap(word) {
     ctx.fillRect(56,990,w-112,1.6);
     ctx.font = "24px monospace";
     ctx.fillText("MAY 2006   /   LIBRARY AIDES",56,1040);
-    ctx.fillText("page 2 of 6",640,1040);
+    ctx.fillText("page 1 of 6",640,1040);
   },1.5);
 }
 
@@ -326,6 +326,8 @@ function researchProps(scene) {
   });
   let last;
   return s => {
+    // The battery in the teacher's laptop outlasts the wall display.
+    display.visible = s.power !== false;
     if (last === s.seed) return;
     last = s.seed;
     records(makeCase(last)).forEach((record,i) => {
@@ -370,7 +372,7 @@ function researchProps(scene) {
 function glazing(scene) {
   const glass = new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide,
-    uniforms: { room: {value: scene.environment} },
+    uniforms: { room: {value: scene.environment}, level: {value: 1} },
     vertexShader: `
       varying vec3 p, face;
       void main(){
@@ -381,6 +383,7 @@ function glazing(scene) {
       }`,
     fragmentShader: `
       uniform samplerCube room;
+      uniform float level;
       varying vec3 p, face;
       void main(){
         vec3 v = normalize(p-cameraPosition);
@@ -389,7 +392,7 @@ function glazing(scene) {
         r.x = -r.x;
         vec3 sky = .8*textureCube(room,r,1.15).rgb +
                    .2*textureCube(room,r+vec3(.007,.003,.005),1.3).rgb;
-        gl_FragColor = vec4(sky*.88+vec3(.016,.037,.044),.074+.52*f);
+        gl_FragColor = vec4(sky*.88*level+vec3(.016,.037,.044),.074+.52*f);
         #include <colorspace_fragment>
       }`,
   });
@@ -404,6 +407,7 @@ function glazing(scene) {
   }
   pane(11.4,1.54,-9.08,3.56,1.49,0,"window");
   for (const z of [5.225,2.675,.125]) pane(14.35,1.54,z,2.1,1.48,-Math.PI/2,"window");
+  return power => { glass.uniforms.level.value = .13 + .87*power; };
 }
 
 // Use the actual recorded signal for the VU movement. The desk scales
@@ -467,12 +471,12 @@ function meters(column) {
   };
 }
 
-export function props(scene, parts, pivots) {
+export function props(scene, parts, pivots, uniforms) {
   bindShelf(parts);
   const updateTable = lunchTable(parts,pivots);
   const updateLoans = loanCart(scene,parts);
-  const switchPanels = panelLight(parts);
-  glazing(scene);
+  panelLight(parts, uniforms);
+  const updateGlass = glazing(scene);
   const clock = schoolClock();
   clock.mount(scene, "clock", 4.908, 2.32, -5.48, -Math.PI/2);
   clock.mount(scene, "lab-clock", -6.56, 2.05, 2.057);
@@ -503,7 +507,7 @@ export function props(scene, parts, pivots) {
 
   // --- The winter fields through the classroom's north windows --------
   const loader = new T.TextureLoader();
-  winterWindows(scene,loader.load(asset("assets/media/west.webp")));
+  winterWindows(scene,loader.load(asset("assets/media/west.webp")), uniforms);
 
   // --- Ms. Varga's sticky note on the counter --------------------------
   const note = named(sheet(0.1, 0.1, stickyMap(), "up"), "note");
@@ -549,19 +553,17 @@ export function props(scene, parts, pivots) {
   const screen = named(sheet(.29,.17,null,"front",true),"laptop");
   screen.position.copy(at(0, -0.0043, 0.119));
   lid.add(screen);
-  // Page two travelled with Theo's lab report. Both the poem and the
+  // Page one travelled with Theo's lab report. Both the poem and the
   // smaller blue slip are readable at the table before they are taken.
   const papers = frame(column,-9.71,7.53,.74,-.2);
   const poem = named(sheet(.216,.279,null,"up"),"theo-papers");
   poem.position.y = .0012;
   papers.add(poem);
-  contact(papers,.249,.311);
   const guide = readingStrip(papers,"theo-papers",-.06025);
   const sticky = frame(papers,.042,-.066,.0012,.14);
   const note2 = named(sheet(.076,.076,studyNote(),"up"),"theo-papers");
   note2.position.y = .001;
   sticky.add(note2);
-  contact(sticky,.091,.087);
 
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
@@ -758,11 +760,15 @@ export function props(scene, parts, pivots) {
     air.visible = !!pose.playing;
     handle.visible = p.fitted;
     handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2 - (pose.dragTurn || 0);
+    lamps.visible = s.power !== false;
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
   function update(s, pose, minutes) {
     updateTable(s,pose);
-    switchPanels(!s.office?.dark);
+    // Things on the ordinary circuit are dead until the power is back.
+    const live = s.power !== false;
+    updateGlass(pose.grid ?? 1);
+    faceMat.color.setScalar(.72 + 1.48 * (pose.grid ?? 1));
     clock.update(minutes);
     updateTerminal(s,pose);
     updateCatalog(s,pose);
@@ -777,7 +783,7 @@ export function props(scene, parts, pivots) {
       fill.visible = !!s.placed?.includes(g);
       holes[g].visible = !fill.visible;
     });
-    for (const lit of screens) lit.visible = !!s.office?.screen;
+    for (const lit of screens) lit.visible = live && !!s.office?.screen;
     updateLoans(s,pose);
     updateReader(s.studyOpen,pose.studyCode,pose.studyKey,pose.studyDepth);
     if (s.seed !== laptopSeed) {
@@ -790,7 +796,7 @@ export function props(scene, parts, pivots) {
       screen.material.map = laptopMap(current.theoTag);
       screen.material.needsUpdate = true;
     }
-    papers.visible = !s.items.includes("page2") || pose.readPoem;
+    papers.visible = !s.items.includes("page1") || pose.readPoem;
     guide.position.x = stripX(s.column);
     updateDisplay(s,pose);
   }

@@ -2,6 +2,7 @@
 //
 //   node server.js &
 //   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name] [--scale 2]
+//       [--state '{"power":false}']
 //
 // <room> is a key of tools/shots.json (media, archive, lesson, ...). Each
 // pose is { name, x, z, yaw, pitch[, crouch, feet][, state] } in the room's own Three
@@ -26,6 +27,8 @@ const base = flag("--base", "http://127.0.0.1:8081/");
 const only = flag("--only", "");
 // --scale 2 for pictures a person will look at (the default 1 is for checks).
 const scale = Number(flag("--scale", "1")) || 1;
+// Game state set before every pose (a pose's own state still wins).
+const always = JSON.parse(flag("--state", "{}"));
 const [room, outdir = path.join("/tmp/shots", args[0] || "")] = args;
 const rooms = JSON.parse(fs.readFileSync(path.join(__dirname, "shots.json"), "utf8"));
 const spec = rooms[room];
@@ -90,7 +93,7 @@ fs.mkdirSync(outdir, { recursive: true });
         else r.teleport(p.x, p.z, p.yaw, p.pitch || 0, !!p.crouch);
         r.mark?.();
       },
-      [spec.hook, pose],
+      [spec.hook, { ...pose, state: { ...always, ...pose.state } }],
     );
     // Let the loop draw a few settled frames.
     await page.waitForTimeout(pose.wait || 1500);

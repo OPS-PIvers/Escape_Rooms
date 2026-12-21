@@ -3,6 +3,20 @@
 // response of dark materials to that light need the viewing direction.
 import * as T from "../../vendor/three.module.min.js";
 
+// The ceiling runs in banks from west to east. `grid` is how far the power
+// has come back (0 dark, 1 all lit), so the light crosses the room as it
+// returns. A panel is on or off; the floor under a bank's edge is between.
+export const power = `
+// The flashlight is stopped down close up, as eyes would do.
+#define TORCH_NEAR 1.7
+uniform float grid;
+float lampHere(){
+  vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
+  float x=at.y>2.84?floor((at.x-.305)/2.44+.5)*2.44+.305:at.x;
+  float place=clamp((x+9.4)/24.4,0.,1.);
+  return smoothstep(place,place+.13,grid*1.14)*(inside.x*inside.y>.5?lamp:1.);
+}`;
+
 export const finish = `
   // The two banks of winter windows. No spill through the stack partition.
   vec2 northDelta=vec2(at.x-clamp(at.x,9.65,13.15),at.z+9.);
@@ -21,7 +35,7 @@ export const finish = `
   // white tops. Keep contact shadows and leave the switchable office dark.
   float booth=step(at.x,-5.86)*step(5.4,at.z)*step(at.z,8.65);
   float office=step(at.x,-5.3)*step(-5.7,at.z)*step(at.z,-1.3);
-  float bounce=(1.-booth*.62)*(1.-office*(1.-lamp)*.86);
+  float bounce=(1.-booth*.62)*(1.-office*(1.-lampNow)*.86);
   c+=vec3(.94,.989,1.10)*bounce*((.003+.007*black)*(.42+.71*fill)+.007*grazing*black);
   c+=vec3(.52,.77,1.18)*skyFacing*(.39*albedo+.008)*(.32+.65*fill);
   c*=vec3(1.+.016*fill,1.,.973)+vec3(-.065,.066,.23)*windowLight;
@@ -40,7 +54,7 @@ export const finish = `
     float shade=.24*edgeShade+.34*pocket+.43*foot;
     c*=max(.18,1.-(1.-.95*max(n.y,0.))*(shade+.58*obscure));
   }
-  if(kind>3.5 && kind<5.5 && at.y>2.85) {
+  if(kind>5.5 && kind<6.2 && at.y>2.85) {
     // Warm centre and slightly cooler edges of a prismatic LED diffuser.
     vec2 localPanel=abs(fract(at.xz/.61)-.5);
     float glowAtEdge=smoothstep(.28,.465,max(localPanel.x,localPanel.y));
@@ -87,7 +101,7 @@ export const finish = `
 // Gentle scatter at the edge of each bright panel, in one draw. Use the
 // actual lens triangles so no stray highlights appear over vents, the
 // half wall, or the gaps left for columns. The office is on its own switch.
-export function panelLight(parts) {
+export function panelLight(parts, uniforms) {
   function strips(group) {
     const byCentre = new Map();
     group.traverse(obj => {
@@ -121,20 +135,25 @@ export function panelLight(parts) {
     geo.setIndex(faces);
     const mat = new T.ShaderMaterial({
       transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+      uniforms:{grid:uniforms.grid, lamp:uniforms.lamp},
       vertexShader:`
         attribute vec4 edge;
         varying vec4 diffuser;
+        varying vec3 at;
         void main() {
           diffuser=edge;
+          at=position;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`
         varying vec4 diffuser;
+        varying vec3 at;
+        ${power.replace("uniform float grid;","uniform float grid;uniform float lamp;")}
         void main() {
           vec2 outside=max(vec2(0.),abs(diffuser.xy)-diffuser.zw);
           float d=length(outside);
           float glow=.23*exp(-36.*d)+.082*exp(-12.*d);
-          gl_FragColor=vec4(1.,.945,.803,glow*(1.-smoothstep(.18,.25,d)));
+          gl_FragColor=vec4(1.,.945,.803,glow*lampHere()*(1.-smoothstep(.18,.25,d)));
         }`,
     });
     const bloom = new T.Mesh(geo,mat);
@@ -143,19 +162,18 @@ export function panelLight(parts) {
     return bloom;
   }
   strips(parts.lights);
-  const office = strips(parts["office-light"]);
-  return on => { office.visible=on; };
+  strips(parts["office-light"]);
 }
 
 // A distant view is projected by the ray through the glass, not mapped
 // to a plane a few centimetres behind a sash. Walk sideways and foreground
 // frames pass the trees. Both views use the existing anonymised winter art.
-export function winterWindows(scene, view) {
+export function winterWindows(scene, view, uniforms) {
   view.colorSpace = T.SRGBColorSpace;
   view.wrapS = T.MirroredRepeatWrapping;
   const panel = (x,z,yaw) => {
     const mat = new T.ShaderMaterial({
-      uniforms:{trees:{value:view},east:{value:yaw!==0}},
+      uniforms:{trees:{value:view},east:{value:yaw!==0},seconds:uniforms.seconds},
       vertexShader: `
         varying vec3 point;
         void main(){
@@ -166,7 +184,25 @@ export function winterWindows(scene, view) {
       fragmentShader: `
         uniform sampler2D trees;
         uniform bool east;
+        uniform float seconds;
         varying vec3 point;
+        float speck(vec2 p){
+          p=fract(p*vec2(.1031,.1127));
+          p+=dot(p,p.yx+19.19);
+          return fract((p.x+p.y)*p.x);
+        }
+        // One sheet of falling snow, a flake to a cell, driven sideways.
+        float flakes(vec2 p,float size,float fall){
+          p.x+=p.y*.42;
+          p.y+=seconds*fall;
+          p/=size;
+          vec2 id=floor(p),f=fract(p)-.5;
+          float r=speck(id+size*911.);
+          vec2 middle=vec2(speck(id+3.7)-.5,speck(id+8.1)-.5)*.62;
+          vec2 d=(f-middle)*vec2(1.,.62);
+          float soft=fwidth(p.x)+.03;
+          return step(.42,r)*(1.-smoothstep(.10*r,.10*r+soft+.05,length(d)));
+        }
         void main(){
           vec3 ray=normalize(point-cameraPosition);
           float offset=east?cameraPosition.z-2.675:cameraPosition.x-11.4;
@@ -182,6 +218,12 @@ export function winterWindows(scene, view) {
           vec3 c=vista*vec3(1.12,1.47,1.80)+vec3(.108,.178,.263);
           c=mix(c,snow,1.-smoothstep(.015,.19,v));
           c=mix(c,sky,smoothstep(.86,.99,v));
+          // Snow in the air: the trees thin out to a blue-grey nothing.
+          float grey=dot(c,vec3(.3,.55,.15));
+          vec3 storm=vec3(.40,.50,.62);
+          c=mix(mix(vec3(grey),c,.35)*vec3(.62,.74,.90),storm,.60+.18*smoothstep(.4,.8,v));
+          vec2 air=vec2(angle,ray.y);
+          c+=vec3(.42,.46,.5)*(.24*flakes(air,.011,.10)+.36*flakes(air+.37,.021,.17)+.5*flakes(air+.71,.043,.31));
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }`,

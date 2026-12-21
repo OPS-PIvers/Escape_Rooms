@@ -62,6 +62,7 @@ studio.fine.update(
         "office-doors",
         "lab-flat-file", "lab-trimmer", "lab-proof", "lab-track",
         "booth-deck", "booth-desk", "booth-mic", "holds-truck",
+        "emergency", "lantern", "outlets",
     }
 )
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-")
@@ -72,9 +73,14 @@ class Media(Rules):
     # without lowering the sampling density on furniture.
     atlas_width = 3584
     kinds = {"Art": 2, "Spine print": 2}
-    emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4, "Office LED lens": 5, "Milk glass": 4}
-    # The walk-in office's ceiling light has a switch by its door.
-    switched = {"office-light"}
+    emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 6,
+                "Standby lens": 6.4, "Lantern lens": 4, "Ready lamp": 4}
+    # The power fails during the game: everything on the lighting circuit is
+    # baked apart from the daylight, the exit signs and the batteries
+    # (storm.py). view.js brings it up and down, and the walk-in office also
+    # has a switch by its door.
+    switched = {"lights", "office-light", "lab-bench", "booth-wall", "booth-deck"}
+    fill_switched = 0.93
     zoned = {"building", "floor", "lights", "furniture"}
     # Daylight and white LED light bouncing off white walls and desks: a
     # neutral, slightly cool fill, stronger than Night Shift's lamplight.
@@ -85,7 +91,7 @@ class Media(Rules):
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "ceiling-grid")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "ceiling-grid", "emergency", "lantern")
 
     def probes(self, name, points):
         # Light each office drawer where it slides out to, not shut in
@@ -199,6 +205,9 @@ def build(portable=True):
     # turned frame, a quarter turn into place (see shared.py).
     shell.build()
     c = furniture.plan_build()
+    import storm
+
+    storm.plan()
     from shared import EAST
 
     with studio.group(rot=(0, 0, pi / 2)):
@@ -210,3 +219,4 @@ def build(portable=True):
             furniture.turned_build(c)
         shell.column()
         circulation.build()
+        storm.turned()

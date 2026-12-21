@@ -10,7 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import { feedDuration } from "../kit/paperFeed.js";
 import * as W from "./walk.js";
 import { mixScene, tapeLevel } from "./sound.js";
-import { finish } from "./daylight.js";
+import { finish, power } from "./daylight.js";
 import { props } from "./props.js";
 
 const { clamp } = T.MathUtils;
@@ -47,11 +47,14 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   vec3 lining=mix(vec3(.115,.13,.17),vec3(.42,.225,.105),smoothstep(-.6,.4,r.y));
   lining+=vec3(1.,.74,.45)*.64*exp(-95.*pow(abs(r.y-.48),2.));
   room=mix(room,lining,booth);
+  // With the ceiling out there is little for a surface to mirror.
+  float lampNow=lampHere();
+  room*=mix(vec3(.10,.125,.17),vec3(1.),lampNow);
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   s+=booth*vec3(1.,.68,.36)*2.5*spec(v,n,vec3(-8.19,2.18,7.06),shine);
   // The panels sit on a 2.44 m grid (art/media_center/shell.py).
   vec2 cell=floor((at.xz-vec2(.305,-.305))/2.44+.5)*2.44+vec2(.305,-.305);
-  s+=vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
+  s+=lampNow*vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
   s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,9.6,13.2),1.6,-9.),shine*.5);
   return s;
 }`;
@@ -129,7 +132,7 @@ function mount(scene, parts) {
     files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
     lid: 0, label: 0, range: 0, turnBy: 0, rim: 0, grip: 0,
     game: 0, volume: -1, pulls: Array(16).fill(0),
-    dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0, copierDepth: 0,
+    grid: 1, dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0, copierDepth: 0,
   };
   const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: .41, lid: .34, label: .36, game: .86 };
   // Keep the static pages in the art catalog. The playable copy has real
@@ -177,6 +180,12 @@ function mount(scene, parts) {
       // A turned-frame shift south is a shift east in the plan.
       parts["range-" + i].position.x = v;
       wheels[i].rotation.z = pivots.angles[i] - v*5.85 - (i === pose.range ? pose.rim + pose.grip : 0);
+    }
+    // The power goes at once and comes back a bank at a time.
+    const grid = s.power === false ? 0 : 1;
+    if (pose.grid !== grid) {
+      moving = true;
+      pose.grid = reduce.matches || dt > 9 ? grid : grid ? Math.min(1, pose.grid + dt / 3.4) : Math.max(0, pose.grid - dt / .5);
     }
     label.position.y = .153 * ease(pose.label);
     pivots.game.rotation.x = -1.69 * ease(pose.game);
@@ -259,7 +268,7 @@ function mount(scene, parts) {
   return { pose, pivots, animate, volumes };
 }
 
-export async function createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, minutes }) {
+export async function createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, minutes, torch }) {
   const canvas = $("#room");
   const software = (() => {
     const probe = document.createElement("canvas").getContext("webgl2");
@@ -289,6 +298,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     },
     probe: "assets/media/env",
     lighting,
+    power,
+    uniforms: { grid: { value: 1 } },
     surface: finish,
     // The Half Caf runs past z = 10.32, where Night Shift keeps its harbour.
     outside: false,
@@ -297,11 +308,16 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const { parts, uniforms } = model;
   const { pose, pivots, animate, volumes } = mount(scene, parts);
   // Live props get simple daylight; the baked set lights itself.
-  scene.add(new T.HemisphereLight(0xf4f7ff, 0x6a6e78, 1.7));
+  const dome = new T.HemisphereLight(0xf4f7ff, 0x6a6e78, 1.7);
+  scene.add(dome);
   const sun = new T.DirectionalLight(0xffffff, 1.1);
   sun.position.set(-1, 3, 0.5);
   scene.add(sun);
-  const live = props(scene, parts, pivots);
+  // The flashlight, for the live props; the set has its own in the shader.
+  const beam = new T.SpotLight(0xffeec2, 0, 14, .56, .75, 1.6);
+  camera.add(beam, beam.target);
+  beam.target.position.z = -1;
+  const live = props(scene, parts, pivots, uniforms);
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -678,6 +694,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     Space: () => examine(),
     KeyJ: journal,
     KeyF: floorPlan,
+    KeyL: torch,
     Escape: pause,
     KeyM: capture,
     KeyZ: () => zoomTo(!zoom),
@@ -764,13 +781,27 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (distance || drop || bob > 0) dirty = true;
     return distance > 0.0001 || drop || !!turn || !!tilt;
   }
+  function light() {
+    uniforms.lamp.value = s.office?.dark ? 0 : 1;
+    uniforms.lampTint.value.set(1, 0.955, 0.89);
+    // Seven banks, each with its own contactor.
+    const lit = Math.floor(pose.grid * 7 + 1e-4) / 7;
+    const dark = 1 - lit;
+    uniforms.grid.value = lit;
+    // Eyes adapt: a dark room is shown a little brighter than it is.
+    uniforms.exposure.value = .79 + .75 * dark;
+    uniforms.torch.value = s.torch ? 1.5 + .9 * dark : 0;
+    beam.intensity = s.torch ? 2 + 2 * dark : 0;
+    dome.intensity = 1.7 - 1.35 * dark;
+    sun.intensity = 1.1 - .95 * dark;
+  }
   function loop(now) {
     requestAnimationFrame(loop);
     if (!enabled || document.hidden || !s || s.done) return;
     const elapsed = Math.max(0, (now - last) / 1000);
     last = now;
     const paused = dialog.open;
-    mixScene(player, dialog.open && dialog.classList.contains("paused"), true);
+    mixScene(player, dialog.open && dialog.classList.contains("paused"), true, s.power === false);
     // The clock only runs while you're in the room, not while you read.
     if (!paused) {
       since += elapsed;
@@ -839,8 +870,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     orient();
     // The walk-in office's ceiling light is the room's one switched light
     // (art/media_center/stage.py): baked white, on unless switched off.
-    uniforms.lamp.value = s.office?.dark ? 0 : 1;
-    uniforms.lampTint.value.set(1, 0.955, 0.89);
+    light();
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     live.update(s, pose, minutes());
     const caption = rest && captions && active() ? describe() : "";
@@ -867,6 +897,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     return mode;
   }
+  // Ms. Varga's words, on screen for as long as they take to say.
+  let radioTimer;
+  function radio(text, seconds = 7) {
+    const box = $("#radio");
+    clearTimeout(radioTimer);
+    box.querySelector("p").textContent = text;
+    box.hidden = !text;
+    if (text) radioTimer = setTimeout(() => (box.hidden = true), seconds * 1000);
+  }
   function mark() {
     dirty = true;
   }
@@ -881,6 +920,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     apply,
     settle: settleInput,
     mark,
+    radio,
     examine,
     labels,
     workPoint,
@@ -975,6 +1015,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // For tests: draw once now, even with the loop idle.
     draw() {
       orient();
+      light();
       live.update(s, pose, minutes());
       renderer.render(scene, camera);
     },

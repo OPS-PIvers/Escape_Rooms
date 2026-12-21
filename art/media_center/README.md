@@ -9,6 +9,8 @@ A high school media center, from a teacher's photos: drop ceiling with LED panel
 | `furniture.py` | Training tables and chairs, the display and lectern, flag, fiction bookcase, low shelving, café tables, puzzle table and stools, game shelf, clock, posters, and both study rooms (Theo's backpack and Chromebook in A) |
 | `office.py` | The staff office you can walk into, from the teacher's photos of his own: U-shaped desk and hutch, monitors, chairs, the Don Quixote boards, the signed banner, roller shades and the jacket on the door |
 | `circulation.py` | The circulation desk and staff side (computer, phone, drawer), the copier, the Chromebook cart, the returns cart, the book bin, the compact shelving and the old print server |
+| `storm.py` | The power cut: emergency lights, lanterns, green exit light, red generator outlets and the glow of the screens that stay on |
+| `radio_calls.py` | Records Ms. Varga’s radio calls from the captions in `assets/js/media/radio.js` |
 | `layout.py` | Where each picture sits in the art atlas |
 | `paint.py` | Draws the art atlas (carpet, ceiling, tile, vinyl, spines, posters, photos, whiteboard, signs, range labels) and the winter view through the classroom windows |
 | `stage.py` | Builds the whole set and holds the export rules |
@@ -23,10 +25,11 @@ Run from the repository root. `paint.py` needs Pillow and NumPy. The export need
 
 ```sh
 python3 art/media_center/paint.py
-/opt/escape-tools/bin/python art/kit/export.py --room art/media_center --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/media/room.bin
+/opt/escape-tools/bin/python art/kit/export.py --room art/media_center --quality 48 --lib /opt/escape-tools/nightlight.so --out /tmp/room.bin
+python3 art/media_center/compact.py /tmp/room.bin assets/media/room.bin
 ```
 
-The export takes about 45 s at quality 24 and makes a file of about 6.5 MB. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
+The export takes several minutes at quality 48 (use 8 to 10 while you work) and makes a file of about 17 MB. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
 
 Things that move have their own named group (`item()`) and are animated in `assets/js/media/view.js`: Study Room A's door, the staff office door (unlocked; a click opens and shuts it), the Chromebook cart's doors (modelled open so the inside gets light, and turned shut in the game), the desk drawer, the copier's output tray and the five rolling ranges. Collision is kept by hand in `assets/js/media/walk.js`, including the ranges at every point of their roll. If you move furniture, a door or the shelving, update the boxes there and the props in `assets/js/media/props.js` (they are placed in the turned frame, in Three coordinates), then run:
 
@@ -36,6 +39,10 @@ node server.js &
 node verify_media.cjs
 node verify_media_builder.cjs
 ```
+
+## The power cut
+
+The set is baked twice in one export: with the ceiling panels on, and with only what a power cut leaves (`Rules.fill_switched`, and `sky.switched` for the panels). The game mixes the two with the `grid` uniform, bank by bank from west to east (`assets/js/media/daylight.js`). In a finish's emission, kind 6 surfaces glow with the banks and kind 6.4 surfaces (lanterns, emergency lamps, ready lights) glow while they are out. Anything still lit in the dark has to be on the red-outlet generator circuit or a battery: the copier, the catalog computer, the Chromebook cart and the old server. `tools/room_shots.cjs media out --state '{"power":false,"torch":true}'` renders the dark; for the lit room use `--state '{"power":true,"seen":["began","dark"]}'`, because a new game loses its power on its own.
 
 ## The jigsaw
 
@@ -48,6 +55,10 @@ The puzzle table's lighthouse jigsaw is part of the mission. The set bakes only 
 ## The cover
 
 `assets/media/cover.webp` is a game screenshot at 2304 × 1440 (a 1152 × 720 view at device scale 2) with the interface hidden: `media.room.teleport(5.5, 1.5, -0.5, -0.03)`.
+
+## Ms. Varga on the radio
+
+`assets/js/media/radio.js` holds her nine calls and when each one plays. The clips in `assets/media/radio/` are made from the same words, in the voice Kay has on the Side B tape, pitched down for twenty more years and put through a handheld radio. After changing a line, record it again with the models and Python described below: `python art/media_center/radio_calls.py /path/to/models [call ...]`.
 
 ## Side B sound sources
 

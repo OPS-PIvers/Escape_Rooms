@@ -1,7 +1,7 @@
 // The Ghost Print Job: what changes from one game to the next.
 //
 // A seed decides Theo's Chromebook, who has the cart's laptops out, the word
-// hidden in page 2, which local history book holds the envelope and what
+// hidden in page 1, which local history book holds the envelope and what
 // Kay used to call Jess, the day Jess sent the job, where the jigsaw's
 // missing pieces are hidden, how they're cut and the PIN on their backs.
 // Side B has two editions and an independent set of puzzle variations.
@@ -13,7 +13,7 @@ let gameKey = SAVE_KEY;
 export function useGameKey(key) {
   gameKey = key;
 }
-export const VERSION = 2;
+export const VERSION = 3;
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -55,7 +55,7 @@ const students = [
   "Nora Fitzgerald",
 ];
 
-// Page 2 is a poem; its first letters spell a word to search the catalog
+// Page 1 is a poem; its first letters spell a word to search the catalog
 // for. Each word finds one local history book in the 977s.
 export const poems = {
   FERRY: [
@@ -157,7 +157,7 @@ export function makeCase(seed) {
   add("Teo Marsh", 2);
   add(roster[2], 2);
   add(roster[3], 2);
-  add(roster[4], 3, { back: false, note: "returned 10:48, KV" });
+  add(roster[4], 3, { back: false, note: "returned 10:48, V." });
   add(roster[5], 3);
   // Period 4: Theo and one other are still out; two others brought theirs back early.
   const fourth = shuffle(
@@ -231,7 +231,13 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   hints: 0,
   warned: [],
   proof: newProof(),
-  trayFull: true,
+  // The lights are on until the storm takes the power; the copier wakes in
+  // the dark. `heard` is what Ms. Varga has said on the radio.
+  power: true,
+  torch: false,
+  heard: [],
+  forK: null,
+  trayFull: false,
   lock: [0, 0, 0, 0],
   loans: [],
   column: -1,

@@ -47,7 +47,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     }), "dialog fits phone width");
     for (const seed of [0,1]) {
       const c = makeCase(seed), key = proofCase(c);
-      const s = {...newGame(seed), seen:["intro"], serverIn:false};
+      const s = {...newGame(seed), seen:["intro","dark"], serverIn:false};
       await ev(s => window.media.begin(s), s);
       await aim(-4.55,4.73,-Math.PI/2,.06);
       assert.equal(await title(),"Print lab");
@@ -131,6 +131,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
         await click("Write your answer");
         await ev(g => {
           document.querySelector('[data-who="2006"]').click();
+          document.querySelector('[data-k="varga"]').click();
           if (g) document.querySelector("#give").click();
         },give);
         await click("Leave the note");

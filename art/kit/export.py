@@ -244,6 +244,9 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
         reach, shade, contact = (*occlusion, 0)[:3]
         r, g, b, gain, reach, shade, contact = (ctypes.c_float(x) for x in (*fill, reach, shade, contact))
         bake = lambda *args: library.irradiance_occluded(*args, r, g, b, gain, reach, shade, contact)
+        if getattr(rules, "fill_switched", 0):
+            switched = ctypes.c_float(rules.fill_switched)
+            bake = lambda *args: library.irradiance_switched(*args, r, g, b, gain, reach, shade, contact, switched)
     elif fill:
         # A room's own fill colour and strength in place of Night Shift's.
         r, g, b, gain = (ctypes.c_float(x) for x in fill)
