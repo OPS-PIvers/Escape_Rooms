@@ -60,10 +60,15 @@ def range_uv(i):
 
 def fabric_uv(k, inset=0.004):
     """Upholstery swatches in the spare cell: 0 the booths' red and white
-    geometric weave, 1 the sectionals' blue."""
+    geometric weave (top half), 1 the lounge navy weave (bottom left), 2
+    the sectional backs' blue triangle lattice (bottom right)."""
     u0, v0, u1, v1 = UV["fabric"]
     h = (v1 - v0) / 2
-    return (u0 + inset, v1 - (k + 1) * h + inset, u1 - inset, v1 - k * h - inset)
+    if k == 0:
+        return (u0 + inset, v1 - h + inset, u1 - inset, v1 - inset)
+    w = (u1 - u0) / 2
+    a = u0 + (k - 1) * w
+    return (a + inset, v0 + inset, a + w - inset, v0 + h - inset)
 
 
 def cover_uv(key):

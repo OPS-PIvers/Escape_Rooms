@@ -279,24 +279,27 @@ def high_back_chair():
         tube([(0, 0, 0.04), (0.3 * cos(a), 0.3 * sin(a), 0.015)], 0.018, F.black_plastic)
 
 
-def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03):
+def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03, size=None):
     """A padded block in `m` with the woven pattern printed on the faces
-    you see (front faces -Y, top faces +Z)."""
+    you see (front faces -Y, back +Y, top +Z), at a repeat of `size`."""
+    size = size or LOUNGE
     box(x, y, z, w, d, h, m, bevel)
     # Welt sewn across the edge of a boxed cushion. Follow the rolled
     # shoulder a few mm in so the cord doesn't float on its corners.
     radius = .0028
     inset = bevel*.21
-    if "top" in faces:
+    if h < d:
         path = rrect(w-2*inset,d-2*inset,bevel-inset,6,z+h/2-bevel*.42,x,y)
     else:
         path = [(u,y-d/2+bevel*.42,v)
                 for u,v,_ in rrect(w-2*inset,h-2*inset,bevel-inset,6,0,x,z)]
     tube(path,radius,m,closed=True,res=1)
     if "front" in faces:
-        _swatch((x, y - d / 2 - 0.0015, z), w - 2 * bevel, h - 2 * bevel, uv, LOUNGE)
+        _swatch((x, y - d / 2 - 0.0015, z), w - 2 * bevel, h - 2 * bevel, uv, size)
+    if "back" in faces:
+        _swatch((x, y + d / 2 + 0.0015, z), w - 2 * bevel, h - 2 * bevel, uv, size, rot=(pi / 2, 0, pi))
     if "top" in faces:
-        _swatch((x, y, z + h / 2 + 0.0015), w - 2 * bevel, d - 2 * bevel, uv, LOUNGE, rot=(0, 0, 0))
+        _swatch((x, y, z + h / 2 + 0.0015), w - 2 * bevel, d - 2 * bevel, uv, size, rot=(0, 0, 0))
 
 
 # The booth fabric's picture shown at 1 x 1 m (10 cm triangles, as in the
@@ -304,6 +307,8 @@ def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03):
 # lounge navy's 30 x 30 cm.
 WEAVE = (1.0, 1.0)
 LOUNGE = (0.3, 0.3)
+# The sectional backs' triangle lattice: one 24 x 24 cm tile (12 cm triangles).
+LATTICE = (0.24, 0.24)
 
 
 def _woven(x, y, z, w, d, h, m, uv, faces, size=None):
@@ -350,6 +355,8 @@ def sectional(a=2.2, b=1.6):
     (-a/2, d/2)."""
     mark("seat", w=a, free=True)
     uv = art.get("fabric.lounge")
+    # Plain navy seats; the backs in the blue triangle lattice, inside and out.
+    lattice = art.get("fabric.sofa") or uv
     d, seat, back = 0.78, 0.42, 0.78
     # Small shadow gaps and softly rolled seams between the cushions.
     count = max(2, round(a/.73))
@@ -358,12 +365,12 @@ def sectional(a=2.2, b=1.6):
         x = (i-(count-1)/2)*width
         _upholstered(x,0,seat-.106,width-.004,d,.212,F.sofa_blue,uv,("front","top"),.026)
         _upholstered(x,d/2-.1,(seat+back)/2+.033,width-.004,.2,back-seat+.06,
-                     F.sofa_blue,uv,("front",),.036)
+                     F.sofa_blue,lattice,("front","back","top"),.036,LATTICE)
     rx = -a/2 + d/2
     with group((rx,-d/2-(b-d)/2,0),rot=(0,0,pi/2)):
         _upholstered(0,0,seat-.106,b-d-.004,d,.212,F.sofa_blue,uv,("front","top"),.027)
         _upholstered(0,d/2-.1,(seat+back)/2+.033,b-d-.004,.2,back-seat+.06,
-                     F.sofa_blue,uv,("front",),.036)
+                     F.sofa_blue,lattice,("front","back","top"),.036,LATTICE)
     # Brushed tapered feet and a thin recessed frame under the textile.
     box(0,0,.188,a-.065,d-.065,.04,F.poly_navy,.008)
     box(rx,-b/2,.188,d-.065,b-d-.065,.04,F.poly_navy,.008)
