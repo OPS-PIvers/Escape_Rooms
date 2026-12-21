@@ -99,6 +99,16 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 
 Whole-wall assemblies, useful as layout examples rather than for reuse: `room.py::architecture`, `desk.py::furniture`, `hall.py::south`, `records.py::west`, `vault.py::east`, `quay.py::quay`, `passage.py::passage` (the cable gallery), `playable.py::build` (the whole set in order).
 
+## Power-cut props (`art/kit/props/emergency.py`)
+
+Built for the media center's blackout. Thumbnails are in `art/catalog/media/shots/`. Their lights are baked only into the dark half of a switched set (see `art/media_center/README.md`, The power cut).
+
+| Prop | Function | Placement | Notes |
+|---|---|---|---|
+| Twin-head emergency light | `emergency_light(power, aim, drop, spread)` | wall, front toward −Y | each head aims at a floor point |
+| Camping lantern (lit) | `lantern(power)` | origin, on a surface | glows while the power is out |
+| Red generator outlet | `red_outlet()` | wall | marks what still has power |
+
 ## Museum props (`art/kit/props/museum.py`)
 
 Display cases, labels, a map table with treaty plates, a gallery bench, an archive cart and a timeline, first built for The Second Copy (`art/second_copy/`). Every piece builds at the origin with its front toward −Y; **wall** pieces hang on a +Y wall face at y = 0. Glass the game draws live uses the `Glazing` material, which the exporter skips (it shows white on the sheet). The room's whole layout is in `art/second_copy/furnish.py`.

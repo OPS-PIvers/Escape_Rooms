@@ -1008,5 +1008,5 @@ body.media {
 }
 @media (max-height:530px) {
   .media #goal {top:calc(max(12px,env(safe-area-inset-top)) + 44px); font-size:12px; padding:4px 10px;}
-  .media #radio {bottom:auto; top:60px; font-size:14px; max-width:min(520px,60vw);}
+  .media #radio {bottom:auto; top:92px; font-size:14px; max-width:min(520px,60vw);}
 }
