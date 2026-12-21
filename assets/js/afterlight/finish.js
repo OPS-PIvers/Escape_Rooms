@@ -38,7 +38,7 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
     s+=vec3(1.,.18,.04)*1.75*spec(v,n,vec3(sign(at.x)*1.79,2.13,5.44),shine*.77);
     s+=vec3(.45,.81,1.)*5.3*spec(v,n,vec3(0.,2.72,4.42),shine*.48);
     s+=vec3(1.,.52,.17)*3.9*spec(v,n,vec3(-1.43,2.31,6.83),shine);
-    if(max(abs(at.x)-2.06,max(at.z-7.36,3.64-at.z))>0.)s=mix(s,plain,.93)*.5;
+    if(max(abs(at.x)-2.06,max(at.z-7.36,3.64-at.z))>0.)s=mix(s,plain,.93)*.22;
   }else{
     // Reflected daylight is constrained to the actual six panes.
     vec2 windowPoint=at.xy+r.xy*((-3.39-at.z)/min(r.z,-.0005));

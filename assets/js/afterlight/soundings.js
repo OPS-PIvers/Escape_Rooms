@@ -87,6 +87,11 @@ function vessel(rescue=false){
   box(cream,-.56,1.36,-.42,.06,.5,.4);box(cream,-.56,1.36,.46,.06,.5,.3);
   add(prof([[-.72,1.71],[1.36,1.71],[1.31,1.79],[-.7,1.77]],1.42,.035),roof);
   box(wood,.32,1.128,0,1.92,.035,1.33);
+  // The floor inside is dark, so the sills read as the edge of a room.
+  box(iron,.31,1.151,0,1.72,.012,1.10);
+  add(new T.TorusGeometry(.15,.013,8,30),wood,at(.93,1.27,0,0,Math.PI/2));
+  for(let k=0;k<3;k++)box(wood,.93,1.27,0,.014,.29,.016,k*Math.PI/3);
+  box(wood,1.02,1.19,0,.12,.09,.5);
   // Lit inside: back wall and a chart table, so silhouettes read.
   box(cabin,-.49,1.36,.05,.02,.44,.5);box(cabin,.3,1.67,0,1.3,.012,.8);
   for(const s of [-1,1])box(glass,.33,1.36,s*.575,1.55,.48,.008);
@@ -111,9 +116,14 @@ function vessel(rescue=false){
   rod(wood,[.24,1.7,0],[.2,3.16,0],.047,.03);rod(wood,[.215,2.6,-.5],[.215,2.6,.5],.022);
   rod(wood,[.2,1.86,0],[-1.7,2.33,0],.034,.022);
   const stay=(a,b)=>rod(iron,a,b,.0068);
-  stay([.2,3.08,0],[2.92,1.0,0]);stay([.2,3.08,0],[-2.6,.66,0]);
+  stay([.2,3.08,0],[2.85,.94,0]);stay([.2,3.08,0],[-2.655,.66,-.3]);
+  box(iron,2.85,.925,0,.07,.05,.05);
+  // A capped transom with a post at each quarter, and the cleats on it.
+  const quarter=side(0,sheer(0))[2];
+  box(wood,-2.655,.625,0,.075,.045,2*quarter+.05);
+  for(const s of [-1,1]){rod(wood,[-2.655,.02,s*side(0,.05)[2]],[-2.655,.63,s*quarter],.04);box(iron,-2.655,.66,s*.3,.05,.03,.06)}
   for(const s of [-1,1]){for(const x of [-.5,.86]){stay([.2,3.0,0],[x,1.8,s*.71]);box(iron,x,1.8,s*.715,.05,.035,.03)}stay([.215,2.6,s*.5],[.2,3.08,0])}
-  stay([.2,2.98,0],[-1.7,2.33,0]);stay([-1.7,2.33,0],[-2.5,.7,0]);
+  stay([.2,2.98,0],[-1.7,2.33,0]);stay([-1.7,2.33,0],[-2.655,.66,.3]);
   rod(metal,[.95,1.76,-.45],[.99,3.1,-.45],.007);
   // Rails, stanchions, life-ring, tyres and side lamps.
   for(const s of [-1,1]){
@@ -177,7 +187,7 @@ function vessel(rescue=false){
   }
   let lantern=null,pumping=null;
   if(!rescue){
-    person(.62,.55,.02,slate,0,[[[.09,.48,.13],[.2,.52,.08],1],[[.09,.47,-.13],[.2,.5,-.08],-1]],.1);
+    person(.66,.735,0,oil,0,[[[.1,.5,.15],[.215,.55,.125],1],[[.1,.5,-.15],[.215,.55,-.125],-1]],.1);
     pumping=person(-.98,.31,.42,oil,.5,[[[.1,.46,.14],[.23,.46,.05],1],[[.1,.45,-.13],[.23,.42,.01],-1]],.22);
     person(-2.05,.31,-.12,oil,-.35,[[[.11,.5,-.16],[.24,.64,-.2],-1],[[.02,.44,.17],[.1,.35,.13],1]]);
     // The lantern hangs from the raised glove.
@@ -188,7 +198,7 @@ function vessel(rescue=false){
     rod(iron,[-.74,.31,.5],[-.74,.8,.5],.018);rod(iron,[-.74,.79,.44],[-.74,.79,.56],.012);
   }else{
     const down=[[[.02,.44,.17],[.09,.33,.14],1],[[.02,.44,-.17],[.09,.33,-.14],-1]],wave=[[[.02,.7,.17],[.05,.88,.16],1],down[1]];
-    person(.62,.55,.02,slate,0,down);person(-1.1,.31,.3,oil,-1.2,wave);person(-1.7,.31,.12,oil,-1.5,down);
+    person(.66,.735,0,oil,0,down);person(-1.1,.31,.3,oil,-1.2,wave);person(-1.7,.31,.12,oil,-1.5,down);
     person(-2.15,.31,.3,slate,-1.2,down);person(1.75,.45,-.2,oil,.2,down);
   }
   bake(batches,boat);

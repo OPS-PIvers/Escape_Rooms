@@ -303,7 +303,15 @@ def landing():
         box(0,0,1.076,.731,.28,.126,teal,.019)
         plaque('SIGNAL    WATCH',0,-.156,1.073,.61,.093)
         for s in (-1,1):
-            cyl(s*.271,0,1.231,.028,.217,brass)
-            bar((s*.271,0,1.339),(s*.271,0,2.701),.009,steel)
+            cyl(s*.232,0,1.212,.024,.146,brass)
+            cyl(s*.232,0,1.147,.036,.014,brass,b=.003)
+            cyl(s*.232,0,1.278,.034,.014,brass,b=.003)
+            cyl(s*.232,0,1.352,.030,.010,brass,b=.003)
+            cyl(s*.232,0,1.372,.017,.034,brass,b=.004)
+            bar((s*.232,0,1.35),(s*.232,0,2.69),.011,steel)
+            ball(s*.232,0,2.70,.020,.020,.020,brass)
+        # The two poles carry a yard with a pulley at each end for flags.
+        bar((-.40,0,2.62),(.40,0,2.62),.012,wood)
+        for s in (-1,1):ring(s*.36,0,2.585,.020,.005,brass,front)
         box(0,0,1.316,.572,.231,.062,wood,.01)
         ring(0,-.092,1.231,.079,.009,brass,front)

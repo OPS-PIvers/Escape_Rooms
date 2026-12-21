@@ -87,7 +87,7 @@ function printed(parts,c) {
       g.restore();
     }
   });
-  label(parts.index,.458,.225,1480,v(3.089,.952,-1.509),[-Math.PI/2,-Math.PI/2-.082,0,"YXZ"],(g,h)=>{
+  label(parts.index,.458,.225,1480,v(3.092,.952,-1.509),[-Math.PI/2,-Math.PI/2-.02,0,"YXZ"],(g,h)=>{
     paper(g,h);
     g.font="bold 58px monospace";
     for(let i=0;i<6;i++){
@@ -302,8 +302,18 @@ export function apparatus(scene,parts,c){
   }
   const pin=mount(parts.chart,new T.SphereGeometry(.023,18,12),0xb9321a,-3.585,0,0);
   const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
-  const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
-    mount(parts[name],new T.BoxGeometry(.925,.07,.012),0xed6421,0,2.736,z));
+  // A round tube behind its clips: bright along the middle, dim at the edges
+  // and toward each cap.
+  const tone=new Uint8Array(64*16*4);
+  for(let j=0;j<16;j++)for(let i=0;i<64;i++){
+    const cap=Math.min(i,63-i),k=Math.round(255*(.42+.58*Math.sin((j+.5)/16*Math.PI)**1.4)*(1-.45*Math.exp(-cap*.55)));
+    tone.set([k,k,k,255],(j*64+i)*4);
+  }
+  const tube=new T.DataTexture(tone,64,16);tube.colorSpace=T.SRGBColorSpace;tube.magFilter=T.LinearFilter;tube.needsUpdate=true;
+  const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>{
+    const lampTube=mount(parts[name],new T.PlaneGeometry(.925,.07),0xed6421,0,2.736,z);
+    lampTube.rotation.y=Math.PI;lampTube.material.map=tube;return lampTube;
+  });
   const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);
   const motion={door:0,exit:0,tray:0,drawer:-1,locker:0};
   // The far edge of the locker door is the hinge. Rotate the photograph

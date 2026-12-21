@@ -165,13 +165,20 @@ export function weather(scene,photo){
         float squall=.94*exp(-pow((out_+.07*(swirl-.5)-.515)/(.045+.03*p.y),2.));
         p.x=1.-abs(mod(p.x,2.)-1.);
         vec3 lamp=96.*vec3(-.775,.389,.498);
-        vec3 c=view(p,d,lamp,squall*1.2)*1.12+vec3(.010,.017,.027);
+        vec3 c=view(p,d,lamp,squall*.6)*1.12+vec3(.010,.017,.027);
         // Curtains of rain, lit from the open sky on one side, lifting a little
         // where they meet the water.
         float slant=out_*70.+(p.y-.4)*16.,fall=fbm(vec2(slant,p.y*2.5+time*.5)),band=fbm(vec2(slant*.23+3.,p.y*1.4));
-        vec3 veil=textureLod(photo,vec2(.90,clamp(p.y*.55+.28,.36,.80)),5.).rgb;
-        veil*=(.62+.55*band+.35*(fall-.5))*(.72+.4*smoothstep(.38,.6,p.y));
-        c=mix(c,veil*(1.-.55*night),squall*(.62+.38*smoothstep(.34,.45,p.y)));
+        vec3 air=mix(vec3(.050,.074,.112),vec3(.034,.050,.084),smoothstep(.45,.75,p.y));
+        air*=.72+.5*band+.35*(fall-.5);
+        // Under it the water, with its own chop, running up into the rain.
+        float deep=max(.012,.452-p.y),row_=1./deep;
+        vec2 w=vec2(out_*26.*(1.+.09*row_),row_*2.6);
+        float chop=fbm(w*vec2(1.,1.3)+vec2(time*.10,time*.16)),lace=fbm(w*vec2(3.1,3.6)-vec2(time*.12,-time*.2));
+        vec3 water=mix(vec3(.011,.025,.044),vec3(.034,.066,.104),smoothstep(.3,.68,chop));
+        water+=vec3(.20,.26,.32)*smoothstep(.60,.76,chop*.62+lace*.46)*smoothstep(.02,.09,deep);
+        vec3 veil=mix(water,air,smoothstep(.425,.452,p.y));
+        c=mix(c,veil*(1.-.55*night),min(1.,squall*1.15));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
