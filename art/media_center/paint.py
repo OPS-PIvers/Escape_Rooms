@@ -425,14 +425,19 @@ def quixote_cream(w=360, h=460):
 
 
 def fabric(w=512, h=683):
-    """Two upholstery swatches stacked in one cell, squeezed to fit (the
-    seat meshes stretch them back): top, the booths' red and white
-    triangles (Paul's booth-fabric.jpg, 60 cm square); bottom, the navy
-    lounge weave (navy-fabric.jpg, 30 cm square)."""
+    """Three upholstery swatches in one cell, squeezed to fit (the seat
+    meshes stretch them back): top, the booths' red and white triangles
+    (Paul's booth-fabric.jpg, 60 cm square); bottom left, the navy lounge
+    weave (navy-fabric.jpg, 30 cm square); bottom right, the sectional
+    backs' triangle lattice (sofa-back.jpg covers 48 cm; its pattern
+    repeats every 512 px, so a 1024 px crop is one 24 cm tile)."""
     img = canvas(w, h, (230, 228, 224))
     half = img.height // 2
+    mid = img.width // 2
     img.paste(desat(photo("booth-fabric.jpg"), 0.8).resize((img.width, half), Image.LANCZOS), (0, 0))
-    img.paste(photo("navy-fabric.jpg").resize((img.width, img.height - half), Image.LANCZOS), (0, half))
+    img.paste(photo("navy-fabric.jpg").resize((mid, img.height - half), Image.LANCZOS), (0, half))
+    lattice = photo("sofa-back.jpg").crop((256, 256, 1280, 1280))
+    img.paste(lattice.resize((img.width - mid, img.height - half), Image.LANCZOS), (mid, half))
     return img
 
 

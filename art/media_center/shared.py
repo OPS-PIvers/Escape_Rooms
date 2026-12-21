@@ -149,7 +149,7 @@ spine_art["surface"] = [0.42, 0, 0.35]
 from layout import POSTERS, cover_uv, fabric_uv  # noqa: E402
 
 art.register(spine_art, {"spines": UV["spines"]})
-art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1)})
+art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1), "fabric.sofa": fabric_uv(2)})
 art.register(atlas, {key: UV[key] for key in POSTERS})
 art.register(atlas, {"cover." + key: cover_uv(key) for key in POSTERS})
 
