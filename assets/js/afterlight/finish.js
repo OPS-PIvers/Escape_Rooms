@@ -133,7 +133,7 @@ if(family>=20){
     // Metals: soft tarnish and fingerprints, no direction on long runs.
     float tarnish=cloud(at*9.),spot=cloud(at*58.);
     albedo*=.8+.34*tarnish+.05*(spot-.5);
-    dr=.17*(tarnish-.48)+.07*(spot-.5);
+    dr=.05+.17*(tarnish-.48)+.07*(spot-.5);
   }else if(family==23){
     // Riven slate, sealed and mopped. Low areas keep a skin of water.
     float riven=cloud(at*vec3(5.,5.,7.)),grit=cloud(at*vec3(70.,70.,85.));

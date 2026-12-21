@@ -33,8 +33,8 @@ def shell():
             with group((x,y,0),(0,0,a)):
                 if a==0:
                     box(0,.07,.47,w,.14,.94,chalk)
-                    box(0,.07,3,w,.14,.6,chalk)
-                    for s in (-1,1):box(s*3.18,.07,1.82,1.24,.14,1.76,chalk)
+                    box(0,.07,3,5.12,.14,.6,chalk)
+                    for s in (-1,1):box(s*3.18,.07,2.12,1.24,.14,2.36,chalk)
                 elif a==pi:
                     for s in (-1,1):box(s*2.24,.07,1.65,3.14,.14,3.3,chalk)
                     box(0,.07,2.8,1.34,.14,1,chalk)
