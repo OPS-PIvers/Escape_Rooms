@@ -27,6 +27,8 @@ SPECS = {
     # up the room probe in patches).
     "kick_steel": (material, ("Satin stainless", "a4a7aa", 0.55, 0.3), {}),
     "black_plastic": (material, ("Black plastic", "1b1c1f", 0.48), {}),
+    # A standby LED that goes out with the mains (switched rooms).
+    "mains_lamp": (material, ("Mains lamp", "7c1d1b", 0.3), dict(emit=("ff3030", 3.0))),
     "grey_plastic": (material, ("Graphite plastic", "2b2d31", 0.42), {}),
     "rubber": (material, ("Black rubber", "121212", 0.7), {}),
     "edge_band": (material, ("Grey edge band", "8e9093", 0.45), {}),
@@ -207,6 +209,8 @@ SPECS = {
     # colour), so pale woods need large green and blue factors.
     "honey": (timber, ("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16), {}),
     "maple": (timber, ("School maple", (3.1, 5.0, 5.4), 0.38, 0.18), {}),
+    "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.42, 0.18), {}),
+    "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),
     # A canoe's split cedar sheathing: pale and warm, unvarnished.
     "cedar_sheathing": (timber, ("Cedar sheathing", (6.4, 8.4, 8.6), 0.85, 0.0), {}),

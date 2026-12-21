@@ -254,11 +254,11 @@ def chromebook_cart():
                           (0,-.035,end*.055),(0,-.035,end*.042)],.007,chrome,bezier=True)
                     cyl(0,-.035,end*.046,.0096,.003,F.rubber,n=20)
                 cyl(0,-.035,0,.009,.093,grey_plastic,n=20)
-            box(-side*.441,-.009,.128,.047,.008,.038,alu,.001)
-            box(-side*.463,-.019,.128,.009,.022,.036,alu,.001)
+            box(-side*.441,-.009,.128,.047,.008,.038,F.kick_steel,.001)
+            box(-side*.463,-.019,.128,.009,.022,.036,F.kick_steel,.001)
             ring(-side*.463,-.04,.128,.019,.0035,chrome,(0,pi/2,0),n=28)
             for z in (.118,.138):
-                cyl(-side*.426,-.013,z,.003,.002,chrome,(pi/2,0,0),n=12)
+                cyl(-side*.426,-.013,z,.003,.002,F.kick_steel,(pi/2,0,0),n=12)
             for k in range(6):
                 box(-side * w / 4, -0.007, 0.25 + k * 0.025, w / 2 - 0.12, 0.002, 0.008, black_plastic, 0)
                 box(-side*w/4,-.009,.255+k*.025,w/2-.118,.007,.003,enamel,.001,rot=(.42,0,0))

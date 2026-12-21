@@ -2,7 +2,7 @@
 The shelf is baked parked (passage clear), then rolls 1.28 m at runtime.
 """
 from math import pi
-from studio import box, cyl, ring, brass, group, item, text, light, opalescent, tube
+from studio import box, cyl, ring, brass, group, item, text, light, opalescent, tube, material
 from props import finishes as F, recording, tables, shelving, museum, decor
 
 
@@ -70,6 +70,8 @@ def build():
             box(-8.53 + i*.12, 6.308, 1.39, .045, .042, 2.55, F.honey, .004)
         for i in range(6):
             box(-8.566, 6.56+i*.48, 1.45, .105, .442, 1.84, F.sofa_blue, .023)
+        # Black felt behind the slats, so the gaps read as depth.
+        box(-7.053, 9.276, 1.51, 2.93, .008, 2.55, material("Slat felt", "14161a", .95), 0)
         for i in range(23):
             box(-8.45+i*.127, 9.243, 1.51, .094, .073, 2.55, F.honey if i%4 == 0 else F.sofa_blue, .012)
         box(-7.06, 9.16, 1.93, 1.13, .081, .23, F.black_plastic, .012)

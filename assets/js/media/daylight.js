@@ -34,6 +34,9 @@ export const finish = `
   float value=dot(albedo,vec3(.26,.64,.10));
   float black=1.-smoothstep(.025,.12,value);
   float fill=clamp(dot(light,vec3(.26,.64,.10)),.05,1.2);
+  // Snow light through the weave of the roller shades.
+  if(abs(coat.x-.85)<.001&&at.y>1.&&(at.x>14.24||at.z<-8.95))
+    c+=albedo*vec3(.90,.97,1.05)*(.62+.10*sin(at.y*9.+at.x+at.z));
   // A ceiling panel with no power is grey plastic, not a dim lamp.
   if(kind>5.5 && kind<6.2) c*=mix(.4,1.,lampNow);
   // The camera's toe holds the texture of black cloth even against the
@@ -42,8 +45,8 @@ export const finish = `
   float office=step(at.x,-5.3)*step(-5.7,at.z)*step(at.z,-1.3);
   float bounce=(1.-booth*.62)*(1.-office*(1.-lampNow)*.86);
   c+=vec3(.94,.989,1.10)*bounce*((.003+.007*black)*(.42+.71*fill)+.007*grazing*black);
-  c+=vec3(.52,.77,1.18)*skyFacing*(.39*albedo+.008)*(.32+.65*fill);
-  c*=vec3(1.+.016*fill,1.,.973)+vec3(-.065,.066,.23)*windowLight;
+  c+=vec3(.70,.83,1.02)*skyFacing*(.39*albedo+.008)*(.32+.65*fill);
+  c*=vec3(1.+.016*fill,1.,.973)+vec3(-.02,.03,.09)*windowLight;
   // A rolling range can't cast permanent shadows on its neighbour.
   // Approximate occlusion inside each 34 cm shelf bay in the range's
   // unrolled coordinates, including the narrow contact at each foot.
@@ -77,12 +80,16 @@ export const finish = `
     float cell=hash3(vec3(floor(at.xz/.61),.7));
     c*=vec3(.675,.675,.682)*(.962+.069*cell);
     c*=1.-line*.48-flange*.055;
-    c+=vec3(.028,.046,.081)*windowLight;
+    c+=vec3(.036,.046,.060)*windowLight;
   }
   if(at.y<.002&&kind>1.5&&kind<2.5&&coords.x<.25&&coords.y>.75){
     // Short-pile charcoal carpet, with brushed fibres and quieter seams.
     c=mix(c,vec3(.074,.075,.081)*fill,.23);
     c+=vec3(.024,.029,.037)*fill*grazing;
+    // The real tiles are a greyer blue, and they catch the snow light in
+    // a pool in front of the glass.
+    c=mix(c,vec3(dot(c,vec3(.3,.55,.15))),.38);
+    c*=1.+vec3(1.0,1.12,1.25)*min(1.,windowLight*.9);
   }
   // Compression-weave backrests and perforations on the folding tables.
   // The projection follows the dominant local axis of the fabric.
@@ -228,21 +235,21 @@ export function winterWindows(scene, view, uniforms) {
           float u=.49+(east?-1.:1.)*(.35*angle+.022*offset);
           float v=.51+.04*(cameraPosition.y-1.53)+ray.y*1.25;
           vec3 vista=texture2D(trees,vec2(u,clamp(v,.004,.996))).rgb;
-          vec3 snow=vec3(.82,.912,1.);
-          vec3 sky=vec3(.54,.794,1.);
+          vec3 snow=vec3(.90,.95,1.);
+          vec3 sky=vec3(.72,.84,.96);
           // Diffuse light off snow fills in the branches. Away from
           // the horizon the image gives way to sky and the snowfield.
-          vec3 c=vista*vec3(1.12,1.47,1.80)+vec3(.108,.178,.263);
+          vec3 c=vista*vec3(1.30,1.46,1.62)+vec3(.13,.17,.21);
           c=mix(c,snow,1.-smoothstep(.015,.19,v));
           c=mix(c,sky,smoothstep(.86,.99,v));
           // Snow in the air: the trees thin out to a blue-grey nothing.
           float grey=dot(c,vec3(.3,.55,.15));
-          vec3 storm=vec3(.42,.515,.625);
+          vec3 storm=vec3(.64,.70,.765);
           // Squalls drift across the lot: the far side comes and goes.
           vec2 drift=vec2(angle*3.2+seconds*.11,ray.y*5.-seconds*.02);
           float squall=.6*gust(drift)+.4*gust(drift*2.3+seconds*.07);
           float haze=clamp(.40+.42*squall+.16*smoothstep(.4,.8,v),0.,.93);
-          c=mix(mix(vec3(grey),c,.42)*vec3(.62,.74,.90),storm,haze);
+          c=mix(mix(vec3(grey),c,.42)*vec3(.84,.91,1.),storm,haze);
           vec2 air=vec2(angle,ray.y);
           float lean=.34+.3*gust(vec2(seconds*.09,3.));
           // From across the room only the distant snow is in view.
@@ -251,8 +258,8 @@ export function winterWindows(scene, view, uniforms) {
           float close=max(flakes(air+.71,.024,.20,lean*1.1,.09)*.66*mix(.35,1.,near),
             flakes(air+1.3,.062,.46,lean*1.25,.16)*.42*near);
           // White against the trees, all but lost against snow and sky.
-          c=mix(c,vec3(.80,.86,.92),far*(.7+.5*squall));
-          c=mix(c,vec3(.86,.90,.95),close);
+          c=mix(c,vec3(.90,.94,.98),far*(.7+.5*squall));
+          c=mix(c,vec3(.95,.97,1.),close);
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }`,

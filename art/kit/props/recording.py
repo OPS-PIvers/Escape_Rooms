@@ -24,7 +24,7 @@ def proof_box():
         for i in range(13):
             box(s*(.22 + i*.006), -.2301, .042, .003, .001, .023, F.rubber, .0004)
     box(-.16, -.232, .04, .036, .01, .024, F.keycap)
-    cyl(-.12, -.232, .04, .004, .006, F.status_red, rot=face)
+    cyl(-.12, -.232, .04, .004, .006, F.mains_lamp, rot=face)
     text("LUX   /   420", 0, -.231, .043, .018, F.black_plastic)
     light((0, 0, .092), 1.8, "ffedd4", .4, (0, 0, 1))
 

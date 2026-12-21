@@ -405,8 +405,8 @@ function glazing(scene) {
   for (const [a,b] of [[-10.9,-9.97],[-8.45,-6.62],[-4.16,-2.14],[-1.62,.08],[2.49,5.42],[6.91,8.8]]) {
     pane(-5.714,1.46,-(a+b)/2,b-a-.04,1.16,Math.PI/2,"interior-glass");
   }
-  pane(11.4,1.54,-9.08,3.56,1.49,0,"window");
-  for (const z of [5.225,2.675,.125]) pane(14.35,1.54,z,2.1,1.48,-Math.PI/2,"window");
+  pane(11.4,1.70,-9.08,3.56,1.80,0,"window");
+  for (const z of [5.225,2.675,.125]) pane(14.35,1.70,z,2.1,1.80,-Math.PI/2,"window");
   return power => { glass.uniforms.level.value = .05 + .95*power; };
 }
 

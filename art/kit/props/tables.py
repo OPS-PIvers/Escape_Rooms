@@ -107,8 +107,8 @@ def round_table(dia=1.2, h=0.74):
     """A round white conference table on a F.silver disc pedestal."""
     mark("table", w=dia, d=dia, h=h, round=True)
     r = dia / 2
-    loft([[(r * cos(k * tau / 40), r * sin(k * tau / 40), h - 0.03) for k in range(40)],
-          [(r * cos(k * tau / 40), r * sin(k * tau / 40), h) for k in range(40)]], F.laminate, name="Table top")
+    loft([[(r * cos(k * tau / 96), r * sin(k * tau / 96), h - 0.03) for k in range(96)],
+          [(r * cos(k * tau / 96), r * sin(k * tau / 96), h) for k in range(96)]], F.laminate, name="Table top")
     cyl(0, 0, h / 2, 0.05, h - 0.04, F.silver, n=24)
     lathe(0, 0, 0, [(0.0, 0.0), (0.32, 0.0), (0.32, 0.012), (0.2, 0.03), (0.06, 0.045)], F.silver, 32)
     cyl(0, 0, h - 0.045, 0.2, 0.02, F.silver, n=24)

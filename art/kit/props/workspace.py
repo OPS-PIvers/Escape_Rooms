@@ -325,7 +325,7 @@ def keepsake_tin(letters, lid):
     with item(lid):
         loft([rrect(.153,.097,.014,6,.027),rrect(.153,.097,.014,6,.032),
               rrect(.149,.093,.013,6,.034)],teal, name="Tin cover")
-        box(0,0,.0341,.116,.053,.0003,F.pages,.0001)
-        text("MINTS",0,0,.0345,.034,teal,"Serif-Bold",rot=(0,0,0))
+        box(0,0,.0344,.116,.053,.0008,F.pages,.0001)
+        text("MINTS",0,0,.035,.034,teal,"Serif-Bold",rot=(0,0,0))
         box(0,-.047,.028,.036,.006,.005,F.chrome,.001)
         text("2006",0,0,.0266,.023,F.pages,"Serif-Regular",rot=(pi,0,0))

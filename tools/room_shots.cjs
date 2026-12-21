@@ -1,7 +1,7 @@
 // Screenshots of a baked room from fixed camera poses, for visual review.
 //
 //   node server.js &
-//   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name] [--scale 2]
+//   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name] [--scale 2] [--supersample]
 //       [--state '{"power":false}']
 //
 // <room> is a key of tools/shots.json (media, archive, lesson, ...). Each
@@ -16,6 +16,8 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 const args = process.argv.slice(2);
+const at = args.indexOf("--supersample");
+const supersample = at >= 0 && !!args.splice(at, 1);
 const flag = (k, d) => {
   const i = args.indexOf(k);
   if (i < 0) return d;
@@ -55,6 +57,16 @@ fs.mkdirSync(outdir, { recursive: true });
       };
     }
   });
+  // SwiftShader's multisampling leaves pinholes along edges that two
+  // triangles share, which real cards don't. --supersample draws without it,
+  // at twice the size or more, and the shrunk picture is smoothed instead.
+  if (supersample)
+    await page.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, options) {
+        return get.call(this, type, { ...options, antialias: false });
+      };
+    });
   await page.goto(base + spec.page);
   await page.evaluate(() => localStorage.clear());
   await page.reload();

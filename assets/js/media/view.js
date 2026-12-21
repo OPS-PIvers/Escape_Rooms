@@ -803,7 +803,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // A dark room is shown a little brighter than it is, once the eyes
     // have had time (adapt).
     if (reduce.matches || eyes < 0) eyes = dark;
-    uniforms.exposure.value = .79 + .58 * eyes;
+    uniforms.exposure.value = .72 + .65 * eyes;
     uniforms.torch.value = s.torch ? .6 + .4 * dark : 0;
     beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
     dome.intensity = 1.7 - 1.35 * dark;
@@ -812,7 +812,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   // The snow never stops, even when you do. A view at rest is one finished
   // frame, so only the windows are drawn again on top of it: their own depth
   // from that frame keeps every chair and mullion in front.
-  const openings = [[[9.6,.78,-9.4],[13.2,2.3,-9]],...[[3.9,6.3],[1.6,3.8],[-1,1.2]].map(([a,b]) => [[14.2,.78,a],[14.7,2.3,b]])]
+  const openings = [[[9.6,.78,-9.4],[13.2,2.62,-9]],...[[3.9,6.3],[1.6,3.8],[-1,1.2]].map(([a,b]) => [[14.2,.78,a],[14.7,2.62,b]])]
     .map(([a,b]) => new T.Box3(new T.Vector3(...a),new T.Vector3(...b)));
   const lens = new T.Frustum(), sight = new T.Matrix4();
   let flurry = 0;

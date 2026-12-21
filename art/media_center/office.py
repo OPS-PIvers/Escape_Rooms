@@ -475,7 +475,7 @@ def build():
     with item("office-guest-chair"), group((PEN[0] + 0.55, 6.52, 0), rot=(0, 0, pi + 0.15)):
         mesh_chair()
     with group((LEG[0] - 0.35, YB - 0.3, 0), rot=(0, 0, 0.4)):
-        backpack("1d1d20")
+        backpack("2f3a4c")
     # The wastebasket by the peninsula, a clear liner over its rim.
     with item("office-bin"):
         with group((PEN[0]-.3,7.3,0)):

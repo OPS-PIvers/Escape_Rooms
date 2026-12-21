@@ -26,6 +26,11 @@ class Rules:
     # Share of the fill (0-1) that goes out with the switched lights, for a
     # room that can lose its power. Needs `fill` and `occlusion`.
     fill_switched = 0.0
+    # Pieces whose corners snap to one half-millimetre grid shared by the
+    # whole room. Zones are stored with their own 16-bit ranges, so without
+    # it a wall's neighbours round differently and pinholes sparkle along
+    # the join.
+    welded = frozenset()
 
     def in_preview(self, obj, name, p):
         """Whether a part is drawn while moving on slow devices."""

@@ -271,11 +271,44 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     )
     if error:
         raise RuntimeError(f"Embree returned {error}")
+    global hidden
+    hidden = None
+    if getattr(rules, "fill_switched", 0):
+        library.irradiance_covered.restype = ctypes.POINTER(ctypes.c_uint8)
+        flags = np.ctypeslib.as_array(library.irradiance_covered(), shape=(len(probes),))
+        hidden = flags[len(verts) :].astype(bool)
     start = 0
     for name, (v, _, _) in zip(names, meshes):
         rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)
         start += len(v)
     return out[: len(verts)], out[len(verts) :]
+
+
+def fill_hidden(charts, grid):
+    """Light for the samples under things that lie on a surface, spread in
+    from the open samples round them, so no dark leaks out at the edges."""
+    start = 0
+    for (w, h), *_ in charts:
+        end = start + w * h
+        gone = hidden[start:end].reshape(h, w)
+        if gone.any() and not gone.all():
+            light = grid[start:end].reshape(h, w, 4).astype("f4")
+            for _ in range(6):
+                if not gone.any():
+                    break
+                known = np.pad(~gone, 1).astype("f4")
+                around = np.pad(light * known[1:-1, 1:-1, None], ((1, 1), (1, 1), (0, 0)))
+                total = np.zeros_like(light)
+                weight = np.zeros((h, w), "f4")
+                for dy in range(3):
+                    for dx in range(3):
+                        total += around[dy : dy + h, dx : dx + w]
+                        weight += known[dy : dy + h, dx : dx + w]
+                now = gone & (weight > 0)
+                light[now] = total[now] / weight[now][:, None]
+                gone = gone & ~now
+            grid[start:end] = np.round(light).astype("u1").reshape(-1, 4)
+        start = end
 
 
 def export(build, output, lib, quality):
@@ -297,6 +330,8 @@ def export(build, output, lib, quality):
         previews.append(reduced)
         names.append(name)
     paint, grid = trace(lib, batches, names, chart_samples, lamps, quality)
+    if hidden is not None:
+        fill_hidden(atlas.charts, grid)
     print(f"Lighting done at {monotonic() - t:.1f}s", flush=True)
     meta = {
         "palette": [palette(m) for m in materials],
@@ -309,11 +344,18 @@ def export(build, output, lib, quality):
         count = len(geom)
         if len(faces) == 0:
             continue
-        origin = geom[:, :3].min(axis=0)
-        span = np.maximum(0.000001, np.ptp(geom[:, :3], axis=0))
+        points = geom[:, :3]
+        if name in rules.welded:
+            points = np.rint(points * 2048) / 2048
+        origin = points.min(axis=0)
+        span = np.maximum(0.000001, np.ptp(points, axis=0))
+        if name in rules.welded:
+            # Steps are powers of two of a metre, so every range holds the
+            # shared grid exactly.
+            span = 65535 * 2.0 ** np.ceil(np.log2(np.maximum(span / 65535, 2.0**-17)))
         meta["meshes"].append([name, count, faces.size, origin.tolist(), span.tolist(), reduced])
         attrs = [
-            np.round((geom[:, :3] - origin) / span * 65535).astype("<u2"),
+            np.round((points - origin) / span * 65535).astype("<u2"),
             np.round(geom[:, 3:6] * 127).astype("i1"),
             geom[:, 8].astype("u1"),
             np.round(np.clip(geom[:, 6:8], 0, 1) * 65535).astype("<u2"),

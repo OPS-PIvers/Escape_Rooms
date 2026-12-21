@@ -44,8 +44,8 @@ def plan():
         light((.08, 8.66, .36), 3.5, "a9c8ff", .1)
     # The exit signs run on their own batteries.
     with item("emergency"):
-        light((HALF_CAF[0] + .35, (MAIN[0] + MAIN[1]) / 2, 2.5), 7, "3dff84", .16)
-        light((6.08, PLAN_Y1 - .35, 2.45), 6, "3dff84", .16)
+        light((HALF_CAF[0] + .35, (MAIN[0] + MAIN[1]) / 2, 2.5), 2.8, "3dff84", .16)
+        light((6.08, PLAN_Y1 - .35, 2.45), 2.5, "3dff84", .16)
 
 
     with item("outlets"):

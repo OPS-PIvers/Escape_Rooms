@@ -71,11 +71,11 @@ studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "offi
 class Media(Rules):
     # A squarer layout keeps both dimensions under the WebGL 4096 limit
     # without lowering the sampling density on furniture.
-    atlas_width = 3584
+    atlas_width = 4064
     kinds = {"Art": 2, "Spine print": 2}
     emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 6,
                 "Standby lens": 6.4, "Lantern lens": 4, "Ready lamp": 4,
-                "Phone screen": 6, "Mic light": 6, "Power white": 6}
+                "Phone screen": 6, "Mains lamp": 6, "Mic light": 6, "Power white": 6}
     # The power fails during the game: everything on the lighting circuit is
     # baked apart from the daylight, the exit signs and the batteries
     # (storm.py). view.js brings it up and down, and the walk-in office also
@@ -83,12 +83,13 @@ class Media(Rules):
     switched = {"lights", "office-light", "lab-bench", "booth-wall", "booth-deck"}
     fill_switched = 0.93
     zoned = {"building", "floor", "lights", "furniture"}
+    welded = frozenset({"building"})
     # Daylight and white LED light bouncing off white walls and desks: a
     # neutral, slightly cool fill, stronger than Night Shift's lamplight.
     fill = (0.93, 0.95, 1.0, 1.5)
     # Contact shadows under the furniture and darker corners: openness rays
     # reach under seats and tables and shade the panels' light as well.
-    occlusion = (2.0, 0.9, 1.0)
+    occlusion = (2.0, 0.75, 0.55)
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
@@ -99,6 +100,12 @@ class Media(Rules):
         # its pedestal. The office was modelled a quarter turn round
         # (shared.py): the peninsula's drawers (0-2) open west in the
         # turned frame, which is world -x; the leg's open toward +x.
+        if name == "building":
+            # The bevels up the pillars' corners are lit at their two ends
+            # only, hard against the floor and ceiling: a black line from
+            # one to the other. Light them from further along.
+            corner = (abs(points[:, 3:5]).min(axis=1) > .3) & (abs(points[:, 5]) < .1)
+            points[corner, 2] = points[corner, 2].clip(.45, 2.5)
         if name in FLAT_FILES:
             points[:, 1] -= .315
         if name in ("drawer", "tin-lid"):
@@ -147,10 +154,12 @@ class Media(Rules):
         # handle up close.
         if name.startswith(("lab-", "booth-deck", "booth-desk")):
             return 82
-        if name in ("building", "ceiling-grid"):
+        if name == "building":
+            return 27
+        if name == "ceiling-grid":
             return 22
         if name == "floor":
-            return 44
+            return 40
         if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
             return 46
         # The office desk is seen up close with small things on it: finer

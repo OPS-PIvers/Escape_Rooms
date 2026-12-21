@@ -91,6 +91,11 @@ struct Sky {
   // openness and contact shading as the direct light.
   float switched = 0;
 };
+// Samples that something lies flat on (a wall behind its poster). They see
+// nothing, and smoothed into their neighbours they put a black halo round
+// the thing. The exporter fills them in from the open samples beside them.
+static std::vector<uint8_t> covered;
+extern "C" const uint8_t *irradiance_covered() { return covered.data(); }
 static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
                 const Light *lamps, int nl, const Probe *points, int count,
                 Pixel *out, int quality, Sky fill) {
@@ -127,8 +132,9 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
   // A room that goes dark shows every step in a weak light: trace those with
   // more rays, and follow them further down.
   bool fine = fill.switched > 0;
+  covered.assign(fine ? count : 0, 0);
   float faint = fine ? .0008f : .004f;
-  int some = std::min(fine ? 12 : 4, quality), few = std::min(fine ? 6 : 1, quality);
+  int some = std::min(fine ? 20 : 4, quality), few = std::min(fine ? 10 : 1, quality);
 #pragma omp parallel for schedule(dynamic, 256) num_threads(omp_get_num_procs())
   for (int j = 0; j < count; j++) {
     auto &probe = points[j];
@@ -151,6 +157,8 @@ static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
         Vec dir = tx * a.x + ty * a.y + n * a.z;
         near += fine ? open(scene, p, dir, .15f) : clear(scene, p, dir, .15f);
       }
+      if (fine && near < .3f * occ)
+        covered[j] = 1;
       near = 1 - fill.contact + fill.contact * near / occ;
     }
     Vec direct{0, 0, 0};
