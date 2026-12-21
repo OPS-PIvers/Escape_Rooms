@@ -9,7 +9,7 @@ import {apparatus} from "./assets/js/afterlight/apparatus.js";
 
 // Parse the exported streams with the actual renderer. Ignore only painting
 // operations: canvas drawing and the shaders are checked in the browser.
-const context=new Proxy({},{get:(_,k)=>k==="createRadialGradient"?()=>({addColorStop(){}}):()=>{}});
+const context=new Proxy({},{get:(_,k)=>k==="createRadialGradient"?()=>({addColorStop(){}}):k==="createImageData"?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{}});
 globalThis.document={createElement:()=>({getContext:()=>context}),getElementById:()=>null};
 T.TextureLoader.prototype.loadAsync=async()=>new T.Texture();
 T.CubeTextureLoader.prototype.loadAsync=async()=>new T.CubeTexture();
@@ -21,7 +21,7 @@ const gear=apparatus(scene,model.parts,c);
 // Printed records must sit on their actual paper or panel. A mirrored Z
 // coordinate on the eastern bench can otherwise cover a different document.
 scene.updateMatrixWorld();
-for(const id of ["brief","schedule","service","index","chart","tide"]){
+for(const id of ["brief","schedule","service","index","chart","tide","register"]){
   const page=model.parts[id].children.find(obj=>obj.userData.print);
   assert.ok(page,"Missing physical record "+id);
   const box=new T.Box3();

@@ -15,6 +15,14 @@ vec3 reflectedRay(vec3 p, vec3 ray, bool relay){
 }
 
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
+  // Out on the gallery there is only weather: a dim sky, the last light in
+  // the west, the sea, and the two caged lamps beside the door.
+  if(at.z>7.56){
+    vec3 sky=mix(vec3(.030,.044,.062),vec3(.12,.165,.25),smoothstep(-.12,.34,r.y));
+    sky+=vec3(.42,.17,.12)*exp(-pow((r.x-.62)*2.2,2.))*exp(-abs(r.y-.1)*8.)*step(0.,r.z);
+    return sky*(1.-.5*rough)
+      +vec3(1.,.62,.26)*1.5*spec(v,n,vec3(sign(at.x)*1.622,1.834,7.87),shine*.6);
+  }
   bool relay=at.z>3.43;
   vec3 dir=reflectedRay(at,r,relay);
   float lod=clamp(.25+rough*10.,.5,7.);
@@ -22,11 +30,15 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
                   textureLod(roomReflection,dir,lod).rgb;
   vec3 s=(.018+room*1.55+room*room*2.25)*(.52+.48*min(light,vec3(1.6)));
   if(relay){
+    // Broad painted walls show no lamp of their own: a round highlight there,
+    // away from any fitting, reads as a stain.
+    vec3 plain=s;
     // The inspection cabinet, red safe light and fog-bell fitting.
     s+=vec3(1.,.86,.59)*2.2*spec(v,n,vec3(-1.34,1.41,5.44),shine*.48);
     s+=vec3(1.,.18,.04)*1.75*spec(v,n,vec3(sign(at.x)*1.79,2.13,5.44),shine*.77);
     s+=vec3(.45,.81,1.)*5.3*spec(v,n,vec3(0.,2.72,4.42),shine*.48);
     s+=vec3(1.,.52,.17)*3.9*spec(v,n,vec3(-1.43,2.31,6.83),shine);
+    if(abs(n.y)<.5&&max(abs(at.x)-2.06,max(at.z-7.36,3.64-at.z))>0.)s=mix(s,plain,.93)*.22;
   }else{
     // Reflected daylight is constrained to the actual six panes.
     vec2 windowPoint=at.xy+r.xy*((-3.39-at.z)/min(r.z,-.0005));
@@ -44,4 +56,111 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   }
   return s;
 }
+`;
+
+// Close-range finishes for the station's own materials. The shared kit's
+// polish and metal families are tuned to small walnut-room props. Cabinets,
+// tiles and long pipe runs need softer, larger wear, without a visible lattice.
+export const grain=([name,,,,kind,,metal])=>{
+  if(kind!==0)return undefined;
+  if(/enamel/i.test(name))return 20;
+  if(/bakelite|lacquer|glaze|porthole/i.test(name))return 25;
+  if(name==="Sea tile")return 21;
+  if(/^plaster/i.test(name))return 26;
+  if(/^slate \d/i.test(name))return 23;
+  if(/^slate work/i.test(name))return 24;
+  if(metal>.5)return 22;
+  return undefined;
+};
+export const helpers=`
+const mat3 spin=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
+float cloud(vec3 p){
+  float sum=.5*noise3(p);p=spin*p*2.03+3.1;
+  sum+=.28*noise3(p);p=spin*p*2.11+1.7;
+  return (sum+.22*noise3(p));
+}
+// Tilt from the slope of the noise itself, worked out at every pixel. The
+// screen-space version steps in 2 x 2 blocks, which glossy tiles show.
+vec3 ripple(vec3 n,float scale,float depth){
+  vec3 p=at*scale;const float e=.35;
+  float h=noise3(p);
+  vec3 g=vec3(noise3(p+vec3(e,0.,0.)),noise3(p+vec3(0.,e,0.)),noise3(p+vec3(0.,0.,e)))-h;
+  g*=depth*scale/e;
+  return normalize(n-(g-n*dot(g,n)));
+}
+vec3 relief(vec3 n,float h){
+  vec3 dx=dFdx(at),dy=dFdy(at);
+  vec3 a=cross(dy,n),b=cross(n,dx);
+  float det=dot(dx,a);
+  if(abs(det)<1e-12)return n;
+  vec3 m=normalize(abs(det)*n-sign(det)*(dFdx(h)*a+dFdy(h)*b));
+  vec3 lean=m-n*dot(m,n);
+  float tilt=length(lean);
+  return tilt>.2?normalize(n+lean*(.2/tilt)):m;
+}
+`;
+export const wear=`
+#ifndef LOW_POWER
+if(family>=20){
+  float h=0.,k=1.,dr=0.;
+  float facing=smoothstep(.1,.4,dot(n,v));
+  if(family==20){
+    // Sprayed enamel: faint orange peel, hand-darkened patches, and scuffs
+    // from boots and mop heads along the plinth.
+    float broad=cloud(at*3.1),fine=cloud(at*23.);
+    float peel=noise3(at*430.)*resolve(.0023,footprint);
+    float kick=(1.-smoothstep(.1,.52,at.y))*smoothstep(.43,.72,cloud(at*vec3(5.,19.,5.)));
+    float chip=smoothstep(.755,.775,cloud(at*41.))*(1.-smoothstep(.0,.9,at.y))*resolve(.006,footprint);
+    k=.965+.07*broad+.035*(fine-.5);
+    k*=1.-.2*kick;
+    albedo=mix(albedo*k,vec3(.045,.043,.04),chip*.8);
+    dr=.13+.05*(broad-.45)+.04*(fine-.5)+.14*kick+.25*chip;
+    h=-.00005*chip;
+    if(peel>.001)n=ripple(n,430.,.000035*facing*resolve(.0023,footprint));
+  }else if(family==21){
+    // Crackle-glazed tile: pooled colour, a little waviness.
+    float pool=cloud(at*6.),wave=cloud(at*31.);
+    albedo*=.8+.4*pool;
+    dr=.24+.07*(wave-.5);
+    n=ripple(ripple(n,31.,.00011*facing),73.,.00003*facing);
+  }else if(family==25){
+    // Lacquer, bakelite and glazes: smooth, with a wiped-on variation. The
+    // plinths under the benches are kicked dull.
+    float wipe=cloud(at*13.);
+    dr=.07*(wipe-.4);
+    if(at.y<.17)dr+=.5;
+  }else if(family==22){
+    // Metals: soft tarnish and fingerprints, no direction on long runs.
+    float tarnish=cloud(at*9.),spot=cloud(at*58.);
+    albedo*=.8+.34*tarnish+.05*(spot-.5);
+    dr=.05+.17*(tarnish-.48)+.07*(spot-.5);
+  }else if(family==23){
+    // Riven slate, sealed and mopped. Low areas keep a skin of water.
+    float riven=cloud(at*vec3(5.,5.,7.)),grit=cloud(at*vec3(70.,70.,85.));
+    float damp=smoothstep(.46,.6,cloud(at*vec3(1.35,1.,1.1)+7.));
+    albedo*=(.72+.55*riven+.14*(grit-.5))*(1.-.24*damp);
+    dr=.05+.06*(grit-.5)+.1*(riven-.5)-.1*damp;
+    h=(.0011*riven+.00016*grit*resolve(.012,footprint))*(1.-.75*damp)*facing;
+  }else if(family==26){
+    // Lime plaster under old distemper: trowel sweeps, a fine sand and the
+    // odd damp bloom. The octaves are turned, so no square lattice shows.
+    float trowel=cloud(at*vec3(2.1,3.3,2.1)),sand=cloud(at*170.)*resolve(.004,footprint),bloom=cloud(at*9.);
+    albedo*=.93+.09*trowel+.05*(bloom-.45)+.05*(sand-.45)*resolve(.004,footprint);
+    h=.00022*trowel+.00007*sand;
+  }else if(family==24){
+    // Honed slate and matt panels: rubbed smooth, wiped marks, no pebble.
+    float wipe=cloud(at*vec3(7.,11.,7.)),grit=noise3(at*900.)*resolve(.0011,footprint);
+    albedo*=.86+.3*wipe+.05*grit;
+    dr=.16*(wipe-.5);
+    h=.00001*grit;
+  }
+  rough=clamp(rough+dr,.06,1.);
+  gloss=clamp(gloss-dr,0.,.95);
+  n=relief(n,h);
+  c=albedo*light;
+}
+#endif
+// Tubes and lamp glasses are brightest where you look straight into them.
+if(kind>3.5&&kind<4.5)albedo*=mix(vec3(.30,.26,.24),vec3(1.12),smoothstep(.05,.8,dot(n,v)))
+  +(albedo.r>albedo.g*8.?vec3(.0,.20,.10)*smoothstep(.55,1.,dot(n,v)):vec3(0.));
 `;

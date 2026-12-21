@@ -2,25 +2,27 @@
 from studio import *
 from math import radians
 
-teal = material('Dock green enamel','235659',.34,.23,coat=.34)
-mint = material('Glaze celadon','72918b',.38,.21,coat=.18)
-cream = material('Ivory powder coat','e2dcc4',.36,.12,coat=.2)
-tile = material('Glaze sea glass','376568',.23,.18,coat=.36)
+teal = material('Dock enamel','235659',.34,.23,coat=.34)
+mint = material('Celadon enamel','72918b',.38,.21,coat=.18)
+cream = material('Cream enamel','e2dcc4',.36,.12,coat=.2)
+tile = material('Sea tile','376568',.23,.18,coat=.36)
 chalk = material('Plaster salt','b5b9ae',.82)
 deck = [material('Slate %d'%i,c,.41,.08) for i,c in enumerate(['454c4b','484d4e','44494a','4e5251','444b4c'])]
 work = material('Slate work surface','253337',.31,.09,coat=.25)
 silver = material('Aluminium','bdc2bc',.32,.74)
 rubber = material('Rubber','171b1c',.61)
-red = material('Lacquer signal','ba3419',.32,.3,coat=.3)
-orange = material('Lacquer rescue','ef821d',.32,.24,coat=.24)
-blue = material('Lacquer cobalt','1c405f',.31,.27)
+red = material('Signal enamel','ba3419',.32,.3,coat=.3)
+orange = material('Rescue enamel','ef821d',.32,.24,coat=.24)
+blue = material('Cobalt enamel','1c405f',.31,.27)
 amber = material('Glaze amber','983a0b',.12,.4,coat=.6)
 bottle = material('Glaze marine','134d49',.1,.4,coat=.75)
 lens = material('Glaze optical','084067',.08,.48,coat=.75)
 copper = material('Copper','bc6637',.32,.83)
 day = material('Strip','ddf9ff',emit=('c5edff',3))
 dial = material('Tungsten','ffbc65',emit=('ffac46',2))
+flame = material('Lamp flame','ffcf7a',emit=('ffb24a',5))
 led = material('Pilot','8affd5',emit=('4fffbb',2))
+dim_ruby = material('Safety lamp end','5a0d06',.4)
 ruby = material('Safety','ff2706',emit=('ff2405',2))
 mat = material('Green felt','23433f',.68)
 side = (0,pi/2,0)
@@ -72,8 +74,9 @@ def gauge(x,y,z,r=.084,label='V',driven=False):
 def bench(w, height=.9, depth=.8, color=teal, faces=True):
     box(0,0,.07,w-.1,depth-.13,.14,black,.008)
     box(0,0,(height+.055)/2,w-.05,depth-.07,height-.145,color,.012)
-    box(0,0,height-.04,w,depth,.08,wood,.012)
-    box(0,0,height-.011,w+.01,depth+.01,.022,work,.005)
+    # The timber carcass stops under the slate so the two tops never share a plane.
+    box(0,0,height-.053,w,depth,.066,wood,.012)
+    box(0,0,height-.011,w+.012,depth+.012,.022,work,.005)
     if faces:
         count=max(1,round(w/.56))
         for i in range(count):
@@ -84,22 +87,23 @@ def bench(w, height=.9, depth=.8, color=teal, faces=True):
                 pull(x,y-.02,z+(.158 if h>.2 else 0))
             for z in (.21,.5): cyl(x-w/count/2+.032,y-.02,z,.008,.075,steel,n=10)
 
+def smooth(points, n=12):
+    """A dense run of points along a curve through the given ones."""
+    p=[Vector(q) for q in points];p=[p[0]*2-p[1]]+p+[p[-1]*2-p[-2]];out=[]
+    for a,b,c,d in zip(p,p[1:],p[2:],p[3:]):
+        for k in range(n):
+            t=k/n
+            out.append(.5*(b*2+(c-a)*t+(a*2-b*5+c*4-d)*t*t+(b*3-a-c*3+d)*t**3))
+    return [tuple(q) for q in out+[p[-2]]]
+
 def clipboard(x,y,z,title,angle=0,rot=flat):
+    # The game prints the top sheet of every board over this stack.
     with group((x,y,z),rot), group(rot=(0,0,angle)):
         box(0,0,.006,.244,.332,.012,hide,.006)
         box(0,0,.014,.215,.307,.005,linen,.001)
         box(0,.148,.023,.104,.043,.012,steel,.005)
         box(0,.128,.025,.092,.006,.012,black)
-        # The game lays the handwritten sheet over this stack of copies.
-        if rot==flat:
-            return
-        typeface(title,0,.094,.017,.021,ink,flat)
-        box(0,.075,.017,.174,.002,.001,red,0)
-        for i in range(14):
-            w=R(.086,.174)
-            box(w/2-.086,.054-i*.012,.017,w,.002,.0005,ink,0)
-        box(.051,-.118,.017,.074,.023,.001,red)
-        typeface('CARRA',.051,-.118,.018,.011,linen,flat)
+
 
 def jar(x,y,z,h,m,label=''):
     with group((x,y,z),scale=(h,h,h)):
@@ -113,13 +117,15 @@ def jar(x,y,z,h,m,label=''):
 
 def shelf(w,rows=3):
     for s in (-1,1):
-        box(s*(w/2-.08),.12,.16*rows,.028,.027,.33*rows,steel)
+        # Struts and uprights carry the shelf ends, clear of what stands on it.
+        box(s*(w/2+.013),.12,.16*rows,.024,.027,.33*rows,steel)
     for i in range(rows):
         z=i*.345
         box(0,0,z,w,.32,.035,oak,.005)
         for s in (-1,1):
-            bar((s*(w/2-.08),.117,z-.193),(s*(w/2-.08),-.118,z-.02),.012,steel)
+            bar((s*(w/2+.012),.117,z-.193),(s*(w/2+.012),-.118,z-.004),.011,steel)
             cyl(s*(w/2-.018),-.145,z+.062,.009,.12,brass)
+            box(s*(w/2+.012),.135,z-.193,.034,.008,.05,steel,.002)
         cyl(0,-.145,z+.11,.007,w,brass,side)
         for j in range(int(w/.139)):
             x=-w/2+.087+j*.139
@@ -134,9 +140,15 @@ def shelf(w,rows=3):
 
 def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day):
     box(x,y,z,w,.165,.083,teal,.016)
-    for dy in (-.036,.036): cyl(x,y+dy,z-.055,.021,w-.06,glow,side)
+    for dy in (-.036,.036):
+        cyl(x,y+dy,z-.055,.0185,w-.13,glow,side)
+        for s in (-1,1):
+            # Darkened tube ends, aluminium caps.
+            cyl(x+s*(w/2-.069),y+dy,z-.055,.0187,.012,dim_ruby if glow is ruby else aged,side)
+            cyl(x+s*(w/2-.055),y+dy,z-.055,.0192,.020,silver,side)
+    box(x,y,z-.030,w-.07,.152,.006,cream if glow is not ruby else red,.002)
     for s in (-1,1):
-        box(x+s*(w/2-.024),y,z-.044,.05,.15,.058,silver,.007)
+        box(x+s*(w/2-.024),y,z-.044,.046,.15,.058,silver,.007)
     light((x,y,z-.096),power,tint,w,(x,y,0),.14)
 
 def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
@@ -148,4 +160,4 @@ def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
             v=i*.041
             a=(.13**2-v*v)**.5
             tube([(-a,-.05,v),(-a*.76,-.116,v),(0,-.146,v),(a*.76,-.116,v),(a,-.05,v)],.005,iron,bezier=True)
-        light((0,-.184,0),16,tint,.12)
+        light((0,-.30,0),17,tint,.24)

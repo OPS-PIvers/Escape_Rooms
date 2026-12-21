@@ -20,7 +20,7 @@
       </div>
       <div class="over">Outer Hebrides &nbsp; / &nbsp; 17 November 1978</div>
       <h1>Afterlight</h1>
-      <p>Three people are adrift in the Sound. One is your sister. The light you certified this morning is leading them onto the rocks.</p>
+      <p>Three people are out in the Sound in a small boat. One is your sister. The light you certified this morning is leading them onto the rocks.</p>
       <p class="small">You’re Kit Ross, glass technician. Find the fault and guide them home before you leave the station.</p>
       <button id="start" class="primary" disabled>Preparing the lab…</button>
       <button id="fresh" hidden>New watch</button>
@@ -30,7 +30,7 @@
   </main>
   <div id="hud" hidden>
     <div class="top">
-      <div id="watch"><i></i> <span>Watch</span> <time>17:50</time></div>
+      <div id="watch"><i></i> <span>Watch</span> <time>16:20</time></div>
       <nav aria-label="Game controls">
         <button data-act="journal" title="Field book (J)" aria-label="Field book"><svg viewBox="0 0 24 24"><path d="M6 20h13V3H6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h13M8 3v14m3-10h5m-5 3h3"/></svg><span>Field book</span></button>
         <button data-act="torch" aria-label="Torch" title="Torch (F)"><svg viewBox="0 0 24 24"><path d="m13 4 7 7-5 2-8 8-4-4 8-8zM9 11l4 4m4-10 2-2m0 5 3-1m-8-4 1-2"/></svg></button>
@@ -39,7 +39,9 @@
         <button data-act="pause" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14m8-14v14"/></svg></button>
       </nav>
     </div>
+    <div id="goal" aria-live="polite"></div>
     <div id="aim"></div><div id="target"></div>
+    <div id="caption" role="log" hidden><b></b><span></span></div>
     <div id="toast" role="status"></div>
     <div id="pad" class="touch"><i></i></div>
     <button id="use" class="touch" data-act="use" aria-label="Examine">◎</button>

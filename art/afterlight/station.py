@@ -14,7 +14,13 @@ def shell():
             y=i*1.5-3
             box(0,y,3.21,7.7,.12,.21,teal,.007)
             box(0,y,3.1,7.7,.22,.022,iron,.004)
-            for x in (-3.48,3.48):bar((x, y,3.17),(x/.92,y,2.72),.04,iron)
+            for x in (-3.48,3.48):
+                bar((x, y,3.17),(x/.92,y,2.72),.04,iron)
+                # Each brace lands on a bolted foot plate.
+                q=1 if x>0 else -1
+                box(q*3.717,y,2.75,.03,.15,.20,iron,.005)
+                for u in (-.052,.052):
+                    for v in (-.075,.075):cyl(q*3.700,y+u,2.75+v,.010,.010,steel,side,n=6)
         for i in range(4):
             x=2.52+i*.137
             cyl(x,0,3,.052,6.8,copper if i==1 else silver,front)
@@ -27,22 +33,27 @@ def shell():
             with group((x,y,0),(0,0,a)):
                 if a==0:
                     box(0,.07,.47,w,.14,.94,chalk)
-                    box(0,.07,3,w,.14,.6,chalk)
-                    for s in (-1,1):box(s*3.18,.07,1.8,1.24,.14,1.81,chalk)
+                    box(0,.07,3,5.12,.14,.6,chalk)
+                    for s in (-1,1):box(s*3.18,.07,2.12,1.24,.14,2.36,chalk)
                 elif a==pi:
                     for s in (-1,1):box(s*2.24,.07,1.65,3.14,.14,3.3,chalk)
-                    box(0,.07,2.8,1.36,.14,1,chalk)
+                    box(0,.07,2.8,1.34,.14,1,chalk)
                 else:box(0,.07,1.65,w,.14,3.3,chalk)
                 for i in range(round(w/.4)):
                     u=i*.4-w/2+.2
-                    if a==pi and abs(u)<.8:continue
+                    if a==pi and abs(u)<.79:continue
+                    # The tiles either side of the door stop at its frame.
+                    cut=a==pi and abs(u)<.81
                     for j in range(4 if a==0 else 6):
-                        box(u,-.009,.19+j*.2,.395,.02,.196,tile,.004)
+                        box((.873 if u>0 else -.873) if cut else u,-.009,.19+j*.2,.249 if cut else .395,.02,.196,tile,.004)
                 for z,d,h,m in [(.065,.065,.13,iron),(1.302,.06,.049,wood),(2.89,.052,.045,steel),(2.98,.049,.028,copper)]:
                     if a==0 and z==1.302:continue
                     if a==pi and z<2.3:
-                        for s in (-1,1):box(s*2.24,-.033,z,3.14,d,h,m)
+                        for s in (-1,1):box(s*2.28,-.033,z,3.06,d,h,m)
                     else:box(0,-.033,z,w,d,h,m)
+                if a==pi:
+                    # Steel uprights carry the door track to the ceiling.
+                    for s in (-1,1):box(s*.68,-.032,2.94,.07,.064,.60,teal,.006)
                 for s in (-1,1):
                     box(s*(w/2-.106),-.056,1.63,.176,.135,3.26,teal,.006)
                     for z in (.2,1.31,2.83):
@@ -120,7 +131,7 @@ def lamp():
                 bar((a[0]+s*.017,a[1],a[2]),(b[0]+s*.017,b[1],b[2]),.009,red)
             cyl(*a,.032,.053,iron,front)
             cyl(*a,.017,.068,brass,front)
-        tube([(0,.054,.04),(.143,.11,.31),(.246,.08,.49),(-.157,.042,.782),(-.174,0,.712)],.006,black,bezier=True)
+        tube(smooth([(0,.054,.04),(.062,.090,.175),(.143,.106,.330),(.222,.088,.452),(.232,.072,.520),(.150,.062,.590),(-.010,.050,.716),(-.120,.040,.790),(-.168,.024,.782),(-.174,0,.712)],7),.0055,black)
         with group((-.17,0,.71),(-.46,.59,0)):
             lathe(0,0,0,[(.183,-.224),(.18,-.211),(.111,-.153),(.092,-.113),(.071,-.087),(.063,-.005),(.052,.009),(0,.009)],red,64)
             lathe(0,0,0,[(.06,-.095),(.102,-.15),(.178,-.222)],bulb)
@@ -146,7 +157,7 @@ def island():
             box(0,-.438,.668,.279,.154,.033,black,.008,rot=(0,0,.13))
             typeface('UNPROCESSED',0,-.44,.686,.022,orange,flat)
         with group((-.714,-.018,.925),(0,0,.54)):microscope()
-        with group((.931,.206,.919)):lamp()
+        with group((.914,.19,.919)):lamp()
         with item("lamp"):light((.415,.037,1.38),6.6,"ffaf53",.146)
         with item('brief'):clipboard(.093,-.227,.919,'K I T    R O S S',-.126)
         optics_tools()
@@ -157,10 +168,10 @@ def island():
                     cyl(0,.082,0,.0064,.015,steel,front)
                     lathe(0,-.086,0,[(.006,0),(.001,.021)],oak,8,front)
         with item('slides'):
-            box(-1.097,-.136,.967,.193,.345,.08,ebony,.008)
+            box(-1.097,-.184,.967,.193,.345,.08,ebony,.008)
             for i in range(13):
-                box(-1.097,-.281+i*.024,1.01,.16,.012,.091,rng.choice([lens,steel,bottle]),.003,(-.16,0,0))
-            plaque('SLIDES',-1.097,-.312,.971,.156,.037,brass,ink)
+                box(-1.097,-.329+i*.024,1.01,.16,.012,.091,rng.choice([lens,steel,bottle]),.003,(-.16,0,0))
+            plaque('SLIDES',-1.097,-.36,.971,.156,.037,brass,ink)
 def build():
     from projection import projection
     projection()

@@ -1,10 +1,11 @@
 import {world} from "./world.js";
 import {newWatch,makeCase,key,restore,watchTime,watchMinutes} from "./case.js";
+import {lines} from "./voice.js";
 import {move,clamp} from "./walk.js";
 import {bindLook} from "../kit/look.js";
 import {sound} from "./audio.js";
 import {panels} from "./panels.js";
-import {names} from "./story.js";
+import {names,goalFor} from "./story.js";
 import {findLesson,lessonKey,newQuiz} from "../archiveQuiz.js";
 import {FINAL,esc} from "./lesson.js";
 
@@ -28,6 +29,17 @@ function toast(msg,duration=3700){
   clearTimeout(toastId);$("toast").textContent=msg;
   toastId=setTimeout(()=>{$("toast").textContent=""},duration);
 }
+const speakers={Nell:"Nell · Moth",Iona:"Iona · Tower",Launch:"Harbour launch"};
+let captionId=0;
+function caption(id,seconds=0){
+  clearTimeout(captionId);
+  const box=$("caption");
+  box.hidden=!id;
+  if(!id)return;
+  box.firstElementChild.textContent=speakers[lines[id].who]||lines[id].who;
+  box.lastElementChild.textContent=lines[id].text;
+  captionId=setTimeout(()=>{box.hidden=true},seconds*1000+900);
+}
 function save(){
   if(!active||changingWatch||!storage)return;
   try{localStorage.setItem(store,JSON.stringify(s))}
@@ -49,7 +61,7 @@ function game(w){
   const keys=new Set();
   let lookInput=null,pad=null,dx=0,dz=0,eye=s.crouch?1.02:1.658;
   let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0,viewKey="";
-  const controls=panels({s,c,lesson,save,audio,release,toast,invalidate:w.invalidate,quality:w.quality,restart,focus:point=>{spot=point}});
+  const controls=panels({s,c,lesson,save,audio,release,toast,invalidate:w.invalidate,quality:w.quality,restart,caption,focus:point=>{spot=point}});
   function release(){
     keys.clear();dx=dz=0;pad=null;
     $("pad").firstElementChild.style.transform="";
@@ -84,13 +96,21 @@ function game(w){
     const h=target(x,y);
     if(!h){toast("Aim at a nearby object.",1400);return}
     if(!reach(h)){toast("Move closer to "+names[h.id].toLowerCase()+".",1900);return}
+    if(controls.direct(h.id)){w.invalidate();hud();return}
     spot=h.point.clone();
     audio.play("click");
     controls.open(h.id);w.invalidate();save();
   }
   // In a lesson the HUD counts down to the reef instead of showing the hour.
-  let shown="";
+  let shown="",goal="";
   function clock(){
+    const next=goalFor(s);
+    if(next!==goal){
+      goal=next;
+      $("goal").textContent=goal;
+      // Restart the little underline that marks a new goal.
+      $("goal").classList.remove("new");void $("goal").offsetWidth;$("goal").classList.add("new");
+    }
     const left=s.limit&&!s.signal?Math.max(0,Math.ceil((s.limit-s.elapsed)/60)):null;
     const text=left===null?watchTime(s):left+" min";
     if(text===shown)return;
@@ -146,7 +166,8 @@ function game(w){
     else if(s.ended)controls.open("end");
     else{
       canvas.focus({preventScroll:true});
-      toast(!storage?"Storage unavailable. Progress lasts in this tab.":old?"Watch resumed · Field book for your leads":coarse?"Left pad to move · Swipe to look · Tap the clipboard":"WASD to move · Drag to look · Click the clipboard or aim and press E",6600);
+      toast(!storage?"Storage unavailable. Progress lasts in this tab.":old?"Watch resumed · Field book for your leads":coarse?"Left pad to move · Swipe to look · Tap things to use them":"WASD to move · Drag to look · Click things or aim and press E",6600);
+      if(s.edition>3&&!s.beats.includes("open"))opening=performance.now()+2600;
     }
     save();w.invalidate();
   }
@@ -224,6 +245,8 @@ function game(w){
     if(distance>foot+.71){audio.play("step");foot=distance}
     return !!(forward||side||turn||tilt||lookInput.turning());
   }
+  // Moth's first call comes in over the speaker before anyone has tuned it.
+  let opening=Infinity,nextWeather=0;
   let last=performance.now(),lastDraw=0,nextHover=0,still=0,low=w.software,slow=0,minutes=-1;
   function frame(now){
     requestAnimationFrame(frame);
@@ -231,10 +254,19 @@ function game(w){
     if(!active||document.hidden)return;
     const paused=controls.active(),smooth=!s.reduced;
     w.marine(s,smooth?now/1000:0,p.z>6.72);
+    w.mood(s,smooth?now/1000:0,p.z>6.72);
+    if(now>nextWeather){
+      nextWeather=now+70;
+      audio.storm({outside:p.z>7.6,open:!!s.signal&&p.z>3.6,bolt:w.rain.bolt.value});
+    }
+    if(!paused&&now>opening){
+      opening=Infinity;s.beats.push("open");
+      audio.say(["open"],caption).then(()=>{if(s.caller===null&&!controls.active())toast("Somebody is calling on the coastal receiver.",4200)});
+    }
     // An instrument can update its own HTML without paying for a full
     // re-render behind every keystroke. Keep physical controls live.
     if(paused){
-      const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,...s.mix,s.focus,s.lamp,s.scans.at(-1),s.locker,s.reel,
+      const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,...s.mix,s.focus,s.lamp,s.scans.at(-1),s.locker,s.reel,s.analyser,
         s.dial,s.plot,s.loaded,s.frame,s.developed,s.filter,s.shift,s.aligned,s.signal,s.reduced].join(":");
       if(key!==viewKey)w.invalidate();
       viewKey=key;
@@ -272,11 +304,20 @@ function game(w){
       nextHover=now+95;
     }
     if(smooth&&moving&&!paused)w.camera.position.y+=Math.sin(distance*8.85)*.012;
-    w.draw(smooth?now/1000:0,fast,s.signal==="beam");
+    w.draw(smooth?now/1000:0,fast);
     if(fast)w.invalidate();
     lastDraw=now;
   }
-  w.animate(s,10);move(p,w.motion);pose();w.draw(0,false,s.signal==="beam");
+  // Fixed poses for tools/room_shots.cjs and the browser checks.
+  const room={
+    teleport(x,z,yaw=0,pitch=0,crouch=false){
+      release();Object.assign(p,{x,z,yaw,pitch});s.crouch=crouch;eye=crouch?1.02:1.658;w.invalidate();
+    },
+    refresh(){w.animate(s,10);hud();w.invalidate()},
+    mark:w.invalidate,quality:w.quality,
+  };
+  window.afterlight={room,world:w,state:()=>s,case:()=>c};
+  w.animate(s,10);move(p,w.motion);pose();w.draw(0);
   requestAnimationFrame(frame);
   start.disabled=false;start.style.removeProperty("--done");
   start.textContent=s.ended?"Read the ending":old?"Resume watch":"Enter the laboratory";

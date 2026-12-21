@@ -1,5 +1,6 @@
 """The two long walls and tide gauge. Controls face the negative local Y axis."""
 from workshop import *
+from fittings import *
 
 def receiver():
     with item('radio'),up_close():
@@ -21,23 +22,18 @@ def receiver():
         gauge(.118,-.273,.18,.079,'S',driven=True)
         for x,label in [(-.336,'GAIN'),(-.172,'BAND'),(-.032,'AFC'),(.323,'TUNE')]:
             knob(x,-.269,.158,.079 if x>.3 else .047)
-            typeface(label,x,-.258,.062,.015)
+            typeface(label,x,-.258,.047 if label=='TUNE' else .062,.015)
         cyl(-.244,-.265,.188,.01,.019,led,front)
         light((.1,-.36,.37),.65,'ff9c4c',.165)
         light((-.18,-.89,.77),12,"ffe0af",.36)
         # Table microphone with spring cord.
         with group((-.656,-.207,0),(0,0,.38)):
-            box(0,0,.025,.16,.207,.049,black,.022)
-            cyl(0,0,.135,.019,.2,steel)
-            box(0,-.067,.051,.082,.048,.014,red,.004)
-            box(0,0,.303,.124,.083,.18,steel,.032)
-            for i in range(9):
-                box(0,-.042,.248+i*.014,.103,.006,.007,black)
+            desk_microphone()
             tube([(0,.078,.019),(-.118,.14,.025),(-.14,.015,.008),(-.12,-.107,.01),(.08,-.127,.012),(.17,.011,.008),(.17,.108,.008)],.005,rubber,bezier=True)
 
 def recorder():
     with item('tide'), up_close():
-        box(0,0,.197,.562,.385,.39,mint,.023)
+        box(0,-.0125,.197,.562,.36,.39,mint,.023)
         box(0,-.199,.215,.526,.022,.304,work,.008)
         for z in (.131,.312):
             cyl(0,-.236,z,.047,.42,linen,side)
@@ -49,10 +45,55 @@ def recorder():
         knob(.24,-.203,.038,.023)
         for s in (-1,1):
             tube([(s*.221,.135,.369),(s*.221,.123,.481),(s*.221,-.126,.481),(s*.221,-.126,.369)],.011,iron)
-        tube([(.261,.135,.103),(.376,.184,.136),(.367,.199,.332),(.366,.216,.561)],.012,black,bezier=True)
-        cyl(.367,.216,.85,.016,.584,copper)
-        gauge(.367,.191,1.042,.103,'ft',driven=True)
+        # The gauge stands on its own copper riser, flanged to the bench.
+        cyl(.367,.133,.571,.016,1.142,copper)
+        cyl(.367,.133,.007,.050,.014,brass,b=.003)
+        cyl(.367,.133,.028,.026,.030,brass,b=.004)
+        for i in range(4):
+            a=pi/4+i*pi/2;cyl(.367+.036*cos(a),.133+.036*sin(a),.017,.006,.007,steel,n=6)
+        for z in (.36,.80):cyl(.367,.133,z,.022,.030,brass,b=.003)
+        cyl(.367,.133,.150,.024,.044,brass,b=.004)
+        tube(smooth([(.268,.03,.103),(.312,.045,.100),(.344,.082,.128),(.362,.118,.150)],6),.010,black)
+        gauge(.367,.108,1.042,.103,'ft',driven=True)
         light((0,-.61,.513),6,"ffca8a",.24)
+
+def dress_extinguisher():
+    """The valve, gauge, safety pin, instruction label and inspection tag on
+    the shared extinguisher body, which stands at (0,-.1,.55) here."""
+    with group((0,-.1,.55)):
+        # Valve body between the neck and the squeeze lever, and the lower grip.
+        cyl(0,0,.583,.019,.030,black,b=.002,n=24)
+        box(.012,0,.594,.052,.022,.020,black,.003)
+        bar((.012,0,.584),(.086,0,.566),.0065,black)
+        cyl(-.004,-.012,.583,.0035,.030,steel,front,n=12)
+        ring(-.004,-.036,.583,.011,.0016,steel,front)
+        cyl(-.020,0,.562,.010,.026,steel,side,n=16)
+        # Pressure gauge on the front of the neck.
+        cyl(0,-.026,.552,.0155,.012,steel,front,n=28)
+        cyl(0,-.0325,.552,.0125,.0012,ivory,front,n=28)
+        box(.003,-.0336,.555,.0014,.0008,.011,red,0,(0,.5,0))
+        # Printed label, wrapped round the body word by word.
+        def wrap(lo,hi,m,r=.0762,span=1.5):
+            lathe(0,0,0,[(r-.0008,lo),(r,lo),(r,hi),(r-.0008,hi)],m,72,(0,0,-pi/2-span/2),span)
+        def words(line,z,size,m):
+            wide=[len(t)*size*.66 for t in line];gap=size*.36
+            u=-(sum(wide)+gap*(len(wide)-1))/2
+            for t,k in zip(line,wide):
+                with group(rot=(0,0,(u+k/2)/.077)):typeface(t,0,-.0768,z,size,m)
+                u+=k+gap
+        wrap(.205,.355,ivory)
+        wrap(.322,.350,red,.0766,1.44)
+        words('WATER',.336,.0155,ivory)
+        for i,t in enumerate(('1 PULL PIN','2 AIM LOW','3 SQUEEZE')):words(t.split(),.304-i*.0185,.0092,ink)
+        wrap(.2470,.2482,ink,.0766,1.2)
+        words(('NOT','FOR'),.233,.0085,red)
+        words(('ELECTRICAL','FIRES'),.219,.0076,red)
+        # Inspection tag wired to the pin.
+        tube([(-.004,-.046,.574),(-.024,-.060,.545),(-.036,-.074,.512)],.0011,steel,bezier=True)
+        with group((-.036,-.0805,.478),(0,.09,0)):
+            box(0,0,0,.038,.0012,.062,linen,.0004)
+            typeface('MARCH',0,-.0012,.010,.0085,ink)
+            typeface('I. M.',0,-.0012,-.010,.0085,blue)
 
 def wallboard(x,z,w,h,title):
     box(x,.265,z,w,.083,h,wood,.009)
@@ -64,8 +105,8 @@ def wallboard(x,z,w,h,title):
 def reference():
     with item('cabinet'):
         light((0,-.874,1.33),16,"ffe1ad",.37)
-        box(0,.015,.486,1.422,.551,.972,ebony,.018)
-        for z in (.024,.953):box(0,.015,z,1.474,.581,.047,oak,.008)
+        box(0,-.0205,.486,1.422,.48,.972,ebony,.018)
+        for z in (.024,.953):box(0,-.025,z,1.474,.5,.047,oak,.008)
         plaque('R E F E R E N C E    •    O P T I C A L   G L A S S',0,-.273,.832,1.228,.126,brass,ink)
     for i,c in enumerate('ABCDEF'):
         x=(i%3-1)*.443
@@ -81,7 +122,7 @@ def reference():
             ring(x,-.155,z-.048,.092,.007,black)
             ball(x,-.155,z-.052,.087,.087,.022,lens)
     with item('index'):
-        with group((0,-.392,0),(0,0,-.082)):
+        with group((0,-.418,0),(0,0,-.02)):
             box(0,0,.021,.494,.261,.035,blue,.008)
             box(0,0,.041,.462,.234,.014,linen)
             box(0,0,.05,.008,.249,.009,aged)
@@ -120,17 +161,17 @@ def optical():
         typeface('REFERENCE',-.58,-.192,.346,.026)
         for i in range(7):box(.575,-.19,.15+i*.019,.142,.002,.008,black)
         for s in (-1,1):knob(-.579,-.191,.485+.276*s,.053)
-        box(0,-.367,.064,1.429,.363,.127,teal,.018)
+        box(0,-.367,.0425,1.429,.363,.085,teal,.018)
         for i in range(5):
             x=i*.236-.472
-            cyl(x,-.443,.147,.064,.051,black)
-            cyl(x,-.443,.177,.051,.012,brass)
-            box(x,-.443,.185,.068,.007,.004,ink,0,(0,0,i*.75))
-            typeface('M'+str(i+1),x,-.557,.064,.028)
-        box(1.17,.314,.284,.152,.061,.192,cream,.006)
-        cyl(1.17,.267,.284,.048,.064,black,front,b=.01)
-        tube([(.668,-.078,.583),(.804,-.086,.654),(.834,.143,.152),(.916,.171,.034),
-              (1.086,.161,.048),(1.17,.178,.262),(1.17,.246,.284)],.01,red,bezier=True)
+            cyl(x,-.443,.105,.064,.051,black)
+            cyl(x,-.443,.135,.051,.012,brass)
+            box(x,-.443,.143,.068,.007,.004,ink,0,(0,0,i*.75))
+            typeface('M'+str(i+1),x,-.557,.0425,.028)
+        box(.870,.314,.284,.152,.061,.192,cream,.006)
+        cyl(.870,.267,.284,.048,.064,black,front,b=.01)
+        tube([(.668,-.078,.583),(.800,-.086,.654),(.812,.143,.152),(.822,.171,.040),
+              (.848,.161,.048),(.870,.178,.262),(.870,.246,.284)],.01,red,bezier=True)
     with item('insert'):
         cyl(-.58,-.255,.485,.078,.024,lens,front)
         ring(-.58,-.275,.485,.08,.009,gold,front)
@@ -196,10 +237,12 @@ def walls():
             with group((0,0,-.9)):bench(5.11)
             strip(0,-.1,1.592,1.87,'ffcf8a',21,opalescent)
             with group((1.974,.184,.47)):shelf(1.064,4)
-            with group((-1.99,.179,1.54)):shelf(.987,2)
+            with group((-1.99,.179,1.77)):shelf(.987,1)
             for i in range(4):jar(1.78+i*.193,-.131,0,.27,amber,'OIL')
             for x in (-.78,.78):
-                cyl(x,.291,1.092,.021,1.038,silver)
+                cyl(x,.291,.805,.021,1.612,silver)
+                cyl(x,.291,.006,.038,.012,silver)
+                for z in (.56,1.30):cyl(x,.291,z,.029,.03,iron)
                 box(x,.122,1.62,.038,.46,.038,steel)
             plaque('01    /    RECEPTION',0,.306,1.261,.946,.172,teal)
         with group((-.421,.242,.892)):radio_clock()
@@ -208,8 +251,8 @@ def walls():
             # protected switch block behind the coastal receiver.
             for i in range(2):
                 x=.543+.081*i
-                cyl(x,.347,.674,.012,1.025,copper)
-                for z in (.489,.661,.999):cyl(x,.347,z,.017,.024,iron)
+                cyl(x,.311,1.128,.012,1.934,copper)
+                for z in (.489,.661,.999,1.44,1.9):cyl(x,.311,z,.017,.024,iron)
             box(.478,.284,.841,.479,.089,.211,teal,.012)
             for i,t in enumerate(["MOTH","TOWER"]):
                 x=.378+i*.201
@@ -223,13 +266,14 @@ def walls():
         with item('chart'):
             wallboard(-1.77,.888,1.308,1.087,'C A R R A    /    S O U N D')
             plane((-1.77,.194,.81),1.16,.817,atlas,artUV['chart'])
-        with item('headset'):
-            with group((-1.107,-.214,.049)):
-                ring(0,0,0,.122,.012,rubber)
-                for s in (-1,1):
-                    cyl(s*.098,-.076,0,.065,.058,black,side)
-                    ring(s*.071,-.076,0,.052,.019,iron,side)
-                tube([(-.133,-.076,0),(-.197,.086,-.035),(-.189,.249,-.035),(.245,.267,-.038),(.6,.261,.034)],.004,rubber,bezier=True)
+        with item('headset'),up_close(),group((-.95,.322,.735)):
+            from props.recording import headphones
+            headphones()
+        with item('telephone'),up_close(),group((-1.13,-.04,0),(0,0,.24)):
+            telephone_set()
+        with item('west'),up_close():
+            with group((-1.72,-.1,0)):chart_tools()
+            with group((-2.27,.02,0)):brew()
     with group((3.41,0,.9),(0,0,-pi/2)):
         with item('east'):
             with group((0,0,-.9)):bench(5.11,color=mint)
@@ -237,10 +281,10 @@ def walls():
                 strip(x,-.047,1.517,1.628,'c4f7ff',17)
                 for s in (-1,1):box(x+s*.67,.122,1.562,.04,.492,.04,steel)
             with group((1.943,.179,.49)):shelf(1.084,4)
-            for j in range(4):jar(1.752+j*.191,-.117,0,.236,bottle,'L')
             plaque('02   /   PHOTOMETRY',.379,.292,1.293,1.148,.175,teal)
-        with group((-1.509,.053,0)):reference()
+        with group((-1.509,.1,0)):reference()
         with group((.379,.036,0)):optical()
+        with item('polar'),up_close(),group((1.99,-.13,0)):polariscope()
         with item('service'):clipboard(1.411,-.149,.003,'SERVICE',-.134)
     with group((-1.482,2.938,0)):
         with item('tidebase'):bench(1.24,.912,.711)
@@ -248,3 +292,17 @@ def walls():
         for i in range(3):
             with item('rolls'):cyl(-.477+i*.054,.038,1.04,.026,.253,paper)
     with group((1.922,2.634,0),(0,0,.067)):telescope()
+    # Two stools pulled clear of the benches, and the dead corners by the
+    # lockers and the notice board where the wet gear ends up.
+    with studio.marking(free=True):
+        for x,y,a in ((-2.72,-.42,.3),(2.73,-.98,1.1)):
+            with item('stool'),up_close(),group((x,y,0),(0,0,a)):lab_stool()
+    with item('oilskins'),up_close(),group((-3.735,-2.79,0),(0,0,pi/2)):
+        peg_rail((-.118,.018,.14),1.72,.40)
+        with group((-.118,-.050,1.735),(0,0,-.05),(.70,.42,1)):coat(duffel,ink,1.7,.98,ebony)
+        with group((.018,-.076,1.735),(0,0,.06),(.82,1,1)):coat(oilskin,soot,.2)
+        with group((.02,-.3,0),(0,0,.2)):boots()
+    from props.museum import fire_extinguisher
+    with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):
+        fire_extinguisher(card=False)
+        dress_extinguisher()

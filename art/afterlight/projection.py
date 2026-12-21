@@ -1,6 +1,9 @@
 """Blackout vestibule, apparatus, and the outer gallery."""
 from workshop import *
 from instruments import wallboard
+from fittings import *
+
+porthole=material('Porthole glass','142a33',.16,.12,coat=.6)
 
 def hatch(name,title):
     with item(name),up_close():
@@ -11,10 +14,12 @@ def hatch(name,title):
         box(0,0,2.342,1.532,.419,.119,iron,.014)
         plaque(title,0,-.174,2.543,1.536,.209,teal)
         box(0,-.127,2.737,1.048,.147,.103,iron,.009)
-        box(0,-.206,2.736,.924,.015,.067,dial)
+        cyl(0,-.194,2.737,.034,.93,dial,side,n=40)
+        for i in range(-3,4):ring(i*.145,-.194,2.737,.037,.0045,iron,side,n=32)
+        for s in (-1,1):cyl(s*.48,-.194,2.737,.042,.05,iron,side,n=32)
         light((0,-.29,2.727),9,'ff9942',.43)
         for y in (-.11,.11):box(0,y,.006,1.39,.048,.012,brass)
-    with item('mov-'+name):
+    with item('mov-'+name),up_close():
         box(0,0,1.15,1.37,.094,2.31,teal,.024)
         for s in (-1,1):
             with group(rot=(0,0,pi if s==1 else 0)):
@@ -25,14 +30,20 @@ def hatch(name,title):
                 for z in (.13,.93,2.168):box(0,-.057,z,1.01,.043,.05,mint,.012)
                 cyl(0,-.054,1.704,.321,.074,iron,front,.013,64)
                 ring(0,-.096,1.704,.271,.032,brass,front,64)
-                cyl(0,-.098,1.704,.251,.021,lens,front,n=64)
+                cyl(0,-.098,1.704,.251,.021,porthole,front,n=64)
                 for i in range(12):
                     a=i*tau/12
                     screw(.28*cos(a),-.127,1.704+.28*sin(a),.011)
                 for i in range(-2,3):
                     v=i*.091
-                    box(0,-.137,1.704+v,2*(.255**2-v*v)**.5,.018,.018,steel)
-                pull(.376,-.066,1.107,.204)
+                    cyl(0,-.128,1.704+v,.0085,2*(.262**2-v*v)**.5,steel,side,n=20)
+                # A cast dog lever on a keep plate, the kind you lean on.
+                box(.41,-.053,1.10,.092,.014,.250,steel,.005)
+                for z in (1.0,1.2):screw(.41,-.061,z,.009)
+                cyl(.41,-.084,1.10,.034,.052,iron,front,.006,36)
+                cyl(.41,-.112,1.10,.022,.010,steel,front,.003,30)
+                tube([(.41,-.104,1.10),(.36,-.112,1.098),(.28,-.116,1.085),(.205,-.116,1.066)],.0125,steel,bezier=True,res=6)
+                ball(.198,-.116,1.064,.018,.018,.018,steel,n=24)
                 plaque('STORM   LOCK',-.138,-.073,1.159,.52,.107,orange,ink)
 
 def lockers():
@@ -65,7 +76,7 @@ def lockers():
                     cyl(0,-.151,1.29,.052,.026,iron,front)
                     cyl(0,-.172,1.29,.021,.021,brass,front)
                     plaque('ORIGINAL',0,-.237,1.157,.244,.05,red)
-            with item('mov-locker' if j==1 else 'lockers'):
+            with item('mov-locker' if j==1 else 'lockers'),up_close():
                 box(x,-.292,1.026,.479,.041,1.93,mint,.012)
                 plaque(['N. ROSS','K. ROSS','I. HALL'][j],x,-.318,1.477,.269,.064)
                 for z in (.218,1.657):
@@ -81,9 +92,8 @@ def lockers():
                         ring(-.141+k*.088,-.351,1.058,.031,.004,brass,front)
                         typeface(str(k+1),-.141+k*.088,-.35,1.058,.03)
         for x in (-.43,.37):
-            box(x,0,2.148,.634,.428,.25,hide,.023)
-            pull(x,-.216,2.132,.198,aged)
-            for s in (-1,1):box(x+s*.208,0,2.148,.043,.436,.254,ebony)
+            with up_close(),group((x,.01,2.0205),(0,0,.05 if x>0 else -.035)):
+                suitcase(.62 if x<0 else .54,.40 if x<0 else .36,.215 if x<0 else .18,label='I. HALL' if x>0 else None)
     with item('mov-photo'):
         with group((.047,-.329,1.266),(0,.127,0)):
             box(0,0,0,.171,.009,.215,linen)
@@ -98,7 +108,7 @@ def notice():
             for j in range(2):
                 x=(i-1)*.397
                 z=1.412+.364*j
-                clipboard(x,.172,z,'ORDER   0'+str(i+j*3+1),R(-.08,.08),front)
+                clipboard(x,.172,z,'',(-.05,.03,-.02,.06,-.04,.02)[i+j*3],front)
                 cyl(x,.132,z+.137,.012,.016,red,front)
         box(0,.138,1.122,1.56,.217,.048,oak)
         for s in (-1,1):bar((s*.656,.052,1.112),(s*.656,.289,.852),.018,iron)
@@ -110,7 +120,7 @@ def notice():
 
 def projector():
     with item('signal'),up_close():
-        box(0,0,.127,1.289,.624,.254,iron,.026)
+        box(0,-.044,.127,1.289,.536,.254,iron,.026)
         box(0,-.321,.136,1.238,.036,.191,teal,.009)
         plaque('03   /   PILOT   LIGHT',0,-.351,.143,.529,.094,brass,black)
         for s in (-1,1):
@@ -118,28 +128,22 @@ def projector():
             box(.455*s,.09,.582,.124,.242,.67,teal,.021)
             cyl(.429*s,.09,.864,.132,.246,steel,side,.008)
             cyl(.558*s,.09,.864,.086,.04,black,side,.008)
-        with group((0,.084,.84),front):
-            cyl(0,0,0,.382,.456,black,b=.03,n=64)
-            for z in (-.224,.215,.293):ring(0,0,z,.369,.031,brass,n=64)
-            cyl(0,0,.258,.366,.098,teal,n=64)
-            cyl(0,0,.314,.348,.019,lens,n=64)
-            for i in range(13):
-                r=.047+i*.024
-                lathe(0,0,.324,[(r-.024,0),(r-.023,.022),(r,.002)],bottle if i%2 else lens,n=64)
-                ring(0,0,.345,r-.022,.002,silver,n=64)
-            for i in range(16):
-                a=i*tau/16
-                cyl(.373*cos(a),.373*sin(a),.326,.012,.014,steel,n=6)
-            ball(0,0,.351,.065,.065,.026,dial)
+        with group((0,.084,.84),front):pilot_lens()
         for x in (-.296,.296):gauge(x,-.193,.414,.087,'A')
-        tube([(.52,.04,.864),(.698,.104,.755),(.707,-.084,.397),(.747,-.244,.069),(.732,-.093,-.032)],.026,black,bezier=True)
-        light((0,-.362,.84),4,'ff8a36',.129)
+        tube([(.52,.04,.864),(.698,.104,.755),(.707,-.084,.397),(.75,-.21,.1),(.64,-.17,.075)],.026,black,bezier=True)
+        light((0,-.48,.84),5,'ffb066',.2)
+
+reader=material('Reader glass','f6e8cd',.3,emit=('ffdca6',.62),coat=.2)
+panel=material('Deep enamel','2c5f58',.42,.2,coat=.2)
+rib=material('Rib enamel','2b4547',.4,.2,coat=.2)
+galvanised=material('Galvanised rail','7b888b',.34,.7)
+plank=material('Slate 9','3a3631',.36,.04)
 
 def viewer():
     with item('viewer'),up_close():
         box(0,0,.425,.987,.326,.851,cream,.034)
         box(0,-.168,.487,.902,.034,.586,black,.015)
-        box(0,-.191,.487,.839,.022,.521,opalescent,.007)
+        box(0,-.191,.487,.839,.022,.521,reader,.007)
         for i in range(12):
             x=-.382+i*.069
             box(x,-.214,.746,.048,.038,.05,iron,.004)
@@ -180,28 +184,32 @@ def projection():
     with group((0,-3.479,0),(0,0,pi)):
         hatch('door','03     /     PROJECTION')
         with group((2.109,-.422,0)):lockers()
-        with group((-2.118,-.39,0)):notice()
+        with group((-2.118,-.45,0)):notice()
         for s in (-1,1):bulkhead(s*2.118,-.119,2.569)
+        with group((-1.065,-.112,1.62)):
+            with item('keypress'),up_close():key_press()
+        with group((-1.065,-.105,1.035)):
+            with item('register'),up_close():register()
     with item('gallery'):
         # Low warm working light on the wire keys. The north side of
         # the doorway stays dark to protect the photographic bench.
-        light((.84,-6.08,2.285),13,'ffd49c',.61,(1.432,-7.02,1.12),.27)
-        light((-1.01,-6.088,2.25),7,'ffbb7a',.49,(-1.432,-6.94,1.57),.23)
+        light((.84,-6.08,2.285),17,'ffd49c',.61,(1.432,-7.02,1.12),.27)
+        light((-1.01,-6.088,2.25),13,'ffbb7a',.95,(-1.432,-6.94,1.57),.6)
         box(0,-5.535,-.048,4.6,4.07,.094,iron)
         box(0,-5.535,3.031,4.6,4.07,.086,work)
         for i in range(8):
             box(0,-3.821-i*.491,-.016,4.418,.486,.032,work,.004)
             for s in (-1,1):
                 box(.722*s,-3.821-i*.491,.002,.051,.483,.003,orange)
-                for x in (.133,.963,1.72):cyl(s*x,-3.997-i*.491,.003,.014,.005,steel,n=8)
+                for x in (.133,.84,1.72):cyl(s*x,-3.997-i*.491,.003,.014,.005,steel,n=8)
         for s in (-1,1):
             x=s*2.273
-            box(x,-5.535,1.489,.111,4.064,3,work)
+            box(x,-5.535,1.489,.111,4.064,3,panel)
             box(s*1.476,-7.558,1.489,1.612,.16,3,teal)
             for j in range(5):
                 y=-3.69-j*.91
-                box(s*2.152,y,1.49,.13,.109,2.976,iron,.013)
-                box(0,y,2.92,4.4,.109,.13,iron,.013)
+                box(s*2.152,y,1.49,.13,.109,2.976,rib,.013)
+                box(0,y,2.92,4.4,.109,.13,rib,.013)
                 bar((s*2.124,y,2.42),(s*1.648,y,2.89),.053,steel)
             for j in range(3):
                 cyl(s*(1.11+.202*j),-5.55,2.749,.084,3.991,copper if j==1 else steel,front)
@@ -209,17 +217,35 @@ def projection():
                 cyl(x*.923,-5.55,z,.032,3.986,copper,front)
             with group((s*1.815,-5.437,0),(0,0,-s*pi/2)):
                 bench(2.468,.881,.781,teal)
-                strip(0,-.048,2.197,1.45,'ff5a2a',12,ruby)
+                strip(0,-.048,2.197,1.45,'ff4a22',30,ruby)
                 for i in (-1,1):box(.631*i,.105,2.25,.052,.467,.058,iron)
-                for i in range(3):jar(-.999+i*.161,.081,.882,.293,amber,'D')
-                with group((.934,.153,1.302)):shelf(.482,2)
+                for i in range(2 if s==1 else 1):jar(-.999+i*.161,.081,.882,.293,amber,'D')
+                with group((1.01,.153,1.302)):shelf(.44,2)
         box(0,-7.558,2.65,1.34,.16,.7,teal)
         strip(0,-4.417,2.772,1.288,'85ceff',13,day)
         for s in (-1,1):box(.526*s,-4.417,2.888,.048,.049,.232,iron)
+    # The back of the lab wall, lined in the same enamel so no plaster dust
+    # gets near the film. A drying line runs over the notice.
+    with item('gallery'),group((0,-3.545,0)):
+        for s in (-1,1):
+            box(s*1.49,-.008,1.49,1.42,.016,2.98,panel)
+            box(s*1.49,-.02,.075,1.42,.024,.15,black)
+            for x in (.83,2.13):box(s*x,-.026,1.49,.05,.022,2.96,rib,.004)
+            for z in (1.21,2.294):cyl(s*1.49,-.052,z,.022,1.36,copper,side)
+        box(0,-.008,2.69,1.56,.016,.62,panel)
+        plaque('SHUT  BOTH  DOORS',-1.47,-.03,1.74,.62,.1,cream,red)
+        plaque('FILM  DRYING',-1.47,-.03,1.62,.4,.07,cream,ink)
+        with group((1.47,-.09,2.0),(0,0,0)):coil(.14,6,.0105,seed=3)
     with group((0,-7.551,0),(0,0,pi)):hatch('exit','04    /    OUTER    GALLERY')
     with group((-1.815,-5.437,.881),(0,0,pi/2)):viewer()
     with group((1.815,-5.437,.881),(0,0,-pi/2)):projector()
-    with group((1.432,-7.012,.0),(0,0,pi)):
+    # Working clutter on the photographic side: coils of heaving line on
+    # the ribs, a storm lantern lit on the far end of the bench.
+    with item('gallery'),up_close():
+        with group((-2.07,-6.42,1.96),(0,0,pi/2)):coil(.12,5,.0105,seed=-6.42)
+        with group((-1.86,-6.16,.881),(0,0,.4)):storm_lantern()
+        light((-1.86,-6.16,1.0),5,'ffae58',.05)
+    with group((1.432,-7.08,.0),(0,0,pi)):
         with item('wirebase'):bench(1.069,.834,.758)
         with group((0,0,.834)):transmitter()
     with group((-1.432,-7.012,.0),(0,0,pi)):
@@ -227,8 +253,11 @@ def projection():
             box(0,.306,1.51,.696,.143,.976,wood,.028)
             box(0,.069,1.955,.128,.476,.094,brass,.01)
             cyl(0,-.077,1.889,.045,.134,bronze)
-            lathe(0,-.077,1.367,[(.265,0),(.291,.023),(.284,.043),(.223,.086),(.189,.179),(.157,.361),(.128,.427),(.041,.454),(0,.454)],brass,64)
-            ring(0,-.077,1.47,.22,.012,gold)
+            # Lip, waist and crown run through one curve, with the lip turned under.
+            curve=smooth([(.272,0,.004),(.288,0,.012),(.291,0,.026),(.281,0,.045),(.243,0,.078),(.213,0,.122),(.189,0,.190),
+                          (.171,0,.280),(.158,0,.356),(.145,0,.402),(.116,0,.436),(.070,0,.451),(.030,0,.454)],4)
+            lathe(0,-.077,1.367,[(.258,.010),(.262,.001),*((r,z) for r,_,z in curve),(0,.454)],brass,72)
+            ring(0,-.077,1.47,.226,.010,gold,n=72)
             ball(0,-.077,1.341,.054,.054,.061,bronze)
             cyl(0,-.077,1.127,.014,.386,ivory)
             ring(0,-.077,.871,.073,.016,ivory,front)
@@ -236,25 +265,59 @@ def projection():
             bulkhead(0,.281,2.309)
     landing()
 
+def stanchion(x,y):
+    """Ball stanchion on a bolted foot."""
+    cyl(x,y,.545,.021,1.06,galvanised,n=28)
+    cyl(x,y,.010,.066,.016,galvanised,b=.003,n=36)
+    cyl(x,y,.034,.030,.040,galvanised,b=.006,n=28)
+    for i in range(4):
+        a=pi/4+i*pi/2;cyl(x+.047*cos(a),y+.047*sin(a),.022,.0085,.011,steel,n=6)
+    for z in (.46,1.074):ball(x,y,z,.039,.039,.039,galvanised,n=24)
+
 def landing():
-    with item('landing'):
+    with item('landing'),up_close():
         box(0,-8.913,-.113,4.45,2.704,.199,iron)
-        for i in range(15):box(0,-7.684-i*.177,-.012,4.39,.17,.029,ebony,.005)
+        for i in range(15):box(0,-7.684-i*.177,-.012,4.39,.17,.029,plank,.005)
         for s in (-1,1):
             box(s*2.512,-7.573,1.622,.622,.208,3.24,teal)
             for j in range(4):
-                cyl(s*2.118,-7.741-j*.809,.545,.031,1.109,steel)
-            for z in (.46,1.074):cyl(s*2.118,-8.929,z,.033,2.56,iron,front)
-            with group((s*1.622,-7.688,1.834),(0,0,pi)):bulkhead(0,0,0)
+                stanchion(s*2.118,-7.741-j*.809)
+            for z in (.46,1.074):
+                cyl(s*2.118,-8.929,z,.024,2.56,galvanised,front)
+                cyl(s*2.118,-7.684,z,.050,.016,galvanised,front,b=.003,n=36)
+                cyl(s*2.118,-7.704,z,.033,.026,galvanised,front,b=.005,n=28)
+            with group((s*1.622,-7.688,1.834)):bulkhead(0,0,0)
         for i in range(5):
-            cyl(i*1.056-2.112,-10.136,.542,.034,1.093,iron)
-        for z in (.46,1.074):cyl(0,-10.136,z,.031,4.291,steel,side)
+            stanchion(i*1.056-2.112,-10.136)
+        for z in (.46,1.074):cyl(0,-10.136,z,.024,4.291,galvanised,side)
+        # Storm screens at both ends, bolted to the wall and braced to the
+        # deck, so nobody is blown along the gallery.
+        for s in (-1,1):
+            x=s*2.197
+            ribs=(-7.715,-8.455,-9.195,-9.935)
+            box(x,-8.825,1.22,.012,2.27,2.36,teal,.003)
+            for y in ribs:
+                box(x-s*.020,y,1.22,.030,.044,2.40,rib,.004)
+                for k in range(9):cyl(x-s*.037,y,.16+k*.265,.0085,.006,steel,side,n=8)
+            for z in (.06,1.22,2.40):box(x-s*.019,-8.825,z,.028,2.264,.044,rib,.004)
+            for a,b in zip(ribs,ribs[1:]):bar((x-s*.03,b+.03,2.28),(x-s*.03,a-.03,1.27),.013,galvanised)
+        # Toe board, and a spare line made up on the corner post.
+        box(0,-10.150,.055,4.24,.012,.11,galvanised,.002)
+        with group((1.056,-10.085,.98),(0,0,pi)):coil(.13,5,.0095,seed=2)
         light((0,-9.52,3.11),57,'9cc7ff',3,(0,-8,0))
     with item('basket'),group((0,-10.032,0),(0,0,pi)):
         box(0,0,1.076,.731,.28,.126,teal,.019)
         plaque('SIGNAL    WATCH',0,-.156,1.073,.61,.093)
         for s in (-1,1):
-            cyl(s*.271,0,1.231,.028,.217,brass)
-            bar((s*.271,0,1.339),(s*.271,0,2.701),.009,steel)
+            cyl(s*.232,0,1.212,.024,.146,brass)
+            cyl(s*.232,0,1.147,.036,.014,brass,b=.003)
+            cyl(s*.232,0,1.278,.034,.014,brass,b=.003)
+            cyl(s*.232,0,1.352,.030,.010,brass,b=.003)
+            cyl(s*.232,0,1.372,.017,.034,brass,b=.004)
+            bar((s*.232,0,1.35),(s*.232,0,2.69),.011,steel)
+            ball(s*.232,0,2.70,.020,.020,.020,brass)
+        # The two poles carry a yard with a pulley at each end for flags.
+        bar((-.40,0,2.62),(.40,0,2.62),.012,wood)
+        for s in (-1,1):ring(s*.36,0,2.585,.020,.005,brass,front)
         box(0,0,1.316,.572,.231,.062,wood,.01)
         ring(0,-.092,1.231,.079,.009,brass,front)

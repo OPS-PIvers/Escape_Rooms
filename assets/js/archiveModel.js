@@ -608,7 +608,8 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   ]);
   veneer.wrapS = veneer.wrapT = T.RepeatWrapping;
   veneer.anisotropy = software ? 1 : anisotropy;
-  data.grains = data.palette.map(grainOf);
+  // A room may name families of its own (20 and up) and shade them in `surface`.
+  data.grains = data.palette.map((row) => options.grain?.(row) ?? grainOf(row));
   dawn.colorSpace = T.SRGBColorSpace;
   dawn.wrapS = T.MirroredRepeatWrapping;
   scene.environment = probe;

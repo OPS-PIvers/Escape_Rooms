@@ -8,6 +8,8 @@
 // asset(). packArchive() is Night Shift with a teacher's questions inside;
 // the builder page calls it.
 
+import { clips, clipPath } from "./afterlight/voice.js";
+
 const licenses = [
   "assets/vendor/three-LICENSE",
   "assets/archive/fonts/goudy-bookletter-1911-LICENSE.txt",
@@ -53,9 +55,10 @@ export const mediaAssets = [
   ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/media/env/" + name + ".webp", "image/webp"]),
   ["assets/archive/wood_detail.webp", "image/webp"],
 ];
-// Afterlight: its set, the view of the Sound, both sets of reflection probes
-// and the shared atlas and wood detail. It doesn't use the Thames or dawn.
+// Afterlight: its set, the recorded voices, the view of the Sound, both sets
+// of reflection probes and the shared atlas and wood detail. It doesn't use the Thames or dawn.
 export const afterlightAssets = [
+  ...clips.map((id) => [clipPath(id), "audio/mpeg"]),
   ["assets/afterlight/station.bin", "application/octet-stream"],
   ["assets/afterlight/sound.webp", "image/webp"],
   ["assets/archive/materials.webp", "image/webp"],
