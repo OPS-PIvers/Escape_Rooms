@@ -121,7 +121,7 @@ def projector():
             cyl(.558*s,.09,.864,.086,.04,black,side,.008)
         with group((0,.084,.84),front):pilot_lens()
         for x in (-.296,.296):gauge(x,-.193,.414,.087,'A')
-        tube([(.52,.04,.864),(.698,.104,.755),(.707,-.084,.397),(.747,-.244,.069),(.732,-.093,-.032)],.026,black,bezier=True)
+        tube([(.52,.04,.864),(.698,.104,.755),(.707,-.084,.397),(.75,-.21,.1),(.64,-.17,.075)],.026,black,bezier=True)
         light((0,-.48,.84),5,'ffb066',.2)
 
 reader=material('Reader glass','f6e8cd',.3,emit=('ffdca6',.62),coat=.2)
@@ -207,7 +207,7 @@ def projection():
                 bench(2.468,.881,.781,teal)
                 strip(0,-.048,2.197,1.45,'ff5a2a',12,ruby)
                 for i in (-1,1):box(.631*i,.105,2.25,.052,.467,.058,iron)
-                for i in range(3 if s==1 else 1):jar(-.999+i*.161,.081,.882,.293,amber,'D')
+                for i in range(2 if s==1 else 1):jar(-.999+i*.161,.081,.882,.293,amber,'D')
                 with group((1.01,.153,1.302)):shelf(.44,2)
         box(0,-7.558,2.65,1.34,.16,.7,teal)
         strip(0,-4.417,2.772,1.288,'85ceff',13,day)
