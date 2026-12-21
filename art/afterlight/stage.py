@@ -7,6 +7,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
+sys.path.append(str(HERE.parent / "night_shift"))  # telephone.py
 
 import studio
 from rules import Rules

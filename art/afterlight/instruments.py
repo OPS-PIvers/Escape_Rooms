@@ -1,5 +1,6 @@
 """The two long walls and tide gauge. Controls face the negative local Y axis."""
 from workshop import *
+from fittings import *
 
 def receiver():
     with item('radio'),up_close():
@@ -27,12 +28,7 @@ def receiver():
         light((-.18,-.89,.77),12,"ffe0af",.36)
         # Table microphone with spring cord.
         with group((-.656,-.207,0),(0,0,.38)):
-            box(0,0,.025,.16,.207,.049,black,.022)
-            cyl(0,0,.135,.019,.2,steel)
-            box(0,-.067,.051,.082,.048,.014,red,.004)
-            box(0,0,.303,.124,.083,.18,steel,.032)
-            for i in range(9):
-                box(0,-.042,.248+i*.014,.103,.006,.007,black)
+            desk_microphone()
             tube([(0,.078,.019),(-.118,.14,.025),(-.14,.015,.008),(-.12,-.107,.01),(.08,-.127,.012),(.17,.011,.008),(.17,.108,.008)],.005,rubber,bezier=True)
 
 def recorder():
@@ -223,13 +219,14 @@ def walls():
         with item('chart'):
             wallboard(-1.77,.888,1.308,1.087,'C A R R A    /    S O U N D')
             plane((-1.77,.194,.81),1.16,.817,atlas,artUV['chart'])
-        with item('headset'):
-            with group((-1.107,-.214,.049)):
-                ring(0,0,0,.122,.012,rubber)
-                for s in (-1,1):
-                    cyl(s*.098,-.076,0,.065,.058,black,side)
-                    ring(s*.071,-.076,0,.052,.019,iron,side)
-                tube([(-.133,-.076,0),(-.197,.086,-.035),(-.189,.249,-.035),(.245,.267,-.038),(.6,.261,.034)],.004,rubber,bezier=True)
+        with item('headset'),up_close(),group((-.86,.322,.735)):
+            from props.recording import headphones
+            headphones()
+        with item('telephone'),up_close(),group((-1.07,-.06,0),(0,0,.24)):
+            telephone_set()
+        with item('west'),up_close():
+            with group((-1.72,-.1,0)):chart_tools()
+            with group((-2.27,.02,0)):brew()
     with group((3.41,0,.9),(0,0,-pi/2)):
         with item('east'):
             with group((0,0,-.9)):bench(5.11,color=mint)
@@ -237,10 +234,10 @@ def walls():
                 strip(x,-.047,1.517,1.628,'c4f7ff',17)
                 for s in (-1,1):box(x+s*.67,.122,1.562,.04,.492,.04,steel)
             with group((1.943,.179,.49)):shelf(1.084,4)
-            for j in range(4):jar(1.752+j*.191,-.117,0,.236,bottle,'L')
             plaque('02   /   PHOTOMETRY',.379,.292,1.293,1.148,.175,teal)
         with group((-1.509,.053,0)):reference()
         with group((.379,.036,0)):optical()
+        with item('polar'),up_close(),group((1.99,-.13,0)):polariscope()
         with item('service'):clipboard(1.411,-.149,.003,'SERVICE',-.134)
     with group((-1.482,2.938,0)):
         with item('tidebase'):bench(1.24,.912,.711)
@@ -248,3 +245,15 @@ def walls():
         for i in range(3):
             with item('rolls'):cyl(-.477+i*.054,.038,1.04,.026,.253,paper)
     with group((1.922,2.634,0),(0,0,.067)):telescope()
+    # Two stools pulled clear of the benches, and the dead corners by the
+    # lockers and the notice board where the wet gear ends up.
+    with studio.marking(free=True):
+        for x,y,a in ((-2.72,-.42,.3),(2.73,-.98,1.1)):
+            with item('stool'),up_close(),group((x,y,0),(0,0,a)):lab_stool()
+    with item('oilskins'),up_close(),group((-3.735,-2.79,0),(0,0,pi/2)):
+        peg_rail(.42)
+        with group((-.125,-.0,0)):coat(duffel,ink,1.7)
+        with group((.125,-.045,0)):coat(oilskin,hide,.2)
+        with group((.02,-.3,0),(0,0,.2)):boots()
+    from props.museum import fire_extinguisher
+    with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):fire_extinguisher()

@@ -1,4 +1,5 @@
-import {bearing,tideHeight,partial,codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
+import {bearing} from "./voice.js";
+import {tideHeight,partial,codes,letters,signed,trace,offsets,spectrum,sectorName,landmarks,marks, bands, rhythm} from "./case.js";
 
 export const button=(action,label,kind="",attr="")=>`<button data-act="${action}" class="${kind}" ${attr}>${label}</button>`;
 export const primary=(action,label)=>button(action,label,"primary");
@@ -15,15 +16,30 @@ function range(action,value,min,max,name){
     ${row(button(action+"-","− 1","",`aria-label="Decrease ${name}"`),button(action+"+","＋ 1","",`aria-label="Increase ${name}"`))}`;
 }
 
+// The chip as it looks in the fluid. Each colour of light that is bent by the
+// wrong amount leaves a rim of that colour; matched light leaves nothing.
+function shard(miss){
+  const edge="M66 74 92 28 142 22 171 46 219 33 252 61 238 96 187 103 158 89 118 108Z",inner="M92 28 118 108M142 22 158 89M171 46 187 103M66 74 158 89 252 61";
+  const rims=miss.map((d,i)=>{
+    const a=Math.min(1,Math.abs(d)/3.2),o=d*1.15+(i-1)*Math.sign(d)*.6;
+    return a?`<g stroke="${["#ff6a4d","#6dff8d","#6aa8ff"][i]}" fill="none" style="mix-blend-mode:screen" opacity="${(.3+.7*a).toFixed(2)}" transform="translate(${o.toFixed(1)} ${(o*.6).toFixed(1)})"><path d="${edge}" stroke-width="${(2.2+2.6*a).toFixed(1)}"/><path d="${inner}" stroke-width="1.4" opacity=".6"/></g>`:"";
+  }).join("");
+  const off=miss.filter(Boolean).length;
+  return svg(320,130,off?"The shard still shows. Wrong in "+["red","green","blue"].filter((_,i)=>miss[i]).join(", ")+".":"The shard has vanished.",
+    `<rect x="1" y="1" width="318" height="128" rx="6" fill="#0c2626" stroke="#4d6a66"/>
+    ${Array.from({length:13},(_,i)=>`<path d="M${10+i*25} 6v118" stroke="#cfe9dc" stroke-width="1" opacity=".16"/>`).join("")}
+    <path d="${edge}" fill="#dff" opacity="${(.05*off).toFixed(2)}"/>${rims}`);
+}
+
 export function bath(c,s){
-  if(s.matched)return paper("Immersion record • K. Ross",`The edges have disappeared. Under the matching fluid, the pits in the glass will be the only thing left in focus.<p>A × ${s.mix[0]} &nbsp; B × ${s.mix[1]} &nbsp; C × ${s.mix[2]}</p>`)+
+  if(s.matched)return paper("Immersion record • K. Ross",`The edges have disappeared. Red, green and blue light all pass straight through as if the glass weren’t there. Under the matching fluid, the pits in the glass will be the only thing left in focus.<p>A × ${s.mix[0]} &nbsp; B × ${s.mix[1]} &nbsp; C × ${s.mix[2]}</p>`)+
     "<p>The prepared slide is on the microscope beside this bath.</p>";
   const values=offsets(s.mix);
-  return `<p>Hide the shard’s rough edge in a matching fluid. Each drop affects two scales. Bring all three readings to their targets.</p>`+
-    bench(`<div class="doses">${["#ef9d29","#de4661","#43ccce"].map((color,i)=>`<div class="dose">
+  return `<p>Glass shows because it bends light. In a fluid that bends light by exactly as much, it vanishes. Match the fluid to the shard in red, green and blue.</p>`+
+    bench(shard(values.map((v,i)=>v-c.target[i]))+`<div class="doses">${["#ef9d29","#de4661","#43ccce"].map((color,i)=>`<div class="dose">
       <div class="vial"><i style="height:${(4-s.mix[i])*23}%;--dye:${color}"></i></div>
       ${button("add:"+i,`+ ${letters[i]} · ${s.mix[i]}`,"",`aria-label="Add ${letters[i]}"`)}
-    </div>`).join("")}</div>`+screen(`<table><tr><th>Scale</th><th>Reading</th><th>Target</th></tr>${["A + B","B + C","A + C"].map((v,i)=>`<tr><td>${v}</td><td>${values[i]}</td><td>${c.target[i]}</td></tr>`).join("")}</table>`)+row(button("undoDrop","Undo drop"),button("drain","Drain")))+primary("match","Test immersion");
+    </div>`).join("")}</div>`+screen(`<table><tr><th>Light</th><th>Fluid</th><th>Glass</th></tr>${["Red · A + B","Green · B + C","Blue · A + C"].map((v,i)=>`<tr${values[i]===c.target[i]?' class="met"':""}><td>${v}</td><td>${values[i]}</td><td>${c.target[i]}</td></tr>`).join("")}</table>`)+row(button("undoDrop","Undo drop"),button("drain","Drain")))+primary("match","Test immersion");
 }
 
 export function scope(c,s){
@@ -69,7 +85,7 @@ export function board(c,s){
     ${posts.map((k,i)=>`<path transform="translate(${xy(k).join(" ")}) rotate(${[0,-45,45][s.mirrors[i]]})" d="M-19 0h38" stroke="${s.mirrors[i]?"#f9f0dc":"#829895"}" stroke-width="5" stroke-dasharray="${s.mirrors[i]?"none":"4 4"}"/>`).join("")}`);
   return bench(`<div class="board">${diagram}${posts.map((k,i)=>button("mirror:"+i,`<span>${i+1}</span>`,"",`style="left:${xy(k)[0]/3}%;top:${xy(k)[1]/3}%" aria-label="Mirror ${i+1}, ${["clear","slash","backslash"][s.mirrors[i]]}" ${s.aligned?"disabled":""}`)).join("")}</div>`+
     screen(`Cells ${lit.size}/2 &nbsp; · &nbsp; ${s.aligned?"LOCK RELEASED":"NO RETURN"}`))+
-    (s.aligned?"<p>The steel door marked Projection is open.</p>":"<p>Route light from blue through both gold rings and into the amber port. Tap each numbered mirror to cycle through clear, / and \\.</p>"+button("resetMirrors","Clear mirrors"));
+    (s.aligned?"<p>The steel door marked Projection is open.</p>":"<p>Route light from blue through both gold rings and into the amber port. Tap each numbered mirror to cycle through clear, / and \\. You can also turn the mirrors on the board itself.</p>"+button("resetMirrors","Clear mirrors"));
 }
 
 export function tide(c){
@@ -78,7 +94,7 @@ export function tide(c){
     ${repeat(9,i=>`<path d="M${30+38*i} 14v170" stroke="#5f7776" opacity=".5"/>`)}
     <polyline points="${repeat(153,i=>`${30+i*2},${184-33*tideHeight(c,i/152)} `)}" stroke="#9c3720" stroke-width="3" fill="none"/>
     <circle cx="334" cy="${184-33*c.level}" r="5" fill="#9c3720"/>
-    <text x="50" y="207">17:10</text><text x="312" y="207">17:50</text>`)+
+    <text x="50" y="207">15:40</text><text x="312" y="207">16:20</text>`)+
     `<p>Feet above datum. Use the rightmost dot and the direction the pen was moving.</p>`);
 }
 
@@ -95,7 +111,7 @@ export function radio(c,s) {
     <g fill="#231b14">${repeat(61,i=>`<path d="M${16+i*4.8} 12v${i%5?13:24}" stroke="#322218"/>${i%10?"":`<text x="${16+i*4.8}" y="58">${70+i}</text>`}`)}</g>
     <path d="M${16+(s.dial-70)*4.8} 4v68" stroke="#ac230e" stroke-width="3"/>`);
   return bench(dial+range("dial",s.dial,70,130,"Receiver")+screen(tuned?"LOCK &nbsp; / &nbsp; TWO CALLS":"~ &nbsp; Atmospheric noise"))+
-    (tuned?`<p>The backup cell can hold <b>one conversation</b>. Latching either line will drop the other.</p>${row(button("call:0","Moth · Nell"),button("call:1","Tower · Iona"))}`:"<p>Match the last tide trace to the band plan beside the set. Remember the drift correction.</p>");
+    (tuned?`<p>The backup cell can hold <b>one conversation</b>. Latching either line will drop the other.</p>${row(button("call:0","Moth · Nell"),button("call:1","Tower · Iona"))}`:"<p>Somebody is calling through the static. Match the last tide trace to the band plan beside the set. Remember the drift correction. The whistle drops as you get close.</p>");
 }
 
 export function plotName(c,plot){

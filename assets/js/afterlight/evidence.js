@@ -47,7 +47,7 @@ export function contact(c,s,interactive=false){
   const selection=row(...c.order.map((_,j)=>button("frame:"+j,"Frame "+"ABC"[j],"",`aria-pressed="${i===j}"`)));
   const instruction=s.proof<0?
     "<p>The cassette turned between shots. Compare the time stamps. Clip the first frame that changed, before the false beam hit the reef.</p>"+primary("clip","Clip frame "+"ABC"[i]+" to the report"):
-    "<aside>"+stamp(c,s.proof)+" is clipped. Use the service sheet beside Photometry to identify the fault, then file at the public wire.</aside>";
+    "<aside>"+stamp(c,s.proof)+" is clipped. The service sheet beside Photometry names each mark. The film shows what changed. Find something in the station that shows how, then file both at the public wire.</aside>";
   return `<div class="instrument">${selection}${negative(c,i)}
     <div class="inst-label">${stamp(c,i)}</div><p>${describe(c,i)} ${c.order[i]===2?"False beam appears.":""}</p></div>${instruction}`;
 }

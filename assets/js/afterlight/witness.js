@@ -1,5 +1,6 @@
 import {paper,button,row,quote,primary} from "./instruments.js";
 import {spectrum} from "./case.js";
+import {said} from "./voice.js";
 
 export function photo(c){
   return paper("Slip behind the photograph",`<p>Kit’s locker · last three witness pours</p>
@@ -31,11 +32,12 @@ export function safe(c,s){
 export function master(s){
   if(!s.played)return "<p>The leader on the reel from the locker is still intact. The date on the flange is 17 November 1976. Two years ago today.</p>"+primary("play","Thread the master reel");
   return `<div class="micro">Master · two years earlier</div>`+
-    quote("Nell. “Kit says the automatic light needs a second pair of eyes. I won’t sail without them.”")+
-    quote("Vale. “Your sister signed the redundancy order herself. Ask her.”")+
+    quote("Nell. "+said("master-1"))+
+    quote("Vale. "+said("master-2"))+
     `<p>A splice clicks. The next voice is yours.</p>`+
-    quote("Kit. “I won’t sign. Is Nell still downstairs?”")+
-    quote("Vale. “Gone. She asked me to tell you there was no room for you on the boat.”")+
+    quote("Kit. "+said("master-3"))+
+    quote("Vale. "+said("master-4"))+
+    row(button("hear:master","Play it again"))+
     `<p>For two years, each of you waited for the other to apologise.</p>
     <aside>The tape explains the split. The film still decides what failed today. Attach both to a finding at the public wire if you want the whole exchange heard.</aside>`;
 }

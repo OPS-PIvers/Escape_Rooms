@@ -1,6 +1,7 @@
 """Blackout vestibule, apparatus, and the outer gallery."""
 from workshop import *
 from instruments import wallboard
+from fittings import *
 
 def hatch(name,title):
     with item(name),up_close():
@@ -118,28 +119,19 @@ def projector():
             box(.455*s,.09,.582,.124,.242,.67,teal,.021)
             cyl(.429*s,.09,.864,.132,.246,steel,side,.008)
             cyl(.558*s,.09,.864,.086,.04,black,side,.008)
-        with group((0,.084,.84),front):
-            cyl(0,0,0,.382,.456,black,b=.03,n=64)
-            for z in (-.224,.215,.293):ring(0,0,z,.369,.031,brass,n=64)
-            cyl(0,0,.258,.366,.098,teal,n=64)
-            cyl(0,0,.314,.348,.019,lens,n=64)
-            for i in range(13):
-                r=.047+i*.024
-                lathe(0,0,.324,[(r-.024,0),(r-.023,.022),(r,.002)],bottle if i%2 else lens,n=64)
-                ring(0,0,.345,r-.022,.002,silver,n=64)
-            for i in range(16):
-                a=i*tau/16
-                cyl(.373*cos(a),.373*sin(a),.326,.012,.014,steel,n=6)
-            ball(0,0,.351,.065,.065,.026,dial)
+        with group((0,.084,.84),front):pilot_lens()
         for x in (-.296,.296):gauge(x,-.193,.414,.087,'A')
         tube([(.52,.04,.864),(.698,.104,.755),(.707,-.084,.397),(.747,-.244,.069),(.732,-.093,-.032)],.026,black,bezier=True)
-        light((0,-.362,.84),4,'ff8a36',.129)
+        light((0,-.48,.84),5,'ffb066',.2)
+
+reader=material('Reader glass','f6e8cd',.3,emit=('ffdca6',.62),coat=.2)
+panel=material('Deep enamel','1f4541',.42,.2,coat=.2)
 
 def viewer():
     with item('viewer'),up_close():
         box(0,0,.425,.987,.326,.851,cream,.034)
         box(0,-.168,.487,.902,.034,.586,black,.015)
-        box(0,-.191,.487,.839,.022,.521,opalescent,.007)
+        box(0,-.191,.487,.839,.022,.521,reader,.007)
         for i in range(12):
             x=-.382+i*.069
             box(x,-.214,.746,.048,.038,.05,iron,.004)
@@ -182,6 +174,10 @@ def projection():
         with group((2.109,-.422,0)):lockers()
         with group((-2.118,-.39,0)):notice()
         for s in (-1,1):bulkhead(s*2.118,-.119,2.569)
+        with group((-1.065,-.112,1.62)):
+            with item('keypress'),up_close():key_press()
+        with group((-1.065,-.105,1.035)):
+            with item('register'),up_close():register()
     with item('gallery'):
         # Low warm working light on the wire keys. The north side of
         # the doorway stays dark to protect the photographic bench.
@@ -196,7 +192,7 @@ def projection():
                 for x in (.133,.963,1.72):cyl(s*x,-3.997-i*.491,.003,.014,.005,steel,n=8)
         for s in (-1,1):
             x=s*2.273
-            box(x,-5.535,1.489,.111,4.064,3,work)
+            box(x,-5.535,1.489,.111,4.064,3,panel)
             box(s*1.476,-7.558,1.489,1.612,.16,3,teal)
             for j in range(5):
                 y=-3.69-j*.91
@@ -219,6 +215,13 @@ def projection():
     with group((0,-7.551,0),(0,0,pi)):hatch('exit','04    /    OUTER    GALLERY')
     with group((-1.815,-5.437,.881),(0,0,pi/2)):viewer()
     with group((1.815,-5.437,.881),(0,0,-pi/2)):projector()
+    # Working clutter on the photographic side: coils of heaving line on
+    # the ribs, a storm lantern lit on the far end of the bench.
+    with item('gallery'),up_close():
+        for y in (-4.6,-6.42):
+            with group((-2.07,y,1.96),(0,0,pi/2)):coil(.12,5,.0105,seed=y)
+        with group((-1.86,-6.36,.881),(0,0,.4)):storm_lantern()
+        light((-1.86,-6.36,.985),3.4,'ffae58',.03)
     with group((1.432,-7.012,.0),(0,0,pi)):
         with item('wirebase'):bench(1.069,.834,.758)
         with group((0,0,.834)):transmitter()

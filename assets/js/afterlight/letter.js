@@ -2,7 +2,7 @@
 export const note=[
   ["Kit —"],
   ["I took a chip from the spare rim", "before we sailed. It’s under your", "microscope. Match the bath first", "or the scratches look like stars."],
-  ["I put the camera back on the pilot.", "By ten to six the film should drop", "into the drawer by your knees."],
+  ["I put the camera back on the pilot.", "By twenty past four the film should", "drop into the drawer by your knees."],
   ["Two years is long enough to go", "without speaking to your sister.", "Try the radio."],
   ["Nell"],
 ];
@@ -14,7 +14,7 @@ export function handwriting(g,h) {
   g.fillStyle="#263c3c";
   g.font="bold 29px monospace";
   g.fillText("CARRA  /  PILOT GLASS",61,127);
-  g.fillText("17:28",818,127);
+  g.fillText("15:58",818,127);
   g.fillStyle="#ba4d37";
   g.fillRect(61,158,845,5);
   let y=234;

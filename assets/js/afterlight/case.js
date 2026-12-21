@@ -2,6 +2,10 @@
 // The station can regenerate every document and instrument after a reload.
 export const key = "carra-afterlight-1";
 export const letters = "ABCDEF";
+// The film shows what changed. One of these three things elsewhere in the
+// station shows how it came to change; the other two turn up clean.
+export const exhibits = ["polar","keypress","register"];
+export const crossed = 6;
 export const causes = ["Glass fault", "Manual inversion", "Trial override"];
 export const landmarks = ["Chapel", "Quarry", "Kiln"];
 export const marks = ["Needle", "Arch", "Stack"];
@@ -104,7 +108,7 @@ function witness(next){
 }
 
 // The station camera drops the three frames into a revolving cassette.
-// The impact at 17:46 can leave another mark. Only the earlier change
+// The impact at 16:16 can leave another mark. Only the earlier change
 // identifies the cause. Keep this stream independent of the original case.
 function cassette(seed,edition,cause){
   const draw=random(seed^0x04ccdb3f);
@@ -119,7 +123,7 @@ export function frameMarks(c,slot){
 }
 export const validEvidence=(c,slot)=>c.order[slot]===1;
 
-export function makeCase(seed,edition=3) {
+export function makeCase(seed,edition=4) {
   const rand=random(seed);
   const batch = rand(6);
   const inverted = !!rand(2);
@@ -160,7 +164,7 @@ export function safeBerth(c,s){
 
 export function newWatch(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
   return {
-    seed, edition:3, frame:0, proof:-1, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
+    seed, edition:4, exhibit:null, analyser:0, frame:0, proof:-1, plot:-1, az:1,alt:1,sighted:false, position:{x:.116,z:1.99,yaw:-.0098,pitch:-.293},
     request:null,statement:false,mooring:-1,secured:false,
     lamp:true,scans:[],wheels:[1,1,1],locker:false,reel:false,played:false,attach:false,
     seen:[], notes:"", hints:{}, muted:false, reduced:false, torch:false, crouch:false,
@@ -177,7 +181,10 @@ export function restore(raw) {
     if(!s || !Number.isInteger(s.seed) || s.seed<0 || s.seed>4294967295) return null;
     const defaults=newWatch(s.seed);
     s.edition??=1;
-    if(![1,2,3].includes(s.edition))return null;
+    if(![1,2,3,4].includes(s.edition))return null;
+    s.exhibit??=null;s.analyser??=0;
+    if(![null,0,1,2].includes(s.exhibit)||s.exhibit!==null&&(s.finding===null||!s.seen?.includes(exhibits[s.exhibit]))
+      ||!Number.isInteger(s.analyser)||s.analyser<0||s.analyser>crossed)return null;
     s.plot??=-1;
     s.request??=null;
     s.statement??=false;
@@ -220,33 +227,36 @@ export function partial(c,s,optical=false){
 export const sectorName=i=>"K"+(i+1);
 export const signed=n=>n>0?"+"+n:String(n);
 export const spectrum=["Amber","Cyan","Violet"];
-export const timeMarks=["17:38","17:42","17:46"];
-export const watchMinutes=s=>1070+Math.floor(s.elapsed/60);
+export const timeMarks=["16:08","16:12","16:16"];
+export const watchMinutes=s=>980+Math.floor(s.elapsed/60);
 export const watchTime=s=>[Math.floor(watchMinutes(s)/60)%24,watchMinutes(s)%60].map(n=>String(n).padStart(2,"0")).join(":");
 export const tideHeight=(c,t)=>c.level-(c.tide?-1:1)*(29/33)*Math.sin((1-t)*6.688);
 
-export function bearing(c,caller){
-  if(caller===0)return `“Kit? The ${landmarks[c.col]} is due north of us. The ${marks[c.row]} is dead west. I can see its shadow every time that light goes round.”`;
-  // All nine pairs of crossing diagonals have a unique intersection.
-  return `“Plot my ranges, Ross. Moth’s on the rising line R${c.col+c.row+1}, falling line F${c.col-c.row+3}. I have three heads above the gunwale. Three.”`;
-}
+// What the three exhibits say on this watch.
+export const cranks=c=>c.cause===1?{turns:3,sealed:false}:{turns:2,sealed:true};
+export const keyLog=c=>[
+  ["15:46","Timed cam crank","N. Ross","15:53"],
+  ["15:56","Trial key","D. Vale",c.cause===2?"":"16:06"],
+];
+// A signed statement from someone who was there does the same job.
+export const proven=(c,s)=>s.edition<4||s.exhibit===c.cause||s.statement;
 
 export function task(s){
   if(s.ended)return "end";
   if(s.signal)return "outside";
+  if(s.caller===null)return "radio";
+  if(!s.sighted)return "telescope";
   if(!s.matched)return "bath";
   if(!s.read)return "scope";
   if(!s.glass)return "index";
   if(!s.aligned)return "optics";
-  if(s.caller===null)return "radio";
-  if(!s.sighted)return "telescope";
   return "signal";
 }
 
 export function hints(c,s){
   const angles=boardAnswer(c.board).map((n,i)=>("M"+(i+1)+" "+["clear","/","\\"][n])).join(" · ");
   return {
-    bath:["The tall tubes to the left of the microscope feed the immersion bath. The glass needs to disappear in the fluid.","Each scale reads a pair of tubes. Add the first and third targets, then subtract the second. That leaves twice A.",`Dispense A × ${c.mix[0]}, B × ${c.mix[1]} and C × ${c.mix[2]}. Test the match.`],
+    bath:["The tall tubes to the left of the microscope feed the immersion bath. When the fluid bends light exactly as the glass does, the glass disappears.","Each scale reads a pair of tubes. Add the first and third targets, then subtract the second. That leaves twice A.",`Dispense A × ${c.mix[0]}, B × ${c.mix[1]} and C × ${c.mix[2]}. Test the match.`],
     scope:["The black and white microscope on the island holds the shard.","Sharpen the circles. Read each cluster from the notched end of the glass, even if it’s on the right.",`Set focus to ${c.focus}. Record the pattern. From the notch it reads ${codes[c.batch]}.`],
     index:["Across from the receiver, a little book lies under six wooden drawers.","Compare the three groups in the book with your microscope record. Pull the matching drawer and lift out the lens.",`Open drawer ${letters[c.batch]} and take the reference.`],
     optics:["Fit the lens into the board beside the six drawers. A side-on mirror lets the beam pass straight through.","Begin at the blue port. Each gold cell sits between two turns. Leave one mirror clear.",`Set the five mounts to ${angles}.`],
@@ -255,7 +265,8 @@ export function hints(c,s){
     signal:["The chart hangs beside the receiver. In Projection, the bell is a fallback if you can’t send a light.","Use the caller’s two bearings to locate one chart square. Answer the flashes in reverse order. You can investigate the film before sending.",`Select ${sectorName(c.sector)} and send ${rhythm(reply(c))}. A dot is short, a bar is long.`],
     berth:["Ask the caller about a sheltered berth. Work from Moth’s square, not the centre of the chart.","Check the last tide reading. Nell uses flood or ebb. Iona uses odd or even feet. Go one square in the direction she gives.",`Use ${sectorName(safeBerth(c,s))} on the fog bell set. This is a mooring, not the beam sector.`],
     locker:["Turn the little picture on the middle locker. Read the hidden slip.","Use all three filters at the rack of seven tubes. Classify each percentage above or below 50 and compare each row to a dial.",`Set the middle locker to ${c.lock.join(" · ")}. Collect the reel, play it beside the radio, then attach it at the wire.`],
-    film:["Look below the clipboard on the central island.","Pull EXPOSURES, collect the film and load it in the bright viewer. Match the edge marks and the filter on the leader.",`Use ${spectrum[c.filter]} at offset ${c.shift}. Clip frame ${"ABC"[c.order.indexOf(1)]} at 17:42. Compare its mark with the service sheet near Photometry before filing by wire.`],
+    film:["Look below the clipboard on the central island.","Pull EXPOSURES, collect the film and load it in the bright viewer. Match the edge marks and the filter on the leader.",`Use ${spectrum[c.filter]} at offset ${c.shift}. Clip frame ${"ABC"[c.order.indexOf(1)]} at 16:12. Compare its mark with the service sheet near Photometry before filing by wire.`],
+    exhibit:["The film shows what changed. Vale will call it weather. Three things in the station can show how it changed: the strain viewer on the Photometry bench, the key press by the Projection door, and the day sheet under it.","Turn the strain viewer until the lamp goes dark. Look for a broken seal on the crank. Check who had a key at 16:12, when the clipped frame was taken. Two of the three will be clean.",`${["The spare lens carries the same fork as the film. File the strain viewer.","The crank has gone one turn past its tag and the seal is snapped. File the key press.","The trial key was out at 16:12 and never came back. File the day sheet."][c.cause]}`],
     outside:["The far door in Projection has released.","Follow the yellow lines through the second steel door.","Walk outside and pull the ring on the rail to take the watch."],
   };
 }
@@ -265,6 +276,7 @@ export function ending(c,s){
   if(s.signal==="bell")return s.secured?7:0;
   if(s.finding===null)return 1;
   if(s.finding!==c.cause)return 2;
+  if(!proven(c,s))return 9;
   if(s.played&&s.attach)return 6;
   return s.statement&&s.request==="witness"?8:3+c.cause;
 }

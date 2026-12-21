@@ -2,18 +2,18 @@
 from studio import *
 from math import radians
 
-teal = material('Dock green enamel','235659',.34,.23,coat=.34)
-mint = material('Glaze celadon','72918b',.38,.21,coat=.18)
-cream = material('Ivory powder coat','e2dcc4',.36,.12,coat=.2)
-tile = material('Glaze sea glass','376568',.23,.18,coat=.36)
+teal = material('Dock enamel','235659',.34,.23,coat=.34)
+mint = material('Celadon enamel','72918b',.38,.21,coat=.18)
+cream = material('Cream enamel','e2dcc4',.36,.12,coat=.2)
+tile = material('Sea tile','376568',.23,.18,coat=.36)
 chalk = material('Plaster salt','b5b9ae',.82)
 deck = [material('Slate %d'%i,c,.41,.08) for i,c in enumerate(['454c4b','484d4e','44494a','4e5251','444b4c'])]
 work = material('Slate work surface','253337',.31,.09,coat=.25)
 silver = material('Aluminium','bdc2bc',.32,.74)
 rubber = material('Rubber','171b1c',.61)
-red = material('Lacquer signal','ba3419',.32,.3,coat=.3)
-orange = material('Lacquer rescue','ef821d',.32,.24,coat=.24)
-blue = material('Lacquer cobalt','1c405f',.31,.27)
+red = material('Signal enamel','ba3419',.32,.3,coat=.3)
+orange = material('Rescue enamel','ef821d',.32,.24,coat=.24)
+blue = material('Cobalt enamel','1c405f',.31,.27)
 amber = material('Glaze amber','983a0b',.12,.4,coat=.6)
 bottle = material('Glaze marine','134d49',.1,.4,coat=.75)
 lens = material('Glaze optical','084067',.08,.48,coat=.75)
@@ -72,8 +72,9 @@ def gauge(x,y,z,r=.084,label='V',driven=False):
 def bench(w, height=.9, depth=.8, color=teal, faces=True):
     box(0,0,.07,w-.1,depth-.13,.14,black,.008)
     box(0,0,(height+.055)/2,w-.05,depth-.07,height-.145,color,.012)
-    box(0,0,height-.04,w,depth,.08,wood,.012)
-    box(0,0,height-.011,w+.01,depth+.01,.022,work,.005)
+    # The timber carcass stops under the slate so the two tops never share a plane.
+    box(0,0,height-.053,w,depth,.066,wood,.012)
+    box(0,0,height-.011,w+.012,depth+.012,.022,work,.005)
     if faces:
         count=max(1,round(w/.56))
         for i in range(count):
