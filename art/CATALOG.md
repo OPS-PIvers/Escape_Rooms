@@ -115,7 +115,11 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 
 | Prop | Function | Placement | Notes |
 |---|---|---|---|
-| Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped, crowned seat cushion and curved back cushion |
+| Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion |
+| High-back lounge chair | `seating.py::high_back_chair` | origin, front toward −Y | one padded wall wraps the sitter, piped, on a swivel base |
+| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | patterned cloth drawn round rounded corners; `_wrapped()` does the same for other blocks |
+| Hanging puffer jacket | `decor.py::puffer_jacket` | the hook at the origin, front toward −Y | hangs from a cloth simulation; `puffer_sim.py` re-runs it |
+| Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |
 | School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |
 | Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
 | Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece moulded shells with a rolled rim; `moulded_shell()` builds others |

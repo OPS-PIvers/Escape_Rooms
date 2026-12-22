@@ -396,8 +396,65 @@ function glazing(scene) {
         #include <colorspace_fragment>
       }`,
   });
+  // The long glass front of the offices is what you see most of the room in:
+  // bright ceiling panels in their rows, the snow light of the far windows,
+  // your own flashlight looking back at you. Trace those three where they
+  // really hang; the rest comes from the blurred room.
+  const front = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide,
+    blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    uniforms: { room: {value: scene.environment}, grid: {value: 1}, torch: {value: 0} },
+    vertexShader: glass.vertexShader,
+    fragmentShader: `
+      uniform samplerCube room;
+      uniform float grid, torch;
+      varying vec3 p, face;
+      float within(vec2 q, vec2 lo, vec2 hi, float soft){
+        vec2 a = smoothstep(lo-soft,lo+soft,q)*(1.-smoothstep(hi-soft,hi+soft,q));
+        return a.x*a.y;
+      }
+      // A bank of windows as the glass sees it: snow light, the darker shade
+      // drawn down over the top, and the mullions between.
+      vec3 bay(vec2 q, vec2 lo, vec2 hi){
+        float shade = smoothstep(1.86,1.94,q.y);
+        float bars = smoothstep(.03,.07,abs(fract((q.x-lo.x)/(hi.x-lo.x)*3.)-.5)*-(hi.x-lo.x)/3.+(hi.x-lo.x)/6.);
+        vec3 snow = mix(vec3(.62,.70,.80),vec3(.95,1.02,1.13),smoothstep(1.7,1.0,q.y));
+        return mix(vec3(.16,.17,.18),mix(snow,vec3(.36,.39,.44),shade),.25+.75*bars);
+      }
+      void main(){
+        vec3 n = normalize(face), v = normalize(p-cameraPosition), r = reflect(v,n);
+        float facing = abs(dot(v,n));
+        float mirror = .085+.68*pow(1.-facing,5.);
+        float lit = .04+.96*grid;
+        vec3 sky = textureCube(room,vec3(-r.x,r.y,r.z),2.2).rgb*.7*lit;
+        if(r.x>0.){
+          float up = (2.9-p.y)/max(r.y,1e-4);
+          vec2 over = p.xz+r.xz*up;
+          float inside = r.y>.001 ? within(over,vec2(-5.6,-9.),vec2(14.2,9.),.02) : 0.;
+          vec2 cell = floor((over-vec2(.305,-.305))/2.44+.5)*2.44+vec2(.305,-.305);
+          float soft = .012+.0035*up;
+          float bank = clamp((cell.x+9.4)/24.4,0.,1.);
+          float on = smoothstep(bank,bank+.13,grid*1.14);
+          vec3 tiles = mix(vec3(.05,.055,.065),vec3(.56,.57,.58),lit)
+            + vec3(1.,.985,.94)*4.6*on*within(over-cell,vec2(-.285),vec2(.285),soft);
+          sky = mix(sky,tiles,inside*(1.-smoothstep(11.,19.,up)*.7));
+          vec3 east = p+r*((14.3-p.x)/r.x);
+          for(int i=0;i<3;i++){
+            vec2 lo = vec2(4.205-2.55*float(i),.8), hi = vec2(6.245-2.55*float(i),2.5);
+            sky = mix(sky,bay(east.zy,lo,hi),within(east.zy,lo,hi,.05)*step(east.y,2.9));
+          }
+          vec3 north = p+r*((-9.-p.z)/min(r.z,-1e-4));
+          sky = mix(sky,bay(north.xy,vec2(9.65,.8),vec2(13.15,2.5)),step(r.z,-.001)*step(north.y,2.9)*within(north.xy,vec2(9.65,.8),vec2(13.15,2.5),.05));
+        }
+        // Held at your shoulder, the flashlight finds you when you face it.
+        float back = 1.-max(dot(r,-v),0.);
+        sky += torch*vec3(1.,.95,.84)*(9.*exp(-back*5200.)+.55*exp(-back*170.));
+        gl_FragColor = vec4(sky*mirror+vec3(.004,.007,.008)*lit,.15+.6*mirror);
+        #include <colorspace_fragment>
+      }`,
+  });
   const pane = (x,y,z,w,h,angle,name) => {
-    const g = named(new T.Mesh(new T.PlaneGeometry(w,h),glass),name);
+    const g = named(new T.Mesh(new T.PlaneGeometry(w,h),name === "window" ? glass : front),name);
     g.position.set(x,y,z);
     g.rotation.y = angle;
     scene.add(g);
@@ -407,7 +464,11 @@ function glazing(scene) {
   }
   pane(11.4,1.70,-9.08,3.56,1.80,0,"window");
   for (const z of [5.225,2.675,.125]) pane(14.35,1.70,z,2.1,1.80,-Math.PI/2,"window");
-  return power => { glass.uniforms.level.value = .05 + .95*power; };
+  return (power, torch) => {
+    glass.uniforms.level.value = .05 + .95*power;
+    front.uniforms.grid.value = Math.floor(power*7 + 1e-4)/7;
+    front.uniforms.torch.value = torch ? 1 : 0;
+  };
 }
 
 // Use the actual recorded signal for the VU movement. The desk scales
@@ -782,7 +843,7 @@ export function props(scene, parts, pivots, uniforms) {
     updateTable(s,pose);
     // Things on the ordinary circuit are dead until the power is back.
     const live = s.power !== false;
-    updateGlass(pose.grid ?? 1);
+    updateGlass(pose.grid ?? 1, s.torch);
     faceMat.color.setScalar(.72 + 1.48 * (pose.grid ?? 1));
     clock.update(minutes);
     updateTerminal(s,pose);

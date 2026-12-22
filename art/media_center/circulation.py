@@ -63,7 +63,8 @@ def panel_run(x, y0, y1, h, face):
     for k in range(n):
         a = y0 + k * step
         box(x, a + step / 2, h / 2 + 0.01, 0.05, step - 0.004, h - 0.02, laminate_grey, 0.003)
-        box(x - face * 0.005, a, h / 2, 0.04, 0.006, h, black_plastic, 0)
+        # Shallow and mid grey: a deep black joint this thin draws as dashes.
+        box(x - face * 0.002, a, h / 2, 0.042, 0.006, h, enamel, 0)
 
 
 def desk():
@@ -368,7 +369,7 @@ def range_unit(i, fixed=False):
                             books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
-    box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d + 0.01, RANGE_H + 0.04, enamel, 0.008)
+    box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d - 0.006, RANGE_H + 0.04, enamel, 0.006)
     with group((ex-.028,d/2,1.63), rot=(0,0,-pi/2)):
         shelves_kit.index_frame()
         with item("stack-card" if i == 0 else f"range-{i}"):

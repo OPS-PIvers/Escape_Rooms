@@ -253,6 +253,37 @@ def _sweep(path, heights, th, z0, m, name):
     loft(rings, m, name=name)
 
 
+def _piping(line, th, z0, m, r=0.0034, start=0):
+    """The cord sewn along both shoulders of a padded wall made with
+    _sweep, turning down the round of each end to its foot. `line` is
+    (x, y, top) along the wall."""
+    half, n = th / 2 + 0.0004, len(line)
+    c = half * 0.72
+
+    def frame(i):
+        (ax, ay, _), (bx, by, _) = line[max(i - 1, 0)], line[min(i + 1, n - 1)]
+        L = sqrt((bx - ax) ** 2 + (by - ay) ** 2) or 1.0
+        return (bx - ax) / L, (by - ay) / L
+
+    for side in (-1, 1):
+        path = []
+        for end in (0, n - 1):
+            (x, y, top), (tx, ty) = line[end], frame(end)
+            out = -1 if end == 0 else 1
+            down = [(x + side * c * ty + out * c * tx * 0.97, y - side * c * tx + out * c * ty * 0.97, z)
+                    for z in (z0 + 0.012, z0 + (top - z0) * 0.5, top - half * 0.95)]
+            k = half * 0.6
+            down.append((x + side * k * ty + out * k * tx, y - side * k * tx + out * k * ty, top - half + k))
+            if end == 0:
+                path += down
+                for i in range(2, n - 2):
+                    (x, y, top), (tx, ty) = line[i], frame(i)
+                    path.append((x + side * c * ty, y - side * c * tx, top - half + half * 0.7))
+            else:
+                path += down[::-1]
+        tube(path, r, m, res=1)
+
+
 def lounge_chair():
     """A small navy tub chair, seat toward -Y, like the ones by the east
     windows: one padded wrap-round shell for back and arms, rounded on top
@@ -289,6 +320,14 @@ def lounge_chair():
 
     line = plan(0)
     _sweep([p[:2] for p in line], [p[2] for p in line], th, z0, F.sofa_blue, "Chair shell")
+    _piping(line, th, z0, F.sofa_blue)
+    # The seams where the outside back meets the sides.
+    for k in (24, 56):
+        (x, y, top), (ax, ay, _), (bx, by, _) = line[k], line[k - 1], line[k + 1]
+        L = sqrt((bx - ax) ** 2 + (by - ay) ** 2)
+        nx, ny = -(by - ay) / L, (bx - ax) / L
+        off = th / 2 + 0.0006
+        tube([(x + nx * off, y + ny * off, z) for z in (z0 + 0.012, (z0 + top) / 2, top - th * 0.4)], 0.0026, F.sofa_blue)
 
     def tub(inset, z, shrink=1.0, lead=0.0):
         """The seat's outline: square-ish in front, round at the back."""
@@ -314,16 +353,17 @@ def lounge_chair():
     tube([(x, y, z) for x, y, z in tub(0.0015, 0.4205)], 0.0036, F.sofa_blue, closed=True, res=2)
     # The back cushion, bent to the tub and tapering out before the arms.
     thick, low, high = 0.1, 0.452, 0.715
-    mid = plan(th / 2 + thick / 2 - 0.004, 0.27, 0.73, 45)
+    mid = plan(th / 2 + thick / 2 - 0.004, 0.27, 0.73, 101)
     rings = []
     for i, (x, y, _) in enumerate(mid):
         ax, ay, _ = mid[max(i - 1, 0)]
         bx, by, _ = mid[min(i + 1, len(mid) - 1)]
         L = sqrt((bx - ax) ** 2 + (by - ay) ** 2)
         tx, ty = (bx - ax) / L, (by - ay) / L
-        e = min(i, len(mid) - 1 - i) / 9
-        full = sqrt(max(0.0, 1 - (1 - min(1.0, e + 0.04)) ** 2.6))
-        t, h = thick * (0.25 + 0.75 * full), (high - low) * (0.82 + 0.18 * full)
+        # Its ends roll over to a seam, like a stuffed cushion's.
+        e = min(i, len(mid) - 1 - i) / 17
+        full = sqrt(max(0.0, 1 - (1 - min(1.0, e)) ** 2.4))
+        t, h = thick * (0.05 + 0.95 * full), (high - low) * (0.7 + 0.3 * full)
         # Thin ends stay against the shell.
         push = (thick - t) / 2
         ring = rrect(t, h, t * 0.46, 9, 0, 0, low + (high - low) / 2)
@@ -349,18 +389,34 @@ def high_back_chair():
     mark("seat")
     uv = art.get("fabric.lounge")
     w, d, top = 0.78, 0.78, 1.32
-    # The shell: back slab and two wings, rounded, in navy felt.
-    box(0, d / 2 - 0.06, top / 2 + 0.06, w, 0.12, top - 0.12, F.sofa_blue, 0.05)
-    for s in (-1, 1):
-        loft([[(s * (w / 2 - 0.05) + x, y, z) for x, y, z in rrect(0.1, d - 0.1, 0.04, 4, 0.24, 0, 0.03)],
-              [(s * (w / 2 - 0.05) + x, y, z) for x, y, z in rrect(0.1, d - 0.1, 0.04, 4, 0.66, 0, 0.03)],
-              [(s * (w / 2 - 0.05) + x, y, z) for x, y, z in rrect(0.1, d * 0.55, 0.04, 4, top - 0.02, 0, d * 0.2)]],
-             F.sofa_blue, name="Chair wing")
-    box(0, 0.0, 0.2, w, d - 0.04, 0.12, F.sofa_blue, 0.03)
+    # The shell: one padded wall that wraps the sitter, its wings sweeping
+    # up from arm height to the tall back in a single line.
+    th = 0.085
+    hw, y0, y1, R = w / 2 - th / 2, -(d / 2 - 0.1) + th / 2, d / 2 - th / 2, 0.13
+    side, arc, across = y1 - R - y0, pi / 2 * R, 2 * (hw - R)
+    total = 2 * (side + arc) + across
+    line = []
+    for k in range(97):
+        u, flip = total * k / 96, 1
+        if u > total / 2:
+            u, flip = total - u, -1
+        if u <= side:
+            x, y = -hw, y0 + u
+        elif u <= side + arc:
+            a = (u - side) / R
+            x, y = -hw + R - R * cos(a), y1 - R + R * sin(a)
+        else:
+            x, y = -hw + R + u - side - arc, y1
+        rise = min(1.0, max(0.0, u / (side * 0.82)))
+        rise = rise * rise * (3 - 2 * rise)
+        line.append((flip * x, y, 0.7 + (top - 0.7) * rise))
+    _sweep([p[:2] for p in line], [p[2] for p in line], th, 0.2, F.sofa_blue, "Chair shell")
+    _piping(line, th, 0.2, F.sofa_blue)
+    loft([rrect(w - 0.02, d - 0.12, 0.09, 6, z, 0, 0.05) for z in (0.145, 0.16, 0.27)], F.sofa_blue, name="Chair base pad")
     # Cushions in the grey weave.
-    _woven(0, -0.03, 0.33, w - 0.2, d - 0.18, 0.14, F.sofa_blue, uv, ("front", "top"), LOUNGE)
-    with group((0, d / 2 - 0.16, 0.72), rot=(-0.1, 0, 0)):
-        _woven(0, 0, 0, w - 0.2, 0.1, 0.7, F.sofa_blue, uv, ("front",), LOUNGE)
+    _upholstered(0, -0.045, 0.345, w - 2 * th - 0.006, d - 0.2, 0.15, F.sofa_blue, uv, ("front", "top"), 0.034)
+    with group((0, d / 2 - 0.165, 0.775), rot=(-0.07, 0, 0)):
+        _upholstered(0, 0, 0, w - 2 * th - 0.01, 0.12, 0.7, F.sofa_blue, uv, ("front",), 0.04)
     # A cast four-star swivel base, bright enough to read against the carpet.
     box(0, 0, 0.134, 0.34, 0.34, 0.012, F.black_plastic, 0.004)
     cyl(0, 0, 0.1, 0.036, 0.075, F.alu, n=28)
@@ -441,13 +497,84 @@ def booth_bench(length=1.8, d=0.6):
             x, y = sx * (length / 2 - 0.07), sy * (d / 2 - 0.07)
             loft([[(x + 0.016 * cos(k * tau / 12), y + 0.016 * sin(k * tau / 12), 0.0) for k in range(12)],
                   [(x + 0.024 * cos(k * tau / 12), y + 0.024 * sin(k * tau / 12), 0.15) for k in range(12)]], F.silver, name="Bench leg")
-    # The base: a woven box under the seat.
-    _woven(0, -0.04, 0.27, length, d - 0.08, 0.24, F.fabric_red, uv, ("front", "left", "right"))
-    # The seat cushion in grey vinyl, a soft crown.
-    loft([rrect(length - 0.02, d - 0.2, 0.03, 4, 0.39, 0, -0.07), rrect(length - 0.02, d - 0.2, 0.04, 4, 0.44, 0, -0.07),
-          rrect(length - 0.05, d - 0.23, 0.05, 4, 0.46, 0, -0.07)], F.seat_vinyl, name="Bench seat")
-    # The back: a slim woven slab, its rear dressed too (seen from the far side).
-    _woven(0, d / 2 - 0.07, 0.53, length, 0.14, 0.76, F.fabric_red, uv, ("front", "back", "left", "right", "top"))
+    # The base: a padded box under the seat, the weave drawn round it.
+    _wrapped(0, -0.045, 0.15, 0.39, length, d - 0.09, F.fabric_red, uv, 0.045, 0.012)
+    # The seat cushion in grey vinyl: a boxed cushion with a rolled edge,
+    # a soft crown and a welt.
+    sw, sd, sy = length - 0.012, d - 0.155, -0.0775
+    rings = [rrect(sw - 2 * min(i, sd * 0.4), sd - 2 * min(i, sd * 0.4), max(0.008, 0.05 - i * 0.6), 6, z, 0, sy) for i, z in
+             ((0.012, 0.388), (0.003, 0.394), (0.0, 0.405), (0.0, 0.437), (0.004, 0.45), (0.013, 0.461), (0.028, 0.468), (0.06, 0.4735), (0.12, 0.477), (0.2, 0.478))]
+    loft(rings, F.seat_vinyl, name="Bench seat")
+    tube(rrect(sw - 0.001, sd - 0.001, 0.05, 6, 0.4375, 0, sy), 0.0032, F.seat_vinyl, closed=True, res=1)
+    # The back: a slim padded slab, rounded over its top and round both
+    # ends, dressed on every side (the rear is seen from the far side).
+    _wrapped(0, d / 2 - 0.07, 0.15, 0.91, length, 0.14, F.fabric_red, uv, 0.055, 0.05)
+
+
+def _wrapped(x, y, z0, z1, w, d, m, pic, corner, roll):
+    """An upholstered block with one length of patterned cloth drawn round
+    it: round its upright corners (radius `corner`) and over the rolled top
+    edge (`roll`) to a welt, where the top's own piece begins. The pattern
+    runs on unbroken at its real scale."""
+    size = _whole_squares(2 * (w + d) - (8 - tau) * corner, z1 - z0)[0]
+    mat, (u0, v0, u1, v1) = pic or (m, (0, 0, 1, 1))
+    # Round the plan from the middle of the back: arc length, point, normal.
+    hx, hy, c = w / 2, d / 2, corner
+    legs = [("line", (0, hy), (-hx + c, hy)), ("arc", (-hx + c, hy - c), pi / 2), ("line", (-hx, hy - c), (-hx, -hy + c)),
+            ("arc", (-hx + c, -hy + c), pi), ("line", (-hx + c, -hy), (hx - c, -hy)), ("arc", (hx - c, -hy + c), 3 * pi / 2),
+            ("line", (hx, -hy + c), (hx, hy - c)), ("arc", (hx - c, hy - c), 0.0), ("line", (hx - c, hy), (0, hy))]
+
+    def at(s):
+        for kind, a, b in legs:
+            L = pi / 2 * c if kind == "arc" else sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
+            if s <= L + 1e-7:
+                if kind == "arc":
+                    t = b + s / c
+                    return (a[0] + c * cos(t), a[1] + c * sin(t)), (cos(t), sin(t))
+                k = s / L if L else 0
+                dx, dy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+                return (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k), (dy, -dx)
+            s -= L
+        return at(0.0)
+
+    around = [0.0]
+    total = 0.0
+    for kind, a, b in legs:
+        L = pi / 2 * c if kind == "arc" else sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
+        around += [total + L * k / 7 for k in range(1, 8)] if kind == "arc" else [total + L]
+        total += L
+    size_u = total / max(1, round(total / size))
+    size_v = 8 * SQUARE
+    height = z1 - z0 - roll + pi / 2 * roll
+    cuts = lambda marks, step, end: sorted({round(v, 5) for v in [*marks, *(k * step for k in range(int(end / step) + 1))] if v <= end + 1e-6})
+    us = cuts(around, size_u, total)
+    vs = cuts([0.0, z1 - z0 - roll, *(z1 - z0 - roll + pi / 2 * roll * k / 6 for k in range(1, 7))], size_v, height)
+    verts, normals, uvs, faces = [], [], [], []
+    for a, b in zip(us, us[1:]):
+        for lo, hi in zip(vs, vs[1:]):
+            if b - a < 1e-4 or hi - lo < 1e-4:
+                continue
+            tu, tv = int((a + b) / 2 / size_u), int((lo + hi) / 2 / size_v)
+            k = len(verts)
+            for s, v in ((a, lo), (b, lo), (b, hi), (a, hi)):
+                (px, py), (nx, ny) = at(min(s, total - 1e-6))
+                turn = max(0.0, v - (z1 - z0 - roll)) / roll
+                inset, rise = roll * (1 - cos(turn)), roll * sin(turn)
+                z = z0 + v if turn == 0 else z1 - roll + rise
+                verts.append((x + px - nx * inset, y + py - ny * inset, z))
+                normals.append((nx * cos(turn), ny * cos(turn), sin(turn)))
+                uvs.append((u0 + (u1 - u0) * (s / size_u - tu), v0 + (v1 - v0) * (v / size_v - tv)))
+            faces.append((k, k + 1, k + 2, k + 3))
+    o = mesh("Wrapped cloth", verts, faces, mat, True, uv=uvs)
+    o.data.normals_split_custom_set_from_vertices(normals)
+    # The top's own panel and the welt round it, and a dark floor.
+    tw, td, tr = w - 2 * roll, d - 2 * roll, max(0.001, corner - roll)
+    welt = rrect(tw + 0.002, td + 0.002, tr, 6, z1 + 0.0006, x, y)
+    loft([rrect(tw, td, tr, 6, z1 - 0.004, x, y), rrect(tw, td, tr, 6, z1, x, y)], m, name="Bench top")
+    if td > 0.02:
+        _swatch((x, y, z1 + 0.0012), tw - 0.004, td - 0.004, pic, _whole_squares(tw, td), rot=(0, 0, 0))
+    tube(welt, 0.0034, m, closed=True, res=1)
+    loft([rrect(w, d, corner, 6, z0 - 0.002, x, y), rrect(w, d, corner, 6, z0 + 0.0, x, y)], m, name="Bench foot")
 
 
 def sectional(a=2.2, b=1.6):

@@ -15,8 +15,8 @@ from studio import material, timber
 # list them and a room can see what exists before inventing a new one.
 SPECS = {
     # Laminates and powder coats.
-    "laminate": (material, ("White laminate", "e0dfda", 0.32), dict(coat=0.15)),
-    "laminate_grey": (material, ("Fog laminate", "c9c8c2", 0.4), {}),
+    "laminate": (material, ("White laminate", "d8d7d1", 0.36), dict(coat=0.15)),
+    "laminate_grey": (material, ("Fog laminate", "c3c2bc", 0.42), {}),
     "frame_grey": (material, ("Storefront grey", "4f5357", 0.55, 0.12), {}),
     "silver": (material, ("Silver powder coat", "b7babd", 0.4, 0.55), dict(speckle=60)),
     "chrome": (material, ("Chrome", "d8d8d8", 0.12, 1.0), {}),
@@ -211,7 +211,7 @@ SPECS = {
     # colour), so pale woods need large green and blue factors.
     "honey": (timber, ("Honey oak", (3.9, 6.3, 6.7), 0.45, 0.12), {}),
     "maple": (timber, ("School maple", (3.8, 7.1, 9.6), 0.44, 0.12), {}),
-    "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.42, 0.18), {}),
+    "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.48, 0.12), {}),
     "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),
     # A canoe's split cedar sheathing: pale and warm, unvarnished.

@@ -200,6 +200,8 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
 #ifndef VENEER
 #define VENEER .48
 #endif
+// How metallic the surface being lit is, for a room's own roomLights().
+float bare=0.;
 /* roomLighting */
 vec3 tone(vec3 x){
   x*=exposure;
@@ -216,6 +218,7 @@ void main(){
   if(dot(n,v)<0.)n=-n;
   float rough=coat.x;
   float metal=coat.y;
+  bare=metal;
   float gloss=1.-rough;
   float kind=paint.a;
   vec4 illumination=coords.z>.0?texture2D(atlas,coords.zw):baked;

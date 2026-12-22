@@ -12,13 +12,15 @@ end, hinged on its south jamb, and swings in against the south wall.
 stage.py builds the whole office MY_MOVE along x."""
 
 from math import atan2, cos, pi, sin, tau
+from mathutils import Vector
+from pathlib import Path
 
-from forms import loft, rrect
+from forms import loft, rrect, sheet
 from props.decor import light_switch, puffer_jacket
 from props import workspace, decor
 from props.electronics import desk_phone as phone, keyboard, laptop, mouse, slim_keyboard, slim_monitor
 from props.seating import task_chair
-from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, ring, tube
+from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, ring, text, tube
 
 from layout import UV, print_uv
 from shared import (
@@ -228,10 +230,17 @@ def hutch():
     # casts no shadow, so the board's coarse light chart round them
     # doesn't smudge dark.
     with item("office-notes"):
-        for k, (dy, dz, col) in enumerate(((0.3, 0.15, "f7e46a"), (0.42, 0.05, "f4f4ee"), (0.95, 0.12, "f7e46a"))):
+        for k, (dy, dz, col) in enumerate(((0.3, 0.15, "f7e46a"), (0.58, 0.08, "f4f4ee"), (0.95, 0.12, "f7e46a"))):
             box(X1 - 0.024, y0 + dy, 1.2 + dz, 0.002, 0.08, 0.08, material(f"Sticky {k}", col, 0.7), 0)
+            with group((X1 - 0.0255, y0 + dy, 1.2 + dz), rot=(0, 0, -pi / 2)):
+                pen = material("Blue pen", "1d3468", 0.6)
+                for row, line in enumerate((("return the", "2 tripods", "to gym!"), ("heater:", "work order", "is in"), ("Book Club", "Fri, lunch", "snacks??"))[k]):
+                    text(line, 0, 0, 0.022 - 0.021 * row, 0.02, pen, HAND)
         with group((X1 - 0.024, y0 + 0.4, 1.18), rot=(0, 0, -pi / 2)):
             plane((0, 0, 0), 0.09, 0.13, atlas, print_uv(1))
+
+
+HAND = str(Path(__file__).parent / "fonts/patrick-hand-latin-400-normal.woff")
 
 
 def laptop_on_stand(screen_open=0.0):
@@ -255,13 +264,36 @@ def blue_mic():
         tube([(0, 0, 0.1), (0.09 * cos(a), 0.09 * sin(a), 0.004)], 0.0035, chrome)
         cyl(0.09 * cos(a), 0.09 * sin(a), 0.003, 0.007, 0.006, rubber, n=8)
     cyl(0, 0, 0.13, 0.006, 0.07, chrome, n=12)
-    ring(0, 0, 0.215, 0.072, 0.008, chrome, rot=(0, pi / 2, 0), n=32)
-    ball(0, 0, 0.215, 0.066, 0.066, 0.066, chrome, n=32)
-    # The front half is a dark perforated grille behind the chrome band.
-    ball(0, -0.03, 0.215, 0.056, 0.0415, 0.056, material("Mic grille", "3c3f44", 0.55, 0.6, speckle=160), n=32)
+    # The hoop it swings in runs round the sides, clear of the grille.
+    ring(0, 0.004, 0.215, 0.0735, 0.0045, chrome, rot=(pi / 2, 0, 0), n=72)
+    # Two half shells meeting in a rolled seam: polished behind, and in
+    # front a grille punched with rows of small round holes.
+    R = 0.066
+    arc = [(R * sin(t), R * cos(t)) for t in (pi / 2 * k / 24 for k in range(25))]
+    lathe(0, 0, 0.215, [(max(r, 0.0), z) for r, z in arc], chrome, 72, rot=(-pi / 2, 0, 0))
+    grille = material("Mic grille", "85898f", 0.34, 0.85)
+    lathe(0, 0, 0.215, [(max(r, 0.0), z) for r, z in arc], grille, 72, rot=(pi / 2, 0, 0))
+    ring(0, 0, 0.215, R + 0.0004, 0.0024, chrome, rot=(pi / 2, 0, 0), n=72)
+    holes, sides = [], []
+    rows = 19
+    for row in range(rows):
+        t = pi / 2 * (row + 0.35) / rows * 0.965
+        count = max(1, round(tau * R * sin(t) / 0.0054))
+        for k in range(count):
+            a = tau * (k + 0.5 * (row % 2)) / count
+            d = Vector((sin(t) * cos(a), -cos(t), sin(t) * sin(a)))
+            u = d.cross(Vector((0.3, 0.2, 1))).normalized()
+            v = d.cross(u)
+            i = len(holes)
+            holes += [tuple(d * (R + 0.00035) + Vector((0, 0, 0.215)) + (u * cos(q * tau / 6) + v * sin(q * tau / 6)) * 0.0017) for q in range(6)]
+            sides.append(tuple(range(i, i + 6)))
+    o = mesh("Mic holes", holes, sides, rubber)
+    for poly in o.data.polygons:
+        if poly.normal.dot(poly.center - Vector((0, 0, 0.215))) < 0:
+            poly.flip()
     # The badge and the red light.
-    box(0, -0.071, 0.232, 0.028, 0.004, 0.012, material("Mic badge", "c9cdd2", 0.3, 0.7), 0.004)
-    ball(0, -0.042, 0.27, 0.008, 0.008, 0.008, material("Mic light", "ff3020", 0.3, emit=("ff3020", 1.5)))
+    box(0, -0.0655, 0.2235, 0.026, 0.005, 0.011, material("Mic badge", "c9cdd2", 0.3, 0.7), 0.004)
+    ball(0, -0.0405, 0.2675, 0.0045, 0.0045, 0.0045, material("Mic light", "ff3020", 0.3, emit=("ff3020", 1.5)))
 
 
 def desk_phone():
@@ -281,9 +313,74 @@ def picture_frame(k, w=0.15, h=0.2):
 
 
 def cup(x, y, r, h, m, rim=None):
-    lathe(x, y, 0, [(0, 0), (r * 0.92, 0), (r, h), (r * 0.92, h), (r * 0.9, 0.012), (0, 0.012)], m, 24)
-    if rim:
-        cyl(x, y, h - 0.01, r * 1.01, 0.02, rim, n=24)
+    """A mug or pencil cup; with `rim`, a tumbler under a snap-on lid."""
+    if not rim:
+        lathe(x, y, 0, [(0, 0), (r * 0.92, 0), (r, h), (r * 0.95, h + 0.0012), (r * 0.9, h - 0.001), (r * 0.86, 0.012), (0, 0.012)], m, 48)
+        return
+    lathe(x, y, 0, [(0, 0), (r * 0.86, 0), (r * 0.92, 0.004), (r * 0.985, h * 0.6), (r, h - 0.012), (0, h - 0.012)], m, 56)
+    e = r * 1.03
+    lathe(x, y, 0, [(r * 0.98, h - 0.0145), (e, h - 0.013), (e, h + 0.004), (e - 0.0015, h + 0.0068), (e - 0.005, h + 0.008),
+                    (e - 0.009, h + 0.0068), (e - 0.0115, h + 0.002), (0, h + 0.002)], rim, 56)
+    # The sip slider.
+    box(x, y - r * 0.45, h + 0.0045, r * 0.42, r * 0.5, 0.005, rim, 0.0018)
+
+
+def binder(m, w=0.27, d=0.3, h=0.042):
+    """A ring binder lying shut, its spine toward -X: two boards round a
+    rounded spine, the paper a little short of the edges, a spine label and
+    the finger ring."""
+    for z in (0.0015, h - 0.0015):
+        box(0.004, 0, z, w - 0.008, d, 0.003, m, 0.0012)
+    box(-w / 2 + 0.002, 0, h / 2, 0.004, d, h - 0.002, m, 0.0016)
+    for k, (dx, a) in enumerate(((0.012, 0.0), (0.016, 0.012), (0.013, -0.008))):
+        box(-dx + 0.004, 0, 0.0095 + 0.0108 * k, w - 0.045, d - 0.024, 0.0106, paper, 0.0006, rot=(0, 0, a))
+    # The hinge scores along both boards and the label on the spine.
+    for x in (0.012, 0.016):
+        box(-w / 2 + x + 0.006, 0, h + 0.0001, 0.0012, d - 0.004, 0.0004, silver, 0)
+    box(-w / 2 - 0.0002, 0.03, h / 2, 0.0008, 0.15, 0.024, paper, 0)
+    with group((-w / 2 - 0.0009, 0.03, h / 2), rot=(0, 0, -pi / 2)):
+        text("EQUIPMENT LOANS", 0, 0, 0.0, 0.0115, black_plastic, "Sans-Bold")
+    ring(-w / 2 - 0.0004, -0.1, h / 2, 0.009, 0.0018, chrome, rot=(0, pi / 2, 0), n=24)
+
+
+def lunch_bag():
+    """An insulated lunch bag in black canvas: soft slumped sides, a flat
+    front pocket, piped seams, a zip round the lid with its pull, and a
+    webbing handle fallen to one side."""
+    cloth = material("Lunch bag", "26282d", 0.85, speckle=60)
+
+    def side(z):
+        """The bag bellies out in the middle and creases near the lid."""
+        t = z / 0.2
+        return 1 + 0.035 * sin(pi * min(1, t)) - 0.02 * max(0, t - 0.75) * 4
+
+    def outline(z, inset=0.0, k=1.0):
+        pts = rrect(0.29 * side(z) * k - inset, 0.175 * side(z) * k - inset, 0.045 * k, 7, z)
+        return [(x + 0.003 * sin(40 * y + 18 * z), y + 0.0028 * sin(26 * x + 31 * z) * (1 if y < 0 else 0.4), z) for x, y, z in pts]
+
+    levels = [0.0, 0.006, 0.02, 0.045, 0.07, 0.095, 0.12, 0.145, 0.165, 0.18]
+    loft([outline(z, 0.012 if z == 0 else 0.0) for z in levels], cloth, name="Lunch bag")
+    loft([outline(0.183, 0.002), outline(0.196, 0.0), outline(0.205, 0.008), outline(0.211, 0.03), outline(0.2145, 0.08), outline(0.216, 0.14)], cloth, name="Lunch bag lid")
+    # Zip tape between, and the piping above and below it.
+    loft([outline(0.178, 0.007), outline(0.185, 0.007)], rubber, name="Lunch bag zip")
+    for z in (0.0115, 0.176, 0.188):
+        tube(outline(z, -0.001), 0.0022, rubber, closed=True, res=1)
+    box(0.09, -0.092, 0.1805, 0.012, 0.004, 0.006, chrome, 0.0015)
+    tube([(0.09, -0.0945, 0.179), (0.093, -0.099, 0.166), (0.091, -0.0985, 0.15)], 0.0024, rubber, bezier=True)
+    # The front pocket, a flat pouch with a bound top, and its maker's tab.
+    loft([[(x * k, y0 - 0.0035 * (k > 0.98) , z) for x, z, _ in rrect(0.2, 0.1, 0.014, 5, 0, 0, 0.074)] for k, y0 in ((1.0, -0.084), (1.0, -0.0905), (0.94, -0.096), (0.7, -0.0985))], cloth, name="Lunch bag pocket")
+    tube([(-0.095, -0.0945, 0.1235), (0, -0.098, 0.1225), (0.095, -0.0945, 0.1235)], 0.0026, rubber, bezier=True)
+    box(0.062, -0.0995, 0.045, 0.03, 0.001, 0.014, silver, 0.0004)
+    # Webbing handle: a flat band sewn to the lid at both ends.
+    span = []
+    for k in range(25):
+        a = pi * k / 24
+        x, up = -0.075 * cos(a), sin(a) ** 0.75
+        span.append((x, 0.012 + 0.05 * up, 0.2145 + 0.056 * up))
+    lean = (0.0, 0.0125, -0.0085)
+    sheet([[(x - 0, y - lean[1], z - lean[2]) for x, y, z in span], [(x, y + lean[1], z + lean[2]) for x, y, z in span]], 0.0026, rubber, name="Webbing")
+    for x in (-0.078, 0.078):
+        box(x, 0.0125, 0.2162, 0.026, 0.027, 0.0036, rubber, 0.0012)
 
 
 def desk_things():
@@ -350,10 +447,10 @@ def desk_things():
     # On the back leg: a white binder, a black lunch bag, a portable
     # monitor in its sleeve, a spare keyboard and folders.
     lx = LEG[0]
-    box(lx + 0.3, YB - 0.33, TOP + 0.02, 0.3, 0.26, 0.04, material("Binder white", "f0efe9", 0.45), 0.006)
-    loft([rrect(0.3, 0.18, 0.04, 4, TOP + 0.0, lx + 0.7, YB - 0.3), rrect(0.3, 0.18, 0.05, 4, TOP + 0.2, lx + 0.7, YB - 0.3),
-          rrect(0.28, 0.16, 0.05, 4, TOP + 0.22, lx + 0.7, YB - 0.3)], material("Lunch bag", "1d1e21", 0.8, speckle=60), name="Lunch bag")
-    tube([(lx + 0.6, YB - 0.3, TOP + 0.22), (lx + 0.7, YB - 0.3, TOP + 0.3), (lx + 0.8, YB - 0.3, TOP + 0.22)], 0.01, black_plastic, bezier=True)
+    with group((lx + 0.3, YB - 0.33, TOP), rot=(0, 0, 0.08)):
+        binder(material("Binder white", "f0efe9", 0.45))
+    with group((lx + 0.7, YB - 0.3, TOP), rot=(0, 0, -0.12)):
+        lunch_bag()
     # The portable monitor's padded sleeve, zipped round three sides.
     loft([rrect(0.35, 0.22, 0.025, 4, TOP, lx + 1.15, YB - 0.32), rrect(0.36, 0.23, 0.03, 4, TOP + 0.007, lx + 1.15, YB - 0.32),
           rrect(0.345, 0.215, 0.025, 4, TOP + 0.016, lx + 1.15, YB - 0.32)], material("Sleeve neoprene", "26282c", 0.85, speckle=90), name="Monitor sleeve")

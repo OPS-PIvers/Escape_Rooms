@@ -154,7 +154,7 @@ def wall(length, holes, *, tile=False, base=True, cuts=()):
         spans.append((cursor, half))
     for a, b in spans:
         span(a,b,0,HEIGHT)
-    if base and not tile:
+    if base:
         # The vinyl base runs from door to door, under the windows too.
         at = -half
         for a, b in sorted((a, b) for a, b, lo, _ in holes if lo == 0) + [(half, None)]:
@@ -280,13 +280,25 @@ def window_bay(a, b, drop, seed):
     bar = hi - .52
     storefront(a, b, lo, hi, [s0, s1], depth=0.16, m=window_frame, w=0.05)
     box((a + b) / 2, .07, bar, wide - .06, .14, .05, window_frame, .002)
-    # The sash: its own frame, a black gasket and a catch.
-    for x in (s0 + .046, s1 - .046):
-        box(x, .034, (lo + bar) / 2, .04, .05, bar - lo - .1, window_frame, .003)
-    for z in (lo + .066, bar - .045):
-        box((s0 + s1) / 2, .034, z, s1 - s0 - .05, .05, .04, window_frame, .003)
-    for x in (s0 + .07, s1 - .07):
-        box(x, .036, (lo + bar) / 2, .005, .022, bar - lo - .18, trim_grey, .001)
+    # The sash: its own frame let into the mullions and the transom (a gap
+    # thinner than a pixel draws as a dashed line), a gasket all round the
+    # glass and a catch.
+    for x in (s0 + .043, s1 - .043):
+        box(x, .034, (lo + bar) / 2, .046, .05, bar - lo - .04, window_frame, .003)
+    box((s0 + s1) / 2, .034, lo + .064, s1 - s0 - .05, .05, .046, window_frame, .003)
+    # The top rail stands a little proud of the transom it closes against.
+    box((s0 + s1) / 2, .0265, bar - .042, s1 - s0 - .05, .065, .046, window_frame, .003)
+    for x in (s0 + .068, s1 - .068):
+        box(x, .037, (lo + bar) / 2, .012, .03, bar - lo - .14, trim_grey, .002)
+    for z in (lo + .089, bar - .067):
+        box((s0 + s1) / 2, .037, z, s1 - s0 - .13, .03, .012, trim_grey, .002)
+    # A bead of caulk slopes from the frame to the wall. A square step would
+    # show its thin side as a broken black line.
+    for x, out in ((a, -1), (b, 1)):
+        ends = [(x - out * .002, -.0112), (x + out * .003, -.0108), (x + out * .022, -.0008)]
+        verts = [(px, py, z) for z in (lo, hi) for px, py in ends]
+        quads = [(k, k + 1, k + 4, k + 3) for k in range(2)]
+        mesh("Window bead", verts, [q if out > 0 else q[::-1] for q in quads], window_frame)
     box(s1 - .046, -.002, lo + .55, .022, .05, .12, window_frame, .004)
     # The ledge inside, and the drift outside.
     box((a + b) / 2, .05, lo - .012, wide + .05, .2, .034, trim_grey, .004)
@@ -295,7 +307,7 @@ def window_bay(a, b, drop, seed):
     box((a + b) / 2, -.012, hi + .02, wide + .06, .1, .13, frame_grey, .008)
     box((a + b) / 2, .012, hi - .04 - drop / 2, wide - .06, .003, drop, shade_fabric, 0)
     box((a + b) / 2, .012, hi - .04 - drop, wide - .06, .014, .022, frame_grey, .003)
-    cyl(b - .05, -.022, hi - .62, .0022, 1.2, trim_grey)
+    cyl(b - .05, -.022, hi - .62, .0026, 1.2, window_frame)
 
 
 def snow_ledge(x0, x1, z, seed):
@@ -444,7 +456,10 @@ def outer():
     with item("building"), group((mid_x, PLAN_Y1, 0)):
         a, b = w0 - mid_x, w1 - mid_x
         e0, e1 = EXIT_DOOR[0] - mid_x, EXIT_DOOR[1] - mid_x
-        wall(span_x, [(a, b, WEST_SILL, WEST_HEAD), (e0, e1, 0, OPEN_H + 0.04)], tile=True)
+        wall(span_x, [(a, b, WEST_SILL, WEST_HEAD), (e0, e1, 0, OPEN_H + 0.04)], tile=True, base=False)
+        # The base stops where the sound booth, with its own, begins.
+        for x0, x1 in ((-5.648 - mid_x, e0), (e1, PLAN_X1 - mid_x)):
+            box((x0 + x1) / 2, -0.006, 0.05, x1 - x0, 0.012, 0.1, trim_grey, 0.001)
         frame(e0 + 0.05, e1 - 0.05, OPEN_H - 0.01, depth=0.2)
         window_bay(a, b, .24, 1)
         # A fin-tube radiator along the low block wall.

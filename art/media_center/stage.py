@@ -164,7 +164,11 @@ class Media(Rules):
 
     def softness(self, name, mat):
         # Dozens of panels cast each stool on the white table ends.
-        return 0.11 if name in ("hightop", "puzzle-table") else 0.0
+        if name in ("hightop", "puzzle-table"):
+            return 0.11
+        # Daylight grazing a plain wall past the mullions comes through in
+        # fine upright streaks.
+        return 0.05 if name == "building" else 0.0
 
     def density(self, name):
         # The room is big now (the teacher's plan at full scale): the shell

@@ -84,7 +84,8 @@ class Atlas:
         for ((w, h), *_, soft), (x, y) in zip(self.charts, self.locations):
             chart = illumination[start : start + w * h].reshape(h, w, 4)
             if soft:
-                chart = blurred(chart, soft)
+                gone = None if hidden is None else hidden[start : start + w * h].reshape(h, w)
+                chart = blurred(chart, soft, gone)
             result[y : y + h, x : x + w] = chart
             result[y - 1, x : x + w] = chart[0]
             result[y + h, x : x + w] = chart[-1]
@@ -94,8 +95,34 @@ class Atlas:
         return result
 
 
-def blurred(chart, sigma):
-    """A chart's light spread over `sigma` texels, its edges held."""
+def blurred(chart, sigma, gone=None):
+    """A chart's light spread over `sigma` texels, its edges held. Samples
+    that lie under something (`gone`) take light from the open ones round
+    them and give none, or every door frame would wear a dark halo. Toward
+    the chart's own rim the spread fades out: the wall runs on in the next
+    chart, and two softened apart would meet in a visible step."""
+    soft = spread(chart, sigma, gone).astype("f4")
+    h, w = chart.shape[:2]
+    ys, xs = np.arange(h), np.arange(w)
+    rim = np.minimum(np.minimum(ys, ys[::-1])[:, None], np.minimum(xs, xs[::-1])[None, :])
+    keep = np.clip(rim / (sigma * 2.5), 0, 1)[..., None]
+    return np.rint(chart + (soft - chart) * keep).clip(0, 255).astype(np.uint8)
+
+
+def spread(chart, sigma, gone=None):
+    if gone is not None and gone.any() and not gone.all():
+        # The texel beside a flush frame is half under it already.
+        wide = np.pad(gone, 1)
+        wide = wide[1:-1, 1:-1] | wide[:-2, 1:-1] | wide[2:, 1:-1] | wide[1:-1, :-2] | wide[1:-1, 2:]
+        gone = gone if wide.all() else wide
+        share = (~gone).astype("f4")[..., None]
+        weight = smooth(share, sigma)
+        light = smooth(chart * share, sigma) / np.maximum(weight, 1e-4)
+        return np.where(weight > 0.01, np.rint(light).clip(0, 255), chart).astype(np.uint8)
+    return np.rint(smooth(chart, sigma)).clip(0, 255).astype(np.uint8)
+
+
+def smooth(chart, sigma):
     reach = max(1, int(sigma * 2.5))
     k = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
     k /= k.sum()
@@ -104,7 +131,7 @@ def blurred(chart, sigma):
         pad = [(0, 0)] * 3
         pad[axis] = (reach, reach)
         out = np.apply_along_axis(lambda line: np.convolve(line, k, "valid"), axis, np.pad(out, pad, mode="edge"))
-    return np.rint(out).clip(0, 255).astype(np.uint8)
+    return out
 
 
 def values(data, field, k=3, dtype=np.float32):

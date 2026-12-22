@@ -48,7 +48,11 @@ The dark half needs finer steps than the lit half, so this room stores its light
 
 `daylight.js` also holds the flashlight beam (`TORCH_BEAM`), the contrast curve used while the power is out (`STANDING`) and the soft halos round the emergency heads and lanterns (`standbyGlow()`).
 
-Three export rules in `stage.py` keep the light clean on large plain pieces: `density()` gives them finer charts, `softness()` blurs the chart on their upright faces, and `moved_charts` lights the cart doors where they hang when closed. Painted steel is never given a metal value: even a little makes a full shelf mirror the room.
+Three export rules in `stage.py` keep the light clean on large plain pieces: `density()` gives them finer charts, `softness()` blurs the chart on their upright faces, and `moved_charts` lights the cart doors where they hang when closed. Painted steel is never given a metal value: even a little makes a full shelf mirror the room. The blur leaves out samples hidden under frames and base boards, so nothing wears a dark halo, and fades out at a chart's rim, so two pieces of wall meet without a step.
+
+The glass in the office front is drawn live (`glazing()` in `props.js`). It traces the ceiling panels, the two banks of windows and your own flashlight where they really hang, and takes everything else from the blurred probe. The winter view behind the outside windows zooms out as you step back, so trees and cars stay readable from across the room.
+
+The set uses all 256 materials the format can index. Reuse a finish before adding one.
 
 ## Walls
 

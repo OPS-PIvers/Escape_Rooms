@@ -125,6 +125,7 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
     if lean is None:
         lean = rng.random() < 0.45 and w > 0.3 and not pile
     n = len(jackets())
+    near = []  # the last few jackets: no two alike within reach
     while True:
         t = rng.choice((0.016, 0.02, 0.024, 0.028, 0.032, 0.038, 0.045))
         if x + t > end - (0.07 if lean else 0):
@@ -133,7 +134,11 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
         bh = h * rng.choice((0.7, 0.78, 0.84, 0.88, 0.9, 0.93, 0.96, 1.0))
         d = depth * rng.uniform(0.78, 1.0)
         with group((x + t / 2, 0, 0)):
-            book(t, bh, d, rng.randrange(n), rng.uniform(0.0, 0.01), rng, bound)
+            j = rng.randrange(n)
+            while j in near:
+                j = (j + 1) % n
+            near = [*near[-3:], j]
+            book(t, bh, d, j, rng.uniform(0.0, 0.01), rng, bound)
         x += t + rng.uniform(0.0, 0.0015)
     if lean:
         bh = h * 0.85

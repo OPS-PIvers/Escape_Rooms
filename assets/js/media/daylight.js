@@ -313,8 +313,15 @@ export function winterWindows(scene, view, uniforms) {
           float offset=east?cameraPosition.z-2.675:cameraPosition.x-11.4;
           float horizontal=east?ray.z:ray.x;
           float angle=asin(clamp(horizontal,-1.,1.));
-          float u=.49+(east?-1.:1.)*(.35*angle+.022*offset);
-          float v=.51+.04*(cameraPosition.y-1.53)+ray.y*1.25;
+          // The picture is wide enough to fill the whole view from a chair by
+          // the window. From across the room the opening shows a sliver of
+          // that, a blur of twigs, so it draws in as you back away and the
+          // window keeps showing trees, lot and snow. One scale for a whole
+          // window, so nothing in it bends.
+          float back=east?abs(point.x-cameraPosition.x):abs(point.z-cameraPosition.z);
+          float away=smoothstep(2.,13.,back);
+          float u=.49+(east?-1.:1.)*(.35*mix(1.,2.3,away)*angle+.022*offset);
+          float v=mix(.51,.43,away)+.04*(cameraPosition.y-1.53)+ray.y*1.25*mix(1.,2.3,away);
           vec3 vista=texture2D(trees,vec2(u,clamp(v,.004,.996))).rgb;
           vec3 snow=vec3(.90,.95,1.);
           vec3 sky=vec3(.72,.84,.96);

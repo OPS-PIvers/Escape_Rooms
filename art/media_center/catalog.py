@@ -41,6 +41,7 @@ PROPS += [
     ("sectional", seating.sectional, (1.0, -1.0, 0.8)),
     ("face-out shelf", shelving.face_out_shelf),
     ("lounge chair", seating.lounge_chair),
+    ("high back chair", seating.high_back_chair),
     ("privacy chair", seating.high_back_chair),
     ("oval table", tables.oval_table),
     ("ream shelf", shelving.ream_shelf),
@@ -48,6 +49,9 @@ PROPS += [
     ("conference table", tables.conference_table, (1.0, -1.0, 0.8)),
     ("base cabinets", lambda: tables.base_cabinets(1.8)),
 ]
+import office
+
+PROPS += [("lunch bag", office.lunch_bag), ("binder", lambda: office.binder(office.paper)), ("ball mic", office.blue_mic)]
 PROPS = [p for p in PROPS if p[0] != "booth"]
 
 from props import recording, workspace

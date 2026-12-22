@@ -20,7 +20,7 @@ red_plate = material("Red outlet", "b3231c", 0.35, coat=0.3)
 ready_led = material("Ready lamp", "d8312a", 0.3, emit=("ff3a2c", 3.0))
 
 
-def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=0.18):
+def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=0.26):
     """A twin-head battery unit. `aim` is where each head points on the
     floor, from the unit, in metres; `drop` is how far below that floor is."""
     box(0, -0.036, 0, 0.3, 0.072, 0.15, housing, 0.012)
@@ -43,10 +43,14 @@ def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=
             ring(0, -0.028, 0, 0.0465, 0.0036, F.panel_grey, rot=face, n=32)
             cyl(0, -0.0275, 0, 0.043, 0.003, standby_lens, rot=face, n=32)
         # Traced from a little way into the room: right at the lens, the
-        # wall behind it would be cut into a hard black wedge.
-        light((side * 0.12, -0.95, -0.12), power, "ffe6c2", spread, (tx, ty - 0.6, -drop))
-    # Stray light round the unit, so the wall behind it isn't a black hole.
-    light((0, -0.9, -0.35), power * 0.11, "ffe6c2", 0.4)
+        # wall behind it would be cut into a hard black wedge, and close
+        # under the ceiling the beam's edge would be painted across it.
+        # Aimed well down, or the edge of its half of the room would be drawn
+        # across the ceiling too.
+        light((side * 0.12, -0.95, -0.62), power * 1.2, "ffe6c2", spread, (0.35 * tx, -0.95 + 0.3 * ty, -0.62 - 0.8 * drop))
+    # Stray light round the unit, so the wall behind it isn't a black hole
+    # and the ceiling gets a soft pool.
+    light((0, -1.1, -0.6), power * 0.3, "ffe6c2", 0.4)
 
 
 def lantern(power=5.5):

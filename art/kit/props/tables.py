@@ -65,7 +65,9 @@ def puzzle_table(w=2.4, d=1.0, h=0.98):
     mark("table", w=w, d=d, h=h)
     box(0, 0, h - 0.019, w, d, 0.038, F.laminate_grey, 0.003)
     for s in (-1, 1):
-        box(s * (w / 2 - 0.019), 0, (h - 0.038) / 2, 0.038, d, h - 0.038, F.laminate_grey, 0.003)
+        # Run up past the top's rounded lower edge: two rounded edges meeting
+        # leave a groove thinner than a pixel, which draws as a dashed line.
+        box(s * (w / 2 - 0.019), 0, (h - 0.032) / 2, 0.038, d, h - 0.032, F.laminate_grey, 0.003)
     # The modesty panel meets the underside of the top.
     box(0, 0, h - 0.244, w - 0.076, 0.03, 0.412, F.laminate_grey, 0.0)
 

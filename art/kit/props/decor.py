@@ -1,10 +1,13 @@
 """Bins, clocks, flags, switches, clothes and frames."""
 
 from math import atan2, cos, pi, sin, sqrt, tau
+from pathlib import Path
 from random import Random
 
+import numpy as np
+
 from forms import loft, rrect, sheet
-from studio import ball, box, cyl, group, lathe, material, mesh, plane, text, tube
+from studio import ball, box, cyl, group, lathe, material, mesh, obj, plane, text, tube
 
 from props import art
 from props import finishes as F
@@ -273,152 +276,115 @@ def light_switch(x, y, z, face):
 
 def puffer_jacket():
     """A down jacket hung by its loop from a hook at the origin, its back
-    against a surface at y = 0 and its front toward -Y. The shoulders have
-    collapsed from the loop, the sleeves hang down either side, one swung
-    a little across the front. Narrow quilted channels sag between their
-    stitching, and the shell puckers where the thread pulls it in."""
-    channel = 0.057
+    against a surface at y = 0 and its front toward -Y. How it hangs comes
+    from a cloth simulation (puffer_sim.py): the shoulders collapse from the
+    loop, the front falls in long folds and the sleeves drop where they
+    may. Here the settled cloth is refined and quilted: channels of down
+    pinched at every row of stitching, armhole seams, a gathered hem and
+    cuffs, the zip and two pockets."""
+    import bpy
+    from mathutils.bvhtree import BVHTree
 
-    def along(rows, t):
-        for a, b in zip(rows, rows[1:]):
-            if t <= b[0]:
-                k = max(0, (t - a[0]) / (b[0] - a[0]))
-                k = k * k * (3 - 2 * k)
-                return [u + (v - u) * k for u, v in zip(a[1:], b[1:])]
-        return rows[-1][1:]
+    from props.puffer_sim import CHANNEL, SLEEVE, coordinates
 
-    def quilt(t, a, loft_, seed):
-        """How far the down pushes the shell out: full in the middle of a
-        channel, pinched at the thread, never quite even."""
-        u = t / channel
-        row = int(u // 1)
-        u = 2 * (u - row) - 1
-        full = 1 + 0.28 * sin(a * 2 + row * 2.3 + seed) + 0.16 * sin(a * 5 - row * 1.7 + seed)
-        swell = (1 - abs(u) ** 2.4) * loft_ * full
-        # Puckers run away from the stitching and die out before mid-channel.
-        pucker = abs(u) ** 3 * loft_ * 0.5 * (sin(a * 17 + row * 4.1 + seed) + 0.6 * sin(a * 29 + row * 1.3))
-        crease = 0.1 * loft_ * sin(a * 9 + 6 * u + row * 2.9 + seed)
-        return swell + pucker + crease
+    kept = np.load(Path(__file__).parent / "data/puffer.npz")
+    rest, hung, faces = kept["rest"].astype("f8"), kept["hung"].astype("f8"), kept["faces"]
+    drop = 0.066
 
-    # Down from the loop: half width, depth, and how far the front falls open.
-    rows = [(0.02, 0.07, 0.06), (0.09, 0.088, 0.085), (0.16, 0.14, 0.1), (0.25, 0.178, 0.115),
-            (0.42, 0.196, 0.125), (0.66, 0.212, 0.13), (0.76, 0.205, 0.122)]
-    n, steps = 72, 108
-    secs = []
-    for k in range(steps + 1):
-        t = 0.02 + 0.74 * k / steps
-        hw, d = along(rows, t)
-        ring_ = []
-        for i in range(n):
-            a = tau * i / n
-            ca, sa = cos(a), sin(a)
-            front = max(sa, 0)
-            # Flat where it lies against the door, full at the front.
-            x = hw * (abs(ca) ** 0.86) * (1 if ca > 0 else -1)
-            y = d * (front ** 0.8 if sa > 0 else sa * 0.14)
-            # The weight hangs in a few long, soft folds.
-            fold = 0.011 * sin(4.2 * a + 0.9) * min(1, t / 0.3) * (0.45 + 0.55 * front)
-            puff = quilt(t + 0.012 * sin(2 * a + 0.4) - 0.01 * front, a, 0.009, 0.7) * (0.25 + 0.75 * max(front, ca * ca))
-            # The two fronts meet in a shallow valley at the zip.
-            valley = 0.016 * max(0, 1 - abs(x) / 0.026) ** 2 if sa > 0 else 0
-            out = puff + fold - valley
-            sag = 0.02 * front * (t / 0.76) + 0.008 * sin(3 * a + 1.2) * t
-            ring_.append((x + out * ca, -(max(y, 0) + max(sa, 0) * out) - (0.012 if sa > 0 else 0.012 * (1 + sa)) , -t - sag))
-        secs.append(ring_)
-    loft(secs, F.nylon, name="Puffer body")
+    def refined(points):
+        """Two rounds of smooth subdivision."""
+        me = bpy.data.meshes.new("puffer")
+        me.from_pydata(points.tolist(), [], [tuple(dict.fromkeys(f)) for f in faces.tolist()])
+        ob = bpy.data.objects.new("puffer", me)
+        bpy.context.scene.collection.objects.link(ob)
+        if points is hung:
+            soften = ob.modifiers.new("Soften", "SMOOTH")
+            soften.factor, soften.iterations = 0.5, 2
+        mod = ob.modifiers.new("Fine", "SUBSURF")
+        mod.levels = mod.render_levels = 2
+        out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(ob)
+        return out
 
-    # A bound hem that gathers the last channel in.
-    hem = []
-    for k in range(5):
-        ring_ = secs[-1]
-        squeeze = (0.985, 0.94, 0.935, 0.94, 0.9)[k]
-        dz = (0.0, 0.006, 0.02, 0.032, 0.036)[k]
-        hem.append([(x * squeeze, (y + 0.06) * squeeze - 0.06, z - dz - 0.0014 * (i % 2)) for i, (x, y, z) in enumerate(ring_)])
-    loft(hem, F.nylon_dark, name="Puffer hem")
+    pattern, cloth = refined(rest), refined(hung)
+    count = len(cloth.vertices)
 
-    # Stand-up collar, slouched and open at the front, and its lining.
-    grid = []
-    for r in range(7):
-        t = r / 6
-        row = []
-        for c in range(41):
-            a = -0.5 * pi + 0.22 + (tau - 0.44) * c / 40
-            flare = 1 + 0.16 * t + 0.05 * sin(3 * a + 1)
-            puff = 0.005 * abs(sin(pi * t * 2)) * (1 + 0.4 * sin(a * 7))
-            x = (0.074 * flare + puff) * cos(a)
-            y = (0.05 * flare + puff) * sin(a) - 0.054
-            row.append((x, min(y, -0.004), -0.055 + 0.064 * t - 0.03 * max(0, -sin(a)) * t))
-        grid.append(row)
-    sheet(grid, 0.009, F.nylon, name="Puffer collar")
-    ball(0, -0.052, -0.045, 0.062, 0.04, 0.012, F.nylon_dark)
-    tube([(-0.022, -0.012, -0.03), (-0.012, -0.016, 0.004), (0.012, -0.016, 0.004), (0.022, -0.012, -0.03)], 0.0028, F.zip_black, bezier=True)
+    def read(me, field):
+        got = np.empty(count * 3, "f4")
+        (me.vertices if field == "co" else me.vertex_normals).foreach_get("co" if field == "co" else "vector", got)
+        return got.reshape(-1, 3).astype("f8")
 
-    # The zip lies in the valley: tape, teeth and a hanging pull.
-    def front_y(t):
-        ring_ = secs[min(steps, max(0, round((t - 0.02) / 0.74 * steps)))]
-        return min(ring_[n // 4 - 1][1], ring_[n // 4 + 1][1]), ring_[n // 4][2]
+    q, p, normal = read(pattern, "co"), read(cloth, "co"), read(cloth, "normal")
+    down, round_, seam, side = coordinates(q)
+    length = np.linalg.norm(np.diff(SLEEVE, axis=0), axis=1).sum()
+    sleeve = seam > 0
+    # The stitching wanders a little, and the down has shifted in the
+    # channels: full here, thin there, never two alike.
+    t = down + 0.0022 * np.sin(round_ * 21 + side) + 0.0015 * np.sin(round_ * 53 + 2 * side)
+    row = np.floor(t / CHANNEL)
+    u = np.abs(2 * (t / CHANNEL - row) - 1)
+    full = 1 + 0.26 * np.sin(round_ * 19 + row * 2.3 + side) + 0.16 * np.sin(round_ * 47 - row * 1.7)
+    puff = (1 - u ** 2.6) * 0.0082 * full
+    # Little puckers run off the thread and die out before mid channel.
+    puff += u ** 4 * (1 - u ** 14) * 0.0019 * (np.sin(round_ * 330 + row * 4.1) + 0.7 * np.sin(round_ * 541 + row * 1.3))
+    # Everything draws in along the armholes and down the front.
+    puff *= np.clip(np.abs(seam) / 0.012, 0, 1) ** 0.6
+    front = q[:, 1] < 0
+    puff *= np.where(front, np.clip((np.abs(q[:, 0]) - 0.004) / 0.012, 0, 1) ** 0.6, 1)
+    # The hem and cuffs are flat bands of stretch fabric.
+    hem = ~sleeve & (-q[:, 2] > 0.665)
+    cuff = sleeve & (down > length - 0.03)
+    band = hem | cuff
+    puff = np.where(band, -0.003 + 0.0007 * np.sin(round_ * 900), puff)
+    p = p + normal * puff[:, None]
+    p[:, 1] = np.minimum(p[:, 1], -0.002)
+    p[:, 2] -= drop
 
-    path = []
-    for k in range(15):
-        y, z = front_y(0.1 + 0.655 * k / 14)
-        path.append((0.0015 * sin(k * 1.3), y + 0.0015, z))
-    tube(path, 0.0042, F.zip_black, bezier=True)
-    x, y, z = path[1]
-    box(x, y - 0.006, z - 0.006, 0.009, 0.004, 0.014, F.chrome, 0.0015)
-    tube([(x, y - 0.008, z - 0.012), (x + 0.002, y - 0.01, z - 0.04)], 0.0024, F.zip_black)
-    # Slanted hand pockets.
+    # Drop what faces the door, then thin out the flat parts.
+    loops = np.empty(len(cloth.loops), "i4")
+    cloth.loops.foreach_get("vertex_index", loops)
+    quads = loops.reshape(-1, 4)
+    middle, flat = p[quads].mean(axis=1), normal[quads].mean(axis=1)
+    quads = quads[~((middle[:, 1] > -0.02) & (flat[:, 1] > 0.35))]
+    dark = band[quads].sum(axis=1) >= 3
+    for part, m, share in ((quads[~dark], F.nylon, 0.36), (quads[dark], F.nylon_dark, 0.36)):
+        used, index = np.unique(part, return_inverse=True)
+        me = bpy.data.meshes.new("Puffer")
+        me.from_pydata(p[used].tolist(), [], index.reshape(-1, 4).tolist())
+        ob = bpy.data.objects.new("Puffer", me)
+        bpy.context.scene.collection.objects.link(ob)
+        thin = ob.modifiers.new("Thin", "DECIMATE")
+        thin.ratio = share
+        out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(ob)
+        out.materials.append(m)
+        out.polygons.foreach_set("use_smooth", [True] * len(out.polygons))
+        obj("Puffer shell", out, (0, 0, 0))
+
+    # The zip and pockets are drawn on the pattern and carried to the cloth.
+    tree = BVHTree.FromPolygons(q.tolist(), loops.reshape(-1, 4).tolist())
+    whole = loops.reshape(-1, 4)
+
+    def carried(x, z, out=0.0):
+        """Where a point on the front of the pattern ended up."""
+        hit, _, face, _ = tree.ray_cast((x, -1, z), (0, 1, 0))
+        ids = whole[face]
+        w = 1 / (np.linalg.norm(q[ids] - np.array(hit), axis=1) + 1e-5) ** 2
+        w /= w.sum()
+        n = (normal[ids] * w[:, None]).sum(axis=0)
+        return tuple((p[ids] * w[:, None]).sum(axis=0) + n / np.linalg.norm(n) * out)
+
+    zipped = [carried(0.0, 0.045 - 0.72 * k / 59, 0.002) for k in range(60)]
+    tube(zipped, 0.0042, F.zip_black)
+    x, y, z = zipped[5]
+    box(x, y - 0.006, z - 0.004, 0.009, 0.004, 0.014, F.chrome, 0.0015)
+    tube([(x, y - 0.008, z - 0.01), (x + 0.002, y - 0.011, z - 0.04)], 0.0024, F.zip_black)
     for s in (-1, 1):
-        tube([(s * 0.1, -0.152, -0.54), (s * 0.122, -0.146, -0.6), (s * 0.138, -0.139, -0.665)], 0.0028, F.zip_black, bezier=True)
-
-    # Sleeves: straight down from the shoulder with a slack elbow.
-    for s, run in ((-1, [(0.072, -0.056, -0.158), (0.152, -0.064, -0.25), (0.196, -0.074, -0.42), (0.204, -0.094, -0.6), (0.196, -0.112, -0.755)]),
-                   (1, [(0.072, -0.058, -0.158), (0.15, -0.072, -0.25), (0.196, -0.1, -0.41), (0.176, -0.142, -0.57), (0.134, -0.168, -0.7)])):
-        pts = []
-        steps_ = 72
-        for i in range(steps_ + 1):
-            f = i / steps_ * (len(run) - 1)
-            j = min(int(f), len(run) - 2)
-            u = f - j
-            p0, p1, p2, p3 = run[max(j - 1, 0)], run[j], run[j + 1], run[min(j + 2, len(run) - 1)]
-            pts.append([0.5 * (2 * p1[c] + (p2[c] - p0[c]) * u + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * u * u
-                               + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * u ** 3) for c in range(3)])
-        secs_, m, gone = [], 34, 0.0
-        for i, p in enumerate(pts):
-            q, o = pts[min(i + 1, steps_)], pts[max(i - 1, 0)]
-            t = [q[c] - o[c] for c in range(3)]
-            L = sqrt(sum(v * v for v in t)) or 1
-            t = [v / L for v in t]
-            if i:
-                gone += sqrt(sum((p[c] - pts[i - 1][c]) ** 2 for c in range(3)))
-            # Across the sleeve: out to the side, and toward the viewer.
-            across = (-t[2], 0, t[0])
-            L = sqrt(sum(v * v for v in across)) or 1
-            across = [v / L for v in across]
-            toward = [t[1] * across[2] - t[2] * across[1], t[2] * across[0] - t[0] * across[2], t[0] * across[1] - t[1] * across[0]]
-            f = i / steps_
-            # It grows out of the shoulder, so the armhole seam sits
-            # inside the body.
-            shoulder = max(0, 1 - f / 0.22) ** 2
-            # The end is rounded over, so no open edge stands up as a flap.
-            cap = min(1, f / 0.13)
-            cap = sqrt(max(0.0004, 1 - (1 - cap) ** 2))
-            half, deep = (0.062 - 0.015 * f + 0.012 * shoulder) * cap, (0.05 - 0.008 * f + 0.012 * shoulder) * cap
-            # Creases gather inside the elbow.
-            elbow = max(0, 1 - abs(f - 0.55) / 0.16)
-            ring_ = []
-            for k in range(m):
-                a = tau * k / m
-                out = cap * quilt(gone + 0.007 * sin(a + s) + 0.004 * sin(2 * a), a, 0.0068, 2.1 * s) - 0.006 * elbow * max(0, cos(a)) * (1 + sin(gone * 260))
-                u, v = (half + out) * cos(a), (deep + out) * sin(a)
-                ring_.append((s * (p[0] + u * across[0] + v * toward[0]),
-                              min(-0.006, p[1] + u * across[1] + v * toward[1]),
-                              p[2] + u * across[2] + v * toward[2]))
-            secs_.append(ring_)
-        loft(secs_, F.nylon, name="Puffer sleeve")
-        # Elastic cuff, and the dark inside of it.
-        end = pts[-1]
-        for r, dz, tall, mat in ((0.036, 0.012, 0.03, F.nylon_dark), (0.029, 0.0275, 0.002, F.zip_black)):
-            cyl(s * end[0], end[1], end[2] - dz, r, tall, mat, n=28)
+        tube([carried(s * (0.1 + 0.05 * k / 11), -0.43 - 0.13 * k / 11, 0.0015) for k in range(12)], 0.0026, F.zip_black)
+    # The loop at the back of the neck, over the hook.
+    back = p[(q[:, 2] > 0.045) & (np.abs(q[:, 0]) < 0.03) & (q[:, 1] > 0.03)]
+    x, y, z = back.mean(axis=0) if len(back) else (0, -0.03, -0.02)
+    tube([(x - 0.024, y, z - 0.004), (x - 0.012, -0.043, -0.006), (0, -0.044, 0.002), (x + 0.012, -0.043, -0.006), (x + 0.024, y, z - 0.004)], 0.0026, F.zip_black, bezier=True)
 
 
 def backpack(colour):
