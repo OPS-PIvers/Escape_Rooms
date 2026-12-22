@@ -128,6 +128,8 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Desk phone | `electronics.py::desk_phone` | origin | coiled cord from handset to base (`coil(path)`) |
 | Hand sanitizer dispenser | `decor.py::sanitizer_dispenser` | **wall** | drip tray and a printed card above |
 | Framed picture, taped sheet | `decor.py::poster_frame(picture=, mount=)`, `pinned(picture, w, h)` | **wall** | `picture` is (material, uv) |
+| Clipboard with a started sheet, tape dispenser, tissue box | `workspace.py::clipboard(title)`, `tape_dispenser()`, `tissue_box()` | desk | small things that make a room look used |
+| Pencil, pile of loose paper | `workspace.py::pencil(length, m)`, `loose_sheets(count, seed=)` | desk | `spread` sets how untidy the pile is |
 
 Handwriting on boards and signs is set with the open-licence fonts in `art/media_center/fonts/`.
 

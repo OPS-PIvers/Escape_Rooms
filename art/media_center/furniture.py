@@ -128,6 +128,13 @@ PRIVACY = ((13.8, -6.68), (13.8, -8.65))
 # The two Ls face the same cube table. Keep every shelf attached to its L.
 READING = (3.0, -4.0)
 SECTIONALS = ((READING[0]-.5, READING[1]+1.25, 0.0), (READING[0]+.5, READING[1]-1.25, pi))
+# How each high-top stool was left: how far it was pulled out, slid along
+# the table and turned. Nobody tucks them all in square.
+PUSHED = (
+    (0.0, 0.03, 0.12), (0.13, -0.05, -0.42), (0.02, -0.02, -0.16), (-0.03, 0.05, 0.08), (0.10, 0.04, 0.46), (0.0, -0.03, -0.21),
+    (0.03, 0.05, -0.33), (-0.02, 0.0, 0.05), (0.12, -0.04, 0.38), (0.0, 0.03, -0.12), (0.01, 0.05, 0.24), (0.08, 0.0, -0.29),
+    (-0.03, 0.0, -0.06), (0.05, 0.05, 0.31), (0.0, -0.05, 0.17), (0.12, 0.02, -0.36), (0.02, 0.0, -0.1), (-0.02, 0.04, 0.14),
+)
 # Copy paper on a shelf hard against the pillar's south face, facing east
 # like the copier; the bins stand behind it, west.
 REAMS = (1.08, 0.095)
@@ -153,7 +160,8 @@ def lounge(c):
         # Three stools down each long side.
         for dy in (-0.72, 0.0, 0.72):
             for side in (-1, 1):
-                with item(f"stool-{s}"), group((hx + side * 0.7, hy + dy + rng.uniform(-0.04, 0.04), 0), rot=(0, 0, (-pi / 2 if side > 0 else pi / 2) + rng.uniform(-0.25, 0.25))):
+                out, along, turn = PUSHED[s]
+                with item(f"stool-{s}"), group((hx + side * (0.7 + out), hy + dy + along, 0), rot=(0, 0, (-pi / 2 if side > 0 else pi / 2) + turn)):
                     stool()
                 s += 1
     # Low square tables, one chair on each side.
@@ -321,7 +329,7 @@ def posters():
     xs = (-4.1, -2.95, -1.3, -0.15, 2.6)
     for i, (key, x) in enumerate(zip(POSTERS, xs)):
         with item(f"poster-{i}"), group((x, Y1, 2.47)):
-            poster_frame(key)
+            poster_frame(key, .52, .70, mount=.052)
             box(0, -0.008, -0.38, 0.06, 0.006, 0.035, alu, 0.002)
             text(str(i + 1), 0, -0.012, -0.38, 0.026, black_plastic, "Sans-Bold")
 
@@ -468,6 +476,52 @@ def dressing():
         notice("RESERVED", ("Yearbook staff", "Periods 6 and 7"), w=.279, h=.216)
 
 
+def school_day():
+    """What the class before left lying about: the reason a real room never
+    looks like its brochure. None of it is a clue."""
+    from office import cup
+    from shared import COLUMN
+
+    hx, hy = HIGHTOPS[0]
+    with item("dressing"):
+        with group((hx, hy, .98), rot=(0, 0, pi / 2)):
+            # Somebody's homework by the jigsaw, half done.
+            with group((-.76, -.22, 0), rot=(0, 0, .19)):
+                workspace.loose_sheets(3, seed=8)
+                with group((.02, -.03, .0036), rot=(0, 0, 1.06)):
+                    workspace.pencil()
+            with group((-.92, .17, 0), rot=(0, 0, -.34)):
+                workspace.stack(2, seed=11)
+            with group((-.47, -.30, 0)):
+                cup(0, 0, .036, .19, F.poly_blue, F.black_plastic)
+        # A bag slumped against the end of the table.
+        with group((hx + .17, hy - 1.125 - .135, 0), rot=(0, 0, .09)):
+            backpack("33424f")
+        # The other two high-tops.
+        with group((HIGHTOPS[1][0], HIGHTOPS[1][1], .98), rot=(0, 0, pi / 2)):
+            with group((.61, .19, 0), rot=(0, 0, 2.9)):
+                laptop(open_=False)
+            with group((-.35, -.24, 0), rot=(0, 0, -.27)):
+                workspace.loose_sheets(5, seed=5)
+        with group((HIGHTOPS[2][0], HIGHTOPS[2][1], .98), rot=(0, 0, pi / 2)):
+            with group((-.68, .21, 0), rot=(0, 0, 3.3)):
+                workspace.stack(3, seed=21)
+            with group((.2, -.2, 0), rot=(0, 0, .5)):
+                workspace.pencil()
+        # Tissues beside the toner on the paper shelf, a few test prints.
+        with group((REAMS[0], REAMS[1], 1.1), rot=(0, 0, pi / 2)):
+            with group((-.315, .02, 0), rot=(0, 0, 1.45)):
+                workspace.tissue_box()
+        # The copier's lead, to the socket on the back of its pillar.
+        px, py = -COLUMN[1], COLUMN[0]
+        with group((px + .09, py + .2215, .32), rot=(0, 0, pi)):
+            workspace.outlet()
+            box(0, -.022, -.025, .034, .036, .032, F.black_plastic, .006)
+        tube([(px + .09, py + .262, .295), (px + .095, py + .285, .27), (px + .11, py + .285, .11), (px + .13, py + .29, .018),
+              (px + .12, py + .35, .0065), (px + .08, py + .43, .0065), (px + .13, py + .49, .0065), (px + .19, py + .45, .0065),
+              (px + .225, py + .425, .03), (px + .238, py + .42, .10)], .0048, F.rubber, bezier=True)
+
+
 def door_flyers():
     """In the turned frame: club flyers on a shut office door."""
     a = OFFICES[3][1] - .6
@@ -480,6 +534,7 @@ def door_flyers():
 
 def plan_build():
     dressing()
+    school_day()
     c = classroom()
     c = lounge(c)
     c = half_caf(c)

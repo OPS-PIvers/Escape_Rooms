@@ -131,7 +131,7 @@ from props.finishes import (  # noqa: E402,F401
 jackets = _jackets()
 enamel = material("Shelving enamel", "5f6061", 0.5, 0.05, speckle=40)
 enamel_light = material("Almond enamel", "c4beb1", 0.58)
-paint = material("Eggshell wall plaster", "e9e8e3", 0.84, speckle=4, micro=45)
+paint = material("Eggshell wall plaster", "dedacb", 0.84, speckle=4, micro=45)
 trim_grey = material("Grey vinyl base", "55585c", 0.6)
 cork = material("Cork", "a77d55", 0.9, speckle=60)
 bin_blue = material("Bin blue", "2f63b8", 0.4)
@@ -144,6 +144,11 @@ atlas = studio.atlas
 # its own material so the books can skip light charts (stage.py).
 spine_art = studio.print_mat("Spine print", "materials.png", rough=0.42)
 spine_art["surface"] = [0.42, 0, 0.35]
+# The same prints behind glass, so frames on the wall catch the ceiling
+# lights the way the real ones do.
+framed_art = studio.print_mat("Framed print", "materials.png", rough=0.07)
+framed_art["surface"] = [0.07, 0, 0.15]
+art.glazed[atlas.name] = framed_art
 
 # The pictures kit props look for (art/kit/props/art.py).
 from layout import POSTERS, cover_uv, fabric_uv  # noqa: E402

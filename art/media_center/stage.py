@@ -72,7 +72,7 @@ class Media(Rules):
     # A squarer layout keeps both dimensions under the WebGL 4096 limit
     # without lowering the sampling density on furniture.
     atlas_width = 4064
-    kinds = {"Art": 2, "Spine print": 2}
+    kinds = {"Art": 2, "Spine print": 2, "Framed print": 2}
     emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 6,
                 "Standby lens": 6.4, "Ready lamp": 4,
                 "Phone screen": 6, "Mains lamp": 6, "Mic light": 6, "Power white": 6}
@@ -90,8 +90,9 @@ class Media(Rules):
     haze = 0.0015
 
     def sends_back(self, name, centres, colour):
-        # daylight.js draws the ceiling tiles darker than their picture.
-        colour[centres[:, 2] > 2.895] *= 0.675
+        # daylight.js draws the carpet lighter than its picture.
+        if name == "floor":
+            colour[abs(centres[:, 2]) < 0.004] *= 1.7
         return colour
 
     def casts_shadow(self, name):

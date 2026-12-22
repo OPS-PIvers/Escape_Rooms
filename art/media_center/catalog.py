@@ -91,3 +91,11 @@ PROPS += [
     ("desk phone", electronics.desk_phone, (.4,-1,.8)),
     ("sanitizer dispenser", decor.sanitizer_dispenser, (.5,-1,.2)),
 ]
+
+PROPS += [
+    ("clipboard", workspace.clipboard, (.25,-.8,1)),
+    ("tape dispenser", workspace.tape_dispenser, (.9,-.6,.5)),
+    ("tissue box", workspace.tissue_box, (.45,-1,.5)),
+    ("pencil", workspace.pencil, (.2,-.8,.9)),
+    ("loose sheets", workspace.loose_sheets, (.3,-.8,.9)),
+]

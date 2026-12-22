@@ -420,6 +420,8 @@ def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
     """A thin grey metal frame around one of the five book posters, or
     round `picture` (material, uv) with a white mount that wide."""
     pic = picture or art.get(key)
+    if pic and art.glazed.get(pic[0].name):
+        pic = (art.glazed[pic[0].name], pic[1])
     if mount:
         plane((0, -0.0105, 0), w, h, F.copy_paper)
     if pic:

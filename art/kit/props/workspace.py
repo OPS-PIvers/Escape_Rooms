@@ -2,7 +2,7 @@
 from math import cos, pi, sin, sqrt, tau
 from random import Random
 
-from forms import loft, rrect
+from forms import loft, rrect, sheet
 from studio import ball, box, brass, cyl, group, item, lathe, mark, material, mesh, ring, text, tube
 from props import finishes as F
 from props.books import book
@@ -358,3 +358,72 @@ def keepsake_tin(letters, lid):
         text("MINTS",0,0,.035,.034,teal,"Serif-Bold",rot=(0,0,0))
         box(0,-.047,.028,.036,.006,.005,F.chrome,.001)
         text("2006",0,0,.0266,.023,F.pages,"Serif-Regular",rot=(pi,0,0))
+
+
+def loose_sheets(count=5, *, seed=3, w=.216, h=.279, spread=.03):
+    """A pile of paper somebody put down: no two sheets square to each other."""
+    rnd = Random(seed)
+    for i in range(count):
+        box(rnd.uniform(-spread, spread)*.6, rnd.uniform(-spread, spread)*.6, .0008 + i*.0011, w, h, .001,
+            F.copy_paper if i % 4 != 2 else F.pages, 0, rot=(0, 0, rnd.uniform(-spread, spread)*6))
+
+
+def pencil(length=.165, m=None):
+    """A six-sided pencil lying along +X, sharpened at +X, rubber at -X."""
+    m = m or F.pencil_yellow
+    cyl(0, 0, .0036, .0036, length, m, n=6, rot=(0, pi/2, 0))
+    with group((length/2, 0, .0036), rot=(0, pi/2, 0)):
+        lathe(0, 0, 0, [(0, -.001), (.0036, 0), (.0012, .0135), (0, .0135)], F.honey, 12)
+        lathe(0, 0, 0, [(0, .013), (.0012, .0135), (.0003, .0185), (0, .0186)], F.black_plastic, 12)
+    cyl(-length/2 - .005, 0, .0036, .0038, .011, F.silver, n=16, rot=(0, pi/2, 0))
+    cyl(-length/2 - .0145, 0, .0036, .0034, .009, F.red, n=16, rot=(0, pi/2, 0))
+
+
+def clipboard(title="SIGN IN", rows=9, *, filled=5, seed=6):
+    """A brown hardboard clipboard lying flat, its clip at +Y, with a ruled
+    sheet somebody has started filling in (scribbles, no names)."""
+    rnd = Random(seed)
+    box(0, 0, .0016, .23, .318, .0032, F.cardboard, .001)
+    box(0, -.012, .0044, .212, .275, .0022, F.copy_paper, .0003, rot=(0, 0, .012))
+    text(title, 0, .083, .0057, .017, F.black_plastic, "Sans-Bold", rot=(0, 0, .012))
+    for k in range(rows):
+        y = .058 - k*.021
+        box(0, y, .0057, .19, .0009, .0002, F.lined_blue, 0, rot=(0, 0, .012))
+        if k < filled:
+            for x0, reach in ((-.088, rnd.uniform(.05, .075)), (.01, rnd.uniform(.025, .04)), (.062, .022)):
+                pts, n = [], int(reach/.0045)
+                for i in range(n):
+                    pts.append((x0 + i*.0045, y + .003 + rnd.uniform(.0, .0075)*(i % 2) + rnd.uniform(0, .002), .0059))
+                tube(pts, .00045, F.poly_blue, bezier=True)
+    box(0, .146, .0078, .125, .026, .009, F.silver, .003)
+    box(0, .157, .0135, .05, .016, .005, F.silver, .0022)
+    cyl(0, .136, .013, .0045, .118, F.silver, n=20, rot=(0, pi/2, 0))
+
+
+def tape_dispenser():
+    """A weighted black desk dispenser, its cutter toward -Y."""
+    side = [(-.076, .004), (-.076, .027), (-.066, .035), (-.036, .038), (-.012, .049), (.02, .062), (.05, .055), (.068, .034), (.07, .004)]
+    loft([[(x, y, z) for y, z in side] for x in (-.022, -.018, .018, .022)], F.black_plastic, smooth=False, name="Tape dispenser")
+    cyl(0, .024, .05, .031, .019, F.pages, n=40, rot=(0, pi/2, 0))
+    cyl(0, .024, .05, .014, .048, F.keycap, n=24, rot=(0, pi/2, 0))
+    box(0, -.072, .035, .024, .003, .008, F.silver, .0004, rot=(.4, 0, 0))
+    box(0, -.0285, .0545, .019, .079, .0005, F.pages, 0, rot=(.42, 0, 0))
+
+
+def tissue_box():
+    """A flat box of tissues, one pulled half out."""
+    box(0, 0, .045, .235, .118, .09, F.poly_blue, .002)
+    box(0, 0, .0905, .214, .098, .0008, F.copy_paper, 0)
+    cyl(0, 0, .0912, .034, .0008, F.pages, n=32)
+    rnd = Random(12)
+    grid = []
+    for k in range(7):
+        t = k/6
+        row = []
+        for i in range(13):
+            u = i/12*2 - 1
+            wide = .02 + .056*t**.8
+            fold = (.0085 + .008*t)*sin(i*2.1 + 2.2*t) + rnd.uniform(-.002, .002)*t
+            row.append((u*wide + .014*t*t, fold + .022*t*t, .089 + .082*t - .03*u*u*t*t + rnd.uniform(-.002, .002)*t))
+        grid.append(row)
+    sheet(grid, .0007, F.copy_paper, name="Tissue")

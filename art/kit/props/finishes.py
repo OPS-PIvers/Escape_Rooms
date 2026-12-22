@@ -35,7 +35,7 @@ SPECS = {
     # Fabrics and seat plastics.
     "mesh_black": (material, ("Black mesh felt", "1d1e22", 0.86), dict(speckle=90)),
     "seat_fabric": (material, ("Charcoal seat felt", "26282d", 0.9), dict(speckle=70)),
-    "red": (material, ("Red polypropylene", "a62529", 0.38), dict(coat=0.2)),
+    "red": (material, ("Red polypropylene", "841d1f", 0.38), dict(coat=0.2)),
     "poly_blue": (material, ("Chair blue polypropylene", "26375c", 0.38), dict(coat=0.15)),
     "poly_navy": (material, ("Navy polypropylene", "1c2a4f", 0.4), dict(coat=0.15, micro=300)),
     "fabric_red": (material, ("Booth weave felt", "c43a3c", 0.85), dict(speckle=40)),
@@ -71,8 +71,8 @@ SPECS = {
     "nylon": (material, ("Olive puffer nylon", "4b5136", 0.6), dict(micro=420)),
     "nylon_dark": (material, ("Olive quilting", "2f3422", 0.55), {}),
     "zip_black": (material, ("Zip tape", "1a1b1d", 0.5), {}),
-    "ream_wrap": (material, ("Ream wrapper", "f1efe8", 0.6), {}),
-    "ream_band": (material, ("Ream band", "2f62b0", 0.5), {}),
+    "ream_wrap": (material, ("Ream wrapper", "e9e7de", 0.6), {}),
+    "ream_band": (material, ("Ream band", "b9c6d2", 0.5), {}),
     "toner_box": (material, ("Toner box", "e9e2d2", 0.7), {}),
     # The old museum (props/museum.py): stone, plaster, case linings,
     # the archive's boards and steel. Names pick the shader's detail

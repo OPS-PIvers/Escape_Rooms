@@ -10,7 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import { feedDuration } from "../kit/paperFeed.js";
 import * as W from "./walk.js";
 import { mixScene, tapeLevel } from "./sound.js";
-import { finish, power } from "./daylight.js";
+import { detail, finish, grain, power } from "./daylight.js";
 import { props } from "./props.js";
 
 const { clamp } = T.MathUtils;
@@ -57,9 +57,35 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   room*=mix(1.,.04+.96*open,lampNow*smoothstep(.24,.4,rough)*(1.-smoothstep(.08,.3,bare)));
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   s+=booth*vec3(1.,.68,.36)*2.5*spec(v,n,vec3(-8.19,2.18,7.06),shine);
-  // The panels sit on a 2.44 m grid (art/media_center/shell.py).
-  vec2 cell=floor((at.xz-vec2(.305,-.305))/2.44+.5)*2.44+vec2(.305,-.305);
-  s+=lampNow*vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
+  // The panels hang on a 2.44 m grid (art/media_center/shell.py). Follow the
+  // mirrored ray up to the ceiling and see which it meets: sharp squares in
+  // picture glass and on a waxed top, a soft patch in moulded plastic.
+  float hall=step(-5.62,at.x)*step(at.z,11.1);
+  if(hall>.5&&r.y>.03){
+    float t=(2.89-at.y)/r.y;
+    vec2 p=at.xz+r.xz*t;
+    vec2 q=abs(fract((p-vec2(.305,-.305))/2.44+.5)-.5)*2.44;
+    float w=.012+t*rough*rough*1.15;
+    vec2 hit=mix(smoothstep(vec2(.29+w),vec2(.29-w),q),vec2(.24),smoothstep(.3,1.,w));
+    float inroom=smoothstep(-5.7,-5.2,p.x)*smoothstep(14.3,13.8,p.x)*smoothstep(-9.,-8.4,p.y)*smoothstep(11.1,10.6,p.y);
+    vec3 tile=vec3(.20,.19,.17)*(.3+.7*min(1.,dot(light,vec3(.33))));
+    s=mix(s,tile*mix(.12,1.,lampNow),smoothstep(.03,.2,r.y));
+    s+=lampNow*vec3(1.,.95,.84)*14.*hit.x*hit.y*inroom*(.25+.75*open);
+  }
+  // The flashlight glints back off anything smooth that faces you.
+  if(torch>.0){
+    vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
+    vec3 off=cameraPosition-at;
+    float glint=pow(max(dot(n,v),0.),shine*.7)*(shine*.7+2.)*.11;
+    s+=vec3(1.,.93,.78)*torch*TORCH_BEAM(dot(v,forward),1.,dot(off,off))*glint;
+  }
+  // The battery lamps leave their own small lights in what they shine on.
+  if(lampNow<.99){
+    vec3 warm=(1.-lampNow)*vec3(1.,.87,.66)*3.;
+    s+=warm*(spec(v,n,vec3(-5.5,2.65,2.2),shine)+spec(v,n,vec3(1.07,2.65,-1.12),shine)+
+      spec(v,n,vec3(4.85,2.65,-3.75),shine)+spec(v,n,vec3(1.92,2.65,11.),shine)+
+      spec(v,n,vec3(-5.5,2.65,8.72),shine));
+  }
   s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,9.6,13.2),1.6,-9.),shine*.5);
   // The set stops drawing a shine at .62 rough. Fade to that, or the grain
   // of a satin door crosses it in patches like camouflage.
@@ -309,6 +335,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     power,
     uniforms: { grid: { value: 1 } },
     surface: finish,
+    grain,
+    detail,
     // The Half Caf runs past z = 10.32, where Night Shift keeps its harbour.
     outside: false,
     // Its light is stored with finer steps near black (irradiance_switched).
@@ -811,7 +839,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   function light() {
     uniforms.lamp.value = s.office?.dark ? 0 : 1;
-    uniforms.lampTint.value.set(1, 0.955, 0.89);
+    uniforms.lampTint.value.set(1, 0.955, 0.845);
     // Seven banks, each with its own contactor.
     const lit = Math.floor(pose.grid * 7 + 1e-4) / 7;
     const dark = 1 - lit;

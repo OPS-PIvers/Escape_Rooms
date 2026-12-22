@@ -363,6 +363,7 @@ void main(){
     rough+=.17*smudge+.04*dust;
     height=.000004*dust;
   }
+  /* roomDetail */
   rough=clamp(rough,.03,1.);
   gloss-=rough-before;
   // Bump from the height field's screen-space slope (surface gradient).
@@ -637,7 +638,8 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   ]);
   veneer.wrapS = veneer.wrapT = T.RepeatWrapping;
   veneer.anisotropy = software ? 1 : anisotropy;
-  // A room may name families of its own (20 and up) and shade them in `surface`.
+  // A room may name families of its own (20 and up) and shade
+  // them in `detail` (height, rough and albedo, before the relief) or `surface`.
   data.grains = data.palette.map((row) => options.grain?.(row) ?? grainOf(row));
   dawn.colorSpace = T.SRGBColorSpace;
   dawn.wrapS = T.MirroredRepeatWrapping;
@@ -673,6 +675,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
       fragmentShader: fragmentShader
         .replace("/* roomPower */", () => options.power ?? "float lampHere(){return lamp;}")
         .replace("/* roomLighting */", () => options.lighting ?? "")
+        .replace("/* roomDetail */", () => options.detail ?? "")
         .replace("/* roomSurface */", () => options.surface ?? ""),
       uniforms,
       side,

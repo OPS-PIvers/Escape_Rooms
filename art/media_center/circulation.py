@@ -142,6 +142,18 @@ def desk():
     with group((DESK_X - 0.12, -1.25, TOP + 0.03), rot=(0, 0, -pi / 2)):
         box(0, 0.02, 0.06, 0.24, 0.004, 0.12, alu, 0.001, rot=(0.25, 0, 0))
         plane((0, 0.0, 0.065), 0.22, 0.05, atlas, sign_uv(3), rot=(pi / 2 - 0.25, 0, 0))
+    # What the morning left on the counter: the sign-in sheet and its pencil,
+    # the tape everybody borrows, slips nobody has filed.
+    with group((DESK_X - .12, 1.98, TOP + .03), rot=(0, 0, -pi / 2 + .11)):
+        workspace.clipboard()
+        with group((.139, -.03, 0), rot=(0, 0, 1.35)):
+            workspace.pencil()
+    with group((DESK_X - .13, 2.38, TOP + .03), rot=(0, 0, -pi / 2 - .35)):
+        workspace.tape_dispenser()
+    with group((DESK_X - .115, -1.60, TOP + .03), rot=(0, 0, -pi / 2 - .16)):
+        workspace.loose_sheets(6, seed=14, spread=.02)
+    with group((DESK_X + .33, .36, WORK + .015), rot=(0, 0, 1.2)):
+        workspace.loose_sheets(7, seed=2)
     # Sanitizer and a pencil cup on the counter.
     cyl(DESK_X - 0.15, 1.6, TOP + 0.1, 0.035, 0.17, sanitizer)
     cyl(DESK_X - 0.15, 1.6, TOP + 0.2, 0.012, 0.03, copier_white)

@@ -79,6 +79,7 @@ Export and contact sheet:
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
 | `softness` | 0 | (media center) metres of blur for charts on a large plain upright face |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
+| `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
 
 ## Shared props and layout checks

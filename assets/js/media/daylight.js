@@ -24,6 +24,60 @@ float lampHere(){
   return smoothstep(place,place+.13,grid*1.14)*(inside.x*inside.y>.5?lamp:1.);
 }`;
 
+// Close-up families of this room's own finishes (archiveModel.js grainOf).
+export function grain([name, , , , kind]) {
+  if (kind !== 0) return undefined;
+  if (/laminate|copier white/i.test(name)) return 20;
+  if (/polypropylene/i.test(name)) return 21;
+  if (/eggshell wall/i.test(name)) return 22;
+  if (/copier charcoal|graphite|black plastic|beige plastic/i.test(name)) return 23;
+  return undefined;
+}
+// What hands, cloths, sleeves and chair backs leave behind. Mostly in the
+// shine: a used tabletop is clean from above and marked against the light.
+export const detail = `
+  if(family==20){
+    vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
+    // Long arcs of a cloth, and the hazier patches between them.
+    float wipe=noise3(vec3(q*vec2(2.1,6.5)+noise3(vec3(q*1.7,2.))*2.,1.));
+    float haze=noise3(vec3(q*3.4,7.));
+    float print=smoothstep(.62,.86,noise3(vec3(q*31.,4.)))*smoothstep(.45,.75,noise3(vec3(q*5.,9.)));
+    float scratch=smoothstep(.955,.995,noise3(vec3(q.x*21.+q.y*9.,q.y*900.-q.x*260.,3.)))*smoothstep(.5,.8,haze);
+    scratch*=resolve(.0011,footprint);
+    rough+=.16*(wipe-.5)+.14*(haze-.5)+.11*print+.10*scratch;
+    albedo*=1.+.022*(haze-.5)-.02*print-.05*scratch;
+    // The pressed texture of the laminate itself.
+    height+=.000012*noise3(local*900.)*resolve(.0011,footprint);
+  }else if(family==21){
+    // Moulded shells: a fine leathery grain, polished where people sit.
+    float a=noise3(local*760.),b=noise3(local*1500.+3.);
+    float pebble=(a*.65+b*.35)*resolve(.0013,footprint);
+    float worn=smoothstep(.35,.75,noise3(local*9.));
+    height+=.00005*pebble*(1.-.5*worn);
+    rough+=.10*(.5-worn)+.05*(1.-resolve(.0013,footprint));
+    float scuff=smoothstep(.93,.99,noise3(vec3(local.x*30.,local.y*330.,local.z*30.)+8.))*resolve(.003,footprint);
+    albedo*=1.+.05*(noise3(local*5.)-.5);
+    albedo=mix(albedo,vec3(dot(albedo,vec3(.33)))+.10,.22*scuff);
+  }else if(family==22){
+    // Rolled paint: a low stipple, lap marks you only half see, and dull
+    // scuffs at the height of chair backs, bags and shoes.
+    vec2 q=abs(n.x)>.6?at.zy:at.xy;
+    float stipple=noise3(at*420.)*.6+noise3(at*880.)*.4;
+    height+=.00013*stipple*resolve(.0024,footprint);
+    float lap=noise3(vec3(q.x*4.3,q.y*.7,2.))-.5,cloud=noise3(vec3(q*1.1,5.))-.5;
+    albedo*=1.+.030*lap+.040*cloud;
+    float low=smoothstep(1.1,.25,at.y);
+    float mark=smoothstep(.70,.90,noise3(vec3(q.x*5.,q.y*38.,6.)))*smoothstep(.5,.75,noise3(vec3(q.x*1.3,q.y*3.,8.)));
+    albedo*=1.-vec3(.05,.055,.06)*mark*low-vec3(.03,.033,.042)*low*(.4+noise3(vec3(q*2.7,3.)));
+  }else if(family==23){
+    float pebble=noise3(local*1150.)*resolve(.0009,footprint);
+    height+=.00003*pebble;
+    float dust=noise3(local*7.);
+    rough+=.12*(dust-.5);
+    albedo+=.007*smoothstep(.4,.8,dust)*max(0.,n.y);
+  }
+`;
+
 export const finish = `
   // The two banks of winter windows. No spill through the stack partition.
   vec2 northDelta=vec2(at.x-clamp(at.x,9.65,13.15),at.z+9.);
@@ -82,13 +136,13 @@ export const finish = `
     vec2 rim=clamp(vec2(.5)+(vec2(.014)-pitch)/px,0.,1.);
     float line=max(rim.x,rim.y)-flange;
     float cell=hash3(vec3(floor(at.xz/.61),.7));
-    c*=vec3(.675,.675,.682)*(.962+.069*cell);
+    c*=vec3(1.02,1.01,1.)*(.962+.069*cell);
     c*=1.-line*.48-flange*.055;
     c+=vec3(.036,.046,.060)*windowLight;
   }
   if(at.y<.002&&kind>1.5&&kind<2.5&&coords.x<.25&&coords.y>.75){
     // Short-pile charcoal carpet, with brushed fibres and quieter seams.
-    c=mix(c,vec3(.074,.075,.081)*fill,.23);
+    c=mix(c*vec3(2.02,1.88,1.70),vec3(.105,.102,.099)*fill,.23);
     c+=vec3(.024,.029,.037)*fill*grazing;
     // The real tiles are a greyer blue, and they catch the snow light in
     // a pool in front of the glass.

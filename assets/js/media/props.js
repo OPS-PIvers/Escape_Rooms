@@ -423,7 +423,7 @@ function glazing(scene) {
       void main(){
         vec3 n = normalize(face), v = normalize(p-cameraPosition), r = reflect(v,n);
         float facing = abs(dot(v,n));
-        float mirror = .055+.70*pow(1.-facing,4.);
+        float mirror = .085+.70*pow(1.-facing,4.);
         float lit = .04+.96*grid;
         // Dark carpet below and pale wall above, with no furniture: a blurred
         // table next to a crisp lamp reads as fog on the glass.
@@ -454,7 +454,7 @@ function glazing(scene) {
         // Held at your shoulder, the flashlight finds you when you face it.
         float back = 1.-max(dot(r,-v),0.);
         sky += torch*vec3(1.,.95,.84)*(9.*exp(-back*7000.)+.22*exp(-back*420.));
-        gl_FragColor = vec4(sky*mirror+vec3(.004,.007,.008)*lit,.12+.7*mirror);
+        gl_FragColor = vec4(sky*mirror+vec3(.004,.007,.008)*lit,.20+.7*mirror);
         #include <colorspace_fragment>
       }`,
   });

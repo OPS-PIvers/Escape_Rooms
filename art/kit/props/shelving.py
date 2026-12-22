@@ -254,7 +254,12 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
                 if zz > z + 0.27:
                     break
                 box(x, 0.0, zz + 0.0275, 0.27, 0.215, 0.054, F.ream_wrap, 0.004, rot=(0, 0, rng.uniform(-0.03, 0.03)))
-                box(x, -0.109, zz + 0.0275, 0.1, 0.002, 0.05, F.ream_band, 0)
+                # The wrapper's printed end: a pale label, its weight and size.
+                with group((x, -0.1085, zz + 0.0275)):
+                    box(-0.055, 0, 0, 0.13, 0.0012, 0.04, F.ream_band, 0)
+                    text("COPY PAPER", -0.055, -0.001, 0.005, 0.0145, F.black_plastic, "Sans-Bold")
+                    box(-0.055, -0.0008, -0.0095, 0.105, 0.0006, 0.0025, F.panel_grey, 0)
+                    box(0.06, -0.0002, 0.004, 0.055, 0.0008, 0.018, F.panel_grey, 0)
     box(0.1, 0.0, h + 0.07, 0.5, 0.3, 0.14, F.toner_box, 0.004)
     # Its telescoping lid's lip and the hand holes in each end.
     box(0.1, 0.0, h + 0.112, 0.506, 0.306, 0.056, F.toner_box, 0.003)

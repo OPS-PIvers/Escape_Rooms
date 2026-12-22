@@ -10,6 +10,9 @@ A prop asks with art.get(key) and gets (material, uv), or None when the
 room has no such picture; then it falls back to its plain finish."""
 
 _pictures = {}
+# Printed material's name -> the same print behind glass, for framed
+# pictures (decor.poster_frame). Empty unless the room registers one.
+glazed = {}
 
 
 def register(material, regions):
