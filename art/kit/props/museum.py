@@ -811,9 +811,10 @@ def object_tag(label, number):
 # ---- Building fittings -----------------------------------------------------
 
 
-def fire_extinguisher():
+def fire_extinguisher(card=True):
     """A red stored-pressure extinguisher on a wall bracket with its sign
-    above, on a +Y wall face at y = 0. mark('furniture')."""
+    above, on a +Y wall face at y = 0. card=False leaves off the blank label
+    so a room can wrap its own. mark('furniture')."""
     mark("furniture", w=0.24, d=0.2, h=1.6)
     box(0, -0.01, 1.05, 0.08, 0.02, 0.12, F.cart_grey, 0.003)
     with group((0, -0.1, 0.55)):
@@ -821,7 +822,8 @@ def fire_extinguisher():
         ball(0, 0, 0.5, 0.075, 0.075, 0.03, F.enamel_red, n=16)
         cyl(0, 0, 0.55, 0.022, 0.06, F.chrome, n=12)
         box(0.04, 0, 0.6, 0.1, 0.025, 0.012, F.black_plastic, 0.003)
-        box(0, -0.076, 0.28, 0.1, 0.002, 0.14, F.label_card, 0)
+        if card:
+            box(0, -0.076, 0.28, 0.1, 0.002, 0.14, F.label_card, 0)
         tube([(-0.02, 0, 0.56), (-0.09, 0, 0.5), (-0.085, -0.02, 0.2)], 0.008, F.black_plastic, bezier=True)
     box(0, -0.006, 1.45, 0.2, 0.012, 0.2, F.enamel_red, 0.002)
     text("FIRE", 0, -0.0125, 1.49, 0.045, F.label_card, "Sans-Bold")

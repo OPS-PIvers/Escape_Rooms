@@ -41,13 +41,13 @@ export function contact(c,s,interactive=false){
     return paper("Control contact print",`
       ${i>=0?negative(c,i):""}
       ${c.order.map((t,j)=>`<p><b>${stamp(c,j)}${i===j?" · Clipped":""}</b><br>${describe(c,j)} ${t===2?"False beam appears.":""}</p>`).join("")}`)+
-      (i<0?"<aside>Clip the first altered frame at the negative reader. The later exposure has two changes.</aside>":"");
+      (i<0?"<aside>Clip the first altered frame at the negative reader. The 16:16 exposure also shows what the surge did.</aside>":"");
   }
   const i=s.frame;
   const selection=row(...c.order.map((_,j)=>button("frame:"+j,"Frame "+"ABC"[j],"",`aria-pressed="${i===j}"`)));
   const instruction=s.proof<0?
-    "<p>The cassette turned between shots. Compare the time stamps. Clip the first frame that changed, before the false beam hit the reef.</p>"+primary("clip","Clip frame "+"ABC"[i]+" to the report"):
-    "<aside>"+stamp(c,s.proof)+" is clipped. Use the service sheet beside Photometry to identify the fault, then file at the public wire.</aside>";
+    "<p>The cassette turned between shots, so go by the time stamps. At 16:16 the beam hit the reef and the mains surged. A surge can weld contacts, crack glass or throw a mount, so a mark that first appears in that frame proves nothing. Clip the first frame that changed <b>before</b> it.</p>"+primary("clip","Clip frame "+"ABC"[i]+" to the report"):
+    "<aside>"+stamp(c,s.proof)+" is clipped. The service sheet beside Photometry names each mark. The film shows what changed. Find something in the station that shows how, then file both at the public wire.</aside>";
   return `<div class="instrument">${selection}${negative(c,i)}
     <div class="inst-label">${stamp(c,i)}</div><p>${describe(c,i)} ${c.order[i]===2?"False beam appears.":""}</p></div>${instruction}`;
 }

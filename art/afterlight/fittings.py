@@ -1,0 +1,543 @@
+"""Pieces added for the winter crossing rework: the pilot lens, the
+polariscope, the key press and the things three people leave lying about
+in a room they work in. Metres; each builds at the origin, front to -Y."""
+from workshop import *
+from math import sqrt
+from mathutils import Vector
+import studio
+
+crown = material('Crown glass','cfe6df',.06,.1,coat=.9)
+mirror = material('Silvered dish','d9d6cc',.12,.6)
+soot = material('Lamp black','0c0d0d',.8)
+oilskin = material('Oilskin ochre','c98a16',.4,coat=.35)
+duffel = material('Navy duffel felt','1c2a3b',.93,speckle=60)
+wellington = material('Wellington rubber','20271f',.42,coat=.2)
+zinc = material('Soft lead','8b9195',.46,.62)
+canvas_ = material('Suitcase fibre','5d3420',.5,speckle=22,micro=300,coat=.08)
+hemp = material('Hemp hawser','9b8054',.86,speckle=60)
+kettle = material('Kettle glaze blue','1c3f66',.16,.05,coat=.6)
+enamelware = material('White hollowware','e4e1d4',.22,coat=.4)
+beech = oak
+blade = material('Polariser film','33393a',.12,.3,coat=.5)
+
+
+def pilot_lens():
+    """A 72 cm Fresnel pilot lens in its lamp house, optical axis along +Z
+    of the current frame. The glass is its own piece: the game shades each
+    stepped prism as a real one, looking back at the filament behind it."""
+    # Lamp house: an open drum with a silvered dish and a lamp holder.
+    lathe(0,0,0,[(0,-.187),(.352,-.187),(.379,-.162),(.385,-.13),(.385,.196),(.379,.212),(.356,.212)],black,96)
+    lathe(0,0,0,[(.356,.212),(.352,-.05)],soot,72)
+    lathe(0,0,0,[(.352,-.05),(.30,-.105),(.22,-.146),(.12,-.17),(0,-.178)],mirror,72)
+    for z in (-.145,-.04,.075):ring(0,0,z,.386,.009,brass,n=96)
+    # Ventilated crown on the top of the drum, and two lifting eyes.
+    for i in range(9):
+        a=pi/2+(i-4)*.115
+        box(.386*cos(a),.386*sin(a),0,.014,.02,.13,iron,.004,(0,0,a))
+    # Bezel, retaining ring and its bronze dogs.
+    lathe(0,0,0,[(.352,.206),(.352,.228),(.36,.242),(.394,.242),(.404,.23),(.404,.196),(.385,.186)],brass,96)
+    ring(0,0,.243,.356,.005,bronze,n=96)
+    for i in range(12):
+        a=(i+.5)*tau/12
+        with group((.38*cos(a),.38*sin(a),.243),(0,0,a)):
+            box(-.013,0,.006,.05,.02,.01,bronze,.003)
+            cyl(.004,0,.013,.008,.007,steel,n=6)
+    with item('fresnel'),up_close():
+        # Bullseye, then stepped rings. Every ring is two faces: the prism's
+        # curved working face and the short riser down to the next one.
+        n=15
+        lathe(0,0,.205,[(.082*sin(i*pi/2/n),.032*cos(i*pi/2/n)) for i in range(n,-1,-1)],crown,96)
+        r=.084
+        for i in range(11):
+            w=.0285-.0006*i
+            rise=.0085+.0021*i
+            pts=[(r+w*(1-t),.205+rise*(1-(1-t)**2*.96)) for t in (0,.2,.4,.6,.8,1)]
+            lathe(0,0,0,pts,crown,96)
+            lathe(0,0,0,[(r,.205+rise),(r-.0012,.205)],crown,96)
+            r+=w
+        lathe(0,0,0,[(.356,.206),(r-.002,.206)],crown,96)
+
+
+def desk_microphone():
+    """Paging microphone: weighted base, press bar, slim stem, slotted head."""
+    lathe(0,0,0,[(0,0),(.077,0),(.082,.006),(.081,.018),(.07,.031),(.034,.043),(.017,.05),(.013,.062),(.0125,.19),(0,.19)],black,56)
+    ring(0,0,.0095,.0815,.0022,silver)
+    box(0,-.05,.036,.056,.03,.012,red,.005)
+    cyl(0,0,.125,.0165,.012,silver)
+    cyl(0,0,.196,.018,.02,silver)
+    with group((0,0,.262),(-.16,0,0)):
+        # The yoke, then a barrel head lying toward the speaker.
+        for s in (-1,1):
+            tube([(0,.0,-.06),(s*.044,0,-.052),(s*.052,0,-.02),(s*.052,0,0)],.0042,silver,bezier=True)
+            cyl(s*.052,0,0,.011,.009,black,side)
+        lathe(0,0,0,[(0,-.052),(.03,-.052),(.039,-.045),(.042,-.03),(.042,.034),(.036,.047),(.022,.054),(0,.055)],steel,56,front)
+        for i in range(6):ring(0,-.018-.0055*i+.03,0,.0425,.0016,black,front)
+        # Grille: concentric bars over a dark cloth at the mouth.
+        cyl(0,.0525,0,.034,.004,black,front)
+        cyl(0,-.0525,0,.033,.004,black,front)
+        for r in (.009,.0165,.024,.0305):ring(0,-.0555,0,r,.0014,silver,front)
+        box(0,-.0555,0,.062,.0025,.0025,silver,.0006)
+        box(0,-.0555,0,.0025,.0025,.062,silver,.0006)
+
+
+def lab_stool(seat=.62):
+    """Dished beech seat on four splayed tubes and a worn foot ring."""
+    studio.mark('seat',seat=seat)
+    lathe(0,0,seat-.034,[(0,0),(.15,0),(.168,.008),(.172,.02),(.166,.032),(.15,.034),(.08,.027),(0,.025)],beech,56)
+    ring(0,0,seat-.041,.128,.008,iron)
+    for i in range(4):
+        a=pi/4+i*pi/2
+        bar((.118*cos(a),.118*sin(a),seat-.04),(.196*cos(a),.196*sin(a),.012),.0105,mint)
+        cyl(.197*cos(a),.197*sin(a),.012,.015,.024,rubber,n=20)
+    ring(0,0,.2,.177,.0085,silver)
+
+
+def skin(rows,m,closed=False):
+    """A smooth sheet through rows of points."""
+    n=len(rows[0]);faces=[]
+    for k in range(len(rows)-1):
+        for i in range(n if closed else n-1):
+            j=(i+1)%n;a,b=k*n,(k+1)*n
+            faces.append((a+i,a+j,b+j,b+i))
+    mesh('Cloth',[p for row in rows for p in row],faces,m,True)
+
+
+def curve(pts,t):
+    """Monotone reading of a small table, eased between its entries."""
+    for (a,p),(b,q) in zip(pts,pts[1:]):
+        if t<=b:
+            k=(t-a)/(b-a);return p+(q-p)*k*k*(3-2*k) if q!=p else p
+    return pts[-1][1]
+
+
+def coat(m,trim,seed=0,length=1.06,fasten=brass):
+    """A long coat hung by its loop. The loop is at the origin on the hook,
+    the wall behind it toward +Y. The shoulders slump off the hook, the
+    fronts meet under a buttoned fly and the sleeves hang from set-in heads."""
+    half=[(0,.052),(.035,.066),(.08,.112),(.13,.158),(.19,.182),(.32,.186),(.6,.196),(1.0,.216),(2,.25)]
+    deep=[(0,.045),(.06,.062),(.13,.085),(.24,.104),(.5,.098),(1.0,.122),(2,.13)]
+    def front_at(a,z,out=0):
+        # a runs 0..pi from the right side seam, across the front, to the left.
+        w,d=curve(half,z),curve(deep,z)
+        open_=min(1,max(0,(z-.12)/.5))
+        fold=(.010*sin(a*7+seed+z*1.6)+.0055*sin(a*13-seed*2+z*2.3))*open_*sin(a)**.6
+        # Cloth drags in creases from each shoulder toward the hook.
+        pull=.0035*sin(a*19+z*42)*sin(a)*max(0,1-abs(z-.14)/.12)
+        c,q=cos(a),max(0,sin(a))
+        x=(w+out*.5)*(abs(c)**.86)*(1 if c>=0 else -1)*(1+fold*1.5)
+        return (x,.012-(d+fold+pull+out)*q**.62-.012,-.012-z+.010*sin(a*5+seed)*open_)
+    rows=[]
+    n=80
+    for k in range(47):
+        z=length*(k/46)**1.25
+        rows.append([front_at(pi*i/n,z) for i in range(n+1)])
+    # A turned hem, then the lining behind it.
+    for lift,scale in ((.004,.985),(.03,.93)):
+        rows.append([(x*scale,y*scale,z+lift) for x,y,z in rows[46]])
+    skin(rows,m)
+    skin([[(s*curve(half,z)*.98,.004,-.012-z) for s in (1,0,-1)] for z in [length*k/12 for k in range(13)]],m)
+    # The front edge: a fly 5 cm wide, stitched down, a hand's width off centre.
+    def patch(a0,a1,z0,z1,out,nu=7,nz=20,round_=0):
+        grid=[]
+        for k in range(nz+1):
+            z=z0+(z1-z0)*k/nz
+            row=[]
+            for i in range(nu+1):
+                e=0 if i in (0,nu) or k in (0,nz) else out
+                row.append(front_at(a0+(a1-a0)*i/nu,z,e))
+            grid.append(row)
+        skin(grid,m)
+    patch(1.47,1.76,.125,length-.012,.0065,7,34)
+    for k in range(5):
+        z=.2+.155*k
+        x,y,h=front_at(1.60,z,.0085)
+        cyl(x,y-.001,h,.0105,.005,fasten,front,.0015,24)
+        cyl(x,y-.0042,h,.0042,.002,trim,front,n=16)
+    for s in (0,1):
+        a0,a1=(.62,1.18) if s==0 else (pi-1.18,pi-.62)
+        patch(a0,a1,.585,.79,.006,9,10)
+        patch(a0-.03,a1+.03,.565,.635,.012,9,6)
+    # Collar: one folded piece. It stands up out of the neck, rolls over and
+    # lies on the shoulders, with its two points apart at the throat.
+    grid=[]
+    for k in range(17):
+        t=k/16
+        row=[]
+        for i in range(49):
+            u=i/48
+            for_side=-1 if u<.5 else 1
+            e=abs(u-.5)*2                       # 0 at the throat, 1 at the wall
+            open_=.10+.34*max(0,(t-.25)/.75)
+            a=pi/2+for_side*(open_+(pi/2-open_+.12)*e)
+            if t<.25:                           # inside, rising to the roll
+                q=t/.25;x,y,h=front_at(min(pi,max(0,a)),0)
+                x*=.80+.16*q;y=.004+(y-.004)*(.80+.16*q);h=-.045+.066*sin(q*pi/2)
+            else:
+                q=(t-.25)/.75
+                drop=(.070+.030*(1-e)**2)*q
+                x,y,h=front_at(min(pi,max(0,a)),drop,.007+.013*sin(pi*min(1,q*1.15))+.006*q)
+                h+=.021*(1-q)**2+.004
+            if a<0 or a>pi:y+=.012
+            row.append((x,y,h))
+        grid.append(row)
+    left=[r[:24] for r in grid];right=[r[25:] for r in grid]
+    for half_ in (left,right):
+        skin(half_,m)
+        # The turned underside gives the edge its thickness.
+        skin([[(x*.985,y+.0035,z-.0035) for x,y,z in r][::-1] for r in half_[4:]],m)
+    # Inside of the neck, and the loop it hangs from.
+    skin([[(.052*cos(pi*i/20),.004-.044*max(0,sin(pi*i/20))**.7,.012-.05*k) for i in range(21)] for k in range(2)],trim)
+    tube([(-.022,.0,-.004),(-.012,-.006,.014),(0,-.008,.020),(.012,-.006,.014),(.022,.0,-.004)],.0028,trim,bezier=True)
+    for s in (-1,1):
+        path=[(.128,-.058,-.128),(.176,-.064,-.17),(.203,-.069,-.26),(.214,-.078,-.40),(.214,-.092,-.53),(.206,-.108,-.665)]
+        rad=[.034,.058,.060,.053,.050,.053]
+        rows=[]
+        for k in range(41):
+            t=k/40*(len(path)-1);i=min(int(t),len(path)-2);f=t-i
+            p=[path[max(0,i-1)],path[i],path[i+1],path[min(len(path)-1,i+2)]]
+            c=[.5*((2*p[1][j])+(p[2][j]-p[0][j])*f+(2*p[0][j]-5*p[1][j]+4*p[2][j]-p[3][j])*f*f+(3*p[1][j]-p[0][j]-3*p[2][j]+p[3][j])*f**3) for j in range(3)]
+            q=rad[i]+(rad[i+1]-rad[i])*f*f*(3-2*f);u=k/40
+            row=[]
+            for i in range(28):
+                a=i*tau/28
+                # Creases gather at the bend of the elbow and above the cuff.
+                w=.0042*sin(u*46+a*2+seed)*max(0,1-abs(u-.55)/.2)+.003*sin(u*70+a*3)*max(0,1-abs(u-.9)/.14)+.0022*sin(a*3+u*9)
+                row.append((s*(c[0]+(q*.80+w)*cos(a)),c[1]+(q*1.0+w)*sin(a),c[2]-.012+.018*cos(a)*u*.3))
+            rows.append(row)
+        # The sleeve head is domed and set into the shoulder.
+        o=[sum(p[j] for p in rows[0])/28 for j in range(3)]
+        head=[]
+        for g in (0,.35,.7,.9):
+            r=(1-(1-g)**2)**.5;back=.034*(1-g)
+            head.append([(o[0]+(x-o[0])*r-s*back*.75,o[1]+(y-o[1])*r,o[2]+(z-o[2])*r+back*.65) for x,y,z in rows[0]])
+        rows=head+rows
+        for shrink,up_ in ((.95,.002),(.86,.010),(.74,.034)):
+            c=[sum(p[j] for p in rows[44])/28 for j in range(3)]
+            rows.append([(c[0]+(x-c[0])*shrink,c[1]+(y-c[1])*shrink+up_*.12,z+up_) for x,y,z in rows[44]])
+        if s>0:rows=[row[::-1] for row in rows]
+        skin(rows[:46],m,True);skin(rows[45:],trim,True)
+        # Storm tab and its stud on each cuff.
+        c=[sum(p[j] for p in rows[39])/28 for j in range(3)]
+        cyl(c[0],c[1]-.056,c[2],.0075,.005,fasten,front,.001,18)
+
+
+def peg_rail(xs,z=1.72,w=.4):
+    """Oak rail with cast double hooks. Returns where a loop would hang."""
+    box(0,.02,z,w,.03,.09,oak,.006)
+    for x in xs:
+        box(x,.002,z,.024,.008,.07,brass,.004)
+        for k in (-.024,.024):screw(x,-.003,z+k,.0042)
+        tube([(x,-.002,z+.008),(x,-.045,z+.004),(x,-.082,z+.012),(x,-.094,z+.04)],.0062,brass,bezier=True,res=4)
+        ball(x,-.094,z+.044,.0105,.0105,.0105,brass)
+        tube([(x,-.002,z-.018),(x,-.028,z-.034),(x,-.044,z-.022)],.0055,brass,bezier=True,res=4)
+        ball(x,-.044,z-.02,.008,.008,.008,brass)
+
+
+def boots():
+    for s in (-1,1):
+        with group((s*.075,0,0),(0,0,s*.13-.05)):
+            box(0,-.045,.016,.094,.285,.03,black,.012)
+            lathe(0,.052,.03,[(.05,0),(.054,.05),(.052,.13),(.056,.3),(.06,.318),(.055,.32),(.05,.3),(.047,.16),(.03,.12),(0,.115)],wellington,40)
+            ball(0,-.066,.045,.048,.112,.05,wellington,n=32)
+            ball(0,.02,.075,.05,.08,.075,wellington,n=32)
+            ring(0,.052,.341,.0565,.0042,cream,n=36)
+
+
+def sweep(pts,r,m,n=6):
+    """A round section carried along a polyline without twisting."""
+    pts=[Vector(p) for p in pts];up=Vector((.31,.9,.29));rows=[]
+    for i,p in enumerate(pts):
+        d=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized()
+        a=(up-d*up.dot(d)).normalized();b=d.cross(a);up=a
+        rows.append([tuple(p+a*r*cos(k*tau/n)+b*r*sin(k*tau/n)) for k in range(n)])
+    skin(rows,m,True)
+
+
+def rope(path,r,m=hemp,pitch=.05):
+    """Three strands laid right-handed round a path."""
+    path=[Vector(p) for p in path];up=Vector((.31,.9,.29));run=0;strands=[[],[],[]]
+    for i,p in enumerate(path):
+        d=(path[min(i+1,len(path)-1)]-path[max(i-1,0)]).normalized()
+        a=(up-d*up.dot(d)).normalized();b=d.cross(a);up=a
+        if i:run+=(p-path[i-1]).length
+        for k in range(3):
+            t=run/pitch*tau+k*tau/3
+            strands[k].append(tuple(p+(a*cos(t)+b*sin(t))*r*.52))
+    for s in strands:sweep(s,r*.56,m)
+
+
+def coil(r=.13,turns=5,cord=.0085,seed=1):
+    """A hank of laid hemp on a hook, hanging in the X-Z plane, with its
+    working end passed round the top three times."""
+    pts=[];steps=int(tau*r/.0085)
+    for i in range(turns*steps+1):
+        a=i*tau/steps;k=a/tau;j=int(k)
+        # Each turn lies a little off the last and is longer than it is wide.
+        rr=r*(1+.045*sin(a*.23+seed)+.018*sin(a*1.31+seed*2))
+        gather=.5-.5*cos(a)
+        side_=((k*2.7+seed)%2.2-1.1)*cord*1.25
+        x=rr*sin(a)*(.80+.03*sin(k*2.1))
+        pts.append((x+side_*.35*(1-gather),-.03+side_*(.6+gather*.7)-.006*(j%2),(rr*cos(a)-r)*1.12-.012*gather*(j%3)))
+    rope(pts,cord)
+    # The wraps, under the hook.
+    wrap=[]
+    for i in range(3*18+1):
+        a=i*tau/18
+        wrap.append((.021*cos(a)*1.25+.004,-.03+.024*sin(a),-.028-.0165*i/18-.0))
+    rope(wrap,cord*.9)
+    # The working end hangs clear, whipped with twine so it cannot unlay.
+    tail=smooth([(.022,-.034,-.060),(.031,-.043,-.085),(.037,-.046,-.13),(.033,-.046,-.19),(.043,-.044,-.262)],22)
+    rope(tail,cord*.9)
+    a,b=Vector(tail[-7]),Vector(tail[-1])
+    tube([tuple(a),tuple(b)],cord*1.02,linen)
+    ball(*(b+(b-a)*.12),cord*.85,cord*.85,cord*.5,hemp)
+    box(0,-.003,.03,.03,.008,.075,iron,.003)
+    tube([(0,-.004,.035),(0,-.03,.018),(0,-.058,.016),(0,-.066,.042)],.0055,iron,bezier=True,res=4)
+
+
+def brew():
+    """A gas ring, a blue enamel kettle and a chipped mug."""
+    with group((0,0,0)):
+        cyl(0,0,.006,.088,.012,iron)
+        ring(0,0,.034,.062,.008,iron)
+        for i in range(3):
+            a=i*tau/3+.4
+            bar((.092*cos(a),.092*sin(a),.004),(.05*cos(a),.05*sin(a),.058),.006,iron)
+        # Its hose runs to a brass gas tap screwed to the bench.
+        with group((.27,.17,0),(0,0,.5)):
+            cyl(0,0,.005,.030,.010,brass,b=.002)
+            cyl(0,0,.045,.0115,.075,brass)
+            ball(0,0,.086,.0165,.0165,.0165,brass)
+            cyl(0,0,.110,.006,.030,brass)
+            box(0,0,.126,.046,.009,.008,brass,.003)
+            tube([(-.012,0,.086),(-.045,0,.086),(-.058,0,.078)],.0065,brass)
+            for i in range(3):ring(-.026-i*.008,0,.086,.0068,.0014,brass,side)
+        tube(smooth([(.05,.045,.030),(.105,.085,.012),(.165,.135,.011),(.198,.150,.030),(.212,.139,.066),(.2225,.1445,.083)],5),.008,rubber)
+        with group((0,0,.058),(0,0,.5)):
+            lathe(0,0,0,[(0,0),(.098,0),(.107,.01),(.106,.03),(.092,.082),(.066,.116),(.052,.124),(.052,.128),(0,.128)],kettle,64)
+            lathe(0,0,.128,[(.05,0),(.045,.009),(.02,.016),(.006,.018),(.006,.024),(.013,.031),(.012,.041),(0,.045)],kettle,40)
+            ring(0,0,.004,.1035,.004,black,n=64)
+            tube([(.085,0,.04),(.125,0,.066),(.139,0,.106),(.162,0,.121)],.0135,kettle,bezier=True,res=5)
+            tube([(-.058,0,.112),(-.062,0,.182),(0,0,.224),(.062,0,.182),(.058,0,.112)],.0052,steel,bezier=True)
+            tube([(-.033,0,.215),(0,0,.224),(.033,0,.215)],.0105,oak,bezier=True)
+    with group((-.215,-.05,0),(0,0,2.4)):
+        lathe(0,0,0,[(0,0),(.037,0),(.041,.004),(.0415,.083),(.043,.086),(.0405,.087),(.039,.082),(.0385,.012),(0,.01)],enamelware,48)
+        ring(0,0,.086,.0418,.0018,blue)
+        cyl(0,0,.066,.0385,.001,hide)
+        tube([(.041,0,.07),(.069,0,.068),(.071,0,.028),(.041,0,.02)],.0045,enamelware,bezier=True,res=4)
+
+
+def chart_tools():
+    """Parallel rule, brass dividers and a roll beneath the pilot chart."""
+    with group(rot=(0,0,.16)):
+        for s in (-1,1):box(s*.018,s*.027,.005,.4,.046,.007,ebony,.0015)
+        for x in (-.12,.12):
+            with group((x,0,.0095),(0,0,.42)):box(0,0,0,.014,.078,.0025,brass,.001)
+            for s in (-1,1):cyl(x-s*.012,s*.026,.0115,.005,.003,brass,n=16)
+    with group((.3,-.03,.006),(0,0,-.5)):
+        for s in (-1,1):
+            bar((0,.07,.002),(s*.028,-.035,0),.0036,brass)
+            bar((s*.028,-.035,0),(s*.037,-.085,-.002),.0018,steel)
+        cyl(0,.073,.002,.0095,.013,brass)
+        ring(0,.09,.002,.009,.0022,brass)
+    with group((-.32,.03,.022),(0,0,.32)):
+        cyl(0,0,0,.021,.47,paper,side)
+        for s in (-1,1):ring(s*.233,0,0,.014,.004,linen,side)
+        ring(.03,0,0,.0215,.002,red,side)
+
+
+def telephone_set():
+    from telephone import telephone
+    telephone(exchange=('CARRA','6','SOUND'),plate=('G. P. O.','No. 332    •    1951'))
+
+
+def key(length,m,cut=0):
+    """A mortice key hanging by its bow from the origin."""
+    with group((0,0,-.0085),scale=(.82,1,1.12)):ring(0,0,0,.0078,.0019,m,front,n=28)
+    cyl(0,0,-.0195,.0036,.003,m,n=18)
+    cyl(0,0,-.018-length/2,.0024,length-.004,m,n=16)
+    z=-.018-length+.010
+    cyl(0,0,-.018-length+.016,.0032,.002,m,n=16)
+    # The bit, with its ward cuts filed through.
+    box(.0033,0,z,.0026,.0024,.0135,m,.0003)
+    for k,w in enumerate(((.0075,.0045,.0066),(.0052,.0074,.0058),(.0070,.0060,.0040))[cut%3]):
+        box(.0045+w/2,0,z+.0049-.0049*k,w,.0024,.0032,m,.0004)
+
+
+def seal_wire(pts,r=.00052):
+    """Two strands of soft wire twisted together."""
+    fine=[]
+    for a,b in zip(pts,pts[1:]):
+        for k in range(12):fine.append(tuple(Vector(a).lerp(Vector(b),k/12)))
+    fine.append(pts[-1])
+    # Round the corners off.
+    for _ in range(9):fine=[fine[0]]+[tuple((Vector(p)+Vector(q)*2+Vector(s))/4) for p,q,s in zip(fine,fine[1:],fine[2:])]+[fine[-1]]
+    rope(fine,r*1.8,zinc,.0052)
+
+
+def lead(x,y,z,whole=True):
+    """Crimped lead seal with the station mark pressed in."""
+    with group((x,y,z),(0,0,0)):
+        cyl(0,0,0,.0088,.0036,zinc,front,.0012,32)
+        ring(0,-.0019,0,.0066,.0004,zinc,front,n=32)
+        typeface('CS 6',0,-.0021,.0,.0046,soot)
+        for s in (-1,1):cyl(s*.0032,0,.0082,.0013,.004,zinc,n=12)
+
+
+def key_press():
+    """Steel key cabinet, door swung back against the wall. Row by row: door
+    keys, the trial key's hook, the sealed crank. Wall face at y=0."""
+    w,h=.36,.44
+    box(0,-.012,0,w,.024,h,mint,.004)
+    for s in (-1,1):
+        box(s*(w/2-.006),-.05,0,.012,.1,h,mint,.003)
+        box(0,-.05,s*(h/2-.006),w,.1,.012,mint,.003)
+    box(0,-.026,0,w-.03,.004,h-.03,cream,0)
+    # Door, open 168 degrees on the left-hand stile.
+    plaque('KEY  PRESS',0,-.108,h/2+.034,.3,.046,teal)
+    names=['TOWER','OIL','STORE','BOAT','W/T']
+    for i in range(5):
+        x=(i-2)*.064
+        cyl(x,-.04,.15,.0035,.028,brass,front,n=14)
+        ring(x,-.05,.139,.012,.0014,steel,front,n=24)
+        for j in range(1+i%2):
+            m=brass if (i+j)%2 else steel
+            with group((x+.004*j,-.05-.006*j,.1275),(0,(j-.5)*.34,0)):key(.045-.004*(i%3),m,i+j)
+        box(x,-.0295,.183,.05,.002,.016,linen,0)
+        typeface(names[i],x,-.031,.183,.0105,ink)
+    for x,t in ((-.085,'TRIAL'),(.085,'TIMED CAM')):
+        box(x,-.0295,.052,.13,.002,.02,red,0)
+        typeface(t,x,-.031,.052,.0135,ivory)
+        cyl(x,-.044,.025,.0045,.036,brass,front,n=16)
+    # The cam crank: a cranked arm with a square socket at the back of the
+    # counter housing, and a turned handle. The trial key moves.
+    with item('mov-crank'),group((.085,-.058,.02)):
+        ring(0,0,-.0045,.0092,.0021,steel,front,n=36)
+        with group((0,-.006,-.030)):
+            cyl(0,.003,0,.0205,.014,brass,front,.0018,56)
+            for i in range(40):
+                a=i*tau/40
+                box(.0207*sin(a),.003,.0207*cos(a),.0011,.010,.0011,brass,.0002,(0,a,0))
+            ring(0,-.0045,0,.0172,.0009,brass,front,n=56)
+            # Counter window: a raised frame round a dark well.
+            box(0,-.0042,.0028,.0245,.0006,.0128,soot,0)
+            for s in (-1,1):
+                box(s*.0118,-.0058,.0028,.0026,.0036,.0154,steel,.0006)
+                box(0,-.0058,.0028+s*.0069,.0262,.0036,.0026,steel,.0006)
+            for s in (-1,1):screw(s*.0155,-.0044,-.0062,.0019)
+            typeface('TURNS',0,-.0042,-.0092,.0036,ink)
+            cyl(0,.002,.0238,.0052,.008,brass,front,.001,24)
+        # Lug drilled for the seal wire.
+        box(0,-.002,-.0535,.012,.006,.011,brass,.002)
+        ring(0,-.0052,-.0545,.0024,.0008,steel,front,n=20)
+        box(0,.001,-.080,.0125,.0058,.066,steel,.002)
+        cyl(0,.001,-.112,.0095,.0085,steel,front,.0015,32)
+        lathe(0,-.004,-.112,[(.0045,0),(.0055,.004),(.0105,.008),(.0118,.018),(.0108,.030),(.0085,.037),(.004,.0395),(0,.0395)],black,36,front)
+        cyl(0,-.0445,-.112,.0034,.003,brass,front,n=18)
+    with item('mov-sealwhole'),group((.085,-.058,.02)):
+        seal_wire([(.0,-.0066,-.0545),(-.004,-.010,-.060),(-.013,-.0105,-.069),(-.0195,-.010,-.080)])
+        seal_wire([(.0,-.0066,-.0545),(.001,-.010,-.063),(-.007,-.011,-.074),(-.0135,-.010,-.080)])
+        lead(-.0165,-.0095,-.0885)
+    with item('mov-sealbroken'),group((.085,-.058,.02)):
+        seal_wire([(.0,-.0066,-.0545),(.006,-.010,-.060),(.010,-.013,-.069),(.0165,-.012,-.074)])
+        seal_wire([(-.0195,-.010,-.106),(-.022,-.0115,-.098),(-.0205,-.013,-.088),(-.0255,-.012,-.081)])
+        seal_wire([(.0,-.0066,-.0545),(-.003,-.010,-.062),(-.009,-.0105,-.080),(-.0150,-.010,-.106)])
+        with group((-.0172,-.0095,-.1145),(0,.42,0)):lead(0,0,0)
+    with item('mov-trialkey'),group((-.085,-.056,.012)):
+        ring(0,0,0,.0135,.0013,steel,front,n=40)
+        with group((-.002,-.004,-.012),(0,.12,0)):key(.062,brass,1)
+        ring(.0035,-.0055,-.0145,.0062,.0008,steel,(pi/2,.5,.5),n=30)
+        # A stamped fibre tag, eyelet and all, on the same split ring.
+        with group((.006,-.007,-.012),(0,-.62,0)):
+            ring(0,0,-.006,.0032,.0009,brass,front,n=20)
+            cyl(0,0,-.0195,.0165,.0022,red,front,.0006,48)
+            ring(0,-.0012,-.0195,.0145,.0005,ivory,front,n=48)
+            typeface('TRIAL',0,-.0016,-.0205,.0068,ivory)
+    # Hinged back: the door shows its slotted face and a card of rules.
+    with group((-w/2,-.098,0),(0,0,1.02)):
+        box(-w/2,0,0,w,.012,h,mint,.004)
+        box(-w/2,-.0075,.05,.2,.002,.25,linen,0)
+        cyl(-w+.03,.0,-.04,.011,.026,silver,front,n=24)
+    light((0,-.42,.32),2.6,'ffd6a0',.12,(0,0,-.05))
+
+
+def register():
+    """Ruled day sheet on a hanging board; the game prints the entries."""
+    box(0,-.008,0,.3,.014,.36,hide,.004)
+    box(0,-.017,-.008,.27,.003,.32,linen,0)
+    box(0,-.025,.158,.12,.016,.034,steel,.005)
+    cyl(0,-.036,.168,.0105,.005,brass,front)
+    tube([(.12,-.018,.16),(.137,-.03,.06),(.128,-.028,-.05)],.0011,linen,bezier=True)
+    cyl(.128,-.03,-.085,.0038,.075,red,n=6)
+
+
+def polariscope():
+    """Strain viewer. A lamp box at the back, a fixed polariser, the glass on
+    a cradle, and a turning analyser in a divided ring at the front."""
+    box(0,.0,.016,.4,.36,.03,iron,.007)
+    for sx in (-1,1):
+        for sy in (-1,1):cyl(sx*.17,sy*.15,.004,.014,.008,rubber)
+        bar((sx*.075,-.17,.052),(sx*.075,.12,.052),.008,silver)
+    box(0,.128,.19,.31,.1,.32,teal,.012)
+    for i in range(5):box(-.08+i*.04,.128,.351,.018,.07,.004,black,.001)
+    cyl(0,.073,.205,.127,.014,black,front,n=72)
+    cyl(0,.066,.205,.114,.006,day,front,n=72)
+    with item('polarlamp'):light((0,.02,.205),1.1,'bfe6ff',.1)
+    # Cradle and the retained spare (its live face is drawn by the game).
+    for s in (-1,1):bar((s*.062,-.03,.052),(s*.05,-.03,.112),.006,brass)
+    ring(0,-.03,.205,.102,.0075,brass,front,n=72)
+    cyl(0,-.027,.205,.099,.012,lens,front,n=72)
+    # Analyser: carrier, divided ring, brass vernier and a milled edge.
+    box(0,-.138,.066,.075,.028,.05,iron,.006)
+    ring(0,-.138,.205,.134,.013,iron,front,n=80)
+    lathe(0,-.153,.205,[(.14,0),(.137,.004),(.114,.004),(.112,0)],silver,96,front)
+    for i in range(72):
+        a=i*tau/72
+        box(.1295*sin(a),-.1575,.205+.1295*cos(a),.0011,.0008,.012 if i%6==0 else .006,ink,0,(0,a,0))
+    box(0,-.156,.358,.02,.006,.018,red,.002)
+    knob(.15,-.182,.05,.018)
+    plaque('STRAIN   VIEWER',-.03,-.182,.017,.2,.022,brass,ink)
+    tube([(.12,.17,.05),(.2,.235,.02),(.05,.28,.012)],.005,rubber,bezier=True)
+
+
+def storm_lantern():
+    cyl(0,0,.028,.072,.05,red,b=.005,n=72)
+    lathe(0,0,.053,[(.072,0),(.05,.014),(.035,.026),(.035,.034)],red,72)
+    with item('borosilicate'):
+        lathe(0,0,.085,[(.034,0),(.05,.03),(.054,.06),(.044,.095),(.034,.11)],crown,72)
+    lathe(0,0,.193,[(.036,0),(.044,.006),(.044,.016),(.026,.03),(.026,.046),(.034,.05),(.03,.062),(0,.066)],red,72)
+    for s in (-1,1):tube([(s*.066,0,.05),(s*.074,0,.11),(s*.068,0,.19),(s*.036,0,.215)],.0055,red,bezier=True)
+    tube([(-.062,0,.2),(-.07,.02,.28),(0,.03,.33),(.07,.02,.28),(.062,0,.2)],.0022,steel,bezier=True)
+    lathe(0,0,.09,[(0,0),(.007,.004),(.0085,.013),(.004,.032),(0,.042)],flame,20)
+
+
+def suitcase(w=.6,d=.4,h=.2,m=canvas_,label=None):
+    """A fibre suitcase lying flat, handle toward -Y. Origin on its base."""
+    seam=h*.6
+    box(0,0,seam/2,w,d,seam-.003,m,.016)
+    box(0,0,(h+seam)/2,w,d,h-seam-.003,m,.016)
+    box(0,0,seam,w-.008,d-.008,.008,ebony,.002)
+    for z in (seam-.007,seam+.007):
+        for s in (-1,1):
+            box(0,s*(d/2+.0008),z,w-.03,.0024,.008,aged,.0008)
+            box(s*(w/2+.0008),0,z,.0024,d-.03,.008,aged,.0008)
+    # Riveted corner caps.
+    for sx in (-1,1):
+        for sy in (-1,1):
+            for z in (.022,h-.022):
+                with group((sx*(w/2-.021),sy*(d/2-.021),z)):
+                    box(0,0,0,.047,.047,.047,hide,.017)
+                    cyl(sx*.004,sy*.0238,0,.0032,.0016,brass,front,n=14)
+    # Two hinged clasps, a lock, and a stitched handle in its loops.
+    for s in (-1,1):
+        x=s*w*.32
+        box(x,-d/2-.002,seam-.016,.034,.004,.030,brass,.0014)
+        box(x,-d/2-.002,seam+.016,.034,.004,.024,brass,.0014)
+        box(x,-d/2-.0062,seam+.002,.020,.0052,.034,brass,.0018)
+        cyl(x,-d/2-.009,seam-.010,.0052,.003,steel,front,n=20)
+        box(s*.070,-d/2-.003,seam-.030,.020,.006,.018,aged,.002)
+        ring(s*.070,-d/2-.010,seam-.030,.0085,.0021,aged,side,n=24)
+    tube([(-.070,-d/2-.014,seam-.034),(-.062,-d/2-.036,seam-.038),(0,-d/2-.044,seam-.040),(.062,-d/2-.036,seam-.038),(.070,-d/2-.014,seam-.034)],.0088,hide,bezier=True,res=5)
+    if label:
+        box(w*.17,-d/2-.0012,seam*.42,.10,.0016,.052,linen,.0004)
+        typeface(label,w*.17,-d/2-.0022,seam*.42,.016,ink)

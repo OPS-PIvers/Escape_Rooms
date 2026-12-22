@@ -1,6 +1,7 @@
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
+import {drawStrain} from "./exhibits.js";
 import * as T from "../../vendor/three.module.min.js";
-import {frameMarks,timeMarks,watchMinutes,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
+import {cranks,keyLog,frameMarks,timeMarks,watchMinutes,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
 
 const v = (...a) => new T.Vector3(...a);
 function label(part,width,height,scale,position,rotation,paint){
@@ -30,14 +31,16 @@ function paper(ctx,h){
   ctx.fillStyle="#293331";
   ctx.strokeStyle="#293331";
 }
-function projectedFrame(g,h,c,index){
+function projectedFrame(g,h,c,index,printed){
   const [split,down,connected]=frameMarks(c,index);
   g.fillStyle="#312926";
   g.fillRect(0,0,1000,h);
+  // Until it is printed the reader only shows which frame this is.
   g.fillStyle="#e9dab9";
   g.font="bold 83px monospace";
-  g.fillText(timeMarks[c.order[index]],524,h-110);
   g.fillText("K / "+"ABC"[index],506,147);
+  if(!printed)return;
+  g.fillText(timeMarks[c.order[index]],524,h-110);
   g.translate(408,h/2);
   g.strokeStyle=g.fillStyle="#ffddb5";g.lineWidth=20;
   for(const r of [266,333]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()}
@@ -84,7 +87,7 @@ function printed(parts,c) {
       g.restore();
     }
   });
-  label(parts.index,.458,.225,1480,v(3.071,.952,-1.509),[-Math.PI/2,-Math.PI/2-.082,0,"YXZ"],(g,h)=>{
+  label(parts.index,.458,.225,1480,v(3.092,.952,-1.509),[-Math.PI/2,-Math.PI/2-.02,0,"YXZ"],(g,h)=>{
     paper(g,h);
     g.font="bold 58px monospace";
     for(let i=0;i<6;i++){
@@ -110,15 +113,100 @@ function printed(parts,c) {
       g.lineTo(70+i,395-70*tideHeight(c,i/900));
     }
     g.stroke();
+    g.fillStyle="#293331";g.fillText("03:20",105,418);g.fillText("16:20",945,418);
     g.fillStyle="#a33123";
     g.beginPath();g.arc(970,395-70*c.level,10,0,Math.PI*2);g.fill();
   });
 }
 
+// Six standing orders on the board, and the rules inside the key press.
+const orders=[
+  ["STORM SHUTTERS",["Close the seaward shutters when","the glass falls below 980.","Log the time."]],
+  ["WET GEAR","Oilskins on the hooks.|Boots off at the door.|Nothing dripping goes in|Projection.".split("|")],
+  ["PILOT LIGHT",["No lens goes into the lamp","without a second signature on","its certificate."]],
+  ["WATCHES",["Two on duty from dusk to dawn.","Nobody leaves the set while a","boat is out."]],
+  ["FOG BELL",["One stroke a minute in fog.","Continuous means recall. The","launch will come."]],
+  ["TRIAL",["The automatic light stays on","test until further notice.","Questions to the Director."]],
+];
+function notices(parts){
+  orders.forEach(([title,lines],i)=>{
+    const col=i%3,row=Math.floor(i/3),turn=[-.05,.03,-.02,.06,-.04,.02][i];
+    label(parts.notice,.211,.303,2300,v(2.118-(col-1)*.397,1.412+.364*row,3.1835),[0,Math.PI,turn],(g,h)=>{
+      g.fillStyle="#d8cfb6";g.fillRect(0,0,1000,h);
+      g.fillStyle="#7d2f1f";g.font="bold 62px monospace";g.fillText("STANDING ORDER "+(i+1),500,250);
+      g.fillRect(90,300,820,6);
+      g.fillStyle="#232b2b";g.font="bold 80px monospace";g.fillText(title,500,400);
+      g.textAlign="left";g.font="47px monospace";
+      lines.forEach((t,j)=>g.fillText(t,75,540+j*82));
+      g.textAlign="center";g.font="74px Note, cursive";g.fillStyle="#1a4358";g.fillText("D. Vale",690,h-330);
+      g.save();g.translate(330,h-190);g.rotate(-.12);g.strokeStyle=g.fillStyle="#a23a28";g.lineWidth=7;
+      g.strokeRect(-190,-50,380,100);g.font="bold 50px monospace";g.fillText("CARRA",0,4);g.restore();
+    });
+  });
+  label(parts.keypress,.2,.25,3000,v(1.3317,1.67,3.1105),[0,Math.PI+1.02,0],(g,h)=>{
+    g.fillStyle="#d8cfb6";g.fillRect(0,0,1000,h);
+    g.fillStyle="#7d2f1f";g.font="bold 92px monospace";g.fillText("KEYS",500,130);g.fillRect(90,195,820,7);
+    g.fillStyle="#232b2b";g.textAlign="left";g.font="54px monospace";
+    ["Sign every key out.","Sign it back in.","","Red labels need the","duty technician’s","leave.","","Set the crank, then","seal it."].forEach((t,i)=>g.fillText(t,95,300+i*98));
+  });
+}
+
+// The day sheet, the crank's tag and counter, and the lens in the strain
+// viewer. These carry the three exhibits, so they agree with the case.
+function exhibitFaces(parts,c){
+  label(parts.register,.262,.312,1900,v(1.065,1.0265,3.3548),[0,Math.PI,0],(g,h)=>{
+    g.fillStyle="#e6dcbf";g.fillRect(0,0,1000,h);
+    g.fillStyle="#7d2f1f";g.font="bold 52px monospace";g.fillText("PILOT LIGHT / KEYS",500,150);
+    g.font="bold 31px monospace";g.fillText("17 NOVEMBER 1978",500,208);
+    g.strokeStyle="#6e8583";g.lineWidth=2;
+    for(let i=0;i<9;i++){g.beginPath();g.moveTo(45,330+i*92);g.lineTo(955,330+i*92);g.stroke()}
+    for(const x of [205,572,800]){g.beginPath();g.moveTo(x,252);g.lineTo(x,330+8*92);g.stroke()}
+    g.fillStyle="#263132";g.font="bold 33px monospace";
+    [["OUT",124],["KEY",388],["TAKEN BY",686],["BACK",880]].forEach(([t,x])=>g.fillText(t,x,295));
+    g.fillStyle="#1a4358";g.font="57px Note, cursive";
+    keyLog(c).forEach(([out,item,who,back],i)=>{
+      const y=384+i*92;
+      g.fillText(out,124,y);g.fillText(item,388,y,330);g.fillText(who,686,y,205);g.fillText(back,880,y);
+    });
+  });
+  const {turns,sealed}=cranks(c);
+  // The counter's drum, the maker's tag, and the lead whole or snapped.
+  label(parts["mov-crank"],.0208,.0104,9000,v(.98,1.6128,3.2976),[0,Math.PI,0],(g,h)=>{
+    // A drum: darker toward the top and bottom of the window.
+    for(let k=0;k<20;k++){const n=Math.round(6+20*Math.sin((k+.5)/20*Math.PI));g.fillStyle=`rgb(${n},${n+2},${n+2})`;g.fillRect(0,k*h/20,1000,h/20+1)}
+    g.fillStyle="#d9ceb2";g.font="bold 430px monospace";g.fillText("0",265,h*.54);g.fillText(turns,735,h*.54);
+    g.fillStyle="#000";g.fillRect(492,0,16,h);
+  });
+  label(parts["mov-crank"],.058,.034,3600,v(.934,1.552,3.309),[0,Math.PI,.07],(g,h)=>{
+    g.fillStyle="#d9c694";g.fillRect(0,0,1000,h);g.fillStyle="#1a4358";g.font="205px Note, cursive";
+    g.fillText("Set 2 turns.",500,h*.33,900);g.fillText("Seal. — N.R.",500,h*.72,900);
+  });
+  parts["mov-sealwhole"].visible=sealed;
+  parts["mov-sealbroken"].visible=!sealed;
+  const canvas=document.createElement("canvas"),map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const disc=new T.Mesh(new T.CircleGeometry(.1125,72),new T.MeshBasicMaterial({map}));
+  disc.position.set(3.1285,1.105,1.99);disc.rotation.y=-Math.PI/2;disc.name="polar";disc.userData.print=true;
+  parts.polar.add(disc);
+  // A red pointer on the divided ring shows how far the front has turned.
+  const pointer=new T.Group();
+  const tip=new T.Mesh(new T.BoxGeometry(.004,.022,.005),new T.MeshBasicMaterial({color:0xc23a22}));
+  tip.position.y=.121;tip.name="polar";tip.userData.print=true;pointer.add(tip);
+  pointer.position.set(3.1235,1.105,1.99);parts.polar.add(pointer);
+  let last=-1;
+  return step=>{
+    if(step===last)return;
+    last=step;pointer.rotation.x=step/6*Math.PI/2;
+    drawStrain(canvas,c.cause===0,step);map.needsUpdate=true;
+  };
+}
+
 export function apparatus(scene,parts,c){
-  printed(parts,c);
-  const negatives=[0,1,2].map(i=>label(parts.negative,.199,.249,1470,
-    v(-1.589,1.343,5.672-i*.235),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i)));
+  printed(parts,c);notices(parts);
+  const strain=exhibitFaces(parts,c);
+  parts["mov-trialkey"].visible=c.cause!==2;
+  const sheets=[false,true].map(printed=>[0,1,2].map(i=>label(parts.negative,.199,.249,1470,
+    v(-1.589,1.343,5.672-i*.235),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i,printed))));
   const group=new T.Group();
   group.name="optics";
   scene.add(group);
@@ -149,25 +237,25 @@ export function apparatus(scene,parts,c){
   const minutes=hand("clock",v(-3.594,1.792,.421),Math.PI/2,.138,.006,0x35291b);
   const signalStrength=hand("radio",v(-3.124,1.08,-.118),Math.PI/2,.061,.0033,0xc31d16);
   const photometers=[1.643,1.385].map(y=>hand("optics",v(3.206,y,.961),-Math.PI/2,.071,.0035,0xec3e1f));
-  hand("tide",v(-1.115,1.954,-3.085),0,.078,.0033,0xbd251c)((c.level-2.5)*.81);
+  hand("tide",v(-1.115,1.954,-3.002),0,.078,.0033,0xbd251c)((c.level-2.5)*.81);
   const pen=v(-1.482+.418*.47,1.223-.418*(395-c.level*70)/1000,-2.607);
   const arm=v(-1.685,1.203,-2.605).sub(pen);
   const stylus=mount(parts.tide,new T.CylinderGeometry(.0035,.0055,arm.length(),12),0x58655e,...pen.clone().addScaledVector(arm,.5).toArray());
   stylus.quaternion.setFromUnitVectors(v(0,1,0),arm.normalize());
   mount(parts.tide,new T.SphereGeometry(.007,12,8),0xb7311e,...pen.toArray());
   // Board XY in the puzzle maps onto the ZY plane of the east wall.
-  const pos=k=>v(3.191,1.724-Math.floor(k/5)*.16,.379+(k%5-2)*.16);
+  const pos=k=>v(3.223,1.724-Math.floor(k/5)*.16,.379+(k%5-2)*.16);
   const mirrors=c.board.posts.map((k,i)=>{
     const p=pos(k);
     const obj=mount(group,new T.BoxGeometry(.018,.036,.141),0xb7ecf1,...p.toArray(),"mirror"+i);
-    mount(group,new T.TorusGeometry(.068,.003,6,32),0x678181,p.x+.009,p.y,p.z).rotation.y=-Math.PI/2;
+    mount(group,new T.TorusGeometry(.064,.003,8,48),0x678181,p.x+.018,p.y,p.z).rotation.y=-Math.PI/2;
     label(group,.047,.029,1500,v(p.x-.009,p.y+.063,p.z-.05),[0,-Math.PI/2,0],(g,h)=>{
       paper(g,h);g.font="bold 478px monospace";g.fillText(i+1,500,h/2);
     });
     return obj;
   });
   const cells=c.board.cells.map(k=>{
-    const obj=mount(group,new T.TorusGeometry(.045,.011,8,32),0xffb944,...pos(k).toArray());
+    const obj=mount(group,new T.TorusGeometry(.045,.011,12,48),0xffb944,...pos(k).toArray());
     obj.rotation.y=-Math.PI/2;return obj;
   });
   const source=mount(group,new T.SphereGeometry(.021),0x68f9fe,3.197,1.724-c.board.entry*.16,-.078);
@@ -199,7 +287,7 @@ export function apparatus(scene,parts,c){
     dest.material.color.setHex(path.ok?0x5aff97:0xe69940);
     let prev;
     for(const [x,y] of path.points){
-      const p=v(3.174,1.724-y*.16,.379+(x-2)*.16);
+      const p=v(3.206,1.724-y*.16,.379+(x-2)*.16);
       if(prev){
         for(const [geo,mat] of [[beamGeo,rayMat],[glowGeo,glowMat]]){
           const rod=new T.Mesh(geo,mat);
@@ -214,9 +302,18 @@ export function apparatus(scene,parts,c){
   }
   const pin=mount(parts.chart,new T.SphereGeometry(.023,18,12),0xb9321a,-3.585,0,0);
   const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
-  const bulb=mount(parts.signal,new T.SphereGeometry(.071,16,12),0xffad3b,1.457,1.721,5.437);
-  const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>
-    mount(parts[name],new T.BoxGeometry(.925,.07,.012),0xed6421,0,2.736,z));
+  // A round tube behind its clips: bright along the middle, dim at the edges
+  // and toward each cap.
+  const tone=new Uint8Array(64*16*4);
+  for(let j=0;j<16;j++)for(let i=0;i<64;i++){
+    const cap=Math.min(i,63-i),k=Math.round(255*(.42+.58*Math.sin((j+.5)/16*Math.PI)**1.4)*(1-.45*Math.exp(-cap*.55)));
+    tone.set([k,k,k,255],(j*64+i)*4);
+  }
+  const tube=new T.DataTexture(tone,64,16);tube.colorSpace=T.SRGBColorSpace;tube.magFilter=T.LinearFilter;tube.needsUpdate=true;
+  const statuses=[["door",3.241],["exit",7.311]].map(([name,z])=>{
+    const lampTube=mount(parts[name],new T.PlaneGeometry(.925,.07),0xed6421,0,2.736,z);
+    lampTube.rotation.y=Math.PI;lampTube.material.map=tube;return lampTube;
+  });
   const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);
   const motion={door:0,exit:0,tray:0,drawer:-1,locker:0};
   // The far edge of the locker door is the hinge. Rotate the photograph
@@ -237,7 +334,7 @@ export function apparatus(scene,parts,c){
   const spindle=scopeAt(0,.113,.213), spindleAxis=v(Math.cos(.54),0,-Math.sin(.54));
   function animate(s,dt) {
     pivot(parts["mov-focus"],spindle,spindleAxis,s.focus*.486);
-    update(s);
+    update(s);strain(s.analyser??0);
     hours(watchMinutes(s)*Math.PI/360);
     minutes(watchMinutes(s)*Math.PI/30);
     signalStrength(-1.81+3.53/(1+Math.abs(s.dial-c.freq)));
@@ -245,7 +342,6 @@ export function apparatus(scene,parts,c){
     pin.position.y=1.71+.817/2-1.16*(129+193*Math.floor(s.plot/3))/1000;
     pin.position.z=1.77-1.16*(377+260*(s.plot%3)-500)/1000;
     needle.position.z=.145-(s.dial-70)*.0086;
-    bulb.material.color.setHex(s.signal==="beam"?0xcaffff:s.signal?0x243233:0xffad3b);
     let changing=false;
     function step(a,b,rate){
       const n=Math.sign(b-a)*Math.min(dt*rate,Math.abs(b-a))+a;
@@ -255,7 +351,12 @@ export function apparatus(scene,parts,c){
     for(const [i,name] of ["door","exit"].entries()){
       const open=i?!!s.signal:s.aligned;
       motion[name]=step(motion[name],+open,.91);
-      parts["mov-"+name].position.x=-1.485*motion[name];
+      const leaf=parts["mov-"+name];
+      leaf.position.x=-1.485*motion[name];
+      // The fittings stand proud of the wall the leaf slides into, so it
+      // flattens a little about its own plane on the way.
+      leaf.scale.z=1-.53*motion[name];
+      leaf.position.z=[3.479,7.551][i]*(1-leaf.scale.z);
       statuses[i].material.color.setHex(open?0x71faca:0xff9933);
     }
     motion.locker=step(motion.locker,+s.locker,1.54);
@@ -275,10 +376,11 @@ export function apparatus(scene,parts,c){
     parts["mov-film"].visible=!s.film;
     parts.negative.visible=s.loaded;
     parts.negative.position.z=s.developed?0:-(s.shift-c.shift)*.009;
-    negatives.forEach((frame,i)=>{
+    sheets.forEach((set,n)=>set.forEach((frame,i)=>{
+      frame.visible=!!n===s.developed;
       const gain=s.developed?(s.frame===i?1.25:.64):(s.filter===c.filter?.32:.07);
       frame.material.color.setHex(s.developed?0xffffff:filters[s.filter]).multiplyScalar(gain);
-    });
+    }));
     cabinet.forEach(([a,b],i)=>{
       a.position.x=b.position.x=step(a.position.x,s.drawer===i?-.322:0,.91);
       b.visible=!(s.glass&&i===c.batch);

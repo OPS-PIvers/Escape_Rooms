@@ -210,6 +210,12 @@ async function play(touch,seed,withLesson=false){
     }
     await walk(2.11,1.52);
     await inspect(3.253,.917,1.416,"Service sheet");await close();
+    if(path==="master"){
+      await inspect(3.1285,1.105,1.99,"Strain viewer");
+      assert.ok(!(await state()).seen.includes("polar"),"uncrossed glass proves nothing");
+      await set("analyser",6);await shot("strain");await close();
+      assert.ok((await state()).seen.includes("polar"));
+    }
     await walk(2.1,-1.26);
     await inspect(3.07,.95,-1.51,"Glass index");await close();
     const b=c.batch;
@@ -220,7 +226,13 @@ async function play(touch,seed,withLesson=false){
     for(const [i,n] of boardAnswer(c.board).entries())for(let j=0;j<n;j++)await btn("mirror:"+i);
     assert.ok((await state()).aligned);
     await shot("mirrors");await close();
-    await walk(2.02,1.77);await walk(.02,1.85);await walk(.02,5.45);
+    await walk(2.02,1.77);
+    if(path==="master"){
+      await walk(1.02,2.2);
+      await inspect(1.03,1.62,3.34,"Key press");await shot("keypress");await close();
+      await inspect(1.065,1.02,3.35,"Key day sheet");await shot("register");await close();
+    }
+    await walk(.02,1.85);await walk(.02,5.45);
     await tick(220);await shot("projection");
     await inspect(-1.625,1.392,5.43,"Negative reader");
     await btn("load");await btn("filter:"+c.filter);await set("shift",c.shift);
@@ -233,7 +245,11 @@ async function play(touch,seed,withLesson=false){
     assert.ok((await state()).developed);
     await walk(.52,5.85);
     await inspect(1.433,1.25,6.852,"Public wire");await btn("finding:"+c.cause);
-    if(path==="master")await btn("attach");
+    if(path==="master"){
+      await btn("exhibit:"+[1,0,0][c.cause]);assert.equal(ending(c,{...await state(),signal:"beam"}),9);
+      await btn("exhibit:"+c.cause);assert.equal((await state()).exhibit,c.cause);
+      await shot("wire");await btn("attach");
+    }
     if(request==="witness")await btn("statement");
     await close();
     if(tow){

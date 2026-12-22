@@ -1,24 +1,12 @@
-import {bearing,calls,mooringPlan,sectorName} from "./case.js";
+import {bearing,said} from "./voice.js";
+import {calls,mooringPlan,sectorName} from "./case.js";
 import {button,chart,primary,quote,row,tide} from "./instruments.js";
 
 // The witnesses can only report what they experienced. The timed exposures
 // remain the independent evidence, even when somebody offers to take blame.
-const testimony=[
-  [
-    "I could hear that batch singing in the rack every time the door shut. Kit and I wrote it on the docket. Someone sent it back to us clean.",
-    "I set the cam to catch the early tide. I was afraid if we missed it he’d make them stay another winter. Put my name on what I did.",
-    "Vale asked me for the trial key on the steps. He put it on the same ring as his car keys. A wee silver fish on it.",
-  ],
-  [
-    "Our spare’s got a line in it. I can catch my nail on nothing, whichever side I try. The mark’s inside.",
-    "I was on the telephone while Nell wound the cam. Three clicks and a little rattle. It used to be two.",
-    "Vale told me to keep my hand off the shutter. I could hear the contactor in his office through the phone. I wrote down the time.",
-  ]
-];
-
 export function statement(c,s){
-  return quote("“"+testimony[s.caller][c.cause]+"”")+
-    quote("“You can give that to the clerk, Kit. Every word of it.”")+
+  return quote(said(`state-${s.caller}-${c.cause}`))+quote(said("clerk-"+s.caller))+
+    row(button("hear:statement","Play the statement"))+
     "<aside>The statement can go with a signed finding at the public wire.</aside>";
 }
 
