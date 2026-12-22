@@ -48,6 +48,18 @@ static bool clear(RTCScene scene, Vec p, Vec d, float distance) {
 // How open a direction is, from 0 where something touches the point to 1
 // where nothing stands within `distance`: near things darken more than far
 // ones, so a small room isn't grey all over and shading has no hard rim.
+// Whether the first thing a ray meets shows it its back.
+static bool inside(RTCScene scene, Vec p, Vec d, float distance) {
+  RTCRayHit hit{};
+  hit.ray.org_x = p.x, hit.ray.org_y = p.y, hit.ray.org_z = p.z;
+  hit.ray.dir_x = d.x, hit.ray.dir_y = d.y, hit.ray.dir_z = d.z;
+  hit.ray.tnear = .00015f, hit.ray.tfar = distance, hit.ray.mask = 0xffffffff;
+  hit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
+  rtcIntersect1(scene, &hit);
+  return hit.hit.geomID != RTC_INVALID_GEOMETRY_ID &&
+         hit.hit.Ng_x * d.x + hit.hit.Ng_y * d.y + hit.hit.Ng_z * d.z > 0;
+}
+
 static float open(RTCScene scene, Vec p, Vec d, float distance) {
   RTCRayHit hit{};
   hit.ray.org_x = p.x;
@@ -319,10 +331,16 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
   for (int j = 0; j < count; j++) {
     Vec n = points[j].n, p = points[j].centre + n * .0011f, tx, ty;
     frame(n, tx, ty);
+    // Buried under something: hardly any way out, or the inside of a solid
+    // (a base board, a picture frame) on nearly every side.
     float near = 0;
-    for (auto a : look)
-      near += open(scene, p, tx * a.x + ty * a.y + n * a.z, .15f);
-    if (near < .3f * look.size())
+    int within = 0;
+    for (auto a : look) {
+      Vec d = tx * a.x + ty * a.y + n * a.z;
+      near += open(scene, p, d, .15f);
+      within += inside(scene, p, d, .15f);
+    }
+    if (near < .3f * look.size() || within > .7f * look.size())
       covered[j] = 1;
     Sum c{0, 0, 0, 0};
     for (int l = 0; l < nl; l++) {
