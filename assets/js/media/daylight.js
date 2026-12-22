@@ -69,8 +69,8 @@ export const detail = `
     float haze=noise3(vec3(q*3.4,7.));
     float marks=max(texture2D(smudgeMap,q*1.31).r,
       .8*texture2D(smudgeMap,mat2(-.59,.81,-.81,-.59)*q*.93+.37).r);
-    rough+=.30*marks+.10*(haze-.5);
-    albedo*=1.+.02*(haze-.5)-.035*marks;
+    rough+=.38*marks+.10*(haze-.5);
+    albedo*=1.+.02*(haze-.5)-.07*marks;
     // The pressed texture of the laminate itself.
     height+=.000012*noise3(local*900.)*resolve(.0011,footprint);
   }else if(family==21){
