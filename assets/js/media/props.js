@@ -426,7 +426,11 @@ function glazing(scene) {
         float facing = abs(dot(v,n));
         float mirror = .085+.68*pow(1.-facing,5.);
         float lit = .04+.96*grid;
-        vec3 sky = textureCube(room,vec3(-r.x,r.y,r.z),2.2).rgb*.7*lit;
+        vec3 sky = textureCube(room,vec3(-r.x,r.y,r.z),3.4).rgb*.7*lit;
+        // From inside, the glass shows the small plain room behind you, not
+        // the library the probe was taken in.
+        vec3 indoors = mix(vec3(.05,.052,.065),vec3(.26,.26,.265),smoothstep(-.5,.05,r.y));
+        sky = mix(indoors*lit,sky,step(0.,r.x));
         if(r.x>0.){
           float up = (2.9-p.y)/max(r.y,1e-4);
           vec2 over = p.xz+r.xz*up;

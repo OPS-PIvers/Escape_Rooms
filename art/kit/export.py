@@ -104,16 +104,30 @@ def blurred(chart, sigma, gone=None):
     soft = spread(chart, sigma, gone).astype("f4")
     h, w = chart.shape[:2]
     ys, xs = np.arange(h), np.arange(w)
-    rim = np.minimum(np.minimum(ys, ys[::-1])[:, None], np.minimum(xs, xs[::-1])[None, :])
+    # A rim hidden behind a base board or a frame has no join to match.
+    cover = np.zeros((h, w), bool) if gone is None else ~grown(~grown(gone))
+    far = h + w
+    rim = np.minimum.reduce([
+        np.where(cover[0][None, :], far, ys[:, None]),
+        np.where(cover[-1][None, :], far, ys[::-1][:, None]),
+        np.where(cover[:, 0][:, None], far, xs[None, :]),
+        np.where(cover[:, -1][:, None], far, xs[::-1][None, :]),
+    ])
     keep = np.clip(rim / (sigma * 2.5), 0, 1)[..., None]
     return np.rint(chart + (soft - chart) * keep).clip(0, 255).astype(np.uint8)
 
 
+def grown(mask):
+    p = np.pad(mask, 1, mode="edge")
+    return p[1:-1, 1:-1] | p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+
+
 def spread(chart, sigma, gone=None):
     if gone is not None and gone.any() and not gone.all():
-        # The texel beside a flush frame is half under it already.
-        wide = np.pad(gone, 1)
-        wide = wide[1:-1, 1:-1] | wide[:-2, 1:-1] | wide[2:, 1:-1] | wide[1:-1, :-2] | wide[1:-1, 2:]
+        # The texel beside a flush frame is half under it already, and a
+        # sample or two that slipped past the test in the middle of a base
+        # board is under it too.
+        wide = ~grown(~grown(grown(gone)))
         gone = gone if wide.all() else wide
         share = (~gone).astype("f4")[..., None]
         weight = smooth(share, sigma)
