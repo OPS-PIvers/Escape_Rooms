@@ -403,10 +403,9 @@ function glazing(scene) {
   const front = new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide,
     blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    uniforms: { room: {value: scene.environment}, grid: {value: 1}, torch: {value: 0} },
+    uniforms: { grid: {value: 1}, torch: {value: 0} },
     vertexShader: glass.vertexShader,
     fragmentShader: `
-      uniform samplerCube room;
       uniform float grid, torch;
       varying vec3 p, face;
       float within(vec2 q, vec2 lo, vec2 hi, float soft){
@@ -418,15 +417,17 @@ function glazing(scene) {
       vec3 bay(vec2 q, vec2 lo, vec2 hi){
         float shade = smoothstep(1.86,1.94,q.y);
         float bars = smoothstep(.03,.07,abs(fract((q.x-lo.x)/(hi.x-lo.x)*3.)-.5)*-(hi.x-lo.x)/3.+(hi.x-lo.x)/6.);
-        vec3 snow = mix(vec3(.62,.70,.80),vec3(.95,1.02,1.13),smoothstep(1.7,1.0,q.y));
+        vec3 snow = mix(vec3(.62,.70,.80),vec3(.95,1.02,1.13),1.-smoothstep(1.0,1.7,q.y))*.62;
         return mix(vec3(.16,.17,.18),mix(snow,vec3(.36,.39,.44),shade),.25+.75*bars);
       }
       void main(){
         vec3 n = normalize(face), v = normalize(p-cameraPosition), r = reflect(v,n);
         float facing = abs(dot(v,n));
-        float mirror = .085+.68*pow(1.-facing,5.);
+        float mirror = .055+.70*pow(1.-facing,4.);
         float lit = .04+.96*grid;
-        vec3 sky = textureCube(room,vec3(-r.x,r.y,r.z),3.4).rgb*.7*lit;
+        // Dark carpet below and pale wall above, with no furniture: a blurred
+        // table next to a crisp lamp reads as fog on the glass.
+        vec3 sky = mix(vec3(.035,.04,.052),vec3(.40,.40,.39),smoothstep(-.16,.06,r.y))*lit;
         // From inside, the glass shows the small plain room behind you, not
         // the library the probe was taken in.
         vec3 indoors = mix(vec3(.05,.052,.065),vec3(.26,.26,.265),smoothstep(-.5,.05,r.y));
@@ -445,15 +446,15 @@ function glazing(scene) {
           vec3 east = p+r*((14.3-p.x)/r.x);
           for(int i=0;i<3;i++){
             vec2 lo = vec2(4.205-2.55*float(i),.8), hi = vec2(6.245-2.55*float(i),2.5);
-            sky = mix(sky,bay(east.zy,lo,hi),within(east.zy,lo,hi,.05)*step(east.y,2.9));
+            sky = mix(sky,bay(east.zy,lo,hi),within(east.zy,lo,hi,.13)*step(east.y,2.9));
           }
           vec3 north = p+r*((-9.-p.z)/min(r.z,-1e-4));
-          sky = mix(sky,bay(north.xy,vec2(9.65,.8),vec2(13.15,2.5)),step(r.z,-.001)*step(north.y,2.9)*within(north.xy,vec2(9.65,.8),vec2(13.15,2.5),.05));
+          sky = mix(sky,bay(north.xy,vec2(9.65,.8),vec2(13.15,2.5)),step(r.z,-.001)*step(north.y,2.9)*within(north.xy,vec2(9.65,.8),vec2(13.15,2.5),.13));
         }
         // Held at your shoulder, the flashlight finds you when you face it.
         float back = 1.-max(dot(r,-v),0.);
-        sky += torch*vec3(1.,.95,.84)*(9.*exp(-back*5200.)+.55*exp(-back*170.));
-        gl_FragColor = vec4(sky*mirror+vec3(.004,.007,.008)*lit,.15+.6*mirror);
+        sky += torch*vec3(1.,.95,.84)*(9.*exp(-back*7000.)+.22*exp(-back*420.));
+        gl_FragColor = vec4(sky*mirror+vec3(.004,.007,.008)*lit,.12+.7*mirror);
         #include <colorspace_fragment>
       }`,
   });
