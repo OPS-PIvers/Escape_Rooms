@@ -171,7 +171,15 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
         x = -(w-.038)/2 + k*pitch
         for lo,hi in ((base,middle-.02), (middle,h-.025)):
             box(x,0,(lo+hi)/2,.019,d-.024,hi-lo,m,.001)
-    start = rng.randrange(len(keys))
+    # Each title is on show once: a library doesn't face out three copies
+    # of one book. The other compartments hold books, spines out.
+    titles = list(keys)
+    rng.shuffle(titles)
+    slots = [(k, row) for k in range(cols) for row in range(2) if k != 1 or row]
+    rng.shuffle(slots)
+    top = titles.pop()
+    shown = dict(zip(slots, titles))
+    start = rng.randrange(2)
 
     def display(x, y, z, key, size=1.0):
         bw, bh = .204*size, .278*size
@@ -194,16 +202,16 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
         x = (k-(cols-1)/2)*pitch
         for row,z in enumerate((base,middle)):
             direction = 1 if (k+row+start)%2 else -1
-            gap = .27 if k != 1 or row else .07
+            gap = .27 if (k, row) in shown else .07
             width = pitch-.045-gap
             with group((x-direction*gap/2, -d/2+.048, z)):
                 books(width, rng.uniform(.238,.285), .208, rng, lean=False)
-            if gap>.1:
-                display(x+direction*(pitch/2-.156), -d/2+.034,z, keys[(start+k+row*2)%len(keys)], .87)
+            if (k, row) in shown:
+                display(x+direction*(pitch/2-.156), -d/2+.034,z, shown[(k, row)], .87)
     if w>1.45 and card:
         with group((0,-.106,h)):
             flat(-w/2+.25, 3, .203, rng)
-        display(w/2-.26, -.046,h, keys[(start+2)%len(keys)],1.04)
+        display(w/2-.26, -.046,h, top,1.04)
         # A stiff folded tent card above the book the staff picked.
         with group((.10,-.025,h)):
             with group(rot=(-.12,0,0)):
@@ -213,7 +221,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
                     text(label,0,-.0018,z,sz,F.poly_navy,"Sans-Bold")
             box(0,.04,.082,.225,.002,.164,F.pages,0,rot=(.12,0,0))
     else:
-        display(.18,-.05,h,keys[start])
+        display(.18,-.05,h,top)
 
 
 def game_shelf(w=1.0, d=0.36, h=0.92, wood="maple", rng=None):

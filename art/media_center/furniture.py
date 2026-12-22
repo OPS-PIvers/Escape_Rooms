@@ -195,15 +195,17 @@ def lounge(c):
     for i, (x, y) in enumerate(PRIVACY):
         with item(f"lounge-tall-{i}"), group((x, y, 0), rot=(0, 0, -pi / 2 + (0.08 if i else -0.08))), marking(free=True):
             high_back_chair()
+    # No title twice round one corner.
+    fronts = [("lighthouse", "field", "signal"), ("moons", "winter", "signal")]
     for n, (sx, sy, r) in enumerate(SECTIONALS):
         with item("sofa"), group((sx, sy, 0), rot=(0, 0, r)):
             sectional()
         # Low displays wrap the outside of the couch, hard against its
         # backs, their books to the room. The end one runs on to the corner.
         with item("shelf-3"), group((sx, sy + (0.58 if n == 0 else -0.58), 0), rot=(0, 0, pi + r)):
-            face_out_shelf(2.2, 1.0, rng=Random(104+n))
+            face_out_shelf(2.2, 1.0, keys=fronts[n], rng=Random(104+n))
         with item("shelf-3"), group((sx, sy, 0), rot=(0, 0, r)), group((-1.29, -0.225, 0), rot=(0, 0, -pi / 2)):
-            face_out_shelf(1.97, 1.0, keys=("moons", "winter", "lighthouse"), rng=Random(205+n), card=False)
+            face_out_shelf(1.97, 1.0, keys=fronts[1 - n][:2], rng=Random(205+n), card=False)
     with item("game-chest"), group((*READING, 0)):
         cube_table(lid="game-lid")
         with item("game-pieces"),group((.156,0,.34)):

@@ -462,7 +462,9 @@ def fabric(w=512, h=683):
     mid = img.width // 2
     img.paste(desat(photo("booth-fabric.jpg"), 0.8).resize((img.width, half), Image.LANCZOS), (0, 0))
     img.paste(photo("navy-fabric.jpg").resize((mid, img.height - half), Image.LANCZOS), (0, half))
-    lattice = photo("sofa-back.jpg").crop((256, 256, 1280, 1280))
+    # Paul's room photos show it as a deep navy with quiet lines, darker
+    # and greyer than the picture.
+    lattice = desat(photo("sofa-back.jpg").crop((256, 256, 1280, 1280)), 0.82).point(lambda v: int(v * 0.70))
     img.paste(lattice.resize((img.width - mid, img.height - half), Image.LANCZOS), (mid, half))
     return img
 

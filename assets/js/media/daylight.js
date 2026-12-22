@@ -56,12 +56,16 @@ export const albedo = `
   if(CARPET){
     // Under the room's cream light the picture's navy reads as bright blue.
     vec3 yarn=texture2D(carpetMap,vec2(at.x,-at.z)*.5).rgb;
-    albedo=mix(yarn,vec3(dot(yarn,vec3(.3,.55,.15))),.38)*vec3(.90,.91,.98);
+    vec3 soft=mix(yarn,vec3(dot(yarn,vec3(.3,.55,.15))),.30);
+    albedo=mix(vec3(.105,.106,.112),soft,.74)*vec3(.80,.83,.93);
   }
 `;
 // What hands, cloths, sleeves and chair backs leave behind. Mostly in the
 // shine: a used tabletop is clean from above and marked against the light.
 export const detail = `
+  // A satin school door is sprayed, not waxed by hand: the set's patchy
+  // polish turns to camouflage in a flashlight, so take most of it back.
+  if(family==1)rough-=.082*(noise3(local*11.)-.5);
   if(family==20){
     vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
     // Fingerprints, cloth arcs, cup rings and scratches, laid twice at
@@ -69,8 +73,8 @@ export const detail = `
     float haze=noise3(vec3(q*3.4,7.));
     float marks=max(texture2D(smudgeMap,q*1.31).r,
       .8*texture2D(smudgeMap,mat2(-.59,.81,-.81,-.59)*q*.93+.37).r);
-    rough+=.38*marks+.10*(haze-.5);
-    albedo*=1.+.02*(haze-.5)-.07*marks;
+    rough+=.32*marks+.10*(haze-.5);
+    albedo*=1.+.02*(haze-.5)-.045*marks;
     // The pressed texture of the laminate itself.
     height+=.000012*noise3(local*900.)*resolve(.0011,footprint);
   }else if(family==21){

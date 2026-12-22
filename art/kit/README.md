@@ -77,6 +77,7 @@ Export and contact sheet:
 | `casts_shadow` | everything | letters and lids that move aside don't leave a dark patch |
 | `probes` | none | drawers are lit where they open to, not where they sit closed |
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
+| `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
 | `softness` | 0 | (media center) metres of blur for charts on a large plain upright face |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
@@ -86,7 +87,7 @@ Export and contact sheet:
 
 `art/kit/props/` is the shared prop library every room builds from: `books`, `shelving`, `seating`, `tables`, `electronics`, `decor`, `doors` and `finishes` (materials, made on first use so a room only pays for what it uses). Pictures a room paints itself (book spines, fabric prints, posters) are registered with `props/art.py`. Reuse or upgrade a piece here before modelling one in a room folder.
 
-Each piece calls `studio.mark()` to say what it is: `seat`, `table`, `screen`, `door`, `furniture`. `art/kit/layout_check.py --room art/<room> [--map plan.png]` reads those marks and fails on overlaps, things through walls, floors or ceilings, seats that don't face a table or screen, doors that don't fit or swing wrong, and walkways under 0.9 m. Rooms on several levels list them, and the stairs, ladders and hatches between them, as `levels` and `links` (see the script's docstring and `art/last_lesson/stage.py`). Configure it with `LAYOUT` in the room's `stage.py` (see `art/media_center/stage.py`).
+Each piece calls `studio.mark()` to say what it is: `seat`, `table`, `screen`, `door`, `furniture`. `art/kit/layout_check.py --room art/<room> [--map plan.png]` reads those marks and fails on overlaps, things through walls, floors or ceilings, seats that don't face a table or screen, book displays (`display`) whose fronts don't open onto clear floor, doors that don't fit or swing wrong, and walkways under 0.9 m. Rooms on several levels list them, and the stairs, ladders and hatches between them, as `levels` and `links` (see the script's docstring and `art/last_lesson/stage.py`). Configure it with `LAYOUT` in the room's `stage.py` (see `art/media_center/stage.py`).
 
 `tools/room_shots.cjs` renders a room from the fixed poses in `tools/shots.json` for visual review. The whole loop is in `.claude/skills/verify-room/SKILL.md`.
 
