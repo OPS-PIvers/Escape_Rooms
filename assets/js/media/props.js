@@ -13,7 +13,7 @@ import { readingStrip } from "../kit/readingStrip.js";
 import { terminal } from "./catalog.js";
 import { stripX } from "./acrostic.js";
 import { winder } from "../kit/crank.js";
-import { winterWindows, panelLight, standbyGlow } from "./daylight.js";
+import { winterWindows, contacts, panelLight, standbyGlow } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof, records, bundles } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
@@ -545,6 +545,7 @@ export function props(scene, parts, pivots, uniforms) {
   const updateTable = lunchTable(parts,pivots);
   const updateLoans = loanCart(scene,parts);
   panelLight(parts, uniforms);
+  contacts(parts, scene);
   standbyGlow(parts, uniforms);
   const updateGlass = glazing(scene);
   const clock = schoolClock();

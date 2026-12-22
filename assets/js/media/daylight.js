@@ -95,6 +95,8 @@ export const finish = `
   // Snow light through the weave of the roller shades.
   if(abs(coat.x-.85)<.001&&at.y>1.&&(at.x>14.24||at.z<-8.95))
     c+=albedo*vec3(.90,.97,1.05)*(.62+.10*sin(at.y*9.+at.x+at.z));
+  // In the storm light the window glow dies away across the room.
+  c*=1.-.42*(1.-lampNow)*max(n.x,0.)*(1.-abs(n.y))*smoothstep(3.,11.,14.3-at.x)*step(at.z,9.3);
   // A ceiling panel with no power is grey plastic, not a dim lamp.
   if(kind>5.5 && kind<6.2) c*=mix(.4,1.,lampNow);
   // The camera's toe holds the texture of black cloth even against the
@@ -167,6 +169,88 @@ export const finish = `
     c*=mix(1.-hole*.87,.841,smoothstep(.19,.87,footprint));
   }
 `;
+
+// The thin dark line where a foot, a wheel or a table end presses into the
+// carpet: tighter than a 25 mm light sample can hold. One soft patch round
+// everything of the furniture's that touches the floor, found from its own
+// lowest corners, all in one draw.
+const STANDS = /^(stool|chair|table|lounge|sofa|booth-\d|puzzle-table|hightop|copier|reams|holds-truck|returns|shelf|games|game-chest|bin$|book-bin|conf-b$|chromebooks|dressing|office-guest|office-chair|office-bin|lab-bin|desk$|cafe-counter)/;
+export function contacts(parts, scene) {
+  const vertices = [], edge = [], faces = [], p = new T.Vector3();
+  const patch = points => {
+    // The tightest box round the points, whichever way it is turned.
+    let best = null;
+    for (let k = 0; k < 30; k++) {
+      const c = Math.cos(k * Math.PI / 60), s = Math.sin(k * Math.PI / 60);
+      let u0 = 9e9, u1 = -9e9, v0 = 9e9, v1 = -9e9;
+      for (const [x, z] of points) {
+        const u = x * c + z * s, v = z * c - x * s;
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+      }
+      const area = (u1 - u0 + .01) * (v1 - v0 + .01);
+      if (!best || area < best.area - 1e-6) best = { area, c, s, u: (u0 + u1) / 2, v: (v0 + v1) / 2, w: (u1 - u0) / 2, d: (v1 - v0) / 2 };
+    }
+    const { c, s, u, v, w, d } = best, n = vertices.length / 3, m = .13;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const q = u + a * (w + m), r = v + b * (d + m);
+      vertices.push(q * c - r * s, .0016, q * s + r * c);
+      edge.push(a * (w + m), b * (d + m), w, d);
+    }
+    faces.push(n, n + 2, n + 1, n, n + 3, n + 2);
+  };
+  for (const [name, part] of Object.entries(parts)) {
+    if (!STANDS.test(name)) continue;
+    part.updateWorldMatrix(true, true);
+    const root = new Map(), find = k => { while (root.get(k) !== k) k = root.get(k); return k; };
+    part.traverse(o => {
+      if (!o.isMesh || !o.geometry.index) return;
+      const { position } = o.geometry.attributes, { index } = o.geometry;
+      for (let i = 0; i < index.count; i += 3) {
+        let last = null;
+        for (let j = 0; j < 3; j++) {
+          p.fromBufferAttribute(position, index.getX(i + j)).applyMatrix4(o.matrixWorld);
+          if (p.y > .02 || p.y < -.02) continue;
+          const key = Math.round(p.x * 500) + "," + Math.round(p.z * 500);
+          if (!root.has(key)) root.set(key, key);
+          if (last !== null) root.set(find(key), find(last));
+          last = key;
+        }
+      }
+    });
+    const groups = new Map();
+    for (const key of root.keys()) {
+      const top = find(key);
+      if (!groups.has(top)) groups.set(top, []);
+      groups.get(top).push(key.split(",").map(v => v / 500));
+    }
+    for (const points of groups.values()) if (points.length > 2) patch(points);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  geo.setAttribute("edge", new T.Float32BufferAttribute(edge, 4));
+  geo.setIndex(faces);
+  const mesh = new T.Mesh(geo, new T.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    vertexShader: `
+      attribute vec4 edge;
+      varying vec4 foot;
+      void main(){ foot=edge; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `
+      varying vec4 foot;
+      void main(){
+        float d=length(max(vec2(0.),abs(foot.xy)-foot.zw));
+        float size=smoothstep(.01,.2,min(foot.z,foot.w)+.12*max(foot.z,foot.w));
+        float shade=.50*exp(-d/.011)+mix(.16,.34,size)*exp(-d/mix(.026,.045,size));
+        gl_FragColor=vec4(0.,0.,0.,shade*(1.-smoothstep(.08,.128,d)));
+      }`,
+  }));
+  mesh.name = "contacts";
+  mesh.raycast = () => {};
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;
+  scene.add(mesh);
+  return mesh;
+}
 
 // Gentle scatter at the edge of each bright panel, in one draw. Use the
 // actual lens triangles so no stray highlights appear over vents, the
