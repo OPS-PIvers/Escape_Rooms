@@ -70,9 +70,11 @@ from shared import (
 )
 
 G = 0.61
-CARPET = 2.0  # metres per carpet picture (photos/carpet.jpg)
+CARPET = 2.0
 BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
 shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
+# The mean of the carpet picture as daylight.js shows it, for the bounced light.
+carpet = material("Carpet", "5e5f64", 0.95)
 tbar = material("Ceiling T-bar", "bcbcb9", 0.53, 0.06)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
@@ -163,32 +165,25 @@ def wall(length, holes, *, tile=False, base=True, cuts=()):
             at = b
 
 
-def turn(i, j):
-    # A hashed quarter turn per 2 m square, so the repeat makes no grid.
-    h = (i * 73856093) ^ (j * 19349663) ^ (i * j * 83492791)
-    return (h >> 7) % 4
-
-
 def floors():
     # Its own piece so it gets finer light charts (contact shadows) than
     # the walls and ceiling.
     with item("floor"):
-        # Carpet: Paul's picture covers 2 m square (4 x 4 tiles with angled
-        # stripe facets); squares are turned here and there so the repeat
-        # doesn't show.
+        # Carpet: laid in 2 m squares for the light charts. Its picture
+        # (carpet.webp, 2 m square) is put on by daylight.js.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
-        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "carpet", rotate=turn)
-        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
-        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
+        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "papers", mat=carpet)
+        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "papers", mat=carpet)
+        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "papers", mat=carpet)
         tiled(vx0, vx1, vy0, vy1, 0.001, 1.22, "vinyl")
         box(vx0, (vy0 + vy1) / 2, 0.003, 0.03, vy1 - vy0, 0.006, alu, 0.001)
         box((vx0 + vx1) / 2, vy0, 0.003, vx1 - vx0, 0.03, 0.006, alu, 0.001)
         # The offices and study rooms.
-        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
+        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "papers", mat=carpet)
         # The Half Caf and Conference Room B (seen through its window).
         hx0, hx1, hy0, hy1 = HALF_CAF
-        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "carpet", rotate=turn)
-        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "carpet", rotate=turn)
+        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "papers", mat=carpet)
+        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "papers", mat=carpet)
         # The slab under everything, so nothing shows through gaps.
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, -0.06, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, trim_grey, 0)

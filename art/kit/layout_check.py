@@ -17,6 +17,8 @@ seat      A seat (studio.mark("seat"), made by every kit chair, stool,
           and the table must suit the seat's height (no dining chair at a
           high-top). Seats placed inside studio.marking(free=True) are
           exempt. Seats inside an audience box must also face its screen.
+display   Face-out shelving (mark("display")) whose books face a couch, a
+          wall or anything else instead of clear floor.
 door      A door (mark("door"), made by props/doors.py) doesn't fit its
           opening (gaps of 1 to 12 mm at the jambs, 1 to 20 mm at the head,
           3 to 30 mm at the floor), or its leaf would strike something as it
@@ -383,6 +385,23 @@ def seats(marks, audiences):
                 if ang > 80:
                     fail("seat", f"{s['piece']} at ({p[0]:.2f}, {p[1]:.2f}) turns {ang:.0f}° away from {name}", p)
     return out
+
+
+def displays(marks, plan, free):
+    """Face-out shelving opens onto floor a person can stand on: 60 cm in
+    front of its books, clear along four fifths of its length."""
+    for s in marks:
+        if s["kind"] != "display":
+            continue
+        p, f, _ = frame2d(s)
+        side = np.array([-f[1], f[0]])
+        seen = []
+        for t in np.linspace(-s["w"] / 2 + 0.1, s["w"] / 2 - 0.1, 9):
+            for r in (0.15, 0.35, 0.6):
+                i, j = plan.ij(*(p + side * t + f * (s["d"] / 2 + r)))
+                seen.append(0 <= i < free.shape[0] and 0 <= j < free.shape[1] and bool(free[i, j]))
+        if np.mean(seen) < 0.8:
+            fail("display", f"{s['piece']} at ({p[0]:.2f}, {p[1]:.2f}): its books face something, only {100 * np.mean(seen):.0f}% of the floor in front is clear", p)
 
 
 def doors(marks, items, plan_props, plan):
@@ -819,6 +838,7 @@ def check_level(items, structure, marks, lv, cfg, links, multi, target):
         free = ~(w | pr | holes[p])
         labs[p] = (free, label(bands(plan, free, POSTURES[p][1], marks)))
     free, lab = labs[stance]
+    displays(marks, plan, free)
     band = lab > 0
     walk = lv["walk"]
     reached = set()

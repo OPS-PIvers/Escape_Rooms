@@ -198,12 +198,12 @@ def lounge(c):
     for n, (sx, sy, r) in enumerate(SECTIONALS):
         with item("sofa"), group((sx, sy, 0), rot=(0, 0, r)):
             sectional()
-        # Face-out displays behind the long run and along the return.
+        # Low displays wrap the outside of the couch, hard against its
+        # backs, their books to the room. The end one runs on to the corner.
         with item("shelf-3"), group((sx, sy + (0.58 if n == 0 else -0.58), 0), rot=(0, 0, pi + r)):
             face_out_shelf(2.2, 1.0, rng=Random(104+n))
-        side = -1 if n == 0 else 1
-        with item("shelf-3"), group((sx + side * 1.29, sy + (-0.6 if n == 0 else 0.6), 0), rot=(0, 0, -side * pi / 2)):
-            face_out_shelf(1.2, 1.0, keys=("moons", "winter", "lighthouse"), rng=Random(205+n))
+        with item("shelf-3"), group((sx, sy, 0), rot=(0, 0, r)), group((-1.29, -0.225, 0), rot=(0, 0, -pi / 2)):
+            face_out_shelf(1.97, 1.0, keys=("moons", "winter", "lighthouse"), rng=Random(205+n), card=False)
     with item("game-chest"), group((*READING, 0)):
         cube_table(lid="game-lid")
         with item("game-pieces"),group((.156,0,.34)):
@@ -235,7 +235,7 @@ def lounge(c):
         with group((.14, 0, -.56)):
             pinned((atlas, UV["schedule"]), .24, .32, tilt=.012)
         with group((-.17, 0, -.54), rot=(0, -.018, 0)):
-            notice("CHROMEBOOKS", ("Plug it in.", "Shut the lid.", "Lock the cart."), pale_blue)
+            flyer("CHROMEBOOK HELP")
         box(.59,-.021,.226,.182,.045,.086,F.laminate,.009)
         for side in (-1,1):
             cyl(.59+.047*side,-.045,.226,.022,.005,F.panel_grey,rot=(pi/2,0,0))
@@ -421,8 +421,6 @@ def offices(c):
 
 
 pale_blue = material("Flyer blue", "c9dcea", 0.7)
-pale_gold = material("Flyer gold", "efdfae", 0.7)
-pale_green = material("Flyer green", "cfe0c6", 0.7)
 
 
 def notice(title, lines, paper=F.copy_paper, w=.216, h=.279):
@@ -432,6 +430,14 @@ def notice(title, lines, paper=F.copy_paper, w=.216, h=.279):
     box(0, -.0021, h * .23, w * .8, .0006, .0016, black_plastic, 0)
     for k, line in enumerate(lines):
         text(line, 0, -.0022, h * (.10 - .115 * k), min(.0165, 1.7 * w / max(map(len, lines))), black_plastic, "Sans-Regular")
+
+
+def flyer(key, w=.216, h=.279):
+    """One of Paul's printed notices taped at the origin, facing -Y."""
+    from layout import NOTICES, paper_uv
+
+    box(0, -.0008, 0, w, .0008, h, F.copy_paper, 0)
+    plane((0, -.0019, 0), w, h, atlas, paper_uv("notice", NOTICES.index(key)))
 
 
 def dressing():
@@ -464,9 +470,9 @@ def dressing():
             with group((0, 0, 1.12)):
                 sanitizer_dispenser()
             with group((-.02, 0, 1.70)):
-                notice("WINTER READS", ("Take three home", "over break.", "No late fees."), pale_blue)
+                flyer("WINTER READING")
         with group((x - half, y, 1.62), rot=(0, 0, -pi / 2)):
-            notice("CHESS CLUB", ("Tuesdays, 3:15", "Study Room B", "Boards provided"), pale_gold)
+            flyer("BOOK CLUB")
         # Framed work from the art room, over the south windows.
         for x, index in ((3.95, 1), (5.3, 3), (6.65, 0), (10.45, 5)):
             with group((x, PLAN_Y0, 2.46), rot=(0, 0, pi)):
@@ -527,9 +533,9 @@ def door_flyers():
     a = OFFICES[3][1] - .6
     with item("office-door-3"), group((a, Y1 + .007, 1.5)):
         with group((-.12, 0, .02), rot=(0, .015, 0)):
-            notice("DRAMA CLUB", ("Spring auditions", "January 12 to 14", "in the Half Caf"), pale_green)
+            flyer("DEBATE TEAM")
         with group((.13, 0, -.04), rot=(0, -.02, 0)):
-            notice("TUTORS", ("Math and science", "Every lunch", "Study Room A"), pale_gold)
+            flyer("TUTORING")
 
 
 def plan_build():

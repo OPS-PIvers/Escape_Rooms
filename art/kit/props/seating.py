@@ -7,7 +7,7 @@ test that it faces its table or screen. Place with
 nothing in particular (a lounge chair by a window) is placed inside
 ``studio.marking(free=True)``."""
 
-from math import cos, pi, sin, sqrt, tau
+from math import atan2, cos, pi, sin, sqrt, tan, tau
 
 from forms import loft, rrect, sheet
 from studio import ball, box, cyl, group, mark, mesh, plane, ring, tube
@@ -587,36 +587,82 @@ def _wrapped(x, y, z0, z1, w, d, m, pic, corner, roll):
     loft([rrect(w, d, corner, 6, z0 - 0.002, x, y), rrect(w, d, corner, 6, z0 + 0.0, x, y)], m, name="Bench foot")
 
 
+def _sofa_back(length, d, top, seat, lattice):
+    """One run of a sectional's back along x, its flat outside at y = d/2.
+    The front leans: 15 cm deep at the seat, 9 at the top. The pattern is
+    printed on the front, the top and the outside."""
+    y1, foot, crown, low = d / 2, 0.17, 0.10, 0.27
+    lean = atan2(foot - crown, top - seat)
+
+    def ring(x, inset):
+        # The wedge's outline, its two top edges rolled.
+        r = 0.022
+        out = [(y1 - inset, low + inset), (y1 - inset, top - r)]
+        for k in range(1, 6):
+            a = pi / 2 * k / 6
+            out.append((y1 - inset - r * (1 - cos(a)), top - inset - r * (1 - sin(a))))
+        front = y1 - crown
+        out.append((y1 - r - inset, top - inset))
+        out.append((front + r + inset, top - inset))
+        for k in range(1, 6):
+            a = pi / 2 * k / 6
+            out.append((front + inset + r * (1 - sin(a)), top - inset - r * (1 - cos(a))))
+        out.append((front - r * tan(lean) + inset, top - r))
+        out.append((y1 - foot + inset, seat - 0.03))
+        out.append((y1 - foot + inset, low + inset))
+        return [(x, y, z) for y, z in out]
+
+    e = 0.006
+    loft([ring(-length / 2, e), ring(-length / 2 + e, 0), ring(length / 2 - e, 0), ring(length / 2, e)],
+         F.sofa_vinyl, smooth=False, name="Sofa back")
+    w = length - 0.026
+    tall = (top - seat - 0.03) / cos(lean)
+    mid = (top + seat - 0.022) / 2
+    # The front face's centre, on the leaning plane.
+    y = y1 - foot + (mid - seat) * tan(lean)
+    _swatch((0, y - 0.0016, mid), w, tall, lattice, LATTICE, rot=(pi / 2 - lean, 0, 0))
+    _swatch((0, y1 + 0.0015, (top + low) / 2 - 0.005), w, top - low - 0.05, lattice, LATTICE, rot=(pi / 2, 0, pi))
+    _swatch((0, y1 - crown / 2, top + 0.0015), w, crown - 0.046, lattice, LATTICE, rot=(0, 0, 0))
+
+
 def sectional(a=2.2, b=1.6):
-    """A low blue sectional in an L: a run of `a` along x with its back
-    at +Y and a return of `b` down the -X end, seats toward the inside of
-    the L, on short black legs. Built with the outside corner at
-    (-a/2, d/2)."""
+    """A low blue corner couch, one connected piece: a run of `a` along x
+    with its back at +Y and a return of `b` down the -X end, seats toward
+    the inside of the L. A square corner seat joins the two runs and both
+    backs carry on into the corner, where they meet. Smooth vinyl seats,
+    the backs in the triangle lattice, tapered metal feet. The outside
+    corner is at (-a/2, d/2)."""
     mark("seat", w=a, free=True)
-    uv = art.get("fabric.lounge")
-    # Plain navy seats; the backs in the blue triangle lattice, inside and out.
-    lattice = art.get("fabric.sofa") or uv
-    d, seat, back = 0.78, 0.42, 0.78
-    # Small shadow gaps and softly rolled seams between the cushions.
-    count = max(2, round(a/.73))
-    width = a/count
-    for i in range(count):
-        x = (i-(count-1)/2)*width
-        _upholstered(x,0,seat-.106,width-.004,d,.212,F.sofa_blue,uv,("front","top"),.026)
-        _upholstered(x,d/2-.1,(seat+back)/2+.033,width-.004,.2,back-seat+.06,
-                     F.sofa_blue,lattice,("front","back","top"),.036,LATTICE)
-    rx = -a/2 + d/2
-    with group((rx,-d/2-(b-d)/2,0),rot=(0,0,pi/2)):
-        _upholstered(0,0,seat-.106,b-d-.004,d,.212,F.sofa_blue,uv,("front","top"),.027)
-        _upholstered(0,d/2-.1,(seat+back)/2+.033,b-d-.004,.2,back-seat+.06,
-                     F.sofa_blue,lattice,("front","back","top"),.036,LATTICE)
-    # Brushed tapered feet and a thin recessed frame under the textile.
-    box(0,0,.188,a-.065,d-.065,.04,F.poly_navy,.008)
-    box(rx,-b/2,.188,d-.065,b-d-.065,.04,F.poly_navy,.008)
-    for x,y in ((-a/2+.077,d/2-.077),(a/2-.077,d/2-.077),(a/2-.077,-d/2+.077),
-                (-a/2+.077,-b+d/2+.077),(-a/2+d-.077,-b+d/2+.077),(rx+.3,-d/2+.077)):
-        cyl(x,y,.087,.021,.164,F.alu,n=12)
-        cyl(x,y,.006,.022,.012,F.black_plastic,n=12)
+    lattice = art.get("fabric.sofa") or art.get("fabric.lounge")
+    d, seat, top = 0.78, 0.43, 0.98
+    # Back runs: the long one to the outside corner, the return into it.
+    _sofa_back(a, d, top, seat, lattice)
+    rx = -a / 2 + d / 2
+    reach = b - 0.055
+    with group((rx, d / 2 - 0.055 - reach / 2, 0), rot=(0, 0, pi / 2)):
+        _sofa_back(reach, d, top, seat, lattice)
+    # Seats: the corner, then the rest of each run, a hairline between them.
+    x0, y1, sit = -a / 2 + 0.15, d / 2 - 0.15, 0.16
+    run = a - d
+    n = max(1, round(run / 0.72))
+    blocks = [(x0, -d / 2, -a / 2 + d, y1)]
+    blocks += [(-a / 2 + d + k * run / n, -d / 2, -a / 2 + d + (k + 1) * run / n, y1) for k in range(n)]
+    blocks.append((x0, d / 2 - b, -a / 2 + d, -d / 2))
+    for bx0, by0, bx1, by1 in blocks:
+        w, h = bx1 - bx0 - 0.003, by1 - by0 - 0.003
+        cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+        # A softly domed cushion on a straight-sided base.
+        loft([rrect(w - 2 * i, h - 2 * i, 0.022, 5, z, cx, cy) for i, z in
+              ((0.004, seat - 0.205), (0, seat - 0.2), (0, seat - 0.022), (0.003, seat - 0.010), (0.010, seat - 0.002), (0.03, seat + 0.003), (0.10, seat + 0.006))],
+             F.sofa_vinyl, name="Sofa seat")
+        tube(rrect(w - 0.002, h - 0.002, 0.022, 5, seat - 0.03, cx, cy), 0.0024, F.sofa_vinyl, closed=True, res=1)
+    # A recessed frame, and a foot under every joint.
+    box(0, 0, 0.215, a - 0.065, d - 0.065, 0.03, F.poly_navy, 0.006)
+    box(rx, -b / 2, 0.215, d - 0.065, b - d - 0.02, 0.03, F.poly_navy, 0.006)
+    for x, y in ((-a / 2 + 0.07, d / 2 - 0.07), (a / 2 - 0.07, d / 2 - 0.07), (a / 2 - 0.07, -d / 2 + 0.07),
+                 (-a / 2 + d + 0.02, -d / 2 + 0.07), (-a / 2 + d - 0.07, -b + d / 2 + 0.07), (-a / 2 + 0.07, -b + d / 2 + 0.07)):
+        loft([rrect(2 * r, 2 * r, r * 0.5, 4, z, x, y) for z, r in ((0.006, 0.013), (0.2, 0.024))], F.alu, name="Sofa foot")
+        cyl(x, y, 0.004, 0.014, 0.008, F.black_plastic, n=12)
 
 
 def task_chair():

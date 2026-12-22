@@ -10,7 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import { feedDuration } from "../kit/paperFeed.js";
 import * as W from "./walk.js";
 import { mixScene, tapeLevel } from "./sound.js";
-import { detail, finish, grain, power } from "./daylight.js";
+import { albedo, detail, finish, grain, power, surfaces } from "./daylight.js";
 import { props } from "./props.js";
 
 const { clamp } = T.MathUtils;
@@ -333,7 +333,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     probe: "assets/media/env",
     lighting,
     power,
-    uniforms: { grid: { value: 1 } },
+    uniforms: { grid: { value: 1 }, ...await surfaces(software ? 1 : anisotropy) },
+    albedo,
     surface: finish,
     grain,
     detail,

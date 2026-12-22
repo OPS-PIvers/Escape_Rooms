@@ -6,7 +6,9 @@ its quadrant (u 0.5-1, v 0-0.5) so timber() works unchanged."""
 
 # Surface swatches, each 1024 px square in the 4096 px atlas. Real sizes are in shared.py.
 UV = {
-    "carpet": (0.001, 0.751, 0.249, 0.999),
+    # Printed paper goods: school notices, board game boxes, paper reams.
+    # (The carpet is its own repeating texture, carpet.webp.)
+    "papers": (0.001, 0.751, 0.249, 0.999),
     "ceiling": (0.251, 0.751, 0.499, 0.999),
     "tile": (0.001, 0.501, 0.249, 0.749),
     "vinyl": (0.251, 0.501, 0.499, 0.749),
@@ -43,6 +45,31 @@ RANGES = [
     ("800 – 899", "Literature"),
     ("900 – 999", "History · Geography"),
 ]
+
+
+# What each print in the "papers" cell is. The game boxes' colours are the
+# nearest of shelving.GAME_COLOURS, for the sides of each box.
+NOTICES = ["BOOK CLUB", "TUTORING", "QUIET PLEASE", "WINTER READING", "CHROMEBOOK HELP", "LOST AND FOUND", "STUDY ROOMS", "DEBATE TEAM"]
+GAMES = [("ORBIT", 7), ("MARKET DAY", 2), ("LAST TRAIN", 0), ("WORDSMITH", 5), ("MANOR HOUSE", 4), ("CHESS", 6),
+         ("TRADE WINDS", 1), ("QUICK THINK", 1), ("FOSSIL HUNT", 6), ("SKYLINE", 1), ("1000 PIECES", 3)]
+
+
+def paper_box(kind, i=0):
+    """Where a print sits in the papers cell: x0, y0, x1, y1 as shares of
+    it, y down. notice: 4 x 2; game: 3 across, 4 down; ream: 0 the long
+    side of a wrapped ream, 1 its end."""
+    if kind == "notice":
+        return (i % 4 / 4, i // 4 * .327, (i % 4 + 1) / 4, (i // 4 + 1) * .327)
+    if kind == "game":
+        return (i % 3 / 3, .654 + i // 3 * .055, (i % 3 + 1) / 3, .654 + (i // 3 + 1) * .055)
+    return (.56 * i, .876, (.56, 1)[i], .998)
+
+
+def paper_uv(kind, i=0, inset=.0024):
+    x0, y0, x1, y1 = paper_box(kind, i)
+    u0, v0, u1, v1 = UV["papers"]
+    w, h = u1 - u0, v1 - v0
+    return (u0 + w * (x0 + inset), v1 - h * (y1 - inset), u0 + w * (x1 - inset), v1 - h * (y0 + inset))
 
 
 def sign_uv(i):

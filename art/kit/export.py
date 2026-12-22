@@ -10,6 +10,7 @@ sample light per vertex.
 """
 
 import argparse
+import re
 import ctypes
 import gzip
 import importlib
@@ -209,6 +210,17 @@ def light(o):
 def build_meshes(charts):
     materials = list(bpy.data.materials)
     mat_index = {m: i for i, m in enumerate(materials)}
+    if rules.merge_finishes:
+        # The same finish made twice (Blender adds .001) counts once: a
+        # room may hold 256.
+        first, materials = {}, []
+        for m in mat_index:
+            name, *look = palette(m)
+            key = (re.sub(r"\.\d{3}$", "", name), *look)
+            if key not in first:
+                first[key] = len(materials)
+                materials.append(m)
+            mat_index[m] = first[key]
     deps = bpy.context.evaluated_depsgraph_get()
     cache = {}
     groups = defaultdict(list)

@@ -20,6 +20,7 @@ varying vec4 coat;
 varying vec4 baked;
 varying vec4 coords;
 varying vec3 at;
+varying float surfaceKind;
 /* roomPower */
 void main(){
  float lampNow=lampHere();
@@ -32,6 +33,7 @@ void main(){
  vec3 albedo=paint.rgb;
  vec3 sky=vec3(.26,.19,.12);
  if(paint.a>.5&&paint.a<2.5)albedo*=texture2D(patterns,coords.xy).rgb;
+ /* roomAlbedo */
  vec3 c=albedo*(light.rgb+light.a*lampNow*lampTint+coat.y*sky);
  if(paint.a>3.5)c+=albedo*coat.w*(paint.a>6.2?1.-lampNow:paint.a>4.5?lampNow:1.);
  vec3 v=normalize(cameraPosition-at);
@@ -234,6 +236,7 @@ void main(){
     albedo*=wood;
     if(kind<1.5)rough+=.095-.52*wood.r;
   }
+  /* roomAlbedo */
   #ifndef LOW_POWER
   // Close-range detail by material family (see grainOf).
   int family=int(surfaceKind+.5);
@@ -675,6 +678,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
       fragmentShader: fragmentShader
         .replace("/* roomPower */", () => options.power ?? "float lampHere(){return lamp;}")
         .replace("/* roomLighting */", () => options.lighting ?? "")
+        .replace("/* roomAlbedo */", () => options.albedo ?? "")
         .replace("/* roomDetail */", () => options.detail ?? "")
         .replace("/* roomSurface */", () => options.surface ?? ""),
       uniforms,

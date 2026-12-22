@@ -36,6 +36,8 @@ class Rules:
     # With `bounced`: how much a surface darkens within 15 cm of what stands
     # on it (0 to 1), for contact finer than the light charts.
     contact = 0.0
+    # Count finishes that look alike once (they share a material slot).
+    merge_finishes = False
     # Pieces whose corners snap to one half-millimetre grid shared by the
     # whole room. Zones are stored with their own 16-bit ranges, so without
     # it a wall's neighbours round differently and pinholes sparkle along

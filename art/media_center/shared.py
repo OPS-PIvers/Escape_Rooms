@@ -23,7 +23,7 @@ Material names choose the game shader's close-up detail family
 from math import pi
 
 import studio
-from layout import UV
+from layout import GAMES, UV, paper_uv
 from studio import material, mesh
 
 # --- The plan frame -------------------------------------------------------
@@ -155,14 +155,17 @@ from layout import POSTERS, cover_uv, fabric_uv  # noqa: E402
 
 art.register(spine_art, {"spines": UV["spines"]})
 art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1), "fabric.sofa": fabric_uv(2)})
+art.register(atlas, {f"game.{i}.{c}": paper_uv("game", i) for i, (_, c) in enumerate(GAMES)})
+art.register(atlas, {"ream": paper_uv("ream", 0)})
 art.register(atlas, {key: UV[key] for key in POSTERS})
 art.register(atlas, {"cover." + key: cover_uv(key) for key in POSTERS})
 
 
-def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0)):
+def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0), mat=None):
     """Cover the rectangle with square swatches of `size` metres, cut at the
     edges with their UVs cut to match. face=1 faces up, -1 faces down.
-    `rotate(i, j)` may return quarter turns for a swatch (carpet tiles)."""
+    `rotate(i, j)` may return quarter turns for a swatch (carpet tiles).
+    `mat` lays the squares in a plain finish instead of the picture."""
     # Inset a few texels so filtering never reaches the next picture.
     u0, v0, u1, v1 = (c + e for c, e in zip(UV[key], (0.0015, 0.0015, -0.0015, -0.0015)))
     du, dv = u1 - u0, v1 - v0
@@ -187,7 +190,7 @@ def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0)):
                 uv = [(u0 + u * du, v0 + v * dv) for u, v in uv]
                 verts = [(a, c, z), (b, c, z), (b, d, z), (a, d, z)]
                 faces = [(0, 1, 2, 3)] if face > 0 else [(3, 2, 1, 0)]
-                mesh("Tile", verts, faces, atlas, uv=uv)
+                mesh("Tile", verts, faces, mat or atlas, uv=uv)
             j += 1
         i += 1
 

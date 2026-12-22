@@ -1,6 +1,6 @@
 """Printed art for The Ghost Print Job (the media center).
 
-    python3 art/media_center/paint.py
+    python3 art/media_center/paint.py [cells to repaint]
 
 Writes art/media_center/materials.png (the room's art atlas, with the kit's
 walnut swatch kept in its quadrant so `timber()` still works) and, in
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from layout import POSTERS, RANGES, SIGNS, UV, print_uv, range_uv, sign_uv
+from layout import GAMES, NOTICES, POSTERS, RANGES, SIGNS, UV, paper_box, print_uv, range_uv, sign_uv
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -557,6 +557,54 @@ def jigsaw_pictures(out):
     Image.fromarray(corner).resize((768, 528), Image.LANCZOS).save(out / "jigsaw.webp", quality=86)
 
 
+def papers(size=1016):
+    """The printed paper goods, cut from Paul's notices.jpg, board-games.jpg
+    and reams.jpg. FULL DECK is left out: its card backs look like a real
+    brand's."""
+    out = Image.new("RGB", (size, size), (200, 200, 200))
+
+    def paste(kind, i, img, crop):
+        x0, y0, x1, y1 = (round(v * size) for v in paper_box(kind, i))
+        out.paste(img.crop(crop).resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+
+    sheet = photo("notices.jpg")
+    for i in range(len(NOTICES)):
+        x, y = 53 + i % 4 * 496, 384 + i // 4 * 661
+        paste("notice", i, sheet, (x + 2, y + 2, x + 453, y + 617))
+    sheet = photo("board-games.jpg")
+    for i in range(len(GAMES)):
+        row = i if i < 10 else 11
+        y = 39 + row * 190.6
+        paste("game", i, sheet, (42, round(y), 1708, round(y + 164)))
+    sheet = photo("reams.jpg")
+    paste("ream", 0, sheet, (110, 1405, 974, 1584))
+    paste("ream", 1, sheet, (1156, 1405, 1858, 1584))
+    return out
+
+
+def surfaces(out):
+    """The three pictures that repeat across whole surfaces, each its own
+    texture (daylight.js). The carpet is 2 m square. The other two are read
+    as numbers, not seen: levels stretched to use the whole range."""
+    photo("carpet-3.jpg").save(out / "carpet.webp", quality=74)
+    marks = np.asarray(photo("smudges.jpg").convert("L").resize((1024, 1024), Image.LANCZOS), np.float32)
+    Image.fromarray(np.clip((marks - 4) * 5, 0, 255).astype(np.uint8)).save(out / "smudges.webp", quality=74)
+    wall = np.asarray(photo("painted-wall.jpg").convert("L").resize((1024, 1024), Image.LANCZOS), np.float32)
+    Image.fromarray(np.clip((wall - wall.mean()) * 4 + 128, 0, 255).astype(np.uint8)).save(out / "wall.webp", quality=70)
+
+
+def repaint(keys):
+    """Repaint only these cells of the atlas (the posters' grain differs
+    from run to run, so a full run touches cells that didn't change)."""
+    atlas = Image.open(HERE / "materials.png").convert("RGB")
+    for key in keys:
+        u0, v0, u1, v1 = UV[key]
+        box = (round(u0 * SIZE), round((1 - v1) * SIZE), round(u1 * SIZE), round((1 - v0) * SIZE))
+        atlas.paste(globals()[key]().resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
+    atlas.save(HERE / "materials.png")
+    atlas.save(ROOT / "assets/media/materials.webp", quality=88)
+
+
 def main():
     atlas = Image.new("RGB", (SIZE, SIZE), (128, 128, 128))
 
@@ -565,10 +613,10 @@ def main():
         box = (round(u0 * SIZE), round((1 - v1) * SIZE), round(u1 * SIZE), round((1 - v0) * SIZE))
         atlas.paste(art.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
 
-    # Carpet: one 2 m square, 4 x 4 faceted tiles. Ceiling: two by two 61 cm tiles
+    # Ceiling: two by two 61 cm tiles
     # (the T-bar grid is geometry, shell.py). Wall: the 1.6 x 0.8 m block
     # picture stacked two high, 1.6 m square.
-    put(UV["carpet"], photo("carpet-2.jpg"))
+    put(UV["papers"], papers())
     put(UV["ceiling"], mute(stack(photo("ceiling-tile.jpg"), 2, 2), 1.0, (196, 195, 189)))
     put(UV["tile"], stack(photo("block-wall.jpg"), 1, 2))
     put(UV["vinyl"], vinyl())
@@ -594,8 +642,19 @@ def main():
     atlas.save(out / "materials.webp", quality=88)  # 92 pushed the offline file past 30 MB
     west_view().save(out / "west.webp", quality=86)
     jigsaw_pictures(out)
+    surfaces(out)
     print("painted", out)
 
 
 if __name__ == "__main__":
-    main()
+    # `paint.py papers signs` repaints just those cells; `surfaces` just
+    # the repeating textures.
+    import sys
+
+    wanted = sys.argv[1:]
+    if "surfaces" in wanted:
+        surfaces(ROOT / "assets/media")
+        wanted.remove("surfaces")
+        if not wanted:
+            sys.exit()
+    repaint(wanted) if wanted else main()

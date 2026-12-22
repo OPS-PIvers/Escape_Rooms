@@ -152,12 +152,14 @@ def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=
                     fill(inner - 0.02, step - 0.03, d / 2, rng, bound)
 
 
-def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons", "field", "signal"), wood="maple", rng=None):
+def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons", "field", "signal"), wood="maple", rng=None, card=True):
     """A low display with sloped face-out shelves on its front, the books'
-    covers to the room (registered pictures 'cover.<key>'), a flat top."""
+    covers to the room (registered pictures 'cover.<key>'), a flat top.
+    The books face -Y. `card` stands a tent card on the top of a long one."""
     rng = rng or Random(int(w * 100) + len(keys))
     m = _wood(wood)
     mark("furniture", w=w, d=d, h=h)
+    mark("display", w=w, d=d)
     # Clear compartments for stacks, each with a single book pulled
     # forward on a little angled cradle. Vary the featured titles.
     base = carcass(w, h, d, wood)
@@ -198,7 +200,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
                 books(width, rng.uniform(.238,.285), .208, rng, lean=False)
             if gap>.1:
                 display(x+direction*(pitch/2-.156), -d/2+.034,z, keys[(start+k+row*2)%len(keys)], .87)
-    if w>1.45:
+    if w>1.45 and card:
         with group((0,-.106,h)):
             flat(-w/2+.25, 3, .203, rng)
         display(w/2-.26, -.046,h, keys[(start+2)%len(keys)],1.04)
@@ -221,9 +223,27 @@ def game_shelf(w=1.0, d=0.36, h=0.92, wood="maple", rng=None):
     z0 = carcass(w, h, d, wood)
     if not _games:
         _games.extend(material("Game box " + c, c, 0.4) for c in ("c43b2b", "2f63b8", "e8b628", "2a8a4a", "7c3e9a", "e07a2a", "d9d4c8", "1d1d1d"))
+    # Printed boxes when the room has them: "game.<n>.<colour>".
+    prints = sorted(art.keys("game."), key=lambda k: int(k.split(".")[1]))
+    deck = []
     for k, z in enumerate((z0, z0 + 0.29, z0 + 0.58)):
         if k:
             shelf(w - 0.04, d - 0.02, z, wood)
+        if prints:
+            for side in (-1, 1):
+                stack = z
+                for _ in range(rng.randint(3, 5)):
+                    if not deck:
+                        # Every title once before any comes round again.
+                        deck = rng.sample(prints, len(prints))
+                    key = deck.pop()
+                    bw, hh = rng.uniform(0.375, 0.41), rng.uniform(0.042, 0.049)
+                    with group((side * 0.232 + rng.uniform(-0.012, 0.012), -0.03 + rng.uniform(-0.012, 0.012), stack + hh / 2 + 0.001),
+                               rot=(0, 0, rng.uniform(-0.03, 0.03))):
+                        box(0, 0, 0, bw, 0.255, hh, _games[int(key.split(".")[2])], 0.002)
+                        plane((0, -0.1283, 0), bw, hh, *art.get(key))
+                    stack += hh + 0.001
+            continue
         x = -w / 2 + 0.05
         while x < w / 2 - 0.3:
             bw = rng.uniform(0.25, 0.31)
@@ -243,6 +263,7 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
     rng = Random(53)
     mark("furniture", w=w, d=d, h=h)
     z0 = carcass(w, h, d, wood)
+    printed = art.get("ream")
     for k, z in enumerate((z0, z0 + 0.33, z0 + 0.66)):
         if k:
             shelf(w - 0.04, d - 0.02, z, wood)
@@ -253,7 +274,13 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
                 zz = z + 0.055 * j
                 if zz > z + 0.27:
                     break
-                box(x, 0.0, zz + 0.0275, 0.27, 0.215, 0.054, F.ream_wrap, 0.004, rot=(0, 0, rng.uniform(-0.03, 0.03)))
+                turn = rng.uniform(-0.03, 0.03)
+                box(x, 0.0, zz + 0.0275, 0.27, 0.215, 0.054, F.ream_wrap, 0.004, rot=(0, 0, turn))
+                if printed:
+                    # The wrapper's long side, from the room's own picture.
+                    with group((x, 0, zz + 0.0275), rot=(0, 0, turn)):
+                        plane((0, -0.1086, 0), 0.267, 0.0525, *printed)
+                    continue
                 # The wrapper's printed end: a pale label, its weight and size.
                 with group((x, -0.1085, zz + 0.0275)):
                     box(-0.055, 0, 0, 0.13, 0.0012, 0.04, F.ream_band, 0)

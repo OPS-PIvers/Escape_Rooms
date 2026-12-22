@@ -88,13 +88,8 @@ class Media(Rules):
     bounced = True
     print_image = Path(__file__).with_name("materials.png")
     haze = 0.0015
+    merge_finishes = True
     contact = 0.5
-
-    def sends_back(self, name, centres, colour):
-        # daylight.js draws the carpet lighter than its picture.
-        if name == "floor":
-            colour[abs(centres[:, 2]) < 0.004] *= 1.7
-        return colour
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.

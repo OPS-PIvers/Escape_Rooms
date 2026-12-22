@@ -41,6 +41,7 @@ SPECS = {
     "fabric_red": (material, ("Booth weave felt", "c43a3c", 0.85), dict(speckle=40)),
     "seat_vinyl": (material, ("Bench seat grey vinyl", "8a8c8e", 0.45), dict(coat=0.1)),
     "sofa_blue": (material, ("Sectional blue felt", "2c3751", 0.85), dict(speckle=40)),
+    "sofa_vinyl": (material, ("Sofa seat vinyl", "27427c", 0.46), dict(coat=0.05)),
     "sofa_weave": (material, ("Lounge weave felt", "35425f", 0.9), dict(speckle=90, micro=320)),
     # Screens and devices.
     "screen_dark": (material, ("Dark screen", "0b0d10", 0.12), dict(coat=0.6)),

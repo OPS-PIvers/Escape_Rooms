@@ -2,6 +2,7 @@
 // the east roller shades are baked. Broad window reflections and the
 // response of dark materials to that light need the viewing direction.
 import * as T from "../../vendor/three.module.min.js";
+import { asset } from "../archiveModel.js";
 
 // The ceiling runs in banks from west to east. `grid` is how far the power
 // has come back (0 dark, 1 all lit), so the light crosses the room as it
@@ -17,6 +18,10 @@ export const power = `
 // School maple laminate has a finer, fainter figure than old veneer.
 #define VENEER .2
 uniform float grid;
+uniform sampler2D carpetMap;
+uniform sampler2D smudgeMap;
+uniform sampler2D wallMap;
+#define CARPET (surfaceKind>23.5&&surfaceKind<24.5)
 float lampHere(){
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
   float x=at.y>2.84?floor((at.x-.305)/2.44+.5)*2.44+.305:at.x;
@@ -27,25 +32,41 @@ float lampHere(){
 // Close-up families of this room's own finishes (archiveModel.js grainOf).
 export function grain([name, , , , kind]) {
   if (kind !== 0) return undefined;
+  if (name === "Carpet") return 24;
   if (/laminate|copier white/i.test(name)) return 20;
   if (/polypropylene/i.test(name)) return 21;
   if (/eggshell wall/i.test(name)) return 22;
   if (/copier charcoal|graphite|black plastic|beige plastic/i.test(name)) return 23;
   return undefined;
 }
+// Three of Paul's pictures repeat across whole surfaces, laid by where the
+// surface is in the room: the carpet (2 m square), hand and cloth marks on
+// hard surfaces, and rolled wall paint (paint.py::surfaces).
+export async function surfaces(anisotropy) {
+  const loader = new T.TextureLoader();
+  const maps = await Promise.all(["carpet", "smudges", "wall"].map((name) => loader.loadAsync(asset("assets/media/" + name + ".webp"))));
+  for (const map of maps) {
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.anisotropy = anisotropy;
+  }
+  maps[0].colorSpace = T.SRGBColorSpace;
+  return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] } };
+}
+export const albedo = `
+  if(CARPET)albedo=texture2D(carpetMap,vec2(at.x,-at.z)*.5).rgb*vec3(1.22,1.23,1.38);
+`;
 // What hands, cloths, sleeves and chair backs leave behind. Mostly in the
 // shine: a used tabletop is clean from above and marked against the light.
 export const detail = `
   if(family==20){
     vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
-    // Long arcs of a cloth, and the hazier patches between them.
-    float wipe=noise3(vec3(q*vec2(2.1,6.5)+noise3(vec3(q*1.7,2.))*2.,1.));
+    // Fingerprints, cloth arcs, cup rings and scratches, laid twice at
+    // sizes that don't divide, so no table shows the picture's repeat.
     float haze=noise3(vec3(q*3.4,7.));
-    float print=smoothstep(.62,.86,noise3(vec3(q*31.,4.)))*smoothstep(.45,.75,noise3(vec3(q*5.,9.)));
-    float scratch=smoothstep(.955,.995,noise3(vec3(q.x*21.+q.y*9.,q.y*900.-q.x*260.,3.)))*smoothstep(.5,.8,haze);
-    scratch*=resolve(.0011,footprint);
-    rough+=.16*(wipe-.5)+.14*(haze-.5)+.11*print+.10*scratch;
-    albedo*=1.+.022*(haze-.5)-.02*print-.05*scratch;
+    float marks=max(texture2D(smudgeMap,q*1.31).r,
+      .8*texture2D(smudgeMap,mat2(-.59,.81,-.81,-.59)*q*.93+.37).r);
+    rough+=.30*marks+.10*(haze-.5);
+    albedo*=1.+.02*(haze-.5)-.035*marks;
     // The pressed texture of the laminate itself.
     height+=.000012*noise3(local*900.)*resolve(.0011,footprint);
   }else if(family==21){
@@ -64,8 +85,13 @@ export const detail = `
     vec2 q=abs(n.x)>.6?at.zy:at.xy;
     float stipple=noise3(at*420.)*.6+noise3(at*880.)*.4;
     height+=.00013*stipple*resolve(.0024,footprint);
-    float lap=noise3(vec3(q.x*4.3,q.y*.7,2.))-.5,cloud=noise3(vec3(q*1.1,5.))-.5;
-    albedo*=1.+.030*lap+.040*cloud;
+    // The painted wall's own picture, twice over at unlike sizes so its
+    // patches and scuffs don't line up into a pattern.
+    float rolled=texture2D(wallMap,q*.667).r-.5
+      +.7*(texture2D(wallMap,mat2(-1.,0.,0.,1.)*q*.41+.23).r-.5);
+    float cloud=noise3(vec3(q*1.1,5.))-.5;
+    albedo*=1.+.17*rolled+.030*cloud;
+    height+=.00010*rolled*resolve(.003,footprint);
     float low=smoothstep(1.1,.25,at.y);
     float mark=smoothstep(.70,.90,noise3(vec3(q.x*5.,q.y*38.,6.)))*smoothstep(.5,.75,noise3(vec3(q.x*1.3,q.y*3.,8.)));
     albedo*=1.-vec3(.05,.055,.06)*mark*low-vec3(.03,.033,.042)*low*(.4+noise3(vec3(q*2.7,3.)));
@@ -73,8 +99,14 @@ export const detail = `
     float pebble=noise3(local*1150.)*resolve(.0009,footprint);
     height+=.00003*pebble;
     float dust=noise3(local*7.);
-    rough+=.12*(dust-.5);
+    rough+=.12*(dust-.5)+.14*texture2D(smudgeMap,(abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy)*1.7).r;
     albedo+=.007*smoothstep(.4,.8,dust)*max(0.,n.y);
+  }else if(family==24){
+    // Loop pile: the bright yarns stand up, with a little fuzz between.
+    float yarn=dot(albedo,vec3(.3,.55,.15));
+    float fuzz=noise3(local*1900.)*resolve(.0005,footprint);
+    height+=.0016*yarn*resolve(.0030,footprint)+.00002*fuzz;
+    albedo*=.94+.12*fuzz+.10*(noise3(vec3(at.xz*.9,3.))-.5);
   }
 `;
 
@@ -142,13 +174,10 @@ export const finish = `
     c*=1.-line*.48-flange*.055;
     c+=vec3(.036,.046,.060)*windowLight;
   }
-  if(at.y<.002&&kind>1.5&&kind<2.5&&coords.x<.25&&coords.y>.75){
-    // Short-pile charcoal carpet, with brushed fibres and quieter seams.
-    c=mix(c*vec3(2.02,1.88,1.70),vec3(.105,.102,.099)*fill,.34);
-    c+=vec3(.024,.029,.037)*fill*grazing;
-    // The real tiles are a greyer blue, and they catch the snow light in
-    // a pool in front of the glass.
-    c=mix(c,vec3(dot(c,vec3(.3,.55,.15))),.38);
+  if(CARPET){
+    // The pile's sheen at a low angle, and the snow light in a pool in
+    // front of the glass.
+    c+=vec3(.024,.027,.033)*fill*grazing;
     c*=1.+vec3(1.0,1.12,1.25)*min(1.,windowLight*.9);
   }
   // Compression-weave backrests and perforations on the folding tables.

@@ -607,6 +607,11 @@
      "cartOpen": false
     }
    },
+   { "name": "sofa-corner", "x": 4.6, "z": 5.2, "yaw": -0.95, "pitch": -0.3 },
+   { "name": "sofa-back", "x": -0.4, "z": 1.2, "yaw": 2.45, "pitch": -0.22 },
+   { "name": "photo-3307", "x": 7.0, "z": 0.6, "yaw": -2.45, "pitch": -0.1 },
+   { "name": "games-shelf", "x": -3.9, "z": 3.2, "yaw": -1.5708, "pitch": -0.35 },
+   { "name": "reams-close", "x": 2.3, "z": -0.1, "yaw": -1.5708, "pitch": -0.3 },
    { "name": "photo-3308", "x": 6.9, "z": 1.9, "yaw": -1.5708, "pitch": -0.03 },
    { "name": "desk-top", "x": 1.6, "z": -1.9, "yaw": -0.35, "pitch": -0.55 },
    { "name": "stool-close", "x": -0.6, "z": 1.6, "yaw": -1.0, "pitch": -0.45 },
