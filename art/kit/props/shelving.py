@@ -232,7 +232,7 @@ def game_shelf(w=1.0, d=0.36, h=0.92, wood="maple", rng=None):
         if prints:
             for side in (-1, 1):
                 stack = z
-                for _ in range(rng.randint(3, 5)):
+                for _ in range(rng.randint(3, 4 if k == 2 else 5)):
                     if not deck:
                         # Every title once before any comes round again.
                         deck = rng.sample(prints, len(prints))
@@ -288,6 +288,7 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
                     box(-0.055, -0.0008, -0.0095, 0.105, 0.0006, 0.0025, F.panel_grey, 0)
                     box(0.06, -0.0002, 0.004, 0.055, 0.0008, 0.018, F.panel_grey, 0)
     box(0.1, 0.0, h + 0.07, 0.5, 0.3, 0.14, F.toner_box, 0.004)
+    text("TONER", 0.02, -0.1512, h + 0.035, 0.026, F.black_plastic, "Sans-Bold")
     # Its telescoping lid's lip and the hand holes in each end.
     box(0.1, 0.0, h + 0.112, 0.506, 0.306, 0.056, F.toner_box, 0.003)
     for sx in (-1, 1):

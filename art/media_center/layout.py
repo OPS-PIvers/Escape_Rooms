@@ -50,8 +50,8 @@ RANGES = [
 # What each print in the "papers" cell is. The game boxes' colours are the
 # nearest of shelving.GAME_COLOURS, for the sides of each box.
 NOTICES = ["BOOK CLUB", "TUTORING", "QUIET PLEASE", "WINTER READING", "CHROMEBOOK HELP", "LOST AND FOUND", "STUDY ROOMS", "DEBATE TEAM"]
-GAMES = [("ORBIT", 7), ("MARKET DAY", 2), ("LAST TRAIN", 0), ("WORDSMITH", 5), ("MANOR HOUSE", 4), ("CHESS", 6),
-         ("TRADE WINDS", 1), ("QUICK THINK", 1), ("FOSSIL HUNT", 6), ("SKYLINE", 1), ("1000 PIECES", 3)]
+GAMES = [("ORBIT", 7), ("MARKET DAY", 2), ("LAST TRAIN", 0), ("WORDSMITH", 5), ("MANOR HOUSE", 7), ("CHESS", 6),
+         ("TRADE WINDS", 1), ("QUICK THINK", 1), ("FOSSIL HUNT", 6), ("SKYLINE", 1), ("1000 PIECES", 6)]
 
 
 def paper_box(kind, i=0):

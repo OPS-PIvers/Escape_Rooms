@@ -53,7 +53,11 @@ export async function surfaces(anisotropy) {
   return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] } };
 }
 export const albedo = `
-  if(CARPET)albedo=texture2D(carpetMap,vec2(at.x,-at.z)*.5).rgb*vec3(1.22,1.23,1.38);
+  if(CARPET){
+    // Under the room's cream light the picture's navy reads as bright blue.
+    vec3 yarn=texture2D(carpetMap,vec2(at.x,-at.z)*.5).rgb;
+    albedo=mix(yarn,vec3(dot(yarn,vec3(.3,.55,.15))),.38)*vec3(.90,.91,.98);
+  }
 `;
 // What hands, cloths, sleeves and chair backs leave behind. Mostly in the
 // shine: a used tabletop is clean from above and marked against the light.

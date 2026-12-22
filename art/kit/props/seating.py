@@ -614,7 +614,7 @@ def _sofa_back(length, d, top, seat, lattice):
 
     e = 0.006
     loft([ring(-length / 2, e), ring(-length / 2 + e, 0), ring(length / 2 - e, 0), ring(length / 2, e)],
-         F.sofa_vinyl, smooth=False, name="Sofa back")
+         F.sofa_back, smooth=False, name="Sofa back")
     w = length - 0.026
     tall = (top - seat - 0.03) / cos(lean)
     mid = (top + seat - 0.022) / 2
@@ -623,6 +623,28 @@ def _sofa_back(length, d, top, seat, lattice):
     _swatch((0, y - 0.0016, mid), w, tall, lattice, LATTICE, rot=(pi / 2 - lean, 0, 0))
     _swatch((0, y1 + 0.0015, (top + low) / 2 - 0.005), w, top - low - 0.05, lattice, LATTICE, rot=(pi / 2, 0, pi))
     _swatch((0, y1 - crown / 2, top + 0.0015), w, crown - 0.046, lattice, LATTICE, rot=(0, 0, 0))
+    # The ends, cut to the wedge: narrower than one repeat, so each band
+    # of height is a single quad.
+    if lattice:
+        mat, (u0, v0, u1, v1) = lattice
+        lw, lh = LATTICE
+
+        def front(z):
+            return y1 - crown - (foot - crown) * min(1, (top - z) / (top - seat)) + 0.008
+
+        for s in (-1, 1):
+            verts, faces, uvs = [], [], []
+            cuts = [low + 0.012]
+            while cuts[-1] < top - 0.026:
+                nxt = cuts[-1] + lh
+                cuts.append(min([v for v in (nxt, seat, top - 0.024) if v > cuts[-1] + 1e-6]))
+            for z0, z1 in zip(cuts, cuts[1:]):
+                k = len(verts)
+                corners = [(front(z0), z0), (y1 - 0.008, z0), (y1 - 0.008, z1), (front(z1), z1)]
+                verts += [(s * (length / 2 + 0.0012), y, z) for y, z in corners]
+                uvs += [(u0 + (u1 - u0) * (y1 - y) / lw, v0 + (v1 - v0) * (z - z0) / lh) for y, z in corners]
+                faces.append((k, k + 1, k + 2, k + 3) if s > 0 else (k + 3, k + 2, k + 1, k))
+            mesh("Print", verts, faces, mat, uv=uvs)
 
 
 def sectional(a=2.2, b=1.6):

@@ -74,7 +74,7 @@ CARPET = 2.0
 BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
 shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
 # The mean of the carpet picture as daylight.js shows it, for the bounced light.
-carpet = material("Carpet", "5e5f64", 0.95)
+carpet = material("Carpet", "525357", 0.95)
 tbar = material("Ceiling T-bar", "bcbcb9", 0.53, 0.06)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
