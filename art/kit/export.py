@@ -362,7 +362,7 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
         # The charts' samples come after the vertices'.
         charts[:, 0] += len(verts)
         bake = lambda *args: library.irradiance_bounced(
-            *args, ptr(seen), ptr(charts), len(charts), atlas.width, atlas.height, ctypes.c_float(rules.haze)
+            *args, ptr(seen), ptr(charts), len(charts), atlas.width, atlas.height, ctypes.c_float(rules.haze), ctypes.c_float(rules.contact)
         )
     print(
         f"{len(verts)} vertices, {len(tri)} triangles, {len(probes)} lighting samples, {len(lamps)} lights",

@@ -76,7 +76,7 @@ def shell_grid(path, widths, dish, cols=11):
 def moulded_shell(path, widths, dish, m, name, corner=0.052, thick=0.008, rows=20, cols=15):
     """A one-piece moulded seat and back. The same path, widths and dish as
     shell_grid, run through a smooth curve, with the front and the top of
-    the back turned on a generous radius and the rim rolled under."""
+    the back turned on a generous radius and a rim rounded over."""
     keys = [(*p, w, *d) for p, w, d in zip(path, widths, dish)]
 
     def curve(t):
@@ -94,23 +94,33 @@ def moulded_shell(path, widths, dish, m, name, corner=0.052, thick=0.008, rows=2
     bend = 6
     ends = [corner * (1 - cos(pi / 2 * k / bend)) for k in range(bend + 1)]
     middle = [corner + (total - 2 * corner) * k / rows for k in range(1, rows)]
-    grid = []
+    def along(at):
+        k = max(1, min(400, next((i for i in range(401) if run[i] >= at), 400)))
+        u = (at - run[k - 1]) / max(1e-9, run[k] - run[k - 1])
+        return [a + (b - a) * u for a, b in zip(fine[k - 1], fine[k])]
+
+    grid, facing = [], []
     for at in ends + middle + [total - e for e in reversed(ends)]:
-        k = min(range(401), key=lambda i: abs(run[i] - at))
-        y, z, hw, dz, dy = fine[k]
+        y, z, hw, dz, dy = along(at)
+        # Which way the shell runs here, read off the smooth curve: the
+        # rows crowd together in the corners and can't say.
+        lo, hi = along(max(0, at - .012)), along(min(total, at + .012))
         full = hw
         near_end = min(at, total - at, corner)
         hw -= corner - sqrt(max(0, corner ** 2 - (corner - near_end) ** 2))
-        row = []
+        row, normals = [], []
         for j in range(cols):
             u = sin(pi / 2 * (-1 + 2 * j / (cols - 1)))
-            # The rim rolls under over its last centimetre.
-            roll = 0.004 * max(0, (abs(u) * hw - hw + 0.011) / 0.011) ** 2
             # The curl follows the shell across, not the cut of its corners.
             c = (u * hw / full) ** 2
-            row.append((u * hw, y + dy * c + (roll if dy < -0.02 else 0), z + dz * c - (0 if dy < -0.02 else roll)))
+            row.append((u * hw, y + dy * c, z + dz * c))
+            slope = 2 * u * hw / full ** 2
+            across = (1, dy * slope, dz * slope)
+            on = (0, hi[0] - lo[0] + (hi[4] - lo[4]) * c, hi[1] - lo[1] + (hi[3] - lo[3]) * c)
+            normals.append((across[1] * on[2] - across[2] * on[1], across[2] * on[0] - across[0] * on[2], across[0] * on[1] - across[1] * on[0]))
         grid.append(row)
-    sheet(grid, thick, m, name=name)
+        facing.append(normals)
+    sheet(grid, thick, m, name=name, facing=facing, round_edge=True)
 
 
 def bar_stool(seat=0.76):

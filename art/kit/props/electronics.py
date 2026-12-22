@@ -193,7 +193,7 @@ def laptop(open_=True, lid=0.3, body=None, pad=None):
     else:
         loft([rrect(w, d - 0.004, 0.012, 3, t + 0.0015, 0, -0.002), rrect(w, d - 0.004, 0.012, 3, t + 0.008, 0, -0.002)], body, name="Laptop lid")
         box(0, -d / 2 + 0.001, t + 0.004, 0.05, 0.006, 0.003, F.black_plastic, 0.001)
-        ball(0, 0.01, t + 0.0082, 0.012, 0.012, 0.0006, F.alu, n=16)
+        ball(0, 0.01, t + 0.0082, 0.012, 0.012, 0.0006, F.alu, n=40)
 
 
 def charging_device():

@@ -294,7 +294,7 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
                                   const Probe *points, int count, Pixel *out,
                                   int quality, const Face *faces,
                                   const Chart *charts, int nc, int width,
-                                  int height, float haze) {
+                                  int height, float haze, float contact) {
   RTCDevice dev = rtcNewDevice("threads=4");
   if (!dev)
     return 1;
@@ -324,8 +324,11 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
     ty = n.cross(tx);
   };
   covered.assign(count, 0);
+  // How far each sample is tucked in beside something: a foot on carpet, a
+  // cup on a table. Finer than the charts can hold on their own.
+  std::vector<float> tucked(count, 1);
   std::vector<Sum> direct(count);
-  auto look = hemisphere(24);
+  auto look = hemisphere(48);
   int some = std::min(20, quality), few = std::min(10, quality);
 #pragma omp parallel for schedule(dynamic, 256)
   for (int j = 0; j < count; j++) {
@@ -340,6 +343,7 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
       near += open(scene, p, d, .15f);
       within += inside(scene, p, d, .15f);
     }
+    tucked[j] = 1 - contact + contact * near / look.size();
     if (near < .3f * look.size() || within > .7f * look.size())
       covered[j] = 1;
     Sum c{0, 0, 0, 0};
@@ -503,6 +507,8 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
 #pragma omp parallel for
   for (int j = 0; j < count; j++) {
     auto &c = total[j];
+    float k = tucked[j];
+    c = {c.r * k, c.g * k, c.b * k, c.a * k};
     out[j] = {encodeFine(c.r + haze), encodeFine(c.g + haze), encodeFine(c.b + haze), encodeFine(c.a + haze)};
   }
   auto err = rtcGetDeviceError(dev);

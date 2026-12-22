@@ -113,6 +113,12 @@ def desk():
                         for side in (-1,1):
                             box(side*(w/2-.011),-.0016,h/2-.006,.036,.0006,.012,tape,0,
                                 rot=(0,side*.62,0))
+    # Two of the desk's own notices among the art.
+    from furniture import notice, pale_blue, pale_gold
+    for y, z, tilt, words in ((.33, .53, .014, ("RETURNS", ("Books go in the grey", "bin by the offices.", "Thank you!"), pale_blue)),
+                              (2.52, .80, -.02, ("LOST AND FOUND", ("Ask at the desk.", "Unclaimed items go", "on the last Friday."), pale_gold))):
+        with group((DESK_X - .026, y, z), rot=(0, 0, -pi / 2)), group(rot=(0, tilt, 0)):
+            notice(*words)
     # A stack waiting for checkout, a posy from art class and a pack of
     # paper slips on the low stretch of counter. Keep the note clear.
     with group((DESK_X-.116,-1.91,TOP+.03),rot=(0,0,-1.45)):

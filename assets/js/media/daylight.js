@@ -121,10 +121,10 @@ export const finish = `
     c*=max(.18,1.-(1.-.95*max(n.y,0.))*(shade+.58*obscure));
   }
   if(kind>5.5 && kind<6.2 && at.y>2.85) {
-    // Warm centre and slightly cooler edges of a prismatic LED diffuser.
+    // Warm centre and dimmer, creamier edges of a prismatic LED diffuser.
     vec2 localPanel=abs(fract(at.xz/.61)-.5);
     float glowAtEdge=smoothstep(.28,.465,max(localPanel.x,localPanel.y));
-    albedo*=mix(vec3(1.,.93,.764),vec3(.57,.61,.644),glowAtEdge);
+    albedo*=mix(vec3(.215,.2,.152),vec3(.15,.138,.102),glowAtEdge);
   }
   if(at.y>2.895){
     // Slightly warmer mineral tiles than the painted T-bar. The dark
@@ -142,7 +142,7 @@ export const finish = `
   }
   if(at.y<.002&&kind>1.5&&kind<2.5&&coords.x<.25&&coords.y>.75){
     // Short-pile charcoal carpet, with brushed fibres and quieter seams.
-    c=mix(c*vec3(2.02,1.88,1.70),vec3(.105,.102,.099)*fill,.23);
+    c=mix(c*vec3(2.02,1.88,1.70),vec3(.105,.102,.099)*fill,.34);
     c+=vec3(.024,.029,.037)*fill*grazing;
     // The real tiles are a greyer blue, and they catch the snow light in
     // a pool in front of the glass.

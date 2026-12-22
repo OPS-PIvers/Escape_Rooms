@@ -88,6 +88,7 @@ class Media(Rules):
     bounced = True
     print_image = Path(__file__).with_name("materials.png")
     haze = 0.0015
+    contact = 0.5
 
     def sends_back(self, name, centres, colour):
         # daylight.js draws the carpet lighter than its picture.
