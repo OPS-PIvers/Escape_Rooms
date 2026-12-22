@@ -365,13 +365,15 @@ def desk_things():
         box(lx + 1.62, YB - 0.22, TOP + 0.002 + 0.002 * k, 0.24, 0.31, 0.002, (manila, material("Folder blue", "2d4f8f", 0.6), paper)[k], 0, rot=(0, 0, 0.1 * k - 0.1))
     with group((lx+1.14,YB-.3,TOP+.016), rot=(0,0,.23)):
         workspace.spliced_cord()
-    # The monitor and USB cords fall from the arm, then run to a grommet.
+    # The monitor and USB cords fall down the back of the arm, side by side,
+    # and run along the wall into the mini PC.
     for k in range(4):
         y = ARM_Y+.018*k
-        tube([(X1-.254,y+.13,.996),(X1-.12,y+.08,.857),(X1-.16,y-.03,TOP+.004+k*.003),
-              (X1-.32,y+.09,TOP+.01),(X1-.23,y+.15,TOP+.007),(X1-.12,8.32,TOP+.005)],
+        away = .014 + .0075*k
+        tube([(X1-.254,y+.13,.996),(X1-.09,ARM_Y+.07+.008*k,.93),(X1-away,ARM_Y+.085,TOP+.09),
+              (X1-away,ARM_Y+.13,TOP+.006),(X1-away,8.13,TOP+.004),(X1-away-.012,8.2+.018*k,TOP+.012),
+              (X1-.094,8.2+.028*k,TOP+.018)],
              .003,rubber,bezier=True)
-    cyl(X1-.12,8.32,TOP+.002,.037,.005,black_plastic,n=32)
     # Papers, a legal pad with a highlighter and a pen on the peninsula.
     with item("office-papers"):
         px = PEN[0] + 0.45

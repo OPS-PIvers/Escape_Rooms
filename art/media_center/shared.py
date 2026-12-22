@@ -130,7 +130,7 @@ from props.finishes import (  # noqa: E402,F401
 
 jackets = _jackets()
 enamel = material("Shelving enamel", "5f6061", 0.5, 0.05, speckle=40)
-enamel_light = material("Almond enamel", "c9c3b6", 0.5, 0.2)
+enamel_light = material("Almond enamel", "c4beb1", 0.58)
 paint = material("Eggshell wall plaster", "e9e8e3", 0.84, speckle=4, micro=45)
 trim_grey = material("Grey vinyl base", "55585c", 0.6)
 cork = material("Cork", "a77d55", 0.9, speckle=60)

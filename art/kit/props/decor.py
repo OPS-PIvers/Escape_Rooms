@@ -130,8 +130,8 @@ def trash_can(r=0.2, h=0.62):
 
 def square_diffuser():
     """A pressed steel four-way diffuser, local z=0 at the T-bar."""
-    box(0,0,-.004,.566,.566,.005,F.grey_plastic,0)
-    rim = material("Pearl enamel louvres","b6b5ae",.45,metal=.22)
+    box(0,0,-.004,.566,.566,.005,F.panel_grey,0)
+    rim = material("Pearl enamel louvres","cfcec7",.45,metal=.22)
     # Folded annular sections with a return lip catch the strip lights on
     # their inner slopes. Leave a shadow gap to the next smaller section.
     for k in range(3):

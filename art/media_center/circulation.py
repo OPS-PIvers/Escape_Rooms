@@ -38,7 +38,7 @@ from shared import (
 from forms import loft, rrect
 from props.books import book, books, reference_set
 from props.copier import copier, copier_white
-from props.electronics import charging_device, keyboard, mouse, slim_monitor, desk_phone, print_server
+from props.electronics import charging_device, keyboard, mouse, slim_monitor, barcode_scanner, desk_phone, print_server
 from props import workspace, shelving as shelves_kit, finishes as F
 from props.finishes import edge_band, grey_plastic
 from props.seating import caster
@@ -96,11 +96,11 @@ def desk():
     # posters. Stagger portrait and landscape mats instead of tiling a strip.
     gallery = [print_uv(i) for i in range(6)] + [cover_uv(key) for key in POSTERS]
     # Every sheet is somebody's own work, so none appears twice.
-    turnout = iter((2, 6, 1, 9, 7, 10, 0, 8))
+    turnout = iter((2, 6, 1, 9, 7, 10, 0, 8, 5, 3))
     for end, cols in [(-2.3, 5), (1.17, 3)]:
         for i in range(cols):
             for row in range(2 if (cols, i) in ((5, 1), (3, 2)) else 1):
-                j = next(turnout, 5)
+                j = next(turnout)
                 y = end + i*.372 + prints.uniform(-.03,.03)
                 h = prints.choice([.19,.227,.243,.259])
                 w = prints.choice([.195,.226,.242])
@@ -156,13 +156,9 @@ def staff_side():
             keyboard()
         mouse(0.3, -0.3)
         box(0.3, -0.3, 0.001, 0.22, 0.19, 0.002, rubber, 0.001)
-        # A barcode scanner standing in its cradle.
+        # The barcode scanner, its lead run behind the monitor.
         with group((-0.36, -0.18, 0)):
-            loft([rrect(0.08, 0.1, 0.03, 4, 0), rrect(0.08, 0.1, 0.03, 4, 0.03)], black_plastic, name="Scanner cradle")
-            with group((0, 0.0, 0.03), rot=(-0.35, 0, 0)):
-                cyl(0, 0, 0.06, 0.018, 0.12, black_plastic, n=16)
-                loft([rrect(0.07, 0.04, 0.018, 4, 0.12), rrect(0.075, 0.075, 0.02, 4, 0.17), rrect(0.06, 0.06, 0.016, 4, 0.18)], black_plastic, name="Scanner head")
-                box(0, -0.036, 0.165, 0.045, 0.002, 0.018, material("Scanner window", "5a1014", 0.2, coat=0.6), 0)
+            barcode_scanner([(0.03, .13, .004), (.13, .25, .0035), (.27, .3, .0035), (.37, .27, .0035)])
     with item("phone"), group((DESK_X + 0.42, -0.55, WORK + 0.015), rot=(0, 0, pi / 2 + 0.2)):
         box(0,.046,.016,.163,.078,.032,black_plastic,.005)
         with group((0,0,.032)):

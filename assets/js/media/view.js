@@ -50,6 +50,11 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   // With the ceiling out there is little for a surface to mirror.
   float lampNow=lampHere();
   room*=mix(vec3(.10,.125,.17),vec3(1.),lampNow);
+  // Deep in a full shelf or under a counter there is no room to see: what a
+  // painted surface mirrors fades with the light that reaches it. Glossy
+  // screens keep theirs.
+  float open=smoothstep(.2,.95,dot(light,vec3(.3,.55,.15)));
+  room*=mix(1.,.04+.96*open,lampNow*smoothstep(.24,.4,rough));
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   s+=booth*vec3(1.,.68,.36)*2.5*spec(v,n,vec3(-8.19,2.18,7.06),shine);
   // The panels sit on a 2.44 m grid (art/media_center/shell.py).
@@ -812,7 +817,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // A dark room is shown a little brighter than it is, once the eyes
     // have had time (adapt).
     if (reduce.matches || eyes < 0) eyes = dark;
-    uniforms.exposure.value = .70 + .65 * eyes;
+    uniforms.exposure.value = .66 + .69 * eyes;
     uniforms.torch.value = s.torch ? .6 + .4 * dark : 0;
     beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
     dome.intensity = 1.7 - 1.35 * dark;

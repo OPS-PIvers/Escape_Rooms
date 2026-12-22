@@ -48,6 +48,8 @@ The dark half needs finer steps than the lit half, so this room stores its light
 
 `daylight.js` also holds the flashlight beam (`TORCH_BEAM`), the contrast curve used while the power is out (`STANDING`) and the soft halos round the emergency heads and lanterns (`standbyGlow()`).
 
+Three export rules in `stage.py` keep the light clean on large plain pieces: `density()` gives them finer charts, `softness()` blurs the chart on their upright faces, and `moved_charts` lights the cart doors where they hang when closed. Painted steel is never given a metal value: even a little makes a full shelf mirror the room.
+
 ## Walls
 
 Two faces built in the same plane flicker against each other, and a wall corner resting on the middle of a neighbour's edge leaves pinholes. `shell.py::wall()` cuts every section at the same heights, side walls stop behind the front wall's end, door frames sit 1.5 mm inside their openings, and `Rules.welded` snaps all of the building's corners to one grid. After changing walls, list any faces that share a plane:

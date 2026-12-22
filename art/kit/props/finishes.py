@@ -50,6 +50,7 @@ SPECS = {
     "keycap_light": (material, ("Keycap legend grey", "3b3e44", 0.5), {}),
     # Paper and books.
     "pages": (material, ("Page edges", "ece6d6", 0.85), dict(speckle=20)),
+    "scanner_window": (material, ("Scanner window", "2a0d10", 0.16), dict(coat=0.6)),
     "copy_paper": (material, ("Copy paper", "f4f4f0", 0.7), {}),
     "cardboard": (material, ("Cardboard", "a98458", 0.86), dict(speckle=40)),
     "label_white": (material, ("Spine label", "f3f1ea", 0.55), {}),
@@ -208,8 +209,8 @@ SPECS = {
     "diorama_sky": (material, ("Diorama backdrop placeholder", "b9c6cc", 0.95), {}),
     # Timbers. The kit's woods all multiply one walnut swatch (in linear
     # colour), so pale woods need large green and blue factors.
-    "honey": (timber, ("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16), {}),
-    "maple": (timber, ("School maple", (3.8, 6.9, 8.4), 0.38, 0.18), {}),
+    "honey": (timber, ("Honey oak", (3.9, 6.3, 6.7), 0.45, 0.12), {}),
+    "maple": (timber, ("School maple", (3.8, 7.1, 9.6), 0.44, 0.12), {}),
     "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.42, 0.18), {}),
     "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),

@@ -41,6 +41,11 @@ class Rules:
         """Whether large flat quads of this piece get light-atlas charts."""
         return True
 
+    def softness(self, name, mat):
+        """How far (metres) to spread the light over a piece's upright faces,
+        where a crowd of overlapping leg shadows would read as stains."""
+        return 0.0
+
     # Pieces whose light charts are sampled where probes() puts them too, not
     # only their corners. probes() must move each face as a whole.
     moved_charts = frozenset()

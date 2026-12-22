@@ -34,7 +34,7 @@ class Atlas:
     def __init__(self):
         self.charts = []
 
-    def add(self, p, n, dest, indices, density):
+    def add(self, p, n, dest, indices, density, soft=0.0):
         b, c = p[1] - p[0], p[3] - p[0]
         w, h = np.linalg.norm(b), np.linalg.norm(c)
         if (
@@ -49,14 +49,14 @@ class Atlas:
             b, c = c, b
             indices = indices[[0, 3, 2, 1]]
         size = (int(w * density) + 2, int(h * density) + 2)
-        self.charts.append((size, p[0], b, c, n, dest, indices))
+        self.charts.append((size, p[0], b, c, n, dest, indices, soft * density))
 
     def arrange(self):
         self.width = getattr(rules, "atlas_width", 3072)
         cursor = y = row = 0
         self.locations = []
         self.charts.sort(key=lambda item: -item[0][1])
-        for (w, h), a, b, c, n, lm, ix in self.charts:
+        for (w, h), a, b, c, n, lm, ix, _ in self.charts:
             if cursor + w + 2 > self.width:
                 cursor = 0
                 y += row
@@ -69,7 +69,7 @@ class Atlas:
             self.locations.append((x, y + 1))
         self.height = y + row
         samples = []
-        for ((w, h), a, b, c, n, _, _), _ in zip(self.charts, self.locations):
+        for ((w, h), a, b, c, n, *_), _ in zip(self.charts, self.locations):
             us = np.linspace(0.001, 0.999, w, dtype="f4")
             vs = np.linspace(0.001, 0.999, h, dtype="f4")
             points = np.empty((h, w, 6), np.float32)
@@ -81,8 +81,10 @@ class Atlas:
     def paint(self, illumination):
         result = np.zeros((self.height, self.width, 4), np.uint8)
         start = 0
-        for ((w, h), *_), (x, y) in zip(self.charts, self.locations):
+        for ((w, h), *_, soft), (x, y) in zip(self.charts, self.locations):
             chart = illumination[start : start + w * h].reshape(h, w, 4)
+            if soft:
+                chart = blurred(chart, soft)
             result[y : y + h, x : x + w] = chart
             result[y - 1, x : x + w] = chart[0]
             result[y + h, x : x + w] = chart[-1]
@@ -90,6 +92,19 @@ class Atlas:
             result[y - 1 : y + h + 1, x + w] = result[y - 1 : y + h + 1, x + w - 1]
             start += w * h
         return result
+
+
+def blurred(chart, sigma):
+    """A chart's light spread over `sigma` texels, its edges held."""
+    reach = max(1, int(sigma * 2.5))
+    k = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
+    k /= k.sum()
+    out = chart.astype("f4")
+    for axis in (0, 1):
+        pad = [(0, 0)] * 3
+        pad[axis] = (reach, reach)
+        out = np.apply_along_axis(lambda line: np.convolve(line, k, "valid"), axis, np.pad(out, pad, mode="edge"))
+    return np.rint(out).clip(0, 255).astype(np.uint8)
 
 
 def values(data, field, k=3, dtype=np.float32):
@@ -179,14 +194,15 @@ def build_meshes(charts):
         name = obj["piece"]
         lm = np.zeros((len(p), 2), np.uint16)
         if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
-            density = rules.density(name)
+            density, soft = rules.density(name), rules.softness(name, mat)
             moved = name in rules.moved_charts
             for q in quads:
                 at, facing = p[q], n[q[0]]
                 if moved:
                     held = rules.probes(name, np.concatenate((at, n[q]), axis=1).astype("f4"))
                     at, facing = held[:, :3], held[0, 3:]
-                charts.add(at, facing, lm, q, density)
+                # Tops keep their contact shadows; only upright faces soften.
+                charts.add(at, facing, lm, q, density, soft if abs(facing[2]) < 0.5 else 0.0)
         # Split very large sets spatially for frustum culling.
         zone = ""
         if name in rules.zoned:

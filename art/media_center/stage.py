@@ -162,6 +162,10 @@ class Media(Rules):
         # Books are small and many: vertex light only, like Night Shift's.
         return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky", "Jigsaw seam"))
 
+    def softness(self, name, mat):
+        # Dozens of panels cast each stool on the white table ends.
+        return 0.11 if name in ("hightop", "puzzle-table") else 0.0
+
     def density(self, name):
         # The room is big now (the teacher's plan at full scale): the shell
         # and the many repeated seats get fewer texels than the props you
@@ -171,7 +175,7 @@ class Media(Rules):
         if name == "building":
             return 31
         if name in ("hightop", "puzzle-table"):
-            return 80
+            return 46
         if name == "ceiling-grid":
             return 22
         if name == "floor":

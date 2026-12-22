@@ -118,6 +118,11 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped, crowned seat cushion and curved back cushion |
 | School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |
 | Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
+| Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece moulded shells with a rolled rim; `moulded_shell()` builds others |
+| Barcode scanner on a stand | `electronics.py::barcode_scanner(cable)` | origin | glowing window; `cable` is the path of its lead |
+| Desk phone | `electronics.py::desk_phone` | origin | coiled cord from handset to base (`coil(path)`) |
+| Hand sanitizer dispenser | `decor.py::sanitizer_dispenser` | **wall** | drip tray and a printed card above |
+| Framed picture, taped sheet | `decor.py::poster_frame(picture=, mount=)`, `pinned(picture, w, h)` | **wall** | `picture` is (material, uv) |
 
 Handwriting on boards and signs is set with the open-licence fonts in `art/media_center/fonts/`.
 

@@ -73,6 +73,46 @@ def shell_grid(path, widths, dish, cols=11):
     return grid
 
 
+def moulded_shell(path, widths, dish, m, name, corner=0.052, thick=0.008, rows=20, cols=15):
+    """A one-piece moulded seat and back. The same path, widths and dish as
+    shell_grid, run through a smooth curve, with the front and the top of
+    the back turned on a generous radius and the rim rolled under."""
+    keys = [(*p, w, *d) for p, w, d in zip(path, widths, dish)]
+
+    def curve(t):
+        i = min(int(t), len(keys) - 2)
+        u = t - i
+        p0, p1, p2, p3 = keys[max(i - 1, 0)], keys[i], keys[i + 1], keys[min(i + 2, len(keys) - 1)]
+        return [0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3)
+                for a, b, c, d in zip(p0, p1, p2, p3)]
+
+    fine = [curve((len(keys) - 1) * k / 400) for k in range(401)]
+    run = [0.0]
+    for p, q in zip(fine, fine[1:]):
+        run.append(run[-1] + sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2))
+    total = run[-1]
+    bend = 6
+    ends = [corner * (1 - cos(pi / 2 * k / bend)) for k in range(bend + 1)]
+    middle = [corner + (total - 2 * corner) * k / rows for k in range(1, rows)]
+    grid = []
+    for at in ends + middle + [total - e for e in reversed(ends)]:
+        k = min(range(401), key=lambda i: abs(run[i] - at))
+        y, z, hw, dz, dy = fine[k]
+        full = hw
+        near_end = min(at, total - at, corner)
+        hw -= corner - sqrt(max(0, corner ** 2 - (corner - near_end) ** 2))
+        row = []
+        for j in range(cols):
+            u = sin(pi / 2 * (-1 + 2 * j / (cols - 1)))
+            # The rim rolls under over its last centimetre.
+            roll = 0.004 * max(0, (abs(u) * hw - hw + 0.011) / 0.011) ** 2
+            # The curl follows the shell across, not the cut of its corners.
+            c = (u * hw / full) ** 2
+            row.append((u * hw, y + dy * c + (roll if dy < -0.02 else 0), z + dz * c - (0 if dy < -0.02 else roll)))
+        grid.append(row)
+    sheet(grid, thick, m, name=name)
+
+
 def bar_stool(seat=0.76):
     """Counter stool from the photos: a F.red polypropylene shell with a low
     back, four splayed F.silver legs on glides, a foot ring."""
@@ -84,7 +124,7 @@ def bar_stool(seat=0.76):
     widths = [0.19, 0.205, 0.215, 0.215, 0.21, 0.2, 0.18, 0.16, 0.165, 0.18, 0.185, 0.17]
     dish = [(0.004, 0), (0.008, 0), (0.014, 0), (0.016, 0), (0.016, 0), (0.016, 0), (0.01, -0.01), (0, -0.03),
             (0, -0.04), (0, -0.045), (0, -0.045), (0, -0.04)]
-    sheet(shell_grid(path, widths, dish), 0.008, F.red, name="Stool shell")
+    moulded_shell(path, widths, dish, F.red, "Stool shell")
     # Legs from under the seat out to the floor, a frame under the seat.
     top = seat - 0.012
     corners = [(sx * 0.16, sy * 0.15) for sx in (-1, 1) for sy in (-1, 1)]
@@ -175,7 +215,7 @@ def poly_chair(colour=None):
     widths = [0.2, 0.22, 0.23, 0.23, 0.225, 0.215, 0.2, 0.2, 0.21, 0.215, 0.21, 0.195]
     dish = [(0.004, 0), (0.008, 0), (0.014, 0), (0.016, 0), (0.016, 0), (0.016, 0), (0.01, -0.01), (0, -0.03),
             (0, -0.04), (0, -0.045), (0, -0.045), (0, -0.04)]
-    sheet(shell_grid(path, widths, dish), 0.008, m, name="Chair shell")
+    moulded_shell(path, widths, dish, m, "Chair shell")
     top = seat - 0.012
     for sx in (-1, 1):
         for sy in (-1, 1):

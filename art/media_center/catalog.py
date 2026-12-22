@@ -82,3 +82,9 @@ PROPS += [
     ("camping lantern", emergency.lantern, (.4,-1,.35)),
     ("red outlet", emergency.red_outlet, (.3,-1,.2)),
 ]
+
+PROPS += [
+    ("barcode scanner", lambda: electronics.barcode_scanner([(.03,.09,.004),(.1,.12,.0035)]), (.5,-1,.45)),
+    ("desk phone", electronics.desk_phone, (.4,-1,.8)),
+    ("sanitizer dispenser", decor.sanitizer_dispenser, (.5,-1,.2)),
+]

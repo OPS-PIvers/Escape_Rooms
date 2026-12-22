@@ -14,6 +14,8 @@ export const power = `
 // With the banks off, what light there is stands out from what there isn't:
 // the corners no lamp or window reaches fall away, the pools hold.
 #define STANDING mix(mix(.42,1.12,smoothstep(.015,.30,dot(illumination.rgb,vec3(.3,.55,.15)))),.5,lampNow)
+// School maple laminate has a finer, fainter figure than old veneer.
+#define VENEER .2
 uniform float grid;
 float lampHere(){
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));

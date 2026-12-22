@@ -196,6 +196,10 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
 #ifndef STANDING
 #define STANDING 1.
 #endif
+// How strongly the photographed veneer shows over a timber's own figure.
+#ifndef VENEER
+#define VENEER .48
+#endif
 /* roomLighting */
 vec3 tone(vec3 x){
   x*=exposure;
@@ -279,8 +283,8 @@ void main(){
     vec2 vw=fwidth(veneer*2048.);
     float veneerDetail=(1.-smoothstep(1.,3.,max(vw.x,vw.y)))*smoothstep(.18,.5,dot(n,v));
     fineGrain=mix(1.,fineGrain,veneerDetail);
-    albedo*=mix(1.,fineGrain,.48);
-    height+=.00003*(fineGrain-1.);
+    albedo*=mix(1.,fineGrain,VENEER);
+    height+=.0000625*VENEER*(fineGrain-1.);
     rough+=.06*(1.-fineGrain);
     // Open pores and rays follow the grain of the swatch (along u).
     float pore=smoothstep(.6,.86,noise3(vec3(g,0.)))*poreDetail;
