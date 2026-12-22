@@ -1,8 +1,8 @@
-"""What a building keeps for a power cut: battery emergency lights, camping
-lanterns and the red outlets that run off the generator.
+"""What a building keeps for a power cut: battery emergency lights and
+the red outlets that run off the generator.
 
-emergency_light() hangs on a wall at y = 0, facing -Y. lantern() stands on
-z = 0. red_outlet() is flush with a wall at y = 0, facing -Y."""
+emergency_light() hangs on a wall at y = 0, facing -Y.
+red_outlet() is flush with a wall at y = 0, facing -Y."""
 
 from math import atan2, cos, hypot, pi, sin, tau
 
@@ -13,8 +13,6 @@ from . import finishes as F
 # Lit only while the ceiling lights are out (export kind 6.4, see
 # archiveModel.js).
 standby_lens = material("Standby lens", "ffffff", 0.25, emit=("fff0d2", 7.0))
-lantern_glow = material("Lantern lens", "ffe9c6", 0.3, emit=("ffcf8a", 3.2))
-lantern_green = material("Lantern enamel", "2d4a3b", 0.38, coat=0.35)
 housing = material("Emergency housing", "eceae4", 0.42, coat=0.2)
 red_plate = material("Red outlet", "b3231c", 0.35, coat=0.3)
 ready_led = material("Ready lamp", "d8312a", 0.3, emit=("ff3a2c", 3.0))
@@ -51,31 +49,6 @@ def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=
     # Stray light round the unit, so the wall behind it isn't a black hole
     # and the ceiling gets a soft pool.
     light((0, -1.1, -0.6), power * 0.3, "ffe6c2", 0.4)
-
-
-def lantern(power=5.5):
-    """A camping lantern: rubber foot, ribbed base with a dial, a milky
-    chimney between four wire guards, a vented cap and a folding bail."""
-    lathe(0, 0, 0, [(0, 0), (0.052, 0), (0.056, 0.004), (0.056, 0.012), (0.05, 0.018), (0.05, 0.052), (0.044, 0.062), (0.036, 0.066), (0, 0.066)], lantern_green)
-    for k in range(24):
-        a = k * tau / 24
-        box(0.0503 * cos(a), 0.0503 * sin(a), 0.034, 0.003, 0.0045, 0.03, lantern_green, 0.001, rot=(0, 0, a))
-    cyl(0, -0.053, 0.036, 0.012, 0.012, F.black_plastic, rot=(pi / 2, 0, 0), n=24)
-    box(0, -0.06, 0.041, 0.002, 0.002, 0.009, F.copy_paper, 0)
-    lathe(0, 0, 0, [(0, 0.066), (0.037, 0.066), (0.0395, 0.08), (0.04, 0.105), (0.0385, 0.135), (0.035, 0.15), (0, 0.15)], lantern_glow)
-    for k in range(4):
-        a = pi / 4 + k * pi / 2
-        c, s = cos(a), sin(a)
-        tube([(0.047 * c, 0.047 * s, 0.056), (0.052 * c, 0.052 * s, 0.085), (0.052 * c, 0.052 * s, 0.13), (0.045 * c, 0.045 * s, 0.158)], 0.0018, F.chrome, bezier=True)
-    ring(0, 0, 0.108, 0.0525, 0.0015, F.chrome, n=40)
-    lathe(0, 0, 0, [(0, 0.149), (0.046, 0.149), (0.052, 0.154), (0.052, 0.163), (0.043, 0.176), (0.028, 0.186), (0.012, 0.19), (0, 0.191)], lantern_green)
-    for k in range(12):
-        a = k * tau / 12
-        cyl(0.0505 * cos(a), 0.0505 * sin(a), 0.1585, 0.0026, 0.004, F.black_plastic, rot=(0, pi / 2, a), n=8)
-    tube([(-0.052, 0, 0.158), (-0.06, 0.006, 0.19), (-0.04, 0.012, 0.232), (0, 0.014, 0.246), (0.04, 0.012, 0.232), (0.06, 0.006, 0.19), (0.052, 0, 0.158)], 0.0022, F.chrome, bezier=True)
-    # The flame, and what the ceiling and walls hand back of it.
-    light((0, 0, 0.12), power * .55, "ffc682", 0.1)
-    light((0, 0, 0.85), power * .42, "ffcf98", 0.5)
 
 
 def red_outlet():

@@ -62,7 +62,7 @@ studio.fine.update(
         "office-doors",
         "lab-flat-file", "lab-trimmer", "lab-proof", "lab-track",
         "booth-deck", "booth-desk", "booth-mic", "holds-truck",
-        "emergency", "lantern", "outlets", "dressing",
+        "emergency", "outlets", "dressing",
     }
 )
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-")
@@ -74,7 +74,7 @@ class Media(Rules):
     atlas_width = 4064
     kinds = {"Art": 2, "Spine print": 2}
     emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 6,
-                "Standby lens": 6.4, "Lantern lens": 4, "Ready lamp": 4,
+                "Standby lens": 6.4, "Ready lamp": 4,
                 "Phone screen": 6, "Mains lamp": 6, "Mic light": 6, "Power white": 6}
     # The power fails during the game: everything on the lighting circuit is
     # baked apart from the daylight, the exit signs and the batteries
@@ -94,7 +94,7 @@ class Media(Rules):
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "lantern", "flag")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "flag")
 
     def probes(self, name, points):
         # Light each office drawer where it slides out to, not shut in

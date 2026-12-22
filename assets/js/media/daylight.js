@@ -10,7 +10,7 @@ export const power = `
 // A flashlight with a hot centre, a wide spill and a little bounce off
 // whatever it hits. It is stopped down close up, as eyes would do.
 #define TORCH_BEAM(c,f,d2) ((.98*smoothstep(.93,.995,c)+.27*smoothstep(.72,.955,c))*max(.05,f)*30./(18.+d2)+.05/(1.+.12*d2))
-// Lanterns and emergency lamps count for little once the banks are on.
+// Emergency lamps count for little once the banks are on.
 // With the banks off, what light there is stands out from what there isn't:
 // the corners no lamp or window reaches fall away, the pools hold.
 #define STANDING mix(mix(.42,1.12,smoothstep(.015,.30,dot(illumination.rgb,vec3(.3,.55,.15)))),.5,lampNow)
@@ -181,21 +181,21 @@ export function panelLight(parts, uniforms) {
   strips(parts["office-light"]);
 }
 
-// The bare lamps of the battery units and the lanterns' milky chimneys
-// bloom a little to eyes used to the dark. One soft sprite each, found from
-// the lens triangles themselves; a head glares most down its own beam.
+// The bare lamps of the battery units bloom a little to eyes used to the
+// dark. One soft sprite each, found from the lens triangles themselves; a
+// head glares most down its own beam.
 export function standbyGlow(parts, uniforms) {
   const spots = [];
   const gather = (group, reach, lens) => group?.traverse(obj => {
     if (!obj.isMesh) return;
-    const { position, pigment, finish, normal } = obj.geometry.attributes;
+    const { position, pigment, normal } = obj.geometry.attributes;
     const at = new T.Vector3(), face = new T.Vector3();
     for (let i = 0; i < position.count; i++) {
-      if (!lens(pigment.getW(i), finish.getW(i))) continue;
+      if (!lens(pigment.getW(i))) continue;
       at.fromBufferAttribute(position, i);
       face.fromBufferAttribute(normal, i);
       let spot = spots.find(q => q.at.distanceTo(at) < reach);
-      if (!spot) spots.push(spot = { at: at.clone(), lo: at.clone(), hi: at.clone(), facing: new Map(), lantern: reach > .1 });
+      if (!spot) spots.push(spot = { at: at.clone(), lo: at.clone(), hi: at.clone(), facing: new Map() });
       spot.lo.min(at); spot.hi.max(at);
       // A head looks down, and its flat lens has the most corners that
       // share one normal.
@@ -206,13 +206,12 @@ export function standbyGlow(parts, uniforms) {
     }
   });
   gather(parts.emergency, .095, kind => kind > 6.3 && kind < 6.5);
-  gather(parts.lantern, .16, (kind, strength) => kind > 3.9 && kind < 4.1 && strength > 2);
   const at = [], face = [], tint = [];
   for (const q of spots) {
     q.lo.add(q.hi).multiplyScalar(.5);
     at.push(...q.lo);
-    face.push(...(q.lantern ? [0, 0, 0] : [...q.facing.values()].sort((a, b) => b.count - a.count)[0].face));
-    tint.push(...(q.lantern ? [1, .66, .33] : [1, .90, .74]));
+    face.push(...[...q.facing.values()].sort((a, b) => b.count - a.count)[0].face);
+    tint.push(1, .90, .74);
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(at, 3));
@@ -228,9 +227,8 @@ export function standbyGlow(parts, uniforms) {
       varying vec3 colour;
       void main(){
         vec3 toEye=normalize(cameraPosition-position);
-        float lantern=1.-min(1.,dot(face,face));
         float beam=max(0.,dot(face,toEye));
-        colour=tint*(lantern>.5?.42:.16+.84*beam*beam)*(1.-.85*grid);
+        colour=tint*(.16+.84*beam*beam)*(1.-.85*grid);
         // Stand just clear of the housing, so it isn't cut in half.
         vec4 p=viewMatrix*vec4(position+toEye*.09,1.);
         gl_Position=projectionMatrix*p;

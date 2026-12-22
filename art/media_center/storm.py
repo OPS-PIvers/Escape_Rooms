@@ -1,7 +1,7 @@
 """The power cut: what lights the media center once its ceiling goes dark.
 
-Battery units over the ways out, two lanterns Ms. Varga set out, the green
-of the exit signs, and the red outlets on the generator circuit beside
+Battery units over the ways out, the desk, the high-tops and Study Room A,
+the green of the exit signs, and the red outlets on the generator circuit beside
 everything that stays on (the copier, the catalog, the Chromebook cart and
 the old print server). plan() is in the plan frame, turned() in the turned
 frame (see shared.py)."""
@@ -10,8 +10,8 @@ from math import pi
 
 from studio import group, item, light
 
-from props.emergency import emergency_light, lantern, red_outlet
-from shared import DESK_X, EAST, HALF_CAF, HALF_X, HIGHTOPS, MAIN, PLAN_X0, PLAN_Y0, PLAN_Y1
+from props.emergency import emergency_light, red_outlet
+from shared import COLUMN, EAST, HALF_CAF, HALF_X, MAIN, PLAN_X0, PLAN_Y0, PLAN_Y1, STUDY_Y
 
 
 def plan():
@@ -20,6 +20,12 @@ def plan():
         # Over the office fronts, down the line of high-tops.
         with group((PLAN_X0, -8.72, 2.52), rot=west):
             emergency_light(34, ((-3.6, -3.2), (2.8, -3.4)))
+        # Between the office windows, across the puzzle table.
+        with group((PLAN_X0, -2.2, 2.52), rot=west):
+            emergency_light(25, ((.9, -3.3), (3.0, -3.7)))
+        # On the copier's pillar, across the front of the circulation desk.
+        with group((-COLUMN[1], COLUMN[0] + .22, 2.52), rot=(0, 0, pi)):
+            emergency_light(14, ((-1.7, -3.7), (1.9, -3.7)))
         # On the half wall, across the desk and the shelving's wheels.
         with group((HALF_X, 3.75, 2.52), rot=(0, 0, -pi / 2)):
             emergency_light(32, ((-3.4, -3.3), (.9, -4.6)))
@@ -32,10 +38,6 @@ def plan():
         # Inside the main doors, along the wall booths.
         with group((HALF_CAF[0], MAIN[1] + .62, 2.5), rot=west):
             emergency_light(27, ((-1.4, -4.2), (.9, -4.6)))
-    with item("lantern"):
-        hx, hy = HIGHTOPS[0]
-        with group((hx, hy, 0), rot=(0, 0, pi / 2)), group((-.62, .1, .98), rot=(0, 0, .6)):
-            lantern(46)
     # What the generator keeps awake glows on its surroundings: the copier's
     # panel, the catalog screen and the old server's monitor.
     with item("outlets"):
@@ -46,7 +48,6 @@ def plan():
     with item("emergency"):
         light((HALF_CAF[0] + .35, (MAIN[0] + MAIN[1]) / 2, 2.5), 2.8, "3dff84", .16)
         light((6.08, PLAN_Y1 - .35, 2.45), 2.5, "3dff84", .16)
-
 
     with item("outlets"):
         # The generator circuit: on the copier's pillar and over the
@@ -60,9 +61,7 @@ def plan():
 
 
 def turned():
-    # Left burning on the table in Study Room A: the one warm window along
-    # the office fronts.
-    with item("lantern"), group((-9.84, 7.98 - EAST, .745), rot=(0, 0, -.4)):
-        lantern(24)
-    with item("lantern"), group((DESK_X - .12, -1.065, 1.1), rot=(0, 0, 2.2)):
-        lantern(42)
+    # Inside Study Room A, over the whiteboard and down on the table: the
+    # one lit window along the office fronts.
+    with item("emergency"), group((-9.93, STUDY_Y - EAST, 2.42)):
+        emergency_light(10, ((-.5, -1.5), (.75, -1.7)))

@@ -83,7 +83,6 @@ from props import emergency
 
 PROPS += [
     ("emergency light", emergency.emergency_light, (.35,-1,-.1)),
-    ("camping lantern", emergency.lantern, (.4,-1,.35)),
     ("red outlet", emergency.red_outlet, (.3,-1,.2)),
 ]
 

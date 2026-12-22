@@ -9,7 +9,7 @@ A high school media center, from a teacher's photos: drop ceiling with LED panel
 | `furniture.py` | Training tables and chairs, the display and lectern, flag, fiction bookcase, low shelving, café tables, puzzle table and stools, game shelf, clock, posters, and both study rooms (Theo's backpack and Chromebook in A) |
 | `office.py` | The staff office you can walk into, from the teacher's photos of his own: U-shaped desk and hutch, monitors, chairs, the Don Quixote boards, the signed banner, roller shades and the jacket on the door |
 | `circulation.py` | The circulation desk and staff side (computer, phone, drawer), the copier, the Chromebook cart, the returns cart, the book bin, the compact shelving and the old print server |
-| `storm.py` | The power cut: emergency lights, lanterns, green exit light, red generator outlets and the glow of the screens that stay on |
+| `storm.py` | The power cut: emergency lights, green exit light, red generator outlets and the glow of the screens that stay on |
 | `radio_calls.py` | Records Ms. Varga’s radio calls from the captions in `assets/js/media/radio.js` |
 | `layout.py` | Where each picture sits in the art atlas |
 | `paint.py` | Draws the art atlas (carpet, ceiling, tile, vinyl, spines, posters, photos, whiteboard, signs, range labels) and the winter view through the classroom windows |
@@ -42,11 +42,11 @@ node verify_media_builder.cjs
 
 ## The power cut
 
-The set is baked twice in one export: with the ceiling panels on, and with only what a power cut leaves (`Rules.fill_switched`, and `sky.switched` for the panels). The game mixes the two with the `grid` uniform, bank by bank from west to east (`assets/js/media/daylight.js`). In a finish's emission, kind 6 surfaces glow with the banks and kind 6.4 surfaces (lanterns, emergency lamps, ready lights) glow while they are out. Anything still lit in the dark has to be on the red-outlet generator circuit or a battery: the copier, the catalog computer, the Chromebook cart and the old server. `tools/room_shots.cjs media out --state '{"power":false,"torch":true}'` renders the dark; for the lit room use `--state '{"power":true,"seen":["began","dark"]}'`, because a new game loses its power on its own.
+The set is baked twice in one export: with the ceiling panels on, and with only what a power cut leaves (`Rules.fill_switched`, and `sky.switched` for the panels). The game mixes the two with the `grid` uniform, bank by bank from west to east (`assets/js/media/daylight.js`). In a finish's emission, kind 6 surfaces glow with the banks and kind 6.4 surfaces (emergency lamps, ready lights) glow while they are out. Anything still lit in the dark has to be on the red-outlet generator circuit or a battery: the copier, the catalog computer, the Chromebook cart and the old server. `tools/room_shots.cjs media out --state '{"power":false,"torch":true}'` renders the dark; for the lit room use `--state '{"power":true,"seen":["began","dark"]}'`, because a new game loses its power on its own.
 
 The dark half needs finer steps than the lit half, so this room stores its light maps as fourth roots (`FINE_LIGHT` in `archiveModel.js`, on through `fineLight` in `view.js`) and adds a step of noise under the last bit. The snow keeps falling while you stand still: `snowfall()` in `view.js` redraws only the windows over the finished frame. Flakes are laid out in metres on sheets at real distances outside the glass, so near ones are larger, fall faster and shift as you walk.
 
-`daylight.js` also holds the flashlight beam (`TORCH_BEAM`), the contrast curve used while the power is out (`STANDING`) and the soft halos round the emergency heads and lanterns (`standbyGlow()`).
+`daylight.js` also holds the flashlight beam (`TORCH_BEAM`), the contrast curve used while the power is out (`STANDING`) and the soft halos round the emergency heads (`standbyGlow()`).
 
 Three export rules in `stage.py` keep the light clean on large plain pieces: `density()` gives them finer charts, `softness()` blurs the chart on their upright faces, and `moved_charts` lights the cart doors where they hang when closed. Painted steel is never given a metal value: even a little makes a full shelf mirror the room. The blur leaves out samples hidden under frames and base boards, so nothing wears a dark halo, and fades out at a chart's rim, so two pieces of wall meet without a step.
 

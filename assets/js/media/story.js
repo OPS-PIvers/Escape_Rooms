@@ -463,9 +463,9 @@ export function trail(c, s, cart = false) {
   const [call] = c.book;
   const missing = c.pieces.map((_, k) => k).filter((k) => k && !has("piece-" + k));
   return [
-    ["varga", seen("varga"), "Ms. Varga left you a note before she ran out.", "Look on the circulation desk counter, by the lantern.", "Examine the yellow sticky note on the circulation desk."],
+    ["varga", seen("varga"), "Ms. Varga left you a note before she ran out.", "Look on the circulation desk counter, under the emergency light on the pillar.", "Examine the yellow sticky note on the circulation desk."],
     ["page2", has("page2"), "The copier woke up when the lights went out. See what it printed.", "The copier stands against the pillar just south of the circulation desk. Its screen is still lit.", "Examine the copier’s output tray and take the page."],
-    ["slip", seen("slip") || s.studyOpen, "Theo has page 1, and his study room is locked. Something is taped to its door.", "Study Room A is the last room along the west wall, at the south end by the Half Caf. There’s a lantern burning in it.", "Examine the door of Study Room A to read the slip."],
+    ["slip", seen("slip") || s.studyOpen, "Theo has page 1, and his study room is locked. Something is taped to its door.", "Study Room A is the last room along the west wall, at the south end by the Half Caf. There’s an emergency light on inside.", "Examine the door of Study Room A to read the slip."],
     ["sheet", seen("sheet") || s.studyOpen, "The door code depends on the Chromebook Theo signed out.", "Chromebooks are signed out on a clipboard on their cart, by the half wall beside the classroom.", "Examine the clipboard on the Chromebook cart."],
     ["study", s.studyOpen, "Use the sign-out sheet to work out Theo’s door code.", "Find Theo Bergstrom (not Teo Marsh) in 4th period. The code is the last four digits of his asset tag.", "Theo’s tag is " + theo.tag + ". Enter " + c.doorCode + " on Study Room A’s keypad."],
     ["page1", has("page1"), "Theo’s things are on the table in Study Room A.", "Look at the papers by his Chromebook.", "Examine the papers on the table in Study Room A."],

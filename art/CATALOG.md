@@ -108,7 +108,6 @@ Built for the media center's blackout. Thumbnails are in `art/catalog/media/shot
 | Prop | Function | Placement | Notes |
 |---|---|---|---|
 | Twin-head emergency light | `emergency_light(power, aim, drop, spread)` | wall, front toward −Y | each head aims at a floor point |
-| Camping lantern (lit) | `lantern(power)` | origin, on a surface | glows while the power is out |
 | Red generator outlet | `red_outlet()` | wall | marks what still has power |
 
 ## Rebuilt from the media center photos
