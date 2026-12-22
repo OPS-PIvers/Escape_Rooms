@@ -579,11 +579,12 @@ def _wrapped(x, y, z0, z1, w, d, m, pic, corner, roll):
     o.data.normals_split_custom_set_from_vertices(normals)
     # The top's own panel and the welt round it, and a dark floor.
     tw, td, tr = w - 2 * roll, d - 2 * roll, max(0.001, corner - roll)
-    welt = rrect(tw + 0.002, td + 0.002, tr, 6, z1 + 0.0006, x, y)
+    # A flat seam: a raised welt shades the narrow top like a slot.
+    welt = rrect(tw + 0.001, td + 0.001, tr, 6, z1 - 0.0006, x, y)
     loft([rrect(tw, td, tr, 6, z1 - 0.004, x, y), rrect(tw, td, tr, 6, z1, x, y)], m, name="Bench top")
     if td > 0.02:
-        _swatch((x, y, z1 + 0.0012), tw - 0.004, td - 0.004, pic, _whole_squares(tw, td), rot=(0, 0, 0))
-    tube(welt, 0.0034, m, closed=True, res=1)
+        _swatch((x, y, z1 + 0.0007), tw - 0.001, td - 0.001, pic, _whole_squares(tw, td), rot=(0, 0, 0))
+    tube(welt, 0.0016, m, closed=True, res=1)
     loft([rrect(w, d, corner, 6, z0 - 0.002, x, y), rrect(w, d, corner, 6, z0 + 0.0, x, y)], m, name="Bench foot")
 
 

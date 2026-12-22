@@ -55,7 +55,28 @@ export async function surfaces(anisotropy) {
 export const albedo = `
   if(CARPET){
     // Under the room's cream light the picture's navy reads as bright blue.
-    vec3 yarn=texture2D(carpetMap,vec2(at.x,-at.z)*.5).rgb;
+    // The real floor is 60 cm tiles laid at random, so lines stop at a
+    // tile's edge. Each tile here takes its own piece of the picture,
+    // some of them a quarter turn round.
+    vec2 q=vec2(at.x,-at.z)/.6;
+    vec2 tile=floor(q),in1=fract(q)-.5;
+    vec3 pick=fract(sin(vec3(dot(tile,vec2(12.99,78.23)),dot(tile,vec2(39.35,11.14)),dot(tile,vec2(73.16,52.24))))*vec3(4375.85,2281.37,9643.21));
+    mat2 lay=pick.z<.45?mat2(1.,0.,0.,1.):pick.z<.7?mat2(-1.,0.,0.,-1.):mat2(0.,1.,-1.,0.);
+    vec2 spot=lay*in1*.3+.15+pick.xy*.7;
+    // The tile's edges must not count as distance, or a blurred line
+    // is drawn round each one.
+    vec2 gx=lay*dFdx(q)*.3,gy=lay*dFdy(q)*.3;
+    #if __VERSION__>=300
+    vec3 yarn=textureGrad(carpetMap,spot,gx,gy).rgb;
+    #else
+    vec3 yarn=texture2D(carpetMap,spot).rgb;
+    #endif
+    // Its joints are near black, not the picture's bright navy.
+    yarn=mix(yarn,yarn*vec3(1.,.72,.42),smoothstep(.015,.06,yarn.b-yarn.r));
+    // Seams between tiles: a hairline, gone in the distance.
+    vec2 rim=.5-abs(in1);
+    float seam=1.-smoothstep(.0015,.0045,min(rim.x,rim.y));
+    yarn*=1.-.28*seam*(1.-smoothstep(.002,.008,length(fwidth(q))));
     vec3 soft=mix(yarn,vec3(dot(yarn,vec3(.3,.55,.15))),.30);
     albedo=mix(vec3(.105,.106,.112),soft,.74)*vec3(.80,.83,.93);
   }
@@ -74,7 +95,7 @@ export const detail = `
     float marks=max(texture2D(smudgeMap,q*1.31).r,
       .8*texture2D(smudgeMap,mat2(-.59,.81,-.81,-.59)*q*.93+.37).r);
     rough+=.32*marks+.10*(haze-.5);
-    albedo*=1.+.02*(haze-.5)-.045*marks;
+    albedo*=1.+.02*(haze-.5)-(n.y>.6?.10:.045)*marks;
     // The pressed texture of the laminate itself.
     height+=.000012*noise3(local*900.)*resolve(.0011,footprint);
   }else if(family==21){

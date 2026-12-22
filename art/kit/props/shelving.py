@@ -246,7 +246,7 @@ def game_shelf(w=1.0, d=0.36, h=0.92, wood="maple", rng=None):
                         deck = rng.sample(prints, len(prints))
                     key = deck.pop()
                     bw, hh = rng.uniform(0.375, 0.41), rng.uniform(0.042, 0.049)
-                    with group((side * 0.232 + rng.uniform(-0.012, 0.012), -0.03 + rng.uniform(-0.012, 0.012), stack + hh / 2 + 0.001),
+                    with group((side * 0.232 + rng.uniform(-0.012, 0.012), -0.03 + rng.uniform(-0.004, 0.004), stack + hh / 2 + 0.001),
                                rot=(0, 0, rng.uniform(-0.03, 0.03))):
                         box(0, 0, 0, bw, 0.255, hh, _games[int(key.split(".")[2])], 0.002)
                         plane((0, -0.1283, 0), bw, hh, *art.get(key))
