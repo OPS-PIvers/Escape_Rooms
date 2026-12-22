@@ -180,8 +180,13 @@ def build_meshes(charts):
         lm = np.zeros((len(p), 2), np.uint16)
         if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
             density = rules.density(name)
+            moved = name in rules.moved_charts
             for q in quads:
-                charts.add(p[q], n[q[0]], lm, q, density)
+                at, facing = p[q], n[q[0]]
+                if moved:
+                    held = rules.probes(name, np.concatenate((at, n[q]), axis=1).astype("f4"))
+                    at, facing = held[:, :3], held[0, 3:]
+                charts.add(at, facing, lm, q, density)
         # Split very large sets spatially for frustum culling.
         zone = ""
         if name in rules.zoned:

@@ -20,7 +20,7 @@ red_plate = material("Red outlet", "b3231c", 0.35, coat=0.3)
 ready_led = material("Ready lamp", "d8312a", 0.3, emit=("ff3a2c", 3.0))
 
 
-def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=0.32):
+def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=0.18):
     """A twin-head battery unit. `aim` is where each head points on the
     floor, from the unit, in metres; `drop` is how far below that floor is."""
     box(0, -0.036, 0, 0.3, 0.072, 0.15, housing, 0.012)

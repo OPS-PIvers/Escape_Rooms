@@ -399,13 +399,16 @@ def puffer_jacket():
             # It grows out of the shoulder, so the armhole seam sits
             # inside the body.
             shoulder = max(0, 1 - f / 0.22) ** 2
-            half, deep = 0.062 - 0.015 * f + 0.02 * shoulder, 0.05 - 0.008 * f + 0.02 * shoulder
+            # The end is rounded over, so no open edge stands up as a flap.
+            cap = min(1, f / 0.13)
+            cap = sqrt(max(0.0004, 1 - (1 - cap) ** 2))
+            half, deep = (0.062 - 0.015 * f + 0.012 * shoulder) * cap, (0.05 - 0.008 * f + 0.012 * shoulder) * cap
             # Creases gather inside the elbow.
             elbow = max(0, 1 - abs(f - 0.55) / 0.16)
             ring_ = []
             for k in range(m):
                 a = tau * k / m
-                out = quilt(gone + 0.007 * sin(a + s) + 0.004 * sin(2 * a), a, 0.0068, 2.1 * s) - 0.006 * elbow * max(0, cos(a)) * (1 + sin(gone * 260))
+                out = cap * quilt(gone + 0.007 * sin(a + s) + 0.004 * sin(2 * a), a, 0.0068, 2.1 * s) - 0.006 * elbow * max(0, cos(a)) * (1 + sin(gone * 260))
                 u, v = (half + out) * cos(a), (deep + out) * sin(a)
                 ring_.append((s * (p[0] + u * across[0] + v * toward[0]),
                               min(-0.006, p[1] + u * across[1] + v * toward[1]),
@@ -447,14 +450,43 @@ def backpack(colour):
              F.black_plastic, name="Backpack strap")
 
 
-def poster_frame(key, w=0.44, h=0.66):
-    """A thin grey metal frame around one of the five book posters."""
-    pic = art.get(key)
+def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
+    """A thin grey metal frame around one of the five book posters, or
+    round `picture` (material, uv) with a white mount that wide."""
+    pic = picture or art.get(key)
+    if mount:
+        plane((0, -0.0105, 0), w, h, F.copy_paper)
     if pic:
-        plane((0, -0.012, 0), w, h, pic[0], pic[1])
+        plane((0, -0.012, 0), w - 2 * mount, h - 2 * mount, pic[0], pic[1])
     for s in (-1, 1):
         box(s * (w / 2 + 0.009), -0.008, 0, 0.018, 0.02, h + 0.036, F.frame_grey, 0.002)
         box(0, -0.008, s * (h / 2 + 0.009), w, 0.02, 0.018, F.frame_grey, 0.002)
+
+
+def pinned(picture, w, h, margin=0.012, tilt=0.0):
+    """A sheet of paper taped flat to a wall at y = 0, centred on the
+    origin: `picture` is (material, uv)."""
+    with group(rot=(0, tilt, 0)):
+        box(0, -0.0012, 0, w, 0.0012, h, F.copy_paper, 0)
+        plane((0, -0.0024, 0), w - 2 * margin, h - 2 * margin, picture[0], picture[1])
+
+
+def sanitizer_dispenser():
+    """A wall dispenser for hand sanitizer: a black rounded cover with a
+    level window, a push plate, a drip tray and its printed card above."""
+    back = [rrect(.13, .012, .005, 5, z, 0, -.006) for z in (-.135, .125)]
+    loft(back, F.black_plastic, name="Dispenser back")
+    loft([rrect(.124 * k, 2 * d, min(.03, d * .8), 7, z, 0, -.012 - d) for z, k, d in
+          ((-.095, .9, .040), (-.085, .97, .046), (.0, 1, .048), (.09, 1, .044), (.108, .95, .037), (.116, .82, .025))],
+         F.black_plastic, name="Dispenser cover")
+    box(0, -.106, .03, .022, .005, .075, F.panel_grey, .001)
+    box(0, -.105, -.066, .082, .022, .042, F.panel_grey, .008)
+    cyl(0, -.052, -.104, .007, .018, F.panel_grey, n=16)
+    box(0, -.058, -.176, .12, .1, .008, F.black_plastic, .004)
+    box(0, -.006, -.155, .1, .012, .04, F.black_plastic, .003)
+    box(0, -.002, .20, .15, .003, .07, F.copy_paper, .001)
+    text("HAND SANITIZER", 0, -.0045, .207, .0135, F.black_plastic, "Sans-Bold")
+    text("push once", 0, -.0045, .186, .010, F.black_plastic, "Sans-Regular")
 
 
 # ---- Jigsaw puzzles ----------------------------------------------------------

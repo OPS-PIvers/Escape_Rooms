@@ -95,14 +95,16 @@ def desk():
     # Anonymous still life, colour studies and illustrations from the book
     # posters. Stagger portrait and landscape mats instead of tiling a strip.
     gallery = [print_uv(i) for i in range(6)] + [cover_uv(key) for key in POSTERS]
-    for end, cols in [(-2.54, 8), (1.035, 7)]:
+    # Every sheet is somebody's own work, so none appears twice.
+    turnout = iter((2, 6, 1, 9, 7, 10, 0, 8))
+    for end, cols in [(-2.3, 5), (1.17, 3)]:
         for i in range(cols):
-            for row in range(2 if (i+cols) % 4 else 1):
-                y = end + i*.272 + prints.uniform(-.012,.012)
+            for row in range(2 if (cols, i) in ((5, 1), (3, 2)) else 1):
+                j = next(turnout, 5)
+                y = end + i*.372 + prints.uniform(-.03,.03)
                 h = prints.choice([.19,.227,.243,.259])
                 w = prints.choice([.195,.226,.242])
                 z = .985 - h/2 - .27*row - prints.uniform(0,.01)
-                j = (5*i + 3*row + cols) % len(gallery)
                 with group((DESK_X-.026, y, z), rot=(0,0,-pi/2)):
                     with group(rot=(0,prints.uniform(-.035,.035),0)):
                         box(0,0,0,w,.001,h,paper_white,0)

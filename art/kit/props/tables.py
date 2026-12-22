@@ -66,7 +66,8 @@ def puzzle_table(w=2.4, d=1.0, h=0.98):
     box(0, 0, h - 0.019, w, d, 0.038, F.laminate_grey, 0.003)
     for s in (-1, 1):
         box(s * (w / 2 - 0.019), 0, (h - 0.038) / 2, 0.038, d, h - 0.038, F.laminate_grey, 0.003)
-    box(0, 0, h - 0.25, w - 0.08, 0.03, 0.4, F.laminate_grey, 0.002)
+    # The modesty panel meets the underside of the top.
+    box(0, 0, h - 0.244, w - 0.076, 0.03, 0.412, F.laminate_grey, 0.0)
 
 
 def cafe_table():

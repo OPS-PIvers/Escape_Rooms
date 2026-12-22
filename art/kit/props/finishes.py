@@ -17,7 +17,7 @@ SPECS = {
     # Laminates and powder coats.
     "laminate": (material, ("White laminate", "e0dfda", 0.32), dict(coat=0.15)),
     "laminate_grey": (material, ("Fog laminate", "c9c8c2", 0.4), {}),
-    "frame_grey": (material, ("Storefront grey", "4f5357", 0.42, 0.55), {}),
+    "frame_grey": (material, ("Storefront grey", "4f5357", 0.55, 0.12), {}),
     "silver": (material, ("Silver powder coat", "b7babd", 0.4, 0.55), dict(speckle=60)),
     "chrome": (material, ("Chrome", "d8d8d8", 0.12, 1.0), {}),
     # Satin, so a broad panel reads as painted steel rather than a mirror.

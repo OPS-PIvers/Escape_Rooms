@@ -154,8 +154,13 @@ def wall(length, holes, *, tile=False, base=True, cuts=()):
         spans.append((cursor, half))
     for a, b in spans:
         span(a,b,0,HEIGHT)
-        if base and not tile:
-            box((a + b) / 2, -0.006, 0.05, b - a, 0.012, 0.1, trim_grey, 0.001)
+    if base and not tile:
+        # The vinyl base runs from door to door, under the windows too.
+        at = -half
+        for a, b in sorted((a, b) for a, b, lo, _ in holes if lo == 0) + [(half, None)]:
+            if a - at > 0.001:
+                box((at + a) / 2, -0.006, 0.05, a - at, 0.012, 0.1, trim_grey, 0.001)
+            at = b
 
 
 def turn(i, j):
@@ -281,7 +286,7 @@ def window_bay(a, b, drop, seed):
     for z in (lo + .066, bar - .045):
         box((s0 + s1) / 2, .034, z, s1 - s0 - .05, .05, .04, window_frame, .003)
     for x in (s0 + .07, s1 - .07):
-        box(x, .036, (lo + bar) / 2, .008, .03, bar - lo - .18, black_plastic, .001)
+        box(x, .036, (lo + bar) / 2, .005, .022, bar - lo - .18, trim_grey, .001)
     box(s1 - .046, -.002, lo + .55, .022, .05, .12, window_frame, .004)
     # The ledge inside, and the drift outside.
     box((a + b) / 2, .05, lo - .012, wide + .05, .2, .034, trim_grey, .004)
@@ -326,8 +331,13 @@ def panel(x, y, power=52, lens=None, tiles=2):
     """An LED flat panel in the ceiling grid: 2x2 ft (tiles=1) on the main
     floor as in the photos, 2x4 (tiles=2) in the small rooms."""
     L = tiles * G
-    box(x, y, HEIGHT - 0.012, G - 0.02, L - 0.02, 0.024, alu, 0.002)
-    box(x, y, HEIGHT - 0.026, G - 0.07, L - 0.07, 0.006, lens or led, 0)
+    # Flush in the grid: a slim white trim round a lens set a little above
+    # it, so there is no box hanging down and no two faces nearly touching.
+    w, t = G - 0.022, 0.016
+    for s in (-1, 1):
+        box(x + s * (w - t) / 2, y, HEIGHT - 0.005, t, L - 0.022, 0.01, fixture_white, 0.001)
+        box(x, y + s * (L - 0.022 - t) / 2, HEIGHT - 0.005, w - 2 * t, t, 0.01, fixture_white, 0.001)
+    plane((x, y, HEIGHT - 0.0045), w - 2 * t, L - 0.022 - 2 * t, lens or led, rot=(pi, 0, 0))
     light((x, y, HEIGHT - 0.06), power, "fff3e3", G - 0.08, (x, y, 0), L - 0.08)
 
 
@@ -407,8 +417,22 @@ def front():
                 continue
             box(x, (Y1 + STUDY_Y) / 2 + WALL / 2, HEIGHT / 2, PART, STUDY_Y - Y1 - WALL, HEIGHT, paint, 0)
         box(mid, STUDY_Y + PART / 2, HEIGHT / 2, a1 - a0 + 2 * PART, PART, HEIGHT, paint, 0)
+        # The base runs all the way round each room: back, both sides, and
+        # under the window beside its door.
         for x0, x1 in bounds:
             box((x0 + x1) / 2, STUDY_Y - 0.006, 0.05, x1 - x0, 0.012, 0.1, trim_grey, 0.001)
+            for x in (x0 + 0.006, x1 - 0.006):
+                runs = [(Y1 + WALL, STUDY_Y - 0.012)]
+                if abs(x + 5.39) < 0.1:  # the way between the print lab and the booth
+                    # The lab's timber track runs along this wall on its side.
+                    runs = [(Y1 + WALL, 7.72), (8.78, STUDY_Y - 0.012)] if x < -5.39 else []
+                for a, b in runs:
+                    box(x, (a + b) / 2, 0.05, 0.012, b - a, 0.1, trim_grey, 0.001)
+            at = x0 + 0.012
+            for a, b in sorted((a + mid, b + mid) for a, b, lo, _ in local if lo == 0 and x0 < (a + b) / 2 + mid < x1) + [(x1 - 0.012, None)]:
+                if a - at > 0.02:
+                    box((at + a) / 2, Y1 + WALL + 0.006, 0.05, a - at, 0.012, 0.1, trim_grey, 0.001)
+                at = b
 
 
 def outer():

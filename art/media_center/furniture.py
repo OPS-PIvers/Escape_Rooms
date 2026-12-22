@@ -14,7 +14,7 @@ from random import Random
 from studio import box, cyl, group, item, mark, marking, material, plane, text, tube
 
 from layout import POSTERS, UV, print_uv, sign_uv
-from props.decor import backpack, flag, jigsaw, jigsaw_box, poster_frame, recycling_bin, trash_can, wall_clock
+from props.decor import backpack, flag, jigsaw, jigsaw_box, pinned, poster_frame, recycling_bin, sanitizer_dispenser, trash_can, wall_clock
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
 from props import workspace, finishes as F
@@ -223,13 +223,11 @@ def lounge(c):
     # On the half wall over the Chromebook cart, like the real one.
     with item("clock"), group((HALF_X - 0.005, 5.48, 2.32), rot=(0, 0, -pi / 2)):
         wall_clock()
-        # Pinned student art and a bell above the charging cart. These are
-        # small copies from the same anonymous gallery as the counter.
-        for j, index in enumerate((2,4,3,1,0)):
-            with group((.24-.213*(j%3),.002,-.505-.255*(j//3)),rot=(0,.021*(j-2),0)):
-                box(0,0,0,.199,.001,.245,F.copy_paper,0)
-                plane((0,-.001,.01),.154,.171,atlas,print_uv(index))
-                cyl(0,-.003,.116,.005,.005,F.alu,rot=(pi/2,0,0))
+        # The day's schedule, the cart's rules and a bell.
+        with group((.14, 0, -.56)):
+            pinned((atlas, UV["schedule"]), .24, .32, tilt=.012)
+        with group((-.17, 0, -.54), rot=(0, -.018, 0)):
+            notice("CHROMEBOOKS", ("Plug it in.", "Shut the lid.", "Lock the cart."), pale_blue)
         box(.59,-.021,.226,.182,.045,.086,F.laminate,.009)
         for side in (-1,1):
             cyl(.59+.047*side,-.045,.226,.022,.005,F.panel_grey,rot=(pi/2,0,0))
@@ -414,7 +412,74 @@ def offices(c):
     return c
 
 
+pale_blue = material("Flyer blue", "c9dcea", 0.7)
+pale_gold = material("Flyer gold", "efdfae", 0.7)
+pale_green = material("Flyer green", "cfe0c6", 0.7)
+
+
+def notice(title, lines, paper=F.copy_paper, w=.216, h=.279):
+    """A photocopied flyer taped at the origin, its face toward -Y."""
+    box(0, -.0012, 0, w, .0012, h, paper, 0)
+    text(title, 0, -.0022, h * .30, min(.03, 1.45 * w / len(title)), black_plastic, "Sans-Bold")
+    box(0, -.0021, h * .23, w * .8, .0006, .0016, black_plastic, 0)
+    for k, line in enumerate(lines):
+        text(line, 0, -.0022, h * (.10 - .115 * k), min(.0165, 1.7 * w / max(map(len, lines))), black_plastic, "Sans-Regular")
+
+
+def dressing():
+    """What a school pins to its pillars and doors (the photos): prints down
+    the copier's pillar with the bell schedule under them, a sanitizer
+    dispenser by the booths, club flyers, framed student work over the
+    south windows. None of it is a clue."""
+    from shared import COLUMN, PILLARS
+
+    half = .2215
+    px, py = -COLUMN[1], COLUMN[0]
+    with item("dressing"):
+        # South face, over the copy paper; west face, toward the offices.
+        for face, sheets in (((px, py - half, 0), (4, 3, 5)), ((px - half, py, 0), (0, 1, 2))):
+            with group(face, rot=(0, 0, 0 if face[1] < py else -pi / 2)):
+                for k, index in enumerate(sheets):
+                    with group((.008 * (-1) ** k, 0, 2.42 - .30 * k)):
+                        pinned((atlas, print_uv(index)), .27, .27, tilt=.012 * (1 - k))
+                if face[1] < py:
+                    with group((0, 0, 1.47)):
+                        pinned((atlas, UV["schedule"]), .24, .32)
+        # The pillar by the booths and the one across from the lounge.
+        with group((PILLARS[0][0], PILLARS[0][1] - half, 0)):
+            with group((0, 0, 1.12)):
+                sanitizer_dispenser()
+            with group((0, 0, 1.74)):
+                pinned((atlas, UV["schedule"]), .27, .36, tilt=-.008)
+        x, y = PILLARS[3]
+        with group((x, y + half, 0), rot=(0, 0, pi)):
+            with group((0, 0, 1.12)):
+                sanitizer_dispenser()
+            with group((-.02, 0, 1.70)):
+                notice("WINTER READS", ("Take three home", "over break.", "No late fees."), pale_blue)
+        with group((x - half, y, 1.62), rot=(0, 0, -pi / 2)):
+            notice("CHESS CLUB", ("Tuesdays, 3:15", "Study Room B", "Boards provided"), pale_gold)
+        # Framed work from the art room, over the south windows.
+        for x, index in ((3.95, 1), (5.3, 3), (6.65, 0), (10.45, 5)):
+            with group((x, PLAN_Y0, 2.46), rot=(0, 0, pi)):
+                poster_frame(w=.52, h=.52, picture=(atlas, print_uv(index)), mount=.055)
+    # Flyers on two of the shut doors, on their front faces.
+    with item("conf-b-door"), group((2.30, PLAN_Y0 - .007, 1.52), rot=(0, 0, pi)):
+        notice("RESERVED", ("Yearbook staff", "Periods 6 and 7"), w=.279, h=.216)
+
+
+def door_flyers():
+    """In the turned frame: club flyers on a shut office door."""
+    a = OFFICES[3][1] - .6
+    with item("office-door-3"), group((a, Y1 + .007, 1.5)):
+        with group((-.12, 0, .02), rot=(0, .015, 0)):
+            notice("DRAMA CLUB", ("Spring auditions", "January 12 to 14", "in the Half Caf"), pale_green)
+        with group((.13, 0, -.04), rot=(0, -.02, 0)):
+            notice("TUTORS", ("Math and science", "Every lunch", "Study Room A"), pale_gold)
+
+
 def plan_build():
+    dressing()
     c = classroom()
     c = lounge(c)
     c = half_caf(c)
@@ -425,6 +490,7 @@ def turned_build(c):
     """Inside the quarter turn (see shared.py), and inside stage.py's
     group that moves the office column EAST."""
     posters()
+    door_flyers()
     c = study_rooms(c)
     offices(c)
     import office

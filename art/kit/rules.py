@@ -41,6 +41,10 @@ class Rules:
         """Whether large flat quads of this piece get light-atlas charts."""
         return True
 
+    # Pieces whose light charts are sampled where probes() puts them too, not
+    # only their corners. probes() must move each face as a whole.
+    moved_charts = frozenset()
+
     def density(self, name):
         """Light-chart texels per metre."""
         return 61

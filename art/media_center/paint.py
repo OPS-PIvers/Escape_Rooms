@@ -281,6 +281,11 @@ def poster(key, w=341, h=512):
         c.rectangle([0, 0, cw, ch], fill=(30, 30, 34))
     ink, by, lines, size, face = POSTER_TITLES[key]
     title(lines, ink, 18, size, face)
+    if key == "lighthouse":
+        # Foam behind the author's name: a soft shade of the sea under it.
+        shade = Image.new("L", cover.size, 0)
+        ImageDraw.Draw(shade).rectangle([0, (ch - 40) * K, cw * K, ch * K], fill=200)
+        cover.paste(Image.new("RGB", cover.size, (22, 44, 74)), (0, 0), shade.filter(ImageFilter.GaussianBlur(9 * K)))
     c.text((20, ch - 30), by, font=by_font, fill=ink)
     img.paste(cover, (m * K, m * K))
     # The library's line under each cover.
@@ -376,7 +381,9 @@ def ranges(w=512, h=256):
         x0, y0 = (i % 3) * cw, (i // 3) * ch
         d.rectangle([x0 + 3, y0 + 3, x0 + cw - 4, y0 + ch - 4], fill=(252, 252, 250), outline=(30, 30, 30), width=3)
         d.text((x0 + (cw - d.textlength(span, font=big)) / 2, y0 + 30), span, font=big, fill=(20, 20, 20))
-        d.text((x0 + (cw - d.textlength(words, font=small)) / 2, y0 + 80), words, font=small, fill=(60, 60, 60))
+        # Two subjects to a card go on two lines, clear of the border.
+        for k, line in enumerate(words.split(" · ")):
+            d.text((x0 + (cw - d.textlength(line, font=small)) / 2, y0 + 74 + 17 * k), line, font=small, fill=(60, 60, 60))
     return img
 
 
@@ -418,10 +425,17 @@ def quixote_blue(w=360, h=460):
     """A student's painted canvas (Paul's quixote-blue.jpg): the tall blue
     windmill on cream, with "Don Quixote" set in white across the mill
     and the author under it."""
-    img = fit(photo("quixote-blue.jpg"), (w * K, h * K))
-    _centred(img, _scrawl("Don", 54, (246, 246, 240), 3), w * 0.43, h * 0.5)
-    _centred(img, _scrawl("Quixote", 64, (246, 246, 240), 2), w * 0.5, h * 0.61)
-    _centred(img, _scrawl("MIGUEL  de  CERVANTES", 13, (240, 240, 236), 1, "Sans-Regular"), w * 0.52, h * 0.86)
+    # In close, as on the real canvas: the sails run off the edges and the
+    # mill is wide enough to carry the hand-painted title.
+    img = photo("quixote-blue.jpg")
+    W, H = img.size
+    wide = 0.70 * W
+    x0, y0 = 0.155 * W, 0.19 * H
+    img = img.crop(tuple(round(v) for v in (x0, y0, x0 + wide, y0 + wide * h / w))).resize((w * K, h * K), Image.LANCZOS)
+    white = (246, 246, 240)
+    _centred(img, _scrawl("Don", 56, white, 3, "round"), w * 0.40, h * 0.40)
+    _centred(img, _scrawl("Quixote", 74, white, 2, "round"), w * 0.5, h * 0.52)
+    _centred(img, _scrawl("MIGUEL de CERVANTES", 21, white, 1, "round"), w * 0.5, h * 0.80)
     return img
 
 
@@ -431,8 +445,8 @@ def quixote_cream(w=360, h=460):
     set in orange across the top and the author under it."""
     img = fit(photo("quixote-cream.jpg"), (w * K, h * K))
     orange = (214, 96, 34)
-    _centred(img, _scrawl("DON QUIXOTE", 46, orange, 1, "Serif-Regular"), w * 0.5, h * 0.06)
-    _centred(img, _scrawl("MIGUEL  de  CERVANTES", 12, orange, 1, "Sans-Regular"), w * 0.5, h * 0.17)
+    _centred(img, _scrawl("DON QUIXOTE", 60, orange, 1, "round"), w * 0.5, h * 0.04)
+    _centred(img, _scrawl("MIGUEL de CERVANTES", 21, orange, 0.6, "round"), w * 0.52, h * 0.20)
     return img
 
 

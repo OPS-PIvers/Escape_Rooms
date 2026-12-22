@@ -62,7 +62,7 @@ studio.fine.update(
         "office-doors",
         "lab-flat-file", "lab-trimmer", "lab-proof", "lab-track",
         "booth-deck", "booth-desk", "booth-mic", "holds-truck",
-        "emergency", "lantern", "outlets",
+        "emergency", "lantern", "outlets", "dressing",
     }
 )
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-")
@@ -84,6 +84,7 @@ class Media(Rules):
     fill_switched = 0.93
     zoned = {"building", "floor", "lights", "furniture"}
     welded = frozenset({"building"})
+    moved_charts = frozenset({"cart-door-l", "cart-door-r"})
     # Daylight and white LED light bouncing off white walls and desks: a
     # neutral, slightly cool fill, stronger than Night Shift's lamplight.
     fill = (0.93, 0.95, 1.0, 1.5)
@@ -93,7 +94,7 @@ class Media(Rules):
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "lantern")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "lantern", "flag")
 
     def probes(self, name, points):
         # Light each office drawer where it slides out to, not shut in
@@ -106,6 +107,19 @@ class Media(Rules):
             # one to the other. Light them from further along.
             corner = (abs(points[:, 3:5]).min(axis=1) > .3) & (abs(points[:, 5]) < .1)
             points[corner, 2] = points[corner, 2].clip(.45, 2.5)
+        if name in ("cart-door-l", "cart-door-r"):
+            # Modelled standing open, but first seen shut: the outside gets
+            # the light of a closed pair, the inside that of the open cart.
+            # The hinges are view.js's cartL and cartR, in the plan frame.
+            u, v, turn = (4.334, 5.955, 1.9) if name == "cart-door-l" else (4.334, 5.005, -1.9)
+            co, si = cos(turn), sin(turn)
+            nx = co * points[:, 3] - si * points[:, 4]
+            out = nx < .5
+            dx, dy = points[:, 0] - u, points[:, 1] - v
+            shut = points.copy()
+            shut[:, 0], shut[:, 1] = u + co * dx - si * dy, v + si * dx + co * dy
+            shut[:, 3], shut[:, 4] = nx, si * points[:, 3] + co * points[:, 4]
+            points[out] = shut[out]
         if name in FLAT_FILES:
             points[:, 1] -= .315
         if name in ("drawer", "tin-lid"):
@@ -155,7 +169,9 @@ class Media(Rules):
         if name.startswith(("lab-", "booth-deck", "booth-desk")):
             return 82
         if name == "building":
-            return 27
+            return 31
+        if name in ("hightop", "puzzle-table"):
+            return 80
         if name == "ceiling-grid":
             return 22
         if name == "floor":
