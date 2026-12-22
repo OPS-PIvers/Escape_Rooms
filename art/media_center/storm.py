@@ -64,4 +64,4 @@ def turned():
     # Inside Study Room A, over the whiteboard and down on the table: the
     # one lit window along the office fronts.
     with item("emergency"), group((-9.93, STUDY_Y - EAST, 2.42)):
-        emergency_light(4.5, ((-.35, -1.5), (.5, -1.7)), stand=1.3, stray=.25)
+        emergency_light(7, ((-.35, -1.5), (.5, -1.7)))

@@ -253,20 +253,12 @@ def ceilings():
             if k in (3, 5):
                 continue
             panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=54)
-            upward(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2)
         # Conference Room B.
         a, b = SOUTH_ROOMS[0]
         panel((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2, power=54)
-        upward((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2)
     with item("office-light"):
         a, b = OFFICES[1]
         panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=58, lens=office_led)
-        upward(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2)
-
-
-def upward(x, y):
-    """What a small room's desk and white walls send back to its ceiling."""
-    light((x, y, .95), 15, "f4f1ea", 1.5, (x, y, HEIGHT), 1.5)
 
 
 def window_bay(a, b, drop, seed):
@@ -662,22 +654,10 @@ def pillars():
             box(x, y, 0.05, 0.456, 0.456, 0.1, trim_grey, 0.002)
 
 
-def bounce():
-    """The light the carpet, desks and walls throw back up. The baker has
-    no real second bounce, so broad, dim lights a little above the desks
-    face the ceiling: the tiles brighten round the room's middle and fall
-    off into the corners, as in the photos, instead of one flat grey."""
-    with item("lights"):
-        for x in (PLAN_X0 + 2.6, PLAN_X0 + 7.6, PLAN_X0 + 12.6, PLAN_X1 - 2.6):
-            for y in (PLAN_Y0 + 2.8, PLAN_Y0 + 8.0, PLAN_Y0 + 13.2, PLAN_Y1 - 2.8):
-                light((x, y, 1.0), 50, "f4f1ea", 4.4, (x, y, HEIGHT), 4.4)
-
-
 def build():
     """The plan-frame shell. stage.py adds front() and column() inside the
     quarter turn."""
     floors()
     ceilings()
-    bounce()
     outer()
     pillars()

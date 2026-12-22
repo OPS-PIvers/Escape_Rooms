@@ -283,7 +283,44 @@ def merge(parts):
     return (geom[keep], lm[keep], idx.astype(np.uint32)), reduced
 
 
-def trace(lib, meshes, names, chart_samples, lamps, quality):
+FACE = np.dtype([("rgb", "3f4"), ("chart", "i4"), ("s", "3f4"), ("t", "3f4")])
+
+
+def faces_seen(meshes, names, materials):
+    """What each occluding triangle sends back when light falls on it: its
+    colour, and where the baker finds the light that reached it."""
+    image = bpy.data.images.load(str(rules.print_image)) if rules.print_image else None
+    if image:
+        w, h = image.size
+        pixels = np.empty(w * h * 4, "f4")
+        image.pixels.foreach_get(pixels)
+        k = w // 256
+        small = pixels.reshape(h // k, k, w // k, k, 4)[..., :3].mean(axis=(1, 3))
+        small = np.where(small < 0.04045, small / 12.92, ((small + 0.055) / 1.055) ** 2.4)
+    rows = [palette(m) for m in materials]
+    colour = np.array([r[1:4] for r in rows], "f4")
+    printed = np.array([r[4] in (1, 2) for r in rows])
+    out = []
+    for name, (v, lm, faces) in zip(names, meshes):
+        if not rules.casts_shadow(name):
+            continue
+        mat = v[faces[:, 0], 8].astype(int)
+        f = np.zeros(len(faces), FACE)
+        f["rgb"] = colour[mat]
+        if image:
+            uv = v[faces][:, :, 6:8].mean(axis=1)
+            n = small.shape[0]
+            texel = small[(uv[:, 1] * n).clip(0, n - 1).astype(int), (uv[:, 0] * n).clip(0, n - 1).astype(int)]
+            f["rgb"][printed[mat]] *= texel[printed[mat]]
+        f["rgb"] = rules.sends_back(name, v[faces][:, :, :3].mean(axis=1), f["rgb"]).clip(0, 0.88)
+        at = lm[faces].astype("f4")
+        f["chart"] = (at > 0).all(axis=(1, 2))
+        f["s"], f["t"] = (at[..., 0] - 1) / 2, (at[..., 1] - 1) / 2
+        out.append(f)
+    return np.ascontiguousarray(np.concatenate(out))
+
+
+def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
     verts = np.concatenate([v[:, :3] for v, _, _ in meshes]).astype("f4", order="C")
     tri = []
     cursor = 0
@@ -315,6 +352,18 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
         bake = lambda *args: library.irradiance_fill(*args, r, g, b, gain)
     else:
         bake = library.irradiance
+    if rules.bounced:
+        seen = faces_seen(meshes, names, materials)
+        start, charts = 0, []
+        for ((w, h), *_), (x, y) in zip(atlas.charts, atlas.locations):
+            charts.append((start, x, y, w, h))
+            start += w * h
+        charts = np.array(charts, "i4")
+        # The charts' samples come after the vertices'.
+        charts[:, 0] += len(verts)
+        bake = lambda *args: library.irradiance_bounced(
+            *args, ptr(seen), ptr(charts), len(charts), atlas.width, atlas.height, ctypes.c_float(rules.haze)
+        )
     print(
         f"{len(verts)} vertices, {len(tri)} triangles, {len(probes)} lighting samples, {len(lamps)} lights",
         flush=True,
@@ -335,7 +384,7 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
         raise RuntimeError(f"Embree returned {error}")
     global hidden
     hidden = None
-    if getattr(rules, "fill_switched", 0):
+    if rules.bounced or getattr(rules, "fill_switched", 0):
         library.irradiance_covered.restype = ctypes.POINTER(ctypes.c_uint8)
         flags = np.ctypeslib.as_array(library.irradiance_covered(), shape=(len(probes),))
         hidden = flags[len(verts) :].astype(bool)
@@ -391,7 +440,7 @@ def export(build, output, lib, quality):
         batches.append(batch)
         previews.append(reduced)
         names.append(name)
-    paint, grid = trace(lib, batches, names, chart_samples, lamps, quality)
+    paint, grid = trace(lib, batches, names, chart_samples, lamps, quality, materials, atlas)
     if hidden is not None:
         fill_hidden(atlas.charts, grid)
     print(f"Lighting done at {monotonic() - t:.1f}s", flush=True)

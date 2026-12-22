@@ -81,16 +81,18 @@ class Media(Rules):
     # (storm.py). view.js brings it up and down, and the walk-in office also
     # has a switch by its door.
     switched = {"lights", "office-light", "lab-bench", "booth-wall", "booth-deck"}
-    fill_switched = 0.93
     zoned = {"building", "floor", "lights", "furniture"}
     welded = frozenset({"building"})
     moved_charts = frozenset({"cart-door-l", "cart-door-r"})
-    # Daylight and white LED light bouncing off white walls and desks: a
-    # neutral, slightly cool fill, stronger than Night Shift's lamplight.
-    fill = (0.93, 0.95, 1.0, 1.5)
-    # Contact shadows under the furniture and darker corners: openness rays
-    # reach under seats and tables and shade the panels' light as well.
-    occlusion = (2.0, 0.75, 0.55)
+    # Light bounces for real between the walls, the tables and the carpet.
+    bounced = True
+    print_image = Path(__file__).with_name("materials.png")
+    haze = 0.0015
+
+    def sends_back(self, name, centres, colour):
+        # daylight.js draws the ceiling tiles darker than their picture.
+        colour[centres[:, 2] > 2.895] *= 0.675
+        return colour
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.

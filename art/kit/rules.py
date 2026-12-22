@@ -26,6 +26,13 @@ class Rules:
     # Share of the fill (0-1) that goes out with the switched lights, for a
     # room that can lose its power. Needs `fill` and `occlusion`.
     fill_switched = 0.0
+    # True bakes real bounced light: every surface lights its neighbours in
+    # its own colour, and `fill`, `occlusion` and `fill_switched` are unused.
+    # Needs FINE_LIGHT in the game. print_image is the sheet of the printed
+    # finishes, for their colours, and haze a trace of light everywhere.
+    bounced = False
+    print_image = None
+    haze = 0.0
     # Pieces whose corners snap to one half-millimetre grid shared by the
     # whole room. Zones are stored with their own 16-bit ranges, so without
     # it a wall's neighbours round differently and pinholes sparkle along
@@ -53,6 +60,12 @@ class Rules:
     def density(self, name):
         """Light-chart texels per metre."""
         return 61
+
+    def sends_back(self, name, centres, colour):
+        """The share of light a piece's triangles return, one row each, for
+        a room whose shader darkens a surface or whose colours are not its
+        materials' own. Used with `bounced`."""
+        return colour
 
     def casts_shadow(self, name):
         """Pieces that move aside during play can be left out as occluders."""
