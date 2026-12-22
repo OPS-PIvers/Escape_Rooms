@@ -72,8 +72,10 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
     pic = spine_uv(j, rng.randrange(4), t)
     if bound and t > 0.017:
         board = 0.0022
-        # Page block, set back from the boards' edges.
-        box(0, out + d / 2 + 0.002, bh / 2, t - 2 * board, d - 0.006, bh - 0.006, F.pages, 0)
+        # Page block, set back from the boards' edges. It starts behind the
+        # rounded back: corners buried in there bake black, and the shade
+        # runs along the pages until the book looks hollow.
+        box(0, out + (d + 0.0075) / 2, bh / 2, t - 2 * board, d - 0.0095, bh - 0.006, F.pages, 0)
         for s in (-1, 1):
             box(s * (t / 2 - board / 2), out + d / 2, bh / 2, board, d, bh, m, 0)
         # The rounded back, a flattened half round proud of the boards.
