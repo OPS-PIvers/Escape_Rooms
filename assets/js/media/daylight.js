@@ -96,7 +96,7 @@ export const finish = `
   if(abs(coat.x-.85)<.001&&at.y>1.&&(at.x>14.24||at.z<-8.95))
     c+=albedo*vec3(.90,.97,1.05)*(.62+.10*sin(at.y*9.+at.x+at.z));
   // In the storm light the window glow dies away across the room.
-  c*=1.-.42*(1.-lampNow)*max(n.x,0.)*(1.-abs(n.y))*smoothstep(3.,11.,14.3-at.x)*step(at.z,9.3);
+  c*=1.-.42*(1.-lampNow)*max(n.x,0.)*(1.-abs(n.y))*smoothstep(3.,11.,14.3-at.x)*step(-5.86,at.x)*(1.-smoothstep(7.5,10.5,at.z));
   // A ceiling panel with no power is grey plastic, not a dim lamp.
   if(kind>5.5 && kind<6.2) c*=mix(.4,1.,lampNow);
   // The camera's toe holds the texture of black cloth even against the
