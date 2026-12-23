@@ -19,6 +19,7 @@ export const power = `
 #define VENEER .2
 uniform float grid;
 uniform sampler2D carpetMap;
+uniform sampler2D coverMap;
 uniform sampler2D smudgeMap;
 uniform sampler2D wallMap;
 #define CARPET (surfaceKind>23.5&&surfaceKind<24.5)
@@ -33,6 +34,7 @@ float lampHere(){
 export function grain([name, , , , kind]) {
   if (kind !== 0) return undefined;
   if (name === "Carpet") return 24;
+  if (name === "Novel cover") return 25;
   if (/laminate|copier white/i.test(name)) return 20;
   if (/polypropylene/i.test(name)) return 21;
   if (/eggshell wall/i.test(name)) return 22;
@@ -44,15 +46,17 @@ export function grain([name, , , , kind]) {
 // hard surfaces, and rolled wall paint (paint.py::surfaces).
 export async function surfaces(anisotropy) {
   const loader = new T.TextureLoader();
-  const maps = await Promise.all(["carpet", "smudges", "wall"].map((name) => loader.loadAsync(asset("assets/media/" + name + ".webp"))));
+  const maps = await Promise.all(["carpet", "smudges", "wall", "covers"].map((name) => loader.loadAsync(asset("assets/media/" + name + ".webp"))));
   for (const map of maps) {
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.anisotropy = anisotropy;
   }
-  maps[0].colorSpace = T.SRGBColorSpace;
-  return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] } };
+  maps[0].colorSpace = maps[3].colorSpace = T.SRGBColorSpace;
+  return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] }, coverMap: { value: maps[3] } };
 }
 export const albedo = `
+  // The face-out novels, each mapped to its cover (layout.py::novel_uv).
+  if(surfaceKind>24.5&&surfaceKind<25.5)albedo=texture2D(coverMap,coords.xy).rgb;
   if(CARPET){
     // Under the room's cream light the picture's navy reads as bright blue.
     // The real floor is 60 cm tiles laid at random, so lines stop at a

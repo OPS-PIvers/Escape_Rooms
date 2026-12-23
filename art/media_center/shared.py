@@ -151,7 +151,7 @@ framed_art["surface"] = [0.07, 0, 0.15]
 art.glazed[atlas.name] = framed_art
 
 # The pictures kit props look for (art/kit/props/art.py).
-from layout import POSTERS, cover_uv, fabric_uv  # noqa: E402
+from layout import COVERS, POSTERS, cover_uv, fabric_uv, novel_uv  # noqa: E402
 
 art.register(spine_art, {"spines": UV["spines"]})
 art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1), "fabric.sofa": fabric_uv(2)})
@@ -159,6 +159,10 @@ art.register(atlas, {f"game.{i}.{c}": paper_uv("game", i) for i, (_, c) in enume
 art.register(atlas, {"ream": paper_uv("ream", 0)})
 art.register(atlas, {key: UV[key] for key in POSTERS})
 art.register(atlas, {"cover." + key: cover_uv(key) for key in POSTERS})
+# The face-out novels have a texture of their own (covers.webp). The colour
+# here is only what they bounce; daylight.js draws the picture.
+novels = material("Novel cover", "9a8f82", 0.36, coat=0.25)
+art.register(novels, {"cover." + key: novel_uv(key) for key in COVERS})
 
 
 def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0), mat=None):

@@ -54,6 +54,7 @@ export const mediaAssets = [
   ["assets/media/carpet.webp", "image/webp"],
   ["assets/media/smudges.webp", "image/webp"],
   ["assets/media/wall.webp", "image/webp"],
+  ["assets/media/covers.webp", "image/webp"],
   ["assets/media/west.webp", "image/webp"],
   ["assets/media/jigsaw.webp", "image/webp"],
   ["assets/media/jigsaw-face.webp", "image/webp"],

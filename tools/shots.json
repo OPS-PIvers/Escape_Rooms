@@ -609,6 +609,7 @@
    },
    { "name": "table-shine", "x": -2.1, "z": 1.9, "yaw": 0.0, "pitch": -0.5 },
    { "name": "wall-close", "x": -3.6, "z": 1.9, "yaw": -1.2, "pitch": -0.1 },
+   { "name": "covers", "x": 0.25, "z": 1.9, "yaw": 2.3, "pitch": -0.42 },
    { "name": "sofa-corner", "x": 4.6, "z": 5.2, "yaw": -0.95, "pitch": -0.3 },
    { "name": "sofa-back", "x": -0.4, "z": 1.2, "yaw": 2.45, "pitch": -0.22 },
    { "name": "photo-3307", "x": 7.0, "z": 0.6, "yaw": -2.45, "pitch": -0.1 },

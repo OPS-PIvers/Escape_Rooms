@@ -12,7 +12,7 @@ A high school media center, from a teacher's photos: drop ceiling with LED panel
 | `storm.py` | The power cut: emergency lights, green exit light, red generator outlets and the glow of the screens that stay on |
 | `radio_calls.py` | Records Ms. Varga’s radio calls from the captions in `assets/js/media/radio.js` |
 | `layout.py` | Where each picture sits in the art atlas |
-| `paint.py` | Lays the teacher's pictures (`photos/`) into the art atlas and sets the type on signs and labels. `paint.py fabric papers` redoes only those cells; `paint.py surfaces` writes the repeating carpet, smudge and wall pictures to `assets/media/` |
+| `paint.py` | Lays the teacher's pictures (`photos/`) into the art atlas and sets the type on signs and labels. `paint.py fabric papers` redoes only those cells; `paint.py surfaces` writes the repeating carpet, smudge and wall pictures to `assets/media/`; `paint.py covers` cuts the sixteen book covers out of the two sheets, sets their titles and writes `assets/media/covers.webp` |
 | `stage.py` | Builds the whole set and holds the export rules |
 
 ## Two frames
@@ -50,7 +50,7 @@ The dark half needs finer steps than the lit half, so this room stores its light
 
 Light bounces for real (`bounced` in `stage.py`): the baker follows it through four passes between the walls, tables, books and carpet, so there is no made-up fill.
 
-`carpet.webp` (2 m square, laid as 60 cm tiles that each take a random piece and turn, as on the real floor), `smudges.webp` and `wall.webp` are the teacher's pictures, drawn by `albedo` and `detail` in `daylight.js`. Smudges and wall are each laid twice, at sizes that don't divide, so no repeat shows. `grain()` and `detail` also give this room's laminate, moulded plastic, wall paint and dark plastic their own close-up wear (cloth arcs, fingerprints, pebble, roller stipple), and `roomLights` in `view.js` traces reflections up to the real ceiling panels. `photo-3308` in `tools/shots.json` stands where the teacher took that photo, for side-by-side checks. `school_day()` and `PUSHED` in `furniture.py` hold what the last class left lying about; `walk.js` mirrors `PUSHED`.
+`carpet.webp` (2 m square, laid as 60 cm tiles that each take a random piece and turn, as on the real floor), `smudges.webp`, `wall.webp` and `covers.webp` (sixteen book covers in a 4 × 4 grid, keyed in `layout.py` `COVERS`) are the teacher's pictures, drawn by `albedo` and `detail` in `daylight.js`. Smudges and wall are each laid twice, at sizes that don't divide, so no repeat shows. `grain()` and `detail` also give this room's laminate, moulded plastic, wall paint and dark plastic their own close-up wear (cloth arcs, fingerprints, pebble, roller stipple), and `roomLights` in `view.js` traces reflections up to the real ceiling panels. `photo-3308` in `tools/shots.json` stands where the teacher took that photo, for side-by-side checks. `school_day()` and `PUSHED` in `furniture.py` hold what the last class left lying about; `walk.js` mirrors `PUSHED`.
 
 Three export rules in `stage.py` keep the light clean on large plain pieces: `density()` gives them finer charts, `softness()` blurs the chart on their upright faces, and `moved_charts` lights the cart doors where they hang when closed. Painted steel is never given a metal value: even a little makes a full shelf mirror the room. The blur leaves out samples hidden under frames and base boards, so nothing wears a dark halo, and fades out at a chart's rim, so two pieces of wall meet without a step.
 

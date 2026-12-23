@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from layout import GAMES, NOTICES, POSTERS, RANGES, SIGNS, UV, paper_box, print_uv, range_uv, sign_uv
+from layout import COVERS, GAMES, NOTICES, POSTERS, RANGES, SIGNS, UV, paper_box, print_uv, range_uv, sign_uv
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -584,6 +584,75 @@ def papers(size=1016):
     return out
 
 
+OPEN = "/usr/share/fonts/"
+FACES = {"inter": OPEN + "opentype/inter/InterDisplay-Black.otf", "light": OPEN + "opentype/inter/InterDisplay-Medium.otf",
+         "slab": OPEN + "truetype/crosextra/Caladea-Bold.ttf", "italic": OPEN + "truetype/crosextra/Caladea-BoldItalic.ttf",
+         "humanist": OPEN + "truetype/crosextra/Carlito-Bold.ttf", "mono": OPEN + "truetype/jetbrains-mono/JetBrainsMono-ExtraBold.ttf",
+         "classic": OPEN + "truetype/freefont/FreeSerifBold.ttf", "gothic": OPEN + "truetype/freefont/FreeSansBold.ttf",
+         "marker": str(HERE / "fonts/kalam-latin-400-normal.woff"), "loose": str(HERE / "fonts/caveat-latin-700-normal.woff"),
+         "round": str(HERE / "fonts/patrick-hand-latin-400-normal.woff")}
+# Title lines, face, ink, height of the first line (share of the cover),
+# how much of the width the longest line takes, then the author, its ink
+# and whether it stands over or under the title, or at the foot.
+NOVELS = {
+    "cabin": (["LAST CABIN", "NORTH"], "slab", (244, 240, 222), .075, .74, "INES CALLOWAY", (214, 232, 222), "under"),
+    "bicycle": (["Summer on", "Two Wheels"], "round", (255, 246, 222), .10, .78, "TOMAS BERROW", (120, 36, 30), "under"),
+    "lake": (["MORNING ON", "HALE LAKE"], "light", (52, 68, 88), .085, .70, "Hana Whitlock", (52, 68, 88), "over"),
+    "crow": (["CROW", "SEASON"], "gothic", (26, 24, 24), .045, .62, "R. J. SORREL", (178, 48, 34), "under"),
+    "teacups": (["The Teetering", "Tea Shop"], "loose", (96, 74, 66), .04, .60, "PRIYA VENN", (112, 88, 76), "over"),
+    "ring": (["RING", "WALKER"], "mono", (250, 190, 128), .085, .74, "MARCUS OLLERY", (236, 226, 236), "over"),
+    "path": (["THE PATH TO", "PINE GATE"], "classic", (34, 74, 52), .09, .76, "WREN HALDANE", (96, 110, 70), "under"),
+    "rooftops": (["WATER TOWER", "CLUB"], "marker", (255, 214, 92), .06, .82, "LEO SANTORO-KIM", (232, 222, 244), "under"),
+    "court": (["HALF", "COURT"], "inter", (250, 226, 180), .06, .66, "DEE APPLEWOOD", (244, 150, 80), "under"),
+    "lamp": (["ONE LAMP", "BURNING"], "classic", (246, 206, 120), .08, .72, "ELI BRANDVOLD", (222, 214, 196), "over"),
+    "leaves": (["LOUD", "GREEN PLACES"], "inter", (255, 250, 236), .07, .84, "AMARA FINCH", (22, 72, 56), "under"),
+    "wishes": (["A Field Guide", "to Wishes"], "italic", (92, 68, 44), .075, .76, "SUNNY PARK-ELLIS", (134, 108, 78), "under"),
+    "pilot": (["Paper", "Pilot"], "light", (255, 255, 255), .08, .62, "G. T. HARROW", (24, 66, 104), "under"),
+    "keep": (["THE", "CLOUD KEEP"], "slab", (255, 236, 200), .06, .80, "ODILE MARCHETTI", (255, 236, 216), "under"),
+    "viaduct": (["THE VIADUCT", "LINE"], "gothic", (252, 236, 200), .06, .80, "FRANCES WELD", (252, 236, 200), "under"),
+    "desk": (["The Desk", "Upstairs"], "italic", (40, 52, 70), .075, .64, "JONAH PELL", (40, 52, 70), "over"),
+}
+
+
+def covers(out):
+    """The sixteen face-out novels: the teacher's pictures cut apart, each
+    with its title set in type over the calm top of the picture."""
+    cw, ch = 512, 683
+    sheet = Image.new("RGB", (cw * 4, ch * 4))
+    pictures = [photo("covers-1.jpg"), photo("covers-2.jpg")]
+    for i, key in enumerate(COVERS):
+        src = pictures[i // 8]
+        w, h = src.width / 4, src.height / 2
+        x, y = i % 4 * w, i % 8 // 4 * h
+        # Four pixels in from the cut, clear of the neighbour's colour.
+        img = src.crop((round(x) + 4, round(y) + 4, round(x + w) - 4, round(y + h) - 4)).resize((cw * 2, ch * 2), Image.LANCZOS)
+        d = ImageDraw.Draw(img)
+        lines, face, ink, top, share, by, by_ink, where = NOVELS[key]
+        probe = ImageFont.truetype(FACES[face], 100)
+        size = 100 * share * img.width / max(d.textlength(s, font=probe) for s in lines)
+        size = round(min(size, img.height * .135))
+        f, small = ImageFont.truetype(FACES[face], size), ImageFont.truetype(FACES["light"], round(img.width * .043))
+        line, at = size * 1.0, top * img.height
+
+        def centred(s, y, font, fill, track=0):
+            wide = d.textlength(s, font=font) + track * (len(s) - 1)
+            x = (img.width - wide) / 2
+            for c in s if track else [s]:
+                d.text((x, y), c, font=font, fill=fill, anchor="lt" if not track else "ls")
+                x += d.textlength(c, font=font) + track
+
+        if where == "over":
+            centred(by, at, small, by_ink, img.width * .008)
+            at += img.width * .055
+        for s in lines:
+            centred(s, at, f, ink)
+            at += line
+        if where == "under":
+            centred(by, at + img.width * .055, small, by_ink, img.width * .008)
+        sheet.paste(img.resize((cw, ch), Image.LANCZOS), (i % 4 * cw, i // 4 * ch))
+    sheet.save(out / "covers.webp", quality=84)
+
+
 def surfaces(out):
     """The three pictures that repeat across whole surfaces, each its own
     texture (daylight.js). The carpet is 2 m square. The other two are read
@@ -645,6 +714,7 @@ def main():
     west_view().save(out / "west.webp", quality=86)
     jigsaw_pictures(out)
     surfaces(out)
+    covers(out)
     print("painted", out)
 
 
@@ -654,6 +724,11 @@ if __name__ == "__main__":
     import sys
 
     wanted = sys.argv[1:]
+    if "covers" in wanted:
+        covers(ROOT / "assets/media")
+        wanted.remove("covers")
+        if not wanted:
+            sys.exit()
     if "surfaces" in wanted:
         surfaces(ROOT / "assets/media")
         wanted.remove("surfaces")

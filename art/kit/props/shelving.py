@@ -18,7 +18,7 @@ from studio import box, brass, cyl, group, item, lathe, linen, mark, material, p
 
 from props import art
 from props import finishes as F
-from props.books import bookend, books, flat, shelf_label
+from props.books import JACKETS, bookend, books, flat, jackets, shelf_label
 
 _rng = Random(31)
 _games = []
@@ -152,19 +152,29 @@ def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=
                     fill(inner - 0.02, step - 0.03, d / 2, rng, bound)
 
 
-def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons", "field", "signal"), wood="maple", rng=None, card=True):
-    """A low display with sloped face-out shelves on its front, the books'
-    covers to the room (registered pictures 'cover.<key>'), a flat top.
-    The books face -Y. `card` stands a tent card on the top of a long one."""
+def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons", "field", "signal"), wood="maple", rng=None, card=True,
+                   rows=None, boards=None):
+    """A low display case, its books facing -Y: covers to the room on small
+    easels (registered pictures 'cover.<key>') beside short runs of spines,
+    on grey-lined shelves over a wooden base. Each title in `keys` is on
+    show once and the first stands on the top. `rows` says how many covers
+    each compartment holds, bottom and top shelf by column (up to three);
+    without it one each until the titles run out. `boards` names a title's
+    binding colour (books.JACKETS). `card` stands a tent card on the top
+    of a long case."""
     rng = rng or Random(int(w * 100) + len(keys))
     m = _wood(wood)
     mark("furniture", w=w, d=d, h=h)
     mark("display", w=w, d=d)
-    # Clear compartments for stacks, each with a single book pulled
-    # forward on a little angled cradle. Vary the featured titles.
     base = carcass(w, h, d, wood)
+    # The base runs flush with the sides, in the case's own wood.
+    box(0, -d/2+.0145, (base-.021)/2, w-.038, .025, base-.021, m, .002)
     middle = (base + h) / 2
     shelf(w-.038, d-.016, middle, wood)
+    # Grey laminate on the shelves, turned down over the front edge.
+    for z in (base, middle):
+        box(0, .001, z+.0012, w-.04, d-.018, .0024, F.archive_grey, 0)
+        box(0, -d/2+.0072, z-.0085, w-.04, .0034, .0215, F.archive_grey, .001)
     cols = max(2, round(w/.69))
     pitch = (w-.038)/cols
     for k in range(1,cols):
@@ -172,42 +182,63 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
         for lo,hi in ((base,middle-.02), (middle,h-.025)):
             box(x,0,(lo+hi)/2,.019,d-.024,hi-lo,m,.001)
     # Each title is on show once: a library doesn't face out three copies
-    # of one book. The other compartments hold books, spines out.
-    titles = list(keys)
-    rng.shuffle(titles)
-    slots = [(k, row) for k in range(cols) for row in range(2) if k != 1 or row]
-    rng.shuffle(slots)
-    top = titles.pop()
-    shown = dict(zip(slots, titles))
+    # of one book. The rest of each compartment holds books, spines out.
+    top, *titles = keys
+    if rows is None:
+        slots = [(k, row) for k in range(cols) for row in range(2) if k != 1 or row]
+        rng.shuffle(slots)
+        rows = [[int((k, row) in slots[:len(titles)]) for k in range(cols)] for row in range(2)]
     start = rng.randrange(2)
 
-    def display(x, y, z, key, size=1.0):
-        bw, bh = .204*size, .278*size
-        with group((x,y,z)):
-            # Folded display easel and the book, with separate boards,
-            # spine, inset page block and printed front.
-            box(0,.046,.002,bw*.74,.108,.004,F.grey_plastic,.001)
-            box(0,.062,.09,bw*.6,.006,.18,F.grey_plastic,.001,rot=(-.21,0,0))
-            box(0,-.009,.009,bw*.72,.005,.018,F.grey_plastic,.001)
-            with group((0,0,.005),rot=(-.21,0,0)):
-                box(0,.016,bh/2,bw-.008,.025,bh-.008,F.pages,.001)
-                for side in (.001, .03):
-                    box(0,side,bh/2,bw,.004,bh,F.poly_navy,.001)
-                box(-bw/2+.001,.016,bh/2,.004,.031,bh,F.poly_navy,.001)
-                pic = art.get("cover." + key)
-                if pic:
-                    plane((0,-.0015,bh/2),bw-.003,bh-.004,pic[0],pic[1])
+    def easel(bw, back=0.0):
+        box(0,.046+back/2,.002,bw*.74,.108+back,.004,F.grey_plastic,.001)
+        box(0,.062+back,.09,bw*.6,.006,.18,F.grey_plastic,.001,rot=(-.21,0,0))
+        box(0,-.009,.009,bw*.72,.005,.018,F.grey_plastic,.001)
 
+    def display(x, y, z, key, size=1.0, copies=1, turn=0.0):
+        bw, bh = .204*size, .278*size
+        cloth = F.poly_navy
+        if boards and key in boards:
+            cloth = jackets()[JACKETS.index(boards[key])]
+        back = .034*(copies-1)
+        with group((x,y,z), rot=(0,0,turn)):
+            # Folded display easel and the book, with separate boards,
+            # spine, inset page block and printed front. A second copy
+            # waits behind the first, not quite square to it.
+            easel(bw, back)
+            for c in range(copies):
+                with group((.011*c,.034*c,.005+.0035*c),rot=(-.21,0,0)):
+                    box(0,.016,bh/2,bw-.008,.025,bh-.008,F.pages,.001)
+                    for side in (.001, .03):
+                        box(0,side,bh/2,bw,.004,bh,cloth,.001)
+                    box(-bw/2+.001,.016,bh/2,.004,.031,bh,cloth,.001)
+                    pic = art.get("cover." + key)
+                    if pic:
+                        plane((0,-.0015,bh/2),bw-.003,bh-.004,pic[0],pic[1])
+
+    queue = list(titles)
     for k in range(cols):
         x = (k-(cols-1)/2)*pitch
         for row,z in enumerate((base,middle)):
+            z += .0024
+            count = min(rows[row][k], len(queue))
             direction = 1 if (k+row+start)%2 else -1
-            gap = .27 if (k, row) in shown else .07
-            width = pitch-.045-gap
-            with group((x-direction*gap/2, -d/2+.048, z)):
-                books(width, rng.uniform(.238,.285), .208, rng, lean=False)
-            if (k, row) in shown:
-                display(x+direction*(pitch/2-.156), -d/2+.034,z, shown[(k, row)], .87)
+            wide = pitch - .045
+            step = .196 if count > 1 else .2
+            gap = step*count + .05 if count else .07
+            # Beside two covers there is a short run of spines, or an easel
+            # whose book has been borrowed.
+            lent = count == 2 and rng.random() < .4
+            if lent:
+                with group((x-direction*step, -d/2+.05, z), rot=(0,0,rng.uniform(-.12,.12))):
+                    easel(.1)
+            elif count < 3:
+                with group((x-direction*gap/2, -d/2+.048, z)):
+                    books(wide-gap, rng.uniform(.238,.285), .208, rng, lean=False)
+            for i in range(count):
+                at = (i-1)*step if count == 3 else direction*(step*i if lent else wide/2-step*(i+.5)-.004)
+                display(x+at+rng.uniform(-.004,.004), -d/2+.036+rng.uniform(0,.014), z, queue.pop(0),
+                        rng.uniform(.76,.89), 1+(rng.random()<.4), rng.uniform(-.05,.05))
     if w>1.45 and card:
         with group((0,-.106,h)):
             flat(-w/2+.25, 3, .203, rng)

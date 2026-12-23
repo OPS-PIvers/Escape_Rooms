@@ -13,7 +13,7 @@ from random import Random
 
 from studio import box, cyl, group, item, mark, marking, material, plane, text, tube
 
-from layout import POSTERS, UV, print_uv, sign_uv
+from layout import COVERS, POSTERS, UV, print_uv, sign_uv
 from props.decor import backpack, flag, jigsaw, jigsaw_box, pinned, poster_frame, recycling_bin, sanitizer_dispenser, trash_can, wall_clock
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
@@ -195,17 +195,20 @@ def lounge(c):
     for i, (x, y) in enumerate(PRIVACY):
         with item(f"lounge-tall-{i}"), group((x, y, 0), rot=(0, 0, -pi / 2 + (0.08 if i else -0.08))), marking(free=True):
             high_back_chair()
-    # No title twice round one corner.
-    fronts = [("lighthouse", "field", "signal"), ("moons", "winter", "signal")]
+    # Mostly covers, as on the real ones. No title twice on one case; the
+    # few that show on both cases of a corner sit at their far ends.
+    novels = {**dict.fromkeys(POSTERS), **COVERS}
     for n, (sx, sy, r) in enumerate(SECTIONALS):
         with item("sofa"), group((sx, sy, 0), rot=(0, 0, r)):
             sectional()
         # Low displays wrap the outside of the couch, hard against its
         # backs, their books to the room. The end one runs on to the corner.
+        order = list(novels)
+        Random(41 + n).shuffle(order)
         with item("shelf-3"), group((sx, sy + (0.58 if n == 0 else -0.58), 0), rot=(0, 0, pi + r)):
-            face_out_shelf(2.2, 1.0, keys=fronts[n], rng=Random(104+n))
+            face_out_shelf(2.2, 1.0, keys=order[:15], rng=Random(104+n), rows=[[3, 2, 2], [2, 2, 3]], boards=COVERS)
         with item("shelf-3"), group((sx, sy, 0), rot=(0, 0, r)), group((-1.29, -0.225, 0), rot=(0, 0, -pi / 2)):
-            face_out_shelf(1.97, 1.0, keys=fronts[1 - n][:2], rng=Random(205+n), card=False)
+            face_out_shelf(1.97, 1.0, keys=order[15:] + order[1:9], rng=Random(205+n), card=False, rows=[[2, 2, 3], [2, 3, 1]], boards=COVERS)
     with item("game-chest"), group((*READING, 0)):
         cube_table(lid="game-lid")
         with item("game-pieces"),group((.156,0,.34)):

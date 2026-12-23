@@ -54,6 +54,22 @@ GAMES = [("ORBIT", 7), ("MARKET DAY", 2), ("LAST TRAIN", 0), ("WORDSMITH", 5), (
          ("TRADE WINDS", 1), ("QUICK THINK", 1), ("FOSSIL HUNT", 6), ("SKYLINE", 1), ("1000 PIECES", 6)]
 
 
+# The library's face-out novels, in the order of the teacher's two sheets
+# (photos/covers-1.jpg, covers-2.jpg: 4 x 2 each). They have their own
+# texture, covers.webp, 4 x 4. Each names its board colour (books.JACKETS).
+COVERS = {"cabin": "1f3a66", "bicycle": "b5532c", "lake": "5d6670", "crow": "1c1c20",
+          "teacups": "ddd6c4", "ring": "5a3552", "path": "2c5536", "rooftops": "5a3552",
+          "court": "2c5536", "lamp": "1c1c20", "leaves": "7e2228", "wishes": "ddd6c4",
+          "pilot": "37718f", "keep": "5a3552", "viaduct": "37718f", "desk": "ddd6c4"}
+
+
+def novel_uv(key, inset=0.0015):
+    """Where a cover sits in covers.webp."""
+    i = list(COVERS).index(key)
+    col, row = i % 4, i // 4
+    return (col / 4 + inset, 1 - (row + 1) / 4 + inset, (col + 1) / 4 - inset, 1 - row / 4 - inset)
+
+
 def paper_box(kind, i=0):
     """Where a print sits in the papers cell: x0, y0, x1, y1 as shares of
     it, y down. notice: 4 x 2; game: 3 across, 4 down; ream: 0 the long
