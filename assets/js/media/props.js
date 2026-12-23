@@ -13,7 +13,7 @@ import { readingStrip } from "../kit/readingStrip.js";
 import { terminal } from "./catalog.js";
 import { stripX } from "./acrostic.js";
 import { winder } from "../kit/crank.js";
-import { winterWindows, panelLight } from "./daylight.js";
+import { winterWindows, contacts, panelLight, standbyGlow } from "./daylight.js";
 import { schoolClock } from "../kit/dial.js";
 import { proofCase, drawProof, records, bundles } from "./proof.js";
 import { drawWindow, printBench } from "./printBench.js";
@@ -80,7 +80,7 @@ function stickyMap() {
     ctx.fillRect(0, 0, w, 30);
     ctx.fillStyle = "#24306a";
     hand(ctx, 15);
-    const lines = wrap(ctx, "Somebody is printing junk to the copier. Can you find out who before the bell? Leave me a note here!", 140);
+    const lines = wrap(ctx, "Somebody is printing to the copier! Who sent it? Who’s it for? Write it here before the bell.", 140);
     lines.forEach((line, i) => ctx.fillText(line, 10, 28 + i * 19));
     hand(ctx, 16, "bold");
     ctx.fillText("— Ms. V", 86, 148);
@@ -136,7 +136,7 @@ function oldTerminal(group) {
     ink(s.serverIn ? "LIBSRV01     /     Private print" : "LIBSRV01     /     Log On",37,62,22,"#fff");
     if (s.serverIn) {
       box(34,88,526,128,"#fafcfb");
-      ink("scavenger_for_KV.doc",47,121,24);
+      ink("scavenger_for_K.doc",47,121,24);
       ink(sentText(makeCase(s.seed)),47,158,20);
       ink(queueStatus(s),47,193,19,s.released ? "#255339" : "#763f27");
       ink("for_K.txt",45,259,20);
@@ -192,8 +192,8 @@ function papersMap(word) {
     ctx.fillRect(0,0,w,h);
     ctx.fillStyle = "#27282d";
     ctx.font = "bold 24px monospace";
-    ctx.fillText("scavenger_for_KV.doc",56,72);
-    ctx.fillText("jmoreno  ·  page 2 of 6",508,72);
+    ctx.fillText("scavenger_for_K.doc",56,72);
+    ctx.fillText("LIBSRV01  ·  page 1 of 6",508,72);
     ctx.fillRect(56,96,w-112,2.5);
     ctx.font = "20px 'Courier New',monospace";
     poems[word].forEach((line,i) => ctx.fillText(line,60,198+64*i));
@@ -205,7 +205,7 @@ function papersMap(word) {
     ctx.fillRect(56,990,w-112,1.6);
     ctx.font = "24px monospace";
     ctx.fillText("MAY 2006   /   LIBRARY AIDES",56,1040);
-    ctx.fillText("page 2 of 6",640,1040);
+    ctx.fillText("page 1 of 6",640,1040);
   },1.5);
 }
 
@@ -326,6 +326,8 @@ function researchProps(scene) {
   });
   let last;
   return s => {
+    // The battery in the teacher's laptop outlasts the wall display.
+    display.visible = s.power !== false;
     if (last === s.seed) return;
     last = s.seed;
     records(makeCase(last)).forEach((record,i) => {
@@ -370,7 +372,7 @@ function researchProps(scene) {
 function glazing(scene) {
   const glass = new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide,
-    uniforms: { room: {value: scene.environment} },
+    uniforms: { room: {value: scene.environment}, level: {value: 1} },
     vertexShader: `
       varying vec3 p, face;
       void main(){
@@ -381,6 +383,7 @@ function glazing(scene) {
       }`,
     fragmentShader: `
       uniform samplerCube room;
+      uniform float level;
       varying vec3 p, face;
       void main(){
         vec3 v = normalize(p-cameraPosition);
@@ -389,12 +392,74 @@ function glazing(scene) {
         r.x = -r.x;
         vec3 sky = .8*textureCube(room,r,1.15).rgb +
                    .2*textureCube(room,r+vec3(.007,.003,.005),1.3).rgb;
-        gl_FragColor = vec4(sky*.88+vec3(.016,.037,.044),.074+.52*f);
+        gl_FragColor = vec4(sky*.88*level+vec3(.016,.037,.044),.074+.52*f);
+        #include <colorspace_fragment>
+      }`,
+  });
+  // The long glass front of the offices is what you see most of the room in:
+  // bright ceiling panels in their rows, the snow light of the far windows,
+  // your own flashlight looking back at you. Trace those three where they
+  // really hang; the rest comes from the blurred room.
+  const front = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide,
+    blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    uniforms: { grid: {value: 1}, torch: {value: 0} },
+    vertexShader: glass.vertexShader,
+    fragmentShader: `
+      uniform float grid, torch;
+      varying vec3 p, face;
+      float within(vec2 q, vec2 lo, vec2 hi, float soft){
+        vec2 a = smoothstep(lo-soft,lo+soft,q)*(1.-smoothstep(hi-soft,hi+soft,q));
+        return a.x*a.y;
+      }
+      // A bank of windows as the glass sees it: snow light, the darker shade
+      // drawn down over the top, and the mullions between.
+      vec3 bay(vec2 q, vec2 lo, vec2 hi){
+        float shade = smoothstep(1.86,1.94,q.y);
+        float bars = smoothstep(.03,.07,abs(fract((q.x-lo.x)/(hi.x-lo.x)*3.)-.5)*-(hi.x-lo.x)/3.+(hi.x-lo.x)/6.);
+        vec3 snow = mix(vec3(.62,.70,.80),vec3(.95,1.02,1.13),1.-smoothstep(1.0,1.7,q.y))*.62;
+        return mix(vec3(.16,.17,.18),mix(snow,vec3(.36,.39,.44),shade),.25+.75*bars);
+      }
+      void main(){
+        vec3 n = normalize(face), v = normalize(p-cameraPosition), r = reflect(v,n);
+        float facing = abs(dot(v,n));
+        float mirror = .085+.70*pow(1.-facing,4.);
+        float lit = .04+.96*grid;
+        // Dark carpet below and pale wall above, with no furniture: a blurred
+        // table next to a crisp lamp reads as fog on the glass.
+        vec3 sky = mix(vec3(.035,.04,.052),vec3(.40,.40,.39),smoothstep(-.16,.06,r.y))*lit;
+        // From inside, the glass shows the small plain room behind you, not
+        // the library the probe was taken in.
+        vec3 indoors = mix(vec3(.05,.052,.065),vec3(.26,.26,.265),smoothstep(-.5,.05,r.y));
+        sky = mix(indoors*lit,sky,step(0.,r.x));
+        if(r.x>0.){
+          float up = (2.9-p.y)/max(r.y,1e-4);
+          vec2 over = p.xz+r.xz*up;
+          float inside = r.y>.001 ? within(over,vec2(-5.6,-9.),vec2(14.2,9.),.02) : 0.;
+          vec2 cell = floor((over-vec2(.305,-.305))/2.44+.5)*2.44+vec2(.305,-.305);
+          float soft = .012+.0035*up;
+          float bank = clamp((cell.x+9.4)/24.4,0.,1.);
+          float on = smoothstep(bank,bank+.13,grid*1.14);
+          vec3 tiles = mix(vec3(.05,.055,.065),vec3(.56,.57,.58),lit)
+            + vec3(1.,.985,.94)*4.6*on*within(over-cell,vec2(-.285),vec2(.285),soft);
+          sky = mix(sky,tiles,inside*(1.-smoothstep(11.,19.,up)*.7));
+          vec3 east = p+r*((14.3-p.x)/r.x);
+          for(int i=0;i<3;i++){
+            vec2 lo = vec2(4.205-2.55*float(i),.8), hi = vec2(6.245-2.55*float(i),2.5);
+            sky = mix(sky,bay(east.zy,lo,hi),within(east.zy,lo,hi,.13)*step(east.y,2.9));
+          }
+          vec3 north = p+r*((-9.-p.z)/min(r.z,-1e-4));
+          sky = mix(sky,bay(north.xy,vec2(9.65,.8),vec2(13.15,2.5)),step(r.z,-.001)*step(north.y,2.9)*within(north.xy,vec2(9.65,.8),vec2(13.15,2.5),.13));
+        }
+        // Held at your shoulder, the flashlight finds you when you face it.
+        float back = 1.-max(dot(r,-v),0.);
+        sky += torch*vec3(1.,.95,.84)*(9.*exp(-back*7000.)+.22*exp(-back*420.));
+        gl_FragColor = vec4(sky*mirror+vec3(.004,.007,.008)*lit,.20+.7*mirror);
         #include <colorspace_fragment>
       }`,
   });
   const pane = (x,y,z,w,h,angle,name) => {
-    const g = named(new T.Mesh(new T.PlaneGeometry(w,h),glass),name);
+    const g = named(new T.Mesh(new T.PlaneGeometry(w,h),name === "window" ? glass : front),name);
     g.position.set(x,y,z);
     g.rotation.y = angle;
     scene.add(g);
@@ -402,8 +467,13 @@ function glazing(scene) {
   for (const [a,b] of [[-10.9,-9.97],[-8.45,-6.62],[-4.16,-2.14],[-1.62,.08],[2.49,5.42],[6.91,8.8]]) {
     pane(-5.714,1.46,-(a+b)/2,b-a-.04,1.16,Math.PI/2,"interior-glass");
   }
-  pane(11.4,1.54,-9.08,3.56,1.49,0,"window");
-  for (const z of [5.225,2.675,.125]) pane(14.35,1.54,z,2.1,1.48,-Math.PI/2,"window");
+  pane(11.4,1.70,-9.08,3.56,1.80,0,"window");
+  for (const z of [5.225,2.675,.125]) pane(14.35,1.70,z,2.1,1.80,-Math.PI/2,"window");
+  return (power, torch) => {
+    glass.uniforms.level.value = .05 + .95*power;
+    front.uniforms.grid.value = Math.floor(power*7 + 1e-4)/7;
+    front.uniforms.torch.value = torch ? 1 : 0;
+  };
 }
 
 // Use the actual recorded signal for the VU movement. The desk scales
@@ -462,17 +532,22 @@ function meters(column) {
   const legend = named(sheet(.224,.018,badges,"front",true),"booth-deck");
   legend.position.copy(at(0,-.128,.071));
   deck.add(legend);
-  return level => {
+  const faces = [legend,...deck.children.filter(m => m.material?.map === dial)];
+  return (level,grid) => {
+    // The scale lamps are on the bench's ordinary circuit.
+    for (const face of faces) face.material.color.setScalar(.07 + .93*grid);
     needles.forEach((n,i) => n.rotation.z = .73 - 1.46 * Math.min(1,level*(i ? .96 : 1)));
   };
 }
 
-export function props(scene, parts, pivots) {
+export function props(scene, parts, pivots, uniforms) {
   bindShelf(parts);
   const updateTable = lunchTable(parts,pivots);
   const updateLoans = loanCart(scene,parts);
-  const switchPanels = panelLight(parts);
-  glazing(scene);
+  panelLight(parts, uniforms);
+  contacts(parts, scene);
+  standbyGlow(parts, uniforms);
+  const updateGlass = glazing(scene);
   const clock = schoolClock();
   clock.mount(scene, "clock", 4.908, 2.32, -5.48, -Math.PI/2);
   clock.mount(scene, "lab-clock", -6.56, 2.05, 2.057);
@@ -503,7 +578,7 @@ export function props(scene, parts, pivots) {
 
   // --- The winter fields through the classroom's north windows --------
   const loader = new T.TextureLoader();
-  winterWindows(scene,loader.load(asset("assets/media/west.webp")));
+  winterWindows(scene,loader.load(asset("assets/media/west.webp")), uniforms);
 
   // --- Ms. Varga's sticky note on the counter --------------------------
   const note = named(sheet(0.1, 0.1, stickyMap(), "up"), "note");
@@ -539,7 +614,7 @@ export function props(scene, parts, pivots) {
   const updateReader = accessPad(reader,"keypad");
 
   // Theo's Chromebook screen and his papers.
-  const laptop = frame(column, -10.235, 7.45, 0.74, 0.2);
+  const laptop = frame(column, -10.175, 7.5, 0.74, 0.2);
   keycaps(laptop);
   const lid = new T.Group();
   lid.position.copy(at(0, 0.104, 0.016));
@@ -549,19 +624,17 @@ export function props(scene, parts, pivots) {
   const screen = named(sheet(.29,.17,null,"front",true),"laptop");
   screen.position.copy(at(0, -0.0043, 0.119));
   lid.add(screen);
-  // Page two travelled with Theo's lab report. Both the poem and the
+  // Page one travelled with Theo's lab report. Both the poem and the
   // smaller blue slip are readable at the table before they are taken.
   const papers = frame(column,-9.71,7.53,.74,-.2);
   const poem = named(sheet(.216,.279,null,"up"),"theo-papers");
   poem.position.y = .0012;
   papers.add(poem);
-  contact(papers,.249,.311);
   const guide = readingStrip(papers,"theo-papers",-.06025);
   const sticky = frame(papers,.042,-.066,.0012,.14);
   const note2 = named(sheet(.076,.076,studyNote(),"up"),"theo-papers");
   note2.position.y = .001;
   sticky.add(note2);
-  contact(sticky,.091,.087);
 
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
@@ -628,6 +701,23 @@ export function props(scene, parts, pivots) {
     mesh.position.y = y;
     return mesh;
   }
+  // Cut lines as flat ribbons lying on the board. GL lines stay a pixel
+  // wide at any distance, so from across the room they sparkled.
+  function ribbons(ends, mat, half) {
+    const out = [];
+    for (let i = 0; i < ends.length; i += 6) {
+      const [ax, , az, bx, , bz] = ends.slice(i, i + 6);
+      const k = half / (Math.hypot(bx - ax, bz - az) || 1);
+      const nx = (bz - az) * k, nz = (ax - bx) * k;
+      out.push(ax + nx, 0, az + nz, bx + nx, 0, bz + nz, bx - nx, 0, bz - nz,
+        ax + nx, 0, az + nz, bx - nx, 0, bz - nz, ax - nx, 0, az - nz);
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute("position", new T.Float32BufferAttribute(out, 3));
+    const lines = new T.Mesh(geometry, mat);
+    lines.raycast = () => {};
+    return lines;
+  }
   function ring(points, mat, y) {
     const flatPts = [];
     points.forEach((p, i) => {
@@ -636,15 +726,12 @@ export function props(scene, parts, pivots) {
         [bx, by] = metres(q);
       flatPts.push(ax, 0, -ay, bx, 0, -by);
     });
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute("position", new T.Float32BufferAttribute(flatPts, 3));
-    const lines = new T.LineSegments(geometry, mat);
+    const lines = ribbons(flatPts, mat, .0005);
     lines.position.y = y;
-    lines.raycast = () => {};
     return lines;
   }
-  const seamMat = new T.LineBasicMaterial({ color: 0x15181f, transparent: true, opacity: 0.3 });
-  const rimMat = new T.LineBasicMaterial({ color: 0x24262b, transparent: true, opacity: 0.85 });
+  const seamMat = new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x15181f, transparent: true, opacity: 0.3 });
+  const rimMat = new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x24262b, transparent: true, opacity: 0.85 });
   const holeMat = new T.MeshBasicMaterial({ color: new T.Color("rgb(188, 185, 178)") });
   let cutFor = null, behindLabel;
   let holes = [],
@@ -673,10 +760,7 @@ export function props(scene, parts, pivots) {
         all.push(ax, 0, -ay, bx, 0, -by);
       }),
     );
-    const lineGeometry = new T.BufferGeometry();
-    lineGeometry.setAttribute("position", new T.Float32BufferAttribute(all, 3));
-    const seams = new T.LineSegments(lineGeometry, seamMat);
-    seams.raycast = () => {};
+    const seams = ribbons(all, seamMat, .0004);
     seams.position.y = 0.0026;
     puzzleFrame.add(seams);
     holes = [];
@@ -758,18 +842,22 @@ export function props(scene, parts, pivots) {
     air.visible = !!pose.playing;
     handle.visible = p.fitted;
     handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2 - (pose.dragTurn || 0);
+    lamps.visible = s.power !== false;
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
   function update(s, pose, minutes) {
     updateTable(s,pose);
-    switchPanels(!s.office?.dark);
+    // Things on the ordinary circuit are dead until the power is back.
+    const live = s.power !== false;
+    updateGlass(pose.grid ?? 1, s.torch);
+    faceMat.color.setScalar(.72 + 1.48 * (pose.grid ?? 1));
     clock.update(minutes);
     updateTerminal(s,pose);
     updateCatalog(s,pose);
     updateForms(s);
     updateBench(s,pose);
     updateJob(s,pose);
-    setMeters(pose.signal || 0);
+    setMeters(pose.signal || 0,pose.grid ?? 1);
     updateLab(s,pose);
     if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
     if (behindLabel) behindLabel.visible = !!pose.labelPiece;
@@ -777,7 +865,7 @@ export function props(scene, parts, pivots) {
       fill.visible = !!s.placed?.includes(g);
       holes[g].visible = !fill.visible;
     });
-    for (const lit of screens) lit.visible = !!s.office?.screen;
+    for (const lit of screens) lit.visible = live && !!s.office?.screen;
     updateLoans(s,pose);
     updateReader(s.studyOpen,pose.studyCode,pose.studyKey,pose.studyDepth);
     if (s.seed !== laptopSeed) {
@@ -790,7 +878,7 @@ export function props(scene, parts, pivots) {
       screen.material.map = laptopMap(current.theoTag);
       screen.material.needsUpdate = true;
     }
-    papers.visible = !s.items.includes("page2") || pose.readPoem;
+    papers.visible = !s.items.includes("page1") || pose.readPoem;
     guide.position.x = stripX(s.column);
     updateDisplay(s,pose);
   }

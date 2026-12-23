@@ -27,6 +27,9 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Built-in bookcase | `shelving.carcass(..., flush=True)` and `shelving.shelf` | Side panels reach the lintel without an overhang |
 | Card catalogue | `shelving.card_catalogue(labels, wood, ink)` | Four drawers per column, clear travel 0.26 m toward −Y |
 | Racked Chromebook | `electronics.charging_device()` | Closed laptop on edge with charging lead and status lamp. Base at shelf height, front to −Y |
+| Corner couch | `seating.sectional()` | One connected piece: leaning backs that meet in the corner, vinyl seats, tapered feet. The room registers the back fabric (see `art/media_center/shared.py`) |
+| Low face-out display | `shelving.face_out_shelf(w, h, keys=…)` | Books face −Y and each title in `keys` is on show once, up to three to a compartment on small easels. `rows=[[3,1,2],…]` sets how many covers stand in each compartment (spines fill the rest) and `boards={key: colour}` matches the cloth to the jacket. Put its back to the couch or wall: `layout_check.py` fails (`display`) if the books don't open onto clear floor |
+| Board game shelf, paper shelf | `shelving.game_shelf`, `shelving.ream_shelf` | Printed boxes and reams when the room registers `game.<n>.<colour>` and `ream` pictures; plain ones otherwise |
 | Floor copier | `copier.copier(rng)` | Four paper drawers, duplex original feeder, bypass tray and tilted .25 × .15 m touch display. Front to −Y. Supply a random generator for the stack, or hide the tray and mount `kit/paperFeed.js` at (−.09, .024, .8522) in Blender coordinates |
 | Four-wheel combination padlock | `workspace.combination_lock()` | 106 mm body centred at the origin, front to −Y. Moving number barrels in `assets/js/kit/combination.js` |
 | Reading table | `tables.reading_table(w, d, wood)` | 0.76 m high, turned legs |
@@ -100,6 +103,38 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 ² The safe door, dial and bolts are the live `archiveProps.js::safe(parent, hinge)`.
 
 Whole-wall assemblies, useful as layout examples rather than for reuse: `room.py::architecture`, `desk.py::furniture`, `hall.py::south`, `records.py::west`, `vault.py::east`, `quay.py::quay`, `passage.py::passage` (the cable gallery), `playable.py::build` (the whole set in order).
+
+## Power-cut props (`art/kit/props/emergency.py`)
+
+Built for the media center's blackout. Thumbnails are in `art/catalog/media/shots/`. Their lights are baked only into the dark half of a switched set (see `art/media_center/README.md`, The power cut).
+
+| Prop | Function | Placement | Notes |
+|---|---|---|---|
+| Twin-head emergency light | `emergency_light(power, aim, drop, spread)` | wall, front toward −Y | each head aims at a floor point |
+| Red generator outlet | `red_outlet()` | wall | marks what still has power |
+
+## Rebuilt from the media center photos
+
+Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours were measured from the photos, so change them there only on purpose.
+
+| Prop | Function | Placement | Notes |
+|---|---|---|---|
+| Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion |
+| High-back lounge chair | `seating.py::high_back_chair` | origin, front toward −Y | one padded wall wraps the sitter, piped, on a swivel base |
+| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | patterned cloth drawn round rounded corners; `_wrapped()` does the same for other blocks |
+| Hanging puffer jacket | `decor.py::puffer_jacket` | the hook at the origin, front toward −Y | hangs from a cloth simulation; `puffer_sim.py` re-runs it |
+| Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |
+| School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |
+| Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
+| Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece moulded shells with a rolled rim; `moulded_shell()` builds others |
+| Barcode scanner on a stand | `electronics.py::barcode_scanner(cable)` | origin | glowing window; `cable` is the path of its lead |
+| Desk phone | `electronics.py::desk_phone` | origin | coiled cord from handset to base (`coil(path)`) |
+| Hand sanitizer dispenser | `decor.py::sanitizer_dispenser` | **wall** | drip tray and a printed card above |
+| Framed picture, taped sheet | `decor.py::poster_frame(picture=, mount=)`, `pinned(picture, w, h)` | **wall** | `picture` is (material, uv) |
+| Clipboard with a started sheet, tape dispenser, tissue box | `workspace.py::clipboard(title)`, `tape_dispenser()`, `tissue_box()` | desk | small things that make a room look used |
+| Pencil, pile of loose paper | `workspace.py::pencil(length, m)`, `loose_sheets(count, seed=)` | desk | `spread` sets how untidy the pile is |
+
+Handwriting on boards and signs is set with the open-licence fonts in `art/media_center/fonts/`.
 
 ## Museum props (`art/kit/props/museum.py`)
 

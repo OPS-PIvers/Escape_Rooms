@@ -1,6 +1,6 @@
 """Printed art for The Ghost Print Job (the media center).
 
-    python3 art/media_center/paint.py
+    python3 art/media_center/paint.py [cells to repaint]
 
 Writes art/media_center/materials.png (the room's art atlas, with the kit's
 walnut swatch kept in its quadrant so `timber()` still works) and, in
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from layout import POSTERS, RANGES, SIGNS, UV, print_uv, range_uv, sign_uv
+from layout import COVERS, GAMES, NOTICES, POSTERS, RANGES, SIGNS, UV, paper_box, print_uv, range_uv, sign_uv
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -30,6 +30,14 @@ K = SIZE // 2048
 
 def font(style, size):
     return ImageFont.truetype(f"{LIB}{style}.ttf", round(size * K))
+
+
+# Handwriting for what people wrote by hand (open licence, fonts/OFL.txt).
+HANDS = {"marker": "kalam-latin-400-normal", "loose": "caveat-latin-700-normal", "round": "patrick-hand-latin-400-normal"}
+
+
+def hand(style, size):
+    return ImageFont.truetype(str(HERE / "fonts" / f"{HANDS[style]}.woff"), round(size * K))
 
 
 def canvas(w, h, colour):
@@ -273,6 +281,11 @@ def poster(key, w=341, h=512):
         c.rectangle([0, 0, cw, ch], fill=(30, 30, 34))
     ink, by, lines, size, face = POSTER_TITLES[key]
     title(lines, ink, 18, size, face)
+    if key == "lighthouse":
+        # Foam behind the author's name: a soft shade of the sea under it.
+        shade = Image.new("L", cover.size, 0)
+        ImageDraw.Draw(shade).rectangle([0, (ch - 40) * K, cw * K, ch * K], fill=200)
+        cover.paste(Image.new("RGB", cover.size, (22, 44, 74)), (0, 0), shade.filter(ImageFilter.GaussianBlur(9 * K)))
     c.text((20, ch - 30), by, font=by_font, fill=ink)
     img.paste(cover, (m * K, m * K))
     # The library's line under each cover.
@@ -302,13 +315,17 @@ def prints(w=341, h=512):
 def whiteboard(w=512, h=256):
     img = canvas(w, h, (238, 240, 240))
     d = Pen(img)
-    hand = font("Sans-Regular", 22)
-    d.text((24, 18), "BOOK CLUB — FRI 12/18", font=font("Sans-Bold", 24), fill=(30, 60, 140))
-    d.text((24, 60), "* finish ch. 9–14", font=hand, fill=(40, 40, 40))
-    d.text((24, 92), "* snacks: Maya / Theo", font=hand, fill=(40, 40, 40))
-    d.text((24, 124), "* vote on Jan. book!!", font=hand, fill=(160, 30, 30))
-    d.ellipse([340, 110, 470, 220], outline=(30, 120, 60), width=4)
-    d.text((360, 150), "Q&A?", font=font("Sans-Bold", 26), fill=(30, 120, 60))
+    # Dry-wipe marker: every line a little off level, no two the same size.
+    for text, x, y, size, ang, col in (
+        ("BOOK CLUB  Fri 12/18", 22, 6, 35, 1.2, (30, 60, 140)),
+        ("• finish ch. 9–14", 28, 62, 26, -0.6, (40, 40, 40)),
+        ("• snacks: Maya / Theo", 26, 99, 27, 0.8, (40, 40, 40)),
+        ("• vote on Jan. book!!", 30, 138, 25, 1.7, (160, 30, 30)),
+        ("Q & A?", 350, 132, 29, 5, (30, 120, 60)),
+    ):
+        layer = _scrawl(text, size, col, ang, "marker")
+        img.paste(layer, (x * K, y * K), layer)
+    d.d.arc([v * K for v in (336, 106, 474, 222)], 200, 545, fill=(30, 120, 60), width=4 * K)
     a = np.asarray(img).astype(np.float32)
     a -= 10 * noise(w * K, h * K, 60 * K, 91)[..., None]  # ghosting of old marker
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
@@ -364,7 +381,9 @@ def ranges(w=512, h=256):
         x0, y0 = (i % 3) * cw, (i // 3) * ch
         d.rectangle([x0 + 3, y0 + 3, x0 + cw - 4, y0 + ch - 4], fill=(252, 252, 250), outline=(30, 30, 30), width=3)
         d.text((x0 + (cw - d.textlength(span, font=big)) / 2, y0 + 30), span, font=big, fill=(20, 20, 20))
-        d.text((x0 + (cw - d.textlength(words, font=small)) / 2, y0 + 80), words, font=small, fill=(60, 60, 60))
+        # Two subjects to a card go on two lines, clear of the border.
+        for k, line in enumerate(words.split(" · ")):
+            d.text((x0 + (cw - d.textlength(line, font=small)) / 2, y0 + 74 + 17 * k), line, font=small, fill=(60, 60, 60))
     return img
 
 
@@ -379,7 +398,7 @@ def west_view():
 
 def _scrawl(text, size, colour, angle, face="Serif-Italic"):
     """A line of marker or brush lettering on its own transparent layer, tilted."""
-    f = font(face, size)
+    f = hand(face, size) if face in HANDS else font(face, size)
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     w = int(probe.textlength(text, font=f)) + 8 * K
     h = int(size * 1.5 * K)
@@ -406,10 +425,17 @@ def quixote_blue(w=360, h=460):
     """A student's painted canvas (Paul's quixote-blue.jpg): the tall blue
     windmill on cream, with "Don Quixote" set in white across the mill
     and the author under it."""
-    img = fit(photo("quixote-blue.jpg"), (w * K, h * K))
-    _centred(img, _scrawl("Don", 54, (246, 246, 240), 3), w * 0.43, h * 0.5)
-    _centred(img, _scrawl("Quixote", 64, (246, 246, 240), 2), w * 0.5, h * 0.61)
-    _centred(img, _scrawl("MIGUEL  de  CERVANTES", 13, (240, 240, 236), 1, "Sans-Regular"), w * 0.52, h * 0.86)
+    # In close, as on the real canvas: the sails run off the edges and the
+    # mill is wide enough to carry the hand-painted title.
+    img = photo("quixote-blue.jpg")
+    W, H = img.size
+    wide = 0.70 * W
+    x0, y0 = 0.155 * W, 0.19 * H
+    img = img.crop(tuple(round(v) for v in (x0, y0, x0 + wide, y0 + wide * h / w))).resize((w * K, h * K), Image.LANCZOS)
+    white = (246, 246, 240)
+    _centred(img, _scrawl("Don", 56, white, 3, "round"), w * 0.40, h * 0.40)
+    _centred(img, _scrawl("Quixote", 74, white, 2, "round"), w * 0.5, h * 0.52)
+    _centred(img, _scrawl("MIGUEL de CERVANTES", 21, white, 1, "round"), w * 0.5, h * 0.80)
     return img
 
 
@@ -419,8 +445,8 @@ def quixote_cream(w=360, h=460):
     set in orange across the top and the author under it."""
     img = fit(photo("quixote-cream.jpg"), (w * K, h * K))
     orange = (214, 96, 34)
-    _centred(img, _scrawl("DON QUIXOTE", 46, orange, 1, "Serif-Regular"), w * 0.5, h * 0.06)
-    _centred(img, _scrawl("MIGUEL  de  CERVANTES", 12, orange, 1, "Sans-Regular"), w * 0.5, h * 0.17)
+    _centred(img, _scrawl("DON QUIXOTE", 60, orange, 1, "round"), w * 0.5, h * 0.04)
+    _centred(img, _scrawl("MIGUEL de CERVANTES", 21, orange, 0.6, "round"), w * 0.52, h * 0.20)
     return img
 
 
@@ -436,7 +462,9 @@ def fabric(w=512, h=683):
     mid = img.width // 2
     img.paste(desat(photo("booth-fabric.jpg"), 0.8).resize((img.width, half), Image.LANCZOS), (0, 0))
     img.paste(photo("navy-fabric.jpg").resize((mid, img.height - half), Image.LANCZOS), (0, half))
-    lattice = photo("sofa-back.jpg").crop((256, 256, 1280, 1280))
+    # Paul's room photos show it as a deep navy with quiet lines, darker
+    # and greyer than the picture.
+    lattice = desat(photo("sofa-back.jpg").crop((256, 256, 1280, 1280)), 0.82).point(lambda v: int(v * 0.70))
     img.paste(lattice.resize((img.width - mid, img.height - half), Image.LANCZOS), (mid, half))
     return img
 
@@ -482,19 +510,20 @@ def banner(w=600, h=400):
     img = fit(photo("banner.jpg"), (w * K, h * K))
     rng = random.Random(46)
     for text, size, x, y, ang, col in (
-        ("THANK YOU!", 64, 0.16, 0.32, 3, (30, 60, 150)),
-        ("Best. Class. Ever.", 26, 0.44, 0.52, -4, (200, 40, 50)),
+        ("THANK YOU!", 72, 0.18, 0.25, 3, (30, 60, 150)),
+        ("Best. Class. Ever.", 34, 0.4, 0.5, -4, (200, 40, 50)),
     ):
-        layer = _scrawl(text, size, col, ang, "Sans-Bold" if size > 40 else "Serif-Italic")
+        layer = _scrawl(text, size, col, ang, "marker" if size > 40 else "loose")
         img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
     names = ["Ava R.", "Liam", "Sofia!!", "Noah K", "Mia", "Ethan", "Grace", "Lucas", "Zoe", "Owen", "Chloe <3", "Jack",
              "Ella", "Henry", "Nora", "Leo", "Ruby", "Sam", "Isla", "Max", "Maya", "Ben", "Lily", "Caleb"]
-    spots = [(0.04, 0.3), (0.05, 0.5), (0.06, 0.68), (0.05, 0.84), (0.2, 0.62), (0.22, 0.78), (0.33, 0.88), (0.36, 0.66),
-             (0.5, 0.7), (0.52, 0.84), (0.64, 0.62), (0.66, 0.78), (0.78, 0.86), (0.8, 0.3), (0.82, 0.46), (0.84, 0.64),
-             (0.4, 0.76), (0.12, 0.92), (0.45, 0.94), (0.6, 0.93), (0.9, 0.78), (0.28, 0.5), (0.74, 0.5), (0.9, 0.92)]
+    spots = [(0.05, 0.31), (0.05, 0.51), (0.07, 0.67), (0.05, 0.83), (0.2, 0.62), (0.22, 0.77), (0.35, 0.86), (0.36, 0.64),
+             (0.5, 0.7), (0.53, 0.82), (0.65, 0.64), (0.67, 0.77), (0.78, 0.86), (0.88, 0.29), (0.86, 0.45), (0.84, 0.62),
+             (0.41, 0.76), (0.15, 0.89), (0.47, 0.89), (0.62, 0.89), (0.86, 0.74), (0.26, 0.5), (0.11, 0.42), (0.89, 0.87)]
     inks = [(20, 20, 20), (30, 60, 160), (190, 30, 40), (0, 110, 60), (120, 50, 150), (210, 90, 20)]
     for name, (x, y) in zip(names, spots):
-        layer = _scrawl(name, rng.uniform(15, 22), rng.choice(inks), rng.uniform(-14, 14))
+        layer = _scrawl(name, rng.uniform(20, 29), rng.choice(inks), rng.uniform(-14, 14),
+                         rng.choice(tuple(HANDS)))
         img.paste(layer, (int(w * x * K), int(h * y * K)), layer)
     return img
 
@@ -530,6 +559,123 @@ def jigsaw_pictures(out):
     Image.fromarray(corner).resize((768, 528), Image.LANCZOS).save(out / "jigsaw.webp", quality=86)
 
 
+def papers(size=1016):
+    """The printed paper goods, cut from Paul's notices.jpg, board-games.jpg
+    and reams.jpg. FULL DECK is left out: its card backs look like a real
+    brand's."""
+    out = Image.new("RGB", (size, size), (200, 200, 200))
+
+    def paste(kind, i, img, crop):
+        x0, y0, x1, y1 = (round(v * size) for v in paper_box(kind, i))
+        out.paste(img.crop(crop).resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+
+    sheet = photo("notices.jpg")
+    for i in range(len(NOTICES)):
+        x, y = 53 + i % 4 * 496, 384 + i // 4 * 661
+        paste("notice", i, sheet, (x + 2, y + 2, x + 453, y + 617))
+    sheet = photo("board-games.jpg")
+    for i in range(len(GAMES)):
+        row = i if i < 10 else 11
+        y = 39 + row * 190.6
+        paste("game", i, sheet, (42, round(y), 1708, round(y + 164)))
+    sheet = photo("reams.jpg")
+    paste("ream", 0, sheet, (110, 1405, 974, 1584))
+    paste("ream", 1, sheet, (1156, 1405, 1858, 1584))
+    return out
+
+
+OPEN = "/usr/share/fonts/"
+FACES = {"inter": OPEN + "opentype/inter/InterDisplay-Black.otf", "light": OPEN + "opentype/inter/InterDisplay-Medium.otf",
+         "slab": OPEN + "truetype/crosextra/Caladea-Bold.ttf", "italic": OPEN + "truetype/crosextra/Caladea-BoldItalic.ttf",
+         "humanist": OPEN + "truetype/crosextra/Carlito-Bold.ttf", "mono": OPEN + "truetype/jetbrains-mono/JetBrainsMono-ExtraBold.ttf",
+         "classic": OPEN + "truetype/freefont/FreeSerifBold.ttf", "gothic": OPEN + "truetype/freefont/FreeSansBold.ttf",
+         "marker": str(HERE / "fonts/kalam-latin-400-normal.woff"), "loose": str(HERE / "fonts/caveat-latin-700-normal.woff"),
+         "round": str(HERE / "fonts/patrick-hand-latin-400-normal.woff")}
+# Title lines, face, ink, height of the first line (share of the cover),
+# how much of the width the longest line takes, then the author, its ink
+# and whether it stands over or under the title, or at the foot.
+NOVELS = {
+    "cabin": (["LAST CABIN", "NORTH"], "slab", (244, 240, 222), .075, .74, "INES CALLOWAY", (214, 232, 222), "under"),
+    "bicycle": (["Summer on", "Two Wheels"], "round", (255, 246, 222), .10, .78, "TOMAS BERROW", (120, 36, 30), "under"),
+    "lake": (["MORNING ON", "HALE LAKE"], "light", (52, 68, 88), .085, .70, "Hana Whitlock", (52, 68, 88), "over"),
+    "crow": (["CROW", "SEASON"], "gothic", (26, 24, 24), .045, .62, "R. J. SORREL", (178, 48, 34), "under"),
+    "teacups": (["The Teetering", "Tea Shop"], "loose", (96, 74, 66), .04, .60, "PRIYA VENN", (112, 88, 76), "over"),
+    "ring": (["RING", "WALKER"], "mono", (250, 190, 128), .085, .74, "MARCUS OLLERY", (236, 226, 236), "over"),
+    "path": (["THE PATH TO", "PINE GATE"], "classic", (34, 74, 52), .09, .76, "WREN HALDANE", (96, 110, 70), "under"),
+    "rooftops": (["WATER TOWER", "CLUB"], "marker", (255, 214, 92), .06, .82, "LEO SANTORO-KIM", (232, 222, 244), "under"),
+    "court": (["HALF", "COURT"], "inter", (250, 226, 180), .06, .66, "DEE APPLEWOOD", (244, 150, 80), "under"),
+    "lamp": (["ONE LAMP", "BURNING"], "classic", (246, 206, 120), .08, .72, "ELI BRANDVOLD", (222, 214, 196), "over"),
+    "leaves": (["LOUD", "GREEN PLACES"], "inter", (255, 250, 236), .07, .84, "AMARA FINCH", (22, 72, 56), "under"),
+    "wishes": (["A Field Guide", "to Wishes"], "italic", (92, 68, 44), .075, .76, "SUNNY PARK-ELLIS", (134, 108, 78), "under"),
+    "pilot": (["Paper", "Pilot"], "light", (255, 255, 255), .08, .62, "G. T. HARROW", (24, 66, 104), "under"),
+    "keep": (["THE", "CLOUD KEEP"], "slab", (255, 236, 200), .06, .80, "ODILE MARCHETTI", (255, 236, 216), "under"),
+    "viaduct": (["THE VIADUCT", "LINE"], "gothic", (252, 236, 200), .06, .80, "FRANCES WELD", (252, 236, 200), "under"),
+    "desk": (["The Desk", "Upstairs"], "italic", (40, 52, 70), .075, .64, "JONAH PELL", (40, 52, 70), "over"),
+}
+
+
+def covers(out):
+    """The sixteen face-out novels: the teacher's pictures cut apart, each
+    with its title set in type over the calm top of the picture."""
+    cw, ch = 512, 683
+    sheet = Image.new("RGB", (cw * 4, ch * 4))
+    pictures = [photo("covers-1.jpg"), photo("covers-2.jpg")]
+    for i, key in enumerate(COVERS):
+        src = pictures[i // 8]
+        w, h = src.width / 4, src.height / 2
+        x, y = i % 4 * w, i % 8 // 4 * h
+        # Four pixels in from the cut, clear of the neighbour's colour.
+        img = src.crop((round(x) + 4, round(y) + 4, round(x + w) - 4, round(y + h) - 4)).resize((cw * 2, ch * 2), Image.LANCZOS)
+        d = ImageDraw.Draw(img)
+        lines, face, ink, top, share, by, by_ink, where = NOVELS[key]
+        probe = ImageFont.truetype(FACES[face], 100)
+        size = 100 * share * img.width / max(d.textlength(s, font=probe) for s in lines)
+        size = round(min(size, img.height * .135))
+        f, small = ImageFont.truetype(FACES[face], size), ImageFont.truetype(FACES["light"], round(img.width * .043))
+        line, at = size * 1.0, top * img.height
+
+        def centred(s, y, font, fill, track=0):
+            wide = d.textlength(s, font=font) + track * (len(s) - 1)
+            x = (img.width - wide) / 2
+            for c in s if track else [s]:
+                d.text((x, y), c, font=font, fill=fill, anchor="lt" if not track else "ls")
+                x += d.textlength(c, font=font) + track
+
+        if where == "over":
+            centred(by, at, small, by_ink, img.width * .008)
+            at += img.width * .055
+        for s in lines:
+            centred(s, at, f, ink)
+            at += line
+        if where == "under":
+            centred(by, at + img.width * .055, small, by_ink, img.width * .008)
+        sheet.paste(img.resize((cw, ch), Image.LANCZOS), (i % 4 * cw, i // 4 * ch))
+    sheet.save(out / "covers.webp", quality=84)
+
+
+def surfaces(out):
+    """The three pictures that repeat across whole surfaces, each its own
+    texture (daylight.js). The carpet is 2 m square. The other two are read
+    as numbers, not seen: levels stretched to use the whole range."""
+    photo("carpet-3.jpg").save(out / "carpet.webp", quality=74)
+    marks = np.asarray(photo("smudges.jpg").convert("L").resize((1024, 1024), Image.LANCZOS), np.float32)
+    Image.fromarray(np.clip((marks - 4) * 5, 0, 255).astype(np.uint8)).save(out / "smudges.webp", quality=74)
+    wall = np.asarray(photo("painted-wall.jpg").convert("L").resize((1024, 1024), Image.LANCZOS), np.float32)
+    Image.fromarray(np.clip((wall - wall.mean()) * 4 + 128, 0, 255).astype(np.uint8)).save(out / "wall.webp", quality=70)
+
+
+def repaint(keys):
+    """Repaint only these cells of the atlas (the posters' grain differs
+    from run to run, so a full run touches cells that didn't change)."""
+    atlas = Image.open(HERE / "materials.png").convert("RGB")
+    for key in keys:
+        u0, v0, u1, v1 = UV[key]
+        box = (round(u0 * SIZE), round((1 - v1) * SIZE), round(u1 * SIZE), round((1 - v0) * SIZE))
+        atlas.paste(globals()[key]().resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
+    atlas.save(HERE / "materials.png")
+    atlas.save(ROOT / "assets/media/materials.webp", quality=88)
+
+
 def main():
     atlas = Image.new("RGB", (SIZE, SIZE), (128, 128, 128))
 
@@ -538,10 +684,10 @@ def main():
         box = (round(u0 * SIZE), round((1 - v1) * SIZE), round(u1 * SIZE), round((1 - v0) * SIZE))
         atlas.paste(art.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
 
-    # Carpet: one 2 m square, 4 x 4 faceted tiles. Ceiling: two by two 61 cm tiles
+    # Ceiling: two by two 61 cm tiles
     # (the T-bar grid is geometry, shell.py). Wall: the 1.6 x 0.8 m block
     # picture stacked two high, 1.6 m square.
-    put(UV["carpet"], photo("carpet-2.jpg"))
+    put(UV["papers"], papers())
     put(UV["ceiling"], mute(stack(photo("ceiling-tile.jpg"), 2, 2), 1.0, (196, 195, 189)))
     put(UV["tile"], stack(photo("block-wall.jpg"), 1, 2))
     put(UV["vinyl"], vinyl())
@@ -567,8 +713,25 @@ def main():
     atlas.save(out / "materials.webp", quality=88)  # 92 pushed the offline file past 30 MB
     west_view().save(out / "west.webp", quality=86)
     jigsaw_pictures(out)
+    surfaces(out)
+    covers(out)
     print("painted", out)
 
 
 if __name__ == "__main__":
-    main()
+    # `paint.py papers signs` repaints just those cells; `surfaces` just
+    # the repeating textures.
+    import sys
+
+    wanted = sys.argv[1:]
+    if "covers" in wanted:
+        covers(ROOT / "assets/media")
+        wanted.remove("covers")
+        if not wanted:
+            sys.exit()
+    if "surfaces" in wanted:
+        surfaces(ROOT / "assets/media")
+        wanted.remove("surfaces")
+        if not wanted:
+            sys.exit()
+    repaint(wanted) if wanted else main()

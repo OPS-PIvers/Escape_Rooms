@@ -62,6 +62,7 @@ studio.fine.update(
         "office-doors",
         "lab-flat-file", "lab-trimmer", "lab-proof", "lab-track",
         "booth-deck", "booth-desk", "booth-mic", "holds-truck",
+        "emergency", "outlets", "dressing",
     }
 )
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-")
@@ -70,28 +71,54 @@ studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "offi
 class Media(Rules):
     # A squarer layout keeps both dimensions under the WebGL 4096 limit
     # without lowering the sampling density on furniture.
-    atlas_width = 3584
-    kinds = {"Art": 2, "Spine print": 2}
-    emissive = {"LED lens": 4, "Exit green": 4, "Screen glow": 4, "Office LED lens": 5, "Milk glass": 4}
-    # The walk-in office's ceiling light has a switch by its door.
-    switched = {"office-light"}
+    atlas_width = 4064
+    kinds = {"Art": 2, "Spine print": 2, "Framed print": 2}
+    emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 6,
+                "Standby lens": 6.4, "Ready lamp": 4,
+                "Phone screen": 6, "Mains lamp": 6, "Mic light": 6, "Power white": 6}
+    # The power fails during the game: everything on the lighting circuit is
+    # baked apart from the daylight, the exit signs and the batteries
+    # (storm.py). view.js brings it up and down, and the walk-in office also
+    # has a switch by its door.
+    switched = {"lights", "office-light", "lab-bench", "booth-wall", "booth-deck"}
     zoned = {"building", "floor", "lights", "furniture"}
-    # Daylight and white LED light bouncing off white walls and desks: a
-    # neutral, slightly cool fill, stronger than Night Shift's lamplight.
-    fill = (0.93, 0.95, 1.0, 1.5)
-    # Contact shadows under the furniture and darker corners: openness rays
-    # reach under seats and tables and shade the panels' light as well.
-    occlusion = (2.0, 0.9, 1.0)
+    welded = frozenset({"building"})
+    moved_charts = frozenset({"cart-door-l", "cart-door-r"})
+    # Light bounces for real between the walls, the tables and the carpet.
+    bounced = True
+    print_image = Path(__file__).with_name("materials.png")
+    haze = 0.0015
+    merge_finishes = True
+    contact = 0.5
 
     def casts_shadow(self, name):
         # Doors and the shelving ranges move during play.
-        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "ceiling-grid")
+        return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "flag")
 
     def probes(self, name, points):
         # Light each office drawer where it slides out to, not shut in
         # its pedestal. The office was modelled a quarter turn round
         # (shared.py): the peninsula's drawers (0-2) open west in the
         # turned frame, which is world -x; the leg's open toward +x.
+        if name == "building":
+            # The bevels up the pillars' corners are lit at their two ends
+            # only, hard against the floor and ceiling: a black line from
+            # one to the other. Light them from further along.
+            corner = (abs(points[:, 3:5]).min(axis=1) > .3) & (abs(points[:, 5]) < .1)
+            points[corner, 2] = points[corner, 2].clip(.45, 2.5)
+        if name in ("cart-door-l", "cart-door-r"):
+            # Modelled standing open, but first seen shut: the outside gets
+            # the light of a closed pair, the inside that of the open cart.
+            # The hinges are view.js's cartL and cartR, in the plan frame.
+            u, v, turn = (4.334, 5.955, 1.9) if name == "cart-door-l" else (4.334, 5.005, -1.9)
+            co, si = cos(turn), sin(turn)
+            nx = co * points[:, 3] - si * points[:, 4]
+            out = nx < .5
+            dx, dy = points[:, 0] - u, points[:, 1] - v
+            shut = points.copy()
+            shut[:, 0], shut[:, 1] = u + co * dx - si * dy, v + si * dx + co * dy
+            shut[:, 3], shut[:, 4] = nx, si * points[:, 3] + co * points[:, 4]
+            points[out] = shut[out]
         if name in FLAT_FILES:
             points[:, 1] -= .315
         if name in ("drawer", "tin-lid"):
@@ -134,16 +161,28 @@ class Media(Rules):
         # Books are small and many: vertex light only, like Night Shift's.
         return not mat.name.startswith(("Book jacket", "Page edges", "Spine print", "Sticky", "Jigsaw seam"))
 
+    def softness(self, name, mat):
+        # Dozens of panels cast each stool on the white table ends.
+        if name in ("hightop", "puzzle-table"):
+            return 0.11
+        # Daylight grazing a plain wall past the mullions comes through in
+        # fine upright streaks.
+        return 0.05 if name == "building" else 0.0
+
     def density(self, name):
         # The room is big now (the teacher's plan at full scale): the shell
         # and the many repeated seats get fewer texels than the props you
         # handle up close.
         if name.startswith(("lab-", "booth-deck", "booth-desk")):
             return 82
-        if name in ("building", "ceiling-grid"):
+        if name == "building":
+            return 31
+        if name in ("hightop", "puzzle-table"):
+            return 46
+        if name == "ceiling-grid":
             return 22
         if name == "floor":
-            return 44
+            return 40
         if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
             return 46
         # The office desk is seen up close with small things on it: finer
@@ -199,6 +238,9 @@ def build(portable=True):
     # turned frame, a quarter turn into place (see shared.py).
     shell.build()
     c = furniture.plan_build()
+    import storm
+
+    storm.plan()
     from shared import EAST
 
     with studio.group(rot=(0, 0, pi / 2)):
@@ -210,3 +252,4 @@ def build(portable=True):
             furniture.turned_build(c)
         shell.column()
         circulation.build()
+        storm.turned()

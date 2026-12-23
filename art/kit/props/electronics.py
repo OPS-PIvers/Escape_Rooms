@@ -2,7 +2,7 @@
 mark("screen") so the layout check can test that its audience faces it."""
 
 
-from math import cos, pi, sin
+from math import cos, pi, sin, sqrt, tau
 
 from forms import loft, rrect
 from studio import ball, box, cyl, group, mark, material, text, tube
@@ -193,7 +193,7 @@ def laptop(open_=True, lid=0.3, body=None, pad=None):
     else:
         loft([rrect(w, d - 0.004, 0.012, 3, t + 0.0015, 0, -0.002), rrect(w, d - 0.004, 0.012, 3, t + 0.008, 0, -0.002)], body, name="Laptop lid")
         box(0, -d / 2 + 0.001, t + 0.004, 0.05, 0.006, 0.003, F.black_plastic, 0.001)
-        ball(0, 0.01, t + 0.0082, 0.012, 0.012, 0.0006, F.alu, n=16)
+        ball(0, 0.01, t + 0.0082, 0.012, 0.012, 0.0006, F.alu, n=40)
 
 
 def charging_device():
@@ -262,8 +262,66 @@ def desk_phone(body=None, screen=None, cord_back=False):
             pts.append((-0.115 + k * 0.006, 0.112 + 0.009 * cos(a), 0.016 + 0.009 * sin(a)))
         tube(pts + [(0.0, 0.1, 0.012)], 0.003, F.black_plastic, bezier=True)
         return
-    pts = [(-0.12, -0.1, 0.03)]
-    for k in range(18):
-        a = k * 1.4
-        pts.append((-0.14 + 0.012 * cos(a), -0.12 - k * 0.006, 0.02 + 0.012 * sin(a)))
-    tube(pts + [(-0.1, -0.24, 0.005)], 0.003, F.black_plastic, bezier=True)
+    # From the end of the handset, round in a loose loop on the desk and
+    # back into the front of the base.
+    coil([(-0.12, -0.104, 0.05), (-0.128, -0.15, 0.02), (-0.115, -0.2, 0.0105), (-0.066, -0.222, 0.0105),
+          (-0.022, -0.19, 0.0105), (-0.012, -0.142, 0.0125), (-0.012, -0.1, 0.014)])
+
+
+def coil(path, r=0.0068, wire=0.0024, pitch=0.0072, m=None):
+    """A curly cord along `path`, straight for a centimetre at each end."""
+    run = []
+    for i in range(len(path) - 1):
+        p0, p1, p2, p3 = path[max(i - 1, 0)], path[i], path[i + 1], path[min(i + 2, len(path) - 1)]
+        for k in range(24):
+            u = k / 24
+            run.append([0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3)
+                        for a, b, c, d in zip(p0, p1, p2, p3)])
+    run.append(list(path[-1]))
+    far = [0.0]
+    for p, q in zip(run, run[1:]):
+        far.append(far[-1] + sqrt(sum((v - w) ** 2 for v, w in zip(p, q))))
+    pts, step, i = [], pitch / 7, 0
+    for k in range(int(far[-1] / step) + 1):
+        at = k * step
+        while i < len(far) - 2 and far[i + 1] < at:
+            i += 1
+        u = (at - far[i]) / max(1e-9, far[i + 1] - far[i])
+        p = [v + (w - v) * u for v, w in zip(run[i], run[i + 1])]
+        t = [w - v for v, w in zip(run[i], run[i + 1])]
+        size = sqrt(sum(v * v for v in t)) or 1
+        t = [v / size for v in t]
+        flat = sqrt(t[0] ** 2 + t[1] ** 2) or 1e-6
+        side = (-t[1] / flat, t[0] / flat, 0)
+        up = (t[1] * side[2] - t[2] * side[1], t[2] * side[0] - t[0] * side[2], t[0] * side[1] - t[1] * side[0])
+        grow = r * min(1, at / 0.012, (far[-1] - at) / 0.012)
+        a = tau * at / pitch
+        pts.append(tuple(p[n] + grow * (cos(a) * side[n] + sin(a) * up[n]) for n in range(3)))
+    tube(pts, wire, m or F.black_plastic)
+
+
+def barcode_scanner(cable=None):
+    """A hands-free scanner looking down over the desk toward -Y: a weighted
+    foot, a curved neck and a rounded head with a dark window set into it.
+    `cable` is the way its lead runs, from the back of the foot."""
+    loft([rrect(0.092 * k, 0.108 * k, 0.045 * k, 9, z) for z, k in
+          ((0, 0.97), (0.003, 1), (0.012, 1), (0.018, 0.95), (0.0215, 0.84), (0.023, 0.6))], F.black_plastic, name="Scanner foot")
+    # The neck leans back, then brings the head forward over the book.
+    neck = []
+    for k in range(11):
+        u = k / 10
+        y = 0.022 + 0.026 * sin(pi * u) - 0.012 * u
+        neck.append([(x, y + v * 0.8, 0.02 + 0.105 * u) for x, v, _ in rrect(0.034 - 0.006 * sin(pi * u), 0.026, 0.011, 6)])
+    loft(neck, F.black_plastic, name="Scanner neck")
+    with group((0, 0.004, 0.148), rot=(-0.5, 0, 0)):
+        loft([[(x, y, z) for x, z, _ in rrect(0.074 * k, 0.05 * k, 0.02 * k, 9)] for y, k in
+              ((-0.046, 0.86), (-0.045, 0.94), (-0.041, 0.985), (-0.03, 1), (0.012, 0.98), (0.03, 0.9), (0.04, 0.74), (0.045, 0.5))],
+             F.black_plastic, name="Scanner head")
+        loft([[(x, y, z) for x, z, _ in rrect(0.056 * k, 0.034 * k, 0.012 * k, 7)] for y, k in ((-0.0455, 1), (-0.0468, 1), (-0.0468, 0.9), (-0.0462, 0.88))],
+             F.grey_plastic, name="Scanner bezel")
+        loft([[(x, y, z) for x, z, _ in rrect(0.049, 0.027, 0.009, 7)] for y in (-0.0455, -0.0464)],
+             F.scanner_window, name="Scanner window")
+        box(0, -0.0466, 0, 0.036, 0.0005, 0.0012, F.second_red, 0)
+        cyl(0, 0.0, 0.0252, 0.0022, 0.0012, F.gilt, n=12)
+    if cable:
+        tube([(0, 0.05, 0.009), *cable], 0.0022, F.rubber, bezier=True)

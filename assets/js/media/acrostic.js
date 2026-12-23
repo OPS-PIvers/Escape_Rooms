@@ -8,7 +8,7 @@ const first = -.0915, step = .003;
 export const stripX = col => col >= 0 ? first + col*step : .098;
 export const letters = (c,i) => poems[c.word].map(s => s[i]?.trim() || "·").join("");
 export function marginNote(s,c) {
-  return s.column >= 0 ? '<p class="sample">Page 2 &nbsp;·&nbsp; Your reading strip &nbsp; <b>' +
+  return s.column >= 0 ? '<p class="sample">Page 1 &nbsp;·&nbsp; Your reading strip &nbsp; <b>' +
     esc(letters(c,s.column)) + '</b></p>' : "";
 }
 

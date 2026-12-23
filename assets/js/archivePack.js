@@ -47,8 +47,14 @@ export const lessonAssets = [
 // veneer detail is shared with the office.
 export const mediaAssets = [
   ...["clip0","clip1","clip2","master0","master1","tail0","tail1","waiting","live"].map(name => ["assets/media/tape/" + name + ".mp3", "audio/mpeg"]),
+  // Ms. Varga on the radio.
+  ...["dark","copier","letter","poem","shelf","envelope","server","sky","lights"].map(name => ["assets/media/radio/" + name + ".mp3", "audio/mpeg"]),
   ["assets/media/room.bin", "application/octet-stream"],
   ["assets/media/materials.webp", "image/webp"],
+  ["assets/media/carpet.webp", "image/webp"],
+  ["assets/media/smudges.webp", "image/webp"],
+  ["assets/media/wall.webp", "image/webp"],
+  ["assets/media/covers.webp", "image/webp"],
   ["assets/media/west.webp", "image/webp"],
   ["assets/media/jigsaw.webp", "image/webp"],
   ["assets/media/jigsaw-face.webp", "image/webp"],

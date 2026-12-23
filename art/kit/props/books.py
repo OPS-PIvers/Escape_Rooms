@@ -72,8 +72,10 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
     pic = spine_uv(j, rng.randrange(4), t)
     if bound and t > 0.017:
         board = 0.0022
-        # Page block, set back from the boards' edges.
-        box(0, out + d / 2 + 0.002, bh / 2, t - 2 * board, d - 0.006, bh - 0.006, F.pages, 0)
+        # Page block, set back from the boards' edges. It starts behind the
+        # rounded back: corners buried in there bake black, and the shade
+        # runs along the pages until the book looks hollow.
+        box(0, out + (d + 0.0075) / 2, bh / 2, t - 2 * board, d - 0.0095, bh - 0.006, F.pages, 0)
         for s in (-1, 1):
             box(s * (t / 2 - board / 2), out + d / 2, bh / 2, board, d, bh, m, 0)
         # The rounded back, a flattened half round proud of the boards.
@@ -125,6 +127,7 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
     if lean is None:
         lean = rng.random() < 0.45 and w > 0.3 and not pile
     n = len(jackets())
+    near = []  # the last few jackets: no two alike within reach
     while True:
         t = rng.choice((0.016, 0.02, 0.024, 0.028, 0.032, 0.038, 0.045))
         if x + t > end - (0.07 if lean else 0):
@@ -133,7 +136,11 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
         bh = h * rng.choice((0.7, 0.78, 0.84, 0.88, 0.9, 0.93, 0.96, 1.0))
         d = depth * rng.uniform(0.78, 1.0)
         with group((x + t / 2, 0, 0)):
-            book(t, bh, d, rng.randrange(n), rng.uniform(0.0, 0.01), rng, bound)
+            j = rng.randrange(n)
+            while j in near:
+                j = (j + 1) % n
+            near = [*near[-3:], j]
+            book(t, bh, d, j, rng.uniform(0.0, 0.01), rng, bound)
         x += t + rng.uniform(0.0, 0.0015)
     if lean:
         bh = h * 0.85
@@ -155,8 +162,12 @@ def flat(x, count, depth, rng=None):
         d = depth * rng.uniform(0.85, 1.0)
         j = rng.randrange(len(jackets()))
         with group((x + rng.uniform(-0.01, 0.01), d / 2, z), rot=(0, 0, rng.uniform(-0.05, 0.05))):
-            box(0, 0, th / 2, bw, d, th, jackets()[j], 0)
-            box(0.003, 0.002, th / 2, bw - 0.006, d - 0.004, th - 0.004, F.pages, 0)
+            # Two boards, a spine and the page block set in from their edges.
+            cloth = jackets()[j]
+            for side in (0.0015, th - 0.0015):
+                box(0, 0, side, bw, d, 0.0028, cloth, 0)
+            box(0, -d / 2 + 0.0016, th / 2, bw, 0.003, th - 0.0005, cloth, 0)
+            box(0, 0, th / 2, bw - 0.009, d - 0.008, th - 0.0058, F.pages, 0)
         z += th
 
 

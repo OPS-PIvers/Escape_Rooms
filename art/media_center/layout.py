@@ -6,7 +6,9 @@ its quadrant (u 0.5-1, v 0-0.5) so timber() works unchanged."""
 
 # Surface swatches, each 1024 px square in the 4096 px atlas. Real sizes are in shared.py.
 UV = {
-    "carpet": (0.001, 0.751, 0.249, 0.999),
+    # Printed paper goods: school notices, board game boxes, paper reams.
+    # (The carpet is its own repeating texture, carpet.webp.)
+    "papers": (0.001, 0.751, 0.249, 0.999),
     "ceiling": (0.251, 0.751, 0.499, 0.999),
     "tile": (0.001, 0.501, 0.249, 0.749),
     "vinyl": (0.251, 0.501, 0.499, 0.749),
@@ -45,6 +47,47 @@ RANGES = [
 ]
 
 
+# What each print in the "papers" cell is. The game boxes' colours are the
+# nearest of shelving.GAME_COLOURS, for the sides of each box.
+NOTICES = ["BOOK CLUB", "TUTORING", "QUIET PLEASE", "WINTER READING", "CHROMEBOOK HELP", "LOST AND FOUND", "STUDY ROOMS", "DEBATE TEAM"]
+GAMES = [("ORBIT", 7), ("MARKET DAY", 2), ("LAST TRAIN", 0), ("WORDSMITH", 5), ("MANOR HOUSE", 7), ("CHESS", 6),
+         ("TRADE WINDS", 1), ("QUICK THINK", 1), ("FOSSIL HUNT", 6), ("SKYLINE", 1), ("1000 PIECES", 6)]
+
+
+# The library's face-out novels, in the order of the teacher's two sheets
+# (photos/covers-1.jpg, covers-2.jpg: 4 x 2 each). They have their own
+# texture, covers.webp, 4 x 4. Each names its board colour (books.JACKETS).
+COVERS = {"cabin": "1f3a66", "bicycle": "b5532c", "lake": "5d6670", "crow": "1c1c20",
+          "teacups": "ddd6c4", "ring": "5a3552", "path": "2c5536", "rooftops": "5a3552",
+          "court": "2c5536", "lamp": "1c1c20", "leaves": "7e2228", "wishes": "ddd6c4",
+          "pilot": "37718f", "keep": "5a3552", "viaduct": "37718f", "desk": "ddd6c4"}
+
+
+def novel_uv(key, inset=0.0015):
+    """Where a cover sits in covers.webp."""
+    i = list(COVERS).index(key)
+    col, row = i % 4, i // 4
+    return (col / 4 + inset, 1 - (row + 1) / 4 + inset, (col + 1) / 4 - inset, 1 - row / 4 - inset)
+
+
+def paper_box(kind, i=0):
+    """Where a print sits in the papers cell: x0, y0, x1, y1 as shares of
+    it, y down. notice: 4 x 2; game: 3 across, 4 down; ream: 0 the long
+    side of a wrapped ream, 1 its end."""
+    if kind == "notice":
+        return (i % 4 / 4, i // 4 * .327, (i % 4 + 1) / 4, (i // 4 + 1) * .327)
+    if kind == "game":
+        return (i % 3 / 3, .654 + i // 3 * .055, (i % 3 + 1) / 3, .654 + (i // 3 + 1) * .055)
+    return (.56 * i, .876, (.56, 1)[i], .998)
+
+
+def paper_uv(kind, i=0, inset=.0024):
+    x0, y0, x1, y1 = paper_box(kind, i)
+    u0, v0, u1, v1 = UV["papers"]
+    w, h = u1 - u0, v1 - v0
+    return (u0 + w * (x0 + inset), v1 - h * (y1 - inset), u0 + w * (x1 - inset), v1 - h * (y0 + inset))
+
+
 def sign_uv(i):
     u0, v0, u1, v1 = UV["signs"]
     h = (v1 - v0) / len(SIGNS)
@@ -65,7 +108,10 @@ def fabric_uv(k, inset=0.004):
     u0, v0, u1, v1 = UV["fabric"]
     h = (v1 - v0) / 2
     if k == 0:
-        return (u0 + inset, v1 - h + inset, u1 - inset, v1 - inset)
+        # The weave is a grid of 16 x 16 squares that repeats every 8, so
+        # its middle 8 x 8 tile without a seam and stay clear of the
+        # cell's edges.
+        return (u0 + (u1 - u0) / 4, v1 - h * 0.75, u1 - (u1 - u0) / 4, v1 - h / 4)
     w = (u1 - u0) / 2
     a = u0 + (k - 1) * w
     return (a + inset, v0 + inset, a + w - inset, v0 + h - inset)

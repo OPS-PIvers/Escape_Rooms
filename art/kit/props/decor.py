@@ -1,10 +1,13 @@
 """Bins, clocks, flags, switches, clothes and frames."""
 
 from math import atan2, cos, pi, sin, sqrt, tau
+from pathlib import Path
 from random import Random
 
+import numpy as np
+
 from forms import loft, rrect, sheet
-from studio import ball, box, cyl, group, lathe, material, mesh, plane, text, tube
+from studio import ball, box, cyl, group, lathe, material, mesh, obj, plane, text, tube
 
 from props import art
 from props import finishes as F
@@ -27,43 +30,92 @@ def _hollow(rings_out, lip, m, name):
     loft(secs, m, name=name)
 
 
+def crumple(x, y, z, r, seed=1, m=None):
+    """A sheet of paper screwed into a ball: creased facets, no two alike."""
+    rng = Random(seed)
+    rows, cols = 7, 11
+    verts, faces = [(0, 0, -r * 0.8)], []
+    for i in range(1, rows):
+        for j in range(cols):
+            a, b = tau * (j + 0.5 * (i % 2) + rng.uniform(-0.2, 0.2)) / cols, pi * (i + rng.uniform(-0.2, 0.2)) / rows - pi / 2
+            q = r * rng.uniform(0.74, 1.06)
+            verts.append((q * cos(b) * cos(a), q * cos(b) * sin(a) * 0.86, q * sin(b) * 0.9))
+    verts.append((0, 0, r * 0.8))
+    last = len(verts) - 1
+    for j in range(cols):
+        k = (j + 1) % cols
+        faces += [(0, 1 + k, 1 + j), (last, last - cols + j, last - cols + k)]
+        for i in range(rows - 2):
+            p, q, u, v = 1 + i * cols + j, 1 + i * cols + k, 1 + (i + 1) * cols + k, 1 + (i + 1) * cols + j
+            faces += [(p, q, u), (p, u, v)] if (i + j) % 2 else [(p, q, v), (q, u, v)]
+    with group((x, y, z)):
+        mesh("Crumpled paper", verts, faces, m or F.copy_paper, False)
+
+
+def _recycle_mark(R, width, m):
+    """The chasing-arrows mark as flat print on the XZ plane, facing -Y:
+    three bands, each folded round a corner of the triangle into a head."""
+    corner = [(R * cos(pi / 2 - k * tau / 3), R * sin(pi / 2 - k * tau / 3)) for k in range(3)]
+
+    def along(k, t):
+        (ax, az), (bx, bz) = corner[k % 3], corner[(k + 1) % 3]
+        return ax + (bx - ax) * t, az + (bz - az) * t
+
+    for k in range(3):
+        line = [along(k - 1, 0.64), along(k - 1, 0.86), along(k, 0.14), along(k, 0.36)]
+        left, right = [], []
+        for i, (x, z) in enumerate(line):
+            norms = []
+            for p, q in ((i - 1, i), (i, i + 1)):
+                if 0 <= p and q < len(line):
+                    dx, dz = line[q][0] - line[p][0], line[q][1] - line[p][1]
+                    L = sqrt(dx * dx + dz * dz)
+                    norms.append((-dz / L, dx / L))
+            nx, nz = sum(n[0] for n in norms), sum(n[1] for n in norms)
+            L = sqrt(nx * nx + nz * nz)
+            nx, nz = nx / L, nz / L
+            mitre = width / 2 / max(0.3, nx * norms[0][0] + nz * norms[0][1])
+            left.append((x + nx * mitre, 0, z + nz * mitre))
+            right.append((x - nx * mitre, 0, z - nz * mitre))
+        n = len(line)
+        mesh("Recycle band", left + right, [(n + i, n + i + 1, i + 1, i) for i in range(n - 1)], m)
+        (x, z), (tx, tz) = line[-1], along(k, 0.57)
+        dx, dz = tx - x, tz - z
+        L = sqrt(dx * dx + dz * dz)
+        nx, nz = -dz / L * width * 0.98, dx / L * width * 0.98
+        mesh("Recycle head", [(x + nx, 0, z + nz), (tx, 0, tz), (x - nx, 0, z - nz)], [(2, 1, 0)], m)
+
+
 def recycling_bin():
     """A large blue recycling container like the one by the copier: a
     tall tapered body with rounded corners, a rolled rim, moulded hand
-    holds, the recycling mark and RECYCLE on the front, paper inside."""
+    holds, the recycling mark and RECYCLE printed on the front, paper
+    inside."""
     w0, d0, w1, d1, h = 0.48, 0.36, 0.56, 0.42, 0.82
-    rings_out = [rrect(w0 - 0.02, d0 - 0.02, 0.06, 5, 0.0), rrect(w0, d0, 0.07, 5, 0.02)]
-    for k in range(1, 6):
-        t = k / 5
-        rings_out.append(rrect(w0 + (w1 - w0) * t, d0 + (d1 - d0) * t, 0.07 + 0.01 * t, 5, 0.02 + (h - 0.02) * t))
+    rings_out = [rrect(w0 - 0.02, d0 - 0.02, 0.06, 8, 0.0), rrect(w0, d0, 0.07, 8, 0.02)]
+    for k in range(1, 9):
+        t = k / 8
+        rings_out.append(rrect(w0 + (w1 - w0) * t, d0 + (d1 - d0) * t, 0.07 + 0.01 * t, 8, 0.02 + (h - 0.02) * t))
     _hollow(rings_out, 1.04, F.bin_blue, "Recycling bin")
-    # Hand holds moulded into the sides near the top, and vertical ribs.
+    # Hand holds moulded into the sides near the top.
     for s in (-1, 1):
         box(s * (w1 / 2 + 0.006), 0, h - 0.09, 0.03, 0.18, 0.035, F.bin_blue, 0.012)
-    # Vertical ribs either side of the front panel, leaning with the taper.
-    tilt = atan2((d1 - d0) / 2, h)
-    for s in (-1, 1):
-        box(s * 0.17, -(d0 + d1) / 4 - 0.004, h * 0.47, 0.028, 0.012, h * 0.8, F.bin_blue, 0.006, rot=(-tilt, 0, 0))
-    # The chasing-arrows mark: three bent arrows round a triangle.
-    fy = -(d0 + d1) / 4 - 0.012
-    with group((0, fy, h * 0.58), rot=(0.07, 0, 0)):
-        for k in range(3):
-            a = k * tau / 3 + pi / 2
-            b = a + tau / 3
-            p0 = (0.075 * cos(a), 0, 0.075 * sin(a))
-            p1 = (0.075 * cos(b), 0, 0.075 * sin(b))
-            mid = (0.6 * p0[0] + 0.4 * p1[0], 0, 0.6 * p0[2] + 0.4 * p1[2])
-            tube([(p0[0] * 0.8 + p1[0] * 0.2, 0, p0[2] * 0.8 + p1[2] * 0.2), mid, (p0[0] * 0.25 + p1[0] * 0.75, 0, p0[2] * 0.25 + p1[2] * 0.75)], 0.009, F.print_white)
-            tip = (p0[0] * 0.2 + p1[0] * 0.8, p0[2] * 0.2 + p1[2] * 0.8)
-            d = atan2(p1[2] - p0[2], p1[0] - p0[0])
-            pts = [(tip[0] + 0.026 * cos(d), tip[1] + 0.026 * sin(d)), (tip[0] + 0.024 * cos(d + 2.2), tip[1] + 0.024 * sin(d + 2.2)),
-                   (tip[0] + 0.024 * cos(d - 2.2), tip[1] + 0.024 * sin(d - 2.2))]
-            mesh("Arrow head", [(x, -0.003, z) for x, z in pts] + [(x, 0.003, z) for x, z in pts], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], F.print_white)
-        text("RECYCLE", 0, -0.002, -0.14, 0.055, F.print_white, "Sans-Bold")
-    # Paper near the top: a few sheets and a crumpled ball.
-    for k, (x, y, r) in enumerate(((-0.05, 0.02, 0.3), (0.07, -0.04, -0.5), (0.0, 0.05, 1.2))):
-        box(x, y, h - 0.12 + k * 0.012, 0.215, 0.28, 0.002, F.copy_paper, 0, rot=(0.05 * k, 0.04, r))
-    ball(0.1, 0.06, h - 0.08, 0.04, 0.035, 0.032, F.copy_paper)
+    # The print lies on the front, leaning out with its taper.
+    tilt = atan2((d1 - d0) / 2, h - 0.02)
+
+    def front(z):
+        return -(d0 + (d1 - d0) * (z - 0.02) / (h - 0.02)) / 2 - 0.0012
+
+    with group((0, front(h * 0.6), h * 0.6), rot=(tilt, 0, 0)):
+        _recycle_mark(0.108, 0.03, F.print_white)
+    with group((0, front(h * 0.38), h * 0.38), rot=(tilt, 0, 0)):
+        text("RECYCLE", 0, -0.0005, 0, 0.055, F.print_white, "Sans-Bold")
+    # Paper near the top, clear of the walls, and a few crumpled drafts.
+    for k, (x, y, r) in enumerate(((-0.07, 0.012, 0.12), (0.08, -0.012, -0.16), (0.015, 0.0, 1.45))):
+        box(x, y, h - 0.13 + k * 0.012, 0.215, 0.28, 0.002, F.copy_paper, 0, rot=(0.03 * k, 0.05 - 0.04 * k, r))
+    crumple(0.12, 0.07, h - 0.075, 0.043, 3)
+    crumple(-0.13, -0.05, h - 0.085, 0.036, 8)
+    crumple(0.05, 0.1, h - 0.08, 0.03, 5)
 
 
 def trash_can(r=0.2, h=0.62):
@@ -81,8 +133,8 @@ def trash_can(r=0.2, h=0.62):
 
 def square_diffuser():
     """A pressed steel four-way diffuser, local z=0 at the T-bar."""
-    box(0,0,-.004,.566,.566,.005,F.grey_plastic,0)
-    rim = material("Pearl enamel louvres","b6b5ae",.45,metal=.22)
+    box(0,0,-.004,.566,.566,.005,F.panel_grey,0)
+    rim = material("Pearl enamel louvres","cfcec7",.45,metal=.22)
     # Folded annular sections with a return lip catch the strip lights on
     # their inner slopes. Leave a shadow gap to the next smaller section.
     for k in range(3):
@@ -222,114 +274,187 @@ def light_switch(x, y, z, face):
         cyl(0, -0.0062, -0.045, 0.0025, 0.001, F.chrome, rot=(pi / 2, 0, 0), n=8)
 
 
-def puffer_jacket(*, hanging=False):
-    """A quilted puffer jacket hung by its hood loop from a hook at the
-    origin, its back against a surface at y = 0 and its front toward -Y:
-    a lofted body that bulges between horizontal baffles, a bunched hood,
-    sleeves hanging down the front in baffles of their own, a zip."""
-    # Body rows: z below the hook, half width, depth.
-    rows = [(0.04, 0.05, 0.04), (0.09, 0.12, 0.08), (0.14, 0.2, 0.12), (0.2, 0.23, 0.14), (0.7, 0.23, 0.15), (0.78, 0.22, 0.14), (0.8, 0.2, 0.12)]
+def puffer_jacket():
+    """A down jacket hung by its loop from a hook at the origin, its back
+    against a surface at y = 0 and its front toward -Y. How it hangs comes
+    from a cloth simulation (puffer_sim.py): the shoulders collapse from the
+    loop, the front falls in long folds and the sleeves drop where they
+    may. Here the settled cloth is refined and quilted: channels of down
+    pinched at every row of stitching, armhole seams, a gathered hem and
+    cuffs, the zip and two pockets."""
+    import bpy
+    from mathutils.bvhtree import BVHTree
 
-    if hanging:
-        rows = [(.04,.035,.065),(.11,.072,.085),(.215,.138,.123),(.4,.19,.15),(.65,.21,.135),(.8,.196,.133)]
+    from props.puffer_sim import CHANNEL, SLEEVE, coordinates
 
-    def size_at(dz):
-        for (a, wa, da), (b, wb, db) in zip(rows, rows[1:]):
-            if a <= dz <= b:
-                t = (dz - a) / (b - a)
-                return wa + (wb - wa) * t, da + (db - da) * t
-        return rows[-1][1], rows[-1][2]
+    kept = np.load(Path(__file__).parent / "data/puffer.npz")
+    rest, hung, faces = kept["rest"].astype("f8"), kept["hung"].astype("f8"), kept["faces"]
+    drop = 0.066
 
-    secs = []
-    baffle = 0.1
-    n = 22
-    for k in range(57):
-        dz = 0.04 + k * (0.76 / 56)
-        hw, d = size_at(dz)
-        puff = 1 + (0.07 * abs(sin(pi * (dz - 0.2) / baffle)) if dz > 0.2 else 0)
-        ring_ = []
-        for i in range(n):
-            a = tau * i / n
-            # Flattened at the back where it lies against the door.
-            ca, sa = cos(a), sin(a)
-            yy = -d * (max(sa, 0) * puff + max(-sa, 0) * 0.12) - 0.01
-            if hanging:
-                # Gather the fabric from one hook, letting the hem pull
-                # below the sides. The two sleeves fold over one another.
-                fold = .008*sin(6*a+dz*2.1)+.003*sin(15*a+dz*6)
-                ring_.append(((hw+fold)*ca*puff,.994*yy+fold,
-                              -dz+.021*dz*sin(2*a+dz)))
-            else:
-                ring_.append((hw * ca * (puff if sa > 0 else 1.0), yy, -dz))
-        secs.append(ring_)
-    loft(secs, F.nylon, name="Puffer body")
-    # Zip down the front, and the hood bunched at the hook.
-    tube([(0.0, -0.161 * 1.0 - 0.012, -0.22), (0.0, -0.17, -0.5), (0.0, -0.155, -0.79)], 0.004, F.zip_black, bezier=True)
-    if hanging:
-        tube([(-.025,-.03,-.062),(.0,-.052,.019),(.025,-.024,-.06)],.005,F.zip_black,bezier=True)
-        ball(0,-.067,-.092,.073,.051,.069,F.nylon)
-    else:
-        ball(0, -0.06, -0.06, 0.11, 0.07, 0.08, F.nylon)
-    tube([(-0.08, -0.12, -0.14), (0, -0.15, -0.16), (0.08, -0.12, -0.14)], 0.03, F.nylon, bezier=True)
-    # Sleeves: hanging from the shoulders down the front, baffled.
+    def refined(points):
+        """Two rounds of smooth subdivision."""
+        me = bpy.data.meshes.new("puffer")
+        me.from_pydata(points.tolist(), [], [tuple(dict.fromkeys(f)) for f in faces.tolist()])
+        ob = bpy.data.objects.new("puffer", me)
+        bpy.context.scene.collection.objects.link(ob)
+        if points is hung:
+            soften = ob.modifiers.new("Soften", "SMOOTH")
+            soften.factor, soften.iterations = 0.5, 2
+        mod = ob.modifiers.new("Fine", "SUBSURF")
+        mod.levels = mod.render_levels = 2
+        out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(ob)
+        return out
+
+    pattern, cloth = refined(rest), refined(hung)
+    count = len(cloth.vertices)
+
+    def read(me, field):
+        got = np.empty(count * 3, "f4")
+        (me.vertices if field == "co" else me.vertex_normals).foreach_get("co" if field == "co" else "vector", got)
+        return got.reshape(-1, 3).astype("f8")
+
+    q, p, normal = read(pattern, "co"), read(cloth, "co"), read(cloth, "normal")
+    down, round_, seam, side = coordinates(q)
+    length = np.linalg.norm(np.diff(SLEEVE, axis=0), axis=1).sum()
+    sleeve = seam > 0
+    # The stitching wanders a little, and the down has shifted in the
+    # channels: full here, thin there, never two alike.
+    t = down + 0.0022 * np.sin(round_ * 21 + side) + 0.0015 * np.sin(round_ * 53 + 2 * side)
+    row = np.floor(t / CHANNEL)
+    u = np.abs(2 * (t / CHANNEL - row) - 1)
+    full = 1 + 0.26 * np.sin(round_ * 19 + row * 2.3 + side) + 0.16 * np.sin(round_ * 47 - row * 1.7)
+    puff = (1 - u ** 2.6) * 0.0082 * full
+    # Little puckers run off the thread and die out before mid channel.
+    puff += u ** 4 * (1 - u ** 14) * 0.0019 * (np.sin(round_ * 330 + row * 4.1) + 0.7 * np.sin(round_ * 541 + row * 1.3))
+    # Everything draws in along the armholes and down the front.
+    puff *= np.clip(np.abs(seam) / 0.012, 0, 1) ** 0.6
+    front = q[:, 1] < 0
+    puff *= np.where(front, np.clip((np.abs(q[:, 0]) - 0.004) / 0.012, 0, 1) ** 0.6, 1)
+    # The hem and cuffs are flat bands of stretch fabric.
+    hem = ~sleeve & (-q[:, 2] > 0.665)
+    cuff = sleeve & (down > length - 0.03)
+    band = hem | cuff
+    puff = np.where(band, -0.003 + 0.0007 * np.sin(round_ * 900), puff)
+    p = p + normal * puff[:, None]
+    p[:, 1] = np.minimum(p[:, 1], -0.002)
+    p[:, 2] -= drop
+
+    # Drop what faces the door, then thin out the flat parts.
+    loops = np.empty(len(cloth.loops), "i4")
+    cloth.loops.foreach_get("vertex_index", loops)
+    quads = loops.reshape(-1, 4)
+    middle, flat = p[quads].mean(axis=1), normal[quads].mean(axis=1)
+    quads = quads[~((middle[:, 1] > -0.02) & (flat[:, 1] > 0.35))]
+    dark = band[quads].sum(axis=1) >= 3
+    for part, m, share in ((quads[~dark], F.nylon, 0.36), (quads[dark], F.nylon_dark, 0.36)):
+        used, index = np.unique(part, return_inverse=True)
+        me = bpy.data.meshes.new("Puffer")
+        me.from_pydata(p[used].tolist(), [], index.reshape(-1, 4).tolist())
+        ob = bpy.data.objects.new("Puffer", me)
+        bpy.context.scene.collection.objects.link(ob)
+        thin = ob.modifiers.new("Thin", "DECIMATE")
+        thin.ratio = share
+        out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(ob)
+        out.materials.append(m)
+        out.polygons.foreach_set("use_smooth", [True] * len(out.polygons))
+        obj("Puffer shell", out, (0, 0, 0))
+
+    # The zip and pockets are drawn on the pattern and carried to the cloth.
+    tree = BVHTree.FromPolygons(q.tolist(), loops.reshape(-1, 4).tolist())
+    whole = loops.reshape(-1, 4)
+
+    def carried(x, z, out=0.0):
+        """Where a point on the front of the pattern ended up."""
+        hit, _, face, _ = tree.ray_cast((x, -1, z), (0, 1, 0))
+        ids = whole[face]
+        w = 1 / (np.linalg.norm(q[ids] - np.array(hit), axis=1) + 1e-5) ** 2
+        w /= w.sum()
+        n = (normal[ids] * w[:, None]).sum(axis=0)
+        return tuple((p[ids] * w[:, None]).sum(axis=0) + n / np.linalg.norm(n) * out)
+
+    zipped = [carried(0.0, 0.045 - 0.72 * k / 59, 0.002) for k in range(60)]
+    tube(zipped, 0.0042, F.zip_black)
+    x, y, z = zipped[5]
+    box(x, y - 0.006, z - 0.004, 0.009, 0.004, 0.014, F.chrome, 0.0015)
+    tube([(x, y - 0.008, z - 0.01), (x + 0.002, y - 0.011, z - 0.04)], 0.0024, F.zip_black)
     for s in (-1, 1):
-        path = [(s * 0.21, -0.1, -0.2), (s * 0.22, -0.17, -0.38), (s * 0.18, -0.2, -0.62), (s * 0.16, -0.2, -0.76)]
-        if hanging:
-            # One sleeve hangs against the door. The other has fallen
-            # diagonally across the jacket, over the zip.
-            path = [(.106*s,-.09,-.195),(.153*s-.026,-.129,-.381),
-                    (.085*s-.096,-.16,-.532),(-.152,-.105,-.739)] if s < 0 else [
-                        (.112,-.081,-.207),(.147,-.137,-.383),
-                        (.06,-.197,-.542),(-.072,-.193,-.627)]
-        pts = []
-        for i in range(len(path) - 1):
-            for j in range(6):
-                t = j / 6
-                pts.append(tuple(path[i][c] + (path[i + 1][c] - path[i][c]) * t for c in range(3)))
-        pts.append(path[-1])
-        sl = []
-        for i, p in enumerate(pts):
-            q = pts[min(i + 1, len(pts) - 1)]
-            o = pts[max(i - 1, 0)]
-            dx, dy, dz = q[0] - o[0], q[1] - o[1], q[2] - o[2]
-            L = sqrt(dx * dx + dy * dy + dz * dz) or 1
-            t = (dx / L, dy / L, dz / L)
-            # Two axes across the sleeve.
-            a1 = (1, 0, 0)
-            b1 = (t[1] * a1[2] - t[2] * a1[1], t[2] * a1[0] - t[0] * a1[2], t[0] * a1[1] - t[1] * a1[0])
-            bl = sqrt(sum(c * c for c in b1)) or 1
-            b1 = tuple(c / bl for c in b1)
-            a2 = (b1[1] * t[2] - b1[2] * t[1], b1[2] * t[0] - b1[0] * t[2], b1[0] * t[1] - b1[1] * t[0])
-            r = 0.058 * (1 + 0.1 * abs(sin(pi * i / 3))) * (1 - 0.15 * i / len(pts))
-            if hanging:
-                r *= (1.06 if i%3 else .91) * (1+.036*cos(i*1.4))
-            sl.append([tuple(p[c] + r * (cos(tau * k / 14) * a2[c] + sin(tau * k / 14) * b1[c]) for c in range(3)) for k in range(14)])
-        loft(sl, F.nylon, name="Puffer sleeve")
-        if hanging:
-            for ring in sl[3:-1:3]:
-                tube(ring,.0018,F.nylon_dark,closed=True)
-        x, y, z = pts[-1]
-        cyl(x, y, z - 0.015, 0.045, 0.03, F.nylon_dark, n=14)
+        tube([carried(s * (0.1 + 0.05 * k / 11), -0.43 - 0.13 * k / 11, 0.0015) for k in range(12)], 0.0026, F.zip_black)
+    # The loop at the back of the neck, over the hook.
+    back = p[(q[:, 2] > 0.045) & (np.abs(q[:, 0]) < 0.03) & (q[:, 1] > 0.03)]
+    x, y, z = back.mean(axis=0) if len(back) else (0, -0.03, -0.02)
+    tube([(x - 0.024, y, z - 0.004), (x - 0.012, -0.043, -0.006), (0, -0.044, 0.002), (x + 0.012, -0.043, -0.006), (x + 0.024, y, z - 0.004)], 0.0026, F.zip_black, bezier=True)
 
 
 def backpack(colour):
-    from studio import material
+    """A school backpack standing against a wall (its front to -Y): a soft
+    body that bulges low and rounds over at the top, a zipped front pocket,
+    a zip over the main compartment, a carry loop and padded straps."""
+    m = material("Backpack " + colour, colour, 0.75, speckle=60, micro=300)
 
-    m = material("Backpack " + colour, colour, 0.75, speckle=60)
-    box(0, 0, 0.22, 0.3, 0.17, 0.42, m, 0.05)
-    box(0, -0.1, 0.16, 0.24, 0.06, 0.22, m, 0.03)
+    def soft(profile, w, d, r, name):
+        loft([rrect(w * kw, d * kd, max(0.004, r * min(kw, kd)), 7, z, 0, y) for z, kw, kd, y in profile], m, name=name)
+
+    # Height, width and depth as shares, and how far the slump leans back.
+    soft([(0.0, .86, .80, 0), (.006, .93, .90, 0), (.022, .985, .98, 0), (.06, 1.0, 1.04, -.003), (.14, 1.0, 1.06, -.004), (.23, .985, 1.0, 0),
+          (.31, .95, .92, .006), (.36, .91, .82, .012), (.395, .85, .70, .018), (.42, .75, .54, .023), (.436, .6, .36, .027), (.443, .42, .2, .029)],
+         .31, .17, .075, "Backpack body")
+    with group((0, -.088, 0)):
+        soft([(.03, .84, .66, .006), (.036, .94, .88, 0), (.06, 1.0, 1.06, 0), (.12, 1.0, 1.14, 0), (.18, .97, 1.0, .003), (.215, .92, .74, .010), (.232, .84, .44, .018)],
+             .235, .062, .028, "Backpack pocket")
+        # The pocket's zip follows its shoulder.
+        tube([(-.108, .002, .15), (-.106, .0, .2), (-.086, -.004, .2235), (0, -.008, .2275), (.086, -.004, .2235), (.106, .0, .2), (.108, .002, .15)], .0026, F.black_plastic, bezier=True)
+        box(.078, -.0085, .213, .006, .003, .022, F.silver, .001, rot=(0, -.2, 0))
+    # The main zip runs up one side, over the top and down the other.
+    side = [(.1535, .02, .14), (.151, .02, .24), (.144, .02, .325), (.126, .02, .392), (.085, .019, .431), (0, .017, .4425)]
+    tube(side + [(-x, y, z) for x, y, z in reversed(side[:-1])], .003, F.black_plastic, bezier=True)
+    tube([(-.034, .04, .432), (-.03, .042, .464), (0, .043, .474), (.03, .042, .464), (.034, .04, .432)], .0062, F.black_plastic, bezier=True)
     for s in (-1, 1):
-        tube([(s * 0.09, 0.08, 0.42), (s * 0.11, 0.14, 0.3), (s * 0.1, 0.1, 0.06)], 0.014, F.black_plastic, bezier=True)
+        loft([[(s * (x0 + x), y0 + y, z) for x, y, _ in rrect(.052, .013, .006, 4)]
+              for x0, y0, z in ((.06, .05, .425), (.066, .073, .40), (.076, .092, .34), (.084, .099, .26), (.087, .097, .18), (.088, .088, .11))],
+             F.black_plastic, name="Backpack strap")
 
 
-def poster_frame(key, w=0.44, h=0.66):
-    """A thin grey metal frame around one of the five book posters."""
-    pic = art.get(key)
+def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
+    """A thin grey metal frame around one of the five book posters, or
+    round `picture` (material, uv) with a white mount that wide."""
+    pic = picture or art.get(key)
+    if pic and art.glazed.get(pic[0].name):
+        pic = (art.glazed[pic[0].name], pic[1])
+    if mount:
+        plane((0, -0.0105, 0), w, h, F.copy_paper)
     if pic:
-        plane((0, -0.012, 0), w, h, pic[0], pic[1])
+        plane((0, -0.012, 0), w - 2 * mount, h - 2 * mount, pic[0], pic[1])
     for s in (-1, 1):
         box(s * (w / 2 + 0.009), -0.008, 0, 0.018, 0.02, h + 0.036, F.frame_grey, 0.002)
         box(0, -0.008, s * (h / 2 + 0.009), w, 0.02, 0.018, F.frame_grey, 0.002)
+
+
+def pinned(picture, w, h, margin=0.012, tilt=0.0):
+    """A sheet of paper taped flat to a wall at y = 0, centred on the
+    origin: `picture` is (material, uv)."""
+    with group(rot=(0, tilt, 0)):
+        box(0, -0.0012, 0, w, 0.0012, h, F.copy_paper, 0)
+        plane((0, -0.0024, 0), w - 2 * margin, h - 2 * margin, picture[0], picture[1])
+
+
+def sanitizer_dispenser():
+    """A wall dispenser for hand sanitizer: a black rounded cover with a
+    level window, a push plate, a drip tray and its printed card above."""
+    back = [rrect(.13, .012, .005, 5, z, 0, -.006) for z in (-.135, .125)]
+    loft(back, F.black_plastic, name="Dispenser back")
+    loft([rrect(.124 * k, 2 * d, min(.03, d * .8), 7, z, 0, -.012 - d) for z, k, d in
+          ((-.095, .9, .040), (-.085, .97, .046), (.0, 1, .048), (.09, 1, .044), (.108, .95, .037), (.116, .82, .025))],
+         F.black_plastic, name="Dispenser cover")
+    box(0, -.106, .03, .022, .005, .075, F.panel_grey, .001)
+    box(0, -.105, -.066, .082, .022, .042, F.panel_grey, .008)
+    cyl(0, -.052, -.104, .007, .018, F.panel_grey, n=16)
+    box(0, -.058, -.176, .12, .1, .008, F.black_plastic, .004)
+    box(0, -.006, -.155, .1, .012, .04, F.black_plastic, .003)
+    box(0, -.002, .20, .15, .003, .07, F.copy_paper, .001)
+    text("HAND SANITIZER", 0, -.0045, .207, .0135, F.black_plastic, "Sans-Bold")
+    text("push once", 0, -.0045, .186, .010, F.black_plastic, "Sans-Regular")
 
 
 # ---- Jigsaw puzzles ----------------------------------------------------------

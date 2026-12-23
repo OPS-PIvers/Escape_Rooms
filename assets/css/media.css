@@ -967,3 +967,48 @@ body.media {
 @media (max-width:360px) {
   .side-b .grille { font-size:9px; }
 }
+
+/* What to do next, under the clock, and Ms. Varga on the radio. */
+.media #goal {
+  position:absolute; left:max(26px,env(safe-area-inset-left));
+  top:calc(max(24px,env(safe-area-inset-top)) + 52px);
+  max-width:min(300px,46vw); padding:7px 13px;
+  font:600 14px/1.35 system-ui,sans-serif; color:#fff3d6; text-wrap:balance;
+  background:#0d0f13c4; border-left:3px solid var(--gold); border-radius:3px;
+  transition:opacity .2s;
+}
+.media #goal:empty {display:none;}
+.media #hud.moving #goal {opacity:.6;}
+.media #radio {
+  position:absolute; left:50%; bottom:15%; transform:translateX(-50%);
+  width:max-content; max-width:min(600px,90vw); padding:12px 18px 13px;
+  background:#0b1016eb; border:1px solid #8fb9d077; border-radius:4px;
+  color:#f3f6f8; font:17px/1.45 system-ui,sans-serif; text-wrap:pretty;
+}
+.media #radio[hidden] {display:none;}
+.media #radio b {
+  display:flex; align-items:center; gap:8px; margin-bottom:4px;
+  font:600 12px/1.4 system-ui,sans-serif; color:#a9d3ea;
+}
+.media #radio b::before {content:""; width:8px; height:8px; border-radius:50%; background:#ff5a44;}
+.media #radio p {margin:0;}
+@media (prefers-reduced-motion:no-preference) {
+  .media #radio {animation:radio-in .22s ease-out;}
+  @keyframes radio-in {from {opacity:0; transform:translate(-50%,8px);}}
+}
+.media .radio-log p {margin:8px 0; font-size:15px;}
+.media .report h3 {margin:16px 0 8px;}
+.media .report [hidden] {display:none;}
+@media (max-width:670px) {
+  .media #goal {
+    left:max(15px,env(safe-area-inset-left)); top:calc(max(15px,env(safe-area-inset-top)) + 94px);
+    max-width:62vw; font-size:13px; padding:5px 10px;
+  }
+  .media #radio {bottom:31%; padding:9px 13px 10px; font-size:15px;}
+}
+@media (max-height:530px) {
+  .media #goal {top:calc(max(12px,env(safe-area-inset-top)) + 44px); font-size:12px; padding:4px 10px;}
+  .media #radio {bottom:auto; top:92px; font-size:14px; max-width:min(520px,60vw);}
+}
+/* Each control hint stays whole when the line wraps. */
+.media #basics i {display:inline-block; font-style:normal; white-space:nowrap; margin:0 .75em;}

@@ -76,7 +76,7 @@ export function touchDisplay(parent) {
       block(24,94,176,42,"#f6c05a",4);
       ink("HELD JOB",42,124,24,"#16283b",true);
       ink(JOB,26,193,pad?34:46,"#fff",true,pad?389:690);
-      ink("LIBSRV01    /    jmoreno",28,239,pad?26:32,"#d4e7fa");
+      ink("from LIBSRV01, not in directory",28,239,pad?26:32,"#d4e7fa");
       ink("2 printed    ·    4 held",28,281,pad?24:29);
       if (pad) {
         block(26,312,372,78,warn?"#ffddbb":"#f5faff",6);

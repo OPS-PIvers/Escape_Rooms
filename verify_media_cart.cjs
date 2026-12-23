@@ -56,7 +56,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await wake();
     assert.deepEqual((await state()).loans,[]);
     await use("theo-papers",{x:-5.36});
-    assert(!(await state()).items.includes("page2"));
+    assert(!(await state()).items.includes("page1"));
     await close();
     await stand(4.025,-5.6585,Math.PI/2,-.534);
     await insert("loans");
@@ -143,15 +143,15 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     assert((await state()).studyOpen);
     await close();
     await use("theo-papers",{x:-5.36});
-    assert(!(await state()).items.includes("page2"));
+    assert(!(await state()).items.includes("page1"));
     await use("laptop",{x:-6.14});
     await insert("theo");
     await shot("jobs");
     assert((await page.locator("article").innerText()).includes(c.theoTag));
-    await page.mouse.click(...await project(-7.207,.816,10.349)); // Close on the computer
+    await page.mouse.click(...await project(-7.257,.816,10.289)); // Close on the computer
     assert(!(await page.locator("dialog[open]").count()));
     await use("theo-papers",{x:-6.32});
-    assert((await state()).items.includes("page2"));
+    assert((await state()).items.includes("page1"));
     await insert("poem");
     const over = index => {
       const x=-.0915+.003*index;

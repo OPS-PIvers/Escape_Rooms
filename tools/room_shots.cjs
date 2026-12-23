@@ -1,7 +1,8 @@
 // Screenshots of a baked room from fixed camera poses, for visual review.
 //
 //   node server.js &
-//   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name] [--scale 2]
+//   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name] [--scale 2] [--supersample]
+//       [--state '{"power":false}']
 //
 // <room> is a key of tools/shots.json (media, archive, lesson, ...). Each
 // pose is { name, x, z, yaw, pitch[, crouch, feet][, state] } in the room's own Three
@@ -15,6 +16,8 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 const args = process.argv.slice(2);
+const at = args.indexOf("--supersample");
+const supersample = at >= 0 && !!args.splice(at, 1);
 const flag = (k, d) => {
   const i = args.indexOf(k);
   if (i < 0) return d;
@@ -26,6 +29,8 @@ const base = flag("--base", "http://127.0.0.1:8081/");
 const only = flag("--only", "");
 // --scale 2 for pictures a person will look at (the default 1 is for checks).
 const scale = Number(flag("--scale", "1")) || 1;
+// Game state set before every pose (a pose's own state still wins).
+const always = JSON.parse(flag("--state", "{}"));
 const [room, outdir = path.join("/tmp/shots", args[0] || "")] = args;
 const rooms = JSON.parse(fs.readFileSync(path.join(__dirname, "shots.json"), "utf8"));
 const spec = rooms[room];
@@ -52,6 +57,16 @@ fs.mkdirSync(outdir, { recursive: true });
       };
     }
   });
+  // SwiftShader's multisampling leaves pinholes along edges that two
+  // triangles share, which real cards don't. --supersample draws without it,
+  // at twice the size or more, and the shrunk picture is smoothed instead.
+  if (supersample)
+    await page.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, options) {
+        return get.call(this, type, { ...options, antialias: false });
+      };
+    });
   await page.goto(base + spec.page);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -71,6 +86,9 @@ fs.mkdirSync(outdir, { recursive: true });
     await document.fonts.ready;
     window[hook].room.quality?.("sharp");
   }, spec.hook);
+  // The room's own pixel budget would otherwise stop short of the asked size
+  // and the browser would stretch the picture, stair steps and all.
+  if (supersample) await page.evaluate(([hook, n]) => window[hook].room.resolution?.(n), [spec.hook, scale]);
   await page.addStyleTag({
     content: "body *{visibility:hidden!important} #room{visibility:visible!important}",
   });
@@ -90,7 +108,7 @@ fs.mkdirSync(outdir, { recursive: true });
         else r.teleport(p.x, p.z, p.yaw, p.pitch || 0, !!p.crouch);
         r.mark?.();
       },
-      [spec.hook, pose],
+      [spec.hook, { ...pose, state: { ...always, ...pose.state } }],
     );
     // Let the loop draw a few settled frames.
     await page.waitForTimeout(pose.wait || 1500);

@@ -59,12 +59,33 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     return { doorCode: k.doorCode, cartCode: k.cartCode, word: k.word, book: k.book, nickname: k.nickname, books: k.books, pin: k.pin, pieces: k.pieces, sent: k.sent };
   });
 
-  // Ms. Varga's note, page 1 from the tray, the slip on the door.
+  // The lights are on, then the storm takes them: the flashlight comes up,
+  // the copier wakes in the dark, and Ms. Varga is on the radio.
+  assert.strictEqual((await state()).power, true, "the period starts with the lights on");
+  assert.match(await ev(() => document.querySelector("#goal").textContent), /note/, "the goal line says where to start");
+  await page.waitForFunction(() => window.media.state().trayFull, null, { timeout: 60000 });
+  assert.strictEqual((await state()).power, false, "the power goes out");
+  assert.ok((await state()).torch, "the flashlight comes on");
+  await page.waitForFunction(() => window.media.room.pose.grid === 0, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.media.state().heard.length && !document.querySelector("#radio").hidden, null, { timeout: 30000 });
+  assert.strictEqual((await state()).heard[0], "dark", "her first call is about the lights");
+  await page.keyboard.press("KeyL");
+  assert.ok(!(await state()).torch, "L puts the flashlight out");
+  await ev(() => document.querySelector("#torch").click());
+  assert.ok((await state()).torch, "and the button lights it");
+
+  // Off the generator, the print lab's reader is dead.
+  await use("lab-lock");
+  assert.match(await text(), /power|generator|dark|dead/i);
+
+  // Ms. Varga's note, page 2 from the tray, the slip on the door.
   await use("note");
   assert.match(await text(), /before the bell/);
+  await press("Write your answer");
+  assert.ok(!(await ev(() => !!document.querySelector('[data-who="2006"]'))), "you can't name somebody you haven't met");
   await use("tray");
-  assert.ok((await state()).items.includes("page1"), "took page 1");
-  assert.match(await text(), /Page 2 is your first clue/);
+  assert.ok((await state()).items.includes("page2"), "took page 2");
+  assert.match(await text(), /Page 1 has your first clue/);
   await use("door-a");
   assert.match(await text(), /last four digits/);
   await use("clipboard");
@@ -79,7 +100,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await use("laptop");
   assert.match(await text(), /Bio lab report/);
   await use("theo-papers");
-  assert.ok((await state()).items.includes("page2"), "took page 2");
+  assert.ok((await state()).items.includes("page1"), "took page 1");
   assert.match(await text(), /grabbed this off the copier/);
 
   // The cart: the lock's wheels to the two slots still out.
@@ -191,9 +212,15 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.ok(!(await state()).released, "a wrong PIN");
   await keys(c.pin);
   assert.ok((await state()).released, "the PIN releases the job");
+  assert.strictEqual((await state()).power, false, "still dark while the pages print");
   await press("Take them");
   await press("Read page 6");
   assert.match(await text(), /I’m sorry I didn’t tell you myself/);
+
+  // The lights come back bank by bank once the pages are out.
+  await close();
+  await page.waitForFunction(() => window.media.state().power === true, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.media.room.pose.grid === 1, null, { timeout: 60000 });
 
   // Secrets: the drawer and the flyer.
   await use("drawer");
@@ -208,7 +235,15 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   // The note: the 2006 job, and page 6 with it.
   await use("note");
   await press("Write your answer");
+  const leaving = () => ev(() => ![...document.querySelectorAll("article button")].find((b) => b.textContent.trim() === "Leave the note").disabled);
+  assert.ok(!(await leaving()), "no answer, no note");
   await ev(() => document.querySelector('[data-who="2006"]').click());
+  assert.ok(!(await leaving()), "you have to say who K is, or that you don't know");
+  await ev(() => document.querySelector('[data-k="sam"]').click());
+  assert.ok(!(await leaving()), "a wrong K can't be sent");
+  assert.match(await text(), /Sam wasn’t born/);
+  assert.ok(await ev(() => document.querySelector("#give").closest("label").hidden), "page 6 stays with you until K is named");
+  await ev(() => document.querySelector('[data-k="varga"]').click());
   await ev(() => {
     const box = document.querySelector("#give");
     box.checked = true;
@@ -250,7 +285,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.ok(Math.hypot(p1.x - p0.x, p1.z - p0.z) > 0.3, "walking forward moves you");
 
   assert.deepStrictEqual(errors, [], "no errors");
-  console.log("media center: played through to all four endings, no errors");
+  console.log("media center: blackout, radio, both answers and all four endings, no errors");
   await browser.close();
 })().catch((e) => {
   console.error(e);

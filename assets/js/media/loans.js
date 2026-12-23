@@ -81,18 +81,18 @@ function order() {
     ctx.fillRect(0,0,w,62);
     ctx.fillStyle = "#fefef8";
     ctx.font = "bold 22px system-ui";
-    ctx.fillText("DISTRICT TECHNOLOGY",20,42);
+    ctx.fillText("DISTRICT TECHNOLOGY",88,43);
     ctx.fillStyle = "#133e59";
     ctx.font = "bold 30px system-ui";
     ctx.fillText("WORK ORDER   #26-4471",20,106);
     ctx.font = "19px system-ui";
-    ctx.fillText("Media Center   /   K. Varga",20,141);
+    ctx.fillText("Media Center",20,141);
     ctx.fillRect(20,155,410,2);
     ctx.font = "italic 24px Georgia, serif";
-    ctx.fillText("Cart B • Restore radio archive",20,188);
-    ctx.fillText("Check held jobs at shutdown.",20,224);
+    ctx.fillText("Test generator circuit",20,188);
+    ctx.fillText("See note about the 900s.",20,224);
     ctx.fillStyle = "#a43d29";
-    ctx.fillText("10:58    Closed    G. Dale",20,285);
+    ctx.fillText("8:10    Closed    G. Dale",20,285);
     const shade = ctx.createLinearGradient(0,125,0,200);
     shade.addColorStop(0,"#211c1400");
     shade.addColorStop(.49,"#211c1433");
@@ -118,7 +118,7 @@ function tag() {
     ctx.fillStyle = "#203865";
     ctx.font = "italic 38px Georgia, serif";
     ctx.textAlign = "center";
-    ["Combo = slots still signed out","this period. Smallest first,","two digits each.","— KV"].forEach((s,i) => ctx.fillText(s,280,94+i*53,w-32));
+    ["Combo = slots still signed out","this period. Smallest first,","two digits each.","— Ms. V"].forEach((s,i) => ctx.fillText(s,280,94+i*53,w-32));
   },2);
 }
 

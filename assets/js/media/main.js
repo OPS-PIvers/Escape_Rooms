@@ -10,6 +10,7 @@ import { copierKey } from "./copier.js";
 import { canSendGame } from "./draw.js";
 import { guide } from "./guide.js";
 import { cardKey, signs, emblems, messageRows } from "./postcard.js";
+import { calls, nextCall } from "./radio.js";
 import { records, bundles, edition, newProof, proofCase, resolution, replies, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
@@ -17,8 +18,8 @@ import { turned, EAST, wheelX } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.js";
 import { COLS, ROWS, GAP_COLS, GAP_ROW, U, VIEW, outline, picture, pieceFront } from "./jigsaw.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
-import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, search, HERE } from "./story.js";
-import { audition, audible, stopTape, sound, toggleSound, startSound } from "./sound.js";
+import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, readers, knowsK, goal, search, HERE } from "./story.js";
+import { audition, audible, stopTape, sound, speak, hush, toggleSound, startSound } from "./sound.js";
 import { asset } from "../archiveModel.js";
 
 const $ = (s) => document.querySelector(s);
@@ -383,7 +384,7 @@ function read(id, after) {
       dismiss();
     };
   }
-  if (id === "page2") readPoem(s,c,{article,room,inspect,workArea,sound,save});
+  if (id === "page1") readPoem(s,c,{article,room,inspect,workArea,sound,save});
   pin(id);
   action(after ? after[0] : "Put away", after ? after[1] : dismiss);
 }
@@ -533,7 +534,7 @@ function cart() {
   if (!Array.isArray(s.lock) || s.lock.length !== 4) s.lock = [0, 0, 0, 0];
   show(
     "The Chromebook cart",
-    '<p class="pencil">“Combo = slots still signed out this period. Smallest first, two digits each. — KV”</p>' +
+    '<p class="pencil">“Combo = slots still signed out this period. Smallest first, two digits each. — Ms. V”</p>' +
       loanNotes(c,s) + '<p class="hands-on">Drag a wheel up or down. Pull the black grip down to test it, or type four digits and press Enter.</p><div class="dials lock">' +
       [0, 1, 2, 3]
         .map(
@@ -678,7 +679,7 @@ function catalogDialog(query = "") {
     run();
   };
   if (quick() && !s.found)
-    action("Look up the book from page 2", () =>
+    action("Look up the book from page 1", () =>
       warded("catalog", lockNames.catalog, "Circulation computer", () => {
         s.found = true;
         save();
@@ -689,8 +690,8 @@ function catalogDialog(query = "") {
     input.value = query;
     run();
   } else input.focus();
-  if (s.items.includes("page2")) action("Check page 2", () =>
-    read("page2",["Back to the catalog",() => catalogDialog(input.value)]));
+  if (s.items.includes("page1")) action("Check page 1", () =>
+    read("page1",["Back to the catalog",() => catalogDialog(input.value)]));
   action("Step back", dismiss);
 }
 
@@ -903,7 +904,7 @@ function copierPanel() {
   });
   const firstPage = () => {
     inspect("copier");
-    if (!s.items.includes("page1")) action("Read the page in the tray", tray);
+    if (!s.items.includes("page2") && s.trayFull) action("Read the page in the tray", tray);
   };
   if (quick())
     return screen("look:copierShut", () => {
@@ -945,9 +946,10 @@ function release() {
   room.printPages();
   sound("print", 4);
   save();
+  restore(3200);
   show(
     "Four pages",
-    "<p>Three. Four. A drawing of two cows. Then one last page, with a signature where the initials used to be.</p>",
+    "<p>Three. Four. A drawing of two cows. Then one last page, with a signature where the initials used to be.</p><p>Somewhere above you, something clunks.</p>",
     "paper look",
     "The copier",
   );
@@ -965,7 +967,7 @@ function takePages() {
   s.trayFull = false;
   // Quick lessons and repeat players can release the other four before
   // picking up the first. It stays under them, still available to read.
-  if (!s.items.includes("page1")) take("page1",true);
+  if (!s.items.includes("page2")) take("page2",true);
   take("pages", true);
   take("page6", true);
   save();
@@ -973,10 +975,10 @@ function takePages() {
 }
 function tray() {
   if (s.released && s.trayFull) return takePages();
-  if (!s.items.includes("page1")) {
+  if (!s.items.includes("page2") && s.trayFull) {
     s.trayFull = false;
-    take("page1", true);
-    return read("page1");
+    take("page2", true);
+    return read("page2");
   }
   look("trayEmpty");
 }
@@ -997,7 +999,7 @@ function drawer() {
     "Ms. Varga’s drawer",
     "<p>The mint tin opens with a hollow pop. Two old lanyards, a photo-booth strip worn blank, and half a friendship bracelet on faded embroidery thread.</p>" +
       (has
-        ? "<p>The thread is the same colours as the half from Jess’s envelope. The beads spell <b>KAYAK</b>, the same both ways. She’s kept it in her desk for twenty years.</p>"
+        ? "<p>The thread is the same colours as the half in the envelope. The beads spell <b>KAYAK</b>, the same both ways. Somebody has kept it in this desk for a long time.</p>"
         : "<p>The beads spell <b>KAYAK</b>. It reads the same both ways.</p>"),
     "paper look",
     "Circulation desk",
@@ -1083,7 +1085,7 @@ function puzzle() {
           missing +
           (missing === 1 ? " hole" : " holes") +
           " in a row where the night is just table." +
-          (loose.length ? " Turn a piece to line up the tabs. Drag it into place or select it and tap a hole." : s.items.some((id) => /^piece-/.test(id)) ? " You need the rest of Jess’s pieces." : " The pieces aren’t anywhere on the table.")) +
+          (loose.length ? " Turn a piece to line up the tabs. Drag it into place or select it and tap a hole." : s.items.some((id) => /^piece-/.test(id)) ? " You need the rest of the pieces." : " The pieces aren’t anywhere on the table.")) +
       "</p>" +
       board +
       tray +
@@ -1224,7 +1226,7 @@ function officeHutch(i) {
   if (open) toast(i ? "Binders, and a box of tissues for the hard days." : "Binders, and a ream of copy paper someone is hoarding.");
 }
 function officeComputer() {
-  if (s.office.screen) return look("office-monitors");
+  if (s.office.screen || s.power === false) return look("office-monitors");
   s.office.screen = true;
   sound("boot");
   save();
@@ -1246,15 +1248,21 @@ function writeReport() {
   let give = s.gave;
   let pair = s.gaveReply;
   let send = s.leftGame;
+  let k = s.forK;
   const hasPage = s.items.includes("page6");
+  const radios = (attr, list) => list.map(([key, label]) => '<button role="radio" data-' + attr + '="' + key + '" aria-checked="false">' + esc(label) + "</button>").join("");
   show(
     "Your note for Ms. Varga",
-    "<p>You pull a fresh sticky note off the pad. Who has been printing to the copier?</p>" +
-      '<div class="suspects" role="radiogroup" aria-label="Who did it">' +
-      suspects.map(([key, label]) => '<button role="radio" data-who="' + key + '" aria-checked="false">' + esc(label) + "</button>").join("") +
+    "<p>You pull a fresh sticky note off the pad.</p>" +
+      '<h3 id="who-label">Who sent the print job?</h3><div class="suspects" role="radiogroup" aria-labelledby="who-label">' +
+      radios("who", suspects(s)) +
       "</div>" +
+      (suspects(s).some(([key]) => key === "2006") ? "" : '<p class="aside">So far, nothing ties the job to anybody else.</p>') +
+      '<div class="reader" hidden><h3 id="k-label">Who is K?</h3><div class="suspects" role="radiogroup" aria-labelledby="k-label">' +
+      radios("k", readers) +
+      '</div><p class="aside k-out" role="status"></p></div>' +
       (hasPage
-        ? '<label class="give"><input type="checkbox" id="give" /> Leave page 6 with the note, face down, for her to read.</label>'
+        ? '<label class="give"><input type="checkbox" id="give" /> Leave page 6 with the note, face down. It’s hers.</label>'
         : "") +
       (s.proof.reply && hasPage
         ? '<label class="give"><input type="checkbox" id="pair" /> Tuck Kay’s window message inside page 6.</label>' : "") +
@@ -1271,8 +1279,21 @@ function writeReport() {
     "puzzle report",
   );
   const buttons = article.querySelectorAll("[data-who]");
+  const kays = article.querySelectorAll("[data-k]");
+  kays.forEach((b) => (b.onclick = () => {
+    k = b.dataset.k;
+    sound("card");
+    paint();
+  }));
   const paint = () => {
     buttons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.who === who)));
+    kays.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.k === k)));
+    // Naming the reader is what earns the right to hand over her letter.
+    const right = who === "2006";
+    article.querySelector(".reader").hidden = !right;
+    article.querySelector(".k-out").textContent = readers.find(([key]) => key === k)?.[2] || "";
+    if (right && k !== "varga") give = send = false;
+    for (const box of article.querySelectorAll(".give")) box.hidden = right && k !== "varga";
     if ($("#give")) $("#give").checked = !!give;
     if ($("#challenge")) $("#challenge").checked = !!send;
     const reply = $("#pair");
@@ -1280,7 +1301,7 @@ function writeReport() {
       reply.disabled = !give;
       reply.checked = give && !!pair;
     }
-    leave.disabled = !who;
+    leave.disabled = !who || (right && k !== "varga" && k !== "unsure");
   };
   buttons.forEach(
     (b) =>
@@ -1305,6 +1326,7 @@ function writeReport() {
   };
   const leave = action("Leave the note", () => {
     s.blamed = who;
+    s.forK = who === "2006" ? k : null;
     s.gave = hasPage && !!give;
     s.gaveReply = s.gave && s.proof.reply && !!pair;
     s.leftGame = !!send && !s.gave && canSendGame(s);
@@ -1342,7 +1364,7 @@ function interact(name, p, at) {
   if (name === "copier-screen" || name.startsWith("copier:")) return copierPanel();
   // The glass and the live display sit over a baked laptop. The keyboard,
   // bezel and trackpad should respond to the same action as the display.
-  if (name === "study-a" && p.y>.741 && p.y<.98 && Math.hypot(p.z-10.235,p.x+7.45-EAST)<.212) name = "laptop";
+  if (name === "study-a" && p.y>.741 && p.y<.98 && Math.hypot(p.z-10.175,p.x+7.5-EAST)<.212) name = "laptop";
   if ((name === "laptop" || name === "theo-papers") && (!s.studyOpen || at?.x > -6+EAST)) {
     return s.studyOpen ? toast("Step inside Study Room A to reach the table.") : studyDoor(false);
   }
@@ -1442,6 +1464,10 @@ function interact(name, p, at) {
       return officeComputer();
     case "office-switch":
       // The office light: off and on again, no questions asked.
+      if (s.power === false) {
+        sound("click");
+        return toast("Click. Nothing. The office isn’t on the generator.");
+      }
       s.office.dark = !s.office.dark;
       sound("click");
       save();
@@ -1460,8 +1486,8 @@ function interact(name, p, at) {
     case "laptop":
       return screen("look:laptop", () => read("theo"));
     case "theo-papers":
-      if (!s.items.includes("page2")) take("page2", true);
-      return read("page2");
+      if (!s.items.includes("page1")) take("page1", true);
+      return read("page1");
     case "study-a":
       return look(region(name, p, at));
     case "chromebooks":
@@ -1579,7 +1605,7 @@ function range(i, plan, at) {
 // ---- Journal, hints, pause ----------------------------------------------
 const hintBudget = 3;
 function steps() {
-  const rows = trail(c, s);
+  const rows = trail(c, s, !!lesson);
   if (!lesson) return rows;
   // In Quick lessons the copier's card opens the job, so the jigsaw is optional.
   const where = {
@@ -1637,7 +1663,7 @@ function hints() {
 function reread(key) {
   show(...entry(key));
   if (key === "sheet") markRows(s,c,{article,room,inspect,workArea,sound,save});
-  if (key === "page2") readPoem(s,c,{article,room,inspect,workArea,sound,save});
+  if (key === "page1") readPoem(s,c,{article,room,inspect,workArea,sound,save});
   pin(key);
   action("Back to notebook", journal);
 }
@@ -1658,7 +1684,7 @@ function journal() {
   if (s.proof.stock) inventory.push(s.proof.reply ? "Kay’s message" : s.proof.cuts === 2 ? "Paper grille" : "Practice copy");
   show(
     "Notebook",
-    '<p class="mission">Find out who is printing to the copier, and leave Ms. Varga a note before the bell.</p><h3>In your folder</h3><p class="items">' +
+    '<p class="mission">Find out who sent the ghost print job and who it’s for. Leave Ms. Varga a note before the bell.</p><h3>In your folder</h3><p class="items">' +
       (inventory.join(" · ") || "Nothing yet") +
       "</p><h3>Notes</h3>",
     "journal notes",
@@ -1699,6 +1725,8 @@ function journal() {
       : "Borrowed an AV crank. The library server controls print lab access.";
     article.insertAdjacentHTML("beforeend", "<h3>Side B · Optional</h3><p>" + note + "</p>");
   }
+  if (s.heard?.length) article.insertAdjacentHTML("beforeend", '<details class="radio-log"><summary>Radio · ' + s.heard.length + (s.heard.length === 1 ? " call" : " calls") + "</summary>" +
+    calls.filter(([id]) => s.heard.includes(id)).map(([, , text]) => "<p>“" + text + "”</p>").join("") + "</details>");
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length && !s.loans.length && !s.call && !(s.column >= 0)) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
@@ -1841,7 +1869,7 @@ function timeText(m) {
   return (h % 12 || 12) + ":" + String(mm).padStart(2, "0");
 }
 const warnings = [
-  [8, "11:20. Down the hall, a class lets out for B lunch."],
+  [8, "11:20. Half an hour to the bell."],
   [23, "11:35. Fifteen minutes to the bell."],
   [33, "11:45. Five minutes. Ms. Varga will be back any second."],
   [37, "11:49. One minute to the bell."],
@@ -1856,6 +1884,9 @@ function tick() {
   $("#dawn").classList.toggle("last", !!s.limit && m >= 35);
   const minute = Math.floor(m);
   if (minute !== lastMinute) room?.mark();
+  listen();
+  const next = goal(steps(), s);
+  if ($("#goal").textContent !== next) $("#goal").textContent = next;
   if (lastMinute >= 0 && minute > lastMinute && minute % 10 === 8 && !dialog.open) sound("hour");
   lastMinute = minute;
   if (!s.limit) return;
@@ -1891,6 +1922,8 @@ function closing(kind, title, html) {
   s.over = kind;
   save();
   finish = true;
+  hush();
+  room.radio("");
   $("#hud").hidden = true;
   sound("end");
   const index = endings.findIndex(([k]) => k === kind);
@@ -1938,7 +1971,9 @@ function closing(kind, title, html) {
 }
 function nextLead(kind) {
   const line = kind === "bell" ? "Try the same case with another strategy. Your codes will still work."
-    : kind === "wrong" ? "Check which machine sent the job. The submission time and the restart are different clues."
+    : kind === "wrong" ? "The copier says the job came from LIBSRV01. Find that machine and see who was logged in."
+    : kind === "closed" && s.forK !== "varga" ? "Work out who K is. The school keeps a yearbook for every year."
+    : kind === "closed" ? "Page 6 has something she should have read in 2006. Try leaving it with your note."
     : s.gameOpen && !s.items.includes("challenge") ? "The score pad in the table has a loose card tucked under its binding."
     : kind !== "draw" && s.items.includes("challenge") ? "Try leaving just the lunch challenge with the note. Check the sender first."
     : !s.proof.open ? "The print lab has a second story. Follow the reunion request on the old library server."
@@ -1968,7 +2003,7 @@ function bell() {
   closing(
     "bell",
     "The Bell",
-    "<p>The bell goes. Chairs scrape, Chromebooks snap shut, and the media center empties around you in about forty seconds.</p><p>Ms. Varga hurries in a minute later, looks at the blank sticky note on her counter, then at the copier. “Well,” she says. “Tomorrow, then.”</p><p>You got through " +
+    "<p>The bell goes. Chairs scrape, Chromebooks snap shut, and the media center empties around you in about forty seconds.</p><p>Ms. Varga comes in a minute later with snow on her shoulders. She looks at the blank sticky note on her counter, then at the copier. “Well,” she says. “Tomorrow, then.”</p><p>You got through " +
       done +
       " of " +
       rows.length +
@@ -1992,11 +2027,11 @@ function endingsFound(kind) {
   return found;
 }
 function finale(kind) {
-  const arrive = "<p>At 11:46 Ms. Varga hurries back in, unclipping her lanyard, and finds your sticky note on the counter.</p>";
+  const arrive = "<p>At 11:46 Ms. Varga comes back in, stamping snow off her boots, and finds your sticky note on the counter.</p>";
   const placeWord = { FERRY: "the ferry landing", MILLS: "the mill bridge", DEPOT: "the depot", DAIRY: "the dairy bar" }[c.word];
   const wrong = {
     theo: "<p>“Theo?” She frowns. “Theo printed two pages about enzymes. He showed me.” She pulls up the copier’s log on her computer, scrolls, and stops. “This job came from something called LIBSRV01. That isn’t Theo’s Chromebook.”</p><p>The bell rings before either of you can work out what is. Theo comes back from the nurse to collect his backpack and looks very confused about why everyone is staring at him.</p>",
-    dale: "<p>“Mr. Dale?” She laughs. “Mr. Dale can barely print his own timesheet.” She calls him anyway. He says he rebooted the switch at 10:58, and then there’s a pause, and he says, “Wait. I restored the whole backup.”</p><p>The bell rings before he gets there. By the time IT unplugs LIBSRV01 that afternoon, nobody has thought to ask what it was trying to print.</p>",
+    dale: "<p>“Mr. Dale?” She laughs. “Mr. Dale can barely print his own timesheet.” She calls him anyway. He says he tested the red outlets this morning, and then there’s a pause, and he says, “Wait. There was an old beige box behind the 900s.”</p><p>The bell rings before he gets there. By the time he unplugs LIBSRV01 that afternoon, nobody has thought to ask what it was trying to print.</p>",
     seniors: "<p>“The seniors?” She sighs. “It would be just like them.” She marches down to the student council room and gives a speech about wasting paper to six very confused seniors who haven’t printed anything since October.</p><p>By the time she comes back the bell has gone. She pockets your note. All afternoon she keeps thinking of a scavenger hunt she made up with a friend, before any of those seniors were born.</p>",
   };
   let text;
@@ -2011,12 +2046,14 @@ function finale(kind) {
     "<p>On Monday there’s a woman on the other couch. Two root beers on the carpet, two pencils on the table. “Your move, Kay.”</p>";
   else {
     const told =
-      "<p>She reads it twice. “A print job from 2006?” She looks at the copier, then at the shelving. “J. Moreno.” She sits down on the edge of the counter. “Jess. We were library aides here. We stopped talking the spring of junior year, and I never knew why she just… gave up on me.”</p>";
+      s.forK === "varga"
+        ? "<p>She reads it standing up. <i>Jess Moreno, May 2006. For you.</i> Then she sits down on the edge of the counter.</p><p>“Nobody here calls me Kay,” she says. “Jess did. We were library aides. We had your job, actually. We stopped talking the spring of junior year, and I never knew why she just… gave up on me.”</p>"
+        : "<p>She reads it twice. <i>Jess Moreno, May 2006. I couldn’t work out who K is.</i> She sits down on the edge of the counter.</p><p>“I’m K,” she says. “I knew when you read me the name. I’ve been on the other end of that radio all period, and I didn’t say so.” She looks at the copier. “We were library aides. We stopped talking the spring of junior year, and I never knew why she just… gave up on me.”</p>";
     if (kind === "closed")
       text =
         told +
         (s.items.includes("page6")
-          ? "<p>You keep page 6 in your folder. You can still see the two initials through the fold. At 11:50 the bell rings, and you walk out with it.</p>"
+          ? "<p>You keep page 6 in your folder. You can still see the signature through the fold. At 11:50 the bell rings, and you walk out with it.</p>"
           : s.released ? "<p>You leave the printout in the tray. That afternoon the closing aide files it in the recycling bin, between a lunch menu and a crossword.</p>" : "<p>The copier still holds four pages behind a PIN. Ms. Varga calls IT about the old server, and Mr. Dale unplugs it that afternoon. Whatever Jess wanted to say stays in the queue.</p>") +
         "<p>Case closed. Mostly.</p>";
     else
@@ -2036,6 +2073,8 @@ function finale(kind) {
 function begin(state) {
   finish = false;
   stopTape();
+  hush();
+  speaking = 0;
   room.playTape(0);
   if (dialog.open) dialog.close();
   toast("");
@@ -2044,7 +2083,6 @@ function begin(state) {
   c = makeCase(s.seed);
   sideB = lab(s,c,{ show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea });
   league = lunch(s,{ room, article, show, action, take, sound, read, dismiss, secret, inspect, workArea });
-  if (s.trayFull === undefined) s.trayFull = !s.items.includes("page1");
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
   if (!s.elapsed && !s.seen.length) s.limit = (lesson ? lesson.minutes : pace) * 60;
@@ -2064,13 +2102,83 @@ function begin(state) {
     learn("intro");
     show(
       "The ghost print job",
-      "<p>Research day, 4th period. At 11:02 the copier by the circulation desk woke up on its own and printed a couple of pages. Nobody thought much of it.</p><p>Ten minutes later Ms. Varga, the media specialist, read the top sheet and put it back. Her phone rang. The front office needed someone to cover a class. She left you a yellow sticky note on the counter. On her way out she called back, “If the print lab wakes up too, check the reunion request!”</p><p>The bell is at 11:50.</p>",
+      "<p>4th period, and it’s been snowing sideways since breakfast. You’re the library aide on duty.</p><p>At 11:02 the lights blinked. The copier by the front desk woke up and printed a page that nobody sent. Nobody has worked out who did.</p><p>Then the buses got stuck, and they called for every adult in the building. Ms. Varga gave you her spare radio and a flashlight. She left a note on the counter.</p>",
       "paper look",
       "11:12 &nbsp;•&nbsp; Tuesday, December 15",
     );
     action("Begin", dismiss);
   }
+  storm();
 }
+
+// ---- The storm --------------------------------------------------------------
+// The lights go a moment after you're left alone, then the copier wakes in
+// the dark. They come back bank by bank once the held pages are out.
+let stormTimers = [];
+function storm() {
+  stormTimers.forEach(clearTimeout);
+  stormTimers = [];
+  room.radio("");
+  $("#torch").setAttribute("aria-pressed", String(!!s.torch));
+  if (s.released && s.power === false) return restore(0);
+  if (s.power === false || s.seen.includes("dark")) return;
+  const game = s;
+  const later = (ms, fn) => stormTimers.push(setTimeout(() => s === game && !s.done && fn(), ms));
+  const wait = () => {
+    // The clock starts when the opening card is put away.
+    if (dialog.open && !s.seen.includes("began")) return later(200, wait);
+    learn("began");
+    later(2400, () => {
+      if (s.seen.includes("dark")) return;
+      s.power = false;
+      learn("dark");
+      sound("outage");
+      room.mark();
+    });
+    later(3900, () => s.power === false && !s.torch && torch());
+    later(5200, () => {
+      if (s.power !== false || s.items.includes("page2")) return;
+      s.trayFull = true;
+      sound("print", 1);
+      save();
+      room.mark();
+    });
+  };
+  wait();
+}
+function restore(ms) {
+  const game = s;
+  stormTimers.push(setTimeout(() => {
+    if (s !== game || s.power !== false) return;
+    s.power = true;
+    sound("relay");
+    save();
+    room.mark();
+    if (s.torch) stormTimers.push(setTimeout(() => s === game && s.torch && torch(), 5200));
+  }, ms));
+}
+function torch() {
+  if (!s) return;
+  s.torch = !s.torch;
+  $("#torch").setAttribute("aria-pressed", String(s.torch));
+  sound("click");
+  save();
+  room.mark();
+}
+// Ms. Varga talks when nothing is in the way of hearing her.
+let speaking = 0;
+function listen() {
+  if (!s || s.done || finish || dialog.open || document.hidden || performance.now() < speaking) return;
+  const call = nextCall(s);
+  if (!call) return;
+  s.heard = [...(s.heard || []), call[0]];
+  save();
+  const seconds = Math.max(6, call[2].length / 15);
+  speaking = performance.now() + seconds * 1000 + 1500;
+  room.radio(call[2], seconds);
+  speak(call[0]);
+}
+$("#torch").onclick = torch;
 $("#notes").onclick = () => journal();
 $("#pause").onclick = () => pause();
 $("#audio").onclick = (e) => e.currentTarget.setAttribute("aria-pressed", String(toggleSound()));
@@ -2178,7 +2286,7 @@ function menu() {
 }
 async function load() {
   try {
-    room = await createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, minutes: () => START + minutes() });
+    room = await createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, torch, minutes: () => START + minutes() });
     window.media = { room, state: () => s, case: () => c, interact, begin };
     ready = true;
     meter.classList.remove("busy");

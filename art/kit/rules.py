@@ -23,6 +23,26 @@ class Rules:
     # openness term; contact (0-1) adds a 15 cm look that darkens where
     # things meet. None keeps Night Shift's (.29, .25). Needs `fill`.
     occlusion = None
+    # Share of the fill (0-1) that goes out with the switched lights, for a
+    # room that can lose its power. Needs `fill` and `occlusion`.
+    fill_switched = 0.0
+    # True bakes real bounced light: every surface lights its neighbours in
+    # its own colour, and `fill`, `occlusion` and `fill_switched` are unused.
+    # Needs FINE_LIGHT in the game. print_image is the sheet of the printed
+    # finishes, for their colours, and haze a trace of light everywhere.
+    bounced = False
+    print_image = None
+    haze = 0.0
+    # With `bounced`: how much a surface darkens within 15 cm of what stands
+    # on it (0 to 1), for contact finer than the light charts.
+    contact = 0.0
+    # Count finishes that look alike once (they share a material slot).
+    merge_finishes = False
+    # Pieces whose corners snap to one half-millimetre grid shared by the
+    # whole room. Zones are stored with their own 16-bit ranges, so without
+    # it a wall's neighbours round differently and pinholes sparkle along
+    # the join.
+    welded = frozenset()
 
     def in_preview(self, obj, name, p):
         """Whether a part is drawn while moving on slow devices."""
@@ -33,9 +53,24 @@ class Rules:
         """Whether large flat quads of this piece get light-atlas charts."""
         return True
 
+    def softness(self, name, mat):
+        """How far (metres) to spread the light over a piece's upright faces,
+        where a crowd of overlapping leg shadows would read as stains."""
+        return 0.0
+
+    # Pieces whose light charts are sampled where probes() puts them too, not
+    # only their corners. probes() must move each face as a whole.
+    moved_charts = frozenset()
+
     def density(self, name):
         """Light-chart texels per metre."""
         return 61
+
+    def sends_back(self, name, centres, colour):
+        """The share of light a piece's triangles return, one row each, for
+        a room whose shader darkens a surface or whose colours are not its
+        materials' own. Used with `bounced`."""
+        return colour
 
     def casts_shadow(self, name):
         """Pieces that move aside during play can be left out as occluders."""

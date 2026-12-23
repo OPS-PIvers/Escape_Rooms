@@ -55,6 +55,8 @@ const CLASS_COLS = [6.6, 9.5, 12.4];
 const CLASS_ROWS = [7.15, 5.9, 4.65, 3.4, 2.15];
 const SCREEN_X = 8.18;
 const HIGHTOPS = [[-2.14, -0.1], [-2.14, -4.15], [-2.14, -8.12]];
+// How far each stool was left pulled out and slid along (furniture.py PUSHED).
+const STOOLS = [[0, 0.03], [0.13, -0.05], [0.02, -0.02], [-0.03, 0.05], [0.1, 0.04], [0, -0.03], [0.03, 0.05], [-0.02, 0], [0.12, -0.04], [0, 0.03], [0.01, 0.05], [0.08, 0], [-0.03, 0], [0.05, 0.05], [0, -0.05], [0.12, 0.02], [0.02, 0], [-0.02, 0.04]];
 // The open floor (art/media_center/furniture.py): low square tables with
 // a chair each side, the booths in the middle, lounge chairs in rows of
 // three round two oval tables, two tall privacy chairs by the south-east
@@ -174,7 +176,12 @@ const round = [
   ...LOWER.flatMap(([x, y]) => [CP(x, y + 0.64, 0.25), CP(x, y - 0.64, 0.25), CP(x + 0.64, y, 0.25), CP(x - 0.64, y, 0.25)]),
   ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.36))),
   ...PRIVACY.map(([x, y]) => CP(x, y, 0.42)),
-  ...HIGHTOPS.flatMap(([x, y]) => [-0.72, 0, 0.72].flatMap((dy) => [CP(x - 0.7, y + dy, 0.22), CP(x + 0.7, y + dy, 0.22)])),
+  ...STOOLS.map(([out, along], i) => {
+    const [x, y] = HIGHTOPS[Math.floor(i / 6)];
+    return CP(x + (i % 2 ? 1 : -1) * (0.7 + out), y + (Math.floor(i / 2) % 3 - 1) * 0.72 + along, 0.22);
+  }),
+  // The backpack against the puzzle table's end.
+  CP(HIGHTOPS[0][0] + 0.17, HIGHTOPS[0][1] - 1.26, 0.15),
   ...LUNCH_SHELVES.flatMap(([x, y, r]) => [-0.35, 0, 0.35].map((t) => CP(x + t * Math.cos(r), y + t * Math.sin(r), 0.27))),
   // The Half Caf's stools and the chairs round its two tables.
   ...[0, 1, 2, 3, 4, 5].map((k) => CP(CAF[0] + 0.3 + k * 0.56, CAF[3] - 1.02, 0.22)),

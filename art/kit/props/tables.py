@@ -65,8 +65,11 @@ def puzzle_table(w=2.4, d=1.0, h=0.98):
     mark("table", w=w, d=d, h=h)
     box(0, 0, h - 0.019, w, d, 0.038, F.laminate_grey, 0.003)
     for s in (-1, 1):
-        box(s * (w / 2 - 0.019), 0, (h - 0.038) / 2, 0.038, d, h - 0.038, F.laminate_grey, 0.003)
-    box(0, 0, h - 0.25, w - 0.08, 0.03, 0.4, F.laminate_grey, 0.002)
+        # Run up past the top's rounded lower edge: two rounded edges meeting
+        # leave a groove thinner than a pixel, which draws as a dashed line.
+        box(s * (w / 2 - 0.019), 0, (h - 0.032) / 2, 0.038, d, h - 0.032, F.laminate_grey, 0.003)
+    # The modesty panel meets the underside of the top.
+    box(0, 0, h - 0.244, w - 0.076, 0.03, 0.412, F.laminate_grey, 0.0)
 
 
 def cafe_table():
@@ -107,8 +110,8 @@ def round_table(dia=1.2, h=0.74):
     """A round white conference table on a F.silver disc pedestal."""
     mark("table", w=dia, d=dia, h=h, round=True)
     r = dia / 2
-    loft([[(r * cos(k * tau / 40), r * sin(k * tau / 40), h - 0.03) for k in range(40)],
-          [(r * cos(k * tau / 40), r * sin(k * tau / 40), h) for k in range(40)]], F.laminate, name="Table top")
+    loft([[(r * cos(k * tau / 96), r * sin(k * tau / 96), h - 0.03) for k in range(96)],
+          [(r * cos(k * tau / 96), r * sin(k * tau / 96), h) for k in range(96)]], F.laminate, name="Table top")
     cyl(0, 0, h / 2, 0.05, h - 0.04, F.silver, n=24)
     lathe(0, 0, 0, [(0.0, 0.0), (0.32, 0.0), (0.32, 0.012), (0.2, 0.03), (0.06, 0.045)], F.silver, 32)
     cyl(0, 0, h - 0.045, 0.2, 0.02, F.silver, n=24)

@@ -8,11 +8,12 @@ front() is modelled in the turned frame (see shared.py) and stage.py
 builds it inside the quarter turn; everything else here is in the plan
 frame."""
 
-from math import ceil, floor, pi
+from math import ceil, floor, pi, sin
 
+from forms import loft
 from studio import box, cyl, group, item, light, mark, material, mesh, plane, text, tube
 
-from props.doors import frame, hang, pair
+from props.doors import frame as door_frame, hang, pair
 from props.decor import square_diffuser
 from props import finishes as F
 
@@ -56,7 +57,8 @@ from shared import (
     alu,
     black_plastic,
     chrome,
-    door_oak,
+    door_walnut,
+    window_frame,
     exit_glow,
     frame_grey,
     laminate,
@@ -68,25 +70,58 @@ from shared import (
 )
 
 G = 0.61
-CARPET = 2.0  # metres per carpet picture (photos/carpet.jpg)
+CARPET = 2.0
 BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
 shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
+# The mean of the carpet picture as daylight.js shows it, for the bounced light.
+carpet = material("Carpet", "525357", 0.95)
 tbar = material("Ceiling T-bar", "bcbcb9", 0.53, 0.06)
 steel_door = material("Door steel", "8d9094", 0.42, 0.3)
 sign_red = material("Sign red", "c11f26", 0.4)
+snow = material("Drifted snow", "e6edf5", 0.92, micro=60)
 office_led = material("Office LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
 # The offices reach back to the turned STUDY_Y: plan x from -STUDY_Y,
 # moved EAST with the rest of the office column.
 OFFICE_X0 = -STUDY_Y + EAST
 
 
-def wall(length, holes, *, tile=False, base=True):
+def frame(x0, x1, head, **kw):
+    """A door frame a hair inside its opening: flush with the plaster of the
+    reveal the two would flicker against each other."""
+    e = 0.0015
+    door_frame(x0 + e, x1 - e, head - e, **kw)
+
+
+def wall(length, holes, *, tile=False, base=True, cuts=()):
     """A wall along local x from -length/2 to length/2, its room face at
-    y = 0 facing -Y, solid behind. holes: (x0, x1, z0, z1)."""
+    y = 0 facing -Y, solid behind. holes: (x0, x1, z0, z1). cuts: heights where a wall
+    round the corner has corners of its own."""
     # Only expose the end grain on the reveals. A row of closed boxes
     # left buried, shadowed end faces at every join, visible as subpixel
     # black lines over the windows and doors.
+    # Every piece is cut at the same heights, so corner meets corner all
+    # along each join: a corner against the middle of a neighbour's edge
+    # lets pinholes sparkle through.
+    # Where the block pattern starts: as far as it can be from cutting a
+    # sliver off beside an opening, too thin to get its own light chart.
+    edges = [-length / 2, length / 2, *(x for h in holes for x in h[:2])]
+
+    def sliver(first):
+        gaps = [(x - first) % BLOCK for x in edges]
+        return min(min(g, BLOCK - g) or BLOCK for g in (round(g, 4) % BLOCK for g in gaps))
+
+    start = max((-length / 2 + BLOCK * k / 32 for k in range(32)), key=lambda first: round(sliver(first), 3))
+    levels = sorted({0, HEIGHT, *cuts, *(z for h in holes for z in h[2:])})
+
+    def rows(lo,hi):
+        cuts = [z for z in levels if lo <= z <= hi]
+        return zip(cuts,cuts[1:])
+
     def span(a,b,lo,hi):
+        for z0,z1 in rows(lo,hi):
+            piece(a,b,z0,z1)
+
+    def piece(a,b,lo,hi):
         verts = [(x,y,z) for z in (lo,hi) for y in (0,WALL) for x in (a,b)]
         faces = [(0,1,5,4),(2,6,7,3),(0,2,3,1),(4,5,7,6)]
         if tile:
@@ -94,12 +129,13 @@ def wall(length, holes, *, tile=False, base=True):
             # 2 mm behind it gave dark chequers across the long diagonal
             # from the printer to the booths.
             faces = faces[1:]
-            wall_face(a,b,lo,hi,0,-1,"tile",BLOCK,-length/2)
+            wall_face(a,b,lo,hi,0,-1,"tile",BLOCK,start)
         mesh("Wall span",verts,faces,paint)
 
     def jamb(x,lo,hi,direction):
         face = (0,1,2,3) if direction > 0 else (0,3,2,1)
-        mesh("Reveal",[(x,0,lo),(x,WALL,lo),(x,WALL,hi),(x,0,hi)],[face],paint)
+        for z0, z1 in rows(lo,hi):
+            mesh("Reveal",[(x,0,z0),(x,WALL,z0),(x,WALL,z1),(x,0,z1)],[face],paint)
 
     half = length / 2
     jamb(-half,0,HEIGHT,-1)
@@ -120,36 +156,34 @@ def wall(length, holes, *, tile=False, base=True):
         spans.append((cursor, half))
     for a, b in spans:
         span(a,b,0,HEIGHT)
-        if base and not tile:
-            box((a + b) / 2, -0.006, 0.05, b - a, 0.012, 0.1, trim_grey, 0.001)
-
-
-def turn(i, j):
-    # A hashed quarter turn per 2 m square, so the repeat makes no grid.
-    h = (i * 73856093) ^ (j * 19349663) ^ (i * j * 83492791)
-    return (h >> 7) % 4
+    if base:
+        # The vinyl base runs from door to door, under the windows too.
+        at = -half
+        for a, b in sorted((a, b) for a, b, lo, _ in holes if lo == 0) + [(half, None)]:
+            if a - at > 0.001:
+                box((at + a) / 2, -0.006, 0.05, a - at, 0.012, 0.1, trim_grey, 0.001)
+            at = b
 
 
 def floors():
     # Its own piece so it gets finer light charts (contact shadows) than
     # the walls and ceiling.
     with item("floor"):
-        # Carpet: Paul's picture covers 2 m square (4 x 4 tiles with angled
-        # stripe facets); squares are turned here and there so the repeat
-        # doesn't show.
+        # Carpet: laid in 2 m squares for the light charts. Its picture
+        # (carpet.webp, 2 m square) is put on by daylight.js.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
-        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "carpet", rotate=turn)
-        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
-        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
+        tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "papers", mat=carpet)
+        tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "papers", mat=carpet)
+        tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "papers", mat=carpet)
         tiled(vx0, vx1, vy0, vy1, 0.001, 1.22, "vinyl")
         box(vx0, (vy0 + vy1) / 2, 0.003, 0.03, vy1 - vy0, 0.006, alu, 0.001)
         box((vx0 + vx1) / 2, vy0, 0.003, vx1 - vx0, 0.03, 0.006, alu, 0.001)
         # The offices and study rooms.
-        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "carpet", rotate=turn)
+        tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "papers", mat=carpet)
         # The Half Caf and Conference Room B (seen through its window).
         hx0, hx1, hy0, hy1 = HALF_CAF
-        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "carpet", rotate=turn)
-        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "carpet", rotate=turn)
+        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "papers", mat=carpet)
+        tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "papers", mat=carpet)
         # The slab under everything, so nothing shows through gaps.
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, -0.06, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, trim_grey, 0)
@@ -207,18 +241,74 @@ def ceilings():
                     speaker(x, y)
                 else:
                     sprinkler(x, y)
+    with item("lights"):
         # One in each office and study room. The walk-in office's is on its
         # own switch (stage.py), so its lens can go dark with it.
         for k, (a, b) in enumerate((ROOM_A, ROOM_B, *OFFICES)):
             if k in (3, 5):
                 continue
-            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=34)
+            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=54)
         # Conference Room B.
         a, b = SOUTH_ROOMS[0]
-        panel((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2, power=34)
+        panel((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2, power=54)
     with item("office-light"):
         a, b = OFFICES[1]
-        panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=40, lens=office_led)
+        panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=58, lens=office_led)
+
+
+def window_bay(a, b, drop, seed):
+    """One bay of the outside windows, as in the photos: painted aluminium
+    nearly to the ceiling, a transom a third of a metre or so down, a
+    narrow sash that opens beside a wide fixed pane, a dark ledge, and the
+    roller shade's housing across the top. drop: how far the shade is down."""
+    lo, hi = WEST_SILL, WEST_HEAD
+    wide = b - a
+    s0, s1 = a + wide * .3, a + wide * .3 + .56
+    bar = hi - .52
+    storefront(a, b, lo, hi, [s0, s1], depth=0.16, m=window_frame, w=0.05)
+    box((a + b) / 2, .07, bar, wide - .06, .14, .05, window_frame, .002)
+    # The sash: its own frame let into the mullions and the transom (a gap
+    # thinner than a pixel draws as a dashed line), a gasket all round the
+    # glass and a catch.
+    for x in (s0 + .043, s1 - .043):
+        box(x, .034, (lo + bar) / 2, .046, .05, bar - lo - .04, window_frame, .003)
+    box((s0 + s1) / 2, .034, lo + .064, s1 - s0 - .05, .05, .046, window_frame, .003)
+    # The top rail stands a little proud of the transom it closes against.
+    box((s0 + s1) / 2, .0265, bar - .042, s1 - s0 - .05, .065, .046, window_frame, .003)
+    for x in (s0 + .068, s1 - .068):
+        box(x, .037, (lo + bar) / 2, .012, .03, bar - lo - .14, trim_grey, .002)
+    for z in (lo + .089, bar - .067):
+        box((s0 + s1) / 2, .037, z, s1 - s0 - .13, .03, .012, trim_grey, .002)
+    # A bead of caulk slopes from the frame to the wall. A square step would
+    # show its thin side as a broken black line.
+    for x, out in ((a, -1), (b, 1)):
+        ends = [(x - out * .002, -.0112), (x + out * .003, -.0108), (x + out * .022, -.0008)]
+        verts = [(px, py, z) for z in (lo, hi) for px, py in ends]
+        quads = [(k, k + 1, k + 4, k + 3) for k in range(2)]
+        mesh("Window bead", verts, [q if out > 0 else q[::-1] for q in quads], window_frame)
+    box(s1 - .046, -.002, lo + .55, .022, .05, .12, window_frame, .004)
+    # The ledge inside, and the drift outside.
+    box((a + b) / 2, .05, lo - .012, wide + .05, .2, .034, trim_grey, .004)
+    snow_ledge(a, b, lo, seed)
+    # The shade in its housing, its hem bar and chain.
+    box((a + b) / 2, -.012, hi + .02, wide + .06, .1, .13, frame_grey, .008)
+    box((a + b) / 2, .012, hi - .04 - drop / 2, wide - .06, .003, drop, shade_fabric, 0)
+    box((a + b) / 2, .012, hi - .04 - drop, wide - .06, .014, .022, frame_grey, .003)
+    cyl(b - .05, -.022, hi - .62, .0026, 1.2, window_frame)
+
+
+def snow_ledge(x0, x1, z, seed):
+    """What the wind has left on the ledge outside a window: a soft bank
+    along the glass, swept up into the corners."""
+    n, rows = 64, []
+    for i in range(n + 1):
+        t = i / n
+        x = x0 + .062 + (x1 - x0 - .124) * t
+        corner = max(0, 1 - min(t, 1 - t) * (x1 - x0) / .34) ** 2
+        high = .046 + .011 * sin(x * 3.1 + seed) + .006 * sin(x * 8.7 + 2 * seed) + .003 * sin(x * 23) + .055 * corner
+        rows.append([(x, y, z - .012 + high * h) for y, h in
+                     ((.152, 0), (.153, .55), (.162, .86), (.185, 1), (.215, 1.02), (.25, .9), (.285, .6), (.305, .2), (.308, 0))])
+    loft(rows, snow, name="Snow ledge")
 
 
 def speaker(x, y):
@@ -240,8 +330,13 @@ def panel(x, y, power=52, lens=None, tiles=2):
     """An LED flat panel in the ceiling grid: 2x2 ft (tiles=1) on the main
     floor as in the photos, 2x4 (tiles=2) in the small rooms."""
     L = tiles * G
-    box(x, y, HEIGHT - 0.012, G - 0.02, L - 0.02, 0.024, alu, 0.002)
-    box(x, y, HEIGHT - 0.026, G - 0.07, L - 0.07, 0.006, lens or led, 0)
+    # Flush in the grid: a slim white trim round a lens set a little above
+    # it, so there is no box hanging down and no two faces nearly touching.
+    w, t = G - 0.022, 0.016
+    for s in (-1, 1):
+        box(x + s * (w - t) / 2, y, HEIGHT - 0.005, t, L - 0.022, 0.01, fixture_white, 0.001)
+        box(x, y + s * (L - 0.022 - t) / 2, HEIGHT - 0.005, w - 2 * t, t, 0.01, fixture_white, 0.001)
+    plane((x, y, HEIGHT - 0.0045), w - 2 * t, L - 0.022 - 2 * t, lens or led, rot=(pi, 0, 0))
     light((x, y, HEIGHT - 0.06), power, "fff3e3", G - 0.08, (x, y, 0), L - 0.08)
 
 
@@ -285,29 +380,32 @@ def front():
             if lo > 0:
                 n = max(1, round((b - a) / 1.0))
                 storefront(a, b, lo, hi, [a + (b - a) * k / n for k in range(1, n)])
-                box((a + b) / 2, WALL / 2, lo - 0.01, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
+                box((a + b) / 2, WALL / 2, lo - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
             else:
                 frame(a, b, hi)
     # Door A is locked; door B stands open; the staff offices are shut.
     # The study rooms' doors open out over the main floor (their tables
     # fill the rooms); assets/js/media/view.js swings door A to 1.3.
-    hang(*DOOR_A, OPEN_H, "door-a", hinge="right", y=Y1 + 0.03, swing=1.3, into=1)
-    hang(*DOOR_B, OPEN_H, "door-b", y=Y1 + 0.03, open_=-1.15, into=-1)
+    hang(*DOOR_A, OPEN_H, "door-a", hinge="right", y=Y1 + 0.03, swing=1.3, into=1, m=door_walnut)
+    hang(*DOOR_B, OPEN_H, "door-b", y=Y1 + 0.03, open_=-1.15, into=-1, m=door_walnut)
     for k, (d0, d1) in enumerate(office_doors):
         # The office you can walk into (the second) has its own door
         # (office.py hangs its coat hooks); the game swings it open and
         # shut, in against the south wall (view.js: 1.5).
         if k == 1:
-            hang(d0, d1, OPEN_H, "door-office", y=Y1 + 0.03, swing=1.5, into=1)
+            hang(d0, d1, OPEN_H, "door-office", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut)
             continue
         if k == 2:
-            hang(d0, d1, OPEN_H, "lab-door", hinge="right", y=Y1 + 0.03, swing=1.5, into=1)
+            hang(d0, d1, OPEN_H, "lab-door", hinge="right", y=Y1 + 0.03, swing=1.5, into=1, m=door_walnut)
             continue
-        hang(d0, d1, OPEN_H, f"office-door-{k}", hinge="right", y=Y1 + 0.03, into=-1)
+        hang(d0, d1, OPEN_H, f"office-door-{k}", hinge="right", y=Y1 + 0.03, into=-1, m=door_walnut)
     # Partitions between the rooms and the back wall.
     with item("building"):
         bounds = sorted([ROOM_A, ROOM_B, *OFFICES])
-        cuts = {bounds[0][0] - PART / 2, bounds[-1][1] + PART / 2}
+        # The northmost office ends on the building's own north wall.
+        cuts = {bounds[0][0] - PART / 2}
+        if bounds[-1][1] < PLAN_Y1 - 0.01:
+            cuts.add(bounds[-1][1] + PART / 2)
         for (p0, p1), (q0, q1) in zip(bounds, bounds[1:]):
             cuts.add((p1 + q0) / 2)
         for x in cuts:
@@ -318,8 +416,22 @@ def front():
                 continue
             box(x, (Y1 + STUDY_Y) / 2 + WALL / 2, HEIGHT / 2, PART, STUDY_Y - Y1 - WALL, HEIGHT, paint, 0)
         box(mid, STUDY_Y + PART / 2, HEIGHT / 2, a1 - a0 + 2 * PART, PART, HEIGHT, paint, 0)
+        # The base runs all the way round each room: back, both sides, and
+        # under the window beside its door.
         for x0, x1 in bounds:
             box((x0 + x1) / 2, STUDY_Y - 0.006, 0.05, x1 - x0, 0.012, 0.1, trim_grey, 0.001)
+            for x in (x0 + 0.006, x1 - 0.006):
+                runs = [(Y1 + WALL, STUDY_Y - 0.012)]
+                if abs(x + 5.39) < 0.1:  # the way between the print lab and the booth
+                    # The lab's timber track runs along this wall on its side.
+                    runs = [(Y1 + WALL, 7.72), (8.78, STUDY_Y - 0.012)] if x < -5.39 else []
+                for a, b in runs:
+                    box(x, (a + b) / 2, 0.05, 0.012, b - a, 0.1, trim_grey, 0.001)
+            at = x0 + 0.012
+            for a, b in sorted((a + mid, b + mid) for a, b, lo, _ in local if lo == 0 and x0 < (a + b) / 2 + mid < x1) + [(x1 - 0.012, None)]:
+                if a - at > 0.02:
+                    box((at + a) / 2, Y1 + WALL + 0.006, 0.05, a - at, 0.012, 0.1, trim_grey, 0.001)
+                at = b
 
 
 def outer():
@@ -331,19 +443,12 @@ def outer():
     with item("building"), group((mid_x, PLAN_Y1, 0)):
         a, b = w0 - mid_x, w1 - mid_x
         e0, e1 = EXIT_DOOR[0] - mid_x, EXIT_DOOR[1] - mid_x
-        wall(span_x, [(a, b, WEST_SILL, WEST_HEAD), (e0, e1, 0, OPEN_H + 0.04)], tile=True)
+        wall(span_x, [(a, b, WEST_SILL, WEST_HEAD), (e0, e1, 0, OPEN_H + 0.04)], tile=True, base=False)
+        # The base stops where the sound booth, with its own, begins.
+        for x0, x1 in ((-5.648 - mid_x, e0), (e1, PLAN_X1 - mid_x)):
+            box((x0 + x1) / 2, -0.006, 0.05, x1 - x0, 0.012, 0.1, trim_grey, 0.001)
         frame(e0 + 0.05, e1 - 0.05, OPEN_H - 0.01, depth=0.2)
-        storefront(a, b, WEST_SILL, WEST_HEAD, [a + 1.2, a + 1.8], depth=0.16, m=frame_grey, w=0.06)
-        box((a + b) / 2, 0.06, WEST_SILL - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
-        box((a + b) / 2, -0.06, WEST_HEAD + 0.08, b - a, 0.1, 0.1, frame_grey, 0.01)
-        # Top lights and a black rubber seal inside the movable sash.
-        box((a+b)/2, .055, 1.98, b-a-.075,.068,.042,frame_grey,.002)
-        for x in (a+1.271, a+1.73):
-            box(x,.038,1.388,.039,.055,1.097,frame_grey,.003)
-        for z in (.85,1.935):
-            box(a+1.5,.038,z,.476,.055,.034,frame_grey,.002)
-        box(a+1.683,-.008,1.34,.023,.065,.163,frame_grey,.004)
-        box((a+b)/2, .01, 2.225, b-a-.07, .014, .117,shade_fabric,.001)
+        window_bay(a, b, .24, 1)
         # A fin-tube radiator along the low block wall.
         box((a+b)/2, -.077, .196, b-a-.12, .151,.295,trim_grey,.003)
         box((a+b)/2, -.083, .359, b-a-.094, .175,.03,frame_grey,.004)
@@ -351,7 +456,7 @@ def outer():
             box(a+.13+i*.041, -.114,.375,.022,.075,.002,black_plastic,0)
         for i in range(4):
             box((a+b)/2,-.154,.106+i*.024,b-a-.19,.004,.012,black_plastic,0)
-    light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 295, "adceff", 3.05, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
+    light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 300, "bcd4f6", 3.05, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
     emergency_exit()
     # East wall: block tile, three bays of windows along its south part
     # behind the booths and lounge chairs (the photos), tile piers between.
@@ -362,19 +467,10 @@ def outer():
         holes = [(mid_y - y1, mid_y - y0, WEST_SILL, WEST_HEAD) for y0, y1 in EAST_WIN]
         wall(PLAN_Y1 - ey0, holes, tile=True)
         for bay, (a, b, lo, hi) in enumerate(holes):
-            storefront(a, b, lo, hi, [(a + b) / 2], depth=0.16, m=frame_grey, w=0.06)
-            box((a + b) / 2, 0.06, lo - 0.01, b - a, 0.18, 0.03, laminate, 0.004)
-            # Adjacent solar shades are set independently.
-            drop = [.27, .79, .55][bay]
-            box((a + b) / 2, 0.1, hi - 0.06, b - a + 0.06, 0.12, 0.12, frame_grey, 0.01)
-            box((a + b) / 2, 0.08, hi - 0.06 - drop/2, b - a - 0.04, 0.004, drop, shade_fabric, 0.001)
-            cyl(b - 0.08, 0.07, hi - 0.06 - 0.45, 0.003, 0.7, trim_grey)
-            box((a + b) / 2, 0.075, hi - 0.06 - drop, b - a - 0.04, 0.02, 0.025, frame_grey, 0.004)
+            window_bay(a, b, [.24, .62, .38][bay], bay + 2)
     for y0, y1 in EAST_WIN:
-        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 179, "bddaff", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
-    # Low winter sun from the south-east. Cast through the real roller
-    # shades and mullions so the bands also fall across chairs and books.
-    light((28, -11, 7.25), 4620, "ffe2b6", .52, (10, 0, .28))
+        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 195, "bcd4f6", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
+    # No sun: it's snowing hard. The windows are the only daylight there is.
     # The south rooms, the corner office and the Half Caf.
     south()
     half_caf_walls()
@@ -441,17 +537,17 @@ def _wall_x(x0, x1, y, holes, faces=-1, tile=False):
             wall(x1 - x0, [(mid - b, mid - a, lo, hi) for a, b, lo, hi in holes], tile=tile)
 
 
-def _wall_y(y0, y1, x, holes, faces=1, tile=False):
+def _wall_y(y0, y1, x, holes, faces=1, tile=False, cuts=()):
     """A wall along plan y whose room face is at x, facing +X (faces=1) or
     -X. holes in plan y."""
     mid = (y0 + y1) / 2
     if faces > 0:
         # Local x runs north: plan y maps to local y - mid.
         with group((x, mid, 0), rot=(0, 0, -pi / 2 + pi)):
-            wall(y1 - y0, [(a - mid, b - mid, lo, hi) for a, b, lo, hi in holes], tile=tile)
+            wall(y1 - y0, [(a - mid, b - mid, lo, hi) for a, b, lo, hi in holes], tile=tile, cuts=cuts)
     else:
         with group((x, mid, 0), rot=(0, 0, -pi / 2)):
-            wall(y1 - y0, [(mid - b, mid - a, lo, hi) for a, b, lo, hi in holes], tile=tile)
+            wall(y1 - y0, [(mid - b, mid - a, lo, hi) for a, b, lo, hi in holes], tile=tile, cuts=cuts)
 
 
 def _room_sign(x, y, label, rz=0):
@@ -476,11 +572,13 @@ def south():
         _wall_x(b0, sx, PLAN_Y0, holes, faces=1)
         # The corner office: its north wall (door) and west wall.
         _wall_x(sx, PLAN_X1, sy, [(*SE_DOOR, 0, OPEN_H)], faces=1)
-        _wall_y(PLAN_Y0, sy, sx, [], faces=-1)
+        # At a corner the front wall's end shows; the side wall stops behind
+        # it, or the two faces fight along a dashed line.
+        _wall_y(PLAN_Y0, sy - WALL, sx, [], faces=-1, cuts=(OPEN_H,))
         # The south rooms' back wall and partitions (beyond the doors).
-        box((b0 + o1) / 2, SOUTH_Y - WALL / 2, HEIGHT / 2, o1 - b0, WALL, HEIGHT, paint, 0)
-        box(b1, (SOUTH_Y + PLAN_Y0) / 2, HEIGHT / 2, PART, PLAN_Y0 - SOUTH_Y, HEIGHT, paint, 0)
-        box(o1 + PART / 2, (SOUTH_Y + PLAN_Y0) / 2, HEIGHT / 2, PART, PLAN_Y0 - SOUTH_Y, HEIGHT, paint, 0)
+        box((b0 + WALL + o1) / 2, SOUTH_Y - WALL / 2, HEIGHT / 2, o1 - b0 - WALL, WALL, HEIGHT, paint, 0)
+        box(b1, (SOUTH_Y + PLAN_Y0 - WALL) / 2, HEIGHT / 2, PART, PLAN_Y0 - WALL - SOUTH_Y, HEIGHT, paint, 0)
+        box(o1 + PART / 2, (SOUTH_Y + PLAN_Y0 - WALL) / 2, HEIGHT / 2, PART, PLAN_Y0 - WALL - SOUTH_Y, HEIGHT, paint, 0)
         for a, b in SOUTH_DOORS:
             with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
                 frame(-b, -a, OPEN_H)
@@ -489,15 +587,15 @@ def south():
         a, b = CONF_B_WIN
         with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
             storefront(-b, -a, SILL_IN, OPEN_H, [-b + (b - a) * k / 4 for k in range(1, 4)])
-            box(-(a + b) / 2, WALL / 2, SILL_IN - 0.01, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
+            box(-(a + b) / 2, WALL / 2, SILL_IN - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
         _room_sign(SOUTH_DOORS[0][1] + 0.3, PLAN_Y0 + 0.01, "CONFERENCE B", pi)
         _room_sign(SOUTH_DOORS[1][1] + 0.3, PLAN_Y0 + 0.01, "STAFF ONLY", pi)
     # Shut, each in its frame, hinged to swing into its room (south).
     for (a, b), name in zip(SOUTH_DOORS, ("conf-b-door", "staff-door")):
         with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
-            hang(-b, -a, OPEN_H, name, y=0.03, into=1)
+            hang(-b, -a, OPEN_H, name, y=0.03, into=1, m=door_walnut)
     with group((0, sy, 0), rot=(0, 0, pi)):
-        hang(-SE_DOOR[1], -SE_DOOR[0], OPEN_H, "office-door-se", y=0.03, into=1)
+        hang(-SE_DOOR[1], -SE_DOOR[0], OPEN_H, "office-door-se", y=0.03, into=1, m=door_walnut)
 
 
 def half_caf_walls():
@@ -509,7 +607,7 @@ def half_caf_walls():
     with item("building"):
         _wall_y(hy0, hy1, hx0, [(m0, m1, 0, OPEN_H + 0.3)], faces=1, tile=True)
         _wall_x(hx0, hx1, hy0, [], faces=1, tile=True)
-        _wall_y(SOUTH_Y, hy1, hx1, [], faces=-1)
+        _wall_y(SOUTH_Y, hy1 - WALL, hx1, [], faces=-1, cuts=(SILL_IN, OPEN_H))
         box(hx1 + WALL / 2, (hy0 + SOUTH_Y) / 2, HEIGHT / 2, WALL, SOUTH_Y - hy0, HEIGHT, paint, 0)
         # The corridor beyond the main doors, lit by its own panels.
         c = (m0 + m1) / 2
@@ -520,7 +618,7 @@ def half_caf_walls():
             box(hx0 - 3.2, y, HEIGHT / 2, 6, 0.1, HEIGHT, paint, 0)
         with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
             frame(m0, m1, OPEN_H + 0.3, depth=0.14)
-    light((hx0 - 2.0, (m0 + m1) / 2, HEIGHT - 0.1), 30, "eef2ff", 0.6, (hx0 - 2.0, (m0 + m1) / 2, 0), 1.2)
+    light((hx0 - 2.0, (m0 + m1) / 2, HEIGHT - 0.1), 9, "ffe6c2", 0.6, (hx0 - 2.0, (m0 + m1) / 2, 0), 1.2)
     # The pair hinge on their outer edges, meet in the middle and open
     # out into the corridor, the way out of the building.
     with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
@@ -551,22 +649,10 @@ def pillars():
             box(x, y, 0.05, 0.456, 0.456, 0.1, trim_grey, 0.002)
 
 
-def bounce():
-    """The light the carpet, desks and walls throw back up. The baker has
-    no real second bounce, so broad, dim lights a little above the desks
-    face the ceiling: the tiles brighten round the room's middle and fall
-    off into the corners, as in the photos, instead of one flat grey."""
-    with item("lights"):
-        for x in (PLAN_X0 + 2.6, PLAN_X0 + 7.6, PLAN_X0 + 12.6, PLAN_X1 - 2.6):
-            for y in (PLAN_Y0 + 2.8, PLAN_Y0 + 8.0, PLAN_Y0 + 13.2, PLAN_Y1 - 2.8):
-                light((x, y, 1.0), 50, "f4f1ea", 4.4, (x, y, HEIGHT), 4.4)
-
-
 def build():
     """The plan-frame shell. stage.py adds front() and column() inside the
     quarter turn."""
     floors()
     ceilings()
-    bounce()
     outer()
     pillars()

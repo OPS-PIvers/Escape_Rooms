@@ -15,20 +15,20 @@ export const esc = (text) =>
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   );
 export const HERE = "Media Center &nbsp;•&nbsp; 4th period";
-export const JOB = "scavenger_for_KV.doc";
+export const JOB = "scavenger_for_K.doc";
 export const queueStatus = s => s.released ? "Complete. 6 of 6 printed" : "2 of 6 printed. 4 held (private print)";
 
 export const itemNames = {
-  page1: "Page 1 of the print job",
-  page2: "Page 2 (the poem)",
+  page1: "Page 1 (the poem)",
+  page2: "Page 2 (the letter)",
   workorder: "Mr. Dale’s work order",
-  envelope: "Jess’s envelope",
+  envelope: "The envelope marked K",
   bracelet: "Half a friendship bracelet",
   magnet: "Red magnetic bookmark",
   challenge: "Game 436 · Challenge card",
   pages: "Pages 3 to 5",
   page6: "Page 6",
-  "piece-0": "A jigsaw piece from Jess’s envelope",
+  "piece-0": "The jigsaw piece from the envelope",
   "piece-1": "A jigsaw piece",
   "piece-2": "Another jigsaw piece",
   "piece-3": "The last jigsaw piece",
@@ -65,7 +65,7 @@ function printed(n, body, cls = "") {
     cls +
     '"><p class="print-head"><span>' +
     JOB +
-    "</span><span>jmoreno &nbsp;·&nbsp; page " +
+    "</span><span>LIBSRV01 &nbsp;·&nbsp; page " +
     n +
     " of 6</span></p>" +
     body +
@@ -150,31 +150,30 @@ export function documents(c, s) {
     challenge: [
       "Game 436",
       '<div class="index-card"><p class="card-head">LUNCH LEAGUE &nbsp;·&nbsp; MAY 2006</p><p class="pencil">K — I saved our game just how it was when you got up. If you ever feel like playing again, send me the next move. You don’t have to write anything else.</p><p class="sign">J</p></div>' +
-        '<p>The last square you played is there in red. The signature has the same long hook as the one on the copier page.</p>' +
+        '<p>The last square you played is there in red. The signature has the same long hook as the one on the letter.</p>' +
         '<p class="aside">Check the sender in the old server’s queue. You can leave the challenge with your report if you keep page 6 and leave the recording in place.</p>',
       "paper",
       "In the oak table",
     ],
     varga: [
       "A sticky note on the counter",
-      '<div class="sticky"><p>Somebody is printing junk to the copier and I can’t stay to find out who. Sub emergency in the front office.</p><p>Theo was at the copier when it started, and now he’s at the nurse with his study room locked. IT was here this morning. And the seniors have that scavenger hunt going.</p><p>Can you figure out who’s doing it before the bell? Leave me a note right here. I’ll owe you one.</p><p class="sign">— Ms. V</p></div>' +
-        '<p class="aside">A name plate at the end of the counter reads <b>K. VARGA · Media Specialist</b>.</p>',
+      '<div class="sticky"><p>Somebody is printing to the copier, and I can’t stay to find out who. They need me at the buses.</p><p>Theo was standing there when it started, and now he’s at the nurse with his study room locked. IT was in this morning. And the seniors have that scavenger hunt going.</p><p>Find out <b>who sent it</b> and <b>who it’s for</b>. Write it here before the bell. I’ll owe you one.</p><p class="sign">— Ms. V</p></div>',
       "paper",
-      "Circulation desk &nbsp;•&nbsp; 11:12",
-    ],
-    page1: [
-      "Page 1",
-      printed(
-        1,
-        "<p>K —</p><p>I know you’re not talking to me. That’s fine. You don’t have to talk to play.</p><p>You always beat me at these anyway. Six pages, one trail, and at the end there’s something I should have said three weeks ago.</p><p>Page 2 is your first clue. Don’t let anybody else grab it off the printer. (Looking at you, every sophomore in this library.)</p><p>Find it all before it stops being May.</p><p class=\"sign\">— J</p>",
-      ),
-      "paper",
-      "From the copier tray",
+      "Circulation desk &nbsp;•&nbsp; 11:09",
     ],
     page2: [
       "Page 2",
       printed(
         2,
+        "<p>K —</p><p>I know you’re not talking to me. That’s fine. You don’t have to talk to play.</p><p>You always beat me at these anyway. Six pages, one trail, and at the end there’s something I should have said three weeks ago.</p><p>Page 1 has your first clue. If somebody’s walked off with it, go and get it back. (Looking at you, every sophomore in this library.)</p><p>Find it all before it stops being May.</p><p class=\"sign\">— J</p>",
+      ),
+      "paper",
+      "From the copier tray",
+    ],
+    page1: [
+      "Page 1",
+      printed(
+        1,
         '<div class="poem">' +
           poems[c.word].map((line) => "<p>" + esc(line) + "</p>").join("") +
           "</div><p>Look the word up. I’ve left the next part in the book about it, on the shelf that never moves.</p><p class=\"sign\">— J</p>",
@@ -200,7 +199,7 @@ export function documents(c, s) {
     ],
     tag: [
       "A tag on the cart’s lock",
-      '<div class="index-card"><p>A four-digit combination lock holds the doors shut. A paper tag is tied to it in Ms. Varga’s handwriting:</p><p class="pencil">“Combo = the slots still signed out this period, smallest first, two digits each. (So you have to check the sheet every time. You’re welcome. — KV)”</p></div>',
+      '<div class="index-card"><p>A four-digit combination lock holds the doors shut. A paper tag is tied to it in Ms. Varga’s handwriting:</p><p class="pencil">“Combo = the slots still signed out this period, smallest first, two digits each. (So you have to check the sheet every time. You’re welcome. — Ms. V)”</p></div>',
       "paper",
       "Chromebook cart",
     ],
@@ -214,8 +213,8 @@ export function documents(c, s) {
     ],
     workorder: [
       "A work order",
-      '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> K. Varga<br><b>Issue:</b> Chromebook cart B not charging (bottom row). Restore the radio club’s 2006 archive for the reunion.</p><p class="pencil">7:40 Replaced the cart’s power strip. Bottom row charging OK.<br>7:55 Set up a loan machine on the fixed range (900s), back corner. Loaded the last backup from LIBSRV01, including the old lab controls. Jess and Kay’s shared account still works.<br>10:58 Reconnected the print lab, rebooted the media center switch. The copier has the old printer’s address. Check for held jobs before shutdown.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
-        "<p>Mr. Dale folded it over the rail inside the cart.</p>",
+      '<div class="index-card workorder"><p class="card-head">DISTRICT TECHNOLOGY &nbsp;·&nbsp; WORK ORDER #26-4471</p><p><b>Location:</b> Media Center &nbsp; <b>Requested by:</b> Media Center<br><b>Issue:</b> Storm coming. Test the generator circuit (red outlets).</p><p class="pencil">7:40 Red outlets OK: copier, front desk computer, Chromebook cart.<br>7:55 Found one more behind the 900s, back corner. Old beige box still plugged into it, switched off. LIBSRV01. Not on my inventory. It’s set to start itself after a power cut. Left it alone.<br>8:10 New copier still has the old library printer’s address. Nobody ever changed it. Harmless.</p><p><b>Status:</b> Closed &nbsp;·&nbsp; G. Dale</p></div>' +
+        "<p>Mr. Dale folded it over the rail inside the cart. The cart’s own plug is in a red outlet too.</p>",
       "paper",
       "Inside the Chromebook cart",
     ],
@@ -233,7 +232,7 @@ export function documents(c, s) {
       "Half a friendship bracelet",
       "<p>Embroidery thread, faded to pastel, with letter beads strung between little plain ones.</p>" + bracelet(c),
       "paper",
-      "From Jess’s envelope",
+      "From the envelope",
     ],
     queue: [
       "LIBSRV01 · Print queue",
@@ -243,12 +242,13 @@ export function documents(c, s) {
         sentText(c) +
         "</td><td>" + queueStatus(s) + "</td></tr></table><p class=\"screen-note\">Paper jam before page 1 · " +
         jamText(c) +
-        ". 12/15 11:01 AM · Queue restored. 11:02 AM · Two cover pages delivered. " +
+        ". Never cleared. Shut down 6/9/2006.<br>12/15 11:02 AM · Started after power loss. Printing resumed. Page 1 delivered.<br>12/15 11:12 AM · Started after power loss. Page 2 delivered. " +
         (s.released ? "PIN accepted. Pages 3–6 delivered." : "Four pages await PIN.") + "</p>" +
         '<div class="notepad"><p class="screen-head">for_K.txt - Notepad</p><p>last piece, in case i forget:</p><p>' +
         esc(riddles[c.spots[2]]) +
         "</p></div></div>" +
-        "<p>Jess pressed Print in 2006. The jam stopped even the first page from coming out. This morning the restored backup brought her job back with it. The new copier answered at the old printer’s address.</p><div class='index-card'><b>REUNION REQUEST · SIDE B</b><p>The radio club wants a 2006 master. Try the PRINT LAB between Study A and Study B. The reader is awake. Use the submitted time above in 24-hour format. Please mark what can be shared. — KV</p></div>",
+        "<p>Nobody sent this today. J. Moreno pressed Print in May 2006. The printer jammed, school let out, and somebody switched this box off with her job still waiting. When the lights blinked this morning it woke up and carried on.</p>" +
+        (s.power === false ? "" : "<div class='index-card'><b>REUNION REQUEST · SIDE B</b><p>The radio club wants a 2006 master. Try the PRINT LAB between Study A and Study B. The reader is awake. Use the submitted time above in 24-hour format. Please mark what can be shared. — Ms. V</p></div>"),
       "paper wide",
       "On the server’s little monitor",
     ],
@@ -288,7 +288,7 @@ export function documents(c, s) {
   };
   // The pieces, each as it turned up, face up and face down.
   const found = {
-    envelope: "It was in Jess’s envelope, with the bracelet.",
+    envelope: "It was in the envelope, with the bracelet.",
     games: "It was in the bottom of the old Scrabble box, under the tile bag.",
     fiction: "It was tucked in the back of The Lighthouse at Gull Point, as a bookmark.",
     yearbooks: "It was taped to the back of the shelf behind the 2002 yearbook.",
@@ -359,14 +359,14 @@ export function looks(c, s) {
       "The copier",
       "<p>The big office copier. Its screen glows:</p><div class=\"screen\"><p class=\"screen-head\">Held job</p><p><b>" +
         JOB +
-        "</b><br>from \\\\LIBSRV01 &nbsp;·&nbsp; owner jmoreno<br>2 pages printed &nbsp;·&nbsp; 4 pages held (private print)</p><p>Enter the 4-digit PIN to release.</p></div>",
+        "</b><br>from \\\\LIBSRV01 &nbsp;·&nbsp; owner not in directory<br>2 pages printed &nbsp;·&nbsp; 4 pages held (private print)</p><p>Enter the 4-digit PIN to release.</p></div>",
     ],
     copierDone: ["The copier", s.trayFull ? "<p>The last four pages are in the output tray. Through the slot you can just see a signature.</p>" :
       "<p>The screen is back to its usual “Ready”. The held job is gone from the list.</p>"],
     trayEmpty: ["The output tray", "<p>Empty now. The copier has nothing else to say.</p>"],
     display: [
       "The big display",
-      "<p>A wall-sized touch screen on a rolling stand. Ms. Varga’s slide is still up: <b>Research Day · Is it a good source?</b> Who made it? When? Why? Can you check it somewhere else?</p><p>Good questions for a print job too.</p>",
+      s.power === false ? "<p>A wall-sized touch screen, black. You can see your own flashlight in it.</p>" : "<p>A wall-sized touch screen on a rolling stand. Ms. Varga’s slide is still up: <b>Research Day · Is it a good source?</b> Who made it? When? Why? Can you check it somewhere else?</p><p>Good questions for a print job too.</p>",
     ],
     "poster-0": ["A poster", "<p><i>The Lighthouse at Gull Point</i>, M. E. Holloway. A READ poster from the publisher, sun-faded on the left. The same picture as the jigsaw on the puzzle table.</p>"],
     "poster-1": ["A poster", "<p><i>Winter Count</i>, Joseph Red Cloud. Somebody has stuck a “Staff pick!” star on the frame.</p>"],
@@ -391,16 +391,16 @@ export function looks(c, s) {
     "shelf-fiction": ["Fiction", "<p>Two tall bookcases of fiction on the east wall, A to Z by author. The H’s are on the lower shelves.</p>"],
     flag: ["The flag", "<p>A classroom flag on a slanted pole by the windows, hanging still. A gold cord and tassel hang from the top of the pole.</p>"],
     clock: ["The clock", "<p>A plain school clock on the half wall over the Chromebook cart. Its minute hand jumps forward every sixty seconds with a little clunk.</p>"],
-    window: ["The windows", "<p>Snow on the lawn and the bare trees by the road. The sky is the pale blue of the middle of December.</p>"],
+    window: ["The windows", "<p>It’s coming down sideways. The road is gone, and the trees by it are just a darker kind of white.</p>"],
     doors: ["The hallway doors", "<p>Glass doors to the main hallway. Leaving now would mean Ms. Varga comes back to an empty library and no answer.</p>"],
     "staff-door": ["The workroom door", "<p>STAFF ONLY. Locked. Through the narrow window: a laminator, a paper cutter and a mountain of boxes.</p>"],
-    "exit-sign": ["An exit sign", "<p>Green and humming.</p>"],
+    "exit-sign": ["An exit sign", "<p>Green and humming. It runs on its own battery.</p>"],
     "exit-door": ["The emergency exit", "<p>A grey steel door out to the parking lot. EMERGENCY EXIT ONLY. ALARM WILL SOUND. Everybody knows somebody who tried it once.</p>"],
     phone: ["The desk phone", "<p>A grey desk phone with a list of extensions taped beside it. The front office line has been dialled so many times its button is shiny.</p>"],
     "chair-desk": ["Ms. Varga’s chair", "<p>A mesh office chair, pushed back in a hurry.</p>"],
     "book-tub": ["The holds shelf", "<p>Books waiting for students between two bookends, each with a paper slip sticking out of the top: names and the date they came in.</p>"],
     computerOff: ["The circulation computer", "<p>The library catalog is open on it.</p>"],
-    lights: ["The ceiling lights", "<p>Flat LED panels set into the ceiling grid, bright and even.</p>"],
+    lights: ["The ceiling lights", s.power === false ? "<p>Dead. The white boxes on the walls are doing what they can.</p>" : "<p>Flat LED panels set into the ceiling grid, bright and even.</p>"],
     column: ["A column", "<p>A square column wrapped in tile. A paper snowflake is taped to it at kid height.</p>"],
     bin: ["Recycling", "<p>A big blue recycling bin tucked behind the paper shelf, mostly paper. One printed page on top is a calendar from 2019. The black can beside it is for everything else.</p>"],
     tables: ["A training table", "<p>A white table on locking casters. Somebody has drawn a tiny dragon on the edge in pencil.</p>"],
@@ -421,12 +421,12 @@ export function looks(c, s) {
     lectern: ["The front table", "<p>Ms. Varga’s laptop is plugged into the big display, open to the same slide.</p>"],
     "study-b": [
       "Study Room B",
-      "<p>The door stands open. A cork board on the back wall is covered in flyers: the book club, open mic night, and a bright yellow one:</p><div class=\"index-card\"><p class=\"card-head\">SENIOR SCAVENGER HUNT</p><p>Friday! Clues hidden all over school. First team to the finish gets front-row seats at graduation. — Student Council</p></div>",
+      "<p>The door stands open. A cork board on the back wall is covered in flyers: the book club, open mic night, and a bright yellow one:</p><div class=\"index-card\"><p class=\"card-head\">SENIOR SCAVENGER HUNT</p><p>Friday! Clues hidden all over school. First team to the finish gets front-row seats at graduation. Questions? Ask Sam Kowalczyk, Student Council</p></div>",
     ],
     "office-desk": ["The office desk", "<p>A white U-shaped desk under a grey hutch, the kind you could lose a stapler in for a semester. Nobody is here. The chair is still turning a little.</p>"],
     "holds-truck": ["An empty book truck", "<p>Inside the top tray someone has written <i>Returned books go here. Loose papers to the lab.</i> A strip of card is still caught in the join.</p><p>It has a row of little windows cut into it. You can see one word through each slot.</p>"],
-    "office-monitors": ["The transfer desk", "<p>The left screen shows a reunion request for <i>Side B</i>. The right one shows two tracks of audio. A red line marks where the broadcast ends. A note in the margin reads <i>The leader is a boundary. Their conversation stays theirs.</i></p><p>AV crank on loan to the library. Check the middle drawer of the back counter.</p>"],
-    "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “Kay, it’s Dale. Your backup came up when I reset the switch. I heard the copier start. Were you expecting anything on paper?”</p>"],
+    "office-monitors": ["The transfer desk", s.power === false ? "<p>Two dark monitors. The office isn’t on the generator.</p>" : "<p>The left screen shows a reunion request for <i>Side B</i>. The right one shows two tracks of audio. A red line marks where the broadcast ends. A note in the margin reads <i>The leader is a boundary. Their conversation stays theirs.</i></p><p>AV crank on loan to the library. Check the middle drawer of the back counter.</p>"],
+    "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “It’s Dale. That beige box behind the 900s. If the power goes, it’ll switch itself on. Just so nobody gets a fright.”</p>"],
     "office-papers": ["Equipment loans", "<p>AV crank • print lab • square drive. Someone crossed out <i>lost</i> and pencilled in <i>with the chargers in the middle drawer, under the back counter</i>.</p>"],
     "office-chair": ["The desk chair", "<p>A mesh task chair, set to exactly the height of one particular person.</p>"],
     "office-guest-chair": ["The guest chair", "<p>For students who drop in with a question. Or a Chromebook that won’t turn on.</p>"],
@@ -450,31 +450,63 @@ export function looks(c, s) {
   };
 }
 
-// The main thread in order, with three hints for each step.
-export function trail(c, s) {
+// What you know about K. Any one of these is enough to work it out.
+export const kClues = ["secret:yearbook", "secret:flyer", "secret:initials", "secret:half"];
+export const knowsK = (s) => kClues.some((id) => s.seen.includes(id));
+
+// The main thread in order: [step, done, three hints]. A teacher's lesson
+// also counts the Chromebook cart, which has one of its cards.
+export function trail(c, s, cart = false) {
   const has = (id) => s.items.includes(id);
   const seen = (id) => s.seen.includes(id);
   const theo = c.rows.find((r) => r.name === THEO);
   const [call] = c.book;
   const missing = c.pieces.map((_, k) => k).filter((k) => k && !has("piece-" + k));
   return [
-    ["varga", seen("varga"), "Ms. Varga left you a note before she ran out.", "Look on the circulation desk counter.", "Examine the yellow sticky note on the circulation desk."],
-    ["page1", has("page1"), "Start where the pages came out.", "The copier stands against the pillar just south of the circulation desk.", "Examine the copier’s output tray and take the page."],
-    ["slip", seen("slip"), "Theo is gone and his study room is locked. Something is taped to its door.", "Study Room A is the last room along the west wall, at the south end by the Half Caf.", "Examine the door of Study Room A to read the slip."],
-    ["sheet", seen("sheet"), "The door code depends on the Chromebook Theo signed out.", "Chromebooks are signed out on a clipboard on their cart, by the half wall beside the classroom.", "Examine the clipboard on the Chromebook cart."],
+    ["varga", seen("varga"), "Ms. Varga left you a note before she ran out.", "Look on the circulation desk counter, under the emergency light on the pillar.", "Examine the yellow sticky note on the circulation desk."],
+    ["page2", has("page2"), "The copier woke up when the lights went out. See what it printed.", "The copier stands against the pillar just south of the circulation desk. Its screen is still lit.", "Examine the copier’s output tray and take the page."],
+    ["slip", seen("slip") || s.studyOpen, "Theo has page 1, and his study room is locked. Something is taped to its door.", "Study Room A is the last room along the west wall, at the south end by the Half Caf. There’s an emergency light on inside.", "Examine the door of Study Room A to read the slip."],
+    ["sheet", seen("sheet") || s.studyOpen, "The door code depends on the Chromebook Theo signed out.", "Chromebooks are signed out on a clipboard on their cart, by the half wall beside the classroom.", "Examine the clipboard on the Chromebook cart."],
     ["study", s.studyOpen, "Use the sign-out sheet to work out Theo’s door code.", "Find Theo Bergstrom (not Teo Marsh) in 4th period. The code is the last four digits of his asset tag.", "Theo’s tag is " + theo.tag + ". Enter " + c.doorCode + " on Study Room A’s keypad."],
-    ["page2", has("page2"), "Theo’s things are on the table in Study Room A.", "Look at the papers by his Chromebook.", "Examine the papers on the table in Study Room A."],
-    ["cart", s.cartOpen, "The Chromebook cart’s lock has a tag on it.", "The tag says to use the slots still signed out this period, smallest first. Check the sheet.", "The 4th period slots without a tick are " + c.out.map((n) => String(n).padStart(2, "0")).join(" and ") + ". Set the cart’s lock to " + c.cartCode + "."],
-    ["workorder", seen("workorder"), "Something was left inside the Chromebook cart.", "Mr. Dale from IT worked on the cart this morning.", "Open the cart and read the work order on top."],
-    ["catalog", s.found, "Page 2 hides a word to look up.", "Read the first letter of each line of the poem. Search the catalog on the circulation computer for it.", "Search the catalog for " + c.word + ". The book is " + call + "."],
-    ["aisle", s.aisle === 5, "The book is in the 900s, on the rolling shelving along the north wall.", "Turn the wheel on a range to open the aisle on its west side. The 900s are on the range that doesn’t move.", "Turn the wheel on the range labelled 800 – 899 to open the aisle in front of the 900s."],
+    ["page1", has("page1"), "Theo’s things are on the table in Study Room A.", "Look at the papers by his Chromebook.", "Examine the papers on the table in Study Room A."],
+    ...(cart ? [["cart", s.cartOpen, "The Chromebook cart’s lock has a tag on it.", "The tag says to use the slots still signed out this period, smallest first. Check the sheet.", "The 4th period slots without a tick are " + c.out.map((n) => String(n).padStart(2, "0")).join(" and ") + ". Set the cart’s lock to " + c.cartCode + "."]] : []),
+    ["catalog", s.found, "Page 1 hides a word to look up.", "Read the first letter of each line of the poem. Search the catalog on the circulation computer for it.", "Search the catalog for " + c.word + ". The book is " + call + "."],
+    ["aisle", s.aisle === 5 || has("envelope"), "The book is in the 900s, on the rolling shelving along the north wall.", "Turn the wheel on a range to open the aisle on its west side. The 900s are on the range that doesn’t move.", "Turn the wheel on the range labelled 800 – 899 to open the aisle in front of the 900s."],
     ["book", has("envelope"), "Find the book from the catalog on the shelf that never moves.", "Walk into the open aisle and examine the 900s, on the range at the back.", "Take out " + call + " from the 900s."],
-    ["server", s.serverIn, "Jess’s note says to log in to the library server as her.", "The server is the beige box low down on the 900s shelf, at the far end of the aisle. Read the bracelet from the bead after the heart, anticlockwise.", "Log in as jmoreno with the password " + c.nickname + "."],
-    ["pieces", missing.length === 0, "Jess hid the jigsaw’s missing pieces. Her envelope and the server say where.", "Still missing: " + missing.length + ". Reread Jess’s envelope" + (s.serverIn ? " and the note on the server." : ", then read the note on the server."), "Look " + missing.map((k) => spotPlaces[c.pieces[k].where]).join("; and ") + "."],
+    ["server", s.serverIn, "The letter in the envelope says to log in to the library server.", "The server is the beige box low down on the 900s shelf, at the far end of the aisle. Read the bracelet from the bead after the heart, anticlockwise.", "Log in as jmoreno with the password " + c.nickname + "."],
+    ["pieces", missing.length === 0, "The jigsaw’s missing pieces are hidden around the library. The envelope and the server say where.", "Still missing: " + missing.length + ". Reread the letter in the envelope" + (s.serverIn ? " and the note on the server." : ", then read the note on the server."), "Look " + missing.map((k) => spotPlaces[c.pieces[k].where]).join("; and ") + "."],
     ["jigsaw", s.flipped, "Put the four pieces back in the lighthouse jigsaw on the puzzle table.", "Each piece fits one hole, and only the right way up. Turn a piece until its tabs match the hole.", "Once all four are in, turn the strip over and read the backs."],
     ["copier", s.released, "The PIN for the held pages is on the backs of the jigsaw pieces.", "It only reads with the four pieces joined in the puzzle and turned over.", "Enter " + c.pin + " on the copier."],
-    ["report", s.done, "You know who’s been printing. Tell Ms. Varga before the bell.", "Leave her an answer on her sticky note at the circulation desk.", "Examine Ms. Varga’s note on the counter and write your answer."],
+    ["kay", knowsK(s) || s.forK === "varga", "Jess wrote six pages to somebody she called K. Work out who K is.", "Jess Moreno was a library aide here in 2005–06, and so was K. The school keeps a yearbook for every year.", "Pull out the 2006 yearbook, on the low shelf by the Half Caf."],
+    ["report", s.done, "You know who sent it and who it’s for. Tell Ms. Varga before the bell.", "Leave your answer on her sticky note at the circulation desk.", "Examine Ms. Varga’s note on the counter and write your answer."],
   ];
+}
+
+// One line under the clock: what to do next, never how.
+const goals = {
+  varga: "Read Ms. Varga’s note on the front desk",
+  page2: "See what the copier printed",
+  slip: "Find Theo’s study room",
+  sheet: "Find out which Chromebook Theo has",
+  study: "Get into Study Room A",
+  page1: "Find page 1 in Study Room A",
+  cart: "Open the Chromebook cart",
+  catalog: "Work out the poem, then look it up",
+  aisle: "Get to the 900s",
+  book: "Find the book on the 900s shelf",
+  server: "Get into the old server",
+  pieces: "Find the missing jigsaw pieces",
+  jigsaw: "Finish the lighthouse",
+  copier: "Release the held pages",
+  kay: "Work out who K is",
+  report: "Leave Ms. Varga your answer",
+};
+export function goal(steps, s) {
+  const row = steps.find(([, done]) => !done);
+  if (!row) return "";
+  const [step] = row;
+  const found = s.items.filter((id) => /^piece-/.test(id)).length;
+  return goals[step] + (step === "pieces" ? " (" + found + " of 4)" : "");
 }
 
 export const secretsList = [
@@ -503,11 +535,19 @@ export const endings = [
   ["live", "Both Mics Live"],
   ["draw", "Your Move"],
 ];
-export const suspects = [
+// Who could have sent it. J. Moreno only joins the list once you've met the name.
+export const suspects = (s) => [
   ["theo", "Theo Bergstrom"],
   ["dale", "Mr. Dale from IT"],
-  ["seniors", "The seniors’ scavenger hunt"],
-  ["2006", "A print job from 2006, sent by J. Moreno"],
+  ["seniors", "The seniors, for their scavenger hunt"],
+  ...(s.serverIn || s.items.includes("page6") ? [["2006", "Jess Moreno, in May 2006"]] : []),
+];
+// Who it was for. [key, label, why it can't be them]
+export const readers = [
+  ["sam", "Sam Kowalczyk, Student Council", "Sam is a senior. In May 2006, Sam wasn’t born."],
+  ["dean", "Dean Karlsson, who wrote the railroad book", "He wrote about the town. Nobody says he ever went to school here."],
+  ["varga", "Ms. Varga", ""],
+  ["unsure", "I couldn’t work it out", ""],
 ];
 export function endingOf(s) {
   if (s.blamed !== "2006") return "wrong";

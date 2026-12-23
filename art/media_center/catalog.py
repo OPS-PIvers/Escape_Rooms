@@ -8,6 +8,7 @@ PROPS = [
     ("slim monitor", lambda: electronics.slim_monitor()),
     ("keyboard", electronics.keyboard, (0.2, -1.0, 1.2)),
     ("recycling bin", decor.recycling_bin, (0.1, -1.0, 0.1)),
+    ("backpack", lambda: decor.backpack("2f3a4c")),
     ("trash can", decor.trash_can),
     ("wall clock", decor.wall_clock, (0.1, -1.0, 0.1)),
     ("flag", decor.flag, (1.0, -0.6, 0.2)),
@@ -40,6 +41,7 @@ PROPS += [
     ("sectional", seating.sectional, (1.0, -1.0, 0.8)),
     ("face-out shelf", shelving.face_out_shelf),
     ("lounge chair", seating.lounge_chair),
+    ("high back chair", seating.high_back_chair),
     ("privacy chair", seating.high_back_chair),
     ("oval table", tables.oval_table),
     ("ream shelf", shelving.ream_shelf),
@@ -47,6 +49,9 @@ PROPS += [
     ("conference table", tables.conference_table, (1.0, -1.0, 0.8)),
     ("base cabinets", lambda: tables.base_cabinets(1.8)),
 ]
+import office
+
+PROPS += [("lunch bag", office.lunch_bag), ("binder", lambda: office.binder(office.paper)), ("ball mic", office.blue_mic)]
 PROPS = [p for p in PROPS if p[0] != "booth"]
 
 from props import recording, workspace
@@ -72,4 +77,25 @@ PROPS += [
     ("magnetic bookmark", workspace.magnetic_bookmark,(.1,-.5,1)),
     ("game tray",workspace.game_tray,(.2,-.4,1)),
     ("storage cube",lambda: tables.cube_table(lid="game-lid"),(.4,-1,.95)),
+]
+
+from props import emergency
+
+PROPS += [
+    ("emergency light", emergency.emergency_light, (.35,-1,-.1)),
+    ("red outlet", emergency.red_outlet, (.3,-1,.2)),
+]
+
+PROPS += [
+    ("barcode scanner", lambda: electronics.barcode_scanner([(.03,.09,.004),(.1,.12,.0035)]), (.5,-1,.45)),
+    ("desk phone", electronics.desk_phone, (.4,-1,.8)),
+    ("sanitizer dispenser", decor.sanitizer_dispenser, (.5,-1,.2)),
+]
+
+PROPS += [
+    ("clipboard", workspace.clipboard, (.25,-.8,1)),
+    ("tape dispenser", workspace.tape_dispenser, (.9,-.6,.5)),
+    ("tissue box", workspace.tissue_box, (.45,-1,.5)),
+    ("pencil", workspace.pencil, (.2,-.8,.9)),
+    ("loose sheets", workspace.loose_sheets, (.3,-.8,.9)),
 ]

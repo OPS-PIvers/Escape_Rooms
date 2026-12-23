@@ -20,15 +20,22 @@ varying vec4 coat;
 varying vec4 baked;
 varying vec4 coords;
 varying vec3 at;
+varying float surfaceKind;
+/* roomPower */
 void main(){
+ float lampNow=lampHere();
  vec4 light=coords.z>.0?texture2D(atlas,coords.zw):baked;
+ #ifdef FINE_LIGHT
+ light*=light;
+ #endif
  light*=3.26923;
  light*=light;
  vec3 albedo=paint.rgb;
  vec3 sky=vec3(.26,.19,.12);
  if(paint.a>.5&&paint.a<2.5)albedo*=texture2D(patterns,coords.xy).rgb;
- vec3 c=albedo*(light.rgb+light.a*lamp*lampTint+coat.y*sky);
- if(paint.a>3.5)c+=albedo*coat.w*(paint.a>4.5?lamp:1.);
+ /* roomAlbedo */
+ vec3 c=albedo*(light.rgb+light.a*lampNow*lampTint+coat.y*sky);
+ if(paint.a>3.5)c+=albedo*coat.w*(paint.a>6.2?1.-lampNow:paint.a>4.5?lampNow:1.);
  vec3 v=normalize(cameraPosition-at);
  if(paint.a>2.5&&paint.a<3.5){
     vec2 uv=.5+vec2((-v.x+.067*(cameraPosition.x+.26))*.84,
@@ -181,6 +188,22 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
   vec3 h=normalize(v+l);
   return pow(max(.0,dot(n,h)),shine)*max(dot(n,l),0.)/(.45+dot(d,d));
 }
+/* roomPower */
+// The flashlight's reach: c is how centred, f how square-on, d2 how far
+// (squared). A room may shape its own beam, and turn down what the baked
+// standing light adds while the switched lamps are on.
+#ifndef TORCH_BEAM
+#define TORCH_BEAM(c,f,d2) (4.1*smoothstep(.832,.982,c)*max(.04,f)/(.39+d2))
+#endif
+#ifndef STANDING
+#define STANDING 1.
+#endif
+// How strongly the photographed veneer shows over a timber's own figure.
+#ifndef VENEER
+#define VENEER .48
+#endif
+// How metallic the surface being lit is, for a room's own roomLights().
+float bare=0.;
 /* roomLighting */
 vec3 tone(vec3 x){
   x*=exposure;
@@ -189,6 +212,7 @@ vec3 tone(vec3 x){
   return mix(film,vec3(luma),.104);
 }
 void main(){
+  float lampNow=lampHere();
   vec3 v=cameraPosition-at;
   float d=length(v);
   v/=max(.001,d);
@@ -196,18 +220,23 @@ void main(){
   if(dot(n,v)<0.)n=-n;
   float rough=coat.x;
   float metal=coat.y;
+  bare=metal;
   float gloss=1.-rough;
   float kind=paint.a;
   vec4 illumination=coords.z>.0?texture2D(atlas,coords.zw):baked;
+  #ifdef FINE_LIGHT
+  illumination*=illumination;
+  #endif
   illumination*=3.26923;
   illumination*=illumination;
-  vec3 light=illumination.rgb+lamp*illumination.a*lampTint;
+  vec3 light=illumination.rgb*STANDING+lampNow*illumination.a*lampTint;
   vec3 albedo=paint.rgb;
   if(kind>.5&&kind<2.5){
     vec3 wood=texture2D(patterns,coords.xy).rgb;
     albedo*=wood;
     if(kind<1.5)rough+=.095-.52*wood.r;
   }
+  /* roomAlbedo */
   #ifndef LOW_POWER
   // Close-range detail by material family (see grainOf).
   int family=int(surfaceKind+.5);
@@ -260,8 +289,8 @@ void main(){
     vec2 vw=fwidth(veneer*2048.);
     float veneerDetail=(1.-smoothstep(1.,3.,max(vw.x,vw.y)))*smoothstep(.18,.5,dot(n,v));
     fineGrain=mix(1.,fineGrain,veneerDetail);
-    albedo*=mix(1.,fineGrain,.48);
-    height+=.00003*(fineGrain-1.);
+    albedo*=mix(1.,fineGrain,VENEER);
+    height+=.0000625*VENEER*(fineGrain-1.);
     rough+=.06*(1.-fineGrain);
     // Open pores and rays follow the grain of the swatch (along u).
     float pore=smoothstep(.6,.86,noise3(vec3(g,0.)))*poreDetail;
@@ -337,6 +366,7 @@ void main(){
     rough+=.17*smudge+.04*dust;
     height=.000004*dust;
   }
+  /* roomDetail */
   rough=clamp(rough,.03,1.);
   gloss-=rough-before;
   // Bump from the height field's screen-space slope (surface gradient).
@@ -366,8 +396,7 @@ void main(){
   rough=widened;
   #endif
   vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
-  float beam=smoothstep(.832,.982,dot(v,forward))*max(.04,dot(n,v))*torch;
-  light+=vec3(1.,.932,.757)*(4.1*beam/(.39+d*d));
+  light+=vec3(1.,.932,.757)*(torch*TORCH_BEAM(dot(v,forward),dot(n,v),d*d));
   if(kind>4.5&&kind<5.5)albedo*=vec3(.21,.21,.29);
   vec3 c=albedo*light;
   /* roomSurface */
@@ -419,7 +448,7 @@ void main(){
      }else c=vec3(1.,.704,.365)*(.37+.32*high);
      c*=1.+.13*flute+.047*sin(at.x*23.+at.y*.91);
   }else if(kind>3.5){
-     float glow=coat.w*(kind>4.5?lamp:1.);
+     float glow=coat.w*(kind>6.2?1.-lampNow:kind>4.5?lampNow:1.);
      c+=albedo*glow;
      if(kind>4.5&&kind<5.5){
        float inner=1.-smoothstep(.14,.206,abs(at.x-.671));
@@ -442,6 +471,10 @@ void main(){
   #else
   gl_FragColor=vec4(tone(c),1.);
   #include <colorspace_fragment>
+  #ifdef FINE_LIGHT
+  // A step of noise under the last bit, so dim walls don't band.
+  gl_FragColor.rgb+=(hash3(vec3(gl_FragCoord.xy,3.))+hash3(vec3(gl_FragCoord.yx,8.))-1.)/255.;
+  #endif
   #endif
 }`;
 
@@ -608,7 +641,8 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   ]);
   veneer.wrapS = veneer.wrapT = T.RepeatWrapping;
   veneer.anisotropy = software ? 1 : anisotropy;
-  // A room may name families of its own (20 and up) and shade them in `surface`.
+  // A room may name families of its own (20 and up) and shade
+  // them in `detail` (height, rough and albedo, before the relief) or `surface`.
   data.grains = data.palette.map((row) => options.grain?.(row) ?? grainOf(row));
   dawn.colorSpace = T.SRGBColorSpace;
   dawn.wrapS = T.MirroredRepeatWrapping;
@@ -633,17 +667,23 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
     roomReflection: { value: probe },
     ...options.uniforms,
   };
+  // A room may supply lampHere() when its switched light isn't the same
+  // everywhere (ceiling banks that come on in turn). Kind 5 and 6 surfaces
+  // glow with it; kind 6.4 is a battery light that glows while it is out.
   // A room may supply roomLights() for local highlights and reflections.
   // The default shader, moving preview and geometry streams stay shared.
   function surface(fragmentShader, side) {
     return new T.ShaderMaterial({
       vertexShader: surfaceVertex,
       fragmentShader: fragmentShader
+        .replace("/* roomPower */", () => options.power ?? "float lampHere(){return lamp;}")
         .replace("/* roomLighting */", () => options.lighting ?? "")
+        .replace("/* roomAlbedo */", () => options.albedo ?? "")
+        .replace("/* roomDetail */", () => options.detail ?? "")
         .replace("/* roomSurface */", () => options.surface ?? ""),
       uniforms,
       side,
-      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}), ...(options.outside === false ? { NO_OUTSIDE: 1 } : {}) },
+      defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}), ...(options.outside === false ? { NO_OUTSIDE: 1 } : {}), ...(options.fineLight ? { FINE_LIGHT: 1 } : {}) },
     });
   }
   const material = surface(surfaceFragment, T.FrontSide);

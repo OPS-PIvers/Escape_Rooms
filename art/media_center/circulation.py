@@ -38,7 +38,7 @@ from shared import (
 from forms import loft, rrect
 from props.books import book, books, reference_set
 from props.copier import copier, copier_white
-from props.electronics import charging_device, keyboard, mouse, slim_monitor, desk_phone, print_server
+from props.electronics import charging_device, keyboard, mouse, slim_monitor, barcode_scanner, desk_phone, print_server
 from props import workspace, shelving as shelves_kit, finishes as F
 from props.finishes import edge_band, grey_plastic
 from props.seating import caster
@@ -63,7 +63,8 @@ def panel_run(x, y0, y1, h, face):
     for k in range(n):
         a = y0 + k * step
         box(x, a + step / 2, h / 2 + 0.01, 0.05, step - 0.004, h - 0.02, laminate_grey, 0.003)
-        box(x - face * 0.005, a, h / 2, 0.04, 0.006, h, black_plastic, 0)
+        # Shallow and mid grey: a deep black joint this thin draws as dashes.
+        box(x - face * 0.002, a, h / 2, 0.042, 0.006, h, enamel, 0)
 
 
 def desk():
@@ -95,14 +96,16 @@ def desk():
     # Anonymous still life, colour studies and illustrations from the book
     # posters. Stagger portrait and landscape mats instead of tiling a strip.
     gallery = [print_uv(i) for i in range(6)] + [cover_uv(key) for key in POSTERS]
-    for end, cols in [(-2.54, 8), (1.035, 7)]:
+    # Every sheet is somebody's own work, so none appears twice.
+    turnout = iter((2, 6, 1, 9, 7, 10, 0, 8, 5, 3))
+    for end, cols in [(-2.3, 5), (1.17, 3)]:
         for i in range(cols):
-            for row in range(2 if (i+cols) % 4 else 1):
-                y = end + i*.272 + prints.uniform(-.012,.012)
+            for row in range(2 if (cols, i) in ((5, 1), (3, 2)) else 1):
+                j = next(turnout)
+                y = end + i*.372 + prints.uniform(-.03,.03)
                 h = prints.choice([.19,.227,.243,.259])
                 w = prints.choice([.195,.226,.242])
-                z = 1.045 - h/2 - .27*row - prints.uniform(0,.01)
-                j = (5*i + 3*row + cols) % len(gallery)
+                z = .985 - h/2 - .27*row - prints.uniform(0,.01)
                 with group((DESK_X-.026, y, z), rot=(0,0,-pi/2)):
                     with group(rot=(0,prints.uniform(-.035,.035),0)):
                         box(0,0,0,w,.001,h,paper_white,0)
@@ -110,6 +113,12 @@ def desk():
                         for side in (-1,1):
                             box(side*(w/2-.011),-.0016,h/2-.006,.036,.0006,.012,tape,0,
                                 rot=(0,side*.62,0))
+    # Two of the desk's own notices among the art.
+    from furniture import flyer, notice, pale_blue
+    for y, z, tilt, words in ((.33, .53, .014, ("RETURNS", ("Books go in the grey", "bin by the offices.", "Thank you!"), pale_blue)),
+                              (2.52, .80, -.02, None)):
+        with group((DESK_X - .026, y, z), rot=(0, 0, -pi / 2)), group(rot=(0, tilt, 0)):
+            notice(*words) if words else flyer("LOST AND FOUND")
     # A stack waiting for checkout, a posy from art class and a pack of
     # paper slips on the low stretch of counter. Keep the note clear.
     with group((DESK_X-.116,-1.91,TOP+.03),rot=(0,0,-1.45)):
@@ -139,6 +148,18 @@ def desk():
     with group((DESK_X - 0.12, -1.25, TOP + 0.03), rot=(0, 0, -pi / 2)):
         box(0, 0.02, 0.06, 0.24, 0.004, 0.12, alu, 0.001, rot=(0.25, 0, 0))
         plane((0, 0.0, 0.065), 0.22, 0.05, atlas, sign_uv(3), rot=(pi / 2 - 0.25, 0, 0))
+    # What the morning left on the counter: the sign-in sheet and its pencil,
+    # the tape everybody borrows, slips nobody has filed.
+    with group((DESK_X - .12, 1.98, TOP + .03), rot=(0, 0, -pi / 2 + .11)):
+        workspace.clipboard()
+        with group((.139, -.03, 0), rot=(0, 0, 1.35)):
+            workspace.pencil()
+    with group((DESK_X - .13, 2.38, TOP + .03), rot=(0, 0, -pi / 2 - .35)):
+        workspace.tape_dispenser()
+    with group((DESK_X - .115, -1.60, TOP + .03), rot=(0, 0, -pi / 2 - .16)):
+        workspace.loose_sheets(6, seed=14, spread=.02)
+    with group((DESK_X + .33, .36, WORK + .015), rot=(0, 0, 1.2)):
+        workspace.loose_sheets(7, seed=2)
     # Sanitizer and a pencil cup on the counter.
     cyl(DESK_X - 0.15, 1.6, TOP + 0.1, 0.035, 0.17, sanitizer)
     cyl(DESK_X - 0.15, 1.6, TOP + 0.2, 0.012, 0.03, copier_white)
@@ -154,13 +175,9 @@ def staff_side():
             keyboard()
         mouse(0.3, -0.3)
         box(0.3, -0.3, 0.001, 0.22, 0.19, 0.002, rubber, 0.001)
-        # A barcode scanner standing in its cradle.
+        # The barcode scanner, its lead run behind the monitor.
         with group((-0.36, -0.18, 0)):
-            loft([rrect(0.08, 0.1, 0.03, 4, 0), rrect(0.08, 0.1, 0.03, 4, 0.03)], black_plastic, name="Scanner cradle")
-            with group((0, 0.0, 0.03), rot=(-0.35, 0, 0)):
-                cyl(0, 0, 0.06, 0.018, 0.12, black_plastic, n=16)
-                loft([rrect(0.07, 0.04, 0.018, 4, 0.12), rrect(0.075, 0.075, 0.02, 4, 0.17), rrect(0.06, 0.06, 0.016, 4, 0.18)], black_plastic, name="Scanner head")
-                box(0, -0.036, 0.165, 0.045, 0.002, 0.018, material("Scanner window", "5a1014", 0.2, coat=0.6), 0)
+            barcode_scanner([(0.03, .13, .004), (.13, .25, .0035), (.27, .3, .0035), (.37, .27, .0035)])
     with item("phone"), group((DESK_X + 0.42, -0.55, WORK + 0.015), rot=(0, 0, pi / 2 + 0.2)):
         box(0,.046,.016,.163,.078,.032,black_plastic,.005)
         with group((0,0,.032)):
@@ -216,8 +233,8 @@ def chromebook_cart():
         box(s*(w/2-.008),0,h/2+.08,.016,d,h-.06,enamel,.004)
     box(0,d/2-.009,h/2+.08,w-.032,.018,h-.06,enamel,.003)
     box(0,0,.119,w,d,.018,enamel,.003)
-    box(0,0,.244,w-.032,d-.005,.014,enamel,.003)
-    box(0,-d/2+.01,.177,w-.032,.018,.115,enamel,.003)
+    # The kick panel stops short of the lower shelf's lip and its numbers.
+    box(0,-d/2+.01,.158,w-.032,.018,.07,enamel,.003)
     for first,z in ((16,.36),(1,.78)):
         box(0,0,z-.116,w-.038,d-.05,.012,enamel_light,.003)
         # Rolled lip with a recessed number strip below the divider comb.
@@ -254,11 +271,11 @@ def chromebook_cart():
                           (0,-.035,end*.055),(0,-.035,end*.042)],.007,chrome,bezier=True)
                     cyl(0,-.035,end*.046,.0096,.003,F.rubber,n=20)
                 cyl(0,-.035,0,.009,.093,grey_plastic,n=20)
-            box(-side*.441,-.009,.128,.047,.008,.038,alu,.001)
-            box(-side*.463,-.019,.128,.009,.022,.036,alu,.001)
+            box(-side*.441,-.009,.128,.047,.008,.038,F.kick_steel,.001)
+            box(-side*.463,-.019,.128,.009,.022,.036,F.kick_steel,.001)
             ring(-side*.463,-.04,.128,.019,.0035,chrome,(0,pi/2,0),n=28)
             for z in (.118,.138):
-                cyl(-side*.426,-.013,z,.003,.002,chrome,(pi/2,0,0),n=12)
+                cyl(-side*.426,-.013,z,.003,.002,F.kick_steel,(pi/2,0,0),n=12)
             for k in range(6):
                 box(-side * w / 4, -0.007, 0.25 + k * 0.025, w / 2 - 0.12, 0.002, 0.008, black_plastic, 0)
                 box(-side*w/4,-.009,.255+k*.025,w/2-.118,.007,.003,enamel,.001,rot=(.42,0,0))
@@ -370,7 +387,7 @@ def range_unit(i, fixed=False):
                             books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
-    box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d + 0.01, RANGE_H + 0.04, enamel, 0.008)
+    box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d - 0.006, RANGE_H + 0.04, enamel, 0.006)
     with group((ex-.028,d/2,1.63), rot=(0,0,-pi/2)):
         shelves_kit.index_frame()
         with item("stack-card" if i == 0 else f"range-{i}"):

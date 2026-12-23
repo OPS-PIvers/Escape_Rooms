@@ -514,6 +514,10 @@ def flat_file(w=1.3, d=0.95, drawers=8, h=0.9, *, prefix=None):
             box(side*(w/2-.008),.005,h/2+.05,.016,d-.01,h-.1,m,.003)
         box(0,d/2-.009,h/2+.05,w-.032,.018,h-.1,m,.003)
         box(0,0,.119,w-.032,d,.038,m,.003)
+        # A dark rail behind the gap over each front, so what lies in the
+        # drawers never shows through it.
+        for i in range(1, drawers + 1):
+            box(0,-d/2+.022,.14+(h-.14)/drawers*i,w-.034,.018,.011,F.black_plastic,0)
     else:
         box(0, 0.01, h / 2 + 0.05, w, d - 0.02, h - 0.1, m, 0.006)
     box(0, 0, h + 0.012, w + 0.02, d + 0.02, 0.025, m, 0.006)
@@ -522,7 +526,7 @@ def flat_file(w=1.3, d=0.95, drawers=8, h=0.9, *, prefix=None):
         z = 0.14 + step * (i + 0.5)
         number = drawers - i
         with item(prefix + str(number)) if prefix else nullcontext():
-            box(0, -d / 2 + 0.004, z, w - 0.04, 0.012, step - 0.008, m, 0.003)
+            box(0, -d / 2 + 0.004, z, w - 0.04, 0.012, step - (0.004 if prefix else 0.008), m, 0.003)
             box(0, -d / 2 - 0.006, z, 0.3, 0.015, 0.02, F.chrome, 0.004)
             box(-0.4, -d / 2 - 0.003, z, 0.09, 0.006, 0.035, F.chrome, 0.001)
             box(-0.4, -d / 2 - 0.006, z, 0.08, 0.002, 0.026, linen, 0)

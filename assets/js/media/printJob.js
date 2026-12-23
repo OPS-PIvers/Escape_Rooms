@@ -1,5 +1,5 @@
 // The printer emits the very same pages the player can unfold and reread.
-// Only the page in the tray and the four held pages are here. Theo took #2.
+// Only the page in the tray and the four held pages are here. Theo took #1.
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, contact } from "../kit/craft.js";
 import { paperFeed, launch } from "../kit/paperFeed.js";
@@ -9,7 +9,7 @@ import { documents } from "./story.js";
 function facsimiles(s) {
   const docs = documents(makeCase(s.seed),s);
   const fragment = document.createElement("template");
-  fragment.innerHTML = docs.page1[1]+docs.pages[1]+docs.page6[1];
+  fragment.innerHTML = docs.page2[1]+docs.pages[1]+docs.page6[1];
   return Array.from(fragment.content.querySelectorAll(".printout"), page => {
     const map = canvasMap(432,558,(ctx,w,h) => {
       ctx.fillStyle = "#fffdf5";
@@ -72,7 +72,7 @@ export function printJob(copier) {
       feed.refresh(facsimiles(s));
       seed = s.seed;
     }
-    const first = s.trayFull && !s.items.includes("page1");
+    const first = s.trayFull && !s.items.includes("page2");
     feed.draw(0,first ? 2 : 0,0);
     const held = s.trayFull && s.released && !s.items.includes("pages");
     const time = pose.feed ?? 10;

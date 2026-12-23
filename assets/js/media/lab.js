@@ -37,6 +37,11 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
   }
   function door() {
     if (p.open) return toast("The PRINT LAB door is unlocked. The light box is on the back counter.");
+    if (s.power === false) {
+      set("Print lab", "<p>The reader by the door is dead. No light at all. It isn’t on the generator.</p>");
+      close();
+      return;
+    }
     if (!s.serverIn) {
       set("Print lab", "<p>The access pad is asleep. Someone has clipped a transfer request over the reader.</p><blockquote>Reunion radio special • Find the master for SIDE B. Two students made it here in 2006. Can we use it?</blockquote><p>Wake the old library server and open the print queue to activate the pad.</p>");
       close();

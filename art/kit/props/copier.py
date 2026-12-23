@@ -9,7 +9,6 @@ from studio import box, cyl, group, item, mark, material, text
 
 gauge_white = material("Gauge white", "dcdcd8", 0.4)
 status_blue = material("Status blue", "3a7bff", 0.3, emit=("3a7bff", 1.5))
-badge_red = material("Badge red", "c8262b", 0.3)
 start_green = material("Start green", "3fd46a", 0.3, emit=("3fd46a", 1.5))
 
 copier_white = material("Copier white", "e6e6e2", .4, micro=330, coat=.12)
@@ -142,10 +141,13 @@ def copier(rng, tray="tray"):
     box(tx, -D / 2 - 0.004, 0.31, 0.1, 0.006, 0.016, grey_plastic, 0.004)
     box(tx, -D / 2 - 0.004, 0.59, 0.1, 0.006, 0.016, grey_plastic, 0.004)
     cyl(tx - T / 2 + 0.03, -D / 2 - 0.002, 0.08, 0.004, 0.004, black_plastic, rot=(pi / 2, 0, 0), n=10)
-    # The red ring badge.
-    cyl(tx, -D / 2 - 0.002, 0.8, 0.032, 0.004, badge_red, rot=(pi / 2, 0, 0), n=24)
-    cyl(tx, -D / 2 - 0.004, 0.8, 0.02, 0.004, copier_white, rot=(pi / 2, 0, 0), n=20)
-    cyl(tx, -D / 2 - 0.006, 0.8, 0.011, 0.004, badge_red, rot=(pi / 2, 0, 0), n=16)
+    # The asset tag: machine number over a strip of bars.
+    with group((tx, -D / 2 - 0.0008, 0.79)):
+        box(0, 0, 0, 0.082, 0.0014, 0.046, F.alu, 0.0006)
+        box(0, -0.0006, 0, 0.076, 0.0014, 0.04, F.label_white, 0)
+        text("MC / 01", 0, -0.0016, 0.0085, 0.015, F.black_plastic, "Sans-Bold")
+        for k, wide in enumerate((3, 1, 2, 1, 1, 3, 2, 1, 3, 1, 1, 2, 1, 3)):
+            box(-0.0285 + k * 0.0044, -0.0014, -0.0095, 0.0009 * wide, 0.0004, 0.013, F.black_plastic, 0)
     # Touch panel on top of the tower, tilted up to the user.
     box(tx, 0.0, 0.955, T, D - 0.04, 0.03, copier_white, 0.008)
     with group((tx, -D / 2 + 0.12, 1.037), rot=(0.55, 0, 0)):

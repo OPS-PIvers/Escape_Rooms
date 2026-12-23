@@ -607,6 +607,20 @@
      "cartOpen": false
     }
    },
+   { "name": "table-shine", "x": -2.1, "z": 1.9, "yaw": 0.0, "pitch": -0.5 },
+   { "name": "wall-close", "x": -3.6, "z": 1.9, "yaw": -1.2, "pitch": -0.1 },
+   { "name": "covers", "x": 0.25, "z": 1.9, "yaw": 2.3, "pitch": -0.42 },
+   { "name": "sofa-corner", "x": 4.6, "z": 5.2, "yaw": -0.95, "pitch": -0.3 },
+   { "name": "sofa-back", "x": -0.4, "z": 1.2, "yaw": 2.45, "pitch": -0.22 },
+   { "name": "photo-3307", "x": 7.0, "z": 0.6, "yaw": -2.45, "pitch": -0.1 },
+   { "name": "games-shelf", "x": -3.9, "z": 3.2, "yaw": -1.5708, "pitch": -0.35 },
+   { "name": "reams-close", "x": 2.3, "z": -0.1, "yaw": -1.5708, "pitch": -0.3 },
+   { "name": "photo-3308", "x": 6.9, "z": 1.9, "yaw": -1.5708, "pitch": -0.03 },
+   { "name": "desk-top", "x": 1.6, "z": -1.9, "yaw": -0.35, "pitch": -0.55 },
+   { "name": "stool-close", "x": -0.6, "z": 1.6, "yaw": -1.0, "pitch": -0.45 },
+   { "name": "study-window", "x": -3.4, "z": 8.9, "yaw": -2.15, "pitch": -0.02 },
+   { "name": "study-light", "x": -6.75, "z": 9.1, "yaw": -1.95, "pitch": 0.2, "state": { "studyOpen": true } },
+   { "name": "desk-light", "x": 1.9, "z": -2.6, "yaw": -2.75, "pitch": 0.13 },
    {
     "name": "study-a",
     "x": -6.64,

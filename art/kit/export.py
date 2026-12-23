@@ -10,6 +10,7 @@ sample light per vertex.
 """
 
 import argparse
+import re
 import ctypes
 import gzip
 import importlib
@@ -34,7 +35,7 @@ class Atlas:
     def __init__(self):
         self.charts = []
 
-    def add(self, p, n, dest, indices, density):
+    def add(self, p, n, dest, indices, density, soft=0.0):
         b, c = p[1] - p[0], p[3] - p[0]
         w, h = np.linalg.norm(b), np.linalg.norm(c)
         if (
@@ -49,14 +50,14 @@ class Atlas:
             b, c = c, b
             indices = indices[[0, 3, 2, 1]]
         size = (int(w * density) + 2, int(h * density) + 2)
-        self.charts.append((size, p[0], b, c, n, dest, indices))
+        self.charts.append((size, p[0], b, c, n, dest, indices, soft * density))
 
     def arrange(self):
         self.width = getattr(rules, "atlas_width", 3072)
         cursor = y = row = 0
         self.locations = []
         self.charts.sort(key=lambda item: -item[0][1])
-        for (w, h), a, b, c, n, lm, ix in self.charts:
+        for (w, h), a, b, c, n, lm, ix, _ in self.charts:
             if cursor + w + 2 > self.width:
                 cursor = 0
                 y += row
@@ -69,7 +70,7 @@ class Atlas:
             self.locations.append((x, y + 1))
         self.height = y + row
         samples = []
-        for ((w, h), a, b, c, n, _, _), _ in zip(self.charts, self.locations):
+        for ((w, h), a, b, c, n, *_), _ in zip(self.charts, self.locations):
             us = np.linspace(0.001, 0.999, w, dtype="f4")
             vs = np.linspace(0.001, 0.999, h, dtype="f4")
             points = np.empty((h, w, 6), np.float32)
@@ -81,8 +82,11 @@ class Atlas:
     def paint(self, illumination):
         result = np.zeros((self.height, self.width, 4), np.uint8)
         start = 0
-        for ((w, h), *_), (x, y) in zip(self.charts, self.locations):
+        for ((w, h), *_, soft), (x, y) in zip(self.charts, self.locations):
             chart = illumination[start : start + w * h].reshape(h, w, 4)
+            if soft:
+                gone = None if hidden is None else hidden[start : start + w * h].reshape(h, w)
+                chart = blurred(chart, soft, gone)
             result[y : y + h, x : x + w] = chart
             result[y - 1, x : x + w] = chart[0]
             result[y + h, x : x + w] = chart[-1]
@@ -90,6 +94,59 @@ class Atlas:
             result[y - 1 : y + h + 1, x + w] = result[y - 1 : y + h + 1, x + w - 1]
             start += w * h
         return result
+
+
+def blurred(chart, sigma, gone=None):
+    """A chart's light spread over `sigma` texels, its edges held. Samples
+    that lie under something (`gone`) take light from the open ones round
+    them and give none, or every door frame would wear a dark halo. Toward
+    the chart's own rim the spread fades out: the wall runs on in the next
+    chart, and two softened apart would meet in a visible step."""
+    soft = spread(chart, sigma, gone).astype("f4")
+    h, w = chart.shape[:2]
+    ys, xs = np.arange(h), np.arange(w)
+    # A rim hidden behind a base board or a frame has no join to match.
+    cover = np.zeros((h, w), bool) if gone is None else ~grown(~grown(gone))
+    far = h + w
+    rim = np.minimum.reduce([
+        np.where(cover[0][None, :], far, ys[:, None]),
+        np.where(cover[-1][None, :], far, ys[::-1][:, None]),
+        np.where(cover[:, 0][:, None], far, xs[None, :]),
+        np.where(cover[:, -1][:, None], far, xs[::-1][None, :]),
+    ])
+    keep = np.clip(rim / (sigma * 2.5), 0, 1)[..., None]
+    return np.rint(chart + (soft - chart) * keep).clip(0, 255).astype(np.uint8)
+
+
+def grown(mask):
+    p = np.pad(mask, 1, mode="edge")
+    return p[1:-1, 1:-1] | p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+
+
+def spread(chart, sigma, gone=None):
+    if gone is not None and gone.any() and not gone.all():
+        # The texel beside a flush frame is half under it already, and a
+        # sample or two that slipped past the test in the middle of a base
+        # board is under it too.
+        wide = ~grown(~grown(grown(gone)))
+        gone = gone if wide.all() else wide
+        share = (~gone).astype("f4")[..., None]
+        weight = smooth(share, sigma)
+        light = smooth(chart * share, sigma) / np.maximum(weight, 1e-4)
+        return np.where(weight > 0.01, np.rint(light).clip(0, 255), chart).astype(np.uint8)
+    return np.rint(smooth(chart, sigma)).clip(0, 255).astype(np.uint8)
+
+
+def smooth(chart, sigma):
+    reach = max(1, int(sigma * 2.5))
+    k = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
+    k /= k.sum()
+    out = chart.astype("f4")
+    for axis in (0, 1):
+        pad = [(0, 0)] * 3
+        pad[axis] = (reach, reach)
+        out = np.apply_along_axis(lambda line: np.convolve(line, k, "valid"), axis, np.pad(out, pad, mode="edge"))
+    return out
 
 
 def values(data, field, k=3, dtype=np.float32):
@@ -153,6 +210,17 @@ def light(o):
 def build_meshes(charts):
     materials = list(bpy.data.materials)
     mat_index = {m: i for i, m in enumerate(materials)}
+    if rules.merge_finishes:
+        # The same finish made twice (Blender adds .001) counts once: a
+        # room may hold 256.
+        first, materials = {}, []
+        for m in mat_index:
+            name, *look = palette(m)
+            key = (re.sub(r"\.\d{3}$", "", name), *look)
+            if key not in first:
+                first[key] = len(materials)
+                materials.append(m)
+            mat_index[m] = first[key]
     deps = bpy.context.evaluated_depsgraph_get()
     cache = {}
     groups = defaultdict(list)
@@ -179,9 +247,15 @@ def build_meshes(charts):
         name = obj["piece"]
         lm = np.zeros((len(p), 2), np.uint16)
         if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
-            density = rules.density(name)
+            density, soft = rules.density(name), rules.softness(name, mat)
+            moved = name in rules.moved_charts
             for q in quads:
-                charts.add(p[q], n[q[0]], lm, q, density)
+                at, facing = p[q], n[q[0]]
+                if moved:
+                    held = rules.probes(name, np.concatenate((at, n[q]), axis=1).astype("f4"))
+                    at, facing = held[:, :3], held[0, 3:]
+                # Tops keep their contact shadows; only upright faces soften.
+                charts.add(at, facing, lm, q, density, soft if abs(facing[2]) < 0.5 else 0.0)
         # Split very large sets spatially for frustum culling.
         zone = ""
         if name in rules.zoned:
@@ -221,7 +295,44 @@ def merge(parts):
     return (geom[keep], lm[keep], idx.astype(np.uint32)), reduced
 
 
-def trace(lib, meshes, names, chart_samples, lamps, quality):
+FACE = np.dtype([("rgb", "3f4"), ("chart", "i4"), ("s", "3f4"), ("t", "3f4")])
+
+
+def faces_seen(meshes, names, materials):
+    """What each occluding triangle sends back when light falls on it: its
+    colour, and where the baker finds the light that reached it."""
+    image = bpy.data.images.load(str(rules.print_image)) if rules.print_image else None
+    if image:
+        w, h = image.size
+        pixels = np.empty(w * h * 4, "f4")
+        image.pixels.foreach_get(pixels)
+        k = w // 256
+        small = pixels.reshape(h // k, k, w // k, k, 4)[..., :3].mean(axis=(1, 3))
+        small = np.where(small < 0.04045, small / 12.92, ((small + 0.055) / 1.055) ** 2.4)
+    rows = [palette(m) for m in materials]
+    colour = np.array([r[1:4] for r in rows], "f4")
+    printed = np.array([r[4] in (1, 2) for r in rows])
+    out = []
+    for name, (v, lm, faces) in zip(names, meshes):
+        if not rules.casts_shadow(name):
+            continue
+        mat = v[faces[:, 0], 8].astype(int)
+        f = np.zeros(len(faces), FACE)
+        f["rgb"] = colour[mat]
+        if image:
+            uv = v[faces][:, :, 6:8].mean(axis=1)
+            n = small.shape[0]
+            texel = small[(uv[:, 1] * n).clip(0, n - 1).astype(int), (uv[:, 0] * n).clip(0, n - 1).astype(int)]
+            f["rgb"][printed[mat]] *= texel[printed[mat]]
+        f["rgb"] = rules.sends_back(name, v[faces][:, :, :3].mean(axis=1), f["rgb"]).clip(0, 0.88)
+        at = lm[faces].astype("f4")
+        f["chart"] = (at > 0).all(axis=(1, 2))
+        f["s"], f["t"] = (at[..., 0] - 1) / 2, (at[..., 1] - 1) / 2
+        out.append(f)
+    return np.ascontiguousarray(np.concatenate(out))
+
+
+def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
     verts = np.concatenate([v[:, :3] for v, _, _ in meshes]).astype("f4", order="C")
     tri = []
     cursor = 0
@@ -244,12 +355,27 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
         reach, shade, contact = (*occlusion, 0)[:3]
         r, g, b, gain, reach, shade, contact = (ctypes.c_float(x) for x in (*fill, reach, shade, contact))
         bake = lambda *args: library.irradiance_occluded(*args, r, g, b, gain, reach, shade, contact)
+        if getattr(rules, "fill_switched", 0):
+            switched = ctypes.c_float(rules.fill_switched)
+            bake = lambda *args: library.irradiance_switched(*args, r, g, b, gain, reach, shade, contact, switched)
     elif fill:
         # A room's own fill colour and strength in place of Night Shift's.
         r, g, b, gain = (ctypes.c_float(x) for x in fill)
         bake = lambda *args: library.irradiance_fill(*args, r, g, b, gain)
     else:
         bake = library.irradiance
+    if rules.bounced:
+        seen = faces_seen(meshes, names, materials)
+        start, charts = 0, []
+        for ((w, h), *_), (x, y) in zip(atlas.charts, atlas.locations):
+            charts.append((start, x, y, w, h))
+            start += w * h
+        charts = np.array(charts, "i4")
+        # The charts' samples come after the vertices'.
+        charts[:, 0] += len(verts)
+        bake = lambda *args: library.irradiance_bounced(
+            *args, ptr(seen), ptr(charts), len(charts), atlas.width, atlas.height, ctypes.c_float(rules.haze), ctypes.c_float(rules.contact)
+        )
     print(
         f"{len(verts)} vertices, {len(tri)} triangles, {len(probes)} lighting samples, {len(lamps)} lights",
         flush=True,
@@ -268,11 +394,44 @@ def trace(lib, meshes, names, chart_samples, lamps, quality):
     )
     if error:
         raise RuntimeError(f"Embree returned {error}")
+    global hidden
+    hidden = None
+    if rules.bounced or getattr(rules, "fill_switched", 0):
+        library.irradiance_covered.restype = ctypes.POINTER(ctypes.c_uint8)
+        flags = np.ctypeslib.as_array(library.irradiance_covered(), shape=(len(probes),))
+        hidden = flags[len(verts) :].astype(bool)
     start = 0
     for name, (v, _, _) in zip(names, meshes):
         rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)
         start += len(v)
     return out[: len(verts)], out[len(verts) :]
+
+
+def fill_hidden(charts, grid):
+    """Light for the samples under things that lie on a surface, spread in
+    from the open samples round them, so no dark leaks out at the edges."""
+    start = 0
+    for (w, h), *_ in charts:
+        end = start + w * h
+        gone = hidden[start:end].reshape(h, w)
+        if gone.any() and not gone.all():
+            light = grid[start:end].reshape(h, w, 4).astype("f4")
+            for _ in range(6):
+                if not gone.any():
+                    break
+                known = np.pad(~gone, 1).astype("f4")
+                around = np.pad(light * known[1:-1, 1:-1, None], ((1, 1), (1, 1), (0, 0)))
+                total = np.zeros_like(light)
+                weight = np.zeros((h, w), "f4")
+                for dy in range(3):
+                    for dx in range(3):
+                        total += around[dy : dy + h, dx : dx + w]
+                        weight += known[dy : dy + h, dx : dx + w]
+                now = gone & (weight > 0)
+                light[now] = total[now] / weight[now][:, None]
+                gone = gone & ~now
+            grid[start:end] = np.round(light).astype("u1").reshape(-1, 4)
+        start = end
 
 
 def export(build, output, lib, quality):
@@ -293,7 +452,9 @@ def export(build, output, lib, quality):
         batches.append(batch)
         previews.append(reduced)
         names.append(name)
-    paint, grid = trace(lib, batches, names, chart_samples, lamps, quality)
+    paint, grid = trace(lib, batches, names, chart_samples, lamps, quality, materials, atlas)
+    if hidden is not None:
+        fill_hidden(atlas.charts, grid)
     print(f"Lighting done at {monotonic() - t:.1f}s", flush=True)
     meta = {
         "palette": [palette(m) for m in materials],
@@ -306,11 +467,18 @@ def export(build, output, lib, quality):
         count = len(geom)
         if len(faces) == 0:
             continue
-        origin = geom[:, :3].min(axis=0)
-        span = np.maximum(0.000001, np.ptp(geom[:, :3], axis=0))
+        points = geom[:, :3]
+        if name in rules.welded:
+            points = np.rint(points * 2048) / 2048
+        origin = points.min(axis=0)
+        span = np.maximum(0.000001, np.ptp(points, axis=0))
+        if name in rules.welded:
+            # Steps are powers of two of a metre, so every range holds the
+            # shared grid exactly.
+            span = 65535 * 2.0 ** np.ceil(np.log2(np.maximum(span / 65535, 2.0**-17)))
         meta["meshes"].append([name, count, faces.size, origin.tolist(), span.tolist(), reduced])
         attrs = [
-            np.round((geom[:, :3] - origin) / span * 65535).astype("<u2"),
+            np.round((points - origin) / span * 65535).astype("<u2"),
             np.round(geom[:, 3:6] * 127).astype("i1"),
             geom[:, 8].astype("u1"),
             np.round(np.clip(geom[:, 6:8], 0, 1) * 65535).astype("<u2"),

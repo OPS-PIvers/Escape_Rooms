@@ -65,14 +65,18 @@ def loft(sections, m, cap=(True, True), smooth=True, closed=True, name="Loft"):
     return o
 
 
-def sheet(grid, thick, m, smooth=True, name="Sheet"):
+def sheet(grid, thick, m, smooth=True, name="Sheet", *, facing=None, round_edge=False):
     """Thicken an open surface (rows of points) into a closed solid: the
     grid is one face, an offset copy `thick` behind it the other, and
-    strips close the edges."""
+    strips close the edges. `facing` gives the grid's own normals where its
+    outline crowds the points too close to work them out; `round_edge`
+    turns the edge on a half round instead of cutting it square."""
     rows, cols = len(grid), len(grid[0])
     P = [[Vector(p) for p in row] for row in grid]
 
     def normal(i, j):
+        if facing:
+            return Vector(facing[i][j]).normalized()
         du = P[i][min(j + 1, cols - 1)] - P[i][max(j - 1, 0)]
         dv = P[min(i + 1, rows - 1)][j] - P[max(i - 1, 0)][j]
         n = du.cross(dv)
@@ -92,9 +96,25 @@ def sheet(grid, thick, m, smooth=True, name="Sheet"):
             faces.append((at(i, j, 1), at(i + 1, j, 1), at(i + 1, j + 1, 1), at(i, j + 1, 1)))
     ring = [(0, j) for j in range(cols)] + [(i, cols - 1) for i in range(1, rows)]
     ring += [(rows - 1, j) for j in range(cols - 2, -1, -1)] + [(i, 0) for i in range(rows - 2, 0, -1)]
+    # The edge's own points between the two faces: none for a square cut.
+    turns = [[at(i, j)] for i, j in ring]
+    if round_edge:
+        for k, (i, j) in enumerate(ring):
+            a, b = (P[y][x] for y, x in (ring[k - 1], ring[(k + 1) % len(ring)]))
+            n = normal(i, j)
+            out = (b - a).cross(n).normalized()
+            middle = (P[i][j] + back[i][j]) / 2
+            if out.dot(P[i][j] - P[rows // 2][cols // 2]) < 0:
+                out = -out
+            for angle in (pi / 6, pi / 3, pi / 2, 2 * pi / 3, 5 * pi / 6):
+                turns[k].append(len(verts))
+                verts.append(tuple(middle + n * (cos(angle) * thick / 2) + out * (sin(angle) * thick / 2)))
+    for k, (i, j) in enumerate(ring):
+        turns[k].append(at(i, j, 1))
     for k in range(len(ring)):
-        (i0, j0), (i1, j1) = ring[k], ring[(k + 1) % len(ring)]
-        faces.append((at(i0, j0), at(i0, j0, 1), at(i1, j1, 1), at(i1, j1)))
+        p, q = turns[k], turns[(k + 1) % len(ring)]
+        for t in range(len(p) - 1):
+            faces.append((p[t], p[t + 1], q[t + 1], q[t]))
     _orient(verts, faces)
     return mesh(name, verts, faces, m, smooth)
 

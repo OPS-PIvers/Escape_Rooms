@@ -10,7 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import { feedDuration } from "../kit/paperFeed.js";
 import * as W from "./walk.js";
 import { mixScene, tapeLevel } from "./sound.js";
-import { finish } from "./daylight.js";
+import { albedo, detail, finish, grain, power, surfaces } from "./daylight.js";
 import { props } from "./props.js";
 
 const { clamp } = T.MathUtils;
@@ -47,13 +47,49 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   vec3 lining=mix(vec3(.115,.13,.17),vec3(.42,.225,.105),smoothstep(-.6,.4,r.y));
   lining+=vec3(1.,.74,.45)*.64*exp(-95.*pow(abs(r.y-.48),2.));
   room=mix(room,lining,booth);
+  // With the ceiling out there is little for a surface to mirror.
+  float lampNow=lampHere();
+  room*=mix(vec3(.10,.125,.17),vec3(1.),lampNow);
+  // Deep in a full shelf or under a counter there is no room to see: what a
+  // painted surface mirrors fades with the light that reaches it. Glossy
+  // screens and metal, which is little else but reflection, keep theirs.
+  float open=smoothstep(.2,.95,dot(light,vec3(.3,.55,.15)));
+  room*=mix(1.,.04+.96*open,lampNow*smoothstep(.24,.4,rough)*(1.-smoothstep(.08,.3,bare)));
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   s+=booth*vec3(1.,.68,.36)*2.5*spec(v,n,vec3(-8.19,2.18,7.06),shine);
-  // The panels sit on a 2.44 m grid (art/media_center/shell.py).
-  vec2 cell=floor((at.xz-vec2(.305,-.305))/2.44+.5)*2.44+vec2(.305,-.305);
-  s+=vec3(.95,.97,1.)*2.2*spec(v,n,vec3(cell.x,2.88,cell.y),shine);
+  // The panels hang on a 2.44 m grid (art/media_center/shell.py). Follow the
+  // mirrored ray up to the ceiling and see which it meets: sharp squares in
+  // picture glass and on a waxed top, a soft patch in moulded plastic.
+  float hall=step(-5.62,at.x)*step(at.z,11.1);
+  if(hall>.5&&r.y>.03){
+    float t=(2.89-at.y)/r.y;
+    vec2 p=at.xz+r.xz*t;
+    vec2 q=abs(fract((p-vec2(.305,-.305))/2.44+.5)-.5)*2.44;
+    float w=.012+t*rough*rough*1.15+.14*smoothstep(.18,.34,rough);
+    vec2 hit=mix(smoothstep(vec2(.29+w),vec2(.29-w),q),vec2(.24),smoothstep(.3,1.,w));
+    float inroom=smoothstep(-5.7,-5.2,p.x)*smoothstep(14.3,13.8,p.x)*smoothstep(-9.,-8.4,p.y)*smoothstep(11.1,10.6,p.y);
+    vec3 tile=vec3(.20,.19,.17)*(.3+.7*min(1.,dot(light,vec3(.33))));
+    s=mix(s,tile*mix(.12,1.,lampNow),smoothstep(.03,.2,r.y));
+    s+=lampNow*vec3(1.,.95,.84)*14.*hit.x*hit.y*inroom*smoothstep(.03,.05+rough*.7,r.y)*(.25+.75*open);
+  }
+  // The flashlight glints back off anything smooth that faces you.
+  if(torch>.0){
+    vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
+    vec3 off=cameraPosition-at;
+    float glint=pow(max(dot(n,v),0.),shine*.7)*(shine*.7+2.)*.11;
+    s+=vec3(1.,.93,.78)*torch*TORCH_BEAM(dot(v,forward),1.,dot(off,off))*glint;
+  }
+  // The battery lamps leave their own small lights in what they shine on.
+  if(lampNow<.99){
+    vec3 warm=(1.-lampNow)*vec3(1.,.87,.66)*3.;
+    s+=warm*(spec(v,n,vec3(-5.5,2.65,2.2),shine)+spec(v,n,vec3(1.07,2.65,-1.12),shine)+
+      spec(v,n,vec3(4.85,2.65,-3.75),shine)+spec(v,n,vec3(1.92,2.65,11.),shine)+
+      spec(v,n,vec3(-5.5,2.65,8.72),shine));
+  }
   s+=vec3(.8,.88,1.)*1.4*spec(v,n,vec3(clamp(at.x,9.6,13.2),1.6,-9.),shine*.5);
-  return s;
+  // The set stops drawing a shine at .62 rough. Fade to that, or the grain
+  // of a satin door crosses it in patches like camouflage.
+  return s*max(1.-smoothstep(.47,.62,rough),smoothstep(.04,.06,bare));
 }`;
 
 let tapeUntil = 0;
@@ -129,7 +165,7 @@ function mount(scene, parts) {
     files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
     lid: 0, label: 0, range: 0, turnBy: 0, rim: 0, grip: 0,
     game: 0, volume: -1, pulls: Array(16).fill(0),
-    dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0, copierDepth: 0,
+    grid: 1, dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0, copierDepth: 0,
   };
   const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: .41, lid: .34, label: .36, game: .86 };
   // Keep the static pages in the art catalog. The playable copy has real
@@ -177,6 +213,12 @@ function mount(scene, parts) {
       // A turned-frame shift south is a shift east in the plan.
       parts["range-" + i].position.x = v;
       wheels[i].rotation.z = pivots.angles[i] - v*5.85 - (i === pose.range ? pose.rim + pose.grip : 0);
+    }
+    // The power goes at once and comes back a bank at a time.
+    const grid = s.power === false ? 0 : 1;
+    if (pose.grid !== grid) {
+      moving = true;
+      pose.grid = reduce.matches || dt > 9 ? grid : grid ? Math.min(1, pose.grid + dt / 3.4) : Math.max(0, pose.grid - dt / .5);
     }
     label.position.y = .153 * ease(pose.label);
     pivots.game.rotation.x = -1.69 * ease(pose.game);
@@ -259,7 +301,7 @@ function mount(scene, parts) {
   return { pose, pivots, animate, volumes };
 }
 
-export async function createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, minutes }) {
+export async function createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, minutes, torch }) {
   const canvas = $("#room");
   const software = (() => {
     const probe = document.createElement("canvas").getContext("webgl2");
@@ -268,9 +310,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     probe?.getExtension("WEBGL_lose_context")?.loseContext();
     return /swiftshader|llvmpipe|software/i.test(name);
   })();
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !software, powerPreference: "high-performance" });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !software, preserveDrawingBuffer: true, powerPreference: "high-performance" });
   const scene = new T.Scene();
-  scene.background = new T.Color(0xdfe6ee);
+  const paper = new T.Color(0xc9c7c1);
+  scene.background = paper.clone();
   // The sight line across this room is over 30 m. The closest insert
   // still leaves the lens over 15 cm from the lock. Keep depth precision
   // for the printed surfaces and thin frames on the far side.
@@ -289,19 +332,31 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     },
     probe: "assets/media/env",
     lighting,
+    power,
+    uniforms: { grid: { value: 1 }, ...await surfaces(software ? 1 : anisotropy) },
+    albedo,
     surface: finish,
+    grain,
+    detail,
     // The Half Caf runs past z = 10.32, where Night Shift keeps its harbour.
     outside: false,
+    // Its light is stored with finer steps near black (irradiance_switched).
+    fineLight: true,
     onProgress: progress,
   });
   const { parts, uniforms } = model;
   const { pose, pivots, animate, volumes } = mount(scene, parts);
   // Live props get simple daylight; the baked set lights itself.
-  scene.add(new T.HemisphereLight(0xf4f7ff, 0x6a6e78, 1.7));
+  const dome = new T.HemisphereLight(0xf4f7ff, 0x6a6e78, 1.7);
+  scene.add(dome);
   const sun = new T.DirectionalLight(0xffffff, 1.1);
   sun.position.set(-1, 3, 0.5);
   scene.add(sun);
-  const live = props(scene, parts, pivots);
+  // The flashlight, for the live props; the set has its own in the shader.
+  const beam = new T.SpotLight(0xffeec2, 0, 14, .62, 1, 1);
+  camera.add(beam, beam.target);
+  beam.target.position.z = -1;
+  const live = props(scene, parts, pivots, uniforms);
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -361,6 +416,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     dirty = true;
     scale(small, true);
   }
+  // Pictures (tools/room_shots.cjs) are drawn at an exact size, past what play
+  // allows, and shrunk afterwards.
+  let still = 0;
+  function resolution(times) {
+    still = times;
+    scale(small, true);
+    dirty = true;
+  }
   function scale(next, force = false) {
     if (next === small && !force) return;
     if (next !== small) model.preview(next);
@@ -368,7 +431,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // A still view is always drawn at full detail; only walking steps down.
     const pixels = small ? 98400 : low ? 1100000 : settled ? fullBudget : budget;
     const ratio = Math.max(devicePixelRatio, low || pixels < fullBudget ? 1 : 1.42);
-    const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    const dpr = still || Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
     // Resizing the drawing buffer reallocates it (a visible hitch), so only
     // do it when the size really changes.
     const next2 = Math.floor(innerWidth * dpr) + "x" + Math.floor(innerHeight * dpr);
@@ -678,6 +741,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     Space: () => examine(),
     KeyJ: journal,
     KeyF: floorPlan,
+    KeyL: torch,
     Escape: pause,
     KeyM: capture,
     KeyZ: () => zoomTo(!zoom),
@@ -764,13 +828,66 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (distance || drop || bob > 0) dirty = true;
     return distance > 0.0001 || drop || !!turn || !!tilt;
   }
+  // How far the eyes have got used to the dark: a few slow seconds going
+  // in, a blink coming back out.
+  let eyes = -1;
+  function adapt(dt) {
+    const goal = 1 - Math.floor(pose.grid * 7 + 1e-4) / 7;
+    if (eyes < 0 || eyes === goal) return;
+    const next = eyes + (goal - eyes) * (1 - Math.exp(-dt * (goal > eyes ? .9 : 3.2)));
+    eyes = Math.abs(goal - next) < .004 ? goal : next;
+    dirty = true;
+  }
+  function light() {
+    uniforms.lamp.value = s.office?.dark ? 0 : 1;
+    uniforms.lampTint.value.set(1, 0.955, 0.845);
+    // Seven banks, each with its own contactor.
+    const lit = Math.floor(pose.grid * 7 + 1e-4) / 7;
+    const dark = 1 - lit;
+    uniforms.grid.value = lit;
+    // A dark room is shown a little brighter than it is, once the eyes
+    // have had time (adapt).
+    if (reduce.matches || eyes < 0) eyes = dark;
+    uniforms.exposure.value = .57 + .78 * eyes;
+    uniforms.torch.value = s.torch ? .6 + .4 * dark : 0;
+    beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
+    dome.intensity = 1.7 - 1.35 * dark;
+    sun.intensity = 1.1 - .95 * dark;
+    // Nothing should show this but a stray pixel along a join: keep it the
+    // walls' own tone, so it can't twinkle in the dark.
+    scene.background.set(0x14161a).lerp(paper, lit);
+  }
+  // The snow never stops, even when you do. A view at rest is one finished
+  // frame, so only the windows are drawn again on top of it: their own depth
+  // from that frame keeps every chair and mullion in front.
+  const openings = [[[9.6,.78,-9.4],[13.2,2.62,-9]],...[[3.9,6.3],[1.6,3.8],[-1,1.2]].map(([a,b]) => [[14.2,.78,a],[14.7,2.62,b]])]
+    .map(([a,b]) => new T.Box3(new T.Vector3(...a),new T.Vector3(...b)));
+  const lens = new T.Frustum(), sight = new T.Matrix4();
+  let flurry = 0;
+  scene.traverse(o => { if (o.isMesh && o.name === "window") o.layers.enable(5); });
+  function snowfall(now) {
+    if (reduce.matches || now - flurry < (low ? 120 : 30) || camera.position.x < -5.6) return;
+    sight.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    lens.setFromProjectionMatrix(sight);
+    if (!openings.some(box => lens.intersectsBox(box))) return;
+    flurry = now;
+    uniforms.seconds.value = now * .001;
+    const behind = scene.background, seen = camera.layers.mask;
+    scene.background = null;
+    scene.matrixWorldAutoUpdate = renderer.autoClear = false;
+    camera.layers.set(5);
+    renderer.render(scene,camera);
+    camera.layers.mask = seen;
+    scene.matrixWorldAutoUpdate = renderer.autoClear = true;
+    scene.background = behind;
+  }
   function loop(now) {
     requestAnimationFrame(loop);
     if (!enabled || document.hidden || !s || s.done) return;
     const elapsed = Math.max(0, (now - last) / 1000);
     last = now;
     const paused = dialog.open;
-    mixScene(player, dialog.open && dialog.classList.contains("paused"), true);
+    mixScene(player, dialog.open && dialog.classList.contains("paused"), true, s.power === false);
     // The clock only runs while you're in the room, not while you read.
     if (!paused) {
       since += elapsed;
@@ -789,6 +906,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       W.shove(player, pose);
       dirty = anim = true;
     }
+    adapt(Math.min(elapsed, .1));
     // Let a paused examination reveal changes on the physical object.
     if (!active() && !anim && !dirty && settled) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
@@ -826,7 +944,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!moving && !settled && now > stillFrom) dirty = true;
     // A finished frame is static. Avoid re-submitting a multi-million
     // triangle scene every 1.5 seconds on a resting Chromebook.
-    if (!dirty && !small) return;
+    if (!dirty && !small) return snowfall(now);
     if (small && !dirty && now < previewUntil) return;
     // Wait a moment before sharpening a still view, so stop and go walking
     // doesn't resize the buffer at every pause.
@@ -839,8 +957,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     orient();
     // The walk-in office's ceiling light is the room's one switched light
     // (art/media_center/stage.py): baked white, on unless switched off.
-    uniforms.lamp.value = s.office?.dark ? 0 : 1;
-    uniforms.lampTint.value.set(1, 0.955, 0.89);
+    light();
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     live.update(s, pose, minutes());
     const caption = rest && captions && active() ? describe() : "";
@@ -867,6 +984,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     return mode;
   }
+  // Ms. Varga's words, on screen for as long as they take to say.
+  let radioTimer;
+  function radio(text, seconds = 7) {
+    const box = $("#radio");
+    clearTimeout(radioTimer);
+    box.querySelector("p").textContent = text;
+    box.hidden = !text;
+    if (text) radioTimer = setTimeout(() => (box.hidden = true), seconds * 1000);
+  }
   function mark() {
     dirty = true;
   }
@@ -881,6 +1007,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     apply,
     settle: settleInput,
     mark,
+    radio,
     examine,
     labels,
     workPoint,
@@ -965,6 +1092,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     refresh() { animate(s,99); dirty = true; },
     capture,
     quality,
+    resolution,
     teleport,
     get player() {
       return player;
@@ -975,6 +1103,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // For tests: draw once now, even with the loop idle.
     draw() {
       orient();
+      light();
       live.update(s, pose, minutes());
       renderer.render(scene, camera);
     },

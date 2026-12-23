@@ -2,6 +2,146 @@
 // the east roller shades are baked. Broad window reflections and the
 // response of dark materials to that light need the viewing direction.
 import * as T from "../../vendor/three.module.min.js";
+import { asset } from "../archiveModel.js";
+
+// The ceiling runs in banks from west to east. `grid` is how far the power
+// has come back (0 dark, 1 all lit), so the light crosses the room as it
+// returns. A panel is on or off; the floor under a bank's edge is between.
+export const power = `
+// A flashlight with a hot centre, a wide spill and a little bounce off
+// whatever it hits. It is stopped down close up, as eyes would do.
+#define TORCH_BEAM(c,f,d2) ((.98*smoothstep(.93,.995,c)+.27*smoothstep(.72,.955,c))*max(.05,f)*30./(18.+d2)+.05/(1.+.12*d2))
+// Emergency lamps count for little once the banks are on.
+// With the banks off, what light there is stands out from what there isn't:
+// the corners no lamp or window reaches fall away, the pools hold.
+#define STANDING mix(mix(.42,1.12,smoothstep(.015,.30,dot(illumination.rgb,vec3(.3,.55,.15)))),.5,lampNow)
+// School maple laminate has a finer, fainter figure than old veneer.
+#define VENEER .2
+uniform float grid;
+uniform sampler2D carpetMap;
+uniform sampler2D coverMap;
+uniform sampler2D smudgeMap;
+uniform sampler2D wallMap;
+#define CARPET (surfaceKind>23.5&&surfaceKind<24.5)
+float lampHere(){
+  vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
+  float x=at.y>2.84?floor((at.x-.305)/2.44+.5)*2.44+.305:at.x;
+  float place=clamp((x+9.4)/24.4,0.,1.);
+  return smoothstep(place,place+.13,grid*1.14)*(inside.x*inside.y>.5?lamp:1.);
+}`;
+
+// Close-up families of this room's own finishes (archiveModel.js grainOf).
+export function grain([name, , , , kind]) {
+  if (kind !== 0) return undefined;
+  if (name === "Carpet") return 24;
+  if (name === "Novel cover") return 25;
+  if (/laminate|copier white/i.test(name)) return 20;
+  if (/polypropylene/i.test(name)) return 21;
+  if (/eggshell wall/i.test(name)) return 22;
+  if (/copier charcoal|graphite|black plastic|beige plastic/i.test(name)) return 23;
+  return undefined;
+}
+// Three of Paul's pictures repeat across whole surfaces, laid by where the
+// surface is in the room: the carpet (2 m square), hand and cloth marks on
+// hard surfaces, and rolled wall paint (paint.py::surfaces).
+export async function surfaces(anisotropy) {
+  const loader = new T.TextureLoader();
+  const maps = await Promise.all(["carpet", "smudges", "wall", "covers"].map((name) => loader.loadAsync(asset("assets/media/" + name + ".webp"))));
+  for (const map of maps) {
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.anisotropy = anisotropy;
+  }
+  maps[0].colorSpace = maps[3].colorSpace = T.SRGBColorSpace;
+  return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] }, coverMap: { value: maps[3] } };
+}
+export const albedo = `
+  // The face-out novels, each mapped to its cover (layout.py::novel_uv).
+  if(surfaceKind>24.5&&surfaceKind<25.5)albedo=texture2D(coverMap,coords.xy).rgb;
+  if(CARPET){
+    // Under the room's cream light the picture's navy reads as bright blue.
+    // The real floor is 60 cm tiles laid at random, so lines stop at a
+    // tile's edge. Each tile here takes its own piece of the picture,
+    // some of them a quarter turn round.
+    vec2 q=vec2(at.x,-at.z)/.6;
+    vec2 tile=floor(q),in1=fract(q)-.5;
+    vec3 pick=fract(sin(vec3(dot(tile,vec2(12.99,78.23)),dot(tile,vec2(39.35,11.14)),dot(tile,vec2(73.16,52.24))))*vec3(4375.85,2281.37,9643.21));
+    mat2 lay=pick.z<.45?mat2(1.,0.,0.,1.):pick.z<.7?mat2(-1.,0.,0.,-1.):mat2(0.,1.,-1.,0.);
+    vec2 spot=lay*in1*.3+.15+pick.xy*.7;
+    // The tile's edges must not count as distance, or a blurred line
+    // is drawn round each one.
+    vec2 gx=lay*dFdx(q)*.3,gy=lay*dFdy(q)*.3;
+    #if __VERSION__>=300
+    vec3 yarn=textureGrad(carpetMap,spot,gx,gy).rgb;
+    #else
+    vec3 yarn=texture2D(carpetMap,spot).rgb;
+    #endif
+    // Its joints are near black, not the picture's bright navy.
+    yarn=mix(yarn,yarn*vec3(1.,.72,.42),smoothstep(.015,.06,yarn.b-yarn.r));
+    // Seams between tiles: a hairline, gone in the distance.
+    vec2 rim=.5-abs(in1);
+    float seam=1.-smoothstep(.0015,.0045,min(rim.x,rim.y));
+    yarn*=1.-.28*seam*(1.-smoothstep(.002,.008,length(fwidth(q))));
+    vec3 soft=mix(yarn,vec3(dot(yarn,vec3(.3,.55,.15))),.30);
+    albedo=mix(vec3(.105,.106,.112),soft,.74)*vec3(.80,.83,.93);
+  }
+`;
+// What hands, cloths, sleeves and chair backs leave behind. Mostly in the
+// shine: a used tabletop is clean from above and marked against the light.
+export const detail = `
+  // A satin school door is sprayed, not waxed by hand: the set's patchy
+  // polish turns to camouflage in a flashlight, so take most of it back.
+  if(family==1)rough-=.082*(noise3(local*11.)-.5);
+  if(family==20){
+    vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
+    // Fingerprints, cloth arcs, cup rings and scratches, laid twice at
+    // sizes that don't divide, so no table shows the picture's repeat.
+    float haze=noise3(vec3(q*3.4,7.));
+    float marks=max(texture2D(smudgeMap,q*1.31).r,
+      .8*texture2D(smudgeMap,mat2(-.59,.81,-.81,-.59)*q*.93+.37).r);
+    rough+=.32*marks+.10*(haze-.5);
+    albedo*=1.+.02*(haze-.5)-(n.y>.6?.10:.045)*marks;
+    // The pressed texture of the laminate itself.
+    height+=.000012*noise3(local*900.)*resolve(.0011,footprint);
+  }else if(family==21){
+    // Moulded shells: a fine leathery grain, polished where people sit.
+    float a=noise3(local*760.),b=noise3(local*1500.+3.);
+    float pebble=(a*.65+b*.35)*resolve(.0013,footprint);
+    float worn=smoothstep(.35,.75,noise3(local*9.));
+    height+=.00005*pebble*(1.-.5*worn);
+    rough+=.10*(.5-worn)+.05*(1.-resolve(.0013,footprint));
+    float scuff=smoothstep(.93,.99,noise3(vec3(local.x*30.,local.y*330.,local.z*30.)+8.))*resolve(.003,footprint);
+    albedo*=1.+.05*(noise3(local*5.)-.5);
+    albedo=mix(albedo,vec3(dot(albedo,vec3(.33)))+.10,.22*scuff);
+  }else if(family==22){
+    // Rolled paint: a low stipple, lap marks you only half see, and dull
+    // scuffs at the height of chair backs, bags and shoes.
+    vec2 q=abs(n.x)>.6?at.zy:at.xy;
+    float stipple=noise3(at*420.)*.6+noise3(at*880.)*.4;
+    height+=.00013*stipple*resolve(.0024,footprint);
+    // The painted wall's own picture, twice over at unlike sizes so its
+    // patches and scuffs don't line up into a pattern.
+    float rolled=texture2D(wallMap,q*.667).r-.5
+      +.7*(texture2D(wallMap,mat2(-1.,0.,0.,1.)*q*.41+.23).r-.5);
+    float cloud=noise3(vec3(q*1.1,5.))-.5;
+    albedo*=1.+.17*rolled+.030*cloud;
+    height+=.00010*rolled*resolve(.003,footprint);
+    float low=smoothstep(1.1,.25,at.y);
+    float mark=smoothstep(.70,.90,noise3(vec3(q.x*5.,q.y*38.,6.)))*smoothstep(.5,.75,noise3(vec3(q.x*1.3,q.y*3.,8.)));
+    albedo*=1.-vec3(.05,.055,.06)*mark*low-vec3(.03,.033,.042)*low*(.4+noise3(vec3(q*2.7,3.)));
+  }else if(family==23){
+    float pebble=noise3(local*1150.)*resolve(.0009,footprint);
+    height+=.00003*pebble;
+    float dust=noise3(local*7.);
+    rough+=.12*(dust-.5)+.14*texture2D(smudgeMap,(abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy)*1.7).r;
+    albedo+=.007*smoothstep(.4,.8,dust)*max(0.,n.y);
+  }else if(family==24){
+    // Loop pile: the bright yarns stand up, with a little fuzz between.
+    float yarn=dot(albedo,vec3(.3,.55,.15));
+    float fuzz=noise3(local*1900.)*resolve(.0005,footprint);
+    height+=.0016*yarn*resolve(.0030,footprint)+.00002*fuzz;
+    albedo*=.94+.12*fuzz+.10*(noise3(vec3(at.xz*.9,3.))-.5);
+  }
+`;
 
 export const finish = `
   // The two banks of winter windows. No spill through the stack partition.
@@ -17,14 +157,21 @@ export const finish = `
   float value=dot(albedo,vec3(.26,.64,.10));
   float black=1.-smoothstep(.025,.12,value);
   float fill=clamp(dot(light,vec3(.26,.64,.10)),.05,1.2);
+  // Snow light through the weave of the roller shades.
+  if(abs(coat.x-.85)<.001&&at.y>1.&&(at.x>14.24||at.z<-8.95))
+    c+=albedo*vec3(.90,.97,1.05)*(.62+.10*sin(at.y*9.+at.x+at.z));
+  // In the storm light the window glow dies away across the room.
+  c*=1.-.42*(1.-lampNow)*max(n.x,0.)*(1.-abs(n.y))*smoothstep(3.,11.,14.3-at.x)*step(-5.86,at.x)*(1.-smoothstep(7.5,10.5,at.z));
+  // A ceiling panel with no power is grey plastic, not a dim lamp.
+  if(kind>5.5 && kind<6.2) c*=mix(.4,1.,lampNow);
   // The camera's toe holds the texture of black cloth even against the
   // white tops. Keep contact shadows and leave the switchable office dark.
   float booth=step(at.x,-5.86)*step(5.4,at.z)*step(at.z,8.65);
   float office=step(at.x,-5.3)*step(-5.7,at.z)*step(at.z,-1.3);
-  float bounce=(1.-booth*.62)*(1.-office*(1.-lamp)*.86);
+  float bounce=(1.-booth*.62)*(1.-office*(1.-lampNow)*.86);
   c+=vec3(.94,.989,1.10)*bounce*((.003+.007*black)*(.42+.71*fill)+.007*grazing*black);
-  c+=vec3(.52,.77,1.18)*skyFacing*(.39*albedo+.008)*(.32+.65*fill);
-  c*=vec3(1.+.016*fill,1.,.973)+vec3(-.065,.066,.23)*windowLight;
+  c+=vec3(.70,.83,1.02)*skyFacing*(.39*albedo+.008)*(.32+.65*fill);
+  c*=vec3(1.+.016*fill,1.,.973)+vec3(-.02,.03,.09)*windowLight;
   // A rolling range can't cast permanent shadows on its neighbour.
   // Approximate occlusion inside each 34 cm shelf bay in the range's
   // unrolled coordinates, including the narrow contact at each foot.
@@ -40,11 +187,11 @@ export const finish = `
     float shade=.24*edgeShade+.34*pocket+.43*foot;
     c*=max(.18,1.-(1.-.95*max(n.y,0.))*(shade+.58*obscure));
   }
-  if(kind>3.5 && kind<5.5 && at.y>2.85) {
-    // Warm centre and slightly cooler edges of a prismatic LED diffuser.
+  if(kind>5.5 && kind<6.2 && at.y>2.85) {
+    // Warm centre and dimmer, creamier edges of a prismatic LED diffuser.
     vec2 localPanel=abs(fract(at.xz/.61)-.5);
     float glowAtEdge=smoothstep(.28,.465,max(localPanel.x,localPanel.y));
-    albedo*=mix(vec3(1.,.93,.764),vec3(.57,.61,.644),glowAtEdge);
+    albedo*=mix(vec3(.215,.2,.152),vec3(.15,.138,.102),glowAtEdge);
   }
   if(at.y>2.895){
     // Slightly warmer mineral tiles than the painted T-bar. The dark
@@ -56,14 +203,15 @@ export const finish = `
     vec2 rim=clamp(vec2(.5)+(vec2(.014)-pitch)/px,0.,1.);
     float line=max(rim.x,rim.y)-flange;
     float cell=hash3(vec3(floor(at.xz/.61),.7));
-    c*=vec3(.675,.675,.682)*(.962+.069*cell);
+    c*=vec3(1.02,1.01,1.)*(.962+.069*cell);
     c*=1.-line*.48-flange*.055;
-    c+=vec3(.028,.046,.081)*windowLight;
+    c+=vec3(.036,.046,.060)*windowLight;
   }
-  if(at.y<.002&&kind>1.5&&kind<2.5&&coords.x<.25&&coords.y>.75){
-    // Short-pile charcoal carpet, with brushed fibres and quieter seams.
-    c=mix(c,vec3(.074,.075,.081)*fill,.23);
-    c+=vec3(.024,.029,.037)*fill*grazing;
+  if(CARPET){
+    // The pile's sheen at a low angle, and the snow light in a pool in
+    // front of the glass.
+    c+=vec3(.024,.027,.033)*fill*grazing;
+    c*=1.+vec3(1.0,1.12,1.25)*min(1.,windowLight*.9);
   }
   // Compression-weave backrests and perforations on the folding tables.
   // The projection follows the dominant local axis of the fabric.
@@ -84,10 +232,92 @@ export const finish = `
   }
 `;
 
+// The thin dark line where a foot, a wheel or a table end presses into the
+// carpet: tighter than a 25 mm light sample can hold. One soft patch round
+// everything of the furniture's that touches the floor, found from its own
+// lowest corners, all in one draw.
+const STANDS = /^(stool|chair|table|lounge|sofa|booth-\d|puzzle-table|hightop|copier|reams|holds-truck|returns|shelf|games|game-chest|bin$|book-bin|conf-b$|chromebooks|dressing|office-guest|office-chair|office-bin|lab-bin|desk$|cafe-counter)/;
+export function contacts(parts, scene) {
+  const vertices = [], edge = [], faces = [], p = new T.Vector3();
+  const patch = points => {
+    // The tightest box round the points, whichever way it is turned.
+    let best = null;
+    for (let k = 0; k < 30; k++) {
+      const c = Math.cos(k * Math.PI / 60), s = Math.sin(k * Math.PI / 60);
+      let u0 = 9e9, u1 = -9e9, v0 = 9e9, v1 = -9e9;
+      for (const [x, z] of points) {
+        const u = x * c + z * s, v = z * c - x * s;
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+      }
+      const area = (u1 - u0 + .01) * (v1 - v0 + .01);
+      if (!best || area < best.area - 1e-6) best = { area, c, s, u: (u0 + u1) / 2, v: (v0 + v1) / 2, w: (u1 - u0) / 2, d: (v1 - v0) / 2 };
+    }
+    const { c, s, u, v, w, d } = best, n = vertices.length / 3, m = .13;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const q = u + a * (w + m), r = v + b * (d + m);
+      vertices.push(q * c - r * s, .0016, q * s + r * c);
+      edge.push(a * (w + m), b * (d + m), w, d);
+    }
+    faces.push(n, n + 2, n + 1, n, n + 3, n + 2);
+  };
+  for (const [name, part] of Object.entries(parts)) {
+    if (!STANDS.test(name)) continue;
+    part.updateWorldMatrix(true, true);
+    const root = new Map(), find = k => { while (root.get(k) !== k) k = root.get(k); return k; };
+    part.traverse(o => {
+      if (!o.isMesh || !o.geometry.index) return;
+      const { position } = o.geometry.attributes, { index } = o.geometry;
+      for (let i = 0; i < index.count; i += 3) {
+        let last = null;
+        for (let j = 0; j < 3; j++) {
+          p.fromBufferAttribute(position, index.getX(i + j)).applyMatrix4(o.matrixWorld);
+          if (p.y > .02 || p.y < -.02) continue;
+          const key = Math.round(p.x * 500) + "," + Math.round(p.z * 500);
+          if (!root.has(key)) root.set(key, key);
+          if (last !== null) root.set(find(key), find(last));
+          last = key;
+        }
+      }
+    });
+    const groups = new Map();
+    for (const key of root.keys()) {
+      const top = find(key);
+      if (!groups.has(top)) groups.set(top, []);
+      groups.get(top).push(key.split(",").map(v => v / 500));
+    }
+    for (const points of groups.values()) if (points.length > 2) patch(points);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  geo.setAttribute("edge", new T.Float32BufferAttribute(edge, 4));
+  geo.setIndex(faces);
+  const mesh = new T.Mesh(geo, new T.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    vertexShader: `
+      attribute vec4 edge;
+      varying vec4 foot;
+      void main(){ foot=edge; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `
+      varying vec4 foot;
+      void main(){
+        float d=length(max(vec2(0.),abs(foot.xy)-foot.zw));
+        float size=smoothstep(.01,.2,min(foot.z,foot.w)+.12*max(foot.z,foot.w));
+        float shade=.50*exp(-d/.011)+mix(.16,.34,size)*exp(-d/mix(.026,.045,size));
+        gl_FragColor=vec4(0.,0.,0.,shade*(1.-smoothstep(.08,.128,d)));
+      }`,
+  }));
+  mesh.name = "contacts";
+  mesh.raycast = () => {};
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;
+  scene.add(mesh);
+  return mesh;
+}
+
 // Gentle scatter at the edge of each bright panel, in one draw. Use the
 // actual lens triangles so no stray highlights appear over vents, the
 // half wall, or the gaps left for columns. The office is on its own switch.
-export function panelLight(parts) {
+export function panelLight(parts, uniforms) {
   function strips(group) {
     const byCentre = new Map();
     group.traverse(obj => {
@@ -121,20 +351,25 @@ export function panelLight(parts) {
     geo.setIndex(faces);
     const mat = new T.ShaderMaterial({
       transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+      uniforms:{grid:uniforms.grid, lamp:uniforms.lamp},
       vertexShader:`
         attribute vec4 edge;
         varying vec4 diffuser;
+        varying vec3 at;
         void main() {
           diffuser=edge;
+          at=position;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`
         varying vec4 diffuser;
+        varying vec3 at;
+        ${power.replace("uniform float grid;","uniform float grid;uniform float lamp;")}
         void main() {
           vec2 outside=max(vec2(0.),abs(diffuser.xy)-diffuser.zw);
           float d=length(outside);
           float glow=.23*exp(-36.*d)+.082*exp(-12.*d);
-          gl_FragColor=vec4(1.,.945,.803,glow*(1.-smoothstep(.18,.25,d)));
+          gl_FragColor=vec4(1.,.945,.803,glow*lampHere()*(1.-smoothstep(.18,.25,d)));
         }`,
     });
     const bloom = new T.Mesh(geo,mat);
@@ -143,19 +378,90 @@ export function panelLight(parts) {
     return bloom;
   }
   strips(parts.lights);
-  const office = strips(parts["office-light"]);
-  return on => { office.visible=on; };
+  strips(parts["office-light"]);
+}
+
+// The bare lamps of the battery units bloom a little to eyes used to the
+// dark. One soft sprite each, found from the lens triangles themselves; a
+// head glares most down its own beam.
+export function standbyGlow(parts, uniforms) {
+  const spots = [];
+  const gather = (group, reach, lens) => group?.traverse(obj => {
+    if (!obj.isMesh) return;
+    const { position, pigment, normal } = obj.geometry.attributes;
+    const at = new T.Vector3(), face = new T.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      if (!lens(pigment.getW(i))) continue;
+      at.fromBufferAttribute(position, i);
+      face.fromBufferAttribute(normal, i);
+      let spot = spots.find(q => q.at.distanceTo(at) < reach);
+      if (!spot) spots.push(spot = { at: at.clone(), lo: at.clone(), hi: at.clone(), facing: new Map() });
+      spot.lo.min(at); spot.hi.max(at);
+      // A head looks down, and its flat lens has the most corners that
+      // share one normal.
+      if (face.y > -.05) continue;
+      const key = face.toArray().map(v => v.toFixed(2)).join(), seen = spot.facing.get(key);
+      if (seen) seen.count++;
+      else spot.facing.set(key, { count: 1, face: face.toArray() });
+    }
+  });
+  gather(parts.emergency, .095, kind => kind > 6.3 && kind < 6.5);
+  const at = [], face = [], tint = [];
+  for (const q of spots) {
+    q.lo.add(q.hi).multiplyScalar(.5);
+    at.push(...q.lo);
+    face.push(...[...q.facing.values()].sort((a, b) => b.count - a.count)[0].face);
+    tint.push(1, .90, .74);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+  geo.setAttribute("face", new T.Float32BufferAttribute(face, 3));
+  geo.setAttribute("tint", new T.Float32BufferAttribute(tint, 3));
+  const mat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    uniforms: { grid: uniforms.grid },
+    vertexShader: `
+      attribute vec3 face;
+      attribute vec3 tint;
+      uniform float grid;
+      varying vec3 colour;
+      void main(){
+        vec3 toEye=normalize(cameraPosition-position);
+        float beam=max(0.,dot(face,toEye));
+        colour=tint*(.16+.84*beam*beam)*(1.-.85*grid);
+        // Stand just clear of the housing, so it isn't cut in half.
+        vec4 p=viewMatrix*vec4(position+toEye*.09,1.);
+        gl_Position=projectionMatrix*p;
+        gl_PointSize=min(900.,GLOW_PX/max(.4,-p.z));
+      }`.replace("GLOW_PX", "HEIGHT*projectionMatrix[1][1]*.5*.95"),
+    fragmentShader: `
+      varying vec3 colour;
+      void main(){
+        float r=length(gl_PointCoord-.5)*2.;
+        float glow=.80*exp(-r*13.)+.42*exp(-r*4.2);
+        gl_FragColor=vec4(colour*glow*(1.-smoothstep(.62,1.,r)),1.);
+      }`,
+  });
+  const height = { value: 720 };
+  mat.uniforms.HEIGHT = height;
+  mat.vertexShader = "uniform float HEIGHT;" + mat.vertexShader;
+  const glow = new T.Points(geo, mat);
+  glow.name = "standby-glow";
+  glow.frustumCulled = false;
+  glow.onBeforeRender = renderer => { height.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height; };
+  parts.lights.add(glow);
+  return glow;
 }
 
 // A distant view is projected by the ray through the glass, not mapped
 // to a plane a few centimetres behind a sash. Walk sideways and foreground
 // frames pass the trees. Both views use the existing anonymised winter art.
-export function winterWindows(scene, view) {
+export function winterWindows(scene, view, uniforms) {
   view.colorSpace = T.SRGBColorSpace;
   view.wrapS = T.MirroredRepeatWrapping;
   const panel = (x,z,yaw) => {
     const mat = new T.ShaderMaterial({
-      uniforms:{trees:{value:view},east:{value:yaw!==0}},
+      uniforms:{trees:{value:view},east:{value:yaw!==0},seconds:uniforms.seconds},
       vertexShader: `
         varying vec3 point;
         void main(){
@@ -166,22 +472,82 @@ export function winterWindows(scene, view) {
       fragmentShader: `
         uniform sampler2D trees;
         uniform bool east;
+        uniform float seconds;
         varying vec3 point;
+        float speck(vec2 p){
+          p=fract(p*vec2(.1031,.1127));
+          p+=dot(p,p.yx+19.19);
+          return fract((p.x+p.y)*p.x);
+        }
+        float gust(vec2 p){
+          vec2 i=floor(p),f=fract(p);
+          f=f*f*(3.-2.*f);
+          return mix(mix(speck(i),speck(i+vec2(1.,0.)),f.x),mix(speck(i+vec2(0.,1.)),speck(i+vec2(1.)),f.x),f.y);
+        }
+        // One sheet of falling snow a set way out from the glass, measured
+        // in metres so a flake keeps its size: it grows as you walk up to
+        // the window and thins to a shimmer from across the room. A flake
+        // to a cell. The wind leans the sheet over, and a flake smears a
+        // little along the way it falls. Each column of cells falls at its
+        // own pace, so no two keep formation.
+        float flakes(vec2 p,float cell,float size,float fall,float lean){
+          p.x+=p.y*lean+seconds*fall*lean*.35;
+          p/=cell;
+          float lane=floor(p.x);
+          p.y+=seconds*fall/cell*(.78+.44*speck(vec2(lane,cell*77.)));
+          vec2 id=vec2(lane,floor(p.y)),f=fract(p)-.5;
+          float r=speck(id+cell*911.);
+          vec2 middle=vec2(speck(id+3.7)-.5,speck(id+8.1)-.5)*vec2(.7,.6);
+          middle.x+=.08*sin(seconds*(1.+2.*r)+r*40.);
+          float wide=size/cell*mix(.55,1.5,pow(speck(id+5.9),2.5));
+          float d=length((f-middle)*vec2(1.,.6));
+          float blur=max(fwidth(p.x),wide*.7);
+          // Keep the light of a flake thinner than a pixel, not its size.
+          float faint=min(1.,wide*2./blur);
+          return step(.34,r)*faint*mix(.6,1.,r)*(1.-smoothstep(max(0.,wide-blur*.5),wide+blur*.7,d));
+        }
         void main(){
           vec3 ray=normalize(point-cameraPosition);
           float offset=east?cameraPosition.z-2.675:cameraPosition.x-11.4;
           float horizontal=east?ray.z:ray.x;
           float angle=asin(clamp(horizontal,-1.,1.));
-          float u=.49+(east?-1.:1.)*(.35*angle+.022*offset);
-          float v=.51+.04*(cameraPosition.y-1.53)+ray.y*1.25;
+          // The picture is wide enough to fill the whole view from a chair by
+          // the window. From across the room the opening shows a sliver of
+          // that, a blur of twigs, so it draws in as you back away and the
+          // window keeps showing trees, lot and snow. One scale for a whole
+          // window, so nothing in it bends.
+          float back=east?abs(point.x-cameraPosition.x):abs(point.z-cameraPosition.z);
+          float away=smoothstep(2.,13.,back);
+          float u=.49+(east?-1.:1.)*(.35*mix(1.,2.3,away)*angle+.022*offset);
+          float v=mix(.51,.43,away)+.04*(cameraPosition.y-1.53)+ray.y*1.25*mix(1.,2.3,away);
           vec3 vista=texture2D(trees,vec2(u,clamp(v,.004,.996))).rgb;
-          vec3 snow=vec3(.82,.912,1.);
-          vec3 sky=vec3(.54,.794,1.);
+          vec3 snow=vec3(.90,.95,1.);
+          vec3 sky=vec3(.72,.84,.96);
           // Diffuse light off snow fills in the branches. Away from
           // the horizon the image gives way to sky and the snowfield.
-          vec3 c=vista*vec3(1.12,1.47,1.80)+vec3(.108,.178,.263);
+          vec3 c=vista*vec3(1.30,1.46,1.62)+vec3(.13,.17,.21);
           c=mix(c,snow,1.-smoothstep(.015,.19,v));
           c=mix(c,sky,smoothstep(.86,.99,v));
+          // Snow in the air: the trees thin out to a blue-grey nothing.
+          float grey=dot(c,vec3(.3,.55,.15));
+          vec3 storm=vec3(.64,.70,.765);
+          // Squalls drift across the lot: the far side comes and goes.
+          vec2 drift=vec2(angle*3.2+seconds*.11,ray.y*5.-seconds*.02);
+          float squall=.6*gust(drift)+.4*gust(drift*2.3+seconds*.07);
+          float haze=clamp(.40+.42*squall+.16*smoothstep(.4,.8,v),0.,.93);
+          c=mix(mix(vec3(grey),c,.42)*vec3(.84,.91,1.),storm,haze);
+          float lean=.3+.26*gust(vec2(seconds*.09,3.));
+          // The falling snow hangs in sheets behind the glass, each with
+          // its own true parallax.
+          vec2 here=vec2(east?point.z:point.x,point.y);
+          vec2 slope=vec2(horizontal,ray.y)/max(.05,abs(east?ray.x:ray.z));
+          float far=max(flakes(here+slope*17.,.42,.021,1.25,lean)*.42,
+            flakes(here+slope*8.+3.7,.27,.0135,1.2,lean)*.55);
+          float close=max(flakes(here+slope*3.2+7.1,.17,.0085,1.1,lean*1.1)*.7,
+            flakes(here+slope*.9+1.3,.125,.0055,1.,lean*1.25)*.8);
+          // White against the trees, all but lost against snow and sky.
+          c=mix(c,vec3(.90,.94,.98),far*(.7+.5*squall));
+          c=mix(c,vec3(.95,.97,1.),close);
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }`,

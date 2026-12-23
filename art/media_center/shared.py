@@ -23,7 +23,7 @@ Material names choose the game shader's close-up detail family
 from math import pi
 
 import studio
-from layout import UV
+from layout import GAMES, UV, paper_uv
 from studio import material, mesh
 
 # --- The plan frame -------------------------------------------------------
@@ -85,7 +85,7 @@ DOOR_NORTH = {3}  # offices whose door is at their north end
 FRONT = (-11.15, PLAN_Y1)  # the office front wall's span, turned x
 OPEN_H = 2.06  # head of doors and interior windows
 SILL_IN = 0.86  # sill of the interior windows
-WEST_SILL, WEST_HEAD = 0.78, 2.3
+WEST_SILL, WEST_HEAD = 0.78, 2.62  # the photos: nearly up to the ceiling
 # Main doors in the Half Caf's west wall, from the cafeteria (plan y span).
 MAIN = (-14.35, -12.45)
 # The compact shelving: ranges run east-west from RANGE_X0 to RANGE_X1 and
@@ -124,40 +124,52 @@ def range_south(i, aisle):
 from props import art  # noqa: E402
 from props.books import jackets as _jackets  # noqa: E402
 from props.finishes import (  # noqa: E402,F401
-    alu, black_plastic, cardboard, chrome, chromebook, door_oak, flag_blue, flag_red, flag_white, frame_grey,
-    gilt, honey, laminate, laminate_grey, mesh_black, pages, red, rubber, screen_dark, seat_fabric, silver,
+    alu, black_plastic, cardboard, chrome, chromebook, door_oak, door_walnut, flag_blue, flag_red, flag_white, frame_grey,
+    gilt, honey, laminate, laminate_grey, mesh_black, pages, red, rubber, screen_dark, seat_fabric, silver, window_frame,
 )
 
 jackets = _jackets()
 enamel = material("Shelving enamel", "5f6061", 0.5, 0.05, speckle=40)
-enamel_light = material("Almond enamel", "c9c3b6", 0.5, 0.2)
-paint = material("Eggshell wall plaster", "e9e8e3", 0.84, speckle=4, micro=45)
+enamel_light = material("Almond enamel", "c4beb1", 0.58)
+paint = material("Eggshell wall plaster", "dedacb", 0.84, speckle=4, micro=45)
 trim_grey = material("Grey vinyl base", "55585c", 0.6)
 cork = material("Cork", "a77d55", 0.9, speckle=60)
 bin_blue = material("Bin blue", "2f63b8", 0.4)
 # Light: the LED panels glow; the exit signs glow green.
 led = material("LED lens", "ffffff", 0.3, emit=("fff6ea", 5.5))
-exit_glow = material("Exit green", "2fd35a", 0.3, emit=("3dff74", 4.0))
+exit_glow = material("Exit green", "2fd35a", 0.3, emit=("1fd85a", 1.5))
 
 atlas = studio.atlas
 # The printed spines (paint.py::spines), the same picture as the atlas but
 # its own material so the books can skip light charts (stage.py).
 spine_art = studio.print_mat("Spine print", "materials.png", rough=0.42)
 spine_art["surface"] = [0.42, 0, 0.35]
+# The same prints behind glass, so frames on the wall catch the ceiling
+# lights the way the real ones do.
+framed_art = studio.print_mat("Framed print", "materials.png", rough=0.07)
+framed_art["surface"] = [0.07, 0, 0.15]
+art.glazed[atlas.name] = framed_art
 
 # The pictures kit props look for (art/kit/props/art.py).
-from layout import POSTERS, cover_uv, fabric_uv  # noqa: E402
+from layout import COVERS, POSTERS, cover_uv, fabric_uv, novel_uv  # noqa: E402
 
 art.register(spine_art, {"spines": UV["spines"]})
 art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1), "fabric.sofa": fabric_uv(2)})
+art.register(atlas, {f"game.{i}.{c}": paper_uv("game", i) for i, (_, c) in enumerate(GAMES)})
+art.register(atlas, {"ream": paper_uv("ream", 0)})
 art.register(atlas, {key: UV[key] for key in POSTERS})
 art.register(atlas, {"cover." + key: cover_uv(key) for key in POSTERS})
+# The face-out novels have a texture of their own (covers.webp). The colour
+# here is only what they bounce; daylight.js draws the picture.
+novels = material("Novel cover", "9a8f82", 0.36, coat=0.25)
+art.register(novels, {"cover." + key: novel_uv(key) for key in COVERS})
 
 
-def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0)):
+def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0), mat=None):
     """Cover the rectangle with square swatches of `size` metres, cut at the
     edges with their UVs cut to match. face=1 faces up, -1 faces down.
-    `rotate(i, j)` may return quarter turns for a swatch (carpet tiles)."""
+    `rotate(i, j)` may return quarter turns for a swatch (carpet tiles).
+    `mat` lays the squares in a plain finish instead of the picture."""
     # Inset a few texels so filtering never reaches the next picture.
     u0, v0, u1, v1 = (c + e for c, e in zip(UV[key], (0.0015, 0.0015, -0.0015, -0.0015)))
     du, dv = u1 - u0, v1 - v0
@@ -182,7 +194,7 @@ def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0)):
                 uv = [(u0 + u * du, v0 + v * dv) for u, v in uv]
                 verts = [(a, c, z), (b, c, z), (b, d, z), (a, d, z)]
                 faces = [(0, 1, 2, 3)] if face > 0 else [(3, 2, 1, 0)]
-                mesh("Tile", verts, faces, atlas, uv=uv)
+                mesh("Tile", verts, faces, mat or atlas, uv=uv)
             j += 1
         i += 1
 

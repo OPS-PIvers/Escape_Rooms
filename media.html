@@ -14,7 +14,7 @@
     />
     <link rel="stylesheet" href="assets/css/archive.css" />
     <link rel="stylesheet" href="assets/css/lesson.css" />
-    <link rel="stylesheet" href="assets/css/media.css?v=circulation-2" />
+    <link rel="stylesheet" href="assets/css/media.css?v=blackout-1" />
   </head>
   <body class="menu lesson media">
     <canvas
@@ -36,8 +36,8 @@
         <small>December 15 &nbsp; · &nbsp; 4th period</small>
         <p class="opening">
           “Find it all before it stops being May.”
-          <span>That’s what the letter in the copier says. It’s December.
-          Page two is missing. Find the sender before the bell.</span>
+          <span>That’s what the letter in the copier says. It’s December,
+          the power is out, and nobody pressed Print. Find out who did.</span>
         </p>
         <div class="pace">
           <span id="pace-label">Time to play</span>
@@ -99,6 +99,11 @@
           </svg>
           <span>Notebook</span>
         </button>
+        <button id="torch" aria-label="Flashlight" title="Flashlight (L)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8M12 13v2" />
+          </svg>
+        </button>
         <button
           id="crouch"
           aria-label="Crouch"
@@ -128,13 +133,15 @@
           </svg>
         </button>
       </nav>
+      <div id="goal" role="status"></div>
+      <div id="radio" role="status" hidden><b>Ms. Varga, on the radio</b><p></p></div>
       <div id="reticle" aria-hidden="true"></div>
       <div id="toast" role="status"></div>
       <div id="prompt" hidden aria-live="polite"></div>
       <div id="basics">
         <span class="mouse"
-          >WASD move &nbsp; · &nbsp; Arrows or drag to look &nbsp; · &nbsp;
-          Click or E to examine</span
+          ><i>WASD to move</i> <i>Arrows or drag to look</i>
+          <i>Click or E to examine</i></span
         ><span class="touch"
           >Move with the left pad. Swipe to look. Tap to examine.</span
         >
@@ -155,9 +162,9 @@
     <template id="howto">
       <div class="howto">
         <p class="howto-goal">
-          Start at the yellow note on the circulation desk. Find the sender
-          and report back there. Aim at nearby objects to see their names.
-          You can turn names off in Pause.
+          Start at the yellow note on the front desk. Your next goal is
+          always at the top of the screen, and Ms. Varga is on the radio.
+          Aim at nearby objects to see their names.
         </p>
         <div class="howto-lesson" hidden></div>
         <div class="rigs mouse">
@@ -256,6 +263,12 @@
             </svg>
             <b>Notebook</b><span>Map, hints and notes</span><kbd class="mouse">J</kbd>
           </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8M12 13v2" />
+            </svg>
+            <b>Flashlight</b><span>On and off</span><kbd class="mouse">L</kbd>
+          </li>
           <li class="mouse">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10" cy="10" r="6.5" />
@@ -298,6 +311,6 @@
         </ul>
       </div>
     </template>
-    <script type="module" src="assets/js/media/main.js?v=circulation-2"></script>
+    <script type="module" src="assets/js/media/main.js?v=blackout-1"></script>
   </body>
 </html>

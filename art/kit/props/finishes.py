@@ -15,9 +15,9 @@ from studio import material, timber
 # list them and a room can see what exists before inventing a new one.
 SPECS = {
     # Laminates and powder coats.
-    "laminate": (material, ("White laminate", "eeeeea", 0.32), dict(coat=0.15)),
-    "laminate_grey": (material, ("Fog laminate", "c9c8c2", 0.4), {}),
-    "frame_grey": (material, ("Storefront grey", "4f5357", 0.42, 0.55), {}),
+    "laminate": (material, ("White laminate", "d8d7d1", 0.36), dict(coat=0.15)),
+    "laminate_grey": (material, ("Fog laminate", "c3c2bc", 0.42), {}),
+    "frame_grey": (material, ("Storefront grey", "4f5357", 0.55, 0.12), {}),
     "silver": (material, ("Silver powder coat", "b7babd", 0.4, 0.55), dict(speckle=60)),
     "chrome": (material, ("Chrome", "d8d8d8", 0.12, 1.0), {}),
     # Satin, so a broad panel reads as painted steel rather than a mirror.
@@ -27,18 +27,23 @@ SPECS = {
     # up the room probe in patches).
     "kick_steel": (material, ("Satin stainless", "a4a7aa", 0.55, 0.3), {}),
     "black_plastic": (material, ("Black plastic", "1b1c1f", 0.48), {}),
+    # A standby LED that goes out with the mains (switched rooms).
+    "mains_lamp": (material, ("Mains lamp", "7c1d1b", 0.3), dict(emit=("ff3030", 3.0))),
     "grey_plastic": (material, ("Graphite plastic", "2b2d31", 0.42), {}),
     "rubber": (material, ("Black rubber", "121212", 0.7), {}),
     "edge_band": (material, ("Grey edge band", "8e9093", 0.45), {}),
     # Fabrics and seat plastics.
     "mesh_black": (material, ("Black mesh felt", "1d1e22", 0.86), dict(speckle=90)),
     "seat_fabric": (material, ("Charcoal seat felt", "26282d", 0.9), dict(speckle=70)),
-    "red": (material, ("Red polypropylene", "bf2a2e", 0.38), dict(coat=0.2)),
-    "poly_blue": (material, ("Chair blue polypropylene", "24386a", 0.38), dict(coat=0.15)),
+    "red": (material, ("Red polypropylene", "841d1f", 0.38), dict(coat=0.2)),
+    "poly_blue": (material, ("Chair blue polypropylene", "26375c", 0.38), dict(coat=0.15)),
     "poly_navy": (material, ("Navy polypropylene", "1c2a4f", 0.4), dict(coat=0.15, micro=300)),
     "fabric_red": (material, ("Booth weave felt", "c43a3c", 0.85), dict(speckle=40)),
     "seat_vinyl": (material, ("Bench seat grey vinyl", "8a8c8e", 0.45), dict(coat=0.1)),
-    "sofa_blue": (material, ("Sectional blue felt", "2b3456", 0.85), dict(speckle=40)),
+    "sofa_blue": (material, ("Sectional blue felt", "2c3751", 0.85), dict(speckle=40)),
+    "sofa_vinyl": (material, ("Sofa seat vinyl", "172747", 0.46), dict(coat=0.05)),
+    "sofa_back": (material, ("Sofa back fabric", "24395c", 0.8), {}),
+    "sofa_weave": (material, ("Lounge weave felt", "35425f", 0.9), dict(speckle=90, micro=320)),
     # Screens and devices.
     "screen_dark": (material, ("Dark screen", "0b0d10", 0.12), dict(coat=0.6)),
     "chromebook": (material, ("Chromebook grey", "5d6066", 0.35, 0.4), {}),
@@ -47,6 +52,7 @@ SPECS = {
     "keycap_light": (material, ("Keycap legend grey", "3b3e44", 0.5), {}),
     # Paper and books.
     "pages": (material, ("Page edges", "ece6d6", 0.85), dict(speckle=20)),
+    "scanner_window": (material, ("Scanner window", "2a0d10", 0.16), dict(coat=0.6)),
     "copy_paper": (material, ("Copy paper", "f4f4f0", 0.7), {}),
     "cardboard": (material, ("Cardboard", "a98458", 0.86), dict(speckle=40)),
     "label_white": (material, ("Spine label", "f3f1ea", 0.55), {}),
@@ -64,11 +70,11 @@ SPECS = {
     "ceiling_white": (material, ("Ceiling fixture white", "f1f1ee", 0.5), {}),
     "print_white": (material, ("Moulded white print", "f2f2ee", 0.4), {}),
     "fringe_gold": (material, ("Fringe gold", "c9a24c", 0.55, 0.4), dict(speckle=40)),
-    "nylon": (material, ("Olive puffer nylon", "4b5136", 0.38), dict(coat=0.3)),
+    "nylon": (material, ("Olive puffer nylon", "4b5136", 0.6), dict(micro=420)),
     "nylon_dark": (material, ("Olive quilting", "2f3422", 0.55), {}),
     "zip_black": (material, ("Zip tape", "1a1b1d", 0.5), {}),
-    "ream_wrap": (material, ("Ream wrapper", "f1efe8", 0.6), {}),
-    "ream_band": (material, ("Ream band", "2f62b0", 0.5), {}),
+    "ream_wrap": (material, ("Ream wrapper", "e9e7de", 0.6), {}),
+    "ream_band": (material, ("Ream band", "b9c6d2", 0.5), {}),
     "toner_box": (material, ("Toner box", "e9e2d2", 0.7), {}),
     # The old museum (props/museum.py): stone, plaster, case linings,
     # the archive's boards and steel. Names pick the shader's detail
@@ -205,8 +211,10 @@ SPECS = {
     "diorama_sky": (material, ("Diorama backdrop placeholder", "b9c6cc", 0.95), {}),
     # Timbers. The kit's woods all multiply one walnut swatch (in linear
     # colour), so pale woods need large green and blue factors.
-    "honey": (timber, ("Honey oak", (4.1, 6.1, 5.8), 0.42, 0.16), {}),
-    "maple": (timber, ("School maple", (3.1, 5.0, 5.4), 0.38, 0.18), {}),
+    "honey": (timber, ("Honey oak", (3.9, 6.3, 6.7), 0.45, 0.12), {}),
+    "maple": (timber, ("School maple", (3.8, 7.1, 9.6), 0.44, 0.12), {}),
+    "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.48, 0.12), {}),
+    "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),
     # A canoe's split cedar sheathing: pale and warm, unvarnished.
     "cedar_sheathing": (timber, ("Cedar sheathing", (6.4, 8.4, 8.6), 0.85, 0.0), {}),
