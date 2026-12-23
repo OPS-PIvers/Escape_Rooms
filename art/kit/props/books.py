@@ -162,8 +162,12 @@ def flat(x, count, depth, rng=None):
         d = depth * rng.uniform(0.85, 1.0)
         j = rng.randrange(len(jackets()))
         with group((x + rng.uniform(-0.01, 0.01), d / 2, z), rot=(0, 0, rng.uniform(-0.05, 0.05))):
-            box(0, 0, th / 2, bw, d, th, jackets()[j], 0)
-            box(0.003, 0.002, th / 2, bw - 0.006, d - 0.004, th - 0.004, F.pages, 0)
+            # Two boards, a spine and the page block set in from their edges.
+            cloth = jackets()[j]
+            for side in (0.0015, th - 0.0015):
+                box(0, 0, side, bw, d, 0.0028, cloth, 0)
+            box(0, -d / 2 + 0.0016, th / 2, bw, 0.003, th - 0.0005, cloth, 0)
+            box(0, 0, th / 2, bw - 0.009, d - 0.008, th - 0.0058, F.pages, 0)
         z += th
 
 

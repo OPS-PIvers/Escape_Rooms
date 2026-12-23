@@ -168,19 +168,22 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
     mark("display", w=w, d=d)
     base = carcass(w, h, d, wood)
     # The base runs flush with the sides, in the case's own wood.
-    box(0, -d/2+.0145, (base-.021)/2, w-.038, .025, base-.021, m, .002)
+    box(0, -d/2+.0165, (base-.021)/2, w-.038, .025, base-.021, m, .002)
     middle = (base + h) / 2
     shelf(w-.038, d-.016, middle, wood)
     # Grey laminate on the shelves, turned down over the front edge.
     for z in (base, middle):
-        box(0, .001, z+.0012, w-.04, d-.018, .0024, F.archive_grey, 0)
-        box(0, -d/2+.0072, z-.0085, w-.04, .0034, .0215, F.archive_grey, .001)
+        box(0, .001, z+.0012, w-.04, d-.018, .0024, F.frame_grey, 0)
+        box(0, -d/2+.0072, z-.0085, w-.04, .0034, .0215, F.frame_grey, .001)
     cols = max(2, round(w/.69))
     pitch = (w-.038)/cols
     for k in range(1,cols):
         x = -(w-.038)/2 + k*pitch
-        for lo,hi in ((base,middle-.02), (middle,h-.025)):
-            box(x,0,(lo+hi)/2,.019,d-.024,hi-lo,m,.001)
+        # Separate cases pushed together: two side panels at each joint,
+        # flush with the ends and running to the floor, edges banded.
+        for s in (-1,1):
+            box(x+s*.0097,-.001,(h-.025)/2,.019,d-.006,h-.026,m,.001)
+            box(x+s*.0097,-d/2+.0013,(h-.025)/2,.017,.0012,h-.03,m,0)
     # Each title is on show once: a library doesn't face out three copies
     # of one book. The rest of each compartment holds books, spines out.
     top, *titles = keys
@@ -223,7 +226,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
             z += .0024
             count = min(rows[row][k], len(queue))
             direction = 1 if (k+row+start)%2 else -1
-            wide = pitch - .045
+            wide = pitch - .06
             step = .196 if count > 1 else .2
             gap = step*count + .05 if count else .07
             # Beside two covers there is a short run of spines, or an easel
@@ -238,7 +241,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
             for i in range(count):
                 at = (i-1)*step if count == 3 else direction*(step*i if lent else wide/2-step*(i+.5)-.004)
                 display(x+at+rng.uniform(-.004,.004), -d/2+.036+rng.uniform(0,.014), z, queue.pop(0),
-                        rng.uniform(.76,.89), 1+(rng.random()<.4), rng.uniform(-.05,.05))
+                        rng.uniform(.76,.89), 1+(rng.random()<.4), rng.uniform(-.11,.11))
     if w>1.45 and card:
         with group((0,-.106,h)):
             flat(-w/2+.25, 3, .203, rng)
@@ -248,7 +251,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
             with group(rot=(-.12,0,0)):
                 box(0,0,.082,.225,.002,.164,F.copy_paper,0)
                 box(0,-.0015,.143,.196,.0004,.018,F.flag_red,0)
-                for label,z,sz in (("JUDGE",.106,.037), ("THESE BY THEIR",.073,.018), ("COVERS",.037,.032)):
+                for label,z,sz in (("JUDGE",.106,.037), ("THESE BY THEIR",.0735,.0235), ("COVERS",.037,.032)):
                     text(label,0,-.0018,z,sz,F.poly_navy,"Sans-Bold")
             box(0,.04,.082,.225,.002,.164,F.pages,0,rot=(.12,0,0))
     else:
