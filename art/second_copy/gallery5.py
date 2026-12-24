@@ -189,5 +189,5 @@ def front_page(z):
         box(0, 0.005, 0, w + 0.13, 0.012, h + 0.13, F.newsprint, 0.001)
         X.trim(0, -0.006, 0, w + 0.17, h + 0.17, 0.034, 0.045, studio.ebony)
         with group((0, -0.004, 0)):
-            X.newspaper(w, h, "The Progress.", "\u201cA Higher Civilization: The Maintenance of Law and Order.\u201d", "WHITE EARTH AGENCY, MINNESOTA, THURSDAY, MARCH 25, 1886.   No. 1.", PROGRESS, body=0.0262)
+            X.newspaper(w, h, "The Progress.", "\u201cA Higher Civilization: The Maintenance of Law and Order.\u201d", "WHITE EARTH AGENCY, MINNESOTA, THURSDAY, MARCH 25, 1886.   No. 1.", PROGRESS, body=0.029)
     X.caption(0.8, "The Progress, issue one", "The first page\u2019s motto and opening words, reset in type.", "Original: Library of Congress, Chronicling America.", top=z - h / 2 - 0.13, size=0.034, title_size=0.042)

@@ -132,11 +132,14 @@ def board(w, title, body, kicker="", band=None, top=2.5, size=0.062, title_size=
         # Share the last few centimetres out between the lines.
         short = fit - tall(size)
         rows = sum(1 if line else 0.5 for line in lines)
-        leading = min(1.62, 1.36 + max(0, short) / rows / (size * 0.78))
+        leading = min(1.72, 1.36 + max(0, short) / rows / (size * 0.78))
         step = size * 0.78 * leading
     h = bh + 0.075 + len(heads) * title_size * 0.78 * 1.12 + 0.03 + size * 0.3 + sum(step if line else step * 0.5 for line in lines) + (0.03 + len(notes) * size * 0.62 * 0.78 * 1.4 if notes else 0) + margin * 0.75
     if measure:
         return h
+    if fit and h < fit:
+        # A last few centimetres go under the text, so the row lines up.
+        h = min(fit, h + 0.3)
     zc = top - h / 2
     box(0, -0.014, zc, w, 0.028, h, field, 0.002)
     box(0, -0.0285, top - bh / 2, w, 0.003, bh, band, 0)
@@ -205,21 +208,107 @@ def lectern(w, title, body, size=0.026, title_size=0.04, band=None):
 # ---- Rope posts -----------------------------------------------------------------
 
 
+def ashlar(x, y, w, d, h, seed=4):
+    """A small dressed block of limestone, foot at z = 0: its face pitched
+    rough inside a drafted margin, as a mason leaves it."""
+    rnd = Random(seed)
+    box(x, y + 0.004, h / 2, w, d - 0.008, h, F.limestone, 0.003)
+    nx, nz = 16, 10
+    fy = y - d / 2 + 0.004
+    rows = []
+    for j in range(nz + 1):
+        row = []
+        for i in range(nx + 1):
+            u, v = i / nx, j / nz
+            edge = min(u, 1 - u) * w, min(v, 1 - v) * h
+            m = min(edge)
+            out = 0.0 if m < 0.001 else 0.0012 if m < 0.011 else 0.004 + rnd.uniform(0, 0.0055)
+            row.append((x - w / 2 + 0.003 + (w - 0.006) * u, fy - 0.0008 - out, 0.003 + (h - 0.006) * v))
+        rows.append(row)
+    grid(rows, F.limestone, smooth=False)
+
+
+def trowel(blade=0.13, wide=0.082):
+    """A mason's pointing trowel lying flat, heel at the origin, its blade
+    running to -Y and its handle to +Y: a forged steel blade a little
+    dished, a cranked tang and a turned ash handle with a steel ferrule."""
+    n = 16
+    top, foot = [], []
+    for j in range(n + 1):
+        t = j / n
+        half = wide / 2 * (1 - max(0.0, t - 0.1) / 0.9) ** 0.82 if t > 0.1 else wide / 2 * (0.72 + 2.8 * t)
+        y = -blade * t
+        row = []
+        for i in range(9):
+            u = -1 + i / 4
+            row.append((half * u, y, 0.0022 + 0.0016 * u * u))
+        top.append(row)
+        foot.append([(x, y, z - 0.0018) for x, y, z in row])
+    grid(top, F.worn_steel)
+    grid([r[::-1] for r in foot], F.worn_steel)
+    tube([(0, -0.03, 0.004), (0, 0.006, 0.0065), (0, 0.02, 0.022), (0, 0.032, 0.03), (0, 0.044, 0.031)], 0.0036, F.worn_steel, bezier=True)
+    lathe(0, 0.04, 0.031, [(0, 0), (0.0072, 0), (0.0082, 0.002), (0.0082, 0.014), (0.0072, 0.016), (0, 0.016)], brass, n=28, rot=(-pi / 2, 0, 0))
+    lathe(0, 0.055, 0.031, [(0, 0), (0.0078, 0), (0.0115, 0.02), (0.0128, 0.042), (0.0112, 0.064), (0.0092, 0.076), (0.0118, 0.088), (0.0112, 0.096), (0.006, 0.1), (0, 0.1005)], F.pine_wood, n=32, rot=(-pi / 2, 0, 0))
+
+
+def ribbon_microphone():
+    """A 1940s broadcast microphone on a weighted desk stand, front to -Y,
+    about 29 cm tall: a six-sided capsule of pierced steel in two halves
+    round a plain band, swung in a fork, with its lead."""
+    lathe(0, 0, 0, [(0, 0), (0.07, 0), (0.073, 0.005), (0.071, 0.013), (0.045, 0.021), (0.018, 0.028), (0.011, 0.034), (0, 0.034)], F.cart_grey, n=56)
+    ring(0, 0, 0.0145, 0.0708, 0.0016, F.worn_steel, n=56)
+    cyl(0, 0, 0.066, 0.0082, 0.07, F.worn_steel, n=24)
+    lathe(0, 0, 0.094, [(0, 0), (0.012, 0), (0.014, 0.004), (0.014, 0.014), (0.009, 0.02), (0, 0.02)], F.worn_steel, n=28)
+    # The fork.
+    zc, half = 0.205, 0.078
+    tube([(0, 0, 0.112), (-0.03, 0, 0.114), (-0.05, 0, 0.128), (-0.0535, 0, 0.16), (-0.0535, 0, zc)], 0.0042, F.worn_steel, bezier=True)
+    tube([(0, 0, 0.112), (0.03, 0, 0.114), (0.05, 0, 0.128), (0.0535, 0, 0.16), (0.0535, 0, zc)], 0.0042, F.worn_steel, bezier=True)
+    for sx in (-1, 1):
+        lathe(sx * 0.049, 0, zc, [(0, 0), (0.011, 0), (0.0125, 0.003), (0.0125, 0.008), (0.009, 0.011), (0, 0.011)], F.worn_steel, n=28, rot=(0, sx * pi / 2, 0))
+    # The capsule: an octagon in plan, longer than it's wide, its ends
+    # drawn in, pierced faces of punched steel over dark cloth.
+    plan = lambda k, r: (r * cos(tau * (k + 0.5) / 8) * 1.08, r * sin(tau * (k + 0.5) / 8) * 0.86)
+    cup = [(-half - 0.004, 0.0), (-half, 0.026), (-half + 0.014, 0.041), (-0.011, 0.044), (0.011, 0.044), (half - 0.014, 0.041), (half, 0.026), (half + 0.004, 0.0)]
+    with group((0, 0, zc)):
+        for m, a, b, shrink in ((F.slot_dark, 0, 3, 0.0016), (F.slot_dark, 4, 7, 0.0016), (F.worn_steel, 3, 4, -0.0012)):
+            for (z0, r0), (z1, r1) in zip(cup[a:b], cup[a + 1 : b + 1]):
+                r0, r1 = max(r0 - shrink, 0.0), max(r1 - shrink, 0.0)
+                for k in range(8):
+                    grid([[(*plan(k + q / 4, r0), z0) for q in range(0, 5, 4)], [(*plan(k + q / 4, r1), z1) for q in range(0, 5, 4)]], m, smooth=False)
+        for (z0, r0), (z1, r1) in zip(cup, cup[1:]):
+            for k in range(8):
+                p, q = (*plan(k, r0), z0), (*plan(k, r1), z1)
+                if r0 > 0 or r1 > 0:
+                    bar(p, q, 0.0017, F.worn_steel, n=8)
+        for z, r in cup[1:-1]:
+            for k in range(8):
+                bar((*plan(k, r), z), (*plan(k + 1, r), z), 0.0017, F.worn_steel, n=8)
+        # The piercing: close rows of slats across each face.
+        for s in (-1, 1):
+            for i in range(9):
+                z = 0.0155 + i * 0.0056
+                r = 0.044 - 0.003 * max(0, (z - 0.011) / (half - 0.025))
+                for k in range(8):
+                    bar((*plan(k, r - 0.0004), s * z), (*plan(k + 1, r - 0.0004), s * z), 0.0013, F.alu, n=6)
+        box(0, -0.0365, 0, 0.034, 0.002, 0.012, brass, 0.0008)
+    tube([(0.0, 0.066, 0.006), (0.03, 0.1, 0.0045), (0.09, 0.088, 0.0045), (0.13, 0.06, 0.0045)], 0.0035, F.bakelite, bezier=True)
+
+
 def rope_post(x=0.0, y=0.0):
-    """A brushed steel rope post: a weighted domed foot with a rubber
+    """A bronze and brass rope post: a weighted domed foot with a rubber
     foot ring, a fluted collar, a slotted head for the rope's hooks and a
     turned finial."""
     with group((x, y, 0)):
         mark("furniture", w=0.32, d=0.32, h=0.99)
         cyl(0, 0, 0.004, 0.158, 0.008, F.black_plastic, n=48)
-        lathe(0, 0, 0.008, [(0, 0), (0.16, 0), (0.162, 0.006), (0.158, 0.014), (0.13, 0.024), (0.085, 0.036), (0.05, 0.052), (0.034, 0.075), (0.03, 0.1), (0, 0.1)], F.worn_steel, n=64)
-        cyl(0, 0, 0.5, 0.0245, 0.82, F.worn_steel, n=32)
-        ring(0, 0, 0.115, 0.027, 0.005, F.worn_steel, n=32)
+        lathe(0, 0, 0.008, [(0, 0), (0.16, 0), (0.162, 0.006), (0.158, 0.014), (0.13, 0.024), (0.085, 0.036), (0.05, 0.052), (0.034, 0.075), (0.03, 0.1), (0, 0.1)], bronze, n=64)
+        cyl(0, 0, 0.5, 0.0245, 0.82, bronze, n=32)
+        ring(0, 0, 0.115, 0.027, 0.005, brass, n=32)
         # The head: a collar with four eyes for hooks, and the finial.
-        lathe(0, 0, 0.86, [(0, 0), (0.027, 0), (0.033, 0.006), (0.033, 0.034), (0.027, 0.04), (0.03, 0.05), (0.036, 0.056), (0.03, 0.062), (0.016, 0.068), (0.018, 0.076), (0.032, 0.09), (0.0355, 0.106), (0.032, 0.122), (0.018, 0.133), (0, 0.136)], F.worn_steel, n=40)
+        lathe(0, 0, 0.86, [(0, 0), (0.027, 0), (0.033, 0.006), (0.033, 0.034), (0.027, 0.04), (0.03, 0.05), (0.036, 0.056), (0.03, 0.062), (0.016, 0.068), (0.018, 0.076), (0.032, 0.09), (0.0355, 0.106), (0.032, 0.122), (0.018, 0.133), (0, 0.136)], brass, n=40)
         for k in range(4):
             a = k * pi / 2
-            ring(0.04 * cos(a), 0.04 * sin(a), 0.876, 0.009, 0.0026, F.worn_steel, rot=(pi / 2, 0, a), n=16)
+            ring(0.04 * cos(a), 0.04 * sin(a), 0.876, 0.009, 0.0026, brass, rot=(pi / 2, 0, a), n=16)
 
 
 def velvet_rope(a, b, sag=0.16, z=0.862):
@@ -348,8 +437,8 @@ def listening_bench(w=2.6, d=0.5, h=0.46, drawer="bench-drawer", handsets=5):
             box(0, y, 0.24, 0.62, 0.02, 0.13, oak, 0.003)
             trim(0, y - 0.011, 0.24, 0.6, 0.11, 0.008, 0.006, ebony)
             for sx in (-1, 1):
-                ring(sx * 0.17, y - 0.02, 0.232, 0.019, 0.0032, brass, rot=(pi / 2 - 0.2, 0, 0), n=24)
-                lathe(sx * 0.17, y - 0.01, 0.248, [(0, 0), (0.013, 0), (0.012, 0.004), (0, 0.006)], brass, n=20, rot=(pi / 2, 0, 0))
+                ring(sx * 0.17, y - 0.021, 0.226, 0.024, 0.0042, brass, rot=(pi / 2 - 0.2, 0, 0), n=24)
+                lathe(sx * 0.17, y - 0.01, 0.248, [(0, 0), (0.021, 0), (0.02, 0.003), (0.012, 0.005), (0.009, 0.01), (0, 0.011)], brass, n=28, rot=(pi / 2, 0, 0))
             box(0, y + 0.2, 0.185, 0.58, 0.38, 0.008, F.pine_wood, 0)
             box(0, y + 0.2, 0.19, 0.56, 0.36, 0.002, F.drawer_baize, 0)
             for sx in (-1, 1):
@@ -401,6 +490,18 @@ def field_drum(r=0.205, h=0.3):
     for z in (0.0, h - 0.044):
         lathe(0, 0, z, [(r - 0.004, 0), (r + 0.011, 0), (r + 0.013, 0.004), (r + 0.013, 0.04), (r + 0.011, 0.044), (r - 0.004, 0.044)], F.drum_red, n=72)
         ring(0, 0, z + 0.022, r + 0.0132, 0.0016, F.banner_gold, n=72)
+    # The maker's vent hole in its brass eyelet, and the ring of brass
+    # tacks round it that also holds the shell's seam.
+    with group((0, 0, h / 2), rot=(0, 0, -pi / 2 - 0.16)):
+        lathe(r - 0.001, 0, 0, [(0.0155, 0), (0.0155, 0.003), (0.011, 0.0042), (0.0068, 0.0032), (0.0068, 0.001)], brass, n=32, rot=(0, pi / 2, 0))
+        lathe(r - 0.001, 0, 0, [(0.007, 0.0016), (0, 0.0016)], F.slot_dark, n=20, rot=(0, pi / 2, 0))
+        for k in range(16):
+            a = tau * k / 16
+            dy = 0.036 * cos(a)
+            ball((r * r - dy * dy) ** 0.5, dy, 0.036 * sin(a), 0.0028, 0.0034, 0.0034, brass, n=10)
+        for sz in (-1, 1):
+            for k in range(4):
+                ball(r, 0, sz * (0.052 + 0.0165 * k), 0.0028, 0.0034, 0.0034, brass, n=10)
     lathe(0, 0, h - 0.004, [(0, 0.0), (r * 0.6, 0.0004), (r - 0.012, 0), (r - 0.004, 0.0015), (r - 0.004, -0.01)], F.drumhead, n=72)
     n = 10
     R = r + 0.016
@@ -455,7 +556,9 @@ def forage_cap():
         outer.append((0.097 * cos(a), 0.104 * sin(a) - 0.052 * reach**0.8, 0.006 - 0.02 * reach))
     mid = [tuple((p[i] + q[i]) / 2 + (0.003 if i == 2 else 0) for i in range(3)) for p, q in zip(inner, outer)]
     under = [(x, y, z - 0.0025) for x, y, z in outer]
-    grid([inner, mid, outer, under, [(x, y, z - 0.0025) for x, y, z in inner]], F.black_plastic)
+    grid([inner, mid, outer], F.visor_leather)
+    grid([under, [(x, y, z - 0.0026) for x, y, z in mid], [(x, y, z - 0.0025) for x, y, z in inner]], F.visor_leather)
+    grid([outer, under], F.visor_leather)
     strap([(0.0965 * cos(pi + pi * k / 16), 0.108 * sin(pi + pi * k / 16) - 0.001, 0.017) for k in range(17)], 0.012, F.strap, 0.002, up=(0, 0, 1))
     for sx in (-1, 1):
         lathe(sx * 0.0965, -0.004, 0.017, [(0, 0.004), (0.004, 0.0035), (0.0062, 0.0015), (0.0062, 0)], brass, n=20, rot=(0, sx * pi / 2, 0))
@@ -763,7 +866,7 @@ def dome_trunk(w=0.86, d=0.52, h=0.6, field=None):
             for sx in (-1, 1):
                 rows.append([(x + sx * 0.026, *arc(k, r)) for k in range(n + 1)])
         a, b, c, e = rows
-        grid([a, c, e, b, a], F.pine_wood)
+        grid([a, b, e, c, a], F.pine_wood)
         for sy in (-1, 1):
             box(x, sy * (d / 2 + 0.008), 0.03 + (body - 0.06) / 2, 0.052, 0.014, body - 0.05, F.pine_wood, 0.004)
     for z in (0.045, body - 0.012, body + 0.016):
@@ -1655,6 +1758,15 @@ def pin_map(w, h, image, z=2.0, lines=(), lamp_item="map-lamp"):
     trim(0, -0.03, z, w + 0.09, h + 0.09, 0.014, 0.05, ebony)
     material, uv = image
     studio.plane((0, -0.0255, z), w, h, material, uv)
+    # A brass mount holds each corner of the sheet, one screw through it.
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cx, cz, leg = sx * (w / 2 + 0.004), z + sz * (h / 2 + 0.004), 0.062
+            pts = [(cx, cz), (cx - sx * leg, cz), (cx, cz - sz * leg)]
+            verts = [(px, yy, pz) for yy in (-0.0275, -0.0245) for px, pz in pts]
+            faces = [(0, 1, 2), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]
+            mesh("Corner mount", verts, faces if sx * sz > 0 else [f[::-1] for f in faces], brass)
+            lathe(cx - sx * 0.018, -0.0274, cz - sz * 0.018, [(0.0055, 0), (0.005, 0.0015), (0, 0.0022)], bronze, n=20, rot=(pi / 2, 0, 0))
     if lines:
         x = w / 2 + 0.29
         ph = 0.2 + 0.19 * len(lines)
@@ -1686,7 +1798,7 @@ def wall_drawer(w=0.74, d=0.25, h=0.23, drawer="wall-drawer", title="MAIL"):
             rows.append([(x + sy * 0.013, 0, 0)] + [(x + sy * 0.013, -0.18 * cos(a), -0.15 * sin(a) - 0.002) for a in (i * pi / 16 for i in range(9))])
         n = len(rows[0])
         faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
-        mesh("Bracket", rows[0] + rows[1], faces, oak)
+        mesh("Bracket", rows[0] + rows[1], [f[::-1] for f in faces], oak)
     box(0, -0.014, -0.052, w - 0.24, 0.022, 0.1, oak, 0.003)
     with item(drawer):
         fw, fh = w - 0.05, h - 0.05
@@ -2680,7 +2792,7 @@ def captains_chair(wood=None, seat=0.46):
             out = off + 0.018 * (zz / 0.137) ** 1.2
             row.append((x + ox * out, y + oy * out, bow_z + 0.01 + zz))
         rows.append(row)
-    grid(rows, wood, uv=[(0.52 + 0.46 * i / 28, 0.05 + 0.05 * k) for i in range(29) for k in range(7)])
+    grid(rows[::-1], wood, uv=[(0.52 + 0.46 * i / 28, 0.05 + 0.05 * k) for i in range(29) for k in range(7)])
     # Spindles, leaning out from the seat to the bow.
     turned = [(0.0065, 0), (0.0075, 0.01), (0.0105, 0.055), (0.0072, 0.075), (0.0115, 0.083), (0.0072, 0.091), (0.0085, 0.1), (0.013, 0.135), (0.0085, 0.17), (0.0072, 0.182), (0.011, 0.19), (0.0072, 0.198), (0.0068, 0.24)]
     for t in (-0.9, -0.74, -0.56, -0.38, -0.19, 0, 0.19, 0.38, 0.56, 0.74, 0.9):
@@ -2840,16 +2952,16 @@ def console_television(w=1.12, d=0.44, h=0.82, screen="tv-screen", knob="tv-knob
     frame_m = brass
     with item(screen):
         rows = []
-        for j in range(13):
-            v = -1 + j / 6
+        for j in range(25):
+            v = -1 + j / 12
             row = []
-            for i in range(17):
-                u = -1 + i / 8
+            for i in range(33):
+                u = -1 + i / 16
                 k = 1 - 0.06 * v * v
                 l = 1 - 0.06 * u * u
                 row.append((cx + u * sw / 2 * k, y - 0.008 - 0.03 * (1 - u * u) * (1 - v * v), zc + v * sh / 2 * l))
             rows.append(row)
-        grid(rows, F.tv_glass, name="tv-glass", uv=[(i / 16, j / 12) for j in range(13) for i in range(17)])
+        grid(rows, F.tv_glass, name="tv-glass", uv=[(i / 32, j / 24) for j in range(25) for i in range(33)])
     pts = []
     for i in range(64):
         a = tau * i / 64
@@ -2872,8 +2984,8 @@ def console_television(w=1.12, d=0.44, h=0.82, screen="tv-screen", knob="tv-knob
     with item(knob):
         lathe(sc, y - 0.0095, kz, [(0.052, 0), (0.052, 0.01), (0.047, 0.022), (0, 0.024)], F.bakelite, n=48, rot=rot)
         lathe(sc, y - 0.0095, kz, [(0.036, 0.0235), (0.036, 0.026), (0, 0.026)], brass, n=40, rot=rot)
-        box(sc, y - 0.041, kz, 0.014, 0.016, 0.09, F.bakelite, 0.004)
-        box(sc, y - 0.0495, kz + 0.032, 0.003, 0.001, 0.022, F.enamel_white, 0)
+        box(sc, y - 0.041, kz, 0.013, 0.014, 0.064, F.bakelite, 0.004)
+        box(sc, y - 0.0484, kz + 0.02, 0.003, 0.001, 0.018, F.enamel_white, 0)
     for k in (-1, 0, 1):
         lathe(sc + k * 0.055, y - 0.006, leg + 0.365, [(0.013, 0), (0.013, 0.008), (0.01, 0.014), (0, 0.015)], brass, n=24, rot=rot)
     # Rabbit ears.
@@ -2918,7 +3030,7 @@ def pole_lamp(h=2.05, watts=5.0):
         d = (cos(a), sin(a))
         bar((0, 0, z), (d[0] * 0.07, d[1] * 0.07, z), 0.006, brass, n=12)
         with group((d[0] * 0.085, d[1] * 0.085, z), rot=(0, 0, a + pi / 2)):
-            with group((0, 0, 0), rot=(-0.65, 0, 0)):
+            with group((0, 0, 0), rot=(0.65, 0, 0)):
                 rot = (pi / 2, 0, 0)
                 lathe(0, 0.03, 0, [(0, -0.012), (0.02, -0.01), (0.026, 0.0), (0.034, 0.05), (0.066, 0.17), (0.0645, 0.17), (0.032, 0.05), (0.022, 0.01), (0, 0.006)], m, n=40, rot=rot)
                 ball(0, -0.1, 0, 0.026, 0.032, 0.026, studio.opalescent, n=20)
@@ -3227,16 +3339,18 @@ def cloth_banner(w=0.74, h=1.45, bands=(), lines=(), z=2.05, top_m=None):
     fold = lambda x, t: 0.011 * t * sin(x / w * 13) + 0.006 * t * sin(x / w * 27 + 1)
     at = 0.0
     n = sum(b for _, b in bands)
-    for m, share in bands:
+    for strip, (m, share) in enumerate(bands):
         x0, x1 = -w / 2 + w * at / n, -w / 2 + w * (at + share) / n
         at += share
         if at < n:
             x1 += 0.003  # Each strip laps the next, so no light shows between.
         k = max(2, int((x1 - x0) / 0.02))
+        # And lies a hair behind it, so the two never share a plane.
+        lap = 0.0013 * (strip % 2)
         rows = []
         for j in range(15):
             t = j / 14
-            rows.append([(x0 + (x1 - x0) * i / k, 0.004 + fold(x0 + (x1 - x0) * i / k, t), z + 0.012 - h * t) for i in range(k + 1)])
+            rows.append([(x0 + (x1 - x0) * i / k, 0.004 + lap + fold(x0 + (x1 - x0) * i / k, t), z + 0.012 - h * t) for i in range(k + 1)])
         grid(rows[::-1], m)
         grid([[(x, y + 0.004, zz) for x, y, zz in row] for row in rows], m)
     for text_, below, size, m in lines:
@@ -3445,9 +3559,9 @@ def timeline_bay(date, w=1.05, h=1.75, z=1.2, hook=True, field=None):
     if hook:
         hz = z + h - 0.5
         # The mount: where the tag will hang, drawn as a pale outline.
-        mw, mh = 0.52, 0.5
-        box(0, -0.026, hz - 0.22, mw, 0.005, mh, F.bay_mount, 0.002)
-        trim(0, -0.03, hz - 0.22, mw + 0.014, mh + 0.014, 0.009, 0.007, brass)
+        mw, mh = 0.54, 0.55
+        box(0, -0.026, hz - 0.18, mw, 0.005, mh, F.bay_mount, 0.002)
+        trim(0, -0.03, hz - 0.18, mw + 0.014, mh + 0.014, 0.009, 0.007, brass)
         cyl(0, -0.032, hz + 0.05, 0.026, 0.014, brass, rot=(pi / 2, 0, 0), n=24)
         tube([(0, -0.032, hz + 0.05), (0, -0.07, hz + 0.052), (0, -0.079, hz + 0.03), (0, -0.075, hz + 0.012)], 0.007, brass)
     # The ledge, on two small brackets.

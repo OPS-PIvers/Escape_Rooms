@@ -29,7 +29,7 @@ import atlas
 import studio
 from props import exhibits
 from props import finishes as F
-from studio import ball, group, mesh
+from studio import ball, group, item, mesh
 
 PICTURE = "g1_ice_front.jpg"
 TUNDRA = "tex_tundra.jpg"
@@ -224,7 +224,8 @@ def build(w, depth, wall_t=0.3):
     # sill's level): what shows in it is the ice and the sky again, built
     # upside down underneath. The kettle pond is a flat glaze.
     _ice(sc, mirror=True)
-    # The far bank shows in it too.
+    # The far bank shows in it too. A piece of its own: at the near end the
+    # reflection hangs below the sill, in the thickness of the wall.
     m_x, m_y = 90, 9
     under, tint, tiles = [], [], []
     for j in range(m_y + 1):
@@ -237,7 +238,8 @@ def build(w, depth, wall_t=0.3):
         for i in range(m_x):
             a = j * (m_x + 1) + i
             tiles.append((a, a + m_x + 1, a + m_x + 2, a + 1))
-    mesh("Diorama bank below", under, tiles, F.tundra_ground, True, uv=tint)
+    with item("diorama-mirror"):
+        mesh("Diorama bank below", under, tiles, F.tundra_ground, True, uv=tint)
     kx, ky, kr = sc.KETTLE
     lv = sc.kettle_level()
     _water(lambda x, y: sc.ground(x, y) - lv if hypot(x - kx, y - ky) < kr else 1.0, kx - kr, kx + kr, ky - kr, ky + kr, 0.006, level=lv, m=F.kettle_water)

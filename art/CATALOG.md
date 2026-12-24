@@ -212,9 +212,12 @@ Boards, cases and period objects from The Second Copy's Galleries I to VI. The s
 | Flour barrel; flour sack | `exhibits.py::flour_barrel`, `flour_sack` | origin | — | `brand` |
 | Framed wall map with a picture lamp and a pin tray; brass-fronted wall drawer | `exhibits.py::pin_map`, `wall_drawer` | wall | `drawer` item | `image`, `lines`, `title` |
 | Newspaper front page set in real columns | `exhibits.py::newspaper` | wall or flat | — | `title`, `motto`, `dateline`, `columns` |
-| Cutaway flour mill model, five floors with line shaft, rolls, sifters and chutes | `exhibits.py::mill_model` | origin | — | — |
+| Cutaway flour mill model, five floors with line shaft, rolls, sifters and chutes | `exhibits.py::mill_model` | origin | — | `picture` (stone photograph for the walls) |
 | Model of a domed state capitol with its gilded horses | `exhibits.py::capitol`, `quadriga` | origin | — | — |
 | Cabinet radio with a lit dial; console television with rabbit ears | `exhibits.py::cabinet_radio`, `console_television` | origin | `dial`; `screen`, `knob` items | — |
+| Swivel captain's chair in oak or walnut, for a desk | `exhibits.py::captains_chair` | origin, faces -Y | — | `wood`, `seat` height |
+| Broadcast microphone on a desk stand | `exhibits.py::ribbon_microphone` | origin | — | — |
+| Dressed limestone block with a pitched face; mason's trowel | `exhibits.py::ashlar`, `trowel` | origin | — | `w`, `d`, `h` |
 | Club chair, beanbag, floor lamp, tension-pole lamp, braided rug, shag rug, starburst clock, V-groove wall panelling | `exhibits.py::club_chair`, `beanbag`, `floor_lamp`, `pole_lamp`, `braided_rug`, `shag_rug`, `starburst_clock`, `vee_panelling` | origin; the clock and panelling on a wall | — | — |
 | ON AIR lamp; broadcaster's program log board | `exhibits.py::on_air`, `program_log` | wall | `name` item | — |
 | Appliqué cloth banner on a pole | `exhibits.py::cloth_banner` | wall, top `z` | — | `lines` |
@@ -222,6 +225,7 @@ Boards, cases and period objects from The Second Copy's Galleries I to VI. The s
 | Folding wet-floor sign; clipboard with a filled form; whiteboard with a ruled table in marker hand | `exhibits.py::wet_floor_sign`, `clipboard`, `whiteboard` | origin; origin; wall | — | `title`, `lines` / `rows`, `hand` |
 | Convention delegate's desk; plate browser rack for tall glass plates; timeline bay with a date field | `exhibits.py::delegate_desk`, `plate_browser`, `timeline_bay` | origin; origin; wall | — | `date` |
 | Scale-model scenery: foam-leaved tree or pine, painted figure standing or seated, rippled resin water. Trees and figures go into a `Casting`, which gathers hundreds of small parts into one mesh a finish (call `emit()` last) | `exhibits.py::Casting`, `model_tree`, `model_figure`, `resin_water` | `x, y, z` in the model | — | — |
+| Ground for a painted scale model, cut to a curved shore or path with no jagged steps; a mesh lit by normals you give it | `exhibits.py::cut_sheet`, `shaded` | origin | — | — |
 | Soft-edged cushion block; flat strap along a path | `exhibits.py::pillow`, `strap` | origin | — | — |
 
 ## Materials (`art/kit/studio.py`)

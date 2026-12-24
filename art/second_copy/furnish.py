@@ -249,8 +249,8 @@ def rotunda():
             with group((0, -0.105, BAY_Z + 0.183), scale=(1.4, 1.2, 1.4)):
                 _moment(date)
             # What it is, on a card under the ledge.
-            box(0, -0.0255, BAY_Z + 0.103, 0.62, 0.003, 0.058, F.label_card, 0.0006)
-            text(MOMENTS[date.split()[0]], 0, -0.0276, BAY_Z + 0.103, 0.034, ebony, "Serif-Regular")
+            box(0, -0.0255, BAY_Z + 0.1, 0.73, 0.003, 0.07, F.label_card, 0.0006)
+            text(MOMENTS[date.split()[0]], 0, -0.0276, BAY_Z + 0.1, 0.044, ebony, "Serif-Regular")
             if fixed:
                 title, caption, credit = fixed
                 with group((0, -0.024, 0)):
@@ -258,9 +258,9 @@ def rotunda():
                     exhibits.caption(0.94, title, " ".join(caption), " ".join(credit), top=BAY_Z + 0.66, size=0.04, title_size=0.05)
     # The timeline's title over the storage door.
     with on_face(6), item("timeline-title"):
-        box(0, -0.012, 3.35, 2.4, 0.024, 0.3, studio.bronze, 0.004)
-        museum.trim(0, -0.026, 3.35, 2.42, 0.32, 0.02, 0.01, studio.aged)
-        text("MINNESOTA THROUGH TIME", 0, -0.03, 3.35, 0.13, studio.gold, "Serif-Bold", spacing=1.25)
+        box(0, -0.012, 3.35, 2.4, 0.024, 0.3, F.sign_bronze, 0.004)
+        museum.trim(0, -0.026, 3.35, 2.42, 0.32, 0.024, 0.014, F.sign_gold)
+        text("MINNESOTA THROUGH TIME", 0, -0.03, 3.35, 0.14, F.sign_gold, "Serif-Bold", spacing=1.25)
     for k, key in ROTUNDA_BOARDS.items():
         with on_face(k):
             printed(key, 2.2, title_size=0.13, top=2.86, fit=1.42)
@@ -308,12 +308,14 @@ def _moment(date):
             with group((x, 0, 0)):
                 exhibits.specimen(r, seed, m, 0.72, rough=0.3)
     elif date == "1820":
-        # A mason's trowel on a block of limestone.
-        box(-0.04, 0, 0.05, 0.24, 0.12, 0.1, F.limestone, 0.006)
-        with group((0.0, -0.01, 0.104), rot=(0, 0, 0.35)):
-            exhibits.grid([[(-0.1, -0.001, 0), (-0.1, 0.001, 0)], [(0.0, -0.042, 0), (0.0, 0.042, 0)], [(0.02, -0.03, 0), (0.02, 0.03, 0)]], F.worn_steel)
-            studio.bar((0.015, 0, 0.002), (0.05, 0, 0.03), 0.004, studio.iron)
-            studio.bar((0.05, 0, 0.03), (0.13, 0, 0.034), 0.011, oak)
+        # A block of the fort's limestone, tooled on its face, and a mason's
+        # trowel stood on its handle beside it, blade up against the bay's
+        # field, on a brass prop.
+        exhibits.ashlar(-0.09, 0.012, 0.15, 0.11, 0.085)
+        with group((0.085, -0.022, 0.1455), rot=(-pi / 2 + 0.24, 0, pi)):
+            exhibits.trowel()
+        studio.bar((0.085, 0.03, 0.0), (0.085, 0.0105, 0.1), 0.0022, studio.brass, n=8)
+        studio.lathe(0.085, 0.03, 0, [(0, 0), (0.016, 0), (0.016, 0.003), (0.004, 0.005), (0, 0.005)], studio.brass, n=24)
     elif date == "1849":
         # A surveyor's compass, its lid open, propped so the dial faces the
         # room, and a rolled plat of the new territory's townships.
@@ -373,20 +375,11 @@ def _moment(date):
             exhibits.specimen(0.045, 12, F.ore_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.42))
     elif date == "1948":
         # A radio microphone on a desk stand, clear under the caption's foot.
-        with group((0, 0, 0), scale=(0.6, 0.6, 0.6)):
-            _microphone()
+        with group((0, 0, 0), scale=(0.5, 0.5, 0.5)):
+            exhibits.ribbon_microphone()
     else:
         with group((0, 0, 0), scale=(0.52, 0.52, 0.52)):
             exhibits.gladstone_bag()
-
-
-def _microphone():
-    studio.lathe(0, 0, 0, [(0, 0), (0.05, 0), (0.052, 0.012), (0.014, 0.022), (0.009, 0.05), (0.009, 0.1), (0, 0.1)], studio.iron, n=32)
-    with group((0, 0, 0.15)):
-        studio.cyl(0, 0, 0, 0.056, 0.03, F.worn_steel, rot=(pi / 2, 0, 0), n=40)
-        studio.ring(0, 0, 0, 0.056, 0.006, F.worn_steel, rot=(pi / 2, 0, 0), n=40)
-        for k in range(-4, 5):
-            box(0, -0.0165, k * 0.011, 0.1 * (1 - (k / 5.2) ** 2) ** 0.5, 0.003, 0.004, studio.black, 0)
 
 
 # ---- Gallery III ------------------------------------------------------------------
@@ -453,7 +446,7 @@ def gallery3():
     # Boards and pictures.
     B = dict(title_size=0.1, top=2.5, fit=1.24)
     board_on(G3, "east", 1.35, "g3-sign", 1.8, title_size=0.13, top=2.5, fit=1.1)
-    board_on(G3, "east", 6.25, "g3-treaties", 2.2, title_size=0.12, top=2.62, fit=1.42)
+    board_on(G3, "east", 6.31, "g3-treaties", 2.28, title_size=0.12, top=2.7, fit=1.6)
     board_on(G3, "north", 2.85, "g3-conventions", 1.6, **B)
     board_on(G3, "north", 6.45, "g3-which", 1.6, **B)
     board_on(G3, "south", 2.6, "g3-promises", 1.7, **B)
@@ -497,7 +490,7 @@ def treaty_bed(z):
             box(sx * (O["w"] / 2 - 0.006), 0, 0.007, 0.012, O["h"], 0.012, studio.brass, 0.002)
         for sy in (-1, 1):
             box(0, sy * (O["h"] / 2 - 0.006), 0.007, O["w"], 0.012, 0.012, studio.brass, 0.002)
-        text("WHEN WAS EACH ONE SIGNED?", 0, O["h"] / 2 - 0.066, 0.0086, 0.052, F.board_field, "Serif-Bold", rot=(0, 0, 0))
+        text("WHEN WAS EACH ONE SIGNED?", 0, O["h"] / 2 - 0.068, 0.0086, 0.061, F.board_field, "Serif-Bold", rot=(0, 0, 0))
         for i, year in enumerate(PLATE_YEARS):
             y = order_row(i)
             box(-O["w"] / 2 + 0.125, y, 0.0095, 0.17, 0.09, 0.005, studio.brass, 0.002)
@@ -673,7 +666,7 @@ def storage():
         museum.dehumidifier()
     with group((1.3, y1, 0)):
         with item("storage-sign"):
-            box(0, -0.006, 1.75, 0.62, 0.012, 0.34, F.label_card, 0.002)
+            box(0, -0.006, 1.732, 0.62, 0.012, 0.376, F.label_card, 0.002)
             box(0, -0.0125, 1.88, 0.58, 0.001, 0.03, F.timeline_field, 0)
             for i, (line, size) in enumerate((("COLLECTIONS STORAGE", 0.04), ("Keep at 20 °C, 45–55 % humidity", 0.026), ("No food or drink · Gloves for metal", 0.026), ("Log every move on the rotation card", 0.026))):
                 text(line, 0, -0.0125, 1.8 - i * 0.06 - (0.012 if i else 0), size, ebony, "Sans-Bold" if i == 0 else "Sans-Regular")
@@ -893,9 +886,9 @@ def _tools():
         museum.makak(0.11, 0.08, 0.08)
     cards = [
         (deck, "Makak and bark roll", "Containers for rice and sugar.", 0.42),
-        (low, "Crooked knife, awl, root", "For shaping cedar and sewing bark.", 0.62),
-        # The top shelf stands near eye height, so its card hangs from the
-        # shelf's front edge and leaves what's on the shelf in the clear.
+        # The upper shelves' cards hang from the shelves' front edges and
+        # leave what's on them in the clear.
+        (low - 0.082, "Crooked knife, awl, root", "For shaping cedar and sewing bark.", 1.4),
         (high - 0.082, "Birchbark, spruce gum, makak", "Gum seals the canoe\u2019s sewn seams.", 1.4),
     ]
     for z, title, line, lean in cards:
@@ -991,7 +984,7 @@ def gallery2():
         museum.strongbox(lid=True)
     with run(*_ends("north", G2)), group((5.15, 0, 0)):
         with item("price-board"):
-            museum.chalk_board(0.95, 1.05, "Prices in Beaver", PRICES, z=1.55, hand=CHALK, ghosts=(("Brigade due in June", -0.38, -0.47),))
+            museum.chalk_board(0.95, 1.05, "Prices in Beaver", PRICES, z=1.55, hand=CHALK, ghosts=())
     # The voyageur canoe on its trestles, loaded with bales, a kettle and
     # paddles, along the south wall.
     vx, vy = VOYAGEUR

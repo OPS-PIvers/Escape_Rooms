@@ -64,6 +64,7 @@ studio.fine.update(
         "gate-east",
         "vial",
         "diorama",
+        "diorama-mirror",
         "canoe",
         "tools-case",
         "counter",
@@ -178,6 +179,11 @@ class SecondCopy(Rules):
                 return 2.55 * self.density(name)
         return self.density(name)
 
+    def softness(self, name, mat):
+        # The sun's edges run slantwise over the plaster: spread over a texel
+        # and a half they read as soft light, not as a flight of steps.
+        return 0.05 if name == "building" and mat.name.split(".")[0].endswith("plaster") else 0.0
+
     def texels(self, name):
         # A big building: the shell gets fewer texels than the things the
         # player handles up close.
@@ -201,11 +207,11 @@ LAYOUT = dict(
     skip={"lights", "track-heads"},
     # The bark's lenticels and stitches and the banner's letters are their
     # own piece only so they cast no shadow; they sit on their objects.
-    ignore=["bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner"],
+    ignore=["bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner", "building+diorama-mirror", "diorama+diorama-mirror"],
     ceiling=10.6,
     # The glacier diorama is a lined box behind the north wall; its lake's
     # reflection hangs below the sill inside it, under the floor line.
-    spans={"diorama": (-0.45, 3.0)},
+    spans={"diorama": (-0.45, 3.0), "diorama-mirror": (-0.45, 3.0)},
     bounds=(-13.2, -0.6, 13.2, 46.4),
     walk=[
         ("fire doors", 0.0, 1.2),

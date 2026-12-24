@@ -100,6 +100,12 @@ def _miniatures():
     cast.emit()
 
 
+def _masonry():
+    exhibits.ashlar(-0.09, 0.012, 0.15, 0.11, 0.085)
+    with group((0.08, 0.03, 0.0)):
+        exhibits.trowel()
+
+
 PROPS = [
     ("vitrine", lambda: museum.vitrine()),
     ("document case", lambda: museum.document_case("case-drawer")),
@@ -159,6 +165,8 @@ PROPS = [
     ("carbide lamp", lambda: exhibits.carbide_lamp()),
     ("ore specimen, pellets, card", _specimens, (0.2, -1.0, 0.9)),
     ("goose quill", _quill, (0.2, -1.0, 0.9)),
+    ("dressed limestone and trowel", _masonry, (0.2, -1.0, 0.7)),
+    ("broadcast microphone", lambda: exhibits.ribbon_microphone(), (0.25, -1.0, 0.45)),
     ("scale-model trees", _miniatures, (0.2, -1.0, 0.6)),
     ("logs on a rack", lambda: exhibits.log_rack()),
     ("crosscut saw", lambda: exhibits.crosscut_saw()),
@@ -168,6 +176,7 @@ PROPS = [
     ("cabinet radio", lambda: exhibits.cabinet_radio()),
     ("console television", lambda: exhibits.console_television()),
     ("club chair", lambda: exhibits.club_chair()),
+    ("captain's chair", lambda: exhibits.captains_chair()),
     ("beanbag", lambda: exhibits.beanbag()),
     ("floor lamp", lambda: exhibits.floor_lamp()),
     ("pole lamp", lambda: exhibits.pole_lamp()),

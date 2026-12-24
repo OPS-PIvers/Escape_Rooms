@@ -128,7 +128,7 @@ function ledgerPage(rows, seed) {
       ctx.lineWidth = size * 0.022;
       let line = 0;
       // Sits on the rule below, as a hand does.
-      const y = () => (0.045 + (line + 1) * step) * scale - px * 0.24;
+      const y = () => (0.045 + (line + 1) * step) * scale - px * 0.1;
       const write = (text, x, align) => {
         const ink = 0.86 + random() * 0.14;
         ctx.fillStyle = ctx.strokeStyle = `rgba(66, 30, 8, ${ink.toFixed(2)})`;
@@ -445,7 +445,7 @@ export function exhibits(root, parts, uniforms) {
   const step = (LOG.h - 0.25) / LOG.rows;
   const entries = {};
   for (const [k, p] of Object.entries(programText)) {
-    entries[k] = named(strip(1.5, 0.104, p.title, { size: 0.6, bar: p.set === "tv" ? "#3c6470" : "#8a5a2c", glow: 0.42 }), "log-board");
+    entries[k] = named(strip(1.88, 0.104, p.title, { size: 0.6, bar: p.set === "tv" ? "#3c6470" : "#8a5a2c", glow: 0.42 }), "log-board");
     entries[k].visible = false;
     log.add(entries[k]);
   }

@@ -46,7 +46,7 @@ def build():
         framed(0.62, 0.974, 2.02, image="g6_vitamins.jpg")
         X.caption(0.6, "War gardens for victory", "", "Library of Congress.", top=1.376, size=0.036, title_size=0.044)
     with item("suffrage-banner"), group((4.98, y1 - 0.42, 0), rot=(0, 0, 0.42)):
-        X.cloth_banner(0.62, 1.42, ((F.suffrage_purple, 1), (F.suffrage_white, 2), (F.suffrage_gold, 1)), (("VOTES", 0.46, 0.1, F.suffrage_purple), ("FOR", 0.61, 0.072, F.suffrage_purple), ("WOMEN", 0.77, 0.092, F.suffrage_purple)), z=1.96)
+        X.cloth_banner(0.62, 1.42, ((F.suffrage_purple, 1), (F.suffrage_white, 2), (F.suffrage_gold, 1)), (("VOTES", 0.46, 0.086, F.suffrage_purple), ("FOR", 0.595, 0.06, F.suffrage_purple), ("WOMEN", 0.725, 0.074, F.suffrage_purple)), z=1.96)
     # South wall: speaking up, new Minnesotans' neighbour, the capitol.
     board_on(G6, "south", 4.02, "g6-rights", 1.6, title_size=0.1, top=2.5, fit=1.24)
     board_on(G6, "south", 5.72, "g6-capitol", 1.5, title_size=0.1, top=2.5, fit=1.24)
@@ -60,7 +60,7 @@ def build():
     board_on(G6, "west", 6.1, "g6-new", 1.6, title_size=0.1, top=2.5, fit=1.24)
     with item("guest-book"), group((5.55, 5.72, 0), rot=(0, 0, pi / 2)):
         X.guest_book()
-    with item("label-book"), group((4.86, 5.28, 0), rot=(0, 0, pi / 2 + 0.2)):
+    with item("label-book"), group((4.92, 6.62, 0), rot=(0, 0, pi / 2 - 0.3)):
         label("label-book")
     with item("lights"):
         ty, tz = 4.0, GALLERY_H
@@ -133,7 +133,7 @@ def round_stand(r, h):
             rows.append([(out + 0.35 * deep * sin(tau * q / 14), wide * cos(tau * q / 14), max(0.0, z + deep * sin(tau * q / 14))) for q in range(14)])
         rows.append([(rows[-1][0][0] + 0.004, 0, 0.012)] * 14)
         with studio.group((0, 0, 0), rot=(0, 0, tau * k / 3 + 0.5)):
-            X.grid(rows[::-1], m, closed=True)
+            X.grid(rows, m, closed=True)
 
 
 def den(x1, y0):

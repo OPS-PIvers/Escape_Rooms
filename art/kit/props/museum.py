@@ -423,8 +423,17 @@ def map_table(w=2.0, d=1.25, h=0.86, bed=None, drawer=None, image=None):
     box(0, 0, h - 0.028, w - 0.14, d - 0.14, 0.004, bed, 0)
     if image:
         studio.plane((0, 0, h - 0.0255), w - 0.14, d - 0.14, image[0], image[1], rot=(0, 0, 0))
-    # A brass ruler along the front lip.
-    box(0, -d / 2 + 0.02, h + 0.037, w * 0.7, 0.02, 0.004, brass, 0.001)
+    # A map keeper's brass rule let into the front lip, cut in centimetres
+    # and numbered every ten.
+    n = int(w * 0.6 / 0.1)
+    with group((0, -d / 2 + 0.03, h + 0.0352)):
+        box(0, 0, 0.0006, n * 0.1 + 0.03, 0.034, 0.0022, brass, 0.0006)
+        for k in range(n * 10 + 1):
+            x = (k / 10 - n / 2) * 0.1
+            ln = 0.012 if k % 10 == 0 else 0.0085 if k % 5 == 0 else 0.0055
+            box(x, 0.0165 - ln / 2, 0.0018, 0.0011 if k % 10 == 0 else 0.0008, ln, 0.0003, studio.ink, 0)
+            if k % 10 == 0:
+                text(str(k), x, -0.0072, 0.0021, 0.0125, studio.ink, "Sans-Bold", rot=(0, 0, 0))
 
 
 def plate(label, w=0.62, d=0.44):
@@ -657,8 +666,20 @@ def archive_shelving(w=1.2, d=0.6, h=2.6, levels=6, seed=1, both=False, start=1)
                     x = -w / 2 + 0.1 + k * (w - 0.2) / 7
                     # Round ends: the player sees these end-on, close by.
                     with group((x, yc, z + 0.0015 + r), rot=(pi / 2, 0, rnd.uniform(-0.05, 0.05))), studio.up_close():
-                        cyl(0, 0, 0, r, depth - 0.02, F.copy_paper if k % 3 else F.carton_buff, n=40)
-                        cyl(0, 0, 0, r * 0.3, depth - 0.018, F.slot_dark, n=20)
+                        _paper_roll(r, depth - 0.02, F.copy_paper if k % 3 else F.carton_buff)
+
+
+def _paper_roll(r, length, paper):
+    """A roll of drawings wound on a hollow card core, lying along Z and
+    centred on the origin, a few loose turns showing at its ends."""
+    ln, rc, ri = length / 2, r * 0.44, r * 0.36
+    turns = [(rc + (r - rc) * t, 0.0016 * (k % 2)) for k, t in enumerate((0, 0.22, 0.24, 0.5, 0.53, 0.78, 0.8))]
+    end = [(q, dz) for q, dz in turns] + [(r - 0.0015, 0), (r, 0.0015)]
+    lathe(0, 0, 0, [(q, -ln + dz) for q, dz in end] + [(q, ln - dz) for q, dz in end[::-1]], paper, n=40)
+    for s in (-1, 1):
+        core = [(ri, s * (ln - 0.06)), (ri, s * (ln + 0.002)), (rc, s * (ln + 0.002)), (rc, s * (ln - 0.004))]
+        lathe(0, 0, 0, core if s < 0 else core[::-1], F.carton_buff, n=28)
+        cyl(0, 0, s * (ln - 0.06), ri, 0.002, F.slot_dark, n=20)
 
 
 def dehumidifier():
@@ -1544,9 +1565,16 @@ def makak(w=0.16, d=0.11, h=0.12):
 
 
 def pitch_cake():
-    """A lump of spruce gum pitch on a scrap of bark."""
-    box(0, 0, 0.002, 0.09, 0.06, 0.004, F.birch_bark, 0.001)
-    ball(0, 0, 0.012, 0.05, 0.04, 0.022, F.spruce_gum, n=16)
+    """Spruce gum on a curled scrap of birch bark: one lump boiled down
+    with fat and charcoal, ready for a seam, and tears of the raw amber
+    gum it's made from."""
+    rows = [[(-0.085 + 0.17 * i / 14, -0.052 + 0.104 * j / 8 + 0.004 * sin(i * 0.9), 0.0015 + 0.017 * (abs(i - 7) / 7) ** 2.6 + 0.0012 * sin(j * 1.3 + i)) for i in range(15)] for j in range(9)]
+    studio.mesh("Bark scrap", [p for row in rows for p in row], [(j * 15 + i, j * 15 + i + 1, j * 15 + i + 16, j * 15 + i + 15) for j in range(8) for i in range(14)], F.birch_white, True)
+    under = [(x, y, z - 0.0022) for row in rows for x, y, z in row]
+    studio.mesh("Bark scrap under", under, [(j * 15 + i + 15, j * 15 + i + 16, j * 15 + i + 1, j * 15 + i) for j in range(8) for i in range(14)], F.birch_inner, True)
+    ball(-0.024, 0.006, 0.0165, 0.034, 0.029, 0.0165, F.spruce_gum, n=24)
+    for x, y, r in ((0.032, 0.018, 0.0125), (0.046, -0.008, 0.0095), (0.026, -0.018, 0.0105), (0.054, 0.016, 0.0075), (0.014, -0.034, 0.007)):
+        ball(x, y, 0.003 + r * 0.8, r, r * 0.86, r * 0.92, F.gum_amber, n=18)
 
 
 def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0, wall_t=0.3, reflect=0.0, foot=None):
@@ -1663,13 +1691,15 @@ def trade_counter(w=3.4, d=0.72, h=0.96, seed=3):
     for i in range(n):
         x = -w / 2 + 0.03 + bw * (i + 0.5)
         dy = rnd.uniform(-0.0015, 0.0015)
-        box(x, yf + dy, (z0 + z1) / 2, bw - 0.007, 0.022, z1 - z0, pine, 0.003)
+        box(x, yf + dy, (z0 + z1) / 2, bw - 0.0045, 0.022, z1 - z0, pine, 0.002)
         for z in (0.09, z1 - 0.07):
             for sx in (-1, 1):
                 _nail(x + sx * bw * 0.25, yf + dy - 0.011, z)
-    # The rails the boards hang on, inside, and the shelf behind.
+    # The rails the boards hang on, inside, and the shelf behind. A tar
+    # paper lining stops the light between the boards.
+    box(0, yf + 0.0135, (z0 + z1) / 2, w - 0.08, 0.002, z1 - z0 - 0.01, F.slot_dark, 0)
     for z in (0.09, z1 - 0.07):
-        box(0, yf + 0.03, z, w - 0.08, 0.04, 0.08, pine, 0.004)
+        box(0, yf + 0.036, z, w - 0.08, 0.04, 0.08, pine, 0.004)
     box(0, (yf + yb) / 2 + 0.03, 0.32, w - 0.1, yb - yf - 0.04, 0.025, pine, 0.003)
     box(0, (yf + yb) / 2, 0.02, w - 0.06, yb - yf, 0.04, pine, 0.003)
     # Ends, boarded front to back.
@@ -1972,17 +2002,17 @@ def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
                 box(0, sy * (d / 2 - t / 2), ph * (r + 0.5), w - 0.002, t, ph - 0.003, oak, 0.003)
             # Baize on the inside face, in panels.
             for k in range(3):
-                box((k - 1) * (w - 2 * t) / 3, sy * (d / 2 - t - 0.001), hb / 2 + 0.02, (w - 2 * t) / 3 - 0.002, 0.002, hb - 0.05, baize, 0)
+                box((k - 1) * (w - 2 * t) / 3, sy * (d / 2 - t - 0.001), hb / 2 + 0.0145, (w - 2 * t) / 3, 0.002, hb - 0.033, baize, 0)
         for sx in (-1, 1):
             for r in range(rows):
                 box(sx * (w / 2 - t / 2), 0, ph * (r + 0.5), t, d - 2 * t, ph - 0.003, oak, 0.003)
             for k in range(2):
-                box(sx * (w / 2 - t - 0.001), (k - 0.5) * (d - 2 * t) / 2, hb / 2 + 0.02, 0.002, (d - 2 * t) / 2 - 0.002, hb - 0.05, baize, 0)
+                box(sx * (w / 2 - t - 0.001), (k - 0.5) * (d - 2 * t) / 2, hb / 2 + 0.0145, 0.002, (d - 2 * t) / 2, hb - 0.033, baize, 0)
         # The floor, and its baize in a grid of pieces.
         box(0, 0, 0.015, w - 2 * t, d - 2 * t, 0.03, oak, 0.002)
         for i in range(3):
             for j in range(2):
-                box((i - 1) * (w - 2 * t) / 3, (j - 0.5) * (d - 2 * t) / 2, 0.031, (w - 2 * t) / 3 - 0.002, (d - 2 * t) / 2 - 0.002, 0.002, baize, 0)
+                box((i - 1) * (w - 2 * t) / 3, (j - 0.5) * (d - 2 * t) / 2, 0.031, (w - 2 * t) / 3, (d - 2 * t) / 2, 0.002, baize, 0)
         # Bands up the front and back, and round the foot.
         for sx in (-1, 1):
             for sy in (-1, 1):
@@ -2048,7 +2078,7 @@ def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
     box(0, -d / 2 - 0.0195, hb - 0.03, 0.014, 0.004, 0.018, F.case_felt, 0)
     # Baize under the lid, seen when it opens, in pieces.
     for i in range(3):
-        box((i - 1) * (w - 0.05) / 3, 0, hb - 0.0015, (w - 0.05) / 3 - 0.002, d - 0.05, 0.003, baize, 0)
+        box((i - 1) * (w - 0.05) / 3, 0, hb - 0.0015, (w - 0.05) / 3, d - 0.05, 0.003, baize, 0)
 
 
 STRONGBOX_LID = 0.075
@@ -2353,7 +2383,7 @@ def steel_trap(seed=1):
     """A double-spring steel trap lying open: a cross frame, two flat
     jaws, the pan between them, a bent leaf spring at each end, and a short
     chain curled back beside it. Lies at z = 0, 0.4 m along X."""
-    iron = studio.iron
+    iron = F.trap_iron
     box(0, 0, 0.003, 0.15, 0.016, 0.005, iron, 0.0015)
     box(0, 0, 0.0036, 0.016, 0.13, 0.005, iron, 0.0015)
     for sy in (-1, 1):

@@ -48,6 +48,11 @@ for _n in studio.atlas.node_tree.nodes:
     if _n.type == "TEX_IMAGE":
         _n.image = studio.data.images.load(str(SHEET), check_existing=True)
 
+# Old brass, not copper: the shared finishes are tuned for Night Shift's
+# lamplight and go orange in this wing's warm light.
+for _m, _code in ((studio.brass, "bfa765"), (studio.aged, "87764a"), (studio.bronze, "45362b")):
+    _m.diffuse_color = (*studio.color(_code), 1)
+
 # Type stays ink black now that the dark trim is a lighter brown.
 INK = studio.material("Printed ink", "221b15", 0.7)
 _text = studio.text
@@ -69,6 +74,8 @@ F.SPECS.update(
         "limestone": (material, ("Kasota limestone slate", "d9c19c", 0.62), dict(speckle=5, micro=60)),
         "limestone_dark": (material, ("Mankato stone slate", "bfa27c", 0.6), dict(speckle=7, micro=70)),
         "limestone_floor": (material, ("Kasota floor slate", "cdb48f", 0.4), dict(speckle=5, micro=60, coat=0.3)),
+        # Painted plaster run in moulds, as domes are: no bedding in it.
+        "dome_stone": (material, ("Painted dome plaster", "dccaa8", 0.72), dict(speckle=3, micro=45)),
         "museum_plaster": (material, ("Museum plaster", "ddd2ba", 0.88), dict(speckle=4, micro=45)),
         # East galleries.
         "dove_plaster": (material, ("Dove grey plaster", "757a80", 0.86), dict(speckle=4, micro=45)),
@@ -166,8 +173,8 @@ F.SPECS.update(
         "tan_leather": (material, ("Tan case leather", "94602f", 0.55), dict(speckle=20, micro=200, coat=0.05)),
         "wool_navy": (material, ("Union blue wool felt", "232e46", 0.93), dict(speckle=50, micro=260, velvet=0.2)),
         "wool_sky": (material, ("Sky blue kersey felt", "5d6b76", 0.97), dict(speckle=50, micro=260)),
-        "drum_blue": (material, ("Drum shell blue", "3f68b0", 0.45), dict(coat=0.3)),
-        "drum_red": (material, ("Drum hoop red", "9c2b22", 0.45), dict(coat=0.3)),
+        "drum_blue": (material, ("Drum shell blue", "2f4a6b", 0.5), dict(coat=0.25, speckle=9)),
+        "drum_red": (material, ("Drum hoop red", "7d2f26", 0.5), dict(coat=0.25, speckle=9)),
         "drumhead": (material, ("Drumhead skin leather", "e6d9bd", 0.7), dict(speckle=20)),
         "rope_hemp": (material, ("Hemp rope", "b59f74", 0.9), dict(speckle=60)),
         "flag_faded_red": (material, ("Faded silk red felt", "8a4038", 0.8), dict(velvet=0.15)),

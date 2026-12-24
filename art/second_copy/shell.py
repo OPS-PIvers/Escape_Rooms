@@ -217,8 +217,9 @@ def concrete_floor(x0, y0, x1, y1):
 def rose_floor(cx, cy, r):
     """The rotunda's floor: concentric rings of limestone and black
     marble round an eight-point compass star in verde and black."""
-    big_lathe(cx, cy, -0.11, [(0, 0), (r + 0.4, 0), (r + 0.4, 0.1), (0, 0.1)], F.limestone_dark, n=144)
-    rings = [(r + 0.4, F.limestone), (r - 0.35, F.marble_black), (r - 0.55, F.limestone), (2.3, F.marble_black), (2.15, F.limestone_dark), (1.75, F.limestone)]
+    big_lathe(cx, cy, -0.11, [(0, 0), (r + 0.28, 0), (r + 0.28, 0.1), (0, 0.1)], F.limestone_dark, n=144)
+    # The outer ring reaches the drum's corners and stops inside its walls.
+    rings = [(r + 0.28, F.limestone), (r - 0.35, F.marble_black), (r - 0.55, F.limestone), (2.3, F.marble_black), (2.15, F.limestone_dark), (1.75, F.limestone)]
     # The centre disc stops under the brass boss: a ring of quads, not a
     # fan of slivers round one vertex.
     # Ring tops are cut into steps of about 10 cm: a lathe's faces take
@@ -357,10 +358,26 @@ def casing(u0, u1, head):
 def doorway_title(u, head, key):
     """The gallery's name cut in a bronze plaque above its doorway."""
     numeral, name = TITLES[key]
-    with group((u, -0.12, head + 0.86)):
-        sign_board(2.72, 0.5)
-        text(numeral, 0, -0.012, 0.125, 0.088, F.sign_gold, "Serif-Bold", spacing=1.4)
-        text(name, 0, -0.012, -0.075, min(0.15, 3.5 / len(name)), F.sign_gold, "Serif-Bold", spacing=1.08)
+    with group((u, -0.12, head + 0.785)):
+        name_board(numeral, name)
+
+
+def name_board(over, name):
+    """A sign to read from the far end of the hall: a small line over a
+    name set as large as its board takes, on two lines if it's long."""
+    w, h, room = 2.8, 0.6, 2.58
+    sign_board(w, h)
+    size = lambda t: room / (exhibits.width(t, 1.0, "Serif-Bold") * 1.06)
+    text(over, 0, -0.012, 0.225, 0.082, F.sign_gold, "Serif-Bold", spacing=1.4)
+    if size(name) > 0.185:
+        text(name, 0, -0.012, -0.055, min(0.25, size(name)), F.sign_gold, "Serif-Bold", spacing=1.05)
+        return
+    words = name.split()
+    k = min(range(1, len(words)), key=lambda i: max(exhibits.width(" ".join(p), 1.0, "Serif-Bold") for p in (words[:i], words[i:])))
+    lines = [" ".join(words[:k]), " ".join(words[k:])]
+    s = min(0.2, *(size(t) for t in lines))
+    for i, line in enumerate(lines):
+        text(line, 0, -0.012, 0.055 - i * 0.215, s, F.sign_gold, "Serif-Bold", spacing=1.05)
 
 
 def sign_board(w, h):
@@ -442,10 +459,8 @@ def hall_ends():
         stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark, (1, 1))
         stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony, (1, 1))
         architrave(arch[0], arch[1], ARCH_H)
-        with group(((arch[0] + arch[1]) / 2, -0.12, ARCH_H + 0.86)):
-            sign_board(2.72, 0.5)
-            text("THE ROTUNDA", 0, -0.012, 0.125, 0.088, F.sign_gold, "Serif-Bold", spacing=1.4)
-            text("MINNESOTA THROUGH TIME", 0, -0.012, -0.075, 0.13, F.sign_gold, "Serif-Bold", spacing=1.08)
+        with group(((arch[0] + arch[1]) / 2, -0.12, ARCH_H + 0.785)):
+            name_board("MINNESOTA THROUGH TIME", "THE ROTUNDA")
 
 
 # What is cut in the drum's upper panels, by face: the state motto over the
@@ -490,7 +505,7 @@ def hall_ceiling():
                     museum.trim(0, 0, 0, 2 * HALL_W / 3 - 0.32, 1.72, 0.04, 0.03, ebony)
     with item("lights"):
         for y in (6.0, 18.0):
-            lantern(0, y, HALL_H - 0.45, 2.3)
+            lantern(0, y, HALL_H - 0.45, 1.45)
 
 
 def lantern(x, y, top, drop):
@@ -530,26 +545,36 @@ def rotunda():
         if k == 6:
             holes = [(FACE_W / 2 + STORE_DOOR[0], FACE_W / 2 + STORE_DOOR[1], 0, STORE_DOOR[2])]
         with group((x, y, 0), rot=(0, 0, yaw)), group((-FACE_W / 2, 0, 0)):
-            solid(FACE_W, ROT_WALL + 0.1, holes, t=0.3, dado=CAP)
+            # The wall stops behind the store door's frame, not flush with
+            # its face.
+            solid(FACE_W, ROT_WALL + 0.1, [(u0 - 0.03, u1 + 0.03, 0, top + 0.03) for u0, u1, _, top in holes] if k == 6 else holes, t=0.3, dado=CAP)
             if k == 6:
                 # The keypad door to collections storage, opening inward.
                 d0, d1 = holes[0][0], holes[0][1]
                 doors.frame(d0, d1, STORE_DOOR[2], depth=0.32, m=ebony, w=0.07)
                 doors.hang(d0, d1, STORE_DOOR[2], "store-door", hinge="left", y=0.27, swing=1.45, into=1, m=oak)
+                # Its casing: a flat board round the frame and a back band
+                # deep enough for the wainscot's cap to die into.
+                top = STORE_DOOR[2]
+                for s, d in ((-1, d0), (1, d1)):
+                    box(d + s * 0.05, -0.03, (top + 0.1) / 2, 0.1, 0.06, top + 0.1, ebony, 0.005)
+                    box(d + s * 0.117, -0.0685, (top + 0.134) / 2, 0.034, 0.137, top + 0.134, ebony, 0.006)
+                box((d0 + d1) / 2, -0.03, top + 0.05, d1 - d0 - 0.001, 0.06, 0.1, ebony, 0.005)
+                box((d0 + d1) / 2, -0.0685, top + 0.117, d1 - d0 + 0.2, 0.137, 0.034, ebony, 0.006)
                 # A bronze saddle where the rotunda's stone meets the
                 # storage's concrete.
                 box((d0 + d1) / 2, 0.22, 0.0013, d1 - d0, 0.46, 0.0026, studio.bronze, 0.001)
-                with group((d1 + 0.22, -0.002, 1.35)), item("keypad"):
+                with group((d1 + 0.27, -0.002, 1.35)), item("keypad"):
                     museum.keypad()
-                with group(((d0 + d1) / 2, -0.04, STORE_DOOR[2] + 0.28)):
+                with group(((d0 + d1) / 2, -0.04, STORE_DOOR[2] + 0.3)):
                     box(0, 0, 0, 1.06, 0.03, 0.27, F.sign_bronze, 0.004)
                     text("COLLECTIONS STORAGE", 0, -0.017, 0.045, 0.074, F.sign_gold, "Sans-Bold")
                     text("STAFF ONLY", 0, -0.017, -0.065, 0.054, F.sign_gold, "Sans-Bold", spacing=1.2)
             # The corner pilasters stand at 15 degrees to the face, so the
             # wainscot stops a little short of the pedestal's half width.
             corner = museum.pedestal_half(0.4) * cos(pi / SIDES) - 0.01
-            # Against the store door the wainscot butts the casing.
-            for u0, u1 in cut(spans(FACE_W, holes, 0.07 if k == 6 else 0.2), [(-1, corner), (FACE_W - corner, FACE_W + 1)]):
+            # Against the store door the wainscot butts the casing's band.
+            for u0, u1 in cut(spans(FACE_W, holes, 0.13 if k == 6 else 0.2), [(-1, corner), (FACE_W - corner, FACE_W + 1)]):
                 stretch(u0, u1, museum.wainscot, 1.12)
                 stretch(u0, u1, museum.base_moulding)
             stretch(-0.25, FACE_W + 0.25, museum.cornice, STRING, F.limestone, F.limestone_dark)
@@ -560,8 +585,8 @@ def rotunda():
             # state motto cut over the storage door, facing the entrance.
             lo, hi = STRING + 0.06, ROT_WALL - 0.22
             zc, ph = (lo + hi) / 2 + 0.02, hi - lo - 0.42
-            museum.trim(FACE_W / 2, -0.02, zc, FACE_W - 0.8, ph, 0.08, 0.04, F.limestone)
-            museum.trim(FACE_W / 2, -0.03, zc, FACE_W - 0.98, ph - 0.18, 0.025, 0.03, F.limestone_dark)
+            museum.trim(FACE_W / 2, -0.02, zc, FACE_W - 0.8, ph, 0.08, 0.04, F.dome_stone)
+            museum.trim(FACE_W / 2, -0.03, zc, FACE_W - 0.98, ph - 0.18, 0.025, 0.03, F.dome_stone)
             if k in LETTERING:
                 # Its own piece, so it draws after the wall it is cut in.
                 heads, sub = LETTERING[k]
@@ -583,7 +608,7 @@ def rotunda():
     # eye reads a round dome on a round base, not a circle in a polygon.
     ri, ro = APOTHEM - 0.39, inner + 0.02
     ring = [(ro, 0.35), (ri + 0.07, 0.35), (ri + 0.07, 0.5), (ri, 0.5), (ri, 0.26), (ri + 0.04, 0.23), (ri + 0.04, 0.05), (ri + 0.01, 0.02), (ri + 0.01, -0.01), (ri + 0.12, -0.01), (ri + 0.12, 0.005), (ro, 0.005)]
-    big_lathe(cx, cy, ROT_WALL, ring, F.limestone, 128)
+    big_lathe(cx, cy, ROT_WALL, ring, F.dome_stone, 128)
     # Between the round ring and the straight cornices, a dark timber
     # soffit: the corners read as the cornice's own shadow, not as slivers.
     big_lathe(cx, cy, ROT_WALL - 0.013, [(ro + 0.05, 0.0), (ri + 0.045, 0.0)], ebony, 128)
@@ -618,7 +643,7 @@ def rotunda():
                 a = i / steps * pi / 2
                 r, z = shell_at(a)
                 nr, nz = dome_normal(a)
-                prof.append((max(r - 0.06 * nr, OCULUS + 0.11), max(z - 0.06 * nz, band_top + 0.012)))
+                prof.append((max(r - 0.06 * nr, OCULUS + 0.11), max(z - 0.06 * nz, band_top + 0.03)))
             for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
                 dr, dz = r1 - r0, z1 - z0
                 ln = hypot(dr, dz)
@@ -626,12 +651,12 @@ def rotunda():
                     continue
                 rm, zm = (r0 + r1) / 2, (z0 + z1) / 2
                 with group((cx + rm * cos(yaw), cy + rm * sin(yaw), zm), rot=(atan2(-dr, dz), 0, yaw - pi / 2)):
-                    box(0, 0, 0, 0.13, 0.1, ln + 0.02, F.limestone, 0)
+                    box(0, 0, 0, 0.13, 0.1, ln + 0.02, F.dome_stone, 0)
             # The plinth the meridian's foot stands on, on the stone ring.
             r0 = prof[0][0]
             with group((cx + (r0 - 0.012) * cos(yaw), cy + (r0 - 0.012) * sin(yaw), band_top), rot=(0, 0, yaw - pi / 2)):
-                box(0, 0, 0.045, 0.19, 0.12, 0.086, F.limestone, 0.006)
-                box(0, 0, 0.096, 0.16, 0.105, 0.016, F.limestone, 0.004)
+                box(0, 0, 0.045, 0.19, 0.12, 0.086, F.dome_stone, 0.006)
+                box(0, 0, 0.096, 0.16, 0.105, 0.016, F.dome_stone, 0.004)
         for t in (0.22, 0.45, 0.66, 0.84):
             a = t * pi / 2
             r, z = shell_at(a)
@@ -641,7 +666,7 @@ def rotunda():
             area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1]))
             if area < 0:
                 corners = corners[::-1]
-            big_lathe(cx, cy, 0, corners + corners[:1], F.limestone, 128)
+            big_lathe(cx, cy, 0, corners + corners[:1], F.dome_stone, 128)
     with item("dome"):
         big_ring(cx, cy, DOME_TOP - 0.02, OCULUS, 0.09, studio.gold, 64)
     # The oculus: a glazed skylight onto a bright afternoon.
@@ -800,7 +825,7 @@ def storage():
     box(0, (y0 + y1) / 2, h + 0.1, 2 * w + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
     # The duct in short lengths, so the light on it changes along its run.
     lengths = int((y1 - y0) / 0.2)
-    exhibits.grid([[(-1.9 + 0.2 * cos(tau * i / 28), y0 + (y1 - y0) * j / lengths, h - 0.25 + 0.2 * sin(tau * i / 28)) for i in range(28)] for j in range(lengths + 1)], F.alu, closed=True)
+    exhibits.grid([[(-1.9 + 0.2 * cos(tau * i / 28), y0 + (y1 - y0) * j / lengths, h - 0.25 + 0.2 * sin(tau * i / 28)) for i in range(28)] for j in range(lengths, -1, -1)], F.alu, closed=True)
     # Wall collars where it goes through, rolled seams along it, and
     # strap hangers on threaded rods from the slab.
     for y in (y0 + 0.02, y1 - 0.02):
