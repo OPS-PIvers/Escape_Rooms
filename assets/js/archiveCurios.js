@@ -680,15 +680,18 @@ export function newspaper(parent) {
 
 export function watch(parent) {
   const g = group(parent, "watch");
-  const r = 0.024;
+  const r = 0.0255;
+  // Silver worn soft by a waistcoat pocket. A high polish would only mirror
+  // the dark sideboard.
+  const worn = standard(0xe2ddd0, 0.62, 0.36);
   const face = canvasMap(
     48,
     48,
     (ctx, w) => {
       const c = w / 2;
       const enamel = ctx.createRadialGradient(c - 6, c - 8, 2, c, c, c);
-      enamel.addColorStop(0, "#fbf8f0");
-      enamel.addColorStop(1, "#ece5d4");
+      enamel.addColorStop(0, "#e9e2d0");
+      enamel.addColorStop(1, "#d8ceb6");
       ctx.fillStyle = enamel;
       ctx.beginPath();
       ctx.arc(c, c, c, 0, tau);
@@ -752,19 +755,21 @@ export function watch(parent) {
           [r * 0.97, 0.0016],
           [r, 0.0042],
           [r * 0.99, 0.0068],
-          [r * 0.95, 0.0082],
-          [r * 0.93, 0.0088],
-          [r * 0.9, 0.0089],
+          [r * 0.95, 0.0086],
+          [r * 0.9, 0.0097],
+          [r * 0.85, 0.0099],
+          [r * 0.815, 0.0095],
+          [r * 0.805, 0.0089],
           [0, 0.0089],
         ],
         96,
       ),
-      silver,
+      worn,
     ),
   );
   const dial = add(
     g,
-    mesh(new T.CircleGeometry(r * 0.89, 96), printed(face, 0.25)),
+    mesh(new T.CircleGeometry(r * 0.81, 96), printed(face, 0.25)),
     0,
     0.0091,
     0,
@@ -772,7 +777,7 @@ export function watch(parent) {
   dial.rotation.x = -Math.PI / 2;
   // Domed crystal.
   const dome = 0.62,
-    dr = (r * 0.9) / Math.sin(dome);
+    dr = (r * 0.82) / Math.sin(dome);
   const crystal = add(
     g,
     mesh(
@@ -826,7 +831,7 @@ export function watch(parent) {
   g.add(hinge);
   add(
     hinge,
-    mesh(new T.CylinderGeometry(r, r * 0.97, 0.0022, 96), silver),
+    mesh(new T.CylinderGeometry(r, r * 0.97, 0.0022, 96), worn),
     0,
     0,
     r,
@@ -845,14 +850,14 @@ export function watch(parent) {
   // Pendant, crown and bow at twelve o’clock.
   add(
     g,
-    mesh(new T.CylinderGeometry(0.0032, 0.0032, 0.004, 20), silver),
+    mesh(new T.CylinderGeometry(0.0032, 0.0032, 0.004, 20), worn),
     0,
     0.0045,
     -(r + 0.0018),
   ).rotation.x = Math.PI / 2;
   add(
     g,
-    mesh(new T.CylinderGeometry(0.0042, 0.0042, 0.0036, 32), silver),
+    mesh(new T.CylinderGeometry(0.0042, 0.0042, 0.0036, 32), worn),
     0,
     0.0045,
     -(r + 0.0055),
@@ -861,7 +866,7 @@ export function watch(parent) {
   const bowShape = new T.TorusGeometry(0.0085, 0.0011, 12, 48, Math.PI * 1.3);
   bowShape.rotateZ(-Math.PI * 0.15);
   bowShape.rotateX(-Math.PI / 2);
-  add(g, mesh(bowShape, silver), 0, 0.0035, -(r + 0.0125));
+  add(g, mesh(bowShape, worn), 0, 0.0035, -(r + 0.0125));
   // Blued steel spade hands.
   const steel = standard(0x1b2a4a, 0.85, 0.22);
   function hand(length, width) {
@@ -880,8 +885,8 @@ export function watch(parent) {
     return geo;
   }
   const hands = [
-    [r * 0.5, 0.0013],
-    [r * 0.74, 0.0009],
+    [r * 0.46, 0.0013],
+    [r * 0.67, 0.0009],
   ].map(([length, width], i) => {
     const pivot = new T.Group();
     pivot.position.y = 0.0093 + i * 0.0002;
@@ -897,6 +902,39 @@ export function watch(parent) {
     0,
   );
   contact(g, 0.07, 0.13, 0, 0.012);
+  // A curb chain runs off the bow and lies in a loose curl beside the watch.
+  const path = new T.CatmullRomCurve3(
+    [
+      [0, -0.0465],
+      [0.014, -0.054],
+      [0.034, -0.049],
+      [0.047, -0.03],
+      [0.044, -0.006],
+      [0.055, 0.016],
+      [0.076, 0.02],
+      [0.087, 0.003],
+      [0.079, -0.016],
+    ].map(([x, z]) => new T.Vector3(x, 0.0016, z)),
+  );
+  const count = 62;
+  const links = new T.InstancedMesh(new T.TorusGeometry(0.0021, 0.00062, 8, 18), worn, count);
+  const pose = new T.Object3D();
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    path.getPointAt(t, pose.position);
+    const along = path.getTangentAt(t);
+    // Every other link stands half on edge in the one before it.
+    pose.rotation.set(0, Math.atan2(-along.z, along.x), 0);
+    pose.rotateX(i % 2 ? 0.55 : -1.15);
+    pose.scale.set(1.3, 0.86, 1);
+    pose.updateMatrix();
+    links.setMatrixAt(i, pose.matrix);
+  }
+  add(g, links);
+  // The bar that goes through a waistcoat buttonhole.
+  const toggle = add(g, mesh(new T.CapsuleGeometry(0.0013, 0.017, 6, 14), worn), 0.0755, 0.0016, -0.0215);
+  toggle.rotation.z = Math.PI / 2;
+  toggle.rotation.y = 0.5;
   nameAll(g);
   return {
     group: g,

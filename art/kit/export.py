@@ -405,6 +405,9 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
     start = 0
     for name, (v, _, _) in zip(names, meshes):
         rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)
+        # A room may also correct the light its lamps throw (the fourth channel).
+        if hasattr(rules, "touch_up_switched"):
+            rules.touch_up_switched(name, v, out[start : start + len(v), 3])
         start += len(v)
     return out[: len(verts)], out[len(verts) :]
 

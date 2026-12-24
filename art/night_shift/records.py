@@ -116,8 +116,14 @@ def catalog():
             painting(0, 2.304, 1.727, 1.067, "chart")
         ledgers(-0.864, 2.588, 1.52, 3, 0.96)
         ledgers(-0.556, 2.575, 1.52, 2, 0.87)
-        for j in range(4):
-            with group((0.614, 2.547, 1.563 + 0.079 * j), rot=(0, 0, R(-0.08, 0.08))):
+        # Rolled charts, stacked three, two and one in a lipped tray.
+        box(0.614, 2.547, 1.5265, 0.57, 0.262, 0.013, flame, 0.002)
+        for s in (-1, 1):
+            box(0.614, 2.547 + s * 0.1265, 1.538, 0.57, 0.009, 0.036, ebony, 0.002)
+        turns = [R(-0.08, 0.08) for _ in range(4)]
+        for j, (y, z) in enumerate([(-1, 0), (0, 0), (1, 0), (-0.5, 1), (0.5, 1), (0, 2)]):
+            slide = turns[j % 4] * (0.4 if j < 4 else -0.3)
+            with group((0.614 + slide, 2.547 + 0.0772 * y, 1.5715 + 0.0668 * z), rot=(j * 1.3, 0, 0)):
                 roll(0, 0, 0, 0.496, 0.036)
 
 
@@ -157,10 +163,9 @@ def parcels():
                 continue
             if i in [2, 4] and j == 0:
                 for k in range(5):
-                    with group(
-                        (x + (k % 3 - 1) * 0.076, -0.045, z + 0.075 + 0.084 * (k // 3)),
-                        rot=(0, 0, pi / 2),
-                    ):
+                    # Three on the shelf and two in the hollows between them.
+                    across = (k - 1) * 0.0846 if k < 3 else (k - 3.5) * 0.0846
+                    with group((x + across, -0.045, z + 0.0625 + 0.0735 * (k // 3)), rot=(0, 0, pi / 2)):
                         roll(0, 0, 0, 0.402, 0.04)
                 continue
             m = rng.choice([cardboard, grey, green])

@@ -70,8 +70,12 @@ def board_lamp(z, length, reach=0.29):
     # of dark across the wall it hangs on.
     with item("lettering"):
         cyl(0, -reach, z, 0.026, length, bronze, (0, pi / 2, 0))
-        # The lit tube shows through the slot underneath.
-        box(0, -reach + 0.006, z - 0.0235, length - 0.05, 0.022, 0.012, opalescent, 0.004)
+        # Two striplights end to end in the open side, between rolled lips.
+        for side in (-1, 1):
+            bar((-length / 2 + 0.004, -reach + side * 0.0185, z - 0.0195), (length / 2 - 0.004, -reach + side * 0.0185, z - 0.0195), 0.0036, bronze)
+            cyl(side * length * 0.236, -reach, z - 0.0215, 0.0105, length * 0.41, opalescent, (0, pi / 2, 0), n=16)
+            cyl(side * length * 0.46, -reach, z - 0.0215, 0.0122, length * 0.04, aged, (0, pi / 2, 0), n=16)
+        cyl(0, -reach, z - 0.0215, 0.0122, length * 0.062, aged, (0, pi / 2, 0), n=16)
         for side in (-1, 1):
             x = side * length * 0.36
             cyl(x, -0.004, z - 0.09, 0.024, 0.008, aged, front, n=20)

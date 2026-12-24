@@ -163,6 +163,8 @@ vec3 harbourView(sampler2D night,sampler2D quay,vec3 d,vec3 eye,vec2 bend,float 
   c=mix(c,mix(water,town,smoothstep(.4105,.4145,uv.y)),smoothstep(-.03,.03,run));
   float wave=.57*sin(uv.y*692.+uv.x*31.+seconds*3.)+
              .39*sin(uv.y*435.+sin(uv.x*234.)+seconds*2.1);
+  // The wind comes in cats' paws, so no two stretches ruffle alike.
+  wave*=.15+1.5*nsNoise(vec3(uv.x*7.-seconds*.05,uv.y*26.,seconds*.11));
   wave*=(1.-smoothstep(.25,.40,uv.y))*smoothstep(-.25,.1,uv.y);
   float far=smoothstep(.02,.62,side)*smoothstep(.02,.34,uv.y)*(1.-smoothstep(.56,.86,uv.y));
   // The same grey-blue night as the quay's, with the lamps left warm.
@@ -187,22 +189,25 @@ vec3 harbourView(sampler2D night,sampler2D quay,vec3 d,vec3 eye,vec2 bend,float 
   float set=sea*smoothstep(-.012,.02,c.b-c.r);
   level=mix(level,min(level,.022),set);
   level/=1.+mix(5.5,16.,sea)*max(level-.05,0.);
+  // A lamp's path on the water pales as the sky it competes with grows bright.
+  float paled=sea*smoothstep(.03,.14,dot(c,vec3(.3,.55,.15)))*mix(.30,.80,warm);
+  level=mix(level,min(level,.030),paled);
   vec3 clouds=mix(mix(vec3(.30,.37,.50),vec3(.66,.45,.37),warm),
     mix(vec3(.19,.25,.37),vec3(.33,.33,.40),warm),smoothstep(.50,.86,uv.y));
   float open=clamp(smoothstep(.012,.075,level)*air+smoothstep(.004,.05,level)*sea*.62,0.,1.);
   open=max(open,.5*set);
   vec3 trough=min(c,vec3(.022));
   trough=mix(trough,vec3(dot(trough,vec3(.3,.55,.15))),.8);
-  vec3 land=mix(c,trough,set)*2.3*vec3(1.05,1.,.88)+mix(vec3(.036,.044,.060),vec3(.050,.047,.052),warm);
+  vec3 land=mix(c,trough,set)*2.3*vec3(1.05,1.,.88)+mix(vec3(.030,.037,.052),vec3(.029,.028,.034),warm);
   // The river gives back more of the high cloud than of the low glow.
   vec3 given=mix(clouds,vec3(.25,.29,.36),.62*sea);
   vec3 light_=mix(land,given*(.55+6.*level)*(1.-.2*sea),open)*(1.+.14*wave);
-  light_+=vec3(1.,.55,.2)*lamps*mix(.9,.45,warm)*(1.-air);
+  light_+=vec3(1.,.55,.2)*lamps*mix(.9,.45,warm)*(1.-air)*(1.-.9*paled);
   light_=mix(light_,clouds*.92,far*.55);
   // Mist lies on the water, thins with height, and drifts.
   float drift=nsNoise(vec3(d.x*5.+seconds*.02,d.y*13.,seconds*.013));
   float bank=exp(-pow((uv.y-.40)*7.,2.))*(.4+.6*drift);
-  light_=mix(light_,given*.88,bank*.36);
+  light_=mix(light_,given*.88,bank*mix(.20,.34,smoothstep(.02,.20,dot(light_,vec3(.33)))));
   return mix(dark,light_,day);
 }`;
 
@@ -271,6 +276,8 @@ ${plain}
     float wall=max(smoothstep(2.75,2.98,abs(at.x)),smoothstep(2.75,2.98,at.z));
     vec3 cosy=vec3(1.27,.98,.60)*dot(light,vec3(.3,.55,.15));
     light=mix(light,cosy,wall*.88*(1.-day)*smoothstep(-.25,.45,(light.b-light.r*.55)/(light.g+.001)));
+    // Green velvet by a blue window would turn teal along its edge.
+    if(surfaceKind>4.5&&surfaceKind<5.5&&at.z<-2.6)light=mix(light,cosy,.62*(1.-day));
   }
   // The head of the window and the curtains' heading face nothing but the lit
   // ceiling behind you.
@@ -292,7 +299,7 @@ ${plain}
     // Eyes grow used to the dark of the room: the boards show the morning
     // more than the meter would.
     float boards=1.+2.6*smoothstep(.5,.95,n.y)*(1.-smoothstep(.05,.9,at.y));
-    light+=vec3(.95,.86,.83)*(day*day*1.75*clear*boards*open/(1.05+reach*.46));
+    light+=vec3(.93,.87,.87)*(day*day*2.25*clear*boards*open/(1.05+reach*.46));
     light+=day*vec3(.036,.038,.043);
     // The frame itself: its sides and the sill look straight at the sky.
     if(at.z<-2.93&&abs(at.x)<1.47&&at.y>.9)
@@ -326,7 +333,7 @@ ${plain}
       float row=floor((at.z-10.1705)/.183);
       float worn=.66*nsNoise(vec3(at.x*1.15+row*7.3,row*3.1+at.z*1.4,3.))+
         .34*nsNoise(vec3(at.x*3.9-row*2.7,at.z*9.,7.));
-      pool=smoothstep(.47,.56,worn);
+      pool=smoothstep(.43,.66,worn);
     }
     bool boards=at.y<.03&&at.y>-.064&&at.z<15.2;
     vec2 pan=abs(at.xz-FIRE.xz);
@@ -350,7 +357,7 @@ ${plain}
       rough=mix(.80,.94,ash_);
       #endif
     }
-    albedo*=mix(vec3(1.),boards?vec3(.37,.345,.33):vec3(.56,.53,.51),film)*mix(1.,.62,pool);
+    albedo*=mix(vec3(1.),boards?vec3(.37,.345,.33):vec3(.56,.53,.51),film)*mix(1.,.80,pool);
     #ifndef FAST_PREVIEW
     // The water does the shining (see soaked below), so the wood under it
     // must not shine as well.
@@ -399,7 +406,7 @@ const detail = `${plain}
     float ash_=smoothstep(.70,.86,noise3(vec3(face*230.,at.x+at.z))*.8+noise3(vec3(face*61.,3.))*.25)*resolve(.0045,footprint);
     float skin=noise3(vec3(face*34.,at.x-at.z));
     float run=nsNoise(vec3(face.x*5.3,face.y*.55,6.))*.6+nsNoise(vec3(face.x*17.,face.y*1.3,1.))*.4;
-    albedo*=(.80+.40*skin)*(1.-.38*ash_)*mix(1.08,.72,smoothstep(.42,.74,run));
+    albedo*=(.80+.40*skin)*(1.-.38*ash_)*mix(1.06,.79,smoothstep(.42,.78,run));
     height-=.0007*ash_;
   }
   // The panelling round the walls has had fifty years of dusters and no polish.
@@ -490,7 +497,7 @@ vec3 soaked(vec3 v,vec3 n,float pool,bool boards){
     lean+=vec2(nsNoise(vec3(at.xz*17.,seconds*.9))-.5,nsNoise(vec3(at.zx*19.,seconds*.8+4.))-.5)*.018*pool;
     lean+=plops(at.xz,px)*mix(.035,.11,pool)*rain;
     m=normalize(vec3(lean.x,1.,lean.y));
-    rough=mix(.30,.115,pool);
+    rough=mix(.30,.18,pool);
   }
   vec2 pan=abs(at.xz-FIRE.xz);
   bool tray=at.y<.03&&at.y>0.&&max(pan.x,pan.y)<.374;
@@ -605,7 +612,7 @@ if(film>.01)
         c+=vec3(2.1,.92,.36)*(i==0?1.:i==1?.6:.35)*BEHIND(vec3(0.,2.435,i==0?9.:i==1?6.87:4.64),vec2(.95,2.4));
       c*=1.+.12*reed;
     }else{
-      vec3 dark=vec3(.008,.013,.024)*(1.+.8*high);
+      vec3 dark=vec3(.0085,.0112,.0165)*(1.+.9*high);
       dark+=vec3(1.,.62,.29)*(.30*BEHIND(DOOR_LAMP,vec2(1.8,3.4))+
         .16*BEHIND(PIER_LAMP,vec2(1.5,3.2))+.16*BEHIND(PIER_LAMP*vec3(-1.,1.,1.),vec2(1.5,3.2)));
       dark+=vec3(1.,.36,.10)*(.13+.03*gutter(seconds))*BEHIND(FIRE,vec2(1.6,2.2));
@@ -613,8 +620,9 @@ if(film>.01)
       float deck=smoothstep(.35,1.25,at.y+.06*reed);
       vec3 dawnlit=mix(vec3(.30,.20,.17),vec3(.53,.37,.31),smoothstep(.9,2.5,at.y+.048*reed));
       dawnlit+=vec3(0.,.02,.06)*smoothstep(-.2,.9,at.x);
-      dawnlit=mix(mix(vec3(.12,.15,.22),vec3(.30,.37,.49),high),dawnlit,smoothstep(.30,.92,day));
-      dawnlit*=mix(vec3(.30,.31,.33),vec3(1.),deck);
+      dawnlit=mix(mix(vec3(.13,.145,.18),vec3(.31,.355,.43),high),dawnlit,smoothstep(.30,.92,day));
+      dawnlit*=mix(vec3(.36,.30,.25),vec3(1.),deck);
+      dark*=mix(vec3(1.05,.72,.50),vec3(1.),deck);
       c=mix(dark,dawnlit,day);
       c*=1.+.13*reed+.047*sin(at.x*23.+at.y*.91);
     }
@@ -678,7 +686,12 @@ if(film>.01)
     // Opal glass: brightest where you look straight through at the bulb,
     // falling off toward the rim, so a globe reads as a globe.
     float body=mix(.34,1.,pow(facing,.8));
-    c=vec3(2.45,1.04,.42)*body+vec3(.5,.36,.2)*pow(facing,7.);
+    if(at.z>3.3&&at.z<10.1&&abs(at.x)>.9){
+      // The striplights over the boards: a filament down each tube, hottest
+      // in the middle and dull at the caps.
+      float u=abs(at.z-(at.z<5.8?4.68:at.z<7.97?6.91:9.02))-.23,hot=exp(-u*u*52.);
+      c=vec3(2.1,.98,.40)*(.16+.92*hot)*mix(.6,1.,facing)+vec3(.55,.38,.2)*hot*pow(facing,3.);
+    }else c=vec3(2.45,1.04,.42)*body+vec3(.5,.36,.2)*pow(facing,7.);
   }
 }
 `;

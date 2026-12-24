@@ -169,6 +169,8 @@ def clock():
     box(0, -0.181, 1.264, 0.449, 0.012, 1.165, wood)
     trim(0, -0.211, 1.266, 0.474, 1.108, 0.026, 0.061, flame)
     trim(0, -0.234, 1.266, 0.425, 1.067, 0.009, 0.011, brass)
+    # The rail that closes the trunk under the hood.
+    box(0, -0.207, 1.8405, 0.5, 0.07, 0.027, flame, 0.003)
     for s in [-1, 1]:
         for z, h in [(1.26, 1.159), (2.267, 0.663)]:
             x = s * (0.279 if z < 2 else 0.343)
@@ -177,11 +179,11 @@ def clock():
                 cyl(x, -0.215, z + a * (h / 2 - 0.05), 0.055, 0.077, ebony)
                 ring(x, -0.215, z + a * (h / 2 - 0.09), 0.047, 0.005, brass)
         # Each gut line runs from the movement down to the hook on its weight.
-        top = 1.543 + 0.107 * s
+        top = 1.59 + 0.08 * s
         cyl(0.112 * s, -0.21, (top + 0.03 + 1.857) / 2, 0.0026, 1.857 - top - 0.03, brass)
         ring(0.112 * s, -0.21, top + 0.021, 0.0095, 0.0026, brass, front)
         lathe(0.112 * s, -0.21, top - 0.001, [(0.02, 0), (0.018, 0.005), (0.006, 0.008), (0.005, 0.014), (0, 0.015)], aged, 24)
-        cyl(0.112 * s, -0.21, 1.423 + 0.107 * s, 0.033, 0.24, brass)
+        cyl(0.112 * s, -0.21, top - 0.12, 0.033, 0.24, brass)
     with item("pendulum"):
         cyl(0, -0.209, 1.474, 0.01, 0.676, brass)
         cyl(0, -0.211, 1.063, 0.143, 0.03, brass, front)
@@ -314,7 +316,7 @@ def frond(length, azimuth, rise, droop, m, back):
                 sag = R(0.26, 0.42)
                 wide = 0.0125 + 0.006 * sin(pi * j / pairs)
                 rows = []
-                for k, (q, w) in enumerate(((0.0, 0.25), (0.22, 0.9), (0.55, 1.0), (0.82, 0.62), (1.0, 0.04))):
+                for k, (q, w) in enumerate(((0.0, 0.25), (0.1, 0.66), (0.26, 0.92), (0.46, 0.98), (0.66, 0.84), (0.84, 0.5), (1.0, 0.03))):
                     s = q * reach
                     # Out sideways and forward along the rib, sagging with length.
                     px = x + fx * s * lean

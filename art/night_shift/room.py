@@ -2,6 +2,8 @@
 
 from random import Random
 
+from mathutils import Vector
+
 import studio
 from studio import (
     R,
@@ -151,8 +153,9 @@ def parquet_floor():
     from wooden import panel_dark, parquet, parquet_dark, parquet_pale
 
     dice = Random(41)
-    # Dark solid subfloor, seen only in the joints.
-    box(0, 0, -0.056, 6.5, 6.5, 0.1, panel_dark, 0)
+    # Dark solid subfloor, seen only in the joints. It lies just under the
+    # blocks: a deep joint is a black line that breaks into dots far off.
+    box(0, 0, -0.0508, 6.5, 6.5, 0.1, panel_dark, 0)
     finishes = [parquet, parquet, parquet, parquet_dark, parquet_pale]
     inner = 2.86
     for k in range(4):
@@ -375,6 +378,31 @@ def tassel(x, y, z):
                   (x + r * cos(a), y + r * sin(a), end)], 0.0021, bullion)
 
 
+def laid_cord(points, r, m):
+    """Three strands twisted into one cord along a smooth line of points."""
+    path = []
+    ends = [points[0], *points, points[-1]]
+    for a, b, c, d in zip(ends, ends[1:], ends[2:], ends[3:]):
+        for k in range(24):
+            t = k / 24
+            path.append(Vector([0.5 * (2 * q + (s - p) * t + (2 * p - 5 * q + 4 * s - u) * t * t + (3 * q - p - 3 * s + u) * t**3)
+                                for p, q, s, u in zip(a, b, c, d)]))
+    path.append(Vector(points[-1]))
+    strands = [[], [], []]
+    side, turn = Vector((0.31, 0.17, 0.93)), 0.0
+    for k, p in enumerate(path):
+        along = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized()
+        side = (side - along * side.dot(along)).normalized()
+        other = along.cross(side)
+        if k:
+            turn += (p - path[k - 1]).length / r * 0.95
+        for i in range(3):
+            a = turn + i * tau / 3
+            strands[i].append(tuple(p + (side * cos(a) + other * sin(a)) * r * 0.5))
+    for line in strands:
+        tube(line, r * 0.55, m)
+
+
 def curtain(side):
     # Velvet gathers interpolate between a broad top, a tied waist and the hem.
     # The heading is sewn into pleats and hung from rings on the pole.
@@ -417,23 +445,20 @@ def curtain(side):
     ring(side * 1.525, 2.978, 1.35, 0.021, 0.0085, brass, front)
     cyl(side * 1.512, 2.96, 1.342, 0.0235, 0.03, aged, (0, pi / 2, 0), n=20)
     for dz in [0, 0.02, 0.04]:
-        tube(
+        laid_cord(
             [
                 (side * 1.516, 2.962, 1.326 + dz * 0.75),
+                (side * 1.468, 2.868, 1.275 + dz * 0.9),
                 (side * 1.4, 2.826, 1.24 + dz),
-                (side * 1.29, 2.86, 1.243 + dz),
+                (side * 1.332, 2.828, 1.234 + dz),
+                (side * 1.29, 2.862, 1.243 + dz),
+                (side * 1.28, 2.925, 1.255 + dz),
                 (side * 1.295, 2.992, 1.27 + dz),
             ],
-            0.011,
+            0.0105,
             bullion,
-            bezier=True,
         )
-    tube(
-        [(side * 1.326, 2.83, 1.245), (side * 1.285, 2.81, 1.15), (side * 1.295, 2.83, 1.006)],
-        0.0055,
-        bullion,
-        bezier=True,
-    )
+    laid_cord([(side * 1.326, 2.83, 1.245), (side * 1.288, 2.812, 1.15), (side * 1.29, 2.818, 1.07), (side * 1.295, 2.83, 1.0)], 0.0058, bullion)
     with up_close():
         tassel(side * 1.295, 2.83, 1.01)
 

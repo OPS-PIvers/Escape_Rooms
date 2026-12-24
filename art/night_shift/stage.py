@@ -239,6 +239,20 @@ class NightShift(Rules):
             points[dial, 0] -= 0.05
         return points
 
+    def touch_up_switched(self, name, verts, light):
+        """The lanterns lay the stacked crates on the wall behind them in one
+        hard bar. Most of it is filled in by light off the wet boards."""
+        if name != "yard":
+            return
+        x, y, z = verts[:, 0], verts[:, 1], verts[:, 2]
+        behind = (np.abs(x) > 1.6) & (np.abs(y + 10.32) < 0.06) & (z > 0.3) & (z < 2.4)
+        for side in (behind & (x > 0), behind & (x < 0)):
+            if side.sum() < 400:
+                continue  # a batch with none of the brickwork in it
+            real = (light[side] / 255.0) ** 4
+            real += 0.7 * np.maximum(0, np.percentile(real, 70) - real)
+            light[side] = np.minimum(255, 255 * real**0.25).astype(np.uint8)
+
     def touch_up(self, name, verts, light, materials):
         # The outsides of the pedestals are baked closed. A tray that slides
         # clear of the rail picks up reflected daylight from the window behind

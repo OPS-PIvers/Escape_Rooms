@@ -41,10 +41,16 @@ function seascape(shared, clock) {
        vec3 c=farBank(dawn,r,day,0.);
        // Rags of mist lie on the water under the far bank and never quite hold
        // still. They stay low: the ship behind them keeps her hull.
-       float drift=.65*nsNoise(vec3(r.x*9.+seconds*.021,r.y*70.,seconds*.017))+
-         .35*nsNoise(vec3(r.x*27.-seconds*.013,r.y*160.,seconds*.03));
-       float bank=exp(-pow((r.y+.004)*62.,2.))*smoothstep(.34,.78,drift);
-       c=mix(c,mix(vec3(.030,.044,.068),vec3(.40,.33,.33),day),bank*mix(.55,.42,day));
+       // Its own drift bends it, so that no edge of it runs level.
+       vec2 lie=vec2(r.x*7.+seconds*.016,seconds*.012);
+       float lift=nsNoise(vec3(lie,2.))+.5*nsNoise(vec3(lie*2.7,5.))-.75;
+       float y=r.y+lift*.017;
+       float drift=.55*nsNoise(vec3(r.x*11.+y*37.+seconds*.021,y*58.-r.x*6.,seconds*.017))+
+         .30*nsNoise(vec3(r.x*29.-y*61.-seconds*.013,y*120.+r.x*17.,seconds*.03))+
+         .15*nsNoise(vec3(r.x*73.+y*90.,y*260.-r.x*31.,seconds*.04));
+       // It thins out over the water more slowly than it rises.
+       float bank=exp(-pow((y+.006)*(y<-.006?40.:66.),2.))*smoothstep(.30,.80,drift);
+       c=mix(c,mix(vec3(.026,.038,.058),vec3(.37,.31,.315),day),bank*mix(.46,.36,day));
        gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
      }`,
@@ -278,7 +284,7 @@ function signalLens(id, { day, dawn }) {
        float off=dot(n.xz,side);
        float flame=exp(-off*off*9.)*(.55+.45*exp(-y*y*60.));
        vec3 deep=tint*tint*(.52+.36*front);
-       vec3 hot=mix(tint,vec3(1.,.93,.80),.30*flame)*(.62+1.15*flame);
+       vec3 hot=mix(tint,vec3(1.,.93,.80),.30*flame)*(.50+1.25*flame);
        vec3 on=mix(deep,hot,clamp(.25+1.1*flame,0.,1.));
        on*=(1.-.48*seam)*(1.+.30*edge+.12*belt);
        // Unlit, it shows the river upside down in every ring, the dark burner
@@ -306,22 +312,61 @@ function signalLens(id, { day, dawn }) {
        vec3 glass=mix(off_,on,lit);
        glass+=outside*rim*(1.-.6*lit)+vec3(1.,.72,.40)*(shine*.9+line*.22*(.35+.65*edge+.5*belt));
        glass*=1.-.60*smoothstep(.40,.5,abs(y));
+       // Lit glass rolls off toward white and keeps its ribs.
+       glass=mix(glass,1.06*(1.-exp(-1.25*glass)),lit);
        gl_FragColor=vec4(glass,1.);
        #include <colorspace_fragment>
      }`,
   });
   const bulb = new T.Mesh(
-    new T.CylinderGeometry(0.164, 0.164, 0.376, 32),
+    new T.CylinderGeometry(0.164, 0.164, 0.376, 64),
     glass,
   );
   bulb.name = "signal-" + id;
   group.add(bulb);
   const bands = [];
+  // Hoops of rolled brass, blacked by the weather and worn on the edges.
+  const hoop = new T.LatheGeometry(
+    [
+      [0.1645, -0.0145],
+      [0.1685, -0.0145],
+      [0.1712, -0.0125],
+      [0.1722, -0.0075],
+      [0.1722, 0.0075],
+      [0.1712, 0.0125],
+      [0.1685, 0.0145],
+      [0.1645, 0.0145],
+    ].map(([r, h]) => new T.Vector2(r, h)),
+    56,
+  );
+  const japanned = new T.ShaderMaterial({
+    uniforms: { day, lit, tint: { value: tint } },
+    vertexShader: `varying vec3 at;varying vec3 facing;varying float edge;
+    void main(){
+      vec4 p=modelMatrix*vec4(position,1.);
+      at=p.xyz;facing=mat3(modelMatrix)*normal;edge=position.y/.0145;
+      gl_Position=projectionMatrix*viewMatrix*p;
+    }`,
+    fragmentShader: `varying vec3 at;varying vec3 facing;varying float edge;
+    uniform float day;uniform float lit;uniform vec3 tint;
+    void main(){
+      vec3 v=normalize(cameraPosition-at),n=normalize(facing),r=reflect(-v,n);
+      vec3 body=mix(vec3(.030,.021,.013),vec3(.058,.042,.027),smoothstep(.55,.95,abs(edge)));
+      vec3 sky=mix(vec3(.05,.07,.11),vec3(.75,.66,.66),day);
+      vec3 c=body*(sky*(.6+.6*n.y)+vec3(.55,.36,.2)*(.35+.65*max(0.,dot(n.xz,normalize(vec2(0.,-1.))))));
+      // The lanterns either side draw a line down the metal; the lens lights its lips.
+      for(int i=0;i<2;i++){
+        vec3 l=normalize(vec3(i==0?3.4:-3.4,2.97,14.4)-at);
+        c+=vec3(1.,.66,.34)*(.05*max(0.,dot(n,l))+.55*pow(max(0.,dot(normalize(r.xz),normalize(l.xz))),70.)*(.35+.65*smoothstep(-.4,.8,r.y+.4)))*.30;
+      }
+      c+=sky*.10*pow(1.-max(0.,dot(v,n)),4.);
+      c+=tint*lit*.16*smoothstep(.80,1.,abs(edge));
+      gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`,
+  });
   for (let i = 0; i < 3; i++) {
-    const ring = new T.Mesh(
-      new T.CylinderGeometry(0.169, 0.169, 0.028, 32),
-      new T.MeshBasicMaterial({ color: 0x38322a }),
-    );
+    const ring = new T.Mesh(hoop, japanned);
     ring.name = bulb.name;
     group.add(ring);
     bands.push(ring);
