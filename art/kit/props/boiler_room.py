@@ -542,9 +542,11 @@ def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), s
     links = 48
     with item(chain) if chain else nullcontext():
         for k in range(links):
-            z = 0.42 + k * (h + 0.1 - 0.42) / links
+            z = 0.42 + k * (h + 0.0825 - 0.42) / (links - 1)
             with group((0.338 + 0.01 * sin(pi * k / links), face - 0.076 - 0.012 * k / links, z), rot=(0, 0, pi / 2 * (k % 2))):
                 ring(0, 0, 0, 0.0125, 0.0021, worn_casting, side, n=14)
+        # The last link hangs from a shackle over the lever.
+        ring(0.338, face - 0.088, h + 0.102, 0.0115, 0.0023, worn_casting, flat, n=18)
     with group((0.338, y0 + 0.02, h + 0.1)):
         cyl(0, 0.05, -0.05, 0.02, 0.09, casting, n=24)
         lathe(0, 0.05, -0.01, [(0, 0), (0.05, 0), (0.055, 0.01), (0.055, 0.02), (0.03, 0.034), (0, 0.036)], casting, 40)

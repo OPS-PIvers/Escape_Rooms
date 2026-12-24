@@ -3,19 +3,10 @@
 import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, lathe, softBox, canvasMap, paperTooth, seeded, printed, standard, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
+import { GRAINS } from "./grains.js";
 const PI = Math.PI;
 const sides = [-1, 1];
 const red = 0x823324;
-
-// Value noise for the snow and the brass, by position in the yard.
-const GRAINS = `
-        float flake(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-        float grains(vec3 p) {
-          vec3 i = floor(p), f = fract(p);
-          f = f * f * (3. - 2. * f);
-          return mix(mix(mix(flake(i), flake(i + vec3(1, 0, 0)), f.x), mix(flake(i + vec3(0, 1, 0)), flake(i + vec3(1, 1, 0)), f.x), f.y),
-                     mix(mix(flake(i + vec3(0, 0, 1)), flake(i + vec3(1, 0, 1)), f.x), mix(flake(i + vec3(0, 1, 1)), flake(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-        }`;
 
 // Snow that has settled and frozen: every loaf along the rails sags and
 // swells in its own place, and up close the crust is granular.
@@ -187,6 +178,58 @@ function weathered(grain, tint) {
   return material;
 }
 
+// House paint on boards that have had sixty winters and no brush since the
+// war: flaked to grey wood along the lower edges and near the ground, a rust
+// run under some of the nails, and grime where the snow has lain.
+function flaking(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vBoardAt;\nvarying vec3 vBoardFace;\nvarying vec3 vBoardSize;\nvarying vec3 vBoardIn;\nvarying float vBoardSeed;\nvoid main() {")
+      .replace(
+        "#include <fog_vertex>",
+        `#include <fog_vertex>
+        vBoardSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vBoardAt = position * vBoardSize;
+        vBoardFace = normal;
+        vBoardIn = (instanceMatrix * vec4(position, 1.)).xyz;
+        vBoardSeed = fract(dot(instanceMatrix[3].xyz, vec3(3.71, 9.13, 5.37)));`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `varying vec3 vBoardAt; varying vec3 vBoardFace; varying vec3 vBoardSize; varying vec3 vBoardIn; varying float vBoardSeed;${GRAINS}\nvoid main() {`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        vec3 boardSide = abs(vBoardFace);
+        float boardY = boardSide.y > .5 ? vBoardAt.z : vBoardAt.y;
+        float nearBy = 1. - smoothstep(3., 10., length(vViewPosition));
+        float weather = .6 * grains(vBoardIn * vec3(.9, 1.3, .9)) + .4 * grains(vBoardIn * 3.7);
+        float low = 1. - smoothstep(.3, 1.7, vBoardIn.y);
+        float lower = 1. - smoothstep(0., .03, boardY + .5 * vBoardSize.y);
+        float curl = .5 * grains(vec3(vBoardAt.x * 13., boardY * 52., vBoardSeed * 61.)) + .32 * grains(vec3(vBoardAt.x * 41., boardY * 130., vBoardSeed * 23.)) + .18 * grains(vec3(vBoardAt.x * 130., boardY * 330., 3.));
+        float flakeAt = (vBoardSize.z > .1 ? .8 : .765) - .1 * low - .075 * lower * step(vBoardSize.z, .1) - .1 * (weather - .5);
+        float flaked = smoothstep(flakeAt, flakeAt + .012, curl);
+        float lip = smoothstep(flakeAt - .03, flakeAt, curl) * (1. - flaked);
+        float strands = grains(vec3(vBoardAt.x * 11., boardY * 620., vBoardSeed * 9.));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.86, .84, .8), smoothstep(.35, .8, weather) * .75 + .3 * low) * (.965 + .07 * vBoardSeed);
+        diffuseColor.rgb *= 1. + .07 * lip * nearBy;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .33, .3) * (.62 + .6 * strands), flaked * .9);
+        // Lengths butted together, and nails into every other stud.
+        if (vBoardSize.x > 1. && vBoardSize.z < .1 && boardSide.z > .5) {
+          float butt = abs(fract(vBoardIn.x / 3.66 + vBoardSeed * 5.) - .5) * 3.66;
+          diffuseColor.rgb *= 1. - .6 * (1. - smoothstep(.0008, .0022 + .7 * fwidth(vBoardIn.x), butt)) * nearBy;
+          float stud = vBoardIn.x / .81;
+          vec2 nail = vec2((fract(stud) - .5) * .81, vBoardAt.y + .5 * vBoardSize.y - .026);
+          float rusty = step(.45, fract(sin(floor(stud) * 12.9 + vBoardSeed * 78.) * 437.5));
+          float run = (1. - smoothstep(.001, .0065, abs(nail.x))) * smoothstep(-.03, 0., nail.y) * step(nail.y, .004);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .19, .1), (.42 * run + .8 * (1. - smoothstep(.0026, .0044, length(nail)))) * rusty * nearBy);
+        }`,
+      )
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n        roughnessFactor = mix(roughnessFactor, .95, max(flaked, .5 * low));");
+  };
+  material.customProgramCacheKey = () => "flaking paint";
+  return material;
+}
+
 // Boards with the same finish share a single draw call. The first axis is
 // the grain, so turn the whole board for stiles, posts and balusters.
 async function timber(scene) {
@@ -219,6 +262,7 @@ async function timber(scene) {
   const paint = (tint) => printed(surface, 0.73, { color: tint, bumpMap: surface, bumpScale: 0.004 });
   const m = {
     white: paint(0xf8f5e9),
+    clapboard: flaking(paint(0xf8f5e9)),
     cream: paint(0xffedca),
     rail: weathered(grain, 0x8a6a52),
     fence: weathered(grain, 0x8f7961),
@@ -231,6 +275,7 @@ async function timber(scene) {
     brick: standard(0x86503d, 0, 0.92),
     mortar: standard(0x8f877a, 0, 0.96),
     wood: paint(0xd9975c),
+    grain,
     iron: standard(0x373638, 0.42, 0.54),
     snow: crusted(standard(0xe9eef8, 0, 0.94)),
     cap: crusted(standard(0xe9eef8, 0, 0.94)),
@@ -341,7 +386,7 @@ function clapboards(plank, x, z, count, width) {
   for (let i = 0; i < count; i++) {
     const y = 0.5 + i * 0.162;
     const w = width(y);
-    plank("white", x, y, z, w, 0.178, 0.049, 0.105);
+    plank("clapboard", x, y, z, w, 0.178, 0.049, 0.105);
     plank("lap", x, y - 0.079, z - 0.03, w, 0.021, 0.019);
   }
 }
@@ -717,7 +762,7 @@ function steps(scene, plank, white) {
   }
   // A square post on a base block, with a two-step capital under the beam.
   const post = (x, z) => {
-    plank("white", x, 1.8, z, 2.72, 0.176, 0.176, 0, 0, PI / 2);
+    plank("clapboard", x, 1.8, z, 2.72, 0.176, 0.176, 0, 0, PI / 2);
     for (const [y, w, h] of [[0.53, 0.236, 0.18], [0.633, 0.206, 0.03], [3.035, 0.21, 0.035], [3.12, 0.25, 0.09]]) plank("trim", x, y, z, w, h, w);
   };
   const balusters = (x0, x1, z0, z1) => {
@@ -753,7 +798,7 @@ function steps(scene, plank, white) {
   plank("green", 0, 3.27, front, wide + 0.2, 0.21, 0.2);
   // Beaded ceiling, roof boards, fascia, and the snow on top.
   for (let i = 0; i < 17; i++) plank("trim", 0, 3.392, 3.2 + 0.158 * i, wide + 0.3, 0.018, 0.152);
-  plank("rail", 0, 3.57, 4.48, wide + 0.62, 0.15, 3.09, -0.183);
+  plank("trim", 0, 3.57, 4.48, wide + 0.62, 0.15, 3.09, -0.183);
   plank("cream", 0, 3.31, 2.945, wide + 0.66, 0.17, 0.04);
   drift(scene, white, 0, 3.645, 4.43, wide + 0.76, 3.24, -0.183, 0, 77);
 }

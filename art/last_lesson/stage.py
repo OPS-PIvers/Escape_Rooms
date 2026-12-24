@@ -10,6 +10,8 @@ the whole set; RULES carries the export rules for its pieces.
 import sys
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
 sys.path.insert(0, str(HERE.parent / "night_shift"))
@@ -136,6 +138,26 @@ class Lesson(Rules):
         # bakes far past white. The eye would stop down for it.
         if name == "loft-lantern":
             light[:] = (light * 0.55).astype(light.dtype)
+
+    def touch_up_charts(self, at, light):
+        # What is left of those far smudges on the attic's end walls. Each wall
+        # follows the slow fall of its own light, fitted over the whole of it,
+        # and keeps the dark it has under the roof and along the floor.
+        from attic import FLOOR, GABLE, roof_z
+
+        for end in (-1, 1):
+            wall = np.flatnonzero((at[:, 3] * end < -0.95) & (np.abs(at[:, 0] - end * GABLE) < 0.09) & (at[:, 2] > FLOOR - 0.05))
+            y, z = at[wall, 1], at[wall, 2] - FLOOR
+            terms = np.stack([np.ones_like(y), y, z, y * y, y * z, z * z], axis=1)
+            seen = light[wall].astype("f4")
+            open_wall = np.ones(len(wall), bool)
+            for _ in range(6):
+                k = np.linalg.lstsq(terms[open_wall], seen[open_wall], rcond=None)[0]
+                trend = terms @ k
+                open_wall = seen[:, :3].mean(axis=1) > trend[:, :3].mean(axis=1) * 0.94
+            roof = np.array([roof_z(v) for v in y]) - FLOOR - z
+            free = np.clip((np.minimum(roof, z + 0.1) - 0.12) / 0.4, 0, 1)[:, None]
+            light[wall] = np.rint(np.maximum(seen, seen + (trend * 0.97 - seen) * free)).clip(0, 255)
 
 
 RULES = Lesson()

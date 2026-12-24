@@ -39,7 +39,7 @@ function drifts(trees, x, z) {
     const tail = 1 + 0.55 * Math.max(0, (dx * 0.8 + dz * 0.6) / Math.sqrt(d + 0.01));
     const lump = 1 + 0.16 * Math.sin(5 * Math.atan2(dz, dx) + tx * 3);
     y += (0.07 + 0.026 * h) * Math.exp(-d / (0.0145 * h * h * tail * lump));
-    shade *= 1 - 0.34 * Math.exp(-d / (0.035 * h * h));
+    shade *= 1 - 0.46 * Math.exp(-d / (0.046 * h * h));
     if (bank) {
       // The wind has banked snow over the tips of the lowest boughs, on the
       // side toward the yard.
@@ -278,7 +278,7 @@ export async function winter(scene, low) {
   const rand = seeded(19570215);
   pine.colorSpace = T.SRGBColorSpace;
   pine.anisotropy = getAnisotropy();
-  const trunk = new T.MeshBasicMaterial({ map: pine, color: 0xcae2ff, alphaTest: 0.45, side: T.DoubleSide });
+  const trunk = new T.MeshBasicMaterial({ map: pine, color: 0xcae2ff, alphaTest: 0.45, alphaToCoverage: true, side: T.DoubleSide });
   // Trees that stand against the sunrise catch it along their near edge.
   trunk.onBeforeCompile = (shader) => {
     shader.uniforms.sunrise = { value: sunlight.position.clone().normalize() };
@@ -289,61 +289,75 @@ export async function winter(scene, low) {
       .replace("void main() {", "uniform vec3 sunrise;\nvarying vec3 vStands;\nvoid main() {")
       .replace(
         "#include <alphatest_fragment>",
-        `#include <alphatest_fragment>
+        `// The outline is cut to a pixel's width, whatever the distance.
+        diffuseColor.a = clamp((diffuseColor.a - .45) / max(fwidth(diffuseColor.a), .0001) + .5, 0., 1.);
+        if (diffuseColor.a <= 0.) discard;
+        // Close by, bring back the edge that enlarging the picture softens.
+        vec2 texel = 1.15 / vec2(textureSize(map, 0));
+        vec3 soft = texture2D(map, vMapUv + vec2(texel.x, 0.)).rgb + texture2D(map, vMapUv - vec2(texel.x, 0.)).rgb + texture2D(map, vMapUv + vec2(0., texel.y)).rgb + texture2D(map, vMapUv - vec2(0., texel.y)).rgb;
+        float enlarged = 1. - smoothstep(.4, 1.2, length(fwidth(vMapUv) / texel));
+        diffuseColor.rgb = max(diffuseColor.rgb + diffuse * (sampledDiffuseColor.rgb - .25 * soft) * enlarged * 1.1, 0.);
         vec3 away = normalize(vStands - cameraPosition);
         float against = pow(max(0., dot(normalize(away.xz), normalize(sunrise.xz))), 5.);
         vec3 across = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-        vec2 toSun = normalize(vec2(dot(sunrise - away, across), .34));
+        vec2 toSun = normalize(vec2(dot(sunrise - away, across) * (dFdx(vMapUv.x) < 0. ? -1. : 1.), .34));
         float rim = 1. - .5 * (texture2D(map, vMapUv + toSun * vec2(.007, .0105)).a + texture2D(map, vMapUv + toSun * vec2(.015, .0225)).a);
         float pale = dot(diffuseColor.rgb, vec3(.3, .59, .11));
         diffuseColor.rgb *= mix(vec3(1.), vec3(1.07, .95, .86), against);
         diffuseColor.rgb += against * rim * vec3(1., .5, .24) * (.1 + .75 * pale);`,
       );
   };
-  const types = [0, 1].map((n) => {
+  // Two trees, and the same two the other way round.
+  const types = [0, 1, 2, 3].map((n) => {
+    const kind = n % 2, turned = n > 1;
     const geo = new T.PlaneGeometry(0.75, 1, 3, 5);
     const { uv, position } = geo.attributes;
     for (let i = 0; i < uv.count; i++) {
-      uv.setX(i, (uv.getX(i) + n) * 0.5);
+      uv.setX(i, ((turned ? 1 - uv.getX(i) : uv.getX(i)) + kind) * 0.5);
       position.setZ(i, Math.cos(position.getX(i) * 6) * 0.036);
     }
     // The first picture's trunk stands a little right of its middle.
-    return geo.translate(n ? -0.002 : -0.017, 0, 0);
+    return geo.translate((kind ? -0.002 : -0.017) * (turned ? -1 : 1), 0, 0);
   });
-  // Arrange in broken clusters, leaving a gap to see the open fields.
   const trees = [], stand = [];
+  const plant = (n, x, y, z, h, wide, bank, near) => {
+    const t = add(scene, mesh(types[n], trunk), x, y, z);
+    t.scale.set(h * wide, h, h);
+    t.rotation.y = Math.atan2(-x, -z);
+    t.castShadow = near;
+    trees.push(t);
+    stand.push({ x, z, h, wide, kind: n % 2, bank, n });
+  };
+  // The nearest five stand to their lowest boughs in the snow, and far enough
+  // off that their picture is never drawn larger than it is.
+  for (const [x, z, h, n] of [
+    [-10.2, -6.6, 7.6, 0],
+    [-12.2, 1.8, 9, 1],
+    [7.6, -10, 8, 2],
+    [11.3, -6.2, 8.2, 3],
+    [12.6, 2.8, 9.4, 0],
+  ])
+    plant(n, x, (n % 2 ? 0.455 : 0.41) * h, z, h, 1, n % 2 ? 0 : 0.034 * h, true);
+  // Arrange the rest in broken clusters, leaving a gap to see the open fields.
   for (let row = 0; row < 3; row++)
     for (let j = 0; j < 24 + 12 * row; j++) {
       const a = ((j + rand() * 0.82) * tau) / (24 + 12 * row) - Math.PI;
       if (a > -0.96 && a < 0.22) continue;
       const r = 9.6 + 9 * row + rand() * 7;
-      const h = lerp(4, 11, rand()) * (row === 2 ? 1.2 : 1);
+      const x = r * Math.sin(a), z = -r * Math.cos(a);
+      const walk = Math.hypot(Math.max(0, Math.abs(x) - 4.76), Math.max(0, Math.abs(z) - 5));
+      const h = Math.min(lerp(4, 11, rand()) * (row === 2 ? 1.2 : 1), walk / 0.72);
+      const wide = 0.82 + rand() * 0.4;
+      const first = Math.floor(rand() * 4);
       // None growing through the school.
       if (r * Math.sin(a) > -15 && r * Math.sin(a) < 15 && -r * Math.cos(a) > 4.4 && -r * Math.cos(a) < 12) continue;
-      const x = r * Math.sin(a), z = -r * Math.cos(a), kind = Number(rand() < 0.46);
-      const t = add(scene, mesh(types[kind], trunk), x, 0.46 * h + rolling(x, z), z);
-      const wide = 0.82 + rand() * 0.4;
-      t.scale.set(h * wide, h, h);
-      stand.push({ x, z, h, wide, kind });
-      t.rotation.y = -a;
-      t.castShadow = row === 0;
-      trees.push(t);
+      // Two of a kind never stand one behind the other, like a double image.
+      const n = [0, 1, 2, 3].map((k) => (first + k) % 4).find((n) => stand.every((o) => {
+        const turn = Math.abs(((a - Math.atan2(o.x, -o.z) + 3 * Math.PI) % tau) - Math.PI);
+        return o.kind !== n % 2 || turn > (o.n === n ? 0.55 : 0.3) * (h / r + o.h / Math.hypot(o.x, o.z));
+      }));
+      if (n !== undefined) plant(n, x, 0.46 * h + rolling(x, z), z, h, wide, 0, row === 0);
     }
-  // The nearest five stand to their lowest boughs in the snow.
-  for (const [x, z, h, n] of [
-    [-7, -4.3, 7.8, 0],
-    [-9.3, 1.6, 9.5, 1],
-    [5.8, -6.9, 8.4, 0],
-    [7.9, -4.8, 7.3, 1],
-    [9.7, 2.4, 10, 0],
-  ]) {
-    const t = add(scene, mesh(types[n], trunk), x, (n ? 0.455 : 0.41) * h, z);
-    stand.push({ x, z, h, wide: 1, kind: n, bank: n ? 0 : 0.034 * h });
-    t.rotation.y = Math.atan2(-x, -z);
-    t.scale.setScalar(h);
-    t.castShadow = true;
-    trees.push(t);
-  }
 
   // Wind ridges, footprints and the twin grooves of the runners are
   // sculpted into a single surface. The low sun catches their edges.
@@ -414,6 +428,9 @@ export async function winter(scene, low) {
         const lap = 0.16 + 0.055 * Math.sin(run * 1.9 + 0.6) + 0.014 * Math.sin(run * 4.3);
         const clear = z < 3.2 ? smoothstep(side, 1.2, 1.75) : 1;
         y += lap * clear * Math.exp(-off / (0.3 + 0.09 * Math.sin(run * 1.7))) * smoothstep(z, 1.6, 2.6);
+        // The two drifts run together round the corner posts.
+        const post = Math.hypot((side - 3.22) / 0.62, (z - 3.02) / 0.58);
+        y += 0.17 * Math.exp(-post * post);
       }
     }
     if (z < 2.65 && z > -1.5) {

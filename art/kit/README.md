@@ -85,6 +85,7 @@ Export and contact sheet:
 | `dither` | `False` | (Afterlight) `True` scatters the rounding of softened charts, so a slow gradient doesn't step from one 8-bit level to the next |
 | `buried` | 0 | (Afterlight) chart samples that see less than this share of open space take their light from beside them, so nothing small wears a ragged dark hem. For rooms without `bounced`. The covering object must be closed, with nothing poking into its inside |
 | `unbury` | `False` | (The Last Lesson) `True` lights the corners of a part that sit inside its neighbour from the first open spot along the part, so rails and stretchers don't fade to black at their joints. Needs `bounced` |
+| `touch_up_charts(at, light)` | not defined | (The Last Lesson) Called once after the baking, with every light-chart sample's place and normal (N × 6) and its light (N × 4, 0 to 255). Change `light` in place. The room uses it to even out faint smudges on the attic's end walls |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
 | `touch_up_switched` | none | the same for the lamps the game turns up and down: softens the crates' shadow on the quay |
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
