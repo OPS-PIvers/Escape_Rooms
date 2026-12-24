@@ -9,14 +9,14 @@ import { loan } from "./ledger.js";
 // on top of it in plain Three.js.
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, standard } from "../kit/craft.js";
-import { keepsakes, roman, DROP } from "./case.js";
+import { keepsakes, roman, DROP, START } from "./case.js";
 import { keepsake, exerciseBook } from "./keepsakes.js";
 import { asset } from "../archiveModel.js";
 
 const BOARD = { x: 0, y: 1.54, z: -3.455, w: 5.3, h: 1.25 };
 
 // A book: a box with a printed spine facing +x (local), call-number label.
-const bookColours = ["#6d1f1b", "#1f3d2c", "#24324f", "#5b4630", "#6a5a2a", "#3e2647", "#7a3a14", "#2d4a4a", "#4b2a1d", "#3a3a3a"];
+export const bookColours = ["#6d1f1b", "#1f3d2c", "#24324f", "#5b4630", "#6a5a2a", "#3e2647", "#7a3a14", "#2d4a4a", "#4b2a1d", "#3a3a3a"];
 function spineMap(title, call, colour) {
   return canvasMap(
     40,
@@ -357,20 +357,22 @@ export function props(scene, parts, pivots, c0, lighting) {
     const gapW = c.walter.map((i) => 0.034 + ((i * 7) % 5) * 0.005);
     let total = 0;
     c.shelf.forEach((e, n) => (total += e.book !== undefined ? widths[n].userData.thick + 0.004 : gapW[e.gap] + 0.012));
-    // The pivot is the hinge at the north end; the shelf runs toward +z.
-    let z = (HINGE.width - total) / 2;
+    // The pivot is the hinge at the north end. A reader faces west, so the
+    // shelf reads from the south end back towards the hinge.
+    const from = (HINGE.width + total) / 2;
+    let z = 0;
     c.shelf.forEach((e, n) => {
       if (e.book !== undefined) {
         const book = widths[n];
         const w = book.userData.thick;
         book.name = "bookcase";
-        book.position.set(0, book.userData.tall / 2, z + w / 2);
+        book.position.set(0, book.userData.tall / 2, from - z - w / 2);
         shelfGroup.add(book);
         shelfBooks.set(e.book, book);
         z += w + 0.004;
       } else {
         const w = gapW[e.gap];
-        gapSlots[e.gap] = z + w / 2 + 0.006;
+        gapSlots[e.gap] = from - z - w / 2 - 0.006;
         z += w + 0.012;
       }
     });
@@ -488,7 +490,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   function update(s, pose, t, minutes) {
     snowMat.uniforms.time.value = t;
     // Hands: minutes since noon decide both.
-    const m = (minutes + 5 * 60) % 720;
+    const m = (minutes + START) % 720;
     hourHand.rotation.z = -(m / 720) * Math.PI * 2;
     minuteHand.rotation.z = -((m % 60) / 60) * Math.PI * 2;
     for (const d of deskThings) {

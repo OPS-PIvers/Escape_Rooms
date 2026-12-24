@@ -125,6 +125,8 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await choose(button);
       await choose("Wait for first light");
       await choose("Wait for first light");
+      // The morning comes up in the windows before the last page.
+      await page.waitForFunction(() => lesson.state().over, null, { timeout: 15000 });
       assert.equal((await state()).over, ending);
       await snap(ending);
       if (first) await page.setViewportSize({ width: 390, height: 844 });

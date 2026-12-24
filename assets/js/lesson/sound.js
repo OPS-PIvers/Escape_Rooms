@@ -182,6 +182,25 @@ export function sound(kind, value) {
       burst(.11, 2900, .61, .024);
       tone(.44, 180, .12, .038, .65);
       break;
+    case "bells":
+      // Sleigh bells on a trotting horse, far off and then in the yard.
+      for (let i = 0; i < 16; i++) {
+        const at = i * 0.21 + (i % 2) * 0.03;
+        for (const [hz, level] of [[2960, 0.012], [3730, 0.009], [4410, 0.007], [5320, 0.004]])
+          tone(at + Math.random() * 0.02, hz * (0.985 + Math.random() * 0.03), 0.16 + Math.random() * 0.1, level * (value || 1) * (i % 2 ? 0.6 : 1));
+      }
+      break;
+    case "truck":
+      // A flat-six labouring up the hill in low gear, then idling.
+      for (let i = 0; i < 26; i++) tone(i * 0.1, 58 + Math.sin(i * 0.5) * 5 + i * 0.3, 0.14, 0.035 * Math.min(1, i / 9), 0.94, "sawtooth");
+      burst(0, 170, 2.6, 0.09, "lowpass", 1.4);
+      break;
+    case "shovel":
+      for (const at of [0, 0.62]) {
+        burst(at, 1500, 0.22, 0.11, "bandpass", 1.7);
+        burst(at + 0.26, 320, 0.2, 0.12, "lowpass", 0.6);
+      }
+      break;
     case "snow":
       burst(0, 540, .13, .18, "lowpass", .65);
       burst(.024, 2200 + Math.random() * 550, .095, .042);

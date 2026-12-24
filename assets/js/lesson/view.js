@@ -18,6 +18,7 @@ import { bindLook } from "../kit/look.js";
 import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
+import { NIGHT } from "./case.js";
 import { mixScene } from "./sound.js";
 import { flagProps } from "./flag.js";
 import { props } from "./props.js";
@@ -262,7 +263,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     walked = 0,
     rungs = 0;
   let yard, outside = false, backToReport;
-  const active = () => enabled && !dialog.open && !document.hidden && (!s.done || outside);
+  let vigil = null;
+  const active = () => enabled && !vigil && !dialog.open && !document.hidden && (!s.done || outside);
   function settleInput() {
     keys.clear();
     padId = undefined;
@@ -295,6 +297,17 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   const eyeTarget = () => player.feet + W.EYE[W.posture(player)];
   function orient() {
+    if (vigil) {
+      // A slow walk past the desks towards the middle window.
+      const k = reduce.matches ? 1 : ease(clamp(vigil.t / vigil.length, 0, 1));
+      const mix = T.MathUtils.lerp;
+      camera.position.set(mix(-2.5, -1.75, k), 1.52, mix(2.95, 2.5, k));
+      camera.rotation.set(mix(0.02, 0.045, k), -mix(0.98, 1.16, k), 0, "YXZ");
+      camera.fov = clamp(62 + 30 * (1.05 - camera.aspect), 56, 88);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      return;
+    }
     const y = eye + (reduce.matches ? 0 : Math.sin(travel * 8.6) * bob * 0.017);
     camera.position.set(player.x, y, player.z);
     camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
@@ -332,6 +345,38 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     $("#crouch").setAttribute("aria-pressed", String(player.crouch));
     hasTorch(s.items.includes("torch"));
     orient();
+    dirty = true;
+  }
+  // First light before the last page: the windows turn, a truck's lights
+  // cross the wall, and sleigh bells come up the hill. The player's own
+  // place, clock and flashlight are left as they were.
+  function watchDawn(tell, done) {
+    settleInput();
+    if (document.pointerLockElement) document.exitPointerLock();
+    resetFocus();
+    vigil = { t: 0, length: reduce.matches ? 3.2 : 11, tell, done, from: Math.max(612, Math.min(690, minutes())), cues: new Set(), last: performance.now() };
+    beam.intensity = uniforms.torch.value = 0;
+    dirty = true;
+  }
+  function dawnMinute() {
+    if (reduce.matches) return NIGHT - 1;
+    // Most of the hour goes in the first eight seconds.
+    const k = clamp(vigil.t / (vigil.length - 2.2), 0, 1);
+    return vigil.from + (NIGHT - 1 - vigil.from) * (k * k * (3 - 2 * k) * 0.35 + k * 0.65);
+  }
+  function endDawn() {
+    if (!vigil) return;
+    const { done } = vigil;
+    vigil.t = vigil.length;
+    vigil = null;
+    beam.intensity = torchOn ? 7 : 0;
+    uniforms.torch.value = torchOn ? 1 : 0;
+    done();
+  }
+  // Skipping still draws the morning once, so the last page opens over it.
+  function skipDawn() {
+    if (!vigil) return;
+    vigil.t = Math.max(vigil.t, vigil.length - 0.05);
     dirty = true;
   }
   function hasTorch(on) {
@@ -760,8 +805,21 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     last = now;
     const paused = dialog.open;
     mixScene(player, dialog.open && dialog.classList.contains("paused"), outside);
-    // The clock only runs while you're in the room, not while you read.
-    if (!paused && !outside) {
+    if (vigil) {
+      // Wall-clock time, so a slow computer sees the same length of morning.
+      vigil.t += Math.min((now - vigil.last) / 1000, 0.5);
+      vigil.last = now;
+      for (const [at, cue, value] of [[3.4, "bells", 0.35], [6.2, "bells", 1], [6.9, "truck", 1], [9.3, "shovel", 1]])
+        if (vigil.t >= at && !vigil.cues.has(at)) {
+          vigil.cues.add(at);
+          if (!reduce.matches && vigil.t < vigil.length - 0.5) sound(cue, value);
+        }
+      vigil.tell(vigil.t >= vigil.length - 0.06 ? NIGHT : dawnMinute());
+      dirty = true;
+    }
+    // The clock runs while you're in the room or working on a puzzle, and
+    // stops while you read.
+    if ((!paused || dialog.classList.contains("ticking")) && !outside && !vigil) {
       since += elapsed;
       if (since > 1) {
         s.elapsed += Math.floor(since);
@@ -820,9 +878,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     } else {
       uniforms.lamp.value = pose.lamp;
       uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
-      const minute = minutes();
-      uniforms.morning.value = T.MathUtils.smoothstep(minute, 735, 840);
-      uniforms.headlights.value = !reduce.matches && minute >= 825 && minute < 828 ? (minute-825)/3 : 0;
+      const minute = vigil ? dawnMinute() : minutes();
+      uniforms.morning.value = T.MathUtils.smoothstep(minute, 612, NIGHT);
+      uniforms.headlights.value = reduce.matches ? 0
+        : vigil ? clamp((vigil.t - 6.9) / 2.1, 0, 1) % 1
+        : minute >= 705 && minute < 708 ? (minute - 705) / 3 : 0;
       live.update(s, pose, reduce.matches ? 0 : now * 0.001, minute);
       flag.update(s);
       viewer(s);
@@ -832,6 +892,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
     lastSubmit = now;
+    if (vigil && vigil.t >= vigil.length) endDawn();
   }
   resize();
   renderer.compile(scene, camera);
@@ -865,6 +926,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     dirty = true;
   }
   return {
+    watchDawn,
+    skipDawn,
     stepOutside,
     ringBell,
     keysView: keyboardView(scene.environment),

@@ -69,6 +69,8 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await use("capsule");
     await choose("Wait for first light");
     await choose("Wait for first light");
+    // The morning comes up in the windows before the last page.
+    await p.waitForFunction(() => lesson.state().over, null, { timeout: 15000 });
     assert.equal(await p.evaluate(() => lesson.state().over), "library");
     assert.match(await p.locator(".kept-picture").textContent(), /Elsie/);
     await p.locator(".yearbook > summary").click();
@@ -106,6 +108,8 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await choose("Withdraw the ticket");
     await choose("Wait for first light");
     await choose("Wait for first light");
+    // The morning comes up in the windows before the last page.
+    await p.waitForFunction(() => lesson.state().over, null, { timeout: 15000 });
     assert.equal(await p.evaluate(() => lesson.state().over), "dark");
     await p.locator(".yearbook > summary").click();
     await p.locator(".outcomes b").first().waitFor();

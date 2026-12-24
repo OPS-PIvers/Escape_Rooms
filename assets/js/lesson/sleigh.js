@@ -304,7 +304,7 @@ const luggage = {
   library: [
     "PINE HOLLOW LIBRARY",
     "NEW READERS",
-    "Walter’s pencilled bookmark. His little girl has drawn another one beside it.",
+    "Walter’s pencilled bookmark. His kid sister has drawn another one beside it.",
   ],
   press: [
     "THE GAZETTE",

@@ -8,12 +8,13 @@ import { investigation } from "./darkroom.js";
 import { correctionText, plateEnding } from "./plates.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman } from "./case.js";
+import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, wrongLetter, START, NIGHT } from "./case.js";
 import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
-import { documents, catalogue, keepsake, looks, trail, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
+import { documents, catalogue, keepsake, looks, trail, photoTrail, numerals, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
 import { sound, toggleSound, startSound } from "./sound.js";
 import { playPiano, whistle } from "./piano.js";
 import { asset } from "../archiveModel.js";
+import { bookColours } from "./props.js";
 
 const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
@@ -52,6 +53,8 @@ function action(text, fn) {
 function show(title, html = "", style = "", eyebrow = HERE) {
   room?.settle();
   dialog.className = style;
+  // Reading stops the clock. Working on a puzzle doesn't.
+  dialog.classList.toggle("ticking", /\bpuzzle\b|^lightbox$/.test(style));
   dialog.onkeydown = null;
   // Pictures in documents come from the offline pack when there is one.
   html = html.replace(/src="(assets\/[^"]+)"/g, (_, path) => 'src="' + asset(path) + '"');
@@ -59,7 +62,21 @@ function show(title, html = "", style = "", eyebrow = HERE) {
   $("#close").hidden = finish;
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
+  tick();
+  more();
 }
+// A page that runs past the bottom of the screen says so, or the choices at
+// its foot go unseen.
+function more() {
+  const left = dialog.scrollHeight - dialog.clientHeight - dialog.scrollTop;
+  $("#more").hidden = !dialog.open || left < 36;
+}
+dialog.addEventListener("scroll", more, { passive: true });
+window.addEventListener("resize", more);
+new ResizeObserver(more).observe(article);
+$("#more").onclick = () => {
+  dialog.scrollBy({ top: dialog.clientHeight * 0.78, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+};
 function dismiss() {
   if (!finish) dialog.close();
 }
@@ -92,6 +109,19 @@ function secret(id) {
   sound("chime");
   const found = secretsList.filter(([key]) => s.seen.includes("secret:" + key)).length;
   toast("Secret found · " + found + " of " + secretsList.length);
+}
+
+// A wrong guess spends part of the night, so working things out beats trying
+// everything. It never takes the last half minute before dawn. With no clock
+// it still moves the hands and goes on the count at the end.
+const spent = { 10: "Ten minutes", 15: "Fifteen minutes", 20: "Twenty minutes" };
+function lose(minutes) {
+  s.misses++;
+  const gone = s.elapsed + (minutes * (s.limit || 2400)) / NIGHT;
+  s.elapsed = Math.round(s.limit ? Math.max(s.elapsed, Math.min(gone, s.limit - 30)) : gone);
+  save();
+  tick();
+  return spent[minutes] + " gone.";
 }
 
 // ---- Assignment question cards ------------------------------------------
@@ -244,9 +274,13 @@ function screen(key, then) {
   sound("paper");
   warded(key, cardName(key), "Class assignment", then);
 }
-// Missed cards come back before the night can end.
+// Questions the player's route never brought up.
+const unseen = () => lesson.questions.filter((_, i) => !s.quiz.results[i]);
+// Missed cards come back before the night can end. Then the ones that never
+// came up are offered, so an assignment can be finished whatever the route.
 function lastCards(then) {
-  if (!lesson || !outstanding(s.quiz)) return then();
+  if (!lesson) return then();
+  if (!outstanding(s.quiz)) return unseenCards(then);
   clearOthers(s.quiz, FINAL);
   const n = outstanding(s.quiz);
   show(
@@ -259,21 +293,50 @@ function lastCards(then) {
   questionCard(FINAL, () =>
     setTimeout(() => {
       if (!dialog.open) return;
-      if (outstanding(s.quiz)) lastCards(then);
-      else then();
+      lastCards(then);
     }, 900),
   );
   action("Not yet", dismiss);
 }
+function unseenCards(then) {
+  const all = lesson.questions.length;
+  const n = unseen().length;
+  if (!n) return then();
+  clearOthers(s.quiz, FINAL);
+  show(
+    "Finish your assignment?",
+    "<p>You have answered <b>" + (all - n) + " of " + all + "</b> questions. The other " +
+      (n === 1 ? "one is" : n + " are") + " still to do.</p>" +
+      "<p>You can answer " + (n === 1 ? "it" : "them") + " now. If you don’t, your report will list " + (n === 1 ? "it" : "them") + " as not tried.</p>",
+    "paper look",
+    "Room 4",
+  );
+  action(n === 1 ? "Answer the last question" : "Answer the last " + n, () => finishCards(then));
+  action("Wait without " + (n === 1 ? "it" : "them"), then);
+  action("Not yet", dismiss);
+}
+function finishCards(then) {
+  if (outstanding(s.quiz) || !unseen().length) return lastCards(then);
+  const all = lesson.questions.length;
+  show("Question " + (all - unseen().length + 1) + " of " + all, "", "paper look warded", "Room 4");
+  questionCard(FINAL, () => setTimeout(() => dialog.open && finishCards(then), 900));
+  action("Stop here", () => lastCards(then));
+}
 function lessonReport() {
   if (!lesson) return "";
   const r = report(s.quiz, lesson);
+  const skipped = unseen();
+  const all = lesson.questions.length;
   return (
-    '<section class="lesson-report"><h3>Lesson report</h3><p>' +
-    r.firstTry +
-    " of " +
+    '<section class="lesson-report"><h3>Lesson report</h3><p><b>' +
     r.asked +
-    " questions right first time &nbsp;·&nbsp; " +
+    " of " +
+    all +
+    " assigned questions tried</b> &nbsp;·&nbsp; " +
+    r.firstTry +
+    " of those " +
+    r.asked +
+    " right first time &nbsp;·&nbsp; " +
     r.flags +
     (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
     " &nbsp;·&nbsp; " +
@@ -297,7 +360,12 @@ function lessonReport() {
           )
           .join("") +
         "</ol>"
-      : "<p>No questions missed.</p>") +
+      : r.asked
+        ? "<p>No mistakes on the questions tried.</p>"
+        : "") +
+    (skipped.length
+      ? "<h4>Not tried tonight</h4><ul>" + skipped.map((q) => "<li>" + esc(q.q) + "</li>").join("") + "</ul>"
+      : "") +
     "</section>"
   );
 }
@@ -464,12 +532,14 @@ function shelving(from) {
       openBookcase();
     });
   let picked = null;
+  // The same cloth as the book on the shelf in the room.
+  const cloth = (i) => ' style="--cloth:' + bookColours[i % bookColours.length] + '"';
   const paint = () => {
     const shelf = c.shelf
       .map((e) => {
         if (e.book !== undefined) {
           const [call, title] = c.library[e.book];
-          return '<li class="spine" title="' + esc(title) + '"><span class="call">' + esc(call) + "</span><i>" + esc(title) + "</i></li>";
+          return '<li class="spine"' + cloth(e.book) + ' title="' + esc(title) + '"><span class="call">' + esc(call) + "</span><i>" + esc(title) + "</i></li>";
         }
         const has = s.shelved[e.gap];
         return (
@@ -477,7 +547,9 @@ function shelving(from) {
           (has !== null && has !== undefined ? " filled" : "") +
           '"><button data-gap="' +
           e.gap +
-          '" aria-label="Gap ' +
+          '"' +
+          (has !== null && has !== undefined ? cloth(has) : "") +
+          ' aria-label="Gap ' +
           (e.gap + 1) +
           (has !== null && has !== undefined ? ", holding " + esc(c.library[has][1]) : ", empty") +
           '">' +
@@ -492,7 +564,9 @@ function shelving(from) {
         (i) =>
           '<li><button data-book="' +
           i +
-          '" aria-pressed="' +
+          '"' +
+          cloth(i) +
+          ' aria-pressed="' +
           (picked === i) +
           '"><span class="call">' +
           esc(c.library[i][0]) +
@@ -557,7 +631,7 @@ function openBookcase() {
 function finishShelving() {
   show(
     "The bookcase moves",
-    "<p>As the last book slides home, its spine lines up with three faded stripes. You push. The shelf tips under the weight and a latch lifts. The whole case swings out on hidden hinges.</p><p>Beyond it, a lantern still burns in the little library.</p>",
+    "<p>As the last book slides home, its spine lines up with three faded stripes. You push. The shelf tips under the weight and a latch lifts. The whole case swings out on hidden hinges.</p><p>Beyond it a reading lamp is burning in a little library. It must be on the same switch as Room 4.</p>",
     "paper look",
     "Room 4",
   );
@@ -588,7 +662,7 @@ function drawer(i) {
   screen("drawer-" + i, () => openDrawer(i));
 }
 function property(back = dismiss) {
-  return claim(s, c, { show, action, article, learn, sound, inspect: room.inspectCup, back });
+  return claim(s, c, { show, action, article, learn, sound, inspect: room.inspectCup, lose, back });
 }
 function openDrawer(i) {
   if (!s.drawers.includes(i)) s.drawers.push(i);
@@ -698,17 +772,13 @@ function openTrap() {
 }
 
 // The records shelving: twelve boxes, a year each, in Roman numerals.
-function records(at) {
-  if (!at.torch) {
-    toast("Too dark to read the labels. You need a light.");
-    return;
-  }
+function records() {
   if (quick() && !s.boxOpen) return warded("records", "School records", "The boiler room", () => openBox(c.boxes.indexOf(1947)));
   show(
     "School records",
-    "<p>Steel shelves of cardboard boxes, one for every school year, each with a paper label. Mr Olsen wrote the years in Roman numerals, the way they’re carved over the school door.</p>" +
+    "<p>Steel shelves of cardboard boxes, one for every school year, each with a paper label. Mr Olsen wrote the years in Roman numerals, the way Miss Avery taught them. There’s a chart of them upstairs, under the times tables.</p>" +
       '<div class="boxes" role="group" aria-label="Record boxes, as they sit on the shelves"></div>' +
-      '<p class="aside">M = 1000 · D = 500 · C = 100 · L = 50 · X = 10 · V = 5 · I = 1. A smaller numeral before a bigger one is taken away: IX = 9, XL = 40, CM = 900.</p>',
+      '<p class="aside">The boxes are packed to the lid. Going through the wrong one takes a quarter of an hour.</p>',
     "puzzle records",
     "The boiler room",
   );
@@ -716,6 +786,10 @@ function records(at) {
   c.boxes.forEach((year, i) => {
     const b = document.createElement("button");
     b.textContent = roman(year);
+    if (s.searched.includes(i)) {
+      b.className = "searched";
+      b.setAttribute("aria-label", roman(year) + ", searched");
+    }
     b.onclick = () => openBox(i);
     grid.append(b);
   });
@@ -725,13 +799,17 @@ const scorecardHere = () => !s.items.includes("scorecard") && !s.sealed && !s.bu
 function openBox(i) {
   sound("drawer");
   if (c.boxes[i] !== 1947) {
+    const again = s.searched.includes(i);
+    if (!again) s.searched.push(i);
+    const cost = again ? "" : " " + lose(15);
     show(
       "Box " + roman(c.boxes[i]),
-      "<p>Attendance books, report cards and a bundle of permission slips held with a rusty clip. Nothing that doesn’t belong here.</p>",
+      "<p>Attendance books and report cards for <b>" + c.boxes[i] + "</b>, all the way to the bottom. Nothing that doesn’t belong here." + cost + "</p>" +
+        "<p>One page is a Grade 5 worksheet, corrected in red.</p>" + numerals,
       "paper look",
       "The boiler room",
     );
-    action("Other boxes", () => records({ torch: true }));
+    action("Other boxes", records);
     return action("Done", dismiss);
   }
   if (!s.boxOpen && lesson && !s.quiz.solved.records) return warded("records", "Box " + roman(1947), "The boiler room", () => openBox(i));
@@ -740,12 +818,13 @@ function openBox(i) {
   if (first) {
     take("trophy", true);
     take("clue", true);
+    take("hook", true);
   }
   save();
   show(
     "Box " + roman(1947),
     (first
-      ? "<p>Under the register books for 1947 is something wrapped in a flour sack: a small silver cup engraved <b>HOLLOW COUNTY SPELLING CHAMPION 1947</b>. Tucked inside it is an envelope, and a folded card with the county seal.</p>"
+      ? "<p>Under the register books for 1947 is something wrapped in a flour sack: a small silver cup engraved <b>HOLLOW COUNTY SPELLING CHAMPION 1947</b>. Tucked inside it are an envelope, a folded card with the county seal, and a short iron hook stamped <b>M. O.</b></p><p>You put the cup, the envelope and the hook in your bag.</p>"
       : "<p>The box for 1947, with the flour sack folded inside.</p>") +
       (scorecardHere() ? "<p>The judge’s scorecard is still in the box.</p>" : ""),
     "paper look",
@@ -853,29 +932,67 @@ function bricks(at) {
     toast("It’s pitch dark down here by the chimney. You need a light.");
     return;
   }
-  if (quick()) return warded("bricks", "The chimney", "The attic", pullBrick);
+  // The hook is in the box with Ruth's letter, so the chimney can't be
+  // opened before the player has the clue to which brick it is.
+  const hook = s.items.includes("hook");
+  if (quick() && hook) return warded("bricks", "The chimney", "The attic", pullBrick);
   learn("bricks");
-  const order = c.bricks.slice().sort((a, b) => b.slot[0] - a.slot[0] || a.slot[1] - b.slot[1]);
+  const lead = "<p>Lying flat by the chimney, your light picks out letters scratched into seven of the bricks, as if a whole class took turns with a nail.</p>";
   show(
     "Scratched bricks",
-    "<p>Lying flat by the chimney, your light picks out letters scratched into seven of the bricks, as if a whole class took turns with a nail. The mortar round some of them is crumbly. Which brick do you work loose?</p>" +
-      '<div class="brick-wall" role="group" aria-label="Bricks with letters, top course first"></div>',
-    "puzzle bricks",
+    lead +
+      (hook
+        ? "<p>Soot is packed into every joint, so they all look solid. Mr Olsen’s flue hook will go into a crack, but scraping one out is slow work. Which brick do you try?</p>"
+        : "<p>Soot is packed into every joint. You try a few with your fingertips and can’t get hold of one. You’d need something thin with a hook on the end, and a reason to pick one brick over another.</p>") +
+      '<div class="brick-wall" role="group" aria-label="Bricks with letters, as they sit in the chimney"></div><output aria-live="polite"></output>',
+    hook ? "puzzle bricks" : "puzzle bricks tight",
     "The attic",
   );
   const wall = article.querySelector(".brick-wall");
-  for (const b of order) {
-    const el = document.createElement("button");
-    el.textContent = b.letter;
-    el.setAttribute("aria-label", "Brick marked " + b.letter);
-    el.onclick = () => {
-      if (b.loose) return warded("bricks", "The brick marked " + b.letter, "The attic", pullBrick);
-      sound("locked");
-      toast("The brick marked " + b.letter + " is solid. It won’t budge.");
-    };
+  const out = article.querySelector("output");
+  for (const [row, from, to, x] of brickFace()) {
+    const b = c.bricks.find(({ slot }) => slot[0] === row && Math.abs(slot[1] - x) < 0.01);
+    const el = document.createElement(b && hook ? "button" : "span");
+    el.className = "brick";
+    el.style.cssText = "left:" + from * 100 + "%;width:" + (to - from) * 100 + "%;bottom:" + (row / 6) * 100 + "%";
+    if (b) {
+      el.textContent = b.letter;
+      el.setAttribute("aria-label", "Brick marked " + b.letter);
+      if (!hook) el.setAttribute("role", "img");
+      else {
+        const solid = () => {
+          el.classList.add("solid");
+          el.setAttribute("aria-label", "Brick marked " + b.letter + ", solid");
+        };
+        if (s.scraped.includes(b.letter)) solid();
+        el.onclick = () => {
+          if (b.loose) return warded("bricks", "The brick marked " + b.letter, "The attic", pullBrick);
+          sound("locked");
+          if (s.scraped.includes(b.letter)) return void (out.textContent = "You’ve tried the brick marked " + b.letter + ". It’s solid.");
+          s.scraped.push(b.letter);
+          out.textContent = "You scrape right round the brick marked " + b.letter + ". It’s mortared solid. " + lose(20);
+          solid();
+        };
+      }
+    }
     wall.append(el);
   }
+  pin("look:bricks");
   action("Leave them", dismiss);
+}
+// The chimney's south face as art/last_lesson/shared.py lays it: six courses
+// of running bond, 0.58 m wide. Each row is [course, left, right, centre],
+// left and right as a share of the face.
+function brickFace() {
+  const wide = 0.58,
+    rows = [];
+  for (let j = 0; j < 6; j++)
+    for (let at = 0; at < wide - 0.015; ) {
+      const end = Math.min(wide, at + (at || j % 2 === 0 ? 0.279 : 0.133));
+      rows.push([j, at / wide, end / wide, (at + end) / 2 - wide / 2]);
+      at = end;
+    }
+  return rows;
 }
 
 function pullBrick() {
@@ -885,7 +1002,7 @@ function pullBrick() {
   save();
   show(
     "Behind the bricks",
-    "<p>The brick comes out in your hand, and the two beside it follow. Behind them is a hollow in the chimney, and in the hollow a square tin box, painted green, stencilled <b>CLASS OF 1947 · OPEN JUNE 1957</b>.</p>",
+    "<p>The soot falls away in a line. You set the hook, pull, and the brick slides out into your hand. The two that rested on it follow. Behind them is a hollow in the chimney, and in the hollow a square tin box, painted green, stencilled <b>CLASS OF 1947 · OPEN JUNE 1957</b>.</p>",
     "paper look",
     "The attic",
   );
@@ -947,7 +1064,7 @@ function waitForSleigh() {
     "paper look",
     "Room 4",
   );
-  action("Wait for first light", () => lastCards(() => finale(endingOf(s))));
+  action("Wait for first light", () => lastCards(() => sunrise(() => finale(endingOf(s)))));
   action("Not yet", dismiss);
 }
 
@@ -997,7 +1114,35 @@ function capsule() {
 }
 
 function pulley() {
-  lower(s, c, { article, show, save, sound, inspect: room.rigView, dismiss, action });
+  lower(s, c, { article, show, save, sound, inspect: room.rigView, dismiss, action, lose });
+}
+
+// Before a good ending the page gets out of the way and the morning comes up
+// in the windows. Any key, or Skip, goes straight to the last page.
+function sunrise(then) {
+  dialog.close();
+  toast("");
+  $("#hud").hidden = true;
+  const over = $("#vigil");
+  over.hidden = false;
+  const skip = () => room.skipDawn();
+  const key = (e) => {
+    if (e.repeat || !["Escape", "Enter", "Space", "KeyE"].includes(e.code)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    skip();
+  };
+  window.addEventListener("keydown", key, true);
+  $("#skip").onclick = skip;
+  $("#skip").focus({ preventScroll: true });
+  room.watchDawn(
+    (minute) => ($("#vigil b").textContent = timeText(minute)),
+    () => {
+      window.removeEventListener("keydown", key, true);
+      over.hidden = true;
+      then();
+    },
+  );
 }
 
 // ---- Interactions --------------------------------------------------------
@@ -1168,7 +1313,7 @@ function interact(name, p, at) {
       });
     case "bookcase":
       if (s.bookcaseOpen) {
-        show("The bookcase door", "<p>The bookcase stands open on its hinges, a doorway into a little library.</p>", "paper look");
+        show("The bookcase door", "<p>The bookcase stands open on its hinges, a doorway into a little library. There’s a brass plate on the edge of the case.</p><p>“M. Olsen built this, 1938. It opens for anybody who puts the books back.”</p>", "paper look");
         return action("Done", dismiss);
       }
       return shelving("bookcase");
@@ -1278,7 +1423,7 @@ function interact(name, p, at) {
     case "bench":
       return bench();
     case "records":
-      return records(at);
+      return records();
     case "boiler":
       return boiler();
     case "gramophone":
@@ -1373,7 +1518,7 @@ function diary() {
 }
 
 // ---- Journal, hints, pause ----------------------------------------------
-const hintBudget = 3;
+const hintBudget = 6;
 // The main trail, with the assignment shown at the corresponding locks.
 function steps() {
   const rows = trail(c, s);
@@ -1394,20 +1539,22 @@ function steps() {
   });
 }
 function hints() {
-  const rows = steps();
-  const [step, , ...tiers] = rows.find(([, done]) => !done) || rows.at(-1);
+  const trails = [
+    ["Hint for the time capsule", steps()],
+    ["Hint for the photographs", photoTrail(c, s)],
+  ];
+  const all = trails.flatMap(([, rows]) => rows);
   const left = hintBudget - s.hintLog.length;
-  const used = s.hintLog.filter((id) => id === step).length;
   show(
     "Hints",
     '<p class="mission">' +
       (left ? left + " of " + hintBudget + " hints left" : "No hints left") +
-      "</p><p>A hint points you at your next step. Use more than one on the same step and each is more specific. You can’t get them back.</p>" +
+      "</p><p>A hint points you at your next step on either trail. Use more than one on the same step and each is more specific. You can’t get them back.</p>" +
       (s.hintLog.length
         ? "<h3>Hints you’ve used</h3>" +
           s.hintLog
             .map((id, i) => {
-              const row = rows.find(([key]) => key === id);
+              const row = all.find(([key]) => key === id);
               if (!row) return "";
               const tier = s.hintLog.slice(0, i).filter((k) => k === id).length;
               return '<p class="used">' + row[2 + Math.min(tier, 2)] + "</p>";
@@ -1417,15 +1564,20 @@ function hints() {
     "journal",
     "Optional help",
   );
-  const use = action(left ? "Use a hint (" + left + " left)" : "No hints left", () => {
-    s.hintLog.push(step);
-    s.hints = s.hintLog.length;
-    save();
-    show("Hint " + s.hintLog.length + " of " + hintBudget, "<p>" + tiers[Math.min(used, 2)] + "</p>", "journal", "Optional help");
-    action("Back to journal", journal);
-    action("Close", dismiss);
-  });
-  use.disabled = !left;
+  for (const [label, rows] of trails) {
+    const next = rows.find(([, done]) => !done);
+    const use = action(next ? label : label.replace("Hint for the", "No more hints for the"), () => {
+      const [step, , ...tiers] = next;
+      const used = s.hintLog.filter((id) => id === step).length;
+      s.hintLog.push(step);
+      s.hints = s.hintLog.length;
+      save();
+      show("Hint " + s.hintLog.length + " of " + hintBudget, "<p>" + tiers[Math.min(used, 2)] + "</p>", "journal", "Optional help");
+      action("Back to journal", journal);
+      action("Close", dismiss);
+    });
+    use.disabled = !left || !next;
+  }
   action("Back", journal);
 }
 function reread(key) {
@@ -1518,7 +1670,7 @@ function controls(back) {
 function pause() {
   show(
     "Paused",
-    "<p>The clock stops while you’re here. It is " + timeText(minutes()) + (s.limit ? ", and dawn comes at 7:00." : ". There’s no deadline tonight.") + " Progress is saved on this device.</p>",
+    "<p>The clock stops while you’re here and while you read. It runs while you work on a puzzle. It is " + timeText(minutes()) + (s.limit ? ", and dawn comes at 7:00." : ". There’s no deadline tonight.") + " Progress is saved on this device.</p>",
     "journal paused",
     "The Last Lesson",
   );
@@ -1564,10 +1716,10 @@ function pause() {
 }
 
 // ---- The night -----------------------------------------------------------
-// 5:00 in the evening until 7:00 at dawn: 840 minutes of school time.
-const NIGHT = 840;
-const paces = [30, 40, 60, 0];
-let pace = 40;
+// Seven in the evening until seven at dawn (case.js START and NIGHT), told
+// over the length the menu or the teacher chose.
+const paces = [30, 45, 60, 0];
+let pace = 45;
 try {
   const v = localStorage.getItem("last-lesson-pace");
   if (v !== null && paces.includes(Number(v))) pace = Number(v);
@@ -1578,27 +1730,30 @@ function minutes() {
   return Math.min(s.limit ? NIGHT : NIGHT - 1, s.elapsed / span);
 }
 function timeText(m) {
-  const total = 17 * 60 + Math.floor(m);
+  const total = START + Math.floor(m);
   const h = Math.floor(total / 60) % 24,
     mm = total % 60;
   return (h % 12 || 12) + ":" + String(mm).padStart(2, "0") + (h >= 12 ? " pm" : " am");
 }
 const warnings = [
-  [420, "Midnight. The radiators knock and settle."],
-  [720, "Five o’clock. Two hours until first light."],
-  [780, "Six o’clock. Far off, an engine labours up the hill road."],
-  [825, "Headlights sweep across the ceiling. Someone is coming."],
+  [300, "Midnight. The radiators knock and settle."],
+  [600, "Five o’clock. Two hours until first light."],
+  [660, "Six o’clock. Far off, an engine labours up the hill road."],
+  [705, "Headlights sweep across the ceiling. Someone is coming."],
 ];
 let lastHour = -1;
 function tick() {
   if (!s || finish || s.done) return;
   const m = minutes();
+  const left = Math.max(0, NIGHT - m);
+  const until = left >= 60 ? Math.floor(left / 60) + " h " + Math.floor(left % 60) + " min" : Math.ceil(left) + " min";
   $("#dawn b").textContent = timeText(m);
-  $("#dawn span").textContent = s.limit ? "Dawn 7:00 ·" : "No clock ·";
-  $("#dawn").classList.toggle("late", !!s.limit && m >= 720);
-  $("#dawn").classList.toggle("last", !!s.limit && m >= 810);
-  const hour = Math.floor((17 * 60 + m) / 60);
-  if (lastHour >= 0 && hour > lastHour && !dialog.open) sound("hour", Math.min(3, (hour % 12) || 12));
+  $("#dawn span").textContent = s.limit ? until + " until dawn" : "no deadline";
+  $("#running").textContent = timeText(m) + (s.limit ? " · " + until + " until dawn" : "");
+  $("#dawn").classList.toggle("late", !!s.limit && m >= 600);
+  $("#dawn").classList.toggle("last", !!s.limit && m >= 690);
+  const hour = Math.floor((START + m) / 60);
+  if (lastHour >= 0 && hour > lastHour && (!dialog.open || ticking())) sound("hour", Math.min(3, (hour % 12) || 12));
   lastHour = hour;
   if (!s.limit) return;
   for (const [at, text] of warnings)
@@ -1607,8 +1762,9 @@ function tick() {
       toast(text);
       save();
     }
-  if (m >= NIGHT && !dialog.open) dawn();
+  if (m >= NIGHT && (!dialog.open || ticking())) dawn();
 }
+const ticking = () => dialog.open && dialog.classList.contains("ticking");
 setInterval(tick, 250);
 function summary() {
   const found = secretsList.filter(([key]) => s.seen.includes("secret:" + key)).length;
@@ -1619,6 +1775,9 @@ function summary() {
     " &nbsp;·&nbsp; " +
     s.hints +
     (s.hints === 1 ? " hint" : " hints") +
+    " &nbsp;·&nbsp; " +
+    s.misses +
+    (s.misses === 1 ? " wrong guess" : " wrong guesses") +
     " &nbsp;·&nbsp; " +
     found +
     " of " +
@@ -1641,9 +1800,9 @@ function dawn() {
   show(
     "First light",
     "<p>A shovel scrapes the sill. Miss Avery gets through the gap first. “Are you all right? We tried twice last night. We couldn’t get past the bend.”</p>" +
-      "<p>Mr Olsen hands you a cup of coffee. Behind him, a man in work boots is waving the wrecking crew to a stop. Miss Avery remembers him first. “Walter Pruitt?”</p>" +
+      "<p>Mr Olsen hands you a cup of coffee. Behind him, a young man in work boots has pulled his uncle’s wrecking truck across the gate. Miss Avery remembers him first. “Walter Pruitt?”</p>" +
       (s.bricksOut
-        ? "<p>You tell him about the tin in the attic. He sends two men up for it. While you finish your coffee, sixteen letters come down the ladder.</p>"
+        ? "<p>You tell him about the tin in the attic. He goes up for it himself, with one of the crew holding the ladder. While you finish your coffee, sixteen letters come down the ladder.</p>"
         : "<p>“Do you remember where your class hid that tin?” she asks. Walter shakes his head. In June, at the new school, he can still recite the first three lines of his letter.</p>") +
       (s.proved ? "<p>The contact strip, at least, is safe inside your notebook.</p>" : "") +
       afterword(s) +
@@ -1714,18 +1873,18 @@ function finale(kind) {
   sound("end");
   const [city, country] = c.place;
   const arrive = kind === "carbon"
-    ? "<p>At first light the shovel comes through the drift. Miss Avery calls your name through the gap. “Thank goodness,” she says when you answer. You hand her the satchel. Behind her, the foreman of the wrecking crew takes off his cap.</p><p>“Morning, Miss Avery. It’s me, Walter.”</p>"
-    : "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. “There you are! We tried twice to get back up the hill.” She takes your cold hands in hers. A truck from the Hollow County Wrecking Company pulls up behind them. A tall man with a tired, friendly face climbs down from the cab.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
+    ? "<p>At first light the shovel comes through the drift. Miss Avery calls your name through the gap. “Thank goodness,” she says when you answer. You hand her the satchel. Behind her, the driver of the wrecking truck takes off his cap.</p><p>“Morning, Miss Avery. It’s me, Walter.”</p>"
+    : "<p>Sleigh bells in the yard. Miss Avery comes in stamping snow off her boots, Mr Olsen behind her with a shovel. “There you are! We tried twice to get back up the hill.” She takes your cold hands in hers. A truck pulls up behind them, O. PRUITT & NEPHEW painted on the door. The nephew climbs down from the cab, a tall young man with a tired, friendly face.</p><p>Miss Avery stops in the doorway. “Walter Pruitt?”</p><p>“Morning, Miss Avery.” He looks at the green tin box on the floor, then at you. “Is that what I think it is?”</p>";
   const text = correctionText(kind, s, c) || {
     library:
-      "<p>“Almost,” you say. “There’s one thing left to return.”</p><p>Walter takes the ticket from the cup on his desk. He counts the September stamps with one calloused thumb.</p><p>“You kept renewing it?”</p><p>“I thought you might come in,” Miss Avery says.</p><p>He asks the men to start with the fence. Then he sits down on the library steps and finishes the last chapter of <i>" +
+      "<p>“Almost,” you say. “There’s one thing left to return.”</p><p>Walter takes the ticket from the cup on his desk. He counts the September stamps with one calloused thumb.</p><p>“You kept renewing it?”</p><p>“I thought you might come in,” Miss Avery says.</p><p>He asks his uncle to start with the fence. Then he sits down on the library steps and finishes the last chapter of <i>" +
       esc(c.library[c.walter[0]][1]) +
-      "</i>. He still remembers which page he was on.</p><p>On Monday, the first borrower at the new school is a man in work boots. The second is his little girl.</p>" +
+      "</i>. He still remembers which page he was on.</p><p>On Monday, the first borrower at the new school is a man in work boots. The second is his kid sister, who wants to know what took him so long.</p>" +
       (s.burned ? "<p>The old result still stands. Nobody signs the correction.</p>" : s.sealed ? "<p>In June the class will find the scorecard together.</p>" : ""),
     friends:
       "<p>Before anyone can answer, he sees the silver cup standing on his old desk. He picks it up and turns it over in his hands for a long time.</p><p>" + (s.sealed ? "You tell him the scorecard is sealed inside for June" : "You give him the scorecard") + ", and hand him the photograph from behind the clock: <i>Friends whatever happens.</i></p><p>Walter laughs, and his eyes are wet. “She always mixed that word up. I knew it the minute she said it. I’d have told the judge, but she looked so happy.” He tucks the photo inside his coat. “" +
       esc(city) +
-      ", you said? Then I’ve got a letter to write.”</p><p>The wreckers wait an extra hour that morning, while their foreman carries a time capsule out to a sleigh as carefully as if it were made of glass.</p>",
+      ", you said? Then I’ve got a letter to write.”</p><p>The wreckers wait an extra hour that morning, while their driver carries a time capsule out to a sleigh as carefully as if it were made of glass.</p>",
     truth:
       "<p>You hand him the scorecard. He reads it twice, slowly.</p><p>“Ten years,” he says. “Ten years everybody thought I took that cup.” Then, more quietly: “She was twelve. She should have told someone. So should I.”</p><p>In June, at the new school, the Class of ’47 opens its capsule, and Walter Pruitt reads the scorecard out loud. Nobody laughs. Then everybody claps, and a letter goes to " +
       esc(country) +
@@ -1766,8 +1925,10 @@ function begin(state) {
   toast("");
   s = state;
   c = makeCase(s.seed);
+  // A night saved before the flue hook was in Ruth's box still has it.
+  if (s.boxOpen && !s.bricksOut && !s.items.includes("hook")) s.items.push("hook");
   if (s.trophyLeft) s.lids = s.lids.filter(k => k !== c.deskOf(1));
-  photos = investigation(s, c, { show, action, dismiss, save, sound, learn, article, toast });
+  photos = investigation(s, c, { show, action, dismiss, save, sound, learn, article, toast, lose });
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
   // A lesson sets its own length; otherwise the night is as long as the menu says.
@@ -1788,9 +1949,9 @@ function begin(state) {
     learn("intro");
     show(
       "The last lesson",
-      "<p>You stayed to pack up the desk exhibit after the farewell supper. Miss Avery caught a ride down the hill to fetch Mr Olsen and his sleigh. She said they’d be back for the boxes in twenty minutes.</p><p>Then the wind turned. You heard the plow back down the hill. Now the door opens an inch against the drift, and you’re the only one left in the school.</p><p>At seven tomorrow the wreckers start. Somewhere in these rooms are sixteen letters that were meant to be opened in June.</p><p>Miss Avery’s supper notes are still on her desk. On the piano, a single slide glows in the viewer.</p>",
+      "<p>You’re seventeen, and Miss Avery is paying you three dollars to help pack up Room 4. After the farewell supper she rode down the hill to fetch Mr Olsen and his sleigh for the boxes. Twenty minutes, she said.</p><p>Then the wind turned. The telephone in the hall rang once before the line went dead. “The road’s gone,” she said. “You’ve got heat till morning and half a ham. Stay in and stay warm. We’ll come for you at first light.” Now the door opens an inch against the drift.</p><p>At seven tomorrow the wreckers start. Somewhere in these rooms are sixteen letters that were meant to be opened in June.</p><p>Miss Avery’s supper notes are still on her desk. On the piano, a single slide glows in the viewer.</p>",
       "paper look",
-      "5:00 pm &nbsp;•&nbsp; Thursday 14 February 1957",
+      "7:00 pm &nbsp;•&nbsp; Thursday 14 February 1957",
     );
     action("Begin", dismiss);
   }
