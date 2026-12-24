@@ -4,7 +4,7 @@ import { audition, audible, stopTape } from "./sound.js";
 import { cardKey, cutCopy, grille, dairySlip, emblems, signs, windowWords } from "./postcard.js";
 import { records, bundles, proofCase, angles, drawProof, instructions, inks, colors, wind, cuts, timeline, cue, restoredText, tailText, dispositionNames } from "./proof.js";
 
-export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea }) {
+export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea, read, learn, pocket }) {
   const p = s.proof, key = proofCase(c), card = cardKey(c.seed);
   const set = (title, body, tag = "Print lab  /  Yearbook staff") => show(title, body, "side-b", tag);
   const close = () => action("Step back", dismiss);
@@ -37,48 +37,46 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
   }
   function door() {
     if (p.open) return toast("The PRINT LAB door is unlocked. The light box is on the back counter.");
-    if (s.power === false) {
-      set("Print lab", "<p>The reader by the door is dead. No light at all. It isn’t on the generator.</p>");
-      close();
-      return;
-    }
-    if (!s.serverIn) {
-      set("Print lab", "<p>The access pad is asleep. Someone has clipped a transfer request over the reader.</p><blockquote>Reunion radio special • Find the master for SIDE B. Two students made it here in 2006. Can we use it?</blockquote><p>Wake the old library server and open the print queue to activate the pad.</p>");
-      close();
-      return;
-    }
     keypad({
-      title: "Print lab", eyebrow: "Reunion project  /  Transfer request",
-      intro: "<p>Use the <b>submitted time</b> on Jess’s job. The lab runs on a 24-hour clock. Ignore the jam and the restart.</p><p>Queue copy &nbsp;·&nbsp; " + c.sent.time + "</p>",
+      title: "Print lab", eyebrow: "The door beside Study A",
+      intro: "<p>A four-digit keypad, yellow with age, lit red. The label on it says <b>YEARBOOK STAFF 05–06</b>.</p><p>" +
+        (s.serverIn ? "From the server: <i>print lab door = the minute i hit print on this. 24 hour, like the clock in there.</i>"
+          : "Nobody has written the code anywhere on the door.") + "</p>",
       check: code => {
         if (code !== key.code) return false;
         p.open = true;
         sound("open");
         update();
         dismiss();
-        toast("The latch releases. A light box is glowing under the cabinets.");
+        toast("The latch releases. A light box is glowing on the back counter.");
         return true;
       },
     });
+    if (s.serverIn) action("Check the print queue", () => read("queue", ["Back to the door", door]));
+    close();
   }
-  function takeHandle() {
+  // Ms. Varga keeps the crank locked up with the chargers.
+  function takeHandle(before = "") {
     if (p.handle) return;
-    set("A removable crank", "<p>Beside the chargers, a heavy little crank with a square drive. There’s printer’s ink in the knurling.</p><blockquote>AV • RETURN TO MIDDLE DRAWER<br>For the rolling case in the print lab.</blockquote>", "Staff office  /  Equipment loan");
-    inspect("drawer");
-    action("Borrow the crank", () => {
+    set("Inside the cart", before + "<p>Rows of Chromebooks, charging. On a hook over the top rack hangs a heavy little crank with a square end. There’s printer’s ink in the grip.</p><blockquote>AV — PRINT LAB<br>For the rolling bookcase. Ask first! — V.</blockquote>", "Chromebook cart");
+    inspect("cart");
+    const take = action("Take the crank", () => {
       p.handle = true;
       update();
       dismiss();
       sound("take");
-      toast("Crank in your folder. Look for a square socket beside the books.");
+      toast(p.registered ? "Crank in your folder. It fits beside the books in the print lab." : "Crank in your folder. Something in the print lab must take it.");
     });
+    workArea().onpointerdown = e => {
+      if (e.isPrimary && e.button === 0 && room.inspectHit(e) === "lab-crank") take.click();
+    };
     close();
   }
   function proof(filmsOnly = false) {
     if (!p.open) return door();
     if (p.cuts === 2 && !filmsOnly) return windowCard();
     set("The last proof", '<p>Rotate each film until all three dots meet the black square. The top edge stays fixed.</p>' +
-      '<canvas width="720" height="720" role="img" aria-label="Three overprinted films with a target at top left"></canvas>' +
+      '<canvas class="twin" width="720" height="720" role="img" aria-label="Three overprinted films with a target at top left"></canvas>' +
       '<div class="films"></div><output aria-live="polite"></output>', "Light box  /  Spring 2006");
     inspect("proof");
     const ctx = article.querySelector("canvas").getContext("2d");
@@ -109,10 +107,10 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       }
       if (!p.registered) sound("chime");
       p.registered = true;
-      output.innerHTML = "<strong>BACK VIEW &nbsp;·&nbsp; " + instructions(key,true) + "</strong>" +
+      output.innerHTML = "<strong>SEEN FROM THE BACK &nbsp;·&nbsp; " + instructions(key,true) + "</strong>" +
         (p.booth ? "The passage behind the books is open." :
-        "You'll face the front of the mechanism. " + (p.handle ? "Turn the crank beside the books." :
-          "Borrow the AV crank from the middle drawer under the staff office’s back counter, past Study B. Fit it beside the books here.")) +
+        "You’ll be facing the front of it. " + (p.handle ? "Fit the crank beside the books." :
+          "It needs a square crank. There’s a socket for one beside the books.")) +
         "<strong>WINDOW CARDS &nbsp;·&nbsp; FLAT FILE 0" + key.drawer + "</strong>" +
         (p.cuts === 2 ? "A strip of type is tucked under the films." : "The last line is in Kay’s handwriting. There’s a steel cabinet under the paper cutter.");
     }
@@ -126,7 +124,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
   function file(number = 0) {
     if (!p.open) return door();
     p.file = number;
-    set("Flat file", '<div class="file-index" role="group" aria-label="Flat file drawers, top to bottom"></div>' +
+    set("Flat file", '<div class="file-index twin" role="group" aria-label="Flat file drawers, top to bottom"></div>' +
       '<div class="contents" aria-live="polite"></div>', "Print lab  /  Student projects");
     inspect("file");
     const contents = article.querySelector(".contents");
@@ -136,7 +134,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       "An uncut sheet of bookplates. A tiny owl on the last one is fast asleep.",
       "Bus routes, drawn in bright ink. Someone marked a pothole with a skull.",
       "A stencil of a paper airplane. The wing tips are still blue with ink.",
-      "Tiny strips of sunset for the yearbook endpapers. No two the same colour.",
+      "Tiny strips of sunset for the yearbook endpapers. No two the same color.",
       "The rejected covers for the radio club. Every single one has a pun on it.",
     ];
     const drawers = folders.map((_, i) => {
@@ -159,7 +157,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       drawers.forEach((b,i) => b.setAttribute("aria-pressed", String(n === i+1)));
       const match = n && p.registered && n === card.drawer;
       const line = !n ? "Seven shallow drawers. Each one holds a different project."
-        : !p.registered ? "The sheets are unlabelled. The registration films on the light box are the index."
+        : !p.registered ? "The sheets are unlabeled. The registration films on the light box are the index."
         : !match ? folders[n-1]
         : p.stock ? "The original window card stays in its folder. You have a copy."
         : "Under a stack of spare copies, a thin card with seven perforated tabs. Two edge bands hold them in place.";
@@ -188,7 +186,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       : "Set the guide at the matching stamp, then lower the arm. The first edge is marked HAT. The second is BELL.";
     set("Paper trimmer", "<p>" + clue + "</p>" + (ready ?
       '<details class="reference"><summary>Unfold page five</summary>' + dairySlip(c.seed) + '</details>' +
-      '<div class="rule"><div class="marks"></div><input type="range" min="0" max="4" step="1" value="2" aria-label="Paper guide"></div>' +
+      '<div class="rule twin"><div class="marks"></div><input type="range" min="0" max="4" step="1" value="2" aria-label="Paper guide"></div>' +
       '<output aria-live="polite"></output>' : ""), "Print lab  /  Window cards");
     inspect("trim");
     if (ready) {
@@ -296,8 +294,10 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     if (p.booth) return toast("The case is against its stop. Walk through the opening beside the light box.");
     if (!p.registered || !p.handle) {
       set("A square socket", "<p>The bookcase sits on two narrow tracks that end at the wall. The brass fitting beside the books has a square hole in it.</p>" +
-        (p.registered ? "<p>You need the AV crank. Try the middle drawer under the back counter of the staff office, just beyond Study B.</p>"
-          : "<p>A label on the stile reads <b>Set from the colour proof</b>. There are three films on the light box.</p>"));
+        "<blockquote>The crank lives in the Chromebook cart now, with the chargers. Ask first. — Ms. V</blockquote>" +
+        (p.registered ? "" : "<p>Under that, an older label: <b>Set from the color proof</b>. There are three films on the light box.</p>"));
+      inspect("drive");
+      learn("socket");
       close();
       return;
     }
@@ -308,8 +308,8 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
       close();
       return;
     }
-    set("The rolling case", '<p>Drag the handle or use the buttons. Each click is a quarter turn. The proof shows the shaft from behind. Keep the order and mirror each turn.</p><div class="drive"><span></span></div><strong>' +
-      "BACK VIEW · " + instructions(key,true) + '</strong><output aria-live="polite"></output>', "Case drive  /  Manual release");
+    set("The rolling case", '<p>Drag the handle or use the buttons. Each click is a quarter turn. The films show the shaft from the back, and you’re at the front.</p><div class="drive"><span></span></div><strong>' +
+      "SEEN FROM THE BACK · " + instructions(key,true) + '</strong><output aria-live="polite"></output>', "Case drive  /  Manual release");
     inspect("drive");
     const display = (reset = false) => {
       const steps = [0,1,0,-1,0];
@@ -406,6 +406,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
         return;
       }
       p.restored = true;
+      learn("tape");
       update();
       transfer(true);
     });
@@ -432,7 +433,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     sound("paper");
     set(bundles[i] + " file", "<blockquote>STUDENT RADIO &nbsp; / &nbsp; MAY 2006<br>" +
       record.access + " &nbsp; • &nbsp; Take " + record.take + "<br><b>" + record.title +
-      "</b><br>Reunion use permitted through the red leader only.<br><i>K. Varga &nbsp; / &nbsp; J. Moreno</i></blockquote>" +
+      "</b><br>Reunion use permitted through the red leader only.<br><i>Producers: K.V. &nbsp; / &nbsp; J.M.</i></blockquote>" +
       (p.restored ? "<p>Compare the accession and take with the tape box in your notebook. File the matching release at the classroom display.</p>"
         : "<p>One of these releases belongs to the recording the radio club is looking for. You copy its details into your notebook.</p>"), "Research day  /  Source file");
     inspect("release-"+i);
@@ -440,8 +441,8 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
   }
   function research() {
     const correct = records(c).find(r => r.match);
-    set("Which release applies?", "<p>Three coloured files are laid out on the classroom tables. Read the copies. A title alone can’t tell you which take was cleared.</p>" +
-      (!p.restored ? "<p>Find the Side B master to compare the reel label. Start at the old server by the 900s.</p>" :
+    set("Which release applies?", "<p>Three colored files are laid out on the classroom tables. Read the copies. A title alone can’t tell you which take was cleared.</p>" +
+      (!p.restored ? "<p>You’d need the tape itself to compare its label. It’s in the sound booth, behind the books in the print lab.</p>" :
       "<blockquote>TAPE BOX &nbsp; / &nbsp; " + correct.access + " &nbsp; / &nbsp; Take " + correct.take + "</blockquote>") +
       (p.verified ? "<p>Release attached. Only the broadcast section has clearance.</p>" : '<output aria-live="polite"></output>'), "Research day  /  Source check");
     if (p.restored && !p.verified) records(c).forEach((record,i) => {
@@ -462,13 +463,25 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
     close();
   }
   function transfer(auto = false) {
-    set("Side B", "<blockquote>" + restoredText(key) + "</blockquote>" +
+    // Played through to the red leader, the left-hand reel is nearly bare.
+    const k = c.pieces.findIndex(piece => piece.where === "reel");
+    const waiting = k >= 0 && !s.items.includes("piece-" + k);
+    set("Side B", (waiting ? "<p>The tape runs through to the red leader and stops. There are only a few turns left on the left-hand reel, and something small and flat is taped to its hub.</p>" : "") + "<blockquote>" + restoredText(key) + "</blockquote>" +
       '<p class="leader">RED LEADER &nbsp; / &nbsp; END OF PROGRAM</p>' +
       (p.tail ? "<p>After the leader, a voice much closer to the mic.</p><blockquote>" + tailText(key) + "</blockquote>" : "<p>Another few feet of tape remain. In pencil on the hub, <i>Just between us.</i></p>") +
       (p.verified ? "<p>Release attached for the broadcast section only.</p>" :
-        "<p>For a signed release, match the tape box in your notebook with a coloured file at the classroom display.</p>") +
-      "<p>The reunion editor wants the recording. Mark a transfer slip or leave the reel here. Only your final note sends instructions to Ms. Varga.</p>", "Sound booth  /  Playback transcript");
-    inspect("deck");
+        "<p>For a signed release, match the tape box in your notebook with a colored file at the classroom display.</p>") +
+      (s.seen.includes("look:office-monitors") || p.disposition ? "<p>The radio club has asked for this recording for the reunion special.</p>"
+        : "<p>The radio club wants this recording for the reunion special. Their request is on the staff office screen.</p>") +
+      "<p>You can mark a transfer slip for Ms. Varga to send with your note, or leave the reel where it is.</p>", "Sound booth  /  Playback transcript");
+    inspect(waiting ? "reel" : "deck");
+    if (waiting) {
+      const peel = action("Peel off the jigsaw piece", () => { stopTape(); pocket(k, "The left-hand reel"); });
+      peel.className = "transfer first";
+      workArea().onpointerdown = e => {
+        if (e.isPrimary && e.button === 0 && room.inspectHit(e) === "sky-piece") peel.click();
+      };
+    }
     const listen = transport();
     const assembly = [...p.splice.map(id => "clip"+id), "master"+key.variant];
     if (auto) listen(auto === "tail" ? "tail"+key.variant : assembly);

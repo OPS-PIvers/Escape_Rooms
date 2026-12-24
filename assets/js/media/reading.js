@@ -4,7 +4,7 @@ import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, printed, speckle, add } from "../kit/craft.js";
 import { makeCase } from "./case.js";
 import { game436, socket } from "./draw.js";
-import { READING, RANGE } from "./walk.js";
+import { CHEST, RANGE } from "./walk.js";
 
 const jackets = [
   "7e2228", "1f3a66", "2c5536", "c39a3a", "ddd6c4", "1c1c20",
@@ -246,11 +246,11 @@ export function lunchTable(parts,pivots) {
   // then on the table. Its local frame follows the lid as the catch lifts.
   const key = parts["game-key"], pin = new T.Group();
   const cx = 2.91278, cy = 1.030, cz = 2.20361;
-  add(game,pin,cx-READING.x,cy-.416,cz-READING.z+.301);
+  add(game,pin,cx-CHEST.x,cy-.416,cz-CHEST.z+.301);
   pin.attach(key);
   const pad = parts["game-pad"], group = new T.Group();
   group.rotation.y = -.053;
-  add(pad,group,READING.x-.112,.3616,READING.z+.010);
+  add(pad,group,CHEST.x-.112,.3616,CHEST.z+.010);
   const record = canvasMap(180,209,ctx => {
     ctx.textAlign = "center";
     ctx.fillStyle = "#253f78";
@@ -286,7 +286,7 @@ export function lunchTable(parts,pivots) {
     card.visible = !s.items.includes("challenge");
     key.visible = !have || pose.atTable || s.gameOpen;
     if (!have) {
-      pin.position.set(cx-READING.x,cy-.416,cz-READING.z+.301);
+      pin.position.set(cx-CHEST.x,cy-.416,cz-CHEST.z+.301);
       pin.rotation.y = 0;
     } else if (key.visible) {
       const p = s.gameOpen ? socket(s.gameMove) : pose.magnet || { x:-.222, z:.108 };

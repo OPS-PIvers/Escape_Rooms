@@ -66,6 +66,12 @@ class Rules:
         """Whether large flat quads of this piece get light-atlas charts."""
         return True
 
+    def table_top(self, obj, name, mat):
+        """Whether an object's level top gets one chart of its own although
+        it isn't a rectangle. Without one a round or oval table is lit at
+        its corners alone, and a book on it leaves a smear."""
+        return False
+
     def smallest_chart(self, name):
         """Square metres. Smaller flat faces get light at their corners only,
         which smears a dark corner over the whole of a short brick."""
@@ -75,6 +81,33 @@ class Rules:
         """How far (metres) to spread the light over a piece's upright faces,
         where a crowd of overlapping leg shadows would read as stains."""
         return 0.0
+
+    def softness_below(self, name, mat):
+        """The same for faces that look down, such as a ceiling."""
+        return 0.0
+
+    def softness_top(self, name):
+        """The same for a round or oval table top (see table_top), whose
+        chart is coarser than the edge of a thing lying on it."""
+        return 0.0
+
+    def softness_points(self, name):
+        """How far (metres) to spread the light of a piece's points, for
+        padded shapes that get no light charts."""
+        return 0.0
+
+    def longest_edge(self, obj, name, mat):
+        """Faces too small or too odd in shape for a light chart are lit at
+        their corners. Return a length in metres to give big ones points in
+        between, no further apart than that: a chair's padded panels are
+        otherwise as dark as the crevice their corners meet in. 0 leaves
+        the model as it is."""
+        return 0.0
+
+    def thin(self, obj, name, mat):
+        """Whether an object is finer than the light charts can draw a
+        shadow of (a stool's wire frame): it is lit, but casts none."""
+        return False
 
     # True spreads the light over faces that look down as well.
     soft_overhead = False

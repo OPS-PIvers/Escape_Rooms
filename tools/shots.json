@@ -177,6 +177,20 @@
     "pitch": -0.12
    },
    {
+    "name": "caf-counter",
+    "x": -5.2,
+    "z": 14.0,
+    "yaw": -1.1,
+    "pitch": -0.2
+   },
+   {
+    "name": "privacy",
+    "x": 11.6,
+    "z": 7.1,
+    "yaw": 1.45,
+    "pitch": -0.25
+   },
+   {
     "name": "offices",
     "x": -2,
     "z": 2.66,
@@ -669,9 +683,9 @@
    { "name": "table-shine", "x": -2.1, "z": 1.9, "yaw": 0.0, "pitch": -0.5 },
    { "name": "wall-close", "x": -3.6, "z": 1.9, "yaw": -1.2, "pitch": -0.1 },
    { "name": "covers", "x": 0.25, "z": 1.9, "yaw": 2.3, "pitch": -0.42 },
-   { "name": "sofa-corner", "x": 4.6, "z": 5.2, "yaw": -0.95, "pitch": -0.3 },
+   { "name": "sofa-corner", "x": 4.6, "z": 5.4, "yaw": -0.95, "pitch": -0.3 },
    { "name": "sofa-back", "x": -0.4, "z": 1.2, "yaw": 2.45, "pitch": -0.22 },
-   { "name": "photo-3307", "x": 7.0, "z": 0.6, "yaw": -2.45, "pitch": -0.1 },
+   { "name": "photo-3307", "x": 6.4, "z": -1.2, "yaw": -2.45, "pitch": -0.12 },
    { "name": "games-shelf", "x": -3.9, "z": 3.2, "yaw": -1.5708, "pitch": -0.35 },
    { "name": "reams-close", "x": 2.3, "z": -0.1, "yaw": -1.5708, "pitch": -0.3 },
    { "name": "photo-3308", "x": 6.9, "z": 1.9, "yaw": -1.5708, "pitch": -0.03 },
@@ -736,9 +750,9 @@
    },
    {
     "name": "league",
-    "x": 3.21,
-    "z": 4.59,
-    "yaw": -0.342,
+    "x": 3.5,
+    "z": 4.54,
+    "yaw": -0.19,
     "pitch": -0.622,
     "crouch": true,
     "state": {
@@ -751,9 +765,9 @@
    },
    {
     "name": "league-open",
-    "x": 3.21,
-    "z": 4.59,
-    "yaw": -0.342,
+    "x": 3.5,
+    "z": 4.54,
+    "yaw": -0.19,
     "pitch": -0.475,
     "crouch": true,
     "state": {

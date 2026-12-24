@@ -8,6 +8,7 @@ import { bindLook } from "../kit/look.js";
 import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import { feedDuration } from "../kit/paperFeed.js";
+import { unpackSet } from "./unpack.js";
 import * as W from "./walk.js";
 import { mixScene, tapeLevel } from "./sound.js";
 import { albedo, detail, finish, grain, power, surfaces } from "./daylight.js";
@@ -31,15 +32,21 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   // mirror. Chrome and screens stay the clearest, but the probe is small
   // (192 px) and a sharp sample shows its texels as blocks, so even they
   // see it a few mips down: the soft sheen of an anti-glare panel.
-  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),2.8+4.4*rough).rgb;
+  // A book's cover faces the next book or the shelf's own side, a hand
+  // away: only the room's soft average, or lamps smear across it. On the
+  // broad back of a moulded chair the doors and shelves would read as stains.
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),JACKET?7.:MOULDED?6.4:2.8+4.4*rough).rgb;
   #endif
+  // The probe is one picture taken from the middle of the floor. Bare metal
+  // is all reflection, and red chairs far away would tint it pink.
+  room=mix(room,vec3(dot(room,vec3(.3,.55,.15))),.75*smoothstep(.15,.5,bare));
   // The probe sees the main floor. Inside the staff office (art/media_center
   // office.py; walk.js OFFICE in Three) its shelves and booths would show
   // in the screens, so there the room is the office's own: pale grey walls
   // under a white ceiling over the navy carpet, a smooth gradient.
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
-  vec3 office=mix(vec3(.16,.17,.22),vec3(.62,.63,.65),smoothstep(-.45,.05,r.y));
-  office=mix(office,vec3(.9,.91,.93),smoothstep(.35,.9,r.y));
+  vec3 office=mix(vec3(.155,.158,.17),vec3(.63,.62,.58),smoothstep(-.45,.05,r.y));
+  office=mix(office,vec3(.9,.9,.89),smoothstep(.35,.9,r.y));
   room=mix(room,office,inside.x*inside.y);
   // In the sound booth the chrome sees walnut and blue felt, with a
   // strip of amber from the hood above the deck, not the open library.
@@ -57,26 +64,28 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   room*=mix(1.,.04+.96*open,lampNow*smoothstep(.24,.4,rough)*(1.-smoothstep(.08,.3,bare)));
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   s+=booth*vec3(1.,.68,.36)*2.5*spec(v,n,vec3(-8.19,2.18,7.06),shine);
-  // The panels hang on a 2.44 m grid (art/media_center/shell.py). Follow the
+  // The panels hang on a 1.83 m grid (art/media_center/shell.py). Follow the
   // mirrored ray up to the ceiling and see which it meets: sharp squares in
   // picture glass and on a waxed top, a soft patch in moulded plastic.
   float hall=step(-5.62,at.x)*step(at.z,11.1);
   if(hall>.5&&r.y>.03){
     float t=(2.89-at.y)/r.y;
     vec2 p=at.xz+r.xz*t;
-    vec2 q=abs(fract((p-vec2(.305,-.305))/2.44+.5)-.5)*2.44;
+    vec2 q=abs(fract((p-vec2(.305,-.305))/1.83+.5)-.5)*1.83;
     float w=.012+t*rough*rough*1.15+.14*smoothstep(.18,.34,rough);
-    vec2 hit=mix(smoothstep(vec2(.29+w),vec2(.29-w),q),vec2(.24),smoothstep(.3,1.,w));
+    vec2 hit=mix(smoothstep(vec2(.29+w),vec2(.29-w),q),vec2(.317),smoothstep(.3,1.,w));
     float inroom=smoothstep(-5.7,-5.2,p.x)*smoothstep(14.3,13.8,p.x)*smoothstep(-9.,-8.4,p.y)*smoothstep(11.1,10.6,p.y);
     vec3 tile=vec3(.20,.19,.17)*(.3+.7*min(1.,dot(light,vec3(.33))));
     s=mix(s,tile*mix(.12,1.,lampNow),smoothstep(.03,.2,r.y));
-    s+=lampNow*vec3(1.,.95,.84)*14.*hit.x*hit.y*inroom*smoothstep(.03,.05+rough*.7,r.y)*(.25+.75*open);
+    s+=lampNow*vec3(1.,.95,.84)*10.*hit.x*hit.y*inroom*smoothstep(.03,.05+rough*.7,r.y)*(.25+.75*open);
   }
   // The flashlight glints back off anything smooth that faces you.
   if(torch>.0){
     vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
     vec3 off=cameraPosition-at;
-    float glint=pow(max(dot(n,v),0.),shine*.7)*(shine*.7+2.)*.11;
+    // In glass it is a small image of the lamp, not a glow across the pane.
+    float sharp=shine*mix(4.,.7,smoothstep(.14,.30,rough));
+    float glint=pow(max(dot(n,v),0.),sharp)*(shine*.7+2.)*.11;
     s+=vec3(1.,.93,.78)*torch*TORCH_BEAM(dot(v,forward),1.,dot(off,off))*glint;
   }
   // The battery lamps leave their own small lights in what they shine on.
@@ -144,7 +153,47 @@ function mount(scene, parts) {
     ridingPivot("wheel-"+i,"range-"+i,W.wheelX(i),1.08,-6.098));
   pivots.angles = [-.32,.78,-.72,.09,.5];
   const label = ridingPivot("stack-card","range-0",0,0,0);
-  pivots.game = ridingPivot("game-lid","game-chest",W.READING.x,.416,W.READING.z-.301);
+  pivots.game = ridingPivot("game-lid","game-chest",W.CHEST.x,.416,W.CHEST.z-.301);
+  // What the hidden jigsaw pieces are in, under and behind
+  // (art/media_center/lived_in.py), in Three's plan frame. `at` is the hinge
+  // or the middle it turns about.
+  const search = {};
+  for (const [spot, part, ...at] of [
+    ["games", "wordsmith-lid", -5.5255, .924, 3.445],
+    ["fiction", "novel-lighthouse", 14.05, .806, -3.625],
+    ["lid", "jigsaw-lid", -2.22, 1.012, .22],
+  ]) {
+    const hand = new T.Group();
+    hand.position.set(...at);
+    scene.add(hand);
+    hand.updateMatrixWorld();
+    hand.attach(parts[part]);
+    search[spot] = hand;
+  }
+  // The liner hangs from one long edge inside the box lid.
+  const liner = new T.Group();
+  liner.position.set(-2.22, 1.026, .22 - .152);
+  scene.add(liner);
+  liner.updateMatrixWorld();
+  liner.attach(parts["jigsaw-liner"]);
+  search.lid.attach(liner);
+  // The two yearbooks slide along the shelf's own depth.
+  const facing = new T.Vector3(Math.sin(.65), 0, -Math.cos(.65)), along = new T.Vector3(Math.cos(.65), 0, Math.sin(.65));
+  const years = {};
+  for (const year of [2002, 2006]) {
+    const book = parts["yearbook-" + year], box = new T.Box3().setFromObject(book), hand = new T.Group();
+    box.getCenter(hand.position);
+    hand.position.y = box.min.y;
+    scene.add(hand);
+    hand.updateMatrixWorld();
+    hand.attach(book);
+    hand.userData.home = hand.position.clone();
+    years[year] = hand;
+  }
+  for (const hand of Object.values(search)) hand.userData.home = hand.position.clone();
+  pivots.search = search;
+  pivots.years = years;
+  pivots.liner = liner;
   // Hide the books sandwiched between the steel ranges. As the handwheel
   // transfers a gap we may see two sets of books at once. The outside
   // faces stay stocked and the volumes ride with the steel carriage.
@@ -165,6 +214,8 @@ function mount(scene, parts) {
     files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
     lid: 0, label: 0, range: 0, turnBy: 0, rim: 0, grip: 0,
     game: 0, volume: -1, pulls: Array(16).fill(0),
+    // How far each thing you search by hand has been moved, and toward what.
+    search: { games: 0, fiction: 0, yearbooks: 0, lid: 0, liner: 0, year: 0 }, searching: {},
     grid: 1, dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0, copierDepth: 0,
   };
   const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: .41, lid: .34, label: .36, game: .86 };
@@ -234,6 +285,33 @@ function mount(scene, parts) {
       pose.pulls[i] = v;
     });
     pose.aisle = s.aisle;
+    for (const key in pose.search) {
+      const v = advance(pose.search[key], pose.searching[key], step / (key === "lid" ? 1.05 : .62));
+      moving ||= v !== pose.search[key];
+      pose.search[key] = v;
+    }
+    {
+      // The game box's lid tips back against the wall.
+      const q = pose.search, t = key => ease(q[key]);
+      search.games.rotation.z = 1.70 * t("games");
+      search.games.position.x = search.games.userData.home.x - .035 * t("games");
+      // A novel slides out and turns to show its cover.
+      const out = clamp(q.fiction / .55, 0, 1), round = clamp((q.fiction - .4) / .6, 0, 1);
+      search.fiction.position.x = search.fiction.userData.home.x - .30 * ease(out);
+      search.fiction.rotation.y = -1.32 * ease(round);
+      // The jigsaw box's lid comes up and turns over, inside up.
+      search.lid.position.y = search.lid.userData.home.y + .23 * ease(clamp(q.lid / .5, 0, 1)) - .06 * ease(clamp((q.lid - .5) / .5, 0, 1));
+      search.lid.rotation.x = Math.PI * ease(clamp((q.lid - .22) / .78, 0, 1));
+      liner.rotation.x = 1.25 * t("liner");
+      const slide = (hand, k, side) => {
+        const pulled = ease(clamp(k / .6, 0, 1)), aside = ease(clamp((k - .45) / .55, 0, 1));
+        hand.position.copy(hand.userData.home).addScaledVector(facing, .25 * pulled).addScaledVector(along, side * aside);
+        // Turned so its front board faces you.
+        hand.rotation.y = -1.38 * aside;
+      };
+      slide(years[2002], q.yearbooks, .21);
+      slide(years[2006], q.year, .02);
+    }
     // The office's six pedestal drawers and two hutch doors.
     const spans = { drawers: 0.35, hutch: 1.1 };
     for (const key in spans) {
@@ -325,6 +403,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   setAnisotropy(software ? 1 : anisotropy);
   const model = await loadSet(scene, software, anisotropy, {
     set: "assets/media/room.bin",
+    decode: unpackSet,
     textures: {
       materials: "assets/media/materials.webp",
       thames: "assets/media/west.webp",
@@ -333,7 +412,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     probe: "assets/media/env",
     lighting,
     power,
-    uniforms: { grid: { value: 1 }, ...await surfaces(software ? 1 : anisotropy) },
+    uniforms: { grid: { value: 1 }, held: { value: 0 }, ...await surfaces(software ? 1 : anisotropy) },
     albedo,
     surface: finish,
     grain,
@@ -451,21 +530,42 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     studyKeys: [-5.38,1.246,8.81, -5.973+W.EAST,1.22,8.81, 46,.164],
     slip: [-5.295,1.515,9.52, -6.003+W.EAST,1.48,9.52, 31,.241],
     theo: [-6.738,1.1,10.102, -7.586+W.EAST,.848,10.257, 38,.462],
-    poem: [-7.115,1.155,9.725, -7.19,.741,9.71, 43,.26],
+    poem: [-7.127,1.155,9.725, -7.202,.741,9.71, 36,.235],
     catalog: [-1,1.28,-4.683, -1,1.156,-4.0262, 36,.626],
     drive: [-8.23,1.32,4.35, -8.56,1.17,4.918, 40],
     deck: [-7.53,1.44,7.18, -8.25,1.188,7.06, 54],
     drawer: [-7.86,.78,-3.34, -8.22,.456,-3.39, 43],
     tin: [1.35,.82,-4.603, 1.35,.544,-4.468, 36,.207],
-    server: [.52,.382,-8.4, -.164,.265,-8.503, 61,.934],
+    server: [.56,.40,-8.29, -.164,.262,-8.395, 61,1.12],
     spines: [.55,1.30,-7.55, -.11,1.274,-7.55, 47,.952],
     bookmark: [2.918,1.38,1.90, 2.915,1.028,2.166, 43,.29],
-    lunch: [3,1.217,4.164, 3,.434,4, 49,.71],
+    lunch: [W.CHEST.x,1.217,W.CHEST.z+.164, W.CHEST.x,.434,W.CHEST.z, 49,.71],
     scorebook: [3.054,1.074,4.579, 3,.454,3.984, 56,.755],
     proof: [-7.91,1.59,3.16, -8.52,.974,3.16, 47],
     file: [-6.85,1.33,4.29, -6.56,.50,2.86, 49],
     trim: [-6.51,1.61,2.85, -6.39,.94,2.41, 51],
+    // The places you search by hand, and the jigsaw's corner of sky.
+    games: [-4.86,1.44,3.43, -5.40,.93,3.44, 40,.52],
+    fiction: [13.42,1.10,-3.60, 13.86,.92,-3.62, 44,.42],
+    lid: [-1.72,1.62,.22, -2.20,1.05,.22, 42,.62],
+    reel: [-7.86,1.52,7.24, -8.24,1.312,7.20, 34,.26],
+    jigsaw: [-2.215,1.475,-.578, -2.398,.98,-.578, 34,.33],
+    sky: [-2.33,1.30,-.475, -2.409,.98,-.475, 26,.165],
   };
+  {
+    // In front of the two yearbooks you can take out, on their angled shelf.
+    const front = new T.Vector3(Math.sin(.65),0,-Math.cos(.65));
+    for (const [name, year, back] of [["yearbooks",2002,.62],["year",2006,.62]]) {
+      const book = pivots.years[year].userData.home;
+      const eye = book.clone().addScaledVector(front,back);
+      inserts[name] = [eye.x,book.y+.36,eye.z, book.x+front.x*.08,book.y+.13,book.z+front.z*.08, 46,.44];
+      // Closer, into the gap the 2002 book leaves.
+      if (year === 2002) {
+        const near = book.clone().addScaledVector(front,.44);
+        inserts.gap = [near.x,book.y+.20,near.z, book.x-front.x*.04,book.y+.135,book.z-front.z*.04, 34,.26];
+      }
+    }
+  }
   inserts.strip = inserts.proof;
   [6.28,9.18,12.08].forEach((x,i) => {
     inserts["release-"+i] = [x,1.205,-5.775,x,.755,-5.9,49,.36];
@@ -483,13 +583,19 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!dialog.open || dialog.dataset.insert !== "spines") pose.volume = -1;
     pose.atTable = dialog.open && dialog.dataset.insert === "lunch";
     if (!pose.atTable) pose.magnet = null;
+    pose.atPuzzle = dialog.open && dialog.dataset.insert === "jigsaw";
     pose.showStrip = dialog.open ? dialog.dataset.insert === "strip" : !!s?.proof?.reply;
     if (dialog.open && (dialog.dataset.insert === "wheel" || dialog.dataset.insert === "label")) {
       const x = W.wheelX(pose.range,pose);
       inserts.wheel = [x,1.38,-5.19, x,1.27,-6.045, 62,.67];
       inserts.label = [x,1.68,-5.63, x,1.701,-6.086, 47,.32];
     }
-    const detail = dialog.open && wide.matches && inserts[dialog.dataset.insert];
+    let detail = dialog.open && wide.matches && inserts[dialog.dataset.insert === "jigsaw" && pose.skyTurned ? "sky" : dialog.dataset.insert];
+    if (detail && dialog.dataset.insert === "yearbooks") {
+      const lean = ease(clamp((pose.search.yearbooks - .45) / .55, 0, 1));
+      detail = detail.map((v, i) => v + (inserts.gap[i] - v) * lean);
+    }
+    uniforms.held.value = detail ? .62 : 0;
     if (detail) {
       camera.position.set(...detail.slice(0,3));
       camera.lookAt(...detail.slice(3,6));
@@ -539,6 +645,32 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     $("#crouch").setAttribute("aria-pressed", String(player.crouch));
     orient();
     dirty = true;
+  }
+  // Move something you search by hand: the lid of the word game, the novel,
+  // the yearbook, the jigsaw's box and the liner inside it.
+  function search(key, on = true) {
+    if (key) pose.searching[key] = on;
+    else {
+      pose.searching = {};
+      turnSky(false);
+      live.sky.reset();
+    }
+    dirty = true;
+  }
+  const searched = { games: /^wordsmith/, fiction: /^novel-/, yearbooks: /^yearbook-2002/, lid: /^jigsaw-/ };
+  const handles = (where, name) => !!name && searched[where].test(name);
+  // Turn the finished strip of sky over, to read its backs.
+  function turnSky(on) {
+    pose.skyTurned = on;
+    live.sky.turn(on);
+    dirty = true;
+  }
+  // The pointer over the jigsaw, for its loose pieces.
+  function aim(e) {
+    orient();
+    ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
+    dirty = true;
+    return ray;
   }
   function toggleCrouch() {
     player.crouch = !player.crouch;
@@ -622,7 +754,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (name === "copier-screen" || name.startsWith("copier:")) return "Copier touchscreen";
     if (/^release-/.test(name)) return "Radio release";
     if (name.startsWith("keypad:")) return "Keypad";
-    if (name === "cart-note") return "Folded work order";
+    if (name === "work-order") return "Work order";
+    if (/^wordsmith/.test(name)) return "Dented game box";
+    if (/^jigsaw-/.test(name)) return "Puzzle box";
+    if (/^yearbook-/.test(name)) return name.slice(9) + " yearbook";
+    if (name === "novel-lighthouse") return "The Lighthouse at Gull Point";
+    if (name === "sky-piece") return "Jigsaw piece";
     if (/^range-/.test(name)) return "Rolling stacks";
     if (/^history-/.test(name)) return "History and geography";
     if (/^game-/.test(name)) return s.gameOpen ? "Lunch league" : name === "game-key" ? "Red ribbon" : "Tic-tac-toe";
@@ -818,7 +955,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     travel += distance;
     walked += distance;
     if (walked > 0.65) {
-      sound("foot", player.x > -4.6 && player.x < 1.95 && -player.z > 4.3);
+      sound("foot", W.hardFloor(player.x, -player.z));
       walked = 0;
     }
     const goal = eyeTarget();
@@ -850,7 +987,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (reduce.matches || eyes < 0) eyes = dark;
     uniforms.exposure.value = .57 + .78 * eyes;
     uniforms.torch.value = s.torch ? .6 + .4 * dark : 0;
-    beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
+    beam.intensity = s.torch ? (1.2 + 1.2 * dark) * (uniforms.held.value ? 1.7 : 1) : 0;
     dome.intensity = 1.7 - 1.35 * dark;
     sun.intensity = 1.1 - .95 * dark;
     // Nothing should show this but a stray pixel along a join: keep it the
@@ -906,6 +1043,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       W.shove(player, pose);
       dirty = anim = true;
     }
+    if (live.sky.step(reduce.matches ? 9 : Math.min(elapsed, .1))) dirty = anim = true;
     adapt(Math.min(elapsed, .1));
     // Let a paused examination reveal changes on the physical object.
     if (!active() && !anim && !dirty && settled) return;
@@ -1014,6 +1152,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     inspectHit,
     inspectPoint,
     pagePoint,
+    search,
+    handles,
+    turnSky,
+    skyPiece: (e) => live.sky.pieceAt(aim(e)),
+    dragSky: (k, e) => live.sky.drag(k, aim(e)),
+    dropSky: (k, e) => live.sky.drop(k, aim(e)),
+    returnSky(k) { live.sky.back(k); dirty = true; },
     pullLock(t) {
       if (!t) pose.rebound = pose.pulling;
       pose.pulling = t;
@@ -1089,7 +1234,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     },
     catalog(query,results) { pose.query = query; pose.results = results; dirty = true; },
     passwordLength(n) { pose.passwordSize = n; dirty = true; },
-    refresh() { animate(s,99); dirty = true; },
+    refresh() { animate(s,99); live.sky.step(99); dirty = true; },
     capture,
     quality,
     resolution,

@@ -17,6 +17,7 @@ SPECS = {
     # Laminates and powder coats.
     "laminate": (material, ("White laminate", "d8d7d1", 0.36), dict(coat=0.15)),
     "laminate_grey": (material, ("Fog laminate", "c3c2bc", 0.42), {}),
+    "navy_paint": (material, ("Navy eggshell plaster", "1d2747", 0.7), dict(speckle=4, micro=45)),
     "frame_grey": (material, ("Storefront grey", "4f5357", 0.55, 0.12), {}),
     "silver": (material, ("Silver powder coat", "b7babd", 0.4, 0.55), dict(speckle=60)),
     "chrome": (material, ("Chrome", "d8d8d8", 0.12, 1.0), {}),
@@ -39,8 +40,16 @@ SPECS = {
     "poly_blue": (material, ("Chair blue polypropylene", "26375c", 0.38), dict(coat=0.15)),
     "poly_navy": (material, ("Navy polypropylene", "1c2a4f", 0.4), dict(coat=0.15, micro=300)),
     "fabric_red": (material, ("Booth weave felt", "c43a3c", 0.85), dict(speckle=40)),
-    "seat_vinyl": (material, ("Bench seat grey vinyl", "8a8c8e", 0.45), dict(coat=0.1)),
+    "seat_vinyl": (material, ("Bench seat grey vinyl", "898985", 0.45), dict(coat=0.1)),
+    "seat_taupe": (material, ("Armchair seat taupe vinyl", "51504a", 0.5), dict(coat=0.05)),
+    "chair_grey": (material, ("Pale grey felt", "b4b4b0", 0.88), dict(speckle=80, micro=300)),
+    # Pale cloth with charcoal triangles: a room that has the picture draws it
+    # from the cushions' own coordinates, in metres (seating._lay_cloth).
+    "chair_lines": (material, ("Triangle line felt", "a09f99", 0.88), dict(speckle=80, micro=300)),
     "sofa_blue": (material, ("Sectional blue felt", "2c3751", 0.85), dict(speckle=40)),
+    "chair_navy": (material, ("Armchair navy felt", "2b3d5e", 0.86), dict(speckle=60, micro=300)),
+    "chair_ash": (material, ("Armchair ash felt", "8a8a88", 0.88), dict(speckle=90, micro=300)),
+    "chair_red": (material, ("Armchair red felt", "862e29", 0.88), dict(speckle=140, micro=300)),
     "sofa_vinyl": (material, ("Sofa seat vinyl", "172747", 0.46), dict(coat=0.05)),
     "sofa_back": (material, ("Sofa back fabric", "24395c", 0.8), {}),
     "sofa_weave": (material, ("Lounge weave felt", "35425f", 0.9), dict(speckle=90, micro=320)),
@@ -60,6 +69,7 @@ SPECS = {
     # Odds and ends.
     "bin_blue": (material, ("Recycling blue", "1f4fa3", 0.36), dict(coat=0.1)),
     "bin_black": (material, ("Trash can black", "232427", 0.5), {}),
+    "bin_grey": (material, ("Bin grey", "7a7d80", 0.45), {}),
     "bin_liner": (material, ("Bin liner", "8d9093", 0.35), dict(coat=0.3)),
     "clock_face": (material, ("Clock dial", "f6f5f0", 0.5), {}),
     "second_red": (material, ("Second hand red", "c8262b", 0.4), {}),
@@ -223,8 +233,11 @@ SPECS = {
     # Timbers. The kit's woods all multiply one walnut swatch (in linear
     # colour), so pale woods need large green and blue factors.
     "honey": (timber, ("Honey oak", (3.9, 6.3, 6.7), 0.45, 0.12), {}),
-    "maple": (timber, ("School maple", (3.8, 7.1, 9.6), 0.44, 0.12), {}),
-    "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.48, 0.12), {}),
+    "maple": (timber, ("School maple", (3.95, 8.0, 11.0), 0.44, 0.12), {}),
+    # Pale laminates with a printed ash grain: grey-beige, and whitewashed.
+    "greige": (timber, ("Greige ash", (1.78, 4.95, 10.7), 0.5, 0.05), {}),
+    "whitewash": (timber, ("Whitewashed ash", (5.7, 17.8, 38.0), 0.5, 0.05), {}),
+    "door_walnut": (timber, ("Door walnut", (0.82, 1.5, 2.3), 0.48, 0.12), {}),
     "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),
     # A canoe's split cedar sheathing: pale and warm, unvarnished.

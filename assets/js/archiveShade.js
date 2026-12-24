@@ -337,8 +337,7 @@ vec3 standingLight(){
 vec3 glowTint(){
   return at.z>10.14?vec3(1.,.64,.31):at.z>3.2?vec3(1.,.70,.45):lampTint;
 }
-#define STANDING standingLight()
-#define STANDING_FAST standingLight()
+#define STANDING(l) ((l)*standingLight())
 #define lampTint glowTint()
 `;
 

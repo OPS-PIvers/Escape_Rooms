@@ -7,7 +7,7 @@ const outage = (s) => s.power === false;
 
 export const calls = [
   ["dark", outage,
-    "There go the lights. You all right in there? I’m at the main doors with ninety kids and a bus in the snowbank. Use your flashlight."],
+    "There go the lights. You all right in there? The class is safe in the cafeteria, and I’m at the main doors with ninety kids and a bus in the snowbank. Use your flashlight."],
   ["copier", (s) => outage(s) && s.trayFull,
     "Was that the copier? It’s on a red outlet. Those run off the generator. Go and see what it wants."],
   ["letter", (s) => has(s, "page2"),
@@ -20,6 +20,12 @@ export const calls = [
     "The lighthouse puzzle? I put that out every December. It’s never been finished. I always thought we’d lost the pieces."],
   ["server", (s) => s.serverIn,
     "Say that name again? … J. Moreno. Two thousand and six. … Sorry. Bad signal. Finish the puzzle. Please."],
+  ["lab", (s) => s.proof?.open && !s.proof.handle,
+    "The print lab? That’s on the red circuit too, then. There’s a bookcase in there on rails. The crank’s locked in the Chromebook cart. I put it there myself."],
+  ["booth", (s) => s.proof?.booth && !s.proof.restored,
+    "You’re where? … Behind the bookcase. … I haven’t been in there since I was… Is the tape machine still there?"],
+  ["tape", (s) => s.proof?.restored && !s.released,
+    "You left your radio on. I heard that. … No, I’m fine. It’s the snow. Keep going."],
   ["sky", (s) => s.flipped && !s.released,
     "The whole sky? All of it? Don’t let anybody touch that table."],
   ["lights", (s) => s.released && !outage(s),

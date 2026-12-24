@@ -148,14 +148,27 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 
 | Prop | Function | Placement | Notes |
 |---|---|---|---|
-| Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion |
-| High-back lounge chair | `seating.py::high_back_chair` | origin, front toward −Y | one padded wall wraps the sitter, piped, on a swivel base |
-| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | patterned cloth drawn round rounded corners; `_wrapped()` does the same for other blocks |
+| Boxy club armchair | `seating.py::club_chair(m, seat)` | origin, front toward −Y | square arms, taller back, grey vinyl seat over a dark deck; red unless given other cloths |
+| Upholstered tub armchair | `seating.py::lounge_chair(m, cushion)` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion; navy unless given other cloths |
+| Faceted wing armchair | `seating.py::wing_chair(m)` | origin, front toward −Y | one cloth to the floor, tapering sides, a back whose corners open into wings; `F.chair_navy`, `F.chair_ash`. `_upholster()` rolls the corners of any stuffed shape made of flat panels |
+| High-back privacy chair | `seating.py::high_back_chair` | origin, front toward −Y | navy wrap whose wings fall straight to the arms, an armchair inside in a triangle-line cloth on a taupe base (`chair_lines`: plain grey unless the room draws the cloth from the cushions' UVs, in metres; see `daylight.js` `LINED`), four steel legs |
+| Laptop side table | `tables.py::side_table(h, dia, reach)` | origin, foot runs toward +Y | its foot slides under a chair |
+| Counter stool on a wire frame | `seating.py::wire_stool(seat, width)` | origin, front toward −Y | low black shell, bent-rod runners |
+| Counter to pull stools up to | `tables.py::bar_counter(w, d, h, legs)` | origin, knees go in from −Y | white slab ends, open underneath |
+| High-top table | `tables.py::puzzle_table(w, d, h, ends=)` | origin | `ends=F.whitewash` for the photos' pale grain slabs, `top=F.whitewash` for a top in the same grain |
+| Coffee table cube | `tables.py::cube_table(s, lid=, wood=, long=)` | origin | `lid` names a hinged games chest lid; `long` makes a plain one deeper; `wood="greige"` as in the photos |
+| Hallway lockers | `doors.py::lockers(count)` | origin, doors toward −Y | louvres, latches and number plates |
+| Door closer | `doors.py::door_closer(h, open_)` | hinge at x = 0, on the leaf's −Y face | drawn by `door_leaf`; on a leaf standing open its forearm reaches back to a shoe on the frame |
+| Heater cover | `decor.py::convector(length, d, h)` | back on the wall at y = 0, front toward −Y | black steel, slotted sloping top, a joint every metre or so |
+| Ceiling supply diffuser | `decor.py::square_diffuser` | hangs from z = 0 | flanged pan, dark round duct, two thin square cones; for a 2×2 ft tile |
+| Book-drop truck | `decor.py::return_truck(w, d, h, platform)` | origin | returns the platform's height |
+| Reading-list sign | `decor.py::sign_holder(lines, colour)` | shelf top, front toward −Y | words set in white on `colour` |
+| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | plain grey vinyl seat block, patterned cloth drawn round the back; `_wrapped()` does the same for other blocks |
 | Hanging puffer jacket | `decor.py::puffer_jacket` | the hook at the origin, front toward −Y | hangs from a cloth simulation; `puffer_sim.py` re-runs it |
 | Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |
 | School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |
 | Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
-| Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece moulded shells with a rolled rim; `moulded_shell()` builds others |
+| Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece shells with an open gap between the back and the seat (`open_shell()`), bent tube legs; `moulded_shell()` builds closed ones |
 | Barcode scanner on a stand | `electronics.py::barcode_scanner(cable)` | origin | glowing window; `cable` is the path of its lead |
 | Desk phone | `electronics.py::desk_phone` | origin | coiled cord from handset to base (`coil(path)`) |
 | Hand sanitizer dispenser | `decor.py::sanitizer_dispenser` | **wall** | drip tray and a printed card above |

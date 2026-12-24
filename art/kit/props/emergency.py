@@ -28,8 +28,10 @@ def emergency_light(power=16, aim=((-1.6, -4.2), (1.6, -4.2)), drop=2.4, spread=
     box(0, -0.077, 0.004, 0.252, 0.005, 0.1, housing, 0.004)
     cyl(0.095, -0.081, -0.028, 0.0045, 0.004, ready_led, rot=(pi / 2, 0, 0), n=14)
     cyl(0.075, -0.081, -0.028, 0.0045, 0.004, F.black_plastic, rot=(pi / 2, 0, 0), n=14)
-    for k in range(5):
-        box(-0.06, -0.08, -0.03 + k * 0.008, 0.07, 0.002, 0.003, F.black_plastic, 0)
+    # Grey on grey: black slots this fine shimmer from across a room.
+    box(-0.06, -0.0797, -0.014, 0.076, 0.0012, 0.042, F.edge_band, 0)
+    for k in range(4):
+        box(-0.06, -0.0805, -0.0275 + k * 0.009, 0.07, 0.0012, 0.0042, F.frame_grey, 0)
     for side, (tx, ty) in zip((-1, 1), aim):
         x = side * 0.094
         cyl(x, -0.036, 0.085, 0.017, 0.026, housing, n=20)

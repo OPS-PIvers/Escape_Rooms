@@ -13,7 +13,7 @@ export function proofCase(c) {
   order.unshift(...order.splice(n % 3, 1));
   if (n >= 3) [order[1], order[2]] = [order[2], order[1]];
   return {
-    code, variant, order, drawer: cardKey(c.seed).drawer,
+    code, variant, order, timeline: timeline({ variant }), drawer: cardKey(c.seed).drawer,
     // A half-turn is two clicks. Directions face the square socket.
     winds: variant ? [1, -2, 1] : [-1, 2, -1],
     // The films start on three different corners, so no plate hides another.
@@ -96,7 +96,7 @@ export function drawProof(ctx, p, key) {
     ctx.font = "900 44px sans-serif";
     ctx.fillText("SIDE  B",i*2-2,84);
     ctx.font = "bold 14px monospace";
-    ctx.fillText("K. VARGA   +   J. MORENO",i-1,110);
+    ctx.fillText("KAY   +   JESS",i-1,110);
     ctx.restore();
   });
   if (p.registered || !angles(p,key).some(Boolean)) {

@@ -7,7 +7,8 @@ from random import Random
 import numpy as np
 
 from forms import loft, rrect, sheet
-from studio import ball, box, cyl, group, lathe, material, mesh, obj, plane, text, tube
+from mathutils import Vector
+from studio import ball, box, cyl, group, lathe, mark, material, mesh, obj, plane, text, tube
 
 from props import art
 from props import finishes as F
@@ -118,6 +119,42 @@ def recycling_bin():
     crumple(0.05, 0.1, h - 0.08, 0.03, 5)
 
 
+def return_truck(w=0.72, d=0.52, h=0.78, platform=0.5):
+    """A library's depressible book truck, the grey tub under a drop slot:
+    four panels between rounded corner posts, a black bumper round the rim,
+    a push bar at +X, swivel casters, and a carpeted platform on springs
+    that sinks as books land on it. Open on top. Returns the height of the
+    platform's surface, for the caller to lay books on."""
+    from props.seating import caster
+
+    mark("furniture", w=w, d=d, h=h)
+    wall = F.bin_grey
+    foot, t, post = 0.12, 0.016, 0.018
+    hx, hy = w / 2 - post, d / 2 - post
+    mid, tall = (foot + h - 0.02) / 2, h - 0.02 - foot
+    for s in (-1, 1):
+        box(0, s * hy, mid, 2 * hx, t, tall, wall, 0)
+        box(s * hx, 0, mid, t, 2 * hy, tall, wall, 0)
+        # A pressed stiffening rib along each long side.
+        box(0, s * (hy + t / 2 + 0.002), h - 0.13, 2 * hx - 0.06, 0.006, 0.03, wall, 0.0025)
+        for q in (-1, 1):
+            cyl(s * hx, q * hy, mid, post, tall + 0.004, wall, n=20)
+            caster(s * (hx - 0.05), q * (hy - 0.05), 0.07)
+    box(0, 0, foot - 0.006, 2 * hx, 2 * hy, 0.012, wall, 0)
+    rim = rrect(2 * hx + 0.014, 2 * hy + 0.014, 0.02, 6, h - 0.017)
+    tube([*rim, rim[0]], 0.017, F.rubber)
+    text("BOOK RETURN", 0, -hy - t / 2 - 0.0008, h - 0.22, 0.042, F.print_white, "Sans-Bold")
+    # The platform, a finger's width clear of the walls, on its scissor.
+    pw, pd = 2 * hx - t - 0.016, 2 * hy - t - 0.016
+    box(0, 0, platform - 0.012, pw, pd, 0.02, F.grey_plastic, 0.002)
+    box(0, 0, platform, pw - 0.004, pd - 0.004, 0.006, F.seat_fabric, 0)
+    x = hx + t / 2
+    for q in (-1, 1):
+        tube([(x, q * 0.15, h - 0.12), (x + 0.045, q * 0.15, h - 0.105), (x + 0.06, q * 0.135, h - 0.1)], 0.009, F.chrome)
+    tube([(x + 0.06, -0.14, h - 0.1), (x + 0.06, 0.14, h - 0.1)], 0.012, F.rubber)
+    return platform + 0.003
+
+
 def trash_can(r=0.2, h=0.62):
     """Round black commercial waste can with venting ribs and a rolled rim,
     a grey liner folded over the top."""
@@ -132,22 +169,57 @@ def trash_can(r=0.2, h=0.62):
 
 
 def square_diffuser():
-    """A pressed steel four-way diffuser, local z=0 at the T-bar."""
-    box(0,0,-.004,.566,.566,.005,F.panel_grey,0)
-    rim = material("Pearl enamel louvres","cfcec7",.45,metal=.22)
-    # Folded annular sections with a return lip catch the strip lights on
-    # their inner slopes. Leave a shadow gap to the next smaller section.
-    for k in range(3):
-        outer, z = .297-.063*k, -.016-.013*k
+    """A pressed steel supply diffuser for a 2x2 ft tile, local z=0 at the
+    T-bar: a flanged pan with the round duct dark in its middle, and two thin
+    square cones hung under it, the inner one closed by a plaque."""
+    # Enamel, not bare metal: a metal value mirrors the furniture's colours.
+    steel = material("Pearl enamel louvres","cfcec7",.5)
+
+    def folded(levels, name):
+        """A square of thin sheet through (half width, z) levels, both sides."""
         verts, faces = [], []
-        for delta,dz in ((0,0),(.006,-.003),(.034,-.003),(.049,.012),(.049,.015)):
-            r = outer-delta
+        for r, z in levels:
             n = len(verts)
-            verts.extend((x*r,y*r,z+dz) for x,y in ((-1,-1),(1,-1),(1,1),(-1,1)))
+            verts.extend((x * r, y * r, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)))
             if n:
-                faces.extend((n-4+i,n+i,n+(i+1)%4,n-4+(i+1)%4) for i in range(4))
-        mesh("Rolled air deflector",verts,faces,rim)
-    box(0,0,-.049,.218,.218,.012,rim,.005)
+                faces.extend((n - 4 + i, n + i, n + (i + 1) % 4, n - 4 + (i + 1) % 4) for i in range(4))
+        mesh(name, verts, faces, steel)
+
+    folded([(.296, -.0025), (.292, -.006), (.262, -.006), (.250, -.0035), (.215, -.0035), (.180, -.0035), (.150, -.0035), (.001, -.0035)], "Diffuser pan")
+    cyl(0, 0, -.0045, .152, .0015, F.black_plastic, n=40)
+    # Down the outside, round the hem, back up the inside.
+    folded([(.150, -.010), (.206, -.034), (.212, -.0345), (.212, -.0370), (.205, -.0365), (.149, -.0125)], "Outer cone")
+    folded([(.088, -.020), (.134, -.052), (.140, -.0530), (.140, -.0555), (.133, -.0550), (.128, -.0530), (.095, -.0530), (.06, -.0530), (.03, -.0530), (.001, -.0530)], "Inner cone")
+    cyl(0, 0, -.055, .009, .005, steel, n=16)
+    for s in (-1, 1):
+        box(s * .1, 0, -.018, .003, .02, .034, steel, 0)
+
+
+def convector(length=2.0, d=0.19, h=0.36):
+    """A black steel heater cover like the ones along the media center's
+    windows, its back on the wall at y = 0: a plain front, a sloping top
+    with a row of slots, a joint every metre or so, a recessed foot."""
+    mark("furniture", w=length, d=d, h=h)
+    front, brow = h * 0.62, d * 0.52
+    side = [(0, 0.035), (-d, 0.035), (-d, front), (-brow, h), (0, h)]
+    n = len(side)
+    verts = [(x, y, z) for x in (-length / 2, length / 2) for y, z in side]
+    faces = [(k + n, (k + 1) % n + n, (k + 1) % n, k) for k in range(n)] + [tuple(range(n)), tuple(range(n, 2 * n))[::-1]]
+    mesh("Heater cover", verts, faces, F.bin_black)
+    box(0, -d / 2 + 0.012, 0.019, length - 0.01, d - 0.05, 0.034, F.black_plastic, 0)
+    # The slots, cut across the slope and never through a joint.
+    run, rise = d - brow, h - front
+    tilt, slope = atan2(rise, run), sqrt(run * run + rise * rise)
+    parts = max(1, round(length / 1.05))
+    part = length / parts
+    for p in range(parts):
+        x0 = -length / 2 + p * part
+        if p:
+            box(x0, -d - 0.0006, (front + 0.035) / 2, 0.05, 0.0012, front - 0.035, F.bin_black, 0)
+        many = int((part - 0.09) / 0.034)
+        with group((x0 + part / 2, -(d + brow) / 2, (front + h) / 2), rot=(tilt, 0, 0)):
+            for k in range(many):
+                box((k - (many - 1) / 2) * 0.034, 0, 0.0008, 0.017, slope - 0.034, 0.0016, F.black_plastic, 0)
 
 
 def wall_clock(hour=11, minute=2, second=40):
@@ -243,9 +315,7 @@ def flag(length=1.6, angle=0.75, stars=50):
     for down, across in rows:
         for v in across:
             u, v = down * canton_u, v * canton_v
-            x, y, z = cloth(u, v)
-            ball(x - 0.004, y, z, 0.0025, 0.012, 0.012, F.flag_white, n=8)
-            ball(x + 0.004, y, z, 0.0025, 0.012, 0.012, F.flag_white, n=8)
+            _star(cloth, u, v)
     # Gold fringe along the hem.
     hem = [cloth(i / 24, 1.0) for i in range(25)]
     tube([(x, y, z - 0.015) for x, y, z in hem], 0.012, F.fringe_gold)
@@ -253,6 +323,22 @@ def flag(length=1.6, angle=0.75, stars=50):
     x, y, z = P(t1 + 0.02)
     tube([(x, y, z), (x + 0.03, y - 0.01, z - 0.25), (x + 0.02, y, z - 0.45)], 0.003, F.fringe_gold, bezier=True)
     lathe(x + 0.02, y, z - 0.52, [(0, 0), (0.012, 0.01), (0.008, 0.06), (0.003, 0.08), (0, 0.085)], F.fringe_gold, 12)
+
+
+def _star(cloth, u, v, r=0.0155):
+    """A five-pointed star sewn on each face of the cloth, one point up the
+    hoist, lying in the fold it falls on."""
+    at = Vector(cloth(u, v))
+    up = (Vector(cloth(u - 0.01, v)) - Vector(cloth(u + 0.01, v))).normalized()
+    out = (Vector(cloth(u, v + 0.01)) - Vector(cloth(u, max(0, v - 0.01)))).normalized()
+    face = up.cross(out).normalized()
+    out = face.cross(up)
+    for s in (-1, 1):
+        rim = [at + face * s * 0.004 + (up * cos(k * pi / 5) + out * sin(k * pi / 5)) * (r if k % 2 == 0 else r * 0.4) for k in range(10)]
+        verts = [tuple(at + face * s * 0.004)] + [tuple(p) for p in rim]
+        # up, out and face turn the same way round as x, y and z.
+        faces = [(0, k + 1, (k + 1) % 10 + 1)[::s] for k in range(10)]
+        mesh("Flag star", verts, faces, F.flag_white)
 
 
 def _patch_v(cloth, u0, u1, v0, v1, m, nu=2, nv=14):
@@ -426,6 +512,12 @@ def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
         pic = (art.glazed[pic[0].name], pic[1])
     if mount:
         plane((0, -0.0105, 0), w, h, F.copy_paper)
+        if pic:
+            # A hair inside the picture's edge, whose last texels take on the
+            # colour of the one beside it on the sheet.
+            u0, v0, u1, v1 = pic[1]
+            du, dv = (u1 - u0) * 0.012, (v1 - v0) * 0.012
+            pic = (pic[0], (u0 + du, v0 + dv, u1 - du, v1 - dv))
     if pic:
         plane((0, -0.012, 0), w - 2 * mount, h - 2 * mount, pic[0], pic[1])
     for s in (-1, 1):
@@ -435,9 +527,10 @@ def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
 
 def pinned(picture, w, h, margin=0.012, tilt=0.0):
     """A sheet of paper taped flat to a wall at y = 0, centred on the
-    origin: `picture` is (material, uv)."""
+    origin: `picture` is (material, uv). The sheet has no sides: across a
+    room, a millimetre of shaded paper draws as a dashed line."""
     with group(rot=(0, tilt, 0)):
-        box(0, -0.0012, 0, w, 0.0012, h, F.copy_paper, 0)
+        plane((0, -0.0018, 0), w, h, F.copy_paper)
         plane((0, -0.0024, 0), w - 2 * margin, h - 2 * margin, picture[0], picture[1])
 
 
@@ -603,3 +696,16 @@ def jigsaw_box(key, w=0.32, d=0.44, h=0.05, crop=(0, 0, 1, 1), turn=0.04):
         for s in (-1, 1):
             with group((s * (w / 2 + 0.0004), 0, h - 0.013), rot=(0, 0, s * pi / 2)):
                 text("500 PIECES", 0, 0, 0, 0.011, F.pages, "Sans-Bold")
+
+
+def sign_holder(lines, colour, w=0.15, h=0.215, size=0.036):
+    """A printed card in a leaning acrylic holder, facing -Y, its words set
+    in white on `colour`: a shelf-top reading list."""
+    box(0, 0.022, 0.0015, w + 0.006, 0.075, 0.003, F.copy_paper, 0.001)
+    with group((0, 0, 0.002), rot=(-0.16, 0, 0)):
+        box(0, 0.002, h / 2, w + 0.006, 0.004, h + 0.006, F.copy_paper, 0.001)
+        box(0, -0.0006, h / 2, w - 0.004, 0.0012, h - 0.004, colour, 0)
+        z = h / 2 + (len(lines) - 1) * size * 0.72
+        for k, line in enumerate(lines):
+            text(line, 0, -0.0015, z - k * size * 1.44, size * (1 if len(line) < 7 else 0.72), F.copy_paper, "Sans-Bold")
+        box(0, -0.0015, 0.026, w * 0.5, 0.0004, 0.0015, F.copy_paper, 0)

@@ -257,7 +257,7 @@ export function sound(kind, value) {
   if (context.state === "suspended" && !paused) context.resume().catch(() => {});
   switch (kind) {
     case "foot":
-      // Carpet tiles, or a tick on the vinyl by the shelving.
+      // Carpet tiles, or a tick on the hard floors.
       if (value) {
         burst(0, 1800, 0.06, 0.05);
         burst(0, 400, 0.1, 0.05, "lowpass", 0.5);

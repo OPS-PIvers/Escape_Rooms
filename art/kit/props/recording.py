@@ -46,7 +46,9 @@ def reel():
 
 
 def recorder(spools=True):
-    """Quarter-inch stereo recorder with walnut cheeks and VU meters."""
+    """Quarter-inch stereo recorder with walnut cheeks and VU meters.
+    Without `spools` it has bare hubs, for a room that draws its reels and
+    the tape on them live."""
     mark("furniture", w=.62, d=.27, h=.56)
     for s in (-1, 1):
         box(.246*s, 0, .011, .064, .19, .022, F.rubber)
@@ -57,10 +59,10 @@ def recorder(spools=True):
     for s in (-1, 1):
         x = .142*s
         cyl(x, -.112, .396, .119, .008, F.keycap, rot=face, n=64)
-        cyl(x, -.128, .396, .092 if s < 0 else .069, .025, F.rubber, rot=face, n=64)
-        for r in [.048, .052, .061, .066]:
-            ring(x, -.141, .396, r, .0008, F.black_plastic, rot=face)
         if spools:
+            cyl(x, -.128, .396, .092 if s < 0 else .069, .025, F.rubber, rot=face, n=64)
+            for r in [.048, .052, .061, .066]:
+                ring(x, -.141, .396, r, .0008, F.black_plastic, rot=face)
             with group((x, -.146, .396)):
                 reel()
         cyl(.19*s, -.128, .242, .019, .042, F.rubber, rot=face)

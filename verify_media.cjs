@@ -1,7 +1,7 @@
 // The Ghost Print Job, played in a browser from Ms. Varga's note to the best
-// ending: the study room keypad, the cart's lock, the catalog, the rolling
-// shelving, the old server and the copier's held job. Then a wrong guess,
-// and the bell.
+// ending: the study room keypad, the catalog, the rolling shelving, the old
+// server, the print lab, the cart's lock, the sound booth, the jigsaw and the
+// copier's held job. Then a wrong guess, the wrong reader, and the bell.
 //
 //   node server.js &   # serves the repository on port 8081
 //   node verify_media.cjs [http://127.0.0.1:8081/]
@@ -56,13 +56,27 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await press("Begin");
   const c = await ev(() => {
     const k = window.media.case();
-    return { doorCode: k.doorCode, cartCode: k.cartCode, word: k.word, book: k.book, nickname: k.nickname, books: k.books, pin: k.pin, pieces: k.pieces, sent: k.sent };
+    return { doorCode: k.doorCode, cartCode: k.cartCode, word: k.word, book: k.book, nickname: k.nickname, books: k.books, pin: k.pin, pieces: k.pieces, sent: k.sent, code24: k.sent.code };
   });
 
-  // The lights are on, then the storm takes them: the flashlight comes up,
-  // the copier wakes in the dark, and Ms. Varga is on the radio.
+  const lab = await ev(async () => {
+    const { proofCase } = await import("./assets/js/media/proof.js");
+    const k = proofCase(window.media.case());
+    return { code: k.code, winds: k.winds, order: k.order, timeline: k.timeline };
+  });
+
+  // The lights stay on until she's told you why you're here.
   assert.strictEqual((await state()).power, true, "the period starts with the lights on");
-  assert.match(await ev(() => document.querySelector("#goal").textContent), /note/, "the goal line says where to start");
+  assert.match(await ev(() => document.querySelector("#goal").textContent), /Ms\. Varga/, "the goal line says where to start");
+  await page.waitForTimeout(3500);
+  assert.strictEqual((await state()).power, true, "nothing happens before you read her note");
+  await use("note");
+  assert.match(await text(), /before the bell/);
+  assert.strictEqual((await state()).power, true, "or while you're reading it");
+  await close();
+
+  // Then the storm takes them: the flashlight comes up, the copier wakes in
+  // the dark, and Ms. Varga is on the radio.
   await page.waitForFunction(() => window.media.state().trayFull, null, { timeout: 60000 });
   assert.strictEqual((await state()).power, false, "the power goes out");
   assert.ok((await state()).torch, "the flashlight comes on");
@@ -74,15 +88,17 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await ev(() => document.querySelector("#torch").click());
   assert.ok((await state()).torch, "and the button lights it");
 
-  // Off the generator, the print lab's reader is dead.
+  // The print lab's keypad is on the generator, and tells you nothing.
   await use("lab-lock");
-  assert.match(await text(), /power|generator|dark|dead/i);
+  assert.match(await text(), /Nobody has written the code/);
+  assert.ok(!(await text()).includes(lab.code), "the lab door doesn't give its code away");
 
-  // Ms. Varga's note, page 2 from the tray, the slip on the door.
+  // You can't name somebody you haven't met.
   await use("note");
-  assert.match(await text(), /before the bell/);
   await press("Write your answer");
-  assert.ok(!(await ev(() => !!document.querySelector('[data-who="2006"]'))), "you can't name somebody you haven't met");
+  const choices = (key) => ev((k) => [...document.querySelector('[data-blank="' + k + '"]').options].map((o) => o.value), key);
+  assert.ok(!(await choices("who")).includes("jess"), "you can't name somebody you haven't met");
+  assert.ok(!(await choices("when")).includes("may"), "or a day you haven't read");
   await use("tray");
   assert.ok((await state()).items.includes("page2"), "took page 2");
   assert.match(await text(), /Page 1 has your first clue/);
@@ -90,6 +106,12 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.match(await text(), /last four digits/);
   await use("clipboard");
   assert.match(await text(), /Theo Bergstrom/);
+  assert.ok(!(await text()).includes("-" + c.doorCode + "Theo") && await ev((code) => {
+    const row = [...document.querySelectorAll(".signout tr")].find((tr) => /Theo/.test(tr.textContent));
+    return !row.textContent.includes(code) && !!row.querySelector(".smudge");
+  }, c.doorCode), "Theo's own tag is smeared");
+  assert.ok(await ev((code) => [...document.querySelectorAll(".signout tr")].some((tr) => !/Theo/.test(tr.textContent) && tr.textContent.includes(code)), c.doorCode),
+    "but whoever had it before him signed clearly");
 
   // A wrong code, then Theo's code.
   await use("keypad");
@@ -103,29 +125,16 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.ok((await state()).items.includes("page1"), "took page 1");
   assert.match(await text(), /grabbed this off the copier/);
 
-  // The cart: the lock's wheels to the two slots still out.
-  await use("cart-lock");
-  for (let i = 0; i < 4; i++) {
-    const n = Number(c.cartCode[i]);
-    for (let k = 0; k < n; k++) await ev((w) => document.querySelector('[data-w="' + w + ':1"]').click(), i);
-  }
-  await press("Pull the lock");
-  assert.ok((await state()).cartOpen, "the cart opens");
-  await press("Read it");
-  assert.match(await text(), /LIBSRV01/);
-
   // The catalog: a wrong local book first, then the poem's word.
   await use("computer");
   const other = ["FERRY", "MILLS", "DEPOT", "DAIRY"].find((w) => w !== c.word);
-  await ev((q) => {
+  const look = (q) => ev((q) => {
     document.querySelector("#q").value = q;
     document.querySelector(".opac button").click();
-  }, other);
+  }, q);
+  await look(other);
   assert.ok(!(await state()).found, "another word finds a different book");
-  await ev((q) => {
-    document.querySelector("#q").value = q;
-    document.querySelector(".opac button").click();
-  }, c.word.toLowerCase());
+  await look(c.word.toLowerCase());
   await page.waitForTimeout(80);
   assert.ok((await state()).found, "the poem's word finds the book");
   assert.ok((await text()).includes(c.book[0]), "its call number shows");
@@ -145,41 +154,94 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await ev((i) => document.querySelector('[data-b="' + i + '"]').click(), c.books.findIndex(([call]) => call === c.book[0]));
   await press("Open the envelope");
   assert.match(await text(), /what you called me/);
-  assert.match(await text(), /four pieces out of the sky/);
   await press("Look at the bracelet");
   assert.ok(await ev(() => !!document.querySelector(".bracelet")), "the bracelet is drawn");
+  assert.ok(!(await text()).toUpperCase().includes(c.nickname), "and doesn't spell the nickname out");
+  await press("Turn it over");
+  assert.ok((await state()).bracelet.over, "it turns over in your hand");
   await press("Look at the jigsaw piece");
   assert.ok(await ev(() => document.querySelectorAll(".piece-faces svg").length === 2), "the piece shows both faces");
   assert.ok((await state()).items.includes("piece-0"), "the envelope's piece");
 
-  // The server: the nickname, then the queue.
-  await use("server");
-  await ev(() => {
-    document.querySelector("#pw").value = "password";
+  // The server: Mr. Dale's work order, the nickname, then the queue.
+  await use("server", undefined, { aisle: 5 });
+  await press("Read the work order");
+  assert.match(await text(), /LIBSRV01/);
+  await press("Back to the server");
+  const login = (word) => ev((w) => {
+    document.querySelector("#pw").value = w;
     document.querySelector(".login button").click();
-  });
+  }, word);
+  await login("password");
   assert.ok(!(await state()).serverIn, "a wrong password");
-  await ev((w) => {
-    document.querySelector("#pw").value = w.toLowerCase();
-    document.querySelector(".login button").click();
-  }, c.nickname);
+  await login(c.nickname.toLowerCase());
   assert.ok((await state()).serverIn, "the nickname logs in");
   assert.ok((await text()).includes(c.sent.month + "/" + c.sent.day + "/2006"), "the queue shows the day it was sent");
-  assert.match(await text(), /last piece, in case i forget/);
+
+  // The print lab: the minute Jess hit Print, on a 24-hour clock.
+  await use("lab-lock");
+  await keys(lab.code === "1102" ? "1103" : "1102");
+  assert.ok(!(await state()).proof.open, "this morning's time doesn't open it");
+  await keys(lab.code);
+  assert.ok((await state()).proof.open, "her time does");
+  await use("lab-proof");
+  for (const ink of [0, 1, 2])
+    for (let i = 0; i < 4 && await ev((k) => !document.querySelectorAll(".films button")[k].disabled, ink); i++)
+      await ev((k) => document.querySelectorAll(".films button")[k].click(), ink);
+  assert.ok((await state()).proof.registered, "the three films line up");
+  assert.match(await text(), /SEEN FROM THE BACK/);
+  await use("lab-track");
+  assert.match(await text(), /Chromebook cart/, "the socket says where the crank is");
+
+  // The cart: the lock's wheels to the two slots still out.
+  await use("cart-lock");
+  for (let i = 0; i < 4; i++) {
+    const n = Number(c.cartCode[i]);
+    for (let k = 0; k < n; k++) await ev((w) => document.querySelector('[data-w="' + w + ':1"]').click(), i);
+  }
+  await press("Pull the lock");
+  assert.ok((await state()).cartOpen, "the cart opens");
+  await press("Take the crank");
+  assert.ok((await state()).proof.handle, "took the crank");
+
+  // The rolling bookcase: every turn is the mirror of the films'.
+  await use("lab-track");
+  await press("Fit the crank");
+  await press(lab.winds[0] > 0 ? "↶ Left" : "Right ↷");
+  assert.strictEqual((await state()).proof.winding, 0, "the films' own direction slips");
+  for (const n of lab.winds) for (let i = 0; i < Math.abs(n); i++) await press(n > 0 ? "Right ↷" : "↶ Left");
+  assert.ok((await state()).proof.booth, "the case rolls back");
+
+  // The tape: three cuts, in the order on Kay's cue card.
+  await use("booth-deck");
+  const letter = (id) => "ABC"[lab.order.indexOf(id)];
+  for (const id of [...lab.timeline].reverse()) await press("Splice " + letter(id));
+  await press("Play assembly");
+  assert.ok(!(await state()).proof.restored, "the wrong order doesn't play");
+  for (let i = 0; i < 3; i++) await press("Undo splice");
+  for (const id of lab.timeline) await press("Splice " + letter(id));
+  await press("Play assembly");
+  assert.ok((await state()).proof.restored, "the right one does");
+  await press("Peel off the jigsaw piece");
 
   // The pieces, wherever this case hid them. A place without one says so.
-  const empty = ["games", "fiction", "yearbooks", "label", "lid"].find((w) => !c.pieces.some((p) => p.where === w));
+  const found = async () => (await state()).items.filter((i) => /^piece-/.test(i)).length;
+  assert.strictEqual(await found(), 2, "the envelope's piece and the reel's");
   const visit = {
-    games: async () => (await use("games"), await press("Open the Scrabble box")),
-    fiction: async () => (await use("shelf-fiction"), await press("Take down The Lighthouse at Gull Point")),
-    yearbooks: async () => (await use("shelf-2"), await press("Pull out the 2002 yearbook")),
+    games: async () => (await use("wordsmith-lid"), await press("Lift the lid")),
+    fiction: async () => (await use("novel-lighthouse"), await press("Take it off the shelf")),
+    yearbooks: async () => (await use("yearbook-2002"), await press("Pull it out")),
     label: async () => (await use("range-0", { x: -3, y: 1.1, z: 0.0 }), await press("Slide out the label card")),
-    lid: async () => (await use("puzzle-table"), await press("Look in the box lid")),
+    lid: async () => (await use("jigsaw-lid"), await press("Turn it over"), await press("Peel up the liner")),
   };
+  const empty = Object.keys(visit).find((w) => !c.pieces.some((p) => p.where === w));
   await visit[empty]();
-  assert.strictEqual((await state()).items.filter((i) => /^piece-/.test(i)).length, 1, "nothing where nothing was hidden");
-  for (const p of c.pieces.slice(1)) await visit[p.where]();
-  assert.strictEqual((await state()).items.filter((i) => /^piece-/.test(i)).length, 4, "all four pieces found");
+  assert.ok(!(await ev(() => [...document.querySelectorAll("article button")].some((b) => !b.hidden && b.textContent === "Take the piece"))), "nothing where nothing was hidden");
+  for (const p of c.pieces.slice(1)) if (visit[p.where]) {
+    await visit[p.where]();
+    await press("Take the piece");
+  }
+  assert.strictEqual(await found(), 4, "all four pieces found");
 
   // The jigsaw: a wrong hole, a right hole the wrong way round, then each
   // piece turned upright into its own hole.
@@ -187,9 +249,8 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.ok(await ev(() => !!document.querySelector(".jigsaw-board")), "the jigsaw opens");
   const pick = (k) => ev((k) => document.querySelector('[data-p="' + k + '"]').click(), k);
   const hole = (g) => ev((g) => document.querySelector('[data-g="' + g + '"]').dispatchEvent(new MouseEvent("click", { bubbles: true })), g);
-  const wrongHole = (c.pieces[0].gap + 1) % 4;
   await pick(0);
-  await hole(wrongHole);
+  await hole((c.pieces[0].gap + 1) % 4);
   assert.strictEqual((await state()).placed[0], -1, "a piece won't go in the wrong hole");
   for (let k = 0; k < 4; k++) {
     await pick(k);
@@ -222,7 +283,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await page.waitForFunction(() => window.media.state().power === true, null, { timeout: 30000 });
   await page.waitForFunction(() => window.media.room.pose.grid === 1, null, { timeout: 60000 });
 
-  // Secrets: the drawer and the flyer.
+  // Secrets: the drawer, the flyer and the initials. Then who K is.
   await use("drawer");
   await use("drawer");
   assert.match(await text(), /KAYAK/);
@@ -231,19 +292,29 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.match(await text(), /Jess Moreno/);
   await use("desk", { x: 2.7, y: 0.4, z: 0 }, { crouch: true });
   assert.match(await text(), /LIBRARY AIDES/);
+  await use("yearbook-2006");
+  assert.match(await text(), /Kay Varga and Jess Moreno/);
 
-  // The note: the 2006 job, and page 6 with it.
+  // The note: a sentence with blanks. A wrong one is only counted at first.
   await use("note");
   await press("Write your answer");
-  const leaving = () => ev(() => ![...document.querySelectorAll("article button")].find((b) => b.textContent.trim() === "Leave the note").disabled);
+  const fill = (key, value) => ev(([k, v]) => {
+    const box = document.querySelector('[data-blank="' + k + '"]');
+    box.value = v;
+    if (box.value !== v) throw new Error(k + " has no " + v);
+    box.dispatchEvent(new Event("change"));
+  }, [key, value]);
+  const leaving = () => ev(() => ![...document.querySelectorAll("article button")].find((b) => /^Leave (the note|it anyway)$/.test(b.textContent.trim())).disabled);
+  const truth = { who: "jess", when: "may", where: "server", plug: "dale", cause: "blink", lift: "theo", k: "varga" };
   assert.ok(!(await leaving()), "no answer, no note");
-  await ev(() => document.querySelector('[data-who="2006"]').click());
-  assert.ok(!(await leaving()), "you have to say who K is, or that you don't know");
-  await ev(() => document.querySelector('[data-k="sam"]').click());
-  assert.ok(!(await leaving()), "a wrong K can't be sent");
-  assert.match(await text(), /Sam wasn’t born/);
-  assert.ok(await ev(() => document.querySelector("#give").closest("label").hidden), "page 6 stays with you until K is named");
-  await ev(() => document.querySelector('[data-k="varga"]').click());
+  for (const [key, value] of Object.entries({ ...truth, plug: "seniors" })) await fill(key, value);
+  assert.ok(await leaving());
+  const limit = (await state()).limit;
+  await press("Leave the note");
+  assert.ok(!(await state()).done, "she doesn't get a note that doesn't add up");
+  assert.match(await text(), /One part doesn’t match/);
+  assert.ok((await state()).limit < limit, "and checking it takes a minute");
+  await fill("plug", "dale");
   await ev(() => {
     const box = document.querySelector("#give");
     box.checked = true;
@@ -252,16 +323,28 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await press("Leave the note");
   assert.strictEqual(await title(), "Twenty Years Late", "the best ending");
   assert.match(await text(), /other half of the bracelet/);
+  assert.match(await text(), /Ms\. Varga reads page 6/, "and she reads it out");
   assert.ok((await state()).done);
 
-  // A new case and a wrong guess.
+  // A new case and a wrong guess, left anyway.
   await press("New case");
   await press("Begin");
-  await use("note");
-  await press("Write your answer");
-  await ev(() => document.querySelector('[data-who="theo"]').click());
-  await press("Leave the note");
+  const guess = async (answers) => {
+    await use("note");
+    await press("Write your answer");
+    for (const [key, value] of Object.entries(answers)) await fill(key, value);
+    await press("Leave the note");
+    await press("Leave it anyway");
+  };
+  await guess({ who: "theo", when: "1102", where: "copier", plug: "dale", cause: "blink", lift: "theo", k: "unsure" });
   assert.strictEqual(await title(), "Wrong Number");
+
+  // The right sender, and the wrong reader.
+  await press("New case");
+  await press("Begin");
+  await ev(() => window.media.state().seen.push("queue"));
+  await guess({ ...truth, k: "dale" });
+  assert.strictEqual(await title(), "Return to Sender");
 
   // And one where the bell rings first.
   await press("New case");
@@ -285,7 +368,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.ok(Math.hypot(p1.x - p0.x, p1.z - p0.z) > 0.3, "walking forward moves you");
 
   assert.deepStrictEqual(errors, [], "no errors");
-  console.log("media center: blackout, radio, both answers and all four endings, no errors");
+  console.log("media center: blackout, radio, print lab, sound booth, the note's blanks and five endings, no errors");
   await browser.close();
 })().catch((e) => {
   console.error(e);
