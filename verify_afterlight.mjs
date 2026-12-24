@@ -3,7 +3,8 @@
 import {createRequire} from "node:module";
 import assert from "node:assert/strict";
 import {mkdirSync,existsSync} from "node:fs";
-import {newWatch,boardAnswer,makeCase,reply,key,letters,ending,safeBerth} from "./assets/js/afterlight/case.js";
+import {newWatch,boardAnswer,makeCase,reply,key,letters,ending,safeBerth,drift,onAir,weak} from "./assets/js/afterlight/case.js";
+import {aimAt} from "./assets/js/afterlight/horizon.js";
 import {readLesson,lessonKey} from "./assets/js/archiveQuiz.js";
 // AFTERLIGHT_TEST=lesson walks the desktop route with a Layered teacher
 // lesson: every check card is answered, one of them wrongly first.
@@ -38,7 +39,7 @@ async function play(touch,seed,withLesson=false){
   };
   const hit=async l=>touch?l.tap():l.click();
   const btn=async action=>{
-    await hit(p.locator(`dialog [data-act="${action}"]`).first());
+    await hit(p.locator(`dialog [data-act="${action}"]:visible`).first());
     await tick(28);
   };
   const close=()=>btn("close");
@@ -176,10 +177,17 @@ async function play(touch,seed,withLesson=false){
     await walk(-2.05,-.32);
     await inspect(-3.235,.917,-.68,"Band plan");await close();
     await inspect(-3.14,1.256,-.083,"Coastal receiver");
-    await set("dial",c.freq);await btn(touch?"call:1":"call:0");await shot("call");
+    // Somebody else answers on a weak channel first, and it costs a minute.
+    const other=c.signals.find(v=>weak.includes(v.id)&&v.id!=="moth");
+    await set("dial",other.dial);const before=(await state()).elapsed;
+    await btn("hail");assert.ok((await state()).elapsed-before>59,"a wrong call costs a minute");
+    assert.equal((await state()).caller,null);assert.ok((await state()).tried.includes(other.id));
+    assert.equal(await p.locator('dialog [data-act^="call:"], dialog [data-act="hail"]').count(),0,"nothing more to ask her");
+    await set("dial",c.freq);assert.equal(onAir(c,c.freq).id,"moth");
+    await btn("hail");await btn(touch?"call:1":"call:0");await shot("call");
     if(request){
-      await btn("ask:"+request);await panel("Use the reserve cell?");
-      await btn("returnRadio");assert.equal((await state()).request,null);
+      await btn("callPage:last");await btn("ask:"+request);await panel("Use the reserve cell?");
+      await btn("returnRadio");assert.equal((await state()).request,null);await btn("callPage:last");
       await btn("ask:"+request);await btn("request:"+request);assert.equal((await state()).request,request);
       await shot("last-message");
     }
@@ -202,16 +210,32 @@ async function play(touch,seed,withLesson=false){
       await walk(-2.03,1.38);
       await walk(-.08,1.4);await walk(2.046,1.412);await walk(2.04,-1.478);
       await inspect(1.933,1.532,-2.122,"Survey telescope");
-      await btn("aimPin");assert.equal((await state()).az,c.col);assert.equal((await state()).alt,c.row);
-      await btn("az+");await btn("sight");assert.ok(!(await state()).sighted);
-      await btn("az-");
-      await btn("sight");assert.ok((await state()).sighted);
+      // Point it by hand: wide first, then close, one step at a time.
+      const point=async i=>{
+        for(const [power,step] of [[0,.05],[1,.022]]){
+          await btn("power:"+power);
+          const now=await state(),want=aimAt(c,i,drift(now));
+          const [nx,ny]=[0,1].map(k=>Math.round((want[k]-now.aim[k])/step));
+          for(let n=0;n<Math.abs(nx);n++)await btn(`pan:${Math.sign(nx)},0`);
+          for(let n=0;n<Math.abs(ny);n++)await btn(`pan:0,${Math.sign(ny)}`);
+        }
+      };
+      const lamp=id=>c.lamps.findIndex(v=>v.id===id);
+      await point(lamp("buoy"));await btn("sight");assert.ok(!(await state()).sighted);
+      assert.ok((await state()).logged.includes(lamp("buoy")));
+      await shot("buoy");
+      await point(lamp("moth"));await btn("sight");assert.ok((await state()).sighted);
       await shot("moth");await close();
     }
     await walk(2.11,1.52);
     await inspect(3.253,.917,1.416,"Service sheet");await close();
     if(path==="master"){
+      // The viewer has no front sheet until Iona's glasses are held in it.
       await inspect(3.1285,1.105,1.99,"Strain viewer");
+      assert.equal(await p.locator("#analyser").count(),0);await close();
+      await walk(2.04,-1.478);await inspect(1.980,1.616,-2.41,"Dark glasses");await close();
+      assert.ok((await state()).shades);
+      await walk(2.11,1.52);await inspect(3.1285,1.105,1.99,"Strain viewer");
       assert.ok(!(await state()).seen.includes("polar"),"uncrossed glass proves nothing");
       await set("analyser",6);await shot("strain");await close();
       assert.ok((await state()).seen.includes("polar"));
@@ -237,9 +261,10 @@ async function play(touch,seed,withLesson=false){
     await inspect(-1.625,1.392,5.43,"Negative reader");
     await btn("load");await btn("filter:"+c.filter);await set("shift",c.shift);
     await btn("develop");
-    for(const mark of [2,0,1]){
-      await btn("frame:"+c.order.indexOf(mark));await btn("clip");
-      assert.equal((await state()).proof,mark===1?c.order.indexOf(1):-1);
+    // Any frame can be clipped. Only the report finds out if it was the wrong one.
+    for(const time of [0,3,c.fault]){
+      await btn("frame:"+c.order.indexOf(time));await btn("clip");
+      assert.equal((await state()).proof,c.order.indexOf(time));
     }
     await shot("film");await close();
     assert.ok((await state()).developed);
@@ -248,9 +273,9 @@ async function play(touch,seed,withLesson=false){
     if(path==="master"){
       await btn("exhibit:"+[1,0,0][c.cause]);assert.equal(ending(c,{...await state(),signal:"beam"}),9);
       await btn("exhibit:"+c.cause);assert.equal((await state()).exhibit,c.cause);
-      await shot("wire");await btn("attach");
+      await shot("wire");await btn("wirePage:also");await btn("attach");
     }
-    if(request==="witness")await btn("statement");
+    if(request==="witness"){await btn("wirePage:also");await btn("statement")}
     await close();
     if(tow){
       await walk(-.31,6.21);await inspect(-1.425,1.467,6.89,request?"Find a winter mooring":"Call the tow?");
@@ -263,10 +288,16 @@ async function play(touch,seed,withLesson=false){
       await btn("send:bell");
     }else{
       await walk(.023,5.388);
-      await inspect(1.49,1.723,5.435,"Set the pilot light");
+      await inspect(1.49,1.723,5.435,"Signal lamp");
+      // Straight back instead of last flash first: she can't trust it.
+      await btn("sector:"+c.sector);
+      for(const n of c.pulse)await btn(n==="1"?"long":"short");
+      await btn("arm");await panel("Signal lamp");
+      assert.equal((await state()).signal,null);
+      for(let i=0;i<6;i++)await btn("erase");
       await btn("sector:"+c.sector);
       for(const n of reply(c))await btn(n==="1"?"long":"short");
-      await btn("arm");await panel("Send the beam?");await btn("send:beam");
+      await btn("arm");await panel("Hold the beam?");await btn("send:beam");
       if(withLesson){
         assert.equal(await p.locator("#title").textContent(),"Final transmission");
         await cards();
@@ -274,8 +305,14 @@ async function play(touch,seed,withLesson=false){
     }
     await panel("Three accounted for");await close();
     await walk(0,8.53);await tick(205);await shot("outside");
-    await inspect(0,1.079,9.87,"Take the watch");
+    await inspect(0,.95,9.76,"Take the watch");
     await btn("finish");assert.ok((await state()).ended);
+    // The last view of the Sound, with the letter read over it. It can be skipped.
+    assert.equal(await p.locator("dialog").evaluate(el=>el.open),false);
+    assert.ok(await p.locator("#farewell").isVisible());
+    await tick(2500);await shot("farewell");
+    if(touch)await p.locator("#farewell").tap();else await p.keyboard.press("Escape");
+    await tick(60);assert.ok(await p.locator("dialog").evaluate(el=>el.open),"the page after the letter");
     assert.equal(ending(c,await state()),{master:6,witness:8,berth:7,tow:0}[path]);
     await shot("end");
     if(withLesson){

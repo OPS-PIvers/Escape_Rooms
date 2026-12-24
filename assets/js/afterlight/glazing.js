@@ -3,7 +3,7 @@ import * as T from "../../vendor/three.module.min.js";
 // Take one copy after the opaque pass for all the thin-walled vessels.
 // The screen-space offset approximates a pair of air/glass boundaries.
 // No need to render the entire station a second time for transmission.
-export function glazing(set) {
+export function glazing(set,names=["borosilicate"]) {
   const size=new T.Vector2(),origin=new T.Vector2();
   const uniforms={
     reflection:set.uniforms.roomReflection,
@@ -18,7 +18,13 @@ export function glazing(set) {
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
         world=p.xyz;
+        #ifdef PORTHOLE
+        // A nearly flat pane. Its stored normals are too coarse to show the
+        // slight dome without steps, so work it out from the place.
+        axis=normalize(mat3(modelMatrix)*vec3((position.xy-vec2(0.,1.690))*.16*sign(normal.z),sign(normal.z)));
+        #else
         axis=normalize(mat3(modelMatrix)*normal);
+        #endif
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:`
@@ -57,18 +63,26 @@ export function glazing(set) {
         float white=pow(max(0.,dot(r,normalize(vec3(.14,.33,-1.)))),91.);
         float strip=pow(max(0.,dot(normalize(r.xz),normalize(vec2(-.69,-1.)))),230.)*smoothstep(-.54,.11,r.y);
         float tungsten=pow(max(0.,dot(r,normalize(vec3(.57,1.44,-.74)-world))),88.);
+        #ifdef PORTHOLE
+        // Flat glass shows a lamp as a small sharp point, and only in its own room.
+        float inside=step(world.z,3.6);
+        tungsten=pow(tungsten,7.)*.55*inside;white*=.35*inside;strip=0.;
+        #endif
         vec3 caustic=vec3(1.,.46,.12)*tungsten*lamp*1.73+vec3(.62,.85,1.)*(white+strip)*.63;
         vec3 c=mix(thru*vec3(.89,.974,.98),reflected*1.9+rim,fresnel)+caustic+.012*reflected;
         gl_FragColor=vec4(sqrt(max(c,vec3(0.))),moving>.5?.22+fresnel*.6:.94);
       }`
   });
-  let buffer=null;
-  for(const mesh of set.parts.borosilicate.children){
-    mesh.material=material;
+  const porthole=material.clone();
+  porthole.uniforms=uniforms;porthole.defines={PORTHOLE:1};
+  let buffer=null,copied=-1;
+  for(const name of names)for(const mesh of set.parts[name]?.children??[]){
+    mesh.material=/^mov-/.test(name)?porthole:material;
     mesh.renderOrder=-1;
     mesh.onBeforeRender=renderer=>{
       renderer.getDrawingBufferSize(size);
-      if(uniforms.moving.value)return;
+      if(uniforms.moving.value||copied===renderer.info.render.frame)return;
+      copied=renderer.info.render.frame;
       if(!buffer||buffer.image.width!==size.x||buffer.image.height!==size.y){
         buffer?.dispose();
         buffer=new T.FramebufferTexture(size.x,size.y);
