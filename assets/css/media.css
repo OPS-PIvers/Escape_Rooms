@@ -1141,3 +1141,19 @@ body.media {
   .media .answer { padding:14px 13px 12px; }
   .media .answer p { font-size:19px; line-height:2.1; }
 }
+
+/* A screen is lit type, never typewriter or book face. */
+.media .screen :is(.screen-head,.loans,.loans :is(td,th)) { font-family:system-ui,"Segoe UI",sans-serif; }
+.media .screen.old :is(.screen-head,.loans,.loans :is(td,th)) { font-family:Tahoma,Verdana,sans-serif; }
+
+/* Fingers: nothing you tap is under 44 px. */
+@media (pointer:coarse), (max-width:859px) {
+  .media #close, .media #brief-close { width:46px; height:46px; }
+  .media dialog article select, .media .login input { min-height:44px !important; }
+  .media #pace button, .media #hud > :not(.touch) button { min-height:44px; min-width:44px; }
+  .media .reader-strip input { height:44px; }
+  .media .signout tr:has(button) td { height:44px; padding-block:0; }
+  .media .signout button, .media .signout button:hover { min-height:36px; }
+  .media .directory select { min-height:44px; }
+  .media article summary { padding-block:11px; }
+}
