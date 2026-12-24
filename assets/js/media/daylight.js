@@ -44,6 +44,15 @@ uniform sampler2D wallMap;
 // The navy upholstery's threads as a share of its own mean brightness. The
 // picture is 30 cm square.
 float cloth(vec2 q){ return dot(texture2D(weaveMap,q/.3).rgb,vec3(.3,.55,.15))/.0442; }
+// Yarns of uneven shade running along y, 0 to 1. The moving view's shader has
+// no noise of its own, so it lives here for both.
+float yarns(vec2 q){
+  vec2 i=floor(q),f=fract(q);
+  f=f*f*(3.-2.*f);
+  vec4 k=vec4(i.x+i.y*57.,i.x+1.+i.y*57.,i.x+(i.y+1.)*57.,i.x+1.+(i.y+1.)*57.);
+  k=fract(fract(k*.1031)*(fract(k*.1031)+33.33)*7.7);
+  return mix(mix(k.x,k.y,f.x),mix(k.z,k.w,f.x),f.y);
+}
 float lampHere(){
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
   float x=at.y>2.84?floor((at.x-.305)/1.83+.5)*1.83+.305:at.x;
@@ -101,10 +110,10 @@ export const albedo = `
     // The grey armchairs are a heathered cloth: light and dark yarns run up
     // and down it.
     float grey=(1.-smoothstep(.02,.05,(max(albedo.r,albedo.b)-min(albedo.r,albedo.b))/max(plain.g,.01)))*(1.-smoothstep(.26,.32,plain.g));
-    vec2 yarn=abs(n.y)>.6?at.xz:vec2(abs(n.x)>.6?at.z:at.x,at.y);
+    vec2 yarn=side.y>.5?at.xz:vec2(side.x>.5?at.z:at.x,at.y);
     float across=length(fwidth(yarn));
-    float heather=(noise3(vec3(yarn.x*620.,yarn.y*26.,3.))-.5)*(1.-smoothstep(.0006,.0016,across))
-      +.6*(noise3(vec3(yarn.x*240.,yarn.y*11.,8.))-.5)*(1.-smoothstep(.0016,.0042,across));
+    float heather=(yarns(yarn*vec2(620.,26.))-.5)*(1.-smoothstep(.0006,.0016,across))
+      +.6*(yarns(yarn*vec2(240.,11.)+9.)-.5)*(1.-smoothstep(.0016,.0042,across));
     albedo=mix(plain,albedo,.74)*mix(1.,weave,.72*(1.-far))*(1.+.40*heather*grey);
   }
   if(CARPET){
@@ -570,11 +579,15 @@ export function winterWindows(scene, view, uniforms) {
           vec2 middle=vec2(speck(id+3.7)-.5,speck(id+8.1)-.5)*vec2(.7,.6);
           middle.x+=.08*sin(seconds*(1.+2.*r)+r*40.);
           float wide=size/cell*mix(.55,1.5,pow(speck(id+5.9),2.5));
-          float d=length((f-middle)*vec2(1.,.6));
+          // Every flake tumbles its own way: some smear long, some hang.
+          vec2 off=f-middle;
+          float own=speck(id+6.3);
+          off.x+=off.y*(own-.5)*1.1;
+          float d=length(off*vec2(1.,mix(.48,.95,speck(id+4.4))));
           float blur=max(fwidth(p.x),wide*.7);
           // Keep the light of a flake thinner than a pixel, not its size.
           float faint=min(1.,wide*2./blur);
-          return step(.20,r)*faint*mix(.6,1.,r)*(1.-smoothstep(max(0.,wide-blur*.5),wide+blur*.7,d));
+          return step(.26,r)*faint*mix(.38,1.,own)*(1.-smoothstep(max(0.,wide-blur*.5),wide+blur*.7,d));
         }
         void main(){
           vec3 ray=normalize(point-cameraPosition);
