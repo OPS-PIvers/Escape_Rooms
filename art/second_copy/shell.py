@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from math import atan2, ceil, cos, hypot, pi, sin, tau
 
 import studio
-from props import doors, museum
+from props import doors, exhibits, museum
 from props import finishes as F
 from shared import (
     APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G1, G1_DIORAMA, G1_TOOLS_CASE, G2, G3, G4, G5, G6,
@@ -392,7 +392,7 @@ def clerestory(u0, u1, lo, hi, sun=False):
     if sun:
         # Low afternoon sun from the south-west, far outside, so the sash
         # throws its bars across the floor and the far wall.
-        light((c - 2.0, 7.5, (lo + hi) / 2 + 4.6), 15000, "ffd9a8", 0.35, (c + 0.6, -7.6, 0.2))
+        light((c - 2.0, 7.5, (lo + hi) / 2 + 4.6), 15000, "ffd9a8", 0.5, (c + 0.6, -7.6, 0.2))
 
 
 def hall_ends():
@@ -582,8 +582,11 @@ def rotunda():
     # A round stone ring stands inside the band's twelve faces, so the
     # eye reads a round dome on a round base, not a circle in a polygon.
     ri, ro = APOTHEM - 0.39, inner + 0.02
-    ring = [(ro, 0.35), (ri, 0.35), (ri, 0.26), (ri + 0.04, 0.23), (ri + 0.04, 0.05), (ri + 0.01, 0.02), (ri + 0.01, -0.01), (ri + 0.12, -0.01), (ri + 0.12, 0.005), (ro, 0.005)]
+    ring = [(ro, 0.35), (ri + 0.07, 0.35), (ri + 0.07, 0.5), (ri, 0.5), (ri, 0.26), (ri + 0.04, 0.23), (ri + 0.04, 0.05), (ri + 0.01, 0.02), (ri + 0.01, -0.01), (ri + 0.12, -0.01), (ri + 0.12, 0.005), (ro, 0.005)]
     big_lathe(cx, cy, ROT_WALL, ring, F.limestone, 128)
+    # Between the round ring and the straight cornices, a dark timber
+    # soffit: the corners read as the cornice's own shadow, not as slivers.
+    big_lathe(cx, cy, ROT_WALL - 0.013, [(ro + 0.05, 0.0), (ri + 0.045, 0.0)], ebony, 128)
     shell = []
     steps = 14
     # Finer steps by the oculus, where the shell runs in under the gilt
@@ -652,7 +655,7 @@ def rotunda():
         for k in range(SIDES):
             a = k * tau / SIDES + pi / SIDES
             r = APOTHEM - 0.45
-            light((cx + r * cos(a), cy + r * sin(a), ROT_WALL + 0.45), 45, "ffe2b8", 0.8, (cx + 1.5 * cos(a), cy + 1.5 * sin(a), DOME_TOP))
+            light((cx + r * cos(a), cy + r * sin(a), ROT_WALL + 0.62), 45, "ffe2b8", 0.8, (cx + 1.5 * cos(a), cy + 1.5 * sin(a), DOME_TOP))
     # Vestibule between hall and rotunda.
     for a, b in (((ARCH_W / 2, ROT_SOUTH), (ARCH_W / 2, HALL_L + WALL_T)), ((-ARCH_W / 2, HALL_L + WALL_T), (-ARCH_W / 2, ROT_SOUTH))):
         with run(a, b) as L:
@@ -795,7 +798,9 @@ def storage():
                 light((0, -0.12, -0.12), 6, "7dffa0", 0.2)
     # Ceiling, exposed ducts and two fluorescent fixtures.
     box(0, (y0 + y1) / 2, h + 0.1, 2 * w + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
-    cyl(-1.9, (y0 + y1) / 2, h - 0.25, 0.2, y1 - y0, F.alu, rot=(pi / 2, 0, 0), n=24)
+    # The duct in short lengths, so the light on it changes along its run.
+    lengths = int((y1 - y0) / 0.2)
+    exhibits.grid([[(-1.9 + 0.2 * cos(tau * i / 28), y0 + (y1 - y0) * j / lengths, h - 0.25 + 0.2 * sin(tau * i / 28)) for i in range(28)] for j in range(lengths + 1)], F.alu, closed=True)
     # Wall collars where it goes through, rolled seams along it, and
     # strap hangers on threaded rods from the slab.
     for y in (y0 + 0.02, y1 - 0.02):
@@ -813,7 +818,7 @@ def storage():
         with item("lights"):
             box(0.6, y, h - 0.05, 0.4, 1.25, 0.08, F.ceiling_white, 0.01)
             box(0.6, y, h - 0.095, 0.32, 1.18, 0.01, F.fluorescent, 0)
-            light((0.6, y, h - 0.2), 95, "eef3ff", 0.3, (0.6, y, 0), 1.1)
+            light((0.6, y, h - 0.2), 95, "eef3ff", 0.6, (0.6, y, 0), 1.25)
 
 
 def hall():

@@ -10,7 +10,6 @@ from math import pi
 
 import atlas
 import studio
-from desk import chair
 from furnish import board_on, framed, on_wall, printed, spot, wall_light
 from props import exhibits as X
 from props import finishes as F
@@ -20,7 +19,7 @@ from studio import box, group, item
 
 # The program log on the east wall: centre along it, size, rows. props.js
 # hangs the broadcasts on it.
-LOG = dict(u=3.8, w=2.3, h=1.2, z=1.78, rows=6)
+LOG = dict(u=3.8, w=2.3, h=1.2, z=1.94, rows=6)
 CAPITOL = (7.75, 4.0)
 RADIO = (10.35, 7.475)
 TV = (10.95, 0.52)
@@ -65,15 +64,15 @@ def build():
         label("label-book")
     with item("lights"):
         ty, tz = 4.0, GALLERY_H
-        for tx in (5.95, 10.1):
-            box(tx, ty, tz - 0.015, 0.04, 5.6, 0.03, studio.black, 0.004)
+        for tx in (7.2, 9.2):
+            box(tx, ty, tz - 0.015, 0.04, 3.4, 0.03, studio.black, 0.004)
         for (tx, hy, aim, power) in (
-            (5.95, 4.0, (CAPITOL[0], 4.0, 1.15), 20),
-            (5.95, 6.3, (5.7, y1, 1.9), 14),
-            (5.95, 1.6, (5.4, y0, 1.9), 12),
-            (10.1, 4.0, (x1, 4.0, 1.6), 20),
-            (10.1, 2.4, (TV[0], TV[1], 0.5), 14),
-            (10.1, 5.6, (RADIO[0], RADIO[1], 0.6), 12),
+            (7.2, 4.0, (CAPITOL[0], 4.0, 1.15), 20),
+            (7.2, 5.1, (5.7, y1, 1.9), 14),
+            (7.2, 2.9, (5.4, y0, 1.9), 12),
+            (9.2, 4.0, (x1, 4.0, 1.6), 20),
+            (9.2, 2.9, (TV[0], TV[1], 0.5), 14),
+            (9.2, 5.1, (RADIO[0], RADIO[1], 0.6), 12),
         ):
             spot((tx, hy, tz), aim, power)
 
@@ -167,8 +166,8 @@ def desk(x1):
     with on_wall(G6, "east", LOG["u"]), item("log-board"):
         X.program_log(LOG["w"], LOG["h"], LOG["rows"], LOG["z"])
         studio.text("PROGRAM LOG   \u00b7   OLDEST FIRST", 0.1, -0.034, LOG["z"] + LOG["h"] / 2 - 0.105, 0.082, F.board_field, "Serif-Bold", spacing=1.08)
-        wall_light(2.62, 1.6, 4.0)
-    with on_wall(G6, "east", LOG["u"]), group((0, 0, 2.92)):
+        wall_light(2.74, 1.6, 4.0)
+    with on_wall(G6, "east", LOG["u"]), group((0, 0, 3.06)):
         with item("on-air-box"):
             X.on_air("on-air")
     w, d, h = 1.7, 0.62, 0.76
@@ -205,5 +204,5 @@ def desk(x1):
             studio.text("NEWS AT SIX", 0, 0.105, 0.0054, 0.022, studio.ink, "Sans-Bold", rot=(0, 0, 0))
             for k in range(8):
                 box(-0.008 * (k % 3), 0.07 - k * 0.022, 0.0053, 0.17 - 0.02 * (k % 3), 0.0035, 0.0002, F.rule_blue, 0)
-    with item("log-chair"), group((x1 - 1.22, 4.03, 0), rot=(0, 0, pi / 2 + 0.4)):
-        chair()
+    with item("log-chair"), group((x1 - 1.22, 4.03, 0), rot=(0, 0, pi / 2 + 0.55)):
+        X.captains_chair()

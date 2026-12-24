@@ -13,7 +13,7 @@ First used by The Second Copy (art/second_copy/).
 """
 
 from functools import lru_cache
-from math import atan2, cos, hypot, pi, sin, tau
+from math import atan2, cos, dist, hypot, pi, sin, tau
 from random import Random
 
 import studio
@@ -560,8 +560,14 @@ def folded_letter(w=0.17, d=0.11, hand=None, lines=()):
 
 
 def _star(cx, cz, r, y, m):
-    pts = [(cx + (r if k % 2 == 0 else r * 0.4) * sin(k * pi / 5), y, cz + (r if k % 2 == 0 else r * 0.4) * cos(k * pi / 5)) for k in range(10)]
-    mesh(m.name, [(cx, y, cz), *pts], [(0, 1 + (k + 1) % 10, 1 + k) for k in range(10)], m)
+    """A sewn star facing -Y. `y` is its depth, or a function of x that
+    gives it, so the star lies on the folds of its cloth."""
+    at = y if callable(y) else lambda x: y
+    ring = lambda q: [(cx + q * (r if k % 2 == 0 else r * 0.4) * sin(k * pi / 5), cz + q * (r if k % 2 == 0 else r * 0.4) * cos(k * pi / 5)) for k in range(10)]
+    verts = [(x, at(x), z) for x, z in [(cx, cz), *ring(0.5), *ring(1.0)]]
+    faces = [(0, 1 + (k + 1) % 10, 1 + k) for k in range(10)]
+    faces += [(1 + k, 1 + (k + 1) % 10, 11 + (k + 1) % 10, 11 + k) for k in range(10)]
+    mesh(m.name, verts, faces, m)
 
 
 def regimental_flag(w=1.5, h=1.32, seed=62):
@@ -591,7 +597,7 @@ def regimental_flag(w=1.5, h=1.32, seed=62):
             end, start = w / 2 - worn[i * 8 + j], -w / 2 + (canton_w - 0.004 if i < 7 else 0)
             rows.append([(start + (end - start) * k / cols, -0.004 - fold(start + (end - start) * k / cols), z) for k in range(cols + 1)])
         grid(rows[::-1], faded[i % 2])
-    rows = [[(-w / 2 + canton_w * k / 14, -0.0055 - fold(-w / 2 + canton_w * k / 14), h / 2 - canton_h * t) for k in range(15)] for t in (0.0, 0.5, 1.0)]
+    rows = [[(-w / 2 + canton_w * k / 40, -0.0058 - fold(-w / 2 + canton_w * k / 40), h / 2 - canton_h * t) for k in range(41)] for t in (0.0, 0.5, 1.0)]
     grid(rows[::-1], F.flag_faded_blue)
     # Thirty-four stars: seven rows of five less one.
     count = 0
@@ -601,7 +607,7 @@ def regimental_flag(w=1.5, h=1.32, seed=62):
                 break
             x = -w / 2 + canton_w * (c + 0.5) / 5
             z = h / 2 - canton_h * (r + 0.5) / 7
-            _star(x, z, 0.024, -0.0062 - fold(x), F.flag_faded_white)
+            _star(x, z, 0.024, lambda a: -0.0078 - fold(a), F.flag_faded_white)
             count += 1
     zt = h / 2 - 8.5 * h / n
     studio.text("1st  REGt  MINNESOTA  VOLs", -0.03, -0.0145, zt, 0.082, F.flag_gold, "Serif-Bold", spacing=1.12)
@@ -1476,14 +1482,58 @@ def log_rack(l=2.0, bark=None, wrap=None):
     for (y, z), r, seed, stamp in (((-0.215, 0.12), 0.212, 4, "M+L"), ((0.215, 0.12), 0.208, 8, "B-W"), ((0.0, 0.12 + 0.368), 0.205, 12, "X3")):
         with group((0.03 * (seed - 8) / 4, y, z)):
             pine_log(r, l - 0.1, seed, stamp, bark, wrap)
-    # A chain over the pile, links alternating.
-    path = _curve([(-0.38, -0.47, 0.13), (-0.38, -0.43, 0.36), (-0.38, -0.2, 0.68), (-0.38, 0.0, 0.905), (-0.38, 0.2, 0.68), (-0.38, 0.43, 0.36), (-0.38, 0.47, 0.13)], 44)
-    for k, (p, q) in enumerate(zip(path, path[1:])):
+    # A binding chain drawn taut over the pile, ringed to the bunk's side.
+    x = -l * 0.3 + 0.11
+    piles = ((-0.215, 0.332, 0.212), (0.215, 0.328, 0.208), (0.0, 0.693, 0.205))
+    lift = 0.0135
+    around = [(cy + (r + lift) * cos(tau * i / 180), cz + (r + lift) * sin(tau * i / 180)) for cy, cz, r in piles for i in range(180)]
+    _chain([(x, y, z) for y, z in _taut((-0.43, 0.075), (0.43, 0.075), around)])
+    for sy in (-1, 1):
+        ring(x - 0.004, sy * 0.43, 0.062, 0.024, 0.0065, studio.iron, rot=(0, pi / 2, 0), n=28)
+        lathe(x - 0.031, sy * 0.43, 0.082, [(0.02, 0), (0.02, 0.004), (0.012, 0.009), (0, 0.01)], studio.iron, n=20, rot=(0, pi / 2, 0))
+        bar((x - 0.03, sy * 0.43, 0.084), (x - 0.002, sy * 0.43, 0.084), 0.0062, studio.iron)
+
+
+def _taut(p, q, around):
+    """A line pulled tight from p over a set of points to q, all in one
+    plane as (across, height): their convex hull's upper side."""
+    pts = sorted(set([p, q, *[a for a in around if a[1] >= min(p[1], q[1])]]))
+    hull = []
+    for c in pts:
+        while len(hull) > 1 and (hull[-1][0] - hull[-2][0]) * (c[1] - hull[-2][1]) - (hull[-1][1] - hull[-2][1]) * (c[0] - hull[-2][0]) >= 0:
+            hull.pop()
+        hull.append(c)
+    # The hull's ends may bulge past p and q: follow it down to them.
+    return [p, *[h for h in hull if h not in (p, q)], q]
+
+
+def _chain(path, m=None, half=0.031, wide=0.0155, wire=0.0052):
+    """A forged chain along a path of points, its links turned a quarter
+    each and threaded through one another."""
+    m = m or studio.iron
+    pitch = 2 * (half - wire)
+    seg = [dist(a, b) for a, b in zip(path, path[1:])]
+    total = sum(seg)
+    count = round(total / pitch)
+    step = total / count
+
+    def at(s):
+        for (a, b), d in zip(zip(path, path[1:]), seg):
+            if s <= d or b is path[-1]:
+                t = min(1.0, s / d)
+                return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+            s -= d
+
+    straight = half - wide
+    loop = [(wide * cos(a), straight + wide * sin(a)) for a in [pi * i / 6 for i in range(7)]]
+    loop += [(-u, -v) for u, v in loop]
+    for k in range(count):
+        p, q = at(k * step), at((k + 1) * step)
         c = tuple((p[i] + q[i]) / 2 for i in range(3))
         a = atan2(q[2] - p[2], q[1] - p[1])
         with group(c, rot=(a, 0, 0)):
             with group((0, 0, 0), rot=(0, (k % 2) * pi / 2, 0)):
-                tube([(0.011 * cos(t * tau / 12), 0.024 * sin(t * tau / 12), 0) for t in range(12)], 0.0042, studio.iron, closed=True)
+                tube([(u, v, 0) for u, v in loop], wire, m, closed=True)
 
 
 def crosscut_saw(l=1.75):
@@ -2457,7 +2507,8 @@ def club_chair(m=None, w=0.86, d=0.86):
                 a = tau * i / 44
                 pts.append((_power(cos(a), 0.16) * (cw / 2 - 0.004), _power(sin(a), 0.16) * ((d - 0.24) / 2 - 0.004), z))
             tube(pts, 0.0065, F.mohair_dark, closed=True)
-    # Arms: a rolled profile swept front to back.
+    # Arms: a rolled profile swept front to back, into the back's shell.
+    rear = d / 2 - 0.1
     for sx in (-1, 1):
         prof = []
         for i in range(27):
@@ -2467,14 +2518,18 @@ def club_chair(m=None, w=0.86, d=0.86):
         rows = []
         for j in range(9):
             t = j / 8
-            y = -d / 2 + 0.015 + (d - 0.1) * t
+            y = -d / 2 + 0.015 + (rear + d / 2) * t
             swell = 1 + 0.03 * sin(pi * t)
             rows.append([(sx * (w / 2 - 0.115 + p * swell), y, z - 0.012 * t) for p, z in prof])
         if sx > 0:
             rows.reverse()
         grid(rows, m, closed=True)
+        # The roll's far end, closed where the back's shoulder leaves it bare.
+        end = [(sx * (w / 2 - 0.115 + p), rear, z - 0.012) for p, z in prof[2:-3]]
+        fan = [(i, i + 1, len(end)) for i in range(len(end) - 1)]
+        mesh(m.name, [*end, (sx * (w / 2 - 0.103), rear + 0.02, 0.52)], fan if sx < 0 else [f[::-1] for f in fan], m, True)
         front = [(sx * (w / 2 - 0.115 + p), -d / 2 + 0.015, z) for p, z in prof]
-        cx, cz = sx * (w / 2 - 0.107), 0.44
+        cx = sx * (w / 2 - 0.107)
         verts = front + [(cx, -d / 2 - 0.006, 0.3), (cx, -d / 2 - 0.008, 0.52)]
         n = len(front)
         faces = []
@@ -2489,17 +2544,154 @@ def club_chair(m=None, w=0.86, d=0.86):
         mesh(m.name, verts, faces, m, True)
         tube(front, 0.0065, F.mohair_dark, closed=True)
         lathe(cx, -d / 2 - 0.004, 0.532, [(0, 0.012), (0.016, 0.009), (0.022, 0)], F.mohair_dark, n=20, rot=(pi / 2, 0, 0))
-    # The back: five channels rising to a soft crest, leaning.
-    n = 5
-    bw = w - 0.2
-    with group((0, d / 2 - 0.2, 0.3), rot=(-0.17, 0, 0)):
-        for k in range(n):
-            x = -bw / 2 + (k + 0.5) * bw / n
-            crest = 0.56 - 0.055 * abs(k - 2) ** 1.5 / 2.8
-            with group((x, 0, 0)):
-                pillow(bw / n + 0.006, 0.19, crest, m, square=0.55, flat=0.3, n=24, rings=16)
-        with group((0, 0.075, -0.08)):
-            pillow(w - 0.09, 0.13, 0.62, m, square=0.2, flat=0.25)
+    _channel_back(w, d, m)
+
+
+def _channel_back(w, d, m, n=5, foot=0.09, crest=0.87):
+    """The back of a club chair, one stuffed skin: a flat outside back that
+    closes the arms' ends, narrowing above them to `n` upright channels
+    that run up the front and over a soft arched crest."""
+    ease = lambda t: t * t * (3 - 2 * t) if 0 < t < 1 else float(t >= 1)
+    wide, slim = w / 2 + 0.004, (w - 0.2) / 2
+    half = lambda z: wide + (slim - wide) * ease((z - 0.615) / 0.15)
+    lean = lambda z: 0.2 * max(0.0, z - 0.32) ** 1.12
+    rear, front = d / 2, d / 2 - 0.2
+    across, up, over = 90, 22, 12
+    cols = []
+    for i in range(across + 1):
+        u = -1 + 2 * i / across
+        # Points gather toward the edges, where the stuffing turns.
+        u = sin(u * pi / 2 * 0.92) / sin(pi / 2 * 0.92)
+        k = (u + 1) / 2 * n
+        valley = 1 - abs(sin(pi * k)) ** 0.55 if 0.5 < k < n - 0.5 else 0.0
+        edge = (1 - abs(u) ** 7) ** 0.5
+        top = crest - 0.075 * abs(u) ** 2.4 - 0.014 * valley - 0.045 * (1 - edge)
+        col = []
+        for j in range(up + 1):
+            t = j / up
+            z = foot + (top - 0.085 - foot) * t
+            show = ease((z - 0.42) / 0.1)
+            y = front + (rear - front) * 0.5 * (1 - edge) + 0.03 * valley * show - 0.018 * show * sin(pi * min(1, max(0, (z - 0.42) / (top - 0.42)))) * edge
+            col.append((u * half(z), y + lean(z), z))
+        y0, y1 = col[-1][1] - lean(col[-1][2]), rear - (rear - front) * 0.5 * (1 - edge) - 0.02 * edge * ease((top - 0.5) / 0.2)
+        for j in range(1, over):
+            a = pi * j / over
+            z = top - 0.085 + 0.085 * edge * sin(a) ** 0.85
+            y = (y0 + y1) / 2 - (y1 - y0) / 2 * cos(a)
+            col.append((u * half(top - 0.085) * (1 - 0.012 * sin(a)), y + lean(top - 0.085) + 0.2 * (z - top + 0.085), z))
+        for j in range(up + 1):
+            z = top - 0.085 + (foot - top + 0.085) * j / up
+            y = rear - (rear - front) * 0.5 * (1 - edge) - 0.02 * edge * ease((z - 0.5) / 0.2)
+            col.append((u * half(z), y + lean(z), z))
+        cols.append(col)
+    rows = [list(r) for r in zip(*cols)]
+    grid(rows, m)
+    # The two side edges, sewn shut.
+    for col, flip in ((cols[0], False), (cols[-1], True)):
+        half_n = len(col) // 2
+        verts = col
+        faces = []
+        for j in range(half_n):
+            q = (j, j + 1, len(col) - 2 - j, len(col) - 1 - j)
+            if q[1] < q[2]:
+                faces.append(q[::-1] if not flip else q)
+        mesh(m.name, verts, faces, m, True)
+
+
+def captains_chair(wood=None, seat=0.46):
+    """An oak captain's chair on a swivel, front toward -Y: a dished
+    saddle seat, turned spindles under a bent arm bow with a raised
+    crest, and four arched feet on casters. mark('seat')."""
+    wood = wood or F.walnut_cabinet
+    mark("seat", free=True)
+    # Feet, column and screw.
+    for k in range(4):
+        a = pi / 4 + k * pi / 2
+        ca, sa = cos(a), sin(a)
+        rows = []
+        for j in range(13):
+            t = j / 12
+            r = 0.03 + 0.25 * t
+            z = 0.235 - 0.15 * t ** 1.7 - 0.012 * sin(pi * t)
+            hh, hw = 0.042 - 0.018 * t, 0.021 - 0.005 * t
+            rows.append([(r * ca - v * hw * sa, r * sa + v * hw * ca, z + q * hh) for v, q in ((-0.7, -1), (0.7, -1), (1, -0.7), (1, 0.7), (0.7, 1), (-0.7, 1), (-1, 0.7), (-1, -0.7))])
+        grid(rows, wood, closed=True)
+        mesh(wood.name, rows[-1], [tuple(range(8))], wood, uv=[(0.6 + 0.02 * v, 0.2 + 0.02 * q) for v, q in ((-0.7, -1), (0.7, -1), (1, -0.7), (1, 0.7), (0.7, 1), (-0.7, 1), (-1, 0.7), (-1, -0.7))])
+        r = 0.268
+        lathe(r * ca, r * sa, 0.05, [(0, 0), (0.011, 0), (0.011, 0.034), (0, 0.034)], studio.iron, n=16)
+        with group((r * ca, r * sa, 0.026), rot=(0, 0, a + 0.7 * k)):
+            cyl(0, 0, 0, 0.026, 0.02, F.rubber, rot=(0, pi / 2, 0), n=24)
+            for sx in (-1, 1):
+                box(sx * 0.0135, 0, 0.014, 0.003, 0.02, 0.034, studio.iron, 0.001)
+    lathe(0, 0, 0.17, [(0, 0), (0.034, 0), (0.045, 0.014), (0.045, 0.06), (0.036, 0.09), (0.028, 0.12), (0, 0.12)], wood, n=32)
+    cyl(0, 0, 0.33, 0.014, 0.12, studio.iron, n=20)
+    box(0, 0, seat - 0.05, 0.24, 0.24, 0.022, studio.iron, 0.004)
+    # The saddle: dished either side of a low pommel.
+    n, rings = 56, 9
+    edge = lambda a: (_power(cos(a), 0.72) * 0.225, _power(sin(a), 0.72) * 0.212 + 0.004)
+
+    def dish(x, y):
+        r = min(1.0, hypot(x / 0.2, (y - 0.03) / 0.185))
+        return -0.017 * (1 - r * r) + 0.011 * max(0.0, -y / 0.2) * max(0.0, 1 - (x / 0.055) ** 2)
+
+    rows = [[(edge(tau * i / n)[0] * q, edge(tau * i / n)[1] * q, seat - 0.036) for i in range(n)] for q in (0.05, 0.9)]
+    rows += [[(edge(tau * i / n)[0] * q, edge(tau * i / n)[1] * q, seat + z) for i in range(n)] for q, z in ((0.985, -0.03), (1.0, -0.018), (0.995, -0.006))]
+    for j in range(rings):
+        q = 0.965 * (1 - j / rings)
+        rows.append([(edge(tau * i / n)[0] * q, edge(tau * i / n)[1] * q, seat + dish(edge(tau * i / n)[0] * q, edge(tau * i / n)[1] * q)) for i in range(n)])
+    rows.append([(0.004 * cos(tau * i / n), 0.004 * sin(tau * i / n), seat + dish(0, 0)) for i in range(n)])
+    flat = [(0.545 + 0.4 * (p[0] / 0.45 + 0.5), 0.04 + 0.4 * (p[1] / 0.44 + 0.5)) for row in rows for p in row]
+    grid(rows, wood, closed=True, uv=flat)
+    # The bow: a flat arm bent round the back, hands at its ends.
+    bow_z = seat + 0.235
+    plan = []
+    for i in range(41):
+        t = -1 + 2 * i / 40
+        a = t * 0.5 * pi
+        if abs(t) > 0.62:
+            q = (abs(t) - 0.62) / 0.38
+            s = 1 if t > 0 else -1
+            a0 = 0.62 * 0.5 * pi
+            plan.append((s * (0.262 * sin(a0) + 0.036 * q), 0.03 + 0.225 * cos(a0) - 0.29 * q, abs(t)))
+        else:
+            plan.append((0.262 * sin(a), 0.03 + 0.225 * cos(a), abs(t)))
+    rows = []
+    for i, (x, y, t) in enumerate(plan):
+        p, q = plan[max(0, i - 1)], plan[min(len(plan) - 1, i + 1)]
+        ln = hypot(q[0] - p[0], q[1] - p[1])
+        nx, ny = (q[1] - p[1]) / ln, -(q[0] - p[0]) / ln
+        hand = max(0.0, (t - 0.72) / 0.28)
+        hw = 0.026 + 0.017 * sin(pi * min(1, hand) * 0.62) if t < 0.999 else 0.03
+        hh = 0.0125
+        rows.append([(x + nx * u * hw, y + ny * u * hw, bow_z + v * hh) for u, v in ((-0.8, -1), (0.8, -1), (1, -0.5), (1, 0.5), (0.8, 1), (-0.8, 1), (-1, 0.5), (-1, -0.5))])
+    grid(rows[::-1], wood, closed=True)
+    for row, turn in ((rows[0], 1), (rows[-1], -1)):
+        mesh(wood.name, row, [tuple(range(8))[::turn]], wood, uv=[(0.6 + 0.02 * u, 0.2 + 0.008 * v) for u, v in ((-0.8, -1), (0.8, -1), (1, -0.5), (1, 0.5), (0.8, 1), (-0.8, 1), (-1, 0.5), (-1, -0.5))])
+    # The raised crest on the bow's back, leaning, its top a long arch.
+    rows = []
+    for i in range(29):
+        t = -1 + 2 * i / 28
+        a = t * 0.56 * 0.5 * pi
+        x, y = 0.262 * sin(a), 0.03 + 0.225 * cos(a)
+        ox, oy = sin(a), cos(a)
+        rise = 0.125 * (1 - abs(t) ** 3.2) + 0.012
+        row = []
+        for off, zz in ((-0.013, 0.0), (-0.012, rise * 0.5), (-0.008, rise * 0.93), (0.0, rise), (0.008, rise * 0.93), (0.012, rise * 0.5), (0.013, 0.0)):
+            out = off + 0.018 * (zz / 0.137) ** 1.2
+            row.append((x + ox * out, y + oy * out, bow_z + 0.01 + zz))
+        rows.append(row)
+    grid(rows, wood, uv=[(0.52 + 0.46 * i / 28, 0.05 + 0.05 * k) for i in range(29) for k in range(7)])
+    # Spindles, leaning out from the seat to the bow.
+    turned = [(0.0065, 0), (0.0075, 0.01), (0.0105, 0.055), (0.0072, 0.075), (0.0115, 0.083), (0.0072, 0.091), (0.0085, 0.1), (0.013, 0.135), (0.0085, 0.17), (0.0072, 0.182), (0.011, 0.19), (0.0072, 0.198), (0.0068, 0.24)]
+    for t in (-0.9, -0.74, -0.56, -0.38, -0.19, 0, 0.19, 0.38, 0.56, 0.74, 0.9):
+        i = min(range(41), key=lambda i: abs(-1 + 2 * i / 40 - t))
+        x, y, _ = plan[i]
+        fx, fy = x * 0.8, (y - 0.03) * 0.82 + 0.008
+        p, q = (fx, fy, seat - 0.008), (x, y, bow_z - 0.006)
+        ln = dist(p, q)
+        tilt = atan2(hypot(q[0] - p[0], q[1] - p[1]), q[2] - p[2])
+        with group(p, rot=(0, tilt, atan2(q[1] - p[1], q[0] - p[0]))):
+            lathe(0, 0, 0, [(r, z * ln / 0.24) for r, z in turned], wood, n=18)
 
 
 def floor_lamp(h=1.62, watts=9.0):
@@ -3202,21 +3394,23 @@ def delegate_desk(w=1.16, d=0.68, h=0.76):
 def plate_browser(w=1.04, d=0.5, slots=5, h=0.4):
     """An oak browser for big glass plates stood on edge, its open front
     to -Y: a trough on feet with felt-lined dividers and a tall slatted
-    back. Returns nothing; the game stands the plates in it, `slots` of
-    them at y = -d/2 + 0.075 + i * step (step = (d - 0.13) / (slots - 1)),
-    their feet at z = 0.13, leaning back 0.07. mark('furniture')."""
-    mark("furniture", w=w, d=d, h=1.24)
+    back, set far enough behind the last plate for it to lean clear.
+    Returns nothing; the game stands the plates in it, `slots` of them at
+    y = -d/2 + 0.075 + i * step (step = (d - 0.13) / (slots - 1)), their
+    feet at z = 0.13, leaning back 0.07. mark('furniture')."""
+    mark("furniture", w=w, d=d + 0.16, h=1.24)
+    back = d / 2 + 0.05
     for sx in (-1, 1):
         x = sx * (w / 2 - 0.018)
-        box(x, 0, h / 2 + 0.03, 0.036, d, h - 0.06, oak, 0.005)
-        box(x, d / 2 - 0.03, 0.62, 0.036, 0.06, 1.2, oak, 0.005)
-        for y in (-d / 2 + 0.05, d / 2 - 0.05):
+        box(x, 0.04, h / 2 + 0.03, 0.036, d + 0.08, h - 0.06, oak, 0.005)
+        box(x, back, 0.62, 0.036, 0.06, 1.2, oak, 0.005)
+        for y in (-d / 2 + 0.05, back - 0.02):
             box(x, y, 0.02, 0.05, 0.07, 0.04, ebony, 0.006)
     box(0, 0, 0.1, w - 0.07, d - 0.02, 0.03, oak, 0.003)
     box(0, 0, 0.1165, w - 0.08, d - 0.03, 0.003, F.case_felt, 0)
     box(0, -d / 2 + 0.014, 0.155, w - 0.07, 0.022, 0.12, oak, 0.004)
     for z in (0.3, 0.62, 0.94, 1.19):
-        box(0, d / 2 - 0.03, z, w - 0.07, 0.022, 0.06, oak, 0.004)
+        box(0, back, z, w - 0.07, 0.022, 0.06, oak, 0.004)
     step = (d - 0.13) / max(1, slots - 1)
     for i in range(slots + 1):
         y = -d / 2 + 0.075 + (i - 0.5) * step

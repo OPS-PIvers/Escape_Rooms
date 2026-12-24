@@ -120,7 +120,7 @@ def pilaster(h, w=0.42, m=None, cap=None, dado=None):
         # Pedestal: plinth, die and cap, deeper than the wainscot.
         box(0, -0.075, 0.12, w + 0.12, 0.15, 0.24, cap, 0.008)
         box(0, -0.065, dado / 2, w + 0.08, 0.13, dado, cap, 0.006)
-        trim(0, -0.133, (0.24 + dado - 0.06) / 2, w - 0.04, dado - 0.42, 0.025, 0.008, m)
+        trim(0, -0.133, (0.24 + dado - 0.06) / 2, w - 0.12, dado - 0.42, 0.03, 0.008, m)
         box(0, -0.08, dado - 0.03, w + 0.12, 0.16, 0.06, cap, 0.008)
         box(0, -0.06, dado + 0.025, w + 0.04, 0.12, 0.05, cap, 0.006)
         foot = dado + 0.15
@@ -133,7 +133,7 @@ def pilaster(h, w=0.42, m=None, cap=None, dado=None):
     top = h - 0.425
     for i in range(flutes):
         x = -w / 2 + w * (i + 0.5) / flutes
-        box(x, -0.103, (foot + top) / 2, 0.022, 0.01, top - foot, cap, 0.004)
+        box(x, -0.103, (foot + top) / 2, 0.034, 0.01, top - foot, cap, 0.004)
     for dz, ww, d, hh in [(-0.3, w + 0.03, 0.12, 0.05), (-0.22, w + 0.08, 0.15, 0.1), (-0.1, w + 0.14, 0.19, 0.06), (-0.04, w + 0.18, 0.22, 0.08)]:
         box(0, -d / 2, h + dz, ww, d, hh, cap, 0.006)
 

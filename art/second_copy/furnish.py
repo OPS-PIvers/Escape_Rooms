@@ -9,7 +9,7 @@ Every picture is a flat placeholder until its archival image arrives
 """
 
 from contextlib import contextmanager
-from math import cos, pi, sin
+from math import atan2, cos, pi, sin
 
 import atlas
 import studio
@@ -108,19 +108,24 @@ def board_on(rect, wall, u, key, w, **kw):
         return printed(key, w, **kw)
 
 
-def spot(at, aim, power, size=0.1):
+def spot(at, aim, power, size=0.08):
     """A black track spot hung from the ceiling point `at`, turned to
-    `aim`. Call it inside item("lights")."""
+    `aim`. Its lamp sits deep in the can, so the beam is a pool on what it
+    aims at and none of it spills along the ceiling. Call it inside
+    item("lights")."""
     hx, hy, tz = at
     head = (hx, hy, tz - 0.19)
     studio.bar((hx, hy, tz - 0.03), head, 0.008, studio.black)
-    d = [aim[k] - head[k] for k in range(3)]
-    ln = sum(c * c for c in d) ** 0.5
-    d = [c / ln for c in d]
-    back = tuple(head[k] - d[k] * 0.06 for k in range(3))
-    mouth = tuple(head[k] + d[k] * 0.1 for k in range(3))
-    studio.bar(back, mouth, 0.045, studio.black, n=24)
-    studio.light(tuple(mouth[k] + d[k] * 0.01 for k in range(3)), power, "ffe6c4", 0.08, aim, size)
+    dx, dy, dz = (aim[k] - head[k] for k in range(3))
+    flat = (dx * dx + dy * dy) ** 0.5
+    ln = (flat * flat + dz * dz) ** 0.5
+    r, back, mouth, deep = 0.046, -0.07, 0.12, 0.075
+    can = [(0, back), (r - 0.008, back), (r, back + 0.008), (r, mouth), (r - 0.004, mouth), (r - 0.004, mouth - deep), (0, mouth - deep)]
+    with item("track-heads"), group(head, rot=(0, atan2(flat, dz), atan2(dy, dx))):
+        studio.lathe(0, 0, 0, can, studio.black, n=32)
+        studio.lathe(0, 0, 0, [(r - 0.005, mouth - deep + 0.001), (0, mouth - deep + 0.001)], studio.opalescent, n=32)
+    lamp = tuple(head[k] + (dx, dy, dz)[k] / ln * (mouth - deep + 0.004) for k in range(3))
+    studio.light(lamp, power, "ffe6c4", size, aim)
 
 
 # ---- Hall --------------------------------------------------------------------
@@ -176,7 +181,7 @@ def hall():
         # The anniversary display, half installed: two mounted prints and
         # an empty mount.
         for x, print_ in ((-0.56, "g5_logs.jpg"), (0.0, "g6_capitol.jpg"), (0.56, None)):
-            with group((x, 0.03, 0.93), rot=(0.2, 0, 0)):
+            with group((x, 0.03, 0.971), rot=(0.2, 0, 0)):
                 box(0, 0, 0.0, 0.5, 0.42, 0.016, F.archival_board, 0.002)
                 if print_:
                     m, uv = picture2(print_)
@@ -188,7 +193,7 @@ def hall():
                         box(0, 0, 0, 0.27, 0.115, 0.0008, F.copy_paper, 0)
                         text("PRINT 3 OF 3", 0, 0.026, 0.0008, 0.024, ebony, "Sans-Bold", rot=(0, 0, 0))
                         text("Arrives today at 3:00", 0, -0.016, 0.0008, 0.0215, ebony, "Sans-Regular", rot=(0, 0, 0))
-            box(x, 0.12, 0.92, 0.3, 0.06, 0.02, oak, 0.003)
+            box(x, 0.12, 0.948, 0.3, 0.05, 0.062, oak, 0.003)
     # The exhibits crew's work order, left on top of the glass, right way
     # up for anyone coming in from the doors (its words: story.js workOrder).
     with item("work-order"), group((0.02, 11.36, 0.9 + 0.38 + 0.0015), rot=(0, 0, 0.1)):
@@ -466,14 +471,14 @@ def gallery3():
             exhibits.caption(min(w + 0.02, 1.3), title, line, credit, top=z - h / 2 - 0.155, size=0.042, title_size=0.054)
     with item("lights"):
         tz = GALLERY_H
-        for tx in (-7.3, -9.95):
-            box(tx, 4.0, tz - 0.015, 0.04, 5.6, 0.03, studio.black, 0.004)
+        for tx in (-7.8, -9.2):
+            box(tx, 4.0, tz - 0.015, 0.04, 3.4, 0.03, studio.black, 0.004)
         for (tx, hy, aim, power) in (
-            (-7.3, 2.6, (MAP[0], MAP[1], 0.9), 26),
-            (-7.3, 5.6, (MODEL[0], MODEL[1], 1.0), 14),
-            (-9.95, 2.4, (RACK[0], RACK[1], 0.8), 16),
-            (-9.95, 5.6, (DESK[0], DESK[1], 0.8), 20),
-            (-7.3, 4.0, (CASE[0] + 0.6, CASE[1], 0.6), 18),
+            (-7.8, 2.9, (MAP[0], MAP[1], 0.9), 26),
+            (-7.8, 5.1, (MODEL[0], MODEL[1], 1.0), 14),
+            (-9.2, 2.9, (RACK[0], RACK[1], 0.8), 16),
+            (-9.2, 5.1, (DESK[0], DESK[1], 0.8), 20),
+            (-7.8, 4.0, (CASE[0] + 0.6, CASE[1], 0.6), 18),
         ):
             spot((tx, hy, tz), aim, power)
 
@@ -809,15 +814,7 @@ def gallery1():
         for sx in (-1, 1):
             hx = CANOE[0] + sx * 1.3
             aim = (CANOE[0] - sx * 0.55, CANOE[1] + 0.32, 0.72)
-            head = (hx, ty, tz - 0.19)
-            studio.bar((hx, ty, tz - 0.03), head, 0.008, studio.black)
-            d = [aim[k] - head[k] for k in range(3)]
-            ln = sum(c * c for c in d) ** 0.5
-            d = [c / ln for c in d]
-            back = tuple(head[k] - d[k] * 0.06 for k in range(3))
-            mouth = tuple(head[k] + d[k] * 0.1 for k in range(3))
-            studio.bar(back, mouth, 0.045, studio.black, n=24)
-            studio.light(tuple(mouth[k] + d[k] * 0.01 for k in range(3)), 22, "ffe6c4", 0.08, aim, 0.08)
+            spot((hx, ty, tz), aim, 22)
     with item("label-canoe"), group((CANOE[0] + 1.35, CANOE[1] + 1.0, 0), rot=(0, 0, pi - 0.25)):
         label("label-canoe")
     # The canoe maker's tools in a wall case.
@@ -1043,15 +1040,7 @@ def gallery2():
             (-8.4, (fx, fy, 1.0), 14),
             (-7.3, (-7.75, 14.4, 1.0), 18),
         ):
-            head = (hx, ty, tz - 0.19)
-            studio.bar((hx, ty, tz - 0.03), head, 0.008, studio.black)
-            d = [aim[k] - head[k] for k in range(3)]
-            ln = sum(c * c for c in d) ** 0.5
-            d = [c / ln for c in d]
-            back = tuple(head[k] - d[k] * 0.06 for k in range(3))
-            mouth = tuple(head[k] + d[k] * 0.1 for k in range(3))
-            studio.bar(back, mouth, 0.045, studio.black, n=24)
-            studio.light(tuple(mouth[k] + d[k] * 0.01 for k in range(3)), power, "ffe6c4", 0.08, aim, 0.1)
+            spot((hx, ty, tz), aim, power)
     # Boards, the pictures and their captions.
     B = dict(title_size=0.1, top=2.5, fit=1.24)
     board_on(G2, "south", 1.35, "g2-kinship", 1.75, **B)
@@ -1068,11 +1057,11 @@ def gallery2():
     # Dred and Harriet Scott (Frank Leslie's, 1857) on the north wall's
     # east end; the fort on its bluff (about 1870) on the east wall.
     with on_wall(G2, "north", x1 - x0 - 1.12), item("frame-g2-scott"):
-        framed(1.2, 0.68, 2.72, image="g2_scott.jpg")
-    board_on(G2, "north", x1 - x0 - 1.12, "g2-scott", 1.76, title_size=0.085, top=2.24, fit=1.14, light=False)
+        framed(1.094, 0.62, 2.68, image="g2_scott.jpg")
+    board_on(G2, "north", x1 - x0 - 1.12, "g2-scott", 1.76, title_size=0.085, top=2.17, fit=1.1, light=False)
     with on_wall(G2, "east", 6.3), item("frame-g2-fort"):
-        framed(0.88, 0.85, 2.72, image="g2_fort.jpg")
-    board_on(G2, "east", 6.3, "g2-fort", 1.6, title_size=0.085, top=2.15, fit=1.05, light=False)
+        framed(0.704, 0.68, 2.64, image="g2_fort.jpg")
+    board_on(G2, "east", 6.3, "g2-fort", 1.6, title_size=0.085, top=2.1, fit=1.02, light=False)
 
 
 def _shelf_goods(rnd):

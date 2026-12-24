@@ -24,7 +24,7 @@ const ORDER = { x: 0.475, h: 1.05 };
 const LEDGER = { x: -10.2 + 0.15, y: 14.25 - 0.12, z: 0.96, rz: 0.04, w: 0.64, d: 0.44, rules: 18 };
 const CAUSE = { x: 12.6, y: 23.8 - 2.35, z: 1.72, w: 3.9, h: 1.12, slots: 8 };
 const RAIL = { x: 12.6, y: 12.0, z: 2.05, w: 1.24, h: 1.864 };
-const LOG = { x: 12.6, y: 4.0, z: 1.78, w: 2.3, h: 1.2, rows: 6 };
+const LOG = { x: 12.6, y: 4.0, z: 1.94, w: 2.3, h: 1.2, rows: 6 };
 const RADIO = { x: 10.35, y: 7.475, front: 0.18, dial: 0.79 };
 const TV = { x: 10.95, y: 0.52 };
 const CART = { x: 0.4, y: 41.4 };
@@ -58,23 +58,32 @@ function makePlate(year, rings) {
     add(new T.ShapeGeometry(new T.Shape(pts)), fill, t / 2 + 0.0004, 1);
     add(outline(pts, 0.0026), line, t / 2 + 0.0007, 2);
   }
-  // Its name, on a paper label at the top edge. The rack staggers these
-  // along the plates like file tabs, so all five can be read at once.
-  const label = card(0.182, 0.082, 1500, (ctx, cw, ch) => {
+  // Its name, on a card held above the glass by a brass clip. The rack
+  // staggers these like file tabs, so all five can be read at once.
+  const label = new T.Group();
+  const face = card(0.172, 0.092, 1500, (ctx, cw, ch) => {
     ctx.fillStyle = "#f0e6cc";
     ctx.fillRect(0, 0, cw, ch);
     ctx.fillStyle = plateTint[year];
     ctx.fillRect(0, 0, cw, 14);
     ctx.fillStyle = "#2a2018";
     ctx.textAlign = "center";
-    ctx.font = `700 32px ${SERIF}`;
-    const lines = wrapped(ctx, plateText[year].name, cw - 40);
-    lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch / 2 + 19 + (i - (lines.length - 1) / 2) * 37));
+    ctx.font = `700 33px ${SERIF}`;
+    const lines = wrapped(ctx, plateText[year].name, cw - 12);
+    lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch / 2 + 18 + (i - (lines.length - 1) / 2) * 38));
   }, { glow: 0.35 });
-  label.name = "plate-" + year;
-  label.position.set(0, h / 2 - 0.047, t / 2 + 0.001);
+  face.position.set(0, 0.052, 0.0032);
+  const metal = new T.MeshStandardMaterial({ color: 0xb08d4a, roughness: 0.42, metalness: 0.75 });
+  const back = new T.Mesh(new T.BoxGeometry(0.176, 0.096, 0.0022), new T.MeshStandardMaterial({ color: 0xcfc4a8, roughness: 0.9 }));
+  back.position.set(0, 0.052, 0.0018);
+  const clip = new T.Mesh(new T.BoxGeometry(0.052, 0.02, 0.013), metal);
+  clip.position.set(0, -0.001, 0);
+  label.add(back, face, clip);
+  label.position.set(0, h / 2, 0);
   g.add(label);
-  return { group: g, label, meshes: g.children.slice() };
+  const meshes = [];
+  g.traverse((m) => m.isMesh && meshes.push(named(m, "plate-" + year)));
+  return { group: g, label, meshes };
 }
 // A flat line of even width along a closed ring.
 function outline(pts, width) {
@@ -322,7 +331,7 @@ export function exhibits(root, parts, uniforms) {
       for (const m of meshes) m.name = down ? "map-table" : "plate-" + y;
       label.visible = !down;
       slips[y].visible = down;
-      label.position.x = (i - 2) * 0.188;
+      label.position.x = (i - 2) * 0.19;
       if (down) {
         bed.add(group);
         group.rotation.set(-HALF, 0, 0);

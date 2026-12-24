@@ -166,7 +166,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   fur.colorSpace = T.SRGBColorSpace;
   fur.wrapS = fur.wrapT = T.RepeatWrapping;
   fur.anisotropy = software ? 1 : anisotropy;
-  // The banded stone (kind 0.3), laid flat on whichever way a face looks.
+  // The mottled stone (kind 0.3), laid flat on whichever way a face looks.
   const stone = new T.TextureLoader().load(asset("assets/second_copy/stone.webp"), (t) => {
     t.needsUpdate = true;
   });
@@ -212,7 +212,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
           q=(cell(slab)>.5?q.yx:q)+vec2(cell(slab+7.),cell(slab+3.))*7.;
           albedo*=.94+.12*cell(slab+11.);
         }
-        albedo*=mix(vec3(1.),texture2D(stone,q*.62).rgb/vec3(${mean(STONE_MEAN)}),.85);
+        albedo*=mix(vec3(1.),texture2D(stone,q*.62).rgb/vec3(${mean(STONE_MEAN)}),.62);
       }`,
       uniforms: { fur: { value: fur }, stone: { value: stone }, sheet2: { value: null } },
       // The light atlas keeps the dark end of the real bounced light.

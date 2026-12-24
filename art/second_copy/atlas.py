@@ -101,10 +101,11 @@ BARK = "canoe_bark.jpg"
 FUR = "beaver_fur.jpg"
 # Photographs of real material, both CC0: oak veneer (Poly Haven, Oak
 # Veneer 01, 1.83 m square, turned so its grain runs along u) for the wood
-# swatch, and banded travertine (ambientCG, Travertine009) standing in for
-# Kasota limestone, which view.js lays over every stone finish.
+# swatch, and a warm mottled marble (ambientCG, Marble007) standing in for
+# Kasota limestone and its burrow mottles, which view.js lays over every
+# stone finish.
 OAK = "tex_oak_veneer.jpg"
-STONE = "tex_travertine.jpg"
+STONE = "tex_limestone.jpg"
 # The swatch is levelled to this linear grey, so each wood's multiplier
 # (local.py) is its colour over WOOD_MEAN.
 WOOD_MEAN = 0.1
