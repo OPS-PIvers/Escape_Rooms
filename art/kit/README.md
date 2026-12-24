@@ -8,8 +8,8 @@ These are the shared tools behind Night Shift's set, and any later room built th
 | `materials.png` | Wood swatch and printed art used by the materials. The game loads the WebP copy, `assets/archive/materials.webp` |
 | `rules.py` | Default export rules. A room overrides them in its `stage.py` |
 | `export.py` | Builds a room, bakes its light and writes the `.bin` |
-| `packing.py` | `Rules.packed`: writes the `.bin` in columns of steps, lossless and about half the download. Also repacks an existing file |
 | `irradiance.cpp` | The Embree light baker that `export.py` calls |
+| `compact.py` | Optional last step: stores a finished `.bin` in under half the bytes. `loadSet` gives back the same arrays |
 | `coplanar.py` | Lists faces of an exported room that share a plane and overlap (they flicker in the game) |
 | `contact_sheet.py` | Renders a thumbnail of each prop in a room's `catalog.py` |
 
@@ -56,7 +56,7 @@ Export and contact sheet:
 /opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/<room> --out art/catalog
 ```
 
-`--quality` sets the baking samples, from 1 to 64. Use 8 while working and 24 for the final export. A Night Shift export takes about 45 s.
+`--quality` sets the baking samples, from 1 to 64. Use 8 while working and 24 for the final export. A room with bounced light takes several minutes at 24, so run it in the background.
 
 ## Browser page and offline file
 
@@ -79,11 +79,15 @@ Export and contact sheet:
 | `probes` | none | drawers are lit where they open to, not where they sit closed |
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
 | `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
-| `softness` | 0 | (media center) metres of blur for charts on a large plain upright face |
 | `contact` | 0 | (The Second Copy, with `bounced`) how much a surface darkens within 15 cm of what stands on it |
 | `unbury` | `False` | (The Second Copy) lights a corner that is sunk inside another part from the nearest open point along its own edges, so no dark line runs along the part |
 | `density_on` | `density` | (The Second Copy) gives one finish of a piece more light texels than the rest, such as wainscot rails |
+| `softness` | 0 | (media center, Afterlight) metres of blur for charts on a large plain upright face |
+| `soft_overhead` | `False` | (Afterlight) `True` applies `softness` to faces that look down too, such as a ceiling lit from the walls |
+| `dither` | `False` | (Afterlight) `True` scatters the rounding of softened charts, so a slow gradient doesn't step from one 8-bit level to the next |
+| `buried` | 0 | (Afterlight) chart samples that see less than this share of open space take their light from beside them, so nothing small wears a ragged dark hem. For rooms without `bounced`. The covering object must be closed, with nothing poking into its inside |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
+| `touch_up_switched` | none | the same for the lamps the game turns up and down: softens the crates' shadow on the quay |
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
 

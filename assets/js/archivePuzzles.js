@@ -7,7 +7,11 @@ import {
   trace,
   turns,
   wrap,
+  branches,
+  cities,
+  aheadText,
 } from "./archiveCase.js";
+import { lines } from "./archiveVoice.js";
 const $ = (selector) => document.querySelector(selector);
 const repeat = (count, fn) =>
   Array.from({ length: count }, (_, i) => fn(i)).join("");
@@ -42,12 +46,13 @@ export function mechanisms({
   toast,
   save,
   ward,
+  speak,
 }) {
   function ledger() {
     learn("ledger");
     show(
       "Inward cargo",
-      '<p class="byline">Argosy · 19 November &nbsp; / &nbsp; Form 25</p><div class="manifest"></div>',
+      '<p class="byline">Argosy · 14 November &nbsp; / &nbsp; Form 25</p><div class="manifest"></div>',
       "paper manifest-note",
       "Port of London &nbsp; • &nbsp; N ↑",
     );
@@ -147,7 +152,7 @@ export function mechanisms({
               last.slice(1).toLowerCase() +
               ", " +
               initial +
-              '.<br>Night crew · SS Argosy<br>Lost at sea, 18 November 1936</p><p class="stamped">Struck off</p>',
+              '.<br>Night crew · SS Argosy<br>Lost at sea, 17 November 1936</p><p class="stamped">Struck off</p>',
             "folder",
             "Personnel",
           );
@@ -373,13 +378,20 @@ export function mechanisms({
       if (line === String(c.extension)) return note("call");
       output(
         {
-          100: "Night switchboard. The director retired at eight. No calls.",
-          261: "Greenwich time signal. Hamburg is one hour ahead of London tonight.",
-          313: "Cable room. Press and union circuits are down. Engineer requested.",
-          647: "Port authority. All bearings are taken from true north, clockwise.",
+          100: lines["line-100"].text,
+          261:
+            "Greenwich time signal. " +
+            c.city.city +
+            " is " +
+            aheadText(c.city) +
+            " London tonight.",
+          313: lines["line-313"].text,
+          647: lines["line-647"].text,
           2038: "Your own receiver is off the hook.",
         }[line] || "No reply.",
       );
+      const clip = line === "261" ? "261-" + cities.indexOf(c.city) : line;
+      if (lines["line-" + clip]) speak(["line-" + clip], 1);
     });
     action("Clear", () => {
       digits = "";
@@ -775,15 +787,45 @@ export function mechanisms({
             ? "Line clear. Both receivers live."
             : wired.power.size + " / 16 contacts live",
       );
-      send.hidden = !test || !wired.online;
+      send.hidden = route.hidden = !test || !wired.online;
     }
     action("Test line", () => {
       sound("switch");
       draw(true);
     });
+    // The press wire needs no address. The union one goes to the branch the
+    // crew pay their dues to, which is written beside every signature.
+    let branch = null;
+    const route = document.createElement("div");
+    route.className = "branches";
+    route.setAttribute("role", "group");
+    route.setAttribute("aria-label", "Union branch");
+    route.innerHTML =
+      "<span>Union branch</span>" +
+      branches.map((name) => "<button>" + name + "</button>").join("");
+    const offices = [...route.querySelectorAll("button")];
+    offices.forEach((b, i) => {
+      b.setAttribute("aria-pressed", "false");
+      b.onclick = () => {
+        branch = i;
+        sound("switch");
+        offices.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        output("Union line set to " + branches[i] + ".");
+      };
+    });
+    $("article").append(route);
     const send = action("Transmit", () => {
       if (!s.items.includes("register")) {
         output("There’s no register to transmit.");
+        return;
+      }
+      if (branch === null) {
+        output("Which union branch? Set the line first.");
+        return;
+      }
+      if (branches[branch] !== c.branch) {
+        sound("busy");
+        output(branches[branch] + " replies: “No such members here. Try their own branch.”");
         return;
       }
       s.sent = true;
@@ -811,7 +853,7 @@ export function mechanisms({
       );
     show(
       "Dispatch case",
-      '<p class="tag">H. Hale &nbsp; / &nbsp; Calais &nbsp; · &nbsp; 06.00</p><div class="wheels">' +
+      '<p class="tag">H. Hale &nbsp; / &nbsp; Calais &nbsp; · &nbsp; 08.00</p><div class="wheels">' +
         repeat(
           3,
           (i) =>

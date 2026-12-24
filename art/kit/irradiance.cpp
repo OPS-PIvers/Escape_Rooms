@@ -268,6 +268,47 @@ extern "C" int irradiance_switched(const Vec *v, int nv, const uint32_t *tri,
               {{r, g, b}, {r, g, b}, 1.6f, gain, reach, shade, contact, switched});
 }
 
+// Only the question which samples are buried under something, for a room that
+// bakes with one of the plainer functions above. `shut` is the share of open
+// sky below which a sample counts as buried: a low one leaves crevices alone.
+extern "C" int irradiance_buried(const Vec *v, int nv, const uint32_t *tri,
+                                 int nt, const Probe *points, int count,
+                                 float shut) {
+  RTCDevice dev = rtcNewDevice("threads=4");
+  if (!dev)
+    return 1;
+  RTCScene scene = rtcNewScene(dev);
+  RTCGeometry mesh = rtcNewGeometry(dev, RTC_GEOMETRY_TYPE_TRIANGLE);
+  std::memcpy(rtcSetNewGeometryBuffer(mesh, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, 12, nv), v, nv * 12);
+  std::memcpy(rtcSetNewGeometryBuffer(mesh, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, 12, nt), tri, nt * 12);
+  rtcCommitGeometry(mesh);
+  rtcAttachGeometry(scene, mesh);
+  rtcReleaseGeometry(mesh);
+  rtcCommitScene(scene);
+  std::vector<Vec> look;
+  for (int i = 0; i < 24; i++) {
+    float a = i * 2.399963f, r = std::sqrt((i + .5f) / 24);
+    look.push_back({std::cos(a) * r, std::sin(a) * r, std::sqrt(1 - r * r)});
+  }
+  covered.assign(count, 0);
+#pragma omp parallel for schedule(dynamic, 256)
+  for (int j = 0; j < count; j++) {
+    Vec n = points[j].n, p = points[j].centre + n * .0011f;
+    Vec tx = std::abs(n.z) > .95f ? Vec{1, 0, 0}.cross(n).unit() : Vec{0, 0, 1}.cross(n).unit(), ty = n.cross(tx);
+    float near = 0;
+    int within = 0;
+    for (auto a : look) {
+      Vec d = tx * a.x + ty * a.y + n * a.z;
+      near += open(scene, p, d, .15f);
+      within += inside(scene, p, d, .15f);
+    }
+    covered[j] = near < shut * look.size() || within > .7f * look.size();
+  }
+  rtcReleaseScene(scene);
+  rtcReleaseDevice(dev);
+  return 0;
+}
+
 // The same again with real bounced light in place of the fill: every sample
 // looks round itself and takes in what the surfaces it sees send back, their
 // own colour and all, a few times over. Shadows then fill with the light of
@@ -520,7 +561,7 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
 // Which samples lie buried: in a solid, or shut in under something flush.
 // The same test irradiance_bounced makes, on its own, so the exporter can
 // move a small part's buried corners out along its edges before the bake.
-extern "C" int irradiance_buried(const Vec *v, int nv, const uint32_t *tri,
+extern "C" int irradiance_sunk(const Vec *v, int nv, const uint32_t *tri,
                                  int nt, const Probe *points, int count,
                                  uint8_t *out) {
   RTCDevice dev = rtcNewDevice("threads=4");

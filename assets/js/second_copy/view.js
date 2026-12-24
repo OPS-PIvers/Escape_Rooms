@@ -24,10 +24,34 @@ const advance = (value, goal, step) => value + clamp((Number(goal) || 0) - value
 // Reflections for a stone hall lit from above: the room's own probe, a
 // glint from the oculus in the dome and from the hall's clerestory windows.
 const mean = (rgb) => rgb.map((v) => Math.max(v, 0.02).toFixed(5)).join(",");
+// Where the storage's floor starts (shared.STORE_Y0).
+const STORAGE_Y = (31.2 + 6.4 * Math.cos(Math.PI / 12) + 0.3).toFixed(4);
 const power = `
 float lampHere(){return lamp;}
 uniform sampler2D fur,stone,sheet2;
-float cell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}`;
+float cell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// The long joints of the galleries' floorboards (shell.board_floor: 59 boards
+// across each side) and the saw cuts in the storage's concrete (every 2 m
+// from its south-west corner), ruled by how much of the pixel each covers, so
+// they thin out with distance instead of breaking into dots.
+float ruled(float d,float px,float wide){
+  return clamp((wide*.5+px*.5-abs(d))/px,0.,min(1.,wide/px));
+}
+float joints(vec3 at){
+  vec2 q=vec2(abs(at.x),-at.z);
+  vec2 px=max(vec2(length(vec2(dFdx(at.x),dFdy(at.x))),length(vec2(dFdx(at.z),dFdy(at.z)))),1e-5);
+  if(q.x>4.4&&q.y<24.){
+    float w=8.2/59.,k=(q.x-4.4)/w;
+    return ruled((k-floor(k+.5))*w,px.x,.0026);
+  }
+  if(q.x<3.&&q.y>${STORAGE_Y}){
+    vec2 k=vec2(at.x+3.,q.y-${STORAGE_Y})/2.;
+    vec2 d=(k-floor(k+.5))*2.;
+    return .8*max(ruled(d.x,px.x,.006),ruled(d.y,px.y,.006));
+  }
+  return 0.;
+}
+`;
 const lighting = `
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #ifdef LOW_POWER
@@ -68,7 +92,7 @@ function mount(scene, parts) {
   // Gallery II's strongbox lid hinges at the back of its top edge
   // (art/second_copy/furnish.py STRONGBOX, museum.strongbox: 0.4 deep,
   // the lid's underside at 0.285 m).
-  if (parts["strongbox-lid"]) pivots.box = pivot("strongbox-lid", -8.15, 0.285, -(14.25 + 0.2 + 0.009));
+  if (parts["strongbox-lid"]) pivots.box = pivot("strongbox-lid", -8.15, 0.285, -(14.25 + 0.2 + 0.002));
   // Gallery VI's television: the channel knob turns about its own middle
   // (gallery6.py TV; exhibits.console_television).
   if (parts["tv-knob"]) pivots.knob = pivot("tv-knob", 10.95 - 0.3502, 0.676, -0.52);
@@ -213,7 +237,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
           albedo*=.94+.12*cell(slab+11.);
         }
         albedo*=mix(vec3(1.),texture2D(stone,q*.62).rgb/vec3(${mean(STONE_MEAN)}),.62);
-      }`,
+      }
+      if(at.y<.0005&&at.y>-.005)albedo*=1.-.72*joints(at);`,
       uniforms: { fur: { value: fur }, stone: { value: stone }, sheet2: { value: null } },
       // The light atlas keeps the dark end of the real bounced light.
       fineLight: true,

@@ -165,6 +165,7 @@ F.SPECS.update(
         "model_granite": (material, ("Model grey granite", "a9a49a", 0.8), dict(speckle=30, micro=220)),
         "model_gold": (material, ("Model gilding metal", "d9a63c", 0.3, 0.95), {}),
         "book_cover": (material, ("Guest book leather", "4a1f1e", 0.6), dict(speckle=20)),
+        "model_chimney": (material, ("Model chimney", "6b4a3c", 0.9), {}),
         "model_glass": (material, ("Model window dark", "3a4448", 0.35), {}),
         "model_lawn": (material, ("Model lawn", "5e7040", 0.95), dict(speckle=50, micro=240)),
         "model_leaf": (material, ("Model leaves", "4a6233", 0.95), dict(speckle=50, micro=240)),

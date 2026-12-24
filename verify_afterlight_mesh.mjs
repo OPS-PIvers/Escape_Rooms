@@ -6,10 +6,11 @@ import {makeCase,newWatch} from "./assets/js/afterlight/case.js";
 import {move} from "./assets/js/afterlight/walk.js";
 import {loadSet} from "./assets/js/archiveModel.js";
 import {apparatus} from "./assets/js/afterlight/apparatus.js";
+import {negatives,strip} from "./assets/js/afterlight/negatives.js";
 
 // Parse the exported streams with the actual renderer. Ignore only painting
 // operations: canvas drawing and the shaders are checked in the browser.
-const context=new Proxy({},{get:(_,k)=>k==="createRadialGradient"?()=>({addColorStop(){}}):k==="createImageData"?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{}});
+const context=new Proxy({},{get:(_,k)=>/^create(Linear|Radial)Gradient$/.test(k)?()=>({addColorStop(){}}):k==="createImageData"?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{}});
 globalThis.document={createElement:()=>({getContext:()=>context}),getElementById:()=>null};
 T.TextureLoader.prototype.loadAsync=async()=>new T.Texture();
 T.CubeTextureLoader.prototype.loadAsync=async()=>new T.CubeTexture();
@@ -17,7 +18,20 @@ globalThis.fetch=async p=>new Response(readFileSync(p));
 const scene=new T.Scene();
 const model=await loadSet(scene,false,1,{set:"assets/afterlight/station.bin"});
 const s=newWatch(1),c=makeCase(1);
-const gear=apparatus(scene,model.parts,c);
+// What the control camera photographs is built only for the exposure.
+let exposed=0;
+const camera={shadowMap:{},getRenderTarget:()=>null,setRenderTarget(){},render(stage){
+  exposed++;
+  stage.traverse(o=>{if(!o.geometry)return;o.geometry.computeBoundingSphere();assert.ok(Number.isFinite(o.geometry.boundingSphere.radius)&&o.geometry.boundingSphere.radius>0,"Unprintable subject")});
+}};
+const film=negatives(camera,c);
+const gear=apparatus(scene,model.parts,c,new T.Color(),new T.Texture(),undefined,film);
+film.show({light:0xffffff});film.show({light:0xffffff});
+assert.equal(exposed,c.order.length,"Each frame is exposed once");
+for(let i=0;i<c.order.length;i++){
+  const pad=gear.rayTargets.find(o=>o.name==="frame"+i),at=film.mesh.position;
+  assert.ok(Math.abs(pad.position.z-at.z)+strip.frame[0]/2<strip.wide/2&&pad.position.y===at.y,"Frame "+i+" is off the strip");
+}
 // Printed records must sit on their actual paper or panel. A mirrored Z
 // coordinate on the eastern bench can otherwise cover a different document.
 scene.updateMatrixWorld();

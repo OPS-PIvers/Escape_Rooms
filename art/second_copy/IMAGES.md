@@ -9,6 +9,7 @@ All files go in `art/second_copy/pictures/`. `art/second_copy/atlas.py` pastes e
 
     /opt/escape-tools/bin/python art/second_copy/atlas.py
     /opt/escape-tools/bin/python art/kit/export.py --room art/second_copy --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/second_copy/room.bin
+    /opt/escape-tools/bin/python art/kit/compact.py assets/second_copy/room.bin
 
 A picture without a slot in `atlas.SLOTS` needs one added first.
 

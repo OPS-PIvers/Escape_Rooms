@@ -127,8 +127,11 @@ class Scene:
         k = hypot(x - kx, y - ky)
         if k < kr:
             z -= 0.06 * (1 - k / kr) ** 1.5
-        # Down to a thin edge at the front of the case.
-        return 0.004 + (z - 0.004) * _smooth((y - self.y0) / 0.12)
+        # Down to a thin edge at the front of the case. At the right end,
+        # where the painting curves round to meet the glass, the ground
+        # stands up against it.
+        end = _smooth((x / (self.w / 2) - 0.78) / 0.16)
+        return 0.004 + (z + 0.03 * end - 0.004) * _smooth((y - self.y0) / (0.12 - 0.095 * end))
 
     def kettle_level(self):
         kx, ky, kr = self.KETTLE

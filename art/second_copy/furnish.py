@@ -484,6 +484,9 @@ def treaty_bed(z):
     w, h = T["w"], T["h"]
     studio.mesh("Map sheet", [(T["x"] - w / 2, -h / 2, z + 0.001), (T["x"] + w / 2, -h / 2, z + 0.001), (T["x"] + w / 2, h / 2, z + 0.001), (T["x"] - w / 2, h / 2, z + 0.001)], [(0, 1, 2, 3)], m, uv=atlas.turned_uv("map_minnesota2.jpg"))
     O = ORDER
+    # A walnut bar parts the map from the board.
+    a, b = T["x"] + w / 2, O["x"] - O["w"] / 2
+    box((a + b) / 2, 0, z + 0.006, b - a - 0.002, O["h"], 0.014, ebony, 0.002)
     with group((O["x"], 0, z)):
         box(0, 0, 0.004, O["w"], O["h"], 0.008, F.order_green, 0.002)
         for sx in (-1, 1):

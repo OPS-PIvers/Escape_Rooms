@@ -1,6 +1,7 @@
 // Load the actual walkable Blender set. Each moving piece has its own
 // transform and bounding box. There is no panoramic background in the room.
 import * as T from "../vendor/three.module.min.js";
+import { unpack } from "./kit/unpack.js";
 
 const source = globalThis.document?.getElementById("room-assets");
 const packed = source ? JSON.parse(source.textContent) : null;
@@ -9,6 +10,7 @@ export const asset = (path) => packed?.[path] ?? path;
 // When frame time is high we can omit per-pixel highlights while the
 // player moves. Keep the textures and light charts, including the lamp.
 const fastFragment = `
+#define FAST_PREVIEW
 uniform sampler2D patterns;
 uniform sampler2D atlas;
 uniform sampler2D harbour;
@@ -22,6 +24,9 @@ varying vec4 coords;
 varying vec3 at;
 varying float surfaceKind;
 /* roomPower */
+#ifndef STANDING_FAST
+#define STANDING_FAST 1.
+#endif
 void main(){
  float lampNow=lampHere();
  vec4 light=coords.z>.0?texture2D(atlas,coords.zw):baked;
@@ -30,6 +35,7 @@ void main(){
  #endif
  light*=3.26923;
  light*=light;
+ light.rgb*=STANDING_FAST;
  vec3 albedo=paint.rgb;
  vec3 sky=vec3(.26,.19,.12);
  if(paint.a>.5&&paint.a<2.5)albedo*=texture2D(patterns,coords.xy).rgb;
@@ -46,6 +52,7 @@ void main(){
     vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
     c+=albedo*smoothstep(.832,.982,dot(v,forward))*.77;
  }
+ /* roomFinish */
  gl_FragColor=vec4(sqrt(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),.0,1.)),1.);
 }`;
 
@@ -202,6 +209,10 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
 #ifndef VENEER
 #define VENEER .48
 #endif
+// The width of one thread in woven finishes, in metres.
+#ifndef THREAD
+#define THREAD .004
+#endif
 // How metallic the surface being lit is, for a room's own roomLights().
 float bare=0.;
 /* roomLighting */
@@ -331,7 +342,7 @@ void main(){
     // Plain weave in the plane of the surface.
     vec3 m=abs(n);
     vec2 q=m.x>m.y&&m.x>m.z?local.yz:m.y>m.z?local.xz:local.xy;
-    float f=resolve(.004,footprint);  // a regular pattern needs more pixels per thread
+    float f=resolve(THREAD,footprint);  // a regular pattern needs more pixels per thread
     float weave=(.5+.5*sin(q.x*3300.)*sin(q.y*3300.))*f;
     float slub=noise3(vec3(q*vec2(60.,700.),1.));
     albedo*=.86+.2*weave+.1*(slub-.5);
@@ -365,6 +376,16 @@ void main(){
     float dust=noise3(local*2400.)*resolve(.00042,footprint);
     rough+=.17*smudge+.04*dust;
     height=.000004*dust;
+  }else if(family==9){
+    // The cut edge of a book lying flat: leaves in sewn gatherings, no two
+    // lined up, with the dust of years darkest at the top.
+    float along=dot(local.xz,vec2(5.7,8.3));
+    float fine=resolve(.0009,footprint),coarse=resolve(.0032,footprint);
+    float leaf=noise3(vec3(local.y*2100.,along*1.9,3.));
+    float sewn=noise3(vec3(local.y*430.,along*.6,8.));
+    albedo*=vec3(.90,.86,.78)+vec3(.14,.15,.17)*(leaf-.5)*2.*fine+vec3(.13,.15,.18)*(sewn-.5)*2.*coarse;
+    rough+=.1;
+    height=.00005*leaf*fine+.00007*sewn*coarse;
   }
   /* roomDetail */
   rough=clamp(rough,.03,1.);
@@ -466,6 +487,7 @@ void main(){
     c=city*vec3(.63,1.,1.58)*(1.+.33*wave*(1.-smoothstep(.25,.43,uv.y)));
     c+=vec3(.012,.029,.06);
   }
+  /* roomFinish */
   #ifdef LOW_POWER
   gl_FragColor=vec4(sqrt(tone(c)),1.);
   #else
@@ -499,12 +521,16 @@ async function decodeSet(path, onProgress) {
     );
   }
   const stream = body.pipeThrough(new DecompressionStream("gzip"));
-  const buffer = await new Response(stream).arrayBuffer();
+  let buffer = await new Response(stream).arrayBuffer();
   const length = new DataView(buffer).getUint32(0, true);
   const data = JSON.parse(
     new TextDecoder().decode(new Uint8Array(buffer, 4, length)),
   );
   let cursor = 4 + length;
+  if (data.compact) {
+    buffer = unpack(data, buffer, cursor);
+    cursor = 0;
+  }
   const take = (Type, count) => {
     const array = new Type(buffer, cursor, count);
     cursor = (cursor + array.byteLength + 3) & ~3;
@@ -512,70 +538,15 @@ async function decodeSet(path, onProgress) {
   };
   return { data, take };
 }
-// A set exported with Rules.packed (art/kit/packing.py): each field lies in
-// columns, low bytes before high, each value its step from the last one.
-function columns(take, Type, count, k) {
-  const out = new Type(count * k);
-  const wide = Type.BYTES_PER_ELEMENT === 2;
-  const from = take(Uint8Array, count * k * (wide ? 2 : 1));
-  for (let j = 0, at = 0; j < k; j++) {
-    let v = 0;
-    for (let i = j; i < out.length; i += k, at++) {
-      v += wide ? from[at] | (from[at + count] << 8) : from[at];
-      out[i] = v;
-    }
-    if (wide) at += count;
-  }
-  return out;
-}
-// The face list: how far each corner lies behind the newest one.
-function corners(take, Type, count) {
-  const out = new Type(count);
-  const size = Type.BYTES_PER_ELEMENT;
-  const from = take(Uint8Array, count * size);
-  let next = 0;
-  for (let i = 0; i < count; i++) {
-    let back = from[i] | (from[i + count] << 8);
-    if (size === 4) back |= (from[i + 2 * count] << 16) | (from[i + 3 * count] << 24);
-    out[i] = next - back;
-    if (out[i] >= next) next = out[i] + 1;
-  }
-  return out;
-}
-// Rows of colours: green, red and blue less green, alpha, stepped along.
-function colours(take, width, rows) {
-  const n = width * rows;
-  const from = take(Uint8Array, n * 4);
-  const out = new Uint8Array(n * 4);
-  for (let y = 0, i = 0; y < rows; y++) {
-    let g = 0,
-      r = 0,
-      b = 0,
-      a = 0;
-    for (let x = 0; x < width; x++, i++) {
-      g += from[i];
-      r += from[i + n];
-      b += from[i + 2 * n];
-      a += from[i + 3 * n];
-      out[4 * i] = r + g;
-      out[4 * i + 1] = g;
-      out[4 * i + 2] = b + g;
-      out[4 * i + 3] = a;
-    }
-  }
-  return out;
-}
 function addGeometry(row, take, data, material, parent) {
   const [name, count, numIndices, origin, span, previewCount] = row;
-  const field = data.packed ? (Type, n, k) => columns(take, Type, n, k) : (Type, n, k) => take(Type, n * k);
-  const pos = field(Uint16Array, count, 3);
-  const normal = field(Int8Array, count, 3);
-  const styles = field(Uint8Array, count, 1);
-  const tex = field(Uint16Array, count, 2);
-  const lm = field(Uint16Array, count, 2);
-  const energy = data.packed ? colours(take, count, 1) : take(Uint8Array, count * 4);
-  const Corner = count < 65536 ? Uint16Array : Uint32Array;
-  const index = data.packed ? corners(take, Corner, numIndices) : take(Corner, numIndices);
+  const pos = take(Uint16Array, count * 3);
+  const normal = take(Int8Array, count * 3);
+  const styles = take(Uint8Array, count);
+  const tex = take(Uint16Array, count * 2);
+  const lm = take(Uint16Array, count * 2);
+  const energy = take(Uint8Array, count * 4);
+  const index = take(count < 65536 ? Uint16Array : Uint32Array, numIndices);
   const position = new Float32Array(pos.length);
   const chart = new Float32Array(lm.length);
   const tint = new Float32Array(count * 4);
@@ -621,12 +592,14 @@ function addGeometry(row, take, data, material, parent) {
   parent.add(mesh);
 }
 // Material families for close-range detail in the surface shader.
-// 1 wood, 2 leather, 3 paper, 4 woven, 5 pile, 6 metal, 7 masonry, 8 polish.
+// 1 wood, 2 leather, 3 paper, 4 woven, 5 pile, 6 metal, 7 masonry, 8 polish,
+// 9 the page edges of a book lying flat.
 function grainOf([name, , , , kind, , metal]) {
   if (kind === 1) return 1;
   if (kind !== 0) return 0;
   if (/leather|oxhide/i.test(name)) return 2;
   if (/^(parchment|white stock|cardboard|grey board)$/i.test(name)) return 3;
+  if (/^page edges$/i.test(name)) return 9;
   if (/grasscloth|tarpaulin|hawser|braided/i.test(name)) return 4;
   if (/felt|velvet/i.test(name)) return 5;
   if (metal > 0.5) return 6;
@@ -735,7 +708,9 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
         .replace("/* roomLighting */", () => options.lighting ?? "")
         .replace("/* roomAlbedo */", () => options.albedo ?? "")
         .replace("/* roomDetail */", () => options.detail ?? "")
-        .replace("/* roomSurface */", () => options.surface ?? ""),
+        .replace("/* roomSurface */", () => options.surface ?? "")
+        // The last word on a pixel's colour `c`, in both shaders.
+        .replace("/* roomFinish */", () => options.finish ?? ""),
       uniforms,
       side,
       defines: { ...(software ? { LOW_POWER: 1 } : {}), ...(options.lighting ? { ROOM_LIGHTING: 1 } : {}), ...(options.outside === false ? { NO_OUTSIDE: 1 } : {}), ...(options.fineLight ? { FINE_LIGHT: 1 } : {}) },
@@ -788,7 +763,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
     );
   }
   const [w, h] = data.atlas;
-  const atlas = new T.DataTexture(data.packed ? colours(take, w, h) : take(Uint8Array, w * h * 4), w, h);
+  const atlas = new T.DataTexture(take(Uint8Array, w * h * 4), w, h);
   atlas.minFilter = atlas.magFilter = T.LinearFilter;
   atlas.needsUpdate = true;
   uniforms.atlas.value = atlas;
@@ -812,5 +787,5 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
       );
     }
   }
-  return { parts, uniforms, harbour, preview, meshes };
+  return { parts, uniforms, harbour, preview, meshes, quick: fast };
 }

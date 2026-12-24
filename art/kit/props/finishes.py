@@ -203,6 +203,9 @@ SPECS = {
     "bead_white": (material, ("Bead white glaze", "e6e2d6", 0.25), dict(coat=0.4)),
     "bead_red": (material, ("Bead red glaze", "a3232a", 0.25), dict(coat=0.4)),
     "iron_gall": (material, ("Iron gall ink", "3a2a1c", 0.55), {}),
+    # Thin printed or drawn rules: lighter than ink, so a hairline holds
+    # together at a distance.
+    "rule_soft": (material, ("Printed rule", "5a5854", 0.7), {}),
     "ledger_rule": (material, ("Ledger rule", "8fa3b8", 0.7), {}),
     "ledger_red": (material, ("Ledger margin red", "b0473c", 0.7), {}),
     "model_grass": (material, ("Model grass felt", "6b7444", 0.95), dict(speckle=60, micro=300)),

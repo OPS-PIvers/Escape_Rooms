@@ -82,8 +82,8 @@ export function sights(c, d) {
       "Mercantile Line &nbsp; • &nbsp; Desk",
     ],
     ashtray: [
-      "Cut-glass ashtray",
-      "<p>Cigar ash, two burnt matches and the corner of a message slip that didn’t quite catch.</p><p class=\"file-note\">…ring back on ext. " +
+      "Brass ashtray",
+      "<p>Two burnt matches, and the corner of a message slip that didn’t quite catch.</p><p class=\"file-note\">…ring back on ext. " +
         d.extension +
         " before the…</p>",
       look,
@@ -102,12 +102,12 @@ export function sights(c, d) {
     ],
     spike: [
       "Message spike",
-      "<p>Telephone slips speared on a brass spike, newest on top.</p><p class=\"file-note\">Lloyd’s rang. Will ring again.<br>Lloyd’s rang again.<br>Port authority. Berth 14 cleared for Saturday.<br>Car for Mr Hale at 5.15. Calais boat 06.00.<br>Mrs Hale. Please ring home.</p>",
+      "<p>Telephone slips speared on a brass spike, newest on top.</p><p class=\"file-note\">Car for Mr Hale at 7.15. Calais boat 08.00.<br>Lloyd’s will ring again.<br>Lloyd’s rang again. Noon tomorrow is agreed.<br>Port authority. Berth 14 cleared for Saturday, name of Halcyon.<br>Mrs Hale. Please ring home.</p>",
       look,
     ],
     newspaper: [
-      "Evening Standard",
-      "<p><b>ARGOSY FEARED LOST OFF USHANT</b></p><p>“The Mercantile Line steamer Argosy is believed to have foundered with all hands in heavy weather on Tuesday night. The company has expressed its deepest sympathy to the families.”</p><p>Someone has done the crossword in ink. 14 across is circled: <b>" +
+      "Evening Courier",
+      "<p><b>ARGOSY FEARED LOST OFF USHANT</b></p><p>“The London Mercantile steamer Argosy is believed to have foundered with all hands in heavy weather on Tuesday night. The company has expressed its deepest sympathy to the families.”</p><p>Someone has done the crossword in ink. 14 across is circled: <b>" +
         d.combo.join(" – ") +
         "</b> in the margin.</p>",
       "18 November 1936 &nbsp; • &nbsp; Late final",
@@ -138,27 +138,27 @@ export function sights(c, d) {
     // Things that were already in the room.
     desk: [
       "Pedestal desk",
-      "<p>Walnut, heavy and expensive. The carpet is worn through on the window side where Hale stands to read. Three drawers in each pedestal, facing the chair.</p>",
+      "<p>Mahogany, heavy and expensive. The carpet is worn through on the window side where Hale stands to read. Three drawers in each pedestal, facing the chair.</p>",
       look,
     ],
     chair: [
       "Director’s chair",
-      "<p>Buttoned oxblood leather. The seat is still warm. A long grey hair is caught in the button above the headrest.</p>",
+      "<p>Buttoned oxblood leather, worn smooth on the left arm. A long grey hair is caught under the top button.</p>",
       look,
     ],
     palm: [
       "Potted palm",
-      "<p>A kentia palm in a glazed pot, watered recently. The saucer is full and a cigarette end floats in it.</p>",
+      "<p>A kentia palm in a brass pot. Somebody waters it. Somebody else has been emptying cold tea into it.</p>",
       look,
     ],
     ladder: [
       "Library ladder",
-      "<p>It runs on a brass rail along the bookcases. The top step is scuffed by boots, not slippers.</p>",
+      "<p>Oak, with brass shoes. The top step is scuffed by boots, not slippers.</p>",
       look,
     ],
     "west-case": [
-      "Box files",
-      "<p>Rows of box files labelled by year and berth. 1931 to 1935 are dusty. 1936 is missing from the shelf.</p>",
+      "Bound ledgers",
+      "<p>Forty years of accounts in leather. The dust along the shelf is broken in one place, where a book went out and didn’t come back.</p>",
       "Bookcase &nbsp; • &nbsp; West wall",
     ],
     books: [
@@ -168,30 +168,30 @@ export function sights(c, d) {
     ],
     window: [
       "The window",
-      "<p>The sash is painted shut. There’s black water below and the lights of the far bank. No way out here.</p>",
+      "<p>The sash is painted shut. There’s only the river below, and a steamer on the far bank with steam up. No way out here.</p>",
       look,
     ],
     coat: [
       "Overcoat",
-      "<p>Hale’s Chesterfield on the stand. In the pocket, a folded ticket. One seat on the first boat to Calais.</p>",
+      "<p>Hale’s overcoat, brushed and ready. In the pocket, a folded ticket. One berth on the eight o’clock boat to Calais. One way.</p>",
       look,
     ],
     cupboard: [
       "Sideboard cupboard",
-      "<p>Brandy, two pewter cups and a locked petty cash box. The tin is empty when you shake it.</p>",
+      "<p>A decanter, two pewter cups and a locked petty cash box. Nothing rattles when you shake it.</p>",
       look,
     ],
     freight: [
       "Customs crates",
-      "<p>Stencilled M.L. LONDON. A fresh customs stamp. These crates leave on the morning tide.</p><p class=\"file-note\">MANIFEST " +
+      "<p>Stencilled L.M.L. LONDON. A fresh customs stamp. These crates leave on the morning tide.</p><p class=\"file-note\">MANIFEST " +
         String(d.file).padStart(4, "0") +
         " · MACHINE PARTS · 40 CWT</p><p>One of them sounds hollow when you knock.</p>",
       "The quay",
     ],
     parcels: [
-      "Customs declarations",
-      "<p>Tied in bundles by year. The November bundle is thinner than the rest.</p>",
-      look,
+      "Box files",
+      "<p>Numbered files, 1 to 21, with ledgers and rolled charts filling the gaps. Number 7 is out. The index inside the lid of number 8 says 7 was “Argosy, crew and wages”.</p>",
+      "Shelves &nbsp; • &nbsp; West wall",
     ],
     daybooks: [
       "Daybooks",
@@ -220,17 +220,17 @@ export function sights(c, d) {
     ],
     saucer: [
       "Coffee cup",
-      "<p>The coffee is still warm. Whoever drank it left in a hurry.</p>",
+      "<p>Coffee, still steaming. You didn’t make it. Whoever did has been in this room since they locked you in.</p>",
       look,
     ],
     gallery: [
-      "A clipper in a gale",
-      "<p>Oil on canvas, signed J.H. and dated 1911. The brass plate reads “Presented to the Mercantile Line by its masters and men”.</p>",
+      "Masters of the line",
+      "<p>Every master the company has had, in gold leaf, with his ship and his year. The last line says ARGOSY, 1936. The name beside it has been painted out, and not by a signwriter.</p>",
       "The gallery",
     ],
     "ship-empty": [
       "Ship model",
-      "<p>The foot of the model lifts away. The recess beneath is empty, scratched where a plate was prised out.</p>",
+      "<p>S.S. Argosy, the company’s own steamer. The foot of the model lifts away. The recess beneath is empty, scratched where a plate was prised out.</p>",
       look,
     ],
     "spools-dry": [

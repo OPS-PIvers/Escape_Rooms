@@ -179,5 +179,5 @@ def desk(x1):
             studio.text("NEWS AT SIX", 0, 0.105, 0.0054, 0.022, studio.ink, "Sans-Bold", rot=(0, 0, 0))
             for k in range(8):
                 box(-0.008 * (k % 3), 0.07 - k * 0.022, 0.0053, 0.17 - 0.02 * (k % 3), 0.0035, 0.0002, F.rule_blue, 0)
-    with item("log-chair"), group((x1 - 1.22, 4.03, 0), rot=(0, 0, pi / 2 + 0.55)):
+    with item("log-chair"), group((x1 - 1.14, 4.86, 0), rot=(0, 0, pi / 2 + 0.85)):
         X.captains_chair()

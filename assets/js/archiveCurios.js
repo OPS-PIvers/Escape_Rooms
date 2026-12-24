@@ -87,12 +87,27 @@ export function calendar(parent) {
   add(
     easel,
     mesh(softBox(0.104, 0.122, 0.014, 0.0012), [
-      printed(page, 0.78),
+      printed(edges),
       printed(edges),
     ]),
     0,
     0.061,
     0,
+  );
+  // The page faces the room. A plain board closes the back of the block.
+  add(
+    easel,
+    mesh(new T.PlaneGeometry(0.102, 0.12), printed(page, 0.78)),
+    0,
+    0.061,
+    0.0073,
+  );
+  add(
+    easel,
+    mesh(softBox(0.108, 0.126, 0.002, 0.0006), standard(0x2a1a11, 0, 0.8)),
+    0,
+    0.061,
+    -0.0082,
   );
   add(
     easel,
@@ -120,40 +135,38 @@ export function calendar(parent) {
 
 export function ashtray(parent) {
   const g = group(parent, "ashtray");
-  // Heavy cut glass: an octagonal lathe with flat facets.
-  const glass = new T.MeshPhysicalMaterial({
-    color: 0xe8f2ee,
-    metalness: 0,
-    roughness: 0.04,
-    transparent: true,
-    opacity: 0.34,
-    ior: 1.52,
-    envMapIntensity: 2.2,
-    specularIntensity: 1,
-    clearcoat: 1,
-    flatShading: true,
-    depthWrite: false,
-  });
-  add(
-    g,
-    mesh(
-      lathe(
-        [
-          [0, 0],
-          [0.05, 0],
-          [0.056, 0.003],
-          [0.059, 0.017],
-          [0.057, 0.023],
-          [0.05, 0.024],
-          [0.044, 0.02],
-          [0.04, 0.011],
-          [0, 0.011],
-        ],
-        8,
-      ),
-      glass,
-    ),
+  // Spun brass, worn bright on the rim and dull in the bowl, with three
+  // rests pressed into the lip.
+  const dish = lathe(
+    [
+      [0, 0],
+      [0.041, 0],
+      [0.044, 0.002],
+      [0.047, 0.011],
+      [0.052, 0.0185],
+      [0.0585, 0.0215],
+      [0.0605, 0.0232],
+      [0.0595, 0.0248],
+      [0.056, 0.0246],
+      [0.05, 0.0215],
+      [0.045, 0.0165],
+      [0.041, 0.011],
+      [0, 0.011],
+    ],
+    96,
   );
+  const lip = dish.attributes.position;
+  for (let i = 0; i < lip.count; i++) {
+    const r = Math.hypot(lip.getX(i), lip.getZ(i));
+    if (r < 0.0485 || lip.getY(i) < 0.018) continue;
+    const off = Math.abs(
+      ((Math.atan2(lip.getZ(i), lip.getX(i)) + tau + 0.6) % (tau / 3)) - tau / 6,
+    );
+    const dip = Math.max(0, 1 - (off * r) / 0.0062);
+    lip.setY(i, lip.getY(i) - 0.0044 * dip * dip * (3 - 2 * dip));
+  }
+  dish.computeVertexNormals();
+  add(g, mesh(dish, standard(0xb98546, 0.92, 0.34)));
   // Ash, slightly heaped.
   const ashMap = canvasMap(
     80,
@@ -182,58 +195,21 @@ export function ashtray(parent) {
   heap.computeVertexNormals();
   const ash = add(g, mesh(heap, printed(ashMap, 1)), 0, 0.0112, 0);
   ash.rotation.x = -Math.PI / 2;
-  // A half-smoked cigar across the rim: tapered body, paper band, ash tip.
-  const leaf = canvasMap(
-    64,
-    16,
-    (ctx, w, h) => {
-      ctx.fillStyle = "#5a3018";
-      ctx.fillRect(0, 0, w, h);
-      speckle(ctx, w, h, 300, ["#6b3b1f", "#3f2010"], 0.5, 5);
-      ctx.fillStyle = "#9b1f1b";
-      ctx.fillRect(w * 0.62, 0, 7, h);
-      ctx.fillStyle = "#d8b25e";
-      ctx.fillRect(w * 0.62, 0, 7, 1.2);
-      ctx.fillRect(w * 0.62, h - 1.2, 7, 1.2);
-    },
-    8,
-  );
-  const cigar = new T.Group();
-  cigar.position.set(0.014, 0.026, -0.004);
-  cigar.rotation.set(0, 0.35, Math.PI / 2 + 0.17);
-  g.add(cigar);
-  add(
-    cigar,
-    mesh(
-      lathe(
-        [
-          [0, -0.034],
-          [0.0062, -0.033],
-          [0.0078, -0.02],
-          [0.0078, 0.03],
-          [0.0072, 0.034],
-          [0, 0.035],
-        ],
-        24,
-      ),
-      printed(leaf, 0.7),
-    ),
-  );
-  add(
-    cigar,
-    mesh(
-      lathe(
-        [
-          [0, -0.045],
-          [0.0055, -0.043],
-          [0.0064, -0.034],
-          [0, -0.034],
-        ],
-        20,
-      ),
-      printed(ashMap, 1),
-    ),
-  );
+  // Two burnt matches: a pale stick each, charred and curled at the head.
+  const stick = standard(0xc9a878, 0, 0.85),
+    char = standard(0x17120f, 0, 0.95);
+  for (const [x, z, yaw] of [
+    [0.012, -0.012, 0.35],
+    [0.018, 0.004, -0.5],
+  ]) {
+    const match = new T.Group();
+    match.position.set(x, 0.0152, z);
+    match.rotation.set(0, yaw, 0.09);
+    g.add(match);
+    add(match, mesh(softBox(0.026, 0.0021, 0.0021, 0.0003), stick), 0.007, 0, 0);
+    add(match, mesh(softBox(0.013, 0.0018, 0.0018, 0.0005), char), -0.012, 0.0004, 0.0003);
+    add(match, mesh(new T.SphereGeometry(0.0017, 12, 8), char), -0.019, 0.001, 0.0007);
+  }
   // The message slip that didn’t quite catch.
   const slip = canvasMap(
     120,
@@ -552,10 +528,10 @@ export function spike(parent) {
   add(g, mesh(new T.ConeGeometry(0.0019, 0.012, 14), brass), 0, 0.14, 0);
   const notes = [
     ["Mrs Hale", "Please ring home."],
-    ["Port authority", "Berth 14 cleared for Sat."],
-    ["Lloyd’s", "Rang again. 3.40 p.m."],
+    ["Port authority", "Halcyon, Berth 14. Sat."],
+    ["Lloyd’s", "Noon tomorrow is agreed."],
     ["Lloyd’s", "Will ring again."],
-    ["Mr Hale", "Car at 5.15. Calais boat."],
+    ["Mr Hale", "Car at 7.15. Calais boat."],
   ];
   // Slips are impaled just above centre and sag under their own weight.
   notes.forEach(([who, text], i) => {
@@ -625,7 +601,7 @@ export function newspaper(parent) {
       ctx.fillStyle = "#151210";
       ctx.textAlign = "center";
       ctx.font = "700 22px 'Times New Roman', Georgia, serif";
-      ctx.fillText("Evening Standard", w / 2, 26);
+      ctx.fillText("Evening Courier", w / 2, 26);
       ctx.fillRect(9, 32, w - 18, 1.2);
       ctx.font = "4.6px Georgia";
       ctx.fillText(
@@ -704,15 +680,18 @@ export function newspaper(parent) {
 
 export function watch(parent) {
   const g = group(parent, "watch");
-  const r = 0.024;
+  const r = 0.0255;
+  // Silver worn soft by a waistcoat pocket. A high polish would only mirror
+  // the dark sideboard.
+  const worn = standard(0xe2ddd0, 0.62, 0.36);
   const face = canvasMap(
     48,
     48,
     (ctx, w) => {
       const c = w / 2;
       const enamel = ctx.createRadialGradient(c - 6, c - 8, 2, c, c, c);
-      enamel.addColorStop(0, "#fbf8f0");
-      enamel.addColorStop(1, "#ece5d4");
+      enamel.addColorStop(0, "#e9e2d0");
+      enamel.addColorStop(1, "#d8ceb6");
       ctx.fillStyle = enamel;
       ctx.beginPath();
       ctx.arc(c, c, c, 0, tau);
@@ -776,19 +755,21 @@ export function watch(parent) {
           [r * 0.97, 0.0016],
           [r, 0.0042],
           [r * 0.99, 0.0068],
-          [r * 0.95, 0.0082],
-          [r * 0.93, 0.0088],
-          [r * 0.9, 0.0089],
+          [r * 0.95, 0.0086],
+          [r * 0.9, 0.0097],
+          [r * 0.85, 0.0099],
+          [r * 0.815, 0.0095],
+          [r * 0.805, 0.0089],
           [0, 0.0089],
         ],
         96,
       ),
-      silver,
+      worn,
     ),
   );
   const dial = add(
     g,
-    mesh(new T.CircleGeometry(r * 0.89, 96), printed(face, 0.25)),
+    mesh(new T.CircleGeometry(r * 0.81, 96), printed(face, 0.25)),
     0,
     0.0091,
     0,
@@ -796,7 +777,7 @@ export function watch(parent) {
   dial.rotation.x = -Math.PI / 2;
   // Domed crystal.
   const dome = 0.62,
-    dr = (r * 0.9) / Math.sin(dome);
+    dr = (r * 0.82) / Math.sin(dome);
   const crystal = add(
     g,
     mesh(
@@ -850,7 +831,7 @@ export function watch(parent) {
   g.add(hinge);
   add(
     hinge,
-    mesh(new T.CylinderGeometry(r, r * 0.97, 0.0022, 96), silver),
+    mesh(new T.CylinderGeometry(r, r * 0.97, 0.0022, 96), worn),
     0,
     0,
     r,
@@ -869,14 +850,14 @@ export function watch(parent) {
   // Pendant, crown and bow at twelve o’clock.
   add(
     g,
-    mesh(new T.CylinderGeometry(0.0032, 0.0032, 0.004, 20), silver),
+    mesh(new T.CylinderGeometry(0.0032, 0.0032, 0.004, 20), worn),
     0,
     0.0045,
     -(r + 0.0018),
   ).rotation.x = Math.PI / 2;
   add(
     g,
-    mesh(new T.CylinderGeometry(0.0042, 0.0042, 0.0036, 32), silver),
+    mesh(new T.CylinderGeometry(0.0042, 0.0042, 0.0036, 32), worn),
     0,
     0.0045,
     -(r + 0.0055),
@@ -885,7 +866,7 @@ export function watch(parent) {
   const bowShape = new T.TorusGeometry(0.0085, 0.0011, 12, 48, Math.PI * 1.3);
   bowShape.rotateZ(-Math.PI * 0.15);
   bowShape.rotateX(-Math.PI / 2);
-  add(g, mesh(bowShape, silver), 0, 0.0035, -(r + 0.0125));
+  add(g, mesh(bowShape, worn), 0, 0.0035, -(r + 0.0125));
   // Blued steel spade hands.
   const steel = standard(0x1b2a4a, 0.85, 0.22);
   function hand(length, width) {
@@ -904,8 +885,8 @@ export function watch(parent) {
     return geo;
   }
   const hands = [
-    [r * 0.5, 0.0013],
-    [r * 0.74, 0.0009],
+    [r * 0.46, 0.0013],
+    [r * 0.67, 0.0009],
   ].map(([length, width], i) => {
     const pivot = new T.Group();
     pivot.position.y = 0.0093 + i * 0.0002;
@@ -921,6 +902,39 @@ export function watch(parent) {
     0,
   );
   contact(g, 0.07, 0.13, 0, 0.012);
+  // A curb chain runs off the bow and lies in a loose curl beside the watch.
+  const path = new T.CatmullRomCurve3(
+    [
+      [0, -0.0465],
+      [0.014, -0.054],
+      [0.034, -0.049],
+      [0.047, -0.03],
+      [0.044, -0.006],
+      [0.055, 0.016],
+      [0.076, 0.02],
+      [0.087, 0.003],
+      [0.079, -0.016],
+    ].map(([x, z]) => new T.Vector3(x, 0.0016, z)),
+  );
+  const count = 62;
+  const links = new T.InstancedMesh(new T.TorusGeometry(0.0021, 0.00062, 8, 18), worn, count);
+  const pose = new T.Object3D();
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    path.getPointAt(t, pose.position);
+    const along = path.getTangentAt(t);
+    // Every other link stands half on edge in the one before it.
+    pose.rotation.set(0, Math.atan2(-along.z, along.x), 0);
+    pose.rotateX(i % 2 ? 0.55 : -1.15);
+    pose.scale.set(1.3, 0.86, 1);
+    pose.updateMatrix();
+    links.setMatrixAt(i, pose.matrix);
+  }
+  add(g, links);
+  // The bar that goes through a waistcoat buttonhole.
+  const toggle = add(g, mesh(new T.CapsuleGeometry(0.0013, 0.017, 6, 14), worn), 0.0755, 0.0016, -0.0215);
+  toggle.rotation.z = Math.PI / 2;
+  toggle.rotation.y = 0.5;
   nameAll(g);
   return {
     group: g,

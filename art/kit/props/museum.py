@@ -155,7 +155,8 @@ def pedestal_half(w):
 def _plinth(w, d, h, m):
     """A recessed kick plinth and a cabinet body with a top moulding."""
     box(0, 0, 0.05, w - 0.08, d - 0.08, 0.1, ebony, 0.004)
-    box(0, 0, 0.1 + (h - 0.1) / 2, w, d, h - 0.1, m, 0.004)
+    # The body stops just under the top moulding's face, which caps it.
+    box(0, 0, 0.1 + (h - 0.104) / 2, w, d, h - 0.104, m, 0.004)
     for z, grow, hh in [(0.11, 0.02, 0.025), (h - 0.012, 0.03, 0.024)]:
         box(0, 0, z, w + grow, d + grow, hh, ebony, 0.006)
     # Raised panels on the long faces and the ends.
@@ -959,7 +960,9 @@ def relief_table(w=1.86, d=1.96, h=0.86, bed_w=1.62, bed_d=1.72, bed_z=0.8, draw
     legs = [(sx * (w / 2 - 0.1), sy * (d / 2 - 0.1)) for sx in (-1, 1) for sy in (-1, 0, 1)]
     for x, y in legs:
         lathe(x, y, 0, [(0, 0), (0.05, 0), (0.055, 0.04), (0.042, 0.1), (0.036, 0.3), (0.046, leg_top - 0.16), (0.055, leg_top - 0.08), (0.05, leg_top), (0.0, leg_top)], oak, n=24)
-        box(x, y, leg_top + 0.08, 0.1, 0.1, 0.16, oak, 0.004)
+        # Its square head stops under the tray, clear of the model's bed.
+        head = bed_z - 0.022 - leg_top
+        box(x, y, leg_top + head / 2, 0.1, 0.1, head, oak, 0.004)
     # Stretchers near the floor, a shelf-rail on each long side.
     for sx in (-1, 1):
         box(sx * (w / 2 - 0.1), 0, 0.14, 0.04, d - 0.2, 0.05, oak, 0.004)
@@ -1250,11 +1253,11 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3, grain=True):
         # The gore seams, sewn with root: the long seam where the side
         # panels meet the bottom sheet, each panel's end seam and the
         # bottom's cross seam, in paired stitches you can count.
-        long = [(t, skin(t, long_u - 0.003, side, 0.0012)) for t in ts if -0.86 < t < 0.86]
+        long = [(t, skin(t, long_u - 0.003, side, 0.0012)) for t in ts if -0.98 < t < 0.98]
         with item(MARKS):
             tube([p for _, p in long], 0.0028, F.spruce_gum, res=1)
-            t = -0.85
-            while t < 0.85:
+            t = -0.97
+            while t < 0.97:
                 for du in (-0.026, 0.02):
                     a, b = skin(t, long_u + du, side, 0.0012), skin(t, long_u + du * 0.25, side, 0.0012)
                     tube([a, b], 0.0024, F.spruce_root, res=0)
@@ -1371,6 +1374,30 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3, grain=True):
         t = -0.82 + i * 1.64 / 30
         pts = [point(t, u, -1, 0.012) for u in us] + [point(t, u, 1, 0.012) for u in us[::-1]][1:]
         tube(pts, 0.0045, F.cedar, res=1)
+    # A cedar headboard near each end, and behind it the shavings a builder
+    # stuffs into the narrow space to hold the bark in shape.
+    for end in (-1, 1):
+        t = end * 0.875
+        k = 11
+        for off, flip in ((-end * 0.005, end < 0), (end * 0.005, end > 0)):
+            rows = []
+            for j in range(9):
+                u = 0.1 + 0.88 * j / 8
+                x, y, z = point(t, u, 1, 0.014)
+                rows.append([(x + off, -y + 2 * y * i / (k - 1), z) for i in range(k)])
+            verts = [p for row in rows for p in row]
+            faces = [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(8) for i in range(k - 1)]
+            studio.mesh("Canoe headboard", verts, [f[::-1] if flip else f for f in faces], F.cedar, False)
+        x, y, z = point(t, 0.1, 1, 0.014)
+        box(x, 0, z + 0.001, 0.014, 2 * y, 0.004, F.cedar, 0.001)
+        rows = []
+        for i in range(8):
+            q = end * (0.88 + 0.095 * i / 7)
+            x, y, z = point(q, 0.09, 1, 0.004)
+            rows.append([(x, -y + 2 * y * j / 6, z - 0.012 + 0.012 * sin(pi * j / 6) + 0.004 * sin(17 * i + 5 * j)) for j in range(7)])
+        verts = [p for row in rows for p in row]
+        faces = [(i * 7 + j, (i + 1) * 7 + j, (i + 1) * 7 + j + 1, i * 7 + j + 1) for i in range(7) for j in range(6)]
+        studio.mesh("Canoe shavings", verts, [f if end > 0 else f[::-1] for f in faces], F.cedar, True)
     # Three thwarts.
     for t in (-0.42, 0.0, 0.42):
         x, y, z = point(t, 0, 1)
@@ -2327,7 +2354,7 @@ def open_ledger(w=0.52, d=0.36, left=(), right=(), hand=None, rule_n=22, seed=2)
                     y = d / 2 - 0.045 - i * (d - 0.06) / rule_n
                     box(0, y, 0.00125, pw - 0.02, 0.0011, 0.0001, F.ledger_rule, 0)
                 for x in (-pw / 2 + 0.03, pw / 2 - 0.055, pw / 2 - 0.03):
-                    box(x, -0.008, 0.00125, 0.0011, d - 0.04, 0.0001, F.ledger_red, 0)
+                    box(x, -0.008, 0.0013, 0.0011, d - 0.04, 0.0002, F.ledger_red, 0)
                 lines = left if sx < 0 else right
                 step = (d - 0.06) / rule_n
                 for i, line in enumerate(lines):

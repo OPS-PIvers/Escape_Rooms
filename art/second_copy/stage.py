@@ -1,16 +1,15 @@
 """The Second Copy: a state history museum's historic wing after it closes
-early on a field-trip day: the hall, the rotunda with its timeline,
-Gallery I (land and first peoples), Gallery II (the fur trade and Fort
-Snelling), Gallery III (treaties, territory and statehood) and
-collections storage.
+early on a field-trip day: the hall, the rotunda with its timeline, six
+galleries of Minnesota's history and collections storage.
 
     /opt/escape-tools/bin/python art/kit/layout_check.py --room art/second_copy --map /tmp/second_copy-plan.png
     /opt/escape-tools/bin/python art/kit/export.py --room art/second_copy --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/second_copy/room.bin
+    /opt/escape-tools/bin/python art/kit/compact.py assets/second_copy/room.bin
 
 build() models the whole set; RULES carries the export rules for its
 pieces. Measurements are in shared.py. While working on one room, set
 SECOND_COPY_ONLY (say "g5" or "hall,rotunda") to build and bake just that
-part, with half the light texels: about a minute instead of five.
+part, with half the light texels: about two minutes instead of fifteen.
 """
 
 import os
@@ -134,7 +133,6 @@ class SecondCopy(Rules):
     contact = 0.5
     unbury = True
     merge_finishes = True
-    packed = True
     welded = frozenset({"building"})
 
     def casts_shadow(self, name):
@@ -153,7 +151,7 @@ class SecondCopy(Rules):
 
             a = -1.85
             c, s_ = np.cos(a), np.sin(a)
-            hy, hz = 14.25 + 0.2 + 0.009, 0.285
+            hy, hz = 14.25 + 0.2 + 0.002, 0.285
             under = points[:, 5] < -0.5
             y, z = points[under, 1] - hy, points[under, 2] - hz
             points[under, 1], points[under, 2] = hy + y * c - z * s_, hz + y * s_ + z * c
@@ -164,7 +162,7 @@ class SecondCopy(Rules):
     def charted(self, name, mat):
         # Light-atlas samples are not moved by probes(), so the drawers
         # keep vertex light, which is sampled where they slide out to.
-        return name not in DRAWERS and name != "strongbox-lid"
+        return name not in DRAWERS and name not in ("strongbox-lid", "sun-blinds")
 
     def density(self, name):
         return self.texels(name) * (0.5 if ONLY else 1)
@@ -213,7 +211,7 @@ LAYOUT = dict(
     skip={"lights", "track-heads"},
     # The bark's lenticels and stitches and the banner's letters are their
     # own piece only so they cast no shadow; they sit on their objects.
-    ignore=["bark-marks+flag-case", "bark-marks+mine-car", "bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner", "building+diorama-mirror", "diorama+diorama-mirror"],
+    ignore=["bark-marks+flag-case", "bark-marks+mine-car", "bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner", "bark-marks+trunk-1", "building+diorama-mirror", "diorama+diorama-mirror"],
     ceiling=10.6,
     # The glacier diorama is a lined box behind the north wall; its lake's
     # reflection hangs below the sill inside it, under the floor line.

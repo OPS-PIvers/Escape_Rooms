@@ -3,7 +3,7 @@ the clerestory and the light that comes in, the doorways and their
 architraves, the fire doors and the storage room's doors."""
 
 from contextlib import contextmanager
-from math import atan2, ceil, cos, hypot, pi, sin, tau
+from math import acos, atan2, ceil, cos, hypot, pi, sin, tau
 
 import studio
 from props import doors, exhibits, museum
@@ -197,21 +197,17 @@ def board_floor(x0, y0, x1, y1, width=0.14):
         y = y0
         while y < y1 - 0.01:
             length = min(y1 - y, studio.R(0.9, 2.2))
-            box(x0 + (c + 0.5) * w, y + length / 2, -0.006, w - 0.003, length - 0.003, 0.012, studio.rng.choice(FLOOR_OAKS)(), 0.001)
+            # Only the short joints are gaps. The long ones run for metres
+            # and break into dots at a distance, so the shader rules them
+            # (view.js, `joints`), one every `w` from the hall's side.
+            box(x0 + (c + 0.5) * w, y + length / 2, -0.006, w, length - 0.003, 0.012, studio.rng.choice(FLOOR_OAKS)(), 0)
             y += length
 
 
 def concrete_floor(x0, y0, x1, y1):
+    # Its saw-cut control joints, every 2 m, are ruled by the shader too
+    # (view.js, `joints`).
     box((x0 + x1) / 2, (y0 + y1) / 2, -0.05, x1 - x0, y1 - y0, 0.1, F.sealed_concrete, 0.002)
-    # Saw-cut control joints every 2 m.
-    x = x0 + 2.0
-    while x < x1 - 0.5:
-        box(x, (y0 + y1) / 2, 0.0005, 0.006, y1 - y0, 0.001, F.board_seam, 0)
-        x += 2.0
-    y = y0 + 2.0
-    while y < y1 - 0.5:
-        box((x0 + x1) / 2, y, 0.0005, x1 - x0, 0.006, 0.001, F.board_seam, 0)
-        y += 2.0
 
 
 def rose_floor(cx, cy, r):
@@ -309,6 +305,12 @@ def hall_side(side):
         for (u0, u1, _, head), key in zip(holes, keys):
             architrave(u0, u1, head)
             doorway_title((u0 + u1) / 2, head, key)
+        # Each window has a sun of its own, far outside; a blind between
+        # them, over the galleries' roof, keeps it out of the next one.
+        if side < 0:
+            with item("sun-blinds"):
+                for u in (8.0, 16.0):
+                    box(u, 4.0, 7.6, 0.1, 6.8, 5.6, F.slot_dark, 0)
         # Clerestory windows: deep reveal, oak sash, glowing glass.
         for u0, u1, lo, hi in windows:
             clerestory(u0, u1, lo, hi, sun=side < 0)
@@ -377,8 +379,10 @@ def name_board(over, name):
     w, h, room = 2.8, 0.6, 2.58
     sign_board(w, h)
     size = lambda t: room / (exhibits.width(t, 1.0, "Serif-Bold") * 1.06)
-    text(over, 0, -0.012, 0.225, 0.082, F.sign_gold, "Serif-Bold", spacing=1.4)
-    if size(name) > 0.185:
+    one = size(name) > 0.185
+    # The small line sits over the name, closer in where that is one line.
+    text(over, 0, -0.012, 0.165 if one else 0.225, 0.082, F.sign_gold, "Serif-Bold", spacing=1.4)
+    if one:
         text(name, 0, -0.012, -0.055, min(0.25, size(name)), F.sign_gold, "Serif-Bold", spacing=1.05)
         return
     words = name.split()
@@ -427,7 +431,8 @@ def hall_ends():
     # South wall: runs east to west so the room is on its right.
     fire = (HALL_W - FIRE[1], HALL_W - FIRE[0], 0, FIRE[2])
     with run((HALL_W, 0), (-HALL_W, 0)) as L:
-        solid(L, HALL_H + 0.2, [fire], t=WALL_T, dado=CAP)
+        # The wall stops behind the door's frame, not flush with its face.
+        solid(L, HALL_H + 0.2, [(fire[0] - 0.03, fire[1] + 0.03, 0, fire[3] + 0.03)], t=WALL_T, dado=CAP)
         # Up to the side walls' corner pedestals.
         for u0, u1 in cut(spans(L, [fire], 0.18), [(-1, 0.13), (L - 0.13, L + 1)]):
             stretch(u0, u1, museum.wainscot, 1.12)
@@ -447,6 +452,8 @@ def hall_ends():
             # under them.
             box(c, 0.05, 0.00125, fire[1] - fire[0] + 0.02, 0.12, 0.0025, F.alu, 0)
             box(c, 0.09, 0.011, fire[1] - fire[0] - 0.004, 0.034, 0.022, F.alu, 0.002)
+            # The strip on one leaf that covers where they meet.
+            box(c, 0.0255, FIRE[2] / 2, 0.05, 0.006, FIRE[2] - 0.03, F.fire_door, 0.0015)
             # An alarmed exit, and it says so on both leaves.
             for u in ((fire[0] + c) / 2, (fire[1] + c) / 2):
                 box(u, 0.0215, 1.46, 0.58, 0.004, 0.3, F.flag_red, 0.001)
@@ -568,6 +575,10 @@ def rotunda():
                 d0, d1 = holes[0][0], holes[0][1]
                 doors.frame(d0, d1, STORE_DOOR[2], depth=0.32, m=ebony, w=0.07)
                 doors.hang(d0, d1, STORE_DOOR[2], "store-door", hinge="left", y=0.27, swing=1.45, into=1, m=oak)
+                # The stops it closes against, over the gaps at its edges.
+                for u in (d0 + 0.009, d1 - 0.009):
+                    box(u, 0.236, STORE_DOOR[2] / 2, 0.018, 0.018, STORE_DOOR[2], ebony, 0.002)
+                box((d0 + d1) / 2, 0.236, STORE_DOOR[2] - 0.009, d1 - d0 - 0.036, 0.018, 0.018, ebony, 0.002)
                 # Its casing: a flat board round the frame and a back band
                 # deep enough for the wainscot's cap to die into.
                 top = STORE_DOOR[2]
@@ -650,7 +661,8 @@ def rotunda():
         big_lathe(cx, cy, 0, shell, F.museum_plaster, n=128)
     # Coffer ribs: 16 meridians and 4 rings of square-cut stone, a piece
     # of their own that throws no shadow on the shell, so each coffer
-    # reads clean. They sit 1 cm off the shell, and each meridian runs down
+    # reads clean. They sit 1 cm off the shell, the meridians 2 cm prouder
+    # than the rings that die into them, and each meridian runs down
     # onto the stone ring and stands on a plinth there.
     def shell_at(a):
         r = OCULUS + (APOTHEM - 0.05 - OCULUS) * cos(a * 0.99)
@@ -662,11 +674,13 @@ def rotunda():
         for k in range(16):
             yaw = k * tau / 16
             prof = []
+            # It stops against the gilt ring's foot, not under it.
+            last = acos(0.1 / (APOTHEM - 0.05 - OCULUS)) / 0.99
             for i in range(steps + 1):
-                a = i / steps * pi / 2
+                a = i / steps * last
                 r, z = shell_at(a)
                 nr, nz = dome_normal(a)
-                prof.append((max(r - 0.06 * nr, OCULUS + 0.11), max(z - 0.06 * nz, band_top + 0.03)))
+                prof.append((r - 0.065 * nr, max(z - 0.065 * nz, band_top + 0.03)))
             for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
                 dr, dz = r1 - r0, z1 - z0
                 ln = hypot(dr, dz)
@@ -674,7 +688,7 @@ def rotunda():
                     continue
                 rm, zm = (r0 + r1) / 2, (z0 + z1) / 2
                 with group((cx + rm * cos(yaw), cy + rm * sin(yaw), zm), rot=(atan2(-dr, dz), 0, yaw - pi / 2)):
-                    box(0, 0, 0, 0.13, 0.1, ln + 0.02, F.dome_stone, 0)
+                    box(0, 0, 0, 0.13, 0.11, ln + 0.02, F.dome_stone, 0)
             # The plinth the meridian's foot stands on, on the stone ring.
             r0 = prof[0][0]
             with group((cx + (r0 - 0.012) * cos(yaw), cy + (r0 - 0.012) * sin(yaw), band_top), rot=(0, 0, yaw - pi / 2)):
@@ -685,7 +699,7 @@ def rotunda():
             r, z = shell_at(a)
             nr, nz = dome_normal(a)
             tr, tz = -nz, nr
-            corners = [(r - d * nr + u * tr, z - d * nz + u * tz) for d, u in ((0.01, -0.065), (0.11, -0.065), (0.11, 0.065), (0.01, 0.065))]
+            corners = [(r - d * nr + u * tr, z - d * nz + u * tz) for d, u in ((0.01, -0.065), (0.1, -0.065), (0.1, 0.065), (0.01, 0.065))]
             area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1]))
             if area < 0:
                 corners = corners[::-1]
@@ -707,8 +721,9 @@ def rotunda():
     # Vestibule between hall and rotunda.
     for a, b in (((ARCH_W / 2, ROT_SOUTH), (ARCH_W / 2, HALL_L + WALL_T)), ((-ARCH_W / 2, HALL_L + WALL_T), (-ARCH_W / 2, ROT_SOUTH))):
         with run(a, b) as L:
-            solid(L, ARCH_H, t=0.3, m=F.limestone)
-    box(0, (HALL_L + ROT_SOUTH) / 2 + WALL_T / 2, ARCH_H + 0.15, ARCH_W, ROT_SOUTH - HALL_L, 0.3, F.limestone, 0.004)
+            solid(L, ARCH_H + 0.01, t=0.3, m=F.limestone)
+    # Just over the line of the string course, whose top moulding it meets.
+    box(0, (HALL_L + ROT_SOUTH) / 2 + WALL_T / 2, ARCH_H + 0.154, ARCH_W, ROT_SOUTH - HALL_L, 0.3, F.limestone, 0.004)
     with item("floor"):
         stone_floor(-ARCH_W / 2, HALL_L, ARCH_W / 2, ROT_SOUTH + 0.05, tile=0.5, border=0.25)
 

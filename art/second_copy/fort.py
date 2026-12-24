@@ -202,9 +202,10 @@ def trees():
     rnd = Random(1825)
     leafy, pines = [], []
     for _ in range(3600):
-        x, y = rnd.uniform(-W / 2 + 0.02, W / 2 - 0.02), rnd.uniform(-D / 2 + 0.02, D / 2 - 0.02)
+        # The crowns stay inside the model's cut edge and off the water.
+        x, y = rnd.uniform(-W / 2 + 0.024, W / 2 - 0.024), rnd.uniform(-D / 2 + 0.024, D / 2 - 0.024)
         z = height(x, y)
-        if shore(x, y) < 0.011:
+        if shore(x, y) < 0.016:
             continue
         # Room for the names.
         if any(abs(x - lx) < lw and abs(y - ly) < lh for lx, ly, lw, lh in CLEAR):
@@ -353,19 +354,30 @@ def fort():
         # Inside: long barracks along both flanks, the commandant's house
         # in the middle, officers' quarters, the magazine and the guard
         # house by the gate at the landward end.
-        for sy in (1, -1):
-            _gable(-0.085, sy * 0.026, 0, 0.09, 0.016, 0.014, 0.008, stone, roof, sy * 0.3)
-        _gable(0.06, 0.0, 0, 0.05, 0.022, 0.02, 0.01, stone, roof)
-        _gable(0.12, 0.022, 0, 0.04, 0.014, 0.014, 0.007, stone, roof, -0.3)
-        _gable(0.12, -0.022, 0, 0.04, 0.014, 0.014, 0.007, stone, roof, 0.3)
-        _gable(-0.155, -0.012, 0, 0.022, 0.014, 0.012, 0.006, stone, roof, 0.4)
-        cyl(0.02, -0.035, 0.007, 0.008, 0.014, stone, n=12)
+        # Each stands along its own curtain wall, a lane's width in from it.
+        barracks = ((-0.0803, 0.0271, 0.395), (-0.0568, -0.0266, -0.329))
+        for x, y, yaw in barracks:
+            _gable(x, y, 0, 0.074, 0.015, 0.014, 0.008, stone, roof, yaw)
+        _gable(0.045, 0.0, 0, 0.044, 0.02, 0.02, 0.01, stone, roof)
+        _gable(0.0948, 0.0207, 0, 0.036, 0.013, 0.014, 0.007, stone, roof, -0.304)
+        _gable(0.0931, -0.0248, 0, 0.036, 0.013, 0.014, 0.007, stone, roof, 0.403)
+        _gable(-0.151, 0.002, 0, 0.02, 0.013, 0.012, 0.006, stone, roof)
+        # The well, under a little cone of a roof.
+        cyl(0.012, -0.03, 0.003, 0.0045, 0.006, stone, n=16)
+        exhibits.lathe(0.012, -0.03, 0.0095, [(0.0068, 0), (0.0066, 0.0006), (0, 0.0045)], roof, n=16)
+        for sx in (-1, 1):
+            cyl(0.012 + sx * 0.0042, -0.03, 0.0055, 0.0005, 0.009, F.tie_wood, n=6)
         # Chimneys on the long roofs.
-        for sy in (1, -1):
-            for q in (-0.03, 0.0, 0.03):
-                box(-0.085 + q * cos(0.3), sy * (0.026 + q * sin(0.3)), 0.0245, 0.0035, 0.0035, 0.009, stone, 0.0004)
-        for q in (-0.016, 0.016):
-            box(0.06 + q, 0.0, 0.0325, 0.004, 0.004, 0.009, stone, 0.0004)
+        def chimney(x, y, ridge, yaw=0.0):
+            with group((x, y, ridge), rot=(0, 0, yaw)):
+                box(0, 0, 0.001, 0.0036, 0.0028, 0.007, F.model_chimney, 0.0003)
+                box(0, 0, 0.0046, 0.0046, 0.0038, 0.0012, F.model_chimney, 0.0003)
+
+        for x, y, yaw in barracks:
+            for q in (-0.025, 0.0, 0.025):
+                chimney(x + q * cos(yaw), y + q * sin(yaw), 0.022, yaw)
+        for q in (-0.013, 0.013):
+            chimney(0.045 + q, 0.0, 0.03)
         # The flagstaff on the parade.
         cyl(-0.02, 0.0, 0.05, 0.0009, 0.1, F.enamel_white, n=8)
         ball(-0.02, 0.0, 0.1005, 0.0017, 0.0017, 0.0017, F.model_gilt)

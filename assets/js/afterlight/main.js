@@ -1,7 +1,9 @@
 import {world} from "./world.js";
-import {newWatch,makeCase,key,restore,watchTime,watchMinutes} from "./case.js";
+import {newWatch,makeCase,key,restore,watchTime,watchMinutes,flashing} from "./case.js";
 import {lines} from "./voice.js";
 import {move,clamp} from "./walk.js";
+import {hands,stands,rig} from "./hands.js";
+import * as T from "../../vendor/three.module.min.js";
 import {bindLook} from "../kit/look.js";
 import {sound} from "./audio.js";
 import {panels} from "./panels.js";
@@ -30,13 +32,14 @@ function toast(msg,duration=3700){
   toastId=setTimeout(()=>{$("toast").textContent=""},duration);
 }
 const speakers={Nell:"Nell · Moth",Iona:"Iona · Tower",Launch:"Harbour launch"};
+const speaker=({who,how})=>how==="letter"?"Nell’s letter":speakers[who]||who;
 let captionId=0;
 function caption(id,seconds=0){
   clearTimeout(captionId);
   const box=$("caption");
   box.hidden=!id;
   if(!id)return;
-  box.firstElementChild.textContent=speakers[lines[id].who]||lines[id].who;
+  box.firstElementChild.textContent=speaker(lines[id]);
   box.lastElementChild.textContent=lines[id].text;
   captionId=setTimeout(()=>{box.hidden=true},seconds*1000+900);
 }
@@ -61,26 +64,62 @@ function game(w){
   const keys=new Set();
   let lookInput=null,pad=null,dx=0,dz=0,eye=s.crouch?1.02:1.658;
   let distance=0,foot=0,spot=null,wasMoving=false,lastSave=0,viewKey="";
-  const controls=panels({s,c,lesson,save,audio,release,toast,invalidate:w.invalidate,quality:w.quality,restart,caption,focus:point=>{spot=point}});
+  const controls=panels({s,c,lesson,save,audio,release,toast,invalidate:w.invalidate,quality:w.quality,restart,caption,flash:answer=>{shown_=answer;shownAt=performance.now()},farewell,focus:point=>{spot=point}});
+  // The six flashes of an answer, as the lamp in Projection shows them.
+  let shown_="",shownAt=-1e5;
   function release(){
     keys.clear();dx=dz=0;pad=null;
     $("pad").firstElementChild.style.transform="";
     lookInput?.reset();
   }
-  const inspect=()=>controls.active()&&document.querySelector("dialog").classList.contains("side")&&innerWidth>810&&spot;
-  function pose(){
+  const dialog=document.querySelector("dialog"),view=rig(T,w.camera);
+  const inspect=()=>controls.active()&&dialog.classList.contains("side")&&innerWidth>810&&!!spot;
+  // Which stand the open panel uses. The field book and the pause page leave
+  // the camera wherever it was.
+  let stand=null,standId="own";
+  function settle(){
+    if(inspect()){
+      const k=(controls.current().startsWith("card:")?controls.current().slice(5):controls.current());
+      const known=stands[k==="glass"?"cabinet":k];
+      standId=known?k==="drawer"||k==="index"||k==="cabinet"||k==="glass"?"cabinet":k:"spot";
+      stand=known||{point:spot};
+    }else if(!controls.active()||innerWidth<=810){stand=null;standId="own"}
+  }
+  function pose(dt=0){
     const cam=w.camera;
     cam.position.set(p.x,eye,p.z);
     cam.rotation.set(p.pitch,-p.yaw,0,"YXZ");
     const base=innerWidth<innerHeight?73:59;
     cam.fov=zoom?base*.55:base;
-    if(inspect()){
-      const dist=cam.position.distanceTo(spot);
-      cam.lookAt(spot);
-      cam.fov=clamp(2*Math.atan(.64/Math.max(dist,.36))*180/Math.PI,28,base);
-      cam.setViewOffset(innerWidth,innerHeight,innerWidth*.229,0,innerWidth,innerHeight);
-    }else if(cam.view?.enabled)cam.clearViewOffset();
+    if(leaving){leaving(cam,dt);cam.updateProjectionMatrix();return}
+    settle();
+    view.place(standId,stand,innerWidth*.229,dt,s.reduced);
+    if(view.away&&view.shift>.5)cam.setViewOffset(innerWidth,innerHeight,view.shift,0,innerWidth,innerHeight);
+    else if(cam.view?.enabled)cam.clearViewOffset();
     cam.updateProjectionMatrix();
+  }
+  // The last view of the watch. The camera lifts off the rail and drifts out
+  // toward the lights while Nell's letter is read, then the page comes up.
+  let leaving=null;
+  function farewell(clips,done){
+    const box=$("farewell"),t0=performance.now(),still=s.reduced;
+    let finished=false;
+    // The boat sits above the words, and a phone held upright sees her alone.
+    const tall=innerWidth<innerHeight,narrow=tall?3:13;
+    const from=w.camera.position.clone(),turn=w.camera.quaternion.clone(),to=new T.Vector3(-.2,2.15,9.4);
+    const aim=new T.Matrix4().lookAt(to,new T.Vector3(s.signal==="beam"||tall?-5.4:-4.9,tall?-2.1:-.55,24),new T.Vector3(0,1,0));
+    const end=new T.Quaternion().setFromRotationMatrix(aim);
+    leaving=cam=>{
+      const k=still?1:1-Math.exp(-(performance.now()-t0)/5200),e=k*k*(3-2*k);
+      cam.position.lerpVectors(from,to,e);cam.quaternion.slerpQuaternions(turn,end,Math.min(1,e*1.15));cam.fov=59-narrow*e;
+      if(cam.view?.enabled)cam.clearViewOffset();
+    };
+    const over=()=>{
+      if(finished)return;finished=true;
+      audio.hush();caption(null);box.hidden=true;$("hud").classList.remove("quiet");$("hud").hidden=true;done();
+    };
+    $("hud").hidden=false;$("hud").classList.add("quiet");box.hidden=false;box.onclick=over;box.focus({preventScroll:true});
+    setTimeout(()=>{if(!finished)audio.say(clips,caption).then(ok=>{if(ok)setTimeout(over,1500)})},still?300:1900);
   }
   function target(clientX=innerWidth*.5,clientY=innerHeight*.5){
     pose();
@@ -104,7 +143,7 @@ function game(w){
   // In a lesson the HUD counts down to the reef instead of showing the hour.
   let shown="",goal="";
   function clock(){
-    const next=goalFor(s);
+    const next=goalFor(s,c);
     if(next!==goal){
       goal=next;
       $("goal").textContent=goal;
@@ -121,7 +160,7 @@ function game(w){
   }
   function hud(){
     clock();
-    $("hud").hidden=!active||s.ended;
+    if(!leaving)$("hud").hidden=!active||s.ended;
     for(const [id,value] of [["torch",s.torch],["crouch",s.crouch],["mute",s.muted],["zoom",zoom]]){
       document.querySelector(`[data-act="${id}"]`).setAttribute("aria-pressed",String(value));
     }
@@ -177,7 +216,16 @@ function game(w){
   addEventListener("keydown",e=>{
     if(!active||e.ctrlKey||e.altKey||e.metaKey)return;
     const k=e.code;
+    if(leaving&&!controls.active()){
+      if(["Escape","Space","Enter"].includes(k)){e.preventDefault();$("farewell").click()}
+      return;
+    }
     if(controls.active()){
+      if(controls.current()==="telescope"&&/^Arrow/.test(k)&&!["INPUT","TEXTAREA"].includes(e.target.tagName)){
+        e.preventDefault();
+        const n=(e.shiftKey?.3:1)*(s.power?.007:.02);
+        return controls.aim((k==="ArrowRight")*n-(k==="ArrowLeft")*n,(k==="ArrowUp")*n-(k==="ArrowDown")*n);
+      }
       if(k==="KeyJ"&&e.target.tagName!=="TEXTAREA"&&!s.ended&&!e.repeat){
         if(controls.current()==="journal")controls.close();else act("journal");
       }
@@ -208,7 +256,7 @@ function game(w){
     p.yaw+=turn*k;p.pitch=clamp(p.pitch-tilt*k,-1.45,1.41);
     w.invalidate();
   }
-  const playing=()=>active&&!controls.active();
+  const playing=()=>active&&!controls.active()&&!leaving;
   canvas.addEventListener("pointerdown",e=>{if(playing())canvas.focus({preventScroll:true})});
   lookInput=bindLook(canvas,{
     active:playing,look,
@@ -220,6 +268,9 @@ function game(w){
   // If M had locked the mouse, lock it again once a panel closes, unless
   // another panel opens straight away.
   document.querySelector("dialog").addEventListener("close",()=>setTimeout(()=>lookInput.resume()));
+  hands({s,w,controls:{...controls,save,mirror:id=>{controls.direct(id,true);w.invalidate();hud()}},inspecting:inspect,
+    // Anything else in view can be picked up straight from an open panel.
+    reachable:h=>!!names[h.id]&&h.id!=="gallery"&&(h.id!=="mov-film"||s.tray)&&(h.id!=="mov-reel"||s.locker)&&h.distance<2.6&&Math.hypot(h.point.x-p.x,h.point.z-p.z)<3.1});
   function stick(e){
     if(pad!==e.pointerId)return;
     const r=$("pad").getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
@@ -252,9 +303,10 @@ function game(w){
     requestAnimationFrame(frame);
     const elapsed=(now-last)/1000,dt=clamp(elapsed,0,.12);last=now;
     if(!active||document.hidden)return;
-    const paused=controls.active(),smooth=!s.reduced;
-    w.marine(s,smooth?now/1000:0,p.z>6.72);
-    w.mood(s,smooth?now/1000:0,p.z>6.72);
+    const paused=controls.active()||!!leaving,smooth=!s.reduced;
+    w.marine(s,smooth?now/1000:0,p.z>6.72,controls.aim,n=>{if(n!==s.power)controls.act("power:"+n)});
+    const showing=now-shownAt<3600;
+    w.mood(s,smooth?now/1000:0,p.z>6.72,showing?flashing(shown_,(now-shownAt)/1000):null);
     if(now>nextWeather){
       nextWeather=now+70;
       audio.storm({outside:p.z>7.6,open:!!s.signal&&p.z>3.6,bolt:w.rain.bolt.value});
@@ -267,12 +319,13 @@ function game(w){
     // re-render behind every keystroke. Keep physical controls live.
     if(paused){
       const key=[controls.current(),s.tray,s.film,s.drawer,s.glass,s.fitted,...s.mirrors,...s.mix,s.focus,s.lamp,s.scans.at(-1),s.locker,s.reel,s.analyser,
-        s.dial,s.plot,s.loaded,s.frame,s.developed,s.filter,s.shift,s.aligned,s.signal,s.reduced].join(":");
-      if(key!==viewKey)w.invalidate();
+        s.dial,s.plot,s.loaded,s.frame,s.developed,s.filter,s.shift,s.aligned,s.signal,s.reduced,s.lens,s.shades,s.matched,...s.wheels].join(":");
+      if(key!==viewKey||showing||leaving)w.invalidate();
       viewKey=key;
     }else viewKey="";
     const changing=w.animate(s,smooth?dt:10);
     const moving=!paused&&walk(dt);
+    if(view.moving||view.away&&!controls.active())w.invalidate();
     const goal=s.crouch?1.02:1.658;
     eye=smooth?eye+(goal-eye)*Math.min(1,dt*13):goal;
     if(!paused){
@@ -296,7 +349,7 @@ function game(w){
     const fast=low&&now<still;
     const refresh=smooth&&!paused&&!low&&now-lastDraw>32;
     if(!moving&&!changing&&!w.needsDraw()&&!refresh&&!fast&&Math.abs(goal-eye)<.002)return;
-    pose();
+    pose(Math.min(dt,(now-lastDraw)/1000));
     if(!paused&&now>nextHover){
       const h=target(),ok=h&&reach(h);
       $("aim").classList.toggle("live",!!ok);

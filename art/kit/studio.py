@@ -427,10 +427,11 @@ def ball(x, y, z, w, d, h, m, rot=(0, 0, 0), n=24):
     return obj(m.name, turned(tuple(profile), m, n, tau), (x, y, z), rot, (w, d, h))
 
 
-def tube(points, r, m, closed=False, bezier=False, res=2):
+def tube(points, r, m, closed=False, bezier=False, res=2, steps=None):
     path = data.curves.new(m.name, "CURVE")
     path.dimensions = "3D"
-    path.resolution_u = 3 if portable and not near() else 6
+    # `steps` is for a long cord, whose curve would otherwise show its corners.
+    path.resolution_u = steps or (3 if portable and not near() else 6)
     path.bevel_depth = r
     # Round cords and handles: an octagon at distance, full profile up close.
     path.bevel_resolution = (res if near() else 1) if portable else res

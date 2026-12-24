@@ -95,7 +95,7 @@ def build():
     with on_wall(G5, "north", 1.2), item("frame-g5-logs"):
         framed(1.44, 1.058, 2.2, image="g5_logs.jpg")
         X.caption(1.4, "A record load, Pine Island, 1909", "Sprinkled roads froze hard overnight, so one team could pull this.", "Library of Congress.", top=1.516, size=0.042, title_size=0.054)
-    with on_wall(G5, "north", 1.2), item("crosscut-saw"), group((0, 0, 1.2)):
+    with on_wall(G5, "north", 1.2), item("crosscut-saw"), group((0, 0, 1.165)):
         X.crosscut_saw(1.7)
     with item("log-pile"), group((5.6, y1 - 0.65, 0)):
         X.log_rack(bark=F.bark_picture, wrap=atlas.uv2("tex_pine_bark.jpg"))

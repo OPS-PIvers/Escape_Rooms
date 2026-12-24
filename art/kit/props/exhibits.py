@@ -13,7 +13,7 @@ First used by The Second Copy (art/second_copy/).
 """
 
 from functools import lru_cache
-from math import atan2, cos, dist, hypot, pi, sin, tau
+from math import atan2, cos, dist, hypot, pi, sin, tan, tau
 from random import Random
 
 import studio
@@ -420,9 +420,22 @@ def listening_bench(w=2.6, d=0.5, h=0.46, drawer="bench-drawer", handsets=5):
     holding a handset on a coiled lead. mark('seat')."""
     mark("seat", free=True)
     box(0, 0.01, 0.05, w - 0.1, d - 0.12, 0.1, ebony, 0.004)
-    box(0, 0, 0.23, w, d, 0.28, oak, 0.006)
-    for sy in (-1, 1):
-        trim(0, sy * (d / 2 + 0.001), 0.23, w - 0.08, 0.2, 0.012, 0.01, ebony)
+    # The box, its front built round a dark opening for the drawer.
+    half, lo, hi = 0.3125, 0.172, 0.308
+    if drawer:
+        for sx in (-1, 1):
+            box(sx * (w / 2 + half) / 2, 0, 0.23, w / 2 - half, d, 0.28, oak, 0.004)
+        for a, b in ((0.09, lo), (hi, 0.37)):
+            box(0, 0, (a + b) / 2, 2 * half, d, b - a, oak, 0.002)
+        box(0, d / 2 - 0.05, (lo + hi) / 2, 2 * half, 0.1, hi - lo, oak, 0)
+        trim(0, d / 2 + 0.001, 0.23, w - 0.08, 0.2, 0.012, 0.01, ebony)
+        # A panel either side of the drawer.
+        for sx in (-1, 1):
+            trim(sx * ((w / 2 - 0.04) + half + 0.04) / 2, -d / 2 - 0.001, 0.23, w / 2 - half - 0.08, 0.2, 0.012, 0.01, ebony)
+    else:
+        box(0, 0, 0.23, w, d, 0.28, oak, 0.006)
+        for sy in (-1, 1):
+            trim(0, sy * (d / 2 + 0.001), 0.23, w - 0.08, 0.2, 0.012, 0.01, ebony)
     box(0, 0, 0.382, w + 0.05, d + 0.04, 0.03, oak, 0.008)
     # The pad, tufted along two rows.
     n = max(3, round(w / 0.52))
@@ -942,8 +955,10 @@ def emigrant_chest(w=0.98, d=0.54, h=0.52, paint=None, name="", year="", lid="do
     box(0, -d / 2 - 0.0185, body * 0.72 - 0.004, 0.006, 0.002, 0.022, F.slot_dark, 0)
     if name:
         with group((0, -d / 2 - 0.0085, body * 0.43), rot=(0.05, 0, 0)):
-            studio.text(name, 0, -0.0012, 0, 0.066, F.banner_gold, "Serif-Bold", spacing=1.12)
-            studio.text(year, 0, -0.0012, -0.06, 0.044, F.banner_gold, "Serif-Bold", spacing=1.2)
+            # Paint, so it throws no shade on the front it lies on.
+            with studio.item(museum.MARKS):
+                studio.text(name, 0, -0.0012, 0, 0.066, F.banner_gold, "Serif-Bold", spacing=1.12)
+                studio.text(year, 0, -0.0012, -0.06, 0.044, F.banner_gold, "Serif-Bold", spacing=1.2)
 
 
 def _knot(x, y, z, r, rot=(0, 0, 0)):
@@ -1882,7 +1897,7 @@ def newspaper(w, h, title, motto, dateline, columns, body=0.0125):
         size *= 0.97
     studio.text(title, 0, y, top - 0.055, size, None, "Serif-Bold", spacing=1.05)
     studio.text(motto, 0, y, top - 0.106, 0.0185, None, "Serif-Italic")
-    for zz, t in ((top - 0.122, 0.0016), (top - 0.1255, 0.0006), (top - 0.1475, 0.0012)):
+    for zz, t in ((top - 0.1215, 0.0024), (top - 0.1258, 0.0013), (top - 0.1475, 0.0018)):
         box(0, y + 0.0004, zz, w - 0.05, 0.0004, t, studio.ink, 0)
     studio.text(dateline, 0, y, top - 0.1375, 0.0135, None, "Serif-Bold", spacing=1.1)
     n = len(columns)
@@ -1891,7 +1906,7 @@ def newspaper(w, h, title, motto, dateline, columns, body=0.0125):
     for c, col in enumerate(columns):
         x = -w / 2 + 0.03 + c * cw + 0.006
         if c:
-            box(x - 0.006, y + 0.0004, (top - 0.155 + foot) / 2, 0.0006, 0.0004, top - 0.155 - foot, studio.ink, 0)
+            box(x - 0.006, y + 0.0004, (top - 0.155 + foot) / 2, 0.0014, 0.0004, top - 0.155 - foot, F.rule_soft, 0)
         z = top - 0.17
         for heading, text in col:
             for line in wrap(heading, cw - 0.012, body * 1.45, "Serif-Bold") if heading else ():
@@ -1905,7 +1920,7 @@ def newspaper(w, h, title, motto, dateline, columns, body=0.0125):
                 z -= body * 0.99
             z -= body * 0.7
             if z > foot + 0.02:
-                box(x + (cw - 0.012) / 2, y + 0.0004, z + body * 0.3, cw * 0.3, 0.0004, 0.0008, studio.ink, 0)
+                box(x + (cw - 0.012) / 2, y + 0.0004, z + body * 0.3, cw * 0.3, 0.0004, 0.0016, F.rule_soft, 0)
                 z -= body * 0.9
 
 
@@ -2000,6 +2015,23 @@ def mill_model(w=1.18, d=0.4, h=0.56, picture=None):
         with group((xm, y, zr + 0.022), rot=(-0.18, 0, 0)):
             box(0, 0, 0, W + 0.04, D * 0.56, 0.008, F.slate_roof, 0.001)
     box(xm, y1 + 0.004, zr, W + 0.03, 0.03, 0.012, trim_m, 0.001)
+    # What carries it: a gable of stone at each end, a ridge beam on posts
+    # along the cut, and rafters.
+    cut, top_ = y1 - 0.186, zr + 0.0355
+    under = lambda y: zr + 0.022 - 0.0042 - (y - (y1 - D * 0.24)) * tan(0.18)
+    for x in (x0, x1):
+        side = [(y1, zr - 0.002), (cut, zr - 0.002), (cut, under(cut)), (y1, under(y1))]
+        verts = [(x + s * t / 2, y, z) for s in (-1, 1) for y, z in side]
+        mesh("Mill gable", verts, [(1, 2, 3, 0), (7, 6, 5, 4), (5, 6, 2, 1), (4, 5, 1, 0), (6, 7, 3, 2)], stone, False)
+    box(xm, cut + 0.004, under(cut + 0.004) - 0.0065, W - t, 0.009, 0.013, F.barrel_oak, 0.001)
+    for k in range(6):
+        x = x0 + (k + 0.5) * W / 6
+        lo_ = base + 6 * fh
+        box(x, cut + 0.004, (lo_ + under(cut + 0.004) - 0.013) / 2, 0.007, 0.007, under(cut + 0.004) - 0.013 - lo_, F.barrel_oak, 0)
+    for k in range(13):
+        x = x0 + (k + 0.5) * W / 13
+        a, b = cut + 0.009, y1 - 0.008
+        bar((x, a, under(a) - 0.003), (x, b, under(b) - 0.003), 0.003, F.barrel_oak, n=6)
     # The end walls' courses, outside.
     _courses((x0 - t / 2 - 0.0006, y1), (x0 - t / 2 - 0.0006, y0), base, base + h * 0.92, picture)
     _courses((x1 + t / 2 + 0.0006, y0), (x1 + t / 2 + 0.0006, y1), base, base + h * 0.92, picture)
@@ -2789,28 +2821,64 @@ def windsor_chair():
     """A plain bow-backed Windsor side chair, seat toward -Y."""
     m = F.walnut_cabinet
     mark("seat", free=True)
-    with group((0, 0, 0.44)):
-        lathe(0, 0, 0, [(0, -0.006), (0.17, -0.004), (0.205, 0.008), (0.208, 0.02), (0.19, 0.03), (0.12, 0.023), (0, 0.02)], m, n=48)
+    # The seat: one thick plank, shield-shaped and saddled, so its grain
+    # runs straight from front to back.
+    n = 56
+    edge = lambda a: (_power(cos(a), 0.86) * (0.205 - 0.012 * sin(a)), _power(sin(a), 0.82) * 0.2)
+
+    def saddle(x, y):
+        q = min(1.0, hypot(x / 0.17, (y - 0.02) / 0.16))
+        return -0.013 * (1 - q * q) + 0.006 * max(0.0, -y / 0.2) * max(0.0, 1 - (x / 0.05) ** 2)
+
+    rows = [[(edge(tau * i / n)[0] * q, edge(tau * i / n)[1] * q, z) for i in range(n)] for q, z in ((0.05, 0.432), (0.8, 0.432), (0.93, 0.44), (0.995, 0.456), (1.0, 0.464), (0.985, 0.47))]
+    for q in (0.93, 0.82, 0.68, 0.52, 0.34, 0.17, 0.0):
+        rows.append([(edge(tau * i / n)[0] * q, edge(tau * i / n)[1] * q, 0.472 + saddle(edge(tau * i / n)[0] * q, edge(tau * i / n)[1] * q)) for i in range(n)])
+    grid(rows, m, closed=True, uv=[(0.53 + 0.42 * (p[1] / 0.42 + 0.5), 0.04 + 0.4 * (p[0] / 0.42 + 0.5)) for row in rows for p in row])
+    # Turned legs, splayed, with stretchers let into their swellings.
+    leg = [(0, 0), (0.0095, 0), (0.0115, 0.02), (0.0155, 0.1), (0.0185, 0.17), (0.0165, 0.215), (0.0115, 0.232), (0.0115, 0.238), (0.0165, 0.246), (0.0165, 0.254), (0.0115, 0.262), (0.0115, 0.268), (0.0165, 0.29), (0.0185, 0.325), (0.0145, 0.4), (0.0125, 0.45), (0, 0.45)]
+    at = lambda x, y, z: (x * (1 - 0.38 * z / 0.445), y * (1 - 0.38 * z / 0.445), z)
     feet = [(-0.2, -0.19), (0.2, -0.19), (-0.19, 0.2), (0.19, 0.2)]
     for x, y in feet:
-        top = (x * 0.62, y * 0.62, 0.445)
-        foot = (x, y, 0.0)
-        for t0, t1, r in ((0, 0.18, 0.0105), (0.16, 0.5, 0.0175), (0.48, 0.56, 0.021), (0.54, 1.0, 0.0135)):
-            a = tuple(foot[k] + (top[k] - foot[k]) * t0 for k in range(3))
-            b = tuple(foot[k] + (top[k] - foot[k]) * t1 for k in range(3))
-            bar(a, b, r, m, n=16)
+        lean = hypot(x, y) * 0.38 / 0.445
+        with group((x, y, 0), rot=(0, atan2(-lean, 1), atan2(y, x))):
+            lathe(0, 0, 0, leg, m, n=24)
+    stretcher = [(0, 0), (0.0075, 0), (0.0095, 0.25), (0.0125, 0.5), (0.0095, 0.75), (0.0075, 1), (0, 1)]
+    sides = []
     for sx in (-1, 1):
-        bar((sx * 0.17, -0.16, 0.16), (sx * 0.165, 0.17, 0.16), 0.01, m, n=14)
-    bar((-0.168, 0.0, 0.16), (0.168, 0.0, 0.16), 0.0105, m, n=14)
-    bow = []
-    for i in range(25):
-        a = pi * i / 24
-        bow.append((0.19 * cos(a), 0.15 + 0.1 * sin(a) ** 0.6 * 0.9, 0.465 + 0.47 * sin(a) ** 0.7))
-    tube(bow, 0.0115, m)
-    for k in range(-3, 4):
-        x = k * 0.042
-        i = min(range(25), key=lambda q: abs(bow[q][0] - x * 1.25))
-        bar((x, 0.155, 0.46), bow[i], 0.0055, m, n=10)
+        a, b = at(sx * 0.2, -0.19, 0.17), at(sx * 0.19, 0.2, 0.17)
+        ln = dist(a, b)
+        with group(a, rot=(-pi / 2, 0, atan2(-(b[0] - a[0]), b[1] - a[1]))):
+            lathe(0, 0, 0, [(r, z * ln) for r, z in stretcher], m, n=18)
+        sides.append(tuple((a[q] + b[q]) / 2 for q in range(3)))
+    with group(sides[0], rot=(0, pi / 2, 0)):
+        lathe(0, 0, 0, [(r, z * dist(*sides)) for r, z in stretcher], m, n=18)
+    # The bow: one steamed stick, both feet let into the seat, widening as
+    # it rises and leaning back.
+    def bow(a):
+        s = max(0.0, sin(a))
+        spread = _power(cos(a), 0.72) * (0.142 + 0.05 * s**0.5)
+        rise = s**0.62
+        return (spread, 0.112 + 0.115 * rise, 0.455 + 0.5 * rise)
+
+    n, k = 44, 12
+    path = [bow(pi * i / n) for i in range(n + 1)]
+    rows = []
+    for i, p in enumerate(path):
+        a, b = path[max(0, i - 1)], path[min(n, i + 1)]
+        ln = dist(a, b)
+        t = tuple((b[q] - a[q]) / ln for q in range(3))
+        # Across the bow's own plane, and out of it.
+        out = (0.0, 0.975, -0.224)
+        side = (t[1] * out[2] - t[2] * out[1], t[2] * out[0] - t[0] * out[2], t[0] * out[1] - t[1] * out[0])
+        sl = hypot(*side)
+        side = tuple(q / sl for q in side)
+        rows.append([tuple(p[q] + 0.0105 * cos(tau * j / k) * side[q] + 0.0095 * sin(tau * j / k) * out[q] for q in range(3)) for j in range(k)])
+    grid(rows[::-1], m, closed=True)
+    # Seven spindles, fanned from the seat to the bow.
+    for q in range(-3, 4):
+        foot = (q * 0.036, 0.142 - 0.0026 * q * q, 0.458)
+        i = min(range(n + 1), key=lambda i: abs(path[i][0] - q * 0.05) + (1.0 if path[i][2] < 0.7 else 0.0))
+        bar(foot, path[i], 0.0053, m, n=12)
 
 
 def captains_chair(wood=None, seat=0.46):
@@ -3274,7 +3342,7 @@ def capitol(w=1.3, lawn=None, wrap=None):
             lathe(sx * 0.535, 0, z0 + 0.2, [(0.062, 0), (0.062, 0.012), (0.056, 0.016), (0.048, 0.03), (0.028, 0.044), (0.008, 0.05), (0.006, 0.058), (0, 0.06)], marble, n=40)
             for k in range(4):
                 for sy in (-1, 1):
-                    window_x = sx * 0.6315
+                    window_x = sx * 0.6321
                     box(window_x, sy * (0.03 + 0.07 * (k % 2)), z0 + (0.088 if k < 2 else 0.147), 0.002, 0.018, 0.04, F.model_glass, 0)
         # The middle: the chamber block behind, the front pavilion.
         block(-0.12, 0.12, 0.115, 0.29, 0.2, 5)
@@ -3569,7 +3637,7 @@ def whiteboard(w, h, title, rows, columns, hand, z=1.6):
     step = (h - 0.12) / len(rows)
     for r, row in enumerate(rows):
         zz = z + h / 2 - 0.1 - (r + 0.5) * step
-        box(0, -0.0163, zz + step / 2, w - 0.04, 0.0004, 0.0012, studio.ink, 0)
+        box(0, -0.0163, zz + step / 2, w - 0.04, 0.0004, 0.0022, F.rule_soft, 0)
         for x, entry in zip(columns, row):
             studio.text(entry, left + x, -0.0166, zz, min(0.036, step * 0.62), F.pen_blue if r else studio.ink, hand if r else "Sans-Bold", align="LEFT")
 
