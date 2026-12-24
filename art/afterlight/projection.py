@@ -2,49 +2,9 @@
 from workshop import *
 from instruments import wallboard
 from fittings import *
-
-porthole=material('Porthole glass','142a33',.16,.12,coat=.6)
-
-def hatch(name,title):
-    with item(name),up_close():
-        for x in (-.704,.704):
-            box(x,0,1.17,.105,.417,2.34,teal,.016)
-            for j in range(8):screw(x,-.214,.118+j*.29,.014)
-            box(x,-.218,1.19,.018,.014,.686,orange)
-        box(0,0,2.342,1.532,.419,.119,iron,.014)
-        plaque(title,0,-.174,2.543,1.536,.209,teal)
-        box(0,-.127,2.737,1.048,.147,.103,iron,.009)
-        cyl(0,-.194,2.737,.034,.93,dial,side,n=40)
-        for i in range(-3,4):ring(i*.145,-.194,2.737,.037,.0045,iron,side,n=32)
-        for s in (-1,1):cyl(s*.48,-.194,2.737,.042,.05,iron,side,n=32)
-        light((0,-.29,2.727),9,'ff9942',.43)
-        for y in (-.11,.11):box(0,y,.006,1.39,.048,.012,brass)
-    with item('mov-'+name),up_close():
-        box(0,0,1.15,1.37,.094,2.31,teal,.024)
-        for s in (-1,1):
-            with group(rot=(0,0,pi if s==1 else 0)):
-                for x in (-.536,.536):
-                    box(x,-.054,1.17,.066,.042,2.118,mint,.019)
-                    for z in (.237,2.081):screw(x,-.079,z,.014)
-                for i in range(7):box(-.39+i*.13,-.052,.487,.054,.026,.637,iron,.012)
-                for z in (.13,.93,2.168):box(0,-.057,z,1.01,.043,.05,mint,.012)
-                cyl(0,-.054,1.704,.321,.074,iron,front,.013,64)
-                ring(0,-.096,1.704,.271,.032,brass,front,64)
-                cyl(0,-.098,1.704,.251,.021,porthole,front,n=64)
-                for i in range(12):
-                    a=i*tau/12
-                    screw(.28*cos(a),-.127,1.704+.28*sin(a),.011)
-                for i in range(-2,3):
-                    v=i*.091
-                    cyl(0,-.128,1.704+v,.0085,2*(.262**2-v*v)**.5,steel,side,n=20)
-                # A cast dog lever on a keep plate, the kind you lean on.
-                box(.41,-.053,1.10,.092,.014,.250,steel,.005)
-                for z in (1.0,1.2):screw(.41,-.061,z,.009)
-                cyl(.41,-.084,1.10,.034,.052,iron,front,.006,36)
-                cyl(.41,-.112,1.10,.022,.010,steel,front,.003,30)
-                tube([(.41,-.104,1.10),(.36,-.112,1.098),(.28,-.116,1.085),(.205,-.116,1.066)],.0125,steel,bezier=True,res=6)
-                ball(.198,-.116,1.064,.018,.018,.018,steel,n=24)
-                plaque('STORM   LOCK',-.138,-.073,1.159,.52,.107,orange,ink)
+from doors import hatch
+from stores import shelf, reagent
+from watch import pelorus, hood
 
 def lockers():
     with item('lockers'):
@@ -95,10 +55,11 @@ def lockers():
                 suitcase(.62 if x<0 else .54,.40 if x<0 else .36,.215 if x<0 else .18,label='I. HALL' if x>0 else None)
     with item('mov-photo'):
         with group((.047,-.329,1.266),(0,.127,0)):
-            box(0,0,0,.171,.009,.215,linen)
-            plane((0,-.006,.014),.151,.148,atlas,artUV['clipper'])
-            cyl(0,-.011,.085,.019,.014,red,front)
-            typeface('HOME   /   1964',0,-.006,-.081,.015,ink)
+            # The game puts the picture itself on this mount (apparatus.js).
+            box(0,0,0,.150,.0022,.182,linen,.0006)
+            cyl(0,-.004,.079,.0085,.006,red,front,.002,28)
+            ball(0,-.0075,.079,.0070,.0035,.0070,red,n=20)
+            typeface('HOME   /   1964',0,-.0014,-.0745,.0105,ink)
 
 def notice():
     with item('notice'):
@@ -224,8 +185,9 @@ def projection():
                 bench(2.468,.881,.781,teal)
                 strip(0,-.048,2.197,1.45,'ff4a22',30,ruby)
                 for i in (-1,1):box(.631*i,.105,2.25,.052,.467,.058,iron)
-                for i in range(2 if s==1 else 1):jar(-.999+i*.161,.081,.882,.293,amber,'D')
-                with group((1.01,.153,1.302)):shelf(.44,2)
+                for i in range(2 if s==1 else 1):
+                    with up_close(),group((-.999+i*.151,.081,.882)):reagent(.056,.232,'brown',5+3*i+s,.2*i)
+                with group((1.01,.153,1.302)):shelf(.44,['bct','F'] if s==1 else ['tb','s_b'],19+s)
         box(0,-7.558,2.65,1.34,.16,.7,teal)
         strip(0,-4.417,2.772,1.288,'85ceff',13,day)
         for s in (-1,1):box(.526*s,-4.417,2.888,.048,.049,.232,iron)
@@ -310,19 +272,5 @@ def landing():
         box(0,-10.150,.055,4.24,.012,.11,galvanised,.002)
         with group((1.056,-10.085,.98),(0,0,pi)):coil(.13,5,.0095,seed=2)
         light((0,-9.52,3.11),57,'9cc7ff',3,(0,-8,0))
-    with item('basket'),group((0,-10.032,0),(0,0,pi)):
-        box(0,0,1.076,.731,.28,.126,teal,.019)
-        plaque('SIGNAL    WATCH',0,-.156,1.073,.61,.093)
-        for s in (-1,1):
-            cyl(s*.232,0,1.212,.024,.146,brass)
-            cyl(s*.232,0,1.147,.036,.014,brass,b=.003)
-            cyl(s*.232,0,1.278,.034,.014,brass,b=.003)
-            cyl(s*.232,0,1.352,.030,.010,brass,b=.003)
-            cyl(s*.232,0,1.372,.017,.034,brass,b=.004)
-            bar((s*.232,0,1.35),(s*.232,0,2.69),.011,steel)
-            ball(s*.232,0,2.70,.020,.020,.020,brass)
-        # The two poles carry a yard with a pulley at each end for flags.
-        bar((-.40,0,2.62),(.40,0,2.62),.012,wood)
-        for s in (-1,1):ring(s*.36,0,2.585,.020,.005,brass,front)
-        box(0,0,1.316,.572,.231,.062,wood,.01)
-        ring(0,-.092,1.231,.079,.009,brass,front)
+    with item('basket'),up_close(),group((0,-9.895,0),(0,0,pi)):pelorus(-.42)
+    with item('basket'),up_close(),group((-.62,-10.136,1.074),(0,0,pi)):hood()

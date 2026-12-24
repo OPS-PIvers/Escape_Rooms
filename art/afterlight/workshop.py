@@ -120,29 +120,6 @@ def jar(x,y,z,h,m,label=''):
             for s in (-1,1):ring(0,0,.37+s*.132,.223,.007,red,n=24)
             typeface(label,0,-.226,.37,.094,ink)
 
-def shelf(w,rows=3):
-    for s in (-1,1):
-        # Struts and uprights carry the shelf ends, clear of what stands on it.
-        box(s*(w/2+.013),.12,.16*rows,.024,.027,.33*rows,steel)
-    for i in range(rows):
-        z=i*.345
-        box(0,0,z,w,.32,.035,oak,.005)
-        for s in (-1,1):
-            bar((s*(w/2+.012),.117,z-.193),(s*(w/2+.012),-.118,z-.004),.011,steel)
-            cyl(s*(w/2-.018),-.145,z+.062,.009,.12,brass)
-            box(s*(w/2+.012),.135,z-.193,.034,.008,.05,steel,.002)
-        cyl(0,-.145,z+.11,.007,w,brass,side)
-        for j in range(int(w/.139)):
-            x=-w/2+.087+j*.139
-            if rng.random()<.16: continue
-            if i%2:
-                box(x,0,z+.152,.119,.225,.264,rng.choice([teal,red,blue,hide,green]),.005)
-                box(x,-.114,z+.19,.081,.003,.137,paper)
-                cyl(x,-.116,z+.066,.016,.008,iron,front)
-                typeface('%02d'%(j+1),x,-.118,z+.205,.039,ink)
-            else:
-                jar(x,R(-.047,.052),z+.018,R(.164,.294),rng.choice([amber,bottle,cream,blue]),rng.choice(['A','B','IV','IX','CL','F']))
-
 def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day):
     box(x,y,z,w,.165,.083,teal,.016)
     for dy in (-.036,.036):
@@ -166,3 +143,25 @@ def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
             a=(.13**2-v*v)**.5
             tube([(-a,-.05,v),(-a*.76,-.116,v),(0,-.146,v),(a*.76,-.116,v),(a,-.05,v)],.005,iron,bezier=True)
         light((0,-.30,0),17,tint,.24)
+
+def socket(gangs=1,plug=None,m=cream):
+    """A British 13 amp socket: a plate on its box, a rocker over each outlet,
+    the long earth slot above the other two. Front to -Y, back at y=0."""
+    w=.086 if gangs==1 else .146
+    box(0,-.006,0,w,.012,.086,m,.0035)
+    for s in (-1,1):cyl(s*.0302,-.0125,0,.0032,.0012,brass,front,n=16)
+    for i in range(gangs):
+        x=0 if gangs==1 else (i-.5)*.0712
+        box(x,-.0128,.027,.0105,.0050,.019,ivory,.0015,(.16,0,0))
+        box(x,-.0128,.0330,.0060,.0052,.0022,red,.0004,(.16,0,0))
+        box(x,-.0122,.0065,.0044,.0010,.0086,black,.0003)
+        for s in (-1,1):box(x+s*.0111,-.0122,-.0155,.0074,.0010,.0044,black,.0003)
+        if plug==i:plug_top(x,-.012,-.0065)
+
+def plug_top(x,y,z):
+    """A moulded three-pin plug pushed home, cord away downward."""
+    with group((x,y,z)):
+        from forms import loft,rrect
+        with group(rot=(pi/2,0,0)):
+            loft([rrect(.050,.050,.012,6,0),rrect(.050,.050,.012,6,.012),rrect(.044,.046,.012,6,.020),rrect(.034,.040,.011,6,.025)],black)
+        cyl(0,-.014,-.030,.0058,.018,black,b=.001,n=20)

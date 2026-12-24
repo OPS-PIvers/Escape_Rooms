@@ -1,15 +1,31 @@
 """Borosilicate apparatus and the immersion refractometer."""
 from workshop import *
+from math import exp
 from benchwork import worktop, bath_service, nickel
+from forms import loft
+from watch import lead
 
 white = material('Glaze porcelain','c2ccc6',.28,.10,coat=.28)
 rim = material('Borosilicate edge','bad8db',.14,.67,coat=.55)
-turquoise = material('Cyan dye','008ca1',.12,.16,emit=('018499',.74))
-violet = material('Violet dye','512380',.12,.16,emit=('7839a8',.54))
-honey = material('Amber dye','c64e03',.12,.14,emit=('e56101',.57))
-rose = material('Red dye','a71a33',.12,.14,emit=('d92349',.5))
+# Liquids are drawn by the game (glazing.js). The colour is what white light
+# keeps after 10 cm of it, so a narrow tube looks paler than a full flask.
+turquoise = material('Liquid copper sulphate','8fd8e6',.05)
+violet = material('Liquid permanganate','c79ade',.05)
+honey = material('Liquid tea','eba65a',.05)
+rose = material('Liquid cochineal','ec9aa6',.05)
+water = material('Liquid distilled','dcebe9',.05)
+# Stock solutions are strong and a little cloudy: the second number.
+stock_amber = material('Liquid stock amber','c2560a',.62)
+stock_rose = material('Liquid stock rose','b31f3c',.62)
+stock_cyan = material('Liquid stock cyan','1487a8',.62)
+cork = material('Cork','a9814f',.86)
 
 def counter():
+    # Leads to the two instruments that need a supply.
+    with item('rack'),up_close():
+        lead([(.0736,.4270,.939),(.075,.418,.927),(.060,.405,.9235),(-.02,.396,.9235),(-.055,.383,.9235),(-.065,.374,.975)])
+    with item('scope'),up_close():
+        lead([(-.6976,.4270,.939),(-.698,.412,.927),(-.66,.38,.9235),(-.60,.33,.9235),(-.655,.262,.9235),(-.76,.21,.9275),(-.805,.150,.951)])
     box(0,0,.073,2.78,1.019,.146,iron)
     box(0,0,.496,2.896,1.102,.726,teal,.012)
     worktop(white)
@@ -32,30 +48,43 @@ def counter():
     # Utility rail, power sockets and water service.
     box(0,.502,.972,2.891,.126,.105,teal,.009)
     for x in (-1.066,-.662,.038,.412,1.053):
-        box(x,.434,.974,.152,.024,.078,cream,.004)
-        for s in (-1,1):
-            cyl(x+s*.035,.416,.976,.026,.012,black,front)
-            for j in (-1,1):cyl(x+s*.035+j*.009,.409,.976,.004,.003,steel,front,n=8)
+        with group((x,.440,.974)):socket(2,plug={-.662:0,.038:1}.get(x))
     bath_service()
 
-def flask(x,y,z,h,m,frac=.35,beaker=False):
-    with group((x,y,z),scale=(h,h,h)):
-        shape=[(.413,.048),(.413,.976)] if beaker else [(.404,.048),(.402,.098),(.142,.663),(.122,.724),(.122,.976)]
-        r=shape[-1][0]
+def rings(profile,n=64,lip=0):
+    """Turned rings, with a pouring lip drawn out of the last ones."""
+    out=[]
+    for r,z,pull in profile:
+        ring_=[]
+        for i in range(n):
+            a=i*tau/n
+            spout=pull*lip*exp(-((a-pi)/.27)**2)
+            ring_.append(((r+spout)*cos(a-pi/2),(r+spout)*sin(a-pi/2),z-spout*.35))
+        out.append(ring_)
+    return out
+
+def flask(x,y,z,h,m,frac=.35,beaker=False,turn=0,fill='liquid'):
+    """An Erlenmeyer or a beaker, h tall, filled to frac of its height."""
+    with group((x,y,z),(0,0,turn),(h,h,h)):
+        if beaker:
+            wall=[(.30,.008,0),(.372,.012,0),(.402,.030,0),(.413,.062,0),(.413,.90,0),(.413,.945,.25),(.420,.975,.7),(.438,.996,1),(.446,1.003,1),(.440,1.010,1),(.424,1.003,.9)]
+        else:
+            wall=[(.30,.008,0),(.365,.012,0),(.396,.030,0),(.407,.062,0),(.402,.098,0),(.300,.325,0),(.200,.546,0),(.160,.632,0),(.137,.694,0),(.125,.752,0),(.122,.90,0),(.124,.950,0),(.136,.978,0),(.146,.990,0),(.146,1.004,0),(.134,1.010,0),(.122,1.0,0)]
         with item('borosilicate'):
-            lathe(0,0,0,[(0,.01),(.369,.01),*shape,(r+.016,1)],rim,40)
-        ring(0,0,.991,r+.009,.014,rim)
-        ring(0,0,.026,.393,.012,rim)
-        def radius(t):return .413 if beaker else .402-max(0,t-.098)*.46
-        w=radius(frac)-.015
-        lathe(0,0,0,[(0,.022),(.366,.022),(.39,.053),(.388,.099),(w,frac+.012),(w-.014,frac),(0,frac)],m)
-        ring(0,0,frac,w,.006,white)
-        with group(rot=(0,0,R(-.64,.64))):
+            loft(rings(wall,64,.13 if beaker else 0),rim,cap=(True,False))
+        def radius(t):return .413 if beaker else .402-max(0,t-.098)*.4455
+        w=radius(frac)-.017
+        body=[(0,.024),(.330,.024),(.372,.034),(.388,.058)]
+        if not beaker:body+=[(.386,.098)]
+        # The surface climbs the glass at its edge.
+        body+=[(radius(frac+.016)-.0155,frac+.016),(w-.012,frac+.007),(w-.030,frac+.002),(w-.060,frac),(0,frac)]
+        with item(fill):lathe(0,0,0,body,m,64)
+        with group(rot=(0,0,-turn+R(-.5,.5))):
             for i in range(17 if beaker else 11):
                 v=.128+.045*i
-                box(0,-radius(v)-.005,v,.153 if i%4==0 else .079,.009,.009,ivory,0)
-                if i%4==0:typeface(str(25+i*5),.127,-radius(v),v,.044,ivory)
-            typeface('ml',0,-radius(.081),.081,.037,ivory)
+                box(0,-radius(v)-.004,v,.128 if i%4==0 else .066,.004,.0055,ivory,0)
+                if i%4==0:typeface(str(25+i*5),.112,-radius(v)-.002,v,.040,ivory)
+            typeface('ml',.0,-radius(.081)-.002,.081,.034,ivory)
 
 def rack():
     with item('rack'),up_close():
@@ -70,22 +99,26 @@ def rack():
         for x in (-.354,.17):box(x,.218,1.013,.017,.119,.176,silver,.004)
         for i in range(7):
             x=-.302+i*.07
-            with item('borosilicate'):cyl(x,.218,1.093,.022,.263,rim)
-            ring(x,.218,1.223,.022,.002,rim)
-            cyl(x,.218,1.018,.019,.149,[turquoise,rose,honey,violet][i%4])
+            with item('borosilicate'):
+                lathe(x,.218,.962,[(0,0),(.012,.003),(.0195,.010),(.022,.022),(.022,.256),(.0245,.2605),(.0245,.2635),(.0205,.2645)],rim,40)
+            with item('liquid'):
+                top=.118+.013*[0,2,1,3,1,0,2][i]
+                lathe(x,.218,.962,[(0,.004),(.011,.006),(.0175,.013),(.0195,.024),(.0195,top+.0025),(.0165,top),(0,top)],[stock_cyan,stock_rose,stock_amber,violet][i%4],40)
             for j in range(4):box(x,.197,1.116+j*.017,.014,.001,.002,white)
             typeface(str(i+1),x,.156,1.086,.016,ink)
     with item('glassware'),up_close():
         flask(-1.303,-.332,.919,.269,turquoise)
-        flask(-1.14,-.428,.919,.134,honey,.53,True)
-        flask(-1.321,-.102,.919,.172,violet,.62,True)
+        flask(-1.14,-.428,.919,.134,honey,.53,True,.7)
+        flask(-1.321,-.102,.919,.172,violet,.62,True,-1.1)
         flask(1.302,-.297,.919,.324,honey,.404)
-        flask(1.014,-.368,.919,.206,turquoise,.47,True)
+        flask(1.014,-.368,.919,.206,water,.47,True,-.6)
         flask(.818,-.353,.919,.203,rose,.24)
-        flask(1.276,-.018,.919,.194,violet,.31,True)
+        flask(1.276,-.018,.919,.194,violet,.31,True,2.2)
+        # One is corked for the night.
+        lathe(1.302,-.297,.919+.300,[(0,-.016),(.036,-.016),(.043,.030),(.040,.033),(0,.033)],cork,40)
         # A long glass rod rests against the near beaker.
         with item("borosilicate"):
-            bar((.946,-.389,.93),(1.097,-.371,1.212),.0065,rim)
+            bar((.962,-.402,.934),(1.108,-.352,1.206),.0052,rim)
         with group((.599,-.267,.919)):
             for j in range(3):
                 a=.008 if j==1 else 0
@@ -103,19 +136,19 @@ def bath():
         plaque('MATCH',0,-.18,.066,.148,.052)
         cyl(0,0,.145,.141,.044,iron)
         cyl(0,0,.17,.119,.012,silver)
-        flask(0,0,.176,.302,turquoise,.403)
+        flask(0,0,.176,.302,water,.403,fill='bathwater')
         cyl(-.21,.066,.429,.011,.858,silver)
         cyl(-.21,.066,.025,.046,.05,black)
         # Graduated feed tubes and clamp jaws.
         for i in range(3):
             x=(i-1)*.065
-            m=[honey,rose,turquoise][i]
-            with item('borosilicate'):cyl(x,0,.673,.021,.302,rim)
-            with item('feed'+str(i)):cyl(x,0,.665,.017,.273,m)
-            ring(x,0,.825,.023,.003,rim)
+            m=[stock_amber,stock_rose,stock_cyan][i]
+            with item('borosilicate'):lathe(x,0,.522,[(0,0),(.008,.002),(.017,.010),(.021,.022),(.021,.296),(.0245,.301),(.0245,.305),(.0195,.306)],rim,40)
+            with item('feed'+str(i)):lathe(x,0,.5285,[(0,0),(.009,.003),(.015,.010),(.0178,.020),(.0178,.2745),(.0150,.272),(0,.272)],m,40)
             for j in range(15):box(x,-.022,.554+j*.017,.022 if j%3==0 else .012,.001,.002,white)
             cyl(x,0,.519,.012,.034,steel)
-            cyl(x,0,.513,.007,.056,m,front)
+            cyl(x,-.002,.513,.007,.046,brass,front)
+            box(x,-.030,.513,.004,.012,.022,[orange,red,blue][i],.0015)
             tube([(x,0,.51),(x,0,.492),(x*.36,0,.467),(x*.36,0,.448)],.005,rim)
             typeface('ABC'[i],x,-.035,.785,.024,ivory)
         for z in (.559,.736):

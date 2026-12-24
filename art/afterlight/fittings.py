@@ -9,8 +9,8 @@ import studio
 crown = material('Crown glass','cfe6df',.06,.1,coat=.9)
 mirror = material('Silvered dish','d9d6cc',.12,.6)
 soot = material('Lamp black','0c0d0d',.8)
+lining = material('Coat lining','3a2f22',.9)
 oilskin = material('Oilskin ochre','c98a16',.4,coat=.35)
-duffel = material('Navy duffel felt','1c2a3b',.93,speckle=60)
 wellington = material('Wellington rubber','20271f',.42,coat=.2)
 zinc = material('Soft lead','8b9195',.46,.62)
 canvas_ = material('Suitcase fibre','5d3420',.5,speckle=22,micro=300,coat=.08)
@@ -111,115 +111,109 @@ def curve(pts,t):
     return pts[-1][1]
 
 
-def coat(m,trim,seed=0,length=1.06,fasten=brass):
-    """A long coat hung by its loop. The loop is at the origin on the hook,
-    the wall behind it toward +Y. The shoulders slump off the hook, the
-    fronts meet under a buttoned fly and the sleeves hang from set-in heads."""
-    half=[(0,.052),(.035,.066),(.08,.112),(.13,.158),(.19,.182),(.32,.186),(.6,.196),(1.0,.216),(2,.25)]
-    deep=[(0,.045),(.06,.062),(.13,.085),(.24,.104),(.5,.098),(1.0,.122),(2,.13)]
-    def front_at(a,z,out=0):
-        # a runs 0..pi from the right side seam, across the front, to the left.
-        w,d=curve(half,z),curve(deep,z)
-        open_=min(1,max(0,(z-.12)/.5))
-        fold=(.010*sin(a*7+seed+z*1.6)+.0055*sin(a*13-seed*2+z*2.3))*open_*sin(a)**.6
-        # Cloth drags in creases from each shoulder toward the hook.
-        pull=.0035*sin(a*19+z*42)*sin(a)*max(0,1-abs(z-.14)/.12)
-        c,q=cos(a),max(0,sin(a))
-        x=(w+out*.5)*(abs(c)**.86)*(1 if c>=0 else -1)*(1+fold*1.5)
-        return (x,.012-(d+fold+pull+out)*q**.62-.012,-.012-z+.010*sin(a*5+seed)*open_)
-    rows=[]
-    n=80
-    for k in range(47):
-        z=length*(k/46)**1.25
-        rows.append([front_at(pi*i/n,z) for i in range(n+1)])
-    # A turned hem, then the lining behind it.
-    for lift,scale in ((.004,.985),(.03,.93)):
-        rows.append([(x*scale,y*scale,z+lift) for x,y,z in rows[46]])
-    skin(rows,m)
-    skin([[(s*curve(half,z)*.98,.004,-.012-z) for s in (1,0,-1)] for z in [length*k/12 for k in range(13)]],m)
-    # The front edge: a fly 5 cm wide, stitched down, a hand's width off centre.
-    def patch(a0,a1,z0,z1,out,nu=7,nz=20,round_=0):
-        grid=[]
-        for k in range(nz+1):
-            z=z0+(z1-z0)*k/nz
-            row=[]
-            for i in range(nu+1):
-                e=0 if i in (0,nu) or k in (0,nz) else out
-                row.append(front_at(a0+(a1-a0)*i/nu,z,e))
-            grid.append(row)
-        skin(grid,m)
-    patch(1.47,1.76,.125,length-.012,.0065,7,34)
-    for k in range(5):
-        z=.2+.155*k
-        x,y,h=front_at(1.60,z,.0085)
-        cyl(x,y-.001,h,.0105,.005,fasten,front,.0015,24)
-        cyl(x,y-.0042,h,.0042,.002,trim,front,n=16)
-    for s in (0,1):
-        a0,a1=(.62,1.18) if s==0 else (pi-1.18,pi-.62)
-        patch(a0,a1,.585,.79,.006,9,10)
-        patch(a0-.03,a1+.03,.565,.635,.012,9,6)
-    # Collar: one folded piece. It stands up out of the neck, rolls over and
-    # lies on the shoulders, with its two points apart at the throat.
-    grid=[]
-    for k in range(17):
-        t=k/16
-        row=[]
-        for i in range(49):
-            u=i/48
-            for_side=-1 if u<.5 else 1
-            e=abs(u-.5)*2                       # 0 at the throat, 1 at the wall
-            open_=.10+.34*max(0,(t-.25)/.75)
-            a=pi/2+for_side*(open_+(pi/2-open_+.12)*e)
-            if t<.25:                           # inside, rising to the roll
-                q=t/.25;x,y,h=front_at(min(pi,max(0,a)),0)
-                x*=.80+.16*q;y=.004+(y-.004)*(.80+.16*q);h=-.045+.066*sin(q*pi/2)
-            else:
-                q=(t-.25)/.75
-                drop=(.070+.030*(1-e)**2)*q
-                x,y,h=front_at(min(pi,max(0,a)),drop,.007+.013*sin(pi*min(1,q*1.15))+.006*q)
-                h+=.021*(1-q)**2+.004
-            if a<0 or a>pi:y+=.012
-            row.append((x,y,h))
-        grid.append(row)
-    left=[r[:24] for r in grid];right=[r[25:] for r in grid]
-    for half_ in (left,right):
-        skin(half_,m)
-        # The turned underside gives the edge its thickness.
-        skin([[(x*.985,y+.0035,z-.0035) for x,y,z in r][::-1] for r in half_[4:]],m)
-    # Inside of the neck, and the loop it hangs from.
-    skin([[(.052*cos(pi*i/20),.004-.044*max(0,sin(pi*i/20))**.7,.012-.05*k) for i in range(21)] for k in range(2)],trim)
-    tube([(-.022,.0,-.004),(-.012,-.006,.014),(0,-.008,.020),(.012,-.006,.014),(.022,.0,-.004)],.0028,trim,bezier=True)
+def hung_coat(m,trim,fasten=brass,share=.13):
+    """An oilskin coat hung by its loop from a hook at the origin, its back
+    against a wall at y=0. coat_sim.py works out how the cloth falls; here it
+    is refined and tailored in the pattern's own coordinates: a fly front, a
+    storm cape, pocket flaps, turned hems, buttons and a lined collar."""
+    from pathlib import Path
+    import bpy
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    from coat_sim import LENGTH,OPEN
+    kept=np.load(Path(__file__).parent/'data/coat.npz')
+    rest,hung,faces=kept['rest'].astype('f8'),kept['hung'].astype('f8'),kept['faces']
+    def refined(points,soften):
+        me=bpy.data.meshes.new('coat')
+        me.from_pydata(points.tolist(),[],[tuple(dict.fromkeys(f)) for f in faces.tolist()])
+        ob=bpy.data.objects.new('coat',me);bpy.context.scene.collection.objects.link(ob)
+        mod=ob.modifiers.new('Fine','SUBSURF');mod.levels=mod.render_levels=2
+        out=bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(ob);return out
+    pattern,cloth=refined(rest,False),refined(hung,True)
+    n=len(cloth.vertices)
+    def read(me,normals=False):
+        got=np.empty(n*3,'f4');(me.vertex_normals if normals else me.vertices).foreach_get('vector' if normals else 'co',got)
+        return got.reshape(-1,3).astype('f8')
+    q,p,normal=read(pattern),read(cloth),read(cloth,True)
+    loops=np.empty(len(cloth.loops),'i4');cloth.loops.foreach_get('vertex_index',loops);quads=loops.reshape(-1,4)
+    # The solver may hand back either winding: point the cloth outward.
+    out_=read(pattern,True);sign=np.sign((out_*np.c_[q[:,0],q[:,1],0*q[:,2]]).sum(axis=1).mean()) or 1
+    normal*=sign
+    step=lambda x,lo,hi:np.clip((x-lo)/(hi-lo),0,1)**2*(3-2*np.clip((x-lo)/(hi-lo),0,1))
+    ahead=q[:,1]<.004;X=np.abs(q[:,0]);Z=-q[:,2];body=X<np.interp(Z,(.05,.2,LENGTH),(.155,.205,.30))
+    lift=np.zeros(n)
+    # Fly front, storm cape over the shoulders, two flapped pockets, hems.
+    lift+=np.where(ahead&body&(Z>OPEN*.9),.0032*(step(q[:,0],-.036,-.031)-step(q[:,0],.031,.036)),0)
+    lift+=np.where(body&(Z>.02),.0042*(1-step(Z,.262,.270)),0)
+    for lo,hi,d in ((.555,.618,.0058),(.606,.790,.0026)):
+        lift=np.maximum(lift,np.where(ahead&body,d*step(X,.078,.084)*(1-step(X,.196,.202))*step(Z,lo-.004,lo)*(1-step(Z,hi,hi+.006)),0))
+    lift-=.0016*np.exp(-((Z-(LENGTH-.028))/.0035)**2)*body
+    p=p+normal*lift[:,None]
+    p[:,1]=np.minimum(p[:,1],-.0015)
+    drop=np.array((0,0,.062));p-=drop
+    middle,flat=p[quads].mean(axis=1),normal[quads].mean(axis=1)
+    # Nobody sees the back panel where it lies on the wall.
+    keep=~((middle[:,1]>-.012)&(np.abs(flat[:,1])>.8))
+    def cut(part,points,mat,ratio):
+        used,index=np.unique(part,return_inverse=True);index=index.reshape(-1,4)
+        if sign<0:index=index[:,::-1]
+        me=bpy.data.meshes.new('Coat');me.from_pydata(points[used].tolist(),[],index.tolist())
+        ob=bpy.data.objects.new('Coat',me);bpy.context.scene.collection.objects.link(ob)
+        thin=ob.modifiers.new('Thin','DECIMATE');thin.ratio=ratio
+        done=bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(ob);done.materials.append(mat)
+        done.polygons.foreach_set('use_smooth',[True]*len(done.polygons))
+        obj('Oilskin',done,(0,0,0))
+    cut(quads[keep],p,m,share)
+    # The lining shows inside the collar, the open throat, the cuffs and hem.
+    inner=p-normal*(lift[:,None]+.0022)
+    sleeve=~body
+    lined=(Z[quads].mean(axis=1)<OPEN+.05)|(Z[quads].mean(axis=1)>LENGTH-.10)|(sleeve[quads].all(axis=1)&(Z[quads].mean(axis=1)>.52))
+    cut(quads[lined][:,::-1],inner,trim,share*.7)
+    tree=BVHTree.FromPolygons(q.tolist(),quads.tolist())
+    def on(x,z,out=0):
+        """Where a point on the front of the pattern ended up, and its normal."""
+        hit,_,face,_=tree.ray_cast((x,-1,z),(0,1,0));ids=quads[face]
+        w=1/(np.linalg.norm(q[ids]-np.array(hit),axis=1)+1e-5)**2;w/=w.sum()
+        d=(normal[ids]*w[:,None]).sum(axis=0);d/=np.linalg.norm(d)
+        return Vector((p[ids]*w[:,None]).sum(axis=0)+d*out),Vector(d)
+    def button(x,z,r=.0105):
+        c,d=on(x,z,.001)
+        with group(tuple(c),tuple(d.to_track_quat('Z','Y').to_euler())):
+            lathe(0,0,0,[(0,0),(r*.9,0),(r,.0014),(r,.0030),(r*.86,.0040),(r*.70,.0034),(0,.0030)],fasten,32)
+            for k in range(4):cyl(.0026*cos(k*pi/2+.8),.0026*sin(k*pi/2+.8),.0034,.0009,.0008,trim,n=8)
+    for z in (.205,.355,.505,.655,.805):button(.012,-z)
+    for s in (-1,1):button(s*.140,-.600,.0085)
+    # Rows of stitching beside the fly and along the cape.
+    for x in (-.044,):tube([tuple(on(x,-(.24+.76*k/40),.0004)[0]) for k in range(41)],.0007,trim)
+    # The loop, over the hook.
+    back=p[(q[:,2]>.030)&(X<.026)&(q[:,1]>.02)]
+    x,y,z=back.mean(axis=0) if len(back) else (0,-.03,-.02)
+    tube([(x-.020,y,z-.006),(-.010,-.044,-.006),(0,-.045,.0035),(.010,-.044,-.006),(x+.020,y,z-.006)],.0026,trim,bezier=True)
+
+
+def bucket_and_mop():
+    """A galvanised bucket with a string mop standing in it."""
+    lathe(0,0,0,[(0,.012),(.098,.012),(.100,0),(.104,0),(.106,.016),(.118,.110),(.1195,.112),(.1195,.118),(.1210,.120),(.138,.250),(.1395,.2505),(.1405,.2535),(.1395,.2565),(.1365,.2570),(.1345,.250),(.115,.112),(.102,.020),(0,.020)],zinc_,64)
+    ring(0,0,.2540,.1385,.0036,zinc_,n=64)
     for s in (-1,1):
-        path=[(.128,-.058,-.128),(.176,-.064,-.17),(.203,-.069,-.26),(.214,-.078,-.40),(.214,-.092,-.53),(.206,-.108,-.665)]
-        rad=[.034,.058,.060,.053,.050,.053]
-        rows=[]
-        for k in range(41):
-            t=k/40*(len(path)-1);i=min(int(t),len(path)-2);f=t-i
-            p=[path[max(0,i-1)],path[i],path[i+1],path[min(len(path)-1,i+2)]]
-            c=[.5*((2*p[1][j])+(p[2][j]-p[0][j])*f+(2*p[0][j]-5*p[1][j]+4*p[2][j]-p[3][j])*f*f+(3*p[1][j]-p[0][j]-3*p[2][j]+p[3][j])*f**3) for j in range(3)]
-            q=rad[i]+(rad[i+1]-rad[i])*f*f*(3-2*f);u=k/40
-            row=[]
-            for i in range(28):
-                a=i*tau/28
-                # Creases gather at the bend of the elbow and above the cuff.
-                w=.0042*sin(u*46+a*2+seed)*max(0,1-abs(u-.55)/.2)+.003*sin(u*70+a*3)*max(0,1-abs(u-.9)/.14)+.0022*sin(a*3+u*9)
-                row.append((s*(c[0]+(q*.80+w)*cos(a)),c[1]+(q*1.0+w)*sin(a),c[2]-.012+.018*cos(a)*u*.3))
-            rows.append(row)
-        # The sleeve head is domed and set into the shoulder.
-        o=[sum(p[j] for p in rows[0])/28 for j in range(3)]
-        head=[]
-        for g in (0,.35,.7,.9):
-            r=(1-(1-g)**2)**.5;back=.034*(1-g)
-            head.append([(o[0]+(x-o[0])*r-s*back*.75,o[1]+(y-o[1])*r,o[2]+(z-o[2])*r+back*.65) for x,y,z in rows[0]])
-        rows=head+rows
-        for shrink,up_ in ((.95,.002),(.86,.010),(.74,.034)):
-            c=[sum(p[j] for p in rows[44])/28 for j in range(3)]
-            rows.append([(c[0]+(x-c[0])*shrink,c[1]+(y-c[1])*shrink+up_*.12,z+up_) for x,y,z in rows[44]])
-        if s>0:rows=[row[::-1] for row in rows]
-        skin(rows[:46],m,True);skin(rows[45:],trim,True)
-        # Storm tab and its stud on each cuff.
-        c=[sum(p[j] for p in rows[39])/28 for j in range(3)]
-        cyl(c[0],c[1]-.056,c[2],.0075,.005,fasten,front,.001,18)
+        box(s*.1385,0,.232,.005,.034,.040,zinc_,.0015);cyl(s*.1425,0,.236,.0055,.006,steel,side,n=14)
+    tube([(-.146,0,.236),(-.150,-.050,.205),(-.110,-.130,.160),(0,-.158,.140),(.110,-.130,.160),(.150,-.050,.205),(.146,0,.236)],.0030,steel,bezier=True,res=3)
+    # Handle leaning into the corner, and the wet head slumped over the rim.
+    a,b=Vector((-.012,.010,.150)),Vector((-.070,.215,1.330))
+    q=(b-a).to_track_quat('Z','Y').to_euler();l=(b-a).length
+    with group(tuple(a),tuple(q)):
+        lathe(0,0,0,[(0,0),(.0125,0),(.0125,l-.02),(.0105,l-.006),(0,l)],oak,28)
+        lathe(0,0,0,[(.013,.030),(.026,.028),(.034,.012),(.034,-.008),(0,-.010)],steel,40)
+    import random
+    r_=random.Random(8)
+    for k in range(46):
+        t=k/46*tau+r_.uniform(-.05,.05);o=r_.uniform(.012,.030);reach_=r_.uniform(.060,.088);low=r_.uniform(.035,.070)
+        tube([(-.012+o*cos(t),.008+o*sin(t),.150),(-.012+(o+.022)*cos(t),.008+(o+.022)*sin(t),.128),(reach_*cos(t+.1)*.9,reach_*sin(t+.1)*.9,.075),(reach_*cos(t+.35),reach_*sin(t+.35),low-.012)],.0042,mophead,bezier=True)
+
+mophead=material('Mop hawser cotton','a39a83',.93,speckle=50)
+zinc_=material('Galvanised pail','8f999a',.42,.62)
 
 
 def peg_rail(xs,z=1.72,w=.4):
@@ -342,9 +336,9 @@ def chart_tools():
         cyl(0,.073,.002,.0095,.013,brass)
         ring(0,.09,.002,.009,.0022,brass)
     with group((-.32,.03,.022),(0,0,.32)):
-        cyl(0,0,0,.021,.47,paper,side)
-        for s in (-1,1):ring(s*.233,0,0,.014,.004,linen,side)
-        ring(.03,0,0,.0215,.002,red,side)
+        from watch import scroll,band
+        with group((-.235,0,0),(0,pi/2,0)):
+            scroll(.47,.0205,6,3.2);band(.265,.0205)
 
 
 def telephone_set():
@@ -548,7 +542,7 @@ def polariscope():
             a=i*tau/3+pi/6
             with group((0,-.150,.205),(0,a,0)):
                 box(0,0,.100,.013,.0022,.034,steel,.0006)
-                tube([(0,-.0010,.084),(0,-.0040,.074),(0,-.0015,.0665)],.0024,steel,bezier=True,res=4)
+                tube([(0,-.0010,.086),(0,-.0050,.066),(0,-.0045,.050),(0,-.0012,.0405)],.0021,steel,bezier=True,res=4)
                 cyl(0,-.0022,.108,.0042,.0030,brass,front,.0008,20)
     with item('mov-held'),group((0,-.150,.205)):
         # Turned about, so the arms come back past the eye.

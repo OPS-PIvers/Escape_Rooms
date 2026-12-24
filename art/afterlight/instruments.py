@@ -1,6 +1,8 @@
 """The two long walls and tide gauge. Controls face the negative local Y axis."""
 from workshop import *
 from fittings import *
+from stores import shelf, reagent
+from watch import scroll, band, towel, wet_floor
 
 def tuning_knob(r=.076):
     """A weighted tuning wheel, axis along Y: calibrated skirt, milled rim,
@@ -350,9 +352,10 @@ def walls():
         with item('west'):
             with group((0,0,-.9)):bench(5.11)
             strip(0,-.1,1.592,1.87,'ffcf8a',21,opalescent)
-            with group((1.974,.184,.47)):shelf(1.064,4)
-            with group((-1.99,.179,1.77)):shelf(.987,1)
-            for i in range(4):jar(1.78+i*.193,-.131,0,.27,amber,'OIL')
+            with group((1.974,.184,.47)):shelf(1.064,['Fs','bcbgb_t','jJ_k','ktb'],3)
+            with group((-1.99,.179,1.77)):shelf(.987,['tk_J'],5)
+            for i,(k,r) in enumerate((('brown',.050),('brown',.050),('clear',.041),('brown',.046))):
+                with up_close(),group((1.80+i*.137,-.135+.012*(i%2),0)):reagent(r,.20,k,i+4,.1*i,.6)
             for x in (-.78,.78):
                 cyl(x,.291,.805,.021,1.612,silver)
                 cyl(x,.291,.006,.038,.012,silver)
@@ -387,6 +390,8 @@ def walls():
             telephone_set()
         with item('west'),up_close():
             with group((-1.72,-.1,0)):chart_tools()
+            # A tea towel through the first drawer pull, below the kettle.
+            with group((-2.265,-.429,-.195)):towel()
             with group((-2.27,.02,0)):brew()
     with group((3.41,0,.9),(0,0,-pi/2)):
         with item('east'):
@@ -394,7 +399,7 @@ def walls():
             for x in (-1.509,.379):
                 strip(x,-.047,1.517,1.628,'c4f7ff',17)
                 for s in (-1,1):box(x+s*.67,.122,1.562,.04,.492,.04,steel)
-            with group((1.943,.179,.49)):shelf(1.084,4)
+            with group((1.943,.179,.49)):shelf(1.084,['bbcgbtb','sF','cbt_cb','k_j'],11)
             plaque('02   /   PHOTOMETRY',.379,.292,1.293,1.148,.175,teal)
         with group((-1.509,.1,0)):reference()
         with group((.379,.036,0)):optical()
@@ -404,18 +409,23 @@ def walls():
         with item('tidebase'):bench(1.24,.912,.711)
         with group((0,-.027,.912)):recorder()
         for i in range(3):
-            with item('rolls'):cyl(-.477+i*.054,.038,1.04,.026,.253,paper)
+            with item('rolls'),up_close(),group((-.477+i*.054,.038+.012*(i%2),.9126),(.02*(i-1),0,0)):
+                scroll(.253-.031*i,.0235-.0012*i,i+2)
+                if i!=1:band(.12,.0235-.0012*i,red if i else hide)
     with group((1.922,2.634,0),(0,0,.067)):telescope()
     # Two stools pulled clear of the benches, and the dead corners by the
     # lockers and the notice board where the wet gear ends up.
     with studio.marking(free=True):
         for x,y,a in ((-2.72,-.42,.3),(2.73,-.98,1.1)):
             with item('stool'),up_close(),group((x,y,0),(0,0,a)):lab_stool()
-    with item('oilskins'),up_close(),group((-3.735,-2.79,0),(0,0,pi/2)):
-        peg_rail((-.118,.018,.14),1.72,.40)
-        with group((-.118,-.050,1.735),(0,0,-.05),(.70,.42,1)):coat(duffel,ink,1.7,.98,ebony)
-        with group((.018,-.076,1.735),(0,0,.06),(.82,1,1)):coat(oilskin,soot,.2)
-        with group((.02,-.3,0),(0,0,.2)):boots()
+    # Someone has been out on the gallery: a wet oilskin between the lockers
+    # and the storm door, boots under it, and the mop out in the corner.
+    with item('oilskins'),up_close(),group((-1.045,-3.362,0),(0,0,pi)):
+        peg_rail((-.17,0,.17),1.70,.50)
+        with group((0,.002,1.704),(0,0,0),(.90,.95,.97)):hung_coat(oilskin,lining)
+        with group((.045,-.215,0),(0,0,.16)):boots()
+    with item('bucket'),up_close(),group((-3.44,-2.86,0),(0,0,pi/2+.35)):bucket_and_mop()
+    with item('puddles'):wet_floor()
     from props.museum import fire_extinguisher
     with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):
         fire_extinguisher(card=False)

@@ -1,5 +1,7 @@
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import {drawStrain} from "./exhibits.js";
+import {prints} from "./prints.js";
+import {asset} from "../archiveModel.js";
 import * as T from "../../vendor/three.module.min.js";
 import {fan} from "./instruments.js";
 import {cranks,keyLog,frameMarks,frameTime,watchMinutes,offsets,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
@@ -55,39 +57,63 @@ function projectedFrame(g,h,c,index,printed){
   if(connected)g.fillRect(436,-147,48,294);
 }
 
+// The pilot chart on the wall, set the way a survey office would print one:
+// a graduated neat line, soundings in small italics and the transits ruled
+// across nine squares. The sheet itself is plain stock until its picture comes.
+function pilotChart(g,h,c){
+  const ink="#2b3536",x0=170,y0=89,w=260,t=193,serif="Georgia, 'Liberation Serif', serif";
+  g.fillStyle="#cbbd98";g.fillRect(0,0,1000,h);
+  g.fillStyle="#b2c1b3";g.fillRect(x0,y0,3*w,3*t);
+  g.strokeStyle=g.fillStyle=ink;
+  g.lineWidth=2.6;g.strokeRect(17,17,966,h-34);
+  g.lineWidth=1;g.strokeRect(27,27,946,h-54);
+  // The scale round the edge: every other division is filled.
+  for(let i=0;i<48;i+=2){const q=946/48;g.fillRect(27+i*q,18.5,q,7);g.fillRect(27+i*q,h-25.5,q,7)}
+  for(let i=0;i<34;i+=2){const q=(h-54)/34;g.fillRect(18.5,27+i*q,7,q);g.fillRect(974.5,27+i*q,7,q)}
+  for(let i=0;i<3;i++){
+    g.font=`italic bold 28px ${serif}`;
+    g.fillText(landmarks[i],x0+w*(i+.5),61);
+    g.fillText(marks[i],96,y0+t*(i+.5));
+  }
+  // Soundings, shoaling toward the west shore. Numbers only: nothing to solve.
+  g.font=`italic 13.5px ${serif}`;g.fillStyle="#5d6f70";
+  for(let i=0;i<17;i++)for(let j=0;j<13;j++){
+    const n=Math.sin(i*12.9898+j*78.233)*43758.5453,r=n-Math.floor(n),x=x0+20+i*46.4+r*16,y=y0+20+j*44.6+((r*7.3)%1)*13;
+    if(r<.17||x>x0+3*w-14)continue;
+    const cx=(x-x0)%w-w/2,cy=(y-y0)%t-t/2;
+    if(Math.abs(cx)<58&&Math.abs(cy)<34)continue;
+    g.fillText(Math.round(4+i*2.1+6*r+3*Math.sin(j*.9)),x,y);
+  }
+  g.lineWidth=1.6;g.strokeStyle=ink;
+  for(let i=0;i<4;i++){
+    g.beginPath();g.moveTo(x0+i*w,y0);g.lineTo(x0+i*w,y0+3*t);g.stroke();
+    g.beginPath();g.moveTo(x0,y0+i*t);g.lineTo(x0+3*w,y0+i*t);g.stroke();
+  }
+  for(let i=0;i<9;i++){
+    const col=i%3,row=Math.floor(i/3),x=x0+col*w,y=y0+row*t;
+    g.lineWidth=1.5;
+    for(const left of [true,false]){
+      g.strokeStyle=g.fillStyle=left?"#1f6460":"#a23a26";
+      g.beginPath();g.moveTo(x,left?y+t:y);g.lineTo(x+w,left?y:y+t);g.stroke();
+      g.font="bold 25px Arial, 'Liberation Sans', sans-serif";
+      const tag=left?"R"+(col+row+1):"F"+(col-row+3),ty=y+(left?t-19:20);
+      g.save();g.fillStyle="#b2c1b3";g.fillRect(x+47,ty-15,40,30);g.restore();
+      g.fillText(tag,x+67,ty+1);
+    }
+    g.fillStyle="#cbbd98";g.fillRect(x+w/2-45,y+t/2-27,90,54);
+    g.strokeStyle=ink;g.lineWidth=1.2;g.strokeRect(x+w/2-45,y+t/2-27,90,54);
+    g.fillStyle="#1d2829";g.font=`bold 47px ${serif}`;
+    g.fillText(sectorName(c.chart[i]),x+w/2,y+t/2+2);
+  }
+  g.fillStyle=ink;g.font=`italic 15px ${serif}`;
+  g.fillText("Soundings in feet. North is at the top of the sheet.",560,h-42);
+}
+
 function printed(parts,c) {
   label(parts.brief,.211,.304,3880,v(.093,.936,-.363),[-Math.PI/2,-.126,0,"YXZ"],handwriting);
   label(parts.schedule,.211,.304,3580,v(-3.234,.921,-.683),[-Math.PI/2,Math.PI/2+.098,0,"YXZ"],(g,h)=>bandPlan(g,h,c));
   label(parts.service,.211,.304,3580,v(3.261,.920,1.411),[-Math.PI/2,-Math.PI/2-.134,0,"YXZ"],serviceSheet);
-  label(parts.chart,1.16,.817,950,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>{
-    paper(g,h);
-    g.font="bold 30px monospace";
-    for(let i=0;i<3;i++){
-      g.fillText(landmarks[i].toUpperCase(),300+i*260,57);
-      g.fillText(marks[i].toUpperCase(),90,184+193*i);
-    }
-    for(let i=0;i<9;i++){
-      const x=170+i%3*260,y=89+Math.floor(i/3)*193;
-      g.fillStyle=i%2?"#a2b7ae":"#8ba19e";
-      g.fillRect(x,y,260,193);
-      g.strokeRect(x,y,260,193);
-      g.save();
-      g.lineWidth=3;
-      for(const left of [true,false]){
-        g.strokeStyle=g.fillStyle=left?"#255b5a":"#913d2a";
-        g.beginPath();g.moveTo(x,left?y+193:y);g.lineTo(x+260,left?y:y+193);g.stroke();
-        g.font="bold 27px monospace";
-        const col=i%3,row=Math.floor(i/3);
-        g.fillText(left?"R"+(col+row+1):"F"+(col-row+3),x+55,y+(left?168:24));
-      }
-      g.fillStyle="#e4dcb7";
-      g.fillRect(x+83,y+67,94,58);
-      g.fillStyle="#202f33";
-      g.font="bold 41px monospace";
-      g.fillText(sectorName(c.chart[i]),x+130,y+96);
-      g.restore();
-    }
-  });
+  label(parts.chart,1.16,.817,1500,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>pilotChart(g,h,c));
   label(parts.index,.458,.225,1480,v(3.092,.952,-1.509),[-Math.PI/2,-Math.PI/2-.02,0,"YXZ"],(g,h)=>{
     paper(g,h);
     g.font="bold 58px monospace";
@@ -184,13 +210,14 @@ function exhibitFaces(parts,c){
   });
   parts["mov-sealwhole"].visible=sealed;
   parts["mov-sealbroken"].visible=!sealed;
-  // The lamp behind the glass, and what the lens of the dark glasses makes of
-  // it. Only the part you look at through them can show strain.
+  // The lamp behind the spare glass. Each lens of the dark glasses shows what
+  // it makes of the part of that glass you see through it, so the fork moves
+  // behind the lens as you do.
   const face=()=>{const map=new T.CanvasTexture(document.createElement("canvas"));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map};
-  const plain=face(),through=face(),centre=v(3.13,1.105,1.99);
+  const plain=face(),through=face(),centre=v(3.13,1.105,1.99),back=3.2465,girth=.0985;
   drawStrain(plain.image,c.cause===0,-1);
-  const disc=new T.Mesh(new T.CircleGeometry(.1125,72),new T.MeshBasicMaterial({map:plain}));
-  disc.position.set(3.1335,1.105,1.99);disc.rotation.y=-Math.PI/2;disc.name="polar";disc.userData.print=true;
+  const disc=new T.Mesh(new T.CircleGeometry(girth,72),new T.MeshBasicMaterial({map:plain}));
+  disc.position.set(back,1.105,1.99);disc.rotation.y=-Math.PI/2;disc.name="polar";disc.userData.print=true;
   parts.polar.add(disc);
   const edge=new T.Shape();
   for(let i=0;i<44;i++){
@@ -198,12 +225,24 @@ function exhibitFaces(parts,c){
     const x=.0355*Math.abs(k)**.74*Math.sign(k)*(1+.09*z/.0305);
     edge[i?"lineTo":"moveTo"](x,z);
   }
-  const cut=new T.ShapeGeometry(edge),at=cut.attributes.position,uv=cut.attributes.uv;
-  for(let i=0;i<at.count;i++)uv.setXY(i,.5+at.getX(i)/.225,.5+at.getY(i)/.225);
-  const glass=new T.Mesh(cut,new T.MeshBasicMaterial({map:through,color:0xa9b0a4}));
-  glass.rotation.y=-Math.PI/2;glass.position.x=-.0052;glass.name="polar";glass.userData.print=true;
-  through.center.set(.5,.5);
-  const held=new T.Group();held.position.copy(centre);held.add(glass);parts.polar.add(held);
+  const film=new T.ShaderMaterial({uniforms:{map:{value:through}},transparent:true,
+    vertexShader:"varying vec3 at;void main(){vec4 p=modelMatrix*vec4(position,1.);at=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",
+    fragmentShader:`uniform sampler2D map;varying vec3 at;
+      void main(){
+        vec3 d=at-cameraPosition;
+        vec3 q=at+d*((${back}-at.x)/max(d.x,1e-4));
+        vec2 r=vec2(q.z-1.99,q.y-1.105)/${girth};
+        float on=1.-smoothstep(.985,1.005,length(r));
+        vec3 seen=texture2D(map,.5+.5*r).rgb*vec3(.74,.78,.70);
+        gl_FragColor=vec4(mix(vec3(.012,.013,.012),seen,on),mix(.80,1.,on));
+        #include <colorspace_fragment>
+      }`});
+  const held=new T.Group();held.position.copy(centre);parts.polar.add(held);
+  const glass=new T.Group();held.add(glass);
+  for(const z of [0,.083]){
+    const pane=new T.Mesh(new T.ShapeGeometry(edge),film);
+    pane.rotation.y=-Math.PI/2;pane.position.set(-.0052,0,z);pane.name="polar";pane.userData.print=true;glass.add(pane);
+  }
   // A red pointer on the divided ring shows how far the front has turned.
   const tip=new T.Mesh(new T.BoxGeometry(.004,.022,.005),new T.MeshBasicMaterial({color:0xc23a22}));
   tip.position.set(-.0065,.121,0);tip.name="polar";tip.userData.print=true;held.add(tip);
@@ -212,7 +251,7 @@ function exhibitFaces(parts,c){
     if(step+"/"+shades===last)return;
     last=step+"/"+shades;
     const angle=step/6*Math.PI/2;
-    held.rotation.x=angle;through.rotation=angle;glass.visible=shades;
+    held.rotation.x=angle;glass.visible=shades;
     for(const k of ["mov-ring","mov-held"])turnAbout(parts[k],centre,v(1,0,0),angle);
     if(!shades)return;
     drawStrain(through.image,c.cause===0,step);through.needsUpdate=true;
@@ -224,8 +263,28 @@ function turnAbout(piece,centre,axis,angle){
   piece.position.copy(centre).applyQuaternion(piece.quaternion).negate().add(centre);
 }
 
-export function apparatus(scene,parts,c){
-  printed(parts,c);notices(parts);
+// Kit's snapshot of the tower light. Until the real print arrives it is a
+// crop of the view from the window, faded the way sixties prints fade.
+function snapshot(parts,view){
+  const mesh=new T.Mesh(new T.PlaneGeometry(.134,.134),new T.ShaderMaterial({
+    uniforms:{picture:{value:view},crop:{value:prints.locker?new T.Vector4(0,0,1,1):new T.Vector4(.028,.365,.300,.450)}},
+    vertexShader:"varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:`uniform sampler2D picture;uniform vec4 crop;varying vec2 at;
+      void main(){
+        vec3 c=texture2D(picture,crop.xy+at*crop.zw).rgb;
+        float l=pow(dot(c,vec3(.3,.55,.15)),.62);
+        c=mix(vec3(l),pow(c,vec3(.7)),.30)*vec3(.98,.87,.70)*.72+vec3(.085,.062,.040);
+        vec2 e=min(at,1.-at);c*=.86+.14*smoothstep(0.,.25,min(e.x,e.y));
+        gl_FragColor=vec4(c*.82,1.);
+        #include <colorspace_fragment>
+      }`}));
+  mesh.position.set(-2.1555,1.2795,2.7265);mesh.rotation.set(0,Math.PI,-.127);mesh.name="mov-photo";mesh.userData.print=true;
+  parts["mov-photo"].add(mesh);
+  if(prints.locker)new T.TextureLoader().load(asset(prints.locker),map=>{map.colorSpace=T.SRGBColorSpace;mesh.material.uniforms.picture.value=map});
+  return mesh;
+}
+export function apparatus(scene,parts,c,dye,view){
+  printed(parts,c);notices(parts);snapshot(parts,view);
   const strain=exhibitFaces(parts,c);
   parts["mov-trialkey"].visible=c.cause!==2;
   const exposures=c.order.length,wide=exposures===4?.158:.199,apart=exposures===4?.1755:.235;
@@ -270,7 +329,7 @@ export function apparatus(scene,parts,c){
   hand("tide",v(-1.115,1.954,-3.002),0,.078,.0033,0xbd251c)((c.level-2.5)*.81);
   const pen=v(-1.482+.418*.47,1.223-.418*(395-c.level*70)/1000,-2.607);
   const arm=v(-1.685,1.203,-2.605).sub(pen);
-  const stylus=mount(parts.tide,new T.CylinderGeometry(.0035,.0055,arm.length(),12),0x58655e,...pen.clone().addScaledVector(arm,.5).toArray());
+  const stylus=mount(parts.tide,new T.CylinderGeometry(.0011,.0022,arm.length(),12),0x58655e,...pen.clone().addScaledVector(arm,.5).toArray());
   stylus.quaternion.setFromUnitVectors(v(0,1,0),arm.normalize());
   mount(parts.tide,new T.SphereGeometry(.007,12,8),0xb7311e,...pen.toArray());
   // Board XY in the puzzle maps onto the ZY plane of the east wall.
@@ -417,13 +476,19 @@ export function apparatus(scene,parts,c){
     }
     for(const [i,name] of ["door","exit"].entries()){
       const open=i?!!s.signal:s.aligned;
-      motion[name]=step(motion[name],+open,.91);
-      const leaf=parts["mov-"+name];
-      leaf.position.x=-1.485*motion[name];
-      // The fittings stand proud of the wall the leaf slides into, so it
-      // flattens a little about its own plane on the way.
-      leaf.scale.z=1-.53*motion[name];
-      leaf.position.z=[3.479,7.551][i]*(1-leaf.scale.z);
+      // First the wheel draws the dogs, then the leaf rolls into the wall.
+      motion[name]=step(motion[name],+open,.52);
+      const spin=T.MathUtils.smootherstep(motion[name],0,.34),slide=T.MathUtils.smoothstep(motion[name],.30,1);
+      const plane=[3.479,7.551][i];
+      turnAbout(parts["mov-"+name+"wheel"],v(0,1.045,plane),v(0,0,1),spin*4.1);
+      for(const piece of ["","glass","wheel"]){
+        const leaf=parts["mov-"+name+piece];
+        leaf.position.x=(piece==="wheel"?leaf.position.x:0)-1.485*slide;
+        // The fittings stand proud of the wall the leaf slides into, so it
+        // flattens a little about its own plane on the way.
+        leaf.scale.z=1-.5*Math.min(1,slide*2.4);
+        leaf.position.z=plane*(1-leaf.scale.z);
+      }
       statuses[i].material.color.setHex(open?0x71faca:0xff9933);
     }
     motion.locker=step(motion.locker,+s.locker,1.54);
@@ -438,6 +503,12 @@ export function apparatus(scene,parts,c){
       o.scale.y=step(o.scale.y,1-.23*s.mix[i],1.65);
       o.position.y=(1-o.scale.y)*1.4475;
     });
+    // Every drop tints the bath a little more.
+    const inks=[[.97,.80,.52],[.97,.66,.74],[.60,.89,.94]];
+    const tint=[0,1,2].map(k=>inks.reduce((v,ink,i)=>v*ink[k]**(.34*s.mix[i]),1));
+    const ease=Math.min(1,dt*2.2);
+    if(Math.abs(tint[0]-dye.r)+Math.abs(tint[1]-dye.g)+Math.abs(tint[2]-dye.b)<.004||dt>=1)dye.setRGB(...tint);
+    else{dye.setRGB(dye.r+(tint[0]-dye.r)*ease,dye.g+(tint[1]-dye.g)*ease,dye.b+(tint[2]-dye.b)*ease);changing=true}
     const total=s.mix.join("");
     if(given!==null&&total!==given){
       const n=s.mix.findIndex((m,i)=>m>+given[i]);

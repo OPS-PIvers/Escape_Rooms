@@ -3,7 +3,7 @@ import * as T from "../../vendor/three.module.min.js";
 // Take one copy after the opaque pass for all the thin-walled vessels.
 // The screen-space offset approximates a pair of air/glass boundaries.
 // No need to render the entire station a second time for transmission.
-export function glazing(set) {
+export function glazing(set,names=["borosilicate"]) {
   const size=new T.Vector2(),origin=new T.Vector2();
   const uniforms={
     reflection:set.uniforms.roomReflection,
@@ -62,13 +62,14 @@ export function glazing(set) {
         gl_FragColor=vec4(sqrt(max(c,vec3(0.))),moving>.5?.22+fresnel*.6:.94);
       }`
   });
-  let buffer=null;
-  for(const mesh of set.parts.borosilicate.children){
+  let buffer=null,copied=-1;
+  for(const name of names)for(const mesh of set.parts[name]?.children??[]){
     mesh.material=material;
     mesh.renderOrder=-1;
     mesh.onBeforeRender=renderer=>{
       renderer.getDrawingBufferSize(size);
-      if(uniforms.moving.value)return;
+      if(uniforms.moving.value||copied===renderer.info.render.frame)return;
+      copied=renderer.info.render.frame;
       if(!buffer||buffer.image.width!==size.x||buffer.image.height!==size.y){
         buffer?.dispose();
         buffer=new T.FramebufferTexture(size.x,size.y);

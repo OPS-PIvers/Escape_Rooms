@@ -13,6 +13,15 @@ import studio
 from rules import Rules
 
 
+# Glass and what it holds: drawn live, so it needs no baked light and throws
+# no solid shadow.
+CLEAR = {"borosilicate", "liquid", "bathwater", "stock", "feed0", "feed1", "feed2", "mov-doorglass", "mov-exitglass"}
+
+# The storm doors are seen shut or not at all (they slide into the wall), so
+# they take baked light like the room around them.
+LEAVES = {"mov-door", "mov-exit"}
+
+
 class StationRules(Rules):
     emissive = {"Lamp bulb": 6}
     zoned = {"architecture", "building", "hall", "window", "landing"}
@@ -26,18 +35,18 @@ class StationRules(Rules):
         return super().in_preview(obj, name, p)
 
     def charted(self, name, mat):
-        return not name.startswith("mov-")
+        return name in LEAVES or (not name.startswith("mov-") and name not in CLEAR)
 
     def density(self, name):
         # Small things read from a hand's breadth away need finer shadows.
         return {"desk": 124, "architecture": 39, "keypress": 420, "register": 220,
-                "extinguisher": 160, "door": 110}.get(name, 61)
+                "extinguisher": 160, "door": 110, "mov-door": 105, "mov-exit": 90}.get(name, 61)
 
     def casts_shadow(self, name):
-        return name != "borosilicate" and not name.startswith("mov-")
+        return name in LEAVES or (name not in CLEAR and not name.startswith("mov-"))
 
     def touch_up(self, name, verts, light, materials):
-        if name.startswith("mov-"):
+        if name.startswith("mov-") and name not in LEAVES:
             np.maximum(light, np.array([60, 59, 58], dtype=np.uint8), out=light)
 
 
@@ -60,16 +69,21 @@ LAYOUT = dict(
     # scribed round the skirting or let into a frame.
     ignore=[
         "architecture+door", "architecture+mov-door", "door+mov-door", "door+gallery",
+        "mov-door+mov-doorglass", "mov-door+mov-doorwheel", "mov-exit+mov-exitglass", "mov-exit+mov-exitwheel",
         "exit+gallery", "exit+mov-exit", "gallery+mov-exit", "architecture+east", "architecture+west",
+        "liquid+rack", "liquid+glassware", "borosilicate+liquid", "bathwater+borosilicate", "bath+bathwater",
+        "borosilicate+feed0", "borosilicate+feed1", "borosilicate+feed2",
+        # Bottles on the shelves: glass in one piece, stoppers and labels in another.
+        *[g + "+" + p for g in ("borosilicate", "stock") for p in ("west", "east", "window", "gallery")],
         "borosilicate+rack", "borosilicate+glassware", "borosilicate+bath",
         "bath+feed0", "bath+feed1", "bath+feed2", "mov-focus+scope", "fresnel+signal",
         "receiver+telephone", "mov-sealbroken+mov-sealwhole",  # one of the two shows
-        "desk+mov-tray", "desk+wash", "basket+landing",
+        "desk+mov-tray", "desk+wash", "basket+landing", "basket+borosilicate",
         "mov-tune+radio", "mov-shades+telescope",
         "mov-held+polar", "mov-ring+polar", "mov-held+mov-ring",  # the ring and what it grips
         *["cabinet+mov-" + c for c in "ABCDEF"],
     ],
-    stowed={"door", "mov-door", "exit", "mov-exit"},  # slid open while walking
+    stowed={"door", "mov-door", "mov-doorglass", "mov-doorwheel", "exit", "mov-exit", "mov-exitglass", "mov-exitwheel"},  # slid open while walking
     ceiling=3.25,
     bounds=(-3.8, -10.0, 3.8, 3.3),
     walk=[

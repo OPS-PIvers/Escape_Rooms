@@ -1,6 +1,8 @@
 """Carra Sound pilot station, converted from a tide gauge house in 1963."""
 from workshop import *
-from benchwork import optics_tools, task_details, slide
+from benchwork import optics_tools, task_details
+from scope import microscope
+from stores import shelf
 
 def shell():
     with item('architecture'):
@@ -75,51 +77,7 @@ def shell():
         for s in (-1,1):
             bulkhead(s*2.943,3.352,2.31)
             with group((s*2.96,3.08,0)):bench(.76,1.04,.58)
-            with group((s*2.96,3.204,1.39)):shelf(.8,2)
-
-def microscope():
-    with item('scope'), up_close():
-        box(0,0,.029,.255,.36,.058,cream,.024)
-        box(0,-.032,.058,.224,.245,.015,teal,.007)
-        for x in (-.094,.094):
-            for y in (-.143,.143):cyl(x,y,.006,.018,.012,rubber)
-        cyl(0,-.055,.085,.058,.037,black)
-        cyl(0,-.055,.105,.046,.006,day)
-        for s in (-1,1):
-            tube([(s*.038,.097,.04),(s*.038,.121,.22),(s*.038,.118,.402),(s*.038,.063,.463),(s*.038,-.039,.464)],.038,cream,bezier=True,res=4)
-        cyl(0,.113,.213,.046,.206,iron,side)
-        for s in (-1,1):
-            cyl(s*.099,.113,.213,.062,.038,black,side,.004)
-            cyl(s*.127,.113,.213,.033,.021,brass,side)
-            cyl(s*.14,.113,.213,.024,.007,black,side)
-            for i in range(24):
-                a=i*tau/24
-                cyl(s*.099,.113+.061*sin(a),.213+.061*cos(a),.0025,.03,iron,side,n=8)
-        box(0,-.024,.205,.24,.217,.026,iron,.006)
-        box(0,-.032,.22,.214,.181,.004,black)
-        box(0,-.05,.225,.134,.057,.005,lens)
-        for x in (-.064,.064):box(x,-.042,.231,.014,.115,.007,steel)
-        slide()
-        cyl(0,-.056,.16,.048,.061,steel)
-        ring(0,-.056,.135,.047,.006,black)
-        cyl(0,-.053,.445,.063,.134,cream,b=.006)
-        cyl(0,-.053,.376,.081,.023,black)
-        for i in range(4):
-            a=i*pi/2
-            with group((0,-.053,.365),(0,0,a)), group((.04,0,0),(0,-.26,0)):
-                cyl(0,0,-.036,.022,.073,steel)
-                cyl(0,0,-.082,.016,.024,black)
-                cyl(0,0,-.063,.023,.008,[red,orange,blue,teal][i])
-        with group((0,-.053,.5),(.68,0,0)):
-            cyl(0,0,.039,.057,.107,cream)
-            box(0,0,.101,.164,.076,.053,teal,.019)
-            for x in (-.046,.046):
-                cyl(x,0,.173,.026,.116,black)
-                for z in (.137,.198):cyl(x,0,z,.028,.011,silver)
-                cyl(x,0,.229,.034,.037,rubber,b=.006)
-                cyl(x,0,.248,.023,.003,lens)
-        plaque('LEITH   40x',0,-.183,.03,.133,.032)
-        light((0,-.05,.259),.34,'8acfff',.045)
+            with group((s*2.96,3.204,1.39)):shelf(.8,['cbbg_b','Fj'] if s==-1 else ['tkc','J_b'],7+s)
 
 bulb=material('Lamp bulb','fff2dd',emit=('ffda98',3.4))
 def lamp():

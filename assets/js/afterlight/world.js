@@ -1,4 +1,5 @@
 import {glazing} from "./glazing.js";
+import {liquids,liquidNames} from "./liquids.js";
 import * as T from "../../vendor/three.module.min.js";
 import {soundings} from "./soundings.js";
 import {eyepiece} from "./eyepiece.js";
@@ -9,6 +10,8 @@ import {pilotLens} from "./lens.js";
 import {drift} from "./case.js";
 import { loadSet, loadProbe, TWO_SIDED } from "../archiveModel.js";
 
+// Everything drawn as clear glass.
+const panes=["borosilicate","mov-doorglass","mov-exitglass"];
 const panorama = "assets/afterlight/sound.webp";
 
 export async function world(canvas,c,onProgress) {
@@ -24,17 +27,17 @@ export async function world(canvas,c,onProgress) {
   camera.rotation.order="YXZ";
   const probes="assets/afterlight/env";
   const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:panorama,dawn:panorama}, customMaterials:["borosilicate","fresnel"], lighting:helpers+finish, surface:wear, grain, twoSided:[...TWO_SIDED,"oilskins"], onProgress,
+    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:panorama,dawn:panorama}, customMaterials:[...panes,"fresnel",...liquidNames], lighting:helpers+finish, surface:wear, grain, twoSided:[...TWO_SIDED,"oilskins"], onProgress,
     uniforms:{relayReflection:{value:null}},
   }),loadProbe(probes,"relay-")]);
   set.uniforms.relayReflection.value=relay;
   const sky=weather(scene,set.harbour),lens=pilotLens(set,relay);
   const rain=sky.uniforms;
-  const movingGlass=glazing(set);
+  const pour=liquids(set),pane=glazing(set,panes),movingGlass=fast=>{pour.fast(fast);pane(fast)};
   const gallery=soundings(scene),finder=eyepiece(set.harbour,c);
   const marine=(s,t,outside,aim,power)=>{gallery(s,t,outside);finder(s,t,aim,power)};
   await document.fonts?.load("61px Note").catch(()=>{});
-  const device=apparatus(scene,set.parts,c);
+  const device=apparatus(scene,set.parts,c,pour.dye,set.harbour);
   const ray=new T.Raycaster();
   const targets=[...set.meshes,...device.rayTargets];
   ray.far=4.5;
@@ -45,7 +48,7 @@ export async function world(canvas,c,onProgress) {
     const h=ray.intersectObjects(targets,false).find(h=>h.object.parent.visible&&h.object.visible);
     if(!h)return null;
     let id=h.object.name;
-    if(id==="borosilicate")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
+    if(id==="borosilicate"||id==="liquid"||id==="bathwater")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
     if(id==="fresnel")id="signal";
     return {id,distance:h.distance,point:h.point};
   }
