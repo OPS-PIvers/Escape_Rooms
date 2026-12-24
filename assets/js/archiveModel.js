@@ -632,7 +632,8 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   };
   const loader = new T.TextureLoader();
   const [{ data, take }, patterns, harbour, probe, dawn, veneer] = await Promise.all([
-    decodeSet(set, onProgress),
+    // A room may pack its set its own way (media/unpack.js).
+    (options.decode ?? decodeSet)(set, onProgress),
     loader.loadAsync(asset(paths.materials)),
     loader.loadAsync(asset(paths.thames)),
     loadProbe(probeDir),

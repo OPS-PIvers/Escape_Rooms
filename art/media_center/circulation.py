@@ -33,6 +33,7 @@ from shared import (
     laminate_grey,
     range_south,
     rubber,
+    shelve,
     silver,
 )
 from forms import loft, rrect
@@ -383,6 +384,11 @@ def range_unit(i, fixed=False):
                     if fixed and face < 0 and k == 1 and z == shelves[3]:
                         reference_set("history-",16,.863)
                     else:
+                        # In order round the range: up the north face, back
+                        # down the south, each bay from its top shelf.
+                        bay = k if face < 0 else 2 - k
+                        place = (18 if face < 0 else 0) + 6 * bay + (5 - shelves.index(z))
+                        shelve(str(i), place / 36, (place + 1) / 36, 27)
                         with item(f"books-{i}-{'south' if face<0 else 'north'}"):
                             books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
     # West end panel: dark grey, a label card, a handwheel.
@@ -405,6 +411,7 @@ def shelving():
     for i in range(6):
         with item(f"range-{i}"), group((0, range_south(i, 0), 0)):
             range_unit(i, fixed=i == 5)
+    shelve()
     with item("server"), group((RANGE_X1 - .5, FIXED_Y + .14, .129)):
         print_server("LIBSRV01")
 

@@ -14,13 +14,13 @@ from random import Random
 from studio import box, cyl, group, item, mark, marking, material, plane, text, tube
 
 from layout import COVERS, POSTERS, UV, print_uv, sign_uv
-from props.decor import backpack, flag, jigsaw, jigsaw_box, pinned, poster_frame, recycling_bin, sanitizer_dispenser, trash_can, wall_clock
+from props.decor import backpack, flag, jigsaw, pinned, poster_frame, recycling_bin, sanitizer_dispenser, trash_can, wall_clock
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
 from props import workspace, finishes as F
 from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench
 from props.seating import nesting_chair as mesh_chair
-from props.shelving import bookcase, face_out_shelf, game_shelf, low_shelf, ream_shelf
+from props.shelving import bookcase, face_out_shelf, ream_shelf
 from props.tables import (
     base_cabinets,
     booth_table,
@@ -59,7 +59,9 @@ from shared import (
     atlas,
     black_plastic,
     honey,
+    shelve,
 )
+import lived_in
 
 rng = Random(31)
 # The jigsaw is the lighthouse poster's picture without its lettering (a
@@ -104,7 +106,8 @@ def classroom():
     # Two bookcases of fiction on the east wall, south of the exit.
     for y in (3.6, 2.45):
         with item("shelf-fiction"), group((PLAN_X1 - 0.2, y, 0), rot=(0, 0, -pi / 2)):
-            bookcase(1.1)
+            lived_in.fiction(first=y == 3.6)
+    lived_in.classroom(CLASS_COLS, CLASS_ROWS)
     return c
 
 
@@ -156,7 +159,9 @@ def lounge(c):
                 with group((0.42, 0.02, 0.98), rot=(0, 0, 0.03)):
                     jigsaw("lighthouse", 0.56, 0.6, crop=JIGSAW_CROP, seams=False)
                 with group((-0.12, 0.08, 0.98)):
-                    jigsaw_box("lighthouse", crop=JIGSAW_CROP)
+                    lived_in.puzzle_box(JIGSAW_CROP)
+                with group((0.02, 0.40, 0.98), rot=(0, 0, 0.12)):
+                    lived_in.puzzle_sign()
         # Three stools down each long side.
         for dy in (-0.72, 0.0, 0.72):
             for side in (-1, 1):
@@ -230,9 +235,12 @@ def lounge(c):
         ream_shelf()
     # Three low shelves across the way into the Half Caf, to keep the
     # lunch crowd out: new books, graphic novels, the yearbooks.
+    stock = (lived_in.new_books, lived_in.graphic_novels, lived_in.yearbooks)
     for i, (x, y, r) in enumerate(LUNCH_SHELVES):
         with item(f"shelf-{i}"), group((x, y, 0), rot=(0, 0, r)):
-            low_shelf(1.2)
+            stock[i]()
+    shelve()
+    lived_in.lounge(LOUNGE_XS, OVALS, LOWER, BOOTH_X, BOOTHS)
     # On the half wall over the Chromebook cart, like the real one.
     with item("clock"), group((HALF_X - 0.005, 5.48, 2.32), rot=(0, 0, -pi / 2)):
         wall_clock()
@@ -291,6 +299,7 @@ def half_caf(c):
                 with item(f"chair-{c}"), group((x + dx, y + dy, 0), rot=(0, 0, r + rng.uniform(-0.15, 0.15))):
                     poly_chair()
                 c += 1
+    lived_in.half_caf([(hx0 + 2.25, -14.3), (hx0 + 4.1, -14.3)], (hx0 + 0.02 + 3.25 / 2, hy1 - 0.4, 1.0001))
     # Wall booths: a table end-on to the south wall, a bench either side.
     for i in range(6):
         x = hx0 + 0.875 + i * 1.75
@@ -375,6 +384,9 @@ def study_rooms(c):
             backpack("3a4f2e")
         with group((ax - 0.24, STUDY_CY - 0.1, 0.74), rot=(0, 0, 0.2)):
             laptop()
+        lived_in.board_tray(ax, STUDY_Y - 0.066, 1.041)
+    lived_in.study_a(ax, ay)
+    lived_in.study_b(bx, STUDY_CY + 0.08, STUDY_Y - 0.01)
     with item("study-b"):
         with group((bx, STUDY_Y - 0.01, 1.5)):
             plane((0, -0.012, 0), 1.0, 1.0, atlas, UV["bulletin"])
@@ -499,7 +511,9 @@ def school_day():
             # Somebody's homework by the jigsaw, half done.
             with group((-.76, -.22, 0), rot=(0, 0, .19)):
                 workspace.loose_sheets(3, seed=8)
-                with group((.02, -.03, .0036), rot=(0, 0, 1.06)):
+                with group((.004, .003, .0034), rot=(0, 0, -.03)):
+                    lived_in.worksheet("work-3")
+                with group((.06, -.05, .0052), rot=(0, 0, 1.06)):
                     workspace.pencil()
             with group((-.92, .17, 0), rot=(0, 0, -.34)):
                 workspace.stack(2, seed=11)
@@ -566,4 +580,4 @@ def turned_build(c):
     with group((MY_MOVE, 0, 0)):
         office.build()
     with item("games"), group((-3.2, Y1 - 0.25, 0)):
-        game_shelf()
+        lived_in.game_shelf()

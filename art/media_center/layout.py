@@ -63,11 +63,70 @@ COVERS = {"cabin": "1f3a66", "bicycle": "b5532c", "lake": "5d6670", "crow": "1c1
           "pilot": "37718f", "keep": "5a3552", "viaduct": "37718f", "desk": "ddd6c4"}
 
 
+# covers.webp: the sixteen novels, 4 x 4, and under them the room's small
+# printed things (paint.py::small_print), each at x, y, w, h in pixels.
+SHEET = (2048, 4096)
+COVER_CELL = (512, 683)
+PRINTS = {
+    "calls": (0, 2736, 2016, 480),
+    "years": (0, 3220, 1232, 440),
+    "weave": (1240, 3220, 512, 512),
+    "wordsmith": (1760, 3220, 288, 188),
+    "tape": (1760, 3412, 288, 46),
+    "pencil": (1760, 3462, 288, 96),
+    "top-new": (1760, 3562, 288, 80),
+    "top-years": (1760, 3646, 288, 80),
+    "work-0": (0, 3700, 300, 388),
+    "work-1": (304, 3700, 300, 388),
+    "work-2": (608, 3700, 300, 388),
+    "work-3": (912, 3700, 300, 388),
+    "tent": (1240, 3740, 330, 220),
+    "top-graphic": (1240, 3964, 288, 80),
+    "notes": (1580, 3740, 300, 340),
+}
+
+
 def novel_uv(key, inset=0.0015):
     """Where a cover sits in covers.webp."""
     i = list(COVERS).index(key)
-    col, row = i % 4, i // 4
-    return (col / 4 + inset, 1 - (row + 1) / 4 + inset, (col + 1) / 4 - inset, 1 - row / 4 - inset)
+    x, y = i % 4 * COVER_CELL[0], i // 4 * COVER_CELL[1]
+    u0, v0, u1, v1 = sheet_uv((x, y, *COVER_CELL), 0)
+    return (u0 + inset, v0 + inset, u1 - inset, v1 - inset)
+
+
+def sheet_uv(box, inset=1.0):
+    """A pixel box (or the name of one) of covers.webp as u0, v0, u1, v1."""
+    x, y, w, h = PRINTS[box] if isinstance(box, str) else box
+    return ((x + inset) / SHEET[0], 1 - (y + h - inset) / SHEET[1], (x + w - inset) / SHEET[0], 1 - (y + inset) / SHEET[1])
+
+
+# Call-number labels, 48 x 60 px each, 24 x 30 mm on the book. Each set runs
+# in shelf order: the six ranges of the compact shelving, the novels, the
+# graphic novels.
+CALL_CELL = (48, 60)
+CALL_COLS = 42
+CALLS = [(str(i), 44) for i in range(6)] + [("fic", 48), ("gn", 16)]
+
+
+def call_box(kind, k):
+    at = 0
+    for name, count in CALLS:
+        if name == kind:
+            at += min(count - 1, max(0, k))
+            break
+        at += count
+    x, y, *_ = PRINTS["calls"]
+    w, h = CALL_CELL
+    return (x + at % CALL_COLS * w, y + at // CALL_COLS * h, w, h)
+
+
+# The yearbooks on the low shelf by the Half Caf, one 44 px spine each.
+YEARS = list(range(1999, 2027))
+
+
+def year_box(year):
+    x, y, _, h = PRINTS["years"]
+    return (x + (year - YEARS[0]) * 44, y, 44, h)
 
 
 def paper_box(kind, i=0):

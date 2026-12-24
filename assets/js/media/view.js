@@ -8,6 +8,7 @@ import { bindLook } from "../kit/look.js";
 import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import { feedDuration } from "../kit/paperFeed.js";
+import { unpackSet } from "./unpack.js";
 import * as W from "./walk.js";
 import { mixScene, tapeLevel } from "./sound.js";
 import { albedo, detail, finish, grain, power, surfaces } from "./daylight.js";
@@ -145,6 +146,46 @@ function mount(scene, parts) {
   pivots.angles = [-.32,.78,-.72,.09,.5];
   const label = ridingPivot("stack-card","range-0",0,0,0);
   pivots.game = ridingPivot("game-lid","game-chest",W.READING.x,.416,W.READING.z-.301);
+  // What the hidden jigsaw pieces are in, under and behind
+  // (art/media_center/lived_in.py), in Three's plan frame. `at` is the hinge
+  // or the middle it turns about.
+  const search = {};
+  for (const [spot, part, ...at] of [
+    ["games", "wordsmith-lid", -5.5255, .924, 3.445],
+    ["fiction", "novel-lighthouse", 14.05, .806, -3.625],
+    ["lid", "jigsaw-lid", -2.22, 1.012, .22],
+  ]) {
+    const hand = new T.Group();
+    hand.position.set(...at);
+    scene.add(hand);
+    hand.updateMatrixWorld();
+    hand.attach(parts[part]);
+    search[spot] = hand;
+  }
+  // The liner hangs from one long edge inside the box lid.
+  const liner = new T.Group();
+  liner.position.set(-2.22, 1.026, .22 - .152);
+  scene.add(liner);
+  liner.updateMatrixWorld();
+  liner.attach(parts["jigsaw-liner"]);
+  search.lid.attach(liner);
+  // The two yearbooks slide along the shelf's own depth.
+  const facing = new T.Vector3(Math.sin(.65), 0, -Math.cos(.65)), along = new T.Vector3(Math.cos(.65), 0, Math.sin(.65));
+  const years = {};
+  for (const year of [2002, 2006]) {
+    const book = parts["yearbook-" + year], box = new T.Box3().setFromObject(book), hand = new T.Group();
+    box.getCenter(hand.position);
+    hand.position.y = box.min.y;
+    scene.add(hand);
+    hand.updateMatrixWorld();
+    hand.attach(book);
+    hand.userData.home = hand.position.clone();
+    years[year] = hand;
+  }
+  for (const hand of Object.values(search)) hand.userData.home = hand.position.clone();
+  pivots.search = search;
+  pivots.years = years;
+  pivots.liner = liner;
   // Hide the books sandwiched between the steel ranges. As the handwheel
   // transfers a gap we may see two sets of books at once. The outside
   // faces stay stocked and the volumes ride with the steel carriage.
@@ -165,6 +206,8 @@ function mount(scene, parts) {
     files: Array(7).fill(0), blade: 0, guide: 2, stop: 2,
     lid: 0, label: 0, range: 0, turnBy: 0, rim: 0, grip: 0,
     game: 0, volume: -1, pulls: Array(16).fill(0),
+    // How far each thing you search by hand has been moved, and toward what.
+    search: { games: 0, fiction: 0, yearbooks: 0, lid: 0, liner: 0, year: 0 }, searching: {},
     grid: 1, dials: [0,0,0,0], pulling: 0, rebound: 0, studyDepth: 0, copierDepth: 0,
   };
   const timing = { lab: .85, booth: 2.1, doorA: 0.9, office: 0.8, cart: 0.7, drawer: .41, lid: .34, label: .36, game: .86 };
@@ -234,6 +277,32 @@ function mount(scene, parts) {
       pose.pulls[i] = v;
     });
     pose.aisle = s.aisle;
+    for (const key in pose.search) {
+      const v = advance(pose.search[key], pose.searching[key], step / (key === "lid" ? 1.05 : .62));
+      moving ||= v !== pose.search[key];
+      pose.search[key] = v;
+    }
+    {
+      // The game box's lid tips back against the wall.
+      const q = pose.search, t = key => ease(q[key]);
+      search.games.rotation.z = 1.70 * t("games");
+      search.games.position.x = search.games.userData.home.x - .035 * t("games");
+      // A novel slides out and turns to show its cover.
+      const out = clamp(q.fiction / .55, 0, 1), round = clamp((q.fiction - .4) / .6, 0, 1);
+      search.fiction.position.x = search.fiction.userData.home.x - .30 * ease(out);
+      search.fiction.rotation.y = -1.32 * ease(round);
+      // The jigsaw box's lid comes up and turns over, inside up.
+      search.lid.position.y = search.lid.userData.home.y + .23 * ease(clamp(q.lid / .5, 0, 1)) - .06 * ease(clamp((q.lid - .5) / .5, 0, 1));
+      search.lid.rotation.x = Math.PI * ease(clamp((q.lid - .22) / .78, 0, 1));
+      liner.rotation.x = 1.25 * t("liner");
+      const slide = (hand, k, side) => {
+        const pulled = ease(clamp(k / .6, 0, 1)), aside = ease(clamp((k - .45) / .55, 0, 1));
+        hand.position.copy(hand.userData.home).addScaledVector(facing, .25 * pulled).addScaledVector(along, side * aside);
+        hand.rotation.y = (side < 0 ? .5 : 1.25) * aside;
+      };
+      slide(years[2002], q.yearbooks, -.16);
+      slide(years[2006], q.year, 0);
+    }
     // The office's six pedestal drawers and two hutch doors.
     const spans = { drawers: 0.35, hutch: 1.1 };
     for (const key in spans) {
@@ -325,6 +394,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   setAnisotropy(software ? 1 : anisotropy);
   const model = await loadSet(scene, software, anisotropy, {
     set: "assets/media/room.bin",
+    decode: unpackSet,
     textures: {
       materials: "assets/media/materials.webp",
       thames: "assets/media/west.webp",
@@ -538,6 +608,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     eye = eyeTarget();
     $("#crouch").setAttribute("aria-pressed", String(player.crouch));
     orient();
+    dirty = true;
+  }
+  // Move something you search by hand: the lid of the word game, the novel,
+  // the yearbook, the jigsaw's box and the liner inside it.
+  function search(key, on = true) {
+    pose.searching[key] = on;
     dirty = true;
   }
   function toggleCrouch() {

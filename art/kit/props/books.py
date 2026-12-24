@@ -29,6 +29,11 @@ JACKETS = (
 )
 SPINE_COLS = 24
 SPINE_T = 0.045
+# A room whose spine pictures have no call number on them can number each
+# book as it is shelved: a function of the book's thickness that returns
+# (material, uv, width, height) for its label, or None to leave it off
+# (art/media_center/shared.py).
+call_label = None
 _jackets = []
 _rng = Random(31)
 
@@ -94,6 +99,10 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
     else:
         # A white call-number label near the foot.
         box(0, front, 0.035, t * 0.8, 0.001, 0.03, F.label_white, 0)
+    label = call_label and call_label(t)
+    if label:
+        mat, uv, lw, lh = label
+        plane((0, front - 0.0004, 0.012 + lh / 2), lw, lh, mat, uv)
 
 
 def reference_set(prefix, count, w, depth=.231, seed=216):

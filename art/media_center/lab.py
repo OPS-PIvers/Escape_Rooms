@@ -1,9 +1,12 @@
 """The two rooms between A and B. Coordinates in the turned office frame.
+Both are on the generator circuit (their red outlets): the door reader, the
+bench light, the exposure box and the sound deck stay on in the power cut.
 The shelf is baked parked (passage clear), then rolls 1.28 m at runtime.
 """
 from math import pi
 from studio import box, cyl, ring, brass, group, item, text, light, opalescent, tube, material
 from props import finishes as F, recording, tables, shelving, museum, decor
+from props.emergency import red_outlet
 
 
 def build():
@@ -25,6 +28,11 @@ def build():
             tables.wall_cabinets(2.1, .26, .54)
         box(0, .202, 1.767, 1.73, .044, .024, opalescent)
         light((0, .202, 1.746), 5, "ffdfaf", 1.61, (0, 0, .9), .045)
+    with item("outlets"):
+        with group((-3.98, 9.299, 1.13)):
+            red_outlet()
+        with group((-6.164, 9.2062, 1.10)):
+            red_outlet()
     with item("lab-proof"), group((-3.16, 8.86, .9)):
         recording.proof_box()
     # The east wall: a steel flat file of proof sheets with a trimmer on

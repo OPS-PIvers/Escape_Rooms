@@ -23,6 +23,25 @@ uniform sampler2D coverMap;
 uniform sampler2D smudgeMap;
 uniform sampler2D wallMap;
 #define CARPET (surfaceKind>23.5&&surfaceKind<24.5)
+#define CLOTH (surfaceKind>25.5&&surfaceKind<26.5)
+// The storm outside: how much of a clear winter day's light is left.
+#define STORM .55
+// The navy upholstery's threads as a share of its own mean brightness. The
+// picture is 30 cm square, on the covers' sheet (layout.py PRINTS.weave).
+float cloth(vec2 q){
+  q/=.3;
+  vec2 scale=vec2(508./2048.,508./4096.);
+  vec2 gx=dFdx(q)*scale,gy=dFdy(q)*scale;
+  // Past a few texels to the pixel its neighbours on the sheet would leak in.
+  float far=max(length(gx),length(gy))*2048.;
+  vec2 spot=vec2(1242./2048.,1.-3730./4096.)+fract(q)*scale;
+  #if __VERSION__>=300
+  vec3 c=textureGrad(coverMap,spot,gx*min(1.,8./far),gy*min(1.,8./far)).rgb;
+  #else
+  vec3 c=texture2D(coverMap,spot).rgb;
+  #endif
+  return mix(dot(c,vec3(.3,.55,.15))/.0442,1.,smoothstep(3.,9.,far));
+}
 float lampHere(){
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
   float x=at.y>2.84?floor((at.x-.305)/2.44+.5)*2.44+.305:at.x;
@@ -34,7 +53,8 @@ float lampHere(){
 export function grain([name, , , , kind]) {
   if (kind !== 0) return undefined;
   if (name === "Carpet") return 24;
-  if (name === "Novel cover") return 25;
+  if (/^(Novel cover|Paper print|Sticky label print)$/.test(name)) return 25;
+  if (/^(Sectional blue|Lounge weave) felt$/.test(name)) return 26;
   if (/laminate|copier white/i.test(name)) return 20;
   if (/polypropylene/i.test(name)) return 21;
   if (/eggshell wall/i.test(name)) return 22;
@@ -55,8 +75,17 @@ export async function surfaces(anisotropy) {
   return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] }, coverMap: { value: maps[3] } };
 }
 export const albedo = `
-  // The face-out novels, each mapped to its cover (layout.py::novel_uv).
+  // The face-out novels and the small printed goods, each mapped to its
+  // place on the sheet (layout.py::novel_uv, sheet_uv).
   if(surfaceKind>24.5&&surfaceKind<25.5)albedo=texture2D(coverMap,coords.xy).rgb;
+  // The tub chairs are covered in the same navy cloth as the tall ones,
+  // laid from whichever sides a curve faces.
+  if(CLOTH){
+    vec3 side=pow(abs(n),vec3(6.));
+    side/=side.x+side.y+side.z;
+    float weave=side.x*cloth(at.zy)+side.y*cloth(at.xz)+side.z*cloth(at.xy);
+    albedo=mix(vec3(dot(albedo,vec3(.3,.55,.15))),albedo,.74)*mix(1.,weave,.9);
+  }
   if(CARPET){
     // Under the room's cream light the picture's navy reads as bright blue.
     // The real floor is 60 cm tiles laid at random, so lines stop at a
@@ -134,6 +163,12 @@ export const detail = `
     float dust=noise3(local*7.);
     rough+=.12*(dust-.5)+.14*texture2D(smudgeMap,(abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy)*1.7).r;
     albedo+=.007*smoothstep(.4,.8,dust)*max(0.,n.y);
+  }else if(family==26){
+    // Heavy basket-woven cloth: the threads stand up, and the sheen goes
+    // where people's arms have been.
+    vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
+    height+=.00020*cloth(q)*resolve(.0018,footprint);
+    albedo*=1.+.10*(noise3(local*6.)-.5);
   }else if(family==24){
     // Loop pile: the bright yarns stand up, with a little fuzz between.
     float yarn=dot(albedo,vec3(.3,.55,.15));
@@ -147,8 +182,8 @@ export const finish = `
   // The two banks of winter windows. No spill through the stack partition.
   vec2 northDelta=vec2(at.x-clamp(at.x,9.65,13.15),at.z+9.);
   vec2 eastDelta=vec2(14.29-at.x,at.z-clamp(at.z,-.95,6.3));
-  float north=step(5.12,at.x)/(1.+dot(northDelta,northDelta)*.089);
-  float east=step(0.,at.x)/(1.+dot(eastDelta,eastDelta)*.083);
+  float north=STORM*step(5.12,at.x)/(1.+dot(northDelta,northDelta)*.089);
+  float east=STORM*step(0.,at.x)/(1.+dot(eastDelta,eastDelta)*.083);
   vec3 toGlass=vec3(east,.15,-north);
   float windowLight=north+east;
   float skyFacing=max(dot(n,toGlass),0.)+.26*windowLight;
@@ -159,7 +194,7 @@ export const finish = `
   float fill=clamp(dot(light,vec3(.26,.64,.10)),.05,1.2);
   // Snow light through the weave of the roller shades.
   if(abs(coat.x-.85)<.001&&at.y>1.&&(at.x>14.24||at.z<-8.95))
-    c+=albedo*vec3(.90,.97,1.05)*(.62+.10*sin(at.y*9.+at.x+at.z));
+    c+=albedo*vec3(.90,.97,1.05)*STORM*(.72+.10*sin(at.y*9.+at.x+at.z));
   // In the storm light the window glow dies away across the room.
   c*=1.-.42*(1.-lampNow)*max(n.x,0.)*(1.-abs(n.y))*smoothstep(3.,11.,14.3-at.x)*step(-5.86,at.x)*(1.-smoothstep(7.5,10.5,at.z));
   // A ceiling panel with no power is grey plastic, not a dim lamp.
@@ -504,7 +539,7 @@ export function winterWindows(scene, view, uniforms) {
           float blur=max(fwidth(p.x),wide*.7);
           // Keep the light of a flake thinner than a pixel, not its size.
           float faint=min(1.,wide*2./blur);
-          return step(.34,r)*faint*mix(.6,1.,r)*(1.-smoothstep(max(0.,wide-blur*.5),wide+blur*.7,d));
+          return step(.20,r)*faint*mix(.6,1.,r)*(1.-smoothstep(max(0.,wide-blur*.5),wide+blur*.7,d));
         }
         void main(){
           vec3 ray=normalize(point-cameraPosition);
@@ -530,19 +565,20 @@ export function winterWindows(scene, view, uniforms) {
           c=mix(c,sky,smoothstep(.86,.99,v));
           // Snow in the air: the trees thin out to a blue-grey nothing.
           float grey=dot(c,vec3(.3,.55,.15));
-          vec3 storm=vec3(.64,.70,.765);
+          vec3 storm=vec3(.565,.622,.690);
           // Squalls drift across the lot: the far side comes and goes.
           vec2 drift=vec2(angle*3.2+seconds*.11,ray.y*5.-seconds*.02);
           float squall=.6*gust(drift)+.4*gust(drift*2.3+seconds*.07);
-          float haze=clamp(.40+.42*squall+.16*smoothstep(.4,.8,v),0.,.93);
+          float haze=clamp(.60+.40*squall+.14*smoothstep(.4,.8,v),0.,.965);
           c=mix(mix(vec3(grey),c,.42)*vec3(.84,.91,1.),storm,haze);
-          float lean=.3+.26*gust(vec2(seconds*.09,3.));
+          float lean=.55+.5*gust(vec2(seconds*.09,3.));
           // The falling snow hangs in sheets behind the glass, each with
           // its own true parallax.
           vec2 here=vec2(east?point.z:point.x,point.y);
           vec2 slope=vec2(horizontal,ray.y)/max(.05,abs(east?ray.x:ray.z));
-          float far=max(flakes(here+slope*17.,.42,.021,1.25,lean)*.42,
-            flakes(here+slope*8.+3.7,.27,.0135,1.2,lean)*.55);
+          float far=max(max(flakes(here+slope*26.,.50,.026,1.4,lean)*.40,
+            flakes(here+slope*17.+2.3,.36,.021,1.3,lean)*.46),
+            flakes(here+slope*8.+3.7,.21,.0135,1.25,lean)*.58);
           float close=max(flakes(here+slope*3.2+7.1,.17,.0085,1.1,lean*1.1)*.7,
             flakes(here+slope*.9+1.3,.125,.0055,1.,lean*1.25)*.8);
           // White against the trees, all but lost against snow and sky.

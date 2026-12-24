@@ -36,6 +36,9 @@ MOVING |= {"tin-lid","stack-card"} | {f"wheel-{i}" for i in range(5)}
 MOVING |= {f"history-{i}" for i in range(16)}
 MOVING |= {f"books-{i}-{side}" for i in range(6) for side in ("north","south")}
 MOVING |= {"game-key","game-lid","game-pad"}
+# What the hidden jigsaw pieces are behind, in and under (lived_in.py).
+SEARCHED = {"wordsmith", "wordsmith-lid", "jigsaw-lid", "jigsaw-liner", "novel-lighthouse", "yearbook-2002", "yearbook-2006"}
+MOVING |= SEARCHED
 MOVING |= {f"cart-device-{k}" for k in range(1,31)}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
@@ -65,7 +68,7 @@ studio.fine.update(
         "emergency", "outlets", "dressing",
     }
 )
-studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-")
+studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-", "dressing-")
 
 
 class Media(Rules):
@@ -73,14 +76,16 @@ class Media(Rules):
     # without lowering the sampling density on furniture.
     atlas_width = 4064
     kinds = {"Art": 2, "Spine print": 2, "Framed print": 2}
-    emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 6,
+    # Milk glass and the mains lamp are the print lab's bench light and the
+    # sound booth's deck: both rooms are on the generator circuit (storm.py).
+    emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 4,
                 "Standby lens": 6.4, "Ready lamp": 4,
-                "Phone screen": 6, "Mains lamp": 6, "Mic light": 6, "Power white": 6}
+                "Phone screen": 6, "Mains lamp": 4, "Mic light": 6, "Power white": 6}
     # The power fails during the game: everything on the lighting circuit is
     # baked apart from the daylight, the exit signs and the batteries
     # (storm.py). view.js brings it up and down, and the walk-in office also
     # has a switch by its door.
-    switched = {"lights", "office-light", "lab-bench", "booth-wall", "booth-deck"}
+    switched = {"lights", "office-light"}
     zoned = {"building", "floor", "lights", "furniture"}
     welded = frozenset({"building"})
     moved_charts = frozenset({"cart-door-l", "cart-door-r"})
@@ -96,6 +101,24 @@ class Media(Rules):
         return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "flag")
 
     def probes(self, name, points):
+        # Lids are lit on the outside where they lie and on the inside as
+        # they are held up to be looked into.
+        if name in ("jigsaw-lid", "jigsaw-liner"):
+            under = points[:, 5] < .5 if name == "jigsaw-lid" else points[:, 5] < 2
+            points[under, 2] += .30
+            points[under, 4:6] *= -1
+        if name == "wordsmith-lid":
+            under = points[:, 5] < -.4
+            points[under, 2] += .24
+            points[under, 0] += .16
+            points[under, 5] *= -1
+        if name in ("novel-lighthouse", "yearbook-2002", "yearbook-2006"):
+            # Lit in front of the shelf, where they are pulled out to.
+            if name == "novel-lighthouse":
+                points[:, 0] -= .24
+            else:
+                points[:, 0] += .16
+                points[:, 1] += .21
         # Light each office drawer where it slides out to, not shut in
         # its pedestal. The office was modelled a quarter turn round
         # (shared.py): the peninsula's drawers (0-2) open west in the

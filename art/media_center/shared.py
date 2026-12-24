@@ -21,6 +21,7 @@ Material names choose the game shader's close-up detail family
 (see art/CATALOG.md): "plaster" gets masonry grit, "felt" gets pile."""
 
 from math import pi
+from random import Random
 
 import studio
 from layout import GAMES, UV, paper_uv
@@ -151,7 +152,8 @@ framed_art["surface"] = [0.07, 0, 0.15]
 art.glazed[atlas.name] = framed_art
 
 # The pictures kit props look for (art/kit/props/art.py).
-from layout import COVERS, POSTERS, cover_uv, fabric_uv, novel_uv  # noqa: E402
+from layout import CALLS, COVERS, POSTERS, call_box, cover_uv, fabric_uv, novel_uv, sheet_uv  # noqa: E402
+from props import books as _books  # noqa: E402
 
 art.register(spine_art, {"spines": UV["spines"]})
 art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1), "fabric.sofa": fabric_uv(2)})
@@ -163,6 +165,46 @@ art.register(atlas, {"cover." + key: cover_uv(key) for key in POSTERS})
 # here is only what they bounce; daylight.js draws the picture.
 novels = material("Novel cover", "9a8f82", 0.36, coat=0.25)
 art.register(novels, {"cover." + key: novel_uv(key) for key in COVERS})
+# The small printed goods on the same sheet (paint.py::small_print). Spine
+# labels have a finish of their own, so books skip light charts (stage.py).
+paper_print = material("Paper print", "e4e3dc", 0.72)
+label_print = material("Sticky label print", "e4e3d8", 0.5)
+
+
+def call_print(kind, k):
+    return label_print, sheet_uv(call_box(kind, k))
+
+
+# Which call numbers the books being shelved now carry: a set from
+# layout.CALLS and the stretch of it, as shares, that this shelf holds.
+_shelving = dict(kind=None, a=0.0, b=1.0, n=26, at=0)
+_mixed = Random(17)
+
+
+def shelve(kind=None, a=0.0, b=1.0, n=26):
+    """The next books shelved run from share a to b of a set of call
+    numbers, about n of them. With no set they carry any number at all, as
+    on a returns cart or an office shelf."""
+    _shelving.update(kind=kind, a=a, b=b, n=n, at=0)
+
+
+def _call_label(t):
+    q = _shelving
+    if q["kind"]:
+        kind, count = q["kind"], dict(CALLS)[q["kind"]]
+        share = q["a"] + (q["b"] - q["a"]) * min(1.0, q["at"] / q["n"])
+        q["at"] += 1
+    else:
+        kind, count = _mixed.choice(CALLS[:-1])
+        share = _mixed.random()
+    mat, (u0, v0, u1, v1) = call_print(kind, int(share * (count - 1) + .5))
+    # The label is 24 mm wide and wraps round a thinner book.
+    w = min(0.024, t - 0.002)
+    trim = (u1 - u0) * (1 - w / 0.024) / 2
+    return mat, (u0 + trim, v0, u1 - trim, v1), w, 0.030
+
+
+_books.call_label = _call_label
 
 
 def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0), mat=None):

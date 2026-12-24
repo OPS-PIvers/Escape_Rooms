@@ -456,7 +456,7 @@ def outer():
             box(a+.13+i*.041, -.114,.375,.022,.075,.002,black_plastic,0)
         for i in range(4):
             box((a+b)/2,-.154,.106+i*.024,b-a-.19,.004,.012,black_plastic,0)
-    light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 300, "bcd4f6", 3.05, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
+    light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 140, "b6cae6", 3.05, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
     emergency_exit()
     # East wall: block tile, three bays of windows along its south part
     # behind the booths and lounge chairs (the photos), tile piers between.
@@ -469,8 +469,9 @@ def outer():
         for bay, (a, b, lo, hi) in enumerate(holes):
             window_bay(a, b, [.24, .62, .38][bay], bay + 2)
     for y0, y1 in EAST_WIN:
-        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 195, "bcd4f6", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
-    # No sun: it's snowing hard. The windows are the only daylight there is.
+        light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 92, "b6cae6", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
+    # No sun: it's snowing hard enough to lose the far side of the lot, so
+    # the windows give the grey light of a late afternoon and no more.
     # The south rooms, the corner office and the Half Caf.
     south()
     half_caf_walls()

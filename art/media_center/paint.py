@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from layout import COVERS, GAMES, NOTICES, POSTERS, RANGES, SIGNS, UV, paper_box, print_uv, range_uv, sign_uv
+from layout import CALLS, COVER_CELL, COVERS, GAMES, NOTICES, POSTERS, PRINTS, RANGES, SHEET, SIGNS, UV, YEARS, call_box, paper_box, print_uv, range_uv, sign_uv, year_box
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -167,9 +167,10 @@ def spines(w=1024, h=512):
     """Printed library spines for the modelled books (furniture.py::book):
     24 columns in two rows, each cell one 4.5 cm spine. Columns 2j and 2j+1
     are jacket colour j; the four designs of a colour (two columns, two
-    rows) differ in title layout. Every spine gets a white call-number
-    label near its foot. Designs keep to the middle so thinner books,
-    which crop the cell about its centre, still show them."""
+    rows) differ in title layout. The call-number labels are their own
+    prints (small_print), so a shelf can number its books in order. Designs
+    keep to the middle so thinner books, which crop the cell about its
+    centre, still show them."""
     # The foreground local history books receive their real titles in
     # reading.js. These are the other print runs on surrounding shelves.
     titles = (
@@ -227,20 +228,6 @@ def spines(w=1024, h=512):
         logo = navy if design == 1 else trim
         d.ellipse([cx-5,y+159,cx+5,y+169], outline=logo, width=1)
         d.line([(cx-3,y+167),(cx,y+160),(cx+3,y+167)], fill=logo, width=.8)
-        # Wrapped circulation label, accession, shelf letters and barcode.
-        top = y + rng.uniform(199,205)
-        d.rectangle([x0+2,top+1,x1-2,top+40], fill=(89,81,70))
-        d.rectangle([x0+2,top,x1-2,top+38], fill=(240,239,229))
-        letters = "".join(word[0] for word in title.upper().split())
-        prefix = (letters + title.split()[-1].upper())[:3]
-        for text, offset in ((f"{116+i:03}",7),(prefix,17)):
-            d.text((cx,top+offset), text, font=font("Mono-Bold",8), fill=navy, anchor="mm")
-        for k in range(16):
-            xx = cx-10+1.3*k
-            if rng.random() > .25:
-                d.line([(xx,top+24),(xx,top+32)], fill=navy, width=rng.choice((.5,1)))
-        if rng.random() < .27:
-            d.ellipse([cx-5,y+185,cx+5,y+195], fill=rng.choice([(202,61,64),(66,147,186),gold]))
         # The narrow, rounded shoulder catches a long, diffused highlight.
         band = np.asarray(img.crop((x0*K, y*K, x1*K, (y+height)*K)), np.float32)
         u = np.linspace(-1, 1, band.shape[1])
@@ -313,38 +300,43 @@ def prints(w=341, h=512):
 
 
 def whiteboard(w=512, h=256):
+    """Study Room A's board: Theo's list for this period on the left, what
+    last night's study group left on the right, half rubbed out."""
     img = canvas(w, h, (238, 240, 240))
     d = Pen(img)
+    blue, black, red, green = (30, 60, 140), (40, 40, 40), (160, 30, 30), (30, 120, 60)
     # Dry-wipe marker: every line a little off level, no two the same size.
-    for text, x, y, size, ang, col in (
-        ("BOOK CLUB  Fri 12/18", 22, 6, 35, 1.2, (30, 60, 140)),
-        ("• finish ch. 9–14", 28, 62, 26, -0.6, (40, 40, 40)),
-        ("• snacks: Maya / Theo", 26, 99, 27, 0.8, (40, 40, 40)),
-        ("• vote on Jan. book!!", 30, 138, 25, 1.7, (160, 30, 30)),
-        ("Q & A?", 350, 132, 29, 5, (30, 120, 60)),
+    for text, x, y, size, ang, col, share in (
+        ("THEO  4th pd", 18, 10, 31, 1.0, blue, 1),
+        ("1. finish enzyme lab", 22, 56, 25, -0.5, black, 1),
+        ("2. PRINT IT (2 pgs)", 22, 90, 25, 0.7, black, 1),
+        ("3. nurse  11:10  !!", 22, 124, 27, 1.3, red, 1),
+        ("4. eat something", 22, 163, 22, -0.8, black, 1),
+        ("Mon night:", 300, 12, 23, -0.7, green, .8),
+        ("rate = slope", 306, 44, 21, 0.8, green, .7),
+        ("37° best, 60° dead", 298, 72, 20, -0.4, black, .62),
+        ("QUIZ  FRI", 316, 176, 30, 2.2, red, .85),
     ):
         layer = _scrawl(text, size, col, ang, "marker")
+        if share < 1:
+            layer.putalpha(layer.getchannel("A").point(lambda v, k=share: round(v * k)))
         img.paste(layer, (x * K, y * K), layer)
-    d.d.arc([v * K for v in (336, 106, 474, 222)], 200, 545, fill=(30, 120, 60), width=4 * K)
+    # The two printed pages ticked off, and a curve on its axes.
+    d.line([(9, 62), (14, 70), (20, 54)], fill=green, width=2.4)
+    d.line([(9, 96), (14, 104), (20, 88)], fill=green, width=2.4)
+    d.line([(312, 104), (310, 166), (452, 168)], fill=(70, 74, 80), width=1.8)
+    curve = [(312 + 3 * t, 164 - 52 * (t / 26) ** 1.6 if t < 26 else 112 + 50 * ((t - 26) / 14) ** 1.3) for t in range(41)]
+    d.line(curve, fill=blue, width=2.4)
     a = np.asarray(img).astype(np.float32)
     a -= 10 * noise(w * K, h * K, 60 * K, 91)[..., None]  # ghosting of old marker
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 def bulletin(w=256, h=256):
-    """A cork board of flyers: Paul's cork.jpg (60 cm square, cropped to
-    the board's share), with paper flyers pinned on it."""
-    img = fit(photo("cork.jpg"), (w * K, h * K))
-    d = Pen(img)
-    rng = random.Random(52)
-    for k in range(7):
-        x, y = rng.randint(4, 170), rng.randint(4, 170)
-        col = rng.choice([(250, 250, 240), (250, 230, 120), (180, 220, 250), (250, 190, 200)])
-        d.rectangle([x, y, x + rng.randint(50, 80), y + rng.randint(60, 84)], fill=col)
-        for j in range(4):
-            d.line([(x + 6, y + 12 + j * 10), (x + 40, y + 12 + j * 10)], fill=(60, 60, 60), width=2)
-        d.ellipse([x + 20, y - 3, x + 27, y + 4], fill=(200, 30, 30))
-    return img
+    """The cork board's own surface: Paul's cork.jpg (60 cm square, cropped
+    to the board's share). The notices on it are pinned up as sheets
+    (lived_in.py)."""
+    return fit(photo("cork.jpg"), (w * K, h * K))
 
 
 def screen(w=256, h=256):
@@ -617,8 +609,8 @@ NOVELS = {
 def covers(out):
     """The sixteen face-out novels: the teacher's pictures cut apart, each
     with its title set in type over the calm top of the picture."""
-    cw, ch = 512, 683
-    sheet = Image.new("RGB", (cw * 4, ch * 4))
+    cw, ch = COVER_CELL
+    sheet = Image.new("RGB", SHEET, (200, 200, 200))
     pictures = [photo("covers-1.jpg"), photo("covers-2.jpg")]
     for i, key in enumerate(COVERS):
         src = pictures[i // 8]
@@ -650,7 +642,165 @@ def covers(out):
         if where == "under":
             centred(by, at + img.width * .055, small, by_ink, img.width * .008)
         sheet.paste(img.resize((cw, ch), Image.LANCZOS), (i % 4 * cw, i // 4 * ch))
+    small_print(sheet)
     sheet.save(out / "covers.webp", quality=84)
+
+
+INK, PAPER, NAVY, RED, GRAPHITE = (24, 27, 34), (246, 246, 241), (27, 46, 84), (150, 32, 38), (86, 88, 94)
+
+
+def face(style, size):
+    """Type at an exact pixel size, for the sheet under the covers."""
+    if style in HANDS:
+        return ImageFont.truetype(str(HERE / "fonts" / f"{HANDS[style]}.woff"), size)
+    return ImageFont.truetype(f"{LIB}{style}.ttf", size)
+
+
+def call_numbers(kind, k, count):
+    """The two lines on a spine label: number, then the author's letters."""
+    names = "ABR AND BAK BEL BRO CAR CHE COL DAV DIA ELL ERD FAL FRE GAR GON HAN HER HOL HUR JAC JOH KEN KIM LAR LEE LIN MAR MCK MOR NGU OLS OYE PAT PER RAM REY ROB SAN SCH SMI STE TAN THO TOR VAN WAL WIL".split()
+    pick = random.Random(f"{kind}{k}")
+    if kind == "fic":
+        return "FIC", names[k * len(names) // count]
+    if kind == "gn":
+        return "741.5", names[k * len(names) // count]
+    lo, span = ((0, 200, 400, 600, 800, 900)[int(kind)], (200, 200, 200, 200, 100, 100)[int(kind)])
+    n = lo + span * (k + pick.random() * .9) / count
+    return (f"{int(n):03}" if pick.random() < .62 else f"{n:05.1f}"), pick.choice(names)
+
+
+def small_print(sheet):
+    """The type and handwriting on the room's small paper goods: spine
+    labels, the yearbooks' spines, shelf cards, homework. Words only; the
+    navy weave beside them is Paul's navy-fabric.jpg."""
+    d = ImageDraw.Draw(sheet)
+
+    def cell(name, fill=PAPER):
+        x, y, w, h = PRINTS[name]
+        img = Image.new("RGB", (w * 3, h * 3), fill)
+        return img, ImageDraw.Draw(img), w * 3, h * 3
+
+    def put(name, img):
+        x, y, w, h = PRINTS[name]
+        sheet.paste(img.resize((w, h), Image.LANCZOS), (x, y))
+
+    for kind, count in CALLS:
+        for k in range(count):
+            x, y, w, h = call_box(kind, k)
+            img = Image.new("RGB", (w * 4, h * 4), (241, 240, 232))
+            p = ImageDraw.Draw(img)
+            number, letters = call_numbers(kind, k, count)
+            size = 58 if len(number) <= 3 else 41
+            p.text((w * 2, h * .92), number, font=face("Sans-Bold", size), fill=INK, anchor="mm")
+            p.text((w * 2, h * 1.98), letters, font=face("Sans-Bold", 54), fill=INK, anchor="mm")
+            pick = random.Random(k + 7 * len(kind))
+            for j in range(26):
+                if pick.random() < .62:
+                    p.line([(w * 2 - 52 + 4 * j, h * 2.95), (w * 2 - 52 + 4 * j, h * 3.6)], fill=INK, width=pick.choice((2, 3)))
+            sheet.paste(img.resize((w, h), Image.LANCZOS), (x, y))
+
+    themes = ("Off the Map", "2K", "Say It Loud", "Then & Now", "Under One Roof", "Unwritten", "Out Loud", "Keep the Light On",
+              "In Our Element", "No Filter", "Hold That Thought", "Ten Below", "Right Here", "Turn the Page", "Snow Day", "All of the Above", "This Is Us",
+              "In the Margins", "Same Hall, New Names", "Wide Open", "Loud & Clear", "Our Year Apart", "Still Here", "Back in the Room", "Now Playing", "In Full Color", "Page One", "One More Chapter")
+    grounds = ((27, 46, 84), (236, 235, 228), (124, 28, 36), (27, 46, 84), (32, 34, 40), (160, 164, 170))
+    for i, year in enumerate(YEARS):
+        x, y, w, h = year_box(year)
+        img = Image.new("RGB", (h * 3, w * 3), grounds[(i * 5 + i // 6) % len(grounds)])
+        p = ImageDraw.Draw(img)
+        base = img.getpixel((0, 0))
+        light = sum(base) > 400
+        ink, trim = (NAVY, RED) if light else ((243, 240, 228), (201, 206, 214))
+        # Set along the spine, then turned to read downward.
+        W, H = img.size
+        p.text((W * .045, H / 2), "YEARBOOK" if i % 3 else "THE YEARBOOK", font=face("Sans-Bold" if i % 2 else "Serif-Bold", 44), fill=ink, anchor="lm")
+        p.text((W * .47, H / 2), themes[i], font=face("Serif-Italic" if i % 2 else "Sans-Regular", 38), fill=trim, anchor="mm")
+        for u in (.028, .735):
+            p.line([(W * u, 10), (W * u, H - 10)], fill=trim, width=5)
+        img = img.transpose(Image.Transpose.ROTATE_270)
+        p = ImageDraw.Draw(img)
+        # The year across the foot, as every yearbook has it.
+        p.text((img.width / 2, img.height * .845), str(year)[:2], font=face("Sans-Bold", 82), fill=ink, anchor="mm")
+        p.text((img.width / 2, img.height * .912), str(year)[2:], font=face("Sans-Bold", 82), fill=ink, anchor="mm")
+        a = np.asarray(img, np.float32)
+        u = np.linspace(-1, 1, a.shape[1])
+        a = a * (1 - .5 * u ** 4 + .10 * np.exp(-((u + .5) / .2) ** 2))[None, :, None]
+        sheet.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), (x, y))
+
+    x, y, w, h = PRINTS["weave"]
+    sheet.paste(photo("navy-fabric.jpg").resize((w, h), Image.LANCZOS), (x, y))
+
+    # The game's own name on its lid, in its own tiles.
+    img, p, W, H = cell("wordsmith", (198, 96, 38))
+    p.rectangle([W * .03, H * .05, W * .97, H * .95], outline=(246, 232, 204), width=9)
+    tile = W * .092
+    for k, c in enumerate("WORDSMITH"):
+        cx, cy = W * .5 + (k - 4) * tile * 1.06, H * .44 + (k % 3 - 1) * 7
+        p.rounded_rectangle([cx - tile / 2, cy - tile / 2, cx + tile / 2, cy + tile / 2], 12, fill=(244, 230, 200), outline=(150, 112, 62), width=4)
+        p.text((cx, cy - 4), c, font=face("Serif-Bold", 62), fill=(58, 40, 26), anchor="mm")
+        p.text((cx + tile * .36, cy + tile * .32), str((4, 1, 1, 2, 1, 3, 1, 1, 4)[k]), font=face("Sans-Regular", 17), fill=(58, 40, 26), anchor="mm")
+    p.text((W / 2, H * .74), "THE GAME OF GOOD WORDS   ·   2 TO 4 PLAYERS", font=face("Sans-Bold", 29), fill=(250, 238, 214), anchor="mm")
+    put("wordsmith", img)
+
+    img, p, W, H = cell("tape", (226, 216, 188))
+    p.text((W / 2, H / 2), "LIBRARY AIDES 05–06", font=face("marker", 84), fill=(28, 28, 34), anchor="mm")
+    put("tape", img)
+    img, p, W, H = cell("pencil", (205, 200, 188))
+    p.text((W / 2, H * .33), "K + J, finish by", font=face("loose", 98), fill=(92, 92, 98), anchor="mm")
+    p.text((W / 2, H * .70), "graduation!!", font=face("loose", 98), fill=(92, 92, 98), anchor="mm")
+    put("pencil", img)
+    for name, words in (("top-new", "NEW THIS MONTH"), ("top-years", "YEARBOOKS  1999 – 2026"), ("top-graphic", "GRAPHIC NOVELS")):
+        img, p, W, H = cell(name, NAVY)
+        size = 100
+        while p.textlength(words, font=face("Sans-Bold", size)) > W * .88:
+            size -= 2
+        p.text((W / 2, H / 2), words, font=face("Sans-Bold", size), fill=(246, 245, 238), anchor="mm")
+        put(name, img)
+    img, p, W, H = cell("tent")
+    p.rectangle([0, 0, W, H * .13], fill=RED)
+    p.text((W / 2, H * .36), "Add a piece,", font=face("Serif-Bold", 132), fill=NAVY, anchor="mm")
+    p.text((W / 2, H * .58), "take a breath.", font=face("Serif-Bold", 132), fill=NAVY, anchor="mm")
+    p.text((W / 2, H * .82), "Please leave the puzzle on the table.", font=face("Sans-Regular", 45), fill=GRAPHITE, anchor="mm")
+    put("tent", img)
+
+    # What the class was doing when they were sent out: a source check, one
+    # copy hardly started, one half done, one finished; and other homework.
+    answers = (
+        (),
+        ("a museum website", "2019, to go with", "an exhibit"),
+        ("state historical society", "2011. to teach people", "about the 1940 storm", "yes: 2 newspapers", "+ a diary"),
+    )
+    for n, lines in enumerate(answers):
+        img, p, W, H = cell(f"work-{n}")
+        p.text((W * .08, H * .07), "SOURCE CHECK", font=face("Sans-Bold", 58), fill=INK, anchor="lm")
+        p.text((W * .08, H * .125), "Name ____________________   Pd ____", font=face("Sans-Regular", 28), fill=GRAPHITE, anchor="lm")
+        p.line([(W * .08, H * .155), (W * .92, H * .155)], fill=INK, width=5)
+        row = 0
+        for q, (ask, room) in enumerate((("1.  Who made it?", 1), ("2.  When? Why?", 2), ("3.  Can you check it somewhere else?", 2))):
+            y0 = H * (.21 + .235 * q)
+            p.text((W * .08, y0), ask, font=face("Sans-Bold", 37), fill=INK, anchor="lm")
+            for j in range(3):
+                p.line([(W * .12, y0 + 78 + 62 * j), (W * .92, y0 + 78 + 62 * j)], fill=(176, 182, 192), width=3)
+                if j < room and row < len(lines):
+                    p.text((W * .13, y0 + 60 + 62 * j), lines[row], font=face(("round", "loose", "round")[n], 60), fill=((30, 48, 120), (30, 48, 120), (60, 60, 66))[n], anchor="lm")
+                    row += 1
+        put(f"work-{n}", img)
+    img, p, W, H = cell("work-3")
+    p.text((W * .08, H * .07), "PRACTICE 4.3", font=face("Serif-Bold", 56), fill=INK, anchor="lm")
+    p.text((W * .08, H * .12), "Solve for x. Show your work.", font=face("Serif-Italic", 34), fill=GRAPHITE, anchor="lm")
+    sums = (("3x + 7 = 25", "x = 6"), ("5(x − 2) = 40", "x = 10"), ("x² = 81", "x = ±9"), ("2x − 9 = x + 4", "x = 13"), ("4x² − 36 = 0", ""), ("(x + 1)(x − 6) = 0", ""))
+    for q, (ask, reply) in enumerate(sums):
+        x0, y0 = W * (.08 + .46 * (q % 2)), H * (.21 + .25 * (q // 2))
+        p.text((x0, y0), f"{q + 1}.  {ask}", font=face("Serif-Regular", 38), fill=INK, anchor="lm")
+        if reply:
+            p.text((x0 + 60, y0 + 100), reply, font=face("round", 66), fill=(66, 66, 72), anchor="lm")
+    put("work-3", img)
+    img, p, W, H = cell("notes", (250, 249, 240))
+    for j in range(17):
+        p.line([(0, 90 + 58 * j), (W, 90 + 58 * j)], fill=(178, 200, 224), width=3)
+    p.line([(W * .13, 0), (W * .13, H)], fill=(214, 130, 134), width=3)
+    for j, words in enumerate(("Gilded Age: railroads", "- who got rich? who paid?", "- grain prices (farmers!!)", "", "reform:", "- 1887, first real rule", "- look up: Grange", "", "ask about essay length")):
+        p.text((W * .16, 74 + 58 * j), words, font=face("loose", 64), fill=(36, 52, 118), anchor="lm")
+    put("notes", img)
 
 
 def surfaces(out):
