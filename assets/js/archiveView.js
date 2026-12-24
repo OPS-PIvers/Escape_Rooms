@@ -672,6 +672,7 @@ export async function createView({
     scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();
     uniforms.lamp.value = pose.lamp;
+    uniforms.gate.value = swing(pose.gate);
     uniforms.day.value = daylight(s);
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     air(uniforms.seconds.value, pose.lamp);

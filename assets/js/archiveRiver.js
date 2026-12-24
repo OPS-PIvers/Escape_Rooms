@@ -433,12 +433,18 @@ function drizzle(clock, day) {
       blending: T.AdditiveBlending,
       vertexShader: `attribute float end;uniform float seconds;uniform float day;varying vec3 glow;
       void main(){
-        float fall=5.4+2.2*fract(position.x*37.);
+        // Mostly fine drops, and a few fat ones that fall faster and show longer.
+        float fat=pow(fract(position.x*91.+position.z*17.),5.);
+        float fall=5.2+1.6*fract(position.x*37.)+2.4*fat;
         vec3 p=vec3(mix(-6.5,6.5,position.x),4.9-mod(position.y*6.4+seconds*fall,6.4),mix(10.55,19.5,position.z));
-        p+=vec3(.012,1.,.006)*end*(.075+.012*fall);
+        // It comes over the river in curtains, and the gusts lean on it.
+        float gust=.5+.5*sin(p.x*.62+p.z*.47-seconds*1.15+1.7*sin(p.z*.31+seconds*.37));
+        p.x+=(p.y-2.4)*(.012+.045*gust);
+        p+=vec3(.012+.045*gust,1.,.006)*end*(.030+.013*fall+.11*fat);
         vec3 a=p-vec3(3.4,2.97,14.4),b=p-vec3(-3.4,2.97,14.4),c=p-vec3(0.,3.2,11.);
         float near=1./(.35+dot(a,a))+1./(.35+dot(b,b))+.7/(.3+dot(c,c));
-        glow=(vec3(.020,.025,.034)+vec3(1.,.66,.34)*.105*near)*(1.-smoothstep(.02,.45,day));
+        glow=vec3(.020,.025,.034)*(.35+1.3*gust)+vec3(1.,.66,.34)*.135*near;
+        glow*=(.62+.9*fat)*(1.-smoothstep(.02,.45,day));
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
         glow*=smoothstep(.35,1.4,gl_Position.w)*(.45+.55*end);
       }`,

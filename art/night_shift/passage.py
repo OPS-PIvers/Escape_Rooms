@@ -658,10 +658,12 @@ def ceiling():
     box(0, (3.325 + FAR) / 2, 2.985, 3.12, FAR - 3.325, 0.1, plaster, 0)
     # Plaster beams spring from each pair of pilasters.
     for y in PILASTERS[1:3]:
-        # Their tops stop just short of the slab: a corner buried in it would
-        # bake black and draw a dark line along the beam.
-        box(0, y, 2.892, 2.5, 0.16, 0.08, plaster, 0.008)
-        box(0, y, 2.919, 2.52, 0.24, 0.028, plaster, 0.004)
+        # Its parts only meet at their edges, and stop just short of the slab:
+        # a face half buried in another bakes black there and draws a dark line
+        # along the beam. The ends die into the cornice.
+        box(0, y, 2.8785, 2.67, 0.16, 0.053, plaster, 0.008)
+        for s in (-1, 1):
+            box(0, y + s * 0.098, 2.919, 2.67, 0.044, 0.028, plaster, 0.004)
     for y in LAMPS:
         # A cast rose round each lamp: a cove, a bead, a ring of leaves, a boss.
         with up_close():

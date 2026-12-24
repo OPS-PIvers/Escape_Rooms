@@ -348,15 +348,21 @@ def coatstand():
                 rail([(0.03, 0, 0.49), (0.272, 0, 0.49)], 0.0095, beech, n=10)
         lathe(0, 0, 0.49, [(0.034, -0.024), (0.045, -0.018), (0.047, 0), (0.045, 0.018), (0.034, 0.024)], brass, n=48)
     # Felt hat hooked over one of the pegs.
-    felt = material("Felt", "362b24", 0.82, micro=450, velvet=0.6)
+    felt = material("Felt", "4a3c32", 0.82, micro=450, velvet=0.75)
     with group(rot=(0, 0, tau / 12)), group((0.239, -0.028, 1.972), rot=(0.052, 0.761, 0.335), scale=(0.94, 1.157, 1)):
         lathe(
             0,
             0,
             0,
             [
-                (0, 0),
-                (0.095, 0),
+                # Hollow: from the peg side you look up into the crown.
+                (0, 0.086),
+                (0.04, 0.094),
+                (0.06, 0.11),
+                (0.075, 0.108),
+                (0.084, 0.086),
+                (0.09, 0.006),
+                (0.097, 0),
                 (0.159, -0.008),
                 (0.17, 0.002),
                 (0.176, 0.011),
@@ -371,7 +377,10 @@ def coatstand():
             felt,
             n=72,
         )
-        cyl(0, 0, 0.039, 0.097, 0.038, black)
+        lathe(0, 0, 0, [(0.0935, 0.0195), (0.0975, 0.0205), (0.0975, 0.057), (0.0925, 0.058)], black, n=72)
+        # The sweatband: a strip of pale leather round the inside.
+        sweat = material("Leather sweatband", "7d5836", 0.55, micro=390)
+        lathe(0, 0, 0, [(0.0862, 0.044), (0.0872, 0.042), (0.0888, 0.006), (0.0905, 0.003)], sweat, n=72)
     with group((-0.213, -0.196, 1.94)):
         scarf()
     # Hale's overcoat hangs by its loop from the peg nearest the door.

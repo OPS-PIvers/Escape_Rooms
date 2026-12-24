@@ -10,12 +10,16 @@
 // changes, so there the lamps ride in the switched channel and the sky's
 // light is turned down here until morning.
 import { loadProbe } from "./archiveModel.js";
+import { HINGES } from "./archiveWalk.js";
 
 // The lamps as the shaders see them (metres, Three.js axes).
 const LAMPS = `
 const vec3 DOOR_LAMP=vec3(0.,3.33,10.91);
 const vec3 PIER_LAMP=vec3(3.4,2.97,14.4);
 const vec3 FIRE=vec3(2.2,.56,12.62);
+// The quay door: its hinge (x, z), and how wide and tall the leaf is.
+const vec2 GATE=vec2(${HINGES.gate.x},${HINGES.gate.z});
+const vec2 LEAF=vec2(1.194,2.14);
 `;
 
 // Value noise that also runs in the small shaders, and a guttering fire.
@@ -213,6 +217,7 @@ vec3 harbourView(sampler2D night,sampler2D quay,vec3 d,vec3 eye,vec2 bend,float 
 
 const power = `
 uniform float day;
+uniform float gate;
 #ifdef FAST_PREVIEW
 uniform float seconds;
 uniform sampler2D dawn;
@@ -222,10 +227,40 @@ varying vec3 axis;
 ${LAMPS}${noiseShader}${harbourShader}
 bool quayside(){return at.z>10.24;}
 bool passage(){return at.z>3.2&&at.z<10.24;}
+// How much of the quay door a line from o along d runs into: x, with soft
+// edges that widen with the distance, and y, how far along the line that is.
+vec2 leaf(vec3 o,vec3 d,float spread){
+  vec2 along=vec2(-cos(gate),sin(gate)),w=GATE-o.xz;
+  float turn=d.x*along.y-d.z*along.x;
+  if(abs(turn)<1e-4)return vec2(0.);
+  float t=(w.x*along.y-w.y*along.x)/turn,s=(w.x*d.z-w.y*d.x)/turn,y=o.y+d.y*t;
+  if(t<=0.)return vec2(0.);
+  float soft=.012+spread*t;
+  return vec2(smoothstep(-soft,soft,s)*smoothstep(LEAF.x+soft,LEAF.x-soft,s)*
+    smoothstep(LEAF.y+soft,LEAF.y-soft,y)*smoothstep(.2,.9,gate),t);
+}
+// What a lamp at p gives a level board here.
+float falls(vec3 p){
+  vec3 to=p-at;
+  float d2=dot(to,to);
+  return max(to.y,0.)/(d2*sqrt(d2)+.05);
+}
 float lampHere(){
   if(at.z>10.14){
     vec2 q=at.xz-FIRE.xz;
-    return 1.+.16*gutter(seconds)*exp(-.42*dot(q,q));
+    float burns=1.+.16*gutter(seconds)*exp(-.42*dot(q,q));
+    // The bake has the quay door shut. Open, it keeps the light of the lamp
+    // over it off the deck behind.
+    if(gate>.2){
+      vec3 to=DOOR_LAMP-at;
+      vec2 met=leaf(at,to,0.);
+      if(met.x>0.&&met.y<1.&&met.y*length(to)>.10){
+        float most=falls(DOOR_LAMP);
+        most/=most+falls(PIER_LAMP)+falls(PIER_LAMP*vec3(-1.,1.,1.))+.8*falls(FIRE)+.012;
+        burns*=1.-.90*most*leaf(at,to,.10/max(.12,1.-met.y)).x;
+      }
+    }
+    return burns;
   }
   return at.z>3.2?day:lamp;
 }
@@ -275,9 +310,9 @@ ${plain}
   float wall=at.z<3.3?max(smoothstep(2.75,2.98,abs(at.x)),smoothstep(2.75,2.98,at.z)):0.;
   // What the lit half of a wall sends back keeps its corners from going black.
   light+=vec3(.052,.041,.028)*wall*smoothstep(.8,1.2,at.y);
-  if(at.z<3.3&&day<1.){
+  if(at.z<3.3){
     vec3 cosy=vec3(1.27,.98,.60)*dot(light,vec3(.3,.55,.15));
-    light=mix(light,cosy,wall*.88*(1.-day)*smoothstep(-.25,.45,(light.b-light.r*.55)/(light.g+.001)));
+    light=mix(light,mix(cosy,vec3(1.08,.99,.86)*dot(light,vec3(.3,.55,.15)),day),wall*.88*smoothstep(-.25,.45,(light.b-light.r*.55)/(light.g+.001)));
     // Green velvet by a blue window would turn teal along its edge.
     if(surfaceKind>4.5&&surfaceKind<5.5&&at.z<-2.6)light=mix(light,cosy,.62*(1.-day));
   }
@@ -385,6 +420,19 @@ const detail = `${plain}
     albedo*=mix(.70,(.34+.72*smoothstep(.0,.55,strand))*(1.-.16*yarn*resolve(.003,footprint)),fine_);
     height=(.0034*strand+.0002*yarn*resolve(.003,footprint))*fine_;
     rough=.86;
+  }
+  if(family==1&&at.z>3.2){
+    // The doors and the joinery out here are met at arm's length, closer than
+    // the swatch was cut for: straight fibres a millimetre or two apart.
+    vec2 f=coords.xy*vec2(50.,900.),fw=fwidth(f);
+    float px=max(fw.x,fw.y),near=1.-smoothstep(.25,.70,px),close=1.-smoothstep(.10,.28,px);
+    if(near>0.){
+      float wave=f.y+1.3*noise3(vec3(f.x*.6,f.y*.03,2.));
+      float line=noise3(vec3(f.x*.45,wave,6.))-.5,hair=noise3(vec3(f.x*1.3,wave*2.7,1.))-.5;
+      line=near*line+close*.8*hair;
+      albedo*=max(.4,1.+.95*line);
+      rough-=.10*line;
+    }
   }
   // Old hide is dressed, not lacquered.
   if(family==2)rough=max(rough,.53);
@@ -515,9 +563,12 @@ vec3 soaked(vec3 v,vec3 n,float pool,bool boards){
   r.y=abs(r.y)+.002;
   r=normalize(r);
   float fresnel=.035+.965*pow(1.-clamp(dot(v,m),0.,1.),4.2);
-  vec4 near=probe(quayReflection,boxed(r,vec3(-3.93,-.02,10.32),vec3(3.93,60.,70.),vec3(0.,1.475,12.5)),max(rough,.42));
+  vec3 way=boxed(r,vec3(-3.93,-.02,10.32),vec3(3.93,60.,70.),vec3(0.,1.475,12.5));
+  vec4 near=probe(quayReflection,way,max(rough,.42));
   // The pictures' lamps are burnt out to white: give the light its amber back.
-  vec3 shown=opened(near.rgb);
+  // The fire in them is laid flat on the brickwork behind it, where a second,
+  // false one would glow in the boards. The real one is drawn below.
+  vec3 shown=opened(near.rgb)*(1.-.94*smoothstep(.88,.97,dot(way,normalize(FIRE-vec3(0.,1.475,12.5)))));
   shown*=mix(vec3(1.),vec3(1.12,.74,.42),smoothstep(.10,.9,min(shown.g,shown.b)*1.6));
   vec3 c=shown*.55+(1.-near.a)*farBank(dawn,r,day,1.+5.*rough)*mix(2.6,1.,day);
   if(tray)return (c+vec3(1.,.40,.10)*(15.+2.*gutter(seconds))*basket(at,r,rough))*fresnel*mix(.30,1.,pool);
@@ -530,6 +581,14 @@ vec3 soaked(vec3 v,vec3 n,float pool,bool boards){
   c=upright(at,r,vec2(0.,14.90),vec2(.06,1.2),vec3(.05,1.,1.),vec3(0.),c,rough);
   c=upright(at,r,FIRE.xz,vec2(.20,.26),vec3(.16,.34,.70),vec3(1.,.40,.10)*(16.+2.*gutter(seconds)),c,rough);
   c=upright(at,r,DOOR_LAMP.xz,vec2(.001,.0),vec3(.12,3.22,3.36),warm*80.,c,rough);
+  // The open quay door stands in it too, dark against the lit glass.
+  if(gate>.2){
+    vec2 met=leaf(at,r,.02+rough*.30);
+    c=mix(c,vec3(.040,.013,.006)+.10*c,met.x*.92);
+    // Edge on, it is still two inches thick.
+    vec2 tip=GATE+LEAF.x*vec2(-cos(gate),sin(gate));
+    c=mix(c,upright(at,r,tip,vec2(.052,LEAF.y),vec3(.05,1.,1.),vec3(0.),c,rough),smoothstep(.2,.9,gate));
+  }
   // From far off a pixel takes in many boards, each throwing the lamps its own
   // way, so the streaks thin out into a dull sheen.
   c=mix(c,c*.72/(1.+7.*max(c.r,max(c.g,c.b))),smoothstep(.016,.060,px));
@@ -544,6 +603,8 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
     vec3 d=normalize(mix(boxed(r,vec3(-3.93,-.02,10.32),vec3(3.93,60.,70.),vec3(0.,1.475,12.5)),r,bare));
     // A painted board flat on the wall is too dull to show one lamp apart.
     float painted=smoothstep(.97,.995,max(abs(n.x),abs(n.z)))*(1.-bare);
+    // Nor does the door's old varnish, at whatever angle it stands.
+    if(paint.a>.5&&paint.a<1.5)painted=max(painted,.85*(1.-smoothstep(.2,.5,abs(n.y))));
     vec4 seen=probe(quayReflection,d,max(rough,.24+.56*painted));
     vec3 sky=farBank(dawn,r,day,1.2+4.*rough);
     s=opened(seen.rgb)+seen.a*day*vec3(.10,.085,.08);
@@ -564,9 +625,11 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
     vec3 d=boxed(r,vec3(-1.4,0.,3.36),vec3(1.4,2.94,10.08),vec3(0.,1.475,6.75));
     // A flat board on the wall would mirror the picture's own edges.
     float board=smoothstep(.97,.995,abs(n.x));
+    // So does the edge of the quay door, folded back into its doorway.
+    if(at.z>10.08&&paint.a>.5&&paint.a<1.5)board=1.;
     s=.008+opened(probe(hallReflection,d,max(rough,.80*board)).rgb)*(1.-.55*board);
     for(int i=0;i<3;i++)
-      s+=vec3(1.,.76,.43)*3.4*spec(v,n,vec3(0.,2.435,i==0?4.64:i==1?6.87:9.),shine*.8);
+      s+=vec3(1.,.76,.43)*3.4*(at.z>10.08?1.-.8*board:1.)*spec(v,n,vec3(0.,2.435,i==0?4.64:i==1?6.87:9.),shine*.8);
     s+=vec3(1.,.66,.46)*day*2.6*spec(v,n,vec3(clamp(at.x,-.6,.6),2.4,10.1),shine*.3);
     return s*(.46+.54*min(light,vec3(1.6)));
   }
@@ -742,6 +805,7 @@ export async function shade() {
     grain,
     uniforms: {
       day: { value: 0 },
+      gate: { value: 0 }, // how far the quay door has swung, in radians
       hallReflection: { value: hall },
       quayReflection: { value: quay },
     },

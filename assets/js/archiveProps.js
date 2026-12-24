@@ -29,11 +29,16 @@ function part(parent, x, y, z, shape, material) {
 const standard = (color, metalness = 0.1, roughness = 0.48, props = {}) =>
   new T.MeshStandardMaterial({ color, metalness, roughness, ...props });
 const brass = standard(0xd59e59, 0.79, 0.31);
+// Turned and lacquered brass, for the pieces a hand goes to: nearly all of
+// what you see in it is the room.
+const polished = standard(0xc9924a, 1, 0.27, { envMapIntensity: 1.5 });
+const worked = standard(0x9a6a33, 0.96, 0.36, { envMapIntensity: 1.35 });
 const patina = standard(0x886335, 0.87, 0.45);
 const ebony = standard(0x1c1512, 0.25, 0.38);
 const steel = standard(0x77736d, 0.74, 0.28);
 const enamel = standard(0x172123, 0.56, 0.33);
 const block = new T.BoxGeometry();
+const knurl = new T.CylinderGeometry(0.0026, 0.0026, 0.036, 6);
 function box(p, x, y, z, w, h, d, m) {
   const o = part(p, x, y, z, block, m);
   o.scale.set(w, h, d);
@@ -69,6 +74,40 @@ function slab(p, x, y, z, w, h, d, m, r) {
 }
 function disc(p, x, y, z, r, d, m, n = 48) {
   const o = part(p, x, y, z, new T.CylinderGeometry(r, r, d, n), m);
+  o.rotation.x = Math.PI / 2;
+  return o;
+}
+// A piece off the lathe, its axis toward the viewer. profile lists radius and
+// depth from the back edge to the middle of the face.
+function turning(p, x, y, z, profile, m, n = 96) {
+  const points = profile.map(([r, d]) => new T.Vector2(Math.max(r, 1e-5), d));
+  // A corner is a corner: every flat gets normals of its own.
+  const shape = new T.LatheGeometry(points, n).toNonIndexed();
+  const at = shape.attributes.position,
+    normals = new Float32Array(at.count * 3),
+    a = new T.Vector3(),
+    b = new T.Vector3(),
+    c = new T.Vector3();
+  for (let i = 0; i < at.count; i += 3) {
+    a.fromBufferAttribute(at, i);
+    b.fromBufferAttribute(at, i + 1).sub(a);
+    c.fromBufferAttribute(at, i + 2).sub(a);
+    b.cross(c).normalize();
+    // Around the axis the surface stays round.
+    const out = Math.hypot(b.x, b.z) * Math.sign(b.x * a.x + b.z * a.z || 1);
+    for (let k = 0; k < 3; k++) {
+      const vx = at.getX(i + k),
+        vz = at.getZ(i + k),
+        r = Math.hypot(vx, vz);
+      const flat = r < 1e-4;
+      normals.set(
+        flat ? [0, 1, 0] : [(vx / r) * out, b.y, (vz / r) * out],
+        (i + k) * 3,
+      );
+    }
+  }
+  shape.setAttribute("normal", new T.BufferAttribute(normals, 3));
+  const o = part(p, x, y, z, shape, m);
   o.rotation.x = Math.PI / 2;
   return o;
 }
@@ -343,14 +382,45 @@ export function safe(parent, hinge = [-0.618, 0.88, -2.183]) {
   for (const [r, z, d, m] of [
     [0.243, 0.009, 0.012, ebony],
     [0.225, 0.019, 0.014, patina],
-    [0.211, 0.033, 0.022, brass],
+    [0.211, 0.033, 0.022, polished],
     [0.193, 0.046, 0.018, ebony],
-    [0.121, 0.063, 0.042, brass],
-    [0.103, 0.089, 0.046, patina],
-    [0.076, 0.112, 0.026, brass],
-    [0.055, 0.128, 0.015, ebony],
   ])
     disc(dial, 0, 0, z, r, d, m, 64);
+  // The knob: a dished skirt that carries the index, a knurled grip, and a
+  // domed cap with a black button let into it.
+  turning(dial, 0, 0, 0, [
+    [0.121, 0.052],
+    [0.121, 0.071],
+    [0.1185, 0.0755],
+    [0.114, 0.077],
+    [0.109, 0.0755],
+    [0.095, 0.0835],
+    [0.0835, 0.094],
+    [0.0805, 0.097],
+  ], worked);
+  turning(dial, 0, 0, 0, [
+    [0.0745, 0.09],
+    [0.0745, 0.131],
+    [0.0725, 0.1345],
+    [0.0675, 0.137],
+    [0.064, 0.1355],
+    [0.0555, 0.1375],
+    [0.045, 0.1392],
+    [0.042, 0.1392],
+    [0.0405, 0.1375],
+  ], polished);
+  for (let i = 0; i < 60; i++) {
+    const a = ((i + 0.5) * tau) / 60;
+    const ridge = part(dial, Math.cos(a) * 0.0745, Math.sin(a) * 0.0745, 0.112, knurl, polished);
+    ridge.rotation.set(Math.PI / 2, 0, 0);
+  }
+  turning(dial, 0, 0, 0, [
+    [0.0405, 0.1372],
+    [0.038, 0.1405],
+    [0.031, 0.1432],
+    [0.018, 0.1456],
+    [0, 0.1464],
+  ], ebony);
   part(
     dial,
     0,
@@ -359,10 +429,11 @@ export function safe(parent, hinge = [-0.618, 0.88, -2.183]) {
     new T.CircleGeometry(0.194, 96),
     new T.MeshBasicMaterial({ map: dialMap() }),
   );
-  rim(dial, 0, 0, 0.054, 0.198, 0.009, brass);
-  rim(dial, 0, 0, 0.102, 0.101, 0.009, brass);
-  rim(dial, 0, 0, 0.113, 0.083, 0.005, brass);
-  box(dial, 0, 0.09, 0.126, 0.009, 0.064, 0.005, ebony);
+  rim(dial, 0, 0, 0.054, 0.198, 0.009, polished);
+  // The index: a black line cut down the skirt from the grip to the scale.
+  const index = box(dial, 0, 0.0975, 0.0835, 0.0062, 0.034, 0.004, ebony);
+  index.rotation.x = 0.66;
+  box(dial, 0, 0.1145, 0.0775, 0.0062, 0.014, 0.004, ebony);
   for (let i = 0; i < 16; i++) {
     const a = (i * tau) / 16;
     disc(
@@ -378,16 +449,46 @@ export function safe(parent, hinge = [-0.618, 0.88, -2.183]) {
   }
   // Weighted three-spoke bolt handle.
   const handle = group(panel, 0.41, -0.035, 0.012);
-  disc(handle, 0, 0, 0.024, 0.071, 0.045, patina);
-  disc(handle, 0, 0, 0.073, 0.028, 0.09, brass);
+  turning(handle, 0, 0, 0, [
+    [0.071, 0.002],
+    [0.071, 0.019],
+    [0.0685, 0.0235],
+    [0.062, 0.0255],
+    [0.0575, 0.0245],
+    [0.051, 0.0275],
+    [0.0425, 0.035],
+    [0.036, 0.0455],
+    [0.031, 0.058],
+    [0.0275, 0.074],
+    [0.0275, 0.095],
+  ], worked);
   for (let j = 0; j < 3; j++) {
     const spoke = group(handle, 0, 0, 0.111);
     spoke.rotation.z = (j * tau) / 3 + 0.25;
-    disc(spoke, 0, 0.083, 0, 0.012, 0.151, brass, 20).rotation.x = 0;
-    part(spoke, 0, 0.16, 0, new T.SphereGeometry(0.022, 18, 12), brass);
+    // Each spoke swells toward its ball and is collared where they meet.
+    turning(spoke, 0, 0, 0, [
+      [0.0125, 0.03],
+      [0.0095, 0.05],
+      [0.0095, 0.075],
+      [0.0125, 0.118],
+      [0.0125, 0.1285],
+      [0.0165, 0.1305],
+      [0.0165, 0.136],
+      [0.0125, 0.138],
+      [0.0115, 0.146],
+    ], polished, 28).rotation.x = 0;
+    part(spoke, 0, 0.16, 0, new T.SphereGeometry(0.022, 36, 24), polished);
   }
-  disc(handle, 0, 0, 0.113, 0.039, 0.047, brass);
-  disc(handle, 0, 0, 0.14, 0.022, 0.01, steel, 6);
+  turning(handle, 0, 0, 0, [
+    [0.034, 0.089],
+    [0.039, 0.0935],
+    [0.039, 0.1285],
+    [0.0365, 0.133],
+    [0.0295, 0.1365],
+    [0.026, 0.1365],
+  ], polished);
+  disc(handle, 0, 0, 0.1365, 0.0262, 0.003, ebony, 48);
+  disc(handle, 0, 0, 0.14, 0.02, 0.01, steel, 6);
   hinge.traverse((o) => {
     if (o.isMesh) o.name = "lock";
   });

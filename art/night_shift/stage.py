@@ -236,6 +236,14 @@ class NightShift(Rules):
             points[rim, 2] = np.clip(points[rim, 2], 0.2, 1.95 if name == "gate" else 2.2)
             facing = np.where(edge, out, np.where(np.abs(points[:, 4]) > 0.5, np.sign(points[:, 4]), np.sign(points[:, 1] - middle)))
             points[rim, 1] = (middle + facing * 0.26)[rim]
+        if name == "hall":
+            # The ceiling beams are let into the cornice, where it is black. Their
+            # edges run on from there, so the corners read the light in the open.
+            x, y, z = points[:, 0], points[:, 1], points[:, 2]
+            beam = (np.abs(y + 5.68) < 0.13) | (np.abs(y + 8.06) < 0.13)
+            beam &= (np.abs(np.abs(x) - 1.33) < 0.012) & (z > 2.84)
+            points[beam, 0] *= 0.84
+            points[beam, 2] = np.minimum(z[beam], 2.918)
         if name == "exit-frame":
             # The doorway's own depth, which the door hides while it is shut.
             jamb = (np.abs(points[:, 3]) > 0.7) & (np.abs(points[:, 0]) < 0.7) & (points[:, 1] < -2.98)
