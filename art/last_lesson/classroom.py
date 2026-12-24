@@ -115,8 +115,8 @@ def notices(side):
         with group((cx, -0.008, cz), rot=(0, tilt * pi / 180, 0)):
             mesh("Notice", verts, faces, atlas, False, uvs)
             with up_close():
-                ball(0, -0.012, h / 2 - 0.03, 0.009, 0.008, 0.009, pin_red)
-                bar((0, -0.012, h / 2 - 0.03), (0, 0.008, h / 2 - 0.03), 0.0012, steel, n=6)
+                ball(0, -0.012, h / 2 - 0.0125, 0.0085, 0.008, 0.0085, pin_red)
+                bar((0, -0.012, h / 2 - 0.0125), (0, 0.008, h / 2 - 0.0125), 0.0012, steel, n=6)
 
 
 pin_red = material("Pin red", "a32420", 0.35, coat=0.3)

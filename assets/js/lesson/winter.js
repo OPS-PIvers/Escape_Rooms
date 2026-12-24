@@ -5,6 +5,122 @@ import { add, mesh, printed, seeded, canvasMap, tau, getAnisotropy } from "../ki
 import { asset } from "../archiveModel.js";
 
 const { smoothstep, lerp } = T.MathUtils;
+
+// The sun stands at (-7.1, 5.1, -14): this is where shadows fall on level
+// snow, and how long they are for each metre of height.
+const FALL = { x: 0.452, z: 0.892, length: 3.08 };
+
+// How much sun reaches a point of snow past the shadow map: every tree lays
+// its own outline across the ground, softer towards the tip.
+function sunlit(trees, x, z) {
+  let light = 1;
+  for (const { x: tx, z: tz, h, wide, kind } of trees) {
+    const dx = x - tx, dz = z - tz;
+    const along = (dx * FALL.x + dz * FALL.z) / (FALL.length * h);
+    if (along < -0.01 || along > 1) continue;
+    const across = Math.abs(dx * FALL.z - dz * FALL.x) / h;
+    if (across > 0.36) continue;
+    // Bare trunk, then the tiers of branches narrowing to the leader.
+    const tier = Math.sin(along * (kind ? 41 : 67) + tx) * (kind ? 0.05 : 0.022);
+    const half = along < 0.13 ? 0.018 : wide * ((kind ? 0.27 : 0.31) * (1 - along) ** 0.9 + tier * (1 - along));
+    const soft = 0.012 + 0.05 * along;
+    light *= 1 - smoothstep(half - across, -soft, soft) * (1 - 0.55 * along);
+  }
+  return light;
+}
+
+// Snow heaped round each trunk with a tail down the wind, and the dimmer
+// light under its branches.
+function drifts(trees, x, z) {
+  let y = 0, shade = 1;
+  for (const { x: tx, z: tz, h } of trees) {
+    const dx = x - tx, dz = z - tz, d = dx * dx + dz * dz;
+    if (d > 0.3 * h * h) continue;
+    const tail = 1 + 0.55 * Math.max(0, (dx * 0.8 + dz * 0.6) / Math.sqrt(d + 0.01));
+    const lump = 1 + 0.16 * Math.sin(5 * Math.atan2(dz, dx) + tx * 3);
+    y += (0.08 + 0.034 * h) * Math.exp(-d / (0.0085 * h * h * tail * lump));
+    shade *= 1 - 0.34 * Math.exp(-d / (0.035 * h * h));
+  }
+  return [y, shade];
+}
+// Ripples the wind left, and the slow roll of the fields further out.
+const breeze = (x, z) => 0.45 * Math.sin(0.89 * x - 0.47 * z) + 0.2 * Math.cos(x + 1.9 * z) + 0.16 * Math.cos(3 * x - 2 * z);
+// They rise to a low crest, so the snow meets the painted woods in a rolling
+// line, and fall away behind it.
+const rolling = (x, z) => {
+  const r = Math.hypot(x, z), a = Math.atan2(x, z);
+  const crest = 2.15 + 0.34 * Math.sin(3 * a + 1.1) + 0.2 * Math.sin(7 * a) + 0.09 * Math.sin(17 * a + 2);
+  return (
+    smoothstep(r, 9, 25) * (0.3 * Math.sin(0.21 * x + 0.4) * Math.cos(0.17 * z) + 0.13 * Math.sin(0.34 * x - 0.27 * z)) +
+    crest * smoothstep(r, 23, 40) - 3.4 * smoothstep(r, 41, 53)
+  );
+};
+// The lie of the snow anywhere past the fence.
+const lie = (x, z) => {
+  const wind = breeze(x, z);
+  const bank = Math.exp(-((Math.max(Math.abs(x), Math.abs(z)) - 5.4) ** 2) / 0.84);
+  return 0.082 + 0.096 * wind + bank * (0.36 + 0.19 * wind) + rolling(x, z);
+};
+
+// The same snow carried on from the edge of the yard, under the trees and
+// out to where the painted fields take over.
+function country(low, stand, mat) {
+  const round = low ? 300 : 480, rows = low ? 40 : 64;
+  const from = 8.4, to = 54;
+  const spots = [], colours = [], sunny = [], uv = [], index = [];
+  for (let j = 0; j <= rows; j++)
+    for (let i = 0; i <= round; i++) {
+      const a = (i / round) * tau, s = Math.sin(a), c = Math.cos(a);
+      const start = from / Math.max(Math.abs(s), Math.abs(c));
+      const r = start * (to / start) ** (j / rows);
+      const x = r * s, z = r * c;
+      const [heap, dim] = drifts(stand, x, z);
+      const shade = (0.965 + 0.095 * breeze(x, z)) * dim;
+      spots.push(x, lie(x, z) + heap - (j ? 0 : 0.02), z);
+      colours.push(shade, shade, 0.96 * shade);
+      sunny.push(sunlit(stand, x, z), 1);
+      uv.push(x / 17 + 0.5, 0.5 - z / 17);
+      if (j < rows && i < round) {
+        const k = j * (round + 1) + i, up = k + round + 1;
+        index.push(k, up, k + 1, up, up + 1, k + 1);
+      }
+    }
+  // Snow packed in uneven lumps against the bark of the nearer trees.
+  const turns = 36, rings = 9;
+  for (const { x: tx, z: tz, h } of stand) {
+    if (Math.hypot(tx, tz) > 27) continue;
+    const base = spots.length / 3;
+    for (let j = 0; j <= rings; j++)
+      for (let i = 0; i <= turns; i++) {
+        const a = (i / turns) * tau, out = (j / rings) ** 1.4;
+        const lump = 0.5 * Math.sin(3 * a + tx) + 0.32 * Math.sin(5 * a + 2 * tz) + 0.2 * Math.sin(11 * a + 5 * tx);
+        const reach = h * (0.012 + out * (0.082 + 0.014 * lump));
+        const x = tx + reach * Math.sin(a), z = tz + reach * Math.cos(a);
+        const [heap, dim] = drifts(stand, x, z);
+        const pack = h * (0.013 + 0.004 * lump) * Math.exp(-((out / 0.5) ** 2)) * smoothstep(out, -0.25, 0.18);
+        const shade = (0.965 + 0.095 * breeze(x, z)) * dim * (0.72 + 0.28 * smoothstep(out, 0, 0.3));
+        spots.push(x, lie(x, z) + heap + pack + 0.012 - 0.05 * smoothstep(out, 0.7, 1), z);
+        colours.push(shade, shade, 0.97 * shade);
+        sunny.push(sunlit(stand, x, z), 1);
+        uv.push(x / 17 + 0.5, 0.5 - z / 17);
+        if (j < rings && i < turns) {
+          const k = base + j * (turns + 1) + i, up = k + turns + 1;
+          index.push(k, up, k + 1, up, up + 1, k + 1);
+        }
+      }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(spots, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(colours, 3));
+  g.setAttribute("sunny", new T.Float32BufferAttribute(sunny, 2));
+  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  const land = mesh(g, mat);
+  land.receiveShadow = true;
+  return land;
+}
+
 export async function winter(scene, low) {
   const loader = new T.TextureLoader();
   const [dawn, pine] = await Promise.all(
@@ -103,7 +219,7 @@ export async function winter(scene, low) {
     return geo;
   });
   // Arrange in broken clusters, leaving a gap to see the open fields.
-  const trees = [];
+  const trees = [], stand = [];
   for (let row = 0; row < 3; row++)
     for (let j = 0; j < 24 + 12 * row; j++) {
       const a = ((j + rand() * 0.82) * tau) / (24 + 12 * row) - Math.PI;
@@ -112,8 +228,11 @@ export async function winter(scene, low) {
       const h = lerp(4, 11, rand()) * (row === 2 ? 1.2 : 1);
       // None growing through the school.
       if (r * Math.sin(a) > -15 && r * Math.sin(a) < 15 && -r * Math.cos(a) > 4.4 && -r * Math.cos(a) < 12) continue;
-      const t = add(scene, mesh(types[Number(rand() < 0.46)], trunk), r * Math.sin(a), 0.46 * h, -r * Math.cos(a));
-      t.scale.set(h * (0.82 + rand() * 0.4), h, h);
+      const x = r * Math.sin(a), z = -r * Math.cos(a), kind = Number(rand() < 0.46);
+      const t = add(scene, mesh(types[kind], trunk), x, 0.46 * h + rolling(x, z), z);
+      const wide = 0.82 + rand() * 0.4;
+      t.scale.set(h * wide, h, h);
+      stand.push({ x, z, h, wide, kind });
       t.rotation.y = -a;
       t.castShadow = row === 0;
       trees.push(t);
@@ -126,6 +245,7 @@ export async function winter(scene, low) {
     [9.7, 2.4, 10, 0],
   ]) {
     const t = add(scene, mesh(types[n], trunk), x, 0.47 * h, z);
+    stand.push({ x, z, h, wide: 1, kind: n });
     t.rotation.y = Math.atan2(-x, -z);
     t.scale.setScalar(h);
     t.castShadow = true;
@@ -159,16 +279,15 @@ export async function winter(scene, low) {
   snow.repeat.set(5, 5);
   const ground = new T.PlaneGeometry(17, 17, low ? 196 : 300, low ? 196 : 300);
   ground.rotateX(-Math.PI / 2);
-  const { position } = ground.attributes;
-  const colours = [];
   const ridge = (a, span) => Math.exp((-a * a) / span);
+  const { position } = ground.attributes;
+  const colours = [], sunny = [];
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i),
       z = position.getZ(i);
     const r = Math.max(Math.abs(x), Math.abs(z));
     const edge = smoothstep(r, 2.7, 5.4);
-    const wind =
-      0.45 * Math.sin(0.89 * x - 0.47 * z) + 0.2 * Math.cos(x + 1.9 * z) + 0.16 * Math.cos(3 * x - 2 * z) + 0.1 * rand();
+    const wind = breeze(x, z) + 0.1 * rand();
     let y = 0.018 * wind + 0.025 * edge;
     const bank = ridge(r - 5.4, 0.84);
     y += bank * (0.36 + 0.19 * wind) + edge * (0.057 + 0.078 * wind);
@@ -183,23 +302,40 @@ export async function winter(scene, low) {
     const path = z - 0.023 + (x * 0.103) / (1 + 0.028 * x * x);
     const trail = (ridge(path - 0.31, 0.006) + ridge(path + 0.31, 0.006)) * smoothstep(-x, -0.56, 0.1);
     y -= 0.028 * trail;
-    const shade = 0.96 + 0.095 * wind - 0.105 * trail + Math.min(0, y) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
+    let shade = 0.96 + 0.095 * wind - 0.105 * trail + Math.min(0, y) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
+    if (r > 5.6) {
+      const [heap, dim] = drifts(stand, x, z);
+      y += heap;
+      shade *= dim;
+    }
+    const past = smoothstep(r, 6.9, 8.2);
+    sunny.push(past ? sunlit(stand, x, z) : 1, past);
     colours.push(shade, shade, 0.96 * shade);
     position.setY(i, y);
   }
   ground.setAttribute("color", new T.Float32BufferAttribute(colours, 3));
+  ground.setAttribute("sunny", new T.Float32BufferAttribute(sunny, 2));
   ground.computeVertexNormals();
-  const field = mesh(ground, printed(snow, 0.92, { vertexColors: true, bumpMap: snow, bumpScale: 0.021, color: 0xe5eaf7 }));
+  const crust = printed(snow, 0.92, { vertexColors: true, bumpMap: snow, bumpScale: 0.021, color: 0xe5eaf7 });
+  // Hand over from the shadow map to the trees' own outlines past the fence.
+  crust.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "void main() {",
+      "attribute vec2 sunny;\nvarying vec2 vSunny;\nvoid main() {\n  vSunny = sunny;",
+    );
+    const lights = T.ShaderChunk.lights_fragment_begin
+      .replace(
+        "getDirectionalLightInfo( directionalLight, directLight );",
+        "$&\n\t\tdirectLight.color *= mix( 1., vSunny.x, vSunny.y );\n\t\tvec3 open = directLight.color;",
+      )
+      .replace("vDirectionalShadowCoord[ i ] ) : 1.0;", "$&\n\t\tdirectLight.color = mix( directLight.color, open, vSunny.y );");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying vec2 vSunny;\nvoid main() {")
+      .replace("#include <lights_fragment_begin>", lights);
+  };
+  const field = mesh(ground, crust);
   field.receiveShadow = true;
-  scene.add(field);
-  const pasture = add(
-    scene,
-    mesh(new T.PlaneGeometry(160, 160), new T.MeshBasicMaterial({ color: 0xb2bfd8 })),
-    0,
-    -0.081,
-    0,
-  );
-  pasture.rotation.x = -Math.PI / 2;
+  scene.add(field, country(low, stand, crust));
   // A few last flakes, nearly still. Their speed is tied to real time.
   const coords = new Float32Array(3 * (low ? 240 : 640));
   for (let k = 0; k < coords.length; k++) coords[k] = rand() * 16 - 8;

@@ -62,6 +62,7 @@ studio.fine.update(
         "bricks-loose-2",
         "bricks-loose-3",
         "boiler",
+        "boiler-chain",
         "records",
         "gramophone",
         "scale",
@@ -96,7 +97,7 @@ class Lesson(Rules):
         # leaves a dark patch where it stood) move during play. The
         # pendants' opal globes enclose their bulbs, so they must not shade
         # their own light (it broke the ceiling into faceted shadows).
-        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "bookcase", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose", "bricks-loose-2", "bricks-loose-3", "bulb", "loft-lantern", "dress-seams"})
+        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "bookcase", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose", "bricks-loose-2", "bricks-loose-3", "bulb", "loft-lantern", "dress-seams", "boiler-chain"})
 
     def density(self, name):
         # The dim attic is seen by moonlight and torch: a coarser chart there
@@ -105,6 +106,9 @@ class Lesson(Rules):
             return 34
         if name == "cellar-door":
             return 110
+        # Tools hang a finger's breadth off their board, over crisp shadows.
+        if name == "bench-olsen":
+            return 104
         return 52 if name in {"building", "nook", "cellar"} else 56
 
     def smallest_chart(self, name):
@@ -117,7 +121,7 @@ class Lesson(Rules):
     def softness(self, name, mat):
         # A railing's or a brace's long shadow over a wall steps from texel
         # to texel unless its edge is spread over one and a half of them.
-        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else 0.014 if name == "cellar-door" else 0.0
+        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else {"cellar-door": 0.014, "bench-olsen": 0.007}.get(name, 0.0)
 
     def touch_up(self, name, verts, light, materials):
         # The loft lantern's frame stands a hand's breadth from its bulb and
@@ -197,7 +201,7 @@ LAYOUT = dict(
     # with their moving counterparts after the bake.
     ignore=[
         "attic-ladder+hatch", "padlock+trapdoor", "coat+coathooks", "coathooks+scarf", "dress-form+dress-seams", "trunk+trunk-lid",
-        "boiler+pipes", "chimney-cellar+pipes",
+        "boiler+pipes", "boiler+boiler-chain", "chimney-cellar+pipes",
     ],
 )
 

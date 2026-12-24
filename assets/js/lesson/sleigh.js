@@ -10,7 +10,7 @@ const sides = [-1, 1];
 const PI = Math.PI;
 function curve(parent, mat, r, points) {
   const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
-  return add(parent, mesh(new T.TubeGeometry(path, 40, r, 8), mat));
+  return add(parent, mesh(new T.TubeGeometry(path, 64, r, 14), mat));
 }
 function block(group, mat, x, y, z, w, h, d, angle = 0, bevel = 0.005) {
   const obj = add(group, mesh(bevel ? softBox(w, h, d, bevel) : new T.BoxGeometry(w, h, d), mat), x, y, z);
@@ -52,7 +52,7 @@ function chassis(g, wood, brass, iron) {
   runner.bezierCurveTo(1.26, 0.541, 1.245, 0.082, 0.67, 0.082);
   runner.lineTo(-0.91, 0.082);
   runner.closePath();
-  const bent = new T.ExtrudeGeometry(runner, { depth: 0.046, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 2 });
+  const bent = new T.ExtrudeGeometry(runner, { curveSegments: 40, depth: 0.046, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 2 });
   for (const side of sides) {
     const z = 0.32 * side;
     add(g, mesh(bent, red), 0, 0, z - 0.023);

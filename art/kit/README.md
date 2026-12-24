@@ -85,6 +85,8 @@ Export and contact sheet:
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
 
+Large flat faces get a light chart by themselves. A curved or rough surface built as a lattice of quads (a field stone, a saw blade) can have one too: name its first `nx * ny` faces row by row and set `obj["gridded"] = (nx, ny, texels per metre)` on the object. Shadows then keep their edges across it instead of smearing from vertex to vertex. `boiler_room._stone` is the example.
+
 ## Shared props and layout checks
 
 `art/kit/props/` is the shared prop library every room builds from: `books`, `shelving`, `seating`, `tables`, `electronics`, `decor`, `doors` and `finishes` (materials, made on first use so a room only pays for what it uses). Pictures a room paints itself (book spines, fabric prints, posters) are registered with `props/art.py`. Reuse or upgrade a piece here before modelling one in a room folder.

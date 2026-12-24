@@ -6,6 +6,7 @@ docstring says otherwise. Hand tools lie on the XY plane with +Y up the wall
 and +Z out from it: hang them with `on_wall(x, y, z)`.
 """
 
+from contextlib import nullcontext
 from functools import lru_cache
 from math import atan2, cos, pi, sin, sqrt, tau
 from random import Random
@@ -23,6 +24,7 @@ from studio import (
     data,
     group,
     iron,
+    item,
     ivory,
     lathe,
     linen,
@@ -69,9 +71,10 @@ copper = material("Oiler copper", "9b5a36", 0.32, 0.92, speckle=24)
 tin_red = material("Tobacco tin red", "7e2a20", 0.42, 0.2, coat=0.25)
 tin_green = material("Coffee tin green", "2f4c3a", 0.42, 0.2, coat=0.25)
 vise_blue = material("Vise enamel", "33444b", 0.42, 0.35, speckle=20, micro=150, coat=0.1)
-whitewash = [
-    material("Whitewashed stone plaster " + k, v, 0.94, speckle=7, micro=60)
-    for k, v in (("a", "c4beae"), ("b", "bab3a3"), ("c", "cbc6b8"), ("d", "b2ab9b"))
+# Field stone with the lime worn off its proud faces: greys, buffs, a rusty one.
+fieldstone = [
+    material("Fieldstone " + k, v, 0.93, speckle=7, micro=60)
+    for k, v in (("grey", "8d887d"), ("buff", "a5967c"), ("ash", "9a9488"), ("blue", "787b7e"), ("tan", "9c8a6e"), ("rust", "93775c"), ("pale", "b3a992"))
 ]
 whitewash_joint = material("Whitewashed joint plaster", "b9b2a2", 0.97, speckle=9, micro=60)
 bulb_glass = material("Cellar bulb", "fff0cf", 0.25, emit=("ffcf86", 9))
@@ -391,7 +394,7 @@ def water_column(h=0.46):
         bar((gx + 0.013, y + s * 0.008, 0.09), (gx + 0.013, y + s * 0.008, h - 0.09), 0.0021, brass, n=8)
 
 
-def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), sections=6, fire=True):
+def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), sections=6, fire=True, chain=None):
     """A coal-fired cast-iron sectional steam boiler. Each section is its own
     casting, drawn together by tie rods; the front carries two flue doors,
     a fire door with an open slide damper, an ash door with its draught flap,
@@ -529,11 +532,14 @@ def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), s
             box(0.012, -0.01, 0, 0.07, 0.01, 0.02, worn_casting, 0.004)
             cyl(0.018, -0.03, 0, 0.011, 0.035, worn_casting, flat, n=20)
     # Its chain runs up to the regulator lever on top.
+    # As an item of its own (`chain`) a room can let it cast no baked shadow:
+    # links this fine only leave smudges on the castings.
     links = 48
-    for k in range(links):
-        z = 0.42 + k * (h + 0.1 - 0.42) / links
-        with group((0.338 + 0.01 * sin(pi * k / links), face - 0.076 - 0.012 * k / links, z), rot=(0, 0, pi / 2 * (k % 2))):
-            ring(0, 0, 0, 0.0125, 0.0021, worn_casting, side, n=14)
+    with item(chain) if chain else nullcontext():
+        for k in range(links):
+            z = 0.42 + k * (h + 0.1 - 0.42) / links
+            with group((0.338 + 0.01 * sin(pi * k / links), face - 0.076 - 0.012 * k / links, z), rot=(0, 0, pi / 2 * (k % 2))):
+                ring(0, 0, 0, 0.0125, 0.0021, worn_casting, side, n=14)
     with group((0.338, y0 + 0.02, h + 0.1)):
         cyl(0, 0.05, -0.05, 0.02, 0.09, casting, n=24)
         lathe(0, 0.05, -0.01, [(0, 0), (0.05, 0), (0.055, 0.01), (0.055, 0.02), (0.03, 0.034), (0, 0.036)], casting, 40)
@@ -913,8 +919,9 @@ def screwdriver(length=0.2, r=0.0115, m=wood):
 
 
 def _blade(lower, upper, length, thick, m=saw_steel, nx=28, ny=5):
-    """A flat steel blade between two edges, skinned in small squares: long
-    thin triangles would smear the baked light along it."""
+    """A flat steel blade between two edges, skinned in small squares with a
+    light chart of its own: long thin triangles would smear the baked light
+    along it."""
     verts, faces = [], []
     for z in (thick, 0):
         for j in range(ny + 1):
@@ -931,7 +938,7 @@ def _blade(lower, upper, length, thick, m=saw_steel, nx=28, ny=5):
     rim = [i for i in range(nx + 1)] + [j * k + nx for j in range(1, ny + 1)] + [ny * k + i for i in range(nx - 1, -1, -1)] + [j * k for j in range(ny - 1, 0, -1)]
     for a, b in zip(rim, rim[1:] + rim[:1]):
         faces.append((b, a, a + back, b + back))
-    mesh(m.name, verts, faces, m)
+    mesh(m.name, verts, faces, m)["gridded"] = (nx, ny, 150)
 
 
 def try_square():
@@ -1068,11 +1075,11 @@ def folded_rag(w=0.2, d=0.15, m=linen, seed=2):
 
 # --- The walls ------------------------------------------------------------------
 def rubble_wall(length, z0, z1, holes=(), seed=1, stone=None, joint=None, back=0.3, dress=0.0):
-    """A coursed rubble wall under many coats of whitewash: its joint face at
+    """A coursed rubble wall, its old limewash worn thin: its joint face at
     y = 0 facing -Y, x from 0 to `length`, stones standing up to 3 cm proud. `holes` are
     (x0, x1, z0, z1) openings; the stones stop `dress` short of them, where a
     casing covers the rest."""
-    stone = stone or whitewash
+    stone = stone or fieldstone
     joint = joint or whitewash_joint
     rng = Random(seed)
     cuts = sorted({z0, z1, *[z for h in holes for z in h[2:] if z0 < z < z1]})
@@ -1146,7 +1153,7 @@ def _stone(x0, x1, z0, z1, rng, tints):
             verts.append((x0 + u + du + sx + wob * (ex < lip), min(y, 0.004), z0 + v + dv + sz + wob * (ez < lip)))
     n = len(us)
     faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(vs) - 1) for i in range(n - 1)]
-    mesh("Stone", verts, faces, rng.choice(tints), True)
+    mesh("Stone", verts, faces, rng.choice(tints), True)["gridded"] = (n - 1, len(vs) - 1, 74)
 
 
 # --- Light, music and weather ---------------------------------------------------
@@ -1240,8 +1247,9 @@ def gramophone(case=wood, label="Grade 7"):
 
 def drifted_snow(w=0.86, reach=0.15, height=0.045, seed=4):
     """Snow blown in under a door: x across the sill, y from 0 (the door)
-    out toward +Y, feathering to nothing."""
-    nx, ny = 44, 12
+    out toward +Y, feathering to nothing in crumbs and single grains."""
+    nx, ny = 110, 18
+    ragged = lambda u: 0.75 + 0.3 * noise.noise(Vector((u * 24, 9, seed))) + 0.24 * noise.noise(Vector((u * 61, 4, seed)))
     verts = []
     for j in range(ny + 1):
         for i in range(nx + 1):
@@ -1249,12 +1257,18 @@ def drifted_snow(w=0.86, reach=0.15, height=0.045, seed=4):
             p = Vector((u * 5.3 + seed, v * 1.7, 0.3))
             out = reach * (0.45 + 0.75 * max(0.0, 0.5 + noise.noise(Vector((u * 3.1 + seed, 0, 0)))) + 0.18 * noise.noise(Vector((u * 13, 2, seed))))
             # It thins away toward both jambs.
-            out *= 0.2 + 0.8 * min(1, sin(pi * u) * 2.2)
+            out *= (0.2 + 0.8 * min(1, sin(pi * u) * 2.2)) * ragged(u)
             top = height * (0.5 + 0.8 * max(0.0, 0.45 + noise.noise(Vector((u * 2.6, 5, seed))))) * min(1, sin(pi * min(1, max(0, u))) * 3)
-            z = top * (1 - v) ** 1.9 + 0.0035 * (noise.noise(p * 2.3) + 0.4) * (1 - v)
+            z = top * (1 - v) ** 1.6 + (0.004 * noise.noise(p * 2.3) + 0.003 * noise.noise(p * 9) + 0.002) * (1 - v**4)
             verts.append(((u - 0.5) * w, v * out, max(0.0006, z) if v < 1 and 0 < i < nx else -0.001))
     faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     mesh("Snow", verts, faces, snow, True)
+    rng = Random(seed)
+    for k in range(150):
+        u = 0.5 + 0.46 * rng.uniform(-1, 1)
+        far = reach * (0.55 + 0.8 * rng.random() ** 2) * min(1, sin(pi * u) * 2)
+        size = rng.choice((0.0012, 0.0018, 0.0026, 0.004)) * rng.uniform(0.8, 1.3)
+        ball((u - 0.5) * w, far, size * 0.3, size, size * rng.uniform(0.7, 1.1), size * 0.6, snow)
 
 
 def floor_drain(r=0.11):

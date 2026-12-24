@@ -412,7 +412,7 @@ export function looks(c, s) {
         "</p>",
     ],
     attic: ["The attic", "<p>Bare rafters and roof boards, frost on the nail points. The planks down the middle are safe to walk on; everywhere else is joists and lath.</p>"],
-    cellar: ["The boiler room", "<p>Whitewashed stone walls, warm and dry. It smells of coal smoke and oil.</p>"],
+    cellar: ["The boiler room", "<p>Fieldstone walls, their whitewash worn thin. It’s warm and dry. It smells of coal smoke and oil.</p>"],
     pole: ["The window pole", "<p>A long oak pole with a brass hook on the end, for the high windows and the hatches nobody can reach. It lies where you set it down.</p>"],
     hooks: ["The pole hooks", "<p>Two brass hooks on the pier by the windows, worn bright where a long pole has rested on them for years. They’re empty.</p>"],
     flagstand: ["The flag stand", "<p>An iron stand with an empty socket. The school flag lies folded beside it, with its brass eagle.</p>"],

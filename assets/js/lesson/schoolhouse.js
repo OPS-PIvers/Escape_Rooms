@@ -19,7 +19,7 @@ function timber(scene) {
       ctx.fillStyle = "#eae5dc";
       ctx.fillRect(0, 0, w, h);
       for (let j = 0; j < 1500; j++) {
-        ctx.strokeStyle = "rgba(60,41,33," + r() * r() * 0.19 + ")";
+        ctx.strokeStyle = "rgba(60,41,33," + r() * r() * 0.13 + ")";
         ctx.lineWidth = 0.4 + r() * 1.5;
         const x = r() * w * 1.2 - 0.2 * w,
           y = r() * h;
@@ -45,6 +45,7 @@ function timber(scene) {
     rail: paint(0x82634d),
     porch: paint(0xa78766),
     green: paint(0x3e574d),
+    door: printed(surface, 0.5, { color: 0x3c5247, bumpMap: surface, bumpScale: 0.014 }),
     red: paint(red),
     trim: paint(0x7f9286),
     lap: paint(0xb9b8b0),
@@ -53,6 +54,7 @@ function timber(scene) {
     wood: paint(0xd9975c),
     iron: standard(0x373638, 0.42, 0.54),
     snow: standard(0xe9eef8, 0, 0.94),
+    cap: standard(0xe9eef8, 0, 0.94),
     ink: standard(0x171916, 0, 0.92),
   };
   const lists = new Map();
@@ -67,8 +69,23 @@ function timber(scene) {
   };
   const finish = () => {
     const cube = new T.BoxGeometry(1, 1, 1);
+    // Snow lies rounded: a loaf along a rail or a ledge, a dome on a post.
+    const lump = (ends) => {
+      const g = new T.CylinderGeometry(1, 1, 1, 40, 14);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i) + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i));
+        // A rounded rectangle in plan, pulled in over the top.
+        const plan = r / (Math.abs(Math.cos(a)) ** ends + Math.abs(Math.sin(a)) ** ends) ** (1 / ends);
+        const lean = Math.sqrt(Math.max(0, 1 - y ** 3));
+        p.setXYZ(i, 0.5 * plan * Math.cos(a) * (ends > 9 ? 1 - 0.05 * (1 - lean) : 0.35 + 0.65 * lean), y - 0.5, 0.5 * plan * Math.sin(a) * (0.35 + 0.65 * lean));
+      }
+      g.computeVertexNormals();
+      return g;
+    };
+    const shapes = { snow: lump(14), cap: lump(4) };
     for (const [key, matrices] of lists) {
-      const set = new T.InstancedMesh(cube, m[key], matrices.length);
+      const set = new T.InstancedMesh(shapes[key] ?? cube, m[key], matrices.length);
       matrices.forEach((matrix, i) => {
         set.setMatrixAt(i, matrix);
         const f = 1 - r() * (key === "brick" ? 0.42 : key === "rail" ? 0.25 : 0.098);
@@ -85,19 +102,19 @@ function fence(plank) {
   for (let i = -3; i <= 3; i++) {
     const x = i * 1.74;
     plank("rail", x, 0.52, -5.35, 1.35, 0.14, 0.14, 0, 0, PI / 2);
-    plank("snow", x, 1.221, -5.35, 0.156, 0.055, 0.156);
+    plank("cap", x, 1.232, -5.35, 0.17, 0.085, 0.17);
     if (i === 3) continue;
     for (const y of [0.57, 0.97]) {
       plank("rail", x + 0.87, y, -5.28, 1.75, 0.12, 0.06);
-      plank("snow", x + 0.87, y + 0.077, -5.28, 1.75, 0.038, 0.085);
+      plank("snow", x + 0.87, y + 0.082, -5.28, 1.62, 0.048, 0.085);
     }
     for (const side of sides) {
       const z = x + 1.74;
       plank("rail", side * 5.22, 0.52, z, 1.35, 0.14, 0.14, 0, 0, PI / 2);
-      plank("snow", side * 5.22, 1.22, z, 0.158, 0.05, 0.16);
+      plank("cap", side * 5.22, 1.232, z, 0.17, 0.085, 0.17);
       for (const y of [0.59, 0.98]) {
         plank("rail", side * 5.16, y, z - 0.87, 1.76, 0.13, 0.06, 0, PI / 2);
-        plank("snow", side * 5.16, y + 0.084, z - 0.87, 1.76, 0.039, 0.088, 0, PI / 2);
+        plank("snow", side * 5.16, y + 0.088, z - 0.87, 1.62, 0.048, 0.088, 0, PI / 2);
       }
     }
   }
@@ -214,11 +231,32 @@ function drift(scene, white, x, y, z, w, d, tilt, roll, seed) {
   return snow;
 }
 
+// One panel seen from the front, set into its opening: an ovolo moulding
+// round the edge, a sunk margin, then the raised field in the middle.
+function fielded(w, h) {
+  const steps = [[0, 0], [0.004, -0.001], [0.01, -0.005], [0.014, -0.011], [0.016, -0.017], [0.022, -0.019], [0.024, -0.026], [0.03, -0.026], [0.082, -0.013], [0.084, -0.008], [0.09, -0.007]];
+  const spots = [], uv = [];
+  const point = (x, y, z) => {
+    spots.push(x, y, z);
+    uv.push(0.5 + y / 1.1, 0.5 + x / 0.47);
+  };
+  const quad = (a, b, c, d) => [a, b, c, a, c, d].forEach((p) => point(...p));
+  const ring = ([inset, z]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * (w / 2 - inset), y * (h / 2 - inset), z]);
+  for (let i = 1; i < steps.length; i++) {
+    const outer = ring(steps[i - 1]), inner = ring(steps[i]);
+    for (let k = 0; k < 4; k++) quad(outer[k], outer[(k + 1) % 4], inner[(k + 1) % 4], inner[k]);
+  }
+  quad(...ring(steps.at(-1)));
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(spots, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
 // The front door: rails and stiles round four fielded panels, painted the
 // green of the porch, with a brass knob, a letter plate and a kick plate.
-function entrance(scene, plank) {
-  const paint = standard(0x35493f, 0.02, 0.5);
-  const recess = standard(0x26352d, 0.02, 0.62);
+function entrance(scene, plank, door) {
   const brass = standard(0xa07639, 0.72, 0.33);
   const part = (mat, x, y, z, w, h, d, bevel = 0.006) => {
     const m = add(scene, mesh(softBox(w, h, d, bevel), mat), x, y, z);
@@ -226,16 +264,19 @@ function entrance(scene, plank) {
     return m;
   };
   plank("ink", 0, 1.565, 5.89, 1.46, 2.37, 0.16);
-  part(recess, 0, 1.575, 5.79, 1.28, 2.26, 0.06, 0.003);
-  for (const [x, w] of [[-0.565, 0.15], [0, 0.13], [0.565, 0.15]]) part(paint, x, 1.575, 5.745, w, 2.26, 0.06);
-  for (const [y, h] of [[0.575, 0.26], [1.565, 0.17], [2.635, 0.14]])
-    for (const side of sides) part(paint, side * 0.2775, y, 5.745, 0.425, h, 0.06);
-  for (const x of [-0.2775, 0.2775])
-    for (const [y, h] of [[1.0925, 0.775], [2.1075, 0.915]]) {
-      // Moulding, then the raised field with its wide sloping margin.
-      part(paint, x, y, 5.758, 0.412, h - 0.012, 0.024, 0.008);
-      part(paint, x, y, 5.742, 0.32, h - 0.105, 0.03, 0.013);
+  // Stiles run the full height and the rails are tenoned between them, all
+  // in one plane, with a hairline of old paint cracked open at each joint.
+  const front = 5.715, thick = 0.05, crack = 0.0014;
+  for (const [x, w] of [[-0.565, 0.15], [0.565, 0.15]]) plank("door", x, 1.575, front + thick / 2, 2.26, w, thick, 0, 0, PI / 2);
+  for (const [y, h] of [[0.575, 0.26], [1.565, 0.17], [2.635, 0.14]]) plank("door", 0, y, front + thick / 2, 0.98 - crack, h, thick);
+  for (const [y, h] of [[1.0925, 0.775], [2.1075, 0.915]]) {
+    plank("door", 0, y, front + thick / 2, h - crack, 0.13, thick, 0, 0, PI / 2);
+    for (const side of sides) {
+      const leaf = add(scene, mesh(fielded(0.425, h), door), side * 0.2775, y, front);
+      leaf.rotation.y = PI;
+      leaf.castShadow = leaf.receiveShadow = true;
     }
+  }
   for (const side of sides) plank("trim", side * 0.725, 1.57, 5.735, 2.43, 0.14, 0.23, 0, 0, PI / 2);
   plank("trim", 0, 2.78, 5.735, 1.68, 0.14, 0.23);
   // Knob on its rose, turned on the lathe, over a keyhole plate.
@@ -249,7 +290,7 @@ function entrance(scene, plank) {
   part(brass, 0, 0.56, 5.712, 1.17, 0.145, 0.008, 0.002);
 }
 
-function facade(scene, plank, white) {
+function facade(scene, plank, white, door) {
   // Foundation, clapboards and two slopes of the gable.
   plank("rail", 0, 0.2, 6.15, 10.55, 0.55, 0.42);
   clapboards(plank, 0, 6, 42, (y) => 10.36 - Math.max(0, y - 4.45) * 3.65);
@@ -260,7 +301,7 @@ function facade(scene, plank, white) {
     plank("white", side * 5.13, 2.4, 5.936, 4.05, 0.18, 0.12, 0, 0, PI / 2);
     for (const x of [side * 2.03, side * 3.93]) sash(plank, x, 6);
   }
-  entrance(scene, plank);
+  entrance(scene, plank, door);
   const keyplate = standard(0xa07639, 0.64, 0.35);
   const pass = canvasMap(
     310,
@@ -292,11 +333,11 @@ function facade(scene, plank, white) {
     },
     1.6,
   );
-  const notice = add(scene, mesh(new T.PlaneGeometry(0.334, 0.396), printed(pass)), 0.2775, 2.13, 5.722);
+  const notice = add(scene, mesh(new T.PlaneGeometry(0.334, 0.396), printed(pass)), 0.2775, 2.13, 5.707);
   notice.rotation.y = PI;
   notice.rotation.z = -0.053;
   notice.receiveShadow = true;
-  add(scene, mesh(new T.SphereGeometry(0.009, 10, 7), keyplate), 0.2775, 2.308, 5.717);
+  add(scene, mesh(new T.SphereGeometry(0.009, 10, 7), keyplate), 0.2775, 2.308, 5.703);
   // Enamel school sign. Carry the same year notation as the box labels.
   const sign = canvasMap(
     770,
@@ -419,7 +460,7 @@ function steps(scene, plank, white) {
 export function schoolhouse(scene) {
   const { plank, m, finish } = timber(scene);
   fence(plank);
-  facade(scene, plank, m.snow);
+  facade(scene, plank, m.snow, m.door);
   wings(scene, plank, m.snow);
   steps(scene, plank, m.snow);
   finish();

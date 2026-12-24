@@ -56,6 +56,21 @@ export const schoolPower = "uniform float bulb;float lampHere(){return at.y<-.05
 // Project light through the east wall using the actual window centres.
 // The full shader also grades the baked lamp pool and the dark corners.
 export const schoolSurface = `
+  // The coal bed behind the damper: a skin of ash and dull red over white
+  // hot hearts, each lump darker as it turns away.
+  if (paint.a>3.5 && paint.a<4.5 && at.y<-.05) {
+    float body=noise3(at*44.+vec3(0.,-seconds*.09,0.));
+    float vein=1.-abs(2.*noise3(at*105.+vec3(0.,seconds*.05,3.))-1.);
+    float start=sqrt(coat.w)*.42;
+    float heat=(start*.42+.2)*(.3+1.05*body)+.34*vein*vein*start;
+    heat+=.05*sin(seconds*1.7+at.z*31.)*body;
+    vec3 ember=mix(vec3(.045,.007,.003),vec3(1.,.105,.012),smoothstep(.12,.46,heat));
+    ember=mix(ember,vec3(2.3,.74,.12),smoothstep(.42,.74,heat));
+    ember=mix(ember,vec3(3.,1.95,.8),smoothstep(.74,1.04,heat));
+    c=vec3(0.);
+    float turned=max(0.,dot(n,v));
+    albedo=ember*(.12+.88*turned*turned)/max(.01,coat.w);
+  }
   if (at.x > -4.01 && at.y >= -.01 && at.y <= 3.61) {
     vec3 old = c;
     float oak = step(.5,paint.a)*(1.-step(1.5,paint.a));
@@ -158,5 +173,58 @@ export const schoolSurface = `
   } else if (paint.a>5.5 && at.y<-.05) {
     // The bulb switched off is pearl glass, not a dark flame.
     c=mix(vec3(.62,.6,.55)*dot(light,vec3(.4,.5,.1)),c,bulb);
+  }
+`;
+
+// Close-up families of this room's own finishes (archiveModel.js grainOf).
+export function schoolGrain([name, , , , kind]) {
+  if (kind !== 0) return undefined;
+  if (/^fieldstone/i.test(name)) return 21;
+  if (/joint plaster/i.test(name)) return 22;
+  if (/^(schoolroom|cream) plaster/i.test(name)) return 20;
+  if (/^glitter card/i.test(name)) return 23;
+  return undefined;
+}
+// The grid of the noise is turned out of line with the walls, or its cells
+// show as little squares when you stand close.
+export const schoolDetail = `
+  if (family>=20) {
+    vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*local;
+    float fine=noise3(q*330.)*resolve(.003,footprint)+.5*(1.-resolve(.003,footprint));
+    float dust=noise3(q.zxy*940.+2.)*resolve(.00105,footprint)+.5*(1.-resolve(.00105,footprint));
+    if (family==20) {
+      // Distempered plaster: roller grit over the sweep of the trowel.
+      float sweep=.6*noise3(q*vec3(6.,17.,9.))+.4*noise3(q*41.);
+      albedo*=.83+.11*fine+.07*dust+.05*sweep;
+      height=.0003*fine+.00004*dust;
+    } else if (family==21) {
+      // Field stone: cloudy colour, rust and lichen, pits and chisel marks,
+      // with the old limewash still holding in the hollows.
+      float cloud=noise3(q*7.+paint.rgb*40.), mid=noise3(q*27.+3.), pit=noise3(q*92.);
+      pit=mix(.5,pit,resolve(.011,footprint));
+      vec3 rock=paint.rgb*(.72+.42*cloud+.2*mid)*(.8+.2*pit+.13*fine+.09*dust);
+      rock=mix(rock,rock*vec3(1.12,.97,.8),smoothstep(.5,.85,noise3(q*5.+21.)));
+      float hollow=smoothstep(.55,.25,pit)*resolve(.008,footprint);
+      // Thin wash first, then the thicker flakes with their broken edges.
+      float scale=.56*noise3(q*8.+9.)+.22*mid+.09*pit+.08*fine+.05*dust;
+      float lime=.34*smoothstep(.28,.64,scale)+.22*smoothstep(.52,.68,scale);
+      albedo=mix(rock*(1.-.17*hollow),vec3(.5,.475,.415)*(.86+.16*mid+.1*fine),lime);
+      height=.0011*mid+.0005*pit+.00009*fine;
+      rough=.94;
+    } else if (family==23) {
+      // Glitter shaken over glue: every flake lies at its own angle.
+      vec3 flake=floor(q*340.);
+      float seen=resolve(.0075,footprint);
+      vec3 lie=vec3(hash3(flake),hash3(flake+7.),hash3(flake+19.))-.5;
+      n=normalize(n+lie*.9*seen);
+      albedo*=mix(1.,.6+.85*(lie.x+.5),seen)*(.88+.24*noise3(q*19.+5.));
+      rough=mix(rough,.3,seen);
+    } else {
+      // Lime mortar with coarse sand in it, struck back from the stones.
+      float sand=noise3(q*210.);
+      sand=mix(.5,sand,resolve(.0048,footprint));
+      albedo*=(.72+.2*noise3(q*13.)+.16*sand+.12*fine)*vec3(1.03,1.,.94);
+      height=.0004*sand+.0001*fine;
+    }
   }
 `;

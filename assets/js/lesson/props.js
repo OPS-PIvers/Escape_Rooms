@@ -8,7 +8,7 @@ import { loan } from "./ledger.js";
 // or moves on its own. The baked set comes from art/last_lesson; these sit
 // on top of it in plain Three.js.
 import * as T from "../../vendor/three.module.min.js";
-import { canvasMap, standard } from "../kit/craft.js";
+import { canvasMap, contact, standard } from "../kit/craft.js";
 import { keepsakes, roman, DROP, START } from "./case.js";
 import { keepsake, exerciseBook } from "./keepsakes.js";
 import { asset } from "../archiveModel.js";
@@ -358,6 +358,11 @@ export function props(scene, parts, pivots, c0, lighting) {
   shelfGroup.position.set(-0.14, 0.991, 0);
   pivots.bookcase.add(shelfGroup);
   const gapSlots = [];
+  // The dark line and the soft shade where a book stands on its board.
+  function seat(book) {
+    const { thick, tall } = book.userData;
+    for (const [w, d] of [[0.25, thick + 0.12], [0.21, thick + 0.06], [0.19, thick + 0.035], [0.178, thick + 0.018], [0.178, thick + 0.018]]) contact(book, w, d).position.y = 0.004 - tall / 2;
+  }
   function fillLibrary(c) {
     for (const m of [...cartBooks.values(), ...shelfBooks.values(), ...placed.values()]) discard(m);
     placed.clear();
@@ -376,6 +381,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       book.rotation.y = -Math.PI / 2;
       book.position.set(x + w / 2, 0.892 + book.userData.tall / 2, -2.73);
       x += w + 0.006;
+      seat(book);
       parts.cart.add(book);
       cartBooks.set(i, book);
     });
@@ -394,6 +400,7 @@ export function props(scene, parts, pivots, c0, lighting) {
         const w = book.userData.thick;
         book.name = "bookcase";
         book.position.set(0, book.userData.tall / 2, from - z - w / 2);
+        seat(book);
         shelfGroup.add(book);
         shelfBooks.set(e.book, book);
         z += w + 0.004;
@@ -413,6 +420,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       const book = makeBook(c.library[i], i);
       book.name = "bookcase";
       book.position.set(0, book.userData.tall / 2, gapSlots[gap]);
+      seat(book);
       shelfGroup.add(book);
       placed.set(i, book);
     });

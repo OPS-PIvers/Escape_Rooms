@@ -8,7 +8,7 @@ import { atmosphere } from "./atmosphere.js";
 import { inspection } from "./inspect.js";
 import { verb } from "./focus.js";
 import { schoolwork, mapleLids } from "./schoolwork.js";
-import { schoolLight, schoolPower, schoolSurface } from "./light.js";
+import { schoolDetail, schoolGrain, schoolLight, schoolPower, schoolSurface } from "./light.js";
 import { slideViewer } from "./viewer.js";
 // The Last Lesson in 3D: drawing, looking, walking, climbing and crawling.
 // Adapted from Night Shift's archiveView.js: same software-GPU detection,
@@ -218,6 +218,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     power: schoolPower,
     lighting: schoolLight,
     surface: schoolSurface,
+    grain: schoolGrain,
+    detail: schoolDetail,
     uniforms: { bulb: { value: 0 }, morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() }, furniture: { value: null } },
     onProgress: progress,
   });

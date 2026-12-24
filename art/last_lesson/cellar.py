@@ -190,7 +190,7 @@ def boiler():
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     top = FLOOR + 1.46
     with item("boiler"), group((cx, cy, FLOOR), rot=(0, 0, pi / 2)):
-        kit.sectional_boiler(y1 - y0, x1 - x0, top - FLOOR)
+        kit.sectional_boiler(y1 - y0, x1 - x0, top - FLOOR, chain="boiler-chain")
     # Light from the open damper and under the ash door.
     front = x1 + 0.1
     light((front, cy, FLOOR + 0.765), 36, "ff9450", 0.26, (front + 2.0, cy, FLOOR + 0.35), 0.1)

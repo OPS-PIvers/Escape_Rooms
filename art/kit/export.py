@@ -5,8 +5,9 @@
 The room folder holds stage.py with build(portable) and, optionally, export
 rules (see Rules below). The binary contains a JSON header, per-piece vertex
 streams, then the diffuse light atlas. A piece has one draw call, even if it
-uses dozens of materials. Large flat surfaces use light charts. Small props
-sample light per vertex.
+uses dozens of materials. Large flat surfaces use light charts, and so do
+curved ones built as a lattice (see Atlas.drape). Small props sample light
+per vertex.
 """
 
 import argparse
@@ -50,14 +51,37 @@ class Atlas:
             b, c = c, b
             indices = indices[[0, 3, 2, 1]]
         size = (int(w * density) + 2, int(h * density) + 2)
-        self.charts.append((size, p[0], b, c, n, dest, indices, soft * density))
+        self.charts.append((size, p[0], b, c, n, dest, indices, None, soft * density))
+
+    def drape(self, p, n, dest, corners, nx, ny, density):
+        """One chart over a mesh whose first nx * ny faces are a lattice of
+        quads, row by row: a rough stone or a saw blade, whose vertices are
+        too far apart to hold a shadow's edge. Set obj["gridded"] =
+        (nx, ny, texels per metre) on the object."""
+        loops = corners[: nx * ny * 4]
+        k = nx + 1
+        at = np.zeros((k * (ny + 1), 3), "f4")
+        facing = np.zeros_like(at)
+        at[loops], facing[loops] = p[: len(loops)], n[: len(loops)]
+        at, facing = at.reshape(ny + 1, k, 3), facing.reshape(ny + 1, k, 3)
+
+        def run(axis):
+            # The mean length of each step along the lattice, added up.
+            step = np.linalg.norm(np.diff(at, axis=axis), axis=2).mean(axis=1 - axis)
+            far = np.concatenate([[0], np.cumsum(step)])
+            return far[-1], far / far[-1]
+
+        (w, us), (h, vs) = run(1), run(0)
+        size = (int(w * density) + 2, int(h * density) + 2)
+        place = np.stack((us[loops % k], vs[loops // k]), axis=1)
+        self.charts.append((size, at, us, vs, facing, dest, np.arange(len(loops)), place, 0.0))
 
     def arrange(self):
         self.width = getattr(rules, "atlas_width", 3072)
         cursor = y = row = 0
         self.locations = []
         self.charts.sort(key=lambda item: -item[0][1])
-        for (w, h), a, b, c, n, lm, ix, _ in self.charts:
+        for (w, h), a, b, c, n, lm, ix, place, _ in self.charts:
             if cursor + w + 2 > self.width:
                 cursor = 0
                 y += row
@@ -66,16 +90,24 @@ class Atlas:
             cursor += w + 2
             row = max(row, h + 2)
             # Half-texel centres. Each chart has its own bleed margin.
-            lm[ix] = np.array([(x, y + 1), (x + w - 1, y + 1), (x + w - 1, y + h), (x, y + h)]) * 2 + 1
+            if place is None:
+                lm[ix] = np.array([(x, y + 1), (x + w - 1, y + 1), (x + w - 1, y + h), (x, y + h)]) * 2 + 1
+            else:
+                lm[ix] = np.rint((place * (w - 1, h - 1) + (x, y + 1)) * 2 + 1)
             self.locations.append((x, y + 1))
         self.height = y + row
         samples = []
-        for ((w, h), a, b, c, n, *_), _ in zip(self.charts, self.locations):
+        for (w, h), a, b, c, n, _, _, place, _ in self.charts:
             us = np.linspace(0.001, 0.999, w, dtype="f4")
             vs = np.linspace(0.001, 0.999, h, dtype="f4")
             points = np.empty((h, w, 6), np.float32)
-            points[:, :, :3] = a + b * us[None, :, None] + c * vs[:, None, None]
-            points[:, :, 3:] = n
+            if place is None:
+                points[:, :, :3] = a + b * us[None, :, None] + c * vs[:, None, None]
+                points[:, :, 3:] = n
+            else:
+                points[:, :, :3] = laid(a, b, c, us, vs)
+                facing = laid(n, b, c, us, vs)
+                points[:, :, 3:] = facing / np.maximum(1e-6, np.linalg.norm(facing, axis=2))[..., None]
             samples.append(points.reshape(-1, 6))
         return np.concatenate(samples)
 
@@ -94,6 +126,17 @@ class Atlas:
             result[y - 1 : y + h + 1, x + w] = result[y - 1 : y + h + 1, x + w - 1]
             start += w * h
         return result
+
+
+def laid(lattice, us, vs, u, v):
+    """The lattice's values (rows at vs, columns at us) read at u, v."""
+    i = np.clip(np.searchsorted(us, u) - 1, 0, len(us) - 2)
+    j = np.clip(np.searchsorted(vs, v) - 1, 0, len(vs) - 2)
+    s = ((u - us[i]) / (us[i + 1] - us[i]))[None, :, None]
+    t = ((v - vs[j]) / (vs[j + 1] - vs[j]))[:, None, None]
+    top = lattice[j][:, i] * (1 - s) + lattice[j][:, i + 1] * s
+    low = lattice[j + 1][:, i] * (1 - s) + lattice[j + 1][:, i + 1] * s
+    return top * (1 - t) + low * t
 
 
 def blurred(chart, sigma, gone=None):
@@ -169,8 +212,10 @@ def geometry(obj, graph):
         if len(g.polygons) < 160
         else []
     )
+    if "gridded" in obj:
+        quads = []
     o.to_mesh_clear()
-    return pos, normal, uv, faces, quads
+    return pos, normal, uv, faces, quads, idx
 
 
 def palette(m):
@@ -236,7 +281,7 @@ def build_meshes(charts):
             continue
         if obj.data not in cache:
             cache[obj.data] = geometry(obj, deps)
-        pos, normals, uv, tri, quads = cache[obj.data]
+        pos, normals, uv, tri, quads, corners = cache[obj.data]
         if len(tri) == 0:
             continue
         world = np.asarray(obj.matrix_world, dtype=np.float32)
@@ -256,6 +301,9 @@ def build_meshes(charts):
                     at, facing = held[:, :3], held[0, 3:]
                 # Tops keep their contact shadows; only upright faces soften.
                 charts.add(at, facing, lm, q, density, soft if abs(facing[2]) < 0.5 else 0.0, rules.smallest_chart(name))
+        if "gridded" in obj:
+            nx, ny, density = obj["gridded"]
+            charts.drape(p, n, lm, corners, int(nx), int(ny), density)
         # Split very large sets spatially for frustum culling.
         zone = ""
         if name in rules.zoned:
