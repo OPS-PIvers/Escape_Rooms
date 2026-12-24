@@ -101,7 +101,7 @@ export function sight(meshes, groups) {
     pieces.push({ item, x, y: -z, r: 1.8, rooms: [roomAt(x, -z)] });
   }
   let was = "";
-  return function look(px, pz, storeOpen) {
+  function look(px, pz, storeOpen) {
     const key = px.toFixed(2) + pz.toFixed(2) + storeOpen;
     if (key === was) return;
     was = key;
@@ -109,5 +109,11 @@ export function sight(meshes, groups) {
     const seen = wedges(px, y, storeOpen);
     for (const p of pieces)
       p.item.visible = !p.rooms.length || p.rooms.some((k) => seen[k]?.some((planes) => planes.every(([nx, ny]) => nx * (p.x - px) + ny * (p.y - y) > -p.r - 0.05)));
+  }
+  // Everything, for tests.
+  look.all = () => {
+    was = "";
+    for (const p of pieces) p.item.visible = true;
   };
+  return look;
 }

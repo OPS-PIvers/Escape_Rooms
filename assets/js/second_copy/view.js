@@ -563,7 +563,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const traced = live.animate(s, dt);
     const anim = moved || traced;
     if (anim) dirty = true;
-    if (!active() && !anim) return;
+    // Behind an open page the room is drawn once for each change.
+    if (!active() && !anim && !dirty) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
     const moving = walking || anim;
     if (walking && elapsed < 0.39) {
@@ -666,9 +667,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     pose,
     parts,
     camera,
-    // For tests: draw once now, even with the loop idle.
-    draw() {
+    // For tests: draw once now, even with the loop idle, and with every
+    // room if asked.
+    draw({ all = false } = {}) {
       orient();
+      if (all) seeFrom.all();
       live.update(s, c);
       renderer.render(scene, camera);
     },

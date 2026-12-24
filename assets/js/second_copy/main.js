@@ -914,7 +914,7 @@ function begin(state) {
       "Everybody out",
       "<p>You stopped to look at one more thing. By the time you turned round, the galleries were quiet, and somewhere down the hall two heavy doors swung shut.</p><p>It’s 2:00. The historic wing has closed early, your class is on the other side of those doors, and your phone is on the bus.</p><p>The one more thing is a glass case. It’s supposed to hold one of Minnesota’s two original constitutions. It’s empty, and you’re the only person in the room with it.</p>",
       "paper look",
-      "2:00 &nbsp;•&nbsp; Gallery III",
+      "Gallery III",
     );
     action("Look closer", () => interact("case", null, { x: 0 }));
     action("Look around", dismiss);

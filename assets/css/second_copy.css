@@ -124,10 +124,12 @@ dialog.timeline article button.choice {
   padding-top: 0;
 }
 .second-copy dialog article .picture > span,
-.second-copy dialog article .picture > span[id] {
+.second-copy #picture-label,
+.second-copy #look-label {
   font: 600 14px/1.3 system-ui, sans-serif;
   letter-spacing: 0;
   text-transform: none;
+  color: #4a2f18;
 }
 
 /* ---- Reading size -------------------------------------------------------

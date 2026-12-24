@@ -301,6 +301,8 @@ const PICTURES = {
   "frame-g1-60": ["Coniferous forest", "Pine, spruce and fir across the north, on thin soil over some of the oldest rock in North America."],
   "frame-g2-voyageurs": ["Voyageurs on Lake Superior", "A crew at the paddles of a big freight canoe, painted for this exhibit."],
   "frame-g2-portage": ["Grand Portage", "About 8½ miles of trail round the falls of the Pigeon River, from Lake Superior to the canoe routes west. Each summer the North West Company’s partners met their wintering traders here to swap the year’s furs for new goods."],
+  "frame-g2-scott": ["Dred Scott and Harriet Scott, 1857", "Engravings from <i>Frank Leslie’s Illustrated Newspaper</i>, June 27, 1857, a few months after the Supreme Court ruled against them. Library of Congress."],
+  "frame-g2-fort": ["Fort Snelling, about 1870", "The fort on its bluff, where the Minnesota River meets the Mississippi. From a stereograph card. Library of Congress."],
   "frame-g3-north": ["The first capitol, St. Paul", "Both conventions met in this building in 1857, in different rooms. Library of Congress."],
   "frame-g3-south": ["Alexander Ramsey", "The territory’s first governor. He signed for the United States at the treaties of 1851 and 1863. Library of Congress."],
   "frame-g3-west": ["Traverse des Sioux, 1851", "Dakota leaders and United States agents at the signing. Library of Congress."],
