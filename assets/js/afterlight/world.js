@@ -28,7 +28,7 @@ export async function world(canvas,c,onProgress) {
   camera.rotation.order="YXZ";
   const probes="assets/afterlight/env";
   const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
-    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:panorama,dawn:panorama}, customMaterials:[...panes,"fresnel",...liquidNames], lighting:helpers+finish, surface:wear, grain, twoSided:[...TWO_SIDED,"oilskins"], onProgress,
+    set:"assets/afterlight/station.bin", probe:probes, textures:{thames:panorama,dawn:panorama}, customMaterials:[...panes,"fresnel","etch",...liquidNames], lighting:helpers+finish, surface:wear, grain, twoSided:[...TWO_SIDED,"oilskins"], onProgress,
     uniforms:{relayReflection:{value:null}},
   }),loadProbe(probes,"relay-")]);
   set.uniforms.relayReflection.value=relay;
@@ -36,6 +36,11 @@ export async function world(canvas,c,onProgress) {
   const rain=sky.uniforms;
   const pour=liquids(set),pane=glazing(set,panes),movingGlass=fast=>{pour.fast(fast);pane(fast)};
   scene.add(marks(set));
+  // Fired graduations go on after the glass has copied the room behind it.
+  // Drawn before, each line would show twice: itself, and bent through the wall.
+  const fired=set.quick.clone();
+  fired.uniforms=set.quick.uniforms;fired.transparent=true;
+  for(const mesh of set.parts.etch.children){mesh.material=fired;mesh.renderOrder=0}
   const gallery=soundings(scene),finder=eyepiece(set.harbour,c);
   const marine=(s,t,outside,aim,power)=>{gallery(s,t,outside);finder(s,t,aim,power)};
   await document.fonts?.load("61px Note").catch(()=>{});
@@ -52,7 +57,7 @@ export async function world(canvas,c,onProgress) {
     if(!h)return null;
     let id=h.object.name;
     // Clear glass is one mesh for the whole station. Say whose it is.
-    if(id==="borosilicate"||id==="liquid"||id==="bathwater"){
+    if(id==="borosilicate"||id==="liquid"||id==="bathwater"||id==="etch"){
       // The dye feeds stand inside glass tubes. Reaching for one finds it.
       const feed=all.find(q=>/^feed/.test(q.object.name)&&q.distance<h.distance+.06);
       if(feed)return {id:feed.object.name,distance:h.distance,point:h.point};

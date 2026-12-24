@@ -72,7 +72,8 @@ def recorder():
         box(0,-.0385,.0075,.624,.411,.015,iron,.004)
         for s in (-1,1):box(0,-.0385+s*.202,.0185,.624,.007,.022,iron,.002);box(s*.3085,-.0385,.0185,.007,.411,.022,iron,.002)
         plaque('T I D E    /    04',0,-.202,.058,.262,.044)
-        knob(.222,-.203,.056,.0165)
+        # Its winder is on the side, clear of the paper.
+        with group((.281,-.085,.210),(0,0,pi/2)):knob(0,0,0,.024)
         for s in (-1,1):
             tube([(s*.221,.135,.369),(s*.221,.123,.481),(s*.221,-.126,.481),(s*.221,-.126,.369)],.011,iron)
         # The gauge stands on its own copper riser, flanged to the bench.
@@ -211,7 +212,7 @@ def optical():
             # The bar on top is live: it turns with its mirror (interlock.js).
             cyl(x,-.443,.135,.051,.012,brass,n=72)
             # Its number lies behind it, where you look down at the panel.
-            typeface('M'+str(i+1),x,-.322,.0853,.036,ivory,flat)
+            typeface('M'+str(i+1),x,-.248,.0853,.040,ivory,flat)
         # Its flex drops off the back of the cabinet, lies along the bench and
         # climbs to the outlet on the splashback.
         with group((.870,.3445,.284)):socket(1,0)

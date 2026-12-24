@@ -25,26 +25,32 @@ export function pilotLens(set,relay){
       uniform vec3 centre,tint;
       uniform float time,power;
       varying vec3 world,axis;
-      // What stands behind the glass, on the plane of the filament.
-      vec3 lamphouse(vec2 q){
+      // What stands behind the glass: q on the plane of the filament, which the
+      // lens draws out over its whole face, and b on the dish well behind it,
+      // which comes through upside down and in steps.
+      vec3 lamphouse(vec2 q,vec2 b){
         float r=length(q);
         // A ladder of tungsten coils inside a clear envelope.
         float coil=smoothstep(.03,.012,abs(q.x))*smoothstep(.034,.026,abs(q.y))*(.86+.14*sin(q.x*1500.));
         float bulb=smoothstep(.062,.05,r);
         float dish=smoothstep(.34,.05,r);
         float rim=smoothstep(.004,.0,abs(r-.056));
-        vec3 lit=tint*(coil*(5.+10.*power)+bulb*(.32+1.0*power)+dish*dish*(.05+.46*power));
+        vec3 lit=tint*(coil*(5.+10.*power)+bulb*(.32+1.0*power)+dish*dish*.46*max(0.,power));
+        r=length(b);
+        lit+=tint*.011*pow(smoothstep(.26,.0,r),2.);
         // The spun dish, bright only where it turns a lamp back at you; past
         // its lip the black drum, and the three stays that hold the burner.
-        float a=atan(q.y,q.x),lip=.205;
+        float a=atan(b.y,b.x),lip=.232;
         float spun=.55+.45*sin(r*520.)*smoothstep(.02,.06,r);
         float glint=pow(max(0.,cos(a-2.25)),14.)*.9+pow(max(0.,cos(a+.75)),20.)*.5+pow(max(0.,cos(a-.35)),30.)*.35;
-        vec3 metal=(vec3(.020,.024,.025)+vec3(.30,.31,.29)*glint*(.6+.4*spun)*smoothstep(.03,.15,r))*smoothstep(lip+.004,lip-.004,r);
+        vec3 metal=(vec3(.005,.005,.004)+vec3(.30,.235,.13)*glint*(.6+.4*spun)*smoothstep(.03,.15,r))*smoothstep(lip+.004,lip-.004,r);
         metal+=vec3(.36,.36,.32)*smoothstep(.006,.001,abs(r-lip))*(.35+.65*glint);
         float stay=smoothstep(.0085,.0060,abs(sin((a-.52)*1.5)*r/1.5))*step(.05,r)*step(r,lip);
         metal=mix(metal,vec3(.010,.011,.011),stay*.9);
-        float drum=smoothstep(lip,.34,r);
-        return lit+metal+vec3(.24,.27,.27)*rim*.5+vec3(.006,.008,.008)+vec3(.012,.022,.018)*drum*(.6+.4*sin(r*160.));
+        float drum=smoothstep(lip,.30,r);
+        return lit+metal+vec3(.24,.27,.27)*rim*.5+vec3(.002,.003,.003)
+          // Cooling slots in the drum let in a little of the red lamp.
+          +vec3(.020,.007,.004)*drum*smoothstep(.2,.8,sin(a*22.))*smoothstep(.26,.29,r)*smoothstep(.36,.33,r)+vec3(.004,.007,.006)*drum;
       }
       void main(){
         vec3 v=normalize(world-cameraPosition);
@@ -61,18 +67,25 @@ export function pilotLens(set,relay){
         for(int i=0;i<3;i++){
           float focal=.255*(1.+(float(i)-1.)*-.021);
           vec2 q=(r<.083?p*(1.-focal/.255)+p*.16:p-radial*ring*focal/.255)+slope*focal;
-          vec3 s=lamphouse(q);
+          float back=focal*1.72;
+          vec2 b=(r<.083?p*(1.-back/.255):p-radial*ring*back/.255)+slope*back*.8;
+          vec3 s=lamphouse(q,b);
           col[i]=i==0?s.r:i==1?s.g:s.b;
         }
         float facing=clamp(-dot(n,v),0.,1.);
         float fresnel=.045+.8*pow(1.-facing,4.);
         vec3 ray=reflect(v,n);
-        vec3 room=textureCube(reflection,vec3(-ray.x,ray.y,ray.z)).rgb;
+        // The picture in the glass belongs to this room's four walls, so each
+        // ring shows its own part of them instead of one flat tone.
+        vec3 lo=vec3(-2.2,0.,3.56),hi=vec3(2.2,2.97,7.48),pos=clamp(world,lo+.01,hi-.01);
+        vec3 reach=abs(mix(lo,hi,step(vec3(0.),ray))-pos)/max(abs(ray),vec3(.0001));
+        vec3 dir=pos+ray*min(reach.x,min(reach.y,reach.z))-vec3(0.,1.59,5.55);
+        vec3 room=textureCube(reflection,dir*vec3(-1.,1.,1.)).rgb;
         // Green edge tint of thick crown glass, brighter where a riser is seen.
         float riser=smoothstep(.55,.95,1.-abs(n.x));
-        col=col*vec3(.9,.985,.95)*(1.-.45*riser)+vec3(.014,.034,.03)*(1.+2.*riser);
+        col=col*vec3(.9,.985,.95)*(1.-.45*riser)+vec3(.002,.008,.006)*(1.+4.*riser);
         col+=tint*riser*(.05+1.5*power);
-        col=mix(col,room*1.7,fresnel);
+        col=mix(col,room*(1.05+.6*riser),fresnel);
         float strip=pow(max(0.,dot(ray,normalize(vec3(-1.6,.98,-1.05)))),130.);
         col+=vec3(.6,.85,1.)*strip*.9;
         col=col/(1.+col*.42);

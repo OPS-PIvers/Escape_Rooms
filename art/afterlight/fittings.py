@@ -18,6 +18,7 @@ zinc = material('Soft lead','8b9195',.46,.62)
 canvas_ = material('Suitcase fibre','5d3420',.5,speckle=22,micro=300,coat=.08)
 hemp = material('Hemp hawser','9b8054',.86,speckle=60)
 kettle = material('Kettle glaze blue','1c3f66',.16,.05,coat=.6)
+lining = material('Boot lining','b3a88c',.85)
 enamelware = material('White hollowware','e4e1d4',.22,coat=.4)
 beech = oak
 blade = material('Polariser film','22282a',.10,.22,coat=.7)
@@ -250,28 +251,27 @@ def boots():
 def wellington_boot(hand):
     """A dipped rubber boot, toe to -Y, heel near y=.09. Its sections turn from
     level at the top to upright at the toe, as the rubber does over the last."""
-    # centre y, z, tilt from level, half width, half depth, flat: how square the underside
-    line=[(.050,.345,0,.0580,.0640),(.050,.330,0,.0572,.0632),(.050,.300,0,.0560,.0618),(.049,.240,0,.0538,.0590),(.047,.190,.03,.0505,.0550),
-          (.044,.150,.12,.0465,.0510),(.040,.122,.32,.0440,.0520),(.030,.100,.62,.0425,.0590),(.012,.082,.95,.0420,.0600),(-.010,.0685,1.22,.0428,.0510),
-          (-.036,.0590,1.38,.0448,.0420),(-.064,.0530,1.45,.0472,.0362),(-.092,.0490,1.50,.0482,.0326),(-.118,.0465,1.54,.0470,.0302),(-.142,.0445,1.57,.0425,.0278),
-          (-.160,.0425,1.57,.0350,.0246),(-.172,.0405,1.57,.0250,.0200),(-.179,.0385,1.57,.0120,.0110)]
+    # Front of the leg running into the top of the foot; back of the leg
+    # running round the heel into the sole; and half the width between.
+    line=[(-.0125,.345,.1140,.345,.0580),(-.0118,.330,.1130,.330,.0572),(-.0102,.300,.1110,.299,.0560),(-.0066,.245,.1070,.240,.0536),(-.0040,.205,.1025,.192,.0508),
+          (-.0052,.176,.0975,.150,.0480),(-.0100,.154,.0950,.113,.0460),(-.0190,.1365,.0960,.079,.0444),(-.0320,.1225,.0990,.049,.0428),(-.0480,.1105,.0980,.028,.0420),
+          (-.0660,.1002,.0620,.021,.0420),(-.0850,.0915,.0160,.020,.0430),(-.1040,.0840,-.0300,.020,.0450),(-.1225,.0775,-.0740,.020,.0468),(-.1395,.0710,-.1110,.020,.0474),
+          (-.1545,.0630,-.1400,.020,.0452),(-.1660,.0535,-.1580,.021,.0385),(-.1735,.0435,-.1690,.024,.0255),(-.1765,.0360,-.1755,.030,.0090)]
+    front=smooth([(p,q,w) for p,q,_,_,w in line],5);rear=smooth([(p,q,0) for _,_,p,q,_ in line],5)
     rows=[]
-    dense=smooth([(y,z,t) for y,z,t,_,_ in line],5);wide=smooth([(a,b,0) for *_,a,b in line],5)
-    for (y,z,t),(a,b,_) in zip(dense,wide):
+    for (fy,fz,w),(by,bz,_) in zip(front,rear):
         row=[]
         for k in range(48):
             q=k*tau/48;c,s_=cos(q),sin(q)
-            # Creases across the instep and a faint slump above the ankle.
-            back=1+.62*exp(-((t-.72)/.34)**2)*max(0,s_)
-            fold=1+.012*sin(z*210+c*1.2)*exp(-((z-.135)/.040)**2)*(s_<.4)
-            u,v=a*c*fold*(1+(hand*.05*c if t>1.2 else 0)),b*s_*fold*back
-            row.append((u,min(.108,y+v*cos(t)),max(.021,z-v*sin(t))))
+            # The rubber slumps in soft folds above the ankle.
+            fold=1+.022*sin(fz*190+c*1.4+hand)*exp(-((fz-.200)/.045)**2)
+            row.append((w*c*fold,(fy+by)/2+(by-fy)/2*s_*fold,(fz+bz)/2+(bz-fz)/2*s_))
         rows.append(row)
     loft(rows,wellington,cap=(False,True))
     # Inside of the leg, dark, with its cotton lining turned over the top.
-    loft([[(x*.955,.050+(y-.050)*.955,z) for x,y,z in rows[0]],[(x*.93,.049+(y-.049)*.93,.16) for x,y,_ in rows[12]]],soot,cap=(False,True))
-    roll=[(.0600,.337),(.0612,.343),(.0600,.3490),(.0575,.3500),(.0550,.3470),(.0545,.338)]
-    loft([[(r*cos(k*tau/64),.050+(r+.006)*sin(k*tau/64),z) for k in range(64)] for r,z in roll],cream,cap=(False,False))
+    loft([[(a*cos(k*tau/64),y+b*sin(k*tau/64),z) for k in range(64)] for a,b,y,z in ((.0540,.0594,.0507,.3385),(.0500,.0540,.0500,.260),(.0440,.0470,.0490,.190))],soot,cap=(False,True))
+    roll=[(.0600,.337),(.0612,.343),(.0600,.3490),(.0575,.3500),(.0556,.3470),(.0546,.341),(.0543,.330)]
+    loft([[(r*cos(k*tau/64),.0507+(r+.0054)*sin(k*tau/64),z) for k in range(64)] for r,z in roll],lining,cap=(False,False))
     # Sole and heel: one outline, waisted under the arch.
     def last(g,lo=-.186,hi=.112):
         out_=[]

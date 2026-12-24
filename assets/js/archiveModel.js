@@ -762,5 +762,5 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
       );
     }
   }
-  return { parts, uniforms, harbour, preview, meshes };
+  return { parts, uniforms, harbour, preview, meshes, quick: fast };
 }

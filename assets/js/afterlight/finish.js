@@ -25,9 +25,16 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
     vec3 sky=mix(sea,cloud_,smoothstep(-blur,blur,r.y));
     // The station itself stands behind you, up to its flashing.
     float wall=smoothstep(.10,-.12,r.z)*smoothstep(3.0,2.6,at.y+r.y*max(0.,at.z-7.65)/max(.02,-r.z));
-    sky=mix(sky,vec3(.014,.034,.040),wall);
+    // It is lit round the two lamps, and so are the boards under you.
+    vec3 lampAt=vec3(sign(at.x)*1.622,1.834,7.65);
+    vec3 plate=at+r*max(0.,at.z-7.65)/max(.02,-r.z);
+    sky=mix(sky,vec3(.012,.030,.036)+vec3(.55,.50,.29)*exp(-3.2*dot(plate.xy-lampAt.xy,plate.xy-lampAt.xy)),wall);
+    vec3 board=at+r*at.y/max(.02,-r.y);
+    float deck_=smoothstep(.02,-.10,r.y)*smoothstep(.12,-.12,max(board.z-10.2,abs(board.x)-2.2))*step(7.6,board.z);
+    float pool=exp(-1.1*dot(board.xz-vec2(lampAt.x,8.15),board.xz-vec2(lampAt.x,8.15)));
+    sky=mix(sky,vec3(.030,.034,.042)+vec3(.62,.40,.20)*pool,deck_);
     return sky*(1.-.35*rough)
-      +vec3(1.,.62,.26)*1.5*spec(v,n,vec3(sign(at.x)*1.622,1.834,7.87),shine*.6);
+      +vec3(1.,.62,.26)*(3.4*spec(v,n,vec3(1.622,1.834,7.87),shine*.6)+3.4*spec(v,n,vec3(-1.622,1.834,7.87),shine*.6));
   }
   bool relay=at.z>3.43;
   vec3 dir=reflectedRay(at,r,relay);
@@ -198,6 +205,7 @@ if(family>=20){
     dr=.16*(wipe-.5);
     h=.00001*grit;
   }
+  if(family==22)dr+=curl*(1.-rough);
   rough=clamp(rough+dr,.06,1.);
   gloss=clamp(gloss-dr,0.,.95);
   n=relief(n,h);
@@ -206,6 +214,8 @@ if(family>=20){
   float wide=sqrt(rough*rough+min(.2,1.6*dot(turn,turn)));
   gloss=max(0.,gloss-(wide-rough));rough=min(1.,wide);
   c=albedo*light;
+  // Clean metal scatters next to nothing: outside, it is all reflection.
+  if(metal>.5&&at.z>7.56)c*=.45;
 }
 #endif
 // Tubes and lamp glasses are brightest where you look straight into them.
