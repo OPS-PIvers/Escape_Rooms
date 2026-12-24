@@ -85,9 +85,9 @@ def build():
         box(-7.06, 9.16, 1.93, 1.13, .081, .23, F.black_plastic, .012)
         text("ON    AIR", -7.06, 9.118, 1.935, .152, opalescent, "Sans-Regular")
         with group((-7.06, 9.19, 2.215)):
-            museum.picture_light(.94, 6)
-        light((-7.06, 8.38, 2.42), 14, "ffba78", .85, (-7.06, 8.9, .95))
-        light((-7.07, 6.85, 2.26), 6, "95ceff", .6, (-8.5, 7.46, 1.45))
+            museum.picture_light(.94, 11)
+        light((-7.06, 8.38, 2.42), 30, "ffcf9a", .85, (-7.06, 8.9, .95))
+        light((-7.07, 6.85, 2.26), 13, "a9cdff", .6, (-8.5, 7.46, 1.45))
     with item("booth-desk"), group((-7.06, 8.735, 0)):
         tables.base_cabinets(2.34, .74, top=F.honey)
         for side in [-1, 1]:

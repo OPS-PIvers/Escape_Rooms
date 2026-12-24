@@ -81,7 +81,7 @@ export const albedo = `
   // The tub chairs are covered in the same navy cloth as the tall ones,
   // laid from whichever sides a curve faces.
   if(CLOTH){
-    vec3 side=pow(abs(n),vec3(6.));
+    vec3 side=pow(abs(normalize(cross(dFdx(at),dFdy(at)))),vec3(6.));
     side/=side.x+side.y+side.z;
     float weave=side.x*cloth(at.zy)+side.y*cloth(at.xz)+side.z*cloth(at.xy);
     albedo=mix(vec3(dot(albedo,vec3(.3,.55,.15))),albedo,.74)*mix(1.,weave,.9);

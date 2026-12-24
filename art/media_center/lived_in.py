@@ -345,8 +345,33 @@ def lounge(xs, ovals, lower, booth_x, booths):
                 cup(0, 0, .036, .118, F.copy_paper, F.black_plastic)
 
 
-def half_caf(tables, counter):
-    """The Half Caf at the end of first lunch: trays nobody took back."""
+def napkins():
+    """Napkins in a folded steel holder."""
+    box(0, 0, .004, .15, .10, .008, F.kick_steel, .002)
+    for s in (-1, 1):
+        box(0, s * .045, .055, .15, .004, .11, F.kick_steel, .001)
+    for k in range(5):
+        box(.001 * (k % 2), -.030 + .015 * k, .056 + .003 * (k % 3), .136, .0125, .094, F.copy_paper, .002)
+
+
+def shakers():
+    """Salt and pepper."""
+    for x, top in ((-.026, F.silver), (.026, F.black_plastic)):
+        lathe(x, 0, 0, [(0, 0), (.019, 0), (.020, .004), (.0165, .052), (0, .052)], F.print_white, 28)
+        lathe(x, 0, .052, [(0, 0), (.0175, 0), (.0165, .015), (.010, .021), (0, .022)], top, 28)
+
+
+def juice_bottle(m):
+    """A small plastic juice bottle, half drunk, its cap back on."""
+    lathe(0, 0, 0, [(0, 0), (.027, 0), (.029, .004), (.029, .082), (.026, .098), (.0145, .122), (.0145, .130), (0, .130)], m, 40)
+    lathe(0, 0, .130, [(0, 0), (.0165, 0), (.0165, .014), (.015, .016), (0, .016)], F.print_white, 32)
+    lathe(0, 0, .030, [(.0294, 0), (.0296, .0005), (.0296, .042), (.0294, .0425)], F.sign_green, 40)
+
+
+def half_caf(tables, counter, booths, wall):
+    """The Half Caf at the end of first lunch: trays nobody took back, and
+    what gets left in a row of booths. `booths` are the tables' x, `wall`
+    the wall behind their far end."""
     from office import cup
 
     with item("dressing-caf"):
@@ -361,12 +386,32 @@ def half_caf(tables, counter):
                 cup(0, 0, .036, .118, F.copy_paper, F.black_plastic)
             with group((-.96, -.02, 0)):
                 cup(0, 0, .033, .10, F.copy_paper)
-            # Napkins in a steel holder.
             with group((.86, .06, 0), rot=(0, 0, .1)):
-                box(0, 0, .004, .15, .10, .008, F.kick_steel, .002)
-                for s in (-1, 1):
-                    box(0, s * .045, .055, .15, .004, .11, F.kick_steel, .001)
-                box(0, 0, .058, .136, .078, .10, F.copy_paper, .002)
+                napkins()
+        for k, x in enumerate(booths):
+            with group((x, wall, .7502)):
+                with group((.01 * (k % 3 - 1), .10, 0), rot=(0, 0, (.05, -.08, .03)[k % 3])):
+                    napkins()
+                with group(((-.15, .16, -.16)[k % 3], .115, 0), rot=(0, 0, .3 * (k % 3 - 1))):
+                    shakers()
+                if k == 0:
+                    with group((-.17, .62, 0), rot=(0, 0, 1.4)):
+                        worksheet("work-1")
+                    with group((-.13, .40, 0), rot=(0, 0, 1.2)):
+                        novel("lamp")
+                if k == 1:
+                    with group((.20, .50, 0)):
+                        juice_bottle(F.enamel_red)
+                    with group((.13, .62, .0005), rot=(0, 0, .7)):
+                        box(0, 0, .0006, .125, .125, .0010, F.copy_paper, 0)
+                if k == 2:
+                    with group((-.02, .52, 0), rot=(0, 0, -1.45)):
+                        lunch_tray()
+                if k == 4:
+                    with group((.18, .56, 0), rot=(0, 0, -1.7)):
+                        tablet(F.poly_blue)
+                    with group((-.20, .44, 0), rot=(0, 0, .6)):
+                        bottle(F.poly_navy, F.black_plastic)
 
 
 def study_a(ax, ay):
@@ -646,9 +691,12 @@ def game_shelf(w=1.0, d=.36, h=.92):
         for k, title in enumerate(titles):
             game_box(title, shelves[row] + .0475 * k, x + rnd.uniform(-.010, .010), rnd.uniform(-.03, .03))
     # Three of the library's own jigsaws, their long sides out.
-    for k, key in enumerate(("moons", "winter", "field")):
+    for k, key in enumerate(("winter", "field")):
         with group((.232 + rnd.uniform(-.008, .008), .0, shelves[0] + .0515 * k), rot=(0, 0, pi / 2 + rnd.uniform(-.02, .02))):
             jigsaw_box(key, w=.30, d=.42, turn=.01)
+    # The big one lives on its own shelf, with a small one on top of it.
+    with group((-.232, -.02, shelves[2] + .0475), rot=(0, 0, pi / 2)):
+        jigsaw_box("moons", w=.235, d=.34, turn=.015)
     # A tray of card decks and dice pots.
     with group((.235, -.02, shelves[2])):
         box(0, 0, .004, .34, .235, .008, F.poly_navy, .003)

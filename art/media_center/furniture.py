@@ -299,7 +299,8 @@ def half_caf(c):
                 with item(f"chair-{c}"), group((x + dx, y + dy, 0), rot=(0, 0, r + rng.uniform(-0.15, 0.15))):
                     poly_chair()
                 c += 1
-    lived_in.half_caf([(hx0 + 2.25, -14.3), (hx0 + 4.1, -14.3)], (hx0 + 0.02 + 3.25 / 2, hy1 - 0.4, 1.0001))
+    lived_in.half_caf([(hx0 + 2.25, -14.3), (hx0 + 4.1, -14.3)], (hx0 + 0.02 + 3.25 / 2, hy1 - 0.4, 1.0001),
+                      [hx0 + 0.875 + i * 1.75 for i in range(6)], hy0 + 0.02)
     # Wall booths: a table end-on to the south wall, a bench either side.
     for i in range(6):
         x = hx0 + 0.875 + i * 1.75
