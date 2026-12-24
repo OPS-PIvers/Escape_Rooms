@@ -6,9 +6,10 @@ rows (classroom.py::book_row: mixed heights, a book leaning at the end),
 with the media center's printed jackets and call-number labels.
 
 A room may register a "spines" picture (art.register): a strip of
-SPINE_COLS x 2 printed spine designs, columns 2j and 2j+1 in jacket
+SPINE_COLS x SPINE_ROWS printed spine designs, columns 2j and 2j+1 in jacket
 colour j, each cell SPINE_T wide (art/media_center/paint.py::spines
 paints one). Without it the spines are plain cloth with a white label.
+A room whose picture has more than two rows sets books.SPINE_ROWS.
 
     with group((x, front_y, shelf_z)):   # spines at y = 0 facing -Y
         books(w, tallest, depth, rng=Random(4))
@@ -30,6 +31,7 @@ JACKETS = (
     "5a3552", "b5532c", "37718f", "8a7a5c", "4d3626", "5d6670",
 )
 SPINE_COLS = 24
+SPINE_ROWS = 2
 SPINE_T = 0.045
 # A room whose spine pictures have no call number on them can number each
 # book as it is shelved: a function of the book's thickness that returns
@@ -55,14 +57,14 @@ def jackets():
 
 
 def spine_uv(j, variant, t):
-    """(material, uv) of printed spine design `variant` (0-3) in jacket
+    """(material, uv) of printed spine design `variant` (0-3, two to a row) in jacket
     colour j, cropped about its middle to a book t metres thick."""
     pic = art.get("spines")
     if not pic:
         return None
     mat, (u0, v0, u1, v1) = pic
     cw = (u1 - u0) / SPINE_COLS
-    ch = (v1 - v0) / 2
+    ch = (v1 - v0) / SPINE_ROWS
     col = 2 * j + variant % 2
     row = variant // 2
     uc = u0 + (col + 0.5) * cw
@@ -98,7 +100,7 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None
     vertices). variant picks one of the jacket's four printed titles."""
     rng = rng or _rng
     m = jackets()[j]
-    pic = spine_uv(j, rng.randrange(4) if variant is None else variant, t)
+    pic = spine_uv(j, rng.randrange(2 * SPINE_ROWS) if variant is None else variant, t)
     if bound and t > 0.017:
         board = 0.0022
         # Page block, set back from the boards' edges. It starts behind the
@@ -166,10 +168,11 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None, once=Fal
 
     def title(j):
         """The next jacket from j on, not just used, with a fresh title."""
-        printed = len(used) // (4 * n) * 4 * n
+        each = 2 * SPINE_ROWS
+        printed = len(used) // (each * n) * each * n
         # A new round leaves the last two dozen titles till later.
-        fresh = [q for q in ((c, v) for c in range(n) for v in range(4)) if q not in used[printed:]]
-        j, v = min(fresh, key=lambda q: (q in used[-24:], q[0] in near, (q[0] - j) % n, (q[1] + j) % 4))
+        fresh = [q for q in ((c, v) for c in range(n) for v in range(each)) if q not in used[printed:]]
+        j, v = min(fresh, key=lambda q: (q in used[-24:], q[0] in near, (q[0] - j) % n, (q[1] + j) % each))
         used.append((j, v))
         return j, v
 

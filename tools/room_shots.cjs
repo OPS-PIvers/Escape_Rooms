@@ -29,7 +29,9 @@ const base = flag("--base", "http://127.0.0.1:8081/");
 const only = flag("--only", "");
 // --scale 2 for pictures a person will look at (the default 1 is for checks).
 const scale = Number(flag("--scale", "1")) || 1;
-// Game state set before every pose (a pose's own state still wins).
+// Game state set before every pose (a pose's own state still wins). A room's
+// entry in shots.json can hold a "state" for all its poses too, so pictures
+// don't depend on which game a random seed dealt.
 const always = JSON.parse(flag("--state", "{}"));
 const [room, outdir = path.join("/tmp/shots", args[0] || "")] = args;
 const rooms = JSON.parse(fs.readFileSync(path.join(__dirname, "shots.json"), "utf8"));
@@ -98,21 +100,38 @@ fs.mkdirSync(outdir, { recursive: true });
       ([hook, p]) => {
         const r = window[hook].room;
         // A pose may set game state first (a door open, tags hung).
-        if (p.state) {
-          Object.assign(window[hook].state(), p.state);
-          r.refresh?.();
-        }
+        // With `"reset": true` in shots.json that state is put back before
+        // the next pose, so no picture shows what an earlier one set up.
+        const undo = window.shotUndo;
+        if (undo) Object.assign(window[hook].state(), undo);
+        window.shotUndo = null;
+        if (p.reset) window.shotUndo = Object.fromEntries(Object.keys(p.state).map((k) => [k, structuredClone(window[hook].state()[k])]));
+        if (p.state) Object.assign(window[hook].state(), p.state);
+        if (p.state || undo) r.refresh?.();
         // Room 4 has several floors. Its third argument is the height of
         // the player's feet, while the other rooms take yaw here.
         if (hook === "lesson") r.teleport(p.x, p.z, p.feet ?? 0, p.yaw, p.pitch || 0);
         else r.teleport(p.x, p.z, p.yaw, p.pitch || 0, !!p.crouch);
         r.mark?.();
       },
-      [spec.hook, { ...pose, state: { ...always, ...pose.state } }],
+      [spec.hook, { ...pose, reset: !!spec.reset && !!pose.state, state: { ...spec.state, ...always, ...pose.state } }],
     );
     // Let the loop draw a few settled frames.
     await page.waitForTimeout(pose.wait || 1500);
-    await page.evaluate(() => document.getElementById("room").getContext("webgl2")?.finish());
+    // However long that takes at a big size, the picture must be of this pose
+    // and whole: wait for frames that have really been drawn.
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          const gl = document.getElementById("room").getContext("webgl2");
+          let n = 0;
+          const next = () => {
+            gl?.finish();
+            ++n < 4 ? requestAnimationFrame(next) : done();
+          };
+          requestAnimationFrame(next);
+        }),
+    );
     const file = path.join(outdir, room + "-" + pose.name + ".png");
     await page.screenshot({ path: file, timeout: 90000 });
     console.log(file);

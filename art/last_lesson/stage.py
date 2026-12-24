@@ -10,13 +10,15 @@ the whole set; RULES carries the export rules for its pieces.
 import sys
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kit"))
 sys.path.insert(0, str(HERE.parent / "night_shift"))
 sys.path.insert(0, str(HERE))
 
 import studio  # noqa: E402
-from props import art  # noqa: E402
+from props import art, books  # noqa: E402
 from layout import UV  # noqa: E402
 from rules import Rules  # noqa: E402
 
@@ -24,6 +26,7 @@ from rules import Rules  # noqa: E402
 # walnut quadrant is copied across, so timber() is unchanged.
 studio.FOLDERS.insert(0, HERE)
 art.register(studio.atlas, {"spines": UV["spines"]})
+books.SPINE_ROWS = 3  # paint.py sets three rows of titles
 for node in studio.atlas.node_tree.nodes:
     if node.type == "TEX_IMAGE":
         node.image = studio.data.images.load(str(HERE / "materials.png"), check_existing=True)
@@ -121,15 +124,40 @@ class Lesson(Rules):
     welded = frozenset({"building", "nook"})
 
     def softness(self, name, mat):
+        # The moon comes in at the far vent, eight metres off. All the desks
+        # and the dress form leave on a gable by then is a dim smudge that
+        # reads as a fault: each upright board evens its own out.
+        if name == "attic" and mat.name.startswith("Roof sheathing"):
+            return 0.5
         # A railing's or a brace's long shadow over a wall steps from texel
         # to texel unless its edge is spread over one and a half of them.
-        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else {"cellar-door": 0.014, "bench-olsen": 0.007}.get(name, 0.0)
+        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else {"cellar-door": 0.014, "bench-olsen": 0.007, "loft": 0.08, "platform": 0.03, "attic": 0.045}.get(name, 0.0)
 
     def touch_up(self, name, verts, light, materials):
         # The loft lantern's frame stands a hand's breadth from its bulb and
         # bakes far past white. The eye would stop down for it.
         if name == "loft-lantern":
             light[:] = (light * 0.55).astype(light.dtype)
+
+    def touch_up_charts(self, at, light):
+        # What is left of those far smudges on the attic's end walls. Each wall
+        # follows the slow fall of its own light, fitted over the whole of it,
+        # and keeps the dark it has under the roof and along the floor.
+        from attic import FLOOR, GABLE, roof_z
+
+        for end in (-1, 1):
+            wall = np.flatnonzero((at[:, 3] * end < -0.95) & (np.abs(at[:, 0] - end * GABLE) < 0.09) & (at[:, 2] > FLOOR - 0.05))
+            y, z = at[wall, 1], at[wall, 2] - FLOOR
+            terms = np.stack([np.ones_like(y), y, z, y * y, y * z, z * z], axis=1)
+            seen = light[wall].astype("f4")
+            open_wall = np.ones(len(wall), bool)
+            for _ in range(6):
+                k = np.linalg.lstsq(terms[open_wall], seen[open_wall], rcond=None)[0]
+                trend = terms @ k
+                open_wall = seen[:, :3].mean(axis=1) > trend[:, :3].mean(axis=1) * 0.94
+            roof = np.array([roof_z(v) for v in y]) - FLOOR - z
+            free = np.clip((np.minimum(roof, z + 0.1) - 0.12) / 0.4, 0, 1)[:, None]
+            light[wall] = np.rint(np.maximum(seen, seen + (trend * 0.97 - seen) * free)).clip(0, 255)
 
 
 RULES = Lesson()

@@ -12,7 +12,7 @@ from forms import loft
 from props.boiler_room import grained, spline, swept
 from studio import ball, bar, box, brass, cyl, group, iron, lathe, material, mesh, steel, wood
 
-ticking = material("Dress form ticking", "cbbfa5", 0.86, speckle=60, micro=260)
+ticking = material("Dress form ticking", "b3a689", 0.86, speckle=60, micro=260)
 seam_tape = material("Dress form tape", "8a7a5c", 0.8, speckle=40)
 gilt_paper = material("Gilt paper", "d6a844", 0.4, 0.4, speckle=30, micro=70)
 glitter = material("Glitter card", "d9a53a", 0.34, 0.5, speckle=300, micro=420)
@@ -147,7 +147,7 @@ def paper_crown(r=0.09, h=0.075, points=7):
 
     ups = [0, 0.25, 0.5, 0.75, 1.0]
     walls = [[rim(k, t, 0.0008) for k in range(n)] for t in ups] + [[rim(k, t, 0.0) for k in range(n)] for t in reversed(ups)]
-    loft(walls + walls[:1], gilt_paper, cap=(False, False), smooth=False, name=gilt_paper.name)
+    loft(walls + walls[:1], gilt_paper, cap=(False, False), name=gilt_paper.name)
     # The lapped join at the back.
     with group((0, r + 0.0022, h * 0.21)):
         box(0, 0, 0, 0.018, 0.0008, h * 0.4, gilt_paper, 0)

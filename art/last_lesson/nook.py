@@ -34,7 +34,7 @@ from studio import (
     woods,
     data,
 )
-from shared import cream, maple, oak, straight
+from shared import cream, forged, maple, oak, straight
 
 X0, X1 = -7.2, -4.23
 Y0, Y1 = -0.6, 3.6
@@ -93,10 +93,10 @@ def loft():
         box(x, LOFT_Y + 0.055 + (d - 0.055) / 2, LOFT - 0.15, 0.09, d - 0.055, 0.2, oak, 0.006)
         box(x, 2.335, (LOFT - 0.25) / 2, 0.09, 0.09, LOFT - 0.25, oak, 0.008)
         # The iron stirrup that carries the beam.
-        box(x - 0.01, LOFT_Y - 0.0025, LOFT - 0.135, 0.045, 0.005, 0.17, iron, 0.0015)
-        box(x - 0.01, LOFT_Y + 0.0275, LOFT - 0.2225, 0.045, 0.065, 0.005, iron, 0.0015)
+        box(x - 0.01, LOFT_Y - 0.0025, LOFT - 0.135, 0.045, 0.005, 0.17, forged, 0.0015)
+        box(x - 0.01, LOFT_Y + 0.0275, LOFT - 0.2225, 0.045, 0.065, 0.005, forged, 0.0015)
         for dz in (-0.035, 0.035):
-            ball(x - 0.01, LOFT_Y - 0.005, LOFT - 0.125 + dz, 0.0085, 0.005, 0.0085, iron)
+            ball(x - 0.01, LOFT_Y - 0.005, LOFT - 0.125 + dz, 0.0085, 0.005, 0.0085, forged)
         # Railing with a gap at the ladder.
         gap = (LADDER[0] - 0.34, LADDER[0] + 0.34)
         for a, b in ((X0, gap[0]), (gap[1], X1)):

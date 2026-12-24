@@ -62,6 +62,7 @@ Run the room's checks. All must pass.
 | Night Shift (`archive.html`) | `node verify_archive_logic.mjs`, `ARCHIVE_URL=http://127.0.0.1:8081/archive.html node verify_archive.cjs`, other `verify_archive*` |
 | Afterlight (`science_lab.html`) | `node verify_afterlight_logic.mjs`, `node verify_afterlight_mesh.mjs`, `AFTERLIGHT_URL=... node verify_afterlight.mjs`, `node verify_afterlight_builder.cjs <url>` |
 | The Last Lesson (`lesson.html`) | `verify_classroom*.cjs` (server on 8081) |
+| The Second Copy (`second_copy.html`) | `node verify_second_copy_logic.mjs`, `node verify_second_copy.cjs`, `node verify_second_copy_builder.cjs` (server on 8081). After every export run `art/second_copy/walkmap.py` first |
 
 Every ending must still be reachable. A shared JS change (for example `archiveView.js`) needs the checks of every room that loads it.
 

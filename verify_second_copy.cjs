@@ -1,335 +1,650 @@
-// The Second Copy, played in a browser: the note on the empty case, the
-// treaty plates and their card, Gallery I's Three Waters table (its dials,
-// the drop of light, its card and drawer), Gallery II's trader's ledger and
-// strongbox, the curator's tray, the timeline, the storage
-// keypad and the cards that come back there, the cart, the case's loading
-// drawer, a note for the curator and the stair door. Then the other four
-// endings, the walls and doors the player can't pass, and the art loading.
+// The Second Copy, played in a browser: the whole wing from the empty case
+// to the bus. Every gallery's puzzle is done by hand, with a wrong try first,
+// then the timeline, the keypad, the cart, the case, the note and the stair
+// door. Then the other seven endings, the class-period visit, a teacher's
+// choice of galleries, the clock, reading aloud, the completion code, the
+// boards and props, a save that survives a reload, and the rooms the view
+// leaves out (what a doorway hides must never be missed).
 //
 //   node server.js &   # serves the repository on port 8081
-//   node verify_second_copy.cjs [http://127.0.0.1:8081/]
+//   node verify_second_copy.cjs [http://127.0.0.1:8081/] [part ...]
+//
+// Parts: play, endings, visits, reads, sight. All of them by default.
 const assert = require("node:assert");
 const { chromium } = require("playwright");
 
-const base = process.argv[2] || "http://127.0.0.1:8081/";
+const args = process.argv.slice(2);
+const base = args.find((a) => /^http/.test(a)) || "http://127.0.0.1:8081/";
+const wanted = args.filter((a) => !/^http/.test(a));
+const PARTS = { play, endings, visits, reads, sight };
 
-(async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+async function open(browser, query = "", stored = {}) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // Shader trouble arrives as a console error too.
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 400)));
   page.on("requestfailed", (r) => errors.push("failed " + r.url()));
   page.on("response", (r) => r.status() >= 400 && errors.push(r.status() + " " + r.url()));
+  await page.addInitScript((o) => {
+    // A stand-in voice that remembers what it was asked to say.
+    window.said = [];
+    class Utterance {
+      constructor(text) {
+        this.text = text;
+      }
+    }
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: Utterance, configurable: true });
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        speaking: false,
+        pending: false,
+        getVoices: () => [{ name: "Test", lang: "en-US", default: true, localService: true }],
+        addEventListener() {},
+        removeEventListener() {},
+        cancel() {},
+        pause() {},
+        resume() {},
+        speak(u) {
+          window.said.push(u.text);
+          setTimeout(() => u.onend?.(), 5);
+        },
+      },
+    });
+    if (sessionStorage.getItem("ready")) return;
+    localStorage.clear();
+    for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v);
+    sessionStorage.setItem("ready", "1");
+  }, stored);
+  await page.goto(base + "second_copy.html" + query);
+  const loaded = () => page.waitForFunction(() => window.secondCopy?.room && !document.querySelector("#enter").disabled, null, { timeout: 120000 });
+  await loaded();
 
-  await page.goto(base + "second_copy.html");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.waitForFunction(() => window.secondCopy?.room, null, { timeout: 120000 });
-  await page.click("#enter");
-  await page.waitForTimeout(400);
   const ev = (f, a) => page.evaluate(f, a);
-  const title = () => ev(() => document.querySelector("#title")?.textContent || "");
-  const text = () => ev(() => document.querySelector("article").textContent);
-  const close = () => ev(() => document.querySelector("dialog").open && document.querySelector("dialog").close());
-  const state = () => ev(() => JSON.parse(JSON.stringify(window.secondCopy.state())));
-  const buttons = () => ev(() => [...document.querySelectorAll("article button")].map((b) => b.textContent.trim()));
-  const press = async (label) => {
-    const ok = await ev((l) => {
-      const b = [...document.querySelectorAll("article button")].find((b) => b.textContent.trim() === l);
-      if (!b) return false;
-      b.click();
-      return true;
-    }, label);
-    assert.ok(ok, "button “" + label + "” in “" + (await title()) + "”: " + (await buttons()).join(" | "));
-    await page.waitForTimeout(60);
+  const g = {
+    page, ev, errors, loaded,
+    title: () => ev(() => document.querySelector("#title")?.textContent || ""),
+    text: () => ev(() => document.querySelector("article").textContent),
+    toast: () => ev(() => document.querySelector("#toast").textContent),
+    shut: () => ev(() => !document.querySelector("dialog").open),
+    close: () => ev(() => document.querySelector("dialog").open && document.querySelector("dialog").close()),
+    state: () => ev(() => JSON.parse(JSON.stringify(window.secondCopy.state()))),
+    case: () => ev(() => window.secondCopy.case()),
+    // Wait for something the page does in its own time, however slowly this
+    // machine draws.
+    async until(what, f, a) {
+      try {
+        await page.waitForFunction(f, a, { timeout: 30000, polling: 50 });
+      } catch {
+        assert.fail("waited 30 s for " + what + " in “" + (await g.title()) + "”");
+      }
+    },
+    // A button by its words, as a player reads them.
+    async press(label) {
+      const ok = await ev((l) => {
+        const b = [...document.querySelectorAll("article button")].find((b) => b.textContent.trim() === l);
+        if (!b || b.disabled) return false;
+        b.click();
+        return true;
+      }, label);
+      if (!ok) assert.fail("no button “" + label + "” in “" + (await g.title()) + "”: " + (await ev(() => [...document.querySelectorAll("article button")].map((b) => b.textContent.trim() + (b.disabled ? " (off)" : "")).join(" | "))));
+      await page.waitForTimeout(40);
+    },
+    // A puzzle's own piece, by its key.
+    async tap(...keys) {
+      for (const k of keys) {
+        const ok = await ev((k) => {
+          const b = document.querySelector('article [data-key="' + k + '"]');
+          if (!b || b.disabled) return false;
+          b.click();
+          return true;
+        }, k);
+        assert.ok(ok, "a piece “" + k + "” in “" + (await g.title()) + "”");
+        await page.waitForTimeout(25);
+      }
+    },
+    async use(name, at = {}) {
+      await g.close();
+      await ev(([n, a]) => window.secondCopy.interact(n, null, { crouch: false, x: 0, z: -20, ...a }), [name, at]);
+      await page.waitForTimeout(40);
+    },
+    // Turn number wheels with their arrows until they show `faces`.
+    async wheels(faces) {
+      for (const [i, face] of faces.entries())
+        await ev(([i, face]) => {
+          const wheel = document.querySelectorAll("article .wheel")[i];
+          for (let n = 0; n < 32 && wheel.querySelector("output b").textContent !== String(face); n++) wheel.querySelector("button").click();
+          if (wheel.querySelector("output b").textContent !== String(face)) throw new Error("wheel " + i + " never shows " + face);
+        }, [i, face]);
+    },
+    async keypad(digits) {
+      for (const d of digits) await ev((k) => document.querySelector('[data-k="' + k + '"]').click(), d);
+      await ev(() => document.querySelector('[data-k="✓"]').click());
+      await page.waitForTimeout(80);
+    },
+    // A question card on screen: wait for its answers, then tap the right
+    // figure (or a wrong one).
+    async card(right = true) {
+      await g.until("a question card with its answers up", () => document.querySelector(".lesson-card:not(.set) .slate button:not(:disabled)"));
+      const lock = await ev(() => document.querySelector(".lesson-card").dataset.lock);
+      // A wrong answer given in a rush adds a pause; read first.
+      if (!right) await page.waitForTimeout(3200);
+      const { figure, gallery } = await ev(
+        ([lock, right]) => {
+          const slip = window.secondCopy.state().quiz.cards[lock];
+          const q = window.secondCopy.lesson.questions[slip.q];
+          return { figure: slip.figures[slip.order.findIndex((o) => (right ? o === q.c : o !== q.c))], gallery: q.t || q.topic };
+        },
+        [lock, right],
+      );
+      await ev((f) => document.querySelector('.lesson-card .slate button[data-figure="' + f + '"]').click(), figure);
+      // An answered card stands a moment, then the next one comes, or the
+      // lock opens.
+      if (right) await g.until("the answered card to go", () => !document.querySelector("article .lesson-card.set"));
+      await page.waitForTimeout(right ? 40 : 200);
+      return { lock, gallery };
+    },
+    // Both cards on a lock, then the tag out of its drawer.
+    async take(gallery) {
+      const lock = { g1: "relief", g2: "ledger", g3: "map", g4: "causes", g5: "letters", g6: "log" }[gallery];
+      for (const n of [1, 2]) assert.strictEqual((await g.card()).lock, lock + ":" + n);
+      await g.press("Take the tag");
+      assert.ok((await g.state()).held.includes(gallery), "the tag from " + gallery);
+    },
+    async start(visit, seed = 77) {
+      await ev(([seed, visit]) => window.secondCopy.begin(window.secondCopy.newGame(seed, visit)), [seed, visit]);
+      assert.strictEqual(await g.title(), "Everybody out");
+    },
   };
-  const keys = async (digits) => {
-    for (const d of digits) await ev((k) => document.querySelector('[data-k="' + k + '"]').click(), d);
-    await ev(() => document.querySelector('[data-k="✓"]').click());
-    await page.waitForTimeout(120);
-  };
-  const use = async (name, at = {}) => {
-    await close();
-    await ev(([n, a]) => window.secondCopy.interact(n, { x: 0, y: 1, z: 0 }, { crouch: false, x: 0, z: -20, ...a }), [name, at]);
-    await page.waitForTimeout(60);
-  };
-  // A question card on screen: wait for its answers, then tap the right
-  // figure (or a wrong one).
-  const card = async (right = true) => {
-    const lock = await ev(() => document.querySelector(".lesson-card")?.dataset.lock);
-    assert.ok(lock, "a question card is showing in “" + (await title()) + "”");
-    await page.waitForFunction(() => !document.querySelector(".lesson-card .slate button")?.disabled, null, { timeout: 8000 });
-    // A wrong answer given in a rush adds a pause; read first.
-    if (!right) await page.waitForTimeout(3200);
-    const figure = await ev(([lock, right]) => {
-      const s = window.secondCopy.state();
-      const slip = s.quiz.cards[lock];
-      const good = window.secondCopy.lesson.questions[slip.q].c;
-      const i = slip.order.findIndex((o) => (right ? o === good : o !== good));
-      return slip.figures[i];
-    }, [lock, right]);
-    await ev((f) => document.querySelector('.lesson-card .slate button[data-figure="' + f + '"]').click(), figure);
-    await page.waitForTimeout(right ? 1100 : 200);
-    return lock;
-  };
-  const cardShowing = () => ev(() => !!document.querySelector(".lesson-card .slate"));
+  return g;
+}
+const fine = (g) => assert.deepStrictEqual(g.errors, [], "no console errors or failed requests");
 
-  assert.strictEqual(await title(), "The second copy", "the intro opens");
-  await press("Begin");
-  const c = await ev(() => window.secondCopy.case());
+const BAYS = { g1: 0, g2: 1, g3: 3, g4: 4, g5: 5, g6: 7 };
+const EVENT = {
+  g1: "Glaciers melt and leave thousands of lakes.",
+  g2: "Soldiers lay the cornerstone of a fort at Bdote.",
+  g3: "Minnesota becomes the 32nd state.",
+  g4: "War comes to Minnesota, in the state and in the South.",
+  g5: "Iron ore is found on the Mesabi Range.",
+  g6: "Hmong families begin arriving as refugees.",
+};
+
+// ---- The whole wing, start to finish ---------------------------------------------
+async function play(browser) {
+  const g = await open(browser);
+  const { page, ev, press, tap, use, title, text, state } = g;
+  // From the menu, by the buttons a student uses.
+  await ev(() => [...document.querySelectorAll("#pace button")].find((b) => /whole wing/i.test(b.textContent)).click());
+  assert.match(await ev(() => document.querySelector(".lesson-note").textContent), /all six galleries · 75 minutes/);
+  await page.click("#enter");
+  await page.waitForTimeout(300);
+  assert.strictEqual(await title(), "Everybody out", "the story opens");
+  await press("Look closer");
+  assert.match(await text(), /Rotation day/, "the curator's note is on the glass");
+  const c = await g.case();
   assert.match(c.code, /^[1-9]{6}$/, "a six-digit storage code");
-
-  // The case from the front: the note. From the back: the loading drawer.
-  await use("case", { x: -8 });
-  assert.match(await text(), /Rotation day/);
-  assert.ok((await state()).seen.includes("note"));
+  assert.strictEqual((await state()).open.length, 6);
   await use("case", { x: -11 });
-  assert.strictEqual(await title(), "The loading drawer");
-  await use("case-card");
-  assert.match(await text(), /300 places/);
+  assert.strictEqual(await title(), "The loading drawer", "the case loads from behind");
 
-  // The plates: a wrong one slides back, then the right order.
+  // Gallery III: plates to years. Two swapped first.
   await use("map-table");
-  assert.strictEqual(await title(), "Treaties and the land");
-  await press("Treaty of 1855");
-  await press("Lay it on the map");
-  assert.strictEqual(await title(), "It slides back");
-  assert.deepStrictEqual((await state()).plates, []);
-  await press("Back to the table");
-  for (const y of [1837, 1851, 1854, 1855]) {
-    await press("Treaty of " + y);
-    await press("Lay it on the map");
-  }
-  assert.deepStrictEqual((await state()).plates, [1837, 1851, 1854, 1855]);
-  await press("Treaty of 1863");
-  await press("Lay it on the map");
-  // The map's card: one wrong answer first, so a card comes back at the door.
-  assert.strictEqual(await card(false), "map");
+  for (const [plate, year] of [[1851, 1837], [1837, 1851], [1854, 1854], [1855, 1855], [1863, 1863]]) await tap("p" + plate, "r" + year);
+  assert.match(await text(), /3 of 5 are beside the right year/);
+  assert.ok(!(await state()).mapOpen);
+  await tap("p1837", "r1837");
+  assert.strictEqual(await title(), "Five treaties, twenty-six years", "hanging a plate on a taken year swaps the two");
+  await press("Open the drawer");
+  // One wrong answer on the last card: it changes, and the question missed
+  // comes back at the storage door.
+  assert.strictEqual((await g.card()).lock, "map:1");
+  assert.strictEqual((await g.card(false)).lock, "map:2");
   assert.ok(!(await state()).mapOpen, "a wrong answer keeps the drawer shut");
-  await card(true);
-  assert.ok((await state()).mapOpen, "the plates and the card open the drawer");
-  assert.strictEqual(await title(), "The drawer opens");
+  await g.card();
   await press("Take the tag");
-  assert.deepStrictEqual((await state()).held, ["g3"]);
+  await use("map-drawer");
+  assert.match(await text(), /empty now/);
 
-  // Gallery I: the Three Waters table. Wrong dials first: the drop runs,
-  // the wrong channels fade, and the drawer stays shut.
+  // Gallery I: three dials, a wasted pour, then the right seas.
   await use("relief-card");
-  assert.match(await text(), /Hill of Three Waters/);
+  assert.match(await text(), /Set the dial there to the sea it reaches/);
   await use("relief-table");
-  assert.strictEqual(await title(), "Three Waters");
-  const want = { north: 0, south: 1, east: 2 };
-  const turnTo = async (k, v) => {
-    for (let i = 0; i < 3 && (await state()).gates[k] !== v; i++) await press("Turn the " + k + " dial");
+  const setGate = async (k, v) => {
+    for (let i = 0; i < 3 && (await state()).gates[k] !== v; i++) await tap(k);
     assert.strictEqual((await state()).gates[k], v, "the " + k + " dial turns");
   };
-  await turnTo("north", 0);
-  await turnTo("south", 0);
-  await turnTo("east", 2);
-  await press("Pour a drop on the Hill of Three Waters");
-  assert.ok(!(await ev(() => document.querySelector("dialog").open)), "you watch the table while the drop runs");
-  await page.waitForTimeout(3700);
-  assert.strictEqual(await title(), "Not yet");
-  assert.deepStrictEqual((await state()).pour.right, { north: true, south: false, east: true });
-  assert.match(await text(), /Swan River into the Mississippi/);
-  assert.ok(!(await state()).reliefOpen, "a wrong dial keeps the drawer shut");
-  // The dials turn from the room too, by clicking a plate.
+  await setGate("north", 0);
+  await setGate("south", 0);
+  await setGate("east", 2);
+  const before = (await state()).elapsed;
+  await press("Pour a drop on the hill");
+  assert.ok(await g.shut(), "you watch the table while the drop runs");
+  await g.until("the drop to run out", () => document.querySelector("dialog").open);
+  assert.strictEqual(await title(), "The light goes out");
+  const spent = await state();
+  assert.deepStrictEqual(spent.pour.right, { north: false, south: false, east: false }, "a wrong pour doesn't say which dial is wrong");
+  assert.ok(spent.elapsed - before > (spent.limit / 45) * 0.99, "a wrong pour costs a minute on the museum's clock");
   await use("gate-needle-south");
-  assert.strictEqual((await state()).gates.south, 1);
-  assert.match(await ev(() => document.querySelector("#toast").textContent), /south dial now points to Gulf of Mexico/);
+  assert.strictEqual((await state()).gates.south, 1, "the dials turn from the room too");
+  assert.match(await g.toast(), /south dial now points to Gulf of Mexico/);
   await use("relief-table");
-  await press("Pour a drop on the Hill of Three Waters");
-  await page.waitForTimeout(3700);
+  await press("Pour a drop on the hill");
+  await g.until("the drops to reach the sea", () => document.querySelector("dialog").open);
   assert.strictEqual(await title(), "Three seas");
-  await press("Open it");
-  // The card here brings back the one missed at the map table first; miss
-  // it again, so it is still owed at the storage door.
-  assert.strictEqual(await card(false), "relief");
-  assert.ok(!(await state()).reliefOpen, "a wrong answer keeps the drawer shut");
-  await card(true);
-  assert.ok((await state()).reliefOpen, "the three seas and the card open the drawer");
-  assert.strictEqual(await title(), "The drawer opens");
-  await press("Take the tag");
-  assert.deepStrictEqual((await state()).held, ["g3", "g1"]);
-  await use("relief-table");
-  assert.match(await text(), /open and empty/);
-  for (const name of ["diorama", "canoe", "tools-case", "panel-g1-words", "panel-g1-south-70", "frame-g1-38"]) {
-    await use(name);
-    assert.ok((await title()).length > 3 && (await text()).length > 40, "Gallery I's " + name + " reads");
-  }
+  await press("Open the drawer");
+  await g.take("g1");
 
-  // Gallery II: the trader's ledger, the price board, the curator's card,
-  // then the strongbox: a wrong code, then 3 7 6 (the wheels remember).
+  // Gallery II: the ledger, the board and the strongbox.
   await use("ledger");
-  assert.strictEqual(await title(), "The trader’s ledger");
-  assert.match(await text(), /Balance 2/);
+  for (const a of c.ledger) assert.ok((await text()).includes(a.text), "the ledger shows this game's accounts");
   await press("Read the price board");
-  assert.match(await text(), /Copper kettle · 6/);
   await press("Back to the ledger");
-  await press("Read the curator’s card");
-  assert.match(await text(), /Trader’s Ledger/);
+  await press("Try the strongbox");
+  await g.wheels([1, 2, 3]);
+  await press("Lift the lid");
+  assert.match(await text(), /It holds fast/);
+  assert.ok(!(await state()).boxOpen);
   await use("strongbox");
-  assert.strictEqual(await title(), "The strongbox");
-  assert.match(await text(), /read 1 4 8/);
-  await keys("123");
-  assert.ok(!(await state()).boxOpen, "a wrong code keeps the box shut");
   assert.deepStrictEqual((await state()).wheels, [1, 2, 3], "the wheels stay where you set them");
-  await keys("376");
-  assert.strictEqual(await card(true), "ledger");
-  assert.ok((await state()).boxOpen, "the balances and the card open the box");
-  assert.strictEqual(await title(), "The lid lifts");
-  await ev(() => new Promise((r) => setTimeout(r, 1000)));
-  assert.ok((await ev(() => window.secondCopy.room.pose.box)) > 0.95, "the lid swings open on its hinges");
-  await press("Take the tag");
-  assert.deepStrictEqual((await state()).held, ["g3", "g1", "g2"]);
-  await use("strongbox-lid");
-  assert.match(await text(), /empty/);
-  for (const name of ["price-board", "ledger-card", "fort-model", "voyageur-canoe", "counter-goods", "pelt-hung-0", "panel-g2-south-14", "frame-g2-scott", "frame-g2-fort"]) {
-    await use(name);
-    assert.ok((await title()).length > 3 && (await text()).length > 40, "Gallery II's " + name + " reads");
+  await g.wheels(c.box.split(""));
+  await press("Lift the lid");
+  await g.take("g2");
+  await g.until("the lid to swing open on its hinges", () => window.secondCopy.room.pose.box > 0.95);
+
+  // Gallery IV: the bench gives nothing away until the cards are in order.
+  await use("bench-drawer");
+  assert.match(await text(), /Nothing here says which date/);
+  await press("Look at the card board");
+  const ORDER = ["treaties", "smaller", "late", "hunger", "war", "trials", "camp", "driven"];
+  await tap("check");
+  assert.match(await text(), /[01] of 8 are where the accounts put them/);
+  for (let i = 0; i < 8; i++) {
+    const at = (await state()).causes.indexOf(ORDER[i]);
+    if (at !== i) await tap("c" + at, "c" + i);
   }
+  assert.strictEqual(await title(), "The last card");
+  assert.match(await text(), /262 men of the First Minnesota/);
+  await press("Go to the bench drawer");
+  await g.wheels([1, "Jul", 1863]);
+  await press("Pull the drawer");
+  assert.ok(!(await state()).benchOpen, "the day before keeps it shut");
+  await g.wheels([2, "Jul", 1863]);
+  await press("Pull the drawer");
+  await g.take("g4");
 
-  // The tray: the three tags from the closed galleries.
+  // Gallery V: read six letters, pin one wrong, light three lamps.
+  await use("rail-map");
+  assert.ok(await ev(() => document.querySelector('[data-key="l1"]').disabled), "a letter must be read before it can be pinned");
+  const TOWN = { 1: "benson", 2: "newulm", 3: "virginia", 4: "moorhead", 5: "stpaul", 6: "hinckley" };
+  for (const n of Object.keys(TOWN)) {
+    await use("trunk-" + n);
+    assert.strictEqual(await title(), "Letter " + n);
+    assert.ok((await text()).length > 250);
+  }
+  await press("Take it to the railroad map");
+  await tap("tduluth", "l1", "tbenson", "l4", "tmoorhead");
+  assert.match(await text(), /Prairie lines, lit/);
+  await tap("l3", "tvirginia");
+  assert.ok(!/Northern lines, lit/.test(await text()), "a letter in the wrong town leaves its lamp dark");
+  await tap("tduluth", "thinckley", "l2", "tnewulm", "l5", "tstpaul");
+  assert.strictEqual(await title(), "Three lamps");
+  await press("Open the drawer");
+  await g.take("g5");
+
+  // Gallery VI: hear six broadcasts, then log them.
+  await use("radio");
+  await tap("s0", "s1", "s2");
+  await press("Go to the program log");
+  assert.strictEqual(await ev(() => document.querySelectorAll("article .chips button").length), 3, "only what you've heard can be logged");
+  await use("tv");
+  await tap("s0", "s1", "s2");
+  await page.waitForTimeout(600);
+  assert.ok((await ev(() => window.said.join(" "))).length > 100, "a broadcast is spoken aloud");
+  assert.strictEqual((await state()).heard.length, 6);
+  await press("Go to the program log");
+  const PROGRAMS = ["citizens", "strike", "ration", "speech", "patrol", "families"];
+  for (const [i, id] of ["strike", "citizens", "ration", "speech", "patrol", "families"].entries()) await tap("h" + id, "g" + i);
+  assert.match(await text(), /4 of 6 are in the right row/);
+  await tap("hcitizens", "g0");
+  assert.deepStrictEqual((await state()).log, PROGRAMS);
+  assert.strictEqual(await title(), "On the air");
+  await press("Try the desk drawer");
+  await g.take("g6");
+
+  // The timeline: a wrong bay, then every tag under its date.
   await use("tray");
-  assert.match(await text(), /For rehang/);
-  await press("Take the three tags");
-  assert.strictEqual((await state()).held.length, 6);
-
-  // The timeline: one tag in the wrong bay, then all in the right ones.
-  const bays = { g1: 0, g2: 1, g3: 3, g4: 4, g5: 5, g6: 7 };
+  assert.match(await text(), /Every gallery’s tag comes back here/);
   await use("bay-2");
   assert.match(await text(), /stays where it is/, "the 1849 bay is fixed");
-  const tagText = {
-    g1: "Glaciers melt and leave thousands of lakes.",
-    g2: "Soldiers lay the cornerstone of a fort at Bdote.",
-    g3: "Minnesota becomes the 32nd state.",
-    g4: "War comes to Minnesota, in the state and in the South.",
-    g5: "Iron ore is found on the Mesabi Range.",
-    g6: "Hmong families begin arriving as refugees.",
-  };
   await use("bay-0");
-  await press("Hang: " + tagText.g4);
-  await use("bay-0");
-  await press("Take it down");
-  assert.ok((await state()).held.includes("g4"));
-  await close();
-  for (const [id, i] of Object.entries(bays)) {
-    await use("bay-" + i);
-    await press("Hang: " + tagText[id]);
+  await press("Hang: " + EVENT.g4);
+  await use("bay-4");
+  await press("Hang: " + EVENT.g1);
+  for (const id of ["g2", "g3", "g5", "g6"]) {
+    await use("bay-" + BAYS[id]);
+    await press("Hang: " + EVENT[id]);
   }
-  const s1 = await state();
-  assert.strictEqual(s1.held.length, 0);
-  assert.match(await ev(() => document.querySelector("#toast").textContent), /Every tag hangs/);
+  assert.match(await g.toast(), /4 of 6 tags/);
+  for (const i of [0, 4]) {
+    await use("bay-" + i);
+    await press("Take it down");
+  }
+  for (const id of ["g1", "g4"]) {
+    await use("bay-" + BAYS[id]);
+    await press("Hang: " + EVENT[id]);
+  }
+  assert.match(await g.toast(), /Every tag hangs/);
 
-  // The storage keypad: a wrong code, then the code and the card that came back.
+  // The evidence in the hall, and what the notebook makes of it.
+  for (const [name, id] of Object.entries({ "guard-clipboard": "clipboard", "wet-floor": "floorSlip", "wheel-tracks": "tracks", "cart-board": "cartBoard", "work-order": "workOrder" })) {
+    await use(name);
+    assert.ok((await state()).seen.includes(id), name + " is evidence");
+  }
+  await g.close();
+  await page.click("#notes");
+  await press("What happened to Cart 3?");
+  assert.strictEqual(await ev(() => document.querySelectorAll("article .entry").length), 5, "five pieces of evidence");
+  const pick = (part, v) =>
+    ev(([part, v]) => {
+      const e = document.querySelector("#theory-" + part);
+      e.value = v;
+      e.dispatchEvent(new Event("change"));
+    }, [part, v]);
+  await pick("who", "floor");
+  await pick("why", "tidy");
+  assert.deepStrictEqual((await state()).theory, { who: "floor", where: null, why: "tidy" });
+
+  // The keypad: a wrong code, the code, and the card that came back.
   await use("keypad");
-  await keys("111111" === c.code ? "222222" : "111111");
+  await g.keypad(c.code === "111111" ? "222222" : "111111");
   assert.ok(!(await state()).storeOpen, "a wrong code keeps storage shut");
-  await keys(c.code);
+  await page.waitForTimeout(750);
+  await g.keypad(c.code);
   assert.strictEqual(await title(), "One more thing", "the missed card comes back at the door");
-  await card(true);
+  await g.card();
   assert.ok((await state()).storeOpen, "storage opens");
   await press("Go in");
 
-  // The cart: the rotation card, the blue folder.
+  // The cart: two folders alike but for their slips.
   await use("cart");
-  assert.match(await text(), /REPUBLICAN COPY/);
+  assert.match(await text(), /In the chair: H\. H\. Sibley/);
+  assert.match(await text(), /In the chair: St\. A\. D\. Balcombe/);
+  assert.ok(!/Democrat|Republican|blue|white/i.test(await text()), "the cart doesn't say whose copy is whose");
   await press("Read the rotation card");
-  assert.match(await text(), /Democratic copy \(blue\)/);
   await press("Back to the cart");
-  await press("Take the white folder");
+  const takeFolder = (which) => ev((i) => document.querySelectorAll(".folder-slip")[i].querySelector("button").click(), c.folders.indexOf(which));
+  await takeFolder("white");
   assert.strictEqual((await state()).carrying, "white");
   await use("cart");
-  await press("Take the blue folder");
-  assert.strictEqual((await state()).carrying, "blue", "swapping folders puts the white one back");
-  // You can't leave holding it.
+  await takeFolder("blue");
+  assert.strictEqual((await state()).carrying, "blue", "taking the other puts the first one back");
   await use("exit-door");
   assert.match(await text(), /can’t leave the building/);
-
-  // Load it from the back of the case.
   await use("case", { x: -11 });
-  await press("Load the blue folder");
-  const s2 = await state();
-  assert.strictEqual(s2.loaded, "blue");
-  assert.strictEqual(s2.carrying, null);
-  await use("case", { x: -8 });
-  assert.match(await text(), /Democratic copy/);
+  await press("Load the folder");
+  assert.strictEqual((await state()).loaded, "blue");
+  await press("Look at it from the front");
+  assert.match(await text(), /blue-tinted paper/);
 
-  // A note, and out by Stair B.
+  // The note, and out by Stair B.
   await use("notepad");
-  await ev(() => (document.querySelector("#note-text").value = "Your cart was in storage. The blue copy is in the case."));
+  await ev(() => {
+    const t = document.querySelector("#note-text");
+    t.value = "Sorry about the mess. <b>";
+    t.dispatchEvent(new Event("input"));
+  });
+  assert.match(await text(), /Sorry about the mess\. <b>/, "your own words, and never as markup");
   await press("Leave the note on the cart");
-  assert.match((await state()).note, /blue copy/);
+  assert.deepStrictEqual([(await state()).note.who, (await state()).note.why], ["floor", "tidy"], "the note starts from what you decided in the notebook");
   await use("exit-door");
   await press("Push the bar and go");
   assert.strictEqual((await state()).over, "second");
-  assert.strictEqual(await title(), "The Second Copy");
-  assert.match(await text(), /Ending 1 of 5/);
   assert.match(await text(), /Question report/);
-  assert.match(await text(), /pins it to the board/);
+  const code = await ev(() => document.querySelector(".finish-code .code").textContent);
+  const read = await ev(async (code) => (await import("./assets/js/second_copy/code.js")).readCode(code), code);
+  assert.strictEqual(read.ending, 0, "the code names the ending");
+  assert.ok(read.asked >= 12 && read.right === read.asked - 1, "and the score: " + JSON.stringify(read));
+  assert.strictEqual(await ev(() => document.querySelectorAll(".album .found").length), 1);
+  fine(g);
+  return "six galleries, timeline, keypad, cart, case, note, completion code " + code;
+}
 
-  // The other endings, each from a fresh game.
-  const fresh = async () => {
-    await press("New game");
-    await press("Begin");
-  };
-  const toStorage = async () => {
-    await ev(() => {
-      const s = window.secondCopy.state();
-      s.storeOpen = true;
+// ---- Every other way it can end ---------------------------------------------------
+async function endings(browser) {
+  const g = await open(browser);
+  const { page, ev, press, use, text, state } = g;
+  const jump = (o) =>
+    ev((o) => {
+      Object.assign(window.secondCopy.state(), o);
       window.secondCopy.room.refresh();
-    });
+    }, o);
+  const leave = async (o) => {
+    await g.start("whole");
+    await jump({ storeOpen: true, ...o });
+    await use("exit-door");
+    await press("Push the bar and go");
+    return (await state()).over;
   };
-  await fresh();
-  await toStorage();
+  const seen = new Set();
+  const check = async (kind, over, words) => {
+    assert.strictEqual(over, kind);
+    assert.match(await text(), words);
+    seen.add(kind);
+  };
+  await check("halfstory", await leave({ loaded: "blue", note: { who: "guard", why: "tidy", text: "" } }), /./);
+  await check("mystery", await leave({ loaded: "blue" }), /./);
+  await check("wrong", await leave({ loaded: "white", note: { who: "floor", why: "tidy", text: "" } }), /./);
+  await check("cart", await leave({}), /./);
+  await g.start("whole");
+  await jump({ storeOpen: true });
   await use("phone");
   await press("Dial 0");
-  await page.waitForTimeout(1800);
-  assert.strictEqual((await state()).over, "escorted");
-
-  await fresh();
-  await toStorage();
-  await use("cart");
-  await press("Take the white folder");
-  await use("case", { x: -11 });
-  await press("Load the white folder");
-  await use("exit-door");
-  await press("Push the bar and go");
-  assert.strictEqual((await state()).over, "wrong");
-
-  await fresh();
-  await toStorage();
-  await use("exit-door");
-  await press("Push the bar and go");
-  assert.strictEqual((await state()).over, "cart");
-
-  await fresh();
+  await g.until("the guard to answer", () => window.secondCopy.state().over);
+  await check("escorted", (await state()).over, /./);
+  await g.start("whole");
+  await use("fire-doors");
+  await press("Push the bar");
+  await press("Push it");
+  await check("alarm", (await state()).over, /./);
+  await g.start("whole");
   await ev(() => {
     const s = window.secondCopy.state();
     s.elapsed = s.limit;
+    document.querySelector("dialog").close();
   });
-  await close();
-  await page.waitForTimeout(600);
-  assert.strictEqual((await state()).over, "closing", "the bus leaves at 2:45");
-  assert.match(await text(), /Ending 5 of 5/);
-  assert.match(await text(), /5 found so far/);
+  await g.until("the wing to close", () => window.secondCopy.state().over);
+  await check("closing", (await state()).over, /./);
+  await check("second", await leave({ loaded: "blue", note: { who: "floor", why: "tidy", text: "" } }), /./);
+  assert.strictEqual(seen.size, 8);
+  assert.strictEqual(await ev(() => document.querySelectorAll(".album .found").length), 8, "the album has all eight");
 
-  // Saves survive a reload; a game in progress continues.
-  await press("New game");
-  await press("Begin");
+  // The clock runs while you read, unless the player asks it to wait; it
+  // stops for the notebook, question cards and pause, and in Gallery IV.
+  await g.start("whole");
+  const runs = () => ev(() => window.secondCopy.clockRuns());
+  await use("price-board");
+  assert.ok(await runs(), "reading takes time");
+  await g.close();
+  assert.ok(await runs());
+  await page.click("#notes");
+  assert.ok(!(await runs()), "the notebook stops the clock");
+  await g.close();
+  await page.click("#pause");
+  assert.ok(!(await runs()), "so does pausing");
+  await press("Clock waits");
+  await use("price-board");
+  assert.ok(!(await runs()), "the clock can wait while you read");
+  await g.close();
+  await ev(() => window.secondCopy.room.teleport(8, -20, 0));
+  await page.waitForTimeout(300);
+  assert.ok(!(await runs()), "the clock stops in Gallery IV");
+  assert.match(await ev(() => document.querySelector("#held").textContent), /stopped/);
+  fine(g);
+  return "eight endings, the album and the clock";
+}
+
+// ---- Shorter visits, lessons and saves ----------------------------------------------
+async function visits(browser) {
+  const g = await open(browser);
+  const { page, ev, press, tap, use, text, state } = g;
+  assert.match(await ev(() => document.querySelector(".lesson-note").textContent), /Gallery III and two others · 45 minutes/, "a class period is the default");
+  await page.click("#enter");
+  await page.waitForTimeout(200);
+  const s = await state();
+  assert.ok(s.open.length === 3 && s.open.includes("g3"), "three galleries: " + s.open);
+  assert.strictEqual(s.limit, 45 * 60);
+  const shut = Object.keys(BAYS).filter((k) => !s.open.includes(k));
+  const flag = { g1: "relief-drawer", g2: "strongbox", g4: "bench-drawer", g5: "mail-drawer", g6: "log-drawer" };
+  for (const k of shut) {
+    await use(flag[k]);
+    assert.match(await text(), /Tag’s on the rotunda tray/, k + " is already tested");
+  }
   await use("tray");
-  await press("Take the three tags");
+  await press("Take the tags");
+  assert.deepStrictEqual((await state()).held.sort(), shut, "the others' tags wait on the tray");
+  // A game in progress is there after a reload.
   await page.reload();
-  await page.waitForFunction(() => window.secondCopy?.room, null, { timeout: 120000 });
+  await g.loaded();
   assert.strictEqual(await ev(() => document.querySelector("#enter").textContent), "Continue");
   await page.click("#enter");
-  assert.strictEqual((await state()).held.length, 3, "the tags are still in hand after a reload");
+  assert.deepStrictEqual((await state()).held.sort(), shut);
+  fine(g);
+  await page.close();
 
-  assert.deepStrictEqual(errors, [], "no console errors or failed requests");
-  console.log("second copy OK: plates, Three Waters, ledger and strongbox, tray, timeline, keypad, cart, case, note and five endings");
+  // A teacher's lesson: their questions, their galleries, their minutes.
+  const encode = (data) => "?data=" + encodeURIComponent(Buffer.from(JSON.stringify(data)).toString("base64"));
+  const questions = Array.from({ length: 4 }, (_, i) => ({ q: "Teacher’s question " + (i + 1) + "?", o: ["Right", "Wrong " + i, "Also wrong " + i, "Not this " + i], c: 0 }));
+  const t = await open(browser, encode({ questions, config: { mode: "quick", minutes: 60, title: "Unit 4 review", galleries: ["g5"] } }));
+  assert.match(await t.ev(() => document.querySelector(".lesson-note").textContent), /Unit 4 review.*Gallery III and one other · 60 minutes until the bus · Quick/);
+  await t.page.click("#enter");
+  await t.page.waitForTimeout(200);
+  assert.deepStrictEqual((await t.state()).open, ["g3", "g5"]);
+  await t.use("map-table");
+  assert.match(await t.text(), /Teacher’s question/, "in Quick mode the card alone opens the lock");
+  await t.card();
+  assert.ok((await t.state()).mapOpen);
+  fine(t);
+  await t.page.close();
+
+  // Story only: no questions anywhere.
+  const story = await open(browser, encode({ questions: [], config: { mode: "story", minutes: 45, galleries: ["g6"] } }));
+  assert.match(await story.ev(() => document.querySelector(".lesson-note").textContent), /Story only/);
+  await story.page.click("#enter");
+  await story.page.waitForTimeout(200);
+  await story.use("map-table");
+  for (const y of [1837, 1851, 1854, 1855, 1863]) await story.tap("p" + y, "r" + y);
+  await story.press("Open the drawer");
+  await story.press("Take the tag");
+  assert.deepStrictEqual((await story.state()).held, ["g3"]);
+  fine(story);
+  await story.page.close();
+  return "a class period, a saved game, a teacher's lesson and story only";
+}
+
+// ---- Everything that can be examined says something ------------------------------------
+async function reads(browser) {
+  const g = await open(browser);
+  const { page, ev } = g;
+  await g.start("whole");
+  // The names the view would offer, from every moving and fixed piece.
+  const names = await ev(async () => {
+    const { BOARDS } = await import("./assets/js/second_copy/words.js");
+    const parts = Object.keys(window.secondCopy.room.parts);
+    return { parts, boards: Object.keys(BOARDS) };
+  });
+  assert.ok(names.boards.length >= 50, "every board");
+  const silent = [];
+  for (const name of names.boards.map((b) => "panel-" + b).concat(names.parts.filter((n) => /^(frame|hall-frame|rotunda-frame|listen|trunk|bay)-/.test(n)))) {
+    await g.use(name);
+    const said = await g.text();
+    if (await g.shut() || said.length < 60) silent.push(name);
+  }
+  assert.deepStrictEqual(silent, [], "these say nothing");
+  // Reading aloud: the button speaks the page's words, without its buttons.
+  await g.use("panel-" + names.boards[0]);
+  await ev(() => (window.said.length = 0));
+  await page.click("#read-aloud");
+  await page.waitForTimeout(200);
+  const said = await ev(() => window.said.join(" "));
+  assert.ok(said.length > 60 && !/Add to notebook/.test(said), "read aloud: " + said.slice(0, 80));
+  // Hints: three for a step, in your own gallery first.
+  await g.close();
+  await ev(() => window.secondCopy.room.teleport(-8, -13.5, 0));
+  await page.waitForTimeout(200);
+  await page.click("#notes");
+  await ev(() => [...document.querySelectorAll("article button")].find((b) => /^Hints/.test(b.textContent)).click());
+  await g.press("Use a hint (5 left)");
+  assert.match(await g.text(), /ledger|account|beaver|price/i, "a hint for the gallery you're in");
+  fine(g);
+  return names.boards.length + " boards, pictures, letters, reading aloud and hints";
+}
+
+// ---- Rooms left out of the picture -------------------------------------------------------
+// The view draws only the rooms a doorway lets you see. Drawing everything
+// must give the same picture from anywhere.
+async function sight(browser) {
+  const g = await open(browser, "", { "second-copy-quality": "sharp" });
+  const { ev } = g;
+  await g.page.setViewportSize({ width: 640, height: 360 });
+  await g.start("whole");
+  await g.close();
+  const spots = [
+    [0, -2, 0], [0, -12, 3.1], [-3, -4, 1.2], [3.4, -12, -1.4], [-8, -4, -1.5], [-11, -4, 1.6], [-7, -12, -1.5], [-9, -20, -0.8], [8, -4, 1.5], [7, -12, 1.2],
+    [9, -20, 1.9], [0, -26.5, 0], [0, -31, 3.1], [-4, -31, 2.2], [3, -34, 2.6], [0, -36.5, 3.1], [0, -36, 0], [-1, -42, 3.1], [2, -44, 2.4], [-4.6, -12, -1.6],
+  ];
+  const worst = await ev((spots) => {
+    const { room } = window.secondCopy;
+    const canvas = document.querySelector("#room");
+    const meshes = [];
+    let root = Object.values(room.parts)[0];
+    while (root.parent) root = root.parent;
+    root.traverse((o) => o.isMesh && meshes.push(o));
+    const flat = document.createElement("canvas");
+    flat.width = 320;
+    flat.height = 180;
+    const x = flat.getContext("2d", { willReadFrequently: true });
+    const grab = () => {
+      x.drawImage(canvas, 0, 0, 320, 180);
+      return x.getImageData(0, 0, 320, 180).data;
+    };
+    let worst = { off: 0 };
+    let saved = 0;
+    for (const [px, pz, yaw] of spots) {
+      room.teleport(px, pz, yaw);
+      room.draw();
+      const a = grab();
+      saved += meshes.filter((m) => !m.visible).length / meshes.length;
+      room.draw({ all: true });
+      const b = grab();
+      let off = 0;
+      for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) off++;
+      if (off > worst.off) worst = { off, at: [px, pz, yaw] };
+    }
+    return { ...worst, saved: saved / spots.length };
+  }, spots);
+  assert.ok(worst.off <= 12, "a hidden room was missed: " + JSON.stringify(worst));
+  assert.ok(worst.saved > 0.2, "leaving rooms out saves work: " + JSON.stringify(worst));
+  fine(g);
+  return "20 views match with every room drawn (" + Math.round(worst.saved * 100) + "% of pieces left out)";
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const run = Object.entries(PARTS).filter(([k]) => !wanted.length || wanted.includes(k));
+  // Side by side: each part has a page of its own.
+  const results = await Promise.allSettled(
+    run.map(async ([name, part]) => {
+      const context = await browser.newContext();
+      const said = await part({ newPage: (o) => browser.newPage(o) });
+      await context.close();
+      console.log(name + ": " + said);
+    }),
+  );
   await browser.close();
-})().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+  const failed = results.map((r, i) => [run[i][0], r]).filter(([, r]) => r.status === "rejected");
+  for (const [name, r] of failed) console.error("FAILED " + name + ": " + (r.reason.stack || r.reason));
+  if (failed.length) process.exit(1);
+  console.log("second copy OK");
+})();
