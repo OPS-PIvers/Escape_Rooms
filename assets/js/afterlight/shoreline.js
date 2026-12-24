@@ -158,7 +158,7 @@ function chapel(stones,scene){
 function face(scene,z){
   const run=[[.62,.62],[1.72,.44],[1.78,-.06],[2.74,-.22],[2.80,-.70],[3.62,-.86],[3.86,-1.25],[4.35,-2.3]],reach=[0];
   for(let i=1;i<run.length;i++)reach.push(reach[i-1]+Math.hypot(run[i][0]-run[i-1][0],run[i][1]-run[i-1][1]));
-  const nx=190,ny=128,pos=[],col=[],idx=[],tone=[.215,.209,.196],turf=[.070,.086,.058];
+  const nx=190,ny=128,pos=[],col=[],idx=[],tone=[.172,.170,.162],turf=[.070,.086,.058];
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
     const a=-3.75+7.5*i/nx,s=reach.at(-1)*j/ny;let k=1;while(k<run.length-1&&reach[k]<s)k++;
     const f=(s-reach[k-1])/(reach[k]-reach[k-1]),bench=run[k-1][0]+.1>run[k][0]?1:0,lift=k<3?0:k<5?1:2;
@@ -175,7 +175,7 @@ function face(scene,z){
     const px=a+.05*(noise(a*4,y*4,6)-.5),pz=z+d+out*(1-.85*worn)*(bench?.4:1)-.35*worn,low=Math.min(y,ground(Math.sign(a)*3.9,pz)-.30+.25*noise(a*2,y*2,21));
     pos.push(px,y+(low-y)*worn,pz);
     const grown=Math.min(1,Math.max(smooth(.05,.6,worn),top,bench*smooth(.38,.62,noise(a*2.2,y*3,12))*.9)*(.75+.5*noise(a*6,y*6,8)));
-    const k2=(.80+.36*cell(c,r,29))*(1-.62*crack)*(.76+.42*noise(a*4.6,y*.7,14))*(.86+.28*noise(a*15,y*15,15));
+    const k2=(.80+.36*cell(c,r,29))*(1-.46*crack)*(.76+.42*noise(a*4.6,y*.7,14))*(.86+.28*noise(a*15,y*15,15));
     col.push(...lerp(tone.map(q=>q*k2),turf.map(q=>q*(.7+.6*noise(a*9,y*9,16))),grown));
   }
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,a+1,b,b,a+1,b+1)}

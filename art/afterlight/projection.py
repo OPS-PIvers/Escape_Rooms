@@ -6,6 +6,7 @@ from doors import hatch
 from forms import loft, rrect
 from stores import shelf, reagent
 from watch import pelorus, hood
+from benchwork import slab
 from math import atan2
 
 def lockers():
@@ -122,7 +123,7 @@ def projector():
         for s in (-1,1):
             knob(.436*s,-.361,.139,.063)
             box(.455*s,.09,.582,.124,.242,.67,teal,.021)
-            cyl(.429*s,.09,.864,.132,.246,steel,side,.008)
+            cyl(.429*s,.09,.864,.132,.246,iron,side,.008)
             cyl(.558*s,.09,.864,.086,.04,black,side,.008)
         with group((0,.084,.84),front):pilot_lens()
         # Two ammeters, each in a drum on its own cast foot.
@@ -192,7 +193,7 @@ def transmitter():
                 lathe(x,-.152,.368,[(.0132,.0045),(.0132,.0090),(.0122,.0128),(.0100,.0160),(.0066,.0182),(.0030,.0191),(0,.0193)],[dial,ruby,led][(i+j)%3],40,front)
             knob(-.265+i*.265,-.167,.241,.041)
         plaque('P U B L I C    /    W I R E',0,-.159,.109,.492,.073)
-        box(0,-.267,.083,.76,.277,.166,mint,.024)
+        with group((0,-.267,0)):slab(.76,.277,.083,.166,.024,mint)
         for i in range(11):
             for j in range(3):
                 # Rows step to the right toward the typist, as on any typewriter.

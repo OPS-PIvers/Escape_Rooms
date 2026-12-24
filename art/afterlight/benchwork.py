@@ -10,13 +10,17 @@ shard = material("Glaze flint", "4f9197", .08, .41, coat=.64)
 lead = material("Pencil lead", "3d3a31", .45, .11)
 
 
-def slab(w,d,z,h,r,m,hole):
-    """A worktop in one piece, rounded on its outer edge and cut through for
-    a sink. Its faces are cut on the lines of the hole, so that the floor of
+def slab(w,d,z,h,r,m,hole=None):
+    """A block with rounded edges and flat faces, such as a worktop, cut
+    through for a sink if asked. Its faces are cut on the lines of the hole, so that the floor of
     the sink and each part of the top get a light chart of their own."""
     turn=[(1-sin(i*pi/2/6),1-cos(i*pi/2/6)) for i in range(7)]
     rim=lambda q,at:rrect(w-2*q*r,d-2*q*r,max(r*(1-q),.0002),6,at)
     loft([rim(q,z-h/2+r*u) for q,u in turn]+[rim(q,z+h/2-r*u) for q,u in reversed(turn)],m,cap=(False,False))
+    if not hole:
+        x,y=w/2-r,d/2-r
+        for s in (-1,1):mesh('Slab',[(-x,-y,z+s*h/2),(x,-y,z+s*h/2),(x,y,z+s*h/2),(-x,y,z+s*h/2)],[(0,1,2,3) if s>0 else (3,2,1,0)],m,False)
+        return
     x0,x1,y0,y1=hole;xs=(-w/2+r,x0,x1,w/2-r);ys=(-d/2+r,y0,y1,d/2-r)
     verts=[(x,y,z+s*h/2) for s in (-1,1) for y in ys for x in xs];faces=[]
     for s in (0,16):

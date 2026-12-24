@@ -308,7 +308,7 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
       float hug=exp(-pow(max(0.,off)*3.4,2.));
       // Wet shade right under the planks, with a broken lip of foam on it.
       float shade=exp(-max(0.,off)*9.);
-      float lip=exp(-pow((off-.040-.09*lace)*10.,2.))*smoothstep(.14,.42,noise(b*vec2(5.,7.)+vec2(clock*.9,0.)));
+      float lip=exp(-pow((off-.030-.11*lace)*7.,2.))*smoothstep(.04,.36,noise(b*vec2(5.,7.)+vec2(clock*.9,0.)));
       // Bow wave peeling away on both sides, and the slick she leaves astern.
       vec2 s=vec2(o.x,abs(o.y));
       float peel=exp(-pow((s.y-.16-.36*(2.6-s.x))*3.4,2.))*smoothstep(2.9,2.3,s.x)*smoothstep(-1.6,1.9,s.x);

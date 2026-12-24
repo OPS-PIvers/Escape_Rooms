@@ -228,6 +228,13 @@ def optical():
         cyl(-.58,-.255,.485,.078,.024,lens,front)
         ring(-.58,-.275,.485,.08,.009,gold,front)
 
+tape_=material('Recording tape','2b1b13',.34)
+
+def ribbon(a,b):
+    """A straight run of quarter-inch tape on the deck, edge toward you."""
+    dx,dz=b[0]-a[0],b[1]-a[1]
+    box((a[0]+b[0])/2,-.187,(a[1]+b[1])/2,.0012,.0115,sqrt(dx*dx+dz*dz),tape_,0,(0,atan2(dx,dz),0))
+
 def deck_player():
     with item('tape'),up_close():
         box(0,0,.306,.536,.27,.601,wood,.019)
@@ -241,10 +248,15 @@ def deck_player():
                 box(x+.044*sin(a),-.21,.432+.044*cos(a),.021,.008,.126,silver,.003,(0,a,0))
             cyl(x,-.211,.432,.033,.024,black,front)
             cyl(x,-.227,.432,.012,.011,steel,front)
-            bar((x*1.86,-.194,.432),(x*1.26,-.194,.184),.003,black)
+            # The tape leaves its reel, turns on a guide and goes under the heads.
+            s=1 if x>0 else -1;guide=s*.2095
+            cyl(guide,-.187,.2050,.0095,.030,steel,front,.001,32)
+            for y in (-.1735,-.2005):cyl(guide,y,.2050,.0130,.0022,steel,front,.0006,32)
+            cyl(guide,-.2035,.2050,.0040,.004,black,front,.0005,18)
+            ribbon((s*.2305,.432),(guide+s*.0099,.2050));ribbon((guide,.1951),(s*.070,.1951))
             gauge(x,-.176,.262,.041,'VU')
-        box(0,-.206,.201,.161,.059,.096,cream,.014)
-        plaque('CARRA',0,-.237,.2,.131,.039)
+        box(0,-.206,.1830,.150,.059,.082,cream,.013)
+        plaque('CARRA',0,-.237,.183,.122,.036)
         for i in range(6):box(-.119+i*.048,-.194,.076,.041,.073,.062,red if i==0 else black)
         for s in (-1,1):knob(s*.198,-.17,.075)
 
@@ -421,14 +433,19 @@ def walls():
         with item('west'),up_close():
             with group((-1.72,-.1,0)):chart_tools()
             # A tea towel through the first drawer pull, below the kettle.
-            with group((-2.265,-.429,-.195)):towel()
+            with group((-2.265,-.429,-.195)):towel(front_=.146,back=.105)
             with group((-2.27,.02,0)):brew()
     with group((3.41,0,.9),(0,0,-pi/2)):
         with item('east'):
             with group((0,0,-.9)):bench(5.11,color=mint)
             for x in (-1.509,.379):
                 strip(x,-.047,1.517,1.628,'c4f7ff',17)
-                for s in (-1,1):box(x+s*.67,.122,1.562,.04,.492,.04,steel)
+                for s in (-1,1):
+                    # Each arm is welded to a plate and bolted through the plaster.
+                    box(x+s*.67,.102,1.562,.036,.434,.036,steel,.004)
+                    box(x+s*.67,.3135,1.562,.088,.013,.118,steel,.003)
+                    for u in (-.030,.030):
+                        for v in (-.044,.044):cyl(x+s*.67+u,.304,1.562+v,.0065,.008,iron,front,.001,6)
             with group((1.943,.179,.49)):shelf(1.084,['bbcgbtb','sF','cbt_cb','k_j'],11)
             plaque('02   /   PHOTOMETRY',.379,.292,1.293,1.148,.175,teal)
         with group((-1.509,.1,0)):reference()

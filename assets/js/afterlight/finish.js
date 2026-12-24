@@ -186,8 +186,8 @@ if(family>=20){
       albedo=mix(albedo,vec3(.150,.062,.026),weep*.62);
       // Chips: the paint has lifted off its primer with a pale broken edge, and
       // each one has bled down the plate below it. Every plate has its own.
-      vec3 spot=at+plain*dot(at,plain)*13.;
-      float chip=cloud(spot*17.)+.10*(cloud(spot*83.)-.5)*resolve(.012,footprint),flake=smoothstep(.722,.734,chip),core=smoothstep(.742,.790,chip+.10*(fine_-.5));
+      vec3 sheet=floor(plain*2.+.5)*.5,spot=at+sheet*dot(at,sheet)*13.;
+      float nest=cloud(spot*1.9+7.),chip=cloud(spot*17.)+.10*(cloud(spot*83.)-.5)*resolve(.012,footprint)+.26*(smoothstep(.30,.72,nest)-.62)+.05*under,flake=smoothstep(.722,.734,chip),core=smoothstep(.742,.790,chip+.10*(fine_-.5));
       float edge=smoothstep(.712,.722,chip)*(1.-flake)*smoothstep(.35,.62,cloud(spot*37.))*resolve(.006,footprint),bled=0.;
       // Rain draws the stain down in threads: each thread starts at its own
       // height and thins on the way, so no copy of the chip's outline shows.
@@ -195,12 +195,12 @@ if(family>=20){
       float span=.10+.16*lane;
       for(int i=0;i<8;i++){
         float down=(float(i)+thread)/8.;
-        vec3 q=(spot+vec3(0.,.004+span*down,0.))*17.;
-        bled+=smoothstep(.565+.03*down,.640+.02*down,.5*noise3(q)+.28*noise3(spin*q*2.03+3.1))*(1.-down);
+        vec3 q=(spot+vec3(0.,.004+span*down,0.))*17.;float lift=.26*(smoothstep(.30,.72,nest)-.62)+.05*under;
+        bled+=smoothstep(.565-lift+.03*down,.640-lift+.02*down,.5*noise3(q)+.28*noise3(spin*q*2.03+3.1))*(1.-down);
       }
       bled=min(1.,bled*.36);bled*=bled*(3.-2.*bled);
       albedo=mix(albedo,vec3(.150,.066,.030),bled*(1.-abs(plain.y))*(.35+.55*thread)*.80);
-      albedo=mix(albedo,vec3(.22,.26,.25),edge*.42);
+      albedo=mix(albedo,vec3(.17,.21,.20),edge*.24);
       albedo=mix(albedo,mix(vec3(.120,.060,.038),vec3(.052,.026,.017),core),flake*.92);
       h+=(-.00022*flake-.00010*core*fine_)*resolve(.006,footprint);
       dr+=.16*bloom+.12*streak+.3*max(flake,max(weep,bled)*.6);
