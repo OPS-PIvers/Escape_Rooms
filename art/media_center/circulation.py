@@ -147,8 +147,10 @@ def desk():
         text("FM",0,-.02,.154,.026,paper_white,"Sans-Bold")
     # "Please return books here" card in a stand on the counter.
     with group((DESK_X - 0.12, -1.25, TOP + 0.03), rot=(0, 0, -pi / 2)):
-        box(0, 0.02, 0.06, 0.24, 0.004, 0.12, alu, 0.001, rot=(0.25, 0, 0))
-        plane((0, 0.0, 0.065), 0.22, 0.05, atlas, sign_uv(3), rot=(pi / 2 - 0.25, 0, 0))
+        box(0, 0.012, 0.004, 0.236, 0.062, 0.008, alu, 0.002)
+        with group((0, 0, 0.007), rot=(-0.25, 0, 0)):
+            box(0, 0.002, 0.029, 0.23, 0.003, 0.058, paper_white, 0.0006)
+            plane((0, -0.0002, 0.031), 0.229, 0.044, atlas, sign_uv(3), rot=(pi / 2, 0, 0))
     # What the morning left on the counter: the sign-in sheet and its pencil,
     # the tape everybody borrows, slips nobody has filed.
     with group((DESK_X - .12, 1.98, TOP + .03), rot=(0, 0, -pi / 2 + .11)):
@@ -331,6 +333,7 @@ def returns_cart():
     for sy in (-1, 1):
         box(0, sy * (d / 2 - 0.012), base + 0.04, w - 0.04, 0.02, 0.07, honey, 0.004)
     tilt = 0.22
+    titles = []
     for z in (0.17, 0.52, 0.86):
         for side in (-1, 1):
             with group((0, 0, 0), rot=(0, 0, 0 if side < 0 else pi)):
@@ -339,7 +342,7 @@ def returns_cart():
                     box(0, 0.105, -0.008, w - 0.044, 0.21, 0.016, honey, 0.003)
                     box(0, 0.0, 0.012, w - 0.044, 0.016, 0.04, honey, 0.004)
                     with group((0, 0.018, 0)):
-                        books(w - 0.09, rng.uniform(0.19, 0.24), 0.175)
+                        books(w - 0.09, rng.uniform(0.19, 0.24), 0.175, once=titles)
     # Push handle on one end.
     hx = w / 2 + 0.06
     tube([(w / 2 - 0.01, -0.13, h - 0.1), (hx, -0.13, h - 0.08), (hx, 0.13, h - 0.08), (w / 2 - 0.01, 0.13, h - 0.1)], 0.012, chrome)
@@ -379,7 +382,8 @@ def range_unit(i, fixed=False):
     shelves = [0.12 + k * 0.34 for k in range(6)]
     for z in shelves:
         box(cx, d / 2, z, L - 0.02, d - 0.03, 0.018, enamel_light, 0.002)
-    # Books on both faces, section by section.
+    # Books on both faces, section by section, no title twice within reach.
+    titles = {-1: [], 1: []}
     for k in range(3):
         sx = RANGE_X0 + (k + 0.5) * L / 3
         for z in shelves:
@@ -397,7 +401,7 @@ def range_unit(i, fixed=False):
                         place = (18 if face < 0 else 0) + 6 * bay + (5 - shelves.index(z))
                         shelve(str(i), place / 36, (place + 1) / 36, 27)
                         with item(f"books-{i}-{'south' if face<0 else 'north'}"):
-                            books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
+                            books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24, once=titles[face])
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
     box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d - 0.006, RANGE_H + 0.04, enamel, 0.006)

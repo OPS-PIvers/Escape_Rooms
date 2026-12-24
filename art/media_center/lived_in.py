@@ -502,7 +502,7 @@ def new_books():
     """The low shelf nearest the high-tops: three covers face out on top,
     toward the main floor, and a sign."""
     shelve("fic", 0, 1)
-    S.low_shelf(1.2)
+    S.low_shelf(1.2, once=[])
     with group((0, 0, 1.1), rot=(0, 0, pi)):
         for x, key, turn in ((-.40, "pilot", .10), (-.13, "wishes", -.03), (.14, "keep", .05)):
             with group((x, -.13, 0), rot=(0, 0, turn)):
@@ -513,7 +513,7 @@ def new_books():
 
 def graphic_novels():
     shelve("gn", 0, 1)
-    S.low_shelf(1.2)
+    S.low_shelf(1.2, once=[])
     with group((.28, .12, 1.1), rot=(0, 0, pi - .1)):
         topper("top-graphic")
     with group((-.26, .02, 1.1), rot=(0, 0, 2.6)):
@@ -563,7 +563,7 @@ def yearbook_row(side, k, w, h, d):
 
 def yearbooks():
     shelve("fic", .2, .8)
-    S.low_shelf(1.2, stock=yearbook_row)
+    S.low_shelf(1.2, stock=yearbook_row, once=[])
     with group((-.02, .13, 1.1), rot=(0, 0, pi)):
         topper("top-years", .26, .072)
 
@@ -578,6 +578,7 @@ def fiction(w=1.1, h=1.9, d=.32, shelves=5, first=True):
     step = (h - .025 - z0) / shelves
     # Shares of the alphabet by shelf, from the top.
     edges = (0, .15, .29, .45, .52, .58) if first else (.58, .67, .75, .83, .92, 1)
+    titles = []
     for k in range(shelves):
         z = z0 + k * step
         if k:
@@ -590,17 +591,17 @@ def fiction(w=1.1, h=1.9, d=.32, shelves=5, first=True):
                 mid = -(inner - .02) / 2 + left
                 shelve("fic", a, .374, 18)
                 with group((mid - left / 2, -d / 2 + .03, 0)):
-                    B.books(left, .245, d * .78, rng, lean=False)
+                    B.books(left, .245, d * .78, rng, lean=False, once=titles)
                 with item("novel-lighthouse"), group((mid + gap / 2, -d / 2 + .024, 0)):
                     lighthouse_novel()
                 shelve("fic", .374, b, 18)
                 right = inner - .02 - left - gap
                 with group((mid + gap + right / 2, -d / 2 + .03, 0)):
-                    B.books(right, .245, d * .78, rng, lean=False)
+                    B.books(right, .245, d * .78, rng, lean=False, once=titles)
                 S.shelf_label(inner - .02)
             else:
                 shelve("fic", a, b, 34)
-                S.fill(inner - .02, step - .02, d, rng, False, labels=True)
+                S.fill(inner - .02, step - .02, d, rng, False, labels=True, once=titles)
 
 
 def lighthouse_novel(t=.034, bh=.240, d=.168):

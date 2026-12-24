@@ -71,7 +71,7 @@ def door_leaf(w, h, m=None, glass=False, lever=1, closer=True, open_=0.0):
         box(w / 2, 0, h - 0.05, w, 0.045, 0.1, m, 0.003)
         box(w / 2, 0, 0.12 + GAP, w, 0.045, 0.24, m, 0.003)
         for s in (-1, 1):
-            box(w / 2, s * 0.07, 1.0, w - 0.16, 0.035, 0.05, F.chrome, 0.01)
+            box(w / 2, s * 0.07, 1.0, w - 0.16, 0.035, 0.05, F.alu, 0.008)
             for x in (0.1, w - 0.1):
                 box(x, s * 0.045, 1.0, 0.03, 0.05, 0.06, F.chrome, 0.005)
     else:

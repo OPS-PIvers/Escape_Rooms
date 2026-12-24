@@ -35,10 +35,6 @@ SPINE_T = 0.045
 # (material, uv, width, height) for its label, or None to leave it off
 # (art/media_center/shared.py).
 call_label = None
-# A room whose shelves are filled from many places can keep a title from
-# coming round again within a shelf or so (see also books(once=)).
-no_repeats = False
-_shown = []
 # Titles for the big books that lie flat at the end of a row.
 OVERSIZE = (
     "ATLAS OF THE NORTH", "BIRDS OF THE LAKES", "THE NIGHT SKY", "TREES AND FERNS", "SHIPS AND HARBORS",
@@ -84,16 +80,7 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None
     vertices). variant picks one of the jacket's four printed titles."""
     rng = rng or _rng
     m = jackets()[j]
-    if variant is None:
-        variant = rng.randrange(4)
-        if no_repeats and imprint:
-            for _ in range(3):
-                if (j, variant) not in _shown:
-                    break
-                variant = (variant + 1) % 4
-            _shown.append((j, variant))
-            del _shown[:-36]
-    pic = spine_uv(j, variant, t)
+    pic = spine_uv(j, rng.randrange(4) if variant is None else variant, t)
     if bound and t > 0.017:
         board = 0.0022
         # Page block, set back from the boards' edges. It starts behind the

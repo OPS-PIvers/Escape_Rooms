@@ -97,7 +97,7 @@ export const albedo = `
     // the threads blend into plain cloth before they are too fine to see.
     float far=smoothstep(.0008,.0021,length(fwidth(at)));
     float weave=side.x*cloth(at.zy)+side.y*cloth(at.xz)+side.z*cloth(at.xy);
-    albedo=mix(vec3(dot(albedo,vec3(.3,.55,.15))),albedo,.74)*mix(1.,weave,.9*(1.-far));
+    albedo=mix(vec3(dot(albedo,vec3(.3,.55,.15))),albedo,.74)*mix(1.,weave,.72*(1.-far));
   }
   if(CARPET){
     // Under the room's cream light the picture's navy reads as bright blue.

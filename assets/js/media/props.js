@@ -565,13 +565,13 @@ export function props(scene, parts, pivots, uniforms) {
   orderSlip.rotation.z = -.035;
   group.add(orderSlip);
   const leaf = named(sheet(.134,.0953,order()),"work-order");
-  const fold = named(new T.Mesh(new T.PlaneGeometry(.134,.03),standard(0xf6f3e4)),"work-order");
+  const fold = named(new T.Mesh(new T.PlaneGeometry(.134,.03),standard(0xd2cebf)),"work-order");
   fold.position.set(0,.0476,-.015);
   fold.rotation.x = -Math.PI/2;
   orderSlip.add(leaf,fold);
   for (const x of [-.048,.046]) {
-    const tab = named(new T.Mesh(new T.PlaneGeometry(.019,.03),standard(0xffefbe,0,.32,{transparent:true,opacity:.6,depthWrite:false})),"work-order");
-    tab.position.set(x,-.04,.0006);
+    const tab = named(new T.Mesh(new T.PlaneGeometry(.022,.019),standard(0xffefbe,0,.32,{transparent:true,opacity:.6,depthWrite:false})),"work-order");
+    tab.position.set(x,-.0505,.0006);
     tab.rotation.z = x*2;
     orderSlip.add(tab);
   }

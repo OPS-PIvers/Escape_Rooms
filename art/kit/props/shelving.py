@@ -129,12 +129,13 @@ def bookcase(w=0.9, h=1.9, d=0.32, shelves=5, wood="maple", rng=None, bound=Fals
             fill(inner - 0.02, step - 0.02, d, rng, bound, labels=k == 0, once=once)
 
 
-def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=2, stock=None):
+def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=2, stock=None, once=False):
     """Double-faced low library shelving: solid end panels with a rounded
     top edge, a canopy top, books on both faces. `stock(side, k, w, h, d)`
     may fill a shelf itself (side -1 the -Y face, k from the bottom; the
     origin in the middle of that shelf, w x d, its open side toward -Y)
-    and return True; otherwise it gets books as usual."""
+    and return True; otherwise it gets books as usual (once: see
+    books.books)."""
     rng = rng or _rng
     m = _wood(wood)
     mark("furniture", w=w, d=d, h=h)
@@ -156,7 +157,7 @@ def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=
                     shelf(inner, d / 2 - 0.006, z, wood)
                 with group((0, 0, z)):
                     if not (stock and stock(side, k, inner - 0.02, step - 0.03, d / 2)):
-                        fill(inner - 0.02, step - 0.03, d / 2, rng, bound)
+                        fill(inner - 0.02, step - 0.03, d / 2, rng, bound, once=once)
 
 
 def easel(bw, back=0.0):

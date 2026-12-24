@@ -7,7 +7,7 @@ test that it faces its table or screen. Place with
 nothing in particular (a lounge chair by a window) is placed inside
 ``studio.marking(free=True)``."""
 
-from math import atan2, cos, pi, sin, sqrt, tan, tau
+from math import atan2, ceil, cos, pi, sin, sqrt, tan, tau
 
 from forms import _orient, loft, rrect, sheet
 from mathutils import Vector
@@ -337,7 +337,7 @@ def nesting_chair(arms=True, *, folding=False):
     # front, on a moulded black pan.
     secs = []
     for dz, inset in ((-0.035, 0.012), (-0.03, 0.0), (0.012, 0.0), (0.026, 0.01), (0.032, 0.03), (0.034, 0.06)):
-        secs.append(rrect(0.48 - 2 * inset, 0.45 - 2 * inset, 0.07 - inset * 0.6, 5, seat + dz))
+        secs.append(rrect(0.48 - 2 * inset, 0.45 - 2 * inset, 0.07 - inset * 0.6, 8, seat + dz))
     loft(secs, F.seat_fabric, name="Seat cushion")
     loft([rrect(0.44, 0.4, 0.05, 4, seat - 0.06), rrect(0.46, 0.42, 0.06, 4, seat - 0.035)], F.black_plastic, name="Seat pan")
     # Back: mesh panel curved round the sitter inside a moulded frame.
@@ -383,8 +383,8 @@ def nesting_chair(arms=True, *, folding=False):
         for y in (-0.235, 0.26):
             caster(x, y, 0.03)
         if arms:
-            tube(_bent([(x * 0.98, -0.1, seat - 0.05), (x * 1.04, -0.125, seat + 0.2), (x * 1.04, 0.10, seat + 0.205), (s * 0.207, 0.19, seat + 0.235)], 0.07, 8, 0.2), 0.011, F.black_plastic)
-            loft([rrect(0.05, 0.22, 0.02, 3, seat + 0.2, x * 1.04, 0.03), rrect(0.05, 0.22, 0.02, 3, seat + 0.222, x * 1.04, 0.03)], F.black_plastic, name="Arm pad")
+            tube(_bent([(x * 0.98, -0.1, seat - 0.05), (x * 1.04, -0.125, seat + 0.2), (x * 1.04, 0.155, seat + 0.207), (s * 0.207, 0.205, seat + 0.235)], 0.05, 8, 0.2), 0.011, F.black_plastic)
+            loft([rrect(0.05 - 2 * e, 0.22 - 2 * e, 0.021 - e, 5, seat + z, x * 1.04, 0.03) for z, e in ((0.196, 0.005), (0.2, 0.001), (0.205, 0), (0.216, 0), (0.2215, 0.002), (0.225, 0.007))], F.black_plastic, name="Arm pad")
     # Cross tube between the front legs, and the nesting hinge.
     tube([(-0.233, -0.2, 0.2), (0.233, -0.2, 0.2)], 0.009, F.black_plastic)
 
@@ -986,15 +986,17 @@ def _sofa_back(length, d, top, seat, lattice):
 
         for s in (-1, 1):
             verts, faces, uvs = [], [], []
-            cuts = [low + 0.012]
-            while cuts[-1] < top - 0.026:
-                nxt = cuts[-1] + lh
-                cuts.append(min([v for v in (nxt, seat, top - 0.024) if v > cuts[-1] + 1e-6]))
+            # Cut where the print starts again and where the front starts to
+            # lean, the print running on across that second one.
+            foot_z, head_z = low + 0.012, top - 0.024
+            rows = [foot_z + k * lh for k in range(ceil((head_z - foot_z) / lh))]
+            cuts = sorted({*rows, seat, head_z})
             for z0, z1 in zip(cuts, cuts[1:]):
+                row = max(z for z in rows if z <= z0 + 1e-6)
                 k = len(verts)
                 corners = [(front(z0), z0), (y1 - 0.008, z0), (y1 - 0.008, z1), (front(z1), z1)]
                 verts += [(s * (length / 2 + 0.0012), y, z) for y, z in corners]
-                uvs += [(u0 + (u1 - u0) * (y1 - y) / lw, v0 + (v1 - v0) * (z - z0) / lh) for y, z in corners]
+                uvs += [(u0 + (u1 - u0) * (y1 - y) / lw, v0 + (v1 - v0) * (z - row) / lh) for y, z in corners]
                 faces.append((k, k + 1, k + 2, k + 3) if s > 0 else (k + 3, k + 2, k + 1, k))
             mesh("Print", verts, faces, mat, uv=uvs)
 

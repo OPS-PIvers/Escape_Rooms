@@ -259,9 +259,11 @@ def cube_table(s=0.62, *, lid=None, wood="maple", long=None):
                 cyl(x,y,h+.0025,.031,.001,F.pages,n=36)
 
 
-def base_cabinets(w, d=0.6, h=0.9, top=None):
+def base_cabinets(w, d=0.6, h=0.9, top=None, blind=False):
     """A run of white F.laminate base cabinets with a countertop and steel
-    bar pulls, doors every 0.45 m or so, front toward -Y."""
+    bar pulls, doors every 0.45 m or so, front toward -Y. blind: the last
+    bay, at +x, is a fixed panel, for a run that ends in a corner behind
+    other furniture."""
     mark("furniture", w=w, d=d, h=h)
     n = max(1, round(w / 0.45))
     dw = w / n
@@ -273,7 +275,8 @@ def base_cabinets(w, d=0.6, h=0.9, top=None):
         # with it: a gap there would draw as a dashed black line.
         left, right = (0 if i == 0 else 0.003), (0 if i == n - 1 else 0.003)
         box(x + (left - right) / 2, -d / 2 + 0.0255, 0.5, dw - left - right, 0.031, h - 0.2, F.laminate, 0.003)
-        box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 + 0.005, 0.72, 0.012, 0.02, 0.14, F.alu, 0.003)
+        if not (blind and i == n - 1):
+            box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 + 0.005, 0.72, 0.012, 0.02, 0.14, F.alu, 0.003)
     box(0, 0, h - 0.015, w + 0.02, d + 0.02, 0.03, top or F.frame_grey, 0.004)
 
 
@@ -284,7 +287,10 @@ def wall_cabinets(w, d=0.33, h=0.7):
     box(0, 0, -h / 2, w, d - 0.02, h, F.laminate, 0.004)
     for i in range(n):
         x = -w / 2 + (i + 0.5) * dw
-        box(x, -d / 2 + 0.004, -h / 2, dw - 0.006, 0.018, h - 0.01, F.laminate, 0.003)
+        box(x, -d / 2 + 0.004, -h / 2, dw - 0.007, 0.018, h - 0.01, F.laminate, 0.003)
+        if i:
+            # The shade in the joint, for a light straight from the front.
+            box(x - dw / 2, -d / 2 + 0.0095, -h / 2, 0.0068, 0.002, h - 0.012, F.frame_grey, 0)
         box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 - 0.01, -h + 0.12, 0.012, 0.02, 0.14, F.alu, 0.003)
 
 

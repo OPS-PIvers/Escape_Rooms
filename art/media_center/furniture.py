@@ -282,7 +282,7 @@ def lounge(c):
               (4.73,4.539,.006),(4.708,4.541,.0055)], .005, F.rubber)
         tube([(4.708,4.541,.0055),(4.573,4.696,.0055),(4.612,4.81,.0055),
               (4.73,4.77,.0055),(4.766,4.64,.0055),(4.872,4.778,.0055),
-              (4.866,4.87,.0055)], .005, F.rubber, bezier=True)
+              (4.866,4.87,.0055)], .005, F.rubber, bezier=True, steps=9)
         tube([(4.866,4.87,.0055),(4.866,4.903,.014),(4.863,4.93,.047),
               (4.849,4.989,.21),(4.843,4.996,.23)], .005, F.rubber)
     with item("bin"):
@@ -365,10 +365,10 @@ def posters():
     each with a little numbered plate under it."""
     xs = (-4.1, -2.95, -1.3, -0.15, 2.6)
     for i, (key, x) in enumerate(zip(POSTERS, xs)):
-        with item(f"poster-{i}"), group((x, Y1, 2.47)):
-            poster_frame(key, .52, .70, mount=.052)
-            box(0, -0.008, -0.38, 0.06, 0.006, 0.035, alu, 0.002)
-            text(str(i + 1), 0, -0.012, -0.38, 0.026, black_plastic, "Sans-Bold")
+        with item(f"poster-{i}"), group((x, Y1, 2.53)):
+            poster_frame(key, .46, .62, mount=.046)
+            box(0, -0.008, -0.336, 0.06, 0.006, 0.032, alu, 0.002)
+            text(str(i + 1), 0, -0.012, -0.336, 0.026, black_plastic, "Sans-Bold")
 
 
 def study_rooms(c):
@@ -456,7 +456,7 @@ def offices(c):
             mesh_chair()
         c += 1
         with item(f"shelf-office-{round(o0)}"), group((o1 - 0.25, (Y1 + STUDY_Y) / 2 + 0.3, 0), rot=(0, 0, -pi / 2)):
-            bookcase(0.9, 1.2, 0.32, 3)
+            bookcase(0.9, 1.2, 0.32, 3, once=[])
     return c
 
 

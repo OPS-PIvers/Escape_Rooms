@@ -117,10 +117,10 @@ export function order() {
     ctx.fillText("Media Center",20,141);
     ctx.fillRect(20,155,410,2);
     ctx.font = "italic 24px Georgia, serif";
-    ctx.fillText("Test generator circuit. Plugged",20,188);
-    ctx.fillText("old box back in to try the outlet.",20,224);
+    ctx.fillText("Test generator circuit. Plugged",20,186);
+    ctx.fillText("old box back in to try the outlet.",20,219);
     ctx.fillStyle = "#a43d29";
-    ctx.fillText("7:55    Left it on    G. Dale",20,285);
+    ctx.fillText("7:55    Left it on    G. Dale",20,266);
     const shade = ctx.createLinearGradient(0,125,0,200);
     shade.addColorStop(0,"#211c1400");
     shade.addColorStop(.49,"#211c1433");

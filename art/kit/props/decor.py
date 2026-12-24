@@ -7,6 +7,7 @@ from random import Random
 import numpy as np
 
 from forms import loft, rrect, sheet
+from mathutils import Vector
 from studio import ball, box, cyl, group, lathe, mark, material, mesh, obj, plane, text, tube
 
 from props import art
@@ -313,9 +314,7 @@ def flag(length=1.6, angle=0.75, stars=50):
     for down, across in rows:
         for v in across:
             u, v = down * canton_u, v * canton_v
-            x, y, z = cloth(u, v)
-            ball(x - 0.004, y, z, 0.0025, 0.012, 0.012, F.flag_white, n=8)
-            ball(x + 0.004, y, z, 0.0025, 0.012, 0.012, F.flag_white, n=8)
+            _star(cloth, u, v)
     # Gold fringe along the hem.
     hem = [cloth(i / 24, 1.0) for i in range(25)]
     tube([(x, y, z - 0.015) for x, y, z in hem], 0.012, F.fringe_gold)
@@ -323,6 +322,22 @@ def flag(length=1.6, angle=0.75, stars=50):
     x, y, z = P(t1 + 0.02)
     tube([(x, y, z), (x + 0.03, y - 0.01, z - 0.25), (x + 0.02, y, z - 0.45)], 0.003, F.fringe_gold, bezier=True)
     lathe(x + 0.02, y, z - 0.52, [(0, 0), (0.012, 0.01), (0.008, 0.06), (0.003, 0.08), (0, 0.085)], F.fringe_gold, 12)
+
+
+def _star(cloth, u, v, r=0.0155):
+    """A five-pointed star sewn on each face of the cloth, one point up the
+    hoist, lying in the fold it falls on."""
+    at = Vector(cloth(u, v))
+    up = (Vector(cloth(u - 0.01, v)) - Vector(cloth(u + 0.01, v))).normalized()
+    out = (Vector(cloth(u, v + 0.01)) - Vector(cloth(u, max(0, v - 0.01)))).normalized()
+    face = up.cross(out).normalized()
+    out = face.cross(up)
+    for s in (-1, 1):
+        rim = [at + face * s * 0.004 + (up * cos(k * pi / 5) + out * sin(k * pi / 5)) * (r if k % 2 == 0 else r * 0.4) for k in range(10)]
+        verts = [tuple(at + face * s * 0.004)] + [tuple(p) for p in rim]
+        # up, out and face turn the same way round as x, y and z.
+        faces = [(0, k + 1, (k + 1) % 10 + 1)[::s] for k in range(10)]
+        mesh("Flag star", verts, faces, F.flag_white)
 
 
 def _patch_v(cloth, u0, u1, v0, v1, m, nu=2, nv=14):
