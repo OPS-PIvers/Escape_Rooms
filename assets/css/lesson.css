@@ -814,7 +814,7 @@ dialog.piano {
 .brick-wall {
   position: relative;
   width: min(100%, 460px);
-  aspect-ratio: 0.58 / 0.696;
+  aspect-ratio: 0.611 / 0.696;
   max-height: 46dvh;
   margin: 10px auto 12px;
   background: #6d665a;

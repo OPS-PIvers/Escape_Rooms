@@ -3,13 +3,14 @@
 //
 //   node verify_lesson_logic.mjs
 import assert from "node:assert";
-import { turnRings, makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICKS, START, NIGHT } from "./assets/js/lesson/case.js";
+import { turnRings, makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICKS, brickFace, START, NIGHT } from "./assets/js/lesson/case.js";
 import { clockAfterword, slate } from "./assets/js/lesson/supper.js";
 import { slips, endingOf, documents, looks, trail, photoTrail } from "./assets/js/lesson/story.js";
 import * as W from "./assets/js/lesson/walk.js";
 
 let checked = 0;
 const where = new Set();
+const face = brickFace();
 for (let seed = 1; seed <= 3000; seed++) {
   const c = makeCase(seed * 2654435761);
   // Seats: everyone has exactly one desk.
@@ -57,6 +58,8 @@ for (let seed = 1; seed <= 3000; seed++) {
   assert.strictEqual(c.bricks.length, 7);
   assert.strictEqual(new Set(c.bricks.map((b) => b.slot.join())).size, 7);
   assert.strictEqual(new Set(c.bricks.map((b) => b.letter)).size, 7);
+  for (const { slot, letter } of c.bricks)
+    assert.strictEqual(face.filter(([row, , , x]) => slot[0] === row && Math.abs(slot[1] - x) < 0.01).length, 1, "the puzzle draws the brick marked " + letter + " once");
   const loose = c.bricks.filter((b) => b.loose);
   assert.strictEqual(loose.length, 1);
   assert.ok(LOOSE_BRICKS.some((slot) => slot.join() === loose[0].slot.join()), "the key brick is one of the three that close the hollow");

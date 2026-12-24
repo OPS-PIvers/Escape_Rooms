@@ -8,7 +8,7 @@ import { investigation } from "./darkroom.js";
 import { correctionText, plateEnding } from "./plates.js";
 import { lookSetting } from "../kit/look.js";
 import { createView } from "./view.js";
-import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, wrongLetter, START, NIGHT } from "./case.js";
+import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, wrongLetter, brickFace, START, NIGHT } from "./case.js";
 import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, catalogue, keepsake, looks, trail, photoTrail, numerals, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
 import { sound, toggleSound, startSound } from "./sound.js";
@@ -980,21 +980,6 @@ function bricks(at) {
   pin("look:bricks");
   action("Leave them", dismiss);
 }
-// The chimney's south face as art/last_lesson/shared.py lays it: six courses
-// of running bond, 0.58 m wide. Each row is [course, left, right, centre],
-// left and right as a share of the face.
-function brickFace() {
-  const wide = 0.58,
-    rows = [];
-  for (let j = 0; j < 6; j++)
-    for (let at = 0; at < wide - 0.015; ) {
-      const end = Math.min(wide, at + (at || j % 2 === 0 ? 0.279 : 0.133));
-      rows.push([j, at / wide, end / wide, (at + end) / 2 - wide / 2]);
-      at = end;
-    }
-  return rows;
-}
-
 function pullBrick() {
   learn("bricks");
   s.bricksOut = true;

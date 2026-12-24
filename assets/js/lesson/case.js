@@ -167,6 +167,20 @@ const brickSlots = [
   [3, 0.2545], [4, -0.1505], [4, 0.1285], [5, -0.0175], [5, 0.2545],
 ];
 
+// That whole face as the attic shows it, for the puzzle's own drawing of it:
+// six courses, each brick as [course, left, right, centre], left and right as
+// a share of the width. The last brick of every course turns the corner. On
+// odd courses it is the end of a brick from the east side, 133 mm wide, with
+// a cut brick beside it.
+const COURSES = [[0, 0.279, 0.558, 0.611], [0, 0.133, 0.412, 0.478, 0.611]];
+export const brickFace = () =>
+  [...Array(6).keys()].flatMap((course) =>
+    COURSES[course % 2].slice(1).map((end, i) => {
+      const at = COURSES[course % 2][i];
+      return [course, at / 0.611, end / 0.611, (at + end) / 2 - 0.29];
+    }),
+  );
+
 // Things kept in the other desks. Some echo the lost-and-found notice.
 export const keepsakes = [
   ["marbles", "A cloth bag of marbles", "Clay and glass, with one big blue shooter. A name is stitched on the bag in red thread."],

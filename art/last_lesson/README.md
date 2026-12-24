@@ -28,7 +28,7 @@ python3 art/last_lesson/paint.py
 /opt/escape-tools/bin/python art/kit/compact.py assets/lesson/room.bin
 ```
 
-`paint.py` writes `materials.png` here, and `materials.webp`, `map.webp`, the views (`yard.webp` for the east windows, `oculus.webp`, `vent-east.webp`, `vent-west.webp`, `chute.webp`) and `class1947.webp` (the photograph's close-up) in `assets/lesson/`. The game projects the schoolyard through frosted glazing in `assets/js/lesson/props.js`. The three panes share a distant field and sunrise, so the sky stays continuous as you move. The class photograph also goes into the atlas for the frame on the west wall. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes about five minutes at quality 24 and makes a file of about 17 MB.
+`paint.py` writes `materials.png` here, and `materials.webp`, `map.webp`, the views (`yard.webp` for the east windows, `oculus.webp`, `vent-east.webp`, `vent-west.webp`, `chute.webp`) and `class1947.webp` (the photograph's close-up) in `assets/lesson/`. The game projects the schoolyard through frosted glazing in `assets/js/lesson/props.js`. The three panes share a distant field and sunrise, so the sky stays continuous as you move. The class photograph also goes into the atlas for the frame on the west wall. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes about five minutes at quality 24 and makes a file of about 18 MB, which `compact.py` packs to about 10 MB.
 
 ## Light
 
