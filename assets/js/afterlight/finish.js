@@ -187,7 +187,7 @@ if(family>=20){
       // Chips: the paint has lifted off its primer with a pale broken edge, and
       // each one has bled down the plate below it. Every plate has its own.
       vec3 sheet=floor(plain*2.+.5)*.5,spot=at+sheet*dot(at,sheet)*13.;
-      float nest=cloud(spot*1.9+7.),chip=cloud(spot*17.)+.10*(cloud(spot*83.)-.5)*resolve(.012,footprint)+.26*(smoothstep(.30,.72,nest)-.62)+.05*under,flake=smoothstep(.716,.742,chip+.05*(cloud(spot*61.)-.5)*resolve(.009,footprint)),core=smoothstep(.742,.790,chip+.10*(fine_-.5));
+      float nest=cloud(spot*1.9+7.),chip=cloud(spot*17.)+.10*(cloud(spot*83.)-.5)*resolve(.012,footprint)+.26*(smoothstep(.30,.72,nest)-.62)+.05*under-.012,flake=smoothstep(.716,.742,chip+.05*(cloud(spot*61.)-.5)*resolve(.009,footprint)),core=smoothstep(.742,.790,chip+.10*(fine_-.5));
       float edge=smoothstep(.712,.722,chip)*(1.-flake)*smoothstep(.45,.72,cloud(spot*37.))*resolve(.006,footprint),bled=0.;
       // Rust creeps out under the paint before it lifts.
       float creep=smoothstep(.600,.722,chip)*(.55+.45*smoothstep(.35,.65,cloud(spot*43.)));
@@ -225,7 +225,7 @@ if(family>=20){
     float tarnish=cloud(at*9.),spot=cloud(at*58.);
     albedo*=.8+.34*tarnish+.05*(spot-.5);
     dr=.05+.17*(tarnish-.48)+.07*(spot-.5);
-    if(abs(plain.z)>.9&&at.y<.62){
+    if(abs(plain.z)>.9&&at.y<.62&&at.z<7.72&&dot(bendX,bendX)+dot(bendY,bendY)<1e-6){
       // The kick plates are chequered steel. Boots keep the tops of the bars
       // bright, and what they bring in stays in the hollows, low down.
       vec2 q=vec2(at.x,at.y-.310)/.0300,cell=floor(q),in_=(fract(q)-.5)*.0300;
