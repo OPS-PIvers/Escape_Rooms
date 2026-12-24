@@ -1,10 +1,11 @@
 // The Ghost Print Job: what changes from one game to the next.
 //
-// A seed decides Theo's Chromebook, who has the cart's laptops out, the word
-// hidden in page 1, which local history book holds the envelope and what
-// Kay used to call Jess, the day Jess sent the job, where the jigsaw's
-// missing pieces are hidden, how they're cut and the PIN on their backs.
-// Side B has two editions and an independent set of puzzle variations.
+// A seed decides Theo's Chromebook and who else had it today, who has the
+// cart's laptops out, the word hidden in page 1, which local history book
+// holds the envelope and what Kay used to call Jess, the day Jess sent the
+// job, where two of the jigsaw's missing pieces are hidden, how they're cut
+// and the PIN on their backs. Side B has two editions and its own set of
+// puzzle variations.
 import { newProof } from "./proof.js";
 import { cut } from "./jigsaw.js";
 
@@ -13,7 +14,7 @@ let gameKey = SAVE_KEY;
 export function useGameKey(key) {
   gameKey = key;
 }
-export const VERSION = 3;
+export const VERSION = 4;
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -120,14 +121,15 @@ export const nicknames = ["MOOSE", "PICKLE", "BISCUIT", "SPROCKET", "JAYBIRD", "
 const MAY_DAYS = [15, 16, 17, 18, 19, 22, 23, 24, 25, 26, 30, 31];
 const TIMES = ["2:41", "2:58", "3:06", "3:12", "3:19"];
 
-// Where Jess hid three of the four jigsaw pieces in 2006: places in the
-// media center that haven't changed in twenty years. The fourth is in her
-// envelope. Her envelope gives riddles for two; the server holds the last.
+// Where Jess hid two of the four jigsaw pieces in 2006: places in the media
+// center that haven't changed in twenty years, with a riddle for each in her
+// envelope. The first piece is in the envelope itself, and the last is on
+// the reel of the girls' own tape.
 export const SPOTS = ["games", "fiction", "yearbooks", "label", "lid"];
 export const riddles = {
   games: "One is in the box of letters with the dent in it, where you beat me with QUIXOTIC and never let me forget it.",
   fiction: "One is in the book the puzzle is the cover of. Fiction, under H. You know which.",
-  yearbooks: "One is behind the yearbook for the year we met, on the low shelf by the lunch tables.",
+  yearbooks: "One is behind your sister’s yearbook, 2002, on the low shelf by the lunch tables. She’d kill us.",
   label: "One is behind the card on the end of the range that starts at zero. Slide it out.",
   lid: "One never left the puzzle table. It’s under the liner in the box lid, where nobody looks because nobody ever looks.",
 };
@@ -159,10 +161,11 @@ export function makeCase(seed) {
   add(roster[3], 2);
   add(roster[4], 3, { back: false, note: "returned 10:48, V." });
   add(roster[5], 3);
+  const earlier = rows.filter((row) => row.back && row.name !== "Teo Marsh");
   // Period 4: Theo and one other are still out; two others brought theirs back early.
   const fourth = shuffle(
     [
-      { name: THEO, tag: theoTag, back: false },
+      { name: THEO, tag: theoTag, back: false, smudged: true },
       { name: roster[6], back: false },
       { name: roster[7], back: true },
       { name: roster[8], back: true },
@@ -170,12 +173,19 @@ export function makeCase(seed) {
     r,
   );
   for (const row of fourth) add(row.name, 4, row);
+  // Theo signed with snow on his gloves, and the tag in his row has run.
+  // But every Chromebook lives in its own numbered slot, and somebody had
+  // the same one earlier today.
+  const theo = rows.find((row) => row.name === THEO);
+  const before = pick(earlier, r);
+  before.slot = theo.slot;
+  before.tag = theoTag;
   const out = rows.filter((row) => row.period === 4 && !row.back).map((row) => row.slot).sort((a, b) => a - b);
   const cartCode = out.map((n) => String(n).padStart(2, "0")).join("");
   const word = pick(Object.keys(poems), r);
   const nickname = pick(nicknames, r);
   // The bracelet: the nickname's letters around a loop of beads, going
-  // anticlockwise from the bead after the heart, with spacer beads between.
+  // counterclockwise from the bead after the heart, with spacer beads between.
   const start = Math.floor(r() * 12);
   // The shelf: the twelve others with the four local books in call-number order.
   // The job's date, the PIN on the pieces and where they are.
@@ -184,20 +194,21 @@ export function makeCase(seed) {
   let pin;
   do pin = String(1000 + Math.floor(r() * 9000));
   while (new Set(pin).size < 3);
-  const spots = shuffle(SPOTS, r).slice(0, 3);
+  const spots = shuffle(SPOTS, r).slice(0, 2);
   const cuts = cut(r);
   // pieces[k]: piece k fits the hole GAP_COLS[pieces[k].gap]; it turns up
-  // turned a number of quarter turns. Piece 0 is the one in the envelope.
+  // turned a number of quarter turns. Piece 0 is the one in the envelope,
+  // piece 3 the one on the tape reel.
   const gaps = shuffle([0, 1, 2, 3], r);
   const turns = shuffle([0, 1, 2, 3], r);
-  const pieces = gaps.map((gap, k) => ({ gap, turn: turns[k], where: k ? spots[k - 1] : "envelope" }));
+  const pieces = gaps.map((gap, k) => ({ gap, turn: turns[k], where: ["envelope", ...spots, "reel"][k] }));
   const books = [...shelf900, ...Object.values(locals).map(([call, title]) => [call, title])].sort((a, b) => callKey(a[0]) - callKey(b[0]));
-  return { seed, theoTag, doorCode, rows, cartCode, out, word, book: locals[word], nickname, start, books, sent, pin, cuts, pieces, spots };
+  return { seed, theoTag, doorCode, before, rows, cartCode, out, word, book: locals[word], nickname, start, books, sent, pin, cuts, pieces, spots };
 }
 export const callKey = (call) => parseFloat(call);
 
 // Where the beads sit on the bracelet: 16 places around the loop. The
-// heart is at `start`; the letters follow anticlockwise; the rest are
+// heart is at `start`; the letters follow counterclockwise; the rest are
 // plain spacer beads.
 export function beads(c) {
   const n = 16;
@@ -229,14 +240,22 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   jotted: "",
   hintLog: [],
   hints: 0,
+  // Hints come back over time: how many are left, and when the next is due.
+  hintsLeft: 3,
+  hintAt: 0,
   warned: [],
   proof: newProof(),
   // The lights are on until the storm takes the power; the copier wakes in
   // the dark. `heard` is what Ms. Varga has said on the radio.
   power: true,
+  darkAt: 0,
   torch: false,
   heard: [],
   forK: null,
+  // The note for Ms. Varga: a word in each blank, and how many times you've
+  // tried to leave it with something wrong.
+  answer: {},
+  tries: 0,
   trayFull: false,
   lock: [0, 0, 0, 0],
   loans: [],
@@ -248,6 +267,8 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   // hutch doors and computer.
   office: { drawers: [false, false, false, false, false, false], hutch: [false, false], screen: true, dark: false },
   cartOpen: false,
+  // Which way the bracelet is lying: eighths of a turn, and face down or not.
+  bracelet: { turn: 0, over: false },
   // The jigsaw: which hole each piece is in (-1 for in your folder), and
   // how far you've turned the loose ones.
   placed: [-1, -1, -1, -1],

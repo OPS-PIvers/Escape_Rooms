@@ -7,7 +7,7 @@ Long side along x unless noted."""
 from math import atan2, cos, hypot, pi, sin, tau
 
 from forms import loft, rrect, sheet
-from studio import box, brass, cyl, item, lathe, mark, tube
+from studio import box, brass, cyl, item, lathe, mark, mesh, tube
 
 from props import finishes as F
 from props.seating import caster
@@ -60,16 +60,58 @@ def training_table(w=1.5, d=0.6, h=0.74, *, folding=False):
     box(0, d * 0.2, h - 0.25, w - 0.3, 0.008, 0.32, F.panel_grey, 0.002)
 
 
-def puzzle_table(w=2.4, d=1.0, h=0.98):
-    """High-top table in whitewashed laminate, slab ends to the floor."""
+def puzzle_table(w=2.4, d=1.0, h=0.98, ends=None, top=None):
+    """High-top table in whitewashed laminate, slab ends to the floor.
+    `ends` is another finish for the slabs and the modesty panel, their
+    front edges banded like the top. `top` is another finish for the top."""
     mark("table", w=w, d=d, h=h)
-    box(0, 0, h - 0.019, w, d, 0.038, F.laminate_grey, 0.003)
+    box(0, 0, h - 0.019, w, d, 0.038, top or F.laminate_grey, 0.003)
+    m = ends or F.laminate_grey
     for s in (-1, 1):
         # Run up past the top's rounded lower edge: two rounded edges meeting
         # leave a groove thinner than a pixel, which draws as a dashed line.
-        box(s * (w / 2 - 0.019), 0, (h - 0.032) / 2, 0.038, d, h - 0.032, F.laminate_grey, 0.003)
+        box(s * (w / 2 - 0.019), 0, (h - 0.032) / 2, 0.038, d, h - 0.032, m, 0.003, along=2)
+        if ends:
+            for y in (-1, 1):
+                box(s * (w / 2 - 0.019), y * (d / 2 + 0.0004), (h - 0.036) / 2, 0.036, 0.0012, h - 0.04, F.laminate_grey, 0)
     # The modesty panel meets the underside of the top.
-    box(0, 0, h - 0.244, w - 0.076, 0.03, 0.412, F.laminate_grey, 0.0)
+    box(0, 0, h - 0.244, w - 0.076, 0.03, 0.412, m, 0.0)
+
+
+def bar_counter(w=3.25, d=0.6, h=1.0, legs=3):
+    """A standing-height counter to pull stools up to: a white top on slab
+    ends, open underneath, a rail along the wall side (+Y). The knees go
+    in from -Y."""
+    mark("table", w=w, d=d, h=h)
+    box(0, 0, h - 0.019, w, d, 0.038, F.laminate, 0.003)
+    for k in range(legs):
+        x = -(w / 2 - 0.025) + (w - 0.05) * k / (legs - 1)
+        if 0 < k < legs - 1:
+            box(x, 0.02, (h - 0.032) / 2, 0.05, d - 0.1, h - 0.032, F.laminate, 0.003)
+        else:
+            # Flush with the top: a lip of a millimetre or two bakes as a smudge.
+            box(x, 0, (h - 0.036) / 2, 0.05, d, h - 0.036, F.laminate, 0)
+    box(0, d / 2 - 0.05, h - 0.14, w - 0.1, 0.03, 0.2, F.laminate, 0)
+
+
+def side_table(h=0.665, dia=0.42, reach=0.30):
+    """A small round laptop table whose post stands to one side, so its
+    foot slides under a chair: the foot runs toward +Y."""
+    mark("table", w=dia, d=dia, h=h)
+    # A flat sheet of veneer: turned like a cylinder, its grain would run out
+    # from the middle like the spokes of a wheel.
+    rim, n = dia / 2 - 0.001, 56
+    rings = [(0.0, h)] + [(rim * k / 3, h) for k in (1, 2, 3)] + [(rim, h - 0.004)]
+    pts = [(r * cos(i * tau / n), r * sin(i * tau / n), z) for r, z in rings[1:] for i in range(n)]
+    faces = [(n * j + i, n * (j + 1) + i, n * (j + 1) + (i + 1) % n, n * j + (i + 1) % n) for j in range(3) for i in range(n)]
+    faces += [(3 * n + n, i, (i + 1) % n) for i in range(n)]
+    pts.append((0, 0, h))
+    mesh("Side table top", pts, faces, F.door_walnut, uv=[(0.75 + 0.51 * x, 0.25 + 0.51 * y) for x, y, _ in pts])
+    cyl(0, 0, h - 0.012, dia / 2, 0.016, F.black_plastic, n=56)
+    cyl(0, -0.02, h - 0.024, 0.055, 0.008, F.black_plastic, n=28)
+    cyl(0, -0.02, (h - 0.02) / 2, 0.016, h - 0.03, F.black_plastic, n=24)
+    foot = lambda z, q: rrect(0.26 - 2 * q, reach + 0.10 - 2 * q, 0.05 - q, 6, z, 0, reach / 2 - 0.03)
+    loft([foot(0.0, 0.002), foot(0.002, 0), foot(0.007, 0), foot(0.009, 0.003)], F.black_plastic, name="Side table foot")
 
 
 def cafe_table():
@@ -81,9 +123,20 @@ def cafe_table():
         box(0.24 * cos(r), 0.24 * sin(r), 0.03, 0.5, 0.05, 0.03, F.silver, 0.008, rot=(0, 0, r))
 
 
-def booth_table(length=1.8, d=0.75):
-    """The booths' long white table on two pedestal columns with feet."""
+def booth_table(length=1.8, d=0.75, panel=None):
+    """The booths' long white table on two pedestal columns with feet. With
+    a `panel` finish it is the kind that stands on the open floor: a thick
+    top on slab ends, and a skirt down the middle that knees clear."""
     mark("table", w=length, d=d, h=0.75)
+    if panel:
+        t = 0.038
+        box(0, 0, 0.75 - t / 2, length, d, t, panel, 0.0015)
+        for s in (-1, 1):
+            box(s * (length / 2 - t / 2 - 0.004), 0, (0.75 - t + 0.012) / 2, t, d - 0.012, 0.75 - t - 0.012, panel, 0.0015, along=2)
+            for y in (-1, 1):
+                cyl(s * (length / 2 - t / 2 - 0.004), y * (d / 2 - 0.07), 0.007, 0.014, 0.014, F.black_plastic, n=12)
+        box(0, 0, 0.75 - t - 0.17, length - 2 * t - 0.006, 0.019, 0.34, panel, 0.0015)
+        return
     box(0, 0, 0.735, length, d, 0.03, F.laminate, 0.004)
     for s in (-1, 1):
         x = s * (length / 2 - 0.35)
@@ -160,30 +213,34 @@ def oval_table(w=1.3, d=0.6, h=0.42):
     sheet(_racetrack(w * 0.4, d * 0.45, 0.012, 6), 0.012, F.silver, smooth=False, name="Oval table foot")
 
 
-def cube_table(s=0.62, *, lid=None):
-    """A cube coffee table, optionally with a shallow built-in games chest."""
-    mark("table", w=s, d=s, h=s * 0.7)
+def cube_table(s=0.62, *, lid=None, wood="maple", long=None):
+    """A cube coffee table, optionally with a shallow built-in games chest,
+    or, without one, `long` metres deep (along y)."""
+    panel = getattr(F, wood)
+    up = None if wood == "maple" else 2  # the photos' grain stands upright
+    long = long or s
+    mark("table", w=s, d=long, h=s * 0.7)
     h = s * .7
     for i in (-1,1):
         for j in (-1,1):
-            box(i*(s/2-.072),j*(s/2-.072),.036,.068,.068,.072,F.black_plastic,.004)
+            box(i*(s/2-.072),j*(long/2-.072),.036,.068,.068,.072,F.black_plastic,.004)
     if not lid:
-        box(0,0,(h+.072-.024)/2,s-.006,s-.006,h-.024-.072,F.maple,.003)
-        box(0,0,h-.021,s-.009,s-.009,.006,F.edge_band,.001)
-        box(0,0,h-.009,s,s,.018,F.maple,.004)
+        box(0,0,(h+.072-.024)/2,s-.006,long-.006,h-.024-.072,panel,.003,along=up)
+        box(0,0,h-.021,s-.009,long-.009,.006,F.edge_band,.001)
+        box(0,0,h-.009,s,long,.018,panel,.004)
         return
     # The recessed false bottom keeps the game pieces within reach.
-    box(0,0,(h+.072-.096)/2,s-.006,s-.006,h-.096-.072,F.maple,.003)
+    box(0,0,(h+.072-.096)/2,s-.006,s-.006,h-.096-.072,panel,.003,along=up)
     box(0,0,h-.095,s-.042,s-.042,.002,F.sofa_blue,0)
     for side in (-1,1):
-        box(0,side*(s/2-.012),h-.058,s-.006,.018,.076,F.maple,.002)
-        box(side*(s/2-.012),0,h-.058,.018,s-.042,.076,F.maple,.002)
+        box(0,side*(s/2-.012),h-.058,s-.006,.018,.076,panel,.002,along=up)
+        box(side*(s/2-.012),0,h-.058,.018,s-.042,.076,panel,.002,along=up)
         # Barrel hinges along the back and two felt bumpers at the front.
         x = side*(s/2-.099)
         cyl(x,s/2-.009,h-.018,.005,.075,brass,rot=(0,pi/2,0))
         cyl(x,-s/2+.011,h-.019,.006,.002,F.rubber)
     with item(lid):
-        box(0,0,h-.009,s,s,.018,F.maple,.004)
+        box(0,0,h-.009,s,s,.018,panel,.004)
         for side in (-1,1):
             x = side*(s/2-.099)
             box(x,s/2-.031,h-.019,.068,.042,.002,brass,.0005)
@@ -210,9 +267,11 @@ def cube_table(s=0.62, *, lid=None):
                 cyl(x,y,h+.0025,.031,.001,F.pages,n=36)
 
 
-def base_cabinets(w, d=0.6, h=0.9, top=None):
+def base_cabinets(w, d=0.6, h=0.9, top=None, blind=False):
     """A run of white F.laminate base cabinets with a countertop and steel
-    bar pulls, doors every 0.45 m or so, front toward -Y."""
+    bar pulls, doors every 0.45 m or so, front toward -Y. blind: the last
+    bay, at +x, is a fixed panel, for a run that ends in a corner behind
+    other furniture."""
     mark("furniture", w=w, d=d, h=h)
     n = max(1, round(w / 0.45))
     dw = w / n
@@ -220,8 +279,12 @@ def base_cabinets(w, d=0.6, h=0.9, top=None):
     box(0, 0.02, (h - 0.04) / 2 + 0.05, w, d - 0.04, h - 0.14, F.laminate, 0.004)
     for i in range(n):
         x = -w / 2 + (i + 0.5) * dw
-        box(x, -d / 2 + 0.019, 0.5, dw - 0.006, 0.018, h - 0.2, F.laminate, 0.003)
-        box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 + 0.005, 0.72, 0.012, 0.02, 0.14, F.alu, 0.003)
+        # The doors sit against the carcass, and the end ones finish flush
+        # with it: a gap there would draw as a dashed black line.
+        left, right = (0 if i == 0 else 0.003), (0 if i == n - 1 else 0.003)
+        box(x + (left - right) / 2, -d / 2 + 0.0255, 0.5, dw - left - right, 0.031, h - 0.2, F.laminate, 0.003)
+        if not (blind and i == n - 1):
+            box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 + 0.005, 0.72, 0.012, 0.02, 0.14, F.alu, 0.003)
     box(0, 0, h - 0.015, w + 0.02, d + 0.02, 0.03, top or F.frame_grey, 0.004)
 
 
@@ -232,7 +295,10 @@ def wall_cabinets(w, d=0.33, h=0.7):
     box(0, 0, -h / 2, w, d - 0.02, h, F.laminate, 0.004)
     for i in range(n):
         x = -w / 2 + (i + 0.5) * dw
-        box(x, -d / 2 + 0.004, -h / 2, dw - 0.006, 0.018, h - 0.01, F.laminate, 0.003)
+        box(x, -d / 2 + 0.004, -h / 2, dw - 0.007, 0.018, h - 0.01, F.laminate, 0.003)
+        if i:
+            # The shade in the joint, for a light straight from the front.
+            box(x - dw / 2, -d / 2 + 0.0095, -h / 2, 0.0068, 0.002, h - 0.012, F.frame_grey, 0)
         box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 - 0.01, -h + 0.12, 0.012, 0.02, 0.14, F.alu, 0.003)
 
 

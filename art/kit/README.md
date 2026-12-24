@@ -10,8 +10,9 @@ These are the shared tools behind Night Shift's set, and any later room built th
 | `export.py` | Builds a room, bakes its light and writes the `.bin` |
 | `irradiance.cpp` | The Embree light baker that `export.py` calls |
 | `joinery.py`, `daylight.cpp` | Modelling tools and light baker for a building seen from outside in daylight, without Blender. The Last Lesson's school uses them ([its notes](../last_lesson/README.md#the-outside-of-the-school)) |
-| `compact.py` | Optional last step: stores a finished `.bin` in under half the bytes. `loadSet` gives back the same arrays |
+| `compact.py` | Optional last step: stores a finished `.bin` in under half the bytes. `loadSet` gives back the same arrays. (The media center packs with its own, `art/media_center/compact.py`) |
 | `coplanar.py` | Lists faces of an exported room that share a plane and overlap (they flicker in the game) |
+| `inside_out.py` | Lists solids whose faces point inward: the game doesn't draw them, though Blender's previews do |
 | `contact_sheet.py` | Renders a thumbnail of each prop in a room's `catalog.py` |
 
 [../CATALOG.md](../CATALOG.md) lists every prop and material. Start there.
@@ -57,7 +58,7 @@ Export and contact sheet:
 /opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/<room> --out art/catalog
 ```
 
-`--quality` sets the baking samples, from 1 to 64. Use 8 while working and 24 for the final export. A room with bounced light takes several minutes at 24, so run it in the background.
+`--quality` sets the baking samples, from 1 to 64 (with `bounced`, lights over 1.8 m across, such as windows, get four times as many). Use 8 while working and 24 for the final export. A room with bounced light takes several minutes at 24, so run it in the background.
 
 ## Browser page and offline file
 
@@ -80,19 +81,26 @@ Export and contact sheet:
 | `probes` | none | drawers are lit where they open to, not where they sit closed |
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
 | `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
+| `contact` | 0 | (The Second Copy, with `bounced`) how much a surface darkens within 15 cm of what stands on it |
+| `density_on` | `density` | (The Second Copy) gives one finish of a piece more light texels than the rest, such as wainscot rails |
 | `smallest_chart()` | 0.018 | (The Last Lesson) square metres. Flat faces smaller than this get light at their corners only |
 | `softness` | 0 | (media center, Afterlight) metres of blur for charts on a large plain upright face |
 | `soft_overhead` | `False` | (Afterlight) `True` applies `softness` to faces that look down too, such as a ceiling lit from the walls |
+| `softness_below` | 0 | the same for faces that look down, such as a ceiling lit from the windows |
+| `softness_top` | 0 | the same for round and oval table tops (`table_top`) |
+| `softness_points` | 0 | (media center) metres of blur for light held at points, so a shadow across a cushion has no teeth |
+| `longest_edge` | 0 | (media center) adds light points inside big faces that get no chart, so upholstery isn't lit from its darkest corners alone |
+| `thin` | False | (media center) rods finer than a light sample take light but cast none, so a row of wire stools doesn't smudge the floor |
 | `dither` | `False` | (Afterlight) `True` scatters the rounding of softened charts, so a slow gradient doesn't step from one 8-bit level to the next |
 | `buried` | 0 | (Afterlight) chart samples that see less than this share of open space take their light from beside them, so nothing small wears a ragged dark hem. For rooms without `bounced`. The covering object must be closed, with nothing poking into its inside |
-| `unbury` | `False` | (The Last Lesson) `True` lights the corners of a part that sit inside its neighbour from the first open spot along the part, so rails and stretchers don't fade to black at their joints. Needs `bounced` |
+| `unbury` | `False` | lights the corners of a part that sit inside its neighbour from an open spot along the part, so rails and stretchers don't fade to black at their joints. Needs `bounced`. `True` (The Last Lesson) slides along the corner's longest edge; `"every edge"` (The Second Copy) tries all of its edges and takes the nearest open point, for parts sunk along a whole side, such as a pilaster in its pedestal. Slower |
 | `touch_up_charts(at, light)` | not defined | (The Last Lesson) Called once after the baking, with every light-chart sample's place and normal (N × 6) and its light (N × 4, 0 to 255). Change `light` in place. The room uses it to even out faint smudges on the attic's end walls |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
 | `touch_up_switched` | none | the same for the lamps the game turns up and down: softens the crates' shadow on the quay |
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
 
-Large flat faces get a light chart by themselves. A curved or rough surface built as a lattice of quads (a field stone, a saw blade) can have one too: name its first `nx * ny` faces row by row and set `obj["gridded"] = (nx, ny, texels per metre)` on the object. Shadows then keep their edges across it instead of smearing from vertex to vertex. `boiler_room._stone` is the example.
+Large flat faces get a light chart by themselves. A curved or rough surface built as a lattice of quads (a field stone, a saw blade) can have one too: name its first `nx * ny` faces row by row and set `obj["gridded"] = (nx, ny, texels per metre)` on the object. A fourth number spreads its light over that many metres, as `softness` does for the large faces. Shadows then keep their edges across it instead of smearing from vertex to vertex. `boiler_room._stone` is the example.
 
 ## Shared props and layout checks
 

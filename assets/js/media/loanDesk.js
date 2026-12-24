@@ -5,7 +5,7 @@ import { loanAt } from "./loans.js";
 export function loanNotes(c,s) {
   const entries = s.loans.map(i => c.rows[i]).filter(Boolean);
   if (!entries.length) return "";
-  const lines = entries.map(row => row.name + " · " + String(row.slot).padStart(2,"0") + " · " + row.tag);
+  const lines = entries.map(row => row.name + " · slot " + String(row.slot).padStart(2,"0") + " · " + (row.smudged ? row.tag.slice(0,6) + "(smeared)" : row.tag));
   return '<div class="loan-memo"><strong>Circled on the sheet</strong><br>' + lines.join("<br>") + '</div>';
 }
 
@@ -15,7 +15,7 @@ export function markRows(s,c,{article,room,inspect,workArea,sound,save}) {
   const status = document.createElement("p");
   status.className = "loan-message";
   status.setAttribute("role","status");
-  article.querySelector(".signout").after(status);
+  article.querySelector(".twin").after(status);
   const paint = () => {
     list.forEach((tr,i) => {
       const on = s.loans.includes(i);
@@ -80,7 +80,11 @@ export function dialLock(s,{article,dialog,room,inspect,workArea,sound,save,pull
   }
   const focus = i => {
     current = (i+4)%4;
-    const number = dials[current].querySelector("b");
+    // On a big screen the wheels themselves show the number, so take the
+    // focus to the heading instead: on the close button, Enter would close
+    // the lock rather than try it.
+    const seen = dials[current].offsetParent && dials[current].closest(".twin").offsetWidth > 9;
+    const number = seen ? dials[current].querySelector("b") : dialog.querySelector("#title");
     number.tabIndex = -1;
     number.focus({preventScroll:true});
   };

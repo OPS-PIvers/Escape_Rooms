@@ -21,6 +21,7 @@ Material names choose the game shader's close-up detail family
 (see art/CATALOG.md): "plaster" gets masonry grit, "felt" gets pile."""
 
 from math import pi
+from random import Random
 
 import studio
 from layout import GAMES, UV, paper_uv
@@ -151,7 +152,8 @@ framed_art["surface"] = [0.07, 0, 0.15]
 art.glazed[atlas.name] = framed_art
 
 # The pictures kit props look for (art/kit/props/art.py).
-from layout import COVERS, POSTERS, cover_uv, fabric_uv, novel_uv  # noqa: E402
+from layout import CALLS, COVERS, POSTERS, call_box, cover_uv, fabric_uv, novel_uv, sheet_uv  # noqa: E402
+from props import books as _books  # noqa: E402
 
 art.register(spine_art, {"spines": UV["spines"]})
 art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1), "fabric.sofa": fabric_uv(2)})
@@ -163,6 +165,59 @@ art.register(atlas, {"cover." + key: cover_uv(key) for key in POSTERS})
 # here is only what they bounce; daylight.js draws the picture.
 novels = material("Novel cover", "9a8f82", 0.36, coat=0.25)
 art.register(novels, {"cover." + key: novel_uv(key) for key in COVERS})
+# The small printed goods on the same sheet (paint.py::small_print). Spine
+# labels have a finish of their own, so books skip light charts (stage.py).
+paper_print = material("Paper print", "e4e3dc", 0.72)
+label_print = material("Sticky label print", "e4e3d8", 0.5)
+
+
+def call_print(kind, k):
+    return label_print, sheet_uv(call_box(kind, k))
+
+
+# Which call numbers the books being shelved now carry: a set from
+# layout.CALLS and the stretch of it, as shares, that this shelf holds.
+_shelving = dict(kind=None, a=0.0, b=1.0, n=26, at=0)
+_mixed = Random(17)
+
+
+def shelve(kind=None, a=0.0, b=1.0, n=26):
+    """The next books shelved run from share a to b of a set of call
+    numbers, about n of them. With no set they carry any number at all, as
+    on a returns cart or an office shelf."""
+    _shelving.update(kind=kind, a=a, b=b, n=n, at=0)
+
+
+LETTERS = 0.64  # the share of a label below its number
+
+
+def _call_label(t):
+    q = _shelving
+    if q["kind"]:
+        kind, count = q["kind"], dict(CALLS)[q["kind"]]
+        share = q["a"] + (q["b"] - q["a"]) * min(1.0, q["at"] / q["n"])
+        q["at"] += 1
+    else:
+        kind, count = _mixed.choice(CALLS[:-1])
+        share = _mixed.random()
+    place = share * (count - 1) + .5
+    # The label is 24 mm wide and wraps round a thinner book.
+    w = min(0.024, t - 0.002)
+
+    def part(kind, k, lo, hi):
+        mat, (u0, v0, u1, v1) = call_print(kind, k)
+        trim = (u1 - u0) * (1 - w / 0.024) / 2
+        return mat, (u0 + trim, v0 + (v1 - v0) * lo, u1 - trim, v0 + (v1 - v0) * hi), w, 0.030 * (hi - lo), 0.030 * lo
+
+    if kind == "fic":
+        return [part(kind, int(place), 0, 1)]
+    # Many books share a number, so their authors run on through the alphabet
+    # under it: the letters come from the novels' labels.
+    names = dict(CALLS)["fic"]
+    return [part(kind, int(place), LETTERS, 1), part("fic", int(place % 1 * names), 0, LETTERS)]
+
+
+_books.call_label = _call_label
 
 
 def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0), mat=None):
@@ -199,28 +254,34 @@ def tiled(x0, x1, y0, y1, z, size, key, *, face=1, rotate=None, offset=(0, 0), m
         i += 1
 
 
-def wall_face(x0, x1, z0, z1, y, inward, key, size, offset=0.0):
+def wall_face(x0, x1, z0, z1, y, inward, key, size, offset=0.0, across=(), pins=()):
     """Swatch-tiled wall face along x at y, facing -Y (inward = -1) or +Y,
-    from height z0 to z1. Used for the glazed block tile."""
+    from height z0 to z1. Used for the glazed block tile. across and pins:
+    further places along x and heights where a tile gets points, so that it
+    meets its neighbours corner to corner."""
     u0, v0, u1, v1 = (c + e for c, e in zip(UV[key], (0.0015, 0.0015, -0.0015, -0.0015)))
     du, dv = u1 - u0, v1 - v0
+
+    def cuts(lo, hi, extra):
+        return [lo, *sorted(v for v in extra if lo + 1e-4 < v < hi - 1e-4), hi]
+
     i = int((x0 - offset) // size)
     while offset + i * size < x1 - 1e-6:
-        a, b = max(x0, offset + i * size), min(x1, offset + (i + 1) * size)
+        left = offset + i * size
+        a, b = max(x0, left), min(x1, left + size)
         j = int(z0 // size)
         while j * size < z1 - 1e-6:
             c, d = max(z0, j * size), min(z1, (j + 1) * size)
             if b - a > 1e-4 and d - c > 1e-4:
-                fa, fb = (a - offset - i * size) / size, (b - offset - i * size) / size
-                fc, fd = (c - j * size) / size, (d - j * size) / size
                 # Counter-clockwise seen from the side the face looks to.
-                if inward < 0:
-                    verts = [(a, y, c), (b, y, c), (b, y, d), (a, y, d)]
-                    uv = [(fa, fc), (fb, fc), (fb, fd), (fa, fd)]
-                else:
-                    verts = [(b, y, c), (a, y, c), (a, y, d), (b, y, d)]
-                    uv = [(fb, fc), (fa, fc), (fa, fd), (fb, fd)]
-                mesh("Tile", verts, [(0, 1, 2, 3)], atlas, uv=[(u0 + u * du, v0 + v * dv) for u, v in uv])
+                xs, zs = cuts(a, b, across)[::-inward], cuts(c, d, pins)
+                k, rows = len(xs), len(zs) - 1
+                verts = [(x, y, z) for z in zs for x in xs]
+                uv = [(u0 + (x - left) / size * du, v0 + (z - j * size) / size * dv) for z in zs for x in xs]
+                faces = [(k * r + n, k * r + n + 1, k * (r + 1) + n + 1, k * (r + 1) + n) for r in range(rows) for n in range(k - 1)]
+                o = mesh("Tile", verts, faces, atlas, uv=uv)
+                if len(faces) > 1:
+                    o["gridded"] = (float(k - 1), float(rows), 31.0, 0.05)
             j += 1
         i += 1
 

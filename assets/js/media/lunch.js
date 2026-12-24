@@ -1,7 +1,7 @@
 // The two halves of the lunch game can be found in either order.
 // Never infer a win from a tap on a piece hidden under the lid.
 import { game436, nearest, play, squares } from "./draw.js";
-import { READING } from "./walk.js";
+import { CHEST } from "./walk.js";
 
 export function lunch(s, { room, article, show, action, take, sound, read, dismiss, secret, inspect, workArea }) {
   const grid = game436(s.seed);
@@ -30,9 +30,9 @@ export function lunch(s, { room, article, show, action, take, sound, read, dismi
     if (!s.gameOpen) return table();
     const taken = has("challenge");
     show("The lunch league", "<p>The catch lifts. Two pencils, a tray of counters and a score pad. The names at the top are Jess and Kay.</p>" +
-      '<blockquote class="league">435 games &nbsp;·&nbsp; 435 draws<br><i>New rule. If the bell goes, leave it set up for tomorrow.</i></blockquote>' +
+      '<blockquote class="league">435 games &nbsp;·&nbsp; 435 ties<br><i>New rule. If the bell goes, leave it set up for tomorrow.</i></blockquote>' +
       (taken ? "<p>There’s a pale rectangle on the pad where the challenge card lay.</p>"
-        : "<p>A card is tucked under the binding. Someone pencilled the game on it. You copy your X into the empty square.</p>"),
+        : "<p>A card is tucked under the binding. Someone penciled the game on it. You copy your X into the empty square.</p>"),
       "paper look", "Blue couches  /  In the table");
     inspect("scorebook");
     const collect = () => {
@@ -58,12 +58,12 @@ export function lunch(s, { room, article, show, action, take, sound, read, dismi
     }).join("");
     show("Game 436", (ready ?
       "<p>Jess plays O. You’re X. Stop her getting three in a row without winning yourself.</p>" +
-        '<p class="hands-on">Drag the red clasp onto the table or choose a square below.</p>'
-      : "<p>Six pencilled marks. Three bare steel discs. A magnetic catch under the edge of the lid.</p>") +
-      '<div class="lunch-board" role="group" aria-label="Lunch game, three rows of three">' + cells + "</div>" +
-      (ready ? '<p role="status" class="lunch-result">Keep their streak of draws alive.</p>'
+        '<p class="hands-on">Drag the red clasp onto a bare disc.</p>'
+      : "<p>Six penciled marks. Three bare steel discs. A magnetic catch under the edge of the lid.</p>") +
+      '<div class="lunch-board twin" role="group" aria-label="Lunch game, three rows of three">' + cells + "</div>" +
+      (ready ? '<p role="status" class="lunch-result">Keep their streak of ties alive.</p>'
         : '<p class="pencil">“Kay, check the shelf behind us. The one by the copier. I marked our place in red.”</p>'),
-      "paper look lunch", "Blue couches  /  Oak table");
+      "paper look lunch", "Blue couches  /  Low table");
     inspect("lunch");
     if (ready) {
       const response = article.querySelector(".lunch-result");
@@ -84,7 +84,7 @@ export function lunch(s, { room, article, show, action, take, sound, read, dismi
       const panel = workArea();
       function local(e) {
         const p = room.workPoint(e, "lunch");
-        return p && { x: p.x - READING.x, z: p.z - READING.z };
+        return p && { x: p.x - CHEST.x, z: p.z - CHEST.z };
       }
       let offset = null;
       const point = p => ({ x:p.x - offset.x, z:p.z - offset.z });

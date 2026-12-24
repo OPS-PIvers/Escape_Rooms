@@ -34,7 +34,7 @@ PROPS = [
     ("parcels", records.parcels),
     ("ladder", records.ladder),
     ("dispatch case", records.dispatch_case),
-    ("painting", lambda: vault.painting(0, 0, 1.477, 0.931, "clipper")),
+    ("painting", vault.portrait),
     ("register", vault.register),
     ("safe cabinet", vault.safe),
     ("longcase clock", vault.clock),

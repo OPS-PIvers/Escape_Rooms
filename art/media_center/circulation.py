@@ -33,10 +33,12 @@ from shared import (
     laminate_grey,
     range_south,
     rubber,
+    shelve,
     silver,
 )
 from forms import loft, rrect
 from props.books import book, books, reference_set
+from props.decor import return_truck
 from props.copier import copier, copier_white
 from props.electronics import charging_device, keyboard, mouse, slim_monitor, barcode_scanner, desk_phone, print_server
 from props import workspace, shelving as shelves_kit, finishes as F
@@ -49,7 +51,6 @@ rng = Random(57)
 paper_white = F.copy_paper
 tape = material("Clear tape", "e9e6d8", 0.3, coat=0.4)
 sanitizer = material("Sanitizer bottle", "d9e8ea", 0.2, coat=0.5)
-bin_grey = material("Bin grey", "7a7d80", 0.45)
 TOP = 1.07  # transaction counter
 DOOR_SWING = 1.9  # the cart's doors, open (assets/js/media/view.js)
 WORK = 0.76  # staff work surface
@@ -146,8 +147,10 @@ def desk():
         text("FM",0,-.02,.154,.026,paper_white,"Sans-Bold")
     # "Please return books here" card in a stand on the counter.
     with group((DESK_X - 0.12, -1.25, TOP + 0.03), rot=(0, 0, -pi / 2)):
-        box(0, 0.02, 0.06, 0.24, 0.004, 0.12, alu, 0.001, rot=(0.25, 0, 0))
-        plane((0, 0.0, 0.065), 0.22, 0.05, atlas, sign_uv(3), rot=(pi / 2 - 0.25, 0, 0))
+        box(0, 0.012, 0.004, 0.236, 0.062, 0.008, alu, 0.002)
+        with group((0, 0, 0.007), rot=(-0.25, 0, 0)):
+            box(0, 0.002, 0.029, 0.23, 0.003, 0.058, paper_white, 0.0006)
+            plane((0, -0.0002, 0.031), 0.229, 0.044, atlas, sign_uv(3), rot=(pi / 2, 0, 0))
     # What the morning left on the counter: the sign-in sheet and its pencil,
     # the tape everybody borrows, slips nobody has filed.
     with group((DESK_X - .12, 1.98, TOP + .03), rot=(0, 0, -pi / 2 + .11)):
@@ -171,10 +174,12 @@ def staff_side():
         # The catalog's picture is live (assets/js/media/props.js).
         with group((0, 0, 0.37)):
             slim_monitor(0.56, 0.33, neck=0.205)
-        with group((-0.02, -0.3, 0)):
+        # Both square on the worktop: its staff edge is 0.31 m from the
+        # screen's middle.
+        with group((-0.03, -0.215, 0)):
             keyboard()
-        mouse(0.3, -0.3)
-        box(0.3, -0.3, 0.001, 0.22, 0.19, 0.002, rubber, 0.001)
+        mouse(0.31, -0.2)
+        box(0.31, -0.2, 0.001, 0.2, 0.18, 0.002, rubber, 0.001)
         # The barcode scanner, its lead run behind the monitor.
         with group((-0.36, -0.18, 0)):
             barcode_scanner([(0.03, .13, .004), (.13, .25, .0035), (.27, .3, .0035), (.37, .27, .0035)])
@@ -328,6 +333,7 @@ def returns_cart():
     for sy in (-1, 1):
         box(0, sy * (d / 2 - 0.012), base + 0.04, w - 0.04, 0.02, 0.07, honey, 0.004)
     tilt = 0.22
+    titles = []
     for z in (0.17, 0.52, 0.86):
         for side in (-1, 1):
             with group((0, 0, 0), rot=(0, 0, 0 if side < 0 else pi)):
@@ -336,7 +342,7 @@ def returns_cart():
                     box(0, 0.105, -0.008, w - 0.044, 0.21, 0.016, honey, 0.003)
                     box(0, 0.0, 0.012, w - 0.044, 0.016, 0.04, honey, 0.004)
                     with group((0, 0.018, 0)):
-                        books(w - 0.09, rng.uniform(0.19, 0.24), 0.175)
+                        books(w - 0.09, rng.uniform(0.19, 0.24), 0.175, once=titles)
     # Push handle on one end.
     hx = w / 2 + 0.06
     tube([(w / 2 - 0.01, -0.13, h - 0.1), (hx, -0.13, h - 0.08), (hx, 0.13, h - 0.08), (w / 2 - 0.01, 0.13, h - 0.1)], 0.012, chrome)
@@ -346,12 +352,17 @@ def returns_cart():
 
 
 def book_bin():
-    """Grey depressible book bin on casters under the drop slot."""
-    box(0, 0, 0.4, 0.7, 0.5, 0.7, bin_grey, 0.02)
-    box(0, 0, 0.76, 0.72, 0.52, 0.03, bin_grey, 0.01)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            caster(sx * 0.3, sy * 0.2)
+    """The book drop's truck, nearly empty: this morning's few returns
+    lying where they slid."""
+    top = return_truck()
+    rng = Random(41)
+    for x, y, turn, t, bh, d, j in ((-.17, .03, .35, .031, .235, .16, 3), (.02, -.07, -1.2, .024, .21, .14, 2),
+                                    (.19, .06, 1.9, .038, .24, .165, 1)):
+        with group((x, y, top + t / 2), rot=(0, 0, turn)), group((-bh / 2, -d / 2, 0), rot=(0, pi / 2, 0)):
+            book(t, bh, d, j, rng=rng, bound=True)
+    # One more, landed across the first.
+    with group((-.12, -.03, top + .031 + .012), rot=(0, 0, -.5)), group((-.1, -.07, 0), rot=(0, pi / 2, 0)):
+        book(.021, .2, .135, 5, rng=rng, bound=True)
 
 
 def range_unit(i, fixed=False):
@@ -363,15 +374,16 @@ def range_unit(i, fixed=False):
     # Carriage and canopy.
     box(cx, d / 2, 0.06, L, d - 0.02, 0.1, enamel, 0.004)
     box(cx, d / 2, RANGE_H + 0.02, L + 0.04, d, 0.04, enamel, 0.004)
-    # Uprights and the centre divider.
+    # Uprights and the centre divider, standing on the carriage.
     for k in range(4):
         x = RANGE_X0 + k * L / 3
-        box(x, d / 2, RANGE_H / 2 + 0.05, 0.025, d - 0.02, RANGE_H - 0.06, enamel_light, 0.002)
+        box(x, d / 2, RANGE_H / 2 + 0.065, 0.025, d - 0.02, RANGE_H - 0.09, enamel_light, 0.002)
     box(cx, d / 2, RANGE_H / 2 + 0.05, L, 0.012, RANGE_H - 0.06, enamel_light, 0)
     shelves = [0.12 + k * 0.34 for k in range(6)]
     for z in shelves:
         box(cx, d / 2, z, L - 0.02, d - 0.03, 0.018, enamel_light, 0.002)
-    # Books on both faces, section by section.
+    # Books on both faces, section by section, no title twice within reach.
+    titles = {-1: [], 1: []}
     for k in range(3):
         sx = RANGE_X0 + (k + 0.5) * L / 3
         for z in shelves:
@@ -383,11 +395,20 @@ def range_unit(i, fixed=False):
                     if fixed and face < 0 and k == 1 and z == shelves[3]:
                         reference_set("history-",16,.863)
                     else:
+                        # In order round the range: up the north face, back
+                        # down the south, each bay from its top shelf.
+                        bay = k if face < 0 else 2 - k
+                        place = (18 if face < 0 else 0) + 6 * bay + (5 - shelves.index(z))
+                        shelve(str(i), place / 36, (place + 1) / 36, 27)
                         with item(f"books-{i}-{'south' if face<0 else 'north'}"):
-                            books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24)
+                            books(L / 3 - 0.05, rng.uniform(0.21, 0.27), 0.24, once=titles[face])
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
     box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d - 0.006, RANGE_H + 0.04, enamel, 0.006)
+    # A bumper down each edge, so closed ranges meet and no light shows
+    # between them from the bright wall beyond.
+    for y in (0.009, d - 0.009):
+        box(ex - 0.008, y, RANGE_H / 2 + 0.02, 0.012, 0.018, RANGE_H + 0.02, enamel, 0)
     with group((ex-.028,d/2,1.63), rot=(0,0,-pi/2)):
         shelves_kit.index_frame()
         with item("stack-card" if i == 0 else f"range-{i}"):
@@ -405,6 +426,7 @@ def shelving():
     for i in range(6):
         with item(f"range-{i}"), group((0, range_south(i, 0), 0)):
             range_unit(i, fixed=i == 5)
+    shelve()
     with item("server"), group((RANGE_X1 - .5, FIXED_Y + .14, .129)):
         print_server("LIBSRV01")
 

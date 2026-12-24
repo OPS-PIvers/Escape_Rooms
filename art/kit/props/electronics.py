@@ -80,12 +80,14 @@ def slim_keyboard(w=0.29, d=0.11):
     battery bar along the back."""
     loft([rrect(w - 0.004, d - 0.004, 0.008, 3, 0.0), rrect(w, d, 0.01, 3, 0.002), rrect(w, d, 0.01, 3, 0.008)], F.grey_plastic, name="Slim keyboard")
     box(0, d / 2 - 0.012, 0.0095, w - 0.03, 0.012, 0.003, F.black_plastic, 0.0015)
-    u = (w - 0.02) / 13.5
-    y0 = d / 2 - 0.028
-    for r, keys in enumerate(([1] * 13 + [1.5], [1.5] + [1] * 13, [1.75] + [1] * 11 + [1.75], [2.25] + [1] * 10 + [2.25], [1.25, 1, 1.25, 6.5, 1.25, 1, 1.25])):
+    # Every row is 14.5 keys wide, and the five of them fill the deck.
+    u = (w - 0.02) / 14.5
+    v = min(u * 0.95, (d - 0.026) / 5)
+    y0 = d / 2 - 0.02 - v / 2
+    for r, keys in enumerate(([1] * 13 + [1.5], [1.5] + [1] * 13, [1.75] + [1] * 11 + [1.75], [2.25] + [1] * 10 + [2.25], [1.25, 1, 1.25, 7.5, 1.25, 1, 1.25])):
         x = -sum(keys) * u / 2
         for k in keys:
-            box(x + k * u / 2, y0 - r * u * 0.95, 0.0092, k * u - 0.003, u * 0.95 - 0.003, 0.0018, F.keycap, 0.0008)
+            box(x + k * u / 2, y0 - r * v, 0.0092, k * u - 0.003, v - 0.003, 0.0018, F.keycap, 0.0008)
             x += k * u
 
 
@@ -103,7 +105,7 @@ def print_server(label="PRINT"):
         box(0,0,.086,.39,.22,.152,beige,.007)
         box(0,-.111,.085,.386,.012,.141,beige,.005)
         # Recessed CD drive and eject button, air intakes and power switch.
-        box(-.09,-.118,.119,.17,.004,.038,F.panel_grey,.002)
+        box(-.09,-.1175,.119,.17,.002,.038,F.grey_plastic,0)
         box(-.09,-.121,.119,.166,.003,.034,beige,.001)
         box(-.096,-.123,.124,.147,.002,.014,F.laminate_grey,.001)
         box(-.032,-.124,.108,.021,.002,.005,F.panel_grey,.002)
@@ -160,7 +162,9 @@ def laptop(open_=True, lid=0.3, body=None, pad=None):
     body = body or F.chromebook
     pad = pad or F.grey_plastic
     w, d, t = 0.32, 0.22, 0.016
-    loft([rrect(w - 0.006, d - 0.006, 0.01, 3, 0.0), rrect(w, d, 0.012, 3, 0.003), rrect(w, d, 0.012, 3, t)], body, name="Laptop base")
+    # Its sides come straight down: a rounded underside left a sliver in
+    # which only some of the table's light samples fell, a row of smudges.
+    loft([rrect(w, d, 0.012, 3, 0.0), rrect(w, d, 0.012, 3, t)], body, name="Laptop base")
     # The hinge barrel along the back edge.
     with group((0, d / 2 - 0.006, t)):
         loft([[(z, y, x) for x, y, z in rrect(0.012, 0.012, 0.0055, 4, -0.11)], [(z, y, x) for x, y, z in rrect(0.012, 0.012, 0.0055, 4, 0.11)]], F.black_plastic, name="Laptop hinge")
@@ -191,7 +195,7 @@ def laptop(open_=True, lid=0.3, body=None, pad=None):
             box(0, -0.0034, (d - 0.006) / 2 + 0.009, w - 0.03, 0.0006, d - 0.05, F.screen_dark, 0)
             box(0, -0.0034, d - 0.016, 0.004, 0.0006, 0.004, F.grey_plastic, 0)
     else:
-        loft([rrect(w, d - 0.004, 0.012, 3, t + 0.0015, 0, -0.002), rrect(w, d - 0.004, 0.012, 3, t + 0.008, 0, -0.002)], body, name="Laptop lid")
+        loft([rrect(w, d - 0.004, 0.012, 6, t + 0.0015, 0, -0.002), rrect(w, d - 0.004, 0.012, 6, t + 0.0066, 0, -0.002), rrect(w - 0.003, d - 0.007, 0.0105, 6, t + 0.008, 0, -0.002)], body, name="Laptop lid")
         box(0, -d / 2 + 0.001, t + 0.004, 0.05, 0.006, 0.003, F.black_plastic, 0.001)
         ball(0, 0.01, t + 0.0082, 0.012, 0.012, 0.0006, F.alu, n=40)
 

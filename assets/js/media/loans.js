@@ -1,8 +1,10 @@
 // Matching physical copies of the cart's sign-out sheet, numbered slots,
-// loan devices, lock and folded work order. World coordinates, metres.
+// loan devices, lock and the crank Ms. Varga keeps in it. World
+// coordinates, meters.
 import * as T from "../../vendor/three.module.min.js";
 import { add, canvasMap, mesh, printed, softBox, standard } from "../kit/craft.js";
 import { barrels } from "../kit/combination.js";
+import { winder } from "../kit/crank.js";
 import { makeCase } from "./case.js";
 
 const sheetWidth = 630, sheetHeight = 840, firstLine = 166, lineHeight = 51;
@@ -12,6 +14,31 @@ export function loanAt(uv) {
   if (!uv || uv.x < .034 || uv.x > .966) return -1;
   const row = Math.floor(((1-uv.y)*sheetHeight-firstLine)/lineHeight);
   return row >= 0 && row < 11 ? row : -1;
+}
+
+// Four digits that met a wet glove: the ink has run and lifted. There is
+// nothing underneath to make out.
+function smear(ctx, x, y) {
+  ctx.save();
+  for (let i=0; i<9; i++) {
+    const at = x + i*6.4 + 4*Math.sin(i*2.3), tall = 7 + 3*Math.sin(i*1.7+1);
+    const run = ctx.createRadialGradient(at,y,1,at,y,15);
+    run.addColorStop(0,"#25375757");
+    run.addColorStop(1,"#25375700");
+    ctx.fillStyle = run;
+    ctx.beginPath();
+    ctx.ellipse(at,y+Math.sin(i*1.3)*2,13,tall,.2*Math.sin(i),0,Math.PI*2);
+    ctx.fill();
+  }
+  const ring = ctx.createRadialGradient(x+27,y,20,x+27,y,39);
+  ring.addColorStop(0,"#8a9bb000");
+  ring.addColorStop(.82,"#7287a22e");
+  ring.addColorStop(1,"#8a9bb000");
+  ctx.fillStyle = ring;
+  ctx.beginPath();
+  ctx.ellipse(x+27,y,41,19,.05,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function signOut(c, marks) {
@@ -47,7 +74,8 @@ function signOut(c, marks) {
       ctx.font = "italic 21px Georgia, serif";
       [row.name,row.period,two(row.slot)].forEach((s,i) => ctx.fillText(s,xs[i],y+32,i===0 ? 170 : 40));
       ctx.font = "bold 21px monospace";
-      ctx.fillText(row.tag,xs[3],y+32,145);
+      ctx.fillText(row.smudged ? row.tag.slice(0,6) : row.tag,xs[3],y+32,145);
+      if (row.smudged) smear(ctx,xs[3]+79,y+25);
       if (row.note) {
         ctx.font = "italic 16px Georgia, serif";
         ctx.fillText("returned",xs[4],y+20);
@@ -66,14 +94,14 @@ function signOut(c, marks) {
     }
     ctx.fillStyle = "#2d4660";
     ctx.font = "bold 17px system-ui";
-    ctx.fillText("Return the device to its numbered slot. Plug in the lead.",27,768);
+    ctx.fillText("Every Chromebook has its own numbered slot. Put it back there and plug it in.",27,768,582);
     ctx.font = "16px system-ui";
     ctx.fillText("MEDIA CENTER   /   LOANS",27,809);
     ctx.fillText("01  –  30",518,809);
   },2);
 }
 
-function order() {
+export function order() {
   return canvasMap(450,320,(ctx,w,h) => {
     ctx.fillStyle = "#fffdf3";
     ctx.fillRect(0,0,w,h);
@@ -89,10 +117,10 @@ function order() {
     ctx.fillText("Media Center",20,141);
     ctx.fillRect(20,155,410,2);
     ctx.font = "italic 24px Georgia, serif";
-    ctx.fillText("Test generator circuit",20,188);
-    ctx.fillText("See note about the 900s.",20,224);
+    ctx.fillText("Test generator circuit. Plugged",20,186);
+    ctx.fillText("old box back in to try the outlet.",20,219);
     ctx.fillStyle = "#a43d29";
-    ctx.fillText("8:10    Closed    G. Dale",20,285);
+    ctx.fillText("7:55    Left it on    G. Dale",20,266);
     const shade = ctx.createLinearGradient(0,125,0,200);
     shade.addColorStop(0,"#211c1400");
     shade.addColorStop(.49,"#211c1433");
@@ -163,27 +191,33 @@ export function loanCart(scene, parts) {
     device.traverse(obj => { if (obj.isMesh) obj.name = "chromebooks"; });
     return device;
   });
-  // Each leaf of the work order hooks over the top rail inside the cart.
+  // Ms. Varga keeps the print lab's crank on a hook over the top rail.
   const rail = place(tray,mesh(softBox(.32,.017,.015,.003),standard("#787e86",.66,.4)),"chromebooks",.04,1.048,.229);
-  // The fold rests on top of the rail and a binder clip pinches both
-  // leaves to it, so the slip visibly hangs from something.
-  const slip = add(tray,new T.Group(),.04,1.0575,.237);
-  slip.rotation.z = -.025;
-  place(slip,mesh(new T.BoxGeometry(.21,.144,.001),standard("#f2efdd")),"cart-note",.003,-.072,-.018);
-  place(slip,mesh(new T.BoxGeometry(.208,.001,.018),standard("#fffdf3")),"cart-note",0,0,-.009);
-  place(slip,label(.21,.15,order()),"cart-note",0,-.075,.001);
-  const black = standard("#16171a",.35,.2), steel = standard("#c9ccd1",.25,.9);
-  for (const x of [-.086,.086]) {
-    const clip = add(slip,new T.Group(),x,0,-.0085);
-    place(clip,mesh(softBox(.032,.016,.0225,.0015),black),"cart-note",0,-.009,0);
-    for (const side of [-1,1]) {
-      const handle = new T.CatmullRomCurve3([
-        [-.011,-.004,side*.0118],[-.012,.006,side*.016],[0,.012,side*.0175],
-        [.012,.006,side*.016],[.011,-.004,side*.0118],
-      ].map(v => new T.Vector3(...v)));
-      place(clip,mesh(new T.TubeGeometry(handle,16,.0009,6),steel),"cart-note",0,0,0);
-    }
-  }
+  const steel = standard("#c9ccd1",.25,.9);
+  const hung = add(tray,new T.Group(),.075,1.0565,.229);
+  hung.rotation.z = .05;
+  const hook = new T.CatmullRomCurve3([
+    [0,-.024,-.0125],[0,-.004,-.0125],[0,.0035,0],[0,-.004,.0125],[0,-.03,.0125],[0,-.047,.021],[0,-.041,.034],
+  ].map(v => new T.Vector3(...v)));
+  place(hung,mesh(new T.TubeGeometry(hook,30,.0016,8),steel),"lab-crank",0,0,0);
+  const crank = add(hung,winder("lab-crank"),0,-.0685,.0085);
+  crank.rotation.z = -.07;
+  // Its tag, on a loop of string.
+  const loop = new T.CatmullRomCurve3([
+    [-.012,-.069,.03],[-.03,-.085,.034],[-.044,-.099,.035],[-.03,-.094,.036],[-.012,-.071,.037],
+  ].map(v => new T.Vector3(...v)));
+  place(hung,mesh(new T.TubeGeometry(loop,18,.0007,6),standard("#8b7650")),"lab-crank",0,0,0);
+  const note = place(hung,label(.074,.045,canvasMap(296,180,(ctx,w,h) => {
+    ctx.fillStyle = "#f4dc9b";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#203865";
+    ctx.textAlign = "center";
+    ctx.font = "bold 30px system-ui";
+    ctx.fillText("AV  ·  PRINT LAB",w/2,52,w-24);
+    ctx.font = "italic 34px Georgia, serif";
+    ctx.fillText("Ask first!  — V.",w/2,122,w-24);
+  },2)),"lab-crank",-.053,-.121,.036);
+  note.rotation.z = .11;
   const paperBoard = mount(scene,4.6801,1.0906,-5.6585);
   paperBoard.rotation.y += .15;
   const page = place(paperBoard,label(.21,.28,null),"clipboard",0,0,0);
@@ -204,6 +238,6 @@ export function loanCart(scene, parts) {
     devices.forEach((model,i) => model.visible = opening && !layout.out.includes(i+1));
     strips.forEach(strip => strip.visible = opening);
     rail.visible = opening;
-    slip.visible = opening && !s.items.includes("workorder");
+    hung.visible = opening && !s.proof?.handle;
   };
 }

@@ -87,10 +87,12 @@ def carcass(w, h, d, wood="maple", back=True, kick=0.075, top=0.025, flush=False
 
 
 def shelf(w, d, z, wood="maple"):
-    """An adjustable shelf with a thicker front lip, top at z."""
+    """An adjustable shelf with a thicker front lip, top at z. The board
+    runs on over the lip: a top of its own, a finger wide, bakes as a dark
+    broken line along the front."""
     m = _wood(wood)
-    box(0, 0.005, z - 0.0095, w, d - 0.012, 0.019, m, 0.002)
-    box(0, -d / 2 + 0.008, z - 0.016, w, 0.016, 0.032, m, 0.003)
+    box(0, 0, z - 0.0095, w, d - 0.002, 0.019, m, 0.002)
+    box(0, -d / 2 + 0.009, z - 0.0245, w, 0.0156, 0.015, m, 0.002)
 
 
 def fill(w, h, d, rng, bound, labels=True, once=False):
@@ -127,9 +129,13 @@ def bookcase(w=0.9, h=1.9, d=0.32, shelves=5, wood="maple", rng=None, bound=Fals
             fill(inner - 0.02, step - 0.02, d, rng, bound, labels=k == 0, once=once)
 
 
-def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=2):
+def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=2, stock=None, once=False):
     """Double-faced low library shelving: solid end panels with a rounded
-    top edge, a canopy top, books on both faces."""
+    top edge, a canopy top, books on both faces. `stock(side, k, w, h, d)`
+    may fill a shelf itself (side -1 the -Y face, k from the bottom; the
+    origin in the middle of that shelf, w x d, its open side toward -Y)
+    and return True; otherwise it gets books as usual (once: see
+    books.books)."""
     rng = rng or _rng
     m = _wood(wood)
     mark("furniture", w=w, d=d, h=h)
@@ -150,7 +156,38 @@ def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=
                 if k:
                     shelf(inner, d / 2 - 0.006, z, wood)
                 with group((0, 0, z)):
-                    fill(inner - 0.02, step - 0.03, d / 2, rng, bound)
+                    if not (stock and stock(side, k, inner - 0.02, step - 0.03, d / 2)):
+                        fill(inner - 0.02, step - 0.03, d / 2, rng, bound, once=once)
+
+
+def easel(bw, back=0.0):
+    """A small folded book easel for a cover `bw` wide."""
+    box(0,.046+back/2,.002,bw*.74,.108+back,.004,F.grey_plastic,.001)
+    box(0,.062+back,.09,bw*.6,.006,.18,F.grey_plastic,.001,rot=(-.21,0,0))
+    box(0,-.009,.009,bw*.72,.005,.018,F.grey_plastic,.001)
+
+
+def cover_stand(key, size=1.0, copies=1, boards=None):
+    """A book face out on its easel, cover toward -Y: the registered
+    picture 'cover.<key>', bound in boards[key] (books.JACKETS). A second
+    copy waits behind the first, not quite square to it."""
+    bw, bh = .204*size, .278*size
+    cloth = F.poly_navy
+    if boards and key in boards:
+        cloth = jackets()[JACKETS.index(boards[key])]
+    back = .034*(copies-1)
+    # Folded display easel and the book, with separate boards,
+    # spine, inset page block and printed front.
+    easel(bw, back)
+    for c in range(copies):
+        with group((.011*c,.034*c,.005+.0035*c),rot=(-.21,0,0)):
+            box(0,.016,bh/2,bw-.008,.025,bh-.008,F.pages,.001)
+            for side in (.001, .03):
+                box(0,side,bh/2,bw,.004,bh,cloth,.001)
+            box(-bw/2+.001,.016,bh/2,.004,.031,bh,cloth,.001)
+            pic = art.get("cover." + key)
+            if pic:
+                plane((0,-.0015,bh/2),bw-.003,bh-.004,pic[0],pic[1])
 
 
 def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons", "field", "signal"), wood="maple", rng=None, card=True,
@@ -194,31 +231,9 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
         rows = [[int((k, row) in slots[:len(titles)]) for k in range(cols)] for row in range(2)]
     start = rng.randrange(2)
 
-    def easel(bw, back=0.0):
-        box(0,.046+back/2,.002,bw*.74,.108+back,.004,F.grey_plastic,.001)
-        box(0,.062+back,.09,bw*.6,.006,.18,F.grey_plastic,.001,rot=(-.21,0,0))
-        box(0,-.009,.009,bw*.72,.005,.018,F.grey_plastic,.001)
-
     def display(x, y, z, key, size=1.0, copies=1, turn=0.0):
-        bw, bh = .204*size, .278*size
-        cloth = F.poly_navy
-        if boards and key in boards:
-            cloth = jackets()[JACKETS.index(boards[key])]
-        back = .034*(copies-1)
         with group((x,y,z), rot=(0,0,turn)):
-            # Folded display easel and the book, with separate boards,
-            # spine, inset page block and printed front. A second copy
-            # waits behind the first, not quite square to it.
-            easel(bw, back)
-            for c in range(copies):
-                with group((.011*c,.034*c,.005+.0035*c),rot=(-.21,0,0)):
-                    box(0,.016,bh/2,bw-.008,.025,bh-.008,F.pages,.001)
-                    for side in (.001, .03):
-                        box(0,side,bh/2,bw,.004,bh,cloth,.001)
-                    box(-bw/2+.001,.016,bh/2,.004,.031,bh,cloth,.001)
-                    pic = art.get("cover." + key)
-                    if pic:
-                        plane((0,-.0015,bh/2),bw-.003,bh-.004,pic[0],pic[1])
+            cover_stand(key, size, copies, boards)
 
     queue = list(titles)
     for k in range(cols):
@@ -307,6 +322,10 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
     mark("furniture", w=w, d=d, h=h)
     z0 = carcass(w, h, d, wood)
     printed = art.get("ream")
+    if wood == "honey":
+        # The uprights' front edges in the case's own wood, over the grey.
+        for s in (-1, 1):
+            box(s * (w / 2 - 0.0095), -d / 2 - 0.0018, (h - 0.025) / 2, 0.0175, 0.0012, h - 0.03, F.honey, 0)
     for k, z in enumerate((z0, z0 + 0.33, z0 + 0.66)):
         if k:
             shelf(w - 0.04, d - 0.02, z, wood)

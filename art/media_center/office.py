@@ -248,7 +248,7 @@ def laptop_on_stand(screen_open=0.0):
     # Riser: two angled side plates and a cross bar.
     for sx in (-1, 1):
         mesh("Laptop stand", [(sx * 0.12 + e, y, z) for e in (-0.004, 0.004) for y, z in ((-0.13, 0.0), (0.13, 0.0), (0.12, 0.15), (-0.1, 0.06))],
-             [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], black_plastic)
+             [(3, 2, 1, 0), (4, 5, 6, 7), (1, 5, 4, 0), (2, 6, 5, 1), (3, 7, 6, 2), (0, 4, 7, 3)], black_plastic)
     box(0, 0.12, 0.14, 0.26, 0.02, 0.012, black_plastic, 0.003)
     tilt = atan2(0.09, 0.22)
     with group((0, 0.0, 0.105), rot=(tilt, 0, 0)):
@@ -334,9 +334,7 @@ def binder(m, w=0.27, d=0.3, h=0.042):
     box(-w / 2 + 0.002, 0, h / 2, 0.004, d, h - 0.002, m, 0.0016)
     for k, (dx, a) in enumerate(((0.012, 0.0), (0.016, 0.012), (0.013, -0.008))):
         box(-dx + 0.004, 0, 0.0095 + 0.0108 * k, w - 0.045, d - 0.024, 0.0106, paper, 0.0006, rot=(0, 0, a))
-    # The hinge scores along both boards and the label on the spine.
-    for x in (0.012, 0.016):
-        box(-w / 2 + x + 0.006, 0, h + 0.0001, 0.0012, d - 0.004, 0.0004, silver, 0)
+    # The label on the spine.
     box(-w / 2 - 0.0002, 0.03, h / 2, 0.0008, 0.15, 0.024, paper, 0)
     with group((-w / 2 - 0.0009, 0.03, h / 2), rot=(0, 0, -pi / 2)):
         text("EQUIPMENT LOANS", 0, 0, 0.0, 0.0115, black_plastic, "Sans-Bold")
@@ -519,16 +517,16 @@ def desk():
 def walls():
     """Shades, the light switch, outlets, the vent and the pictures."""
     # Two roller shades rolled up at the head of the windows, inside.
-    w0, w1 = MY_DOOR[1] + 0.12, MY_OFFICE[1] - 0.2
+    w0, w1 = MY_DOOR[1] + 0.06, MY_OFFICE[1] - 0.2
     mid = (w0 + w1) / 2
     for a, b in ((w0, mid - 0.01), (mid + 0.01, w1)):
-        cyl((a + b) / 2, YF + 0.05, OPEN_H - 0.05, 0.035, b - a, shade, rot=(0, pi / 2, 0))
-        box((a + b) / 2, YF + 0.06, OPEN_H - 0.1, b - a - 0.02, 0.012, 0.02, silver, 0.004)
-        box(a + 0.02, YF + 0.04, OPEN_H - 0.05, 0.01, 0.03, 0.08, alu, 0.002)
-    # Chain loops inside the roller, against the centre mullion.
-    for x in (mid-.042,mid+.042):
-        tube([(x-.012, YF+.093, 2.0),(x-.012, YF+.093, 1.02),
-              (x, YF+.093, .987),(x+.012, YF+.093, 1.02),(x+.012,YF+.093,2.)],.0023,chrome)
+        cyl((a + b) / 2, YF + 0.05, OPEN_H, 0.035, b - a, shade, rot=(0, pi / 2, 0))
+        box((a + b) / 2, YF + 0.06, OPEN_H - 0.05, b - a - 0.02, 0.012, 0.02, silver, 0.004)
+        box(a + 0.02, YF + 0.04, OPEN_H, 0.01, 0.03, 0.08, alu, 0.002)
+    # Chain loops inside the roller, one at the outer end of each shade.
+    for x in (w0 + .07, w1 - .07):
+        tube([(x-.012, YF+.093, 2.05),(x-.012, YF+.093, 1.02),
+              (x, YF+.093, .987),(x+.012, YF+.093, 1.02),(x+.012,YF+.093,2.05)],.0023,chrome)
         box(x,YF+.093,.992,.022,.012,.048,alu,.005)
     # The light switch, flush on the south wall where the open door
     # doesn't cover it. Clicking it turns the office light off and on.
@@ -554,9 +552,9 @@ def walls():
     # The two painted canvases on the north wall, by the window corner.
     with item("office-quixote"):
         for key, z in (("quixote-blue", 1.74), ("quixote-cream", 1.13)):
-            with group((X1 - 0.022, 6.6, z), rot=(0, 0, -pi / 2)):
+            with group((X1 - 0.035, 6.6, z), rot=(0, 0, -pi / 2)):
                 plane((0, -0.001, 0), 0.4, 0.5, atlas, UV[key])
-                box(0, 0.01, 0, 0.4, 0.02, 0.5, canvas_edge, 0.002)
+                box(0, 0.017, 0, 0.4, 0.034, 0.5, canvas_edge, 0.002)
 
 
 def door_side():
@@ -578,16 +576,20 @@ def build():
     from props.decor import backpack
     from props.seating import nesting_chair as mesh_chair
 
-    with item("office-guest-chair"), group((PEN[0] + 0.55, 6.535, 0), rot=(0, 0, pi + 0.15)):
+    with item("office-guest-chair"), group((PEN[0] + 0.55, 6.575, 0), rot=(0, 0, pi + 0.15)):
         mesh_chair()
     with group((LEG[0] - 0.35, YB - 0.3, 0), rot=(0, 0, 0.4)):
         backpack("2f3a4c")
     # The wastebasket by the peninsula, a clear liner over its rim.
     with item("office-bin"):
         with group((PEN[0]-.3,7.3,0)):
-            sections=[rrect(.223,.175,.018,4,.002), rrect(.252,.195,.022,4,.294), rrect(.26,.2,.023,4,.307)]
-            decor._hollow(sections,1.04,liner,"Lined wastebasket")
-            for j in range(3):
-                box(-.013+j*.018,.015*j,.092+j*.02,.121,.078,.014,paper,.003,rot=(.18,.27,.73*j))
+            sections = [rrect(.223 + .034 * f, .175 + .023 * f, .018 + .005 * f, 4, .002 + .305 * f)
+                        for f in (0, .06, .25, .5, .75, .95, 1)]
+            decor._hollow(sections, 1.04, liner, "Lined wastebasket")
+            # A sticky note somebody thought better of, and a snack's wrapper.
+            decor.crumple(-.03, -.02, .066, .022, 4, highlighter)
+            with group((.035, .025, .058), rot=(.25, .2, .8)):
+                sheet([[(.018 * u, .045 * v, .004 * sin(5 * v + u)) for u in (-1, -.4, .3, 1)] for v in (-1, -.6, -.2, .2, .6, 1)],
+                      .0006, workspace.F.flag_blue, smooth=False, name="Snack wrapper")
     walls()
     door_side()

@@ -5,14 +5,16 @@ A high school media center, from a teacher's photos: drop ceiling with LED panel
 | File | What it holds |
 |---|---|
 | `shared.py` | Room size and the places everything is measured from (study rooms, doors, the circulation desk, the shelving's rails and aisle), materials and timbers, and the tile and wall helpers |
-| `shell.py` | Floors, the ceiling grid and its LED panels (each a light for the baker), walls with their windows and doors, the study room storefronts, the main doors and corridor, exit signs, the column |
+| `shell.py` | Floors, the ceiling grid and its LED panels (each a light for the baker, in every third tile both ways; `view.js`, `props.js` and `daylight.js` mirror them on the same 1.83 m grid), walls with their windows and doors, the study room storefronts, the main doors and corridor, exit signs, the column |
 | `furniture.py` | Training tables and chairs, the display and lectern, flag, fiction bookcase, low shelving, café tables, puzzle table and stools, game shelf, clock, posters, and both study rooms (Theo's backpack and Chromebook in A) |
 | `office.py` | The staff office you can walk into, from the teacher's photos of his own: U-shaped desk and hutch, monitors, chairs, the Don Quixote boards, the signed banner, roller shades and the jacket on the door |
 | `circulation.py` | The circulation desk and staff side (computer, phone, drawer), the copier, the Chromebook cart, the returns cart, the book bin, the compact shelving and the old print server |
 | `storm.py` | The power cut: emergency lights, green exit light, red generator outlets and the glow of the screens that stay on |
+| `lived_in.py` | What people left behind: the classroom's bags, Chromebooks and papers, the lounge's bottles and books, the study rooms' boards and tables |
 | `radio_calls.py` | Records Ms. Varga’s radio calls from the captions in `assets/js/media/radio.js` |
+| `page_six.py` | Records her reading page 6 aloud for the ending |
 | `layout.py` | Where each picture sits in the art atlas |
-| `paint.py` | Lays the teacher's pictures (`photos/`) into the art atlas and sets the type on signs and labels. `paint.py fabric papers` redoes only those cells; `paint.py surfaces` writes the repeating carpet, smudge and wall pictures to `assets/media/`; `paint.py covers` cuts the sixteen book covers out of the two sheets, sets their titles and writes `assets/media/covers.webp` |
+| `paint.py` | Lays the teacher's pictures (`photos/`) into the art atlas and sets the type on signs and labels. `paint.py fabric papers` redoes only those cells; `paint.py surfaces` writes the repeating carpet, chair cloth, smudge and wall pictures to `assets/media/`; `paint.py covers` cuts the sixteen book covers out of the two sheets, sets their titles and writes `assets/media/covers.webp` |
 | `stage.py` | Builds the whole set and holds the export rules |
 
 ## Two frames
@@ -25,20 +27,25 @@ Run from the repository root. `paint.py` needs Pillow and NumPy. The export need
 
 ```sh
 python3 art/media_center/paint.py
-/opt/escape-tools/bin/python art/kit/export.py --room art/media_center --quality 48 --lib /opt/escape-tools/nightlight.so --out /tmp/room.bin
+/opt/escape-tools/bin/python art/kit/export.py --room art/media_center --quality 64 --lib /opt/escape-tools/nightlight.so --out /tmp/room.bin
 python3 art/media_center/compact.py /tmp/room.bin assets/media/room.bin
 ```
 
-The export takes several minutes at quality 48 (use 8 to 10 while you work) and makes a file of about 18 MB. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
+The export takes about 40 minutes at quality 64 on four cores (use 6 to 10 while you work). `compact.py` packs the result to about 14 MB: it splits the numbers into byte planes, stores differences and squeezes them, and `assets/js/media/unpack.js` puts them back. Only this room's page reads the packed form, so anything else that opens a set (`coplanar.py`, for one) wants the raw export. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
 
 Things that move have their own named group (`item()`) and are animated in `assets/js/media/view.js`: Study Room A's door, the staff office door (unlocked; a click opens and shuts it), the Chromebook cart's doors (modelled open so the inside gets light, and turned shut in the game), the desk drawer, the copier's output tray and the five rolling ranges. Collision is kept by hand in `assets/js/media/walk.js`, including the ranges at every point of their roll. If you move furniture, a door or the shelving, update the boxes there and the props in `assets/js/media/props.js` (they are placed in the turned frame, in Three coordinates), then run:
 
 ```sh
 node verify_media_logic.mjs
+node verify_media_draw.mjs
+node verify_media_proof.mjs
 node server.js &
-node verify_media.cjs
-node verify_media_builder.cjs
+node verify_media.cjs           # the whole mission, start to finish
+node verify_media_hands.cjs     # every hiding place and mechanism, with a real mouse on the models
+node verify_media_builder.cjs   # teacher lessons and the offline file
 ```
+
+`verify_media_cart`, `_side_b`, `_postcard`, `_lounge`, `_mechanics` and `_menu` (`.cjs`) each cover one part.
 
 ## The power cut
 
@@ -50,9 +57,9 @@ The dark half needs finer steps than the lit half, so this room stores its light
 
 Light bounces for real (`bounced` in `stage.py`): the baker follows it through four passes between the walls, tables, books and carpet, so there is no made-up fill.
 
-`carpet.webp` (2 m square, laid as 60 cm tiles that each take a random piece and turn, as on the real floor), `smudges.webp`, `wall.webp` and `covers.webp` (sixteen book covers in a 4 × 4 grid, keyed in `layout.py` `COVERS`) are the teacher's pictures, drawn by `albedo` and `detail` in `daylight.js`. Smudges and wall are each laid twice, at sizes that don't divide, so no repeat shows. `grain()` and `detail` also give this room's laminate, moulded plastic, wall paint and dark plastic their own close-up wear (cloth arcs, fingerprints, pebble, roller stipple), and `roomLights` in `view.js` traces reflections up to the real ceiling panels. `photo-3308` in `tools/shots.json` stands where the teacher took that photo, for side-by-side checks. `school_day()` and `PUSHED` in `furniture.py` hold what the last class left lying about; `walk.js` mirrors `PUSHED`.
+`carpet.webp` (4 × 4 tiles of 60 cm; each tile on the floor is one of the sixteen, turned or mirrored at random, and `daylight.js` brings it down to the brightness of the real floor), `chair-cloth.webp` (44 × 50 cm, on the high-back chairs by the coordinates `seating._lay_cloth` gives their cushions), `smudges.webp`, `wall.webp` and `covers.webp` (sixteen book covers in a 4 × 4 grid, keyed in `layout.py` `COVERS`) are the teacher's pictures, drawn by `albedo` and `detail` in `daylight.js`. Smudges and wall are each laid twice, at sizes that don't divide, so no repeat shows. `grain()` and `detail` also give this room's laminate, moulded plastic, wall paint and dark plastic their own close-up wear (cloth arcs, fingerprints, pebble, roller stipple), and `roomLights` in `view.js` traces reflections up to the real ceiling panels. `photo-3308` in `tools/shots.json` stands where the teacher took that photo, for side-by-side checks. `school_day()` and `PUSHED` in `furniture.py` hold what the last class left lying about; `walk.js` mirrors `PUSHED`.
 
-Three export rules in `stage.py` keep the light clean on large plain pieces: `density()` gives them finer charts, `softness()` blurs the chart on their upright faces, and `moved_charts` lights the cart doors where they hang when closed. Painted steel is never given a metal value: even a little makes a full shelf mirror the room. The blur leaves out samples hidden under frames and base boards, so nothing wears a dark halo, and fades out at a chart's rim, so two pieces of wall meet without a step.
+Six export rules in `stage.py` keep the light clean on large plain pieces: `table_top()` gives a round or oval top one chart over its whole face (without it the top is lit only at its rim and centre, and a book on it leaves a black smear), `density()` gives them finer charts, `softness()` blurs the chart on their upright faces, `softness_below()` the ceiling, `thin()` keeps the counter stools' wire frames from smudging the floor, and `moved_charts` lights the cart doors where they hang when closed. Painted steel is never given a metal value: even a little makes a full shelf mirror the room. The blur leaves out samples hidden under frames and base boards, so nothing wears a dark halo, and fades out at a chart's rim, so two pieces of wall meet without a step.
 
 The glass in the office front is drawn live (`glazing()` in `props.js`). It traces the ceiling panels, the two banks of windows and your own flashlight where they really hang, and takes everything else from the blurred probe. The winter view behind the outside windows zooms out as you step back, so trees and cars stay readable from across the room.
 
@@ -63,10 +70,12 @@ The set uses all 256 materials the format can index. Reuse a finish before addin
 Two faces built in the same plane flicker against each other, and a wall corner resting on the middle of a neighbour's edge leaves pinholes. `shell.py::wall()` cuts every section at the same heights, side walls stop behind the front wall's end, door frames sit 1.5 mm inside their openings, and `Rules.welded` snaps all of the building's corners to one grid. After changing walls, list any faces that share a plane:
 
 ```sh
-/opt/escape-tools/bin/python art/kit/coplanar.py assets/media/room.bin --piece building
+/opt/escape-tools/bin/python art/kit/coplanar.py /tmp/room.bin --piece building
 ```
 
-SwiftShader's multisampling draws faint dotted lines along joins even where there is nothing wrong. Take pictures for people with `tools/room_shots.cjs ... --scale 4 --supersample` and shrink them to half size or less: it draws without multisampling at the exact size asked for (`room.resolution()`), past the pixel budget that play keeps to.
+After writing a mesh by hand, also run `art/kit/inside_out.py --room art/media_center` (about 5 minutes). A solid wound the wrong way looks right in Blender and is missing in the game.
+
+A dotted line along a wall has two usual causes. One face's corner lands in the middle of its neighbour's edge: `shell.py` gives neighbours the same points (`PINS`, `panel_face`, and `across` and `pins` on `wall_face`). Or an unlit closing face lies edge-on in the seam, so close a piece of wall only at sills and heads. SwiftShader's multisampling adds a few dots of its own. Take pictures for people with `tools/room_shots.cjs ... --scale 4 --supersample` and shrink them to half size or less: it draws without multisampling at the exact size asked for (`room.resolution()`), past the pixel budget that play keeps to.
 
 ## The jigsaw
 
@@ -82,7 +91,23 @@ The puzzle table's lighthouse jigsaw is part of the mission. The set bakes only 
 
 ## Ms. Varga on the radio
 
-`assets/js/media/radio.js` holds her nine calls and when each one plays. The clips in `assets/media/radio/` are made from the same words, in the voice Kay has on the Side B tape, pitched down for twenty more years and put through a handheld radio. After changing a line, record it again with the models and Python described below: `python art/media_center/radio_calls.py /path/to/models [call ...]`.
+`assets/js/media/radio.js` holds her twelve calls and when each one plays. The clips in `assets/media/radio/` are made from the same words, in the voice Kay has on the Side B tape, pitched down for twenty more years and put through a handheld radio. After changing a line, record it again with the models and Python described below: `python art/media_center/radio_calls.py /path/to/models [call ...]`.
+
+## Page 6
+
+She reads the last page aloud at the counter. `page_six.py` records it in three parts, with one middle part for each of the four meeting places a game can pick, and `main.js` plays them back to back: `python art/media_center/page_six.py /path/to/models [clip ...]`.
+
+## The mission
+
+`case.js` seeds the case (hiding places, dates, numbers, the meeting place) and `story.js` writes every paper, screen and hint from it, so a clue and the thing it points to can't disagree. If a paper names something you can see, take the words from the seeded case or check them against the set. The order of play:
+
+1. Ms. Varga's note at the counter. The lights go out when it is put down, never before.
+2. The copier's tray (page 2) and Theo's Study Room A (page 1), then the catalog and the back range for the envelope and the old server.
+3. The print lab and the sound booth: the four films, the crank and the rolling bookcase, the spliced tape.
+4. The lighthouse jigsaw's four missing pieces, found by hand in two seeded hiding places, turned over for the PIN.
+5. The report: who sent the job, who K is, and what shows it. Theo, Dale and a senior prank each have a paper that clears them.
+
+Hiding places, the puzzle table, the bracelet and the crank are worked on the models themselves (`puzzleTable.js`, `loans.js`, `props.js`). Every one also has plain buttons ("Use buttons instead") for keyboards and screen readers.
 
 ## Side B sound sources
 

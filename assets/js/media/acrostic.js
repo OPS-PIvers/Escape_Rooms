@@ -1,5 +1,5 @@
 // A desk reading strip doubles as a way to sample one column of the
-// typescript. It never judges the word. The catalogue does the lookup.
+// typescript. It never judges the word. The catalog does the lookup.
 import { poems } from "./case.js";
 import { esc } from "./story.js";
 
@@ -13,6 +13,8 @@ export function marginNote(s,c) {
 }
 
 export function readPoem(s,c,{article,room,inspect,workArea,sound,save}) {
+  // The page itself lies beside the card on a big screen.
+  for (const o of article.querySelectorAll(".printout, .pencil")) o.classList.add("twin");
   const lines = poems[c.word], last = Math.max(...lines.map(l => l.length))-1;
   inspect("poem");
   article.querySelector(".printout").insertAdjacentHTML("afterend",

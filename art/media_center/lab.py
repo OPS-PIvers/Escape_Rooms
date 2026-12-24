@@ -1,9 +1,25 @@
 """The two rooms between A and B. Coordinates in the turned office frame.
+Both are on the generator circuit (their red outlets): the door reader, the
+bench light, the exposure box and the sound deck stay on in the power cut.
 The shelf is baked parked (passage clear), then rolls 1.28 m at runtime.
 """
 from math import pi
 from studio import box, cyl, ring, brass, group, item, text, light, opalescent, tube, material
 from props import finishes as F, recording, tables, shelving, museum, decor
+from props.emergency import red_outlet
+
+
+def resting(points, floor, n=6):
+    """A smooth line through the points that never dips below `floor`: a
+    cord lying on a worktop."""
+    P = [points[0], *points, points[-1]]
+    out = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+        for k in range(n):
+            t = k / n
+            x, y, z = (.5*(2*q + (r - p)*t + (2*p - 5*q + 4*r - s)*t*t + (3*q - p - 3*r + s)*t**3) for p, q, r, s in zip(a, b, c, d))
+            out.append((x, y, max(z, floor)))
+    return [*out, points[-1]]
 
 
 def build():
@@ -14,7 +30,7 @@ def build():
         text("PRINT   LAB", -4.73, 5.993, 1.56, .086, F.copy_paper, "Sans-Regular")
     # Flat work bench, exposure unit and file copies.
     with item("lab-bench"), group((-3.16, 8.88, 0)):
-        tables.base_cabinets(2.18, .72, top=F.honey)
+        tables.base_cabinets(2.18, .72, top=F.honey, blind=True)
         with group((-.69, .03, .9), rot=(0, 0, .08)):
             for i in range(4):
                 with group((0, 0, .014*i), rot=(0, 0, -.03*i)):
@@ -25,6 +41,13 @@ def build():
             tables.wall_cabinets(2.1, .26, .54)
         box(0, .202, 1.767, 1.73, .044, .024, opalescent)
         light((0, .202, 1.746), 5, "ffdfaf", 1.61, (0, 0, .9), .045)
+        # The strip's own diffuser lights the wall right behind it too.
+        light((0, .16, 1.752), 1.7, "ffdfaf", 1.61, (0, .42, 1.60), .03)
+    with item("outlets"):
+        with group((-3.98, 9.299, 1.13)):
+            red_outlet()
+        with group((-5.91, 9.2062, 1.10)):
+            red_outlet()
     with item("lab-proof"), group((-3.16, 8.86, .9)):
         recording.proof_box()
     # The east wall: a steel flat file of proof sheets with a trimmer on
@@ -61,12 +84,12 @@ def build():
                 for z in [-.083, .083]:
                     cyl(x, -.035, z, .005, .005, F.silver, rot=recording.face)
     with item("lab-shelf"), group((-5.15, 6.97, .008), rot=(0, 0, pi/2)):
-        shelving.bookcase(1.16, 2.176, .324, 6, wood="honey")
+        shelving.bookcase(1.16, 2.176, .324, 6, wood="honey", once=[])
     # Deep acoustic panels behind the public glazing, with a reveal and
     # felt baffles. The old outside door is still in its original frame.
     with item("booth-wall"):
-        box(-7.61, 6.265, 1.38, 1.91, .046, 2.62, F.sofa_blue, .008)
-        for i in range(16):
+        box(-7.5325, 6.265, 1.38, 2.065, .046, 2.62, F.sofa_blue, .008)
+        for i in range(17):
             box(-8.53 + i*.12, 6.308, 1.39, .045, .042, 2.55, F.honey, .004)
         for i in range(6):
             box(-8.566, 6.56+i*.48, 1.45, .105, .442, 1.84, F.sofa_blue, .023)
@@ -77,16 +100,18 @@ def build():
         box(-7.06, 9.16, 1.93, 1.13, .081, .23, F.black_plastic, .012)
         text("ON    AIR", -7.06, 9.118, 1.935, .152, opalescent, "Sans-Regular")
         with group((-7.06, 9.19, 2.215)):
-            museum.picture_light(.94, 6)
-        light((-7.06, 8.38, 2.42), 14, "ffba78", .85, (-7.06, 8.9, .95))
-        light((-7.07, 6.85, 2.26), 6, "95ceff", .6, (-8.5, 7.46, 1.45))
+            museum.picture_light(.94, 11)
+        light((-7.06, 8.38, 2.42), 30, "ffcf9a", .85, (-7.06, 8.9, .95))
+        light((-7.07, 6.85, 2.26), 13, "a9cdff", .6, (-8.5, 7.46, 1.45))
     with item("booth-desk"), group((-7.06, 8.735, 0)):
         tables.base_cabinets(2.34, .74, top=F.honey)
         for side in [-1, 1]:
             with group((.77*side, .1, .9), rot=(0, 0, -side*.25)):
                 recording.monitor_speaker()
-            tube([(.25*side, .12, .98), (.37*side, .22, .91), (.64*side, .29, .91),
-                  (.77*side, .29, .97), (.77*side, .19, 1.01)], .005, F.rubber, bezier=True)
+            # Off the deck's back, along the worktop and up to the speaker.
+            tube(resting([(.25*side, .12, .98), (.27*side, .19, .925), (.33*side, .235, .9055), (.46*side, .27, .9055),
+                          (.62*side, .29, .9055), (.72*side, .3, .92), (.77*side, .28, .965), (.77*side, .19, 1.01)], .9055),
+                 .005, F.rubber)
         with group((-.72, -.19, .9), rot=(0, 0, .14)):
             museum.notepad()
         with group((.56, -.19, .926), rot=(pi/2, 0, -.13)):

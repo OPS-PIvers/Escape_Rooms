@@ -117,26 +117,37 @@ def on_the_wall(points):
     sit inside a plate or against a neighbour turn whole bricks black; on one
     plane, a crate or a pipe lays a single soft shadow across them all."""
     x, y, z = (points[:, k].copy() for k in range(3))
+    normals = points[:, 3:6].copy()
     side = np.sign(x)
-    # Distance out from the brick face, the plane, and which way it looks.
+    # The mortar beds, which lie a little behind the faces.
+    bed = (np.abs(y + 10.314) < 0.0004) | (np.abs(y + 10.344) < 0.0004)
+    # Where one wall runs into another, the corners past the angle are buried.
+    # They read their light just short of it.
+    back = np.where(z < 3.36, np.clip(x, -3.87, 3.87), x)
+    flank = np.clip(y, -13.63, -10.38)
+    returned = np.where(np.abs(x) < 4.1, side * np.minimum(np.abs(x), 3.9), x)
+    # Distance out from the brick face, the plane, which way it looks, and the
+    # place along it.
     walls = [
-        (-y - 10.3225, (y > -10.42) & ((np.abs(x) > 1.45) | (z > 3.46)), 1, -10.3225, -1),
-        (3.93 - np.abs(x), (y > -13.68) & (y < -10.33), 0, 3.93 * side, -side),
-        (3.885 - np.abs(x), (y < -13.66) & (np.abs(x) < 4.0), 0, 3.885 * side, -side),
-        (np.abs(x) - 4.275, (y < -13.66) & (np.abs(x) > 4.2), 0, 4.275 * side, side),
-        (-y - 14.075, (y < -13.95) & (np.abs(x) > 3.86), 1, -14.075, -1),
-        (y + 13.685, (y > -13.8) & (y < -13.6) & (np.abs(x) > 3.86), 1, -13.685, 1),
+        (-y - 10.3225, (y > -10.42) & ((np.abs(x) > 1.45) | (z > 3.46) | bed), 1, -10.3225, -1, back),
+        (3.93 - np.abs(x), (y > -13.72) & (y < -10.29), 0, 3.93 * side, -side, flank),
+        (3.885 - np.abs(x), (y < -13.65) & (np.abs(x) < 4.0), 0, 3.885 * side, -side, y),
+        (np.abs(x) - 4.275, (y < -13.65) & (np.abs(x) > 4.2), 0, 4.275 * side, side, y),
+        (-y - 14.075, (y < -13.95) & (np.abs(x) > 3.85), 1, -14.075, -1, x),
+        (y + 13.685, (y > -13.8) & (y < -13.6) & (np.abs(x) > 3.85), 1, -13.685, 1, returned),
     ]
-    best = np.full(len(points), 0.04)
-    for out, here, axis, plane, facing in walls:
-        near = here & (out > -0.02) & (out < 0.037) & (np.abs(out) < best)
-        best[near] = np.abs(out)[near]
+    best = np.full(len(points), 0.05)
+    for out, here, axis, plane, facing, along in walls:
+        # At an outer corner two planes are as near: the one it looks out from.
+        far = np.abs(out) + 0.01 * (normals[:, axis] * facing < 0.7)
+        near = here & (out > -0.0102) & (out < 0.037) & (far < best)
+        best[near] = far[near]
         # Clear of the iron plates, and just inside the downpipe.
         plate = (np.hypot(np.abs(x) - 2.52, z - 2.62) < 0.2) & (axis == 1)
         gap = np.where(plate, 0.055, np.where(out > 0.012, 0.0365, 0.024))
         plane, facing = np.broadcast_to(plane, x.shape), np.broadcast_to(facing, x.shape)
         points[near, axis] = (plane + facing * gap)[near]
-        points[near, 1 - axis] = (y if axis == 0 else x)[near]
+        points[near, 1 - axis] = along[near]
         points[near, 3:6] = 0
         points[near, 3 + axis] = facing[near]
 
@@ -192,6 +203,7 @@ class NightShift(Rules):
             and not name.startswith("sideboard-door")
             and not name.startswith(("file-", "cards-", "desk-"))
             and mat.name != "Thames at night"
+            and not mat.name.startswith(("Plaster mortar joints", "Plaster coping, plinth"))
         )
 
     def density(self, name):

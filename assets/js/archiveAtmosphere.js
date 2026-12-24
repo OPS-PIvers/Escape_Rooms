@@ -4,7 +4,7 @@ import * as T from "../vendor/three.module.min.js";
 import { harbourShader, noiseShader } from "./archiveShade.js";
 const rainShader = `
 uniform sampler2D harbour;
-uniform sampler2D dawn;
+uniform sampler2D morning;
 uniform float seconds;
 uniform float day;
 varying vec3 wall;
@@ -68,7 +68,7 @@ void main(){
   slope*=smoothstep(.007,.016,min(bars.x,bars.y));
   float amount=dot(slope.xy,slope.xy);
   if(amount<.001&&slope.z<.01)discard;
-  vec3 glass=harbourView(harbour,dawn,view,cameraPosition,.014*slope.xy,seconds,day);
+  vec3 glass=harbourView(harbour,morning,view,cameraPosition,.014*slope.xy,seconds,day);
   float highlight=pow(max(dot(slope.xy,vec2(-.55,-.835)),.0),5.);
   glass+=vec3(.62,.80,1.)*(highlight*.9+slope.z*.03);
   gl_FragColor=vec4(glass,min(.93,amount*1.9+.3*slope.z));
@@ -156,13 +156,13 @@ export function hover(sprite, { reach = 0.6, near = 0, far = 0 } = {}) {
   return sprite;
 }
 
-export function atmosphere(scene, { harbour, dawn, day }) {
+export function atmosphere(scene, { harbour, morning, day }) {
   const seconds = { value: 0 };
   coffee(scene, seconds);
   const pane = new T.Mesh(
     new T.PlaneGeometry(2.688, 1.927),
     new T.ShaderMaterial({
-      uniforms: { harbour, dawn, day, seconds },
+      uniforms: { harbour, morning, day, seconds },
       transparent: true,
       depthWrite: false,
       vertexShader: `varying vec3 wall;void main(){

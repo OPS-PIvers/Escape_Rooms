@@ -100,7 +100,7 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Archive shelving with boxes and rolls | `records.py::parcels` | 1.31 × 0.62 × 3.03 | origin (`west`) | — | "FILE 01" … |
 | Library ladder | `records.py::ladder` | 0.63 × 0.46 × 2.55 | origin (`west`) | — | — |
 | Leather dispatch case, open | `records.py::dispatch_case` | 0.81 × 0.65 × 0.42 | origin (`west`) | `lining`, `claim`, `trunk-lid`, `register` | Lloyd's claim, register |
-| Framed painting with picture light | `vault.py::painting` | (w+0.13) × 0.28 × (h+0.18) | `x, z, w, h, art`, +Y wall | — | `plate="THE   ARGOSY"` (clipper only) |
+| Framed painting with picture light | `vault.py::painting` | (w+0.13) × 0.28 × (h+0.18) | `x, z, w, h, art`, +Y wall | — | `plate="THE   ARGOSY"` (not on the chart). `art` is a name in `artUV` or a `print_mat` of a picture with a file of its own |
 | Crew register and key on hook | `vault.py::register` | 0.74 × 0.34 × 0.53 | inside `safe` | `old-register`, `gate-key` | "CREW REGISTER" |
 | Iron wall safe cabinet (door is live²) | `vault.py::safe` | 1.61 × 1.06 × 2.92 | wall | via `register` | — |
 | Longcase clock | `vault.py::clock` | 0.97 × 0.83 × 2.81 | origin (`east`) | `clock-hatch`, `pendulum`, `hour`, `minute` | hands set to a puzzle time |
@@ -113,7 +113,8 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Bell on wall bracket | `quay.py::bell` | 0.43 × 0.61 × 1.45 | origin (`quay`) | — | `plate="CALL"` |
 | Signals notice board | `quay.py::notice` | 0.29 × 1.74 × 1.30 | origin (`quay`) | — | boat names and colour codes (puzzle data) |
 | Pilot launch: clinker hull, engine, laced awning | `launch.py::launch` | 5.4 × 1.8 × 2.1 | origin (`landing.quay`) | — | "PORT OF LONDON", "P.L.A. 7" |
-| English-bond brick wall with openings, plinth and arch | `landing.py::brickwork` | `x0, x1, top` | wall frame, face at y = 0 | — | — |
+| English-bond brick wall with openings, plinth and arch | `landing.py::brickwork` | `x0, x1, top` | wall frame, face at y = 0 | — | each brick shows a pictured one (`pictured.py`) |
+| Planked deck, one pictured plank to a board | `landing.py::deck`, `pictured.py::plank` | `x0, x1, y0, y1, top, thick` | +Z up | — | `which` plank, `start`, `flip`, `lean` |
 | Pine packing case, battened and strapped | `landing.py::crate` | `w`, 0.95 high | `x, y, z, w, angle` | — | `stencil`, `sub` |
 | Coopered cask | `landing.py::barrel` | 0.62 × 0.62 × 0.88 | `x, y, turn` | — | — |
 | Watchman's coke brazier (live flames: `archiveRiver.js::fire`) | `landing.py::brazier` | 0.74 × 0.74 × 0.73 | `x, y` | — | — |
@@ -147,14 +148,27 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 
 | Prop | Function | Placement | Notes |
 |---|---|---|---|
-| Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion |
-| High-back lounge chair | `seating.py::high_back_chair` | origin, front toward −Y | one padded wall wraps the sitter, piped, on a swivel base |
-| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | patterned cloth drawn round rounded corners; `_wrapped()` does the same for other blocks |
+| Boxy club armchair | `seating.py::club_chair(m, seat)` | origin, front toward −Y | square arms, taller back, grey vinyl seat over a dark deck; red unless given other cloths |
+| Upholstered tub armchair | `seating.py::lounge_chair(m, cushion)` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion; navy unless given other cloths |
+| Faceted wing armchair | `seating.py::wing_chair(m)` | origin, front toward −Y | one cloth to the floor, tapering sides, a back whose corners open into wings; `F.chair_navy`, `F.chair_ash`. `_upholster()` rolls the corners of any stuffed shape made of flat panels |
+| High-back privacy chair | `seating.py::high_back_chair` | origin, front toward −Y | navy wrap whose wings fall straight to the arms, an armchair inside in a triangle-line cloth on a taupe base (`chair_lines`: plain grey unless the room draws the cloth from the cushions' UVs, in metres; see `daylight.js` `LINED`), four steel legs |
+| Laptop side table | `tables.py::side_table(h, dia, reach)` | origin, foot runs toward +Y | its foot slides under a chair |
+| Counter stool on a wire frame | `seating.py::wire_stool(seat, width)` | origin, front toward −Y | low black shell, bent-rod runners |
+| Counter to pull stools up to | `tables.py::bar_counter(w, d, h, legs)` | origin, knees go in from −Y | white slab ends, open underneath |
+| High-top table | `tables.py::puzzle_table(w, d, h, ends=)` | origin | `ends=F.whitewash` for the photos' pale grain slabs, `top=F.whitewash` for a top in the same grain |
+| Coffee table cube | `tables.py::cube_table(s, lid=, wood=, long=)` | origin | `lid` names a hinged games chest lid; `long` makes a plain one deeper; `wood="greige"` as in the photos |
+| Hallway lockers | `doors.py::lockers(count)` | origin, doors toward −Y | louvres, latches and number plates |
+| Door closer | `doors.py::door_closer(h, open_)` | hinge at x = 0, on the leaf's −Y face | drawn by `door_leaf`; on a leaf standing open its forearm reaches back to a shoe on the frame |
+| Heater cover | `decor.py::convector(length, d, h)` | back on the wall at y = 0, front toward −Y | black steel, slotted sloping top, a joint every metre or so |
+| Ceiling supply diffuser | `decor.py::square_diffuser` | hangs from z = 0 | flanged pan, dark round duct, two thin square cones; for a 2×2 ft tile |
+| Book-drop truck | `decor.py::return_truck(w, d, h, platform)` | origin | returns the platform's height |
+| Reading-list sign | `decor.py::sign_holder(lines, colour)` | shelf top, front toward −Y | words set in white on `colour` |
+| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | plain grey vinyl seat block, patterned cloth drawn round the back; `_wrapped()` does the same for other blocks |
 | Hanging puffer jacket | `decor.py::puffer_jacket` | the hook at the origin, front toward −Y | hangs from a cloth simulation; `puffer_sim.py` re-runs it |
 | Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |
 | School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |
 | Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
-| Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece moulded shells with a rolled rim; `moulded_shell()` builds others |
+| Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece shells with an open gap between the back and the seat (`open_shell()`), bent tube legs; `moulded_shell()` builds closed ones |
 | Barcode scanner on a stand | `electronics.py::barcode_scanner(cable)` | origin | glowing window; `cable` is the path of its lead |
 | Desk phone | `electronics.py::desk_phone` | origin | coiled cord from handset to base (`coil(path)`) |
 | Hand sanitizer dispenser | `decor.py::sanitizer_dispenser` | **wall** | drip tray and a printed card above |
@@ -203,18 +217,59 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Brass selector plate with a turning needle (three settings) | `museum.py::selector_plate` | 0.32 × 0.01 × 0.12 | wall or apron face | `pointer` (turn by `SELECT_ANGLE`) | `labels` |
 | Glass vial on a brass stand | `museum.py::vial_stand` | 0.09 × 0.07 × 0.12 | origin | — | — |
 | Birchbark canoe: bark hull, cedar sheathing, ribs, root-lashed gunwales, gum seams, thwarts; padded trestle plinth | `museum.py::birchbark_canoe`, `canoe_stand` | 5.00 × 1.15 × 1.14 (on stand) | origin, keel at z = 0 | — | — |
-| Canoe maker's tools: crooked knife, awl, spruce-root coil, birchbark makak, spruce-gum cake | `museum.py::crooked_knife`, `awl`, `root_coil`, `makak`, `pitch_cake` | 0.63 × 0.37 × 0.15 (set) | origin | — | — |
+| Canoe maker's tools: crooked knife, awl, spruce-root coil, birchbark makak (folded and lashed, with `picture=True`), birchbark roll tied with root, spruce-gum cake | `museum.py::crooked_knife`, `awl`, `root_coil`, `makak`, `bark_roll`, `pitch_cake` | 0.63 × 0.37 × 0.15 (set) | origin | — | — |
 | Sewn birchbark sample (curling white bark, lenticels) on an oak mount; bent cedar rib bundle; sewn gunwale sample on brackets | `museum.py::bark_panel`, `rib_bundle`, `gunwale_sample` | 0.86 × 0.05 × 0.40; 0.63 × 0.12 × 0.13; 1.00 × 0.07 × 0.15 | wall; origin; wall | — | — |
 | Diorama window: oak architrave, label sill, glazing, lined recess, cyclorama backdrop, hidden lights | `museum.py::diorama_window` | 3.98 × 1.76 × 1.97 (3.6 × 1.45 opening) | wall hole | — | `image` for the backdrop |
 | Trading post counter: plank top overhanging the customer's side, nailed upright front boards, trader's shelf | `museum.py::trade_counter` | 3.40 × 0.72 × 0.96 | origin | — | — |
 | Trade shelving: board back, plank shelves on cleats, crown with pegs | `museum.py::trade_shelves` | 3.60 × 0.42 × 2.30 | wall | — | — |
 | Trade goods: bolt of stroud, folded point blanket, copper kettle with bail, trade silver tray, beaver pelt (hooped or packed), steel trap, trade axe, hank of beads, carrot of twist tobacco | `museum.py::cloth_bolt`, `folded_blanket`, `copper_kettle`, `trade_silver`, `beaver_pelt`, `steel_trap`, `trade_axe`, `bead_hank`, `tobacco_carrot` | 0.62 × 0.30 × 0.09 (bolt); 0.30 × 0.26 × 0.26 (kettle); 0.34 × 0.07 × 0.07 (tobacco) | origin | — | — |
-| Iron-bound strongbox, boarded, baize-lined, brass lock with three number wheels | `museum.py::strongbox` | 0.60 × 0.40 × 0.36 | origin | `lid` argument (lid builds alone, hinge at the back top, `STRONGBOX_LID`) | `digits` |
+| Iron-bound strongbox, boarded, baize-lined, iron and brass lock with three number wheels (`number_drum` builds one wheel for any lock) | `museum.py::strongbox`, `number_drum` | 0.60 × 0.40 × 0.36 | origin | `lid` argument (lid builds alone, hinge at the back top, `STRONGBOX_LID`) | `digits` |
 | Open account book: leather boards, wedge page blocks, ruled pages | `museum.py::open_ledger` | 0.64 × 0.44 × 0.05 | origin | — | `left`, `right` lines; `hand` takes a font file path |
 | Chalked price board in a plank frame, chalk ledge | `museum.py::chalk_board` | (w+0.1) × 0.07 × (h+0.16) | wall, centre `z` | — | `title`, `rows` of (item, price), `ghosts` (half-erased lines), `hand` font file |
 | Canoe trestle with blanket pad; corded canvas fur bale with stencilled mark; canoe paddle | `museum.py::trestle`, `fur_bale`, `paddle` | 0.12 × 0.90 × 0.64 (trestle) | origin | — | `mark_text` |
 | Pressed pack of beaver pelts tied with rawhide; soft bulging block for bales and bundles (`pillow`, vertices all over for per-vertex light; `fur=True` gives it `fur_uv` UVs for a tiling fur picture) | `museum.py::pelt_pack`, `pillow` | 0.46 × 0.34 × 0.11 (pack) | origin | — | — |
 | Bear-paw snowshoe, ash frame and rawhide web | `museum.py::snowshoe` | 0.30 × 0.03 × 1.05 | wall (centre) | — | — |
+
+### Exhibit props (`art/kit/props/exhibits.py`)
+
+Boards, cases and period objects from The Second Copy's Galleries I to VI. The same rules: front toward −Y, **wall** pieces at y = 0. Lettering takes real strings and fits itself to the board. They are on the museum sheet above.
+
+| Prop | Function | Placement | Moving parts | Text |
+|---|---|---|---|---|
+| Wall text board (heading, body, optional kicker, credit and colour band; its height follows the words, `measure=True` returns it) | `exhibits.py::board` | wall, `top` | — | `title`, `body`, `kicker`, `note` |
+| Small object caption; slanted reading lectern | `exhibits.py::caption`, `lectern` | wall; origin | — | `title`, `body`, `credit` |
+| Rope post with weighted foot, velvet rope that sags | `exhibits.py::rope_post`, `velvet_rope` | `x, y` / two points | — | — |
+| Listening bench with handsets and a drawer; handset post | `exhibits.py::listening_bench`, `handset_post` | origin | `drawer` item | `label` |
+| Field drum, forage cap, canteen, haversack, tin cup, hardtack | `exhibits.py::field_drum`, `forage_cap`, `canteen`, `haversack`, `tin_cup`, `hardtack` | origin | — | — |
+| Folded letter in a period hand | `exhibits.py::folded_letter` | origin | — | `lines`, `hand` font file |
+| Regimental flag, silk with fringe, hung flat | `exhibits.py::regimental_flag` | wall | — | — |
+| Shallow lit wall case; causes and effects card board | `exhibits.py::wall_vitrine`, `cause_board` | wall, centre `z` | — | `titles` |
+| Steamer trunk, dome-top trunk, painted emigrant chest, plank box, leather traveling bag | `exhibits.py::steamer_trunk`, `dome_trunk`, `emigrant_chest`, `plank_box`, `gladstone_bag` | origin | — | `name`, `year` on the chest |
+| Spoked cart wheel; station baggage wagon | `exhibits.py::cart_wheel`, `baggage_wagon` | origin | — | `name` |
+| Rock (rounded, or freshly broken for `rough` ≥ 0.3), heap of ore | `exhibits.py::rock`, `broken_rock`, `ore_heap` | origin | — | — |
+| Hand specimen of rock with a photograph laid over it (`rough=0.35` for a river cobble); folded specimen card; dish of ore pellets | `exhibits.py::specimen`, `specimen_card`, `pellet_dish` | origin | — | `title`, `line` |
+| Goose quill between two points (nib, tip) | `exhibits.py::quill` | two points | — | — |
+| Ore car on a length of track; carbide lamp | `exhibits.py::mine_car`, `carbide_lamp` | origin | — | — |
+| Pine log with a stamped end; log rack; two-man crosscut saw | `exhibits.py::pine_log`, `log_rack`, `crosscut_saw` | origin | — | `stamp` |
+| Flour barrel; flour sack | `exhibits.py::flour_barrel`, `flour_sack` | origin | — | `brand` |
+| Framed wall map with a picture lamp and a pin tray; brass-fronted wall drawer | `exhibits.py::pin_map`, `wall_drawer` | wall | `drawer` item | `image`, `lines`, `title` |
+| Newspaper front page set in real columns | `exhibits.py::newspaper` | wall or flat | — | `title`, `motto`, `dateline`, `columns` |
+| Cutaway flour mill model, five floors with line shaft, rolls, sifters and chutes | `exhibits.py::mill_model` | origin | — | `picture` (stone photograph for the walls) |
+| Model of a domed state capitol with its gilded horses | `exhibits.py::capitol`, `quadriga` | origin | — | — |
+| Cabinet radio with a lit dial; console television with rabbit ears | `exhibits.py::cabinet_radio`, `console_television` | origin | `dial`; `screen`, `knob` items | — |
+| Bow-backed Windsor side chair; round occasional table on three snake feet | `exhibits.py::windsor_chair`, `tripod_table` | origin; the chair faces -Y | — | table `r`, `h` |
+| Swivel captain's chair in oak or walnut, for a desk | `exhibits.py::captains_chair` | origin, faces -Y | — | `wood`, `seat` height |
+| Broadcast microphone on a desk stand | `exhibits.py::ribbon_microphone` | origin | — | — |
+| Dressed limestone block with a pitched face; mason's trowel | `exhibits.py::ashlar`, `trowel` | origin | — | `w`, `d`, `h` |
+| Club chair, beanbag, floor lamp, tension-pole lamp, braided rug, shag rug, starburst clock, V-groove wall panelling | `exhibits.py::club_chair`, `beanbag`, `floor_lamp`, `pole_lamp`, `braided_rug`, `shag_rug`, `starburst_clock`, `vee_panelling` | origin; the clock and panelling on a wall | — | — |
+| ON AIR lamp; broadcaster's program log board | `exhibits.py::on_air`, `program_log` | wall | `name` item | — |
+| Appliqué cloth banner on a pole | `exhibits.py::cloth_banner` | wall, top `z` | — | `lines` |
+| Guest book on a stand | `exhibits.py::guest_book` | origin | — | `entries` written down the pages in `hand` |
+| Folding wet-floor sign; clipboard with a filled form; whiteboard with a ruled table in marker hand | `exhibits.py::wet_floor_sign`, `clipboard`, `whiteboard` | origin; origin; wall | — | `title`, `lines` / `rows`, `hand` |
+| Convention delegate's desk; plate browser rack for tall glass plates; timeline bay with a date field | `exhibits.py::delegate_desk`, `plate_browser`, `timeline_bay` | origin; origin; wall | — | `date` |
+| Scale-model scenery: foam-leaved tree or pine, painted figure standing or seated, rippled resin water. Trees and figures go into a `Casting`, which gathers hundreds of small parts into one mesh a finish (call `emit()` last) | `exhibits.py::Casting`, `model_tree`, `model_figure`, `resin_water` | `x, y, z` in the model | — | — |
+| Ground for a painted scale model, cut to a curved shore or path with no jagged steps; a mesh lit by normals you give it | `exhibits.py::cut_sheet`, `shaded` | origin | — | — |
+| Soft-edged cushion block; flat strap along a path | `exhibits.py::pillow`, `strap` | origin | — | — |
 
 ## Materials (`art/kit/studio.py`)
 

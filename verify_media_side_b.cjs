@@ -18,7 +18,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await page.goto(base + "media.html");
     await page.waitForFunction(() => window.media?.room, null, {timeout:180000});
     const ev = (fn, a) => page.evaluate(fn,a);
-    const { proofCase, timeline, records } = await import("./assets/js/media/proof.js");
+    const { proofCase, timeline, records, dispositionNames } = await import("./assets/js/media/proof.js");
     const { makeCase, newGame } = await import("./assets/js/media/case.js");
     const state = () => ev(() => window.media.state().proof);
     const title = () => ev(() => document.querySelector("#title")?.textContent);
@@ -51,7 +51,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await ev(s => window.media.begin(s), s);
       await aim(-4.55,4.73,-Math.PI/2,.06);
       assert.equal(await title(),"Print lab");
-      assert.equal(await ev(() => !!document.querySelector(".keypad")),false);
+      assert.match(await ev(() => document.querySelector("article").textContent),/Nobody has written the code/);
       await close();
       await ev(() => window.media.state().serverIn = true);
       await aim(-4.55,4.73,-Math.PI/2,.06);
@@ -67,11 +67,16 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       }
       assert.ok((await state()).registered);
       await close();
-      await use("door-office");
-      await page.waitForFunction(() => window.media.room.pose.office === 1,null,{timeout:120000});
-      await aim(-7.61,-3.42,-Math.PI/2,-.95);
-      assert.equal(await title(),"A removable crank");
-      await click("Borrow the crank");
+      // Ms. Varga locks the crank up with the chargers. The socket says so.
+      await aim(-7.85,4.08,-2.44,-.24);
+      assert.equal(await title(),"A square socket");
+      await noOverflow();
+      await close();
+      await ev(() => window.media.state().cartOpen = true);
+      await use("cart-lock");
+      assert.equal(await title(),"Inside the cart");
+      await noOverflow();
+      await click("Take the crank");
       await aim(-7.85,4.08,-2.44,-.24);
       assert.equal(await title(),"A perfect fit");
       await click("Fit the crank");
@@ -106,7 +111,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
         ["sealed",0,false,false], ["both",0,false,true], ["air",1,false,false],
         ["overrun",1,true,false], ["edit",2,false,false], ["credits",2,false,true],
       ]) {
-        await ev(s => window.media.begin(s), {...save, items: give ? ["page6"] : []});
+        await ev(s => window.media.begin(s), {...save, seen:[...save.seen,"queue"], items: give ? ["page6"] : []});
         if (kind === "credits") {
           for (let i = 0; i < 3; i++) {
             // Stand in each side aisle, clear of both the table and chairs.
@@ -126,12 +131,18 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
         }
         await use("booth-deck");
         if (tail) await click("Listen past the leader");
-        await ev(i => document.querySelectorAll(".transfer")[i].click(), option);
+        await click(Object.values(dispositionNames)[option]);
         await use("note");
         await click("Write your answer");
+        await noOverflow();
         await ev(g => {
-          document.querySelector('[data-who="2006"]').click();
-          document.querySelector('[data-k="varga"]').click();
+          const answers = {who:"jess",when:"may",where:"server",plug:"dale",cause:"blink",lift:"theo",k:"varga"};
+          for (const [key,value] of Object.entries(answers)) {
+            const box = document.querySelector('[data-blank="'+key+'"]');
+            box.value = value;
+            if (box.value !== value) throw Error("No answer "+value+" for "+key);
+            box.dispatchEvent(new Event("change"));
+          }
           if (g) document.querySelector("#give").click();
         },give);
         await click("Leave the note");

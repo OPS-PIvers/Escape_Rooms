@@ -36,6 +36,9 @@ MOVING |= {"tin-lid","stack-card"} | {f"wheel-{i}" for i in range(5)}
 MOVING |= {f"history-{i}" for i in range(16)}
 MOVING |= {f"books-{i}-{side}" for i in range(6) for side in ("north","south")}
 MOVING |= {"game-key","game-lid","game-pad"}
+# What the hidden jigsaw pieces are behind, in and under (lived_in.py).
+SEARCHED = {"wordsmith", "wordsmith-lid", "jigsaw-lid", "jigsaw-liner", "novel-lighthouse", "yearbook-2002", "yearbook-2006"}
+MOVING |= SEARCHED
 MOVING |= {f"cart-device-{k}" for k in range(1,31)}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
 studio.fine.update(
@@ -65,7 +68,7 @@ studio.fine.update(
         "emergency", "outlets", "dressing",
     }
 )
-studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-")
+studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-", "dressing-")
 
 
 class Media(Rules):
@@ -73,17 +76,19 @@ class Media(Rules):
     # without lowering the sampling density on furniture.
     atlas_width = 4064
     kinds = {"Art": 2, "Spine print": 2, "Framed print": 2}
-    emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 6,
+    # Milk glass and the mains lamp are the print lab's bench light and the
+    # sound booth's deck: both rooms are on the generator circuit (storm.py).
+    emissive = {"LED lens": 6, "Exit green": 4, "Screen glow": 4, "Office LED lens": 6, "Milk glass": 4,
                 "Standby lens": 6.4, "Ready lamp": 4,
-                "Phone screen": 6, "Mains lamp": 6, "Mic light": 6, "Power white": 6}
+                "Phone screen": 6, "Mains lamp": 4, "Mic light": 6, "Power white": 6}
     # The power fails during the game: everything on the lighting circuit is
     # baked apart from the daylight, the exit signs and the batteries
     # (storm.py). view.js brings it up and down, and the walk-in office also
     # has a switch by its door.
-    switched = {"lights", "office-light", "lab-bench", "booth-wall", "booth-deck"}
+    switched = {"lights", "office-light"}
     zoned = {"building", "floor", "lights", "furniture"}
     welded = frozenset({"building"})
-    moved_charts = frozenset({"cart-door-l", "cart-door-r"})
+    moved_charts = frozenset({"cart-door-l", "cart-door-r", "lab-door", "door-office", "door-a"})
     # Light bounces for real between the walls, the tables and the carpet.
     bounced = True
     print_image = Path(__file__).with_name("materials.png")
@@ -96,6 +101,24 @@ class Media(Rules):
         return name not in MOVING and name not in ("lights", "office-light", "office-notes", "office-papers", "ceiling-grid", "emergency", "flag")
 
     def probes(self, name, points):
+        # Lids are lit on the outside where they lie and on the inside as
+        # they are held up to be looked into.
+        if name in ("jigsaw-lid", "jigsaw-liner"):
+            under = points[:, 5] < .5 if name == "jigsaw-lid" else points[:, 5] < 2
+            points[under, 2] += .30
+            points[under, 4:6] *= -1
+        if name == "wordsmith-lid":
+            under = points[:, 5] < -.4
+            points[under, 2] += .24
+            points[under, 0] += .16
+            points[under, 5] *= -1
+        if name in ("novel-lighthouse", "yearbook-2002", "yearbook-2006"):
+            # Lit in front of the shelf, where they are pulled out to.
+            if name == "novel-lighthouse":
+                points[:, 0] -= .24
+            else:
+                points[:, 0] += .16
+                points[:, 1] += .21
         # Light each office drawer where it slides out to, not shut in
         # its pedestal. The office was modelled a quarter turn round
         # (shared.py): the peninsula's drawers (0-2) open west in the
@@ -105,7 +128,12 @@ class Media(Rules):
             # only, hard against the floor and ceiling: a black line from
             # one to the other. Light them from further along.
             corner = (abs(points[:, 3:5]).min(axis=1) > .3) & (abs(points[:, 5]) < .1)
-            points[corner, 2] = points[corner, 2].clip(.45, 2.5)
+            points[corner, 2] = points[corner, 2].clip(1.4, 2.5)
+        if name in ("lab-door", "door-office", "door-a"):
+            # A leaf's edges are baked a hair from the jamb, but only seen
+            # when it stands open: light them out in front of the wall.
+            edge = abs(points[:, 4]) > .6
+            points[edge, 0] += .4
         if name in ("cart-door-l", "cart-door-r"):
             # Modelled standing open, but first seen shut: the outside gets
             # the light of a closed pair, the inside that of the open cart.
@@ -130,7 +158,7 @@ class Media(Rules):
             # each lid at its actual open angle, position AND normal. The
             # tin's pivot rides with the drawer. Coordinates are Blender's.
             y, z, tilt = ((4.428, .55, 1.91) if name == "tin-lid"
-                          else (-3.699, .416, -1.69))
+                          else (-3.619, .416, -1.69))
             back = points[:, 5] < -.18
             # Also move the lower edges of hinges and the inside catch.
             back |= points[:, 2] < z - .001
@@ -167,23 +195,68 @@ class Media(Rules):
             return 0.11
         # Daylight grazing a plain wall past the mullions comes through in
         # fine upright streaks.
-        return 0.05 if name == "building" else 0.0
+        if name == "building":
+            return 0.05
+        # The desk's front takes a blotch from every panel over the floor.
+        return 0.07 if name == "desk" else 0.0
+
+    def softness_top(self, name):
+        # A laptop's straight edge comes out in steps.
+        return 0.007 if name == "study-a" else 0.0
+
+    def softness_points(self, name):
+        return 0.03 if name.startswith(("lounge-", "sofa")) and not name.startswith("lounge-table") else 0.0
+
+    def longest_edge(self, obj, name, mat):
+        # The lounge's seats, which you walk between. Every point is one more
+        # for a Chromebook to draw, so nothing else.
+        if name.startswith("lounge-table") or not mat.name.split(".")[0].endswith((" felt", " vinyl", " fabric")):
+            return 0.0
+        return 0.12 if name.startswith("lounge-") and not name.startswith("lounge-tall") else 0.16 if name.startswith(("lounge-", "sofa")) else 0.0
+
+    def softness_below(self, name, mat):
+        # The windows' light comes up to the ceiling past the shades' cases
+        # in long smoky bands.
+        return 0.12 if name == "building" else 0.0
+
+    def thin(self, obj, name, mat):
+        # The counter stools' rods: each is a third of a light sample wide,
+        # and eight stools of them smudge the floor. A print taped flat to a
+        # wall would leave a dark smear beside it.
+        if name in ("dressing", "office-quixote"):
+            return name != "dressing" or obj.startswith("Print")
+        return name.startswith("stool-1") and len(name) == 8 and not obj.startswith("Stool shell")
+
+    def table_top(self, obj, name, mat):
+        return "table top" in obj.lower()
 
     def density(self, name):
         # The room is big now (the teacher's plan at full scale): the shell
         # and the many repeated seats get fewer texels than the props you
         # handle up close.
-        if name.startswith(("lab-", "booth-deck", "booth-desk")):
-            return 82
+        if name == "booth-desk":
+            # Speakers stand on it at an angle, and you lean over it.
+            return 230
+        if name == "study-a":
+            # A small round table under a crowd of small things.
+            return 190
+        if name.startswith(("lounge-table", "study-", "conf-b")):
+            return 84
+        if name.startswith(("lab-", "booth-deck")):
+            return 100
         if name == "building":
             return 31
         if name in ("hightop", "puzzle-table"):
-            return 46
+            return 84
         if name == "ceiling-grid":
             return 22
         if name == "floor":
-            return 40
-        if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
+            return 45
+        if name == "corridor":
+            return 24
+        if name.startswith("table-"):
+            return 64
+        if name.startswith(("chair-", "stool-", "lounge-", "booth-", "cafe-")):
             return 46
         # The office desk is seen up close with small things on it: finer
         # texels keep their contact shadows clean instead of jagged.
@@ -213,9 +286,10 @@ LAYOUT = dict(
         ("desk front", 0.6, 2.4),
         ("copier", 2.4, -0.6),
         ("reading north", 2.45, -1.46),
-        ("reading west", .24, -3.48),
-        ("reading south", 3.45, -6.76),
-        ("reading east", 5.72, -4.45),
+        ("reading west", .24, -4.4),
+        ("reading middle", 1.6, -5.0),
+        ("reading south", 3.45, -8.3),
+        ("reading east", 5.72, -5.1),
         ("booths", 6.7, -2.6),
         ("lounge", 10.2, -3.2),
         ("south rooms", 8.2, -9.6),

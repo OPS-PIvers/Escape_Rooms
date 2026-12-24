@@ -177,6 +177,20 @@
     "pitch": -0.12
    },
    {
+    "name": "caf-counter",
+    "x": -5.2,
+    "z": 14.0,
+    "yaw": -1.1,
+    "pitch": -0.2
+   },
+   {
+    "name": "privacy",
+    "x": 11.6,
+    "z": 7.1,
+    "yaw": 1.45,
+    "pitch": -0.25
+   },
+   {
     "name": "offices",
     "x": -2,
     "z": 2.66,
@@ -669,9 +683,9 @@
    { "name": "table-shine", "x": -2.1, "z": 1.9, "yaw": 0.0, "pitch": -0.5 },
    { "name": "wall-close", "x": -3.6, "z": 1.9, "yaw": -1.2, "pitch": -0.1 },
    { "name": "covers", "x": 0.25, "z": 1.9, "yaw": 2.3, "pitch": -0.42 },
-   { "name": "sofa-corner", "x": 4.6, "z": 5.2, "yaw": -0.95, "pitch": -0.3 },
+   { "name": "sofa-corner", "x": 4.6, "z": 5.4, "yaw": -0.95, "pitch": -0.3 },
    { "name": "sofa-back", "x": -0.4, "z": 1.2, "yaw": 2.45, "pitch": -0.22 },
-   { "name": "photo-3307", "x": 7.0, "z": 0.6, "yaw": -2.45, "pitch": -0.1 },
+   { "name": "photo-3307", "x": 6.4, "z": -1.2, "yaw": -2.45, "pitch": -0.12 },
    { "name": "games-shelf", "x": -3.9, "z": 3.2, "yaw": -1.5708, "pitch": -0.35 },
    { "name": "reams-close", "x": 2.3, "z": -0.1, "yaw": -1.5708, "pitch": -0.3 },
    { "name": "photo-3308", "x": 6.9, "z": 1.9, "yaw": -1.5708, "pitch": -0.03 },
@@ -736,9 +750,9 @@
    },
    {
     "name": "league",
-    "x": 3.21,
-    "z": 4.59,
-    "yaw": -0.342,
+    "x": 3.5,
+    "z": 4.54,
+    "yaw": -0.19,
     "pitch": -0.622,
     "crouch": true,
     "state": {
@@ -751,9 +765,9 @@
    },
    {
     "name": "league-open",
-    "x": 3.21,
-    "z": 4.59,
-    "yaw": -0.342,
+    "x": 3.5,
+    "z": 4.54,
+    "yaw": -0.19,
     "pitch": -0.475,
     "crouch": true,
     "state": {
@@ -917,6 +931,16 @@
  "second_copy": {
   "page": "second_copy.html",
   "hook": "secondCopy",
+  "reset": true,
+  "state": {
+   "open": ["g1", "g2", "g3", "g4", "g5", "g6"],
+   "reliefOpen": false,
+   "boxOpen": false,
+   "mapOpen": false,
+   "benchOpen": false,
+   "mailOpen": false,
+   "logOpen": false
+  },
   "dismiss": [
    "Begin"
   ],
@@ -1121,7 +1145,8 @@
     "x": -7.05,
     "z": -20.0,
     "yaw": -1.5708,
-    "pitch": -0.75
+    "pitch": -0.75,
+    "state": { "pour": null, "reliefOpen": false }
    },
    {
     "name": "g1-relief-lit",
@@ -1258,10 +1283,11 @@
    },
    {
     "name": "tray",
-    "x": 0.2,
-    "z": -33.4,
-    "yaw": 3.1416,
-    "pitch": -0.75
+    "x": -0.2,
+    "z": -30.4,
+    "yaw": 0.0,
+    "pitch": -0.75,
+    "state": {"open": ["g3", "g4", "g5"]}
    },
    {
     "name": "timeline-west",
@@ -1351,10 +1377,10 @@
    },
    {
     "name": "g3-note",
-    "x": -9.3,
-    "z": -3.75,
+    "x": -9.45,
+    "z": -3.93,
     "yaw": -1.5708,
-    "pitch": -0.95,
+    "pitch": -1.02,
     "state": {
      "loaded": null
     }
@@ -1378,7 +1404,79 @@
     "state": {
      "loaded": "blue"
     }
-   }
+   },
+   {"name": "g4-doorway", "x": 3.2, "z": -20.0, "yaw": 1.468, "pitch": -0.013},
+   {"name": "g4-room", "x": 5.0, "z": -16.9, "yaw": 0.776, "pitch": -0.035},
+   {"name": "g4-room-se", "x": 12.1, "z": -16.8, "yaw": -0.751, "pitch": -0.027},
+   {"name": "g4-accounts", "x": 8.5, "z": -20.6, "yaw": 0.0, "pitch": 0.086},
+   {"name": "g4-account1", "x": 5.6, "z": -21.9, "yaw": -0.079, "pitch": 0.169},
+   {"name": "g4-causes", "x": 9.8, "z": -21.45, "yaw": 1.571, "pitch": 0.062},
+   {"name": "g4-east", "x": 9.6, "z": -18.2, "yaw": 1.736, "pitch": 0.074},
+   {"name": "g4-south", "x": 9.4, "z": -19.6, "yaw": 3.142, "pitch": 0.037},
+   {"name": "g4-flag", "x": 11.25, "z": -18.2, "yaw": 3.142, "pitch": 0.062},
+   {"name": "g4-map", "x": 7.2, "z": -18.0, "yaw": -2.976, "pitch": 0.15},
+   {"name": "g4-kit", "x": 9.1, "z": -17.35, "yaw": 0.0, "pitch": -0.483},
+   {"name": "g4-bench", "x": 8.4, "z": -22.85, "yaw": 3.11, "pitch": -0.72},
+   {"name": "g5-doorway", "x": 3.2, "z": -12.0, "yaw": 1.571, "pitch": -0.013},
+   {"name": "g5-room", "x": 5.1, "z": -8.9, "yaw": 0.814, "pitch": -0.05},
+   {"name": "g5-room-ne", "x": 12.0, "z": -15.0, "yaw": -2.328, "pitch": -0.05},
+   {"name": "g5-map", "x": 10.7, "z": -12.0, "yaw": 1.571, "pitch": 0.144},
+   {"name": "g5-trunks", "x": 5.9, "z": -12.0, "yaw": 1.571, "pitch": -0.301},
+   {"name": "g5-trunks2", "x": 6.4, "z": -14.4, "yaw": 2.356, "pitch": -0.277},
+   {"name": "g5-logs", "x": 6.4, "z": -13.0, "yaw": -0.142, "pitch": -0.027},
+   {"name": "g5-north", "x": 10.0, "z": -13.6, "yaw": 0.091, "pitch": 0.124},
+   {"name": "g5-mill", "x": 10.55, "z": -9.9, "yaw": 1.571, "pitch": -0.106},
+   {"name": "g5-south", "x": 10.4, "z": -10.4, "yaw": 3.142, "pitch": 0.011},
+   {"name": "g5-iron", "x": 7.0, "z": -10.6, "yaw": -3.058, "pitch": -0.052},
+   {"name": "g5-ore", "x": 5.35, "z": -9.75, "yaw": -3.006, "pitch": -0.417},
+   {"name": "g5-progress", "x": 10.3, "z": -14.7, "yaw": 0.018, "pitch": 0.287},
+   {"name": "g6-doorway", "x": 3.2, "z": -4.0, "yaw": 1.571, "pitch": -0.013},
+   {"name": "g6-room", "x": 5.0, "z": -0.9, "yaw": 0.843, "pitch": -0.037},
+   {"name": "g6-room-nw", "x": 5.0, "z": -7.0, "yaw": 2.246, "pitch": -0.049},
+   {"name": "g6-capitol", "x": 6.3, "z": -3.7, "yaw": 1.367, "pitch": -0.235},
+   {"name": "g6-parlor", "x": 9.7, "z": -5.1, "yaw": 0.651, "pitch": -0.232},
+   {"name": "g6-den", "x": 9.3, "z": -3.0, "yaw": 2.381, "pitch": -0.196},
+   {"name": "g6-desk", "x": 10.3, "z": -4.0, "yaw": 1.571, "pitch": -0.054},
+   {"name": "g6-north", "x": 6.9, "z": -5.7, "yaw": -0.234, "pitch": 0.104},
+   {"name": "g6-book", "x": 6.6, "z": -5.7, "yaw": -1.446, "pitch": -0.136},
+   {"name": "g6-south", "x": 7.0, "z": -2.6, "yaw": 3.142, "pitch": 0.093},
+   {"name": "g6-radio", "x": 10.33, "z": -6.38, "yaw": 0.01, "pitch": -0.53},
+   {"name": "g6-tv", "x": 10.95, "z": -1.75, "yaw": 3.142, "pitch": -0.575},
+   {"name": "hall-doors", "x": 0.2, "z": -4.2, "yaw": 3.023, "pitch": -0.065},
+   {"name": "hall-case", "x": 1.5, "z": -11.2, "yaw": -1.03, "pitch": -0.265},
+   {"name": "hall-sign", "x": 0.4, "z": -4.6, "yaw": 2.668, "pitch": -0.472},
+   {"name": "hall-boards", "x": -0.6, "z": -12, "yaw": 1.968, "pitch": 0.109},
+   {"name": "g3-desk", "x": -9.7, "z": -5.7, "yaw": -1.007, "pitch": -0.292},
+   {"name": "g3-rack", "x": -9.85, "z": -2.3, "yaw": 3.142, "pitch": -0.637},
+   {"name": "g3-east", "x": -7.2, "z": -5.6, "yaw": 2.279, "pitch": 0.061},
+   {"name": "g3-south", "x": -9.6, "z": -3.6, "yaw": 2.61, "pitch": 0.057},
+   {"name": "g3-west", "x": -9.6, "z": -5.3, "yaw": -2.086, "pitch": 0.065},
+   {"name": "g3-table", "x": -7.6, "z": -2.75, "yaw": 3.142, "pitch": -0.695},
+   {"name": "g3-model", "x": -7.6, "z": -5.35, "yaw": 0.0, "pitch": -0.428},
+   {"name": "rotunda-read", "x": -1.0, "z": -31.2, "yaw": -1.571, "pitch": 0.124},
+   {"name": "rotunda-time", "x": 1.0, "z": -31.2, "yaw": 1.571, "pitch": 0.124},
+   {"name": "rotunda-carts", "x": -0.4, "z": -34.0, "yaw": -0.359, "pitch": 0.073},
+   {"name": "bay-ice", "x": -2.6, "z": -33.2, "yaw": -1.204, "pitch": 0.16},
+   {"name": "rotunda-tracks", "x": 0.4, "z": -29.0, "yaw": 0.302, "pitch": -0.303},
+   {"name": "g1-ice", "x": -10.0, "z": -22.85, "yaw": -0.064, "pitch": -0.048},
+   {"name": "g1-ice-right", "x": -8.0, "z": -22.9, "yaw": -0.913, "pitch": -0.063},
+   {"name": "g2-fort-close", "x": -7.75, "z": -11.35, "yaw": -0.197, "pitch": -0.556},
+   {"name": "g2-shelf", "x": -10.0, "z": -14.3, "yaw": -0.18, "pitch": -0.241},
+   {"name": "g2-shelf-close", "x": -9.4, "z": -14.55, "yaw": 0.231, "pitch": -0.252},
+   {"name": "live-table", "x": -7.6, "z": -2.75, "yaw": 3.142, "pitch": -0.66, "state": {"order": {"1837": 1837, "1851": 1855, "1854": 1854}}},
+   {"name": "live-table5", "x": -7.75, "z": -2.75, "yaw": 3.092, "pitch": -0.593, "state": {"order": {"1837": 1837, "1851": 1851, "1854": 1854, "1855": 1855, "1863": 1863}}},
+   {"name": "live-rack", "x": -9.3, "z": -2.35, "yaw": -2.774, "pitch": -0.48, "state": {"order": {}}},
+   {"name": "live-ledger", "x": -10.05, "z": -13.35, "yaw": 0.0, "pitch": -0.581, "state": {"boxOpen": false}},
+   {"name": "live-tracks", "x": 1.0, "z": -1.2, "yaw": 0.051, "pitch": -0.112},
+   {"name": "live-cards", "x": 10.4, "z": -21.45, "yaw": 1.571, "pitch": 0.057},
+   {"name": "live-rail", "x": 10.9, "z": -11.75, "yaw": 1.571, "pitch": 0.16, "state": {"pins": {"1": "benson", "4": "moorhead", "6": "hinckley", "3": "duluth"}}},
+   {"name": "live-log", "x": 10.3, "z": -3.4, "yaw": 1.316, "pitch": 0.053, "state": {"log": ["citizens", "strike", null, "speech", null, null], "logOpen": true, "seen": []}},
+   {"name": "live-radio", "x": 10.35, "z": -6.4, "yaw": 0.0, "pitch": -0.593, "state": {"on": "radio", "station": 1}},
+   {"name": "live-tv", "x": 11.0, "z": -1.95, "yaw": 3.107, "pitch": -0.592, "state": {"on": "tv", "channel": 1}},
+   {"name": "live-cart", "x": 0.4, "z": -40.35, "yaw": 0.0, "pitch": -0.464, "state": {"storeOpen": true}},
+   {"name": "live-bay", "x": -1.4, "z": -34.2, "yaw": -0.165, "pitch": 0.139, "state": {"hung": {"0": "g1", "1": "g2", "3": "g3", "4": "g4", "5": "g5", "7": "g6"}}},
+   {"name": "live-bench", "x": 8.45, "z": -22.8, "yaw": 3.142, "pitch": -0.76, "state": {"benchOpen": true}},
+   {"name": "live-mail", "x": 11.4, "z": -12.3, "yaw": 1.837, "pitch": -0.535, "state": {"mailOpen": true}}
   ]
  },
  "afterlight": {

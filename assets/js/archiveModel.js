@@ -24,8 +24,8 @@ varying vec4 coords;
 varying vec3 at;
 varying float surfaceKind;
 /* roomPower */
-#ifndef STANDING_FAST
-#define STANDING_FAST 1.
+#ifndef STANDING
+#define STANDING(l) (l)
 #endif
 void main(){
  float lampNow=lampHere();
@@ -35,12 +35,11 @@ void main(){
  #endif
  light*=3.26923;
  light*=light;
- light.rgb*=STANDING_FAST;
  vec3 albedo=paint.rgb;
  vec3 sky=vec3(.26,.19,.12);
  if(paint.a>.5&&paint.a<2.5)albedo*=texture2D(patterns,coords.xy).rgb;
  /* roomAlbedo */
- vec3 c=albedo*(light.rgb+light.a*lampNow*lampTint+coat.y*sky);
+ vec3 c=albedo*(STANDING(light.rgb)+light.a*lampNow*lampTint+coat.y*sky);
  if(paint.a>3.5)c+=albedo*coat.w*(paint.a>6.2?1.-lampNow:paint.a>4.5?lampNow:1.);
  vec3 v=normalize(cameraPosition-at);
  if(paint.a>2.5&&paint.a<3.5){
@@ -203,7 +202,7 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
 #define TORCH_BEAM(c,f,d2) (4.1*smoothstep(.832,.982,c)*max(.04,f)/(.39+d2))
 #endif
 #ifndef STANDING
-#define STANDING 1.
+#define STANDING(l) (l)
 #endif
 // How strongly the photographed veneer shows over a timber's own figure.
 #ifndef VENEER
@@ -240,7 +239,7 @@ void main(){
   #endif
   illumination*=3.26923;
   illumination*=illumination;
-  vec3 light=illumination.rgb*STANDING+lampNow*illumination.a*lampTint;
+  vec3 light=STANDING(illumination.rgb)+lampNow*illumination.a*lampTint;
   vec3 albedo=paint.rgb;
   if(kind>.5&&kind<2.5){
     vec3 wood=texture2D(patterns,coords.xy).rgb;
@@ -660,7 +659,8 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
   };
   const loader = new T.TextureLoader();
   const [{ data, take }, patterns, harbour, probe, dawn, veneer] = await Promise.all([
-    decodeSet(set, onProgress),
+    // A room may pack its set its own way (media/unpack.js).
+    (options.decode ?? decodeSet)(set, onProgress),
     loader.loadAsync(asset(paths.materials)),
     loader.loadAsync(asset(paths.thames)),
     loadProbe(probeDir),

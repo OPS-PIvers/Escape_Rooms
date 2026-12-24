@@ -25,6 +25,8 @@ piece = "building"
 # player can walk up to or hold. A room's stage.py fills these in.
 fine = set()
 fine_prefixes = ()
+# Bevel segments on those items' boxes: over 3 mm, and up to 3 mm.
+edge_segments = (3, 2)
 # Longest stretch of one veneer, in metres. A room that sets it gets its long
 # boards and beams mapped in mirrored lengths, instead of one cut of grain
 # pulled out over the whole of them.
@@ -356,7 +358,7 @@ def _long_grain(bm, uv, dims, lengths, rand):
 
 
 @lru_cache(None)
-def block(w, d, h, m, bevel, variant, detailed):
+def block(w, d, h, m, bevel, variant, detailed, along=None):
     geo = data.meshes.new(m.name)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
@@ -366,7 +368,7 @@ def block(w, d, h, m, bevel, variant, detailed):
             bm,
             geom=bm.edges[:],
             offset=min(bevel, min(w, d, h) * 0.45),
-            segments=(3 if bevel > 0.003 else 2) if detailed else 1,
+            segments=edge_segments[0 if bevel > 0.003 else 1] if detailed else 1,
             affect="EDGES",
             profile=0.5,
         )
@@ -390,6 +392,8 @@ def block(w, d, h, m, bevel, variant, detailed):
             a, b = sorted((i for i in range(3) if i != axis), key=dims.__getitem__, reverse=True)
             if lengths > 1 and dims[a] == reach:
                 continue
+            if b == along:
+                a, b = b, a
             du = min(0.488, 0.31 * dims[a] + 0.085)
             dv = min(0.488, 0.48 * dims[b] + 0.016)
             u = 0.506 + rand.random() * (0.488 - du)
@@ -405,9 +409,11 @@ def block(w, d, h, m, bevel, variant, detailed):
     return geo
 
 
-def box(x, y, z, w, d, h, m, b=0.002, rot=(0, 0, 0)):
+def box(x, y, z, w, d, h, m, b=0.002, rot=(0, 0, 0), along=None):
+    """A bevelled box. A timber's grain follows each face's longer edge, or
+    the axis `along` (0, 1 or 2) on the faces that have it."""
     variant = rng.randrange(8) if m in woods else 0
-    return obj(m.name, block(w, d, h, m, b, variant, not portable or near()), (x, y, z), rot)
+    return obj(m.name, block(w, d, h, m, b, variant, not portable or near(), along), (x, y, z), rot)
 
 
 @lru_cache(None)

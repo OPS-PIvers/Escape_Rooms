@@ -9,7 +9,7 @@ const lines = [
 ];
 export const squares = [
   "Top left", "Top middle", "Top right",
-  "Middle left", "Centre", "Middle right",
+  "Middle left", "Center", "Middle right",
   "Bottom left", "Bottom middle", "Bottom right",
 ];
 
