@@ -57,6 +57,7 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Glacier diorama ground; Fort Snelling model's turf, bluff and walls | `tex_tundra.jpg`, `tex_strata.jpg`, `tex_masonry.jpg` | *Aerial Grass Rock*, *Cliff Side* and *Rock Wall 08*, Poly Haven, CC0, https://polyhaven.com/a/aerial_grass_rock, https://polyhaven.com/a/cliff_side, https://polyhaven.com/a/rock_wall_08. On the second picture sheet. |
 | Gallery V, iron ore in the car and the case | `tex_rock_face.jpg` | *Rock Face*, Poly Haven, CC0, https://polyhaven.com/a/rock_face, a band across it. |
 | Gallery V, the sawlogs' bark | `tex_pine_bark.jpg` | *Pine Bark*, Poly Haven, CC0, https://polyhaven.com/a/pine_bark, cropped to its left half. |
+| Gallery I, the Three Waters relief | `art/second_copy/data/minnesota.json.gz`, written by `relief_data.py` (heights and outlines, not a picture) | Heights: *ETOPO 2022*, 30 arc-seconds, NOAA National Centers for Environmental Information, https://doi.org/10.25921/fd45-gt74. A US federal work, public domain. Lakes, rivers and the state's border: Natural Earth, 1:10 million, https://www.naturalearthdata.com, public domain. |
 
 ## Still waiting (vertical slice)
 

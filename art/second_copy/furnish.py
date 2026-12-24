@@ -263,7 +263,7 @@ def rotunda():
         text("MINNESOTA THROUGH TIME", 0, -0.03, 3.35, 0.14, F.sign_gold, "Serif-Bold", spacing=1.25)
     for k, key in ROTUNDA_BOARDS.items():
         with on_face(k):
-            printed(key, 2.2, title_size=0.13, top=2.86, fit=1.42)
+            printed(key, 1.9, title_size=0.13, top=2.8, fit=1.18)
     for k, (file, title, line) in ROTUNDA_PICTURES.items():
         with on_face(k), item(f"rotunda-frame-{k}"):
             framed(1.7, 1.25, 2.25, image=file)
@@ -442,7 +442,7 @@ def gallery3():
     with item("delegate-desk"), group((DESK[0], DESK[1], 0), rot=(0, 0, 0.0)):
         exhibits.delegate_desk()
     with item("delegate-chair"), group((DESK[0] - 0.12, DESK[1] - 0.78, 0), rot=(0, 0, pi + 0.3)):
-        delegate_chair()
+        exhibits.windsor_chair()
     # Boards and pictures.
     B = dict(title_size=0.1, top=2.5, fit=1.24)
     board_on(G3, "east", 1.35, "g3-sign", 1.8, title_size=0.13, top=2.5, fit=1.1)
@@ -504,34 +504,6 @@ def order_row(i):
     """Row i's centre on the order board, from its middle toward the far
     side of the table."""
     return ORDER["h"] / 2 - 0.2 - i * 0.178
-
-
-def delegate_chair():
-    """A plain bow-backed Windsor side chair, seat toward -Y."""
-    m = F.walnut_cabinet
-    studio.mark("seat", free=True)
-    with group((0, 0, 0.44)):
-        studio.lathe(0, 0, 0, [(0, -0.006), (0.17, -0.004), (0.205, 0.008), (0.208, 0.02), (0.19, 0.03), (0.12, 0.023), (0, 0.02)], m, n=48)
-    feet = [(-0.2, -0.19), (0.2, -0.19), (-0.19, 0.2), (0.19, 0.2)]
-    for x, y in feet:
-        top = (x * 0.62, y * 0.62, 0.445)
-        foot = (x, y, 0.0)
-        for t0, t1, r in ((0, 0.18, 0.0105), (0.16, 0.5, 0.0175), (0.48, 0.56, 0.021), (0.54, 1.0, 0.0135)):
-            a = tuple(foot[k] + (top[k] - foot[k]) * t0 for k in range(3))
-            b = tuple(foot[k] + (top[k] - foot[k]) * t1 for k in range(3))
-            studio.bar(a, b, r, m, n=16)
-    for sx in (-1, 1):
-        studio.bar((sx * 0.17, -0.16, 0.16), (sx * 0.165, 0.17, 0.16), 0.01, m, n=14)
-    studio.bar((-0.168, 0.0, 0.16), (0.168, 0.0, 0.16), 0.0105, m, n=14)
-    bow = []
-    for i in range(25):
-        a = pi * i / 24
-        bow.append((0.19 * cos(a), 0.15 + 0.1 * sin(a) ** 0.6 * 0.9, 0.465 + 0.47 * sin(a) ** 0.7))
-    studio.tube(bow, 0.0115, m)
-    for k in range(-3, 4):
-        x = k * 0.042
-        i = min(range(25), key=lambda q: abs(bow[q][0] - x * 1.25))
-        studio.bar((x, 0.155, 0.46), bow[i], 0.0055, m, n=10)
 
 
 def _ends(wall, rect=G3):

@@ -609,9 +609,10 @@ def rotunda():
     ri, ro = APOTHEM - 0.39, inner + 0.02
     ring = [(ro, 0.35), (ri + 0.07, 0.35), (ri + 0.07, 0.5), (ri, 0.5), (ri, 0.26), (ri + 0.04, 0.23), (ri + 0.04, 0.05), (ri + 0.01, 0.02), (ri + 0.01, -0.01), (ri + 0.12, -0.01), (ri + 0.12, 0.005), (ro, 0.005)]
     big_lathe(cx, cy, ROT_WALL, ring, F.dome_stone, 128)
-    # Between the round ring and the straight cornices, a dark timber
-    # soffit: the corners read as the cornice's own shadow, not as slivers.
-    big_lathe(cx, cy, ROT_WALL - 0.013, [(ro + 0.05, 0.0), (ri + 0.045, 0.0)], ebony, 128)
+    # Between the round ring and the straight cornices, an oak soffit. Its
+    # rims lie under the ring and the cornice, so rows between them carry
+    # the light the corners see.
+    big_lathe(cx, cy, ROT_WALL - 0.013, [(ri + 0.045 + (ro - ri + 0.005) * i / 6, 0.0) for i in range(7)], oak, 128)
     shell = []
     steps = 14
     # Finer steps by the oculus, where the shell runs in under the gilt

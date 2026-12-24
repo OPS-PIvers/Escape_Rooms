@@ -215,6 +215,7 @@ Boards, cases and period objects from The Second Copy's Galleries I to VI. The s
 | Cutaway flour mill model, five floors with line shaft, rolls, sifters and chutes | `exhibits.py::mill_model` | origin | — | `picture` (stone photograph for the walls) |
 | Model of a domed state capitol with its gilded horses | `exhibits.py::capitol`, `quadriga` | origin | — | — |
 | Cabinet radio with a lit dial; console television with rabbit ears | `exhibits.py::cabinet_radio`, `console_television` | origin | `dial`; `screen`, `knob` items | — |
+| Bow-backed Windsor side chair; round occasional table on three snake feet | `exhibits.py::windsor_chair`, `tripod_table` | origin; the chair faces -Y | — | table `r`, `h` |
 | Swivel captain's chair in oak or walnut, for a desk | `exhibits.py::captains_chair` | origin, faces -Y | — | `wood`, `seat` height |
 | Broadcast microphone on a desk stand | `exhibits.py::ribbon_microphone` | origin | — | — |
 | Dressed limestone block with a pitched face; mason's trowel | `exhibits.py::ashlar`, `trowel` | origin | — | `w`, `d`, `h` |

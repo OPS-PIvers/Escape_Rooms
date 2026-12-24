@@ -176,6 +176,8 @@ PROPS = [
     ("cabinet radio", lambda: exhibits.cabinet_radio()),
     ("console television", lambda: exhibits.console_television()),
     ("club chair", lambda: exhibits.club_chair()),
+    ("windsor chair", lambda: exhibits.windsor_chair()),
+    ("tripod table", lambda: exhibits.tripod_table()),
     ("captain's chair", lambda: exhibits.captains_chair()),
     ("beanbag", lambda: exhibits.beanbag()),
     ("floor lamp", lambda: exhibits.floor_lamp()),

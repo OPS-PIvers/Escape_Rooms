@@ -96,7 +96,7 @@ def parlor(x1, y1):
     with item("parlor-lamp"), group((12.18, 7.32, 0)):
         X.floor_lamp()
     with item("parlor-table"), group((11.42, 7.36, 0)):
-        round_stand(0.23, 0.56)
+        X.tripod_table(0.23, 0.56)
         # Ration books and a tea cup.
         with group((-0.05, -0.03, 0.562), rot=(0, 0, 0.3)):
             box(0, 0, 0.002, 0.11, 0.075, 0.004, F.case_linen, 0)
@@ -109,31 +109,6 @@ def parlor(x1, y1):
         framed(0.92, 0.624, 2.06, image="g6_grow.jpg")
         X.caption(0.88, "Grow it yourself, 1941", "", "Work Projects Administration. Library of Congress.", top=1.585, size=0.036, title_size=0.046)
     board_on(G6, "east", 1.1, "g6-home", 1.4, title_size=0.1, top=2.5, fit=1.1)
-
-
-def round_stand(r, h):
-    """A small round occasional table on a turned stem and three feet."""
-    from math import cos, sin, tau
-
-    studio.mark("table", w=2 * r, d=2 * r, h=h, round=True)
-    m = F.walnut_cabinet
-    studio.lathe(0, 0, h - 0.024, [(0, 0), (r - 0.012, 0), (r, 0.008), (r, 0.018), (r - 0.006, 0.024), (r * 0.6, 0.024)], m, n=56)
-    X.disc(0, 0, h - 0.0005, r * 0.985, m)
-    studio.lathe(0, 0, 0.12, [(0.03, 0), (0.036, 0.03), (0.02, 0.08), (0.017, 0.2), (0.028, 0.32), (0.04, h - 0.15), (0, h - 0.144)], m, n=32)
-    # Three snake feet: each a flattened bar, deep where it joins the
-    # column and thin at the ankle, ending in a pad.
-    for k in range(3):
-        rows = []
-        for i in range(15):
-            t = i / 14
-            out = 0.012 + 0.19 * t
-            z = 0.185 - 0.17 * (t * t * (3 - 2 * t)) ** 0.9
-            deep = 0.026 - 0.015 * min(1.0, t / 0.75) + 0.004 * max(0.0, t - 0.8) / 0.2
-            wide = 0.0135 - 0.003 * min(1.0, t / 0.7) + 0.006 * max(0.0, t - 0.8) / 0.2
-            rows.append([(out + 0.35 * deep * sin(tau * q / 14), wide * cos(tau * q / 14), max(0.0, z + deep * sin(tau * q / 14))) for q in range(14)])
-        rows.append([(rows[-1][0][0] + 0.004, 0, 0.012)] * 14)
-        with studio.group((0, 0, 0), rot=(0, 0, tau * k / 3 + 0.5)):
-            X.grid(rows, m, closed=True)
 
 
 def den(x1, y0):

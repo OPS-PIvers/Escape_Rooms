@@ -106,12 +106,12 @@ def board(w, title, body, kicker="", band=None, top=2.5, size=0.062, title_size=
     """A printed wall board on a +Y wall face at y = 0, its top edge at
     `top`: a coloured band with a small heading (`kicker`), a title and
     left-aligned text wrapped to the board, as tall as its words need.
-    With `fit`, the type grows (to 0.1) or shrinks (to 0.044) until the
+    With `fit`, the type grows (to 0.124) or shrinks (to 0.044) until the
     board stands about that tall, so a row of boards lines up; what's left
     over goes to the leading. Returns the height; `measure=True` only works
     it out."""
     if fit:
-        lo, hi = 0.044, 0.1
+        lo, hi = 0.044, 0.124
         tall = lambda s: board(w, title, body, kicker, band, top, s, max(title_size, s * 1.5), note, field, True)
         for _ in range(12):
             mid = (lo + hi) / 2
@@ -2708,6 +2708,57 @@ def _channel_back(w, d, m, n=5, foot=0.09, crest=0.87):
             if q[1] < q[2]:
                 faces.append(q[::-1] if not flip else q)
         mesh(m.name, verts, faces, m, True)
+
+
+def tripod_table(r=0.23, h=0.56):
+    """A small round occasional table on a turned stem and three feet."""
+    mark("table", w=2 * r, d=2 * r, h=h, round=True)
+    m = F.walnut_cabinet
+    lathe(0, 0, h - 0.024, [(0, 0), (r - 0.012, 0), (r, 0.008), (r, 0.018), (r - 0.006, 0.024), (r * 0.6, 0.024)], m, n=56)
+    disc(0, 0, h - 0.0005, r * 0.985, m)
+    lathe(0, 0, 0.12, [(0.03, 0), (0.036, 0.03), (0.02, 0.08), (0.017, 0.2), (0.028, 0.32), (0.04, h - 0.15), (0, h - 0.144)], m, n=32)
+    # Three snake feet: each a flattened bar, deep where it joins the
+    # column and thin at the ankle, ending in a pad.
+    for k in range(3):
+        rows = []
+        for i in range(15):
+            t = i / 14
+            out = 0.012 + 0.19 * t
+            z = 0.185 - 0.17 * (t * t * (3 - 2 * t)) ** 0.9
+            deep = 0.026 - 0.015 * min(1.0, t / 0.75) + 0.004 * max(0.0, t - 0.8) / 0.2
+            wide = 0.0135 - 0.003 * min(1.0, t / 0.7) + 0.006 * max(0.0, t - 0.8) / 0.2
+            rows.append([(out + 0.35 * deep * sin(tau * q / 14), wide * cos(tau * q / 14), max(0.0, z + deep * sin(tau * q / 14))) for q in range(14)])
+        rows.append([(rows[-1][0][0] + 0.004, 0, 0.012)] * 14)
+        with group((0, 0, 0), rot=(0, 0, tau * k / 3 + 0.5)):
+            grid(rows, m, closed=True)
+
+
+def windsor_chair():
+    """A plain bow-backed Windsor side chair, seat toward -Y."""
+    m = F.walnut_cabinet
+    mark("seat", free=True)
+    with group((0, 0, 0.44)):
+        lathe(0, 0, 0, [(0, -0.006), (0.17, -0.004), (0.205, 0.008), (0.208, 0.02), (0.19, 0.03), (0.12, 0.023), (0, 0.02)], m, n=48)
+    feet = [(-0.2, -0.19), (0.2, -0.19), (-0.19, 0.2), (0.19, 0.2)]
+    for x, y in feet:
+        top = (x * 0.62, y * 0.62, 0.445)
+        foot = (x, y, 0.0)
+        for t0, t1, r in ((0, 0.18, 0.0105), (0.16, 0.5, 0.0175), (0.48, 0.56, 0.021), (0.54, 1.0, 0.0135)):
+            a = tuple(foot[k] + (top[k] - foot[k]) * t0 for k in range(3))
+            b = tuple(foot[k] + (top[k] - foot[k]) * t1 for k in range(3))
+            bar(a, b, r, m, n=16)
+    for sx in (-1, 1):
+        bar((sx * 0.17, -0.16, 0.16), (sx * 0.165, 0.17, 0.16), 0.01, m, n=14)
+    bar((-0.168, 0.0, 0.16), (0.168, 0.0, 0.16), 0.0105, m, n=14)
+    bow = []
+    for i in range(25):
+        a = pi * i / 24
+        bow.append((0.19 * cos(a), 0.15 + 0.1 * sin(a) ** 0.6 * 0.9, 0.465 + 0.47 * sin(a) ** 0.7))
+    tube(bow, 0.0115, m)
+    for k in range(-3, 4):
+        x = k * 0.042
+        i = min(range(25), key=lambda q: abs(bow[q][0] - x * 1.25))
+        bar((x, 0.155, 0.46), bow[i], 0.0055, m, n=10)
 
 
 def captains_chair(wood=None, seat=0.46):
