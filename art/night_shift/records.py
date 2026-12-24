@@ -42,7 +42,11 @@ from vault import painting
 def pull(x, y, z, num):
     box(x, y, z, 0.143, 0.012, 0.049, aged, 0.002)
     box(x, y - 0.007, z, 0.116, 0.003, 0.035, paper, 0.0008)
-    text(f"{num:03} – {num + 49:03}", x, y - 0.01, z, 0.022 if num < 1000 else 0.0186, ink, "Mono-Bold")
+    size = 0.0255 if num < 1000 else 0.0213
+    for side, n in ((-1, num), (1, num + 49)):
+        text(f"{n:03}", x + side * size * 0.0195 * (56 + 26 * (n > 999)), y - 0.01, z, size, ink, "Serif-Bold")
+    # A dash with enough ink in it to read from across the desk.
+    box(x, y - 0.0098, z - 0.0005, size * 0.44, 0.0004, 0.0024, ink, 0)
     trim(x, y - 0.008, z, 0.124, 0.04, 0.004, 0.003, brass)
     for s in [-1, 1]:
         cyl(x + s * 0.062, y - 0.007, z, 0.0034, 0.004, gold, front, n=10)

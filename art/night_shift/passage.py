@@ -634,6 +634,25 @@ def runner():
             cyl(x, y, 0.0132, 0.005, 0.0015, aged, n=10)
 
 
+def leaf_cast(r0, r1, half):
+    """One acanthus leaf of a plaster rose, pointing out from the lamp and
+    standing down from the ceiling."""
+    rows, cols = 10, 6
+    pts, faces = [], []
+    for i in range(rows + 1):
+        t = i / rows
+        w = half * (0.55 + 0.75 * sin(pi * t**0.8)) * (1 - t**5)
+        for j in range(cols + 1):
+            v = 2 * j / cols - 1
+            rise = 0.017 * (1 - v * v) ** 0.7 * (0.35 + 0.65 * sin(pi * min(1, t * 0.95 + 0.12)))
+            rib = 0.0035 * max(0, 1 - abs(v) * 4)
+            pts.append((r0 + (r1 - r0) * t, w * v, -rise - rib * (1 - t)))
+            if i and j:
+                k = len(pts) - 1
+                faces.append((k - cols - 2, k - cols - 1, k, k - 1))
+    mesh("Rose leaf", pts, faces, plaster, True)
+
+
 def ceiling():
     # Clear of the office doorway's head, which passes through the wall.
     box(0, (3.325 + FAR) / 2, 2.985, 3.12, FAR - 3.325, 0.1, plaster, 0)
@@ -644,9 +663,15 @@ def ceiling():
         box(0, y, 2.892, 2.5, 0.16, 0.08, plaster, 0.008)
         box(0, y, 2.919, 2.52, 0.24, 0.028, plaster, 0.004)
     for y in LAMPS:
-        # A run-moulded rose round each lamp.
-        for r, w in ((0.3, 0.016), (0.245, 0.01)):
-            ring(0, y, 2.935, r, w, plaster, n=56)
+        # A cast rose round each lamp: a cove, a bead, a ring of leaves, a boss.
+        with up_close():
+            lathe(0, y, 2.9345, [(0.02, -0.031), (0.124, -0.031), (0.136, -0.029), (0.146, -0.022), (0.15, -0.0125), (0.262, -0.0125),
+                                 (0.27, -0.021), (0.278, -0.031), (0.292, -0.034), (0.305, -0.028), (0.312, -0.017), (0.324, -0.011),
+                                 (0.338, -0.011), (0.345, -0.006), (0.345, 0.004)], plaster, n=72)
+            for i in range(16):
+                with group((0, y, 2.9225), rot=(0, 0, tau * i / 16)):
+                    leaf_cast(0.156, 0.252, 0.021)
+                    ball(0.2575, 0.0, 0.0, 0.0065, 0.0065, 0.006, plaster, n=12)
         globe_lamp(y)
 
 

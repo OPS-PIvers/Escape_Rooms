@@ -350,7 +350,7 @@ def crate(x, y, z, w, angle, stencil="L.M.L.", sub="LONDON", height=0.95):
                         for sz in (-1, 1):
                             cyl(sx * w * 0.225, -a - 0.0112, h * mark + sz * w * 0.085, 0.0035, 0.0015, HOOP, front, n=6)
                     text(stencil, 0, -a - 0.0113, h * mark + w * 0.032, w * 0.112, ink, "Mono-Bold", spacing=1.1)
-                    text(sub, 0, -a - 0.0113, h * mark - w * 0.056, w * 0.056, ink, "Mono-Bold", spacing=1.1)
+                    text(sub, 0, -a - 0.0113, h * mark - w * 0.058, w * 0.066, ink, "Mono-Bold", spacing=1.1)
                 if side % 2:
                     # Rope beckets on the ends.
                     for s in (-1, 1):
@@ -565,8 +565,8 @@ def rope_rail():
 
 def watch_corner():
     """Where the night watchman sits: a low crate, a folded sack, his tea."""
-    h = crate(-3.36, 12.66, 0, 0.62, 0.2, "TEA", "CALCUTTA", 0.76)
-    with group((-3.36, 12.66, h), rot=(0, 0, 0.2)):
+    h = crate(-3.5, 12.3, 0, 0.62, 0.2, "TEA", "CALCUTTA", 0.76)
+    with group((-3.5, 12.3, h), rot=(0, 0, 0.2)):
         box(0.03, 0.03, 0.012, 0.4, 0.34, 0.024, SACK, 0.009, (0, 0, 0.12))
         box(0.02, 0.05, 0.034, 0.36, 0.17, 0.02, SACK, 0.008, (0.03, 0, 0.09))
         with group((0.21, -0.2, 0)):

@@ -367,13 +367,14 @@ def palm(x, y, height=1, fronds=FRONDS):
                 (0.207, 0.764),
                 (0, 0.764),
             ],
-            bronze,
+            ebony,
+            n=72,
         )
         for i in range(24):
             a = i * tau / 24
-            cyl(0.103 * cos(a), 0.103 * sin(a), 0.414, 0.009, 0.43, aged, n=10)
+            cyl(0.103 * cos(a), 0.103 * sin(a), 0.414, 0.009, 0.43, ebony, n=10)
         for z, r in [(0.759, 0.211), (0.609, 0.119), (0.226, 0.12), (0.125, 0.171)]:
-            ring(0, 0, z, r, 0.012, brass)
+            ring(0, 0, z, r, 0.012, brass, n=72)
         lathe(
             0,
             0,

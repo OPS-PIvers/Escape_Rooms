@@ -34,6 +34,7 @@ from studio import (
     mesh,
     node,
     oak,
+    obj,
     opalescent,
     paper,
     pi,
@@ -562,6 +563,31 @@ titles = [
 ]
 
 
+def spine_patch(r, z0, z1, reach, m, n=10):
+    """A strip pasted round a book's back, `reach` radians either side."""
+    pts, faces = [], []
+    for i in range(n + 1):
+        a = reach * (2 * i / n - 1)
+        pts += [(r * sin(a), 0.002 - r * cos(a), z0), (r * sin(a), 0.002 - r * cos(a), z1)]
+        if i:
+            k = 2 * i
+            faces.append((k - 2, k, k + 1, k - 1))
+    return mesh(m.name, pts, faces, m, True)
+
+
+def curl(o, r, y):
+    """Lay flat type or a flat ornament round a book's back."""
+    flat = studio.transform.inverted() @ o.matrix_world
+    geo = data.meshes.new_from_object(o)
+    for v in geo.vertices:
+        p = flat @ v.co
+        a = p.x / r
+        v.co = (r * sin(a), y - r * cos(a), p.z)
+    name = o.name
+    data.objects.remove(o)
+    return obj(name, geo, (0, 0, 0))
+
+
 def volume(w, d, h, m, title=None):
     # Origin at the foot of the spine, with the page block extending away.
     box(0, d * 0.51, h * 0.5, w - 0.006, d - 0.015, h - 0.008, paper, 0.002)
@@ -571,11 +597,19 @@ def volume(w, d, h, m, title=None):
     for a in [0.075, 0.14, 0.70, 0.86, 0.917]:
         r = w / 2 + 0.0009
         cyl(0, 0.002, h * a, r, 0.0035, m if a == 0.14 or a == 0.86 else leaf, n=16)
-    box(0, -w / 2, h * 0.775, w * 0.74, 0.003, h * 0.114, ebony, 0.0008)
-    if title:
-        text(title, 0, -w / 2 - 0.002, h * 0.77, min(0.012, w * 1.32 / len(title)), leaf, depth=0.0001)
+    # A leather label pasted round the spine between gilt rules. The title is
+    # tooled on it only where it can be set large enough to read.
+    rng.randrange(8)  # Keeps the draws, and so the rest of the set, in order.
+    size = min(h * 0.052, w * 0.98 / (0.62 * len(title))) if title else 0
+    label = title if size > 0.0098 else None
+    if label or w > 0.05:
+        spine_patch(w / 2 + 0.0008, h * 0.735, h * 0.825, 1.12, ebony)
+        for z in (0.742, 0.818):
+            spine_patch(w / 2 + 0.0012, h * z - 0.0009, h * z + 0.0009, 1.12, leaf)
+    if label:
+        curl(text(label, 0, 0, h * 0.779, size, leaf, "Serif-Bold", depth=0.0001), w / 2 + 0.0013, 0.002)
     if w > 0.041:
-        box(0, -w / 2, h * 0.37, 0.014, 0.003, 0.014, leaf, 0.001, (0, pi / 4, 0))
+        curl(box(0, 0, h * 0.37, 0.0125, 0.001, 0.0125, leaf, 0, (0, pi / 4, 0)), w / 2 + 0.0008, 0.002)
 
 
 # The live shader draws the cut leaves on this one (archiveModel.js, grainOf).

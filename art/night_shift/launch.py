@@ -1,6 +1,6 @@
 """The pilot launch that comes alongside Stage 4. Bow toward -X."""
 
-from math import cos, pi, sin, tau
+from math import cos, exp, pi, sin, tau
 
 import studio
 from quay import awning, enamel, glass, oxide, ship_white, wire
@@ -165,6 +165,57 @@ def planked(x0, x1, z):
     mesh("Caulking", pts, faces, black)
 
 
+def squab(x, y, z, a, b, deep=0.068):
+    """A stuffed leather cushion, half as long as `a` and half as wide as `b`:
+    crowned, drawn down at its buttons, piped round the top and bottom seams."""
+    across, along = 20, 32
+    buttons = [(sx * 0.5, sy * 0.42) for sx in (-1, 1) for sy in (-1, 1)]
+
+    def outline(u, v):
+        """Round the corners of a square by pulling them in."""
+        k = 1 - 0.035 * (u * v) ** 4
+        return u * a * k, v * b * k
+
+    pts, faces = [], []
+    for i in range(along + 1):
+        u = 2 * i / along - 1
+        for j in range(across + 1):
+            v = 2 * j / across - 1
+            px, py = outline(u, v)
+            crown = 0.026 * ((1 - abs(u) ** 5) * (1 - abs(v) ** 4)) ** 0.6
+            dip = 0.0
+            for bu, bv in buttons:
+                d = (((u - bu) * a) ** 2 + ((v - bv) * b) ** 2) ** 0.5
+                dip += 0.019 * exp(-((d / 0.022) ** 2)) + 0.007 * exp(-((d / 0.06) ** 2))
+            pts.append((x + px, y + py, z + deep - 0.016 + crown - dip * (1 - abs(u) ** 8) * (1 - abs(v) ** 8)))
+            if i and j:
+                k = len(pts) - 1
+                faces.append((k - across - 2, k - 1, k, k - across - 1))
+    mesh("Squab", pts, faces, hide, True)
+    rim = [(t, -1) for t in span_(along)] + [(1, t) for t in span_(across)] + [(-t, 1) for t in span_(along)] + [(-1, -t) for t in span_(across)]
+    loop = [outline(u, v) for u, v in rim]
+    side, faces = [], []
+    levels = [(0.0, 0.0), (0.004, 0.3), (0.0055, 0.55), (0.004, 0.8), (0.0, 1.0)]
+    for n, (px, py) in enumerate(loop + loop[:1]):
+        d = (px * px + py * py) ** 0.5
+        for out, t in levels:
+            side.append((x + px * (1 + out / d), y + py * (1 + out / d), z + t * (deep - 0.016)))
+        if n:
+            for q in range(len(levels) - 1):
+                k = (n - 1) * len(levels) + q
+                faces.append((k, k + len(levels), k + len(levels) + 1, k + 1))
+    mesh("Squab wall", side, faces, hide, True)
+    for h in (0.003, deep - 0.016):
+        tube([(x + px, y + py, z + h) for px, py in loop], 0.0042, hide, closed=True)
+    for bu, bv in buttons:
+        px, py = outline(bu, bv)
+        ball(x + px, y + py, z + deep - 0.0125, 0.0095, 0.0095, 0.0055, hide, n=14)
+
+
+def span_(n):
+    return [2 * i / n - 1 for i in range(n)]
+
+
 def well():
     """Open cockpit between the two decks: sole, coaming, benches, engine."""
     a, b = -1.52, 1.72
@@ -187,10 +238,9 @@ def well():
             y = side * (min(at(x0)[0], at(x1)[0]) - 0.2)
             box(mid, y, 0.445, x1 - x0, 0.3, 0.026, varnish, 0.006)
             box(mid, y - side * 0.135, 0.36, x1 - x0, 0.02, 0.17, mahogany_dark, 0.003)
-            box(mid, y, 0.485, x1 - x0 - 0.04, 0.27, 0.06, hide, 0.022)
-            for i in range(4):
-                for s in (-0.06, 0.06):
-                    ball(x0 + (i + 0.5) * (x1 - x0) / 4, y + s, 0.5135, 0.009, 0.009, 0.005, aged, n=8)
+            for i in range(2):
+                half = (x1 - x0 - 0.04) / 4
+                squab(mid + (2 * i - 1) * half, y, 0.458, half - 0.004, 0.137)
     # Engine casing, its louvres and the funnel with a brass collar.
     with group((0.1, 0, 0)):
         box(0, 0, 0.5, 0.82, 0.56, 0.46, mahogany_dark, 0.01)
@@ -282,8 +332,12 @@ def fittings():
             cyl(x + s, 0, DECK + 0.02, 0.012, 0.05, brass, n=14)
         rail([(x - 0.13, 0, DECK + 0.045), (x + 0.13, 0, DECK + 0.045)], 0.014, varnish)
     lathe(-1.68, -0.28, DECK, [(0.05, 0), (0.05, 0.06), (0.09, 0.07), (0.075, 0.1), (0, 0.115)], brass, 28)
-    rail([(-2.05, -0.42, DECK + 0.02), (0.35, -0.668, 0.625)], 0.013, varnish, n=10)
-    bar((-2.05, -0.42, DECK + 0.02), (-2.22, -0.402, DECK + 0.02), 0.011, iron, 10)
+    # The long boathook lies across the well, on the coamings at both ends.
+    y, z = -0.44, DECK + 0.123
+    rail([(-1.98, y, z), (1.98, y, z)], 0.0135, varnish, n=12)
+    lathe(-1.96, y, z, [(0.0145, 0), (0.0165, 0.004), (0.0165, 0.07), (0.011, 0.09), (0.009, 0.15), (0, 0.17)], brass, 18, (0, -pi / 2, 0))
+    tube([(-2.06, y, z), (-2.075, y - 0.025, z), (-2.06, y - 0.052, z), (-2.025, y - 0.056, z)], 0.0065, brass, bezier=True)
+    ball(1.985, y, z, 0.021, 0.021, 0.021, varnish, n=16)
     # Side lights and a stern lantern.
     for x, y, m in ((-1.62, -0.6, "red"), (-1.62, 0.6, "green"), (2.12, 0, "white")):
         w, h = at(x)

@@ -74,9 +74,9 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Model cargo steamer (Night Shift's own shelf) | `room.py::steamship` | 0.69 × 0.13 × 0.27 | origin | — | `plate="S.S.  ARGOSY"` |
 | Tall bookcase, books or logs | `room.py::case` | 1.26 × 0.59 × 3.07 | `x, w`, +Y wall | `books` / `logs`, `ship` | `plaque="VOYAGE LOGS"` |
 | Room shell: parquet, carpet, coffered ceiling, chandelier, panelled walls | `room.py::shell` | 6.4 × 6.4 × 3.44 | fixed: Night Shift's room (the starter builds its own shell) | — | — |
-| Panelled door, frosted glass | `hall.py::office_door` | 1.24 × 0.26 × 2.39 | wall | — | `sign="PRIVATE"` |
+| Panelled door, ribbed glass | `hall.py::office_door` | 1.24 × 0.26 × 2.39 | wall | — | `sign="PRIVATE"`; `wired=False` leaves the ribs to the room's shader |
 | Exit doorway with pediment | `hall.py::aperture` | 2.0 × 0.5 × 3.1 | wall | — | `sign="EXIT"` |
-| Coat stand, hat, scarf, umbrellas | `hall.py::coatstand` | 0.87 × 0.60 × 2.17 | origin (`south`) | — | — |
+| Bentwood coat stand, hat, scarf, overcoat, umbrellas | `hall.py::coatstand` | 0.89 × 0.87 × 2.18 | origin (`south`) | — | — |
 | Sideboard with lamp and ledgers | `hall.py::console` | 1.20 × 0.60 × 1.71 | origin (`south`) | `sideboard-door-0/1`, `cupboard` | — |
 | Card-index cabinet, 25 drawers, chart above | `records.py::catalog` | 2.41 × 0.99 × 2.95 | wall | `file-N`, `cards-N`, `map` | drawer numbers |
 | Rolled chart | `records.py::roll` | 0.50 × 0.07 × 0.07 | `x, y, z, w, r` | — | — |

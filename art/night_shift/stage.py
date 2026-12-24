@@ -223,10 +223,26 @@ class NightShift(Rules):
         if name in ("gate", "office-door"):
             # Baked shut, the edge of a door is black. Light it as part of the
             # side that shows when it stands open.
+            # Both doors hang on their +X edge and swing away from the office:
+            # that edge turns to face back, the other one faces on.
             edge = np.abs(points[:, 3]) > 0.7
-            out = -1 if name == "gate" else 1
-            points[edge, 1] += out * 0.07
-            points[edge, 3:6] = (0, out, 0)
+            out = np.where(points[:, 3] > 0, 1, -1)
+            points[edge, 3:6] = np.stack([0 * out, out, 0 * out], 1)[edge]
+            # The corners of the slab carry its light, and shut they are buried
+            # in the frame. Read them clear of the posts and the threshold.
+            middle = -10.178 if name == "gate" else -3.084
+            rim = edge | (np.abs(points[:, 0]) > 0.5) | (points[:, 2] < 0.12) | (points[:, 2] > 2.05 if name == "gate" else points[:, 2] > 2.3)
+            points[rim, 0] = np.clip(points[rim, 0], -0.46, 0.46)
+            points[rim, 2] = np.clip(points[rim, 2], 0.2, 1.95 if name == "gate" else 2.2)
+            facing = np.where(edge, out, np.where(np.abs(points[:, 4]) > 0.5, np.sign(points[:, 4]), np.sign(points[:, 1] - middle)))
+            points[rim, 1] = (middle + facing * 0.26)[rim]
+        if name == "exit-frame":
+            # The doorway's own depth, which the door hides while it is shut.
+            jamb = (np.abs(points[:, 3]) > 0.7) & (np.abs(points[:, 0]) < 0.7) & (points[:, 1] < -2.98)
+            back = points[:, 1] < -3.12
+            points[jamb, 0] *= 0.82
+            points[jamb, 2] = np.clip(points[jamb, 2], 0.12, 2.2)
+            points[jamb, 1] = np.where(back, -3.22, -2.92)[jamb]
         if name == "switchboard":
             points[:, :3] += points[:, 3:6] * 0.03
         if name == "coat":
@@ -266,6 +282,11 @@ class NightShift(Rules):
             real = (light / 255.0) ** 4
             soft = 0.55 * np.median(real, axis=0)
             light[:] = np.minimum(255, 255 * (0.80 * real + soft) ** 0.25).astype(np.uint8)
+        if name == "gate":
+            # Its hanging edge folds back into the doorway, out of the way of
+            # the last globe.
+            edge = np.abs(verts[:, 3]) > 0.7
+            light[edge] = (light[edge] * 0.8).astype(np.uint8)
         if name == "palm":
             # Leaves let some light through, so their shaded side isn't black.
             np.maximum(light, np.array([84, 84, 66], dtype=np.uint8), out=light)

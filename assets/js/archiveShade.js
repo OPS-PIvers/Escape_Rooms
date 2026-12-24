@@ -272,8 +272,10 @@ ${plain}
   // The office walls are one paint, but by night the sconces light it warm and
   // the far corners get only blue from the window. An eye makes one colour of
   // that, so the walls keep the brightness and lose most of the blue.
+  float wall=at.z<3.3?max(smoothstep(2.75,2.98,abs(at.x)),smoothstep(2.75,2.98,at.z)):0.;
+  // What the lit half of a wall sends back keeps its corners from going black.
+  light+=vec3(.052,.041,.028)*wall*smoothstep(.8,1.2,at.y);
   if(at.z<3.3&&day<1.){
-    float wall=max(smoothstep(2.75,2.98,abs(at.x)),smoothstep(2.75,2.98,at.z));
     vec3 cosy=vec3(1.27,.98,.60)*dot(light,vec3(.3,.55,.15));
     light=mix(light,cosy,wall*.88*(1.-day)*smoothstep(-.25,.45,(light.b-light.r*.55)/(light.g+.001)));
     // Green velvet by a blue window would turn teal along its edge.
@@ -514,7 +516,10 @@ vec3 soaked(vec3 v,vec3 n,float pool,bool boards){
   r=normalize(r);
   float fresnel=.035+.965*pow(1.-clamp(dot(v,m),0.,1.),4.2);
   vec4 near=probe(quayReflection,boxed(r,vec3(-3.93,-.02,10.32),vec3(3.93,60.,70.),vec3(0.,1.475,12.5)),max(rough,.42));
-  vec3 c=opened(near.rgb)*.55+(1.-near.a)*farBank(dawn,r,day,1.+5.*rough)*mix(2.6,1.,day);
+  // The pictures' lamps are burnt out to white: give the light its amber back.
+  vec3 shown=opened(near.rgb);
+  shown*=mix(vec3(1.),vec3(1.12,.74,.42),smoothstep(.10,.9,min(shown.g,shown.b)*1.6));
+  vec3 c=shown*.55+(1.-near.a)*farBank(dawn,r,day,1.+5.*rough)*mix(2.6,1.,day);
   if(tray)return (c+vec3(1.,.40,.10)*(15.+2.*gutter(seconds))*basket(at,r,rough))*fresnel*mix(.30,1.,pool);
   if(!boards)return c*fresnel*mix(1.,.7,day);
   vec3 warm=vec3(1.,.60,.27)*(1.-.72*day);
@@ -567,6 +572,9 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   }
   vec3 d=boxed(r,vec3(-3.2,0.,-3.2),vec3(3.2,3.45,3.2),vec3(0.,1.475,0.));
   s=.012+opened(probe(roomReflection,d,rough).rgb);
+  // The dado is waxed, not varnished: no lamp or window shows in it whole.
+  float dado=(1.-smoothstep(.95,1.02,at.y))*smoothstep(2.93,3.02,max(abs(at.x),abs(at.z)))*(1.-smoothstep(.4,.8,abs(n.y)));
+  s*=1.-.62*dado;
   // The window is a dim thing by night, whatever polish it lands on.
   // Down among the furniture nothing sees the pane itself, only what comes off
   // the boards.
@@ -576,10 +584,10 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   s+=day*max(0.,s.b-s.r)*vec3(2.6,1.3,.5);
   s*=.50+.50*min(light,vec3(1.6));
   s+=vec3(1.,.78,.4)*(4.6*spec(v,n,vec3(0.,2.61,0.),shine)+
-    1.9*spec(v,n,vec3(sign(at.x)*2.68,2.29,sign(at.z)*1.3),shine)+
+    1.15*spec(v,n,vec3(sign(at.x)*2.68,2.29,sign(at.z)*1.3),shine*.8)+
     1.6*lamp*spec(v,n,vec3(.671,1.105,-.866),shine));
   vec3 pane=mix(vec3(.38,.55,.82)*.7,vec3(1.,.84,.78)*3.2,day)*mix(smoothstep(.40,1.2,at.y),smoothstep(-.1,.9,at.y),day);
-  s+=pane*spec(v,n,vec3(clamp(at.x,-.8,.8),2.1,-2.975),shine*.42);
+  s+=pane*(1.-.7*dado)*spec(v,n,vec3(clamp(at.x,-.8,.8),2.1,-2.975),shine*.42);
   return s;
 }
 `;
@@ -670,14 +678,28 @@ if(film>.01)
     c*=.9+.16*nsNoise(at*vec3(38.,9.,38.));
   }else if(part>6.95&&part<7.05){
     // The office door's ribbed light: the lamps of the room beyond it.
-    float reed=sin(at.x*291.+sin(at.y*5.1)*.17);
-    vec3 ray=(at-cameraPosition)/(at.z-cameraPosition.z);
-    bool fromHall=cameraPosition.z>at.z;
-    vec3 p0=fromHall?vec3(0.,2.61,0.):vec3(0.,2.435,4.64);
-    vec3 p1=fromHall?vec3(2.165,1.45,2.52):vec3(0.,2.435,6.87);
+    // It swings with the door, so the ribs are counted across the glass
+    // itself, and any lamp that stands behind it may shine through.
+    #ifdef FAST_PREVIEW
+    vec3 glass=at;
+    float fine_=0.;
+    #else
+    vec3 glass=local;
+    float fine_=1.-smoothstep(.005,.015,length(fwidth(glass)));
+    #endif
+    float turn=glass.x*291.+sin(glass.y*5.1)*.17;
+    vec3 sight=normalize(at-cameraPosition);
+    float here=length(at-cameraPosition);
     c=mix(vec3(.20,.085,.032),vec3(.46,.235,.095),smoothstep(1.5,2.4,at.y));
-    c+=vec3(1.7,.74,.29)*(BEHIND(p0,vec2(1.1,2.2))+(fromHall?.3:.55)*BEHIND(p1,vec2(1.4,2.6)));
-    c*=1.+.12*reed+.05*sin(at.x*23.+at.y*.91);
+    for(int i=0;i<4;i++){
+      vec3 k=(i==0?vec3(0.,2.61,0.):i==1?vec3(2.165,1.45,2.52):i==2?vec3(0.,2.435,4.64):vec3(0.,2.435,6.87))-cameraPosition;
+      float t=dot(k,sight);
+      // Each rib is a lens that throws the lamp a little to one side.
+      vec3 off=k-sight*t+vec3(-sight.z,0.,sight.x)*cos(turn)*.20*fine_;
+      vec2 miss=vec2(length(off.xz)*1.15,off.y*2.3);
+      c+=vec3(1.7,.74,.29)*(i==1?.3:i==3?.55:1.)*exp(-dot(miss,miss))*smoothstep(here,here+.35,t);
+    }
+    c*=1.+.15*sin(turn)*fine_+.05*sin(glass.x*23.+glass.y*.91);
   }else if(part>9.75&&part<9.85){
     // Pleated parchment: the bulb shows as a bright waist.
     float up=(at.y-1.40)/.105;

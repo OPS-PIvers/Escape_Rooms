@@ -133,7 +133,7 @@ def clues():
     with group(rot=(0, 0, pi)):
         with item("office-door"):
             with group((0, hall.WALL, 0)):
-                hall.office_door(None)
+                hall.office_door(None, wired=False)
             corridor_face()
         with item("times"), group((-1.956, 2.482, 0.916), rot=(0, 0, 0.06)):
             slip(0.23, 0.212, "WINTER TIME", paper, [

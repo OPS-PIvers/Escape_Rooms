@@ -43,7 +43,7 @@ from studio import (
 )
 
 
-def aperture(sign="EXIT", plate=0.536, size=0.108, face="Serif-Bold", spacing=1.6):
+def aperture(sign="EXIT", plate=0.536, size=0.108, face="Serif-Bold", spacing=1.6, reveal=ebony):
     # Modelled against the +Y wall; this group puts the wall foot at the origin.
     with group((0, -WALL, 0)):
         for side in [-1, 1]:
@@ -74,14 +74,14 @@ def aperture(sign="EXIT", plate=0.536, size=0.108, face="Serif-Bold", spacing=1.
         box(0, 3.071, 0.011, 1.31, 0.272, 0.022, aged)
         # Recessed reveal around the jamb.
         for side in [-1, 1]:
-            box(side * 0.667, 3.23, 1.219, 0.094, 0.279, 2.445, ebony)
-        box(0, 3.22, 2.506, 1.447, 0.305, 0.183, ebony)
+            box(side * 0.667, 3.23, 1.219, 0.094, 0.279, 2.445, reveal)
+        box(0, 3.22, 2.506, 1.447, 0.305, 0.183, reveal)
         box(0, 3.22, -0.01, 1.35, 0.252, 0.045, ebony)
         # Light leaking under the closed door.
         light((0, 2.971, 0.043), 1.45, "ffb563", 0.973, (0, 2.42, 0.005), 0.018)
 
 
-def office_door(sign="PRIVATE"):
+def office_door(sign="PRIVATE", wired=True):
     # Modelled against the +Y wall; this group puts the wall foot at the origin.
     # sign=None leaves the glass bare, as it is on the inside of an office.
     with group((0, -WALL, 0)):
@@ -97,7 +97,8 @@ def office_door(sign="PRIVATE"):
         trim(0, 3.013, 1.958, 1.042, 0.766, 0.053, 0.046, ebony)
         trim(0, 2.997, 1.958, 0.981, 0.699, 0.014, 0.025, brass)
         box(0, 3.032, 1.958, 0.954, 0.039, 0.662, frosted)
-        for j in range(29):
+        # Wires leading the glass, unless the shader draws its ribs.
+        for j in range(29 if wired else 0):
             x = (j - 14) * 0.032
             box(x, 3.011, 1.958, 0.0018, 0.004, 0.65, aged, 0)
         for s in [-1, 1]:
@@ -168,8 +169,8 @@ def overcoat():
             w, d = 0.158 + 0.052 * k, 0.095 + 0.035 * k
         c, s = cos(a), sin(a)
         # Folds deepen toward the hem and run down from the peg.
-        deep = 0.004 + 0.02 * t * t
-        ripple = deep * (sin(7 * a + 1.3 * sin(2 * a) + 0.8 * t) + 0.55 * sin(12 * a - 2.1 * t))
+        deep = 0.004 + 0.031 * t**1.7
+        ripple = deep * (sin(6 * a + 1.5 * sin(2 * a) + 0.9 * t) + 0.5 * sin(11 * a - 2.4 * t) + 0.18 * sin(19 * a + 3 * t))
         x = (w + ripple) * (abs(c) ** 0.86) * (1 if c > 0 else -1)
         y = (d + ripple * 0.8) * (abs(s) ** 0.9) * (1 if s > 0 else -1)
         z = -height * t - 0.03 * (abs(c) ** 2) * min(1, t / 0.1) * (1 - min(1, t / 0.5))
@@ -296,57 +297,59 @@ def overcoat():
     tube([(0, 0.02, -0.03), (-0.01, 0.0, 0.004), (0.01, 0.0, 0.004), (0, 0.02, -0.03)], 0.0025, lining, bezier=True)
 
 
+def turned_urn(z, r, h):
+    """Profile of a turned finial: a neck bead, a swelling urn and a button."""
+    out = [(0.62 * r, 0), (0.74 * r, 0.035 * h), (0.74 * r, 0.075 * h), (0.6 * r, 0.11 * h)]
+    for i in range(15):
+        t = i / 14
+        out.append((r * (0.5 + 0.5 * sin(pi * (0.06 + 0.86 * t**0.86))), h * (0.14 + 0.6 * t)))
+    out += [(0.5 * r, 0.765 * h), (0.47 * r, 0.79 * h)]
+    for i in range(9):
+        a = -0.9 + (pi / 2 + 0.9) * i / 8
+        out.append((0.56 * r * cos(a), h * (0.895 + 0.105 * sin(a))))
+    return [(max(0, a), z + b) for a, b in out]
+
+
 def coatstand():
-    lathe(
-        0,
-        0,
-        0.016,
-        [
-            (0, 0),
-            (0.086, 0),
-            (0.098, 0.046),
-            (0.067, 0.11),
-            (0.053, 0.132),
-            (0.037, 0.201),
-            (0.034, 1.74),
-            (0.063, 1.796),
-            (0.034, 1.819),
-            (0.027, 1.935),
-            (0.061, 1.98),
-            (0.044, 2.045),
-            (0, 2.074),
-        ],
-        bronze,
-    )
-    for a in [i * tau / 6 for i in range(6)]:
-        with group(rot=(0, 0, a)):
-            tube(
-                [(0, 0, 0.2), (0.114, 0, 0.122), (0.268, 0, 0.089), (0.306, 0, 0.016)],
-                0.025,
-                bronze,
-                bezier=True,
-            )
-            ball(0.306, 0, 0.03, 0.024, 0.023, 0.03, brass)
-            tube(
-                [
-                    (0, 0, 1.595),
-                    (0.162, 0, 1.734),
-                    (0.245, 0, 1.95),
-                    (0.292, 0, 1.959),
-                    (0.309, 0, 1.937),
-                ],
-                0.016,
-                bronze,
-                bezier=True,
-            )
-            ball(0.31, 0, 1.937, 0.023, 0.023, 0.024, brass)
-            tube([(0, 0, 1.734), (0.143, 0, 1.56), (0.184, 0, 1.578)], 0.011, brass, bezier=True)
-    for z in [0.188, 0.425, 1.516, 1.807, 1.85]:
-        ring(0, 0, z, 0.043, 0.01, brass)
-    ring(0, 0, 0.49, 0.278, 0.016, bronze)
+    """A bentwood stand: a turned post, and six steamed arms with brass tips
+    at the head, six short hooks below them and six feet."""
+    from wooden import mahogany_dark, rail
+
+    beech = mahogany_dark
+    with up_close():
+        post = [(0, 0), (0.086, 0), (0.094, 0.006), (0.098, 0.03), (0.094, 0.046), (0.078, 0.052), (0.071, 0.07),
+                (0.067, 0.11), (0.056, 0.128), (0.057, 0.14), (0.052, 0.152), (0.044, 0.172), (0.038, 0.201)]
+        # The shaft swells a little at its middle, as a turned one does.
+        post += [(0.0335 + 0.0045 * sin(pi * i / 12), 0.22 + 1.28 * i / 12) for i in range(13)]
+        # A hub for each ring of arms, with a bead above and below it.
+        for z in (1.56, 1.735):
+            post += [(0.034, z - 0.045), (0.041, z - 0.04), (0.041, z - 0.031), (0.035, z - 0.026), (0.045, z - 0.012),
+                     (0.047, z), (0.045, z + 0.012), (0.035, z + 0.026), (0.041, z + 0.031), (0.041, z + 0.04), (0.034, z + 0.045)]
+        post += [(0.031, 1.80), (0.0295, 1.85), (0.031, 1.885)]
+        lathe(0, 0, 0.016, post + turned_urn(1.89, 0.046, 0.17), beech, n=48)
+        for a in [i * tau / 6 for i in range(6)]:
+            # One arm points straight at the room: Hale's coat hangs from it.
+            with group(rot=(0, 0, a + tau / 12)):
+                rail([(0.03, 0, 0.195), (0.11, 0, 0.168), (0.2, 0, 0.128), (0.27, 0, 0.076), (0.305, 0, 0.026)], 0.0215, beech,
+                     bezier=True, n=16, taper=lambda t: 0.82 + 0.3 * t)
+                ball(0.307, 0, 0.022, 0.025, 0.025, 0.022, brass, n=16)
+                # Out and up in one long S, thinning toward the ball.
+                rail([(0.02, 0, 1.728), (0.09, 0, 1.732), (0.165, 0, 1.79), (0.215, 0, 1.885), (0.262, 0, 1.955), (0.312, 0, 1.968)],
+                     0.0155, beech, bezier=True, n=16, step=0.018, taper=lambda t: 1.08 - 0.34 * t)
+                ball(0.318, 0, 1.969, 0.021, 0.021, 0.021, brass, n=16)
+            with group(rot=(0, 0, a)):
+                rail([(0.02, 0, 1.566), (0.07, 0, 1.552), (0.125, 0, 1.548), (0.17, 0, 1.578), (0.188, 0, 1.628)], 0.0125, beech,
+                     bezier=True, n=14, step=0.014, taper=lambda t: 1.06 - 0.28 * t)
+                ball(0.19, 0, 1.636, 0.0165, 0.0165, 0.0165, brass, n=16)
+        # The hoop that keeps umbrellas upright, held off the post by the feet.
+        rail([(0.278 * cos(tau * i / 48), 0.278 * sin(tau * i / 48), 0.49) for i in range(49)], 0.0135, beech, n=12)
+        for a in [i * tau / 3 + tau / 12 for i in range(3)]:
+            with group(rot=(0, 0, a)):
+                rail([(0.03, 0, 0.49), (0.272, 0, 0.49)], 0.0095, beech, n=10)
+        lathe(0, 0, 0.49, [(0.034, -0.024), (0.045, -0.018), (0.047, 0), (0.045, 0.018), (0.034, 0.024)], brass, n=48)
     # Felt hat hooked over one of the pegs.
     felt = material("Felt", "362b24", 0.82, micro=450, velvet=0.6)
-    with group((0.239, -0.028, 1.955), rot=(0.052, 0.761, 0.335), scale=(0.94, 1.157, 1)):
+    with group(rot=(0, 0, tau / 12)), group((0.239, -0.028, 1.972), rot=(0.052, 0.761, 0.335), scale=(0.94, 1.157, 1)):
         lathe(
             0,
             0,
@@ -372,7 +375,7 @@ def coatstand():
     with group((-0.213, -0.196, 1.94)):
         scarf()
     # Hale's overcoat hangs by its loop from the peg nearest the door.
-    with group((0.02, -0.304, 1.925), rot=(0, 0, 0.12)):
+    with group((0.012, -0.31, 1.94), rot=(0, 0, 0.12)):
         overcoat()
     for j in [-1, 1]:
         with group((0.142 * j, -0.096, 0.018), rot=(0, j * 0.196, 0.064)):
@@ -501,16 +504,16 @@ def console():
 
 def south():
     from passage import passage
-    from wooden import GOUDY
+    from wooden import GOUDY, mahogany
 
     with group(rot=(0, 0, pi)):
         with item("exit-frame"):
             with group((0, WALL, 0)):
-                aperture("CABLE GALLERY", 0.86, 0.082, GOUDY, 1.2)
+                aperture("CABLE GALLERY", 0.86, 0.082, GOUDY, 1.2, mahogany)
         passage()
         with item("sideboard"), group((-1.99, 2.664, 0.0065), rot=(0, 0, -0.064)):
             console()
-        with item("coat"), group((1.773, 2.471, 0)):
+        with item("coat"), group((1.62, 2.471, 0)):
             coatstand()
         for s in [-1, 1]:
             with up_close():
