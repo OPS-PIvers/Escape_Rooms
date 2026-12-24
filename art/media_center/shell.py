@@ -98,7 +98,8 @@ def frame(x0, x1, head, **kw):
 # Every height at which some wall has a corner. A wall's two ends get a point
 # at each, so it meets the wall round the corner point for point: a corner
 # against the middle of a neighbour's edge lets pinholes sparkle through.
-PINS = sorted({WEST_SILL, WEST_HEAD, SILL_IN, OPEN_H, OPEN_H + 0.04, OPEN_H + 0.3, BLOCK})
+JAMB = 0.05  # how wide a door frame's members are (props.doors.frame)
+PINS = sorted({WEST_SILL, WEST_HEAD, SILL_IN, OPEN_H, OPEN_H + 0.04, OPEN_H + JAMB, OPEN_H + 0.3, BLOCK})
 
 
 def panel_face(xs, zs, y, mat, name="Wall face", uv=None):
@@ -379,10 +380,12 @@ def panel(x, y, power=52, lens=None, tiles=2):
     light((x, y, HEIGHT - 0.06), power, "fff3e3", G - 0.08, (x, y, 0), L - 0.08)
 
 
-def storefront(x0, x1, z0, z1, mullions=(), depth=0.1, m=frame_grey, w=0.05):
+def storefront(x0, x1, z0, z1, mullions=(), depth=0.1, m=frame_grey, w=0.05, ends=(True, True)):
     """A grey aluminium frame around a glazed opening along local x, room
-    face at y = 0. The glass itself is drawn live by the game."""
-    for x in (x0 + w / 2, x1 - w / 2, *mullions):
+    face at y = 0. ends: whether it has its own upright at x0 and at x1.
+    The glass itself is drawn live by the game."""
+    sides = [x for x, end in zip((x0 + w / 2, x1 - w / 2), ends) if end]
+    for x in (*sides, *mullions):
         box(x, depth / 2 - 0.01, (z0 + z1) / 2, w, depth, z1 - z0, m, 0.002)
     for z in (z0 + w / 2, z1 - w / 2):
         box((x0 + x1) / 2, depth / 2 - 0.01, z, x1 - x0, depth, w, m, 0.002)
@@ -391,37 +394,49 @@ def storefront(x0, x1, z0, z1, mullions=(), depth=0.1, m=frame_grey, w=0.05):
 def front():
     """The office fronts (turned frame: the wall along y = Y1 facing -Y,
     rooms behind it): Study Rooms A and B with their glass and doors, and
-    three staff offices with a door and a window each."""
+    three staff offices with a door and a window each. As in the photos,
+    a window and the door beside it are one frame: a single post between
+    them, and one head running level over both."""
     a0, a1 = FRONT
     mid = (a0 + a1) / 2
+    head = OPEN_H + JAMB
     # Study Room A (Conference Room A) and B (Conference Room C) have their
     # doors at the north end and glass south of them.
     holes = [
-        (ROOM_A[0] + 0.2, DOOR_A[0] - 0.12, SILL_IN, OPEN_H),
+        (ROOM_A[0] + 0.2, DOOR_A[0], SILL_IN, head),
         (DOOR_A[0], DOOR_A[1], 0, OPEN_H),
         (DOOR_B[0], DOOR_B[1], 0, OPEN_H),
-        (ROOM_B[0] + 0.2, DOOR_B[0] - 0.12, SILL_IN, OPEN_H),
+        (ROOM_B[0] + 0.2, DOOR_B[0], SILL_IN, head),
     ]
     office_doors = []
     for k, (o0, o1) in enumerate(OFFICES):
         if k in DOOR_NORTH:
             door = (o1 - 1.05, o1 - 0.15)
-            holes.append((o0 + 0.2, door[0] - 0.12, SILL_IN, OPEN_H))
+            holes.append((o0 + 0.2, door[0], SILL_IN, head))
         else:
             door = (o0 + 0.15, o0 + 1.05)
-            holes.append((door[1] + 0.12, o1 - 0.2, SILL_IN, OPEN_H))
+            holes.append((door[1], o1 - 0.2, SILL_IN, head))
         office_doors.append(door)
         holes.append((*door, 0, OPEN_H))
     local = [(a - mid, b - mid, lo, hi) for a, b, lo, hi in holes]
     with item("building"), group((mid, Y1, 0)):
         wall(a1 - a0, local)
+        doors_at = {round(x, 4) for a, b, lo, _ in local if not lo for x in (a, b)}
         for a, b, lo, hi in local:
-            if lo > 0:
-                n = max(1, round((b - a) / 1.0))
-                storefront(a, b, lo, hi, [a + (b - a) * k / n for k in range(1, n)])
-                box((a + b) / 2, WALL / 2, lo - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
-            else:
+            if not lo:
                 frame(a, b, hi)
+                continue
+            # The door's jamb is the post at this end; behind it the post is
+            # filled out through the wall.
+            left = round(a, 4) in doors_at
+            x, s = (a, 1) if left else (b, -1)
+            post = x - s * 0.0015, x + s * (JAMB - 0.0015)
+            box(sum(post) / 2, (0.09 + WALL + 0.008) / 2, (lo + hi) / 2, JAMB, WALL + 0.008 - 0.09, hi - lo, frame_grey, 0.002)
+            a, b = (post[1], b) if left else (a, post[1])
+            # Three panes, as in the photos; two in a narrow one.
+            n = 3 if b - a > 1.5 else 2
+            storefront(a, b, lo, hi, [a + (b - a) * k / n for k in range(1, n)], ends=(not left, left))
+            box((a + b) / 2, WALL / 2, lo - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
     # Door A is locked; door B stands open; the staff offices are shut.
     # The study rooms' doors open out over the main floor (their tables
     # fill the rooms); assets/js/media/view.js swings door A to 1.3.

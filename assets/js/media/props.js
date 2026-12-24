@@ -477,8 +477,8 @@ function glazing(scene) {
     g.rotation.y = angle;
     scene.add(g);
   };
-  for (const [a,b] of [[-10.9,-9.97],[-8.45,-6.62],[-4.16,-2.14],[-1.62,.08],[2.49,5.42],[6.91,8.8]]) {
-    pane(-5.714,1.46,-(a+b)/2,b-a-.04,1.16,Math.PI/2,"interior-glass");
+  for (const [a,b] of [[-10.9,-9.9],[-8.45,-6.55],[-4.23,-2.14],[-1.62,.15],[2.42,5.42],[6.84,8.8]]) {
+    pane(-5.714,1.485,-(a+b)/2,b-a-.04,1.21,Math.PI/2,"interior-glass");
   }
   // The south rooms' windows and the corner office's (shell.py south()).
   for (const [a,b,z] of [[3.2,7.4,11.15],[9.5,11.6,11.15],[12.05,12.33,9.71],[13.5,14.14,9.71]]) {

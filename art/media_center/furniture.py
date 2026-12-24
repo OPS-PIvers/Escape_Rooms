@@ -411,6 +411,9 @@ def study_rooms(c):
         with group((ax - 0.24, STUDY_CY - 0.1, 0.74), rot=(0, 0, 0.2)):
             laptop()
         lived_in.board_tray(ax, STUDY_Y - 0.066, 1.041)
+        # Framed work from the art room on the side wall.
+        with group((ROOM_A[0], STUDY_CY + 0.35, 1.55), rot=(0, 0, pi / 2)):
+            poster_frame(w=.52, h=.52, picture=(atlas, print_uv(1)), mount=.055)
     lived_in.study_a(ax, ay)
     lived_in.study_b(bx, STUDY_CY + 0.08, STUDY_Y - 0.01)
     with item("study-b"):
@@ -520,9 +523,6 @@ def dressing():
         for x, index in ((3.95, 1), (5.3, 3), (6.65, 0), (10.55, 5)):
             with group((x, PLAN_Y0, 2.46), rot=(0, 0, pi)):
                 poster_frame(w=.52, h=.52, picture=(atlas, print_uv(index)), mount=.055)
-        # And one on the side wall of Study Room A.
-        with group((ROOM_A[0], 7.72, 1.58), rot=(0, 0, pi / 2)):
-            poster_frame(w=.52, h=.52, picture=(atlas, print_uv(1)), mount=.055)
     # Flyers on two of the shut doors, on their front faces.
     with item("conf-b-door"), group((2.30, PLAN_Y0 - .007, 1.52), rot=(0, 0, pi)):
         notice("RESERVED", ("Yearbook staff", "Periods 6 and 7"), w=.279, h=.216)

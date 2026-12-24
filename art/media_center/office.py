@@ -334,9 +334,7 @@ def binder(m, w=0.27, d=0.3, h=0.042):
     box(-w / 2 + 0.002, 0, h / 2, 0.004, d, h - 0.002, m, 0.0016)
     for k, (dx, a) in enumerate(((0.012, 0.0), (0.016, 0.012), (0.013, -0.008))):
         box(-dx + 0.004, 0, 0.0095 + 0.0108 * k, w - 0.045, d - 0.024, 0.0106, paper, 0.0006, rot=(0, 0, a))
-    # The hinge scores along both boards and the label on the spine.
-    for x in (0.012, 0.016):
-        box(-w / 2 + x + 0.006, 0, h + 0.0001, 0.0012, d - 0.004, 0.0004, silver, 0)
+    # The label on the spine.
     box(-w / 2 - 0.0002, 0.03, h / 2, 0.0008, 0.15, 0.024, paper, 0)
     with group((-w / 2 - 0.0009, 0.03, h / 2), rot=(0, 0, -pi / 2)):
         text("EQUIPMENT LOANS", 0, 0, 0.0, 0.0115, black_plastic, "Sans-Bold")
@@ -519,16 +517,16 @@ def desk():
 def walls():
     """Shades, the light switch, outlets, the vent and the pictures."""
     # Two roller shades rolled up at the head of the windows, inside.
-    w0, w1 = MY_DOOR[1] + 0.12, MY_OFFICE[1] - 0.2
+    w0, w1 = MY_DOOR[1] + 0.06, MY_OFFICE[1] - 0.2
     mid = (w0 + w1) / 2
     for a, b in ((w0, mid - 0.01), (mid + 0.01, w1)):
-        cyl((a + b) / 2, YF + 0.05, OPEN_H - 0.05, 0.035, b - a, shade, rot=(0, pi / 2, 0))
-        box((a + b) / 2, YF + 0.06, OPEN_H - 0.1, b - a - 0.02, 0.012, 0.02, silver, 0.004)
-        box(a + 0.02, YF + 0.04, OPEN_H - 0.05, 0.01, 0.03, 0.08, alu, 0.002)
+        cyl((a + b) / 2, YF + 0.05, OPEN_H, 0.035, b - a, shade, rot=(0, pi / 2, 0))
+        box((a + b) / 2, YF + 0.06, OPEN_H - 0.05, b - a - 0.02, 0.012, 0.02, silver, 0.004)
+        box(a + 0.02, YF + 0.04, OPEN_H, 0.01, 0.03, 0.08, alu, 0.002)
     # Chain loops inside the roller, one at the outer end of each shade.
     for x in (w0 + .07, w1 - .07):
-        tube([(x-.012, YF+.093, 2.0),(x-.012, YF+.093, 1.02),
-              (x, YF+.093, .987),(x+.012, YF+.093, 1.02),(x+.012,YF+.093,2.)],.0023,chrome)
+        tube([(x-.012, YF+.093, 2.05),(x-.012, YF+.093, 1.02),
+              (x, YF+.093, .987),(x+.012, YF+.093, 1.02),(x+.012,YF+.093,2.05)],.0023,chrome)
         box(x,YF+.093,.992,.022,.012,.048,alu,.005)
     # The light switch, flush on the south wall where the open door
     # doesn't cover it. Clicking it turns the office light off and on.

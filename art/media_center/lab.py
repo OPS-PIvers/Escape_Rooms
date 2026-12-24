@@ -46,7 +46,7 @@ def build():
     with item("outlets"):
         with group((-3.98, 9.299, 1.13)):
             red_outlet()
-        with group((-6.164, 9.2062, 1.10)):
+        with group((-5.91, 9.2062, 1.10)):
             red_outlet()
     with item("lab-proof"), group((-3.16, 8.86, .9)):
         recording.proof_box()
@@ -88,8 +88,8 @@ def build():
     # Deep acoustic panels behind the public glazing, with a reveal and
     # felt baffles. The old outside door is still in its original frame.
     with item("booth-wall"):
-        box(-7.61, 6.265, 1.38, 1.91, .046, 2.62, F.sofa_blue, .008)
-        for i in range(16):
+        box(-7.5325, 6.265, 1.38, 2.065, .046, 2.62, F.sofa_blue, .008)
+        for i in range(17):
             box(-8.53 + i*.12, 6.308, 1.39, .045, .042, 2.55, F.honey, .004)
         for i in range(6):
             box(-8.566, 6.56+i*.48, 1.45, .105, .442, 1.84, F.sofa_blue, .023)

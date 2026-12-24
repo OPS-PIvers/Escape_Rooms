@@ -381,28 +381,34 @@ export function contacts(parts, scene) {
     if (!STANDS.test(name)) continue;
     part.updateWorldMatrix(true, true);
     const root = new Map(), find = k => { while (root.get(k) !== k) k = root.get(k); return k; };
+    const risen = [];
     part.traverse(o => {
       if (!o.isMesh || !o.geometry.index) return;
       const { position } = o.geometry.attributes, { index } = o.geometry;
       for (let i = 0; i < index.count; i += 3) {
-        let last = null;
+        let last = null, up = false;
         for (let j = 0; j < 3; j++) {
           p.fromBufferAttribute(position, index.getX(i + j)).applyMatrix4(o.matrixWorld);
+          if (p.y > .02) up = true;
           if (p.y > .02 || p.y < -.02) continue;
           const key = Math.round(p.x * 500) + "," + Math.round(p.z * 500);
           if (!root.has(key)) root.set(key, key);
           if (last !== null) root.set(find(key), find(last));
           last = key;
         }
+        if (up && last !== null) risen.push(last);
       }
     });
+    // A side table's foot is a plate lying on the carpet: too thin to shade it.
+    const tall = new Set(risen.map(find));
+    const plate = points => [0, 1].every(k => Math.max(...points.map(q => q[k])) - Math.min(...points.map(q => q[k])) > .2);
     const groups = new Map();
     for (const key of root.keys()) {
       const top = find(key);
       if (!groups.has(top)) groups.set(top, []);
       groups.get(top).push(key.split(",").map(v => v / 500));
     }
-    for (const points of groups.values()) if (points.length > 2) patch(points, name === "chromebooks");
+    for (const [top, points] of groups) if (points.length > 2 && (tall.has(top) || !plate(points))) patch(points, name === "chromebooks");
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));

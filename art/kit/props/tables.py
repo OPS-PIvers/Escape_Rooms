@@ -7,7 +7,7 @@ Long side along x unless noted."""
 from math import atan2, cos, hypot, pi, sin, tau
 
 from forms import loft, rrect, sheet
-from studio import box, brass, cyl, item, lathe, mark, tube
+from studio import box, brass, cyl, item, lathe, mark, mesh, tube
 
 from props import finishes as F
 from props.seating import caster
@@ -98,7 +98,15 @@ def side_table(h=0.665, dia=0.42, reach=0.30):
     """A small round laptop table whose post stands to one side, so its
     foot slides under a chair: the foot runs toward +Y."""
     mark("table", w=dia, d=dia, h=h)
-    cyl(0, 0, h - 0.002, dia / 2 - 0.001, 0.004, F.door_walnut, n=56)
+    # A flat sheet of veneer: turned like a cylinder, its grain would run out
+    # from the middle like the spokes of a wheel.
+    rim, n = dia / 2 - 0.001, 56
+    rings = [(0.0, h)] + [(rim * k / 3, h) for k in (1, 2, 3)] + [(rim, h - 0.004)]
+    pts = [(r * cos(i * tau / n), r * sin(i * tau / n), z) for r, z in rings[1:] for i in range(n)]
+    faces = [(n * j + i, n * (j + 1) + i, n * (j + 1) + (i + 1) % n, n * j + (i + 1) % n) for j in range(3) for i in range(n)]
+    faces += [(3 * n + n, i, (i + 1) % n) for i in range(n)]
+    pts.append((0, 0, h))
+    mesh("Side table top", pts, faces, F.door_walnut, uv=[(0.75 + 0.51 * x, 0.25 + 0.51 * y) for x, y, _ in pts])
     cyl(0, 0, h - 0.012, dia / 2, 0.016, F.black_plastic, n=56)
     cyl(0, -0.02, h - 0.024, 0.055, 0.008, F.black_plastic, n=28)
     cyl(0, -0.02, (h - 0.02) / 2, 0.016, h - 0.03, F.black_plastic, n=24)
