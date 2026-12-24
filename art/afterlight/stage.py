@@ -39,7 +39,8 @@ class StationRules(Rules):
         return super().in_preview(obj, name, p)
 
     def charted(self, name, mat):
-        return name in LEAVES or (not name.startswith("mov-") and name not in CLEAR)
+        # Kit's locker door opens, but shut it has to match its neighbours.
+        return name in LEAVES or name == "mov-locker" or (not name.startswith("mov-") and name not in CLEAR)
 
     def density(self, name):
         # Small things read from a hand's breadth away need finer shadows.
@@ -59,7 +60,7 @@ class StationRules(Rules):
 
     def casts_shadow(self, name):
         # The film and the spare lens are not there until they are put in.
-        if name in ("negative", "insert", "etch"):
+        if name in ("negative", "insert", "etch", "buttons"):
             return False
         return name in LEAVES or (name not in CLEAR and not name.startswith("mov-"))
 
@@ -89,7 +90,7 @@ LAYOUT = dict(
         "architecture+door", "architecture+mov-door", "door+mov-door", "door+gallery",
         "mov-door+mov-doorglass", "mov-door+mov-doorwheel", "mov-exit+mov-exitglass", "mov-exit+mov-exitwheel",
         "exit+gallery", "exit+mov-exit", "gallery+mov-exit", "architecture+east", "architecture+west",
-        "liquid+rack", "liquid+glassware", "etch+glassware", "etch+liquid", "borosilicate+etch", "bath+etch", "bathwater+etch", "borosilicate+liquid", "bathwater+borosilicate", "bath+bathwater",
+        "buttons+oilskins", "liquid+rack", "liquid+glassware", "etch+glassware", "etch+liquid", "borosilicate+etch", "bath+etch", "bathwater+etch", "borosilicate+liquid", "bathwater+borosilicate", "bath+bathwater",
         "borosilicate+feed0", "borosilicate+feed1", "borosilicate+feed2",
         # Bottles on the shelves: glass in one piece, stoppers and labels in another.
         *[g + "+" + p for g in ("borosilicate", "stock") for p in ("west", "east", "window", "gallery")],

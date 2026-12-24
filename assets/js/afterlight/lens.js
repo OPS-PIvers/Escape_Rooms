@@ -45,8 +45,8 @@ export function pilotLens(set,relay){
         float glint=pow(max(0.,cos(a-2.25)),14.)*.9+pow(max(0.,cos(a+.75)),20.)*.5+pow(max(0.,cos(a-.35)),30.)*.35;
         vec3 metal=(vec3(.005,.005,.004)+vec3(.30,.235,.13)*glint*(.6+.4*spun)*smoothstep(.03,.15,r))*smoothstep(lip+.004,lip-.004,r);
         metal+=vec3(.36,.36,.32)*smoothstep(.006,.001,abs(r-lip))*(.35+.65*glint);
-        float stay=smoothstep(.0085,.0060,abs(sin((a-.52)*1.5)*r/1.5))*step(.05,r)*step(r,lip);
-        metal=mix(metal,vec3(.010,.011,.011),stay*.9);
+        float stay=smoothstep(.0125,.0020,abs(sin((a-.52)*1.5)*r/1.5))*smoothstep(.05,.09,r)*smoothstep(lip+.004,lip-.012,r);
+        metal=mix(metal,vec3(.010,.011,.011),stay*.72);
         float drum=smoothstep(lip,.30,r);
         return lit+metal+vec3(.24,.27,.27)*rim*.5+vec3(.002,.003,.003)
           // Cooling slots in the drum let in a little of the red lamp.

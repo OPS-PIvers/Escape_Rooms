@@ -29,7 +29,7 @@ def lockers():
                         box(.068,.014,.031+i*.074,.262,.276,.071,m,.004,(0,0,-.041+i*.119))
                     jar(-.147,-.107,0,.328,bottle,'R')
                 for i in range(3):jar(-.137+.138*i,.03,1.669,.286,cream,'LS')
-                light((0,-.406,1.518),4,'ffdb9d',.119)
+                light((0,-.236,1.535),2.4,'ffdb9d',.03)
                 with item('mov-reel'),up_close():
                     cyl(0,-.12,1.29,.152,.042,bronze,front)
                     for y in (-.145,-.095):
@@ -61,8 +61,8 @@ def lockers():
         with group((.047,-.329,1.266),(0,.127,0)):
             # The game puts the picture itself on this mount (apparatus.js).
             box(0,0,0,.150,.0022,.182,linen,.0006)
-            cyl(0,-.004,.079,.0085,.006,red,front,.002,28)
-            ball(0,-.0075,.079,.0070,.0035,.0070,red,n=20)
+            # A flat magnet holds it to the door.
+            lathe(0,-.0011,.079,[(0,0),(.0098,0),(.0104,.0007),(.0104,.0034),(.0097,.0042),(0,.0042)],black,36,front)
             typeface('HOME   /   1964',0,-.0014,-.0745,.0105,ink)
 
 becket=material('Canvas becket','b9a985',.9,speckle=60)
@@ -74,8 +74,12 @@ def notice():
             for j in range(2):
                 x=(i-1)*.397
                 z=1.412+.364*j
-                clipboard(x,.172,z,'',(-.05,.03,-.02,.06,-.04,.02)[i+j*3],front)
-                cyl(x,.132,z+.137,.012,.016,red,front)
+                lean=(-.05,.03,-.02,.06,-.04,.02)[i+j*3]
+                clipboard(x,.172,z,'',lean,front)
+                # Each hangs by a ring from a brass cup hook.
+                with group((x,.172,z),front),group(rot=(0,0,lean)):
+                    ring(0,.1755,.0085,.0088,.0014,steel,n=30)
+                    lathe(0,.1815,-.034,[(0,0),(.0021,0),(.0021,.044),(.0046,.0445),(.0052,.0465),(.0040,.0490),(0,.0500)],brass,24)
         box(0,.138,1.122,1.56,.217,.048,oak)
         for s in (-1,1):
             # Each strut stands in a foot screwed through the tiles.
@@ -146,9 +150,11 @@ gel_cyan=material('Filter lacquer cyan','2f8f9c',.24,.05,coat=.6)
 gel_violet=material('Filter lacquer violet','6a4a94',.24,.05,coat=.6)
 plank=material('Slate 9','3a3631',.36,.04)
 
+film_base=material('Film base','160d08',.82)
+
 def viewer():
     with item('viewer'),up_close():
-        box(0,0,.425,.987,.326,.851,cream,.034)
+        with group((0,0,.425),front):rounded(.987,.851,.326,.036,cream)
         box(0,-.168,.487,.902,.034,.586,black,.015)
         box(0,-.191,.487,.839,.022,.521,reader,.007)
         for i in range(12):
@@ -164,7 +170,7 @@ def viewer():
             box(-.21+i*.21,-.323,.062,.180,.108,.026,m,.010)
             box(-.21+i*.21,-.352,.0752,.050,.008,.0012,ivory,0)
     with item('negative'):
-        box(0,-.215,.462,.738,.01,.36,bronze,.005)
+        box(0,-.215,.462,.738,.01,.36,film_base,.005)
         for i in range(4):box((i-1.5)*.1755,-.221,.462,.163,.006,.256,amber,.004)
         for j in range(2):
             for i in range(28):box(-.343+i*.025,-.223,.31+j*.298,.014,.004,.018,dial,0)

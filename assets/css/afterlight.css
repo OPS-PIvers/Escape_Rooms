@@ -150,7 +150,7 @@ summary+p{padding-top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #title:focus{outline:none}
 body:has(dialog[open]) #hud{visibility:hidden}
-.pulse{display:grid;grid-template-columns:1fr auto;gap:5px}
+.pulse{display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center}
 .pulse b{font-size:1.26rem;white-space:pre;line-height:1.2}
 .instrument .wheel{font:bold 1.8rem var(--mono);background:linear-gradient(#152427,#5e6a65 45%,#233333 64%,#0a1414);color:#fff5dc;border-width:0 3px;border-color:#ba9550}
 

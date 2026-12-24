@@ -153,10 +153,10 @@ if(family>=20){
     // from boots and mop heads along the plinth.
     float broad=cloud(at*3.1),fine=cloud(at*23.);
     float peel=noise3(at*430.)*resolve(.0023,footprint);
-    float kick=(1.-smoothstep(.1,.52,at.y))*smoothstep(.43,.72,cloud(at*vec3(5.,19.,5.)));
-    float chip=smoothstep(.755,.775,cloud(at*41.))*(1.-smoothstep(.0,.9,at.y))*resolve(.006,footprint);
+    float kick=(1.-smoothstep(.1,.52,at.y))*smoothstep(.40,.80,cloud(at*vec3(5.,13.,5.)));
+    float chip=smoothstep(.735,.765,cloud(at*27.))*(1.-smoothstep(.06,.34,at.y))*resolve(.010,footprint);
     k=.965+.07*broad+.035*(fine-.5);
-    k*=1.-.2*kick;
+    k*=1.-.12*kick;
     albedo=mix(albedo*k,vec3(.045,.043,.04),chip*.8);
     dr=.13+.05*(broad-.45)+.04*(fine-.5)+.14*kick+.25*chip;
     h=-.00005*chip;
@@ -222,28 +222,42 @@ if(family>=20){
       albedo*=(.80+.40*brush)*(1.-.30*boot);dr+=.10*(brush-.5)+.16*boot;
     }
     // The bright strip along the sill would mirror each lamp as a stain.
-    if(at.z<-3.2&&at.y<1.1)dr+=.34;
+    if(at.z<-3.2&&abs(at.x)<2.64&&abs(at.y-1.)<.05)dr+=.34;
   }else if(family==23&&at.z>7.6&&at.y<.02&&n.y>.6){
     // Larch deck boards, silvered by weather and wet through. The rain stands
     // in the low places and takes the colour of the sky.
     float b=(at.z-7.5955)/.177,id=floor(b),across=(fract(b)-.5)*.177;
     float b1=hash3(vec3(id,3.,7.)),b2=hash3(vec3(id,8.,2.)),b3=hash3(vec3(id,1.,5.));
     float warp=cloud(vec3(at.x*1.15+b1*31.,b2*9.,across*8.));
-    // The rings part round a knot or two in each board.
-    vec2 k=vec2((at.x-(b1-.5)*3.6)*.42,across-(b2-.5)*.09);float knot=exp(-dot(k,k)*2600.),round_=exp(-dot(k,k)*420.);
-    float rings=.5+.5*sin(across*230.+warp*15.+round_*7.+b3*20.);
-    rings=mix(.5,rings,resolve(.020,footprint));
-    float fibre=cloud(vec3(at.x*6.+b1*50.,1.,at.z*360.))-.45;fibre*=resolve(.0035,footprint);
+    // Reeded for the feet: straight grooves run the length of each board, clear
+    // of its edges, and the ridges between them are worn along the usual path.
+    float reach=(abs(across)-.0765)/max(footprint,.0004),land=clamp(.5-reach,0.,1.);
+    float reed=abs(fract(across/.0118)-.5)*.0118,soft=max(footprint*.75,.00045);
+    float groove=mix(.36,smoothstep(.0021+soft,.0021-soft,.0059-reed),resolve(.0118,footprint))*land;
+    // Tight, straight growth rings, parting round a knot in some of the boards.
+    vec2 k=vec2((at.x-(b1-.5)*3.6)*.30,across-(b2-.5)*.09);float k2=dot(k,k)+(b3<.45?0.:9.),knot=exp(-k2*9000.),round_=exp(-k2*1300.);
+    float drift=(cloud(vec3(at.x*.9+b1*31.,b2*9.,across*3.))-.45)*.030;
+    float late=noise3(vec3(at.x*1.4+b1*50.,b3*9.,(across+drift+round_*.012)*640.));
+    float ring_=smoothstep(.30,.75,late);ring_=mix(.5,ring_,resolve(.0032,footprint));
+    float fibre=noise3(vec3(at.x*22.+b2*50.,1.,at.z*1500.))-.5;fibre*=resolve(.0014,footprint);
     float tread=exp(-at.x*at.x*2.2)*(.6+.4*warp);
-    albedo=mix(vec3(.052,.044,.036),vec3(.150,.128,.102),clamp(.18+.50*rings+.55*fibre+.18*tread,0.,1.))*(.62+.76*b2);
-    albedo=mix(albedo,vec3(.030,.021,.015),knot*.85);
-    // Two screws in every board over each joist.
-    vec2 q=vec2(mod(at.x+.33,.66)-.33,abs(across)-.052);float screw=smoothstep(.0068,.0052,length(q))*resolve(.004,footprint);
-    albedo=mix(albedo,vec3(.060,.058,.056),screw);
-    float pool=smoothstep(.44,.60,cloud(vec3(at.x*1.5+b3*.35,4.,at.z*2.1))+.16*(warp-.5)-.05*rings-1.6*max(0.,abs(across)-.070));
-    albedo*=mix(.70,.44,pool);
-    dr=mix(-.12+.16*(1.-rings)+.10*fibre,-.30,pool);
-    h=(.00030*rings+.00022*fibre-.0006*screw)*(1.-.92*pool)*facing;
+    // Silver over brown: weather greys the ridges and leaves the wood in the grooves.
+    vec3 larch=mix(vec3(.186,.174,.152),vec3(.182,.146,.102),b3*.6);
+    albedo=larch*(.66+.40*ring_+.30*fibre+.20*tread)*(.74+.44*b2)*(.86+.28*warp);
+    albedo=mix(albedo,vec3(.030,.021,.015),knot*.8);
+    albedo*=1.-.74*groove;
+    // Drying checks open along the grain near the ends of the boards.
+    float check=smoothstep(.80,.86,noise3(vec3(at.x*3.1+b3*40.,2.,(across+drift)*230.)))*resolve(.003,footprint)*(1.-groove);
+    albedo*=1.-.55*check;
+    // Two countersunk screws in every board over each joist.
+    vec2 q=vec2(mod(at.x+.33,.66)-.33,abs(across)-.053);float d=length(q),sink=smoothstep(.0092,.0080,d)*resolve(.005,footprint),screw=smoothstep(.0068,.0060,d)*resolve(.004,footprint);
+    float slot=smoothstep(.0011,.0006,abs(q.x*cos(b1*9.+floor((at.x+.33)/.66))+q.y*sin(b1*9.+floor((at.x+.33)/.66))))*screw*resolve(.0016,footprint);
+    albedo=mix(albedo,vec3(.020,.017,.014),sink);
+    albedo=mix(albedo,vec3(.118,.112,.104)*(1.-.8*slot),screw);groove*=1.-sink;
+    float pool=smoothstep(.46,.60,cloud(vec3(at.x*1.5+b3*.35,4.,at.z*2.1))+.16*(warp-.5)-1.6*max(0.,abs(across)-.070));
+    albedo*=mix(.80,.52,pool);
+    dr=mix(-.16+.12*(1.-ring_)+.10*fibre+.14*groove,-.32,pool);
+    h=(-.00075*groove*resolve(.0118,footprint)+.00005*ring_+.00004*fibre-.0003*check-.0005*sink+.0003*screw)*(1.-.90*pool)*facing;
   }else if(family==23){
     // Riven slate, sealed and mopped. Each slab was split from its own block,
     // so it has its own colour, its own lie, and shallow steps where the
@@ -266,7 +280,7 @@ if(family>=20){
     // From far off and low down the joint is thinner than a pixel. The slab's
     // own rim takes its shade, or it would show as a row of dots.
     vec2 reach=fwidth(at.xz);
-    if(slab)albedo*=1.-.46*smoothstep(.004,.014,max(reach.x,reach.y))*max(1.-smoothstep(0.,reach.x*.9+.0001,.3768-abs(in_.x)),1.-smoothstep(0.,reach.y*.9+.0001,.3368-abs(in_.y)));
+    if(slab)albedo*=1.-.46*smoothstep(.0012,.007,max(reach.x,reach.y))*max(1.-smoothstep(0.,reach.x*.9+.0001,.3768-abs(in_.x)),1.-smoothstep(0.,reach.y*.9+.0001,.3368-abs(in_.y)));
     // Traffic has polished the way round the island.
     float path=slab?smoothstep(.95,.25,abs(length(max(abs(at.xz-vec2(0.,-.59))-vec2(1.45,.55),0.))-.62)):0.;
     dr=.12+.10*(grit-.5)+.12*(lie-.5)+.10*worn-.13*path*(.6+.8*bed);

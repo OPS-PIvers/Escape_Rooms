@@ -2,7 +2,7 @@
 polariscope, the key press and the things three people leave lying about
 in a room they work in. Metres; each builds at the origin, front to -Y."""
 from workshop import *
-from forms import loft
+from forms import loft, rrect
 from math import exp
 from math import sqrt
 import math
@@ -201,8 +201,10 @@ def hung_coat(m,trim,fasten=brass,share=.13):
         with group(tuple(c),tuple(d.to_track_quat('Z','Y').to_euler())):
             lathe(0,0,0,[(0,0),(r*.9,0),(r,.0014),(r,.0030),(r*.86,.0040),(r*.70,.0034),(0,.0030)],fasten,32)
             for k in range(4):cyl(.0026*cos(k*pi/2+.8),.0026*sin(k*pi/2+.8),.0034,.0009,.0008,trim,n=8)
-    for z in (.205,.355,.505,.655,.805):button(.012,-z)
-    for s in (-1,1):button(s*.140,-.600,.0085)
+    # Sewn on flat: as a separate piece they throw no shadow into the cloth,
+    # whose few vertices would stretch each one into a slit.
+    with item('buttons'):
+        for z in (.205,.355,.505,.655,.805):button(.012,-z)
     # The loop, over the hook.
     back=p[(q[:,2]>.030)&(X<.026)&(q[:,1]>.02)]
     x,y,z=back.mean(axis=0) if len(back) else (0,-.03,-.02)
@@ -217,10 +219,10 @@ def bucket_and_mop():
         box(s*.1385,0,.232,.005,.034,.040,zinc_,.0015);cyl(s*.1425,0,.236,.0055,.006,steel,side,n=14)
     tube([(-.146,0,.236),(-.150,-.050,.205),(-.110,-.130,.160),(0,-.158,.140),(.110,-.130,.160),(.150,-.050,.205),(.146,0,.236)],.0030,steel,bezier=True,res=3)
     # Handle leaning into the corner, and the wet head slumped over the rim.
-    a,b=Vector((-.012,.010,.150)),Vector((-.070,.215,1.330))
+    a,b=Vector((-.012,.010,.150)),Vector((-.130,.205,1.300))
     q=(b-a).to_track_quat('Z','Y').to_euler();l=(b-a).length
     with group(tuple(a),tuple(q)):
-        lathe(0,0,0,[(0,0),(.0125,0),(.0125,l-.02),(.0105,l-.006),(0,l)],oak,28)
+        lathe(0,0,0,[(0,0),(.0125,0),(.0125,l-.02),(.0105,l-.006),(0,l)],ash,28)
         lathe(0,0,0,[(.013,.030),(.026,.028),(.034,.012),(.034,-.008),(0,-.010)],steel,40)
     import random
     r_=random.Random(8)
@@ -229,6 +231,7 @@ def bucket_and_mop():
         tube([(-.012+o*cos(t),.008+o*sin(t),.150),(-.012+(o+.022)*cos(t),.008+(o+.022)*sin(t),.128),(reach_*cos(t+.1)*.9,reach_*sin(t+.1)*.9,.075),(reach_*cos(t+.35),reach_*sin(t+.35),low-.012)],.0042,mophead,bezier=True)
 
 mophead=material('Mop hawser cotton','a39a83',.93,speckle=50)
+ash=material('Mop handle ash','a98d62',.62)
 zinc_=material('Galvanised pail','8f999a',.42,.62)
 
 
@@ -633,6 +636,13 @@ def storm_lantern():
     lathe(0,0,.09,[(0,0),(.007,.004),(.0085,.013),(.004,.032),(0,.042)],flame,20)
 
 
+def rounded(w,d,h,r,m,n=7):
+    """A block with one true radius on every edge and corner."""
+    turn=[(1-sin(i*pi/2/n),1-cos(i*pi/2/n)) for i in range(n+1)]
+    ring_=lambda q,z:rrect(w-2*q*r,d-2*q*r,max(r*(1-q),.0004),n,z)
+    loft([ring_(q,-h/2+r*u) for q,u in turn]+[ring_(q,h/2-r*u) for q,u in reversed(turn)],m)
+
+
 def suitcase(w=.6,d=.4,h=.2,m=canvas_,label=None):
     """A fibre suitcase lying flat, handle toward -Y. Origin on its base."""
     seam=h*.6
@@ -648,7 +658,7 @@ def suitcase(w=.6,d=.4,h=.2,m=canvas_,label=None):
         for sy in (-1,1):
             for z in (.022,h-.022):
                 with group((sx*(w/2-.021),sy*(d/2-.021),z)):
-                    box(0,0,0,.047,.047,.047,hide,.017)
+                    rounded(.047,.047,.047,.015,hide)
                     cyl(sx*.004,sy*.0238,0,.0032,.0016,brass,front,n=14)
     # Two hinged clasps, a lock, and a stitched handle in its loops.
     for s in (-1,1):

@@ -138,7 +138,9 @@ def dress_extinguisher():
             typeface('I. M.',0,-.0012,-.010,.0085,blue)
 
 def wallboard(x,z,w,h,title):
-    box(x,.265,z,w,.083,h,wood,.009)
+    # The stiles run the other way from the back, so their grain does too.
+    box(x,.265,z,w-.040,.083,h,wood,.006)
+    for s in (-1,1):box(x+s*(w/2-.0205),.265,z,.041,.0834,h+.0004,wood,.007)
     box(x,.215,z,w-.058,.022,h-.059,hide)
     plaque(title,x,.197,z+h/2-.104,w*.77,.093,brass,black)
     for s in (-1,1):
@@ -197,8 +199,8 @@ def optical():
             for z in (.071,1.007):screw(s*.66,-.19,z,.009)
         gauge(.582,-.225,.743,.093,'lx',driven=True)
         gauge(.582,-.225,.485,.093,'lx',driven=True)
-        cyl(-.58,-.209,.485,.101,.064,black,front)
-        ring(-.58,-.249,.485,.09,.009,brass,front)
+        cyl(-.58,-.209,.485,.0905,.064,black,front)
+        ring(-.58,-.249,.485,.0815,.009,brass,front)
         light((0,-.692,.92),8,"97dfff",.27)
         typeface('REFERENCE',-.58,-.192,.346,.026)
         for i in range(7):box(.575,-.19,.15+i*.019,.142,.002,.008,black)
