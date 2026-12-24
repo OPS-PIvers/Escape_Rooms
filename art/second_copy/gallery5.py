@@ -41,8 +41,8 @@ def build():
             X.wall_drawer(0.74, 0.25, 0.23, "mail-drawer", "MAIL")
     board_on(G5, "east", 1.75, "g5-letters", 1.5, title_size=0.1, top=2.5, fit=1.24)
     with on_wall(G5, "east", 5.9), item("frame-g5-flour"):
-        framed(1.14, 0.752, 2.31, image="g5_flour.jpg")
-        X.caption(1.1, "Packing flour, 1939", "A Minneapolis mill fills and sews its sacks.", "Farm Security Administration. Library of Congress.", top=1.779, size=0.042, title_size=0.054)
+        framed(1.14, 0.752, 2.45, image="g5_flour.jpg")
+        X.caption(1.1, "Packing flour, 1939", "A Minneapolis mill fills and sews its sacks.", "Farm Security Administration. Library of Congress.", top=1.919, size=0.042, title_size=0.054)
     # The mill, cut open, under it.
     with item("mill-case"), group((MILL[0], MILL[1], 0), rot=(0, 0, -pi / 2)):
         museum.vitrine(1.62, 0.78, 0.82, hood=0.76, lining=F.case_linen, glow=2.6)
@@ -70,12 +70,25 @@ def build():
         X.mine_car(m=F.ore_picture, dark=F.ore_dark_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.8))
     with item("ore-case"), group((5.22, y0 + 0.62, 0), rot=(0, 0, pi)):
         museum.vitrine(0.78, 0.5, 0.92, hood=0.34, lining=F.case_linen, glow=1.2)
-        with group((-0.2, 0.0, 0.936), rot=(0, 0, 0.5)):
-            X.rock(0.115, 5, F.ore_picture, n=22, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.7))
-        with group((0.0, 0.11, 0.936), rot=(0, 0, -0.6)):
-            X.rock(0.062, 9, F.ore_dark_picture, n=18, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.7))
-        with group((0.22, -0.05, 0.936), rot=(0, 0, 0.35), scale=(1.35, 1.35, 1.35)):
+        # The soft ore the range began with, the hard rock it came down to,
+        # the pellets that rock is ground and baked into, and a miner's lamp.
+        rock = (*atlas.uv2("tex_rock_face.jpg"), 0.42)
+        with group((-0.225, 0.07, 0.936), rot=(0, 0, 0.5)):
+            X.specimen(0.098, 5, F.ore_picture, wrap=rock, detail=5)
+        with group((0.0, 0.1, 0.936), rot=(0, 0, -0.6)):
+            X.specimen(0.068, 9, F.ore_dark_picture, wrap=rock)
+        with group((0.1, -0.03, 0.936)):
+            X.pellet_dish(0.056)
+        with group((0.26, 0.07, 0.936), rot=(0, 0, 0.35), scale=(1.45, 1.45, 1.45)):
             X.carbide_lamp()
+        for x, title, line in (
+            (-0.245, "Hematite", "Soft red ore"),
+            (-0.045, "Taconite", "Hard, low-iron rock"),
+            (0.105, "Pellets", "Taconite, ground and baked"),
+            (0.27, "Carbide lamp", "Worn on a miner\u2019s cap"),
+        ):
+            with group((x * 1.02, -0.188, 0.936)):
+                X.specimen_card(title, line, 0.142)
     with item("label-ore"), group((8.75, y0 + 0.75, 0), rot=(0, 0, pi - 0.3)):
         label("label-ore")
     # North wall: the pineries, arrivals, a newspaper.
@@ -101,14 +114,14 @@ def build():
     board_on(G5, "west", 1.4, "g5-sign", 1.8, title_size=0.13, top=2.5, fit=1.1)
     with item("lights"):
         ty, tz = DEPOT["y"], GALLERY_H
-        for tx in (5.7, 10.55):
+        for tx in (5.7, 10.1):
             box(tx, ty, tz - 0.015, 0.04, 5.4, 0.03, studio.black, 0.004)
         for (tx, hy, aim, power) in (
             (5.7, 10.4, (7.6, 10.9, 0.5), 16),
             (5.7, 12.0, (8.4, 12.0, 1.0), 20),
             (5.7, 13.6, (7.6, 13.2, 0.5), 16),
-            (10.55, 12.0, (x1, 12.0, 1.8), 22),
-            (10.55, 9.8, (7.3, y0 + 0.4, 0.9), 16),
+            (10.1, 12.0, (x1, 12.0, 1.8), 22),
+            (10.1, 9.8, (7.3, y0 + 0.4, 0.9), 16),
             (5.7, 14.4, (5.9, y1 - 0.4, 0.7), 14),
         ):
             spot((tx, hy, tz), aim, power)

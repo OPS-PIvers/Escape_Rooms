@@ -36,6 +36,11 @@ class Rules:
     # With `bounced`: how much a surface darkens within 15 cm of what stands
     # on it (0 to 1), for contact finer than the light charts.
     contact = 0.0
+    # Small parts take light at their corners alone. Where a corner is sunk in
+    # something (a pilaster's edge in its pedestal, a bar let into a frame)
+    # the dark in there would run the length of the part; True lights such a
+    # corner from the nearest open point along its own edges instead.
+    unbury = False
     # Count finishes that look alike once (they share a material slot).
     merge_finishes = False
     # Pieces whose corners snap to one half-millimetre grid shared by the

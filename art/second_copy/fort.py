@@ -17,7 +17,7 @@ from random import Random
 
 import atlas
 import studio
-from diorama import _water
+from props import exhibits
 from props import finishes as F
 from studio import box, cyl, ebony, group, lathe, mesh, oak, text
 
@@ -27,7 +27,7 @@ from studio import box, cyl, ebony, group, lathe, mesh, oak, text
 W, D = 1.3, 0.52
 MINNESOTA = [(-0.7, -0.17), (-0.35, -0.19), (0.0, -0.17), (0.3, -0.15), (0.46, -0.13), (0.7, -0.1)]
 MISSISSIPPI = [(0.42, 0.3), (0.445, 0.16), (0.465, 0.03), (0.49, -0.09)]
-PIKE = (0.585, 0.0, 0.052, 0.062)  # island centre and half axes
+PIKE = (0.582, 0.004, 0.062, 0.064)  # island centre and half axes
 PLATEAU, FLOOD, FAR = 0.075, 0.014, 0.034
 WATER = 0.008
 FORT = (0.09, 0.05, 0.0)  # centre of the walls on the plateau, yaw
@@ -74,10 +74,11 @@ def height(x, y):
     ix, iy, ia, ib = PIKE
     island = ((x - ix) / ia) ** 2 + ((y - iy) / ib) ** 2
     if island < 1.0:
-        return FLOOD + 0.006 * (1 - island)
-    if near < hw:
+        return WATER - 0.003 + (FLOOD + 0.006 * (1 - island) - WATER + 0.003) * _smooth(0.0, 0.2, 1 - island)
+    # Its own channel round it, so it stands in the two rivers' water.
+    if near < hw or island < 1.7 or (x > 0.48 and -0.1 < y < -0.045):
         return 0.0
-    bank = _smooth(hw, hw + 0.012, near)
+    bank = min(_smooth(hw, hw + 0.012, near), _smooth(1.7, 2.1, island))
     if bluff:
         # Bottom land along the foot, then the limestone face up to the
         # plateau, steepest near the point.
@@ -140,8 +141,6 @@ def terrain():
             a = j * (nx + 1) + i
             for tri in ((a, a + 1, a + nx + 2), (a, a + nx + 2, a + nx + 1)):
                 poly = [pts[k] for k in tri]
-                if max(p[2] for p in poly) < WATER - 0.003:
-                    continue
                 for part, out in ((_clip(poly, 3, 0.05, False), turf), (_clip(poly, 3, 0.93, True), turf)):
                     if len(part) > 2:
                         out.append(part)
@@ -153,7 +152,9 @@ def terrain():
     s0, t0, s1, t1 = atlas.uv2("tex_strata.jpg")
 
     def turf_uv(x, y):
-        return (u0 + (u1 - u0) * _fold((y + D / 2) / 0.27), v0 + (v1 - v0) * _fold((x + W / 2) / 0.54))
+        # Once across the model, and turned back on itself in the bed of
+        # the Mississippi, where no one sees it.
+        return (u0 + (u1 - u0) * (0.01 + 0.98 * (y + D / 2) / D), v0 + (v1 - v0) * (0.01 + 0.98 * _fold((x + W / 2) / 1.115)))
 
     def face_uv(x, y, z):
         return (s0 + (s1 - s0) * _fold((x - y) / 0.32 + 7), t0 + (t1 - t0) * (0.2 + 0.6 * min(1.0, z / PLATEAU)))
@@ -176,8 +177,8 @@ def terrain():
                 # Fans, so every piece is a triangle and lights alike.
                 faces += [(f[0], f[k], f[k + 1]) for k in range(1, len(f) - 1)]
         mesh("Model ground", verts, faces, m, True, uv=uvs)
-    # The rivers, cut along their own banks.
-    _water(lambda x, y: height(x, y) - WATER, -W / 2, W / 2, -D / 2, D / 2, 0.02, level=WATER, m=F.model_river)
+    # The rivers, poured to one level over the beds.
+    exhibits.resin_water(lambda x, y: height(x, y) < WATER, -W / 2, W / 2, -D / 2, D / 2, F.model_river, WATER, 0.0075, 0.045)
 
 
 def cut_edge():
@@ -215,31 +216,6 @@ def road():
     mesh("Model road", verts, faces, F.model_road, True)
 
 
-def _blobs(points, m, name="Model trees"):
-    """Tree crowns: small rounded, lumpy heads, merged into one mesh."""
-    rnd = Random(7)
-    verts, faces = [], []
-    seg, rings = 9, 5
-    for x, y, z, r, h in points:
-        k = len(verts)
-        turn, lump = rnd.uniform(0, 6), [rnd.uniform(0.78, 1.2) for _ in range(seg * rings)]
-        verts.append((x, y, z + h))
-        for i in range(1, rings):
-            ph = pi * i / rings
-            for a in range(seg):
-                t = 2 * pi * a / seg + turn
-                q = lump[i * seg + a] * sin(ph) ** 0.8
-                verts.append((x + r * q * cos(t), y + r * q * sin(t), z + h * (0.56 + 0.44 * cos(ph)) * (0.94 + 0.06 * lump[a])))
-        verts.append((x, y, z + 0.0006))
-        ring = lambda i, a: k + 1 + (i - 1) * seg + a % seg
-        for a in range(seg):
-            faces.append((k, ring(1, a), ring(1, a + 1)))
-            for i in range(1, rings - 1):
-                faces.append((ring(i, a), ring(i + 1, a), ring(i + 1, a + 1), ring(i, a + 1)))
-            faces.append((ring(rings - 1, a + 1), ring(rings - 1, a), len(verts) - 1))
-    mesh(name, verts, faces, m, True)
-
-
 def trees():
     rnd = Random(1825)
     leafy, pines = [], []
@@ -274,8 +250,11 @@ def trees():
         (pines if rnd.random() < 0.15 else leafy).append((x, y, z, r, r * rnd.uniform(1.3, 1.8)))
         if len(leafy) + len(pines) > 430:
             break
-    _blobs(leafy, F.model_tree)
-    _blobs(pines, F.model_tree_dark, "Model pines")
+    cast = exhibits.Casting("Model trees")
+    for conifer, group_ in ((False, leafy), (True, pines)):
+        for x, y, z, r, h in group_:
+            exhibits.model_tree(cast, x, y, z, h * (1.5 if conifer else 1.25), r * (0.75 if conifer else 1.0), rnd, F.model_tree, F.model_tree_dark, F.tie_wood, 40, conifer)
+    cast.emit()
 
 
 def _gable(x, y, z, w, d, h, ridge, m, roof, yaw=0.0):
@@ -395,24 +374,29 @@ def fort():
         cyl(-0.02, 0.0, 0.045, 0.0012, 0.09, F.cart_grey, n=6)
 
 
-# Names on the model: text, x, y, angle, size, and the ground kept clear of
-# trees round each that stands on land.
+# Names on the model: text, x, y, angle, size. The two on land are set on
+# small ivory plates, with the ground kept clear of trees round them.
 NAMES = (
     ("MINNESOTA RIVER", -0.3, -0.19, 0.03, 0.026),
     ("MISSISSIPPI", 0.452, 0.135, -1.42, 0.021),
     ("BDOTE", 0.575, -0.115, 0.1, 0.028),
-    ("PIKE ISLAND", 0.585, 0.0, 0.0, 0.0165),
-    ("FORT SNELLING", FORT[0] - 0.02, FORT[1] + 0.145, 0.0, 0.032),
+    ("PIKE ISLAND", PIKE[0], PIKE[1] - 0.012, 0.0, 0.0125),
+    ("FORT SNELLING", FORT[0] - 0.16, FORT[1] + 0.14, 0.0, 0.024),
 )
-CLEAR = ((0.585, 0.0, 0.07, 0.016), (FORT[0] - 0.02, FORT[1] + 0.145, 0.19, 0.026))
+CLEAR = ((PIKE[0], PIKE[1] - 0.03, 0.066, 0.034), (FORT[0] - 0.16, FORT[1] + 0.12, 0.13, 0.045))
 
 
 def labels():
-    """River names and Bdote, set in type on the model, pale on the water
-    and dark on the land."""
+    """River names and Bdote, set in type on the model: pale on the water,
+    and on plates standing just clear of the grass."""
     for name, x, y, a, size in NAMES:
-        wet = height(x, y) < WATER
-        text(name, x, y, (WATER if wet else height(x, y)) + 0.0014, size, F.board_field if wet else ebony, "Serif-Bold", rot=(0, 0, a), spacing=1.1)
+        if height(x, y) < WATER:
+            text(name, x, y, WATER + 0.0016, size, F.board_field, "Serif-Bold", rot=(0, 0, a), spacing=1.1)
+            continue
+        w, d = exhibits.width(name, size, "Serif-Bold") * 1.08 + size * 1.1, size * 1.45
+        top = max(height(x + sx * w / 2, y + sy * d / 2) for sx in (-1, 0, 1) for sy in (-1, 0, 1)) + 0.0045
+        box(x, y, top - 0.004, w, d, 0.008, F.board_field, 0.0008)
+        text(name, x, y, top + 0.0004, size, ebony, "Serif-Bold", rot=(0, 0, a), spacing=1.05)
 
 
 def build():

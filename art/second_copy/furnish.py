@@ -162,6 +162,10 @@ def label(key):
     exhibits.lectern(0.46, v["title"], v["body"], band=getattr(F, f"band_{v['g']}"))
 
 
+# The credit under the scenes no camera could have taken.
+PAINTED = "Imagined for this exhibit. Not a photograph."
+
+
 def hall():
     # Two benches on the axis and the anniversary case between them.
     for y in (7.0, 17.0):
@@ -179,14 +183,20 @@ def hall():
                     studio.plane((0, 0.012, 0.0086), 0.42, 0.316, m, uv, rot=(0, 0, 0))
                 else:
                     box(0, 0.012, 0.0084, 0.42, 0.316, 0.0006, F.mount_shadow, 0)
+                    # A slip says why the last mount is empty.
+                    with group((0, 0.02, 0.0092), rot=(0, 0, -0.05)):
+                        box(0, 0, 0, 0.27, 0.115, 0.0008, F.copy_paper, 0)
+                        text("PRINT 3 OF 3", 0, 0.026, 0.0008, 0.024, ebony, "Sans-Bold", rot=(0, 0, 0))
+                        text("Arrives today at 3:00", 0, -0.016, 0.0008, 0.0215, ebony, "Sans-Regular", rot=(0, 0, 0))
             box(x, 0.12, 0.92, 0.3, 0.06, 0.02, oak, 0.003)
-    # The exhibits crew's work order, left on top of the glass.
-    with item("work-order"), group((0.05, 11.5, 0.9 + 0.38 + 0.0015), rot=(0, 0, pi / 2 + 0.16)):
-        box(0, 0, 0, 0.216, 0.279, 0.0012, F.copy_paper, 0)
-        box(0, 0.113, 0.0008, 0.196, 0.03, 0.0004, F.date_band, 0)
-        text("EXHIBITS \u00b7 WORK ORDER", 0, 0.113, 0.0012, 0.013, F.board_field, "Sans-Bold", rot=(0, 0, 0))
-        for k in range(7):
-            box(-0.012 * (k % 2), 0.075 - k * 0.024, 0.0008, 0.15 - 0.02 * (k % 3), 0.0028, 0.0003, ebony, 0)
+    # The exhibits crew's work order, left on top of the glass, right way
+    # up for anyone coming in from the doors (its words: story.js workOrder).
+    with item("work-order"), group((0.02, 11.36, 0.9 + 0.38 + 0.0015), rot=(0, 0, 0.1)):
+        box(0, 0, 0, 0.279, 0.216, 0.0012, F.copy_paper, 0)
+        box(0, 0.078, 0.0008, 0.257, 0.034, 0.0004, F.date_band, 0)
+        text("EXHIBITS \u00b7 WORK ORDER", 0, 0.078, 0.0012, 0.0165, F.board_field, "Sans-Bold", rot=(0, 0, 0))
+        for k, line in enumerate(("Crew off site from noon to collect", "the anniversary photographs.", "Back at 3:00 to hang this case.", "Please leave everything as it is.")):
+            text(line, -0.122, 0.036 - k * 0.0295, 0.0008, 0.0148, ebony, "Sans-Regular", rot=(0, 0, 0), align="LEFT")
     # Paintings and boards between the doorways.
     for s in (-1, 1):
         frame, u = hall_wall(s)
@@ -195,7 +205,7 @@ def hall():
                 with item(f"hall-frame-{s}-{int(y)}"), group((u(y), 0, 0)):
                     framed(1.5, 1.05, 2.25, image=HALL_PAINTINGS[(s, y)])
                     title, line = HALL_CAPTIONS[(s, y)]
-                    exhibits.caption(1.1, title, line, "Painted for this exhibit.", top=1.57, size=0.05, title_size=0.064)
+                    exhibits.caption(1.1, title, line, PAINTED, top=1.57, size=0.05, title_size=0.064)
             for y in (9.5, 14.5):
                 with group((u(y), 0, 0)):
                     printed(HALL_BOARDS[(s, y)], 1.75, title_size=0.13, top=2.78, fit=1.22)
@@ -233,6 +243,9 @@ def rotunda():
             exhibits.timeline_bay(date, BAY_W, BAY_H, BAY_Z, hook=not fixed)
             with group((0, -0.105, BAY_Z + 0.183), scale=(1.4, 1.2, 1.4)):
                 _moment(date)
+            # What it is, on a card under the ledge.
+            box(0, -0.0255, BAY_Z + 0.103, 0.62, 0.003, 0.058, F.label_card, 0.0006)
+            text(MOMENTS[date.split()[0]], 0, -0.0276, BAY_Z + 0.103, 0.034, ebony, "Serif-Regular")
             if fixed:
                 title, caption, credit = fixed
                 with group((0, -0.024, 0)):
@@ -270,13 +283,25 @@ def rotunda():
         text("timeline, rotunda", 0.42, -0.03, 0.0032, 0.012, ebony, "Sans-Regular", rot=(0, 0, 0))
 
 
+MOMENTS = {
+    "ABOUT": "Cobbles worn round by the ice",
+    "1820": "A mason\u2019s trowel and limestone",
+    "1849": "A surveyor\u2019s compass and plat",
+    "1858": "A star for the 32nd state",
+    "1862": "Pen, ink and a letter",
+    "1890": "Iron ore from the Mesabi",
+    "1948": "A radio microphone",
+    "1975": "A family\u2019s one bag",
+}
+
+
 def _moment(date):
     """The small object on a bay's ledge: something from its moment."""
     if date.startswith("ABOUT"):
         # Cobbles rounded under the ice.
         for x, r, seed, m in ((-0.14, 0.062, 3, F.cobble_a), (0.02, 0.078, 5, F.cobble_b), (0.17, 0.05, 8, F.cobble_c)):
             with group((x, 0, 0)):
-                exhibits.rock(r, seed, m, squash=0.72, n=14, rough=0.12)
+                exhibits.specimen(r, seed, m, 0.72, rough=0.3)
     elif date == "1820":
         # A mason's trowel on a block of limestone.
         box(-0.04, 0, 0.05, 0.24, 0.12, 0.1, F.limestone, 0.006)
@@ -285,16 +310,28 @@ def _moment(date):
             studio.bar((0.015, 0, 0.002), (0.05, 0, 0.03), 0.004, studio.iron)
             studio.bar((0.05, 0, 0.03), (0.13, 0, 0.034), 0.011, oak)
     elif date == "1849":
-        # A surveyor's compass.
-        studio.lathe(0, 0, 0, [(0, 0), (0.075, 0), (0.078, 0.008), (0.066, 0.03), (0.062, 0.03), (0.062, 0.022), (0, 0.022)], studio.brass, n=48)
-        studio.lathe(0, 0, 0.0225, [(0.06, 0), (0, 0)], F.pages, n=40)
-        for k in range(16):
-            a = k * pi / 8
-            studio.bar((0.046 * cos(a), 0.046 * sin(a), 0.0232), (0.058 * cos(a), 0.058 * sin(a), 0.0232), 0.0008, ebony, n=6)
-        studio.bar((-0.04, 0.012, 0.025), (0.04, -0.012, 0.025), 0.0018, F.flag_red, n=8)
-        for sx in (-1, 1):
-            box(sx * 0.105, 0, 0.006, 0.07, 0.03, 0.01, studio.brass, 0.002)
-            box(sx * 0.132, 0, 0.05, 0.004, 0.024, 0.09, studio.brass, 0.001)
+        # A surveyor's compass, its lid open, propped so the dial faces the
+        # room, and a rolled plat of the new territory's townships.
+        with group((-0.07, 0.0, 0.0)):
+            box(0, 0.016, 0.006, 0.11, 0.05, 0.012, ebony, 0.003)
+            with group((0, 0.006, 0.075), rot=(1.32, 0, 0)):
+                studio.lathe(0, 0, -0.012, [(0, 0), (0.066, 0), (0.07, 0.004), (0.07, 0.018), (0.066, 0.023), (0.061, 0.023), (0.061, 0.016), (0, 0.016)], studio.brass, n=56)
+                studio.lathe(0, 0, 0.0045, [(0.0605, 0), (0, 0)], F.pages, n=48)
+                for k in range(32):
+                    a = k * pi / 16
+                    r0 = 0.049 if k % 4 else 0.0445
+                    studio.bar((r0 * cos(a), r0 * sin(a), 0.0049), (0.057 * cos(a), 0.057 * sin(a), 0.0049), 0.0007 if k % 4 else 0.0011, ebony, n=5)
+                for ch, a in (("N", pi / 2), ("E", 0.0), ("S", -pi / 2), ("W", pi)):
+                    text(ch, 0.036 * cos(a), 0.036 * sin(a), 0.0049, 0.017, ebony, "Serif-Bold", rot=(0, 0, 0))
+                with group((0, 0, 0.0085), rot=(0, 0, 0.5)):
+                    for sy, m in ((1, F.flag_red), (-1, studio.iron)):
+                        verts = [(-0.0052, 0, 0), (0.0052, 0, 0), (0, sy * 0.043, 0), (0, 0, 0.0022)]
+                        studio.mesh("Compass needle", verts, [(0, 1, 3), (1, 2, 3), (2, 0, 3)] if sy > 0 else [(1, 0, 3), (2, 1, 3), (0, 2, 3)], m)
+                studio.lathe(0, 0, 0.0085, [(0.0036, 0), (0.0036, 0.003), (0, 0.004)], studio.brass, n=16)
+        with group((0.11, 0.01, 0.0)):
+            studio.cyl(0, 0, 0.021, 0.02, 0.19, F.pages, rot=(0, pi / 2, 0), n=32)
+            for x in (-0.035, 0.035):
+                studio.ring(x, 0, 0.021, 0.0204, 0.0016, F.flag_red, rot=(0, pi / 2, 0), n=28)
     elif date == "1858":
         # A gilt star on a stand.
         studio.lathe(0, 0, 0, [(0, 0), (0.05, 0), (0.052, 0.01), (0.012, 0.024), (0.009, 0.06), (0, 0.062)], ebony, n=32)
@@ -309,18 +346,29 @@ def _moment(date):
     elif date == "1862":
         # A pen, ink and a folded letter: this moment's voices.
         studio.lathe(-0.07, 0, 0, [(0, 0), (0.034, 0), (0.036, 0.01), (0.034, 0.05), (0.016, 0.064), (0.014, 0.08), (0.019, 0.084), (0.019, 0.09), (0, 0.09)], F.cobble_c, n=32)
-        with group((0.08, -0.01, 0.003), rot=(0, 0, 0.25)):
-            box(0, 0, 0, 0.17, 0.1, 0.004, F.pages, 0)
-            box(0, 0.026, 0.004, 0.17, 0.05, 0.004, F.pages, 0, rot=(0.12, 0, 0))
-        studio.bar((-0.015, -0.055, 0.006), (0.16, -0.035, 0.012), 0.0032, ebony)
+        # The letter has been folded in three and opened again, and still
+        # half remembers it; the quill stands in the ink.
+        with group((0.085, -0.004, 0.0015), rot=(0, 0, 0.2)):
+            rows = []
+            for j in range(13):
+                v = j / 12
+                z = 0.0045 * abs(sin(1.5 * pi * v)) * (1 - 0.35 * v)
+                rows.append([(-0.075 + 0.15 * i / 8, -0.055 + 0.108 * v, z + 0.0015 * sin(i * 0.9 + j)) for i in range(9)])
+            exhibits.grid(rows, F.pages)
+            exhibits.grid([[(x, y, z - 0.0007) for x, y, z in row] for row in rows[::-1]], F.pages)
+            for k in range(8):
+                j = 2 + k
+                v0 = rows[j]
+                exhibits.grid([[(x, y + dy, z + 0.0006) for x, y, z in v0[1 : 7 + k % 2]] for dy in (-0.0007, 0.0007)], F.iron_gall)
+        exhibits.quill((-0.07, 0, 0.07), (0.03, -0.02, 0.22))
     elif date == "1890":
         with group((-0.03, -0.012, 0)):
-            exhibits.rock(0.074, 5, F.ore_picture, n=16, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.7))
+            exhibits.specimen(0.074, 5, F.ore_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.42))
         with group((0.13, -0.02, 0)):
-            exhibits.rock(0.045, 9, F.ore_dark_picture, n=12, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.7))
+            exhibits.specimen(0.045, 9, F.ore_dark_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.42))
     elif date == "1948":
-        # A radio microphone on a desk stand, under the caption's foot.
-        with group((0.24, 0, 0), scale=(0.72, 0.72, 0.72)):
+        # A radio microphone on a desk stand, clear under the caption's foot.
+        with group((0, 0, 0), scale=(0.6, 0.6, 0.6)):
             _microphone()
     else:
         with group((0, 0, 0), scale=(0.52, 0.52, 0.52)):
@@ -418,14 +466,14 @@ def gallery3():
             exhibits.caption(min(w + 0.02, 1.3), title, line, credit, top=z - h / 2 - 0.155, size=0.042, title_size=0.054)
     with item("lights"):
         tz = GALLERY_H
-        for tx in (-6.7, -10.6):
+        for tx in (-7.3, -9.95):
             box(tx, 4.0, tz - 0.015, 0.04, 5.6, 0.03, studio.black, 0.004)
         for (tx, hy, aim, power) in (
-            (-6.7, 2.6, (MAP[0], MAP[1], 0.9), 26),
-            (-6.7, 5.6, (MODEL[0], MODEL[1], 1.0), 14),
-            (-10.6, 2.4, (RACK[0], RACK[1], 0.8), 16),
-            (-10.6, 5.6, (DESK[0], DESK[1], 0.8), 20),
-            (-6.7, 4.0, (CASE[0] + 0.6, CASE[1], 0.6), 18),
+            (-7.3, 2.6, (MAP[0], MAP[1], 0.9), 26),
+            (-7.3, 5.6, (MODEL[0], MODEL[1], 1.0), 14),
+            (-9.95, 2.4, (RACK[0], RACK[1], 0.8), 16),
+            (-9.95, 5.6, (DESK[0], DESK[1], 0.8), 20),
+            (-7.3, 4.0, (CASE[0] + 0.6, CASE[1], 0.6), 18),
         ):
             spot((tx, hy, tz), aim, power)
 
@@ -500,49 +548,73 @@ def _ends(wall, rect=G3):
 
 def convention_model():
     """Two chambers of the old capitol in miniature on a board, a hall
-    between them: Republicans in one, Democrats in the other. A cutaway
-    model: tall windowed back walls stepping down to low fronts, so the
-    visitor looks in on each chamber at its work."""
+    between them: Republicans in one, Democrats in the other, and five
+    from each round the committee's table. A cutaway model: tall windowed
+    back walls stepping down to low fronts, so the visitor looks in on each
+    chamber at its work."""
     from random import Random
 
     rnd = Random(1857)
     z = 0.916
     box(0, 0, z + 0.015, 1.36, 0.58, 0.03, oak, 0.004)
     box(0, 0, z + 0.031, 1.32, 0.54, 0.002, F.case_felt, 0)
-    coats = (ebony, studio.wood, F.cart_grey, F.archive_blue, F.bench_leather)
-    for cx, name in ((-0.36, "REPUBLICANS"), (0.36, "DEMOCRATS")):
+    cast = exhibits.Casting("Convention")
+    coats = (F.wool_navy, F.cart_grey, F.archive_blue, F.bench_leather, F.tie_wood)
+    hairs = (F.tie_wood, F.strap, F.cart_grey, F.slot_dark)
+    tall = 0.05
+
+    def sitter(x, y, yaw, coat=None):
+        exhibits.model_figure(cast, x, y, z + 0.034, yaw, tall * rnd.uniform(0.96, 1.04), rnd, coat or rnd.choice(coats), rnd.choice((F.cart_grey, F.slot_dark, F.tie_wood)), rnd.choice(hairs), F.enamel_white, F.tag_buff, True, F.barrel_oak)
+
+    def stander(x, y, yaw):
+        exhibits.model_figure(cast, x, y, z + 0.034, yaw, tall * rnd.uniform(0.98, 1.05), rnd, rnd.choice(coats), rnd.choice((F.cart_grey, F.slot_dark)), rnd.choice(hairs), F.enamel_white, F.tag_buff)
+
+    def table(x, y, w, d):
+        top = z + 0.034 + 0.0205
+        box(x, y, top, w, d, 0.0024, F.walnut_cabinet, 0.0006)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                box(x + sx * (w / 2 - 0.004), y + sy * (d / 2 - 0.004), z + 0.044, 0.0028, 0.0028, 0.02, F.walnut_cabinet, 0)
+
+    for cx in (-0.36, 0.36):
         with group((cx, 0.03, z + 0.032)):
             _chamber_walls()
-            # A carpeted floor, the speaker's dais and rows of desks.
+            # A carpeted floor, and the speaker's dais and desk.
             box(0, 0, 0.001, 0.488, 0.368, 0.002, F.oxblood_plaster, 0)
-            box(0, 0.14, 0.008, 0.22, 0.08, 0.016, oak, 0.001)
-            box(0, 0.125, 0.025, 0.12, 0.03, 0.018, oak, 0.001)
-            box(0, 0.165, 0.035, 0.034, 0.012, 0.05, ebony, 0.001)
-            box(0, 0.155, 0.022, 0.034, 0.03, 0.006, ebony, 0.001)
-            _delegate(0, 0.155, 0.016, rnd, ebony, seated=True)
-            for r in range(4):
-                for c in range(5):
-                    x, y = -0.16 + c * 0.08, 0.06 - r * 0.06
-                    box(x, y, 0.008, 0.05, 0.025, 0.016, oak, 0.001)
-                    if rnd.random() < 0.6:
-                        box(x + rnd.uniform(-0.01, 0.01), y, 0.0165, 0.014, 0.01, 0.001, F.copy_paper, 0)
-                    roll = rnd.random()
-                    if roll < 0.1:
-                        continue
-                    coat = rnd.choice(coats)
-                    if roll < 0.22:
-                        _delegate(x + 0.03, y - 0.012, 0.002, rnd, coat, seated=False)
-                    else:
-                        _delegate(x, y - 0.024, 0.002, rnd, coat, seated=True)
-            text(name, 0, -0.24, 0.001, 0.022, ebony, "Serif-Bold", rot=(0, 0, 0))
-    # The corridor between the chambers, and a committee table where
-    # members of both sides met to agree on one text.
+            box(0, 0.145, 0.006, 0.15, 0.075, 0.012, F.walnut_cabinet, 0.001)
+            box(0, 0.118, 0.024, 0.07, 0.018, 0.024, F.walnut_cabinet, 0.001)
+            box(0, 0.118, 0.037, 0.078, 0.024, 0.003, F.walnut_cabinet, 0.0008)
+        exhibits.model_figure(cast, cx, 0.03 + 0.15, z + 0.044, 0, tall, rnd, F.slot_dark, F.slot_dark, F.cart_grey, F.enamel_white, F.tag_buff)
+        # Three rows of desks, each with its member, who faces the chair.
+        for r in range(3):
+            for c in range(5):
+                x, y = cx - 0.17 + c * 0.085, 0.03 + 0.055 - r * 0.075
+                table(x, y, 0.06, 0.026)
+                if rnd.random() < 0.7:
+                    box(x + rnd.uniform(-0.014, 0.014), y, z + 0.0559, 0.011, 0.014, 0.0006, F.copy_paper, 0)
+                roll = rnd.random()
+                if roll < 0.08:
+                    continue
+                if roll < 0.24:
+                    stander(x + 0.012, y - 0.03, pi + rnd.uniform(-0.5, 0.5))
+                else:
+                    sitter(x, y - 0.026, pi + rnd.uniform(-0.12, 0.12))
+    # The hall between, and the committee's table: five from each side.
     with group((0, 0.03, z + 0.032)):
-        box(0, -0.06, 0.001, 0.2, 0.26, 0.002, F.oxblood_plaster, 0)
-        box(0, -0.06, 0.012, 0.09, 0.05, 0.024, oak, 0.001)
-        box(0, -0.06, 0.0245, 0.03, 0.02, 0.001, F.copy_paper, 0)
-        for k, (dx, dy) in enumerate(((-0.06, -0.075), (-0.06, -0.045), (0.06, -0.075), (0.06, -0.045), (0.0, -0.1))):
-            _delegate(dx, dy, 0.002, rnd, coats[k % len(coats)], seated=True)
+        box(0, -0.03, 0.001, 0.2, 0.31, 0.002, F.oxblood_plaster, 0)
+    table(0, 0.0, 0.05, 0.225)
+    for k in range(5):
+        y = -0.088 + k * 0.044
+        for sx in (-1, 1):
+            sitter(sx * 0.044, y, -sx * pi / 2 + rnd.uniform(-0.15, 0.15))
+        box(rnd.uniform(-0.008, 0.008), y + 0.012, z + 0.0559, 0.014, 0.011, 0.0006, F.copy_paper, 0)
+    cast.emit()
+    # Ivory name plates along the front, tipped up to the visitor.
+    for x, name, w in ((-0.36, "REPUBLICANS", 0.26), (0, "THE COMMITTEE", 0.27), (0.36, "DEMOCRATS", 0.26)):
+        with group((x, -0.222, z + 0.043), rot=(0.62, 0, 0)):
+            box(0, 0, 0, w, 0.044, 0.004, F.board_field, 0.0008)
+            text(name, 0, -0.001, 0.0024, 0.0265, ebony, "Serif-Bold", rot=(0, 0, 0), spacing=1.05)
+        box(x, -0.212, z + 0.037, w * 0.9, 0.022, 0.01, F.slot_dark, 0)
 
 
 def _chamber_walls():
@@ -571,21 +643,6 @@ def _chamber_walls():
             box(x, y, 0.08, t + 0.002, 0.03, 0.07, F.slot_dark, 0)
     for sx in (-1, 1):
         box(sx * 0.15, -d / 2, low / 2, 0.2, t, low, m, 0.001)
-
-
-def _delegate(x, y, z, rnd, coat, seated=True):
-    """A tiny faceless figure: a coat, a head, and for some a dark crown
-    of hair. Seated figures face the speaker (+Y)."""
-    body = rnd.uniform(0.026, 0.032) if seated else rnd.uniform(0.045, 0.052)
-    r = rnd.uniform(0.0085, 0.0105)
-    lean = rnd.uniform(-0.12, 0.12)
-    with group((x, y, z), rot=(0, 0, lean)):
-        studio.cyl(0, 0, body / 2, r, body, coat, n=12)
-        studio.cyl(0, 0, body - 0.002, r * 1.15, 0.006, coat, n=12)
-        head = rnd.uniform(0.0095, 0.0115)
-        studio.ball(0, 0.001, body + head * 0.95, head, head, head * 1.08, F.tag_buff, n=12)
-        if rnd.random() < 0.7:
-            studio.ball(0, -0.001, body + head * 1.3, head * 1.02, head * 1.02, head * 0.7, rnd.choice((ebony, studio.wood, F.cart_grey)), n=12)
 
 
 # ---- Collections storage -------------------------------------------------------------
@@ -729,9 +786,13 @@ def gallery1():
             box(0, -0.01, 0.015, 2.0, 0.2, 0.03, oak, 0.004)
             with group((0, 0, 0.0305)):
                 box(0, -0.01, 0.0, 1.94, 0.18, 0.002, F.label_card, 0.0005)
-                text("The ice melts, about 12,000 years ago", -0.93, 0.045, 0.0014, 0.05, ebony, "Serif-Bold", rot=(0, 0, 0), align="LEFT")
-                text("The last glacier\u2019s edge as it melted back, leaving lakes, gravel ridges and boulders", -0.93, -0.018, 0.0014, 0.0345, ebony, "Serif-Regular", rot=(0, 0, 0), align="LEFT")
-                text("carried from the north. The ice here is modeled on Hubbard Glacier in Alaska today.", -0.93, -0.066, 0.0014, 0.0345, ebony, "Serif-Regular", rot=(0, 0, 0), align="LEFT")
+                # The title on the left, the words beside it, card edge to
+                # card edge.
+                for k, line in enumerate(("The ice melts,", "about 12,000 years ago")):
+                    text(line, -0.93, 0.027 - k * 0.062, 0.0014, 0.0515, ebony, "Serif-Bold", rot=(0, 0, 0), align="LEFT")
+                box(-0.262, -0.01, 0.0012, 0.0022, 0.13, 0.0004, F.band_1, 0)
+                for k, line in enumerate(("The last glacier\u2019s edge as it melted back, leaving lakes, gravel ridges", "and boulders carried from the north. The ice here is modeled on Hubbard", "Glacier in Alaska today.")):
+                    text(line, -0.225, 0.041 - k * 0.0505, 0.0014, 0.0365, ebony, "Serif-Regular", rot=(0, 0, 0), align="LEFT")
     # The birchbark canoe on its plinth, before the Anishinaabe panels.
     with item("canoe"), group((CANOE[0], CANOE[1], 0)):
         museum.canoe_stand()
@@ -769,7 +830,7 @@ def gallery1():
     for u, title, lines, photo in BIOMES:
         with run(*_ends("west", G1)), item(f"frame-g1-{int(u * 10)}"), group((u, 0, 0)):
             framed(1.5, 1.0, 2.2, image=photo)
-            exhibits.caption(1.3, title, " ".join(lines), "Painted for this exhibit.", top=1.545, size=0.05, title_size=0.064)
+            exhibits.caption(1.3, title, " ".join(lines), PAINTED, top=1.545, size=0.05, title_size=0.064)
 
 
 def _apron(apron, off):
@@ -834,14 +895,16 @@ def _tools():
     with group((0.22, -0.2, high), rot=(0, 0, 0.4)):
         museum.makak(0.11, 0.08, 0.08)
     cards = [
-        (deck, "Makak and bark roll", "Containers for rice and sugar."),
-        (low, "Crooked knife, awl, root", "For shaping cedar and sewing bark."),
-        (high, "Spruce gum, small makak", "Gum seals the canoe\u2019s seams."),
+        (deck, "Makak and bark roll", "Containers for rice and sugar.", 0.42),
+        (low, "Crooked knife, awl, root", "For shaping cedar and sewing bark.", 0.62),
+        # The top shelf stands near eye height, so its card hangs from the
+        # shelf's front edge and leaves what's on the shelf in the clear.
+        (high - 0.082, "Birchbark, spruce gum, makak", "Gum seals the canoe\u2019s sewn seams.", 1.4),
     ]
-    for z, title, line in cards:
+    for z, title, line, lean in cards:
         # Tipped toward the visitor, the heading on the upper (back) edge,
         # lettered to be read through the glass from a step back.
-        with group((0, -0.35, z + 0.022), rot=(0.42, 0, 0)):
+        with group((0, -0.35 if lean < 1 else -0.378, z + 0.022), rot=(lean, 0, 0)):
             box(0, 0, 0.0, 0.64, 0.096, 0.003, F.label_card, 0.0008)
             text(title, 0, 0.02, 0.0018, 0.031, ebony, "Serif-Bold", rot=(0, 0, 0))
             text(line, 0, -0.021, 0.0018, 0.024, ebony, "Serif-Regular", rot=(0, 0, 0))
@@ -997,7 +1060,7 @@ def gallery2():
     # Over the canoe, the voyageur painting (prompt 13).
     with on_wall(G2, "south", x1 - vx), item("frame-g2-voyageurs"):
         framed(2.0, 1.0, 2.45, image="g2_voyageurs.jpg")
-        exhibits.caption(1.5, "Voyageurs on Lake Superior", "A crew at the paddles of a big freight canoe.", "Painted for this exhibit.", top=1.795, size=0.05, title_size=0.064)
+        exhibits.caption(1.5, "Voyageurs on Lake Superior", "A crew at the paddles of a big freight canoe.", PAINTED, top=1.795, size=0.05, title_size=0.064)
     # The Grand Portage map (prompt 12) on the west wall, captioned.
     with on_wall(G2, "west", 3.65), item("frame-g2-portage"):
         framed(1.5, 1.0, 2.2, image="g2_portage.jpg")
@@ -1099,8 +1162,7 @@ def _counter_goods(rnd, cx, cy, top):
     # The inkwell and a quill, by the ledger.
     with group((cx + 0.56, cy + 0.12, top)):
         studio.lathe(0, 0, 0, [(0, 0), (0.032, 0), (0.034, 0.008), (0.03, 0.034), (0.012, 0.042), (0.012, 0.05), (0.0, 0.05)], studio.black, n=24)
-        studio.bar((0.0, 0.0, 0.045), (0.05, 0.12, 0.11), 0.0018, studio.linen, n=6)
-        studio.ball(0.04, 0.095, 0.095, 0.02, 0.07, 0.003, studio.linen, rot=(0.5, 0, 0.4), n=12)
+        exhibits.quill((0.004, 0.002, 0.036), (0.09, 0.09, 0.25))
 
 
 def _module(name):

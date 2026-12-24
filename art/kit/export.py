@@ -381,6 +381,8 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
         samples.append(rules.probes(name, v[:, :6].copy()))
         cursor += len(v)
     tri = np.concatenate(tri).astype("u4", order="C")
+    if getattr(rules, "unbury", False):
+        unburied(ctypes.CDLL(str(lib.resolve())), verts, tri, meshes, samples)
     probes = np.concatenate(samples + [chart_samples]).astype("f4", order="C")
     out = np.zeros((len(probes), 4), np.uint8)
     library = ctypes.CDLL(str(lib.resolve()))
@@ -443,6 +445,62 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
         rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)
         start += len(v)
     return out[: len(verts)], out[len(verts) :]
+
+
+def unburied(library, verts, tri, meshes, samples):
+    """Move the light samples of corners sunk in other things out along
+    their own edges, to the first open point: near the surface they come
+    out of, or else as far as the middle of the edge."""
+    ptr = lambda values: ctypes.c_void_p(values.ctypes.data)
+
+    def buried(points):
+        # Each call loads the whole set afresh, so ask in few, big batches.
+        flags = np.zeros(len(points), np.uint8)
+        points = points.astype("f4", order="C")
+        if len(points) and library.irradiance_buried(ptr(verts), len(verts), ptr(tri), len(tri), ptr(points), len(points), ptr(flags)):
+            raise RuntimeError("Embree could not test for buried corners")
+        return flags.astype(bool)
+
+    at = np.concatenate(samples)
+    sunk = buried(at)
+    ways, start = [], 0
+    for (_, lm, faces), own in zip(meshes, samples):
+        # A face with a light chart has no use for its corners' light.
+        faces = faces[~lm[faces].any(axis=(1, 2))].astype("i8") + start
+        start += len(own)
+        pairs = np.concatenate([faces[:, [a, b]] for a, b in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2))])
+        ways.append(np.unique(pairs[sunk[pairs[:, 0]]], axis=0))
+    a, b = np.concatenate(ways).T
+    way = at[b, :3] - at[a, :3]
+    length = np.linalg.norm(way, axis=1)
+    # Each corner's nearest open point: (corner, distance, point).
+    corners, far, found = [], [], []
+    for step in (0.004, 0.012, 0.03, 0.07, 0.15, 0.3, 0.6, 1.2, 0.0):
+        # A long edge starts further out, or the shade in the crook it
+        # rises from would run its whole length. The last round tries the
+        # middle of every edge.
+        go = np.maximum(step, length * 0.06) if step else length * 0.5
+        ok = (go < length * 0.5) if step else length > 0.004
+        points = at[a[ok]].copy()
+        points[:, :3] += way[ok] * (go[ok] / np.maximum(length[ok], 1e-6))[:, None]
+        clear = ~buried(points)
+        corners.append(a[ok][clear])
+        far.append(go[ok][clear])
+        found.append(points[clear])
+        # Corners with a way out need no more looking.
+        left = ~np.isin(a, corners[-1])
+        a, b, way, length = a[left], b[left], way[left], length[left]
+        if not len(a):
+            break
+    corners, far, found = (np.concatenate(v) for v in (corners, far, found))
+    order = np.argsort(far, kind="stable")
+    moved, first = np.unique(corners[order], return_index=True)
+    at[moved] = found[order][first]
+    start = 0
+    for own in samples:
+        own[:] = at[start : start + len(own)]
+        start += len(own)
+    print(f"{int(sunk.sum())} corners lie buried; {len(moved)} take light from along their edges", flush=True)
 
 
 def fill_hidden(charts, grid):

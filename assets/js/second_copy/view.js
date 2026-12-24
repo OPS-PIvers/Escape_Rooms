@@ -12,6 +12,7 @@ import { mixScene } from "./sound.js";
 import { props } from "./props.js";
 import { slim } from "../kit/slim.js";
 import { sight } from "./sight.js";
+import { STATIONS } from "./story.js";
 import { BARK_MEAN, FUR_MEAN, STONE_MEAN } from "./bark.js";
 
 const { clamp } = T.MathUtils;
@@ -68,6 +69,9 @@ function mount(scene, parts) {
   // (art/second_copy/furnish.py STRONGBOX, museum.strongbox: 0.4 deep,
   // the lid's underside at 0.285 m).
   if (parts["strongbox-lid"]) pivots.box = pivot("strongbox-lid", -8.15, 0.285, -(14.25 + 0.2 + 0.009));
+  // Gallery VI's television: the channel knob turns about its own middle
+  // (gallery6.py TV; exhibits.console_television).
+  if (parts["tv-knob"]) pivots.knob = pivot("tv-knob", 10.95 - 0.3502, 0.676, -0.52);
   // Gallery I's three gate dials: each needle turns about its plate's
   // normal (art/second_copy/furnish.py _apron, _gate_pivots; Blender
   // positions here, turned into Three's frame).
@@ -109,6 +113,13 @@ function mount(scene, parts) {
       moving ||= v !== n.angle;
       n.angle = v;
       n.group.quaternion.setFromAxisAngle(n.axis, v);
+    }
+    if (pivots.knob) {
+      // Numbered 2 to 13 round the dial, 2 at the top.
+      const goal = ((STATIONS.tv[s.channel] - 2) * Math.PI) / 6;
+      const v = dt >= 99 || reduce.matches ? goal : pivots.knob.rotation.z + Math.sign(goal - pivots.knob.rotation.z) * Math.min(Math.abs(goal - pivots.knob.rotation.z), dt * 9);
+      moving ||= v !== pivots.knob.rotation.z;
+      pivots.knob.rotation.z = v;
     }
     pivots.store.rotation.y = 1.45 * ease(pose.store);
     pivots.stair.rotation.y = -1.4 * ease(pose.stair);

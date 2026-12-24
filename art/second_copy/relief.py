@@ -65,11 +65,14 @@ BORDER = [
     (-96.56, 45.94), (-96.68, 45.75), (-96.84, 45.60), (-96.45, 45.30),
 ]
 
+# Round from Duluth: the North Shore, across the open lake off the bed's east
+# edge, then Wisconsin's shore back west by the Bayfield Peninsula.
 SUPERIOR = [
     (-92.20, 46.65), (-92.10, 46.75), (-91.80, 46.95), (-91.40, 47.15), (-91.00, 47.35), (-90.60, 47.55),
-    (-90.20, 47.75), (-89.95, 47.85), (-89.58, 47.98), (-88.9, 48.1), (-88.9, 47.0), (-89.31, 46.87),
-    (-89.9, 46.78), (-90.44, 46.57), (-90.88, 46.59), (-90.75, 46.8), (-90.8, 46.97), (-91.1, 46.86),
-    (-91.39, 46.78), (-91.80, 46.70), (-92.10, 46.69),
+    (-90.20, 47.75), (-89.95, 47.85), (-89.58, 47.98), (-88.9, 48.1), (-88.6, 47.6), (-88.9, 47.0), (-89.31, 46.87),
+    (-89.62, 46.83), (-89.9, 46.78), (-90.18, 46.64), (-90.44, 46.57), (-90.68, 46.64), (-90.86, 46.60), (-90.91, 46.65),
+    (-90.80, 46.78), (-90.78, 46.90), (-90.88, 46.95), (-91.05, 46.89), (-91.21, 46.87), (-91.39, 46.80),
+    (-91.60, 46.76), (-91.80, 46.70), (-92.00, 46.71), (-92.10, 46.69),
 ]
 
 
@@ -444,8 +447,20 @@ def build(cx, cy, z, cell=0.01, dials=None):
         # The bed outside the state: plain plaster.
         box(0, 0, -0.004, BED_W, BED_D, 0.008, M["base"], 0)
         # Lake Superior, clipped to the bed.
-        sup = _clip_convex([xy(*p) for p in SUPERIOR][::-1] if _area([xy(*p) for p in SUPERIOR]) < 0 else [xy(*p) for p in SUPERIOR], [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)])
+        shore = _smooth([xy(*p) for p in SUPERIOR])
+        shore = shore[::-1] if _area(shore) < 0 else shore
+        window = [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]
+        sup = _clip_convex(shore, window)
         lakes = Builder("Relief water")
+        # The shoreline, in the rivers' blue.
+        line = Builder("Relief shore")
+        for (ax, ay), (bx, by) in zip(sup, sup[1:] + sup[:1]):
+            if any(abs(ax - e) < 1e-6 and abs(bx - e) < 1e-6 for e in (-hw, hw)) or any(abs(ay - e) < 1e-6 and abs(by - e) < 1e-6 for e in (-hd, hd)):
+                continue
+            L = hypot(bx - ax, by - ay) or 1
+            nx, ny = -(by - ay) / L * 0.0012, (bx - ax) / L * 0.0012
+            line.poly(M["river"], [(ax - nx, ay - ny, WATER_Z + 0.0005), (bx - nx, by - ny, WATER_Z + 0.0005), (bx + nx, by + ny, WATER_Z + 0.0005), (ax + nx, ay + ny, WATER_Z + 0.0005)])
+        line.emit(smooth=False)
         for a, b, c in ears(sup):
             lakes.poly(M["water"], [(*sup[a], WATER_Z), (*sup[b], WATER_Z), (*sup[c], WATER_Z)])
         # The state: each grid triangle clipped to the border, then cut
@@ -487,20 +502,26 @@ def build(cx, cy, z, cell=0.01, dials=None):
         rivers = Builder("Relief rivers")
         for name, pts in RIVERS.items():
             width = 0.0055 if name in ("Mississippi", "Minnesota", "Red", "St. Croix", "Rainy") else 0.0038
-            _ribbon(rivers, M["river"], [xy(*p) for p in pts], width, 0.0007)
-        rivers.emit(smooth=False)
+            _ribbon(rivers, M["river"], [xy(*p) for p in pts], width, 0.0002)
+        rivers.emit()
         # Neighbours and the lake, lettered on the bed.
         for label, lon, lat, rot in NEIGHBOURS:
             x, y = xy(lon, lat)
             if abs(x) < hw - 0.05 and abs(y) < hd - 0.02:
                 lake = label.startswith("LAKE")
-                text(label, x, y, 0.0025 if lake else 0.0004, 0.02 if lake else 0.028, M["ink"], "Serif-Bold", rot=(0, 0, rot), spacing=1.2 if lake else 1.3)
+                text(label, x, y, 0.0025 if lake else 0.0004, 0.026 if lake else 0.028, M["base"] if lake else M["ink"], "Serif-Bold", rot=(0, 0, rot), spacing=1.2 if lake else 1.3)
         # The Hill of Three Waters: a brass spring point with a name plate.
         hx, hy = xy(*HILL)
         hz = height(*HILL)
         lathe(hx, hy, hz - 0.001, [(0, 0), (0.007, 0), (0.0075, 0.002), (0.005, 0.004), (0.0028, 0.0055), (0, 0.006)], studio.brass, n=24)
-        box(hx + 0.115, hy + 0.034, hz + 0.006, 0.19, 0.036, 0.0016, studio.brass, 0.0005)
-        text("HILL OF THREE WATERS", hx + 0.115, hy + 0.034, hz + 0.0069, 0.0118, M["ink"], "Sans-Bold", rot=(0, 0, 0))
+        # Its name plate stands on two pins, clear of the highest ground
+        # under it.
+        px, py = hx + 0.115, hy + 0.034
+        pz = max(_over(px + 0.19 * (i / 12 - 0.5), py + 0.036 * (j / 3 - 0.5)) for i in range(13) for j in range(4)) + 0.0012
+        box(px, py, pz, 0.19, 0.036, 0.0016, studio.brass, 0.0005)
+        text("HILL OF THREE WATERS", px, py, pz + 0.0009, 0.0118, M["ink"], "Sans-Bold", rot=(0, 0, 0))
+        for sx in (-1, 1):
+            cyl(px + sx * 0.087, py, pz - 0.008, 0.0016, 0.016, studio.brass, n=10)
     _write(cx, cy, z, dials or {})
 
 
@@ -556,15 +577,46 @@ def _banded(land, M, tri):
             land.poly(M[band], [(p[0], p[1], height(*_unxy(*p))) for p in poly])
 
 
+def _smooth(pts, n=5):
+    """A closed outline rounded through its points (Catmull-Rom)."""
+    out = []
+    k = len(pts)
+    for i in range(k):
+        p0, p1, p2, p3 = (pts[(i + d) % k] for d in (-1, 0, 1, 2))
+        for q in range(n):
+            t = q / n
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3) for a, b, c, d in zip(p0, p1, p2, p3)))
+    return out
+
+
+def _over(x, y, cell=0.01):
+    """The highest corner of the land mesh's cell at (x, y): the mesh is
+    flat between its corners, so paint laid at this height never dips under
+    it."""
+    i, j = floor((x + BED_W / 2) / cell), floor((y + BED_D / 2) / cell)
+    corners = [(-BED_W / 2 + (i + a) * cell, -BED_D / 2 + (j + b) * cell) for a in (0, 1) for b in (0, 1)]
+    return max([surface_z(x, y)] + [height(*_unxy(*p)) for p in corners if inside(*_unxy(*p), BORDER)])
+
+
 def _ribbon(builder, m, pts, width, lift):
-    pts = _resample(pts, 0.006)
-    for i in range(len(pts) - 1):
-        a, b = pts[i], pts[i + 1]
+    """Paint `width` wide along pts, level across (so a river along the
+    state's edge keeps to the land and doesn't pour down the plinth) and
+    easing over the bumps of the land under it."""
+    pts = _resample(pts, 0.004)
+    sides = []
+    for i, p in enumerate(pts):
+        a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
         dx, dy = b[0] - a[0], b[1] - a[1]
         L = hypot(dx, dy) or 1
         nx, ny = -dy / L * width / 2, dx / L * width / 2
-        quad = [(a[0] - nx, a[1] - ny), (b[0] - nx, b[1] - ny), (b[0] + nx, b[1] + ny), (a[0] + nx, a[1] + ny)]
-        builder.poly(m, [(p[0], p[1], surface_z(*p) + lift) for p in quad])
+        sides.append(((p[0] - nx, p[1] - ny), (p[0] + nx, p[1] + ny)))
+    top = [max(_over(*l), _over(*r), _over(*p)) for (l, r), p in zip(sides, pts)]
+    span = lambda v, i, k: v[max(0, i - k) : i + k + 1]
+    top = [max(span(top, i, 3)) for i in range(len(top))]
+    top = [sum(span(top, i, 4)) / len(span(top, i, 4)) + lift for i in range(len(top))]
+    for i in range(len(pts) - 1):
+        (l0, r0), (l1, r1) = sides[i], sides[i + 1]
+        builder.poly(m, [(*l0, top[i]), (*l1, top[i + 1]), (*r1, top[i + 1]), (*r0, top[i])])
 
 
 def channel_points(cx, cy, z):

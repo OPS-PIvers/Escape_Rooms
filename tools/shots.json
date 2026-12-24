@@ -850,6 +850,7 @@
  "second_copy": {
   "page": "second_copy.html",
   "hook": "secondCopy",
+  "reset": true,
   "dismiss": [
    "Begin"
   ],

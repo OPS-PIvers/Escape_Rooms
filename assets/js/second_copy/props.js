@@ -457,10 +457,10 @@ export function props(scene, parts, uniforms) {
   card.rotation.x = -Math.PI / 2;
   cardFrame.add(card);
   const trace = { lines: {}, heads: {}, shown: undefined, t: 2, right: {} };
-  // A strong blue core in a soft halo: it has to read over the pale
+  // Lit water: a clear blue core in a pale halo, so it reads over the
   // plaster and the painted rivers from a step back.
-  const glow = new T.MeshBasicMaterial({ color: 0x1a8cff, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide });
-  const haloGlow = new T.MeshBasicMaterial({ color: 0x7fd2ff, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide });
+  const glow = new T.MeshBasicMaterial({ color: 0x2b86ba, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide });
+  const haloGlow = new T.MeshBasicMaterial({ color: 0xa9dcee, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide });
   fetch(asset("assets/second_copy/relief.json"))
     .then((r) => r.json())
     .then((data) => {
@@ -556,7 +556,7 @@ export function props(scene, parts, uniforms) {
         // Hung on the timeline the tag reads from the middle of the room,
         // its eyelet on the hook's point.
         m.position.set(0, -0.186, 0);
-        m.rotation.set(0, 0, 0.03 * (Number(bay) % 2 ? 1 : -1));
+        m.rotation.set(0, 0, 0.012 * (Number(bay) % 2 ? 1 : -1));
         m.scale.setScalar(2.9);
         // Upright on the wall, it takes the bay's own light.
         m.material.emissiveIntensity = 0.4;

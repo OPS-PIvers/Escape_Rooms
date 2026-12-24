@@ -126,9 +126,9 @@ def kit():
     with group((-0.46, 0.02, z), scale=(0.88, 0.88, 0.88)):
         X.field_drum(0.19, 0.27)
     with group((0.02, 0.14, z), rot=(0, 0, 0.35)):
-        # On a turned stand, so the crown shows.
-        studio.lathe(0, 0, 0, [(0, 0), (0.055, 0), (0.055, 0.006), (0.014, 0.014), (0.012, 0.07), (0.05, 0.088), (0.06, 0.1), (0, 0.104)], studio.oak, n=32)
-        with group((0, 0, 0.088)):
+        # On a linen-covered form that fills its crown.
+        X.lathe(0, 0, 0, [(0.076, 0), (0.077, 0.004), (0.077, 0.045), (0.07, 0.052), (0, 0.056)], F.case_linen, n=40)
+        with group((0, 0, 0.036)):
             X.forage_cap()
     with group((0.5, 0.08, z), rot=(0, 0, -0.25)):
         X.haversack(0.27, 0.075, 0.26)

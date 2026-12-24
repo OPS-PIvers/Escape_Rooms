@@ -26,14 +26,16 @@ def run(a, b):
         yield hypot(b[0] - a[0], b[1] - a[1])
 
 
-def skin(length, h, holes=(), m=None, z0=0.0, y=0.0, reveal=0.0, dado=0.0):
+def skin(length, h, holes=(), m=None, z0=0.0, y=0.0, reveal=0.0, dado=0.0, lap=0.0):
     """A wall's room face as one watertight mesh over local x 0..length,
     z0..h, facing -Y at y, with the holes (u0, u1, zlo, zhi) left open.
     Separate strips meeting at an opening leave rasterising cracks along
     their joints, and the dark insides of the wall show through them as
     hairlines; one mesh on a shared grid has no such joints. `dado` cuts
     the face at the top of a wainscot, so the light on the plaster above
-    isn't mixed with the dark behind the panelling."""
+    isn't mixed with the dark behind the panelling. `lap` runs both ends on
+    past the corner, a few millimetres behind the neighbour's face, so no
+    hairline shows where two skins meet."""
     m = m or F.museum_plaster
     us = sorted({0.0, length} | {e for hole in holes for e in hole[:2] if 0 < e < length})
     zs = sorted({z0, h} | {e for hole in holes for e in hole[2:] if z0 < e < h} | ({dado} if dado else set()))
@@ -51,7 +53,8 @@ def skin(length, h, holes=(), m=None, z0=0.0, y=0.0, reveal=0.0, dado=0.0):
                 run_start = us[i]
             if not open_ and run_start is not None:
                 k = len(verts)
-                verts += [(run_start, y, z0_), (us[i], y, z0_), (us[i], y, z1_), (run_start, y, z1_)]
+                u0_, u1_ = run_start - lap * (run_start == 0), us[i] + lap * (us[i] == length)
+                verts += [(u0_, y, z0_), (u1_, y, z0_), (u1_, y, z1_), (u0_, y, z1_)]
                 faces.append((k, k + 1, k + 2, k + 3))
                 run_start = None
     # Line each opening back to `reveal`, where the masonry begins.
@@ -84,14 +87,14 @@ def skin(length, h, holes=(), m=None, z0=0.0, y=0.0, reveal=0.0, dado=0.0):
 MASONRY = material("Masonry core", "808080", 0.9)
 
 
-def solid(length, h, holes=(), t=WALL_T, m=None, z0=0.0, dado=0.0):
+def solid(length, h, holes=(), t=WALL_T, m=None, z0=0.0, dado=0.0, lap=0.0):
     """A wall from local x 0..length, z0..h, thickness t behind the face,
     with rectangular holes (u0, u1, zlo, zhi). Holes may share a run of
     the wall (a doorway under a window). What shows is a watertight
     skin() with reveals through the full thickness; the masonry behind
     it is MASONRY."""
     m = m or F.museum_plaster
-    skin(length, h, holes, m, z0, reveal=t, dado=dado)
+    skin(length, h, holes, m, z0, reveal=t, dado=dado, lap=lap)
     cuts = sorted({0.0, length} | {e for hole in holes for e in hole[:2] if 0 < e < length})
     for u0, u1 in zip(cuts, cuts[1:]):
         mid = (u0 + u1) / 2
@@ -508,6 +511,9 @@ def rotunda():
                 d0, d1 = holes[0][0], holes[0][1]
                 doors.frame(d0, d1, STORE_DOOR[2], depth=0.32, m=ebony, w=0.07)
                 doors.hang(d0, d1, STORE_DOOR[2], "store-door", hinge="left", y=0.27, swing=1.45, into=1, m=oak)
+                # A bronze saddle where the rotunda's stone meets the
+                # storage's concrete.
+                box((d0 + d1) / 2, 0.22, 0.0013, d1 - d0, 0.46, 0.0026, studio.bronze, 0.001)
                 with group((d1 + 0.22, -0.002, 1.35)), item("keypad"):
                     museum.keypad()
                 with group(((d0 + d1) / 2, -0.04, STORE_DOOR[2] + 0.28)):
@@ -662,7 +668,7 @@ def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
         windows = (openings or {}).get(names[(a, b)], [])
         with run(a, b) as L:
             if (a, b) != hall:
-                solid(L, GALLERY_H + 0.2, holes + windows, t=0.3, m=m, dado=cap)
+                solid(L, GALLERY_H + 0.2, holes + windows, t=0.3, m=m, dado=cap, lap=0.004)
             for u0, u1 in cut(spans(L, holes, 0.22), (breaks or {}).get(names[(a, b)], [])):
                 ends = (u0 < 0.01, u1 > L - 0.01)
                 stretch(u0, u1, museum.wainscot, 0.95, ends=ends)
@@ -679,15 +685,6 @@ def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
                         box((u0 + u1) / 2, -0.005, (lo + hi) / 2, u1 - u0, 0.01, hi - lo, m, 0)
                 for u0, u1, _, head in holes:
                     box((u0 + u1) / 2, -0.005, (head + GALLERY_H) / 2, u1 - u0, 0.01, GALLERY_H - head, m, 0)
-    # A narrow splay in each corner closes the hairline where two wall
-    # skins meet; square to the room, it takes light like they do.
-    for cxx, sx in ((x0, 1), (x1, -1)):
-        for cyy, sy in ((y0, 1), (y1, -1)):
-            pts = [(cxx + sx * 0.0125, cyy + sy * 0.0005), (cxx + sx * 0.0005, cyy + sy * 0.0125)]
-            if sx * sy < 0:
-                pts.reverse()
-            (ax, ay), (bx, by) = pts
-            studio.mesh("Corner splay", [(ax, ay, 0.95), (bx, by, 0.95), (bx, by, 4.24), (ax, ay, 4.24)], [(0, 1, 2, 3)], m)
     # Ceiling with a deep cove and four drum lights, dimmed.
     box((x0 + x1) / 2, (y0 + y1) / 2, GALLERY_H + 0.1, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
     for gx, gy in ((a, b) for a in (x0 + 2.05, x0 + 6.15) for b in (y0 + 1.9, y0 + 5.7)):

@@ -111,6 +111,9 @@ studio.fine_prefixes = ("bay-", "label-", "panel-", "listen-", "trunk-", "frame-
 STONE = {name: 0.3 for name in ("Kasota limestone slate", "Mankato stone slate", "Kasota floor slate")}
 
 
+WAINSCOT = {museum.oak.name, museum.ebony.name}
+
+
 class SecondCopy(Rules):
     emissive = {"Exit green": 1.3, "Exit lettering": 2.2, "Phone screen": 4, "Status red": 4}
     # Kind 6: the canoe hulls' bark, which view.js shades with the bark
@@ -128,6 +131,7 @@ class SecondCopy(Rules):
     print_image = HERE.parents[1] / "assets/second_copy/materials.webp"
     haze = 0.0015
     contact = 0.5
+    unbury = True
     merge_finishes = True
     welded = frozenset({"building"})
 
@@ -164,9 +168,14 @@ class SecondCopy(Rules):
         return self.texels(name) * (0.5 if ONLY else 1)
 
     def density_on(self, name, mat):
-        # The sun's bars and the lamps' pools fall on the plaster walls.
-        if name == "building" and mat.name.split(".")[0].endswith("plaster") and mat.name[:7] != "Ceiling":
-            return 2 * self.density(name)
+        # The sun's bars and the lamps' pools fall on the plaster walls, and
+        # the wainscot's rails and panels leave narrow strips between them.
+        if name == "building":
+            finish = mat.name.split(".")[0]
+            if finish.endswith("plaster") and finish[:7] != "Ceiling":
+                return 2 * self.density(name)
+            if finish in WAINSCOT:
+                return 3 * self.density(name)
         return self.density(name)
 
     def texels(self, name):

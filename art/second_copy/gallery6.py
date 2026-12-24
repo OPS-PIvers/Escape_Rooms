@@ -8,6 +8,7 @@ front, speaking up, new Minnesotans, and a guest book by the way out.
 
 from math import pi
 
+import atlas
 import studio
 from desk import chair
 from furnish import board_on, framed, on_wall, printed, spot, wall_light
@@ -31,7 +32,7 @@ def build():
     with item("capitol-case"), group((CAPITOL[0], CAPITOL[1], 0), rot=(0, 0, -pi / 2)):
         museum.vitrine(1.7, 1.02, 0.78, hood=0.86, lining=F.case_linen, glow=3.2)
         with group((0, 0, 0.798)):
-            X.capitol()
+            X.capitol(lawn=F.model_turf, wrap=atlas.uv2("tex_tundra.jpg"))
     with item("label-capitol"), group((6.55, 5.25, 0), rot=(0, 0, -pi / 2 - 0.35)):
         label("label-capitol")
     parlor(x1, y1)
@@ -64,15 +65,15 @@ def build():
         label("label-book")
     with item("lights"):
         ty, tz = 4.0, GALLERY_H
-        for tx in (6.05, 10.35):
+        for tx in (5.95, 10.1):
             box(tx, ty, tz - 0.015, 0.04, 5.6, 0.03, studio.black, 0.004)
         for (tx, hy, aim, power) in (
-            (6.05, 4.0, (CAPITOL[0], 4.0, 1.15), 20),
-            (6.05, 6.3, (5.7, y1, 1.9), 14),
-            (6.05, 1.6, (5.4, y0, 1.9), 12),
-            (10.35, 4.0, (x1, 4.0, 1.6), 20),
-            (10.35, 2.4, (TV[0], TV[1], 0.5), 14),
-            (10.35, 5.6, (RADIO[0], RADIO[1], 0.6), 12),
+            (5.95, 4.0, (CAPITOL[0], 4.0, 1.15), 20),
+            (5.95, 6.3, (5.7, y1, 1.9), 14),
+            (5.95, 1.6, (5.4, y0, 1.9), 12),
+            (10.1, 4.0, (x1, 4.0, 1.6), 20),
+            (10.1, 2.4, (TV[0], TV[1], 0.5), 14),
+            (10.1, 5.6, (RADIO[0], RADIO[1], 0.6), 12),
         ):
             spot((tx, hy, tz), aim, power)
 
@@ -120,18 +121,31 @@ def round_stand(r, h):
     studio.lathe(0, 0, h - 0.024, [(0, 0), (r - 0.012, 0), (r, 0.008), (r, 0.018), (r - 0.006, 0.024), (r * 0.6, 0.024)], m, n=56)
     X.disc(0, 0, h - 0.0005, r * 0.985, m)
     studio.lathe(0, 0, 0.12, [(0.03, 0), (0.036, 0.03), (0.02, 0.08), (0.017, 0.2), (0.028, 0.32), (0.04, h - 0.15), (0, h - 0.144)], m, n=32)
+    # Three snake feet: each a flattened bar, deep where it joins the
+    # column and thin at the ankle, ending in a pad.
     for k in range(3):
-        a = tau * k / 3 + 0.5
-        studio.tube([(0.02 * cos(a), 0.02 * sin(a), 0.16), (0.09 * cos(a), 0.09 * sin(a), 0.13), (0.16 * cos(a), 0.16 * sin(a), 0.045), (0.2 * cos(a), 0.2 * sin(a), 0.014)], 0.014, m)
+        rows = []
+        for i in range(15):
+            t = i / 14
+            out = 0.012 + 0.19 * t
+            z = 0.185 - 0.17 * (t * t * (3 - 2 * t)) ** 0.9
+            deep = 0.026 - 0.015 * min(1.0, t / 0.75) + 0.004 * max(0.0, t - 0.8) / 0.2
+            wide = 0.0135 - 0.003 * min(1.0, t / 0.7) + 0.006 * max(0.0, t - 0.8) / 0.2
+            rows.append([(out + 0.35 * deep * sin(tau * q / 14), wide * cos(tau * q / 14), max(0.0, z + deep * sin(tau * q / 14))) for q in range(14)])
+        rows.append([(rows[-1][0][0] + 0.004, 0, 0.012)] * 14)
+        with studio.group((0, 0, 0), rot=(0, 0, tau * k / 3 + 0.5)):
+            X.grid(rows[::-1], m, closed=True)
 
 
 def den(x1, y0):
     """The 1970s: walnut panelling round the corner, the console
     television, shag, a beanbag and a pole lamp."""
-    with on_wall(G6, "south", 1.55), item("den-panelling"):
-        X.vee_panelling(3.05, 2.62)
-    with on_wall(G6, "east", 6.28), item("den-panelling"):
-        X.vee_panelling(2.6, 2.62)
+    with on_wall(G6, "south", 1.545), item("den-panelling"):
+        X.vee_panelling(3.06, 2.62)
+    with on_wall(G6, "east", 6.285), item("den-panelling"):
+        X.vee_panelling(2.61, 2.62)
+        # A corner bead closes the angle where the two walls' sheets meet.
+        box(1.298, -0.017, 1.31, 0.034, 0.034, 2.62, F.panel_walnut, 0.007)
     with on_wall(G6, "east", 6.2), group((0, -0.016, 0)):
         printed("g6-log", 1.4, title_size=0.1, top=2.5, fit=1.24)
     with on_wall(G6, "south", 1.65), item("den-clock"), group((0, -0.014, 1.95)):
@@ -139,7 +153,7 @@ def den(x1, y0):
     with item("tv"), group((TV[0], TV[1], 0), rot=(0, 0, pi)):
         X.console_television()
     with item("den-rug"), group((10.9, 1.62, 0.001)):
-        X.shag_rug(2.0, 1.35)
+        X.shag_rug(1.9, 1.3)
     with item("den-beanbag"), group((11.65, 1.9, 0.024), rot=(0, 0, pi + 0.5)):
         X.beanbag()
     with item("den-lamp"), group((12.22, 0.62, 0), rot=(0, 0, pi / 2)):
@@ -191,5 +205,5 @@ def desk(x1):
             studio.text("NEWS AT SIX", 0, 0.105, 0.0054, 0.022, studio.ink, "Sans-Bold", rot=(0, 0, 0))
             for k in range(8):
                 box(-0.008 * (k % 3), 0.07 - k * 0.022, 0.0053, 0.17 - 0.02 * (k % 3), 0.0035, 0.0002, F.rule_blue, 0)
-    with item("log-chair"), group((x1 - 1.35, 4.12, 0), rot=(0, 0, -pi / 2 + 0.55)):
+    with item("log-chair"), group((x1 - 1.22, 4.03, 0), rot=(0, 0, pi / 2 + 0.4)):
         chair()

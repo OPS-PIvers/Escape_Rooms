@@ -135,7 +135,7 @@ function ledgerPage(rows, seed) {
         if (k) line += 1;
         write(r.date, left, "left");
         line += 1;
-        for (const words of wrapped(ctx, r.text, w - left - 0.036 * scale)) {
+        for (const words of wrapped(ctx, r.text, w - left - 0.061 * scale)) {
           write(words, left, "left");
           line += 1;
         }
@@ -173,12 +173,14 @@ function causeCard(id) {
       ctx.fillRect(w / 2 - 42, y - 22, 84, 4);
       y += 30;
       ctx.fillStyle = "#2a2018";
-      let size = 42,
+      let size = 48,
         lines;
       do {
         ctx.font = `italic ${size}px ${SERIF}`;
         lines = wrapped(ctx, quote, w - 54);
       } while (lines.length * size * 1.24 > h - y - 82 && size-- > 24);
+      // A short quotation sits in the middle of what's left, not at the top.
+      y += Math.max(0, (h - y - 82 - lines.length * size * 1.24) * 0.42);
       for (const line of lines) {
         ctx.fillText(line, w / 2, y);
         y += size * 1.24;
@@ -222,6 +224,7 @@ function wheelTracks() {
     info = [],
     index = [];
   const across = [-1, -0.45, 0.45, 1];
+  const long = curve.getLength();
   for (const side of [-0.235, 0.235]) {
     const base = pos.length / 3;
     for (let i = 0; i <= n; i++) {
@@ -233,7 +236,7 @@ function wheelTracks() {
       across.forEach((a, k) => {
         const o = side + a * 0.019;
         pos.push(p.x + nx * o, 0.004, p.z + nz * o);
-        info.push(u * curve.getLength() + (side > 0 ? 3.7 : 0), k === 0 || k === 3 ? 0 : 1);
+        info.push(u * long + (side > 0 ? 3.7 : 0), (k === 0 || k === 3 ? 0 : 1) * Math.min(1, (u * long) / 0.7, ((1 - u) * long) / 0.7));
         if (i && k) {
           const c = base + i * 4 + k;
           index.push(c - 5, c - 4, c - 1, c - 4, c, c - 1);
@@ -403,9 +406,10 @@ export function exhibits(root, parts, uniforms) {
     const line = LINES.findIndex((l) => l.letters.includes(Number(n)));
     const head = named(new T.Mesh(pinHead, new T.MeshStandardMaterial({ color: 0xa3281c, roughness: 0.3 })), "rail-map");
     head.position.z = 0.043;
-    // A small paper flag with the letter's number.
-    const note = named(strip(0.066, 0.05, "No. " + n, { size: 0.5, glow: 0.45 }), "rail-map");
-    note.position.set(0.042, -0.026, 0.0315);
+    // A paper flag with the letter's number, big enough to read from the
+    // mail drawer.
+    const note = named(strip(0.088, 0.056, "No. " + n, { size: 0.62, glow: 0.45 }), "rail-map");
+    note.position.set(0.054, -0.031, 0.0315);
     note.rotation.z = -0.05 + 0.03 * line;
     g.add(head, note);
     g.visible = false;
@@ -504,17 +508,17 @@ export function exhibits(root, parts, uniforms) {
     for (const f of ["blue", "white"]) {
       const m = named(
         card(
-          0.27,
-          0.15,
-          1500,
+          0.34,
+          0.189,
+          2400,
           (ctx, w, h) => {
             ctx.fillStyle = "#f3efe4";
             ctx.fillRect(0, 0, w, h);
             ctx.fillStyle = "#1f1b18";
             ctx.textAlign = "left";
             slipText[f].forEach((line, i) => {
-              ctx.font = `${i ? 400 : 700} ${i ? 25 : 27}px "Courier New", Courier, monospace`;
-              ctx.fillText(line, 20, 46 + i * 39, w - 40);
+              ctx.font = `${i ? 400 : 700} ${i ? 49 : 55}px "Courier New", Courier, monospace`;
+              ctx.fillText(line, 42, 88 + i * 79, w - 84);
             });
           },
           { color: 0xd4d2cc },

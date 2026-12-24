@@ -359,7 +359,7 @@ const THINGS = {
   "log-desk": ["The announcer’s desk", "An oak desk with a studio microphone, a tape machine and a script. There’s a drawer in the middle."],
   "log-chair": ["The announcer’s chair", "It squeaks. You can tell just by looking at it."],
   "on-air-box": ["On the air", "A studio’s warning light."],
-  "hall-case": ["Coming soon", "Photographs for the anniversary, half installed. A slip on an empty mount says INSTALL MONDAY. A work order lies on top of the glass."],
+  "hall-case": ["Coming soon", "Photographs for the anniversary, half installed. A slip on the empty mount says the last print arrives today at 3:00. A work order lies on top of the glass."],
   bench: ["A bench", "Polished oak and leather. Your class sat here an hour ago."],
   shelving: ["Archive shelving", "Grey boxes, rolled maps and ledgers, each with its own number."],
   "flat-file": ["Flat file", "Shallow steel drawers for maps and big documents. Drawer 3 is labelled CONSTITUTION, 1857 · REPUBLICAN COPY. It’s empty."],

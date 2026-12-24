@@ -24,6 +24,7 @@ from pathlib import Path
 
 import atlas
 import studio
+from props import exhibits
 from props import finishes as F
 from studio import ball, group, mesh
 
@@ -242,14 +243,27 @@ def build(w, depth, wall_t=0.3):
             continue
         size = 0.012 + 0.045 * r() ** 2.2
         m = F.granite_pink if r() < 0.3 else F.granite
-        rocks.boulder(m, x, y, sc.ground(x, y), size * (1.1 + 0.4 * r()), size * (0.9 + 0.3 * r()), size * (0.6 + 0.25 * r()), r, yaw=pi * r(), e=0.45 + 0.25 * r(), seg=14, rings=9)
+        if size > 0.024:
+            # The ones big enough to look at: rough broken stone, half of
+            # them bedded rock with a photograph of a cliff laid over it.
+            with group((x, y, sc.ground(x, y) - size * 0.18), rot=(0.3 * (r() - 0.5), 0.3 * (r() - 0.5), 2 * pi * r())):
+                bedded = r() < 0.5
+                exhibits.specimen(size * 1.15, placed + 40, F.strata if bedded else m, 0.66, wrap=(*atlas.uv2("tex_strata.jpg"), 0.3) if bedded else None, rough=0.8)
+        else:
+            rocks.boulder(m, x, y, sc.ground(x, y), size * (1.1 + 0.4 * r()), size * (0.9 + 0.3 * r()), size * (0.6 + 0.25 * r()), r, yaw=pi * r(), e=0.45 + 0.25 * r(), seg=14, rings=9)
         placed += 1
+    # A painted lip along the front of the case, so nothing shows of the
+    # underside of the ground and the water behind it.
+    studio.box(0, sc.wall_t + 0.008, -0.214, w, 0.012, 0.45, F.case_felt, 0)
     # One big erratic out on the plain, split by frost, well back from the
     # glass.
     ex, ey = 0.98, 0.66
     ez = sc.ground(ex, ey)
-    rocks.boulder(F.granite, ex, ey, ez + 0.02, 0.125, 0.09, 0.08, r, yaw=0.6, e=0.5, seg=28, rings=16)
-    rocks.boulder(F.granite_pink, ex + 0.14, ey - 0.05, sc.ground(ex + 0.14, ey - 0.05) + 0.006, 0.04, 0.032, 0.028, r, yaw=1.4, e=0.55, seg=18, rings=11)
+    stone = (*atlas.uv2("tex_strata.jpg"), 0.42)
+    with group((ex, ey, ez - 0.02), rot=(0.12, -0.08, 0.6)):
+        exhibits.specimen(0.115, 21, F.strata, 0.74, wrap=stone, detail=5)
+    with group((ex + 0.15, ey - 0.06, sc.ground(ex + 0.15, ey - 0.06) - 0.008), rot=(0, 0.1, 1.4)):
+        exhibits.specimen(0.042, 23, F.strata, 0.7, wrap=stone)
     # Gravel and cobbles over the till, thickest on the moraine.
     placed = 0
     while placed < 260:
@@ -313,6 +327,17 @@ def _ice(sc, mirror=False):
         bl, br, tr, tl = corners
         return tuple((bl[k] * (1 - u) + br[k] * u) * (1 - v) + (tl[k] * (1 - u) + tr[k] * u) * v for k in (0, 1))
 
+    side = -sc.w / 2 + 0.006
+
+    def turned(x, y, z):
+        """Where the front would run on through the case's left side, it
+        turns there and comes forward to the glass instead, so no cut edge
+        shows against the painted sky."""
+        if x >= side:
+            return x, y, z
+        past = side - x
+        return side + 0.012 * sin(past * 40 + z * 9) ** 2, max(sc.wall_t + 0.006, y - past * 1.1), z
+
     verts, uvs, faces, low = [], [], [], []
     for i in range(n + 1):
         px = (W - 1) * i / n
@@ -329,14 +354,14 @@ def _ice(sc, mirror=False):
             # Leaning back a little toward the top, undercut at the water.
             back = 0.0 - out * q + 0.05 * ((foot - py) / 900) ** 2 + 0.02 * (1 - q)
             x, y, scale = sc.column(i / n, back)
-            verts.append((x, y, flip * ((foot - py) * scale - 0.004)))
+            verts.append(turned(x, y, flip * ((foot - py) * scale - 0.004)))
             uvs.append(uv(px, py))
         # Back from the crest, over the top of the ice.
         x, y, scale = sc.column(i / n, back)
         z = (foot - top) * scale - 0.004
         low.append(z < 0.5 and not mirror)
         for q in range(1, 5):
-            verts.append((x, y + 0.045 * q, z - 0.012 * q + 0.01 * sin(px * 0.031 + q * 2.1)))
+            verts.append(turned(x, y + 0.045 * q, z - 0.012 * q + 0.01 * sin(px * 0.031 + q * 2.1)))
             uvs.append(uv(px, top + 26 * q))
     rows = m + 5
     for i in range(n):

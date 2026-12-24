@@ -54,12 +54,7 @@ _text = studio.text
 
 
 def text(label, x, y, z, size, m=None, *args, **kw):
-    o = _text(label, x, y, z, size, INK if m is None or m is studio.ebony else m, *args, **kw)
-    if size <= 0.05:
-        # Body type's curves need no in-between points: a third of the
-        # wing's vertices would be letters otherwise.
-        o.data.resolution_u = 1
-    return o
+    return _text(label, x, y, z, size, INK if m is None or m is studio.ebony else m, *args, **kw)
 
 
 studio.text = text
@@ -165,7 +160,7 @@ F.SPECS.update(
         "strap": (material, ("Strap leather", "5a3520", 0.62), dict(speckle=25, micro=200)),
         "tan_leather": (material, ("Tan case leather", "94602f", 0.55), dict(speckle=20, micro=200, coat=0.05)),
         "wool_navy": (material, ("Union blue wool felt", "232e46", 0.93), dict(speckle=50, micro=260, velvet=0.2)),
-        "wool_sky": (material, ("Sky blue kersey felt", "6d8299", 0.93), dict(speckle=50, micro=260, velvet=0.2)),
+        "wool_sky": (material, ("Sky blue kersey felt", "5d6b76", 0.97), dict(speckle=50, micro=260)),
         "drum_blue": (material, ("Drum shell blue", "3f68b0", 0.45), dict(coat=0.3)),
         "drum_red": (material, ("Drum hoop red", "9c2b22", 0.45), dict(coat=0.3)),
         "drumhead": (material, ("Drumhead skin leather", "e6d9bd", 0.7), dict(speckle=20)),
@@ -227,7 +222,7 @@ F.SPECS.update(
         "enamel_white": (material, ("White enamel", "ece8de", 0.35), dict(coat=0.4)),
         "pin_red": (material, ("Pin red", "c0392b", 0.35), dict(coat=0.4)),
         "caution_yellow": (material, ("Caution yellow", "f0b81c", 0.5), {}),
-        "water_glass": (material, ("Model river glaze", "2f4c50", 0.1), dict(coat=0.8)),
+        "water_glass": (material, ("Model race glaze", "38585c", 0.26), dict(coat=0.8)),
     }
 )
 for _name in ("limestone", "limestone_dark", "limestone_floor", "museum_plaster", "copper", "copper_dark", "tobacco", "model_tree", "model_tree_dark"):

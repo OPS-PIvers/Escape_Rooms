@@ -13,10 +13,10 @@ First used by The Second Copy (art/second_copy/).
 """
 
 from contextlib import nullcontext
-from math import atan2, cos, exp, pi, sin, tau
+from math import atan2, cos, exp, hypot, pi, sin, tau
 
 import studio
-from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, material, oak, ring, text, tube, wood
+from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, material, mesh, oak, ring, text, tube, wood
 
 from props import finishes as F
 
@@ -833,6 +833,28 @@ def object_tag(label, number):
 # ---- Building fittings -----------------------------------------------------
 
 
+def _round_label(r, z0, z1, half, m):
+    """A printed label wrapped round a bottle of radius r, facing -Y."""
+    n = 16
+    verts = [(r * sin(half * (2 * i / n - 1)), -r * cos(half * (2 * i / n - 1)), z) for z in (z0, z1) for i in range(n + 1)]
+    mesh("Round label", verts, [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)], m, True)
+
+
+def _round_text(line, r, z, size, m, font="Sans-Bold"):
+    """One line of type round a bottle, letter by letter, facing -Y."""
+    from props.exhibits import width  # It imports this module.
+
+    total = sum(width(ch, size, font) if ch != " " else size * 0.28 for ch in line)
+    at = -total / 2
+    for ch in line:
+        w = width(ch, size, font) if ch != " " else size * 0.28
+        a = (at + w / 2) / r
+        if ch != " ":
+            with group((r * sin(a), -r * cos(a), z), rot=(0, 0, a)):
+                text(ch, 0, 0, 0, size, m, font)
+        at += w
+
+
 def fire_extinguisher(card=True):
     """A red stored-pressure extinguisher on a wall bracket with its sign
     above, on a +Y wall face at y = 0. card=False leaves off the blank label
@@ -840,13 +862,30 @@ def fire_extinguisher(card=True):
     mark("furniture", w=0.24, d=0.2, h=1.6)
     box(0, -0.01, 1.05, 0.08, 0.02, 0.12, F.cart_grey, 0.003)
     with group((0, -0.1, 0.55)):
-        cyl(0, 0, 0.25, 0.075, 0.5, F.enamel_red, n=24)
-        ball(0, 0, 0.5, 0.075, 0.075, 0.03, F.enamel_red, n=16)
-        cyl(0, 0, 0.55, 0.022, 0.06, F.chrome, n=12)
-        box(0.04, 0, 0.6, 0.1, 0.025, 0.012, F.black_plastic, 0.003)
+        cyl(0, 0, 0.25, 0.075, 0.5, F.enamel_red, n=40)
+        lathe(0, 0, 0.5, [(0.075, 0), (0.073, 0.012), (0.064, 0.024), (0.045, 0.033), (0.024, 0.037), (0, 0.038)], F.enamel_red, n=32)
+        # The valve: a threaded neck, its body, a gauge toward the reader,
+        # the carrying handle and the squeeze lever over it, pinned.
+        lathe(0, 0, 0.53, [(0, 0), (0.021, 0), (0.021, 0.012), (0.017, 0.014), (0.017, 0.026), (0.019, 0.028), (0.019, 0.05), (0, 0.052)], F.chrome, n=24)
+        lathe(0, -0.018, 0.568, [(0, 0), (0.0135, 0), (0.0145, 0.004), (0.0135, 0.008), (0, 0.008)], F.chrome, n=20, rot=(pi / 2, 0, 0))
+        cyl(0, -0.0264, 0.568, 0.0115, 0.0008, F.label_card, rot=(pi / 2, 0, 0), n=20)
+        bar((-0.004, -0.0274, 0.562), (0.002, -0.0274, 0.574), 0.0011, F.enamel_red, n=6)
+        for (x0, z0, x1, z1) in ((0.0, 0.575, 0.105, 0.581), (-0.006, 0.588, 0.112, 0.622)):
+            a = -atan2(z1 - z0, x1 - x0)
+            with group(((x0 + x1) / 2, 0, (z0 + z1) / 2), rot=(0, a, 0)):
+                box(0, 0, 0, hypot(x1 - x0, z1 - z0), 0.024, 0.006, F.black_plastic, 0.0025)
+        cyl(0.0, 0, 0.587, 0.006, 0.03, F.chrome, rot=(pi / 2, 0, 0), n=12)
+        studio.ring(-0.002, -0.022, 0.595, 0.011, 0.0014, F.chrome, rot=(pi / 2, 0, 0), n=20)
         if card:
-            box(0, -0.076, 0.28, 0.1, 0.002, 0.14, F.label_card, 0)
-        tube([(-0.02, 0, 0.56), (-0.09, 0, 0.5), (-0.085, -0.02, 0.2)], 0.008, F.black_plastic, bezier=True)
+            # The maker's label wraps the bottle.
+            _round_label(0.0757, 0.17, 0.36, 1.05, F.label_card)
+            _round_label(0.0761, 0.325, 0.36, 1.05, F.black_plastic)
+            for k, (line, size) in enumerate((("DRY CHEMICAL", 0.0145), ("PULL THE PIN", 0.013), ("AIM AT THE BASE", 0.013), ("SQUEEZE", 0.013), ("SWEEP", 0.013))):
+                _round_text(line, 0.0775, 0.338 if k == 0 else 0.318 - k * 0.028, size, F.label_card if k == 0 else ebony)
+        # The hose, clipped to the side, down to its nozzle.
+        tube([(-0.018, 0, 0.568), (-0.058, -0.004, 0.572), (-0.092, -0.01, 0.51), (-0.088, -0.012, 0.36), (-0.084, -0.012, 0.21)], 0.0085, F.black_plastic, bezier=True)
+        lathe(-0.084, -0.012, 0.12, [(0, 0), (0.0145, 0), (0.0135, 0.02), (0.01, 0.07), (0.01, 0.095), (0, 0.095)], F.black_plastic, n=16)
+        studio.ring(0, 0, 0.425, 0.0765, 0.0022, F.cart_grey, n=32)
     box(0, -0.006, 1.45, 0.2, 0.012, 0.2, F.enamel_red, 0.002)
     text("FIRE", 0, -0.0125, 1.49, 0.045, F.label_card, "Sans-Bold")
     text("EXTINGUISHER", 0, -0.0125, 1.42, 0.022, F.label_card, "Sans-Bold")
@@ -1737,7 +1776,8 @@ def folded_blanket(w=0.56, d=0.38, h=0.07, field=None, stripes=None, points=3, s
     for i in range(layers):
         dx = rnd.uniform(-0.004, 0.004)
         with group((dx, rnd.uniform(-0.006, 0.006), t * i)):
-            _folded_layer(w - rnd.uniform(0, 0.01), d, t * 1.03, _runs(w - 0.012, field, bands), seed * 31 + i, rnd.uniform(-0.012, 0.012))
+            ww = w - rnd.uniform(0, 0.01)
+            _folded_layer(ww, d, t * 1.03, _runs(ww, field, bands), seed * 31 + i, rnd.uniform(-0.012, 0.012))
     for i in range(points):
         box(-w / 2 + 0.05 + i * 0.016, -d / 2 + 0.08, h + 0.0016, 0.006, 0.07, 0.0012, F.blanket_indigo, 0)
 
@@ -1946,15 +1986,23 @@ def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
         # The lock: a brass plate with a raised bezel and three number
         # wheels showing through their windows.
         lz = hb - 0.075
-        box(0, -d / 2 - 0.005, lz, 0.17, 0.01, 0.09, brass, 0.003)
-        box(0, -d / 2 - 0.0105, lz - 0.004, 0.13, 0.003, 0.05, brass, 0.002)
+        box(0, -d / 2 - 0.005, lz, 0.17, 0.01, 0.09, iron, 0.003)
+        for sz in (-1, 1):
+            box(0, -d / 2 - 0.0115, lz + sz * 0.041, 0.166, 0.003, 0.005, brass, 0.001)
+        for sx in (-1, 1):
+            box(sx * 0.0815, -d / 2 - 0.0115, lz, 0.005, 0.003, 0.087, brass, 0.001)
         for k, dig in enumerate(digits):
-            x = (k - 1) * 0.04
-            box(x, -d / 2 - 0.0125, lz - 0.004, 0.026, 0.001, 0.036, F.ledger_rule, 0)
-            cyl(x, -d / 2 + 0.002, lz - 0.004, 0.018, 0.02, brass, rot=(0, pi / 2, 0), n=24)
-            text(str(dig), x, -d / 2 - 0.0135, lz - 0.004, 0.026, ebony, "Sans-Bold")
-            for sx in (-1, 1):
-                box(x + sx * 0.0155, -d / 2 - 0.013, lz - 0.004, 0.004, 0.002, 0.04, brass, 0.001)
+            # Each wheel is a white drum with its numbers round the rim,
+            # turning between two milled brass flanges.
+            x = (k - 1) * 0.046
+            with group((x, -d / 2 + 0.008, lz - 0.004)):
+                cyl(0, 0, 0, 0.0245, 0.03, F.enamel_white, rot=(0, pi / 2, 0), n=40)
+                for sx in (-1, 1):
+                    cyl(sx * 0.0175, 0, 0, 0.0275, 0.005, brass, rot=(0, pi / 2, 0), n=40)
+                for near in (-1, 0, 1):
+                    a = near * 0.72
+                    with group((0, -0.0252 * cos(a), 0.0252 * sin(a)), rot=(-a, 0, 0)):
+                        text(str((dig - near) % 10), 0, 0, 0, 0.0235, ebony, "Sans-Bold")
         for sx in (-1, 1):
             for sz in (-1, 1):
                 ball(sx * 0.075, -d / 2 - 0.0105, lz + sz * 0.035, 0.006, 0.003, 0.006, brass, n=8)
@@ -2108,6 +2156,14 @@ def pelt_pack(w=0.5, d=0.36, layers=7, seed=3):
     _cord_loop(w + 0.03, d + 0.03, h, p, 1, 0.0, 0.0045, F.rawhide, lift=0.002)
 
 
+def _shoe_half(z, length, width):
+    """Half the snowshoe's width at height z."""
+    t = 2 * z / length
+    if abs(t) >= 1:
+        return 0.0
+    return width / 2 * (1 - t * t) ** 0.5 * (1 if z > 0 else 1 - 0.75 * (-t) ** 1.6)
+
+
 def snowshoe(length=1.05, width=0.3):
     """A bear-paw-and-tail snowshoe hung flat on a wall: a bent ash frame,
     two crossbars, and a rawhide web, tail down. In the XZ plane at
@@ -2132,21 +2188,20 @@ def snowshoe(length=1.05, width=0.3):
         for sgn in (-1, 1):
             a = (off - sgn * width, -0.012, -length * 0.45)
             b = (off + sgn * width, -0.012, length * 0.45)
-            # Clip to the frame's outline, roughly.
+            # Cut where it meets the frame, and lashed round it there.
             seg = []
-            for i in range(21):
-                f = i / 20
+            for i in range(241):
+                f = i / 240
                 x = a[0] + (b[0] - a[0]) * f
                 z = a[2] + (b[2] - a[2]) * f
-                lim = width / 2 * (1 - (z / (length / 2)) ** 2) ** 0.5
-                if z < 0:
-                    lim *= 1 - 0.75 * (-z / (length / 2)) ** 1.6
-                if abs(x) < lim - 0.01:
+                if abs(x) < _shoe_half(z, length, width) - 0.001:
                     seg.append((x, -0.012, z))
                 elif len(seg) > 1:
                     break
             if len(seg) > 1:
-                studio.bar(seg[0], seg[-1], 0.0015, F.rawhide, n=4)
+                studio.bar(seg[0], seg[-1], 0.0016, F.rawhide, n=5)
+                for x, _, z in (seg[0], seg[-1]):
+                    ball(x, -0.012, z, 0.0108, 0.0108, 0.0045, F.rawhide, n=10)
     # The toe hole and the binding.
     box(0, -0.016, length * 0.1, 0.11, 0.008, 0.02, F.rawhide, 0.003)
 
@@ -2271,19 +2326,31 @@ def trade_axe(haft=0.42):
 
 
 def steel_trap(seed=1):
-    """A steel leg-hold trap set flat: base plate, two jaws, two leaf
-    springs and a short chain to a ring. Lies at z = 0, chain toward +X."""
+    """A double-spring steel trap lying open: a cross frame, two flat
+    jaws, the pan between them, a bent leaf spring at each end, and a short
+    chain curled back beside it. Lies at z = 0, 0.4 m along X."""
     iron = studio.iron
-    box(0, 0, 0.003, 0.06, 0.07, 0.006, iron, 0.002)
+    box(0, 0, 0.003, 0.15, 0.016, 0.005, iron, 0.0015)
+    box(0, 0, 0.0036, 0.016, 0.13, 0.005, iron, 0.0015)
     for sy in (-1, 1):
-        pts = [(0.06 * cos(pi * i / 10), sy * 0.055 * sin(pi * i / 10), 0.008) for i in range(11)]
-        tube(pts, 0.0035, iron)
+        pts = [(0.068 * cos(pi * i / 14), sy * (0.004 + 0.066 * sin(pi * i / 14) ** 0.8), 0.0095) for i in range(15)]
+        tube(pts, 0.0036, iron)
+    cyl(0, 0, 0.0115, 0.02, 0.0025, iron, n=24)
     for sx in (-1, 1):
-        bar((sx * 0.065, 0, 0.008), (sx * 0.2, 0, 0.012), 0.006, iron, n=8)
-        ring(sx * 0.2, 0, 0.012, 0.014, 0.003, iron, rot=(pi / 2, 0, 0), n=16)
-    for k in range(5):
-        ring(0.22 + k * 0.022, 0, 0.004, 0.011, 0.0025, iron, rot=((pi / 2) * (k % 2), 0, 0), n=12)
-    ring(0.34, 0, 0.004, 0.022, 0.004, iron, n=20)
+        # The jaw post, then the spring: one strip bent back on itself, its
+        # two eyes round the post.
+        box(sx * 0.07, 0, 0.012, 0.006, 0.022, 0.02, iron, 0.0015)
+        for z0, z1 in ((0.0055, 0.006), (0.0185, 0.0165)):
+            bar((sx * 0.086, 0, z0), (sx * 0.196, 0, z1), 0.0052, iron, n=8)
+            ring(sx * 0.075, 0, z0, 0.0115, 0.0026, iron, n=16)
+        tube([(sx * 0.194, 0, 0.006), (sx * 0.203, 0, 0.0085), (sx * 0.203, 0, 0.0145), (sx * 0.194, 0, 0.0165)], 0.0052, iron)
+    # The chain curls from the frame's end back along the spring.
+    for k in range(9):
+        a = 2.4 * k / 8
+        x, y = 0.1 + 0.052 * sin(a * 1.25), -0.018 - 0.03 * (1 - cos(a * 1.25))
+        with group((x, y, 0.004), rot=(0, 0, -a * 1.25)):
+            ring(0, 0, 0, 0.0088, 0.0021, iron, rot=((pi / 2) * (k % 2) * 0.8, 0, 0), n=12)
+    ring(0.085, -0.088, 0.0035, 0.017, 0.0034, iron, n=20)
 
 
 def tobacco_carrot(length=0.34, r=0.032):
