@@ -44,8 +44,8 @@ def receiver():
         gauge(.118,-.273,.18,.079,'S',driven=True)
         for x,label in [(-.336,'GAIN'),(-.172,'BAND'),(-.032,'AFC')]:
             knob(x,-.269,.158,.047)
-            typeface(label,x,-.258,.062,.015)
-        typeface('TUNE',.323,-.258,.0525,.015)
+            typeface(label,x,-.258,.049,.015)
+        typeface('TUNE',.323,-.258,.049,.015)
         # The main tuning control, geared down, with a spinner for the finger.
         # The game turns it with the dial, so it is a piece of its own.
         cyl(.323,-.264,.158,.092,.012,iron,front,.003,72)

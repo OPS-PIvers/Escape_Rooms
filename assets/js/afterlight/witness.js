@@ -22,7 +22,7 @@ export function photometer(c,s){
 export function safe(c,s){
   if(s.locker)return `<p>${s.reel?"A round mark in the dust where the recording used to be.":"The middle locker is open. Lift the silver reel off the shelf."}</p>`;
   const known=s.seen.includes("keepsake");
-  return (known?"":"<p>Three numbered wheels, each with seven stops. A picture is pinned just above them.</p>")+
+  return (known?"":"<p>Three numbered wheels, each with seven stops. A snapshot hangs just above them.</p>")+
     `<div class="instrument"><div class="inst-label">K. Ross · sample lock</div>
     ${row(...s.wheels.map((n,i)=>button("wheel:"+i,n,"wheel",`aria-label="Dial ${i+1}, tube ${n}"`)),button("unlock","Pull handle","primary"))}</div>`+
     (known?paper("Slip from the locker",slip(c)):button("photo","Turn over the photograph"))+

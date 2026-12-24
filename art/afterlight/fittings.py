@@ -699,3 +699,6 @@ def suitcase(w=.6,d=.4,h=.2,m=canvas_,label=None):
     if label:
         box(w*.17,-d/2-.0012,seam*.42,.10,.0016,.052,linen,.0004)
         typeface(label,w*.17,-d/2-.0022,seam*.42,.016,ink)
+        # Tied to the handle's loop through an eyelet.
+        ring(w*.17-.040,-d/2-.0024,seam*.42+.016,.0036,.0010,brass,front,n=20)
+        tube([(w*.17-.040,-d/2-.0030,seam*.42+.016),(w*.17-.036,-d/2-.0065,seam*.42+.030),(.074,-d/2-.0075,seam-.034),(.070,-d/2-.010,seam-.024)],.0011,linen,bezier=True,res=6)

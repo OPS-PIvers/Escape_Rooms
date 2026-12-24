@@ -54,15 +54,27 @@ export function assemble(pieces){
   return out;
 }
 export const at=(x,y,z,rx=0,ry=0,rz=0)=>new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz)).setPosition(x,y,z);
+// The soft shadow behind a sheet w by h that is held at its top edge and
+// stands off by `lift` at the foot, on a face just behind it.
+export function sheetShadow(w,h,lift){
+  const pad=.03,mesh=new T.Mesh(new T.PlaneGeometry(w+pad*2,h+pad*2),new T.ShaderMaterial({transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 u;void main(){u=(uv-.5)*vec2(${(w+pad*2).toFixed(4)},${(h+pad*2).toFixed(4)});gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 u;void main(){float t=clamp(.5-u.y/${h.toFixed(4)},0.,1.),off=${lift.toFixed(4)}*t*t,s=.0014+off*1.1;
+      vec2 q=abs(u+vec2(0.,off*.9))-vec2(${(w/2).toFixed(4)},${(h/2).toFixed(4)});float d=length(max(q,0.))+min(max(q.x,q.y),0.);
+      gl_FragColor=vec4(0.,0.,0.,mix(.34,.5,t)*(1.-smoothstep(-s,s*1.5,d)));}`}));
+  mesh.raycast=()=>{};mesh.renderOrder=-4;
+  return mesh;
+}
 export const turned=(points,n=48)=>new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),n).rotateX(Math.PI/2);
 
 // Soft dark patches where round things of radius r meet a flat face: one for
-// each matrix, lying a hair above it and falling a little below centre.
-export function shadows(r,places,fall=.007){
-  const size=r*2+.07,mesh=new T.InstancedMesh(new T.PlaneGeometry(size,size),new T.ShaderMaterial({transparent:true,depthWrite:false,
+// each matrix, lying a hair above it and falling a little below centre. A low
+// thing has a tight one: raise `fade`.
+export function shadows(r,places,fall=.007,fade=85){
+  const size=r*2+.07*Math.min(1,170/fade),mesh=new T.InstancedMesh(new T.PlaneGeometry(size,size),new T.ShaderMaterial({transparent:true,depthWrite:false,
     vertexShader:`varying vec2 u;void main(){u=(uv-.5)*${size.toFixed(4)};gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec2 u;void main(){float d=length(u+vec2(0.,${fall.toFixed(4)}))-${r.toFixed(4)};
-      gl_FragColor=vec4(0.,0.,0.,.62*exp(-max(d,0.)*85.)*smoothstep(${(size/2).toFixed(4)},${(size/2-.02).toFixed(4)},length(u)));}`}),places.length);
+      gl_FragColor=vec4(0.,0.,0.,.62*exp(-max(d,0.)*${fade.toFixed(1)})*smoothstep(${(size/2).toFixed(4)},${(size/2-Math.min(.02,1.7/fade)).toFixed(4)},length(u)));}`}),places.length);
   places.forEach((m,i)=>mesh.setMatrixAt(i,m));
   mesh.raycast=()=>{};mesh.renderOrder=-4;
   return mesh;

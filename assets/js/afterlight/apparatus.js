@@ -1,11 +1,11 @@
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import {drawStrain} from "./exhibits.js";
-import {prints} from "./prints.js";
+import {prints,chartGrid,onChart} from "./prints.js";
 import {asset} from "../archiveModel.js";
 import * as T from "../../vendor/three.module.min.js";
 import {interlock} from "./interlock.js";
 import {strip} from "./negatives.js";
-import {assemble,turned,trim,shadows,at,scarlet} from "./trim.js";
+import {assemble,turned,trim,shadows,sheetShadow,at as spot,scarlet,brass} from "./trim.js";
 import {cranks,keyLog,watchMinutes,offsets,tideHeight, codes, letters, sectorName, marks, landmarks} from "./case.js";
 
 const v = (...a) => new T.Vector3(...a);
@@ -37,11 +37,17 @@ function paper(ctx,h){
   ctx.strokeStyle="#293331";
 }
 
-// The pilot chart on the wall, set the way a survey office would print one:
-// a graduated neat line, soundings in small italics and the transits ruled
-// across nine squares. The sheet itself is plain stock until its picture comes.
+// The pilot chart on the wall. The sheet is a picture; everything the game
+// needs to be exact is set over it here, the way a survey office would print
+// one: a graduated neat line, soundings in small italics and the transits
+// ruled across nine squares.
 function pilotChart(g,h,c,picture){
-  const ink="#2b3536",x0=170,y0=86,w=260,t=187,serif="Georgia, 'Liberation Serif', serif";
+  const ink="#2b3536",{x:x0,y:y0,w,t}=chartGrid,fold=499,serif="Georgia, 'Liberation Serif', serif";
+  // Put back a piece of the bare sheet, from the same place or another.
+  const sheet=(x,y,a,b,u=x,v=y,c=a,d=b)=>{
+    const k=picture.width/1000;
+    g.drawImage(picture,u*k,v*k,c*k,d*k,x,y,a,b);
+  };
   g.fillStyle="#cbbd98";g.fillRect(0,0,1000,h);
   if(picture)g.drawImage(picture,0,0,1000,h);
   else{g.fillStyle="#b2c1b3";g.fillRect(x0,y0,3*w,3*t)}
@@ -51,21 +57,24 @@ function pilotChart(g,h,c,picture){
   // The scale round the edge: every other division is filled.
   for(let i=0;i<48;i+=2){const q=946/48;g.fillRect(27+i*q,18.5,q,7);g.fillRect(27+i*q,h-25.5,q,7)}
   for(let i=0;i<34;i+=2){const q=(h-54)/34;g.fillRect(18.5,27+i*q,7,q);g.fillRect(974.5,27+i*q,7,q)}
+  // The names break the engraving they cross and stop short of the fold.
+  g.font=`italic bold 27px ${serif}`;g.strokeStyle="#d1c19c";g.lineWidth=5;g.lineJoin="round";
   for(let i=0;i<3;i++){
-    g.font=`italic bold 28px ${serif}`;
-    g.fillText(landmarks[i],x0+w*(i+.5),61);
-    g.fillText(marks[i],96,y0+t*(i+.5));
+    g.textAlign="left";g.fillText(landmarks[i],x0+w*i+5,61);
+    g.textAlign="center";
+    const y=y0+t*(i+.5)-[5,0,13][i];
+    g.font=`italic bold 25px ${serif}`;
+    g.strokeText(marks[i],[73,80,80][i],y);g.fillText(marks[i],[73,80,80][i],y);g.font=`italic bold 27px ${serif}`;
   }
   // Soundings, shoaling toward the west shore. Numbers only: nothing to solve.
-  g.font=`italic 13.5px ${serif}`;g.fillStyle="#5d6f70";
-  for(let i=0;i<17;i++)for(let j=0;j<13;j++){
-    const n=Math.sin(i*12.9898+j*78.233)*43758.5453,r=n-Math.floor(n),x=x0+20+i*46.4+r*16,y=y0+20+j*44.6+((r*7.3)%1)*13;
-    if(r<.17||x>x0+3*w-14)continue;
-    const cx=(x-x0)%w-w/2,cy=(y-y0)%t-t/2;
-    if(Math.abs(cx)<58&&Math.abs(cy)<34)continue;
-    // Clear of the grid lines and of the two bearings in each square.
-    if(Math.abs(cy)>t/2-12||cx<-28&&cx>-98&&Math.abs(cy)>t/2-46)continue;
-    g.fillText(Math.round(4+i*2.1+6*r+3*Math.sin(j*.9)),x,y);
+  g.font=`italic 13.5px ${serif}`;g.fillStyle="#4f6163";
+  for(let i=0;i<18;i++)for(let j=0;j<17;j++){
+    const n=Math.sin(i*12.9898+j*78.233)*43758.5453,r=n-Math.floor(n),x=x0+16+i*33+r*9,y=y0+15+j*33.5+((r*7.3)%1)*8;
+    const cx=Math.abs((x-x0)%w-w/2),cy=Math.abs((y-y0)%t-t/2),west=(x-x0)%w<w/2;
+    // Clear of the fold, the rocks, the ruled lines, the slips and the bearings.
+    if(Math.abs(x-fold)<17||x<x0+44&&y<y0+t-20)continue;
+    if(cx>w/2-13||cy>t/2-10||Math.abs(cy-cx*t/w)<14||cx<58&&cy<37||west&&cx<70&&cx>8&&cy>t/2-46)continue;
+    g.fillText(Math.round(4+i*1.9+6*r+3*Math.sin(j*.7)),x,y);
   }
   g.lineWidth=1.6;g.strokeStyle=ink;
   for(let i=0;i<4;i++){
@@ -73,23 +82,26 @@ function pilotChart(g,h,c,picture){
     g.beginPath();g.moveTo(x0,y0+i*t);g.lineTo(x0+3*w,y0+i*t);g.stroke();
   }
   for(let i=0;i<9;i++){
-    const col=i%3,row=Math.floor(i/3),x=x0+col*w,y=y0+row*t;
-    g.lineWidth=1.5;
+    const col=i%3,row=Math.floor(i/3),x=x0+col*w,y=y0+row*t,cx=x+w/2,cy=y+t/2;
     for(const left of [true,false]){
-      g.strokeStyle=g.fillStyle=left?"#1f6460":"#a23a26";
+      g.strokeStyle=g.fillStyle=left?"#1b5a56":"#a23a26";g.lineWidth=1.5;
       g.beginPath();g.moveTo(x,left?y+t:y);g.lineTo(x+w,left?y:y+t);g.stroke();
-      g.font="bold 25px Arial, 'Liberation Sans', sans-serif";
       const tag=left?"R"+(col+row+1):"F"+(col-row+3),ty=y+(left?t-19:20);
-      g.save();g.fillStyle="#b2c1b3";g.fillRect(x+47,ty-15,40,30);g.restore();
-      g.fillText(tag,x+67,ty+1);
+      if(picture)sheet(x+42,ty-14,40,28);
+      else{g.save();g.fillStyle="#b2c1b3";g.fillRect(x+42,ty-14,40,28);g.restore()}
+      g.font="bold 25px Arial, 'Liberation Sans', sans-serif";
+      g.fillText(tag,x+62,ty+1);
     }
-    g.fillStyle="#cbbd98";g.fillRect(x+w/2-45,y+t/2-27,90,54);
-    g.strokeStyle=ink;g.lineWidth=1.2;g.strokeRect(x+w/2-45,y+t/2-27,90,54);
-    g.fillStyle="#1d2829";g.font=`bold 47px ${serif}`;
-    g.fillText(sectorName(c.chart[i]),x+w/2,y+t/2+2);
+    // The office moves its codes about, so each is a slip pasted on the sheet.
+    g.save();g.shadowColor="rgba(38,34,22,.55)";g.shadowBlur=5;g.shadowOffsetY=1.5;
+    g.fillStyle="#cbbd98";g.fillRect(cx-45,cy-27,90,54);g.restore();
+    if(picture)sheet(cx-45,cy-27,90,54,8,452+i%3*7,78,47);
+    g.strokeStyle=ink;g.lineWidth=1.2;g.strokeRect(cx-41,cy-23,82,46);
+    g.fillStyle="#1d2829";g.font=`bold 45px ${serif}`;
+    g.fillText(sectorName(c.chart[i]),cx,cy+2);
   }
   g.fillStyle=ink;g.font=`italic 15px ${serif}`;
-  g.fillText("Soundings in feet. North is at the top of the sheet.",560,h-40);
+  g.fillText("Soundings in feet.",x0+w*.8,h-41);g.fillText("North is at the top of the sheet.",x0+w*2.2,h-41);
 }
 
 function printed(parts,c) {
@@ -105,12 +117,10 @@ function printed(parts,c) {
   label(parts.brief,.211,.304,3880,v(.093,.936,-.363),[-Math.PI/2,-.126,0,"YXZ"],handwriting);
   label(parts.schedule,.211,.304,3580,v(-3.234,.921,-.683),[-Math.PI/2,Math.PI/2+.098,0,"YXZ"],(g,h)=>bandPlan(g,h,c));
   label(parts.service,.211,.304,3580,v(3.261,.920,1.411),[-Math.PI/2,-Math.PI/2-.134,0,"YXZ"],serviceSheet);
-  const chart=label(parts.chart,1.16,.817,1500,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>pilotChart(g,h,c));
-  if(prints.chart){
-    const sheet=new Image();
-    sheet.onload=()=>{pilotChart(chart.material.map.image.getContext("2d"),1000*.817/1.16,c,sheet);chart.material.map.needsUpdate=true};
-    sheet.src=asset(prints.chart);
-  }
+  const chart=label(parts.chart,1.16,.817,1766,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>pilotChart(g,h,c));
+  const sheet=new Image();
+  sheet.onload=()=>{pilotChart(chart.material.map.image.getContext("2d"),1000*.817/1.16,c,sheet);chart.material.map.needsUpdate=true};
+  sheet.src=asset(prints.chart);
   label(parts.index,.348,.171,1950,v(3.12,.952,-1.509),[-Math.PI/2,-Math.PI/2-.02,0,"YXZ"],(g,h)=>{
     paper(g,h);
     g.font="bold 58px monospace";
@@ -272,30 +282,39 @@ function turnAbout(piece,centre,axis,angle){
   piece.position.copy(centre).applyQuaternion(piece.quaternion).negate().add(centre);
 }
 
-// Kit's snapshot of the tower light. Until the real print arrives it is a
-// crop of the view from the window, faded the way sixties prints fade.
-function snapshot(parts,view){
-  const mesh=new T.Mesh(new T.PlaneGeometry(.134,.134),new T.ShaderMaterial({
-    uniforms:{picture:{value:view},crop:{value:prints.locker?new T.Vector4(0,0,1,1):new T.Vector4(.028,.365,.300,.450)}},
-    vertexShader:"varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader:`uniform sampler2D picture;uniform vec4 crop;varying vec2 at;
-      void main(){
-        vec3 c=texture2D(picture,crop.xy+at*crop.zw).rgb;
-${prints.locker?"":`float l=pow(dot(c,vec3(.3,.55,.15)),.62);
-        c=mix(vec3(l),pow(c,vec3(.7)),.30)*vec3(.98,.87,.70)*.72+vec3(.085,.062,.040);
-        vec2 e=min(at,1.-at);c*=.86+.14*smoothstep(0.,.25,min(e.x,e.y));
-        `}
-        gl_FragColor=vec4(c*.82,1.);
-        #include <colorspace_fragment>
-      }`}));
-  mesh.position.set(-2.1555,1.2795,2.7265);mesh.rotation.set(0,Math.PI,-.127);mesh.name="mov-photo";mesh.userData.print=true;
-  parts["mov-photo"].add(mesh);
-  if(prints.locker)new T.TextureLoader().load(asset(prints.locker),map=>{map.colorSpace=T.SRGBColorSpace;mesh.material.uniforms.picture.value=map});
-  return mesh;
+// Kit's snapshot of the tower light, from a boat. It hangs from its magnet and
+// has curled off the door toward the foot.
+function snapshot(parts){
+  const w=.150,h=.182,lift=.0085,place=v(-2.156,1.266,2.7437),turn=[0,Math.PI,-.127];
+  const draw=(g,H,picture)=>{
+    g.fillStyle="#f0e8da";g.fillRect(0,0,1000,H);
+    g.fillStyle="#5d6a68";g.fillRect(54,60,892,892);
+    if(picture)g.drawImage(picture,54,60,892,892);
+    g.fillStyle="#1d3a4c";g.font="150px Note, cursive";g.fillText("Home, 1964",500,1090);
+  };
+  const sheet=label(parts["mov-photo"],w,h,6000,place,turn,(g,H)=>draw(g,H));
+  const face=sheet.geometry=new T.PlaneGeometry(w,h,10,28),at=face.attributes.position,shade=[];
+  for(let i=0;i<at.count;i++){
+    const t=Math.max(0,(.079-at.getY(i))/(h-.012)),side=(at.getX(i)/(w/2))**2;
+    at.setZ(i,.0012+lift*(t**2)*(.86+.14*side));
+    // The foot leans up into the light of the ceiling lamps.
+    const k=.74+.10*t*t-.03*side*t;shade.push(k,k,k*.985);
+  }
+  face.setAttribute("color",new T.Float32BufferAttribute(shade,3));sheet.material.vertexColors=true;
+  const picture=new Image();
+  picture.onload=()=>{draw(sheet.material.map.image.getContext("2d"),1000*h/w,picture);sheet.material.map.needsUpdate=true};
+  picture.src=asset(prints.locker);
+  const under=sheetShadow(w,h,lift);
+  under.position.copy(place);under.position.z-=.0006;under.rotation.set(...turn);
+  const dot=shadows(.0108,[spot(0,.079,.0018)],.0012,420);
+  sheet.add(dot);
+  parts["mov-photo"].add(under);
 }
-export function apparatus(scene,parts,c,dye,view,probe,film){
-  printed(parts,c);notices(parts);snapshot(parts,view);
+export function apparatus(scene,parts,c,dye,probe,film){
+  printed(parts,c);notices(parts);snapshot(parts);
   const strain=exhibitFaces(parts,c);
+  // The locker's fittings ride on its door and answer as the door does.
+  for(const k of ["mov-lockerfit","mov-lockerback"]){parts[k].traverse(o=>{o.name="mov-locker"});parts["mov-locker"].add(parts[k])}
   parts["mov-trialkey"].visible=c.cause!==2;
   const frameAt=i=>5.437+((c.order.length-1)/2-i)*strip.pitch;
   film.mesh.position.set(-1.5963,1.343,5.437);film.mesh.rotation.y=Math.PI/2;film.mesh.raycast=()=>{};
@@ -363,7 +382,13 @@ export function apparatus(scene,parts,c,dye,view,probe,film){
     [turned([[.0125,.0004],[.0128,.0030],[.0105,.0046],[.0062,.0060],[.0056,.0130],[.0066,.0185],[.0116,.0215],[.0136,.0250],[.0132,.0285],[.0100,.0312],[.0045,.0326],[0,.0328]],40),scarlet],
   ]),0xffffff,-3.5985,0,0);
   pin.material=trim(probe,2.2);pin.rotation.y=Math.PI/2;pin.scale.setScalar(1.25);
-  pin.add(shadows(.0125,[at(.002,0,.0006)],.006));
+  pin.add(shadows(.0125,[spot(.002,0,.0006)],.005,150));
+  // Four brass drawing pins hold the sheet to its board, in the holes it has.
+  const low=1000*.817/1.16-16,tacks=[[16,16],[984,16],[16,low],[984,low]].map(p=>onChart(...p));
+  const head=()=>turned([[0,.0004],[.0052,.0004],[.0056,.0010],[.0052,.0018],[.0036,.0027],[.0016,.0031],[0,.0032]],28);
+  const brads=mount(parts.chart,assemble(tacks.map(({y,z})=>[head(),brass,spot(0,y,z,0,Math.PI/2)])),0xffffff,-3.5998,0,0);
+  brads.material=trim(probe,1.5);
+  parts.chart.add(shadows(.0054,tacks.map(({y,z})=>spot(-3.5996,y,z,0,Math.PI/2)),.0012,380));
   const needle=mount(parts.radio,new T.BoxGeometry(.004,.070,.004),0xd5301d,-3.119,1.299,0);
   // A round tube behind its clips: bright along the middle, dim at the edges
   // and toward each cap.
@@ -379,9 +404,9 @@ export function apparatus(scene,parts,c,dye,view,probe,film){
   });
   const cabinet=Array.from(letters,n=>[parts["mov-"+n],parts["mov-glass"+n]]);
   const motion={door:0,exit:0,tray:0,drawer:-1,locker:0};
-  // The far edge of the locker door is the hinge. Rotate the photograph
-  // around that same edge, leaving the master tape stationary on its shelf.
-  const hinge=v(-2.35,0,2.764);
+  // The locker door swings on the pins down its left side, away from its lever,
+  // and takes the photograph with it. The master tape stays on its shelf.
+  const hinge=v(-1.8795,0,2.7415);
   const filters=[0xffb14e,0x81efff,0xc592ff];
   const scanner=mount(parts.rack,new T.BoxGeometry(.506,.121,.01),0xf1ecd2,-.092,1.137,-.895);
   const feeds=[parts.feed0,parts.feed1,parts.feed2];
@@ -393,6 +418,7 @@ export function apparatus(scene,parts,c,dye,view,probe,film){
   const spindle=scopeAt(0,.113,.213), spindleAxis=v(Math.cos(.54),0,-Math.sin(.54));
   // The numbered wheels on the middle locker, the assay buttons and the frames
   // on the reader can all be pressed where they are.
+  parts["mov-locker"].add(shadows(.034,[0,1,2].map(i=>spot(-1.968-.088*i,1.058,2.7432,0,Math.PI)),.013,70));
   const wheels=[0,1,2].map(i=>{
     const x=-1.968-.088*i;let shown=0;
     const digit=label(parts["mov-locker"],.056,.056,1500,v(x,1.058,2.7035),[0,Math.PI,0],()=>{});
@@ -444,8 +470,8 @@ export function apparatus(scene,parts,c,dye,view,probe,film){
     minutes(watchMinutes(s)*Math.PI/30);
     signalStrength(-1.81+3.53/(1+Math.min(...c.signals.map(v=>Math.abs(v.dial-s.dial)))));
     pin.visible=s.plot>=0;
-    pin.position.y=1.71+.817/2-1.16*(129+193*Math.floor(s.plot/3))/1000;
-    pin.position.z=1.77-1.16*(377+260*(s.plot%3)-500)/1000;
+    const {y,z}=onChart(chartGrid.x+chartGrid.w*(s.plot%3)+168,chartGrid.y+chartGrid.t*Math.floor(s.plot/3)+46);
+    pin.position.y=y;pin.position.z=z;
     needle.position.z=.145-(s.dial-70)*.0086;
     let changing=duplex.turn(s,dt);
     function step(a,b,rate){
@@ -474,7 +500,7 @@ export function apparatus(scene,parts,c,dye,view,probe,film){
     motion.locker=step(motion.locker,+s.locker,1.54);
     for(const k of ["mov-photo","mov-locker"]){
       const o=parts[k];
-      o.rotation.y=1.51*motion.locker;
+      o.rotation.y=-1.92*motion.locker;
       o.position.copy(hinge).applyQuaternion(o.quaternion).negate().add(hinge);
     }
     parts["mov-reel"].visible=!s.reel;
