@@ -279,6 +279,27 @@ export async function winter(scene, low) {
   pine.colorSpace = T.SRGBColorSpace;
   pine.anisotropy = getAnisotropy();
   const trunk = new T.MeshBasicMaterial({ map: pine, color: 0xcae2ff, alphaTest: 0.45, side: T.DoubleSide });
+  // Trees that stand against the sunrise catch it along their near edge.
+  trunk.onBeforeCompile = (shader) => {
+    shader.uniforms.sunrise = { value: sunlight.position.clone().normalize() };
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vStands;\nvoid main() {")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n  vStands = (modelMatrix * vec4(transformed, 1.)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "uniform vec3 sunrise;\nvarying vec3 vStands;\nvoid main() {")
+      .replace(
+        "#include <alphatest_fragment>",
+        `#include <alphatest_fragment>
+        vec3 away = normalize(vStands - cameraPosition);
+        float against = pow(max(0., dot(normalize(away.xz), normalize(sunrise.xz))), 5.);
+        vec3 across = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+        vec2 toSun = normalize(vec2(dot(sunrise - away, across), .34));
+        float rim = 1. - .5 * (texture2D(map, vMapUv + toSun * vec2(.007, .0105)).a + texture2D(map, vMapUv + toSun * vec2(.015, .0225)).a);
+        float pale = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(1.07, .95, .86), against);
+        diffuseColor.rgb += against * rim * vec3(1., .5, .24) * (.1 + .75 * pale);`,
+      );
+  };
   const types = [0, 1].map((n) => {
     const geo = new T.PlaneGeometry(0.75, 1, 3, 5);
     const { uv, position } = geo.attributes;

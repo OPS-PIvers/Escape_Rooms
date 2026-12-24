@@ -62,6 +62,7 @@ The classroom uses the repository’s shared Three.js kit. New geometry, lightin
 - `relics.js`, `viewer.js`, `satchel.js`, `cloakroom.js`, `trunk.js`, `globe.js`, `keyboard.js` and `rig.js` provide the objects used by the investigations and their close-ups. The inspection views share one renderer.
 - `winter.js`, `windows.js`, `schoolhouse.js`, `sleigh.js` and `yard.js` build the snowy exterior when a player goes outside. Room 4 and the front hall are in the gable, and a wing of classrooms runs out on either side (`WINGS`). The window reflection uses a capture of Room 4.
 - The additional image assets `proofs.webp`, `friends.webp`, `farewell.webp`, `maple.webp`, `morning.webp` and `spruce.webp` were generated for this mission and encoded as WebP. The photography strip and drawings are 2 × 2 sheets. Keep the frame order in sync across the viewer, notebook and projection.
+- One picture is still wanted from an image model: the prompt is in [IMAGES.md](IMAGES.md).
 
 See [the classroom guide](../../CLASSROOM.md) for browser, assignment and offline checks.
 

@@ -1226,7 +1226,11 @@ def hatch():
     cx = (x0 + x1) / 2
     with item("hatch"):
         w, d = x1 - x0 - 0.01, y1 - y0 - 0.01
-        box(cx, (y0 + y1) / 2, HEIGHT - 0.005, w, d, 0.03, cream, 0.002)
+        box(cx, (y0 + y1) / 2, HEIGHT - 0.005, w - 0.078, d - 0.078, 0.03, cream, 0.002)
+        # Framed in pine, whose edge is what shows when it's up.
+        for s in (-1, 1):
+            box(cx + s * (w / 2 - 0.02), (y0 + y1) / 2, HEIGHT - 0.005, 0.04, d, 0.03, rafter, 0.0015)
+            box(cx, (y0 + y1) / 2 + s * (d / 2 - 0.02), HEIGHT - 0.005, w - 0.08, 0.04, 0.03, rafter, 0.0015)
         # Its back, seen from the attic: ledged boards, and strap hinges.
         rng = random.Random(8)
         for k in range(5):

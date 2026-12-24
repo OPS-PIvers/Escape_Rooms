@@ -96,6 +96,7 @@ float lampHere(){return downstairs()?bulb:lamp;}`;
 // Project light through the east wall using the actual window centres.
 // The full shader also grades the baked lamp pool and the dark corners.
 export const schoolSurface = `
+  #ifndef LOW_POWER
   // The drift under the yard door gives out in grains, down among the powder
   // that the floor draws round it.
   if (family==7 && at.y<-2.55 && at.y>-2.6005 && at.z<-.55 && at.z>-.95 && abs(at.x+1.2)<.5) {
@@ -103,6 +104,7 @@ export const schoolSurface = `
     float bare=mix(1.-smoothstep(.0004,.0065,lift),1.-smoothstep(line-.0006,line+.0006,lift),resolve(.0045,footprint));
     c=mix(c,vec3(.66,.685,.735)*light,bare);
   }
+  #endif
   // The coal bed behind the damper: a skin of ash and dull red over white
   // hot hearts, each lump darker as it turns away.
   if (paint.a>3.5 && paint.a<4.5 && at.y<-.05) {

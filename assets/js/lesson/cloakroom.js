@@ -229,7 +229,7 @@ function door(scene) {
 export function cloakroom(scene, parts) {
   door(scene);
   parts.coat.visible = false;
-  const g = add(scene, new T.Group(), 1.636, 1.719, 3.562);
+  const g = add(scene, new T.Group(), 1.636, 1.685, 3.562);
   g.name = "coat";
   g.rotation.y = Math.PI;
   const wall = contact(g, 0.8, 1.36, 0.02, -0.002);
@@ -262,10 +262,12 @@ export function cloakroom(scene, parts) {
     [-1.127, -0.006, 0.143, 0.243, 0.103],
     [-1.06, -0.003, 0.141, 0.235, 0.1],
   ], 0.013);
-  // It hangs on a wooden hanger, whose hook goes over the brass one.
-  const beech = standard(0x8a5a34, 0, 0.55, { vertexColors: true }), wire = standard(0xa8a294, 0.8, 0.35, { vertexColors: true });
-  bead(g, [[-0.066, -0.068, 0.052], [-0.03, -0.056, 0.055], [0, -0.052, 0.056], [0.03, -0.056, 0.055], [0.066, -0.068, 0.052]], 0.009, beech, 24, 0.7);
-  bead(g, [[0, -0.05, 0.054], [0.005, -0.034, 0.045], [0.02, -0.018, 0.026], [0.0285, -0.004, 0.014], [0.0268, 0.0065, 0.011], [0.016, 0.0122, 0.0105], [0.0062, 0.0065, 0.011], [0.005, -0.002, 0.012]], 0.0019, wire, 60);
+  // It hangs on a wooden hanger, whose hook goes over the brass one. The
+  // crown stands clear of the collar, with the shoulders over its arms.
+  const beech = standard(0xa8743f, 0, 0.55, { vertexColors: true }), wire = standard(0xa8a294, 0.8, 0.35, { vertexColors: true });
+  bead(g, [[-0.07, -0.058, 0.05], [-0.036, -0.029, 0.052], [-0.013, -0.0125, 0.0525], [0.013, -0.0125, 0.0525], [0.036, -0.029, 0.052], [0.07, -0.058, 0.05]], 0.0095, beech, 32, 0.9);
+  bead(g, [[0, -0.006, 0.0525], [0.001, 0.006, 0.046], [0.013, 0.018, 0.027], [0.0285, 0.03, 0.014], [0.0268, 0.0405, 0.011], [0.016, 0.0462, 0.0105], [0.0062, 0.0405, 0.011], [0.005, 0.032, 0.012]], 0.0021, wire, 60);
+  add(g, mesh(new T.CylinderGeometry(0.0036, 0.0044, 0.006, 16), wire), 0, -0.002, 0.0515);
   const rims = collar(g, body, wool, edge, lining);
   // Shade gathers under the edge of the lapels and collar, and where the
   // sleeves hang against the sides.

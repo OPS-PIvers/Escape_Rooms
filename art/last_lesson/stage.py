@@ -129,7 +129,7 @@ class Lesson(Rules):
             return 0.5
         # A railing's or a brace's long shadow over a wall steps from texel
         # to texel unless its edge is spread over one and a half of them.
-        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else {"cellar-door": 0.014, "bench-olsen": 0.007, "loft": 0.02, "platform": 0.03}.get(name, 0.0)
+        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else {"cellar-door": 0.014, "bench-olsen": 0.007, "loft": 0.08, "platform": 0.03, "attic": 0.045}.get(name, 0.0)
 
     def touch_up(self, name, verts, light, materials):
         # The loft lantern's frame stands a hand's breadth from its bulb and
