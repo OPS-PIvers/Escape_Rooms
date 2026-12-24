@@ -14,7 +14,7 @@ Thumbnails and the sheet come from `art/kit/contact_sheet.py`, which reads the p
 
 Setup, export and the per-room rules are in [kit/README.md](kit/README.md).
 
-The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a globe, a pull-down map, a ladder and loft, a trapdoor, a ceiling hatch with a folding ladder, a coal boiler, records shelving, a gramophone, an attic roof with brick chimney and a block and tackle) are in `art/last_lesson/`. Its README lists which file holds what. They are not on the contact sheet yet.
+The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a globe, a pull-down map, a ladder and loft, a trapdoor, a ceiling hatch with a folding ladder, a coal boiler, records shelving, a gramophone, an attic roof with brick chimney and a block and tackle) are in `art/last_lesson/`. Its README lists which file holds what. The shared pieces made for it are in the table below; see them with `contact_sheet.py --room art/last_lesson --out <folder>`.
 
 Afterlight's small station props (lab stool, oilskin on a peg, boots, rope coil, tea things, desk telephone and microphone, key press, storm lantern, strain viewer) are in `art/afterlight/fittings.py`, also not on the contact sheet.
 
@@ -33,6 +33,16 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Floor copier | `copier.copier(rng)` | Four paper drawers, duplex original feeder, bypass tray and tilted .25 × .15 m touch display. Front to −Y. Supply a random generator for the stack, or hide the tray and mount `kit/paperFeed.js` at (−.09, .024, .8522) in Blender coordinates |
 | Four-wheel combination padlock | `workspace.combination_lock()` | 106 mm body centred at the origin, front to −Y. Moving number barrels in `assets/js/kit/combination.js` |
 | Reading table | `tables.reading_table(w, d, wood)` | 0.76 m high, turned legs |
+| Cast-iron radiator | `schoolroom.column_radiator(sections, h, m, pipe)` | Stands along X, front to −Y. Valve and riser at the `pipe` end |
+| Knitted scarf on a peg | `schoolroom.knit_scarf(front, back, width)` | Peg at the origin, wall behind +Y |
+| Inside of an opening globe | `schoolroom.globe_bowl(r, up, floor)` | One call for each half. `floor` adds a felt shelf below the equator |
+| Boiler and its fittings | `boiler_room.sectional_boiler`, `steam_gauge`, `stovepipe`, `ash_can`, `coal_heap` | Front to −Y |
+| Workshop | `boiler_room.carpenters_bench`, `tool_board` and the hand tools it hangs | Painted outline round every tool |
+| Rubble stone wall | `boiler_room.rubble_wall(w, z0, z1, holes, seed, dress)` | Face at y = 0 toward −Y. Holes for doors and windows |
+| Wind-up gramophone | `boiler_room.gramophone()` | 78 on the turntable, ribbed horn |
+| Tailor's dummy, stage star, costume trunk | `theatre.dress_form`, `dress_seams`, `play_star`, `steamer_trunk` | Origin on the floor. In a baked room give the seams a piece of their own that casts no shadow |
+| Enamel pendant, barn lantern | `reading.enamel_pendant(drop, r, rod)`, `reading.barn_lantern(drop)` | Hang from the origin. Add the light yourself |
+| Open book, cushion, blanket, rolled map, tied magazines, carton | `reading.*` | Origin on the surface they lie on. `page_height(t, thick)` gives the curve of the page for live print |
 | Wooden chair | `seating.school_chair(seat=0.45, wood="honey")` | Set the seat height to suit the work surface |
 
 ## Two layers

@@ -1,12 +1,12 @@
 # The Last Lesson
 
-Pine Hollow, Minnesota, Thursday 14 February 1957. You stayed behind to pack up the farewell supper exhibit. The plow turned back and a drift sealed the door. Sixteen letters meant for the June reunion are still missing, and the school comes down at dawn. Walter Pruitt, the boy who lost his library card ten years ago, is coming back too. He is the foreman.
+Pine Hollow, Minnesota, Thursday 14 February 1957. You are seventeen, and Miss Avery is paying you to help pack up after the farewell supper. She rode down the hill to fetch the sleigh, the road closed behind her and a drift sealed the door. The boiler is lit and help comes at first light. Sixteen letters meant for the June reunion are still missing, and the school comes down at dawn. Walter Pruitt, the boy who lost his library card ten years ago, is coming back too. He drives for the wreckers, O. Pruitt & Nephew.
 
 [Play the classroom](lesson.html) · [Build a teacher mission](builder.html?room=lesson.html) · [Classic classroom](classic_classroom.html)
 
 ## First visit
 
-Start with Miss Avery’s supper notes and the packing list on her desk, or go to the light on the piano for a shorter investigation. The notebook keeps track of both. Try **No clock** to explore at leisure. The other nights allow 30, 40 or 60 minutes of movement, from 5 pm to 7 am on the school clock. Reading and puzzles pause the clock.
+Start with Miss Avery’s supper notes and the packing list on her desk, or go to the light on the piano for a shorter investigation. The notebook keeps track of both. Try **No clock** to explore at leisure. The other nights allow 30, 40 or 60 minutes of movement, from 7 pm to 7 am on the school clock. Reading stops the clock. It runs while you walk and while you work on a puzzle, and each wrong guess at a lock costs a few minutes.
 
 - Walk with WASD and look with the mouse, a drag or the arrow keys. Shift runs. Click an object or aim the dot and press E. Get closer if it is out of reach. Z magnifies the view.
 - Space climbs a nearby obstacle or ladder. Move forward or backward to use the rungs. C crouches. Low spaces make you crawl automatically. F switches on the flashlight after you find it. G sets down the pole.
@@ -20,12 +20,12 @@ Start with Miss Avery’s supper notes and the packing list on her desk, or go t
 
 ### Rescue the letters
 
-1. Match the packing list from the farewell supper to the green register. The two desks containing mail belonged to the pupils absent on 6 June 1947. Row A faces the board. Seat 1 is nearest the bookcase. Open their desks for a postcard and a sheet that smells of lemons.
+1. Match the packing list from the farewell supper to the green register. The two desks containing mail belonged to the pupils absent on 13 June 1947. Row A faces the board. Seat 1 is nearest the bookcase. Open their desks for a postcard and a sheet that smells of lemons.
 2. Find the city on Ruth’s postmark on the pull-down map. Set both rings of the globe to the nearest ten degrees. Take Walter’s card and shelve the four books listed on it from the cart in call-number order.
 3. Warm the blank sheet at a radiator. In the library behind the bookcase, look up Lindqvist in drawer L. Take the flashlight from the coat by the door. Under the reading deck, shine it on the loose floorboard in the far corner and take the key.
 4. Climb the library ladder. Unlock the green trunk and read the diary. Roll the lighter returns cart off the trapdoor. The piano bench holds Mr Olsen’s whistle. Read the notes using the line and space guide, or rehearse the four notes on the upright and transfer them to the lock. Pull the shackle.
-5. Climb down and search the records by flashlight. The box for 1947 is marked **MCMXLVII**. Take the cup, read Ruth’s unsent letter to Walter and decide whether to keep the scorecard. Play the record before you go. Burning the card at the boiler is permanent for this night.
-6. Free the window pole from the flag. Use it at the ceiling hatch and climb up. Crawl to the low side of the chimney with the light on. Compare Ruth’s spelling with the winning word. Pull the brick bearing the letter the judge missed.
+5. Climb down and search the records by flashlight. The box for 1947 is marked **MCMXLVII**. Take the cup and Ruth’s flue hook, read her unsent letter to Walter and decide whether to keep the scorecard. A chain by the workbench lights the bulb. Play the record before you go. Burning the card at the boiler is permanent for this night.
+6. Free the window pole from the flag. Use it at the ceiling hatch and climb up. Crawl to the low side of the chimney with the light on. Compare Ruth’s spelling with the winning word. Use the hook on the brick bearing the letter the judge missed. Without the hook the bricks don’t move.
 7. Rig the block and tackle. For N supporting strands, weight divided by N must be at most 15 lb, and 12 feet times N must fit the rope. Test the rig, feed the line or lower steadily. The brake preserves the descent. Return to the classroom and open the tin under the hatch.
 8. Look over the scorecard and any outgoing mail before waiting. You can change the delivery until you commit. After the report, step outside to see what made it onto the sleigh. The handbell, mail, tin and lantern respond to examination. The door returns you to the report.
 
@@ -80,6 +80,8 @@ node verify_classroom_endings.cjs "$base"
 node verify_lesson_builder.cjs "$base"
 CLASSROOM_HTML=The-Last-Lesson.html node verify_classroom_offline.cjs "$base"
 ```
+
+The gramophone record (`assets/lesson/record.mp3`) is made by `art/last_lesson/voices.py`. The offline file is about 24 MB.
 
 The browser checks combine play through the controls with camera placement and seeded prerequisites for individual branches. The offline check uses the same packer as the builder and blocks all dependencies outside the downloaded HTML. The output path is optional.
 

@@ -208,6 +208,11 @@ def chimney():
             if j in (1, 2, 3) and a < 0.12 and b > 0.0:
                 return ("bricks-loose", "bricks-loose-2", "bricks-loose-3")[j - 1]
 
+        # Two courses more, down between the joists to the lath.
+        with group((cx, y0, 0)):
+            brickwork(x1 - x0, FLOOR - 0.232, FLOOR, colour=6, right=CORNER, joint=sooty_mortar)
+        with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
+            brickwork(y1 - y0, FLOOR - 0.232, FLOOR, colour=7, left=CORNER, joint=sooty_mortar)
         with group((cx, y0, 0)):
             brickwork(x1 - x0, FLOOR, top, loose, colour=5, right=CORNER, joint=sooty_mortar)
         with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
@@ -276,7 +281,9 @@ def clutter():
         theatre.play_star()
     # A dress form from the same play's costumes, on the joists by the walk.
     with item("dress-form"), up_close(), group((-2.6, 0.75, FLOOR), rot=(0, 0, 0.5)):
-        theatre.dress_form()
+        theatre.dress_form(seams=False)
+    with item("dress-seams"), up_close(), group((-2.6, 0.75, FLOOR), rot=(0, 0, 0.5)):
+        theatre.dress_seams()
     # Slates tied with string, a stack of readers, a broken globe stand.
     with item("slates"):
         for k in range(6):

@@ -435,6 +435,7 @@ export function looks(c, s) {
     "loft-clutter": ["A place to read", "<p>A cushion gone flat in the middle, a folded blanket and a pile of books, just where the lantern falls. Behind them stand the rolled wall maps, some cartons and bundles of old magazines tied with string.</p>"],
     "nook-sconce": ["The wall lamp", "<p>A brass wall lamp with a ribbed glass chimney, wired up with the rest of the library.</p>"],
     "nook-lamp": ["The reading lamp", "<p>A green enamel shade on a brass rod. It’s wired to the same switch as the lights in Room 4, so it has been burning behind the bookcase since this afternoon.</p>"],
+    "loft-lantern": ["The barn lantern", "<p>An old barn lantern, wired for a bulb and hung from the ceiling where a reader would want it.</p>"],
     pendant: ["A ceiling light", "<p>A white glass globe on a long cord.</p>"],
     ladder: ["The ladder", "<p>A library ladder hooked over the loft rail. Face it and press Space, or tap Climb, to go up.</p>"],
     "back-seats": ["A loose seat", "<p>A folding seat for the back row, its hinges stiff.</p>"],

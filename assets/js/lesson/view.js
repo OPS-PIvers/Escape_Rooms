@@ -88,6 +88,10 @@ function mount(scene, parts) {
     const obj = pivot(name, home.x, home.y, home.z);
     return { obj, home, out: home.clone().add(new T.Vector3(0, 0, 0.2)), rest: new T.Vector3(...rest), turn };
   });
+  // The dummy's piping is its own piece only so it casts no shadow.
+  parts["dress-seams"].traverse((o) => {
+    if (o.isMesh) o.name = "dress-form";
+  });
   // The folding ladder slides up its own length into the attic when stowed.
   const ladderRun = new T.Vector3(0, 3.62, -1.39).normalize();
   const pose = {

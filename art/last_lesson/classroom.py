@@ -232,7 +232,8 @@ def windows():
             w = WINDOW_W
             # Deep reveal and casing.
             for s in (-1, 1):
-                box(s * (w / 2 + 0.01), 0.02, (SILL + HEAD) / 2, 0.02, 0.16, HEAD - SILL, cream)
+                # Just proud of the plaster edge it covers.
+                box(s * (w / 2 + 0.0085), 0.02, (SILL + HEAD) / 2, 0.023, 0.16, HEAD - SILL, cream)
                 box(s * (w / 2 + 0.06), -0.08, (SILL + HEAD) / 2 + 0.05, 0.1, 0.025, HEAD - SILL + 0.1, oak, 0.006)
             box(0, -0.08, HEAD + 0.1, w + 0.22, 0.03, 0.14, oak, 0.008)
             box(0, -0.06, SILL - 0.02, w + 0.26, 0.2, 0.04, oak, 0.008)
@@ -893,7 +894,7 @@ def pendants():
                 r = 0.15
                 lathe(x, y, HEIGHT - 1.08 - r, [(r * sin(t * pi / 16), r - r * cos(t * pi / 16)) for t in range(17)], opalescent, 40)
                 cyl(x, y, HEIGHT - 0.2, 0.06, 0.02, brass, n=20)
-            light((x, y, HEIGHT - 1.1), 50, "ffd8a8", 0.15)
+            light((x, y, HEIGHT - 1.1), 56, "ffd8a8", 0.15)
 
 
 def teacher_lamp():

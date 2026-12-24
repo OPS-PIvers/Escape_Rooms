@@ -141,6 +141,8 @@ export const schoolSurface = `
       vec3 pine = texture2D(furniture,vec2(.008+.98*uv.x,.008+.223*uv.y)).rgb;
       c=mix(c,(pine*vec3(.25,.26,.29)*paint.rgb+.009)*light,.58);
     }
+    // Warm lamps on stained wood run to orange; the eye takes some back.
+    if (at.y>=-.05) c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.85);
     if (at.y<-.05) {
       // Firelight on brown wood runs to red; the eye takes some of it back.
       c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.78);

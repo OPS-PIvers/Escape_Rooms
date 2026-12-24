@@ -69,6 +69,8 @@ studio.fine.update(
         "initials",
         "star",
         "dress-form",
+        "dress-seams",
+        "scarf",
     }
 )
 studio.fine_prefixes = ("drawer-", "radiator-")
@@ -93,7 +95,7 @@ class Lesson(Rules):
         # leaves a dark patch where it stood) move during play. The
         # pendants' opal globes enclose their bulbs, so they must not shade
         # their own light (it broke the ceiling into faceted shadows).
-        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "bookcase", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose", "bricks-loose-2", "bricks-loose-3", "bulb", "loft-lantern"})
+        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "bookcase", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose", "bricks-loose-2", "bricks-loose-3", "bulb", "loft-lantern", "dress-seams"})
 
     def density(self, name):
         # The dim attic is seen by moonlight and torch: a coarser chart there
@@ -173,7 +175,7 @@ LAYOUT = dict(
     # the ladder and hatch sequentially and replaces the coat and trunk
     # with their moving counterparts after the bake.
     ignore=[
-        "attic-ladder+hatch", "padlock+trapdoor", "coat+coathooks", "coathooks+scarf", "trunk+trunk-lid",
+        "attic-ladder+hatch", "padlock+trapdoor", "coat+coathooks", "coathooks+scarf", "dress-form+dress-seams", "trunk+trunk-lid",
         "boiler+pipes", "chimney-cellar+pipes",
     ],
 )

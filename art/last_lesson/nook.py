@@ -100,7 +100,7 @@ def loft():
     with item("loft-lantern"), up_close():
         with group((-5.3, 2.95, HEIGHT), rot=(0, 0, 0.35)):
             reading.barn_lantern(0.68)
-        light((-5.3, 2.95, HEIGHT - 0.53), 20, "ffcd8c", 0.05)
+        light((-5.3, 2.95, HEIGHT - 0.53), 26, "ffcd8c", 0.05)
 
 
 def ladder():
@@ -190,7 +190,7 @@ def reading_table():
     with item("nook-lamp"):
         with up_close(), group((tx, ty, HEIGHT)):
             reading.enamel_pendant(HEIGHT - 2.43)
-    light((tx, ty, 2.4), 48, "ffd3a2", 0.09)
+    light((tx, ty, 2.4), 64, "ffd3a2", 0.09)
 
 
 def sconce():

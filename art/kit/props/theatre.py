@@ -70,7 +70,25 @@ def _skin(z, a, out=0.0):
     return (x + n.x * out, y + v + n.y * out, z)
 
 
-def dress_form(crown=True):
+def dress_seams(n=72):
+    """The dummy's piped seams and waist tape. In a baked room give them a piece
+    of their own that casts no shadow: a cord a millimetre thick would smear
+    its shade across the whole panel under it."""
+    # Piped seams, front, back, sides and through the bust, and a waist tape.
+    for a in (-pi / 2, pi / 2, 0.0, pi):
+        painted = [_skin(0.742 + 0.72 * i / 44, a, 0.0006) for i in range(45)]
+        swept(painted, 0.0011, seam_tape, 6)
+    for s in (-1, 1):
+        painted = []
+        for i in range(41):
+            t = i / 40
+            z = 0.742 + 0.585 * t
+            painted.append(_skin(z, -pi / 2 + s * (0.52 - 0.1 * sin(pi * t) + 0.3 * t * t), 0.0006))
+        swept(painted, 0.001, seam_tape, 6)
+    loft([[_skin(z, k * tau / n, o) for k in range(n)] for z, o in ((1.024, 0.0005), (1.0245, 0.0018), (1.0355, 0.0018), (1.036, 0.0005))], seam_tape, cap=(False, False), name=seam_tape.name)
+
+
+def dress_form(crown=True, seams=True):
     """A tailor's dummy on a turned pole and three iron feet, 1.5 m."""
     # Feet: cast scrolls out from a collar.
     for k in range(3):
@@ -93,18 +111,8 @@ def dress_form(crown=True):
         with group((s * 0.1615, 0.004, 1.273), rot=(0, s * 1.42, 0)):
             loft([[(0.062 * q * cos(a * tau / 40), 0.049 * q * sin(a * tau / 40), z) for a in range(40)] for q, z in ((1, -0.012), (1, 0.003), (0.94, 0.006))], seam_tape, name=seam_tape.name)
             ball(0, 0, 0.006, 0.007, 0.007, 0.003, brass)
-    # Piped seams, front, back, sides and through the bust, and a waist tape.
-    for a in (-pi / 2, pi / 2, 0.0, pi):
-        painted = [_skin(0.742 + 0.72 * i / 44, a, 0.0006) for i in range(45)]
-        swept(painted, 0.0011, seam_tape, 6)
-    for s in (-1, 1):
-        painted = []
-        for i in range(41):
-            t = i / 40
-            z = 0.742 + 0.585 * t
-            painted.append(_skin(z, -pi / 2 + s * (0.52 - 0.1 * sin(pi * t) + 0.3 * t * t), 0.0006))
-        swept(painted, 0.001, seam_tape, 6)
-    loft([[_skin(z, k * tau / n, o) for k in range(n)] for z, o in ((1.024, 0.0005), (1.0245, 0.0018), (1.0355, 0.0018), (1.036, 0.0005))], seam_tape, cap=(False, False), name=seam_tape.name)
+    if seams:
+        dress_seams()
     if crown:
         with group((0, 0.004, 1.489), rot=(0.05, -0.09, 0.3)):
             paper_crown(0.0585)

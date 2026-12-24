@@ -7,8 +7,10 @@ The set in Pine Hollow includes Room 4, the library nook behind the bookcase, th
 | `shared.py` | Room size, the timbers (maple, floor maple, beadboard, oak, pine, rafter), brickwork and shared materials |
 | `classroom.py` | Walls, windows, platform, trapdoor and padlock, ceiling hatch and folding ladder, chimney breast, blackboard, desks, swinging bookcase, piano, globe, map case, clock, pendants |
 | `nook.py` | The card catalogue, shelves, reading table, ladder, loft, trunk and the loose floorboard |
-| `cellar.py` | The boiler room: boiler, pipes, coal bin and chute, iron ladder, Mr Olsen's bench and scale, records shelving, gramophone |
-| `attic.py` | The attic: roof, gables and vents, the chimney with its loose bricks and cavity, block and tackle, stored desks, star, dress form, initials on the collar tie |
+| `cellar.py` | The boiler room: rubble walls, boiler, pipes, coal bin and chute, ladder, Mr Olsen's bench, tool board, scale and pull-chain bulb, records shelving, gramophone |
+| `attic.py` | The attic: roof boards, lath, gables and vents, the chimney with its three loose bricks and cavity, block and tackle, stored desks, star, dress form, initials on the collar tie |
+| `catalog.py` | The shared props made for this room, for `art/kit/contact_sheet.py --room art/last_lesson` |
+| `voices.py` | Makes the class's gramophone record (`assets/lesson/record.mp3`) from Kokoro voices |
 | `layout.py` | Where each picture sits in the art atlas |
 | `paint.py` | Draws the art atlas and the pull-down map, and crops the views out of the building from `views/` |
 | `views/` | Paintings of the night outside (`schoolyard`, `treetops`, `drifts`, `moonrise`) and the Class of 1947 photograph |
@@ -24,7 +26,15 @@ python3 art/last_lesson/paint.py
 /opt/escape-tools/bin/python art/kit/export.py --room art/last_lesson --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/lesson/room.bin
 ```
 
-`paint.py` writes `materials.png` here, and `materials.webp`, `map.webp`, the views (`yard.webp` for the east windows, `oculus.webp`, `vent-east.webp`, `vent-west.webp`, `chute.webp`) and `class1947.webp` (the photograph's close-up) in `assets/lesson/`. The game projects the schoolyard through frosted glazing in `assets/js/lesson/props.js`. The three panes share a distant field and sunrise, so the sky stays continuous as you move. The class photograph also goes into the atlas for the frame on the west wall. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes a few minutes at quality 24 and makes a file of about 4–5 MB.
+`paint.py` writes `materials.png` here, and `materials.webp`, `map.webp`, the views (`yard.webp` for the east windows, `oculus.webp`, `vent-east.webp`, `vent-west.webp`, `chute.webp`) and `class1947.webp` (the photograph's close-up) in `assets/lesson/`. The game projects the schoolyard through frosted glazing in `assets/js/lesson/props.js`. The three panes share a distant field and sunrise, so the sky stays continuous as you move. The class photograph also goes into the atlas for the frame on the west wall. The kit's walnut swatch is copied into the same corner of the atlas, so `timber()` works unchanged. The export takes about five minutes at quality 24 and makes a file of about 14 MB.
+
+## Light
+
+The set is baked with bounced light (`Rules.bounced`, as in the media center), so `assets/js/lesson/light.js` no longer darkens corners or adds a fill. Three things to know when you change it:
+
+- A lamp whose glass encloses its own light must be a piece of its own, listed in `casts_shadow` in `stage.py`, or it shades itself and the room goes dark.
+- `switched` holds the two lights the game turns on and off: Miss Avery's desk lamp and the bulb in the boiler room. They share one channel. The shader reads it as the bulb below the floor and as the lamp above it.
+- Give anything thin in front of a wall (mortar joints, piping) its own strip of geometry with its face in the open. A slab that runs on behind other pieces is lit through its hidden parts and bakes black.
 
 Things that move in the game have their own named group (`item()`) and are animated in `assets/js/lesson/view.js`: desk lids, the bookcase, the globe's top, the map, the catalogue drawers, the teacher's drawer, the trunk lid, the floorboard, the clock, the trapdoor and padlock, the hatch and its ladder, and the loose bricks. Collision is kept by hand in `assets/js/lesson/walk.js`. If you move furniture, wall openings, a ladder, the loft, the trapdoor, the hatch or anything in the boiler room or attic, update the boxes there too, then run both checks:
 
@@ -36,7 +46,7 @@ node verify_lesson.cjs
 
 ## The cover
 
-`assets/lesson/cover.webp` is a game screenshot reduced to 2016 × 1261. Enter Room 4 at night, hide the HUD for the capture and use `lesson.room.teleport(-3.31, 3.21, 0, .715, -.08)`. The original capture used an 1180 × 738 viewport at device scale 2.
+`assets/lesson/cover.webp` is a game screenshot reduced to 2016 × 1261. `panes.webp`, the lit room you see through the school's windows from the yard, is another, at 880 × 550. Take both again after a change to the set. Enter Room 4 at night, hide the HUD for the capture and use `lesson.room.teleport(-3.31, 3.21, 0, .715, -.08)`. The original capture used an 1180 × 738 viewport at device scale 2.
 
 ## Live art
 
@@ -45,7 +55,7 @@ The classroom uses the repository’s shared Three.js kit. New geometry, lightin
 - `supper.js` holds the farewell program and the teacher’s remarks. `chalk.js` paints the board, including the child’s question that appears by flashlight. `schoolwork.js` prints the remarks on the desk.
 - `light.js`, `schoolwork.js`, `atmosphere.js` and `shades.js` provide school-specific reflections, moving shade shadows, maple lids, writing surfaces, suspended chalk and a projection screen.
 - `relics.js`, `viewer.js`, `satchel.js`, `cloakroom.js`, `trunk.js`, `globe.js`, `keyboard.js` and `rig.js` provide the objects used by the investigations and their close-ups. The inspection views share one renderer.
-- `winter.js`, `windows.js`, `schoolhouse.js`, `sleigh.js` and `yard.js` build the snowy exterior when a player goes outside. The window reflection uses a capture of Room 4.
+- `winter.js`, `windows.js`, `schoolhouse.js`, `sleigh.js` and `yard.js` build the snowy exterior when a player goes outside. Room 4 and the front hall are in the gable, and a wing of classrooms runs out on either side (`WINGS`). The window reflection uses a capture of Room 4.
 - The additional image assets `proofs.webp`, `friends.webp`, `farewell.webp`, `maple.webp`, `morning.webp` and `spruce.webp` were generated for this mission and encoded as WebP. The photography strip and drawings are 2 × 2 sheets. Keep the frame order in sync across the viewer, notebook and projection.
 
 See [the classroom guide](../../CLASSROOM.md) for browser, assignment and offline checks.
