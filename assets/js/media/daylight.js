@@ -151,7 +151,7 @@ export const albedo = `
     // The picture's lines are broader and brighter than the real ones.
     // Under the room's cream light they are nearer black than blue, and
     // the ground about them is as dark as in Paul's photos.
-    yarn*=mix(vec3(.62),vec3(.64,.50,.33),smoothstep(.015,.06,yarn.b-yarn.r));
+    yarn*=mix(vec3(.62),vec3(.60,.46,.28),smoothstep(.015,.06,yarn.b-yarn.r));
     // Seams between tiles: a hairline, gone in the distance.
     vec2 rim=.5-abs(in1);
     float seam=1.-smoothstep(.0015,.0045,min(rim.x,rim.y));
