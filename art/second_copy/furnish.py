@@ -251,8 +251,8 @@ def rotunda():
             framed(1.7, 1.25, 2.25, image=file)
             exhibits.caption(1.2, title, line, "Library of Congress.", top=1.47, size=0.05, title_size=0.064)
     # The cart sign-out board by the storage door.
-    with on_face(6), group((-1.12, 0, 0)), item("cart-board"):
-        exhibits.whiteboard(0.74, 0.5, "CART SIGN-OUT, TODAY", (("CART", "HOME", "OUT TO"), ("1", "Exhibits", "Gallery V"), ("2", "Education", "Classroom"), ("3", "Archives", "Storage")), (0.03, 0.14, 0.43), CHALK, z=1.62)
+    with on_face(6), group((-1.03, 0, 0)), item("cart-board"):
+        exhibits.whiteboard(0.62, 0.46, "CART SIGN-OUT, TODAY", (("CART", "HOME", "OUT TO"), ("1", "Exhibits", "Gallery V"), ("2", "Education", "Classroom"), ("3", "Archives", "Storage")), (0.025, 0.115, 0.36), CHALK, z=1.62)
     # The bench under the dome, and on it the curator's tray of tags
     # from the closed galleries, waiting to be rehung.
     cx, cy = ROT
@@ -319,16 +319,21 @@ def _moment(date):
         with group((0.13, -0.02, 0)):
             exhibits.rock(0.045, 9, F.ore_dark, n=12)
     elif date == "1948":
-        # A radio microphone on a desk stand.
-        studio.lathe(0, 0, 0, [(0, 0), (0.05, 0), (0.052, 0.012), (0.014, 0.022), (0.009, 0.05), (0.009, 0.1), (0, 0.1)], studio.iron, n=32)
-        with group((0, 0, 0.15)):
-            studio.cyl(0, 0, 0, 0.056, 0.03, F.worn_steel, rot=(pi / 2, 0, 0), n=40)
-            studio.ring(0, 0, 0, 0.056, 0.006, F.worn_steel, rot=(pi / 2, 0, 0), n=40)
-            for k in range(-4, 5):
-                studio.box(0, -0.0165, k * 0.011, 0.1 * (1 - (k / 5.2) ** 2) ** 0.5, 0.003, 0.004, studio.black, 0)
+        # A radio microphone on a desk stand, under the caption's foot.
+        with group((0.24, 0, 0), scale=(0.72, 0.72, 0.72)):
+            _microphone()
     else:
         with group((0, 0, 0), scale=(0.52, 0.52, 0.52)):
             exhibits.gladstone_bag()
+
+
+def _microphone():
+    studio.lathe(0, 0, 0, [(0, 0), (0.05, 0), (0.052, 0.012), (0.014, 0.022), (0.009, 0.05), (0.009, 0.1), (0, 0.1)], studio.iron, n=32)
+    with group((0, 0, 0.15)):
+        studio.cyl(0, 0, 0, 0.056, 0.03, F.worn_steel, rot=(pi / 2, 0, 0), n=40)
+        studio.ring(0, 0, 0, 0.056, 0.006, F.worn_steel, rot=(pi / 2, 0, 0), n=40)
+        for k in range(-4, 5):
+            box(0, -0.0165, k * 0.011, 0.1 * (1 - (k / 5.2) ** 2) ** 0.5, 0.003, 0.004, studio.black, 0)
 
 
 # ---- Gallery III ------------------------------------------------------------------
@@ -814,15 +819,15 @@ def _tools():
     # A sewn bark sample on the felt above the top shelf.
     with group((0, -0.031, high + 0.1)):
         museum.bark_panel(0.8, 0.34, picture=(atlas.HERE / "pictures" / atlas.BARK).exists())
-    with group((-0.34, -0.21, low), rot=(0, 0, 0.2)):
+    with group((-0.34, -0.17, low), rot=(0, 0, 0.2)):
         museum.crooked_knife()
-    with group((-0.08, -0.22, low + 0.008), rot=(0, 0, -0.3)):
+    with group((-0.08, -0.2, low + 0.008), rot=(0, 0, -0.3)):
         museum.awl()
     with group((0.2, -0.17, low)):
         museum.root_coil()
-    with group((0.4, -0.25, low), rot=(0, 0, 0.7)):
+    with group((0.42, -0.21, low), rot=(0, 0, 0.7)):
         museum.root_coil(0.042, 5)
-    with group((0.02, -0.12, low), rot=(0, 0, 0.1)):
+    with group((0.02, -0.09, low), rot=(0, 0, 0.1)):
         cyl_roll(0.6)
     with group((-0.2, -0.2, high)):
         museum.pitch_cake()
@@ -834,11 +839,12 @@ def _tools():
         (high, "Spruce gum, small makak", "Gum seals the canoe\u2019s seams."),
     ]
     for z, title, line in cards:
-        # Tipped toward the visitor, the heading on the upper (back) edge.
-        with group((0, -0.33, z + 0.017), rot=(0.35, 0, 0)):
-            box(0, 0, 0.0, 0.5, 0.09, 0.003, F.label_card, 0.0008)
-            text(title, 0, 0.016, 0.0018, 0.021, ebony, "Serif-Bold", rot=(0, 0, 0))
-            text(line, 0, -0.018, 0.0018, 0.0155, ebony, "Serif-Regular", rot=(0, 0, 0))
+        # Tipped toward the visitor, the heading on the upper (back) edge,
+        # lettered to be read through the glass from a step back.
+        with group((0, -0.35, z + 0.022), rot=(0.42, 0, 0)):
+            box(0, 0, 0.0, 0.64, 0.096, 0.003, F.label_card, 0.0008)
+            text(title, 0, 0.02, 0.0018, 0.031, ebony, "Serif-Bold", rot=(0, 0, 0))
+            text(line, 0, -0.021, 0.0018, 0.024, ebony, "Serif-Regular", rot=(0, 0, 0))
 
 
 def cyl_roll(s=1.0):

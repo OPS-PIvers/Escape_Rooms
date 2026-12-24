@@ -102,6 +102,8 @@ studio.fine.update(
         "suffrage-banner",
     }
 )
+# Nine rooms in one file: small edges get one facet, larger ones two.
+studio.edge_segments = (2, 1)
 studio.fine_prefixes = ("bay-", "label-", "panel-", "listen-", "trunk-", "frame-")
 
 
@@ -110,12 +112,12 @@ STONE = {name: 0.3 for name in ("Kasota limestone slate", "Mankato stone slate",
 
 
 class SecondCopy(Rules):
-    emissive = {"Exit green": 4, "Phone screen": 4, "Status red": 4}
+    emissive = {"Exit green": 1.3, "Exit lettering": 2.2, "Phone screen": 4, "Status red": 4}
     # Kind 6: the canoe hulls' bark, which view.js shades with the bark
     # picture (assets/second_copy/bark.webp, written by atlas.py); 6.3: the
     # pictures on the second sheet (pictures2.webp); 6.45: beaver fur, shaded
     # with the tiling fur picture (fur.webp) along museum.fur_uv's UVs.
-    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Art second sheet": 6.3, "Ice front": 2, "Tundra picture": 6.3, "Strata picture": 6.3, "Turf picture": 6.3, "Masonry picture": 6.3, "Beaver pelt velvet": 6.45, **STONE}
+    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Canoe bark white": 6, "Art second sheet": 6.3, "Ice front": 2, "Tundra picture": 6.3, "Strata picture": 6.3, "Turf picture": 6.3, "Masonry picture": 6.3, "Beaver pelt velvet": 6.45, **STONE}
     zoned = {"building", "floor", "lights", "furniture", "dome", "dome-ribs"}
     # Glass the game draws live, and the walls' masonry cores (shell.py).
     skipped = {"Glazing", "Masonry core"}
@@ -165,14 +167,14 @@ class SecondCopy(Rules):
         # A big building: the shell gets fewer texels than the things the
         # player handles up close.
         if name == "building":
-            return 18
+            return 15
         if name == "floor":
-            return 40
+            return 34
         if name in ("dome", "dome-ribs"):
             return 40
         if name in studio.fine or name.startswith(studio.fine_prefixes):
-            return 61
-        return 44
+            return 50
+        return 36
 
 
 RULES = SecondCopy()
@@ -182,9 +184,9 @@ RULES = SecondCopy()
 LAYOUT = dict(
     structure={"building", "floor"},
     skip={"lights"},
-    # The diorama's moss and the bark's lenticels and stitches are their
-    # own pieces only so they cast no shadow; they sit on their objects.
-    ignore=["bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe"],
+    # The bark's lenticels and stitches and the banner's letters are their
+    # own piece only so they cast no shadow; they sit on their objects.
+    ignore=["bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner"],
     ceiling=10.6,
     # The glacier diorama is a lined box behind the north wall; its lake's
     # reflection hangs below the sill inside it, under the floor line.

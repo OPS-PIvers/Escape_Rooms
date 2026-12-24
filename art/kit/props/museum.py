@@ -697,7 +697,7 @@ def push_bar(w, z=1.0, hand=1):
     for x in (0.08, w - 0.08):
         box(hand * x, -0.04, z, 0.05, 0.08, 0.08, F.alu, 0.008)
     box(hand * w / 2, -0.07, z, w - 0.18, 0.04, 0.05, F.alu, 0.01)
-    box(hand * w / 2, -0.09, z, w - 0.3, 0.005, 0.03, F.status_red, 0.002)
+    box(hand * w / 2, -0.09, z, w - 0.3, 0.005, 0.03, F.flag_red, 0.002)
 
 
 def steel_leaf(w, h, push=True, window=False, hand=1):
@@ -1324,8 +1324,8 @@ def bark_panel(w=0.8, h=0.34, picture=False):
     bark with their dark lenticels, each curling at its free edge the way
     bark rolls, lapped in the middle and sewn with split spruce root in
     a running stitch, the seam sealed with gum. picture=True gives the
-    inner-face sheet the canoe's bark finish (F.canoe_bark) with UVs into
-    a room's bark picture, in place of its modelled lenticels."""
+    sheets the canoe's bark finishes (F.canoe_bark, F.canoe_white) with UVs
+    into a room's bark picture, in place of the modelled lenticels."""
     from random import Random
 
     box(0, -0.004, h / 2, w + 0.06, 0.008, h + 0.06, oak, 0.002)
@@ -1354,9 +1354,12 @@ def bark_panel(w=0.8, h=0.34, picture=False):
         verts = [(x, y_at(x, z), z) for z in zs for x in xs]
         row = nx + 1
         faces = [(j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i) for j in range(nz) for i in range(nx)]
-        if picture and face is F.birch_bark:
-            uv = [(0.3 + (x - x0) / 1.5, 0.2 + z / 0.75) for x, _, z in verts]
-            studio.mesh("Bark sheet", verts, faces, F.canoe_bark, True, uv=uv)
+        if picture:
+            # A different stretch of the picture for each sheet, the grain
+            # of the white one turned end for end.
+            inner = face is F.birch_bark
+            uv = [(0.3 + (x - x0) / 1.5, 0.2 + z / 0.75) if inner else (0.92 - (x - x0) / 1.1, 0.95 - z / 0.6) for x, _, z in verts]
+            studio.mesh("Bark sheet", verts, faces, F.canoe_bark if inner else F.canoe_white, True, uv=uv)
         else:
             studio.mesh("Bark sheet", verts, faces, face, True)
         # The back, so the curl shows the other face from the side, and
@@ -1371,7 +1374,7 @@ def bark_panel(w=0.8, h=0.34, picture=False):
         # Lenticels: dark dashes across the grain, of every length, each
         # set on the nearest point of the bark under it so none is buried.
         flat0, flat1 = (x0 + 0.03, x1 - lap - 0.02) if free == x0 else (x0 + lap + 0.02, x1 - 0.03)
-        for k in range(0 if picture and face is F.birch_bark else 34):
+        for k in range(0 if picture else 34):
             z = 0.02 + (h - 0.04) * rnd.random()
             span = 0.006 + 0.04 * rnd.random() ** 2.5
             cx = flat0 + 0.015 + rnd.random() * (flat1 - flat0 - span - 0.03) + span / 2

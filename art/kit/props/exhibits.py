@@ -17,6 +17,7 @@ from math import atan2, cos, hypot, pi, sin, tau
 from random import Random
 
 import studio
+import bmesh  # noqa: I001 (importable once studio has loaded bpy)
 from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, light, linen, mark, mesh, oak, ring, tube
 
 from props import finishes as F
@@ -929,8 +930,44 @@ def disc(x, y, z, r, m, turn=0.0, uv=(0.55, 0.05, 0.3), n=40):
     return grid(rows, m, closed=True, uv=pts)
 
 
+def broken_rock(r, seed=1, m=None, squash=0.8, faces=20, rough=0.34, worn=0.05):
+    """A lump of rock split from the face, about r across its half and
+    sitting on z = 0: a block cut by random planes, so every facet is flat
+    and meets the next at a crisp edge, `worn` (a share of r) off it."""
+    m = m or F.ore
+    rnd = Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.1)
+    cuts = [((0, 0, -1), 0.62)]
+    for _ in range(faces):
+        a, b = rnd.uniform(0, tau), rnd.uniform(-0.85, 1)
+        s = (1 - b * b) ** 0.5
+        cuts.append(((s * cos(a), s * sin(a), b), rnd.uniform(1 - rough, 1.0)))
+    for no, h in cuts:
+        out = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=[c * h for c in no], plane_no=no, clear_outer=True)
+        edges = [e for e in out["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if len(edges) > 2:
+            bmesh.ops.contextual_create(bm, geom=edges)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.02)
+    if worn:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=worn, segments=1, affect="EDGES", profile=0.5, clamp_overlap=True)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    k = rnd.uniform(1.0, 1.25)
+    bmesh.ops.scale(bm, vec=(r * k, r / k ** 0.5, r * squash), verts=bm.verts[:])
+    low = min(v.co.z for v in bm.verts)
+    bmesh.ops.translate(bm, vec=(0, 0, -low), verts=bm.verts[:])
+    geo = studio.data.meshes.new(m.name)
+    bm.to_mesh(geo)
+    bm.free()
+    geo.materials.append(m)
+    return studio.obj(m.name, geo, (0, 0, 0))
+
+
 def rock(r, seed=1, m=None, squash=0.8, n=10, rough=0.34):
-    """One broken lump of rock about r across its half, sitting on z = 0."""
+    """One lump of rock about r across its half, sitting on z = 0: water
+    worn below a `rough` of 0.3, freshly broken from there."""
+    if rough >= 0.3:
+        return broken_rock(r, seed, m, squash, 10 + n, rough, 0.05 if r > 0.035 else 0)
     rnd = Random(seed)
     m = m or F.ore
     planes = []
@@ -1280,7 +1317,7 @@ def newspaper(w, h, title, motto, dateline, columns, body=0.0125):
     box(0, -0.001, 0, w, 0.002, h, F.newsprint, 0)
     y = -0.0024
     top = h / 2
-    size = 0.105 * w / 0.6
+    size = min(0.105, 0.105 * w / 0.6)
     while width(title, size, "Serif-Bold") > w * 0.86:
         size *= 0.97
     studio.text(title, 0, y, top - 0.055, size, None, "Serif-Bold", spacing=1.05)
@@ -1301,7 +1338,7 @@ def newspaper(w, h, title, motto, dateline, columns, body=0.0125):
                 studio.text(line, x + (cw - 0.012) / 2, y, z, body * 1.45, None, "Serif-Bold")
                 z -= body * 1.3
             z -= body * 0.15
-            for line in wrap(text, cw - 0.012, body, "Serif-Regular"):
+            for line in wrap(text, (cw - 0.02) / 1.05, body, "Serif-Regular"):
                 if z < foot + body * 0.5:
                     break
                 studio.text(line, x, y, z, body, None, "Serif-Regular", align="LEFT")
@@ -2088,6 +2125,8 @@ def cloth_banner(w=0.74, h=1.45, bands=(), lines=(), z=2.05, top_m=None):
         grid(rows[::-1], m)
         grid([[(x, y + 0.004, zz) for x, y, zz in row] for row in rows], m)
     for text_, below, size, m in lines:
+        # Letters lie a hair off the cloth: their own piece, which a room
+        # keeps from casting shadow so they don't smudge it.
         total = width(text_, size, "Serif-Bold")
         x = -total / 2
         t = below / h
@@ -2095,7 +2134,8 @@ def cloth_banner(w=0.74, h=1.45, bands=(), lines=(), z=2.05, top_m=None):
             cw = width(ch, size, "Serif-Bold") if ch != " " else size * 0.28
             if ch != " ":
                 near = min(fold(x + cw * q / 8, tt) for q in range(9) for tt in (t, t - size / h / 2, t + size / h / 2))
-                studio.text(ch, x + cw / 2, 0.0025 + near, z - below, size, m, "Serif-Bold")
+                with item(museum.MARKS):
+                    studio.text(ch, x + cw / 2, 0.0025 + near, z - below, size, m, "Serif-Bold")
             x += cw
 
 

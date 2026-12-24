@@ -25,6 +25,8 @@ piece = "building"
 # player can walk up to or hold. A room's stage.py fills these in.
 fine = set()
 fine_prefixes = ()
+# Bevel segments on those items' boxes: over 3 mm, and up to 3 mm.
+edge_segments = (3, 2)
 close = False
 rng = Random(9239)
 R = rng.uniform
@@ -339,7 +341,7 @@ def block(w, d, h, m, bevel, variant, detailed):
             bm,
             geom=bm.edges[:],
             offset=min(bevel, min(w, d, h) * 0.45),
-            segments=(3 if bevel > 0.003 else 2) if detailed else 1,
+            segments=edge_segments[0 if bevel > 0.003 else 1] if detailed else 1,
             affect="EDGES",
             profile=0.5,
         )

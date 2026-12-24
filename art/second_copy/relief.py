@@ -37,7 +37,7 @@ KX = SCALE * cos(radians(46.0))
 BED_W, BED_D = 1.62, 1.72
 LIFT = 0.006  # the state's plinth over its neighbours
 WATER_Z = 0.0004  # the big lakes off the state, painted on the bed
-VERT = 0.07 / 520.0  # metres of model per metre of land above 180 m
+VERT = 0.105 / 520.0  # metres of model per metre of land above 180 m
 
 
 def xy(lon, lat):
@@ -499,8 +499,8 @@ def build(cx, cy, z, cell=0.01, dials=None):
         hx, hy = xy(*HILL)
         hz = height(*HILL)
         lathe(hx, hy, hz - 0.001, [(0, 0), (0.007, 0), (0.0075, 0.002), (0.005, 0.004), (0.0028, 0.0055), (0, 0.006)], studio.brass, n=24)
-        box(hx + 0.07, hy + 0.022, hz + 0.004, 0.1, 0.022, 0.0016, studio.brass, 0.0005)
-        text("HILL OF THREE WATERS", hx + 0.07, hy + 0.022, hz + 0.0049, 0.0062, M["ink"], "Sans-Bold", rot=(0, 0, 0))
+        box(hx + 0.115, hy + 0.034, hz + 0.006, 0.19, 0.036, 0.0016, studio.brass, 0.0005)
+        text("HILL OF THREE WATERS", hx + 0.115, hy + 0.034, hz + 0.0069, 0.0118, M["ink"], "Sans-Bold", rot=(0, 0, 0))
     _write(cx, cy, z, dials or {})
 
 

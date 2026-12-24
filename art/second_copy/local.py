@@ -54,7 +54,12 @@ _text = studio.text
 
 
 def text(label, x, y, z, size, m=None, *args, **kw):
-    return _text(label, x, y, z, size, INK if m is None or m is studio.ebony else m, *args, **kw)
+    o = _text(label, x, y, z, size, INK if m is None or m is studio.ebony else m, *args, **kw)
+    if size <= 0.05:
+        # Body type's curves need no in-between points: a third of the
+        # wing's vertices would be letters otherwise.
+        o.data.resolution_u = 1
+    return o
 
 
 studio.text = text

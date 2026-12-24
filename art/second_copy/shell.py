@@ -746,7 +746,8 @@ def storage():
         solid(L, h + 0.2, t=0.3, m=F.storage_plaster)
     with run((w, y1), (w, y0)) as L:
         hole = (y1 - EXIT_DOOR[1], y1 - EXIT_DOOR[0], 0, EXIT_DOOR[2])
-        solid(L, h + 0.2, [hole], t=0.3, m=F.storage_plaster)
+        # The wall stops behind the steel frame, not flush with its face.
+        solid(L, h + 0.2, [(hole[0] - 0.03, hole[1] + 0.03, 0, hole[3] + 0.03)], t=0.3, m=F.storage_plaster)
         doors.frame(hole[0], hole[1], EXIT_DOOR[2], depth=0.32, m=F.fire_door, w=0.05)
         doors.hang(hole[0], hole[1], EXIT_DOOR[2], "exit-door", hinge="right", swing=-1.4, into=-1, y=0.25, builder=raised_leaf)
         # An aluminium saddle through the doorway and the stair landing's
@@ -757,7 +758,8 @@ def storage():
         with group(((hole[0] + hole[1]) / 2, -0.04, EXIT_DOOR[2] + 0.3)):
             box(0, 0, 0, 0.42, 0.05, 0.18, F.exit_sign, 0.008)
             box(0, -0.0255, 0, 0.38, 0.002, 0.14, F.exit_glow, 0)
-            text("EXIT · STAIR B", 0, -0.028, 0.0, 0.045, F.flag_white, "Sans-Bold")
+            text("EXIT", 0, -0.028, 0.02, 0.078, F.exit_letters, "Sans-Bold", spacing=1.12)
+            text("STAIR B", 0, -0.028, -0.045, 0.028, F.exit_letters, "Sans-Bold", spacing=1.12)
             with item("lights"):
                 light((0, -0.12, -0.12), 6, "7dffa0", 0.2)
     # Ceiling, exposed ducts and two fluorescent fixtures.

@@ -70,11 +70,11 @@ def build():
         X.mine_car()
     with item("ore-case"), group((5.22, y0 + 0.62, 0), rot=(0, 0, pi)):
         museum.vitrine(0.78, 0.5, 0.92, hood=0.34, lining=F.case_linen, glow=1.2)
-        with group((-0.17, 0.02, 0.936)):
-            X.rock(0.088, 5, F.ore, n=16)
-        with group((-0.02, 0.12, 0.936)):
-            X.rock(0.05, 9, F.ore_dark, n=14)
-        with group((0.2, -0.03, 0.936), rot=(0, 0, 0.35)):
+        with group((-0.2, 0.0, 0.936), rot=(0, 0, 0.5)):
+            X.rock(0.115, 5, F.ore, n=22)
+        with group((0.0, 0.11, 0.936), rot=(0, 0, -0.6)):
+            X.rock(0.062, 9, F.ore_dark, n=18)
+        with group((0.22, -0.05, 0.936), rot=(0, 0, 0.35), scale=(1.35, 1.35, 1.35)):
             X.carbide_lamp()
     with item("label-ore"), group((8.75, y0 + 0.75, 0), rot=(0, 0, pi - 0.3)):
         label("label-ore")
@@ -91,7 +91,7 @@ def build():
         framed(1.1, 0.9625, 2.0, image="g5_emigrants.jpg")
         X.caption(1.06, "On the way to America, 1902", "Emigrants crowd the deck of a steamship.", "Library of Congress.", top=1.364, size=0.042, title_size=0.054)
     with on_wall(G5, "north", 5.93), item("frame-g5-progress"):
-        front_page(1.85)
+        front_page(2.02)
         wall_light(2.55, 0.6, 3.0)
     board_on(G5, "north", 7.2, "g5-progress", 1.5, title_size=0.1, top=2.5, fit=1.24)
     with item("g5-bench"), group((9.6, y1 - 0.42, 0)):
@@ -169,11 +169,12 @@ PROGRESS = (
 
 
 def front_page(z):
-    """The Progress, reset in type: the motto and the opening words , and nothing invented."""
-    w, h = 0.66, 0.9
+    """The Progress, reset in type: the motto and the opening words, and
+    nothing invented, so the page ends where they do."""
+    w, h = 0.74, 0.6
     with group((0, -0.012, z)):
         box(0, 0.005, 0, w + 0.13, 0.012, h + 0.13, F.newsprint, 0.001)
         X.trim(0, -0.006, 0, w + 0.17, h + 0.17, 0.034, 0.045, studio.ebony)
         with group((0, -0.004, 0)):
-            X.newspaper(w, h, "The Progress.", "\u201cA Higher Civilization: The Maintenance of Law and Order.\u201d", "WHITE EARTH AGENCY, MINNESOTA, THURSDAY, MARCH 25, 1886.   No. 1.", PROGRESS, body=0.0255)
+            X.newspaper(w, h, "The Progress.", "\u201cA Higher Civilization: The Maintenance of Law and Order.\u201d", "WHITE EARTH AGENCY, MINNESOTA, THURSDAY, MARCH 25, 1886.   No. 1.", PROGRESS, body=0.0262)
     X.caption(0.8, "The Progress, issue one", "The first page\u2019s motto and opening words, reset in type.", "Original: Library of Congress, Chronicling America.", top=z - h / 2 - 0.13, size=0.034, title_size=0.042)
