@@ -268,6 +268,7 @@ def build_meshes(charts):
             quads = [q for q in quads if q[0] not in top]
         if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
             density, soft = rules.density(name), rules.softness(name, mat)
+            below = rules.softness_below(name, mat)
             moved = name in rules.moved_charts
             for q in quads:
                 at, facing = p[q], n[q[0]]
@@ -275,13 +276,15 @@ def build_meshes(charts):
                     held = rules.probes(name, np.concatenate((at, n[q]), axis=1).astype("f4"))
                     at, facing = held[:, :3], held[0, 3:]
                 # Tops keep their contact shadows; only upright faces soften.
-                charts.add(at, facing, lm, q, density, soft if abs(facing[2]) < 0.5 else 0.0)
+                spread_by = soft if abs(facing[2]) < 0.5 else below if facing[2] < 0 else 0.0
+                charts.add(at, facing, lm, q, density, spread_by)
         # Split very large sets spatially for frustum culling.
         zone = ""
         if name in rules.zoned:
             centre = world[:3, 3]
             zone = tuple(np.floor(centre / 2.5).astype(int))
-        mi = np.full((len(p), 1), mat_index[mat], np.uint8)
+        # The finish, and whether the part is too thin to cast a shadow.
+        mi = np.tile(np.array([mat_index[mat], rules.thin(obj.name, name, mat)], np.uint8), (len(p), 1))
         groups[(name, zone)].append(
             (np.concatenate((p, n, uv, mi), axis=1), lm, tri, rules.in_preview(obj, name, p))
         )
@@ -336,6 +339,7 @@ def faces_seen(meshes, names, materials):
     for name, (v, lm, faces) in zip(names, meshes):
         if not rules.casts_shadow(name):
             continue
+        faces = faces[v[faces[:, 0], 9] == 0]
         mat = v[faces[:, 0], 8].astype(int)
         f = np.zeros(len(faces), FACE)
         f["rgb"] = colour[mat]
@@ -359,7 +363,7 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
     samples = []
     for name, (v, _, faces) in zip(names, meshes):
         if rules.casts_shadow(name):
-            tri.append(faces + cursor)
+            tri.append(faces[v[faces[:, 0], 9] == 0] + cursor)
         samples.append(rules.probes(name, v[:, :6].copy()))
         cursor += len(v)
     tri = np.concatenate(tri).astype("u4", order="C")

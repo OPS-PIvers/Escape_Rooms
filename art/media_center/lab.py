@@ -28,6 +28,8 @@ def build():
             tables.wall_cabinets(2.1, .26, .54)
         box(0, .202, 1.767, 1.73, .044, .024, opalescent)
         light((0, .202, 1.746), 5, "ffdfaf", 1.61, (0, 0, .9), .045)
+        # The strip's own diffuser lights the wall right behind it too.
+        light((0, .16, 1.752), 1.7, "ffdfaf", 1.61, (0, .42, 1.60), .03)
     with item("outlets"):
         with group((-3.98, 9.299, 1.13)):
             red_outlet()

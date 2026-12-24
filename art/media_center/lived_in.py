@@ -353,14 +353,14 @@ def lounge(xs, ovals, lower, booth_x, booths):
             with group((-.05, -.22, 0), rot=(0, 0, -.14)):
                 novel("teacups", .8)
         # The red booths in the middle.
-        with group((booth_x, booths[0], .7401), rot=(0, 0, pi / 2)):
+        with group((booth_x, booths[0], .7501), rot=(0, 0, pi / 2)):
             with group((-.52, .24, 0), rot=(0, 0, pi + .15)):
                 notebook(F.black_plastic, open_=True)
             with group((-.30, .12, 0), rot=(0, 0, .6)):
                 workspace.pencil()
             with group((.38, -.18, 0), rot=(0, 0, .1)):
                 tablet(F.enamel_red)
-        with group((booth_x, booths[1], .7401), rot=(0, 0, pi / 2)):
+        with group((booth_x, booths[1], .7501), rot=(0, 0, pi / 2)):
             with group((.44, .20, 0), rot=(0, 0, 2.9)):
                 novel("rooftops", .8)
             with group((-.35, -.16, 0)):

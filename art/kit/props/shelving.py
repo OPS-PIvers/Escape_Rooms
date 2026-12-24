@@ -87,10 +87,12 @@ def carcass(w, h, d, wood="maple", back=True, kick=0.075, top=0.025, flush=False
 
 
 def shelf(w, d, z, wood="maple"):
-    """An adjustable shelf with a thicker front lip, top at z."""
+    """An adjustable shelf with a thicker front lip, top at z. The board
+    runs on over the lip: a top of its own, a finger wide, bakes as a dark
+    broken line along the front."""
     m = _wood(wood)
-    box(0, 0.005, z - 0.0095, w, d - 0.012, 0.019, m, 0.002)
-    box(0, -d / 2 + 0.008, z - 0.016, w, 0.016, 0.032, m, 0.003)
+    box(0, 0, z - 0.0095, w, d - 0.002, 0.019, m, 0.002)
+    box(0, -d / 2 + 0.009, z - 0.0245, w, 0.0156, 0.015, m, 0.002)
 
 
 def fill(w, h, d, rng, bound, labels=True):

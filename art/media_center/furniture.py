@@ -18,7 +18,7 @@ from props.decor import backpack, flag, jigsaw, pinned, poster_frame, recycling_
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
 from props import workspace, finishes as F
-from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench, wire_stool
+from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench, wing_chair, wire_stool
 from props.seating import nesting_chair as mesh_chair
 from props.shelving import bookcase, cover_stand, face_out_shelf, ream_shelf
 from props.tables import (
@@ -126,13 +126,19 @@ LOWER = ((3.7, -0.1), (6.0, -0.1), (3.85, -10.0), (6.45, -10.0))
 BOOTHS = (-1.35, -3.74)  # booth table centres (y), long axis N-S
 BOOTH_X = 8.28
 LOUNGE_XS = (11.33, 12.35, 13.37)  # the three chairs of each row
-LOUNGE_ROWS = ((-0.34, 0.0), (-2.6, pi), (-3.88, 0.0), (-5.73, pi))  # (y, facing)
-OVALS = (-1.47, -4.8)
-PRIVACY = ((13.8, -6.68), (13.8, -8.65))
+LOUNGE_ROWS = ((-0.32, 0.0), (-2.54, pi), (-3.94, 0.0), (-5.75, pi))  # (y, facing)
+OVALS = (-1.44, -4.85)
+# Mostly navy, a grey pair side by side and a red tub at the end of a row,
+# as they stand in the photos.
+LOUNGE_CLOTH = {2: "chair_red", 4: "chair_ash", 5: "chair_ash", 11: "chair_red"}
+PRIVACY = ((13.8, -6.68, 0.46), (13.8, -8.65, 0.30))  # x, y, how far to its right the table stands
 # Centre the complete reading group between the high-tops and booths.
-# The two Ls face the same cube table. Keep every shelf attached to its L.
-READING = (3.0, -4.0)
-SECTIONALS = ((READING[0]-.5, READING[1]+1.25, 0.0), (READING[0]+.5, READING[1]-1.25, pi))
+# Each L has its own low table; the north one is the games chest (CHEST in
+# assets/js/media/walk.js). Keep every shelf attached to its L.
+READING = (3.0, -4.1)
+CHEST = (READING[0] + 0.38, READING[1] + 0.18)
+LOW_TABLE = (READING[0] - 0.38, READING[1] - 0.18)
+SECTIONALS = ((READING[0]-.5, READING[1]+1.35, 0.0), (READING[0]+.5, READING[1]-1.35, pi))
 # How each high-top stool was left: how far it was pulled out, slid along
 # the table and turned. Nobody tucks them all in square.
 PUSHED = (
@@ -183,7 +189,7 @@ def lounge(c):
     for i, yc in enumerate(BOOTHS):
         with item(f"booth-{i}"):
             with group((BOOTH_X, yc, 0), rot=(0, 0, pi / 2)):
-                booth_table(2.1, 0.9)
+                booth_table(2.1, 0.9, panel=F.whitewash)
             for side in (-1, 1):
                 with group((BOOTH_X + side * 0.76, yc, 0), rot=(0, 0, -side * pi / 2)):
                     booth_bench(2.1)
@@ -192,18 +198,20 @@ def lounge(c):
         for x in LOUNGE_XS:
             # The end chairs of each three turn in toward the oval table.
             side = (x > LOUNGE_XS[1]) - (x < LOUNGE_XS[1])
-            turn = -side * 0.38 * (1 if face == 0.0 else -1)
+            turn = -side * 0.2 * (1 if face == 0.0 else -1)
             with item(f"lounge-{k}"), group((x + rng.uniform(-0.03, 0.03), y, 0), rot=(0, 0, face + turn + rng.uniform(-0.04, 0.04))):
-                lounge_chair()
+                cloth = getattr(F, LOUNGE_CLOTH.get(k, "chair_navy"))
+                (lounge_chair if cloth is F.chair_red else wing_chair)(cloth)
             k += 1
     for i, y in enumerate(OVALS):
         with item(f"lounge-table-{i}"), group((LOUNGE_XS[1], y, 0)):
             oval_table(2.0, 0.7)
     # The privacy chairs by the pillar, a laptop table at the arm of each.
-    for i, (x, y) in enumerate(PRIVACY):
+    for i, (x, y, right) in enumerate(PRIVACY):
         with item(f"lounge-tall-{i}"), group((x, y, 0), rot=(0, 0, -pi / 2 + (0.08 if i else -0.08))), marking(free=True):
             high_back_chair()
-            with group((0.24, -0.60, 0)):
+            # At the front corner, its foot just under the chair's edge.
+            with group((right, -0.75, 0)):
                 side_table()
     # Mostly covers, as on the real ones. No title twice on one case; the
     # few that show on both cases of a corner sit at their far ends.
@@ -224,7 +232,9 @@ def lounge(c):
                 sign_holder(*((("WINTER", "READS"), F.enamel_red) if n else (("WORLD", "LIT", "PICKS"), F.poly_navy)))
             with group((-0.26 if n else 0.62, -0.05, 1.0), rot=(0, 0, -0.07)):
                 cover_stand(order[9], 0.86, boards=COVERS)
-    with item("game-chest"), group((*READING, 0)):
+    with item("table-low"), group((*LOW_TABLE, 0), rot=(0, 0, 0.05)):
+        cube_table(wood="greige")
+    with item("game-chest"), group((*CHEST, 0)):
         cube_table(lid="game-lid", wood="greige")
         with item("game-pieces"),group((.156,0,.34)):
             workspace.game_tray()
@@ -560,6 +570,12 @@ def school_day():
               (px + .225, py + .425, .03), (px + .238, py + .42, .10)], .0048, F.rubber, bezier=True)
 
 
+def office_flag():
+    """The small flag over the offices, between two doors (the photos)."""
+    with item("flag"), group((-5.275, Y1, 2.23), scale=(.56, .56, .56)):
+        flag(1.3)
+
+
 def door_flyers():
     """In the turned frame: club flyers on a shut office door."""
     a = OFFICES[3][1] - .6
@@ -570,8 +586,18 @@ def door_flyers():
             flyer("TUTORING")
 
 
+def caf_prints():
+    """Three more of the art room's prints, over every other booth."""
+    hx0, _, hy0, _ = HALF_CAF
+    with item("dressing"):
+        for i, index in ((1, 2), (3, 4), (5, 1)):
+            with group((hx0 + 0.875 + i * 1.75, hy0, 1.80), rot=(0, 0, pi)):
+                poster_frame(w=.62, h=.62, picture=(atlas, print_uv(index)), mount=.065)
+
+
 def plan_build():
     dressing()
+    caf_prints()
     school_day()
     c = classroom()
     c = lounge(c)
@@ -584,6 +610,7 @@ def turned_build(c):
     group that moves the office column EAST."""
     posters()
     door_flyers()
+    office_flag()
     c = study_rooms(c)
     offices(c)
     import office

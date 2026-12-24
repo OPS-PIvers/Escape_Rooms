@@ -1,7 +1,7 @@
 // The two halves of the lunch game can be found in either order.
 // Never infer a win from a tap on a piece hidden under the lid.
 import { game436, nearest, play, squares } from "./draw.js";
-import { READING } from "./walk.js";
+import { CHEST } from "./walk.js";
 
 export function lunch(s, { room, article, show, action, take, sound, read, dismiss, secret, inspect, workArea }) {
   const grid = game436(s.seed);
@@ -63,7 +63,7 @@ export function lunch(s, { room, article, show, action, take, sound, read, dismi
       '<div class="lunch-board twin" role="group" aria-label="Lunch game, three rows of three">' + cells + "</div>" +
       (ready ? '<p role="status" class="lunch-result">Keep their streak of ties alive.</p>'
         : '<p class="pencil">“Kay, check the shelf behind us. The one by the copier. I marked our place in red.”</p>'),
-      "paper look lunch", "Blue couches  /  Oak table");
+      "paper look lunch", "Blue couches  /  Low table");
     inspect("lunch");
     if (ready) {
       const response = article.querySelector(".lunch-result");
@@ -84,7 +84,7 @@ export function lunch(s, { room, article, show, action, take, sound, read, dismi
       const panel = workArea();
       function local(e) {
         const p = room.workPoint(e, "lunch");
-        return p && { x: p.x - READING.x, z: p.z - READING.z };
+        return p && { x: p.x - CHEST.x, z: p.z - CHEST.z };
       }
       let offset = null;
       const point = p => ({ x:p.x - offset.x, z:p.z - offset.z });

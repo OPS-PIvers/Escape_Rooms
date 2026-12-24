@@ -525,8 +525,8 @@ def walls():
         cyl((a + b) / 2, YF + 0.05, OPEN_H - 0.05, 0.035, b - a, shade, rot=(0, pi / 2, 0))
         box((a + b) / 2, YF + 0.06, OPEN_H - 0.1, b - a - 0.02, 0.012, 0.02, silver, 0.004)
         box(a + 0.02, YF + 0.04, OPEN_H - 0.05, 0.01, 0.03, 0.08, alu, 0.002)
-    # Chain loops inside the roller, against the centre mullion.
-    for x in (mid-.042,mid+.042):
+    # Chain loops inside the roller, one at the outer end of each shade.
+    for x in (w0 + .07, w1 - .07):
         tube([(x-.012, YF+.093, 2.0),(x-.012, YF+.093, 1.02),
               (x, YF+.093, .987),(x+.012, YF+.093, 1.02),(x+.012,YF+.093,2.)],.0023,chrome)
         box(x,YF+.093,.992,.022,.012,.048,alu,.005)
@@ -554,9 +554,9 @@ def walls():
     # The two painted canvases on the north wall, by the window corner.
     with item("office-quixote"):
         for key, z in (("quixote-blue", 1.74), ("quixote-cream", 1.13)):
-            with group((X1 - 0.022, 6.6, z), rot=(0, 0, -pi / 2)):
+            with group((X1 - 0.035, 6.6, z), rot=(0, 0, -pi / 2)):
                 plane((0, -0.001, 0), 0.4, 0.5, atlas, UV[key])
-                box(0, 0.01, 0, 0.4, 0.02, 0.5, canvas_edge, 0.002)
+                box(0, 0.017, 0, 0.4, 0.034, 0.5, canvas_edge, 0.002)
 
 
 def door_side():

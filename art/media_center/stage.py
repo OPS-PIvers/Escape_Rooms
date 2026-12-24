@@ -153,7 +153,7 @@ class Media(Rules):
             # each lid at its actual open angle, position AND normal. The
             # tin's pivot rides with the drawer. Coordinates are Blender's.
             y, z, tilt = ((4.428, .55, 1.91) if name == "tin-lid"
-                          else (-3.699, .416, -1.69))
+                          else (-3.619, .416, -1.69))
             back = points[:, 5] < -.18
             # Also move the lower edges of hinges and the inside catch.
             back |= points[:, 2] < z - .001
@@ -192,6 +192,16 @@ class Media(Rules):
         # fine upright streaks.
         return 0.05 if name == "building" else 0.0
 
+    def softness_below(self, name, mat):
+        # The windows' light comes up to the ceiling past the shades' cases
+        # in long smoky bands.
+        return 0.12 if name == "building" else 0.0
+
+    def thin(self, obj, name, mat):
+        # The counter stools' rods: each is a third of a light sample wide,
+        # and eight stools of them smudge the floor.
+        return name.startswith("stool-1") and len(name) == 8 and not obj.startswith("Stool shell")
+
     def table_top(self, obj, name, mat):
         return "table top" in obj.lower()
 
@@ -202,6 +212,9 @@ class Media(Rules):
         if name == "booth-desk":
             # Speakers stand on it at an angle, and you lean over it.
             return 230
+        if name == "study-a":
+            # A small round table under a crowd of small things.
+            return 130
         if name.startswith(("lounge-table", "study-", "conf-b")):
             return 84
         if name.startswith(("lab-", "booth-deck")):

@@ -119,7 +119,8 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 
 | Prop | Function | Placement | Notes |
 |---|---|---|---|
-| Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion |
+| Upholstered tub armchair | `seating.py::lounge_chair(m, cushion)` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion; navy unless given other cloths (`F.chair_red`) |
+| Faceted wing armchair | `seating.py::wing_chair(m)` | origin, front toward −Y | one cloth to the floor, tapering sides, a back whose corners open into wings; `F.chair_navy`, `F.chair_ash`. `_upholster()` rolls the corners of any stuffed shape made of flat panels |
 | High-back privacy chair | `seating.py::high_back_chair` | origin, front toward −Y | navy wrap whose wings fall straight to the arms, a grey armchair inside, four steel legs |
 | Laptop side table | `tables.py::side_table(h, dia, reach)` | origin, foot runs toward +Y | its foot slides under a chair |
 | Counter stool on a wire frame | `seating.py::wire_stool(seat, width)` | origin, front toward −Y | low black shell, bent-rod runners |
@@ -129,7 +130,7 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Hallway lockers | `doors.py::lockers(count)` | origin, doors toward −Y | louvres, latches and number plates |
 | Book-drop truck | `decor.py::return_truck(w, d, h, platform)` | origin | returns the platform's height |
 | Reading-list sign | `decor.py::sign_holder(lines, colour)` | shelf top, front toward −Y | words set in white on `colour` |
-| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | patterned cloth drawn round rounded corners; `_wrapped()` does the same for other blocks |
+| Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | plain grey vinyl seat block, patterned cloth drawn round the back; `_wrapped()` does the same for other blocks |
 | Hanging puffer jacket | `decor.py::puffer_jacket` | the hook at the origin, front toward −Y | hangs from a cloth simulation; `puffer_sim.py` re-runs it |
 | Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |
 | School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |

@@ -111,9 +111,20 @@ def cafe_table():
         box(0.24 * cos(r), 0.24 * sin(r), 0.03, 0.5, 0.05, 0.03, F.silver, 0.008, rot=(0, 0, r))
 
 
-def booth_table(length=1.8, d=0.75):
-    """The booths' long white table on two pedestal columns with feet."""
+def booth_table(length=1.8, d=0.75, panel=None):
+    """The booths' long white table on two pedestal columns with feet. With
+    a `panel` finish it is the kind that stands on the open floor: a thick
+    top on slab ends, and a skirt down the middle that knees clear."""
     mark("table", w=length, d=d, h=0.75)
+    if panel:
+        t = 0.038
+        box(0, 0, 0.75 - t / 2, length, d, t, panel, 0.0015)
+        for s in (-1, 1):
+            box(s * (length / 2 - t / 2 - 0.004), 0, (0.75 - t + 0.012) / 2, t, d - 0.012, 0.75 - t - 0.012, panel, 0.0015, along=2)
+            for y in (-1, 1):
+                cyl(s * (length / 2 - t / 2 - 0.004), y * (d / 2 - 0.07), 0.007, 0.014, 0.014, F.black_plastic, n=12)
+        box(0, 0, 0.75 - t - 0.17, length - 2 * t - 0.006, 0.019, 0.34, panel, 0.0015)
+        return
     box(0, 0, 0.735, length, d, 0.03, F.laminate, 0.004)
     for s in (-1, 1):
         x = s * (length / 2 - 0.35)

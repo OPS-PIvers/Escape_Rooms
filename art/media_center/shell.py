@@ -284,22 +284,21 @@ def window_bay(a, b, drop, seed):
         box(x, .037, (lo + bar) / 2, .012, .03, bar - lo - .14, trim_grey, .002)
     for z in (lo + .089, bar - .067):
         box((s0 + s1) / 2, .037, z, s1 - s0 - .13, .03, .012, trim_grey, .002)
-    # A bead of caulk slopes from the frame to the wall. A square step would
-    # show its thin side as a broken black line.
+    # A bead of caulk slopes from the frame's own corner to the wall. Any
+    # step here, however small, shows its thin side as a black line.
     for x, out in ((a, -1), (b, 1)):
-        ends = [(x - out * .002, -.0112), (x + out * .003, -.0108), (x + out * .022, -.0008)]
-        verts = [(px, py, z) for z in (lo, hi) for px, py in ends]
-        quads = [(k, k + 1, k + 4, k + 3) for k in range(2)]
-        mesh("Window bead", verts, [q if out > 0 else q[::-1] for q in quads], window_frame)
+        verts = [(px, py, z) for z in (lo, hi) for px, py in ((x, -.01), (x + out * .021, -.0006))]
+        mesh("Window bead", verts, [(0, 1, 3, 2) if out > 0 else (2, 3, 1, 0)], window_frame)
     box(s1 - .046, -.002, lo + .55, .022, .05, .12, window_frame, .004)
     # The ledge inside, and the drift outside.
     box((a + b) / 2, .05, lo - .012, wide + .05, .2, .034, trim_grey, .004)
     snow_ledge(a, b, lo, seed)
-    # The shade in its housing, its hem bar and chain.
+    # The shade in its housing, its hem bar and chain. It hangs in front of
+    # the frame, as in the photos.
     box((a + b) / 2, -.012, hi + .02, wide + .06, .1, .13, frame_grey, .008)
-    box((a + b) / 2, .012, hi - .04 - drop / 2, wide - .06, .003, drop, shade_fabric, 0)
-    box((a + b) / 2, .012, hi - .04 - drop, wide - .06, .014, .022, frame_grey, .003)
-    cyl(b - .05, -.022, hi - .62, .0026, 1.2, window_frame)
+    box((a + b) / 2, -.026, hi - .04 - drop / 2, wide + .012, .003, drop, shade_fabric, 0)
+    box((a + b) / 2, -.026, hi - .04 - drop, wide + .012, .014, .022, frame_grey, .003)
+    cyl(b - .05, -.045, hi - .62, .0026, 1.2, window_frame)
 
 
 def snow_ledge(x0, x1, z, seed):
@@ -456,6 +455,11 @@ def outer():
         for x0, x1 in ((-5.648 - mid_x, e0), (e1, PLAN_X1 - mid_x)):
             box((x0 + x1) / 2, -0.006, 0.05, x1 - x0, 0.012, 0.1, trim_grey, 0.001)
         frame(e0 + 0.05, e1 - 0.05, OPEN_H - 0.01, depth=0.2)
+        # The stops the leaf shuts against, which keep the daylight out.
+        j0, j1, head = e0 + 0.05, e1 - 0.05, OPEN_H - 0.01
+        for x in (j0 + 0.0075, j1 - 0.0075):
+            box(x, -0.0015, head / 2, 0.018, 0.015, head, frame_grey, 0)
+        box((j0 + j1) / 2, -0.0015, head - 0.0075, j1 - j0, 0.015, 0.018, frame_grey, 0)
         window_bay(a, b, .24, 1)
         # A fin-tube radiator along the low block wall.
         box((a+b)/2, -.077, .196, b-a-.12, .151,.295,trim_grey,.003)
@@ -626,14 +630,14 @@ def half_caf_walls():
         tiled(hx0 - 4.15, hx0 - WALL, c - 2.95, c + 2.95, HEIGHT, 2 * G, "ceiling", face=-1)
         box(hx0 - 4.2, c, HEIGHT / 2, 0.1, 6, HEIGHT, paint, 0)
         # A navy bulkhead where the Half Caf opens off the media center.
-        box((PLAN_X0 + hx1) / 2, hy1 - 0.1, HEIGHT - 0.17, hx1 - PLAN_X0, 0.2, 0.36, F.navy_paint, 0.004)
+        box((PLAN_X0 + hx1) / 2, hy1 - 0.1, HEIGHT - 0.17, hx1 - PLAN_X0 + 0.012, 0.2, 0.36, F.navy_paint, 0.004)
         for y in (c - 3, c + 3):
             box(hx0 - 3.2, y, HEIGHT / 2, 6, 0.1, HEIGHT, paint, 0)
         with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
             frame(m0, m1, OPEN_H + 0.3, depth=0.14)
     # Lockers down its far side, a classroom door between them.
     with item("corridor"), group((hx0 - 4.15, c, 0), rot=(0, 0, pi / 2)):
-        for at, count in ((-1.92, 6), (0.93, 7)):
+        for at, count in ((-2.28, 4), (1.24, 9)):
             with group((at, -0.162, 0)):
                 lockers(count)
         with group((-0.94, 0, 0)):

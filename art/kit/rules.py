@@ -64,6 +64,15 @@ class Rules:
         where a crowd of overlapping leg shadows would read as stains."""
         return 0.0
 
+    def softness_below(self, name, mat):
+        """The same for faces that look down, such as a ceiling."""
+        return 0.0
+
+    def thin(self, obj, name, mat):
+        """Whether an object is finer than the light charts can draw a
+        shadow of (a stool's wire frame): it is lit, but casts none."""
+        return False
+
     # Pieces whose light charts are sampled where probes() puts them too, not
     # only their corners. probes() must move each face as a whole.
     moved_charts = frozenset()

@@ -44,7 +44,7 @@ export function grain([name, , , , kind]) {
   if (kind !== 0) return undefined;
   if (name === "Carpet") return 24;
   if (/^(Novel cover|Paper print|Sticky label print)$/.test(name)) return 25;
-  if (/^(Sectional blue|Lounge weave|Pale grey) felt$/.test(name)) return 26;
+  if (/^(Sectional blue|Lounge weave|Pale grey|Armchair (navy|ash|red)) felt$/.test(name)) return 26;
   if (/laminate|copier white/i.test(name)) return 20;
   if (/polypropylene/i.test(name)) return 21;
   if (/eggshell wall/i.test(name)) return 22;
@@ -336,7 +336,9 @@ export function contacts(parts, scene) {
       void main(){
         float d=length(max(vec2(0.),abs(foot.xy)-foot.zw));
         float size=smoothstep(.01,.2,min(foot.z,foot.w)+.12*max(foot.z,foot.w));
-        float shade=.50*exp(-d/.011)+mix(.16,.34,size)*exp(-d/mix(.026,.045,size));
+        // A glide or a wire runner only marks the floor right beside it.
+        float stout=smoothstep(.005,.05,min(foot.z,foot.w));
+        float shade=.50*exp(-d/mix(.0045,.011,stout))+mix(.03,1.,stout)*mix(.16,.34,size)*exp(-d/mix(.026,.045,size));
         gl_FragColor=vec4(0.,0.,0.,shade*(1.-smoothstep(.08,.128,d)));
       }`,
   }));

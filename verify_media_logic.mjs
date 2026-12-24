@@ -249,11 +249,11 @@ const places = {
   "the west display": [.24,3.48],
   "the east display": [5.72,4.45],
   "the south display": [3.45,6.76],
-  "the former center of the sofas": [4.1,6.15],
+  "the former center of the sofas": [4.1,6.4],
 };
-assert.ok(!open(W.READING.x,W.READING.z), "the center table has collision");
+assert.ok(!open(W.CHEST.x,W.CHEST.z), "the games chest has collision");
 assert.ok(!open(2.5,2.4), "the north display has moved with the sectional");
-assert.ok(!open(3.5,5.8), "the south display has moved with the sectional");
+assert.ok(!open(3.5,5.9), "the south display has moved with the sectional");
 for (const [name, [x, z]] of Object.entries(places)) assert.ok(open(x, z), "can reach " + name);
 const shut = reach({ aisle: 0, doorA: 0 });
 assert.ok(!shut(-6.2, 9.4), "Study Room A is shut until its code is in");

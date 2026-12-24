@@ -64,12 +64,15 @@ const STOOLS = [[0, 0.03], [0.13, -0.05], [0.02, -0.02], [-0.03, 0.05], [0.1, 0.
 const LOWER = [[3.7, -0.1], [6.0, -0.1], [3.85, -10.0], [6.45, -10.0]];
 const BOOTHS = [-1.35, -3.74];
 const BOOTH_X = 8.28;
-// Keep this centre in sync with READING in furniture.py.
-export const READING = { x: 3, z: 4 };
+// Keep these in sync with READING, CHEST and LOW_TABLE in furniture.py: the
+// middle of the reading group, the games chest and the other low table.
+export const READING = { x: 3, z: 4.1 };
+export const CHEST = { x: 3.38, z: 3.92 };
+const LOW_TABLE = { x: 2.62, z: 4.28 };
 const LOUNGE_XS = [11.33, 12.35, 13.37];
-const LOUNGE_ROWS = [-0.34, -2.6, -3.88, -5.73];
-const OVALS = [-1.47, -4.8];
-const PRIVACY = [[13.8, -6.68], [13.8, -8.65]];
+const LOUNGE_ROWS = [-0.32, -2.54, -3.94, -5.75];
+const OVALS = [-1.44, -4.85];
+const PRIVACY = [[13.8, -6.68, .46], [13.8, -8.65, .3]];
 // Where the floor is hard: behind the desk and under the shelving
 // (shared.py PLAN_VINYL), and the Half Caf.
 export const hardFloor = (x, y) => (y > 4.35 && x < 4.97) || (y < -11.15 && x < 1.61);
@@ -157,11 +160,12 @@ function build() {
     // Study Room B's table, its long axis plan north-south.
     BC((ROOM_B[0] + ROOM_B[1]) / 2 - 0.9, (ROOM_B[0] + ROOM_B[1]) / 2 + 0.9, STUDY_CY + 0.08 - 0.5, STUDY_CY + 0.08 + 0.5),
   ];
-  // Both sectionals, their bookshelves and the square table move as one.
+  // Both sectionals, their bookshelves and the two low tables.
   const { x, z } = READING;
   const lounge = (a,b,c,d) => BP(x+a,x+b,-z-d,-z-c,"sofa");
-  out.push(lounge(-1.97, .6, -2.01, -.86), lounge(-1.97,-.82,-.86,-.04),
-    lounge(-.6,1.97,.86,2.01), lounge(.82,1.97,.04,.86), lounge(-.31,.31,-.31,.31));
+  out.push(lounge(-1.97, .6, -2.11, -.96), lounge(-1.97,-.82,-.96,-.14),
+    lounge(-.6,1.97,.96,2.11), lounge(.82,1.97,.14,.96));
+  for (const t of [CHEST, LOW_TABLE]) out.push(BP(t.x - .31, t.x + .31, -t.z - .31, -t.z + .31, "sofa"));
   for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.9, x + 0.9, y - 0.3, y + 0.3));
   for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 1.125, y + 1.125));
   for (const [x, y] of LOWER) out.push(BP(x - 0.45, x + 0.45, y - 0.45, y + 0.45));
@@ -177,8 +181,8 @@ const bx = (ROOM_B[0] + ROOM_B[1]) / 2;
 const round = [
   ...CLASS_ROWS.flatMap((y) => CLASS_COLS.flatMap((x) => [CP(x - 0.45, y - 0.58, 0.25), CP(x + 0.45, y - 0.58, 0.25)])),
   ...LOWER.flatMap(([x, y]) => [CP(x, y + 0.64, 0.25), CP(x, y - 0.64, 0.25), CP(x + 0.64, y, 0.25), CP(x - 0.64, y, 0.25)]),
-  ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.36))),
-  ...PRIVACY.flatMap(([x, y]) => [CP(x, y, 0.42), CP(x - 0.6, y - 0.24, 0.2)]),
+  ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.37))),
+  ...PRIVACY.flatMap(([x, y, right]) => [CP(x, y, 0.42), CP(x - 0.75, y - right, 0.2)]),
   ...STOOLS.map(([out, along], i) => {
     const [x, y] = HIGHTOPS[Math.floor(i / 6)];
     return CP(x + (i % 2 ? 1 : -1) * (0.7 + out), y + (Math.floor(i / 2) % 3 - 1) * 0.72 + along, 0.22);

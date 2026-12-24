@@ -145,7 +145,7 @@ function mount(scene, parts) {
     ridingPivot("wheel-"+i,"range-"+i,W.wheelX(i),1.08,-6.098));
   pivots.angles = [-.32,.78,-.72,.09,.5];
   const label = ridingPivot("stack-card","range-0",0,0,0);
-  pivots.game = ridingPivot("game-lid","game-chest",W.READING.x,.416,W.READING.z-.301);
+  pivots.game = ridingPivot("game-lid","game-chest",W.CHEST.x,.416,W.CHEST.z-.301);
   // What the hidden jigsaw pieces are in, under and behind
   // (art/media_center/lived_in.py), in Three's plan frame. `at` is the hinge
   // or the middle it turns about.
@@ -531,7 +531,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     server: [.56,.40,-8.29, -.164,.262,-8.395, 61,1.12],
     spines: [.55,1.30,-7.55, -.11,1.274,-7.55, 47,.952],
     bookmark: [2.918,1.38,1.90, 2.915,1.028,2.166, 43,.29],
-    lunch: [3,1.217,4.164, 3,.434,4, 49,.71],
+    lunch: [3.38,1.217,4.084, 3.38,.434,3.92, 49,.71],
     scorebook: [3.054,1.074,4.579, 3,.454,3.984, 56,.755],
     proof: [-7.91,1.59,3.16, -8.52,.974,3.16, 47],
     file: [-6.85,1.33,4.29, -6.56,.50,2.86, 49],
