@@ -154,7 +154,7 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Laptop side table | `tables.py::side_table(h, dia, reach)` | origin, foot runs toward +Y | its foot slides under a chair |
 | Counter stool on a wire frame | `seating.py::wire_stool(seat, width)` | origin, front toward −Y | low black shell, bent-rod runners |
 | Counter to pull stools up to | `tables.py::bar_counter(w, d, h, legs)` | origin, knees go in from −Y | white slab ends, open underneath |
-| High-top table | `tables.py::puzzle_table(w, d, h, ends=)` | origin | `ends=F.whitewash` for the photos' pale grain slabs |
+| High-top table | `tables.py::puzzle_table(w, d, h, ends=)` | origin | `ends=F.whitewash` for the photos' pale grain slabs, `top=F.whitewash` for a top in the same grain |
 | Coffee table cube | `tables.py::cube_table(s, lid=, wood=, long=)` | origin | `lid` names a hinged games chest lid; `long` makes a plain one deeper; `wood="greige"` as in the photos |
 | Hallway lockers | `doors.py::lockers(count)` | origin, doors toward −Y | louvres, latches and number plates |
 | Door closer | `doors.py::door_closer(h, open_)` | hinge at x = 0, on the leaf's −Y face | drawn by `door_leaf`; on a leaf standing open its forearm reaches back to a shoe on the frame |

@@ -75,7 +75,7 @@ Two faces built in the same plane flicker against each other, and a wall corner 
 
 After writing a mesh by hand, also run `art/kit/inside_out.py --room art/media_center` (about 5 minutes). A solid wound the wrong way looks right in Blender and is missing in the game.
 
-SwiftShader's multisampling draws faint dotted lines along joins even where there is nothing wrong. Take pictures for people with `tools/room_shots.cjs ... --scale 4 --supersample` and shrink them to half size or less: it draws without multisampling at the exact size asked for (`room.resolution()`), past the pixel budget that play keeps to.
+A dotted line along a wall has two usual causes. One face's corner lands in the middle of its neighbour's edge: `shell.py` gives neighbours the same points (`PINS`, `panel_face`, and `across` and `pins` on `wall_face`). Or an unlit closing face lies edge-on in the seam, so close a piece of wall only at sills and heads. SwiftShader's multisampling adds a few dots of its own. Take pictures for people with `tools/room_shots.cjs ... --scale 4 --supersample` and shrink them to half size or less: it draws without multisampling at the exact size asked for (`room.resolution()`), past the pixel budget that play keeps to.
 
 ## The jigsaw
 
