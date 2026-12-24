@@ -169,7 +169,9 @@ class Shop:
         t = unit(t)
         out = np.broadcast_to(np.asarray(out, float), path.shape)
         across = unit(np.cross(out, t)) if side is None else np.broadcast_to(np.asarray(side, float), path.shape)
-        out = unit(np.cross(t, across))
+        asked, out = out, unit(np.cross(t, across))
+        if (asked * out).sum(1).min() <= 0:
+            raise ValueError(f"{finish} faces backwards from {path[0]} to {path[-1]}: run the path the other way")
         size = np.ones((k, 1)) if scale is None else np.asarray(scale, float).reshape(k, -1)
         size = np.broadcast_to(size, (k, 2)) if size.shape[1] == 1 else size
         a = at[None, :, 0] * size[:, None, 0]
@@ -202,7 +204,8 @@ class Shop:
         for i, on, s in ((0, ends[0], -1), (-1, ends[1], 1)):
             if not on:
                 continue
-            ring = p[i]
+            # Closed along the back too, which most boards leave open.
+            ring, edge = np.concatenate([p[i], p[i][:1]]), np.concatenate([at, at[:1]])
             c = path[i] + middle[0] * size[i, 0] * across[i] + middle[1] * size[i, 1] * out[i]
             if miter[i] is not None:
                 c = c + (middle[0] * size[i, 0] * miter[i][0] + middle[1] * size[i, 1] * miter[i][1]) * t[i]
@@ -211,7 +214,7 @@ class Shop:
                 axis = unit(t[i] - miter[i][0] * across[i] - miter[i][1] * out[i]) * s
             cap = np.stack([ring, np.broadcast_to(c, ring.shape)])
             v0, squeeze = self.cut(finish, np.ptp(at[:, 0]))
-            spot = np.stack([(at[:, 1] - at[:, 1].min()) * 0.3 + u[i], v0 + (at[:, 0] - at[:, 0].min()) * squeeze], 1)
+            spot = np.stack([(edge[:, 1] - at[:, 1].min()) * 0.3 + u[i], v0 + (edge[:, 0] - at[:, 0].min()) * squeeze], 1)
             hub = np.array([[(middle[1] - at[:, 1].min()) * 0.3 + u[i], v0 + (middle[0] - at[:, 0].min()) * squeeze]])
             self.lattice(finish, cap, np.broadcast_to(axis, cap.shape), np.stack([spot, np.repeat(hub, len(spot), 0)]), tint,
                          w if np.ndim(w) == 0 else float(np.asarray(w)[i, 0]), False)

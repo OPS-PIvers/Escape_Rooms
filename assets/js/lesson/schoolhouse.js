@@ -84,7 +84,9 @@ export async function schoolhouse(scene, sky, low) {
     rail: scanned(wood, woodRelief, 1.5, { key: "rail", depth: 1.3 }, "vec3(2.3, 2.05, 1.8)"),
     shingle: scanned(wood, woodRelief, 1.5, { key: "shingle" }, "vec3(2.1, 1.95, 1.8)"),
     stone: scanned(stone, stoneRelief, 1.7, { key: "stone", depth: 1.4 }),
-    brick: scanned(brick, brickRelief, 1.4, { key: "brick", depth: 1.3 }, "vec3(.68, .6, .58)"),
+    brick: scanned(brick, brickRelief, 1.4, { key: "brick", depth: 1.3, surface: `
+      vec3 fired = texture2D(map, vScan).rgb;
+      diffuseColor.rgb = mix(vec3(dot(fired, vec3(.35, .5, .15))), fired, .74) * vec3(.7, .64, .62) * vWeather.rgb;` }),
     bead: scanned(bead, beadRelief, 1.8, { key: "bead" }, "vec3(1.3, 1.62, 1.8)"),
     snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 1.2, depth: 0.8, key: "snow", surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
     tin: plain(0x8d9196, 0.6, 0.5),
@@ -105,6 +107,8 @@ export async function schoolhouse(scene, sky, low) {
     const part = add(scene, mesh(geometry, finishes[name]));
     part.name = name;
     part.castShadow = !["glass", "ice", "globe", "bulb"].includes(name);
+    // Boards and snow have no backs, so their faces must do the shading.
+    part.material.shadowSide = T.DoubleSide;
     part.receiveShadow = true;
     part.userData.baked = true;
     if (["coach", "slat"].includes(name)) part.userData.action = "sleigh";

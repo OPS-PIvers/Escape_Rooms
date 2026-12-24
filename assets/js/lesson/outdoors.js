@@ -27,8 +27,9 @@ const SOFT = `
     if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1. || at.z > 1.) return 1.;
     // Metres across the map, and along its depth.
     float sum = 0., count = 0.;
-    for (int i = 0; i < 14; i++) {
-      float r = sqrt((float(i) + .5) / 14.) * .13, a = float(i) * 2.39996;
+    // Closest together in the middle, so that nothing thin slips between.
+    for (int i = 0; i < 17; i++) {
+      float r = (float(i) + .5) / 17. * .13, a = float(i) * 2.39996;
       vec2 o = r * vec2(cos(a), sin(a));
       float d = unpackRGBAToDepth(texture2D(depths, at.xy + o / SUN_SPAN.xy));
       float before = step(d, at.z + dot(falls, o) - .0002 - r * .001);
