@@ -292,13 +292,26 @@ export async function winter(scene, low) {
     let y = 0.018 * wind + 0.025 * edge;
     const bank = ridge(r - 5.4, 0.84);
     y += bank * (0.36 + 0.19 * wind) + edge * (0.057 + 0.078 * wind);
-    // Swept clear under the porch, and heaped against its skirting.
-    if (z > 3.1) y = lerp(Math.min(y, 0.2), y, smoothstep(Math.abs(x), 3.12, 3.6));
+    // Swept clear under the porch, and heaped against its skirting: lapped
+    // up the boards in uneven drifts that thin out toward the steps.
+    const side = Math.abs(x);
+    if (z > 3.17) y = lerp(Math.min(y, 0.2), y, smoothstep(side, 3.12, 3.6));
+    if (r < 5.4) {
+      const off = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.14 - z));
+      if (off > 0 || side > 3.09) {
+        const run = side > 3.09 ? z * 1.3 + 9 * Math.sign(x) : x * 1.3;
+        const lap = 0.15 + 0.06 * Math.sin(run * 2.3 + 0.6) + 0.035 * Math.sin(run * 5.9) + 0.02 * Math.sin(run * 13.1);
+        const clear = z < 3.2 ? smoothstep(side, 1.2, 1.75) : 1;
+        y += lap * clear * Math.exp(-off / (0.3 + 0.09 * Math.sin(run * 1.7))) * smoothstep(z, 1.6, 2.6);
+      }
+    }
     if (z < 2.65 && z > -1.5) {
       const stride = Math.round(z / 0.42);
-      const u = x - (-0.67 + Math.min(1, z / 2.1) * 0.51 + (stride % 2 ? 0.1 : -0.1) - 0.58 * ridge(z + 0.13, 0.6));
-      const print = ridge(u, 0.006) * ridge(z - 0.42 * stride, 0.016);
-      y -= 0.054 * print;
+      const u = x - (-0.67 + Math.min(1, z / 2.1) * 0.51 + (stride % 2 ? 0.14 : -0.14) - 0.58 * ridge(z + 0.13, 0.6));
+      const print = ridge(u, 0.0042) * ridge(z - 0.42 * stride, 0.015);
+      // Pushed-up snow round each boot.
+      const rim = ridge(u, 0.014) * ridge(z - 0.42 * stride, 0.036);
+      y += 0.022 * rim - 0.088 * print;
     }
     const path = z - 0.023 + (x * 0.103) / (1 + 0.028 * x * x);
     const trail = (ridge(path - 0.31, 0.006) + ridge(path + 0.31, 0.006)) * smoothstep(-x, -0.56, 0.1);

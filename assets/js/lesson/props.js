@@ -32,9 +32,23 @@ function spineMap(title, call, colour) {
       ctx.save();
       ctx.translate(w / 2 + 5, 18);
       ctx.rotate(Math.PI / 2);
-      ctx.font = "bold 11px Georgia, serif";
       ctx.fillStyle = "#e9cf8f";
-      ctx.fillText(title.length > 17 ? title.slice(0, 16) + "…" : title, 0, 0);
+      // One line where the title fits between the gilt rules, else two.
+      ctx.font = "bold 11px Georgia, serif";
+      const room = 79;
+      if (ctx.measureText(title).width <= room) ctx.fillText(title, 0, 0);
+      else {
+        const words = title.split(" ");
+        let split = 1;
+        const wide = (k) => Math.max(words.slice(0, k).join(" ").length, words.slice(k).join(" ").length);
+        for (let k = 2; k < words.length; k++) if (wide(k) < wide(split)) split = k;
+        const lines = [words.slice(0, split).join(" "), words.slice(split).join(" ")];
+        ctx.font = "bold 10px Georgia, serif";
+        const size = Math.min(10, (10 * room) / Math.max(...lines.map((line) => ctx.measureText(line).width)));
+        ctx.font = `bold ${size}px Georgia, serif`;
+        ctx.fillText(lines[0], 0, -4.5);
+        ctx.fillText(lines[1], 0, 6);
+      }
       ctx.restore();
       // Library label: white paper with the call number in two lines.
       ctx.fillStyle = "#efe6cf";
@@ -334,11 +348,11 @@ export function props(scene, parts, pivots, c0, lighting) {
   function fillDesks(c) {
     for (const d of deskThings) {
       if (d.mesh) discard(d.mesh);
-      // On the floor of the book box (0.636 m), which is centred 4 cm
+      // On the floor of the book box (0.636 m), which is centred 26 mm
       // north of the lid: an exercise book, and the keepsake beside it.
       const id = c.contents[d.k];
       const inside = new T.Group();
-      inside.position.set(d.centre.x, 0.636, d.centre.z - 0.04);
+      inside.position.set(d.centre.x, 0.636, d.centre.z - 0.026);
       inside.add(exerciseBook(d.k));
       const thing = keepsake(id, d.k);
       thing.position.x += 0.08;

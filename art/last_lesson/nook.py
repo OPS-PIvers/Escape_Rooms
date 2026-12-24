@@ -99,7 +99,7 @@ def loft():
     # encloses the light, so it casts no shadow (stage.py).
     with item("loft-lantern"), up_close():
         with group((-5.3, 2.95, HEIGHT), rot=(0, 0, 0.35)):
-            reading.barn_lantern(0.56, paint=reading.shade_green)
+            reading.barn_lantern(0.56)
         light((-5.3, 2.95, HEIGHT - 0.41), 28, "ffcd8c", 0.09)
 
 
@@ -242,7 +242,7 @@ def loft_clutter():
                 with group((-0.3, 0.0, 0.98), rot=(0, 0, 0.06)):
                     reading.tied_magazines(11, seed=5)
                 with group((0.3, -0.115, 0.98), rot=(0, 0, 0.1)):
-                    books.flat(0, 3, 0.2, Random(3))
+                    books.flat(0, 3, 0.2, Random(3), ("LIVES OF THE EXPLORERS", "BIRDS & TREES", "WORLD ATLAS"))
         # Old wall maps stood in the corner, and two cartons.
         with up_close():
             for x, y, lean, slant, tall in ((-4.33, 3.43, -0.08, 0.02, 1.12), (-4.42, 3.44, -0.07, -0.03, 1.24), (-4.51, 3.42, -0.1, 0.035, 1.02), (-4.36, 3.33, -0.12, 0.05, 0.94)):
@@ -259,7 +259,7 @@ def loft_clutter():
             with group((-5.4, 2.99, LOFT + 0.001), rot=(0, 0, -0.08)):
                 reading.folded_blanket(0.42, 0.26)
             with group((-4.98, 2.36, LOFT + 0.001), rot=(0, 0, 2.7)):
-                books.flat(0, 4, 0.2, Random(11))
+                books.flat(0, 4, 0.2, Random(11), ("THE NORTHERN SKY", "TWICE-TOLD TALES", "KNOTS & RIGGING", "LITTLE WOMEN"))
             with group((-5.02, 2.72, LOFT + 0.001), rot=(0, 0, 0.7)):
                 reading.tied_magazines(13)
 

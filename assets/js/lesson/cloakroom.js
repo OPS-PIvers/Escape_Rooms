@@ -212,11 +212,11 @@ function door(scene) {
       ctx.strokeRect(49, 45, 602, 410);
       ctx.lineWidth = 1;
       ctx.strokeRect(58, 55, 584, 390);
-      speckle(ctx, w, h, 21000, ["#fffffb38", "#39140024"], 1.4, 71);
+      speckle(ctx, w, h, 14000, ["#fffffb1c", "#39140012"], 1.1, 71);
     },
     1,
   );
-  const sign = add(scene, mesh(new T.PlaneGeometry(0.7, 0.5), new T.MeshBasicMaterial({ map: glass })), 2.8, 1.8, 3.508);
+  const sign = add(scene, mesh(new T.PlaneGeometry(0.7, 0.5), new T.MeshBasicMaterial({ map: glass, color: 0xe2d8ca })), 2.8, 1.8, 3.508);
   sign.rotation.y = Math.PI;
   sign.name = "door";
   const trim = standard(0x573522, 0.15, 0.47);
@@ -232,8 +232,9 @@ export function cloakroom(scene, parts) {
   const g = add(scene, new T.Group(), 1.636, 1.719, 3.562);
   g.name = "coat";
   g.rotation.y = Math.PI;
-  const wall = contact(g, 0.97, 1.74, 0.014, -0.002);
-  wall.position.y = -0.57;
+  const wall = contact(g, 0.8, 1.36, 0.02, -0.002);
+  // Below the peg: the lamps hang higher than the hook.
+  wall.position.y = -0.665;
   wall.rotation.x = 0;
   const wool = tweed(),
     edge = standard(0x3b2a21, 0, 0.94, { side: T.DoubleSide }),
@@ -346,11 +347,27 @@ export function cloakroom(scene, parts) {
   );
   for (const y of [0.063, 0.076, 0.083]) add(torch, mesh(new T.CylinderGeometry(0.0255, 0.0255, 0.003, 20), steel), 0, y, 0);
   add(torch, mesh(softBox(0.013, 0.017, 0.006, 0.002), steel), 0, 0.035, 0.016);
-  const welt = softBox(0.094, 0.042, 0.02, 0.0075);
-  welt.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(welt.attributes.position.count * 3).fill(0.95), 3));
-  const pocket = add(g, mesh(welt, wool), 0.101, -0.602, 0.236);
-  pocket.rotation.z = 0.122;
-  pocket.rotation.y = 0.4;
+  // The welt of the pocket: a strip of the same tweed lying on the coat's
+  // curve, eased out over the torch, with a row of stitches along its top.
+  const across = (x, y) => [0.101 + 0.9926 * x - 0.1217 * y, -0.602 + 0.1217 * x + 0.9926 * y];
+  const proud = (x) => 0.0035 + 0.019 * Math.exp(-(((x + 0.004) / 0.03) ** 2));
+  const welt = new T.BoxGeometry(0.094, 0.04, 0.007, 22, 8, 1);
+  const { position } = welt.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const lx = position.getX(i), ly = position.getY(i);
+    const [x, y] = across(lx, ly);
+    // Its edges are turned under.
+    const edge = Math.min(0.047 - Math.abs(lx), 0.02 - Math.abs(ly));
+    position.setXYZ(i, x, y, front(body, x, y) + proud(lx) + position.getZ(i) * (edge < 0.001 ? 0.35 : 1));
+  }
+  welt.computeVertexNormals();
+  welt.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(position.count * 3).fill(0.86), 3));
+  add(g, mesh(welt, wool));
+  const stitches = [...Array(13)].map((_, i) => {
+    const lx = (i / 12 - 0.5) * 0.084, [x, y] = across(lx, 0.0135);
+    return [x, y, front(body, x, y) + proud(lx) + 0.0032];
+  });
+  bead(g, stitches, 0.0008, edge, 48);
   nameAll(g);
   return torch;
 }

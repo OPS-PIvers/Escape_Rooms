@@ -194,7 +194,8 @@ def times_table(w, h):
     d.rectangle([8, 8, w - 8, h - 8], outline=(30, 60, 110), width=6)
     d.text((w / 2, 46), "MULTIPLICATION", font=font("Serif-Bold", 42), fill=(30, 60, 110), anchor="mm")
     cell = (w - 60) / 13
-    f = font("Sans-Bold", 22)
+    # Three figures have to fit the same square as two.
+    f, narrow = font("Sans-Bold", 21), font("Sans-Bold", 16)
     for r in range(13):
         for c in range(13):
             x = 30 + c * cell
@@ -202,7 +203,7 @@ def times_table(w, h):
             v = "×" if r == c == 0 else str(c if r == 0 else r if c == 0 else r * c)
             if r == 0 or c == 0:
                 d.rectangle([x, y, x + cell - 2, y + (h - 110) / 13 - 2], fill=(200, 210, 222))
-            d.text((x + cell / 2, y + (h - 110) / 26), v, font=f, fill=(30, 30, 40), anchor="mm")
+            d.text((x + cell / 2, y + (h - 110) / 26), v, font=f if len(v) < 3 else narrow, fill=(30, 30, 40), anchor="mm")
     return grain(blotch(img, 0.1, 8, 40), 0.03, 9)
 
 

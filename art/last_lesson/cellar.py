@@ -59,9 +59,11 @@ BULB = (-0.9, 2.8)
 casing = timber("Weathered casing", (1.05, 1.35, 1.4), 0.75, 0.02)
 rough_pine = timber("Rough-sawn joist", (1.7, 2.7, 2.7), 0.9, 0.0)
 rough_board = timber("Subfloor board", (1.25, 1.85, 1.75), 0.92, 0.0)
-studio.woods.update({casing, rough_pine, rough_board})
-concrete = material("Cellar floor plaster", "6e6a62", 0.92, speckle=8, micro=60)
-seam = material("Floor joint plaster", "4b4741", 0.95, speckle=20)
+rung = timber("Ash rung", (2.2, 3.3, 3.4), 0.5, 0.1)
+studio.woods.update({casing, rough_pine, rough_board, rung})
+# Its trowel marks, joints, cracks, coal dust and damp are drawn by the game
+# (family 24 in assets/js/lesson/light.js), placed by position in the room.
+concrete = material("Cellar floor plaster", "8a8780", 0.92, speckle=8, micro=60)
 lagging = material("Pipe lagging plaster", "d2c9b6", 0.92, speckle=30)
 lagging_band = material("Lagging band", "8b8f8b", 0.4, 0.8, speckle=20)
 shelf_steel = material("Shelf steel", "5c5f5a", 0.5, 0.6, speckle=20)
@@ -105,10 +107,7 @@ def shell():
         (X1 + 0.14, (Y0 + Y1) / 2, 0.28, d - 0.002),
     ):
         box(x, y, CEIL + 0.12, ww, dd, 0.238, rough_pine, 0.004)
-    # Trowelled joints in the floor slab, and a drain by the boiler.
-    for x in (-2.35, -0.85):
-        box(x, (Y0 + Y1) / 2, FLOOR + 0.0005, 0.009, d, 0.001, seam, 0.0)
-    box((X0 + X1) / 2, 2.1, FLOOR + 0.0006, w, 0.009, 0.001, seam, 0.0)
+    # A drain by the boiler.
     with up_close(), group((-2.02, 1.62, FLOOR)):
         kit.floor_drain()
     ceiling(w, d)
@@ -288,7 +287,8 @@ def coal_bin():
 
 
 def ladder():
-    """Iron-runged ladder fixed under the trapdoor, against its north edge."""
+    """A ladder fixed under the trapdoor, against its north edge: pine rails,
+    turned ash rungs polished by hands and boots."""
     tx0, tx1, ty0, ty1 = TRAP
     cx = (tx0 + tx1) / 2
     y = ty1 - 0.04
@@ -297,10 +297,12 @@ def ladder():
             box(cx + s * 0.22, y, (FLOOR + 0.125) / 2, 0.05, 0.06, 0.125 - FLOOR, pine, 0.006)
         z = FLOOR + 0.28
         while z < 0.15:
-            cyl(cx, y - 0.01, z, 0.016, 0.44, kit.worn_casting, (0, pi / 2, 0), n=20)
-            # Each rung's end is peened over the rail.
+            # Turned a little fuller in the middle, and shouldered at the rails.
+            with group((cx, y - 0.01, z), rot=(0, 0, pi / 2)):
+                kit.turned_along([(-0.246, 0.0125, 0.0125), (-0.198, 0.0125, 0.0125), (-0.196, 0.0155, 0.0155), (-0.11, 0.0175, 0.0172), (0, 0.0182, 0.0176), (0.11, 0.0175, 0.0172), (0.196, 0.0155, 0.0155), (0.198, 0.0125, 0.0125), (0.246, 0.0125, 0.0125)], rung, 18)
+            # Each tenon is wedged where it comes through the rail.
             for s in (-1, 1):
-                ball(cx + s * 0.2455, y - 0.01, z, 0.005, 0.019, 0.019, kit.worn_casting)
+                box(cx + s * 0.2462, y - 0.01, z, 0.0012, 0.003, 0.023, wood, 0)
             z += 0.28
         # Iron cleats hold it off the stones.
         for z in (FLOOR + 0.9, FLOOR + 2.0):

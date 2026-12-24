@@ -42,13 +42,16 @@ from studio import (
     woods,
 )
 
+from forms import sheet
+
 import random
 from random import Random
 
 from props import books, decor, doors, schoolroom, shelving
+from props.boiler_room import grained
 from props.seating import school_chair
 from layout import CARDS
-from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv, brickwork, mortar, pine, CORNER
+from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv, brickwork, mortar, pine, rafter, CORNER
 
 HALF_X = 4.0
 HALF_Y = 3.6
@@ -292,10 +295,26 @@ def windows():
                     box(0, 0, 0, w - 0.12, 0.03, 0.02, cream, 0.002)
             # Sash lock and lifts.
             box(0, 0.01, mid + 0.03, 0.08, 0.03, 0.015, brass, 0.003)
-            for s in (-1, 1):
-                box(s * 0.3, 0.005, SILL + 0.1, 0.06, 0.02, 0.02, brass, 0.003)
+            with up_close():
+                for s in (-1, 1):
+                    with group((s * 0.3, 0.015, SILL + 0.03)):
+                        sash_lift()
         # Moonlight through the panes, pale and cool.
         light((HALF_X + 0.6, c, 2.2), 70, "9fb6e8", 1.0, (0, c, 0.4), 1.5)
+
+
+def sash_lift():
+    """A hooked brass finger lift screwed to the bottom rail, facing -Y."""
+    # Up the plate, then out and over in a curl for two fingers.
+    profile = [(-0.0012, 0.0), (-0.0012, 0.026)]
+    for i in range(9):
+        a = pi * (0.0 + 0.95 * i / 8)
+        profile.append((-0.0135 + 0.0123 * cos(a), 0.0275 + 0.0115 * sin(a)))
+    wide = (-1, -0.94, -0.5, 0, 0.5, 0.94, 1)
+    grid = [[(0.029 * w * (1 - 0.1 * (k / 10) ** 2), y, z) for w in wide] for k, (y, z) in enumerate(profile)]
+    sheet(grid, 0.0022, brass, name=brass.name)
+    for s in (-1, 1):
+        ball(s * 0.018, -0.0022, 0.011, 0.0036, 0.0014, 0.0036, aged)
 
 
 def chalkboard():
@@ -536,11 +555,11 @@ def desk_frame(seat=True):
         box(s * 0.285, 0.0, top - 0.05, 0.016, 0.42, 0.09, oak, 0.003)
         box(0, s * 0.205, top - 0.05, 0.58, 0.016, 0.09, oak, 0.003)
     # Fixed strip with the inkwell and pencil groove, at the far edge.
-    box(0, 0.19, top, 0.6, 0.08, 0.02, oak, 0.004)
+    with group((0, 0.19, top)):
+        ink_strip()
     with up_close():
         cyl(0.2, 0.19, top + 0.006, 0.022, 0.012, glass_green, n=20)
         ring(0.2, 0.19, top + 0.011, 0.022, 0.003, brass, n=20)
-        box(-0.05, 0.19, top + 0.009, 0.3, 0.012, 0.004, dark)
     # The seat for the pupil in front hangs off the north standards.
     if seat:
         box(0, SEAT, 0.43, 0.5, 0.28, 0.025, oak, 0.006)
@@ -550,9 +569,34 @@ def desk_frame(seat=True):
             tube([(s * 0.25, SEAT - 0.15, 0.42), (s * 0.25, SEAT - 0.16, 0.74)], 0.009, iron)
 
 
+def ink_strip():
+    """The ledge behind the lid, 0.6 by 0.08, with a pencil trough gouged
+    along it. Skinned as a grid with a light chart of its own, so the
+    trough shades as a hollow."""
+    xs = (-0.3, -0.296, -0.25, -0.2, -0.194, -0.12, -0.05, 0.02, 0.094, 0.1, 0.15, 0.2, 0.25, 0.296, 0.3)
+    ys = (-0.04, -0.036, -0.022, -0.0085, -0.005, 0, 0.005, 0.0085, 0.022, 0.036, 0.04)
+    nx, ny = len(xs) - 1, len(ys) - 1
+
+    def height(i, j):
+        if i in (0, nx) or j in (0, ny):
+            return 0.007
+        cut = {4: 0.0048, 5: 0.0062, 6: 0.0048}.get(j, 0) if -0.195 < xs[i] < 0.095 else 0
+        return 0.01 - cut
+
+    verts = [(x, y, height(i, j)) for j, y in enumerate(ys) for i, x in enumerate(xs)]
+    k = nx + 1
+    faces = [(q, q + 1, q + k + 1, q + k) for j in range(ny) for i in range(nx) for q in (j * k + i,)]
+    n = len(verts)
+    a, b = 0.3, 0.04
+    verts += [(x, y, z) for z in (-0.01, 0.007) for x, y in ((-a, -b), (a, -b), (a, b), (-a, b))]
+    faces += [(n + i, n + (i + 1) % 4, n + 4 + (i + 1) % 4, n + 4 + i) for i in range(4)]
+    faces.append((n + 3, n + 2, n + 1, n))
+    grained(mesh(oak.name, verts, faces, oak))["gridded"] = (nx, ny, 150)
+
+
 def desk_lid():
     top = DESK_TOP
-    box(0, -0.04, top + 0.008, 0.6, 0.32, 0.022, oak, 0.004)
+    box(0, -0.026, top + 0.008, 0.6, 0.348, 0.022, oak, 0.004)
     # Carved initials on some lids, for character.
     box(0, -0.18, top + 0.001, 0.6, 0.015, 0.02, oak, 0.003)
 
@@ -575,8 +619,20 @@ def desks():
             box(0, 0, 0.43, 0.5, 0.28, 0.025, oak, 0.006)
             box(0, -0.15, 0.64, 0.5, 0.03, 0.2, oak, 0.006)
             for s in (-1, 1):
-                for t in (-1, 1):
-                    box(s * 0.22, t * 0.1, 0.21, 0.03, 0.03, 0.42, iron, 0.004)
+                x = s * 0.225
+                # The back leg runs on up behind the seat, bent like the hanging
+                # seats' irons, and is bolted through the back board.
+                tube([(x, -0.135, 0.012), (x, -0.118, 0.22), (x, -0.146, 0.44), (x, -0.176, 0.56), (x, -0.178, 0.725)], 0.011, iron, bezier=True)
+                tube([(x, 0.125, 0.012), (x, 0.1, 0.22), (x, 0.112, 0.418)], 0.011, iron, bezier=True)
+                # A rail under the seat ties the two legs, a stretcher lower down.
+                tube([(x, -0.142, 0.411), (x, 0.112, 0.411)], 0.0085, iron)
+                tube([(x, -0.12, 0.16), (x, 0.108, 0.16)], 0.008, iron)
+                for y in (-0.135, 0.125):
+                    box(x, y, 0.005, 0.04, 0.05, 0.01, iron, 0.003)
+                with up_close():
+                    for z in (0.585, 0.695):
+                        cyl(x, -0.1905, z, 0.0075, 0.005, iron, (pi / 2, 0, 0), n=12)
+                        cyl(x, -0.134, z, 0.008, 0.003, iron, (pi / 2, 0, 0), n=16)
 
 
 def radiator(k, y):
@@ -714,7 +770,8 @@ def piano():
             box(s * 0.07, -0.24, 0.06, 0.03, 0.1, 0.012, brass, 0.004)
         for s in (-1, 1):
             tube([(s * 0.6, -0.04, 1.0), (s * 0.66, -0.16, 1.02), (s * 0.66, -0.2, 1.06)], 0.006, brass, bezier=True)
-    with item("bench"), group((PIANO[0] + 0.56, PIANO[1], 0), rot=(0, 0, pi / 2)):
+    # Pushed in under the keys, as it is left when nobody plays.
+    with item("bench"), group((PIANO[0] + 0.44, PIANO[1], 0), rot=(0, 0, pi / 2)):
         with group(rot=(0, 0, pi)):
             mark("seat", seat=0.485)
         box(0, 0, 0.46, 0.8, 0.34, 0.05, piano_case, 0.01)
@@ -854,7 +911,16 @@ def bookcase():
             schoolroom.loving_cup(("COUNTY", "SPELLING BEE"))
         # Gap shelf: a run of baked books with spaces the game fills.
         # Call numbers are written on live labels so a new game can change them.
-        text("FICTION  ·  NONFICTION", 0, -depth / 2 - 0.002, 0.965, 0.018, ink_black, "Serif-Bold")
+        # The librarian's cards, in brass holders on the edge of the shelf.
+        with up_close():
+            for x, word, wide in ((-0.27, "FICTION", 0.115), (0.27, "NONFICTION", 0.15)):
+                with group((x, -depth / 2, 0.968)):
+                    box(0, -0.001, 0, wide, 0.0012, 0.023, paper, 0)
+                    for s in (-1, 1):
+                        box(0, -0.0018, s * 0.0118, wide + 0.008, 0.0036, 0.0036, brass, 0.0008)
+                        box(s * (wide / 2 + 0.002), -0.0018, 0, 0.004, 0.0036, 0.0236, brass, 0.0008)
+                        ball(s * (wide / 2 + 0.002), -0.0038, 0, 0.0016, 0.0008, 0.0016, aged)
+                    text(word, 0, -0.0019, 0, 0.0185, ink_black, "Serif-Bold")
 
 
 COAT = (1.62, -HALF_Y)  # x of the hook her coat hangs from, and the wall
@@ -1006,6 +1072,20 @@ def hatch():
     with item("hatch"):
         w, d = x1 - x0 - 0.01, y1 - y0 - 0.01
         box(cx, (y0 + y1) / 2, HEIGHT - 0.005, w, d, 0.03, cream, 0.002)
+        # Its back, seen from the attic: ledged boards, and strap hinges.
+        rng = random.Random(8)
+        for k in range(5):
+            bw = (w - 0.06) / 5
+            box(cx + (k - 2) * bw, (y0 + y1) / 2 - 0.008 + rng.uniform(-0.002, 0.002), HEIGHT + 0.0165, bw - 0.003, d - 0.074, 0.013, rafter, 0.001)
+        for y in (y0 + 0.16, y1 - 0.2):
+            box(cx, y, HEIGHT + 0.032, w - 0.1, 0.075, 0.018, rafter, 0.002)
+        with up_close():
+            for s in (-1, 1):
+                x = cx + s * 0.27
+                box(x, y1 - 0.11, HEIGHT + 0.0425, 0.032, 0.2, 0.004, iron, 0.001)
+                cyl(x, y1 - 0.008, HEIGHT + 0.0425, 0.0065, 0.036, iron, (0, pi / 2, 0), n=16)
+                for y in (0.05, 0.1, 0.17):
+                    ball(x, y1 - y - 0.012, HEIGHT + 0.0448, 0.005, 0.005, 0.0022, iron)
         for s in (-1, 1):
             # Flush with the leaf's edge, so no plaster shows round it.
             box(cx + s * (w / 2 - 0.02), (y0 + y1) / 2, HEIGHT - 0.0255, 0.041, d + 0.001, 0.012, oak, 0.003)

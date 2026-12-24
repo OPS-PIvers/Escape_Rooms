@@ -15,6 +15,7 @@ The set in Pine Hollow includes Room 4, the library nook behind the bookcase, th
 | `paint.py` | Draws the art atlas and the pull-down map, and crops the views out of the building from `views/` |
 | `views/` | Paintings of the night outside (`schoolyard`, `treetops`, `drifts`, `moonrise`) and the Class of 1947 photograph |
 | `stage.py` | Builds the whole set and holds the export rules |
+| `flag_cloth.mjs` | Hangs the school flag: a small cloth simulation that writes its drape to `assets/js/lesson/flagCloth.js` (`node art/last_lesson/flag_cloth.mjs`, about a minute) |
 | `land.png` | The coastlines for the map (see below) |
 
 ## Rebuild
@@ -36,7 +37,7 @@ The set is baked with bounced light (`Rules.bounced`, as in the media center), s
 - `switched` holds the two lights the game turns on and off: Miss Avery's desk lamp and the bulb in the boiler room. They share one channel. The shader reads it as the bulb below the floor and as the lamp above it.
 - Give anything thin in front of a wall (mortar joints, piping) its own strip of geometry with its face in the open. A slab that runs on behind other pieces is lit through its hidden parts and bakes black.
 - Ends let into a neighbour (chair rails, boiler hinges) are fine: `unbury` lights them from the open part of the same piece.
-- `light.js::schoolDetail` draws this room's close-up surfaces: distempered plaster (family 20), field stone with worn limewash (21), lime mortar (22) and glitter card (23). `schoolGrain` picks the family by the material's name.
+- `light.js::schoolDetail` draws this room's close-up surfaces: distempered plaster (family 20), field stone with worn limewash (21), lime mortar (22), glitter card (23), the boiler room's concrete floor (24) and sawn timber (25). `schoolGrain` picks the family by the material's name. The concrete's joints, cracks, coal dust, damp and patch are placed by position, so move them there if the bin, drain or ash can moves.
 - In the yard (`winter.js`) the shadow map ends just past the fence. Beyond it every tree in `stand` heaps the snow round its own trunk (`drifts`) and lays its own shadow (`sunlit`), so add trees to that list and not only to the scene.
 
 Things that move in the game have their own named group (`item()`) and are animated in `assets/js/lesson/view.js`: desk lids, the bookcase, the globe's top, the map, the catalogue drawers, the teacher's drawer, the trunk lid, the floorboard, the clock, the trapdoor and padlock, the hatch and its ladder, and the loose bricks. Collision is kept by hand in `assets/js/lesson/walk.js`. If you move furniture, wall openings, a ladder, the loft, the trapdoor, the hatch or anything in the boiler room or attic, update the boxes there too, then run both checks:

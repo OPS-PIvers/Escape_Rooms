@@ -323,19 +323,19 @@ export function schoolwork(scene, pivots) {
     );
     const top = add(
       lid,
-      mesh(new T.PlaneGeometry(0.592, 0.312), printed(marks, 0.76, { transparent: true, depthWrite: false })),
+      mesh(new T.PlaneGeometry(0.592, 0.34), printed(marks, 0.76, { transparent: true, depthWrite: false })),
       0,
       0.0068,
-      0.16,
+      0.174,
     );
     top.rotation.x = -Math.PI / 2;
     top.name = "lid-" + k;
     if ([2, 5, 7, 8, 11, 14].includes(k)) {
-      // On the stationary ledge behind the hinge. Each pupil sharpened
+      // In the trough of the ledge behind the hinge. Each pupil sharpened
       // the pencil to a different length. Picking it still opens the desk.
       const length = 0.085 + 0.015 * (k % 6);
-      const pencil = add(scene, new T.Group(), lid.position.x - 0.056, 0.735, lid.position.z - 0.029);
-      pencil.rotation.y = ((k % 3) - 1) * 0.021;
+      const pencil = add(scene, new T.Group(), lid.position.x - 0.056, 0.7282, lid.position.z - 0.042);
+      pencil.rotation.y = ((k % 3) - 1) * 0.008;
       const paint = standard(k === 5 ? 0x853524 : k === 11 ? 0x264438 : 0xd5983c);
       add(pencil, mesh(new T.CylinderGeometry(0.0043, 0.0043, length, 6), paint)).rotation.z = Math.PI / 2;
       add(pencil, mesh(new T.ConeGeometry(0.0042, 0.016, 8), standard(0xe8cd96)), length / 2 + 0.008, 0, 0).rotation.z =
@@ -417,14 +417,18 @@ export function schoolwork(scene, pivots) {
   contact(glasses, 0.193, 0.093);
   const gold = standard(0xb3884e, 0.58, 0.24);
   const glass = new T.MeshBasicMaterial({ color: 0xb4dbea, transparent: true, opacity: 0.14, depthWrite: false });
+  const glint = new T.MeshBasicMaterial({ color: 0xffe2b4, transparent: true, opacity: 0.55, depthWrite: false });
   for (const side of [-1, 1]) {
-    const rim = add(glasses, mesh(new T.TorusGeometry(0.025, 0.0016, 8, 48), gold), side * 0.033, 0.012, 0);
+    const rim = add(glasses, mesh(new T.TorusGeometry(0.025, 0.0021, 12, 64), gold), side * 0.033, 0.012, 0);
     rim.rotation.x = -1.27;
     add(rim, mesh(new T.CircleGeometry(0.024, 48), glass));
-    const arm = add(glasses, mesh(softBox(0.115, 0.003, 0.003, 0.001), gold), 0, 0.003, side * 0.008);
+    // The desk lamp slides along the edge of each lens.
+    add(rim, mesh(new T.RingGeometry(0.0195, 0.0212, 24, 1, 0.5, 0.75), glint), 0, 0, 0.0004);
+    add(rim, mesh(new T.RingGeometry(0.0195, 0.0204, 12, 1, 1.42, 0.16), glint), 0, 0, 0.0004);
+    const arm = add(glasses, mesh(softBox(0.115, 0.0038, 0.0034, 0.0014), gold), 0, 0.003, side * 0.008);
     arm.rotation.y = 0.2 * side;
   }
-  add(glasses, mesh(new T.TorusGeometry(0.008, 0.0016, 8, 22, Math.PI), gold), 0, 0.012, 0);
+  add(glasses, mesh(new T.TorusGeometry(0.008, 0.002, 10, 28, Math.PI), gold), 0, 0.012, 0);
   glasses.traverse((o) => {
     if (o.isMesh) o.name = "roll-book";
   });
@@ -456,7 +460,7 @@ export async function mapleLids(parts, anisotropy) {
       const { uv, position, pigment } = m.geometry.attributes;
       for (let j = 0; j < position.count; j++) {
         const u = (position.getX(j) - centre.x) / 0.6;
-        const v = (position.getZ(j) - centre.z) / 0.32;
+        const v = (position.getZ(j) - centre.z) / 0.348;
         uv.setXY(
           j,
           0.5 + u * (reverse ? -0.49 : 0.49) + ((k % 4) - 1.5) * 0.144,

@@ -8,6 +8,68 @@ const PI = Math.PI;
 const sides = [-1, 1];
 const red = 0x823324;
 
+// Snow that has settled and frozen: every loaf along the rails sags and
+// swells in its own place, and up close the crust is granular.
+function crusted(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vSnowAt;\nvoid main() {")
+      .replace(
+        "#include <beginnormal_vertex>",
+        `#include <beginnormal_vertex>
+        #ifdef USE_INSTANCING
+          vec3 lies = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz;
+          vec2 q = vec2(lies.x + lies.z * .83 + lies.y * 2.1, lies.z - lies.x * .71);
+          float swell = .5 * sin(q.x * 5.3) + .34 * sin(q.x * 12.7 + 1.7 * sin(q.y * 3.)) + .22 * sin(q.x * 31. + q.y * 4.);
+          float top = smoothstep(-.4, .5, position.y);
+          objectNormal.x -= top * (.5 * 5.3 * cos(q.x * 5.3) + .34 * 12.7 * cos(q.x * 12.7 + 1.7 * sin(q.y * 3.))) * .028;
+        #endif`,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          transformed.y += top * swell * .42;
+          transformed.z *= 1. + .13 * swell * (1. - .5 * top);
+        #endif`,
+      )
+      .replace(
+        "#include <fog_vertex>",
+        `#include <fog_vertex>
+        vec4 snowAt = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+          snowAt = instanceMatrix * snowAt;
+        #endif
+        vSnowAt = (modelMatrix * snowAt).xyz;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        `varying vec3 vSnowAt;
+        float flake(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float grains(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3. - 2. * f);
+          return mix(mix(mix(flake(i), flake(i + vec3(1, 0, 0)), f.x), mix(flake(i + vec3(0, 1, 0)), flake(i + vec3(1, 1, 0)), f.x), f.y),
+                     mix(mix(flake(i + vec3(0, 0, 1)), flake(i + vec3(1, 0, 1)), f.x), mix(flake(i + vec3(0, 1, 1)), flake(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+        }
+        void main() {`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        {
+          float far = length(vViewPosition);
+          vec3 a = vSnowAt * 46., b = vSnowAt * 170.;
+          vec3 rough1 = vec3(grains(a), grains(a + 31.), grains(a + 67.)) - .5;
+          vec3 rough2 = vec3(grains(b), grains(b + 31.), grains(b + 67.)) - .5;
+          normal = normalize(normal + rough1 * .42 * (1. - smoothstep(3., 9., far)) + rough2 * .5 * (1. - smoothstep(.8, 3., far)));
+        }`,
+      );
+  };
+  return material;
+}
+
 // Boards with the same finish share a single draw call. The first axis is
 // the grain, so turn the whole board for stiles, posts and balusters.
 function timber(scene) {
@@ -53,8 +115,8 @@ function timber(scene) {
     mortar: standard(0x8f877a, 0, 0.96),
     wood: paint(0xd9975c),
     iron: standard(0x373638, 0.42, 0.54),
-    snow: standard(0xe9eef8, 0, 0.94),
-    cap: standard(0xe9eef8, 0, 0.94),
+    snow: crusted(standard(0xe9eef8, 0, 0.94)),
+    cap: crusted(standard(0xe9eef8, 0, 0.94)),
     ink: standard(0x171916, 0, 0.92),
   };
   const lists = new Map();
@@ -287,7 +349,19 @@ function entrance(scene, plank, door) {
   part(standard(0x1b1712, 0, 0.9), -0.56, 1.3, 5.707, 0.008, 0.024, 0.004, 0.001);
   part(brass, 0, 1.565, 5.712, 0.27, 0.07, 0.008, 0.003);
   part(brass, 0, 1.565, 5.706, 0.21, 0.034, 0.008, 0.003);
-  part(brass, 0, 0.56, 5.712, 1.17, 0.145, 0.008, 0.002);
+  // The kick plate, scuffed dull along its foot and held by eight screws.
+  const kicked = brass.clone();
+  kicked.roughness = 0.5;
+  kicked.color.multiplyScalar(0.82);
+  part(kicked, 0, 0.56, 5.712, 1.17, 0.145, 0.008, 0.003);
+  const slot = standard(0x2a2015, 0.3, 0.7);
+  for (let i = 0; i < 8; i++) {
+    const x = ((i % 4) - 1.5) * 0.372, y = i < 4 ? 0.503 : 0.617;
+    const head = add(scene, mesh(new T.SphereGeometry(0.0075, 16, 8), brass), x, y, 5.7082);
+    head.scale.z = 0.32;
+    const cut = add(scene, mesh(new T.BoxGeometry(0.011, 0.0014, 0.0008), slot), x, y, 5.7056);
+    cut.rotation.z = i * 1.3;
+  }
 }
 
 function facade(scene, plank, white, door) {

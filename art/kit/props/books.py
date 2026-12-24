@@ -14,10 +14,11 @@ paints one). Without it the spines are plain cloth with a white label.
         books(w, tallest, depth, rng=Random(4))
 """
 
-from math import sin
+from math import pi, sin
 from random import Random
 
-from studio import box, cyl, group, item, mark, plane
+from forms import sheet
+from studio import box, cyl, gold, group, item, mark, plane, text
 
 from props import art
 from props import finishes as F
@@ -166,8 +167,9 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None, once=Fal
         flat(end + 0.13, rng.randint(2, 4), depth, rng)
 
 
-def flat(x, count, depth, rng=None):
-    """A short pile of big books lying flat, spines to -Y, centred on x."""
+def flat(x, count, depth, rng=None, titles=()):
+    """A short pile of big books lying flat, spines to -Y, centred on x.
+    `titles` letters them from the bottom up in gilt, on rounded spines."""
     rng = rng or _rng
     z = 0.0
     for k in range(count):
@@ -182,7 +184,30 @@ def flat(x, count, depth, rng=None):
                 box(0, 0, side, bw, d, 0.0028, cloth, 0)
             box(0, -d / 2 + 0.0016, th / 2, bw, 0.003, th - 0.0005, cloth, 0)
             box(0, 0, th / 2, bw - 0.009, d - 0.008, th - 0.0058, F.pages, 0)
+            if k < len(titles):
+                _lettered(bw, d, th, cloth, titles[k], top=k == count - 1)
         z += th
+
+
+def _lettered(bw, d, th, cloth, title, top):
+    """The spine of a flat book, rounded and lettered, and on the top one of
+    a pile the tooling of its cover."""
+    n = 10
+    bow = lambda k: -d / 2 - 0.0034 * sin(pi * k / n)
+    rows = [[(x, bow(k), 0.0002 + (th - 0.0004) * k / n) for k in range(n + 1)] for x in (bw / 2, -bw / 2)]
+    sheet(rows, 0.0012, cloth, name=cloth.name)
+    for x in (-bw * 0.42, -bw * 0.385, bw * 0.2, bw * 0.42):
+        sheet([[(x + e, bow(k) - 0.0003, 0.0002 + (th - 0.0004) * k / n) for k in range(1, n)] for e in (0.0009, -0.0009)], 0.0003, gold, name=gold.name)
+    text(title, -bw * 0.092, -d / 2 - 0.0039, th / 2, min(0.0125, th * 0.5, bw * 0.95 / len(title)), gold, "Serif-Bold")
+    if not top:
+        return
+    # A frame of gilt fillets, and the title again.
+    for inset, line in ((0.013, 0.0011), (0.0165, 0.0005)):
+        a, b = bw / 2 - inset, d / 2 - inset
+        for s in (-1, 1):
+            box(0, s * b, th + 0.0001, 2 * a, line, 0.0002, gold, 0)
+            box(s * a, 0, th + 0.0001, line, 2 * b, 0.0002, gold, 0)
+    text(title, 0, d * 0.12, th + 0.0003, min(0.018, bw * 1.15 / len(title)), gold, "Serif-Bold", (0, 0, 0))
 
 
 def bookend(x, h=0.16):

@@ -8,9 +8,9 @@ import { asset } from "../archiveModel.js";
 
 const sides = [-1, 1];
 const PI = Math.PI;
-function curve(parent, mat, r, points) {
+function curve(parent, mat, r, points, steps = 64) {
   const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
-  return add(parent, mesh(new T.TubeGeometry(path, 64, r, 14), mat));
+  return add(parent, mesh(new T.TubeGeometry(path, steps, r, 14), mat));
 }
 function block(group, mat, x, y, z, w, h, d, angle = 0, bevel = 0.005) {
   const obj = add(group, mesh(bevel ? softBox(w, h, d, bevel) : new T.BoxGeometry(w, h, d), mat), x, y, z);
@@ -172,23 +172,32 @@ function blanket(g) {
 }
 
 function handBell(g, brass, wood, iron) {
-  // Suspended from the crossbar with a short red loop. Pivot near the
+  // Suspended from the hook with a short red loop. Pivot near the
   // leather, so the rim describes a larger arc than the handle.
-  block(g, iron, 0.647, 0.887, 0.294, 0.031, 0.611, 0.03);
-  curve(g, iron, 0.016, [
-    [0.647, 1.15, 0.294],
-    [0.638, 1.232, 0.299],
-    [0.532, 1.262, 0.356],
-    [0.457, 1.24, 0.363],
-    [0.435, 1.182, 0.356],
-  ]);
+  // The hanger is one round bar, forged over at the top into a hook.
+  curve(g, iron, 0.0135, [
+    [0.647, 0.585, 0.294],
+    [0.647, 0.85, 0.294],
+    [0.647, 1.08, 0.294],
+    [0.643, 1.19, 0.296],
+    [0.612, 1.262, 0.312],
+    [0.555, 1.287, 0.336],
+    [0.503, 1.262, 0.351],
+    [0.474, 1.213, 0.355],
+    [0.443, 1.1935, 0.355],
+    [0.415, 1.207, 0.355],
+    [0.404, 1.235, 0.355],
+  ], 160);
+  add(g, mesh(new T.SphereGeometry(0.0165, 20, 14), iron), 0.404, 1.239, 0.355);
   const handle = add(g, new T.Group(), 0.443, 1.2, 0.355);
   const leather = standard(0x873026, 0.1, 0.52);
   curve(handle, leather, 0.009, [
     [0, -0.084, 0],
-    [0.039, -0.008, 0],
+    [0, -0.03, 0.021],
+    [0, 0.004, 0.019],
     [0, 0.017, 0],
-    [-0.039, -0.008, 0],
+    [0, 0.004, -0.019],
+    [0, -0.03, -0.021],
     [0, -0.084, 0],
   ]);
   spun(handle, wood, 0, -0.245, 0, [

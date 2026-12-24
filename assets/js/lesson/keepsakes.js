@@ -45,7 +45,7 @@ function ruled(ctx, w, h, top = 30, gap = 14, margin = 22) {
 // Every desk has a pupil's exercise book in it, whatever else.
 export function exerciseBook(k) {
   const g = new T.Group();
-  const colours = ["#2f4a6a", "#6a2f2f", "#2f5a3a", "#5a4a2a"];
+  const colours = ["#2f4a6a", "#6a2f2f", "#4b5658", "#5a4a2a"];
   const cover = canvasMap(170, 210, (ctx, w, h) => {
     ctx.fillStyle = colours[k % 4];
     ctx.fillRect(0, 0, w, h);
@@ -65,8 +65,21 @@ export function exerciseBook(k) {
   });
   const side = standard("#e8e0cc", 0, 0.9);
   const coverMat = flat(cover);
-  const book = new T.Mesh(new T.BoxGeometry(0.17, 0.006, 0.21), [side, side, coverMat, side, side, side]);
-  book.position.set(-0.17, 0.003, -0.02);
+  // Two card covers over the leaves, the top one lifting a little with use.
+  const book = new T.Group();
+  const card = standard(colours[k % 4], 0, 0.88);
+  const part = (geometry, material, x, y) => {
+    const m = new T.Mesh(geometry, material);
+    m.position.set(x, y, 0);
+    book.add(m);
+    return m;
+  };
+  part(new T.BoxGeometry(0.17, 0.0008, 0.21), card, 0, 0.0004);
+  part(new T.BoxGeometry(0.165, 0.0066, 0.206), side, -0.001, 0.0041);
+  part(new T.BoxGeometry(0.0012, 0.0076, 0.21), card, -0.0846, 0.0042);
+  const lifted = part(new T.BoxGeometry(0.17, 0.0008, 0.21), [card, card, coverMat, card, card, card], 0, 0.0086);
+  lifted.rotation.z = 0.012;
+  book.position.set(-0.17, 0, -0.02);
   book.rotation.y = 0.08 - (k % 3) * 0.06;
   g.add(book);
   return g;
@@ -139,41 +152,64 @@ const build = {
     return g;
   },
   mitten() {
-    const s = new T.Shape();
-    s.moveTo(-0.035, -0.07);
-    s.lineTo(0.035, -0.07);
-    s.lineTo(0.04, 0.02);
-    s.quadraticCurveTo(0.042, 0.075, 0.0, 0.075);
-    s.quadraticCurveTo(-0.04, 0.075, -0.04, 0.03);
-    s.lineTo(-0.045, 0.015);
-    s.quadraticCurveTo(-0.075, 0.03, -0.072, 0.0);
-    s.quadraticCurveTo(-0.07, -0.02, -0.04, -0.03);
-    s.closePath();
-    const geo = new T.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 16 });
+    // Knitted in the round: a flattened tube for the hand, one for the thumb,
+    // and a ribbed cuff. Stitches are 4 mm, darned in darker wool at the thumb.
     const knit = canvasMap(120, 120, (ctx, w, h) => {
-      ctx.fillStyle = "#a52a22";
+      ctx.fillStyle = "#c4bcb8";
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(60,10,10,0.35)";
-      for (let x = 0; x < w; x += 6)
-        for (let y = 0; y < h; y += 6) {
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + 3, y + 5);
-          ctx.lineTo(x + 6, y);
-          ctx.stroke();
+      for (let x = 0; x < w; x += 12)
+        for (let y = -12; y < h; y += 10) {
+          ctx.lineCap = "round";
+          for (const [colour, width, dy] of [["#6a5a58", 6.4, 1.6], ["#ffffff", 4.4, 0]]) {
+            ctx.strokeStyle = colour;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(x + 1.6, y + dy);
+            ctx.lineTo(x + 6, y + 9 + dy);
+            ctx.lineTo(x + 10.4, y + dy);
+            ctx.stroke();
+          }
         }
-    });
+    }, 2);
     knit.wrapS = knit.wrapT = T.RepeatWrapping;
-    knit.repeat.set(12, 12);
-    const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: knit, roughness: 1 }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.y = 0.006;
+    const wool = new T.MeshStandardMaterial({ map: knit, bumpMap: knit, bumpScale: 0.8, roughness: 1, vertexColors: true });
+    // Rows [along, across, half width, half height], along +z to the cuff.
+    const tube = (rows, n, colour, stitches, rib = 0) => {
+      const position = [], uv = [], color = [], index = [];
+      rows.forEach(([z, x, rx, ry], j) => {
+        for (let i = 0; i <= n; i++) {
+          const a = (i / n) * tau;
+          const swell = 1 + rib * Math.cos((a * n) / 5);
+          position.push(x + rx * swell * Math.cos(a), ry * (1 + swell * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.8), z);
+          uv.push((i / n) * stitches * 0.1, z * 25);
+          color.push(...colour(j / (rows.length - 1), Math.cos((a * n) / 5)));
+          if (j && i) {
+            const q = j * (n + 1) + i;
+            index.push(q, q - 1, q - n - 1, q - 1, q - n - 2, q - n - 1);
+          }
+        }
+      });
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.Float32BufferAttribute(position, 3));
+      geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+      geo.setAttribute("color", new T.Float32BufferAttribute(color, 3));
+      geo.setIndex(index);
+      geo.computeVertexNormals();
+      return new T.Mesh(geo, wool);
+    };
+    const red = new T.Color("#b02a22"), dark = new T.Color("#7a2320"), cream = new T.Color("#d9cfba");
     const g = new T.Group();
-    g.add(m);
-    // The white cuff band.
-    const cuff = new T.Mesh(new T.BoxGeometry(0.075, 0.028, 0.022), standard("#ece6da", 0, 1));
-    cuff.position.set(0, 0.013, 0.062);
-    g.add(cuff);
+    g.add(
+      tube([[-0.0805, 0.001, 0.004, 0.0015], [-0.079, 0.001, 0.015, 0.0045], [-0.073, 0.001, 0.0265, 0.0075], [-0.062, 0, 0.035, 0.0095], [-0.045, 0, 0.0392, 0.0105], [-0.02, 0, 0.0402, 0.011], [0.005, 0, 0.0398, 0.0112], [0.026, 0, 0.0372, 0.0105], [0.04, 0, 0.0342, 0.0095], [0.047, 0, 0.0325, 0.0088]], 40, () => red.toArray(), 5),
+    );
+    const thumb = tube([[-0.049, 0, 0.003, 0.001], [-0.0475, 0, 0.0085, 0.004], [-0.042, 0, 0.0125, 0.0068], [-0.03, 0, 0.0145, 0.008], [-0.01, 0, 0.0152, 0.0085], [0.012, 0, 0.0165, 0.009], [0.026, 0, 0.0155, 0.0085]], 24, (t) => (t < 0.42 ? dark : red).toArray(), 2.4);
+    thumb.position.set(-0.042, 0.0008, 0.006);
+    thumb.rotation.y = 0.62;
+    g.add(thumb);
+    // Knit two, purl two: ribs that pull the cuff in.
+    g.add(
+      tube([[0.044, 0, 0.0318, 0.0084], [0.047, 0, 0.0325, 0.0092], [0.056, 0, 0.0318, 0.009], [0.07, 0, 0.0322, 0.0092], [0.082, 0, 0.0335, 0.0096], [0.0845, 0, 0.0328, 0.0088], [0.0835, 0, 0.029, 0.0062], [0.07, 0, 0.0275, 0.005]], 120, (t, rib) => cream.clone().multiplyScalar((0.78 + 0.22 * rib) * (t > 0.8 ? 0.45 : 1)).toArray(), 5, 0.035),
+    );
     g.rotation.y = -0.3;
     return g;
   },

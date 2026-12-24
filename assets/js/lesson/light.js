@@ -5,6 +5,8 @@ uniform float morning;
 uniform float headlights;
 uniform vec3 blinds;
 uniform sampler2D furniture;
+// How weathering tints the second pine sample too (family 25 below).
+vec3 timberTone=vec3(1.);
 
 // Distances below the head of the sash for the three cloth shades.
 float shadeLight(vec2 hit,float softness) {
@@ -18,10 +20,13 @@ vec3 roomLights(vec3 v, vec3 n, vec3 r, float rough, float shine, vec3 light) {
       // The open damper glints on iron and coal; the bulb on everything.
       vec3 fire = vec3(1.,.42,.12)*spec(v,n,vec3(-2.78,-1.84,-2.075),shine)*step(-2.8,at.x);
       // Iron and enamel lean toward the bright side of the room.
-      float toward = smoothstep(-.7,1.,dot(r,normalize(vec3(-.9,-.7,-2.6)-at)));
+      // Blades and castings are never quite flat, so the dark of the room
+      // and the bright side run through one another in them.
+      vec3 bent = r+.5*(vec3(noise3(at*vec3(9.,31.,9.)),noise3(at*vec3(13.,17.,13.)+5.),noise3(at*11.+9.))-.5);
+      float toward = smoothstep(-.25,.95,dot(normalize(bent),normalize(vec3(-.9,-.7,-2.6)-at)));
       // The snow-lit chute behind the boiler.
       fire += vec3(.16,.24,.42)*spec(v,n,vec3(-3.95,-.65,-1.),shine)*step(at.x,-2.4);
-      return light*mix(.42,.95,toward) + fire*2.2 + bulb*vec3(1.,.72,.4)*spec(v,n,vec3(-.9,-.74,-2.8),shine)*3.4;
+      return light*mix(.27,1.12,toward)*(.8+.4*noise3(at*37.)) + fire*2.2 + bulb*vec3(1.,.72,.4)*spec(v,n,vec3(-.9,-.74,-2.8),shine)*3.4;
     }
     vec3 source = at.x < -4. ? vec3(-5.5,2.9,-.8) : vec3(3.9,4.95,0.);
     vec3 tint = at.y > 3.61 ? vec3(.45,.64,1.) : vec3(1.,.69,.35);
@@ -70,6 +75,38 @@ export const schoolSurface = `
     c=vec3(0.);
     float turned=max(0.,dot(n,v));
     albedo=ember*(.12+.88*turned*turned)/max(.01,coat.w);
+  }
+  // Miss Avery's lamp: green glass cased over white, brightest where the bulb
+  // is, thicker and darker as it turns away. The set shader adds a flat green
+  // of its own afterwards, so take that off first.
+  if (paint.a>4.5 && paint.a<5.5 && at.y>.5) {
+    float along=dot(at.xz-vec2(.68,-2.67),vec2(.955,.296));
+    float h=(at.y-1.335)/.095;
+    float bulbAt=exp2(-pow(along/.1,2.)-pow((h-.2)/.6,2.));
+    float turned=1.-max(0.,dot(n,v));
+    vec3 lit=vec3(.006,.15,.052)*(.42+1.35*bulbAt)+vec3(.075,.13,.02)*bulbAt*bulbAt;
+    lit*=(1.-.62*turned*turned)*(.93+.14*noise3(at*vec3(19.,60.,19.)));
+    vec3 cold=vec3(.004,.05,.022)*(.35+light);
+    float inner=1.-smoothstep(.14,.206,abs(at.x-.671));
+    c=mix(cold,lit,lamp)-mix(vec3(.002,.022,.009),vec3(.002,.235,.074)*(.59+.41*inner),lamp);
+    albedo=vec3(0.);
+  }
+  // The loft lantern: the bulb shows as a hot heart in the opal globe,
+  // cooler and yellower toward the rim and the ends.
+  if (at.x<-4.01 && at.y>2.9 && length(at.xz-vec2(-5.3,-2.95))<.2) {
+    if (paint.a>3.5 && paint.a<4.5) {
+      float facing=max(0.,dot(n,v));
+      float up=(at.y-3.185)*17.;
+      float body=facing*exp2(-up*up*.55);
+      vec3 opal=mix(vec3(.36,.17,.05),vec3(1.02,.72,.38),smoothstep(.05,.8,body));
+      opal+=vec3(1.5,1.25,.86)*exp2(-(1.-facing)*11.-up*up*3.2);
+      c=vec3(0.);
+      albedo=opal/max(.01,coat.w);
+    } else {
+      // The tin gets back what the walls and ceiling round it throw.
+      light+=vec3(.62,.5,.32)*(.55+.45*n.y);
+      c=albedo*light;
+    }
   }
   if (at.x > -4.01 && at.y >= -.01 && at.y <= 3.61) {
     vec3 old = c;
@@ -154,17 +191,44 @@ export const schoolSurface = `
     if (paint.a>.5 && paint.a<1.5 && paint.r>1.9) {
       vec2 uv = (coords.xy-vec2(.506,.006))/.488;
       vec3 pine = texture2D(furniture,vec2(.008+.98*uv.x,.008+.223*uv.y)).rgb;
-      c=mix(c,(pine*vec3(.25,.26,.29)*paint.rgb+.009)*light,.58);
+      c=mix(c,(pine*vec3(.25,.26,.29)*paint.rgb*timberTone+.009)*light,.58);
     }
     // Warm lamps on stained wood run to orange; the eye takes some back.
     if (at.y>=-.05) c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.85);
+    // What little bounces about in the joist bays of the attic and in the
+    // corner under the loft: the eye, used to the dark, still reads shapes.
+    if (at.y>3.61) c+=albedo*vec3(.042,.048,.061);
+    else if (at.x<-4.01 && at.y>-.05) c+=albedo*vec3(.13,.115,.098)*(1.-smoothstep(1.3,1.75,at.y))*smoothstep(-1.7,-2.3,at.z);
     if (at.y<-.05) {
       // Firelight on brown wood runs to red; the eye takes some of it back.
-      c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.78);
-      // Coal dust, trodden out from the bin and the ash door.
-      if (n.y>.8 && at.y<-2.58) {
-        vec2 bin=at.xz-vec2(-3.1,-1.15), ash=at.xz-vec2(-2.75,-2.);
-        c*=1.-.42*exp2(-dot(bin,bin)*1.6)-.2*exp2(-dot(ash,ash)*2.6);
+      c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,mix(.66,.78,bulb));
+      c+=albedo*vec3(.014,.0135,.015);
+      #ifndef LOW_POWER
+      if (metal>.84) {
+        // Tool steel: ground lengthways, darker with age, browning in spots.
+        float ground=noise3(at*vec3(5.,390.,60.))*resolve(.0026,footprint)+.5*(1.-resolve(.0026,footprint));
+        float age=noise3(at*vec3(7.,16.,9.)+3.);
+        float rust=smoothstep(.62,.86,noise3(at*61.)*.55+.45*noise3(at*17.+7.));
+        vec3 worn=vec3(.84,.92,1.02)*(.34+.42*age)*(.78+.44*ground);
+        worn=mix(worn,vec3(.5,.31,.19),.62*rust);
+        albedo*=worn;
+        c*=worn;
+      }
+      #endif
+      if (paint.a<.5) {
+        // Soot: up the bricks round the flue and the cleanout door, and over
+        // the fire door. Dust and fly ash lie on whatever faces up.
+        float patchy=.55+.9*noise3(at*vec3(9.,5.,9.));
+        vec3 flue=at-vec3(-3.6,-.58,-2.7), clean=(at-vec3(-3.65,-2.02,-2.72))*vec3(1.5,1.,1.5);
+        vec3 door=(at-vec3(-2.8,-1.58,-2.075))*vec3(1.,1.15,1.6);
+        float soot=.62*exp2(-dot(flue,flue)*7.)+.5*exp2(-dot(clean,clean)*9.)+.42*exp2(-dot(door,door)*16.);
+        c*=1.-min(.72,soot*patchy);
+        if (n.y>.55 && at.y>-2.55) {
+          float near=exp2(-max(0.,length(at.xz-vec2(-3.1,-1.8))-.8)*1.3);
+          float film=(.2+.36*near)*smoothstep(.25,.8,noise3(at*vec3(13.,1.,13.))*.6+.4*noise3(at*57.)+.12);
+          c=mix(c,vec3(.17,.16,.148)*light,film*smoothstep(.55,.9,n.y));
+          gloss*=1.-film;
+        }
       }
       // The coals breathe.
       float near=1.-smoothstep(.4,3.2,distance(at,vec3(-2.8,-1.9,-2.075)));
@@ -178,11 +242,17 @@ export const schoolSurface = `
 
 // Close-up families of this room's own finishes (archiveModel.js grainOf).
 export function schoolGrain([name, , , , kind]) {
+  if (kind === 1) return /^(rough-sawn|subfloor|weathered|attic rafters|roof sheathing|sawn lath|ladder pine)/i.test(name) ? 25 : undefined;
   if (kind !== 0) return undefined;
+  if (/^cellar floor/i.test(name)) return 24;
   if (/^fieldstone/i.test(name)) return 21;
   if (/joint plaster/i.test(name)) return 22;
   if (/^(schoolroom|cream) plaster/i.test(name)) return 20;
   if (/^glitter card/i.test(name)) return 23;
+  if (/ticking|canvas/i.test(name)) return 4;
+  if (/^cold ash/i.test(name)) return 22;
+  if (/^drifted snow/i.test(name)) return 7;
+  if (/^records/i.test(name)) return 3;
   return undefined;
 }
 // The grid of the noise is turned out of line with the walls, or its cells
@@ -219,6 +289,116 @@ export const schoolDetail = `
       n=normalize(n+lie*.9*seen);
       albedo*=mix(1.,.6+.85*(lie.x+.5),seen)*(.88+.24*noise3(q*19.+5.));
       rough=mix(rough,.3,seen);
+    } else if (family==25) {
+      // Timber straight from the saw: bowed kerf marks across the grain,
+      // raised fibre, weathered grey, with old dust on whatever faces up.
+      float wornPine=step(2.55,paint.r);
+      vec2 veneer=(coords.xy-vec2(.506,.006))*vec2(4.1,2.05);
+      vec2 vw=fwidth(veneer*2048.);
+      float fineGrain=mix(1.,texture2D(woodDetail,veneer).r*2.,(1.-smoothstep(1.,3.,max(vw.x,vw.y)))*smoothstep(.12,.4,dot(n,v)));
+      float bow=2.6*noise3(vec3(coords.y*17.,coords.x*2.3,1.));
+      float pitch=coords.x*245.+bow+1.9*noise3(vec3(coords.x*83.,coords.y*9.,7.));
+      float pw=fwidth(pitch);
+      float tooth=fract(pitch);
+      float kerf=smoothstep(0.,.22,tooth)*(1.-smoothstep(.62,1.,tooth));
+      float held=smoothstep(.46,.78,noise3(vec3(coords.x*17.,coords.y*31.,4.)));
+      kerf=mix(.5,kerf,(1.-smoothstep(.18,.55,pw))*held*(1.-.72*wornPine));
+      vec2 fg=coords.xy*vec2(210.,3400.);
+      vec2 fw=fwidth(fg);
+      float split=1.-abs(2.*noise3(vec3(fg.x*.22,fg.y+1.9*noise3(vec3(fg.x*.3,fg.y*.05,5.)),9.))-1.);
+      split=pow(split,9.)*(1.-smoothstep(.2,.6,max(fw.x,fw.y)));
+      float cloud=.62*noise3(q*3.1+coords.x*9.)+.38*noise3(q*19.);
+      // Stained by iron, wet and smoke, unevenly.
+      float mark=(.72+.4*cloud+.07*fine)*(.93+.14*kerf)*(1.-.34*split)*mix(1.,fineGrain,.62);
+      albedo*=mark;
+      timberTone=vec3(mark);
+      float grey=(.44+.3*smoothstep(.35,.75,cloud))*(1.-.5*wornPine);
+      vec3 pale=vec3(1.04,1.,.93);
+      albedo=mix(albedo,dot(albedo,vec3(.3,.59,.11))*pale,grey);
+      vec3 tinted=paint.rgb*vec3(.25,.26,.29)*vec3(.62,.42,.27);
+      timberTone*=mix(vec3(1.),dot(tinted,vec3(.3,.59,.11))*pale/max(tinted,vec3(.01)),grey);
+      if (n.y>.5) {
+        float lies=smoothstep(.2,.8,.55*noise3(q*8.+3.)+.3*noise3(q*47.)+.25*dust)*smoothstep(.5,.85,n.y);
+        lies*=mix(.5,.2,wornPine);
+        albedo=mix(albedo,vec3(.2,.19,.172),lies);
+        timberTone=mix(timberTone,vec3(1.25,1.45,1.6),lies);
+      }
+      height=.0001*kerf-.00022*split+.00005*fineGrain+.00006*fine;
+      rough=max(rough,.9);
+    } else if (family==24) {
+      // The cellar floor: a lean slab floated by hand, with everything that
+      // has been dropped, dragged and shovelled across it since.
+      vec2 f=at.xz;
+      vec3 w=vec3(f.x,1.7,f.y);
+      float broad=noise3(w*1.15+3.), cloud=noise3(w*3.9+8.), mid=noise3(w*14.);
+      // The float swung in arcs; its edge left low ridges.
+      vec2 centre=vec2(.9+.7*floor(f.x*.8),-4.4-.4*floor(f.x*.8));
+      float arm=length(f-centre);
+      float swing=noise3(vec3(arm*36.+1.6*mid,atan(f.y-centre.y,f.x-centre.x)*2.4,3.));
+      float ridge=noise3(vec3(arm*150.,atan(f.y-centre.y,f.x-centre.x)*9.,6.));
+      ridge=mix(.5,ridge,resolve(.0065,footprint));
+      float sand=mix(.5,noise3(w*240.),resolve(.0042,footprint));
+      float grit=mix(.5,noise3(w*640.+4.),resolve(.0016,footprint));
+      // Aggregate shows where boots have taken the skin off.
+      vec2 a=f-vec2(-2.15,-2.55), b=f-vec2(-1.05,-2.55);
+      float walk=clamp(exp2(-dot(a,a)*1.5)+.8*exp2(-dot(b,b)*1.2)+.7*exp2(-pow((f.y+1.95+.12*sin(f.x*2.))*2.3,2.))*step(-2.9,f.x),0.,1.);
+      walk*=smoothstep(.2,.65,cloud*.6+broad*.5);
+      float stone=smoothstep(.69,.76,noise3(w*88.+11.))*resolve(.009,footprint)*walk;
+      vec3 tone=paint.rgb*(.62+.3*broad+.22*cloud+.12*mid)*(.93+.14*swing)*(.86+.12*sand+.1*grit+.07*ridge);
+      tone*=mix(vec3(1.),vec3(1.05,1.,.93),smoothstep(.4,.8,noise3(w*2.1+17.)));
+      tone=mix(tone,tone*1.17,.75*walk);
+      tone=mix(tone,paint.rgb*mix(vec3(.5,.49,.47),vec3(1.25,1.18,1.06),hash3(floor(w*44.))),stone*.65);
+      height=.00055*swing+.00025*ridge+.00022*sand+.00006*grit-.0003*stone;
+      float rub=.93-.16*walk*(1.-.4*sand);
+      // A square cut out for the drain pipe once, and made good.
+      vec2 cut=abs(f-vec2(-1.62,-1.42)-.012*vec2(noise3(w*19.)-.5,noise3(w*21.+5.)-.5))-vec2(.43,.31);
+      float edge=max(cut.x,cut.y);
+      float filled=1.-smoothstep(-.003,.003,edge);
+      tone=mix(tone,paint.rgb*vec3(1.22,1.2,1.14)*(.7+.22*cloud+.16*mid)*(.84+.16*sand+.12*grit),filled*.72);
+      float rim=1.-smoothstep(.0,.009+.012*mid,abs(edge));
+      tone*=1.-.42*rim*(.35+mid);
+      // Joints struck with a grooving tool, chipped along their edges, dirt in them.
+      float gap=min(min(abs(f.x+2.35),abs(f.x+.85)),abs(f.y+2.1));
+      float chip=.0046+.011*smoothstep(.62,.9,noise3(w*33.+2.));
+      float groove=(1.-smoothstep(chip*.55,chip+.0014,gap));
+      float shoulder=1.-smoothstep(.006,.03,gap);
+      tone*=1.+.1*shoulder*(1.-groove);
+      tone=mix(tone,vec3(.052,.048,.043)*(.7+.6*sand),groove*.88);
+      height-=.0022*groove*resolve(.012,footprint);
+      // Hairline cracks wander between the joints.
+      // (two of them, struck across the bays), jagged at the scale of the sand.
+      float jag=.085*(noise3(w*6.1)-.5)+.03*(noise3(w*23.)-.5)+.012*(noise3(w*71.)-.5);
+      float first=abs(f.y+1.02+.36*(f.x+.4)+.16*sin(f.x*2.3)+jag);
+      float second=abs(f.x+3.02-.42*(f.y+2.9)+.1*sin(f.y*3.7)+jag);
+      float crack=max((1.-smoothstep(.0004,.0021+footprint*.35,first))*step(-.85,f.x),
+                      (1.-smoothstep(.0004,.0019+footprint*.35,second))*step(f.y,-2.1)*step(f.x,-2.35));
+      crack*=smoothstep(.22,.42,noise3(w*5.+40.))*resolve(.007,footprint);
+      tone*=1.-.6*crack;
+      height-=.0009*crack;
+      // Limewash dripped along the foot of the walls, and the grey tide of
+      // dirt no broom gets out of the corners.
+      float wall=min(min(f.x+4.,.6-f.x),min(-.6-f.y,f.y+3.6));
+      float drip=smoothstep(.735,.77,noise3(w*41.+13.)+.1*noise3(w*170.))*(1.-smoothstep(.04,.46,wall))*resolve(.012,footprint);
+      tone=mix(tone,vec3(.46,.445,.4),drip*.72);
+      tone*=1.-.44*exp2(-max(0.,wall)*(9.+6.*cloud));
+      // Coal dust trodden out of the bin toward the fire door; ash by the can.
+      vec2 bin=(f-vec2(-3.02,-1.18))*vec2(1.25,1.), fire=(f-vec2(-2.74,-1.95))*vec2(1.2,.9);
+      float black=1.15*exp2(-dot(bin,bin)*2.7)+.75*exp2(-dot(fire,fire)*4.6);
+      float speck=.5*mid+.3*noise3(w*63.)+.2*sand;
+      black=clamp(black*(.4+1.15*speck),0.,1.);
+      float crumbs=smoothstep(.79,.84,noise3(w*128.+6.)+.2*(black-.5))*step(.1,black)*resolve(.007,footprint);
+      tone=mix(tone,vec3(.032,.031,.033)*(.8+.5*grit),clamp(.82*black+.9*crumbs,0.,.92));
+      vec2 can=f-vec2(-2.4,-.94);
+      float ashes=exp2(-dot(can,can)*7.5)*smoothstep(.36,.66,speck+.1);
+      tone=mix(tone,vec3(.33,.32,.305)*(.8+.4*sand),.62*ashes);
+      // Damp, drawn toward the drain, darkest at its rim.
+      vec2 pipe=(f-vec2(-2.02,-1.62))*mat2(.9,-.44,.44,.9);
+      float wet=1.-smoothstep(.13,.3,length(pipe*vec2(.62,1.))+.17*(cloud-.5)+.06*(mid-.5));
+      tone*=1.-.46*wet;
+      rub=mix(rub,.5,wet*.85);
+      rough=mix(rub,.95,clamp(black+ashes,0.,1.));
+      height*=1.-.5*wet;
+      albedo=tone;
     } else {
       // Lime mortar with coarse sand in it, struck back from the stones.
       float sand=noise3(q*210.);

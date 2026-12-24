@@ -33,9 +33,9 @@ from studio import (
     light,
     linen,
     material,
+    mesh,
     paper,
     ring,
-    text,
     tube,
     up_close,
     wood,
@@ -56,6 +56,8 @@ studio.woods.add(boards)
 sooty_mortar = material("Sooty lime mortar plaster", "5f594e", 0.95, speckle=8, micro=60)
 plaster_keys = material("Ceiling keys plaster", "8f897c", 0.95, speckle=30)
 moon = material("Moonlit louvre", "8ea6cf", 0.6, emit=("8ea6cf", 0.6))
+bare = material("Bare cut wood", "b99a6c", 0.8, speckle=30)
+cut_shade = material("Cut in shade", "3b2a1a", 0.9, speckle=30)
 rope = material("Hemp rope", "a48a5c", 0.9, speckle=60)
 
 
@@ -105,7 +107,17 @@ def floor():
     y = -WALK
     while y < WALK - 0.01:
         w = min(0.18, WALK - y)
-        box(0, y + w / 2, FLOOR - 0.01, 2 * HALF_X - 0.1, w - 0.006, 0.02, pine, 0.002)
+        # In lengths butted over a joist, no two joins in line, each end
+        # held by two cut nails.
+        left = 0.05 - HALF_X
+        joists = [n * 0.4 - HALF_X + 0.2 for n in ((5, 11, 16), (3, 9, 14), (6, 13, 17), (2, 8, 15), (4, 10, 16))[k % 5]]
+        for right in [*joists, HALF_X - 0.05]:
+            box((left + right) / 2, y + w / 2, FLOOR - 0.01, right - left - 0.003, w - 0.006, 0.02, pine, 0.002)
+            with up_close():
+                for x in (left + 0.018, right - 0.018):
+                    for e in (-0.055, 0.052) if w > 0.15 else (0.0,):
+                        box(x, y + w / 2 + e, FLOOR + 0.0002, 0.0075, 0.0055, 0.0012, iron, 0.0004, (0, 0, e * 9))
+            left = right
         y += w
         k += 1
     for a, b, c, d in ((hx0 - 0.35, hx0, hy0 - 0.3, -WALK), (hx1, hx1 + 0.3, hy0 - 0.3, -WALK), (hx0, hx1, hy0 - 0.3, hy0)):
@@ -177,7 +189,8 @@ def gable(side):
         ring(vx, 0, 4.95, 0.26, 0.03, wood, (0, pi / 2, 0), n=40)
         cyl(vx + side * 0.01, 0, 4.95, 0.25, 0.01, moon, (0, pi / 2, 0), n=40)
         for k in range(-3, 4):
-            w = 2 * (0.25 ** 2 - (k * 0.065) ** 2) ** 0.5
+            # Short enough to stay inside the ring where they tilt.
+            w = 2 * (0.238 ** 2 - (abs(k) * 0.065 + 0.008) ** 2) ** 0.5
             box(vx - side * 0.01, 0, 4.95 + k * 0.065, 0.012, w, 0.03, wood, 0.002, (0, side * 0.5, 0))
     # Winter moonlight through the vent, falling down the walkway.
     light((x - side * 0.12, 0, 4.95), 170, "9fb6e8", 0.45, (x - side * 3.0, 0.2, FLOOR), 0.45)
@@ -237,8 +250,15 @@ def tackle():
     light((cx, cy, FLOOR - 0.25), 62, "ffd3a0", 0.8, (cx, cy, RIDGE), 0.6)
     with item("tackle"):
         # A beam across two rafters with an iron eye.
-        box(cx, cy, z, 1.25, 0.08, 0.1, oak, 0.006)
-        ring(cx, cy, z - 0.08, 0.035, 0.008, iron, (0, pi / 2, 0), n=16)
+        box(cx, cy, z, 1.25, 0.08, 0.1, rafter, 0.006)
+        # An eye bolt right through the beam, with a washer and nut on top.
+        ring(cx, cy, z - 0.09, 0.03, 0.0075, iron, (0, pi / 2, 0), n=36)
+        with up_close():
+            cyl(cx, cy, z - 0.053, 0.0085, 0.02, iron, n=20)
+            cyl(cx, cy, z - 0.0515, 0.021, 0.004, iron, n=28)
+            cyl(cx, cy, z + 0.052, 0.023, 0.004, iron, n=28)
+            cyl(cx, cy, z + 0.059, 0.0145, 0.012, iron, n=6)
+            cyl(cx, cy, z + 0.068, 0.0085, 0.012, iron, n=20)
         with up_close():
             with group((cx, cy, z - 0.24)):
                 box(0, 0, 0, 0.06, 0.1, 0.2, wood, 0.01)
@@ -267,6 +287,51 @@ def tackle():
             swept(path, [0.0072 * min(1, 1.25 - i / len(path)) for i in range(len(path))], iron, 14)
             for k in range(4):
                 ring(ox - 0.002 + 0.0055 * k, oy + 0.243 - 0.001 * k, FLOOR + r, r + 0.001, 0.002, linen, (0, pi / 2, -0.2), n=20)
+
+
+# Knife letters: straight cuts from corner to corner on a grid 0..1, as a
+# pupil makes them with a penknife. Each glyph is (width, cuts).
+CUTS = {
+    "R": (0.62, [((0, 0), (0, 1)), ((0, 1), (0.46, 0.93)), ((0.46, 0.93), (0.52, 0.62)), ((0.52, 0.62), (0, 0.48)), ((0.16, 0.5), (0.6, 0))]),
+    "L": (0.5, [((0, 1), (0.02, 0)), ((0, 0), (0.5, 0.03))]),
+    "W": (0.86, [((0, 1), (0.2, 0)), ((0.2, 0), (0.42, 0.7)), ((0.42, 0.7), (0.63, 0)), ((0.63, 0), (0.86, 1))]),
+    "P": (0.55, [((0, 0), (0.02, 1)), ((0.02, 1), (0.48, 0.92)), ((0.48, 0.92), (0.52, 0.6)), ((0.52, 0.6), (0.02, 0.46))]),
+    "+": (0.5, [((0, 0.46), (0.5, 0.5)), ((0.26, 0.74), (0.24, 0.22))]),
+    ".": (0.08, [((0.0, 0.05), (0.09, 0.0))]),
+    "1": (0.2, [((0.12, 0), (0.14, 1)), ((0.14, 1), (0, 0.8))]),
+    "9": (0.5, [((0.48, 0.98), (0.44, 0)), ((0.48, 0.98), (0.04, 0.9)), ((0.04, 0.9), (0.02, 0.56)), ((0.02, 0.56), (0.46, 0.5))]),
+    "4": (0.56, [((0.38, 1), (0, 0.34)), ((0, 0.34), (0.56, 0.36)), ((0.42, 0.72), (0.4, 0))]),
+    "7": (0.5, [((0, 0.96), (0.5, 1)), ((0.5, 1), (0.16, 0))]),
+}
+
+
+def carve(word, size):
+    """Letters cut with a knife into a face at z = 0, looking +Z: every cut a
+    V, one flank bare and pale, the other in shade, a chip where they cross."""
+    rng = Random(47)
+    gap = 0.24
+    wide = sum(CUTS[c][0] + gap for c in word) - gap
+    x = -wide / 2
+    for c in word:
+        w, cuts = CUTS[c]
+        for a, b in cuts:
+            (x0, y0), (x1, y1) = [((x + px + rng.uniform(-0.025, 0.025)) * size, (py + rng.uniform(-0.025, 0.025)) * size) for px, py in (a, b)]
+            # The knife runs a little past its corner.
+            dx, dy = x1 - x0, y1 - y0
+            long = (dx * dx + dy * dy) ** 0.5
+            ux, uy = dx / long, dy / long
+            x0, y0, x1, y1 = x0 - ux * 0.0015, y0 - uy * 0.0015, x1 + ux * 0.003, y1 + uy * 0.003
+            half = size * rng.uniform(0.05, 0.066)
+            spine = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, half * (min(1, t * 9, (1 - t) * 5) ** 0.7) * (0.9 + 0.2 * rng.random())) for t in (0, 0.05, 0.14, 0.35, 0.6, 0.82, 0.94, 1)]
+            z = 0.0004 + rng.uniform(0, 0.0001)
+            for side, m in ((1, bare), (-1, cut_shade)):
+                # The flank facing the light from the hatch is the pale one.
+                s = side if uy * 0.4 - ux * 0.9 < 0 else -side
+                verts = [(px, py, z) for px, py, _ in spine] + [(px - uy * h * s, py + ux * h * s, z) for px, py, h in spine]
+                n = len(spine)
+                faces = [(i, i + 1, n + i + 1, n + i) if s > 0 else (i, n + i, n + i + 1, i + 1) for i in range(n - 1)]
+                mesh(m.name, verts, faces, m)
+        x += w + gap
 
 
 def old_desk(x, y, angle, z=0.0, upside_down=False):
@@ -314,15 +379,17 @@ def clutter():
         with up_close():
             for x, y, turn, count, seed in ((2.03, 0.93, 0.16, 7, 21), (1.7, 1.0, -0.22, 4, 6)):
                 with group((x, y, FLOOR), rot=(0, 0, turn)):
-                    books.flat(0, count, 0.2, Random(seed))
+                    books.flat(0, count, 0.2, Random(seed), [f"{n} READER" for n in ("FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")])
     with item("attic-trunk"), group((-0.9, 1.25, FLOOR)):
         with up_close():
             theatre.steamer_trunk()
     # Initials cut into the collar tie nearest the chimney end.
     with item("initials"), up_close():
         x = -HALF_X + 0.1 + 1.2 + 0.06
-        text("R.L. + W.P.", x + 0.001, 0.05, 5.58, 0.05, dark, "Sans-Bold", (pi / 2, 0, pi / 2))
-        text("1947", x + 0.001, 0.05, 5.52, 0.04, dark, "Sans-Bold", (pi / 2, 0, pi / 2))
+        with group((x, 0.05, 5.583), rot=(pi / 2, 0, pi / 2)):
+            carve("R.L.+W.P.", 0.046)
+        with group((x, 0.05, 5.523), rot=(pi / 2, 0, pi / 2)):
+            carve("1947", 0.036)
 
 
 def build():
