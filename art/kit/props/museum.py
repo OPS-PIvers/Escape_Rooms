@@ -13,10 +13,10 @@ First used by The Second Copy (art/second_copy/).
 """
 
 from contextlib import nullcontext
-from math import atan2, cos, pi, sin, tau
+from math import atan2, ceil, cos, exp, hypot, pi, sin, tan, tau
 
 import studio
-from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, material, oak, ring, text, tube, wood
+from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, material, mesh, oak, ring, text, tube, wood
 
 from props import finishes as F
 
@@ -32,10 +32,13 @@ def glazing():
 
 
 def trim(x, y, z, w, h, b, d, m):
-    """Four rails with outside size w by h, in the wall plane (x, z)."""
+    """Four rails with outside size w by h, in the wall plane (x, z). The
+    level ones run on into the uprights as far as both edges are rounded,
+    so no slit opens at a corner."""
+    soft = min(0.004, b * 0.25)
     for side in (-1, 1):
-        box(x + side * (w - b) / 2, y, z, b, d, h, m, min(0.004, b * 0.25))
-        box(x, y, z + side * (h - b) / 2, w - 2 * b, d, b, m, min(0.004, b * 0.25))
+        box(x + side * (w - b) / 2, y, z, b, d, h, m, soft)
+        box(x, y, z + side * (h - b) / 2, w - 2 * b + 4 * soft, d, b, m, soft)
 
 
 def moulding(x, y, z, w, steps, m_list):
@@ -48,17 +51,34 @@ def moulding(x, y, z, w, steps, m_list):
 # ---- Building trim -------------------------------------------------------
 
 
-def wainscot(w, h=1.05, panel=0.62, m=None, rail=None):
+def course(w, z, d, h, m, bevel, ends):
+    """One moulding along a wall, d proud of it. Where an end is flagged in
+    `ends` another wall's runs into it at an inside corner: it stops at the
+    other's face, and the left end's square is filled, so no light is
+    baked on faces buried in the neighbour."""
+    a, b = (d if e else 0.0 for e in ends)
+    box((a - b) / 2, -d / 2, z, w - a - b, d, h, m, bevel)
+    if a:
+        box(-w / 2 + d / 2, -d / 2, z, d, d, h, m, 0)
+
+
+def wainscot(w, h=1.05, panel=0.62, m=None, rail=None, ends=(0, 0)):
     """Oak panelled wainscot on a +Y wall face at y = 0, from x = -w/2 to
     w/2: base, raised fielded panels, chair rail and cap. Stands 0.06 m
-    proud of the wall."""
+    proud of the wall. `ends` flags the ends (left, right) that meet
+    another wall's wainscot at an inside corner."""
     m = m or oak
     rail = rail or ebony
-    box(0, -0.03, h / 2, w, 0.06, h, m, 0.003)
-    count = max(1, round(w / panel))
-    pw = w / count
+    # The backing starts inside the base: run to the floor, its light sheet
+    # blends the dark down there into the foot of each stile.
+    course(w, (0.158 + h) / 2, 0.06, h - 0.158, m, 0.003, ends)
+    # Panels start past the corner, behind the neighbour's cap.
+    left, right = (0.1 if e else 0.0 for e in ends)
+    # Taller than they are wide, so every panel's grain stands upright.
+    count = max(1, ceil((w - left - right) / min(panel, h - 0.35) - 0.02))
+    pw = (w - left - right) / count
     for i in range(count):
-        u = -w / 2 + (i + 0.5) * pw
+        u = -w / 2 + left + (i + 0.5) * pw
         trim(u, -0.072, 0.18 + (h - 0.3) / 2, pw - 0.05, h - 0.36, 0.03, 0.03, rail)
         trim(u, -0.09, 0.18 + (h - 0.3) / 2, pw - 0.075, h - 0.39, 0.012, 0.014, m)
         box(u, -0.075, 0.18 + (h - 0.3) / 2, pw - 0.15, 0.03, h - 0.48, m, 0.015)
@@ -69,18 +89,19 @@ def wainscot(w, h=1.05, panel=0.62, m=None, rail=None):
         (h - 0.03, 0.11, 0.05, m),
         (h + 0.008, 0.125, 0.018, m),
     ]:
-        box(0, -d / 2, z, w, d, hh, mm, 0.004)
+        course(w, z, d, hh, mm, 0.004, ends)
 
 
-
-def base_moulding(w, m=None):
+def base_moulding(w, m=None, ends=(0, 0)):
     """A stone or timber skirting on a +Y wall face at y = 0."""
     m = m or ebony
-    box(0, -0.035, 0.11, w, 0.07, 0.22, m, 0.004)
-    box(0, -0.055, 0.235, w, 0.03, 0.03, m, 0.006)
+    course(w, 0.11, 0.07, 0.22, m, 0.004, ends)
+    # The bead along its top stands off the wall.
+    a, b = (0.07 if e else 0.0 for e in ends)
+    box((a - b) / 2, -0.055, 0.235, w - a - b, 0.03, 0.03, m, 0.006)
 
 
-def cornice(w, z, m=None, accent=None):
+def cornice(w, z, m=None, accent=None, ends=(0, 0)):
     """A stepped plaster and oak cornice at height z on a +Y wall face."""
     m = m or oak
     accent = accent or ebony
@@ -91,36 +112,102 @@ def cornice(w, z, m=None, accent=None):
         (-0.035, 0.2, 0.05, m),
         (0.0, 0.26, 0.04, accent),
     ]:
-        box(0, -d / 2, z + dz, w, d, h, mm, 0.005)
+        course(w, z + dz, d, h, mm, 0.005, ends)
 
 
-def pilaster(h, w=0.42, m=None, cap=None, dado=None):
+def pilaster(h, w=0.42, m=None, cap=None, dado=None, back=0.0):
     """A flat pilaster on a +Y wall face: plinth, fluted shaft, capital.
     With `dado` (a height) it stands on a pedestal that tall instead, for
     a wall with wainscot: the wainscot stops against the pedestal's die,
-    pedestal_half(w) either side of the centre."""
+    pedestal_half(w) either side of the centre. `back` runs it that far
+    into the wall behind, for a corner where two walls meet at an angle."""
     m = m or F.limestone
     cap = cap or F.limestone_dark
+
+    def slab(z, ww, d, hh, mm, b):
+        box(0, (back - d) / 2, z, ww, d + back, hh, mm, b)
+
     if dado:
         # Pedestal: plinth, die and cap, deeper than the wainscot.
-        box(0, -0.075, 0.12, w + 0.12, 0.15, 0.24, cap, 0.008)
-        box(0, -0.065, dado / 2, w + 0.08, 0.13, dado, cap, 0.006)
-        trim(0, -0.133, (0.24 + dado - 0.06) / 2, w - 0.04, dado - 0.42, 0.025, 0.008, m)
-        box(0, -0.08, dado - 0.03, w + 0.12, 0.16, 0.06, cap, 0.008)
-        box(0, -0.06, dado + 0.025, w + 0.04, 0.12, 0.05, cap, 0.006)
+        slab(0.12, w + 0.12, 0.15, 0.24, cap, 0.008)
+        slab(dado / 2, w + 0.08, 0.13, dado, cap, 0.006)
+        trim(0, -0.133, (0.24 + dado - 0.06) / 2, w - 0.12, dado - 0.42, 0.03, 0.008, m)
+        slab(dado - 0.03, w + 0.12, 0.16, 0.06, cap, 0.008)
+        slab(dado + 0.025, w + 0.04, 0.12, 0.05, cap, 0.006)
         foot = dado + 0.15
     else:
-        box(0, -0.07, 0.25, w + 0.1, 0.14, 0.5, cap, 0.008)
-        box(0, -0.085, 0.52, w + 0.06, 0.17, 0.04, cap, 0.006)
+        slab(0.25, w + 0.1, 0.14, 0.5, cap, 0.008)
+        slab(0.52, w + 0.06, 0.17, 0.04, cap, 0.006)
         foot = 0.625
-    box(0, -0.05, h / 2, w, 0.1, h, m, 0.006)
-    flutes = 5
+    # The shaft: a core, and its face cut with round-ended flutes.
     top = h - 0.425
-    for i in range(flutes):
-        x = -w / 2 + w * (i + 0.5) / flutes
-        box(x, -0.103, (foot + top) / 2, 0.022, 0.01, top - foot, cap, 0.004)
+    low, high = foot - 0.11, h - 0.31
+    box(0, (back - 0.07) / 2, h / 2, w, 0.07 + back, h, m, 0.004)
+    _fluted(w, low, high, foot, top, 0.1, m)
     for dz, ww, d, hh in [(-0.3, w + 0.03, 0.12, 0.05), (-0.22, w + 0.08, 0.15, 0.1), (-0.1, w + 0.14, 0.19, 0.06), (-0.04, w + 0.18, 0.22, 0.08)]:
-        box(0, -d / 2, h + dz, ww, d, hh, cap, 0.006)
+        slab(h + dz, ww, d, hh, cap, 0.006)
+
+
+def _fluted(w, low, high, foot, top, d, m, flutes=5, deep=0.023):
+    """A pilaster's face as one skin, standing d off the wall from z = low
+    to high, with round flutes hollowed into it between foot and top."""
+    pitch = w / flutes
+    r = pitch * 0.36
+    turn = [i / 8 * 2 - 1 for i in range(9)]
+    xs = [-w / 2]
+    for i in range(flutes):
+        c = -w / 2 + pitch * (i + 0.5)
+        xs += [c + r * sin(t * pi / 2) for t in turn]
+    xs.append(w / 2)
+    ends = [r * (1 - cos(k * pi / 10)) for k in range(6)]
+    run = top - foot - 2 * r
+    n = max(1, round(run / 0.12))
+    zs = [low, foot - 0.004] + [foot + e for e in ends] + [foot + r + run * k / n for k in range(1, n)] + [top - e for e in ends[::-1]] + [top + 0.004, high]
+    # Flats and hollows apart, so the arrises between them stay sharp.
+    strips = [[xs[0], xs[1]]]
+    for i in range(flutes):
+        a = 1 + 9 * i
+        strips += [xs[a : a + 9], [xs[a + 8], xs[a + 9]]]
+    verts, faces = [], []
+
+    def sheet(rows):
+        a, k = len(verts), len(rows[0])
+        verts.extend(p for row in rows for p in row)
+        faces.extend((a + j * k + i, a + j * k + i + 1, a + (j + 1) * k + i + 1, a + (j + 1) * k + i) for j in range(len(rows) - 1) for i in range(k - 1))
+
+    for n_, strip in enumerate(strips):
+        rows = []
+        for z in zs:
+            # How far into a rounded end this row lies.
+            v = max(0.0, foot + r - z, z - (top - r))
+            mid = (strip[0] + strip[-1]) / 2
+            rows.append([(x, -d + (deep * max(0.0, 1 - ((x - mid) ** 2 + v * v) / (r * r)) ** 0.5 if n_ % 2 else 0.0), z) for x in strip])
+        sheet(rows)
+    for s in (-1, 1):
+        side = [(s * w / 2, -d), (s * w / 2, -0.066)][::s]
+        sheet([[(*p, z) for p in side] for z in zs])
+    # The stone's bedding runs level across the hollows: a room that lays a
+    # stone picture on by which way a face looks would break it up on their
+    # curving sides, so the skin carries that picture's coordinates itself
+    # (metres times STONE_SPAN, each shaft cut from its own part of the bed).
+    global _shafts
+    _shafts += 1
+    du, dv = 0.05 + _shafts * 0.137 % 0.8, 0.05 + _shafts * 0.311 % 0.5
+
+    def along(x, y):
+        # Straight across the front, hollows and all (following their depth
+        # would stand still down one side of each and smear the stone into
+        # bricks), then on round the corner down the sides.
+        return x if abs(x) < w / 2 - 1e-6 else (w / 2 + y + d) * (1 if x > 0 else -1)
+
+    mesh(m.name, verts, faces, m, uv=[(du + along(x, y) * STONE_SPAN, dv + z * STONE_SPAN) for x, y, z in verts])
+
+
+# A stone picture's coordinates per metre in _fluted's UVs. The room's shader
+# multiplies them up again (assets/js/second_copy/view.js: times 8, for 0.62
+# repeats a metre).
+STONE_SPAN = 0.62 / 8
+_shafts = 0
 
 
 def pedestal_half(w):
@@ -131,10 +218,12 @@ def pedestal_half(w):
 # ---- Cases ----------------------------------------------------------------
 
 
-def _plinth(w, d, h, m):
-    """A recessed kick plinth and a cabinet body with a top moulding."""
+def _plinth(w, d, h, m, back=None):
+    """A recessed kick plinth and a cabinet body with a top moulding. The
+    panels on the +Y face stop at height `back`, below a drawer."""
     box(0, 0, 0.05, w - 0.08, d - 0.08, 0.1, ebony, 0.004)
-    box(0, 0, 0.1 + (h - 0.1) / 2, w, d, h - 0.1, m, 0.004)
+    # The body stops just under the top moulding's face, which caps it.
+    box(0, 0, 0.1 + (h - 0.104) / 2, w, d, h - 0.104, m, 0.004)
     for z, grow, hh in [(0.11, 0.02, 0.025), (h - 0.012, 0.03, 0.024)]:
         box(0, 0, z, w + grow, d + grow, hh, ebony, 0.006)
     # Raised panels on the long faces and the ends.
@@ -143,15 +232,23 @@ def _plinth(w, d, h, m):
         for i in range(count):
             x = -w / 2 + w * (i + 0.5) / count
             with group((x, s * (d / 2), 0), rot=(0, 0, 0 if s < 0 else pi)):
-                trim(0, -0.006, 0.12 + (h - 0.12) / 2, w / count - 0.08, h - 0.3, 0.022, 0.014, ebony)
-                box(0, -0.005, 0.12 + (h - 0.12) / 2, w / count - 0.15, 0.012, h - 0.37, m, 0.01)
+                # A dark moulding, a bead inside it and a fielded panel.
+                foot, top = 0.21, back if back and s > 0 else h - 0.09
+                zc, tall = (foot + top) / 2, top - foot
+                trim(0, -0.009, zc, w / count - 0.08, tall, 0.024, 0.02, ebony)
+                trim(0, -0.006, zc, w / count - 0.128, tall - 0.048, 0.012, 0.014, m)
+                box(0, -0.004, zc, w / count - 0.2, 0.024, tall - 0.12, m, 0.012)
         with group((s * (w / 2), 0, 0), rot=(0, 0, s * pi / 2)):
-            trim(0, -0.006, 0.12 + (h - 0.12) / 2, d - 0.12, h - 0.3, 0.022, 0.014, ebony)
+            zc = 0.12 + (h - 0.12) / 2
+            trim(0, -0.009, zc, d - 0.12, h - 0.3, 0.024, 0.02, ebony)
+            trim(0, -0.006, zc, d - 0.168, h - 0.348, 0.012, 0.014, m)
+            box(0, -0.004, zc, d - 0.24, 0.024, h - 0.42, m, 0.012)
 
 
-def vitrine(w=1.6, d=0.8, h=0.9, hood=0.38, lining=None):
+def vitrine(w=1.6, d=0.8, h=0.9, hood=0.38, lining=None, glow=0.0):
     """An island table case: oak cabinet, felt deck, bronze-framed glass
-    hood (the glass is live). mark('furniture')."""
+    hood (the glass is live). `glow` lights the deck from slim strips under
+    the hood's top rails, this many watts each side. mark('furniture')."""
     mark("furniture", w=w, d=d, h=h + hood)
     lining = lining or F.case_felt
     _plinth(w, d, h, oak)
@@ -173,6 +270,16 @@ def vitrine(w=1.6, d=0.8, h=0.9, hood=0.38, lining=None):
         box(sx * (w / 2 - 0.016), 0, h + hood / 2, 0.008, d - 0.04, hood - 0.03, g, 0)
     # A brass lock plate on one end.
     box(w / 2 + 0.002, 0, h - 0.06, 0.006, 0.05, 0.07, brass, 0.002)
+    if glow:
+        for sy in (-1, 1):
+            y, z = sy * (d / 2 - 0.034), h + hood - 0.026
+            # In a bronze channel from post to post, its lens underneath.
+            # Flush with the channel: from the side, a lens standing below it
+            # is a bright line too thin to draw whole.
+            box(0, y, z + 0.004, w - 0.046, 0.02, 0.014, bronze, 0.002)
+            box(0, y, z - 0.0018, w - 0.09, 0.013, 0.003, studio.opalescent, 0)
+            with item("lights"):
+                light((0, y - sy * 0.004, z - 0.008), glow, "fff0dc", w * 0.85, (0, -sy * d * 0.1, h), 0.012)
 
 
 def document_case(drawer="case-drawer", w=1.32, d=0.86, h=0.82, tilt=0.26, glow=0.0):
@@ -182,7 +289,7 @@ def document_case(drawer="case-drawer", w=1.32, d=0.86, h=0.82, tilt=0.26, glow=
     back (item `drawer`) that the game slides out. The front is -Y.
     mark('furniture')."""
     mark("furniture", w=w, d=d, h=h + 0.3)
-    _plinth(w, d, h, oak)
+    _plinth(w, d, h, oak, back=h - 0.22)
     rise = d * 0.9 * sin(tilt)
     with group((0, 0, h + 0.02 + rise / 2), rot=(tilt, 0, 0)):
         # Felt bed and bronze frame round the glass.
@@ -203,6 +310,8 @@ def document_case(drawer="case-drawer", w=1.32, d=0.86, h=0.82, tilt=0.26, glow=
     top = h + rise + 0.08
     for sx in (-1, 1):
         box(sx * (w / 2 - 0.02), d / 2 - 0.06, (h + top) / 2, 0.04, 0.08, top - h, oak, 0.004)
+        # Its own cap, up against the back's.
+        box(sx * (w / 2 - 0.02), d / 2 - 0.0775, top, 0.05, 0.055, 0.025, ebony, 0.004)
     box(0, d / 2 - 0.02, (h + top) / 2, w, 0.04, top - h, oak, 0.004)
     trim(0, d / 2 + 0.004, (h + top) / 2, w - 0.12, top - h - 0.07, 0.022, 0.012, ebony)
     box(0, d / 2 + 0.002, (h + top) / 2, w - 0.2, 0.008, top - h - 0.15, oak, 0.006)
@@ -330,7 +439,8 @@ def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None, image=None):
     if image:
         # 2 mm proud of the board behind it: closer, the two fight for
         # depth seen from across a room and the board's weave shows through.
-        box(0, -0.032, z, w, 0.004, h, mat_m, 0)
+        # Its edges stop short of the picture's, or they show as dashes.
+        box(0, -0.032, z, w - 0.008, 0.004, h - 0.008, mat_m, 0)
         studio.plane((0, -0.036, z), w, h, image[0], image[1])
     else:
         box(0, -0.032, z, w, 0.004, h, field, 0)
@@ -338,7 +448,7 @@ def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None, image=None):
         trim(0, dy, z, w + grow, h + grow, b, 0.03, m)
 
 
-def picture_light(w=0.5, power=3.0):
+def picture_light(w=0.5, power=3.0, tint="ffd9a6"):
     """A brass picture light on a +Y wall face at y = 0, arm down to a
     hood that throws light on the wall below it."""
     box(0, -0.01, 0, 0.08, 0.02, 0.05, brass, 0.004)
@@ -348,7 +458,7 @@ def picture_light(w=0.5, power=3.0):
         cyl(0, -0.005, -0.012, 0.012, w - 0.04, studio.opalescent, rot=(0, pi / 2, 0), n=12)
         for sx in (-1, 1):
             box(sx * w / 2, 0, -0.01, 0.01, 0.06, 0.05, brass, 0.003)
-    light((0, -0.18, -0.02), power, "ffd9a6", w * 0.8, (0, 0.05, -0.8), 0.04)
+    light((0, -0.18, -0.02), power, tint, w * 0.8, (0, 0.05, -0.8), 0.04)
 
 
 # ---- The map table and its plates ----------------------------------------
@@ -401,8 +511,17 @@ def map_table(w=2.0, d=1.25, h=0.86, bed=None, drawer=None, image=None):
     box(0, 0, h - 0.028, w - 0.14, d - 0.14, 0.004, bed, 0)
     if image:
         studio.plane((0, 0, h - 0.0255), w - 0.14, d - 0.14, image[0], image[1], rot=(0, 0, 0))
-    # A brass ruler along the front lip.
-    box(0, -d / 2 + 0.02, h + 0.037, w * 0.7, 0.02, 0.004, brass, 0.001)
+    # A map keeper's brass rule let into the front lip, cut in centimetres
+    # and numbered every ten.
+    n = int(w * 0.6 / 0.1)
+    with group((0, -d / 2 + 0.03, h + 0.0352)):
+        box(0, 0, 0.0006, n * 0.1 + 0.03, 0.034, 0.0022, brass, 0.0006)
+        for k in range(n * 10 + 1):
+            x = (k / 10 - n / 2) * 0.1
+            ln = 0.012 if k % 10 == 0 else 0.0085 if k % 5 == 0 else 0.0055
+            box(x, 0.0165 - ln / 2, 0.0018, 0.0011 if k % 10 == 0 else 0.0008, ln, 0.0003, studio.ink, 0)
+            if k % 10 == 0:
+                text(str(k), x, -0.0072, 0.0021, 0.0125, studio.ink, "Sans-Bold", rot=(0, 0, 0))
 
 
 def plate(label, w=0.62, d=0.44):
@@ -447,11 +566,10 @@ def gallery_bench(length=1.8, d=0.52, h=0.46):
     for sy in (-1, 1):
         box(0, sy * (d / 2 - 0.07), 0.12, length - 0.2, 0.03, 0.03, oak, 0.004)
     box(0, 0, 0.12, 0.03, d - 0.16, 0.03, oak, 0.004)
-    box(0, 0, h - 0.035, length, d, 0.07, F.bench_leather, 0.02)
-    # Buttons in two rows.
-    for i in range(7):
-        for j in (-1, 1):
-            ball(-length / 2 + length * (i + 0.5) / 7, j * d * 0.2, h + 0.0, 0.014, 0.014, 0.008, F.bench_leather)
+    from props.exhibits import tufted_pads  # It imports this module.
+
+    with group((0, 0, h - 0.066)):
+        tufted_pads(length, d, 0.066)
     box(0, 0, h - 0.072, length + 0.012, d + 0.012, 0.012, ebony, 0.003)
 
 
@@ -483,9 +601,10 @@ def archive_cart(w=1.05, d=0.6, h=1.0, shelves=(0.2, 0.55, 0.9)):
             box(0, sy * (d / 2 - 0.005), z + 0.02, w, 0.01, 0.03, m, 0.002)
         for sx in (-1, 1):
             box(sx * (w / 2 - 0.005), 0, z + 0.02, 0.01, d, 0.03, m, 0.002)
-    # Push handle at +x.
+    # Push handle at +x: painted arms, a collar where each holds the grip.
     for sy in (-1, 1):
-        bar((w / 2, sy * 0.2, h - 0.08), (w / 2 + 0.14, sy * 0.2, h - 0.04), 0.012, F.chrome)
+        bar((w / 2, sy * 0.2, h - 0.08), (w / 2 + 0.14, sy * 0.2, h - 0.04), 0.012, m)
+        cyl(w / 2 + 0.14, sy * 0.2, h - 0.04, 0.0195, 0.034, m, rot=(pi / 2, 0, 0), n=20)
     bar((w / 2 + 0.14, -0.22, h - 0.04), (w / 2 + 0.14, 0.22, h - 0.04), 0.016, F.rubber)
 
 
@@ -635,8 +754,20 @@ def archive_shelving(w=1.2, d=0.6, h=2.6, levels=6, seed=1, both=False, start=1)
                     x = -w / 2 + 0.1 + k * (w - 0.2) / 7
                     # Round ends: the player sees these end-on, close by.
                     with group((x, yc, z + 0.0015 + r), rot=(pi / 2, 0, rnd.uniform(-0.05, 0.05))), studio.up_close():
-                        cyl(0, 0, 0, r, depth - 0.02, F.copy_paper if k % 3 else F.carton_buff, n=40)
-                        cyl(0, 0, 0, r * 0.3, depth - 0.018, F.slot_dark, n=20)
+                        _paper_roll(r, depth - 0.02, F.copy_paper if k % 3 else F.carton_buff)
+
+
+def _paper_roll(r, length, paper):
+    """A roll of drawings wound on a hollow card core, lying along Z and
+    centred on the origin, a few loose turns showing at its ends."""
+    ln, rc, ri = length / 2, r * 0.44, r * 0.36
+    turns = [(rc + (r - rc) * t, 0.0016 * (k % 2)) for k, t in enumerate((0, 0.22, 0.24, 0.5, 0.53, 0.78, 0.8))]
+    end = [(q, dz) for q, dz in turns] + [(r - 0.0015, 0), (r, 0.0015)]
+    lathe(0, 0, 0, [(q, -ln + dz) for q, dz in end] + [(q, ln - dz) for q, dz in end[::-1]], paper, n=40)
+    for s in (-1, 1):
+        core = [(ri, s * (ln - 0.06)), (ri, s * (ln + 0.002)), (rc, s * (ln + 0.002)), (rc, s * (ln - 0.004))]
+        lathe(0, 0, 0, core if s < 0 else core[::-1], F.carton_buff, n=28)
+        cyl(0, 0, s * (ln - 0.06), ri, 0.002, F.slot_dark, n=20)
 
 
 def dehumidifier():
@@ -690,18 +821,28 @@ def push_bar(w, z=1.0, hand=1):
     for x in (0.08, w - 0.08):
         box(hand * x, -0.04, z, 0.05, 0.08, 0.08, F.alu, 0.008)
     box(hand * w / 2, -0.07, z, w - 0.18, 0.04, 0.05, F.alu, 0.01)
-    box(hand * w / 2, -0.09, z, w - 0.3, 0.005, 0.03, F.status_red, 0.002)
+    box(hand * w / 2, -0.09, z, w - 0.3, 0.005, 0.03, F.flag_red, 0.002)
 
 
 def steel_leaf(w, h, push=True, window=False, hand=1):
     """A painted steel fire-door leaf hinged at x = 0, closed along +x
     (along -x with hand=-1), faces at y = +-0.0225, with a push bar on
-    the -Y face."""
+    the -Y face. Pressed steel in the old pattern: a tall panel over a
+    short one, each with a raised field, and a kick plate at the foot."""
     m = F.fire_door
     c = hand * w / 2
     box(c, 0, h / 2, w, 0.045, h, m, 0.003)
     for s in (-1, 1):
-        trim(c, s * 0.024, h * 0.55, w - 0.16, h * 0.72, 0.012, 0.004, m)
+        # The lower panel stops under the push bar, the upper starts over it.
+        for z0, z1 in ((0.39, 0.92),) + (() if window else ((1.1, h - 0.13),)):
+            z, hh, ww = (z0 + z1) / 2, z1 - z0, w - 0.2
+            trim(c, s * 0.029, z, ww, hh, 0.03, 0.015, m)
+            trim(c, s * 0.0255, z, ww - 0.06, hh - 0.06, 0.016, 0.007, m)
+            box(c, s * 0.0265, z, ww - 0.17, 0.01, hh - 0.17, m, 0.005)
+        box(c, s * 0.0233, 0.17, w - 0.05, 0.0016, 0.3, F.kick_steel, 0)
+        for sx in (-1, 1):
+            for z in (0.035, 0.17, 0.305):
+                cyl(c + sx * (w / 2 - 0.04), s * 0.0243, z, 0.0045, 0.0016, F.worn_steel, rot=(pi / 2, 0, 0), n=10)
     if window:
         box(c, 0, h * 0.72, 0.12, 0.05, 0.6, F.screen_dark, 0.004)
     for z in (0.25, 1.05, h - 0.25):
@@ -811,6 +952,28 @@ def object_tag(label, number):
 # ---- Building fittings -----------------------------------------------------
 
 
+def _round_label(r, z0, z1, half, m):
+    """A printed label wrapped round a bottle of radius r, facing -Y."""
+    n = 16
+    verts = [(r * sin(half * (2 * i / n - 1)), -r * cos(half * (2 * i / n - 1)), z) for z in (z0, z1) for i in range(n + 1)]
+    mesh("Round label", verts, [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)], m, True)
+
+
+def _round_text(line, r, z, size, m, font="Sans-Bold"):
+    """One line of type round a bottle, letter by letter, facing -Y."""
+    from props.exhibits import width  # It imports this module.
+
+    total = sum(width(ch, size, font) if ch != " " else size * 0.28 for ch in line)
+    at = -total / 2
+    for ch in line:
+        w = width(ch, size, font) if ch != " " else size * 0.28
+        a = (at + w / 2) / r
+        if ch != " ":
+            with group((r * sin(a), -r * cos(a), z), rot=(0, 0, a)):
+                text(ch, 0, 0, 0, size, m, font)
+        at += w
+
+
 def fire_extinguisher(card=True):
     """A red stored-pressure extinguisher on a wall bracket with its sign
     above, on a +Y wall face at y = 0. card=False leaves off the blank label
@@ -818,13 +981,30 @@ def fire_extinguisher(card=True):
     mark("furniture", w=0.24, d=0.2, h=1.6)
     box(0, -0.01, 1.05, 0.08, 0.02, 0.12, F.cart_grey, 0.003)
     with group((0, -0.1, 0.55)):
-        cyl(0, 0, 0.25, 0.075, 0.5, F.enamel_red, n=24)
-        ball(0, 0, 0.5, 0.075, 0.075, 0.03, F.enamel_red, n=16)
-        cyl(0, 0, 0.55, 0.022, 0.06, F.chrome, n=12)
-        box(0.04, 0, 0.6, 0.1, 0.025, 0.012, F.black_plastic, 0.003)
+        cyl(0, 0, 0.25, 0.075, 0.5, F.enamel_red, n=40)
+        lathe(0, 0, 0.5, [(0.075, 0), (0.073, 0.012), (0.064, 0.024), (0.045, 0.033), (0.024, 0.037), (0, 0.038)], F.enamel_red, n=32)
+        # The valve: a threaded neck, its body, a gauge toward the reader,
+        # the carrying handle and the squeeze lever over it, pinned.
+        lathe(0, 0, 0.53, [(0, 0), (0.021, 0), (0.021, 0.012), (0.017, 0.014), (0.017, 0.026), (0.019, 0.028), (0.019, 0.05), (0, 0.052)], F.chrome, n=24)
+        lathe(0, -0.018, 0.568, [(0, 0), (0.0135, 0), (0.0145, 0.004), (0.0135, 0.008), (0, 0.008)], F.chrome, n=20, rot=(pi / 2, 0, 0))
+        cyl(0, -0.0264, 0.568, 0.0115, 0.0008, F.label_card, rot=(pi / 2, 0, 0), n=20)
+        bar((-0.004, -0.0274, 0.562), (0.002, -0.0274, 0.574), 0.0011, F.enamel_red, n=6)
+        for (x0, z0, x1, z1) in ((0.0, 0.575, 0.105, 0.581), (-0.006, 0.588, 0.112, 0.622)):
+            a = -atan2(z1 - z0, x1 - x0)
+            with group(((x0 + x1) / 2, 0, (z0 + z1) / 2), rot=(0, a, 0)):
+                box(0, 0, 0, hypot(x1 - x0, z1 - z0), 0.024, 0.006, F.black_plastic, 0.0025)
+        cyl(0.0, 0, 0.587, 0.006, 0.03, F.chrome, rot=(pi / 2, 0, 0), n=12)
+        studio.ring(-0.002, -0.022, 0.595, 0.011, 0.0014, F.chrome, rot=(pi / 2, 0, 0), n=20)
         if card:
-            box(0, -0.076, 0.28, 0.1, 0.002, 0.14, F.label_card, 0)
-        tube([(-0.02, 0, 0.56), (-0.09, 0, 0.5), (-0.085, -0.02, 0.2)], 0.008, F.black_plastic, bezier=True)
+            # The maker's label wraps the bottle.
+            _round_label(0.0757, 0.17, 0.36, 1.05, F.label_card)
+            _round_label(0.0761, 0.325, 0.36, 1.05, F.black_plastic)
+            for k, (line, size) in enumerate((("DRY CHEMICAL", 0.0145), ("PULL THE PIN", 0.013), ("AIM AT THE BASE", 0.013), ("SQUEEZE", 0.013), ("SWEEP", 0.013))):
+                _round_text(line, 0.0775, 0.338 if k == 0 else 0.318 - k * 0.028, size, F.label_card if k == 0 else ebony)
+        # The hose, clipped to the side, down to its nozzle.
+        tube([(-0.018, 0, 0.568), (-0.058, -0.004, 0.572), (-0.092, -0.01, 0.51), (-0.088, -0.012, 0.36), (-0.084, -0.012, 0.21)], 0.0085, F.black_plastic, bezier=True)
+        lathe(-0.084, -0.012, 0.12, [(0, 0), (0.0145, 0), (0.0135, 0.02), (0.01, 0.07), (0.01, 0.095), (0, 0.095)], F.black_plastic, n=16)
+        studio.ring(0, 0, 0.425, 0.0765, 0.0022, F.cart_grey, n=32)
     box(0, -0.006, 1.45, 0.2, 0.012, 0.2, F.enamel_red, 0.002)
     text("FIRE", 0, -0.0125, 1.49, 0.045, F.label_card, "Sans-Bold")
     text("EXTINGUISHER", 0, -0.0125, 1.42, 0.022, F.label_card, "Sans-Bold")
@@ -833,12 +1013,20 @@ def fire_extinguisher(card=True):
 def step_stool(h=0.42):
     """A round rolling step stool ("kick stool") for reaching top shelves."""
     mark("furniture", w=0.4, d=0.4, h=h)
-    lathe(0, 0, 0, [(0, 0.0), (0.2, 0.0), (0.2, 0.03), (0.14, h - 0.02), (0.15, h - 0.02), (0.15, h), (0, h)], F.cart_grey, n=32)
-    # Ribbed rubber tread, and the rubber bumper round the foot that
-    # makes it read as a kick stool rather than a bin.
-    cyl(0, 0, h + 0.004, 0.142, 0.008, F.black_plastic, n=32)
-    for r in (0.04, 0.075, 0.11):
-        ring(0, 0, h + 0.009, r, 0.005, F.black_plastic)
+    # Two steps: a wide skirt whose shoulder is the first tread, and a drum
+    # on it carrying the second, so it reads as a stool and not a bin.
+    s = h * 0.56
+    lathe(0, 0, 0, [(0, 0.0), (0.2, 0.0), (0.2, 0.03), (0.192, s - 0.012), (0.186, s), (0, s)], F.cart_grey, n=40)
+    lathe(0, 0, 0, [(0.142, s - 0.004), (0.142, h - 0.016), (0.147, h - 0.012), (0.147, h - 0.003), (0.143, h), (0, h)], F.cart_grey, n=40)
+    # Ribbed rubber on both treads, a steel band under the upper one, and
+    # the rubber bumper round the foot.
+    cyl(0, 0, h + 0.003, 0.138, 0.006, F.black_plastic, n=40)
+    for r in (0.03, 0.055, 0.08, 0.105, 0.128):
+        ring(0, 0, h + 0.006, r, 0.0032, F.rubber, n=40)
+    lathe(0, 0, 0, [(0.143, s - 0.002), (0.143, s + 0.005), (0.183, s + 0.005), (0.185, s - 0.002)], F.black_plastic, n=40)
+    for r in (0.153, 0.166, 0.178):
+        ring(0, 0, s + 0.005, r, 0.0026, F.rubber, n=48)
+    ring(0, 0, h - 0.0075, 0.147, 0.003, F.chrome, n=40)
     ring(0, 0, 0.03, 0.2, 0.014, F.black_plastic)
     for k in range(3):
         a = k * tau / 3
@@ -859,7 +1047,9 @@ def relief_table(w=1.86, d=1.96, h=0.86, bed_w=1.62, bed_d=1.72, bed_z=0.8, draw
     legs = [(sx * (w / 2 - 0.1), sy * (d / 2 - 0.1)) for sx in (-1, 1) for sy in (-1, 0, 1)]
     for x, y in legs:
         lathe(x, y, 0, [(0, 0), (0.05, 0), (0.055, 0.04), (0.042, 0.1), (0.036, 0.3), (0.046, leg_top - 0.16), (0.055, leg_top - 0.08), (0.05, leg_top), (0.0, leg_top)], oak, n=24)
-        box(x, y, leg_top + 0.08, 0.1, 0.1, 0.16, oak, 0.004)
+        # Its square head stops under the tray, clear of the model's bed.
+        head = bed_z - 0.022 - leg_top
+        box(x, y, leg_top + head / 2, 0.1, 0.1, head, oak, 0.004)
     # Stretchers near the floor, a shelf-rail on each long side.
     for sx in (-1, 1):
         box(sx * (w / 2 - 0.1), 0, 0.14, 0.04, d - 0.2, 0.05, oak, 0.004)
@@ -1150,11 +1340,11 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3, grain=True):
         # The gore seams, sewn with root: the long seam where the side
         # panels meet the bottom sheet, each panel's end seam and the
         # bottom's cross seam, in paired stitches you can count.
-        long = [(t, skin(t, long_u - 0.003, side, 0.0012)) for t in ts if -0.86 < t < 0.86]
+        long = [(t, skin(t, long_u - 0.003, side, 0.0012)) for t in ts if -0.98 < t < 0.98]
         with item(MARKS):
             tube([p for _, p in long], 0.0028, F.spruce_gum, res=1)
-            t = -0.85
-            while t < 0.85:
+            t = -0.97
+            while t < 0.97:
                 for du in (-0.026, 0.02):
                     a, b = skin(t, long_u + du, side, 0.0012), skin(t, long_u + du * 0.25, side, 0.0012)
                     tube([a, b], 0.0024, F.spruce_root, res=0)
@@ -1271,6 +1461,30 @@ def birchbark_canoe(length=4.6, beam=0.86, depth=0.32, rise=0.3, grain=True):
         t = -0.82 + i * 1.64 / 30
         pts = [point(t, u, -1, 0.012) for u in us] + [point(t, u, 1, 0.012) for u in us[::-1]][1:]
         tube(pts, 0.0045, F.cedar, res=1)
+    # A cedar headboard near each end, and behind it the shavings a builder
+    # stuffs into the narrow space to hold the bark in shape.
+    for end in (-1, 1):
+        t = end * 0.875
+        k = 11
+        for off, flip in ((-end * 0.005, end < 0), (end * 0.005, end > 0)):
+            rows = []
+            for j in range(9):
+                u = 0.1 + 0.88 * j / 8
+                x, y, z = point(t, u, 1, 0.014)
+                rows.append([(x + off, -y + 2 * y * i / (k - 1), z) for i in range(k)])
+            verts = [p for row in rows for p in row]
+            faces = [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(8) for i in range(k - 1)]
+            studio.mesh("Canoe headboard", verts, [f[::-1] if flip else f for f in faces], F.cedar, False)
+        x, y, z = point(t, 0.1, 1, 0.014)
+        box(x, 0, z + 0.001, 0.014, 2 * y, 0.004, F.cedar, 0.001)
+        rows = []
+        for i in range(8):
+            q = end * (0.88 + 0.095 * i / 7)
+            x, y, z = point(q, 0.09, 1, 0.004)
+            rows.append([(x, -y + 2 * y * j / 6, z - 0.012 + 0.012 * sin(pi * j / 6) + 0.004 * sin(17 * i + 5 * j)) for j in range(7)])
+        verts = [p for row in rows for p in row]
+        faces = [(i * 7 + j, (i + 1) * 7 + j, (i + 1) * 7 + j + 1, i * 7 + j + 1) for i in range(7) for j in range(6)]
+        studio.mesh("Canoe shavings", verts, [f if end > 0 else f[::-1] for f in faces], F.cedar, True)
     # Three thwarts.
     for t in (-0.42, 0.0, 0.42):
         x, y, z = point(t, 0, 1)
@@ -1296,7 +1510,20 @@ def crooked_knife():
     """A crooked knife (a carver's draw knife), handle along x: a curved
     steel blade lashed to a bent wooden handle with a thumb rest."""
     tube([(0.0, 0, 0.012), (0.06, 0, 0.014), (0.11, 0, 0.012), (0.14, 0, 0.022)], 0.008, F.cedar, bezier=True)
-    box(-0.04, 0, 0.01, 0.06, 0.006, 0.016, studio.steel, 0.001)
+    from props.exhibits import grid
+
+    # The blade runs straight out of the lashing and hooks up at its tip,
+    # bevelled to its edge along one side.
+    rows = []
+    for k in range(13):
+        t = k / 12
+        a = max(0.0, t - 0.45) / 0.55
+        x = 0.004 - 0.078 * t + 0.016 * a * a
+        z = 0.006 + 0.024 * a**1.7
+        half = 0.0075 * (1 - 0.55 * max(0.0, t - 0.8) / 0.2)
+        rows.append([(x, -half, z), (x, half * 0.4, z + 0.0014), (x, half, z + 0.0014), (x, half, z - 0.0006), (x, -half * 0.9, z - 0.0008)])
+    grid(rows, studio.steel, closed=True)
+    grid(rows[::-1], studio.steel, closed=True)
     for i in range(6):
         ring(-0.014 + i * 0.006, 0, 0.011, 0.0095, 0.0018, F.spruce_root, rot=(0, pi / 2, 0), n=12)
 
@@ -1311,14 +1538,16 @@ def awl():
 MARKS = "bark-marks"
 
 
-def bark_panel(w=0.8, h=0.34, picture=False):
+def bark_panel(w=0.8, h=0.34, picture=False, outer=None):
     """A sewn birch bark sample, standing in the x-z plane (face toward
     -y, back at y = 0) on a thin oak mount: two sheets of white outer
     bark with their dark lenticels, each curling at its free edge the way
     bark rolls, lapped in the middle and sewn with split spruce root in
     a running stitch, the seam sealed with gum. picture=True gives the
-    inner-face sheet the canoe's bark finish (F.canoe_bark) with UVs into
-    a room's bark picture, in place of its modelled lenticels."""
+    sheets the canoe's bark finishes (F.canoe_bark, F.canoe_white) with UVs
+    into a room's bark picture, in place of the modelled lenticels. `outer`
+    gives the white sheet a picture of its own instead: its finish and a
+    function from metres along and up the bark to UVs."""
     from random import Random
 
     box(0, -0.004, h / 2, w + 0.06, 0.008, h + 0.06, oak, 0.002)
@@ -1347,9 +1576,14 @@ def bark_panel(w=0.8, h=0.34, picture=False):
         verts = [(x, y_at(x, z), z) for z in zs for x in xs]
         row = nx + 1
         faces = [(j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i) for j in range(nz) for i in range(nx)]
-        if picture and face is F.birch_bark:
-            uv = [(0.3 + (x - x0) / 1.5, 0.2 + z / 0.75) for x, _, z in verts]
-            studio.mesh("Bark sheet", verts, faces, F.canoe_bark, True, uv=uv)
+        if picture:
+            # A different stretch of the picture for each sheet, the grain
+            # of the white one turned end for end.
+            inner = face is F.birch_bark
+            uv = [(0.3 + (x - x0) / 1.5, 0.2 + z / 0.75) if inner else (0.92 - (x - x0) / 1.1, 0.95 - z / 0.6) for x, _, z in verts]
+            if outer and not inner:
+                uv = [outer[1](x - x0, z) for x, _, z in verts]
+            studio.mesh("Bark sheet", verts, faces, F.canoe_bark if inner else outer[0] if outer else F.canoe_white, True, uv=uv)
         else:
             studio.mesh("Bark sheet", verts, faces, face, True)
         # The back, so the curl shows the other face from the side, and
@@ -1364,7 +1598,7 @@ def bark_panel(w=0.8, h=0.34, picture=False):
         # Lenticels: dark dashes across the grain, of every length, each
         # set on the nearest point of the bark under it so none is buried.
         flat0, flat1 = (x0 + 0.03, x1 - lap - 0.02) if free == x0 else (x0 + lap + 0.02, x1 - 0.03)
-        for k in range(0 if picture and face is F.birch_bark else 34):
+        for k in range(0 if picture else 34):
             z = 0.02 + (h - 0.04) * rnd.random()
             span = 0.006 + 0.04 * rnd.random() ** 2.5
             cx = flat0 + 0.015 + rnd.random() * (flat1 - flat0 - span - 0.03) + span / 2
@@ -1469,9 +1703,64 @@ def root_coil(r=0.06, turns=6):
     tube(pts, 0.004, F.spruce_root)
 
 
-def makak(w=0.16, d=0.11, h=0.12):
+def _folded_makak(w, d, h):
+    n, rows_ = 48, 7
+
+    def wall(a, t, out=0.0):
+        # A squared oval at the foot, a plain one at the mouth.
+        p = 5.0 - 2.8 * t
+        k = (abs(cos(a)) ** p + abs(sin(a)) ** p) ** (-1 / p)
+        grow = 0.9 + 0.1 * t + 0.02 * sin(pi * t)
+        return (w / 2 * grow + out) * k * cos(a), (d / 2 * grow + out) * k * sin(a), h * t
+
+    start = -pi / 2 + 0.16
+    verts, uv = [], []
+    for j in range(rows_ + 1):
+        for i in range(n + 1):
+            a = start + tau * i / n
+            x, y, z = wall(a, j / rows_, 0.0014 * (i == n))
+            verts.append((x, y, z))
+            uv.append((0.52 + 0.3 * i / n * (w + d) / 0.27, 0.16 + z / 0.75))
+    faces = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(rows_) for i in range(n)]
+    studio.mesh(F.canoe_tan.name, verts, faces, F.canoe_tan, True, uv=uv)
+    # The seam up the front: the lapped end, in running stitches.
+    for k in range(max(4, int(h / 0.013))):
+        t = 0.08 + 0.78 * (k + 0.5) / max(4, int(h / 0.013))
+        a = start + 0.05
+        (x0, y0, z), (x1, y1, _) = wall(a - 0.14, t, 0.0012), wall(a + 0.05, t, 0.0012)
+        tube([(x0, y0, z), ((x0 + x1) / 2, (y0 + y1) / 2 - 0.0016, z + 0.0008), (x1, y1, z + 0.0016)], 0.0009, F.spruce_root, res=1)
+    # The rim: a split hoop outside the bark, wrapped all the way round.
+    hoop = [wall(tau * i / 40, 0.93, 0.0018) for i in range(40)]
+    tube(hoop, 0.0032, F.cedar, closed=True, res=1)
+    wraps = max(18, int((w + d) * 1.57 / 0.0105))
+    for k in range(wraps):
+        a = tau * (k + 0.5) / wraps
+        (x0, y0, z0), (x1, y1, z1) = wall(a, 0.885, 0.001), wall(a, 0.965, 0.001)
+        xm, ym, zm = wall(a + 0.02, 0.925, 0.0062)
+        tube([(x0, y0, z0), (xm, ym, zm), (x1, y1, z1)], 0.0011, F.spruce_root, res=1)
+    # The lid: a disc of bark let down over the mouth, a hoop on its edge
+    # and a loop of root to lift it by.
+    rim = [wall(tau * i / n, 1.0, 0.0035) for i in range(n)]
+    top = []
+    for f, up in ((1.0, 0.0), (1.0, 0.0045), (0.72, 0.007), (0.4, 0.0085)):
+        top += [(x * f, y * f, h + up) for x, y, _ in rim]
+    top.append((0.0, 0.0, h + 0.009))
+    lid = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(3) for i in range(n)]
+    lid += [(3 * n + i, 3 * n + (i + 1) % n, 4 * n) for i in range(n)]
+    studio.mesh(F.canoe_bark.name, top, lid, F.canoe_bark, True, uv=[(0.3 + x / 1.5, 0.6 + y / 0.75) for x, y, _ in top])
+    tube([(x, y, h + 0.0035) for x, y, _ in (wall(tau * i / 40, 1.0, 0.004) for i in range(40))], 0.0017, F.spruce_root, closed=True, res=1)
+    tube([(-0.014, 0, h + 0.006), (-0.012, 0, h + 0.017), (0, 0, h + 0.022), (0.012, 0, h + 0.017), (0.014, 0, h + 0.006)], 0.0016, F.spruce_root, bezier=True)
+
+
+def makak(w=0.16, d=0.11, h=0.12, picture=False):
     """A birchbark makak (lidded container), its rim sewn with spruce
-    root: an oval in plan, w by d."""
+    root, w by d in plan. picture=True folds it from a room's bark picture
+    (F.canoe_tan, as birchbark_canoe): four-square at the foot and oval at
+    the mouth, as a folded sheet makes it, its front seam and its rim hoop
+    lashed with split root, under a lid of the same bark."""
+    if picture:
+        _folded_makak(w, d, h)
+        return
     r = w / 2
     with group((0, 0, 0), scale=(1, d / w, 1)):
         lathe(0, 0, 0, [(0, 0), (r * 0.94, 0), (r, h * 0.12), (r, h * 0.86), (r * 0.98, h), (0, h)], F.birch_bark, n=28)
@@ -1479,21 +1768,78 @@ def makak(w=0.16, d=0.11, h=0.12):
         lathe(0, 0, h, [(0, 0), (r * 1.03, 0), (r * 1.04, 0.012), (r * 0.9, 0.018), (0, 0.02)], F.birch_inner, n=28)
 
 
-def pitch_cake():
-    """A lump of spruce gum pitch on a scrap of bark."""
-    box(0, 0, 0.002, 0.09, 0.06, 0.004, F.birch_bark, 0.001)
-    ball(0, 0, 0.012, 0.05, 0.04, 0.022, F.spruce_gum, n=16)
+def bark_roll(r=0.045, length=0.26, outer=None, at=(0.0, 0.0), turns=4):
+    """Birch bark rolled for storing, lying along x on z = 0, its white
+    outer side out and its lenticels along the roll: a spiral, so its free
+    edge laps over itself and the coils show at both ends, tied with split
+    root. `outer` as bark_panel's, starting `at` that many metres into it."""
+    n = 40
+    drop, wall = 0.0022, 0.0021
+    # The free edge lies on the shoulder that faces the room.
+    turn0 = 2.75
+
+    def ring_at(a, inset=0.0):
+        # The skin steps in by one thickness over a full turn.
+        rr = r - drop * (a / tau) - inset
+        return rr * cos(turn0 + a), r + rr * sin(turn0 + a)
+
+    rows = []
+    for i in range(n + 1):
+        a = tau * i / n
+        y, z = ring_at(a)
+        rows.append([(-length / 2 + length * j / 4, y, z) for j in range(5)])
+    verts = [p for row in rows for p in row]
+    faces = [(i * 5 + j, (i + 1) * 5 + j, (i + 1) * 5 + j + 1, i * 5 + j + 1) for i in range(n) for j in range(4)]
+    m = outer[0] if outer else F.birch_white
+    studio.mesh(m.name, verts, faces, m, True, uv=[outer[1](at[0] + x + length / 2, at[1] + r * tau * i / n) for i, row in enumerate(rows) for x, _, _ in row] if outer else None)
+    # The cut edge where the skin laps over its other end.
+    (y0, z0), (y1, z1) = ring_at(0.0), ring_at(tau)
+    studio.mesh("Bark edge", [(-length / 2, y0, z0), (length / 2, y0, z0), (length / 2, y1, z1), (-length / 2, y1, z1)], [(0, 1, 2, 3)], F.birch_inner)
+    # The ends: pale coils with dark between them.
+    for s in (-1, 1):
+        x = s * (length / 2 - 0.0015)
+        disc = [(x, *ring_at(tau * i / n, 0.0004)) for i in range(n)]
+        studio.mesh("Bark coils", disc + [(x, 0.0, r)], [(i, (i + 1) % n, n) if s > 0 else ((i + 1) % n, i, n) for i in range(n)], F.slot_dark)
+        coil = []
+        for i in range(turns * n + 1):
+            a = tau * i / n
+            rr = r - (r * 0.72) * i / (turns * n)
+            y, z = rr * cos(turn0 + a), r + rr * sin(turn0 + a)
+            yi, zi = (rr - wall) * cos(turn0 + a), r + (rr - wall) * sin(turn0 + a)
+            coil += [(s * length / 2, y, z), (s * length / 2, yi, zi)]
+        studio.mesh("Bark coils", coil, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2)[:: -s] for i in range(turns * n)], F.birch_inner)
+    for x in (-0.27 * length, 0.27 * length):
+        ring(x, 0, r, r + 0.0006, 0.002, F.spruce_root, rot=(0, pi / 2, 0), n=28)
+        # Its knot, on top.
+        ball(x, -r * 0.45, r * 1.9, 0.0045, 0.0038, 0.003, F.spruce_root, n=12)
 
 
-def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0, wall_t=0.3):
+def pitch_cake(outer=None):
+    """Spruce gum on a curled scrap of birch bark (`outer`: bark_panel's): one lump boiled down
+    with fat and charcoal, ready for a seam, and tears of the raw amber
+    gum it's made from."""
+    rows = [[(-0.085 + 0.17 * i / 14, -0.052 + 0.104 * j / 8 + 0.004 * sin(i * 0.9), 0.0015 + 0.017 * (abs(i - 7) / 7) ** 2.6 + 0.0012 * sin(j * 1.3 + i)) for i in range(15)] for j in range(9)]
+    studio.mesh("Bark scrap", [p for row in rows for p in row], [(j * 15 + i, j * 15 + i + 1, j * 15 + i + 16, j * 15 + i + 15) for j in range(8) for i in range(14)], outer[0] if outer else F.birch_white, True, uv=[outer[1](x + 0.2, y + 0.26) for row in rows for x, y, _ in row] if outer else None)
+    under = [(x, y, z - 0.0022) for row in rows for x, y, z in row]
+    studio.mesh("Bark scrap under", under, [(j * 15 + i + 15, j * 15 + i + 16, j * 15 + i + 1, j * 15 + i) for j in range(8) for i in range(14)], F.birch_inner, True)
+    ball(-0.024, 0.006, 0.0165, 0.034, 0.029, 0.0165, F.spruce_gum, n=24)
+    for x, y, r in ((0.032, 0.018, 0.0125), (0.046, -0.008, 0.0095), (0.026, -0.018, 0.0105), (0.054, 0.016, 0.0075), (0.014, -0.034, 0.007)):
+        ball(x, y, 0.003 + r * 0.8, r, r * 0.86, r * 0.92, F.gum_amber, n=18)
+
+
+def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0, wall_t=0.3, reflect=0.0, foot=None):
     """A habitat diorama let into a +Y wall: the opening (w by h, its sill
     at `sill`) is in the wall face at y = 0 and the recess runs back to
     y = depth behind it. Builds the oak architrave and label sill on the
     room side, the glass (live), the recess's lined sides and ceiling, a
     curved backdrop (a cyclorama: flat `backdrop` colour until its picture
     arrives; `image` is (material, uv) for it, mapped across the whole
-    curve) and a hidden light over the opening. The scene inside is the
-    room's own. mark('furniture') for the sill."""
+    curve) and a hidden light over the opening. `reflect` hangs the same
+    backdrop upside down that far below the sill, for a scene with water
+    in it. `foot` gives the scene's height over the sill where it meets the
+    curve, at x and y: the painting then starts there, so none of it is lit
+    from under the ground. The scene inside is the room's own. mark('furniture') for the
+    sill."""
     top = sill + h
     # Room side: a deep oak architrave with an ebony bead, and a sloped
     # label sill under the glass.
@@ -1513,9 +1859,9 @@ def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0
     # The recess: sides, ceiling and a floor under the scene, dark.
     lining = F.case_felt
     for sx in (-1, 1):
-        box(sx * (w / 2 + 0.01), (wall_t + depth) / 2, (sill + top + 0.3) / 2 - 0.1, 0.02, depth - wall_t, h + 0.5, lining, 0)
+        box(sx * (w / 2 + 0.01), (wall_t + depth) / 2, (sill + top + 0.3) / 2 - 0.1 - reflect / 2, 0.02, depth - wall_t, h + 0.5 + reflect, lining, 0)
     box(0, (wall_t + depth) / 2, top + 0.31, w + 0.04, depth - wall_t, 0.02, lining, 0)
-    box(0, (wall_t + depth) / 2, sill - 0.12, w + 0.04, depth - wall_t, 0.02, lining, 0)
+    box(0, (wall_t + depth) / 2, sill - 0.12 - reflect, w + 0.04, depth - wall_t, 0.02, lining, 0)
     # The cyclorama: flat across the back, curving forward at each end to
     # the sides, from below the scene to above the opening.
     m = backdrop or F.diorama_sky
@@ -1533,7 +1879,28 @@ def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0
         faces.append((k, k + 2, k + 3, k + 1))
     if image:
         mat, (u0, v0, u1, v1) = image
-        studio.mesh("Backdrop", verts, faces, mat, True, uv=[(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in uvs])
+        uv = [(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in uvs]
+        if foot:
+            # Each strip an upright of its own, from the lower of
+            # its two feet; the scene runs on behind.
+            cut, at, tiles = [], [], []
+            for i in range(n):
+                (xa, ya, _), (xb, yb, _) = verts[2 * i], verts[2 * i + 2]
+                low = max(z0, sill + min(foot(xa, ya), foot(xb, yb), foot((xa + xb) / 2, (ya + yb) / 2)) - 0.001)
+                f = (low - z0) / (z1 - z0)
+                tiles.append(tuple(range(4 * i, 4 * i + 4)))
+                cut += [(xa, ya, low), (xb, yb, low), (xb, yb, z1), (xa, ya, z1)]
+                at += [(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in ((i / n, f), ((i + 1) / n, f), ((i + 1) / n, 1.0), (i / n, 1.0))]
+            studio.mesh("Backdrop", cut, tiles, mat, True, uv=at)
+        else:
+            studio.mesh("Backdrop", verts, faces, mat, True, uv=uv)
+        if reflect:
+            # Turned over about the sill's level and cut off at `reflect`:
+            # from the sill down, for above it the two would share one
+            # surface and the upside-down one show through in patches.
+            a, t = 0.1 / (z1 - z0), (reflect + 0.1) / (z1 - z0)
+            under = [(x, y, sill if z == z0 else sill - reflect) for x, y, z in verts]
+            studio.mesh("Backdrop below", under, [f[::-1] for f in faces], mat, True, uv=[(u0 + (u1 - u0) * u, v0 + (v1 - v0) * (t if v else a)) for u, v in uvs])
     else:
         studio.mesh("Backdrop", verts, faces, m, True)
     # The hidden lights, in the header, washing the scene and backdrop.
@@ -1569,25 +1936,31 @@ def trade_counter(w=3.4, d=0.72, h=0.96, seed=3):
     # Cleats under the top at the ends and middle.
     for x in (-w / 2 + 0.06, 0.0, w / 2 - 0.06):
         box(x, (yf + yb) / 2, h - top - 0.02, 0.05, yb - yf, 0.04, pine, 0.004)
-    # Front: upright boards with gaps between, nailed to the rails behind.
+    # Front: upright boards, nailed to the rails behind. They butt: gaps of
+    # a few millimetres break into dashes from across a room, so the room's
+    # shader rules them (assets/js/second_copy/view.js, `joints`).
     n = max(3, round((w - 0.06) / 0.2))
     bw = (w - 0.06) / n
     z0, z1 = 0.0, h - top - 0.004
     for i in range(n):
         x = -w / 2 + 0.03 + bw * (i + 0.5)
         dy = rnd.uniform(-0.0015, 0.0015)
-        box(x, yf + dy, (z0 + z1) / 2, bw - 0.007, 0.022, z1 - z0, pine, 0.003)
+        box(x, yf + dy, (z0 + z1) / 2, bw, 0.022, z1 - z0, pine, 0)
         for z in (0.09, z1 - 0.07):
             for sx in (-1, 1):
                 _nail(x + sx * bw * 0.25, yf + dy - 0.011, z)
-    # The rails the boards hang on, inside, and the shelf behind.
+    # The rails the boards hang on, inside, and the shelf behind. A tar
+    # paper lining stops the light between the boards.
+    box(0, yf + 0.0135, (z0 + z1) / 2, w - 0.08, 0.002, z1 - z0 - 0.01, F.slot_dark, 0)
     for z in (0.09, z1 - 0.07):
-        box(0, yf + 0.03, z, w - 0.08, 0.04, 0.08, pine, 0.004)
+        box(0, yf + 0.036, z, w - 0.08, 0.04, 0.08, pine, 0.004)
     box(0, (yf + yb) / 2 + 0.03, 0.32, w - 0.1, yb - yf - 0.04, 0.025, pine, 0.003)
     box(0, (yf + yb) / 2, 0.02, w - 0.06, yb - yf, 0.04, pine, 0.003)
     # Ends, boarded front to back.
     for sx in (-1, 1):
         box(sx * (w / 2 - 0.016), (yf + yb) / 2, (z0 + z1) / 2, 0.032, yb - yf + 0.02, z1 - z0, pine, 0.004)
+    # A kick board along the boards' feet, scuffed by boots.
+    box(0, yf - 0.021, 0.034, w - 0.02, 0.02, 0.066, pine, 0.004)
     # Back posts.
     for x in (-w / 2 + 0.06, 0.0, w / 2 - 0.06):
         box(x, yb - 0.025, (z0 + z1) / 2, 0.06, 0.05, z1 - z0, pine, 0.004)
@@ -1620,51 +1993,110 @@ def trade_shelves(w=3.2, h=2.3, d=0.42, levels=(0.3, 0.78, 1.24, 1.7), pegs=0):
         cyl(x, -d - 0.05, h - 0.08, 0.012, 0.08, oak, rot=(pi / 2, 0, 0), n=12)
 
 
-def cloth_bolt(m, w=0.6, d=0.3, h=0.1, list_m=None, layers=6, seed=1):
-    """A bolt of wool cloth folded flat, its white selvedge (the list) on
-    one end. Lies on its face at z = 0, the folds toward -Y."""
+def cloth_bolt(m, w=0.6, d=0.3, h=0.1, list_m=None, layers=5, seed=1):
+    """A bolt of wool cloth folded flat, its white selvedge (the list)
+    near one end. Lies on its face at z = 0, the folds toward -Y."""
     from random import Random
 
     rnd = Random(seed)
     list_m = list_m or F.stroud_list
     t = h / layers
     for i in range(layers):
-        ww = w - rnd.uniform(0, 0.012)
-        box(rnd.uniform(-0.004, 0.004), rnd.uniform(-0.003, 0.003), t * (i + 0.5), ww, d, t * 0.98, m, t * 0.45)
-    # The list, a band across the folds near the right end.
-    box(w / 2 - 0.035, 0, h / 2, 0.022, d + 0.002, h + 0.001, list_m, t * 0.45)
+        ww = w - rnd.uniform(0, 0.014)
+        with group((rnd.uniform(-0.005, 0.005), rnd.uniform(-0.005, 0.005), t * i)):
+            _folded_layer(ww, d, t * 1.03, _runs(ww, m, [(w / 2 - 0.035, 0.02, list_m)]), seed * 17 + i, rnd.uniform(-0.01, 0.01))
 
 
-def folded_blanket(w=0.56, d=0.38, h=0.07, field=None, stripes=None, points=3):
-    """A point blanket folded in a block: cream wool, its bands of green,
-    red, yellow and indigo round one end, and the short woven points (its
-    size mark) on top near the other."""
+def _folded_layer(w, d, t, bands, seed, lean=0.0):
+    """One fold of heavy cloth, w along X, its rounded fold toward -Y,
+    sagging and waving a little as wool does. `bands` is (x0, x1, finish)
+    runs along X, so a woven stripe goes right round the fold."""
+    from random import Random
+
+    rnd = Random(seed)
+    p1, p2, p3 = (rnd.uniform(0, 6.28) for _ in range(3))
+    ring = []
+    # A flattened loop: over the top to the fold, round it, back under.
+    for k in range(5):
+        ring.append((d / 2 - (d - t * 0.5) * k / 4, 1.0))
+    for k in range(1, 7):
+        a = pi / 2 + pi * k / 7
+        ring.append((-d / 2 + t * 0.5 + t * 0.5 * cos(a), sin(a)))
+    for k in range(5):
+        ring.append((-d / 2 + t * 0.5 + (d - t * 0.5) * k / 4, -1.0))
+    n = len(ring)
+    for x0, x1, m in bands:
+        steps = max(1, round((x1 - x0) / 0.035))
+        verts, faces = [], []
+        for i in range(steps + 1):
+            x = x0 + (x1 - x0) * i / steps
+            end = 1 - 0.22 * max(0.0, abs(2 * x / w) - 0.86) / 0.14
+            wave = 0.0022 * sin(x * 19 + p1) + 0.0016 * sin(x * 43 + p2)
+            for y, side in ring:
+                bulge = 0.0025 * sin(x * 14 + p3) * (1 if y < 0 else 0)
+                verts.append((x, y - bulge + lean * x, t / 2 + side * t * 0.49 * end + wave * (0.4 + 0.6 * (side > 0))))
+        for i in range(steps):
+            for j in range(n - 1):
+                q = i * n + j
+                faces.append((q, q + 1, q + n + 1, q + n))
+        studio.mesh("Folded cloth", verts, faces, m, True)
+        for x_end, sign in ((x0, -1), (x1, 1)):
+            if abs(abs(x_end) - w / 2) < 1e-6:
+                k = 0 if sign < 0 else steps
+                loop = verts[k * n:(k + 1) * n]
+                f = tuple(range(n))
+                studio.mesh("Folded cloth end", loop, [f[::-1] if sign < 0 else f], m, True)
+
+
+def _runs(w, field, stripes):
+    """(x0, x1, finish) runs along a cloth w wide from its stripes, given
+    as (x, width, finish) in order."""
+    out, x = [], -w / 2
+    for at, bw, m in sorted(stripes, key=lambda q: q[0]):
+        out += [(x, at - bw / 2, field), (at - bw / 2, at + bw / 2, m)]
+        x = at + bw / 2
+    return out + [(x, w / 2, field)]
+
+
+def folded_blanket(w=0.56, d=0.38, h=0.07, field=None, stripes=None, points=3, seed=1):
+    """A point blanket folded in four: thick cream wool, its bands of
+    green, red, yellow and indigo woven round one end, and the short
+    points (its size mark) on top near the other."""
+    from random import Random
+
     field = field or F.blanket_white
     stripes = stripes or (F.blanket_green, F.blanket_red, F.blanket_yellow, F.blanket_indigo)
-    box(0, 0, h / 2, w, d, h, field, 0.02)
-    x = w / 2 - 0.05
+    rnd = Random(seed + round(w * 1000))
+    bands, x = [], w / 2 - 0.05
     for i, m in enumerate(stripes):
         bw = 0.03 if i in (0, 3) else 0.022
-        box(x, 0, h / 2, bw, d + 0.002, h + 0.002, m, 0.02)
-        x -= bw + 0.008
+        bands.append((x, bw, m))
+        x -= bw + 0.012
+    layers = 3
+    t = h / layers
+    for i in range(layers):
+        dx = rnd.uniform(-0.004, 0.004)
+        with group((dx, rnd.uniform(-0.006, 0.006), t * i)):
+            ww = w - rnd.uniform(0, 0.01)
+            _folded_layer(ww, d, t * 1.03, _runs(ww, field, bands), seed * 31 + i, rnd.uniform(-0.012, 0.012))
     for i in range(points):
-        box(-w / 2 + 0.05 + i * 0.016, -d / 2 + 0.08, h + 0.0006, 0.006, 0.07, 0.0012, F.blanket_indigo, 0)
+        box(-w / 2 + 0.05 + i * 0.016, -d / 2 + 0.08, h + 0.0016, 0.006, 0.07, 0.0012, F.blanket_indigo, 0)
 
 
 def copper_kettle(r=0.13, h=0.15, bail=0.9):
     """A trade kettle of sheet copper: a round belly, a rolled rim, two
     riveted ears and an iron bail laid over to one side (bail, radians
-    from upright). Sits on its base at z = 0."""
+    from upright), tinned bright inside. Sits on its base at z = 0."""
     cu = F.copper
-    profile = [
-        (0.0, 0.0), (r * 0.7, 0.0), (r * 0.88, 0.008), (r * 0.97, 0.03), (r, h * 0.38),
-        (r * 0.97, h * 0.72), (r * 0.91, h * 0.92), (r * 0.92, h - 0.004), (r * 0.95, h),
-        (r * 0.935, h + 0.004), (r * 0.9, h - 0.002), (r * 0.88, h * 0.9), (r * 0.94, h * 0.4),
-        (r * 0.85, 0.02), (r * 0.6, 0.008), (0.0, 0.008),
+    outside = [
+        (0.0, 0.0), (r * 0.7, 0.0), (r * 0.86, 0.006), (r * 0.94, 0.02), (r * 0.985, h * 0.2), (r, h * 0.38), (r * 0.995, h * 0.55),
+        (r * 0.97, h * 0.72), (r * 0.93, h * 0.86), (r * 0.915, h * 0.94), (r * 0.94, h * 0.965), (r * 0.965, h - 0.002), (r * 0.96, h + 0.003), (r * 0.935, h + 0.003),
     ]
-    lathe(0, 0, 0, profile, cu, n=40)
+    inside = [(r * 0.935, h + 0.003), (r * 0.9, h - 0.004), (r * 0.9, h * 0.88), (r * 0.955, h * 0.7), (r * 0.975, h * 0.4), (r * 0.92, 0.024), (r * 0.6, 0.008), (0.0, 0.008)]
+    lathe(0, 0, 0, outside, cu, n=48)
+    lathe(0, 0, 0, inside, F.tinned, n=48)
     # A band of darker tarnish where the hand and the fire have been.
-    lathe(0, 0, 0, [(r * 0.885, 0.004), (r * 0.975, 0.03), (r * 1.003, h * 0.2), (r * 0.99, h * 0.2), (r * 0.96, 0.03), (r * 0.87, 0.006)], F.copper_dark, n=40)
+    lathe(0, 0, 0, [(r * 0.71, -0.0004), (r * 0.866, 0.0056), (r * 0.947, 0.02), (r * 0.972, h * 0.12)], F.copper_dark, n=48)
     ear_z = h * 0.86
     for sx in (-1, 1):
         box(sx * r * 0.93, 0, ear_z, 0.008, 0.03, 0.04, cu, 0.002)
@@ -1787,6 +2219,22 @@ def beaver_pelt(rx=0.3, ry=0.34, hoop=True, fur_up=True, seed=1):
             bar((rx * e * 0.97 * cos(a), ry * e * 0.97 * sin(a), 0.006), ((rx + gap) * cos(a + 0.05), (ry + gap) * sin(a + 0.05), 0.006), 0.0012, F.sinew, n=5)
 
 
+def number_drum(faces, r=0.0245, w=0.03, size=0.0235, font="Sans-Bold", tilt=0.28):
+    """One wheel of a number lock, turning on local X and read from -Y: a
+    white drum with its numbers round the rim, between two milled brass
+    flanges. `faces` are the three words in sight, from the one below the
+    window's middle to the one above, and `tilt` turns the middle one up
+    toward someone standing over a low lock."""
+    brass = studio.brass
+    cyl(0, 0, 0, r, w, F.enamel_white, rot=(0, pi / 2, 0), n=40)
+    for sx in (-1, 1):
+        cyl(sx * (w / 2 + 0.0025), 0, 0, r + 0.003, 0.005, brass, rot=(0, pi / 2, 0), n=40)
+    for near, face in zip((-1, 0, 1), faces):
+        a = near * 0.72 + tilt
+        with group((0, -(r + 0.0007) * cos(a), (r + 0.0007) * sin(a)), rot=(-a, 0, 0)):
+            text(face, 0, 0, 0, size, ebony, font)
+
+
 def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
     """An iron-bound oak strongbox with a brass lock of three number
     wheels under its hasp. Builds the body (lid=False) or the lid
@@ -1810,17 +2258,17 @@ def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
                 box(0, sy * (d / 2 - t / 2), ph * (r + 0.5), w - 0.002, t, ph - 0.003, oak, 0.003)
             # Baize on the inside face, in panels.
             for k in range(3):
-                box((k - 1) * (w - 2 * t) / 3, sy * (d / 2 - t - 0.001), hb / 2 + 0.02, (w - 2 * t) / 3 - 0.002, 0.002, hb - 0.05, baize, 0)
+                box((k - 1) * (w - 2 * t) / 3, sy * (d / 2 - t - 0.001), hb / 2 + 0.0145, (w - 2 * t) / 3, 0.002, hb - 0.033, baize, 0)
         for sx in (-1, 1):
             for r in range(rows):
                 box(sx * (w / 2 - t / 2), 0, ph * (r + 0.5), t, d - 2 * t, ph - 0.003, oak, 0.003)
             for k in range(2):
-                box(sx * (w / 2 - t - 0.001), (k - 0.5) * (d - 2 * t) / 2, hb / 2 + 0.02, 0.002, (d - 2 * t) / 2 - 0.002, hb - 0.05, baize, 0)
+                box(sx * (w / 2 - t - 0.001), (k - 0.5) * (d - 2 * t) / 2, hb / 2 + 0.0145, 0.002, (d - 2 * t) / 2, hb - 0.033, baize, 0)
         # The floor, and its baize in a grid of pieces.
         box(0, 0, 0.015, w - 2 * t, d - 2 * t, 0.03, oak, 0.002)
         for i in range(3):
             for j in range(2):
-                box((i - 1) * (w - 2 * t) / 3, (j - 0.5) * (d - 2 * t) / 2, 0.031, (w - 2 * t) / 3 - 0.002, (d - 2 * t) / 2 - 0.002, 0.002, baize, 0)
+                box((i - 1) * (w - 2 * t) / 3, (j - 0.5) * (d - 2 * t) / 2, 0.031, (w - 2 * t) / 3, (d - 2 * t) / 2, 0.002, baize, 0)
         # Bands up the front and back, and round the foot.
         for sx in (-1, 1):
             for sy in (-1, 1):
@@ -1855,20 +2303,21 @@ def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
         # The lock: a brass plate with a raised bezel and three number
         # wheels showing through their windows.
         lz = hb - 0.075
-        box(0, -d / 2 - 0.005, lz, 0.17, 0.01, 0.09, brass, 0.003)
-        box(0, -d / 2 - 0.0105, lz - 0.004, 0.13, 0.003, 0.05, brass, 0.002)
+        box(0, -d / 2 - 0.005, lz, 0.17, 0.01, 0.09, iron, 0.003)
+        # (The hasp passes through a gap in its upper edge.)
+        box(0, -d / 2 - 0.0115, lz - 0.041, 0.166, 0.003, 0.005, brass, 0.001)
+        for sx in (-1, 1):
+            box(sx * 0.0535, -d / 2 - 0.0115, lz + 0.041, 0.059, 0.003, 0.005, brass, 0.001)
+        for sx in (-1, 1):
+            box(sx * 0.0815, -d / 2 - 0.0115, lz, 0.005, 0.003, 0.087, brass, 0.001)
         for k, dig in enumerate(digits):
-            x = (k - 1) * 0.04
-            box(x, -d / 2 - 0.0125, lz - 0.004, 0.026, 0.001, 0.036, F.ledger_rule, 0)
-            cyl(x, -d / 2 + 0.002, lz - 0.004, 0.018, 0.02, brass, rot=(0, pi / 2, 0), n=24)
-            text(str(dig), x, -d / 2 - 0.0135, lz - 0.004, 0.026, ebony, "Sans-Bold")
-            for sx in (-1, 1):
-                box(x + sx * 0.0155, -d / 2 - 0.013, lz - 0.004, 0.004, 0.002, 0.04, brass, 0.001)
+            with group(((k - 1) * 0.046, -d / 2 + 0.008, lz - 0.004)):
+                number_drum([str((dig - near) % 10) for near in (-1, 0, 1)])
         for sx in (-1, 1):
             for sz in (-1, 1):
                 ball(sx * 0.075, -d / 2 - 0.0105, lz + sz * 0.035, 0.006, 0.003, 0.006, brass, n=8)
         # The staple the hasp drops over.
-        box(0, -d / 2 - 0.014, lz + 0.03, 0.022, 0.01, 0.014, iron, 0.002)
+        box(0, -d / 2 - 0.014, lz + 0.0245, 0.022, 0.01, 0.006, iron, 0.002)
         return
     # The lid: two boards, overhanging a little, banded over the top and
     # down the back in strap hinges, its hasp hanging down over the lock.
@@ -1880,12 +2329,12 @@ def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
         cyl(sx * w * 0.3, d / 2 + 0.008, hb + 0.004, 0.007, 0.05, iron, rot=(0, pi / 2, 0), n=12)
         for y in (-d / 2 + 0.04, -d / 6, d / 6, d / 2 - 0.04):
             ball(sx * w * 0.3, y, hb + lh + 0.002, 0.008, 0.008, 0.004, iron, n=8)
-    box(0, -d / 2 - 0.006, hb + lh / 2, 0.056, 0.006, lh, iron, 0.002)
-    box(0, -d / 2 - 0.01, hb - 0.024, 0.04, 0.006, 0.056, iron, 0.002)
-    box(0, -d / 2 - 0.013, hb - 0.036, 0.014, 0.004, 0.018, F.case_felt, 0)
+    box(0, -d / 2 - 0.0115, hb + lh / 2, 0.056, 0.016, lh, iron, 0.002)
+    box(0, -d / 2 - 0.0165, hb - 0.022, 0.04, 0.006, 0.05, iron, 0.002)
+    box(0, -d / 2 - 0.0195, hb - 0.03, 0.014, 0.004, 0.018, F.case_felt, 0)
     # Baize under the lid, seen when it opens, in pieces.
     for i in range(3):
-        box((i - 1) * (w - 0.05) / 3, 0, hb - 0.0015, (w - 0.05) / 3 - 0.002, d - 0.05, 0.003, baize, 0)
+        box((i - 1) * (w - 0.05) / 3, 0, hb - 0.0015, (w - 0.05) / 3, d - 0.05, 0.003, baize, 0)
 
 
 STRONGBOX_LID = 0.075
@@ -1957,6 +2406,7 @@ def pillow(w, d, h, m, p=5.0, n=8, wrinkle=0.0, seed=1, flat=True, fur=False, ra
                     quad = (v, v + 1, v + n + 2, v + n + 1)
                     faces.append(quad if sgn > 0 else quad[::-1])
     studio.mesh("Pillow", verts, faces, m, True, uv=uvs if fur else None)
+    return verts
 
 
 def _cord_loop(w, d, h, p, axis, at, r, m, lift=0.004):
@@ -1976,6 +2426,34 @@ def _cord_loop(w, d, h, p, axis, at, r, m, lift=0.004):
         q[2] = max(0.002, (mm * sn) * (half[2] + lift) + h / 2)
         pts.append(tuple(q))
     tube(pts, r, m, closed=True)
+
+
+def _taut_loop(points, axis, at, r, m, reach=0.045):
+    """A cord pulled tight round a pile of (x, y, z) points: a loop across
+    it at x = at (axis 0) or y = at (axis 1), straight between the places
+    that stand proudest near there."""
+    other = 1 - axis
+    near = sorted({(round(p[other], 4), round(p[2], 4)) for p in points if abs(p[axis] - at) < reach})
+
+    def side(run):
+        out = []
+        for q in run:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (q[1] - out[-2][1]) <= (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0]):
+                out.pop()
+            out.append(q)
+        return out[:-1]
+
+    hull = side(near) + side(near[::-1])
+    cu, cv = (sum(q[k] for q in hull) / len(hull) for k in (0, 1))
+    loop = []
+    for (u0, v0), (u1, v1) in zip(hull, hull[1:] + hull[:1]):
+        n = max(1, round(hypot(u1 - u0, v1 - v0) / 0.02))
+        for i in range(n):
+            u, v = u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * i / n
+            k = hypot(u - cu, (v - cv) * 3) or 1
+            u, v = u + (u - cu) / k * r, max(r * 0.6, v + (v - cv) * 3 / k * r)
+            loop.append((at, u, v) if axis == 0 else (u, at, v))
+    tube(loop, r, m, closed=True)
 
 
 def fur_bale(w=0.6, d=0.42, h=0.34, mark_text="N.W.Co.", seed=1):
@@ -2002,19 +2480,29 @@ def pelt_pack(w=0.5, d=0.36, layers=7, seed=3):
 
     rnd = Random(seed)
     th = 0.016
+    outside = []
     for i in range(layers):
         # Fur layers, and between them the skin sides, drawn in a little,
         # so the pack's edges show mostly fur. Each a ragged dried hide.
         fur = i % 2 == 0
         m = F.beaver if fur else F.beaver_skin
         inset = 0.0 if fur else 0.03
-        with group((rnd.uniform(-0.015, 0.015), rnd.uniform(-0.015, 0.015), i * th), rot=(0, 0, rnd.uniform(-0.08, 0.08))):
-            pillow(w - inset + rnd.uniform(-0.02, 0.02), d - inset + rnd.uniform(-0.02, 0.02), th * 1.12, m, p=3.2, n=10, wrinkle=0.04, seed=seed + i, fur=fur, ragged=0.05)
-    h = layers * th
-    p = 4.0
+        ox, oy, turn = rnd.uniform(-0.015, 0.015), rnd.uniform(-0.015, 0.015), rnd.uniform(-0.08, 0.08)
+        with group((ox, oy, i * th), rot=(0, 0, turn)):
+            hide = pillow(w - inset + rnd.uniform(-0.02, 0.02), d - inset + rnd.uniform(-0.02, 0.02), th * 1.12, m, p=3.2, n=10, wrinkle=0.04, seed=seed + i, fur=fur, ragged=0.05)
+        outside += [(ox + px * cos(turn) - py * sin(turn), oy + px * sin(turn) + py * cos(turn), i * th + pz) for px, py, pz in hide]
+    # The long cord first, the short ones over it.
+    _taut_loop(outside, 1, 0.0, 0.0045, F.rawhide)
     for x in (-w * 0.22, w * 0.22):
-        _cord_loop(w + 0.03, d + 0.03, h, p, 0, x, 0.0045, F.rawhide, lift=0.002)
-    _cord_loop(w + 0.03, d + 0.03, h, p, 1, 0.0, 0.0045, F.rawhide, lift=0.002)
+        _taut_loop([(px, py, pz + 0.004) for px, py, pz in outside], 0, x, 0.0045, F.rawhide)
+
+
+def _shoe_half(z, length, width):
+    """Half the snowshoe's width at height z."""
+    t = 2 * z / length
+    if abs(t) >= 1:
+        return 0.0
+    return width / 2 * (1 - t * t) ** 0.5 * (1 if z > 0 else 1 - 0.75 * (-t) ** 1.6)
 
 
 def snowshoe(length=1.05, width=0.3):
@@ -2041,21 +2529,20 @@ def snowshoe(length=1.05, width=0.3):
         for sgn in (-1, 1):
             a = (off - sgn * width, -0.012, -length * 0.45)
             b = (off + sgn * width, -0.012, length * 0.45)
-            # Clip to the frame's outline, roughly.
+            # Cut where it meets the frame, and lashed round it there.
             seg = []
-            for i in range(21):
-                f = i / 20
+            for i in range(241):
+                f = i / 240
                 x = a[0] + (b[0] - a[0]) * f
                 z = a[2] + (b[2] - a[2]) * f
-                lim = width / 2 * (1 - (z / (length / 2)) ** 2) ** 0.5
-                if z < 0:
-                    lim *= 1 - 0.75 * (-z / (length / 2)) ** 1.6
-                if abs(x) < lim - 0.01:
+                if abs(x) < _shoe_half(z, length, width) - 0.001:
                     seg.append((x, -0.012, z))
                 elif len(seg) > 1:
                     break
             if len(seg) > 1:
-                studio.bar(seg[0], seg[-1], 0.0015, F.rawhide, n=4)
+                studio.bar(seg[0], seg[-1], 0.0016, F.rawhide, n=5)
+                for x, _, z in (seg[0], seg[-1]):
+                    ball(x, -0.012, z, 0.0108, 0.0108, 0.0045, F.rawhide, n=10)
     # The toe hole and the binding.
     box(0, -0.016, length * 0.1, 0.11, 0.008, 0.02, F.rawhide, 0.003)
 
@@ -2109,7 +2596,7 @@ def open_ledger(w=0.52, d=0.36, left=(), right=(), hand=None, rule_n=22, seed=2)
                     y = d / 2 - 0.045 - i * (d - 0.06) / rule_n
                     box(0, y, 0.00125, pw - 0.02, 0.0011, 0.0001, F.ledger_rule, 0)
                 for x in (-pw / 2 + 0.03, pw / 2 - 0.055, pw / 2 - 0.03):
-                    box(x, -0.008, 0.00125, 0.0011, d - 0.04, 0.0001, F.ledger_red, 0)
+                    box(x, -0.008, 0.0013, 0.0011, d - 0.04, 0.0002, F.ledger_red, 0)
                 lines = left if sx < 0 else right
                 step = (d - 0.06) / rule_n
                 for i, line in enumerate(lines):
@@ -2126,6 +2613,13 @@ def open_ledger(w=0.52, d=0.36, left=(), right=(), hand=None, rule_n=22, seed=2)
                             text(amount, pw / 2 - 0.0425, y, 0.0014, step * 0.8, F.iron_gall, hand, rot=(0, 0, 0))
                     else:
                         text(line, -pw / 2 + 0.034, y, 0.0014, step * 0.8, F.iron_gall, hand, rot=(0, 0, 0), align="LEFT")
+    # The leaves swell beside the gutter, then roll down into the binding.
+    roll = [(0.024, 0.0011), (0.019, 0.0021), (0.014, 0.0033), (0.0095, 0.0038), (0.006, 0.003), (0.003, 0.0012), (0.001, -0.0006)]
+    across = [(-x, z) for x, z in roll] + [(0.0, -0.0012)] + roll[::-1]
+    rows = [[(x, y, g + abs(x) * tan(tilt) + z) for x, z in across] for y in (-d / 2 + 0.0004 + (d - 0.0008) * j / 8 for j in range(9))]
+    n = len(across)
+    faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(8) for i in range(n - 1)]
+    studio.mesh("Page gutter", [p for row in rows for p in row], faces, studio.paper, True)
 
 
 def chalk_board(w, h, title, rows, z=1.6, hand="Sans-Bold", ghosts=(), seed=4):
@@ -2167,49 +2661,113 @@ def chalk_board(w, h, title, rows, z=1.6, hand="Sans-Bold", ghosts=(), seed=4):
 
 def trade_axe(haft=0.42):
     """A trade axe lying on its side: a forged iron head with a poll and
-    eye, on a short hickory haft along +X. Lies flat at z = 0."""
+    eye, its bit ground bright, on a short hickory haft along +X. Lies
+    flat at z = 0."""
     hw = 0.022
     cyl(haft / 2, 0, hw, 0.014, haft, F.cedar, rot=(0, pi / 2, 0), n=12)
     with group((haft - 0.03, 0, hw)):
-        box(0, 0, 0, 0.05, 0.03, 0.044, studio.iron, 0.006)
-        verts = [(-0.02, -0.024, -0.015), (0.02, -0.024, -0.015), (0.03, -0.13, -0.004), (-0.035, -0.13, -0.004),
-                 (-0.02, -0.024, 0.015), (0.02, -0.024, 0.015), (0.03, -0.13, 0.004), (-0.035, -0.13, 0.004)]
-        faces = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
-        studio.mesh("Axe head", verts, faces, studio.iron)
-        box(0, 0.028, 0, 0.044, 0.026, 0.03, studio.iron, 0.004)
+        # One forging: the square poll, the swelling round the eye, then a
+        # blade that thins and flares to the bit.
+        prof = [(0.044, 0.021, 0.014), (0.03, 0.022, 0.0165), (0.016, 0.022, 0.018), (0.0, 0.0225, 0.0205), (-0.016, 0.0215, 0.0185), (-0.032, 0.0205, 0.0125), (-0.055, 0.0235, 0.009), (-0.08, 0.0295, 0.0065), (-0.102, 0.037, 0.0042), (-0.117, 0.043, 0.0024)]
+        ring = [(-1, -1), (-0.5, -1), (0, -1), (0.5, -1), (1, -1), (1, 1), (0.5, 1), (0, 1), (-0.5, 1), (-1, 1)]
+
+        def section(y, half, thick, bow=0.0):
+            return [(u * half, y - bow * (1 - u * u), v * thick) for u, v in ring]
+
+        rows = [section(*p) for p in prof]
+        n = len(ring)
+        verts = [p for row in rows for p in row]
+        faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n)]
+        studio.mesh("Axe head", verts, faces + [tuple(range(n))[::-1]], F.worn_steel, True)
+        # The ground edge, curved, a finger wide.
+        rows = [section(-0.1165, 0.043, 0.0028), section(-0.125, 0.0455, 0.0015, 0.003), section(-0.132, 0.047, 0.0004, 0.006)]
+        verts = [p for row in rows for p in row]
+        faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(2) for i in range(n)]
+        studio.mesh("Axe bit", verts, faces + [tuple(range(2 * n, 3 * n))], studio.steel, True)
+        # The haft's end, wedged in the eye.
+        cyl(0.0255, 0, 0, 0.0125, 0.012, F.cedar, rot=(0, pi / 2, 0), n=16)
 
 
 def steel_trap(seed=1):
-    """A steel leg-hold trap set flat: base plate, two jaws, two leaf
-    springs and a short chain to a ring. Lies at z = 0, chain toward +X."""
-    iron = studio.iron
-    box(0, 0, 0.003, 0.06, 0.07, 0.006, iron, 0.002)
+    """A double-spring steel trap set open: a flat cross frame, two toothless
+    jaws laid back either side, a round pan on its post between them, a wide
+    leaf spring folded back on itself at each end, and a chain with a ring.
+    Lies at z = 0, 0.44 m along X."""
+    iron, bright = F.trap_iron, F.worn_steel
+    box(0, 0, 0.003, 0.19, 0.02, 0.006, iron, 0.0015)
+    box(0, 0, 0.0036, 0.02, 0.17, 0.006, iron, 0.0015)
     for sy in (-1, 1):
-        pts = [(0.06 * cos(pi * i / 10), sy * 0.055 * sin(pi * i / 10), 0.008) for i in range(11)]
-        tube(pts, 0.0035, iron)
+        # A jaw: flat bar on edge, bowed out from hinge to hinge.
+        rows = []
+        for i in range(29):
+            a = pi * i / 28
+            c, s_ = cos(a), sin(a) ** 0.72
+            x, y = 0.082 * c, sy * (0.006 + 0.084 * s_)
+            nx, ny = 0.6 * c, sy * (0.35 + 0.65 * s_)
+            k = (nx * nx + ny * ny) ** 0.5
+            nx, ny = nx / k * 0.0032, ny / k * 0.0032
+            rows.append([(x - nx, y - ny, 0.0065), (x + nx, y + ny, 0.0065), (x + nx, y + ny, 0.0195), (x - nx, y - ny, 0.0195)])
+        verts = [p for row in rows for p in row]
+        faces = [(j * 4 + i, j * 4 + (i + 1) % 4, (j + 1) * 4 + (i + 1) % 4, (j + 1) * 4 + i) for j in range(28) for i in range(4)]
+        studio.mesh("Trap jaw", verts, faces if sy < 0 else [f[::-1] for f in faces], iron)
+    # The pan, dished, on its post, and the dog that holds it.
+    cyl(0, 0, 0.01, 0.005, 0.012, iron, n=12)
+    lathe(0, 0, 0.016, [(0, 0.0012), (0.022, 0.0016), (0.0285, 0.0034), (0.0285, 0.0012), (0, -0.0012)][::-1], bright, n=36)
+    bar((0.006, -0.02, 0.0145), (0.012, -0.084, 0.0185), 0.0028, iron, n=8)
     for sx in (-1, 1):
-        bar((sx * 0.065, 0, 0.008), (sx * 0.2, 0, 0.012), 0.006, iron, n=8)
-        ring(sx * 0.2, 0, 0.012, 0.014, 0.003, iron, rot=(pi / 2, 0, 0), n=16)
-    for k in range(5):
-        ring(0.22 + k * 0.022, 0, 0.004, 0.011, 0.0025, iron, rot=((pi / 2) * (k % 2), 0, 0), n=12)
-    ring(0.34, 0, 0.004, 0.022, 0.004, iron, n=20)
+        # The hinge post, then the spring: one broad strip bent back on
+        # itself, an eye at each end round the post.
+        box(sx * 0.086, 0, 0.014, 0.007, 0.028, 0.026, iron, 0.0015)
+        path = [(0.1, 0.007), (0.15, 0.0075), (0.196, 0.008), (0.21, 0.011), (0.2155, 0.017), (0.21, 0.0235), (0.196, 0.0265), (0.15, 0.027), (0.1, 0.0235)]
+        rows = []
+        for i, (x, z) in enumerate(path):
+            (xa, za), (xb, zb) = path[max(0, i - 1)], path[min(len(path) - 1, i + 1)]
+            k = hypot(xb - xa, zb - za)
+            nx, nz = (zb - za) / k * 0.0016, -(xb - xa) / k * 0.0016
+            half = 0.0085 + 0.0045 * min(1, abs(x - 0.1) / 0.09)
+            rows.append([(sx * (x + nx), -half, z + nz), (sx * (x + nx), half, z + nz), (sx * (x - nx), half, z - nz), (sx * (x - nx), -half, z - nz)])
+        verts = [p for row in rows for p in row]
+        n = len(rows)
+        faces = [(j * 4 + i, j * 4 + (i + 1) % 4, (j + 1) * 4 + (i + 1) % 4, (j + 1) * 4 + i) for j in range(n - 1) for i in range(4)]
+        studio.mesh("Trap spring", verts, faces if sx > 0 else [f[::-1] for f in faces], bright, True)
+        for z in (0.0075, 0.0235):
+            ring(sx * 0.088, 0, z, 0.0135, 0.0032, bright, n=24)
+    # The chain lies along the frame's front and ends in its ring.
+    for k in range(13):
+        a = k / 12
+        x, y = 0.02 + 0.2 * a, -0.108 - 0.018 * sin(a * 5.2)
+        with group((x, y, 0.004), rot=(0, 0, 0.45 * cos(a * 5.2) * -1)):
+            ring(0, 0, 0, 0.0092, 0.0022, iron, rot=((pi / 2) * (k % 2) * 0.85, 0, 0), n=14)
+    ring(0.238, -0.1, 0.0035, 0.019, 0.0036, iron, n=28)
 
 
 def tobacco_carrot(length=0.34, r=0.032):
-    """A carrot of twist tobacco: leaf rolled hard into a long spindle and
-    bound round with cord, as it was traded by the pound. Lies along +X
-    with its middle at the origin, resting on z = 0."""
-    n = 9
-    prof = [(0.0, -length / 2)]
-    for i in range(1, n):
+    """A twist of trade tobacco: cured leaf rolled hard and twisted like
+    rope into a long spindle, tied near both ends. Lies along +X with its
+    middle at the origin, resting on z = 0."""
+    n, seg = 46, 24
+    verts, faces = [], []
+    for i in range(n + 1):
         t = i / n
-        prof.append((r * (sin(pi * t) ** 0.6) * (1 - 0.25 * t), -length / 2 + length * t))
-    prof.append((0.0, length / 2))
-    lathe(0, 0, r, prof, F.tobacco, n=16, rot=(0, pi / 2, 0))
-    for k in range(1, 8):
-        t = k / 8
-        rr = r * (sin(pi * t) ** 0.6) * (1 - 0.25 * t) + 0.0012
-        cyl(-length / 2 + length * t, 0, r, rr, 0.006, F.bale_rope, rot=(0, pi / 2, 0), n=16)
+        body = min(1.0, t / 0.16, (1 - t) / 0.16)
+        rr = r * (0.2 + 0.8 * sin(body * pi / 2) ** 0.8) * (1 - 0.12 * t)
+        for tie in (0.12, 0.88):
+            rr *= 1 - 0.34 * exp(-(((t - tie) / 0.02) ** 2))
+        for j in range(seg):
+            a = 2 * pi * j / seg
+            # Four strands lying side by side round the twist.
+            q = abs(sin(2 * (a - t * 13.0)))
+            k = rr * (0.8 + 0.24 * q**0.55)
+            verts.append((-length / 2 + length * t, k * cos(a), r + k * sin(a)))
+    for i in range(n):
+        for j in range(seg):
+            a, b = i * seg + j, i * seg + (j + 1) % seg
+            faces.append((a, b, b + seg, a + seg))
+    faces += [tuple(range(seg))[::-1], tuple(n * seg + j for j in range(seg))]
+    studio.mesh("Tobacco twist", verts, faces, F.tobacco, True)
+    for t in (0.12, 0.88):
+        for d in (-0.004, 0.0, 0.004):
+            studio.ring(-length / 2 + length * t + d, 0, r, r * 0.52, 0.0021, F.bale_rope, rot=(0, pi / 2, 0), n=20)
 
 
 def bead_hank(m, length=0.22, strands=8, seed=1):

@@ -38,7 +38,9 @@ class Rules:
     contact = 0.0
     # Light a part's corners that sit inside a neighbour (a chair rail let
     # into its posts) from the first open spot along it, so thin parts don't
-    # fade to black where they join.
+    # fade to black where they join. True looks along the corner's longest
+    # edge; "every edge" takes the nearest open point on any of them, for
+    # parts sunk along a whole side (a pilaster in its pedestal).
     unbury = False
     # For a plain bake (no `bounced`): chart samples that see less than this
     # share of open space are under something and take their light from beside
@@ -80,6 +82,11 @@ class Rules:
     # Pieces whose light charts are sampled where probes() puts them too, not
     # only their corners. probes() must move each face as a whole.
     moved_charts = frozenset()
+
+    def density_on(self, name, mat):
+        """Light-chart texels a metre for one finish of a piece, where a
+        room gives some of them more than the rest."""
+        return self.density(name)
 
     def density(self, name):
         """Light-chart texels per metre."""

@@ -258,6 +258,42 @@ def light(o):
     ]
 
 
+def fewer(mat_index, materials, limit=256):
+    """Bring a big building under the format's 256 finishes: drop the ones
+    nothing wears, then let the nearest twins share one (same kind, no
+    glow), closest first."""
+    worn = {o.active_material for o in bpy.data.objects if hasattr(o.data, "materials")}
+    keep = sorted({mat_index[m] for m in worn if m})
+    look = {i: palette(materials[i])[1:] for i in keep}
+    share = {i: i for i in keep}
+
+    def tone(i):
+        c = np.clip(np.array(look[i][:3], float), 0, None) ** (1 / 2.2)
+        return np.concatenate((c, 0.35 * np.array(look[i][4:7], float)))
+
+    pairs = sorted(
+        (float(np.abs(tone(i) - tone(j)).max()), i, j)
+        for k, i in enumerate(keep)
+        for j in keep[k + 1 :]
+        if look[i][3] == look[j][3] and not look[i][7] and not look[j][7]
+    )
+    left, worst = len(keep), 0.0
+    for gap, i, j in pairs:
+        if left <= limit:
+            break
+        if share[i] == i and share[j] == j:
+            share[j] = i
+            left, worst = left - 1, gap
+    chosen = [i for i in keep if share[i] == i]
+
+    def root(i):
+        return i if share[i] == i else root(share[i])
+
+    place = {i: chosen.index(root(i)) for i in keep}
+    print(f"  {len(keep)} finishes worn, {len(chosen)} kept, twins within {worst:.3f}")
+    return {m: place[i] for m, i in mat_index.items() if i in place}, [materials[i] for i in chosen]
+
+
 def build_meshes(charts):
     materials = list(bpy.data.materials)
     mat_index = {m: i for i, m in enumerate(materials)}
@@ -272,6 +308,8 @@ def build_meshes(charts):
                 first[key] = len(materials)
                 materials.append(m)
             mat_index[m] = first[key]
+        if len(materials) > 256:
+            mat_index, materials = fewer(mat_index, materials)
     deps = bpy.context.evaluated_depsgraph_get()
     cache = {}
     groups = defaultdict(list)
@@ -298,7 +336,7 @@ def build_meshes(charts):
         name = obj["piece"]
         lm = np.zeros((len(p), 2), np.uint16)
         if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
-            density, soft = rules.density(name), rules.softness(name, mat)
+            density, soft = rules.density_on(name, mat), rules.softness(name, mat)
             moved = name in rules.moved_charts
             for q in quads:
                 at, facing = p[q], n[q[0]]
@@ -429,7 +467,9 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
         samples.append(rules.probes(name, v[:, :6].copy()))
         cursor += len(v)
     tri = np.concatenate(tri).astype("u4", order="C")
-    if rules.unbury:
+    if rules.unbury == "every edge":
+        samples = [nearest_open(lib, verts, tri, samples, meshes)]
+    elif rules.unbury:
         samples = [unburied(lib, verts, tri, np.concatenate(samples), meshes)]
     probes = np.concatenate(samples + [chart_samples]).astype("f4", order="C")
     out = np.zeros((len(probes), 4), np.uint8)
@@ -509,6 +549,60 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
             rules.touch_up_switched(name, v, out[start : start + len(v), 3])
         start += len(v)
     return out[: len(verts)], out[len(verts) :]
+
+
+def nearest_open(lib, verts, tri, samples, meshes):
+    """The vertices' light samples, those sunk in other things moved out along
+    any of their own edges, to the first open point: near the surface they
+    come out of, or else as far as the middle of the edge."""
+    ptr = lambda values: ctypes.c_void_p(values.ctypes.data)
+    library = ctypes.CDLL(str(lib.resolve()))
+
+    def buried(points):
+        # Each call loads the whole set afresh, so ask in few, big batches.
+        flags = np.zeros(len(points), np.uint8)
+        points = points.astype("f4", order="C")
+        if len(points) and library.irradiance_sunk(ptr(verts), len(verts), ptr(tri), len(tri), ptr(points), len(points), ptr(flags)):
+            raise RuntimeError("Embree could not test for buried corners")
+        return flags.astype(bool)
+
+    at = np.concatenate(samples)
+    sunk = buried(at)
+    ways, start = [], 0
+    for (_, lm, faces), own in zip(meshes, samples):
+        # A face with a light chart has no use for its corners' light.
+        faces = faces[~lm[faces].any(axis=(1, 2))].astype("i8") + start
+        start += len(own)
+        pairs = np.concatenate([faces[:, [a, b]] for a, b in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2))])
+        ways.append(np.unique(pairs[sunk[pairs[:, 0]]], axis=0))
+    a, b = np.concatenate(ways).T
+    way = at[b, :3] - at[a, :3]
+    length = np.linalg.norm(way, axis=1)
+    # Each corner's nearest open point: (corner, distance, point).
+    corners, far, found = [], [], []
+    for step in (0.004, 0.012, 0.03, 0.07, 0.15, 0.3, 0.6, 1.2, 0.0):
+        # A long edge starts further out, or the shade in the crook it
+        # rises from would run its whole length. The last round tries the
+        # middle of every edge.
+        go = np.maximum(step, length * 0.06) if step else length * 0.5
+        ok = (go < length * 0.5) if step else length > 0.004
+        points = at[a[ok]].copy()
+        points[:, :3] += way[ok] * (go[ok] / np.maximum(length[ok], 1e-6))[:, None]
+        clear = ~buried(points)
+        corners.append(a[ok][clear])
+        far.append(go[ok][clear])
+        found.append(points[clear])
+        # Corners with a way out need no more looking.
+        left = ~np.isin(a, corners[-1])
+        a, b, way, length = a[left], b[left], way[left], length[left]
+        if not len(a):
+            break
+    corners, far, found = (np.concatenate(v) for v in (corners, far, found))
+    order = np.argsort(far, kind="stable")
+    moved, first = np.unique(corners[order], return_index=True)
+    at[moved] = found[order][first]
+    print(f"{int(sunk.sum())} corners lie buried; {len(moved)} take light from along their edges", flush=True)
+    return at
 
 
 def fill_hidden(charts, grid):

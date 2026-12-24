@@ -86,6 +86,19 @@ export const afterlightAssets = [
     ["assets/afterlight/env/relay-" + name + ".webp", "image/webp"],
   ]),
 ];
+// The Second Copy: its set, two sheets of pictures, the bark, fur and stone,
+// the maps its puzzles lay out, and the plans of its floor and rivers.
+export const secondCopyAssets = [
+  ["assets/second_copy/room.bin", "application/octet-stream"],
+  ...["materials", "pictures2", "bark", "fur", "stone", "window"].map((name) => ["assets/second_copy/" + name + ".webp", "image/webp"]),
+  // The hands the constitution's clerks, the trader and the curator write in.
+  ...["PinyonScript-Regular", "PetitFormalScript-Regular"].map((name) => ["assets/second_copy/fonts/" + name + ".ttf", "font/ttf"]),
+  ["assets/archive/fonts/la-belle-aurore.woff2", "font/woff2"],
+  ...["treaty_map", "rail_map", "paper_blue", "paper_white"].map((name) => ["assets/second_copy/" + name + ".jpg", "image/jpeg"]),
+  ...["walk", "relief", "cessions"].map((name) => ["assets/second_copy/" + name + ".json", "application/json"]),
+  ...["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => ["assets/second_copy/env/" + name + ".webp", "image/webp"]),
+  ["assets/archive/wood_detail.webp", "image/webp"],
+];
 const types = { woff2: "font/woff2", webp: "image/webp", png: "image/png", jpg: "image/jpeg" };
 // Relative module specifiers only. Bare names and URLs are left alone.
 const specifiers =
@@ -129,6 +142,21 @@ export function packMedia({ base, lesson, progress = () => {} }) {
     licenses,
     data: lesson,
     prefix: "media-center/",
+    progress,
+  });
+}
+
+// The Second Copy with a teacher's questions inside, or the story alone.
+export function packSecondCopy({ base, lesson, progress = () => {} }) {
+  return packRoom({
+    base,
+    page: "second_copy.html",
+    entry: "assets/js/second_copy/main.js",
+    css: ["assets/css/archive.css", "assets/css/lesson.css", "assets/css/media.css", "assets/css/second_copy.css"],
+    assets: secondCopyAssets,
+    licenses: [...licenses, "assets/second_copy/fonts/OFL-PetitFormalScript.txt", "assets/second_copy/fonts/OFL-PinyonScript.txt"],
+    data: lesson,
+    prefix: "second-copy/",
     progress,
   });
 }
@@ -229,6 +257,10 @@ export async function packRoom({
     // The media stylesheet follows both of these sheets. Its --cover
     // wins the cascade. Don't embed two other rooms' unused title images.
     if (page === "media.html" && one !== "assets/css/media.css") {
+      text = text.replace(/--cover:\s*url\("[^"]+"\);/, "");
+    }
+    // The museum's own sheet comes last of four.
+    if (page === "second_copy.html" && one !== "assets/css/second_copy.css") {
       text = text.replace(/--cover:\s*url\("[^"]+"\);/, "");
     }
     const inline = [...new Set(text.match(/\.\.\/[\w./-]+\.(?:woff2|webp|png|jpg)/g) ?? [])];

@@ -5,12 +5,15 @@
 // from the model's own floor map (walk.js).
 import * as T from "../../vendor/three.module.min.js";
 import { bindLook } from "../kit/look.js";
-import { loadSet } from "../archiveModel.js";
+import { asset, loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
 import { props } from "./props.js";
-import { BARK_MEAN, FUR_MEAN } from "./bark.js";
+import { slim } from "../kit/slim.js";
+import { sight } from "./sight.js";
+import { STATIONS } from "./story.js";
+import { BARK_MEAN, FUR_MEAN, STONE_MEAN } from "./bark.js";
 
 const { clamp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
@@ -20,21 +23,107 @@ const advance = (value, goal, step) => value + clamp((Number(goal) || 0) - value
 
 // Reflections for a stone hall lit from above: the room's own probe, a
 // glint from the oculus in the dome and from the hall's clerestory windows.
+const mean = (rgb) => rgb.map((v) => Math.max(v, 0.02).toFixed(5)).join(",");
+// Where the storage's floor starts (shared.STORE_Y0).
+const STORAGE_Y = (31.2 + 6.4 * Math.cos(Math.PI / 12) + 0.3).toFixed(4);
+const power = `
+float lampHere(){return lamp;}
+uniform sampler2D fur,stone,sheet2;
+float cell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// The long joints of the galleries' floorboards (shell.board_floor: 59 boards
+// across each side) and the saw cuts in the storage's concrete (every 2 m
+// from its south-west corner), and between the hall's and the vestibule's
+// limestone slabs (shell.stone_floor), ruled by how much of the pixel each
+// covers, so they thin out with distance instead of breaking into dots.
+float ruled(float d,float px,float wide){
+  return clamp((wide*.5+px*.5-abs(d))/px,0.,min(1.,wide/px));
+}
+float joints(vec3 at){
+  vec2 q=vec2(abs(at.x),-at.z);
+  vec2 px=max(vec2(length(vec2(dFdx(at.x),dFdy(at.x))),length(vec2(dFdx(at.z),dFdy(at.z)))),1e-5);
+  if(q.x>4.4&&q.y<24.){
+    float w=8.2/59.,k=(q.x-4.4)/w;
+    return ruled((k-floor(k+.5))*w,px.x,.0026);
+  }
+  if(q.x<3.&&q.y>${STORAGE_Y}){
+    vec2 k=vec2(at.x+3.,q.y-${STORAGE_Y})/2.;
+    vec2 d=(k-floor(k+.5))*2.;
+    return .8*max(ruled(d.x,px.x,.006),ruled(d.y,px.y,.006));
+  }
+  // The hall: 12 x 38 slabs inside a 0.3 m border.
+  if(q.x<3.702&&q.y>.298&&q.y<23.702){
+    vec2 w=vec2(7.4/12.,23.4/38.),k=vec2(at.x+3.7,q.y-.3)/w;
+    vec2 d=(k-floor(k+.5))*w;
+    return .8*max(ruled(d.x,px.x,.0036),ruled(d.y,px.y,.0036));
+  }
+  // The vestibule: one row of five.
+  if(q.x<1.252&&q.y>24.25&&q.y<24.818){
+    float k=(at.x+1.25)*2.;
+    return .8*ruled((k-floor(k+.5))*.5,px.x,.0036);
+  }
+  // The rotunda: 24 radial joints across its broad limestone band, between
+  // the two black rings (shell.rose_floor).
+  vec2 d=vec2(at.x,q.y-31.2);
+  float r=length(d);
+  if(r>2.3&&r<${(6.4 * Math.cos(Math.PI / 12) - 0.55).toFixed(4)}){
+    float a=atan(d.y,d.x)*24./6.2831853,near=floor(a+.5)*6.2831853/24.;
+    vec2 n=vec2(-sin(near),cos(near));
+    float wide=max(length(vec2(dot(n,vec2(dFdx(at.x),-dFdx(at.z))),dot(n,vec2(dFdy(at.x),-dFdy(at.z))))),1e-5);
+    return .8*ruled(dot(n,d),wide,.0036);
+  }
+  return 0.;
+}
+// The dark grooves between upright boards, ruled the same way: the den's
+// walnut panelling on Gallery VI's south and east walls (exhibits.py
+// VEE_GROOVES, 7 mm) and the front of Gallery II's trade counter
+// (museum.trade_counter, 17 boards, 4.5 mm).
+float scored(float k,float px){
+  k=mod(k,.4064);
+  return ruled(min(min(k,.4064-k),min(abs(k-.1),abs(k-.24))),px,.007);
+}
+float grooves(vec3 at){
+  vec2 px=max(vec2(length(vec2(dFdx(at.x),dFdy(at.x))),length(vec2(dFdx(at.z),dFdy(at.z)))),1e-5);
+  if(at.y<2.62){
+    if(abs(at.z+.214)<.003&&at.x>9.53&&at.x<12.58)return scored(12.585-at.x,px.x);
+    if(abs(at.x-12.586)<.003&&at.z>-2.815&&at.z<-.21)return scored(2.82+at.z,px.y);
+  }
+  if(at.y<.916&&abs(at.z+14.039)<.004&&at.x>-11.86&&at.x<-8.54){
+    float w=3.34/17.,k=(at.x+11.87)/w;
+    return ruled((k-floor(k+.5))*w,px.x,.0045);
+  }
+  return 0.;
+}
+`;
 const lighting = `
-uniform sampler2D fur;
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #ifdef LOW_POWER
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
   #else
-  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),1.2+6.*rough).rgb;
+  // Bare metal mirrors the room more sharply than polish does.
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),(1.2+6.*rough)*(1.-.45*bare)).rgb;
   #endif
+  // And with more contrast: lamps and windows stand out, the rest falls dark.
+  room=mix(room,room*(.5+2.8*dot(room,vec3(.3,.5,.2))),bare);
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
+  // Lamps and windows spark on metal and lay a soft sheen on leather
+  // (grainOf 2); other polish shows a trace of them.
+  float hide=abs(surfaceKind-2.)<.5?1.:0.;
   // The oculus (art/second_copy/shared.py ROT, DOME_TOP).
-  s+=vec3(.95,.97,1.)*2.4*spec(v,n,vec3(0.,10.2,-31.2),shine);
+  s+=vec3(.95,.97,1.)*(2.4+60.*bare+340.*hide)*spec(v,n,vec3(0.,10.2,-31.2),shine);
   // The nearest clerestory window in the hall, each side.
   float wy=clamp(floor(-at.z/8.)*8.+4.,4.,20.);
-  s+=vec3(.9,.94,1.)*1.2*spec(v,n,vec3(-4.2,5.8,-wy),shine*.5);
-  s+=vec3(.9,.94,1.)*1.2*spec(v,n,vec3(4.2,5.8,-wy),shine*.5);
+  float pane=1.2+120.*hide;
+  s+=vec3(.9,.94,1.)*pane*spec(v,n,vec3(-4.2,5.8,-wy),shine*.5);
+  s+=vec3(.9,.94,1.)*pane*spec(v,n,vec3(4.2,5.8,-wy),shine*.5);
+  // In a gallery, its four drum lights (shell.gallery).
+  if(abs(at.x)>4.4&&at.z>-24.&&at.z<0.){
+    float gx=at.x<0.?-12.6:4.4,gy=floor(-at.z/8.)*8.+.2;
+    float power=5.+31.*bare+43.*hide;
+    for(int i=0;i<4;i++){
+      vec3 drum=vec3(gx+(i<2?2.05:6.15),4.33,-(gy+(i==0||i==2?1.9:5.7)));
+      s+=vec3(1.,.9,.76)*power*spec(v,n,drum,shine);
+    }
+  }
   return s;
 }`;
 
@@ -44,7 +133,8 @@ function mount(scene, parts) {
     obj.position.set(x, y, z);
     scene.add(obj);
     obj.updateMatrixWorld();
-    obj.attach(parts[name]);
+    // A part-built preview set (art/second_copy/stage.py ONLY) lacks some.
+    if (parts[name]) obj.attach(parts[name]);
     return obj;
   }
   // Hinges in Three's frame (Blender x, z, -y), from art/second_copy/shell.py:
@@ -60,7 +150,10 @@ function mount(scene, parts) {
   // Gallery II's strongbox lid hinges at the back of its top edge
   // (art/second_copy/furnish.py STRONGBOX, museum.strongbox: 0.4 deep,
   // the lid's underside at 0.285 m).
-  if (parts["strongbox-lid"]) pivots.box = pivot("strongbox-lid", -8.15, 0.285, -(14.25 + 0.2 + 0.009));
+  if (parts["strongbox-lid"]) pivots.box = pivot("strongbox-lid", -8.15, 0.285, -(14.25 + 0.2 + 0.002));
+  // Gallery VI's television: the channel knob turns about its own middle
+  // (gallery6.py TV; exhibits.console_television).
+  if (parts["tv-knob"]) pivots.knob = pivot("tv-knob", 10.95 - 0.3502, 0.676, -0.52);
   // Gallery I's three gate dials: each needle turns about its plate's
   // normal (art/second_copy/furnish.py _apron, _gate_pivots; Blender
   // positions here, turned into Three's frame).
@@ -80,12 +173,17 @@ function mount(scene, parts) {
     if (parts["gate-needle-" + k]) needles[k] = { group: pivot("gate-needle-" + k, x, needleZ, -y), axis: new T.Vector3(p.ax, 0, -p.ay), angle: 0 };
   }
   const SELECT = 0.62;
-  const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0, reliefDrawer: 0, box: 0 };
-  const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4, reliefDrawer: 0.4, box: 0.9 };
+  const slide = (name, axis, v) => {
+    if (parts[name]) parts[name].position[axis] = v;
+  };
+  const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0, reliefDrawer: 0, benchDrawer: 0, mailDrawer: 0, logDrawer: 0, box: 0 };
+  const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4, reliefDrawer: 0.4, benchDrawer: 0.5, mailDrawer: 0.5, logDrawer: 0.5, box: 0.9 };
+  // The endings that go out by the stairs.
+  const left = ["second", "halfstory", "mystery", "wrong", "cart"];
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
-    const goals = { store: s.storeOpen, stair: s.done && s.over !== "closing" && s.over !== "escorted", caseDrawer: s.caseOpen, mapDrawer: s.mapOpen, reliefDrawer: s.reliefOpen, box: s.boxOpen };
+    const goals = { store: s.storeOpen, stair: s.done && left.includes(s.over), caseDrawer: s.caseOpen, mapDrawer: s.mapOpen, reliefDrawer: s.reliefOpen, benchDrawer: s.benchOpen, mailDrawer: s.mailOpen, logDrawer: s.logOpen, box: s.boxOpen };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
       moving ||= v !== pose[key];
@@ -98,14 +196,26 @@ function mount(scene, parts) {
       n.angle = v;
       n.group.quaternion.setFromAxisAngle(n.axis, v);
     }
+    if (pivots.knob) {
+      // Numbered 2 to 13 round the dial, 2 at the top.
+      const goal = ((STATIONS.tv[s.channel] - 2) * Math.PI) / 6;
+      const v = dt >= 99 || reduce.matches ? goal : pivots.knob.rotation.z + Math.sign(goal - pivots.knob.rotation.z) * Math.min(Math.abs(goal - pivots.knob.rotation.z), dt * 9);
+      moving ||= v !== pivots.knob.rotation.z;
+      pivots.knob.rotation.z = v;
+    }
     pivots.store.rotation.y = 1.45 * ease(pose.store);
     pivots.stair.rotation.y = -1.4 * ease(pose.stair);
     // The case's loading drawer slides out of its back (west, Three -x);
     // the map table's out of its north side (Three -z).
-    parts["case-drawer"].position.x = -0.3 * ease(pose.caseDrawer);
-    parts["map-drawer"].position.z = -0.3 * ease(pose.mapDrawer);
+    slide("case-drawer", "x", -0.3 * ease(pose.caseDrawer));
+    slide("map-drawer", "z", -0.3 * ease(pose.mapDrawer));
     // The relief table's out of its south side (Three +z).
-    if (parts["relief-drawer"]) parts["relief-drawer"].position.z = 0.3 * ease(pose.reliefDrawer);
+    slide("relief-drawer", "z", 0.3 * ease(pose.reliefDrawer));
+    // Gallery IV's bench opens north (Three -z); Gallery V's mail drawer
+    // and Gallery VI's desk open west (Three -x).
+    slide("bench-drawer", "z", -0.3 * ease(pose.benchDrawer));
+    slide("mail-drawer", "x", -0.18 * ease(pose.mailDrawer));
+    slide("log-drawer", "x", -0.3 * ease(pose.logDrawer));
     // The strongbox lid lifts its front up and back, past upright.
     if (pivots.box) pivots.box.rotation.x = -1.85 * ease(pose.box);
     return moving;
@@ -113,7 +223,64 @@ function mount(scene, parts) {
   return { pose, pivots, animate };
 }
 
-export async function createView({ progress, interact, sound, toast, pause, journal, save }) {
+// The view out of the hall's high windows (assets/second_copy/window.webp),
+// hung well outside them on both sides, over the galleries' roofs, so the
+// treetops shift against the sash as you walk. Its far ends, seen only at a
+// slant down the hall, are the picture mirrored.
+const OUTSIDE = { off: 16, wide: 30, foot: 7.6, near: 45, far: 70 };
+function viewOut(scene, parts, map) {
+  if (!map) return;
+  // The baked pane stood in for the sky; the blinds between the windows only
+  // kept the bake's suns apart.
+  for (const name of ["sky-glass", "sun-blinds"]) parts[name]?.removeFromParent();
+  const { off, wide, foot, near, far } = OUTSIDE;
+  const tall = (wide * map.image.height) / map.image.width;
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false, fog: false });
+  for (const side of [-1, 1]) {
+    // Three's z runs from the south wall (0) to the rotunda (-24).
+    const geometry = new T.PlaneGeometry(near + far, tall + 12);
+    const at = geometry.attributes.position,
+      uv = geometry.attributes.uv;
+    for (let i = 0; i < at.count; i++) {
+      // Seen from the hall, the picture's left is on the viewer's left. The
+      // sky's top row runs on over the picture's edge.
+      uv.setX(i, (at.getX(i) + (near - far) / 2) / wide + (side < 0 ? 0.35 : 0.05));
+      uv.setY(i, (at.getY(i) + (tall + 12) / 2) / tall);
+    }
+    const mesh = new T.Mesh(geometry, material);
+    mesh.name = "view-out";
+    mesh.position.set(side * off, foot + (tall + 12) / 2, (near - far) / 2);
+    mesh.rotation.y = (-side * Math.PI) / 2;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    scene.add(mesh);
+  }
+}
+
+// The hall's walls are drawn as their room faces only (shell.py skin), and
+// where a long face meets a shorter one a pixel of whatever lies behind can
+// show through. This stands plaster colour there, inside each wall.
+function backing(scene) {
+  const material = new T.MeshBasicMaterial({ color: 0xaa8c60, side: T.DoubleSide, toneMapped: false, fog: false });
+  const wall = (length, holes, x, z, turn) => {
+    const shape = new T.Shape([new T.Vector2(0, 0), new T.Vector2(length, 0), new T.Vector2(length, 7.3), new T.Vector2(0, 7.3)]);
+    for (const [a, b, low, high] of holes) shape.holes.push(new T.Path([new T.Vector2(a, low), new T.Vector2(a, high), new T.Vector2(b, high), new T.Vector2(b, low)]));
+    const mesh = new T.Mesh(new T.ShapeGeometry(shape), material);
+    mesh.name = "wall-backing";
+    mesh.position.set(x, 0, z);
+    mesh.rotation.y = turn;
+    scene.add(mesh);
+  };
+  // art/second_copy/shared.py: doorways 2.2 m wide and windows 2.6 m, at 4,
+  // 12 and 20 m, each hole 2 cm clear of its reveals.
+  const side = [4, 12, 20].flatMap((y) => [
+    [y - 1.12, y + 1.12, 0.001, 3.32],
+    [y - 1.32, y + 1.32, 4.93, 6.62],
+  ]);
+  for (const x of [-4.06, 4.06]) wall(24, side, x, 0, Math.PI / 2);
+}
+
+export async function createView({ progress, interact, sound, toast, pause, journal, save, runs = () => true }) {
   const canvas = $("#room");
   const software = (() => {
     const probe = document.createElement("canvas").getContext("webgl2");
@@ -132,13 +299,20 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   setAnisotropy(software ? 1 : anisotropy);
   // The beaver pelts' fur (kind 6.45), a picture that tiles both ways.
-  const fur = new T.TextureLoader().load("assets/second_copy/fur.webp", (t) => {
+  const fur = new T.TextureLoader().load(asset("assets/second_copy/fur.webp"), (t) => {
     t.needsUpdate = true;
   });
   fur.colorSpace = T.SRGBColorSpace;
   fur.wrapS = fur.wrapT = T.RepeatWrapping;
   fur.anisotropy = software ? 1 : anisotropy;
-  const [model] = await Promise.all([
+  // The mottled stone (kind 0.3), laid flat on whichever way a face looks.
+  const stone = new T.TextureLoader().load(asset("assets/second_copy/stone.webp"), (t) => {
+    t.needsUpdate = true;
+  });
+  stone.colorSpace = T.SRGBColorSpace;
+  stone.wrapS = stone.wrapT = T.RepeatWrapping;
+  stone.anisotropy = software ? 1 : anisotropy;
+  const [model, , outside] = await Promise.all([
     loadSet(scene, software, anisotropy, {
       set: "assets/second_copy/room.bin",
       // The room's pictures and the walnut swatch (art/second_copy/atlas.py).
@@ -149,6 +323,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       textures: { materials: "assets/second_copy/materials.webp", thames: "assets/second_copy/bark.webp", dawn: "assets/second_copy/pictures2.webp" },
       probe: "assets/second_copy/env",
       lighting,
+      // Both shaders carry this: the full one and the plain one drawn while a
+      // slow computer walks. So it names nothing that only one of them has,
+      // and takes the face's direction from the picture itself.
+      power,
       // Kind 6 is the canoe hull (stage.py): its bark picture as a ratio to
       // the picture's own average, so each sewn sheet keeps its tone and
       // gains the bark's streaks and mottling.
@@ -156,31 +334,67 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       // Kind 6.45 is beaver fur: the fur picture as a ratio to its average,
       // repeated every 0.3 m (museum.FUR_SPAN / FUR_TILE = 8 repeats).
       // Kinds over 6.5 are Night Shift's ribbed glass, so stay under.
-      surface: `if(kind>5.5&&kind<6.15){
-        c*=texture2D(harbour,coords.xy).rgb/vec3(${BARK_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
-      }else if(kind>6.15&&kind<6.4){
-        c*=texture2D(dawn,coords.xy).rgb;
-      }else if(kind>6.4&&kind<6.5){
-        c*=texture2D(fur,coords.xy*8.).rgb/vec3(${FUR_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
-      }`,
-      uniforms: { fur: { value: fur } },
+      // Kind 0.3 is limestone. The hall's floor is laid in slabs, each cut
+      // from another part of the bed (shell.stone_floor's grid); walls show
+      // the bedding level.
+      albedo: `if(paint.a>5.5&&paint.a<6.15){
+        albedo*=texture2D(harbour,coords.xy).rgb/vec3(${mean(BARK_MEAN)});
+      }else if(paint.a>6.15&&paint.a<6.4){
+        albedo*=texture2D(sheet2,coords.xy).rgb;
+      }else if(paint.a>6.4&&paint.a<6.5){
+        albedo*=texture2D(fur,coords.xy*8.).rgb/vec3(${mean(FUR_MEAN)});
+      }else if(paint.a>.25&&paint.a<.35){
+        vec3 a=abs(cross(dFdx(at),dFdy(at)));
+        // A shaft's skin brings its own (museum._fluted). A face at 45
+        // degrees between two ways keeps to one of them.
+        vec2 q=a.y>a.x&&a.y>a.z?at.xz:a.x>a.z*1.05?at.zy:at.xy;
+        if(a.y>a.x&&a.y>a.z&&at.y<.03&&at.z>-24.&&abs(at.x)<4.1){
+          vec2 slab=floor(vec2((at.x+3.7)/.61667,(-at.z-.3)/.61579));
+          q=(cell(slab)>.5?q.yx:q)+vec2(cell(slab+7.),cell(slab+3.))*7.;
+          albedo*=.94+.12*cell(slab+11.);
+        }
+        albedo*=mix(vec3(1.),texture2D(stone,coords.x>.001?coords.xy*8.:q*.62).rgb/vec3(${mean(STONE_MEAN)}),.62);
+      }
+      if(at.y<.0005&&at.y>-.005)albedo*=1.-.72*joints(at);
+      else albedo*=1.-.86*grooves(at);`,
+      uniforms: { fur: { value: fur }, stone: { value: stone }, sheet2: { value: null } },
+      // The light atlas keeps the dark end of the real bounced light.
+      fineLight: true,
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.
       outside: false,
       onProgress: progress,
     }),
     W.loadFloor(),
+    // Without it the windows keep their plain bright panes.
+    new T.TextureLoader().loadAsync(asset("assets/second_copy/window.webp")).catch(() => null),
   ]);
+  if (outside) {
+    outside.colorSpace = T.SRGBColorSpace;
+    outside.wrapS = T.MirroredRepeatWrapping;
+    outside.anisotropy = software ? 1 : anisotropy;
+  }
   const { parts, uniforms } = model;
+  slim(model.meshes);
   uniforms.dawn.value.anisotropy = software ? 1 : anisotropy;
   uniforms.dawn.value.wrapS = T.ClampToEdgeWrapping;
   uniforms.dawn.value.needsUpdate = true;
+  uniforms.sheet2.value = uniforms.dawn.value;
   const { pose, pivots, animate } = mount(scene, parts);
   // Live props get a soft top light; the baked set lights itself.
   scene.add(new T.HemisphereLight(0xfff6ea, 0x5d564e, 1.5));
   const sun = new T.DirectionalLight(0xffffff, 0.9);
   sun.position.set(0.3, 3, 0.5);
   scene.add(sun);
+  viewOut(scene, parts, outside);
+  backing(scene);
   const live = props(scene, parts, uniforms);
+  // Draw only what the doorways let you see (sight.js). The doors turn on
+  // pivots and the live props stand in frames of their own.
+  const doors = new Set([parts["store-door"], parts["exit-door"]]);
+  const seeFrom = sight(
+    model.meshes.filter((m) => !doors.has(m.parent)),
+    live.frames(),
+  );
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -213,7 +427,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     enabled = false,
     dirty = true,
     lookInput,
-    zoom = false;
+    zoom = false,
+    forced = 0;
   let travel = 0,
     bob = 0,
     eye = W.EYE.stand,
@@ -249,7 +464,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // A still view is always drawn at full detail; only walking steps down.
     const pixels = small ? 98400 : low ? 1100000 : settled ? fullBudget : budget;
     const ratio = Math.max(devicePixelRatio, low || pixels < fullBudget ? 1 : 1.42);
-    const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    const dpr = forced || Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
     // Resizing the drawing buffer reallocates it (a visible hitch), so only
     // do it when the size really changes.
     const next2 = Math.floor(innerWidth * dpr) + "x" + Math.floor(innerHeight * dpr);
@@ -266,6 +481,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     camera.fov = zoom ? fov * 0.57 : fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    seeFrom(player.x, player.z, pose.store > 0);
   }
   function apply(state, game) {
     settleInput();
@@ -314,7 +530,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (small) model.preview(true);
     if (!hit) return;
     const name = hit.object.name;
-    const far = /^(panel-|hall-frame|rotunda-frame|frame-g3|partition|timeline-title|building|fire-doors)/.test(name) ? 4.5 : /^bay-/.test(name) ? 3.2 : 2.2;
+    const far = /^(panel-|hall-frame|rotunda-frame|frame-|timeline-title|building|fire-doors|cause-board|rail-map|map-lamp|log-board|flag-case|on-air|clock|suffrage-banner)/.test(name) ? 4.5 : /^(bay-|tag-|wheel-tracks|price-board|case-note|work-order|cart-board)/.test(name) ? 3.2 : 2.2;
     if (hit.distance > far) {
       toast("Out of reach.");
       return;
@@ -494,10 +710,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const elapsed = Math.max(0, (now - last) / 1000);
     const dt = Math.min(elapsed, 0.12);
     last = now;
-    const paused = dialog.open;
     mixScene(player, dialog.open && dialog.classList.contains("paused"));
-    // The clock only runs while you're in the room, not while you read.
-    if (!paused) {
+    // The clock runs while you read, as it would for anyone (main.js
+    // clockRuns says when it holds).
+    if (runs()) {
       since += elapsed;
       if (since > 1) {
         s.elapsed += Math.floor(since);
@@ -511,7 +727,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const traced = live.animate(s, dt);
     const anim = moved || traced;
     if (anim) dirty = true;
-    if (!active() && !anim) return;
+    // Behind an open page the room is drawn once for each change.
+    if (!active() && !anim && !dirty) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
     const moving = walking || anim;
     if (walking && elapsed < 0.39) {
@@ -594,6 +811,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     eye = eyeTarget();
     dirty = true;
   }
+  // For pictures: draw this many pixels to each one of the page's, past the
+  // budget, to be shrunk smooth afterwards. 0 goes back to the budget.
+  function resolution(n) {
+    forced = n;
+    scale(false, true);
+    dirty = true;
+  }
   // Something changed in the game: redraw, and move the live props.
   function refresh() {
     animate(s, 0);
@@ -607,6 +831,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     examine,
     capture,
     quality,
+    resolution,
     teleport,
     get player() {
       return player;
@@ -614,9 +839,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     pose,
     parts,
     camera,
-    // For tests: draw once now, even with the loop idle.
-    draw() {
+    // For tests: draw once now, even with the loop idle, and with every
+    // room if asked.
+    draw({ all = false } = {}) {
       orient();
+      if (all) seeFrom.all();
       live.update(s, c);
       renderer.render(scene, camera);
     },

@@ -192,6 +192,21 @@ export function sound(kind, value) {
       // The guard desk's line ringing.
       for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++) tone(r * 1.6 + i * 0.05, i % 2 ? 440 : 480, 0.05, 0.03, 1, "square");
       break;
+    case "static":
+      // Tuning across the dial: hiss, a whistle sliding past, then quiet.
+      burst(0, 2600, 0.5, 0.07, "bandpass", 0.5);
+      tone(0.08, 2200, 0.3, 0.012, 0.35);
+      break;
+    case "clunk":
+      // A television's channel knob.
+      burst(0, 700, 0.07, 0.22, "lowpass");
+      burst(0.03, 1900, 0.04, 0.09);
+      burst(0.12, 5200, 0.35, 0.02, "highpass");
+      break;
+    case "alarm":
+      // The fire doors' local alarm: two tones, turn about.
+      for (let i = 0; i < 8; i++) tone(i * 0.24, i % 2 ? 960 : 1240, 0.22, 0.05, 1, "square");
+      break;
     case "horn":
       // The bus outside, two short blasts.
       tone(0, 311, 0.45, 0.05, 1, "sawtooth");
