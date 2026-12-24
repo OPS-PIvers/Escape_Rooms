@@ -10,6 +10,7 @@ from random import Random
 
 import bpy
 from props import books, reading, shelving, tables
+from props.boiler_room import tin, tin_red
 
 from classroom import ink_black, wall, floor_boards, chair, HEIGHT
 from layout import UV
@@ -157,7 +158,8 @@ def deck():
             with group((x, y, DECK), rot=(0, 0, turn)):
                 reading.carton(w2, 0.32, h2)
         # Under the deck: dust, a forgotten tin, the loose board.
-        box(-5.6, 3.3, 0.04, 0.16, 0.12, 0.08, aged, 0.006)
+        with up_close(), group((-5.6, 3.3, 0)):
+            tin(0.055, 0.135, tin_red, fill=None)
     with item("floorboard"), up_close():
         box(BOARD[0], BOARD[1], 0.006, 0.13, 0.62, 0.016, maple, 0.002)
         box(BOARD[0], BOARD[1] + 0.26, 0.016, 0.02, 0.02, 0.006, iron, 0.002)

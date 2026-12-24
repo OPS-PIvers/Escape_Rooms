@@ -94,8 +94,10 @@ def panelled(w, h, m, *, pane):
 
 def braced(w, h, m):
     """Matchboard cellar door with a compression brace, straps and pull."""
+    # Tongued boards: each eased edge drops to the tongue in the joint.
+    box(w / 2, 0, (h + GAP) / 2, w - 0.02, 0.026, h - GAP - 0.004, m, 0)
     for k in range(7):
-        box(w * (k + 0.5) / 7, 0, (h + GAP) / 2, w / 7, 0.046, h - GAP, m, 0.003)
+        box(w * (k + 0.5) / 7, 0, (h + GAP) / 2, w / 7 - 0.0035, 0.046, h - GAP, m, 0.0045)
     for z in (0.28, h - 0.28):
         box(w / 2, 0.038, z, w - 0.018, 0.03, 0.12, m, 0.004)
         # Forged strap hinge: real thickness, a rounded tail and domed nails.

@@ -62,5 +62,8 @@ PROPS = [
     ("knit scarf", C.knit_scarf, (0.3, -1.0, 0.15)),
     ("loving cup", lambda: C.loving_cup(("DISTRICT NO. 4", "SPELLING")), (0.3, -1.0, 0.25)),
     ("globe bowl", lambda: C.globe_bowl(0.21, False, 0.1), (0.3, -0.8, 1.0)),
+    ("pencil jar", C.pencil_jar, (0.3, -1.0, 0.5)),
+    ("apple", C.apple, (0.3, -1.0, 0.4)),
+    ("school slate", lambda: C.school_slate(sums=((-0.09, 0.04, "7 x 8 = 56", 0.03),)), (0.2, -0.6, 1.0)),
     ("door snow", B.drifted_snow, (0.3, 1.0, 0.6)),
 ]

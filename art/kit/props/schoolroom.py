@@ -5,19 +5,30 @@ silver prize cup.
 Built at the origin, front toward -Y."""
 
 from math import asin, cos, exp, pi, sin, sqrt, tau
+from pathlib import Path
 from random import Random
+
+from mathutils import Vector
 
 from forms import loft, sheet
 from props.boiler_room import casting, spline, swept, valve_wheel, worn_casting
-from studio import bar, brass, cyl, group, lathe, mark, material, mesh, text, tube
+from props.workspace import pencil
+from studio import bar, box, brass, cyl, group, lathe, mark, material, mesh, text, tube, wood
 
-radiator_silver = material("Radiator aluminium enamel", "a9a79f", 0.46, 0.35, speckle=20, micro=120)
+radiator_silver = material("Radiator aluminium enamel", "a9a79f", 0.53, 0.35, speckle=20, micro=120)
 nickel = material("Vent nickel", "b9b6ac", 0.24, 0.6)
 knit = material("Red knit wool", "8a2a22", 0.95, speckle=60)
 pasteboard = material("Globe pasteboard", "bda67c", 0.9, speckle=18, micro=200)
 cup_silver = material("Prize cup silver", "c9c6bd", 0.2, 0.92, speckle=10)
 base_black = material("Prize cup base", "17130f", 0.22, coat=0.5)
 engraved = material("Engraved letters", "2c2822", 0.6)
+stoneware = material("Salt-glazed stoneware", "6d4b30", 0.3, coat=0.5, speckle=24)
+jar_dark = material("Stoneware inside", "2b1d13", 0.7)
+apple_skin = material("Apple polish", "8e1b14", 0.28, coat=0.5)
+apple_stalk = material("Apple stalk", "3b2614", 0.8)
+slate_grey = material("School slate", "605f5a", 0.62, speckle=14, micro=120)
+slate_chalk = material("Old chalk on slate", "a9adab", 0.95)
+HAND = str(Path(__file__).resolve().parents[2] / "media_center" / "fonts" / "kalam-latin-400-normal.woff")
 lining = material("Globe lining felt", "3d2a24", 0.95, speckle=40)
 
 
@@ -183,3 +194,60 @@ def loving_cup(words=("COUNTY", "SPELLING BEE"), h=0.27):
             curl = [(s * (0.0905 + 0.0085 * (1 - t) * cos(1.2 + 5.2 * t)), 0, 0.066 + 0.1855 + 0.0085 * (1 - t) * sin(1.2 + 5.2 * t)) for t in [i / 14 for i in range(14)]]
             swept(curl, [0.003 - 0.0012 * i / 13 for i in range(14)], cup_silver, 10)
 
+
+def pencil_jar(count=5):
+    """A squat stoneware jar of sharpened pencils. Each stands with its foot
+    across the jar and leans on the lip, all turned the same way round, so no
+    two cross."""
+    mark("furniture", w=0.09, d=0.09, h=0.17)
+    lathe(0, 0, 0, [(0, 0), (0.031, 0), (0.034, 0.003), (0.0347, 0.03), (0.0342, 0.076), (0.0358, 0.084), (0.0366, 0.089), (0.0355, 0.093), (0.0325, 0.0925), (0.0311, 0.088)], stoneware, 40)
+    lathe(0, 0, 0, [(0.0311, 0.088), (0.0305, 0.07), (0.0302, 0.018), (0.027, 0.011), (0, 0.0105)], jar_dark, 40)
+    for i in range(count):
+        a = i * tau / count + 0.3
+        foot = Vector((0.0225 * cos(a + 2.2), 0.0225 * sin(a + 2.2), 0.0145))
+        lip = Vector((0.0268 * cos(a), 0.0268 * sin(a), 0.0925))
+        way = (lip - foot).normalized()
+        long = (0.137, 0.112, 0.146, 0.128, 0.121)[i % 5]
+        # The rubber end stands in the jar; one was put in the wrong way up.
+        up = -1 if i == 3 else 1
+        middle = foot + way * (long / 2 + 0.019)
+        with group(tuple(middle), rot=tuple((way * up).to_track_quat("X", "Z").to_euler())), group((0, 0, -0.0036)):
+            pencil(long)
+
+
+def apple(r=0.039):
+    """An apple for the teacher: shoulders, a stalk in its hollow, and the
+    five faint lobes it stands on."""
+    mark("furniture", w=2 * r, d=2 * r, h=0.085)
+    k = r / 0.039
+    side = spline([(0.0005, 0.0075, 0), (0.007, 0.0045, 0), (0.0135, 0.0002, 0), (0.0225, 0.002, 0), (0.0315, 0.0115, 0), (0.0375, 0.027, 0), (0.039, 0.0415, 0), (0.0358, 0.055, 0), (0.0275, 0.0645, 0), (0.0175, 0.0668, 0), (0.009, 0.0625, 0), (0.004, 0.0562, 0), (0.0005, 0.0545, 0)], 3, closed=False)
+    n = 36
+    verts = []
+    for p in side:
+        low = max(0.0, 1 - p[1] / 0.045)
+        high = max(0.0, (p[1] - 0.045) / 0.022)
+        for i in range(n):
+            t = i * tau / n
+            f = 1 + (0.075 * low + 0.03 * high) * cos(5 * t) + 0.022 * cos(t + 0.8) + 0.012 * cos(2 * t)
+            verts.append((p[0] * f * cos(t) * k, p[0] * f * sin(t) * k, (p[1] + 0.0016 * high * cos(t - 0.6)) * k))
+    rows = len(side)
+    faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(rows - 1) for i in range(n)]
+    mesh("Apple", verts, faces, apple_skin, True)
+    stalk = [(0, 0, 0.053 * k), (0.0006, 0.0004, 0.062 * k), (0.0022, 0.0012, 0.072 * k), (0.0052, 0.0022, 0.081 * k)]
+    line = spline(stalk, 4, closed=False)
+    swept(line, [0.0011 + 0.0009 * (i / (len(line) - 1)) ** 4 for i in range(len(line))], apple_stalk, 8)
+
+
+def school_slate(w=0.3, h=0.22, sums=()):
+    """A scholar's slate lying flat: a grey panel let into a lapped wooden
+    frame, with the ghost of the last lesson on it."""
+    rail, thick = 0.023, 0.011
+    for s in (-1, 1):
+        box(0, s * (h - rail) / 2, thick / 2, w, rail, thick, wood, 0.0022)
+        # The stiles run under the rails at the lapped corners.
+        box(s * (w - rail) / 2, 0, thick / 2 - 0.0006, rail, h - 0.004, thick - 0.0012, wood, 0.0018)
+        for t in (-1, 1):
+            cyl(s * (w - rail) / 2, t * (h - rail) / 2, thick, 0.0022, 0.0008, brass, n=10)
+    box(0, 0, 0.0055, w - 2 * rail + 0.006, h - 2 * rail + 0.006, 0.005, slate_grey, 0)
+    for x, y, words, size in sums:
+        text(words, x, y, 0.0083, size, slate_chalk, HAND, (0, 0, 0.03))

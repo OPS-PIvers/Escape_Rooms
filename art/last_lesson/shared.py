@@ -75,6 +75,9 @@ def brickwork(w, z0, z1, loose=None, colour=0, left=0.0, right=0.0, joint=None):
                 box((a + b) / 2, 0.0155 + jitter, z, b - a - 0.008, 0.095, 0.106, bricks[h], 0.004)
             continue
         last = b > w / 2 - 0.001
+        # A brick that turns the corner runs right out to it, flush, or its
+        # end leaves a notch down the arris.
+        ends = [0.004, 0.004]
         if not last:
             box(b, -face / 2, z, 0.0075, face, 0.106, joint, 0)
         end = b + face if last and right else b
@@ -82,6 +85,11 @@ def brickwork(w, z0, z1, loose=None, colour=0, left=0.0, right=0.0, joint=None):
             box((a + end) / 2, -face / 2, z + 0.058, end - a, face, 0.0095, joint, 0)
         if last and j % 2 == 0:
             b += right
+            if right:
+                ends[1], jitter = 0.0, 0.0
         elif a < 0.001 - w / 2 and j % 2:
             a -= left
-        box((a + b) / 2, -0.012 + jitter, z, b - a - 0.008, 0.04, 0.106, bricks[h], 0.004)
+            if left:
+                ends[0], jitter = 0.0, 0.0
+        a, b = a + ends[0], b - ends[1]
+        box((a + b) / 2, -0.012 + jitter, z, b - a, 0.04, 0.106, bricks[h], 0.004)

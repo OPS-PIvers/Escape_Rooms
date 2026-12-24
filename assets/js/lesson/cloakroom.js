@@ -327,7 +327,8 @@ export function cloakroom(scene, parts) {
   const torch = add(g, new T.Group(), 0.097, -0.6, 0.223);
   torch.rotation.z = -0.17;
   const steel = standard(0xb3a185, 0.6, 0.28),
-    rubber = standard(0x201e19, 0.2, 0.54);
+    rubber = standard(0x8f8a7e, 0.55, 0.36),
+    seam = standard(0x1d1b17, 0.1, 0.7);
   add(
     torch,
     mesh(
@@ -345,6 +346,9 @@ export function cloakroom(scene, parts) {
       rubber,
     ),
   );
+  for (const y of [0.012, 0.022, 0.032, 0.042]) add(torch, mesh(new T.CylinderGeometry(0.0173, 0.0173, 0.0016, 24), seam), 0, y, 0);
+  // The glass, sunk in its bezel.
+  add(torch, mesh(new T.CylinderGeometry(0.02, 0.02, 0.0012, 24), standard(0xdfe6e4, 0.1, 0.12)), 0, 0.0848, 0);
   for (const y of [0.063, 0.076, 0.083]) add(torch, mesh(new T.CylinderGeometry(0.0255, 0.0255, 0.003, 20), steel), 0, y, 0);
   add(torch, mesh(softBox(0.013, 0.017, 0.006, 0.002), steel), 0, 0.035, 0.016);
   // The welt of the pocket: a strip of the same tweed lying on the coat's

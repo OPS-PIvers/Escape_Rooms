@@ -37,9 +37,12 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Knitted scarf on a peg | `schoolroom.knit_scarf(front, back, width)` | Peg at the origin, wall behind +Y |
 | Silver prize cup | `schoolroom.loving_cup(words, h)` | Two handles, engraved words, on a turned black base. Front to −Y |
 | Inside of an opening globe | `schoolroom.globe_bowl(r, up, floor)` | One call for each half. `floor` adds a felt shelf below the equator |
+| Teacher's desk things | `schoolroom.pencil_jar(count)`, `apple(r)` | Stoneware jar of sharpened pencils, and an apple. Base at z = 0 |
+| Framed school slate | `schoolroom.school_slate(w, h, sums)` | Lies flat. `sums` are `(x, y, words, size)` in chalk |
 | Boiler and its fittings | `boiler_room.sectional_boiler`, `steam_gauge`, `stovepipe`, `ash_can`, `coal_heap` | Front to −Y |
 | Workshop | `boiler_room.carpenters_bench`, `tool_board` and the hand tools it hangs | Painted outline round every tool |
-| Rubble stone wall | `boiler_room.rubble_wall(w, z0, z1, holes, seed, dress)` | Face at y = 0 toward −Y. Holes for doors and windows. Each stone has a light chart of its own; The Last Lesson's `light.js::schoolDetail` draws the worn limewash and pits (families 21 and 22) |
+| Rubble stone wall | `boiler_room.rubble_wall(w, z0, z1, holes, seed, dress)` | Face at y = 0 toward −Y. Holes for doors and windows. Stones stand up to 3 cm proud and the raked mortar lies 1 cm behind, coming flush at the ends and openings. Each stone has a light chart of its own; The Last Lesson's `light.js::schoolDetail` draws the worn limewash, pits and raking light (families 21 and 22) |
+| Snow drifted under a door | `boiler_room.drifted_snow(w, reach, height)` | Door at y = 0, drift toward +Y |
 | Wind-up gramophone | `boiler_room.gramophone()` | 78 on the turntable, ribbed horn |
 | Tailor's dummy, stage star, costume trunk | `theatre.dress_form`, `dress_seams`, `play_star`, `steamer_trunk` | Origin on the floor. In a baked room give the seams a piece of their own that casts no shadow |
 | Enamel pendant, barn lantern | `reading.enamel_pendant(drop, r, rod)`, `reading.barn_lantern(drop, paint)` | Hang from the origin. Add the light yourself. Use a dark `paint` when the light is inside the globe |

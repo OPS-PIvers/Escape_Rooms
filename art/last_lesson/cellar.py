@@ -87,7 +87,11 @@ def shell():
     with group((X1, Y1, 0), rot=(0, 0, -pi / 2)):
         kit.rubble_wall(d, FLOOR, CEIL, seed=12)
     with group((X0, Y0, 0), rot=(0, 0, pi / 2)):
-        kit.rubble_wall(d, FLOOR, CEIL, [(CHUTE[0] - Y0, CHUTE[1] - Y0, CHUTE[2], CHUTE[3])], seed=13, dress=0.01)
+        a, b = CHUTE[0] - Y0, CHUTE[1] - Y0
+        kit.rubble_wall(d, FLOOR, CEIL, [(a, b, CHUTE[2], CHUTE[3]), (a - 0.13, b + 0.13, CHUTE[3], CHUTE[3] + 0.105)], seed=13, dress=0.004)
+        # A hewn lintel carries the wall over the coal chute's window.
+        with up_close():
+            box((a + b) / 2, 0.07, CHUTE[3] + 0.0525, b - a + 0.25, 0.18, 0.1, rough_pine, 0.007)
     with group((X1, Y0, 0), rot=(0, 0, pi)):
         # A return behind the hinge leaves room for the thickness of the
         # planks when the door swings fully out into the yard.
@@ -274,16 +278,19 @@ def coal_bin():
     with item("chute"):
         ya, yb, za, zb = CHUTE
         wy, wz = (ya + yb) / 2, (za + zb) / 2
+        # Hung well back in the thickness of the wall, over a sloping sill.
+        x = X0 - 0.165
         for y in (ya + 0.025, yb - 0.025):
-            box(X0 + 0.02, y, wz, 0.09, 0.05, zb - za, oak, 0.005)
+            box(x, y, wz, 0.07, 0.05, zb - za, oak, 0.004)
         for z in (za + 0.025, zb - 0.025):
-            box(X0 + 0.02, wy, z, 0.09, yb - ya - 0.1, 0.05, oak, 0.005)
-        box(X0 + 0.02, wy, wz, 0.012, yb - ya - 0.1, zb - za - 0.1, snowglass, 0)
-        box(X0 + 0.034, wy, wz, 0.022, 0.018, zb - za - 0.1, oak, 0.003)
+            box(x, wy, z, 0.07, yb - ya - 0.1, 0.05, oak, 0.004)
+        box(x, wy, wz, 0.012, yb - ya - 0.1, zb - za - 0.1, snowglass, 0)
+        box(x + 0.014, wy, wz, 0.022, 0.018, zb - za - 0.1, oak, 0.003)
         with up_close():
-            cyl(X0 + 0.07, wy, za + 0.03, 0.008, 0.012, iron, (0, pi / 2, 0), n=16)
-            box(X0 + 0.074, wy, za + 0.03, 0.006, 0.012, 0.05, iron, 0.002)
-    light((X0 + 0.05, wy, wz), 17, "8fb0ea", 0.48, (-3.0, 1.35, FLOOR), 0.24)
+            box(X0 - 0.062, wy, za + 0.03, 0.146, yb - ya - 0.004, 0.022, kit.whitewash_joint, 0.004, (0, 0.2, 0))
+            cyl(x + 0.041, wy, za + 0.028, 0.008, 0.012, iron, (0, pi / 2, 0), n=16)
+            box(x + 0.047, wy, za + 0.022, 0.006, 0.012, 0.044, iron, 0.002)
+    light((x + 0.03, wy, wz), 26, "8fb0ea", 0.48, (-3.0, 1.35, FLOOR), 0.24)
 
 
 def ladder():

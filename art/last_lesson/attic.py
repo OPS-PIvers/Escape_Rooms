@@ -11,7 +11,7 @@ from math import atan2, cos, pi, sin
 from random import Random
 
 from classroom import CHIMNEY, HALF_X, HALF_Y, HATCH, HEIGHT, desk_frame, desk_lid
-from props import books, theatre
+from props import books, schoolroom, theatre
 from props.boiler_room import spline, swept
 from shared import CORNER, brickwork, cream, oak, pine, rafter
 import studio
@@ -372,9 +372,11 @@ def clutter():
         theatre.dress_seams()
     # Slates tied with string, a stack of readers, a broken globe stand.
     with item("slates"):
-        for k in range(6):
-            box(0.4 + 0.004 * k, 0.75, FLOOR + 0.012 + k * 0.014, 0.3, 0.22, 0.012, wood, 0.002, (0, 0, 0.05 * (k % 3)))
-            box(0.4 + 0.004 * k, 0.75, FLOOR + 0.019 + k * 0.014, 0.26, 0.18, 0.002, dark, 0.0, (0, 0, 0.05 * (k % 3)))
+        with up_close():
+            for k in range(6):
+                turn = (0.0, 0.05, 0.1, 0.02, 0.07, -0.04)[k]
+                with group((0.4 + 0.004 * k, 0.75, FLOOR + 0.0012 + k * 0.0118), rot=(0, 0, turn)):
+                    schoolroom.school_slate(sums=[(-0.045, 0.045, "7 \u00d7 8 = 56", 0.03), (-0.04, 0.0, "9 \u00d7 6 = 54", 0.03), (-0.035, -0.046, "8 \u00d7 12 =", 0.03)] if k == 5 else ())
         # The readers nobody packed, in two leaning piles.
         with up_close():
             for x, y, turn, count, seed in ((2.03, 0.93, 0.16, 7, 21), (1.7, 1.0, -0.22, 4, 6)):

@@ -305,8 +305,8 @@ export function props(scene, parts, pivots, c0, lighting) {
   // The attic's gable vents, behind their louvres.
   view("vent-east.webp", new T.CircleGeometry(0.25, 48), [3.994, 4.95, 0], -Math.PI / 2, "vent-east");
   view("vent-west.webp", new T.CircleGeometry(0.25, 48), [-3.994, 4.95, 0], Math.PI / 2, "vent-west");
-  // The coal chute window in the boiler room.
-  view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-3.933, -0.65, -1.0], Math.PI / 2, "chute");
+  // The coal chute window in the boiler room, back in the depth of the wall.
+  view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-4.156, -0.65, -1.0], Math.PI / 2, "chute");
   const flakes = 1000;
   const seeds = new Float32Array(flakes * 3);
   for (let i = 0; i < flakes; i++) {

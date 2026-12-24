@@ -8,6 +8,16 @@ const PI = Math.PI;
 const sides = [-1, 1];
 const red = 0x823324;
 
+// Value noise for the snow and the brass, by position in the yard.
+const GRAINS = `
+        float flake(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float grains(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3. - 2. * f);
+          return mix(mix(mix(flake(i), flake(i + vec3(1, 0, 0)), f.x), mix(flake(i + vec3(0, 1, 0)), flake(i + vec3(1, 1, 0)), f.x), f.y),
+                     mix(mix(flake(i + vec3(0, 0, 1)), flake(i + vec3(1, 0, 1)), f.x), mix(flake(i + vec3(0, 1, 1)), flake(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+        }`;
+
 // Snow that has settled and frozen: every loaf along the rails sags and
 // swells in its own place, and up close the crust is granular.
 function crusted(material) {
@@ -45,14 +55,7 @@ function crusted(material) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        `varying vec3 vSnowAt;
-        float flake(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-        float grains(vec3 p) {
-          vec3 i = floor(p), f = fract(p);
-          f = f * f * (3. - 2. * f);
-          return mix(mix(mix(flake(i), flake(i + vec3(1, 0, 0)), f.x), mix(flake(i + vec3(0, 1, 0)), flake(i + vec3(1, 1, 0)), f.x), f.y),
-                     mix(mix(flake(i + vec3(0, 0, 1)), flake(i + vec3(1, 0, 1)), f.x), mix(flake(i + vec3(0, 1, 1)), flake(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-        }
+        `varying vec3 vSnowAt;${GRAINS}
         void main() {`,
       )
       .replace(
@@ -70,11 +73,44 @@ function crusted(material) {
   return material;
 }
 
+// Brass that has hung on a school door for sixty years: rubbed bright where
+// hands go, brown in between, brushed level and never quite flat.
+function tarnished(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vBrassAt;\nvoid main() {")
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\n  vBrassAt = (modelMatrix * vec4(transformed, 1.)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `varying vec3 vBrassAt;${GRAINS}\nvoid main() {`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float near = 1. - smoothstep(1.2, 5., length(vViewPosition));
+        float brushed = mix(.5, grains(vBrassAt * vec3(24., 620., 24.)), near);
+        float dull = smoothstep(.34, .72, .6 * grains(vBrassAt * 8.) + .28 * grains(vBrassAt * 31.) + .12 * grains(vBrassAt * 120.));
+        diffuseColor.rgb *= mix(vec3(1.05, 1., .92), vec3(.4, .36, .32), dull * .8) * (.86 + .28 * brushed);`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor - .14 + .34 * dull + .1 * brushed, .1, 1.);`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        normal = normalize(normal + .2 * (vec3(grains(vBrassAt * 6.), grains(vBrassAt * 6. + 31.), grains(vBrassAt * 6. + 67.)) - .5) + vec3(0., .12 * (brushed - .5), 0.));`,
+      );
+  };
+  material.customProgramCacheKey = () => "tarnished brass";
+  return material;
+}
+
 // Boards with the same finish share a single draw call. The first axis is
 // the grain, so turn the whole board for stiles, posts and balusters.
 function timber(scene) {
   const r = seeded(9204);
-  const surface = canvasMap(
+  // `chipped` edges suit clapboards; the door is one careful coat of paint.
+  const boards = (chipped) => canvasMap(
     1024,
     160,
     (ctx, w, h) => {
@@ -90,7 +126,7 @@ function timber(scene) {
         ctx.bezierCurveTo(x + 90, y + r() * 2, x + 170, y + 3 - r() * 4, x + 280 * r(), y + 5 * r() - 2.5);
         ctx.stroke();
       }
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < chipped; i++) {
         const x = r() * w,
           y = r() < 0.6 ? r() * 8 : h - r() * 10;
         ctx.fillStyle = "rgba(112,60,44," + r() * 0.7 + ")";
@@ -100,6 +136,7 @@ function timber(scene) {
     },
     1,
   );
+  const surface = boards(42), smooth = boards(0);
   const paint = (tint) => printed(surface, 0.73, { color: tint, bumpMap: surface, bumpScale: 0.009 });
   const m = {
     white: paint(0xf8f5e9),
@@ -107,7 +144,7 @@ function timber(scene) {
     rail: paint(0x82634d),
     porch: paint(0xa78766),
     green: paint(0x3e574d),
-    door: printed(surface, 0.5, { color: 0x3c5247, bumpMap: surface, bumpScale: 0.014 }),
+    door: printed(smooth, 0.5, { color: 0x3c5247, bumpMap: smooth, bumpScale: 0.014 }),
     red: paint(red),
     trim: paint(0x7f9286),
     lap: paint(0xb9b8b0),
@@ -188,12 +225,20 @@ function fence(plank) {
 function sash(plank, x, z) {
   const at = z - 6;
   plank("trim", x, 2.06, at + 5.93, 1.45, 2.37, 0.12);
-  plank("ink", x, 2.06, at + 5.85, 1.29, 2.23, 0.088);
+  plank("ink", x, 2.06, at + 5.85, 1.24, 2.2, 0.088);
+  // Pulley stiles: the frame comes right up to the sash on both sides.
+  for (const side of sides) plank("trim", x + side * 0.655, 2.06, at + 5.835, 2.23, 0.07, 0.1, 0, 0, PI / 2);
   for (const dx of [-0.627, -0.197, 0.197, 0.627])
     plank("cream", x + dx, 2.06, at + 5.77, 2.12, Math.abs(dx) < 0.3 ? 0.028 : 0.085, 0.079, 0, 0, PI / 2);
   for (let i = 0; i < 5; i++) plank("cream", x, 1.032 + 0.515 * i, at + 5.77, 1.24, i % 2 === 1 ? 0.03 : 0.08, 0.085);
   for (const y of [0.91, 3.24]) {
-    plank("red", x, y - 0.05, at + 5.81, 1.46, 0.038, 0.26);
+    plank("trim", x, y - 0.05, at + 5.81, 1.45, 0.038, 0.25);
+    // Where the newer green has flaked, the old red shows.
+    for (let i = 0, a = -0.7; a < 0.62; i++) {
+      const w = 0.03 + 0.17 * Math.abs(Math.sin(x * 7.3 + y * 5.1 + i * 2.4)), gap = 0.05 + 0.3 * Math.abs(Math.sin(x * 3.1 + y + i * 1.7));
+      plank("red", x + a + w / 2, y - 0.05 + 0.006 * Math.sin(i * 5 + x), at + 5.81, w, 0.022, 0.254);
+      a += w + gap;
+    }
     plank("trim", x, y, at + 5.8, 1.53, 0.099, 0.31);
     plank("snow", x, y + 0.081, at + 5.732, 1.51, 0.07, 0.164);
   }
@@ -319,7 +364,7 @@ function fielded(w, h) {
 // The front door: rails and stiles round four fielded panels, painted the
 // green of the porch, with a brass knob, a letter plate and a kick plate.
 function entrance(scene, plank, door) {
-  const brass = standard(0xa07639, 0.72, 0.33);
+  const brass = tarnished(standard(0xb98a46, 0.95, 0.3));
   const part = (mat, x, y, z, w, h, d, bevel = 0.006) => {
     const m = add(scene, mesh(softBox(w, h, d, bevel), mat), x, y, z);
     m.castShadow = m.receiveShadow = true;
@@ -350,9 +395,7 @@ function entrance(scene, plank, door) {
   part(brass, 0, 1.565, 5.712, 0.27, 0.07, 0.008, 0.003);
   part(brass, 0, 1.565, 5.706, 0.21, 0.034, 0.008, 0.003);
   // The kick plate, scuffed dull along its foot and held by eight screws.
-  const kicked = brass.clone();
-  kicked.roughness = 0.5;
-  kicked.color.multiplyScalar(0.82);
+  const kicked = tarnished(standard(0x9d7440, 0.92, 0.44));
   part(kicked, 0, 0.56, 5.712, 1.17, 0.145, 0.008, 0.003);
   const slot = standard(0x2a2015, 0.3, 0.7);
   for (let i = 0; i < 8; i++) {
@@ -376,7 +419,7 @@ function facade(scene, plank, white, door) {
     for (const x of [side * 2.03, side * 3.93]) sash(plank, x, 6);
   }
   entrance(scene, plank, door);
-  const keyplate = standard(0xa07639, 0.64, 0.35);
+  const keyplate = tarnished(standard(0xa07639, 0.8, 0.35));
   const pass = canvasMap(
     310,
     368,
@@ -441,8 +484,23 @@ function facade(scene, plank, white, door) {
   // The open belfry and its weathered copper cap.
   plank("white", 0, 7.47, 6.36, 1.2, 0.66, 1.23);
   for (const side of sides)
-    for (const fr of sides) plank("white", side * 0.52, 8.27, 6.36 + fr * 0.52, 1.24, 0.115, 0.115, 0, 0, PI / 2);
-  for (const y of [7.825, 8.875]) plank("green", 0, y, 6.36, 1.46, 0.12, 1.46);
+    for (const fr of sides) plank("white", side * 0.52, 8.47, 6.36 + fr * 0.52, 1.64, 0.115, 0.115, 0, 0, PI / 2);
+  for (const y of [7.825, 9.275]) plank("green", 0, y, 6.36, 1.46, 0.12, 1.46);
+  // The bell hangs from a headstock between the posts, a rope wheel beside it.
+  plank("wood", 0, 9.1, 6.36, 0.98, 0.1, 0.12);
+  const gudgeon = standard(0x373638, 0.42, 0.54);
+  for (const side of sides) {
+    add(scene, mesh(new T.CylinderGeometry(0.022, 0.022, 0.16, 14), gudgeon), side * 0.5, 9.1, 6.36).rotation.z = PI / 2;
+    add(scene, mesh(new T.TorusGeometry(0.075, 0.014, 10, 24, PI), gudgeon), side * 0.075, 9.02, 6.36).rotation.y = PI / 2;
+  }
+  const wheel = add(scene, new T.Group(), 0.4, 9.1, 6.36);
+  wheel.rotation.y = PI / 2;
+  add(wheel, mesh(new T.TorusGeometry(0.2, 0.013, 10, 40), gudgeon));
+  for (let i = 0; i < 6; i++) {
+    const spoke = add(wheel, mesh(new T.CylinderGeometry(0.008, 0.008, 0.2, 8), gudgeon), 0.1 * Math.sin((i * PI) / 3), 0.1 * Math.cos((i * PI) / 3), 0);
+    spoke.rotation.z = (-i * PI) / 3;
+  }
+  add(scene, mesh(new T.CylinderGeometry(0.008, 0.008, 1.05, 8), standard(0x9b8a68, 0, 0.95)), 0.4, 8.42, 6.16);
   const bell = add(
     scene,
     mesh(
@@ -458,13 +516,14 @@ function facade(scene, plank, white, door) {
       keyplate,
     ),
     0,
-    8.15,
+    8.52,
     6.36,
   );
+  bell.scale.setScalar(0.78);
   bell.castShadow = true;
   for (const [y, c] of [
-    [9.42, 0x354b40],
-    [9.48, 0xf7faff],
+    [9.82, 0x354b40],
+    [9.88, 0xf7faff],
   ]) {
     const cone = add(scene, mesh(new T.ConeGeometry(1.15, 1.1, 4), standard(c)), 0, y, 6.36);
     cone.rotation.y = PI / 4;

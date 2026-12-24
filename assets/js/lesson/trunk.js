@@ -298,6 +298,7 @@ export function travelTrunk(scene, parts, pivots) {
   const metal = wornTin(),
     wood = standard(0x774225, 0.05, 0.58),
     brass = standard(0xd2a159, 0.55, 0.39),
+    hide = standard(0x5b321c, 0.02, 0.52),
     lining = trunkLining();
   panel(body, 0.808, 0.042, 0.47, wood, 0, 0.021, 0, 0.008);
   panel(body, 0.756, 0.03, 0.445, lining, 0, 0.057, 0, 0.009);
@@ -311,7 +312,15 @@ export function travelTrunk(scene, parts, pivots) {
       panel(body, 0.036, 0.37, 0.017, wood, sign * 0.28, 0.19, j * 0.233);
       panel(body, 0.049, 0.056, 0.042, brass, sign * 0.383, 0.062, j * 0.217, 0.006);
     }
-    panel(body, 0.025, 0.039, 0.225, wood, sign * 0.403, 0.233, 0, 0.009);
+    // A stitched leather grip in two brass loops, hanging against the end.
+    const grip = [[-0.082, 0.246, 0.402], [-0.074, 0.236, 0.409], [-0.055, 0.218, 0.418], [0, 0.208, 0.422], [0.055, 0.218, 0.418], [0.074, 0.236, 0.409], [0.082, 0.246, 0.402]];
+    const hold = add(body, curve(grip.map(([z, y, x]) => [sign * x, y, z]), 0.0092, hide));
+    hold.castShadow = true;
+    for (const j of [-1, 1]) {
+      panel(body, 0.004, 0.046, 0.05, brass, sign * 0.401, 0.246, j * 0.084, 0.0015);
+      add(body, mesh(new T.TorusGeometry(0.0125, 0.0034, 8, 20), brass), sign * 0.409, 0.24, j * 0.073).rotation.x = j * 0.7;
+      for (const y of [-0.015, 0.015]) add(body, mesh(new T.SphereGeometry(0.0042, 10, 8), brass), sign * 0.4035, 0.246 + y, j * 0.097);
+    }
   }
   const letters = printed(initials(), 0.8, { transparent: true, depthWrite: false });
   add(body, mesh(new T.PlaneGeometry(0.294, 0.106), letters), 0, 0.217, 0.23);

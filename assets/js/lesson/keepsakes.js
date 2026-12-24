@@ -49,7 +49,13 @@ export function exerciseBook(k) {
   const cover = canvasMap(170, 210, (ctx, w, h) => {
     ctx.fillStyle = colours[k % 4];
     ctx.fillRect(0, 0, w, h);
-    paperTooth(ctx, w, h, k + 3, 0.12);
+    // Cloth tape down the spine, and edges rubbed pale by the desk.
+    ctx.fillStyle = "rgba(12,10,14,.42)";
+    ctx.fillRect(0, 0, 17, h);
+    ctx.strokeStyle = "rgba(226,214,190,.3)";
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(0.6, 0.6, w - 1.2, h - 1.2);
+    paperTooth(ctx, w, h, k + 3, 0.3);
     ctx.fillStyle = "#efe7d2";
     ctx.fillRect(30, 40, 110, 46);
     ctx.fillStyle = "#333";

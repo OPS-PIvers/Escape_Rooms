@@ -1075,21 +1075,25 @@ def folded_rag(w=0.2, d=0.15, m=linen, seed=2):
 
 # --- The walls ------------------------------------------------------------------
 def rubble_wall(length, z0, z1, holes=(), seed=1, stone=None, joint=None, back=0.3, dress=0.0):
-    """A coursed rubble wall, its old limewash worn thin: its joint face at
-    y = 0 facing -Y, x from 0 to `length`, stones standing up to 3 cm proud. `holes` are
-    (x0, x1, z0, z1) openings; the stones stop `dress` short of them, where a
-    casing covers the rest."""
+    """A coursed rubble wall, its old limewash worn thin: x from 0 to `length`,
+    facing -Y. The stones stand up to 3 cm proud of y = 0 and the raked mortar
+    lies about 1 cm behind it, coming forward to y = 0 at the ends and round
+    the openings. `holes` are (x0, x1, z0, z1) openings; the stones stop
+    `dress` short of them, where a casing covers the rest."""
     stone = stone or fieldstone
     joint = joint or whitewash_joint
     rng = Random(seed)
     cuts = sorted({z0, z1, *[z for h in holes for z in h[2:] if z0 < z < z1]})
-    # The mortar behind, pieced round the openings.
+    # The mortar, pieced round the openings, over a solid core.
     for a, b in zip(cuts, cuts[1:]):
         for p, q in _clear(length, a, b, holes):
-            box((p + q) / 2, back / 2, (a + b) / 2, q - p, back, b - a, joint, 0)
+            box((p + q) / 2, (back + 0.03) / 2, (a + b) / 2, q - p, back - 0.03, b - a, joint, 0)
+            _raked(p, q, a, b, length, z0, z1, holes, seed, joint)
     holes = [(a - dress, b + dress, c - (dress if c > z0 + 0.01 else 0), d + dress) for a, b, c, d in holes]
     cuts = sorted({z0, z1, *[z for h in holes for z in h[2:] if z0 < z < z1]})
     for a, b in zip(cuts, cuts[1:]):
+        if b - a < 0.04:
+            continue
         rows = max(1, round((b - a) / 0.205))
         shares = [rng.uniform(0.75, 1.3) for _ in range(rows)]
         total = sum(shares)
@@ -1109,6 +1113,38 @@ def rubble_wall(length, z0, z1, holes=(), seed=1, stone=None, joint=None, back=0
             z = top
 
 
+def _raked(p, q, a, b, length, z0, z1, holes, seed, m, step=0.045):
+    """One piece of the mortar face: raked back by hand, never quite flat."""
+
+    def lines(lo, hi, base):
+        first, last = int((lo - base) / step) + 1, int((hi - base) / step - 1e-6)
+        inner = [base + i * step for i in range(first, last + 1)]
+        return [lo, *[t for t in inner if lo + 0.012 < t < hi - 0.012], hi]
+
+    def deep(x, z):
+        # How far from anything the mortar has to finish flush against.
+        edge = min(x, length - x, z - z0, z1 - z)
+        for x0, x1, h0, h1 in holes:
+            edge = min(edge, max(x0 - x, x - x1, h0 - z, z - h1))
+        t = max(0.0, min(1.0, edge / 0.05))
+        at = Vector((x * 6.5, z * 6.5, seed * 3.7))
+        return t * t * (3 - 2 * t) * (0.010 + 0.005 * noise.noise(at) + 0.003 * noise.noise(at * 3.1))
+
+    us, vs = lines(p, q, 0.0), lines(a, b, z0)
+    verts = [(u, deep(u, v), v) for v in vs for u in us]
+    n = len(us)
+    faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(vs) - 1) for i in range(n - 1)]
+    mesh("Raked mortar", verts, faces, m, True)["gridded"] = (n - 1, len(vs) - 1, 74)
+    # Its thickness, seen where an opening cuts through the wall.
+    for x0, x1, h0, h1 in holes:
+        for x in (x0, x1):
+            if x in (p, q) and h0 < b - 1e-6 and h1 > a + 1e-6:
+                box(x + (0.004 if x == p else -0.004), 0.0155, (a + b) / 2, 0.008, 0.029, b - a, m, 0)
+        for z in (h0, h1):
+            if z in (a, b) and p < x1 and q > x0:
+                box((max(p, x0) + min(q, x1)) / 2, 0.0155, z + (0.004 if z == a else -0.004), min(q, x1) - max(p, x0), 0.029, 0.008, m, 0)
+
+
 def _clear(length, a, b, holes):
     spans = [(0.0, length)]
     for x0, x1, h0, h1 in holes:
@@ -1119,41 +1155,45 @@ def _clear(length, a, b, holes):
 
 def _stone(x0, x1, z0, z1, rng, tints):
     w, h = x1 - x0, z1 - z0
-    nx, nz = max(3, round(w / 0.055)), max(3, round(h / 0.055))
-    lip = min(rng.uniform(0.011, 0.019), w * 0.18, h * 0.18)
-    us = [0, lip * 0.45, lip * 1.2] + [lip * 1.2 + (w - 2.4 * lip) * i / nx for i in range(1, nx)] + [w - lip * 1.2, w - lip * 0.45, w]
-    vs = [0, lip * 0.45, lip * 1.2] + [lip * 1.2 + (h - 2.4 * lip) * i / nz for i in range(1, nz)] + [h - lip * 1.2, h - lip * 0.45, h]
-    proud = rng.uniform(0.007, 0.017)
+    nx, nz = max(4, round(w / 0.036)), max(4, round(h / 0.036))
+    lip = min(rng.uniform(0.012, 0.02), w * 0.16, h * 0.16)
+    us = [0, lip * 0.35, lip] + [lip + (w - 2 * lip) * i / nx for i in range(1, nx)] + [w - lip, w - lip * 0.35, w]
+    vs = [0, lip * 0.35, lip] + [lip + (h - 2 * lip) * i / nz for i in range(1, nz)] + [h - lip, h - lip * 0.35, h]
+    proud = rng.uniform(0.013, 0.021)
+    crown = rng.uniform(0.002, 0.006)
     tilt_x, tilt_z = rng.uniform(-0.018, 0.018), rng.uniform(-0.03, 0.03)
     shift = Vector((rng.uniform(0, 90), rng.uniform(0, 90), 0))
-    # Corners knocked off by hand, each a little differently.
-    round_ = [rng.choice((0.008, 0.02, 0.035, 0.06)) * rng.uniform(0.8, 1.2) for _ in range(4)]
+    # Each corner worn or knocked round by a different amount.
+    round_ = [min(rng.choice((0.03, 0.045, 0.06, 0.085)) * rng.uniform(0.8, 1.2), w * 0.45, h * 0.45) for _ in range(4)]
     # Nor is any side quite level or plumb.
-    skew = [rng.uniform(-0.011, 0.004) for _ in range(8)]
+    skew = [rng.uniform(-0.013, 0.003) for _ in range(8)]
     verts = []
     for j, v in enumerate(vs):
         for i, u in enumerate(us):
             ex, ez = min(u, w - u), min(v, h - v)
-            c = round_[(u > w / 2) + 2 * (v > h / 2)]
-            pull = 0.0
-            if ex + ez < c:
-                pull = (c - ex - ez) * 0.5
-            du = pull * (1 if u < w / 2 else -1)
-            dv = pull * (1 if v < h / 2 else -1)
+            r = round_[(u > w / 2) + 2 * (v > h / 2)]
+            du = dv = 0.0
+            if ex < r and ez < r:
+                # The square corner of the grid drawn in to a true arc.
+                a, b = 1 - ex / r, 1 - ez / r
+                du = (a - a * sqrt(1 - b * b / 2)) * r * (1 if u < w / 2 else -1)
+                dv = (b - b * sqrt(1 - a * a / 2)) * r * (1 if v < h / 2 else -1)
             p = Vector((u, v, 0)) * 6 + shift
             # Broad hollows, and the ridges where the mason's pick broke it.
-            wave = noise.noise(p) * 0.007 + (abs(noise.noise(p * 1.9 + Vector((0, 0, 4)))) - 0.2) * 0.009
-            edge = min(ex, ez)
-            t = min(1.0, edge / (lip * 1.2))
-            y = 0.004 if edge <= 0 else -(proud * t**0.75 + wave * t + ((u - w / 2) * tilt_x + (v - h / 2) * tilt_z) * t)
-            wob = noise.noise(p * 0.9 + Vector((3, 7, 0))) * 0.007
+            wave = noise.noise(p) * 0.005 + (abs(noise.noise(p * 1.9 + Vector((0, 0, 4)))) - 0.2) * 0.008 + noise.noise(p * 4.3) * 0.0022
+            t = min(1.0, min(ex, ez) / lip)
+            full = (1 - (2 * u / w - 1) ** 4) * (1 - (2 * v / h - 1) ** 4)
+            y = 0.02 - (0.02 + proud + wave + crown * full + (u - w / 2) * tilt_x + (v - h / 2) * tilt_z) * sqrt(1 - (1 - t) ** 2)
+            near = 1 - min(1.0, min(ex, ez) / 0.05)
+            wob_x = (noise.noise(p * 0.9 + Vector((3, 7, 0))) * 0.008 + noise.noise(p * 2.7 + Vector((9, 1, 0))) * 0.004) * near
+            wob_z = (noise.noise(p * 0.9 + Vector((5, 2, 8))) * 0.008 + noise.noise(p * 2.7 + Vector((1, 4, 6))) * 0.004) * near
             a, b = u / w, v / h
             sx = -(skew[0] * (1 - b) + skew[1] * b) * (1 - a) + (skew[2] * (1 - b) + skew[3] * b) * a
             sz = -(skew[4] * (1 - a) + skew[5] * a) * (1 - b) + (skew[6] * (1 - a) + skew[7] * a) * b
-            verts.append((x0 + u + du + sx + wob * (ex < lip), min(y, 0.004), z0 + v + dv + sz + wob * (ez < lip)))
+            verts.append((x0 + u + du + sx + wob_x, max(y, -0.0295), z0 + v + dv + sz + wob_z))
     n = len(us)
     faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(vs) - 1) for i in range(n - 1)]
-    mesh("Stone", verts, faces, rng.choice(tints), True)["gridded"] = (n - 1, len(vs) - 1, 74)
+    mesh("Stone", verts, faces, rng.choice(tints), True)["gridded"] = (n - 1, len(vs) - 1, 84)
 
 
 # --- Light, music and weather ---------------------------------------------------
@@ -1248,19 +1288,23 @@ def gramophone(case=wood, label="Grade 7"):
 def drifted_snow(w=0.86, reach=0.15, height=0.045, seed=4):
     """Snow blown in under a door: x across the sill, y from 0 (the door)
     out toward +Y, feathering to nothing in crumbs and single grains."""
-    nx, ny = 110, 18
-    ragged = lambda u: 0.75 + 0.3 * noise.noise(Vector((u * 24, 9, seed))) + 0.24 * noise.noise(Vector((u * 61, 4, seed)))
+    nx, ny = 96, 20
     verts = []
     for j in range(ny + 1):
         for i in range(nx + 1):
             u, v = i / nx, j / ny
-            p = Vector((u * 5.3 + seed, v * 1.7, 0.3))
-            out = reach * (0.45 + 0.75 * max(0.0, 0.5 + noise.noise(Vector((u * 3.1 + seed, 0, 0)))) + 0.18 * noise.noise(Vector((u * 13, 2, seed))))
-            # It thins away toward both jambs.
-            out *= (0.2 + 0.8 * min(1, sin(pi * u) * 2.2)) * ragged(u)
-            top = height * (0.5 + 0.8 * max(0.0, 0.45 + noise.noise(Vector((u * 2.6, 5, seed))))) * min(1, sin(pi * min(1, max(0, u))) * 3)
-            z = top * (1 - v) ** 1.6 + (0.004 * noise.noise(p * 2.3) + 0.003 * noise.noise(p * 9) + 0.002) * (1 - v**4)
-            verts.append(((u - 0.5) * w, v * out, max(0.0006, z) if v < 1 and 0 < i < nx else -0.001))
+            # One smooth wedge, deepest where the gap is widest, that thins
+            # away toward both jambs. Only the toe of it frays.
+            lobes = 0.72 + 0.62 * noise.noise(Vector((u * 2.3 + seed, 0, 0))) + 0.2 * noise.noise(Vector((u * 5.1, 2, seed)))
+            sides = min(1.0, sin(pi * u) * 1.9) ** 0.7
+            fray = 0.2 * noise.noise(Vector((u * 19, 9, seed))) + 0.13 * noise.noise(Vector((u * 47, 4, seed)))
+            out = reach * max(0.12, lobes) * (0.16 + 0.84 * sides) * (1 + fray * v**5)
+            top = height * (0.55 + 0.75 * max(0.0, 0.5 + noise.noise(Vector((u * 2.1, 5, seed))))) * sides
+            x, y = (u - 0.5) * w, v * out
+            slope = (1 - v) ** 1.35 * (1 + 0.35 * v)
+            crust = 0.0035 * noise.noise(Vector((x * 17, y * 17, seed))) + 0.0014 * noise.noise(Vector((x * 55, y * 55, seed)))
+            z = top * slope + (crust + 0.0018) * (1 - v**6)
+            verts.append((x, y, max(0.0006, z) if v < 1 and 0 < i < nx else -0.001))
     faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     mesh("Snow", verts, faces, snow, True)
     rng = Random(seed)

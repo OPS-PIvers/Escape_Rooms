@@ -121,6 +121,36 @@ function country(low, stand, mat) {
   return land;
 }
 
+// How deep a boot has gone in at a point of the yard: 1 inside the sole, a
+// little below 0 on the rim it pushed up. The line of prints runs from the
+// porch steps to the sleigh, left and right in turn, toes to the sleigh.
+const BOOTS = `
+float boot(vec2 p, float soft) {
+  if (p.y > 2.75 || p.y < -1.65) return 0.;
+  float deep = 0.;
+  for (int k = 0; k < 2; k++) {
+    float stride = floor(p.y / .42) + float(k), z = stride * .42;
+    if (stride < -3. || stride > 6.) continue;
+    float odd = mod(stride, 2.) < .5 ? -1. : 1.;
+    float way = min(1., z / 2.1) * .51 - .58 * exp(-(z + .13) * (z + .13) / .6);
+    float lean = (z < 2.1 ? .243 : 0.) + .58 * 2. * (z + .13) / .6 * exp(-(z + .13) * (z + .13) / .6);
+    vec2 q = p - vec2(-.67 + way + .14 * odd, z);
+    // Turned along the walk, toes a little out.
+    float a = lean + .13 * odd;
+    q = vec2(q.x * cos(a) - q.y * sin(a), -(q.x * sin(a) + q.y * cos(a)));
+    q.x *= -odd;
+    float ball = (length((q - vec2(.004, .062)) / vec2(.05, .082)) - 1.) * .05;
+    float heel = (length((q - vec2(-.003, -.095)) / vec2(.036, .045)) - 1.) * .036;
+    float waist = max(abs(q.x + .003) - .027, abs(q.y + .03) - .07);
+    float edge = min(min(ball, heel), waist + .004);
+    float sole = 1. - smoothstep(-.006 - soft * .5, .005 + soft * .5, edge);
+    float lugs = .13 * sin(q.y * 210.) * sole * (1. - smoothstep(.006, .016, soft));
+    float rim = exp(-pow((edge - .017) / .012, 2.)) * (1. - sole);
+    deep += sole + lugs - .3 * rim;
+  }
+  return deep;
+}`;
+
 export async function winter(scene, low) {
   const loader = new T.TextureLoader();
   const [dawn, pine] = await Promise.all(
@@ -308,10 +338,11 @@ export async function winter(scene, low) {
     if (z < 2.65 && z > -1.5) {
       const stride = Math.round(z / 0.42);
       const u = x - (-0.67 + Math.min(1, z / 2.1) * 0.51 + (stride % 2 ? 0.14 : -0.14) - 0.58 * ridge(z + 0.13, 0.6));
-      const print = ridge(u, 0.0042) * ridge(z - 0.42 * stride, 0.015);
+      // The hollow; the sole's own outline is cut in the shader below.
+      const print = ridge(u, 0.0034) * ridge(z - 0.42 * stride, 0.013);
       // Pushed-up snow round each boot.
       const rim = ridge(u, 0.014) * ridge(z - 0.42 * stride, 0.036);
-      y += 0.022 * rim - 0.088 * print;
+      y += 0.018 * rim - 0.062 * print;
     }
     const path = z - 0.023 + (x * 0.103) / (1 + 0.028 * x * x);
     const trail = (ridge(path - 0.31, 0.006) + ridge(path + 0.31, 0.006)) * smoothstep(-x, -0.56, 0.1);
@@ -335,7 +366,7 @@ export async function winter(scene, low) {
   crust.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
-      "attribute vec2 sunny;\nvarying vec2 vSunny;\nvoid main() {\n  vSunny = sunny;",
+      "attribute vec2 sunny;\nvarying vec2 vSunny;\nvarying vec3 vTrod;\nvoid main() {\n  vSunny = sunny;\n  vTrod = position;",
     );
     const lights = T.ShaderChunk.lights_fragment_begin
       .replace(
@@ -344,7 +375,23 @@ export async function winter(scene, low) {
       )
       .replace("vDirectionalShadowCoord[ i ] ) : 1.0;", "$&\n\t\tdirectLight.color = mix( directLight.color, open, vSunny.y );");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "varying vec2 vSunny;\nvoid main() {")
+      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;${BOOTS}\nvoid main() {`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float fine = clamp(fwidth(vTrod.x) + fwidth(vTrod.z), .003, .06);
+        float trod = boot(vTrod.xz, fine);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.7, .77, .9), max(0., trod));`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        {
+          float e = max(.004, fine * .7);
+          vec2 slope = vec2(boot(vTrod.xz + vec2(e, 0.), fine) - boot(vTrod.xz - vec2(e, 0.), fine), boot(vTrod.xz + vec2(0., e), fine) - boot(vTrod.xz - vec2(0., e), fine)) * .034 / (2. * e);
+          normal = normalize(normal + mat3(viewMatrix) * vec3(clamp(slope.x, -1.1, 1.1), 0., clamp(slope.y, -1.1, 1.1)));
+        }`,
+      )
       .replace("#include <lights_fragment_begin>", lights);
   };
   const field = mesh(ground, crust);

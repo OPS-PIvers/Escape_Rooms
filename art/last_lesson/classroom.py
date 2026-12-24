@@ -404,6 +404,8 @@ def platform():
         for a, b, front in ((x0, corner, setback), (corner, x1, PLATFORM_Y)):
             box((a + b) / 2, front - 0.005, PLATFORM_H - 0.02, b - a + 0.03, 0.05, 0.045, oak, 0.012)
             box((a + b) / 2, front + 0.01, 0.075, b - a, 0.02, 0.17, oak, 0.004)
+            # A shoe moulding closes the riser onto the uneven boards.
+            box((a + b) / 2, front - 0.007, 0.005, b - a + 0.028, 0.016, 0.022, oak, 0.007)
         for x, a, b in ((x0 - 0.01, setback, HALF_Y), (corner - 0.01, PLATFORM_Y, setback),
                         (x1 + 0.01, PLATFORM_Y, HALF_Y)):
             box(x, (a + b) / 2, PLATFORM_H / 2, 0.02, b - a, PLATFORM_H, oak, 0.004)
@@ -495,23 +497,17 @@ def teacher_desk():
         lathe(0, 0, 0, [(0, 0), (0.06, 0), (0.062, 0.006), (0.052, 0.02), (0.038, 0.05), (0.03, 0.08), (0.026, 0.09), (0, 0.092)], brass, 40)
         lathe(0, 0, 0.09, [(0, 0), (0.012, 0), (0.016, 0.03), (0.012, 0.11), (0.02, 0.13), (0, 0.15)], ebony, 24)
     with item("apple"), up_close(), group((x + 0.52, y - 0.2, top)):
-        ball(0, 0, 0.035, 0.04, 0.039, 0.036, apple_red)
-        bar((0, 0, 0.066), (0.003, 0.002, 0.082), 0.0025, ebony, n=6)
+        schoolroom.apple()
     with item("papers"), up_close(), group((x + 0.26, y + 0.03, top), rot=(0, 0, pi - 0.06)):
         for i in range(6):
             box(0.004 * i, 0.003 * i, 0.002 + 0.002 * i, 0.215, 0.28, 0.0015, linen, 0.0005)
         text("A+", 0.05, 0.08, 0.0145, 0.03, red_ink, "Serif-Bold", (0, 0, 0))
     with item("pencils"), up_close(), group((x + 0.58, y + 0.15, top)):
-        cyl(0, 0, 0.05, 0.035, 0.1, aged, n=24)
-        for i in range(5):
-            a = i * tau / 5
-            bar((0.01 * cos(a), 0.01 * sin(a), 0.05), (0.03 * cos(a), 0.03 * sin(a), 0.2), 0.0035, pencil, n=6)
+        schoolroom.pencil_jar()
 
 
 green_cloth = material("Bookcloth green", "2a4a3a", 0.7, speckle=40, micro=300)
-apple_red = material("Apple polish", "8e1b14", 0.28, coat=0.5)
 red_ink = material("Red ink", "a3201a")
-pencil = material("Yellow lacquer", "d9a52c", 0.35, coat=0.3)
 
 
 def chair(seat=0.45):
@@ -659,7 +655,36 @@ def pole():
 
 
 bare_wood = material("Scraped walnut", "7d5230", 0.85, speckle=40)
-bare_wood_pale = material("Scraped walnut, deeper", "a3764a", 0.85, speckle=40)
+bare_wood_pale = material("Scraped walnut, deeper", "b98c5c", 0.85, speckle=40)
+scored = material("Scored walnut", "2a120a", 0.9)
+
+
+def penknife(x0, x1, z, reach, strokes=34, seed=47):
+    """A line of type scored out by hand: long hurried strokes back and
+    forth, each a hair-thin V that starts deep and skids off to nothing,
+    one flank pale and one in shade."""
+    rng = random.Random(seed)
+    wide = x1 - x0
+    for i in range(strokes):
+        long = wide * rng.uniform(0.16, 0.62)
+        start = rng.uniform(x0 - 0.004, x1 - long + 0.008)
+        lean = rng.gauss(-0.05, 0.045) if i % 5 else rng.uniform(-0.55, 0.4)
+        if i % 5 == 0:
+            long = min(long, reach * 2.4 / max(0.2, abs(lean)))
+        way = 1 if rng.random() < 0.7 else -1
+        half = rng.uniform(0.00035, 0.0011) * (1.25 if i % 4 == 0 else 1)
+        mid = z + rng.uniform(-reach, reach) * 0.8
+        bow = rng.uniform(-0.0016, 0.0016)
+        spine = []
+        for t in (0, 0.02, 0.07, 0.2, 0.4, 0.6, 0.8, 0.92, 1):
+            u = t if way > 0 else 1 - t
+            spine.append((start + long * u, mid + (u - 0.5) * long * lean + bow * sin(pi * t), half * min(1, t * 22, (1 - t) * 2.2) ** 0.8 * rng.uniform(0.8, 1.15)))
+        y = -0.0056 - 0.00003 * i
+        n = len(spine)
+        for up, m in ((1, scored), (-1, bare_wood_pale if i % 3 else bare_wood)):
+            verts = [(x, y, zz) for x, zz, _ in spine] + [(x, y, zz + up * h) for x, zz, h in spine]
+            faces = [(k, k + 1, n + k + 1, n + k) if up * way > 0 else (k, n + k, n + k + 1, k + 1) for k in range(n - 1)]
+            mesh(m.name, verts, faces, m)
 
 
 def walls_decor():
@@ -667,11 +692,8 @@ def walls_decor():
     with item("honour"), group((-HALF_X + 0.04, -1.2, 1.75), rot=(0, 0, pi / 2)):
         art("honour", (0, -0.005, 0), 0.62, 1.0)
         # Where the 1947 name was: strokes of a penknife down to bare wood.
-        rng = random.Random(47)
-        for i in range(46):
-            along = i / 45
-            box(-0.148 + 0.222 * along + rng.uniform(-0.006, 0.006), -0.0056 - i % 4 * 0.0001, -0.0435 + rng.uniform(-0.0095, 0.0095),
-                rng.uniform(0.016, 0.044), 0.0008, rng.uniform(0.0014, 0.0052), (bare_wood, bare_wood_pale, bare_wood)[i % 3], 0, (0, rng.uniform(-0.3, 0.12), 0))
+        with up_close():
+            penknife(-0.152, 0.082, -0.0435, 0.0085)
         frame(0, 0, 0, 0.62, 1.0, 0.04, 0.04, ebony)
     with item("photo"), group((-HALF_X + 0.04, -2.7, 1.86), rot=(0, 0, pi / 2)):
         art("photo", (0, -0.005, 0), 0.8, 0.6)
@@ -728,7 +750,12 @@ def piano():
             mark("table", w=1.32, d=0.15, h=0.74)  # keyboard
         w, d, h = 1.48, 0.6, 1.26
         # Local -Y faces the room after the turn.
-        box(0, 0.08, h / 2, w, 0.36, h, piano_case, 0.01)
+        # The front board above the keys stands back under the lid, which
+        # leaves room for the music desk to lean.
+        box(0, 0.08, 0.47, w, 0.36, 0.94, piano_case, 0.01)
+        box(0, 0.11, 1.1, w, 0.3, 0.33, piano_case, 0.004)
+        for s in (-1, 1):
+            box(s * (w / 2 - 0.02), -0.07, 1.1, 0.04, 0.06, 0.33, piano_case, 0.006)
         box(0, 0.08, h + 0.02, w + 0.04, 0.4, 0.04, piano_case, 0.012)
         for s in (-1, 1):
             box(s * (w / 2 - 0.03), -0.12, 0.38, 0.06, 0.44, 0.76, piano_case, 0.012)
@@ -744,21 +771,53 @@ def piano():
                 if i % 7 in (2, 6):
                     continue
                 box(-(w - 0.16) / 2 + kw * (i + 1), -0.17, 0.75, kw * 0.6, 0.09, 0.025, black, 0.002)
-        box(0, -0.05, 0.86, w - 0.12, 0.06, 0.22, piano_case, 0.008)
-        box(0, -0.035, 1.0, w - 0.14, 0.04, 0.03, piano_case, 0.006)
-        # Music desk with a sheet of the school song.
-        box(0, -0.02, 1.02, 0.8, 0.12, 0.02, piano_case, 0.004)
-        with group((0, -0.065, 1.13), rot=(-0.22, 0, 0)):
-            box(0, 0, 0, 0.42, 0.004, 0.3, paper, 0.001)
-            text("Pine Hollow, Fair and Free", 0, -0.003, 0.12, 0.018, ink_black, "Serif-Italic")
-            for k in range(5):
-                for j in range(5):
-                    box(0, -0.003, 0.08 - 0.045 * k - 0.006 * j, 0.36, 0.001, 0.0008, ink_black, 0)
-        # Panelled case: a toe plinth, two fielded panels in the kick board
-        # and two flanking the music desk, each in a moulded frame.
+        with up_close():
+            # The slip in front of the keys, the blocks at their ends and the
+            # strip of felt behind them.
+            box(0, -0.2965, 0.722, w - 0.12, 0.02, 0.044, piano_case, 0.005)
+            for s in (-1, 1):
+                box(s * 0.6705, -0.2, 0.738, 0.018, 0.17, 0.05, piano_case, 0.004)
+            box(0, -0.13, 0.7455, w - 0.16, 0.007, 0.012, piano_felt, 0.002)
+            # The fallboard, folded up behind the keys, its maker in gilt.
+            with group((0, -0.112, 0.845), rot=(-0.07, 0, 0)):
+                box(0, 0, 0, w - 0.126, 0.016, 0.165, piano_case, 0.004)
+                cyl(0, -0.004, 0.082, 0.0105, w - 0.128, piano_case, (0, pi / 2, 0), n=20)
+                text("Halverson Bros.", 0, -0.0084, 0.012, 0.034, gold_leaf, "Serif-Italic")
+                text("SAINT PAUL", 0, -0.0084, -0.022, 0.0125, gold_leaf, "Serif-Regular", spacing=1.4)
+            for x in (-0.45, 0, 0.45):
+                cyl(x, -0.116, 0.936, 0.0045, 0.07, brass, (0, pi / 2, 0), n=12)
+            # The music desk: a ledge with a lip, and a framed board leaning
+            # back from it with a fielded panel at either side.
+            box(0, -0.105, 0.952, w - 0.1, 0.1, 0.02, piano_case, 0.007)
+            box(0, -0.152, 0.966, w - 0.13, 0.008, 0.016, piano_case, 0.003)
+            with group((0, -0.112, 0.962), rot=(-0.2, 0, 0)):
+                wide, tall, m = 1.22, 0.262, 0.032
+                box(0, 0.008, tall / 2, wide - 0.02, 0.01, tall - 0.02, piano_case, 0.001)
+                for dz in (m / 2, tall - m / 2):
+                    box(0, 0, dz, wide, 0.022, m, piano_case, 0.006)
+                for x in (-(wide - m) / 2, -0.3, 0.3, (wide - m) / 2):
+                    box(x, 0, tall / 2, m, 0.021, tall - 2 * m + 0.002, piano_case, 0.005)
+                for s in (-1, 1):
+                    box(s * 0.446, 0, tall / 2, 0.226, 0.016, tall - 2 * m - 0.026, piano_case, 0.0065)
+                # The school song, a little askew.
+                with group((0.012, -0.0135, 0.156), rot=(0, 0.018, 0)):
+                    box(0, 0, 0, 0.42, 0.0024, 0.3, paper, 0.0008)
+                    box(0, -0.0016, 0, 0.0008, 0.0008, 0.298, piano_fold, 0)
+                    text("Pine Hollow, Fair and Free", 0, -0.0016, 0.125, 0.018, ink_black, "Serif-Italic")
+                    rng = random.Random(1912)
+                    for page in (-1, 1):
+                        for k in range(5):
+                            z = 0.085 - 0.048 * k
+                            for j in range(5):
+                                box(page * 0.105, -0.0015, z - 0.005 * j, 0.18, 0.0004, 0.0006, ink_black, 0)
+                            for q in range(11):
+                                x, up = page * 0.105 - 0.078 + q * 0.0156, rng.randint(0, 7)
+                                cyl(x, -0.0016, z - 0.0225 + up * 0.0025, 0.0024, 0.0005, ink_black, (pi / 2, 0, 0), n=10)
+                                box(x + (0.0021 if up < 4 else -0.0021), -0.0016, z - 0.0225 + up * 0.0025 + (0.007 if up < 4 else -0.007), 0.0006, 0.0004, 0.014, ink_black, 0)
+        # Panelled case: a toe plinth and two fielded panels in the kick
+        # board, each in a moulded frame.
         box(0, -0.108, 0.04, w - 0.12, 0.024, 0.08, piano_case, 0.006)
-        for s, cx, cz, pw, ph in ((-1, -0.32, 0.37, 0.52, 0.44), (1, 0.32, 0.37, 0.52, 0.44),
-                                  (-1, -0.5, 1.12, 0.26, 0.2), (1, 0.5, 1.12, 0.26, 0.2)):
+        for cx, cz, pw, ph in ((-0.32, 0.37, 0.52, 0.44), (0.32, 0.37, 0.52, 0.44)):
             m = 0.028
             for dz in (-1, 1):
                 box(cx, -0.106, cz + dz * (ph - m) / 2, pw, 0.016, m, piano_case, 0.005)
@@ -768,8 +827,11 @@ def piano():
         # Pedals and candle brackets.
         for s in (-1, 0, 1):
             box(s * 0.07, -0.24, 0.06, 0.03, 0.1, 0.012, brass, 0.004)
-        for s in (-1, 1):
-            tube([(s * 0.6, -0.04, 1.0), (s * 0.66, -0.16, 1.02), (s * 0.66, -0.2, 1.06)], 0.006, brass, bezier=True)
+        with up_close():
+            for s in (-1, 1):
+                cyl(s * 0.72, -0.102, 1.06, 0.018, 0.006, brass, (pi / 2, 0, 0), n=20)
+                tube([(s * 0.72, -0.1, 1.06), (s * 0.715, -0.16, 1.035), (s * 0.7, -0.215, 1.05), (s * 0.7, -0.22, 1.078)], 0.0045, brass, bezier=True)
+                lathe(s * 0.7, -0.22, 1.076, [(0, 0), (0.012, 0), (0.034, 0.006), (0.036, 0.009), (0.033, 0.009), (0.014, 0.004), (0.0125, 0.024), (0.0095, 0.024), (0.0095, 0.006), (0, 0.006)], brass, 28)
     # Pushed in under the keys, as it is left when nobody plays.
     with item("bench"), group((PIANO[0] + 0.44, PIANO[1], 0), rot=(0, 0, pi / 2)):
         with group(rot=(0, 0, pi)):
@@ -781,6 +843,10 @@ def piano():
 
 
 
+piano_felt = material("Piano felt", "7a1f1c", 0.95, speckle=40)
+# Gold leaf under varnish: it takes light like paint, so the name reads in the shade.
+gold_leaf = material("Piano gold leaf", "e2b457", 0.42)
+piano_fold = material("Fold in the music", "8f866f", 0.95)
 piano_case = timber("Piano walnut", (0.55, 0.45, 0.38), 0.38, 0.14)
 woods.add(piano_case)
 
