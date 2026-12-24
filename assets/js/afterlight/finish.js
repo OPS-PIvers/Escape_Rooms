@@ -185,11 +185,13 @@ if(family>=20){
       // Rain draws the stain down in threads: each thread starts at its own
       // height and thins on the way, so no copy of the chip's outline shows.
       float thread=noise3(vec3(spot.x*150.,spot.y*1.3,spot.z*150.)),lane=noise3(vec3(spot.x*47.,2.,spot.z*47.));
-      for(int i=0;i<5;i++){
-        float down=(float(i)+thread)/5.;
-        bled+=smoothstep(.715+.045*down,.80+.02*down,cloud((spot+vec3(0.,.006+.24*down*(.35+.65*lane),0.))*vec3(17.,15.,17.)))*(1.-down)*(1.-down);
+      float span=.10+.16*lane;
+      for(int i=0;i<8;i++){
+        float down=(float(i)+thread)/8.;
+        vec3 q=(spot+vec3(0.,.004+span*down,0.))*17.;
+        bled+=smoothstep(.565+.03*down,.640+.02*down,.5*noise3(q)+.28*noise3(spin*q*2.03+3.1))*(1.-down);
       }
-      bled=min(1.,bled*1.15);
+      bled=min(1.,bled*.36);bled*=bled*(3.-2.*bled);
       albedo=mix(albedo,vec3(.150,.066,.030),bled*(1.-abs(plain.y))*(.35+.55*thread)*.80);
       albedo=mix(albedo,vec3(.22,.26,.25),edge*.42);
       albedo=mix(albedo,mix(vec3(.120,.060,.038),vec3(.052,.026,.017),core),flake*.92);
