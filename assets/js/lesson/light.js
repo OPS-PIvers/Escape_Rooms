@@ -201,7 +201,7 @@ export const schoolSurface = `
     else if (at.x<-4.01 && at.y>-.05) c+=albedo*vec3(.13,.115,.098)*(1.-smoothstep(1.3,1.75,at.y))*smoothstep(-1.7,-2.3,at.z);
     if (at.y<-.05) {
       // Firelight on brown wood runs to red; the eye takes some of it back.
-      c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,mix(.66,.78,bulb));
+      c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,mix(.66,.78,bulb))*mix(vec3(.93,1.02,1.03),vec3(.96,1.015,1.01),bulb);
       c+=albedo*vec3(.014,.0135,.015);
       #ifndef LOW_POWER
       if (metal>.84) {
