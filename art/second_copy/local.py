@@ -119,7 +119,7 @@ F.SPECS.update(
         "pen_blue": (material, ("Pen blue ink", "1f3570", 0.8), {}),
         "walnut_ink": (material, ("Walnut ink", "5a4630", 0.9), {}),
         "date_band": (material, ("Timeline date band", "1c2528", 0.6), {}),
-        "bay_mount": (material, ("Timeline mount", "57696b", 0.85), dict(speckle=8)),
+        "bay_mount": (material, ("Timeline mount felt", "3d5254", 0.95), dict(speckle=45, micro=220)),
         "order_green": (material, ("Order board green", "2f4238", 0.8), dict(speckle=8)),
         # Finishes that are a photograph on one of the picture sheets
         # (stage.py's kinds), tinted by the colour here.
@@ -136,6 +136,7 @@ F.SPECS.update(
         "granite_picture": (material, ("Granite picture", "94a3b6", 0.9), {}),
         "granite_warm": (material, ("Warm granite picture", "a19faf", 0.9), {}),
         "taconite_picture": (material, ("Taconite picture", "4c5662", 0.62), {}),
+        "birch_picture": (material, ("Birch bark picture", "f4efe6", 0.78), {}),
         "bark_picture": (material, ("Pine bark picture", "dcd8d2", 0.95), {}),
         "ore_picture": (material, ("Ore picture", "ffd6c6", 0.8), {}),
         "ore_dark_picture": (material, ("Dark ore picture", "b3968c", 0.7), {}),

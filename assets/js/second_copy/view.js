@@ -61,6 +61,36 @@ float joints(vec3 at){
     float k=(at.x+1.25)*2.;
     return .8*ruled((k-floor(k+.5))*.5,px.x,.0036);
   }
+  // The rotunda: 24 radial joints across its broad limestone band, between
+  // the two black rings (shell.rose_floor).
+  vec2 d=vec2(at.x,q.y-31.2);
+  float r=length(d);
+  if(r>2.3&&r<${(6.4 * Math.cos(Math.PI / 12) - 0.55).toFixed(4)}){
+    float a=atan(d.y,d.x)*24./6.2831853,near=floor(a+.5)*6.2831853/24.;
+    vec2 n=vec2(-sin(near),cos(near));
+    float wide=max(length(vec2(dot(n,vec2(dFdx(at.x),-dFdx(at.z))),dot(n,vec2(dFdy(at.x),-dFdy(at.z))))),1e-5);
+    return .8*ruled(dot(n,d),wide,.0036);
+  }
+  return 0.;
+}
+// The dark grooves between upright boards, ruled the same way: the den's
+// walnut panelling on Gallery VI's south and east walls (exhibits.py
+// VEE_GROOVES, 7 mm) and the front of Gallery II's trade counter
+// (museum.trade_counter, 17 boards, 4.5 mm).
+float scored(float k,float px){
+  k=mod(k,.4064);
+  return ruled(min(min(k,.4064-k),min(abs(k-.1),abs(k-.24))),px,.007);
+}
+float grooves(vec3 at){
+  vec2 px=max(vec2(length(vec2(dFdx(at.x),dFdy(at.x))),length(vec2(dFdx(at.z),dFdy(at.z)))),1e-5);
+  if(at.y<2.62){
+    if(abs(at.z+.214)<.003&&at.x>9.53&&at.x<12.58)return scored(12.585-at.x,px.x);
+    if(abs(at.x-12.586)<.003&&at.z>-2.815&&at.z<-.21)return scored(2.82+at.z,px.y);
+  }
+  if(at.y<.916&&abs(at.z+14.039)<.004&&at.x>-11.86&&at.x<-8.54){
+    float w=3.34/17.,k=(at.x+11.87)/w;
+    return ruled((k-floor(k+.5))*w,px.x,.0045);
+  }
   return 0.;
 }
 `;
@@ -69,15 +99,31 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #ifdef LOW_POWER
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
   #else
-  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),1.2+6.*rough).rgb;
+  // Bare metal mirrors the room more sharply than polish does.
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),(1.2+6.*rough)*(1.-.45*bare)).rgb;
   #endif
+  // And with more contrast: lamps and windows stand out, the rest falls dark.
+  room=mix(room,room*(.5+2.8*dot(room,vec3(.3,.5,.2))),bare);
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
+  // Lamps and windows spark on metal and lay a soft sheen on leather
+  // (grainOf 2); other polish shows a trace of them.
+  float hide=abs(surfaceKind-2.)<.5?1.:0.;
   // The oculus (art/second_copy/shared.py ROT, DOME_TOP).
-  s+=vec3(.95,.97,1.)*2.4*spec(v,n,vec3(0.,10.2,-31.2),shine);
+  s+=vec3(.95,.97,1.)*(2.4+60.*bare+340.*hide)*spec(v,n,vec3(0.,10.2,-31.2),shine);
   // The nearest clerestory window in the hall, each side.
   float wy=clamp(floor(-at.z/8.)*8.+4.,4.,20.);
-  s+=vec3(.9,.94,1.)*1.2*spec(v,n,vec3(-4.2,5.8,-wy),shine*.5);
-  s+=vec3(.9,.94,1.)*1.2*spec(v,n,vec3(4.2,5.8,-wy),shine*.5);
+  float pane=1.2+120.*hide;
+  s+=vec3(.9,.94,1.)*pane*spec(v,n,vec3(-4.2,5.8,-wy),shine*.5);
+  s+=vec3(.9,.94,1.)*pane*spec(v,n,vec3(4.2,5.8,-wy),shine*.5);
+  // In a gallery, its four drum lights (shell.gallery).
+  if(abs(at.x)>4.4&&at.z>-24.&&at.z<0.){
+    float gx=at.x<0.?-12.6:4.4,gy=floor(-at.z/8.)*8.+.2;
+    float power=5.+31.*bare+43.*hide;
+    for(int i=0;i<4;i++){
+      vec3 drum=vec3(gx+(i<2?2.05:6.15),4.33,-(gy+(i==0||i==2?1.9:5.7)));
+      s+=vec3(1.,.9,.76)*power*spec(v,n,drum,shine);
+    }
+  }
   return s;
 }`;
 
@@ -177,6 +223,63 @@ function mount(scene, parts) {
   return { pose, pivots, animate };
 }
 
+// The view out of the hall's high windows (assets/second_copy/window.webp),
+// hung well outside them on both sides, over the galleries' roofs, so the
+// treetops shift against the sash as you walk. Its far ends, seen only at a
+// slant down the hall, are the picture mirrored.
+const OUTSIDE = { off: 16, wide: 30, foot: 7.6, near: 45, far: 70 };
+function viewOut(scene, parts, map) {
+  if (!map) return;
+  // The baked pane stood in for the sky; the blinds between the windows only
+  // kept the bake's suns apart.
+  for (const name of ["sky-glass", "sun-blinds"]) parts[name]?.removeFromParent();
+  const { off, wide, foot, near, far } = OUTSIDE;
+  const tall = (wide * map.image.height) / map.image.width;
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false, fog: false });
+  for (const side of [-1, 1]) {
+    // Three's z runs from the south wall (0) to the rotunda (-24).
+    const geometry = new T.PlaneGeometry(near + far, tall + 12);
+    const at = geometry.attributes.position,
+      uv = geometry.attributes.uv;
+    for (let i = 0; i < at.count; i++) {
+      // Seen from the hall, the picture's left is on the viewer's left. The
+      // sky's top row runs on over the picture's edge.
+      uv.setX(i, (at.getX(i) + (near - far) / 2) / wide + (side < 0 ? 0.35 : 0.05));
+      uv.setY(i, (at.getY(i) + (tall + 12) / 2) / tall);
+    }
+    const mesh = new T.Mesh(geometry, material);
+    mesh.name = "view-out";
+    mesh.position.set(side * off, foot + (tall + 12) / 2, (near - far) / 2);
+    mesh.rotation.y = (-side * Math.PI) / 2;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    scene.add(mesh);
+  }
+}
+
+// The hall's walls are drawn as their room faces only (shell.py skin), and
+// where a long face meets a shorter one a pixel of whatever lies behind can
+// show through. This stands plaster colour there, inside each wall.
+function backing(scene) {
+  const material = new T.MeshBasicMaterial({ color: 0xaa8c60, side: T.DoubleSide, toneMapped: false, fog: false });
+  const wall = (length, holes, x, z, turn) => {
+    const shape = new T.Shape([new T.Vector2(0, 0), new T.Vector2(length, 0), new T.Vector2(length, 7.3), new T.Vector2(0, 7.3)]);
+    for (const [a, b, low, high] of holes) shape.holes.push(new T.Path([new T.Vector2(a, low), new T.Vector2(a, high), new T.Vector2(b, high), new T.Vector2(b, low)]));
+    const mesh = new T.Mesh(new T.ShapeGeometry(shape), material);
+    mesh.name = "wall-backing";
+    mesh.position.set(x, 0, z);
+    mesh.rotation.y = turn;
+    scene.add(mesh);
+  };
+  // art/second_copy/shared.py: doorways 2.2 m wide and windows 2.6 m, at 4,
+  // 12 and 20 m, each hole 2 cm clear of its reveals.
+  const side = [4, 12, 20].flatMap((y) => [
+    [y - 1.12, y + 1.12, 0.001, 3.32],
+    [y - 1.32, y + 1.32, 4.93, 6.62],
+  ]);
+  for (const x of [-4.06, 4.06]) wall(24, side, x, 0, Math.PI / 2);
+}
+
 export async function createView({ progress, interact, sound, toast, pause, journal, save, runs = () => true }) {
   const canvas = $("#room");
   const software = (() => {
@@ -209,7 +312,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   stone.colorSpace = T.SRGBColorSpace;
   stone.wrapS = stone.wrapT = T.RepeatWrapping;
   stone.anisotropy = software ? 1 : anisotropy;
-  const [model] = await Promise.all([
+  const [model, , outside] = await Promise.all([
     loadSet(scene, software, anisotropy, {
       set: "assets/second_copy/room.bin",
       // The room's pictures and the walnut swatch (art/second_copy/atlas.py).
@@ -252,7 +355,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
         }
         albedo*=mix(vec3(1.),texture2D(stone,coords.x>.001?coords.xy*8.:q*.62).rgb/vec3(${mean(STONE_MEAN)}),.62);
       }
-      if(at.y<.0005&&at.y>-.005)albedo*=1.-.72*joints(at);`,
+      if(at.y<.0005&&at.y>-.005)albedo*=1.-.72*joints(at);
+      else albedo*=1.-.86*grooves(at);`,
       uniforms: { fur: { value: fur }, stone: { value: stone }, sheet2: { value: null } },
       // The light atlas keeps the dark end of the real bounced light.
       fineLight: true,
@@ -261,7 +365,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       onProgress: progress,
     }),
     W.loadFloor(),
+    // Without it the windows keep their plain bright panes.
+    new T.TextureLoader().loadAsync(asset("assets/second_copy/window.webp")).catch(() => null),
   ]);
+  if (outside) {
+    outside.colorSpace = T.SRGBColorSpace;
+    outside.wrapS = T.MirroredRepeatWrapping;
+    outside.anisotropy = software ? 1 : anisotropy;
+  }
   const { parts, uniforms } = model;
   slim(model.meshes);
   uniforms.dawn.value.anisotropy = software ? 1 : anisotropy;
@@ -274,6 +385,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const sun = new T.DirectionalLight(0xffffff, 0.9);
   sun.position.set(0.3, 3, 0.5);
   scene.add(sun);
+  viewOut(scene, parts, outside);
+  backing(scene);
   const live = props(scene, parts, uniforms);
   // Draw only what the doorways let you see (sight.js). The doors turn on
   // pivots and the live props stand in frames of their own.

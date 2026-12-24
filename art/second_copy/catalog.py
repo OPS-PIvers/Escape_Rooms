@@ -41,9 +41,11 @@ def _tools():
     with group((0.25, 0, 0)):
         museum.root_coil()
     with group((-0.2, 0.25, 0)):
-        museum.makak()
+        museum.makak(picture=True)
     with group((0.15, 0.25, 0)):
         museum.pitch_cake()
+    with group((0.45, 0.25, 0), rot=(0, 0, 0.2)):
+        museum.bark_roll()
 
 
 def _bay():

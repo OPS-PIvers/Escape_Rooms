@@ -698,10 +698,10 @@ def storage():
             box(0, -0.1975, 0.135, 0.09, 0.0015, 0.03, F.slot_dark, 0)
             box(0, -0.1915, 0.07, 0.18, 0.0015, 0.06, F.label_card, 0)
             text("SUPPLIES", 0, -0.193, 0.07, 0.026, ebony, "Mono-Regular")
-        for x, y in ((0.18, -0.09), (0.25, -0.02), (0.19, 0.06), (0.26, 0.13)):
-            studio.cyl(x, y, 0.212 + 0.034, 0.034, 0.44, F.archival_board, rot=(0, pi / 2, 0.03 * (y > 0)), n=24)
+        for x, y in ((0.23, -0.09), (0.27, -0.02), (0.235, 0.06), (0.265, 0.13)):
+            studio.cyl(x, y, 0.212 + 0.034, 0.034, 0.37, F.archival_board, rot=(0, pi / 2, 0.03 * (y > 0)), n=24)
             for sx in (-1, 1):
-                studio.cyl(x + sx * 0.2205, y, 0.212 + 0.034, 0.0345, 0.012, F.slot_dark, rot=(0, pi / 2, 0.03 * (y > 0)), n=24)
+                studio.cyl(x + sx * 0.1855, y, 0.212 + 0.034, 0.0345, 0.012, F.slot_dark, rot=(0, pi / 2, 0.03 * (y > 0)), n=24)
         # Hung on the push handle by a spring clip, facing out from the end.
         with item("rotation-card"), group((0.665, 0, 0.96), rot=(0, 0, pi / 2)):
             box(0, 0, 0.0185, 0.03, 0.042, 0.003, F.alu, 0.001)
@@ -865,9 +865,9 @@ def _tools():
     shelves = [0.24, 0.24 + 1.8 / 3, 0.24 + 3.6 / 3]
     deck, low, high = shelves[0] + 0.005, shelves[1] + 0.006, shelves[2] + 0.006
     with group((-0.38, -0.22, deck)):
-        museum.makak()
+        museum.makak(picture=True)
     with group((0.05, -0.2, deck), rot=(0, 0, 0.15)):
-        cyl_roll()
+        museum.bark_roll(outer=_birch(), at=(0.12, 0.02))
     with group((0.36, -0.2, deck), rot=(0, 0, pi / 2)):
         museum.rib_bundle(4, 0.3)
     # A length of sewn gunwale on brackets on the felt of the middle bay.
@@ -875,7 +875,7 @@ def _tools():
         museum.gunwale_sample(1.0)
     # A sewn bark sample on the felt above the top shelf.
     with group((0, -0.031, high + 0.1)):
-        museum.bark_panel(0.8, 0.34, picture=(atlas.HERE / "pictures" / atlas.BARK).exists())
+        museum.bark_panel(0.8, 0.34, picture=True, outer=_birch())
     with group((-0.34, -0.17, low), rot=(0, 0, 0.2)):
         museum.crooked_knife()
     with group((-0.08, -0.2, low + 0.008), rot=(0, 0, -0.3)):
@@ -885,11 +885,11 @@ def _tools():
     with group((0.42, -0.21, low), rot=(0, 0, 0.7)):
         museum.root_coil(0.042, 5)
     with group((0.02, -0.09, low), rot=(0, 0, 0.1)):
-        cyl_roll(0.6)
+        museum.bark_roll(0.027, 0.156, _birch(), at=(0.02, 0.2))
     with group((-0.2, -0.2, high)):
-        museum.pitch_cake()
+        museum.pitch_cake(_birch())
     with group((0.22, -0.2, high), rot=(0, 0, 0.4)):
-        museum.makak(0.11, 0.08, 0.08)
+        museum.makak(0.11, 0.08, 0.08, picture=True)
     cards = [
         (deck, "Makak and bark roll", "Containers for rice and sugar.", 0.42),
         # The upper shelves' cards hang from the shelves' front edges and
@@ -906,16 +906,14 @@ def _tools():
             text(line, 0, -0.021, 0.0018, 0.024, ebony, "Serif-Regular", rot=(0, 0, 0))
 
 
-def cyl_roll(s=1.0):
-    """A roll of birch bark, white side out, tied with root (s scales it)."""
-    r, L = 0.045 * s, 0.26 * s
-    studio.cyl(0, 0, r, r, L, F.birch_white, rot=(0, pi / 2, 0), n=24)
-    studio.cyl(L / 2 + 0.001, 0, r, r * 0.84, 0.004, F.birch_inner, rot=(0, pi / 2, 0), n=24)
-    for x in (-0.27 * L, 0.27 * L):
-        studio.ring(x, 0, r, r + 0.001, 0.002, F.spruce_root, rot=(0, pi / 2, 0), n=24)
-    for k in range(8):
-        a = 0.4 + k * 0.7
-        studio.box(-L / 2 + 0.03 + k * (L - 0.06) / 7, -r * sin(a) * 1.01, r + r * cos(a) * 1.01, 0.02 * s, 0.0018, 0.001, F.lenticel, 0, rot=(a, 0, 0))
+def _birch():
+    """The white bark picture for museum.bark_panel, bark_roll and
+    pitch_cake: its finish, and metres along and up the bark (the picture is
+    0.4 m square) to UVs on the second sheet."""
+    u0, v0, u1, v1 = atlas.uv2("birch_white.jpg")
+    # It tiles, but a mesh can't wrap inside a sheet: every piece fits in it.
+    return F.birch_picture, lambda x, z: (u0 + (u1 - u0) * min(1.0, x / 0.4), v0 + (v1 - v0) * min(1.0, z / 0.4))
+
 
 # ---- Gallery II ------------------------------------------------------------------
 

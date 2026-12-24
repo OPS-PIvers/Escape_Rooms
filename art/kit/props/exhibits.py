@@ -397,6 +397,55 @@ def pillow(w, d, h, m, square=0.35, flat=0.6, sag=0.0, n=40, rings=14, puff=0.0)
     return grid(rows, m, closed=True)
 
 
+def tufted_pads(w, d, h, m=None):
+    """A bench's leather seat on z = 0, w by d and h high: a row of stuffed
+    pads about half a metre long, each pulled down by four buttons."""
+    m = m or F.bench_leather
+    n = max(3, round(w / 0.52))
+    for i in range(n):
+        with group((-w / 2 + (i + 0.5) * w / n, 0, 0)):
+            _tufted_pad(w / n - 0.004, d, h, m)
+
+
+def _tufted_pad(w, d, h, m, roll=0.024, crown=0.007, pull=0.01):
+    """One stuffed pad: a crowned top drawn in at four buttons, rounded
+    over at the edges and corners, on upright sides that bulge a little."""
+    buttons = [(sx * w * 0.23, sy * d * 0.2) for sx in (-1, 1) for sy in (-1, 1)]
+
+    def line(size):
+        """Stations across: fine over the rolled edges, 2 cm between."""
+        half = size / 2 - roll
+        edge = [half + roll * sin(k * pi / 12) for k in range(1, 7)]
+        n = max(4, round(2 * half / 0.02))
+        return [-e for e in edge[::-1]] + [-half + 2 * half * i / n for i in range(n + 1)] + edge
+
+    def place(x, y):
+        # The corner's square of stations, bent onto a quarter disc.
+        ex, ey = max(0.0, abs(x) - w / 2 + roll) / roll, max(0.0, abs(y) - d / 2 + roll) / roll
+        qx, qy = ex * (1 - ey * ey / 2) ** 0.5, ey * (1 - ex * ex / 2) ** 0.5
+        px = x if ex == 0 else (w / 2 - roll + qx * roll) * (1 if x > 0 else -1)
+        py = y if ey == 0 else (d / 2 - roll + qy * roll) * (1 if y > 0 else -1)
+        z = h - crown - roll * (1 - max(0.0, 1 - qx * qx - qy * qy) ** 0.5)
+        swell = (1 - (2 * x / w) ** 2) * (1 - (2 * y / d) ** 2)
+        z += crown * swell
+        for bx, by in buttons:
+            rr = (x - bx) ** 2 + (y - by) ** 2
+            z -= pull * (0.65 * 2.718 ** (-rr / 0.0009) + 0.35 * 2.718 ** (-rr / 0.006))
+        return px, py, z
+
+    xs, ys = line(w), line(d)
+    rows = [[place(x, y) for x in xs] for y in ys]
+    grid(rows, m)
+    rim = rows[0] + [r[-1] for r in rows[1:]] + rows[-1][-2::-1] + [r[0] for r in rows[-2:0:-1]]
+    sides = []
+    for t in (0.0, 0.2, 0.5, 0.8, 1.0):
+        out = 1 + 0.004 * sin(pi * t) - 0.006 * max(0.0, 0.2 - t) / 0.2
+        sides.append([(x * out, y * out, z * t) for x, y, z in rim])
+    grid(sides, m, closed=True)
+    for bx, by in buttons:
+        ball(bx, by, place(bx, by)[2] + 0.001, 0.0105, 0.0105, 0.0045, m, n=14)
+
+
 def strap(points, w, m, t=0.003, up=(0, 0, 1)):
     """A flat strap `w` wide along a path, its face toward `up`."""
     from mathutils import Vector
@@ -446,15 +495,8 @@ def listening_bench(w=2.6, d=0.5, h=0.46, drawer="bench-drawer", handsets=5):
         for sy in (-1, 1):
             trim(0, sy * (d / 2 + 0.001), 0.23, w - 0.08, 0.2, 0.012, 0.01, ebony)
     box(0, 0, 0.382, w + 0.05, d + 0.04, 0.03, oak, 0.008)
-    # The pad, tufted along two rows.
-    n = max(3, round(w / 0.52))
-    for i in range(n):
-        x = -w / 2 + (i + 0.5) * w / n
-        with group((x, 0, 0.394)):
-            pillow(w / n - 0.004, d - 0.02, 0.085, F.bench_leather, square=0.14, flat=0.32, puff=0.008)
-            for sx in (-1, 1):
-                for sy in (-1, 1):
-                    ball(sx * w / n * 0.23, sy * d * 0.2, 0.0885, 0.011, 0.011, 0.005, F.bench_leather, n=12)
+    with group((0, 0, 0.394)):
+        tufted_pads(w, d - 0.02, 0.093)
     if drawer:
         with item(drawer):
             y = -d / 2 - 0.006
@@ -1135,6 +1177,9 @@ def baggage_wagon(l=2.5, w=1.05, deck=0.78, name="BAGGAGE"):
     bar((x - 0.03, 0, 0.32), (x + 0.015, 0, 1.32), 0.021, oak, n=16)
     bar((x + 0.013, -0.17, 1.31), (x + 0.013, 0.17, 1.31), 0.0165, studio.iron, n=16)
     box(x - 0.05, 0, 0.32, 0.12, 0.06, 0.05, studio.iron, 0.004)
+    # Two iron hounds carry its foot from the front axle.
+    for sy in (-1, 1):
+        bar((l * 0.32, sy * 0.13, 0.3), (x - 0.07, sy * 0.022, 0.32), 0.012, studio.iron, n=12)
     with group((0, -(w / 2 - 0.0124), deck - 0.085)):
         studio.text(name, 0, -0.0022, -0.0, 0.066, F.banner_gold, "Serif-Bold", spacing=1.4)
 
@@ -2099,8 +2144,9 @@ def mill_model(w=1.18, d=0.4, h=0.56, picture=None):
         pw = width(name, 0.0132, "Sans-Bold") * 1.05 + 0.014
         z = base + (f + 1) * fh - 0.0085 if f < floors - 1 else zr - 0.006
         px = x1 - t - 0.004 - pw / 2
-        box(px, y0 + 0.0085, z, pw, 0.003, 0.0178, F.label_card, 0.0004)
-        studio.text(name, px, y0 + 0.0065, z, 0.0132, studio.black, "Sans-Bold")
+        # Proud of the floor's edge, which would hide it from above.
+        box(px, y0 - 0.001, z, pw, 0.003, 0.0178, F.label_card, 0.0004)
+        studio.text(name, px, y0 - 0.003, z, 0.0132, studio.black, "Sans-Bold")
     # Power: the turbine in its pit under the floor, bevel gears, the line
     # shaft along the ground floor, belts up through the building.
     tx, ty = x0 + 0.09, y0 + 0.03
@@ -3219,24 +3265,29 @@ def console_television(w=1.12, d=0.44, h=0.82, screen="tv-screen", knob="tv-knob
 
 
 def beanbag(r=0.44, h=0.62, m=None, seed=7):
-    """A vinyl beanbag slumped into a seat facing -Y."""
+    """A vinyl beanbag slumped into a seat facing -Y: six panels, piped
+    along the seams, gathered under a button."""
     m = m or F.vinyl_orange
     mark("seat", free=True)
     rows = []
-    n = 56
+    n = 72
     shape = _curve([(0.0, 0.0, 0.0), (0.7, 0.0, 0.0), (0.96, 0.0, 0.03), (1.06, 0.0, 0.16), (1.04, 0.0, 0.32), (0.93, 0.0, 0.52), (0.72, 0.0, 0.72), (0.42, 0.0, 0.88), (0.17, 0.0, 0.97), (0.0, 0.0, 1.0)], 26)
+
+    def place(k, t, a):
+        seam = 1 - 0.022 * abs(cos(3 * a)) ** 20
+        wr = 1 + 0.02 * sin(9 * a + 7 * t) * sin(5 * t + 3 * a) + 0.012 * sin(17 * a) * max(0.0, t - 0.6)
+        x = r * k * cos(a) * seam * wr
+        y = r * k * sin(a) * seam * wr + 0.15 * t * t
+        dent = max(0.0, 1 - ((x / (r * 0.72)) ** 2 + ((y + 0.13) / (r * 0.7)) ** 2)) ** 0.8
+        return x, y, max(0.0, h * t - 0.2 * dent * t)
+
     for k, _, t in shape:
-        row = []
-        for i in range(n):
-            a = tau * i / n
-            seam = 1 - 0.022 * max(0.0, cos(3 * a)) ** 20
-            wr = 1 + 0.02 * sin(9 * a + 7 * t) * sin(5 * t + 3 * a) + 0.012 * sin(17 * a) * max(0.0, t - 0.6)
-            x = r * k * cos(a) * seam * wr
-            y = r * k * sin(a) * seam * wr + 0.15 * t * t
-            dent = max(0.0, 1 - ((x / (r * 0.72)) ** 2 + ((y + 0.13) / (r * 0.7)) ** 2)) ** 0.8
-            row.append((x, y, max(0.0, h * t - 0.2 * dent * t)))
-        rows.append(row)
+        rows.append([place(k, t, tau * i / n) for i in range(n)])
     grid(rows, m, closed=True)
+    for j in range(6):
+        # Piping, half sunk in each seam, from the floor to the button.
+        run = [place(k, t, pi * j / 3) for k, _, t in shape if t > 0.02 and k > 0.03]
+        tube(run, 0.0048, m)
     # The covered button where its panels meet, sewn down on the peak.
     dent = max(0.0, 1 - (0.28 / (r * 0.7)) ** 2) ** 0.8
     lathe(0, 0.15, h - 0.2 * dent - 0.012, [(0, 0.017), (0.012, 0.016), (0.021, 0.012), (0.025, 0.005), (0.025, -0.004)], m, n=28)
@@ -3245,8 +3296,10 @@ def beanbag(r=0.44, h=0.62, m=None, seed=7):
 def pole_lamp(h=2.05, watts=5.0):
     """A 1960s floor lamp: three spun cones on a brass pole, lit."""
     mark("furniture", w=0.34, d=0.34, h=h, round=True)
-    lathe(0, 0, 0, [(0, 0), (0.15, 0), (0.15, 0.016), (0.02, 0.026), (0, 0.026)], brass, n=48)
-    bar((0, 0, 0.02), (0, 0, h), 0.0105, brass, n=20)
+    # A weighted foot on a rubber ring, turned down from a dome to a collar.
+    cyl(0, 0, 0.004, 0.146, 0.008, F.black_plastic, n=48)
+    lathe(0, 0, 0.008, [(0, 0), (0.15, 0), (0.153, 0.005), (0.15, 0.013), (0.125, 0.021), (0.08, 0.03), (0.04, 0.041), (0.022, 0.058), (0.018, 0.075), (0, 0.075)], brass, n=64)
+    bar((0, 0, 0.07), (0, 0, h), 0.0105, brass, n=20)
     ball(0, 0, h, 0.016, 0.016, 0.016, brass, n=20)
     for k, (z, a, m) in enumerate(((h - 0.14, 1.85, F.vinyl_orange), (h - 0.44, 0.85, F.enamel_white), (h - 0.74, 0.0, F.enamel_green))):
         d = (cos(a), sin(a))
@@ -3558,7 +3611,8 @@ def guest_book(h=0.98, entries=(), hand=None):
             sx, row = (-1, k) if k < 4 else (1, k - 4)
             size = min(0.021, 0.215 / max(0.001, width(line, 1.0, hand))) * (1 - 0.06 * (k * 5 % 3))
             studio.text(line, -0.25 if sx < 0 else 0.03, 0.138 - row * 0.07, 0.0396, size, F.iron_gall if k % 3 else studio.ink, hand, rot=(0, 0, 0.012 * (k % 3 - 1)), align="LEFT")
-        lathe(0.31, -0.02, 0.018, [(0, 0), (0.004, 0), (0.0055, 0.03), (0.0055, 0.12), (0, 0.13)], studio.black, n=14, rot=(-1.45, 0, 0.0))
+        # The pen, lying on the slope beside it.
+        lathe(0.306, -0.02, 0.0188, [(0, 0), (0.004, 0), (0.0055, 0.03), (0.0055, 0.12), (0, 0.13)], studio.black, n=14, rot=(-pi / 2, 0, 0))
 
 
 def cloth_banner(w=0.74, h=1.45, bands=(), lines=(), z=2.05, top_m=None):
@@ -3604,16 +3658,23 @@ def cloth_banner(w=0.74, h=1.45, bands=(), lines=(), z=2.05, top_m=None):
             x += cw
 
 
+# The widths between vee_panelling's grooves, in turn.
+VEE_GROOVES = (0.1, 0.14, 0.1664)
+
+
 def vee_panelling(w, h):
     """Sheets of 1970s walnut panelling on a +Y wall at y = 0, foot at
-    z = 0: random-width boards with dark grooves, and a cap strip."""
-    rnd = Random(int(w * 100))
-    x = -w / 2
-    while x < w / 2 - 0.02:
-        b = min(w / 2 - x, rnd.choice((0.1, 0.14, 0.18, 0.21)))
-        box(x + b / 2, -0.008, h / 2, b - 0.007, 0.012, h, F.panel_walnut, 0.002)
-        x += b
-    box(0, -0.003, h / 2, w, 0.004, h, F.slot_dark, 0)
+    z = 0: boards of three widths, repeating every 16 inches (VEE_GROOVES,
+    from x = -w/2), as the real sheets were scored to be nailed over
+    studs, and a cap strip. The boards butt: 7 mm grooves break into dashes
+    from across a room, so the room's shader rules them
+    (assets/js/second_copy/view.js, `joints`)."""
+    x, k = -w / 2, 0
+    while x < w / 2 - 0.001:
+        b = min(w / 2 - x, VEE_GROOVES[k % 3])
+        box(x + b / 2, -0.008, h / 2, b, 0.012, h, F.panel_walnut, 0)
+        x, k = x + b, k + 1
+    box(0, -0.001, h / 2, w, 0.002, h, F.slot_dark, 0)
     box(0, -0.012, h + 0.01, w + 0.02, 0.026, 0.028, F.panel_walnut, 0.004)
     box(0, -0.012, 0.045, w, 0.022, 0.09, F.panel_walnut, 0.003)
 
@@ -3719,6 +3780,15 @@ def delegate_desk(w=1.16, d=0.68, h=0.76):
             lathe(x, y, h, [(0, 0), (0.0065, 0), (0.0045, 0.012), (0.0085, 0.035), (0.004, 0.06), (0.006, 0.08), (0, 0.082)], wood, n=12)
     with group((-0.03, -0.1, h), rot=(0.13, 0, 0)):
         box(0, 0.0, 0.026, 0.62, 0.4, 0.014, wood, 0.003)
+        # The box it closes: cheeks and a back down to the desk's top, set
+        # in a little under the lid.
+        for sx in (-1, 1):
+            t = tan(0.13)
+            x0, x1 = sorted((sx * 0.284, sx * 0.296))
+            low = lambda y: -y * t + 0.001
+            v = [(x, y, z) for x in (x0, x1) for y, z in ((-0.185, low(-0.185) - 0.004), (0.185, low(0.185)), (0.185, 0.0195), (-0.185, 0.0195))]
+            mesh(wood.name, v, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], wood, uv=[(0.6 + y * 0.3, 0.1 + z) for x, y, z in v])
+        box(0, 0.18, (0.0195 - 0.18 * t) / 2, 0.57, 0.012, 0.0195 + 0.18 * t, wood, 0)
         box(0, 0.0, 0.0335, 0.57, 0.35, 0.002, F.drawer_baize, 0)
         with group((-0.06, -0.01, 0.0352), rot=(0, 0, 0.09)):
             box(0, 0, 0.0015, 0.21, 0.31, 0.003, F.pages, 0)

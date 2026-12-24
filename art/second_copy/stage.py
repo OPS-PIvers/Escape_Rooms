@@ -120,7 +120,7 @@ class SecondCopy(Rules):
     # picture (assets/second_copy/bark.webp, written by atlas.py); 6.3: the
     # pictures on the second sheet (pictures2.webp); 6.45: beaver fur, shaded
     # with the tiling fur picture (fur.webp) along museum.fur_uv's UVs.
-    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Canoe bark white": 6, "Art second sheet": 6.3, "Ice front": 2, "Tundra picture": 6.3, "Strata picture": 6.3, "Granite picture": 6.3, "Warm granite picture": 6.3, "Taconite picture": 6.3, "Turf picture": 6.3, "Foliage picture": 6.3, "Dark foliage picture": 6.3, "Masonry picture": 6.3, "Pine bark picture": 6.3, "Ore picture": 6.3, "Dark ore picture": 6.3, "Beaver pelt velvet": 6.45, **STONE}
+    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Canoe bark white": 6, "Art second sheet": 6.3, "Ice front": 2, "Tundra picture": 6.3, "Strata picture": 6.3, "Granite picture": 6.3, "Warm granite picture": 6.3, "Taconite picture": 6.3, "Turf picture": 6.3, "Foliage picture": 6.3, "Dark foliage picture": 6.3, "Masonry picture": 6.3, "Pine bark picture": 6.3, "Birch bark picture": 6.3, "Ore picture": 6.3, "Dark ore picture": 6.3, "Beaver pelt velvet": 6.45, **STONE}
     zoned = {"building", "floor", "lights", "track-heads", "furniture", "dome", "dome-ribs"}
     # Glass the game draws live, and the walls' masonry cores (shell.py).
     skipped = {"Glazing", "Masonry core"}
@@ -136,7 +136,7 @@ class SecondCopy(Rules):
     welded = frozenset({"building"})
 
     def casts_shadow(self, name):
-        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", "floor-boss", museum.MARKS)
+        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", "floor-boss", "guard-clipboard", museum.MARKS)
 
     def probes(self, name, points):
         # Light each drawer where it slides out to, not shut in its table.

@@ -43,6 +43,8 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Gallery II, west wall, captioned GRAND PORTAGE (frame 1.5 × 1.0 m) | `g2_portage.jpg` | From prompt 12, 1248 × 832, supplied by Paul. On the second picture sheet. |
 | Gallery II, south wall, over the north canoe (frame 2.0 × 1.0 m) | `g2_voyageurs.jpg` | From prompt 13, 1408 × 704, supplied by Paul. On the second picture sheet. |
 | Gallery II, beaver pelts (the two hooped pelts and the counter's pack) | `beaver_fur.jpg` | From prompt 14, 1024 × 1024, tiling, supplied by Paul. Its own sheet like the bark: `atlas.py` writes `assets/second_copy/fur.webp` and its average colour to `assets/js/second_copy/bark.js`; the fur sides take UVs from `museum.fur_uv` and repeat it every 0.3 m (shader kind 6.45 in `view.js`). |
+| Hall, the view out of the six high windows | `hall_window_view.jpg` | From prompt 15, 2048 × 1260, supplied by Paul. `atlas.py` writes `assets/second_copy/window.webp`, and `view.js` (`viewOut`) hangs it 12 m outside the windows on both sides of the hall, 30 m wide, so the treetops shift against the sash as you walk. Seen at a slant past its edges, it repeats mirrored. |
+| Gallery I, the canoe maker's rolls, sewn sheet and scrap of white bark | `birch_white.jpg` | From prompt 16, 2048 × 2048 (0.4 m square of bark), supplied by Paul; 580 × 580 on the second sheet. Its two peeled patches each appear twice, half the picture apart, so every piece takes a window under that size and no patch shows twice on one (`furnish._birch`, `museum.bark_roll`, `bark_panel`, `pitch_cake`). |
 | Gallery I, glacier diorama, the ice front | `g1_ice_front.jpg` | *Hubbard Glacier*, Tongass National Forest, Susan Oehlers, US Forest Service, August 2012, https://www.flickr.com/photos/alaska_region/8141797694. A US federal work, public domain. Mirrored, cropped to the ice front and its exposure lifted; laid over the modelled cliff (`diorama.py`). The scene's label says which glacier it is modeled on. |
 | Gallery IV, south wall (frame 0.93 × 1.15 m) | `g4_gettysburg.jpg` | *Field of Gettysburg, July 1st, 2nd & 3rd, 1863*, Theodore Ditterline (New York: C. A. Alvord, 1863). Library of Congress, https://www.loc.gov/item/99447499/. Public domain: published in the US in 1863. |
 | Gallery V, east wall, the letters map (1.24 × 1.86 m) | `g5_railroad.jpg` | A railroad map of Minnesota, 1891. University of North Texas Libraries, The Portal to Texas History, https://texashistory.unt.edu/ark:/67531/metapth220440/. Public domain: published in the US in 1891. Served resized as `assets/second_copy/rail_map.jpg` for the puzzle page. |
@@ -66,8 +68,6 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Where | Size in the room | Status | File |
 |---|---|---|---|
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 to 6, as far as the two leaves hold) written in a copperplate script font (Pinyon Script, SIL Open Font License, `assets/second_copy/fonts/`), word by word with the ink of a dipped pen on the blank period paper from prompts 5 and 6. | `constitution_blue.jpg`, `constitution_white.jpg` |
-| Hall, the clerestory windows | 2.6 × 1.6 m each | Optional. The windows show a bright, featureless afternoon sky. Prompt 15 would put sky and rooftops behind the glass. | `hall_window_view.jpg` |
-| Gallery I, the canoe maker's rolls of bark | 0.26 m long | Optional. The rolls are a plain near-white finish. Prompt 16 would give them real outer bark. | `birch_white.jpg` |
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 
@@ -255,7 +255,7 @@ Size: 1024 × 1024 pixels, 1:1. Must tile seamlessly on both axes with no visibl
 Avoid: no skin side, no stitching, hoops, cords or labels, no text, logos, watermarks or borders, no animals or body parts.
 ```
 
-## Prompt 15: the view through the hall's high windows (optional)
+## Prompt 15: the view through the hall's high windows
 
 ```
 Subject and use: the view through the high clerestory windows of an old limestone museum hall in a Minnesota city, mid-afternoon in May, seen from the floor 4 to 8 metres below, so mostly sky. It sits behind three oak sash windows on each side of the hall, each 2.6 m wide by 1.6 m high, and is seen between dark glazing bars.
@@ -268,7 +268,7 @@ Size: 2048 × 1260 pixels (13:8), landscape. Does not tile.
 Avoid: no people, vehicles, signs, flags, towers or recognisable buildings, no text, logos or watermarks, no window frame, bars or curtains in the picture, no birds, no aircraft.
 ```
 
-## Prompt 16: white birch bark (optional)
+## Prompt 16: white birch bark
 
 ```
 A seamless, tileable texture photograph of the white outer bark of a paper birch (Betula papyrifera), for 3D museum props: rolls and folded sheets of harvested bark in a glass case, seen from 0.5 to 2 metres away. The image covers about 40 cm by 40 cm of bark.

@@ -230,11 +230,8 @@ def rose_floor(cx, cy, r):
         k = max(1, ceil((ro - ri) / step))
         top = [(ro - 0.002 - (ro - 0.002 - ri) * i / k, 0.012) for i in range(k + 1)]
         big_lathe(cx, cy, -0.012, [(ri, 0.0), (ro - 0.002, 0.0)] + top, m, n=n)
-    # Joints across the outer limestone band: 24 radial seams.
-    for k in range(24):
-        a = k * tau / 24
-        with group((cx, cy, 0), rot=(0, 0, a)):
-            box((r - 0.55 + 2.3) / 2 + 0.05, 0, 0.0005, r - 2.95, 0.004, 0.001, F.board_seam, 0)
+    # The 24 radial joints across the broad limestone band are ruled by the
+    # shader (view.js, `joints`).
     # Eight-point star: long points verde, short black.
     for k in range(8):
         a = k * tau / 8
@@ -290,13 +287,12 @@ def hall_side(side):
         windows.append((u - 1.3, u + 1.3, CLERESTORY[0], CLERESTORY[1]))
     with run(a, b) as L:
         solid(L, HALL_H + 0.2, holes + windows, dado=CAP)
-        # Wainscot and skirting between the doorways, stopping against
+        # Wainscot between the doorways, stopping against
         # each pilaster's pedestal.
         piers = (0.25, 8.0, 16.0, L - 0.25)
         half = museum.pedestal_half(0.46)
         for u0, u1 in cut(spans(L, holes, 0.22), [(u - half, u + half) for u in piers]):
             stretch(u0, u1, museum.wainscot, 1.12)
-            stretch(u0, u1, museum.base_moulding)
         # String course at the galleries' roof line, and the cornice.
         stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark, (1, 1))
         stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony, (1, 1))
@@ -365,7 +361,9 @@ def casing(u0, u1, head):
         box(u + s * full / 2, -0.02, (0.24 + top) / 2, full - 0.008, 0.06, top - 0.24, oak, 0.005)
         box(u + s * 0.028, -0.055, (0.24 + head) / 2, 0.022, 0.016, head - 0.24 + 0.056, oak, 0.006)
         box(u + s * (full - 0.026), -0.057, (0.24 + top) / 2, 0.036, 0.022, top - 0.24, ebony, 0.006)
-    box(c, -0.02, head + full / 2, w - 0.001, 0.06, full, oak, 0.005)
+    # 3 mm under the top of the opening, whose plaster it would else flicker
+    # with, seen past the stone's bevel.
+    box(c, -0.02, head + full / 2 - 0.0015, w - 0.001, 0.06, full + 0.003, oak, 0.005)
     box(c, -0.055, head + 0.028, w + 0.034, 0.016, 0.022, oak, 0.006)
     box(c, -0.057, top - 0.026, w + 2 * full - 0.08, 0.022, 0.036, ebony, 0.006)
     box(c, -0.045, top + 0.018, w + 2 * full + 0.05, 0.09, 0.036, oak, 0.008)
@@ -409,7 +407,9 @@ def clerestory(u0, u1, lo, hi, sun=False):
     w = u1 - u0
     c = (u0 + u1) / 2
     for u in (u0 + 0.03, u1 - 0.03):
-        box(u, WALL_T / 2, (lo + hi) / 2, 0.06, WALL_T, hi - lo, F.museum_plaster, 0.004)
+        # A step back from the wall's face: flush, the joint between the two
+        # shows as a dark slit.
+        box(u, WALL_T / 2 + 0.006, (lo + hi) / 2, 0.06, WALL_T - 0.012, hi - lo, F.museum_plaster, 0.004)
     box(c, WALL_T / 2, lo + 0.02, w, WALL_T + 0.08, 0.05, F.limestone, 0.004)
     # Sash: four lights wide, three high, oak bars.
     gy = WALL_T * 0.6
@@ -442,7 +442,6 @@ def hall_ends():
         # Up to the side walls' corner pedestals.
         for u0, u1 in cut(spans(L, [fire], 0.18), [(-1, 0.13), (L - 0.13, L + 1)]):
             stretch(u0, u1, museum.wainscot, 1.12)
-            stretch(u0, u1, museum.base_moulding)
         stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark, (1, 1))
         stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony, (1, 1))
         # Fire door frame and two steel leaves, closed and locked.
@@ -462,9 +461,12 @@ def hall_ends():
             box(c, 0.0255, FIRE[2] / 2, 0.05, 0.006, FIRE[2] - 0.03, F.fire_door, 0.0015)
             # An alarmed exit, and it says so on both leaves.
             for u in ((fire[0] + c) / 2, (fire[1] + c) / 2):
-                box(u, 0.0215, 1.46, 0.58, 0.004, 0.3, F.flag_red, 0.001)
-                for q, (line, size) in enumerate((("EMERGENCY EXIT ONLY", 0.043), ("PUSH BAR TO OPEN", 0.036), ("ALARM WILL SOUND", 0.043))):
-                    text(line, u, 0.0188, 1.545 - q * 0.082, size, F.flag_white, "Sans-Bold")
+                # On the raised field of the leaf's upper panel (0.0185), as
+                # a mark: a shadow this tight smears the field's edges black.
+                with item(museum.MARKS):
+                    box(u, 0.0165, 1.46, 0.58, 0.004, 0.3, F.flag_red, 0.001)
+                    for q, (line, size) in enumerate((("EMERGENCY EXIT ONLY", 0.043), ("PUSH BAR TO OPEN", 0.036), ("ALARM WILL SOUND", 0.043))):
+                        text(line, u, 0.0138, 1.545 - q * 0.082, size, F.flag_white, "Sans-Bold")
         # A green exit sign over them.
         with group((c, -0.06, FIRE[2] + 0.4)):
             box(0, 0, 0, 0.7, 0.06, 0.26, F.exit_sign, 0.01)
@@ -481,7 +483,6 @@ def hall_ends():
         # Up to the side walls' corner pedestals.
         for u0, u1 in cut(spans(L, [arch], 0.24), [(-1, 0.13), (L - 0.13, L + 1)]):
             stretch(u0, u1, museum.wainscot, 1.12)
-            stretch(u0, u1, museum.base_moulding)
         stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark, (1, 1))
         stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony, (1, 1))
         architrave(arch[0], arch[1], ARCH_H)
@@ -608,7 +609,6 @@ def rotunda():
             # Against the store door the wainscot butts the casing's band.
             for u0, u1 in cut(spans(FACE_W, holes, 0.13 if k == 6 else 0.2), [(-1, corner), (FACE_W - corner, FACE_W + 1)]):
                 stretch(u0, u1, museum.wainscot, 1.12)
-                stretch(u0, u1, museum.base_moulding)
             stretch(-0.25, FACE_W + 0.25, museum.cornice, STRING, F.limestone, F.limestone_dark)
             stretch(-0.25, FACE_W + 0.25, museum.cornice, ROT_WALL - 0.02, oak, ebony)
             if k == 0:
@@ -719,8 +719,9 @@ def rotunda():
         big_ring(cx, cy, ROT_WALL + 0.532, ri + 0.03, 0.03, studio.gold, 128)
     # The oculus: a glazed skylight onto a bright afternoon.
     cyl(cx, cy, DOME_TOP + 0.3, OCULUS + 0.05, 0.02, F.skylight_glass, n=48)
-    for k in range(6):
-        with group((cx, cy, DOME_TOP + 0.27), rot=(0, 0, k * pi / 6)):
+    # Its bars run on from the dome's sixteen ribs.
+    for k in range(8):
+        with group((cx, cy, DOME_TOP + 0.27), rot=(0, 0, k * pi / 8)):
             box(0, 0, 0, 2 * OCULUS, 0.05, 0.05, studio.bronze, 0.004)
     light((cx, cy, DOME_TOP + 0.2), 520, "f2f5f8", 1.3, (cx, cy, 0.0))
     # Cove lights hidden on the drum band wash the dome from below.
@@ -776,7 +777,6 @@ def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
             for u0, u1 in cut(spans(L, holes, 0.22), (breaks or {}).get(names[(a, b)], [])):
                 ends = (u0 < 0.01, u1 > L - 0.01)
                 stretch(u0, u1, museum.wainscot, 0.95, ends=ends)
-                stretch(u0, u1, museum.base_moulding, ends=ends)
             stretch(0, L, museum.cornice, GALLERY_H - 0.02, oak, ebony, (1, 1))
             # A picture rail.
             for u0, u1 in spans(L, holes, 0.22):

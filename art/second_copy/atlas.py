@@ -83,6 +83,8 @@ SHEET2 = {
     # tundra from the air, a layered cliff, and a course of masonry.
     "tex_tundra.jpg": (3584, 1161, 4096, 2185),
     "tex_strata.jpg": (3260, 565, 3900, 1161),
+    # White birch bark, 0.4 m square, for the canoe maker's rolls (prompt 16).
+    "birch_white.jpg": (2676, 2, 3256, 582),
     # Rust-red rock for the iron ore (Poly Haven, Rock Face, CC0).
     "tex_rock_face.jpg": (0, 949, 1664, 1159),
     # Red pine bark, about 1 x 2 m, for the sawlogs (Poly Haven, CC0).
@@ -107,6 +109,7 @@ FUR = "beaver_fur.jpg"
 # Kasota limestone and its burrow mottles, which view.js lays over every
 # stone finish.
 OAK = "tex_oak_veneer.jpg"
+WINDOW = "hall_window_view.jpg"
 STONE = "tex_limestone.jpg"
 # The swatch is levelled to this linear grey, so each wood's multiplier
 # (local.py) is its colour over WOOD_MEAN.
@@ -154,6 +157,16 @@ def levelled(picture, mean):
     lin = (np.asarray(picture, "f4") / 255) ** 2.2
     lin *= mean / lin.reshape(-1, 3).mean(axis=0)
     return Image.fromarray(np.rint(lin.clip(0, 1) ** (1 / 2.2) * 255).astype("u1"))
+
+
+def view_out():
+    """The view through the hall's high windows (prompt 15) as the game
+    loads it: view.js hangs it outside them."""
+    from PIL import Image
+
+    out = ROOT / "assets/second_copy/window.webp"
+    Image.open(HERE / "pictures" / WINDOW).convert("RGB").save(out, quality=86, method=6)
+    print("wrote", out, out.stat().st_size // 1024, "KB")
 
 
 def main():
@@ -224,6 +237,7 @@ def main():
         "export const STONE_MEAN = [" + ", ".join(map(str, stone_mean)) + "];\n"
     )
     print("wrote", js, mean, fur_mean)
+    view_out()
 
 
 if __name__ == "__main__":

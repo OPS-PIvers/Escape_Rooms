@@ -90,7 +90,7 @@ export const afterlightAssets = [
 // the maps its puzzles lay out, and the plans of its floor and rivers.
 export const secondCopyAssets = [
   ["assets/second_copy/room.bin", "application/octet-stream"],
-  ...["materials", "pictures2", "bark", "fur", "stone"].map((name) => ["assets/second_copy/" + name + ".webp", "image/webp"]),
+  ...["materials", "pictures2", "bark", "fur", "stone", "window"].map((name) => ["assets/second_copy/" + name + ".webp", "image/webp"]),
   // The hands the constitution's clerks, the trader and the curator write in.
   ...["PinyonScript-Regular", "PetitFormalScript-Regular"].map((name) => ["assets/second_copy/fonts/" + name + ".ttf", "font/ttf"]),
   ["assets/archive/fonts/la-belle-aurore.woff2", "font/woff2"],
