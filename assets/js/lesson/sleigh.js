@@ -3,6 +3,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, lathe, softBox, contact, standard, printed, canvasMap, paperTooth } from "../kit/craft.js";
 import { tin, markTin } from "./relics.js";
+import { joinery, sawn, spindle, steamed } from "./joinery.js";
 import { pictures } from "./farewell.js";
 import { asset } from "../archiveModel.js";
 
@@ -10,10 +11,10 @@ const sides = [-1, 1];
 const PI = Math.PI;
 function curve(parent, mat, r, points, steps = 64) {
   const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
-  return add(parent, mesh(new T.TubeGeometry(path, steps, r, 14), mat));
+  return add(parent, mesh(steamed(new T.TubeGeometry(path, steps, r, 14), path.getLength(), r), mat));
 }
 function block(group, mat, x, y, z, w, h, d, angle = 0, bevel = 0.005) {
-  const obj = add(group, mesh(bevel ? softBox(w, h, d, bevel) : new T.BoxGeometry(w, h, d), mat), x, y, z);
+  const obj = add(group, mesh(sawn(bevel ? softBox(w, h, d, bevel) : new T.BoxGeometry(w, h, d), w, h, d), mat), x, y, z);
   obj.rotation.z = angle;
   return obj;
 }
@@ -40,8 +41,24 @@ function enamel(group, x, y, z, txt) {
   return add(group, mesh(new T.PlaneGeometry(0.435, 0.067), printed(plate, 0.46)), x, y, z);
 }
 
-function chassis(g, wood, brass, iron) {
-  const red = standard(0x882a1f, 0.14, 0.4, { map: wood.map });
+// Slotted brass screws, turned home to every angle.
+function screws(g, brass, spots) {
+  const slot = standard(0x2a1f14, 0.2, 0.8);
+  const heads = add(g, new T.InstancedMesh(lathe([[0, 0.0022], [0.0045, 0.0019], [0.0066, 0.0008], [0.0072, 0]], 20), brass, spots.length));
+  const slots = add(g, new T.InstancedMesh(new T.BoxGeometry(0.0118, 0.0006, 0.0016), slot, spots.length));
+  const one = new T.Object3D();
+  spots.forEach(([x, y, z], i) => {
+    one.position.set(x, y, z);
+    one.rotation.y = i * 2.4;
+    one.updateMatrix();
+    heads.setMatrixAt(i, one.matrix);
+    one.position.y += 0.0021;
+    one.updateMatrix();
+    slots.setMatrixAt(i, one.matrix);
+  });
+}
+
+function chassis(g, wood, red, brass, iron) {
   const runner = new T.Shape();
   runner.moveTo(-0.91, 0.016);
   runner.lineTo(0.67, 0.016);
@@ -52,7 +69,7 @@ function chassis(g, wood, brass, iron) {
   runner.bezierCurveTo(1.26, 0.541, 1.245, 0.082, 0.67, 0.082);
   runner.lineTo(-0.91, 0.082);
   runner.closePath();
-  const bent = new T.ExtrudeGeometry(runner, { curveSegments: 40, depth: 0.046, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 2 });
+  const bent = steamed(new T.ExtrudeGeometry(runner, { curveSegments: 40, depth: 0.046, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 2 }), 1, 1 / (2 * PI));
   for (const side of sides) {
     const z = 0.32 * side;
     add(g, mesh(bent, red), 0, 0, z - 0.023);
@@ -110,6 +127,7 @@ function chassis(g, wood, brass, iron) {
     enamel(g, 0, 0.542, z + side * 0.023, "O L S E N    •    1 9 3 1").rotation.y = side === 1 ? 0 : PI;
   }
   for (let j = 0; j < 9; j++) block(g, wood, 0, 0.381, (j - 4) * 0.093, 1.723, 0.045, 0.089, 0, 0.002);
+  screws(g, brass, Array.from({ length: 27 }, (_, i) => [[-0.66, 0.01, 0.64][Math.floor(i / 9)] + 0.004 * Math.sin(i * 5), 0.4035, ((i % 9) - 4) * 0.093 + 0.003 * Math.sin(i * 3)]));
   for (let j = 0; j < 6; j++) block(g, wood, -0.82 - j * 0.022, 0.453 + j * 0.106, 0, 0.033, 0.094, 0.694, 0.206);
   block(g, red, -0.947, 1.029, 0, 0.109, 0.101, 0.798, 0.2, 0.012);
   block(g, wood, 0.723, 0.478, 0, 0.049, 0.12, 0.72);
@@ -127,7 +145,7 @@ function chassis(g, wood, brass, iron) {
       [1.05, 0.562, s * 0.15],
     ]);
   }
-  contact(g, 2.86, 1.48).position.y = 0.033;
+  contact(g, 2.86, 1.48).position.y = 0.06;
 }
 
 function blanket(g) {
@@ -201,7 +219,7 @@ function handBell(g, brass, wood, iron) {
     [0, -0.03, -0.021],
     [0, -0.084, 0],
   ]);
-  spun(handle, wood, 0, -0.245, 0, [
+  const grip = spun(handle, wood, 0, -0.245, 0, [
     [0, 0],
     [0.026, 0],
     [0.03, 0.028],
@@ -211,6 +229,7 @@ function handBell(g, brass, wood, iron) {
     [0.019, 0.161],
     [0, 0.166],
   ]);
+  spindle(grip.geometry);
   const bell = spun(handle, brass, 0, -0.393, 0, [
     [0.113, 0.006],
     [0.117, 0.017],
@@ -340,11 +359,13 @@ const luggage = {
 };
 
 export async function sleigh(scene, materials) {
-  const g = add(scene, new T.Group(), 0.22, 0, 0);
+  // Its own weight has settled the runners an inch and a half into the snow.
+  const g = add(scene, new T.Group(), 0.22, -0.036, 0);
   g.rotation.y = 0.105;
-  const { wood, iron } = materials;
+  const { grain, iron } = materials;
+  const wood = joinery(grain, 0xb8793f), red = joinery(grain, 0x9a6d42, 0x761d16);
   const brass = standard("#db9b4c", 0.78, 0.245);
-  chassis(g, wood, brass, iron);
+  chassis(g, wood, red, brass, iron);
   blanket(g);
   const { capsule, capsuleFront } = tin();
   add(g, capsule, -0.218, 0.664, 0.012);

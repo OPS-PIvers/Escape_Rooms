@@ -334,6 +334,7 @@ const build = {
     g.add(p);
     return g;
   },
+  // A stand-in until the real picture comes (art/last_lesson/IMAGES.md).
   drawing(k) {
     return sheet(0.2, 0.26, (ctx, w, h) => {
       ctx.strokeStyle = "rgba(50,50,55,0.8)";
