@@ -646,8 +646,8 @@ function documents(data) {
       "Cable office &nbsp; • &nbsp; Outgoing",
     ],
     painting: [
-      "The first Argosy",
-      "<p>A tea clipper of 1869, the first of three company ships to carry the name. The steamer on the bookcase is the third. A second brass plate reads “Course changes at every light.”</p>",
+      "The Argosy",
+      "<p>The company’s own steamer in oils, the third ship to carry the name. She was reported lost on Tuesday night, and nobody has hung a black ribbon on the frame. A second brass plate reads “Course changes at every light.”</p>",
       "journal",
       "Oil on canvas",
     ],

@@ -1,5 +1,6 @@
 """The safe, register and moon-phase clock along the east wall."""
 
+from pictured import ARCHIVE
 from room import ON_WALL, WALL, sconce, trim
 from studio import (
     R,
@@ -32,6 +33,7 @@ from studio import (
     paper,
     pi,
     plane,
+    print_mat,
     ring,
     rng,
     sin,
@@ -44,6 +46,8 @@ from studio import (
 
 
 def painting(x, z, w, h, art, plate="THE   ARGOSY"):
+    """A framed picture under its own lamp. `art` is a print on the shared
+    sheet (`artUV`), or the material of a picture that has a file to itself."""
     with group((x, 3.086, z)):
         box(0, 0.034, 0, w + 0.116, 0.076, h + 0.116, ebony, 0.007)
         for grow, offset, width, m in [
@@ -55,8 +59,9 @@ def painting(x, z, w, h, art, plate="THE   ARGOSY"):
             (0.014, -0.009, 0.008, gold),
         ]:
             trim(0, offset, 0, w + grow, h + grow, width, 0.019, m)
-        plane((0, -0.009, 0), w, h, atlas, artUV[art])
-        if art == "clipper":
+        sheet, part = (atlas, artUV[art]) if art in artUV else (art, (0, 0, 1, 1))
+        plane((0, -0.009, 0), w, h, sheet, part)
+        if art != "chart":
             box(0, -0.044, -h / 2 - 0.031, 0.231, 0.008, 0.043, brass)
             text(plate, 0, -0.05, -h / 2 - 0.031, 0.02, ink, "Serif-Bold")
         for side in [-1, 1]:
@@ -142,7 +147,15 @@ def safe():
             ball(x, 2.355, 0.62, 0.024, 0.046, 0.024, brass)
         register()
         with item("painting"):
-            painting(0, 2.343, 1.477, 0.931, "clipper", "ARGOSY  ·  1869")
+            portrait()
+
+
+def portrait():
+    """The company's steamer in oils, over the safe."""
+    canvas = print_mat("Argosy portrait", ARCHIVE / "argosy_portrait.webp", rough=0.44)
+    # Its average colour, for the light it sends back into the room.
+    canvas.diffuse_color = (0.371, 0.353, 0.286, 1)
+    painting(0, 2.343, 1.477, 0.931, canvas, "S.S.  ARGOSY")
 
 
 def clock():

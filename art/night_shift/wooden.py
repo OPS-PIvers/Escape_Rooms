@@ -26,18 +26,8 @@ mahogany = timber("Mahogany", (1.42, 0.98, 0.72), 0.27, 0.5)
 mahogany_dark = timber("Dark mahogany", (0.62, 0.42, 0.36), 0.31, 0.4)
 panel = timber("Oak panelling", (0.92, 1.02, 0.86), 0.4, 0.24)
 panel_dark = timber("Oak panelling, dark", (0.46, 0.52, 0.48), 0.38, 0.22)
-softwood = [
-    timber("Deck board " + str(i), mult, rough, 0.12)
-    for i, (mult, rough) in enumerate(
-        [
-            ((0.66, 1.42, 2.5), 0.5),
-            ((0.82, 1.74, 3.0), 0.54),
-            ((0.5, 1.1, 1.95), 0.48),
-            ((0.74, 1.5, 2.35), 0.52),
-            ((0.94, 1.95, 3.3), 0.56),
-        ]
-    )
-]
+# The heavy kerb along the edge of the quay, greyed like the planks beside it.
+balk = timber("Deck board, kerb", (0.50, 1.32, 2.70), 0.5, 0.12)
 pile = timber("Tarred pile", (0.22, 0.42, 0.7), 0.42, 0.3)
 staves = timber("Barrel oak", (1.05, 1.9, 2.5), 0.56, 0.06)
 staves_dark = timber("Barrel oak, dark", (0.76, 1.36, 1.8), 0.56, 0.06)
@@ -53,7 +43,7 @@ woods.update(
         mahogany_dark,
         panel,
         panel_dark,
-        *softwood,
+        balk,
         pile,
         staves,
         staves_dark,

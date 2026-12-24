@@ -218,7 +218,7 @@ export async function createView({
     scene,
     software,
     Math.min(16, renderer.capabilities.getMaxAnisotropy()),
-    { ...(await shade()), onProgress: progress },
+    { ...(await shade(software)), onProgress: progress },
   );
   const { parts, uniforms } = model;
   const water = riverScene(scene, parts, uniforms);
