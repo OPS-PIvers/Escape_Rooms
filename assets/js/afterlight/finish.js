@@ -117,10 +117,11 @@ float cloud(vec3 p){
 // Tilt from the slope of the noise itself, worked out at every pixel. The
 // screen-space version steps in 2 x 2 blocks, which glossy tiles show.
 vec3 ripple(vec3 n,float scale,float depth){
-  vec3 p=at*scale;const float e=.35;
+  // Turned, so that no flat face lies along the grid of the noise.
+  vec3 p=spin*at*scale;const float e=.35;
   float h=noise3(p);
   vec3 g=vec3(noise3(p+vec3(e,0.,0.)),noise3(p+vec3(0.,e,0.)),noise3(p+vec3(0.,0.,e)))-h;
-  g*=depth*scale/e;
+  g=(g*spin)*depth*scale/e;
   return normalize(n-(g-n*dot(g,n)));
 }
 vec3 relief(vec3 n,float h){

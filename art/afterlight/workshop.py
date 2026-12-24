@@ -59,6 +59,11 @@ def plaque(label,x,y,z,w,h,bg=black,fg=ivory):
     typeface(label,x,y-.005,z,min(h*.62,w/(len(label)*.72)),fg)
     for s in (-1,1): screw(x+s*(w/2-.012),y-.005,z,.004)
 
+# The three filter colours, wherever a filter can be chosen.
+gel_amber = material('Filter lacquer amber','c9822b',.24,.05,coat=.6)
+gel_cyan = material('Filter lacquer cyan','2f8f9c',.24,.05,coat=.6)
+gel_violet = material('Filter lacquer violet','6a4a94',.24,.05,coat=.6)
+
 def knob(x,y,z,r=.029,m=black):
     cyl(x,y,z,r*1.16,.007,silver,front)
     cyl(x,y-.019,z,r,.032,m,front,.003)
@@ -160,10 +165,16 @@ def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
             ring(0,-.051,0,.128,.012,brass,front,72)
             # A pressed glass bowl, seated under the ring.
             lathe(0,-.050,0,[(.120*cos(k*pi/28),.079*sin(k*pi/28)) for k in range(15)],m,72,front)
-        for i in range(-2,3):
-            v=i*.041
-            a=(.13**2-v*v)**.5
-            tube([(-a,-.05,v),(-a*.76,-.116,v),(0,-.146,v),(a*.76,-.116,v),(a,-.05,v)],.005,iron,bezier=True)
+        # The guard: bars bent to one dome, a rib across them, and each end let
+        # into a boss on the brass ring.
+        dome=lambda u,v:-.054-.093*max(0,1-(u*u+v*v)/.1295**2)**.5
+        with up_close():
+            for i in range(-2,3):
+                v=i*.041;a=(.1295**2-v*v)**.5
+                tube([(-a*cos(k*pi/24),dome(a*cos(k*pi/24),v),v) for k in range(25)],.0046,iron)
+                for s in (-1,1):cyl(s*a*.995,-.0605,v,.0085,.016,iron,front,.002,20)
+            tube([(0,dome(0,.1295*cos(k*pi/24))-.007,.1295*cos(k*pi/24)) for k in range(25)],.0042,iron)
+            for s in (-1,1):cyl(0,-.0605,s*.129,.0085,.016,iron,front,.002,20)
         light((0,-.30,0),17,tint,.24)
 
 def socket(gangs=1,plug=None,m=cream):

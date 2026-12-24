@@ -87,7 +87,7 @@ def flask(x,y,z,h,m,frac=.35,beaker=False,turn=0,fill='liquid'):
                 # Fired enamel follows the wall of the glass.
                 v=.128+.045*i;q=radius(v)+.003;half=(.064 if i%4==0 else .033)/q
                 lathe(0,0,v,[(q,-.0036),(q+.002,-.0036),(q+.002,.0036),(q,.0036)],enamel,10,(0,0,-pi/2-half),2*half)
-                if i%4==0:wrapped(str(25+i*5),q+.001,v,.050,enamel,.130/q)
+                if i%4==0:wrapped(str(100+i*25),q+.001,v,.050,enamel,.130/q)
             wrapped('ml',radius(.081)+.004,.081,.042,enamel)
 
 def rack():
@@ -96,8 +96,9 @@ def rack():
         box(-.092,.345,1.088,.542,.057,.255,iron,.009)
         box(-.092,.311,1.119,.512,.009,.146,cream)
         box(-.092,.159,.971,.535,.048,.084,teal,.006)
-        for i,m in enumerate((orange,blue,red)):
-            cyl(-.296+.065*i,.129,.972,.023,.025,m,front)
+        for i,m in enumerate((gel_amber,gel_cyan,gel_violet)):
+            cyl(-.296+.065*i,.131,.972,.0265,.012,black,front)
+            cyl(-.296+.065*i,.129,.972,.022,.027,m,front,.004)
         plaque('S P E C T R A',.036,.129,.972,.215,.043)
         for z in (.939,1.087):box(-.092,.218,z,.562,.119,.019,mint,.004)
         for x in (-.354,.17):box(x,.218,1.013,.017,.119,.176,silver,.004)

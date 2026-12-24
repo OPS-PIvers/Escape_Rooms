@@ -72,7 +72,17 @@ const fragmentShader=`
     float path=clamp(min(across,min(floor_,lid)),.001,.3);
     vec3 out_=world+d*path;
     vec3 m=vec3(-(out_.x-body.x),0.,-(out_.z-body.z))/girth;
-    vec3 away=path>=across-1e-4?refract(d,normalize(m+vec3(0.,1e-4,0.)),1.34):d;
+    bool wall=path>=across-1e-4;
+    vec3 away=wall?refract(d,normalize(m+vec3(0.,1e-4,0.)),1.34):d;
+    // Near the critical angle the wall turns from a window into a mirror, and
+    // shows the floor of the vessel over again.
+    float open_=1.;vec3 again=out_;
+    if(wall){
+      vec3 inward=normalize(m+vec3(0.,1e-4,0.));float lean=dot(d,inward),left=1.-1.34*1.34*(1.-lean*lean);
+      open_=smoothstep(.0,.42,sqrt(max(left,0.)));
+      vec3 back=reflect(d,inward);again=out_+back*(back.y<-1e-3?min(.3,(body.y-out_.y)/back.y):.3);
+      vec2 in_=again.xz-body.xz;again.xz=body.xz+in_*min(1.,body.w*.62/max(length(in_),1e-4));
+    }
     // Past the critical angle the ray would turn back inside. Let it slide
     // along the wall instead, which meets the bent rays without a tear.
     if(dot(away,away)<.1)away=normalize(d-normalize(m)*dot(d,normalize(m)));
@@ -85,9 +95,10 @@ const fragmentShader=`
     vec3 behind;
     if(moving<.5){
       behind=texture2D(colour,clamp(uv,.002,.998)).rgb;behind*=behind;
-      if(body.w<.062){
-        // Bottle glass is uneven: it carries colours through, not outlines.
-        vec2 w=vec2(.010,.014)/max(.5,distance(cameraPosition,world));
+      if(body.w<.062||wall){
+        // Bottle glass is uneven: it carries colours through, not outlines. A
+        // curved wall squeezes so much of the bench together that it does too.
+        vec2 w=vec2(.010,.014)*(wall?1.6:1.)/max(.5,distance(cameraPosition,world));
         vec3 more=vec3(0.);
         for(int i=0;i<8;i++){float t=float(i)*.785+.3;vec3 c=texture2D(colour,clamp(uv+w*vec2(cos(t),sin(t))*(i%2==0?1.:2.1),.002,.998)).rgb;more+=c*c;}
         behind=mix(behind,more/8.,.92);
@@ -95,6 +106,10 @@ const fragmentShader=`
       float off=max(max(-uv.x,uv.x-1.),max(-uv.y,uv.y-1.));
       vec3 room=textureCube(reflection,vec3(-away.x,away.y,away.z)).rgb;
       behind=mix(behind,room*1.1,smoothstep(0.,.05,off));
+      if(open_<1.){
+        vec4 f=clip*vec4(again,1.);vec3 foot=texture2D(colour,clamp(f.xy/f.w*.5+.5,.002,.998)).rgb;
+        behind=mix(foot*foot,behind,open_);
+      }
     }else behind=vec3(.30,.34,.35);
     vec3 kept=pow(max(ink,vec3(.002)),vec3(path*10.));
     // A little light is scattered on the way, most of it from the window side.

@@ -52,6 +52,8 @@ const fragmentShader=`
       // Seen past the liquid's edge, the thick foot of the glass carries its
       // colour round and dims the bench below it.
       float foot=smoothstep(.70,.88,r)*smoothstep(1.03,.97,r)*.46;
+      // Clear water and its glass hold back very little.
+      float clear_=smoothstep(.40,.75,min(ink.r,min(ink.g,ink.b)));power*=1.-.72*clear_;near*=1.-.35*clear_;foot*=1.-.80*clear_;rim*=1.-.50*clear_;
       float dark=clamp(under+rim+near+power+foot,0.,.78)*fade;
       vec3 stain=mix(vec3(.55),ink,.75*k.y);
       gl_FragColor=vec4((stain*power*.62+ink*ink*foot*.62+(ink*.8+.2)*heart*(.05+.17*lamp))*fade,dark);

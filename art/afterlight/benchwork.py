@@ -3,6 +3,7 @@ from workshop import *
 from forms import loft, rrect
 
 nickel = material("Brushed nickel", "a6a9a2", .32, .67)
+chrome = material("Worn chrome", "8d9290", .40, .80)
 satin = material("Satin nickel cell", "8b8f8a", .56, .55)
 basin = material("Glaze wash basin", "556966", .22, .46, coat=.4)
 glint = material("Glaze prism edge", "9bb8b7", .13, .46, coat=.58)
@@ -16,7 +17,10 @@ def slab(w,d,z,h,r,m,hole=None):
     the sink and each part of the top get a light chart of their own."""
     turn=[(1-sin(i*pi/2/6),1-cos(i*pi/2/6)) for i in range(7)]
     rim=lambda q,at:rrect(w-2*q*r,d-2*q*r,max(r*(1-q),.0002),6,at)
-    loft([rim(q,z-h/2+r*u) for q,u in turn]+[rim(q,z+h/2-r*u) for q,u in reversed(turn)],m,cap=(False,False))
+    # The edge runs on a little way under each face. The faces have fewer points
+    # along it, and between two of them a pixel of the dark inside would show.
+    under=1+.003/r
+    loft([rim(under,z-h/2+.0005)]+[rim(q,z-h/2+r*u) for q,u in turn]+[rim(q,z+h/2-r*u) for q,u in reversed(turn)]+[rim(under,z+h/2-.0005)],m,cap=(False,False))
     if not hole:
         x,y=w/2-r,d/2-r
         for s in (-1,1):mesh('Slab',[(-x,-y,z+s*h/2),(x,-y,z+s*h/2),(x,y,z+s*h/2),(-x,y,z+s*h/2)],[(0,1,2,3) if s>0 else (3,2,1,0)],m,False)
@@ -70,14 +74,14 @@ def worktop(white):
             cyl(-.084,0,-.002,.011,.005,iron,front)
             cyl(-.084,0,-.002,.004,.009,silver,front)
         # Spout, union nuts and hot/cold ceramic buttons.
-        cyl(0,.238,.12,.047,.061,steel)
+        cyl(0,.238,.12,.047,.061,chrome)
         arc=[(0,.149+.089*cos(k*pi/20),.385+.089*sin(k*pi/20)) for k in range(21)]
-        tube([(0,.238,.135),*arc],.016,silver,res=5)
+        tube([(0,.238,.135),*arc],.016,chrome,res=5)
         cyl(0,.06,.397,.021,.049,brass)
         cyl(0,.06,.38,.022,.019,nickel,b=.003,n=8)
         cyl(0,.06,.37,.015,.003,black)
         for s in (-1,1):
-            cyl(s*.049,.237,.203,.017,.089,steel,side)
+            cyl(s*.049,.237,.203,.017,.089,chrome,side)
             cyl(s*.096,.237,.203,.038,.026,blue if s==-1 else red,side)
             cyl(s*.096,.237,.203,.011,.099,steel)
             cyl(s*.112,.237,.203,.019,.008,cream,side)

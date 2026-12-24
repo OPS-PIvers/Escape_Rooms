@@ -46,9 +46,15 @@ def lockers():
                     for i in range(5):
                         box(x,-.318,z+i*.042,.313,.014,.019,iron,.005)
                         box(x,-.325,z+i*.042+.008,.322,.021,.012,teal,.005,(-.281,0,0))
-                box(x+.156,-.322,1.053,.069,.041,.217,black,.006)
-                cyl(x+.156,-.349,1.109,.022,.023,brass,front)
-                knob(x+.156,-.351,1.011,.026)
+                # A lever latch on its plate, with the key's lock under it.
+                box(x+.156,-.3155,1.040,.058,.008,.205,steel,.003)
+                for z in (.950,1.130):screw(x+.156,-.3200,z)
+                cyl(x+.156,-.327,1.096,.0170,.018,steel,front,.002,40)
+                cyl(x+.156,-.343,1.096,.0125,.016,steel,front,.002,40)
+                rail=[(x+.156,-.347,1.108,.0085),(x+.156,-.3500,1.090,.0098),(x+.156,-.3480,1.060,.0080),(x+.156,-.3465,1.030,.0076),(x+.156,-.3500,1.004,.0088),(x+.156,-.3560,.990,.0082)]
+                loft([[(px+w*cos(k*tau/16),py+.0052*sin(k*tau/16),pz) for k in range(16)] for px,py,pz,w in rail],steel)
+                cyl(x+.156,-.3225,.976,.0125,.010,brass,front,.0015,36)
+                box(x+.156,-.3280,.976,.0024,.0012,.0100,black,0)
                 for z in (.30,1.80):
                     cyl(x-.2295,-.3155,z,.0080,.086,steel,n=24)
                     for q in (-.029,0,.029):cyl(x-.2295,-.3155,z+q,.0088,.0022,iron,n=24)
@@ -147,9 +153,6 @@ reader=material('Reader glass','f6e8cd',.3,emit=('ffdca6',.62),coat=.2)
 panel=material('Deep enamel','2c5f58',.42,.2,coat=.2)
 rib=material('Rib enamel','2b4547',.4,.2,coat=.2)
 galvanised=material('Galvanised rail','7b888b',.34,.7)
-gel_amber=material('Filter lacquer amber','c9822b',.24,.05,coat=.6)
-gel_cyan=material('Filter lacquer cyan','2f8f9c',.24,.05,coat=.6)
-gel_violet=material('Filter lacquer violet','6a4a94',.24,.05,coat=.6)
 plank=material('Slate 9','3a3631',.36,.04)
 
 film_base=material('Film base','160d08',.82)
