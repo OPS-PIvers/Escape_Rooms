@@ -134,7 +134,7 @@ export const spots = [
   ["spectacles", "office", "folded small under the reading glasses", false, "with the glasses Hale can’t read without"],
   ["saucer", "office", "taped beneath the saucer", false, "under your coffee"],
   ["chair", "office", "pushed down behind the seat cushion", false, "down the back of the director’s seat"],
-  ["painting", "office", "tucked behind the frame of the portrait", false, "behind the first Argosy, over the safe"],
+  ["painting", "office", "tucked behind the frame of the portrait", false, "behind the Argosy in oils, over the safe"],
   ["map", "office", "slipped behind the lower roller of the old chart", false, "behind the ocean, above the crew cards"],
   ["window", "office", "wedged in the gap under the window sash", false, "in the draught by the river window"],
   ["parcels", "office", "inside the lid of a box file", false, "in with the box files"],

@@ -5,6 +5,7 @@ from random import Random
 from mathutils import Vector
 
 import studio
+from pictured import ARCHIVE
 from studio import (
     R,
     aged,
@@ -468,12 +469,11 @@ def window():
     # Modelled against the +Y wall; this group puts the wall foot at the origin.
     with group((0, -WALL, 0)):
         # A separate backplate sits behind the reflecting glazing and real mullions.
-        thames = print_mat("Thames at night", "thames.png", bright=1.78)
-        shader(thames).inputs["Emission Strength"].default_value = 1.86
+        thames = print_mat("Thames at night", ARCHIVE / "thames_wide.webp", bright=1.86)
         bs = shader(thames)
         tint = node(thames, "MixRGB", blend_type="MULTIPLY")
         tint.inputs[0].default_value = 1
-        tint.inputs[2].default_value = (0.58, 0.82, 1.12, 1)
+        tint.inputs[2].default_value = (0.86, 0.96, 1.08, 1)
         wire(thames, bs.inputs["Emission Color"].links[0].from_socket, tint.inputs[1])
         wire(thames, tint.outputs[0], bs.inputs["Emission Color"])
         if studio.portable:
@@ -482,13 +482,9 @@ def window():
             # of it shows through the opening.
             plane((0, 3.19, 1.962), 2.76, 2.0, thames)
         else:
-            # The picture shows Tower Bridge, miles upstream of these docks, on
-            # its right-hand side. Until thames_wide.webp comes, crop it out,
-            # with the far bank at eye level.
-            far = plane((-0.26, 4.16, 2.14), 4.05, 2.78, thames)
-            for point in far.data.uv_layers.active.data:
-                u, v = point.uv
-                point.uv = (u * 0.71, 0.246 + v * 0.71)
+            # As wide as it was taken, seen from the middle of the room, with
+            # the far bank at eye level (archiveShade.js::harbourView).
+            plane((0, 4.16, 1.713), 5.4, 3.6, thames)
         glass = material("Glazing", "e7efef", 0.115)
         bs = shader(glass)
         bs.inputs["Transmission Weight"].default_value = 1
