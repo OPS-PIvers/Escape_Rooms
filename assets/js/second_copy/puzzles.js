@@ -577,7 +577,7 @@ export function puzzles(app) {
             return lampsLit();
           }
           redraw();
-        }, "town" + (here.length ? " pinned" : "") + (t.x > 0.72 ? " left" : ""));
+        }, "town" + (here.length ? " pinned" : "") + (t.x > 0.72 || /^(minneapolis|newulm)$/.test(id) ? " left" : ""));
         b.style.left = t.x * 100 + "%";
         b.style.top = t.y * 100 + "%";
         b.setAttribute("aria-label", t.name + (here.length ? ", letter " + here.join(" and ") : ""));

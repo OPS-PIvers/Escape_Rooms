@@ -373,7 +373,7 @@ function look(id, extra) {
   const v = looks(id, c, s);
   if (!v) return;
   learn("look:" + id);
-  show(v[0], v[1], "paper look board", v[2]);
+  show(v[0], v[1], "paper look wall-text", v[2]);
   pin("look:" + id);
   extra?.();
   action("Done", dismiss);
@@ -402,15 +402,14 @@ const game = puzzles({
 // ---- Examine -------------------------------------------------------------------
 // The case is read from the front and loaded from the back.
 const CASE_X = -10.0;
-function interact(name, p, at) {
+function interact(name, p, at = s.player) {
   if (s.done) return;
-  const [, kind, id] = /^(bay|trunk|listen|plate|tag|town|cause)-(.+)$/.exec(name) || [];
+  const [, kind, id] = /^(bay|trunk|listen|plate|cause|tag)-(\d+|g\d)$/.exec(name) || [];
   if (kind === "bay") return game.bay(Number(id));
   if (kind === "trunk") return game.trunk(id);
   if (kind === "plate") return game.mapTable(Number(id));
-  if (kind === "town") return game.railMap();
   if (kind === "cause") return game.causeBoard(Number(id));
-  if (kind === "listen" && /^\d$/.test(id)) {
+  if (kind === "listen") {
     // A listening post reads its account aloud as it opens.
     const key = "panel-" + listening[id - 1];
     look(key);

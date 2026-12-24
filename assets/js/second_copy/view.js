@@ -22,9 +22,12 @@ const advance = (value, goal, step) => value + clamp((Number(goal) || 0) - value
 
 // Reflections for a stone hall lit from above: the room's own probe, a
 // glint from the oculus in the dome and from the hall's clerestory windows.
+const mean = (rgb) => rgb.map((v) => Math.max(v, 0.02).toFixed(5)).join(",");
+const power = `
+float lampHere(){return lamp;}
+uniform sampler2D fur,stone,sheet2;
+float cell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}`;
 const lighting = `
-uniform sampler2D fur,stone;
-float cell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #ifdef LOW_POWER
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
@@ -170,6 +173,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       textures: { materials: "assets/second_copy/materials.webp", thames: "assets/second_copy/bark.webp", dawn: "assets/second_copy/pictures2.webp" },
       probe: "assets/second_copy/env",
       lighting,
+      // Both shaders carry this: the full one and the plain one drawn while a
+      // slow computer walks. So it names nothing that only one of them has,
+      // and takes the face's direction from the picture itself.
+      power,
       // Kind 6 is the canoe hull (stage.py): its bark picture as a ratio to
       // the picture's own average, so each sewn sheet keeps its tone and
       // gains the bark's streaks and mottling.
@@ -177,26 +184,26 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       // Kind 6.45 is beaver fur: the fur picture as a ratio to its average,
       // repeated every 0.3 m (museum.FUR_SPAN / FUR_TILE = 8 repeats).
       // Kinds over 6.5 are Night Shift's ribbed glass, so stay under.
-      surface: `if(kind>5.5&&kind<6.15){
-        c*=texture2D(harbour,coords.xy).rgb/vec3(${BARK_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
-      }else if(kind>6.15&&kind<6.4){
-        c*=texture2D(dawn,coords.xy).rgb;
-      }else if(kind>6.4&&kind<6.5){
-        c*=texture2D(fur,coords.xy*8.).rgb/vec3(${FUR_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
-      }`,
-      // The hall's floor is laid in slabs, each cut from another part of the
-      // bed (shell.stone_floor's grid); walls show the bedding level.
-      albedo: `if(kind>.25&&kind<.35){
-        vec3 a=abs(n);
-        vec2 q=a.y>.7?at.xz:a.x>a.z?at.zy:at.xy;
-        if(a.y>.7&&at.y<.03&&at.z>-24.&&abs(at.x)<4.1){
+      // Kind 0.3 is limestone. The hall's floor is laid in slabs, each cut
+      // from another part of the bed (shell.stone_floor's grid); walls show
+      // the bedding level.
+      albedo: `if(paint.a>5.5&&paint.a<6.15){
+        albedo*=texture2D(harbour,coords.xy).rgb/vec3(${mean(BARK_MEAN)});
+      }else if(paint.a>6.15&&paint.a<6.4){
+        albedo*=texture2D(sheet2,coords.xy).rgb;
+      }else if(paint.a>6.4&&paint.a<6.5){
+        albedo*=texture2D(fur,coords.xy*8.).rgb/vec3(${mean(FUR_MEAN)});
+      }else if(paint.a>.25&&paint.a<.35){
+        vec3 a=abs(cross(dFdx(at),dFdy(at)));
+        vec2 q=a.y>a.x&&a.y>a.z?at.xz:a.x>a.z?at.zy:at.xy;
+        if(a.y>a.x&&a.y>a.z&&at.y<.03&&at.z>-24.&&abs(at.x)<4.1){
           vec2 slab=floor(vec2((at.x+3.7)/.61667,(-at.z-.3)/.61579));
           q=(cell(slab)>.5?q.yx:q)+vec2(cell(slab+7.),cell(slab+3.))*7.;
           albedo*=.94+.12*cell(slab+11.);
         }
-        albedo*=mix(vec3(1.),texture2D(stone,q*.62).rgb/vec3(${STONE_MEAN.map((v) => v.toFixed(5)).join(",")}),.85);
+        albedo*=mix(vec3(1.),texture2D(stone,q*.62).rgb/vec3(${mean(STONE_MEAN)}),.85);
       }`,
-      uniforms: { fur: { value: fur }, stone: { value: stone } },
+      uniforms: { fur: { value: fur }, stone: { value: stone }, sheet2: { value: null } },
       // The light atlas keeps the dark end of the real bounced light.
       fineLight: true,
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.
@@ -210,6 +217,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   uniforms.dawn.value.anisotropy = software ? 1 : anisotropy;
   uniforms.dawn.value.wrapS = T.ClampToEdgeWrapping;
   uniforms.dawn.value.needsUpdate = true;
+  uniforms.sheet2.value = uniforms.dawn.value;
   const { pose, pivots, animate } = mount(scene, parts);
   // Live props get a soft top light; the baked set lights itself.
   scene.add(new T.HemisphereLight(0xfff6ea, 0x5d564e, 1.5));
