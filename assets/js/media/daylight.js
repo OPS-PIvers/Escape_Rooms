@@ -309,7 +309,7 @@ export const finish = `
   }
   // Compression-weave backrests and perforations on the folding tables.
   // The projection follows the dominant local axis of the fabric.
-  if(kind<.5 && abs(coat.x-.86)<.002 && black>.9){
+  if(kind<.5 && !CLOTH && abs(coat.x-.86)<.002 && black>.9){
     vec2 threads=vec2(abs(n.x)>abs(n.z)?local.z:local.x,local.y)*vec2(290.,221.);
     float detail=1.-smoothstep(.15,.76,max(fwidth(threads.x),fwidth(threads.y)));
     vec2 strand=abs(fract(threads)-.5);
