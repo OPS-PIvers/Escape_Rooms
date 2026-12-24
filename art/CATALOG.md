@@ -128,6 +128,8 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | High-top table | `tables.py::puzzle_table(w, d, h, ends=)` | origin | `ends=F.whitewash` for the photos' pale grain slabs |
 | Coffee table cube | `tables.py::cube_table(s, lid=, wood=)` | origin | `lid` names a hinged games chest lid; `wood="greige"` as in the photos |
 | Hallway lockers | `doors.py::lockers(count)` | origin, doors toward −Y | louvres, latches and number plates |
+| Door closer | `doors.py::door_closer(h, open_)` | hinge at x = 0, on the leaf's −Y face | drawn by `door_leaf`; on a leaf standing open its forearm reaches back to a shoe on the frame |
+| Ceiling supply diffuser | `decor.py::square_diffuser` | hangs from z = 0 | flanged pan, dark round duct, two thin square cones; for a 2×2 ft tile |
 | Book-drop truck | `decor.py::return_truck(w, d, h, platform)` | origin | returns the platform's height |
 | Reading-list sign | `decor.py::sign_holder(lines, colour)` | shelf top, front toward −Y | words set in white on `colour` |
 | Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | plain grey vinyl seat block, patterned cloth drawn round the back; `_wrapped()` does the same for other blocks |
@@ -135,7 +137,7 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |
 | School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |
 | Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
-| Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece moulded shells with a rolled rim; `moulded_shell()` builds others |
+| Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece shells with an open gap between the back and the seat (`open_shell()`), bent tube legs; `moulded_shell()` builds closed ones |
 | Barcode scanner on a stand | `electronics.py::barcode_scanner(cable)` | origin | glowing window; `cable` is the path of its lead |
 | Desk phone | `electronics.py::desk_phone` | origin | coiled cord from handset to base (`coil(path)`) |
 | Hand sanitizer dispenser | `decor.py::sanitizer_dispenser` | **wall** | drip tray and a printed card above |

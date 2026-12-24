@@ -306,11 +306,17 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
   rtcAttachGeometry(scene, mesh);
   rtcReleaseGeometry(mesh);
   rtcCommitScene(scene);
-  std::vector<Vec> disc;
-  for (int i = 0; i < quality; i++) {
-    float r = std::sqrt((i + .5f) / quality);
-    disc.push_back({std::cos(i * 2.399963f) * r, std::sin(i * 2.399963f) * r, 0});
-  }
+  auto spots = [](int n) {
+    std::vector<Vec> out;
+    for (int i = 0; i < n; i++) {
+      float r = std::sqrt((i + .5f) / n);
+      out.push_back({std::cos(i * 2.399963f) * r, std::sin(i * 2.399963f) * r, 0});
+    }
+    return out;
+  };
+  // A window metres across is looked at in four times as many places: from
+  // the usual number, a chair arm throws a row of separate shadow edges.
+  auto disc = spots(quality), window = spots(quality * 4);
   auto hemisphere = [](int n) {
     std::vector<Vec> out;
     for (int i = 0; i < n; i++) {
@@ -359,11 +365,15 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
         continue;
       float power = reach * std::max(facing * inv, .1f);
       int rays = power > .14f ? quality : power > .032f ? some : few;
+      bool wide = std::max(light.u.dot(light.u), light.v.dot(light.v)) > .8f;
+      auto &spot = wide ? window : disc;
+      if (wide)
+        rays *= 4;
       float got = 0;
       // Each point of a panel is weighed on its own: up close, or on a wall
       // just under one, its middle is no stand-in for all of it.
       for (int i = 0; i < rays; i++) {
-        Vec at = disc[i * quality / rays];
+        Vec at = spot[i * int(spot.size()) / rays];
         Vec d = direction + light.u * at.x + light.v * at.y;
         float e2 = d.dot(d), k = n.dot(d);
         if (k <= 0)

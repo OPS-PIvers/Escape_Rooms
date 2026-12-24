@@ -160,7 +160,9 @@ def laptop(open_=True, lid=0.3, body=None, pad=None):
     body = body or F.chromebook
     pad = pad or F.grey_plastic
     w, d, t = 0.32, 0.22, 0.016
-    loft([rrect(w - 0.006, d - 0.006, 0.01, 3, 0.0), rrect(w, d, 0.012, 3, 0.003), rrect(w, d, 0.012, 3, t)], body, name="Laptop base")
+    # Its sides come straight down: a rounded underside left a sliver in
+    # which only some of the table's light samples fell, a row of smudges.
+    loft([rrect(w, d, 0.012, 3, 0.0), rrect(w, d, 0.012, 3, t)], body, name="Laptop base")
     # The hinge barrel along the back edge.
     with group((0, d / 2 - 0.006, t)):
         loft([[(z, y, x) for x, y, z in rrect(0.012, 0.012, 0.0055, 4, -0.11)], [(z, y, x) for x, y, z in rrect(0.012, 0.012, 0.0055, 4, 0.11)]], F.black_plastic, name="Laptop hinge")

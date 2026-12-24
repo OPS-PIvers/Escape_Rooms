@@ -9,7 +9,7 @@ nothing in particular (a lounge chair by a window) is placed inside
 
 from math import atan2, cos, pi, sin, sqrt, tan, tau
 
-from forms import loft, rrect, sheet
+from forms import _orient, loft, rrect, sheet
 from mathutils import Vector
 from studio import ball, bmesh, box, cyl, group, mark, mesh, plane, ring, tube
 
@@ -74,10 +74,43 @@ def shell_grid(path, widths, dish, cols=11):
     return grid
 
 
-def moulded_shell(path, widths, dish, m, name, corner=0.052, thick=0.008, rows=20, cols=15):
-    """A one-piece moulded seat and back. The same path, widths and dish as
-    shell_grid, run through a smooth curve, with the front and the top of
-    the back turned on a generous radius and a rim rounded over."""
+def _run(points, smooth=6):
+    """A line drawn smoothly through a few points, as points: a bent tube
+    keeps its curve at any distance, and its light is worked out along the
+    whole length instead of only at the ends."""
+    points = [Vector(p) for p in points]
+    out = [points[0]]
+    for i in range(len(points) - 1):
+        a, b, c, d = points[max(i - 1, 0)], points[i], points[i + 1], points[min(i + 2, len(points) - 1)]
+        for k in range(1, smooth + 1):
+            u = k / smooth
+            out.append(.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3))
+    return [tuple(p) for p in out]
+
+
+def _bent(points, radius, turn=5, gap=0.12):
+    """A straight-sided tube's line with its corners bent to `radius`, and a
+    point at least every `gap` metres along the straights."""
+    points = [Vector(p) for p in points]
+    line = [points[0]]
+    for a, b, c in zip(points, points[1:], points[2:]):
+        back, on = (a - b).normalized(), (c - b).normalized()
+        cut = min(radius, .45 * (a - b).length, .45 * (c - b).length)
+        p, q = b + back * cut, b + on * cut
+        for k in range(turn + 1):
+            u = k / turn
+            line.append((1 - u) ** 2 * p + 2 * u * (1 - u) * b + u * u * q)
+    line.append(points[-1])
+    out = [line[0]]
+    for a, b in zip(line, line[1:]):
+        n = max(1, int((b - a).length / gap))
+        out += [a.lerp(b, k / n) for k in range(1, n + 1)]
+    return [tuple(p) for p in out]
+
+
+def _shell_line(path, widths, dish):
+    """The smooth line down a moulded shell: its length, and a function from
+    a distance along it to (y, z, half width, dz, dy)."""
     keys = [(*p, w, *d) for p, w, d in zip(path, widths, dish)]
 
     def curve(t):
@@ -91,14 +124,23 @@ def moulded_shell(path, widths, dish, m, name, corner=0.052, thick=0.008, rows=2
     run = [0.0]
     for p, q in zip(fine, fine[1:]):
         run.append(run[-1] + sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2))
-    total = run[-1]
-    bend = 6
-    ends = [corner * (1 - cos(pi / 2 * k / bend)) for k in range(bend + 1)]
-    middle = [corner + (total - 2 * corner) * k / rows for k in range(1, rows)]
+
     def along(at):
         k = max(1, min(400, next((i for i in range(401) if run[i] >= at), 400)))
         u = (at - run[k - 1]) / max(1e-9, run[k] - run[k - 1])
         return [a + (b - a) * u for a, b in zip(fine[k - 1], fine[k])]
+
+    return run[-1], along
+
+
+def moulded_shell(path, widths, dish, m, name, corner=0.052, thick=0.008, rows=20, cols=15):
+    """A one-piece moulded seat and back. The same path, widths and dish as
+    shell_grid, run through a smooth curve, with the front and the top of
+    the back turned on a generous radius and a rim rounded over."""
+    total, along = _shell_line(path, widths, dish)
+    bend = 6
+    ends = [corner * (1 - cos(pi / 2 * k / bend)) for k in range(bend + 1)]
+    middle = [corner + (total - 2 * corner) * k / rows for k in range(1, rows)]
 
     grid, facing = [], []
     for at in ends + middle + [total - e for e in reversed(ends)]:
@@ -124,32 +166,188 @@ def moulded_shell(path, widths, dish, m, name, corner=0.052, thick=0.008, rows=2
     sheet(grid, thick, m, name=name, facing=facing, round_edge=True)
 
 
+def open_shell(path, widths, dish, gap, m, name, corners=(0.05, 0.03), thick=0.009, around=96, rings=13):
+    """A one-piece moulded seat and back with the space between them cut
+    out, so the back is carried on an arm either side. `gap` is (seat edge,
+    back edge, half width): how far down the shell's middle line the seat
+    stops and the back starts. The mesh runs in rings from the gap's edge to
+    the shell's own, so both edges are smooth and rolled over."""
+    total, along = _shell_line(path, widths, dish)
+    front, top = corners
+    seat, back, half = gap
+
+    def surface(at, x):
+        y, z, hw, dz, dy = along(at)
+        c = (x / hw) ** 2
+        return Vector((x, y + dy * c, z + dz * c))
+
+    def normal(at, x):
+        e = .004
+        a, b = max(0, at - e), min(total, at + e)
+        return (surface(at, x + e) - surface(at, x - e)).cross(surface(b, x) - surface(a, x)).normalized()
+
+    # The outline, as (distance down the shell, distance across).
+    def edge(at):
+        r = front if at < total / 2 else top
+        near = min(at, total - at, r)
+        return along(at)[2] - r + sqrt(max(0, r * r - (r - near) ** 2))
+
+    stops = [front * (1 - cos(pi / 2 * k / 6)) for k in range(7)]
+    stops += [front + (total - front - top) * k / 30 for k in range(1, 30)]
+    stops += [total - top * (1 - cos(pi / 2 * k / 6)) for k in range(6, -1, -1)]
+    right = [(at, edge(at)) for at in stops]
+    outer = [(0, right[0][1] * k / 5) for k in range(5)] + right + [(total, right[-1][1] * k / 5) for k in range(4, -1, -1)]
+    # The gap: the seat's back edge bows back into it and the corners run
+    # forward beside the seat; the back's lower edge is nearly level.
+    inner = []
+    for k in range(25):
+        x = half * sin(pi / 2 * k / 24)
+        inner.append((seat + .034 - .062 * (x / half) ** 2.6, x))
+    r = .034
+    for k in range(1, 9):
+        inner.append((seat - .028 + (back - r - seat + .028) * k / 8, half + .004 * sin(pi * k / 8)))
+    for k in range(1, 9):
+        t = pi / 2 * k / 8
+        inner.append((back - r + r * sin(t), half - r + r * cos(t)))
+    for k in range(1, 9):
+        x = (half - r) * (1 - k / 8)
+        inner.append((back + .006 * (1 - (x / half) ** 2), x))
+    middle = (seat + back) / 2
+    turn = lambda p: atan2(p[1], middle - p[0])
+
+    def ray(line, angle):
+        for p, q in zip(line, line[1:]):
+            a, b = turn(p), turn(q)
+            if min(a, b) - 1e-9 <= angle <= max(a, b) + 1e-9:
+                # Where the ray from the gap's middle crosses this edge.
+                dx, dy = -cos(angle), sin(angle)
+                ex, ey = q[0] - p[0], q[1] - p[1]
+                det = dx * ey - dy * ex
+                if abs(det) < 1e-12:
+                    return p
+                u = ((p[0] - middle) * dy - p[1] * dx) / det
+                u = min(1, max(0, u))
+                return p[0] + ex * u, p[1] + ey * u
+        return line[-1] if angle > 1 else line[0]
+
+    # Spokes: even along both edges, so neither one's corners are missed.
+    def even(line, n):
+        run = [0]
+        for p, q in zip(line, line[1:]):
+            run.append(run[-1] + sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2))
+        out = []
+        for k in range(1, n):
+            at = run[-1] * k / n
+            i = next(i for i in range(1, len(run)) if run[i] >= at)
+            u = (at - run[i - 1]) / max(1e-9, run[i] - run[i - 1])
+            out.append(turn(tuple(a + (b - a) * u for a, b in zip(line[i - 1], line[i]))))
+        return out
+
+    n = around // 4
+    bends = [turn(p) for p in right[1:6] + right[-6:-1]]
+    angles = sorted([0, pi, *bends] + even(outer, n) + even(inner, n))
+    keep = [angles[0]]
+    for a in angles[1:]:
+        if a - keep[-1] > (.004 if a in bends else .012):
+            keep.append(a)
+    keep[-1] = pi
+    spokes = [(ray(inner, a), ray(outer, a)) for a in keep]
+    spokes += [((p[0], -p[1]), (q[0], -q[1])) for p, q in reversed(spokes[1:-1])]
+    count = len(spokes)
+    verts, normals = [], []
+    for k in range(rings):
+        # Closer together toward the outside, where the front rolls down.
+        t = 1 - (1 - k / (rings - 1)) ** 1.7
+        for (s0, x0), (s1, x1) in spokes:
+            at, x = s0 + (s1 - s0) * t, x0 + (x1 - x0) * t
+            verts.append(surface(at, x))
+            normals.append(normal(at, x))
+    size = len(verts)
+    verts += [v - n * thick for v, n in zip(verts, normals)]
+    normals += [-n for n in normals]
+    faces = []
+    for k in range(rings - 1):
+        for i in range(count):
+            j = (i + 1) % count
+            a, b, c, d = k * count + i, k * count + j, (k + 1) * count + j, (k + 1) * count + i
+            faces += [(a, b, c, d), (d + size, c + size, b + size, a + size)]
+    # Both edges rolled over on a half round.
+    for ring, inward in ((0, 1), (rings - 1, rings - 2)):
+        turns = []
+        for i in range(count):
+            v, w, face = ring * count + i, inward * count + i, normals[ring * count + i]
+            tangent = verts[ring * count + (i + 1) % count] - verts[ring * count + (i - 1) % count]
+            out = tangent.cross(face).normalized()
+            if out.dot(verts[v] - verts[w]) < 0:
+                out = -out
+            centre = verts[v] - face * thick / 2
+            row = [v]
+            for angle in (pi / 4, pi / 2, 3 * pi / 4):
+                row.append(len(verts))
+                normals.append(face * cos(angle) + out * sin(angle))
+                verts.append(centre + normals[-1] * (thick / 2))
+            turns.append(row + [v + size])
+        for i in range(count):
+            p, q = turns[i], turns[(i + 1) % count]
+            faces += [(p[t], p[t + 1], q[t + 1], q[t]) for t in range(4)]
+    _orient(verts, faces)
+    # Shaded from the curve itself: worked out from faces this uneven, the
+    # normals would crease along the spokes.
+    shell = mesh(name, [tuple(v) for v in verts], faces, m, True)
+    shell.data.normals_split_custom_set_from_vertices([tuple(v) for v in normals])
+    # The arms are doubled behind: a band from the seat's corner that dies
+    # into the side of the back half way up.
+    for side in (-1, 1):
+        grid = []
+        for k in range(17):
+            at = seat - .012 + (back + .07 - seat + .012) * k / 16
+            hw = along(at)[2]
+            # Its ends sink into the shell and narrow.
+            end = min(1, min(k, 16 - k) / 2)
+            sink, wide = thick * (.35 + .65 * end), .024 + .01 * end
+            row = []
+            for j in range(5)[::-side]:
+                x = side * (hw - .003 - wide * j / 4)
+                row.append(tuple(surface(at, x) - normal(at, x) * sink))
+            grid.append(row)
+        sheet(grid, .005, m, name=name + " arm", round_edge=True)
+
+
+def _strive(seat, m, name):
+    """The shell of the photos' chairs and stools: a seat that rolls down at
+    the front, an open gap, and a back that wraps round the sitter."""
+    path = [(-0.232, seat - 0.05), (-0.23, seat - 0.026), (-0.208, seat - 0.004), (-0.16, seat + 0.006), (-0.05, seat - 0.001), (0.06, seat - 0.002),
+            (0.135, seat + 0.008), (0.185, seat + 0.036), (0.21, seat + 0.085), (0.222, seat + 0.15), (0.232, seat + 0.23), (0.248, seat + 0.32),
+            (0.268, seat + 0.4), (0.276, seat + 0.425)]
+    widths = [0.205, 0.21, 0.217, 0.223, 0.226, 0.224, 0.218, 0.208, 0.2, 0.2, 0.208, 0.215, 0.218, 0.217]
+    dish = [(0, 0), (0.002, 0), (0.006, 0), (0.012, 0), (0.016, 0), (0.016, 0), (0.014, -0.004), (0.008, -0.014), (0, -0.028), (0, -0.038),
+            (0, -0.046), (0, -0.05), (0, -0.052), (0, -0.052)]
+    open_shell(path, widths, dish, (0.415, 0.6, 0.158), m, name)
+
+
 def bar_stool(seat=0.76):
-    """Counter stool from the photos: a F.red polypropylene shell with a low
-    back, four splayed F.silver legs on glides, a foot ring."""
+    """Counter stool from the photos: a F.red polypropylene shell with an
+    open gap under the back, four splayed F.silver legs on glides, a foot
+    ring."""
     mark("seat", seat=seat)
-    # Shell: seat front lip, the seat, a tight bend, the back.
-    path = [(-0.205, seat - 0.02), (-0.2, seat), (-0.15, seat + 0.012), (-0.05, seat + 0.006), (0.06, seat + 0.006),
-            (0.15, seat + 0.015), (0.2, seat + 0.05), (0.215, seat + 0.12), (0.225, seat + 0.2), (0.24, seat + 0.28),
-            (0.255, seat + 0.33), (0.262, seat + 0.355)]
-    widths = [0.19, 0.205, 0.215, 0.215, 0.21, 0.203, 0.193, 0.185, 0.186, 0.191, 0.192, 0.184]
-    dish = [(0.004, 0), (0.008, 0), (0.014, 0), (0.016, 0), (0.016, 0), (0.016, 0), (0.01, -0.01), (0, -0.03),
-            (0, -0.04), (0, -0.045), (0, -0.045), (0, -0.04)]
-    moulded_shell(path, widths, dish, F.red, "Stool shell")
+    _strive(seat, F.red, "Stool shell")
     # Legs from under the seat out to the floor, a frame under the seat.
     top = seat - 0.012
-    corners = [(sx * 0.16, sy * 0.15) for sx in (-1, 1) for sy in (-1, 1)]
+    corners = [(sx * 0.165, sy * 0.15) for sx in (-1, 1) for sy in (-1, 1)]
     for x, y in corners:
-        fx, fy = x * 1.38, y * 1.38
-        tube([(x, y, top), (fx, fy, 0.018)], 0.011, F.silver)
-        cyl(fx, fy, 0.009, 0.014, 0.018, F.rubber, n=12)
-    for (x0, y0), (x1, y1) in (((-0.16, -0.15), (0.16, -0.15)), ((-0.16, 0.15), (0.16, 0.15)),
-                               ((-0.16, -0.15), (-0.16, 0.15)), ((0.16, -0.15), (0.16, 0.15))):
-        tube([(x0, y0, top), (x1, y1, top)], 0.009, F.silver)
-    # Foot ring, welded to each leg.
+        fx, fy = x * 1.36, y * 1.38
+        tube(_bent([(x, y, top), (fx, fy, 0.02)], 0, gap=0.1), 0.011, F.silver)
+        cyl(fx, fy, 0.011, 0.014, 0.022, F.rubber, n=12)
+    for s in (-1, 1):
+        tube([(s * 0.165, -0.15, top), (s * 0.165, 0.15, top)], 0.009, F.silver)
+        # The bars across dip under the middle of the seat.
+        tube(_run([(-0.165, s * 0.15, top), (-0.1, s * 0.15, top - 0.008), (0.1, s * 0.15, top - 0.008), (0.165, s * 0.15, top)], 3), 0.009, F.silver)
+    # Foot ring, bent through the legs' own corners.
     zr = 0.3
-    k = 1 + 0.38 * (top - zr) / (top - 0.018)
-    ring(0, 0, zr, sqrt(0.16 ** 2 + 0.15 ** 2) * k, 0.009, F.silver)
+    k = (top - zr) / (top - 0.02)
+    x, y = 0.165 * (1 + 0.36 * k), 0.15 * (1 + 0.38 * k)
+    R = sqrt(x * x + y * y)
+    tube([(R * cos(a * tau / 48), R * sin(a * tau / 48), zr) for a in range(48)], 0.009, F.silver, closed=True)
 
 
 def nesting_chair(arms=True, *, folding=False):
@@ -208,34 +406,30 @@ def nesting_chair(arms=True, *, folding=False):
         for y in (-0.235, 0.26):
             caster(x, y, 0.03)
         if arms:
-            tube([(x * 0.98, -0.1, seat - 0.05), (x * 1.04, -0.12, seat + 0.18), (x * 1.04, 0.10, seat + 0.205), (s * 0.207, 0.19, seat + 0.235)], 0.011, F.black_plastic, bezier=True)
+            tube(_bent([(x * 0.98, -0.1, seat - 0.05), (x * 1.04, -0.125, seat + 0.2), (x * 1.04, 0.10, seat + 0.205), (s * 0.207, 0.19, seat + 0.235)], 0.07, 8, 0.2), 0.011, F.black_plastic)
             loft([rrect(0.05, 0.22, 0.02, 3, seat + 0.2, x * 1.04, 0.03), rrect(0.05, 0.22, 0.02, 3, seat + 0.222, x * 1.04, 0.03)], F.black_plastic, name="Arm pad")
     # Cross tube between the front legs, and the nesting hinge.
     tube([(-0.233, -0.2, 0.2), (0.233, -0.2, 0.2)], 0.009, F.black_plastic)
 
 
 def poly_chair(colour=None):
-    """A blue polypropylene shell chair on a four-leg F.chrome frame with
-    casters, like the ones round the café tables."""
+    """The photos' blue chair: a moulded shell with an open gap under the
+    back, on bent tube legs with casters."""
     mark("seat")
-    m = colour or F.poly_blue
     seat = 0.46
-    path = [(-0.22, seat - 0.02), (-0.21, seat), (-0.15, seat + 0.012), (-0.03, seat + 0.006), (0.09, seat + 0.006),
-            (0.17, seat + 0.02), (0.21, seat + 0.07), (0.225, seat + 0.16), (0.24, seat + 0.26), (0.26, seat + 0.36),
-            (0.27, seat + 0.41), (0.272, seat + 0.43)]
-    widths = [0.2, 0.22, 0.23, 0.23, 0.225, 0.215, 0.2, 0.2, 0.21, 0.215, 0.21, 0.195]
-    dish = [(0.004, 0), (0.008, 0), (0.014, 0), (0.016, 0), (0.016, 0), (0.016, 0), (0.01, -0.01), (0, -0.03),
-            (0, -0.04), (0, -0.045), (0, -0.045), (0, -0.04)]
-    moulded_shell(path, widths, dish, m, "Chair shell")
-    top = seat - 0.012
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            x, y = sx * 0.17, sy * 0.16
-            tube([(x, y, top), (x * 1.3, y * 1.35, 0.06)], 0.011, F.chrome)
-            caster(x * 1.3, y * 1.35, 0.03)
-    for (x0, y0), (x1, y1) in (((-0.17, -0.16), (0.17, -0.16)), ((-0.17, 0.16), (0.17, 0.16)),
-                               ((-0.17, -0.16), (-0.17, 0.16)), ((0.17, -0.16), (0.17, 0.16))):
-        tube([(x0, y0, top), (x1, y1, top)], 0.009, F.chrome)
+    _strive(seat, colour or F.poly_blue, "Chair shell")
+    top = seat - 0.013
+    for s in (-1, 1):
+        # The side rail under the seat runs down into the front leg; the back
+        # leg is let into it and turns upright above its caster.
+        tube(_bent([(s * 0.18, 0.12, top), (s * 0.186, -0.185, top), (s * 0.205, -0.212, 0.06)], 0.045), 0.0115, F.silver)
+        tube(_bent([(s * 0.182, 0.03, top - 0.004), (s * 0.208, 0.222, 0.15), (s * 0.208, 0.228, 0.06)], 0.05), 0.0115, F.silver)
+        with group((s * 0.182, 0.035, top - 0.002)):
+            box(0, 0, 0, 0.03, 0.06, 0.028, F.silver, 0.01)
+        for y in (-0.212, 0.228):
+            caster(s * (0.205 if y < 0 else 0.208), y, 0.03)
+    for y in (-0.15, 0.1):
+        tube(_run([(-0.18, y, top), (-0.11, y, top - 0.008), (0.11, y, top - 0.008), (0.18, y, top)], 3), 0.009, F.silver)
 
 
 def _sweep(path, heights, th, z0, m, name):
@@ -404,9 +598,12 @@ def lounge_chair(m=None, cushion=None):
     line = plan(0)
     _sweep([p[:2] for p in line], [p[2] for p in line], th, z0, m, "Chair shell")
     _piping(line, th, z0, m)
-    # The seams where the outside back meets the sides.
-    for k in (24, 56):
-        (x, y, top), (ax, ay, _), (bx, by, _) = line[k], line[k - 1], line[k + 1]
+    # The seams where the outside back meets the sides. Each lies between two
+    # of the shell's own points: on top of one it would bury it, and the
+    # dark there would spread to both neighbours.
+    for k in (24, 55):
+        (ax, ay, top), (bx, by, _) = line[k], line[k + 1]
+        x, y = (ax + bx) / 2, (ay + by) / 2
         L = sqrt((bx - ax) ** 2 + (by - ay) ** 2)
         nx, ny = -(by - ay) / L, (bx - ax) / L
         off = th / 2 + 0.0006
@@ -517,9 +714,10 @@ def high_back_chair():
             cyl(sx * 0.335, y, 0.004, 0.017, 0.008, F.black_plastic, n=20)
 
 
-def wire_stool(seat=0.70, width=0.42):
+def wire_stool(seat=0.70, width=0.42, base=None):
     """A counter stool: a low black shell on a bent-rod frame, a runner on
-    the floor each side and a foot bar front and back."""
+    the floor each side and a foot bar front and back. base: how wide the
+    frame stands, when that is narrower than the shell."""
     k = width / 0.42
     mark("seat", seat=seat)
     path = [(-0.19, seat - 0.022), (-0.185, seat), (-0.14, seat + 0.01), (-0.04, seat + 0.004), (0.06, seat + 0.004),
@@ -527,7 +725,7 @@ def wire_stool(seat=0.70, width=0.42):
     widths = [k * v for v in (0.17, 0.19, 0.205, 0.21, 0.208, 0.203, 0.196, 0.188, 0.178)]
     dish = [(0.004, 0), (0.01, 0), (0.02, 0), (0.026, 0), (0.028, 0), (0.026, -0.006), (0.014, -0.025), (0.004, -0.045), (0, -0.052)]
     moulded_shell(path, widths, dish, F.black_plastic, "Stool shell")
-    r, top = 0.0065, seat - 0.012
+    r, top, k = 0.0065, seat - 0.012, (base or width) / 0.42
     for s in (-1, 1):
         # One rod: up from the runner's front, under the seat, down behind.
         x0, x1 = s * 0.115 * k, s * 0.205 * k
@@ -796,7 +994,7 @@ def sectional(a=2.2, b=1.6):
 
 
 def task_chair():
-    """Mesh-back task chair: five-star base on casters, grey loop arms."""
+    """Mesh-back task chair: five-star base on casters, padded loop arms."""
     mark("seat")
     for k in range(5):
         a = k * 2 * pi / 5
@@ -818,8 +1016,9 @@ def task_chair():
           [(x, 0.27 + y, z) for x, z, y in rrect(0.085, 0.028, 0.012, 4, 0, 0, 0.42)]], F.black_plastic, name="Back bracket")
     tube([(0, 0.255, 0.42), (0, 0.325, 0.44), (0, 0.325, 0.56), (0, 0.295, 0.77)], 0.022, F.black_plastic, bezier=True)
     for s in (-1, 1):
-        tube([(s * 0.25, 0.14, 0.48), (s * 0.27, 0.1, 0.66), (s * 0.27, -0.12, 0.66), (s * 0.25, -0.14, 0.5)], 0.016, F.silver, bezier=True)
-        box(s * 0.27, -0.01, 0.67, 0.06, 0.22, 0.02, F.black_plastic, 0.008)
+        # A loop arm with its pad sitting on top.
+        tube(_bent([(s * 0.25, 0.14, 0.48), (s * 0.27, 0.12, 0.655), (s * 0.27, -0.13, 0.655), (s * 0.25, -0.15, 0.48)], 0.06, 8), 0.014, F.black_plastic)
+        box(s * 0.27, -0.005, 0.677, 0.065, 0.23, 0.026, F.black_plastic, 0.011)
 
 
 def school_chair(seat=0.45, wood="honey"):

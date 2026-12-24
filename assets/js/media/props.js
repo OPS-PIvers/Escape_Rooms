@@ -436,7 +436,7 @@ function glazing(scene) {
           float up = (2.9-p.y)/max(r.y,1e-4);
           vec2 over = p.xz+r.xz*up;
           float inside = r.y>.001 ? within(over,vec2(-5.6,-9.),vec2(14.2,9.),.02) : 0.;
-          vec2 cell = floor((over-vec2(.305,-.305))/2.44+.5)*2.44+vec2(.305,-.305);
+          vec2 cell = floor((over-vec2(.305,-.305))/1.83+.5)*1.83+vec2(.305,-.305);
           float soft = .012+.0035*up;
           float bank = clamp((cell.x+9.4)/24.4,0.,1.);
           float on = smoothstep(bank,bank+.13,grid*1.14);

@@ -34,7 +34,7 @@ uniform sampler2D wallMap;
 float cloth(vec2 q){ return dot(texture2D(weaveMap,q/.3).rgb,vec3(.3,.55,.15))/.0442; }
 float lampHere(){
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
-  float x=at.y>2.84?floor((at.x-.305)/2.44+.5)*2.44+.305:at.x;
+  float x=at.y>2.84?floor((at.x-.305)/1.83+.5)*1.83+.305:at.x;
   float place=clamp((x+9.4)/24.4,0.,1.);
   return smoothstep(place,place+.13,grid*1.14)*(inside.x*inside.y>.5?lamp:1.);
 }`;
@@ -133,11 +133,10 @@ export const detail = `
     float a=noise3(local*760.),b=noise3(local*1500.+3.);
     float pebble=(a*.65+b*.35)*resolve(.0013,footprint);
     float worn=smoothstep(.35,.75,noise3(local*9.));
-    height+=.00005*pebble*(1.-.5*worn);
-    rough+=.10*(.5-worn)+.05*(1.-resolve(.0013,footprint));
+    height+=.00005*pebble*(1.-.3*worn);
+    rough+=.03*(.5-worn)+.05*(1.-resolve(.0013,footprint));
     float scuff=smoothstep(.93,.99,noise3(vec3(local.x*30.,local.y*330.,local.z*30.)+8.))*resolve(.003,footprint);
-    albedo*=1.+.05*(noise3(local*5.)-.5);
-    albedo=mix(albedo,vec3(dot(albedo,vec3(.33)))+.10,.22*scuff);
+    albedo=mix(albedo,vec3(dot(albedo,vec3(.33)))+.10,.05*scuff);
   }else if(family==22){
     // Rolled paint: a low stipple, lap marks you only half see, and dull
     // scuffs at the height of chair backs, bags and shoes.

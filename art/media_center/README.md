@@ -5,7 +5,7 @@ A high school media center, from a teacher's photos: drop ceiling with LED panel
 | File | What it holds |
 |---|---|
 | `shared.py` | Room size and the places everything is measured from (study rooms, doors, the circulation desk, the shelving's rails and aisle), materials and timbers, and the tile and wall helpers |
-| `shell.py` | Floors, the ceiling grid and its LED panels (each a light for the baker), walls with their windows and doors, the study room storefronts, the main doors and corridor, exit signs, the column |
+| `shell.py` | Floors, the ceiling grid and its LED panels (each a light for the baker, in every third tile both ways; `view.js`, `props.js` and `daylight.js` mirror them on the same 1.83 m grid), walls with their windows and doors, the study room storefronts, the main doors and corridor, exit signs, the column |
 | `furniture.py` | Training tables and chairs, the display and lectern, flag, fiction bookcase, low shelving, café tables, puzzle table and stools, game shelf, clock, posters, and both study rooms (Theo's backpack and Chromebook in A) |
 | `office.py` | The staff office you can walk into, from the teacher's photos of his own: U-shaped desk and hutch, monitors, chairs, the Don Quixote boards, the signed banner, roller shades and the jacket on the door |
 | `circulation.py` | The circulation desk and staff side (computer, phone, drawer), the copier, the Chromebook cart, the returns cart, the book bin, the compact shelving and the old print server |

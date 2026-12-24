@@ -13,7 +13,7 @@ from math import ceil, floor, pi, sin
 from forms import loft
 from studio import box, cyl, group, item, light, mark, material, mesh, plane, text, tube
 
-from props.doors import frame as door_frame, hang, lockers, pair
+from props.doors import door_closer, frame as door_frame, hang, lockers, pair
 from props.decor import square_diffuser
 from props import finishes as F
 
@@ -198,7 +198,10 @@ def ceilings():
     hx0, hx1, hy0, hy1 = HALF_CAF
     with item("building"):
         tiled(OFFICE_X0, PLAN_X1, PLAN_Y0, PLAN_Y1, HEIGHT, 2 * G, "ceiling", face=-1)
-        tiled(hx0, hx1, hy0, hy1, HEIGHT, 2 * G, "ceiling", face=-1)
+        # Not over the bulkhead: tiles shut inside it bake black, and the dark
+        # spreads out beside it.
+        tiled(hx0, PLAN_X0, hy0, hy1, HEIGHT, 2 * G, "ceiling", face=-1)
+        tiled(PLAN_X0, hx1, hy0, hy1 - 0.196, HEIGHT, 2 * G, "ceiling", face=-1)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, HEIGHT, 2 * G, "ceiling", face=-1)
     with item("ceiling-grid"):
         # The white T-bar grid every 0.61 m (the ceiling picture is bare
@@ -211,40 +214,40 @@ def ceilings():
     with item("building"):
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
         box((x0 + x1) / 2, (y0 + y1) / 2, HEIGHT + 0.08, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.1, paint, 0)
-    # Every 2x2 LED panel is on: it's the middle of a school day. They run
-    # north-south on the 0.61 m grid, every fourth column and row.
+    # Every 2x2 LED panel is on: it's the middle of a school day. They hang
+    # in every third tile both ways, as in the photos (view.js reflects them).
     from shared import PILLARS, COLUMN
 
     posts = [*PILLARS, (-COLUMN[1], COLUMN[0])]
     with item("lights"):
-        for a in range(-16, 26, 4):
-            for b in range(-28, 15, 4):
+        for a in range(-18, 26, 3):
+            for b in range(-27, 15, 3):
                 x, y = (a + 0.5) * G, (b + 0.5) * G
                 main = PLAN_X0 + 0.5 < x < PLAN_X1 - 0.4 and PLAN_Y0 + 0.7 < y < PLAN_Y1 - 0.7 and abs(x - HALF_X) > 0.5
                 main = main and not (x > SE_OFFICE[0] - 0.4 and y < SE_OFFICE[1] + 0.7)
                 caf = hx0 + 0.5 < x < hx1 - 0.4 and hy0 + 0.7 < y < hy1 - 0.3
                 clear = all(abs(x - px) > 0.6 or abs(y - py) > 0.9 for px, py in posts)
                 if (main or caf) and clear:
-                    panel(x, y, tiles=1)
+                    panel(x, y, power=31, tiles=1)
     # Between the troffers, like the photos: square supply diffusers and
     # round speaker grilles on the grid, a sprinkler head here and there.
     with item("building"):
-        for a in range(-16, 26, 4):
-            for b in range(-28, 15, 4):
-                x, y = (a + 2.5) * G, (b + 2.5) * G
+        for i in range(15):
+            for j in range(14):
+                x, y = (3 * i - 16.5) * G, (3 * j - 25.5) * G
                 main = PLAN_X0 + 0.5 < x < PLAN_X1 - 0.4 and PLAN_Y0 + 0.5 < y < PLAN_Y1 - 0.5 and abs(x - HALF_X) > 0.5
                 main = main and not (x > SE_OFFICE[0] - 0.4 and y < SE_OFFICE[1] + 0.5)
                 caf = hx0 + 0.5 < x < hx1 - 0.4 and hy0 + 0.5 < y < hy1 - 0.3
                 clear = all(abs(x - px) > 0.6 or abs(y - py) > 0.6 for px, py in posts)
                 if not ((main or caf) and clear):
                     continue
-                k = (a // 4) + 3 * (b // 4)
-                if k % 3 == 0:
+                k = (i + 2 * j) % 5
+                if k == 0:
                     with group((x,y,HEIGHT)):
                         square_diffuser()
-                elif k % 3 == 1:
+                elif k == 2:
                     speaker(x, y)
-                else:
+                elif k == 4:
                     sprinkler(x, y)
     with item("lights"):
         # One in each office and study room. The walk-in office's is on its
@@ -273,17 +276,12 @@ def window_bay(a, b, drop, seed):
     storefront(a, b, lo, hi, [s0, s1], depth=0.16, m=window_frame, w=0.05)
     box((a + b) / 2, .07, bar, wide - .06, .14, .05, window_frame, .002)
     # The sash: its own frame let into the mullions and the transom (a gap
-    # thinner than a pixel draws as a dashed line), a gasket all round the
-    # glass and a catch.
+    # thinner than a pixel draws as a dashed line) and a catch.
     for x in (s0 + .043, s1 - .043):
         box(x, .034, (lo + bar) / 2, .046, .05, bar - lo - .04, window_frame, .003)
     box((s0 + s1) / 2, .034, lo + .064, s1 - s0 - .05, .05, .046, window_frame, .003)
     # The top rail stands a little proud of the transom it closes against.
     box((s0 + s1) / 2, .0265, bar - .042, s1 - s0 - .05, .065, .046, window_frame, .003)
-    for x in (s0 + .068, s1 - .068):
-        box(x, .037, (lo + bar) / 2, .012, .03, bar - lo - .14, trim_grey, .002)
-    for z in (lo + .089, bar - .067):
-        box((s0 + s1) / 2, .037, z, s1 - s0 - .13, .03, .012, trim_grey, .002)
     # A bead of caulk slopes from the frame's own corner to the wall. Any
     # step here, however small, shows its thin side as a black line.
     for x, out in ((a, -1), (b, 1)):
@@ -530,8 +528,7 @@ def emergency_exit():
         # Hinges and the closer on top.
         for z in (0.3, 1.1, 1.85):
             cyl(0.0, -0.02, z, 0.01, 0.1, alu, n=12)
-        box(0.3, -0.05, h - 0.08, 0.34, 0.06, 0.07, alu, 0.01)
-        tube([(0.45, -0.08, h - 0.08), (0.62, -0.1, h - 0.02)], 0.008, alu)
+        door_closer(h)
     with item("exit-sign"), group(((x0 + x1) / 2, PLAN_Y1 - 0.08, OPEN_H + 0.3)):
         box(0, 0, 0, 0.34, 0.05, 0.17, black_plastic, 0.006)
         box(0, -0.026, 0, 0.3, 0.004, 0.13, exit_glow, 0)
@@ -564,9 +561,12 @@ def _wall_y(y0, y1, x, holes, faces=1, tile=False, cuts=()):
 
 
 def _room_sign(x, y, label, rz=0):
+    """A room's plate beside its door, one or two lines."""
+    lines = label.split("\n")
     with group((x, y, 1.62), rot=(0, 0, rz)):
-        box(0, -0.008, 0, 0.36, 0.012, 0.12, frame_grey, 0.003)
-        text(label, 0, -0.016, 0, 0.045, laminate, "Sans-Bold")
+        box(0, -0.008, 0, 0.27, 0.012, 0.1 + 0.05 * (len(lines) - 1), frame_grey, 0.003)
+        for k, line in enumerate(lines):
+            text(line, 0, -0.016, 0.026 * (len(lines) - 1 - 2 * k), 0.034, laminate, "Sans-Bold")
 
 
 SOUTH_DOORS = ((1.85, 2.75), (8.12, 8.95))  # Conference Room B, the office
@@ -588,6 +588,9 @@ def south():
         # At a corner the front wall's end shows; the side wall stops behind
         # it, or the two faces fight along a dashed line.
         _wall_y(PLAN_Y0, sy - WALL, sx, [], faces=-1, cuts=(OPEN_H,))
+        # The base turns both corners with the walls' ends.
+        for x, y in ((b0, PLAN_Y0), (sx, sy)):
+            box(x - 0.006, y - WALL / 2 + 0.006, 0.05, 0.012, WALL + 0.012, 0.1, trim_grey, 0.001)
         # The south rooms' back wall and partitions (beyond the doors).
         box((b0 + WALL + o1) / 2, SOUTH_Y - WALL / 2, HEIGHT / 2, o1 - b0 - WALL, WALL, HEIGHT, paint, 0)
         box(b1, (SOUTH_Y + PLAN_Y0 - WALL) / 2, HEIGHT / 2, PART, PLAN_Y0 - WALL - SOUTH_Y, HEIGHT, paint, 0)
@@ -601,7 +604,7 @@ def south():
         with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
             storefront(-b, -a, SILL_IN, OPEN_H, [-b + (b - a) * k / 4 for k in range(1, 4)])
             box(-(a + b) / 2, WALL / 2, SILL_IN - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
-        _room_sign(SOUTH_DOORS[0][1] + 0.3, PLAN_Y0 + 0.01, "CONFERENCE B", pi)
+        _room_sign((SOUTH_DOORS[0][1] + CONF_B_WIN[0]) / 2, PLAN_Y0 + 0.01, "CONFERENCE\nROOM B", pi)
         _room_sign(SOUTH_DOORS[1][1] + 0.3, PLAN_Y0 + 0.01, "STAFF ONLY", pi)
     # Shut, each in its frame, hinged to swing into its room (south).
     for (a, b), name in zip(SOUTH_DOORS, ("conf-b-door", "staff-door")):

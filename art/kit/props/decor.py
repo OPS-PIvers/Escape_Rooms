@@ -168,22 +168,29 @@ def trash_can(r=0.2, h=0.62):
 
 
 def square_diffuser():
-    """A pressed steel four-way diffuser, local z=0 at the T-bar."""
-    box(0,0,-.004,.566,.566,.005,F.panel_grey,0)
-    rim = material("Pearl enamel louvres","cfcec7",.45,metal=.22)
-    # Folded annular sections with a return lip catch the strip lights on
-    # their inner slopes. Leave a shadow gap to the next smaller section.
-    for k in range(3):
-        outer, z = .297-.063*k, -.016-.013*k
+    """A pressed steel supply diffuser for a 2x2 ft tile, local z=0 at the
+    T-bar: a flanged pan with the round duct dark in its middle, and two thin
+    square cones hung under it, the inner one closed by a plaque."""
+    steel = material("Pearl enamel louvres","cfcec7",.45,metal=.22)
+
+    def folded(levels, name):
+        """A square of thin sheet through (half width, z) levels, both sides."""
         verts, faces = [], []
-        for delta,dz in ((0,0),(.006,-.003),(.034,-.003),(.049,.012),(.049,.015)):
-            r = outer-delta
+        for r, z in levels:
             n = len(verts)
-            verts.extend((x*r,y*r,z+dz) for x,y in ((-1,-1),(1,-1),(1,1),(-1,1)))
+            verts.extend((x * r, y * r, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)))
             if n:
-                faces.extend((n-4+i,n+i,n+(i+1)%4,n-4+(i+1)%4) for i in range(4))
-        mesh("Rolled air deflector",verts,faces,rim)
-    box(0,0,-.049,.218,.218,.012,rim,.005)
+                faces.extend((n - 4 + i, n + i, n + (i + 1) % 4, n - 4 + (i + 1) % 4) for i in range(4))
+        mesh(name, verts, faces, steel)
+
+    folded([(.296, -.0025), (.292, -.006), (.262, -.006), (.250, -.0035), (.001, -.0035)], "Diffuser pan")
+    cyl(0, 0, -.0045, .152, .0015, F.black_plastic, n=40)
+    # Down the outside, round the hem, back up the inside.
+    folded([(.150, -.010), (.206, -.034), (.212, -.0345), (.212, -.0370), (.205, -.0365), (.149, -.0125)], "Outer cone")
+    folded([(.088, -.020), (.134, -.052), (.140, -.0530), (.140, -.0555), (.133, -.0550), (.128, -.0530), (.001, -.0530)], "Inner cone")
+    cyl(0, 0, -.055, .009, .005, steel, n=16)
+    for s in (-1, 1):
+        box(s * .1, 0, -.018, .003, .02, .034, steel, 0)
 
 
 def wall_clock(hour=11, minute=2, second=40):

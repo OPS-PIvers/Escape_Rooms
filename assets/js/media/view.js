@@ -58,26 +58,28 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   room*=mix(1.,.04+.96*open,lampNow*smoothstep(.24,.4,rough)*(1.-smoothstep(.08,.3,bare)));
   vec3 s=room*(.55+.45*min(light,vec3(1.4)));
   s+=booth*vec3(1.,.68,.36)*2.5*spec(v,n,vec3(-8.19,2.18,7.06),shine);
-  // The panels hang on a 2.44 m grid (art/media_center/shell.py). Follow the
+  // The panels hang on a 1.83 m grid (art/media_center/shell.py). Follow the
   // mirrored ray up to the ceiling and see which it meets: sharp squares in
   // picture glass and on a waxed top, a soft patch in moulded plastic.
   float hall=step(-5.62,at.x)*step(at.z,11.1);
   if(hall>.5&&r.y>.03){
     float t=(2.89-at.y)/r.y;
     vec2 p=at.xz+r.xz*t;
-    vec2 q=abs(fract((p-vec2(.305,-.305))/2.44+.5)-.5)*2.44;
+    vec2 q=abs(fract((p-vec2(.305,-.305))/1.83+.5)-.5)*1.83;
     float w=.012+t*rough*rough*1.15+.14*smoothstep(.18,.34,rough);
-    vec2 hit=mix(smoothstep(vec2(.29+w),vec2(.29-w),q),vec2(.24),smoothstep(.3,1.,w));
+    vec2 hit=mix(smoothstep(vec2(.29+w),vec2(.29-w),q),vec2(.317),smoothstep(.3,1.,w));
     float inroom=smoothstep(-5.7,-5.2,p.x)*smoothstep(14.3,13.8,p.x)*smoothstep(-9.,-8.4,p.y)*smoothstep(11.1,10.6,p.y);
     vec3 tile=vec3(.20,.19,.17)*(.3+.7*min(1.,dot(light,vec3(.33))));
     s=mix(s,tile*mix(.12,1.,lampNow),smoothstep(.03,.2,r.y));
-    s+=lampNow*vec3(1.,.95,.84)*14.*hit.x*hit.y*inroom*smoothstep(.03,.05+rough*.7,r.y)*(.25+.75*open);
+    s+=lampNow*vec3(1.,.95,.84)*10.*hit.x*hit.y*inroom*smoothstep(.03,.05+rough*.7,r.y)*(.25+.75*open);
   }
   // The flashlight glints back off anything smooth that faces you.
   if(torch>.0){
     vec3 forward=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);
     vec3 off=cameraPosition-at;
-    float glint=pow(max(dot(n,v),0.),shine*.7)*(shine*.7+2.)*.11;
+    // In glass it is a small image of the lamp, not a glow across the pane.
+    float sharp=shine*mix(4.,.7,smoothstep(.14,.30,rough));
+    float glint=pow(max(dot(n,v),0.),sharp)*(shine*.7+2.)*.11;
     s+=vec3(1.,.93,.78)*torch*TORCH_BEAM(dot(v,forward),1.,dot(off,off))*glint;
   }
   // The battery lamps leave their own small lights in what they shine on.

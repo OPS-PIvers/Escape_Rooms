@@ -219,7 +219,7 @@ SPECS = {
     # Timbers. The kit's woods all multiply one walnut swatch (in linear
     # colour), so pale woods need large green and blue factors.
     "honey": (timber, ("Honey oak", (3.9, 6.3, 6.7), 0.45, 0.12), {}),
-    "maple": (timber, ("School maple", (3.8, 7.1, 9.6), 0.44, 0.12), {}),
+    "maple": (timber, ("School maple", (3.95, 8.0, 11.0), 0.44, 0.12), {}),
     # Pale laminates with a printed ash grain: grey-beige, and whitewashed.
     "greige": (timber, ("Greige ash", (3.7, 10.2, 20.6), 0.5, 0.05), {}),
     "whitewash": (timber, ("Whitewashed ash", (5.7, 17.8, 38.0), 0.5, 0.05), {}),

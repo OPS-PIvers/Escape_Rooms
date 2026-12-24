@@ -308,7 +308,7 @@ def half_caf(c):
         x = hx0 + 0.275 + k * 0.393
         out, turn = CAF_STOOLS[k]
         with item(f"stool-{100 + k}"), group((x, hy1 - 0.90 - out, 0), rot=(0, 0, pi + turn)):
-            wire_stool(width=0.37)
+            wire_stool(width=0.355, base=0.33)
     # Two tables a metre clear of the main doors, with a 0.9 m aisle
     # between the counter stools and their chairs (on the north side, so
     # the booths along the wall keep their own way in).
