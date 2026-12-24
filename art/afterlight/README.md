@@ -118,6 +118,17 @@ The two indoor spaces use independent reflection probes taken in the game.
 Room-specific shading lives in `assets/js/afterlight/finish.js` and
 `glazing.js`. The other rooms use the default lighting in `archiveModel.js`.
 
+`finish.js` gives each family of material its own wear: enamel, tile, metal,
+slate, lacquer and plaster. A few rules in it go by place instead: the reeded
+boards and weathered plate of the gallery, the chequered kick plates, the wet
+floor of the doorways, and the light that floor and benches send up to the roof
+beams. If you move one of those things, move its rule too.
+
+Some of what looks baked is live. `marks.js` lays the shadow and stained light
+under each vessel, and the wet boot prints. `trim.js` holds the small fittings
+that move, `interlock.js` the mirrors and the beam. The signal lamp lights its
+own room at full power through the `beamGlow` uniform.
+
 `stage.py` holds the room's `LAYOUT` for `art/kit/layout_check.py`. Its ignore
 list names only parts that really sit inside each other, such as a lamp in its
 housing. Small working props are in `fittings.py`.
@@ -125,7 +136,10 @@ housing. Small working props are in `fittings.py`.
 The sea, rain, lightning and Moth are live (`weather.js`, `soundings.js`), not
 baked. `sound.webp` covers the half of the horizon ahead. Below the rail and
 overhead, where the painting runs out, `weather.js` lays its own water and cloud
-out flat instead of stretching the last row of pixels. The strain viewer draws
+out flat instead of stretching the last row of pixels. Keep the painting's
+horizon at eye level in that mapping: any lower and the sea line bows and tilts
+as you turn. `shoreline.js` models the near cliffs and the quarry face for the
+telescope, where the painting would be too coarse. The strain viewer draws
 real photoelastic colours from a stress field (`exhibits.js`), since the player
 turns it.
 
@@ -155,12 +169,19 @@ The shipped station.bin is already baked. To change the geometry, run
 `bash tools/setup_tools.sh` once, then from the repository root
 
 ```sh
-/opt/escape-tools/bin/python art/kit/export.py --room art/afterlight --quality 24 \
+/opt/escape-tools/bin/python art/kit/export.py --room art/afterlight --quality 64 \
   --lib /opt/escape-tools/nightlight.so --out assets/afterlight/station.bin
 /opt/escape-tools/bin/python art/kit/compact.py assets/afterlight/station.bin
 ```
 
-The second step stores the same arrays in under half the bytes (12.4 to 5.6 MB).
+The second step stores the same arrays in under half the bytes (14.8 to 6.8 MB).
+Quality 64 takes about two minutes. Use 12 or 16 while you work.
+
+`stage.py` asks the baker for three things this room needs, all described in
+the kit's README: `buried`, so feet and bases wear no dark hem; `softness` on
+the plaster, where a dozen lamps would throw every pipe and shelf as a stain;
+and `dither`, so slow gradients on the ceiling don't show as steps. `buried`
+works only while nothing pokes into the inside of the object that stands there.
 
 One Blender unit is one metre. North is positive Y in Blender and negative Z
 in Three.js. Moving parts are exported as separate batches. Keep walk.js
@@ -169,7 +190,7 @@ Night Shift's wood swatch, CC0 detail map, lighting pass, font and Three.js
 licenses. sound.webp is original generated coastal artwork. bench.webp and
 the environment reflections are game captures.
 
-After moving large objects, serve the repository on port 3000 and run
+After every bake, serve the repository on port 3000 and run
 `node tools/capture_afterlight.mjs` with Playwright installed to refresh
 the two sets of reflections. Set AFTERLIGHT_URL to override the game URL.
 The tool uses the checked-in maps for the first bounce, with the task lamp
