@@ -41,7 +41,7 @@ class StationRules(Rules):
 
     def density(self, name):
         # Small things read from a hand's breadth away need finer shadows.
-        return {"desk": 124, "architecture": 39, "keypress": 420, "register": 220,
+        return {"desk": 200, "architecture": 39, "keypress": 420, "register": 220,
                 "extinguisher": 160, "radio": 210, "optics": 210, "door": 110, "mov-door": 105, "mov-exit": 90}.get(name, 61)
 
     def softness(self, name, mat):
@@ -51,7 +51,7 @@ class StationRules(Rules):
             return 0.045
         # Lamps on the walls throw the pipes up across the ceiling, end on.
         if mat.name == "Plaster salt overhead":
-            return 0.11
+            return 0.4
         # The hood of each red lamp cuts its light off in a hard line.
         return 0.07 if name == "gallery" else 0.0
 

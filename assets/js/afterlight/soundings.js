@@ -243,10 +243,11 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
     vertexShader:`
     uniform float clock;
     varying vec3 pos,seen;
+    varying vec2 still_;
     varying float crest;
     void main(){
       vec3 p=vec3(position.x+${at[0].toFixed(1)},0.,position.y+${at[1].toFixed(1)});
-      vec3 rest=p;
+      vec3 rest=p;still_=p.xz;
       ${swells.map(([a,x,z,w,f])=>`p.y+=${a.toFixed(4)}*sin(${x.toFixed(3)}*rest.x+${z.toFixed(3)}*rest.z+${w.toFixed(3)}*clock+${f.toFixed(2)});`).join("\n      ")}
       p.xz+=.05*vec2(cos(.82*rest.x+.57*rest.z+1.1*clock),cos(1.15*rest.x-1.31*rest.z+1.62*clock+1.3));
       crest=p.y;pos=p;
@@ -261,6 +262,7 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
     uniform vec4 lamps[5];
     #endif
     varying vec3 pos,seen;
+    varying vec2 still_;
     varying float crest;
     float hash(vec2 u){vec3 p=fract(vec3(u.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -268,7 +270,10 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
     float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=mat2(.8,.6,-.6,.8)*p*2.05+3.1;a*=.5;}return s;}
     float chop(vec2 p){return fbm(p*2.4+vec2(clock*.5,-clock*.3))*.12+fbm(p*vec2(7.,5.)-vec2(clock*.8,clock*.5))*.045;}
     void main(){
-      vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));n*=sign(n.y);
+      // The slope of the same four swells, so no facet of the mesh shows.
+      vec2 lean=vec2(0.);
+      ${swells.map(([a,x,z,w,f])=>`lean+=vec2(${(a*x).toFixed(5)},${(a*z).toFixed(5)})*cos(${x.toFixed(3)}*still_.x+${z.toFixed(3)}*still_.y+${w.toFixed(3)}*clock+${f.toFixed(2)});`).join("\n      ")}
+      vec3 n=normalize(vec3(-lean.x,1.,-lean.y));
       float far=length(cameraPosition-seen);
       float e=.03+.004*far,h=chop(pos.xz);
       vec2 g=vec2(chop(pos.xz+vec2(e,0.))-h,chop(pos.xz+vec2(0.,e))-h)/e;

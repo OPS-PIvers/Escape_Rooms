@@ -5,6 +5,8 @@ from workshop import *
 from forms import loft
 from math import exp
 from math import sqrt
+import math
+from math import atan2
 from mathutils import Vector
 import studio
 
@@ -309,32 +311,54 @@ def rope(path,r,m=hemp,pitch=.05):
 
 
 def coil(r=.13,turns=5,cord=.0085,seed=1):
-    """A hank of laid hemp on a hook, hanging in the X-Z plane, with its
-    working end passed round the top three times."""
-    pts=[];steps=int(tau*r/.0085)
-    for i in range(turns*steps+1):
-        a=i*tau/steps;k=a/tau;j=int(k)
-        # Each turn lies a little off the last and is longer than it is wide.
-        rr=r*(1+.045*sin(a*.23+seed)+.018*sin(a*1.31+seed*2))
-        gather=.5-.5*cos(a)
-        side_=((k*2.7+seed)%2.2-1.1)*cord*1.25
-        x=rr*sin(a)*(.80+.03*sin(k*2.1))
-        pts.append((x+side_*.35*(1-gather),-.03+side_*(.6+gather*.7)-.006*(j%2),(rr*cos(a)-r)*1.12-.012*gather*(j%3)))
-    rope(pts,cord)
-    # The wraps, under the hook.
-    wrap=[]
-    for i in range(3*18+1):
-        a=i*tau/18
-        wrap.append((.021*cos(a)*1.25+.004,-.03+.024*sin(a),-.028-.0165*i/18-.0))
-    rope(wrap,cord*.9)
+    """A hank of laid hemp hung over a hook, in the X-Z plane. The turns lie
+    side by side in the cup of the hook, draw together below it, and the
+    working end is passed four times round them and left to hang."""
+    def mix(a,b,t):return a+(b-a)*t
+    def ease(lo,hi,v):t=min(1,max(0,(v-lo)/(hi-lo)));return t*t*(3-2*t)
+    # Down the sides the turns pack into a round bundle, one in the middle
+    # once there are enough of them.
+    middle=turns>5;ring_n=turns-middle
+    spread=max(1.04*cord/sin(pi/ring_n),2.05*cord if middle else 0)
+    def packed(j):
+        if middle and j==0:return 0,0
+        q=(j-middle)*tau/ring_n+seed;return spread*cos(q),spread*sin(q)
+    # Over the hook they lie flat, a layer at a time.
+    per=max(2,int(.040/(1.95*cord)))
+    def rested(j):
+        return (j//per)*cord*1.72,(j%per-(per-1)/2)*1.95*cord+(j//per%2)*cord*.45
+    bundle=spread+cord;out=-(bundle+1.95*cord+.003);rest=.0215+cord
+    def middle_(a):
+        over=ease(.72,.96,cos(a))
+        return Vector((.80*r*sin(a)*(1-.20*cos(a)),mix(out,-.034,over),rest-(1-cos(a))*1.12*r))
+    def frame(a):
+        t=(middle_(a+.01)-middle_(a-.01)).normalized();side_=Vector((0,1,0))
+        n=side_.cross(t).normalized();return t,(n if n.dot(Vector((sin(a),0,cos(a))))>0 else -n),side_
+    first=1.22;last=first+tau*turns;pts=[];n=int(turns*tau*r/.0085)
+    for i in range(n+1):
+        a=first+.10+(last-first-.10)*i/n;k=int(a/tau);f=a/tau-k
+        # At the foot of the loop each turn crosses to its next place.
+        go=ease(.36+.03*(k%3),.60+.03*(k%3),f);p,q=packed(k%turns),packed((k+1)%turns)
+        u,y=mix(p[0],q[0],go),mix(p[1],q[1],go)-1.5*cord*sin(pi*go)
+        slot=rested((k if f>.5 else k-1)%turns);over=ease(.80,.965,cos(a))
+        c=middle_(a);_,out_,side_=frame(a);slack=(.030*sin(k*2.3+seed)+.022*sin(k*4.1))*r*(1-cos(a))
+        pts.append(tuple(c+out_*(mix(u,slot[0],over)+slack)+side_*mix(y,slot[1],over)))
+    # Four turns round the bundle, starting where the last one ends.
+    q=packed(0);turn0=atan2(q[1],q[0]);wraps=4*tau+((-pi/2-turn0)%tau);R=bundle+.92*cord
+    speed=(middle_(first+.01)-middle_(first-.01)).length/.02;m=int(wraps/tau*tau*R/.006)
+    for i in range(1,m+1):
+        b=wraps*i/m;c=first+2.0*cord*b/tau/speed;_,out_,side_=frame(c);k=mix(math.hypot(*q),R,ease(0,.9,b/tau*1.6))
+        pts.append(tuple(middle_(c)+out_*k*cos(turn0+b)+side_*k*sin(turn0+b)))
     # The working end hangs clear, whipped with twine so it cannot unlay.
-    tail=smooth([(.022,-.034,-.060),(.031,-.043,-.085),(.037,-.046,-.13),(.033,-.046,-.19),(.043,-.044,-.262)],22)
-    rope(tail,cord*.9)
-    a,b=Vector(tail[-7]),Vector(tail[-1])
-    tube([tuple(a),tuple(b)],cord*1.02,linen)
-    ball(*(b+(b-a)*.12),cord*.85,cord*.85,cord*.5,hemp)
+    e=Vector(pts[-1]);d=(e-Vector(pts[-3])).normalized()
+    tail=smooth([tuple(e),tuple(e+d*.012+Vector((.002,-.003,-.006))),tuple(e+Vector((.016,-.008,-.040))),tuple(e+Vector((.018,-.004,-.085))),tuple(e+Vector((.013,.002,-.150)))],10)
+    rope(pts+tail[1:],cord)
+    a,b=Vector(tail[-6]),Vector(tail[-1])
+    tube([tuple(a),tuple(b)],cord*1.13,linen)
+    ball(*(b+(b-a).normalized()*cord*.35),cord*.92,cord*.92,cord*.6,hemp)
     box(0,-.003,.03,.03,.008,.075,iron,.003)
-    tube([(0,-.004,.035),(0,-.03,.018),(0,-.058,.016),(0,-.066,.042)],.0055,iron,bezier=True,res=4)
+    for z in (.006,.055):screw(0,-.0072,z,.0045)
+    tube([(0,-.004,.035),(0,-.03,.018),(0,-.058,.016),(0,-.070,.054)],.0055,iron,bezier=True,res=4)
 
 
 def brew():

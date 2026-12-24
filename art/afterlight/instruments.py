@@ -437,7 +437,7 @@ def walls():
         for i,(x,y,z,r,l,a) in enumerate([(-.522,.150,0,.0235,.290,.05),(-.472,.128,0,.0225,.262,-.04),(-.4985,.118,.0392,.0205,.240,.09)]):
             with item('rolls'),up_close(),group((x,y,.9126+r+.0012+z),(pi/2,0,a)):
                 scroll(l,r,i+2)
-                band(l*(.42+.1*i),r,red if i==1 else hide)
+                band(l*(.42+.1*i),r,red if i==1 else hide,i+2)
     with group((1.922,2.634,0),(0,0,.067)):telescope()
     # Two stools pulled clear of the benches, and the dead corners by the
     # lockers and the notice board where the wet gear ends up.

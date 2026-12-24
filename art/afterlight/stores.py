@@ -138,7 +138,7 @@ def pack(w,plan,seed):
                 if x+2*r+.012>end:return
                 with group((x+r+.004,r_.uniform(-.045,.03),0)):
                     reagent(r,h,dict(b='brown',g='green',c='clear')[c],tag,r_.uniform(-.5,.5),r_.uniform(.35,.95))
-                x+=2*r+r_.uniform(.010,.026)
+                x+=2*r+r_.uniform(.019,.034)
             elif c=='t':
                 r=r_.choice((.044,.055,.062));h=r_.uniform(.11,.19)
                 if x+2*r+.012>end:return

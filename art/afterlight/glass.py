@@ -126,9 +126,11 @@ def rack():
         with group((.599,-.267,.919)):
             for j in range(3):
                 a=.008 if j==1 else 0
-                lathe(a,0,.0025+j*.024,[(0,0),(.0885,0),(.0915,.0012),(.0925,.0040),(.0925,.0185),(.0915,.0215),(.0890,.0230),(0,.0230)],satin,96)
-                cyl(a,0,.026+j*.024,.082,.004,lens)
-                ring(a,0,.026+j*.024,.085,.0035,brass)
+                # The lowest stands square on the desk, with no lip to shade it.
+                foot=[(.0885,0),(.0915,.0012),(.0925,.0040)] if j else [(.0925,0),(.0925,.0040)]
+                lathe(a,0,-.0006+j*.024,[(0,0)]+foot+[(.0925,.0185),(.0915,.0215),(.0890,.0230),(0,.0230)],satin,96)
+                cyl(a,0,.0238+j*.024,.082,.0020,lens)
+                ring(a,0,.0229+j*.024,.085,.0035,brass)
         for i,(x,y,turn) in enumerate([(.31,.27,.15),(.472,.305,-.14),(.578,.201,-.31)]):
             with group((x,y,.919),(0,0,turn)):reagent(.041,.158,'brown',(3,8,10)[i],0,.7)
 
@@ -153,12 +155,14 @@ def bath():
             m=[stock_amber,stock_rose,stock_cyan][i]
             with item('borosilicate'):lathe(x,0,.522,[(0,0),(.008,.002),(.017,.010),(.021,.022),(.021,.296),(.0245,.301),(.0245,.305),(.0195,.306)],rim,40)
             with item('feed'+str(i)):lathe(x,0,.5285,[(0,0),(.009,.003),(.015,.010),(.0178,.020),(.0178,.2745),(.0150,.272),(0,.272)],m,40)
-            for j in range(15):box(x,-.022,.554+j*.017,.022 if j%3==0 else .012,.001,.002,white)
+            # Fired into the front of the glass, from one edge like a rule.
+            with item('etch'):
+                for j in range(13):lathe(x,0,.554+j*.017,[(.0212,-.0008),(.0217,-.0008),(.0217,.0008),(.0212,.0008)],enamel,10,(0,0,-pi/2-.46),.92 if j%3==0 else .52)
+                with group((x,0,0)):wrapped('ABC'[i],.0218,.782,.021,enamel)
             cyl(x,0,.519,.012,.034,steel)
             cyl(x,-.002,.513,.007,.046,brass,front)
             box(x,-.030,.513,.004,.012,.022,[orange,red,blue][i],.0015)
             tube([(x,0,.51),(x,0,.492),(x*.36,0,.467),(x*.36,0,.448)],.005,rim)
-            typeface('ABC'[i],x,-.035,.785,.024,ivory)
         for z in (.559,.736):
             bar((-.21,.066,z),(.109,.066,z),.009,steel)
             cyl(-.21,.066,z,.021,.05,black)

@@ -29,10 +29,12 @@ function ground(x,z){
   for(const [cx,r] of [[-column,2.9],[column,2.6]]){
     const k=1-smooth(r*.75,r*1.35,Math.hypot(x-cx,(u-3.6)*.9));y+=(.92-y)*k;
   }
-  const inside=1-smooth(2.9,3.5,Math.abs(x+.12*Math.sin(z*3))),cut=smooth(.4,1.2,u)*(1-smooth(6.7,7.1,u));
+  // A shoulder of the hill stands forward here, and the quarry is a bite out
+  // of it: turf comes down on both sides and closes over the top.
+  const back=waterline(0)-z,wide=Math.abs(x+.22*Math.sin(z*2.3)+.10*Math.sin(z*6.1));
+  y+=2.75*smooth(4.3,7.4,back)*(1-smooth(10,21,back))*(1-smooth(4.1,9.5,Math.abs(x)))*(.80+.26*noise(x*1.1,z*1.1,4)+.12*noise(x*2.7,z*2.7,6));
+  const inside=1-smooth(2.95,3.65,wide),cut=smooth(.4,1.2,u)*(1-smooth(7.5,8.1,back));
   y+=(.78+.07*noise(x*3,z*3)-y)*inside*cut;
-  // The hill starts again behind the last lift, so the cut stone stays in view.
-  y+=inside*smooth(6.7,7.1,u)*(1-smooth(9,18,u))*3.1;
   return y;
 }
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -51,8 +53,11 @@ function terrain(){
     let c=lerp(turf,heather,smooth(.45,.7,patch)*smooth(1.6,4,y));
     c=lerp(c,rock,Math.max(1-smooth(.62,.84,flat),smooth(.62,.8,fine)*.55));
     c=lerp([.026,.030,.034],lerp([.070,.056,.028],c,smooth(.42,.62,y)),smooth(.12,.34,y));
-    const bare=(1-smooth(2.8,3.3,Math.abs(x)))*(1-smooth(6.6,7.2,waterline(x)-z))*smooth(.6,1.2,waterline(x)-z);
+    const bare=(1-smooth(2.8,3.3,Math.abs(x)))*(1-smooth(5.4,6.2,waterline(x)-z))*smooth(.6,1.2,waterline(x)-z);
     c=lerp(c,[.20+.05*fine,.198+.05*fine,.19+.05*fine],bare*.8);
+    // Grass holds the steep sides of the quarry together.
+    const flank=(1-smooth(8,10,Math.abs(x)))*smooth(3.9,5,waterline(0)-z)*(1-smooth(9.5,12,waterline(0)-z));
+    c=lerp(c,lerp(turf,rock,.45*smooth(.5,.75,fine)),flank*(1-bare)*.85);
     col.push(...c);
   }
   g.setAttribute("color",new T.Float32BufferAttribute(col,3));
@@ -147,19 +152,39 @@ function chapel(stones,scene){
     const [px,pz]=at2(a,b);stones.put(at(px,ground(px,pz)+h/2-.03,pz,.62+jitter(.2),jitter(.1),r),.22,h,.06,shade([.13,.135,.14]));
   }
 }
+// The worked face: one skin of rock carried up over three lifts and the
+// benches between them. It breaks along leaning joints and dipping beds, so
+// every block stands a little proud of the next and turns its own way.
+function face(scene,z){
+  const run=[[.62,.62],[1.72,.44],[1.78,-.06],[2.74,-.22],[2.80,-.70],[3.62,-.86],[3.86,-1.25],[4.35,-2.3]],reach=[0];
+  for(let i=1;i<run.length;i++)reach.push(reach[i-1]+Math.hypot(run[i][0]-run[i-1][0],run[i][1]-run[i-1][1]));
+  const nx=190,ny=128,pos=[],col=[],idx=[],tone=[.215,.209,.196],turf=[.070,.086,.058];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+    const a=-3.75+7.5*i/nx,s=reach.at(-1)*j/ny;let k=1;while(k<run.length-1&&reach[k]<s)k++;
+    const f=(s-reach[k-1])/(reach[k]-reach[k-1]),bench=run[k-1][0]+.1>run[k][0]?1:0,lift=k<3?0:k<5?1:2;
+    let y=run[k-1][0]+(run[k][0]-run[k-1][0])*f,d=run[k-1][1]+(run[k][1]-run[k-1][1])*f;
+    // Joints lean and wander; beds dip gently to the east.
+    const A=a+.16*(noise(a*1.1,y*1.3,lift)-.5)+.10*y,Y=y+.07*a+.14*(noise(a*.8,y*.9,7+lift)-.5);
+    const wide=.50+.34*cell(Math.floor(A/1.7),lift,3),u=A/wide,c=Math.floor(u),fu=u-c,tall=.25+.28*cell(c,lift,5),v=Y/tall+cell(c,lift,1),r=Math.floor(v),fv=v-r;
+    const edge=Math.min(fu*wide,(1-fu)*wide,fv*tall*1.4,(1-fv)*tall*1.4),crack=1-smooth(.012,.055,edge);
+    let out=.34*(cell(c,lift,11)-.5)+.26*(cell(c,r,lift+13)-.5)+.34*(cell(r,c,lift+17)-.5)*(fu-.5)*wide+.30*(cell(c,r,lift+19)-.5)*(fv-.5)*tall;
+    out+=.06*(noise(a*5,y*5,2)-.5)+.035*(noise(a*13,y*13,4)-.5)-.085*crack;
+    // It runs out in broken, grown-over ground at both ends and at the top.
+    const worn=smooth(2.7-.10*lift,3.6,Math.abs(a-.1*lift)+.34*(noise(y*1.7,a*.6,9)-.5)),top=smooth(3.45,3.85,y+.35*(noise(a*1.4,3)-.5));
+    y-=(k>1?.26*cell(c,lift,23)+.12*noise(a*2.6,lift,1):0)*(1-top);
+    const px=a+.05*(noise(a*4,y*4,6)-.5),pz=z+d+out*(1-.85*worn)*(bench?.4:1)-.35*worn,low=Math.min(y,ground(Math.sign(a)*3.9,pz)-.30+.25*noise(a*2,y*2,21));
+    pos.push(px,y+(low-y)*worn,pz);
+    const grown=Math.min(1,Math.max(smooth(.05,.6,worn),top,bench*smooth(.38,.62,noise(a*2.2,y*3,12))*.9)*(.75+.5*noise(a*6,y*6,8)));
+    const k2=(.80+.36*cell(c,r,29))*(1-.62*crack)*(.76+.42*noise(a*4.6,y*.7,14))*(.86+.28*noise(a*15,y*15,15));
+    col.push(...lerp(tone.map(q=>q*k2),turf.map(q=>q*(.7+.6*noise(a*9,y*9,16))),grown));
+  }
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,a+1,b,b,a+1,b+1)}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  scene.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.93,side:T.DoubleSide})));
+}
 function quarry(stones,scene){
   const z=waterline(0)-5.75,tone=[.205,.200,.188],turf=[.075,.088,.070];
-  // Three lifts cut back into the hill, each shorter than the one below. The
-  // cut runs out in broken ground at both ends and has grown over at the top.
-  for(let k=0;k<3;k++)for(let a=-3.45+.12*k;a<3.35-.14*k;){
-    const run=.46+.62*rnd(),mid=a+run/2,out=Math.abs(mid-.1*k)/(3.45-.13*k);
-    const worn=Math.min(1,Math.max(0,(out-.62)/.38)),high=(1.10+.22*rnd())*(1-.72*worn*worn*(k?1:.55)),face=.58+.62*rnd();
-    for(let y=0;y<high;){
-      const h=.24+.40*rnd()*rnd()+.10*rnd(),over=Math.min(1,worn*.75+(k===2?.22*Math.max(0,y/high-.3):0)+.5*Math.max(0,y/high-.7)+.25*rnd()*worn);
-      stones.put(at(mid,.70+k*1.06+y+h/2,z-.46*k+.55*worn+.24*jitter(1),jitter(.10),jitter(.06),jitter(.05)),run-.010+.05*rnd(),h-.012,.7,shade(lerp(tone.map(v=>v*face),turf,over)));y+=h;
-    }
-    a+=run;
-  }
+  face(scene,z);
   // Spoil and sods along the foot of it and down both ends.
   for(let i=0;i<190;i++){const a=jitter(3.7),e=Math.abs(a)/3.7,h=.10+.26*rnd();stones.put(at(a,.70+(e>.72?2.4*rnd()*(1.35-e):.10*rnd()),z+.40+.5*rnd()+.25*e,rnd()*6,jitter(.5),jitter(.5)),.16+.34*rnd(),h,.2+.3*rnd(),shade(lerp(tone,turf,.45+.5*rnd())))}
   // Squared blocks waiting for a boat that no longer comes.

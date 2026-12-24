@@ -106,9 +106,16 @@ def scroll(length=.253,r=.021,seed=1,turns=3.4,m=sash):
             tele=.006*(1-t)*(1 if k==3 else 0)
             row.append((q*cos(a),q*sin(a),z+tele))
         rows.append(row)
-    sheet(rows,.0005,m)
+    sheet(rows,.0011,m)
 
-def band(z,r,m=red):ring(0,0,z,r+.0010,.0013,m,n=48)
+def band(z,r,m=red,seed=None,turns=3.4):
+    """A rubber band. Given a roll's seed it hugs that roll, loose edge and all."""
+    if seed is None:return ring(0,0,z,r+.0010,.0013,m,n=48)
+    off=random.Random(seed).uniform(0,tau);core=r*.42;pts=[]
+    for i in range(61):
+        t=1-(1-i/60)/turns;a=off+t*turns*tau;q=core+(r-core)*t+.0011*max(0,t-.9)*10+.0019
+        pts.append((q*cos(a),q*sin(a),z))
+    tube(pts+[pts[0]],.0012,m,res=3)
 
 def towel(w=.15,front_=.205,back=.13,r=.0125):
     """A striped tea towel hung over a drawer pull. The pull runs along X at

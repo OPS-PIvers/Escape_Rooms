@@ -183,6 +183,12 @@ export function weather(scene,photo){
         float pick=smoothstep(.38,.62,fbm(q*1.5+vec2(time*.04,-time*.03)));
         vec3 c=mix(one,two,pick);
         // Swell going past underneath, and foam torn off the rocks.
+        // Close under you the painting is stretched thin, so its own smaller
+        // ripples are laid over it again, fine and running the other way.
+        float close_=smoothstep(.42,.80,-d.y);
+        vec2 e=fold(b*2.9+vec2(time*.05,time*.08));
+        vec3 crisp=textureLod(photo,e,0.).rgb,soft=textureLod(photo,e,5.).rgb;
+        c*=mix(1.,clamp((dot(crisp,vec3(.33))+.03)/(dot(soft,vec3(.33))+.03),.45,2.1),.85*close_);
         float heave=fbm(q*1.15+vec2(-time*.10,time*.13));
         c*=.62+.72*heave;
         return c*mix(vec3(1.),vec3(.30,.36,.5),night);

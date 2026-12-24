@@ -166,6 +166,10 @@ def viewer():
         for i in range(4):box((i-1.5)*.1755,-.221,.462,.163,.006,.256,amber,.004)
         for j in range(2):
             for i in range(28):box(-.343+i*.025,-.223,.31+j*.298,.014,.004,.018,dial,0)
+        # It hangs from two of the reader's clips, on wire hangers.
+        for x in (-.244,.239):
+            box(x,-.2215,.640,.040,.013,.026,steel,.003)
+            tube([(x-.011,-.2215,.652),(x-.011,-.2215,.700),(x-.004,-.2215,.724),(x+.004,-.2215,.724),(x+.011,-.2215,.700),(x+.011,-.2215,.652)],.0018,steel)
 
 def transmitter():
     with item('report'), up_close():
@@ -302,8 +306,11 @@ def projection():
             lathe(0,-.077,1.367,[(.258,.010),(.262,.001),*((r,z) for r,_,z in curve),(0,.454)],brass,72)
             ring(0,-.077,1.47,.226,.010,gold,n=72)
             ball(0,-.077,1.341,.054,.054,.061,bronze)
-            cyl(0,-.077,1.127,.014,.386,ivory)
-            ring(0,-.077,.871,.073,.016,ivory,front)
+            # A cotton pull with a turned ring, spliced and whipped.
+            rope(smooth([(0,-.077,1.330),(.0015,-.0775,1.20),(-.0015,-.0765,1.08),(0,-.077,.960)],20),.0125,linen,.062)
+            for i in range(5):ring(0,-.077,.957-i*.0046,.0135,.0026,hemp,n=36)
+            lathe(0,-.077,.925,[(0,-.012),(.010,-.012),(.0165,-.004),(.0170,.004),(.0125,.012),(0,.012)],linen,40)
+            ring(0,-.077,.850,.063,.0145,ivory,front,72)
             # Clear of the pull, so it reads from anywhere in the room.
             plaque('FOG / RECALL',-.186,.226,1.150,.300,.062)
             bulkhead(0,.281,2.309)
@@ -373,8 +380,8 @@ def landing():
                     box(x-s*.0245,e.y-w*.004,e.z+w*.004,.012,.100,.100,rib,.003)
                     cyl(x-s*.041,e.y,e.z,.0105,.009,steel,side,n=6)
         # Toe board, and a spare line made up on the corner post.
-        box(0,-10.150,.055,4.24,.012,.11,galvanised,.002)
-        with group((1.056,-10.085,.98),(0,0,pi)):coil(.13,5,.0095,seed=2)
+        box(0,-10.212,.055,4.24,.012,.11,galvanised,.002)
+        with group((1.056,-10.114,.955),(0,0,pi)):coil(.13,5,.0095,seed=2)
         light((0,-9.52,3.11),57,'9cc7ff',3,(0,-8,0))
     with item('basket'),up_close(),group((0,-9.895,0),(0,0,pi)):pelorus(-.42)
     with item('basket'),up_close(),group((-.62,-10.136,1.074),(0,0,pi)):hood()
