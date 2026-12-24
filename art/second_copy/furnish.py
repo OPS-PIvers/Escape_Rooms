@@ -315,9 +315,9 @@ def _moment(date):
         studio.bar((-0.015, -0.055, 0.006), (0.16, -0.035, 0.012), 0.0032, ebony)
     elif date == "1890":
         with group((-0.03, -0.012, 0)):
-            exhibits.rock(0.074, 5, F.ore, n=16)
+            exhibits.rock(0.074, 5, F.ore_picture, n=16, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.7))
         with group((0.13, -0.02, 0)):
-            exhibits.rock(0.045, 9, F.ore_dark, n=12)
+            exhibits.rock(0.045, 9, F.ore_dark_picture, n=12, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.7))
     elif date == "1948":
         # A radio microphone on a desk stand, under the caption's foot.
         with group((0.24, 0, 0), scale=(0.72, 0.72, 0.72)):

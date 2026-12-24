@@ -62,6 +62,11 @@ class Rules:
     # only their corners. probes() must move each face as a whole.
     moved_charts = frozenset()
 
+    def density_on(self, name, mat):
+        """Light-chart texels a metre for one finish of a piece, where a
+        room gives some of them more than the rest."""
+        return self.density(name)
+
     def density(self, name):
         """Light-chart texels per metre."""
         return 61

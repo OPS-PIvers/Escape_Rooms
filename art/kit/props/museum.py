@@ -48,17 +48,31 @@ def moulding(x, y, z, w, steps, m_list):
 # ---- Building trim -------------------------------------------------------
 
 
-def wainscot(w, h=1.05, panel=0.62, m=None, rail=None):
+def course(w, z, d, h, m, bevel, ends):
+    """One moulding along a wall, d proud of it. Where an end is flagged in
+    `ends` another wall's runs into it at an inside corner: it stops at the
+    other's face, and the left end's square is filled, so no light is
+    baked on faces buried in the neighbour."""
+    a, b = (d if e else 0.0 for e in ends)
+    box((a - b) / 2, -d / 2, z, w - a - b, d, h, m, bevel)
+    if a:
+        box(-w / 2 + d / 2, -d / 2, z, d, d, h, m, 0)
+
+
+def wainscot(w, h=1.05, panel=0.62, m=None, rail=None, ends=(0, 0)):
     """Oak panelled wainscot on a +Y wall face at y = 0, from x = -w/2 to
     w/2: base, raised fielded panels, chair rail and cap. Stands 0.06 m
-    proud of the wall."""
+    proud of the wall. `ends` flags the ends (left, right) that meet
+    another wall's wainscot at an inside corner."""
     m = m or oak
     rail = rail or ebony
-    box(0, -0.03, h / 2, w, 0.06, h, m, 0.003)
-    count = max(1, round(w / panel))
-    pw = w / count
+    course(w, h / 2, 0.06, h, m, 0.003, ends)
+    # Panels start past the corner, behind the neighbour's cap.
+    left, right = (0.1 if e else 0.0 for e in ends)
+    count = max(1, round((w - left - right) / panel))
+    pw = (w - left - right) / count
     for i in range(count):
-        u = -w / 2 + (i + 0.5) * pw
+        u = -w / 2 + left + (i + 0.5) * pw
         trim(u, -0.072, 0.18 + (h - 0.3) / 2, pw - 0.05, h - 0.36, 0.03, 0.03, rail)
         trim(u, -0.09, 0.18 + (h - 0.3) / 2, pw - 0.075, h - 0.39, 0.012, 0.014, m)
         box(u, -0.075, 0.18 + (h - 0.3) / 2, pw - 0.15, 0.03, h - 0.48, m, 0.015)
@@ -69,18 +83,19 @@ def wainscot(w, h=1.05, panel=0.62, m=None, rail=None):
         (h - 0.03, 0.11, 0.05, m),
         (h + 0.008, 0.125, 0.018, m),
     ]:
-        box(0, -d / 2, z, w, d, hh, mm, 0.004)
+        course(w, z, d, hh, mm, 0.004, ends)
 
 
-
-def base_moulding(w, m=None):
+def base_moulding(w, m=None, ends=(0, 0)):
     """A stone or timber skirting on a +Y wall face at y = 0."""
     m = m or ebony
-    box(0, -0.035, 0.11, w, 0.07, 0.22, m, 0.004)
-    box(0, -0.055, 0.235, w, 0.03, 0.03, m, 0.006)
+    course(w, 0.11, 0.07, 0.22, m, 0.004, ends)
+    # The bead along its top stands off the wall.
+    a, b = (0.07 if e else 0.0 for e in ends)
+    box((a - b) / 2, -0.055, 0.235, w - a - b, 0.03, 0.03, m, 0.006)
 
 
-def cornice(w, z, m=None, accent=None):
+def cornice(w, z, m=None, accent=None, ends=(0, 0)):
     """A stepped plaster and oak cornice at height z on a +Y wall face."""
     m = m or oak
     accent = accent or ebony
@@ -91,7 +106,7 @@ def cornice(w, z, m=None, accent=None):
         (-0.035, 0.2, 0.05, m),
         (0.0, 0.26, 0.04, accent),
     ]:
-        box(0, -d / 2, z + dz, w, d, h, mm, 0.005)
+        course(w, z + dz, d, h, mm, 0.005, ends)
 
 
 def pilaster(h, w=0.42, m=None, cap=None, dado=None):

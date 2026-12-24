@@ -26,15 +26,17 @@ def run(a, b):
         yield hypot(b[0] - a[0], b[1] - a[1])
 
 
-def skin(length, h, holes=(), m=None, z0=0.0, y=0.0, reveal=0.0):
+def skin(length, h, holes=(), m=None, z0=0.0, y=0.0, reveal=0.0, dado=0.0):
     """A wall's room face as one watertight mesh over local x 0..length,
     z0..h, facing -Y at y, with the holes (u0, u1, zlo, zhi) left open.
     Separate strips meeting at an opening leave rasterising cracks along
     their joints, and the dark insides of the wall show through them as
-    hairlines; one mesh on a shared grid has no such joints."""
+    hairlines; one mesh on a shared grid has no such joints. `dado` cuts
+    the face at the top of a wainscot, so the light on the plaster above
+    isn't mixed with the dark behind the panelling."""
     m = m or F.museum_plaster
     us = sorted({0.0, length} | {e for hole in holes for e in hole[:2] if 0 < e < length})
-    zs = sorted({z0, h} | {e for hole in holes for e in hole[2:] if z0 < e < h})
+    zs = sorted({z0, h} | {e for hole in holes for e in hole[2:] if z0 < e < h} | ({dado} if dado else set()))
     # Each row of cells merges into as few quads as its holes allow:
     # light-chart seams show on a split down a plain wall, never on a
     # cut along a hole's edge.
@@ -82,14 +84,14 @@ def skin(length, h, holes=(), m=None, z0=0.0, y=0.0, reveal=0.0):
 MASONRY = material("Masonry core", "808080", 0.9)
 
 
-def solid(length, h, holes=(), t=WALL_T, m=None, z0=0.0):
+def solid(length, h, holes=(), t=WALL_T, m=None, z0=0.0, dado=0.0):
     """A wall from local x 0..length, z0..h, thickness t behind the face,
     with rectangular holes (u0, u1, zlo, zhi). Holes may share a run of
     the wall (a doorway under a window). What shows is a watertight
     skin() with reveals through the full thickness; the masonry behind
     it is MASONRY."""
     m = m or F.museum_plaster
-    skin(length, h, holes, m, z0, reveal=t)
+    skin(length, h, holes, m, z0, reveal=t, dado=dado)
     cuts = sorted({0.0, length} | {e for hole in holes for e in hole[:2] if 0 < e < length})
     for u0, u1 in zip(cuts, cuts[1:]):
         mid = (u0 + u1) / 2
@@ -140,6 +142,7 @@ def cut(runs, gaps):
 
 # Pilaster pedestals stand a little above the 1.12 m wainscot they stop.
 DADO = 1.2
+CAP = 1.137  # the top of that wainscot
 
 
 def big_lathe(x, y, z, profile, m, n, rot=(0, 0, 0)):
@@ -280,7 +283,7 @@ def hall_side(side):
         u = y
         windows.append((u - 1.3, u + 1.3, CLERESTORY[0], CLERESTORY[1]))
     with run(a, b) as L:
-        solid(L, HALL_H + 0.2, holes + windows)
+        solid(L, HALL_H + 0.2, holes + windows, dado=CAP)
         # Wainscot and skirting between the doorways, stopping against
         # each pilaster's pedestal.
         piers = (0.25, 8.0, 16.0, L - 0.25)
@@ -289,8 +292,8 @@ def hall_side(side):
             stretch(u0, u1, museum.wainscot, 1.12)
             stretch(u0, u1, museum.base_moulding)
         # String course at the galleries' roof line, and the cornice.
-        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark)
-        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony)
+        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark, (1, 1))
+        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony, (1, 1))
         # Pilasters between the bays, carrying the beams overhead.
         for u in piers:
             with group((u, 0, 0)):
@@ -370,12 +373,13 @@ def hall_ends():
     # South wall: runs east to west so the room is on its right.
     fire = (HALL_W - FIRE[1], HALL_W - FIRE[0], 0, FIRE[2])
     with run((HALL_W, 0), (-HALL_W, 0)) as L:
-        solid(L, HALL_H + 0.2, [fire], t=WALL_T)
-        for u0, u1 in spans(L, [fire], 0.18):
+        solid(L, HALL_H + 0.2, [fire], t=WALL_T, dado=CAP)
+        # Up to the side walls' corner pedestals.
+        for u0, u1 in cut(spans(L, [fire], 0.18), [(-1, 0.13), (L - 0.13, L + 1)]):
             stretch(u0, u1, museum.wainscot, 1.12)
             stretch(u0, u1, museum.base_moulding)
-        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark)
-        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony)
+        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark, (1, 1))
+        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony, (1, 1))
         # Fire door frame and two steel leaves, closed and locked.
         c = (fire[0] + fire[1]) / 2
         doors.frame(fire[0], fire[1], FIRE[2], depth=WALL_T + 0.02, m=F.fire_door, w=0.06)
@@ -402,12 +406,13 @@ def hall_ends():
     # North wall with the arch: runs west to east.
     arch = (HALL_W - ARCH_W / 2, HALL_W + ARCH_W / 2, 0, ARCH_H)
     with run((-HALL_W, HALL_L), (HALL_W, HALL_L)) as L:
-        solid(L, HALL_H + 0.2, [arch], t=WALL_T)
-        for u0, u1 in spans(L, [arch], 0.24):
+        solid(L, HALL_H + 0.2, [arch], t=WALL_T, dado=CAP)
+        # Up to the side walls' corner pedestals.
+        for u0, u1 in cut(spans(L, [arch], 0.24), [(-1, 0.13), (L - 0.13, L + 1)]):
             stretch(u0, u1, museum.wainscot, 1.12)
             stretch(u0, u1, museum.base_moulding)
-        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark)
-        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony)
+        stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark, (1, 1))
+        stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony, (1, 1))
         architrave(arch[0], arch[1], ARCH_H)
         with group(((arch[0] + arch[1]) / 2, -0.12, ARCH_H + 0.86)):
             sign_board(2.72, 0.5)
@@ -497,7 +502,7 @@ def rotunda():
         if k == 6:
             holes = [(FACE_W / 2 + STORE_DOOR[0], FACE_W / 2 + STORE_DOOR[1], 0, STORE_DOOR[2])]
         with group((x, y, 0), rot=(0, 0, yaw)), group((-FACE_W / 2, 0, 0)):
-            solid(FACE_W, ROT_WALL + 0.1, holes, t=0.3)
+            solid(FACE_W, ROT_WALL + 0.1, holes, t=0.3, dado=CAP)
             if k == 6:
                 # The keypad door to collections storage, opening inward.
                 d0, d1 = holes[0][0], holes[0][1]
@@ -648,6 +653,7 @@ def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
     west = ((x0, y0), (x0, y1))
     names = {north: "north", south: "south", west: "west", east: "east"}
     hall = east if x1 < 0 else west
+    cap = 0.967  # the top of a 0.95 m wainscot
     for a, b in (north, south, west, east):
         holes = []
         if (a, b) == hall:
@@ -656,19 +662,21 @@ def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
         windows = (openings or {}).get(names[(a, b)], [])
         with run(a, b) as L:
             if (a, b) != hall:
-                solid(L, GALLERY_H + 0.2, holes + windows, t=0.3, m=m)
+                solid(L, GALLERY_H + 0.2, holes + windows, t=0.3, m=m, dado=cap)
             for u0, u1 in cut(spans(L, holes, 0.22), (breaks or {}).get(names[(a, b)], [])):
-                stretch(u0, u1, museum.wainscot, 0.95)
-                stretch(u0, u1, museum.base_moulding)
-            stretch(0, L, museum.cornice, GALLERY_H - 0.02, oak, ebony)
+                ends = (u0 < 0.01, u1 > L - 0.01)
+                stretch(u0, u1, museum.wainscot, 0.95, ends=ends)
+                stretch(u0, u1, museum.base_moulding, ends=ends)
+            stretch(0, L, museum.cornice, GALLERY_H - 0.02, oak, ebony, (1, 1))
             # A picture rail.
-            stretch(0, L, lambda w: box(0, -0.02, DOOR_HEAD + 0.06, w, 0.04, 0.05, oak, 0.006))
+            stretch(0, L, museum.course, DOOR_HEAD + 0.06, 0.04, 0.05, oak, 0.006, (1, 1))
             if (a, b) == hall:
                 # The hall wall's gallery face: the gallery's plaster on
                 # the hall's own masonry, which the hall builds (its skin faces
                 # the hall only), including the band over the doorway.
                 for u0, u1 in spans(L, holes):
-                    box((u0 + u1) / 2, -0.005, GALLERY_H / 2, u1 - u0, 0.01, GALLERY_H, m, 0)
+                    for lo, hi in ((0, cap), (cap, GALLERY_H)):
+                        box((u0 + u1) / 2, -0.005, (lo + hi) / 2, u1 - u0, 0.01, hi - lo, m, 0)
                 for u0, u1, _, head in holes:
                     box((u0 + u1) / 2, -0.005, (head + GALLERY_H) / 2, u1 - u0, 0.01, GALLERY_H - head, m, 0)
     # A narrow splay in each corner closes the hairline where two wall

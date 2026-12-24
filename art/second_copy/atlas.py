@@ -58,7 +58,7 @@ SHEET2 = {
     # Gallery II: Dred and Harriet Scott, 1.2 x 0.68 m; the fort on its
     # bluff, 0.88 x 0.85 m; the Grand Portage map, 1.5 x 1.0 m; the
     # voyageur painting over the canoe, 2.0 x 1.0 m.
-    "g2_scott.jpg": (0, 0, 2048, 1161),
+    "g2_scott.jpg": (0, 0, 1664, 943),
     "g2_fort.jpg": (2048, 0, 3250, 1161),
     "g2_portage.jpg": (0, 1161, 1536, 2185),
     "g2_voyageurs.jpg": (1536, 1161, 3584, 2185),
@@ -81,8 +81,15 @@ SHEET2 = {
     # tundra from the air, a layered cliff, and a course of masonry.
     "tex_tundra.jpg": (3584, 1161, 4096, 2185),
     "tex_strata.jpg": (3260, 565, 3900, 1161),
+    # Rust-red rock for the iron ore (Poly Haven, Rock Face, CC0).
+    "tex_rock_face.jpg": (0, 949, 1664, 1159),
+    # Red pine bark, about 1 x 2 m, for the sawlogs (Poly Haven, CC0).
+    "tex_pine_bark.jpg": (1670, 0, 2046, 1161),
     "tex_masonry.jpg": (3260, 3960, 4096, 4095),
 }
+# How much of its colour a photograph keeps: this bark was shot wet, and its
+# flakes glow orange under the gallery's warm lamps.
+MUTED = {"tex_pine_bark.jpg": 0.6}
 # Pictures that lie on their side in their slot, turned a quarter to the
 # left (their top edge at the slot's left): turned_uv() gives a plane's UVs.
 TURNED = {"map_minnesota2.jpg", "g1_ice_front.jpg"}
@@ -147,7 +154,7 @@ def levelled(picture, mean):
 
 
 def main():
-    from PIL import Image
+    from PIL import Image, ImageEnhance
 
     atlas = Image.new("RGB", (SIZE, SIZE), (128, 128, 128))
     oak = Image.open(HERE / "pictures" / OAK).convert("RGB").transpose(Image.ROTATE_90)
@@ -166,6 +173,8 @@ def main():
     for file in sorted(arrived2()):
         x0, y0, x1, y1 = SHEET2[file]
         picture = Image.open(HERE / "pictures" / file).convert("RGB")
+        if file in MUTED:
+            picture = ImageEnhance.Color(picture).enhance(MUTED[file])
         sheet.paste(picture.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
         print("placed", file, "(second sheet)")
     out = ROOT / "assets/second_copy/pictures2.webp"

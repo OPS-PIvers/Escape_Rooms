@@ -20,9 +20,9 @@ from studio import box, group, item
 # The railroad map on the east wall: centre along it, height, size. props.js
 # puts the town sockets on it; case.js TOWNS has where each town is printed.
 MAP = dict(u=3.8, z=2.05, w=1.24, h=1.864)
-# The platform, and where each trunk stands on it: x, y, height, turn.
 # The mail drawer's cabinet under the map: the height of its foot.
 MAIL_Z = 0.66
+# The platform, and where each trunk stands on it: x, y, height, turn.
 DEPOT = dict(x=8.35, y=11.97, w=2.5, d=3.65, h=0.12)
 WAGON = (8.75, 12.0)
 MILL = (12.02, 9.9)
@@ -41,8 +41,8 @@ def build():
             X.wall_drawer(0.74, 0.25, 0.23, "mail-drawer", "MAIL")
     board_on(G5, "east", 1.75, "g5-letters", 1.5, title_size=0.1, top=2.5, fit=1.24)
     with on_wall(G5, "east", 5.9), item("frame-g5-flour"):
-        framed(1.14, 0.752, 2.22, image="g5_flour.jpg")
-        X.caption(1.1, "Packing flour, 1939", "A Minneapolis mill fills and sews its sacks.", "Farm Security Administration. Library of Congress.", top=1.689, size=0.042, title_size=0.054)
+        framed(1.14, 0.752, 2.31, image="g5_flour.jpg")
+        X.caption(1.1, "Packing flour, 1939", "A Minneapolis mill fills and sews its sacks.", "Farm Security Administration. Library of Congress.", top=1.779, size=0.042, title_size=0.054)
     # The mill, cut open, under it.
     with item("mill-case"), group((MILL[0], MILL[1], 0), rot=(0, 0, -pi / 2)):
         museum.vitrine(1.62, 0.78, 0.82, hood=0.76, lining=F.case_linen, glow=2.6)
@@ -67,13 +67,13 @@ def build():
         framed(1.14, 0.867, 2.12, image="g5_mahoning.jpg")
         X.caption(1.1, "The Mahoning pit, Hibbing, 1941", "Steam and electric shovels dug the Mesabi from the top down.", "Farm Security Administration. Library of Congress.", top=1.531, size=0.041, title_size=0.053)
     with item("mine-car"), group((7.22, y0 + 0.62, 0), rot=(0, 0, pi)):
-        X.mine_car()
+        X.mine_car(m=F.ore_picture, dark=F.ore_dark_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.8))
     with item("ore-case"), group((5.22, y0 + 0.62, 0), rot=(0, 0, pi)):
         museum.vitrine(0.78, 0.5, 0.92, hood=0.34, lining=F.case_linen, glow=1.2)
         with group((-0.2, 0.0, 0.936), rot=(0, 0, 0.5)):
-            X.rock(0.115, 5, F.ore, n=22)
+            X.rock(0.115, 5, F.ore_picture, n=22, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.7))
         with group((0.0, 0.11, 0.936), rot=(0, 0, -0.6)):
-            X.rock(0.062, 9, F.ore_dark, n=18)
+            X.rock(0.062, 9, F.ore_dark_picture, n=18, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.7))
         with group((0.22, -0.05, 0.936), rot=(0, 0, 0.35), scale=(1.35, 1.35, 1.35)):
             X.carbide_lamp()
     with item("label-ore"), group((8.75, y0 + 0.75, 0), rot=(0, 0, pi - 0.3)):
@@ -85,7 +85,7 @@ def build():
     with on_wall(G5, "north", 1.2), item("crosscut-saw"), group((0, 0, 1.2)):
         X.crosscut_saw(1.7)
     with item("log-pile"), group((5.6, y1 - 0.65, 0)):
-        X.log_rack()
+        X.log_rack(bark=F.bark_picture, wrap=atlas.uv2("tex_pine_bark.jpg"))
     board_on(G5, "north", 3.22, "g5-pine", 1.5, title_size=0.1, top=2.5, fit=1.24)
     with on_wall(G5, "north", 4.78), item("frame-g5-emigrants"):
         framed(1.1, 0.9625, 2.0, image="g5_emigrants.jpg")

@@ -285,7 +285,7 @@ def build_meshes(charts):
         name = obj["piece"]
         lm = np.zeros((len(p), 2), np.uint16)
         if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
-            density, soft = rules.density(name), rules.softness(name, mat)
+            density, soft = rules.density_on(name, mat), rules.softness(name, mat)
             moved = name in rules.moved_charts
             for q in quads:
                 at, facing = p[q], n[q[0]]

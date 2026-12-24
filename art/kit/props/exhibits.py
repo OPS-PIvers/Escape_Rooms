@@ -699,13 +699,15 @@ def dome_trunk(w=0.86, d=0.52, h=0.6, field=None):
     for sx in (-1, 1):
         for sy in (-1, 1):
             cyl(sx * (w / 2 - 0.09), sy * (d / 2 - 0.07), 0.016, 0.016, 0.05, studio.iron, rot=(0, pi / 2, 0), n=20)
-    n = 18
+    n = 24
 
     def arc(k, r=0.0):
         a = pi * k / n
         return (-(d / 2 + r) * cos(a), body + (rise + r) * sin(a) ** 0.92 if 0 < k < n else body)
 
-    rows = [[(x, *arc(k)) for k in range(n + 1)] for x in (w / 2, -w / 2)]
+    # In short lengths, so the curve takes smooth vertex light instead of a
+    # light chart to each flat strip.
+    rows = [[(-x, *arc(k)) for k in range(n + 1)] for x in columns(-w / 2, w / 2, (-w * 0.34, 0, w * 0.34), 0.05, 0.12)]
     grid(rows, field)
     for x, flip in ((-w / 2, 1), (w / 2, -1)):
         ends = [(x, *arc(k)) for k in range(n + 1)]
@@ -749,11 +751,12 @@ def emigrant_chest(w=0.98, d=0.54, h=0.52, paint=None, name="", year="", lid="do
         v += [(-w / 2 - g, -d / 2 - g, z), (w / 2 + g, -d / 2 - g, z), (w / 2 + g, d / 2 + g, z), (-w / 2 - g, d / 2 + g, z)]
     mesh(paint.name, v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], paint)
     W, D = w + 0.06, d + 0.06
-    n = 14
+    n = 22
     rise = (h - body - 0.02) if lid == "dome" else 0.03
     prof = lambda k, r=0.0: (-(D / 2 + r) * cos(pi * k / n), body + 0.022 + (rise + r) * sin(pi * k / n) ** 0.75)
     box(0, 0, body + 0.011, W, D, 0.02, paint, 0.003)
-    grid([[(x, *prof(k)) for k in range(n + 1)] for x in (W / 2, -W / 2)], paint)
+    # In short lengths, for smooth vertex light round the curve.
+    grid([[(-x, *prof(k)) for k in range(n + 1)] for x in columns(-W / 2, W / 2, (-w * 0.36, 0, w * 0.36), 0.045, 0.12)], paint)
     for x, flip in ((-W / 2, 1), (W / 2, -1)):
         mesh(paint.name, [(x, *prof(k)) for k in range(n + 1)], [tuple(range(n + 1))[::flip]], paint)
     # Iron bands: three over the lid, running down the front in leaves.
@@ -773,9 +776,9 @@ def emigrant_chest(w=0.98, d=0.54, h=0.52, paint=None, name="", year="", lid="do
     lathe(0, -d / 2 - 0.013, body * 0.72, [(0, 0.004), (0.042, 0.004), (0.05, 0)], studio.iron, n=32, rot=(pi / 2 + 0.05, 0, 0))
     box(0, -d / 2 - 0.0185, body * 0.72 - 0.004, 0.006, 0.002, 0.022, F.slot_dark, 0)
     if name:
-        with group((0, -d / 2 - 0.0085, body * 0.36), rot=(0.05, 0, 0)):
-            studio.text(name, 0, -0.0012, 0, 0.074, F.banner_gold, "Serif-Bold", spacing=1.12)
-            studio.text(year, 0, -0.0012, -0.075, 0.056, F.banner_gold, "Serif-Bold", spacing=1.2)
+        with group((0, -d / 2 - 0.0085, body * 0.43), rot=(0.05, 0, 0)):
+            studio.text(name, 0, -0.0012, 0, 0.066, F.banner_gold, "Serif-Bold", spacing=1.12)
+            studio.text(year, 0, -0.0012, -0.06, 0.044, F.banner_gold, "Serif-Bold", spacing=1.2)
 
 
 def plank_box(w=0.72, d=0.42, h=0.36, m=None):
@@ -930,10 +933,30 @@ def disc(x, y, z, r, m, turn=0.0, uv=(0.55, 0.05, 0.3), n=40):
     return grid(rows, m, closed=True, uv=pts)
 
 
-def broken_rock(r, seed=1, m=None, squash=0.8, faces=20, rough=0.34, worn=0.05):
+def fold(t):
+    """0..1..0 for t = 0..1..2: a picture run back and forth has no seam."""
+    t %= 2.0
+    return 2.0 - t if t > 1 else t
+
+
+def columns(lo, hi, stops, gap, step):
+    """Places from lo to hi, no more than `step` apart and none within `gap`
+    of a stop: a plate's vertices kept out from under the straps across it,
+    whose dark would spread over the plate between them."""
+    edges = sorted({lo, hi} | {s + d for s in stops for d in (-gap, gap) if lo < s + d < hi})
+    out = [lo]
+    for a, b in zip(edges, edges[1:]):
+        parts = 1 if any(abs((a + b) / 2 - s) < 1e-6 for s in stops) else max(1, round((b - a) / step))
+        out += [a + (b - a) * k / parts for k in range(1, parts + 1)]
+    return out
+
+
+def broken_rock(r, seed=1, m=None, squash=0.8, faces=20, rough=0.34, worn=0.05, wrap=None):
     """A lump of rock split from the face, about r across its half and
     sitting on z = 0: a block cut by random planes, so every facet is flat
-    and meets the next at a crisp edge, `worn` (a share of r) off it."""
+    and meets the next at a crisp edge, `worn` (a share of r) off it.
+    `wrap` is (u0, v0, u1, v1, metres), where a photograph of rock lies on
+    the finish's picture sheet and how many metres across it is."""
     m = m or F.ore
     rnd = Random(seed)
     bm = bmesh.new()
@@ -956,6 +979,20 @@ def broken_rock(r, seed=1, m=None, squash=0.8, faces=20, rough=0.34, worn=0.05):
     bmesh.ops.scale(bm, vec=(r * k, r / k ** 0.5, r * squash), verts=bm.verts[:])
     low = min(v.co.z for v in bm.verts)
     bmesh.ops.translate(bm, vec=(0, 0, -low), verts=bm.verts[:])
+    if wrap:
+        # Each facet looks at the picture along its own nearest axis.
+        u0, v0, u1, v1, metres = wrap
+        tall = metres * (v1 - v0) / (u1 - u0)
+        layer = bm.loops.layers.uv.new("UVMap")
+        shift = rnd.uniform(0, 2), rnd.uniform(0, 2)
+        for f in bm.faces:
+            f.normal_update()
+            axis = max(range(3), key=lambda q: abs(f.normal[q]))
+            i, j = ((1, 2), (0, 2), (0, 1))[axis]
+            turn = shift[0] + axis * 0.37 + rnd.uniform(0, 1), shift[1] + axis * 0.61 + rnd.uniform(0, 1)
+            for loop in f.loops:
+                c = loop.vert.co
+                loop[layer].uv = (u0 + (u1 - u0) * fold(c[i] / metres + turn[0]), v0 + (v1 - v0) * fold(c[j] / tall + turn[1]))
     geo = studio.data.meshes.new(m.name)
     bm.to_mesh(geo)
     bm.free()
@@ -963,11 +1000,11 @@ def broken_rock(r, seed=1, m=None, squash=0.8, faces=20, rough=0.34, worn=0.05):
     return studio.obj(m.name, geo, (0, 0, 0))
 
 
-def rock(r, seed=1, m=None, squash=0.8, n=10, rough=0.34):
+def rock(r, seed=1, m=None, squash=0.8, n=10, rough=0.34, wrap=None):
     """One lump of rock about r across its half, sitting on z = 0: water
     worn below a `rough` of 0.3, freshly broken from there."""
     if rough >= 0.3:
-        return broken_rock(r, seed, m, squash, 10 + n, rough, 0.05 if r > 0.035 else 0)
+        return broken_rock(r, seed, m, squash, 10 + n, rough, 0.05 if r > 0.035 else 0, wrap)
     rnd = Random(seed)
     m = m or F.ore
     planes = []
@@ -997,27 +1034,36 @@ def rock(r, seed=1, m=None, squash=0.8, n=10, rough=0.34):
     return grid(rows, m, closed=True, smooth=False)
 
 
-def ore_heap(w, d, h, seed=3, m=None, lumps=150):
-    """A heap of ore filling a box w x d, crowned to height h: a smooth
-    core with broken lumps bedded in it."""
-    m = m or F.ore
+def ore_heap(w, d, h, seed=3, m=None, lumps=430, dark=None, wrap=None):
+    """A heap of ore filling a box w x d, crowned to height h: broken lumps
+    of every size bedded close in a dark core. `wrap` as for broken_rock."""
+    m, dark = m or F.ore, dark or F.ore_dark
     rnd = Random(seed)
-    edge = 0.2 * h
+    edge = 0.34 * h
     top = lambda x, y: edge + (h - edge) * max(0.0, 1 - (abs(2 * x / w) ** 2.2 + abs(2 * y / d) ** 2.2) * 0.62)
-    nx, ny = 34, 20
-    rows = [[(-w / 2 + w * i / nx, -d / 2 + d * j / ny, top(-w / 2 + w * i / nx, -d / 2 + d * j / ny) * 0.92 + rnd.uniform(-0.014, 0.014) if 0 < i < nx and 0 < j < ny else -0.07) for i in range(nx + 1)] for j in range(ny + 1)]
-    grid(rows, m)
-    for k in range(lumps):
-        x, y = rnd.uniform(-0.47, 0.47) * w, rnd.uniform(-0.46, 0.46) * d
-        r = (0.016 + 0.05 * rnd.random() ** 2.2) * min(1, d / 0.6)
-        with group((x, y, top(x, y) * 0.92 - r * 0.45), rot=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), rnd.uniform(0, tau))):
-            rock(r, seed * 100 + k, F.ore_dark if rnd.random() < 0.3 else m, n=6)
+    nx, ny = 22, 12
+    rows = [[(-w / 2 + w * i / nx, -d / 2 + d * j / ny, top(-w / 2 + w * i / nx, -d / 2 + d * j / ny) * 0.86 + rnd.uniform(-0.014, 0.014) if 0 < i < nx and 0 < j < ny else -0.07) for i in range(nx + 1)] for j in range(ny + 1)]
+    uv = None
+    if wrap:
+        u0, v0, u1, v1, _ = wrap
+        uv = [(u0 + (u1 - u0) * fold(i / 6), v0 + (v1 - v0) * fold(j / 6)) for j in range(ny + 1) for i in range(nx + 1)]
+    grid(rows, dark, uv=uv)
+    # On a jittered grid, so none of the core lies bare; the biggest on top.
+    across = round((lumps * w / d) ** 0.5)
+    down = round(lumps / across)
+    for k in range(across * down):
+        x = (((k % across) + rnd.uniform(0.1, 0.9)) / across - 0.5) * w * 0.96
+        y = (((k // across) + rnd.uniform(0.1, 0.9)) / down - 0.5) * d * 0.96
+        r = (0.026 + 0.045 * rnd.random() ** 3) * min(1, d / 0.6)
+        with group((x, y, top(x, y) * 0.9 - r * 0.5), rot=(rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6), rnd.uniform(0, tau))):
+            rock(r, seed * 100 + k, dark if rnd.random() < 0.3 else m, n=3 if r < 0.045 else 8, wrap=wrap)
 
 
-def mine_car(l=1.45, w=0.82, h=0.98, track=2.3):
+def mine_car(l=1.45, w=0.82, h=0.98, track=2.3, **ore):
     """A steel mine car heaped with ore on a short length of track, long
     side to -Y: a riveted tub flaring to its lip, a wooden underframe,
-    flanged wheels, link couplings and a brake lever. mark('furniture')."""
+    flanged wheels, link couplings and a brake lever. `ore` goes to
+    ore_heap. mark('furniture')."""
     mark("furniture", w=track, d=1.05, h=h + 0.18)
     gauge = 0.6
     # Track: ties, rails on plates with spikes.
@@ -1066,14 +1112,14 @@ def mine_car(l=1.45, w=0.82, h=0.98, track=2.3):
     a = [(-l / 2 + g, -w / 2 + g), (l / 2 - g, -w / 2 + g), (l / 2 - g, w / 2 - g), (-l / 2 + g, w / 2 - g)]
     b = [(-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2)]
     steel = F.tub_steel
-    n = 10
     for k in range(4):
         (x0, y0), (x1, y1) = a[k], a[(k + 1) % 4]
         (u0, v0), (u1, v1) = b[k], b[(k + 1) % 4]
+        # Small cells, clear of the straps and the lip, for smooth light.
+        across = columns(0, 1, (0.224, 0.776) if k % 2 else (0.151, 0.5, 0.849), 0.05, 0.09)
         rows = []
-        for j in range(5):
-            t = j / 4
-            rows.append([((x0 + (x1 - x0) * i / n) * (1 - t) + (u0 + (u1 - u0) * i / n) * t, (y0 + (y1 - y0) * i / n) * (1 - t) + (v0 + (v1 - v0) * i / n) * t, z0 + (z1 - z0) * t) for i in range(n + 1)])
+        for t in (0, 0.1, 0.28, 0.46, 0.64, 0.8, 0.91, 1):
+            rows.append([((x0 + (x1 - x0) * c) * (1 - t) + (u0 + (u1 - u0) * c) * t, (y0 + (y1 - y0) * c) * (1 - t) + (v0 + (v1 - v0) * c) * t, z0 + (z1 - z0) * t) for c in across])
         grid(rows, steel)
         grid([[(x * 0.975, y * 0.965, z) for x, y, z in row] for row in rows][::-1], F.ore_dark)
     box(0, 0, z0 - 0.004, l - 2 * g, w - 2 * g, 0.012, steel, 0.002)
@@ -1097,7 +1143,7 @@ def mine_car(l=1.45, w=0.82, h=0.98, track=2.3):
     bar((l * 0.3, -gauge / 2 - 0.13, zc), (l * 0.47, -gauge / 2 - 0.2, z1 - 0.12), 0.013, studio.iron)
     bar((l * 0.47, -gauge / 2 - 0.2, z1 - 0.13), (l * 0.5, -gauge / 2 - 0.212, z1 + 0.03), 0.018, F.tie_wood)
     with group((0, 0, z1 - 0.052)):
-        ore_heap(l - 0.045, w - 0.045, 0.25)
+        ore_heap(l - 0.045, w - 0.045, 0.25, **ore)
 
 
 def carbide_lamp():
@@ -1111,12 +1157,14 @@ def carbide_lamp():
     box(0.0, 0.0, 0.0835, 0.024, 0.004, 0.008, brass, 0.001)
 
 
-def pine_log(r=0.22, l=1.9, seed=1, stamp=""):
+def pine_log(r=0.22, l=1.9, seed=1, stamp="", bark=None, wrap=None):
     """A peeled-ended sawlog lying along x, resting on z = 0: furrowed
     bark, growth rings at each sawn end, and a mill's log mark struck in
-    its near end."""
+    its near end. `wrap` is where a photograph of bark, its grain upright,
+    lies on `bark`'s picture sheet (u0, v0, u1, v1); the furrows are then
+    the picture's and the log is only lumpy."""
     rnd = Random(seed)
-    n, m = 96, 34
+    n, m = (56, 20) if wrap else (96, 34)
     fur = [rnd.uniform(0, tau) for _ in range(4)]
     rows = []
     for j in range(m + 1):
@@ -1128,10 +1176,19 @@ def pine_log(r=0.22, l=1.9, seed=1, stamp=""):
             # Long plates of bark between deep, wandering furrows.
             wave = sin(17 * a + 1.9 * sin(6.0 * x + fur[0]) + fur[1]) * 0.6 + sin(29 * a + 2.4 * sin(4.1 * x + fur[2]) + fur[3]) * 0.4
             ridge = min(1.0, max(0.0, 0.62 + 1.15 * wave))
-            k = (r - 0.02) * taper + 0.02 * ridge + 0.004 * rnd.random()
+            if wrap:
+                swell = sin(3 * a + 2.1 * x + fur[0]) + 0.7 * sin(5 * a - 3.4 * x + fur[1])
+                k = (r - 0.008) * taper + 0.0028 * swell + 0.003 * rnd.random()
+            else:
+                k = (r - 0.02) * taper + 0.02 * ridge + 0.004 * rnd.random()
             row.append((x, k * cos(a), r + k * sin(a)))
         rows.append(row)
-    grid(rows, F.bark_pine, closed=True)
+    uv = None
+    if wrap:
+        u0, v0, u1, v1 = wrap
+        # Round the log and back again, so the bark closes without a seam.
+        uv = [(u0 + (u1 - u0) * fold(2 * i / n), v0 + (v1 - v0) * (j / m if seed % 8 else 1 - j / m)) for j in range(m + 1) for i in range(n)]
+    grid(rows, bark or F.bark_pine, closed=True, uv=uv)
     for x, s in ((-l / 2, -1), (l / 2, 1)):
         k = 1.0 if s < 0 else 0.95
         prof = [(0, 0.004), (r * k * 0.885, 0.004), (r * k * 0.9, -0.006)]
@@ -1151,7 +1208,7 @@ def pine_log(r=0.22, l=1.9, seed=1, stamp=""):
                 studio.text(stamp, r * 0.28, 0, r * 0.3, 0.085, F.strap, "Sans-Bold")
 
 
-def log_rack(l=2.0):
+def log_rack(l=2.0, bark=None, wrap=None):
     """Three pine sawlogs chained in a pyramid on two bunks, long side to
     -Y. mark('furniture')."""
     mark("furniture", w=l, d=1.05, h=0.98)
@@ -1161,7 +1218,7 @@ def log_rack(l=2.0):
             mesh(F.tie_wood.name, [(x - 0.06, sy * 0.52, 0.12), (x + 0.06, sy * 0.52, 0.12), (x + 0.06, sy * 0.4, 0.12), (x - 0.06, sy * 0.4, 0.12), (x + 0.06, sy * 0.52, 0.24), (x - 0.06, sy * 0.52, 0.24)], [(0, 1, 4, 5), (1, 2, 4), (0, 5, 3), (2, 3, 5, 4), (0, 3, 2, 1)] if sy < 0 else [(5, 4, 1, 0), (4, 2, 1), (3, 5, 0), (4, 5, 3, 2), (1, 2, 3, 0)], F.tie_wood, uv=[(0.6, 0.1), (0.7, 0.1), (0.7, 0.2), (0.6, 0.2), (0.7, 0.3), (0.6, 0.3)])
     for (y, z), r, seed, stamp in (((-0.215, 0.12), 0.212, 4, "M\u25c7L"), ((0.215, 0.12), 0.208, 8, "B-W"), ((0.0, 0.12 + 0.368), 0.205, 12, "X3")):
         with group((0.03 * (seed - 8) / 4, y, z)):
-            pine_log(r, l - 0.1, seed, stamp)
+            pine_log(r, l - 0.1, seed, stamp, bark, wrap)
     # A chain over the pile, links alternating.
     path = _curve([(-0.38, -0.47, 0.13), (-0.38, -0.43, 0.36), (-0.38, -0.2, 0.68), (-0.38, 0.0, 0.905), (-0.38, 0.2, 0.68), (-0.38, 0.43, 0.36), (-0.38, 0.47, 0.13)], 44)
     for k, (p, q) in enumerate(zip(path, path[1:])):
@@ -1231,22 +1288,54 @@ def flour_barrel(r=0.24, h=0.72, brand=("MILL CITY", "BEST PATENT", "196 LBS."))
             x += cw
 
 
-def flour_sack(w=0.34, d=0.2, h=0.52, brand="FLOUR", m=None):
-    """A stuffed cotton flour sack standing up, its mouth sewn shut with
-    two ears, printed on the -Y side."""
+def flour_sack(w=0.34, d=0.2, h=0.52, brand="FLOUR", m=None, seed=1):
+    """A stuffed cotton flour sack standing up, slumped a little on its
+    foot: soft folds run in from its corners, its mouth is folded flat and
+    sewn across with string, and it is printed on the -Y side."""
     m = m or F.burlap
-    pillow(w, d, h, m, square=0.42, flat=0.5, sag=0.35, puff=0.0)
-    for sx in (-1, 1):
-        pillow_at = (sx * w * 0.33, 0, h - 0.03)
-        with group(pillow_at, rot=(0, sx * 0.75, 0)):
-            pillow(0.034, 0.028, 0.062, m, square=0.8, flat=0.8, n=16, rings=8)
-            ring(0, 0, 0.03, 0.0145, 0.0022, F.rope_hemp, n=16)
-    pts = [(-w * 0.3 + w * 0.6 * i / 16, 0.006 * (-1) ** i, h + 0.003) for i in range(17)]
-    tube(pts, 0.0024, F.rope_hemp)
-    y = -d / 2 - 0.004
-    ring(0, y + 0.001, h * 0.5, 0.098, 0.0024, F.band_3, rot=(pi / 2, 0, 0), n=48)
-    studio.text(brand, 0, y - 0.0012, h * 0.5, 0.062, F.band_3, "Serif-Bold")
-    studio.text("98 LBS.", 0, y - 0.0012, h * 0.5 - 0.05, 0.03, studio.ink, "Serif-Bold")
+    rnd = Random(seed)
+    p = [rnd.uniform(0, tau) for _ in range(5)]
+    n, rings, full = 72, 26, h - 0.035
+    rows = []
+    for j in range(rings + 1):
+        v = j / rings
+        # Its girth from the foot up: full low down, drawn in to the seam.
+        swell = _power(sin(pi * min(1.0, 0.07 + v * 0.62)), 0.5)
+        flat = max(0.0, (v - 0.62) / 0.38) ** 1.7
+        foot = min(1.0, v / 0.09) ** 0.5
+        row = []
+        for i in range(n):
+            a = tau * i / n
+            cx, sy = _power(cos(a), 0.4), _power(sin(a), 0.4 + 0.5 * flat)
+            x = cx * w / 2 * (0.9 + 0.1 * swell) * (0.55 + 0.45 * foot)
+            y = sy * (d / 2 * swell * (1 - flat) + 0.0035 * flat) * (0.5 + 0.5 * foot)
+            # Folds: fanning down from the seam's corners, and a slump low down.
+            side = abs(cx) ** 2
+            fan = sin(9 * (v + 0.5 * abs(cx)) * 2.2 + p[0] + (p[1] if x > 0 else 0)) * side * max(0.0, v - 0.45) * 0.016
+            slump = sin(v * 34 + 2.2 * sin(a + p[2]) + p[3]) * 0.0042 * max(0.0, 1 - abs(v - 0.2) / 0.2)
+            dent = 0.004 * sin(3 * a + p[4]) * sin(v * 7 + p[1]) * (1 - flat)
+            k = 1 + (fan + slump + dent) / (0.5 * d) * (1 - 0.7 * flat)
+            row.append((x * (1 + 0.25 * (k - 1)), y * k + 0.003 * sin(x * 60 + p[0]) * flat, v * full))
+        rows.append(row)
+    grid(rows, m, closed=True)
+    grid([[(q[0] * 0.02, q[1] * 0.02, 0.0) for q in rows[0]], rows[0]], m, closed=True)
+    # The mouth: a double hem, rippled by the stitching, ears at its ends.
+    hem = []
+    for j, (z, t) in enumerate(((full - 0.004, 0.004), (full + 0.012, 0.0048), (full + 0.03, 0.0042), (h, 0.0012))):
+        loop = []
+        for i in range(29):
+            x = -w * 0.462 + w * 0.924 * i / 28
+            loop.append((x * (1 + 0.012 * j), -t + 0.003 * sin(x * 60 + p[0]) + 0.0016 * sin(x * 150 + j), z + 0.005 * (abs(2 * x / w) ** 6) * j))
+        hem.append(loop + [(x, y + 2 * t, z) for x, y, z in loop[::-1]])
+    grid(hem, m, closed=True)
+    for i in range(22):
+        x = -w * 0.44 + w * 0.88 * i / 21
+        y = 0.003 * sin(x * 60 + p[0])
+        bar((x - 0.005, y - 0.0056, full + 0.017), (x + 0.004, y - 0.0056, full + 0.019), 0.0013, F.rope_hemp, n=6)
+    y = -d * 0.468 - 0.003
+    ring(0, y + 0.002, h * 0.42, 0.098, 0.0024, F.band_3, rot=(pi / 2, 0, 0), n=48)
+    studio.text(brand, 0, y - 0.0012, h * 0.42, 0.062, F.band_3, "Serif-Bold")
+    studio.text("98 LBS.", 0, y - 0.0012, h * 0.42 - 0.05, 0.03, studio.ink, "Serif-Bold")
 
 
 def pin_map(w, h, image, z=2.0, lines=(), lamp_item="map-lamp"):

@@ -55,6 +55,8 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Every wood finish | `tex_oak_veneer.jpg` | *Oak Veneer 01*, Poly Haven, CC0, https://polyhaven.com/a/oak_veneer_01. Levelled to an even grey so each wood keeps its own colour (`atlas.levelled`). |
 | Every limestone finish | `tex_travertine.jpg` | *Travertine 009*, ambientCG, CC0, https://ambientcg.com/a/Travertine009. A banded stone standing in for Kasota limestone. Its own sheet, `assets/second_copy/stone.webp` (shader kind 0.3 in `view.js`). |
 | Glacier diorama ground; Fort Snelling model's turf, bluff and walls | `tex_tundra.jpg`, `tex_strata.jpg`, `tex_masonry.jpg` | *Aerial Grass Rock*, *Cliff Side* and *Rock Wall 08*, Poly Haven, CC0, https://polyhaven.com/a/aerial_grass_rock, https://polyhaven.com/a/cliff_side, https://polyhaven.com/a/rock_wall_08. On the second picture sheet. |
+| Gallery V, iron ore in the car and the case | `tex_rock_face.jpg` | *Rock Face*, Poly Haven, CC0, https://polyhaven.com/a/rock_face, a band across it. |
+| Gallery V, the sawlogs' bark | `tex_pine_bark.jpg` | *Pine Bark*, Poly Haven, CC0, https://polyhaven.com/a/pine_bark, cropped to its left half. |
 
 ## Still waiting (vertical slice)
 
