@@ -363,9 +363,9 @@ def _moment(date):
         exhibits.quill((-0.07, 0, 0.07), (0.03, -0.02, 0.22))
     elif date == "1890":
         with group((-0.03, -0.012, 0)):
-            exhibits.specimen(0.074, 5, F.ore_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.42))
+            exhibits.specimen(0.074, 2, F.ore_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.42))
         with group((0.13, -0.02, 0)):
-            exhibits.specimen(0.045, 9, F.ore_dark_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.42))
+            exhibits.specimen(0.045, 12, F.ore_picture, wrap=(*atlas.uv2("tex_rock_face.jpg"), 0.42))
     elif date == "1948":
         # A radio microphone on a desk stand, clear under the caption's foot.
         with group((0, 0, 0), scale=(0.6, 0.6, 0.6)):
@@ -776,7 +776,7 @@ def gallery1():
     # The glacier diorama in the north wall.
     x0, x1, sill, head = G1_DIORAMA
     with item("diorama"), group(((x0 + x1) / 2, G1["y1"], 0)):
-        museum.diorama_window(x1 - x0, head - sill, G1_DIORAMA_DEPTH, sill, image=picture("g1_diorama_sky.jpg"), light_power=10.0, reflect=1.25)
+        museum.diorama_window(x1 - x0, head - sill, G1_DIORAMA_DEPTH, sill, image=picture("g1_diorama_sky.jpg"), light_power=10.0, reflect=1.25, foot=diorama.Scene(x1 - x0, G1_DIORAMA_DEPTH, 0.3).ground)
         with group((0, 0, sill)):
             diorama.build(x1 - x0, G1_DIORAMA_DEPTH)
         # The label on a low oak rail along the sill, tipped toward the
@@ -791,8 +791,8 @@ def gallery1():
                 for k, line in enumerate(("The ice melts,", "about 12,000 years ago")):
                     text(line, -0.93, 0.027 - k * 0.062, 0.0014, 0.0515, ebony, "Serif-Bold", rot=(0, 0, 0), align="LEFT")
                 box(-0.262, -0.01, 0.0012, 0.0022, 0.13, 0.0004, F.band_1, 0)
-                for k, line in enumerate(("The last glacier\u2019s edge as it melted back, leaving lakes, gravel ridges", "and boulders carried from the north. The ice here is modeled on Hubbard", "Glacier in Alaska today.")):
-                    text(line, -0.225, 0.041 - k * 0.0505, 0.0014, 0.0365, ebony, "Serif-Regular", rot=(0, 0, 0), align="LEFT")
+                for k, line in enumerate(("The last glacier\u2019s edge as it melted back, leaving lakes, gravel ridges and boulders", "carried from the north. The ice here is modeled on Hubbard Glacier in Alaska today.")):
+                    text(line, -0.225, 0.0265 - k * 0.0575, 0.0014, 0.0415, ebony, "Serif-Regular", rot=(0, 0, 0), align="LEFT")
     # The birchbark canoe on its plinth, before the Anishinaabe panels.
     with item("canoe"), group((CANOE[0], CANOE[1], 0)):
         museum.canoe_stand()

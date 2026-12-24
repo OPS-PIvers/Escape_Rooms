@@ -1244,42 +1244,88 @@ def carbide_lamp():
         lathe(0, 0, 0, [(0, 0), (0.0045, 0), (0.0045, 0.003), (0, 0.003)], F.worn_steel, n=14)
 
 
-def specimen(r, seed=1, m=None, squash=0.78, wrap=None, detail=4, rough=1.0):
-    """One hand specimen of rock about r across its half, on z = 0: a
-    broken shape worn a little round, pitted and ridged all over at every
-    scale, with a photograph of rock laid over it. `wrap` as for
-    broken_rock; `detail` 5 for a hero piece, `rough` 0.35 for a cobble."""
+def specimen(r, seed=1, m=None, squash=0.78, wrap=None, detail=4, rough=1.0, cuts=11, worn=0.0):
+    """One hand specimen of rock about r across its half, on z = 0. With
+    `rough` over 0.5 it is freshly broken: flat faces that meet in sharp,
+    chipped edges, stepped where a flake came away; `worn` (0 to 1) rubs
+    those edges back, for a stone the ice carried. Under 0.5 it is a cobble
+    rolled round. `wrap` lays a photograph of rock over it, as for
+    broken_rock; `detail` 5 is for a hero piece."""
     from mathutils import Vector, noise
 
     m = m or F.ore
     rnd = Random(seed)
+    broken = rough > 0.5
     planes = []
-    for _ in range(13):
+    tries = 0
+    while len(planes) < (cuts if broken else 13):
         a, b = rnd.uniform(0, tau), rnd.uniform(-1, 1)
         s = (1 - b * b) ** 0.5
-        planes.append((Vector((s * cos(a), s * sin(a), b)), rnd.uniform(0.72, 0.98)))
+        no = Vector((s * cos(a), s * sin(a), b))
+        tries += 1
+        # Breaks spread round the stone, so no side is left a dome.
+        if broken and tries < 400 and any(no.dot(q) > 0.62 for q, _ in planes):
+            continue
+        planes.append((no, rnd.uniform(0.62, 0.9) if broken else rnd.uniform(0.72, 0.98)))
     off = Vector((rnd.uniform(0, 50), rnd.uniform(0, 50), rnd.uniform(0, 50)))
+    long = rnd.uniform(1.05, 1.22)
+
+    def face_of(d):
+        """The two cutting planes nearest the surface along d, nearest
+        first, as (d.n / h, index)."""
+        q = sorted(((d.dot(no) / h, k) for k, (no, h) in enumerate(planes)), reverse=True)
+        return q[0], q[1]
+
+    def out(d):
+        """How far the surface stands along the unit direction d."""
+        if not broken:
+            total = sum((d.dot(no) / h) ** 5 for no, h in planes if d.dot(no) > 0)
+            k = 1 / max(0.8, total) ** 0.2
+            k *= 1 + rough * (0.05 * noise.fractal(d * 2.1 + off, 0.9, 2.1, 4) + 0.017 * noise.noise(d * 15 + off))
+            return k
+        (q0, k0), (q1, _) = face_of(d)
+        k = 1 / max(0.95, q0)
+        # Edges rubbed back, by hand's breadth where the ice wore them.
+        near = max(0.0, 1 - (q0 - q1) / (0.05 + 0.3 * worn))
+        k *= 1 - (0.012 + 0.07 * worn) * near**2
+        # Each break its own grain: low swells, and here and there a step
+        # where a flake came off.
+        own = off + Vector((k0 * 3.7, k0 * 1.9, 0))
+        flake = noise.noise(d * 2.6 + own)
+        k *= 1 - 0.035 * max(0.0, min(1.0, (flake - 0.12) / 0.03)) - 0.03 * max(0.0, min(1.0, (-flake - 0.24) / 0.03))
+        k *= 1 + rough * (0.022 * noise.fractal(d * 3.4 + own, 0.9, 2.1, 4) + 0.011 * noise.noise(d * 13 + own) - 0.012 * max(0.0, 0.16 - abs(noise.noise(d * 5.2 + own))) / 0.16)
+        return k
+
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=1.0)
-    long = rnd.uniform(1.05, 1.22)
-    for v in bm.verts:
-        d = v.co.normalized()
-        # A soft minimum of the cutting planes: facets, their edges rubbed.
-        total = 0.0
-        for no, h in planes:
-            q = d.dot(no) / h
-            if q > 0:
-                total += q ** (14 if rough > 0.5 else 5)
-        k = 1 / max(0.8, total) ** (1 / (14 if rough > 0.5 else 5))
-        n1 = noise.fractal(d * 2.1 + off, 0.9, 2.1, 4)
-        n2 = abs(noise.noise(d * 6.3 + off))
-        n3 = noise.noise(d * 15 + off)
-        k *= 1 + rough * (0.05 * n1 - 0.075 * (0.5 - n2) * (n2 < 0.5) * 0.9 + 0.017 * n3)
-        v.co = Vector((d.x * r * k * long, d.y * r * k / long**0.5, d.z * r * k * squash))
-    low = min(v.co.z for v in bm.verts) + r * 0.1 * squash
+    dirs = [v.co.normalized() for v in bm.verts]
+    if broken:
+        # Slide the points nearest an edge onto it, so breaks meet in
+        # clean lines instead of a zigzag.
+        step = 1.15 / 2 ** (detail - 1) * 0.62
+        for i, d in enumerate(dirs):
+            for _ in range(3):
+                (q0, a), (q1, b) = face_of(d)
+                across = planes[a][0] / planes[a][1] - planes[b][0] / planes[b][1]
+                across -= d * across.dot(d)
+                g = across.length
+                if g < 1e-5 or (q0 - q1) / g > step:
+                    break
+                d = (d - across * ((q0 - q1) / g**2)).normalized()
+            dirs[i] = d
+    base = []
+    for v, d in zip(bm.verts, dirs):
+        k = out(d) * r
+        v.co = Vector((d.x * k * long, d.y * k / long**0.5, d.z * k * squash))
+        base.append(v.co.z)
+    low = min(base) + r * (0.24 if broken else 0.1) * squash
     for v in bm.verts:
         # Sits on a broad foot, not a point.
         v.co.z = max(v.co.z, low) - low
+    if broken and worn < 0.6:
+        # Shade each break by itself: part the mesh where the faces meet.
+        side = {f: face_of(sum((dirs[v.index] for v in f.verts), Vector()).normalized())[0][1] for f in bm.faces}
+        bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if len(e.link_faces) == 2 and side[e.link_faces[0]] != side[e.link_faces[1]]])
     if wrap:
         u0, v0, u1, v1, metres = wrap
         tall = metres * (v1 - v0) / (u1 - u0)
@@ -1649,17 +1695,66 @@ def newspaper(w, h, title, motto, dateline, columns, body=0.0125):
                 z -= body * 0.9
 
 
-def mill_model(w=1.18, d=0.4, h=0.56):
+def _courses(p, q, z0, z1, picture, span=0.16, n=10):
+    """An upright face of coursed stone from p to q (its front to the right
+    of that way), from z0 to z1: a photograph of masonry, (finish, (u0, v0,
+    u1, v1)), `span` metres of wall across it."""
+    m, (u0, v0, u1, v1) = picture
+    L = hypot(q[0] - p[0], q[1] - p[1])
+    tall = span * 0.33
+    k = max(1, round((z1 - z0) / 0.03))
+    rows, uv = [], []
+    for j in range(k + 1):
+        z = z0 + (z1 - z0) * j / k
+        rows.append([(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n, z) for i in range(n + 1)])
+        uv += [(u0 + (u1 - u0) * fold(L * i / n / span), v0 + (v1 - v0) * fold((z - z0) / tall)) for i in range(n + 1)]
+    grid(rows, m, uv=uv, smooth=False)
+
+
+def _mill_turbine(x, y, z, top):
+    """A turbine as the mills had them, about 10 cm across: a brass runner
+    of curved buckets between two rings, turning inside a cage of iron
+    gates under a domed cover, on a shaft that rises to `top`."""
+    iron = studio.iron
+    with group((x, y, z)):
+        lathe(0, 0, 0, [(0, 0), (0.047, 0), (0.047, 0.004), (0.012, 0.004), (0.01, 0.007), (0, 0.007)], F.worn_steel, n=40)
+        # Gates, a set of upright vanes all leaning one way.
+        for k in range(16):
+            a = tau * k / 16
+            if sin(a) < -0.6:
+                # Left out in front, to show the runner.
+                continue
+            with group((0.043 * cos(a), 0.043 * sin(a), 0.0185), rot=(0, 0, a + 0.9)):
+                box(0, 0, 0, 0.011, 0.0013, 0.029, F.worn_steel, 0)
+        # The runner's buckets.
+        for zz in (0.0065, 0.031):
+            ring(0, 0, zz, 0.032, 0.0016, brass, n=40, rot=(0, 0, 0))
+        for k in range(12):
+            a = tau * k / 12
+            rows = []
+            for j in range(5):
+                t = j / 4
+                rows.append([((0.011 + 0.021 * i / 4) * cos(a + 0.55 * (i / 4) ** 2 + 0.35 * t), (0.011 + 0.021 * i / 4) * sin(a + 0.55 * (i / 4) ** 2 + 0.35 * t), 0.0065 + 0.0245 * t) for i in range(5)])
+            grid(rows, brass)
+            grid([[(px * 0.995, py * 0.995, pz) for px, py, pz in row] for row in rows[::-1]], brass)
+        lathe(0, 0, 0.033, [(0.005, 0.017), (0.012, 0.016), (0.03, 0.009), (0.046, 0.004), (0.049, 0.004), (0.049, 0), (0.005, 0)][::-1], F.worn_steel, n=40)
+        for k in range(8):
+            a = tau * (k + 0.5) / 8
+            lathe(0.0465 * cos(a), 0.0465 * sin(a), 0.037, [(0, 0), (0.0022, 0), (0.0022, 0.0018), (0, 0.0018)], iron, n=8)
+        bar((0, 0, 0.004), (0, 0, top - z), 0.0045, iron)
+
+
+def mill_model(w=1.18, d=0.4, h=0.56, picture=None):
     """A cutaway model of a Minneapolis flour mill, open to -Y, standing on
     z = 0 about 1.3 x 0.56 m with its ground: limestone walls six floors
-    high, a turbine in the race below, line shafts and belts, rollers,
-    purifiers, bolting reels and bins above, a mill race at one side and a
-    box car of wheat at the other."""
+    high, each floor named, a turbine in a pit cut open below, line shafts
+    and belts, rollers, purifiers, bolting reels and bins above, a mill race
+    at one side, a box car of wheat at the other, and the river running by
+    in front. `picture` is a photograph of coursed stone for its walls
+    (finish, (u0, v0, u1, v1))."""
     stone, trim_m, wood = F.limestone, F.limestone_dark, F.pine_wood
-    # The ground, with the race cut through it.
+    picture = picture or (stone, (0, 0, 1, 1))
     base = 0.09
-    box(0.045, 0.12, base / 2, w + 0.17, 0.46, base, F.model_ground, 0.004)
-    box(0.045, -0.165, 0.004, w + 0.17, 0.11, 0.008, F.model_ground, 0.002)
     x0, x1 = -w / 2 + 0.16, w / 2 - 0.12
     W, xm = x1 - x0, (x0 + x1) / 2
     y0, y1 = -0.1, d - 0.12
@@ -1691,6 +1786,9 @@ def mill_model(w=1.18, d=0.4, h=0.56):
         with group((xm, y, zr + 0.022), rot=(-0.18, 0, 0)):
             box(0, 0, 0, W + 0.04, D * 0.56, 0.008, F.slate_roof, 0.001)
     box(xm, y1 + 0.004, zr, W + 0.03, 0.03, 0.012, trim_m, 0.001)
+    # The end walls' courses, outside.
+    _courses((x0 - t / 2 - 0.0006, y1), (x0 - t / 2 - 0.0006, y0), base, base + h * 0.92, picture)
+    _courses((x1 + t / 2 + 0.0006, y0), (x1 + t / 2 + 0.0006, y1), base, base + h * 0.92, picture)
     # Broken stone edges where the front was cut.
     for x in (x0, x1):
         for k in range(7):
@@ -1708,19 +1806,20 @@ def mill_model(w=1.18, d=0.4, h=0.56):
         if f:
             for y in (y0 + 0.02, ym + 0.04):
                 box(xm, y, z - 0.011, W - t, 0.009, 0.01, F.barrel_oak, 0)
-    # Power: the turbine in its case under the floor, bevel gears, the line
+    # What each floor did, on a small plate at the end of its beam.
+    for f, name in enumerate(("PACKING", "ROLLERS", "PURIFIERS", "SIFTING REELS", "WHEAT BINS", "DUST COLLECTORS")):
+        pw = width(name, 0.0098, "Sans-Bold") * 1.05 + 0.012
+        z = base + (f + 1) * fh - 0.0085 if f < floors - 1 else zr - 0.006
+        px = x1 - t - 0.004 - pw / 2
+        box(px, y0 + 0.0085, z, pw, 0.003, 0.0135, F.label_card, 0.0004)
+        studio.text(name, px, y0 + 0.0065, z, 0.0098, studio.black, "Sans-Bold")
+    # Power: the turbine in its pit under the floor, bevel gears, the line
     # shaft along the ground floor, belts up through the building.
-    tx = x0 + 0.09
-    lathe(tx, y0 - 0.02, 0.012, [(0, 0), (0.04, 0), (0.044, 0.01), (0.036, 0.034), (0.05, 0.04), (0.05, 0.05), (0, 0.05)], F.worn_steel, n=36)
-    for k in range(14):
-        a = tau * k / 14
-        with group((tx + 0.042 * cos(a), y0 - 0.02 + 0.042 * sin(a), 0.035), rot=(0, 0, a + 0.6)):
-            box(0, 0, 0, 0.012, 0.0016, 0.03, F.worn_steel, 0)
-    bar((tx, y0 - 0.02, 0.05), (tx, y0 - 0.02, base + fh * 0.72), 0.005, studio.iron)
-    lathe(tx, y0 - 0.02, base + fh * 0.66, [(0.006, 0), (0.027, 0.0), (0.018, 0.012), (0.006, 0.012)], brass, n=28)
+    tx, ty = x0 + 0.09, y0 + 0.03
+    lathe(tx, ty, base + fh * 0.66, [(0.006, 0), (0.027, 0.0), (0.018, 0.012), (0.006, 0.012)], brass, n=28)
     shaft_y, shaft_z = y0 + 0.055, base + fh * 0.8
-    bar((tx + 0.02, y0 - 0.02, base + fh * 0.72), (tx + 0.05, y0 - 0.02, base + fh * 0.72), 0.004, studio.iron)
-    lathe(tx + 0.02, y0 - 0.02, base + fh * 0.72, [(0.005, 0), (0.016, 0), (0.024, 0.012), (0.005, 0.012)], brass, n=28, rot=(0, -pi / 2, 0))
+    bar((tx + 0.02, ty, base + fh * 0.72), (tx + 0.05, ty, base + fh * 0.72), 0.004, studio.iron)
+    lathe(tx + 0.02, ty, base + fh * 0.72, [(0.005, 0), (0.016, 0), (0.024, 0.012), (0.005, 0.012)], brass, n=28, rot=(0, -pi / 2, 0))
     for f in range(floors - 1):
         bar((x0 + 0.02, shaft_y, shaft_z + f * fh), (x1 - 0.02, shaft_y, shaft_z + f * fh), 0.0032, studio.iron)
         for k in range(5):
@@ -1781,38 +1880,109 @@ def mill_model(w=1.18, d=0.4, h=0.56):
     # Spouts slanting from floor to floor.
     for a, b in (((0.2, z5), (0.27, z4 + 0.055)), ((0.45, z5), (0.4, z4 + 0.055)), ((0.62, z4), (0.55, z3 + 0.06)), ((0.33, z4), (0.38, z3 + 0.06)), ((0.24, z3), (0.3, z2 + 0.056)), ((0.7, z3), (0.66, z2 + 0.056)), ((0.5, z2), (0.44, base + 0.05))):
         bar((x0 + a[0] * W, y0 + 0.075, a[1]), (x0 + b[0] * W, y0 + 0.075, b[1]), 0.0042, F.tin, n=10)
-    # The race: water in from the river side through an arch, out below.
-    resin_water(lambda x, y: True, x0 - 0.128, x0 - 0.042, ym - 0.25, ym + 0.19, F.water_glass, base + 0.011, 0.007, 0.07, 3)
+    # The ground the mill stands on, in blocks round the turbine's pit.
+    gx0, gx1, gy = 0.045 - (w + 0.17) / 2, 0.045 + (w + 0.17) / 2, -0.11
+    p0, p1, pb = tx - 0.082, tx + 0.082, 0.03
+    lid = 0.016
+    box((gx0 + p0) / 2, (gy + 0.35) / 2, base / 2, p0 - gx0, 0.35 - gy, base, F.model_ground, 0)
+    box((p1 + gx1) / 2, (gy + 0.35) / 2, base / 2, gx1 - p1, 0.35 - gy, base, F.model_ground, 0)
+    box(tx, (pb + 0.35) / 2, base / 2, p1 - p0, 0.35 - pb, base, F.model_ground, 0)
+    box(tx, (gy + pb) / 2, base - lid / 2, p1 - p0, pb - gy, lid, F.barrel_oak, 0)
+    # The river wall, coped, and the pit's own walls.
+    front = gy - 0.003
+    _courses((gx0, front), (p0, front), 0, base - 0.008, picture, n=8)
+    _courses((p1, front), (gx1, front), 0, base - 0.008, picture, n=36)
+    for a, b in ((gx0, p0), (p1, gx1)):
+        n = max(1, round((b - a) / 0.09))
+        for k in range(n):
+            box(a + (k + 0.5) * (b - a) / n, gy + 0.004, base - 0.003, (b - a) / n - 0.0012, 0.022, 0.012, trim_m, 0.0015)
+    box(tx, gy + 0.002, base - 0.005, p1 - p0 + 0.03, 0.02, 0.018, trim_m, 0.0015)
+    studio.text("TURBINE", tx, gy - 0.0085, base - 0.005, 0.0105, studio.black, "Sans-Bold")
+    _courses((p0 + 0.0006, gy), (p0 + 0.0006, pb), 0, base - lid, picture, n=6)
+    _courses((p1 - 0.0006, pb), (p1 - 0.0006, gy), 0, base - lid, picture, n=6)
+    _courses((p0, pb - 0.0006), (p1, pb - 0.0006), 0, base - lid, picture, n=6)
+    _mill_turbine(tx, ty - 0.028, 0.0145, base - lid)
+    bar((tx, ty - 0.028, base - lid - 0.002), (tx, ty, base + fh * 0.72), 0.0045, studio.iron)
+    # The iron pipe that brings the race's water down to it.
+    tube([(p0 - 0.02, ty + 0.012, 0.064), (p0 + 0.012, ty + 0.01, 0.06), (tx - 0.04, ty - 0.01, 0.036)], 0.0125, F.worn_steel)
+    for q in (0.0, 0.45):
+        ring(p0 + 0.006 + q * 0.03, ty + 0.0105 - q * 0.004, 0.0615 - q * 0.009, 0.0135, 0.0018, studio.iron, n=24, rot=(0, pi / 2 + 0.25, 0))
+    studio.light((tx + 0.03, gy + 0.02, base - lid - 0.008), 0.16, "ffe3b8", 0.02)
+    # The race: water in from the river side, held between stone curbs.
+    race = (x0 - 0.128, x0 - 0.042, ym - 0.25, ym + 0.19)
+    resin_water(lambda x, y: True, *race, F.water_glass, base + 0.011, 0.007, 0.03, 3)
     box(x0 - 0.085, ym - 0.252, base + 0.012, 0.114, 0.012, 0.034, trim_m, 0.002)
-    for s in (-1, 1):
-        box(x0 - 0.085 + s * 0.05, ym - 0.03, base + 0.01, 0.014, 0.46, 0.03, trim_m, 0.002)
-    # The tail race: open water along the front of the cut.
-    river = (0.045 - (w + 0.165) / 2, 0.045 + (w + 0.165) / 2, -0.217, -0.113)
-    box(0.045, -0.165, 0.0085, w + 0.165, 0.104, 0.007, F.water_glass, 0)
-    resin_water(lambda x, y: True, *river, F.water_glass, 0.0135, 0.007, 0.09, 8)
-    # Foam where the spent water boils out from under the turbine, and
-    # streaks of it running off down the river.
-    foam = Casting("Mill foam")
+    for sx in (-1, 1):
+        box(x0 - 0.085 + sx * 0.05, ym - 0.03, base + 0.01, 0.014, 0.46, 0.03, trim_m, 0.002)
+    # The river: dark water from the wall to a rough near bank, white where
+    # the spent water boils out from under the turbine and runs off down it.
+    near, level = -0.235, 0.0135
+
+    def wave(x, y, k=1.0, q=0.0):
+        x, y = x * k, y * k
+        return 0.5 * sin(x * 33 + 2.7 * sin(y * 21 + q) + q) + 0.3 * sin(y * 55 - x * 27 + 2 * q) + 0.2 * sin(x * 91 + y * 67 + q)
+
+    def bank(x, y):
+        return -0.2 + 0.007 * wave(x, 0.0, 0.7, 1.0) + 0.0025 * wave(x, y, 2.0) - y
+
+    def spray(x, y):
+        t = (x - tx) / 0.72
+        if t < -0.09 or t > 1:
+            return -1.0
+        run = max(0.0, t)
+        middle = -0.122 - 0.02 * run - 0.012 * run * sin(6 * run)
+        reach = 0.014 + 0.024 * run ** 0.6
+        off = abs(y - middle) / reach
+        streak = 0.5 * sin((y - middle) * 620 + 2.4 * sin(x * 23) + 1.3 * sin(x * 61)) + 0.32 * sin(x * 118 + 340 * y) + 0.24 * sin(x * 47 - 510 * y + 1.0)
+        boil = 0.9 * max(0.0, 1 - hypot(x - tx, (y + 0.112) * 1.6) / 0.05)
+        return 1.5 * boil + 0.66 * streak + 0.02 - 0.85 * run - 0.75 * off**2 + 0.35 * (1 - run)
+
+    def under(x, y):
+        a = 0.016 * sin(x * 160 + 40 * sin(y * 40)) + 0.012 * sin(x * 60 - y * 320)
+        return (0.6 * a, a, 1.0)
+
+    def ground(x, y):
+        up = bank(x, y)
+        return level + (0.3 * up if up < 0 else 0.011 * min(1.0, up / 0.014) ** 0.7 + 0.0012 * wave(x, y, 3.0))
+
+    span = gx1 - gx0
+    cut_sheet(
+        "Mill river",
+        [gx0 + span * i / 330 for i in range(331)],
+        [near + (gy - near) * j / 42 for j in range(43)],
+        ground,
+        [
+            dict(m=F.enamel_white, field=lambda x, y: min(spray(x, y), -bank(x, y) * 40), level=level + 0.0004, normal=under),
+            dict(m=F.model_shallow, field=lambda x, y: min(spray(x, y) + 0.5, -bank(x, y) * 40), level=level, normal=under),
+            dict(m=F.model_river, field=lambda x, y: -bank(x, y) - 0.008, level=level, normal=under),
+            dict(m=F.model_shallow, field=lambda x, y: -bank(x, y), level=level, normal=under),
+            dict(m=F.model_ground),
+        ],
+    )
+    # On into the pit, all white water.
+    box(tx, (gy + pb) / 2, level - 0.004, p1 - p0, pb - gy, 0.008, F.model_shallow, 0)
+    # The sawn edge of the ground, water and all.
+    rows = [[(x, near, z) for x, z in ((gx0 + span * i / 90, 0.0 if low else (level if bank(gx0 + span * i / 90, near) < 0 else ground(gx0 + span * i / 90, near))) for i in range(91))] for low in (True, False)]
+    grid(rows, F.model_edge)
+    for x, turn in ((gx0, -1), (gx1, 1)):
+        rows = [[(x, near + (gy - near) * i / 16, 0.0 if low else max(level, ground(x, near + (gy - near) * i / 16))) for i in range(17)] for low in (True, False)]
+        grid(rows if turn > 0 else rows[::-1], F.model_edge)
+    # Ledges of broken limestone in the shallows, and brush on the bank.
     rf = Random(1881)
-    streaks = [(rf.uniform(0.008, 0.075), rf.uniform(0, tau)) for _ in range(6)]
-    for k in range(620):
-        t = rf.random() ** 1.9
-        off, ph = streaks[k % 6]
-        spread = 0.022 * (1 - t) ** 2 * rf.random()
-        x = tx + 0.004 + (t * 0.62 if rf.random() < 0.88 else -t * 0.1)
-        y = -0.119 - spread - off * min(1.0, 0.25 + t) - 0.004 * sin(9 * t + ph) + rf.gauss(0, 0.0014)
-        r = (0.0029 - 0.0017 * t) * rf.uniform(0.6, 1.25)
-        foam.blob(x, max(y, river[2] + 0.008), 0.0136, r * rf.uniform(1.0, 1.2 + 2.4 * t), r, r * 0.55, F.enamel_white, 5, 4)
-    foam.emit()
-    # Ledges of broken rock along the far bank, half under water.
-    for k in range(74):
-        r = rf.uniform(0.005, 0.0135)
-        with group((river[0] + 0.012 + (k + rf.uniform(-0.4, 0.4)) * (river[1] - river[0] - 0.024) / 73, river[2] + rf.uniform(-0.001, 0.009), 0.012 - r * 0.55), rot=(0, 0, rf.uniform(0, 6))):
-            rock(r, 700 + k, F.model_granite if k % 4 else F.limestone_dark, n=5)
-    # The retaining wall, two courses of cut stone.
-    for k in range(27):
-        box(-w / 2 - 0.018 + k * 0.05, -0.1115, base * 0.72, 0.047, 0.004, base * 0.5, trim_m, 0.001)
-        box(-w / 2 + 0.006 + k * 0.05, -0.1115, base * 0.24, 0.047, 0.004, base * 0.42, trim_m, 0.001)
+    for k in range(46):
+        x = gx0 + 0.02 + (k + rf.uniform(-0.45, 0.45)) * (span - 0.04) / 45
+        y = next(near + q * 0.002 for q in range(60) if bank(x, near + q * 0.002) < 0)
+        r = rf.uniform(0.004, 0.0115)
+        with group((x, y + rf.uniform(-0.004, 0.012), level - r * 0.45), rot=(0, 0, rf.uniform(0, 6))):
+            rock(r, 700 + k, F.model_granite if k % 3 else F.limestone_dark, n=5)
+    brush = Casting("Mill bank")
+    for k in range(60):
+        x = rf.uniform(gx0 + 0.01, gx1 - 0.01)
+        y = rf.uniform(near + 0.006, near + 0.024)
+        if bank(x, y) > 0.004:
+            r = rf.uniform(0.0035, 0.0075)
+            brush.tuft(x, y, ground(x, y) + r * 0.4, r, r * 0.9, F.model_tree if k % 3 else F.model_tree_dark, rf, 7, 4)
+    brush.emit()
     # A box car of wheat at the east door on its siding.
     cx = x1 + 0.085
     for s in (-1, 1):
@@ -1885,6 +2055,9 @@ class Casting:
 
     def __init__(self, name="Miniature"):
         self.name, self.sets = name, {}
+        # Finishes that are a picture: {finish name: (u0, v0, u1, v1, metres
+        # across)}, laid over the parts from above and from the side.
+        self.wraps = {}
         self.at()
 
     def at(self, x=0.0, y=0.0, z=0.0, yaw=0.0, scale=1.0):
@@ -1910,6 +2083,25 @@ class Casting:
     def turned(self, sections, m, n=10):
         """Upright ellipses: (z, half width, half depth, y of the middle)."""
         self.loft([[(a * cos(tau * i / n), dy + b * sin(tau * i / n), z) for i in range(n)] for z, a, b, dy in sections], m)
+
+    def tuft(self, x, y, z, w, h, m, rnd, n=9, rows=6):
+        """A ragged ball of foam, w across its half and h tall in half."""
+        pts = [(x, y, z - h * rnd.uniform(0.7, 0.9))]
+        for j in range(1, rows):
+            a = -pi / 2 + pi * j / rows
+            for i in range(n):
+                t = tau * (i + 0.5 * (j % 2) + rnd.uniform(-0.25, 0.25)) / n
+                k = rnd.choice((0.74, 0.86, 1.0, 1.12)) * rnd.uniform(0.95, 1.05)
+                pts.append((x + w * k * cos(a) * cos(t), y + w * k * cos(a) * sin(t), z + h * k * sin(a)))
+        pts.append((x, y, z + h * rnd.uniform(0.85, 1.05)))
+        at = lambda j, i: 1 + (j - 1) * n + i % n
+        faces = [(0, at(1, i + 1), at(1, i)) for i in range(n)]
+        for j in range(1, rows - 1):
+            for i in range(n):
+                q = (at(j, i), at(j, i + 1), at(j + 1, i + 1), at(j + 1, i))
+                faces += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
+        faces += [(at(rows - 1, i), at(rows - 1, i + 1), len(pts) - 1) for i in range(n)]
+        self._put(m, pts, faces)
 
     def limb(self, pts, radii, m, n=7):
         """A tapering tube through a few points."""
@@ -1962,6 +2154,9 @@ class Casting:
             uv = None
             if m in studio.woods:
                 uv = [(0.55 + 0.4 * ((a * 3.1 + h) % 1.0), 0.05 + 0.4 * ((b * 3.7 + h * 0.3) % 1.0)) for a, b, h in verts]
+            if m.name in self.wraps:
+                u0, v0, u1, v1, span = self.wraps[m.name]
+                uv = [(u0 + (u1 - u0) * fold((a + 0.6 * h) / span), v0 + (v1 - v0) * fold((b + 0.9 * h) / (span * 2))) for a, b, h in verts]
             mesh(f"{self.name} {m.name}", verts, faces, m, True, uv)
 
 
@@ -1995,6 +2190,16 @@ def model_tree(cast, x, y, z, h, spread, rnd, leaf, dark, bark, crumbs=90, conif
         clumps.append((*c, spread * rnd.uniform(0.44, 0.58)))
         cast.limb([(lean[0] * 0.4, lean[1] * 0.4, fork * 0.96), (c[0] * 0.5, c[1] * 0.5, (fork + high) * 0.5), c], (0.02 * h, 0.013 * h, 0.006 * h), bark, 5)
     clumps.append((lean[0], lean[1], h * 0.8, spread * rnd.uniform(0.5, 0.62)))
+    if crumbs < 60:
+        # Seen by the hundred: each clump one ragged tuft of foam, its
+        # surface torn in and out so it catches the light like leaves.
+        for k, (cx, cy, cz, r) in enumerate(clumps):
+            cast.tuft(cx, cy, cz, r * 1.12, r * 0.92, leaf if k % 3 else dark, rnd, 8, 5)
+            for _ in range(1):
+                a, b = rnd.uniform(0, tau), rnd.uniform(-0.3, 0.9)
+                q = (1 - b * b) ** 0.5
+                cast.tuft(cx + 0.8 * r * q * cos(a), cy + 0.8 * r * q * sin(a), cz + 0.7 * r * b, r * 0.6, r * 0.5, leaf, rnd, 6, 4)
+        return
     total = sum(c[3] ** 2 for c in clumps)
     for cx, cy, cz, r in clumps:
         cast.blob(cx, cy, cz, r * 0.7, r * 0.7, r * 0.58, dark, 7, 5)
@@ -2056,6 +2261,87 @@ def model_figure(cast, x, y, z, yaw, h, rnd, coat, trousers, hair, shirt, skin, 
         for s in (-1, 1):
             cast.block(s * 0.1, 0.118, 0.26, 0.024, 0.022, 0.53, wood)
             cast.block(s * 0.1, -0.09, 0.1, 0.024, 0.022, 0.2, wood)
+
+
+def shaded(name, verts, normals, faces, m, uv=None):
+    """A mesh lit by the normals given, one a corner, so that where one
+    finish is cut against another no crease shows."""
+    geo = studio.surface(name, verts, faces, m, True, uv)
+    geo.normals_split_custom_set_from_vertices(normals)
+    return studio.obj(name, geo, (0, 0, 0))
+
+
+def _clip(poly, k, above):
+    """The part of a polygon whose points' k-th value is over 0 (or not)."""
+    out = []
+    for p, q in zip(poly, poly[1:] + poly[:1]):
+        a, b = p[k], q[k]
+        if (a > 0) == above:
+            out.append(p)
+        if (a > 0) != (b > 0):
+            t = a / (a - b)
+            out.append(tuple(u + t * (v - u) for u, v in zip(p, q)))
+    return out
+
+
+def cut_sheet(name, xs, ys, z, layers):
+    """A scale model's ground, painted: a surface z(x, y) on a grid, each
+    part in the finish of the first of `layers` whose field is over 0
+    there (the last needs none), cut along clean lines where one gives way
+    to the next. A layer is a dict: `m`, `field`, and perhaps `uv(x, y, z)`,
+    `level` (its own height, for water) and `normal(x, y)`."""
+    from functools import lru_cache
+
+    e = 0.4 * min(xs[1] - xs[0], ys[1] - ys[0])
+    height = lru_cache(None)(z)
+
+    def slope(x, y):
+        gx = (height(x + e, y) - height(x - e, y)) / (2 * e)
+        gy = (height(x, y + e) - height(x, y - e)) / (2 * e)
+        k = (gx * gx + gy * gy + 1) ** 0.5
+        return (-gx / k, -gy / k, 1 / k)
+
+    nodes = [[(x, y, height(x, y), *(la["field"](x, y) for la in layers[:-1])) for x in xs] for y in ys]
+    own = [[next((k for k in range(len(layers) - 1) if p[3 + k] > 0), len(layers) - 1) for p in row] for row in nodes]
+    parts = [[] for _ in layers]
+    for j in range(len(ys) - 1):
+        for i in range(len(xs) - 1):
+            a, b, c, d = nodes[j][i], nodes[j][i + 1], nodes[j + 1][i + 1], nodes[j + 1][i]
+            kinds = {own[j][i], own[j][i + 1], own[j + 1][i + 1], own[j + 1][i]}
+            for poly in ([a, b, c], [a, c, d]):
+                if len(kinds) == 1:
+                    parts[min(kinds)].append(poly)
+                    continue
+                for k in range(len(layers) - 1):
+                    part = _clip(poly, 3 + k, True)
+                    if len(part) > 2:
+                        parts[k].append(part)
+                    poly = _clip(poly, 3 + k, False)
+                    if len(poly) < 3:
+                        break
+                else:
+                    parts[-1].append(poly)
+    for la, polys in zip(layers, parts):
+        index, verts, uvs, normals, faces = {}, [], [], [], []
+        for poly in polys:
+            f = []
+            for p in poly:
+                key = (round(p[0], 5), round(p[1], 5))
+                if key not in index:
+                    index[key] = len(verts)
+                    v = (p[0], p[1], la.get("level", p[2]))
+                    verts.append(v)
+                    normals.append(la.get("normal", slope)(p[0], p[1]))
+                    if "uv" in la:
+                        uvs.append(la["uv"](*v))
+                if not f or f[-1] != index[key]:
+                    f.append(index[key])
+            if f[0] == f[-1]:
+                f.pop()
+            # Fans, so every piece is a triangle and lights alike.
+            faces += [(f[0], f[k], f[k + 1]) for k in range(1, len(f) - 1)]
+        if faces:
+            shaded(name, verts, normals, faces, la["m"], uvs or None)
 
 
 def resin_water(inside, x0, x1, y0, y1, m, level=0.0, step=0.008, ripple=0.05, seed=5):

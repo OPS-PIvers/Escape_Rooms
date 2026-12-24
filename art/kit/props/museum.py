@@ -1549,7 +1549,7 @@ def pitch_cake():
     ball(0, 0, 0.012, 0.05, 0.04, 0.022, F.spruce_gum, n=16)
 
 
-def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0, wall_t=0.3, reflect=0.0):
+def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0, wall_t=0.3, reflect=0.0, foot=None):
     """A habitat diorama let into a +Y wall: the opening (w by h, its sill
     at `sill`) is in the wall face at y = 0 and the recess runs back to
     y = depth behind it. Builds the oak architrave and label sill on the
@@ -1558,7 +1558,9 @@ def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0
     arrives; `image` is (material, uv) for it, mapped across the whole
     curve) and a hidden light over the opening. `reflect` hangs the same
     backdrop upside down that far below the sill, for a scene with water
-    in it. The scene inside is the room's own. mark('furniture') for the
+    in it. `foot` gives the scene's height over the sill where it meets the
+    curve, at x and y: the painting then starts there, so none of it is lit
+    from under the ground. The scene inside is the room's own. mark('furniture') for the
     sill."""
     top = sill + h
     # Room side: a deep oak architrave with an ebony bead, and a sloped
@@ -1600,7 +1602,20 @@ def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0
     if image:
         mat, (u0, v0, u1, v1) = image
         uv = [(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in uvs]
-        studio.mesh("Backdrop", verts, faces, mat, True, uv=uv)
+        if foot:
+            # Each strip an upright of its own, from the lower of
+            # its two feet; the scene runs on behind.
+            cut, at, tiles = [], [], []
+            for i in range(n):
+                (xa, ya, _), (xb, yb, _) = verts[2 * i], verts[2 * i + 2]
+                low = max(z0, sill + min(foot(xa, ya), foot(xb, yb), foot((xa + xb) / 2, (ya + yb) / 2)) - 0.001)
+                f = (low - z0) / (z1 - z0)
+                tiles.append(tuple(range(4 * i, 4 * i + 4)))
+                cut += [(xa, ya, low), (xb, yb, low), (xb, yb, z1), (xa, ya, z1)]
+                at += [(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in ((i / n, f), ((i + 1) / n, f), ((i + 1) / n, 1.0), (i / n, 1.0))]
+            studio.mesh("Backdrop", cut, tiles, mat, True, uv=at)
+        else:
+            studio.mesh("Backdrop", verts, faces, mat, True, uv=uv)
         if reflect:
             # Turned over about the sill's level, and cut off at `reflect`.
             t = (reflect + 0.1) / (z1 - z0)

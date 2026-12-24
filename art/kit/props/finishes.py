@@ -206,6 +206,8 @@ SPECS = {
     "model_bluff": (material, ("Model bluff slate", "c4b28b", 0.85), dict(speckle=40, micro=200)),
     "model_flat": (material, ("Model floodplain felt", "7e7b4f", 0.95), dict(speckle=60)),
     "model_river": (material, ("Model river glaze", "3d5d67", 0.3), dict(coat=0.7)),
+    "model_shallow": (material, ("Model shallows glaze", "4b6a68", 0.3), dict(coat=0.7)),
+    "model_sand": (material, ("Model sand felt", "94835f", 0.95), dict(speckle=60)),
     "model_roof": (material, ("Model roof slate", "5d5048", 0.8), dict(speckle=30)),
     "model_tree": (material, ("Model tree felt", "4b5b34", 0.95), dict(speckle=60)),
     "model_tree_dark": (material, ("Model pine felt", "34452c", 0.95), dict(speckle=60)),

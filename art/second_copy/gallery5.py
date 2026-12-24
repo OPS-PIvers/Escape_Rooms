@@ -47,7 +47,7 @@ def build():
     with item("mill-case"), group((MILL[0], MILL[1], 0), rot=(0, 0, -pi / 2)):
         museum.vitrine(1.62, 0.78, 0.82, hood=0.76, lining=F.case_linen, glow=2.6)
         with group((-0.045, 0.02, 0.838)):
-            X.mill_model()
+            X.mill_model(picture=(F.masonry, atlas.uv2("tex_masonry.jpg")))
     with item("label-mill"), group((11.35, 11.1, 0), rot=(0, 0, -pi / 2 + 0.3)):
         label("label-mill")
     # South wall: flour, then iron.
@@ -74,9 +74,9 @@ def build():
         # the pellets that rock is ground and baked into, and a miner's lamp.
         rock = (*atlas.uv2("tex_rock_face.jpg"), 0.42)
         with group((-0.225, 0.07, 0.936), rot=(0, 0, 0.5)):
-            X.specimen(0.098, 5, F.ore_picture, wrap=rock, detail=5)
+            X.specimen(0.1, 2, F.ore_picture, wrap=rock, detail=5, cuts=9)
         with group((0.0, 0.1, 0.936), rot=(0, 0, -0.6)):
-            X.specimen(0.068, 9, F.ore_dark_picture, wrap=rock)
+            X.specimen(0.074, 12, F.taconite_picture, 0.7, wrap=(*atlas.uv2("tex_strata.jpg"), 0.16), detail=5, cuts=9)
         with group((0.1, -0.03, 0.936)):
             X.pellet_dish(0.056)
         with group((0.26, 0.07, 0.936), rot=(0, 0, 0.35), scale=(1.45, 1.45, 1.45)):
