@@ -46,6 +46,7 @@ for (let seed=0; seed<2048; seed++) {
   assert.ok(s.gameOpen && s.gameMove===draw);
   assert.equal(play(s,draw),"locked");
   s.blamed = "2006";
+  s.forK = "varga";
   s.leftGame = true;
   assert.equal(endingOf(s),"closed");
   s.items.push("challenge");
