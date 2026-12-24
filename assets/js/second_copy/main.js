@@ -48,7 +48,7 @@ const minutesOf = (config, other) => (MINUTES.includes(Number(config?.minutes)) 
 const lesson = teacher || readLesson({ questions: BANK, config: { mode: "layered", minutes: 45, title: "Minnesota history" } });
 const sentVisit = Array.isArray(sent?.config?.galleries) ? GALLERIES.filter((g) => sent.config.galleries.includes(g)) : null;
 const fixedVisit = teacher || storyOnly ? sentVisit || "whole" : null;
-if (teacher) useGameKey(lessonKey(teacher, "second-copy-lesson-"));
+if (teacher) useGameKey(lessonKey(teacher, "second-copy-lesson-") + (sentVisit ? "-" + sentVisit.join("") : ""));
 else if (storyOnly) useGameKey("second-copy-story");
 const VISIT_KEY = "second-copy-visit";
 let visit = "period";
@@ -123,17 +123,20 @@ const locksHere = () => s.open.map((g) => LOCK_OF[g]);
 const perLock = () => (storyOnly ? 0 : quick() || lesson.questions.length < s.open.length * 2 ? 1 : 2);
 const cardsOn = (lock) => Array.from({ length: perLock() }, (_, i) => lock + ":" + (i + 1));
 const cardsLeft = (lock) => cardsOn(lock).filter((k) => !s.quiz.solved[k]);
-// The built-in bank knows which gallery each question belongs to, so a
-// lock's cards come from the room it stands in. A question missed there
-// comes back on the lock's other card, or at the storage door.
+// The museum's own questions know which gallery they belong to, so a lock's
+// cards come from the room it stands in. A question missed there comes back
+// on the lock's other card, or at the storage door. A teacher's own
+// questions fit anywhere.
+const homes = lesson.questions.map((q) => BANK.find((b) => b.q === q.q)?.g ?? 0);
 function deal(slot) {
   if (s.quiz.cards[slot]) return;
   const slip = card(s.quiz, slot);
   const lock = slot.split(":")[0];
   const g = Object.keys(LOCK_OF).findIndex((k) => LOCK_OF[k] === lock) + 1;
-  if (teacher || !g || BANK[slip.q].g === g) return;
+  const fits = (q) => !homes[q] || homes[q] === g;
+  if (!g || fits(slip.q)) return;
   const busy = new Set(Object.entries(s.quiz.cards).filter(([k]) => k !== slot).map(([, v]) => v.q));
-  const mine = s.quiz.order.filter((q) => BANK[q].g === g && !busy.has(q) && q !== s.quiz.lastMissed[slot]);
+  const mine = s.quiz.order.filter((q) => fits(q) && !busy.has(q) && q !== s.quiz.lastMissed[slot]);
   const q = mine.find((n) => !s.quiz.results[n]) ?? mine.find((n) => !s.quiz.results[n].right) ?? mine[0];
   if (q !== undefined) slip.q = q;
 }
@@ -273,6 +276,11 @@ function lastCards(then) {
   );
   action("Not yet", dismiss);
 }
+// Why the answer is the answer, for the museum's own questions.
+function explained(question) {
+  const why = BANK.find((q) => q.q === question)?.why;
+  return why ? "<p>" + esc(why) + "</p>" : "";
+}
 function lessonReport() {
   if (storyOnly) return "";
   const r = report(s.quiz, lesson);
@@ -301,7 +309,9 @@ function lessonReport() {
               m.tries +
               (m.tries === 1 ? " try" : " tries") +
               (m.right ? "" : " &nbsp;·&nbsp; not yet answered") +
-              "</span></li>",
+              "</span>" +
+              explained(m.question) +
+              "</li>",
           )
           .join("") +
         "</ol>"

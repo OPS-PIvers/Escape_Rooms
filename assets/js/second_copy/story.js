@@ -513,7 +513,7 @@ export function trail(c, s) {
   ]);
   lock("g6", "log", s.logOpen, [
     "Listen to all six broadcasts, three on each set. Each one mentions something else that has already happened.",
-    "Do the sums: “four years after women won the vote”, “five years since the crash”. The boards and the timeline have the other dates.",
+    "Do the sums: “four years after women won the vote”, “nearly five years since the stock market crash”. The boards and the timeline have the other dates.",
     PROGRAMS.map((k) => programText[k].title).join(", ") + ".",
   ]);
   steps.push(

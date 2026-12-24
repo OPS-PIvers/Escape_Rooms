@@ -5,7 +5,7 @@
 // from the model's own floor map (walk.js).
 import * as T from "../../vendor/three.module.min.js";
 import { bindLook } from "../kit/look.js";
-import { loadSet } from "../archiveModel.js";
+import { asset, loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
@@ -149,14 +149,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   setAnisotropy(software ? 1 : anisotropy);
   // The beaver pelts' fur (kind 6.45), a picture that tiles both ways.
-  const fur = new T.TextureLoader().load("assets/second_copy/fur.webp", (t) => {
+  const fur = new T.TextureLoader().load(asset("assets/second_copy/fur.webp"), (t) => {
     t.needsUpdate = true;
   });
   fur.colorSpace = T.SRGBColorSpace;
   fur.wrapS = fur.wrapT = T.RepeatWrapping;
   fur.anisotropy = software ? 1 : anisotropy;
   // The banded stone (kind 0.3), laid flat on whichever way a face looks.
-  const stone = new T.TextureLoader().load("assets/second_copy/stone.webp", (t) => {
+  const stone = new T.TextureLoader().load(asset("assets/second_copy/stone.webp"), (t) => {
     t.needsUpdate = true;
   });
   stone.colorSpace = T.SRGBColorSpace;

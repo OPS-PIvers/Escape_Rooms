@@ -351,18 +351,18 @@ export function props(scene, parts, uniforms) {
   for (const [name, paper] of Object.entries(tints))
     papers[name] = new T.MeshStandardMaterial({ color: paper, roughness: 0.9 });
   // The blank paper each copy is written on, where it has arrived.
-  const sheets = { blue: "../../second_copy/paper_blue.jpg", white: "../../second_copy/paper_white.jpg" };
+  const sheets = { blue: "assets/second_copy/paper_blue.jpg", white: "assets/second_copy/paper_white.jpg" };
   const picture = (file) =>
     new Promise((done) => {
       if (!file) return done(null);
       const img = new Image();
       img.onload = () => done(img);
       img.onerror = () => done(null);
-      img.src = new URL(file, import.meta.url).href;
+      img.src = asset(file);
     });
   // Write the pages once the hand has loaded (until then, plain paper).
-  const hand = new FontFace(HAND, `url(${new URL("../../second_copy/fonts/PinyonScript-Regular.ttf", import.meta.url)})`);
-  const capitalS = new FontFace(HAND_S, `url(${new URL("../../second_copy/fonts/PetitFormalScript-Regular.ttf", import.meta.url)})`);
+  const hand = new FontFace(HAND, `url(${asset("assets/second_copy/fonts/PinyonScript-Regular.ttf")})`);
+  const capitalS = new FontFace(HAND_S, `url(${asset("assets/second_copy/fonts/PetitFormalScript-Regular.ttf")})`);
   Promise.all([hand.load(), capitalS.load(), picture(sheets.blue), picture(sheets.white)])
     .then(([face, sFace, ...found]) => {
       document.fonts.add(face);
@@ -411,7 +411,7 @@ export function props(scene, parts, uniforms) {
   note.rotation.z = 0.09;
   note.position.set(NOTE_AT[0], 0.0447, NOTE_AT[1]);
   deck.add(note);
-  const pen = new FontFace(NOTE_HAND, `url(${new URL("../../archive/fonts/la-belle-aurore.woff2", import.meta.url)})`);
+  const pen = new FontFace(NOTE_HAND, `url(${asset("assets/archive/fonts/la-belle-aurore.woff2")})`);
   pen
     .load()
     .then((face) => {

@@ -356,7 +356,7 @@ export function exhibits(root, parts, uniforms) {
   let handReady = false,
     written = null,
     latest = null;
-  new FontFace(LEDGER_HAND, `url(${new URL("../../second_copy/fonts/PetitFormalScript-Regular.ttf", import.meta.url)})`)
+  new FontFace(LEDGER_HAND, `url(${asset("assets/second_copy/fonts/PetitFormalScript-Regular.ttf")})`)
     .load()
     .then((face) => {
       document.fonts.add(face);
