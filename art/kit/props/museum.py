@@ -149,9 +149,10 @@ def _plinth(w, d, h, m):
             trim(0, -0.006, 0.12 + (h - 0.12) / 2, d - 0.12, h - 0.3, 0.022, 0.014, ebony)
 
 
-def vitrine(w=1.6, d=0.8, h=0.9, hood=0.38, lining=None):
+def vitrine(w=1.6, d=0.8, h=0.9, hood=0.38, lining=None, glow=0.0):
     """An island table case: oak cabinet, felt deck, bronze-framed glass
-    hood (the glass is live). mark('furniture')."""
+    hood (the glass is live). `glow` lights the deck from slim strips under
+    the hood's top rails, this many watts each side. mark('furniture')."""
     mark("furniture", w=w, d=d, h=h + hood)
     lining = lining or F.case_felt
     _plinth(w, d, h, oak)
@@ -173,6 +174,12 @@ def vitrine(w=1.6, d=0.8, h=0.9, hood=0.38, lining=None):
         box(sx * (w / 2 - 0.016), 0, h + hood / 2, 0.008, d - 0.04, hood - 0.03, g, 0)
     # A brass lock plate on one end.
     box(w / 2 + 0.002, 0, h - 0.06, 0.006, 0.05, 0.07, brass, 0.002)
+    if glow:
+        for sy in (-1, 1):
+            y, z = sy * (d / 2 - 0.034), h + hood - 0.026
+            box(0, y, z, w - 0.08, 0.014, 0.01, studio.opalescent, 0.001)
+            with item("lights"):
+                light((0, y - sy * 0.004, z - 0.008), glow, "fff0dc", w * 0.85, (0, -sy * d * 0.1, h), 0.012)
 
 
 def document_case(drawer="case-drawer", w=1.32, d=0.86, h=0.82, tilt=0.26, glow=0.0):
@@ -348,7 +355,7 @@ def picture_light(w=0.5, power=3.0):
         cyl(0, -0.005, -0.012, 0.012, w - 0.04, studio.opalescent, rot=(0, pi / 2, 0), n=12)
         for sx in (-1, 1):
             box(sx * w / 2, 0, -0.01, 0.01, 0.06, 0.05, brass, 0.003)
-    light((0, -0.18, -0.02), power, "ffd9a6", w * 0.8, (0, 0.05, -0.8), 0.04)
+    light((0, -0.18, -0.02), power, "ffe4c0", w * 0.8, (0, 0.05, -0.8), 0.04)
 
 
 # ---- The map table and its plates ----------------------------------------

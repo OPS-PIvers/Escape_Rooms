@@ -623,7 +623,7 @@ export function props(scene, parts, uniforms) {
   const drawer = parts["map-drawer"];
   const drawerFrame = new T.Group();
   drawerFrame.position.copy(at(MAP[0], MAP[1] + 0.29, 0.706));
-  drawer.add(drawerFrame);
+  drawer?.add(drawerFrame);
   // The g1 tag lies in the relief table's drawer, which slides out south.
   const reliefDrawer = parts["relief-drawer"];
   const reliefFrame = new T.Group();

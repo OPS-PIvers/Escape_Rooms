@@ -1311,7 +1311,19 @@
     "state": {
      "loaded": "blue"
     }
-   }
+   },
+   {"name": "g4-doorway", "x": 3.2, "z": -20.0, "yaw": 1.468, "pitch": -0.013},
+   {"name": "g4-room", "x": 5.0, "z": -16.9, "yaw": 0.776, "pitch": -0.035},
+   {"name": "g4-room-se", "x": 12.1, "z": -16.8, "yaw": -0.751, "pitch": -0.027},
+   {"name": "g4-accounts", "x": 8.5, "z": -20.6, "yaw": 0.0, "pitch": 0.086},
+   {"name": "g4-account1", "x": 5.6, "z": -21.9, "yaw": -0.079, "pitch": 0.169},
+   {"name": "g4-causes", "x": 9.8, "z": -21.45, "yaw": 1.571, "pitch": 0.062},
+   {"name": "g4-east", "x": 9.6, "z": -18.2, "yaw": 1.736, "pitch": 0.074},
+   {"name": "g4-south", "x": 9.4, "z": -19.6, "yaw": 3.142, "pitch": 0.037},
+   {"name": "g4-flag", "x": 11.25, "z": -18.2, "yaw": 3.142, "pitch": 0.062},
+   {"name": "g4-map", "x": 7.2, "z": -18.0, "yaw": -2.976, "pitch": 0.15},
+   {"name": "g4-kit", "x": 9.1, "z": -17.35, "yaw": 0.0, "pitch": -0.483},
+   {"name": "g4-bench", "x": 8.3, "z": -23.2, "yaw": 3.075, "pitch": -0.598}
   ]
  },
  "afterlight": {

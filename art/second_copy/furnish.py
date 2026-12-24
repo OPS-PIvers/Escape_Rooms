@@ -8,11 +8,13 @@ Every picture is a flat placeholder until its archival image arrives
 (art/second_copy/DESIGN.md, Images). Lettering is type.
 """
 
+from contextlib import contextmanager
 from math import cos, pi, sin
 
 import atlas
 import studio
-from props import museum
+import words
+from props import exhibits, museum
 from props import finishes as F
 from props.decor import wall_clock
 from props.electronics import desk_phone
@@ -59,6 +61,66 @@ def framed(w, h, z, light=True, field=None, image=None):
     if light:
         with item("lights"), group((0, 0, z + h / 2 + 0.24)):
             museum.picture_light(min(0.9, w * 0.6), 3.0)
+
+
+def on_wall(rect, wall, u):
+    """The frame of a gallery wall (shared.py's rect), `u` metres along it
+    from its left end as a visitor sees it. The hall wall's plaster stands
+    a centimetre proud (shell.gallery)."""
+    a, b = _ends(wall, rect)
+    hall = "east" if rect["x1"] < 0 else "west"
+    if wall == hall:
+        ux, uy = b[0] - a[0], b[1] - a[1]
+        # Into the room by the plaster's thickness.
+        nx, ny = uy, -ux
+        ln = (nx * nx + ny * ny) ** 0.5
+        a = (a[0] + nx / ln * 0.0105, a[1] + ny / ln * 0.0105)
+        b = (b[0] + nx / ln * 0.0105, b[1] + ny / ln * 0.0105)
+    frame = run(a, b)
+    return _along(frame, u)
+
+
+@contextmanager
+def _along(frame, u):
+    with frame, group((u, 0, 0)):
+        yield
+
+
+def wall_light(z, w=1.0, power=3.0):
+    """A picture light on the current wall at height z."""
+    with item("lights"), group((0, 0, z)):
+        museum.picture_light(w, power)
+
+
+def printed(key, w, size=0.06, title_size=0.1, top=2.5, light=True, fit=None):
+    """A board from words.py on the current wall, with its light."""
+    v = words.BOARDS[key]
+    band = getattr(F, f"band_{v['g']}") if v["g"] else ebony
+    with item(f"panel-{key}"):
+        h = exhibits.board(w, v["title"], v["body"], v["kicker"], band, top, size, title_size, v["note"], fit=fit)
+    if light:
+        wall_light(top + 0.17, min(1.1, w * 0.6), 3.0)
+    return h
+
+
+def board_on(rect, wall, u, key, w, **kw):
+    with on_wall(rect, wall, u):
+        return printed(key, w, **kw)
+
+
+def spot(at, aim, power, size=0.1):
+    """A black track spot hung from the ceiling point `at`, turned to
+    `aim`. Call it inside item("lights")."""
+    hx, hy, tz = at
+    head = (hx, hy, tz - 0.19)
+    studio.bar((hx, hy, tz - 0.03), head, 0.008, studio.black)
+    d = [aim[k] - head[k] for k in range(3)]
+    ln = sum(c * c for c in d) ** 0.5
+    d = [c / ln for c in d]
+    back = tuple(head[k] - d[k] * 0.06 for k in range(3))
+    mouth = tuple(head[k] + d[k] * 0.1 for k in range(3))
+    studio.bar(back, mouth, 0.045, studio.black, n=24)
+    studio.light(tuple(mouth[k] + d[k] * 0.01 for k in range(3)), power, "ffe6c4", 0.08, aim, size)
 
 
 # ---- Hall --------------------------------------------------------------------
@@ -946,8 +1008,18 @@ def _counter_goods(rnd, cx, cy, top):
         studio.ball(0.04, 0.095, 0.095, 0.02, 0.07, 0.003, studio.linen, rot=(0.5, 0, 0.4), n=12)
 
 
+def _module(name):
+    """A gallery with its own module; built only when it's wanted."""
+    from importlib import import_module
+
+    return import_module(name).build
+
+
 def build(parts):
     rooms = dict(hall=hall, rotunda=rotunda, g3=gallery3, g2=gallery2, g1=gallery1, storage=storage)
+    for n in (4, 5, 6):
+        if f"g{n}" in parts:
+            rooms[f"g{n}"] = _module(f"gallery{n}")
     for name, room in rooms.items():
         if name in parts:
             room()

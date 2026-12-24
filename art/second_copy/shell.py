@@ -178,6 +178,10 @@ def stone_floor(x0, y0, x1, y1, tile=0.61, border=0.3):
             box(ix0 + (i + 0.5) * tw, iy0 + (j + 0.5) * td, -0.006, tw - 0.004, td - 0.004, 0.012, m, 0.0015)
 
 
+# Boards from one mill run: four near tones, no two rows alike.
+FLOOR_OAKS = [lambda: F.floor_oak_1, lambda: F.floor_oak_1, lambda: F.floor_oak_2, lambda: F.floor_oak_2, lambda: F.floor_oak_3, lambda: F.floor_oak_4]
+
+
 def board_floor(x0, y0, x1, y1, width=0.14):
     """Quarter-sawn oak boards of random lengths, running along y."""
     box((x0 + x1) / 2, (y0 + y1) / 2, -0.04, x1 - x0, y1 - y0, 0.06, ebony, 0)
@@ -187,7 +191,7 @@ def board_floor(x0, y0, x1, y1, width=0.14):
         y = y0
         while y < y1 - 0.01:
             length = min(y1 - y, studio.R(0.9, 2.2))
-            box(x0 + (c + 0.5) * w, y + length / 2, -0.006, w - 0.003, length - 0.003, 0.012, studio.rng.choice([oak, oak, wood]), 0.001)
+            box(x0 + (c + 0.5) * w, y + length / 2, -0.006, w - 0.003, length - 0.003, 0.012, studio.rng.choice(FLOOR_OAKS)(), 0.001)
             y += length
 
 
@@ -603,7 +607,7 @@ def rotunda():
 # ---- Galleries ----------------------------------------------------------------
 
 
-def gallery(rect, door_y, m, openings=None, breaks=None):
+def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
     """One period-room gallery off the hall: board floor, plaster walls in
     `m` over oak wainscot, its doorway in the wall it shares with the hall
     (east for the galleries west of it, west for those east of it) at
@@ -645,18 +649,22 @@ def gallery(rect, door_y, m, openings=None, breaks=None):
                     box((u0 + u1) / 2, -0.005, GALLERY_H / 2, u1 - u0, 0.01, GALLERY_H, m, 0)
                 for u0, u1, _, head in holes:
                     box((u0 + u1) / 2, -0.005, (head + GALLERY_H) / 2, u1 - u0, 0.01, GALLERY_H - head, m, 0)
-    # A plaster bead in each corner closes the hairline where two wall
-    # skins meet.
+    # A narrow splay in each corner closes the hairline where two wall
+    # skins meet; square to the room, it takes light like they do.
     for cxx, sx in ((x0, 1), (x1, -1)):
         for cyy, sy in ((y0, 1), (y1, -1)):
-            box(cxx + sx * 0.006, cyy + sy * 0.006, 2.6, 0.012, 0.012, 3.3, m, 0)
+            pts = [(cxx + sx * 0.03, cyy + sy * 0.001), (cxx + sx * 0.001, cyy + sy * 0.03)]
+            if sx * sy > 0:
+                pts.reverse()
+            (ax, ay), (bx, by) = pts
+            studio.mesh("Corner splay", [(ax, ay, 0.95), (bx, by, 0.95), (bx, by, 4.24), (ax, ay, 4.24)], [(0, 1, 2, 3)], m)
     # Ceiling with a deep cove and four drum lights, dimmed.
     box((x0 + x1) / 2, (y0 + y1) / 2, GALLERY_H + 0.1, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
     for gx, gy in ((a, b) for a in (x0 + 2.05, x0 + 6.15) for b in (y0 + 1.9, y0 + 5.7)):
         with item("lights"):
             lathe(gx, gy, GALLERY_H - 0.16, [(0, 0), (0.24, 0), (0.25, 0.02), (0.25, 0.14), (0.2, 0.16), (0, 0.16)], studio.bronze, n=32)
             cyl(gx, gy, GALLERY_H - 0.165, 0.2, 0.01, studio.opalescent, n=32)
-            light((gx, gy, GALLERY_H - 0.25), 105, "ffdcae", 0.35)
+            light((gx, gy, GALLERY_H - 0.25), power, "ffe8cd", 0.35)
 
 
 def gallery3():
