@@ -9,6 +9,7 @@
 // the builder page calls it.
 
 import { clips, clipPath } from "./afterlight/voice.js";
+import { clips as nightClips, clipPath as nightClip } from "./archiveVoice.js";
 
 const licenses = [
   "assets/vendor/three-LICENSE",
@@ -27,9 +28,10 @@ export const sharedAssets = [
     "image/webp",
   ]),
 ];
-// Night Shift: its set plus the shared textures.
+// Night Shift: its set, the recorded voices and the shared textures.
 export const roomAssets = [
   ["assets/archive/office.bin", "application/octet-stream"],
+  ...nightClips.map((id) => [nightClip(id), "audio/mpeg"]),
   ...sharedAssets,
 ];
 // The Last Lesson: its set, its atlas, the views out of the windows and the

@@ -87,12 +87,27 @@ export function calendar(parent) {
   add(
     easel,
     mesh(softBox(0.104, 0.122, 0.014, 0.0012), [
-      printed(page, 0.78),
+      printed(edges),
       printed(edges),
     ]),
     0,
     0.061,
     0,
+  );
+  // The page faces the room. A plain board closes the back of the block.
+  add(
+    easel,
+    mesh(new T.PlaneGeometry(0.102, 0.12), printed(page, 0.78)),
+    0,
+    0.061,
+    0.0073,
+  );
+  add(
+    easel,
+    mesh(softBox(0.108, 0.126, 0.002, 0.0006), standard(0x2a1a11, 0, 0.8)),
+    0,
+    0.061,
+    -0.0082,
   );
   add(
     easel,
@@ -182,58 +197,21 @@ export function ashtray(parent) {
   heap.computeVertexNormals();
   const ash = add(g, mesh(heap, printed(ashMap, 1)), 0, 0.0112, 0);
   ash.rotation.x = -Math.PI / 2;
-  // A half-smoked cigar across the rim: tapered body, paper band, ash tip.
-  const leaf = canvasMap(
-    64,
-    16,
-    (ctx, w, h) => {
-      ctx.fillStyle = "#5a3018";
-      ctx.fillRect(0, 0, w, h);
-      speckle(ctx, w, h, 300, ["#6b3b1f", "#3f2010"], 0.5, 5);
-      ctx.fillStyle = "#9b1f1b";
-      ctx.fillRect(w * 0.62, 0, 7, h);
-      ctx.fillStyle = "#d8b25e";
-      ctx.fillRect(w * 0.62, 0, 7, 1.2);
-      ctx.fillRect(w * 0.62, h - 1.2, 7, 1.2);
-    },
-    8,
-  );
-  const cigar = new T.Group();
-  cigar.position.set(0.014, 0.026, -0.004);
-  cigar.rotation.set(0, 0.35, Math.PI / 2 + 0.17);
-  g.add(cigar);
-  add(
-    cigar,
-    mesh(
-      lathe(
-        [
-          [0, -0.034],
-          [0.0062, -0.033],
-          [0.0078, -0.02],
-          [0.0078, 0.03],
-          [0.0072, 0.034],
-          [0, 0.035],
-        ],
-        24,
-      ),
-      printed(leaf, 0.7),
-    ),
-  );
-  add(
-    cigar,
-    mesh(
-      lathe(
-        [
-          [0, -0.045],
-          [0.0055, -0.043],
-          [0.0064, -0.034],
-          [0, -0.034],
-        ],
-        20,
-      ),
-      printed(ashMap, 1),
-    ),
-  );
+  // Two burnt matches: a pale stick each, charred and curled at the head.
+  const stick = standard(0xc9a878, 0, 0.85),
+    char = standard(0x17120f, 0, 0.95);
+  for (const [x, z, yaw] of [
+    [0.012, -0.012, 0.35],
+    [0.018, 0.004, -0.5],
+  ]) {
+    const match = new T.Group();
+    match.position.set(x, 0.0152, z);
+    match.rotation.set(0, yaw, 0.09);
+    g.add(match);
+    add(match, mesh(softBox(0.026, 0.0021, 0.0021, 0.0003), stick), 0.007, 0, 0);
+    add(match, mesh(softBox(0.013, 0.0018, 0.0018, 0.0005), char), -0.012, 0.0004, 0.0003);
+    add(match, mesh(new T.SphereGeometry(0.0017, 12, 8), char), -0.019, 0.001, 0.0007);
+  }
   // The message slip that didn’t quite catch.
   const slip = canvasMap(
     120,
@@ -552,10 +530,10 @@ export function spike(parent) {
   add(g, mesh(new T.ConeGeometry(0.0019, 0.012, 14), brass), 0, 0.14, 0);
   const notes = [
     ["Mrs Hale", "Please ring home."],
-    ["Port authority", "Berth 14 cleared for Sat."],
-    ["Lloyd’s", "Rang again. 3.40 p.m."],
+    ["Port authority", "Halcyon, Berth 14. Sat."],
+    ["Lloyd’s", "Noon tomorrow is agreed."],
     ["Lloyd’s", "Will ring again."],
-    ["Mr Hale", "Car at 5.15. Calais boat."],
+    ["Mr Hale", "Car at 7.15. Calais boat."],
   ];
   // Slips are impaled just above centre and sag under their own weight.
   notes.forEach(([who, text], i) => {
@@ -625,7 +603,7 @@ export function newspaper(parent) {
       ctx.fillStyle = "#151210";
       ctx.textAlign = "center";
       ctx.font = "700 22px 'Times New Roman', Georgia, serif";
-      ctx.fillText("Evening Standard", w / 2, 26);
+      ctx.fillText("Evening Courier", w / 2, 26);
       ctx.fillRect(9, 32, w - 18, 1.2);
       ctx.font = "4.6px Georgia";
       ctx.fillText(
