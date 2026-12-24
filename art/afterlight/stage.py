@@ -23,7 +23,7 @@ LEAVES = {"mov-door", "mov-exit"}
 
 
 class StationRules(Rules):
-    emissive = {"Lamp bulb": 6, "Lamp lining": 6}
+    emissive = {"Lamp bulb": 6, "Lamp lining": 6, "Locker bulb": 6}
     # Knobs, flasks and feet stand on their surfaces without a dark hem.
     buried = 0.16
     dither = True
@@ -40,12 +40,26 @@ class StationRules(Rules):
 
     def charted(self, name, mat):
         # Kit's locker door opens, but shut it has to match its neighbours.
-        return name in LEAVES or name == "mov-locker" or (not name.startswith("mov-") and name not in CLEAR)
+        return name in LEAVES or name in ("mov-locker", "mov-lockerfit", "mov-lockerback") or (not name.startswith("mov-") and name not in CLEAR)
+
+    # The inside of Kit's locker door is only seen when it stands open, so it is
+    # lit there: swung about its hinge, as apparatus.js swings it.
+    moved_charts = frozenset({"mov-locker", "mov-lockerback"})
+
+    def probes(self, name, points):
+        if name in ("mov-locker", "mov-lockerback"):
+            c, s = np.cos(-1.92), np.sin(-1.92)
+            inside = (points[:, 4] < 0.5) | (name == "mov-lockerback")
+            x, y = points[inside, 0] + 1.8795, points[inside, 1] + 2.7415
+            nx, ny = points[inside, 3], points[inside, 4]
+            points[inside, 0], points[inside, 1] = x * c - y * s - 1.8795, x * s + y * c - 2.7415
+            points[inside, 3], points[inside, 4] = nx * c - ny * s, nx * s + ny * c
+        return points
 
     def density(self, name):
         # Small things read from a hand's breadth away need finer shadows.
         return {"desk": 200, "architecture": 39, "keypress": 420, "register": 220,
-                "extinguisher": 160, "radio": 210, "optics": 210, "door": 110, "mov-door": 105, "mov-exit": 90}.get(name, 61)
+                "extinguisher": 160, "radio": 210, "optics": 210, "door": 110, "lockers": 110, "mov-locker": 150, "mov-lockerback": 110, "mov-door": 105, "mov-exit": 90}.get(name, 61)
 
     def softness(self, name, mat):
         # A dozen lamps throw every bracket, pipe and shelf on the plaster at
@@ -62,7 +76,7 @@ class StationRules(Rules):
         # The film and the spare lens are not there until they are put in.
         if name in ("negative", "insert", "etch", "buttons"):
             return False
-        return name in LEAVES or (name not in CLEAR and not name.startswith("mov-"))
+        return name in LEAVES or name == "mov-lockerfit" or (name not in CLEAR and not name.startswith("mov-"))
 
     def touch_up(self, name, verts, light, materials):
         if name.startswith("mov-") and name not in LEAVES:

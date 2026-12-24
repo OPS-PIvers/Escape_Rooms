@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime,frameMarks,validEvidence,safeBerth,mooringPlan,exhibits,supports,cranks,keyLog,proven,crossed,clashes,onAir,weak,spend,drift,flashing,beat} from "./assets/js/afterlight/case.js";
+import {chartGrid,chartSquare,onChart} from "./assets/js/afterlight/prints.js";
 
 assert.equal(watchTime(newWatch(1)),"16:20");
 assert.equal(watchTime({elapsed:600}),"16:30");
 assert.equal(watchTime({elapsed:27600}),"00:00");
+
+// A tap on the wall chart pins the square that is printed there.
+for(let k=0;k<9;k++)for(const [a,b] of [[.02,.02],[.5,.5],[.84,.25],[.98,.98]])
+  assert.equal(chartSquare(onChart(chartGrid.x+chartGrid.w*(k%3+a),chartGrid.y+chartGrid.t*(Math.floor(k/3)+b))),k);
+for(const [u,v] of [[80,300],[500,60],[900,300],[500,690]])assert.equal(chartSquare(onChart(u,v)),-1);
 
 const boards=new Map(),results=new Set();
 for(let seed=0;seed<4096;seed++){
