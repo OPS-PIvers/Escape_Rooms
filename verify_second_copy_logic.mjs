@@ -7,6 +7,7 @@
 //   node verify_second_copy_logic.mjs
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import {
   makeCase, newGame, openGalleries, trayTags, BAYS, TAGS, GALLERIES, LOCK_OF, PLATES, CHANNELS, SEAS, SEA_OF, PRICES, SETTLED, BOX_START, CAUSES,
   CHARGE, CHARGE_START, MONTHS, TOWNS, LETTERS, LINES, PROGRAMS, ON_RADIO, ON_TV, THEORY, TRUTH, EVIDENCE,
@@ -333,4 +334,12 @@ for (const [name, [x, y]] of Object.entries(inside)) assert.ok(!shut(x, y), "sto
 assert.ok(!open(3.6, 45.5) && !open(5, 44.2), "the stair door holds until the game ends");
 assert.ok(!open(0, -1.0), "the fire doors hold");
 console.log("walking: ok");
+
+// ---- The model ----------------------------------------------------------------
+// Small graphics chips can't take a light sheet over 4096 texels a side.
+const packed = gunzipSync(readFileSync(new URL("./assets/second_copy/room.bin", import.meta.url)));
+const sheet = /"atlas": ?\[(\d+), ?(\d+)\]/.exec(packed.subarray(0, 400000).toString("latin1"));
+assert.ok(sheet, "the model says how big its light sheet is");
+assert.ok(sheet[1] <= 4096 && sheet[2] <= 4096, "the light sheet fits in 4096 texels: " + sheet[1] + " x " + sheet[2]);
+console.log("light sheet: " + sheet[1] + " x " + sheet[2]);
 console.log("second copy logic OK");

@@ -1918,7 +1918,7 @@ def beaver_pelt(rx=0.3, ry=0.34, hoop=True, fur_up=True, seed=1):
             bar((rx * e * 0.97 * cos(a), ry * e * 0.97 * sin(a), 0.006), ((rx + gap) * cos(a + 0.05), (ry + gap) * sin(a + 0.05), 0.006), 0.0012, F.sinew, n=5)
 
 
-def number_drum(faces, r=0.0245, w=0.03, size=0.0235, font="Sans-Bold", tilt=0.5):
+def number_drum(faces, r=0.0245, w=0.03, size=0.0235, font="Sans-Bold", tilt=0.28):
     """One wheel of a number lock, turning on local X and read from -Y: a
     white drum with its numbers round the rim, between two milled brass
     flanges. `faces` are the three words in sight, from the one below the

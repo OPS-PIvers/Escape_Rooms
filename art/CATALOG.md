@@ -181,7 +181,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Trading post counter: plank top overhanging the customer's side, nailed upright front boards, trader's shelf | `museum.py::trade_counter` | 3.40 × 0.72 × 0.96 | origin | — | — |
 | Trade shelving: board back, plank shelves on cleats, crown with pegs | `museum.py::trade_shelves` | 3.60 × 0.42 × 2.30 | wall | — | — |
 | Trade goods: bolt of stroud, folded point blanket, copper kettle with bail, trade silver tray, beaver pelt (hooped or packed), steel trap, trade axe, hank of beads, carrot of twist tobacco | `museum.py::cloth_bolt`, `folded_blanket`, `copper_kettle`, `trade_silver`, `beaver_pelt`, `steel_trap`, `trade_axe`, `bead_hank`, `tobacco_carrot` | 0.62 × 0.30 × 0.09 (bolt); 0.30 × 0.26 × 0.26 (kettle); 0.34 × 0.07 × 0.07 (tobacco) | origin | — | — |
-| Iron-bound strongbox, boarded, baize-lined, brass lock with three number wheels | `museum.py::strongbox` | 0.60 × 0.40 × 0.36 | origin | `lid` argument (lid builds alone, hinge at the back top, `STRONGBOX_LID`) | `digits` |
+| Iron-bound strongbox, boarded, baize-lined, iron and brass lock with three number wheels (`number_drum` builds one wheel for any lock) | `museum.py::strongbox`, `number_drum` | 0.60 × 0.40 × 0.36 | origin | `lid` argument (lid builds alone, hinge at the back top, `STRONGBOX_LID`) | `digits` |
 | Open account book: leather boards, wedge page blocks, ruled pages | `museum.py::open_ledger` | 0.64 × 0.44 × 0.05 | origin | — | `left`, `right` lines; `hand` takes a font file path |
 | Chalked price board in a plank frame, chalk ledge | `museum.py::chalk_board` | (w+0.1) × 0.07 × (h+0.16) | wall, centre `z` | — | `title`, `rows` of (item, price), `ghosts` (half-erased lines), `hand` font file |
 | Canoe trestle with blanket pad; corded canvas fur bale with stencilled mark; canoe paddle | `museum.py::trestle`, `fur_bale`, `paddle` | 0.12 × 0.90 × 0.64 (trestle) | origin | — | `mark_text` |
@@ -205,6 +205,8 @@ Boards, cases and period objects from The Second Copy's Galleries I to VI. The s
 | Steamer trunk, dome-top trunk, painted emigrant chest, plank box, leather traveling bag | `exhibits.py::steamer_trunk`, `dome_trunk`, `emigrant_chest`, `plank_box`, `gladstone_bag` | origin | — | `name`, `year` on the chest |
 | Spoked cart wheel; station baggage wagon | `exhibits.py::cart_wheel`, `baggage_wagon` | origin | — | `name` |
 | Rock (rounded, or freshly broken for `rough` ≥ 0.3), heap of ore | `exhibits.py::rock`, `broken_rock`, `ore_heap` | origin | — | — |
+| Hand specimen of rock with a photograph laid over it (`rough=0.35` for a river cobble); folded specimen card; dish of ore pellets | `exhibits.py::specimen`, `specimen_card`, `pellet_dish` | origin | — | `title`, `line` |
+| Goose quill between two points (nib, tip) | `exhibits.py::quill` | two points | — | — |
 | Ore car on a length of track; carbide lamp | `exhibits.py::mine_car`, `carbide_lamp` | origin | — | — |
 | Pine log with a stamped end; log rack; two-man crosscut saw | `exhibits.py::pine_log`, `log_rack`, `crosscut_saw` | origin | — | `stamp` |
 | Flour barrel; flour sack | `exhibits.py::flour_barrel`, `flour_sack` | origin | — | `brand` |
@@ -219,6 +221,7 @@ Boards, cases and period objects from The Second Copy's Galleries I to VI. The s
 | Guest book on a stand | `exhibits.py::guest_book` | origin | — | — |
 | Folding wet-floor sign; clipboard with a filled form; whiteboard with a ruled table in marker hand | `exhibits.py::wet_floor_sign`, `clipboard`, `whiteboard` | origin; origin; wall | — | `title`, `lines` / `rows`, `hand` |
 | Convention delegate's desk; plate browser rack for tall glass plates; timeline bay with a date field | `exhibits.py::delegate_desk`, `plate_browser`, `timeline_bay` | origin; origin; wall | — | `date` |
+| Scale-model scenery: foam-leaved tree or pine, painted figure standing or seated, rippled resin water. Trees and figures go into a `Casting`, which gathers hundreds of small parts into one mesh a finish (call `emit()` last) | `exhibits.py::Casting`, `model_tree`, `model_figure`, `resin_water` | `x, y, z` in the model | — | — |
 | Soft-edged cushion block; flat strap along a path | `exhibits.py::pillow`, `strap` | origin | — | — |
 
 ## Materials (`art/kit/studio.py`)

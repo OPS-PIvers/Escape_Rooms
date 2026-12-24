@@ -5,6 +5,7 @@ art/kit/contact_sheet.py. Render with:
 """
 
 from props import electronics, exhibits, museum
+from props import finishes as F
 from studio import group
 
 WALL = (0.4, -1.0, 0.25)
@@ -77,6 +78,28 @@ def _flour():
         exhibits.flour_sack()
 
 
+def _quill():
+    exhibits.quill((-0.08, 0, 0.004), (0.12, 0.03, 0.05))
+
+
+def _specimens():
+    exhibits.specimen(0.07)
+    with group((0.2, 0, 0)):
+        exhibits.pellet_dish()
+    with group((0.1, -0.13, 0)):
+        exhibits.specimen_card("Hematite", "Soft red ore")
+
+
+def _miniatures():
+    from random import Random
+
+    rnd = Random(3)
+    cast = exhibits.Casting()
+    for i in range(4):
+        exhibits.model_tree(cast, i * 0.07, 0, 0, 0.09, 0.026, rnd, F.model_tree, F.model_tree_dark, F.tie_wood, 130, conifer=i == 3)
+    cast.emit()
+
+
 PROPS = [
     ("vitrine", lambda: museum.vitrine()),
     ("document case", lambda: museum.document_case("case-drawer")),
@@ -134,6 +157,9 @@ PROPS = [
     ("ore car", lambda: exhibits.mine_car()),
     ("broken ore", lambda: exhibits.broken_rock(0.12, 4)),
     ("carbide lamp", lambda: exhibits.carbide_lamp()),
+    ("ore specimen, pellets, card", _specimens, (0.2, -1.0, 0.9)),
+    ("goose quill", _quill, (0.2, -1.0, 0.9)),
+    ("scale-model trees", _miniatures, (0.2, -1.0, 0.6)),
     ("logs on a rack", lambda: exhibits.log_rack()),
     ("crosscut saw", lambda: exhibits.crosscut_saw()),
     ("flour barrel and sack", _flour),

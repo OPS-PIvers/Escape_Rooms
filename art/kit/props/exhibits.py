@@ -206,20 +206,20 @@ def lectern(w, title, body, size=0.026, title_size=0.04, band=None):
 
 
 def rope_post(x=0.0, y=0.0):
-    """A polished steel rope post: a weighted domed foot with a rubber
+    """A brushed steel rope post: a weighted domed foot with a rubber
     foot ring, a fluted collar, a slotted head for the rope's hooks and a
     turned finial."""
     with group((x, y, 0)):
         mark("furniture", w=0.32, d=0.32, h=0.99)
         cyl(0, 0, 0.004, 0.158, 0.008, F.black_plastic, n=48)
-        lathe(0, 0, 0.008, [(0, 0), (0.16, 0), (0.162, 0.006), (0.158, 0.014), (0.13, 0.024), (0.085, 0.036), (0.05, 0.052), (0.034, 0.075), (0.03, 0.1), (0, 0.1)], F.chrome, n=64)
-        cyl(0, 0, 0.5, 0.0245, 0.82, F.chrome, n=32)
-        ring(0, 0, 0.115, 0.027, 0.005, F.chrome, n=32)
+        lathe(0, 0, 0.008, [(0, 0), (0.16, 0), (0.162, 0.006), (0.158, 0.014), (0.13, 0.024), (0.085, 0.036), (0.05, 0.052), (0.034, 0.075), (0.03, 0.1), (0, 0.1)], F.worn_steel, n=64)
+        cyl(0, 0, 0.5, 0.0245, 0.82, F.worn_steel, n=32)
+        ring(0, 0, 0.115, 0.027, 0.005, F.worn_steel, n=32)
         # The head: a collar with four eyes for hooks, and the finial.
-        lathe(0, 0, 0.86, [(0, 0), (0.027, 0), (0.033, 0.006), (0.033, 0.034), (0.027, 0.04), (0.03, 0.05), (0.036, 0.056), (0.03, 0.062), (0.016, 0.068), (0.018, 0.076), (0.032, 0.09), (0.0355, 0.106), (0.032, 0.122), (0.018, 0.133), (0, 0.136)], F.chrome, n=40)
+        lathe(0, 0, 0.86, [(0, 0), (0.027, 0), (0.033, 0.006), (0.033, 0.034), (0.027, 0.04), (0.03, 0.05), (0.036, 0.056), (0.03, 0.062), (0.016, 0.068), (0.018, 0.076), (0.032, 0.09), (0.0355, 0.106), (0.032, 0.122), (0.018, 0.133), (0, 0.136)], F.worn_steel, n=40)
         for k in range(4):
             a = k * pi / 2
-            ring(0.04 * cos(a), 0.04 * sin(a), 0.876, 0.009, 0.0026, F.chrome, rot=(pi / 2, 0, a), n=16)
+            ring(0.04 * cos(a), 0.04 * sin(a), 0.876, 0.009, 0.0026, F.worn_steel, rot=(pi / 2, 0, a), n=16)
 
 
 def velvet_rope(a, b, sag=0.16, z=0.862):

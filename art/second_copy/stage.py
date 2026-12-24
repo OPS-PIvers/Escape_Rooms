@@ -175,7 +175,7 @@ class SecondCopy(Rules):
             if finish.endswith("plaster") and finish[:7] != "Ceiling":
                 return 2 * self.density(name)
             if finish in WAINSCOT:
-                return 3 * self.density(name)
+                return 2.55 * self.density(name)
         return self.density(name)
 
     def texels(self, name):
@@ -184,7 +184,7 @@ class SecondCopy(Rules):
         if name == "building":
             return 15
         if name == "floor":
-            return 34
+            return 31
         if name in ("dome", "dome-ribs"):
             return 40
         if name in studio.fine or name.startswith(studio.fine_prefixes):

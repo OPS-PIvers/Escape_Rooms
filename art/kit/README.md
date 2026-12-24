@@ -79,6 +79,9 @@ Export and contact sheet:
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
 | `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
 | `softness` | 0 | (media center) metres of blur for charts on a large plain upright face |
+| `contact` | 0 | (The Second Copy, with `bounced`) how much a surface darkens within 15 cm of what stands on it |
+| `unbury` | `False` | (The Second Copy) lights a corner that is sunk inside another part from the nearest open point along its own edges, so no dark line runs along the part |
+| `density_on` | `density` | (The Second Copy) gives one finish of a piece more light texels than the rest, such as wainscot rails |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
