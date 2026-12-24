@@ -2,6 +2,8 @@
 polariscope, the key press and the things three people leave lying about
 in a room they work in. Metres; each builds at the origin, front to -Y."""
 from workshop import *
+from forms import loft
+from math import exp
 from math import sqrt
 from mathutils import Vector
 import studio
@@ -198,8 +200,6 @@ def hung_coat(m,trim,fasten=brass,share=.13):
             for k in range(4):cyl(.0026*cos(k*pi/2+.8),.0026*sin(k*pi/2+.8),.0034,.0009,.0008,trim,n=8)
     for z in (.205,.355,.505,.655,.805):button(.012,-z)
     for s in (-1,1):button(s*.140,-.600,.0085)
-    # Rows of stitching beside the fly and along the cape.
-    for x in (-.044,):tube([tuple(on(x,-(.24+.76*k/40),.0004)[0]) for k in range(41)],.0007,trim)
     # The loop, over the hook.
     back=p[(q[:,2]>.030)&(X<.026)&(q[:,1]>.02)]
     x,y,z=back.mean(axis=0) if len(back) else (0,-.03,-.02)
@@ -244,12 +244,46 @@ def peg_rail(xs,z=1.72,w=.4):
 def boots():
     for s in (-1,1):
         with group((s*.075,0,0),(0,0,s*.13-.05)):
-            box(0,-.045,.016,.094,.285,.03,black,.012)
-            lathe(0,.052,.03,[(.05,0),(.054,.05),(.052,.13),(.056,.3),(.06,.318),(.055,.32),(.05,.3),(.047,.16),(.03,.12),(0,.115)],wellington,40)
-            ball(0,-.066,.045,.048,.112,.05,wellington,n=32)
-            ball(0,.02,.075,.05,.08,.075,wellington,n=32)
-            ring(0,.052,.341,.0565,.0042,cream,n=36)
+            wellington_boot(s)
 
+
+def wellington_boot(hand):
+    """A dipped rubber boot, toe to -Y, heel near y=.09. Its sections turn from
+    level at the top to upright at the toe, as the rubber does over the last."""
+    # centre y, z, tilt from level, half width, half depth, flat: how square the underside
+    line=[(.050,.345,0,.0580,.0640),(.050,.330,0,.0572,.0632),(.050,.300,0,.0560,.0618),(.049,.240,0,.0538,.0590),(.047,.190,.03,.0505,.0550),
+          (.044,.150,.12,.0465,.0510),(.040,.122,.32,.0440,.0520),(.030,.100,.62,.0425,.0590),(.012,.082,.95,.0420,.0600),(-.010,.0685,1.22,.0428,.0510),
+          (-.036,.0590,1.38,.0448,.0420),(-.064,.0530,1.45,.0472,.0362),(-.092,.0490,1.50,.0482,.0326),(-.118,.0465,1.54,.0470,.0302),(-.142,.0445,1.57,.0425,.0278),
+          (-.160,.0425,1.57,.0350,.0246),(-.172,.0405,1.57,.0250,.0200),(-.179,.0385,1.57,.0120,.0110)]
+    rows=[]
+    dense=smooth([(y,z,t) for y,z,t,_,_ in line],5);wide=smooth([(a,b,0) for *_,a,b in line],5)
+    for (y,z,t),(a,b,_) in zip(dense,wide):
+        row=[]
+        for k in range(48):
+            q=k*tau/48;c,s_=cos(q),sin(q)
+            # Creases across the instep and a faint slump above the ankle.
+            back=1+.62*exp(-((t-.72)/.34)**2)*max(0,s_)
+            fold=1+.012*sin(z*210+c*1.2)*exp(-((z-.135)/.040)**2)*(s_<.4)
+            u,v=a*c*fold*(1+(hand*.05*c if t>1.2 else 0)),b*s_*fold*back
+            row.append((u,min(.108,y+v*cos(t)),max(.021,z-v*sin(t))))
+        rows.append(row)
+    loft(rows,wellington,cap=(False,True))
+    # Inside of the leg, dark, with its cotton lining turned over the top.
+    loft([[(x*.955,.050+(y-.050)*.955,z) for x,y,z in rows[0]],[(x*.93,.049+(y-.049)*.93,.16) for x,y,_ in rows[12]]],soot,cap=(False,True))
+    roll=[(.0600,.337),(.0612,.343),(.0600,.3490),(.0575,.3500),(.0550,.3470),(.0545,.338)]
+    loft([[(r*cos(k*tau/64),.050+(r+.006)*sin(k*tau/64),z) for k in range(64)] for r,z in roll],cream,cap=(False,False))
+    # Sole and heel: one outline, waisted under the arch.
+    def last(g,lo=-.186,hi=.112):
+        out_=[]
+        for k in range(56):
+            q=k*tau/56;y=(lo+hi)/2-(hi-lo)/2*cos(q)
+            w=(.0365+.0135*exp(-((y+.10)/.062)**2)-.0075*exp(-((y-.005)/.035)**2)+.003*exp(-((y-.07)/.04)**2))
+            e=abs(sin(q))**.62;out_.append((g*w*e*(1 if sin(q)>0 else -1),y*(1+(g-1)*.35),0))
+        return out_
+    def slab(z0,z1,g,m,lo=-.186,hi=.112):
+        loft([[(x*j,y,z) for x,y,_ in last(g,lo,hi)] for z,j in ((z0,.965),(z0+.002,1),(z1-.002,1),(z1,.975))],m)
+    slab(.010,.026,1.06,black);slab(0,.012,1.03,black,.030,.112);slab(.002,.012,1.03,black,-.186,-.052)
+    slab(.024,.0345,1.075,wellington)
 
 def sweep(pts,r,m,n=6):
     """A round section carried along a polyline without twisting."""
@@ -546,7 +580,7 @@ def polariscope():
         box(.1295*sin(a),-.1575,.205+.1295*cos(a),.0011,.0008,.012 if i%6==0 else .006,ink,0,(0,a,0))
     box(0,-.156,.358,.02,.006,.018,red,.002)
     knob(.15,-.182,.05,.018)
-    plaque('STRAIN   VIEWER',-.03,-.182,.017,.2,.022,brass,ink)
+    plaque('STRAIN   VIEWER',-.03,-.182,.017,.2,.022,ivory,ink)
     tube([(.12,.17,.05),(.2,.235,.02),(.05,.28,.012)],.005,rubber,bezier=True)
     # Sprung fingers that used to grip the front sheet: one at each side, one
     # from the top and two from below. They and what they grip turn with the ring.

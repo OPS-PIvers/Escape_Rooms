@@ -85,6 +85,13 @@ const fragmentShader=`
     vec3 behind;
     if(moving<.5){
       behind=texture2D(colour,clamp(uv,.002,.998)).rgb;behind*=behind;
+      if(body.w<.062){
+        // Bottle glass is uneven: it carries colours through, not outlines.
+        vec2 w=vec2(.010,.014)/max(.5,distance(cameraPosition,world));
+        vec3 more=vec3(0.);
+        for(int i=0;i<8;i++){float t=float(i)*.785+.3;vec3 c=texture2D(colour,clamp(uv+w*vec2(cos(t),sin(t))*(i%2==0?1.:2.1),.002,.998)).rgb;more+=c*c;}
+        behind=mix(behind,more/8.,.92);
+      }
       float off=max(max(-uv.x,uv.x-1.),max(-uv.y,uv.y-1.));
       vec3 room=textureCube(reflection,vec3(-away.x,away.y,away.z)).rgb;
       behind=mix(behind,room*1.1,smoothstep(0.,.05,off));

@@ -18,9 +18,15 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   // Out on the gallery there is only weather: a dim sky, the last light in
   // the west, the sea, and the two caged lamps beside the door.
   if(at.z>7.56){
-    vec3 sky=mix(vec3(.030,.044,.062),vec3(.12,.165,.25),smoothstep(-.12,.34,r.y));
-    sky+=vec3(.42,.17,.12)*exp(-pow((r.x-.62)*2.2,2.))*exp(-abs(r.y-.1)*8.)*step(0.,r.z);
-    return sky*(1.-.5*rough)
+    float blur=.05+rough*.5,turn=r.x/max(.05,length(r.xz));
+    vec3 cloud_=mix(vec3(.21,.17,.23),vec3(.080,.098,.155),smoothstep(.05,.75,r.y));
+    cloud_+=vec3(1.75,.68,.40)*exp(-pow((turn-.22)*1.9,2.))*exp(-abs(r.y-.13)*(8.-5.*rough))*smoothstep(-.1,.3,r.z);
+    vec3 sea=mix(vec3(.018,.032,.050),vec3(.17,.13,.15),pow(1.-min(1.,abs(r.y)),7.));
+    vec3 sky=mix(sea,cloud_,smoothstep(-blur,blur,r.y));
+    // The station itself stands behind you, up to its flashing.
+    float wall=smoothstep(.10,-.12,r.z)*smoothstep(3.0,2.6,at.y+r.y*max(0.,at.z-7.65)/max(.02,-r.z));
+    sky=mix(sky,vec3(.014,.034,.040),wall);
+    return sky*(1.-.35*rough)
       +vec3(1.,.62,.26)*1.5*spec(v,n,vec3(sign(at.x)*1.622,1.834,7.87),shine*.6);
   }
   bool relay=at.z>3.43;
@@ -104,6 +110,9 @@ export const wear=`
 if(family>=20){
   float h=0.,k=1.,dr=0.;
   float facing=smoothstep(.1,.4,dot(n,v));
+  // A thin rod turns its whole face within a pixel or two: widen its shine
+  // to match, or the highlight breaks into beads.
+  vec3 nx=dFdx(n),ny=dFdy(n);float curl=min(.42,2.2*(dot(nx,nx)+dot(ny,ny)));
   if(family==20){
     // Sprayed enamel: faint orange peel, hand-darkened patches, and scuffs
     // from boots and mop heads along the plinth.
@@ -117,6 +126,22 @@ if(family>=20){
     dr=.13+.05*(broad-.45)+.04*(fine-.5)+.14*kick+.25*chip;
     h=-.00005*chip;
     if(peel>.001)n=ripple(n,430.,.000035*facing*resolve(.0023,footprint));
+    if(at.z>7.60){
+      // Paint that has faced the Sound for twenty winters. Salt dries in
+      // tide marks, rain draws it down the plates, and every lap and rivet
+      // weeps a little rust.
+      float run=cloud(vec3(at.x*21.,at.y*.9,at.z*21.)),fine_=cloud(vec3(at.x*63.,at.y*2.6,at.z*63.));
+      float bloom=smoothstep(.40,.78,cloud(at*vec3(2.6,1.7,2.6))+.22*(run-.5));
+      float low=1.-smoothstep(.05,1.15,at.y+.5*(broad-.5)),streak=smoothstep(.52,.80,.62*run+.38*fine_);
+      float under=max(exp(-max(0.,1.10-at.y)*3.2)*step(at.y,1.105),exp(-max(0.,2.20-at.y)*2.6)*step(at.y,2.21));
+      albedo=mix(albedo,vec3(.215,.255,.255),.30*bloom+.20*low*fine_);
+      albedo*=1.-.30*streak*(.35+.65*under);
+      float weep=smoothstep(.60,.80,run)*under*smoothstep(.35,.62,fine_);
+      albedo=mix(albedo,vec3(.150,.062,.026),weep*.62);
+      float flake=smoothstep(.735,.750,cloud(at*17.))*resolve(.008,footprint);
+      albedo=mix(albedo,vec3(.085,.050,.034),flake*.8);h-=.00012*flake;
+      dr+=.16*bloom+.12*streak+.3*max(flake,weep*.6);
+    }
   }else if(family==21){
     // Crackle-glazed tile: pooled colour, a little waviness.
     float pool=cloud(at*6.),wave=cloud(at*31.);
@@ -150,12 +175,15 @@ if(family>=20){
     albedo*=stone*(.98+.62*a1)*(.80+.26*lie+.16*bed+.20*(grit-.5));
     // Iron in the stone weeps a little rust in one slab out of six.
     float rust=smoothstep(.46,.78,cloud(vec3(u.x*3.,3.,u.y*8.))+.28*(lie-.5))*(.55+.9*grit)*step(.80,a1);
-    albedo=mix(albedo,vec3(.098,.066,.042),rust*.42);
+    albedo=mix(albedo,vec3(.098,.066,.042),rust*.24);
     float rim=slab?min(.3768-abs(in_.x),.3368-abs(in_.y)):.2,worn=(1.-smoothstep(.002,.013+.010*lie,rim))*float(slab);
     albedo=mix(albedo,vec3(.115,.120,.112),worn*.55);
     // Traffic has polished the way round the island.
     float path=slab?smoothstep(.95,.25,abs(length(max(abs(at.xz-vec2(0.,-.59))-vec2(1.45,.55),0.))-.62)):0.;
     dr=.12+.10*(grit-.5)+.12*(lie-.5)+.10*worn-.13*path*(.6+.8*bed);
+    // The deck plates of Projection are only wiped down. Any more polish and
+    // each lamp leaves a round stain of itself on them.
+    if(!slab&&at.z>3.5&&at.y<.02)dr+=.42;
     h=(.0016*level+.00035*lie+.00012*grit*resolve(.012,footprint)-.0011*worn*worn)*facing;
   }else if(family==26){
     // Lime plaster under old distemper: trowel sweeps, a fine sand and the

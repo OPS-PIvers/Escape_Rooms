@@ -5,6 +5,7 @@ from fittings import *
 from doors import hatch
 from stores import shelf, reagent
 from watch import pelorus, hood
+from math import atan2
 
 def lockers():
     with item('lockers'):
@@ -61,6 +62,8 @@ def lockers():
             ball(0,-.0075,.079,.0070,.0035,.0070,red,n=20)
             typeface('HOME   /   1964',0,-.0014,-.0745,.0105,ink)
 
+becket=material('Canvas becket','b9a985',.9,speckle=60)
+
 def notice():
     with item('notice'):
         wallboard(0,1.683,1.539,1.061,'C A R R A    •    W A T C H    O R D E R S')
@@ -73,10 +76,31 @@ def notice():
         box(0,.138,1.122,1.56,.217,.048,oak)
         for s in (-1,1):bar((s*.656,.052,1.112),(s*.656,.289,.852),.018,iron)
     with item('lifering'):
-        for i in range(8):
-            with group((0,.188,.592),front),group(rot=(0,0,i*pi/4)):
-                lathe(0,0,0,[(.334+.092*cos(k*tau/12),.092*sin(k*tau/12)) for k in range(13)],orange if i%2==0 else cream,n=12,span=pi/4)
-        ring(0,.188,.592,.46,.013,aged,front)
+        hub=(0,.236,.600)
+        with up_close(),group(hub,front):
+            for i in range(8):
+                with group(rot=(0,0,i*pi/4)):
+                    lathe(0,0,0,[(.334+.092*cos(k*tau/40),.092*sin(k*tau/40)) for k in range(41)],orange if i%2==0 else cream,n=24,span=pi/4)
+            # Four canvas beckets hold the grab line, which sags between them.
+            for i in range(4):
+                a=pi/4+i*pi/2
+                with group(rot=(0,0,a-.075)):
+                    lathe(0,0,0,[(.334+(.0942 if 1<k<39 else .0915)*cos(k*tau/40),(.0942 if 1<k<39 else .0915)*sin(k*tau/40)) for k in range(41)],becket,n=10,span=.150)
+        with up_close(),group(hub):
+            line=[]
+            for k in range(241):
+                a=k*tau/240;s=sin(2*(a-pi/4))**2
+                q=.4365+.030*s;line.append((q*cos(a),-.012*s,q*sin(a)-.010*s))
+            rope(line,.0088)
+            # It stands in two padded hooks bolted to the wall.
+            for a in (-pi/2-.62,-pi/2+.62):
+                u=Vector((cos(a),0,sin(a)))
+                box(.402*u.x,.110,.402*u.z,.052,.010,.118,iron,.003,(0,-a-pi/2,0))
+                for q in (-.042,.042):
+                    p=u*(.402+q);cyl(p.x,.103,p.z,.0075,.006,steel,front,n=6)
+                hook=[tuple(u*(.334+.1035*sin(t))+Vector((0,.1035*cos(t),0))) for t in (R0*pi/180 for R0 in range(28,157,8))]
+                foot=u*.352;tube([(foot.x,.108,foot.z)]+hook,.0072,iron)
+                ball(*hook[-1],.0100,.0100,.0100,rubber)
 
 def projector():
     with item('signal'),up_close():
@@ -152,10 +176,12 @@ def transmitter():
         box(0,-.267,.083,.76,.277,.166,mint,.024)
         for i in range(11):
             for j in range(3):
-                x=-.288+i*.056+.014*j
+                # Rows step to the right toward the typist, as on any typewriter.
+                x=-.266+i*.056-.014*j
                 y=-.339+j*.056
                 cyl(x,y,.179,.022,.029,black)
                 cyl(x,y,.195,.017,.003,ivory)
+                typeface(('ZXCVBNM,.-?','ASDFGHJKL:=','QWERTYUIOP/')[j][i],x,y,.1968,.0165,ink,flat)
         for j in range(3):box(0,.040,.7853+j*.0052,.34,.23,.005,linen,.001,(0,0,R(-.09,.09)))
 
 def projection():
@@ -188,7 +214,16 @@ def projection():
                 y=-3.69-j*.91
                 box(s*2.152,y,1.49,.13,.109,2.976,rib,.013)
                 box(0,y,2.92,4.4,.109,.13,rib,.013)
-                bar((s*2.124,y,2.42),(s*1.648,y,2.89),.053,steel)
+                a,b=Vector((s*2.090,y,2.454)),Vector((s*1.684,y,2.855))
+                bar(tuple(a),tuple(b),.053,steel,n=40)
+                # Each strut seats in a socket on a plate bolted to the rib.
+                d=(b-a).normalized();q=d.to_track_quat('Z','Y').to_euler()
+                for p,e in ((a,1),(b,-1)):
+                    cyl(*(p+d*e*.075),.0605,.050,iron,tuple(q),.004,48)
+                box(s*2.0815,y,2.454,.013,.150,.215,iron,.003);box(s*1.684,y,2.8485,.215,.150,.013,iron,.003)
+                for u in (-.058,.058):
+                    for w in (-.088,.088):
+                        cyl(s*2.073,y+u,2.454+w,.0095,.007,steel,side,n=6);cyl(s*1.684+w,y+u,2.840,.0095,.007,steel,n=6)
             for j in range(3):
                 cyl(s*(1.11+.202*j),-5.55,2.749,.084,3.991,copper if j==1 else steel,front,n=48)
                 # A bolted flange where it goes through each wall.
@@ -201,7 +236,8 @@ def projection():
                     cyl(x*.923,y,z,.056,.014,iron,front,.003,36);cyl(x*.923,y+q*.012,z,.040,.014,brass,front,.003,32)
             with group((s*1.815,-5.437,0),(0,0,-s*pi/2)):
                 bench(2.468,.881,.781,teal)
-                strip(0,-.048,2.197,1.45,'ff4a22',30,ruby)
+                # Hooded toward the bench edge: a safelight never washes the wall.
+                strip(0,-.048,2.197,1.45,'ff4a22',34,ruby,throw=.62)
                 for i in (-1,1):box(.631*i,.105,2.25,.052,.467,.058,iron)
                 for i in range(2 if s==1 else 1):
                     with up_close(),group((-.999+i*.151,.081,.882)):reagent(.056,.232,'brown',5+3*i+s,.2*i)
@@ -288,17 +324,34 @@ def landing():
         for i in range(13):
             box((i-6)*.44,-7.585,3.1005,.022,.262,.006,galvanised,.002)
             cyl((i-6)*.44+.22,-7.7175,3.046,.0075,.004,steel,front,n=10)
+        # The plating is lapped and riveted, with a drip rail over the lamps.
+        for s in (-1,1):
+            box(s*1.50,-7.6425,1.105,1.40,.009,.070,teal,.003)
+            box(s*1.50,-7.655,2.215,1.46,.036,.008,teal,.002);box(s*1.50,-7.6735,2.206,1.46,.004,.026,teal,.001)
+            for x in (s*1.235,s*2.045):
+                box(x,-7.6425,1.50,.064,.009,2.94,teal,.003)
+                for k in range(22):
+                    for u in (-.019,.019):ball(x+u,-7.647,.10+k*.133,.0078,.0045,.0078,teal,n=10)
+            for k in range(11):
+                for u in (-.021,.021):ball(s*(.86+k*.128),-7.647,1.105+u,.0078,.0045,.0078,teal,n=10)
         # Storm screens at both ends, bolted to the wall and braced to the
         # deck, so nobody is blown along the gallery.
         for s in (-1,1):
             x=s*2.197
             ribs=(-7.715,-8.455,-9.195,-9.935)
-            box(x,-8.825,1.22,.012,2.27,2.36,teal,.003)
+            box(x,-8.825,1.202,.012,2.27,2.396,teal,.003)
             for y in ribs:
                 box(x-s*.020,y,1.22,.030,.044,2.40,rib,.004)
                 for k in range(9):cyl(x-s*.037,y,.16+k*.265,.0085,.006,steel,side,n=8)
-            for z in (.06,1.22,2.40):box(x-s*.019,-8.825,z,.028,2.264,.044,rib,.004)
-            for a,b in zip(ribs,ribs[1:]):bar((x-s*.03,b+.03,2.28),(x-s*.03,a-.03,1.27),.013,galvanised)
+            for z in (.0262,1.22,2.40):box(x-s*.019,-8.825,z,.028,2.264,.044,rib,.004)
+            for a,b in zip(ribs,ribs[1:]):
+                # A tie rod, its ends beaten flat and bolted through a gusset.
+                p,q=Vector((x-s*.034,b+.052,2.330)),Vector((x-s*.034,a-.052,1.290));d=(q-p).normalized();lie=(atan2(-d.y,d.z)+pi,0,0)
+                bar(tuple(p+d*.050),tuple(q-d*.050),.013,galvanised)
+                for e,w in ((p,1),(q,-1)):
+                    c=e+d*w*.036;box(*c,.007,.036,.085,galvanised,.002,(atan2(-d.y,d.z),0,0))
+                    box(x-s*.0245,e.y-w*.004,e.z+w*.004,.012,.100,.100,rib,.003)
+                    cyl(x-s*.041,e.y,e.z,.0105,.009,steel,side,n=6)
         # Toe board, and a spare line made up on the corner post.
         box(0,-10.150,.055,4.24,.012,.11,galvanised,.002)
         with group((1.056,-10.085,.98),(0,0,pi)):coil(.13,5,.0095,seed=2)

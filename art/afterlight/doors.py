@@ -62,7 +62,8 @@ def swage(x0,z0,x1,z1,w=.056,h=.019):
                 t=-pi/2+i*pi/8
                 pts.append(tuple(c+u*(q*(s+a*cos(t)))+n*(q*a*sin(t))+Vector((0,-out,0))))
         return pts
-    loft([oval(1.0,0),oval(.93,h*.30),oval(.74,h*.78),oval(.45,h),oval(.12,h*1.03)],plate,cap=(False,True))
+    # The skirt goes just under the plate, so no gap shows at its edge.
+    loft([oval(1.02,-.0012),oval(1.0,.0002),oval(.93,h*.30),oval(.74,h*.78),oval(.45,h),oval(.12,h*1.03)],plate,cap=(False,True))
 
 def cleat(x,z,turn):
     """A cast wedge dog on its pivot."""
@@ -160,7 +161,8 @@ def hatch(name,title):
                 for k in (-1,1):
                     box(-s*.054,k*.066,1.165,.010,.016,2.31,gasket,.003)
                     for j in range(8):
-                        with group((0,k*.2085,.118+j*.29)):
+                        # Room for the keeper between the fourth and fifth.
+                        with group((0,k*.2085,.118+j*.29+(.035 if j==4 else -.055 if j==3 else 0))):
                             cyl(0,k*.002,0,.0165,.004,steel,front,.001,24);cyl(0,k*.007,0,.0115,.008,steel,front,.0015,6)
                     # The keeper the dog slides into, scraped bright.
                     box(-s*.018,k*.2125,WHEEL,.060,.010,.120,scuff,.003)

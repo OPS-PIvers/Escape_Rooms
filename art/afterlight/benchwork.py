@@ -2,6 +2,7 @@
 from workshop import *
 
 nickel = material("Brushed nickel", "a6a9a2", .32, .67)
+satin = material("Satin nickel cell", "8b8f8a", .56, .55)
 basin = material("Glaze wash basin", "556966", .22, .46, coat=.4)
 glint = material("Glaze prism edge", "9bb8b7", .13, .46, coat=.58)
 shard = material("Glaze flint", "4f9197", .08, .41, coat=.64)

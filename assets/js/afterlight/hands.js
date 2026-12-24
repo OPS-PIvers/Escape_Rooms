@@ -6,7 +6,7 @@ import {clamp} from "./walk.js";
 
 // Where the eye goes for each panel, what it looks at, and how wide it sees.
 export const stands={
-  radio:{eye:[-2.28,1.39,-.06],at:[-3.12,1.2,-.1],fov:43},
+  radio:{eye:[-2.20,1.42,-.10],at:[-3.12,1.17,-.13],fov:47},
   schedule:{eye:[-2.72,1.52,-.66],at:[-3.234,.921,-.683],fov:38},
   chart:{eye:[-2.05,1.7,1.77],at:[-3.6,1.7,1.77],fov:48},
   tide:{eye:[-1.482,1.42,-1.86],at:[-1.482,1.14,-2.62],fov:42},
@@ -17,8 +17,8 @@ export const stands={
   drawer:{eye:[2.36,2.02,-1.46],at:[2.98,1.24,-1.509],fov:58},
   cabinet:{eye:[2.0,1.56,-1.5],at:[3.12,1.28,-1.509],fov:54},
   optics:{eye:[2.12,1.62,.38],at:[3.22,1.36,.38],fov:54},
-  keypress:{eye:[1.02,1.66,2.60],at:[1.02,1.62,3.36],fov:44},
-  polar:{eye:[2.4,1.3,1.96],at:[3.13,1.1,1.99],fov:38},
+  keypress:{eye:[1.02,1.69,2.56],at:[1.02,1.675,3.36],fov:46},
+  polar:{eye:[2.4,1.34,1.96],at:[3.13,1.09,1.99],fov:39},
   lockers:{eye:[-2.02,1.56,1.62],at:[-2.109,1.3,2.74],fov:46},
   viewer:{eye:[-.46,1.47,5.437],at:[-1.6,1.29,5.437],fov:46},
   signal:{eye:[.2,1.68,5.437],at:[1.6,1.66,5.437],fov:50},

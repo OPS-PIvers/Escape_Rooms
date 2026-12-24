@@ -143,7 +143,7 @@ export function radio(c,s,heard=null) {
   const dial=svg(320,77,"Tuning band, 70 to 130",`
     <rect x="1" y="2" width="318" height="73" rx="7" fill="#efbe70"/>
     <g fill="#231b14">${repeat(61,i=>`<path d="M${20.5+i*4.65} 12v${i%5?13:24}" stroke="#322218"/>${i%10?"":`<text x="${20.5+i*4.65}" y="58">${70+i}</text>`}`)}</g>
-    <path d="M${20.5+(s.dial-70)*4.65} 4v68" stroke="#ac230e" stroke-width="3"/>`);
+    <path d="M${20.5+(s.dial-70)*4.65} 4v39" stroke="#ac230e" stroke-width="3"/>`);
   const moth=s.tried.includes("moth");
   return bench(dial+range("dial",s.dial,70,130,"Dial")+screen(strong||(on?(moth&&air.id==="moth"?"Two voices, one on top of the other":"A faint call, buried in the static"):air?"A whistle. Something close by":"~ &nbsp; Atmospheric noise")))+
     (heard?quote(said(heard)):"")+

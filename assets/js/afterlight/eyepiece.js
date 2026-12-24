@@ -60,9 +60,11 @@ function build(photo,c){
         // The rain has parted over the lamp you logged, even where this one's squall crosses it.
         a*=mix(1.,smoothstep(2.0,4.3,length((u-gap.xy)*vec2(9.5,7.4))+.9*(veil-.55)),gap.z);
         // Something dark carries the lamp. Until it is logged there is no telling what.
-        vec2 q=(u-.5)*vec2(9.5,7.4)+vec2(0.,1.7);q.x+=.12*sin(q.y*2.1+time*.8+at);
-        float sway=.25*(veil-.55),body=smoothstep(1.15,.25,length(q/vec2(1.55,.85)-vec2(0.,.62))+sway),stem=smoothstep(.20,.03,abs(q.x)+sway*.3)*smoothstep(.4,1.1,q.y)*smoothstep(high,high-.35,q.y);
-        gl_FragColor=vec4(vec3(.056,.079,.108)*(.86+.32*veil)*(1.-.35*dark)*(1.-.52*max(body,stem*.8)),a*thick*(.90+.09*veil));
+        vec2 q=(u-.5)*vec2(9.5,7.4)+vec2(0.,1.7);
+        float soft=.55+.30*(veil-.55),hull=smoothstep(soft,-soft*.35,max(abs(q.x+.15)-1.35+.5*smoothstep(1.1,.0,q.y),abs(q.y-.42)-.34));
+        float stem=smoothstep(.17,.02,abs(q.x))*smoothstep(.3,.9,q.y)*smoothstep(high,high-.25,q.y);
+        float body=hull*.95;
+        gl_FragColor=vec4(vec3(.056,.079,.108)*(.86+.32*veil)*(1.-.35*dark)*(1.-.60*max(body,stem*.7)),a*thick*(.90+.09*veil));
         #include <colorspace_fragment>
       }`});
   const make={moth:()=>vessel(),launch:()=>vessel(true),buoy:()=>({boat:buoy()}),marker:()=>({boat:marker()}),perch:()=>({boat:perch()})};
@@ -156,6 +158,7 @@ function build(photo,c){
         o.holder.rotation.set(r.roll*(boat?1:loose),boat?r.yaw+(o.lamp.id==="launch"?.35:0):.4,r.pitch*(boat?1:loose),"YXZ");
       }
       o.update?.(t);o.boat.userData.update?.(t);
+      // Nothing of the hull shows before its squall has begun to part.
       const lit=s.reduced||flashing(o.lamp.pulse,t%(8*.55*1.35)/1.35);
       if(o.bulb)o.bulb.material.color.setHex(lit?0xfff3c8:0x5a3014);
       const top=o.top.set(o.lamp.id==="moth"||o.lamp.id==="launch"?.2:o.lamp.id==="marker"?.09:0,o.lamp.id==="perch"?3.12:o.lamp.id==="buoy"?2.6:o.lamp.id==="marker"?1.28:3.2,0);
@@ -166,7 +169,8 @@ function build(photo,c){
       o.track.material.uniforms.on.value=lit?1:.05;o.track.material.uniforms.time.value=t;
       const clear=s.logged.includes(o.i);
       o.thick=settled&&mode!==""?+!clear:o.thick+(+!clear-o.thick)*Math.min(1,dt*1.6);
-      o.veil.material.uniforms.thick.value=o.thick*.97+.0;o.veil.visible=o.thick>.01;
+      o.holder.visible=o.thick<.96;
+      o.veil.material.uniforms.thick.value=o.thick;o.veil.visible=o.thick>.01;
       o.veil.material.uniforms.high.value=top.y;o.veil.material.uniforms.time.value=t;o.veil.material.uniforms.dark.value=night;
       o.veil.quaternion.copy(camera.quaternion);
       o.veil.position.set(x,1.7,z).lerp(camera.position,.055);
@@ -174,6 +178,8 @@ function build(photo,c){
     }
     const chosen=lamps.find(o=>o.i===pick);
     for(const o of lamps){
+      // The logged lamp owns the close view: any other near it burns low.
+      if(chosen&&o!==chosen&&!s.logged.includes(o.i)){o.glow.material.uniforms.on.value*=1-.72*power;o.track.material.uniforms.on.value*=1-.86*power}
       const gap=o.veil.material.uniforms.gap.value;
       if(!chosen||o===chosen){gap.z=0;continue}
       // Where the line of sight to the chosen lamp passes through this veil.

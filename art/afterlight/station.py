@@ -86,7 +86,7 @@ def shell():
         for s in (-1,1):
             bulkhead(s*2.943,3.352,2.31)
             with group((s*2.96,3.08,0)):bench(.76,1.04,.58)
-            with group((s*2.96,3.204,1.39)):shelf(.8,['cbbg_b','Fj'] if s==-1 else ['tkc','J_b'],7+s)
+            with group((s*3.045,3.204,1.39)):shelf(.64,['cbbg_b','Fj'] if s==-1 else ['tkc','J_b'],7+s)
 
 bulb=material('Lamp bulb','fff2dd',emit=('ffda98',3.4))
 lining=material('Lamp lining','e8dcc2',.42,emit=('ffc27a',1.15))

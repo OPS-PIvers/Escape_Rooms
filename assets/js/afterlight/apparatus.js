@@ -372,7 +372,7 @@ export function apparatus(scene,parts,c,dye,view,probe){
   ]),0xffffff,-3.5985,0,0);
   pin.material=trim(probe,2.2);pin.rotation.y=Math.PI/2;pin.scale.setScalar(1.25);
   pin.add(shadows(.0125,[at(.002,0,.0006)],.006));
-  const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
+  const needle=mount(parts.radio,new T.BoxGeometry(.004,.070,.004),0xd5301d,-3.119,1.299,0);
   // A round tube behind its clips: bright along the middle, dim at the edges
   // and toward each cap.
   const tone=new Uint8Array(64*16*4);
@@ -475,7 +475,7 @@ export function apparatus(scene,parts,c,dye,view,probe){
       for(const piece of ["","glass","wheel"]){
         const leaf=parts["mov-"+name+piece];
         // Its edge stays in the slot, so an open door still looks like one.
-        leaf.position.x=(piece==="wheel"?leaf.position.x:0)-1.312*slide;
+        leaf.position.x=(piece==="wheel"?leaf.position.x:0)-1.276*slide;
         // The fittings stand proud of the wall the leaf slides into, so it
         // flattens a little about its own plane on the way.
         leaf.scale.z=1-.5*Math.min(1,slide*2.4);

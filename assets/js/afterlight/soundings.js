@@ -354,7 +354,7 @@ function sea(){
   surface.traverse(o=>{
     const m=o.material;if(!m?.isMeshStandardMaterial||seen.has(m))return;seen.add(m);
     const grey=.3*m.color.r+.59*m.color.g+.11*m.color.b;
-    m.color.lerp(new T.Color(grey,grey,grey),.22).lerp(mist,.16);m.emissive.copy(mist).multiplyScalar(.17);
+    m.color.lerp(new T.Color(grey,grey,grey),.06).lerp(mist,.13);m.emissive.copy(mist).multiplyScalar(.16);
   });
   const fill=new T.HemisphereLight(0x8fa4c4,0x1f2c33,1.5);
   const rim=new T.DirectionalLight(0xff9c66,1.9);rim.position.set(3,1.6,-5);

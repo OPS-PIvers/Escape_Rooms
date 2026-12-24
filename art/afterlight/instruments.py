@@ -1,7 +1,8 @@
 """The two long walls and tide gauge. Controls face the negative local Y axis."""
 from workshop import *
 from fittings import *
-from stores import shelf, reagent
+from stores import shelf, reagent, stopper as bakelite
+from forms import loft
 from watch import scroll, band, towel
 
 def tuning_knob(r=.076):
@@ -71,7 +72,7 @@ def recorder():
         box(0,-.0385,.0075,.624,.411,.015,iron,.004)
         for s in (-1,1):box(0,-.0385+s*.202,.0185,.624,.007,.022,iron,.002);box(s*.3085,-.0385,.0185,.007,.411,.022,iron,.002)
         plaque('T I D E    /    04',0,-.202,.058,.262,.044)
-        knob(.24,-.203,.060,.021)
+        knob(.222,-.203,.056,.0165)
         for s in (-1,1):
             tube([(s*.221,.135,.369),(s*.221,.123,.481),(s*.221,-.126,.481),(s*.221,-.126,.369)],.011,iron)
         # The gauge stands on its own copper riser, flanged to the bench.
@@ -203,10 +204,14 @@ def optical():
         box(0,-.367,.0425,1.429,.363,.085,teal,.018)
         for i in range(5):
             x=i*.236-.472
-            cyl(x,-.443,.105,.064,.051,black)
+            grip=lambda r,z,cut:[((r-cut*(.5-.5*cos(28*q*tau/168))**2)*cos(q*tau/168),(r-cut*(.5-.5*cos(28*q*tau/168))**2)*sin(q*tau/168),z) for q in range(168)]
+            with group((x,-.443,0)):
+                cyl(0,0,.0865,.069,.006,iron,b=.0015,n=72)
+                loft([grip(.0630,.089,0),grip(.0645,.0915,.0010),grip(.0650,.0950,.0030),grip(.0645,.1180,.0030),grip(.0635,.1235,.0016),grip(.0610,.1275,0),grip(.0560,.1300,0)],bakelite)
             # The bar on top is live: it turns with its mirror (interlock.js).
-            cyl(x,-.443,.135,.051,.012,brass)
-            typeface('M'+str(i+1),x,-.557,.0425,.028)
+            cyl(x,-.443,.135,.051,.012,brass,n=72)
+            # Its number lies behind it, where you look down at the panel.
+            typeface('M'+str(i+1),x,-.322,.0853,.036,ivory,flat)
         # Its flex drops off the back of the cabinet, lies along the bench and
         # climbs to the outlet on the splashback.
         with group((.870,.3445,.284)):socket(1,0)
@@ -368,7 +373,7 @@ def walls():
             with group((0,0,-.9)):bench(5.11)
             strip(0,-.1,1.592,1.87,'ffcf8a',21,opalescent)
             with group((1.974,.184,.47)):shelf(1.064,['Fs','bcbgb_t','jJ_k','ktb'],3)
-            with group((-1.99,.179,1.77)):shelf(.987,['tk_J'],5)
+            with group((-1.99,.179,1.77)):shelf(.86,['tk_J'],5)
             for i,(k,r) in enumerate((('brown',.050),('brown',.050),('clear',.041),('brown',.046))):
                 with up_close(),group((1.80+i*.137,-.135+.012*(i%2),0)):reagent(r,.20,k,i+4,.1*i,.6)
             for x in (-.78,.78):

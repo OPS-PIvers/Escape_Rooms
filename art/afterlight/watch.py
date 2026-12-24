@@ -30,14 +30,14 @@ def pelorus(aim=0):
         # It is keyed into a boss on the head of the column.
         cyl(s*.0920,0,.869,.0150,.022,cast,side,.004,36);cyl(s*.1050,0,.8705,.0115,.008,brass,side,.002,32)
     # Bearing ring: every fifth degree cut, every thirtieth numbered.
-    lathe(0,0,1.0045,[(.127,-.004),(.127,0),(.088,0),(.088,-.004)],black,96)
+    lathe(0,0,1.0045,[(.127,-.004),(.127,0),(.082,0),(.082,-.004)],black,96)
     for i in range(72):
         a=i*tau/72;l=.016 if i%6==0 else .011 if i%2==0 else .007
         box((.125-l/2)*sin(a),(.125-l/2)*cos(a),1.0050,.0010,l,.0006,ivory,0,(0,0,-a))
     for i in range(12):
         a=i*tau/12
-        with group((.0985*sin(a),.0985*cos(a),1.0054),(0,0,-a)):typeface('%03d'%(i*30),0,0,0,.0115,ivory,flat)
-    cyl(0,0,.9985,.0865,.003,card,n=72)
+        with group((.0985*sin(a),.0985*cos(a),1.0054),(0,0,-a)):typeface('%03d'%(i*30),0,-.0035,0,.0165,ivory,flat)
+    cyl(0,0,.9985,.0815,.003,card,n=72)
     for i in range(16):
         a=i*tau/16;l=.050 if i%4==0 else .036 if i%2==0 else .022
         mesh('Point',[(.010*cos(a),-.010*sin(a),1.0006),(l*sin(a),l*cos(a),1.0006),(-.010*cos(a),.010*sin(a),1.0006)],[(2,1,0)],red if i==0 else ink)
@@ -110,7 +110,7 @@ def scroll(length=.253,r=.021,seed=1,turns=3.4,m=sash):
 
 def band(z,r,m=red):ring(0,0,z,r+.0010,.0013,m,n=48)
 
-def towel(w=.15,front_=.33,back=.13,r=.0125):
+def towel(w=.15,front_=.205,back=.13,r=.0125):
     """A striped tea towel hung over a drawer pull. The pull runs along X at
     the origin; the towel falls in front and a little behind."""
     def at(u,t,out=0):
@@ -123,7 +123,8 @@ def towel(w=.15,front_=.33,back=.13,r=.0125):
     span=front_+back
     grid=[[at(i/26-.5,-back+span*k/54) for k in range(55)] for i in range(27)]
     sheet(grid,.0014,towelling)
-    for lo,hi in ((.268,.276),(.283,.302),(.309,.317)):
+    for lo,hi in ((-.062,-.054),(-.047,-.028),(-.021,-.013)):
+        lo+=front_;hi+=front_
         sheet([[at(i/26-.5,lo+(hi-lo)*k/3,.0009) for k in range(4)] for i in range(27)],.0003,stripe_)
 
 def lead(points,m=rubber,r=.0042):

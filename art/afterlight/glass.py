@@ -1,7 +1,7 @@
 """Borosilicate apparatus and the immersion refractometer."""
 from workshop import *
 from math import exp
-from benchwork import worktop, bath_service, nickel
+from benchwork import worktop, bath_service, satin
 from forms import loft
 from watch import lead
 from stores import reagent
@@ -19,6 +19,7 @@ water = material('Liquid distilled','dcebe9',.05)
 stock_amber = material('Liquid stock amber','c2560a',.62)
 stock_rose = material('Liquid stock rose','b31f3c',.62)
 stock_cyan = material('Liquid stock cyan','1487a8',.62)
+enamel = material('Fired enamel','f1ead6',.6)
 cork = material('Cork','a9814f',.86)
 
 def counter():
@@ -80,12 +81,14 @@ def flask(x,y,z,h,m,frac=.35,beaker=False,turn=0,fill='liquid'):
         # The surface climbs the glass at its edge.
         body+=[(radius(frac+.016)-.0155,frac+.016),(w-.012,frac+.007),(w-.030,frac+.002),(w-.060,frac),(0,frac)]
         with item(fill):lathe(0,0,0,body,m,64)
-        with group(rot=(0,0,-turn+R(-.5,.5))):
+        # Drawn over the glass by the game (world.js), never through it.
+        with item('etch'),group(rot=(0,0,-turn+R(-.5,.5))):
             for i in range(17 if beaker else 11):
-                v=.128+.045*i
-                box(0,-radius(v)-.004,v,.128 if i%4==0 else .066,.004,.0055,ivory,0)
-                if i%4==0:typeface(str(25+i*5),.112,-radius(v)-.002,v,.040,ivory)
-            typeface('ml',.0,-radius(.081)-.002,.081,.034,ivory)
+                # Fired enamel follows the wall of the glass.
+                v=.128+.045*i;q=radius(v)+.003;half=(.064 if i%4==0 else .033)/q
+                lathe(0,0,v,[(q,-.0036),(q+.002,-.0036),(q+.002,.0036),(q,.0036)],enamel,10,(0,0,-pi/2-half),2*half)
+                if i%4==0:wrapped(str(25+i*5),q+.001,v,.050,enamel,.130/q)
+            wrapped('ml',radius(.081)+.004,.081,.042,enamel)
 
 def rack():
     with item('rack'),up_close():
@@ -123,7 +126,7 @@ def rack():
         with group((.599,-.267,.919)):
             for j in range(3):
                 a=.008 if j==1 else 0
-                cyl(a,0,.014+j*.024,.092,.023,nickel)
+                lathe(a,0,.0025+j*.024,[(0,0),(.0885,0),(.0915,.0012),(.0925,.0040),(.0925,.0185),(.0915,.0215),(.0890,.0230),(0,.0230)],satin,96)
                 cyl(a,0,.026+j*.024,.082,.004,lens)
                 ring(a,0,.026+j*.024,.085,.0035,brass)
         for i,(x,y,turn) in enumerate([(.31,.27,.15),(.472,.305,-.14),(.578,.201,-.31)]):

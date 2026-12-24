@@ -2,12 +2,16 @@
 have been handled, journals, reagent bottles you can see into, tins and boxes.
 Each shelf is packed from a list so no two are alike. Metres, front to -Y."""
 import random
+from contextlib import nullcontext
 from workshop import *
 from forms import loft, rrect
 
 brown_glass=material('Liquid brown glass','6e2c07',.05)
 green_glass=material('Liquid green glass','5f9a7c',.05)
 clear_glass=material('Borosilicate wall','bad8db',.14,.67,coat=.55)
+# Ground glass is frosted right through: it shows its colour, not the room.
+amber_grip=material('Ground amber stopper','4a200a',.38,.02,coat=.35)
+green_grip=material('Ground green stopper','46654f',.38,.02,coat=.35)
 label_=material('Bottle label','d9cda8',.8)
 label_old=material('Bottle label foxed','bfa877',.86)
 salt=material('Salts white','d8d6cc',.92,speckle=90)
@@ -54,7 +58,7 @@ def tag_wrap(r,z,h,m,span=2.3,text_='',border=True,size=.02):
     lathe(0,0,0,[(r,z-h/2),(r+.0004,z-h/2),(r+.0004,z+h/2),(r,z+h/2)],m,48,(0,0,-pi/2-span/2),span)
     if border:
         for q in (-1,1):lathe(0,0,0,[(r+.0004,z+q*(h/2-.004)-.0008),(r+.0008,z+q*(h/2-.004)-.0008),(r+.0008,z+q*(h/2-.004)+.0008),(r+.0004,z+q*(h/2-.004)+.0008)],red,48,(0,0,-pi/2-span*.46),span*.92)
-    if text_:typeface(text_,0,-r-.0010,z,size,ink)
+    if text_:wrapped(text_,r+.0010,z,size,ink)
 
 def reagent(r,h,kind,tag,turn=0,fill=.7):
     """A round-shouldered reagent bottle. kind: brown, green or clear."""
@@ -70,8 +74,8 @@ def reagent(r,h,kind,tag,turn=0,fill=.7):
             with item('stock'):lathe(0,0,0,glass,brown_glass if kind=='brown' else green_glass,44)
         if tag%2:
             # Ground stopper with a flat finger grip.
-            with item('borosilicate' if kind=='clear' else 'stock'):
-                lathe(0,0,h-.008,[(neck*.78,0),(neck*.82,.008),(neck*1.2,.011),(neck*1.25,.015),(neck*.75,.019),(neck*.7,.024),(neck*1.05,.034),(neck*1.12,.043),(neck*.95,.052),(neck*.5,.057),(0,.058)],clear_glass if kind=='clear' else brown_glass,36)
+            with item('borosilicate') if kind=='clear' else nullcontext():
+                lathe(0,0,h-.008,[(neck*.78,0),(neck*.82,.008),(neck*1.2,.011),(neck*1.25,.015),(neck*.75,.019),(neck*.7,.024),(neck*1.05,.034),(neck*1.12,.043),(neck*.95,.052),(neck*.5,.057),(0,.058)],{'clear':clear_glass,'brown':amber_grip,'green':green_grip}[kind],36)
         else:
             lathe(0,0,h-.016,[(neck*1.24,0),(neck*1.34,.001),(neck*1.36,.020),(neck*1.28,.0235),(0,.0240)],stopper,40)
             for i in range(28):

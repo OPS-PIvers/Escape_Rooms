@@ -1,6 +1,8 @@
 """The station stores. Furniture, fasteners, lamps and instrument parts."""
+import bpy
+import studio
 from studio import *
-from math import radians
+from math import radians, tan
 
 teal = material('Dock enamel','235659',.34,.23,coat=.34)
 mint = material('Celadon enamel','72918b',.38,.21,coat=.18)
@@ -31,6 +33,22 @@ flat = (0,0,0)
 
 def typeface(label,x,y,z,size,m=ivory,rot=front):
     text(label,x,y,z,size,m,'Sans-Bold',rot,1.13)
+
+def wrapped(label,r,z,size,m=ivory,turn=0):
+    """Type that follows a round wall of radius r, centred on -Y (turned by
+    `turn`), so long words stay on the glass or the tin."""
+    before=set(bpy.data.objects)
+    text(label,0,0,0,size,m,'Sans-Bold',front,1.13)
+    deps=bpy.context.evaluated_depsgraph_get()
+    for o in set(bpy.data.objects)-before:
+        flat_=bpy.data.meshes.new_from_object(o.evaluated_get(deps))
+        base=o.matrix_world.copy();bpy.data.objects.remove(o)
+        # Reading axis and height in the caller's frame, whatever it is.
+        local=studio.transform.inverted()@base;points=[local@v.co for v in flat_.vertices]
+        for v,p in zip(flat_.vertices,points):
+            a=p.x/r+turn;v.co=((r-p.y)*sin(a),-(r-p.y)*cos(a),z+p.z)
+        if not flat_.materials:flat_.materials.append(m)
+        obj('Wrapped type',flat_,(0,0,0))
 
 def screw(x,y,z,r=.005):
     cyl(x,y,z,r,.003,steel,front,n=10)
@@ -121,7 +139,8 @@ def jar(x,y,z,h,m,label=''):
             for s in (-1,1):ring(0,0,.37+s*.132,.223,.007,red,n=24)
             typeface(label,0,-.226,.37,.094,ink)
 
-def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day):
+def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day,throw=0):
+    """A tube fitting. `throw` turns its hood away from the wall (radians)."""
     box(x,y,z,w,.165,.083,teal,.016)
     for dy in (-.036,.036):
         cyl(x,y+dy,z-.055,.0185,w-.13,glow,side)
@@ -132,13 +151,15 @@ def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day):
     box(x,y,z-.030,w-.07,.152,.006,cream if glow is not ruby else red,.002)
     for s in (-1,1):
         box(x+s*(w/2-.024),y,z-.044,.046,.15,.058,silver,.007)
-    light((x,y,z-.096),power,tint,w,(x,y,0),.14)
+    light((x,y,z-.096),power,tint,w,(x,y-tan(throw),z-1.096),.14)
 
 def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
     with group((x,y,z)):
         cyl(0,0,0,.145,.092,iron,front,.008)
-        ring(0,-.051,0,.128,.012,brass,front)
-        ball(0,-.055,0,.113,.074,.113,m)
+        with up_close():
+            ring(0,-.051,0,.128,.012,brass,front,72)
+            # A pressed glass bowl, seated under the ring.
+            lathe(0,-.050,0,[(.120*cos(k*pi/28),.079*sin(k*pi/28)) for k in range(15)],m,72,front)
         for i in range(-2,3):
             v=i*.041
             a=(.13**2-v*v)**.5

@@ -116,7 +116,7 @@ function box(parent,m,x,y,z,w,h,d,yaw=0,pitch=0,roll=0){
 function chapel(stones,scene){
   const x=-column,z=waterline(x)-3.7,F=at(x,.9,z,.62),lime=[.40,.405,.40],w=1.9,len=3.1,eaves=1.3,ridge=2.42;
   const g=new T.Group();g.applyMatrix4(F);scene.add(g);
-  const dark=matt(0x15191c,1),slate=[.075,.086,.098];
+  const dark=matt(0x2b3238,1),slate=[.075,.086,.098];
   // Solid behind the stones, so no daylight shows between them.
   const s=new T.Shape([new T.Vector2(-w/2+.09,-.3),new T.Vector2(w/2-.09,-.3),new T.Vector2(w/2-.09,eaves-.02),new T.Vector2(0,ridge-.10),new T.Vector2(-w/2+.09,eaves-.02)]);
   const core=new T.Mesh(new T.ExtrudeGeometry(s,{depth:len-.24,bevelEnabled:false}),dark);core.position.z=-len/2+.12;g.add(core);
@@ -133,7 +133,7 @@ function chapel(stones,scene){
   for(let i=0;i<15;i++)stones.put(F.clone().multiply(at(0,ridge+.045,-len/2+.08+i*.212)),.15,.07,.205,shade([.12,.125,.13]));
   // Windows: one candle in a jar behind the middle lancet, and the west light.
   for(const c of [-.95,0,.95])box(g,c===0?glow(0xff9a45,.55):glow(0x2c3640,.35),w/2-.10,.73,-c,.02,.5,.22);
-  box(g,glow(0xff9a45,.34),0,1.39,len/2-.1,.2,.46,.02);box(g,matt(0x3b2a1e),0,.32,len/2-.09,.42,.78,.03);
+  box(g,glow(0xff9a45,.34),0,1.39,len/2-.1,.2,.46,.02);box(g,matt(0x6a4a30),0,.36,len/2-.09,.46,.92,.03);
   // Bellcote on the seaward gable.
   for(const q of [-1,1])for(let i=0;i<4;i++)stones.put(F.clone().multiply(at(q*.2,ridge+.1+i*.12,len/2-.16)),.16,.115,.2,shade(lime));
   stones.put(F.clone().multiply(at(0,ridge+.6,len/2-.16)),.66,.08,.28,shade([.16,.165,.17]));
