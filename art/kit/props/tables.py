@@ -60,12 +60,12 @@ def training_table(w=1.5, d=0.6, h=0.74, *, folding=False):
     box(0, d * 0.2, h - 0.25, w - 0.3, 0.008, 0.32, F.panel_grey, 0.002)
 
 
-def puzzle_table(w=2.4, d=1.0, h=0.98, ends=None):
+def puzzle_table(w=2.4, d=1.0, h=0.98, ends=None, top=None):
     """High-top table in whitewashed laminate, slab ends to the floor.
     `ends` is another finish for the slabs and the modesty panel, their
-    front edges banded like the top."""
+    front edges banded like the top. `top` is another finish for the top."""
     mark("table", w=w, d=d, h=h)
-    box(0, 0, h - 0.019, w, d, 0.038, F.laminate_grey, 0.003)
+    box(0, 0, h - 0.019, w, d, 0.038, top or F.laminate_grey, 0.003)
     m = ends or F.laminate_grey
     for s in (-1, 1):
         # Run up past the top's rounded lower edge: two rounded edges meeting

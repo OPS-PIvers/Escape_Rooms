@@ -105,7 +105,7 @@ def print_server(label="PRINT"):
         box(0,0,.086,.39,.22,.152,beige,.007)
         box(0,-.111,.085,.386,.012,.141,beige,.005)
         # Recessed CD drive and eject button, air intakes and power switch.
-        box(-.09,-.118,.119,.17,.004,.038,F.panel_grey,.002)
+        box(-.09,-.1175,.119,.17,.002,.038,F.grey_plastic,0)
         box(-.09,-.121,.119,.166,.003,.034,beige,.001)
         box(-.096,-.123,.124,.147,.002,.014,F.laminate_grey,.001)
         box(-.032,-.124,.108,.021,.002,.005,F.panel_grey,.002)

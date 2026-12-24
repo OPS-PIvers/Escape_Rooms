@@ -97,7 +97,15 @@ export const albedo = `
     // the threads blend into plain cloth before they are too fine to see.
     float far=smoothstep(.0008,.0021,length(fwidth(at)));
     float weave=side.x*cloth(at.zy)+side.y*cloth(at.xz)+side.z*cloth(at.xy);
-    albedo=mix(vec3(dot(albedo,vec3(.3,.55,.15))),albedo,.74)*mix(1.,weave,.72*(1.-far));
+    vec3 plain=vec3(dot(albedo,vec3(.3,.55,.15)));
+    // The grey armchairs are a heathered cloth: light and dark yarns run up
+    // and down it.
+    float grey=(1.-smoothstep(.02,.05,(max(albedo.r,albedo.b)-min(albedo.r,albedo.b))/max(plain.g,.01)))*(1.-smoothstep(.26,.32,plain.g));
+    vec2 yarn=abs(n.y)>.6?at.xz:vec2(abs(n.x)>.6?at.z:at.x,at.y);
+    float across=length(fwidth(yarn));
+    float heather=(noise3(vec3(yarn.x*620.,yarn.y*26.,3.))-.5)*(1.-smoothstep(.0006,.0016,across))
+      +.6*(noise3(vec3(yarn.x*240.,yarn.y*11.,8.))-.5)*(1.-smoothstep(.0016,.0042,across));
+    albedo=mix(plain,albedo,.74)*mix(1.,weave,.72*(1.-far))*(1.+.40*heather*grey);
   }
   if(CARPET){
     // Under the room's cream light the picture's navy reads as bright blue.
@@ -165,7 +173,7 @@ export const detail = `
     float rolled=texture2D(wallMap,q*.667).r-.5
       +.7*(texture2D(wallMap,mat2(-1.,0.,0.,1.)*q*.41+.23).r-.5);
     float cloud=noise3(vec3(q*1.1,5.))-.5;
-    albedo*=1.+.17*rolled+.030*cloud;
+    albedo*=1.+.13*rolled+.020*cloud;
     height+=.00010*rolled*resolve(.003,footprint);
     float low=smoothstep(1.1,.25,at.y);
     float mark=smoothstep(.70,.90,noise3(vec3(q.x*5.,q.y*38.,6.)))*smoothstep(.5,.75,noise3(vec3(q.x*1.3,q.y*3.,8.)));
@@ -184,6 +192,14 @@ export const detail = `
     vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
     height+=.00020*cloth(q)*resolve(.0011,footprint);
     albedo*=1.+.10*(noise3(local*6.)-.5);
+  }else if(family==9&&n.y>.5&&coords.y>.5){
+    // The top of a shelved book: leaves ruled across its thickness, darker
+    // where they go down between the covers (books.py::_leaves).
+    float thick=(coords.y-.5)*.2,u=coords.x,wide=fwidth(u);
+    float leaf=(noise3(vec3(u*2600.,at.z*2.+at.x*2.,3.))-.5)*(1.-smoothstep(.00018,.0005,wide));
+    float sewn=(noise3(vec3(u*620.,at.z+at.x,8.))-.5)*(1.-smoothstep(.0007,.002,wide));
+    float side=min(u,thick-u);
+    albedo*=(1.+.42*leaf+.34*sewn)*(1.-.5*exp(-side*1100.))*vec3(.95,.93,.88);
   }else if(family==24){
     // Loop pile: the bright yarns stand up, with a little fuzz between.
     float yarn=dot(albedo,vec3(.3,.55,.15));

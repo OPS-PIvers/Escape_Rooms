@@ -14,11 +14,12 @@ paints one). Without it the spines are plain cloth with a white label.
         books(w, tallest, depth, rng=Random(4))
 """
 
+from functools import lru_cache
 from math import pi, sin
 from random import Random
 
 from forms import sheet
-from studio import box, cyl, gold, group, item, mark, plane, text
+from studio import box, cyl, gold, group, item, mark, obj, plane, surface, text
 
 from props import art
 from props import finishes as F
@@ -32,7 +33,8 @@ SPINE_COLS = 24
 SPINE_T = 0.045
 # A room whose spine pictures have no call number on them can number each
 # book as it is shelved: a function of the book's thickness that returns
-# (material, uv, width, height) for its label, or None to leave it off
+# a list of (material, uv, width, height, height above its foot), the parts
+# of its label from the bottom up, or nothing to leave it off
 # (art/media_center/shared.py).
 call_label = None
 # Titles for the big books that lie flat at the end of a row.
@@ -69,6 +71,22 @@ def spine_uv(j, variant, t):
     return mat, (uc - half, top - ch + 0.0015, uc + half, top - 0.0015)
 
 
+@lru_cache(None)
+def _leaves(t, d, h):
+    """A page block whose texture coordinates say where across its thickness
+    a point lies: x the distance from one cover in metres, y half plus five
+    times the whole thickness. A room's shader can rule leaves with them
+    (assets/js/media/daylight.js)."""
+    x, y, z = t / 2, d / 2, h / 2
+    verts = [(a, b, c) for c in (-z, z) for b in (-y, y) for a in (-x, x)]
+    faces = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (3, 2, 6, 7), (0, 4, 6, 2), (1, 3, 7, 5)]
+    return surface("Pages", verts, faces, F.pages, uv=[(a + x, 0.5 + 5 * t) for a, _, _ in verts])
+
+
+def _pages(y, z, t, d, h):
+    return obj("Pages", _leaves(t, d, h), (0, y, z))
+
+
 def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None):
     """One book of jacket colour j standing at the origin's foot: spine t
     wide at y = out facing -Y, bh tall, d deep, page edges on top.
@@ -86,7 +104,7 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None
         # Page block, set back from the boards' edges. It starts behind the
         # rounded back: corners buried in there bake black, and the shade
         # runs along the pages until the book looks hollow.
-        box(0, out + (d + 0.0075) / 2, bh / 2, t - 2 * board, d - 0.0095, bh - 0.006, F.pages, 0)
+        _pages(out + (d + 0.0075) / 2, bh / 2, t - 2 * board, d - 0.0095, bh - 0.006)
         for s in (-1, 1):
             box(s * (t / 2 - board / 2), out + d / 2, bh / 2, board, d, bh, m, 0)
         # The rounded back, a flattened half round proud of the boards.
@@ -96,7 +114,7 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None
         front = out + 0.004 - bulge - 0.0006
     else:
         box(0, out + d / 2, bh / 2, t - 0.0015, d, bh, m, 0)
-        box(0, out + d / 2 + 0.003, bh + 0.0006, t - 0.005, d - 0.008, 0.0012, F.pages, 0)
+        _pages(out + d / 2 + 0.003, bh + 0.0006, t - 0.005, d - 0.008, 0.0012)
         front = out - 0.0012
     if not imprint:  # The game wraps this volume in its own printed jacket.
         return
@@ -105,10 +123,8 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None
     else:
         # A white call-number label near the foot.
         box(0, front, 0.035, t * 0.8, 0.001, 0.03, F.label_white, 0)
-    label = call_label and call_label(t)
-    if label:
-        mat, uv, lw, lh = label
-        plane((0, front - 0.0004, 0.012 + lh / 2), lw, lh, mat, uv)
+    for mat, uv, lw, lh, up in call_label(t) if call_label else ():
+        plane((0, front - 0.0004, 0.012 + up + lh / 2), lw, lh, mat, uv)
 
 
 def reference_set(prefix, count, w, depth=.231, seed=216):

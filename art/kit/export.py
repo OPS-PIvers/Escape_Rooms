@@ -53,11 +53,12 @@ class Atlas:
         size = (int(w * density) + 2, int(h * density) + 2)
         self.charts.append((size, p[0], b, c, n, dest, indices, None, soft * density))
 
-    def drape(self, p, n, dest, corners, nx, ny, density):
+    def drape(self, p, n, dest, corners, nx, ny, density, soft=0.0):
         """One chart over a mesh whose first nx * ny faces are a lattice of
         quads, row by row: a rough stone or a saw blade, whose vertices are
         too far apart to hold a shadow's edge. Set obj["gridded"] =
-        (nx, ny, texels per metre) on the object."""
+        (nx, ny, texels per metre) on the object, and a fourth number to
+        spread its light over that many metres (see Rules.softness)."""
         loops = corners[: nx * ny * 4]
         k = nx + 1
         at = np.zeros((k * (ny + 1), 3), "f4")
@@ -74,7 +75,7 @@ class Atlas:
         (w, us), (h, vs) = run(1), run(0)
         size = (int(w * density) + 2, int(h * density) + 2)
         place = np.stack((us[loops % k], vs[loops // k]), axis=1)
-        self.charts.append((size, at, us, vs, facing, dest, np.arange(len(loops)), place, 0.0))
+        self.charts.append((size, at, us, vs, facing, dest, np.arange(len(loops)), place, soft * density))
 
     def lay(self, flat, matrix, n, dest, loops, density, soft=0.0):
         """One chart over the whole of a flat face that isn't a rectangle (a
@@ -328,8 +329,8 @@ def build_meshes(charts):
                 spread_by = soft if abs(facing[2]) < 0.5 or over and rules.soft_overhead else below if over else 0.0
                 charts.add(at, facing, lm, q, density, spread_by, rules.smallest_chart(name))
         if "gridded" in obj:
-            nx, ny, density = obj["gridded"]
-            charts.drape(p, n, lm, corners, int(nx), int(ny), density)
+            nx, ny, *look = obj["gridded"]
+            charts.drape(p, n, lm, corners, int(nx), int(ny), *look)
         longest = rules.longest_edge(obj.name, name, mat)
         if longest:
             p, n, uv, lm, tri = finer(p, n, uv, lm, tri, longest)

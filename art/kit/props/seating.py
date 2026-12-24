@@ -343,17 +343,14 @@ def nesting_chair(arms=True, *, folding=False):
     # Back: mesh panel curved round the sitter inside a moulded frame.
     by, bz, tilt = 0.25, seat + 0.33, 0.16
     with group((0, by, bz), rot=(-tilt, 0, 0)):
-        grid = []
-        for i in range(7):
-            z = -0.2 + i * 0.4 / 6
-            hw = 0.215 - 0.02 * (z / 0.2) ** 2
-            row = []
-            for j in range(11):
-                u = -1 + j / 5
-                row.append((u * hw, -0.05 * u * u + 0.012 * (z / 0.2) ** 2, z))
-            grid.append(row)
+        def back(u, z):
+            return u * (0.215 - 0.02 * (z / 0.2) ** 2), -0.05 * u * u + 0.012 * (z / 0.2) ** 2, z
+
+        grid = [[back(-1 + j / 5, -0.2 + i * 0.4 / 6) for j in range(11)] for i in range(7)]
         sheet(grid, 0.008, F.mesh_black, name="Mesh back")
-        frame = [p for p in grid[0]] + [grid[i][-1] for i in range(1, 7)] + [p for p in reversed(grid[-1])] + [grid[i][0] for i in range(5, 0, -1)]
+        # The moulded frame bends more finely than the mesh it holds.
+        across, up = [-1 + j / 10 for j in range(21)], [-0.2 + i * 0.04 for i in range(1, 10)]
+        frame = [back(u, -0.2) for u in across] + [back(1, z) for z in up] + [back(-u, 0.2) for u in across] + [back(-1, -z) for z in up]
         tube([(x, y + 0.002, z) for x, y, z in frame], 0.012, F.black_plastic, closed=True)
         # Spine down the back to the seat.
         tube([(0, 0.01, -0.2), (0, 0.05, -0.27), (0, 0.04, -0.33)], 0.016, F.black_plastic, bezier=True)

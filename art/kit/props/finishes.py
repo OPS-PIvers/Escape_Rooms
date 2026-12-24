@@ -45,7 +45,7 @@ SPECS = {
     "chair_grey": (material, ("Pale grey felt", "b4b4b0", 0.88), dict(speckle=80, micro=300)),
     "sofa_blue": (material, ("Sectional blue felt", "2c3751", 0.85), dict(speckle=40)),
     "chair_navy": (material, ("Armchair navy felt", "2f4367", 0.86), dict(speckle=60, micro=300)),
-    "chair_ash": (material, ("Armchair ash felt", "868684", 0.88), dict(speckle=90, micro=300)),
+    "chair_ash": (material, ("Armchair ash felt", "787877", 0.88), dict(speckle=90, micro=300)),
     "chair_red": (material, ("Armchair red felt", "9a3a34", 0.88), dict(speckle=140, micro=300)),
     "sofa_vinyl": (material, ("Sofa seat vinyl", "172747", 0.46), dict(coat=0.05)),
     "sofa_back": (material, ("Sofa back fabric", "24395c", 0.8), {}),
@@ -221,7 +221,7 @@ SPECS = {
     "honey": (timber, ("Honey oak", (3.9, 6.3, 6.7), 0.45, 0.12), {}),
     "maple": (timber, ("School maple", (3.95, 8.0, 11.0), 0.44, 0.12), {}),
     # Pale laminates with a printed ash grain: grey-beige, and whitewashed.
-    "greige": (timber, ("Greige ash", (2.7, 7.5, 14.9), 0.5, 0.05), {}),
+    "greige": (timber, ("Greige ash", (1.78, 4.95, 10.7), 0.5, 0.05), {}),
     "whitewash": (timber, ("Whitewashed ash", (5.7, 17.8, 38.0), 0.5, 0.05), {}),
     "door_walnut": (timber, ("Door walnut", (0.82, 1.5, 2.3), 0.48, 0.12), {}),
     "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),

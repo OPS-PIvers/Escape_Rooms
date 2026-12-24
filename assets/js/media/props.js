@@ -412,13 +412,18 @@ function glazing(scene) {
         vec2 a = smoothstep(lo-soft,lo+soft,q)*(1.-smoothstep(hi-soft,hi+soft,q));
         return a.x*a.y;
       }
-      // A bank of windows as the glass sees it: snow light, the darker shade
-      // drawn down over the top, and the mullions between.
-      vec3 bay(vec2 q, vec2 lo, vec2 hi){
-        float shade = smoothstep(1.86,1.94,q.y);
-        float bars = smoothstep(.03,.07,abs(fract((q.x-lo.x)/(hi.x-lo.x)*3.)-.5)*-(hi.x-lo.x)/3.+(hi.x-lo.x)/6.);
+      // A bank of windows as the glass sees it: snow light, a dark shade
+      // drawn down over the top of each pane, and the posts between
+      // (shell.py::window_bay). drops: how far down each shade is, from q.x's
+      // low end up. fine: how much of the wall one pixel covers.
+      vec3 bay(vec2 q, vec2 lo, vec2 hi, vec3 drops, float fine){
+        vec2 post = lo.x+.3*(hi.x-lo.x)+vec2(-.02,.54);
+        float drop = q.x<post.x ? drops.x : q.x<post.y ? drops.y : drops.z;
+        float shade = smoothstep(-fine,fine,q.y-(hi.y-.03-drop));
+        float bar = min(min(abs(q.x-post.x),abs(q.x-post.y))-.03,abs(q.y-hi.y+.52)-.025+shade);
         vec3 snow = mix(vec3(.62,.70,.80),vec3(.95,1.02,1.13),1.-smoothstep(1.0,1.7,q.y))*.62;
-        return mix(vec3(.16,.17,.18),mix(snow,vec3(.36,.39,.44),shade),.25+.75*bars);
+        vec3 pane = mix(snow,vec3(.075,.08,.09),shade);
+        return mix(vec3(.05,.052,.058),pane,smoothstep(-fine,fine,bar));
       }
       void main(){
         vec3 n = normalize(face), v = normalize(p-cameraPosition), r = reflect(v,n);
@@ -443,13 +448,19 @@ function glazing(scene) {
           vec3 tiles = mix(vec3(.05,.055,.065),vec3(.56,.57,.58),lit)
             + vec3(1.,.985,.94)*4.6*on*within(over-cell,vec2(-.285),vec2(.285),soft);
           sky = mix(sky,tiles,inside*(1.-smoothstep(11.,19.,up)*.7));
-          vec3 east = p+r*((14.3-p.x)/r.x);
+          float reach = (14.3-p.x)/r.x, away = length(p-cameraPosition);
+          vec3 east = p+r*reach;
+          float fine = .004+.0011*(reach+away);
           for(int i=0;i<3;i++){
-            vec2 lo = vec2(4.205-2.55*float(i),.8), hi = vec2(6.245-2.55*float(i),2.5);
-            sky = mix(sky,bay(east.zy,lo,hi),within(east.zy,lo,hi,.13)*step(east.y,2.9));
+            vec2 lo = vec2(4.2-2.55*float(i),.8), hi = vec2(6.25-2.55*float(i),2.6);
+            vec3 drops = i==0 ? vec3(.26,.26,.56) : i==1 ? vec3(.74,1.2,.40) : vec3(.42,.26,.26);
+            sky = mix(sky,bay(east.zy,lo,hi,drops,fine),within(east.zy,lo,hi,fine));
           }
-          vec3 north = p+r*((-9.-p.z)/min(r.z,-1e-4));
-          sky = mix(sky,bay(north.xy,vec2(9.65,.8),vec2(13.15,2.5)),step(r.z,-.001)*step(north.y,2.9)*within(north.xy,vec2(9.65,.8),vec2(13.15,2.5),.13));
+          reach = (-9.-p.z)/min(r.z,-1e-4);
+          vec3 north = p+r*reach;
+          fine = .004+.0011*(reach+away);
+          sky = mix(sky,bay(north.xy,vec2(9.65,.8),vec2(13.15,2.6),vec3(.24,.24,.36),fine),
+            step(r.z,-.001)*within(north.xy,vec2(9.65,.8),vec2(13.15,2.6),fine));
         }
         // Held at your shoulder, the flashlight finds you when you face it.
         float back = 1.-max(dot(r,-v),0.);

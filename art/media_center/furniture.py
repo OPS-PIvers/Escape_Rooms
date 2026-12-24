@@ -132,13 +132,15 @@ OVALS = (-1.44, -4.85)
 # as they stand in the photos.
 LOUNGE_CLOTH = {2: "chair_red", 4: "chair_ash", 5: "chair_ash", 11: "chair_red"}
 PRIVACY = ((13.8, -6.68, 0.46), (13.8, -8.65, 0.30))  # x, y, how far to its right the table stands
-# Centre the complete reading group between the high-tops and booths.
-# Each L has its own low table; the north one is the games chest (CHEST in
-# assets/js/media/walk.js). Keep every shelf attached to its L.
-READING = (3.0, -4.1)
-CHEST = (READING[0] + 0.38, READING[1] + 0.18)
-LOW_TABLE = (READING[0] - 0.38, READING[1])  # the long one, 0.62 x 0.98
-SECTIONALS = ((READING[0]-.5, READING[1]+1.35, 0.0), (READING[0]+.5, READING[1]-1.35, pi))
+# The reading group, between the high-tops and booths and down toward the
+# south pillars (the plan's dashed box, and IMG_3307 and 3308): two corner
+# couches facing each other well apart, open carpet between them and a low
+# table of its own in front of each. The north one is the games chest
+# (CHEST in assets/js/media/walk.js). Keep every shelf attached to its L.
+READING = (3.0, -4.75)
+CHEST = (READING[0], -3.92)
+LOW_TABLE = (READING[0] - 0.13, -5.52)  # 1.1 x 0.62, its long side to the couch
+SECTIONALS = ((READING[0]-.5, READING[1]+2, 0.0), (READING[0]+.5, READING[1]-2, pi))
 # How each high-top stool was left: how far it was pulled out, slid along
 # the table and turned. Nobody tucks them all in square.
 PUSHED = (
@@ -161,7 +163,7 @@ def lounge(c):
     for n, (hx, hy) in enumerate(HIGHTOPS):
         name = "puzzle-table" if n == 0 else "hightop"
         with item(name), group((hx, hy, 0), rot=(0, 0, pi / 2)):
-            puzzle_table(2.25, ends=F.whitewash)
+            puzzle_table(2.25, ends=F.whitewash, top=F.whitewash)
             if n == 0:
                 # The aides' lighthouse jigsaw, done but for four pieces in
                 # a row near the top right of the sky, and its box.
@@ -232,8 +234,8 @@ def lounge(c):
                 sign_holder(*((("WINTER", "READS"), F.enamel_red) if n else (("WORLD", "LIT", "PICKS"), F.poly_navy)))
             with group((-0.26 if n else 0.62, -0.05, 1.0), rot=(0, 0, -0.07)):
                 cover_stand(order[9], 0.86, boards=COVERS)
-    with item("table-low"), group((*LOW_TABLE, 0), rot=(0, 0, 0.05)):
-        cube_table(wood="greige", long=0.98)
+    with item("table-low"), group((*LOW_TABLE, 0), rot=(0, 0, pi / 2 + 0.05)):
+        cube_table(wood="greige", long=1.1)
     with item("game-chest"), group((*CHEST, 0)):
         cube_table(lid="game-lid", wood="greige")
         with item("game-pieces"),group((.156,0,.34)):

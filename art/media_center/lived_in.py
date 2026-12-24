@@ -98,10 +98,11 @@ def bottle(m, cap, stickers=()):
 def pencil_case(m):
     """A soft zip pouch with pens in it, lying on its side."""
     rings = []
-    for k in range(13):
-        u = k / 12 * 2 - 1
+    for k in range(21):
+        # Closer together toward the ends, which round over.
+        u = sin(pi * (k / 20 - .5))
         full = (1 - abs(u) ** 5) ** .5
-        rings.append([(u * .106, y * (.62 + .38 * full), z * (.35 + .65 * full) + .003) for y, z, _ in rrect(.078, .046, .021, 5, 0, 0, .023)])
+        rings.append([(u * .106, y * (.56 + .44 * full), z * (.30 + .70 * full) + .003) for y, z, _ in rrect(.078, .046, .021, 8, 0, 0, .023)])
     loft(rings, m, name="Pencil case")
     tube([(-.098, .004, .036), (-.06, .002, .0475), (0, 0, .0495), (.06, .002, .0475), (.098, .004, .036)], .0022, F.black_plastic, bezier=True)
     tube([(.075, .001, .0475), (.088, -.004, .053), (.096, -.010, .046)], .0014, F.silver, bezier=True)
