@@ -19,8 +19,9 @@ wellington = material('Wellington rubber','20271f',.42,coat=.2)
 zinc = material('Soft lead','8b9195',.46,.62)
 canvas_ = material('Suitcase fibre','5d3420',.5,speckle=22,micro=300,coat=.08)
 hemp = material('Hemp hawser','9b8054',.86,speckle=60)
-kettle = material('Kettle glaze blue','1c3f66',.26,.05,coat=.45)
+kettle = material('Kettle glaze blue','1c3f66',.36,.05,coat=.40)
 lining = material('Boot lining','b3a88c',.85)
+leg_lining = material('Boot leg lining','7d745e',.92)
 enamelware = material('White hollowware','e4e1d4',.22,coat=.4)
 beech = oak
 blade = material('Polariser film','22282a',.10,.22,coat=.7)
@@ -274,7 +275,7 @@ def wellington_boot(hand):
         rows.append(row)
     loft(rows,wellington,cap=(False,True))
     # Inside of the leg, dark, with its cotton lining turned over the top.
-    loft([[(a*cos(k*tau/64),y+b*sin(k*tau/64),z) for k in range(64)] for a,b,y,z in ((.0540,.0594,.0507,.3385),(.0500,.0540,.0500,.260),(.0440,.0470,.0490,.190))],soot,cap=(False,True))
+    loft([[(a*cos(k*tau/64),y+b*sin(k*tau/64),z) for k in range(64)] for a,b,y,z in ((.0540,.0594,.0507,.3385),(.0530,.0580,.0506,.322),(.0520,.0566,.0504,.300),(.0500,.0540,.0500,.260),(.0440,.0470,.0490,.190))],leg_lining,cap=(False,True))
     roll=[(.0600,.337),(.0612,.343),(.0600,.3490),(.0575,.3500),(.0556,.3470),(.0546,.341),(.0543,.330)]
     loft([[(r*cos(k*tau/64),.0507+(r+.0054)*sin(k*tau/64),z) for k in range(64)] for r,z in roll],lining,cap=(False,False))
     # Sole and heel: one outline, waisted under the arch.
@@ -382,8 +383,8 @@ def brew():
             for i in range(3):ring(-.026-i*.008,0,.086,.0068,.0014,brass,side)
         tube(smooth([(.05,.045,.030),(.105,.085,.012),(.165,.135,.011),(.198,.150,.030),(.212,.139,.066),(.2225,.1445,.083)],5),.008,rubber)
         with group((0,0,.058),(0,0,.5)):
-            lathe(0,0,0,[(0,0),(.098,0),(.107,.01),(.106,.03),(.092,.082),(.066,.116),(.052,.124),(.052,.128),(0,.128)],kettle,64)
-            lathe(0,0,.128,[(.05,0),(.045,.009),(.02,.016),(.006,.018),(.006,.024),(.013,.031),(.012,.041),(0,.045)],kettle,40)
+            lathe(0,0,0,[(0,0),(.098,0),(.1045,.003),(.1068,.010),(.1072,.020),(.1060,.032),(.1032,.046),(.0988,.062),(.0928,.080),(.0850,.097),(.0760,.110),(.0665,.1185),(.0575,.1232),(.0525,.1250),(.0520,.128),(0,.128)],kettle,64)
+            lathe(0,0,.128,[(.0505,0),(.0500,.0035),(.0470,.0078),(.0400,.0115),(.0300,.0145),(.0180,.0168),(.0085,.0180),(.0062,.0200),(.0062,.0240),(.0095,.0275),(.0128,.0320),(.0134,.0365),(.0115,.0415),(.0065,.0445),(0,.0452)],kettle,40)
             ring(0,0,.004,.1035,.004,black,n=64)
             tube([(.085,0,.04),(.125,0,.066),(.139,0,.106),(.162,0,.121)],.0135,kettle,bezier=True,res=5)
             # A sprung steel bail, with a turned grip that follows its curve.
@@ -610,7 +611,10 @@ def polariscope():
     box(0,-.156,.358,.02,.006,.018,red,.002)
     knob(.15,-.182,.05,.018)
     plaque('STRAIN   VIEWER',-.03,-.182,.017,.2,.022,ivory,ink)
-    tube([(.12,.17,.05),(.2,.235,.02),(.05,.28,.012)],.005,rubber,bezier=True)
+    # Its flex lies along the bench and climbs to its own outlet.
+    cyl(.118,.176,.05,.0085,.014,black,front,.002)
+    tube([(.118,.176,.05),(.150,.222,.020),(.085,.302,.0052),(-.095,.352,.0052),(-.245,.420,.0055),(-.296,.468,.030),(-.300,.4925,.110),(-.300,.4965,.2065),(-.300,.4965,.2360)],.0050,rubber,bezier=True,steps=14)
+    with group((-.300,.5105,.284)):socket(1,0)
     # Sprung fingers that used to grip the front sheet: one at each side, one
     # from the top and two from below. They and what they grip turn with the ring.
     with item('mov-ring'):

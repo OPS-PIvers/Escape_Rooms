@@ -47,16 +47,16 @@ const fragmentShader=`
         *smoothstep(-.4,.35,along)*smoothstep(reach+1.,reach-.5,along)*smoothstep(.93,1.02,r);
       float power=thrown*(.21+.19*lamp)*exp(-max(along-1.,0.)*.42);
       // The liquid gathers the light into a bright heart in the middle of it.
-      float heart=exp(-pow(side/.30,2.))*exp(-pow((along-1.42)/.42,2.))*smoothstep(1.,1.08,r)*k.y;
+      float heart=exp(-pow(side/.30,2.))*exp(-pow((along-1.30)/.52,2.))*smoothstep(1.,1.08,r)*k.y;
       float fade=smoothstep(3.7,2.4,r);
       // Seen past the liquid's edge, the thick foot of the glass carries its
       // colour round and dims the bench below it.
-      float foot=smoothstep(.70,.88,r)*smoothstep(1.03,.97,r)*.46;
+      float foot=smoothstep(.70,.88,r)*smoothstep(1.01,.95,r)*.30;
       // Clear water and its glass hold back very little.
       float clear_=smoothstep(.40,.75,min(ink.r,min(ink.g,ink.b)));power*=1.-.72*clear_;near*=1.-.35*clear_;foot*=1.-.80*clear_;rim*=1.-.50*clear_;
       float dark=clamp(under+rim+near+power+foot,0.,.78)*fade;
       vec3 stain=mix(vec3(.55),ink,.75*k.y);
-      gl_FragColor=vec4((stain*power*.62+ink*ink*foot*.62+(ink*.8+.2)*heart*(.05+.17*lamp))*fade,dark);
+      gl_FragColor=vec4((stain*power*.62+ink*ink*foot*.62+(ink*.8+.2)*heart*(.03+.08*lamp))*fade,dark);
     }else if(k.x<1.5){
       // A wellington's sole, u in centimetres: toe forward, outside edge out.
       vec2 p=u;p.x-=.45*smoothstep(-4.,9.,p.y)*exp(-pow((p.y-4.)/9.,2.));
@@ -104,6 +104,18 @@ export function underBottles(set){
   return group;
 }
 
+// The rubber feet of the two loose stools are too small for the light bake to
+// ground them. Plan position and heading as in instruments.py.
+export function underStools(){
+  const feet=[];
+  for(const [x,y,turn] of [[-2.72,-.42,.3],[2.73,-.98,1.1]])for(let i=0;i<4;i++){
+    const a=Math.PI/4+i*Math.PI/2+turn;
+    feet.push(at(x+.197*Math.cos(a),.0021,-y-.197*Math.sin(a),-Math.PI/2));
+  }
+  const patch=shadows(.0155,feet,.004);patch.name="contact";
+  return patch;
+}
+
 // One flat patch for each mark, all in one draw.
 export function marks(set){
   const position=[],uv=[],kind=[],shape=[],dye=[],index=[];
@@ -117,13 +129,14 @@ export function marks(set){
     }
     index.push(n,n+1,n+2,n,n+2,n+3);
   };
-  // Each body of liquid on the island stands in a vessel a little wider.
+  // Each body of liquid on the island stands in a vessel a little wider. A
+  // coloured bottle is its own vessel, rounded in at the foot.
   const seen=new Set();
   for(const name of ["liquid","stock"])for(const mesh of set.parts[name]?.children??[]){
     const {stand,reach,pigment}=mesh.geometry.attributes;
     if(!stand)continue;
     for(let i=0;i<stand.count;i++){
-      const x=stand.getX(i),y=stand.getY(i),z=stand.getZ(i),r=reach.getY(i)*1.05,key=[x,z].map(v=>v.toFixed(2)).join();
+      const x=stand.getX(i),y=stand.getY(i),z=stand.getZ(i),r=reach.getY(i)*(name==="stock"?.93:1.05),key=[x,z].map(v=>v.toFixed(2)).join();
       if(seen.has(key)||y<top-.002||y>top+.02||r<.028)continue;
       seen.add(key);
       const from=[x-.64,z+.78],far=Math.hypot(...from)||1,m=3.8;

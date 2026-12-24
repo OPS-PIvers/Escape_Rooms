@@ -63,6 +63,8 @@ function pilotChart(g,h,c,picture){
     if(r<.17||x>x0+3*w-14)continue;
     const cx=(x-x0)%w-w/2,cy=(y-y0)%t-t/2;
     if(Math.abs(cx)<58&&Math.abs(cy)<34)continue;
+    // Clear of the grid lines and of the two bearings in each square.
+    if(Math.abs(cy)>t/2-12||cx<-28&&cx>-98&&Math.abs(cy)>t/2-46)continue;
     g.fillText(Math.round(4+i*2.1+6*r+3*Math.sin(j*.9)),x,y);
   }
   g.lineWidth=1.6;g.strokeStyle=ink;
@@ -109,7 +111,7 @@ function printed(parts,c) {
     sheet.onload=()=>{pilotChart(chart.material.map.image.getContext("2d"),1000*.817/1.16,c,sheet);chart.material.map.needsUpdate=true};
     sheet.src=asset(prints.chart);
   }
-  label(parts.index,.458,.225,1480,v(3.092,.952,-1.509),[-Math.PI/2,-Math.PI/2-.02,0,"YXZ"],(g,h)=>{
+  label(parts.index,.348,.171,1950,v(3.12,.952,-1.509),[-Math.PI/2,-Math.PI/2-.02,0,"YXZ"],(g,h)=>{
     paper(g,h);
     g.font="bold 58px monospace";
     for(let i=0;i<6;i++){
@@ -341,7 +343,7 @@ export function apparatus(scene,parts,c,dye,view,probe,film){
   c.board.posts.forEach((k,i)=>{
     const x=(k%5-2)*.16,y=(2-Math.floor(k/5))*.16;
     touch(group,.135,.135,.05,x,y,.028,"mirror"+i);
-    touch(group,.14,.07,.14,(i-2)*.236,-.375,.2525,"mirror"+i);
+    touch(group,.14,.07,.14,(i-2)*.236,-.375,.1445,"mirror"+i);
     label(group,.030,.022,2000,v(x-.0625,y+.0660,.0022),[0,0,0],(g,h)=>{
       g.fillStyle="#141b1c";g.fillRect(0,0,1000,h);
       g.fillStyle="#cfc9b4";g.font="bold 600px monospace";g.fillText(i+1,500,h*.54);

@@ -45,7 +45,7 @@ def receiver():
         for x,label in [(-.336,'GAIN'),(-.172,'BAND'),(-.032,'AFC')]:
             knob(x,-.269,.158,.047)
             typeface(label,x,-.258,.062,.015)
-        typeface('TUNE',.323,-.258,.047,.015)
+        typeface('TUNE',.323,-.258,.0525,.015)
         # The main tuning control, geared down, with a spinner for the finger.
         # The game turns it with the dial, so it is a piece of its own.
         cyl(.323,-.264,.158,.092,.012,iron,front,.003,72)
@@ -158,17 +158,17 @@ def reference():
         x=(i%3-1)*.443
         z=.566-i//3*.33
         with item('mov-'+c):
-            box(x,-.283,z,.43,.052,.309,wood,.006)
-            box(x,-.144,z-.134,.399,.313,.023,mat)
-            for s in (-1,1):box(x+s*.194,-.141,z-.068,.012,.312,.131,oak)
-            plaque(c,x,-.313,z+.059,.127,.088,brass,black)
-            pull(x,-.312,z-.059,.162,brass)
+            box(x,-.274,z,.43,.028,.309,wood,.006)
+            box(x,-.138,z-.134,.399,.290,.023,mat)
+            for s in (-1,1):box(x+s*.194,-.1385,z-.068,.012,.289,.131,oak)
+            plaque(c,x,-.292,z+.059,.127,.088,brass,black)
+            pull(x,-.291,z-.059,.162,brass)
         with item('mov-glass'+c):
             cyl(x,-.155,z-.083,.102,.062,brass)
             ring(x,-.155,z-.048,.092,.007,black)
             ball(x,-.155,z-.052,.087,.087,.022,lens)
     with item('index'):
-        with group((0,-.418,0),(0,0,-.02)):
+        with group((0,-.390,0),(0,0,-.02),(.76,.76,1)):
             box(0,0,.021,.494,.261,.035,blue,.008)
             box(0,0,.041,.462,.234,.014,linen)
             box(0,0,.05,.008,.249,.009,aged)
@@ -207,17 +207,18 @@ def optical():
         typeface('REFERENCE',-.58,-.192,.346,.026)
         for i in range(7):box(.575,-.19,.15+i*.019,.142,.002,.008,black)
         for s in (-1,1):knob(-.579,-.191,.485+.276*s,.053)
-        box(0,-.367,.0425,1.429,.363,.085,teal,.018)
+        # The desk stops just short of the counter's front edge.
+        box(0,-.3058,.0425,1.429,.2405,.085,teal,.018)
         for i in range(5):
             x=i*.236-.472
             grip=lambda r,z,cut:[((r-cut*(.5-.5*cos(28*q*tau/168))**2)*cos(q*tau/168),(r-cut*(.5-.5*cos(28*q*tau/168))**2)*sin(q*tau/168),z) for q in range(168)]
-            with group((x,-.443,0)):
+            with group((x,-.335,0)):
                 cyl(0,0,.0865,.069,.006,iron,b=.0015,n=72)
                 loft([grip(.0630,.089,0),grip(.0645,.0915,.0010),grip(.0650,.0950,.0030),grip(.0645,.1180,.0030),grip(.0635,.1235,.0016),grip(.0610,.1275,0),grip(.0560,.1300,0)],bakelite)
             # The bar on top is live: it turns with its mirror (interlock.js).
-            cyl(x,-.443,.135,.051,.012,brass,n=72)
+            cyl(x,-.335,.135,.051,.012,brass,n=72)
             # Its number lies behind it, where you look down at the panel.
-            typeface('M'+str(i+1),x,-.248,.0853,.040,ivory,flat)
+            typeface('M'+str(i+1),x,-.2285,.0853,.034,ivory,flat)
         # Its flex drops off the back of the cabinet, lies along the bench and
         # climbs to the outlet on the splashback.
         with group((.870,.3445,.284)):socket(1,0)
@@ -427,7 +428,7 @@ def walls():
             plane((-1.77,.194,.81),1.16,.817,atlas,artUV['chart'])
         with item('headset'),up_close(),group((-.95,.322,.735)):
             from props.recording import headphones
-            headphones()
+            headphones(steps=18)
         with item('telephone'),up_close(),group((-1.13,-.04,0),(0,0,.24)):
             telephone_set()
         with item('west'),up_close():

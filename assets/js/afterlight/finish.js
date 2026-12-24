@@ -226,6 +226,8 @@ if(family>=20){
     float tarnish=cloud(at*9.),spot=cloud(at*58.);
     albedo*=.8+.34*tarnish+.05*(spot-.5);
     dr=.05+.17*(tarnish-.48)+.07*(spot-.5);
+    // Handles, latches and rods are satin: hands and wire wool see to that.
+    dr+=.17*smoothstep(40.,130.,sqrt(dot(bendX,bendX)+dot(bendY,bendY))/max(footprint,1e-5));
     if(abs(plain.z)>.9&&at.y<.62&&at.z<7.72&&dot(bendX,bendX)+dot(bendY,bendY)<1e-6){
       // The kick plates are chequered steel. Boots keep the tops of the bars
       // bright, and what they bring in stays in the hollows, low down.

@@ -88,7 +88,9 @@ const fragmentShader=`
     if(dot(away,away)<.1)away=normalize(d-normalize(m)*dot(d,normalize(m)));
     // What stands behind: the copied frame, read where that line of sight
     // reaches the bench or the wall beyond.
-    float throwing=away.y<-1e-3?min(.42,(body.y-.004-out_.y)/away.y):.42;
+    // The narrow tubes stand right in front of their frosted strip.
+    float reach=body.w<.024?.09:.42;if(body.w<.024){away.y*=.35;open_=1.;}
+    float throwing=away.y<-1e-3?min(reach,(body.y-.004-out_.y)/away.y):reach;
     vec3 beyond=out_+away*(floor_<across&&d.y<0.?.012:max(.004,throwing));
     vec4 s=clip*vec4(beyond,1.);
     vec2 uv=s.xy/s.w*.5+.5;
@@ -111,7 +113,24 @@ const fragmentShader=`
         behind=mix(foot*foot,behind,open_);
       }
     }else behind=vec3(.30,.34,.35);
+    // A thick brown or green bottle passes light and shade but no picture: the
+    // bench it stands on glows in its lower half and the room darkens the rest.
+    bool bottle=tint.a<.2;
+    if(bottle){
+      vec3 bench=vec3(0.);float seen=0.;
+      if(moving<.5)for(int i=0;i<8;i++){
+        float t=float(i)*.785+.2;
+        vec4 f=clip*vec4(body.x+cos(t)*body.w*2.,body.y,body.z+sin(t)*body.w*2.,1.);vec2 p=f.xy/f.w*.5+.5;
+        float in_=step(max(abs(p.x-.5),abs(p.y-.5)),.495);vec3 b=texture2D(colour,clamp(p,.002,.998)).rgb;
+        bench+=b*b*in_;seen+=in_;
+      }
+      bench=mix(vec3(.30,.31,.30)*(.25+lamp*.5),bench/max(seen,1.),step(.5,seen));
+      vec3 room=textureLod(reflection,vec3(-away.x,away.y,away.z),3.5).rgb*1.1;
+      behind=mix(room,bench,smoothstep(.25,-.55,away.y));
+    }
     vec3 kept=pow(max(ink,vec3(.002)),vec3(path*10.));
+    // Seen edge on there is the most glass to look through.
+    if(bottle)kept=pow(kept,vec3(1.35))*mix(kept*.55,vec3(1.),smoothstep(.05,.55,facing));
     // A little light is scattered on the way, most of it from the window side.
     float haze=1.-exp(-path*5.5);
     float north=.5-.5*d.z;
@@ -125,9 +144,20 @@ const fragmentShader=`
     // The copied room is too far off to be mirrored sharply this near: a lamp
     // housing would land on the liquid as a dark block.
     c0=mix(c0,textureLod(reflection,vec3(-e.x,e.y,e.z),3.6).rgb*1.6,fresnel*(surface>.5?1.:.35));
+    if(bottle){
+      // Polished glass outside: the panes, the lamp and the tubes stand in it.
+      c0+=textureLod(reflection,vec3(-e.x,e.y,e.z),1.5).rgb*(.045+.5*pow(1.-facing,5.));
+      if(world.z<3.45){
+        vec2 pane=world.xy+e.xy*((-3.39-world.z)/min(e.z,-.0005)),edge=abs(pane-vec2(0.,1.84))-vec2(2.53,.82);
+        float bars=smoothstep(.02,.10,abs(fract(pane.x/.855+.5)-.5));
+        c0+=vec3(.44,.74,1.03)*(1.-smoothstep(-.10,.10,max(edge.x,edge.y)))*bars*smoothstep(0.,.4,-e.z)*(.075+.6*pow(1.-facing,5.));
+        c0+=vec3(1.,.62,.28)*lamp*1.5*pow(max(0.,dot(e,normalize(vec3(.64,1.42,-.78)-world))),500.);
+        c0+=vec3(.62,.86,1.)*.8*pow(max(0.,dot(e,normalize(vec3(sign(world.x)*1.93,2.8,world.z*.5)-world))),260.);
+      }
+    }
     // The meniscus: the lifted edge catches the light as a fine bright line.
     float lip=smoothstep(.006,.0015,abs(world.y-top))*(1.-smoothstep(.86,.99,n.y));
-    c0+=lip*(.05+.25*kept)*vec3(.7,.86,1.);
+    if(!bottle)c0+=lip*(.05+.25*kept)*vec3(.7,.86,1.);
     gl_FragColor=vec4(sqrt(max(c0,vec3(0.))),1.);
   }`;
 

@@ -58,7 +58,7 @@ export function interlock(c,reflection){
     [new T.BoxGeometry(.078,.0075,.0125),black,at(0,.0036,0)],
     [new T.BoxGeometry(.070,.0012,.0024),white,at(0,.0078,0)],
     [new T.CylinderGeometry(.0085,.0095,.0095,24),steel,at(0,.0046,0)],
-  ]),finish(2),(i-2)*.236,-.3632,.2525));
+  ]),finish(2),(i-2)*.236,-.3632,.1445));
   // Amber glass that turns green when it has enough light.
   const dome=()=>assemble([[turned([[.0410,.0130],[.0350,.0190],[.0260,.0228],[.0140,.0250],[0,.0256]]),[.10,.055,.010,.0]]]);
   const pickups=cells.map(k=>add(dome(),finish(3,.041),...spot(k),0));

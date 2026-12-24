@@ -1,6 +1,6 @@
 import {glazing} from "./glazing.js";
 import {liquids,liquidNames} from "./liquids.js";
-import {marks,underBottles} from "./marks.js";
+import {marks,underBottles,underStools} from "./marks.js";
 import * as T from "../../vendor/three.module.min.js";
 import {soundings} from "./soundings.js";
 import {eyepiece} from "./eyepiece.js";
@@ -37,7 +37,7 @@ export async function world(canvas,c,onProgress) {
   const sky=weather(scene,set.harbour),lens=pilotLens(set,relay);
   const rain=sky.uniforms;
   const pour=liquids(set),pane=glazing(set,panes),movingGlass=fast=>{pour.fast(fast);pane(fast)};
-  scene.add(marks(set),underBottles(set));
+  scene.add(marks(set),underBottles(set),underStools());
   // Fired graduations go on after the glass has copied the room behind it.
   // Drawn before, each line would show twice: itself, and bent through the wall.
   const fired=set.quick.clone();
