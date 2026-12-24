@@ -60,7 +60,7 @@ saw_steel = material("Saw steel", "94969a", 0.3, 0.88, speckle=12)
 outline_white = material("Outline paint", "e8e4d4", 0.75)
 peg = material("Tempered hardboard", "6d4a2f", 0.6, speckle=26, micro=170)
 peg_hole = material("Peg hole", "150e09", 0.95)
-coal_black = material("Broken coal", "2a2b30", 0.2, 0.2, speckle=26, coat=0.5)
+coal_black = material("Broken coal", "2a2b30", 0.44, 0.0, speckle=26, coat=0.12)
 coal_dust = material("Coal dust plaster", "1a1a1c", 0.95, speckle=30)
 galvanised = material("Galvanised can steel", "8b8f8b", 0.4, 0.82, speckle=14, micro=120)
 ash = material("Cold ash plaster", "8d8982", 0.98, speckle=34)
@@ -362,15 +362,23 @@ def steam_gauge(r=0.075, face="POUNDS", reading=5, top=30, m=brass):
 
 def water_column(h=0.46):
     """The iron column with its gauge glass and three try cocks, standing
-    0.05 m off a boiler front at y = 0. Origin at the foot, on the front."""
+    0.05 m off a boiler front at y = 0 on the two pipes that join it to the
+    water and the steam. Origin at the foot, on the front."""
     y = -0.075
-    lathe(0, y, 0, [(0, 0), (0.024, 0), (0.024, 0.02), (0.031, 0.03), (0.031, h - 0.03), (0.024, h - 0.02), (0.024, h), (0, h)], casting, 32)
-    for z in (0.045, h - 0.045):
-        cyl(0, y + 0.04, z, 0.017, 0.08, casting, flat, n=24)
-        cyl(0, y + 0.012 + 0.03, z, 0.026, 0.014, casting, flat, n=6)
+    lathe(0, y, 0, [(0, 0), (0.019, 0), (0.019, 0.014), (0.024, 0.024), (0.024, h - 0.024), (0.019, h - 0.014), (0.019, h), (0, h)], casting, 32)
+    for z, up in ((0, -1), (h, 1)):
+        # Out of the column's end, round an elbow and through a flange.
+        bend = [(0, y, z), (0, y, z + up * 0.034), (0, y + 0.006, z + up * 0.048), (0, y + 0.02, z + up * 0.054), (0, 0.004, z + up * 0.054)]
+        swept(spline(bend, 6, False), 0.0135, casting, 18)
+        cyl(0, y, z + up * 0.008, 0.0215, 0.016, casting, n=6)
+        cyl(0, y + 0.034, z + up * 0.054, 0.0205, 0.016, casting, flat, n=6)
+        lathe(0, 0.001, z + up * 0.054, [(0.012, 0), (0.034, 0), (0.034, 0.008), (0.012, 0.008)], casting, 32, (pi / 2, 0, 0))
+        for k in range(4):
+            a = k * pi / 2 + pi / 4
+            cyl(0.026 * cos(a), -0.009, z + up * 0.054 + 0.026 * sin(a), 0.0045, 0.006, worn_casting, flat, n=6)
     for k in range(3):
         z = h * (0.28 + 0.22 * k)
-        with group((-0.028, y, z)):
+        with group((-0.021, y, z)):
             cyl(-0.018, 0, 0, 0.0065, 0.036, brass, side, n=16)
             cyl(-0.034, 0, -0.012, 0.005, 0.024, brass, n=14)
             cyl(-0.05, 0, 0, 0.0095, 0.016, dial_black, side, n=18)
@@ -463,13 +471,13 @@ def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), s
             o.data.extrude = 0.0014
     # Flue doors, side by side.
     for s in (-1, 1):
-        with group((s * 0.208, face, 1.115)):
-            cast_door(0.375, 0.235, 0.035, hinge=s)
+        with group((s * 0.183, face, 1.115)):
+            cast_door(0.325, 0.235, 0.035, hinge=s)
             for k, word in enumerate(("KEEP FLUES", "CLEAN")):
                 o = text(word, 0, -0.0165, 0.03 - k * 0.055, 0.036, worn_casting, "Sans-Bold", spacing=1.05)
                 o.data.extrude = 0.0012
             # Turn-button latch in the middle.
-            with group((-s * 0.166, -0.024, 0)):
+            with group((-s * 0.143, -0.024, 0)):
                 cyl(0, -0.006, 0, 0.011, 0.016, worn_casting, flat, n=20)
                 box(0, -0.014, 0, 0.014, 0.007, 0.05, worn_casting, 0.003)
     # The fire door, its slide damper open on the coals.
@@ -545,15 +553,17 @@ def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), s
         lathe(0, 0.05, -0.01, [(0, 0), (0.05, 0), (0.055, 0.01), (0.055, 0.02), (0.03, 0.034), (0, 0.036)], casting, 40)
         bar((0, -0.142, 0.008), (0, 0.17, 0.034), 0.0065, worn_casting)
         cyl(0, 0.15, 0.024, 0.022, 0.03, casting, flat, n=28)
-    # A brass plate with the size.
-    box(0.0, face - 0.0015, 0.555, 0.17, 0.003, 0.032, brass, 0.001)
-    text("NO. 6 W   1926", 0, face - 0.0036, 0.555, 0.017, dial_black, "Sans-Bold")
+    # A brass plate with the size, between the flue doors and the fire door.
+    box(0.0, face - 0.0015, 0.949, 0.19, 0.003, 0.036, brass, 0.001)
+    text("NO. 6 W   1926", 0, face - 0.0036, 0.949, 0.019, dial_black, "Sans-Bold")
+    for s in (-1, 1):
+        ball(s * 0.086, face - 0.003, 0.949, 0.004, 0.0025, 0.004, dial_black)
     # The gauge stands over the front on a siphon loop.
     gz = h + 0.18
     with group((-0.13, y0 + 0.02, gz)):
         steam_gauge()
     tube(spline([(-0.13, y0 + 0.02, gz - 0.1), (-0.13, y0 + 0.02, gz - 0.125), (-0.105, y0 + 0.01, gz - 0.145), (-0.13, y0 - 0.005, gz - 0.165), (-0.155, y0 + 0.01, gz - 0.145), (-0.13, y0 + 0.02, gz - 0.128), (-0.13, y0 + 0.04, gz - 0.16), (-0.13, y0 + 0.04, h - 0.01)], 5, False), 0.0075, casting, res=3)
-    with group((0.445, face + 0.004, 0.86)):
+    with group((0.455, face + 0.004, 0.8)):
         water_column()
     # Pop safety valve.
     with group((-0.33, y0 + 0.28, h - 0.01)):
@@ -598,14 +608,16 @@ def valve_wheel(r=0.06, m=None, spokes=5):
 # --- Coal, ash and fire irons ---------------------------------------------------
 @lru_cache(None)
 def _lump(seed, m):
-    """One broken piece of coal, about 1 across: flat faces, sharp edges."""
+    """One broken piece of coal, about 1 across: uneven breaks whose edges
+    have been knocked round on the way down the chute."""
     rng = Random(seed)
     pts = []
-    for i in range(15):
-        z = 1 - 2 * (i + 0.5) / 15
-        a = i * 2.399963 + rng.uniform(-0.3, 0.3)
+    count = 11 + seed % 6
+    for i in range(count):
+        z = 1 - 2 * (i + 0.5) / count
+        a = i * 2.399963 + rng.uniform(-0.45, 0.45)
         r = sqrt(1 - z * z)
-        k = rng.uniform(0.34, 0.54)
+        k = rng.uniform(0.32, 0.54)
         pts.append(Vector((r * cos(a) * k * 1.15, r * sin(a) * k, z * k * 0.82)))
     import bmesh
 
@@ -615,6 +627,11 @@ def _lump(seed, m):
     hull = bmesh.ops.convex_hull(bm, input=bm.verts)
     for v in [v for v in hull["geom_interior"] if isinstance(v, bmesh.types.BMVert)]:
         bm.verts.remove(v)
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.3, verts=bm.verts[:], edges=bm.edges[:])
+    broken = bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.045, offset_type="OFFSET", segments=1, affect="EDGES", profile=0.5, clamp_overlap=True)
+    for f in broken["faces"]:
+        f.smooth = True
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bm.normal_update()
     geo = data.meshes.new(m.name)
     bm.to_mesh(geo)
@@ -641,8 +658,8 @@ def coal_heap(w, d, height, count=260, seed=11):
     mesh("Coal slack", verts, faces, coal_dust)
     for k in range(count):
         u, v = (k * 0.7548776 + 0.5) % 1, (k * 0.5698403 + 0.5) % 1
-        # Mostly nuts, some cobbles, one in three no more than fines.
-        size = rng.uniform(0.022, 0.036) if k % 3 == 2 else 0.042 + 0.085 * rng.random() ** 2
+        # Mostly nuts, a few cobbles, and every other one no more than fines.
+        size = rng.uniform(0.014, 0.034) if k % 2 else 0.038 + 0.1 * rng.random() ** 2.6
         margin = size * 0.62
         x = max(-w / 2 + margin, min(w / 2 - margin, (u - 0.5) * w))
         y = max(-d / 2 + margin, min(d / 2 - margin, (v - 0.5) * d))
@@ -1209,7 +1226,8 @@ def pull_bulb(drop=0.35, glass=bulb_glass):
     lathe(0, 0, z - 0.058, [(0.0135, 0), (0.014, -0.012), (0.018, -0.026), (0.0265, -0.042), (0.0305, -0.058), (0.0292, -0.074), (0.022, -0.087), (0.01, -0.0935), (0, -0.0945)], glass, 48)
     # Ball chain with a turned drop.
     for k in range(34):
-        ball(0.024, 0, z - 0.032 - k * 0.0072, 0.0023, 0.0023, 0.0023, brass)
+        ball(0.024, 0, z - 0.032 - k * 0.0072, 0.0025, 0.0025, 0.0025, worn_casting)
+    bar((0.024, 0, z - 0.03), (0.024, 0, z - 0.032 - 34 * 0.0072), 0.0013, worn_casting, n=8)
     cyl(0.0205, 0, z - 0.032, 0.0035, 0.007, brass, side, n=14)
     lathe(0.024, 0, z - 0.032 - 34 * 0.0072, [(0, 0.002), (0.004, -0.002), (0.006, -0.016), (0.0045, -0.024), (0, -0.026)], enamel_white, 20)
 
@@ -1358,5 +1376,5 @@ def balance_scale():
             tube([(x, -0.014, z), (x + 0.03 * cos(a), -0.014 + 0.03 * sin(a), z - 0.075), (x + 0.058 * cos(a), -0.014 + 0.058 * sin(a), z - 0.165)], 0.0011, brass, res=1)
         lathe(x, -0.014, z - 0.19, [(0, 0), (0.03, 0.002), (0.052, 0.012), (0.063, 0.025), (0.0645, 0.0265), (0.0615, 0.0265), (0.05, 0.014), (0.03, 0.0045), (0, 0.0028)], brass, 48)
     for k, (r, h) in enumerate(((0.013, 0.026), (0.0105, 0.02), (0.008, 0.015))):
-        with group((0.085 + 0.028 * k, 0.03, 0.044)):
+        with group((0.057 + 0.029 * k, 0.03, 0.0438)):
             lathe(0, 0, 0, [(0, 0), (r, 0), (r, h), (r * 0.4, h + 0.003), (r * 0.35, h + 0.006), (r * 0.6, h + 0.01), (0, h + 0.012)], brass, 28)

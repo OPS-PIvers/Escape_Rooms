@@ -105,7 +105,7 @@ class Lesson(Rules):
         if name == "attic":
             return 34
         if name == "attic-rafters":
-            return 78
+            return 100
         if name == "cellar-door":
             return 110
         # Tools hang a finger's breadth off their board, over crisp shadows.

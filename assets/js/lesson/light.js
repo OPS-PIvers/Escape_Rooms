@@ -5,8 +5,8 @@ uniform float morning;
 uniform float headlights;
 uniform vec3 blinds;
 uniform sampler2D furniture;
-// How weathering tints the second pine sample too (family 25 below).
-vec3 timberTone=vec3(1.);
+// Set by the sawn pine of family 25, which carries its own figure.
+float sawn=0.;
 // Set by the zinc-coated steel of family 26.
 float galvanised=0.;
 
@@ -148,6 +148,13 @@ export const schoolSurface = `
   if (at.x > -4.01 && at.y >= -.01 && at.y <= 3.61) {
     vec3 old = c;
     float oak = step(.5,paint.a)*(1.-step(1.5,paint.a));
+    // The underside of a desk's lid is baked shut. Raised, it looks out over
+    // the room and takes the light the desks and floor send back.
+    if (at.y>.735 && at.y<1.3 && abs(at.x)<2.65 && at.z>-1.2 && at.z<2.75 && n.z>.35 && n.y<.75) {
+      float shut=1.-smoothstep(.03,.3,dot(light,vec3(.3,.59,.11)));
+      light+=vec3(.36,.27,.17)*shut;
+      c+=albedo*vec3(.36,.27,.17)*shut;
+    }
     // The school uses close-grained maple. Keep the original woodcut
     // direction on every board, preserving the dark bevels and pores.
     // Pigment on the individual lids already compensates for the scan.
@@ -157,6 +164,15 @@ export const schoolSurface = `
       vec3 maple=veneer*paint.rgb*vec3(.212,.206,.258);
       bool floorBoard=paint.r>2.63 && paint.r<2.8 && n.y>.84;
       float mixMaple=floorBoard?.63:.72;
+      #ifndef LOW_POWER
+      // The walnut under it has dark clouds a hand wide. Repeated down an
+      // aisle they look like stains: the floor keeps the grain and loses them.
+      if(floorBoard) {
+        vec2 near=vec2(.506,.006)+.488*clamp(uv,.02,.98);
+        float cloud=dot(textureLod(patterns,near,6.).rgb,vec3(.3,.59,.11));
+        c*=mix(1.,clamp(.0506/max(cloud,.01),.55,1.9),.85);
+      }
+      #endif
       c=mix(c,(maple+vec3(.014,.01,.008))*light,mixMaple);
       if(floorBoard) {
         // Lighter hard wax where the aisle has worn smooth under boots.
@@ -227,26 +243,31 @@ export const schoolSurface = `
       float spot=length((at.zy-vec2(headlights*10.-5.,2.+travel*.25))*vec2(.55,1.1));
       c+=albedo*vec3(1.,.77,.46)*(1.-smoothstep(.2,1.45,spot))*.85;
     }
+    // By the coats only the moon reaches the wall. The eye has settled on the
+    // lamps and would see grey there, not blue.
+    float cold=smoothstep(.8,1.5,light.b/max(light.r,.0005))*smoothstep(2.9,3.45,at.z);
+    c=mix(c,dot(c,vec3(.3,.59,.11))*vec3(1.08,1.,.88),.62*cold);
     if(paint.a>3.5)c=old;
   } else if (paint.a<3.5) {
     // Elsewhere in the building the exposed pine has the same dark
     // medullary rays but less contrast than the shared walnut sample.
-    if (paint.a>.5 && paint.a<1.5 && paint.r>1.9) {
+    if (paint.a>.5 && paint.a<1.5 && paint.r>1.9 && sawn<.5) {
       vec2 uv = (coords.xy-vec2(.506,.006))/.488;
       vec3 pine = texture2D(furniture,vec2(.008+.98*uv.x,.008+.223*uv.y)).rgb;
-      c=mix(c,(pine*vec3(.25,.26,.29)*paint.rgb*timberTone+.009)*light,.58);
+      c=mix(c,(pine*vec3(.25,.26,.29)*paint.rgb+.009)*light,.58);
     }
     // Warm lamps on stained wood run to orange; the eye takes some back.
     if (at.y>=-.05) c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.85);
     // What little bounces about in the joist bays of the attic and in the
     // corner under the loft: the eye, used to the dark, still reads shapes.
     if (at.y>3.61) c+=albedo*vec3(.042,.048,.061);
-    else if (at.x<-4.01 && at.y>-.05) c+=albedo*vec3(.13,.115,.098)*(1.-smoothstep(1.3,1.75,at.y))*smoothstep(-1.7,-2.3,at.z);
+    else if (at.x<-4.01 && at.y>-.05) c+=albedo*vec3(.13,.099,.076)*(1.-smoothstep(1.3,1.75,at.y))*(1.-smoothstep(-3.1,-1.3,at.z));
     if (at.x<-4.01 && abs(at.y)<.03 && n.y>.65) {
       // Contact under the feet of the loft's posts and the storage deck's.
-      vec2 loft=max(abs(vec2(min(abs(at.x+7.14),min(abs(at.x+5.),abs(at.x+4.29))),at.z+2.05))-.045,0.);
+      vec2 loft=max(abs(vec2(min(abs(at.x+7.14),abs(at.x+5.)),at.z+2.05))-.045,0.);
+      vec2 side=max(abs(at.xz+vec2(4.28,2.335))-.045,0.);
       vec2 deck=max(abs(vec2(min(abs(at.x+5.09),min(abs(at.x+7.14),abs(at.x+6.125))),at.z+2.76))-.03,0.);
-      float foot=min(dot(loft,loft),dot(deck,deck));
+      float foot=min(min(dot(loft,loft),dot(side,side)),dot(deck,deck));
       float shade=.36*exp2(-foot*2600.)+.26*exp2(-foot*170.);
       c*=1.-shade;
       // The torch lights the boards afterwards, from their own colour.
@@ -266,7 +287,7 @@ export const schoolSurface = `
       if (at.x<-2.95 && at.z>-1.45 && at.y<-1.7 && fuel>.05 && fuel<.12) {
         float turn=max(0.,dot(n,normalize(normalize(chute)+v)));
         float warm=max(0.,dot(n,normalize(normalize(vec3(-.9,-.7,-2.6)-at)+v)));
-        c+=vec3(.05,.066,.095)*(pow(turn,14.)+.1)+mix(vec3(.05,.033,.02),vec3(.105,.082,.056),bulb)*pow(warm,18.);
+        c+=vec3(.03,.039,.055)*(pow(turn,9.)+.12)+mix(vec3(.028,.019,.012),vec3(.06,.047,.033),bulb)*pow(warm,10.);
       }
       // The lit floor and the open trapdoor throw a little back up into the
       // joists, less the farther they are from it.
@@ -320,6 +341,8 @@ export function schoolGrain([name, , , , kind]) {
   if (/^glitter card/i.test(name)) return 23;
   if (/^galvanised/i.test(name)) return 26;
   if (/^brick\d/i.test(name)) return 27;
+  if (/^broken coal/i.test(name)) return 28;
+  if (/knit wool/i.test(name)) return 29;
   if (/ticking|canvas/i.test(name)) return 4;
   if (/^cold ash/i.test(name)) return 22;
   if (/^drifted snow/i.test(name)) return 7;
@@ -403,12 +426,40 @@ export const schoolDetail = `
       height=.0005*mid+.0004*sand-.0007*pits+.00005*dust;
       rough=clamp(.93-.05*flash,.05,1.);
     } else if (family==25) {
-      // Timber straight from the saw: bowed kerf marks across the grain,
-      // raised fibre, weathered grey, with old dust on whatever faces up.
+      // Pine straight from the saw, gone brown and grey: bands of hard late
+      // wood that part round the knots, bowed kerf marks across the grain,
+      // raised fibre, with old dust on whatever faces up.
+      sawn=1.;
       float wornPine=step(2.55,paint.r);
-      vec2 veneer=(coords.xy-vec2(.506,.006))*vec2(1.5,2.7);
-      vec2 vw=fwidth(veneer*2048.);
-      float fineGrain=mix(1.,texture2D(woodDetail,veneer).r*2.,(1.-smoothstep(1.,3.,max(vw.x,vw.y)))*smoothstep(.12,.4,dot(n,v)));
+      // Metres along the board and across it.
+      vec2 run=(coords.xy-vec2(.506,.006))/vec2(.31,.48);
+      vec2 cell=run/vec2(.46,.15), flow=run;
+      float knot=0., ring=0., core=0.;
+      for (int i=0;i<4;i++) {
+        vec2 id=floor(cell-.5)+vec2(float(i&1),float(i>>1));
+        vec3 seed=vec3(id,paint.g*3.);
+        float size=hash3(seed+29.);
+        if (hash3(seed+3.)>.4) continue;
+        size=mix(.0055,.0165,size*size);
+        vec2 d=run-(id+.5+.5*vec2(hash3(seed+11.)-.5,hash3(seed+19.)-.5))*vec2(.46,.15);
+        // The grain runs round it, tighter the nearer.
+        flow.y-=.8*d.y*exp2(-dot(d*vec2(.34,1.),d*vec2(.34,1.))/(size*size*7.));
+        float far=length(d*vec2(.78,1.))/size+.16*(noise3(vec3(d*210.,seed.x))-.5);
+        float inside=1.-smoothstep(.86,1.04,far);
+        knot=max(knot,inside);
+        core=max(core,inside*(1.-.8*far));
+        ring=max(ring,exp2(-pow((far-1.)*6.5,2.)));
+      }
+      // Broad flat-sawn figure that reads across the room, and the closer
+      // bands inside it.
+      vec2 vw=fwidth(run*vec2(.38,1.5)*2048.);
+      float seen=(1.-smoothstep(3.,14.,max(vw.x,vw.y)))*smoothstep(.06,.3,dot(n,v));
+      float broad=texture2D(woodDetail,flow*vec2(.13,.52)+.37).r*2.;
+      float rings=mix(1.,texture2D(woodDetail,flow*vec2(.38,1.5)).r*2.,seen);
+      float late=clamp((1.-smoothstep(.56,1.04,rings))*seen+.7*(1.-smoothstep(.62,1.02,broad)),0.,1.);
+      vec2 fine2=run*vec2(1.7,5.3);
+      vec2 fv=fwidth(fine2*2048.);
+      float fibre=mix(1.,texture2D(woodDetail,fine2).r*2.,(1.-smoothstep(1.5,5.,max(fv.x,fv.y)))*smoothstep(.12,.4,dot(n,v)));
       float bow=2.6*noise3(vec3(coords.y*17.,coords.x*2.3,1.));
       float pitch=coords.x*245.+bow+1.9*noise3(vec3(coords.x*83.,coords.y*9.,7.));
       float pw=fwidth(pitch);
@@ -416,28 +467,53 @@ export const schoolDetail = `
       float kerf=smoothstep(0.,.22,tooth)*(1.-smoothstep(.62,1.,tooth));
       float held=smoothstep(.46,.78,noise3(vec3(coords.x*17.,coords.y*31.,4.)));
       kerf=mix(.5,kerf,(1.-smoothstep(.18,.55,pw))*held*(1.-.6*wornPine));
-      vec2 fg=coords.xy*vec2(210.,3400.);
-      vec2 fw=fwidth(fg);
+      vec2 fg=vec2(coords.x*210.,flow.y*1632.);
+      vec2 fw=fwidth(vec2(coords.x*210.,run.y*1632.));
       float split=1.-abs(2.*noise3(vec3(fg.x*.22,fg.y+1.9*noise3(vec3(fg.x*.3,fg.y*.05,5.)),9.))-1.);
-      split=pow(split,9.)*(1.-smoothstep(.2,.6,max(fw.x,fw.y)));
-      float cloud=.62*noise3(q*3.1+coords.x*9.)+.38*noise3(q*19.);
+      split=pow(split,9.)*(1.-smoothstep(.2,.6,max(fw.x,fw.y)))*(1.-knot);
+      // Weather and smoke draw along the board.
+      float cloud=.55*noise3(vec3(run.x*1.9,run.y*15.,dot(q,vec3(1.7))))+.27*noise3(vec3(run.x*7.,run.y*70.,3.))+.18*noise3(q*4.);
+      vec3 tone=paint.rgb*vec3(.1,.032,.013);
+      float deep=dot(tone,vec3(.3,.59,.11));
+      // Honey, darkened by sixty years of coal smoke.
+      tone=mix(tone,deep*vec3(1.52,.92,.47),.68)*(at.y<-.05?.95:.76);
+      tone*=mix(vec3(1.2,1.22,1.24),vec3(.56,.44,.36),late)*(.88+.12*rings);
+      tone=mix(tone,deep*vec3(.72,.4,.21)*(.78+.3*fibre),knot*.8);
+      tone*=1.-.5*core-.52*ring;
       // Stained by iron, wet and smoke, unevenly.
-      float mark=(.72+.4*cloud+.07*fine)*(.93+.14*kerf)*(1.-.34*split)*mix(1.,fineGrain,.62);
-      albedo*=mark;
-      timberTone=vec3(mark);
-      float grey=(.44+.3*smoothstep(.35,.75,cloud))*(1.-.5*wornPine);
-      vec3 pale=vec3(1.04,1.,.93);
-      albedo=mix(albedo,dot(albedo,vec3(.3,.59,.11))*pale,grey);
-      vec3 tinted=paint.rgb*vec3(.25,.26,.29)*vec3(.62,.42,.27);
-      timberTone*=mix(vec3(1.),dot(tinted,vec3(.3,.59,.11))*pale/max(tinted,vec3(.01)),grey);
+      tone*=(.72+.4*cloud+.07*fine)*(.95+.1*kerf)*(1.-.34*split)*mix(1.,fibre,.34);
+      float grey=(.2+.34*smoothstep(.35,.75,cloud))*(1.-.6*wornPine)*(1.-.4*knot);
+      albedo=mix(tone,dot(tone,vec3(.3,.59,.11))*vec3(1.05,1.,.92),grey);
       if (n.y>.5) {
         float lies=smoothstep(.2,.8,.55*noise3(q*8.+3.)+.3*noise3(q*47.)+.25*dust)*smoothstep(.5,.85,n.y);
-        lies*=mix(.5,.2,wornPine);
+        lies*=mix(.42,.18,wornPine);
         albedo=mix(albedo,vec3(.2,.19,.172),lies);
-        timberTone=mix(timberTone,vec3(1.25,1.45,1.6),lies);
       }
-      height=.0001*kerf-.00022*split+.00005*fineGrain+.00006*fine;
+      height=.0001*kerf-.00022*split+.00012*late+.00004*fibre+.00006*fine+.0004*knot-.0004*ring;
       rough=max(rough,.9);
+    } else if (family==28) {
+      // Soft coal: it breaks in shells and ledges, bright bands lying
+      // between dull ones, with its own dust over every face.
+      float bed=noise3(q*vec3(38.,170.,38.)), shell=noise3(q*74.), chip=noise3(q*210.);
+      vec3 lie=vec3(shell,noise3(q*74.+31.),noise3(q*74.+57.))-.5;
+      n=normalize(n+lie*.75*resolve(.013,footprint)+(vec3(chip,noise3(q*210.+9.),noise3(q*210.+23.))-.5)*.4*resolve(.0045,footprint));
+      float dull=smoothstep(.4,.62,bed*.7+.3*noise3(q*21.));
+      albedo*=mix(1.25,.72,dull)*(.8+.4*chip);
+      albedo=mix(albedo,vec3(.05,.049,.05),(.24+.4*smoothstep(.4,.75,dust*.5+.5*fine))*smoothstep(-.1,.9,n.y));
+      rough=clamp(mix(.4,.82,dull)+.16*fine,.05,1.);
+      height=.0004*shell+.0003*chip;
+    } else if (family==29) {
+      // Knitted ribs: every stitch a pair of strands leaning into a V. The
+      // scarf counts its ribs along u and 1.12 m of rows along v.
+      float cord=abs(fract(coords.x*19.)-.5);
+      float rows=coords.y*236.+cord*1.5;
+      float stitch=fract(rows), near=resolve(.0047,footprint);
+      float strand=mix(.6,smoothstep(0.,.3,stitch)*(1.-smoothstep(.62,1.,stitch)),near);
+      float middle=mix(.5,smoothstep(0.,.09,cord)*(1.-smoothstep(.34,.5,cord)),resolve(.004,footprint));
+      float fluff=noise3(q*vec3(520.));
+      albedo*=(.6+.42*strand)*(.66+.42*middle)*(.86+.28*mix(.5,fluff,resolve(.002,footprint)))*(.9+.2*noise3(q*34.));
+      height=.0009*strand*near+.0004*middle+.0001*fluff;
+      rough=1.;
     } else if (family==24) {
       // The cellar floor: a lean slab floated by hand, with everything that
       // has been dropped, dragged and shovelled across it since.

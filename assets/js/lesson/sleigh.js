@@ -103,8 +103,9 @@ function chassis(g, wood, brass, iron) {
       [0.62, 0.701, z],
       [0.756, 0.638, z],
     ]);
-    for (const x of [-0.33, 0.33]) block(g, wood, x, 0.55, z, 0.674, 0.078, 0.045, -0.033);
-    for (const x of [-0.683, -0.276, 0.615])
+    // One long slat, let into the back post and the two arm posts.
+    block(g, wood, -0.107, 0.545, z, 1.49, 0.078, 0.045);
+    for (const x of [-0.851, -0.26, 0.62])
       add(g, mesh(new T.SphereGeometry(0.014, 10, 8), brass), x, 0.53, z + side * 0.033);
     enamel(g, 0, 0.542, z + side * 0.023, "O L S E N    •    1 9 3 1").rotation.y = side === 1 ? 0 : PI;
   }

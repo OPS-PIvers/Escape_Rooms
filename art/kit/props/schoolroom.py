@@ -90,17 +90,19 @@ def column_radiator(sections=14, h=0.7, m=radiator_silver, pipe=-1):
     lathe(x - pipe * 0.024, 0, h * 0.62 - 0.014, [(0, 0), (0.008, 0), (0.011, 0.004), (0.011, 0.034), (0.0085, 0.046), (0.004, 0.053), (0, 0.054)], nickel, 28)
 
 
-def knit_scarf(front=0.62, back=0.5, width=0.15, m=knit):
-    """A scarf hung over a peg at the origin (the wall is behind, +Y): two
-    long tails, gathered at the peg, with a tied fringe."""
+def knit_scarf(front=0.62, back=0.5, width=0.15, m=knit, ribs=19):
+    """A ribbed scarf hung over a peg at the origin (the wall is behind,
+    +Y): two long tails, gathered at the peg, with a tied fringe. Its UVs
+    count the ribs across (u) and the rows of stitches down it (v)."""
     rng = Random(6)
-    rows, cols = 64, 17
+    rows, fine = 84, 4
+    cols = ribs * fine + 1
 
     def centre(t):
         """t -1 at the front hem, 0 over the peg, 1 at the back hem."""
         if t < 0:
             s = -t
-            return (-0.03 * s - 0.012 * sin(s * 5), -0.03 - 0.016 * min(1, s * 6), 0.012 - front * s)
+            return (-0.026 * s - 0.008 * sin(s * 4.2), -0.03 - 0.014 * min(1, s * 6), 0.012 - front * s)
         return (0.045 * t + 0.01 * sin(t * 4), 0.012 + 0.006 * min(1, t * 6), 0.012 - back * t)
 
     grid = []
@@ -112,27 +114,41 @@ def knit_scarf(front=0.62, back=0.5, width=0.15, m=knit):
         if s < 0.05:
             y = -0.028 + (0.046) * (t / 0.05 * 0.5 + 0.5)
         z += 0.012 * over
-        w = width * (0.34 + 0.6 * (1 - exp(-s * 3.2)))
-        deep = 0.017 * exp(-s * 1.5) + 0.0035
+        w = width * (0.36 + 0.6 * (1 - exp(-s * 2.6))) * (1 + 0.035 * sin(s * 7 + (2 if t > 0 else 0)))
+        # Deep soft folds where it is gathered, opening out toward the hem.
+        deep = 0.0135 * exp(-s * 1.1) + 0.0035
+        side = 1 if t > 0 else -1
         row = []
         for j in range(cols):
             u = j / (cols - 1) * 2 - 1
-            fold = sin(u * pi * 2.4 + 0.8 + 0.7 * t) * deep
-            row.append((x + u * w / 2, y + fold - (0.006 if t < 0 else -0.002), z - 0.006 * (1 - u * u) * over + 0.004 * u * s))
+            a = u * pi * 1.9 + 0.8 + 0.9 * t + 0.5 * sin(3 * t)
+            fold = sin(a) * deep + 0.25 * deep * sin(2.3 * a + 5 * t)
+            slope = cos(a) * deep * pi * 1.9 / (w / 2)
+            # Each rib is a round cord standing up from the furrows.
+            rib = 0.0021 * (abs(sin(pi * j / fine)) ** 0.7) * (0.55 + 0.45 * min(1, s * 5))
+            run = 1 / sqrt(1 + slope * slope)
+            row.append((
+                x + u * w / 2 - side * rib * slope * run,
+                y + fold - (0.006 if t < 0 else -0.002) + side * rib * run,
+                z - 0.006 * (1 - u * u) * over + 0.004 * u * s + 0.003 * s * sin(5 * u + 1),
+            ))
         grid.append(row)
-    sheet(grid, 0.006, m, name=m.name)
-    # The ribs of the knitting, running the length of it.
-    for j in range(1, cols - 1, 2):
-        for part in (grid[: rows // 2 - 1], grid[rows // 2 + 2 :]):
-            swept([(p[j][0], p[j][1] - 0.0004, p[j][2]) for p in part[::3]], 0.0026, m, 6)
+    cloth = sheet(grid, 0.005, m, name=m.name)
+    points = (rows + 1) * cols
+    layer = cloth.data.uv_layers.active or cloth.data.uv_layers.new()
+    for loop in cloth.data.loops:
+        i, j = divmod(loop.vertex_index % points, cols)
+        layer.data[loop.index].uv = (j / (cols - 1), i / rows)
     for row in (grid[0], grid[-1]):
-        for j in range(0, cols, 2):
+        for j in range(fine // 2, cols, fine * 2):
             x, y, z = row[j]
-            dx, dy = rng.uniform(-0.007, 0.007), rng.uniform(-0.004, 0.004)
-            long = rng.uniform(0.05, 0.062)
-            cyl(x, y, z - 0.004, 0.0042, 0.009, m, n=10)
-            for k in (-1, 0, 1):
-                tube([(x + k * 0.0012, y, z - 0.004), (x + k * 0.003 + dx * 0.5, y + dy * 0.5, z - long * 0.55), (x + k * 0.0045 + dx, y + dy, z - long)], 0.0014, m, res=1)
+            dx, dy = rng.uniform(-0.006, 0.006), rng.uniform(-0.004, 0.004)
+            long = rng.uniform(0.05, 0.064)
+            cyl(x, y, z - 0.004, 0.0036, 0.009, m, n=12)
+            for k in range(5):
+                a = k * tau / 5 + rng.random()
+                fx, fy = cos(a) * 0.0045, sin(a) * 0.0035
+                tube([(x + fx * 0.3, y + fy * 0.3, z - 0.004), (x + fx + dx * 0.4, y + fy + dy * 0.5, z - long * 0.55), (x + fx * 1.2 + dx, y + fy + dy, z - long * rng.uniform(0.9, 1.05))], 0.0012, m, res=1)
 
 
 def globe_bowl(r, up, floor=None):

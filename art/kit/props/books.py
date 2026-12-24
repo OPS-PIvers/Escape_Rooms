@@ -30,6 +30,11 @@ JACKETS = (
 )
 SPINE_COLS = 24
 SPINE_T = 0.045
+# Titles for the big books that lie flat at the end of a row.
+OVERSIZE = (
+    "ATLAS OF THE NORTH", "BIRDS OF THE LAKES", "THE NIGHT SKY", "TREES AND FERNS", "SHIPS AND HARBORS",
+    "GREAT RAILWAYS", "A HISTORY OF MAPS", "WILD FLOWERS", "THE ARCTIC", "RIVERS OF THE WORLD",
+)
 _jackets = []
 _rng = Random(31)
 
@@ -119,7 +124,8 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None, once=Fal
 
     stack: the chance (0-1) that the row ends in a short pile lying flat
     instead, as librarians shelve oversize books (Night Shift's ledgers).
-    once: print each title once before any comes round again."""
+    once: print each title once before any comes round again. Pass one list
+    to every shelf of a case to carry the count on from shelf to shelf."""
     rng = rng or _rng
     x = -w / 2 + rng.uniform(0.0, 0.02)
     end = w / 2
@@ -130,14 +136,16 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None, once=Fal
         lean = rng.random() < 0.45 and w > 0.3 and not pile
     n = len(jackets())
     near = []  # the last few jackets: no two alike within reach
-    titles = []  # with `once`: the printed titles still to come
+    used = once if isinstance(once, list) else []  # the titles printed so far
+    once = once is not False
 
     def title(j):
         """The next jacket from j on, not just used, with a fresh title."""
-        if not titles:
-            titles.extend((c, v) for c in range(n) for v in range(4))
-        j, v = min(titles, key=lambda q: (q[0] in near, (q[0] - j) % n, (q[1] + j) % 4))
-        titles.remove((j, v))
+        printed = len(used) // (4 * n) * 4 * n
+        # A new round leaves the last two dozen titles till later.
+        fresh = [q for q in ((c, v) for c in range(n) for v in range(4)) if q not in used[printed:]]
+        j, v = min(fresh, key=lambda q: (q in used[-24:], q[0] in near, (q[0] - j) % n, (q[1] + j) % 4))
+        used.append((j, v))
         return j, v
 
     while True:
@@ -164,7 +172,7 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None, once=Fal
                 j, v = title(rng.randrange(n)) if once else (rng.randrange(n), None)
                 book(t, bh, depth * 0.9, j, 0.0, rng, bound, variant=v)
     if pile:
-        flat(end + 0.13, rng.randint(2, 4), depth, rng)
+        flat(end + 0.13, rng.randint(2, 4), depth, rng, rng.sample(OVERSIZE, 4) if once else ())
 
 
 def flat(x, count, depth, rng=None, titles=()):
@@ -177,6 +185,8 @@ def flat(x, count, depth, rng=None, titles=()):
         th = rng.uniform(0.018, 0.035)
         d = depth * rng.uniform(0.85, 1.0)
         j = rng.randrange(len(jackets()))
+        if titles and JACKETS[j] == "ddd6c4":  # gilt doesn't read on cream
+            j = 1
         with group((x + rng.uniform(-0.01, 0.01), d / 2, z), rot=(0, 0, rng.uniform(-0.05, 0.05))):
             # Two boards, a spine and the page block set in from their edges.
             cloth = jackets()[j]

@@ -166,19 +166,24 @@ def wainscot(x0, x1, y, inward, top=None):
     box(mid, y + inward * 0.022, 0.08, length, 0.03, 0.16, oak, 0.004)
 
 
-def slab(x0, x1, z0, z1, front, back, m, left=(None,), right=(None,)):
+def slab(x0, x1, z0, z1, front, back, m, left=(None,), right=(None,), cuts=()):
     """A length of plaster in a flat wall, its face at y = front toward -Y.
     `left` and `right` give the heights where an end shows: (None,) the whole
     end, (lo, hi) the side of an opening, () none. An end that butts against
     the next length has no face: it would start right at the wall's surface
-    and come through the joint as a dark dashed line."""
+    and come through the joint as a dark dashed line. `cuts` are the heights
+    where any length of the wall has a corner: every face is divided at all
+    of them, because a corner that lands in the middle of its neighbour's
+    edge leaves pinholes along the joint."""
     verts, faces = [], []
 
     def quad(*corners):
         faces.append(tuple(range(len(verts), len(verts) + 4)))
         verts.extend(corners)
 
-    quad((x0, front, z0), (x1, front, z0), (x1, front, z1), (x0, front, z1))
+    levels = [z0, *(z for z in sorted(set(cuts)) if z0 < z < z1), z1]
+    for lo, hi in zip(levels, levels[1:]):
+        quad((x0, front, lo), (x1, front, lo), (x1, front, hi), (x0, front, hi))
     quad((x1, back, z0), (x0, back, z0), (x0, back, z1), (x1, back, z1))
     quad((x0, front, z1), (x1, front, z1), (x1, back, z1), (x0, back, z1))
     quad((x0, back, z0), (x1, back, z0), (x1, front, z0), (x0, front, z0))
@@ -200,6 +205,7 @@ def wall(x0, x1, y, inward, holes=()):
     rail = x0
     before = (None,)
     front, back = y + inward * 0.01, y - inward * 0.11
+    cuts = [z for hole in holes for z in hole[2:4]]
     for a, b, lo, hi, *trim in sorted(holes):
         # A cased opening (trim = casing width from the hole's edges, and
         # the cap's overhang) stops the wainscot and the picture rail.
@@ -209,9 +215,9 @@ def wall(x0, x1, y, inward, holes=()):
             rails.append((rail, a - t - ear))
             rail = b + t + ear
         # Above and below each opening.
-        slab(a, b, hi, HEIGHT, front, back, plaster, (), ())
+        slab(a, b, hi, HEIGHT, front, back, plaster, (), (), cuts)
         if lo > 0:
-            slab(a, b, 0, lo, front, back, plaster, (), ())
+            slab(a, b, 0, lo, front, back, plaster, (), (), cuts)
             wainscot(a, b, y, inward, lo - 0.03)
         cursor = b
         before = (lo, hi)
@@ -222,7 +228,7 @@ def wall(x0, x1, y, inward, holes=()):
         if b - a < 0.01:
             lead = t
             continue
-        slab(a, b, 0, HEIGHT, front, back, plaster, left, right)
+        slab(a, b, 0, HEIGHT, front, back, plaster, left, right, cuts)
         wainscot(a + lead, b - t, y, inward)
         lead = t
     # Picture rail over plain openings; it dies into a cased one's head.
@@ -249,7 +255,7 @@ def shell():
             (hx0, hx1, -Y, -hy1, (), ()),
             (hx0, hx1, -hy0, Y, (), ()),
         ):
-            slab(a, b, c, d, HEIGHT, HEIGHT + 0.06, cream, left, right)
+            slab(a, b, c, d, HEIGHT, HEIGHT + 0.06, cream, left, right, gap)
     # Cased opening around the hatch.
     for s in (-1, 1):
         box((hx0 + hx1) / 2, (hy0 + hy1) / 2 + s * ((hy1 - hy0) / 2 + 0.02), HEIGHT - 0.01, hx1 - hx0 + 0.08, 0.04, 0.03, oak, 0.004)
@@ -286,12 +292,16 @@ def windows():
             # Deep reveal and casing.
             for s in (-1, 1):
                 # Just proud of the plaster edge it covers.
-                box(s * (w / 2 + 0.0085), 0.02, (SILL + HEAD) / 2, 0.023, 0.16, HEAD - SILL, cream)
+                box(s * (w / 2 + 0.0085), 0.016, (SILL + HEAD) / 2, 0.023, 0.168, HEAD - SILL, cream)
                 box(s * (w / 2 + 0.06), -0.08, (SILL + HEAD) / 2 + 0.05, 0.1, 0.025, HEAD - SILL + 0.1, oak, 0.006)
+                # The casing stands off the plaster on a ground of its own,
+                # above the wainscot's cap.
+                box(s * (w / 2 + 0.065), -0.038, (1.0245 + HEAD + 0.032) / 2, 0.089, 0.059, HEAD + 0.032 - 1.0245, oak, 0.001)
             box(0, -0.08, HEAD + 0.1, w + 0.22, 0.03, 0.14, oak, 0.008)
+            box(0, -0.038, HEAD + 0.1, w + 0.218, 0.059, 0.137, oak, 0.001)
             box(0, -0.06, SILL - 0.02, w + 0.26, 0.2, 0.04, oak, 0.008)
             box(0, -0.06, SILL - 0.08, w + 0.1, 0.03, 0.1, oak, 0.006)
-            box(0, 0.02, HEAD - 0.01, w, 0.16, 0.02, cream)
+            box(0, 0.016, HEAD - 0.01, w, 0.168, 0.02, cream)
             # Two sashes, each six panes.
             mid = (SILL + HEAD) / 2
             for k, (lo, hi, yy) in enumerate(((SILL, mid + 0.03, 0.035), (mid - 0.03, HEAD, 0.075))):
@@ -887,8 +897,17 @@ def piano():
                 cyl(s * 0.72, -0.102, 1.06, 0.018, 0.006, brass, (pi / 2, 0, 0), n=20)
                 tube([(s * 0.72, -0.1, 1.06), (s * 0.715, -0.16, 1.035), (s * 0.7, -0.215, 1.05), (s * 0.7, -0.22, 1.078)], 0.0045, brass, bezier=True)
                 lathe(s * 0.7, -0.22, 1.076, [(0, 0), (0.012, 0), (0.034, 0.006), (0.036, 0.009), (0.033, 0.009), (0.014, 0.004), (0.0125, 0.024), (0.0095, 0.024), (0.0095, 0.006), (0, 0.006)], brass, 28)
+                # A candle in each, one burned lower than the other, with
+                # the wax that ran before it was put out.
+                tall = 0.082 if s > 0 else 0.051
+                with group((s * 0.7, -0.22, 1.084)):
+                    lathe(0, 0, 0, [(0, 0), (0.0092, 0), (0.0088, tall - 0.004), (0.0078, tall), (0.0055, tall - 0.0012), (0, tall - 0.003)], candle_wax, 24)
+                    cyl(0.0004, 0, tall + 0.002, 0.0009, 0.011, black, (0.12, 0.2, 0), n=8)
+                    for turn, down in ((0.6, 0.022), (2.3, 0.034), (4.4, 0.013)):
+                        ball(0.0088 * cos(turn), 0.0088 * sin(turn), tall - down / 2 - 0.002, 0.0021, 0.0021, down / 2, candle_wax)
+                        ball(0.0091 * cos(turn), 0.0091 * sin(turn), tall - down, 0.003, 0.003, 0.0042, candle_wax)
     # Pushed in under the keys, as it is left when nobody plays.
-    with item("bench"), group((PIANO[0] + 0.44, PIANO[1], 0), rot=(0, 0, pi / 2)):
+    with item("bench"), group((PIANO[0] + 0.33, PIANO[1], 0), rot=(0, 0, pi / 2)):
         with group(rot=(0, 0, pi)):
             mark("seat", seat=0.485)
         box(0, 0, 0.46, 0.8, 0.34, 0.05, piano_case, 0.01)
@@ -898,6 +917,7 @@ def piano():
 
 
 
+candle_wax = material("Candle wax", "e6d8b8", 0.42, coat=0.25)
 piano_felt = material("Piano felt", "7a1f1c", 0.95, speckle=40)
 # Gold leaf under varnish: it takes light like paint, so the name reads in the shade.
 gold_leaf = material("Piano gold leaf", "e2b457", 0.42)
@@ -1020,14 +1040,15 @@ def bookcase():
         for z in shelves[1:]:
             shelving.shelf(w - 0.038, depth, z, oak)
         # Books on all but the gap shelf (the third, z 0.98).
+        printed = []
         for k, z in enumerate(shelves):
             if k == 2 or k == 4:
                 continue
             with group((0, -depth / 2 + 0.02, z)):
-                books.books(w - 0.12, 0.3, depth=0.215, rng=Random(k + 13), bound=k == 3, once=True)
+                books.books(w - 0.12, 0.3, depth=0.215, rng=Random(k + 13), bound=k == 3, once=printed)
         # Top shelf: a run of the best books, and the county spelling cup.
         with group((-0.27, -depth / 2 + 0.03, 1.835)):
-            books.books(0.6, 0.29, depth=0.215, rng=Random(29), bound=True, lean=True, once=True)
+            books.books(0.6, 0.29, depth=0.215, rng=Random(29), bound=True, lean=True, once=printed)
         with up_close(), group((0.3, -0.03, 1.835), rot=(0, 0, 0.12)):
             schoolroom.loving_cup(("COUNTY", "SPELLING BEE"))
         # Gap shelf: a run of baked books with spaces the game fills.

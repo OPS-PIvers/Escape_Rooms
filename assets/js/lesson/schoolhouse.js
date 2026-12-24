@@ -1,7 +1,8 @@
 // Four classrooms: the gable is Room 4 and the front hall; a lower wing
 // runs out on either side.
 import * as T from "../../vendor/three.module.min.js";
-import { add, mesh, lathe, softBox, canvasMap, paperTooth, seeded, printed, standard } from "../kit/craft.js";
+import { add, mesh, lathe, softBox, canvasMap, paperTooth, seeded, printed, standard, getAnisotropy } from "../kit/craft.js";
+import { asset } from "../archiveModel.js";
 const PI = Math.PI;
 const sides = [-1, 1];
 const red = 0x823324;
@@ -37,7 +38,7 @@ function crusted(material) {
         "#include <begin_vertex>",
         `#include <begin_vertex>
         #ifdef USE_INSTANCING
-          transformed.y += top * swell * .42;
+          transformed.y += top * swell * .34;
           transformed.z *= 1. + .13 * swell * (1. - .5 * top);
         #endif`,
       )
@@ -61,10 +62,12 @@ function crusted(material) {
         `#include <normal_fragment_maps>
         {
           float far = length(vViewPosition);
-          vec3 a = vSnowAt * 46., b = vSnowAt * 170.;
+          // Turned out of line with the rails, or the cells show as squares.
+          vec3 turned = mat3(.36, .48, -.8, -.8, .6, 0., .48, .64, .6) * vSnowAt;
+          vec3 a = turned * 31., b = turned * 210.;
           vec3 rough1 = vec3(grains(a), grains(a + 31.), grains(a + 67.)) - .5;
           vec3 rough2 = vec3(grains(b), grains(b + 31.), grains(b + 67.)) - .5;
-          normal = normalize(normal + rough1 * .42 * (1. - smoothstep(3., 9., far)) + rough2 * .5 * (1. - smoothstep(.8, 3., far)));
+          normal = normalize(normal + rough1 * .2 * (1. - smoothstep(3., 9., far)) + rough2 * .2 * (1. - smoothstep(.8, 3., far)));
         }`,
       );
   };
@@ -103,9 +106,90 @@ function tarnished(material) {
   return material;
 }
 
+// Split-rail pine left out in the weather: hard bands standing up from the
+// soft wood, silvered on top, brown underneath, split at the ends and nailed
+// to its posts. Drawn from the room's own scan of grain, at its true size.
+function weathered(grain, tint) {
+  const material = standard(tint, 0, 0.93);
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.grain = { value: grain };
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        "varying vec3 vRailAt;\nvarying vec3 vRailFace;\nvarying vec3 vRailSize;\nvarying vec3 vRailUp;\nvarying vec3 vRailOut;\nvarying float vRailSeed;\nvoid main() {",
+      )
+      .replace(
+        "#include <fog_vertex>",
+        `#include <fog_vertex>
+        mat3 lie = mat3(instanceMatrix);
+        vRailSize = vec3(length(lie[0]), length(lie[1]), length(lie[2]));
+        vRailAt = position * vRailSize;
+        vRailFace = normal;
+        vRailUp = normalize(normalMatrix * lie[1]);
+        vRailOut = normalize(normalMatrix * lie[2]);
+        vRailSeed = fract(dot(instanceMatrix[3].xyz, vec3(3.71, 9.13, 5.37)));`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        `uniform sampler2D grain;
+        varying vec3 vRailAt; varying vec3 vRailFace; varying vec3 vRailSize; varying vec3 vRailUp; varying vec3 vRailOut; varying float vRailSeed;
+        ${GRAINS}
+        void main() {`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        vec3 side = abs(vRailFace);
+        float across = side.y > .5 ? vRailAt.z : vRailAt.y;
+        bool sawnEnd = side.x > .5;
+        float apart = vRailSeed * 7.3 + side.y * .37 + (vRailFace.z + vRailFace.y) * .21;
+        vec2 ring = sawnEnd ? vec2(.31, length(vRailAt.yz + vec2(.05, -.09)) * 5.) : vec2(vRailAt.x * .5 + apart, across * 1.7 + apart * 1.9);
+        float bands = texture2D(grain, ring).r * 2.;
+        float fibre = sawnEnd ? 1. : texture2D(grain, ring * vec2(3.6, 3.1) + .43).r * 2.;
+        float hard = smoothstep(.62, 1.3, bands);
+        float patchy = .6 * grains(vec3(vRailAt.x * 3.1, across * 11., vRailSeed * 40.)) + .4 * grains(vec3(vRailAt.x * 14., across * 40., vRailSeed * 70.));
+        diffuseColor.rgb *= mix(.5, 1.22, hard) * (.76 + .24 * fibre) * (.78 + .44 * patchy);
+        // Silver where the weather gets at it, brown in the lee of the snow.
+        float silver = clamp(.25 + .6 * patchy + .3 * (vRailSeed - .5), 0., 1.);
+        float dim = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.08, .92, .74), dim * vec3(1.12, 1.1, 1.08), silver * .62);
+        // Worn arrises, and the damp that creeps in from a sawn end.
+        vec3 rim = .5 * vRailSize - abs(vRailAt);
+        float brink = min(rim.y + side.y, rim.z + side.z);
+        diffuseColor.rgb *= 1. + .2 * (1. - smoothstep(.002, .009, brink));
+        diffuseColor.rgb *= 1. - .38 * (1. - smoothstep(0., .16, rim.x)) * step(vRailSize.z, .1) * (.5 + .5 * patchy);
+        // Two nails at each end of a rail, and the rust below them.
+        if (side.z > .5 && vRailSize.z < .1) {
+          vec2 nail = vec2(rim.x - .036, abs(vRailAt.y) - .029);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.045, .035, .03), 1. - smoothstep(.0042, .0062, length(nail)));
+          float run = (1. - smoothstep(.002, .009, abs(nail.x))) * (1. - smoothstep(0., .05, -(vRailAt.y - sign(vRailAt.y) * .029))) * step(vRailAt.y, sign(vRailAt.y) * .029);
+          diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .46, .38), .55 * run);
+        }`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        {
+          // The bands stand up a millimetre, and the corners are rounded off.
+          float lift = .0011 * hard + .0005 * fibre;
+          vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+          vec3 r1 = cross(py, normal), r2 = cross(normal, px);
+          float det = dot(px, r1) * faceDirection;
+          vec3 slope = sign(det) * (dFdx(lift) * r1 + dFdy(lift) * r2);
+          normal = normalize(abs(det) * normal - slope * (1. - smoothstep(4., 11., length(vViewPosition))));
+          vec2 turn = 1. - smoothstep(vec2(0.), vec2(.011), rim.yz);
+          normal = normalize(normal + .75 * (side.y > .5 ? vec3(0.) : vRailUp * sign(vRailAt.y) * turn.x) + .75 * (side.z > .5 ? vec3(0.) : vRailOut * sign(vRailAt.z) * turn.y));
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => "weathered rail";
+  return material;
+}
+
 // Boards with the same finish share a single draw call. The first axis is
 // the grain, so turn the whole board for stiles, posts and balusters.
-function timber(scene) {
+async function timber(scene) {
   const r = seeded(9204);
   // Brushed paint over a planed grain.
   const boards = () => canvasMap(
@@ -129,12 +213,16 @@ function timber(scene) {
     1,
   );
   const surface = boards();
+  const grain = await new T.TextureLoader().loadAsync(asset("assets/archive/wood_detail.webp"));
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.anisotropy = getAnisotropy();
   const paint = (tint) => printed(surface, 0.73, { color: tint, bumpMap: surface, bumpScale: 0.004 });
   const m = {
     white: paint(0xf8f5e9),
     cream: paint(0xffedca),
-    rail: paint(0x82634d),
-    porch: paint(0xa78766),
+    rail: weathered(grain, 0x8a6a52),
+    fence: weathered(grain, 0x8f7961),
+    porch: weathered(grain, 0xb39373),
     green: paint(0x3e574d),
     door: printed(surface, 0.5, { color: 0x3c5247, bumpMap: surface, bumpScale: 0.014 }),
     red: paint(red),
@@ -179,7 +267,7 @@ function timber(scene) {
       const set = new T.InstancedMesh(shapes[key] ?? cube, m[key], matrices.length);
       matrices.forEach((matrix, i) => {
         set.setMatrixAt(i, matrix);
-        const f = 1 - r() * (key === "brick" ? 0.42 : key === "rail" ? 0.25 : 0.098);
+        const f = 1 - r() * (key === "brick" ? 0.42 : key === "rail" ? 0.25 : key === "fence" ? 0.34 : 0.098);
         set.setColorAt(i, key === "brick" ? new T.Color(f, f * (0.9 + 0.1 * r()), f * (0.88 + 0.12 * r())) : new T.Color(f, f, f));
       });
       set.castShadow = set.receiveShadow = true;
@@ -192,19 +280,19 @@ function timber(scene) {
 function fence(plank) {
   for (let i = -3; i <= 3; i++) {
     const x = i * 1.74;
-    plank("rail", x, 0.52, -5.35, 1.35, 0.14, 0.14, 0, 0, PI / 2);
+    plank("fence", x, 0.52, -5.35, 1.35, 0.14, 0.14, 0, 0, PI / 2);
     plank("cap", x, 1.229, -5.35, 0.19, 0.092, 0.19);
     if (i === 3) continue;
     for (const y of [0.57, 0.97]) {
-      plank("rail", x + 0.87, y, -5.252, 1.75, 0.12, 0.05);
+      plank("fence", x + 0.87, y, -5.252, 1.734, 0.12, 0.05);
       plank("snow", x + 0.87, y + 0.082, -5.252, 1.62, 0.048, 0.078);
     }
     for (const side of sides) {
       const z = x + 1.74;
-      plank("rail", side * 5.22, 0.52, z, 1.35, 0.14, 0.14, 0, 0, PI / 2);
+      plank("fence", side * 5.22, 0.52, z, 1.35, 0.14, 0.14, 0, 0, PI / 2);
       plank("cap", side * 5.22, 1.229, z, 0.19, 0.092, 0.19);
       for (const y of [0.59, 0.98]) {
-        plank("rail", side * 5.124, y, z - 0.87, 1.76, 0.13, 0.05, 0, PI / 2);
+        plank("fence", side * 5.124, y, z - 0.87, 1.734, 0.13, 0.05, 0, PI / 2);
         plank("snow", side * 5.124, y + 0.088, z - 0.87, 1.62, 0.048, 0.08, 0, PI / 2);
       }
     }
@@ -596,8 +684,8 @@ function steps(scene, plank, white) {
   drift(scene, white, 0, 3.645, 4.43, wide + 0.76, 3.24, -0.183, 0, 77);
 }
 
-export function schoolhouse(scene) {
-  const { plank, m, finish } = timber(scene);
+export async function schoolhouse(scene) {
+  const { plank, m, finish } = await timber(scene);
   fence(plank);
   facade(scene, plank, m.snow, m.door);
   wings(scene, plank, m.snow);

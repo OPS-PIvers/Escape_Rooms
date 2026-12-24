@@ -17,6 +17,7 @@ from layout import UV
 from studio import (
     aged,
     atlas,
+    ball,
     box,
     brass,
     cyl,
@@ -67,7 +68,7 @@ def shell():
 
 def stacks(x, y, w, rot, seed):
     with group((x, y, 0), rot=(0, 0, rot)):
-        shelving.bookcase(w=w, h=2.35, d=0.3, shelves=6, wood=oak, rng=Random(seed))
+        shelving.bookcase(w=w, h=2.35, d=0.3, shelves=6, wood=oak, rng=Random(seed), once=[])
 
 
 def loft():
@@ -79,12 +80,23 @@ def loft():
         n = int(w / 0.14)
         for i in range(n):
             box(X0 + (i + 0.5) * w / n, LOFT_Y + d / 2, LOFT - 0.005, w / n - 0.004, d, 0.012, maple, 0.002)
-        for i in range(6):
-            box(X0 + 0.1 + i * (w - 0.2) / 5, LOFT_Y + d / 2, LOFT - 0.13, 0.06, d, 0.16, oak, 0.006)
+        for i in range(5):
+            # Hung behind the edge beam.
+            box(X0 + 0.1 + i * (w - 0.2) / 5, LOFT_Y + 0.055 + (d - 0.055) / 2, LOFT - 0.13, 0.06, d - 0.055, 0.16, oak, 0.006)
         straight(box(cx, LOFT_Y + 0.03, LOFT - 0.12, w, 0.06, 0.2, oak, 0.008))
-        # Posts down to the floor at the front corners and middle.
-        for x in (X0 + 0.06, -5.0, X1 - 0.06):
+        # Posts down to the floor at the front, but none in the way in from
+        # the bookcase door. That end hangs from a girder that runs back over
+        # a post beside the door to the far wall.
+        for x in (X0 + 0.06, -5.0):
             box(x, LOFT_Y + 0.05, LOFT / 2, 0.09, 0.09, LOFT, oak, 0.008)
+        x = X1 - 0.05
+        box(x, LOFT_Y + 0.055 + (d - 0.055) / 2, LOFT - 0.15, 0.09, d - 0.055, 0.2, oak, 0.006)
+        box(x, 2.335, (LOFT - 0.25) / 2, 0.09, 0.09, LOFT - 0.25, oak, 0.008)
+        # The iron stirrup that carries the beam.
+        box(x - 0.01, LOFT_Y - 0.0025, LOFT - 0.135, 0.045, 0.005, 0.17, iron, 0.0015)
+        box(x - 0.01, LOFT_Y + 0.0275, LOFT - 0.2225, 0.045, 0.065, 0.005, iron, 0.0015)
+        for dz in (-0.035, 0.035):
+            ball(x - 0.01, LOFT_Y - 0.005, LOFT - 0.125 + dz, 0.0085, 0.005, 0.0085, iron)
         # Railing with a gap at the ladder.
         gap = (LADDER[0] - 0.34, LADDER[0] + 0.34)
         for a, b in ((X0, gap[0]), (gap[1], X1)):
@@ -154,7 +166,7 @@ def deck():
 
         crate(-6.7, 3.15, DECK, 0.62, 0.05, stencil="READERS", stencil_sub="GRADE 4")
         crate(-5.9, 3.2, DECK, 0.55, -0.08, stencil="PRIMERS", stencil_sub="1938")
-        for x, y, w2, h2, turn in ((-5.32, 2.98, 0.4, 0.3, 0.04), (-5.33, 3.36, 0.36, 0.28, -0.03), (-7.02, 2.96, 0.3, 0.25, 0.05)):
+        for x, y, w2, h2, turn in ((-5.32, 2.98, 0.4, 0.3, 0.04), (-5.33, 3.36, 0.36, 0.28, -0.03)):
             with group((x, y, DECK), rot=(0, 0, turn)):
                 reading.carton(w2, 0.32, h2)
         # Under the deck: dust, a forgotten tin, the loose board.
@@ -239,7 +251,7 @@ def loft_clutter():
     with item("loft-clutter"):
         # A low case of the oldest books against the back wall.
         with group((-5.42, 3.6 - 0.165, LOFT)):
-            shelving.bookcase(w=1.02, h=0.98, d=0.28, shelves=3, wood=oak, rng=Random(8), bound=True)
+            shelving.bookcase(w=1.02, h=0.98, d=0.28, shelves=3, wood=oak, rng=Random(8), bound=True, once=[])
             with up_close():
                 with group((-0.3, 0.0, 0.98), rot=(0, 0, 0.06)):
                     reading.tied_magazines(11, seed=5)

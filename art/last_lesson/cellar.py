@@ -50,6 +50,7 @@ YARD = (-1.65, -0.75, 1.92)  # left jamb, right jamb, lintel
 BOILER = (-3.9, -2.9, 1.55, 2.6)
 CHUTE = (0.7, 1.3, CEIL - 0.53, CEIL - 0.17)  # y and z of the opening
 SHELF_X = 0.2  # front of the records shelving
+LINING = 0.021  # the boards round the trapdoor's shaft (classroom.py)
 SHELF_Y = (1.25, 3.05)
 # Box rows (bottom of each box) and columns (north to south), as the game reads them.
 BOX_Z = (-0.98, -1.48, -1.98, -2.48)
@@ -99,6 +100,9 @@ def shell():
     with group((0, Y0, FLOOR)):
         # A broad weathered casing so the plank door reads as hung in the wall.
         doors.frame(*YARD, y=-0.02, m=casing, depth=0.09, w=0.085)
+        # The mason packed the frame round with mortar, flush to its arris.
+        for x in (left - 0.097, right + 0.097):
+            box(x, 0.02, (head + 0.085) / 2, 0.026, 0.076, head + 0.085, kit.whitewash_joint, 0.006)
     # The four corners, where two walls' joint faces would leave a slot.
     for x in (X0 - 0.15, X1 + 0.15):
         for y in (Y0 - 0.15, Y1 + 0.15):
@@ -129,7 +133,7 @@ def ceiling(w, d):
         runs = [(left, right, Y0, Y1)]
         if right > tx0 and left < tx1:
             # Cut at the shaft; one it only partly crosses is ripped to fit.
-            runs = [(left, right, Y0, ty0), (left, right, ty1, Y1), (left, tx0, ty0, ty1), (tx1, right, ty0, ty1)]
+            runs = [(left, right, Y0, ty0), (left, right, ty1, Y1), (left, tx0 - LINING, ty0, ty1), (tx1 + LINING, right, ty0, ty1)]
         for c, e, a, b in runs:
             if b - a > 0.02 and e - c > 0.012:
                 box((c + e) / 2, (a + b) / 2, -0.05, e - c - 0.004, b - a, 0.02, rough_board, 0.001)
@@ -139,7 +143,7 @@ def ceiling(w, d):
     rows = [Y0 + 0.2 + 0.4 * k for k in range(8)]
     for y in rows:
         if ty0 - 0.03 < y < ty1 + 0.03:
-            for a, b in ((X0, tx0), (tx1, X1)):
+            for a, b in ((X0, tx0 - LINING), (tx1 + LINING, X1)):
                 box((a + b) / 2, y, -0.17, b - a, 0.05, 0.22, rough_pine, 0.004)
         elif y > CHIMNEY[2] - 0.03:
             a = CHIMNEY[1] + 0.05
@@ -237,9 +241,10 @@ def boiler():
             with group((0, -0.13, 0)):
                 cyl(0, 0.05, 0, 0.026, 0.05, kit.casting, (pi / 2, 0, 0), n=6)
                 kit.valve_wheel(0.066)
-        # The condensate return comes home along the wall behind.
+        # The condensate return comes home along the wall behind, and drops
+        # to the boiler clear of the flue.
         by = y1 - 0.1
-        back = kit.spline([(cx - 0.2, by, top - 0.01), (cx - 0.2, by, CEIL - 0.16), (cx - 0.16, by, CEIL - 0.09), (cx - 0.09, by, CEIL - 0.08), (-1.4, by, CEIL - 0.08), (rise + 0.02, by, CEIL - 0.08), (rise + 0.09, by, CEIL - 0.05), (rise + 0.1, by, CEIL + 0.05)], 5, False)
+        back = kit.spline([(cx + 0.16, by, top - 0.01), (cx + 0.16, by, CEIL - 0.16), (cx + 0.2, by, CEIL - 0.09), (cx + 0.27, by, CEIL - 0.08), (-1.4, by, CEIL - 0.08), (rise + 0.02, by, CEIL - 0.08), (rise + 0.09, by, CEIL - 0.05), (rise + 0.1, by, CEIL + 0.05)], 5, False)
         kit.swept(back, 0.026, kit.casting, 16)
         for x in (-2.75, -1.0):
             cyl(x, by, CEIL - 0.08, 0.036, 0.06, kit.casting, (0, pi / 2, 0), n=28)

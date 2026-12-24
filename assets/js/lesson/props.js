@@ -286,7 +286,7 @@ export function props(scene, parts, pivots, c0, lighting) {
             float side=length(miss.xz);
             float hung=(1.-smoothstep(.007,.007+soft,side))*step(.12,miss.y)*(1.-smoothstep(.7,.95,miss.y));
             hung=max(hung,(1.-smoothstep(.05,.05+soft,side))*step(.11,miss.y)*(1.-smoothstep(.17,.17+soft,miss.y)));
-            vec3 lampLight=vec3(1.,.78,.47)*((7.2-150.*off*off)*(1.-smoothstep(.125-soft,.125+soft,off))+.42*exp(-8.*max(0.,off-.125)));
+            vec3 lampLight=vec3(1.,.78,.47)*((4.1-118.*off*off)*(1.-smoothstep(.113-soft,.127+soft,off))+.3*exp(-9.*max(0.,off-.125)));
             reflection+=mix(lampLight,vec3(1.1,.62,.27),hung)*(1.-.5*morning);
           }
           float fresnel=.115+.49*pow(1.-max(.0,d.x),3.);

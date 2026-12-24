@@ -2,10 +2,39 @@
 // keepsake in case.js, built to sit on the floor of a desk's book box
 // (y = 0 is the floor), the near edge toward +z where the pupil sits.
 import * as T from "../../vendor/three.module.min.js";
-import { canvasMap, standard, seeded, paperTooth } from "../kit/craft.js";
+import { canvasMap, standard, seeded, paperTooth, contact } from "../kit/craft.js";
 
 const tau = Math.PI * 2;
 const flat = (map, rough = 0.85) => new T.MeshStandardMaterial({ map, roughness: rough, metalness: 0 });
+
+// The soft line of shade round something flat, w by d, lying on the boards.
+function shade(parent, w, d, dark = 0.5, reach = 0.013) {
+  const at = [], tint = [], faces = [];
+  const corner = 5, round = 4 * (corner + 1);
+  for (const [out, alpha] of [[-0.004, dark], [0, dark], [0.3, dark * 0.45], [1, 0]]) {
+    for (let k = 0; k < round; k++) {
+      const quarter = Math.floor(k / (corner + 1));
+      const a = ((quarter + (k % (corner + 1)) / corner) * Math.PI) / 2;
+      const sx = quarter === 0 || quarter === 3 ? 1 : -1, sz = quarter < 2 ? 1 : -1;
+      const grow = out < 0 ? 0 : out * reach;
+      at.push(sx * (w / 2 + Math.min(0, out)) + grow * Math.cos(a), 0, sz * (d / 2 + Math.min(0, out)) + grow * Math.sin(a));
+      tint.push(0.03, 0.015, 0.01, alpha);
+    }
+  }
+  for (let ring = 0; ring < 3; ring++)
+    for (let k = 0; k < round; k++) {
+      const p = ring * round + k, q = ring * round + ((k + 1) % round);
+      faces.push(p, q, p + round, q, q + round, p + round);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(tint, 4));
+  g.setIndex(faces);
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.renderOrder = 1;
+  parent.add(m);
+  return m;
+}
 
 // A sheet of paper lying flat, a hair off the floor, with a printed face.
 function sheet(w, d, paint, seed, tint = "#efe7d2") {
@@ -19,6 +48,7 @@ function sheet(w, d, paint, seed, tint = "#efe7d2") {
   const edge = standard(tint, 0, 0.9);
   const m = new T.Mesh(g, [edge, edge, flat(map), edge, edge, edge]);
   m.position.y = 0.00075;
+  shade(m, w, d, 0.42, 0.009).position.y = -0.0005;
   return m;
 }
 const pencilText = (ctx, text, x, y, size, colour = "rgba(60,60,70,0.85)") => {
@@ -85,6 +115,7 @@ export function exerciseBook(k) {
   part(new T.BoxGeometry(0.0012, 0.0076, 0.21), card, -0.0846, 0.0042);
   const lifted = part(new T.BoxGeometry(0.17, 0.0008, 0.21), [card, card, coverMat, card, card, card], 0, 0.0086);
   lifted.rotation.z = 0.012;
+  shade(book, 0.17, 0.21, 0.6, 0.017).position.y = 0.0003;
   book.position.set(-0.17, 0, -0.02);
   book.rotation.y = 0.08 - (k % 3) * 0.06;
   g.add(book);
@@ -511,5 +542,9 @@ const build = {
 };
 
 export function keepsake(id, k) {
-  return (build[id] || build.note)(k);
+  const thing = (build[id] || build.note)(k);
+  // Whatever isn't a sheet of paper sits in a soft pool of its own shade.
+  const box = new T.Box3().setFromObject(thing), size = box.getSize(new T.Vector3()), middle = box.getCenter(new T.Vector3());
+  if (size.y > 0.006) contact(thing, size.x + 0.035, size.z + 0.035, middle.x - thing.position.x, middle.z - thing.position.z);
+  return thing;
 }

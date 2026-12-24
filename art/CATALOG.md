@@ -46,7 +46,7 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Wind-up gramophone | `boiler_room.gramophone()` | 78 on the turntable, ribbed horn |
 | Tailor's dummy, stage star, costume trunk | `theatre.dress_form`, `dress_seams`, `play_star`, `steamer_trunk` | Origin on the floor. In a baked room give the seams a piece of their own that casts no shadow |
 | Enamel pendant, barn lantern | `reading.enamel_pendant(drop, r, rod)`, `reading.barn_lantern(drop, paint)` | Hang from the origin. Add the light yourself. Use a dark `paint` when the light is inside the globe |
-| Shelf of books with no title twice | `books.books(..., once=True)` | `book(variant=n)` picks one title |
+| Shelf of books with no title twice | `books.books(..., once=True)` | `book(variant=n)` picks one title. Pass one list to every shelf of a case, or `once=[]` to `shelving.bookcase`, to keep copies apart from shelf to shelf too |
 | Pile of big books lying flat | `books.flat(x, count, depth, rng, titles)` | `titles` letters them in gilt from the bottom up on rounded spines, and tools the top cover |
 | Wall flag | `decor.flag(..., stars=50)` | `stars=48` for 1912 to 1959 |
 | Open book, cushion, blanket, rolled map, tied magazines, carton | `reading.*` | Origin on the surface they lie on. `page_height(t, thick)` gives the curve of the page for live print |
