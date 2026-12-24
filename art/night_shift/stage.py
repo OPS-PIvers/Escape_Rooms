@@ -120,7 +120,7 @@ def on_the_wall(points):
     side = np.sign(x)
     # Distance out from the brick face, the plane, and which way it looks.
     walls = [
-        (-y - 10.3225, (y > -10.42) & ((np.abs(x) > 1.45) | (z > 3.46)), 1, -10.3225, -1),
+        (-y - 10.3225, (y > -10.42) & ((np.abs(x) > 1.45) | (z > 3.46) | (np.abs(y + 10.314) < 0.0004)), 1, -10.3225, -1),
         (3.93 - np.abs(x), (y > -13.68) & (y < -10.33), 0, 3.93 * side, -side),
         (3.885 - np.abs(x), (y < -13.66) & (np.abs(x) < 4.0), 0, 3.885 * side, -side),
         (np.abs(x) - 4.275, (y < -13.66) & (np.abs(x) > 4.2), 0, 4.275 * side, side),
@@ -192,6 +192,7 @@ class NightShift(Rules):
             and not name.startswith("sideboard-door")
             and not name.startswith(("file-", "cards-", "desk-"))
             and mat.name != "Thames at night"
+            and not mat.name.startswith("Plaster mortar joints")
         )
 
     def density(self, name):

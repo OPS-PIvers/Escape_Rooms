@@ -10,6 +10,7 @@ from random import Random
 import bpy
 from mathutils import Matrix
 
+from pictured import BRICK, MORTAR, PLANK, PLANKS, SPAN, Load, finish, plank
 from quay import bell, notice, pier_lamp, signal
 from launch import launch
 from room import trim
@@ -40,37 +41,52 @@ from studio import (
     tube,
 )
 from wooden import (
+    balk,
     mahogany,
     mahogany_dark,
     pile,
     pine,
     pine_dark,
     rail,
-    softwood,
     staves,
     staves_dark,
 )
 
 dice = Random(1936)
 
-# London stock brick: yellow-brown clay gone grey, blackened high and low by
-# a century of coal smoke. A few harder reds were always in the load.
+# London stock brick: yellow-brown clay, blackened high and low by a century
+# of coal smoke. Each finish says which pictured bricks it is cut from and how
+# they are toned; a few harder reds were always in the load.
+def brick(name, tint, looks, rough=0.9, coat=0.0):
+    m = finish("Pictured brick " + name, tint, BRICK, rough, coat)
+    m["looks"] = looks
+    return m
+
+
 STOCK = [
-    material("Brick stock " + str(i), c, 0.88)
-    for i, c in enumerate(
-        ["75614a", "6b5943", "7c674c", "655440", "716049", "806c50", "605142", "765f46"]
-    )
+    brick("stock " + str(i), tint, ".pw" if i % 2 else ".d")
+    for i, tint in enumerate([(1.0, 1.0, 1.0), (0.88, 0.88, 0.89), (1.08, 1.07, 1.05), (0.82, 0.83, 0.86)])
 ]
 # The darker half of the load, for where a wall is sooty all over.
-MID = [STOCK[i] for i in (1, 3, 4, 6)]
-PALE = [material("Brick pale " + str(i), c, 0.86) for i, c in enumerate(["897756", "8c795c", "857355"])]
-RED = [material("Brick red " + str(i), c, 0.86) for i, c in enumerate(["6e4e3d", "654638"])]
-SOOT = [
-    material("Brick soot " + str(i), c, 0.9)
-    for i, c in enumerate(["605345", "5a4e41", "665949", "584d41", "605548"])
+MID = [STOCK[1], STOCK[3]]
+PALE = [brick("pale", (1.04, 1.04, 1.03), "pw")]
+RED = [brick("red", (0.94, 0.94, 0.94), "r")]
+SOOT = [brick("soot " + str(i), tint, ".d") for i, tint in enumerate([(0.62, 0.66, 0.74), (0.72, 0.75, 0.82)])]
+TARRED = [brick("tarred " + str(i), tint, ".", 0.5, 0.2) for i, tint in enumerate([(0.060, 0.094, 0.180), (0.078, 0.112, 0.196), (0.046, 0.070, 0.128)])]
+BED = material("Plaster mortar", "ffffff", 0.95)
+BED.diffuse_color = (*MORTAR, 1)
+# What shows between the bricks. Not charted (stage.py), so that it takes its
+# light where they take theirs, out in the open: the shade it lies in, a
+# finger's breadth deep, is in its colour. The plinth was tarred over, joints
+# and all.
+JOINTS, TARRED_JOINTS = (material("Plaster mortar joints" + name, "ffffff", 0.95) for name in ("", ", tarred"))
+JOINTS.diffuse_color = (*(0.63 * c for c in MORTAR), 1)
+TARRED_JOINTS.diffuse_color = (*(0.24 * c for c in MORTAR), 1)
+BOARDS = [
+    finish("Pictured plank " + str(i), tint, PLANK, 0.52, 0.12)
+    for i, tint in enumerate([(1.0, 1.0, 1.0), (0.84, 0.84, 0.86), (1.12, 1.10, 1.07), (0.92, 0.90, 0.88)])
 ]
-TARRED = [material("Brick tarred " + str(i), c, 0.5, coat=0.2) for i, c in enumerate(["17171a", "1e1d1e", "121315"])]
-MORTAR = material("Plaster mortar", "877f70", 0.95)
+load = Load(1936)
 STONE = [material("Plaster coping " + str(i), c, 0.86) for i, c in enumerate(["7f7b72", "726e66", "8a857a"])]
 PAINT = material("Dock paint", "1c3632", 0.46, coat=0.16)
 PAINT_DARK = material("Dock paint, dark", "1e322e", 0.5, coat=0.1)
@@ -103,7 +119,11 @@ class Bricks:
 
     def lay(self, m, x0, x1, z0, z1, y=0.0, ends=()):
         """`ends` lists the edges that turn an outer corner: no joint there."""
-        verts, faces = self.parts.setdefault((m, x0 + x1 > 0), ([], []))
+        verts, faces, uv = self.parts.setdefault((m, x0 + x1 > 0), ([], [], []))
+        # The pictured brick this one shows, joint to joint. A brick on end
+        # carries its picture on end.
+        across, up = x1 - x0, z1 - z0
+        cell = load.pick(m["looks"], (x0 + x1) / 2, (z0 + z1) / 2, max(across, up))
         r = dice.uniform
         proud = r(-0.0016, 0.0016)
         lean = r(-0.0012, 0.0012), r(-0.0012, 0.0012)
@@ -111,9 +131,21 @@ class Bricks:
         k = len(verts)
         corners = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
         joints = [0.0 if x in ends else 0.0045 for x, _ in corners]
+
+        # No mortar shows round an outer corner, so the picture starts and
+        # ends inside its joints there.
+        left, right = (0.006 / across if x in ends else 0 for x in (x0, x1))
+
+        def corner(x, depth, z):
+            verts.append((x, depth, z))
+            s, t = left + (1 - left - right) * (x - x0) / across, (z - z0) / up
+            if up > across:
+                s, t = t, 1 - s
+            uv.append((cell[0] + (cell[2] - cell[0]) * s, cell[1] + (cell[3] - cell[1]) * t))
+
         for i, (x, z) in enumerate(corners):
             sx, sz = (1 if i in (0, 3) else -1), (1 if i < 2 else -1)
-            verts.append((x + sx * joints[i], y + 0.0095, z + sz * 0.0045))
+            corner(x + sx * joints[i], y + 0.0095, z + sz * 0.0045)
         chipped = dice.randrange(4) if dice.random() < 0.13 else -1
         for i, (x, z) in enumerate(corners):
             sx, sz = (1 if i in (0, 3) else -1), (1 if i < 2 else -1)
@@ -123,15 +155,15 @@ class Bricks:
                 ex += r(0.006, 0.016) * sx
                 ez += r(0.004, 0.011) * sz
                 depth += 0.0015
-            verts.append((x + sx * (joints[i] + arris) + ex, depth, z + sz * (0.0045 + arris) + ez))
+            corner(x + sx * (joints[i] + arris) + ex, depth, z + sz * (0.0045 + arris) + ez)
         faces.append((k + 4, k + 5, k + 6, k + 7))
         for i in range(4):
             j = (i + 1) % 4
             faces.append((k + i, k + j, k + 4 + j, k + 4 + i))
 
     def build(self):
-        for (m, _), (verts, faces) in self.parts.items():
-            mesh(m.name, verts, faces, m)
+        for (m, _), (verts, faces, uv) in self.parts.items():
+            mesh(m.name, verts, faces, m, uv=uv)
 
 
 def clay(z, top, damp=True):
@@ -142,6 +174,17 @@ def clay(z, top, damp=True):
         return dice.choice(SOOT)
     t = dice.random()
     return dice.choice(RED if t < 0.045 else PALE if t < 0.12 else STOCK)
+
+
+def mortar(x0, x1, z0, z1, m=JOINTS):
+    """The bed behind the bricks. Its face has a corner at every joint: lit
+    from a chart of its own, it went dark where the bricks round it did not."""
+    box((x0 + x1) / 2, 0.0105 + 0.079, (z0 + z1) / 2, x1 - x0, 0.158, z1 - z0, BED, 0)
+    across, up = (max(1, round(v)) for v in ((x1 - x0) / (PITCH / 2), (z1 - z0) / COURSE))
+    verts = [(x0 + (x1 - x0) * i / across, 0.0085, z0 + (z1 - z0) * j / up) for j in range(up + 1) for i in range(across + 1)]
+    row = across + 1
+    faces = [(k, k + 1, k + row + 1, k + row) for j in range(up) for k in range(j * row, j * row + across)]
+    mesh(m.name, verts, faces, m)
 
 
 def brickwork(x0, x1, top, holes=(), plinth=5, arch=None, inset=0.0):
@@ -196,9 +239,11 @@ def brickwork(x0, x1, top, holes=(), plinth=5, arch=None, inset=0.0):
     cuts = [x0 + inset, *[v for a, b, *_ in holes for v in (a, b)], x1 - inset]
     for i in range(0, len(cuts), 2):
         a, b = cuts[i], cuts[i + 1]
-        box((a + b) / 2, 0.0085 + 0.08, top / 2, b - a, 0.16, top, MORTAR, 0)
+        if plinth:
+            mortar(a, b, 0, plinth * COURSE, TARRED_JOINTS)
+        mortar(a, b, plinth * COURSE, top)
     for a, b, _, high in holes:
-        box((a + b) / 2, 0.0085 + 0.08, (high + top) / 2, b - a, 0.16, top - high, MORTAR, 0)
+        mortar(a, b, high, top)
     if plinth:
         z = plinth * COURSE
         for i in range(0, len(cuts), 2):
@@ -482,32 +527,32 @@ def lump(x, y, z, size, m):
 
 
 def deck():
-    """Staggered softwood boards on joists, each a little proud or cupped."""
+    """Planks two metres long on joists half a metre apart, their end joints
+    staggered, each a little proud or cupped. The nails are in the picture,
+    and stand over the joists because every plank starts on one."""
     box(0, 12.72, -0.14, 8.9, 5.02, 0.17, pile, 0)
-    pitch = 0.183
-    row = 0
+    pitch, wide, joist = 0.183, 0.174, SPAN / 4
+    r = dice.uniform
+    starts, above = [], []
     y = 10.262
     while y < 15.1:
-        x = -4.45
-        first = True
+        # No joint beside another, nor two rows off if that can be helped.
+        shift = dice.choice([k for k in range(4) if k not in starts[-2:]])
+        starts.append(shift)
+        x, row = -4.5 - joist * shift - joist / 2, []
         while x < 4.45:
-            length = dice.uniform(1.0, 2.6) if first else dice.uniform(2.3, 3.6)
-            first = False
-            end = min(4.45, x + length)
-            if 4.45 - end < 0.7:
-                end = 4.45
-            box((x + end) / 2, y, -0.0205 + dice.uniform(-0.0014, 0.001), end - x - 0.006, 0.174, 0.038,
-                dice.choice(softwood), 0.004, (dice.uniform(-0.007, 0.007), dice.uniform(-0.0007, 0.0007), 0))
-            for nail in [x + 0.05, end - 0.05, *[k * 0.9 for k in range(-4, 5) if x + 0.2 < k * 0.9 < end - 0.2]]:
-                for s in (-1, 1):
-                    cyl(nail + dice.uniform(-0.006, 0.006), y + s * 0.055 + dice.uniform(-0.006, 0.006), -0.0014,
-                        0.0062, 0.0022, HOOP, n=6)
-            x = end
+            a, b = max(-4.45, x + 0.003), min(4.45, x + SPAN - 0.003)
+            if b - a > 0.02:
+                which = dice.choice([k for k in range(len(PLANKS)) if k not in above + row[-1:]])
+                row.append(which)
+                plank(a, b, y - wide / 2, y + wide / 2, -0.0015 + r(-0.0014, 0.001), 0.038, dice.choice(BOARDS), which,
+                      a - x, (dice.random() < 0.5, dice.random() < 0.5), (r(-0.007, 0.007), r(-0.0007, 0.0007)))
+            x += SPAN
+        above = row
         y += pitch
-        row += 1
     # Kerb timber, bolted down, and the fendering below it.
     for a, b in [(-4.45, -1.52), (-1.51, 1.51), (1.52, 4.45)]:
-        box((a + b) / 2, 15.215, 0.035, b - a - 0.008, 0.19, 0.17, softwood[2], 0.012)
+        box((a + b) / 2, 15.215, 0.035, b - a - 0.008, 0.19, 0.17, balk, 0.012)
         for k in range(3):
             cyl(a + (b - a) * (k + 0.5) / 3, 15.215, 0.123, 0.022, 0.014, HOOP, n=6)
     box(0, 15.24, -0.36, 8.9, 0.1, 0.6, pile, 0.01)
@@ -539,7 +584,7 @@ def yard():
         with group((4.08 * s, 13.88, 0)):
             for k in range(4):
                 with group(rot=(0, 0, k * pi / 2)), group((0, -0.195, 0)):
-                    brickwork(-0.195, 0.195, 3.525, inset=0.02)
+                    brickwork(-0.195, 0.195, 3.525, inset=0.009)
             box(0, 0, 3.565, 0.5, 0.5, 0.08, STONE[0], 0.01)
             mesh(
                 "Pier cap",

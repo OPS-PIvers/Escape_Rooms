@@ -100,7 +100,7 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Archive shelving with boxes and rolls | `records.py::parcels` | 1.31 × 0.62 × 3.03 | origin (`west`) | — | "FILE 01" … |
 | Library ladder | `records.py::ladder` | 0.63 × 0.46 × 2.55 | origin (`west`) | — | — |
 | Leather dispatch case, open | `records.py::dispatch_case` | 0.81 × 0.65 × 0.42 | origin (`west`) | `lining`, `claim`, `trunk-lid`, `register` | Lloyd's claim, register |
-| Framed painting with picture light | `vault.py::painting` | (w+0.13) × 0.28 × (h+0.18) | `x, z, w, h, art`, +Y wall | — | `plate="THE   ARGOSY"` (clipper only) |
+| Framed painting with picture light | `vault.py::painting` | (w+0.13) × 0.28 × (h+0.18) | `x, z, w, h, art`, +Y wall | — | `plate="THE   ARGOSY"` (not on the chart). `art` is a name in `artUV` or a `print_mat` of a picture with a file of its own |
 | Crew register and key on hook | `vault.py::register` | 0.74 × 0.34 × 0.53 | inside `safe` | `old-register`, `gate-key` | "CREW REGISTER" |
 | Iron wall safe cabinet (door is live²) | `vault.py::safe` | 1.61 × 1.06 × 2.92 | wall | via `register` | — |
 | Longcase clock | `vault.py::clock` | 0.97 × 0.83 × 2.81 | origin (`east`) | `clock-hatch`, `pendulum`, `hour`, `minute` | hands set to a puzzle time |
@@ -113,7 +113,8 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Bell on wall bracket | `quay.py::bell` | 0.43 × 0.61 × 1.45 | origin (`quay`) | — | `plate="CALL"` |
 | Signals notice board | `quay.py::notice` | 0.29 × 1.74 × 1.30 | origin (`quay`) | — | boat names and colour codes (puzzle data) |
 | Pilot launch: clinker hull, engine, laced awning | `launch.py::launch` | 5.4 × 1.8 × 2.1 | origin (`landing.quay`) | — | "PORT OF LONDON", "P.L.A. 7" |
-| English-bond brick wall with openings, plinth and arch | `landing.py::brickwork` | `x0, x1, top` | wall frame, face at y = 0 | — | — |
+| English-bond brick wall with openings, plinth and arch | `landing.py::brickwork` | `x0, x1, top` | wall frame, face at y = 0 | — | each brick shows a pictured one (`pictured.py`) |
+| Planked deck, one pictured plank to a board | `landing.py::deck`, `pictured.py::plank` | `x0, x1, y0, y1, top, thick` | +Z up | — | `which` plank, `start`, `flip`, `lean` |
 | Pine packing case, battened and strapped | `landing.py::crate` | `w`, 0.95 high | `x, y, z, w, angle` | — | `stencil`, `sub` |
 | Coopered cask | `landing.py::barrel` | 0.62 × 0.62 × 0.88 | `x, y, turn` | — | — |
 | Watchman's coke brazier (live flames: `archiveRiver.js::fire`) | `landing.py::brazier` | 0.74 × 0.74 × 0.73 | `x, y` | — | — |

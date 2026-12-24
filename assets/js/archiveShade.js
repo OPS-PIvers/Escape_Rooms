@@ -9,7 +9,8 @@
 // one channel, what changes in the other. On the quay it is the sky that
 // changes, so there the lamps ride in the switched channel and the sky's
 // light is turned down here until morning.
-import { loadProbe } from "./archiveModel.js";
+import * as T from "../vendor/three.module.min.js";
+import { asset, loadProbe } from "./archiveModel.js";
 import { HINGES } from "./archiveWalk.js";
 
 // The lamps as the shaders see them (metres, Three.js axes).
@@ -59,6 +60,8 @@ float bankRow(float y){
 vec3 waking(vec3 c,vec3 wide,float day){
   float glow=max(0.,wide.r-wide.b);
   vec3 blue=vec3(.62,.76,1.02)*dot(c,vec3(.25,.6,.15))/(1.+3.*glow);
+  // The sunrise here is the one the office sees: rose, not orange.
+  c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(1.30,.90,.93),.42*smoothstep(.02,.30,glow));
   return mix(blue,c,smoothstep(.30,.92,day));
 }
 // The lamps along the far bank: where each stands in dawn.webp, and how
@@ -99,8 +102,8 @@ vec3 farBank(sampler2D dawn,vec3 r,float day,float soft){
     vec2 roof=abs(fract(vec2(q.x*.13+.27,q.y*.60+.11))*2.-1.);
     c=mix(c,texture2D(dawn,vec2(.04+.55*roof.x,.71+.28*roof.y),soft).rgb,up);
   }
-  if(day>.998)return c;
   vec3 wide=texture2D(dawn,uv,5.).rgb;
+  if(day>.998)return waking(c,wide,1.);
   float grey=dot(c,vec3(.25,.6,.15)),glow=max(0.,wide.r-wide.b);
   // The sunrise itself is taken out of the picture, not just darkened.
   float level=grey/(1.+6.*glow);
@@ -116,108 +119,163 @@ vec3 farBank(sampler2D dawn,vec3 r,float day,float soft){
   return mix(night,waking(c,wide,day),day);
 }`;
 
-// The harbour from the office: the far bank stands at eye level from every
-// spot in the room, as anything that far off does. The night picture is 72
-// degrees wide. Past its left edge the warehouse runs on. Its right-hand third
-// shows a bridge miles upstream of these docks, so there the bank is taken
-// from the quay's picture instead, turned about, printed into the same mist.
-// Morning is the same view lit again: the clouds take the light, the roofs
-// stay dark against them, and the river gives the sky back. PLACEHOLDER until
-// thames_wide.webp and thames_dawn_wide.webp arrive (see the prompts linked
-// from art/night_shift/README.md).
+// The harbour from the office window: two pictures of the basin, one by night
+// and one at first light, taken from the same spot to the pixel, so
+// the hour turns from one to the other without the ship or a roof moving. The
+// far bank stands at eye level from every spot in the room, as anything that
+// far off does, and the pictures are flat, 80 degrees wide. Past their edges
+// the low sheds run on into the mist.
 export const harbourShader = `
-const vec2 MOON=vec2(.690,.816);
-vec3 harbourView(sampler2D night,sampler2D quay,vec3 d,vec3 eye,vec2 bend,float seconds,float day){
-  vec2 uv=vec2(.5+(d.x+.067*(eye.x+.26))*.84,.4286+d.y*1.34)+bend;
-  // How far past the picture this ray runs.
+// Back and forth between the edge of a picture and w inside it.
+float turnedBack(float t,float w){return w-abs(w-mod(t,2.*w));}
+// There and back along 0..1, turning at every whole number.
+float fold(float p){return abs(fract(p*.5)*2.-1.);}
+// The picture carried on past its edge, t beyond it, from the strips at its two
+// ends: w.y wide on the left, w.z on the right. Each turns back every w.x, and
+// always while the other one shows, so that nothing meets its own reflection.
+vec3 carriedOn(sampler2D shot,float t,float y,vec3 w,float soft){
+  float p=(t-.05)/w.x;
+  return mix(texture2D(shot,vec2(1.-w.z*fold(p+.5),y),soft).rgb,
+    texture2D(shot,vec2(w.y*fold(p),y),soft).rgb,.5-.5*cos(6.28319*p));
+}
+// The sky past the edge: the colours it has at that end of the picture, and
+// clouds from the quiet upper left of it, larger, running on without a seam.
+vec3 skyOn(sampler2D shot,float t,float y,bool left_){
+  float along=fold(t*1.35+.06),slow=fold(t*2.2+.5);
+  vec3 tone=texture2D(shot,vec2(left_?.03+.13*slow:.97-.12*slow,y),6.).rgb;
+  vec2 q=vec2(left_?.02+.43*along:.45-.43*along,.70+.27*clamp((y-.49)/.51,0.,1.));
+  vec3 cloud=texture2D(shot,q,.0).rgb/max(texture2D(shot,q,6.).rgb,vec3(.002));
+  return tone*mix(vec3(1.),clamp(cloud,.45,1.9),smoothstep(.50,.60,y));
+}
+vec3 harbourPicture(sampler2D shot,vec2 uv,vec2 look,float soft,float up,float drift){
+  // Each edge of the frame cuts through the gable of a shed. Turned back at
+  // the ridge, u past it, the picture finishes the gable and its bit of quay.
+  bool left_=uv.x<.5;
+  float u=left_?-uv.x:uv.x-.9952,t=max(-uv.x,uv.x-1.);
+  vec2 at_=uv;
+  if(u>0.)at_.x=left_?min(u,.09):.9952-min(u,.09);
+  if(uv.y>1.)at_.y=1.-turnedBack(uv.y-1.,.13);
+  if(uv.y<0.)at_.y=turnedBack(-uv.y,.24);
+  vec3 c=texture2D(shot,at_,soft).rgb;
+  // Beyond them the river runs on into the mist: sky and water from the quiet
+  // strips at both ends of the picture, and a far bank that is barely there.
+  if(t>-.10){
+    bool sky=at_.y>.4295;
+    float under_=smoothstep(0.,.02,.492-at_.y);
+    vec3 on=sky?skyOn(shot,t,max(at_.y,.500),left_):carriedOn(shot,t,min(at_.y,.4165),vec3(.17,.165,.140),soft);
+    if(at_.y>.385&&at_.y<.492){
+      vec3 air=sky?on:skyOn(shot,t,.500,left_);
+      float line=smoothstep(.4285,.4305,at_.y);
+      on=mix(mix(on,air,.62*smoothstep(.385,.4295,at_.y)),air,line);
+      vec3 bank=texture2D(shot,vec2(.178+.033*fold(t*5.+.3),at_.y),1.).rgb/
+        max(texture2D(shot,vec2(.190,.481),3.).rgb,vec3(.004));
+      on*=mix(vec3(1.),min(bank,vec3(1.)),.42*line*smoothstep(.03,.12,t)*(1.-smoothstep(.463,.476,at_.y)));
+    }
+    if(u>0.){
+      float rake=(left_?.4838:.4712)-.68*u;
+      float keep=max((1.-smoothstep(.0262,.0269,u))*(1.-smoothstep(rake-.0006,rake+.0008,at_.y)),
+        (1.-smoothstep(.0580,.0587,u))*(1.-smoothstep(.4304,.4316,at_.y)));
+      vec3 open_=sky?mix(texture2D(shot,vec2(at_.x,max(at_.y,left_?.489:.474)),soft+2.*under_).rgb,on,smoothstep(0.,.07,u)):on;
+      c=mix(open_,c,keep);
+    }
+    c=mix(c,on,smoothstep(-.10,.015,t)*max(smoothstep(.482,.515,at_.y),1.-smoothstep(.408,.4195,at_.y)));
+  }
+  // Straight up a flat picture would draw out into streaks, so its clouds are
+  // laid overhead as a ceiling, clear of the moon and the mastheads.
+  if(up>0.){
+    vec2 lid=abs(fract(look)*2.-1.);
+    c=mix(c,texture2D(shot,vec2(.03+.44*lid.x,.73+.25*lid.y),1.).rgb,up);
+  }
+  // Two blocks in the picture are thirty years too young for 1936. The one
+  // behind the left-hand shed goes: the sky to either side of it is carried
+  // across, down to the slope of the roof and the tops of the trees.
+  if(at_.x>.112&&at_.x<.184&&at_.y>.450&&at_.y<.500){
+    float x=at_.x;
+    float roof=x<.1293?.4703-(x-.1180)*.09+.0021*smoothstep(.1262,.1293,x):mix(.4712,.4618,(x-.1293)/.0127);
+    float leaves=.4640+.0026*smoothstep(.143,.158,x)+.0034*(nsNoise(vec3(x*620.,2.7,1.))-.5)+.0022*(nsNoise(vec3(x*1700.,7.1,3.))-.5);
+    float top=mix(roof,leaves,smoothstep(.1405,.1445,x));
+    vec3 clear=mix(texture2D(shot,vec2(.1125,max(at_.y,.4775)),1.5).rgb,
+      texture2D(shot,vec2(.1830,max(at_.y,.4745)),1.5).rgb,smoothstep(.114,.182,x));
+    c=mix(c,clear,smoothstep(top,top+.0016,at_.y)*(1.-smoothstep(.489,.498,at_.y))*
+      smoothstep(.1135,.1165,x)*(1.-smoothstep(.1750,.1815,x)));
+  }
+  // The other, at the far end of the warehouses, is lost in the mist that lies
+  // past it, which stirs a little.
+  if(at_.x>.5&&at_.y>.40&&at_.y<.60){
+    vec2 q=at_+(nsNoise(vec3(uv*vec2(34.,40.),drift))-.5)*vec2(.016,.008);
+    // It thickens along the row, shed by shed, lying deepest on the quay.
+    float bank=nsNoise(vec3(uv*vec2(17.,24.),drift*.7+9.));
+    float low_=1.-smoothstep(.436,.530,at_.y);
+    float veil=.97*max(smoothstep(.722-.045*bank-.030*low_,.768-.012*bank,q.x),
+      (.26+.30*low_)*smoothstep(.585,.735,q.x+.03*bank))*(1.-smoothstep(.805,.860,q.x))*
+      smoothstep(.424,.442,at_.y)*(1.-smoothstep(.530,.585,q.y+.012*bank));
+    if(veil>.001){
+      // As pale as the sky straight above, and a little thicker on the water.
+      vec3 above=texture2D(shot,vec2(at_.x,.548),3.5).rgb;
+      vec3 low=texture2D(shot,vec2(.838,.468),4.5).rgb;
+      vec3 mist=mix(mix(above,low,.80),above,smoothstep(.430,.535,at_.y));
+      // The lamps along there still burn through it.
+      vec3 lit=max(vec3(0.),c-mist*1.6)*smoothstep(.10,.30,c.r-c.b*1.4);
+      c=mix(c,mist+lit*.8,veil);
+    }
+  }
+  return c;
+}
+vec3 harbourView(sampler2D night,sampler2D morning,vec3 d,vec3 eye,vec2 bend,float seconds,float day){
+  float ahead=max(-d.z,.03);
+  vec2 slant=vec2(d.x/ahead+.05*(eye.x+.26),d.y/ahead);
+  // Past the edge of the frame the view turns with the angle, not its
+  // tangent, or a glance along the wall would squeeze the sky into stripes.
+  float past=max(0.,atan(abs(slant.x))-.6947);
+  if(past>0.)slant=vec2(sign(slant.x)*(.8333+past*1.694),slant.y/length(vec2(1.,slant.x))*mix(1.3017,1.,min(1.,past*2.)));
+  // From the door the gap between the curtains frames the steamer.
+  vec2 uv=vec2(.445+slant.x*.60,.434+slant.y*.90)+bend;
   float side=max(-uv.x,uv.x-1.);
-  float soft=clamp(side*5.,0.,1.6)+clamp(max(uv.y-.985,.02-uv.y)*9.,0.,4.);
-  vec2 sky=1.-abs(1.-abs(uv));
-  // Overhead there is only cloud: turn back before the ship's masthead.
-  if(uv.y>1.)sky=vec2(sky.x+.35*(uv.y-1.),1.-abs(.15-mod(uv.y-.85,.30)));
-  float x=uv.x<0.?.10-abs(.10-mod(-uv.x,.20)):sky.x;
+  float soft=clamp(side*3.,0.,2.)+clamp(-uv.y*3.,0.,2.);
+  float up=smoothstep(.42,.56,d.y);
+  vec2 look=d.xz/(max(d.y,.05)+.16)*vec2(.20,.45)+vec2(.31,.36);
+  // The water moves: the picture's own ripples sway, more the nearer they
+  // lie, and the wind comes over them in cats' paws.
+  float deep=max(.422-uv.y,0.);
+  float gust=.35+1.3*nsNoise(vec3(uv.x*7.-seconds*.05,uv.y*26.,seconds*.11));
+  float wave=.57*sin(uv.y*692./(1.+deep*5.)+uv.x*31.+seconds*2.6)+
+             .39*sin(uv.y*435./(1.+deep*5.)+sin(uv.x*134.)+seconds*1.9);
+  vec2 lap=vec2(wave*.0011,wave*.0007)*gust*smoothstep(0.,.05,deep)*(1.+5.*deep);
   // Below the frame the water is the picture turned over: shake it up so that
-  // the moon's path doesn't meet its own mirror image.
+  // nothing meets its own mirror image.
   float under=max(0.,.03-uv.y);
-  x+=min(under*.5,.011)*(sin(uv.y*307.+seconds*.9)+.8*sin(uv.y*523.+uv.x*23.))-under*.55;
-  float roofs=uv.x<0.?.73:.60;
-  vec3 high=texture2D(night,sky,soft).rgb;
-  // Straight up the picture would pinch, so its clouds are laid flat there, as
-  // a ceiling that runs toward the horizon, clear of the moon and the smoke.
-  float up=smoothstep(.36,.60,d.y);
-  vec2 cloud=d.xz/(max(d.y,.05)+.16);
-  // As many texels one way as the other, or the clouds draw out into rays.
-  vec2 lid=abs(fract(vec2(cloud.x*.20+.31,cloud.y*.45+.36))*2.-1.);
-  high=mix(high,texture2D(night,vec2(.26+.30*lid.x,.79+.20*lid.y),1.).rgb,up);
-  vec3 c=mix(texture2D(night,vec2(x,sky.y),soft).rgb,high,smoothstep(roofs,roofs+.12,uv.y));
-  // The right bank. A tug lies in the picture's water there; the rows below
-  // stand in for it.
-  float run=uv.x-.70;
-  vec3 haze=texture2D(night,vec2(.70,clamp(uv.y,.425,.72)),4.).rgb;
-  vec3 water=texture2D(night,vec2(x,uv.y>.335?.67-uv.y:sky.y),soft).rgb;
-  vec2 q=vec2(.985-max(run,-.012)*.96,.353+(uv.y-.4125)*1.57);
-  vec3 roof=texture2D(quay,q,.6).rgb,wide=texture2D(quay,q,5.).rgb;
-  float glow=max(0.,wide.r-wide.b);
-  float shape=smoothstep(.035,.125,dot(roof,vec3(.25,.6,.15))/(1.+6.*glow));
-  float lit=smoothstep(.1,.32,roof.r-wide.r-.45*glow)*smoothstep(.03,.2,roof.r-roof.b);
-  float mist=clamp(.16+.62*exp(-max(run,0.)*10.)+.32*exp(-max(uv.y-.4125,0.)*46.),0.,1.);
-  vec3 town=haze*mix(mix(.34,1.,shape),1.,mist)+vec3(1.,.55,.2)*lit*1.3*step(uv.y,.47);
-  town=mix(town,mix(haze,high,smoothstep(.62,.76,uv.y)),smoothstep(.52,.56,uv.y));
-  water=mix(water,haze*.8,.55*exp(-max(.4125-uv.y,0.)*34.));
-  c=mix(c,mix(water,town,smoothstep(.4105,.4145,uv.y)),smoothstep(-.03,.03,run));
-  float wave=.57*sin(uv.y*692.+uv.x*31.+seconds*3.)+
-             .39*sin(uv.y*435.+sin(uv.x*234.)+seconds*2.1);
-  // The wind comes in cats' paws, so no two stretches ruffle alike.
-  wave*=.15+1.5*nsNoise(vec3(uv.x*7.-seconds*.05,uv.y*26.,seconds*.11));
-  wave*=(1.-smoothstep(.25,.40,uv.y))*smoothstep(-.25,.1,uv.y);
-  float far=smoothstep(.02,.62,side)*smoothstep(.02,.34,uv.y)*(1.-smoothstep(.56,.86,uv.y));
-  // The same grey-blue night as the quay's, with the lamps left warm.
-  vec3 dark=mix(vec3(dot(c,vec3(.3,.55,.15))),c,.80)*vec3(.72,.92,1.27);
-  dark=dark*(1.+.33*wave)+vec3(.011,.024,.046);
-  dark=mix(dark,vec3(.040,.062,.094),far*.62);
-  dark=mix(dark,vec3(.010,.020,.038),smoothstep(0.,.30,.04-uv.y));
-  // It is raining on the quay, so here the moon is only a paler patch in the
-  // cloud, with a faint sheen under it on the water.
-  float deep=1.-smoothstep(.36,.42,uv.y);
-  float moonlit=max(deep*smoothstep(-.012,.02,c.b-c.r),
-    smoothstep(.55,.65,uv.y)*exp(-dot((uv-MOON)*vec2(4.6,3.4),(uv-MOON)*vec2(4.6,3.4))));
-  float shine=dot(dark,vec3(.3,.55,.15));
-  dark=mix(dark,vec3(.60,.90,1.42)*shine/(1.+mix(4.2,7.,deep)*shine),moonlit);
+  lap.x+=min(under*.5,.011)*(sin(uv.y*307.+seconds*.9)+.8*sin(uv.y*523.+uv.x*23.))-under*.55;
+  float glitter=1.+.20*wave*gust*smoothstep(.004,.06,deep);
+  float far=smoothstep(.08,.70,side)*smoothstep(.02,.34,uv.y)*(1.-smoothstep(.60,.90,uv.y));
+  float foot=smoothstep(0.,.45,-uv.y);
+  vec3 dark=harbourPicture(night,uv+lap,look,soft,up,seconds*.06)*glitter;
+  dark=mix(dark,vec3(.0165,.0215,.0290),far*.75);
+  dark=mix(dark,vec3(.0040,.0065,.0105),foot*.8);
   if(day<.002)return dark;
-  // The blue hour comes before the colour.
-  float warm=smoothstep(.30,.92,day);
-  float level=dot(c,vec3(.3,.55,.15));
-  float lamps=max(0.,c.r-c.b*1.15);
-  float air=smoothstep(.46,.62,uv.y),sea=1.-smoothstep(.36,.42,uv.y);
-  // The moon has set: its path on the water goes with it.
-  float set=sea*smoothstep(-.012,.02,c.b-c.r);
-  level=mix(level,min(level,.022),set);
-  level/=1.+mix(5.5,16.,sea)*max(level-.05,0.);
-  // A lamp's path on the water pales as the sky it competes with grows bright.
-  float paled=sea*smoothstep(.03,.14,dot(c,vec3(.3,.55,.15)))*mix(.30,.80,warm);
-  level=mix(level,min(level,.030),paled);
-  vec3 clouds=mix(mix(vec3(.30,.37,.50),vec3(.66,.45,.37),warm),
-    mix(vec3(.19,.25,.37),vec3(.33,.33,.40),warm),smoothstep(.50,.86,uv.y));
-  float open=clamp(smoothstep(.012,.075,level)*air+smoothstep(.004,.05,level)*sea*.62,0.,1.);
-  open=max(open,.5*set);
-  vec3 trough=min(c,vec3(.022));
-  trough=mix(trough,vec3(dot(trough,vec3(.3,.55,.15))),.8);
-  vec3 land=mix(c,trough,set)*2.3*vec3(1.05,1.,.88)+mix(vec3(.030,.037,.052),vec3(.029,.028,.034),warm);
-  // The river gives back more of the high cloud than of the low glow.
-  vec3 given=mix(clouds,vec3(.25,.29,.36),.62*sea);
-  vec3 light_=mix(land,given*(.55+6.*level)*(1.-.2*sea),open)*(1.+.14*wave);
-  light_+=vec3(1.,.55,.2)*lamps*mix(.9,.45,warm)*(1.-air)*(1.-.9*paled);
-  light_=mix(light_,clouds*.92,far*.55);
-  // Mist lies on the water, thins with height, and drifts.
-  float drift=nsNoise(vec3(d.x*5.+seconds*.02,d.y*13.,seconds*.013));
-  float bank=exp(-pow((uv.y-.40)*7.,2.))*(.4+.6*drift);
-  light_=mix(light_,given*.88,bank*mix(.20,.34,smoothstep(.02,.20,dot(light_,vec3(.33)))));
-  return mix(dark,light_,day);
+  vec3 c=harbourPicture(morning,uv+lap,look,soft,up,seconds*.06)*(1.+.5*(glitter-1.));
+  c=mix(c,vec3(.245,.262,.315),far*.75);
+  c=mix(c,vec3(.060,.080,.108),foot*.6);
+  // Light comes back before colour does: a blue hour first, and the pink only
+  // toward the end of it. The lamps stay warm throughout.
+  float glow=max(0.,c.r-c.b*1.04);
+  vec3 blue=mix(vec3(.72,.90,1.20)*dot(c,vec3(.25,.6,.15))/(1.+1.5*glow),c,smoothstep(.05,.25,c.r-c.b*1.6));
+  return mix(dark,mix(blue,c,smoothstep(.30,.92,day)),day);
+}
+// The film curve run backward: what to hand to the tone step (archiveModel.js)
+// for a photograph to come out of it looking as it did going in.
+vec3 unfilm(vec3 y){
+  y=clamp(y,0.,.96);
+  vec3 a=2.51-2.43*y,b=.03-.59*y;
+  return (sqrt(b*b+.56*a*y)-b)/(2.*a)/.79;
 }`;
 
 const power = `
 uniform float day;
 uniform float gate;
+uniform sampler2D morning;
+uniform sampler2D brickwork;
+uniform sampler2D planking;
+uniform sampler2D portrait;
 #ifdef FAST_PREVIEW
 uniform float seconds;
 uniform sampler2D dawn;
@@ -279,8 +337,12 @@ vec3 glowTint(){
 // Material families of this set's own (archiveModel.js grainOf). Every timber
 // shares one photograph of figured walnut. Plain woods keep only part of its
 // figure: the fraction over 1 is half of what they lose.
+// Finishes that show a photograph of their own (art/night_shift/pictured.py).
+const PICTURED = ["Pictured brick", "Pictured plank", "Argosy portrait"];
 function grain([name, , , , kind]) {
   // Rope, by the way it runs (see the strands in `detail`).
+  const own = PICTURED.findIndex((word) => name.startsWith(word));
+  if (own >= 0) return 20 + own;
   if (/^Rope hawser/.test(name)) return /turns/.test(name) ? 4.4 : /hanging/.test(name) ? 4.3 : 4.2;
   if (kind !== 1) return undefined;
   if (/^(Crate pine|Barrel oak)/.test(name)) return 1.31;
@@ -294,6 +356,13 @@ const plain = `
 `;
 
 const albedo = `
+  // Brick, planks and the portrait each show a photograph. The first two are
+  // toned by the finish's colour over the photograph's average.
+  if(surfaceKind>19.5){
+    if(surfaceKind<20.5)albedo*=texture2D(brickwork,coords.xy).rgb/vec3(.1617,.1044,.0625);
+    else if(surfaceKind<21.5)albedo*=texture2D(planking,vec2(coords.x,coords.y*2.)).rgb/vec3(.1446,.1212,.0983);
+    else albedo=texture2D(portrait,coords.xy).rgb;
+  }
 #ifdef FAST_PREVIEW
   // Metal is mostly reflection, which the moving preview leaves out.
   albedo*=1.-.55*coat.y;
@@ -322,6 +391,11 @@ ${plain}
   // Morning at the office window: a tall pane of low, rosy light, softened
   // where the desk and chair stand in its way.
   if(day>.001&&at.z<3.1){
+    // Where the lamps leave the floor black, under the desk and round the feet
+    // of things, the morning hardly reaches either.
+    float shade_=1.;
+    if(at.y<.05&&n.y>.5)shade_=mix(.05,1.,smoothstep(.03,.42,dot(light,vec3(.3,.55,.15))));
+    vec3 before=light;
     // The night's blue on the frames and the desk turns to morning grey.
     light+=day*max(0.,light.b-light.r)*vec3(1.05,.66,.34);
     vec3 to=vec3(clamp(at.x,-.9,.9),max(1.35,min(2.7,at.y+.4)),-3.0)-at;
@@ -338,6 +412,7 @@ ${plain}
     float boards=1.+2.6*smoothstep(.5,.95,n.y)*(1.-smoothstep(.05,.9,at.y));
     light+=vec3(.93,.87,.87)*(day*day*2.25*clear*boards*open/(1.05+reach*.46));
     light+=day*vec3(.036,.038,.043);
+    light=mix(before,light,shade_);
     // The frame itself: its sides and the sill look straight at the sky.
     if(at.z<-2.93&&abs(at.x)<1.47&&at.y>.9)
       light+=day*vec3(.62,.64,.72)*(.10+.62*max(abs(n.x),max(n.y,-n.y*.5)));
@@ -373,6 +448,9 @@ ${plain}
       pool=smoothstep(.43,.66,worn);
     }
     bool boards=at.y<.03&&at.y>-.064&&at.z<15.2;
+    // The gaps between them hold forty years of tar and wet dirt.
+    if(boards&&surfaceKind<21.5&&surfaceKind>20.5)
+      albedo=mix(albedo,dot(albedo,vec3(.3,.55,.15))*vec3(.24,.20,.17),1.-smoothstep(.25,.62,normalize(axis).y));
     vec2 pan=abs(at.xz-FIRE.xz);
     if(boards&&max(pan.x,pan.y)<.374){
       // The iron tray under the fire: ash baked dry beneath the grate, and
@@ -449,15 +527,31 @@ const detail = `${plain}
     albedo*=mix(vec3(.86,.84,.84),vec3(1.22,1.26,1.24),clamp(worn,0.,1.));
     height+=.0007*cord*cords;
   }
-  if(family==7&&at.z>10.24&&at.y>.38){
-    // Clamp-burnt stock brick: black flecks of ash in the clay, a sandy skin,
-    // and streaks where a century of rain has carried the soot down.
+  if((family==7||family==20)&&at.z>10.24&&at.y>.38){
+    // Streaks where a century of rain has carried the soot down the wall.
     vec2 face=vec2(abs(n.x)>.5?at.z:at.x,at.y);
-    float ash_=smoothstep(.70,.86,noise3(vec3(face*230.,at.x+at.z))*.8+noise3(vec3(face*61.,3.))*.25)*resolve(.0045,footprint);
-    float skin=noise3(vec3(face*34.,at.x-at.z));
     float run=nsNoise(vec3(face.x*5.3,face.y*.55,6.))*.6+nsNoise(vec3(face.x*17.,face.y*1.3,1.))*.4;
-    albedo*=(.80+.40*skin)*(1.-.38*ash_)*mix(1.06,.79,smoothstep(.42,.78,run));
-    height-=.0007*ash_;
+    albedo*=mix(1.06,.79,smoothstep(.42,.78,run));
+    if(family==7){
+      // Mortar and stone are sand, down to the grain.
+      float clump=noise3(vec3(face*210.,2.))*resolve(.0048,footprint),grit=noise3(vec3(face*760.,5.))*resolve(.0013,footprint);
+      albedo*=(.80+.40*noise3(vec3(face*34.,at.x-at.z)))*(1.+.62*(clump-.5*resolve(.0048,footprint))+.55*(grit-.5*resolve(.0013,footprint)));
+      height+=.0005*clump+.00016*grit;
+    }
+  }
+  if(family>19&&family<23){
+    // The photographs' own pits, grain and brushwork, as relief: how much
+    // darker each spot is than what lies round it.
+    float fine_=resolve(family==22?.002:.004,footprint);
+    if(fine_>0.){
+      vec3 dot_=vec3(.3,.55,.15);
+      vec2 q=vec2(coords.x,coords.y*2.);
+      float pit=family==20?dot(texture2D(brickwork,coords.xy).rgb-texture2D(brickwork,coords.xy,3.).rgb,dot_)/.11:
+        family==21?dot(texture2D(planking,q).rgb-texture2D(planking,q,3.).rgb,dot_)/.12:
+        dot(texture2D(portrait,coords.xy).rgb-texture2D(portrait,coords.xy,2.).rgb,dot_)/.35;
+      height+=clamp(pit,-1.,1.)*fine_*(family==20?.00085:family==21?.00050:.00016);
+      rough=clamp(rough-(family==22?0.:.10*pit*fine_),.2,.97);
+    }
   }
   // The panelling round the walls has had fifty years of dusters and no polish.
   if(family==1&&at.z<3.2&&at.y<.98&&abs(n.y)<.6&&max(abs(at.x),abs(at.z))>3.)rough=max(rough,.52);
@@ -670,7 +764,7 @@ if(film>.01)
   float facing=clamp(dot(n,v),0.,1.);
   #endif
   if(part>2.5&&part<3.5){
-    c=harbourView(harbour,dawn,-v,cameraPosition,vec2(0.),seconds,day);
+    c=unfilm(harbourView(harbour,morning,-v,cameraPosition,vec2(0.),seconds,day));
   }else if(part>7.5&&part<8.5||part>9.35&&part<9.45){
     // Reeded glass draws each lamp behind it out sideways into a soft bar.
     bool out_=part>9.;
@@ -790,11 +884,38 @@ export function daylight({ untimed, limit, elapsed }) {
   return Math.min(1, Math.max(0, t)) ** 1.8;
 }
 
-export async function shade() {
-  const [hall, quay] = await Promise.all(
-    ["hall-", "quay-"].map((prefix) => loadProbe("assets/archive/env", prefix)),
+// The set's own photographs. thames_wide.webp goes in through loadSet's own slot for
+// the view from the window.
+const PHOTOGRAPHS = {
+  morning: "thames_dawn_wide",
+  brickwork: "quay_brick",
+  planking: "quay_planks",
+  portrait: "argosy_portrait",
+};
+async function photographs(plain) {
+  const loader = new T.TextureLoader();
+  const uniforms = {};
+  await Promise.all(
+    Object.entries(PHOTOGRAPHS).map(async ([slot, file]) => {
+      const t = await loader.loadAsync(asset("assets/archive/" + file + ".webp"));
+      t.colorSpace = T.SRGBColorSpace;
+      t.anisotropy = plain ? 1 : 16;
+      // The planks run on from the foot of the sheet to its head.
+      if (slot === "planking") t.wrapT = T.RepeatWrapping;
+      uniforms[slot] = { value: t };
+    }),
   );
+  return uniforms;
+}
+
+// plain: a machine without a graphics chip, which filters textures simply.
+export async function shade(plain = false) {
+  const [pictures, hall, quay] = await Promise.all([
+    photographs(plain),
+    ...["hall-", "quay-"].map((prefix) => loadProbe("assets/archive/env", prefix)),
+  ]);
   return {
+    textures: { thames: "assets/archive/thames_wide.webp" },
     power,
     albedo,
     detail,
@@ -804,6 +925,7 @@ export async function shade() {
     fineLight: true,
     grain,
     uniforms: {
+      ...pictures,
       day: { value: 0 },
       gate: { value: 0 }, // how far the quay door has swung, in radians
       hallReflection: { value: hall },

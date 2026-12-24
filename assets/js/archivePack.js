@@ -39,8 +39,15 @@ export const roomAssets = [
     ]),
   ),
   ["assets/archive/office.bin", "application/octet-stream"],
+  // The view from the window by night and at dawn, the brick and planking of
+  // the quay and the portrait of the steamer.
+  ...["thames_wide", "thames_dawn_wide", "quay_brick", "quay_planks", "argosy_portrait"].map((name) => [
+    "assets/archive/" + name + ".webp",
+    "image/webp",
+  ]),
   ...nightClips.map((id) => [nightClip(id), "audio/mpeg"]),
-  ...sharedAssets,
+  // Its window has pictures of its own.
+  ...sharedAssets.filter(([path]) => path !== "assets/archive/thames.webp"),
 ];
 // The Last Lesson: its set, its atlas, the views out of the windows and the
 // pictures its documents show. Only the wood grain is shared.
