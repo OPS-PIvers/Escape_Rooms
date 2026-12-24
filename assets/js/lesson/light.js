@@ -119,6 +119,12 @@ export const schoolSurface = `
     lit*=(1.-.62*turned*turned)*(.93+.14*noise3(at*vec3(19.,60.,19.)));
     vec3 cold=vec3(.004,.05,.022)*(.35+light);
     float inner=1.-smoothstep(.14,.206,abs(at.x-.671));
+    // The flat ends are seen against the dark inside of the shade, and only
+    // the rolled edges mirror the window.
+    float end=smoothstep(.8,.97,abs(dot(n.xz,vec2(.955,.296))));
+    lit*=1.-.45*end;
+    rough=mix(rough,.62,end);
+    gloss*=1.-.85*end;
     c=mix(cold,lit,lamp)-mix(vec3(.002,.022,.009),vec3(.002,.235,.074)*(.59+.41*inner),lamp);
     albedo=vec3(0.);
   }
@@ -255,11 +261,12 @@ export const schoolSurface = `
       // the broken faces that happen to be turned the right way.
       vec3 chute=vec3(-3.98,-.66,-1.)-at;
       float glow=1./(1.+1.6*dot(chute,chute));
+      float fuel=dot(paint.rgb,vec3(1.));
       c+=albedo*vec3(.34,.46,.7)*glow*(.35+.65*max(0.,dot(n,normalize(chute))));
-      if (at.x<-2.95 && at.z>-1.45 && at.y<-1.7 && dot(paint.rgb,vec3(1.))<.12) {
+      if (at.x<-2.95 && at.z>-1.45 && at.y<-1.7 && fuel>.05 && fuel<.12) {
         float turn=max(0.,dot(n,normalize(normalize(chute)+v)));
         float warm=max(0.,dot(n,normalize(normalize(vec3(-.9,-.7,-2.6)-at)+v)));
-        c+=vec3(.05,.066,.095)*(pow(turn,14.)+.16)+mix(vec3(.05,.033,.02),vec3(.105,.082,.056),bulb)*pow(warm,18.);
+        c+=vec3(.05,.066,.095)*(pow(turn,14.)+.1)+mix(vec3(.05,.033,.02),vec3(.105,.082,.056),bulb)*pow(warm,18.);
       }
       // The lit floor and the open trapdoor throw a little back up into the
       // joists, less the farther they are from it.
@@ -341,7 +348,7 @@ export const schoolDetail = `
       vec3 rock=paint.rgb*(.7+.36*cloud+.14*mid+.12*pit+.08*dust);
       rock=mix(rock,rock*vec3(1.17,.94,.74),.8*smoothstep(.52,.8,noise3(q*4.+21.)));
       float grains=resolve(.0026,footprint);
-      rock*=1.+grains*(.5*smoothstep(.66,.76,noise3(q*310.+9.))-.5*smoothstep(.68,.78,noise3(q*430.+1.)));
+      rock*=1.+grains*.36*(noise3(q*310.+9.)+noise3(q*430.+1.)-1.);
       float torn=.5*noise3(q*7.+9.)+.24*mid+.16*pit+.1*fine;
       float soft=.012+min(.05,footprint*9.);
       float lime=.3*smoothstep(.42,.62,torn)+.32*smoothstep(.555-soft,.555+soft,torn);
@@ -380,16 +387,20 @@ export const schoolDetail = `
       // a drag mark here and there, and lime washed out of the joints.
       float cloud=noise3(q*8.), mid=noise3(q*37.+3.);
       float sand=mix(.5,noise3(q*230.),resolve(.0044,footprint));
-      float spots=smoothstep(.72,.82,noise3(q*105.+9.))*resolve(.0085,footprint);
+      // Specks of iron, two or three millimetres across, thicker in some bricks.
+      float rich=noise3(q*6.1+40.);
+      float spots=smoothstep(.68-.1*rich,.96,noise3(q*390.+9.))*resolve(.0025,footprint);
       float flash=smoothstep(.55,.85,noise3(q*4.3+21.));
       albedo*=(.72+.3*cloud+.2*mid+.16*sand+.08*fine);
       albedo*=mix(vec3(1.),vec3(.66,.6,.64),.6*flash);
-      albedo*=1.-.6*spots;
+      albedo*=1.-.45*spots;
       float bloom=smoothstep(.6,.86,.6*noise3(q*13.+5.)+.4*mid);
       albedo=mix(albedo,vec3(.36,.29,.24)*(.75+.4*sand),.22*bloom);
-      float pits=smoothstep(.76,.86,noise3(q*61.+31.))*resolve(.014,footprint);
-      albedo*=1.-.5*pits;
-      height=.0005*mid+.0004*sand-.0011*pits+.00005*dust;
+      // Small drag marks, and soot that has settled into the rougher faces.
+      float pits=smoothstep(.7,.92,.72*noise3(q*vec3(150.,96.,150.)+31.)+.28*mid)*resolve(.0065,footprint);
+      albedo*=1.-.3*pits;
+      albedo*=1.-.28*smoothstep(.45,.85,.65*noise3(q*3.1+60.)+.35*mid);
+      height=.0005*mid+.0004*sand-.0007*pits+.00005*dust;
       rough=clamp(.93-.05*flash,.05,1.);
     } else if (family==25) {
       // Timber straight from the saw: bowed kerf marks across the grain,
@@ -404,7 +415,7 @@ export const schoolDetail = `
       float tooth=fract(pitch);
       float kerf=smoothstep(0.,.22,tooth)*(1.-smoothstep(.62,1.,tooth));
       float held=smoothstep(.46,.78,noise3(vec3(coords.x*17.,coords.y*31.,4.)));
-      kerf=mix(.5,kerf,(1.-smoothstep(.18,.55,pw))*held*(1.-.72*wornPine));
+      kerf=mix(.5,kerf,(1.-smoothstep(.18,.55,pw))*held*(1.-.6*wornPine));
       vec2 fg=coords.xy*vec2(210.,3400.);
       vec2 fw=fwidth(fg);
       float split=1.-abs(2.*noise3(vec3(fg.x*.22,fg.y+1.9*noise3(vec3(fg.x*.3,fg.y*.05,5.)),9.))-1.);
@@ -501,7 +512,7 @@ export const schoolDetail = `
       float grains=resolve(.004,footprint), sand=mix(.5,noise3(q*210.),resolve(.0048,footprint));
       float dirt=noise3(q*6.+5.);
       albedo*=(.5+.26*dirt+.14*noise3(q*29.)+.2*sand+.12*fine)*mix(vec3(.96,.97,.97),vec3(1.04,1.,.93),dirt);
-      albedo*=1.+grains*(.45*smoothstep(.68,.77,noise3(q*240.+17.))-.55*smoothstep(.7,.79,noise3(q*190.+31.)));
+      albedo*=1.+grains*(.34*(noise3(q*240.+17.)-.5)-.3*smoothstep(.62,.95,noise3(q*190.+31.)));
       albedo*=mix(1.,relief,.9);
       rough=.97;
     }

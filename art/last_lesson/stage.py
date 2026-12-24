@@ -83,7 +83,7 @@ class Lesson(Rules):
     # So does the bulb over the caretaker's bench, on its own pull chain: the
     # game reads the switched light below the floor as the bulb's.
     switched = {"lamp", "bulb"}
-    zoned = {"building", "nook", "cellar", "attic"}
+    zoned = {"building", "nook", "cellar", "attic", "attic-rafters"}
     # Light bounces for real between the floor, the walls and the furniture,
     # so nothing in the game has to paint it in afterwards.
     bounced = True
@@ -104,6 +104,8 @@ class Lesson(Rules):
         # keeps the offline file under its size limit.
         if name == "attic":
             return 34
+        if name == "attic-rafters":
+            return 78
         if name == "cellar-door":
             return 110
         # Tools hang a finger's breadth off their board, over crisp shadows.
@@ -144,7 +146,7 @@ TRAP = (-2.55, 2.72, -1.8417, 3.43)
 HATCH = (2.6, -1.35, 3.45, -0.45)
 LAYOUT = dict(
     structure={
-        "building", "nook", "loft", "deck", "platform", "cellar", "attic",
+        "building", "nook", "loft", "deck", "platform", "cellar", "attic", "attic-rafters",
         "chimney", "chimney-cellar", "chimney-attic",
     },
     ceiling=3.6,

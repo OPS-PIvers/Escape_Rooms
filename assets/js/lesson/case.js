@@ -163,8 +163,8 @@ export const strandsFor = ([weight, rope]) => [1, 2, 3, 4].filter((n) => weight 
 // to come out first; the other two follow it.
 export const LOOSE_BRICKS = [[2, 0.1285], [1, -0.0175], [3, -0.0175]];
 const brickSlots = [
-  [0, -0.1505], [0, 0.1285], [1, -0.2235], [1, 0.206], [2, -0.1505], [3, -0.2235],
-  [3, 0.206], [4, -0.1505], [4, 0.1285], [5, -0.0175], [5, 0.206],
+  [0, -0.1505], [0, 0.1285], [1, -0.2235], [1, 0.2545], [2, -0.1505], [3, -0.2235],
+  [3, 0.2545], [4, -0.1505], [4, 0.1285], [5, -0.0175], [5, 0.2545],
 ];
 
 // Things kept in the other desks. Some echo the lost-and-found notice.

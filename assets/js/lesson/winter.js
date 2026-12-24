@@ -33,13 +33,23 @@ function sunlit(trees, x, z) {
 // light under its branches.
 function drifts(trees, x, z) {
   let y = 0, shade = 1;
-  for (const { x: tx, z: tz, h } of trees) {
+  for (const { x: tx, z: tz, h, bank } of trees) {
     const dx = x - tx, dz = z - tz, d = dx * dx + dz * dz;
     if (d > 0.3 * h * h) continue;
     const tail = 1 + 0.55 * Math.max(0, (dx * 0.8 + dz * 0.6) / Math.sqrt(d + 0.01));
     const lump = 1 + 0.16 * Math.sin(5 * Math.atan2(dz, dx) + tx * 3);
     y += (0.07 + 0.026 * h) * Math.exp(-d / (0.0145 * h * h * tail * lump));
     shade *= 1 - 0.34 * Math.exp(-d / (0.035 * h * h));
+    if (bank) {
+      // The wind has banked snow over the tips of the lowest boughs, on the
+      // side toward the yard.
+      const far = Math.hypot(tx, tz);
+      const out = -(dx * tx + dz * tz) / far, along = (dx * tz - dz * tx) / far;
+      const roll = 1 + 0.24 * Math.sin(1.6 * along + tx) + 0.15 * Math.sin(3.7 * along + tz);
+      const lie = out - 0.075 * h - 0.12 * Math.sin(1.1 * along + 2 * tx);
+      const slope = lie < 0 ? 0.05 : 0.09;
+      y += bank * roll * Math.exp(-((lie / (slope * h)) ** 2)) * (1 - smoothstep(Math.abs(along), 0.2 * h, 0.42 * h));
+    }
   }
   return [y, shade];
 }
@@ -268,6 +278,7 @@ export async function winter(scene, low) {
       t.castShadow = row === 0;
       trees.push(t);
     }
+  // The nearest five stand to their lowest boughs in the snow.
   for (const [x, z, h, n] of [
     [-7, -4.3, 7.8, 0],
     [-9.3, 1.6, 9.5, 1],
@@ -275,8 +286,8 @@ export async function winter(scene, low) {
     [7.9, -4.8, 7.3, 1],
     [9.7, 2.4, 10, 0],
   ]) {
-    const t = add(scene, mesh(types[n], trunk), x, 0.47 * h, z);
-    stand.push({ x, z, h, wide: 1, kind: n });
+    const t = add(scene, mesh(types[n], trunk), x, (n ? 0.455 : 0.41) * h, z);
+    stand.push({ x, z, h, wide: 1, kind: n, bank: n ? 0 : 0.034 * h });
     t.rotation.y = Math.atan2(-x, -z);
     t.scale.setScalar(h);
     t.castShadow = true;

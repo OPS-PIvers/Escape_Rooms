@@ -248,18 +248,21 @@ export function props(scene, parts, pivots, c0, lighting) {
           }
           // The drift: a wavy top edge, packed layers, blue in its depth.
           float x=vUv.x;
-          float top=.17+.05*sin(x*4.6+seed*3.1)+.012*sin(x*13.+seed*7.)+.02*noise(vec2(x*9.,seed))+.004*noise(vec2(x*60.,seed));
+          float top=.15+.034*sin(x*4.6+seed*3.1)+.01*sin(x*13.+seed*7.)+.02*noise(vec2(x*9.,seed))+.004*noise(vec2(x*60.,seed));
           float under=1.-smoothstep(top-.012,top+.006,vUv.y);
           float n=noise(vUv*vec2(70.,110.))*.6+noise(vUv*vec2(17.,23.))*.4;
           float bands=sin((vUv.y+.02*sin(x*9.+seed))*140.)*.5+.5;
-          vec3 snow=mix(vec3(.1,.12,.17),vec3(.23,.27,.35),smoothstep(top-.22,top,vUv.y));
-          snow*=.88+.12*n;
+          // It takes its colour from the field behind it, a little deeper in
+          // the shade of the wall.
+          vec3 field=texture2D(yard,vec2(uv.x,.1),6.).rgb;
+          vec3 snow=field*mix(.62,1.02,smoothstep(top-.16,top,vUv.y));
+          snow*=.92+.12*n;
           snow*=.96+.04*bands;
           // Grain and the odd glint of an ice crystal, up close.
           snow*=.9+.1*noise(vUv*vec2(420.,546.));
-          snow+=vec3(.12,.13,.16)*step(.992,hash(floor(vUv*vec2(700.,910.))));
+          snow+=vec3(.1,.11,.13)*step(.994,hash(floor(vUv*vec2(700.,910.))));
           // Moonlight catches the crust along the top.
-          snow+=vec3(.08,.09,.11)*smoothstep(top-.03,top,vUv.y);
+          snow+=field*.3*smoothstep(top-.03,top,vUv.y);
           c=mix(c,snow,under);
           // Frost grows from the putty of each pane (three across, two up in
           // each sash), thickest in its lower corners.
@@ -572,7 +575,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       capsule.position.set(3.22, .12 + (1-fraction)*3.66, .69);
       capsule.rotation.y = -2.9;
     } else {
-      capsule.position.set(-3.655, 4.15, -2.93);
+      capsule.position.set(-3.685, 4.15, -2.93);
       capsule.rotation.y = 0;
     }
     const n = s.rig?.n || 1;

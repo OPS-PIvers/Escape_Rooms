@@ -636,12 +636,13 @@ def coal_heap(w, d, height, count=260, seed=11):
     def top(u, v):
         return max(0.01, height(u, v) + 0.03 * noise.noise(Vector((u * 7, v * 7, 2.1))))
 
-    verts = [((i / nx - 0.5) * w, (j / ny - 0.5) * d, top(i / nx, j / ny) - 0.03) for j in range(ny + 1) for i in range(nx + 1)]
+    verts = [((i / nx - 0.5) * w, (j / ny - 0.5) * d, top(i / nx, j / ny) - 0.042) for j in range(ny + 1) for i in range(nx + 1)]
     faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     mesh("Coal slack", verts, faces, coal_dust)
     for k in range(count):
         u, v = (k * 0.7548776 + 0.5) % 1, (k * 0.5698403 + 0.5) % 1
-        size = 0.045 + 0.085 * rng.random() ** 2
+        # Mostly nuts, some cobbles, one in three no more than fines.
+        size = rng.uniform(0.022, 0.036) if k % 3 == 2 else 0.042 + 0.085 * rng.random() ** 2
         margin = size * 0.62
         x = max(-w / 2 + margin, min(w / 2 - margin, (u - 0.5) * w))
         y = max(-d / 2 + margin, min(d / 2 - margin, (v - 0.5) * d))

@@ -4,7 +4,7 @@ The set in Pine Hollow includes Room 4, the library nook behind the bookcase, th
 
 | File | What it holds |
 |---|---|
-| `shared.py` | Room size, the timbers (maple, floor maple, beadboard, oak, pine, rafter), brickwork (`brickwork(headers=True)` laps whole brick ends round a corner) and shared materials |
+| `shared.py` | Room size, the timbers (maple, floor maple, beadboard, oak, pine, rafter), brickwork (`brickwork(headers=True)` laps whole brick ends round a corner), `straight()` for the grain of a long beam and shared materials |
 | `classroom.py` | Walls, windows, platform, trapdoor and padlock, ceiling hatch and folding ladder, chimney breast, blackboard, desks, swinging bookcase, piano, globe, map case, clock, pendants |
 | `nook.py` | The card catalogue, shelves, reading table, ladder, loft, trunk and the loose floorboard |
 | `cellar.py` | The boiler room: rubble walls, boiler, pipes, coal bin and chute, ladder, Mr Olsen's bench, tool board, scale and pull-chain bulb, records shelving, gramophone |

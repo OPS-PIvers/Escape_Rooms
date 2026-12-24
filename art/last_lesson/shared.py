@@ -58,6 +58,23 @@ def courses(w, z0, z1):
         j += 1
 
 
+def straight(o, stretch=0.36, start=0.662):
+    """Draw a timber's figure out along its length, so it reads as a sawn
+    beam's straight grain and not as a sheet of veneer. Every side is cut
+    from the clean middle of the maple scan: its ends carry a scratched
+    house and an ink blot, which would come out a foot tall."""
+    o.data = o.data.copy()
+    layer = o.data.uv_layers.active.data
+    sides = {}
+    for face in o.data.polygons:
+        sides.setdefault(tuple(round(c) for c in face.normal), []).extend(face.loop_indices)
+    for loops in sides.values():
+        first = min(layer[i].uv[0] for i in loops)
+        for i in loops:
+            layer[i].uv[0] = start + (layer[i].uv[0] - first) * stretch
+    return o
+
+
 def crusted(x, y, z, w, d, h, m, seed):
     """Old mortar left on the hidden sides of a brick that comes out: thin
     torn patches over its bed, its ends and its back, none on its face."""

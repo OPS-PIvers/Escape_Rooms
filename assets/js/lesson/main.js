@@ -1435,6 +1435,8 @@ function interact(name, p, at) {
       return gramophone();
     case "hatch":
       return hatch(at);
+    case "attic-rafters":
+      return look("attic");
     case "chimney-attic":
     case "bricks-loose":
       if (at.posture !== "crawl" && !s.bricksOut) return look("chimney-attic");

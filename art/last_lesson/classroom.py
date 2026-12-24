@@ -146,20 +146,23 @@ def floor_boards(x0, x1, y0, y1, width=0.14, seed=0, hole=None, stop=None):
                 box(x, (a + b) / 2, -0.02, w - 0.004, b - a - 0.004, 0.04, floor_maple, 0.002)
 
 
-def wainscot(x0, x1, y, inward):
+def wainscot(x0, x1, y, inward, top=None):
     """Matchboard to 1.0 m with a cap and baseboard, along a wall at y,
     built facing -Y (inward = -1) or +Y: upright boards with eased edges,
-    each with its own grain, over a dark backing that shows in the joints."""
+    each with its own grain, over a dark backing that shows in the joints.
+    Under a window it stops at `top`, where the sill's apron covers it."""
     length = x1 - x0
     if length <= 0.02:
         return
     mid = (x0 + x1) / 2
-    box(mid, y + inward * 0.008, 0.5, length, 0.016, 1.0, groove, 0)
+    high = top or 1.0
+    box(mid, y + inward * 0.008, high / 2, length, 0.016, high, groove, 0)
     k = max(1, round(length / 0.098))
     pitch = length / k
     for i in range(k):
-        box(x0 + (i + 0.5) * pitch, y + inward * 0.0155, 0.565, pitch - 0.0035, 0.019, 0.87, beadboard, 0.0035)
-    box(mid, y + inward * 0.03, 1.0, length, 0.05, 0.05, oak, 0.008)
+        box(x0 + (i + 0.5) * pitch, y + inward * 0.0155, 0.13 + (high - 0.13) / 2, pitch - 0.0035, 0.019, high - 0.13, beadboard, 0.0035)
+    if not top:
+        box(mid, y + inward * 0.03, 1.0, length, 0.05, 0.05, oak, 0.008)
     box(mid, y + inward * 0.022, 0.08, length, 0.03, 0.16, oak, 0.004)
 
 
@@ -209,7 +212,7 @@ def wall(x0, x1, y, inward, holes=()):
         slab(a, b, hi, HEIGHT, front, back, plaster, (), ())
         if lo > 0:
             slab(a, b, 0, lo, front, back, plaster, (), ())
-            wainscot(a, b, y, inward)
+            wainscot(a, b, y, inward, lo - 0.03)
         cursor = b
         before = (lo, hi)
     spans.append((cursor, x1, 0, before, (None,)))

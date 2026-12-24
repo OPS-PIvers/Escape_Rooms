@@ -13,7 +13,7 @@ from random import Random
 from classroom import CHIMNEY, HALF_X, HALF_Y, HATCH, HEIGHT, desk_frame, desk_lid
 from props import books, schoolroom, theatre
 from props.boiler_room import spline, swept
-from shared import CORNER, brickwork, cream, oak, pine, rafter
+from shared import CORNER, brickwork, cream, oak, rafter
 import studio
 from studio import (
     timber,
@@ -51,6 +51,8 @@ GABLE = HALF_X + 0.06
 
 lath = timber("Sawn lath", (2.4, 3.7, 3.9), 0.9, 0.0)
 studio.woods.add(lath)
+plank = timber("Rough-sawn attic plank", (2.3, 3.75, 3.7), 0.9, 0.0)
+studio.woods.add(plank)
 boards = timber("Roof sheathing", (1.92, 2.9, 3.0), 0.92, 0.0)
 studio.woods.add(boards)
 sooty_mortar = material("Sooty lime mortar plaster", "5f594e", 0.95, speckle=8, micro=60)
@@ -112,7 +114,7 @@ def floor():
         left = 0.05 - HALF_X
         joists = [n * 0.4 - HALF_X + 0.2 for n in ((5, 11, 16), (3, 9, 14), (6, 13, 17), (2, 8, 15), (4, 10, 16))[k % 5]]
         for right in [*joists, HALF_X - 0.05]:
-            box((left + right) / 2, y + w / 2, FLOOR - 0.01, right - left - 0.003, w - 0.006, 0.02, pine, 0.002)
+            box((left + right) / 2, y + w / 2, FLOOR - 0.01, right - left - 0.003, w - 0.006, 0.02, plank, 0.002)
             with up_close():
                 for x in (left + 0.018, right - 0.018):
                     for e in (-0.055, 0.052) if w > 0.15 else (0.0,):
@@ -121,12 +123,12 @@ def floor():
         y += w
         k += 1
     for a, b, c, d in ((hx0 - 0.35, hx0, hy0 - 0.3, -WALK), (hx1, hx1 + 0.3, hy0 - 0.3, -WALK), (hx0, hx1, hy0 - 0.3, hy0)):
-        box((a + b) / 2, (c + d) / 2, FLOOR - 0.01, b - a - 0.006, d - c - 0.006, 0.02, pine, 0.002)
+        box((a + b) / 2, (c + d) / 2, FLOOR - 0.01, b - a - 0.006, d - c - 0.006, 0.02, plank, 0.002)
     # Two loose planks somebody laid towards the chimney.
     cx = (CHIMNEY[0] + CHIMNEY[1]) / 2
     for s, tw in ((-0.12, 0.02), (0.12, -0.015)):
         with group((cx + s, (WALK + CHIMNEY[2]) / 2, FLOOR - 0.005), rot=(0, 0, tw)):
-            box(0, 0, 0, 0.2, CHIMNEY[2] - WALK - 0.02, 0.022, pine, 0.003)
+            box(0, 0, 0, 0.2, CHIMNEY[2] - WALK - 0.02, 0.022, plank, 0.003)
 
 
 def roof():
@@ -152,7 +154,10 @@ def roof():
         # Rafters every 0.6 m.
         x = -HALF_X + 0.1
         while x < HALF_X:
-            box(x, mid_y + ny * DEPTH * nz / 2, mid_z + nz * DEPTH * nz / 2, 0.05, run, DEPTH * nz, rafter, 0.004, rot)
+            # A piece of their own: the ties' shadows run aslant across them
+            # and need a finer light chart than the rest of the attic.
+            with item("attic-rafters"):
+                box(x, mid_y + ny * DEPTH * nz / 2, mid_z + nz * DEPTH * nz / 2, 0.05, run, DEPTH * nz, rafter, 0.004, rot)
             x += 0.6
         # Purlin halfway up each slope.
         py = side * HALF_Y * 0.55
@@ -199,9 +204,13 @@ def gable(side):
         ring(vx, 0, 4.95, 0.26, 0.03, wood, (0, pi / 2, 0), n=40)
         cyl(vx + side * 0.01, 0, 4.95, 0.25, 0.01, moon, (0, pi / 2, 0), n=40)
         for k in range(-3, 4):
-            # Short enough to stay inside the ring where they tilt.
-            w = 2 * (0.238 ** 2 - (abs(k) * 0.065 + 0.008) ** 2) ** 0.5
-            box(vx - side * 0.01, 0, 4.95 + k * 0.065, 0.012, w, 0.03, wood, 0.002, (0, side * 0.5, 0))
+            w = 2 * (0.24 ** 2 - (abs(k) * 0.065) ** 2) ** 0.5
+            slat = box(vx - side * 0.01, 0, 4.95 + k * 0.065, 0.012, w, 0.03, wood, 0.002, (0, side * 0.5, 0))
+            slat.data = slat.data.copy()
+            for v in slat.data.vertices:
+                # Housed into the ring: each end is cut to its curve.
+                up = k * 0.065 + v.co.z * cos(0.5) - v.co.x * side * sin(0.5)
+                v.co.y = ((0.243 ** 2 - up ** 2) ** 0.5 - (w / 2 - abs(v.co.y))) * (1 if v.co.y > 0 else -1)
     # Winter moonlight through the vent, falling down the walkway.
     light((x - side * 0.12, 0, 4.95), 170, "9fb6e8", 0.45, (x - side * 3.0, 0.2, FLOOR), 0.45)
 
@@ -238,13 +247,13 @@ def chimney():
 
         # Two courses more, down between the joists to the lath.
         with group((cx, y0, 0)):
-            brickwork(x1 - x0, FLOOR - 0.232, FLOOR, colour=6, right=CORNER, joint=sooty_mortar)
+            brickwork(x1 - x0, FLOOR - 0.232, FLOOR, colour=6, right=CORNER, joint=sooty_mortar, headers=True)
         with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
-            brickwork(y1 - y0, FLOOR - 0.232, FLOOR, colour=7, left=CORNER, joint=sooty_mortar)
+            brickwork(y1 - y0, FLOOR - 0.232, FLOOR, colour=7, left=CORNER, joint=sooty_mortar, headers=True)
         with group((cx, y0, 0)):
-            brickwork(x1 - x0, FLOOR, top, loose, colour=5, right=CORNER, joint=sooty_mortar)
+            brickwork(x1 - x0, FLOOR, top, loose, colour=5, right=CORNER, joint=sooty_mortar, headers=True)
         with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
-            brickwork(y1 - y0, FLOOR, top, colour=0, left=CORNER, joint=sooty_mortar)
+            brickwork(y1 - y0, FLOOR, top, colour=0, left=CORNER, joint=sooty_mortar, headers=True)
         # Flashing where the chimney meets the roof boards.
         box(cx, y0 - 0.01, top - 0.04, x1 - x0 + 0.06, 0.04, 0.03, aged, 0.004)
 
@@ -365,7 +374,7 @@ def clutter():
                               (-1.42, -0.38, 0.99, 3), (0.12, 2.32, 0.6, 3), (1.08, 1.92, 1.22, 2)):
             for k in range(n):
                 a, b = x0 + rng.uniform(-0.12, 0.04), x1 + rng.uniform(-0.04, 0.14)
-                box((a + b) / 2, y0 + 0.1 + k * 0.196, FLOOR - 0.01, b - a, 0.188, 0.02, pine, 0.002, (0, 0, rng.uniform(-0.006, 0.006)))
+                box((a + b) / 2, y0 + 0.1 + k * 0.196, FLOOR - 0.01, b - a, 0.188, 0.02, plank, 0.002, (0, 0, rng.uniform(-0.006, 0.006)))
     # Retired desks stacked under the south slope.
     with item("attic-desks"):
         # Two standing, one upside down on top, the stack kept under the

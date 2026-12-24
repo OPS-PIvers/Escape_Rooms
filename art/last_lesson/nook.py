@@ -33,7 +33,7 @@ from studio import (
     woods,
     data,
 )
-from shared import cream, maple, oak
+from shared import cream, maple, oak, straight
 
 X0, X1 = -7.2, -4.23
 Y0, Y1 = -0.6, 3.6
@@ -81,7 +81,7 @@ def loft():
             box(X0 + (i + 0.5) * w / n, LOFT_Y + d / 2, LOFT - 0.005, w / n - 0.004, d, 0.012, maple, 0.002)
         for i in range(6):
             box(X0 + 0.1 + i * (w - 0.2) / 5, LOFT_Y + d / 2, LOFT - 0.13, 0.06, d, 0.16, oak, 0.006)
-        box(cx, LOFT_Y + 0.03, LOFT - 0.12, w, 0.06, 0.2, oak, 0.008)
+        straight(box(cx, LOFT_Y + 0.03, LOFT - 0.12, w, 0.06, 0.2, oak, 0.008))
         # Posts down to the floor at the front corners and middle.
         for x in (X0 + 0.06, -5.0, X1 - 0.06):
             box(x, LOFT_Y + 0.05, LOFT / 2, 0.09, 0.09, LOFT, oak, 0.008)

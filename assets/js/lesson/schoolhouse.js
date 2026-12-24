@@ -115,7 +115,7 @@ function timber(scene) {
       ctx.fillStyle = "#eae5dc";
       ctx.fillRect(0, 0, w, h);
       for (let j = 0; j < 1500; j++) {
-        ctx.strokeStyle = "rgba(60,41,33," + r() * r() * 0.13 + ")";
+        ctx.strokeStyle = "rgba(60,41,33," + r() * r() * 0.055 + ")";
         ctx.lineWidth = 0.4 + r() * 1.5;
         const x = r() * w * 1.2 - 0.2 * w,
           y = r() * h;
@@ -129,7 +129,7 @@ function timber(scene) {
     1,
   );
   const surface = boards();
-  const paint = (tint) => printed(surface, 0.73, { color: tint, bumpMap: surface, bumpScale: 0.009 });
+  const paint = (tint) => printed(surface, 0.73, { color: tint, bumpMap: surface, bumpScale: 0.004 });
   const m = {
     white: paint(0xf8f5e9),
     cream: paint(0xffedca),
@@ -400,6 +400,8 @@ function facade(scene, plank, white, door) {
     plank("trim", side * 2.69, 5.89, 6.7, 6.28, 0.2, 2.6, 0, 0, -side * 0.5);
     drift(scene, white, side * 2.69, 6.0, 6.7, 6.36, 2.7, 0, -side * 0.5, side + 12);
     plank("cream", side * 2.7, 5.74, 5.32, 6.28, 0.19, 0.17, 0, 0, -side * 0.5);
+    // The frieze under the eave, which the clapboards' cut ends run up behind.
+    plank("white", side * 2.61, 5.69, 5.935 + side * 0.001, 5.95, 0.25, 0.07, 0, 0, -side * 0.5);
     plank("white", side * 5.13, 2.4, 5.936, 4.05, 0.18, 0.12, 0, 0, PI / 2);
     for (const x of [side * 2.03, side * 3.93]) sash(plank, x, 6);
   }

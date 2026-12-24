@@ -125,12 +125,14 @@ def ceiling(w, d):
     bw = w / n
     for i in range(n):
         x = X0 + (i + 0.5) * bw
-        runs = [(Y0, Y1)]
-        if x + bw / 2 > tx0 and x - bw / 2 < tx1:
-            runs = [(Y0, ty0), (ty1, Y1)]
-        for a, b in runs:
-            if b - a > 0.02:
-                box(x, (a + b) / 2, -0.05, bw - 0.004, b - a, 0.02, rough_board, 0.001)
+        left, right = x - bw / 2, x + bw / 2
+        runs = [(left, right, Y0, Y1)]
+        if right > tx0 and left < tx1:
+            # Cut at the shaft; one it only partly crosses is ripped to fit.
+            runs = [(left, right, Y0, ty0), (left, right, ty1, Y1), (left, tx0, ty0, ty1), (tx1, right, ty0, ty1)]
+        for c, e, a, b in runs:
+            if b - a > 0.02 and e - c > 0.012:
+                box((c + e) / 2, (a + b) / 2, -0.05, e - c - 0.004, b - a, 0.02, rough_board, 0.001)
     # Dark over the boards' gaps, so no light of the room above leaks in.
     for a, b, c, e in ((X0, tx0, Y0, Y1), (tx1, X1, Y0, Y1), (tx0, tx1, Y0, ty0), (tx0, tx1, ty1, Y1)):
         box((a + b) / 2, (c + e) / 2, -0.036, b - a, e - c, 0.006, dark, 0)
@@ -146,7 +148,7 @@ def ceiling(w, d):
             box((X0 + X1) / 2, y, -0.17, X1 - X0, 0.05, 0.22, rough_pine, 0.004)
     # A trimmer carries the short joists past the chimney.
     box(CHIMNEY[1] + 0.075, (2.425 + Y1) / 2, -0.17, 0.05, Y1 - 2.425, 0.22, rough_pine, 0.004)
-    for x in (-3.2, -1.25, -0.1):
+    for x in (-3.2, -0.98, 0.24):
         for a, b in zip(rows, rows[1:]):
             if tx0 - 0.2 < x < tx1 + 0.2 and b > ty0:
                 continue
@@ -217,10 +219,19 @@ def boiler():
         for k in range(6):
             a = k * tau / 6
             cyl(sx + 0.08 * cos(a), sy + 0.08 * sin(a), top + 0.018, 0.0105, 0.052, kit.worn_casting, n=6)
-        main = [(sx, sy, top + 0.03), (sx, sy, CEIL - 0.42), (sx + 0.05, sy, CEIL - 0.2), (sx + 0.24, sy, CEIL - 0.1), (sx + 0.6, sy, CEIL - 0.095), (-1.6, sy, CEIL - 0.095), (rise - 0.2, sy, CEIL - 0.095), (rise - 0.03, sy, CEIL - 0.06), (rise, sy, CEIL + 0.05)]
+        main = [(sx, sy, top + 0.03), (sx, sy, CEIL - 0.42), (sx + 0.05, sy, CEIL - 0.2), (sx + 0.24, sy, CEIL - 0.1), (sx + 0.6, sy, CEIL - 0.095), (-1.6, sy, CEIL - 0.095), (rise - 0.17, sy, CEIL - 0.095)]
         path = kit.spline(main, 6, False)
         kit.swept(path, 0.058, lagging, 24)
         bands(path, 0.058, 0.62)
+        # A cast elbow turns it up between the joists, bare, with a bead at
+        # each mouth, and the lagging takes over again as far as the floor.
+        turn = [(rise - 0.12 + 0.12 * sin(a), sy, CEIL + 0.025 - 0.12 * cos(a)) for a in (pi / 2 * i / 10 for i in range(11))]
+        kit.swept([(rise - 0.18, sy, CEIL - 0.095), *turn, (rise, sy, CEIL + 0.06)], 0.05, kit.casting, 28)
+        for at, rot in (((rise - 0.145, sy, CEIL - 0.095), (0, pi / 2, 0)), ((rise, sy, CEIL + 0.05), (0, 0, 0))):
+            with group(at, rot=rot):
+                lathe(0, 0, 0, [(0.049, -0.026), (0.06, -0.024), (0.0645, -0.016), (0.0645, 0.016), (0.06, 0.024), (0.049, 0.026)], kit.casting, 40)
+        cyl(rise, sy, (CEIL + 0.07 - 0.062) / 2, 0.058, -0.062 - CEIL - 0.07, lagging, n=28)
+        lathe(rise, sy, -0.0605, [(0.05, 0), (0.084, 0), (0.084, -0.003), (0.076, -0.007), (0.05, -0.007)], kit.casting, 40)
         with up_close(), group((sx, sy, top + 0.3)):
             lathe(0, 0, 0, [(0.058, -0.085), (0.07, -0.08), (0.07, -0.065), (0.052, -0.055), (0.066, -0.03), (0.07, 0), (0.066, 0.03), (0.052, 0.055), (0.07, 0.065), (0.07, 0.08), (0.058, 0.085)], kit.casting, 40)
             with group((0, -0.13, 0)):
@@ -267,7 +278,7 @@ def coal_bin():
         w, d = x1 - x0 - 0.05, y1 - y0 - 0.05
         with up_close(), group((x0 + w / 2 + 0.005, y0 + d / 2 + 0.005, FLOOR)):
             # Highest under the chute, down to the front boards.
-            kit.coal_heap(w, d, lambda u, v: 0.2 + 0.52 * (1 - u) ** 1.3 * (1 - 0.7 * (2 * v - 0.95) ** 2) + 0.1 * (1 - u), 300)
+            kit.coal_heap(w, d, lambda u, v: 0.2 + 0.52 * (1 - u) ** 1.3 * (1 - 0.7 * (2 * v - 0.95) ** 2) + 0.1 * (1 - u), 620)
         rng = Random(5)
         for x, y, s in ((-2.98, 0.86, 0.05), (-2.93, 1.02, 0.036), (-2.97, 1.24, 0.06), (-2.86, 1.2, 0.03), (-2.9, 0.78, 0.028)):
             kit.lump(x, y, FLOOR + s * 0.5, s, rng)
@@ -454,6 +465,14 @@ def odds():
     # The outside door to the coal yard, drifted shut.
     with group((0, Y0, FLOOR)):
         doors.hang(*YARD, "cellar-door", y=0.02, swing=-pi / 2, into=-1, m=pine, builder=doors.braced)
+        # The strap hinges turn on pins, each on a plate spiked to the jamb.
+        with item("cellar"), up_close():
+            for z in (0.28, YARD[2] - 2 * doors.GAP - 0.28):
+                cyl(YARD[0] - 0.001, 0.077, z, 0.0115, 0.058, iron, n=20)
+                ball(YARD[0] - 0.001, 0.077, z + 0.03, 0.0115, 0.0115, 0.006, iron)
+                box(YARD[0] - 0.041, 0.073, z, 0.066, 0.008, 0.044, iron, 0.003)
+                for x in (0.028, 0.06):
+                    ball(YARD[0] - x, 0.0775, z, 0.0095, 0.006, 0.0095, iron)
         # Snow, blown in over the sill from the yard.
         with item("cellar-door"), up_close(), group(((YARD[0] + YARD[1]) / 2, 0.05, 0.0005)):
             kit.drifted_snow(YARD[1] - YARD[0] - 0.02)

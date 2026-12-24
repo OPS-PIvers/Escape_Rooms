@@ -265,7 +265,7 @@ export function cloakroom(scene, parts) {
   // It hangs on a wooden hanger, whose hook goes over the brass one.
   const beech = standard(0x8a5a34, 0, 0.55, { vertexColors: true }), wire = standard(0xa8a294, 0.8, 0.35, { vertexColors: true });
   bead(g, [[-0.066, -0.068, 0.052], [-0.03, -0.056, 0.055], [0, -0.052, 0.056], [0.03, -0.056, 0.055], [0.066, -0.068, 0.052]], 0.009, beech, 24, 0.7);
-  bead(g, [[0, -0.05, 0.054], [0.001, -0.026, 0.05], [0.013, -0.002, 0.037], [0.0165, 0.014, 0.033], [0.009, 0.0275, 0.032], [-0.004, 0.029, 0.032], [-0.0125, 0.019, 0.032], [-0.0135, 0.008, 0.032]], 0.0019, wire, 60);
+  bead(g, [[0, -0.05, 0.054], [0.005, -0.034, 0.045], [0.02, -0.018, 0.026], [0.0285, -0.004, 0.014], [0.0268, 0.0065, 0.011], [0.016, 0.0122, 0.0105], [0.0062, 0.0065, 0.011], [0.005, -0.002, 0.012]], 0.0019, wire, 60);
   const rims = collar(g, body, wool, edge, lining);
   // Shade gathers under the edge of the lapels and collar, and where the
   // sleeves hang against the sides.
