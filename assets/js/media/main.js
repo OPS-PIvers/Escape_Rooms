@@ -18,7 +18,7 @@ import { turned, EAST, wheelX } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.js";
 import { COLS, ROWS, GAP_COLS, GAP_ROW, U, VIEW, outline, picture, pieceFront } from "./jigsaw.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
-import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, evidence, blanks, statement, wrongBlanks, accused, bracelet, goal, search, HERE } from "./story.js";
+import { documents, pageSix, looks, trail, secretsList, itemNames, esc, endings, endingOf, evidence, blanks, statement, wrongBlanks, accused, bracelet, goal, search, HERE } from "./story.js";
 import { audition, audible, stopTape, sound, speak, hush, toggleSound, startSound } from "./sound.js";
 import { asset } from "../archiveModel.js";
 
@@ -1142,7 +1142,7 @@ const places = {
     intro: "<p><b>WORDSMITH</b>. One corner of the lid is stove in, and there’s masking tape along the other three.</p>",
     steps: [["Lift the lid", "games", "latch"]],
     nothing: "<p>A bag of letter tiles, four racks and a score pad. The top sheet says <b>K 412, J 389</b> and, underneath, <i>QUIXOTIC!!! 98</i>.</p>",
-    piece: "Down between the racks, on the bottom of the box, is one piece of a jigsaw that isn’t in this box.",
+    piece: "Lying on the score pad is one piece of a jigsaw that isn’t in this box.",
   },
   fiction: {
     title: "The Lighthouse at Gull Point",
@@ -2160,10 +2160,12 @@ function closing(kind, title, html) {
   sound("end");
   const index = endings.findIndex(([k]) => k === kind);
   const found = endingsFound(kind);
+  // What you hear at the end: Jess's answer, or Ms. Varga reading page 6.
+  const reply = replies[kind] || (s.gave && s.forK === "varga" && pageSix(c));
   show(
     title,
-    html + (replies[kind] ? '<section class="reply"><h3>' + replies[kind].label +
-      '</h3><p>' + replies[kind].transcript + '</p></section>' : "") +
+    html + (reply ? '<section class="reply"><h3>' + reply.label +
+      '</h3><p>' + reply.transcript + '</p></section>' : "") +
       '<p class="next">Ending ' +
       (index + 1) +
       " of " +
@@ -2177,8 +2179,9 @@ function closing(kind, title, html) {
     "journal ending",
     "11:50 &nbsp;•&nbsp; The bell",
   );
-  if (replies[kind]) {
-    const button = action(audible() ? "▷ Play the recording" : "Enable sound and play the recording", async () => {
+  if (reply) {
+    const again = reply.clips ? "▷ Hear it again" : "▷ Play the recording";
+    const button = action(audible() ? (reply.clips ? "▷ Hear her read it" : again) : reply.clips ? "Turn on sound and hear her read it" : "Turn on sound and play the recording", async () => {
       if (button.dataset.playing) {
         stopTape();
         return playing(0);
@@ -2187,14 +2190,17 @@ function closing(kind, title, html) {
         button.textContent = "Audio unavailable";
         return;
       }
-      const ok = await audition(kind,playing);
-      if (!ok && button.isConnected) button.textContent = "▷ Retry audio";
+      const ok = await audition(reply.clips || kind,playing);
+      if (!ok && button.isConnected) button.textContent = "▷ Try the sound again";
     });
     function playing(seconds) {
+      if (!button.isConnected) return stopTape();
       button.dataset.playing = seconds ? "on" : "";
-      button.textContent = seconds ? "■ Stop playback" : "▷ Play the recording";
+      button.textContent = seconds ? "■ Stop" : again;
     }
     article.querySelector(".reply").append(button);
+    // She starts reading by herself, once there's been time to look up.
+    if (reply.clips && audible()) setTimeout(() => button.isConnected && !button.dataset.playing && button.click(), 2600);
   }
   const seed = s.seed;
   action("Try this case again", () => begin(newGame(seed)));
@@ -2212,7 +2218,7 @@ function nextLead(kind) {
     : !s.proof.reply ? "On another visit, look for Kay’s handwriting along the bottom edge of the color proof."
     : !s.proof.booth ? "What’s behind the books? Take the AV crank to the print lab."
     : !s.proof.verified ? "Try checking the tape box against the three releases on the classroom tables."
-    : !s.gameOpen ? "At lunch, those blue couches were somebody’s favourite place to play. Look behind them."
+    : !s.gameOpen ? "At lunch, those blue couches were somebody’s favorite place to play. Look behind them."
     : "A new case brings a different recording. Trying this case again keeps the same one.";
   return '<p class="replay-lead">' + line + "</p>";
 }

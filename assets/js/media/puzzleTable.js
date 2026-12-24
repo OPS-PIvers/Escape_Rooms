@@ -104,8 +104,8 @@ export function puzzleTable(scene, parts, pivots, loader) {
     canvas.width = canvas.height = 64;
     const ctx = canvas.getContext("2d");
     const g = ctx.createRadialGradient(32, 32, 10, 32, 32, 32);
-    g.addColorStop(0, "rgba(10,12,18,.62)");
-    g.addColorStop(.55, "rgba(10,12,18,.3)");
+    g.addColorStop(0, "rgba(10,12,18,.7)");
+    g.addColorStop(.6, "rgba(10,12,18,.24)");
     g.addColorStop(1, "rgba(10,12,18,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);
@@ -229,7 +229,7 @@ export function puzzleTable(scene, parts, pivots, loader) {
     // The pieces on the table beside the puzzle.
     loose = c.pieces.map((p, k) => {
       const mesh = piece(shapes[p.gap], p.gap, "sky-" + k);
-      const shadow = new T.Mesh(new T.PlaneGeometry(.046, .046), blot);
+      const shadow = new T.Mesh(new T.PlaneGeometry(.033, .033), blot);
       shadow.rotation.x = -Math.PI / 2;
       shadow.raycast = () => {};
       mesh.visible = shadow.visible = false;
@@ -385,7 +385,7 @@ export function puzzleTable(scene, parts, pivots, loader) {
     faceMat.color.setScalar(light);
     cardMat.color.setRGB(.60, .585, .54).multiplyScalar(Math.min(1.35, light));
     backMat.color.setScalar(Math.min(1.25, .35 + light * .5));
-    holeMat.color.set("rgb(188, 185, 178)").multiplyScalar(Math.min(1, .3 + light * .35));
+    holeMat.color.set("rgb(206, 203, 196)").multiplyScalar(Math.min(1, .36 + light * .4));
     const t = ease(flip);
     strip.rotation.z = Math.PI * t;
     strip.position.y = .062 * Math.sin(Math.PI * Math.min(1, flip * 1.02)) + .0062 * t;
@@ -403,7 +403,7 @@ export function puzzleTable(scene, parts, pivots, loader) {
       o.mesh.position.set(o.x, .0007 + .0105 * o.lift + (Math.hypot(o.x - SLOTS[k][0], o.z - SLOTS[k][1]) > .001 && o.x < .30 ? .0026 : 0), o.z);
       o.mesh.rotation.y = o.angle;
       o.shadow.position.set(o.x - .002 - .006 * o.lift, o.x < .30 ? .0034 : .0005, o.z + .002 + .004 * o.lift);
-      o.shadow.scale.setScalar(1 + .25 * o.lift);
+      o.shadow.scale.setScalar(1 + .3 * o.lift);
     });
     for (const { k, where, mesh } of hiding)
       mesh.visible = !s.items.includes("piece-" + k) &&

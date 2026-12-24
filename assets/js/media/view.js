@@ -301,7 +301,7 @@ function mount(scene, parts) {
         // Turned so its front board faces you.
         hand.rotation.y = -1.38 * aside;
       };
-      slide(years[2002], q.yearbooks, .12);
+      slide(years[2002], q.yearbooks, .21);
       slide(years[2006], q.year, .02);
     }
     // The office's six pedestal drawers and two hutch doors.
@@ -404,7 +404,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     probe: "assets/media/env",
     lighting,
     power,
-    uniforms: { grid: { value: 1 }, ...await surfaces(software ? 1 : anisotropy) },
+    uniforms: { grid: { value: 1 }, held: { value: 0 }, ...await surfaces(software ? 1 : anisotropy) },
     albedo,
     surface: finish,
     grain,
@@ -551,6 +551,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       const book = pivots.years[year].userData.home;
       const eye = book.clone().addScaledVector(front,back);
       inserts[name] = [eye.x,book.y+.36,eye.z, book.x+front.x*.08,book.y+.13,book.z+front.z*.08, 46,.44];
+      // Closer, into the gap the 2002 book leaves.
+      if (year === 2002) {
+        const near = book.clone().addScaledVector(front,.44);
+        inserts.gap = [near.x,book.y+.20,near.z, book.x-front.x*.04,book.y+.135,book.z-front.z*.04, 34,.26];
+      }
     }
   }
   inserts.strip = inserts.proof;
@@ -577,7 +582,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       inserts.wheel = [x,1.38,-5.19, x,1.27,-6.045, 62,.67];
       inserts.label = [x,1.68,-5.63, x,1.701,-6.086, 47,.32];
     }
-    const detail = dialog.open && wide.matches && inserts[dialog.dataset.insert === "jigsaw" && pose.skyTurned ? "sky" : dialog.dataset.insert];
+    let detail = dialog.open && wide.matches && inserts[dialog.dataset.insert === "jigsaw" && pose.skyTurned ? "sky" : dialog.dataset.insert];
+    if (detail && dialog.dataset.insert === "yearbooks") {
+      const lean = ease(clamp((pose.search.yearbooks - .45) / .55, 0, 1));
+      detail = detail.map((v, i) => v + (inserts.gap[i] - v) * lean);
+    }
+    uniforms.held.value = detail ? .62 : 0;
     if (detail) {
       camera.position.set(...detail.slice(0,3));
       camera.lookAt(...detail.slice(3,6));

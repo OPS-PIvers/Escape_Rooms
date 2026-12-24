@@ -9,8 +9,10 @@ import { asset } from "../archiveModel.js";
 // returns. A panel is on or off; the floor under a bank's edge is between.
 export const power = `
 // A flashlight with a hot centre, a wide spill and a little bounce off
-// whatever it hits. It is stopped down close up, as eyes would do.
-#define TORCH_BEAM(c,f,d2) ((.98*smoothstep(.93,.995,c)+.27*smoothstep(.72,.955,c))*max(.05,f)*30./(18.+d2)+.05/(1.+.12*d2))
+// whatever it hits. It is stopped down close up, as eyes would do, and
+// held back from anything you bend over, so the pool of light covers it.
+uniform float held;
+#define TORCH_BEAM(c,f,d2) ((.98*smoothstep(.93,.995,mix(c,1.,held))+.27*smoothstep(.72,.955,mix(c,1.,held)))*max(.05,f)*30./(18.+d2)+.05/(1.+.12*d2))
 // Emergency lamps count for little once the banks are on.
 // With the banks off, what light there is stands out from what there isn't:
 // the corners no lamp or window reaches fall away, the pools hold.

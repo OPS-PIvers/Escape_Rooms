@@ -46,9 +46,9 @@ export const lessonAssets = [
 // The Ghost Print Job supplies its own atlas, window and sky. Only the
 // veneer detail is shared with the office.
 export const mediaAssets = [
-  ...["clip0","clip1","clip2","master0","master1","tail0","tail1","waiting","live"].map(name => ["assets/media/tape/" + name + ".mp3", "audio/mpeg"]),
+  ...["clip0","clip1","clip2","master0","master1","tail0","tail1","waiting","live","page6-a","page6-b","page6-ferry","page6-mills","page6-depot","page6-dairy"].map(name => ["assets/media/tape/" + name + ".mp3", "audio/mpeg"]),
   // Ms. Varga on the radio.
-  ...["dark","copier","letter","poem","shelf","envelope","server","sky","lights"].map(name => ["assets/media/radio/" + name + ".mp3", "audio/mpeg"]),
+  ...["dark","copier","letter","poem","shelf","envelope","server","lab","booth","tape","sky","lights"].map(name => ["assets/media/radio/" + name + ".mp3", "audio/mpeg"]),
   ["assets/media/room.bin", "application/octet-stream"],
   ["assets/media/materials.webp", "image/webp"],
   ["assets/media/carpet.webp", "image/webp"],

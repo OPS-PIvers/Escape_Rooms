@@ -142,6 +142,14 @@ function sheet(c) {
   );
 }
 
+// Page 6 again at the very end, as Ms. Varga reads it out at the counter
+// (art/media_center/page_six.py has the same words).
+export const pageSix = (c) => ({
+  label: "Ms. Varga reads page 6",
+  transcript: "“Kay. I turned it down. The program. Not for you. Okay, a little for you. Mostly because three weeks of not being your friend were the worst three weeks I’ve had. I’m sorry I didn’t tell you myself.<br><br>If you still want to, I’ll be at " +
+    places[c.word] + " on Saturday at two, with two root beers. If you don’t come, I’ll understand. I’ll drink both, and be sad about it.<br><br>Your friend, whatever happens. Jess.”",
+  clips: ["page6-a", "page6-" + c.word.toLowerCase(), "page6-b"],
+});
 export function documents(c, s) {
   const [call, title, author] = c.book;
   const place = places[c.word];

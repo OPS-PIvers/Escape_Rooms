@@ -619,9 +619,15 @@ def wordsmith():
     w, d, h = BOX_W - .006, BOX_D - .006, BOX_H - .006
     with item("wordsmith"):
         box(0, 0, .0012, w, d, .0024, F.cardboard, 0)
-        for s in (-1, 1):
-            box(s * (w / 2 - .001), 0, h / 2, .002, d, h, F.cardboard, 0)
-            box(0, s * (d / 2 - .001), h / 2, w, .002, h, F.cardboard, 0)
+        # Whatever hit the lid split the tray's corner as well: its two walls
+        # stop short of it there, over a low torn edge.
+        gone = .062
+        box(-(w / 2 - .001), 0, h / 2, .002, d, h, F.cardboard, 0)
+        box(0, d / 2 - .001, h / 2, w, .002, h, F.cardboard, 0)
+        box(w / 2 - .001, gone / 2, h / 2, .002, d - gone, h, F.cardboard, 0)
+        box(-gone / 2, -(d / 2 - .001), h / 2, w - gone, .002, h, F.cardboard, 0)
+        box(w / 2 - .001, -(d - gone) / 2, .006, .002, gone, .012, F.cardboard, 0)
+        box((w - gone) / 2, -(d / 2 - .001), .006, gone, .002, .012, F.cardboard, 0)
         # The folded board along the back.
         box(-.062, .058, .0085, .235, .118, .012, F.flag_blue, .001)
         box(-.062, .058, .0149, .215, .098, .0006, F.pages, 0)
@@ -669,9 +675,12 @@ def wordsmith():
         patch([[(W / 2, y, .004) for y in ys], [skin(W / 2, y) for y in ys]], None, hue, "Lid side")
         patch([[(-W / 2, y, .004) for y in reversed(ys)], [skin(-W / 2, y) for y in reversed(ys)]], None, hue, "Lid side")
         # Inside faces of the rim, seen when it is lifted.
-        for s in (-1, 1):
-            box(0, s * (D / 2 - .0016), .024, W - .004, .0016, .036, F.cardboard, 0)
-            box(s * (W / 2 - .0016), 0, .024, .0016, D - .004, .036, F.cardboard, 0)
+        # They stop before the crushed corner, which has pulled away.
+        gone = .092
+        box(0, D / 2 - .0016, .024, W - .004, .0016, .036, F.cardboard, 0)
+        box(-(W / 2 - .0016), 0, .024, .0016, D - .004, .036, F.cardboard, 0)
+        box(-gone / 2, -(D / 2 - .0016), .024, W - .004 - gone, .0016, .036, F.cardboard, 0)
+        box(W / 2 - .0016, gone / 2, .024, .0016, D - .004 - gone, .036, F.cardboard, 0)
 
 
 def game_shelf(w=1.0, d=.36, h=.92):
@@ -724,17 +733,18 @@ def puzzle_box(crop, w=.32, d=.44, h=.05):
     Inside the lid is a loose paper liner somebody wrote on."""
     from props.decor import jigsaw_print
 
-    turn = .04
+    # A touch askew, as far as the bottom's walls let it turn.
+    turn = .012
     with item("puzzle-table"):
-        box(0, 0, .0012, w - .008, d - .008, .0024, F.cardboard, 0)
+        box(0, 0, .0012, w - .012, d - .012, .0024, F.cardboard, 0)
         for s in (-1, 1):
-            box(s * (w / 2 - .005), 0, h / 2 - .003, .002, d - .008, h - .008, jigsaw_print, 0)
-            box(0, s * (d / 2 - .005), h / 2 - .003, w - .008, .002, h - .008, jigsaw_print, 0)
+            box(s * (w / 2 - .007), 0, h / 2 - .003, .002, d - .012, h - .008, jigsaw_print, 0)
+            box(0, s * (d / 2 - .007), h / 2 - .003, w - .012, .002, h - .008, jigsaw_print, 0)
         # The bag the pieces came in.
         rnd = Random(9)
         grid = [[(-.10 + .2 * c / 8, -.13 + .24 * r / 8, .006 + .010 * abs(sin(c * 1.3 + r * .7)) + rnd.uniform(0, .004)) for c in range(9)] for r in range(9)]
         sheet(grid, .0005, F.bin_liner, name="Bag")
-    with group((.003, -.002, 0), rot=(0, 0, turn)):
+    with group((.0008, -.0008, 0), rot=(0, 0, turn)):
         with item("jigsaw-lid"):
             box(0, 0, h - .001, w, d, .002, jigsaw_print, .0008)
             for s in (-1, 1):
