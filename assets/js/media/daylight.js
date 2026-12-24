@@ -123,27 +123,47 @@ export const albedo = `
     albedo=mix(plain,albedo,.74)*mix(1.,weave,.45*(1.-far))*(1.+.34*heather*grey);
   }
   if(CARPET){
-    // The real floor is 60 cm tiles laid at random, so lines stop at a
-    // tile's edge. The picture is 4 x 4 of them. Each tile here is one of
-    // the sixteen, turned or mirrored, and most often one of the six that a
-    // navy line cuts into two directions of stripe.
+    // The real floor is 60 cm tiles, most of them cut by a thin navy line
+    // into two directions of stripe. The picture is 4 x 4 of them. Each
+    // line runs from a third of the way along one edge to two thirds along
+    // the far one, so a run of tiles that lean by turns joins into a zigzag,
+    // and stops dead where a tile runs the other way, as on the real floor.
     vec2 q=vec2(at.x,-at.z)/.6;
     vec2 tile=floor(q),in1=fract(q)-.5;
     vec3 pick=fract(sin(vec3(dot(tile,vec2(12.99,78.23)),dot(tile,vec2(39.35,11.14)),dot(tile,vec2(73.16,52.24))))*vec3(4375.85,2281.37,9643.21));
-    float turn=floor(pick.z*8.);
-    mat2 lay=mod(turn,4.)<1.?mat2(1.,0.,0.,1.):mod(turn,4.)<2.?mat2(-1.,0.,0.,-1.):mod(turn,4.)<3.?mat2(0.,1.,-1.,0.):mat2(0.,-1.,1.,0.);
-    if(turn>3.5)lay=mat2(-1.,0.,0.,1.)*lay;
+    vec2 block=floor(tile*.5);
+    float across=step(.5,fract(sin(dot(block,vec2(27.17,61.71)))*3571.9));
+    if(pick.y>.82)across=1.-across;
+    vec2 run=across>.5?tile.yx:tile;
+    float lean=(mod(run.y,2.)<.5?1.:-1.)*(fract(sin(run.x*41.3+across*9.7)*917.3)<.5?1.:-1.);
     #if __VERSION__>=300
-    float draw=pick.x<.62?pick.x/.62*6.:pick.x<.84?6.+(pick.x-.62)/.22*3.:9.+(pick.x-.84)/.16*7.;
-    int which=2*int(min(draw,15.));
-    vec2 cell=vec2(float((0xf24199ceu>>which)&3u),float((0xc16ef05au>>which)&3u));
+    // Two times in three one of the six two-way tiles, then one of the
+    // three with only a line, then one of the seven plain ones.
+    float draw=pick.x<.66?pick.x/.66*6.:pick.x<.86?6.+(pick.x-.66)/.20*3.:9.+(pick.x-.86)/.14*7.;
+    int which=int(min(draw,15.));
+    vec2 cell=vec2(float((0xf24199ceu>>(2*which))&3u),float((0xc16ef05au>>(2*which))&3u));
+    float lies=float((0x87u>>which)&1u),leans=((0x122u>>which)&1u)>0u?-1.:1.;
+    // The picture's line is drawn broad: take in the cloth either side.
+    if(which<9){
+      vec2 square=normalize(across>.5?vec2(-.343*lean,1.):vec2(1.,-.343*lean));
+      float off=dot(in1,square),far=abs(off);
+      float from=far<.0060?far*1.92:far<.07?mix(.0115,.07,(far-.0060)/.064):far;
+      in1+=square*(from-far)*sign(off);
+    }
+    vec2 turned=lies!=across?in1.yx:in1;
+    if(leans!=lean)turned.x=-turned.x;
+    if(pick.z<.5)turned=-turned;
     #else
-    vec2 cell=floor(pick.xy*4.);
+    vec2 cell=floor(pick.xy*4.),turned=in1;
     #endif
-    vec2 spot=(cell+.5+lay*in1*.996)/4.;
+    vec2 spot=(cell+.5+turned*.996)/4.;
     // The tile's edges must not count as distance, or a blurred line
     // is drawn round each one.
-    vec2 gx=lay*dFdx(q)*.21,gy=lay*dFdy(q)*.21;
+    vec2 gx=dFdx(q)*.21,gy=dFdy(q)*.21;
+    #if __VERSION__>=300
+    if(lies!=across){gx=gx.yx;gy=gy.yx;}
+    if(leans!=lean){gx.x=-gx.x;gy.x=-gy.x;}
+    #endif
     #if __VERSION__>=300
     vec3 yarn=textureGrad(carpetMap,spot,gx,gy).rgb;
     #else
@@ -153,6 +173,7 @@ export const albedo = `
     // Under the room's cream light they are nearer black than blue, and
     // the ground about them is as dark as in Paul's photos.
     yarn*=mix(vec3(.62),vec3(.60,.46,.28),smoothstep(.015,.06,yarn.b-yarn.r));
+    yarn*=1.03-.30*smoothstep(.07,.20,dot(yarn,vec3(.3,.55,.15)));
     // Seams between tiles: a hairline, gone in the distance.
     vec2 rim=.5-abs(in1);
     float seam=1.-smoothstep(.0015,.0045,min(rim.x,rim.y));
@@ -202,7 +223,7 @@ export const detail = `
     height+=.00010*rolled*resolve(.003,footprint);
     float low=smoothstep(1.1,.25,at.y);
     float mark=smoothstep(.70,.90,noise3(vec3(q.x*5.,q.y*38.,6.)))*smoothstep(.5,.75,noise3(vec3(q.x*1.3,q.y*3.,8.)));
-    albedo*=1.-vec3(.05,.055,.06)*mark*low-vec3(.03,.033,.042)*low*(.4+noise3(vec3(q*2.7,3.)));
+    albedo*=1.-vec3(.022,.024,.026)*mark*low-vec3(.03,.033,.042)*low*(.4+noise3(vec3(q*2.7,3.)));
   }else if(family==23){
     float pebble=noise3(local*1150.)*resolve(.0009,footprint);
     height+=.00003*pebble;

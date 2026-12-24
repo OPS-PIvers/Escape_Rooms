@@ -520,6 +520,9 @@ def dressing():
         for x, index in ((3.95, 1), (5.3, 3), (6.65, 0), (10.55, 5)):
             with group((x, PLAN_Y0, 2.46), rot=(0, 0, pi)):
                 poster_frame(w=.52, h=.52, picture=(atlas, print_uv(index)), mount=.055)
+        # And one on the side wall of Study Room A.
+        with group((ROOM_A[0], 7.72, 1.58), rot=(0, 0, pi / 2)):
+            poster_frame(w=.52, h=.52, picture=(atlas, print_uv(1)), mount=.055)
     # Flyers on two of the shut doors, on their front faces.
     with item("conf-b-door"), group((2.30, PLAN_Y0 - .007, 1.52), rot=(0, 0, pi)):
         notice("RESERVED", ("Yearbook staff", "Periods 6 and 7"), w=.279, h=.216)

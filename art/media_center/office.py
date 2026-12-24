@@ -578,7 +578,7 @@ def build():
     from props.decor import backpack
     from props.seating import nesting_chair as mesh_chair
 
-    with item("office-guest-chair"), group((PEN[0] + 0.55, 6.535, 0), rot=(0, 0, pi + 0.15)):
+    with item("office-guest-chair"), group((PEN[0] + 0.55, 6.575, 0), rot=(0, 0, pi + 0.15)):
         mesh_chair()
     with group((LEG[0] - 0.35, YB - 0.3, 0), rot=(0, 0, 0.4)):
         backpack("2f3a4c")

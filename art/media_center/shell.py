@@ -621,11 +621,20 @@ SE_WIN_WEST = (-11.0, -9.94)  # in plan y
 SE_WINS = ((12.05, 12.33), (13.5, 14.14))
 
 
-def shaded_window(a, b, panes=1):
+def shaded_window(a, b, panes=1, post=0):
     """In a wall's own frame: an office window with a pale roller shade
-    down behind each pane."""
-    step = (b - a) / panes
-    storefront(a, b, SILL_IN, OPEN_H, [a + step * k for k in range(1, panes)])
+    down behind each pane. post: the side (-1 or 1) where a corner post
+    stands in place of the jamb."""
+    step, w = (b - a) / panes, 0.05
+    stops = [a + w / 2, *(a + step * k for k in range(1, panes)), b - w / 2]
+    for i, x in enumerate(stops):
+        if not (post < 0 and i == 0 or post > 0 and i == panes):
+            box(x, 0.04, (SILL_IN + OPEN_H) / 2, w, 0.1, OPEN_H - SILL_IN, frame_grey, 0.002)
+    # Head and sill run between the uprights: a short one with its ends
+    # buried in them takes its light from inside and bakes half black.
+    for x0, x1 in zip(stops, stops[1:]):
+        for z in (SILL_IN + w / 2, OPEN_H - w / 2):
+            box((x0 + x1) / 2, 0.04, z, x1 - x0 - w, 0.1, w, frame_grey, 0)
     box((a + b) / 2, WALL / 2, SILL_IN - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
     for k in range(panes):
         x = a + step * (k + 0.5)
@@ -665,12 +674,12 @@ def south():
             box(-(a + b) / 2, WALL / 2, SILL_IN - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
             shaded_window(-STAFF_WIN[1], -STAFF_WIN[0], 2)
         with group((0, sy, 0), rot=(0, 0, pi)):
-            for a, b in SE_WINS:
-                shaded_window(-b, -a)
+            shaded_window(-SE_WINS[0][1], -SE_WINS[0][0], post=1)
+            shaded_window(-SE_WINS[1][1], -SE_WINS[1][0])
         with group((sx, 0, 0), rot=(0, 0, -pi / 2)):
-            shaded_window(-SE_WIN_WEST[1], -SE_WIN_WEST[0])
+            shaded_window(-SE_WIN_WEST[1], -SE_WIN_WEST[0], post=-1)
         # The post the window turns round, and its corner of the sill.
-        x0, x1, y0, y1 = sx - 0.012, SE_WINS[0][0] + 0.001, SE_WIN_WEST[1] - 0.001, sy + 0.012
+        x0, x1, y0, y1 = sx - 0.014, SE_WINS[0][0] + 0.05, SE_WIN_WEST[1] - 0.05, sy + 0.014
         box((x0 + x1) / 2, (y0 + y1) / 2, (SILL_IN + OPEN_H) / 2, x1 - x0, y1 - y0, OPEN_H - SILL_IN, frame_grey, 0.003)
         x0, y1 = sx - 0.02, sy + 0.02
         box((x0 + x1) / 2, (y0 + y1) / 2, SILL_IN - 0.002, x1 - x0, y1 - y0, 0.02, frame_grey, 0.002)
