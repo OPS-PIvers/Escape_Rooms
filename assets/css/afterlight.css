@@ -306,6 +306,9 @@ dialog.full #feedback{position:absolute;left:50%;bottom:34px;transform:translate
 .finder .reading{bottom:9%;font:bold .74rem var(--mono);letter-spacing:.09em;color:#ffd9a0}
 .pan{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pan button{padding:0;font-size:1.25rem;line-height:1}
+.pan i{display:inline-block;font-style:normal}
+.pan .up{transform:rotate(-90deg)}
+.pan .down{transform:rotate(90deg)}
 @media(max-width:1100px),(max-height:520px){
   .scope-chart .plot-note{display:none}
 }

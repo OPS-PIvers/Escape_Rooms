@@ -19,12 +19,12 @@ def shell():
         for i in range(5):
             y=i*1.5-3
             box(0,y,3.21,7.7,.12,.21,teal,.007)
-            box(0,y,3.1,7.7,.22,.022,iron,.004)
+            box(0,y,3.1,7.7,.22,.022,teal,.004)
             for x in (-3.48,3.48):
-                bar((x, y,3.17),(x/.92,y,2.72),.04,iron)
+                bar((x, y,3.17),(x/.92,y,2.72),.04,teal)
                 # Each brace lands on a bolted foot plate.
                 q=1 if x>0 else -1
-                box(q*3.717,y,2.75,.03,.15,.20,iron,.005)
+                box(q*3.717,y,2.75,.03,.15,.20,teal,.005)
                 for u in (-.052,.052):
                     for v in (-.075,.075):cyl(q*3.700,y+u,2.75+v,.010,.010,steel,side,n=6)
         for i in range(4):

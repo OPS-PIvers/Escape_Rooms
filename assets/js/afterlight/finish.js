@@ -141,6 +141,13 @@ if(beamGlow>.01&&at.z>3.5&&at.z<7.5){
   light+=beamGlow*vec3(1.,.80,.52)*(.60*max(0.,dot(n,to)/sqrt(far_))+.12)/(.25+far_);
   c=albedo*light;
 }
+// What the floor and benches send up reaches the beams and brackets under the
+// roof, which no lamp below them does.
+if(at.z<7.6&&at.y>1.6){
+  float over=smoothstep(1.7,2.4,at.y)*(at.z<3.45?1.:.45);
+  light+=over*(.10+.24*max(0.,-n.y))*vec3(1.,.94,.82)*exp(-4.*dot(light,vec3(.333)));
+  c=albedo*light;
+}
 #ifndef LOW_POWER
 if(family>=20){
   float h=0.,k=1.,dr=0.;
@@ -216,10 +223,18 @@ if(family>=20){
     albedo*=.8+.34*tarnish+.05*(spot-.5);
     dr=.05+.17*(tarnish-.48)+.07*(spot-.5);
     if(abs(plain.z)>.9&&at.y<.62){
-      // The kick plates were brushed once, and boots have been at them since.
-      float brush=noise3(vec3(at.x*7.,at.y*560.,1.))*resolve(.0016,footprint)+.5*(1.-resolve(.0016,footprint));
-      float boot=smoothstep(.40,.86,noise3(vec3(at.x*9.+at.y*4.,at.y*95.,3.)))*smoothstep(.40,.75,cloud(vec3(at.x*5.,at.y*7.,5.)))*smoothstep(.55,.25,at.y);
-      albedo*=(.80+.40*brush)*(1.-.30*boot);dr+=.10*(brush-.5)+.16*boot;
+      // The kick plates are chequered steel. Boots keep the tops of the bars
+      // bright, and what they bring in stays in the hollows, low down.
+      vec2 q=vec2(at.x,at.y-.310)/.0300,cell=floor(q),in_=(fract(q)-.5)*.0300;
+      float lean=mod(cell.x+cell.y,2.)<.5?1.:-1.;
+      vec2 bar=vec2(in_.x+lean*in_.y,in_.y-lean*in_.x)*.7071;
+      float half_=.0036*(1.-pow(min(1.,abs(bar.x)/.0132),2.)),lap=max(footprint*.7,.0009);
+      float raised=smoothstep(-lap,lap,half_-abs(bar.y)),seen=resolve(.0070,footprint);
+      raised=mix(.19,raised,seen);
+      float dirt=smoothstep(.20,1.,.45*cloud(vec3(at.x*7.,at.y*11.,5.))+1.9*(.34-at.y))*(1.-raised);
+      float worn=raised*(.70+.30*smoothstep(.20,.75,cloud(vec3(at.x*4.,at.y*5.,9.))));
+      albedo*=(.80+.52*worn)*(1.-.42*dirt);dr=.08-.16*worn+.18*dirt+.04*(spot-.5);
+      h=.0011*raised*seen*facing;
     }
     // The bright strip along the sill would mirror each lamp as a stain.
     if(at.z<-3.2&&abs(at.x)<2.64&&abs(at.y-1.)<.05)dr+=.34;
@@ -317,6 +332,7 @@ if(family>=20){
 }
 #endif
 // Tubes and lamp glasses are brightest where you look straight into them.
+if(kind>5.5&&kind<6.5)albedo*=mix(vec3(.72,.62,.46),vec3(1.06),smoothstep(.1,.8,dot(n,v)));
 if(kind>3.5&&kind<4.5)albedo*=mix(vec3(.30,.26,.24),vec3(1.12),smoothstep(.05,.8,dot(n,v)))
   +(albedo.r>albedo.g*8.?vec3(.0,.20,.10)*smoothstep(.55,1.,dot(n,v)):vec3(0.));
 `;

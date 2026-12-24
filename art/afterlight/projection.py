@@ -282,7 +282,7 @@ def projection():
         box(0,-.008,2.69,1.56,.016,.62,panel)
         plaque('SHUT  BOTH  DOORS',-1.47,-.03,1.74,.62,.1,cream,red)
         plaque('FILM  DRYING',-1.47,-.03,1.62,.4,.07,cream,ink)
-        with group((1.47,-.09,2.0),(0,0,0)):coil(.172,3,.0085,seed=9)
+        with group((1.47,-.09,2.0),(0,0,0)):coil(.150,7,.0085,seed=9)
     with group((0,-7.551,0),(0,0,pi)):hatch('exit','04    /    OUTER    GALLERY')
     with group((-1.815,-5.437,.881),(0,0,pi/2)):viewer()
     with group((1.815,-5.437,.881),(0,0,-pi/2)):projector()

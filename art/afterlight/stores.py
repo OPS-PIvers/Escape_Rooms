@@ -168,7 +168,7 @@ def pack(w,plan,seed):
 
 def shelf(w,plans,seed=1):
     """Oak boards on steel uprights with a brass fiddle rail, a plan to a board."""
-    rows=len(plans)
+    rows=len(plans);drop=.193 if rows>1 else .146
     for s in (-1,1):
         # Struts and uprights carry the shelf ends, clear of what stands on it.
         # A single board needs only a short pair.
@@ -179,9 +179,9 @@ def shelf(w,plans,seed=1):
         z=i*.345
         box(0,0,z,w,.32,.035,oak,.005)
         for s in (-1,1):
-            bar((s*(w/2+.012),.117,z-.193),(s*(w/2+.012),-.118,z-.004),.011,steel)
+            bar((s*(w/2+.012),.117,z-drop),(s*(w/2+.012),-.118,z-.004),.011,steel)
             cyl(s*(w/2-.018),-.145,z+.0545,.0055,.074,brass)
             ball(s*(w/2-.018),-.145,z+.0925,.0085,.0085,.0085,brass)
-            box(s*(w/2+.012),.135,z-.193,.034,.008,.05,steel,.002)
+            box(s*(w/2+.012),.135,z-drop,.034,.008,.05,steel,.002)
         cyl(0,-.145,z+.082,.0042,w-.036,brass,side)
         with group((0,0,z+.0178)):pack(w,plan,seed*31+i)

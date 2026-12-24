@@ -1,5 +1,6 @@
 """Small-scale fittings for the island. Dimensions in metres, bench height .919."""
 from workshop import *
+from forms import loft, rrect
 
 nickel = material("Brushed nickel", "a6a9a2", .32, .67)
 satin = material("Satin nickel cell", "8b8f8a", .56, .55)
@@ -9,14 +10,28 @@ shard = material("Glaze flint", "4f9197", .08, .41, coat=.64)
 lead = material("Pencil lead", "3d3a31", .45, .11)
 
 
+def slab(w,d,z,h,r,m,hole):
+    """A worktop in one piece, rounded on its outer edge and cut through for
+    a sink. Its faces are cut on the lines of the hole, so that the floor of
+    the sink and each part of the top get a light chart of their own."""
+    turn=[(1-sin(i*pi/2/6),1-cos(i*pi/2/6)) for i in range(7)]
+    rim=lambda q,at:rrect(w-2*q*r,d-2*q*r,max(r*(1-q),.0002),6,at)
+    loft([rim(q,z-h/2+r*u) for q,u in turn]+[rim(q,z+h/2-r*u) for q,u in reversed(turn)],m,cap=(False,False))
+    x0,x1,y0,y1=hole;xs=(-w/2+r,x0,x1,w/2-r);ys=(-d/2+r,y0,y1,d/2-r)
+    verts=[(x,y,z+s*h/2) for s in (-1,1) for y in ys for x in xs];faces=[]
+    for s in (0,16):
+        for j in range(3):
+            for i in range(3):
+                if i==j==1:continue
+                a=s+j*4+i;faces.append((a,a+1,a+5,a+4) if s else (a,a+4,a+5,a+1))
+    for a,b in ((5,6),(6,10),(10,9),(9,5)):faces.append((b,a,a+16,b+16))
+    mesh('Worktop',verts,faces,m,False)
+
+
 def worktop(white):
-    # Split the two slabs at the wash station so even the floor of the
-    # basin receives its own light chart. The metal lip overlaps the cuts.
+    # The metal lip of the wash station overlaps the cut.
     for z,w,d,h,m,r in [(.856,3.004,1.18,.078,work,.012),(.899,3.022,1.192,.04,white,.008)]:
-        box((1.11-w/2)/2,0,z,w/2+1.11,d,h,m,r)
-        box((1.45+w/2)/2,0,z,w/2-1.45,d,h,m,r)
-        for a,b in [(-d/2,.118),(.406,d/2)]:
-            box(1.28,(a+b)/2,z,.34,b-a,h,m,r)
+        slab(w,d,z,h,r,m,(1.11,1.45,.118,.406))
     with item('wash'),group((1.28,.262,.919)),up_close():
         box(0,0,-.056,.347,.291,.015,basin,.006)
         for s in (-1,1):

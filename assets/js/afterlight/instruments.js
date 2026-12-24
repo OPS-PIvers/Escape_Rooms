@@ -237,7 +237,7 @@ export function telescope(c,s){
       <p class="found">${!lamp?"Five lamps are out there. Put the cross on one and log its flashes. Each log takes a minute.":s.sighted?"Every flash agrees. That’s Moth, with three people aboard.":`${lampNames[lamp.id]}. Keep looking.`}</p>`}</div>
     <div class="finder" id="finder" tabindex="0" aria-label="View through the telescope. Arrow keys move it."></div>
     <div class="scope-chart">${s.seen.includes("chart")?chart(c,s.caller,s.plot):"<aside>The pilot chart hangs beside the receiver. Its squares would tell you where to point this.</aside>"}
-      <div class="pan" role="group" aria-label="Point the telescope">${button("pan:-1,0","‹","",'aria-label="Pan left"')}${button("pan:0,1","⌃","",'aria-label="Tilt up"')}${button("pan:0,-1","⌄","",'aria-label="Tilt down"')}${button("pan:1,0","›","",'aria-label="Pan right"')}</div>
+      <div class="pan" role="group" aria-label="Point the telescope">${button("pan:-1,0",'<i>‹</i>',"",'aria-label="Pan left"')}${button("pan:0,1",'<i class="up">›</i>',"",'aria-label="Tilt up"')}${button("pan:0,-1",'<i class="down">›</i>',"",'aria-label="Tilt down"')}${button("pan:1,0",'<i>›</i>',"",'aria-label="Pan right"')}</div>
       ${row(button("power:0","Wide","",`aria-pressed="${!s.power}"`),button("power:1","Close","",`aria-pressed="${!!s.power}"`))}
       ${s.caller===null||s.sighted?"":primary("sight","Log this lamp")}</div>`;
 }

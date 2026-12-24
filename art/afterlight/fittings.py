@@ -313,10 +313,12 @@ def rope(path,r,m=hemp,pitch=.05):
     for s in strands:sweep(s,r*.56,m)
 
 
+marline=material('Tarred marline','3b2a1c',.82)
+
 def coil(r=.13,turns=5,cord=.0085,seed=1):
-    """A hank of laid hemp hung over a hook, in the X-Z plane. The turns lie
-    side by side in the cup of the hook, draw together below it, and the
-    working end is passed four times round them and left to hang."""
+    """A coil of laid hemp hung over a hook, in the X-Z plane. The turns lie
+    side by side in the cup of the hook, draw together below it, and three
+    lashings of tarred marline keep them so, with both ends caught under one."""
     def mix(a,b,t):return a+(b-a)*t
     def ease(lo,hi,v):t=min(1,max(0,(v-lo)/(hi-lo)));return t*t*(3-2*t)
     # Down the sides the turns pack into a round bundle, one in the middle
@@ -333,7 +335,7 @@ def coil(r=.13,turns=5,cord=.0085,seed=1):
     bundle=spread+cord;out=-(bundle+1.95*cord+.003);rest=.0215+cord
     def middle_(a):
         over=ease(.72,.96,cos(a))
-        return Vector((.80*r*sin(a)*(1-.20*cos(a)),mix(out,-.034,over),rest-(1-cos(a))*1.12*r))
+        return Vector((.97*r*sin(a)*(1-.07*cos(a)),mix(out,-.034,over),rest-(1-cos(a))*1.02*r))
     def frame(a):
         t=(middle_(a+.01)-middle_(a-.01)).normalized();side_=Vector((0,1,0))
         n=side_.cross(t).normalized();return t,(n if n.dot(Vector((sin(a),0,cos(a))))>0 else -n),side_
@@ -341,24 +343,21 @@ def coil(r=.13,turns=5,cord=.0085,seed=1):
     for i in range(n+1):
         a=first+.10+(last-first-.10)*i/n;k=int(a/tau);f=a/tau-k
         # At the foot of the loop each turn crosses to its next place.
-        go=ease(.36+.03*(k%3),.60+.03*(k%3),f);p,q=packed(k%turns),packed((k+1)%turns)
+        go=ease(.27+.02*(k%3),.49+.02*(k%3),f);p,q=packed(k%turns),packed((k+1)%turns)
         u,y=mix(p[0],q[0],go),mix(p[1],q[1],go)-1.5*cord*sin(pi*go)
         slot=rested((k if f>.5 else k-1)%turns);over=ease(.80,.965,cos(a))
         c=middle_(a);_,out_,side_=frame(a);slack=(.030*sin(k*2.3+seed)+.022*sin(k*4.1))*r*(1-cos(a))
         pts.append(tuple(c+out_*(mix(u,slot[0],over)+slack)+side_*mix(y,slot[1],over)))
-    # Four turns round the bundle, starting where the last one ends.
-    q=packed(0);turn0=atan2(q[1],q[0]);wraps=4*tau+((-pi/2-turn0)%tau);R=bundle+.92*cord
-    speed=(middle_(first+.01)-middle_(first-.01)).length/.02;m=int(wraps/tau*tau*R/.006)
-    for i in range(1,m+1):
-        b=wraps*i/m;c=first+2.0*cord*b/tau/speed;_,out_,side_=frame(c);k=mix(math.hypot(*q),R,ease(0,.9,b/tau*1.6))
-        pts.append(tuple(middle_(c)+out_*k*cos(turn0+b)+side_*k*sin(turn0+b)))
-    # The working end hangs clear, whipped with twine so it cannot unlay.
-    e=Vector(pts[-1]);d=(e-Vector(pts[-3])).normalized()
-    tail=smooth([tuple(e),tuple(e+d*.012+Vector((.002,-.003,-.006))),tuple(e+Vector((.016,-.008,-.040))),tuple(e+Vector((.018,-.004,-.085))),tuple(e+Vector((.013,.002,-.150)))],10)
-    rope(pts+tail[1:],cord)
-    a,b=Vector(tail[-6]),Vector(tail[-1])
-    tube([tuple(a),tuple(b)],cord*1.13,linen)
-    ball(*(b+(b-a).normalized()*cord*.35),cord*.92,cord*.92,cord*.6,hemp)
+    rope(pts,cord)
+    twine=.0017;R=bundle+.6*twine
+    for c0,turns_ in ((first+.05,9),(tau-1.24,6),(pi+.05,6)):
+        speed=(middle_(c0+.01)-middle_(c0-.01)).length/.02;lash=[]
+        for i in range(turns_*24+1):
+            b=i/24*tau;_,out_,side_=frame(c0);c=c0+(i/24-turns_/2)*2*twine/speed
+            lash.append(tuple(middle_(c)+out_*R*cos(b)+side_*R*sin(b)))
+        tube(lash,twine,marline)
+        # Its ends are hauled under and cut off short.
+        e=Vector(lash[-1]);tube([tuple(e),tuple(e+Vector((.004,-.004,-.006))),tuple(e+Vector((.006,-.003,-.017)))],twine*.8,marline,bezier=True)
     box(0,-.003,.03,.03,.008,.075,iron,.003)
     for z in (.006,.055):screw(0,-.0072,z,.0045)
     tube([(0,-.004,.035),(0,-.03,.018),(0,-.058,.016),(0,-.070,.054)],.0055,iron,bezier=True,res=4)
@@ -387,8 +386,11 @@ def brew():
             lathe(0,0,.128,[(.05,0),(.045,.009),(.02,.016),(.006,.018),(.006,.024),(.013,.031),(.012,.041),(0,.045)],kettle,40)
             ring(0,0,.004,.1035,.004,black,n=64)
             tube([(.085,0,.04),(.125,0,.066),(.139,0,.106),(.162,0,.121)],.0135,kettle,bezier=True,res=5)
-            tube([(-.058,0,.112),(-.062,0,.182),(0,0,.224),(.062,0,.182),(.058,0,.112)],.0052,steel,bezier=True)
-            tube([(-.033,0,.215),(0,0,.224),(.033,0,.215)],.0105,oak,bezier=True)
+            # A sprung steel bail, with a turned grip that follows its curve.
+            bail=lambda t:(-.066*cos(t),0,.150+.076*sin(t))
+            tube([(-.060,0,.110),(-.0645,0,.130)]+[bail(pi*i/28) for i in range(29)]+[(.0645,0,.130),(.060,0,.110)],.0050,steel)
+            tube([bail(pi*(.30+.40*i/16)) for i in range(17)],.0104,ash)
+            for q in (.30,.70):ball(*bail(pi*q),.0104,.0104,.0104,ash)
     with group((-.215,-.05,0),(0,0,2.4)):
         lathe(0,0,0,[(0,0),(.037,0),(.041,.004),(.0415,.083),(.043,.086),(.0405,.087),(.039,.082),(.0385,.012),(0,.01)],enamelware,48)
         ring(0,0,.086,.0418,.0018,blue)
@@ -632,7 +634,8 @@ def storm_lantern():
         lathe(0,0,.085,[(r,z) for r,_,z in smooth([(.0340,0,0),(.0440,0,.012),(.0520,0,.034),(.0545,0,.055),(.0510,0,.078),(.0430,0,.097),(.0340,0,.110)],6)],crown,72)
     lathe(0,0,.193,[(.036,0),(.0425,.002),(.0445,.006),(.0445,.013),(.0425,.0165),(.0330,.0215),(.0285,.0265),(.0265,.032),(.0262,.044),(.0285,.0480),(.0335,.0500),(.0350,.0530),(.0345,.0570),(.0290,.0615),(.0160,.0650),(0,.066)],red,72)
     for s in (-1,1):tube([(s*.066,0,.05),(s*.074,0,.11),(s*.068,0,.19),(s*.036,0,.215)],.0055,red,bezier=True)
-    tube([(-.062,0,.2),(-.07,.02,.28),(0,.03,.33),(.07,.02,.28),(.062,0,.2)],.0022,steel,bezier=True)
+    # The bail has dropped back against the hood.
+    tube([(-.0705,0,.180),(-.080,.030,.196),(-.052,.078,.212),(0,.092,.217),(.052,.078,.212),(.080,.030,.196),(.0705,0,.180)],.0028,steel,bezier=True)
     lathe(0,0,.09,[(0,0),(.007,.004),(.0085,.013),(.004,.032),(0,.042)],flame,20)
 
 
