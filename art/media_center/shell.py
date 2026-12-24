@@ -73,6 +73,7 @@ G = 0.61
 CARPET = 2.0
 BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
 shade_fabric = material("Shade fabric", "4c4f52", 0.85, speckle=60)
+pale_shade = material("Shade fabric pale", "bfc1bd", 0.8, speckle=40)
 # Powder coat, flat enough that a flashlight finds no shine in it.
 post_black = material("Window post black", "1c1d1f", 0.66)
 # The mean of the carpet picture as daylight.js shows it, for the bounced light.
@@ -610,8 +611,26 @@ def _room_sign(x, y, label, rz=0):
 
 
 SOUTH_DOORS = ((1.85, 2.75), (8.12, 8.95))  # Conference Room B, the office
-SE_DOOR = (12.25, 13.15)
+SE_DOOR = (12.45, 13.35)
 CONF_B_WIN = (3.2, 7.4)
+# The staff office's window, and the corner office's: one that turns the
+# corner beside its door, one the door's other side (IMG_3306, IMG_3307).
+# assets/js/media/props.js glazes them.
+STAFF_WIN = (9.5, 11.6)
+SE_WIN_WEST = (-11.0, -9.94)  # in plan y
+SE_WINS = ((12.05, 12.33), (13.5, 14.14))
+
+
+def shaded_window(a, b, panes=1):
+    """In a wall's own frame: an office window with a pale roller shade
+    down behind each pane."""
+    step = (b - a) / panes
+    storefront(a, b, SILL_IN, OPEN_H, [a + step * k for k in range(1, panes)])
+    box((a + b) / 2, WALL / 2, SILL_IN - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
+    for k in range(panes):
+        x = a + step * (k + 0.5)
+        box(x, 0.104, (SILL_IN + OPEN_H) / 2 + 0.01, step - 0.03, 0.002, OPEN_H - SILL_IN - 0.03, pale_shade, 0)
+        box(x, 0.106, SILL_IN + 0.062, step - 0.03, 0.012, 0.02, frame_grey, 0.003)
 
 
 def south():
@@ -620,14 +639,14 @@ def south():
     The doors are shut."""
     (b0, b1), (o0, o1) = SOUTH_ROOMS
     sx, sy = SE_OFFICE
-    holes = [(*SOUTH_DOORS[0], 0, OPEN_H), (*SOUTH_DOORS[1], 0, OPEN_H), (*CONF_B_WIN, SILL_IN, OPEN_H)]
+    holes = [(*SOUTH_DOORS[0], 0, OPEN_H), (*SOUTH_DOORS[1], 0, OPEN_H), (*CONF_B_WIN, SILL_IN, OPEN_H), (*STAFF_WIN, SILL_IN, OPEN_H)]
     with item("building"):
         _wall_x(b0, sx, PLAN_Y0, holes, faces=1)
         # The corner office: its north wall (door) and west wall.
-        _wall_x(sx, PLAN_X1, sy, [(*SE_DOOR, 0, OPEN_H)], faces=1)
+        _wall_x(sx, PLAN_X1, sy, [(*SE_DOOR, 0, OPEN_H), *((*w, SILL_IN, OPEN_H) for w in SE_WINS)], faces=1)
         # At a corner the front wall's end shows; the side wall stops behind
         # it, or the two faces fight along a dashed line.
-        _wall_y(PLAN_Y0, sy - WALL, sx, [], faces=-1)
+        _wall_y(PLAN_Y0, sy - WALL, sx, [(*SE_WIN_WEST, SILL_IN, OPEN_H)], faces=-1)
         # The base turns both corners with the walls' ends.
         for x, y in ((b0, PLAN_Y0), (sx, sy)):
             box(x - 0.006, y - WALL / 2 + 0.006, 0.05, 0.012, WALL + 0.012, 0.1, trim_grey, 0.001)
@@ -642,8 +661,19 @@ def south():
             frame(-SE_DOOR[1], -SE_DOOR[0], OPEN_H)
         a, b = CONF_B_WIN
         with group((0, PLAN_Y0, 0), rot=(0, 0, pi)):
-            storefront(-b, -a, SILL_IN, OPEN_H, [-b + (b - a) * k / 4 for k in range(1, 4)])
+            storefront(-b, -a, SILL_IN, OPEN_H, [-b + (b - a) * k / 6 for k in range(1, 6)])
             box(-(a + b) / 2, WALL / 2, SILL_IN - 0.002, b - a, WALL + 0.04, 0.02, frame_grey, 0.002)
+            shaded_window(-STAFF_WIN[1], -STAFF_WIN[0], 2)
+        with group((0, sy, 0), rot=(0, 0, pi)):
+            for a, b in SE_WINS:
+                shaded_window(-b, -a)
+        with group((sx, 0, 0), rot=(0, 0, -pi / 2)):
+            shaded_window(-SE_WIN_WEST[1], -SE_WIN_WEST[0])
+        # The post the window turns round, and its corner of the sill.
+        x0, x1, y0, y1 = sx - 0.012, SE_WINS[0][0] + 0.001, SE_WIN_WEST[1] - 0.001, sy + 0.012
+        box((x0 + x1) / 2, (y0 + y1) / 2, (SILL_IN + OPEN_H) / 2, x1 - x0, y1 - y0, OPEN_H - SILL_IN, frame_grey, 0.003)
+        x0, y1 = sx - 0.02, sy + 0.02
+        box((x0 + x1) / 2, (y0 + y1) / 2, SILL_IN - 0.002, x1 - x0, y1 - y0, 0.02, frame_grey, 0.002)
         _room_sign((SOUTH_DOORS[0][1] + CONF_B_WIN[0]) / 2, PLAN_Y0 + 0.01, "CONFERENCE\nROOM B", pi)
         _room_sign(SOUTH_DOORS[1][1] + 0.3, PLAN_Y0 + 0.01, "STAFF ONLY", pi)
     # Shut, each in its frame, hinged to swing into its room (south).

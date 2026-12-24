@@ -45,7 +45,7 @@ SPECS = {
     "chair_grey": (material, ("Pale grey felt", "b4b4b0", 0.88), dict(speckle=80, micro=300)),
     "sofa_blue": (material, ("Sectional blue felt", "2c3751", 0.85), dict(speckle=40)),
     "chair_navy": (material, ("Armchair navy felt", "2f4367", 0.86), dict(speckle=60, micro=300)),
-    "chair_ash": (material, ("Armchair ash felt", "787877", 0.88), dict(speckle=90, micro=300)),
+    "chair_ash": (material, ("Armchair ash felt", "989896", 0.88), dict(speckle=90, micro=300)),
     "chair_red": (material, ("Armchair red felt", "9a3a34", 0.88), dict(speckle=140, micro=300)),
     "sofa_vinyl": (material, ("Sofa seat vinyl", "172747", 0.46), dict(coat=0.05)),
     "sofa_back": (material, ("Sofa back fabric", "24395c", 0.8), {}),

@@ -68,7 +68,7 @@ const BOOTH_X = 8.28;
 // middle of the reading group, the games chest and the other low table.
 export const READING = { x: 3, z: 4.75 };
 export const CHEST = { x: 3, z: 3.92 };
-const LOW_TABLE = { x: 2.87, z: 5.52, w: .57, d: .34 };  // the long one
+const LOW_TABLE = { x: 2.87, z: 5.52, w: .33, d: .33 };
 const LOUNGE_XS = [11.33, 12.35, 13.37];
 const LOUNGE_ROWS = [-0.32, -2.54, -3.94, -5.75];
 const OVALS = [-1.44, -4.85];

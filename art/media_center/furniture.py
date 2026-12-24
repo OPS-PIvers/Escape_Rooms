@@ -139,7 +139,7 @@ PRIVACY = ((13.8, -6.68, 0.46), (13.8, -8.65, 0.30))  # x, y, how far to its rig
 # (CHEST in assets/js/media/walk.js). Keep every shelf attached to its L.
 READING = (3.0, -4.75)
 CHEST = (READING[0], -3.92)
-LOW_TABLE = (READING[0] - 0.13, -5.52)  # 1.1 x 0.62, its long side to the couch
+LOW_TABLE = (READING[0] - 0.13, -5.52)
 SECTIONALS = ((READING[0]-.5, READING[1]+2, 0.0), (READING[0]+.5, READING[1]-2, pi))
 # How each high-top stool was left: how far it was pulled out, slid along
 # the table and turned. Nobody tucks them all in square.
@@ -234,8 +234,8 @@ def lounge(c):
                 sign_holder(*((("WINTER", "READS"), F.enamel_red) if n else (("WORLD", "LIT", "PICKS"), F.poly_navy)))
             with group((-0.26 if n else 0.62, -0.05, 1.0), rot=(0, 0, -0.07)):
                 cover_stand(order[9], 0.86, boards=COVERS)
-    with item("table-low"), group((*LOW_TABLE, 0), rot=(0, 0, pi / 2 + 0.05)):
-        cube_table(wood="greige", long=1.1)
+    with item("table-low"), group((*LOW_TABLE, 0), rot=(0, 0, 0.05)):
+        cube_table(wood="greige")
     with item("game-chest"), group((*CHEST, 0)):
         cube_table(lid="game-lid", wood="greige")
         with item("game-pieces"),group((.156,0,.34)):
@@ -316,7 +316,8 @@ def half_caf(c):
     # the booths along the wall keep their own way in).
     for i, x in enumerate((hx0 + 2.25, hx0 + 4.1)):
         y = -14.3
-        with item(f"table-cafe-{4 + i}"), group((x, y, 0)):
+        # Turned so the screen hangs away from the chairs' knees.
+        with item(f"table-cafe-{4 + i}"), group((x, y, 0), rot=(0, 0, pi)):
             training_table(1.5, 0.75)
         for dx in (-0.38, 0.38):
             for dy, r in ((0.58, 0.0),):
@@ -516,7 +517,7 @@ def dressing():
         with group((x - half, y, 1.62), rot=(0, 0, -pi / 2)):
             flyer("BOOK CLUB")
         # Framed work from the art room, over the south windows.
-        for x, index in ((3.95, 1), (5.3, 3), (6.65, 0), (10.45, 5)):
+        for x, index in ((3.95, 1), (5.3, 3), (6.65, 0), (10.55, 5)):
             with group((x, PLAN_Y0, 2.46), rot=(0, 0, pi)):
                 poster_frame(w=.52, h=.52, picture=(atlas, print_uv(index)), mount=.055)
     # Flyers on two of the shut doors, on their front faces.

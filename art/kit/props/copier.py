@@ -125,9 +125,10 @@ def copier(rng, tray="tray"):
         for k in range(6):
             box(mx - 0.02 + rng.uniform(-0.01, 0.01), -0.14, 0.852 + k * 0.003, 0.22, 0.29, 0.002, paper_white, 0, rot=(0, 0, rng.uniform(-0.04, 0.04)))
     _scanner(mx)
-    # Vents on the left side and the bypass tray folded out of it.
+    # Vents at the back of the left side, and the bypass tray folded out
+    # of it in front of them.
     for k in range(7):
-        box(mx - W / 2 - 0.001, 0.12, 0.62 + k * 0.025, 0.003, 0.24, 0.008, black_plastic, 0)
+        box(mx - W / 2 - 0.001, 0.18, 0.62 + k * 0.025, 0.003, 0.19, 0.008, black_plastic, 0)
     # (A short ledge, nearly flat, as in the photo.)
     with group((mx - W / 2, -0.08, 0.78), rot=(0, -0.08, 0)):
         box(-0.075, 0, 0, 0.15, 0.28, 0.012, grey_plastic, 0.004)

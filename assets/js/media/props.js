@@ -436,11 +436,13 @@ function glazing(scene) {
         // From inside, the glass shows the small plain room behind you, not
         // the library the probe was taken in.
         vec3 indoors = mix(vec3(.05,.052,.065),vec3(.26,.26,.265),smoothstep(-.5,.05,r.y));
-        sky = mix(indoors*lit,sky,step(0.,r.x));
-        if(r.x>0.){
+        // Their faces look into the main room, which is where r then goes.
+        float ahead = dot(r,n);
+        sky = mix(indoors*lit,sky,step(0.,ahead));
+        if(ahead>0.){
           float up = (2.9-p.y)/max(r.y,1e-4);
           vec2 over = p.xz+r.xz*up;
-          float inside = r.y>.001 ? within(over,vec2(-5.6,-9.),vec2(14.2,9.),.02) : 0.;
+          float inside = r.y>.001 ? within(over,vec2(-5.6,-9.),vec2(14.2,over.x>1.8?11.1:9.),.02) : 0.;
           vec2 cell = floor((over-vec2(.305,-.305))/1.83+.5)*1.83+vec2(.305,-.305);
           float soft = .012+.0035*up;
           float bank = clamp((cell.x+9.4)/24.4,0.,1.);
@@ -448,13 +450,13 @@ function glazing(scene) {
           vec3 tiles = mix(vec3(.05,.055,.065),vec3(.56,.57,.58),lit)
             + vec3(1.,.985,.94)*4.6*on*within(over-cell,vec2(-.285),vec2(.285),soft);
           sky = mix(sky,tiles,inside*(1.-smoothstep(11.,19.,up)*.7));
-          float reach = (14.3-p.x)/r.x, away = length(p-cameraPosition);
+          float reach = (14.3-p.x)/max(r.x,1e-4), away = length(p-cameraPosition);
           vec3 east = p+r*reach;
           float fine = .004+.0011*(reach+away);
           for(int i=0;i<3;i++){
             vec2 lo = vec2(4.2-2.55*float(i),.8), hi = vec2(6.25-2.55*float(i),2.6);
             vec3 drops = i==0 ? vec3(.26,.26,.56) : i==1 ? vec3(.74,1.2,.40) : vec3(.42,.26,.26);
-            sky = mix(sky,bay(east.zy,lo,hi,drops,fine),within(east.zy,lo,hi,fine));
+            sky = mix(sky,bay(east.zy,lo,hi,drops,fine),within(east.zy,lo,hi,fine)*step(.001,r.x));
           }
           reach = (-9.-p.z)/min(r.z,-1e-4);
           vec3 north = p+r*reach;
@@ -478,6 +480,11 @@ function glazing(scene) {
   for (const [a,b] of [[-10.9,-9.97],[-8.45,-6.62],[-4.16,-2.14],[-1.62,.08],[2.49,5.42],[6.91,8.8]]) {
     pane(-5.714,1.46,-(a+b)/2,b-a-.04,1.16,Math.PI/2,"interior-glass");
   }
+  // The south rooms' windows and the corner office's (shell.py south()).
+  for (const [a,b,z] of [[3.2,7.4,11.15],[9.5,11.6,11.15],[12.05,12.33,9.71],[13.5,14.14,9.71]]) {
+    pane((a+b)/2,1.46,z+.054,b-a-.04,1.16,Math.PI,"interior-glass");
+  }
+  pane(12.004,1.46,10.47,1.02,1.16,-Math.PI/2,"interior-glass");
   pane(11.4,1.70,-9.08,3.56,1.80,0,"window");
   for (const z of [5.225,2.675,.125]) pane(14.35,1.70,z,2.1,1.80,-Math.PI/2,"window");
   return (power, torch) => {

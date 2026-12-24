@@ -511,6 +511,12 @@ def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
         pic = (art.glazed[pic[0].name], pic[1])
     if mount:
         plane((0, -0.0105, 0), w, h, F.copy_paper)
+        if pic:
+            # A hair inside the picture's edge, whose last texels take on the
+            # colour of the one beside it on the sheet.
+            u0, v0, u1, v1 = pic[1]
+            du, dv = (u1 - u0) * 0.012, (v1 - v0) * 0.012
+            pic = (pic[0], (u0 + du, v0 + dv, u1 - du, v1 - dv))
     if pic:
         plane((0, -0.012, 0), w - 2 * mount, h - 2 * mount, pic[0], pic[1])
     for s in (-1, 1):

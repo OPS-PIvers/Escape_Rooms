@@ -44,7 +44,7 @@ uniform sampler2D wallMap;
 // The navy upholstery's threads as a share of its own mean brightness. The
 // picture is 30 cm square.
 float cloth(vec2 q){ return dot(texture2D(weaveMap,q/.3).rgb,vec3(.3,.55,.15))/.0442; }
-// Yarns of uneven shade running along y, 0 to 1. The moving view's shader has
+// Yarns of uneven shade, 0 to 1. The moving view's shader has
 // no noise of its own, so it lives here for both.
 float yarns(vec2 q){
   vec2 i=floor(q),f=fract(q);
@@ -104,17 +104,16 @@ export const albedo = `
     side/=side.x+side.y+side.z;
     // From a distance the picture repeats across a seat as broad stripes: let
     // the threads blend into plain cloth before they are too fine to see.
-    float far=smoothstep(.0008,.0021,length(fwidth(at)));
+    float far=smoothstep(.0007,.0030,length(fwidth(at)));
     float weave=side.x*cloth(at.zy)+side.y*cloth(at.xz)+side.z*cloth(at.xy);
     vec3 plain=vec3(dot(albedo,vec3(.3,.55,.15)));
-    // The grey armchairs are a heathered cloth: light and dark yarns run up
-    // and down it.
-    float grey=(1.-smoothstep(.02,.05,(max(albedo.r,albedo.b)-min(albedo.r,albedo.b))/max(plain.g,.01)))*(1.-smoothstep(.26,.32,plain.g));
+    // The grey armchairs are a heathered cloth: light and dark flecks.
+    float grey=(1.-smoothstep(.02,.05,(max(albedo.r,albedo.b)-min(albedo.r,albedo.b))/max(plain.g,.01)))*(1.-smoothstep(.38,.43,plain.g));
     vec2 yarn=side.y>.5?at.xz:vec2(side.x>.5?at.z:at.x,at.y);
     float across=length(fwidth(yarn));
-    float heather=(yarns(yarn*vec2(620.,26.))-.5)*(1.-smoothstep(.0006,.0016,across))
-      +.6*(yarns(yarn*vec2(240.,11.)+9.)-.5)*(1.-smoothstep(.0016,.0042,across));
-    albedo=mix(plain,albedo,.74)*mix(1.,weave,.72*(1.-far))*(1.+.40*heather*grey);
+    float heather=(yarns(yarn*vec2(430.,380.))-.5)*(1.-smoothstep(.0009,.0026,across))
+      +.5*(yarns(yarn*vec2(170.,130.)+9.)-.5)*(1.-smoothstep(.0026,.0070,across));
+    albedo=mix(plain,albedo,.74)*mix(1.,weave,.45*(1.-far))*(1.+.34*heather*grey);
   }
   if(CARPET){
     // Under the room's cream light the picture's navy reads as bright blue.
