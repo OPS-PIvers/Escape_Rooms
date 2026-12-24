@@ -22,8 +22,8 @@ from studio import box, group, item
 MAP = dict(u=3.8, z=2.05, w=1.24, h=1.864)
 # The platform, and where each trunk stands on it: x, y, height, turn.
 # The mail drawer's cabinet under the map: the height of its foot.
-MAIL_Z = 0.7
-DEPOT = dict(x=8.35, y=12.0, w=2.5, d=4.1, h=0.12)
+MAIL_Z = 0.66
+DEPOT = dict(x=8.35, y=11.97, w=2.5, d=3.65, h=0.12)
 WAGON = (8.75, 12.0)
 MILL = (12.02, 9.9)
 
@@ -36,7 +36,8 @@ def build():
         X.pin_map(MAP["w"], MAP["h"], picture2("g5_railroad.jpg"), MAP["z"], ("PRAIRIE\nLINES", "NORTHERN\nLINES", "RIVER\nLINES"))
         wall_light(3.16, 1.0, 5.0)
         # Under it, the depot's mail drawer, worked by the three lamps.
-        with group((0, 0, MAIL_Z)):
+        # It hangs in front of the wainscot's rails, under its cap.
+        with group((0, -0.106, MAIL_Z)):
             X.wall_drawer(0.74, 0.25, 0.23, "mail-drawer", "MAIL")
     board_on(G5, "east", 1.75, "g5-letters", 1.5, title_size=0.1, top=2.5, fit=1.24)
     with on_wall(G5, "east", 5.9), item("frame-g5-flour"):
@@ -78,12 +79,12 @@ def build():
     with item("label-ore"), group((8.75, y0 + 0.75, 0), rot=(0, 0, pi - 0.3)):
         label("label-ore")
     # North wall: the pineries, arrivals, a newspaper.
-    with on_wall(G5, "north", 1.42), item("frame-g5-logs"):
+    with on_wall(G5, "north", 1.2), item("frame-g5-logs"):
         framed(1.44, 1.058, 2.2, image="g5_logs.jpg")
         X.caption(1.4, "A record load, Pine Island, 1909", "Sprinkled roads froze hard overnight, so one team could pull this.", "Library of Congress.", top=1.516, size=0.042, title_size=0.054)
-    with on_wall(G5, "north", 1.42), item("crosscut-saw"), group((0, 0, 1.2)):
+    with on_wall(G5, "north", 1.2), item("crosscut-saw"), group((0, 0, 1.2)):
         X.crosscut_saw(1.7)
-    with item("log-pile"), group((5.82, y1 - 0.6, 0)):
+    with item("log-pile"), group((5.6, y1 - 0.65, 0)):
         X.log_rack()
     board_on(G5, "north", 3.22, "g5-pine", 1.5, title_size=0.1, top=2.5, fit=1.24)
     with on_wall(G5, "north", 4.78), item("frame-g5-emigrants"):
@@ -152,7 +153,7 @@ def platform():
         X.plank_box()
     with item("trunk-6"), group((7.62, 10.86, z), rot=(0, 0, face - 0.08)):
         X.emigrant_chest(name="K. O. HAUGEN", year="1881", paint=F.trunk_red)
-    with item("label-trunks"), group((6.72, 14.45, 0), rot=(0, 0, face - 0.35)):
+    with item("label-trunks"), group((6.74, 10.3, 0), rot=(0, 0, face + 0.3)):
         label("label-trunks")
 
 

@@ -314,8 +314,8 @@ def _moment(date):
             box(0, 0.026, 0.004, 0.17, 0.05, 0.004, F.pages, 0, rot=(0.12, 0, 0))
         studio.bar((-0.015, -0.055, 0.006), (0.16, -0.035, 0.012), 0.0032, ebony)
     elif date == "1890":
-        with group((-0.03, 0, 0)):
-            exhibits.rock(0.09, 5, F.ore, n=16)
+        with group((-0.03, -0.012, 0)):
+            exhibits.rock(0.074, 5, F.ore, n=16)
         with group((0.13, -0.02, 0)):
             exhibits.rock(0.045, 9, F.ore_dark, n=12)
     elif date == "1948":
@@ -385,7 +385,7 @@ def gallery3():
     with item("convention-model"), group((MODEL[0], MODEL[1], 0)):
         museum.vitrine(1.6, 0.8, 0.9, lining=F.case_linen, glow=2.4)
         convention_model()
-    with item("label-model"), group((-8.95, 6.05, 0), rot=(0, 0, -0.3)):
+    with item("label-model"), group((-6.2, 5.8, 0), rot=(0, 0, 0.3)):
         label("label-model")
     # A delegate's desk and chair behind their own rope.
     with item("delegate-desk"), group((DESK[0], DESK[1], 0), rot=(0, 0, 0.0)):

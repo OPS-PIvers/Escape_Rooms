@@ -80,6 +80,9 @@ export function settings({ place, share, minutes, questions, add, locks }) {
   box.addEventListener("change", paint);
   paint();
 
+  document.getElementById("modeHelp").textContent =
+    "Each open gallery has one lock, with two question cards on it. A wrong answer brings the bus closer and swaps in another question. Missed questions come back later and must be answered before the storage door opens.";
+
   // ---- Completion codes --------------------------------------------------------------
   const panel = make(
     '<div class="card" id="codeCheck"><h2>Check completion codes</h2><p>Each student gets a six-character code at the end, such as <strong>7KQ-4M2</strong>. Paste them here, one to a line. A name beside a code is fine: nothing leaves this page.</p>' +

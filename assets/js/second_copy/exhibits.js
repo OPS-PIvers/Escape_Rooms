@@ -25,7 +25,7 @@ const LEDGER = { x: -10.2 + 0.15, y: 14.25 - 0.12, z: 0.96, rz: 0.04, w: 0.64, d
 const CAUSE = { x: 12.6, y: 23.8 - 2.35, z: 1.72, w: 3.9, h: 1.12, slots: 8 };
 const RAIL = { x: 12.6, y: 12.0, z: 2.05, w: 1.24, h: 1.864 };
 const LOG = { x: 12.6, y: 4.0, z: 1.78, w: 2.3, h: 1.2, rows: 6 };
-const RADIO = { x: 10.35, y: 7.55, front: 0.18, dial: 0.79 };
+const RADIO = { x: 10.35, y: 7.475, front: 0.18, dial: 0.79 };
 const TV = { x: 10.95, y: 0.52 };
 const CART = { x: 0.4, y: 41.4 };
 

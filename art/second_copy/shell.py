@@ -714,7 +714,8 @@ def gallery5():
 
 
 def gallery6():
-    gallery(G6, DOORWAYS["G6"][1], F.sage_plaster)
+    # The 1970s den's panelling runs to the floor round the south-east corner.
+    gallery(G6, DOORWAYS["G6"][1], F.sage_plaster, None, {"south": [(0, 3.075)], "east": [(4.98, 7.6)]})
 
 
 # ---- Collections storage ---------------------------------------------------------

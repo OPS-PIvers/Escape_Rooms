@@ -186,6 +186,9 @@ LAYOUT = dict(
     # own pieces only so they cast no shadow; they sit on their objects.
     ignore=["bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe"],
     ceiling=10.6,
+    # The glacier diorama is a lined box behind the north wall; its lake's
+    # reflection hangs below the sill inside it, under the floor line.
+    spans={"diorama": (-0.45, 3.0)},
     bounds=(-13.2, -0.6, 13.2, 46.4),
     walk=[
         ("fire doors", 0.0, 1.2),

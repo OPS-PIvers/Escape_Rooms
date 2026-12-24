@@ -21,7 +21,7 @@ from studio import box, group, item
 # hangs the broadcasts on it.
 LOG = dict(u=3.8, w=2.3, h=1.2, z=1.78, rows=6)
 CAPITOL = (7.75, 4.0)
-RADIO = (10.35, 7.55)
+RADIO = (10.35, 7.475)
 TV = (10.95, 0.52)
 
 

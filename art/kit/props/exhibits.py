@@ -588,7 +588,7 @@ def wall_vitrine(w=1.9, h=1.75, d=0.12, z=1.72, lining=None, power=5.0):
     for sz in (-1, 1):
         box(0, -d / 2, z + sz * (h / 2 + 0.03), w, d, 0.06, oak, 0.006)
         box(0, -d - 0.004, z + sz * (h / 2 + 0.03), w + 0.06, 0.012, 0.036, ebony, 0.003)
-    box(0, -d / 2, z + h / 2 + 0.075, w + 0.2, d + 0.05, 0.03, oak, 0.008)
+    box(0, -d / 2 - 0.02, z + h / 2 + 0.075, w + 0.2, d + 0.04, 0.03, oak, 0.008)
     box(0, -d + 0.012, z, w, 0.006, h, museum.glazing(), 0)
     with item("lights"):
         light((0, -d + 0.03, z + h / 2 - 0.03), power, "ffe9cd", 0.05, (0, -0.02, z - h * 0.25), w * 0.8)

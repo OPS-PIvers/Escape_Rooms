@@ -27,8 +27,8 @@ const csv = ["Topic,Question,Option 1,Option 2,Option 3,Option 4,Correct Answer 
   });
   await p.goto(root + "builder.html?room=second_copy.html");
   assert.equal(await p.locator("h1").textContent(), "Mission Builder: The Second Copy");
-  assert.match(await p.locator("#modeHelp").textContent(), /question cards.*the bus/);
   await p.locator("#galleryChoices").waitFor();
+  assert.match(await p.locator("#modeHelp").textContent(), /two question cards.*the bus/);
   const ticked = () => p.evaluate(() => [...document.querySelectorAll("#galleryChoices input:checked")].map((i) => i.value));
   assert.deepEqual(await ticked(), ["g1", "g2", "g3"]);
   assert.equal(await p.locator("#minutesSelect").inputValue(), "45");

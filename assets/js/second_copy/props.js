@@ -540,7 +540,7 @@ export function props(scene, parts, uniforms) {
     g4: { group: holder("bench-drawer", 8.5, 21.75 + 0.075, 0.1925), flag: "benchOpen", x: 0.03, turn: Math.PI - 0.12 },
     // The mail and the log desk's drawers open west (gallery5.py MAP,
     // MAIL_Z; gallery6.py desk).
-    g5: { group: holder("mail-drawer", 12.6 - 0.14, 12.0, 0.7 + 0.0455), flag: "mailOpen", x: 0, turn: -HALF + 0.1 },
+    g5: { group: holder("mail-drawer", 12.6 - 0.14 - 0.106, 12.0, 0.66 + 0.0455), flag: "mailOpen", x: 0, turn: -HALF + 0.1 },
     g6: { group: holder("log-drawer", 12.6 - 0.42 - 0.12, 4.0, 0.76 - 0.151), flag: "logOpen", x: 0, turn: -HALF - 0.12 },
   };
   const more = exhibits(root, parts, uniforms);
