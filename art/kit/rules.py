@@ -41,6 +41,8 @@ class Rules:
     # the dark in there would run the length of the part; True lights such a
     # corner from the nearest open point along its own edges instead.
     unbury = False
+    # Write the set packed (packing.py): half the download for a big room.
+    packed = False
     # Count finishes that look alike once (they share a material slot).
     merge_finishes = False
     # Pieces whose corners snap to one half-millimetre grid shared by the

@@ -12,11 +12,8 @@ sample light per vertex.
 import argparse
 import re
 import ctypes
-import gzip
 import importlib
-import json
 import os
-import struct
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -24,6 +21,7 @@ from time import monotonic
 
 import bpy
 import numpy as np
+import packing
 from rules import Rules
 from studio import shader
 
@@ -588,13 +586,10 @@ def export(build, output, lib, quality):
             payload.extend(bytes((-len(payload)) % 4))
     payload.extend(atlas.paint(grid).tobytes())
     output.parent.mkdir(exist_ok=True, parents=True)
-    head = json.dumps(meta, separators=(",", ":")).encode()
-    head += b" " * ((-len(head)) % 4)
-    with output.open("wb") as file:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=file, mtime=0, compresslevel=6) as stream:
-            stream.write(struct.pack("<I", len(head)))
-            stream.write(head)
-            stream.write(payload)
+    if rules.packed:
+        packing.write(output, *packing.packed(meta, bytes(payload)), level=9)
+    else:
+        packing.write(output, meta, payload)
     print(
         f"{len(batches)} batches, {len(payload) / 1e6:.1f} MB raw, {output.stat().st_size / 1e6:.1f} MB gzip, {monotonic() - t:.1f}s",
         flush=True,

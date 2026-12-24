@@ -134,6 +134,7 @@ class SecondCopy(Rules):
     contact = 0.5
     unbury = True
     merge_finishes = True
+    packed = True
     welded = frozenset({"building"})
 
     def casts_shadow(self, name):

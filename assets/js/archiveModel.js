@@ -512,15 +512,70 @@ async function decodeSet(path, onProgress) {
   };
   return { data, take };
 }
+// A set exported with Rules.packed (art/kit/packing.py): each field lies in
+// columns, low bytes before high, each value its step from the last one.
+function columns(take, Type, count, k) {
+  const out = new Type(count * k);
+  const wide = Type.BYTES_PER_ELEMENT === 2;
+  const from = take(Uint8Array, count * k * (wide ? 2 : 1));
+  for (let j = 0, at = 0; j < k; j++) {
+    let v = 0;
+    for (let i = j; i < out.length; i += k, at++) {
+      v += wide ? from[at] | (from[at + count] << 8) : from[at];
+      out[i] = v;
+    }
+    if (wide) at += count;
+  }
+  return out;
+}
+// The face list: how far each corner lies behind the newest one.
+function corners(take, Type, count) {
+  const out = new Type(count);
+  const size = Type.BYTES_PER_ELEMENT;
+  const from = take(Uint8Array, count * size);
+  let next = 0;
+  for (let i = 0; i < count; i++) {
+    let back = from[i] | (from[i + count] << 8);
+    if (size === 4) back |= (from[i + 2 * count] << 16) | (from[i + 3 * count] << 24);
+    out[i] = next - back;
+    if (out[i] >= next) next = out[i] + 1;
+  }
+  return out;
+}
+// Rows of colours: green, red and blue less green, alpha, stepped along.
+function colours(take, width, rows) {
+  const n = width * rows;
+  const from = take(Uint8Array, n * 4);
+  const out = new Uint8Array(n * 4);
+  for (let y = 0, i = 0; y < rows; y++) {
+    let g = 0,
+      r = 0,
+      b = 0,
+      a = 0;
+    for (let x = 0; x < width; x++, i++) {
+      g += from[i];
+      r += from[i + n];
+      b += from[i + 2 * n];
+      a += from[i + 3 * n];
+      out[4 * i] = r + g;
+      out[4 * i + 1] = g;
+      out[4 * i + 2] = b + g;
+      out[4 * i + 3] = a;
+    }
+  }
+  return out;
+}
 function addGeometry(row, take, data, material, parent) {
   const [name, count, numIndices, origin, span, previewCount] = row;
-  const pos = take(Uint16Array, count * 3);
-  const normal = take(Int8Array, count * 3);
-  const styles = take(Uint8Array, count);
-  const tex = take(Uint16Array, count * 2);
-  const lm = take(Uint16Array, count * 2);
-  const energy = take(Uint8Array, count * 4);
-  const index = take(count < 65536 ? Uint16Array : Uint32Array, numIndices);
+  const field = data.packed ? (Type, n, k) => columns(take, Type, n, k) : (Type, n, k) => take(Type, n * k);
+  const pos = field(Uint16Array, count, 3);
+  const normal = field(Int8Array, count, 3);
+  const styles = field(Uint8Array, count, 1);
+  const tex = field(Uint16Array, count, 2);
+  const lm = field(Uint16Array, count, 2);
+  const energy = data.packed ? colours(take, count, 1) : take(Uint8Array, count * 4);
+  const Corner = count < 65536 ? Uint16Array : Uint32Array;
+  const index = data.packed ? corners(take, Corner, numIndices) : take(Corner, numIndices);
   const position = new Float32Array(pos.length);
   const chart = new Float32Array(lm.length);
   const tint = new Float32Array(count * 4);
@@ -733,7 +788,7 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
     );
   }
   const [w, h] = data.atlas;
-  const atlas = new T.DataTexture(take(Uint8Array, w * h * 4), w, h);
+  const atlas = new T.DataTexture(data.packed ? colours(take, w, h) : take(Uint8Array, w * h * 4), w, h);
   atlas.minFilter = atlas.magFilter = T.LinearFilter;
   atlas.needsUpdate = true;
   uniforms.atlas.value = atlas;

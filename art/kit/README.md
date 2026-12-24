@@ -8,6 +8,7 @@ These are the shared tools behind Night Shift's set, and any later room built th
 | `materials.png` | Wood swatch and printed art used by the materials. The game loads the WebP copy, `assets/archive/materials.webp` |
 | `rules.py` | Default export rules. A room overrides them in its `stage.py` |
 | `export.py` | Builds a room, bakes its light and writes the `.bin` |
+| `packing.py` | `Rules.packed`: writes the `.bin` in columns of steps, lossless and about half the download. Also repacks an existing file |
 | `irradiance.cpp` | The Embree light baker that `export.py` calls |
 | `coplanar.py` | Lists faces of an exported room that share a plane and overlap (they flicker in the game) |
 | `contact_sheet.py` | Renders a thumbnail of each prop in a room's `catalog.py` |
