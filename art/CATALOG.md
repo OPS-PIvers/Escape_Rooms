@@ -188,6 +188,39 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Pressed pack of beaver pelts tied with rawhide; soft bulging block for bales and bundles (`pillow`, vertices all over for per-vertex light; `fur=True` gives it `fur_uv` UVs for a tiling fur picture) | `museum.py::pelt_pack`, `pillow` | 0.46 × 0.34 × 0.11 (pack) | origin | — | — |
 | Bear-paw snowshoe, ash frame and rawhide web | `museum.py::snowshoe` | 0.30 × 0.03 × 1.05 | wall (centre) | — | — |
 
+### Exhibit props (`art/kit/props/exhibits.py`)
+
+Boards, cases and period objects from The Second Copy's Galleries I to VI. The same rules: front toward −Y, **wall** pieces at y = 0. Lettering takes real strings and fits itself to the board. They are on the museum sheet above.
+
+| Prop | Function | Placement | Moving parts | Text |
+|---|---|---|---|---|
+| Wall text board (heading, body, optional kicker, credit and colour band; its height follows the words, `measure=True` returns it) | `exhibits.py::board` | wall, `top` | — | `title`, `body`, `kicker`, `note` |
+| Small object caption; slanted reading lectern | `exhibits.py::caption`, `lectern` | wall; origin | — | `title`, `body`, `credit` |
+| Rope post with weighted foot, velvet rope that sags | `exhibits.py::rope_post`, `velvet_rope` | `x, y` / two points | — | — |
+| Listening bench with handsets and a drawer; handset post | `exhibits.py::listening_bench`, `handset_post` | origin | `drawer` item | `label` |
+| Field drum, forage cap, canteen, haversack, tin cup, hardtack | `exhibits.py::field_drum`, `forage_cap`, `canteen`, `haversack`, `tin_cup`, `hardtack` | origin | — | — |
+| Folded letter in a period hand | `exhibits.py::folded_letter` | origin | — | `lines`, `hand` font file |
+| Regimental flag, silk with fringe, hung flat | `exhibits.py::regimental_flag` | wall | — | — |
+| Shallow lit wall case; causes and effects card board | `exhibits.py::wall_vitrine`, `cause_board` | wall, centre `z` | — | `titles` |
+| Steamer trunk, dome-top trunk, painted emigrant chest, plank box, leather traveling bag | `exhibits.py::steamer_trunk`, `dome_trunk`, `emigrant_chest`, `plank_box`, `gladstone_bag` | origin | — | `name`, `year` on the chest |
+| Spoked cart wheel; station baggage wagon | `exhibits.py::cart_wheel`, `baggage_wagon` | origin | — | `name` |
+| Rock (rounded, or freshly broken for `rough` ≥ 0.3), heap of ore | `exhibits.py::rock`, `broken_rock`, `ore_heap` | origin | — | — |
+| Ore car on a length of track; carbide lamp | `exhibits.py::mine_car`, `carbide_lamp` | origin | — | — |
+| Pine log with a stamped end; log rack; two-man crosscut saw | `exhibits.py::pine_log`, `log_rack`, `crosscut_saw` | origin | — | `stamp` |
+| Flour barrel; flour sack | `exhibits.py::flour_barrel`, `flour_sack` | origin | — | `brand` |
+| Framed wall map with a picture lamp and a pin tray; brass-fronted wall drawer | `exhibits.py::pin_map`, `wall_drawer` | wall | `drawer` item | `image`, `lines`, `title` |
+| Newspaper front page set in real columns | `exhibits.py::newspaper` | wall or flat | — | `title`, `motto`, `dateline`, `columns` |
+| Cutaway flour mill model, five floors with line shaft, rolls, sifters and chutes | `exhibits.py::mill_model` | origin | — | — |
+| Model of a domed state capitol with its gilded horses | `exhibits.py::capitol`, `quadriga` | origin | — | — |
+| Cabinet radio with a lit dial; console television with rabbit ears | `exhibits.py::cabinet_radio`, `console_television` | origin | `dial`; `screen`, `knob` items | — |
+| Club chair, beanbag, floor lamp, tension-pole lamp, braided rug, shag rug, starburst clock, V-groove wall panelling | `exhibits.py::club_chair`, `beanbag`, `floor_lamp`, `pole_lamp`, `braided_rug`, `shag_rug`, `starburst_clock`, `vee_panelling` | origin; the clock and panelling on a wall | — | — |
+| ON AIR lamp; broadcaster's program log board | `exhibits.py::on_air`, `program_log` | wall | `name` item | — |
+| Appliqué cloth banner on a pole | `exhibits.py::cloth_banner` | wall, top `z` | — | `lines` |
+| Guest book on a stand | `exhibits.py::guest_book` | origin | — | — |
+| Folding wet-floor sign; clipboard with a filled form; whiteboard with a ruled table in marker hand | `exhibits.py::wet_floor_sign`, `clipboard`, `whiteboard` | origin; origin; wall | — | `title`, `lines` / `rows`, `hand` |
+| Convention delegate's desk; plate browser rack for tall glass plates; timeline bay with a date field | `exhibits.py::delegate_desk`, `plate_browser`, `timeline_bay` | origin; origin; wall | — | `date` |
+| Soft-edged cushion block; flat strap along a path | `exhibits.py::pillow`, `strap` | origin | — | — |
+
 ## Materials (`art/kit/studio.py`)
 
 Import by name: `from studio import wood, brass, ...`. Make a new one with `material(name, hex, rough, metal, speckle=, micro=, coat=, emit=, velvet=)`; the name decides which close-up detail the game shader adds (see the shader section below).

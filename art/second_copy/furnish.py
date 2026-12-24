@@ -60,7 +60,7 @@ def framed(w, h, z, light=True, field=None, image=None):
     museum.picture_frame(w, h, z, field=field, image=pic)
     if light:
         with item("lights"), group((0, 0, z + h / 2 + 0.24)):
-            museum.picture_light(min(0.9, w * 0.6), 3.0)
+            museum.picture_light(min(0.9, w * 0.6), 3.0, "ffe4c0")
 
 
 def on_wall(rect, wall, u):
@@ -89,7 +89,7 @@ def _along(frame, u):
 def wall_light(z, w=1.0, power=3.0):
     """A picture light on the current wall at height z."""
     with item("lights"), group((0, 0, z)):
-        museum.picture_light(w, power)
+        museum.picture_light(w, power, "ffe4c0")
 
 
 def printed(key, w, size=0.06, title_size=0.1, top=2.5, light=True, fit=None):

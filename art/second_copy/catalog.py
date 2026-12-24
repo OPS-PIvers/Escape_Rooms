@@ -1,10 +1,10 @@
-"""The museum's reusable props (art/kit/props/museum.py) for
+"""The museum's reusable props (art/kit/props/museum.py and exhibits.py) for
 art/kit/contact_sheet.py. Render with:
 
     /opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/second_copy --out art/catalog/museum
 """
 
-from props import electronics, museum
+from props import electronics, exhibits, museum
 from studio import group
 
 WALL = (0.4, -1.0, 0.25)
@@ -55,6 +55,28 @@ def _bay_long():
     museum.timeline_bay("ABOUT 12,000 YEARS AGO", 1.05, 1.5, 0, hook=False)
 
 
+def _kit():
+    exhibits.haversack()
+    with group((0.36, 0, 0)):
+        exhibits.canteen()
+    with group((0.62, 0, 0)):
+        exhibits.tin_cup()
+    with group((0.62, -0.18, 0)):
+        exhibits.hardtack()
+
+
+def _ropes():
+    exhibits.rope_post(-0.75, 0)
+    exhibits.rope_post(0.75, 0)
+    exhibits.velvet_rope((-0.75, 0), (0.75, 0))
+
+
+def _flour():
+    exhibits.flour_barrel()
+    with group((0.52, 0, 0)):
+        exhibits.flour_sack()
+
+
 PROPS = [
     ("vitrine", lambda: museum.vitrine()),
     ("document case", lambda: museum.document_case("case-drawer")),
@@ -93,4 +115,44 @@ PROPS = [
     ("cedar rib bundle", lambda: museum.rib_bundle(), (0.2, -1.0, 1.2)),
     ("gunwale sample", lambda: museum.gunwale_sample(), WALL),
     ("diorama window", lambda: museum.diorama_window(3.6, 1.45, 1.5, 1.02), WALL),
+    ("wall text board", lambda: exhibits.board(1.3, "The clock stops here", "Take the time you need in this gallery.", kicker="A QUIET ROOM"), WALL),
+    ("reading lectern", lambda: exhibits.lectern(0.6, "The trader\u2019s ledger", "Settle each account in pelts.")),
+    ("rope posts", _ropes),
+    ("listening bench", lambda: exhibits.listening_bench()),
+    ("handset post", lambda: exhibits.handset_post()),
+    ("field drum", lambda: exhibits.field_drum()),
+    ("forage cap", lambda: exhibits.forage_cap()),
+    ("soldier's kit", _kit),
+    ("regimental flag", lambda: exhibits.regimental_flag(), WALL),
+    ("causes and effects board", lambda: exhibits.cause_board(z=0.8), WALL),
+    ("steamer trunk", lambda: exhibits.steamer_trunk()),
+    ("dome-top trunk", lambda: exhibits.dome_trunk()),
+    ("emigrant chest", lambda: exhibits.emigrant_chest(name="A. LARSDOTTER", year="1869")),
+    ("plank box", lambda: exhibits.plank_box()),
+    ("traveling bag", lambda: exhibits.gladstone_bag()),
+    ("baggage wagon", lambda: exhibits.baggage_wagon()),
+    ("ore car", lambda: exhibits.mine_car()),
+    ("broken ore", lambda: exhibits.broken_rock(0.12, 4)),
+    ("carbide lamp", lambda: exhibits.carbide_lamp()),
+    ("logs on a rack", lambda: exhibits.log_rack()),
+    ("crosscut saw", lambda: exhibits.crosscut_saw()),
+    ("flour barrel and sack", _flour),
+    ("flour mill model", lambda: exhibits.mill_model()),
+    ("state capitol model", lambda: exhibits.capitol()),
+    ("cabinet radio", lambda: exhibits.cabinet_radio()),
+    ("console television", lambda: exhibits.console_television()),
+    ("club chair", lambda: exhibits.club_chair()),
+    ("beanbag", lambda: exhibits.beanbag()),
+    ("floor lamp", lambda: exhibits.floor_lamp()),
+    ("pole lamp", lambda: exhibits.pole_lamp()),
+    ("braided rug", lambda: exhibits.braided_rug(), (0.2, -1.0, 1.2)),
+    ("shag rug", lambda: exhibits.shag_rug(), (0.2, -1.0, 1.2)),
+    ("starburst clock", lambda: exhibits.starburst_clock(), WALL),
+    ("on air lamp", lambda: exhibits.on_air(), WALL),
+    ("program log", lambda: exhibits.program_log(z=0.8), WALL),
+    ("cloth banner", lambda: exhibits.cloth_banner(z=1.6), WALL),
+    ("guest book", lambda: exhibits.guest_book()),
+    ("wet floor sign", lambda: exhibits.wet_floor_sign()),
+    ("delegate desk", lambda: exhibits.delegate_desk()),
+    ("plate browser", lambda: exhibits.plate_browser()),
 ]

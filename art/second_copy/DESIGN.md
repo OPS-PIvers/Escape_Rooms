@@ -1,6 +1,6 @@
 # The Second Copy: design
 
-**Status:** draft for review by the 6th grade team and the district's American Indian education staff. No 3D work starts until this document is approved.
+**Status:** the whole wing is built: all six galleries, the finale, eight endings, read-aloud, completion codes, the teacher builder and the offline file. **It isn't released.** The 6th grade team and the district's American Indian education staff still have to read every label, letter, account and question before students see it (section 9), so the menu card stays marked *In progress*. Sections 1 to 11 are the design as agreed; section 14 lists what was built and where it differs.
 
 **What it is:** a baked escape room for the end-of-year review in 6th grade Minnesota Studies. A student on a field trip is left behind in an unnamed state history museum. Six galleries cover the whole year, following the order of *Northern Lights*. Each gallery has a puzzle built from that unit's history, followed by a review question.
 
@@ -15,15 +15,15 @@
 | Premise | A field trip to an unnamed state history museum. The student falls behind their group and the gallery wing locks. |
 | Coverage | The whole year, in the order of *Northern Lights*, tagged to the 2021 MN grade 6 standards |
 | Players | One student or a pair on one Chromebook, single player in the browser |
-| Length | About 40 minutes of play |
-| Default setup | Layered mode (puzzle, then question card) with a 45-minute clock. Teachers can choose Quick mode or other times. |
+| Length | One class period (45-minute clock, Gallery III and two others) or the whole wing (75-minute clock, all six) |
+| Default setup | Layered mode (puzzle, then question card). Teachers can choose Quick mode, the galleries and the time. |
 | Hook | One of Minnesota's two original constitutions is missing from its case. The student finds it, puts it back and makes the bus. |
 | Culprit | Nobody. The curator's cart was moved during an exhibit change. |
 | Building | An old stone-and-oak museum hall from the 1900s, with a rotunda |
 | Layout | Six period-room galleries off a central hall, which can be played in any order |
 | Puzzles | History puzzles first, then a question card |
 | Finale | Each gallery gives one of the curator's object tags. Hanging them on the rotunda timeline in order gives the storage code. |
-| Endings | About five, turning on three things: the right copy in the right case, leaving a note or telling the guard, and making the bus. One more ending if time runs out. |
+| Endings | Eight, turning on which copy goes in the case, whether the note tells the true story, asking for help, and the clock (section 14). |
 | Guide | The curator's handwritten notes. No live helper. |
 | Questions | A built-in bank of 48. Teachers can replace it or add their own in `builder.html`. |
 | Hard history | Told plainly, with Dakota and Anishinaabe sources in their own words and no sacred objects or violence as puzzle toys. Reviewed by the team and the American Indian education staff. |
@@ -337,7 +337,7 @@ Photographs of Dakota and Anishinaabe people are used only where the American In
 
 Each new prop is modelled at the origin, added to the catalog and contact sheet, and checked by `overlaps.py`.
 
-## 12. Code layout (planned)
+## 12. Code layout (as planned; section 14 has what was built)
 
 | Path | What |
 |---|---|
@@ -364,29 +364,89 @@ Every phase goes through `.claude/skills/verify-room/SKILL.md` until all gates p
 4. **Systems.** Endings, album, read-aloud in the kit, completion codes, builder entry and **Check codes**, offline pack.
 5. **Release review.** Sign-off from the teachers and the American Indian education staff, then a classroom pilot with one section.
 
-### Vertical slice: what is built
+## 14. What is built
 
-- **Set** (`art/second_copy/`): `shell.py` (hall, rotunda drum and dome, Galleries I and III, storage, doors), `furnish.py` (everything in them), `relief.py` (Gallery I's relief model of Minnesota and `assets/second_copy/relief.json`, the river routes the game traces), `diorama.py` (the glacier scene), `stage.py` (rules and the layout check), `walkmap.py` (the walkable grid, `assets/second_copy/walk.json`), `env.py` (the reflection probe), `catalog.py` (the museum contact sheet). New props are in the shared kit, `art/kit/props/museum.py`, and listed in `art/CATALOG.md`.
-- **Game** (`second_copy.html`, `assets/js/second_copy/`): Gallery III's plates and card open the map drawer and its tag; the five other tags wait on a curator's tray on the rotunda bench; the timeline, the keypad (with missed cards coming back at the door), the cart, the case's loading drawer, the notepad, the phone, the stair door, the clock and all five endings work. The built-in lesson is Gallery III's eight bank questions; a teacher's lesson replaces it.
-- **Walls:** each wall's room face is one watertight skin with reveals through its thickness; the masonry behind it (`Masonry core`) is used only by the layout check and the walk map and is left out of the export, so its joints can't flicker through a coarse depth buffer.
-- **Checks:** `node verify_second_copy_logic.mjs` (cases, bank, hints, walking reach) and `node verify_second_copy.cjs` (a full playthrough and every ending, with `node server.js` running). Renders: `node tools/room_shots.cjs second_copy`.
-- **Gallery I** (added after the slice): the Three Waters relief table (three river-gate dials on the apron, a vial to pour at the Hill of Three Waters, traces that run to the seas, and the drawer with tag No. 8 once every drop reaches the right sea, behind the gallery's question card), the glacier diorama, a birchbark canoe, the canoe maker's tools, panels on Bdote, Mni Sóta Makoce, the migration story and the seasonal round, a Dakota and Ojibwe words panel and three biome frames. Its built-in lesson questions join Gallery III's. The rotunda tray now holds four tags.
-- **Gallery II** (added after Gallery I): the trading post (plank counter, shelves of cloth, blankets, kettles and tobacco, hooped pelts, the trader's open ledger in a period hand, a chalked price board, the curator's test card) and the strongbox at the counter's end, whose three number wheels (code 376) open behind the gallery's question card on its tag; a north canoe on trestles with bales and paddles; a model of Fort Snelling at Bdote under glass; panels on kinship and trade, the voyageurs, Grand Portage, the fort and Dred and Harriet Scott. Its built-in lesson questions join the others (24 in all). The rotunda tray now holds three tags (IV, V and VI). Pictures that don't fit the full atlas go on a second sheet (`atlas.SHEET2`, `assets/second_copy/pictures2.webp`, shader kind 6.3).
-- **Not yet:** galleries IV, V and VI (closed by installation hoarding), read-aloud, completion codes, the builder entry and the offline pack (phase 4). Every picture is a flat placeholder until its image arrives (`IMAGES.md`).
+### The set (`art/second_copy/`)
 
-## 14. Open items for reviewers
+| File | What it makes |
+|---|---|
+| `shell.py` | Hall, rotunda drum and dome, the six galleries' walls and doorways, storage, doors. Each wall's room face is one watertight skin; the masonry behind it (`Masonry core`) is used only by the layout check and the walk map and is left out of the export. |
+| `furnish.py` | Everything in the hall, the rotunda, Galleries I to III and storage |
+| `relief.py`, `diorama.py`, `fort.py` | Gallery I's relief model (and `assets/second_copy/relief.json`, the river routes the game traces), the glacier scene, the Fort Snelling model |
+| `gallery4.py`, `gallery5.py`, `gallery6.py` | Galleries IV, V and VI |
+| `local.py`, `shared.py`, `words.py` | Lettering, finishes and helpers; values the set and the game share; every wall text (written out for the game as `assets/js/second_copy/words.js`) |
+| `stage.py` | Rules, light, texel density and the layout check |
+| `atlas.py` | Packs `pictures/` onto the sheets the game loads |
+| `walkmap.py`, `env.py` | The walkable grid (`assets/second_copy/walk.json`) and the reflection probe |
+| `catalog.py` | The museum contact sheet |
 
-- [ ] Which *Northern Lights* edition the team uses, and whether the gallery groupings match its chapters.
-- [ ] The fur trade unit of value in Gallery 2: beaver pelts, or the textbook's term.
-- [ ] The five treaty plates in Gallery 3: right set or not.
-- [ ] Sources for each account in Gallery 4, chosen with the American Indian education staff.
-- [ ] Sources for the letters in Gallery 5.
-- [ ] Dakota and Ojibwe words, spellings and pronunciation guides throughout.
-- [ ] All 48 bank questions: wording, reading level, and any to swap for the team's own.
-- [ ] Whether to name the curator differently or leave her unnamed.
+New props are in the shared kit, `art/kit/props/museum.py` and `art/kit/props/exhibits.py`, and listed in `art/CATALOG.md`. `SECOND_COPY_ONLY=g4,hall` builds only those parts for a quick look.
 
-## Sources checked for this draft
+### The game (`second_copy.html`, `assets/js/second_copy/`)
 
+| File | What it does |
+|---|---|
+| `main.js` | Page, dialogs, clock, hints, question cards, menu, endings, album |
+| `puzzles.js` | Each gallery's puzzle, the timeline, storage and the cart |
+| `story.js`, `words.js` | Every document, note, letter, broadcast and ending; the wall texts |
+| `case.js` | What changes from game to game, visits, and the save |
+| `props.js`, `exhibits.js`, `rig.js` | Props the game moves and draws live |
+| `view.js`, `sight.js`, `walk.js`, `sound.js` | Renderer, which rooms are drawn from where, walking, sound |
+| `code.js`, `builder.js` | Completion codes; the museum's part of `builder.html` |
+| `../kit/readAloud.js`, `../kit/slim.js` | Shared: the read-aloud voice, and a loader step that trims live geometry |
+
+### Where the build differs from the plan above
+
+- **The mystery is a real deduction.** The cart's trail is in five places (the exhibit-change clipboard, the floor crew's slip, wheel tracks on the wet floor, the cart sign-out board and a work order). Before the student leaves, the note to the curator asks who moved Cart 3 and why. The answer decides the ending.
+- **Visits.** *One class period* opens Gallery III and two others picked by the game's seed, with the other tags already on the rotunda tray. *The whole wing* opens all six. A teacher picks the exact galleries in the builder.
+- **The clock runs while a student reads.** It stops in Gallery IV, in the pause menu and while the notebook is open.
+- **Gallery I:** the player turns a dial for each of the three channels and pours. A failed pour costs one minute of game time.
+- **Gallery II:** the ledger's accounts, and so the strongbox code, change every game.
+- **Gallery III:** the plates are placed by reading which land each treaty names, and the plates carry no dates. The dates appear once the plate is down.
+- **Gallery IV:** eight cards, each a quotation from an account on the walls, go on the causes and effects board. The date of the First Minnesota's charge, 2 July 1863, then opens the bench drawer. No weapons, battle scenes or images of the executions or the camp are shown. The tone is quiet: no chime, no praise.
+- **Gallery V:** six trunks, six letters. The player pins each on an 1891 railroad map; the mail drawer opens when all six are right. The letters are written for the game from the period's published letters and histories, not quoted, and the gallery says so. The Anishinaabe voice is the first issue of *The Progress* (White Earth, 25 March 1886).
+- **Gallery VI:** three broadcasts on the cabinet radio and three on the television, each on its own station. None gives its year, but each names an event that can be dated. The player writes them on the program log, oldest first.
+- **Hints:** three in a class period, five in the whole wing.
+
+### Endings
+
+| Ending | When |
+|---|---|
+| **The Second Copy** | Blue copy in the case, and the note tells what really happened |
+| **Half the Story** | Blue copy in the case, but the note blames the wrong people |
+| **It Put Itself Away** | Blue copy in the case and no note |
+| **Escorted** | The student calls the guard desk |
+| **Wrong Copy** | The white copy goes in the case |
+| **Left on the Cart** | The student leaves by the stairs with the case still empty |
+| **The Alarm** | The student pushes through the alarmed fire doors |
+| **Closing Time** | The clock runs out |
+
+Their order in `story.js` is part of the completion code, so new endings go at the end of the list.
+
+### Checks
+
+`node server.js` has to be running for the browser checks.
+
+```
+/opt/escape-tools/bin/python art/kit/layout_check.py --room art/second_copy
+node verify_second_copy_logic.mjs
+node verify_second_copy.cjs            # or one part: play endings visits reads sight
+node verify_second_copy_builder.cjs    # builder, codes and the offline file
+node tools/room_shots.cjs second_copy
+```
+
+### Still open
+
+- **Staff review** of all text (section 9). Nobody outside this project has read Galleries IV to VI.
+- **A classroom pilot.** The 45- and 75-minute clocks are estimates.
+- **Optional pictures:** prompts 15 and 16 in [IMAGES.md](IMAGES.md).
+
+## Sources
+
+- Gallery IV: *Chief Big Eagle's Story* (1894), Minnesota Historical Society Collections vol. 6; Little Crow's letter to Henry Sibley, 7 September 1862; Guri Endreson's letter of 2 December 1866, translated by Theodore Blegen, *Minnesota History*, December 1929; Gabriel Renville's narrative, MHS Collections vol. 10 (1905); Lincoln's message to the Senate, 11 December 1862; William Lochren on the First Minnesota, *Minnesota in the Civil and Indian Wars*, vol. 1 (1890), p. 35.
+- Gallery V: *The Progress*, White Earth, 25 March 1886 (Library of Congress, Chronicling America); the first Mesabi ore, 16 November 1890, and the Hinckley fire, 1 September 1894 (MNopedia).
+- Gallery VI: AIM's founding, 28 July 1968, and its patrol (MNopedia); the Capitol's opening, 2 January 1905 (Minnesota Historical Society).
+- Native nations today: the return of about 114 acres to the Lower Sioux Indian Community, 12 February 2021, and of Upper Sioux Agency State Park to the Upper Sioux Community, 15 March 2024.
 - Minnesota Historical Society, *Minnesota's Constitutions* and *Spotlight on Minnesota Constitutions*: the two copies, the white and blue paper, the 300+ differences. <https://www3.mnhs.org/minnesota-constitutions>
 - Minnesota Secretary of State, *Minnesota Constitution 1858*. <https://www.sos.mn.gov/about-minnesota/minnesota-government/minnesota-constitution-1858/>
 - MNHS, *Minnesota Treaties*: treaty dates. <https://mnhs.org/usdakotawar/stories/history/treaties/minnesota-treaties>

@@ -345,7 +345,7 @@ def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None, image=None):
         trim(0, dy, z, w + grow, h + grow, b, 0.03, m)
 
 
-def picture_light(w=0.5, power=3.0):
+def picture_light(w=0.5, power=3.0, tint="ffd9a6"):
     """A brass picture light on a +Y wall face at y = 0, arm down to a
     hood that throws light on the wall below it."""
     box(0, -0.01, 0, 0.08, 0.02, 0.05, brass, 0.004)
@@ -355,7 +355,7 @@ def picture_light(w=0.5, power=3.0):
         cyl(0, -0.005, -0.012, 0.012, w - 0.04, studio.opalescent, rot=(0, pi / 2, 0), n=12)
         for sx in (-1, 1):
             box(sx * w / 2, 0, -0.01, 0.01, 0.06, 0.05, brass, 0.003)
-    light((0, -0.18, -0.02), power, "ffe4c0", w * 0.8, (0, 0.05, -0.8), 0.04)
+    light((0, -0.18, -0.02), power, tint, w * 0.8, (0, 0.05, -0.8), 0.04)
 
 
 # ---- The map table and its plates ----------------------------------------
