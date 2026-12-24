@@ -1364,7 +1364,12 @@
    {"name": "rotunda-time", "x": 1.0, "z": -31.2, "yaw": 1.571, "pitch": 0.124},
    {"name": "rotunda-carts", "x": -0.4, "z": -34.0, "yaw": -0.359, "pitch": 0.073},
    {"name": "bay-ice", "x": -2.6, "z": -33.2, "yaw": -1.204, "pitch": 0.16},
-   {"name": "rotunda-tracks", "x": 0.4, "z": -29.0, "yaw": 0.302, "pitch": -0.303}
+   {"name": "rotunda-tracks", "x": 0.4, "z": -29.0, "yaw": 0.302, "pitch": -0.303},
+   {"name": "g1-ice", "x": -10.0, "z": -22.85, "yaw": -0.064, "pitch": -0.048},
+   {"name": "g1-ice-right", "x": -8.0, "z": -22.9, "yaw": -0.913, "pitch": -0.063},
+   {"name": "g2-fort-close", "x": -7.75, "z": -11.35, "yaw": -0.197, "pitch": -0.556},
+   {"name": "g2-shelf", "x": -10.0, "z": -14.3, "yaw": -0.18, "pitch": -0.241},
+   {"name": "g2-shelf-close", "x": -9.4, "z": -14.55, "yaw": 0.231, "pitch": -0.252}
   ]
  },
  "afterlight": {

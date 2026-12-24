@@ -15,7 +15,9 @@ commandant's house and a parade ground. At about 1:450.
 from math import atan2, cos, exp, hypot, pi, sin
 from random import Random
 
+import atlas
 import studio
+from diorama import _water
 from props import finishes as F
 from studio import box, cyl, ebony, group, lathe, mesh, oak, text
 
@@ -24,11 +26,11 @@ from studio import box, cyl, ebony, group, lathe, mesh, oak, text
 # from the back; they meet off the bluff's point and leave to the right.
 W, D = 1.3, 0.52
 MINNESOTA = [(-0.7, -0.17), (-0.35, -0.19), (0.0, -0.17), (0.3, -0.15), (0.46, -0.13), (0.7, -0.1)]
-MISSISSIPPI = [(0.36, 0.3), (0.39, 0.16), (0.42, 0.02), (0.46, -0.1)]
-PIKE = (0.56, -0.02, 0.07, 0.04)  # island centre and half axes
+MISSISSIPPI = [(0.42, 0.3), (0.445, 0.16), (0.465, 0.03), (0.49, -0.09)]
+PIKE = (0.585, 0.0, 0.052, 0.062)  # island centre and half axes
 PLATEAU, FLOOD, FAR = 0.075, 0.014, 0.034
 WATER = 0.008
-FORT = (0.15, 0.05, 0.0)  # centre of the walls on the plateau, yaw
+FORT = (0.09, 0.05, 0.0)  # centre of the walls on the plateau, yaw
 
 
 def _seg_dist(p, a, b):
@@ -84,82 +86,174 @@ def height(x, y):
         wob = 0.004 * sin(x * 31 + y * 17) * rise
         # Level ground under the fort, so its walls stand on the grass and
         # not in it (the set is lit per vertex).
-        ex = max(abs(x - FORT[0]) - 0.27, abs(y - FORT[1]) - 0.12, 0.0)
+        ex = max(abs(x - FORT[0]) - 0.27, abs(y - FORT[1] - 0.03) - 0.15, 0.0)
         wob *= _smooth(0.0, 0.04, ex)
         return foot + (PLATEAU - FLOOD) * rise + wob
     rise = _smooth(hw + 0.05, hw + 0.16, near)
     return FLOOD * bank + (FAR - FLOOD) * rise + 0.002 * sin(x * 23 - y * 29)
 
 
+def _rise(x, y):
+    """How far up the limestone face (x, y) is: 0 at its foot and below, 1
+    on the plateau, and 0 everywhere the land has no bluff."""
+    dm, sm = _river((x, y), MINNESOTA)
+    ds, ss = _river((x, y), MISSISSIPPI)
+    if not (sm > 0 and (ss < 0 or ds > 0.5)):
+        return 0.0
+    near = min(dm, ds)
+    hw = 0.032 if dm < ds else 0.026
+    return _smooth(hw + 0.035, hw + 0.06, near)
+
+
+def _clip(poly, k, level, above):
+    """The part of a polygon of (x, y, z, rise) points where value k is
+    over (or under) `level`."""
+    out = []
+    for p, q in zip(poly, poly[1:] + poly[:1]):
+        a, b = p[k] - level, q[k] - level
+        if (a >= 0) == above:
+            out.append(p)
+        if (a >= 0) != (b >= 0):
+            t = a / (a - b)
+            out.append(tuple(p[i] + t * (q[i] - p[i]) for i in range(len(p))))
+    return out
+
+
+def _fold(t):
+    """0..1..0, so a picture runs on without a seam."""
+    t %= 2.0
+    return t if t <= 1.0 else 2.0 - t
+
+
 def terrain():
-    nx, ny = 220, 88
-    xs = [-W / 2 + W * i / nx for i in range(nx + 1)]
-    ys = [-D / 2 + D * j / ny for j in range(ny + 1)]
-    z = [[height(x, y) for x in xs] for y in ys]
-    # Each cell as two triangles, each coloured by its own slope and
-    # height, so the bluff's edges step half as coarsely.
-    groups = {F.model_grass: [], F.model_bluff: [], F.model_flat: []}
-    cell = W / nx
+    nx, ny = 200, 80
+    pts = []
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            x, y = -W / 2 + W * i / nx, -D / 2 + D * j / ny
+            pts.append((x, y, height(x, y), _rise(x, y)))
+    # Turf and bare limestone meet along clean lines: each cell is cut
+    # where the face begins and ends.
+    turf, face = [], []
     for j in range(ny):
         for i in range(nx):
-            for tri in (((i, j), (i + 1, j), (i + 1, j + 1)), ((i, j), (i + 1, j + 1), (i, j + 1))):
-                zs = [z[b][a] for a, b in tri]
-                if max(zs) < WATER - 0.001:
+            a = j * (nx + 1) + i
+            for tri in ((a, a + 1, a + nx + 2), (a, a + nx + 2, a + nx + 1)):
+                poly = [pts[k] for k in tri]
+                if max(p[2] for p in poly) < WATER - 0.003:
                     continue
-                slope = (max(zs) - min(zs)) / cell
-                top = sum(zs) / 3
-                if slope > 0.9:
-                    m = F.model_bluff
-                elif top > PLATEAU * 0.8:
-                    m = F.model_grass
-                else:
-                    m = F.model_flat
-                groups[m].append(tri)
-    for m, tris in groups.items():
-        index, verts, faces = {}, [], []
-        for tri in tris:
-            face = []
-            for key in tri:
+                for part, out in ((_clip(poly, 3, 0.05, False), turf), (_clip(poly, 3, 0.93, True), turf)):
+                    if len(part) > 2:
+                        out.append(part)
+                mid = _clip(poly, 3, 0.05, True)
+                mid = _clip(mid, 3, 0.93, False) if len(mid) > 2 else []
+                if len(mid) > 2:
+                    face.append(mid)
+    u0, v0, u1, v1 = atlas.uv2("tex_tundra.jpg")
+    s0, t0, s1, t1 = atlas.uv2("tex_strata.jpg")
+
+    def turf_uv(x, y):
+        return (u0 + (u1 - u0) * _fold((y + D / 2) / 0.27), v0 + (v1 - v0) * _fold((x + W / 2) / 0.54))
+
+    def face_uv(x, y, z):
+        return (s0 + (s1 - s0) * _fold((x - y) / 0.32 + 7), t0 + (t1 - t0) * (0.2 + 0.6 * min(1.0, z / PLATEAU)))
+
+    for polys, m, uv in ((turf, F.model_turf, lambda p: turf_uv(p[0], p[1])), (face, F.strata, lambda p: face_uv(p[0], p[1], p[2]))):
+        index, verts, uvs, faces = {}, [], [], []
+        for poly in polys:
+            f = []
+            for p in poly:
+                key = (round(p[0], 5), round(p[1], 5))
                 if key not in index:
                     index[key] = len(verts)
-                    verts.append((xs[key[0]], ys[key[1]], z[key[1]][key[0]]))
-                face.append(index[key])
-            faces.append(tuple(face))
-        if faces:
-            mesh("Model ground", verts, faces, m, True)
-    # The rivers: one sheet of glaze under the ground, showing in the beds.
-    box(0, 0, WATER - 0.001, W, D, 0.002, F.model_river, 0)
+                    verts.append(p[:3])
+                    uvs.append(uv(p))
+                if not f or f[-1] != index[key]:
+                    f.append(index[key])
+            if f[0] == f[-1]:
+                f.pop()
+            if len(f) > 2:
+                # Fans, so every piece is a triangle and lights alike.
+                faces += [(f[0], f[k], f[k + 1]) for k in range(1, len(f) - 1)]
+        mesh("Model ground", verts, faces, m, True, uv=uvs)
+    # The rivers, cut along their own banks.
+    _water(lambda x, y: height(x, y) - WATER, -W / 2, W / 2, -D / 2, D / 2, 0.02, level=WATER, m=F.model_river)
+
+
+def cut_edge():
+    """The four sides where the model is sawn off, painted dark."""
+    n = 90
+    for (xa, ya), (xb, yb) in (((-W / 2, -D / 2), (W / 2, -D / 2)), ((W / 2, -D / 2), (W / 2, D / 2)), ((W / 2, D / 2), (-W / 2, D / 2)), ((-W / 2, D / 2), (-W / 2, -D / 2))):
+        verts, faces = [], []
+        for i in range(n + 1):
+            t = i / n
+            x, y = xa + (xb - xa) * t, ya + (yb - ya) * t
+            top = max(WATER, height(x, y))
+            verts += [(x, y, -0.002), (x, y, top * 0.5), (x, y, top + 0.0002)]
+        for i in range(n):
+            a = 3 * i
+            faces += [(a, a + 3, a + 4, a + 1), (a + 1, a + 4, a + 5, a + 2)]
+        mesh("Model edge", verts, faces, F.model_edge)
+
+
+def road():
+    """The wagon road along the bluff top to the gate by the round tower."""
+    pts = [(-W / 2, 0.12), (-0.5, 0.1), (-0.36, 0.115), (-0.24, 0.085), (FORT[0] - 0.225, FORT[1] + 0.012)]
+    verts, faces = [], []
+    n = 40
+    for i in range(n + 1):
+        t = i / n * (len(pts) - 1)
+        k = min(len(pts) - 2, int(t))
+        f = t - k
+        f = f * f * (3 - 2 * f)
+        x, y = (pts[k][q] + (pts[k + 1][q] - pts[k][q]) * f for q in (0, 1))
+        for off in (0.0065, -0.0065):
+            verts.append((x, y + off, height(x, y + off) + 0.0009))
+    for i in range(n):
+        a = 2 * i
+        faces.append((a + 1, a + 3, a + 2, a))
+    mesh("Model road", verts, faces, F.model_road, True)
 
 
 def _blobs(points, m, name="Model trees"):
-    """Trees as low-poly blobs (an eight-sided double cone each), merged
-    into one mesh."""
+    """Tree crowns: small rounded, lumpy heads, merged into one mesh."""
+    rnd = Random(7)
     verts, faces = [], []
+    seg, rings = 9, 5
     for x, y, z, r, h in points:
         k = len(verts)
+        turn, lump = rnd.uniform(0, 6), [rnd.uniform(0.78, 1.2) for _ in range(seg * rings)]
         verts.append((x, y, z + h))
-        for a in range(8):
-            t = 2 * pi * a / 8
-            verts.append((x + r * cos(t), y + r * sin(t), z + h * 0.42))
-        verts.append((x, y, z))
-        for a in range(8):
-            b = (a + 1) % 8
-            faces.append((k, k + 1 + a, k + 1 + b))
-            faces.append((k + 9, k + 1 + b, k + 1 + a))
+        for i in range(1, rings):
+            ph = pi * i / rings
+            for a in range(seg):
+                t = 2 * pi * a / seg + turn
+                q = lump[i * seg + a] * sin(ph) ** 0.8
+                verts.append((x + r * q * cos(t), y + r * q * sin(t), z + h * (0.56 + 0.44 * cos(ph)) * (0.94 + 0.06 * lump[a])))
+        verts.append((x, y, z + 0.0006))
+        ring = lambda i, a: k + 1 + (i - 1) * seg + a % seg
+        for a in range(seg):
+            faces.append((k, ring(1, a), ring(1, a + 1)))
+            for i in range(1, rings - 1):
+                faces.append((ring(i, a), ring(i + 1, a), ring(i + 1, a + 1), ring(i, a + 1)))
+            faces.append((ring(rings - 1, a + 1), ring(rings - 1, a), len(verts) - 1))
     mesh(name, verts, faces, m, True)
 
 
 def trees():
     rnd = Random(1825)
     leafy, pines = [], []
-    for _ in range(900):
+    for _ in range(3600):
         x, y = rnd.uniform(-W / 2 + 0.02, W / 2 - 0.02), rnd.uniform(-D / 2 + 0.02, D / 2 - 0.02)
         z = height(x, y)
-        if z < WATER + 0.002:
+        if z < WATER + 0.002 or min(height(x + dx, y + dy) for dx, dy in ((0.012, 0), (-0.012, 0), (0, 0.012), (0, -0.012))) < WATER + 0.001:
+            continue
+        # Room for the names.
+        if any(abs(x - lx) < lw and abs(y - ly) < lh for lx, ly, lw, lh in CLEAR):
             continue
         # Keep the fort's ground, its approach and the parade clear.
         fx, fy, _ = FORT
-        if hypot((x - fx) / 0.3, (y - fy) / 0.13) < 1.15:
+        if hypot((x - fx) / 0.31, (y - fy) / 0.13) < 1.1:
             continue
         dm, _ = _river((x, y), MINNESOTA)
         ds, _ = _river((x, y), MISSISSIPPI)
@@ -174,9 +268,11 @@ def trees():
             keep = 0.55 if near < 0.2 else 0.3
         if rnd.random() > keep:
             continue
-        r = rnd.uniform(0.008, 0.014)
-        (pines if rnd.random() < 0.15 else leafy).append((x, y, z, r, r * rnd.uniform(1.4, 2.0)))
-        if len(leafy) + len(pines) > 260:
+        if 0.03 < _rise(x, y) < 0.985:
+            continue
+        r = rnd.uniform(0.0075, 0.0135)
+        (pines if rnd.random() < 0.15 else leafy).append((x, y, z, r, r * rnd.uniform(1.3, 1.8)))
+        if len(leafy) + len(pines) > 430:
             break
     _blobs(leafy, F.model_tree)
     _blobs(pines, F.model_tree_dark, "Model pines")
@@ -217,7 +313,9 @@ def _wall(ln, t, h, m, nx=12, nz=3):
     for i in range(nx):
         a = base + 2 * i
         faces.append((a, a + 2, a + 3, a + 1))
-    mesh("Model wall", verts, faces, m)
+    u0, v0, u1, v1 = atlas.uv2("tex_masonry.jpg")
+    uvs = [(u0 + (u1 - u0) * _fold((x + ln / 2) / 0.12), v0 + (v1 - v0) * min(1.0, z / 0.03)) for x, _, z in verts]
+    mesh("Model wall", verts, faces, m, uv=uvs)
 
 
 def fort():
@@ -236,7 +334,7 @@ def fort():
         # are under the towers. (The corners run clockwise seen from
         # above, so each cell is wound the other way to face up.)
         n = 12
-        q = [corners[k] for k in order]
+        q = [corners[k] if k != "point" else (L - 0.03, 0.0) for k in order]
         verts = []
         for j in range(n + 1):
             for i in range(n + 1):
@@ -246,12 +344,15 @@ def fort():
                 verts.append((x, y, 0.0015))
         faces = [((j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1, j * (n + 1) + i) for j in range(n) for i in range(n)]
         mesh("Model parade", verts, faces, F.model_flat)
-        for a, b in zip(order, order[1:] + order[:1]):
-            (x0, y0), (x1, y1) = corners[a], corners[b]
+        # The curtain walls, the pair toward the rivers stopping where they
+        # meet the battery's curve.
+        bc, br, sweep = L - 0.045, 0.037, 2.29
+        mx, my = bc + br * cos(sweep), br * sin(sweep)
+        for (x0, y0), (x1, y1) in ((corners["back"], corners["north"]), (corners["north"], (mx, my)), ((mx, -my), corners["south"]), (corners["south"], corners["back"])):
             ln = hypot(x1 - x0, y1 - y0)
             ang = atan2(y1 - y0, x1 - x0)
             with group(((x0 + x1) / 2, (y0 + y1) / 2, 0), rot=(0, 0, ang)):
-                _wall(ln, t, hgt, stone)
+                _wall(ln, t, hgt, F.masonry)
         # The round tower, the hexagonal and pentagonal towers.
         bx, by = corners["back"]
         # Towers with rings of vertices part way up, lit clear of the roof.
@@ -262,18 +363,18 @@ def fort():
             lathe(cx, cy, 0, [(0, 0), (0.015, 0), (0.015, 0.013), (0.015, 0.026), (0.015, 0.038), (0, 0.038)], stone, n=n)
             lathe(cx, cy, 0.038, [(0, 0), (0.017, 0), (0.0, 0.012)], roof, n=n)
         # The half-moon battery at the point.
-        px, py = corners["point"]
+        px, py = bc, 0.0
         verts, faces = [], []
-        for i in range(13):
-            a = -pi / 2 + pi * i / 12
-            for r in (0.034, 0.04):
+        for i in range(21):
+            a = -sweep + 2 * sweep * i / 20
+            for r in (br - 0.004, br + 0.004):
                 for zz in (0.0, hgt):
                     verts.append((px + r * cos(a), py + r * sin(a), zz))
-        for i in range(12):
+        for i in range(20):
             k = 4 * i
             faces += [(k + 2, k + 6, k + 7, k + 3), (k + 1, k + 3, k + 7, k + 5), (k + 0, k + 1, k + 5, k + 4)]
         mesh("Model battery", verts, faces, stone)
-        cyl(px + 0.016, py, 0.0016, 0.034, 0.003, F.model_flat, n=24)
+        cyl(px, py, 0.0016, br, 0.003, F.model_flat, n=32)
         # Inside: long barracks along both flanks, the commandant's house
         # in the middle, officers' quarters, the magazine and the guard
         # house by the gate at the landward end.
@@ -284,16 +385,34 @@ def fort():
         _gable(0.12, -0.022, 0, 0.04, 0.014, 0.014, 0.007, stone, roof, 0.3)
         _gable(-0.155, -0.012, 0, 0.022, 0.014, 0.012, 0.006, stone, roof, 0.4)
         cyl(0.02, -0.035, 0.007, 0.008, 0.014, stone, n=12)
+        # Chimneys on the long roofs.
+        for sy in (1, -1):
+            for q in (-0.03, 0.0, 0.03):
+                box(-0.085 + q * cos(0.3), sy * (0.026 + q * sin(0.3)), 0.0245, 0.0035, 0.0035, 0.009, stone, 0.0004)
+        for q in (-0.016, 0.016):
+            box(0.06 + q, 0.0, 0.0325, 0.004, 0.004, 0.009, stone, 0.0004)
         # The flagstaff on the parade.
         cyl(-0.02, 0.0, 0.045, 0.0012, 0.09, F.cart_grey, n=6)
 
 
+# Names on the model: text, x, y, angle, size, and the ground kept clear of
+# trees round each that stands on land.
+NAMES = (
+    ("MINNESOTA RIVER", -0.3, -0.19, 0.03, 0.026),
+    ("MISSISSIPPI", 0.452, 0.135, -1.42, 0.021),
+    ("BDOTE", 0.575, -0.115, 0.1, 0.028),
+    ("PIKE ISLAND", 0.585, 0.0, 0.0, 0.0165),
+    ("FORT SNELLING", FORT[0] - 0.02, FORT[1] + 0.145, 0.0, 0.032),
+)
+CLEAR = ((0.585, 0.0, 0.07, 0.016), (FORT[0] - 0.02, FORT[1] + 0.145, 0.19, 0.026))
+
+
 def labels():
-    """River names and Bdote, set in small type on the model."""
-    ink = ebony
-    for name, x, y, a in (("MINNESOTA RIVER", -0.3, -0.19, 0.03), ("MISSISSIPPI RIVER", 0.4, 0.18, -1.37), ("BDOTE", 0.6, -0.14, 0.0), ("PIKE ISLAND", 0.56, -0.02, 0.0)):
-        text(name, x, y, WATER + 0.0012 if name != "PIKE ISLAND" else FLOOD + 0.007, 0.014, ink, "Serif-Bold", rot=(0, 0, a), spacing=1.2)
-    text("FORT SNELLING", FORT[0] - 0.02, FORT[1] + 0.12, PLATEAU + 0.0055, 0.016, ink, "Serif-Bold", rot=(0, 0, 0), spacing=1.2)
+    """River names and Bdote, set in type on the model, pale on the water
+    and dark on the land."""
+    for name, x, y, a, size in NAMES:
+        wet = height(x, y) < WATER
+        text(name, x, y, (WATER if wet else height(x, y)) + 0.0014, size, F.board_field if wet else ebony, "Serif-Bold", rot=(0, 0, a), spacing=1.1)
 
 
 def build():
@@ -301,10 +420,13 @@ def build():
     under a felt rim."""
     box(0, 0, 0.015, W + 0.06, D + 0.06, 0.03, oak, 0.004)
     with group((0, 0, 0.03)):
+        # A low frame, and the land's own cut edge standing over it.
         for sy in (-1, 1):
-            box(0, sy * (D / 2 + 0.012), 0.04, W + 0.05, 0.024, 0.08, oak, 0.003)
+            box(0, sy * (D / 2 + 0.012), 0.005, W + 0.05, 0.022, 0.012, oak, 0.003)
         for sx in (-1, 1):
-            box(sx * (W / 2 + 0.012), 0, 0.04, 0.024, D, 0.08, oak, 0.003)
+            box(sx * (W / 2 + 0.012), 0, 0.005, 0.022, D, 0.012, oak, 0.003)
+        cut_edge()
+        road()
         terrain()
         trees()
         fort()

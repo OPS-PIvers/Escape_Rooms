@@ -45,6 +45,9 @@ SLOTS = {
     "map_minnesota2.jpg": (0, 2048, 1445, 3270),
     "g3_treaty.jpg": (0, 3270, 1300, 3992),
     "g3_ramsey.jpg": (1300, 3270, 1960, 4095),
+    # The diorama's ice front, a photograph laid over the modelled cliff
+    # (diorama.py), on its side (TURNED).
+    "g1_ice_front.jpg": (1446, 2048, 2046, 3062),
 }
 
 # The second sheet, 4096 x 4096: pictures for the galleries opened after
@@ -74,10 +77,15 @@ SHEET2 = {
     "g6_vitamins.jpg": (1270, 3205, 1830, 4085),
     "g6_capitol.jpg": (1840, 3618, 2460, 4087),
     "g6_grow.jpg": (2490, 3618, 3180, 4086),
+    # Photographs of ground and stone for the models (all Poly Haven, CC0):
+    # tundra from the air, a layered cliff, and a course of masonry.
+    "tex_tundra.jpg": (3584, 1161, 4096, 2185),
+    "tex_strata.jpg": (3260, 565, 3900, 1161),
+    "tex_masonry.jpg": (3260, 3960, 4096, 4095),
 }
 # Pictures that lie on their side in their slot, turned a quarter to the
 # left (their top edge at the slot's left): turned_uv() gives a plane's UVs.
-TURNED = {"map_minnesota2.jpg"}
+TURNED = {"map_minnesota2.jpg", "g1_ice_front.jpg"}
 
 # The canoe's bark picture, its own sheet (not in the atlas).
 BARK = "canoe_bark.jpg"

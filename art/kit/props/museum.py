@@ -13,7 +13,7 @@ First used by The Second Copy (art/second_copy/).
 """
 
 from contextlib import nullcontext
-from math import atan2, cos, pi, sin, tau
+from math import atan2, cos, exp, pi, sin, tau
 
 import studio
 from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, material, oak, ring, text, tube, wood
@@ -1492,15 +1492,17 @@ def pitch_cake():
     ball(0, 0, 0.012, 0.05, 0.04, 0.022, F.spruce_gum, n=16)
 
 
-def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0, wall_t=0.3):
+def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0, wall_t=0.3, reflect=0.0):
     """A habitat diorama let into a +Y wall: the opening (w by h, its sill
     at `sill`) is in the wall face at y = 0 and the recess runs back to
     y = depth behind it. Builds the oak architrave and label sill on the
     room side, the glass (live), the recess's lined sides and ceiling, a
     curved backdrop (a cyclorama: flat `backdrop` colour until its picture
     arrives; `image` is (material, uv) for it, mapped across the whole
-    curve) and a hidden light over the opening. The scene inside is the
-    room's own. mark('furniture') for the sill."""
+    curve) and a hidden light over the opening. `reflect` hangs the same
+    backdrop upside down that far below the sill, for a scene with water
+    in it. The scene inside is the room's own. mark('furniture') for the
+    sill."""
     top = sill + h
     # Room side: a deep oak architrave with an ebony bead, and a sloped
     # label sill under the glass.
@@ -1520,9 +1522,9 @@ def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0
     # The recess: sides, ceiling and a floor under the scene, dark.
     lining = F.case_felt
     for sx in (-1, 1):
-        box(sx * (w / 2 + 0.01), (wall_t + depth) / 2, (sill + top + 0.3) / 2 - 0.1, 0.02, depth - wall_t, h + 0.5, lining, 0)
+        box(sx * (w / 2 + 0.01), (wall_t + depth) / 2, (sill + top + 0.3) / 2 - 0.1 - reflect / 2, 0.02, depth - wall_t, h + 0.5 + reflect, lining, 0)
     box(0, (wall_t + depth) / 2, top + 0.31, w + 0.04, depth - wall_t, 0.02, lining, 0)
-    box(0, (wall_t + depth) / 2, sill - 0.12, w + 0.04, depth - wall_t, 0.02, lining, 0)
+    box(0, (wall_t + depth) / 2, sill - 0.12 - reflect, w + 0.04, depth - wall_t, 0.02, lining, 0)
     # The cyclorama: flat across the back, curving forward at each end to
     # the sides, from below the scene to above the opening.
     m = backdrop or F.diorama_sky
@@ -1540,7 +1542,13 @@ def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0
         faces.append((k, k + 2, k + 3, k + 1))
     if image:
         mat, (u0, v0, u1, v1) = image
-        studio.mesh("Backdrop", verts, faces, mat, True, uv=[(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in uvs])
+        uv = [(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v) for u, v in uvs]
+        studio.mesh("Backdrop", verts, faces, mat, True, uv=uv)
+        if reflect:
+            # Turned over about the sill's level, and cut off at `reflect`.
+            t = (reflect + 0.1) / (z1 - z0)
+            under = [(x, y, 2 * sill - (z0 if z == z0 else z0 + (z1 - z0) * t)) for x, y, z in verts]
+            studio.mesh("Backdrop below", under, [f[::-1] for f in faces], mat, True, uv=[(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v * t) for u, v in uvs])
     else:
         studio.mesh("Backdrop", verts, faces, m, True)
     # The hidden lights, in the header, washing the scene and backdrop.
@@ -1627,51 +1635,109 @@ def trade_shelves(w=3.2, h=2.3, d=0.42, levels=(0.3, 0.78, 1.24, 1.7), pegs=0):
         cyl(x, -d - 0.05, h - 0.08, 0.012, 0.08, oak, rot=(pi / 2, 0, 0), n=12)
 
 
-def cloth_bolt(m, w=0.6, d=0.3, h=0.1, list_m=None, layers=6, seed=1):
-    """A bolt of wool cloth folded flat, its white selvedge (the list) on
-    one end. Lies on its face at z = 0, the folds toward -Y."""
+def cloth_bolt(m, w=0.6, d=0.3, h=0.1, list_m=None, layers=5, seed=1):
+    """A bolt of wool cloth folded flat, its white selvedge (the list)
+    near one end. Lies on its face at z = 0, the folds toward -Y."""
     from random import Random
 
     rnd = Random(seed)
     list_m = list_m or F.stroud_list
     t = h / layers
     for i in range(layers):
-        ww = w - rnd.uniform(0, 0.012)
-        box(rnd.uniform(-0.004, 0.004), rnd.uniform(-0.003, 0.003), t * (i + 0.5), ww, d, t * 0.98, m, t * 0.45)
-    # The list, a band across the folds near the right end.
-    box(w / 2 - 0.035, 0, h / 2, 0.022, d + 0.002, h + 0.001, list_m, t * 0.45)
+        ww = w - rnd.uniform(0, 0.014)
+        with group((rnd.uniform(-0.005, 0.005), rnd.uniform(-0.005, 0.005), t * i)):
+            _folded_layer(ww, d, t * 1.03, _runs(ww, m, [(w / 2 - 0.035, 0.02, list_m)]), seed * 17 + i, rnd.uniform(-0.01, 0.01))
 
 
-def folded_blanket(w=0.56, d=0.38, h=0.07, field=None, stripes=None, points=3):
-    """A point blanket folded in a block: cream wool, its bands of green,
-    red, yellow and indigo round one end, and the short woven points (its
-    size mark) on top near the other."""
+def _folded_layer(w, d, t, bands, seed, lean=0.0):
+    """One fold of heavy cloth, w along X, its rounded fold toward -Y,
+    sagging and waving a little as wool does. `bands` is (x0, x1, finish)
+    runs along X, so a woven stripe goes right round the fold."""
+    from random import Random
+
+    rnd = Random(seed)
+    p1, p2, p3 = (rnd.uniform(0, 6.28) for _ in range(3))
+    ring = []
+    # A flattened loop: over the top to the fold, round it, back under.
+    for k in range(5):
+        ring.append((d / 2 - (d - t * 0.5) * k / 4, 1.0))
+    for k in range(1, 7):
+        a = pi / 2 + pi * k / 7
+        ring.append((-d / 2 + t * 0.5 + t * 0.5 * cos(a), sin(a)))
+    for k in range(5):
+        ring.append((-d / 2 + t * 0.5 + (d - t * 0.5) * k / 4, -1.0))
+    n = len(ring)
+    for x0, x1, m in bands:
+        steps = max(1, round((x1 - x0) / 0.035))
+        verts, faces = [], []
+        for i in range(steps + 1):
+            x = x0 + (x1 - x0) * i / steps
+            end = 1 - 0.22 * max(0.0, abs(2 * x / w) - 0.86) / 0.14
+            wave = 0.0022 * sin(x * 19 + p1) + 0.0016 * sin(x * 43 + p2)
+            for y, side in ring:
+                bulge = 0.0025 * sin(x * 14 + p3) * (1 if y < 0 else 0)
+                verts.append((x, y - bulge + lean * x, t / 2 + side * t * 0.49 * end + wave * (0.4 + 0.6 * (side > 0))))
+        for i in range(steps):
+            for j in range(n - 1):
+                q = i * n + j
+                faces.append((q, q + 1, q + n + 1, q + n))
+        studio.mesh("Folded cloth", verts, faces, m, True)
+        for x_end, sign in ((x0, -1), (x1, 1)):
+            if abs(abs(x_end) - w / 2) < 1e-6:
+                k = 0 if sign < 0 else steps
+                loop = verts[k * n:(k + 1) * n]
+                f = tuple(range(n))
+                studio.mesh("Folded cloth end", loop, [f[::-1] if sign < 0 else f], m, True)
+
+
+def _runs(w, field, stripes):
+    """(x0, x1, finish) runs along a cloth w wide from its stripes, given
+    as (x, width, finish) in order."""
+    out, x = [], -w / 2
+    for at, bw, m in sorted(stripes, key=lambda q: q[0]):
+        out += [(x, at - bw / 2, field), (at - bw / 2, at + bw / 2, m)]
+        x = at + bw / 2
+    return out + [(x, w / 2, field)]
+
+
+def folded_blanket(w=0.56, d=0.38, h=0.07, field=None, stripes=None, points=3, seed=1):
+    """A point blanket folded in four: thick cream wool, its bands of
+    green, red, yellow and indigo woven round one end, and the short
+    points (its size mark) on top near the other."""
+    from random import Random
+
     field = field or F.blanket_white
     stripes = stripes or (F.blanket_green, F.blanket_red, F.blanket_yellow, F.blanket_indigo)
-    box(0, 0, h / 2, w, d, h, field, 0.02)
-    x = w / 2 - 0.05
+    rnd = Random(seed + round(w * 1000))
+    bands, x = [], w / 2 - 0.05
     for i, m in enumerate(stripes):
         bw = 0.03 if i in (0, 3) else 0.022
-        box(x, 0, h / 2, bw, d + 0.002, h + 0.002, m, 0.02)
-        x -= bw + 0.008
+        bands.append((x, bw, m))
+        x -= bw + 0.012
+    layers = 3
+    t = h / layers
+    for i in range(layers):
+        dx = rnd.uniform(-0.004, 0.004)
+        with group((dx, rnd.uniform(-0.006, 0.006), t * i)):
+            _folded_layer(w - rnd.uniform(0, 0.01), d, t * 1.03, _runs(w - 0.012, field, bands), seed * 31 + i, rnd.uniform(-0.012, 0.012))
     for i in range(points):
-        box(-w / 2 + 0.05 + i * 0.016, -d / 2 + 0.08, h + 0.0006, 0.006, 0.07, 0.0012, F.blanket_indigo, 0)
+        box(-w / 2 + 0.05 + i * 0.016, -d / 2 + 0.08, h + 0.0016, 0.006, 0.07, 0.0012, F.blanket_indigo, 0)
 
 
 def copper_kettle(r=0.13, h=0.15, bail=0.9):
     """A trade kettle of sheet copper: a round belly, a rolled rim, two
     riveted ears and an iron bail laid over to one side (bail, radians
-    from upright). Sits on its base at z = 0."""
+    from upright), tinned bright inside. Sits on its base at z = 0."""
     cu = F.copper
-    profile = [
-        (0.0, 0.0), (r * 0.7, 0.0), (r * 0.88, 0.008), (r * 0.97, 0.03), (r, h * 0.38),
-        (r * 0.97, h * 0.72), (r * 0.91, h * 0.92), (r * 0.92, h - 0.004), (r * 0.95, h),
-        (r * 0.935, h + 0.004), (r * 0.9, h - 0.002), (r * 0.88, h * 0.9), (r * 0.94, h * 0.4),
-        (r * 0.85, 0.02), (r * 0.6, 0.008), (0.0, 0.008),
+    outside = [
+        (0.0, 0.0), (r * 0.7, 0.0), (r * 0.86, 0.006), (r * 0.94, 0.02), (r * 0.985, h * 0.2), (r, h * 0.38), (r * 0.995, h * 0.55),
+        (r * 0.97, h * 0.72), (r * 0.93, h * 0.86), (r * 0.915, h * 0.94), (r * 0.94, h * 0.965), (r * 0.965, h - 0.002), (r * 0.96, h + 0.003), (r * 0.935, h + 0.003),
     ]
-    lathe(0, 0, 0, profile, cu, n=40)
+    inside = [(r * 0.935, h + 0.003), (r * 0.9, h - 0.004), (r * 0.9, h * 0.88), (r * 0.955, h * 0.7), (r * 0.975, h * 0.4), (r * 0.92, 0.024), (r * 0.6, 0.008), (0.0, 0.008)]
+    lathe(0, 0, 0, outside, cu, n=48)
+    lathe(0, 0, 0, inside, F.tinned, n=48)
     # A band of darker tarnish where the hand and the fire have been.
-    lathe(0, 0, 0, [(r * 0.885, 0.004), (r * 0.975, 0.03), (r * 1.003, h * 0.2), (r * 0.99, h * 0.2), (r * 0.96, 0.03), (r * 0.87, 0.006)], F.copper_dark, n=40)
+    lathe(0, 0, 0, [(r * 0.71, -0.0004), (r * 0.866, 0.0056), (r * 0.947, 0.02), (r * 0.972, h * 0.12)], F.copper_dark, n=48)
     ear_z = h * 0.86
     for sx in (-1, 1):
         box(sx * r * 0.93, 0, ear_z, 0.008, 0.03, 0.04, cu, 0.002)
@@ -2203,20 +2269,32 @@ def steel_trap(seed=1):
 
 
 def tobacco_carrot(length=0.34, r=0.032):
-    """A carrot of twist tobacco: leaf rolled hard into a long spindle and
-    bound round with cord, as it was traded by the pound. Lies along +X
-    with its middle at the origin, resting on z = 0."""
-    n = 9
-    prof = [(0.0, -length / 2)]
-    for i in range(1, n):
+    """A twist of trade tobacco: cured leaf rolled hard and twisted like
+    rope into a long spindle, tied near both ends. Lies along +X with its
+    middle at the origin, resting on z = 0."""
+    n, seg = 46, 24
+    verts, faces = [], []
+    for i in range(n + 1):
         t = i / n
-        prof.append((r * (sin(pi * t) ** 0.6) * (1 - 0.25 * t), -length / 2 + length * t))
-    prof.append((0.0, length / 2))
-    lathe(0, 0, r, prof, F.tobacco, n=16, rot=(0, pi / 2, 0))
-    for k in range(1, 8):
-        t = k / 8
-        rr = r * (sin(pi * t) ** 0.6) * (1 - 0.25 * t) + 0.0012
-        cyl(-length / 2 + length * t, 0, r, rr, 0.006, F.bale_rope, rot=(0, pi / 2, 0), n=16)
+        body = min(1.0, t / 0.16, (1 - t) / 0.16)
+        rr = r * (0.2 + 0.8 * sin(body * pi / 2) ** 0.8) * (1 - 0.12 * t)
+        for tie in (0.12, 0.88):
+            rr *= 1 - 0.34 * exp(-(((t - tie) / 0.02) ** 2))
+        for j in range(seg):
+            a = 2 * pi * j / seg
+            # Four strands lying side by side round the twist.
+            q = abs(sin(2 * (a - t * 13.0)))
+            k = rr * (0.8 + 0.24 * q**0.55)
+            verts.append((-length / 2 + length * t, k * cos(a), r + k * sin(a)))
+    for i in range(n):
+        for j in range(seg):
+            a, b = i * seg + j, i * seg + (j + 1) % seg
+            faces.append((a, b, b + seg, a + seg))
+    faces += [tuple(range(seg))[::-1], tuple(n * seg + j for j in range(seg))]
+    studio.mesh("Tobacco twist", verts, faces, F.tobacco, True)
+    for t in (0.12, 0.88):
+        for d in (-0.004, 0.0, 0.004):
+            studio.ring(-length / 2 + length * t + d, 0, r, r * 0.52, 0.0021, F.bale_rope, rot=(0, pi / 2, 0), n=20)
 
 
 def bead_hank(m, length=0.22, strands=8, seed=1):

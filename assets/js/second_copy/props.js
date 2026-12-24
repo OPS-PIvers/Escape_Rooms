@@ -240,6 +240,34 @@ const COUNTER = [-10.2, 14.25, 0.96];
 const FORT = [-8.0, 12.1];
 const STRONGBOX = [-8.15, 14.25];
 
+// The diorama's lake: a thin tinted sheet over the scene built again upside
+// down beneath it (diorama.py), clearer the lower you look across it, with
+// a breath of ripple in the tint.
+function waterMaterial() {
+  return new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `varying vec3 at;
+      void main() {
+        vec4 p = modelMatrix * vec4(position, 1.0);
+        at = p.xyz;
+        gl_Position = projectionMatrix * viewMatrix * p;
+      }`,
+    fragmentShader: `varying vec3 at;
+      void main() {
+        vec3 view = normalize(cameraPosition - at);
+        float facing = clamp(view.y, 0.0, 1.0);
+        vec2 q = at.xz;
+        float ripple = sin(q.y * 190.0 + 5.0 * sin(q.x * 9.0) + 2.0 * sin(q.x * 31.0 + q.y * 17.0));
+        ripple *= 0.5 + 0.5 * sin(q.x * 5.3 + q.y * 23.0 + 1.7 * sin(q.x * 2.1));
+        float a = mix(0.3, 0.62, smoothstep(0.1, 0.75, facing)) + 0.055 * ripple;
+        gl_FragColor = vec4(vec3(0.17, 0.33, 0.36) + 0.02 * ripple, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 // The curator's card on the trading post's counter.
 const LEDGER_CARD = ["The Trader\u2019s Ledger \u2014", "test before we reopen!", "Settle each open entry at the", "board\u2019s prices: beaver brought in,", "less the goods taken home.", "Balances, in order, open the box. \u2014 R.H."];
 function ledgerCard(ctx, w, h) {
@@ -558,6 +586,10 @@ export function props(scene, parts, uniforms) {
   const pineGlass = glassMaterial(uniforms, 0.3, [0.7, 0.85, 0.7]);
   const dioramaPane = pane(root, DIORAMA.x1 - DIORAMA.x0, DIORAMA.head - DIORAMA.sill, pineGlass, "diorama");
   dioramaPane.position.copy(at((DIORAMA.x0 + DIORAMA.x1) / 2, DIORAMA.wall + 0.06, (DIORAMA.sill + DIORAMA.head) / 2));
+  const lake = named(new T.Mesh(new T.PlaneGeometry(DIORAMA.x1 - DIORAMA.x0, 1.1), waterMaterial()), "diorama");
+  lake.rotation.x = -Math.PI / 2;
+  lake.position.copy(at((DIORAMA.x0 + DIORAMA.x1) / 2, DIORAMA.wall + 0.34 + 0.55, DIORAMA.sill));
+  root.add(lake);
   // The tools case's glass front (museum.wall_case: 1.4 × 2.2, 0.42 deep).
   // Brighter than the diorama's glass, so the case reads as glazed.
   const caseGlass = glassMaterial(uniforms, 0.85, [0.92, 1, 0.96]);

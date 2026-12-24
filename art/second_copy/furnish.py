@@ -710,24 +710,24 @@ def gallery1():
             museum.selector_plate(SEA_LABELS, f"gate-needle-{key}")
     with item("lights"):
         studio.light((cx, cy, 4.2), 70, "ffe3bf", 0.6, (cx, cy, 0.8), 0.6)
-    with item("label-relief"), group((-7.25, 18.55, 0), rot=(0, 0, pi / 2 + 0.6)):
+    with item("label-relief"), group((-7.2, 21.35, 0), rot=(0, 0, pi / 2 - 0.15)):
         label("label-relief")
     # The glacier diorama in the north wall.
     x0, x1, sill, head = G1_DIORAMA
     with item("diorama"), group(((x0 + x1) / 2, G1["y1"], 0)):
-        museum.diorama_window(x1 - x0, head - sill, G1_DIORAMA_DEPTH, sill, image=picture("g1_diorama_sky.jpg"), light_power=10.0)
+        museum.diorama_window(x1 - x0, head - sill, G1_DIORAMA_DEPTH, sill, image=picture("g1_diorama_sky.jpg"), light_power=10.0, reflect=1.25)
         with group((0, 0, sill)):
             diorama.build(x1 - x0, G1_DIORAMA_DEPTH)
         # The label on a low oak rail along the sill, tipped toward the
         # visitor so it reads from a step back. Kept low and shallow so it
         # doesn't hide the lake's front edge from a standing visitor.
         with group((0, -0.15, sill + 0.025), rot=(0.25, 0, 0)):
-            box(0, -0.01, 0.015, 1.9, 0.17, 0.03, oak, 0.004)
+            box(0, -0.01, 0.015, 2.0, 0.2, 0.03, oak, 0.004)
             with group((0, 0, 0.0305)):
-                box(0, -0.01, 0.0, 1.8, 0.15, 0.002, F.label_card, 0.0005)
-                text("THE ICE MELTS \u00b7 ABOUT 12,000 YEARS AGO", 0, 0.03, 0.0014, 0.034, ebony, "Serif-Bold", rot=(0, 0, 0))
-                text("A model of the last glacier\u2019s edge as it melted back, leaving", 0, -0.02, 0.0014, 0.022, ebony, "Serif-Regular", rot=(0, 0, 0))
-                text("lakes, gravel ridges and boulders carried from the north.", 0, -0.055, 0.0014, 0.022, ebony, "Serif-Regular", rot=(0, 0, 0))
+                box(0, -0.01, 0.0, 1.94, 0.18, 0.002, F.label_card, 0.0005)
+                text("The ice melts, about 12,000 years ago", -0.93, 0.045, 0.0014, 0.05, ebony, "Serif-Bold", rot=(0, 0, 0), align="LEFT")
+                text("The last glacier\u2019s edge as it melted back, leaving lakes, gravel ridges and boulders", -0.93, -0.018, 0.0014, 0.0345, ebony, "Serif-Regular", rot=(0, 0, 0), align="LEFT")
+                text("carried from the north. The ice here is modeled on Hubbard Glacier in Alaska today.", -0.93, -0.066, 0.0014, 0.0345, ebony, "Serif-Regular", rot=(0, 0, 0), align="LEFT")
     # The birchbark canoe on its plinth, before the Anishinaabe panels.
     with item("canoe"), group((CANOE[0], CANOE[1], 0)):
         museum.canoe_stand()
@@ -1088,12 +1088,12 @@ def _shelf_goods(rnd):
     for i, m in enumerate((None, None, F.blanket_red, None)):
         with group((0.0 + rnd.uniform(-0.015, 0.015), y, lv[2] + i * 0.075), rot=(0, 0, rnd.uniform(-0.05, 0.05))):
             museum.folded_blanket(0.5 - 0.03 * (i % 2), 0.34, 0.075, field=m, stripes=(F.blanket_indigo,), points=2 + i % 2)
-    # Carrots of twist tobacco in two piles, stacked three, two, one.
-    for px in (0.98, 1.36):
-        for row, xs in enumerate(((-0.066, 0.0, 0.066), (-0.033, 0.033), (0.0,))):
-            for dx in xs:
-                with group((px + dx, -0.2 + rnd.uniform(-0.012, 0.012), lv[2] + row * 0.0565), rot=(0, 0, pi / 2 + rnd.uniform(-0.04, 0.04))):
-                    museum.tobacco_carrot(0.34, 0.032)
+    # Twists of tobacco laid lengthwise in two piles, three, two, one.
+    for px in (0.98, 1.4):
+        for row, ys in enumerate(((-0.066, 0.0, 0.066), (-0.033, 0.033), (0.0,))):
+            for dy in ys:
+                with group((px + rnd.uniform(-0.012, 0.012), -0.2 + dy, lv[2] + row * 0.0565), rot=(rnd.uniform(0, 1), 0, rnd.uniform(-0.04, 0.04))):
+                    museum.tobacco_carrot(0.36, 0.032)
     # Top: bolts, blankets and a nest of kettles.
     for i, m in enumerate((F.stroud_blue, F.stroud_red, F.stroud_blue)):
         with group((-1.2 + rnd.uniform(-0.03, 0.03), y, lv[3] + i * 0.09), rot=(0, 0, rnd.uniform(-0.05, 0.05))):

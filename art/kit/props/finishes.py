@@ -178,6 +178,7 @@ SPECS = {
     "blanket_yellow": (material, ("Blanket yellow felt", "d3a236", 0.9), dict(speckle=40, micro=240)),
     "blanket_indigo": (material, ("Blanket indigo felt", "2c376a", 0.9), dict(speckle=40, micro=240)),
     "copper": (material, ("Copper", "b8693f", 0.32, 0.9), dict(speckle=30, micro=300)),
+    "tinned": (material, ("Tinned copper lining", "a9a59c", 0.3, 0.85), dict(speckle=30, micro=300)),
     "copper_dark": (material, ("Tarnished copper", "7a4a2f", 0.45, 0.82), dict(speckle=40, micro=300)),
     "trade_silver": (material, ("Trade silver", "cfccc4", 0.24, 0.95), dict(speckle=20)),
     "beaver": (material, ("Beaver pelt velvet", "4d3727", 0.84), dict(speckle=70, micro=420, velvet=0.5)),

@@ -83,8 +83,9 @@ F.SPECS.update(
         "band_5": (material, ("Ochre band", "93641d", 0.7), {}),
         "band_6": (material, ("Teal band", "24605c", 0.7), {}),
         # Metals that read as metal: hammered copper, blued steel.
-        "copper": (material, ("Hammered copper metal", "d08457", 0.3, 0.95), dict(speckle=30, micro=300)),
-        "copper_dark": (material, ("Tarnished copper metal", "8a5234", 0.42, 0.9), dict(speckle=40, micro=300)),
+        "copper": (material, ("Hammered copper metal", "e8a27a", 0.17, 0.96), dict(micro=300)),
+        "tobacco": (material, ("Twist tobacco leather", "523319", 0.6), dict(speckle=60, micro=300)),
+        "copper_dark": (material, ("Tarnished copper metal", "80503a", 0.36, 0.9), dict(speckle=40, micro=300)),
         "worn_steel": (material, ("Worn steel metal", "8d8d8a", 0.36, 0.9), dict(speckle=30)),
         "ore": (material, ("Hematite ore slate", "5e2b20", 0.82), dict(speckle=30, micro=160)),
         "ore_dark": (material, ("Dark hematite slate", "3c1f19", 0.7), dict(speckle=30, micro=160)),
@@ -101,6 +102,17 @@ F.SPECS.update(
         "date_band": (material, ("Timeline date band", "1c2528", 0.6), {}),
         "bay_mount": (material, ("Timeline mount", "57696b", 0.85), dict(speckle=8)),
         "order_green": (material, ("Order board green", "2f4238", 0.8), dict(speckle=8)),
+        # Finishes that are a photograph on one of the picture sheets
+        # (stage.py's kinds), tinted by the colour here.
+        "ice_front": (material, ("Ice front", "ffffff", 0.35), {}),
+        "tundra_ground": (material, ("Tundra picture", "dcd6cc", 0.95), {}),
+        "model_edge": (material, ("Model cut edge", "3a332a", 0.7), {}),
+        "model_road": (material, ("Model road", "b59c72", 0.95), dict(speckle=40, micro=240)),
+        "model_tree": (material, ("Model tree felt", "5f7339", 0.95), dict(speckle=60)),
+        "model_tree_dark": (material, ("Model pine felt", "3f5433", 0.95), dict(speckle=60)),
+        "model_turf": (material, ("Turf picture", "b9c58d", 0.95), {}),
+        "strata": (material, ("Strata picture", "e9dcc0", 0.9), {}),
+        "masonry": (material, ("Masonry picture", "f3e8cf", 0.85), {}),
         "sign_bronze": (material, ("Sign bronze", "2b2019", 0.55), {}),
         "sign_gold": (material, ("Sign lettering", "e6bd62", 0.5), {}),
         "mount_shadow": (material, ("Empty mount", "b9b2a0", 0.9), {}),
@@ -207,5 +219,5 @@ F.SPECS.update(
         "water_glass": (material, ("Model river glaze", "2f4c50", 0.1), dict(coat=0.8)),
     }
 )
-for _name in ("limestone", "limestone_dark", "limestone_floor", "museum_plaster", "copper", "copper_dark"):
+for _name in ("limestone", "limestone_dark", "limestone_floor", "museum_plaster", "copper", "copper_dark", "tobacco", "model_tree", "model_tree_dark"):
     F._made.pop(_name, None)

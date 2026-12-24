@@ -81,7 +81,7 @@ class SecondCopy(Rules):
     # picture (assets/second_copy/bark.webp, written by atlas.py); 6.3: the
     # pictures on the second sheet (pictures2.webp); 6.45: beaver fur, shaded
     # with the tiling fur picture (fur.webp) along museum.fur_uv's UVs.
-    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Art second sheet": 6.3, "Beaver pelt velvet": 6.45, **STONE}
+    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Art second sheet": 6.3, "Ice front": 2, "Tundra picture": 6.3, "Strata picture": 6.3, "Turf picture": 6.3, "Masonry picture": 6.3, "Beaver pelt velvet": 6.45, **STONE}
     zoned = {"building", "floor", "lights", "furniture", "dome", "dome-ribs"}
     # Glass the game draws live, and the walls' masonry cores (shell.py).
     skipped = {"Glazing", "Masonry core"}
@@ -96,7 +96,7 @@ class SecondCopy(Rules):
     welded = frozenset({"building"})
 
     def casts_shadow(self, name):
-        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", museum.MARKS, "diorama-moss")
+        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", museum.MARKS)
 
     def probes(self, name, points):
         # Light each drawer where it slides out to, not shut in its table.
@@ -153,7 +153,7 @@ LAYOUT = dict(
     skip={"lights"},
     # The diorama's moss and the bark's lenticels and stitches are their
     # own pieces only so they cast no shadow; they sit on their objects.
-    ignore=["diorama+diorama-moss", "bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe"],
+    ignore=["bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe"],
     ceiling=10.6,
     bounds=(-13.2, -0.6, 13.2, 46.4),
     walk=[

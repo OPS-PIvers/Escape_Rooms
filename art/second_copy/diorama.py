@@ -5,26 +5,30 @@ wall. The kit builds the window, recess and backdrop
 frame (x across the window, y back from the wall face, z up, the sill at
 z = 0):
 
-- the ice sheet at the back left, its blue cliff face calving into
-- a meltwater lake, with a few bergs and a braided outwash stream,
+- the ice front at the left, a jagged cliff running back out of sight,
+  calving into
+- a meltwater lake, with a few bergs,
 - a front moraine of grey till with tundra moss, and boulders the ice
   carried (erratics) left lying on it,
 - a kettle pond where a buried block of ice melted out.
 
-All of it is modelled geometry in the kit's finishes; nothing is a picture.
-The backdrop is a flat placeholder until its painting arrives (IMAGES.md).
+The cliff is modelled from a photograph of a real ice front (Hubbard
+Glacier, US Forest Service, public domain: IMAGES.md) and that photograph is
+laid back over it, as a habitat diorama's painter would work: its skyline
+gives the crest, its light and shade the relief. The ground carries a CC0
+photograph of tundra seen from the air.
 """
 
 from math import cos, exp, hypot, pi, sin
+from pathlib import Path
 
+import atlas
 import studio
 from props import finishes as F
 from studio import ball, group, mesh
 
-# The piece the tundra moss goes in.
-MOSS = "diorama-moss"
-# Medial moraines: lines of rubble riding back across the ice.
-MORAINES = (-1.15, -0.35)
+PICTURE = "g1_ice_front.jpg"
+TUNDRA = "tex_tundra.jpg"
 
 
 def _rng(seed):
@@ -52,42 +56,34 @@ class Scene:
         self.w, self.depth, self.wall_t = w, depth, wall_t
         self.y0 = wall_t + 0.04
 
-    # Ice: high at the back left, a cliff along a wavy front.
-    def ice_front(self, x):
-        return 0.78 + 0.18 * (x / self.w) + 0.05 * sin(x * 6.1)
+    # The ice front's plan: it comes in at the left, near the glass, and
+    # runs back to the right until the haze takes it. Laid out along rays
+    # from where a visitor stands, so the photograph keeps its perspective.
+    EYE = (0.0, -1.0)
+    PLANE, SCALE, LEFT = 0.66, 0.00114, -2.32
 
-    ICE_X = 0.75
-    # Crevasses run along the front, at these distances behind it.
-    CREVASSES = (0.13, 0.21, 0.32)
-
-    def ice_top(self, x, y):
-        """The ice surface behind the front, before the cliff rounds it:
-        broken into seracs at the lip, split by crevasses behind."""
-        f = self.ice_front(x)
-        b = y - f
-        top = 0.34 + 0.2 * b - 0.16 * max(0.0, x - 0.1) + 0.012 * _wave(x, y, 2.0)
-        # The front stands higher in places, slumped lower in others.
-        top += 0.04 * sin(x * 4.1 + 0.6) + 0.02 * sin(x * 11.3)
-        # Seracs: blocks and towers along the lip where the ice breaks.
-        lip = max(0.0, 1 - b / 0.1)
-        top += lip * 0.035 * max(0.0, sin(x * 37) * sin(x * 13 + 0.7) + 0.3 * sin(x * 71 + 2.0)) ** 0.6
-        for c in self.CREVASSES:
-            cut = max(0.0, 1 - abs(b - c) / 0.017) ** 0.7
-            top -= cut * 0.075 * max(0.0, 0.35 + 0.65 * sin(x * 9 + c * 40))
-        # The ice thins to its east edge in a lower cliff.
-        side = min(1.0, max(0.0, (self.ICE_X - x) / 0.06)) ** 0.35
-        return top * side
+    def column(self, s, back=0.0):
+        """Column s (0 left, 1 right) of the ice front: its foot (x, y) and
+        how many metres one picture pixel is there."""
+        x0 = self.LEFT + s * 1850 * self.SCALE
+        y = 0.37 + 0.95 * s**1.15 + back
+        k = (y - self.EYE[1]) / (self.PLANE - self.EYE[1])
+        return self.EYE[0] + (x0 - self.EYE[0]) * k, y, self.SCALE * k
 
     def ice(self, x, y):
-        f = self.ice_front(x)
-        if x >= self.ICE_X or y <= f:
-            return -1.0
-        return self.ice_top(x, y) * min(1.0, (y - f) / 0.05) ** 0.35
+        """Positive behind the ice front, negative in front of it."""
+        best = None
+        for i in range(41):
+            fx, fy, _ = self.column(i / 40)
+            if best is None or abs(fx - x) < best[0]:
+                best = (abs(fx - x), fy)
+        return y - best[1] if best[0] < 0.06 else -1.0
 
     def lake(self, x, y):
-        """Signed: negative inside the meltwater lake."""
-        cx, cy = 0.15, 0.62
-        return hypot((x - cx) / 0.95, (y - cy) / 0.3) - 1 + 0.06 * sin(x * 9) * cos(y * 7)
+        """Signed: negative inside the meltwater lake, which lies between
+        the ice and a wandering shore that runs back to the right."""
+        shore = 0.43 + 0.035 * sin(x * 3.1 + 0.8) + 0.014 * sin(x * 11.0) + 0.5 * max(0.0, x - 0.1) + 0.35 * max(0.0, x - 0.75)
+        return (shore - y) / 0.3
 
     WATER = 0.0
     KETTLE = (1.42, 0.62, 0.14)
@@ -96,14 +92,14 @@ class Scene:
         """The till surface (z above the sill)."""
         z = 0.02
         # The front moraine, a ridge across the front with a gap.
-        z += 0.1 * exp(-((y - 0.48) / 0.08) ** 2) * (0.6 + 0.4 * sin(x * 3.1 + 0.8))
+        z += 0.05 * exp(-((y - 0.42) / 0.05) ** 2) * (0.6 + 0.4 * sin(x * 3.1 + 0.8)) * _smooth((x + 1.3) / 0.6)
         # Rising to the outwash plain at the right.
         z += 0.06 * max(0.0, x - 0.6)
         z += 0.012 * _wave(x, y, 3.0) + 0.004 * sin(x * 41 + y * 17) * sin(y * 37 - x * 5)
         # The lake bed, sunk below the water with a sloping shore.
         d = self.lake(x, y)
         if d < 0.14:
-            z = -0.035 + (z + 0.035) * _smooth((d + 0.05) / 0.19)
+            z = -0.05 + (z + 0.05) * _smooth((d + 0.12) / 0.26)
         # The kettle pond: a round hollow.
         kx, ky, kr = self.KETTLE
         k = hypot(x - kx, y - ky)
@@ -180,13 +176,7 @@ class Rocks:
 
     def emit(self):
         for (name, smooth), (m, verts, faces) in self.parts.items():
-            if m is F.tundra:
-                # Low moss cushions cast no shadow (stage.py): flat discs
-                # this close to the till ring themselves in dark halos.
-                with studio.item(MOSS):
-                    mesh("Diorama " + name, verts, faces, m, smooth)
-            else:
-                mesh("Diorama " + name, verts, faces, m, smooth)
+            mesh("Diorama " + name, verts, faces, m, smooth)
 
 
 def build(w, depth, wall_t=0.3):
@@ -203,34 +193,46 @@ def build(w, depth, wall_t=0.3):
         for i in range(n_x):
             a = j * (n_x + 1) + i
             f = (a, a + 1, a + n_x + 2, a + n_x + 1)
-            if all(sc.ice(verts[k][0], verts[k][1]) > verts[k][2] + 0.02 for k in f):
+            if all(sc.ice(verts[k][0], verts[k][1]) > 0.12 for k in f) or all(verts[k][2] < sc.WATER - 0.045 for k in f):
                 continue
             faces.append(f)
     used = sorted({k for f in faces for k in f})
     remap = {k: n for n, k in enumerate(used)}
-    mesh("Diorama ground", [verts[k] for k in used], [tuple(remap[k] for k in f) for f in faces], F.till, True)
-    _ice(sc, xs[0], depth - 0.05)
-    # The meltwater lake and the kettle pond: flat glaze wherever the
-    # ground dips under their level, so each meets its own shore.
+    # Tundra from the air, folded back on itself halfway across so it runs
+    # twice over the ground without a seam.
+    u0, v0, u1, v1 = atlas.uv2(TUNDRA)
+
+    def tundra(x, y):
+        fold = abs((x + w / 2 + 0.02) / (w / 2 + 0.02) - 1.0)
+        return (u0 + (u1 - u0) * min(1.0, (y - sc.y0) / 1.05), v0 + (v1 - v0) * min(1.0, max(0.0, fold)))
+
+    mesh("Diorama ground", [verts[k] for k in used], [tuple(remap[k] for k in f) for f in faces], F.tundra_ground, True, uv=[tundra(verts[k][0], verts[k][1]) for k in used])
+    _ice(sc)
+    # The lake's surface is live (props.js, a thin tinted sheet at the
+    # sill's level): what shows in it is the ice and the sky again, built
+    # upside down underneath. The kettle pond is a flat glaze.
+    _ice(sc, mirror=True)
     kx, ky, kr = sc.KETTLE
-    _water(lambda x, y: sc.ground(x, y) - sc.WATER if hypot(x - kx, y - ky) > kr else 1.0, -w / 2, w / 2, sc.y0, depth - 0.05, 0.02, level=sc.WATER)
     lv = sc.kettle_level()
     _water(lambda x, y: sc.ground(x, y) - lv if hypot(x - kx, y - ky) < kr else 1.0, kx - kr, kx + kr, ky - kr, ky + kr, 0.012, level=lv, m=F.kettle_water)
 
     def dry(x, y, margin=0.004):
         return sc.ice(x, y) < 0 and sc.ground(x, y) > sc.WATER + margin and hypot(x - kx, y - ky) > kr * 0.8
 
-    # Bergs calved into the lake, and blocks fallen at the cliff's foot.
-    for x, y, s in ((-0.2, 0.74, 0.07), (0.1, 0.66, 0.045), (0.42, 0.7, 0.05), (-0.45, 0.66, 0.035)):
+    # Bergs calved into the lake, and brash ice along the cliff's foot.
+    for x, y, size in ((-0.42, 0.66, 0.085), (-0.05, 0.74, 0.06), (0.3, 0.62, 0.05), (-0.8, 0.6, 0.05), (0.52, 0.76, 0.045), (0.12, 0.9, 0.05)):
         if sc.ice(x, y) < 0 and sc.ground(x, y) < sc.WATER:
-            _berg(x, y, s, r)
+            _berg(x, y, size, r)
     rocks = Rocks()
-    for k in range(11):
-        x = -1.55 + k * 0.21 + 0.08 * r()
-        y = sc.ice_front(x) - 0.02 - 0.07 * r()
-        s = 0.025 + 0.05 * r() ** 1.5
-        m = F.glacier_shadow if k % 3 else F.glacier_ice
-        rocks.add(m, x, y, sc.WATER + s * 0.15, s * (1.1 + 0.6 * r()), s * (0.8 + 0.4 * r()), s * (0.7 + 0.5 * r()), r, yaw=pi * r(), seg=9, rings=6, rough=0.22)
+    for k in range(150):
+        t = r()
+        x, y, _ = sc.column(t)
+        y -= 0.015 + 0.16 * r() ** 2
+        x += 0.02 * (r() - 0.5)
+        if sc.ground(x, y) > sc.WATER or abs(x) > w / 2:
+            continue
+        size = 0.004 + 0.016 * r() ** 2.5
+        rocks.add(F.glacier_ice, x, y, sc.WATER + size * 0.1, size * (1.1 + 0.8 * r()), size * (0.8 + 0.4 * r()), size * (0.5 + 0.4 * r()), r, yaw=pi * r(), seg=7, rings=4, rough=0.25)
     # Boulders the ice dropped: on the moraine and the outwash.
     placed = 0
     while placed < 30:
@@ -242,11 +244,12 @@ def build(w, depth, wall_t=0.3):
         m = F.granite_pink if r() < 0.3 else F.granite
         rocks.boulder(m, x, y, sc.ground(x, y), size * (1.1 + 0.4 * r()), size * (0.9 + 0.3 * r()), size * (0.6 + 0.25 * r()), r, yaw=pi * r(), e=0.45 + 0.25 * r(), seg=14, rings=9)
         placed += 1
-    # One big erratic on the ridge, front and centre, split by frost.
-    ex, ey = 0.35, sc.y0 + 0.16
+    # One big erratic out on the plain, split by frost, well back from the
+    # glass.
+    ex, ey = 0.98, 0.66
     ez = sc.ground(ex, ey)
-    rocks.boulder(F.granite, ex, ey, ez + 0.025, 0.16, 0.115, 0.1, r, yaw=0.6, e=0.42, seg=28, rings=16)
-    rocks.boulder(F.granite_pink, ex + 0.17, ey - 0.03, sc.ground(ex + 0.17, ey - 0.03) + 0.008, 0.05, 0.04, 0.035, r, yaw=1.4, e=0.5, seg=18, rings=11)
+    rocks.boulder(F.granite, ex, ey, ez + 0.02, 0.125, 0.09, 0.08, r, yaw=0.6, e=0.5, seg=28, rings=16)
+    rocks.boulder(F.granite_pink, ex + 0.14, ey - 0.05, sc.ground(ex + 0.14, ey - 0.05) + 0.006, 0.04, 0.032, 0.028, r, yaw=1.4, e=0.55, seg=18, rings=11)
     # Gravel and cobbles over the till, thickest on the moraine.
     placed = 0
     while placed < 260:
@@ -261,161 +264,90 @@ def build(w, depth, wall_t=0.3):
         m = (F.granite, F.granite_pink, F.till)[int(r() * 2.99)]
         rocks.add(m, x, y, sc.ground(x, y), size * (1 + 0.5 * r()), size, size * 0.6, r, yaw=pi * r(), seg=5, rings=3, rough=0.3)
         placed += 1
-    # Tundra: low cushions of moss and sedge on the drier ground.
-    placed = 0
-    while placed < 150:
-        x = -w / 2 + 0.05 + r() * (w - 0.1)
-        y = sc.y0 + 0.02 + r() * (depth - sc.y0 - 0.12)
-        if not dry(x, y, 0.012) or _wave(x, y, 2.3) < -0.2:
-            continue
-        size = 0.015 + 0.03 * r()
-        rocks.add(F.tundra, x, y, sc.ground(x, y) - 0.002, size * (1 + 0.6 * r()), size, 0.006 + 0.006 * r(), r, yaw=pi * r(), seg=8, rings=3, rough=0.2, smooth=True)
-        placed += 1
-    # Rubble carried on the ice along the medial moraines.
-    back = depth - 0.06
-    for mx in MORAINES:
-        placed = 0
-        while placed < 90:
-            y = sc.ice_front(mx) + 0.07 + r() * (back - sc.ice_front(mx) - 0.08)
-            x = mx + 0.022 * (2 * r() - 1) + 0.008 * sin(y * 20)
-            h = sc.ice(x, y)
-            if h <= 0:
-                continue
-            size = 0.004 + 0.011 * r() ** 2
-            m = (F.granite, F.granite_pink, F.glacier_dirty)[int(r() * 2.99)]
-            rocks.add(m, x, y, h - size * 0.2, size * (1 + 0.5 * r()), size, size * 0.7, r, yaw=pi * r(), seg=6, rings=4, rough=0.3)
-            placed += 1
     rocks.emit()
     # Footlights hidden behind the front lip, as habitat dioramas have,
     # washing up onto the ice face that the header lights only graze.
     for x in (-1.1, -0.35, 0.4):
         studio.light((x, sc.y0 - 0.02, 0.02), 3.5, "e4eefa", 0.9, (x, 0.85, 0.32), 0.05)
-    # A braided outwash stream from the ice's foot to the lake.
-    for off in (-0.02, 0.025):
-        pts = []
-        for k in range(14):
-            t = k / 13
-            x = 0.62 + 0.35 * t + off * sin(t * 9)
-            y = sc.ice_front(0.62) + 0.02 - 0.3 * t
-            pts.append((x, y, max(sc.WATER, sc.ground(x, y)) + 0.002))
-        studio.tube(pts, 0.006, F.meltwater)
 
 
-def _knots(seed, x0=-3.0, x1=3.0):
-    r = _rng(seed)
-    out, x = [], x0
-    while x < x1:
-        v = r() - 0.5
-        out.append((x, v))
-        # Now and then the next slab stands out or back in a sharp step,
-        # its side a narrow face that catches shadow like a fresh crack.
-        if r() < 0.4:
-            x += 0.012
-            out.append((x, v + (0.55 if v < 0 else -0.55)))
-        x += 0.045 + 0.07 * r()
-    out.append((x, r() - 0.5))
-    return out
+def _ice(sc, mirror=False):
+    """The ice front: a grid over the photograph, a column to every few
+    pixels from its skyline down to the water, pushed in and out by the
+    picture's own light and shade (cracks and overhangs are dark, blocks
+    standing forward are light), with a strip of ice running back from the
+    crest. `mirror` builds it again upside down under the lake, a little
+    coarser: the reflection."""
+    import numpy as np
+    from PIL import Image, ImageFilter
 
+    picture = Image.open(Path(__file__).resolve().parent / "pictures" / PICTURE).convert("RGB")
+    W, H = picture.size
+    soft = np.asarray(picture.filter(ImageFilter.GaussianBlur(1.2)), "f4")
+    # The skyline: down each column, the first pixel unlike the sky above it.
+    crest = []
+    for x in range(W):
+        sky = soft[2:10, x].mean(0)
+        for y in range(10, H - 60):
+            if np.abs(soft[y, x] - sky).max() > 15 or np.abs(soft[y + 4, x] - soft[y - 4, x]).max() > 17:
+                break
+            sky = sky * 0.97 + soft[y, x] * 0.03
+        crest.append(y)
+    crest = np.array(crest, "f4")
 
-def _knot(knots, x):
-    for (a, A), (b, B) in zip(knots, knots[1:]):
-        if x <= b:
-            return A + (B - A) * (x - a) / (b - a)
-    return knots[-1][1]
+    def water(px):
+        """The picture's waterline, in pixels down."""
+        return float(np.interp(px, [0, 650, 1400, W], [1086, 1080, 1046, 1042]))
 
+    def blurred(radius):
+        g = np.asarray(picture.convert("L").filter(ImageFilter.GaussianBlur(radius)), "f4") / 255
+        return g
 
-KNOTS = (_knots(11), _knots(23), _knots(37))
+    fine, broad, wide = blurred(5), blurred(22), blurred(120)
+    n, m = (130, 37) if mirror else (260, 74)
+    flip = -1 if mirror else 1
+    corners = atlas.turned_uv(PICTURE)
 
+    def uv(px, py):
+        u, v = min(1.0, max(0.0, px / W)), 1 - min(1.0, max(0.0, py / H))
+        bl, br, tr, tl = corners
+        return tuple((bl[k] * (1 - u) + br[k] * u) * (1 - v) + (tl[k] * (1 - u) + tr[k] * u) * v for k in (0, 1))
 
-def _ice(sc, x0, back):
-    """The ice sheet on its own grid that follows the front, so the cliff
-    is one clean face: rows run back from just under the till at the
-    front, finely up the cliff and through each crevasse, coarser over the
-    top. The cliff is fluted by melt. Steep faces are the cliff's blue,
-    the rest the white top."""
-    xs = [x0 + k * 0.02 for k in range(int((sc.ICE_X - 0.08 - x0) / 0.02) + 1)]
-    xs += [sc.ICE_X - 0.08 + k * 0.01 for k in range(1, 8)] + [sc.ICE_X - 0.004]
-    # Rows up the cliff at even steps of height (z grows as s ** 0.35
-    # up to s = 0.05), so the face is shaded smoothly from foot to lip.
-    ss = [-0.02, 0.0] + [round(0.05 * f ** (1 / 0.35), 6) for f in (0.07, 0.14, 0.21, 0.28, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92)] + [0.05, 0.06, 0.08, 0.1]
-    while ss[-1] < back:
-        ss.append(ss[-1] + 0.035)
-    for c in sc.CREVASSES:
-        ss += [c - 0.02, c - 0.012, c - 0.006, c, c + 0.006, c + 0.012, c + 0.02]
-    ss = sorted(set(round(v, 6) for v in ss))
-
-    def z(x, s):
-        # The face is broken into flat fracture planes: the depth is
-        # pieced linearly between knots at uneven spacing along the front,
-        # with its own knots at the foot, at mid height and at the lip, so
-        # each piece is a tilted plane meeting its neighbours in sharp
-        # creases, a fractured face and not a moulded or fluted one.
-        flute = 0.0
-        if s <= 0.06:
-            f = min(1.0, max(0.0, s) / 0.05) ** 0.35
-            lo, hi, w = (0, 1, f / 0.5) if f < 0.5 else (1, 2, (f - 0.5) / 0.5)
-            flute = 0.045 * (_knot(KNOTS[lo], x) * (1 - w) + _knot(KNOTS[hi], x) * w)
-        y = min(back, sc.ice_front(x) + s + flute)
-        if s <= 0.0:
-            return y, sc.ground(x, y) - 0.012
-        return y, max(sc.ground(x, y) - 0.012, sc.ice_top(x, y) * lift(x, min(1.0, s / 0.05) ** 0.35))
-
-    # The cliff's rows bent so set rows run along wavy lines: the top of
-    # the debris band at the foot and two thin layers in the ice. Faces
-    # take their colour by row, so each colour edge follows its line
-    # smoothly instead of stepping from column to column.
-    def anchors(x):
-        band = 0.18 + 0.06 * sin(x * 6.0) + 0.02 * sin(x * 17.0 + 1.3)
-        c1 = 0.45 + 0.03 * sin(x * 5.0 + 2.9)
-        c2 = 0.69 + 0.025 * sin(x * 4.1 + 0.7)
-        return [(0.0, 0.0), (0.21, band), (0.36, c1 - 0.018), (0.44, c1 + 0.018), (0.68, c2 - 0.014), (0.76, c2 + 0.014), (1.0, 1.0)]
-
-    def lift(x, f):
-        pts = anchors(x)
-        for (a, A), (b, B) in zip(pts, pts[1:]):
-            if f <= b + 1e-9:
-                return A + (B - A) * (f - a) / (b - a)
-        return 1.0
-
-    verts = []
-    for s in ss:
-        for x in xs:
-            y, h = z(x, s)
-            verts.append((x, y, h))
-    n = len(xs)
-    top, cliff, dirty, strata, deep = [], [], [], [], []
-    for j in range(len(ss) - 1):
-        for i in range(n - 1):
-            a = j * n + i
-            f = (a, a + 1, a + n + 1, a + n)
-            pts = [verts[k] for k in f]
-            if min(p[1] for p in pts) >= back - 1e-6:
-                continue
-            ax, ay, az = (pts[2][k] - pts[0][k] for k in range(3))
-            bx, by, bz = (pts[3][k] - pts[1][k] for k in range(3))
-            nx, ny, nz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
-            zc = sum(p[2] for p in pts) / 4
-            xc = sum(p[0] for p in pts) / 4
-            steep = nz < 0.55 * hypot(nx, ny, nz)
-            face = ss[j + 1] <= 0.06
-            # A band of rock debris along the cliff's foot, its top edge
-            # wandering, and two dark medial moraines riding back across
-            # the top.
-            # Height up the face, 0 at the foot and 1 at the lip.
-            frac = sum(min(1.0, max(0.0, v) / 0.05) ** 0.35 for v in (ss[j], ss[j + 1])) / 2
-            layer = 0.36 < frac < 0.44 or 0.68 < frac < 0.76
-            if face:
-                (dirty if frac < 0.21 else strata if layer else cliff).append(f)
-            elif not steep and any(abs(xc - mx) < 0.02 + 0.008 * sin(sum(p[1] for p in pts) * 20) for mx in MORAINES):
-                dirty.append(f)
-            else:
-                (deep if steep else top).append(f)
-    for faces, m, smooth in ((top, F.glacier_ice, True), (cliff, F.glacier_shadow, True), (strata, F.glacier_strata, True), (dirty, F.glacier_dirty, True), (deep, F.glacier_deep, True)):
-        if not faces:
-            continue
-        used = sorted({k for f in faces for k in f})
-        remap = {k: q for q, k in enumerate(used)}
-        mesh("Diorama ice", [verts[k] for k in used], [tuple(remap[k] for k in f) for f in faces], m, smooth)
+    verts, uvs, faces, low = [], [], [], []
+    for i in range(n + 1):
+        px = (W - 1) * i / n
+        lo, hi = max(0, int(px) - 3), min(W, int(px) + 4)
+        # A hair inside the skyline, so no sky shows along the crest.
+        top, foot = float(crest[lo:hi].max()) + 3, water(px)
+        # The far end sinks out of sight behind the lake.
+        top = foot + (top - foot) * min(1.0, (n - i) / (0.09 * n)) ** 0.7
+        for j in range(m + 1):
+            py = foot + (top - foot) * j / m
+            a, b = min(H - 1, int(py)), int(px)
+            q = min(1.0, (foot - py) / 60)
+            out = 0.26 * (broad[a, b] - wide[a, b]) + 0.1 * (fine[a, b] - broad[a, b])
+            # Leaning back a little toward the top, undercut at the water.
+            back = 0.0 - out * q + 0.05 * ((foot - py) / 900) ** 2 + 0.02 * (1 - q)
+            x, y, scale = sc.column(i / n, back)
+            verts.append((x, y, flip * ((foot - py) * scale - 0.004)))
+            uvs.append(uv(px, py))
+        # Back from the crest, over the top of the ice.
+        x, y, scale = sc.column(i / n, back)
+        z = (foot - top) * scale - 0.004
+        low.append(z < 0.5 and not mirror)
+        for q in range(1, 5):
+            verts.append((x, y + 0.045 * q, z - 0.012 * q + 0.01 * sin(px * 0.031 + q * 2.1)))
+            uvs.append(uv(px, top + 26 * q))
+    rows = m + 5
+    for i in range(n):
+        # Its top shows only where the front stands lower than the eye.
+        for j in range(rows - 1 if low[i] and low[i + 1] else m):
+            a = i * rows + j
+            f = (a, a + rows, a + rows + 1, a + 1)
+            faces.append(f[::-1] if mirror else f)
+    used = sorted({k for f in faces for k in f})
+    remap = {k: q for q, k in enumerate(used)}
+    mesh("Diorama ice", [verts[k] for k in used], [tuple(remap[k] for k in f) for f in faces], F.ice_front, True, uv=[uvs[k] for k in used])
 
 
 def _water(field, x0, x1, y0, y1, step, level=0.004, m=None):
@@ -459,15 +391,43 @@ def _water(field, x0, x1, y0, y1, step, level=0.004, m=None):
 
 
 def _berg(x, y, s, r):
-    """A small tabular berg: an irregular slab, white over blue."""
-    n = 11
-    ring = []
-    for k in range(n):
-        a = 2 * pi * k / n + 0.3 * r()
-        rr = s * (0.7 + 0.5 * r())
-        ring.append((x + rr * cos(a), y + rr * sin(a) * 0.7))
-    h = s * (0.35 + 0.3 * r())
-    verts = [(px, py, 0.0) for px, py in ring] + [(px * 0.97 + x * 0.03, py * 0.97 + y * 0.03, h) for px, py in ring]
-    faces = [tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
-    mesh("Berg", verts, faces[1:], F.glacier_shadow)
-    mesh("Berg top", verts, [faces[0]], F.glacier_ice)
+    """A small berg: a broken block of the same ice, its picture taken from
+    a patch of the front's own face."""
+    n, m = 18, 7
+    corners = atlas.turned_uv(PICTURE)
+    # A patch of the face, clear of the sky and the water.
+    cu, cv, su = 0.12 + 0.3 * r(), 0.3 + 0.2 * r(), 0.07 + 0.04 * r()
+
+    def uv(u, v):
+        bl, br, tr, tl = corners
+        return tuple((bl[k] * (1 - u) + br[k] * u) * (1 - v) + (tl[k] * (1 - u) + tr[k] * u) * v for k in (0, 1))
+
+    lobes = [0.72 + 0.45 * r() for _ in range(7)]
+    peaks = [0.35 + 0.75 * r() for _ in range(6)]
+
+    def pick(v, t):
+        t = (t % 1.0) * len(v)
+        i = int(t)
+        return v[i] * (1 - t + i) + v[(i + 1) % len(v)] * (t - i)
+
+    verts, uvs, faces = [], [], []
+    for j in range(m + 1):
+        f = j / m
+        for i in range(n):
+            t = i / n
+            a = 2 * pi * t
+            # In steps, like broken ice, drawn in toward an uneven top.
+            rr = s * pick(lobes, t) * (1 - 0.55 * f**2.2)
+            z = s * (-0.08 + 0.95 * pick(peaks, t + 0.05) * min(1.0, f * 1.35))
+            verts.append((x + rr * cos(a), y + rr * sin(a) * 0.75, z))
+            uvs.append(uv(cu + su * cos(a) * (1 - 0.4 * f), cv + su * 1.4 * f + su * 0.5 * sin(a)))
+    for j in range(m):
+        for i in range(n):
+            a, b = j * n + i, j * n + (i + 1) % n
+            faces.append((a, b, b + n, a + n))
+    k = len(verts)
+    verts.append((x, y, s * 0.42))
+    uvs.append(uv(cu, cv + su * 1.8))
+    for i in range(n):
+        faces.append((m * n + i, m * n + (i + 1) % n, k))
+    mesh("Berg", verts, faces, F.ice_front, True, uv=uvs)
