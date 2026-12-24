@@ -237,7 +237,7 @@ export const BOARDS = {
   "g5-progress": {
     "g": 5,
     "title": "Their own newspaper",
-    "body": "Railroads and settlers pressed in on Anishinaabe land too, and Anishinaabe people wrote about it. In 1886 Theodore and Gus Beaulieu printed The Progress on the White Earth Reservation. The government’s agent seized the press. A court said they had the right to publish, and in 1887 the paper came back."
+    "body": "Railroads and settlers pressed in on Anishinaabe land too, and Anishinaabe people wrote about it. In 1886 Gus and Theodore Beaulieu began The Progress on the White Earth Reservation. The government’s agent seized the press. A judge and jury said they had every right to publish, and in 1887 the paper came back."
   },
   "g6-sign": {
     "g": 6,

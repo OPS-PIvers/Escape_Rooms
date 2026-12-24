@@ -17,11 +17,22 @@ from math import atan2, cos, hypot, pi, sin, tau
 from random import Random
 
 import studio
-from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, mesh, oak, ring, tube
+from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, light, linen, mark, mesh, oak, ring, tube
 
 from props import finishes as F
 from props import museum
 from props.museum import trim
+
+
+
+def lathe(x, y, z, profile, m, **kw):
+    """studio.lathe, its profile turned round if it was drawn from the top
+    down, so every turned face looks outward (upward, for a flat disc)."""
+    volume = sum((a[0] + b[0]) ** 2 * (b[1] - a[1]) for a, b in zip(profile, profile[1:]))
+    if volume < 0 or (volume == 0 and profile[0][0] < profile[-1][0]):
+        profile = profile[::-1]
+    return studio.lathe(x, y, z, list(profile), m, **kw)
+
 
 LIBERATION = "/usr/share/fonts/truetype/liberation/Liberation%s.ttf"
 
@@ -100,11 +111,12 @@ def board(w, title, body, kicker="", band=None, top=2.5, size=0.062, title_size=
     it out."""
     if fit:
         lo, hi = 0.044, 0.1
-        tall = lambda s: board(w, title, body, kicker, band, top, s, title_size, note, field, True)
+        tall = lambda s: board(w, title, body, kicker, band, top, s, max(title_size, s * 1.5), note, field, True)
         for _ in range(12):
             mid = (lo + hi) / 2
             lo, hi = (mid, hi) if tall(mid) <= fit else (lo, mid)
         size = lo
+        title_size = max(title_size, size * 1.5)
     field = field or F.board_field
     band = band or ebony
     margin = 0.075
@@ -237,20 +249,24 @@ def velvet_rope(a, b, sag=0.16, z=0.862):
 # ---- Soft shapes ------------------------------------------------------------------
 
 
-def grid(rows, m, name=None, closed=False, uv=None):
+def grid(rows, m, name=None, closed=False, uv=None, smooth=True):
     """A smooth sheet through rows of points (all rows one length);
     `closed` joins each row's end to its start."""
     n = len(rows[0])
     verts = [p for row in rows for p in row]
     if uv is None and m in studio.woods:
-        # The wood swatch's quadrant, its grain along each row.
-        uv = [(0.52 + 0.46 * i / max(1, n - 1), 0.03 + 0.12 * j) for j in range(len(rows)) for i in range(n)]
+        # The wood swatch's quadrant, its grain along the longer way.
+        J = max(1, len(rows) - 1)
+        if J > n:
+            uv = [(0.52 + 0.46 * j / J, 0.03 + 0.1 * i / max(1, n - 1)) for j in range(J + 1) for i in range(n)]
+        else:
+            uv = [(0.52 + 0.46 * i / max(1, n - 1), 0.03 + min(0.12, 0.42 / J) * j) for j in range(len(rows)) for i in range(n)]
     faces = []
     for j in range(len(rows) - 1):
         for i in range(n if closed else n - 1):
             k = (i + 1) % n
             faces.append((j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i))
-    return mesh(name or m.name, verts, faces, m, True, uv)
+    return mesh(name or m.name, verts, faces, m, smooth, uv)
 
 
 def _power(c, p):
@@ -296,7 +312,7 @@ def strap(points, w, m, t=0.003, up=(0, 0, 1)):
         right.append((p - side * w / 2, out))
     rows = []
     for (l, o), (r, _) in zip(left, right):
-        rows.append([tuple(l + o * t), tuple(r + o * t), tuple(r), tuple(l)])
+        rows.append([tuple(l), tuple(r), tuple(r + o * t), tuple(l + o * t)])
     return grid(rows, m, closed=True)
 
 
@@ -686,7 +702,7 @@ def dome_trunk(w=0.86, d=0.52, h=0.6, field=None):
         a = pi * k / n
         return (-(d / 2 + r) * cos(a), body + (rise + r) * sin(a) ** 0.92 if 0 < k < n else body)
 
-    rows = [[(x, *arc(k)) for k in range(n + 1)] for x in (-w / 2, w / 2)]
+    rows = [[(x, *arc(k)) for k in range(n + 1)] for x in (w / 2, -w / 2)]
     grid(rows, field)
     for x, flip in ((-w / 2, 1), (w / 2, -1)):
         ends = [(x, *arc(k)) for k in range(n + 1)]
@@ -734,12 +750,12 @@ def emigrant_chest(w=0.98, d=0.54, h=0.52, paint=None, name="", year="", lid="do
     rise = (h - body - 0.02) if lid == "dome" else 0.03
     prof = lambda k, r=0.0: (-(D / 2 + r) * cos(pi * k / n), body + 0.022 + (rise + r) * sin(pi * k / n) ** 0.75)
     box(0, 0, body + 0.011, W, D, 0.02, paint, 0.003)
-    grid([[(x, *prof(k)) for k in range(n + 1)] for x in (-W / 2, W / 2)], paint)
+    grid([[(x, *prof(k)) for k in range(n + 1)] for x in (W / 2, -W / 2)], paint)
     for x, flip in ((-W / 2, 1), (W / 2, -1)):
         mesh(paint.name, [(x, *prof(k)) for k in range(n + 1)], [tuple(range(n + 1))[::flip]], paint)
     # Iron bands: three over the lid, running down the front in leaves.
     for x in (-w * 0.36, 0, w * 0.36):
-        grid([[(x + sx * 0.02, *prof(k, 0.002)) for k in range(n + 1)] for sx in (-1, 1)], studio.iron)
+        grid([[(x + sx * 0.02, *prof(k, 0.002)) for k in range(n + 1)] for sx in (1, -1)], studio.iron)
         if x:
             box(x, -d / 2 - 0.012, body * 0.62, 0.038, 0.008, body * 0.66, studio.iron, 0.002, rot=(0.05, 0, 0))
             ball(x, -d / 2 - 0.008, body * 0.27, 0.032, 0.005, 0.032, studio.iron, n=20)
@@ -897,12 +913,26 @@ def baggage_wagon(l=2.5, w=1.05, deck=0.78, name="BAGGAGE"):
         studio.text(name, 0, -0.0022, -0.0, 0.066, F.banner_gold, "Serif-Bold", spacing=1.4)
 
 
-def rock(r, seed=1, m=None, squash=0.8, n=10, rough=0.28):
+def disc(x, y, z, r, m, turn=0.0, uv=(0.55, 0.05, 0.3), n=40):
+    """A flat round of timber facing up, its grain running straight across
+    (a lathe would bend it into a star)."""
+    u0, v0, s = uv
+    rows = [[(x + r * f * cos(tau * i / n), y + r * f * sin(tau * i / n), z) for i in range(n)] for f in (1.0, 0.72, 0.4, 0.0)]
+    pts = []
+    for f in (1.0, 0.72, 0.4, 0.0):
+        for i in range(n):
+            px, py = f * cos(tau * i / n), f * sin(tau * i / n)
+            a, b = px * cos(turn) - py * sin(turn), px * sin(turn) + py * cos(turn)
+            pts.append((u0 + s * (a + 1) / 2, v0 + s * (b + 1) / 2))
+    return grid(rows, m, closed=True, uv=pts)
+
+
+def rock(r, seed=1, m=None, squash=0.8, n=10, rough=0.34):
     """One broken lump of rock about r across its half, sitting on z = 0."""
     rnd = Random(seed)
     m = m or F.ore
     planes = []
-    for _ in range(11):
+    for _ in range(19):
         a, b = rnd.uniform(0, tau), rnd.uniform(-1, 1)
         s = (1 - b * b) ** 0.5
         planes.append(((s * cos(a), s * sin(a), b), rnd.uniform(1 - rough, 1.0)))
@@ -919,27 +949,28 @@ def rock(r, seed=1, m=None, squash=0.8, n=10, rough=0.28):
                 dot = d[0] * px + d[1] * py + d[2] * pz
                 if dot > 1e-3:
                     k = min(k, h / dot)
-            k *= 1 + rnd.uniform(-0.012, 0.012) * (0 < j < rings)
+            k *= 1 + rnd.uniform(-0.022, 0.022) * (0 < j < rings)
             row.append((d[0] * r * k, d[1] * r * k, d[2] * r * k * squash))
         rows.append(row)
         low = min(low, min(p[2] for p in row))
     rows = [[(x, y, z - low) for x, y, z in row] for row in rows]
     rows[0], rows[-1] = [rows[0][0]] * (2 * n), [rows[-1][0]] * (2 * n)
-    return grid(rows, m, closed=True)
+    return grid(rows, m, closed=True, smooth=False)
 
 
-def ore_heap(w, d, h, seed=3, m=None, lumps=46):
+def ore_heap(w, d, h, seed=3, m=None, lumps=150):
     """A heap of ore filling a box w x d, crowned to height h: a smooth
     core with broken lumps bedded in it."""
     m = m or F.ore
     rnd = Random(seed)
-    top = lambda x, y: h * max(0.0, 1 - (abs(2 * x / w) ** 2.2 + abs(2 * y / d) ** 2.2) * 0.62)
-    nx, ny = 22, 14
-    rows = [[(-w / 2 + w * i / nx, -d / 2 + d * j / ny, top(-w / 2 + w * i / nx, -d / 2 + d * j / ny) * 0.92 + rnd.uniform(-0.008, 0.008)) for i in range(nx + 1)] for j in range(ny + 1)]
+    edge = 0.2 * h
+    top = lambda x, y: edge + (h - edge) * max(0.0, 1 - (abs(2 * x / w) ** 2.2 + abs(2 * y / d) ** 2.2) * 0.62)
+    nx, ny = 34, 20
+    rows = [[(-w / 2 + w * i / nx, -d / 2 + d * j / ny, top(-w / 2 + w * i / nx, -d / 2 + d * j / ny) * 0.92 + rnd.uniform(-0.014, 0.014) if 0 < i < nx and 0 < j < ny else -0.07) for i in range(nx + 1)] for j in range(ny + 1)]
     grid(rows, m)
     for k in range(lumps):
         x, y = rnd.uniform(-0.47, 0.47) * w, rnd.uniform(-0.46, 0.46) * d
-        r = rnd.uniform(0.022, 0.062) * min(1, d / 0.6)
+        r = (0.016 + 0.05 * rnd.random() ** 2.2) * min(1, d / 0.6)
         with group((x, y, top(x, y) * 0.92 - r * 0.45), rot=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), rnd.uniform(0, tau))):
             rock(r, seed * 100 + k, F.ore_dark if rnd.random() < 0.3 else m, n=6)
 
@@ -1026,8 +1057,8 @@ def mine_car(l=1.45, w=0.82, h=0.98, track=2.3):
         studio.text("47", 0, -0.004, 0, 0.2, F.enamel_white, "Sans-Bold")
     bar((l * 0.3, -gauge / 2 - 0.13, zc), (l * 0.47, -gauge / 2 - 0.2, z1 - 0.12), 0.013, studio.iron)
     bar((l * 0.47, -gauge / 2 - 0.2, z1 - 0.13), (l * 0.5, -gauge / 2 - 0.212, z1 + 0.03), 0.018, F.tie_wood)
-    with group((0, 0, z1 - 0.07)):
-        ore_heap(l - 0.07, w - 0.07, 0.24)
+    with group((0, 0, z1 - 0.052)):
+        ore_heap(l - 0.045, w - 0.045, 0.25)
 
 
 def carbide_lamp():
@@ -1046,7 +1077,7 @@ def pine_log(r=0.22, l=1.9, seed=1, stamp=""):
     bark, growth rings at each sawn end, and a mill's log mark struck in
     its near end."""
     rnd = Random(seed)
-    n, m = 60, 26
+    n, m = 96, 34
     fur = [rnd.uniform(0, tau) for _ in range(4)]
     rows = []
     for j in range(m + 1):
@@ -1055,14 +1086,16 @@ def pine_log(r=0.22, l=1.9, seed=1, stamp=""):
         row = []
         for i in range(n):
             a = tau * i / n
-            ridge = 0.5 + 0.5 * sin(13 * a + 1.6 * sin(5.0 * x + fur[0]) + fur[1]) * sin(23 * a + 2.0 * sin(3.1 * x + fur[2]) + fur[3])
-            k = (r - 0.012) * taper + 0.013 * ridge + 0.003 * rnd.random()
+            # Long plates of bark between deep, wandering furrows.
+            wave = sin(17 * a + 1.9 * sin(6.0 * x + fur[0]) + fur[1]) * 0.6 + sin(29 * a + 2.4 * sin(4.1 * x + fur[2]) + fur[3]) * 0.4
+            ridge = min(1.0, max(0.0, 0.62 + 1.15 * wave))
+            k = (r - 0.02) * taper + 0.02 * ridge + 0.004 * rnd.random()
             row.append((x, k * cos(a), r + k * sin(a)))
         rows.append(row)
     grid(rows, F.bark_pine, closed=True)
     for x, s in ((-l / 2, -1), (l / 2, 1)):
         k = 1.0 if s < 0 else 0.95
-        prof = [(0, 0.004), (r * k * 0.88, 0.004), (r * k * 0.9, 0.0)]
+        prof = [(0, 0.004), (r * k * 0.885, 0.004), (r * k * 0.9, -0.006)]
         lathe(x, 0, r, prof, F.log_end, n=56, rot=(0, s * pi / 2, 0))
         q = 0
         rr = 0.012
@@ -1136,7 +1169,10 @@ def flour_barrel(r=0.24, h=0.72, brand=("MILL CITY", "BEST PATENT", "196 LBS."))
             R = bulge(t)
             rows.append([(R * cos(a0 + (a1 - a0) * i / 3), R * sin(a0 + (a1 - a0) * i / 3), h * t) for i in range(4)])
         grid(rows, F.barrel_oak, uv=[(0.52 + 0.45 * j / m, 0.02 + ((k * 7) % 19) * 0.024 + 0.006 * i) for j in range(m + 1) for i in range(4)])
-    lathe(0, 0, 0, [(r * 0.905, 0), (r * 0.905, h), (r * 0.86, h), (r * 0.86, h - 0.025), (0, h - 0.025)], F.barrel_oak, n=48)
+    lathe(0, 0, 0, [(r * 0.905, 0), (r * 0.905, h), (r * 0.86, h), (r * 0.86, h - 0.025), (r * 0.3, h - 0.025)], F.barrel_oak, n=48)
+    disc(0, 0, h - 0.0245, r * 0.862, F.barrel_oak, turn=0.4)
+    for k in (-1, 0, 1):
+        box(k * r * 0.42, 0, h - 0.0242, 0.0025, 1.7 * r * (1 - 0.1 * abs(k)), 0.0006, F.slot_dark, 0, rot=(0, 0, 0))
     for t in (0.035, 0.1, 0.27, 0.73, 0.9, 0.965):
         R = bulge(t)
         lathe(0, 0, h * t, [(R + 0.001, -0.016), (R + 0.006, -0.014), (R + 0.006, 0.014), (R + 0.001, 0.016)], F.willow, n=48)
@@ -1163,11 +1199,875 @@ def flour_sack(w=0.34, d=0.2, h=0.52, brand="FLOUR", m=None):
     pillow(w, d, h, m, square=0.42, flat=0.5, sag=0.35, puff=0.0)
     for sx in (-1, 1):
         pillow_at = (sx * w * 0.33, 0, h - 0.03)
-        with group(pillow_at, rot=(0, sx * 0.5, 0)):
-            pillow(0.05, 0.04, 0.075, m, square=0.8, flat=0.8, n=16, rings=8)
+        with group(pillow_at, rot=(0, sx * 0.75, 0)):
+            pillow(0.034, 0.028, 0.062, m, square=0.8, flat=0.8, n=16, rings=8)
+            ring(0, 0, 0.03, 0.0145, 0.0022, F.rope_hemp, n=16)
     pts = [(-w * 0.3 + w * 0.6 * i / 16, 0.006 * (-1) ** i, h + 0.003) for i in range(17)]
     tube(pts, 0.0024, F.rope_hemp)
     y = -d / 2 - 0.004
     ring(0, y + 0.001, h * 0.5, 0.098, 0.0024, F.band_3, rot=(pi / 2, 0, 0), n=48)
     studio.text(brand, 0, y - 0.0012, h * 0.5, 0.062, F.band_3, "Serif-Bold")
     studio.text("98 LBS.", 0, y - 0.0012, h * 0.5 - 0.05, 0.03, studio.ink, "Serif-Bold")
+
+
+def pin_map(w, h, image, z=2.0, lines=(), lamp_item="map-lamp"):
+    """A large framed wall map on a +Y wall at y = 0, centred at height z:
+    a cork-edged mount in an oak frame, and beside it a brass plate with a
+    lamp for each entry of `lines` (each a named item, so the game can
+    light it). Returns the map face's y."""
+    box(0, -0.012, z, w + 0.1, 0.024, h + 0.1, F.cork, 0.002)
+    trim(0, -0.026, z, w + 0.2, h + 0.2, 0.055, 0.055, oak)
+    trim(0, -0.03, z, w + 0.09, h + 0.09, 0.014, 0.05, ebony)
+    material, uv = image
+    studio.plane((0, -0.0255, z), w, h, material, uv)
+    if lines:
+        x = w / 2 + 0.29
+        ph = 0.2 + 0.19 * len(lines)
+        box(x, -0.008, z, 0.3, 0.016, ph, oak, 0.004)
+        box(x, -0.0175, z, 0.27, 0.004, ph - 0.03, bronze, 0.001)
+        for i, name in enumerate(lines):
+            zz = z + ph / 2 - 0.14 - i * 0.19
+            lathe(x, -0.019, zz + 0.035, [(0.03, 0), (0.03, 0.006), (0.024, 0.012), (0.021, 0.012), (0.021, 0.0)], brass, n=36, rot=(pi / 2, 0, 0))
+            for k, part in enumerate(name.split("\n")):
+                studio.text(part, x, -0.0198, zz - 0.022 - k * 0.027, 0.03, F.board_field, "Sans-Bold")
+    return -0.0255
+
+
+def newspaper(w, h, title, motto, dateline, columns, body=0.0125):
+    """A newspaper's front page as set type, flat on a +Y wall face at
+    y = 0 and centred on the origin: masthead, motto, a ruled dateline and
+    its columns (each a list of (heading, text))."""
+    box(0, -0.001, 0, w, 0.002, h, F.newsprint, 0)
+    y = -0.0024
+    top = h / 2
+    size = 0.105 * w / 0.6
+    while width(title, size, "Serif-Bold") > w * 0.86:
+        size *= 0.97
+    studio.text(title, 0, y, top - 0.055, size, None, "Serif-Bold", spacing=1.05)
+    studio.text(motto, 0, y, top - 0.106, 0.0185, None, "Serif-Italic")
+    for zz, t in ((top - 0.122, 0.0016), (top - 0.1255, 0.0006), (top - 0.1475, 0.0012)):
+        box(0, y + 0.0004, zz, w - 0.05, 0.0004, t, studio.ink, 0)
+    studio.text(dateline, 0, y, top - 0.1375, 0.0135, None, "Serif-Bold", spacing=1.1)
+    n = len(columns)
+    cw = (w - 0.06) / n
+    foot = -h / 2 + 0.03
+    for c, col in enumerate(columns):
+        x = -w / 2 + 0.03 + c * cw + 0.006
+        if c:
+            box(x - 0.006, y + 0.0004, (top - 0.155 + foot) / 2, 0.0006, 0.0004, top - 0.155 - foot, studio.ink, 0)
+        z = top - 0.17
+        for heading, text in col:
+            for line in wrap(heading, cw - 0.012, body * 1.45, "Serif-Bold") if heading else ():
+                studio.text(line, x + (cw - 0.012) / 2, y, z, body * 1.45, None, "Serif-Bold")
+                z -= body * 1.3
+            z -= body * 0.15
+            for line in wrap(text, cw - 0.012, body, "Serif-Regular"):
+                if z < foot + body * 0.5:
+                    break
+                studio.text(line, x, y, z, body, None, "Serif-Regular", align="LEFT")
+                z -= body * 0.99
+            z -= body * 0.7
+            if z > foot + 0.02:
+                box(x + (cw - 0.012) / 2, y + 0.0004, z + body * 0.3, cw * 0.3, 0.0004, 0.0008, studio.ink, 0)
+                z -= body * 0.9
+
+
+def mill_model(w=1.18, d=0.4, h=0.56):
+    """A cutaway model of a Minneapolis flour mill, open to -Y, standing on
+    z = 0 about 1.3 x 0.56 m with its ground: limestone walls six floors
+    high, a turbine in the race below, line shafts and belts, rollers,
+    purifiers, bolting reels and bins above, a mill race at one side and a
+    box car of wheat at the other."""
+    stone, trim_m, wood = F.limestone, F.limestone_dark, F.pine_wood
+    # The ground, with the race cut through it.
+    base = 0.09
+    box(0.045, 0.12, base / 2, w + 0.17, 0.46, base, F.model_ground, 0.004)
+    box(0.045, -0.165, 0.004, w + 0.17, 0.11, 0.008, F.model_ground, 0.002)
+    x0, x1 = -w / 2 + 0.16, w / 2 - 0.12
+    W, xm = x1 - x0, (x0 + x1) / 2
+    y0, y1 = -0.1, d - 0.12
+    D, ym = y1 - y0, (y0 + y1) / 2
+    floors = 6
+    fh = h / (floors + 0.6)
+    t = 0.014
+    # Back and side walls with windows; the front is cut away in steps.
+    holes = []
+    for f in range(floors):
+        for k in range(9):
+            holes.append((x0 + (k + 0.5) * W / 9, base + f * fh + fh * 0.55))
+    box(xm, y1, base + h * 0.46, W, t, h * 0.92, stone, 0.001)
+    for hx, hz in holes:
+        box(hx, y1 - t / 2 - 0.001, hz, 0.034, 0.003, fh * 0.52, F.model_window, 0)
+        box(hx, y1 + t / 2 + 0.001, hz, 0.034, 0.003, fh * 0.52, F.slot_dark, 0)
+        for s in (-1, 1):
+            box(hx, y1 + s * (t / 2 + 0.0024), hz - fh * 0.28, 0.042, 0.005, 0.005, trim_m, 0)
+    for x, s in ((x0, -1), (x1, 1)):
+        box(x, ym, base + h * 0.46, t, D, h * 0.92, stone, 0.001)
+        for f in range(floors):
+            for k in range(3):
+                yy = y0 + (k + 0.5) * D / 3
+                box(x + s * (t / 2 + 0.001), yy, base + f * fh + fh * 0.55, 0.003, 0.034, fh * 0.52, F.slot_dark, 0)
+                box(x - s * (t / 2 + 0.001), yy, base + f * fh + fh * 0.55, 0.003, 0.034, fh * 0.52, F.model_window, 0)
+    # The roof: a low gable, half of it lifted away to show the top floor.
+    zr = base + h * 0.92
+    for s, y in ((1, y1 - D * 0.24),):
+        with group((xm, y, zr + 0.022), rot=(-0.18, 0, 0)):
+            box(0, 0, 0, W + 0.04, D * 0.56, 0.008, F.slate_roof, 0.001)
+    box(xm, y1 + 0.004, zr, W + 0.03, 0.03, 0.012, trim_m, 0.001)
+    # Broken stone edges where the front was cut.
+    for x in (x0, x1):
+        for k in range(7):
+            box(x, y0 + 0.002, base + (k + 0.5) * h * 0.92 / 7, t + 0.004 * (k % 2), 0.008, h * 0.92 / 7 - 0.004, trim_m, 0.001)
+    # Floors, posts and beams.
+    for f in range(floors + 1):
+        z = base + f * fh
+        if f:
+            box(xm, ym, z - 0.003, W - t, D - t, 0.006, wood, 0)
+        if f < floors:
+            for k in range(6):
+                x = x0 + (k + 0.5) * W / 6
+                for y in (y0 + 0.02, ym + 0.04):
+                    box(x, y, z + fh / 2, 0.007, 0.007, fh, F.barrel_oak, 0)
+        if f:
+            for y in (y0 + 0.02, ym + 0.04):
+                box(xm, y, z - 0.011, W - t, 0.009, 0.01, F.barrel_oak, 0)
+    # Power: the turbine in its case under the floor, bevel gears, the line
+    # shaft along the ground floor, belts up through the building.
+    tx = x0 + 0.09
+    lathe(tx, y0 - 0.02, 0.012, [(0, 0), (0.04, 0), (0.044, 0.01), (0.036, 0.034), (0.05, 0.04), (0.05, 0.05), (0, 0.05)], F.worn_steel, n=36)
+    for k in range(14):
+        a = tau * k / 14
+        with group((tx + 0.042 * cos(a), y0 - 0.02 + 0.042 * sin(a), 0.035), rot=(0, 0, a + 0.6)):
+            box(0, 0, 0, 0.012, 0.0016, 0.03, F.worn_steel, 0)
+    bar((tx, y0 - 0.02, 0.05), (tx, y0 - 0.02, base + fh * 0.72), 0.005, studio.iron)
+    lathe(tx, y0 - 0.02, base + fh * 0.66, [(0.006, 0), (0.027, 0.0), (0.018, 0.012), (0.006, 0.012)], brass, n=28)
+    shaft_y, shaft_z = y0 + 0.055, base + fh * 0.8
+    bar((tx + 0.02, y0 - 0.02, base + fh * 0.72), (tx + 0.05, y0 - 0.02, base + fh * 0.72), 0.004, studio.iron)
+    lathe(tx + 0.02, y0 - 0.02, base + fh * 0.72, [(0.005, 0), (0.016, 0), (0.024, 0.012), (0.005, 0.012)], brass, n=28, rot=(0, -pi / 2, 0))
+    for f in range(floors - 1):
+        bar((x0 + 0.02, shaft_y, shaft_z + f * fh), (x1 - 0.02, shaft_y, shaft_z + f * fh), 0.0032, studio.iron)
+        for k in range(5):
+            x = x0 + (k + 0.62) * W / 5.4
+            lathe(x, shaft_y, shaft_z + f * fh, [(0.003, -0.006), (0.016, -0.006), (0.0165, 0), (0.016, 0.006), (0.003, 0.006)], F.enamel_red, n=24, rot=(0, pi / 2, 0))
+    for f in range(floors - 2):
+        x = x0 + 0.055 + (f % 2) * 0.02
+        for s in (-1, 1):
+            box(x, shaft_y + s * 0.0165, shaft_z + (f + 0.5) * fh, 0.011, 0.0014, fh, F.strap, 0)
+        lathe(x, shaft_y, shaft_z + f * fh, [(0.003, -0.008), (0.0172, -0.008), (0.0172, 0.008), (0.003, 0.008)], F.enamel_red, n=24, rot=(0, pi / 2, 0))
+    # First floor: packing. Barrels, sacks, a chute.
+    rnd = Random(1881)
+    for k in range(13):
+        x, y = x0 + 0.13 + (k % 7) * 0.042 + rnd.uniform(-0.004, 0.004), y0 + 0.02 + (k // 7) * 0.045
+        lathe(x + 0.12, y + 0.05, base + 0.001, [(0, 0), (0.012, 0), (0.0145, 0.014), (0.0145, 0.02), (0.012, 0.034), (0.0105, 0.034), (0.0105, 0.031), (0, 0.031)], F.barrel_oak, n=20)
+    for k in range(9):
+        with group((x1 - 0.2 + (k % 5) * 0.034, y0 + 0.03 + (k // 5) * 0.036, base + 0.001), rot=(0, 0, rnd.uniform(-0.3, 0.3))):
+            pillow(0.026, 0.017, 0.04, F.burlap, n=12, rings=6)
+    # Second floor: roller stands in a row.
+    z2 = base + fh
+    for k in range(7):
+        x = x0 + 0.075 + (k + 0.4) * (W - 0.12) / 7
+        box(x, y0 + 0.09, z2 + 0.018, 0.046, 0.034, 0.036, F.enamel_green, 0.003)
+        for s in (-1, 1):
+            cyl(x + s * 0.011, y0 + 0.07, z2 + 0.03, 0.0085, 0.006, brass, rot=(pi / 2, 0, 0), n=20)
+        mesh(wood.name, [(x - 0.022, y0 + 0.075, z2 + 0.056), (x + 0.022, y0 + 0.075, z2 + 0.056), (x + 0.022, y0 + 0.107, z2 + 0.056), (x - 0.022, y0 + 0.107, z2 + 0.056), (x - 0.009, y0 + 0.085, z2 + 0.036), (x + 0.009, y0 + 0.085, z2 + 0.036), (x + 0.009, y0 + 0.097, z2 + 0.036), (x - 0.009, y0 + 0.097, z2 + 0.036)], [(0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], F.barrel_oak, uv=[(0.6, 0.1), (0.65, 0.1), (0.65, 0.13), (0.6, 0.13)] * 2)
+    # Third: purifiers. Fourth: bolting reels. Fifth: bins with hoppers.
+    z3, z4, z5 = (base + i * fh for i in (2, 3, 4))
+    for k in range(5):
+        x = x0 + 0.1 + (k + 0.4) * (W - 0.14) / 5
+        box(x, y0 + 0.1, z3 + 0.024, 0.078, 0.052, 0.036, F.barrel_oak, 0.002)
+        box(x, y0 + 0.0735, z3 + 0.026, 0.06, 0.002, 0.02, F.slot_dark, 0)
+        for sx in (-1, 1):
+            box(x + sx * 0.032, y0 + 0.1, z3 + 0.004, 0.006, 0.05, 0.008, studio.iron, 0)
+        lathe(x + 0.02, y0 + 0.1, z3 + 0.042, [(0, 0), (0.009, 0), (0.009, 0.016), (0, 0.016)], F.tin, n=16)
+    for k in range(4):
+        x = x0 + 0.12 + (k + 0.45) * (W - 0.16) / 4
+        for y in (y0 + 0.055, y0 + 0.12):
+            lathe(x, y, z4 + 0.034, [(0, -0.05), (0.017, -0.05), (0.018, -0.046), (0.017, -0.044), (0.017, 0.044), (0.018, 0.046), (0.017, 0.05), (0, 0.05)], F.burlap, n=6, rot=(0, pi / 2, 0))
+            for q in range(-2, 3):
+                lathe(x + q * 0.022, y, z4 + 0.034, [(0.0175, -0.0016), (0.0188, 0), (0.0175, 0.0016)], F.barrel_oak, n=6, rot=(0, pi / 2, 0))
+            for sx in (-1, 1):
+                box(x + sx * 0.054, y, z4 + 0.02, 0.005, 0.028, 0.04, F.barrel_oak, 0)
+    for k in range(5):
+        x = x0 + 0.1 + (k + 0.42) * (W - 0.14) / 5
+        box(x, y0 + 0.1, z5 + 0.048, 0.092, 0.08, 0.05, wood, 0.001)
+        for q in range(3):
+            box(x, y0 + 0.0585, z5 + 0.032 + q * 0.016, 0.094, 0.003, 0.003, F.barrel_oak, 0)
+        lathe(x, y0 + 0.1, z5 + 0.0, [(0.006, 0.0), (0.03, 0.024)], F.tin, n=4)
+    # Top: dust collectors and the elevator heads; legs down through it all.
+    z6 = base + 5 * fh
+    for k in range(4):
+        x = x0 + 0.12 + (k + 0.4) * (W - 0.2) / 4
+        lathe(x, y0 + 0.11, z6 + 0.004, [(0.004, 0), (0.026, 0.036), (0.026, 0.056), (0.012, 0.06), (0.012, 0.07), (0, 0.07)], F.tin, n=24)
+    for x in (x0 + 0.03, x1 - 0.045, x1 - 0.075):
+        box(x, y0 + 0.13, base + h * 0.47, 0.011, 0.02, h * 0.92, F.barrel_oak, 0.001)
+        box(x, y0 + 0.13, base + h * 0.945, 0.03, 0.034, 0.03, F.barrel_oak, 0.004)
+    # Spouts slanting from floor to floor.
+    for a, b in (((0.2, z5), (0.27, z4 + 0.055)), ((0.45, z5), (0.4, z4 + 0.055)), ((0.62, z4), (0.55, z3 + 0.06)), ((0.33, z4), (0.38, z3 + 0.06)), ((0.24, z3), (0.3, z2 + 0.056)), ((0.7, z3), (0.66, z2 + 0.056)), ((0.5, z2), (0.44, base + 0.05))):
+        bar((x0 + a[0] * W, y0 + 0.075, a[1]), (x0 + b[0] * W, y0 + 0.075, b[1]), 0.0042, F.tin, n=10)
+    # The race: water in from the river side through an arch, out below.
+    box(x0 - 0.085, ym - 0.03, base + 0.004, 0.09, 0.44, 0.012, F.water_glass, 0.002)
+    for s in (-1, 1):
+        box(x0 - 0.085 + s * 0.05, ym - 0.03, base + 0.01, 0.014, 0.46, 0.03, trim_m, 0.002)
+    # The tail race: open water along the front of the cut.
+    box(0.045, -0.165, 0.01, w + 0.165, 0.09, 0.006, F.water_glass, 0)
+    for k in range(27):
+        box(-w / 2 - 0.018 + k * 0.05, -0.1115, base * 0.72, 0.047, 0.004, base * 0.5, trim_m, 0.001)
+        box(-w / 2 + 0.006 + k * 0.05, -0.1115, base * 0.24, 0.047, 0.004, base * 0.42, trim_m, 0.001)
+    # A box car of wheat at the east door on its siding.
+    cx = x1 + 0.085
+    for s in (-1, 1):
+        box(cx + s * 0.02, ym - 0.02, base + 0.004, 0.004, 0.5, 0.005, F.rail_steel, 0)
+    for k in range(13):
+        box(cx, ym - 0.25 + k * 0.038, base + 0.001, 0.066, 0.012, 0.004, F.tie_wood, 0)
+    box(cx, ym - 0.03, base + 0.053, 0.066, 0.26, 0.066, F.enamel_red, 0.002)
+    box(cx, ym - 0.03, base + 0.089, 0.074, 0.27, 0.006, F.slot_dark, 0.002)
+    for s in (-1, 1):
+        box(cx + s * 0.0336, ym - 0.03, base + 0.052, 0.002, 0.06, 0.056, F.barrel_oak, 0)
+        for q in range(9):
+            box(cx + s * 0.0333, ym - 0.145 + q * 0.029, base + 0.053, 0.0012, 0.0014, 0.062, F.slot_dark, 0)
+        for y in (-0.12, -0.085, 0.035, 0.07):
+            cyl(cx + s * 0.02, ym + y - 0.005, base + 0.0145, 0.0085, 0.006, F.worn_steel, rot=(0, pi / 2, 0), n=20)
+
+
+# ---- Living rooms and studios, 1930s to 1970s ----------------------------------
+
+
+def cabinet_radio(w=0.68, d=0.36, h=1.04, dial="radio-dial"):
+    """A 1930s floor radio, front to -Y: a walnut cabinet with a stepped
+    top and fluted corner columns, grille cloth behind three tall bars, a
+    lit round tuning dial over a row of knobs. The dial and its tuning
+    knob are the item `dial`; the needle is the game's. mark('furniture')."""
+    mark("furniture", w=w, d=d, h=h)
+    wood, dark = F.walnut_cabinet, ebony
+    f = -d / 2
+    box(0, 0.01, 0.045, w + 0.03, d - 0.02, 0.09, dark, 0.012)
+    box(0, 0.012, 0.09 + (h - 0.17) / 2, w - 0.02, d - 0.03, h - 0.17, wood, 0.01)
+    # Stepped top with a waterfall front.
+    for k, (g, t) in enumerate(((0.03, 0.03), (0.0, 0.026), (-0.06, 0.022))):
+        z = h - 0.08 + sum((0.03, 0.026, 0.022)[:k])
+        box(0, 0.006, z + t / 2, w + g, d + g * 0.5, t, wood if k != 1 else dark, 0.011)
+    # Corner columns, fluted.
+    for sx in (-1, 1):
+        x = sx * (w / 2 - 0.045)
+        box(x, f + 0.018, 0.52, 0.085, 0.03, h - 0.24, wood, 0.012)
+        for k in range(4):
+            bar((x - 0.024 + k * 0.016, f + 0.003, 0.17), (x - 0.024 + k * 0.016, f + 0.003, 0.87), 0.0052, dark, n=10)
+        box(x, f + 0.016, 0.115, 0.096, 0.04, 0.05, dark, 0.006)
+        box(x, f + 0.016, 0.915, 0.096, 0.04, 0.035, dark, 0.006)
+    gw = w - 0.2
+    # The grille: cloth, a moulded arch, three bars that bend together.
+    z0, z1 = 0.13, 0.55
+    box(0, f + 0.024, (z0 + z1) / 2, gw, 0.004, z1 - z0, F.grille_cloth, 0)
+    for z in (z0, z1):
+        box(0, f + 0.012, z, gw + 0.03, 0.026, 0.026, dark, 0.006)
+    for k in (-1, 0, 1):
+        x = k * gw * 0.25
+        pts = [(x * (1 - 0.75 * max(0, (t - 0.55) / 0.45) ** 2), f + 0.012, z0 + (z1 - z0) * t) for t in [i / 14 for i in range(15)]]
+        strap(pts, 0.03, wood, 0.014, up=(0, -1, 0))
+    for z in (0.235, 0.34):
+        box(0, f + 0.013, z, gw, 0.012, 0.011, dark, 0.004)
+    # The face: burled panel, the dial, knobs.
+    box(0, f + 0.012, 0.735, gw + 0.02, 0.02, 0.33, F.walnut_burl, 0.005)
+    trim(0, f + 0.002, 0.735, gw + 0.02, 0.33, 0.01, 0.012, dark)
+    with item(dial):
+        rot = (pi / 2, 0, 0)
+        lathe(0, f + 0.002, 0.79, [(0.094, 0), (0.094, 0.008), (0.084, 0.014), (0.078, 0.012), (0.078, 0.0)], brass, n=56, rot=rot)
+        lathe(0, f + 0.0005, 0.79, [(0, 0.003), (0.079, 0.003)], F.dial_glow, n=48, rot=rot)
+        for k in range(12):
+            a = pi * 1.25 - k * pi * 1.5 / 11
+            r0 = 0.058
+            bar((r0 * cos(a), f - 0.0032, 0.79 + r0 * sin(a)), (0.07 * cos(a), f - 0.0032, 0.79 + 0.07 * sin(a)), 0.0009, studio.ink, n=6)
+            if k % 2 == 0:
+                studio.text(str(55 + (k // 2) * 21), 0.046 * cos(a), f - 0.0034, 0.79 + 0.046 * sin(a), 0.0135, studio.ink, "Sans-Bold")
+        studio.text("KILOCYCLES", 0, f - 0.0034, 0.742, 0.0095, studio.ink, "Sans-Bold")
+        lathe(0, f - 0.002, 0.64, [(0.03, 0), (0.03, 0.01), (0.024, 0.026), (0.0, 0.028)], F.bakelite, n=36, rot=rot)
+        for k in range(18):
+            a = tau * k / 18
+            ball(0.0285 * cos(a), f - 0.012, 0.64 + 0.0285 * sin(a), 0.003, 0.009, 0.003, F.bakelite, n=8)
+    for x, name in ((-0.145, "TONE"), (0.145, "VOLUME")):
+        lathe(x, f - 0.002, 0.64, [(0.021, 0), (0.021, 0.008), (0.017, 0.02), (0, 0.021)], F.bakelite, n=28, rot=(pi / 2, 0, 0))
+        studio.text(name, x, f + 0.0012, 0.603, 0.0125, F.banner_gold, "Sans-Bold", spacing=1.2)
+    studio.text("TUNING", 0, f + 0.0012, 0.592, 0.0125, F.banner_gold, "Sans-Bold", spacing=1.2)
+    light((0, f - 0.04, 0.79), 0.35, "ffce8a", 0.03, (0, f - 0.4, 0.72), 1.7)
+
+
+def club_chair(m=None, w=0.86, d=0.86):
+    """A deep 1930s club chair in mohair plush, seat toward -Y: rolled
+    arms, a loose cushion, a channelled back, walnut feet. mark('seat')."""
+    m = m or F.mohair
+    mark("seat", free=True)
+    for sx in (-1, 1):
+        for y in (-d / 2 + 0.08, d / 2 - 0.08):
+            lathe(sx * (w / 2 - 0.09), y, 0, [(0, 0), (0.02, 0), (0.032, 0.05), (0.034, 0.075), (0, 0.075)], F.walnut_cabinet, n=20)
+    with group((0, 0.0, 0.07)):
+        pillow(w - 0.1, d - 0.06, 0.24, m, square=0.12, flat=0.22)
+    # Seat cushion, piped.
+    cw = w - 0.36
+    with group((0, -0.09, 0.3)):
+        pillow(cw, d - 0.24, 0.17, m, square=0.16, flat=0.36, puff=0.03)
+        for z in (0.028, 0.142):
+            pts = []
+            for i in range(44):
+                a = tau * i / 44
+                pts.append((_power(cos(a), 0.16) * (cw / 2 - 0.004), _power(sin(a), 0.16) * ((d - 0.24) / 2 - 0.004), z))
+            tube(pts, 0.0065, F.mohair_dark, closed=True)
+    # Arms: a rolled profile swept front to back.
+    for sx in (-1, 1):
+        prof = []
+        for i in range(27):
+            a = -pi * 0.32 + (pi * 1.42) * i / 26
+            prof.append((0.095 * cos(a) + 0.012, 0.525 + 0.085 * sin(a)))
+        prof = [(0.088, 0.1), (0.09, 0.3)] + prof + [(-0.07, 0.42), (-0.072, 0.28), (-0.072, 0.1)]
+        rows = []
+        for j in range(9):
+            t = j / 8
+            y = -d / 2 + 0.015 + (d - 0.1) * t
+            swell = 1 + 0.03 * sin(pi * t)
+            rows.append([(sx * (w / 2 - 0.115 + p * swell), y, z - 0.012 * t) for p, z in prof])
+        if sx > 0:
+            rows.reverse()
+        grid(rows, m, closed=True)
+        front = [(sx * (w / 2 - 0.115 + p), -d / 2 + 0.015, z) for p, z in prof]
+        cx, cz = sx * (w / 2 - 0.107), 0.44
+        verts = front + [(cx, -d / 2 - 0.006, 0.3), (cx, -d / 2 - 0.008, 0.52)]
+        n = len(front)
+        faces = []
+        for i in range(n):
+            k = (i + 1) % n
+            c = n + (1 if (front[i][2] + front[k][2]) / 2 > 0.4 else 0)
+            faces.append((i, k, c) if sx > 0 else (k, i, c))
+            j = (k + 1) % n
+            c2 = n + (1 if (front[k][2] + front[j][2]) / 2 > 0.4 else 0)
+            if c2 != c:
+                faces.append((k, c2, c) if sx > 0 else (k, c, c2))
+        mesh(m.name, verts, faces, m, True)
+        tube(front, 0.0065, F.mohair_dark, closed=True)
+        lathe(cx, -d / 2 - 0.004, 0.532, [(0, 0.012), (0.016, 0.009), (0.022, 0)], F.mohair_dark, n=20, rot=(pi / 2, 0, 0))
+    # The back: five channels rising to a soft crest, leaning.
+    n = 5
+    bw = w - 0.2
+    with group((0, d / 2 - 0.2, 0.3), rot=(-0.17, 0, 0)):
+        for k in range(n):
+            x = -bw / 2 + (k + 0.5) * bw / n
+            crest = 0.56 - 0.055 * abs(k - 2) ** 1.5 / 2.8
+            with group((x, 0, 0)):
+                pillow(bw / n + 0.006, 0.19, crest, m, square=0.55, flat=0.3, n=24, rings=16)
+        with group((0, 0.075, -0.08)):
+            pillow(w - 0.09, 0.13, 0.62, m, square=0.2, flat=0.25)
+
+
+def floor_lamp(h=1.62, watts=9.0):
+    """A turned brass floor lamp with a pleated silk shade, lit."""
+    mark("furniture", w=0.42, d=0.42, h=h, round=True)
+    lathe(0, 0, 0, [(0, 0), (0.14, 0), (0.145, 0.01), (0.12, 0.022), (0.05, 0.034), (0.026, 0.06), (0.016, 0.09), (0.013, 0.12), (0.013, 0.6), (0.022, 0.62), (0.026, 0.64), (0.016, 0.67), (0.012, 0.7), (0.012, h - 0.36), (0.02, h - 0.34), (0.014, h - 0.31), (0, h - 0.3)], aged, n=40)
+    n = 60
+    z0, z1, r0, r1 = h - 0.31, h, 0.225, 0.125
+    outer, inner = [], []
+    for j in range(7):
+        t = j / 6
+        r = r0 + (r1 - r0) * (1 - (1 - t) ** 1.6)
+        outer.append([((r + 0.0028 * (-1) ** i) * cos(tau * i / n), (r + 0.0028 * (-1) ** i) * sin(tau * i / n), z0 + (z1 - z0) * t) for i in range(n)])
+        inner.append([((r - 0.004) * cos(tau * i / n), (r - 0.004) * sin(tau * i / n), z0 + (z1 - z0) * t) for i in range(n)])
+    grid(outer, F.silk_shade, closed=True)
+    grid(inner[::-1], F.silk_shade, closed=True)
+    for r, z in ((r0, z0), (r1, z1)):
+        ring(0, 0, z, r, 0.0045, F.mohair_dark, n=48)
+    for i in range(72):
+        a = tau * i / 72
+        bar((r0 * cos(a), r0 * sin(a), z0), (r0 * cos(a), r0 * sin(a), z0 - 0.034), 0.0021, F.mohair_dark, n=5)
+    light((0, 0, z0 + 0.05), watts, "ffd49a", 0.06)
+    light((0, 0, z1 + 0.02), watts * 0.4, "ffd49a", 0.05, (0, 0, z1 + 1), 1.4)
+
+
+def braided_rug(a=1.25, b=0.95, colours=None):
+    """An oval rag rug: one braid coiled out from the middle, its colour
+    changing every few turns, flat on z = 0."""
+    colours = colours or (F.rug_a, F.rug_b, F.rug_c, F.rug_b)
+    pitch = 0.034
+    core = a - b
+    turns = int(b / pitch)
+    for k in range(turns):
+        r = (k + 0.6) * pitch
+        n = max(24, int((2 * pi * r + 4 * core) / 0.05))
+        pts = []
+        for i in range(n):
+            s = (2 * pi * r + 4 * core) * i / n
+            # A stadium: two straights and two half rounds.
+            if s < 2 * core:
+                p = (-core + s, -r)
+            elif s < 2 * core + pi * r:
+                t = (s - 2 * core) / r - pi / 2
+                p = (core + r * cos(t), r * sin(t))
+            elif s < 4 * core + pi * r:
+                p = (core - (s - 2 * core - pi * r), r)
+            else:
+                t = (s - 4 * core - pi * r) / r + pi / 2
+                p = (-core + r * cos(t), r * sin(t))
+            pts.append((p[0], p[1], 0.008 + 0.0025 * (-1) ** i))
+        m = colours[(k // 3) % len(colours)]
+        rows = []
+        for i, (x, y, z) in enumerate(pts):
+            q, p = pts[(i + 1) % n], pts[i - 1]
+            dx, dy = q[0] - p[0], q[1] - p[1]
+            ln = hypot(dx, dy) or 1
+            nx, ny = dy / ln, -dx / ln
+            w = pitch * 0.52 * (1 + 0.1 * (-1) ** i)
+            rows.append([(x + nx * w * c, y + ny * w * c, z * 0.2 + 0.0135 * (1 - c * c) ** 0.5 + 0.0015 * (-1) ** (i + (c > 0))) for c in (-1, -0.6, 0, 0.6, 1)])
+        rows.append(rows[0])
+        grid(rows, m)
+
+
+def shag_rug(w=2.0, d=1.5, seed=70, m=None):
+    """A thick shag rug, flat on z = 0: rounded corners and a pile of
+    ragged tufts."""
+    m = m or F.shag
+    rnd = Random(seed)
+    nx, ny = int(w / 0.022), int(d / 0.022)
+    rows = []
+    for j in range(ny + 1):
+        row = []
+        for i in range(nx + 1):
+            u, v = -1 + 2 * i / nx, -1 + 2 * j / ny
+            # Pull the corners in.
+            k = 1 - 0.035 * (u * u * v * v) ** 2
+            edge = min(i, nx - i, j, ny - j)
+            z = 0.002 if edge == 0 else 0.026 + rnd.uniform(-0.0075, 0.0075)
+            row.append((u * w / 2 * k + rnd.uniform(-0.008, 0.008), v * d / 2 * k + rnd.uniform(-0.008, 0.008), z))
+        rows.append(row)
+    return grid(rows, m)
+
+
+def console_television(w=1.12, d=0.44, h=0.82, screen="tv-screen", knob="tv-knob"):
+    """A 1960s console television, front to -Y: a walnut lowboy on tapered
+    legs, a bulging picture tube in a gilt mask, a speaker panel in woven
+    cloth, a channel dial (item `knob`) and rabbit-ear aerial. The glass is
+    item `screen`; the game lights it. mark('furniture')."""
+    mark("furniture", w=w, d=d, h=h)
+    wood = F.walnut_cabinet
+    f = -d / 2
+    leg = 0.2
+    for sx in (-1, 1):
+        for y in (f + 0.07, d / 2 - 0.07):
+            with group((sx * (w / 2 - 0.1), y, leg), rot=(0.09 if y > 0 else -0.09, -sx * 0.1, 0)):
+                lathe(0, 0, -leg, [(0, 0), (0.0115, 0), (0.012, 0.022), (0.024, leg + 0.01), (0, leg + 0.01)], wood, n=20)
+                lathe(0, 0, -leg, [(0.0125, 0), (0.013, 0.03), (0, 0.03)], brass, n=20)
+    zc = (leg + h) / 2
+    H = h - leg
+    # The case: four boards round a recessed face.
+    box(0, 0, h - 0.014, w, d, 0.028, wood, 0.005)
+    box(0, 0, leg + 0.014, w, d, 0.028, wood, 0.005)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.013), 0, zc, 0.026, d, H - 0.05, wood, 0.004)
+    box(0, 0.02, zc, w - 0.05, d - 0.05, H - 0.055, F.slot_dark, 0)
+    y = f + 0.02
+    tw = w * 0.62
+    cx = -w / 2 + 0.03 + tw / 2
+    # The tube mask and the glass.
+    box(cx, y, zc, tw - 0.01, 0.012, H - 0.066, F.tv_mask, 0.004)
+    sw, sh = tw - 0.09, H - 0.15
+    frame_m = brass
+    with item(screen):
+        rows = []
+        for j in range(13):
+            v = -1 + j / 6
+            row = []
+            for i in range(17):
+                u = -1 + i / 8
+                k = 1 - 0.06 * v * v
+                l = 1 - 0.06 * u * u
+                row.append((cx + u * sw / 2 * k, y - 0.008 - 0.03 * (1 - u * u) * (1 - v * v), zc + v * sh / 2 * l))
+            rows.append(row)
+        grid(rows, F.tv_glass, name="tv-glass", uv=[(i / 16, j / 12) for j in range(13) for i in range(17)])
+    pts = []
+    for i in range(64):
+        a = tau * i / 64
+        pts.append((cx + _power(cos(a), 0.28) * (sw / 2 + 0.004), y - 0.01, zc + _power(sin(a), 0.28) * (sh / 2 + 0.004)))
+    tube(pts, 0.0065, frame_m, closed=True)
+    # Speaker cloth, slats and the controls.
+    sx0, sx1 = cx + tw / 2 + 0.008, w / 2 - 0.032
+    sc, spw = (sx0 + sx1) / 2, sx1 - sx0
+    box(sc, y, leg + 0.03 + 0.15, spw, 0.012, 0.29, F.grille_cloth, 0)
+    for k in range(7):
+        box(sc, y - 0.01, leg + 0.055 + k * 0.042, spw, 0.012, 0.009, wood, 0.002)
+    top = h - 0.034
+    box(sc, y, (leg + 0.33 + top) / 2, spw, 0.014, top - leg - 0.34, F.tv_mask, 0.003)
+    rot = (pi / 2, 0, 0)
+    kz = top - 0.11
+    lathe(sc, y - 0.0075, kz, [(0.082, 0), (0.082, 0.002), (0, 0.002)], F.worn_steel, n=56, rot=rot)
+    for k in range(12):
+        a = pi / 2 - tau * k / 12
+        studio.text(str(k + 2), sc + 0.067 * cos(a), y - 0.0102, kz + 0.067 * sin(a), 0.019, studio.ink, "Sans-Bold")
+    with item(knob):
+        lathe(sc, y - 0.0095, kz, [(0.052, 0), (0.052, 0.01), (0.047, 0.022), (0, 0.024)], F.bakelite, n=48, rot=rot)
+        lathe(sc, y - 0.0095, kz, [(0.036, 0.0235), (0.036, 0.026), (0, 0.026)], brass, n=40, rot=rot)
+        box(sc, y - 0.041, kz, 0.014, 0.016, 0.09, F.bakelite, 0.004)
+        box(sc, y - 0.0495, kz + 0.032, 0.003, 0.001, 0.022, F.enamel_white, 0)
+    for k in (-1, 0, 1):
+        lathe(sc + k * 0.055, y - 0.006, leg + 0.365, [(0.013, 0), (0.013, 0.008), (0.01, 0.014), (0, 0.015)], brass, n=24, rot=rot)
+    # Rabbit ears.
+    with group((-w * 0.12, 0.03, h)):
+        lathe(0, 0, 0, [(0, 0), (0.055, 0), (0.055, 0.01), (0.03, 0.035), (0.013, 0.045), (0, 0.047)], F.bakelite, n=36)
+        for sx, lean in ((-1, 0.62), (1, 0.42)):
+            tip = (sx * 0.56 * sin(lean) * 1.1, 0.03, 0.04 + 0.56 * cos(lean))
+            bar((sx * 0.008, 0, 0.042), tuple(0.5 * (a + b) for a, b in zip((sx * 0.008, 0, 0.042), tip)), 0.0034, F.worn_steel, n=10)
+            bar((sx * 0.008, 0, 0.042), tip, 0.0021, F.worn_steel, n=8)
+            ball(*tip, 0.006, 0.006, 0.006, F.worn_steel, n=12)
+
+
+def beanbag(r=0.44, h=0.62, m=None, seed=7):
+    """A vinyl beanbag slumped into a seat facing -Y."""
+    m = m or F.vinyl_orange
+    mark("seat", free=True)
+    rows = []
+    n = 56
+    shape = _curve([(0.0, 0.0, 0.0), (0.7, 0.0, 0.0), (0.96, 0.0, 0.03), (1.06, 0.0, 0.16), (1.04, 0.0, 0.32), (0.93, 0.0, 0.52), (0.72, 0.0, 0.72), (0.42, 0.0, 0.88), (0.17, 0.0, 0.97), (0.0, 0.0, 1.0)], 26)
+    for k, _, t in shape:
+        row = []
+        for i in range(n):
+            a = tau * i / n
+            seam = 1 - 0.022 * max(0.0, cos(3 * a)) ** 20
+            wr = 1 + 0.02 * sin(9 * a + 7 * t) * sin(5 * t + 3 * a) + 0.012 * sin(17 * a) * max(0.0, t - 0.6)
+            x = r * k * cos(a) * seam * wr
+            y = r * k * sin(a) * seam * wr + 0.15 * t * t
+            dent = max(0.0, 1 - ((x / (r * 0.72)) ** 2 + ((y + 0.13) / (r * 0.7)) ** 2)) ** 0.8
+            row.append((x, y, max(0.0, h * t - 0.2 * dent * t)))
+        rows.append(row)
+    grid(rows, m, closed=True)
+    lathe(0, 0.15, h - 0.006, [(0, 0.012), (0.02, 0.009), (0.026, 0)], F.bakelite, n=24)
+
+
+def pole_lamp(h=2.05, watts=5.0):
+    """A 1960s floor lamp: three spun cones on a brass pole, lit."""
+    mark("furniture", w=0.34, d=0.34, h=h, round=True)
+    lathe(0, 0, 0, [(0, 0), (0.15, 0), (0.15, 0.016), (0.02, 0.026), (0, 0.026)], brass, n=48)
+    bar((0, 0, 0.02), (0, 0, h), 0.0105, brass, n=20)
+    ball(0, 0, h, 0.016, 0.016, 0.016, brass, n=20)
+    for k, (z, a, m) in enumerate(((h - 0.14, -2.5, F.vinyl_orange), (h - 0.44, -0.7, F.enamel_white), (h - 0.74, -1.75, F.enamel_green))):
+        d = (cos(a), sin(a))
+        bar((0, 0, z), (d[0] * 0.07, d[1] * 0.07, z), 0.006, brass, n=12)
+        with group((d[0] * 0.085, d[1] * 0.085, z), rot=(0, 0, a + pi / 2)):
+            with group((0, 0, 0), rot=(-0.65, 0, 0)):
+                rot = (pi / 2, 0, 0)
+                lathe(0, 0.03, 0, [(0, -0.012), (0.02, -0.01), (0.026, 0.0), (0.034, 0.05), (0.066, 0.17), (0.0645, 0.17), (0.032, 0.05), (0.022, 0.01), (0, 0.006)], m, n=40, rot=rot)
+                ball(0, -0.1, 0, 0.026, 0.032, 0.026, studio.opalescent, n=20)
+        light((d[0] * 0.24, d[1] * 0.24, z - 0.12), watts, "ffd9a4", 0.04, (d[0] * 1.0, d[1] * 1.0, z - 0.9), 1.5)
+
+
+def starburst_clock(r=0.3):
+    """A 1960s sunburst wall clock on a +Y wall at y = 0: brass and walnut
+    rays round a small dial, hands at ten past ten."""
+    rot = (pi / 2, 0, 0)
+    for k in range(24):
+        a = tau * k / 24
+        ln = r if k % 2 == 0 else r * 0.74
+        with group((0, -0.02, 0), rot=(0, -a, 0)):
+            box((0.09 + ln) / 2, 0, 0, ln - 0.09, 0.005 if k % 2 else 0.009, 0.008 if k % 2 else 0.018, brass if k % 2 else F.walnut_cabinet, 0.002)
+            if k % 2 == 0:
+                ball(ln, 0, 0, 0.011, 0.008, 0.011, brass, n=16)
+    lathe(0, 0, 0, [(0.1, 0), (0.1, 0.028), (0.094, 0.036), (0.088, 0.03), (0, 0.03)], brass, n=56, rot=rot)
+    lathe(0, 0, 0, [(0, 0.031), (0.088, 0.031)], F.enamel_white, n=48, rot=rot)
+    for k in range(12):
+        a = tau * k / 12
+        with group((0.072 * sin(a), -0.0315, 0.072 * cos(a)), rot=(0, a, 0)):
+            box(0, 0, 0, 0.004, 0.0008, 0.016 if k % 3 == 0 else 0.009, studio.ink, 0)
+    for a, ln, t in ((-1.02, 0.045, 0.006), (1.05, 0.066, 0.004)):
+        with group((0, -0.0335, 0), rot=(0, a, 0)):
+            box(0, 0, ln / 2 - 0.006, t, 0.001, ln, studio.black, 0)
+    lathe(0, 0, 0, [(0.007, 0.03), (0.007, 0.037), (0, 0.038)], brass, n=16, rot=rot)
+
+
+def on_air(name="on-air"):
+    """A studio warning light on a +Y wall at y = 0: a steel box with a lit
+    red glass front lettered ON AIR (item `name`)."""
+    box(0, -0.055, 0, 0.56, 0.11, 0.2, studio.black, 0.012)
+    trim(0, -0.112, 0, 0.55, 0.19, 0.018, 0.014, F.worn_steel)
+    with item(name):
+        box(0, -0.111, 0, 0.512, 0.004, 0.152, F.on_air_glass, 0)
+        studio.text("ON AIR", 0, -0.1145, 0, 0.125, F.on_air_type, "Sans-Bold", spacing=1.08)
+
+
+def program_log(w=2.3, h=1.2, rows=6, z=1.72):
+    """A radio station's program log as a wall board, on a +Y wall at
+    y = 0: ruled rows with a brass rail for each entry. Returns the rows'
+    centre heights, top first; the game hangs the entries."""
+    box(0, -0.016, z, w, 0.032, h, F.log_green, 0.003)
+    trim(0, -0.02, z, w + 0.05, h + 0.05, 0.032, 0.044, oak)
+    top = z + h / 2 - 0.2
+    step = (h - 0.25) / rows
+    out = []
+    for i in range(rows):
+        zz = top - (i + 0.5) * step
+        out.append(zz)
+        box(-w / 2 + 0.15, -0.0325, zz, 0.2, 0.002, step * 0.72, F.board_field, 0)
+        studio.text(str(i + 1), -w / 2 + 0.15, -0.0345, zz, step * 0.62, None, "Serif-Bold")
+        box(0.1, -0.0325, zz, w - 0.36, 0.002, step * 0.78, F.slot_dark, 0)
+        for s in (-1, 1):
+            box(0.1, -0.036, zz + s * step * 0.43, w - 0.34, 0.01, 0.011, brass, 0.002)
+    return out
+
+
+def capitol(w=1.3):
+    """A model of Minnesota's State Capitol, front to -Y, on z = 0: about
+    1.3 m wide, 0.72 m deep over its terrace and 0.76 m tall. White marble
+    over a grey granite foot, three pavilions, an arcade and gallery over
+    the front steps with six statues and the golden horses above them, a
+    colonnaded drum and a tall ribbed dome under a lantern."""
+    s = w / 1.3
+    marble, granite, gold = F.model_marble, F.model_granite, F.model_gold
+    with group((0, 0, 0), scale=(s, s, s)):
+        # Terrace and lawn.
+        box(0, 0, 0.009, 1.44, 0.84, 0.018, F.model_lawn, 0.003)
+        box(0, -0.02, 0.027, 1.3, 0.62, 0.018, granite, 0.003)
+        z0 = 0.036
+
+        def window(x, z, y, w_=0.017, h_=0.036, arch=False, rot=None):
+            box(x, y, z, w_, 0.002, h_, F.model_glass, 0)
+            box(x, y - 0.0016, z + h_ / 2 + 0.0035, w_ + 0.009, 0.004, 0.0035, marble, 0)
+            box(x, y - 0.0016, z - h_ / 2 - 0.002, w_ + 0.007, 0.004, 0.003, marble, 0)
+            if arch:
+                lathe(x, y + 0.001, z + h_ / 2, [(0, 0.0014), (w_ / 2, 0.0014), (w_ / 2, 0)], F.model_glass, n=20, rot=(pi / 2, 0, 0))
+
+        def block(x0, x1, y0, y1, height, bays, face=-1, roof=True):
+            """A wing: granite basement, two storeys of marble, cornice and
+            balustrade; windows on its front and back."""
+            cx, cy, W, D = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+            box(cx, cy, z0 + 0.024, W + 0.01, D + 0.01, 0.048, granite, 0.002)
+            box(cx, cy, z0 + 0.048 + (height - 0.048) / 2, W, D, height - 0.048, marble, 0.001)
+            zt = z0 + height
+            box(cx, cy, zt, W + 0.022, D + 0.022, 0.009, marble, 0.002)
+            box(cx, cy, z0 + 0.052, W + 0.012, D + 0.012, 0.006, marble, 0.001)
+            for sy, y in ((-1, y0), (1, y1)):
+                box(cx, y + sy * 0.004, zt + 0.021, W + 0.004, 0.006, 0.004, marble, 0)
+                n = int(W / 0.0125)
+                for k in range(n):
+                    box(x0 + (k + 0.5) * W / n, y + sy * 0.004, zt + 0.012, 0.0045, 0.004, 0.014, marble, 0)
+            for sx, x in ((-1, x0), (1, x1)):
+                box(x + sx * 0.004, cy, zt + 0.021, 0.006, D + 0.004, 0.004, marble, 0)
+                n = int(D / 0.0125)
+                for k in range(n):
+                    box(x + sx * 0.004, y0 + (k + 0.5) * D / n, zt + 0.012, 0.004, 0.0045, 0.014, marble, 0)
+            for k in range(bays):
+                x = x0 + (k + 0.5) * W / bays
+                for y, sgn in ((y0 - 0.001, 1), (y1 + 0.001, -1)):
+                    with group((x, y, 0), rot=(0, 0, 0 if sgn > 0 else pi)):
+                        window(0, z0 + 0.026, -0.005, 0.014, 0.02)
+                        window(0, z0 + 0.088, 0, 0.019, 0.044)
+                        window(0, z0 + 0.147, 0, 0.018, 0.034)
+                for q in (0,):
+                    # Pilasters between bays, front and back.
+                    for y, sgn in ((y0, -1), (y1, 1)):
+                        if k:
+                            box(x0 + k * W / bays, y + sgn * 0.002, z0 + 0.114, 0.007, 0.006, height - 0.066, marble, 0.001)
+            return zt
+
+        top = block(-0.44, 0.44, -0.115, 0.115, 0.19, 15)
+        for sx in (-1, 1):
+            x0, x1 = (0.44, 0.63) if sx > 0 else (-0.63, -0.44)
+            block(x0, x1, -0.165, 0.165, 0.2, 5)
+            # A shallow dome over each end pavilion.
+            lathe(sx * 0.535, 0, z0 + 0.2, [(0.062, 0), (0.062, 0.012), (0.056, 0.016), (0.048, 0.03), (0.028, 0.044), (0.008, 0.05), (0.006, 0.058), (0, 0.06)], marble, n=40)
+            for k in range(4):
+                for sy in (-1, 1):
+                    window_x = sx * 0.6315
+                    box(window_x, sy * (0.03 + 0.07 * (k % 2)), z0 + (0.088 if k < 2 else 0.147), 0.002, 0.018, 0.04, F.model_glass, 0)
+        # The middle: the chamber block behind, the front pavilion.
+        block(-0.12, 0.12, 0.115, 0.29, 0.2, 5)
+        P0, P1, FY = -0.185, 0.185, -0.2
+        box(0, (FY - 0.115) / 2, z0 + 0.024, P1 - P0 + 0.01, -0.115 - FY + 0.01, 0.048, granite, 0.002)
+        box(0, (FY + 0.03 - 0.115) / 2, z0 + 0.12, P1 - P0, -0.115 - FY - 0.03, 0.15, marble, 0.001)
+        # Seven arches over the steps: piers, and the wall over them.
+        n = 7
+        bay = (P1 - P0) / n
+        for k in range(n + 1):
+            x = P0 + k * bay
+            box(x, FY + 0.012, z0 + 0.077, 0.013, 0.024, 0.058, marble, 0.001)
+            box(x, FY + 0.0135, z0 + 0.119, 0.013, 0.025, 0.03, marble, 0)
+        for k in range(n):
+            x = P0 + (k + 0.5) * bay
+            r = bay / 2 - 0.0065
+            pts, m_ = [], 14
+            for i in range(m_ + 1):
+                a = pi * i / m_
+                pts.append((x + r * cos(a), z0 + 0.1 + r * sin(a)))
+            hi = z0 + 0.134
+            rows = [[(px, FY, pz) for px, pz in pts], [(x + bay / 2 * (1 - 2 * i / m_), FY, hi) for i in range(m_ + 1)]]
+            grid(rows, marble, smooth=False)
+            grid([[(px, FY, pz) for px, pz in pts], [(px, FY + 0.03, pz) for px, pz in pts]][::-1], marble)
+            box(x, FY + 0.0305, z0 + 0.082, 0.024, 0.002, 0.066, F.model_glass, 0)
+        box(0, FY + 0.004, z0 + 0.136, P1 - P0 + 0.016, 0.03, 0.006, marble, 0.001)
+        # The gallery of paired columns above.
+        for k in range(n + 1):
+            x = P0 + 0.004 + k * (P1 - P0 - 0.008) / n
+            for q in (-0.0042, 0.0042):
+                lathe(x + q, FY + 0.009, z0 + 0.139, [(0.0038, 0), (0.0038, 0.002), (0.0029, 0.003), (0.0025, 0.038), (0.0037, 0.041), (0.0037, 0.043), (0, 0.043)], marble, n=12)
+        for k in range(n):
+            x = P0 + (k + 0.5) * bay
+            box(x, FY + 0.0295, z0 + 0.158, 0.022, 0.002, 0.036, F.model_glass, 0)
+        zt = z0 + 0.186
+        box(0, -0.15, zt, P1 - P0 + 0.024, 0.115, 0.011, marble, 0.002)
+        box(0, -0.146, zt + 0.018, P1 - P0, 0.1, 0.028, marble, 0.002)
+        for k in range(6):
+            # Six statues on the cornice.
+            x = P0 + 0.032 + k * (P1 - P0 - 0.064) / 5
+            lathe(x, FY - 0.002, zt + 0.0055, [(0, 0), (0.0062, 0), (0.0062, 0.005), (0.0048, 0.006), (0.0055, 0.014), (0.0042, 0.02), (0.005, 0.025), (0.0022, 0.0285), (0.003, 0.032), (0, 0.0365)], marble, n=14)
+        # Steps, spreading.
+        for k in range(12):
+            box(0, FY - 0.005 - 0.0115 * k, (z0 + 0.044 - k * 0.0036) / 2 + 0.008, 0.3 + 0.008 * k, 0.0125, z0 + 0.03 - k * 0.0036, granite, 0)
+        for sx in (-1, 1):
+            box(sx * 0.206, FY - 0.045, z0 + 0.012, 0.02, 0.1, 0.05, granite, 0.002)
+            lathe(sx * 0.206, FY - 0.085, z0 + 0.036, [(0.008, 0), (0.0045, 0.008), (0.003, 0.03), (0.0055, 0.034), (0.0055, 0.044), (0, 0.047)], F.worn_steel, n=14)
+        # The golden horses, on their own plinth before the dome.
+        box(0, -0.162, zt + 0.042, 0.098, 0.046, 0.022, marble, 0.002)
+        quadriga(0, -0.163, zt + 0.053, gold)
+        # Drum, colonnade, dome, lantern.
+        zb = z0 + 0.2
+        box(0, 0.005, zb + 0.014, 0.265, 0.25, 0.05, marble, 0.003)
+        lathe(0, 0.005, zb + 0.038, [(0.122, 0), (0.122, 0.018), (0.117, 0.02), (0.117, 0.03), (0, 0.03)], marble, n=64)
+        for k in range(12):
+            a = tau * k / 12 + pi / 12
+            for da in (-0.052, 0.052):
+                lathe(0.105 * cos(a + da), 0.005 + 0.105 * sin(a + da), zb + 0.068, [(0.0056, 0), (0.0056, 0.003), (0.0042, 0.005), (0.0037, 0.062), (0.0055, 0.067), (0.0055, 0.07), (0, 0.07)], marble, n=14)
+            b = tau * k / 12
+            with group((0.0862 * cos(b), 0.005 + 0.0862 * sin(b), zb + 0.1), rot=(0, 0, b + pi / 2)):
+                box(0, 0, 0, 0.019, 0.003, 0.042, F.model_glass, 0)
+                box(0, -0.002, 0.025, 0.027, 0.005, 0.0045, marble, 0)
+        lathe(0, 0.005, zb + 0.068, [(0.086, 0), (0.086, 0.07), (0.114, 0.07), (0.117, 0.075), (0.117, 0.081), (0.106, 0.084), (0.102, 0.086), (0.102, 0.112), (0.108, 0.115), (0.108, 0.12), (0.1, 0.122)], marble, n=72)
+        for k in range(24):
+            b = tau * k / 24
+            with group((0.1022 * cos(b), 0.005 + 0.1022 * sin(b), zb + 0.167), rot=(0, 0, b + pi / 2)):
+                box(0, 0, 0, 0.0095, 0.002, 0.015, F.model_glass, 0)
+        zd = zb + 0.19
+        prof = [(0.1, 0.0)] + [(0.0995 * cos(t) ** 0.86, 0.152 * sin(t)) for t in [pi / 2 * i / 22 for i in range(1, 20)]]
+        lathe(0, 0.005, zd, prof, marble, n=72)
+        for k in range(12):
+            a = tau * k / 12 + pi / 12
+            tube([((r + 0.0012) * cos(a), 0.005 + (r + 0.0012) * sin(a), zd + z) for r, z in prof], 0.0024, marble)
+            b = tau * k / 12
+            for t, size in ((0.3, 0.006), (0.62, 0.0045)):
+                r = 0.0995 * cos(t) ** 0.86
+                ball(r * cos(b), 0.005 + r * sin(b), zd + 0.152 * sin(t), size, size, size * 1.15, F.model_glass, n=12)
+        zl = zd + 0.148
+        lathe(0, 0.005, zl, [(0.021, 0), (0.025, 0.004), (0.025, 0.008), (0.0165, 0.01), (0.0165, 0.03)], marble, n=40)
+        for k in range(8):
+            a = tau * k / 8
+            lathe(0.0205 * cos(a), 0.005 + 0.0205 * sin(a), zl + 0.008, [(0.0018, 0), (0.0015, 0.026), (0, 0.026)], marble, n=10)
+        lathe(0, 0.005, zl + 0.032, [(0.025, 0), (0.025, 0.004), (0.019, 0.007), (0.012, 0.02), (0.004, 0.027), (0.003, 0.034), (0, 0.034)], marble, n=40)
+        ball(0, 0.005, zl + 0.071, 0.0065, 0.0065, 0.0065, gold, n=20)
+        bar((0, 0.005, zl + 0.075), (0, 0.005, zl + 0.092), 0.001, gold, n=8)
+        # Elms on the lawn: small turned crowns on stems.
+        rnd = Random(1905)
+        for sx in (-1, 1):
+            for k in range(6):
+                x, y = sx * (0.27 + 0.075 * k), -0.335 + rnd.uniform(-0.02, 0.03)
+                r = rnd.uniform(0.02, 0.03)
+                bar((x, y, 0.018), (x, y, 0.05), 0.002, F.tie_wood, n=8)
+                with group((x, y, 0.036)):
+                    rock(r, 40 + k + (sx > 0) * 9, F.model_leaf, squash=1.15, n=9, rough=0.22)
+
+
+def quadriga(x, y, z, m):
+    """Four horses abreast before a chariot, a driver and two leading
+    figures, about 9 cm wide, facing -Y."""
+    for k in range(4):
+        hx = x + (k - 1.5) * 0.0165
+        with group((hx, y - 0.008, z), rot=(0, 0, (k - 1.5) * 0.09)):
+            ball(0, 0, 0.0195, 0.0048, 0.0125, 0.0058, m, n=14)
+            ball(0, -0.01, 0.021, 0.0044, 0.0052, 0.0066, m, n=12)
+            bar((0, -0.012, 0.0225), (0, -0.0185, 0.034), 0.0029, m, n=10)
+            bar((0, -0.0175, 0.0345), (0, -0.0245, 0.0295), 0.0021, m, n=10)
+            for sx, ly, lift in ((-1, -0.0105, 0.0), (1, -0.0105, 0.006), (-1, 0.0095, 0.0), (1, 0.0095, 0.0)):
+                a = (sx * 0.0026, ly, 0.0165)
+                b = (sx * 0.0027, ly - 0.0045 * (lift > 0) - 0.001, 0.0085 + lift)
+                c = (sx * 0.0027, ly - 0.001, 0.0 + lift * 0.8)
+                bar(a, b, 0.0015, m, n=8)
+                bar(b, c, 0.0012, m, n=8)
+            tube([(0, 0.012, 0.022), (0, 0.0165, 0.019), (0, 0.0175, 0.01)], 0.0013, m)
+    for sx in (-1, 1):
+        with group((x + sx * 0.041, y - 0.012, z)):
+            lathe(0, 0, 0, [(0, 0), (0.0052, 0), (0.0036, 0.013), (0.0044, 0.022), (0.0018, 0.0255), (0.0028, 0.029), (0, 0.032)], m, n=14)
+            bar((-sx * 0.002, 0, 0.021), (-sx * 0.012, -0.006, 0.027), 0.0012, m, n=8)
+    lathe(x, y + 0.017, z + 0.007, [(0, 0), (0.0092, 0.0), (0.0105, 0.013), (0.0092, 0.013), (0.008, 0.003), (0, 0.003)], m, n=24)
+    for sx in (-1, 1):
+        ring(x + sx * 0.0115, y + 0.019, z + 0.0075, 0.0068, 0.0011, m, rot=(0, pi / 2, 0), n=24)
+    lathe(x, y + 0.017, z + 0.009, [(0, 0), (0.0042, 0), (0.0032, 0.016), (0.0045, 0.025), (0.0018, 0.029), (0.0028, 0.033), (0, 0.0365)], m, n=14)
+    bar((x + 0.003, y + 0.015, z + 0.033), (x + 0.011, y + 0.009, z + 0.043), 0.0012, m, n=8)
+
+
+def guest_book(h=0.98):
+    """An oak stand with a big open guest book and a pen on a chain, for a
+    visitor at -Y. mark('furniture')."""
+    mark("furniture", w=0.62, d=0.46, h=h + 0.1)
+    box(0, 0, 0.03, 0.46, 0.36, 0.06, ebony, 0.01)
+    box(0, 0, 0.09, 0.34, 0.26, 0.06, oak, 0.012)
+    lathe(0, 0, 0.12, [(0.06, 0), (0.064, 0.03), (0.05, 0.05), (0.042, 0.1), (0.046, 0.35), (0.058, 0.6), (0.07, 0.64), (0.07, 0.68), (0.05, 0.7), (0.05, h - 0.16), (0, h - 0.16)], oak, n=36)
+    with group((0, 0, h), rot=(0.32, 0, 0)):
+        box(0, 0, 0, 0.66, 0.44, 0.026, oak, 0.007)
+        box(0, -0.215, 0.022, 0.62, 0.016, 0.026, oak, 0.004)
+        # The book: covers, two page blocks curving into the gutter.
+        box(0, 0.012, 0.0165, 0.56, 0.385, 0.007, F.book_cover, 0.003)
+        for sx in (-1, 1):
+            rows = []
+            for j in range(2):
+                row = []
+                for i in range(13):
+                    t = i / 12
+                    row.append((sx * 0.268 * t, 0.012 + (-1 + 2 * j) * 0.18, 0.02 + 0.021 * (1 - (1 - t) ** 3.2) * (1 - 0.35 * t) + 0.003))
+                rows.append(row)
+            grid(rows if sx > 0 else rows[::-1], F.pages, uv=None)
+            edge = rows[0]
+            grid([[(x, y, 0.02) for x, y, z in edge], edge] if sx > 0 else [edge, [(x, y, 0.02) for x, y, z in edge]], F.pages)
+            box(sx * 0.268, 0.012, 0.0275, 0.002, 0.36, 0.013, F.pages, 0)
+            for k in range(9):
+                yy = 0.155 - k * 0.035
+                box(sx * 0.15, yy, 0.0385 - 0.0, 0.19, 0.0007, 0.0004, F.rule_blue, 0, rot=(0, sx * 0.028, 0))
+        lathe(0.31, -0.02, 0.018, [(0, 0), (0.004, 0), (0.0055, 0.03), (0.0055, 0.12), (0, 0.13)], studio.black, n=14, rot=(-1.45, 0, 0.0))
+
+
+def cloth_banner(w=0.74, h=1.45, bands=(), lines=(), z=2.05, top_m=None):
+    """A cloth banner hung from a crossbar on a brass pole with a weighted
+    foot, front to -Y: vertical `bands` of colour and lines of lettering
+    (text, height below the top, size, finish). mark('furniture')."""
+    mark("furniture", w=w, d=0.4, h=z + 0.1)
+    lathe(0, 0.04, 0, [(0, 0), (0.17, 0), (0.17, 0.02), (0.04, 0.045), (0.02, 0.06), (0, 0.06)], aged, n=44)
+    bar((0, 0.04, 0.04), (0, 0.04, z + 0.07), 0.013, aged, n=20)
+    lathe(0, 0.04, z + 0.06, [(0.012, 0), (0.022, 0.012), (0.024, 0.03), (0.012, 0.055), (0, 0.075)], brass, n=24)
+    bar((-w / 2 - 0.05, 0.02, z), (w / 2 + 0.05, 0.02, z), 0.0115, oak, n=16)
+    for sx in (-1, 1):
+        ball(sx * (w / 2 + 0.06), 0.02, z, 0.018, 0.018, 0.018, brass, n=16)
+    fold = lambda x, t: 0.011 * t * sin(x / w * 13) + 0.006 * t * sin(x / w * 27 + 1)
+    at = 0.0
+    n = sum(b for _, b in bands)
+    for m, share in bands:
+        x0, x1 = -w / 2 + w * at / n, -w / 2 + w * (at + share) / n
+        at += share
+        k = max(2, int((x1 - x0) / 0.02))
+        rows = []
+        for j in range(15):
+            t = j / 14
+            rows.append([(x0 + (x1 - x0) * i / k, 0.004 + fold(x0 + (x1 - x0) * i / k, t), z + 0.012 - h * t) for i in range(k + 1)])
+        grid(rows[::-1], m)
+        grid([[(x, y + 0.004, zz) for x, y, zz in row] for row in rows], m)
+    for text_, below, size, m in lines:
+        total = width(text_, size, "Serif-Bold")
+        x = -total / 2
+        t = below / h
+        for ch in text_:
+            cw = width(ch, size, "Serif-Bold") if ch != " " else size * 0.28
+            if ch != " ":
+                near = min(fold(x + cw * q / 8, tt) for q in range(9) for tt in (t, t - size / h / 2, t + size / h / 2))
+                studio.text(ch, x + cw / 2, 0.0025 + near, z - below, size, m, "Serif-Bold")
+            x += cw
+
+
+def vee_panelling(w, h):
+    """Sheets of 1970s walnut panelling on a +Y wall at y = 0, foot at
+    z = 0: random-width boards with dark grooves, and a cap strip."""
+    rnd = Random(int(w * 100))
+    x = -w / 2
+    while x < w / 2 - 0.02:
+        b = min(w / 2 - x, rnd.choice((0.1, 0.14, 0.18, 0.21)))
+        box(x + b / 2, -0.008, h / 2, b - 0.007, 0.012, h, F.panel_walnut, 0.002)
+        x += b
+    box(0, -0.003, h / 2, w, 0.004, h, F.slot_dark, 0)
+    box(0, -0.012, h + 0.01, w + 0.02, 0.026, 0.028, F.panel_walnut, 0.004)
+    box(0, -0.012, 0.045, w, 0.022, 0.09, F.panel_walnut, 0.003)

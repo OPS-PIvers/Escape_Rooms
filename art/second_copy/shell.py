@@ -653,8 +653,8 @@ def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
     # skins meet; square to the room, it takes light like they do.
     for cxx, sx in ((x0, 1), (x1, -1)):
         for cyy, sy in ((y0, 1), (y1, -1)):
-            pts = [(cxx + sx * 0.03, cyy + sy * 0.001), (cxx + sx * 0.001, cyy + sy * 0.03)]
-            if sx * sy > 0:
+            pts = [(cxx + sx * 0.0125, cyy + sy * 0.0005), (cxx + sx * 0.0005, cyy + sy * 0.0125)]
+            if sx * sy < 0:
                 pts.reverse()
             (ax, ay), (bx, by) = pts
             studio.mesh("Corner splay", [(ax, ay, 0.95), (bx, by, 0.95), (bx, by, 4.24), (ax, ay, 4.24)], [(0, 1, 2, 3)], m)
