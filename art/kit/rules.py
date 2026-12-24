@@ -40,6 +40,9 @@ class Rules:
     # share of open space are under something and take their light from beside
     # it, so nothing small wears a ragged dark hem. 0 leaves them black.
     buried = 0.0
+    # Scatters the rounding of softened charts (see `softness`), so a slow
+    # gradient on a dim ceiling doesn't step from one 8-bit level to the next.
+    dither = False
     # Count finishes that look alike once (they share a material slot).
     merge_finishes = False
     # Pieces whose corners snap to one half-millimetre grid shared by the
@@ -61,6 +64,9 @@ class Rules:
         """How far (metres) to spread the light over a piece's upright faces,
         where a crowd of overlapping leg shadows would read as stains."""
         return 0.0
+
+    # True spreads the light over faces that look down as well.
+    soft_overhead = False
 
     # Pieces whose light charts are sampled where probes() puts them too, not
     # only their corners. probes() must move each face as a whole.

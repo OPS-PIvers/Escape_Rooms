@@ -215,6 +215,14 @@ if(family>=20){
     float tarnish=cloud(at*9.),spot=cloud(at*58.);
     albedo*=.8+.34*tarnish+.05*(spot-.5);
     dr=.05+.17*(tarnish-.48)+.07*(spot-.5);
+    if(abs(plain.z)>.9&&at.y<.62){
+      // The kick plates were brushed once, and boots have been at them since.
+      float brush=noise3(vec3(at.x*7.,at.y*560.,1.))*resolve(.0016,footprint)+.5*(1.-resolve(.0016,footprint));
+      float boot=smoothstep(.40,.86,noise3(vec3(at.x*9.+at.y*4.,at.y*95.,3.)))*smoothstep(.40,.75,cloud(vec3(at.x*5.,at.y*7.,5.)))*smoothstep(.55,.25,at.y);
+      albedo*=(.80+.40*brush)*(1.-.30*boot);dr+=.10*(brush-.5)+.16*boot;
+    }
+    // The bright strip along the sill would mirror each lamp as a stain.
+    if(at.z<-3.2&&at.y<1.1)dr+=.34;
   }else if(family==23&&at.z>7.6&&at.y<.02&&n.y>.6){
     // Larch deck boards, silvered by weather and wet through. The rain stands
     // in the low places and takes the colour of the sky.
@@ -272,11 +280,14 @@ if(family>=20){
     float trowel=cloud(at*vec3(2.1,3.3,2.1)),sand=cloud(at*170.)*resolve(.004,footprint),bloom=cloud(at*9.);
     albedo*=.93+.09*trowel+.05*(bloom-.45)+.05*(sand-.45)*resolve(.004,footprint);
     h=.00022*trowel+.00007*sand;
+    // Dead matt: any sheen would show the probe's own few texels as plaid.
+    dr=1.;
   }else if(family==24){
     // Honed slate and matt panels: rubbed smooth, wiped marks, no pebble.
     float wipe=cloud(at*vec3(7.,11.,7.)),grit=noise3(at*900.)*resolve(.0011,footprint);
     albedo*=.86+.3*wipe+.05*grit;
-    dr=.16*(wipe-.5);
+    // Upright, they face the lamps square on and would hold them as smudges.
+    dr=.16*(wipe-.5)+.30*step(abs(plain.y),.3);
     h=.00001*grit;
   }
   rough=clamp(rough+dr,.06,1.);

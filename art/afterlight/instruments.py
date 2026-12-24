@@ -2,7 +2,7 @@
 from workshop import *
 from fittings import *
 from stores import shelf, reagent, stopper as bakelite
-from forms import loft
+from forms import loft, rrect
 from watch import scroll, band, towel
 
 def tuning_knob(r=.076):
@@ -60,7 +60,8 @@ def receiver():
 
 def recorder():
     with item('tide'), up_close():
-        box(0,-.0125,.197,.562,.36,.39,mint,.023)
+        with group((0,-.0125,.197),front):
+            loft([rrect(.562-2*q,.39-2*q,.030-q*.6,9,z) for z,q in ((-.1800,.0110),(-.1782,.0062),(-.1745,.0028),(-.1695,.0007),(-.1640,0),(.1640,0),(.1695,.0007),(.1745,.0028),(.1782,.0062),(.1800,.0110))],mint)
         box(0,-.199,.215,.526,.022,.304,work,.008)
         for z in (.131,.312):
             cyl(0,-.236,z,.047,.42,linen,side)

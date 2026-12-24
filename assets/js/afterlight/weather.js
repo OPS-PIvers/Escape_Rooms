@@ -145,13 +145,14 @@ export function weather(scene,photo){
         vec2 lite=vec2(abs(fract(world.x/.855+.5)-.5)*2.,(world.y-.98)/1.68);
         float mist=smoothstep(.55,1.1,1.-lite.x+.55*(1.-smoothstep(0.,.34,lite.y))+.3*fbm(world.xy*7.)-.13)*.8;
         mist=clamp(mist-.06,0.,.75)*(1.-track)*(1.-mask);
-        vec2 p=vec2(.359,.604)+vec2(atan(v.x,-v.z)*.46,asin(v.y)*.76);
+        // The sea meets the sky a hair below your eye. Set lower, its line bows.
+        vec2 p=vec2(.359,.474)+vec2(atan(v.x,-v.z)*.46,asin(v.y)*.85);
         // Water lenses turn the view over.
         p-=bend*vec2(.085,.12);
         p.y+=track*.004*sin(world.y*60.);
         vec2 uv=abs(fract((p+1.)*.5)*2.-1.);
         uv.x=max(.003,p.x<0.?uv.x*.16:uv.x);
-        vec3 lamp=96.*vec3(-.373,.1366,-.918);
+        vec3 lamp=96.*vec3(-.3623,.2718,-.8915);
         vec3 c=view(uv,v+vec3(-bend*.09,0.),lamp,mist*4.2+mask*1.2);
         c=c*1.5+vec3(.008,.016,.025);
         c=mix(c,vec3(.075,.105,.135)*(1.-.45*night)+c*.72,mist*.5);

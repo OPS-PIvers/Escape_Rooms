@@ -31,7 +31,7 @@ export function pilotLens(set,relay){
       vec3 lamphouse(vec2 q,vec2 b){
         float r=length(q);
         // A ladder of tungsten coils inside a clear envelope.
-        float coil=smoothstep(.03,.012,abs(q.x))*smoothstep(.034,.026,abs(q.y))*(.86+.14*sin(q.x*1500.));
+        float coil=smoothstep(.036,.010,length(q*vec2(1.,.92)))*(.95+.05*sin(q.x*1500.)*(1.-power));
         float bulb=smoothstep(.062,.05,r);
         float dish=smoothstep(.34,.05,r);
         float rim=smoothstep(.004,.0,abs(r-.056));
@@ -65,13 +65,14 @@ export function pilotLens(set,relay){
         vec3 col;
         // Each colour focuses at its own depth.
         for(int i=0;i<3;i++){
-          float focal=.255*(1.+(float(i)-1.)*-.021);
+          float focal=.255*(1.+(float(i)-1.)*-.008);
           vec2 q=(r<.083?p*(1.-focal/.255)+p*.16:p-radial*ring*focal/.255)+slope*focal;
           float back=focal*1.72;
           vec2 b=(r<.083?p*(1.-back/.255):p-radial*ring*back/.255)+slope*back*.8;
           vec3 s=lamphouse(q,b);
           col[i]=i==0?s.r:i==1?s.g:s.b;
         }
+        col=mix(vec3(dot(col,vec3(.33,.45,.22))),col,.78);
         float facing=clamp(-dot(n,v),0.,1.);
         float fresnel=.045+.8*pow(1.-facing,4.);
         vec3 ray=reflect(v,n);

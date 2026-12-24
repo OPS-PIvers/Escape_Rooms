@@ -26,6 +26,8 @@ class StationRules(Rules):
     emissive = {"Lamp bulb": 6, "Lamp lining": 6}
     # Knobs, flasks and feet stand on their surfaces without a dark hem.
     buried = 0.16
+    dither = True
+    soft_overhead = True
     zoned = {"architecture", "building", "hall", "window", "landing"}
 
     def in_preview(self, obj, name, p):
@@ -51,7 +53,7 @@ class StationRules(Rules):
             return 0.045
         # Lamps on the walls throw the pipes up across the ceiling, end on.
         if mat.name == "Plaster salt overhead":
-            return 0.4
+            return 0.3
         # The hood of each red lamp cuts its light off in a hard line.
         return 0.07 if name == "gallery" else 0.0
 

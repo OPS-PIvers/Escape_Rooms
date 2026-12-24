@@ -171,7 +171,10 @@ def shelf(w,plans,seed=1):
     rows=len(plans)
     for s in (-1,1):
         # Struts and uprights carry the shelf ends, clear of what stands on it.
-        box(s*(w/2+.013),.12,.16*rows,.024,.027,.33*rows,steel)
+        # A single board needs only a short pair.
+        z,h=(.16*rows,.33*rows) if rows>1 else (.062,.262)
+        box(s*(w/2+.013),.12,z,.024,.027,h,steel)
+        for q in (z-h/2+.022,z+h/2-.022):screw(s*(w/2+.013),.1062,q,.0055)
     for i,plan in enumerate(plans):
         z=i*.345
         box(0,0,z,w,.32,.035,oak,.005)

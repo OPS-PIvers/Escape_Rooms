@@ -132,7 +132,7 @@ def rack():
                 cyl(a,0,.0238+j*.024,.082,.0020,lens)
                 ring(a,0,.0229+j*.024,.085,.0035,brass)
         for i,(x,y,turn) in enumerate([(.31,.27,.15),(.472,.305,-.14),(.578,.201,-.31)]):
-            with group((x,y,.919),(0,0,turn)):reagent(.041,.158,'brown',(3,8,10)[i],0,.7)
+            with group((x,y,.919),(0,0,turn)):reagent(.041,.158,'brown',(3,12,10)[i],0,.7)
 
 def bath():
     # Its lead comes out of the back through a rubber boot, to the rail.

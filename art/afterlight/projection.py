@@ -10,6 +10,8 @@ from math import atan2
 
 def lockers():
     with item('lockers'):
+        # They stand on one black plinth, set back from the doors.
+        box(0,.006,.0145,1.512,.500,.029,black,.002)
         for j in range(3):
             x=(j-1)*.515
             if j!=1:
@@ -179,8 +181,9 @@ def transmitter():
             gauge(-.265+i*.265,-.176,.571,.092,'mA')
             for j in range(3):
                 x=-.319+i*.265+j*.054
-                cyl(x,-.164,.368,.017,.019,black,front)
-                cyl(x,-.177,.368,.011,.013,[dial,ruby,led][(i+j)%3],front)
+                # A domed cap in a turned bezel.
+                lathe(x,-.152,.368,[(0,0),(.0185,0),(.0185,.0040),(.0172,.0062),(.0150,.0070),(.0136,.0058),(0,.0050)],steel,48,front)
+                lathe(x,-.152,.368,[(.0132,.0045),(.0132,.0090),(.0122,.0128),(.0100,.0160),(.0066,.0182),(.0030,.0191),(0,.0193)],[dial,ruby,led][(i+j)%3],40,front)
             knob(-.265+i*.265,-.167,.241,.041)
         plaque('P U B L I C    /    W I R E',0,-.159,.109,.492,.073)
         box(0,-.267,.083,.76,.277,.166,mint,.024)

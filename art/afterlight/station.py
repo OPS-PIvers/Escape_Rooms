@@ -3,6 +3,7 @@ from workshop import *
 from benchwork import optics_tools, task_details
 from scope import microscope
 from stores import shelf
+from forms import loft
 
 overhead=material('Plaster salt overhead','b5b9ae',.82)
 
@@ -103,13 +104,17 @@ bulb=material('Lamp bulb','fff2dd',emit=('ffda98',3.4))
 lining=material('Lamp lining','e8dcc2',.42,emit=('ffc27a',1.15))
 def lamp():
     with item('tasklight'),up_close():
-        lathe(0,0,0,[(0,0),(.1490,0),(.1520,.0015),(.1537,.0050),(.1540,.0110),(.1530,.0200),(.1505,.0270),(.1460,.0320),(.1390,.0350),(.1150,.0405),(.0860,.0462),(.0640,.0500),(.0520,.0535),(.0450,.0590),(.0400,.0680),(.0355,.0850),(.0320,.1010),(.0300,.1040),(0,.1040)],red,80)
+        lathe(0,0,0,[(0,0),(.1490,0),(.1520,.0015),(.1537,.0050),(.1540,.0110),(.1530,.0200),(.1505,.0270),(.1460,.0320),(.1390,.0350),(.1150,.0405),(.0860,.0462),(.0640,.0500),(.0520,.0535),(.0455,.0575),(.0425,.0625),(.0415,.0665),(.0395,.0685),(0,.0685)],red,80)
+        # A forked bracket carries the pivot between its cheeks.
+        for s in (-1,1):
+            with group((0,s*.0315,.0640),front):loft([[(.0200*(1-t*.12)*c_,y_,z_) for c_,y_ in [(-1,0),(1,0)]+[(cos(q*pi/14),.032+.0185*sin(q*pi/14)) for q in range(15)]] for z_,t in ((-.0040,1),(-.0032,0),(.0032,0),(.0040,1))],red)
         cyl(.084,-.053,.051,.016,.032,black)
         for a,b in [((0,0,.096),(.196,.055,.458)),((.196,.055,.458),(-.147,-.009,.711))]:
             for s in (-1,1):
                 bar((a[0]+s*.017,a[1],a[2]),(b[0]+s*.017,b[1],b[2]),.009,red)
             cyl(*a,.032,.053,iron,front)
             cyl(*a,.017,.068,brass,front)
+        cyl(0,0,.096,.0125,.0790,brass,front,b=.002,n=36)
         tube(smooth([(0,.054,.04),(.062,.090,.175),(.143,.106,.330),(.222,.088,.452),(.232,.072,.520),(.150,.062,.590),(-.010,.050,.716),(-.120,.040,.790),(-.168,.024,.782),(-.174,0,.712)],7),.0055,black)
         with group((-.17,0,.71),(-.46,.59,0)):
             # A spun shade: a true cone off a stepped lamp housing, vented.

@@ -75,7 +75,7 @@ def hood():
     for i in range(57):
         u=i/56-.5;row=[]
         for k in range(73):
-            t=k/72*.64-.30                       # distance along the cloth, 0 on top
+            t=k/72*.64-.35                       # distance along the cloth, 0 on top
             hang=max(0,abs(t)-.045)
             s=1 if t>0 else -1
             a=max(-.045,min(.045,t))/.045*pi/2
