@@ -277,6 +277,21 @@ async function timber(scene) {
   return { plank, m, finish };
 }
 
+// The gate Mr Olsen shut behind the sleigh: five bars nailed to two stiles,
+// with a brace up from the foot of the hinge side.
+function gate(plank, x, z) {
+  for (const y of [0.36, 0.52, 0.69, 0.88, 1.09]) plank("fence", x, y, z, 1.55, 0.088, 0.03, 0, PI / 2);
+  for (const end of sides) plank("fence", x + 0.032, 0.725, z + end * 0.72, 0.9, 0.1, 0.036, 0, PI / 2, PI / 2);
+  plank("fence", x + 0.031, 0.725, z, 1.52, 0.085, 0.032, 0, PI / 2, 0.475);
+  plank("snow", x, 1.15, z, 1.5, 0.036, 0.05, 0, PI / 2);
+  for (const y of [0.52, 0.88]) {
+    plank("iron", x + 0.054, y, z + 0.6, 0.36, 0.034, 0.008, 0, PI / 2);
+    plank("iron", x + 0.05, y, z + 0.782, 0.03, 0.075, 0.03);
+  }
+  plank("iron", x + 0.054, 0.88, z - 0.75, 0.2, 0.026, 0.012, 0, PI / 2);
+  plank("iron", x + 0.062, 0.9, z - 0.69, 0.018, 0.06, 0.018);
+}
+
 function fence(plank) {
   for (let i = -3; i <= 3; i++) {
     const x = i * 1.74;
@@ -291,6 +306,10 @@ function fence(plank) {
       const z = x + 1.74;
       plank("fence", side * 5.22, 0.52, z, 1.35, 0.14, 0.14, 0, 0, PI / 2);
       plank("cap", side * 5.22, 1.229, z, 0.19, 0.092, 0.19);
+      if (side < 0 && i === -1) {
+        gate(plank, -5.2, z - 0.87);
+        continue;
+      }
       for (const y of [0.59, 0.98]) {
         plank("fence", side * 5.124, y, z - 0.87, 1.734, 0.13, 0.05, 0, PI / 2);
         plank("snow", side * 5.124, y + 0.088, z - 0.87, 1.62, 0.048, 0.08, 0, PI / 2);
@@ -727,6 +746,8 @@ function steps(scene, plank, white) {
       const reach = 0.5, slope = PI / 4;
       const bx = side * (x + lean * (0.088 + reach / 2 - 0.03)), by = 3.165 - reach / 2 + 0.03;
       plank("white", bx, by, front, (reach + 0.09) / Math.cos(slope), 0.085, 0.085, 0, 0, side * lean * slope);
+      // Each head bears on a pad nailed under the beam.
+      plank("trim", side * (x + lean * (0.088 + reach - 0.03)), 3.153, front, 0.25, 0.026, 0.15);
     }
   }
   plank("green", 0, 3.27, front, wide + 0.2, 0.21, 0.2);

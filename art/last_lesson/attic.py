@@ -168,8 +168,8 @@ def roof():
         # The knee board runs down to the lath: blocking between the joists
         # so no daylight shows under the wall plate.
         box(0, side * (HALF_Y - 0.1), (3.66 + EAVE + 0.08) / 2, 2 * HALF_X, 0.02, EAVE + 0.08 - 3.66, boards, 0.002)
-        # Dark behind it, up to the roof boards.
-        box(0, side * (HALF_Y - 0.03), EAVE + 0.12, 2 * GABLE, 0.02, 0.36, dark, 0)
+        # The fascia behind it, up to the roof boards.
+        box(0, side * (HALF_Y - 0.03), EAVE + 0.12, 2 * GABLE, 0.02, 0.36, boards, 0)
     # Ridge board.
     box(0, 0, RIDGE + DEPTH / 2, 2 * HALF_X, 0.04, DEPTH + 0.04, rafter, 0.004)
     # Collar ties high enough to walk under.

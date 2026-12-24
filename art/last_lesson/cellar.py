@@ -133,12 +133,14 @@ def ceiling(w, d):
         runs = [(left, right, Y0, Y1)]
         if right > tx0 and left < tx1:
             # Cut at the shaft; one it only partly crosses is ripped to fit.
-            runs = [(left, right, Y0, ty0), (left, right, ty1, Y1), (left, tx0 - LINING, ty0, ty1), (tx1 + LINING, right, ty0, ty1)]
+            runs = [(left, right, Y0, ty0 - LINING), (left, right, ty1 + LINING, Y1), (left, tx0 - LINING, ty0 - LINING, ty1 + LINING), (tx1 + LINING, right, ty0 - LINING, ty1 + LINING)]
         for c, e, a, b in runs:
             if b - a > 0.02 and e - c > 0.012:
                 box((c + e) / 2, (a + b) / 2, -0.05, e - c - 0.004, b - a, 0.02, rough_board, 0.001)
     # Dark over the boards' gaps, so no light of the room above leaks in.
-    for a, b, c, e in ((X0, tx0, Y0, Y1), (tx1, X1, Y0, Y1), (tx0, tx1, Y0, ty0), (tx0, tx1, ty1, Y1)):
+    # Held back behind the shaft's lining, or their edges show through it.
+    ox0, ox1, oy0, oy1 = tx0 - LINING, tx1 + LINING, ty0 - LINING, ty1 + LINING
+    for a, b, c, e in ((X0, ox0, Y0, Y1), (ox1, X1, Y0, Y1), (ox0, ox1, Y0, oy0), (ox0, ox1, oy1, Y1)):
         box((a + b) / 2, (c + e) / 2, -0.036, b - a, e - c, 0.006, dark, 0)
     rows = [Y0 + 0.2 + 0.4 * k for k in range(8)]
     for y in rows:
@@ -161,8 +163,9 @@ def ceiling(w, d):
     # Headers framing the shaft.
     for s in (-1, 1):
         box((tx0 + tx1) / 2, (ty0 + ty1) / 2 + s * ((ty1 - ty0) / 2 + 0.03), -0.17, tx1 - tx0 + 0.1, 0.05, 0.22, rough_pine, 0.004)
-    # Room 4's lamps shine down the open shaft.
-    light(((tx0 + tx1) / 2, (ty0 + ty1) / 2, -0.03), 26, "ffd9b0", 0.6, ((tx0 + tx1) / 2 + 0.06, (ty0 + ty1) / 2 - 0.12, FLOOR), 0.6)
+    # Room 4's lamps shine down the open shaft, from just under the rebate the
+    # door rests in: brightest on the lining's top, fading on the way down.
+    light(((tx0 + tx1) / 2, (ty0 + ty1) / 2, 0.128), 27, "ffd9b0", 0.34, ((tx0 + tx1) / 2 + 0.06, (ty0 + ty1) / 2 - 0.12, FLOOR), 0.6)
 
 
 def chimney_base():

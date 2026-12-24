@@ -40,8 +40,8 @@ float raking(vec3 n,float footprint,float layered,out float height) {
 }
 vec3 roomLights(vec3 v, vec3 n, vec3 r, float rough, float shine, vec3 light) {
   // The schoolroom probe shouldn't put windows on cellar pipework.
-  if (at.y < -.05 || at.x < -4.01 || at.y > 3.61) {
-    if (at.y < -.05) {
+  if (downstairs() || at.x < -4.01 || at.y > 3.61) {
+    if (downstairs()) {
       // The open damper glints on iron and coal; the bulb on everything.
       vec3 fire = vec3(1.,.42,.12)*spec(v,n,vec3(-2.78,-1.84,-2.075),shine)*step(-2.8,at.x);
       // Iron and enamel lean toward the bright side of the room.
@@ -87,11 +87,22 @@ vec3 roomLights(vec3 v, vec3 n, vec3 r, float rough, float shine, vec3 light) {
 
 // The switched share of the baked light is Miss Avery's desk lamp upstairs
 // and the bulb over Mr Olsen's bench below the floor.
-export const schoolPower = "uniform float bulb;float lampHere(){return at.y<-.05?bulb:lamp;}";
+// The trapdoor's shaft belongs to the cellar all the way up its lining, so
+// the two storeys' colour doesn't change halfway along a board.
+export const schoolPower = `uniform float bulb;
+bool downstairs(){return at.y<-.05||(at.y<.168&&at.x>-2.6&&at.x<-1.79&&at.z<-2.69&&at.z>-3.46);}
+float lampHere(){return downstairs()?bulb:lamp;}`;
 
 // Project light through the east wall using the actual window centres.
 // The full shader also grades the baked lamp pool and the dark corners.
 export const schoolSurface = `
+  // The drift under the yard door gives out in grains, down among the powder
+  // that the floor draws round it.
+  if (family==7 && at.y<-2.55 && at.y>-2.6005 && at.z<-.55 && at.z>-.95 && abs(at.x+1.2)<.5) {
+    float lift=at.y+2.5995, grain=.6*noise3(at*260.)+.4*noise3(at*95.+7.), line=.012*max(0.,grain-.3);
+    float bare=mix(1.-smoothstep(.0004,.0065,lift),1.-smoothstep(line-.0006,line+.0006,lift),resolve(.0045,footprint));
+    c=mix(c,vec3(.66,.685,.735)*light,bare);
+  }
   // The coal bed behind the damper: a skin of ash and dull red over white
   // hot hearts, each lump darker as it turns away.
   if (paint.a>3.5 && paint.a<4.5 && at.y<-.05) {
@@ -145,7 +156,7 @@ export const schoolSurface = `
       c=albedo*light;
     }
   }
-  if (at.x > -4.01 && at.y >= -.01 && at.y <= 3.61) {
+  if (at.x > -4.01 && at.y >= -.01 && at.y <= 3.61 && !downstairs()) {
     vec3 old = c;
     float oak = step(.5,paint.a)*(1.-step(1.5,paint.a));
     // The underside of a desk's lid is baked shut. Raised, it looks out over
@@ -257,7 +268,7 @@ export const schoolSurface = `
       c=mix(c,(pine*vec3(.25,.26,.29)*paint.rgb+.009)*light,.58);
     }
     // Warm lamps on stained wood run to orange; the eye takes some back.
-    if (at.y>=-.05) c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.85);
+    if (!downstairs()) c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.85);
     // What little bounces about in the joist bays of the attic and in the
     // corner under the loft: the eye, used to the dark, still reads shapes.
     if (at.y>3.61) c+=albedo*vec3(.042,.048,.061);
@@ -274,7 +285,7 @@ export const schoolSurface = `
       albedo*=1.-shade;
       gloss*=1.-shade;
     }
-    if (at.y<-.05) {
+    if (downstairs()) {
       // Firelight on brown wood runs to red; the eye takes some of it back.
       c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,mix(.66,.78,bulb))*mix(vec3(.93,1.02,1.03),vec3(.96,1.015,1.01),bulb);
       c+=albedo*vec3(.014,.0135,.015);
@@ -477,7 +488,7 @@ export const schoolDetail = `
       vec3 tone=paint.rgb*vec3(.1,.032,.013);
       float deep=dot(tone,vec3(.3,.59,.11));
       // Honey, darkened by sixty years of coal smoke.
-      tone=mix(tone,deep*vec3(1.52,.92,.47),.68)*(at.y<-.05?.95:.76);
+      tone=mix(tone,deep*vec3(1.52,.92,.47),.68)*(downstairs()?.95:.76);
       tone*=mix(vec3(1.2,1.22,1.24),vec3(.56,.44,.36),late)*(.88+.12*rings);
       tone=mix(tone,deep*vec3(.72,.4,.21)*(.78+.3*fibre),knot*.8);
       tone*=1.-.5*core-.52*ring;
@@ -586,7 +597,7 @@ export const schoolDetail = `
       // that lies on the sill into single grains.
       vec2 sill=vec2(max(0.,abs(f.x+1.2)-.3)*1.5,max(0.,-.62-f.y));
       float blown=1.-smoothstep(.13,.4,length(sill)+.11*(noise3(w*9.+21.)-.5)+.05*(noise3(w*37.)-.5));
-      float powder=mix(.5*blown,smoothstep(.8-.62*blown,.92-.6*blown,.62*noise3(w*310.+9.)+.38*noise3(w*120.+5.)),resolve(.0045,footprint));
+      float powder=mix(smoothstep(.12,.95,blown),smoothstep(.8-.62*blown,.92-.6*blown,.62*noise3(w*310.+9.)+.38*noise3(w*120.+5.)),resolve(.0045,footprint));
       tone=mix(tone,vec3(.72,.75,.81),min(.94,1.25*blown)*powder);
       rub=mix(rub,.86,blown*powder);
       rough=mix(rub,.95,clamp(black+ashes,0.,1.));

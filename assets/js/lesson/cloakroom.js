@@ -329,7 +329,7 @@ export function cloakroom(scene, parts) {
   const torch = add(g, new T.Group(), 0.097, -0.6, rest);
   torch.rotation.set(Math.atan(slope + 0.13), 0, -0.17);
   const steel = standard(0xb3a185, 0.6, 0.28),
-    rubber = standard(0x8f8a7e, 0.55, 0.36),
+    rubber = standard(0x2f2d2a, 0.35, 0.42),
     seam = standard(0x1d1b17, 0.1, 0.7);
   add(
     torch,

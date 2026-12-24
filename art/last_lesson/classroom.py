@@ -465,8 +465,13 @@ def platform():
             for a, b in spans:
                 box(x, (a + b) / 2, PLATFORM_H - 0.02, bw - 0.004, b - a, 0.04, floor_maple, 0.002)
         for a, b, front in ((x0 - 0.02, corner - 0.02, setback), (corner - 0.02, x1 + 0.02, PLATFORM_Y)):
-            box((a + b) / 2, front - 0.005, PLATFORM_H - 0.02, b - a + 0.008, 0.05, 0.045, oak, 0.012)
+            # The long front length runs out past the side ones.
+            c, e = (a - 0.03, b + 0.03) if front == PLATFORM_Y else (a - 0.004, b + 0.004)
+            box((c + e) / 2, front - 0.005, PLATFORM_H - 0.02, e - c, 0.05, 0.045, oak, 0.012)
             box((a + b) / 2, front + 0.01, 0.084, b - a, 0.02, 0.152, oak, 0.004)
+        # The nosing turns the corners, butted to the front lengths.
+        for x, a, b in ((corner - 0.025, PLATFORM_Y + 0.02, setback - 0.03), (x1 + 0.025, PLATFORM_Y + 0.02, HALF_Y - 0.036)):
+            box(x, (a + b) / 2, PLATFORM_H - 0.02, 0.05, b - a, 0.045, oak, 0.012)
         # The side boards start behind the front ones, which hide their ends.
         for x, a, b in ((x0 - 0.01, setback, HALF_Y), (corner - 0.01, PLATFORM_Y, setback),
                         (x1 + 0.01, PLATFORM_Y, HALF_Y)):

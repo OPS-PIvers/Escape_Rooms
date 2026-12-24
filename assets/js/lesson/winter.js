@@ -134,6 +134,36 @@ function country(low, stand, mat) {
 // How deep a boot has gone in at a point of the yard: 1 inside the sole, a
 // little below 0 on the rim it pushed up. The line of prints runs from the
 // porch steps to the sleigh, left and right in turn, toes to the sleigh.
+// The middle of the sleigh's track: in through the gate and across the yard.
+const lane = (x) => 0.023 - (0.103 * x) / (1 + 0.028 * x * x) - 1.9 * smoothstep(-x, 1.5, 8);
+// The two runners pressed narrow, flat grooves. `rut` gives how deep one is
+// (1 on its floor) and how much of the low sun gets down into it: its own
+// north edge shades the floor and lights only the top of the far side.
+const RUTS = `
+float lane(float x) { return .023 - .103 * x / (1. + .028 * x * x) - 1.9 * smoothstep(1.5, 8., -x); }
+float crumb(float t) {
+  float i = floor(t), f = t - i;
+  return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.) * 12.9898) * 43758.5453), f * f * (3. - 2. * f));
+}
+vec2 rut(vec2 p, float soft) {
+  float on = smoothstep(-1.02, -.9, -p.x) * (1. - smoothstep(14., 24., -p.x)) * (1. - .75 * smoothstep(.03, .06, soft));
+  if (on <= 0.) return vec2(0., 1.);
+  float bend = (lane(p.x + .05) - lane(p.x - .05)) / .1, square = inversesqrt(1. + bend * bend);
+  float path = (p.y - lane(p.x)) * square, s = path - sign(path) * .318;
+  if (abs(s) > .2) return vec2(0., 1.);
+  // Broken edges, where the crust gave way in crumbs.
+  float edge = (path > 0. ? 311. : 0.) + (s > 0. ? 173. : 0.);
+  float ragged = .012 * (crumb(p.x * 11. + edge) - .5) + .008 * (crumb(p.x * 34. + edge) - .5) + .005 * (crumb(p.x * 90. + edge) - .5);
+  float a = abs(s) + ragged;
+  float cut = 1. - smoothstep(.034 - .4 * soft, .049 + .4 * soft, a);
+  float run = 3.08 * (.892 - .452 * bend) * square;
+  float shade = -.034 * cut - (.008 - (s + .049 + ragged) / run);
+  float sun = mix(1., smoothstep(-.004 - .1 * soft, .003 + .1 * soft, shade), step(-.052, s) * (1. - smoothstep(.05, .056, s)));
+  // Snow glows through at a crumbled edge, so it's never a hard white line.
+  sun *= 1. - .45 * step(0., s) * exp(-pow((a - .054) / .016, 2.));
+  return vec2(cut * on, mix(1., sun, on));
+}`;
+
 const BOOTS = `
 float boot(vec2 p, float soft) {
   if (p.y > 2.75 || p.y < -1.65) return 0.;
@@ -238,7 +268,7 @@ export async function winter(scene, low) {
   sunlight.position.set(-7.1, 5.1, -14);
   sunlight.castShadow = true;
   const shadow = sunlight.shadow;
-  shadow.mapSize.setScalar(low ? 1024 : 2048);
+  shadow.mapSize.setScalar(low ? 1024 : 3072);
   Object.assign(shadow.camera, { left: -8.6, right: 8.6, top: 5.7, bottom: -4.7, near: 1, far: 31 });
   shadow.camera.updateProjectionMatrix();
   shadow.bias = -0.00018;
@@ -331,8 +361,11 @@ export async function winter(scene, low) {
     while (k < steps - 1 && rows[k + 1] < goal) k++;
     const z = ((k + (goal - rows[k]) / (rows[k + 1] - rows[k])) * 17) / steps - 8.5;
     for (let i = 0; i <= wide; i++) {
-      ground.attributes.position.setZ(j * (wide + 1) + i, z);
-      ground.attributes.uv.setY(j * (wide + 1) + i, 0.5 - z / 17);
+      // Bent to run along the track.
+      const k = j * (wide + 1) + i, x = ground.attributes.position.getX(k);
+      const at = z + (lane(x) - 0.023) * (1 - smoothstep(Math.abs(z), 1, 5.2));
+      ground.attributes.position.setZ(k, at);
+      ground.attributes.uv.setY(k, 0.5 - at / 17);
     }
   }
   const ridge = (a, span) => Math.exp((-a * a) / span);
@@ -345,7 +378,9 @@ export async function winter(scene, low) {
     const edge = smoothstep(r, 2.7, 5.4);
     const wind = breeze(x, z) + 0.1 * rand();
     let y = 0.018 * wind + 0.025 * edge;
-    const bank = ridge(r - 5.4, 0.84);
+    // Trodden down where the gate opens.
+    const gateway = smoothstep(-x, 3.7, 4.7) * (1 - smoothstep(Math.abs(z - lane(x)), 0.62, 1.35));
+    const bank = ridge(r - 5.4, 0.84) * (1 - 0.8 * gateway);
     y += bank * (0.36 + 0.19 * wind) + edge * (0.057 + 0.078 * wind);
     // Swept clear under the porch, and heaped against its skirting: lapped
     // up the boards in uneven drifts that thin out toward the steps.
@@ -369,18 +404,19 @@ export async function winter(scene, low) {
       const rim = ridge(u, 0.014) * ridge(z - 0.42 * stride, 0.036);
       y += 0.018 * rim - 0.062 * print;
     }
-    const path = z - 0.023 + (x * 0.103) / (1 + 0.028 * x * x);
+    const bend = (lane(x + 0.05) - lane(x - 0.05)) / 0.1;
+    const path = (z - lane(x)) / Math.hypot(1, bend);
     // Pressed flat as wide as a runner, with the snow it pushed aside lying
     // in a low broken lip along both edges and heaped up where it stopped.
     const beside = Math.abs(Math.abs(path) - 0.318);
     const trail = (1 - smoothstep(beside, 0.022, 0.05)) * smoothstep(-x, -1.02, -0.86);
     const crumb = 0.62 + 0.3 * Math.sin(9.7 * x + 3 * Math.sign(path)) * Math.sin(4.3 * x) + 0.22 * Math.sin(23 * x + path);
     y -= 0.034 * trail;
-    y += 0.023 * crumb * ridge(beside - 0.07, 0.0011) * smoothstep(-x, -1.12, -0.9) + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
+    y += 0.011 * crumb * ridge(beside - 0.071, 0.0006) * smoothstep(-x, -1.12, -0.9) + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
     // Where the drift meets the boards it sees little of the sky.
     const near = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.14 - z));
     const tucked = z > 1.6 ? 0.34 * Math.exp(-near / 0.11) + 0.12 * Math.exp(-near / 0.4) : 0;
-    let shade = 0.96 - tucked + 0.095 * wind - 0.105 * trail + Math.min(0, y) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
+    let shade = 0.96 - tucked + 0.095 * wind - 0.03 * trail + Math.min(0, y + 0.034 * trail) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
     if (r > 5.6) {
       const [heap, dim] = drifts(stand, x, z);
       y += heap;
@@ -404,17 +440,19 @@ export async function winter(scene, low) {
     const lights = T.ShaderChunk.lights_fragment_begin
       .replace(
         "getDirectionalLightInfo( directionalLight, directLight );",
-        "$&\n\t\tdirectLight.color *= mix( 1., vSunny.x, vSunny.y );\n\t\tvec3 open = directLight.color;",
+        "$&\n\t\tdirectLight.color *= mix( 1., vSunny.x, vSunny.y ) * pressed.y;\n\t\tvec3 open = directLight.color;",
       )
       .replace("vDirectionalShadowCoord[ i ] ) : 1.0;", "$&\n\t\tdirectLight.color = mix( directLight.color, open, vSunny.y );");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;${BOOTS}\nvoid main() {`)
+      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;${BOOTS}${RUTS}\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
         float fine = clamp(fwidth(vTrod.x) + fwidth(vTrod.z), .003, .06);
         float trod = boot(vTrod.xz, fine);
-        diffuseColor.rgb *= mix(vec3(1.), vec3(.7, .77, .9), max(0., trod));`,
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.7, .77, .9), max(0., trod));
+        vec2 pressed = rut(vTrod.xz, fine);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .81, .93), pressed.x);`,
       )
       .replace(
         "#include <normal_fragment_maps>",

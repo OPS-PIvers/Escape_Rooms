@@ -122,9 +122,14 @@ class Lesson(Rules):
     welded = frozenset({"building", "nook"})
 
     def softness(self, name, mat):
+        # The moon comes in at the far vent, eight metres off. All the desks
+        # and the dress form leave on a gable by then is a dim smudge that
+        # reads as a fault: each upright board evens its own out.
+        if name == "attic" and mat.name.startswith("Roof sheathing"):
+            return 0.5
         # A railing's or a brace's long shadow over a wall steps from texel
         # to texel unless its edge is spread over one and a half of them.
-        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else {"cellar-door": 0.014, "bench-olsen": 0.007}.get(name, 0.0)
+        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else {"cellar-door": 0.014, "bench-olsen": 0.007, "loft": 0.02, "platform": 0.03}.get(name, 0.0)
 
     def touch_up(self, name, verts, light, materials):
         # The loft lantern's frame stands a hand's breadth from its bulb and
