@@ -36,6 +36,10 @@ class Rules:
     # With `bounced`: how much a surface darkens within 15 cm of what stands
     # on it (0 to 1), for contact finer than the light charts.
     contact = 0.0
+    # Light a part's corners that sit inside a neighbour (a chair rail let
+    # into its posts) from the first open spot along it, so thin parts don't
+    # fade to black where they join.
+    unbury = False
     # For a plain bake (no `bounced`): chart samples that see less than this
     # share of open space are under something and take their light from beside
     # it, so nothing small wears a ragged dark hem. 0 leaves them black.
@@ -65,6 +69,11 @@ class Rules:
         it isn't a rectangle. Without one a round or oval table is lit at
         its corners alone, and a book on it leaves a smear."""
         return False
+
+    def smallest_chart(self, name):
+        """Square metres. Smaller flat faces get light at their corners only,
+        which smears a dark corner over the whole of a short brick."""
+        return 0.018
 
     def softness(self, name, mat):
         """How far (metres) to spread the light over a piece's upright faces,

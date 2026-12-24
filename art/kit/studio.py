@@ -6,7 +6,7 @@ A small set of shared meshes and materials keeps the Cycles BVH manageable.
 
 from contextlib import contextmanager
 from functools import lru_cache
-from math import cos, pi, sin, tau
+from math import ceil, cos, pi, sin, tau
 from pathlib import Path
 from random import Random
 
@@ -25,6 +25,10 @@ piece = "building"
 # player can walk up to or hold. A room's stage.py fills these in.
 fine = set()
 fine_prefixes = ()
+# Longest stretch of one veneer, in metres. A room that sets it gets its long
+# boards and beams mapped in mirrored lengths, instead of one cut of grain
+# pulled out over the whole of them.
+grain_span = None
 close = False
 rng = Random(9239)
 R = rng.uniform
@@ -328,6 +332,29 @@ def plane(pos, w, h, mat, uv=(0, 0, 1, 1), rot=(pi / 2, 0, 0)):
         )
 
 
+def _long_grain(bm, uv, dims, lengths, rand):
+    """Map a long board's sides in lengths, each one the mirror of the last,
+    so the figure runs on across the joins."""
+    a = dims.index(max(dims))
+    du = min(0.488, 0.31 * dims[a] / lengths + 0.085)
+    place = {}
+    for face in bm.faces:
+        axis = max(range(3), key=lambda i: abs(face.normal[i]))
+        if axis == a:
+            continue
+        b = 3 - axis - a
+        dv = min(0.488, 0.48 * dims[b] + 0.016)
+        key = (axis, face.normal[axis] > 0)
+        if key not in place:
+            place[key] = 0.506 + rand.random() * (0.488 - du), 0.006 + rand.random() * (0.488 - dv)
+        u, v = place[key]
+        part = int(min(lengths - 1, max(0, (face.calc_center_median()[a] / dims[a] + 0.5) * lengths)))
+        for loop in face.loops:
+            co = loop.vert.co
+            t = (co[a] / dims[a] + 0.5) * lengths - part
+            loop[uv].uv = (u + du * (1 - t if part % 2 else t), v + dv * (co[b] / dims[b] + 0.5))
+
+
 @lru_cache(None)
 def block(w, d, h, m, bevel, variant, detailed, along=None):
     geo = data.meshes.new(m.name)
@@ -344,6 +371,14 @@ def block(w, d, h, m, bevel, variant, detailed, along=None):
             profile=0.5,
         )
         bm.normal_update()
+    reach = max((w, d, h))
+    lengths = ceil(reach / grain_span) if grain_span and m in woods else 1
+    if lengths > 1:
+        run = (w, d, h).index(reach)
+        normal = tuple(float(i == run) for i in range(3))
+        for k in range(1, lengths):
+            at = tuple((k / lengths - 0.5) * reach if i == run else 0.0 for i in range(3))
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=at, plane_no=normal)
     if m in woods:
         # Box map along the longest edge of each face. Offset adjacent panels
         # to give them different cuts from the same sheet of walnut veneer.
@@ -353,6 +388,8 @@ def block(w, d, h, m, bevel, variant, detailed, along=None):
         for face in bm.faces:
             axis = max(range(3), key=lambda i: abs(face.normal[i]))
             a, b = sorted((i for i in range(3) if i != axis), key=dims.__getitem__, reverse=True)
+            if lengths > 1 and dims[a] == reach:
+                continue
             if b == along:
                 a, b = b, a
             du = min(0.488, 0.31 * dims[a] + 0.085)
@@ -362,6 +399,8 @@ def block(w, d, h, m, bevel, variant, detailed, along=None):
             for loop in face.loops:
                 co = loop.vert.co
                 loop[uv].uv = (u + du * (co[a] / dims[a] + 0.5), v + dv * (co[b] / dims[b] + 0.5))
+        if lengths > 1:
+            _long_grain(bm, uv, dims, lengths, rand)
     bm.to_mesh(geo)
     bm.free()
     geo.materials.append(m)

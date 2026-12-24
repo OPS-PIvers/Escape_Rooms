@@ -87,7 +87,7 @@
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
         </svg>
-        <span>Dawn 7:00 ·</span> <b>5:00 pm</b>
+        <b>7:00 pm</b> <span>12 h 0 min until dawn</span>
       </div>
       <div id="yard-goal" role="status" hidden></div>
       <nav aria-label="Field controls">
@@ -180,8 +180,17 @@
     </div>
     <dialog aria-labelledby="title">
       <button id="close" aria-label="Close">×</button>
+      <p id="running" aria-hidden="true"></p>
       <article></article>
+      <button id="more" type="button" tabindex="-1" hidden>
+        More below
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
     </dialog>
+    <div id="vigil" hidden>
+      <p>Friday, 15 February 1957 &nbsp;·&nbsp; <b>6:00 am</b></p>
+      <button id="skip" type="button">Skip</button>
+    </div>
     <template id="howto">
       <div class="howto">
         <p class="howto-goal">
@@ -339,6 +348,13 @@
         <ul class="tips">
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <p><b>The clock stops while you read</b>, not while you work on a puzzle. A wrong guess costs you time.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 3h10l4 4v14H5zM15 3v4h4M12 10v7m-3.5-3.5h7" />
             </svg>
             <p><b>Add to notebook</b> to keep what you read. Nothing is written down for you.</p>
@@ -353,7 +369,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" />
             </svg>
-            <p><b>Three hints</b> a night, in the notebook. Each one gets more specific.</p>
+            <p><b>Six hints</b> a night, in the notebook. Each one gets more specific.</p>
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true">

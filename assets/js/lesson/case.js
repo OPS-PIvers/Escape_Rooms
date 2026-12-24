@@ -13,6 +13,11 @@ export function useGameKey(key) {
 }
 export const VERSION = 1;
 
+// The night in school minutes: from seven in the evening, when the drift
+// shut the door, until the wreckers come at seven.
+export const START = 19 * 60;
+export const NIGHT = 12 * 60;
+
 export function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -153,13 +158,28 @@ export const strandsFor = ([weight, rope]) => [1, 2, 3, 4].filter((n) => weight 
 
 // Bricks on the chimney's south face, in courses from the attic floor and
 // running bond, as art/last_lesson/shared.py lays them: (course, centre)
-// with the centre measured from the face's middle. The loose brick is
-// fixed; the letters change.
-export const LOOSE_BRICK = [2, 0.1285];
+// with the centre measured from the face's middle. Three bricks close the
+// hollow (attic.py `loose`). Any one of them can be the key brick that has
+// to come out first; the other two follow it.
+export const LOOSE_BRICKS = [[2, 0.1285], [1, -0.0175], [3, -0.0175]];
 const brickSlots = [
-  [0, -0.1505], [0, 0.1285], [1, -0.2235], [1, 0.206], [2, -0.1505], [3, -0.2235],
-  [3, 0.206], [4, -0.1505], [4, 0.1285], [5, -0.0175], [5, 0.206],
+  [0, -0.1505], [0, 0.1285], [1, -0.2235], [1, 0.2545], [2, -0.1505], [3, -0.2235],
+  [3, 0.2545], [4, -0.1505], [4, 0.1285], [5, -0.0175], [5, 0.2545],
 ];
+
+// That whole face as the attic shows it, for the puzzle's own drawing of it:
+// six courses, each brick as [course, left, right, centre], left and right as
+// a share of the width. The last brick of every course turns the corner. On
+// odd courses it is the end of a brick from the east side, 133 mm wide, with
+// a cut brick beside it.
+const COURSES = [[0, 0.279, 0.558, 0.611], [0, 0.133, 0.412, 0.478, 0.611]];
+export const brickFace = () =>
+  [...Array(6).keys()].flatMap((course) =>
+    COURSES[course % 2].slice(1).map((end, i) => {
+      const at = COURSES[course % 2][i];
+      return [course, at / 0.611, end / 0.611, (at + end) / 2 - 0.29];
+    }),
+  );
 
 // Things kept in the other desks. Some echo the lost-and-found notice.
 export const keepsakes = [
@@ -253,7 +273,9 @@ export function makeCase(seed) {
   const strangers = shuffle([..."BDHKLMNOU"].filter((ch) => !word.includes(ch)), r);
   const letters = shuffle([...(rightLetter[word] ? [rightLetter[word]] : []), ...own.slice(0, 4), ...strangers].slice(0, 6), r);
   const slots = shuffle(brickSlots, r).slice(0, 6);
-  const bricks = [{ slot: LOOSE_BRICK, letter: answer, loose: true }, ...slots.map((slot, i) => ({ slot, letter: letters[i] }))];
+  // A stream of its own, so older seeds keep every other draw.
+  const key = LOOSE_BRICKS[Math.floor(rng(seed ^ 0x4b455942)() * LOOSE_BRICKS.length)];
+  const bricks = [{ slot: key, letter: answer, loose: true }, ...slots.map((slot, i) => ({ slot, letter: letters[i] }))];
   const load = loads[Math.floor(r() * loads.length)];
   return {
     seed,
@@ -300,6 +322,7 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   trunkOpen: false,
   boardUp: false,
   lamp: 1,
+  bulb: 0,
   torch: false,
   inked: false,
   lock: [0, 0, 0, 0],
@@ -309,7 +332,10 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   trapOpen: false,
   hatchOpen: false,
   boxOpen: false,
+  searched: [],
   bricksOut: false,
+  scraped: [],
+  misses: 0,
   rig: null,
   capsuleDown: false,
   capsuleOpen: false,

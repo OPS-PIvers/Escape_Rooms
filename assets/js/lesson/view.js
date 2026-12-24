@@ -8,7 +8,7 @@ import { atmosphere } from "./atmosphere.js";
 import { inspection } from "./inspect.js";
 import { verb } from "./focus.js";
 import { schoolwork, mapleLids } from "./schoolwork.js";
-import { schoolLight, schoolSurface } from "./light.js";
+import { schoolDetail, schoolGrain, schoolLight, schoolPower, schoolSurface } from "./light.js";
 import { slideViewer } from "./viewer.js";
 // The Last Lesson in 3D: drawing, looking, walking, climbing and crawling.
 // Adapted from Night Shift's archiveView.js: same software-GPU detection,
@@ -18,6 +18,7 @@ import { bindLook } from "../kit/look.js";
 import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
+import { NIGHT } from "./case.js";
 import { mixScene } from "./sound.js";
 import { flagProps } from "./flag.js";
 import { props } from "./props.js";
@@ -58,18 +59,6 @@ function mount(scene, parts) {
   });
   const axis = sum.divideScalar(Math.max(1, count)).sub(centre).normalize();
   if (!(axis.y > 0.5)) axis.set(0, 1, 0);
-  const tin = new T.MeshStandardMaterial({ color: 0x8c8270, metalness: 0.6, roughness: 0.45, side: T.DoubleSide });
-  const cap = (r) => {
-    const disc = new T.Mesh(new T.CircleGeometry(r, 40), tin);
-    disc.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), axis);
-    disc.position.copy(centre).addScaledVector(axis, -0.004);
-    disc.name = "globe";
-    scene.add(disc);
-    return disc;
-  };
-  cap(0.203);
-  const lidCap = cap(0.203);
-  lidCap.position.copy(centre).addScaledVector(axis, 0.004);
   const pivots = {
     globeAxis: axis,
     globeCentre: centre,
@@ -85,9 +74,26 @@ function mount(scene, parts) {
     trapdoor: pivot("trapdoor", (W.TRAP[0] + W.TRAP[1]) / 2, 0.2, -W.TRAP[3]),
     hatch: pivot("hatch", (W.HATCH[0] + W.HATCH[1]) / 2, 3.6, -W.HATCH[3]),
   };
+  // The three loose bricks (attic.py), each on its own centre, and where the
+  // player lays them down on the planks: two side by side, one across.
+  const bricks = [
+    ["bricks-loose", 1, -0.0175, [-3.835, 3.919, -2.4], 1.69],
+    ["bricks-loose-2", 2, 0.1285, [-3.665, 3.919, -2.36], 1.42],
+    ["bricks-loose-3", 3, -0.0175, [-3.752, 4.0255, -2.385], 0.2],
+  ].map(([name, course, x, rest, turn]) => {
+    parts[name].traverse((o) => {
+      if (o.isMesh) o.name = "bricks-loose";
+    });
+    const home = new T.Vector3(-3.71 + x, 3.86 + course * 0.116 + 0.058, -2.7155);
+    const obj = pivot(name, home.x, home.y, home.z);
+    return { obj, home, out: home.clone().add(new T.Vector3(0, 0, 0.2)), rest: new T.Vector3(...rest), turn };
+  });
+  // The dummy's piping is its own piece only so it casts no shadow.
+  parts["dress-seams"].traverse((o) => {
+    if (o.isMesh) o.name = "dress-form";
+  });
   // The folding ladder slides up its own length into the attic when stowed.
   const ladderRun = new T.Vector3(0, 3.62, -1.39).normalize();
-  pivots.globe.attach(lidCap);
   const pose = {
     lids: new Array(16).fill(0),
     drawers: new Array(12).fill(0),
@@ -99,13 +105,14 @@ function mount(scene, parts) {
     clock: 0,
     teacher: 0,
     lamp: 1,
+    bulb: 0,
     cart: 0,
     trapdoor: 0,
     hatch: 0,
     bricks: 0,
     capsule: 0,
   };
-  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 0.7, capsule: .72 };
+  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, bulb: 0.09, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 2.4, capsule: .72 };
   let bellTime = 1;
   function ringBell() {
     if (!reduce.matches) bellTime = 0;
@@ -142,6 +149,7 @@ function mount(scene, parts) {
       clock: s.items.includes("photo") || s.clockOpen,
       teacher: s.drawerOpen,
       lamp: s.lamp,
+      bulb: s.bulb,
       cart: s.cartMoved,
       trapdoor: s.trapOpen,
       hatch: s.hatchOpen,
@@ -170,9 +178,14 @@ function mount(scene, parts) {
     const slide = clamp(pose.hatch * 2 - 1, 0, 1);
     parts["attic-ladder"].visible = slide > 0.01;
     parts["attic-ladder"].position.copy(ladderRun).multiplyScalar(2.6 * (1 - ease(slide)));
-    // The loose bricks come out toward you and drop to the boards.
-    const b = ease(pose.bricks);
-    parts["bricks-loose"].position.set(0, -0.16 * b, 0.32 * b);
+    // The loose bricks slide out one after another and are laid on the planks.
+    bricks.forEach(({ obj, home, out, rest, turn }, i) => {
+      const t = clamp((pose.bricks - i * 0.25) / 0.5, 0, 1);
+      const draw = ease(clamp(t / 0.45, 0, 1)), lay = ease(clamp((t - 0.42) / 0.58, 0, 1));
+      obj.position.lerpVectors(home, out, draw).lerp(rest, lay);
+      obj.position.y += 0.05 * Math.sin(Math.PI * lay);
+      obj.rotation.y = turn * lay;
+    });
     return moving;
   }
   return { pose, pivots, animate, ringBell };
@@ -201,16 +214,21 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     textures: { materials: "assets/lesson/materials.webp", thames: "assets/lesson/yard.webp", dawn: "assets/lesson/oculus.webp" },
     probe: "assets/lesson/env",
     customMaterials: Array.from({length:16}, (_,i) => "lid-"+i),
+    fineLight: true,
+    power: schoolPower,
     lighting: schoolLight,
     surface: schoolSurface,
-    uniforms: { morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() }, furniture: { value: null } },
+    grain: schoolGrain,
+    detail: schoolDetail,
+    uniforms: { bulb: { value: 0 }, morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() }, furniture: { value: null } },
     onProgress: progress,
   });
   const { parts, uniforms } = model;
   uniforms.furniture.value = await mapleLids(parts, software ? 1 : anisotropy);
   const { pose, pivots, animate, ringBell } = mount(scene, parts);
   // Live props get simple lights; the baked set lights itself.
-  scene.add(new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6));
+  const ambient = new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6);
+  scene.add(ambient);
   const sun = new T.DirectionalLight(0xffe2b8, 1.3);
   sun.position.set(1, 3, 1);
   scene.add(sun);
@@ -262,7 +280,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     walked = 0,
     rungs = 0;
   let yard, outside = false, backToReport;
-  const active = () => enabled && !dialog.open && !document.hidden && (!s.done || outside);
+  let vigil = null;
+  const active = () => enabled && !vigil && !dialog.open && !document.hidden && (!s.done || outside);
   function settleInput() {
     keys.clear();
     padId = undefined;
@@ -295,6 +314,17 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   const eyeTarget = () => player.feet + W.EYE[W.posture(player)];
   function orient() {
+    if (vigil) {
+      // A slow walk past the desks towards the middle window.
+      const k = reduce.matches ? 1 : ease(clamp(vigil.t / vigil.length, 0, 1));
+      const mix = T.MathUtils.lerp;
+      camera.position.set(mix(-2.5, -1.75, k), 1.52, mix(2.95, 2.5, k));
+      camera.rotation.set(mix(0.02, 0.045, k), -mix(0.98, 1.16, k), 0, "YXZ");
+      camera.fov = clamp(62 + 30 * (1.05 - camera.aspect), 56, 88);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      return;
+    }
     const y = eye + (reduce.matches ? 0 : Math.sin(travel * 8.6) * bob * 0.017);
     camera.position.set(player.x, y, player.z);
     camera.rotation.set(player.pitch, -player.yaw, 0, "YXZ");
@@ -332,6 +362,38 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     $("#crouch").setAttribute("aria-pressed", String(player.crouch));
     hasTorch(s.items.includes("torch"));
     orient();
+    dirty = true;
+  }
+  // First light before the last page: the windows turn, a truck's lights
+  // cross the wall, and sleigh bells come up the hill. The player's own
+  // place, clock and flashlight are left as they were.
+  function watchDawn(tell, done) {
+    settleInput();
+    if (document.pointerLockElement) document.exitPointerLock();
+    resetFocus();
+    vigil = { t: 0, length: reduce.matches ? 3.2 : 11, tell, done, from: Math.max(612, Math.min(690, minutes())), cues: new Set(), last: performance.now() };
+    beam.intensity = uniforms.torch.value = 0;
+    dirty = true;
+  }
+  function dawnMinute() {
+    if (reduce.matches) return NIGHT - 1;
+    // Most of the hour goes in the first eight seconds.
+    const k = clamp(vigil.t / (vigil.length - 2.2), 0, 1);
+    return vigil.from + (NIGHT - 1 - vigil.from) * (k * k * (3 - 2 * k) * 0.35 + k * 0.65);
+  }
+  function endDawn() {
+    if (!vigil) return;
+    const { done } = vigil;
+    vigil.t = vigil.length;
+    vigil = null;
+    beam.intensity = torchOn ? 7 : 0;
+    uniforms.torch.value = torchOn ? 1 : 0;
+    done();
+  }
+  // Skipping still draws the morning once, so the last page opens over it.
+  function skipDawn() {
+    if (!vigil) return;
+    vigil.t = Math.max(vigil.t, vigil.length - 0.05);
     dirty = true;
   }
   function hasTorch(on) {
@@ -760,8 +822,21 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     last = now;
     const paused = dialog.open;
     mixScene(player, dialog.open && dialog.classList.contains("paused"), outside);
-    // The clock only runs while you're in the room, not while you read.
-    if (!paused && !outside) {
+    if (vigil) {
+      // Wall-clock time, so a slow computer sees the same length of morning.
+      vigil.t += Math.min((now - vigil.last) / 1000, 0.5);
+      vigil.last = now;
+      for (const [at, cue, value] of [[3.4, "bells", 0.35], [6.2, "bells", 1], [6.9, "truck", 1], [9.3, "shovel", 1]])
+        if (vigil.t >= at && !vigil.cues.has(at)) {
+          vigil.cues.add(at);
+          if (!reduce.matches && vigil.t < vigil.length - 0.5) sound(cue, value);
+        }
+      vigil.tell(vigil.t >= vigil.length - 0.06 ? NIGHT : dawnMinute());
+      dirty = true;
+    }
+    // The clock runs while you're in the room or working on a puzzle, and
+    // stops while you read.
+    if ((!paused || dialog.classList.contains("ticking")) && !outside && !vigil) {
       since += elapsed;
       if (since > 1) {
         s.elapsed += Math.floor(since);
@@ -819,10 +894,17 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       yard.draw(renderer, camera, now * 0.001, reduce.matches);
     } else {
       uniforms.lamp.value = pose.lamp;
+      uniforms.bulb.value = pose.bulb;
+      // The live props share the light of the floor you are on.
+      const level = camera.position.y < 0 ? 0.24 + 0.86 * pose.bulb : camera.position.y > 3.8 ? 0.16 : 1;
+      ambient.intensity = 1.6 * level;
+      sun.intensity = 1.3 * level;
       uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
-      const minute = minutes();
-      uniforms.morning.value = T.MathUtils.smoothstep(minute, 735, 840);
-      uniforms.headlights.value = !reduce.matches && minute >= 825 && minute < 828 ? (minute-825)/3 : 0;
+      const minute = vigil ? dawnMinute() : minutes();
+      uniforms.morning.value = T.MathUtils.smoothstep(minute, 612, NIGHT);
+      uniforms.headlights.value = reduce.matches ? 0
+        : vigil ? clamp((vigil.t - 6.9) / 2.1, 0, 1) % 1
+        : minute >= 705 && minute < 708 ? (minute - 705) / 3 : 0;
       live.update(s, pose, reduce.matches ? 0 : now * 0.001, minute);
       flag.update(s);
       viewer(s);
@@ -832,6 +914,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
     lastSubmit = now;
+    if (vigil && vigil.t >= vigil.length) endDawn();
   }
   resize();
   renderer.compile(scene, camera);
@@ -865,6 +948,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     dirty = true;
   }
   return {
+    watchDawn,
+    skipDawn,
     stepOutside,
     ringBell,
     keysView: keyboardView(scene.environment),

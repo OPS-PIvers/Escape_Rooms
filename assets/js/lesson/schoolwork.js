@@ -137,7 +137,15 @@ function writingDesk(scene) {
 // on a replay, so changing cases never leaves an old clue in the room.
 function dictionarySpread(scene) {
   const pages = [-5.13, -5.4].map((x) => {
-    const page = add(scene, mesh(new T.PlaneGeometry(0.257, 0.357), printed(null)), x, 0.7907, -0.42);
+    // Bend each sheet over its block of pages (props/reading.py page_height).
+    const sheet = new T.PlaneGeometry(0.257, 0.357, 40, 1);
+    const at = sheet.attributes.position;
+    for (let i = 0; i < at.count; i++) {
+      const t = Math.abs(x - at.getX(i) + 5.265) / 0.264;
+      at.setZ(i, 0.05 * (1 - Math.exp(-11 * t)) * (1 - 0.34 * t ** 1.7));
+    }
+    sheet.computeVertexNormals();
+    const page = add(scene, mesh(sheet, printed(null)), x, 0.7656, -0.42);
     page.rotation.set(-Math.PI / 2, 0, Math.PI);
     page.name = "table";
     return page;
@@ -315,19 +323,19 @@ export function schoolwork(scene, pivots) {
     );
     const top = add(
       lid,
-      mesh(new T.PlaneGeometry(0.592, 0.312), printed(marks, 0.76, { transparent: true, depthWrite: false })),
+      mesh(new T.PlaneGeometry(0.592, 0.34), printed(marks, 0.76, { transparent: true, depthWrite: false })),
       0,
       0.0068,
-      0.16,
+      0.174,
     );
     top.rotation.x = -Math.PI / 2;
     top.name = "lid-" + k;
     if ([2, 5, 7, 8, 11, 14].includes(k)) {
-      // On the stationary ledge behind the hinge. Each pupil sharpened
+      // In the trough of the ledge behind the hinge. Each pupil sharpened
       // the pencil to a different length. Picking it still opens the desk.
       const length = 0.085 + 0.015 * (k % 6);
-      const pencil = add(scene, new T.Group(), lid.position.x - 0.056, 0.735, lid.position.z - 0.029);
-      pencil.rotation.y = ((k % 3) - 1) * 0.021;
+      const pencil = add(scene, new T.Group(), lid.position.x - 0.056, 0.7282, lid.position.z - 0.042);
+      pencil.rotation.y = ((k % 3) - 1) * 0.008;
       const paint = standard(k === 5 ? 0x853524 : k === 11 ? 0x264438 : 0xd5983c);
       add(pencil, mesh(new T.CylinderGeometry(0.0043, 0.0043, length, 6), paint)).rotation.z = Math.PI / 2;
       add(pencil, mesh(new T.ConeGeometry(0.0042, 0.016, 8), standard(0xe8cd96)), length / 2 + 0.008, 0, 0).rotation.z =
@@ -409,14 +417,18 @@ export function schoolwork(scene, pivots) {
   contact(glasses, 0.193, 0.093);
   const gold = standard(0xb3884e, 0.58, 0.24);
   const glass = new T.MeshBasicMaterial({ color: 0xb4dbea, transparent: true, opacity: 0.14, depthWrite: false });
+  const glint = new T.MeshBasicMaterial({ color: 0xffe2b4, transparent: true, opacity: 0.55, depthWrite: false });
   for (const side of [-1, 1]) {
-    const rim = add(glasses, mesh(new T.TorusGeometry(0.025, 0.0016, 8, 48), gold), side * 0.033, 0.012, 0);
+    const rim = add(glasses, mesh(new T.TorusGeometry(0.025, 0.0021, 12, 64), gold), side * 0.033, 0.012, 0);
     rim.rotation.x = -1.27;
     add(rim, mesh(new T.CircleGeometry(0.024, 48), glass));
-    const arm = add(glasses, mesh(softBox(0.115, 0.003, 0.003, 0.001), gold), 0, 0.003, side * 0.008);
+    // The desk lamp slides along the edge of each lens.
+    add(rim, mesh(new T.RingGeometry(0.0195, 0.0212, 24, 1, 0.5, 0.75), glint), 0, 0, 0.0004);
+    add(rim, mesh(new T.RingGeometry(0.0195, 0.0204, 12, 1, 1.42, 0.16), glint), 0, 0, 0.0004);
+    const arm = add(glasses, mesh(softBox(0.115, 0.0038, 0.0034, 0.0014), gold), 0, 0.003, side * 0.008);
     arm.rotation.y = 0.2 * side;
   }
-  add(glasses, mesh(new T.TorusGeometry(0.008, 0.0016, 8, 22, Math.PI), gold), 0, 0.012, 0);
+  add(glasses, mesh(new T.TorusGeometry(0.008, 0.002, 10, 28, Math.PI), gold), 0, 0.012, 0);
   glasses.traverse((o) => {
     if (o.isMesh) o.name = "roll-book";
   });
@@ -448,14 +460,16 @@ export async function mapleLids(parts, anisotropy) {
       const { uv, position, pigment } = m.geometry.attributes;
       for (let j = 0; j < position.count; j++) {
         const u = (position.getX(j) - centre.x) / 0.6;
-        const v = (position.getZ(j) - centre.z) / 0.32;
+        const v = (position.getZ(j) - centre.z) / 0.348;
         uv.setXY(
           j,
           0.5 + u * (reverse ? -0.49 : 0.49) + ((k % 4) - 1.5) * 0.144,
           1 - (strip + 0.5 + v * (k % 2 ? 0.92 : -0.92)) * 0.25,
         );
-        const shade = [0.78, 0.47, 0.61, 0.74][strip];
-        pigment.setXYZ(j, 0.71 * shade, 0.95 * shade, 1.2 * shade);
+        // The four boards were scanned from redder wood: each is brought to
+        // the honey brown of the boxes, one a little darker than the next.
+        const [r, g, b] = [[0.49, 1.13, 2.6], [0.3, 0.46, 1.3], [0.37, 0.6, 1.2], [0.46, 1.08, 2.5]][strip];
+        pigment.setXYZ(j, r, g, b);
       }
     }
   }

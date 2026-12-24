@@ -7,6 +7,7 @@
 // where it was set down. s.flagDown: the flag is untied and folded.
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, standard } from "../kit/craft.js";
+import { NX, NY, drape } from "./flagCloth.js";
 
 // The stand, on the platform at its east end (Three coordinates).
 export const STAND = { x: 3.25, z: -2.25, y: 0.2 };
@@ -78,11 +79,30 @@ function makeEagle() {
   return g;
 }
 
-// The school flag: green wool with a gold pine, a little slack in the cloth.
-// It hangs to the west of the staff (-x), its face toward +z.
+// The draped cloth, its grid doubled along smooth curves so the folds stay round.
+function clothGeometry() {
+  const bytes = Uint8Array.from(atob(drape), (c) => c.charCodeAt(0));
+  const points = new Int16Array(bytes.buffer);
+  const at = (i, j, c) => points[(T.MathUtils.clamp(j, 0, NY) * (NX + 1) + T.MathUtils.clamp(i, 0, NX)) * 3 + c] / 20000;
+  const mid = (a, b, c, d) => (9 * (b + c) - a - d) / 16;
+  const along = (i, j, c) => (i % 2 ? mid(...[-1, 0, 1, 2].map((k) => at((i >> 1) + k, j, c))) : at(i >> 1, j, c));
+  const geo = new T.PlaneGeometry(1, 1, NX * 2, NY * 2);
+  const { position, uv } = geo.attributes;
+  for (let j = 0, v = 0; j <= NY * 2; j++)
+    for (let i = 0; i <= NX * 2; i++, v++) {
+      const p = [0, 1, 2].map((c) => (j % 2 ? mid(...[-1, 0, 1, 2].map((k) => along(i, (j >> 1) + k, c))) : along(i, j >> 1, c)));
+      position.setXYZ(v, ...p);
+      // The hoist is the picture's right-hand edge.
+      uv.setXY(v, 1 - i / (NX * 2), j / (NY * 2));
+    }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// The school flag: green wool with a gold pine, hanging limp from its ties
+// to the west of the staff (-x), its face toward +z.
 function makeFlag() {
-  const w = 0.9,
-    h = 0.6;
+  const h = 0.6;
   const map = canvasMap(450, 300, (ctx, cw, ch) => {
     ctx.fillStyle = "#1f4a32";
     ctx.fillRect(0, 0, cw, ch);
@@ -106,30 +126,9 @@ function makeFlag() {
     ctx.textAlign = "center";
     ctx.fillText("PINE HOLLOW", cw / 2, 262);
   });
-  const geo = new T.PlaneGeometry(w, h, 24, 12);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = w / 2 - pos.getX(i); // 0 at the staff, which is on its east edge
-    const y = pos.getY(i);
-    // Indoors there is no wind: the cloth hangs limp from its ties,
-    // gathered into deep vertical pleats, and the free end sags down
-    // the staff (the top corner most of all).
-    const t = x / w;
-    const top = (y + h / 2) / h; // 0 at the bottom edge, 1 at the top
-    const fall = Math.min(1, x / 0.12); // the cloth leaves the ties, then falls
-    // Out from the staff only a hand's width, then straight down beside it.
-    pos.setX(i, w / 2 - (0.05 + 0.07 * Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5)) * fall - x * 0.03);
-    // Deep folds that wrap a little round the staff.
-    pos.setZ(i, (Math.sin(x * 21 + top * 0.8) * 0.05 + Math.sin(x * 9) * 0.02) * fall);
-    // The free width hangs below the ties: the top edge falls furthest.
-    pos.setY(i, y - x * (0.55 + 0.35 * top) * fall);
-  }
-  geo.computeVertexNormals();
-  const cloth = new T.Mesh(geo, new T.MeshStandardMaterial({ map, roughness: 0.95, side: T.DoubleSide }));
-  // The hoist (the pine side) is at the staff.
-  cloth.position.x = -(w / 2 + 0.016);
-  // The pleats are made by squeezing X, so the plane's right edge stays at the staff.
   const g = new T.Group();
+  const cloth = new T.Mesh(clothGeometry(), new T.MeshStandardMaterial({ map, roughness: 0.95, side: T.DoubleSide }));
+  cloth.position.y = -h / 2;
   g.add(cloth);
   // Cords at the staff.
   for (const y of [h / 2 - 0.03, -h / 2 + 0.03]) {
@@ -161,7 +160,7 @@ function makeStand() {
 }
 
 // The flag folded into a triangle, with the eagle beside it.
-function makeFolded(flag, eagle) {
+function makeFolded(eagle) {
   const g = new T.Group();
   const tri = new T.Shape();
   tri.moveTo(-0.16, 0);
@@ -200,7 +199,7 @@ export function flagProps(scene, camera) {
   hung.rotation.y = -0.35;
   group.add(hung);
   const looseEagle = makeEagle();
-  const folded = makeFolded(makeFlag(), looseEagle);
+  const folded = makeFolded(looseEagle);
   folded.position.set(STAND.x - 0.35, STAND.y, STAND.z - 0.1);
   folded.rotation.y = 0.4;
   group.add(folded);

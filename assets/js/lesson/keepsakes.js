@@ -2,10 +2,39 @@
 // keepsake in case.js, built to sit on the floor of a desk's book box
 // (y = 0 is the floor), the near edge toward +z where the pupil sits.
 import * as T from "../../vendor/three.module.min.js";
-import { canvasMap, standard, seeded, paperTooth } from "../kit/craft.js";
+import { canvasMap, standard, seeded, paperTooth, contact } from "../kit/craft.js";
 
 const tau = Math.PI * 2;
 const flat = (map, rough = 0.85) => new T.MeshStandardMaterial({ map, roughness: rough, metalness: 0 });
+
+// The soft line of shade round something flat, w by d, lying on the boards.
+function shade(parent, w, d, dark = 0.5, reach = 0.013) {
+  const at = [], tint = [], faces = [];
+  const corner = 5, round = 4 * (corner + 1);
+  for (const [out, alpha] of [[-0.004, dark], [0, dark], [0.3, dark * 0.45], [1, 0]]) {
+    for (let k = 0; k < round; k++) {
+      const quarter = Math.floor(k / (corner + 1));
+      const a = ((quarter + (k % (corner + 1)) / corner) * Math.PI) / 2;
+      const sx = quarter === 0 || quarter === 3 ? 1 : -1, sz = quarter < 2 ? 1 : -1;
+      const grow = out < 0 ? 0 : out * reach;
+      at.push(sx * (w / 2 + Math.min(0, out)) + grow * Math.cos(a), 0, sz * (d / 2 + Math.min(0, out)) + grow * Math.sin(a));
+      tint.push(0.03, 0.015, 0.01, alpha);
+    }
+  }
+  for (let ring = 0; ring < 3; ring++)
+    for (let k = 0; k < round; k++) {
+      const p = ring * round + k, q = ring * round + ((k + 1) % round);
+      faces.push(p, q, p + round, q, q + round, p + round);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(tint, 4));
+  g.setIndex(faces);
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.renderOrder = 1;
+  parent.add(m);
+  return m;
+}
 
 // A sheet of paper lying flat, a hair off the floor, with a printed face.
 function sheet(w, d, paint, seed, tint = "#efe7d2") {
@@ -19,6 +48,7 @@ function sheet(w, d, paint, seed, tint = "#efe7d2") {
   const edge = standard(tint, 0, 0.9);
   const m = new T.Mesh(g, [edge, edge, flat(map), edge, edge, edge]);
   m.position.y = 0.00075;
+  shade(m, w, d, 0.42, 0.009).position.y = -0.0005;
   return m;
 }
 const pencilText = (ctx, text, x, y, size, colour = "rgba(60,60,70,0.85)") => {
@@ -45,11 +75,17 @@ function ruled(ctx, w, h, top = 30, gap = 14, margin = 22) {
 // Every desk has a pupil's exercise book in it, whatever else.
 export function exerciseBook(k) {
   const g = new T.Group();
-  const colours = ["#2f4a6a", "#6a2f2f", "#2f5a3a", "#5a4a2a"];
+  const colours = ["#2f4a6a", "#6a2f2f", "#4b5658", "#5a4a2a"];
   const cover = canvasMap(170, 210, (ctx, w, h) => {
     ctx.fillStyle = colours[k % 4];
     ctx.fillRect(0, 0, w, h);
-    paperTooth(ctx, w, h, k + 3, 0.12);
+    // Cloth tape down the spine, and edges rubbed pale by the desk.
+    ctx.fillStyle = "rgba(12,10,14,.42)";
+    ctx.fillRect(0, 0, 17, h);
+    ctx.strokeStyle = "rgba(226,214,190,.3)";
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(0.6, 0.6, w - 1.2, h - 1.2);
+    paperTooth(ctx, w, h, k + 3, 0.3);
     ctx.fillStyle = "#efe7d2";
     ctx.fillRect(30, 40, 110, 46);
     ctx.fillStyle = "#333";
@@ -65,8 +101,22 @@ export function exerciseBook(k) {
   });
   const side = standard("#e8e0cc", 0, 0.9);
   const coverMat = flat(cover);
-  const book = new T.Mesh(new T.BoxGeometry(0.17, 0.006, 0.21), [side, side, coverMat, side, side, side]);
-  book.position.set(-0.17, 0.003, -0.02);
+  // Two card covers over the leaves, the top one lifting a little with use.
+  const book = new T.Group();
+  const card = standard(colours[k % 4], 0, 0.88);
+  const part = (geometry, material, x, y) => {
+    const m = new T.Mesh(geometry, material);
+    m.position.set(x, y, 0);
+    book.add(m);
+    return m;
+  };
+  part(new T.BoxGeometry(0.17, 0.0008, 0.21), card, 0, 0.0004);
+  part(new T.BoxGeometry(0.165, 0.0066, 0.206), side, -0.001, 0.0041);
+  part(new T.BoxGeometry(0.0012, 0.0076, 0.21), card, -0.0846, 0.0042);
+  const lifted = part(new T.BoxGeometry(0.17, 0.0008, 0.21), [card, card, coverMat, card, card, card], 0, 0.0086);
+  lifted.rotation.z = 0.012;
+  shade(book, 0.17, 0.21, 0.6, 0.017).position.y = 0.0003;
+  book.position.set(-0.17, 0, -0.02);
   book.rotation.y = 0.08 - (k % 3) * 0.06;
   g.add(book);
   return g;
@@ -139,41 +189,64 @@ const build = {
     return g;
   },
   mitten() {
-    const s = new T.Shape();
-    s.moveTo(-0.035, -0.07);
-    s.lineTo(0.035, -0.07);
-    s.lineTo(0.04, 0.02);
-    s.quadraticCurveTo(0.042, 0.075, 0.0, 0.075);
-    s.quadraticCurveTo(-0.04, 0.075, -0.04, 0.03);
-    s.lineTo(-0.045, 0.015);
-    s.quadraticCurveTo(-0.075, 0.03, -0.072, 0.0);
-    s.quadraticCurveTo(-0.07, -0.02, -0.04, -0.03);
-    s.closePath();
-    const geo = new T.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 16 });
+    // Knitted in the round: a flattened tube for the hand, one for the thumb,
+    // and a ribbed cuff. Stitches are 4 mm, darned in darker wool at the thumb.
     const knit = canvasMap(120, 120, (ctx, w, h) => {
-      ctx.fillStyle = "#a52a22";
+      ctx.fillStyle = "#c4bcb8";
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(60,10,10,0.35)";
-      for (let x = 0; x < w; x += 6)
-        for (let y = 0; y < h; y += 6) {
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + 3, y + 5);
-          ctx.lineTo(x + 6, y);
-          ctx.stroke();
+      for (let x = 0; x < w; x += 12)
+        for (let y = -12; y < h; y += 10) {
+          ctx.lineCap = "round";
+          for (const [colour, width, dy] of [["#6a5a58", 6.4, 1.6], ["#ffffff", 4.4, 0]]) {
+            ctx.strokeStyle = colour;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(x + 1.6, y + dy);
+            ctx.lineTo(x + 6, y + 9 + dy);
+            ctx.lineTo(x + 10.4, y + dy);
+            ctx.stroke();
+          }
         }
-    });
+    }, 2);
     knit.wrapS = knit.wrapT = T.RepeatWrapping;
-    knit.repeat.set(12, 12);
-    const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: knit, roughness: 1 }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.y = 0.006;
+    const wool = new T.MeshStandardMaterial({ map: knit, bumpMap: knit, bumpScale: 0.8, roughness: 1, vertexColors: true });
+    // Rows [along, across, half width, half height], along +z to the cuff.
+    const tube = (rows, n, colour, stitches, rib = 0) => {
+      const position = [], uv = [], color = [], index = [];
+      rows.forEach(([z, x, rx, ry], j) => {
+        for (let i = 0; i <= n; i++) {
+          const a = (i / n) * tau;
+          const swell = 1 + rib * Math.cos((a * n) / 5);
+          position.push(x + rx * swell * Math.cos(a), ry * (1 + swell * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.8), z);
+          uv.push((i / n) * stitches * 0.1, z * 25);
+          color.push(...colour(j / (rows.length - 1), Math.cos((a * n) / 5)));
+          if (j && i) {
+            const q = j * (n + 1) + i;
+            index.push(q, q - 1, q - n - 1, q - 1, q - n - 2, q - n - 1);
+          }
+        }
+      });
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.Float32BufferAttribute(position, 3));
+      geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+      geo.setAttribute("color", new T.Float32BufferAttribute(color, 3));
+      geo.setIndex(index);
+      geo.computeVertexNormals();
+      return new T.Mesh(geo, wool);
+    };
+    const red = new T.Color("#b02a22"), dark = new T.Color("#7a2320"), cream = new T.Color("#d9cfba");
     const g = new T.Group();
-    g.add(m);
-    // The white cuff band.
-    const cuff = new T.Mesh(new T.BoxGeometry(0.075, 0.028, 0.022), standard("#ece6da", 0, 1));
-    cuff.position.set(0, 0.013, 0.062);
-    g.add(cuff);
+    g.add(
+      tube([[-0.0805, 0.001, 0.004, 0.0015], [-0.079, 0.001, 0.015, 0.0045], [-0.073, 0.001, 0.0265, 0.0075], [-0.062, 0, 0.035, 0.0095], [-0.045, 0, 0.0392, 0.0105], [-0.02, 0, 0.0402, 0.011], [0.005, 0, 0.0398, 0.0112], [0.026, 0, 0.0372, 0.0105], [0.04, 0, 0.0342, 0.0095], [0.047, 0, 0.0325, 0.0088]], 40, () => red.toArray(), 5),
+    );
+    const thumb = tube([[-0.049, 0, 0.003, 0.001], [-0.0475, 0, 0.0085, 0.004], [-0.042, 0, 0.0125, 0.0068], [-0.03, 0, 0.0145, 0.008], [-0.01, 0, 0.0152, 0.0085], [0.012, 0, 0.0165, 0.009], [0.026, 0, 0.0155, 0.0085]], 24, (t) => (t < 0.42 ? dark : red).toArray(), 2.4);
+    thumb.position.set(-0.042, 0.0008, 0.006);
+    thumb.rotation.y = 0.62;
+    g.add(thumb);
+    // Knit two, purl two: ribs that pull the cuff in.
+    g.add(
+      tube([[0.044, 0, 0.0318, 0.0084], [0.047, 0, 0.0325, 0.0092], [0.056, 0, 0.0318, 0.009], [0.07, 0, 0.0322, 0.0092], [0.082, 0, 0.0335, 0.0096], [0.0845, 0, 0.0328, 0.0088], [0.0835, 0, 0.029, 0.0062], [0.07, 0, 0.0275, 0.005]], 120, (t, rib) => cream.clone().multiplyScalar((0.78 + 0.22 * rib) * (t > 0.8 ? 0.45 : 1)).toArray(), 5, 0.035),
+    );
     g.rotation.y = -0.3;
     return g;
   },
@@ -469,5 +542,9 @@ const build = {
 };
 
 export function keepsake(id, k) {
-  return (build[id] || build.note)(k);
+  const thing = (build[id] || build.note)(k);
+  // Whatever isn't a sheet of paper sits in a soft pool of its own shade.
+  const box = new T.Box3().setFromObject(thing), size = box.getSize(new T.Vector3()), middle = box.getCenter(new T.Vector3());
+  if (size.y > 0.006) contact(thing, size.x + 0.035, size.z + 0.035, middle.x - thing.position.x, middle.z - thing.position.z);
+  return thing;
 }

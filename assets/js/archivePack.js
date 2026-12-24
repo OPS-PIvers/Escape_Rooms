@@ -51,6 +51,7 @@ export const lessonAssets = [
     "image/webp",
   ]),
   ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
+  ["assets/lesson/record.mp3", "audio/mpeg"],
   ["assets/archive/wood_detail.webp", "image/webp"],
 ];
 // The Ghost Print Job supplies its own atlas, window and sky. Only the

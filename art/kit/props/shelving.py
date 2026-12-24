@@ -74,7 +74,7 @@ def carcass(w, h, d, wood="maple", back=True, kick=0.075, top=0.025, flush=False
     for s in (-1, 1):
         box(s * (w / 2 - t / 2), 0, side / 2, t, d, side, m, 0.002)
         # Edge banding on the front edge, a shade paler.
-        box(s * (w / 2 - t / 2), -d / 2 - 0.0006, (h - top) / 2, t - 0.002, 0.0012, h - top - 0.004, F.edge_band if not flush and wood != "maple" else m, 0)
+        box(s * (w / 2 - t / 2), -d / 2 - 0.0006, (h - top) / 2, t - 0.002, 0.0012, h - top - 0.004, F.edge_band if not flush and isinstance(wood, str) and wood != "maple" else m, 0)
     if flush:
         box(0, 0, h - top / 2, w - 2 * t, d, top, m, 0.004)
     else:
@@ -95,7 +95,7 @@ def shelf(w, d, z, wood="maple"):
     box(0, -d / 2 + 0.009, z - 0.0245, w, 0.0156, 0.015, m, 0.002)
 
 
-def fill(w, h, d, rng, bound, labels=True):
+def fill(w, h, d, rng, bound, labels=True, once=False):
     """Books for one shelf bay w wide with h clear above the shelf,
     spines a little back from the front edge."""
     tall = min(h - 0.03, rng.uniform(0.21, 0.27))
@@ -105,16 +105,17 @@ def fill(w, h, d, rng, bound, labels=True):
             # A gap at one end held by a bookend.
             gap = rng.uniform(0.08, 0.2)
             with group((gap / 2, 0, 0)):
-                books(w - gap, tall, d * 0.78, rng, bound, stack=0.15, lean=False)
+                books(w - gap, tall, d * 0.78, rng, bound, stack=0.15, lean=False, once=once)
             bookend(-w / 2 + gap - 0.002, min(0.16, tall * 0.7))
         else:
-            books(w, tall, d * 0.78, rng, bound, stack=0.15)
+            books(w, tall, d * 0.78, rng, bound, stack=0.15, once=once)
     if labels:
         shelf_label(w, -0.0)
 
 
-def bookcase(w=0.9, h=1.9, d=0.32, shelves=5, wood="maple", rng=None, bound=False):
-    """Single-faced bookcase full of books, front to -Y."""
+def bookcase(w=0.9, h=1.9, d=0.32, shelves=5, wood="maple", rng=None, bound=False, once=False):
+    """Single-faced bookcase full of books, front to -Y. `once` keeps two
+    copies of a title apart (books.books)."""
     rng = rng or _rng
     mark("furniture", w=w, d=d, h=h)
     z0 = carcass(w, h, d, wood)
@@ -125,7 +126,7 @@ def bookcase(w=0.9, h=1.9, d=0.32, shelves=5, wood="maple", rng=None, bound=Fals
         if k:
             shelf(inner, d - 0.02, z, wood)
         with group((0, 0, z)):
-            fill(inner - 0.02, step - 0.02, d, rng, bound, labels=k == 0)
+            fill(inner - 0.02, step - 0.02, d, rng, bound, labels=k == 0, once=once)
 
 
 def low_shelf(w=1.2, h=1.1, d=0.6, rng=None, wood="maple", bound=False, shelves=2, stock=None):
