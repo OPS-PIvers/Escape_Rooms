@@ -89,11 +89,11 @@ export const schoolSurface = `
     }
     float east = smoothstep(-3.6,4.,at.x);
     float low = 1.-smoothstep(.2,2.45,at.y);
-    float wall = max(abs(at.x)/4.,abs(at.z)/3.6);
     float pool = length((at.xz-vec2(.72,-2.62))*vec2(1.,1.25));
     float task = lamp*(1.-smoothstep(.25,1.6,pool))*low;
-    vec3 grade = mix(vec3(.81,.79,.82),vec3(.55,.61,.74),east*low);
-    grade *= 1.-.16*smoothstep(.72,1.,wall);
+    // The bake carries the bounced light and the soft corners; the moonlit
+    // side only runs a little cooler.
+    vec3 grade = mix(vec3(1.),vec3(.80,.87,.98),east*low);
     c*=mix(grade,vec3(1.08,.98,.89),task);
     float travel = max(0.,4.-at.x);
     vec2 p = at.zy + travel*vec2(-.41,.31);
@@ -119,7 +119,7 @@ export const schoolSurface = `
       vec2 foot = max(abs(q)-vec2(.27,.20),0.);
       foot.x = abs(abs(q.x)-.27);
       float contactTerm = exp2(-dot(foot,foot)*98.);
-      float shade = .28*exp2(-dot(under,under)*2.35)+.35*contactTerm+.24*exp2(-dot(foot,foot)*1100.);
+      float shade = .1*exp2(-dot(under,under)*2.35)+.2*contactTerm+.24*exp2(-dot(foot,foot)*1100.);
       c*=1.-shade;
       gloss*=1.-shade*.89;
     }
@@ -128,7 +128,6 @@ export const schoolSurface = `
     vec2 lampOffset = vec2(abs(at.x)-2.,abs(at.z-.2)-1.4);
     float wash=exp2(-dot(lampOffset,lampOffset)*.67);
     c*=mix(vec3(.905,.925,.982),vec3(1.18,1.105,.968),wash);
-    c*=1.-.125*smoothstep(2.68,3.6,at.y)*smoothstep(.6,1.,wall);
     if (headlights>0.) {
       float spot=length((at.zy-vec2(headlights*10.-5.,2.+travel*.25))*vec2(.55,1.1));
       c+=albedo*vec3(1.,.77,.46)*(1.-smoothstep(.2,1.45,spot))*.85;

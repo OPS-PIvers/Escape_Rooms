@@ -24,7 +24,7 @@ rafter = timber("Attic rafters", (1.95, 3.1, 3.3), 0.9, 0.0)
 studio.woods.update({maple, floor_maple, beadboard, oak, pine, rafter})
 plaster = material("Schoolroom plaster", "a7ad8f", 0.86, speckle=4, micro=45)
 cream = material("Cream plaster", "d9cdb0", 0.84, speckle=4, micro=45)
-slate = material("Chalk slate", "3c4842", 0.82, speckle=6, micro=160)
+slate = material("Chalk slate", "46534c", 0.82, speckle=6, micro=160)
 chalk = material("Chalk", "ece8dc", 0.92)
 felt = material("Eraser felt", "4b4038", 0.95, speckle=40)
 radiator_paint = material("Silver radiator enamel", "9c9a93", 0.42, 0.62, speckle=20, micro=120)
@@ -54,18 +54,17 @@ def courses(w, z0, z1):
         j += 1
 
 
-def brickwork(w, z0, z1, loose=None, colour=0, left=0.0, right=0.0, hole=None, joint=None):
+def brickwork(w, z0, z1, loose=None, colour=0, left=0.0, right=0.0, joint=None):
     """A brick face at y = 0 facing -Y. `loose(j, a, b)` may return an
     item name for a brick the game moves; everything else stays put. Where
     two faces meet at a corner, give one `right` and the other `left`: their
-    end bricks lap over it in turn, course by course. The joints are filled
-    to 11 mm behind the bricks' faces, but for a `hole` (x0, x1, z0, z1)."""
-    fill = CORNER - 0.011
-    a, b = -w / 2 - (fill if left else 0), w / 2 + (fill if right else 0)
-    x0, x1, h0, h1 = hole or (b, b, z1, z1)
-    for p, q, lo, hi in ((a, b, z0, h0), (a, x0, h0, h1), (x1, b, h0, h1), (a, b, h1, z1)):
-        if q - p > 0.001 and hi - lo > 0.001:
-            box((p + q) / 2, 0.005 - fill / 2, (lo + hi) / 2, q - p, fill + 0.01, hi - lo, joint or mortar, 0)
+    end bricks lap over it in turn, course by course.
+
+    Every bed and head joint is its own strip of mortar, struck about 5 mm
+    behind the bricks. (One slab behind them all would be lit through its
+    hidden parts and bake black.) Loose bricks have none: it was raked out."""
+    joint = joint or mortar
+    face = CORNER - 0.0055
     for j, a, b, z in courses(w, z0, z1):
         h = abs(hash((j, round(a, 3), colour))) % len(bricks)
         name = loose(j, a, b) if loose else None
@@ -75,7 +74,13 @@ def brickwork(w, z0, z1, loose=None, colour=0, left=0.0, right=0.0, hole=None, j
             with studio.item(name):
                 box((a + b) / 2, 0.0155 + jitter, z, b - a - 0.008, 0.095, 0.106, bricks[h], 0.004)
             continue
-        if b > w / 2 - 0.001 and j % 2 == 0:
+        last = b > w / 2 - 0.001
+        if not last:
+            box(b, -face / 2, z, 0.0075, face, 0.106, joint, 0)
+        end = b + face if last and right else b
+        if z + 0.063 < z1:
+            box((a + end) / 2, -face / 2, z + 0.058, end - a, face, 0.0095, joint, 0)
+        if last and j % 2 == 0:
             b += right
         elif a < 0.001 - w / 2 and j % 2:
             a -= left

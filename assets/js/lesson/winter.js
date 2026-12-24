@@ -24,7 +24,7 @@ export async function winter(scene, low) {
       const gradient = ctx.createLinearGradient(0, 0, 0, h);
       for (const [stop, tint] of [
         [0, "#5677a6"],
-        [0.29, "#91acd2"],
+        [0.2715, "#91acd2"],
         [0.5, "#f0c7be"],
         [0.6, "#b9c6df"],
         [1, "#afbfdb"],
@@ -42,8 +42,24 @@ export async function winter(scene, low) {
       draw(0, 1, 71, 1020);
       draw(0.55, 0.45, 1582, 492, true);
       draw(0.55, 0.45, 1581, 366);
-      draw(0, 0.12, 72, 174, true);
-      draw(0, 0.12, w + 72, 174, true);
+      // Round the back the field runs out to the left of the sunrise again.
+      // Lay it over the other picture with a wide soft edge.
+      draw(0, 0.05, 72, 73, true);
+      const over = document.createElement("canvas");
+      over.width = 470;
+      over.height = tall;
+      const veil = over.getContext("2d");
+      veil.translate(470, 0);
+      veil.scale(-1, 1);
+      veil.drawImage(field, 0, 0, 0.324 * fw, fh, 0, 0, 470, tall);
+      veil.setTransform(1, 0, 0, 1, 0, 0);
+      veil.globalCompositeOperation = "destination-in";
+      const edge = veil.createLinearGradient(0, 0, 330, 0);
+      edge.addColorStop(0, "#0000");
+      edge.addColorStop(1, "#000");
+      veil.fillStyle = edge;
+      veil.fillRect(0, 0, 470, tall);
+      ctx.drawImage(over, w + 72 - 470, y);
       // The back seam is behind the school, high above the tree line.
       const blend = ctx.createLinearGradient(0, y, 0, y + 72);
       blend.addColorStop(0, "#91acd2");
@@ -94,6 +110,8 @@ export async function winter(scene, low) {
       if (a > -0.96 && a < 0.22) continue;
       const r = 9.6 + 9 * row + rand() * 7;
       const h = lerp(4, 11, rand()) * (row === 2 ? 1.2 : 1);
+      // None growing through the school.
+      if (r * Math.sin(a) > -15 && r * Math.sin(a) < 15 && -r * Math.cos(a) > 4.4 && -r * Math.cos(a) < 12) continue;
       const t = add(scene, mesh(types[Number(rand() < 0.46)], trunk), r * Math.sin(a), 0.46 * h, -r * Math.cos(a));
       t.scale.set(h * (0.82 + rand() * 0.4), h, h);
       t.rotation.y = -a;
@@ -102,10 +120,10 @@ export async function winter(scene, low) {
     }
   for (const [x, z, h, n] of [
     [-7, -4.3, 7.8, 0],
-    [-6.7, 2.8, 9.5, 1],
+    [-9.3, 1.6, 9.5, 1],
     [5.8, -6.9, 8.4, 0],
     [7.9, -4.8, 7.3, 1],
-    [7.2, 4, 10, 0],
+    [9.7, 2.4, 10, 0],
   ]) {
     const t = add(scene, mesh(types[n], trunk), x, 0.47 * h, z);
     t.rotation.y = Math.atan2(-x, -z);

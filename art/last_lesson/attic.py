@@ -209,7 +209,7 @@ def chimney():
                 return ("bricks-loose", "bricks-loose-2", "bricks-loose-3")[j - 1]
 
         with group((cx, y0, 0)):
-            brickwork(x1 - x0, FLOOR, top, loose, colour=5, right=CORNER, hole=(ca - cx, cb - cx, cz0, cz1), joint=sooty_mortar)
+            brickwork(x1 - x0, FLOOR, top, loose, colour=5, right=CORNER, joint=sooty_mortar)
         with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
             brickwork(y1 - y0, FLOOR, top, colour=0, left=CORNER, joint=sooty_mortar)
         # Flashing where the chimney meets the roof boards.

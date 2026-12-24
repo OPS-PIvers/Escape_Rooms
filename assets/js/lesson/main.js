@@ -868,7 +868,7 @@ function gramophone() {
   if (first) secret("record");
   show(
     "A gramophone",
-    "<p>A wind-up gramophone on a crate, with a 78 already on the turntable. The label is handwritten: <b>Grade 7, June 1947</b>. You wind the crank and set the needle down.</p><p>Through the hiss, sixteen children sing “Auld Lang Syne”, mostly in tune. At the end a girl says, close to the microphone: <i>“This is Ruth. Walter is the best speller in the county, whatever the judge says.”</i> Then giggling, and the needle runs off the end.</p>",
+    "<p>A wind-up gramophone on a crate, with a 78 already on the turntable. The label is handwritten: <b>Grade 7, June 1947</b>. You wind the crank and set the needle down.</p><p>Through the hiss, sixteen children sing “Auld Lang Syne”, mostly in tune. At the end a girl says, close to the microphone: <i>“This is Ruth. Walter is the best speller in the county, whatever the judge says.”</i> Then the needle runs off the end.</p>",
     "paper look",
     "The boiler room",
   );

@@ -1,12 +1,43 @@
-// Every sound in the schoolhouse is made here, in code. A blizzard
-// leans on the windows, the radiators knock, the clock ticks over the
-// board, and the piano and the hand bell can be played.
+// The sounds of the schoolhouse are made here, in code: a blizzard leans on
+// the windows, the radiators knock, the clock ticks over the board, and the
+// piano and the hand bell can be played. Only the class's gramophone record
+// is a recording (art/last_lesson/voices.py).
+import { asset } from "../archiveModel.js";
+
 let context, noise, out, effects, wind, gust, hiss, roar;
 let lastMix = -1,
   nextTick = 0,
   nextKnock = 0,
   paused = false;
 const KEY = "last-lesson-muted";
+// The record: its decoded sound, and the copy that is playing.
+const GRAMOPHONE = { x: 0.2, z: -0.92 };
+let record = null,
+  playing = null;
+async function playRecord() {
+  const ctx = context;
+  try {
+    record ??= fetch(asset("assets/lesson/record.mp3")).then((r) => {
+      if (!r.ok) throw Error("record");
+      return r.arrayBuffer();
+    });
+    const sound = await ctx.decodeAudioData((await record).slice(0));
+    // Closed, muted or started again while it loaded.
+    if (ctx !== context) return;
+    playing?.source.stop();
+    const source = ctx.createBufferSource(),
+      gain = ctx.createGain();
+    source.buffer = sound;
+    gain.gain.value = 0.9;
+    source.connect(gain).connect(effects);
+    source.start();
+    const mine = (playing = { source, gain });
+    source.onended = () => playing === mine && (playing = null);
+  } catch {
+    record = null;
+    burst(0, 3000, 1.2, 0.02);
+  }
+}
 
 function ramp(param, value, seconds = 0.15) {
   param.setTargetAtTime(value, context.currentTime, seconds);
@@ -91,6 +122,11 @@ export function mixScene(p, freeze = false, outside = false) {
   const nook = p.x < -4.2;
   const below = p.feet < -1;
   const attic = p.feet > 3;
+  // The record plays on while you look about, faint through the trapdoor.
+  if (playing) {
+    const d = Math.hypot(p.x - GRAMOPHONE.x, p.z - GRAMOPHONE.z);
+    ramp(playing.gain.gain, below ? 0.95 / (1 + Math.max(0, d - 1.2) * 0.35) : nook || attic ? 0.03 : 0.13, 0.4);
+  }
   const roof = attic ? 2.1 : p.feet > 1.5 ? 1.4 : below ? 0.25 : 1;
   ramp(wind.gain.gain, (nook ? 0.011 : 0.017) * roof, 0.6);
   ramp(gust.gain.gain, (nook ? 0.004 : 0.008) * roof, 0.6);
@@ -356,20 +392,12 @@ export function sound(kind, value) {
       burst(0, 600, 1.4, 0.18, "lowpass", 2.5);
       for (let i = 0; i < 10; i++) burst(0.2 + i * 0.11, 2500 + Math.random() * 2000, 0.03, 0.04);
       break;
-    case "gramophone": {
-      // A worn 78: crackle, then a children's choir in thin, wavering tones.
-      for (let i = 0; i < 90; i++) burst(i * 0.11 + Math.random() * 0.1, 3000 + Math.random() * 3000, 0.012, 0.02);
-      const tune = [60, 65, 65, 65, 69, 67, 65, 67, 69, 65, 65, 69, 72, 74];
-      const beats = [1, 1.5, 0.5, 1, 1, 1.5, 0.5, 1, 0.5, 0.5, 1.5, 0.5, 1, 3];
-      let at = 0.6;
-      tune.forEach((midi, i) => {
-        const f = 440 * 2 ** ((midi + 12 - 69) / 12);
-        const len = beats[i] * 0.42;
-        for (const d of [-0.006, 0, 0.007]) tone(at, f * (1 + d), len, 0.016, 1.002, "triangle");
-        at += len;
-      });
+    case "gramophone":
+      // Winding the spring, then the needle finds the groove.
+      for (let i = 0; i < 14; i++) burst(i * 0.075, 1500 + (i % 2) * 500, 0.03, 0.05, "bandpass", 0.6);
+      burst(1.15, 900, 0.09, 0.12, "lowpass", 0.6);
+      setTimeout(() => context && playRecord(), 1100);
       break;
-    }
     case "end":
       ramp(wind.gain.gain, 0.006, 1.5);
       for (const [i, midi] of [60, 64, 67, 72, 76].entries()) pianoNote(midi, i * 0.28);
@@ -388,6 +416,7 @@ export function startSound() {
 }
 export function toggleSound() {
   if (context) {
+    playing = null;
     context.close().catch(() => {});
     context = null;
     paused = false;

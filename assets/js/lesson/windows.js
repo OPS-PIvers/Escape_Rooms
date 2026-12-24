@@ -4,12 +4,13 @@
 import * as T from "../../vendor/three.module.min.js";
 import { mesh, add } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
+import { WINGS } from "./schoolhouse.js";
 
 export async function panes(scene) {
   const room = await new T.TextureLoader().loadAsync(asset("assets/lesson/panes.webp"));
   room.colorSpace = T.SRGBColorSpace;
   const material = new T.ShaderMaterial({
-    uniforms: { sky: { value: scene.background }, room: { value: room } },
+    uniforms: { sky: { value: scene.background }, room: { value: room }, lit: { value: 1 } },
     vertexShader: `
       varying vec3 world;
       varying vec2 pane;
@@ -20,6 +21,7 @@ export async function panes(scene) {
       }`,
     fragmentShader: `
       uniform sampler2D sky, room;
+      uniform float lit;
       varying vec3 world;
       varying vec2 pane;
       float noise(vec2 p) {
@@ -43,15 +45,18 @@ export async function panes(scene) {
         float drop=grain(world.xy*24.);
         float ice=1.-smoothstep(0.,.12+.06*drop,min(edge.x,edge.y)+.086*(salt-.5));
         vec3 day=texture2D(sky,light+.004*(drop-.5)).rgb;
-        vec3 night=texture2D(room,clamp(inside,.02,.98)).rgb*vec3(1.72,1.29,.88)+vec3(.045,.012,.004);
+        vec3 night=texture2D(room,clamp(inside,.02,.98)).rgb*vec3(1.72,1.29,.88)*lit+vec3(.045,.012,.004)*(.2+.8*lit);
         vec3 color=mix(night,day,.16+.55*pow(1.-abs(ray.z),2.));
         color=mix(color,vec3(.61,.72,.86),ice*(.12+.5*drop*salt)+.044*salt);
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
       }`,
   });
-  for (const x of [-3.93, -2.03, 2.03, 3.93]) {
-    const sheet = add(scene, mesh(new T.PlaneGeometry(1.2, 2.064), material), x, 2.06, 5.79);
-    sheet.rotation.y = Math.PI;
-  }
+  // Only Room 4 still has its lamps on. The other classrooms are dark.
+  const dark = material.clone();
+  dark.uniforms = { ...material.uniforms, lit: { value: 0.07 } };
+  const pane = new T.PlaneGeometry(1.2, 2.064);
+  const glaze = (mat, x, z) => (add(scene, mesh(pane, mat), x, 2.06, z).rotation.y = Math.PI);
+  for (const x of [-3.93, -2.03, 2.03, 3.93]) glaze(material, x, 5.79);
+  for (const x of WINGS.windows) for (const side of [-1, 1]) glaze(dark, side * x, WINGS.z - 0.21);
 }
