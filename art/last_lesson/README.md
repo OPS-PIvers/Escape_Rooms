@@ -46,7 +46,7 @@ node verify_lesson.cjs
 
 ## The cover
 
-`assets/lesson/cover.webp` is a game screenshot reduced to 2016 × 1261. `panes.webp`, the lit room you see through the school's windows from the yard, is another, at 880 × 550. Take both again after a change to the set. Enter Room 4 at night, hide the HUD for the capture and use `lesson.room.teleport(-3.31, 3.21, 0, .715, -.08)`. The original capture used an 1180 × 738 viewport at device scale 2.
+`assets/lesson/cover.webp` is a game screenshot reduced to 2016 × 1261. `panes.webp`, the lit room you see through the school's windows from the yard, is another, at 880 × 550, taken from `teleport(3.35, 1.6, 0, -1.02, .03)`. Take both again after a change to the set. Enter Room 4 at night, hide the HUD for the capture and use `lesson.room.teleport(-3.31, 3.21, 0, .715, -.08)`. The original capture used an 1180 × 738 viewport at device scale 2.
 
 ## Live art
 
