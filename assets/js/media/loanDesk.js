@@ -80,9 +80,11 @@ export function dialLock(s,{article,dialog,room,inspect,workArea,sound,save,pull
   }
   const focus = i => {
     current = (i+4)%4;
-    // On a big screen the wheels themselves show the number.
-    if (!dials[current].offsetParent || dials[current].offsetWidth < 9) return;
-    const number = dials[current].querySelector("b");
+    // On a big screen the wheels themselves show the number, so take the
+    // focus to the heading instead: on the close button, Enter would close
+    // the lock rather than try it.
+    const seen = dials[current].offsetParent && dials[current].closest(".twin").offsetWidth > 9;
+    const number = seen ? dials[current].querySelector("b") : dialog.querySelector("#title");
     number.tabIndex = -1;
     number.focus({preventScroll:true});
   };

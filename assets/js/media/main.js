@@ -88,7 +88,7 @@ function twins() {
   const b = document.createElement("button");
   b.className = "use-buttons";
   const names = [...copies].some((o) => o.matches("button, input") || o.querySelector("button, input, [role=button]")) ? ["Use buttons instead", "Hide the buttons"]
-    : [...copies].some((o) => o.matches("canvas")) ? ["Show a flat copy", "Hide the flat copy"]
+    : [...copies].some((o) => o.matches("canvas, svg")) ? ["Show a flat copy", "Hide the flat copy"]
     : ["Show it as text", "Hide the text"];
   const label = () => {
     b.textContent = names[Number(buttons)];
@@ -1178,6 +1178,8 @@ function rummage(where, back) {
   const k = hidden(where);
   const there = () => k >= 0 && !s.items.includes("piece-" + k);
   let step = 0;
+  // As it was before anybody touched it.
+  room.search();
   show(place.title, '<div class="found" aria-live="polite">' + place.intro + "</div>", "paper look", place.tag);
   inspect(where);
   const found = article.querySelector(".found");

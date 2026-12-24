@@ -53,7 +53,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     for (const [run,seed] of [26,27,72,73].entries()) {
       const which = run === 1 || run === 2;
       if (run===2) await page.setViewportSize({width:1110,height:690});
-      const s = {...newGame(seed),serverIn:true,seen:["intro","dark"],elapsed:70,released:true,
+      const s = {...newGame(seed),serverIn:true,seen:["intro","dark","queue"],elapsed:70,released:true,
         items:["page6","pages"],trayFull:false};
       // Simulate an existing save from before the cabinet was functional.
       const key = proofCase(makeCase(seed));
@@ -80,6 +80,9 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
         await closed();
       }
       await file(1);
+      // On a wide screen the drawers themselves are the buttons. Ask for the others.
+      const typed = page.getByRole("button",{name:"Use buttons instead",exact:true});
+      if (await typed.isVisible()) await typed.click();
       if (card.drawer!==1) await click("Drawer "+card.drawer);
       await click("Take a practice copy");
       assert.ok((await proof()).stock);
@@ -130,8 +133,8 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       });
       await ev(()=>window.media.interact("note",{},{x:0}));
       await click("Write your answer");
-      await page.locator('[data-who="2006"]').click();
-      await page.locator('[data-k="varga"]').click();
+      for (const [key,value] of Object.entries({who:"jess",when:"may",where:"server",plug:"dale",cause:"blink",lift:"theo",k:"varga"}))
+        await page.locator('[data-blank="'+key+'"]').selectOption(value);
       assert.ok(await page.locator("#pair").isDisabled());
       await page.check("#give");
       await page.check("#pair");
@@ -139,7 +142,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await click("Leave the note");
       assert.equal((await state()).over,which?"live":"waiting");
       await click("▷ Play the recording");
-      await click("■ Stop playback");
+      await click("■ Stop");
       await page.locator(".history summary").click();
       assert.match(await page.locator(".history").innerText(), which ? /Both Mics Live/ : /Two O’Clock/);
       await fits();

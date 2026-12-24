@@ -16,7 +16,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     page.on("console", m => { if (m.type() === "error") errors.push(m.text().slice(0,500)); });
     const ev = (fn,arg) => page.evaluate(fn,arg);
     const wait = fn => page.waitForFunction(fn, null, {timeout: 90000});
-    const click = name => page.getByRole("button", { name, exact:true }).click();
+    const click = name => page.getByRole("button", { name, exact:true }).click({timeout:9000});
     const shot = name => process.env.MEDIA_SNAPSHOTS
       ? page.screenshot({path: process.env.MEDIA_SNAPSHOTS + "/" + name + ".png", timeout:90000})
       : Promise.resolve();
@@ -114,8 +114,10 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     const first = await wheel(0);
     await page.mouse.click(...await point(first,1.63,-6.09));
     await wait(()=>window.media.room.pose.label===1);
-    assert.ok(await ev(()=>window.media.state().items.includes("piece-2")));
     await shot("label");
+    assert.ok(!(await ev(()=>window.media.state().items.includes("piece-2"))),"finding the piece isn't taking it");
+    await click("Take the piece");
+    assert.ok(await ev(()=>window.media.state().items.includes("piece-2")));
     await click("Put it in your folder");
     await wait(()=>window.media.room.pose.label===0);
     console.log("The shelf cranks turn, roll both ways and carry the label and its hidden piece.");
@@ -128,19 +130,46 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     console.log("The mint tin hinges open and closes with its drawer.");
     await start({...early, items: [0,1,2,3].map(i=>"piece-"+i)});
     await interact("puzzle-table");
+    // The pieces lie on the table beside the puzzle. Drag them with the mouse
+    // from where they are drawn to the hole they are drawn over.
+    const lying = k => ev(k => {
+      const r = window.media.room;
+      r.draw();
+      let mesh;
+      r.camera.parent.traverseVisible(o => { if (o.name==="sky-"+k) mesh ??= o; });
+      return mesh.parent.parent.getWorldPosition(r.camera.position.clone()).toArray();
+    },k);
+    const hole = g => ev(async g => {
+      const J = await import("./assets/js/media/jigsaw.js");
+      const r = window.media.room;
+      let face;
+      r.camera.parent.traverse(o => { if (o.name==="puzzle-table" && o.geometry?.type==="PlaneGeometry") face = o; });
+      const x = -J.BIG.w/2+(J.CORNER_COL+J.GAP_COLS[g]+.5)*J.BIG.w/J.BIG.cols;
+      const y = J.BIG.h/2-(J.GAP_ROW+.5)*J.BIG.h/J.BIG.rows;
+      return face.localToWorld(r.camera.position.clone().set(x,y,0)).toArray();
+    },g);
+    const settle = () => ev(() => { const r = window.media.room; for (let i=0;i<4;i++) { r.refresh(); r.draw(); } });
     const place = async (k,g) => {
-      const piece = page.locator('[data-p="'+k+'"]');
-      const hole = page.locator('[data-g="'+g+'"]');
-      await piece.dragTo(hole);
-      assert.equal(await page.locator(".in-hand, .under-piece").count(),0);
+      const from = await point(...await lying(k)), to = await point(...await hole(g));
+      await move(from);
+      await page.mouse.down();
+      await page.mouse.move(...to,{steps:6});
+      await page.mouse.up();
+      await settle();
       return ev(k=>window.media.state().placed[k],k);
     };
+    const quarter = async k => page.mouse.click(...await point(...await lying(k)));
     assert.equal(await place(0,1),-1,"drag to wrong hole");
+    await page.waitForTimeout(1200);
     assert.equal(await place(3,3),-1,"drag before turning");
-    await page.getByRole("button",{name:"Turn it"}).press("Enter");
+    await page.waitForTimeout(1200);
+    await quarter(3);
+    assert.equal(await ev(()=>window.media.state().turned[3]),1,"a click turns a piece");
     assert.equal(await place(3,3),3);
     assert.equal(await place(0,2),2);
     await shot("puzzle");
+    // The labelled copy works with the keyboard alone.
+    await click("Use buttons instead");
     for (const [k,g,turns] of [[1,1,3],[2,0,2]]) {
       await page.locator('[data-p="'+k+'"]').press("Space");
       for (let n=0;n<turns;n++) await page.locator(".spin-piece").press("Enter");
@@ -150,6 +179,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await click("Turn the strip over");
     assert.ok(await ev(()=>window.media.state().flipped));
     await click("Back to the puzzle");
+    await click("Hide the flat copy");
     await click("Step back");
     console.log("Drag, rotate and keyboard controls fit the actual shapes and reveal the writing.");
     const heldPages = () => ev(() => {
