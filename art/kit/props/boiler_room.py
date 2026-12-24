@@ -242,7 +242,7 @@ def coil_grip(length, r=0.012, wire=0.0024, m=steel, turns=9):
 
 
 # --- The boiler ---------------------------------------------------------------
-def _arch(w, z0, z1, y, top=0.16, foot=0.02, inset=0.0, n=7):
+def _arch(w, z0, z1, y, top=0.16, foot=0.02, inset=0.0, n=13):
     """The outline of a boiler section in the XZ plane at depth y."""
     w, z0, z1 = w - 2 * inset, z0 + inset, z1 - inset
     top, foot = max(0.004, top - inset), max(0.003, foot - inset * 0.5)
@@ -263,22 +263,18 @@ def _panel(w, h, r, y, inset=0.0, n=6):
 
 
 def _corner(cx, y, cz, sx, sz, r, m, steps=8):
-    """A quarter disc facing -Y about (cx, cz), toward the signs sx and sz, in
-    rings that close up at the rim: the shade of the lip beside it then stays
-    there instead of running to the centre."""
-    rings = (0.0, 0.4, 0.68, 0.85, 0.94, 1.0)
-    verts = [(cx, y, cz)]
-    for q in rings[1:]:
-        verts += [(cx + sx * q * r * cos(k * pi / 2 / steps), y, cz + sz * q * r * sin(k * pi / 2 / steps)) for k in range(steps + 1)]
-    faces = [(0, k + 1, k + 2) for k in range(steps)]
+    """A quarter disc facing -Y about (cx, cz), toward the signs sx and sz: a
+    square lattice bent to the arc, so a larger one can carry a chart of its
+    own and a shadow falling across it stays where it falls."""
+    ticks = [i / steps for i in range(steps + 1)]
+    verts = [(cx + sx * r * u * sqrt(1 - v * v / 2), y, cz + sz * r * v * sqrt(1 - u * u / 2)) for v in ticks for u in ticks]
     n = steps + 1
-    for i in range(len(rings) - 2):
-        for k in range(steps):
-            a = 1 + i * n + k
-            faces.append((a, a + n, a + n + 1, a + 1))
+    faces = [(j * n + i, j * n + i + 1, j * n + n + i + 1, j * n + n + i) for j in range(steps) for i in range(steps)]
     if sx * sz < 0:
         faces = [f[::-1] for f in faces]
-    mesh(m.name, verts, faces, m)
+    o = mesh(m.name, verts, faces, m)
+    if r > 0.06:
+        o["gridded"] = (steps, steps, 120)
 
 
 def _face(ring_, r, m):
@@ -455,7 +451,7 @@ def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), s
     lip = _arch(w + 0.02, z0, h + 0.012, f - 0.031, inset=0.038)
     r, low, high = 0.122, z0 + 0.038, h + 0.012 - 0.038
     wide = max(p[0] for p in lip)
-    for a, b, c, e in ((-wide, wide, low, high - r), (-wide + r, wide - r, high - r, high)):
+    for a, b, c, e in ((-wide, r - wide, low, high - r), (r - wide, wide - r, low, high - r), (wide - r, wide, low, high - r), (r - wide, wide - r, high - r, high)):
         mesh(section_paint.name, [(a, f - 0.031, c), (b, f - 0.031, c), (b, f - 0.031, e), (a, f - 0.031, e)], [(0, 1, 2, 3)], section_paint)
     for s in (-1, 1):
         _corner(s * (wide - r), f - 0.031, high - r, s, 1, r, section_paint, 12)
@@ -975,7 +971,10 @@ def bit_brace():
     turned_along([(0.0, 0.004, 0.004, 0, 0.022), (0.004, 0.0085, 0.0085, 0, 0.022), (0.02, 0.0125, 0.0125, 0, 0.022), (0.05, 0.0125, 0.0125, 0, 0.022), (0.056, 0.009, 0.009, 0, 0.022), (0.068, 0.0085, 0.0085, 0, 0.022)], worn_casting, 24)
     turned_along([(0.142, 0.008, 0.008, 0.078, 0.022), (0.15, 0.0125, 0.0125, 0.078, 0.022), (0.184, 0.0155, 0.0155, 0.078, 0.022), (0.218, 0.0125, 0.0125, 0.078, 0.022), (0.226, 0.008, 0.008, 0.078, 0.022)], wood, 22)
     turned_along([(0.306, 0.009, 0.009, 0, 0.022), (0.312, 0.02, 0.02, 0, 0.022), (0.324, 0.03, 0.03, 0, 0.022), (0.334, 0.029, 0.029, 0, 0.022), (0.343, 0.018, 0.018, 0, 0.022), (0.346, 0.004, 0.004, 0, 0.022)], wood, 28)
-    return spline([(0, -0.011), (0.022, 0.0), (0.024, 0.06), (0.02, 0.095), (0.075, 0.11), (0.1, 0.14), (0.104, 0.184), (0.1, 0.23), (0.075, 0.258), (0.02, 0.272), (0.02, 0.298), (0.042, 0.318), (0.034, 0.352), (0, 0.36), (-0.034, 0.352), (-0.042, 0.318), (-0.014, 0.298), (-0.014, 0.18), (-0.024, 0.06), (-0.022, 0.0)], 5)
+    # Out round the crank on one side and back inside it on the other.
+    out = [(0, -0.013), (0.021, -0.002), (0.025, 0.03), (0.024, 0.062), (0.026, 0.09), (0.045, 0.104), (0.078, 0.112), (0.102, 0.133), (0.109, 0.184), (0.102, 0.235), (0.078, 0.257), (0.045, 0.265), (0.024, 0.277), (0.024, 0.296), (0.043, 0.312), (0.044, 0.332), (0.03, 0.353), (0, 0.36)]
+    back = [(-0.03, 0.353), (-0.044, 0.332), (-0.043, 0.312), (-0.023, 0.296), (-0.016, 0.272), (-0.005, 0.25), (0.022, 0.239), (0.047, 0.227), (0.052, 0.184), (0.047, 0.142), (0.022, 0.129), (-0.006, 0.117), (-0.021, 0.095), (-0.024, 0.062), (-0.025, 0.03), (-0.021, -0.002)]
+    return spline(out + back, 5)
 
 
 def tool_board(w=1.4, h=0.72):
@@ -1129,6 +1128,38 @@ def rubble_wall(length, z0, z1, holes=(), seed=1, stone=None, joint=None, back=0
                     _stone(x + 0.005, x + w - 0.005, z + 0.004, top - 0.004, rng, stone)
                     x += w
             z = top
+
+
+def mortar_fillet(x0, x1, top, rise=0.06, reach=0.062, m=None, seed=5):
+    """Mortar struck off by trowel into the angle between a door casing, up
+    both sides and over its head, and the rubble round it. The casing's outer
+    edges are x0, x1 and `top`; it stands `rise` proud of the wall face, which
+    is y = 0 with the room toward +Y. The outer edge laps the stones unevenly."""
+    m = m or whitewash_joint
+    across, step = 9, 0.022
+
+    def run(a, b):
+        n = max(2, round(abs(b - a) / step))
+        return [a + (b - a) * i / n for i in range(n + 1)]
+
+    # (a point on the casing's edge, the way out from it); mitred at the corners.
+    way = [((x0, z), (-1, 0)) for z in run(0.0, top)[:-1]] + [((x0, top), (-1, 1))]
+    way += [((x, top), (0, 1)) for x in run(x0, x1)[1:-1]] + [((x1, top), (1, 1))]
+    way += [((x1, z), (1, 0)) for z in run(top, 0.0)[1:]]
+    verts = []
+    for (x, z), (u, v) in way:
+        at = Vector((x * 5.0, z * 5.0, seed * 2.3))
+        wide = reach * (1 + 0.24 * noise.noise(at) + 0.13 * noise.noise(at * 4.1))
+        for i in range(across + 1):
+            t = i / across
+            # Dished a little by the trowel, and pressed thin at both edges.
+            here = Vector(((x + u * t * wide) * 21, (z + v * t * wide) * 21, seed))
+            lump = (0.0021 * noise.noise(here) + 0.0011 * noise.noise(here * 2.9)) * sin(pi * min(1.0, 0.12 + t))
+            y = rise * (1 - t) ** 1.25 * (1 - 0.1 * sin(pi * t)) - 0.004 * t + lump
+            verts.append((x + u * t * wide, y, z + v * t * wide))
+    n = across + 1
+    faces = [(j * n + i, j * n + i + 1, j * n + n + i + 1, j * n + n + i) for j in range(len(way) - 1) for i in range(across)]
+    mesh("Mortar fillet", verts, faces, m, True)["gridded"] = (across, len(way) - 1, 110)
 
 
 def _raked(p, q, a, b, length, z0, z1, holes, seed, m, step=0.045):
@@ -1307,7 +1338,7 @@ def gramophone(case=wood, label="Grade 7"):
 def drifted_snow(w=0.86, reach=0.15, height=0.045, seed=4):
     """Snow blown in under a door: x across the sill, y from 0 (the door)
     out toward +Y, feathering to nothing in crumbs and single grains."""
-    nx, ny = 96, 20
+    nx, ny = 168, 20
     verts = []
     for j in range(ny + 1):
         for i in range(nx + 1):
@@ -1316,21 +1347,21 @@ def drifted_snow(w=0.86, reach=0.15, height=0.045, seed=4):
             # away toward both jambs. Only the toe of it frays.
             lobes = 0.72 + 0.62 * noise.noise(Vector((u * 2.3 + seed, 0, 0))) + 0.2 * noise.noise(Vector((u * 5.1, 2, seed)))
             sides = min(1.0, sin(pi * u) * 1.9) ** 0.7
-            fray = 0.2 * noise.noise(Vector((u * 19, 9, seed))) + 0.13 * noise.noise(Vector((u * 47, 4, seed)))
+            fray = 0.24 * noise.noise(Vector((u * 19, 9, seed))) + 0.24 * noise.noise(Vector((u * 47, 4, seed))) + 0.2 * noise.noise(Vector((u * 113, 2, seed)))
             out = reach * max(0.12, lobes) * (0.16 + 0.84 * sides) * (1 + fray * v**5)
             top = height * (0.55 + 0.75 * max(0.0, 0.5 + noise.noise(Vector((u * 2.1, 5, seed))))) * sides
             x, y = (u - 0.5) * w, v * out
             slope = (1 - v) ** 1.35 * (1 + 0.35 * v)
             crust = 0.0035 * noise.noise(Vector((x * 17, y * 17, seed))) + 0.0014 * noise.noise(Vector((x * 55, y * 55, seed)))
-            z = top * slope + (crust + 0.0018) * (1 - v**6)
+            z = top * slope + (crust + 0.0018) * (1 - v**3)
             verts.append((x, y, max(0.0006, z) if v < 1 and 0 < i < nx else -0.001))
     faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     mesh("Snow", verts, faces, snow, True)
     rng = Random(seed)
-    for k in range(150):
+    for k in range(260):
         u = 0.5 + 0.46 * rng.uniform(-1, 1)
         far = reach * (0.55 + 0.8 * rng.random() ** 2) * min(1, sin(pi * u) * 2)
-        size = rng.choice((0.0012, 0.0018, 0.0026, 0.004)) * rng.uniform(0.8, 1.3)
+        size = rng.choice((0.0009, 0.0012, 0.0012, 0.0018, 0.0026)) * rng.uniform(0.8, 1.3)
         ball((u - 0.5) * w, far, size * 0.3, size, size * rng.uniform(0.7, 1.1), size * 0.6, snow)
 
 

@@ -100,9 +100,9 @@ def shell():
     with group((0, Y0, FLOOR)):
         # A broad weathered casing so the plank door reads as hung in the wall.
         doors.frame(*YARD, y=-0.02, m=casing, depth=0.09, w=0.085)
-        # The mason packed the frame round with mortar, flush to its arris.
-        for x in (left - 0.097, right + 0.097):
-            box(x, 0.02, (head + 0.085) / 2, 0.026, 0.076, head + 0.085, kit.whitewash_joint, 0.006)
+        # The mason ran a fillet of mortar round it, from its arris down on to
+        # the stones.
+        kit.mortar_fillet(left - 0.0845, right + 0.0845, head + 0.0845, rise=0.0625)
     # The four corners, where two walls' joint faces would leave a slot.
     for x in (X0 - 0.15, X1 + 0.15):
         for y in (Y0 - 0.15, Y1 + 0.15):

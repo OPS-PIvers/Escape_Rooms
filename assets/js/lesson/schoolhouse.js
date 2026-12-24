@@ -345,11 +345,64 @@ function wings(scene, plank, white) {
     plank("trim", x + side * 0.12, up, back, w + 0.5, 0.16, run, -pitch);
     drift(scene, white, x + side * 0.12, up + 0.1, back + 0.02, w + 0.54, run + 0.1, -pitch, 0, side * 3 + 40);
     plank("cream", x + side * 0.12, 3.47, z - 0.45, w + 0.5, 0.17, 0.07);
-    // Snow blown up against the foundation.
-    plank("snow", x, -0.07, z - 0.42, w + 0.5, 0.36, 1.2, -0.34);
+    banked(scene, white, x, z + 0.02, w + 0.6, 1.3, side * 7 + 20);
+    if (side < 0) {
+      // The boiler's chimney, warm enough to have drawn the snow down round it.
+      const at = 9.1, slope = Math.tan(pitch);
+      chimney(plank, -8.1, at);
+      collar(scene, white, -8.1, up + 0.1 + 0.145 / Math.cos(pitch) + (at - back - 0.02) * slope, at, 0.86, 0.645, slope);
+    }
   }
-  // The boiler's chimney.
-  chimney(plank, -8.1, 9.1);
+}
+
+// Snow blown up against a foundation whose face is at z, sloping down toward
+// the yard: a wavering line on the boards, thinning to nothing at both ends.
+function banked(scene, white, x, z, w, d, seed) {
+  const r = seeded(seed);
+  const phase = [r() * 6, r() * 6, r() * 6, r() * 6];
+  const nx = Math.round(w * 11), nz = 16;
+  const g = new T.PlaneGeometry(w, d, nx, nz);
+  g.rotateX(-PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i), out = d / 2 - p.getZ(i);
+    const end = Math.min(1, (w / 2 - Math.abs(a)) / 0.7);
+    const taper = end * end * (3 - 2 * end);
+    const lap = 0.3 + 0.055 * Math.sin(a * 1.15 + phase[0]) + 0.034 * Math.sin(a * 2.7 + phase[1]) + 0.012 * Math.sin(a * 6.9 + phase[2]);
+    const reach = 0.46 + 0.12 * Math.sin(a * 0.9 + phase[3]) + 0.05 * Math.sin(a * 3.1 + phase[0]);
+    p.setY(i, -0.16 + (lap + 0.16) * taper * Math.exp(-Math.pow(out / reach, 1.5)) + 0.01 * Math.sin(a * 4.3 + out * 7 + phase[2]));
+  }
+  g.computeVertexNormals();
+  const snow = add(scene, mesh(g, white), x, 0, z - d / 2);
+  snow.castShadow = snow.receiveShadow = true;
+}
+
+// Where a stack w by d comes up through a snowy roof: a soft lip that laps
+// the brick, heaped on the uphill side. y is the snow's height at its middle.
+function collar(scene, white, x, y, z, w, d, slope) {
+  const turns = 96, rings = 12;
+  const spots = [], index = [];
+  for (let j = 0; j <= rings; j++)
+    for (let i = 0; i <= turns; i++) {
+      const a = (i / turns) * 2 * PI, s = Math.sin(a), c = Math.cos(a);
+      const out = 0.36 * (j / rings) * (1 + 0.16 * Math.sin(3 * a + 1) + 0.07 * Math.sin(7 * a));
+      // From just inside the brick outward, its corners rounding off.
+      const k = 1 / Math.pow(Math.pow(Math.abs(s) / (w / 2 - 0.02), 6) + Math.pow(Math.abs(c) / (d / 2 - 0.02), 6), 1 / 6);
+      const px = s * (k + out), pz = c * (k + out);
+      const heap = (0.115 + 0.035 * c + 0.034 * Math.sin(3 * a + 0.4) + 0.02 * Math.sin(7 * a + 2)) * Math.exp(-Math.pow(out / 0.15, 1.6));
+      spots.push(px, pz * slope + heap - 0.045 * (j / rings) ** 2, pz);
+      if (j < rings && i < turns) {
+        const q = j * (turns + 1) + i, up = q + turns + 1;
+        index.push(q, up, q + 1, up, up + 1, q + 1);
+      }
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(spots, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(spots.filter((_, i) => i % 3 !== 1), 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  const snow = add(scene, mesh(g, white), x, y, z);
+  snow.castShadow = snow.receiveShadow = true;
 }
 
 // Brick on brick in running bond, tooled joints between, three corbelled

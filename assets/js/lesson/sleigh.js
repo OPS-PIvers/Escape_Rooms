@@ -127,7 +127,7 @@ function chassis(g, wood, brass, iron) {
       [1.05, 0.562, s * 0.15],
     ]);
   }
-  contact(g, 2.86, 1.48).position.y = 0.033;
+  contact(g, 2.86, 1.48).position.y = 0.06;
 }
 
 function blanket(g) {
@@ -340,7 +340,8 @@ const luggage = {
 };
 
 export async function sleigh(scene, materials) {
-  const g = add(scene, new T.Group(), 0.22, 0, 0);
+  // Its own weight has settled the runners an inch and a half into the snow.
+  const g = add(scene, new T.Group(), 0.22, -0.036, 0);
   g.rotation.y = 0.105;
   const { wood, iron } = materials;
   const brass = standard("#db9b4c", 0.78, 0.245);

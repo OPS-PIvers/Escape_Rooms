@@ -7,12 +7,13 @@ walled up behind loose bricks in the chimney's south face, where only a
 crawl reaches. assets/js/lesson/walk.js keeps the same numbers.
 """
 
-from math import atan2, cos, pi, sin
+from math import atan2, cos, hypot, pi, sin
 from random import Random
 
 from classroom import CHIMNEY, HALF_X, HALF_Y, HATCH, HEIGHT, desk_frame, desk_lid
 from props import books, schoolroom, theatre
-from props.boiler_room import spline, swept
+from forms import loft
+from props.boiler_room import grained, spline, swept
 from shared import CORNER, brickwork, cream, oak, rafter
 import studio
 from studio import (
@@ -258,6 +259,24 @@ def chimney():
         box(cx, y0 - 0.01, top - 0.04, x1 - x0 + 0.06, 0.04, 0.03, aged, 0.004)
 
 
+def hanger(x, line, wide=0.032, thick=0.005):
+    """A flat iron strap bent along `line`, points (y, z), its width along x."""
+    out = []
+    for i, (y, z) in enumerate(line):
+        # Square to the run at the ends, mitred at the bends.
+        runs = [(line[k + 1][0] - line[k][0], line[k + 1][1] - line[k][1]) for k in (i - 1, i) if 0 <= k < len(line) - 1]
+        runs = [(a / hypot(a, b), b / hypot(a, b)) for a, b in runs]
+        ny, nz = sum(b for _, b in runs), -sum(a for a, _ in runs)
+        size = hypot(ny, nz)
+        ny, nz = ny / size, nz / size
+        half = thick / 2 / (ny * runs[0][1] - nz * runs[0][0])
+        out.append(((y - ny * half, z - nz * half), (y + ny * half, z + nz * half)))
+    loft(
+        [[(x - wide / 2, *a), (x + wide / 2, *a), (x + wide / 2, *b), (x - wide / 2, *b)] for a, b in out],
+        iron, smooth=False, name=iron.name,
+    )
+
+
 def tackle():
     """Block and tackle hanging from the purlin over the hatch. The
     pulley puzzle rigs it; the hanging rope is drawn by the game."""
@@ -270,6 +289,23 @@ def tackle():
     with item("tackle"):
         # A beam across two rafters with an iron eye.
         box(cx, cy, z, 1.25, 0.08, 0.1, rafter, 0.006)
+        # Hung from each rafter in a flat iron strap: under the beam, up both
+        # sides, and its ears bent out along the slope and screwed up into the
+        # wood. A tapered block packs the gap between.
+        fall = (RIDGE - EAVE) / HALF_Y
+        for x in (2.7, 3.3):
+            low, high, top = cy - 0.04, cy + 0.04, z + 0.05
+            under = [roof_z(low) - 0.001, roof_z(high) - 0.001]
+            block = [(x + a, b, c) for a in (-0.024, 0.024) for b, c in ((low, top), (high, top), (high, under[1]), (low, under[0]))]
+            grained(mesh(rafter.name, block, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], rafter))
+            with up_close():
+                path = [(low - 0.075, -0.001), (low - 0.0025, -0.001), (low - 0.0025, None), (high + 0.0025, None), (high + 0.0025, -0.001), (high + 0.075, -0.001)]
+                line = [(b, z - 0.0525 if c is None else roof_z(b) - 0.003) for b, c in path]
+                hanger(x, line)
+                for b in (low - 0.032, low - 0.06, high + 0.032, high + 0.06):
+                    cyl(x, b, roof_z(b) - 0.0075, 0.0085, 0.006, iron, (atan2(fall, 1), 0, 0), n=6)
+                for b, s in ((low, -1), (high, 1)):
+                    cyl(x, b + s * 0.007, z, 0.0085, 0.006, iron, (pi / 2, 0.3 * s, 0), n=6)
         # An eye bolt right through the beam, with a washer and nut on top.
         ring(cx, cy, z - 0.09, 0.03, 0.0075, iron, (0, pi / 2, 0), n=36)
         with up_close():

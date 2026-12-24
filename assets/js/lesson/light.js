@@ -451,26 +451,27 @@ export const schoolDetail = `
         ring=max(ring,exp2(-pow((far-1.)*6.5,2.)));
       }
       // Broad flat-sawn figure that reads across the room, and the closer
-      // bands inside it.
+      // bands inside it. Both are read a little soft: the thresholds below
+      // sharpen them again, and a line under two pixels wide would crawl.
       vec2 vw=fwidth(run*vec2(.38,1.5)*2048.);
-      float seen=(1.-smoothstep(3.,14.,max(vw.x,vw.y)))*smoothstep(.06,.3,dot(n,v));
-      float broad=texture2D(woodDetail,flow*vec2(.13,.52)+.37).r*2.;
-      float rings=mix(1.,texture2D(woodDetail,flow*vec2(.38,1.5)).r*2.,seen);
+      float seen=(1.-smoothstep(1.6,7.,max(vw.x,vw.y)))*smoothstep(.06,.3,dot(n,v));
+      float broad=texture2D(woodDetail,flow*vec2(.13,.52)+.37,1.).r*2.;
+      float rings=mix(1.,texture2D(woodDetail,flow*vec2(.38,1.5),.8).r*2.,seen);
       float late=clamp((1.-smoothstep(.56,1.04,rings))*seen+.7*(1.-smoothstep(.62,1.02,broad)),0.,1.);
       vec2 fine2=run*vec2(1.7,5.3);
       vec2 fv=fwidth(fine2*2048.);
-      float fibre=mix(1.,texture2D(woodDetail,fine2).r*2.,(1.-smoothstep(1.5,5.,max(fv.x,fv.y)))*smoothstep(.12,.4,dot(n,v)));
+      float fibre=mix(1.,texture2D(woodDetail,fine2).r*2.,(1.-smoothstep(1.,3.5,max(fv.x,fv.y)))*smoothstep(.12,.4,dot(n,v)));
       float bow=2.6*noise3(vec3(coords.y*17.,coords.x*2.3,1.));
       float pitch=coords.x*245.+bow+1.9*noise3(vec3(coords.x*83.,coords.y*9.,7.));
       float pw=fwidth(pitch);
       float tooth=fract(pitch);
       float kerf=smoothstep(0.,.22,tooth)*(1.-smoothstep(.62,1.,tooth));
       float held=smoothstep(.46,.78,noise3(vec3(coords.x*17.,coords.y*31.,4.)));
-      kerf=mix(.5,kerf,(1.-smoothstep(.18,.55,pw))*held*(1.-.6*wornPine));
+      kerf=mix(.5,kerf,(1.-smoothstep(.12,.36,pw))*held*(1.-.6*wornPine));
       vec2 fg=vec2(coords.x*210.,flow.y*1632.);
       vec2 fw=fwidth(vec2(coords.x*210.,run.y*1632.));
       float split=1.-abs(2.*noise3(vec3(fg.x*.22,fg.y+1.9*noise3(vec3(fg.x*.3,fg.y*.05,5.)),9.))-1.);
-      split=pow(split,9.)*(1.-smoothstep(.2,.6,max(fw.x,fw.y)))*(1.-knot);
+      split=pow(split,9.)*(1.-smoothstep(.1,.34,max(fw.x,fw.y)))*(1.-knot);
       // Weather and smoke draw along the board.
       float cloud=.55*noise3(vec3(run.x*1.9,run.y*15.,dot(q,vec3(1.7))))+.27*noise3(vec3(run.x*7.,run.y*70.,3.))+.18*noise3(q*4.);
       vec3 tone=paint.rgb*vec3(.1,.032,.013);
@@ -561,8 +562,11 @@ export const schoolDetail = `
       // Limewash dripped along the foot of the walls, and the grey tide of
       // dirt no broom gets out of the corners.
       float wall=min(min(f.x+4.,.6-f.x),min(-.6-f.y,f.y+3.6));
-      float drip=smoothstep(.735,.77,noise3(w*41.+13.)+.1*noise3(w*170.))*(1.-smoothstep(.04,.46,wall))*resolve(.012,footprint);
-      tone=mix(tone,vec3(.46,.445,.4),drip*.72);
+      // Splashes, worn thin: heavy in the middle, broken up by the sand and
+      // gone at the edges.
+      float drip=smoothstep(.62,.88,.78*noise3(w*47.+13.)+.22*noise3(w*170.))*(1.-smoothstep(.04,.46,wall))*resolve(.012,footprint);
+      drip*=.35+.65*smoothstep(.3,.7,sand+.25*(noise3(w*93.)-.5));
+      tone=mix(tone,vec3(.4,.388,.35),drip*.5);
       tone*=1.-.44*exp2(-max(0.,wall)*(9.+6.*cloud));
       // Coal dust trodden out of the bin toward the fire door; ash by the can.
       vec2 bin=(f-vec2(-3.02,-1.18))*vec2(1.25,1.), fire=(f-vec2(-2.74,-1.95))*vec2(1.2,.9);
@@ -578,6 +582,13 @@ export const schoolDetail = `
       float wet=1.-smoothstep(.12,.21,length(f-vec2(-2.02,-1.62))+.05*(cloud-.5)+.03*(mid-.5));
       tone*=1.-.26*wet;
       rub=mix(rub,.5,wet*.85);
+      // Powder blown in under the yard door, thinning out past the drift
+      // that lies on the sill into single grains.
+      vec2 sill=vec2(max(0.,abs(f.x+1.2)-.3)*1.5,max(0.,-.62-f.y));
+      float blown=1.-smoothstep(.1,.36,length(sill)+.11*(noise3(w*9.+21.)-.5)+.05*(noise3(w*37.)-.5));
+      float powder=mix(.5*blown,smoothstep(.82-.56*blown,.93-.56*blown,.62*noise3(w*310.+9.)+.38*noise3(w*120.+5.)),resolve(.0045,footprint));
+      tone=mix(tone,vec3(.62,.65,.71),.82*blown*powder);
+      rub=mix(rub,.86,blown*powder);
       rough=mix(rub,.95,clamp(black+ashes,0.,1.));
       height*=1.-.5*wet;
       albedo=tone;

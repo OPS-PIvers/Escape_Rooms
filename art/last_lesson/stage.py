@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE.parent / "night_shift"))
 sys.path.insert(0, str(HERE))
 
 import studio  # noqa: E402
-from props import art  # noqa: E402
+from props import art, books  # noqa: E402
 from layout import UV  # noqa: E402
 from rules import Rules  # noqa: E402
 
@@ -24,6 +24,7 @@ from rules import Rules  # noqa: E402
 # walnut quadrant is copied across, so timber() is unchanged.
 studio.FOLDERS.insert(0, HERE)
 art.register(studio.atlas, {"spines": UV["spines"]})
+books.SPINE_ROWS = 3  # paint.py sets three rows of titles
 for node in studio.atlas.node_tree.nodes:
     if node.type == "TEX_IMAGE":
         node.image = studio.data.images.load(str(HERE / "materials.png"), check_existing=True)

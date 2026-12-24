@@ -319,8 +319,22 @@ export async function winter(scene, low) {
   );
   snow.wrapS = snow.wrapT = T.RepeatWrapping;
   snow.repeat.set(5, 5);
-  const ground = new T.PlaneGeometry(17, 17, low ? 196 : 300, low ? 196 : 300);
+  const wide = low ? 196 : 300, deep = low ? 236 : 372;
+  const ground = new T.PlaneGeometry(17, 17, wide, deep);
   ground.rotateX(-Math.PI / 2);
+  // The rows crowd together along the sleigh's two tracks, which are only as
+  // wide as its runners.
+  const rows = [0], steps = 1700;
+  for (let i = 1; i <= steps; i++) rows.push(rows[i - 1] + 1 + 3.6 * Math.exp(-(((Math.abs((i - 0.5) * (17 / steps) - 8.5) - 0.31) / 0.3) ** 2)));
+  for (let j = 0, k = 0; j <= deep; j++) {
+    const goal = (rows[steps] * j) / deep;
+    while (k < steps - 1 && rows[k + 1] < goal) k++;
+    const z = ((k + (goal - rows[k]) / (rows[k + 1] - rows[k])) * 17) / steps - 8.5;
+    for (let i = 0; i <= wide; i++) {
+      ground.attributes.position.setZ(j * (wide + 1) + i, z);
+      ground.attributes.uv.setY(j * (wide + 1) + i, 0.5 - z / 17);
+    }
+  }
   const ridge = (a, span) => Math.exp((-a * a) / span);
   const { position } = ground.attributes;
   const colours = [], sunny = [];
@@ -356,8 +370,13 @@ export async function winter(scene, low) {
       y += 0.018 * rim - 0.062 * print;
     }
     const path = z - 0.023 + (x * 0.103) / (1 + 0.028 * x * x);
-    const trail = (ridge(path - 0.31, 0.006) + ridge(path + 0.31, 0.006)) * smoothstep(-x, -0.56, 0.1);
-    y -= 0.028 * trail;
+    // Pressed flat as wide as a runner, with the snow it pushed aside lying
+    // in a low broken lip along both edges and heaped up where it stopped.
+    const beside = Math.abs(Math.abs(path) - 0.318);
+    const trail = (1 - smoothstep(beside, 0.022, 0.05)) * smoothstep(-x, -1.02, -0.86);
+    const crumb = 0.62 + 0.3 * Math.sin(9.7 * x + 3 * Math.sign(path)) * Math.sin(4.3 * x) + 0.22 * Math.sin(23 * x + path);
+    y -= 0.034 * trail;
+    y += 0.023 * crumb * ridge(beside - 0.07, 0.0011) * smoothstep(-x, -1.12, -0.9) + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
     // Where the drift meets the boards it sees little of the sky.
     const near = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.14 - z));
     const tucked = z > 1.6 ? 0.34 * Math.exp(-near / 0.11) + 0.12 * Math.exp(-near / 0.4) : 0;
