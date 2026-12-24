@@ -7,14 +7,14 @@
 export const BANK = [
  {
   "t": "Land & First Peoples",
-  "q": "Rain that falls on the Hill of Three Waters near Hibbing can flow to three different places. Which is NOT one of them?",
+  "q": "Rain that falls on the Hill of Three Waters near Hibbing can run to three seas. Which of these does it NOT reach?",
   "o": [
-   "The Pacific Ocean",
    "The Gulf of Mexico",
+   "The Pacific Ocean",
    "Hudson Bay",
-   "The Atlantic Ocean by way of the Great Lakes"
+   "The Atlantic Ocean"
   ],
-  "c": 0,
+  "c": 1,
   "s": "6.3.13.1",
   "g": 1,
   "why": "Minnesota sits on a triple divide. Its water drains north to Hudson Bay, south to the Gulf of Mexico and east through Lake Superior to the Atlantic. None of it reaches the Pacific."
@@ -24,263 +24,263 @@ export const BANK = [
   "q": "Which river carries water from Minnesota north toward Hudson Bay?",
   "o": [
    "The Minnesota River",
+   "The Mississippi River",
    "The Red River of the North",
-   "The St. Croix River",
-   "The Mississippi River"
-  ],
-  "c": 1,
-  "s": "6.3.13.1",
-  "g": 1,
-  "why": "The Red River of the North forms Minnesota's western border with North Dakota and flows north into Canada and on to Hudson Bay."
- },
- {
-  "t": "Land & First Peoples",
-  "q": "What shaped most of Minnesota's thousands of lakes?",
-  "o": [
-   "Earthquakes",
-   "Volcanoes",
-   "Glaciers during the last Ice Age",
-   "Beavers building dams"
+   "The St. Croix River"
   ],
   "c": 2,
-  "s": "6.3.15.1",
+  "s": "6.3.13.1",
   "g": 1,
-  "why": "Glaciers scraped the land and left behind ice blocks and hollows. When the ice melted about 12000 years ago the hollows filled with water."
+  "why": "The Red River of the North forms most of Minnesota's western border with North Dakota. It flows north into Canada and on toward Hudson Bay."
  },
  {
   "t": "Land & First Peoples",
-  "q": "Before farms were built, which biome covered most of southern and western Minnesota?",
+  "q": "What made most of Minnesota's thousands of lakes?",
   "o": [
-   "Tundra",
-   "Coniferous (pine) forest",
-   "Desert",
+   "Glaciers melting at the end of the last Ice Age",
+   "Old volcanoes that erupted and then slowly cooled",
+   "Beavers building dams across the small rivers",
+   "Earthquakes that cracked and tilted the ground"
+  ],
+  "c": 0,
+  "s": "6.3.15.1",
+  "g": 1,
+  "why": "Glaciers scraped the land and left buried blocks of ice, ridges and hollows. When the ice melted about 12,000 years ago, the hollows filled with water."
+ },
+ {
+  "t": "Land & First Peoples",
+  "q": "Before there were farms, which biome covered most of southern and western Minnesota?",
+  "o": [
+   "Coniferous forest",
+   "Desert scrub",
+   "Arctic tundra",
    "Tallgrass prairie"
   ],
   "c": 3,
   "s": "6.3.14.1",
   "g": 1,
-  "why": "Minnesota has three biomes: prairie in the south and west, deciduous (hardwood) forest through the middle and coniferous forest in the north."
+  "why": "Minnesota has three main biomes: prairie in the south and west, deciduous forest through the middle and coniferous forest in the north."
  },
  {
   "t": "Land & First Peoples",
-  "q": "For many Dakota people, Bdote is a place of origin. Where is it?",
+  "q": "For many Dakota people, Bdote is the place where their people began. Where is it?",
   "o": [
-   "Where the Minnesota and Mississippi Rivers meet",
-   "At the source of the Mississippi in Itasca",
-   "On the north shore of Lake Superior",
-   "At the Hill of Three Waters"
+   "At the spring where the Mississippi River starts",
+   "Where the Minnesota and Mississippi rivers meet",
+   "On the rocky north shore of Lake Superior",
+   "On the islands in the middle of Mille Lacs Lake"
+  ],
+  "c": 1,
+  "s": "6.4.18.1",
+  "g": 1,
+  "why": "Bdote means a place where two waters come together. Many Dakota people tell of the meeting of the Minnesota and Mississippi rivers as the center of their homeland."
+ },
+ {
+  "t": "Land & First Peoples",
+  "q": "The name Minnesota comes from the Dakota language. What does the word mni mean?",
+  "o": [
+   "Sky",
+   "Land",
+   "People",
+   "Water"
+  ],
+  "c": 3,
+  "s": "6.3.13.1",
+  "g": 1,
+  "why": "Mni means water. Mni Sota Makoce is often translated as the land where the waters reflect the skies."
+ },
+ {
+  "t": "Land & First Peoples",
+  "q": "In the seasonal round, when do Anishinaabe and Dakota families harvest wild rice?",
+  "o": [
+   "Late summer",
+   "Midwinter",
+   "Early spring",
+   "Early summer"
   ],
   "c": 0,
   "s": "6.4.18.1",
   "g": 1,
-  "why": "Bdote means where two waters come together. Many Dakota people tell of Bdote at the meeting of the Minnesota and Mississippi Rivers as the center of their homeland."
+  "why": "Wild rice, manoomin in Ojibwe, ripens in late summer and early fall and is gathered from canoes. Spring is the time for maple sugaring."
  },
  {
   "t": "Land & First Peoples",
-  "q": "The name Minnesota comes from the Dakota language. What does mni mean?",
+  "q": "How did many Dakota and Anishinaabe people see the land differently from most American settlers?",
   "o": [
-   "Land",
-   "Water",
-   "Sky",
-   "People"
-  ],
-  "c": 1,
-  "s": "6.3.13.1",
-  "g": 1,
-  "why": "Mni means water. Mni Sota Makoce is often translated as land where the waters reflect the skies."
- },
- {
-  "t": "Land & First Peoples",
-  "q": "In the Anishinaabe and Dakota seasonal round, when is wild rice (manoomin) harvested?",
-  "o": [
-   "Early spring",
-   "Midwinter",
-   "Late summer and early fall",
-   "Early summer"
+   "As empty ground that nobody had a use for",
+   "As property that one family could buy and sell",
+   "As something shared and cared for, not sold",
+   "As a thing that only a government could own"
   ],
   "c": 2,
-  "s": "6.4.18.1",
-  "g": 1,
-  "why": "Families harvest wild rice from canoes in late summer and early fall. Spring was the time for maple sugaring."
- },
- {
-  "t": "Land & First Peoples",
-  "q": "How did many Dakota and Anishinaabe people's view of land differ from that of American settlers?",
-  "o": [
-   "They believed land should be divided into farms",
-   "They did not use the land at all",
-   "They believed only the government could own land",
-   "They saw land as shared and cared for rather than owned and sold by one person"
-  ],
-  "c": 3,
   "s": "6.4.19.1",
   "g": 1,
-  "why": "Many settlers saw land as property to buy and sell. Many Dakota and Anishinaabe people saw it as a relative to care for and share. This difference shaped the treaties."
+  "why": "Many settlers saw land as property to buy and sell. Many Dakota and Anishinaabe people saw it as a relative to care for and share. That difference shaped the treaties."
  },
  {
   "t": "Fur Trade & Fort Snelling",
-  "q": "Which animal's fur was most valued in the fur trade because it made good felt hats in Europe?",
+  "q": "Which animal's fur was worth most in the fur trade, because it made good felt hats?",
   "o": [
-   "Beaver",
    "Bison",
-   "Deer",
+   "Beaver",
+   "Muskrat",
    "Bear"
   ],
-  "c": 0,
+  "c": 1,
   "s": "6.2.11.1",
   "g": 2,
-  "why": "Beaver fur made a strong waterproof felt that was popular for hats in Europe."
+  "why": "Beaver fur made a strong, waterproof felt that was popular for hats in Europe."
  },
  {
   "t": "Fur Trade & Fort Snelling",
   "q": "Who were the voyageurs?",
   "o": [
-   "U.S. Army soldiers at Fort Snelling",
-   "French-Canadian canoe paddlers who carried trade goods and furs",
-   "Farmers from Sweden",
-   "Lumberjacks on the river drives"
-  ],
-  "c": 1,
-  "s": "6.4.18.2",
-  "g": 2,
-  "why": "Voyageurs paddled heavy canoes and carried loads over portages between trading posts."
- },
- {
-  "t": "Fur Trade & Fort Snelling",
-  "q": "Why was Grand Portage given that name?",
-  "o": [
-   "It was the largest fort in the territory",
-   "It was the first state capital",
-   "Traders had to carry canoes and goods overland about 8.5 miles around the falls of the Pigeon River",
-   "It was where the treaties were signed"
+   "U.S. Army soldiers who were posted to Fort Snelling",
+   "Loggers who rode the logs downriver every spring",
+   "Canoe paddlers who carried trade goods and furs",
+   "Mapmakers sent out from Washington to survey land"
   ],
   "c": 2,
   "s": "6.4.18.2",
   "g": 2,
-  "why": "Portage means carrying. The Grand Portage trail let traders get around waterfalls and rapids on the Pigeon River."
+  "why": "Voyageurs, most of them French Canadian, paddled heavy canoes and carried loads over the portages between trading posts."
+ },
+ {
+  "t": "Fur Trade & Fort Snelling",
+  "q": "How did Grand Portage get its name?",
+  "o": [
+   "It was the largest harbor on Lake Superior's north shore",
+   "A grand hotel stood there for the company's partners",
+   "It was the door in the wall of the biggest fur fort",
+   "People carried canoes and goods there, on a long trail"
+  ],
+  "c": 3,
+  "s": "6.4.18.2",
+  "g": 2,
+  "why": "Portage means carrying. The trail, about 8.5 miles long, let traders get around the falls and rapids of the Pigeon River."
  },
  {
   "t": "Fur Trade & Fort Snelling",
   "q": "In the fur trade, what did Dakota and Ojibwe hunters usually receive for their furs?",
   "o": [
-   "Land in the eastern states",
-   "Paper money only",
-   "Nothing; furs were taken by force",
-   "Trade goods such as kettles and cloth and tools and guns"
+   "Kettles, cloth and tools",
+   "Gold and silver coins",
+   "Farms in eastern states",
+   "Shares in the fur company"
   ],
-  "c": 3,
+  "c": 0,
   "s": "6.2.11.1",
   "g": 2,
-  "why": "The fur trade was a trade partnership. Furs were exchanged for European goods."
+  "why": "The fur trade was a partnership. Furs were exchanged for goods made in Europe, such as kettles, cloth, blankets, guns and tools."
  },
  {
   "t": "Fur Trade & Fort Snelling",
   "q": "Why did many fur traders marry into Dakota and Ojibwe families?",
   "o": [
-   "Family ties built the trust and kinship that trade depended on",
-   "The government required it",
-   "To get land titles",
-   "To avoid paying for furs"
+   "The U.S. government ordered every trader to do so",
+   "It gave them the title to their own piece of land",
+   "Trade depended on the trust between relatives",
+   "It meant that they never had to pay for any furs"
   ],
-  "c": 0,
+  "c": 2,
   "s": "6.4.18.2",
   "g": 2,
-  "why": "For the Dakota and Ojibwe, trade happened between relatives. Marriage made traders part of a family with duties to share and trade fairly."
+  "why": "For the Dakota and Ojibwe, trade happened between relatives. Marriage made a trader part of a family, with duties to share and trade fairly."
  },
  {
   "t": "Fur Trade & Fort Snelling",
   "q": "Why did the U.S. Army build Fort Snelling in the 1820s?",
   "o": [
-   "To protect gold mines",
-   "To assert U.S. power in the region and control the fur trade",
-   "To serve as the state capitol",
-   "To train voyageurs"
+   "To guard the gold mines along the river",
+   "To give the new state a building for its capitol",
+   "To train canoe crews for the fur companies",
+   "To show U.S. power and control the fur trade"
   ],
-  "c": 1,
+  "c": 3,
   "s": "6.4.18.2",
   "g": 2,
-  "why": "The fort stood at Bdote to show U.S. control of the region and keep British traders out."
+  "why": "The fort stood above the meeting of the rivers, at Bdote, to show that the United States controlled the region and to keep British traders out."
  },
  {
   "t": "Fur Trade & Fort Snelling",
   "q": "Why is Fort Snelling important in the story of Dred and Harriet Scott?",
   "o": [
-   "They were born free there",
-   "They owned a trading post there",
-   "They were enslaved there even though slavery was banned in that territory and later used this in their court case for freedom",
-   "They led soldiers there during the Civil War"
+   "They were enslaved there, on land where slavery was banned",
+   "They ran a trading post there that welcomed all free travelers",
+   "They led a group of Civil War soldiers who trained there",
+   "They were both born there, as the children of free parents"
   ],
-  "c": 2,
+  "c": 0,
   "s": "6.4.18.3",
   "g": 2,
-  "why": "Officers brought enslaved people to Fort Snelling. Dred and Harriet Scott later argued that living on free soil had made them free. The U.S. Supreme Court ruled against them in 1857."
+  "why": "Army officers brought enslaved people to Fort Snelling. The Scotts later argued that living on free soil had made them free. The U.S. Supreme Court ruled against them in 1857."
  },
  {
   "t": "Fur Trade & Fort Snelling",
-  "q": "Why did the fur trade decline by the 1840s?",
+  "q": "Why did the fur trade shrink by the 1840s?",
   "o": [
-   "The voyageurs went on strike",
-   "The government banned trading",
-   "Furs were no longer needed for anything",
-   "Beaver and other animals had become scarce and silk hats replaced beaver hats"
+   "The voyageurs all went on strike for higher wages",
+   "Beaver grew scarce, and silk hats came into style",
+   "Congress passed a law that banned trading for furs",
+   "The rivers froze, and no canoes could get through"
   ],
-  "c": 3,
+  "c": 1,
   "s": "6.2.11.1",
   "g": 2,
-  "why": "Overhunting reduced animal numbers and European fashion changed to silk hats."
+  "why": "Overhunting left few beaver, and fashions in Europe changed from felt hats to silk."
  },
  {
   "t": "Treaties & Statehood",
   "q": "What did the 1851 treaties of Traverse des Sioux and Mendota do?",
   "o": [
-   "Transferred most of the Dakota homeland in southern Minnesota to the United States",
-   "Made Minnesota a state",
-   "Gave the Ojibwe the Arrowhead region",
-   "Ended the Civil War"
+   "Made Minnesota the thirty-second of the United States of America",
+   "Moved the Ojibwe nation to land south of the rivers",
+   "Passed most Dakota land in southern Minnesota to the U.S.",
+   "Ended a long war between the Dakota and the settlers"
+  ],
+  "c": 2,
+  "s": "6.4.19.2",
+  "g": 3,
+  "why": "Dakota leaders ceded most of their land in southern Minnesota in exchange for promised payments and a reservation along the Minnesota River."
+ },
+ {
+  "t": "Treaties & Statehood",
+  "q": "Which is one reason the treaty process was unequal?",
+  "o": [
+   "Leaders were pressured, and traders took much of the money",
+   "Every treaty was written out by the Dakota and the Ojibwe",
+   "No treaty was ever signed by both sides or sent to Congress",
+   "The treaties gave Native nations more land than before"
   ],
   "c": 0,
   "s": "6.4.19.2",
   "g": 3,
-  "why": "The Dakota gave up most of their land in southern Minnesota in exchange for promised payments and a reservation along the Minnesota River."
+  "why": "At Traverse des Sioux, leaders were also asked to sign a traders' paper that handed much of the payment to traders. The Senate then changed the terms after the signing."
  },
  {
   "t": "Treaties & Statehood",
-  "q": "Which is one reason the treaty-making process was unequal?",
+  "q": "What are Ojibwe treaty rights today?",
   "o": [
-   "The Dakota and Ojibwe wrote every treaty",
-   "Leaders were pressured and traders claimed much of the treaty money for debts",
-   "The treaties gave Native nations more land",
-   "Treaties were never signed"
+   "The right to vote in any state's elections for governor",
+   "The right to claim free farmland in the western states",
+   "Rights that ended when Minnesota became a state in 1858",
+   "The right to hunt, fish and gather on ceded land"
   ],
-  "c": 1,
-  "s": "6.4.19.2",
-  "g": 3,
-  "why": "At Traverse des Sioux leaders were also asked to sign a traders' paper that handed much of the payment to traders. Leaders had little power to refuse the terms."
- },
- {
-  "t": "Treaties & Statehood",
-  "q": "What are treaty rights for the Ojibwe today?",
-  "o": [
-   "Rights to vote in federal elections",
-   "Rights to free land in other states",
-   "Rights to hunt and fish and gather on ceded land that were kept in the treaties and are upheld by courts",
-   "There are no treaty rights today"
-  ],
-  "c": 2,
+  "c": 3,
   "s": "6.1.6.1",
   "g": 3,
-  "why": "In 1999 the U.S. Supreme Court upheld Ojibwe rights from the 1837 treaty to hunt and fish and gather on the land they ceded."
+  "why": "In 1999 the U.S. Supreme Court upheld the Mille Lacs Band's right, kept in the treaty of 1837, to hunt, fish and gather on the land it ceded."
  },
  {
   "t": "Treaties & Statehood",
   "q": "What does it mean that Tribal Nations in Minnesota are sovereign?",
   "o": [
-   "They are part of the state government",
-   "They are counties of Minnesota",
-   "They cannot make any laws",
-   "They govern themselves with their own governments and laws and constitutions"
+   "They belong to the state government, like its counties",
+   "They govern themselves, with their own laws",
+   "They may not make any laws without the governor",
+   "They send their own soldiers to other countries"
   ],
-  "c": 3,
+  "c": 1,
   "s": "6.1.6.1",
   "g": 3,
   "why": "Eleven Tribal Nations share geography with Minnesota. Each is a sovereign nation with its own government."
@@ -290,11 +290,11 @@ export const BANK = [
   "q": "In what year did Minnesota become a U.S. territory?",
   "o": [
    "1803",
+   "1837",
    "1849",
-   "1858",
    "1862"
   ],
-  "c": 1,
+  "c": 2,
   "s": "6.4.20.1",
   "g": 3,
   "why": "Congress created Minnesota Territory in 1849. Statehood came nine years later."
@@ -304,39 +304,39 @@ export const BANK = [
   "q": "When did Minnesota become a state?",
   "o": [
    "July 4, 1849",
-   "October 13, 1857",
    "May 11, 1858",
-   "August 18, 1862"
+   "August 29, 1857",
+   "April 14, 1861"
   ],
-  "c": 2,
+  "c": 1,
   "s": "6.4.20.1",
   "g": 3,
-  "why": "Minnesota became the 32nd state on May 11 1858."
+  "why": "Minnesota became the 32nd state on May 11, 1858. August 29, 1857 is the day its constitution was signed."
  },
  {
   "t": "Treaties & Statehood",
   "q": "Why does Minnesota have two original state constitutions?",
   "o": [
-   "Republican and Democratic delegates would not meet together so each party wrote and signed its own copy",
-   "One was lost and had to be rewritten",
-   "One was written in English and one in French",
-   "Congress rejected the first one"
+   "The first one was lost in a fire and had to be written again",
+   "Congress sent the first one back because it was too long",
+   "One was written out in English and the other one in French",
+   "The two parties met apart, and each signed its own copy"
   ],
-  "c": 0,
+  "c": 3,
   "s": "6.4.20.1",
   "g": 3,
-  "why": "The 1857 convention split in two. The Republican copy is on white paper and the Democratic copy is on blue-tinted paper. They differ in over 300 small details of wording and punctuation but say the same thing."
+  "why": "Republican and Democratic delegates refused to sit together in 1857. The Republican copy is on white paper and the Democratic copy is on blue-tinted paper. They differ in more than 300 small ways but say the same thing."
  },
  {
   "t": "Treaties & Statehood",
-  "q": "Under federalism, which power belongs to the state of Minnesota rather than the federal government?",
+  "q": "In the federal system, which job belongs to the state of Minnesota and not to the national government?",
   "o": [
-   "Printing money",
    "Running public schools",
-   "Declaring war",
-   "Making treaties with other countries"
+   "Printing paper money",
+   "Declaring a war",
+   "Signing foreign treaties"
   ],
-  "c": 1,
+  "c": 0,
   "s": "6.1.2.1",
   "g": 3,
   "why": "Federalism splits power between the national and state governments. Education is a state power."
@@ -345,336 +345,336 @@ export const BANK = [
   "t": "1862 & the Civil War",
   "q": "Which was a major cause of the U.S.-Dakota War of 1862?",
   "o": [
-   "The Dakota wanted to join the Confederacy",
-   "A dispute over a railroad",
-   "Late annuity payments while Dakota families went hungry after losing most of their land",
-   "An argument about a fur price"
+   "A railroad company built its main line across Dakota land",
+   "The Dakota planned to join the Confederate states",
+   "Treaty payments came late while families went hungry",
+   "Two fur companies fought over the price of beaver"
   ],
   "c": 2,
   "s": "6.4.19.3",
   "g": 4,
-  "why": "The U.S. owed the Dakota money and food under the treaties. In 1862 the payment was late and traders refused credit while families were starving on a small reservation."
+  "why": "The United States owed the Dakota money and food under the treaties. In 1862 the payment was late, and traders refused credit while families went hungry on a small reservation."
  },
  {
   "t": "1862 & the Civil War",
   "q": "When did the U.S.-Dakota War begin?",
   "o": [
+   "August 1862",
    "May 1858",
-   "December 1863",
    "April 1861",
-   "August 1862"
-  ],
-  "c": 3,
-  "s": "6.4.19.3",
-  "g": 4,
-  "why": "Fighting began on August 18 1862 and lasted about six weeks."
- },
- {
-  "t": "1862 & the Civil War",
-  "q": "After the war, a military commission sentenced 303 Dakota men to death. What did President Lincoln do?",
-  "o": [
-   "He reviewed the trial records and approved 39 death sentences",
-   "He approved all 303 sentences",
-   "He pardoned all of them",
-   "He sent the cases to the Minnesota Legislature"
+   "July 1863"
   ],
   "c": 0,
   "s": "6.4.19.3",
   "g": 4,
-  "why": "Lincoln approved 39 sentences and one was later reprieved. Thirty-eight Dakota men were hanged at Mankato on December 26 1862."
+  "why": "Fighting began on August 18, 1862, and lasted about six weeks."
  },
  {
   "t": "1862 & the Civil War",
-  "q": "What happened to about 1600 Dakota people (mostly women and children and elders) in the winter of 1862 to 1863?",
+  "q": "A military court sentenced 303 Dakota men to death. What did President Lincoln do?",
   "o": [
-   "They moved to St. Paul to work",
-   "They were held in a prison camp below Fort Snelling where many died",
-   "They were given new farms",
-   "They joined the Union Army"
+   "He approved all of the sentences in one day",
+   "He pardoned all of the men and sent them home",
+   "He left the choice to Minnesota's lawmakers",
+   "He had the records read, and approved 39"
+  ],
+  "c": 3,
+  "s": "6.4.19.3",
+  "g": 4,
+  "why": "Lincoln approved 39 of the sentences, and one man was spared later. Thirty-eight Dakota men were hanged at Mankato on December 26, 1862."
+ },
+ {
+  "t": "1862 & the Civil War",
+  "q": "About 1,650 Dakota people, mostly women, children and elders, spent the winter of 1862 to 1863 where?",
+  "o": [
+   "On new farms given to them near St. Paul",
+   "In a fenced camp below Fort Snelling",
+   "In homes that settlers had left empty",
+   "In Union Army camps in the South"
   ],
   "c": 1,
   "s": "6.4.19.3",
   "g": 4,
-  "why": "Dakota families were marched to Fort Snelling and held in a fenced camp. Many died of disease that winter."
+  "why": "Dakota families were marched to Fort Snelling and held in a fenced camp. Between 130 and 300 died there that winter, most of disease."
  },
  {
   "t": "1862 & the Civil War",
   "q": "What did Congress do to the Dakota in 1863?",
   "o": [
-   "Gave them a larger reservation",
-   "Made them U.S. citizens",
-   "Canceled its treaties with the Dakota and forced most of them out of Minnesota",
-   "Paid all the money it owed"
+   "Paid them all of the money it still owed under the treaties",
+   "Gave them a larger reservation on better farmland",
+   "Cancelled the treaties and forced most from the state",
+   "Made every Dakota person a citizen of the country"
   ],
   "c": 2,
   "s": "6.4.19.3",
   "g": 4,
-  "why": "Congress ended the Dakota treaties and removed most Dakota people to reservations outside the state."
+  "why": "Congress ended the Dakota treaties and removed most Dakota people to reservations outside Minnesota."
  },
  {
   "t": "1862 & the Civil War",
-  "q": "What is true about Minnesota at the start of the Civil War?",
+  "q": "What did Minnesota do at the start of the Civil War?",
   "o": [
-   "It joined the Confederacy",
-   "It stayed neutral",
-   "It sent no soldiers",
-   "It was the first state to offer volunteer soldiers to President Lincoln"
+   "It offered soldiers before any other state",
+   "It stayed neutral until the war's last year",
+   "It joined the Confederacy for a few months",
+   "It voted to leave the war to older states"
   ],
-  "c": 3,
+  "c": 0,
   "s": "6.4.18.3",
   "g": 4,
   "why": "Governor Alexander Ramsey happened to be in Washington in April 1861 and offered Minnesota troops right away."
  },
  {
   "t": "1862 & the Civil War",
-  "q": "What is the First Minnesota Volunteer Infantry remembered for?",
+  "q": "What is the First Minnesota Volunteer Infantry best remembered for?",
   "o": [
-   "A charge at Gettysburg on July 2 1863 that helped hold the Union line at a terrible cost",
-   "Building Fort Snelling",
-   "Signing the state constitution",
-   "Fighting in the War of 1812"
+   "Building the stone walls of Fort Snelling by hand",
+   "Its charge at Gettysburg on July 2, 1863",
+   "Guarding the delegates who wrote the constitution",
+   "Winning the last battle of the War of 1812"
   ],
-  "c": 0,
+  "c": 1,
   "s": "6.4.22.1",
   "g": 4,
-  "why": "About 262 men charged a much larger force to buy time. Most of them were killed or wounded."
+  "why": "262 men charged a much larger force to win a few minutes. 215 of them were killed or wounded."
  },
  {
   "t": "1862 & the Civil War",
   "q": "Why do historians compare many different accounts of the U.S.-Dakota War?",
   "o": [
-   "Because all the accounts agree",
-   "Because Dakota people and settlers remember it differently and some voices were left out of early histories",
-   "Because no one wrote anything down",
-   "Because the war happened in another state"
+   "Because every account they have found says the same thing",
+   "Because the war was fought in several states at one time",
+   "Because hardly anyone who was there wrote anything down",
+   "Because people saw it differently, and some were left out"
   ],
-  "c": 1,
+  "c": 3,
   "s": "6.4.22.1",
   "g": 4,
-  "why": "For many years histories told mostly the settlers' side. Listening to Dakota accounts gives a fuller picture."
+  "why": "For many years histories told mostly the settlers' side. Reading Dakota accounts too gives a fuller picture."
  },
  {
   "t": "Immigrants & Industry",
-  "q": "What did the Homestead Act of 1862 offer settlers?",
+  "q": "What did the Homestead Act of 1862 offer a settler?",
   "o": [
-   "Free train tickets",
-   "A job in a flour mill",
-   "160 acres of land if they lived on it and farmed it for five years",
-   "Free schooling"
+   "160 acres, after five years of living on it and farming it",
+   "A job for life in one of the new Minneapolis flour mills",
+   "A free ticket on any railroad that ran west of Chicago",
+   "A house in town, in return for two years in the army"
   ],
-  "c": 2,
+  "c": 0,
   "s": "6.4.22.2",
   "g": 5,
-  "why": "The Homestead Act drew many immigrants to Minnesota farmland, much of it land the Dakota and Ojibwe had ceded."
+  "why": "The Homestead Act drew many immigrants to Minnesota farmland, much of it land the Dakota and Ojibwe had ceded only a few years earlier."
  },
  {
   "t": "Immigrants & Industry",
   "q": "How did railroads change Minnesota in the late 1800s?",
   "o": [
-   "They stopped immigration",
-   "They replaced all farms",
-   "They only carried passengers to Canada",
-   "They brought settlers in and carried wheat and lumber and iron ore to distant markets"
+   "They took so much of the land that farming nearly stopped",
+   "They ran only in summer, so few people used them",
+   "They brought settlers in and took crops and ore out",
+   "They carried mail and soldiers but no other goods"
   ],
-  "c": 3,
+  "c": 2,
   "s": "6.2.11.1",
   "g": 5,
-  "why": "Towns grew up along the rail lines and Minnesota products reached markets across the country."
+  "why": "Towns grew up along the lines, and Minnesota's wheat, lumber and iron ore reached markets across the country."
  },
  {
   "t": "Immigrants & Industry",
-  "q": "Which groups made up the largest numbers of immigrants to Minnesota in the late 1800s?",
+  "q": "Most immigrants to Minnesota in the late 1800s came from which places?",
   "o": [
-   "Germans and Scandinavians (Swedes and Norwegians)",
-   "Italians and Greeks",
-   "Chinese and Japanese",
-   "Mexicans and Cubans"
+   "Italy, Greece and Turkey",
+   "Germany, Sweden and Norway",
+   "China, Japan and Korea",
+   "Spain, Portugal and Brazil"
   ],
-  "c": 0,
+  "c": 1,
   "s": "6.4.22.2",
   "g": 5,
-  "why": "German and Scandinavian immigrants settled many farm towns. Many other groups came too including Finns and Irish and Slovenes and Czechs."
+  "why": "German and Scandinavian immigrants settled many farm towns. Many others came too, including Finns, Irish, Slovenes and Czechs."
  },
  {
   "t": "Immigrants & Industry",
-  "q": "The Mesabi Range in northeastern Minnesota is known for mining what?",
+  "q": "What is dug from the Mesabi Range in northeastern Minnesota?",
   "o": [
-   "Gold",
-   "Iron ore",
    "Copper",
-   "Coal"
+   "Coal",
+   "Gold",
+   "Iron ore"
+  ],
+  "c": 3,
+  "s": "6.4.21.1",
+  "g": 5,
+  "why": "Iron ore from the Mesabi became steel across the country. Miners came from Finland, Italy, Slovenia and many other places."
+ },
+ {
+  "t": "Immigrants & Industry",
+  "q": "Which tree did Minnesota's lumber companies want most?",
+  "o": [
+   "Paper birch",
+   "White pine",
+   "Sugar maple",
+   "Bur oak"
   ],
   "c": 1,
   "s": "6.4.21.1",
   "g": 5,
-  "why": "Iron ore from the Mesabi Range became steel across the country. Miners came from Finland and Italy and Slovenia and many other countries."
+  "why": "Tall, straight white pine made light, strong boards for building towns across the Midwest."
  },
  {
   "t": "Immigrants & Industry",
-  "q": "Which tree was most valuable to Minnesota's lumber industry?",
+  "q": "Why did Minneapolis become the country's flour milling capital?",
   "o": [
-   "Birch",
-   "Maple",
-   "White pine",
-   "Oak"
+   "Its falls gave water power near the wheat farms",
+   "The state made every farmer sell all their wheat there",
+   "It was the only city that the railroads reached",
+   "It had more bakeries than any other city then"
   ],
-  "c": 2,
-  "s": "6.4.21.1",
-  "g": 5,
-  "why": "Tall straight white pine made excellent lumber for building towns across the Midwest."
- },
- {
-  "t": "Immigrants & Industry",
-  "q": "Why did Minneapolis become a flour milling capital?",
-  "o": [
-   "It had the largest wheat fields in town",
-   "The railroads ended there",
-   "The state capitol was there",
-   "St. Anthony Falls gave water power to run the mills near Minnesota's wheat farms"
-  ],
-  "c": 3,
+  "c": 0,
   "s": "6.3.15.1",
   "g": 5,
-  "why": "Mills used the power of St. Anthony Falls to grind wheat into flour shipped around the world."
+  "why": "The mills used the power of St. Anthony Falls, Owamniyomni in Dakota, to grind wheat into flour that was shipped around the world."
  },
  {
   "t": "Immigrants & Industry",
   "q": "How did the arrival of so many settlers affect Dakota and Ojibwe people?",
   "o": [
-   "Farms and logging and railroads spread across ceded land and pushed Native communities onto smaller reservations",
-   "It had no effect",
-   "It gave them more land",
-   "They all moved to cities"
+   "Most of them were given farms by the railroad companies",
+   "It gave their nations a larger share of the state's land",
+   "It changed little, since the settlers stayed in the cities",
+   "Farms, logging and railroads crowded them onto less land"
   ],
-  "c": 0,
+  "c": 3,
   "s": "6.4.22.2",
   "g": 5,
-  "why": "Settlement used the land given up in treaties. Native communities lost access to many places for hunting and fishing and gathering."
+  "why": "Settlement used the land ceded in treaties. Native communities lost many of their places for hunting, fishing and gathering."
  },
  {
   "t": "Immigrants & Industry",
-  "q": "What was one effect of logging on Minnesota's environment?",
+  "q": "What did heavy logging leave behind in northern Minnesota?",
   "o": [
-   "Forests grew larger",
-   "Most old pine forests were cut and leftover branches fed deadly fires like the Hinckley Fire of 1894",
-   "Lakes became deeper",
-   "It created the prairie"
+   "Deeper lakes, because the bare ground held more rain",
+   "A new prairie, where the pine woods had been",
+   "Dry branches that fed fires like Hinckley's in 1894",
+   "Thicker forests, because the old trees were cut"
   ],
-  "c": 1,
+  "c": 2,
   "s": "6.4.21.1",
   "g": 5,
-  "why": "Loggers left piles of dry branches called slash. In 1894 a firestorm destroyed Hinckley and killed more than 400 people."
+  "why": "Loggers left piles of dry branches called slash. On September 1, 1894, a firestorm destroyed Hinckley and killed more than 400 people."
  },
  {
   "t": "20th Century to Today",
-  "q": "What did the 19th Amendment do after Minnesota helped ratify it in 1919?",
+  "q": "What did the Nineteenth Amendment, which Minnesota ratified in 1919, do?",
   "o": [
-   "Ended slavery",
-   "Created the income tax",
-   "Gave women the right to vote",
-   "Lowered the voting age to 18"
+   "It gave women across the country the right to vote",
+   "It lowered the voting age for everyone to eighteen years",
+   "It ended slavery in every state and territory",
+   "It made voting a duty for each adult citizen"
   ],
-  "c": 2,
+  "c": 0,
   "s": "6.4.18.4",
   "g": 6,
-  "why": "Minnesota women such as Clara Ueland led the fight for the vote. The amendment became law in 1920."
+  "why": "Minnesota women such as Clara Ueland led the fight for the vote. The amendment became law in 1920. Many Native women could not vote until 1924 or later."
  },
  {
   "t": "20th Century to Today",
   "q": "What was the Great Depression?",
   "o": [
-   "A war in the 1930s",
-   "A drop in the Mississippi River",
-   "A long winter storm",
-   "A time of severe economic hardship in the 1930s when many people lost jobs and farms"
-  ],
-  "c": 3,
-  "s": "6.4.18.5",
-  "g": 6,
-  "why": "Banks failed and prices fell. Many Minnesota families lost work and farms."
- },
- {
-  "t": "20th Century to Today",
-  "q": "How did many Minnesotans help on the home front during World War II?",
-  "o": [
-   "By working in factories making war supplies and rationing food",
-   "By moving to Europe",
-   "By stopping all farming",
-   "By closing schools"
-  ],
-  "c": 0,
-  "s": "6.4.18.5",
-  "g": 6,
-  "why": "Factories built war supplies and families rationed goods and grew victory gardens."
- },
- {
-  "t": "20th Century to Today",
-  "q": "In 1948, Minneapolis mayor Hubert Humphrey gave a famous speech calling for what?",
-  "o": [
-   "Lower taxes",
-   "Civil rights for all Americans",
-   "A new state capitol",
-   "More railroads"
-  ],
-  "c": 1,
-  "s": "6.4.22.3",
-  "g": 6,
-  "why": "At the 1948 Democratic National Convention Humphrey urged the party to support civil rights."
- },
- {
-  "t": "20th Century to Today",
-  "q": "Which civil rights organization was founded in Minneapolis in 1968?",
-  "o": [
-   "The Boy Scouts",
-   "The Red Cross",
-   "The American Indian Movement (AIM)",
-   "The United Nations"
+   "A drought that dried up the Mississippi River for ten years",
+   "A long strike by the coal miners and railroad workers",
+   "A time in the 1930s when many people lost jobs and farms",
+   "A war in Europe that Minnesotans read about in the news"
   ],
   "c": 2,
+  "s": "6.4.18.5",
+  "g": 6,
+  "why": "Banks failed and prices fell. Many Minnesota families lost their work or their farms."
+ },
+ {
+  "t": "20th Century to Today",
+  "q": "How did many Minnesotans help on the home front in the Second World War?",
+  "o": [
+   "They stopped farming so that food would cost more",
+   "They made war supplies and lived on rationed food",
+   "They moved to Europe to run its schools and shops",
+   "They voted to keep the country out of the fighting"
+  ],
+  "c": 1,
+  "s": "6.4.18.5",
+  "g": 6,
+  "why": "Factories built war supplies, and families saved ration stamps and grew victory gardens."
+ },
+ {
+  "t": "20th Century to Today",
+  "q": "In 1948 Hubert Humphrey, mayor of Minneapolis, gave a famous speech. What did he ask his party to support?",
+  "o": [
+   "Lower taxes",
+   "New railroads",
+   "Farm prices",
+   "Civil rights"
+  ],
+  "c": 3,
   "s": "6.4.22.3",
   "g": 6,
-  "why": "AIM was founded in Minneapolis to fight discrimination and police abuse and to defend treaty rights."
+  "why": "At the Democratic National Convention, Humphrey told his party to walk into the bright sunshine of human rights."
+ },
+ {
+  "t": "20th Century to Today",
+  "q": "Which organization was founded in Minneapolis in 1968?",
+  "o": [
+   "The American Indian Movement",
+   "The American Red Cross",
+   "The National League of Women Voters",
+   "The United Farm Workers"
+  ],
+  "c": 0,
+  "s": "6.4.22.3",
+  "g": 6,
+  "why": "The American Indian Movement (AIM) was founded to fight discrimination and police abuse and to defend treaty rights."
  },
  {
   "t": "20th Century to Today",
   "q": "Why did many Hmong families come to Minnesota after 1975?",
   "o": [
-   "To work on the Iron Range",
-   "To start fur trading posts",
-   "To attend college",
-   "As refugees after many Hmong people helped the United States during the Vietnam War era and had to flee Laos"
+   "Mining companies on the Iron Range had hired them to work",
+   "They wanted land under the old Homestead Act",
+   "The University of Minnesota gave them free classes",
+   "They had helped the U.S. in a war and had to flee Laos"
   ],
   "c": 3,
   "s": "6.4.21.2",
   "g": 6,
-  "why": "After the war Hmong families who had helped the U.S. faced danger in Laos. Many came to Minnesota as refugees. Today the Twin Cities have one of the largest Hmong communities in the country."
+  "why": "Hmong families who had helped the United States during the Vietnam War era faced danger in Laos. Today the Twin Cities have one of the largest Hmong communities in the country."
  },
  {
   "t": "20th Century to Today",
   "q": "How can a person born in another country become a U.S. citizen?",
   "o": [
-   "Through naturalization",
-   "By living in Minnesota for one year",
-   "By buying land",
-   "By voting"
+   "By buying a house or land here",
+   "Through a process called naturalization",
+   "By living in one state for a year",
+   "By voting in two elections in a row"
   ],
-  "c": 0,
+  "c": 1,
   "s": "6.1.3.1",
   "g": 6,
-  "why": "Naturalization is the legal process by which an immigrant becomes a citizen. People born in the U.S. are citizens by birth."
+  "why": "Naturalization is the legal process by which an immigrant becomes a citizen. People born in the United States are citizens by birth."
  },
  {
   "t": "20th Century to Today",
-  "q": "Which branch of Minnesota government makes the state's laws?",
+  "q": "Which branch of Minnesota's government writes the state's laws?",
   "o": [
-   "The governor",
-   "The Legislature (the House and the Senate)",
+   "The governor and the cabinet",
    "The Minnesota Supreme Court",
-   "The county board"
+   "The House and the Senate",
+   "The county commissioners"
   ],
-  "c": 1,
+  "c": 2,
   "s": "6.1.4.1",
   "g": 6,
-  "why": "The Legislature makes laws. The governor leads the executive branch and the courts make up the judicial branch."
+  "why": "The Legislature, made up of the House and the Senate, writes the laws. The governor leads the executive branch, and the courts decide what the laws mean."
  }
 ];

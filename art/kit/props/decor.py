@@ -155,10 +155,11 @@ def wall_clock(hour=11, minute=2, second=40):
     rounded black case, a white dial with minute ticks, numerals, tapered
     hands and a F.red sweep second hand."""
     R = 0.175
-    case = [(0, 0), (R - 0.01, 0), (R + 0.006, -0.008), (R + 0.012, -0.03), (R + 0.008, -0.05), (R - 0.004, -0.058), (R - 0.012, -0.054), (R - 0.012, -0.045), (0, -0.045)]
-    lathe(0, 0, 0, case, F.black_plastic, 64, rot=(-pi / 2, 0, 0))
+    case = [(0, 0), (R - 0.01, 0), (R + 0.006, -0.008), (R + 0.012, -0.03), (R + 0.008, -0.05), (R - 0.004, -0.058), (R - 0.012, -0.054), (R - 0.012, -0.045)]
+    lathe(0, 0, 0, case[::-1], F.black_plastic, 64, rot=(-pi / 2, 0, 0))
     fy = -0.0455
-    cyl(0, fy + 0.002, 0, R - 0.012, 0.004, F.clock_face, rot=(pi / 2, 0, 0), n=64)
+    # The dial in rings, so a room lit per vertex sees light between the hands.
+    lathe(0, fy, 0, [(R - 0.012, -0.004)] + [(q, 0) for q in (R - 0.012, 0.135, 0.105, 0.075, 0.048, 0.026, 0)], F.clock_face, 64, rot=(pi / 2, 0, 0))
     for k in range(60):
         a = k * tau / 60
         long = k % 5 == 0
@@ -176,7 +177,7 @@ def wall_clock(hour=11, minute=2, second=40):
         with group((0, y, 0), rot=(0, angle, 0)):
             verts = [(x, -0.0008, z) for x, z in pts] + [(x, 0.0008, z) for x, z in pts]
             n = len(pts)
-            faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+            faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)]
             mesh("Clock hand", verts, faces, m)
 
     ha = (hour % 12 + minute / 60) / 12 * tau

@@ -307,6 +307,17 @@
                 pack: 'packAfterlight',
                 file: 'The Afterlight file holds the whole 3D laboratory, so it is about 18 MB and takes a few seconds to build.',
             },
+            'second_copy.html': {
+                name: 'The Second Copy',
+                cards: 'question cards',
+                end: 'before the storage door opens',
+                deadline: 'the bus',
+                pack: 'packSecondCopy',
+                file: 'The Second Copy file holds the whole 3D museum, so it is about 45 MB and takes a few seconds to build.',
+                // Which galleries are open, the museum's own questions and
+                // the completion codes students hand in.
+                extras: './assets/js/second_copy/builder.js',
+            },
         };
         const baked = bakedRooms[targetRoomFile];
         const isArchive = !!baked;
@@ -318,10 +329,10 @@
         let questions = [];
         let editingIndex = -1;
 
-        // --- BAKED ROOMS (Night Shift, The Last Lesson, The Ghost Print Job, Afterlight) ---
+        // --- BAKED ROOMS (Night Shift, The Last Lesson, The Ghost Print Job, Afterlight, The Second Copy) ---
         // Six locks carry a question each. A wrong answer swaps in a fresh
         // question, so the pool should be about twice the number of locks.
-        const archiveLocks = 6;
+        let archiveLocks = 6;
         const recommendedQuestions = 12;
         if (isArchive) {
             const select = document.getElementById('modeSelect');
@@ -346,6 +357,27 @@
             fileNote.classList.remove('hidden');
             document.querySelector('body > p').textContent = `Add the questions for your ${baked.name} lesson. Use at least 12 so wrong answers can be swapped for fresh ones.`;
             updatePoolNote();
+        }
+        // A room's own settings, from its module: it returns what to add to
+        // the lesson's config.
+        let extraConfig = () => ({});
+        if (isArchive && baked.extras) {
+            import(baked.extras).then((room) => {
+                extraConfig = room.settings({
+                    place: document.getElementById('archiveSettings'),
+                    share: document.querySelector('#shareLinkSection').parentElement,
+                    minutes: document.getElementById('minutesSelect'),
+                    questions: () => questions,
+                    add: (more) => {
+                        questions.push(...more);
+                        renderList();
+                    },
+                    locks: (n) => {
+                        archiveLocks = n;
+                        updatePoolNote();
+                    },
+                });
+            });
         }
 
         function archiveMode() {
@@ -379,6 +411,7 @@
             };
             const title = document.getElementById('lessonTitle').value.trim();
             if (title) config.title = title;
+            Object.assign(config, extraConfig());
             return { config: config, questions: mode === 'story' ? [] : questions };
         }
 
@@ -515,7 +548,7 @@
                 const payload = buildPayload();
                 const blob = await packer[baked.pack]({
                     base: './',
-                    lesson: payload.config.mode === 'story' ? null : payload,
+                    lesson: payload.config.mode === 'story' && !baked.extras ? null : payload,
                     progress: (fraction, text) => {
                         bar.value = fraction;
                         label.textContent = text;

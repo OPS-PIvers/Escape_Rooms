@@ -1,17 +1,15 @@
 // Live props for the museum: the case glass, the object tags (on the tray,
-// in the map drawer, in your hand or hung on the timeline), the treaty
-// plates laid on the map, and the constitution in its case. The baked set
-// comes from art/second_copy; these sit on top of it in plain Three.js.
-//
-// Positions are worked out in Blender's frame (x east, y north, z up) and
-// turned into Three's (x, z, -y) by `at`, so they can be checked against
-// art/second_copy/furnish.py and art/kit/props/museum.py.
+// in each gallery's drawer, in your hand or hung on the timeline), the
+// relief table's light, and the constitution in its case. The pieces the
+// other puzzles move are in exhibits.js. The baked set comes from
+// art/second_copy; these sit on top of it in plain Three.js, placed in
+// Blender's frame (rig.js).
 import * as T from "../../vendor/three.module.min.js";
 import { canvasMap, seeded } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { BAYS, TAGS, PLATES, CHANNELS, TRAY as TRAY_TAGS } from "./case.js";
-
-const at = (x, y, z) => new T.Vector3(x, z, -y);
+import { TAGS, CHANNELS, trayTags } from "./case.js";
+import { at, frame, glassMaterial, indexCard, named, NOTE_HAND, pane, vitrineGlass } from "./rig.js";
+import { exhibits } from "./exhibits.js";
 
 // The constitution's opening (the 1857 text), set in a copperplate script
 // (Pinyon Script, SIL OFL) in iron-gall ink on a sheet of its paper, as an open spread. Type, not a
@@ -19,22 +17,21 @@ const at = (x, y, z) => new T.Vector3(x, z, -y);
 // permission (art/second_copy/IMAGES.md).
 const HAND = "ConstitutionHand";
 const HAND_S = "ConstitutionCapitalS";
-const NOTE_HAND = "NoteHand";
 // The sticky note on the case glass, as story.js gives it, in blue pen.
-const NOTE = ["Rotation day!", "Republican copy (white) back", "to storage. Democratic copy (blue)", "goes in for the anniversary.", "Cart is by the hall doors.", "Load through the drawer at the back.", "\u2014 R.H."];
+const NOTE = ["Rotation day!", "Republican copy back to storage.", "Democratic copy goes in for", "the anniversary.", "Cart 3 is by the hall doors.", "Load through the drawer at the back.", "\u2014 R.H."];
 function caseNote(ctx, w, h) {
   const random = seeded(7);
   // A canary sticky note (flat colour; the room's light does the rest).
   ctx.fillStyle = "#f3e48a";
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 58, 165, 0.95)";
-  ctx.lineWidth = 0.5;
+  ctx.fillStyle = ctx.strokeStyle = "#12267a";
+  ctx.lineWidth = 0.9;
   ctx.textBaseline = "alphabetic";
   NOTE.forEach((line, i) => {
     ctx.save();
-    ctx.translate(i === NOTE.length - 1 ? w - 96 : 16 + random() * 4, 34 + i * 28.5 + (random() - 0.5) * 2.5);
+    ctx.translate(i === NOTE.length - 1 ? w - 96 : 14 + random() * 4, 38 + i * 32 + (random() - 0.5) * 2.5);
     ctx.rotate(-0.014 + (random() - 0.5) * 0.012);
-    ctx.font = `${i ? 19 : 23}px "${NOTE_HAND}", cursive`;
+    ctx.font = `${i ? 23 : 28}px "${NOTE_HAND}", cursive`;
     ctx.strokeText(line, 0, 0);
     ctx.fillText(line, 0, 0);
     ctx.restore();
@@ -197,25 +194,10 @@ function constitutionPage(ctx, cw, ch, paper, sheet) {
     }
   }
 }
-// A Blender-style frame: at (x, y, z), turned rz about the vertical, then
-// tilted rx about its own x axis. Children use Three axes in that frame
-// (Three +Z is Blender -y, the front).
-function frame(parent, x, y, z, rz = 0, rx = 0) {
-  const outer = new T.Group();
-  outer.position.copy(at(x, y, z));
-  outer.rotation.y = rz;
-  const inner = new T.Group();
-  inner.rotation.x = rx;
-  outer.add(inner);
-  parent.add(outer);
-  return inner;
-}
-const named = (mesh, name) => ((mesh.name = name), mesh);
-
 // Measurements mirrored from art/second_copy/shared.py and furnish.py.
 const ROT = [0, 31.2];
 const APOTHEM = 6.4 * Math.cos(Math.PI / 12);
-const BAY = { z: 1.2, h: 1.5, off: 0.68 };
+const BAY = { z: 1.2, h: 1.75, off: 0.68 };
 const TIMELINE = [
   [8, -1],
   [8, 1],
@@ -229,7 +211,7 @@ const TIMELINE = [
 const CASE = [-10.0, 4.0];
 const CASE_SIZE = { w: 1.32, d: 0.86, h: 0.82, tilt: 0.26 };
 const MAP = [-7.6, 1.75];
-const MODEL = [-7.6, 6.5];
+const MODEL = [-7.6, 6.45];
 const TRAY = [-0.3, ROT[1] + 0.7, 0.466 + 0.014];
 // Gallery I (shared.py RELIEF, G1_DIORAMA; furnish.py RELIEF_TABLE).
 const RELIEF = [-8.6, 20.0];
@@ -240,69 +222,38 @@ const COUNTER = [-10.2, 14.25, 0.96];
 const FORT = [-8.0, 12.1];
 const STRONGBOX = [-8.15, 14.25];
 
-// The curator's card on the trading post's counter.
-const LEDGER_CARD = ["The Trader\u2019s Ledger \u2014", "test before we reopen!", "Settle each open entry at the", "board\u2019s prices: beaver brought in,", "less the goods taken home.", "Balances, in order, open the box. \u2014 R.H."];
-function ledgerCard(ctx, w, h) {
-  const random = seeded(5);
-  ctx.fillStyle = "#efe9da";
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "rgba(170, 80, 80, 0.35)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, 30);
-  ctx.lineTo(w, 30);
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(120, 150, 190, 0.3)";
-  for (let y = 54; y < h; y += 24) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
-  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 58, 165, 0.95)";
-  ctx.lineWidth = 0.5;
-  LEDGER_CARD.forEach((line, i) => {
-    ctx.save();
-    ctx.translate(12 + random() * 4, 24 + i * 24 + (random() - 0.5) * 2);
-    ctx.rotate(-0.01 + (random() - 0.5) * 0.012);
-    ctx.font = `${i ? 16 : 19}px "${NOTE_HAND}", cursive`;
-    ctx.strokeText(line, 0, 0);
-    ctx.fillText(line, 0, 0);
-    ctx.restore();
+// The diorama's lake: a thin tinted sheet over the scene built again upside
+// down beneath it (diorama.py), clearer the lower you look across it, with
+// a breath of ripple in the tint.
+function waterMaterial() {
+  return new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `varying vec3 at;
+      void main() {
+        vec4 p = modelMatrix * vec4(position, 1.0);
+        at = p.xyz;
+        gl_Position = projectionMatrix * viewMatrix * p;
+      }`,
+    fragmentShader: `varying vec3 at;
+      void main() {
+        vec3 view = normalize(cameraPosition - at);
+        float facing = clamp(view.y, 0.0, 1.0);
+        vec2 q = at.xz;
+        float ripple = sin(q.y * 190.0 + 5.0 * sin(q.x * 9.0) + 2.0 * sin(q.x * 31.0 + q.y * 17.0));
+        ripple *= 0.5 + 0.5 * sin(q.x * 5.3 + q.y * 23.0 + 1.7 * sin(q.x * 2.1));
+        float a = mix(0.3, 0.62, smoothstep(0.1, 0.75, facing)) + 0.055 * ripple;
+        gl_FragColor = vec4(vec3(0.17, 0.33, 0.36) + 0.02 * ripple, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
 }
 
-// The curator's card on the relief table's rim, in her blue pen.
-const RELIEF_CARD = ["Three Waters \u2014", "test before we reopen!", "One drop to each sea,", "from the Hill of Three Waters.", "Set each dial to the sea", "that river reaches. \u2014 R.H."];
-function reliefCard(ctx, w, h) {
-  const random = seeded(3);
-  ctx.fillStyle = "#efe9da";
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "rgba(170, 80, 80, 0.35)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, 30);
-  ctx.lineTo(w, 30);
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(120, 150, 190, 0.3)";
-  for (let y = 54; y < h; y += 24) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
-  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 58, 165, 0.95)";
-  ctx.lineWidth = 0.5;
-  RELIEF_CARD.forEach((line, i) => {
-    ctx.save();
-    ctx.translate(12 + random() * 4, 24 + i * 24 + (random() - 0.5) * 2);
-    ctx.rotate(-0.01 + (random() - 0.5) * 0.012);
-    ctx.font = `${i ? 17 : 19}px "${NOTE_HAND}", cursive`;
-    ctx.strokeText(line, 0, 0);
-    ctx.fillText(line, 0, 0);
-    ctx.restore();
-  });
-}
+// The curator's cards on the trading post's counter and the relief table's
+// rim (story.js ledgerCard and reliefCard).
+const LEDGER_CARD = ["The Trader\u2019s Ledger:", "test before we reopen!", "Settle each open entry at the", "board\u2019s prices: beaver brought in,", "less the goods taken home.", "Balances, in order, open the box. \u2014 R.H."];
+const RELIEF_CARD = ["Three Waters:", "test before we reopen!", "Find where each river leaves", "the map. Set the dial there to the", "sea it reaches. Then one drop", "on the hill. \u2014 R.H."];
 
 // The light a drop makes running down a channel: a thin ribbon a hair over
 // the model's painted river, revealed from the hill outward.
@@ -338,76 +289,8 @@ export function hookOf(i) {
   const cx = ROT[0] + APOTHEM * Math.cos(a) * (1 - 0.004 / 6),
     cy = ROT[1] + APOTHEM * Math.sin(a) * (1 - 0.004 / 6);
   const u = side * BAY.off,
-    v = -0.072;
-  return { x: cx + u * Math.cos(yaw) - v * Math.sin(yaw), y: cy + u * Math.sin(yaw) + v * Math.cos(yaw), z: BAY.z + BAY.h * 0.62 + 0.02, yaw };
-}
-
-// ---- Glass ------------------------------------------------------------------
-// One reflection probe serves the whole building, taken in the bright
-// rotunda. `gain` scales what a pane shows of it, `tint` colours it toward
-// the pane's own room: low and warm red in Gallery III, so cream walls and
-// dark doorways from elsewhere don't print on its glass.
-function glassMaterial(uniforms, gain = 1, tint = [1, 1, 1]) {
-  return new T.ShaderMaterial({
-    uniforms: { reflection: uniforms.roomReflection, gain: { value: gain }, tint: { value: new T.Vector3(...tint) } },
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-    vertexShader: `
-      varying vec3 world;
-      varying vec3 axis;
-      void main(){
-        vec4 p=modelMatrix*vec4(position,1.);
-        world=p.xyz;
-        axis=normalize(mat3(modelMatrix)*normal);
-        gl_Position=projectionMatrix*viewMatrix*p;
-      }`,
-    fragmentShader: `
-      uniform samplerCube reflection;
-      uniform float gain;
-      uniform vec3 tint;
-      varying vec3 world;
-      varying vec3 axis;
-      void main(){
-        vec3 v=normalize(cameraPosition-world);
-        vec3 n=normalize(axis);
-        if(dot(n,v)<0.)n=-n;
-        vec3 r=reflect(-v,n);
-        float grazing=1.-clamp(dot(n,v),0.,1.);
-        float fresnel=.04+.9*pow(grazing,4.);
-        // Five taps: a soft reflection, as worn old glass gives.
-        vec3 q=vec3(-r.x,r.y,r.z),a=normalize(cross(q,vec3(0.,1.,.01))),b=cross(q,a);
-        vec3 c=(textureCube(reflection,q).rgb*2.
-          +textureCube(reflection,normalize(q+a*.12)).rgb+textureCube(reflection,normalize(q-a*.12)).rgb
-          +textureCube(reflection,normalize(q+b*.12)).rgb+textureCube(reflection,normalize(q-b*.12)).rgb)/6.*1.4*gain*tint;
-        // The oculus and the clerestory: a soft white sheen from above.
-        float sky=pow(max(0.,r.y),6.)*.35*gain;
-        gl_FragColor=vec4(c+sky,clamp(.05+fresnel*.8+sky*.4,0.,.9));
-      }`,
-  });
-}
-function pane(parent, w, h, material, name) {
-  return named(new T.Mesh(new T.PlaneGeometry(w, h), material), name);
-}
-// The bronze-framed hood of museum.vitrine(w, d, h, hood).
-function vitrineGlass(parent, x, y, rz, w, d, h, hood, material, name) {
-  const top = frame(parent, x, y, h + hood - 0.004, rz);
-  const lid = pane(top, w - 0.04, d - 0.04, material, name);
-  lid.rotation.x = -Math.PI / 2;
-  top.add(lid);
-  for (const sy of [-1, 1]) {
-    const f = frame(parent, x, y, 0, rz);
-    const p = pane(f, w - 0.04, hood - 0.03, material, name);
-    p.position.set(0, h + hood / 2, -sy * (d / 2 - 0.016));
-    f.add(p);
-  }
-  for (const sx of [-1, 1]) {
-    const f = frame(parent, x, y, 0, rz);
-    const p = pane(f, d - 0.04, hood - 0.03, material, name);
-    p.rotation.y = Math.PI / 2;
-    p.position.set(sx * (w / 2 - 0.016), h + hood / 2, 0);
-    f.add(p);
-  }
+    v = -0.08;
+  return { x: cx + u * Math.cos(yaw) - v * Math.sin(yaw), y: cy + u * Math.sin(yaw) + v * Math.cos(yaw), z: BAY.z + BAY.h - 0.5, yaw };
 }
 
 // ---- Type on card ------------------------------------------------------------
@@ -427,22 +310,22 @@ function tagMap(c, id) {
     ctx.textAlign = "center";
     ctx.font = "600 11px Georgia, 'Times New Roman', serif";
     ctx.fillText("GALLERY " + t.gallery, w / 2, 40);
-    ctx.font = "13px Georgia, 'Times New Roman', serif";
+    ctx.font = "15px Georgia, 'Times New Roman', serif";
     const words = t.event.split(" ");
     let line = "",
-      y = 62;
+      y = 63;
     for (const word of words) {
       const next = line ? line + " " + word : word;
       if (ctx.measureText(next).width > w - 24) {
         ctx.fillText(line, w / 2, y);
-        y += 16;
+        y += 17;
         line = word;
       } else line = next;
     }
     ctx.fillText(line, w / 2, y);
     ctx.fillStyle = "#8c2418";
-    ctx.font = "700 18px system-ui, 'Segoe UI', sans-serif";
-    ctx.fillText("No. " + c.number[id], w / 2, h - 18);
+    ctx.font = "700 27px system-ui, 'Segoe UI', sans-serif";
+    ctx.fillText("No. " + c.number[id], w / 2, h - 16);
   });
 }
 
@@ -468,18 +351,18 @@ export function props(scene, parts, uniforms) {
   for (const [name, paper] of Object.entries(tints))
     papers[name] = new T.MeshStandardMaterial({ color: paper, roughness: 0.9 });
   // The blank paper each copy is written on, where it has arrived.
-  const sheets = { blue: "../../second_copy/paper_blue.jpg", white: "../../second_copy/paper_white.jpg" };
+  const sheets = { blue: "assets/second_copy/paper_blue.jpg", white: "assets/second_copy/paper_white.jpg" };
   const picture = (file) =>
     new Promise((done) => {
       if (!file) return done(null);
       const img = new Image();
       img.onload = () => done(img);
       img.onerror = () => done(null);
-      img.src = new URL(file, import.meta.url).href;
+      img.src = asset(file);
     });
   // Write the pages once the hand has loaded (until then, plain paper).
-  const hand = new FontFace(HAND, `url(${new URL("../../second_copy/fonts/PinyonScript-Regular.ttf", import.meta.url)})`);
-  const capitalS = new FontFace(HAND_S, `url(${new URL("../../second_copy/fonts/PetitFormalScript-Regular.ttf", import.meta.url)})`);
+  const hand = new FontFace(HAND, `url(${asset("assets/second_copy/fonts/PinyonScript-Regular.ttf")})`);
+  const capitalS = new FontFace(HAND_S, `url(${asset("assets/second_copy/fonts/PetitFormalScript-Regular.ttf")})`);
   Promise.all([hand.load(), capitalS.load(), picture(sheets.blue), picture(sheets.white)])
     .then(([face, sFace, ...found]) => {
       document.fonts.add(face);
@@ -505,7 +388,7 @@ export function props(scene, parts, uniforms) {
   // away once a copy is in the case (update below).
   // It sits over the empty mount, where the copy is to go, in the pool of
   // the case light.
-  const STICKY = [0.127, 0.076];
+  const STICKY = [0.152, 0.102];
   const NOTE_AT = [0.06, 0.04];
   const noteGeo = new T.PlaneGeometry(STICKY[0], STICKY[1], 12, 8);
   const pos = noteGeo.attributes.position;
@@ -528,15 +411,15 @@ export function props(scene, parts, uniforms) {
   note.rotation.z = 0.09;
   note.position.set(NOTE_AT[0], 0.0447, NOTE_AT[1]);
   deck.add(note);
-  const pen = new FontFace(NOTE_HAND, `url(${new URL("../../archive/fonts/la-belle-aurore.woff2", import.meta.url)})`);
+  const pen = new FontFace(NOTE_HAND, `url(${asset("assets/archive/fonts/la-belle-aurore.woff2")})`);
   pen
     .load()
     .then((face) => {
       document.fonts.add(face);
-      noteInk.map = canvasMap(381, 228, caseNote, 4);
-      cardInk.map = canvasMap(300, 165, reliefCard, 4);
+      noteInk.map = canvasMap(380, 255, caseNote, 4);
+      cardInk.map = canvasMap(300, 165, indexCard(RELIEF_CARD, 3), 4);
       cardInk.needsUpdate = true;
-      ledgerInk.map = canvasMap(300, 165, ledgerCard, 4);
+      ledgerInk.map = canvasMap(300, 165, indexCard(LEDGER_CARD, 5), 4);
       ledgerInk.needsUpdate = true;
       // The live lights over the case are tuned for the page under the
       // glass; the note sits on top of it and would otherwise glow.
@@ -558,6 +441,10 @@ export function props(scene, parts, uniforms) {
   const pineGlass = glassMaterial(uniforms, 0.3, [0.7, 0.85, 0.7]);
   const dioramaPane = pane(root, DIORAMA.x1 - DIORAMA.x0, DIORAMA.head - DIORAMA.sill, pineGlass, "diorama");
   dioramaPane.position.copy(at((DIORAMA.x0 + DIORAMA.x1) / 2, DIORAMA.wall + 0.06, (DIORAMA.sill + DIORAMA.head) / 2));
+  const lake = named(new T.Mesh(new T.PlaneGeometry(DIORAMA.x1 - DIORAMA.x0, 1.1), waterMaterial()), "diorama");
+  lake.rotation.x = -Math.PI / 2;
+  lake.position.copy(at((DIORAMA.x0 + DIORAMA.x1) / 2, DIORAMA.wall + 0.34 + 0.55, DIORAMA.sill));
+  root.add(lake);
   // The tools case's glass front (museum.wall_case: 1.4 × 2.2, 0.42 deep).
   // Brighter than the diorama's glass, so the case reads as glazed.
   const caseGlass = glassMaterial(uniforms, 0.85, [0.92, 1, 0.96]);
@@ -566,14 +453,14 @@ export function props(scene, parts, uniforms) {
   root.add(dioramaPane, toolsPane);
   const cardInk = new T.MeshStandardMaterial({ color: 0xd8d4ca, roughness: 0.9 });
   const cardFrame = frame(root, RELIEF[0] + RELIEF_TABLE.w / 2 - 0.062, RELIEF[1] - 0.72, RELIEF_TABLE.h + 0.0008, Math.PI / 2 + 0.06);
-  const card = named(new T.Mesh(new T.PlaneGeometry(0.1, 0.075), cardInk), "relief-card");
+  const card = named(new T.Mesh(new T.PlaneGeometry(0.136, 0.075), cardInk), "relief-card");
   card.rotation.x = -Math.PI / 2;
   cardFrame.add(card);
   const trace = { lines: {}, heads: {}, shown: undefined, t: 2, right: {} };
-  // A strong blue core in a soft halo: it has to read over the pale
+  // Lit water: a clear blue core in a pale halo, so it reads over the
   // plaster and the painted rivers from a step back.
-  const glow = new T.MeshBasicMaterial({ color: 0x1a8cff, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide });
-  const haloGlow = new T.MeshBasicMaterial({ color: 0x7fd2ff, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide });
+  const glow = new T.MeshBasicMaterial({ color: 0x2b86ba, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide });
+  const haloGlow = new T.MeshBasicMaterial({ color: 0xa9dcee, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide });
   fetch(asset("assets/second_copy/relief.json"))
     .then((r) => r.json())
     .then((data) => {
@@ -613,7 +500,8 @@ export function props(scene, parts, uniforms) {
       tags[id].material.dispose();
     }
     for (const id of Object.keys(TAGS)) {
-      const m = new T.Mesh(tagGeo, new T.MeshStandardMaterial({ map: tagMap(c, id), roughness: 0.92, side: T.DoubleSide }));
+      const map = tagMap(c, id);
+      const m = new T.Mesh(tagGeo, new T.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0, roughness: 0.92, side: T.DoubleSide }));
       m.name = "tag-" + id;
       tags[id] = m;
     }
@@ -623,7 +511,7 @@ export function props(scene, parts, uniforms) {
   const drawer = parts["map-drawer"];
   const drawerFrame = new T.Group();
   drawerFrame.position.copy(at(MAP[0], MAP[1] + 0.29, 0.706));
-  drawer.add(drawerFrame);
+  drawer?.add(drawerFrame);
   // The g1 tag lies in the relief table's drawer, which slides out south.
   const reliefDrawer = parts["relief-drawer"];
   const reliefFrame = new T.Group();
@@ -635,101 +523,69 @@ export function props(scene, parts, uniforms) {
     return g;
   });
 
-  // Treaty plates laid on the map, in the order they went down. The baked
-  // plate leaves the rack; a live one, frosted and labelled in type, lies
-  // on the map bed (art/kit/props/museum.py map_table, plate).
-  const mapBed = frame(root, MAP[0], MAP[1], 0.86 - 0.026, Math.PI);
-  const frost = new T.MeshStandardMaterial({ color: 0xe9f1ef, roughness: 0.35, transparent: true, opacity: 0.45, depthWrite: false });
-  const laid = {};
-  for (const y of PLATES) {
-    const label = canvasMap(256, 32, (ctx, w, h) => {
-      ctx.fillStyle = "#7b6a4c";
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "#1b140e";
-      ctx.textAlign = "center";
-      ctx.font = "700 18px Georgia, 'Times New Roman', serif";
-      ctx.fillText("TREATY OF " + y, w / 2, 22);
-    });
+  // Where each drawer's tag lies: the drawer that carries it, its floor
+  // (Blender), and the turn that faces whoever opened it.
+  const holder = (drawer, x, y, z) => {
     const g = new T.Group();
-    const glassPlate = named(new T.Mesh(new T.BoxGeometry(0.5, 0.008, 0.34), frost), "map-table");
-    const band = named(new T.Mesh(new T.PlaneGeometry(0.5, 0.0625), new T.MeshStandardMaterial({ map: label, roughness: 0.6 })), "map-table");
-    band.rotation.x = -Math.PI / 2;
-    band.position.set(0, 0.0045, 0.17 - 0.032);
-    g.add(glassPlate, band);
-    g.visible = false;
-    mapBed.add(g);
-    laid[y] = g;
-  }
+    g.position.copy(at(x, y, z));
+    parts[drawer]?.add(g);
+    return g;
+  };
+  const HALF = Math.PI / 2;
+  const holders = {
+    g1: { group: reliefFrame, flag: "reliefOpen", x: 0.04, turn: -0.15 },
+    g2: { group: boxFrame, flag: "boxOpen", x: 0, turn: 0 },
+    g3: { group: drawerFrame, flag: "mapOpen", x: 0.05, turn: Math.PI + 0.2 },
+    // The bench's drawer opens north (art/second_copy/gallery4.py BENCH).
+    g4: { group: holder("bench-drawer", 8.5, 21.75 + 0.075, 0.1925), flag: "benchOpen", x: 0.03, turn: Math.PI - 0.12 },
+    // The mail and the log desk's drawers open west (gallery5.py MAP,
+    // MAIL_Z; gallery6.py desk).
+    g5: { group: holder("mail-drawer", 12.6 - 0.14 - 0.106, 12.0, 0.66 + 0.0455), flag: "mailOpen", x: 0, turn: -HALF + 0.1 },
+    g6: { group: holder("log-drawer", 12.6 - 0.42 - 0.12, 4.0, 0.76 - 0.151), flag: "logOpen", x: 0, turn: -HALF - 0.12 },
+  };
+  const more = exhibits(root, parts, uniforms);
 
   function update(s, c) {
     makeTags(c);
-    const hung = new Set(Object.values(s.hung));
     for (const [id, m] of Object.entries(tags)) {
       m.visible = false;
+      m.material.emissiveIntensity = 0;
       const bay = Object.keys(s.hung).find((k) => s.hung[k] === id);
       if (bay !== undefined) {
         hooks[bay].add(m);
-        // Hung on the timeline the tag reads from the middle of the room.
-        m.position.set(0, -0.12, 0);
-        m.rotation.set(0, 0, 0.03 * (Number(bay) % 2 ? 1 : -1));
-        m.scale.setScalar(1.5);
+        // Hung on the timeline the tag reads from the middle of the room,
+        // its eyelet on the hook's point.
+        m.position.set(0, -0.186, 0);
+        m.rotation.set(0, 0, 0.012 * (Number(bay) % 2 ? 1 : -1));
+        m.scale.setScalar(2.9);
+        // Upright on the wall, it takes the bay's own light.
+        m.material.emissiveIntensity = 0.4;
         m.visible = true;
-      } else if (s.held.includes(id) || hung.has(id)) {
+      } else if (s.held.includes(id)) {
         // In your hands: not drawn.
-      } else if (id === "g1") {
-        if (s.reliefOpen) {
-          reliefFrame.add(m);
-          m.position.set(0.04, 0, 0);
-          // Upright to someone at the drawer, south of the table.
-          m.rotation.set(-Math.PI / 2, 0, -0.15);
+      } else if (s.open.includes(id)) {
+        const h = holders[id];
+        if (s[h.flag]) {
+          h.group.add(m);
+          // Clear of the drawer's felt, which its thin card would sink into
+          // at a distance.
+          m.position.set(h.x, 0.0018, 0);
+          m.rotation.set(-HALF, 0, h.turn);
           m.scale.setScalar(1);
           m.visible = true;
         }
-      } else if (id === "g3") {
-        if (s.mapOpen) {
-          drawerFrame.add(m);
-          m.position.set(0.05, 0, 0);
-          // Upright to someone at the drawer, on the table's north side.
-          m.rotation.set(-Math.PI / 2, 0, Math.PI + 0.2);
-          m.scale.setScalar(1);
-          m.visible = true;
-        }
-      } else if (id === "g2") {
-        if (s.boxOpen) {
-          boxFrame.add(m);
-          m.position.set(0, 0, 0);
-          // Upright to someone in front of the box (south).
-          m.rotation.set(-Math.PI / 2, 0, 0);
-          m.scale.setScalar(1);
-          m.visible = true;
-        }
-      } else if (!s.seen.includes("tray")) {
-        const k = TRAY_TAGS.indexOf(id);
+      } else {
+        // Tested already: waiting on the rotunda tray, fanned.
+        const list = trayTags(s);
+        const k = list.indexOf(id);
         trayFrame.add(m);
-        m.position.set(-0.17 + k * 0.11, 0.002 + k * 0.0004, (k % 2) * 0.05 - 0.02);
-        m.rotation.set(-Math.PI / 2, 0, (k - 1.5) * 0.12);
+        m.position.set((k - (list.length - 1) / 2) * 0.115, 0.002 + k * 0.0004, (k % 2) * 0.05 - 0.02);
+        m.rotation.set(-HALF, 0, (k - 1) * 0.12);
         m.scale.setScalar(1);
         m.visible = true;
       }
     }
-    // Plates: laid ones leave the rack and lie on the map, a little
-    // fanned so every label shows.
-    PLATES.forEach((y) => {
-      const k = s.plates.indexOf(y);
-      if (parts["plate-" + y]) parts["plate-" + y].visible = k < 0;
-      laid[y].visible = k >= 0;
-      if (k >= 0) {
-        // Three then two, side by side, so no plate hides another's label.
-        const [px, pz] = [[-0.6, -0.2], [0, -0.2], [0.6, -0.2], [-0.3, 0.22], [0.3, 0.22]][k];
-        laid[y].position.set(px, 0.006, pz);
-        laid[y].rotation.y = 0;
-      }
-    });
-    // The folders: on the cart, in your hands or in the case.
-    for (const f of ["blue", "white"]) {
-      const part = parts["folder-" + f];
-      if (part) part.visible = s.carrying !== f && s.loaded !== f;
-    }
+    more.update(s, c);
     page.visible = !!s.loaded;
     note.visible = !s.loaded;
     if (s.loaded) page.material = papers[s.loaded];
@@ -766,5 +622,8 @@ export function props(scene, parts, uniforms) {
     }
     return trace.t !== was;
   }
-  return { update, hookOf, animate: traceFrame };
+  // The frames the live pieces stand in, for sight.js; loose meshes that run
+  // across rooms (the wheel tracks) are left out.
+  const frames = () => root.children.filter((o) => o.isGroup && o.position.lengthSq() > 0);
+  return { update, hookOf, animate: traceFrame, frames };
 }

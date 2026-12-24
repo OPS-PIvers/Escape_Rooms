@@ -9,6 +9,7 @@ All files go in `art/second_copy/pictures/`. `art/second_copy/atlas.py` pastes e
 
     /opt/escape-tools/bin/python art/second_copy/atlas.py
     /opt/escape-tools/bin/python art/kit/export.py --room art/second_copy --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/second_copy/room.bin
+    /opt/escape-tools/bin/python art/kit/compact.py assets/second_copy/room.bin
 
 A picture without a slot in `atlas.SLOTS` needs one added first.
 
@@ -20,11 +21,13 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Hall, west wall, near the rotunda | `hall_pines.jpg` | From prompt 2, 2048 × 1434, supplied by Paul. |
 | Hall, east wall, near the fire doors | `hall_north_shore.jpg` | From prompt 3, 2048 × 1434, supplied by Paul. |
 | Hall, east wall, near the rotunda | `hall_river_bluffs.jpg` | From prompt 4, 2048 × 1434, supplied by Paul. |
-| Gallery III, under the map table's glass | `map_cessions.jpg` | Charles C. Royce, *Indian Land Cessions in the United States*, 18th Annual Report of the Bureau of American Ethnology (1899), plates CXL and CXLI, "Minnesota 1" and "Minnesota 2" (A. Hoen & Co., lith.), set side by side and trimmed top and bottom. Library of Congress, https://www.loc.gov/item/13023487/ (images 33 and 34). Rights: "The contents of this collection are in the public domain and are free to use and reuse." |
+| Gallery III, the bed of the map table | `map_minnesota2.jpg` | Charles C. Royce, *Indian Land Cessions in the United States*, 18th Annual Report of the Bureau of American Ethnology (1899), plate CXLI, "Minnesota 2" (A. Hoen & Co., lith.). Library of Congress, https://www.loc.gov/item/13023487/. Rights: "The contents of this collection are in the public domain and are free to use and reuse." Lies on its side in the atlas. Served resized as `assets/second_copy/treaty_map.jpg` for the table's close-up page. |
+| Gallery III, the coloured land on the five glass plates | `assets/second_copy/cessions.json` (outlines, not a picture) | Outlines of the 1837, 1851, 1854, 1855 and 1863 cessions, simplified from *Tribal Land Cessions in the United States*, US Forest Service (digitised from Royce's plates), clipped to Minnesota and fitted to the plate above. A US federal work, public domain. |
 | Timeline bay 1849 | `bay_1849.jpg` | Capt. John Pope, *Map of the Territory of Minnesota exhibiting the route of the expedition to the Red River of the North, in the summer of 1849*, drawn by P. S. Morawski (1849). Library of Congress, https://www.loc.gov/item/74696065/. Rights: free to use and reuse (no Rights Advisory on the record); a US federal work. Cropped to the title cartouche, Lake Superior and the northern territory, so it reads at the bay's small size. |
 | Rotunda, west of the entrance arch | `rotunda_capitol.jpg` | *Minnesota state capitol, St. Paul, Minn.*, Detroit Publishing Co., c1908, glass negative. Library of Congress, https://www.loc.gov/item/2016814524/. Rights: "No known restrictions on publication." Border and catalogue number trimmed. |
 | Rotunda, east of the entrance arch | `rotunda_falls.jpg` | *St. Anthony's Falls, Minneapolis, Minn.*, Detroit Publishing Co., c1908, glass negative. Library of Congress, https://www.loc.gov/item/2016814542/. Rights: "No known restrictions on publication." Border trimmed. |
 | Gallery III, south wall | `g3_ramsey.jpg` | *Hon. Alexander Ramsey*, Brady-Handy collection, between 1855 and 1865, wet-plate negative. Library of Congress, https://www.loc.gov/item/2017896918/. Rights: "No known restrictions on publication." |
+| Gallery III, south wall, over the plate rack (frame 1.1 × 0.84 m) | `g3_saint_paul.jpg` | *Saint Paul, capital of Minnesota, August 1853*, daguerreotyped by J. E. Whitney, lithograph by Endicott & Co. Library of Congress, LC-DIG-ppmsca-94294, https://www.loc.gov/item/2013647342/. Rights: "No known restrictions on publication." Sheet edges trimmed. |
 | Gallery III, north wall (frame 1.0 × 0.75 m) | `g3_capitol.jpg` | "The Capitol" (the first territorial capitol, where both 1857 conventions met), wood engraving signed J. W. Orr, in J. Fletcher Williams, *A History of the City of Saint Paul* (Minnesota Historical Society, 1876), p. 339. Internet Archive, https://archive.org/details/historyofcityofs00will. Public domain: published in the US in 1876. |
 | Gallery III, west wall (frame 1.62 × 0.9 m) | `g3_treaty.jpg` | "The Treaty of Traverse des Sioux", a halftone of Frank B. Mayer's painting, in William Watts Folwell, *A History of Minnesota*, vol. 1 (Minnesota Historical Society, 1921), opposite p. 280. Internet Archive, https://archive.org/details/historyofminneso01folwuoft ("NOT_IN_COPYRIGHT"). Page margins and caption trimmed. It shows Dakota people; hung at Paul's go-ahead, so the American Indian education staff should still see it before students do. |
 | Timeline bay 1948 | `bay_1948.jpg` | *[Senator Hubert Humphrey announcing that he will run for president, Washington, D.C.]*, John T. Bledsoe, 1959, U.S. News & World Report Magazine Photograph Collection. Library of Congress, https://www.loc.gov/item/2021792148/. Rights: "No known restrictions on publication." Film border trimmed. No free picture of the 1948 speech itself was found, so the bay's label card says "Photographed in 1959". |
@@ -40,13 +43,31 @@ A picture without a slot in `atlas.SLOTS` needs one added first.
 | Gallery II, west wall, captioned GRAND PORTAGE (frame 1.5 × 1.0 m) | `g2_portage.jpg` | From prompt 12, 1248 × 832, supplied by Paul. On the second picture sheet. |
 | Gallery II, south wall, over the north canoe (frame 2.0 × 1.0 m) | `g2_voyageurs.jpg` | From prompt 13, 1408 × 704, supplied by Paul. On the second picture sheet. |
 | Gallery II, beaver pelts (the two hooped pelts and the counter's pack) | `beaver_fur.jpg` | From prompt 14, 1024 × 1024, tiling, supplied by Paul. Its own sheet like the bark: `atlas.py` writes `assets/second_copy/fur.webp` and its average colour to `assets/js/second_copy/bark.js`; the fur sides take UVs from `museum.fur_uv` and repeat it every 0.3 m (shader kind 6.45 in `view.js`). |
+| Hall, the view out of the six high windows | `hall_window_view.jpg` | From prompt 15, 2048 × 1260, supplied by Paul. `atlas.py` writes `assets/second_copy/window.webp`, and `view.js` (`viewOut`) hangs it 12 m outside the windows on both sides of the hall, 30 m wide, so the treetops shift against the sash as you walk. Seen at a slant past its edges, it repeats mirrored. |
+| Gallery I, the canoe maker's rolls, sewn sheet and scrap of white bark | `birch_white.jpg` | From prompt 16, 2048 × 2048 (0.4 m square of bark), supplied by Paul; 580 × 580 on the second sheet. Its two peeled patches each appear twice, half the picture apart, so every piece takes a window under that size and no patch shows twice on one (`furnish._birch`, `museum.bark_roll`, `bark_panel`, `pitch_cake`). |
+| Gallery I, glacier diorama, the ice front | `g1_ice_front.jpg` | *Hubbard Glacier*, Tongass National Forest, Susan Oehlers, US Forest Service, August 2012, https://www.flickr.com/photos/alaska_region/8141797694. A US federal work, public domain. Mirrored, cropped to the ice front and its exposure lifted; laid over the modelled cliff (`diorama.py`). The scene's label says which glacier it is modeled on. |
+| Gallery IV, south wall (frame 0.93 × 1.15 m) | `g4_gettysburg.jpg` | *Field of Gettysburg, July 1st, 2nd & 3rd, 1863*, Theodore Ditterline (New York: C. A. Alvord, 1863). Library of Congress, https://www.loc.gov/item/99447499/. Public domain: published in the US in 1863. |
+| Gallery V, east wall, the letters map (1.24 × 1.86 m) | `g5_railroad.jpg` | A railroad map of Minnesota, 1891. University of North Texas Libraries, The Portal to Texas History, https://texashistory.unt.edu/ark:/67531/metapth220440/. Public domain: published in the US in 1891. Served resized as `assets/second_copy/rail_map.jpg` for the puzzle page. |
+| Gallery V, north wall, a load of logs | `g5_logs.jpg` | Library of Congress, https://www.loc.gov/item/90706237/. Pine Island, Minnesota, 1909. Rights: "No known restrictions on publication." |
+| Gallery V, north wall, emigrants on deck | `g5_emigrants.jpg` | Library of Congress, https://www.loc.gov/item/97501632/, 1902. Rights: "No known restrictions on publication." |
+| Gallery V, south wall, the ore docks | `g5_ore_docks.jpg` | The ore docks at Duluth, Detroit Publishing Co., about 1905. Library of Congress, https://www.loc.gov/item/2016795926/. Rights: "No known restrictions on publication." |
+| Gallery V, south wall, the Mahoning pit | `g5_mahoning.jpg` | Hibbing, Minnesota, August 1941, Farm Security Administration. Library of Congress, https://www.loc.gov/item/2017813470/. A US federal work; no known restrictions. |
+| Gallery V, east wall, packing flour | `g5_flour.jpg` | Minneapolis, September 1939, Farm Security Administration. Library of Congress, https://www.loc.gov/item/2017718951/. A US federal work; no known restrictions. |
+| Gallery VI, north wall, the suffrage banner | `g6_suffrage.jpg` | "Minnesota Day" on the White House picket line, 1917. Records of the National Woman's Party, Library of Congress, https://www.loc.gov/item/mnwp000215/. No known restrictions. |
+| Gallery VI, north wall, garden posters | `g6_vitamins.jpg`, `g6_grow.jpg` | Office of War Information and Work Projects Administration posters. Library of Congress, https://www.loc.gov/item/96507418/ and https://www.loc.gov/item/99400959/. US federal works, public domain. |
+| Gallery VI, south wall, the capitol | `g6_capitol.jpg` | The same record as the rotunda's (`rotunda_capitol.jpg`), another crop. |
+| Every wood finish | `tex_oak_veneer.jpg` | *Oak Veneer 01*, Poly Haven, CC0, https://polyhaven.com/a/oak_veneer_01. Levelled to an even grey so each wood keeps its own colour (`atlas.levelled`). |
+| Every limestone finish | `tex_limestone.jpg` | *Marble 007*, ambientCG, CC0, https://ambientcg.com/a/Marble007 (scaled to 1024 x 1024). A warm mottled stone standing in for Kasota limestone, which is marked the same way by old burrows. Its own sheet, `assets/second_copy/stone.webp` (shader kind 0.3 in `view.js`). |
+| Glacier diorama ground; Fort Snelling model's turf, bluff and walls | `tex_tundra.jpg`, `tex_strata.jpg`, `tex_masonry.jpg` | *Aerial Grass Rock*, *Cliff Side* and *Rock Wall 08*, Poly Haven, CC0, https://polyhaven.com/a/aerial_grass_rock, https://polyhaven.com/a/cliff_side, https://polyhaven.com/a/rock_wall_08. On the second picture sheet. |
+| Gallery V, iron ore in the car and the case | `tex_rock_face.jpg` | *Rock Face*, Poly Haven, CC0, https://polyhaven.com/a/rock_face, a band across it. |
+| Gallery V, the sawlogs' bark | `tex_pine_bark.jpg` | *Pine Bark*, Poly Haven, CC0, https://polyhaven.com/a/pine_bark, cropped to its left half. |
+| Gallery I, the Three Waters relief | `art/second_copy/data/minnesota.json.gz`, written by `relief_data.py` (heights and outlines, not a picture) | Heights: *ETOPO 2022*, 30 arc-seconds, NOAA National Centers for Environmental Information, https://doi.org/10.25921/fd45-gt74. A US federal work, public domain. Lakes, rivers and the state's border: Natural Earth, 1:10 million, https://www.naturalearthdata.com, public domain. |
 
 ## Still waiting (vertical slice)
 
 | Where | Size in the room | Status | File |
 |---|---|---|---|
 | Gallery III, in the case once loaded | 0.42 × 0.56 m | The Minnesota Historical Society has full-colour scans of both handwritten 1857 copies, but its terms say display must be pre-approved. Ask the Society for permission. Until then the case shows the 1857 opening (heading, preamble, Article 1, Sections 1 to 6, as far as the two leaves hold) written in a copperplate script font (Pinyon Script, SIL Open Font License, `assets/second_copy/fonts/`), word by word with the ink of a dipped pen on the blank period paper from prompts 5 and 6. | `constitution_blue.jpg`, `constitution_white.jpg` |
-
 
 Photographs of Dakota and Anishinaabe people are used only where the American Indian education staff approve them. The treaty print went up at Paul's go-ahead ahead of that review.
 
@@ -234,3 +255,28 @@ Size: 1024 × 1024 pixels, 1:1. Must tile seamlessly on both axes with no visibl
 Avoid: no skin side, no stitching, hoops, cords or labels, no text, logos, watermarks or borders, no animals or body parts.
 ```
 
+## Prompt 15: the view through the hall's high windows
+
+```
+Subject and use: the view through the high clerestory windows of an old limestone museum hall in a Minnesota city, mid-afternoon in May, seen from the floor 4 to 8 metres below, so mostly sky. It sits behind three oak sash windows on each side of the hall, each 2.6 m wide by 1.6 m high, and is seen between dark glazing bars.
+Style: a photorealistic photograph, natural and unprocessed, slightly soft as if through old glass.
+Content: a pale blue spring sky with thin high cloud taking the upper three quarters. Along the bottom quarter, the tops of bur oaks and elms just coming into leaf, and one plain limestone parapet of the museum's own roof in the lowest strip.
+Palette: sky (#c9dcea) paling to warm white (#f4efe2) near the horizon, new leaf green (#a9b46a), limestone buff (#d9c19c).
+Lighting: sun out of frame to the south-west, warm and low-angled on the treetops and parapet, no sun disc in view.
+Camera and framing: looking slightly up, level horizon hidden below the frame, nothing important within 5 % of any edge. Bright overall, about one stop over a normal exposure, because it is seen from indoors.
+Size: 2048 × 1260 pixels (13:8), landscape. Does not tile.
+Avoid: no people, vehicles, signs, flags, towers or recognisable buildings, no text, logos or watermarks, no window frame, bars or curtains in the picture, no birds, no aircraft.
+```
+
+## Prompt 16: white birch bark
+
+```
+A seamless, tileable texture photograph of the white outer bark of a paper birch (Betula papyrifera), for 3D museum props: rolls and folded sheets of harvested bark in a glass case, seen from 0.5 to 2 metres away. The image covers about 40 cm by 40 cm of bark.
+Subject: smooth chalk-white outer bark with fine dark brown horizontal lenticels of many lengths, a few thin curling layers lifting to show pale tan underneath, faint pinkish and grey patches. Clean harvested bark: no moss, branch scars, eyes, knots, holes, or cut edges.
+Style: photoreal macro surface scan, like a material library scan; sharp everywhere, no depth of field.
+Palette: warm white (#ece6d8), pale tan (#d9bf9c) where layers lift, lenticels in dark brown (#4a372a).
+Lighting: flat, even and shadowless, like a scanned albedo map; no highlights or vignette, because the 3D scene adds its own lighting.
+Camera and framing: perfectly orthographic, straight down onto the bark, lenticels running left to right, filling the frame to every edge.
+Size: 1024 × 1024 pixels, 1:1. Must tile seamlessly on both axes with no visible seam or repeat.
+Avoid: no carving, writing, text, logos, watermarks or borders, no hands, leaves, tools or stitching.
+```

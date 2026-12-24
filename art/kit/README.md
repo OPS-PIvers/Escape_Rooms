@@ -79,12 +79,14 @@ Export and contact sheet:
 | `probes` | none | drawers are lit where they open to, not where they sit closed |
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
 | `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
+| `contact` | 0 | (The Second Copy, with `bounced`) how much a surface darkens within 15 cm of what stands on it |
+| `density_on` | `density` | (The Second Copy) gives one finish of a piece more light texels than the rest, such as wainscot rails |
 | `smallest_chart()` | 0.018 | (The Last Lesson) square metres. Flat faces smaller than this get light at their corners only |
 | `softness` | 0 | (media center, Afterlight) metres of blur for charts on a large plain upright face |
 | `soft_overhead` | `False` | (Afterlight) `True` applies `softness` to faces that look down too, such as a ceiling lit from the walls |
 | `dither` | `False` | (Afterlight) `True` scatters the rounding of softened charts, so a slow gradient doesn't step from one 8-bit level to the next |
 | `buried` | 0 | (Afterlight) chart samples that see less than this share of open space take their light from beside them, so nothing small wears a ragged dark hem. For rooms without `bounced`. The covering object must be closed, with nothing poking into its inside |
-| `unbury` | `False` | (The Last Lesson) `True` lights the corners of a part that sit inside its neighbour from the first open spot along the part, so rails and stretchers don't fade to black at their joints. Needs `bounced` |
+| `unbury` | `False` | lights the corners of a part that sit inside its neighbour from an open spot along the part, so rails and stretchers don't fade to black at their joints. Needs `bounced`. `True` (The Last Lesson) slides along the corner's longest edge; `"every edge"` (The Second Copy) tries all of its edges and takes the nearest open point, for parts sunk along a whole side, such as a pilaster in its pedestal. Slower |
 | `touch_up_charts(at, light)` | not defined | (The Last Lesson) Called once after the baking, with every light-chart sample's place and normal (N × 6) and its light (N × 4, 0 to 255). Change `light` in place. The room uses it to even out faint smudges on the attic's end walls |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
 | `touch_up_switched` | none | the same for the lamps the game turns up and down: softens the crates' shadow on the quay |
