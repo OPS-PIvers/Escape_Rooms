@@ -1,4 +1,6 @@
-// All sources are generated locally. A filtered bed of rain in the office
+import { asset } from "./archiveModel.js";
+import { clipPath } from "./archiveVoice.js";
+// The spoken lines are recorded clips. Everything else is generated here. A filtered bed of rain in the office
 // gives way to lapping water and a small engine at the end of the pier.
 let context, noise, out, rain, surf, motor, effects;
 let zone = 0,
@@ -252,6 +254,55 @@ export function sound(kind, number) {
     default:
       burst(0, 1890, 0.087, 0.125);
       note(0.009, 548, 0.07, 0.037, 0.71);
+  }
+}
+// Spoken lines, one after another. Closing the page they belong to stops them.
+// Muted players miss nothing: every line is printed on that page.
+let talking = 0,
+  voice;
+const recordings = new Map();
+function recording(id) {
+  if (!recordings.has(id))
+    recordings.set(
+      id,
+      fetch(asset(clipPath(id)))
+        .then((res) => {
+          if (!res.ok) throw new Error("Missing clip " + id);
+          return res.arrayBuffer();
+        })
+        .catch(() => null),
+    );
+  return recordings.get(id);
+}
+export function hush() {
+  talking++;
+  try {
+    voice?.stop();
+  } catch {}
+  voice = null;
+}
+export async function speak(ids, delay = 0) {
+  hush();
+  if (!context) return;
+  const turn = talking,
+    ctx = context;
+  const clips = ids.map(recording);
+  let at = ctx.currentTime + delay;
+  for (const clip of clips) {
+    const data = await clip;
+    if (!data) continue;
+    // decodeAudioData empties the buffer it is given, so hand it a copy.
+    const buffer = await ctx.decodeAudioData(data.slice(0)).catch(() => null);
+    if (!buffer) continue;
+    if (turn !== talking || ctx !== context) return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(out);
+    source.start(Math.max(at, ctx.currentTime + 0.02));
+    voice = source;
+    await new Promise((done) => (source.onended = done));
+    if (turn !== talking) return;
+    at = ctx.currentTime + 0.28;
   }
 }
 export function startSound() {

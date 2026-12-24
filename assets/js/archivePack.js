@@ -10,6 +10,7 @@
 
 import { clips, clipPath } from "./afterlight/voice.js";
 import { prints } from "./afterlight/prints.js";
+import { clips as nightClips, clipPath as nightClip } from "./archiveVoice.js";
 
 const licenses = [
   "assets/vendor/three-LICENSE",
@@ -28,9 +29,17 @@ export const sharedAssets = [
     "image/webp",
   ]),
 ];
-// Night Shift: its set plus the shared textures.
+// Night Shift: its set, the recorded voices, the reflections of its corridor
+// and quay, and the shared textures.
 export const roomAssets = [
+  ...["hall-", "quay-"].flatMap((place) =>
+    ["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => [
+      "assets/archive/env/" + place + name + ".webp",
+      "image/webp",
+    ]),
+  ),
   ["assets/archive/office.bin", "application/octet-stream"],
+  ...nightClips.map((id) => [nightClip(id), "audio/mpeg"]),
   ...sharedAssets,
 ];
 // The Last Lesson: its set, its atlas, the views out of the windows and the

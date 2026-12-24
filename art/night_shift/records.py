@@ -1,6 +1,6 @@
 """Oak index drawers, sorting shelves, a ladder and a half-packed dispatch case."""
 
-from room import WALL, case, ledgers, sconce, trim
+from room import ON_WALL, WALL, case, ledgers, sconce, trim
 from studio import (
     R,
     aged,
@@ -25,6 +25,7 @@ from studio import (
     light,
     linen,
     material,
+    mesh,
     oak,
     paper,
     pi,
@@ -41,7 +42,11 @@ from vault import painting
 def pull(x, y, z, num):
     box(x, y, z, 0.143, 0.012, 0.049, aged, 0.002)
     box(x, y - 0.007, z, 0.116, 0.003, 0.035, paper, 0.0008)
-    text(f"{num:03} – {num + 49:03}", x, y - 0.01, z, 0.022, ink, "Mono-Bold")
+    size = 0.0255 if num < 1000 else 0.0213
+    for side, n in ((-1, num), (1, num + 49)):
+        text(f"{n:03}", x + side * size * 0.0195 * (56 + 26 * (n > 999)), y - 0.01, z, size, ink, "Serif-Bold")
+    # A dash with enough ink in it to read from across the desk.
+    box(x, y - 0.0098, z - 0.0005, size * 0.44, 0.0004, 0.0024, ink, 0)
     trim(x, y - 0.008, z, 0.124, 0.04, 0.004, 0.003, brass)
     for s in [-1, 1]:
         cyl(x + s * 0.062, y - 0.007, z, 0.0034, 0.004, gold, front, n=10)
@@ -115,8 +120,14 @@ def catalog():
             painting(0, 2.304, 1.727, 1.067, "chart")
         ledgers(-0.864, 2.588, 1.52, 3, 0.96)
         ledgers(-0.556, 2.575, 1.52, 2, 0.87)
-        for j in range(4):
-            with group((0.614, 2.547, 1.563 + 0.079 * j), rot=(0, 0, R(-0.08, 0.08))):
+        # Rolled charts, stacked three, two and one in a lipped tray.
+        box(0.614, 2.547, 1.5265, 0.57, 0.262, 0.013, flame, 0.002)
+        for s in (-1, 1):
+            box(0.614, 2.547 + s * 0.1265, 1.538, 0.57, 0.009, 0.036, ebony, 0.002)
+        turns = [R(-0.08, 0.08) for _ in range(4)]
+        for j, (y, z) in enumerate([(-1, 0), (0, 0), (1, 0), (-0.5, 1), (0.5, 1), (0, 2)]):
+            slide = turns[j % 4] * (0.4 if j < 4 else -0.3)
+            with group((0.614 + slide, 2.547 + 0.0772 * y, 1.5715 + 0.0668 * z), rot=(j * 1.3, 0, 0)):
                 roll(0, 0, 0, 0.496, 0.036)
 
 
@@ -156,10 +167,9 @@ def parcels():
                 continue
             if i in [2, 4] and j == 0:
                 for k in range(5):
-                    with group(
-                        (x + (k % 3 - 1) * 0.076, -0.045, z + 0.075 + 0.084 * (k // 3)),
-                        rot=(0, 0, pi / 2),
-                    ):
+                    # Three on the shelf and two in the hollows between them.
+                    across = (k - 1) * 0.0846 if k < 3 else (k - 3.5) * 0.0846
+                    with group((x + across, -0.045, z + 0.0625 + 0.0735 * (k // 3)), rot=(0, 0, pi / 2)):
                         roll(0, 0, 0, 0.402, 0.04)
                 continue
             m = rng.choice([cardboard, grey, green])
@@ -171,13 +181,20 @@ def parcels():
                 cyl(0, -0.25, 0.188, 0.019, 0.012, aged, front)
                 cyl(0, -0.257, 0.188, 0.015, 0.003, dark, front)
                 for side in [-1, 1]:
-                    box(0.114 * side, 0, 0.144, 0.008, 0.495, 0.297, linen)
+                    # Cotton tape pulled tight over the lid and down both ends.
+                    x0, x1 = 0.114 * side - 0.0055, 0.114 * side + 0.0055
+                    path = [(-0.2364, 0.002), (-0.2364, 0.2275), (-0.2439, 0.2283), (-0.2439, 0.2862),
+                            (0.2439, 0.2862), (0.2439, 0.2283), (0.2364, 0.2275), (0.2364, 0.002)]
+                    strip = [(x, y, z) for y, z in path for x in (x0, x1)]
+                    mesh("Tape", strip, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(7)], linen)
 
 
-def ladder():
+def ladder(rail=tube):
+    """rail(points, radius, material) sweeps the two stiles. The default is a
+    curve, which samples the whole print sheet; see wooden.rail."""
     for s in [-1, 1]:
         x = s * 0.271
-        tube([(x, 0.053, 0), (x, 0.427, 2.536)], 0.038, oak)
+        rail([(x, 0.053, 0), (x, 0.427, 2.536)], 0.038, oak)
         bar((x, 0.045, 0.027), (x, 0.059, 0.11), 0.042, bronze)
         bar((x, 0.396, 2.336), (x, 0.414, 2.454), 0.043, brass)
     for j in range(8):
@@ -276,6 +293,8 @@ def dispatch_case():
 
 
 def west():
+    from wooden import rail
+
     with group(rot=(0, 0, pi / 2)):
         with item("cabinet"):
             with group((0, WALL, 0)):
@@ -283,12 +302,13 @@ def west():
         with item("parcels"), group((-2.253, 2.747, 0)):
             parcels()
         with item("west-case"):
-            case(2.279, 1.219, west=True)
+            case(2.279, 1.219, west=True, corner=(0, 0.25))
         with item("ladder"), group((2.078, 2.096, 0.016), rot=(-0.0, 0, 0)):
-            ladder()
+            ladder(rail)
         with item("trunk"), group((-1.568, 2.006, 0.005), rot=(0, 0, 0.195)):
             dispatch_case()
         for s in [-1, 1]:
-            sconce(s * 1.377, 1.914)
+            with up_close():
+                sconce(s * 1.377, 1.914, ON_WALL)
             light((1.62 * s, 1.23, 1.606), 19, "ffd796", 0.72, (s * 2.33, 2.561, 1.34), 1.3)
         light((0, 0.53, 2.077), 29, "ffe4bd", 1.46, (0, 2.606, 0.827), 0.72)

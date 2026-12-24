@@ -11,7 +11,8 @@ import {
   tenders,
   lensNames,
   onStation,
-  diagram,
+  cities,
+  aheadText,
   spots,
   staff,
   traits,
@@ -22,7 +23,8 @@ import {
   useGameKey,
 } from "./archiveCase.js";
 import { mechanisms } from "./archivePuzzles.js";
-import { sound, toggleSound, startSound } from "./archiveSound.js";
+import { sound, toggleSound, startSound, speak, hush } from "./archiveSound.js";
+import { said } from "./archiveVoice.js";
 import { decoys, sights } from "./archiveLooks.js";
 import {
   findLesson,
@@ -50,7 +52,7 @@ const itemNames = {
   winder: "Clock winder",
   grille: "Brass grille",
   "office-key": "Small latchkey",
-  "gate-key": "Quay key",
+  "gate-key": "Sterling key",
   register: "Crew register",
 };
 // The night crew of the Argosy. Each case hides some of their dock tallies.
@@ -108,22 +110,16 @@ const crew = [
   [
     "Joe Simmonds",
     "Night watchman",
-    "Logs every lamp lit in the building. Last night the director’s lamp burned until three, and the grate was still warm at six.",
+    "Logs every lamp lit in the building. On Tuesday the director’s lamp burned until three. By four the brazier on Stage 4 was full of burnt ledger paper.",
   ],
   [
     "Ada Ward",
     "Signal clerk",
-    "Took down every message the Argosy never sent. When the others were struck off, she was the one who wired for help.",
+    "Took down every message the Argosy never sent. She copied out the register by hand, and someone told Hale.",
   ],
 ];
 const epilogue =
-  "The twelve were written off as drowned so the Mercantile Line could claim the Argosy lost with all hands. Lloyd’s paid £84,000 on a ship that never left the basin. The wages the crew were owed went into the same case Hale carries to Calais.";
-const particular = {
-  ink: (v) => traits.ink[v] + " ink",
-  hand: (v) => traits.hand[v] + "-handed",
-  habit: (v) => traits.habit[v],
-  shift: (v) => (v ? "until 7 p.m." : "until 5 p.m."),
-};
+  "The twelve were written off as drowned so the Mercantile Line could claim the Argosy lost with all hands. Lloyd’s were to pay £84,000 at noon on the twentieth, for a ship lying half a mile away with HALCYON wet on her bow. The wages the crew were owed went into the case Hale carries to Calais.";
 let room,
   roll = readRoll(),
   s,
@@ -167,6 +163,7 @@ function show(
   eyebrow = "London &nbsp; • &nbsp; 1936",
 ) {
   room?.settle();
+  hush();
   dialog.className = style;
   dialog.onkeydown = null;
   article.innerHTML =
@@ -183,6 +180,7 @@ dialog.addEventListener("cancel", (e) => {
   if (finish) e.preventDefault();
 });
 dialog.addEventListener("close", () => {
+  hush();
   save();
   room?.mark();
 });
@@ -231,7 +229,7 @@ function slip(lock, onSet, below = false) {
     const wait = s.quiz.until - Date.now();
     // A new slip shows only its question at first, so it gets read.
     const hidden = wait > 0 || !s.quiz.cards[lock].shown;
-    const left = hintBudget - s.hintLog.length;
+    const left = strikeBudget - s.struck.length;
     box.innerHTML =
       "<small>Ada’s cipher" +
       (v.topic ? " &nbsp;·&nbsp; " + escapeHTML(v.topic) : "") +
@@ -275,11 +273,10 @@ function slip(lock, onSet, below = false) {
     if (!hidden && left > 0 && struck < 2) {
       const help = document.createElement("button");
       help.className = "slip-hint";
-      help.textContent = "Cross out a wrong answer (hint · " + left + " left)";
+      help.textContent = "Cross out a wrong answer (" + left + " left)";
       help.onclick = () => {
         if (strike(s.quiz, lesson, lock) < 0) return;
-        s.hintLog.push("slip:" + lock);
-        s.hints = s.hintLog.length;
+        s.struck.push(lock);
         sound("paper");
         save();
         render();
@@ -321,14 +318,14 @@ function slip(lock, onSet, below = false) {
       return;
     }
     // Dawn comes sooner, but never without a little time to act.
-    s.limit = Math.max(s.elapsed + 30, s.limit - result.penalty);
+    if (!s.untimed)
+      s.limit = Math.max(s.elapsed + 30, s.limit - result.penalty);
     sound("busy");
     save();
     tick();
     render(
-      "Wrong figure. The ward holds and Ada’s slip is re-ciphered. Dawn comes " +
-        minutes(result.penalty) +
-        " sooner." +
+      "Wrong figure. The ward holds and Ada’s slip is re-ciphered." +
+        (s.untimed ? "" : " Dawn comes " + minutes(result.penalty) + " sooner.") +
         (result.flagged ? " Slow down and read it properly." : ""),
     );
   }
@@ -419,29 +416,29 @@ function documents(data) {
   const route = data.route.map((i) => lights[i][0]).join(" · ");
   const wire = hourText(data.hamburg);
   const where = data.source === "ribbon"
-    ? "Hale’s typist struck my number from the crew index. Her ribbon remembers it."
-    : "My number’s under the only Argosy that never went to sea.";
+    ? "Hale’s typist struck my number from the index, but her ribbon remembers it."
+    : "My number is under the smallest Argosy in the building.";
   const suspects = data.suspects.map((i) => staff[i]);
   const clueText = {
     ink: (v) =>
       "<p>A corner of an envelope addressed to “Mr H. Hale, Private”. The few words left are written in <b>" +
       traits.ink[v] +
-      "</b> ink.</p><p class=\"marginal\">…has the register copied. She means to send it tonight. — A friend</p>",
+      "</b> ink.</p><p class=\"marginal\">…has copied out the register. She means to wire it tonight. — A friend</p>",
     hand: (v) =>
       v
         ? "<p>A blotting sheet from the general office. The tip-off has been blotted backwards. The strokes lean forward and are clean. A <b>right-handed</b> writer.</p>"
         : "<p>A blotting sheet from the general office. The tip-off has been blotted backwards. Every line is smeared where the writer’s hand followed the pen. A <b>left-handed</b> writer.</p>",
     habit: (v) =>
-      "<p>The informer’s note to Hale, crumpled into a ball. " +
+      "<p>The informer’s note to Hale, crumpled into a ball. The writing is disguised. " +
       [
-        "It reeks of <b>pipe</b> tobacco.",
-        "A <b>cigarette</b> has burned through one corner.",
-        "Brown <b>snuff</b> has collected in the fold.",
         "It was wrapped round a <b>peppermint</b>, still sticky.",
+        "It smells strongly of <b>lavender water</b>.",
+        "It smells of <b>liniment</b>, the sort for a bad back.",
+        "It smells of <b>coal-tar soap</b>.",
       ][v] +
       "</p>",
     shift: (v) =>
-      "<p>The porter’s lodge book. “Sealed letter for Mr Hale, handed in at " +
+      "<p>A page torn from the porter’s lodge book. “Sealed letter for Mr Hale, handed in at " +
       (v ? "<b>6.40 p.m.</b>" : "<b>4.15 p.m.</b>") +
       "” " +
       (v
@@ -452,14 +449,16 @@ function documents(data) {
   const extra = {
     roster: [
       "Staff particulars",
-      "<p>A personnel ledger, wedged above the file drawers. Four names are marked in pencil.</p><table class=\"roster\"><tr><th></th><th>Ink</th><th>Hand</th><th>Habit</th><th>Leaves</th></tr>" +
+      "<p>A personnel ledger, wedged above the file drawers. Ada has marked four names in pencil.</p><table class=\"roster\"><tr><th></th><th>Ink</th><th>Hand</th><th>Habit</th><th>Leaves</th></tr>" +
         suspects
           .map(
-            ([name, role], i) =>
+            ([name, role, motive], i) =>
               "<tr><td><b>" +
               name +
               "</b><br><small>" +
               role +
+              ". " +
+              motive +
               "</small></td>" +
               Object.keys(traits)
                 .map(
@@ -476,7 +475,7 @@ function documents(data) {
               "</tr>",
           )
           .join("") +
-        "</table><p class=\"marginal\">One of these told Hale about the copy. — A.</p>",
+        "</table><p class=\"marginal\">All four had a reason. One of them told Hale about my copy. — A.</p>",
       "paper",
       "Mercantile Line &nbsp; • &nbsp; Personnel",
     ],
@@ -484,9 +483,16 @@ function documents(data) {
       "A spent ribbon",
       '<p>The last thing Hale’s typist wrote is pressed into the ribbon, back to front. Slide it along to read.</p><div class="ribbon"><div class="tape">' +
         "MEMO TO MR HALE &nbsp; · &nbsp; NIGHT CREW STRUCK FROM INDEX AS INSTRUCTED &nbsp; · &nbsp; " +
-        data.ribbon
-          .map(([name, n]) => name + " &nbsp;FILE " + n)
-          .join(" &nbsp; · &nbsp; ") +
+        (data.edition >= 3
+          ? data.ribbon.map(([name]) => name).join(" &nbsp; · &nbsp; ") +
+            " &nbsp; · &nbsp; FILE NUMBERS, LAST NAME FIRST &nbsp; · &nbsp; " +
+            data.ribbon
+              .map(([, n]) => n)
+              .reverse()
+              .join(" &nbsp; · &nbsp; ")
+          : data.ribbon
+              .map(([name, n]) => name + " &nbsp;FILE " + n)
+              .join(" &nbsp; · &nbsp; ")) +
         " &nbsp; · &nbsp; CARDS WITHDRAWN &nbsp; · &nbsp; M.B." +
         "</div></div>",
       "paper",
@@ -506,6 +512,7 @@ function documents(data) {
       "Evidence &nbsp; • &nbsp; The informer",
     ];
   crew.forEach(([name, role, story], i) => {
+    const lead = data.leads[i];
     extra["tally-" + i] = [
       name,
       "<p class=\"file-note\">Dock tally No. " +
@@ -514,14 +521,21 @@ function documents(data) {
         role +
         "</p><p>" +
         story +
-        "</p>",
+        "</p>" +
+        (lead
+          ? '<p class="marginal">Scratched on the back: “' +
+            crew[lead.to][0].split(" ")[0] +
+            " put one " +
+            spots.find(([spot]) => spot === lead.spot)[4] +
+            ".”</p>"
+          : ""),
       "journal",
       "The Twelve &nbsp; • &nbsp; " + (i + 1) + " of " + crewSize,
     ];
   });
   extra.claim = [
     "Lloyd’s of London",
-    '<p class="file-note">TOTAL LOSS SETTLED<br><br>SS Argosy, Mercantile Line<br>Lost with all hands off Ushant, 17 November 1936<br><br>Hull, cargo and crew: £84,000<br>Payable to H. Hale, Director</p><p>Beneath the envelope, banded bundles of notes. A pencilled slip on top reads “Wages, night crew. Not to be issued.”</p><p class="marginal">She never left the basin. — A.</p>',
+    '<p class="file-note">TOTAL LOSS AGREED<br><br>SS Argosy, Mercantile Line<br>Lost with all hands off Ushant, 17 November 1936<br><br>Hull, cargo and crew: £84,000<br>Payable to H. Hale, Director, at noon on 20 November</p><p>Pinned behind it is a painter’s bill. “One steamer. Name cut out and made good. HALCYON, two coats white.”</p><p>Under both are banded bundles of notes, and a pencilled slip. “Wages, night crew. Not to be issued.”</p>',
     "folder",
     "Underwriting Room &nbsp; • &nbsp; Settlement",
   ];
@@ -529,11 +543,11 @@ function documents(data) {
     ...extra,
     letter: [
       "London Mercantile Line",
-      '<div class="station">WEST INDIA DOCKS &nbsp; • &nbsp; LONDON E.14</div><div class="date">19 November 1936</div><p>He’s erased the whole night crew. Twelve of us. I wired from ' +
+      '<div class="station">WEST INDIA DOCKS &nbsp; • &nbsp; LONDON E.14</div><div class="date">19 November 1936</div><p>To the new night clerk.<br><br>Mr Hale hires one whenever the last one asks a question. I was the last one.<br><br>On Tuesday he reported the Argosy lost with all twelve of us aboard. She never left the basin. She has a new name on her bow, and at noon Lloyd’s will pay him for her. He has burned my copy of the crew register. The original is the only proof we ever signed on. Find it, and bring it to me at Stage 4 before it’s light.<br><br>They’ve locked you in. My latchkey is inside the master clock. The clock stopped when the watch changed, and Hale has moved the hands since. Our agent in ' +
         data.city.city +
-        " before the relief. The master clock stopped the moment the watch changed.<br><br>" +
+        " wired me just before the relief.<br><br>Then telephone me. My extension is on my crew card, filed by number. " +
         where +
-        '<br><br>Someone in this office told him about the copy. Find out who.</p><div class="sign">Ada Ward</div><div class="wax" aria-hidden="true">A</div>',
+        '<br><br>Someone here told him about the copy. Find out who.</p><div class="sign">Ada Ward</div><div class="wax" aria-hidden="true">A</div>',
       "letter",
       anchor,
     ],
@@ -543,21 +557,23 @@ function documents(data) {
         data.city.desk +
         "<br>19 NOV &nbsp; " +
         wire +
-        " &nbsp; LOCAL<br><br>RELIEF IN " +
+        " &nbsp; LOCAL<br><br>WARD &nbsp; MERCANTILE LONDON<br><br>ARGOSY NEVER SEEN HERE STOP<br>YOUR RELIEF DUE IN " +
         data.interval +
-        ' MINUTES STOP<br>KEEP BOTH COPIES STOP<br><br>WARD</p><p class="stamped">Received</p>',
+        " MINUTES STOP<br>KEEP BOTH COPIES STOP<br><br>" +
+        data.city.agent +
+        '</p><p class="stamped">Received</p>',
       "folder",
       "Overseas telegram",
     ],
     times: [
       "Winter time",
-      "<table><tr><td>Lisbon</td><td>GMT</td></tr><tr><td>London</td><td>GMT</td></tr><tr><td>Hamburg</td><td>GMT + 1 hour</td></tr><tr><td>Port Said</td><td>GMT + 2 hours</td></tr></table><p>All cables bear the sender’s local time.</p>",
+      "<table><tr><td>Lisbon</td><td>GMT</td></tr><tr><td>London</td><td>GMT</td></tr><tr><td>Rotterdam</td><td>GMT + 20 minutes</td></tr><tr><td>Hamburg</td><td>GMT + 1 hour</td></tr><tr><td>Port Said</td><td>GMT + 2 hours</td></tr></table><p>All cables bear the sender’s local time.</p><p>The Dutch keep their own time and won’t be told.</p>",
       "paper",
       "Cable office &nbsp; • &nbsp; 1936",
     ],
     repair: [
       "Service docket",
-      '<p class="file-note">Longcase, director’s office<br><br>The extra catch remembers when the movement stopped. Return both hands to that instant before winding. The little door beneath the weights will then release.</p>',
+      '<p class="file-note">Longcase, director’s office<br><br>The extra catch remembers when the movement stopped. Return both hands to that instant before winding. The little door beneath the weights will then release.</p><p class="marginal">Director asks why it was stopped at all. Told him clocks stop. — W.</p>',
       "folder",
       "West &amp; Sons &nbsp; • &nbsp; Horologists",
     ],
@@ -569,19 +585,19 @@ function documents(data) {
     ],
     passes: [
       "Boarding slips",
-      "<p>Three damp tickets for SS Argosy. Each carries the same name in a different hand.</p>",
+      "<p>Three damp tickets for SS Argosy. All three are signed <em>B. Shaw</em>, each in a different hand.</p>",
       "paper",
       "West India Docks",
     ],
     logs: [
-      "Argosy",
-      "<p>18 November. Cast off with her bow to the <b>" +
+      "Deck log, SS Argosy",
+      "<p>Tuesday 17 November. Cast off with her bow to the <b>" +
         compass[data.start] +
         "</b>.</p><p>At the bell, one quarter turn to <b>" +
         (data.turn === 1 ? "starboard" : "port") +
-        '</b>. Reversed our heading in the basin before tying up. No further orders.</p><p class="marginal">Stow the plate as she lies at berth. North at the head of the cargo sheet.</p>',
+        '</b>. Reversed our heading in the basin before tying up again. No further orders.</p><p class="marginal">Stow the plate as she lies at berth. North at the head of the cargo sheet.</p>',
       "journal",
-      "Last watch &nbsp; • &nbsp; Deck log",
+      "Last entry &nbsp; • &nbsp; Dock basin",
     ],
     grille: [
       "A brass grille",
@@ -605,9 +621,15 @@ function documents(data) {
     ],
     call: [
       "The private line",
-      '<p>“Ward here. You got through.”</p><p>“Hale resets the Sterling for each crossing. Three legs, three courses. Last night we passed these lights, in this order.”</p><p class="route">' +
+      "<p>" +
+        said("ada-hello") +
+        "</p><p>" +
+        said("ada-safe") +
+        '</p><p class="route">' +
         route +
-        "</p><p>“The pilots left their charts in the gallery. Check the date on the register. I signed this year’s in green ink.”</p>",
+        "</p><p>" +
+        said("ada-chart") +
+        "</p>",
       "journal",
       "Transcript &nbsp; • &nbsp; Night watch",
     ],
@@ -619,15 +641,15 @@ function documents(data) {
     ],
     dispatch: [
       "Interruption",
-      '<p>Both outgoing lines have been cut. No receipts from the press or the union until all sixteen relays carry current.</p><p class="marginal">A book can go missing. Two independent copies can’t. — A.</p>',
+      '<p>Both outgoing lines have been cut. No receipts from the press or the union until all sixteen relays carry current.</p><p>Union wires go to the members’ own branch. Any other branch will file them and forget them.</p><p class="marginal">A book can go missing. Two wires can’t. — A.</p>',
       "paper",
       "Cable office &nbsp; • &nbsp; Outgoing",
     ],
     painting: [
-      "The Argosy",
-      "<p>The ship in the portrait matches the model over the director’s shelves. A second brass plate reads “Course changes at every light.”</p>",
+      "The first Argosy",
+      "<p>A tea clipper of 1869, the first of three company ships to carry the name. The steamer on the bookcase is the third. A second brass plate reads “Course changes at every light.”</p>",
       "journal",
-      "Oil on canvas &nbsp; • &nbsp; 1914",
+      "Oil on canvas",
     ],
     map: [
       "Shipping lanes",
@@ -637,7 +659,7 @@ function documents(data) {
     ],
     "old-register": [
       "Crew register, 1914–22",
-      '<p>The book ends fourteen years too early. Someone tucked a luggage receipt into the spine. <em>H. Hale, Calais, 06.00.</em></p><p class="marginal">He’s taking November with him. I saw him set the three wheels from the survey board. The old pilot’s trick. One knee on the brass rose, both crosses true. — A.</p>',
+      '<p>The book ends fourteen years too early. A luggage receipt is tucked into the spine. <em>H. Hale, Calais, 08.00.</em></p><p>On the back, in Hale’s own hand:</p><p class="marginal">Case wheels off the survey board again. The old pilot’s trick. One knee on the brass rose, both crosses true. New figures each crossing.</p>',
       "journal",
       "Sterling &nbsp; • &nbsp; Red morocco",
     ],
@@ -645,13 +667,15 @@ function documents(data) {
       "Survey sketch",
       '<p>With the two crosses centred, I can see a single figure in each brass ring.</p><div class="survey-rings">' +
         data.wheels.map((n) => "<b>" + n + "</b>").join("") +
-        '</div><p class="marginal">Port to starboard, I to III.</p>',
+        '</div><p class="marginal">Port to starboard, <span class="numerals">I</span> to <span class="numerals">III</span>.</p>',
       "journal",
       "Field journal &nbsp; • &nbsp; Cable gallery",
     ],
     register: [
       "Crew register, 1936",
-      '<p>The original lists twelve night workers aboard the Argosy. Each signed beside a column of unpaid wages. Ada Ward is the last.</p><p class="marginal">I’ll wait by the river. Call the ' +
+      "<p>The original. Twelve night workers signed on aboard the Argosy, each beside a column of unpaid wages. Every one of them pays dues to the same union branch, <b>" +
+        data.branch +
+        '</b>. Ada Ward is the last, in green ink.</p><p class="marginal">I’ll wait by the river. Call the ' +
         data.boat +
         " from Stage 4. — A.</p>",
       "journal",
@@ -781,7 +805,7 @@ function surveyHelp() {
     "Survey board",
     "<p>Five rows of engraved figures on green enamel. Three brass sight rings hang in front of them, and a painted cross marks each side.</p>" +
       "<p>From here it’s just numbers. A surveyor reads a board like this from one fixed spot: the brass compass rose set into the carpet runner facing it.</p>" +
-      '<p class="marginal">Kneel on the rose and line the brass crosses up with the painted ones. Each ring then frames a single figure. Read rings I to III from left to right.</p>',
+      '<p class="marginal">Kneel on the rose and line the brass crosses up with the painted ones. Each ring then frames a single figure. Read rings <span class="numerals">I</span> to <span class="numerals">III</span> from left to right.</p>',
     "paper",
     "Cable gallery",
   );
@@ -796,6 +820,12 @@ function read(id) {
   if (id === "ledger") return puzzles.ledger();
   if (id === "chart") return puzzles.chart();
   present(id);
+  if (id === "call") {
+    speak(["ada-hello", "ada-safe", "ada-route-" + c.leg, "ada-chart"], 0.9);
+    action("Hear it again", () =>
+      speak(["ada-safe", "ada-route-" + c.leg, "ada-chart"]),
+    );
+  }
   pin(id);
   action("Put away", dismiss);
 }
@@ -837,7 +867,14 @@ function controls(back) {
   if (back === pause) dialog.classList.add("paused");
   action(back ? "Back" : "Got it", back || dismiss);
 }
-const hintBudget = 3;
+// Every step has three hints, each clearer than the last, for as long as the
+// case runs. Two on the same step are a minute apart, so the answer can't be
+// clicked straight through.
+const hintTiers = 3,
+  hintGap = 60;
+// In a lesson, wrong answers can be crossed out this many times.
+const strikeBudget = 3;
+const count = (n, one, many = one + "s") => n + " " + (n === 1 ? one : many);
 function drawerOf(item) {
   const [, side, level] = Object.keys(c.drawers)
     .find((d) => c.drawers[d] === item)
@@ -861,7 +898,7 @@ function trail() {
     const quick = {
       clock:
         "Take the winder from the desk drawer and wind the longcase clock. Answer Ada’s slip on the clock face.",
-      safe: "The Sterling safe in the gallery opens for Ada’s slip. Answer it and set the ward.",
+      safe: "The Sterling safe is in the office, against the right-hand wall as you face the window. Answer Ada’s slip on its door and set the ward.",
       trunk:
         "Hale’s leather case is on the floor by the filing cabinet. Answer Ada’s slip on its lid.",
       signal: "Ring the brass bell on the landing stage and answer Ada’s slip.",
@@ -891,7 +928,7 @@ function story() {
       seen("letter"),
       "Start with what’s already in front of you on the desk.",
       "Someone left you a sealed letter. It’s on the green blotter.",
-      "Click the sealed letter in the middle of the desk and read it. Ada Ward tells you what she did before the relief came.",
+      "Click the sealed letter in the middle of the desk and read it. Ada Ward tells you what she needs and where to begin.",
     ],
     [
       "drawers",
@@ -907,7 +944,7 @@ function story() {
     [
       "clock",
       s.clockOpen,
-      "Ada says the master clock stopped the moment the watch changed. Work out when that was.",
+      "Ada says the master clock stopped when the watch changed. Work out when that was.",
       "The " +
         c.city.city +
         " telegram is stamped in local time. Convert it to London time with the table on the sideboard, then add the relief delay. Set the longcase clock to that and wind it.",
@@ -936,10 +973,12 @@ function story() {
           "number",
           seen("ribbon") || seen("carbon"),
           "Ada’s letter says where her crew number survives. Read it again.",
-          "The typist’s ribbon remembers what she typed. Look for used ribbons in the desk.",
+          c.edition >= 3
+            ? "Look for used ribbons in the desk. The last one lists five names, then five file numbers in the opposite order."
+            : "The typist’s ribbon remembers what she typed. Look for used ribbons in the desk.",
           "The " +
             drawerOf("spools") +
-            " drawer holds the ribbon. Slide it along. Ward’s line reads FILE " +
+            " drawer holds the ribbon. Slide it along and match the last name to the first number. Ward’s file is " +
             c.file +
             ".",
         ]
@@ -947,7 +986,7 @@ function story() {
           "number",
           (has("grille") && seen("logs") && s.sheet === c.heading) ||
             seen("carbon"),
-          "Ada’s letter says her number is under “the only Argosy that never went to sea”.",
+          "Ada’s letter says her number is under “the smallest Argosy in the building”.",
           "There’s a ship model on the right-hand bookcase by the window. The deck log on the left-hand bookcase tells you which way she lay at berth.",
           "Take the grille from the ship model. Lay it on the cargo sheet under the letter and turn the bow " +
             compass[c.heading] +
@@ -998,7 +1037,7 @@ function story() {
     [
       "trunk",
       s.trunkOpen,
-      "The red book in the safe is the wrong year. Read Ada’s note inside it.",
+      "The red book in the safe is the wrong year. Read the receipt tucked inside it.",
       "Go to the survey board in the gallery. Crouch on the brass compass rose in the carpet and look through the three rings. Examine the board from there.",
       "Hale’s leather case is on the floor by the filing cabinet. Set its wheels to " +
         c.wheels.join(" · ") +
@@ -1014,9 +1053,18 @@ function story() {
     [
       "gate",
       s.gateOpen,
-      "You have the register and a key stamped like the safe.",
-      "The iron gate at the far end of the gallery is stamped STERLING.",
-      "Walk to the end of the gallery and open the quay gate with the quay key.",
+      "You have the register and a brass key from the Sterling." +
+        (s.sent
+          ? ""
+          : " One book can still go missing, though. The cable relay on the gallery wall could put the names on the wire first."),
+      "The quay door at the far end of the gallery has a Sterling lock." +
+        (s.sent
+          ? ""
+          : " To send the names before you go, turn the sixteen relays until every contact is live. The register names the union branch."),
+      "Walk to the end of the gallery and open the quay door with the Sterling key." +
+        (s.sent
+          ? ""
+          : " For the wire, the union branch is " + c.branch + "."),
     ],
     [
       "signal",
@@ -1039,52 +1087,56 @@ function story() {
 function hints() {
   const steps = trail();
   const [step, , ...tiers] = steps.find(([, done]) => !done);
-  const left = hintBudget - s.hintLog.length;
   const used = s.hintLog.filter((id) => id === step).length;
   show(
     "Hints",
-    "<p class=\"mission\">" +
-      (left
-        ? left + " of " + hintBudget + " hints left"
-        : "No hints left") +
-      "</p><p>A hint points you at your next step. Use more than one on the same step and each is more specific. You can’t get them back.</p>" +
+    "<p>Three for every step, each clearer than the last. Your report at the end says how many you read.</p>" +
       (s.hintLog.length
-        ? "<h3>Hints you’ve used</h3>" +
+        ? "<h3>Hints you’ve read</h3>" +
           s.hintLog
             .map((id, i) => {
-              if (id.startsWith("slip:"))
-                return (
-                  "<p class=\"used\">Crossed out a wrong answer on Ada’s slip at " +
-                  slipName(id.slice(5)).toLowerCase() +
-                  ".</p>"
-                );
               const row = steps.find(([key]) => key === id);
               if (!row) return "";
               const tier = s.hintLog.slice(0, i).filter((k) => k === id).length;
-              return "<p class=\"used\">" + row[2 + Math.min(tier, 2)] + "</p>";
+              return (
+                "<p class=\"used\">" + row[2 + Math.min(tier, hintTiers - 1)] + "</p>"
+              );
             })
             .join("")
         : ""),
     "journal",
     "Optional help",
   );
-  const use = action(
-    left ? "Use a hint (" + left + " left)" : "No hints left",
-    () => {
-      s.hintLog.push(step);
-      s.hints = s.hintLog.length;
-      save();
-      show(
-        "Hint " + s.hintLog.length + " of " + hintBudget,
-        "<p>" + tiers[Math.min(used, 2)] + "</p>",
-        "journal",
-        "Optional help",
-      );
-      action("Back to journal", journal);
-      action("Close", dismiss);
-    },
-  );
-  use.disabled = !left;
+  const use = action("", () => {
+    s.hintLog.push(step);
+    s.hints = s.hintLog.length;
+    s.hintAt = s.elapsed;
+    save();
+    show(
+      "Hint " + (used + 1) + " of " + hintTiers,
+      "<p>" + tiers[used] + "</p>",
+      "journal",
+      "Optional help",
+    );
+    action("Back to journal", journal);
+    action("Close", dismiss);
+  });
+  let timer;
+  function label() {
+    if (!use.isConnected) return clearInterval(timer);
+    const wait = used ? s.hintAt + hintGap - s.elapsed : 0;
+    use.disabled = used >= hintTiers || wait > 0;
+    use.textContent =
+      used >= hintTiers
+        ? "That’s all there is for this step"
+        : wait > 0
+          ? "Next hint in " + clockText(wait)
+          : used
+            ? "Show the next hint (" + (used + 1) + " of " + hintTiers + ")"
+            : "Show a hint";
+  }
+  label();
+  timer = setInterval(label, 250);
   action("Back", journal);
 }
 function reread(key) {
@@ -1100,7 +1152,7 @@ function journal() {
       (s.items.map((id) => itemNames[id]).join(" · ") || "Empty") +
       "</p><h3>Notebook</h3>",
     "journal notes",
-    "London &nbsp; • &nbsp; 19 November 1936",
+    "London &nbsp; • &nbsp; Night of 19 November 1936",
   );
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length)
@@ -1147,7 +1199,7 @@ function journal() {
     "<h3>The Twelve</h3><p>" +
       (roll.crew.length
         ? roll.crew.length + " of " + crewSize + " dock tallies recovered across your cases. "
-        : "Ada wrote of twelve. Their brass dock tallies are hidden around the building. ") +
+        : "Ada wrote of twelve. They hid their brass dock tallies around the building before they were struck off. ") +
       tonight +
       " of the " +
       talliesPerCase +
@@ -1172,17 +1224,14 @@ function journal() {
       "<p>Copies received by the union and the press.</p>",
     );
   article.append(document.createElement("hr"));
-  action(
-    "Hints · " + (hintBudget - s.hintLog.length) + " left",
-    hints,
-  );
+  action("Hints", hints);
   action("Controls", () => controls(journal));
   action("Close journal", dismiss);
 }
 function crewRoll(back = journal) {
   show(
     "The Twelve",
-    '<p>Night crew of the SS Argosy, struck off the register on 18 November.</p><table class="roll">' +
+    '<p>Night crew of the SS Argosy, struck from the company’s books on 18 November.</p><table class="roll">' +
       crew
         .map(
           ([name, role], i) =>
@@ -1211,6 +1260,7 @@ function crewRoll(back = journal) {
     }).className = "entry";
   action("Back", back);
 }
+// Naming someone means ringing them. What they say is no proof either way.
 function accuse() {
   show(
     "Name the informant",
@@ -1222,15 +1272,26 @@ function accuse() {
     action(staff[who][0] + " · " + staff[who][1], () => {
       show(
         "Name " + staff[who][0] + "?",
-        "<p>Ada will take your word to the union. It can’t be taken back.</p>",
+        "<p>" +
+          staff[who][2] +
+          "</p><p>You’ll ring and put it to them, and Ada will take your word to the union. It can’t be taken back.</p>",
         "journal",
         "The informant",
       );
       action("Name them", () => {
         s.accused = i;
-        sound("paper");
+        sound("phone");
         save();
-        journal();
+        show(
+          staff[who][0] + " answers",
+          "<p>" +
+            said("staff-" + who) +
+            "</p><p>The line goes dead. You write the name down for Ada.</p>",
+          "journal",
+          "On the company exchange",
+        );
+        speak(["staff-" + who], 1.1);
+        action("Back to journal", journal);
       });
       action("Not yet", accuse);
     }),
@@ -1265,9 +1326,13 @@ function search(name, p) {
 function pause() {
   show(
     "Paused",
-    "<p>The clock stops while you’re here. " +
-      clockText(s.limit - s.elapsed) +
-      " left until dawn. Progress is saved on this device.</p>",
+    "<p>" +
+      (s.untimed
+        ? "You’re playing on after dawn, with no clock."
+        : "The clock stops while you’re here. " +
+          clockText(s.limit - s.elapsed) +
+          " left until dawn.") +
+      " Progress is saved on this device.</p>",
     "journal paused",
     "Night Shift",
   );
@@ -1339,58 +1404,76 @@ function complete() {
     proof &&
     right &&
     tallies === talliesPerCase;
+  const [, , , price] = staff[c.suspects[c.culprit]];
   const coda =
     named === null
       ? " Whoever warned Hale is still at their desk in the morning."
       : right
-        ? " By nine, " + named + " is explaining a sealed letter to a union official and a constable."
+        ? " By nine, " + named + " is explaining a sealed letter to a union official and a constable. The price was " + price + "."
         : " You named " + named + ". It was " + culprit + " who warned Hale, and they watch the boat leave from an upstairs window.";
   const ending = whole
     ? [
         "All hands",
         "The " +
           c.boat +
-          " carries you, Ada and the register past the basin where the Argosy still sits at her moorings. Every tally in your pocket is a name Hale tried to drown on paper. The cables are out, the Lloyd’s settlement is in Ada’s coat and " +
+          " takes you, Ada and the register past the basin, where a steamer called Halcyon lies with ARGOSY still showing under the paint. The wires are out, and the Lloyd’s settlement is in Ada’s coat. Nobody pays Hale at noon. The twelve are paid that afternoon, out of his own case. The informer was " +
           culprit +
-          " is exposed. By noon the underwriters want their £84,000 back and the crew will be paid from it. Ada reads the names aloud, one for each bridge.",
+          ", and the price was " +
+          price +
+          ". Ada reads the names aloud, one for each bridge.",
       ]
     : s.sent
     ? [
         "On the record",
         "As the " +
           c.boat +
-          " pulls away, Ada holds up a cable receipt. The union has the names. The evening press has the figures. By the time the director reaches his desk, twelve families are waiting at the pay office.",
+          " pulls away, Ada holds up two receipts. The union has the names. The evening press has the figures. By the time Hale reaches Calais, twelve people who drowned on Tuesday are waiting at the pay office.",
       ]
     : s.items.includes("register")
       ? [
           "The last copy",
           "You hand Ada the register as the " +
             c.boat +
-            " leaves the landing. She counts the signatures twice. “We can prove it now.” She tucks the only copy inside her coat. The cable gallery stays silent.",
+            " leaves the landing. She counts the signatures twice. “We can prove it now.” She tucks the only copy inside her coat and keeps both hands on it all the way to Tower Pier.",
         ]
       : [
           "Empty hands",
-          "The launch slips into the current. Ada sees your empty hands and turns back to the water. Somewhere behind you, twelve names go into the fire.",
+          "The launch slips into the current. Ada sees your empty hands and turns back to the water. Behind you, somebody puts a match to the brazier.",
         ];
   if (!whole) {
     ending[1] += coda;
     if (proof)
       ending[1] +=
-        " The Lloyd’s settlement goes with you. Someone at the underwriters will want to see it.";
+        " The Lloyd’s settlement goes with you. Someone at the underwriters will want to see it before noon.";
   }
   const id = whole ? "all" : s.sent ? "sent" : s.items.includes("register") ? "copy" : "empty";
-  if (!roll.endings.includes(id)) roll.endings.push(id);
+  // An ending counts only if it beat the dawn.
+  if (!s.untimed && !roll.endings.includes(id)) roll.endings.push(id);
   if (right) roll.exposed++;
   saveRoll(roll);
+  finishWith(ending, tallies);
+  speak(
+    {
+      all: ["ada-proof", "ada-names"],
+      sent: ["ada-sent"],
+      copy: ["ada-proof"],
+      empty: ["ada-empty"],
+    }[id],
+    0.9,
+  );
+}
+function finishWith(ending, tallies) {
   show(
     ending[0],
     "<p>" +
       ending[1] +
       '</p><p class="summary">' +
-      clockText(s.limit - s.elapsed) +
-      " before dawn &nbsp; · &nbsp; " +
-      s.hints +
-      " hints &nbsp; · &nbsp; " +
+      (s.untimed
+        ? "After dawn, without the clock"
+        : clockText(s.limit - s.elapsed) + " before dawn") +
+      " &nbsp; · &nbsp; " +
+      count(s.hintLog.length, "hint") +
+      " &nbsp; · &nbsp; " +
       (s.sent ? "Two cables sent" : "No cables sent") +
       " &nbsp; · &nbsp; " +
       tallies +
@@ -1398,12 +1481,14 @@ function complete() {
       talliesPerCase +
       " tallies &nbsp; · &nbsp; Endings " +
       roll.endings.length +
-      " of 4</p>" +
+      " of " +
+      endings.length +
+      "</p>" +
       lessonReport(),
     "journal ending",
     "London &nbsp; • &nbsp; 20 November 1936",
   );
-  action("Crew roll", () => crewRoll(complete));
+  action("Crew roll", () => crewRoll(() => finishWith(ending, tallies)));
   action("New case", () => begin(fresh()));
   menuLink();
 }
@@ -1414,9 +1499,10 @@ function menuLink() {
       '<a href="index.html">Room menu</a>',
     );
 }
-// Dawn is the deadline. Hale’s car comes at a quarter past five and he
-// burns the register before the six o’clock boat. The countdown runs while
-// papers are open but stops in the pause menu.
+// Dawn is the deadline: sunrise at 7.21. Hale’s car comes at a quarter past
+// seven, and he burns the register on the quay before the eight o’clock boat.
+// The countdown runs while papers are open but stops in the pause menu.
+const endings = ["all", "sent", "copy", "empty", "wired", "caught"];
 const paces = [45, 60, 90];
 let pace = Number(localStorage.getItem("night-shift-pace")) || 60;
 function clockText(seconds) {
@@ -1424,14 +1510,16 @@ function clockText(seconds) {
   return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
 }
 const warnings = [
-  [1800, "Half an hour until dawn. The sky over the basin is turning grey."],
-  [900, "A quarter of an hour left. A car door slams somewhere down the street."],
-  [300, "Five minutes. Footsteps on the stairs below."],
+  [1800, "Half an hour until dawn. The mist over the river is turning grey."],
+  [900, "A quarter of an hour left. Somebody is putting out the lamps along the far bank."],
+  [300, "Five minutes. A car has stopped at the street door."],
   [60, "One minute. A key is turning in the street door."],
 ];
 function tick() {
   const dawn = $("#dawn");
   if (!s || finish || s.escaped) return;
+  dawn.hidden = !!s.untimed;
+  if (s.untimed) return;
   const left = s.limit - s.elapsed;
   dawn.querySelector("b").textContent = clockText(left);
   dawn.classList.toggle("late", left <= 600);
@@ -1447,6 +1535,8 @@ function tick() {
     dawnBreaks();
 }
 setInterval(tick, 250);
+// Time running out with the register in the bag, or with the names already on
+// the wire, isn’t the same as losing everything.
 function dawnBreaks() {
   s.escaped = true;
   s.over = "dawn";
@@ -1455,18 +1545,59 @@ function dawnBreaks() {
   $("#hud").hidden = true;
   sound("busy");
   const seed = s.seed;
+  const has = s.items.includes("register");
+  const id = s.sent ? "wired" : has ? "caught" : null;
+  const [title, text, line] = s.sent
+    ? [
+        "On the wire",
+        "Hale is waiting at the quay door with his hat still on. " +
+          said("hale-wired") +
+          " He walks the register out to Stage 4 himself and drops it on the watchman’s brazier. He doesn’t ask about the relays. The names are already out, and by noon there’s a reporter on the step and a stop on the payment. The book is ash. The twelve are not.",
+        "hale-wired",
+      ]
+    : has
+      ? [
+          "Caught with it",
+          "The street door opens before you reach the river. " +
+            said("hale-caught") +
+            " He turns to the last page, finds the green signature, and tears it out first. The register burns on the watchman’s brazier while the Calais boat gets up steam.",
+          "hale-caught",
+        ]
+      : [
+          "Dawn",
+          "Hale lets himself in with his own key, sees the open drawers and hangs up his hat. " +
+            said("hale-empty") +
+            " He takes the case and the money and goes out by the quay. When the hooter sounds for the morning shift, the crew register is curling in the watchman’s brazier. On paper, twelve people have drowned.",
+          "hale-empty",
+        ];
+  if (id && !roll.endings.includes(id)) {
+    roll.endings.push(id);
+    saveRoll(roll);
+  }
   show(
-    "Dawn",
-    "<p>The six o’clock hooter sounds across the basin. Hale lets himself into the office with his own key, sees the open drawers and says nothing at all. By the time the watchman comes up the stairs, the crew register is curling in the grate and the Calais boat is warming its engines.</p><p>Twelve names go into the fire.</p>" +
-      '<p class="summary">Out of time &nbsp; · &nbsp; ' +
-      s.hints +
-      " hints &nbsp; · &nbsp; " +
-      s.notebook.length +
-      (s.notebook.length === 1 ? " note kept</p>" : " notes kept</p>") +
+    title,
+    "<p>" +
+      text +
+      '</p><p class="summary">Out of time &nbsp; · &nbsp; ' +
+      count(s.hintLog.length, "hint") +
+      " &nbsp; · &nbsp; " +
+      count(s.notebook.length, "note") +
+      " kept &nbsp; · &nbsp; Endings " +
+      roll.endings.length +
+      " of " +
+      endings.length +
+      "</p>" +
       lessonReport(),
     "journal ending",
     "London &nbsp; • &nbsp; 20 November 1936",
   );
+  speak([line], 0.7);
+  action("Carry on without the clock", () => {
+    s.escaped = false;
+    s.over = null;
+    s.untimed = true;
+    begin(s);
+  });
   action("Try this case again", () => begin(newGame(seed)));
   action("New case", () => begin(fresh()));
   menuLink();
@@ -1674,16 +1805,16 @@ function interact(name, p) {
         if (s.gateOpen) break;
         if (!has("gate-key")) {
           sound("busy");
-          toast("The lock is stamped STERLING.");
+          toast("Locked. The plate is stamped STERLING.");
         } else if (!ward.ready("gate"))
-          warded("gate", "The quay gate", "Sterling padlock", () => {
+          warded("gate", "The quay door", "Sterling lock", () => {
             dismiss();
             interact("gate", p);
           });
         else if (!has("register")) {
           show(
             "Leave empty-handed?",
-            "<p>You have the key, but the original register is still inside.</p>",
+            "<p>You have the key, but the crew register is still in the building.</p>",
             "journal",
             "The quay",
           );
@@ -1723,10 +1854,13 @@ function interact(name, p) {
           lastSlips(() => {
           show(
             "The " + c.boat,
-            "<p>Ada holds out her hand. The tide is turning.</p>",
+            "<p>Ada holds out her hand. The tide is turning.</p><p>" +
+              said(has("register") ? "ada-book" : "ada-none") +
+              "</p>",
             "journal",
             "Stage 4 &nbsp; • &nbsp; First light",
           );
+          speak([has("register") ? "ada-book" : "ada-none"], 0.2);
           action("Board and leave", complete);
           action("Stay on the quay", dismiss);
           });
@@ -1776,6 +1910,7 @@ function begin(state) {
     toast,
     save,
     ward,
+    speak,
   });
   $("#welcome").hidden = true;
   $("#hud").hidden = false;
@@ -1867,7 +2002,8 @@ function menu() {
       crewSize +
       " found · Endings: " +
       roll.endings.length +
-      " of 4";
+      " of " +
+      endings.length;
   const picker = $("#pace");
   for (const minutes of paces) {
     const b = document.createElement("button");

@@ -5,6 +5,9 @@ label, builder[, camera direction]. Builders that take a position get the origin
 
 import desk
 import hall
+import landing
+import launch
+import passage
 import quay
 import records
 import room
@@ -42,5 +45,12 @@ PROPS = [
     ("signal", lambda: quay.signal(0, 0)),
     ("bell", quay.bell),
     ("notice", quay.notice, (-1.0, -0.62, 0.55)),
-    ("launch", quay.launch),
+    ("launch", launch.launch),
+    ("packing case", lambda: landing.crate(0, 0, 0, 0.92, 0)),
+    ("cask", lambda: landing.barrel(0, 0)),
+    ("brazier", lambda: landing.brazier(0, 0)),
+    ("globe lamp", lambda: passage.globe_lamp(0)),
+    ("pilot chart", passage.pilot_chart, (0, -1, 0.05)),
+    ("masters board", passage.masters_board, (0, -1, 0.05)),
+    ("notice board", lambda: passage.notice_board("Staff Notices", passage.NOTICES[:3]), (0, -1, 0.05)),
 ]
