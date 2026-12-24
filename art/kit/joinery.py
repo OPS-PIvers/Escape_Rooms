@@ -123,6 +123,8 @@ class Shop:
         p = np.asarray(p, float) @ self.turned.T + self.moved
         n = unit(np.asarray(n, float) @ self.turned.T)
         a, b = p.shape[:2]
+        uv = np.asarray(uv, float)
+        assert uv.shape == (a, b, 2) and n.shape == p.shape, (p.shape, n.shape, uv.shape)
         c = np.ones((a, b, 4))
         c[..., :3] = 1 if tint is None else tint
         c[..., 3] = wear
@@ -138,7 +140,7 @@ class Shop:
         back = (cross * N[tri].sum(1)).sum(1) < 0
         tri[back] = tri[back][:, ::-1]
         self.parts[finish].append(dict(
-            p=p, n=n, uv=np.asarray(uv, float), c=c, tri=tri, tag=self.tag,
+            p=p, n=n, uv=uv, c=c, tri=tri, tag=self.tag,
             chart=self.density if chart and density is None else density if chart else 0,
         ))
 
@@ -250,7 +252,10 @@ class Shop:
         n = unit(n)
         if (n @ np.asarray(up, float)).mean() < 0:
             n = -n
-        uv = p[..., [0, 2]] if uv is None else uv
+        if uv is None:
+            # Measured over the surface, so a steep edge isn't smeared.
+            far = lambda axis: np.concatenate([np.zeros_like(p[:1, :, 0] if axis == 0 else p[:, :1, 0]), np.cumsum(np.linalg.norm(np.diff(p, axis=axis), axis=2), axis=axis)], axis)
+            uv = np.stack([far(0).mean(1, keepdims=True) + 0 * p[..., 0], far(1)], -1) + self.r(0, 5)
         self.lattice(finish, p, n, uv, tint, wear, chart, density)
 
     # ---- snow ----
@@ -282,8 +287,8 @@ class Shop:
         y = np.maximum(0, 1 - np.abs(x) ** 3.2) ** 0.55
         y = y * (1 + 0.12 * x)
         p = (a + t * s[:, None])[:, None] + (shift[:, None] + 0.5 * wide[:, None] * x)[..., None] * out + (high[:, None] * y - sink)[..., None] * up
-        p = p + 0.0035 * self.rng.normal(size=p.shape[:2])[..., None] * up * (np.abs(q) < 0.99)[None, :, None]
-        self.sheet(finish, p, uv=np.stack(np.broadcast_arrays(s[:, None], 0.5 * w * x[None]), -1) + self.r(0, 5), density=26)
+        p = p + 0.0014 * self.rng.normal(size=p.shape[:2])[..., None] * up * (np.abs(q) < 0.99)[None, :, None]
+        self.sheet(finish, p, density=26)
 
     def icicle(self, at, long, r, finish="ice"):
         k = 9

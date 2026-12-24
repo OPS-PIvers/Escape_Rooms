@@ -1,11 +1,12 @@
 // Olsen's cutter. The tin on the blanket is the same one the player
 // lowered. In a lost night its place on the sleigh stays empty.
 import * as T from "../../vendor/three.module.min.js";
-import { add, mesh, lathe, softBox, contact, standard, printed, canvasMap, paperTooth } from "../kit/craft.js";
+import { add, mesh, lathe, softBox, standard, printed, canvasMap, paperTooth } from "../kit/craft.js";
 import { tin, markTin } from "./relics.js";
 import { joinery, sawn, spindle, steamed } from "./joinery.js";
 import { pictures } from "./farewell.js";
 import { asset } from "../archiveModel.js";
+import { GRAINS } from "./grains.js";
 
 const sides = [-1, 1];
 const PI = Math.PI;
@@ -41,111 +42,21 @@ function enamel(group, x, y, z, txt) {
   return add(group, mesh(new T.PlaneGeometry(0.435, 0.067), printed(plate, 0.46)), x, y, z);
 }
 
-// Slotted brass screws, turned home to every angle.
-function screws(g, brass, spots) {
-  const slot = standard(0x2a1f14, 0.2, 0.8);
-  const heads = add(g, new T.InstancedMesh(lathe([[0, 0.0022], [0.0045, 0.0019], [0.0066, 0.0008], [0.0072, 0]], 20), brass, spots.length));
-  const slots = add(g, new T.InstancedMesh(new T.BoxGeometry(0.0118, 0.0006, 0.0016), slot, spots.length));
-  const one = new T.Object3D();
-  spots.forEach(([x, y, z], i) => {
-    one.position.set(x, y, z);
-    one.rotation.y = i * 2.4;
-    one.updateMatrix();
-    heads.setMatrixAt(i, one.matrix);
-    one.position.y += 0.0021;
-    one.updateMatrix();
-    slots.setMatrixAt(i, one.matrix);
-  });
-}
-
-function chassis(g, wood, red, brass, iron) {
-  const runner = new T.Shape();
-  runner.moveTo(-0.91, 0.016);
-  runner.lineTo(0.67, 0.016);
-  runner.bezierCurveTo(1.37, 0.016, 1.33, 0.61, 1.045, 0.605);
-  runner.bezierCurveTo(0.91, 0.606, 0.84, 0.51, 0.91, 0.425);
-  runner.lineTo(0.95, 0.45);
-  runner.bezierCurveTo(0.91, 0.5, 0.955, 0.548, 1.04, 0.546);
-  runner.bezierCurveTo(1.26, 0.541, 1.245, 0.082, 0.67, 0.082);
-  runner.lineTo(-0.91, 0.082);
-  runner.closePath();
-  const bent = steamed(new T.ExtrudeGeometry(runner, { curveSegments: 40, depth: 0.046, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 2 }), 1, 1 / (2 * PI));
-  for (const side of sides) {
-    const z = 0.32 * side;
-    add(g, mesh(bent, red), 0, 0, z - 0.023);
-    curve(g, iron, 0.012, [
-      [-0.925, 0.008, z],
-      [0.01, 0.008, z],
-      [0.69, 0.01, z],
-      [0.952, 0.052, z],
-      [1.146, 0.17, z],
-      [1.206, 0.303, z],
-    ]);
-    curve(g, brass, 0.006, [
-      [-0.88, 0.05, z + side * 0.029],
-      [-0.2, 0.05, z + side * 0.029],
-      [0.68, 0.05, z + side * 0.029],
-      [0.965, 0.094, z + side * 0.029],
-      [1.15, 0.252, z + side * 0.029],
-    ]);
-    for (const x of [-0.66, 0.01, 0.64]) {
-      block(g, red, x, 0.198, z, 0.1, 0.294, 0.071, x * 0.46);
-      block(g, brass, x, 0.195, z, 0.116, 0.031, 0.087, x * 0.46);
-      for (const dx of sides)
-        curve(g, iron, 0.009, [
-          [x + 0.184 * dx, 0.076, z],
-          [x + 0.11 * dx, 0.109, z],
-          [x, 0.292, z],
-        ]);
-    }
-    block(g, red, 0, 0.31, z, 1.8, 0.104, 0.086);
-    block(g, brass, 0, 0.333, z + side * 0.045, 1.765, 0.006, 0.008, 0, 0);
-    // Backrest and curved arm rail.
-    for (const x of [-0.881, -0.26, 0.62])
-      block(g, red, x, x < -0.8 ? 0.689 : 0.526, z, 0.052, x < -0.8 ? 0.72 : 0.34, 0.052, x < -0.8 ? 0.21 : 0);
-    curve(g, red, 0.033, [
-      [-0.961, 1.011, z],
-      [-0.858, 1.03, z],
-      [-0.609, 0.816, z],
-      [-0.299, 0.707, z],
-      [0.61, 0.672, z],
-      [0.746, 0.606, z],
-      [0.759, 0.429, z],
-    ]);
-    curve(g, brass, 0.005, [
-      [-0.977, 1.034, z],
-      [-0.858, 1.059, z],
-      [-0.59, 0.844, z],
-      [-0.29, 0.736, z],
-      [0.62, 0.701, z],
-      [0.756, 0.638, z],
-    ]);
-    // One long slat, let into the back post and the two arm posts.
-    block(g, wood, -0.107, 0.545, z, 1.49, 0.078, 0.045);
-    for (const x of [-0.851, -0.26, 0.62])
-      add(g, mesh(new T.SphereGeometry(0.014, 10, 8), brass), x, 0.53, z + side * 0.033);
-    enamel(g, 0, 0.542, z + side * 0.023, "O L S E N    •    1 9 3 1").rotation.y = side === 1 ? 0 : PI;
-  }
-  for (let j = 0; j < 9; j++) block(g, wood, 0, 0.381, (j - 4) * 0.093, 1.723, 0.045, 0.089, 0, 0.002);
-  screws(g, brass, Array.from({ length: 27 }, (_, i) => [[-0.66, 0.01, 0.64][Math.floor(i / 9)] + 0.004 * Math.sin(i * 5), 0.4035, ((i % 9) - 4) * 0.093 + 0.003 * Math.sin(i * 3)]));
-  for (let j = 0; j < 6; j++) block(g, wood, -0.82 - j * 0.022, 0.453 + j * 0.106, 0, 0.033, 0.094, 0.694, 0.206);
-  block(g, red, -0.947, 1.029, 0, 0.109, 0.101, 0.798, 0.2, 0.012);
-  block(g, wood, 0.723, 0.478, 0, 0.049, 0.12, 0.72);
+// The body of the cutter is modelled and lit with the school, in
+// art/last_lesson/yard/sleigh.py. Its name plate and traces are added here.
+function fittings(g) {
+  for (const s of sides) enamel(g, 0, 0.545, s * 0.3348, "O L S E N    •    1 9 3 1").rotation.y = s === 1 ? 0 : PI;
   // Leather traces are tied off on the towbar while the horse is out.
-  block(g, iron, 1.051, 0.54, 0, 0.052, 0.053, 0.823);
-  const hide = standard(0x5c351f, 0.13, 0.61);
-  for (const s of sides) {
-    block(g, brass, 1.05, 0.54, s * 0.392, 0.061, 0.061, 0.043);
-    curve(g, hide, 0.014, [
-      [1.05, 0.559, s * 0.29],
-      [1.164, 0.52, s * 0.35],
-      [1.18, 0.28, s * 0.19],
-      [1.145, 0.187, s * 0.11],
+  const hide = standard(0x3a2114, 0, 0.72);
+  for (const s of sides)
+    curve(g, hide, 0.011, [
+      [1.047, 0.569, s * 0.29],
+      [1.13, 0.52, s * 0.33],
+      [1.16, 0.3, s * 0.2],
+      [1.135, 0.2, s * 0.11],
       [1.092, 0.25, 0],
-      [1.05, 0.562, s * 0.15],
+      [1.047, 0.569, s * 0.15],
     ]);
-  }
-  contact(g, 2.86, 1.48).position.y = 0.06;
 }
 
 function blanket(g) {
@@ -195,7 +106,7 @@ function handBell(g, brass, wood, iron) {
   // leather, so the rim describes a larger arc than the handle.
   // The hanger is one round bar, forged over at the top into a hook.
   curve(g, iron, 0.0135, [
-    [0.647, 0.585, 0.294],
+    [0.647, 0.408, 0.294],
     [0.647, 0.85, 0.294],
     [0.647, 1.08, 0.294],
     [0.643, 1.19, 0.296],
@@ -252,6 +163,50 @@ function handBell(g, brass, wood, iron) {
   return { handle, clapper };
 }
 
+// Brass that lives in a barn: brown in the hollows, bright where it's held.
+function tarnished() {
+  const brass = standard(0xa98350, 0.85, 0.34);
+  brass.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 vSpot;\nvoid main() {\n  vSpot = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `varying vec3 vSpot;${GRAINS}\nvoid main() {`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float dull = smoothstep(.3, .75, .6 * grains(vSpot * 34.) + .3 * grains(vSpot * 110.) + .1 * grains(vSpot * vec3(40., 700., 40.)));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .34, .27), dull);`,
+      )
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor += .26 * dull;");
+  };
+  brass.customProgramCacheKey = () => "tarnished brass";
+  return brass;
+}
+// Lamp glass: clear where you look straight through it, bright at its rim
+// and warm round the flame.
+function hotGlass() {
+  return new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    vertexShader: `
+      varying vec3 faces, eye; varying float up;
+      void main() {
+        vec4 at = modelViewMatrix * vec4(position, 1.);
+        faces = normalMatrix * normal; eye = -at.xyz; up = position.y;
+        gl_Position = projectionMatrix * at;
+      }`,
+    fragmentShader: `
+      varying vec3 faces, eye; varying float up;
+      void main() {
+        float rim = 1. - abs(dot(normalize(faces), normalize(eye)));
+        float near = exp(-pow((up - .07) / .055, 2.));
+        vec3 color = mix(vec3(.62, .66, .74), vec3(2.4, 1.15, .36), .25 + .75 * near);
+        gl_FragColor = vec4(color, .07 + .2 * near * (1. - rim) + .5 * pow(rim, 3.));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
 function oilLamp(g, iron, brass) {
   const lamp = add(g, new T.Group(), -0.664, 0.404, -0.118);
   spun(lamp, iron, 0, 0, 0, [
@@ -265,15 +220,35 @@ function oilLamp(g, iron, brass) {
     [0.05, 0.108],
     [0, 0.108],
   ]);
-  const fire = standard(0xffdc94, 0.039, 0.2, { emissive: 0xffab43, emissiveIntensity: 2.5 });
-  spun(lamp, fire, 0, 0.091, 0, [
+  // A flat wick in a brass burner, and the flame standing in clear glass.
+  spun(lamp, brass, 0, 0.1, 0, [
     [0.04, 0],
-    [0.071, 0.024],
-    [0.074, 0.062],
-    [0.045, 0.191],
-    [0.048, 0.214],
-    [0, 0.214],
+    [0.041, 0.012],
+    [0.026, 0.026],
+    [0.013, 0.031],
+    [0.011, 0.024],
+    [0, 0.024],
   ]);
+  const fire = new T.MeshBasicMaterial({ color: new T.Color(9, 4.6, 1.35) });
+  const flame = spun(lamp, fire, 0, 0.126, 0, [
+    [0, 0],
+    [0.011, 0.005],
+    [0.0155, 0.017],
+    [0.0125, 0.034],
+    [0.006, 0.052],
+    [0, 0.066],
+  ]);
+  flame.scale.z = 0.45;
+  const globe = spun(lamp, hotGlass(), 0, 0.091, 0, [
+    [0.04, 0],
+    [0.062, 0.018],
+    [0.073, 0.05],
+    [0.07, 0.09],
+    [0.056, 0.14],
+    [0.045, 0.18],
+    [0.046, 0.204],
+  ]);
+  globe.renderOrder = 2;
   spun(lamp, brass, 0, 0.289, 0, [
     [0, 0],
     [0.085, 0],
@@ -320,7 +295,7 @@ function oilLamp(g, iron, brass) {
     0.089,
   );
   halo.scale.setScalar(0.9);
-  return { lamp, fire, light };
+  return { lamp, flame, light };
 }
 
 // One distinct note travels with each possible outcome.
@@ -363,15 +338,15 @@ export async function sleigh(scene, materials) {
   const g = add(scene, new T.Group(), 0.22, -0.036, 0);
   g.rotation.y = 0.105;
   const { grain, iron } = materials;
-  const wood = joinery(grain, 0xb8793f), red = joinery(grain, 0x9a6d42, 0x761d16);
-  const brass = standard("#db9b4c", 0.78, 0.245);
-  chassis(g, wood, red, brass, iron);
+  const wood = joinery(grain, 0x7d5230);
+  const brass = tarnished();
+  fittings(g);
   blanket(g);
   const { capsule, capsuleFront } = tin();
   add(g, capsule, -0.218, 0.664, 0.012);
   capsule.rotation.y = -0.08;
   const { handle, clapper } = handBell(g, brass, wood, iron);
-  const { lamp, fire, light } = oilLamp(g, iron, brass);
+  const { lamp, flame, light } = oilLamp(g, iron, brass);
   const mail = add(g, new T.Group(), 0.134, 0.55, 0.022);
   const kraft = standard(0xc0975f, 0.02, 0.95);
   block(mail, kraft, 0, 0.009, 0, 0.206, 0.021, 0.298);
@@ -447,7 +422,7 @@ export async function sleigh(scene, materials) {
     handle.rotation.z = sway * 1.32;
     clapper.position.x = 0.041 * Math.sin(sinceBell * 18) * Math.exp(-sinceBell);
     light.intensity = 0.81 + 0.023 * Math.cos(t * 14) + 0.039 * Math.sin(t * 7.3);
-    fire.emissiveIntensity = light.intensity * 2.6;
+    flame.scale.y = 0.4 + light.intensity * 0.74;
   }
   return { g, load, update };
 }

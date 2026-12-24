@@ -1,5 +1,5 @@
-// Looking back through the school windows. The interior is a still taken in
-// this room: it slides with the eye behind the glass. The panes are old
+// Looking back through the school windows. The interior is five stills taken
+// in Room 4: they slide with the eye behind the glass. The panes are old
 // cylinder glass, each a little out of true, so what they mirror breaks from
 // one to the next and ripples within it.
 import * as T from "../../vendor/three.module.min.js";
@@ -27,6 +27,20 @@ export async function glazing(sky) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(noise(i), noise(i + vec2(1., 0.)), f.x), mix(noise(i + vec2(0., 1.)), noise(i + 1.), f.x), f.y);
       }
+      // Five square views from one spot: west fills the left half of the
+      // picture, then north and south over up and down.
+      vec3 seen(vec3 d) {
+        vec3 a = abs(d);
+        vec4 face; vec2 at;
+        if (a.z >= a.x && a.z >= a.y) { face = vec4(0., 0., .5, 1.); at = vec2(-d.x, d.y) / a.z; }
+        else if (a.x >= a.y) { face = vec4(d.x < 0. ? .5 : .75, .5, .25, .5); at = vec2(d.x < 0. ? -d.z : d.z, d.y) / a.x; }
+        else { face = vec4(d.y > 0. ? .5 : .75, 0., .25, .5); at = vec2(-d.x, d.y > 0. ? -d.z : d.z) / a.y; }
+        float texels = 1000. * face.w;
+        vec3 turn = fwidth(normalize(d));
+        float level = clamp(log2(max(1e-4, length(turn) * texels * .5)), 0., 4.);
+        float edge = exp2(level) / texels;
+        return textureLod(room, face.xy + face.zw * clamp(at * .5 + .5, edge, 1. - edge), level).rgb;
+      }
       void main() {
         vec3 ray = normalize(world - cameraPosition);
         vec2 seed = vec2(kind.a, kind.b) * 37.;
@@ -38,16 +52,12 @@ export async function glazing(sky) {
         // Snow fields under the horizon.
         mirrored = mix(mirrored, vec3(.34, .36, .46), smoothstep(.0, -.03, back.y));
         // The room behind is a box, so its walls slide past one another as
-        // you walk. The still was taken from inside this wall, looking in.
-        vec3 from = vec3(world.x * .83, world.y - .44, world.z - 6.) + vec3(ripple * .01, 0.);
+        // you walk. x runs south, z runs in from this wall.
+        vec3 from = vec3(world.x * .83, world.y - .36, world.z - 6.) + vec3(ripple * .01, 0.);
         vec3 way = ray * vec3(.83, 1., 1.) + vec3(1e-5);
-        vec3 far = (mix(vec3(-3.9, .32, 0.), vec3(3.9, 3.6, 8.6), step(0., way)) - from) / way;
-        vec3 hit = from + way * min(far.x, min(far.y, far.z)) - vec3(0., 1.35, .18);
-        vec2 at = vec2(-hit.x, hit.y) / max(hit.z, .5) / vec2(2.778, 1.5626) + .5;
-        vec3 inside = texture2D(room, clamp(at, .004, .996)).rgb;
-        // Past the edge of the still there is only the dim of the near corner.
-        vec2 past = max(vec2(0.), abs(at - .5) - .49);
-        inside = mix(vec3(.1, .055, .03), inside, exp(-14. * (past.x + past.y))) * vec3(.62, .52, .4) * kind.r;
+        vec3 far = (mix(vec3(-3.9, 0., 0.), vec3(3.9, 3.6, 8.6), step(0., way)) - from) / way;
+        vec3 inside = seen(from + way * min(far.x, min(far.y, far.z)) - vec3(0., 1.35, .85));
+        inside *= vec3(.62, .52, .4) * kind.r;
         inside += vec3(.006, .005, .005);
         // A buff roller shade, drawn to its own height behind the sash.
         float drawn = mix(1.05, 3.2, kind.g) - .16 * ray.y / max(.35, abs(ray.z));

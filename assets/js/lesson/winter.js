@@ -3,18 +3,15 @@
 import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, printed, seeded, canvasMap, tau, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { FRAME, softened } from "./outdoors.js";
+import { FRAME, SUN, softened } from "./outdoors.js";
 
 const { smoothstep, lerp } = T.MathUtils;
 
-// The sun has just cleared the woods: 27 degrees left of straight out from the
-// porch, as it is in the picture of the sky, and 12 and a half up.
-const AZIMUTH = 0.469, HEIGHT = 0.218;
-export const SUN = new T.Vector3(-Math.sin(AZIMUTH) * Math.cos(HEIGHT), Math.sin(HEIGHT), -Math.cos(AZIMUTH) * Math.cos(HEIGHT));
 export const SUNLIGHT = new T.Color(1, 0.7, 0.44).multiplyScalar(4.4);
 // Where shadows fall on level snow, and how long they are for each metre of
 // height.
-const FALL = { x: Math.sin(AZIMUTH), z: Math.cos(AZIMUTH), length: 1 / Math.tan(HEIGHT) };
+const AWAY = Math.hypot(SUN.x, SUN.z);
+const FALL = { x: -SUN.x / AWAY, z: -SUN.z / AWAY, length: AWAY / SUN.y };
 
 // How much sun reaches a point of snow past the shadow map: every tree lays
 // its own outline across the ground, softer towards the tip.
@@ -276,8 +273,8 @@ export async function winter(scene, low, light) {
   const [left, right, top, bottom, near, far] = FRAME;
   Object.assign(shadow.camera, { left, right, top, bottom, near, far });
   shadow.camera.updateProjectionMatrix();
-  shadow.bias = -0.00012;
-  shadow.normalBias = 0.012;
+  shadow.bias = low ? -0.00012 : -0.00004;
+  shadow.normalBias = low ? 0.012 : 0.004;
   scene.add(sunlight);
 
   const rand = seeded(19570215);
@@ -438,13 +435,13 @@ export async function winter(scene, low, light) {
     // Swept clear under the porch, and heaped against its skirting: lapped
     // up the boards in uneven drifts that thin out toward the steps.
     const side = Math.abs(x);
-    if (z > 3.17) y = lerp(Math.min(y, 0.2), y, smoothstep(side, 3.12, 3.6));
+    if (z > 3.34) y = lerp(Math.min(y, 0.2), y, smoothstep(side, 3.12, 3.6));
     if (r < 5.4) {
-      const off = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.14 - z));
-      if (off > 0 || side > 3.09) {
+      const off = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.25 - z));
+      if (z < 3.34 || side > 3.09) {
         const run = side > 3.09 ? z * 1.3 + 9 * Math.sign(x) : x * 1.3;
         const lap = 0.16 + 0.055 * Math.sin(run * 1.9 + 0.6) + 0.014 * Math.sin(run * 4.3);
-        const clear = z < 3.2 ? smoothstep(side, 1.2, 1.75) : 1;
+        const clear = z < 3.34 ? smoothstep(side, 1.2, 1.75) : 1;
         y += lap * clear * Math.exp(-off / (0.3 + 0.09 * Math.sin(run * 1.7))) * smoothstep(z, 1.6, 2.6);
         // The two drifts run together round the corner posts.
         const post = Math.hypot((side - 3.22) / 0.62, (z - 3.02) / 0.58);
@@ -470,7 +467,7 @@ export async function winter(scene, low, light) {
     y -= 0.034 * trail;
     y += 0.011 * crumb * ridge(beside - 0.071, 0.0006) * smoothstep(-x, -1.12, -0.9) + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
     // Where the drift meets the boards it sees little of the sky.
-    const near = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.14 - z));
+    const near = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.25 - z));
     const tucked = z > 1.6 ? 0.34 * Math.exp(-near / 0.11) + 0.12 * Math.exp(-near / 0.4) : 0;
     let shade = 0.96 - tucked + 0.095 * wind - 0.03 * trail + Math.min(0, y + 0.034 * trail) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
     if (r > 5.6) {

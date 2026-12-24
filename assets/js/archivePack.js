@@ -51,6 +51,11 @@ export const lessonAssets = [
     "image/webp",
   ]),
   ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
+  // The outside of the school, its photographed surfaces and its light.
+  ["assets/lesson/school/school.bin", "application/octet-stream"],
+  ["assets/lesson/school/ground.json", "application/json"],
+  ...["light", "ground", "paint", "wood", "stone", "brick", "bead"].map((name) => ["assets/lesson/school/" + name + ".webp", "image/webp"]),
+  ...["paint", "wood", "stone", "brick", "bead", "snow"].map((name) => ["assets/lesson/school/" + name + "-relief.jpg", "image/jpeg"]),
   ["assets/lesson/record.mp3", "audio/mpeg"],
   ["assets/archive/wood_detail.webp", "image/webp"],
 ];

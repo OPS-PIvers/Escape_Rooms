@@ -41,6 +41,7 @@ export async function schoolyard(low, sound, toast, exit) {
   const light = await groundLight();
   const [snow, sled] = await Promise.all([winter(scene, low, light), timber().then((materials) => sleigh(scene, materials))]);
   await schoolhouse(scene, scene.background, low);
+  const body = scene.children.filter((part) => part.userData.action === "sleigh");
   const door = new T.Mesh(new T.BoxGeometry(1.32, 2.26, 0.34), new T.MeshBasicMaterial({ visible: false }));
   door.position.set(0, 1.58, 5.95);
   door.userData.action = "door";
@@ -59,7 +60,7 @@ export async function schoolyard(low, sound, toast, exit) {
     scene.updateMatrixWorld();
     ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera);
     ray.far = 5;
-    const objects = [door];
+    const objects = [door, ...body];
     sled.g.traverseVisible((obj) => {
       if (obj.userData.action) objects.push(obj);
     });

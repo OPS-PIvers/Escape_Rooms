@@ -21,33 +21,48 @@ const SOFT = `
   float softSun(sampler2D depths, vec2 size, float bias, float radius, vec4 coord) {
     vec3 at = coord.xyz / coord.w;
     at.z += bias;
+    // How the surface itself falls away, so that it never shades itself.
+    vec3 faces = (vec4(normalize(vNormal), 0.) * viewMatrix).xyz;
+    vec2 falls = vec2(dot(faces, SUN_X), dot(faces, SUN_Y)) / max(.12, dot(faces, SUN_Z)) / SUN_SPAN.z;
     if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1. || at.z > 1.) return 1.;
     // Metres across the map, and along its depth.
-    const vec3 SPAN = vec3(SUN_SPAN);
     float sum = 0., count = 0.;
     for (int i = 0; i < 14; i++) {
       float r = sqrt((float(i) + .5) / 14.) * .13, a = float(i) * 2.39996;
-      float d = unpackRGBAToDepth(texture2D(depths, at.xy + r * vec2(cos(a), sin(a)) / SPAN.xy));
-      float before = step(d, at.z - .0002 - r * .008);
+      vec2 o = r * vec2(cos(a), sin(a));
+      float d = unpackRGBAToDepth(texture2D(depths, at.xy + o / SUN_SPAN.xy));
+      float before = step(d, at.z + dot(falls, o) - .0002 - r * .001);
       sum += d * before; count += before;
     }
     if (count < .5) return 1.;
-    float blur = clamp((at.z - sum / count) * SPAN.z * .0056, .0035, .13);
+    float blur = clamp((at.z - sum / count) * SUN_SPAN.z * .0056, .0075, .13);
     float lit = 0.;
     for (int i = 0; i < 28; i++) {
-      float r = sqrt((float(i) + .5) / 28.) * blur, a = float(i) * 2.39996 + .7;
-      lit += blur < .012 ? sunAt(depths, at.xy + r * vec2(cos(a), sin(a)) / SPAN.xy, at.z) : step(at.z, unpackRGBAToDepth(texture2D(depths, at.xy + r * vec2(cos(a), sin(a)) / SPAN.xy)));
+      // The middle and the rim first: where they agree there is no edge here.
+      float n = i < 3 ? float(i) : 30. - float(i), r = sqrt((n + .5) / 28.) * blur, a = n * 2.39996 + .7;
+      vec2 o = r * vec2(cos(a), sin(a)), to = at.xy + o / SUN_SPAN.xy;
+      float z = at.z + dot(falls, o) - r * .001;
+      lit += blur < .016 ? sunAt(depths, to, z) : step(z, unpackRGBAToDepth(texture2D(depths, to)));
+      if (i == 8 && (lit < .01 || lit > 8.99)) return lit / 9.;
     }
     return lit / 28.;
   }
   #endif`;
-// How the sun's shadow map is framed: left, right, top, bottom, near, far.
+// The sun has just cleared the woods: 27 degrees left of straight out from the
+// porch, as it is in the picture of the sky, and 12 and a half up.
+const AZIMUTH = 0.469, HEIGHT = 0.218;
+export const SUN = new T.Vector3(-Math.sin(AZIMUTH) * Math.cos(HEIGHT), Math.sin(HEIGHT), -Math.cos(AZIMUTH) * Math.cos(HEIGHT));
+// How its shadow map is framed: left, right, top, bottom, near, far.
 export const FRAME = [-13.6, 14.4, 9.2, -2.6, 1, 62];
+const triple = (v) => `vec3(${v.map((x) => x.toFixed(5)).join(", ")})`;
 export function softened(shader, low) {
   if (low) return;
   const [l, r, t, b, n, f] = FRAME;
+  const x = new T.Vector3(0, 1, 0).cross(SUN).normalize(), y = SUN.clone().cross(x);
+  const frame = { SUN_SPAN: [r - l, t - b, f - n], SUN_X: x.toArray(), SUN_Y: y.toArray(), SUN_Z: SUN.toArray() };
+  const known = Object.entries(frame).map(([name, v]) => `#define ${name} ${triple(v)}\n`).join("");
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <shadowmap_pars_fragment>", "#include <shadowmap_pars_fragment>\n" + SOFT.replace("SUN_SPAN", [r - l, t - b, f - n].map((v) => v.toFixed(2)).join(", ")))
+    .replace("#include <shadowmap_pars_fragment>", "#include <shadowmap_pars_fragment>\n" + known + SOFT)
     .replace("#include <lights_fragment_begin>", T.ShaderChunk.lights_fragment_begin)
     .replace("getShadow( directionalShadowMap[ i ]", "softSun( directionalShadowMap[ i ]");
 }

@@ -37,7 +37,8 @@ STRIPS = {
     "green": [(0.71, 0.985), (1.02, 1.25), (1.285, 1.49)],
     "deck": [(0.015, 0.285), (0.315, 0.585), (0.615, 0.885), (0.915, 1.185), (1.215, 1.485)],
 }
-STRIPS["rail"] = STRIPS["shingle"] = STRIPS["deck"]
+STRIPS["rail"] = STRIPS["shingle"] = STRIPS["slat"] = STRIPS["deck"]
+STRIPS["coach"] = STRIPS["green"]
 
 # What each finish sends back of the light that falls on it.
 SENDS = dict(
@@ -45,6 +46,7 @@ SENDS = dict(
     deck=(0.19, 0.18, 0.16), iron=(0.04, 0.04, 0.04), knob=(0.3, 0.12, 0.08), dark=(0.01, 0.01, 0.01), shingle=(0.13, 0.12, 0.11), sign=(0.08, 0.1, 0.08),
     enamel=(0.05, 0.12, 0.08), china=(0.75, 0.74, 0.7), bulb=(0.6, 0.5, 0.4), brick=(0.27, 0.13, 0.08), bead=(0.62, 0.64, 0.62), ice=(0.3, 0.35, 0.4),
     globe=(0.7, 0.66, 0.6), tin=(0.32, 0.33, 0.35), bell=(0.2, 0.14, 0.07), mortar=(0.35, 0.33, 0.3), clay=(0.35, 0.16, 0.09), rail=(0.15, 0.13, 0.11),
+    coach=(0.13, 0.03, 0.025), slat=(0.24, 0.17, 0.11),
 )
 GLOWS = dict(globe=(5.2, 3.1, 1.35), bulb=(26.0, 16.0, 7.5), china=(1.6, 1.0, 0.5))
 WARM = np.array((0.95, 0.52, 0.2))  # lamplight coming out through the panes

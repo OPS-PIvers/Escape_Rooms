@@ -4,7 +4,7 @@
 #   bash tools/setup_tools.sh
 #
 # The cloud environment's setup script builds the venv in /opt/escape-tools ahead of
-# time, so this usually only builds the light baker (a few seconds). In a container
+# time, so this usually only builds the two light bakers (a few seconds). In a container
 # without it, it installs everything (needs network and uv or python3.13).
 # Set ESCAPE_TOOLS to use another folder.
 set -euo pipefail
@@ -36,6 +36,12 @@ if [ ! -e "$LIB" ] || [ art/kit/irradiance.cpp -nt "$LIB" ]; then
   g++ -O3 -std=c++17 -shared -fPIC -fopenmp art/kit/irradiance.cpp -lembree4 -o "$LIB"
 fi
 
+SUN="$TOOLS/daylight.so"
+if [ ! -e "$SUN" ] || [ art/kit/daylight.cpp -nt "$SUN" ]; then
+  echo "Building $SUN"
+  g++ -O3 -march=native -std=c++17 -shared -fPIC -fopenmp art/kit/daylight.cpp -lembree4 -o "$SUN"
+fi
+
 echo "python: $PY"
-echo "baker:  $LIB"
+echo "bakers: $LIB (rooms), $SUN (outdoors)"
 echo "chrome: ${CHROMIUM_PATH:-Playwright bundled Chromium}"

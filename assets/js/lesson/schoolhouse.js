@@ -24,7 +24,8 @@ const FLAKES = `
   vec3 scan = texture2D(map, vScan).rgb;
   float bright = lum(scan);
   float worn = clamp(vWeather.a + fresh, 0., 1.);
-  float gone = smoothstep(.36 - .16 * worn, .46 - .16 * worn, bright) * smoothstep(.02, .3, worn);
+  float edge = .41 - .16 * worn, soft = max(.05, .75 * fwidth(bright));
+  float gone = smoothstep(edge - soft, edge + soft, bright) * smoothstep(.02, .3, worn);
   float film = clamp(pow(bright / .135, .55), .55, 1.25);
   vec3 bare = vec3(.25, .215, .18) * (.4 + 1.1 * bright);
   diffuseColor.rgb = mix(coat * mix(1., film, .55), bare, gone) * vWeather.rgb;`;
@@ -76,12 +77,14 @@ export async function schoolhouse(scene, sky, low) {
   const finishes = {
     paint: painted([0.73, 0.715, 0.67], 0, 0.95),
     green: painted([0.03, 0.066, 0.046], 0.1, 0.8),
+    coach: painted([0.15, 0.018, 0.014], -0.05, 0.75),
+    slat: scanned(wood, woodRelief, 1.5, { key: "slat", gloss: "roughnessFactor *= .8;" }, "vec3(3.1, 2.35, 1.6)"),
     sign: painted([0.022, 0.05, 0.036], 0, 1, { key: "sign", size: 1, ...letters, uniforms: { ...letters.uniforms, coat: { value: new T.Vector3(0.022, 0.05, 0.036) }, fresh: { value: 0 } } }),
     deck: scanned(wood, woodRelief, 1.5, { key: "deck" }, "vec3(2.9, 2.75, 2.55)"),
     rail: scanned(wood, woodRelief, 1.5, { key: "rail", depth: 1.3 }, "vec3(2.3, 2.05, 1.8)"),
     shingle: scanned(wood, woodRelief, 1.5, { key: "shingle" }, "vec3(2.1, 1.95, 1.8)"),
     stone: scanned(stone, stoneRelief, 1.7, { key: "stone", depth: 1.4 }),
-    brick: scanned(brick, brickRelief, 1.4, { key: "brick", depth: 1.3 }),
+    brick: scanned(brick, brickRelief, 1.4, { key: "brick", depth: 1.3 }, "vec3(.68, .6, .58)"),
     bead: scanned(bead, beadRelief, 1.8, { key: "bead" }, "vec3(1.3, 1.62, 1.8)"),
     snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 1.2, depth: 0.8, key: "snow", surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
     tin: plain(0x8d9196, 0.6, 0.5),
@@ -92,9 +95,9 @@ export async function schoolhouse(scene, sky, low) {
     enamel: plain(0x14402e, 0, 0.25),
     china: plain(0xe9e4d8, 0, 0.3, { emissive: 0xffb465, emissiveIntensity: 0.35 }),
     bulb: new T.MeshBasicMaterial({ color: new T.Color(9, 6.2, 3.4) }),
-    globe: new T.MeshBasicMaterial({ color: new T.Color(2.6, 1.75, 0.95) }),
+    globe: opal(2.7, 1.72, 0.86),
     mortar: plain(0x8a8379, 0, 1),
-    clay: plain(0x9a5a3a, 0, 0.9),
+    clay: plain(0x7a4c37, 0, 0.9),
     ice: plain(0xdfeaf2, 0, 0.12, { transparent: true, opacity: 0.55 }),
     glass,
   };
@@ -104,8 +107,21 @@ export async function schoolhouse(scene, sky, low) {
     part.castShadow = !["glass", "ice", "globe", "bulb"].includes(name);
     part.receiveShadow = true;
     part.userData.baked = true;
+    if (["coach", "slat"].includes(name)) part.userData.action = "sleigh";
   }
   notice(scene);
+}
+
+// Milk glass with a bulb in it: brightest where it faces you.
+function opal(...light) {
+  const glass = new T.MeshLambertMaterial({ color: 0x9a958c });
+  glass.onBeforeCompile = (shader) => {
+    shader.uniforms.lit = { value: new T.Vector3(...light) };
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "uniform vec3 lit;\nvoid main() {")
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += lit * mix(.34, 1., pow(max(0., dot(normal, normalize(vViewPosition))), 1.3));");
+  };
+  return glass;
 }
 
 // The name board, set in the plain slab letters of a country sign writer.
