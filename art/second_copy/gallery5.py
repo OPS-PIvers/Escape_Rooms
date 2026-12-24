@@ -21,6 +21,8 @@ from studio import box, group, item
 # puts the town sockets on it; case.js TOWNS has where each town is printed.
 MAP = dict(u=3.8, z=2.05, w=1.24, h=1.864)
 # The platform, and where each trunk stands on it: x, y, height, turn.
+# The mail drawer's cabinet under the map: the height of its foot.
+MAIL_Z = 0.7
 DEPOT = dict(x=8.35, y=12.0, w=2.5, d=4.1, h=0.12)
 WAGON = (8.75, 12.0)
 MILL = (12.02, 9.9)
@@ -33,6 +35,9 @@ def build():
     with on_wall(G5, "east", MAP["u"]), item("rail-map"):
         X.pin_map(MAP["w"], MAP["h"], picture2("g5_railroad.jpg"), MAP["z"], ("PRAIRIE\nLINES", "NORTHERN\nLINES", "RIVER\nLINES"))
         wall_light(3.16, 1.0, 5.0)
+        # Under it, the depot's mail drawer, worked by the three lamps.
+        with group((0, 0, MAIL_Z)):
+            X.wall_drawer(0.74, 0.25, 0.23, "mail-drawer", "MAIL")
     board_on(G5, "east", 1.75, "g5-letters", 1.5, title_size=0.1, top=2.5, fit=1.24)
     with on_wall(G5, "east", 5.9), item("frame-g5-flour"):
         framed(1.14, 0.752, 2.22, image="g5_flour.jpg")

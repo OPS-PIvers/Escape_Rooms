@@ -31,11 +31,18 @@ PARTS = ("hall", "rotunda", "g1", "g2", "g3", "g4", "g5", "g6", "storage")
 ONLY = tuple(p for p in os.environ.get("SECOND_COPY_ONLY", "").split(",") if p)
 
 # Pieces the game moves, opens or lets the player pick up.
-MOVING = {"store-door", "exit-door", "case-drawer", "map-drawer", "folder-white", "folder-blue", "relief-drawer", "strongbox-lid"}
+DRAWERS = {
+    # name: how far the light samples move with it, along (x, y).
+    "map-drawer": (0, 0.6),
+    "case-drawer": (-0.6, 0),
+    "relief-drawer": (0, -0.3),
+    "bench-drawer": (0, 0.36),
+    "mail-drawer": (-0.3, 0),
+    "log-drawer": (-0.4, 0),
+}
+MOVING = {"store-door", "exit-door", "folder-left", "folder-right", "strongbox-lid", *DRAWERS}
 NEEDLES = {f"gate-needle-{k}" for k in ("north", "south", "east")}
 MOVING |= NEEDLES
-PLATES = {f"plate-{y}" for y in (1837, 1851, 1854, 1855, 1863)}
-MOVING |= PLATES
 studio.fine.update(
     MOVING
     | {
@@ -66,9 +73,36 @@ studio.fine.update(
         "price-board",
         "fort-model",
         "voyageur-canoe",
+        "case-note",
+        "work-order",
+        "guard-clipboard",
+        "wet-floor",
+        "cart-board",
+        "delegate-desk",
+        "delegate-chair",
+        "listen-bench",
+        "cause-board",
+        "kit-case",
+        "flag-case",
+        "rail-map",
+        "mill-case",
+        "ore-case",
+        "mine-car",
+        "baggage-wagon",
+        "crosscut-saw",
+        "radio",
+        "radio-dial",
+        "tv",
+        "tv-screen",
+        "tv-knob",
+        "log-board",
+        "log-desk",
+        "capitol-case",
+        "guest-book",
+        "suffrage-banner",
     }
 )
-studio.fine_prefixes = ("bay-", "label-", "panel-")
+studio.fine_prefixes = ("bay-", "label-", "panel-", "listen-", "trunk-", "frame-")
 
 
 # Finishes view.js lays the banded stone picture over (kind 0.3).
@@ -100,12 +134,9 @@ class SecondCopy(Rules):
 
     def probes(self, name, points):
         # Light each drawer where it slides out to, not shut in its table.
-        if name == "map-drawer":
-            points[:, 1] += 0.6
-        if name == "case-drawer":
-            points[:, 0] -= 0.6
-        if name == "relief-drawer":
-            points[:, 1] -= 0.3
+        if name in DRAWERS:
+            points[:, 0] += DRAWERS[name][0]
+            points[:, 1] += DRAWERS[name][1]
         if name == "strongbox-lid":
             # Light the lid's underside where it swings open to (view.js
             # pivots.box: about its back hinge, 1.85 rad), so its baize
@@ -125,7 +156,7 @@ class SecondCopy(Rules):
     def charted(self, name, mat):
         # Light-atlas samples are not moved by probes(), so the drawers
         # keep vertex light, which is sampled where they slide out to.
-        return name not in ("map-drawer", "case-drawer", "relief-drawer", "strongbox-lid")
+        return name not in DRAWERS and name != "strongbox-lid"
 
     def density(self, name):
         return self.texels(name) * (0.5 if ONLY else 1)

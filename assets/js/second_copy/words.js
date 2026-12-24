@@ -61,7 +61,7 @@ export const BOARDS = {
   "g1-waters": {
     "g": 1,
     "title": "Three waters",
-    "body": "Rain that falls on Minnesota leaves for three seas. Some runs north to Hudson Bay, some south to the Gulf of Mexico, and some east through the Great Lakes to the Atlantic.\n\nNear Hibbing, one hill sheds water to all three."
+    "body": "Rain that falls on Minnesota leaves for three seas, and near Hibbing one hill sheds it all three ways.\n\nWater that reaches Gichigami goes on through the Great Lakes to the Atlantic. Water that joins Misi-ziibi ends in the Gulf of Mexico. The rest runs to Hudson Bay."
   },
   "g1-words": {
     "g": 1,

@@ -51,6 +51,8 @@ export const plateText = {
     after: "The same year Congress cancelled the Dakota treaties and forced most Dakota people out of Minnesota.",
   },
 };
+// The colour each plate's land is laid in, on the glass and in the notebook.
+export const plateTint = { 1837: "#c8553d", 1851: "#d69a2d", 1854: "#4b7f8c", 1855: "#5f8a4c", 1863: "#8a5a94" };
 export const plateTitle = (y, solved) => (solved ? (y === 1837 || y === 1851 ? "Treaties of " : "Treaty of ") + y : plateText[y].name);
 
 // ---- Gallery IV: the eight cards ------------------------------------------------
@@ -102,6 +104,9 @@ export const letterText = {
   },
 };
 
+// Where each set's three programs are on the dial.
+export const STATIONS = { radio: [58, 83, 125], tv: [2, 5, 11] };
+
 // ---- Gallery VI: six broadcasts --------------------------------------------------
 // Scripts written for the exhibit from the public record. No year is said
 // aloud, but each one can be placed from the walls and from the others.
@@ -117,7 +122,7 @@ export const programText = {
     title: "The truck drivers’ strike",
     set: "radio",
     label: "Special report",
-    body: "The streets of the Minneapolis market are quiet tonight. No truck moves without the union’s word. It is five years since the stock market crash. Governor Olson has called out the National Guard, and still the drivers say they won’t go back until the companies will talk to their union.",
+    body: "The streets of the Minneapolis market are quiet tonight. No truck moves without the union’s word. It is nearly five years since the stock market crash. Governor Olson has called out the National Guard, and still the drivers say they won’t go back until the companies will talk to their union.",
     why: "The market crashed in 1929, so this is 1934.",
   },
   ration: {

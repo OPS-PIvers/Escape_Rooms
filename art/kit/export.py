@@ -207,6 +207,42 @@ def light(o):
     ]
 
 
+def fewer(mat_index, materials, limit=256):
+    """Bring a big building under the format's 256 finishes: drop the ones
+    nothing wears, then let the nearest twins share one (same kind, no
+    glow), closest first."""
+    worn = {o.active_material for o in bpy.data.objects if hasattr(o.data, "materials")}
+    keep = sorted({mat_index[m] for m in worn if m})
+    look = {i: palette(materials[i])[1:] for i in keep}
+    share = {i: i for i in keep}
+
+    def tone(i):
+        c = np.clip(np.array(look[i][:3], float), 0, None) ** (1 / 2.2)
+        return np.concatenate((c, 0.35 * np.array(look[i][4:7], float)))
+
+    pairs = sorted(
+        (float(np.abs(tone(i) - tone(j)).max()), i, j)
+        for k, i in enumerate(keep)
+        for j in keep[k + 1 :]
+        if look[i][3] == look[j][3] and not look[i][7] and not look[j][7]
+    )
+    left, worst = len(keep), 0.0
+    for gap, i, j in pairs:
+        if left <= limit:
+            break
+        if share[i] == i and share[j] == j:
+            share[j] = i
+            left, worst = left - 1, gap
+    chosen = [i for i in keep if share[i] == i]
+
+    def root(i):
+        return i if share[i] == i else root(share[i])
+
+    place = {i: chosen.index(root(i)) for i in keep}
+    print(f"  {len(keep)} finishes worn, {len(chosen)} kept, twins within {worst:.3f}")
+    return {m: place[i] for m, i in mat_index.items() if i in place}, [materials[i] for i in chosen]
+
+
 def build_meshes(charts):
     materials = list(bpy.data.materials)
     mat_index = {m: i for i, m in enumerate(materials)}
@@ -221,6 +257,8 @@ def build_meshes(charts):
                 first[key] = len(materials)
                 materials.append(m)
             mat_index[m] = first[key]
+        if len(materials) > 256:
+            mat_index, materials = fewer(mat_index, materials)
     deps = bpy.context.evaluated_depsgraph_get()
     cache = {}
     groups = defaultdict(list)

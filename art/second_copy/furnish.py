@@ -650,12 +650,11 @@ def storage():
             text("ROTATION", 0, -0.0245, -0.05, 0.016, ebony, "Sans-Bold")
             for k in range(3):
                 box(0, -0.0242, -0.075 - k * 0.014, 0.09, 0.0004, 0.002, ebony, 0)
-    for name, x, board, label in (
-        ("folder-white", -0.26, F.archival_board, "REPUBLICAN COPY · 1857"),
-        ("folder-blue", 0.26, F.blue_board, "DEMOCRATIC COPY · 1857"),
-    ):
+    # Two folders alike: which copy is in which is for the slips on their
+    # covers to say, and props.js types those.
+    for name, x in (("folder-left", -0.26), ("folder-right", 0.26)):
         with item(name), group((CART[0] + x, CART[1], 0.91)):
-            museum.folder(0.48, 0.42, board, label)
+            museum.folder(0.48, 0.42, F.tag_buff)
 
 
 # ---- Gallery I ------------------------------------------------------------------
@@ -858,8 +857,7 @@ def cyl_roll(s=1.0):
 # The strongbox stands on the floor at the counter's east end, its lid
 # hinged at the back (the game opens it, view.js).
 STRONGBOX = (-8.15, 14.25)
-# Fixed: the trader's three unsettled entries (story.js ledger) come to 3,
-# 7 and 6 at the board's prices. The wheels as the last visitor left them.
+# The wheels as the last visitor left them (case.js BOX_START).
 STRONGBOX_DIGITS = (1, 4, 8)
 PRICES = [
     ("Copper kettle", 6),
@@ -871,40 +869,6 @@ PRICES = [
     ("Silver brooches, four", 1),
     ("Beads, one string", 1),
 ]
-# The open ledger's two pages, as written (story.js has the same entries).
-LEDGER_LEFT = (
-    "May the 1st.",
-    "The widow at the rice lake,",
-    "my wife\u2019s aunt, brings 9",
-    "beaver. Takes a blanket and",
-    "a fathom of cloth.",
-    ("Balance", "2"),
-    "",
-    "May the 4th.",
-    "My wife\u2019s father, from the",
-    "Pigeon River, brings 14",
-    "beaver. Takes a kettle, a",
-    "blanket and a knife.",
-    ("Balance", ""),
-)
-LEDGER_RIGHT = (
-    "May the 9th.",
-    "Her brother and his son,",
-    "back from the winter hunt,",
-    "bring 15. Take an axe, a",
-    "steel trap and a fathom",
-    "of cloth.",
-    ("Balance", ""),
-    "",
-    "May the 12th.",
-    "Our partner, who winters",
-    "with my wife\u2019s people,",
-    "brings 21. Takes two",
-    "blankets, a kettle and a",
-    "string of beads.",
-    ("Balance", ""),
-)
-HAND = str(atlas.ROOT / "assets/second_copy/fonts/PetitFormalScript-Regular.ttf")
 CHALK = str(atlas.ROOT / "assets/second_copy/fonts/Kalam-Regular.ttf")
 def picture2(file):
     """(material, uv) for a picture on the second sheet (atlas.SHEET2), or
@@ -950,7 +914,9 @@ def gallery2():
     with item("counter"), group((cx, cy, 0)):
         museum.trade_counter(COUNTER_W, COUNTER_D, COUNTER_H)
     with item("ledger"), group((cx + 0.15, cy - 0.12, top), rot=(0, 0, 0.04)):
-        museum.open_ledger(0.64, 0.44, LEDGER_LEFT, LEDGER_RIGHT, hand=HAND, rule_n=18)
+        # Ruled but blank: each game has its own open accounts, so props.js
+        # writes the entries (case.js ledger).
+        museum.open_ledger(0.64, 0.44, rule_n=18)
     with item("counter-goods"):
         _counter_goods(rnd, cx, cy, top)
     with item("strongbox"), group((STRONGBOX[0], STRONGBOX[1], 0)):

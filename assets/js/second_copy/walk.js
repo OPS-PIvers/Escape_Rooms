@@ -19,9 +19,9 @@ export const ease = (v) => v * v * (3 - 2 * v);
 export const PLAN = {
   storeDoor: { x0: -0.5, x1: 0.5, y0: 37.36, y1: 37.7 },
   stairDoor: { x0: 2.9, x1: 3.32, y0: 43.68, y1: 44.68 },
-  // Where each floor is, for footsteps: the galleries' oak boards (III, II
-  // and I, south to north), the storage concrete.
-  galleries: { x0: -12.6, x1: -4.4, y0: 0.2, y1: 23.8 },
+  // Where each floor is, for footsteps: the galleries' oak boards, three
+  // rooms down each side of the hall, and the storage concrete.
+  galleries: { x0: 4.4, x1: 12.6, y0: 0.2, y1: 23.8 },
   storeY: 37.68,
 };
 
@@ -112,16 +112,17 @@ export function posture(player) {
 export function floorAt(player) {
   const y = -player.z,
     g = PLAN.galleries;
-  if (player.x > g.x0 && player.x < g.x1 && y > g.y0 && y < g.y1) return "wood";
+  const x = Math.abs(player.x);
+  if (x > g.x0 && x < g.x1 && y > g.y0 && y < g.y1) return "wood";
   return y > PLAN.storeY ? "concrete" : "stone";
 }
 
-// 1:58 by the hall's fire doors: the class has just gone out to the buses.
+// Two o'clock, in Gallery III at the rope before the empty case.
 export const startPose = () => ({
-  x: 0.6,
-  z: -2.2,
+  x: -7.75,
+  z: -4.0,
   height: STAND,
-  yaw: 0.15,
-  pitch: 0.02,
+  yaw: -Math.PI / 2,
+  pitch: -0.16,
   crouch: false,
 });

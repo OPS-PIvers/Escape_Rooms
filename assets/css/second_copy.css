@@ -8,13 +8,17 @@ body.second-copy {
   background: #14110d;
 }
 
-/* The curator's handwriting and typed museum labels. */
+/* The curator's handwriting and typed museum labels. Paper cards set their
+   own paragraph type (archive.css, lesson.css), so these say it again for
+   the dialog. */
+.second-copy dialog article p.script,
 .script {
   font: 23px/1.4 Ink, cursive;
   color: #24305e;
   text-align: left;
   margin: 0 0 12px;
 }
+.second-copy dialog article p.type,
 .type {
   font: 15px/1.55 Type, "Courier New", monospace;
   color: #2a2a2a;
@@ -31,6 +35,7 @@ body.second-copy {
   box-shadow: 0 1px 4px #3a2a0a33;
   text-align: left;
 }
+.second-copy dialog article .ledger p,
 .ledger p {
   font: 20px/30px Ink, cursive;
   color: #4a2e1a;
@@ -109,4 +114,794 @@ dialog.timeline article button.choice {
 
 .keypad-read {
   min-width: 240px;
+}
+
+/* ---- Reading size -------------------------------------------------------
+   Museum paper is read, not deciphered: a book face at a steady size, with
+   handwriting and typing kept for what is handwritten or typed. */
+.second-copy dialog.paper > article > p:not(.script, .type, .tag-card, .source, .aside, .caption),
+.second-copy dialog.paper .board p,
+.second-copy dialog.paper .letter-page p {
+  font: 17px/1.5 Goudy, Georgia, serif;
+  color: #2b2016;
+  text-align: left;
+  margin: 8px 0 13px;
+}
+.second-copy dialog article small {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.second-copy dialog.paper .board p.lead {
+  font-size: 19px;
+}
+.second-copy dialog article p.source {
+  font: 13px/1.4 system-ui, sans-serif;
+  color: #6b553c;
+  text-align: left;
+  margin: 4px 0 12px;
+}
+.second-copy dialog article p.aside {
+  font: italic 15px/1.45 Goudy, Georgia, serif;
+  color: #cbbf9f;
+  text-align: left;
+  margin: 8px 0 10px;
+}
+.second-copy dialog:is(.paper, .journal) article p.aside {
+  color: #6b553c;
+}
+.second-copy dialog article .letter-page p + p {
+  text-indent: 1.2em;
+}
+.second-copy dialog article .letter-page p:last-child {
+  text-align: right;
+}
+.second-copy dialog article table.sheet {
+  display: table;
+  width: 100%;
+  aspect-ratio: auto;
+  margin: 6px 0 14px;
+  border-collapse: collapse;
+  background: #fffaf0a8;
+  box-shadow: none;
+  font: 16px/1.4 Goudy, Georgia, serif;
+  color: #2b2016;
+  text-align: left;
+  user-select: text;
+}
+.second-copy dialog article table.sheet td {
+  padding: 7px 12px;
+  border: 1px solid #b7a27c;
+}
+.second-copy dialog article table.sheet i {
+  font: 22px/1 Ink, cursive;
+  color: #24305e;
+}
+
+/* ---- The puzzle benches ------------------------------------------------- */
+.second-copy dialog.puzzle {
+  --gold: #e2bd72;
+}
+.second-copy dialog.wide {
+  width: min(96vw, 980px);
+}
+.second-copy dialog.puzzle > article > p {
+  text-align: left;
+  max-width: 68ch;
+  margin: 0 0 14px;
+}
+.second-copy dialog.wide > article > h2 {
+  text-align: left;
+  font-size: clamp(25px, 3vw, 34px);
+  margin: 2px 0 6px;
+}
+.second-copy dialog.wide > article > small {
+  display: block;
+  text-align: left;
+}
+.second-copy dialog.puzzle h3 {
+  font: 600 13px/1.3 system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: #e2bd72;
+  text-align: left;
+  margin: 0 0 6px;
+}
+.second-copy dialog.puzzle h3:not(:first-child) {
+  margin-top: 14px;
+}
+.second-copy article .bench-out {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  font: 16px/1.5 Goudy, Georgia, serif;
+  text-align: left;
+}
+
+/* Things you pick up: a plate, a letter, a broadcast. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.second-copy article .chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 12px;
+  min-height: 40px;
+  font: 15px/1.25 Goudy, Georgia, serif;
+  color: #2a2018;
+  background: #efe4c9;
+  border: 1px solid #c4ae7f;
+  border-radius: 3px;
+  text-align: left;
+}
+.second-copy article .chips button i {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #0004;
+}
+.second-copy article .chips button em {
+  font: 12px/1.2 system-ui, sans-serif;
+  color: #7a6440;
+}
+.second-copy article .chips button:is(:hover, :focus-visible) {
+  background: #fff6dd;
+}
+.second-copy article .chips button[aria-pressed="true"] {
+  background: #ffd98a;
+  border-color: #fff1c9;
+  box-shadow: 0 0 0 2px #e2bd72;
+}
+.second-copy article .chips button:disabled {
+  background: #c9bfa8;
+  opacity: 0.55;
+}
+/* Places you put it. */
+.rows {
+  display: grid;
+  gap: 5px;
+}
+.second-copy article .rows button {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 12px 0 0;
+  color: #2a2018;
+  background: #10201b;
+  border: 1px solid #5d7365;
+  border-radius: 3px;
+  text-align: left;
+  overflow: hidden;
+}
+.second-copy article .rows button b {
+  align-self: stretch;
+  display: grid;
+  place-content: center;
+  background: #b98f49;
+  font: 700 18px/1 Goudy, Georgia, serif;
+  font-variant-numeric: lining-nums;
+  color: #22170c;
+}
+.second-copy article .rows button span {
+  font: 16px/1.25 Goudy, Georgia, serif;
+  color: #ece3cc;
+  padding: 6px 0;
+}
+.second-copy article .rows button em {
+  grid-column: 2;
+  font: italic 14px/1.35 Goudy, Georgia, serif;
+  color: #bfd0c0;
+  padding: 0 0 7px;
+  margin-top: -4px;
+}
+.second-copy article .rows button:is(:hover, :focus-visible) {
+  background: #1b352c;
+  border-color: #e2bd72;
+}
+.second-copy article .rows button:disabled {
+  opacity: 1;
+}
+
+/* Gallery III: the land under glass. */
+.treaty-table {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  text-align: left;
+}
+.land-map {
+  position: relative;
+  border: 6px solid #6d4a2b;
+  box-shadow: 0 3px 14px #0008;
+  line-height: 0;
+}
+.land-map img {
+  width: 100%;
+  height: auto;
+}
+.land-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.land-map path {
+  fill-opacity: 0.5;
+  stroke: #1d1510;
+  stroke-width: 5;
+  stroke-opacity: 0.75;
+}
+.land-map path.picked {
+  fill-opacity: 0.68;
+  stroke: #fff3cf;
+  stroke-width: 9;
+  stroke-opacity: 1;
+}
+.treaties-done .land-map {
+  width: min(100%, 330px);
+  margin: 0 auto 12px;
+}
+.second-copy dialog.puzzle p.plate-words {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  font: 16px/1.45 Goudy, Georgia, serif;
+  color: #2a2018;
+  background: #f3ead2;
+  border-left: 4px solid #b98f49;
+  text-align: left;
+}
+
+/* Number wheels: the strongbox and the bench drawer. */
+.wheels {
+  display: inline-flex;
+  gap: 8px;
+  margin: 6px auto 4px;
+  padding: 12px 16px;
+  background: linear-gradient(#4a3a24, #2c2214);
+  border: 1px solid #8f713c;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 #c79f5a88,
+    0 3px 10px #0008;
+}
+.wheel {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.second-copy article .wheel button {
+  width: 62px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+.second-copy article .wheel output {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  margin: 0;
+  overflow: hidden;
+  color: #2a1d0c;
+  background: linear-gradient(#5b4522, #d9b565 32%, #f2d995 50%, #d0a955 68%, #4f3b1c);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #2b1d0b;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.wheel output i {
+  font: 17px/26px Goudy, Georgia, serif;
+  opacity: 0.45;
+}
+.wheel output b {
+  font: 700 27px/36px Goudy, Georgia, serif;
+}
+.wheel output:focus-visible {
+  outline: 2px solid #fff1c9;
+  outline-offset: 2px;
+}
+.second-copy article .wheel small {
+  font: 12px/1.2 system-ui, sans-serif;
+  letter-spacing: 0;
+  color: #e9d6ab;
+}
+.wheels.dates .wheel :is(button, output) {
+  width: 76px;
+}
+.second-copy article .wheel-out {
+  min-height: 1.5em;
+  margin: 4px 0 8px;
+}
+@keyframes held {
+  25% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wheels.held {
+    animation: held 0.16s 2;
+  }
+}
+/* Gallery I: where each dial points. */
+.dials {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+  text-align: left;
+}
+
+/* Gallery IV: eight cards, quiet and even. */
+.cause-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.second-copy article .cause-cards > button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  margin: 0;
+  padding: 10px 12px 11px;
+  min-height: 178px;
+  color: #2a2018;
+  background: #efe5cd;
+  border: 1px solid #a8946b;
+  border-radius: 2px;
+  box-shadow: 0 2px 8px #0007;
+  text-align: center;
+}
+.second-copy article .cause-cards small {
+  font: 700 13px/1 Goudy, Georgia, serif;
+  letter-spacing: 0;
+  color: #7a6440;
+}
+.cause-cards b {
+  font: 700 18px/1.2 Goudy, Georgia, serif;
+}
+.cause-cards span {
+  flex: 1;
+  font: italic 15px/1.35 Goudy, Georgia, serif;
+}
+.cause-cards button i {
+  font: 600 13px/1.25 Goudy, Georgia, serif;
+  color: #5c4a35;
+}
+.second-copy article .cause-cards > button:is(:hover, :focus-visible) {
+  background: #fbf3de;
+}
+.second-copy article .cause-cards > button[aria-pressed="true"] {
+  background: #ffe7b0;
+  box-shadow: 0 0 0 3px #e2bd72;
+}
+.second-copy article .cause-cards > button:disabled {
+  opacity: 1;
+}
+.cause-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.cause-foot .bench-out {
+  margin: 0;
+}
+
+/* Gallery V: the railroad map and its lamps. */
+.rail-table {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  text-align: left;
+}
+.rail-map {
+  position: relative;
+  border: 6px solid #6d4a2b;
+  box-shadow: 0 3px 14px #0008;
+  line-height: 0;
+}
+.rail-map img {
+  width: 100%;
+  height: auto;
+}
+.second-copy article .rail-map .town {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 7px 0 0;
+  height: 26px;
+  transform: translate(-13px, -50%);
+  color: #22170c;
+  background: #fbf2dbe8;
+  border: 1px solid #6d4a2b;
+  border-radius: 13px;
+  box-shadow: 0 1px 4px #0006;
+}
+.rail-map .town i {
+  display: grid;
+  place-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: radial-gradient(circle, #3b2410 34%, #c79a4e 40% 68%, #8a6426 72%);
+  font: 700 13px/1 system-ui, sans-serif;
+  color: #fff;
+}
+.rail-map .town.pinned i {
+  background: #a3281c;
+}
+.rail-map .town span {
+  font: 600 13px/1 Goudy, Georgia, serif;
+  white-space: nowrap;
+}
+.second-copy article .rail-map .town.left {
+  flex-direction: row-reverse;
+  padding: 0 0 0 7px;
+  transform: translate(calc(13px - 100%), -50%);
+}
+.second-copy article .rail-map .town:is(:hover, :focus-visible) {
+  background: #ffe7b0;
+  z-index: 2;
+}
+.letter-page.small {
+  margin: 10px 0 0;
+  padding: 12px 16px;
+  background: #f3ead2;
+  max-height: 260px;
+  overflow: auto;
+}
+.second-copy dialog.puzzle .letter-page p {
+  font: 16px/1.45 Goudy, Georgia, serif;
+  color: #2a2018;
+  margin: 0 0 8px;
+}
+.lamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 14px;
+}
+.second-copy dialog.puzzle .lamps p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 15px/1.3 Goudy, Georgia, serif;
+  color: #cbbf9f;
+}
+.lamps i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #4a2c14;
+  box-shadow: 0 0 0 3px #a37b38;
+}
+.lamps .lit i {
+  background: #ffd27a;
+  box-shadow:
+    0 0 0 3px #d3a550,
+    0 0 16px 4px #ffb347aa;
+}
+.second-copy dialog.puzzle .lamps p.lit {
+  color: #ffe3a6;
+}
+
+/* Gallery VI: the two sets and the program log. */
+.tuner {
+  text-align: left;
+}
+.knob {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px 0 12px;
+}
+.second-copy article .knob button {
+  width: 66px;
+  height: 66px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #c9a25a;
+  font: 700 20px/1 Goudy, Georgia, serif;
+  font-variant-numeric: lining-nums;
+  color: #f3dca6;
+  background: radial-gradient(circle at 40% 32%, #6a5a40, #2b2116 70%);
+}
+.second-copy article .knob button[aria-pressed="true"] {
+  color: #2b1a05;
+  background: radial-gradient(circle at 50% 45%, #ffe9b3, #f0a93a 78%);
+  box-shadow: 0 0 18px #ffb34788;
+}
+.set.tv .knob button[aria-pressed="true"] {
+  background: radial-gradient(circle at 50% 45%, #eef6ff, #86a7c6 78%);
+  box-shadow: 0 0 18px #a9d0ff77;
+}
+.second-copy dialog article p.caption {
+  margin: 0 0 10px;
+  padding: 13px 17px;
+  font: 17px/1.5 Goudy, Georgia, serif;
+  color: #f4ecd8;
+  background: #0b0e0d;
+  border: 1px solid #4b5a52;
+  border-radius: 4px;
+  text-align: left;
+}
+.second-copy dialog article p.caption small {
+  display: block;
+  color: #e2bd72;
+  margin-bottom: 4px;
+}
+.second-copy dialog article p.caption.off {
+  color: #9b947f;
+  font-style: italic;
+}
+.log-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: 20px;
+  align-items: start;
+  text-align: left;
+}
+.log-table .rows:only-child {
+  grid-column: 1 / -1;
+}
+.log-table .log-side .caption {
+  margin-top: 10px;
+}
+.whys {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font: 16px/1.45 Goudy, Georgia, serif;
+  text-align: left;
+}
+.whys li {
+  padding: 6px 0;
+  border-top: 1px solid #784a2e44;
+}
+
+/* Storage: two folders alike but for their slips. */
+.slips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 4px 0 14px;
+}
+.second-copy dialog.cart {
+  width: min(94vw, 620px);
+}
+.folder-slip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: linear-gradient(#cfb285, #bf9f6d);
+  border: 1px solid #94764a;
+  border-radius: 3px;
+  text-align: left;
+}
+.folder-slip.near {
+  box-shadow: 0 0 0 3px #a3702c;
+}
+.second-copy dialog article .folder-slip small {
+  color: #4b3416;
+  margin-bottom: 4px;
+}
+.folder-slip span {
+  padding: 1px 9px;
+  background: #f7f2e6;
+  font: 14px/1.6 "Courier New", Courier, monospace;
+  color: #221c16;
+}
+.folder-slip.gone {
+  opacity: 0.55;
+}
+.folder-slip button {
+  align-self: start;
+  margin-top: 10px !important;
+}
+.theory {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 12px;
+  text-align: left;
+}
+.theory label {
+  font: 600 14px/1.4 system-ui, sans-serif;
+}
+.theory select {
+  width: 100%;
+  min-height: 42px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  font: 16px/1.3 Goudy, Georgia, serif;
+  color: #2a2018;
+  background: #fffaf0;
+  border: 1px solid #a98d5c;
+  border-radius: 3px;
+}
+.second-copy dialog.paper p.note-draft {
+  margin: 10px 0;
+  padding: 10px 14px;
+  background: #fffaf0b0;
+  border-left: 3px solid #24305e55;
+}
+
+/* Beside the close button: hear the card read aloud, and the time. */
+#read-aloud {
+  position: absolute;
+  top: 8px;
+  right: 50px;
+  min-height: 38px;
+  padding: 0 11px;
+  font: 13px/1 system-ui, sans-serif;
+  color: var(--gold);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 19px;
+}
+#read-aloud:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
+#when {
+  position: absolute;
+  top: 17px;
+  left: 20px;
+  font: 600 13px/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  opacity: 0.85;
+}
+#when:empty {
+  display: none;
+}
+#when.late {
+  color: #c4472e;
+  opacity: 1;
+}
+#dawn #held {
+  font: 12px/1 system-ui, sans-serif;
+  font-style: normal;
+  opacity: 0.8;
+}
+#dawn #held:empty {
+  display: none;
+}
+
+/* The menu's visit picker. */
+.pace {
+  margin: 2px 0 16px;
+}
+.pace > span {
+  display: block;
+  font: 600 14px/1.4 system-ui, sans-serif;
+  margin-bottom: 7px;
+}
+#pace {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#pace button {
+  display: grid;
+  gap: 2px;
+  padding: 9px 15px;
+  text-align: left;
+  border: 1px solid #b3905899;
+  border-radius: 4px;
+  background: #1d1a13cc;
+  color: #f3e8cf;
+}
+#pace button b {
+  font: 600 16px/1.25 Goudy, Georgia, serif;
+}
+#pace button small {
+  font: 13px/1.3 system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #d3c39d;
+}
+#pace button[aria-pressed="true"] {
+  background: #e2bd72;
+  border-color: #fff0c4;
+  color: #23190b;
+}
+#pace button[aria-pressed="true"] small {
+  color: #4a381b;
+}
+
+/* Endings: the album and the code for the teacher. */
+.second-copy dialog article ul.album {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.album li {
+  padding: 8px 0;
+  border-top: 1px solid #784a2e44;
+  font: 16px/1.4 Goudy, Georgia, serif;
+  opacity: 0.62;
+}
+.album li.found {
+  opacity: 1;
+}
+.finish-code {
+  margin: 14px 0;
+  padding: 12px 16px;
+  background: #fffaf0b0;
+  border: 1px solid #b7a27c;
+  text-align: center;
+}
+.finish-code .code {
+  display: block;
+  font: 700 30px/1.3 "Courier New", Courier, monospace;
+  letter-spacing: 0.08em;
+  color: #22170c;
+}
+.second-copy article .read-aloud {
+  font: 14px/1 system-ui, sans-serif;
+}
+
+@media (max-width: 760px) {
+  .treaty-table,
+  .rail-table,
+  .log-table {
+    grid-template-columns: 1fr;
+  }
+  .land-map,
+  .rail-map {
+    max-width: 400px;
+    margin: 0 auto;
+  }
+  .cause-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .second-copy article .cause-cards > button {
+    min-height: 0;
+  }
+  .slips {
+    grid-template-columns: 1fr;
+  }
+}
+/* A Chromebook's short screen: the benches fit without scrolling. */
+@media (min-width: 761px) and (max-height: 800px) {
+  .second-copy dialog.wide {
+    padding: 24px 28px 18px;
+  }
+  .land-map img,
+  .rail-map img {
+    max-height: calc(92dvh - 210px);
+    width: auto;
+    max-width: 100%;
+  }
+  .land-map,
+  .rail-map {
+    justify-self: center;
+  }
+  .treaty-table,
+  .rail-table {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .second-copy article .cause-cards > button {
+    min-height: 150px;
+  }
+  .letter-page.small {
+    max-height: 200px;
+  }
 }

@@ -1235,6 +1235,44 @@ def pin_map(w, h, image, z=2.0, lines=(), lamp_item="map-lamp"):
     return -0.0255
 
 
+def wall_drawer(w=0.74, d=0.25, h=0.23, drawer="wall-drawer", title="MAIL"):
+    """A small oak cabinet hung on a +Y wall at y = 0, its foot at z = 0:
+    one deep drawer (item `drawer`) with a brass name plate and two ring
+    pulls, on a pair of shaped brackets. The drawer slides out toward -Y;
+    its baize floor is at z = 0.044, centred on y = -d / 2 - 0.003."""
+    mark("furniture", w=w, d=d, h=h)
+    box(0, -d / 2, h - 0.011, w + 0.04, d + 0.016, 0.022, oak, 0.005)
+    box(0, -d / 2 + 0.002, 0.011, w, d - 0.004, 0.022, oak, 0.004)
+    box(0, -0.007, h / 2, w - 0.02, 0.014, h - 0.03, oak, 0.002)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.011), -d / 2 + 0.002, h / 2, 0.022, d - 0.004, h - 0.03, oak, 0.003)
+        # Brackets: a quarter-round web under a short rail.
+        x = sx * (w / 2 - 0.1)
+        rows = []
+        for sy in (-1, 1):
+            rows.append([(x + sy * 0.013, 0, 0)] + [(x + sy * 0.013, -0.18 * cos(a), -0.15 * sin(a) - 0.002) for a in (i * pi / 16 for i in range(9))])
+        n = len(rows[0])
+        faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
+        mesh("Bracket", rows[0] + rows[1], faces, oak)
+    box(0, -0.014, -0.052, w - 0.24, 0.022, 0.1, oak, 0.003)
+    with item(drawer):
+        fw, fh = w - 0.05, h - 0.05
+        y = -d - 0.004
+        box(0, y, h / 2, fw, 0.02, fh, oak, 0.003)
+        trim(0, y - 0.011, h / 2, fw - 0.02, fh - 0.02, 0.009, 0.006, ebony)
+        box(0, y - 0.012, h / 2 + 0.028, 0.24, 0.004, 0.066, brass, 0.0015)
+        studio.text(title, 0, y - 0.0146, h / 2 + 0.028, 0.046, ebony, "Serif-Bold", spacing=1.25)
+        for sx in (-1, 1):
+            ring(sx * 0.22, y - 0.02, h / 2 - 0.006, 0.02, 0.0032, brass, rot=(pi / 2 - 0.2, 0, 0), n=24)
+            lathe(sx * 0.22, y - 0.01, h / 2 + 0.012, [(0, 0), (0.013, 0), (0.012, 0.004), (0, 0.006)], brass, n=20, rot=(pi / 2, 0, 0))
+        dd = d - 0.03
+        box(0, y + dd / 2 + 0.008, 0.037, fw - 0.02, dd, 0.009, F.pine_wood, 0)
+        box(0, y + dd / 2 + 0.008, 0.043, fw - 0.044, dd - 0.02, 0.002, F.drawer_baize, 0)
+        for sx in (-1, 1):
+            box(sx * (fw / 2 - 0.016), y + dd / 2 + 0.008, 0.085, 0.012, dd, 0.1, F.pine_wood, 0.001)
+        box(0, y + dd + 0.002, 0.085, fw - 0.02, 0.012, 0.1, F.pine_wood, 0.001)
+
+
 def newspaper(w, h, title, motto, dateline, columns, body=0.0125):
     """A newspaper's front page as set type, flat on a +Y wall face at
     y = 0 and centred on the origin: masthead, motto, a ruled dateline and

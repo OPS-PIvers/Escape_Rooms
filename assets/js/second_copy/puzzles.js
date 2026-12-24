@@ -11,7 +11,7 @@ import {
   BAYS, TAGS, PLATES, CHANNELS, SEAS, SEA_OF, BOX_START, CAUSES, MONTHS, CHARGE, CHARGE_START,
   TOWNS, LETTERS, LINES, PROGRAMS, ON_RADIO, THEORY, LOCK_OF, trayTags,
 } from "./case.js";
-import { esc, plateText, plateTitle, causeText, letterText, programText, slipText, folderName, tagHtml, theoryLabel, noteText } from "./story.js";
+import { esc, plateText, plateTint, plateTitle, STATIONS, causeText, letterText, programText, slipText, folderName, tagHtml, theoryLabel, noteText } from "./story.js";
 import { sound } from "./sound.js";
 import { asset } from "../archiveModel.js";
 
@@ -233,13 +233,12 @@ export function puzzles(app) {
     .then((r) => r.json())
     .then((d) => (lands = d))
     .catch(() => {});
-  const TINTS = { 1837: "#c8553d", 1851: "#d69a2d", 1854: "#4b7f8c", 1855: "#5f8a4c", 1863: "#8a5a94" };
   function landMap(shown, picked) {
     const [w, h] = lands?.page ?? [1370, 1620];
     const shapes = shown
       .map((y) =>
         (lands?.treaties[y] ?? [])
-          .map((p) => '<path d="M' + p.ring.map(([x, z]) => (x * w).toFixed(0) + " " + (z * h).toFixed(0)).join("L") + 'Z" fill="' + TINTS[y] + '" class="' + (y === picked ? "picked" : "") + '"/>')
+          .map((p) => '<path d="M' + p.ring.map(([x, z]) => (x * w).toFixed(0) + " " + (z * h).toFixed(0)).join("L") + 'Z" fill="' + plateTint[y] + '" class="' + (y === picked ? "picked" : "") + '"/>')
           .join(""),
       )
       .join("");
@@ -269,7 +268,7 @@ export function puzzles(app) {
       const rack = el("div", { class: "chips", role: "group", "aria-label": "Glass plates" });
       side.append(rack);
       for (const y of c.rack)
-        key(rack, "p" + y, '<i style="background:' + TINTS[y] + '"></i>' + esc(plateText[y].name) + (hung(y) ? " <em>on the map</em>" : ""), plateInHand === y, () => {
+        key(rack, "p" + y, '<i style="background:' + plateTint[y] + '"></i>' + esc(plateText[y].name) + (hung(y) ? " <em>on the map</em>" : ""), plateInHand === y, () => {
           plateInHand = plateInHand === y ? null : y;
           if (plateInHand) learn("plate:" + y);
           said = "";
@@ -637,7 +636,7 @@ export function puzzles(app) {
       const knob = el("div", { class: "knob", role: "group", "aria-label": set === "tv" ? "Channel" : "Station" });
       box.append(knob);
       list.forEach((_, i) =>
-        key(knob, "s" + i, (set === "tv" ? [2, 5, 11] : [58, 83, 125])[i] + "", i === at && s.on === set, () => {
+        key(knob, "s" + i, STATIONS[set][i] + "", i === at && s.on === set, () => {
           s[dial] = i;
           s.on = set;
           sound(set === "tv" ? "clunk" : "static");

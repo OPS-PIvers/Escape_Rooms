@@ -10,6 +10,8 @@ import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
 import { props } from "./props.js";
+import { slim } from "../kit/slim.js";
+import { sight } from "./sight.js";
 import { BARK_MEAN, FUR_MEAN, STONE_MEAN } from "./bark.js";
 
 const { clamp } = T.MathUtils;
@@ -85,12 +87,14 @@ function mount(scene, parts) {
   const slide = (name, axis, v) => {
     if (parts[name]) parts[name].position[axis] = v;
   };
-  const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0, reliefDrawer: 0, box: 0 };
-  const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4, reliefDrawer: 0.4, box: 0.9 };
+  const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0, reliefDrawer: 0, benchDrawer: 0, mailDrawer: 0, logDrawer: 0, box: 0 };
+  const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4, reliefDrawer: 0.4, benchDrawer: 0.5, mailDrawer: 0.5, logDrawer: 0.5, box: 0.9 };
+  // The endings that go out by the stairs.
+  const left = ["second", "halfstory", "mystery", "wrong", "cart"];
   function animate(s, dt) {
     const step = reduce.matches ? 1 : dt;
     let moving = false;
-    const goals = { store: s.storeOpen, stair: s.done && s.over !== "closing" && s.over !== "escorted", caseDrawer: s.caseOpen, mapDrawer: s.mapOpen, reliefDrawer: s.reliefOpen, box: s.boxOpen };
+    const goals = { store: s.storeOpen, stair: s.done && left.includes(s.over), caseDrawer: s.caseOpen, mapDrawer: s.mapOpen, reliefDrawer: s.reliefOpen, benchDrawer: s.benchOpen, mailDrawer: s.mailOpen, logDrawer: s.logOpen, box: s.boxOpen };
     for (const key in timing) {
       const v = advance(pose[key], goals[key], step / timing[key]);
       moving ||= v !== pose[key];
@@ -111,6 +115,11 @@ function mount(scene, parts) {
     slide("map-drawer", "z", -0.3 * ease(pose.mapDrawer));
     // The relief table's out of its south side (Three +z).
     slide("relief-drawer", "z", 0.3 * ease(pose.reliefDrawer));
+    // Gallery IV's bench opens north (Three -z); Gallery V's mail drawer
+    // and Gallery VI's desk open west (Three -x).
+    slide("bench-drawer", "z", -0.3 * ease(pose.benchDrawer));
+    slide("mail-drawer", "x", -0.18 * ease(pose.mailDrawer));
+    slide("log-drawer", "x", -0.3 * ease(pose.logDrawer));
     // The strongbox lid lifts its front up and back, past upright.
     if (pivots.box) pivots.box.rotation.x = -1.85 * ease(pose.box);
     return moving;
@@ -118,7 +127,7 @@ function mount(scene, parts) {
   return { pose, pivots, animate };
 }
 
-export async function createView({ progress, interact, sound, toast, pause, journal, save }) {
+export async function createView({ progress, interact, sound, toast, pause, journal, save, runs = () => true }) {
   const canvas = $("#room");
   const software = (() => {
     const probe = document.createElement("canvas").getContext("webgl2");
@@ -197,6 +206,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     W.loadFloor(),
   ]);
   const { parts, uniforms } = model;
+  slim(model.meshes);
   uniforms.dawn.value.anisotropy = software ? 1 : anisotropy;
   uniforms.dawn.value.wrapS = T.ClampToEdgeWrapping;
   uniforms.dawn.value.needsUpdate = true;
@@ -207,6 +217,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   sun.position.set(0.3, 3, 0.5);
   scene.add(sun);
   const live = props(scene, parts, uniforms);
+  // Draw only what the doorways let you see (sight.js). The doors turn on
+  // pivots and the live props stand in frames of their own.
+  const doors = new Set([parts["store-door"], parts["exit-door"]]);
+  const seeFrom = sight(
+    model.meshes.filter((m) => !doors.has(m.parent)),
+    live.frames(),
+  );
 
   const ray = new T.Raycaster();
   const keys = new Set();
@@ -292,6 +309,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     camera.fov = zoom ? fov * 0.57 : fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    seeFrom(player.x, player.z, pose.store > 0);
   }
   function apply(state, game) {
     settleInput();
@@ -340,7 +358,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (small) model.preview(true);
     if (!hit) return;
     const name = hit.object.name;
-    const far = /^(panel-|hall-frame|rotunda-frame|frame-g3|partition|timeline-title|building|fire-doors)/.test(name) ? 4.5 : /^bay-/.test(name) ? 3.2 : 2.2;
+    const far = /^(panel-|hall-frame|rotunda-frame|frame-|timeline-title|building|fire-doors|cause-board|rail-map|map-lamp|log-board|flag-case|on-air|clock|suffrage-banner)/.test(name) ? 4.5 : /^(bay-|tag-|wheel-tracks|price-board|case-note|work-order|cart-board)/.test(name) ? 3.2 : 2.2;
     if (hit.distance > far) {
       toast("Out of reach.");
       return;
@@ -520,10 +538,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const elapsed = Math.max(0, (now - last) / 1000);
     const dt = Math.min(elapsed, 0.12);
     last = now;
-    const paused = dialog.open;
     mixScene(player, dialog.open && dialog.classList.contains("paused"));
-    // The clock only runs while you're in the room, not while you read.
-    if (!paused) {
+    // The clock runs while you read, as it would for anyone (main.js
+    // clockRuns says when it holds).
+    if (runs()) {
       since += elapsed;
       if (since > 1) {
         s.elapsed += Math.floor(since);
