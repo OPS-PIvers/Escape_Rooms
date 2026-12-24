@@ -103,6 +103,7 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Opal globe pendant in a brass gallery | `passage.py::globe_lamp` | 0.37 × 0.37 × 0.65 | `y`, ceiling at 2.9 | — | — |
 | Picture strip lamp on two arms | `passage.py::board_lamp` | `length` × `reach` | wall frame | — | — |
 | Glazed notice board with typed sheets | `passage.py::notice_board` | 1.29 × 0.29 × 1.25 | wall frame | — | `name, sheets` |
+| Framed pilot chart, compass rose and lights | `passage.py::pilot_chart` | 1.82 × 0.32 × 1.42 | wall frame | — | light names (puzzle data) |
 | Gilt honours board | `passage.py::masters_board` | 1.3 × 0.2 × 1.3 | wall frame | — | `MASTERS` list |
 | Turned rail or steamed length of timber along a path | `wooden.py::rail` | parameters | points | — | — |
 | Survey range board and floor rose | `passage.py::range_board` | 1.7 × 2.1 × 2.5 | wall frame | — | — |
