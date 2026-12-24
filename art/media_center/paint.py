@@ -807,7 +807,7 @@ def surfaces(out):
     """The four pictures that repeat across whole surfaces, each its own
     texture (daylight.js). The carpet is 4 x 4 tiles of 60 cm. The chair
     cloth keeps the eight columns of triangles that repeat, the ninth being
-    odd: 40 x 45 cm, each column's line whole at the right edge. The other
+    odd, each column's line whole at the right edge. The other
     two are read as numbers, not seen: levels stretched to use the whole
     range."""
     photo("carpet-3.jpg").save(out / "carpet.webp", quality=74)

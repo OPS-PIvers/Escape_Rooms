@@ -101,8 +101,9 @@ export const albedo = `
   // The face-out novels and the small printed goods, each mapped to its
   // place on the sheet (layout.py::novel_uv, sheet_uv).
   if(surfaceKind>24.5&&surfaceKind<25.5)albedo=texture2D(coverMap,coords.xy).rgb;
-  // The tall chairs' cushions: 40 x 45 cm of cloth (seating._lay_cloth).
-  if(LINED)albedo=texture2D(chairMap,coords.xy/vec2(.4,.45)).rgb;
+  // The tall chairs' cushions: 44 x 50 cm of cloth (seating._lay_cloth), a
+  // little greyer than the picture, as in the photos.
+  if(LINED)albedo=texture2D(chairMap,coords.xy/vec2(.44,.495)).rgb*vec3(.77,.78,.79);
   // The tub chairs are covered in the same navy cloth as the tall ones,
   // laid from whichever sides a curve faces.
   if(CLOTH){
@@ -218,7 +219,7 @@ export const detail = `
     albedo*=1.+.10*(noise3(local*6.)-.5);
   }else if(family==28){
     // The lines are woven in, so only the cloth's own threads stand up.
-    height+=.00030*dot(texture2D(chairMap,coords.xy/vec2(.4,.45)).rgb,vec3(.3,.55,.15))*resolve(.0011,footprint);
+    height+=.00030*dot(texture2D(chairMap,coords.xy/vec2(.44,.495)).rgb,vec3(.3,.55,.15))*resolve(.0011,footprint);
   }else if(family==9&&n.y>.5&&coords.y>.5){
     // The top of a shelved book: leaves ruled across its thickness, darker
     // where they go down between the covers (books.py::_leaves).
