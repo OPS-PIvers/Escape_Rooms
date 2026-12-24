@@ -1,12 +1,12 @@
 # The Last Lesson: pictures
 
-Claude doesn't draw pictures with code (CLAUDE.md). One prop is waiting for a real one. Until it arrives, the drawing in the pupil's desk is a plain stand-in: a grey board and a few ruled lines.
+Claude doesn't draw pictures with code (CLAUDE.md). None are waiting. Write the prompt for the next one here.
 
-## Waiting
+## In the game
 
-### 1. The pencil drawing in a desk
+### The pencil drawing in a desk
 
-File: `assets/lesson/avery_sketch.webp` (1000 × 1300, under 120 KB). It replaces `drawing()` in `assets/js/lesson/keepsakes.js`.
+`assets/lesson/avery_sketch.webp` (1000 × 1300), from Paul on December 24, 2026, only compressed. It lies in one of the pupils' desks and shows full size on the page that opens with it. `drawing()` in `assets/js/lesson/keepsakes.js` and `.pupil-sketch` in `assets/css/lesson.css` cut the paper along the torn corners in the picture. The prompt it was made from:
 
 ```
 A child's pencil drawing on one small sheet of cheap school paper from 1957, scanned flat. In the game it lies in an open wooden school desk, 20 cm wide and 26 cm tall. The player sees it from about a metre away, then picks it up to look closely.

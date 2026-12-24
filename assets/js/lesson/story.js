@@ -290,7 +290,8 @@ export function keepsake(id, k, falseBottom) {
   const [, title, text] = keepsakes.find(([key]) => key === id);
   return [
     title,
-    "<p>" +
+    (id === "drawing" ? '<div class="pupil-sketch"><img src="assets/lesson/avery_sketch.webp" alt="A child’s pencil drawing of a teacher from behind, writing on a blackboard. Over her head is the smudge of a rubbed-out halo."></div>' : "") +
+      "<p>" +
       esc(text) +
       "</p>" +
       (falseBottom ? "<p>This desk is shallower than the others. When you knock on its floor, it sounds hollow.</p>" : ""),
