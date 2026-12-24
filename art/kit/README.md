@@ -9,6 +9,7 @@ These are the shared tools behind Night Shift's set, and any later room built th
 | `rules.py` | Default export rules. A room overrides them in its `stage.py` |
 | `export.py` | Builds a room, bakes its light and writes the `.bin` |
 | `irradiance.cpp` | The Embree light baker that `export.py` calls |
+| `compact.py` | Optional last step: stores a finished `.bin` in under half the bytes. `loadSet` gives back the same arrays |
 | `coplanar.py` | Lists faces of an exported room that share a plane and overlap (they flicker in the game) |
 | `contact_sheet.py` | Renders a thumbnail of each prop in a room's `catalog.py` |
 
