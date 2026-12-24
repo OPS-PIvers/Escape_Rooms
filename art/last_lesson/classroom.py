@@ -48,7 +48,7 @@ import random
 from random import Random
 
 from props import books, decor, doors, schoolroom, shelving
-from props.boiler_room import grained
+from props.boiler_room import grained, swept
 from props.seating import school_chair
 from layout import CARDS
 from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv, brickwork, mortar, pine, rafter, CORNER
@@ -291,8 +291,9 @@ def windows():
             w = WINDOW_W
             # Deep reveal and casing.
             for s in (-1, 1):
-                # Just proud of the plaster edge it covers.
-                box(s * (w / 2 + 0.0085), 0.016, (SILL + HEAD) / 2, 0.023, 0.168, HEAD - SILL, cream)
+                # A centimetre proud of the plaster edge it covers: any less
+                # and the dark cut end shows through at a glancing angle.
+                box(s * (w / 2 + 0.005), 0.016, (SILL + HEAD) / 2, 0.03, 0.168, HEAD - SILL, cream)
                 box(s * (w / 2 + 0.06), -0.08, (SILL + HEAD) / 2 + 0.05, 0.1, 0.025, HEAD - SILL + 0.1, oak, 0.006)
                 # The casing stands off the plaster on a ground of its own,
                 # above the wainscot's cap.
@@ -464,8 +465,13 @@ def platform():
             for a, b in spans:
                 box(x, (a + b) / 2, PLATFORM_H - 0.02, bw - 0.004, b - a, 0.04, floor_maple, 0.002)
         for a, b, front in ((x0 - 0.02, corner - 0.02, setback), (corner - 0.02, x1 + 0.02, PLATFORM_Y)):
-            box((a + b) / 2, front - 0.005, PLATFORM_H - 0.02, b - a + 0.008, 0.05, 0.045, oak, 0.012)
+            # The long front length runs out past the side ones.
+            c, e = (a - 0.03, b + 0.03) if front == PLATFORM_Y else (a - 0.004, b + 0.004)
+            box((c + e) / 2, front - 0.005, PLATFORM_H - 0.02, e - c, 0.05, 0.045, oak, 0.012)
             box((a + b) / 2, front + 0.01, 0.084, b - a, 0.02, 0.152, oak, 0.004)
+        # The nosing turns the corners, butted to the front lengths.
+        for x, a, b in ((corner - 0.025, PLATFORM_Y + 0.02, setback - 0.03), (x1 + 0.025, PLATFORM_Y + 0.02, HALF_Y - 0.036)):
+            box(x, (a + b) / 2, PLATFORM_H - 0.02, 0.05, b - a, 0.045, oak, 0.012)
         # The side boards start behind the front ones, which hide their ends.
         for x, a, b in ((x0 - 0.01, setback, HALF_Y), (corner - 0.01, PLATFORM_Y, setback),
                         (x1 + 0.01, PLATFORM_Y, HALF_Y)):
@@ -958,22 +964,28 @@ def globe():
             lathe(0, 0, 0, [(0, 0), (0.22, 0), (0.22, 0.03), (0.16, 0.05), (0.05, 0.08), (0.035, 0.12), (0.05, 0.3), (0.03, 0.5), (0.045, 0.56), (0.02, 0.6), (0, 0.6)], oak, 32)
             for a in (0, tau / 3, 2 * tau / 3):
                 bar((0.05 * cos(a), 0.05 * sin(a), 0.1), (0.24 * cos(a), 0.24 * sin(a), 0.02), 0.014, oak, n=10)
-            # Meridian half-ring and the horizon ring.
-            ring(0, 0, 0.92, r + 0.035, 0.012, brass, (0, pi / 2, 0))
+            # The horizon ring, and a half meridian slung under the ball in
+            # the plane of its tilt. It stops at the ring, so the top can open.
             ring(0, 0, 0.92, r + 0.05, 0.01, brass)
-            box(0, 0, 0.62, 0.03, 0.03, 0.08, brass, 0.004)
+            swept([((r + 0.035) * cos(a), 0, 0.92 - (r + 0.035) * sin(a)) for a in (pi * k / 48 for k in range(49))], 0.0115, brass, 20)
+            for s in (-1, 1):
+                ball(s * (r + 0.04), 0, 0.92, 0.021, 0.015, 0.0165, brass)
+            lathe(0, 0, 0.595, [(0, 0), (0.024, 0), (0.026, 0.006), (0.017, 0.016), (0.0165, 0.05), (0.023, 0.062), (0.023, 0.084), (0, 0.084)], brass, 32)
         with group((gx, gy, centre), rot=(0, tilt, 0)):
             v, f, uv = globe_mesh(r, False)
             mesh("Globe south", v, f, atlas, True, uvs_for(f, uv))
             # It opens on a pasteboard bowl with a felt-covered floor.
             schoolroom.globe_bowl(r, False, 0.1)
-            bar((0, 0, -r - 0.06), (0, 0, -r + 0.01), 0.004, brass, n=8)
+            # The south pin turns in a boss on the meridian.
+            bar((0, 0, -r - 0.045), (0, 0, -r + 0.006), 0.0055, brass, n=16)
+            lathe(0, 0, -r - 0.062, [(0, 0), (0.007, 0.001), (0.0165, 0.007), (0.0185, 0.0165), (0.0165, 0.041), (0.012, 0.046), (0, 0.046)], brass, 28)
     with item("globe-top"), up_close():
         with group((gx, gy, centre), rot=(0, tilt, 0)):
             v, f, uv = globe_mesh(r, True)
             mesh("Globe north", v, f, atlas, True, uvs_for(f, uv))
             schoolroom.globe_bowl(r, True)
-            bar((0, 0, r - 0.01), (0, 0, r + 0.06), 0.004, brass, n=8)
+            # The hour dial at the north pole, and the knob that lifts the lid.
+            lathe(0, 0, r - 0.004, [(0, 0), (0.034, 0), (0.036, 0.003), (0.036, 0.0065), (0.034, 0.008), (0.009, 0.0085), (0.0065, 0.013), (0.006, 0.02), (0.0105, 0.026), (0.0125, 0.033), (0.0095, 0.04), (0.004, 0.0435), (0, 0.044)], brass, 40)
             # Two brass setting rings: latitude and longitude, engraved.
             ring(0, 0, 0.0, r + 0.006, 0.004, brass)
 
@@ -1141,12 +1153,13 @@ def pendants():
     for x in (-2.0, 2.0):
         for y in (-1.6, 1.2):
             with item("pendant"), up_close():
-                bar((x, y, HEIGHT - 0.2), (x, y, HEIGHT - 0.85), 0.008, brass, n=8)
+                bar((x, y, HEIGHT - 0.04), (x, y, HEIGHT - 0.85), 0.008, brass, n=20)
                 lathe(x, y, HEIGHT - 0.92, [(0, 0), (0.06, 0), (0.07, 0.04), (0.03, 0.07), (0, 0.08)], brass, 20)
                 # A smooth opal globe, turned as a profile so it stays round.
                 r = 0.15
                 lathe(x, y, HEIGHT - 1.08 - r, [(r * sin(t * pi / 16), r - r * cos(t * pi / 16)) for t in range(17)], opalescent, 40)
-                cyl(x, y, HEIGHT - 0.2, 0.06, 0.02, brass, n=20)
+                # The canopy, screwed up tight against the plaster.
+                lathe(x, y, HEIGHT - 0.064, [(0, 0), (0.0125, 0), (0.0145, 0.004), (0.0145, 0.012), (0.012, 0.016), (0.024, 0.021), (0.046, 0.034), (0.06, 0.05), (0.065, 0.058), (0.067, 0.064), (0, 0.064)], brass, 48)
             light((x, y, HEIGHT - 1.1), 56, "ffd8a8", 0.15)
 
 
@@ -1213,7 +1226,11 @@ def hatch():
     cx = (x0 + x1) / 2
     with item("hatch"):
         w, d = x1 - x0 - 0.01, y1 - y0 - 0.01
-        box(cx, (y0 + y1) / 2, HEIGHT - 0.005, w, d, 0.03, cream, 0.002)
+        box(cx, (y0 + y1) / 2, HEIGHT - 0.005, w - 0.078, d - 0.078, 0.03, cream, 0.002)
+        # Framed in pine, whose edge is what shows when it's up.
+        for s in (-1, 1):
+            box(cx + s * (w / 2 - 0.02), (y0 + y1) / 2, HEIGHT - 0.005, 0.04, d, 0.03, rafter, 0.0015)
+            box(cx, (y0 + y1) / 2 + s * (d / 2 - 0.02), HEIGHT - 0.005, w - 0.08, 0.04, 0.03, rafter, 0.0015)
         # Its back, seen from the attic: ledged boards, and strap hinges.
         rng = random.Random(8)
         for k in range(5):

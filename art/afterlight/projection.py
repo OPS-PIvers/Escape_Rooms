@@ -21,14 +21,21 @@ def lockers():
                 box(0,.254,1.024,.51,.05,1.993,teal,.009)
                 for side_sign in (-1,1):
                     box(.245*side_sign,0,1.024,.023,.563,1.993,teal,.005)
-                for z in (.048,.589,1.114,1.649,1.991):
+                    # The lip the door shuts against.
+                    box(.228*side_sign,-.262,1.026,.011,.037,1.93,teal,.001)
+                for z in (.048,.589,1.114,1.649):
                     box(0,0,z,.478,.537,.036,teal,.005)
+                box(0,0,2.0015,.512,.565,.038,teal,.0185)
                 with group((0,0,.61)):
                     for i,m in enumerate((hide,blue,wood)):
                         box(.068,.014,.031+i*.074,.262,.276,.071,m,.004,(0,0,-.041+i*.119))
                     jar(-.147,-.107,0,.328,bottle,'R')
                 for i in range(3):jar(-.137+.138*i,.03,1.669,.286,cream,'LS')
                 light((0,-.236,1.535),2.4,'ffdb9d',.03)
+                # Its bulb sits in a cup under the shelf above the reel.
+                with up_close():
+                    lathe(0,-.236,1.631,[(0,0),(.0230,0),(.0240,-.0012),(.0240,-.0100),(.0225,-.0125),(0,-.0125)],brass,48)
+                    lathe(0,-.236,1.631,[(.0110,-.0125),(.0118,-.0180),(.0165,-.0260),(.0190,-.0350),(.0180,-.0440),(.0135,-.0510),(.0070,-.0545),(0,-.0555)],locker_bulb,48)
                 with item('mov-reel'),up_close():
                     cyl(0,-.12,1.29,.152,.042,bronze,front)
                     for y in (-.145,-.095):
@@ -40,19 +47,24 @@ def lockers():
                     cyl(0,-.172,1.29,.021,.021,brass,front)
                     plaque('ORIGINAL',0,-.237,1.157,.244,.05,red)
             with item('mov-locker' if j==1 else 'lockers'),up_close():
-                box(x,-.292,1.026,.479,.041,1.93,mint,.012)
+                # Kit's door opens, so it is a thin leaf that closes on its frame.
+                if j==1:box(x,-.29675,1.026,.479,.0315,1.93,mint,.0115)
+                else:box(x,-.292,1.026,.479,.041,1.93,mint,.012)
+            # Kit's fittings are a piece of their own, so that they shade the door
+            # they ride on. The door itself throws no shadow: it opens.
+            with item('mov-lockerfit' if j==1 else 'lockers'),up_close():
                 plaque(['N. ROSS','K. ROSS','I. HALL'][j],x,-.318,1.477,.269,.064)
                 for z in (.218,1.657):
                     for i in range(5):
                         box(x,-.318,z+i*.042,.313,.014,.019,iron,.005)
-                        box(x,-.325,z+i*.042+.008,.322,.021,.012,teal,.005,(-.281,0,0))
+                        box(x,-.325,z+i*.042+.008,.322,.021,.012,mint,.005,(-.281,0,0))
                 # A lever latch on its plate, with the key's lock under it.
                 box(x+.156,-.3155,1.0275,.058,.008,.230,steel,.003)
                 for z in (.926,1.129):screw(x+.156,-.3200,z)
                 cyl(x+.156,-.327,1.096,.0170,.018,steel,front,.002,40)
                 cyl(x+.156,-.343,1.096,.0125,.016,steel,front,.002,40)
-                rail=[(x+.156,-.3490,1.1105,.0050),(x+.156,-.3490,1.1085,.0086),(x+.156,-.3490,1.1020,.0098),(x+.156,-.3490,1.0900,.0097),(x+.156,-.3490,1.0500,.0088),(x+.156,-.3490,1.0165,.0080),(x+.156,-.3490,1.0110,.0070),(x+.156,-.3490,1.0090,.0045)]
-                loft([[(px+w*cos(k*tau/16),py+.0052*sin(k*tau/16),pz) for k in range(16)] for px,py,pz,w in rail],steel)
+                rail=[(x+.156,-.3490,1.1118,.0022),(x+.156,-.3490,1.1105,.0056),(x+.156,-.3490,1.1085,.0086),(x+.156,-.3490,1.1020,.0098),(x+.156,-.3490,1.0900,.0097),(x+.156,-.3490,1.0500,.0088),(x+.156,-.3490,1.0165,.0080),(x+.156,-.3490,1.0110,.0070),(x+.156,-.3490,1.0090,.0045)]
+                loft([[(px+w*cos(k*tau/24),py+min(.0052,w*.8)*sin(k*tau/24),pz) for k in range(24)] for px,py,pz,w in rail],brass)
                 cyl(x+.156,-.3225,.965,.0125,.010,brass,front,.0015,36)
                 box(x+.156,-.3280,.965,.0024,.0012,.0100,black,0)
                 for z in (.30,1.80):
@@ -62,17 +74,38 @@ def lockers():
                     for k in range(3):
                         cyl(-.141+k*.088,-.329,1.058,.034,.034,iron,front)
                         ring(-.141+k*.088,-.351,1.058,.031,.004,brass,front)
+        # The back of Kit's door: the folded edge, two stiffeners, the slots
+        # behind the louvres, and the works of the lock and its three wheels.
+        with item('mov-lockerback'),up_close():
+            y=-.281
+            for s in (-1,1):box(.2105*s,y,1.026,.023,.016,1.884,mint,.006)
+            for z in (.0965,1.9555):box(0,y,z,.398,.016,.024,mint,.003)
+            for z in (.505,1.565):box(0,y-.001,z,.398,.016,.052,mint,.005)
+            for z in (.218,1.657):
+                for i in range(5):
+                    box(0,y,z+i*.042-.002,.306,.0016,.0125,black,.0004)
+                    box(0,y+.0014,z+i*.042+.0075,.316,.0042,.0075,mint,.0018)
+            box(.139,y+.005,1.015,.082,.018,.150,steel,.003)
+            for dx in (-.031,.031):
+                for z in (.9525,1.0775):
+                    cyl(.139+dx,y+.0148,z,.0048,.0022,brass,front,.0006,20)
+                    box(.139+dx,y+.0160,z,.0070,.0004,.0011,black,0,(0,.5,0))
+            box(-.053,y+.0035,1.058,.262,.010,.020,steel,.002)
+            for k in range(3):
+                cyl(-.141+k*.088,y+.0050,1.058,.0300,.0120,iron,front,.0016,44)
+                cyl(-.141+k*.088,y+.0122,1.058,.0090,.0030,brass,front,.0008,28)
         for x in (-.43,.37):
             with up_close(),group((x,.01,2.0205),(0,0,.05 if x>0 else -.035)):
                 suitcase(.62 if x<0 else .54,.40 if x<0 else .36,.215 if x<0 else .18,label='I. HALL' if x>0 else None)
-    with item('mov-photo'):
-        with group((.047,-.329,1.266),(0,.127,0)):
-            # The game puts the picture itself on this mount (apparatus.js).
-            box(0,0,0,.150,.0022,.182,linen,.0006)
-            # A flat magnet holds it to the door.
-            lathe(0,-.0011,.079,[(0,0),(.0098,0),(.0104,.0007),(.0104,.0034),(.0097,.0042),(0,.0042)],black,36,front)
-            typeface('HOME   /   1964',0,-.0014,-.0745,.0105,ink)
+    with item('mov-photo'),up_close():
+        # The snapshot itself is drawn by the game (apparatus.js). A domed enamel
+        # magnet in a steel cup holds it to the door.
+        with group((.047,-.3125,1.266),(0,.127,0)):
+            lathe(0,-.0020,.079,[(0,0),(.0104,0),(.0108,.0005),(.0108,.0020),(.0103,.0025),(0,.0025)],steel,40,front)
+            lathe(0,-.0043,.079,[(0,0),(.0098,0),(.0098,.0010),(.0088,.0026),(.0068,.0038),(.0040,.0046),(.0014,.0049),(0,.0049)],magnet,40,front)
 
+locker_bulb=material('Locker bulb','fff2dd',emit=('ffda98',3.4))
+magnet=material('Magnet enamel','a3271c',.3,coat=.4)
 becket=material('Canvas becket','b9a985',.9,speckle=60)
 
 def notice():

@@ -4,6 +4,7 @@ import {
   add,
   mesh,
   softBox,
+  frameGeometry,
   lathe,
   standard,
   printed,
@@ -13,6 +14,7 @@ import {
   contact,
   seeded,
 } from "../kit/craft.js";
+import { GRAINS } from "./grains.js";
 
 function label(text, sub, color, ink) {
   return canvasMap(
@@ -173,10 +175,42 @@ export function prize() {
   return g;
 }
 
+// Stove enamel on tinplate that has been under a floor since 1947: dull in
+// patches, scuffed to bright metal, with a freckle of rust in the scratches.
+function enamelled(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vTinAt;\nvoid main() {")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n  vTinAt = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `varying vec3 vTinAt;${GRAINS}\nvoid main() {`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float close = 1. - smoothstep(1.4, 5., length(vViewPosition));
+        float handled = .6 * grains(vTinAt * 14.) + .4 * grains(vTinAt * 47.);
+        float peel = .5 * grains(vTinAt * vec3(61., 74., 58.) + 9.) + .32 * grains(vTinAt * vec3(190., 170., 210.)) + .18 * grains(vTinAt * 620.);
+        float chip = smoothstep(.8, .815, peel + .06 * handled);
+        float scratch = smoothstep(.8, .9, grains(vec3(vTinAt.x * 30. + vTinAt.z * 900. + vTinAt.y * 700., vTinAt.y * 14., vTinAt.x * 340.))) * smoothstep(.5, .62, grains(vTinAt * 23. + 5.)) * close;
+        float speck = grains(vTinAt * 1400.);
+        diffuseColor.rgb *= .8 + .42 * handled + .1 * (speck - .5) * close;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.3, .32, .29), .4 * scratch);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.15, .07, .035), vec3(.24, .23, .2), smoothstep(.45, .7, grains(vTinAt * 260.))), chip);`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + .34 * (handled - .42) + .2 * chip + .07 * (speck - .5), .2, 1.);`,
+      );
+  };
+  material.customProgramCacheKey = () => "enamelled tin";
+  return material;
+}
+
 export function tin() {
   const g = new T.Group();
   g.name = "capsule";
-  const green = standard("#354f41", 0.37, 0.42);
+  const green = enamelled(standard("#354f41", 0.3, 0.44));
   const edge = standard("#766b51", 0.65, 0.38);
   const brass = standard("#c49352", 0.66, 0.31);
   const panel = new T.MeshStandardMaterial({ roughness: 0.64, metalness: 0.16 });
@@ -212,6 +246,28 @@ export function tin() {
     ),
   );
   for (const x of [-0.055, 0.055]) block(lid, brass, 0.028, 0.007, 0.032, x, 0.017, 0.2);
+  // Stiffening beads pressed into the lid and the sides, and a rolled rim.
+  const bead = (p, w, h, x, y, z, rx, ry) => {
+    const frame = add(p, mesh(frameGeometry(w, h, 0.0065, 0.0008), green), x, y, z);
+    frame.rotation.set(rx, ry, 0);
+  };
+  bead(lid, 0.258, 0.357, 0, 0.0138, 0.2, -Math.PI / 2, 0);
+  for (const s of [-1, 1]) bead(g, 0.33, 0.15, s * 0.1498, -0.01, 0, 0, (s * Math.PI) / 2);
+  bead(g, 0.23, 0.15, 0, -0.01, -0.1998, 0, Math.PI);
+  for (const s of [-1, 1]) {
+    const along = add(lid, mesh(new T.CylinderGeometry(0.0034, 0.0034, 0.407, 12), green), s * 0.1545, -0.0125, 0.2);
+    along.rotation.x = Math.PI / 2;
+    const across = add(lid, mesh(new T.CylinderGeometry(0.0034, 0.0034, 0.309, 12), green), 0, -0.0125, 0.2 + s * 0.2035);
+    across.rotation.z = Math.PI / 2;
+  }
+  // Two knuckled hinges along the back.
+  for (const x of [-0.085, 0.085]) {
+    block(g, edge, 0.044, 0.03, 0.003, x, 0.079, -0.2015);
+    for (const k of [-1, 0, 1]) {
+      const knuckle = add(g, mesh(new T.CylinderGeometry(0.0046, 0.0046, 0.0135, 14), k ? edge : brass), x + k * 0.0145, 0.098, -0.2055);
+      knuckle.rotation.z = Math.PI / 2;
+    }
+  }
   // A lifting tray of letters with a card in Avery's hand.
   const rand = seeded(7);
   const papers = ["#d4b690", "#ddd1b4", "#b9af93", "#c9bfa8"].map((c) => standard(c, 0, 0.9));

@@ -3,6 +3,7 @@
 // pressed. Each panel also has a place to stand, so the part you need is
 // always clear of the panel.
 import {clamp} from "./walk.js";
+import {chartSquare} from "./prints.js";
 
 // Where the eye goes for each panel, what it looks at, and how wide it sees.
 export const stands={
@@ -34,8 +35,8 @@ const grips={
     {on:/^gel\d$/,tap:id=>"filter:"+id.at(-1),when:s=>s.loaded&&!s.developed}],
   bath:[{on:/^feed\d$/,tap:id=>"add:"+id.at(-1),when:s=>!s.matched}],
   chart:[{on:/^chart$/,tap:(id,point)=>{
-    const col=Math.floor((1.77-point.z+.58-.1972)/.3016),row=Math.floor((2.1185-point.y-.0998)/.2169);
-    return col>=0&&col<3&&row>=0&&row<3?"plot:"+(row*3+col):null;
+    const k=chartSquare(point);
+    return k<0?null:"plot:"+k;
   }}],
   lockers:[{on:/^wheel\d$/,tap:id=>"wheel:"+id.at(-1),when:s=>!s.locker}],
   rack:[{on:/^filter\d$/,tap:id=>"scan:"+id.at(-1)}],

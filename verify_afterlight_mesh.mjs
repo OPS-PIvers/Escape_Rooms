@@ -13,6 +13,8 @@ import {negatives,strip} from "./assets/js/afterlight/negatives.js";
 const context=new Proxy({},{get:(_,k)=>/^create(Linear|Radial)Gradient$/.test(k)?()=>({addColorStop(){}}):k==="createImageData"?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{}});
 globalThis.document={createElement:()=>({getContext:()=>context}),getElementById:()=>null};
 T.TextureLoader.prototype.loadAsync=async()=>new T.Texture();
+T.TextureLoader.prototype.load=()=>new T.Texture();
+globalThis.Image=class{};
 T.CubeTextureLoader.prototype.loadAsync=async()=>new T.CubeTexture();
 globalThis.fetch=async p=>new Response(readFileSync(p));
 const scene=new T.Scene();
@@ -25,7 +27,7 @@ const camera={shadowMap:{},getRenderTarget:()=>null,setRenderTarget(){},render(s
   stage.traverse(o=>{if(!o.geometry)return;o.geometry.computeBoundingSphere();assert.ok(Number.isFinite(o.geometry.boundingSphere.radius)&&o.geometry.boundingSphere.radius>0,"Unprintable subject")});
 }};
 const film=negatives(camera,c);
-const gear=apparatus(scene,model.parts,c,new T.Color(),new T.Texture(),undefined,film);
+const gear=apparatus(scene,model.parts,c,new T.Color(),undefined,film);
 film.show({light:0xffffff});film.show({light:0xffffff});
 assert.equal(exposed,c.order.length,"Each frame is exposed once");
 for(let i=0;i<c.order.length;i++){

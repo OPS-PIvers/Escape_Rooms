@@ -334,8 +334,10 @@ def wood_swatch(size):
 
 
 def spines(w, h):
-    """A 24 × 2 strip for props.books.spine_uv. Four embossed designs
-    per cloth colour, with enough bleed for narrow bindings."""
+    """A 24 × 3 strip for props.books.spine_uv: six bindings per cloth
+    colour, each cell a spine 45 mm wide and 250 mm tall at true proportions.
+    Titles and labels keep to the centreline, because a thinner book shows
+    only the middle of its cell."""
     titles = [
         "WILD FLOWERS", "THE SECRET GARDEN", "PETER PAN", "WIND AND WEATHER",
         "RIVERS", "THE JUNGLE BOOK", "THE LITTLE PRINCE", "KING ARTHUR",
@@ -349,28 +351,68 @@ def spines(w, h):
         "ANNE OF GREEN GABLES", "UP NORTH", "THE SILVER SKATES", "ROSE IN BLOOM",
         "THE LAST OF THE MOHICANS", "THE LIGHT IN THE FOREST", "ROBINSON CRUSOE", "KILMENY",
         "THE SINGING TREE", "HOMER PRICE", "THE SWISS FAMILY", "THE WONDER BOOK",
+        "SILAS MARNER", "KIDNAPPED", "HEIDI", "THE STORY OF STEAM",
+        "IVANHOE", "JANE EYRE", "THE OREGON TRAIL", "WHITE FANG",
+        "OLIVER TWIST", "MOBY DICK", "LITTLE MEN", "OUR NATIVE TREES",
+        "LORNA DOONE", "AESOP’S FABLES", "THE PATHFINDER", "PINOCCHIO",
+        "MEN OF IRON", "THE ICE AGE", "CAPTAINS COURAGEOUS", "HANS BRINKER",
+        "THE FLINT KNIFE", "DAVID COPPERFIELD", "SMALL ENGINES", "THE PRAIRIE",
     ]
     colours = ["742329", "263755", "344b33", "a47631", "c4a971", "292326",
                "53344b", "974626", "365c65", "826238", "442923", "445365"]
+    rows = len(titles) // 24
+    cw, ch = 276, 1536  # 6144 pixels to the metre, reduced at the end
     img = Image.new("RGB", (w, h))
     for i, title in enumerate(titles):
         col, row = i % 24, i // 24
-        # Typeset horizontally at twice the final resolution, then turn
-        # it down the length of the book. Keep the title on the centreline.
-        strip = Image.new("RGB", (1024, 86), "#" + colours[col // 2])
-        d = ImageDraw.Draw(strip)
-        foil = "#402314" if col // 2 in (3, 4) else "#ecc680"
-        if i % 3 != 1:
-            d.rectangle((0, 0, 1024, 86), outline="#392312", width=5)
-            for x in (42, 52, 932, 942):
-                d.line((x, 3, x, 83), fill=foil, width=5)
-        face = font("Serif-Bold" if i % 2 else "Serif-Regular", 35)
-        d.text((407, 43), title, font=face, fill=foil, anchor="mm")
-        d.rectangle((805, 6, 892, 80), fill="#e5d6b3", outline="#98775a", width=2)
-        d.text((848, 43), title.replace("THE ", "")[:3], font=font("Mono-Bold", 25), fill="#2a1c10", anchor="mm")
+        design = col % 2 + 2 * row
+        light = col // 2 in (3, 4)
+        cell = Image.new("RGB", (cw, ch), "#" + colours[col // 2])
+        d = ImageDraw.Draw(cell)
+        foil = "#402314" if light else "#ecc680"
+
+        def rules(*heights, wide=7):
+            for y in heights:
+                d.rectangle((0, y, cw, y + wide), fill=foil)
+
+        ink, lo, hi = foil, 96, 1160
+        if design == 0:
+            rules(62, 78, 1408, 1424)
+        elif design == 2:  # a contrasting title piece between fillets
+            d.rectangle((0, 150, cw, 1130), fill="#5a2320" if light else "#1d1816")
+            rules(136, 1130)
+            ink, lo, hi = "#ecc680", 166, 1116
+        elif design == 3:  # sewn on raised bands
+            for y in (110, 1160, 1440):
+                d.rectangle((0, y - 11, cw, y - 5), fill=shade(colours[col // 2], 1.35))
+                d.rectangle((0, y + 5, cw, y + 12), fill=shade(colours[col // 2], 0.62))
+            lo, hi = 140, 1130
+        elif design == 4:
+            rules(1408, wide=16)
+            rules(62, wide=16)
+        elif design == 5:
+            rules(1424)
+        face = font("Serif-Bold" if (i + row) % 2 else "Serif-Regular", 92)
+        long = round(d.textlength(title, font=face))
+        line = Image.new("L", (long + 8, 128))
+        ImageDraw.Draw(line).text((4, 64), title, font=face, fill=255, anchor="lm")
+        # A little condensed, as spine lettering is, and more if it's long.
+        long = min(round(line.width * 0.84), hi - lo - 40)
+        line = line.resize((long, 128), Image.LANCZOS).transpose(Image.Transpose.ROTATE_270)
+        cell.paste(Image.new("RGB", line.size, ink), (cw // 2 - 64, (lo + hi - long) // 2), line)
+        # The library's own label, read with the book standing up.
+        d.rectangle((8, 1222, cw - 8, 1378), fill="#e5d6b3", outline="#98775a", width=4)
+        mark = title.replace("THE ", "").replace("A ", "", 1 if title.startswith("A ") else 0)[:3]
+        for y, words in ((1262, "F" if design % 3 else "J"), (1334, mark)):
+            d.text((cw // 2, y), words, font=font("Mono-Bold", 74), fill="#2a1c10", anchor="mm")
         left, right = round(col * w / 24), round((col + 1) * w / 24)
-        img.paste(strip.transpose(Image.Transpose.ROTATE_270).resize((right - left, h // 2), Image.LANCZOS), (left, row * h // 2))
-    return grain(img, 0.04, 41)
+        top, foot = round(row * h / rows), round((row + 1) * h / rows)
+        img.paste(cell.resize((right - left, foot - top), Image.LANCZOS), (left, top))
+    return grain(img, 0.03, 41)
+
+
+def shade(colour, k):
+    return tuple(min(255, round(int(colour[c:c + 2], 16) * k)) for c in (0, 2, 4))
 
 
 def main():

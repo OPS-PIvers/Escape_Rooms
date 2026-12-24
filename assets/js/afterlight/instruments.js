@@ -178,12 +178,11 @@ export function chart(c,caller,plot=-1,use="",berth=-1){
     const description=plotName(c,i)+(shore?`, R${x+y+1}, F${x-y+3}`:"");
     return button(use+":"+i,"","plot",`style="left:${(77+x*86)/3.42}%;top:${(50+y*77)/2.94}%" aria-label="${use==="berth"?"Moor at":"Pin"} ${description}" aria-pressed="${(use==="berth"?berth:plot)===i}"`);
   }):"";
-  const directions=shore?"Find where Iona’s two lines cross. R rises to the right. F falls.":"Read down from the north shore and across from the western rocks.";
+  const directions=shore?"Find where Iona’s two lines cross. R rises to the right. F falls.":"The marks on the north shore are named along the top, and the western rocks down the side.";
   const map=svg(342,294,"Pilot grid. North up.",`
     <defs><clipPath id="limits"><rect x="77" y="50" width="258" height="231"/></clipPath></defs>
-    <g clip-path="url(#limits)"><rect x="77" y="50" width="258" height="231" fill="#c4d7cb"/>
-      ${relief}<path fill="#dee1b9" stroke="#829570" d="M71 42h277l-29 21-26-3-20 6-33-11-49 15-38-12-23 6-29-9-6 11-6 16-3 33 15 22-8 26 5 31-13 18 11 21-2 30-23 26Z"/>
-    </g><text x="34" y="28" font-weight="bold">N ↑</text>
+    <path fill="#c4d7cb" stroke="#829570" d="M335 50H71l-3 14 5 13-4 17 3 15-5 18 6 12 2 21-6 15 3 19-4 14 5 17-3 20 4 16-2 12 1 8H335Z"/>
+    <g clip-path="url(#limits)">${relief}</g><text x="34" y="28" font-weight="bold">N ↑</text>
     ${repeat(3,i=>`<text x="${120+i*86}" y="32">${landmarks[i]}</text><text x="34" y="${93+i*77}">${marks[i]}</text>`)}
     ${grid}`);
   return paper("Pilot sectors • north up",`<div class="survey">${map}${slots}</div>

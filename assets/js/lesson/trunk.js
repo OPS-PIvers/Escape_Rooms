@@ -48,6 +48,9 @@ function wornTin() {
     },
     1,
   );
+  // The lid's ends are far longer than they are high: let the wear run on
+  // round the corner instead of dragging its last column out in streaks.
+  map.wrapS = map.wrapT = T.MirroredRepeatWrapping;
   return printed(map, 0.5, { metalness: 0.26, bumpMap: map, bumpScale: 0.0007 });
 }
 function initials() {
@@ -304,7 +307,7 @@ export function travelTrunk(scene, parts, pivots) {
   panel(body, 0.756, 0.03, 0.445, lining, 0, 0.057, 0, 0.009);
   for (const sign of [-1, 1]) {
     panel(body, 0.79, 0.338, 0.019, metal, 0, 0.209, sign * 0.22, 0.006);
-    panel(body, 0.018, 0.335, 0.435, metal, 0.39 * sign, 0.206, 0, 0.005);
+    panel(body, 0.435, 0.335, 0.018, metal, 0.39 * sign, 0.206, 0, 0.005).rotation.y = (sign * Math.PI) / 2;
     panel(body, 0.79, 0.313, 0.005, lining, 0, 0.218, sign * 0.208);
     panel(body, 0.807, 0.013, 0.025, brass, 0, 0.372, sign * 0.219);
     panel(body, 0.025, 0.013, 0.43, brass, sign * 0.39, 0.372, 0);

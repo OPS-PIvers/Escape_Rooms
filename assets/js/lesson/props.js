@@ -16,7 +16,7 @@ import { asset } from "../archiveModel.js";
 const BOARD = { x: 0, y: 1.54, z: -3.455, w: 5.3, h: 1.25 };
 
 // A book: a box with a printed spine facing +x (local), call-number label.
-export const bookColours = ["#6d1f1b", "#1f3d2c", "#24324f", "#5b4630", "#6a5a2a", "#3e2647", "#7a3a14", "#2d4a4a", "#4b2a1d", "#3a3a3a"];
+export const bookColours = ["#6d1f1b", "#1f3d2c", "#24324f", "#5b4630", "#6a5a2a", "#3e2647", "#5f1733", "#2d4a4a", "#1c4a60", "#3a3a3a"];
 function spineMap(title, call, colour) {
   return canvasMap(
     40,
