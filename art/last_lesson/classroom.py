@@ -156,37 +156,63 @@ def wainscot(x0, x1, y, inward):
     box(mid, y + inward * 0.022, 0.08, length, 0.03, 0.16, oak, 0.004)
 
 
+def slab(x0, x1, z0, z1, front, back, m, left=(None,), right=(None,)):
+    """A length of plaster in a flat wall, its face at y = front toward -Y.
+    `left` and `right` give the heights where an end shows: (None,) the whole
+    end, (lo, hi) the side of an opening, () none. An end that butts against
+    the next length has no face: it would start right at the wall's surface
+    and come through the joint as a dark dashed line."""
+    verts, faces = [], []
+
+    def quad(*corners):
+        faces.append(tuple(range(len(verts), len(verts) + 4)))
+        verts.extend(corners)
+
+    quad((x0, front, z0), (x1, front, z0), (x1, front, z1), (x0, front, z1))
+    quad((x1, back, z0), (x0, back, z0), (x0, back, z1), (x1, back, z1))
+    quad((x0, front, z1), (x1, front, z1), (x1, back, z1), (x0, back, z1))
+    quad((x0, back, z0), (x1, back, z0), (x1, front, z0), (x0, front, z0))
+    for x, near, far, shown in ((x0, back, front, left), (x1, front, back, right)):
+        if shown:
+            lo, hi = (z0, z1) if shown[0] is None else shown
+            quad((x, near, lo), (x, far, lo), (x, far, hi), (x, near, hi))
+    return mesh(m.name, verts, faces, m)
+
+
 def wall(x0, x1, y, inward, holes=()):
-    """A plaster wall face from x0 to x1 at y with rectangular holes
-    (a, b, bottom, top[, casing, ear]). Wainscot, picture rail and crown
+    """A plaster wall face from x0 to x1 at y, facing -Y, with rectangular
+    holes (a, b, bottom, top[, casing, ear]). Wainscot, picture rail and crown
     follow it; a cased hole stops them at its casing. A window's wainscot
     runs on under its sill (casing 0), and only the rail stops."""
     spans = []
     rails = []
     cursor = x0
     rail = x0
+    before = (None,)
+    front, back = y + inward * 0.01, y - inward * 0.11
     for a, b, lo, hi, *trim in sorted(holes):
         # A cased opening (trim = casing width from the hole's edges, and
         # the cap's overhang) stops the wainscot and the picture rail.
         t, ear = trim if trim else (0, None)
-        spans.append((cursor, a, t))
+        spans.append((cursor, a, t, before, (lo, hi)))
         if ear is not None:
             rails.append((rail, a - t - ear))
             rail = b + t + ear
         # Above and below each opening.
-        box((a + b) / 2, y - inward * 0.05, (hi + HEIGHT) / 2, b - a, 0.12, HEIGHT - hi, plaster)
+        slab(a, b, hi, HEIGHT, front, back, plaster, (), ())
         if lo > 0:
-            box((a + b) / 2, y - inward * 0.05, lo / 2, b - a, 0.12, lo, plaster)
+            slab(a, b, 0, lo, front, back, plaster, (), ())
             wainscot(a, b, y, inward)
         cursor = b
-    spans.append((cursor, x1, 0))
+        before = (lo, hi)
+    spans.append((cursor, x1, 0, before, (None,)))
     rails.append((rail, x1))
     lead = 0
-    for a, b, t in spans:
+    for a, b, t, left, right in spans:
         if b - a < 0.01:
             lead = t
             continue
-        box((a + b) / 2, y - inward * 0.05, HEIGHT / 2, b - a, 0.12, HEIGHT, plaster)
+        slab(a, b, 0, HEIGHT, front, back, plaster, left, right)
         wainscot(a + lead, b - t, y, inward)
         lead = t
     # Picture rail over plain openings; it dies into a cased one's head.
@@ -201,8 +227,16 @@ def shell():
     # Ceiling: plaster between three cased beams, cut for the attic hatch.
     hx0, hx1, hy0, hy1 = HATCH
     X, Y = HALF_X + 0.2, HALF_Y + 0.2
-    for a, b, c, d in ((-X, hx0, -Y, Y), (hx1, X, -Y, Y), (hx0, hx1, -Y, hy0), (hx0, hx1, hy1, Y)):
-        box((a + b) / 2, (c + d) / 2, HEIGHT + 0.03, b - a, d - c, 0.06, cream)
+    with group(rot=(pi / 2, 0, 0)):
+        # A wall laid flat, face down: its height runs along world -y.
+        gap = (-hy1, -hy0)
+        for a, b, c, d, left, right in (
+            (-X, hx0, -Y, Y, (None,), gap),
+            (hx1, X, -Y, Y, gap, (None,)),
+            (hx0, hx1, -Y, -hy1, (), ()),
+            (hx0, hx1, -hy0, Y, (), ()),
+        ):
+            slab(a, b, c, d, HEIGHT, HEIGHT + 0.06, cream, left, right)
     # Cased opening around the hatch.
     for s in (-1, 1):
         box((hx0 + hx1) / 2, (hy0 + hy1) / 2 + s * ((hy1 - hy0) / 2 + 0.02), HEIGHT - 0.01, hx1 - hx0 + 0.08, 0.04, 0.03, oak, 0.004)

@@ -38,7 +38,7 @@ function drifts(trees, x, z) {
     if (d > 0.3 * h * h) continue;
     const tail = 1 + 0.55 * Math.max(0, (dx * 0.8 + dz * 0.6) / Math.sqrt(d + 0.01));
     const lump = 1 + 0.16 * Math.sin(5 * Math.atan2(dz, dx) + tx * 3);
-    y += (0.08 + 0.034 * h) * Math.exp(-d / (0.0085 * h * h * tail * lump));
+    y += (0.07 + 0.026 * h) * Math.exp(-d / (0.0145 * h * h * tail * lump));
     shade *= 1 - 0.34 * Math.exp(-d / (0.035 * h * h));
   }
   return [y, shade];
@@ -216,7 +216,8 @@ export async function winter(scene, low) {
       uv.setX(i, (uv.getX(i) + n) * 0.5);
       position.setZ(i, Math.cos(position.getX(i) * 6) * 0.036);
     }
-    return geo;
+    // The first picture's trunk stands a little right of its middle.
+    return geo.translate(n ? -0.002 : -0.017, 0, 0);
   });
   // Arrange in broken clusters, leaving a gap to see the open fields.
   const trees = [], stand = [];
