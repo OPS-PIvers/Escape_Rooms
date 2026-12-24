@@ -561,7 +561,7 @@ export function props(scene, parts, pivots, uniforms) {
   // Mr. Dale's work order, folded over the top of the old server's case and
   // taped to its face (art/kit/props/electronics.py print_server).
   const orderSlip = new T.Group();
-  orderSlip.position.copy(at(8.178,.1062,.2435));
+  orderSlip.position.copy(at(8.178,.0836,.2435));
   orderSlip.rotation.z = -.035;
   group.add(orderSlip);
   const leaf = named(sheet(.134,.0953,order()),"work-order");
@@ -649,6 +649,10 @@ export function props(scene, parts, pivots, uniforms) {
   const note2 = named(sheet(.076,.076,studyNote(),"up"),"theo-papers");
   note2.position.y = .001;
   sticky.add(note2);
+  // Study A keeps its emergency light, which is baked. Paper drawn live
+  // over that table takes its share of it from here.
+  const inLight = [poem, note2].map((o) => o.material);
+  for (const m of inLight) m.emissive.set(0xfff6e4);
 
   // --- The copier's screen ---------------------------------------------
   const copier = frame(group, 0.78, -1.62, 0, 0);
@@ -757,6 +761,10 @@ export function props(scene, parts, pivots, uniforms) {
       screen.material.needsUpdate = true;
     }
     if (current) sky.update(s, current, pose, .72 + 1.48 * (pose.grid ?? 1));
+    for (const m of inLight) {
+      m.emissiveMap = m.map;
+      m.emissiveIntensity = .55 * (1 - (pose.grid ?? 1));
+    }
     papers.visible = !s.items.includes("page1") || pose.readPoem;
     guide.position.x = stripX(s.column);
     updateDisplay(s,pose);

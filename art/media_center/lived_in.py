@@ -639,7 +639,7 @@ def wordsmith():
         with group((.117, .045, .0025), rot=(0, 0, .5)):
             loft([rrect(.10 * a, .125 * b, .03, 5, z, cx, 0) for a, b, z, cx in
                   ((.8, .8, 0, 0), (1, 1, .012, 0), (.96, .94, .024, .002), (.7, .62, .034, .008), (.28, .22, .038, .012))], F.flag_red, name="Letter bag")
-            tube([(.02, -.02, .036), (.05, -.05, .02), (.035, -.075, .012), (.06, -.085, .006)], .0013, F.pages, bezier=True)
+            tube([(.02, -.02, .036), (.034, -.048, .02), (.008, -.068, .012), (-.018, -.074, .006)], .0013, F.pages, bezier=True)
         rnd = Random(12)
         for k, c in enumerate("QUIXOTIC"):
             with group((.045 + .023 * (k % 5) + rnd.uniform(-.003, .003), -.055 - .028 * (k // 5) + rnd.uniform(-.004, .004), .0028), rot=(0, 0, rnd.uniform(-.6, .6))):

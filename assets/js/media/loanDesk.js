@@ -15,7 +15,7 @@ export function markRows(s,c,{article,room,inspect,workArea,sound,save}) {
   const status = document.createElement("p");
   status.className = "loan-message";
   status.setAttribute("role","status");
-  article.querySelector(".signout").after(status);
+  article.querySelector(".twin").after(status);
   const paint = () => {
     list.forEach((tr,i) => {
       const on = s.loans.includes(i);

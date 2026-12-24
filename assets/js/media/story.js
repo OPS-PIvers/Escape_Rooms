@@ -135,10 +135,10 @@ function sheet(c) {
     )
     .join("");
   return (
-    '<table class="loans signout"><caption>CHROMEBOOK CART B &nbsp;·&nbsp; SIGN OUT / SIGN IN &nbsp;·&nbsp; today</caption>' +
+    '<div class="twin"><table class="loans signout"><caption>CHROMEBOOK CART B &nbsp;·&nbsp; SIGN OUT / SIGN IN &nbsp;·&nbsp; today</caption>' +
     "<tr><th>Name</th><th>Pd</th><th>Slot</th><th>Asset tag</th><th>Back</th></tr>" +
     rows +
-    '</table><p class="sheet-foot">Every Chromebook has its own numbered slot. Put it back there and plug it in.</p>'
+    '</table><p class="sheet-foot">Every Chromebook has its own numbered slot. Put it back there and plug it in.</p></div>'
   );
 }
 
@@ -198,7 +198,7 @@ export function documents(c, s) {
     ],
     slip: [
       "A slip taped to the door",
-      '<div class="index-card"><p class="card-head">STUDY ROOM A &nbsp;·&nbsp; RESERVED</p><p>4th period, 10:58 – 11:50<br><b>' +
+      '<div class="index-card twin"><p class="card-head">STUDY ROOM A &nbsp;·&nbsp; RESERVED</p><p>4th period, 10:58 – 11:50<br><b>' +
         THEO +
         "</b></p><p>Your door code is the <b>last four digits of the asset tag</b> on the Chromebook you signed out today.</p><p class=\"stamp\">MEDIA CENTER</p></div>" +
         "<p>Through the glass you can see a backpack on a chair, an open Chromebook and a few papers on the table. The keypad’s light is red.</p>",
@@ -207,7 +207,7 @@ export function documents(c, s) {
     ],
     sheet: [
       "The sign-out sheet",
-      "<p>Every return gets a check mark. Somebody signed with snow on their gloves. Circle up to two rows to keep them in your notebook. Choose a row again to erase it.</p>" + sheet(c),
+      "<p>Every return gets a check mark. Somebody signed with snow on their gloves. Click a row to circle it, and it goes in your notebook. You can keep two. Click it again to erase the circle.</p>" + sheet(c),
       "paper wide",
       "Chromebook cart",
     ],
@@ -219,7 +219,7 @@ export function documents(c, s) {
     ],
     theo: [
       "Theo’s Chromebook",
-      '<div class="screen"><p class="screen-head">Print jobs &nbsp;·&nbsp; ' +
+      '<p class="beside">He’s still logged in. His print jobs are up on the screen: a bio lab report, two pages, sent at 11:01. Nothing with six.</p><div class="screen twin"><p class="screen-head">Print jobs &nbsp;·&nbsp; ' +
         c.theoTag +
         '</p><table class="loans"><tr><th>Document</th><th>Printer</th><th>Pages</th><th>Sent</th></tr><tr><td>Bio lab report — Enzymes</td><td>MC-Copier</td><td>2</td><td>11:01 AM</td></tr><tr><td>APUSH notes wk 14</td><td>MC-Copier</td><td>1</td><td>Mon 9:12 AM</td></tr></table></div>',
       "paper",
@@ -440,7 +440,7 @@ export function looks(c, s) {
       "Study Room B",
       "<p>The door stands open. Notices are pinned to a cork board on the back wall: tutoring, winter reading, the debate team, lost and found. Tucked under one of them is a sheet of bright yellow paper:</p><div class=\"index-card flyer\"><p class=\"card-head\">SENIOR SCAVENGER HUNT</p><p>Friday, December 18! Yellow paper only, so nobody throws a clue out by mistake. Clues go up <b>Thursday night</b>. First team to the finish gets front-row seats at graduation. Questions? Ask Sam Kowalczyk, Student Council</p></div>",
     ],
-    "office-desk": ["The office desk", "<p>A white U-shaped desk under a grey hutch, the kind you could lose a stapler in for a semester. Nobody is here. The chair is still turning a little.</p>"],
+    "office-desk": ["The office desk", "<p>A white U-shaped desk under a gray hutch, the kind you could lose a stapler in for a semester. Nobody is here. The chair is still turning a little.</p>"],
     "holds-truck": ["An empty book truck", "<p>Inside the top tray someone has written <i>Returned books go here. Loose papers to the lab.</i></p>"],
     "office-monitors": ["The transfer desk", s.power === false ? "<p>Two dark monitors. The office isn’t on the generator.</p>" : "<p>The left screen shows a request from the radio club: they want <i>Side B</i> for the reunion special, if anybody can find it. The right one shows two tracks of audio. A red line marks where the broadcast ends. A note in the margin reads <i>The leader is a boundary. Their conversation stays theirs.</i></p>"],
     "office-phone": ["The office phone", "<p>One new voicemail, transcribed on the little screen. “It’s Dale. I plugged that old beige box behind the 900s back in this morning and forgot to pull it. If the power blinks, it’ll start itself up. Just so nobody gets a fright.”</p>"],

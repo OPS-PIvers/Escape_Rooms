@@ -522,13 +522,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     studyKeys: [-5.38,1.246,8.81, -5.973+W.EAST,1.22,8.81, 46,.164],
     slip: [-5.295,1.515,9.52, -6.003+W.EAST,1.48,9.52, 31,.241],
     theo: [-6.738,1.1,10.102, -7.586+W.EAST,.848,10.257, 38,.462],
-    poem: [-7.115,1.155,9.725, -7.19,.741,9.71, 43,.26],
+    poem: [-7.127,1.155,9.725, -7.202,.741,9.71, 36,.235],
     catalog: [-1,1.28,-4.683, -1,1.156,-4.0262, 36,.626],
     drive: [-8.23,1.32,4.35, -8.56,1.17,4.918, 40],
     deck: [-7.53,1.44,7.18, -8.25,1.188,7.06, 54],
     drawer: [-7.86,.78,-3.34, -8.22,.456,-3.39, 43],
     tin: [1.35,.82,-4.603, 1.35,.544,-4.468, 36,.207],
-    server: [.52,.382,-8.4, -.164,.265,-8.503, 61,.934],
+    server: [.56,.40,-8.29, -.164,.262,-8.395, 61,1.12],
     spines: [.55,1.30,-7.55, -.11,1.274,-7.55, 47,.952],
     bookmark: [2.918,1.38,1.90, 2.915,1.028,2.166, 43,.29],
     lunch: [3,1.217,4.164, 3,.434,4, 49,.71],
@@ -979,7 +979,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (reduce.matches || eyes < 0) eyes = dark;
     uniforms.exposure.value = .57 + .78 * eyes;
     uniforms.torch.value = s.torch ? .6 + .4 * dark : 0;
-    beam.intensity = s.torch ? 1.2 + 1.2 * dark : 0;
+    beam.intensity = s.torch ? (1.2 + 1.2 * dark) * (uniforms.held.value ? 1.7 : 1) : 0;
     dome.intensity = 1.7 - 1.35 * dark;
     sun.intensity = 1.1 - .95 * dark;
     // Nothing should show this but a stray pixel along a join: keep it the

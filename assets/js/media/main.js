@@ -87,8 +87,11 @@ function twins() {
   if (!dialog.dataset.insert || !copies.length || article.querySelector(".use-buttons")) return;
   const b = document.createElement("button");
   b.className = "use-buttons";
+  const names = [...copies].some((o) => o.matches("button, input") || o.querySelector("button, input, [role=button]")) ? ["Use buttons instead", "Hide the buttons"]
+    : [...copies].some((o) => o.matches("canvas")) ? ["Show a flat copy", "Hide the flat copy"]
+    : ["Show it as text", "Hide the text"];
   const label = () => {
-    b.textContent = buttons ? "Hide the buttons" : "Use buttons instead";
+    b.textContent = names[Number(buttons)];
     b.setAttribute("aria-pressed", String(buttons));
   };
   b.onclick = () => {

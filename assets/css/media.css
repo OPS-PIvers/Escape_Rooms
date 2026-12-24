@@ -1,22 +1,33 @@
 /* The Ghost Print Job: overrides on top of archive.css and lesson.css.
    Copy paper, sticky notes, screens and a school-blue accent. */
 /* One reading face, carried with the room, so a Chromebook and a Mac show the
-   same page (SIL Open Font License, assets/media/fonts/). */
+   same page: Source Serif 4 (SIL Open Font License, assets/media/fonts/).
+   Chromebooks have no Georgia, which every shared style asks for, so here
+   that name is this face. */
 @font-face {
-  font-family: Reader;
+  font-family: Georgia;
   src: url("../media/fonts/source-serif-4.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
-  font-family: Reader;
+  font-family: Georgia;
   font-style: italic;
   src: url("../media/fonts/source-serif-4-italic.woff2") format("woff2");
   font-display: swap;
 }
 @font-face {
-  font-family: Reader;
+  font-family: Georgia;
   font-weight: 600 700;
   src: url("../media/fonts/source-serif-4-600.woff2") format("woff2");
+  font-display: swap;
+}
+/* Goudy Bookletter has only old-style figures, and its 1 reads as an I. This
+   is a game of codes and page numbers: headings take their digits from the
+   reading face. */
+@font-face {
+  font-family: Goudy;
+  src: url("../media/fonts/source-serif-4.woff2") format("woff2");
+  unicode-range: U+30-39;
   font-display: swap;
 }
 :root {
@@ -1053,7 +1064,7 @@ body.media {
    Questions, documents and notes share the room's own face. */
 .media article .slip-q, .media article .slip-a span, .media article .slip-q + ul,
 .media .journal .lesson-report :is(p,ol), .media .side-b blockquote, .media .history li, .media .spines button {
-  font-family:Reader,Georgia,serif;
+  font-family:Georgia,serif;
 }
 .media .printout { overflow-wrap:break-word; }
 
@@ -1097,7 +1108,7 @@ body.media {
 .evidence > div { padding:9px 13px 10px; background:#fffdf3; border-top:3px solid #2f6a8a; box-shadow:0 1px 4px #3a2a1030; }
 .evidence h4 { margin:0 0 4px; font:700 14px/1.3 system-ui,sans-serif; color:#1b3a52; }
 .media .journal .evidence ul { margin:0; padding-left:17px; }
-.media .journal .evidence li { font:15px/1.38 Reader,Georgia,serif; margin:0 0 3px; color:#2b2219; }
+.media .journal .evidence li { font:15px/1.38 Georgia,serif; margin:0 0 3px; color:#2b2219; }
 
 /* The note you leave: a sentence with a word missing here and there. */
 .media .answer { max-width:none; padding:18px 20px 16px; transform:none; }

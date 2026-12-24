@@ -196,17 +196,22 @@ class Media(Rules):
         # The room is big now (the teacher's plan at full scale): the shell
         # and the many repeated seats get fewer texels than the props you
         # handle up close.
-        if name.startswith(("lab-", "booth-deck", "booth-desk")):
-            return 82
+        if name == "booth-desk":
+            # Speakers stand on it at an angle, and you lean over it.
+            return 170
+        if name.startswith(("lab-", "booth-deck")):
+            return 100
         if name == "building":
             return 31
         if name in ("hightop", "puzzle-table"):
-            return 46
+            return 84
         if name == "ceiling-grid":
             return 22
         if name == "floor":
-            return 40
-        if name.startswith(("chair-", "stool-", "table-", "lounge-", "booth-", "conf-b", "cafe-")):
+            return 45
+        if name.startswith("table-"):
+            return 64
+        if name.startswith(("chair-", "stool-", "lounge-", "booth-", "conf-b", "cafe-")):
             return 46
         # The office desk is seen up close with small things on it: finer
         # texels keep their contact shadows clean instead of jagged.

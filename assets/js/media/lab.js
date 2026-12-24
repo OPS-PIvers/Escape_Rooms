@@ -58,7 +58,7 @@ export function lab(s, c, { show, action, dismiss, save, sound, toast, secret, k
   // Ms. Varga keeps the crank locked up with the chargers.
   function takeHandle(before = "") {
     if (p.handle) return;
-    set("Inside the cart", before + "<p>Rows of Chromebooks, charging. On a hook inside the door hangs a heavy little crank with a square end. There’s printer’s ink in the grip.</p><blockquote>AV — PRINT LAB<br>For the rolling bookcase. Ask first! — V.</blockquote>", "Chromebook cart");
+    set("Inside the cart", before + "<p>Rows of Chromebooks, charging. On a hook over the top rack hangs a heavy little crank with a square end. There’s printer’s ink in the grip.</p><blockquote>AV — PRINT LAB<br>For the rolling bookcase. Ask first! — V.</blockquote>", "Chromebook cart");
     inspect("cart");
     const take = action("Take the crank", () => {
       p.handle = true;
