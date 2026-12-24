@@ -45,11 +45,15 @@ export async function world(canvas,c,onProgress) {
     camera.updateMatrixWorld();
     ray.setFromCamera({x,y},camera);
     // All room geometry participates in occlusion, including the door leaf.
-    const h=ray.intersectObjects(targets,false).find(h=>h.object.parent.visible&&h.object.visible);
+    const all=ray.intersectObjects(targets,false).filter(h=>h.object.parent.visible&&h.object.visible);
+    const h=all[0];
     if(!h)return null;
     let id=h.object.name;
     // Clear glass is one mesh for the whole station. Say whose it is.
     if(id==="borosilicate"||id==="liquid"||id==="bathwater"){
+      // The dye feeds stand inside glass tubes. Reaching for one finds it.
+      const feed=all.find(q=>/^feed/.test(q.object.name)&&q.distance<h.distance+.06);
+      if(feed)return {id:feed.object.name,distance:h.distance,point:h.point};
       const {x,z}=h.point;
       id=z>7.6?"basket":Math.abs(x)>1.55||z>.2||z<-1.4?"stock":x<-.76&&z<-.57?"bath":Math.abs(x)<.4?"rack":"glassware";
     }

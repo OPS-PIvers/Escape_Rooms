@@ -318,6 +318,8 @@ dialog.holding::backdrop{cursor:grabbing}
   .hands{display:none}
   .book{grid-template-columns:1fr}
   .entries{grid-auto-flow:column;grid-auto-columns:max-content;max-height:none;padding-bottom:6px}
+}
+@media(max-width:810px) and (min-height:521px),(max-width:599px){
   dialog.full{--eye:min(calc(100vw - 32px),52vh)}
   dialog.full header,dialog.full footer,dialog.full #feedback{position:static;transform:none;width:auto;max-width:none}
   dialog.full header{padding-block:6px;border-bottom:1px solid var(--edge)}
@@ -326,9 +328,29 @@ dialog.holding::backdrop{cursor:grabbing}
   dialog.full #body{height:auto;grid-template-columns:minmax(0,1fr);gap:26px}
   .finder{order:-1}
   .scope-call,.scope-chart{padding:0}
+  .scope-chart>:not(.paper){order:-1}
+}
+@media(max-width:599px){
+  dialog.full #body{gap:11px}
+  .finder{order:-3;margin-bottom:13px}
+  .scope-chart{display:contents}
+  .scope-chart>:not(.paper){order:-2}
+}
+@media(min-width:600px) and (max-width:810px) and (min-height:700px){
+  dialog.full{--eye:min(calc(100vw - 32px),47vh)}
+  dialog.full #body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 22px;align-items:start}
+  .finder{grid-column:1/-1}
 }
 @media(max-width:560px){.sectors{grid-template-columns:repeat(5,1fr)}}
-@media(max-height:520px) and (min-width:811px){
-  dialog.full #body{align-items:start}
-  dialog.full #sheet{overflow:auto}
+@media(max-height:520px) and (min-width:600px){
+  dialog.full{--eye:min(calc(100vh - 14px),calc(100vw - 480px))}
+  dialog.full header{padding:8px 24px}
+  dialog.full header h2{font-size:1.1rem}
+  dialog.full footer{padding-bottom:8px}
+  .scope-call{padding:38px 0 44px 24px;align-self:start;gap:6px}
+  .scope-call blockquote{font-size:.95rem;line-height:1.2}
+  .scope-call .found{min-height:0;font-size:.86rem}
+  dialog.full #feedback{max-width:calc(var(--eye) - 12px);bottom:12px;font-size:.8rem}
+  .scope-chart{gap:6px}
+  .scope-chart .paper{padding:6px 10px}
 }

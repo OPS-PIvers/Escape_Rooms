@@ -1,6 +1,7 @@
 // Load the actual walkable Blender set. Each moving piece has its own
 // transform and bounding box. There is no panoramic background in the room.
 import * as T from "../vendor/three.module.min.js";
+import { unpack } from "./kit/unpack.js";
 
 const source = globalThis.document?.getElementById("room-assets");
 const packed = source ? JSON.parse(source.textContent) : null;
@@ -499,12 +500,16 @@ async function decodeSet(path, onProgress) {
     );
   }
   const stream = body.pipeThrough(new DecompressionStream("gzip"));
-  const buffer = await new Response(stream).arrayBuffer();
+  let buffer = await new Response(stream).arrayBuffer();
   const length = new DataView(buffer).getUint32(0, true);
   const data = JSON.parse(
     new TextDecoder().decode(new Uint8Array(buffer, 4, length)),
   );
   let cursor = 4 + length;
+  if (data.compact) {
+    buffer = unpack(data, buffer, cursor);
+    cursor = 0;
+  }
   const take = (Type, count) => {
     const array = new Type(buffer, cursor, count);
     cursor = (cursor + array.byteLength + 3) & ~3;

@@ -19,7 +19,7 @@ export const stands={
   optics:{eye:[2.2,1.56,.38],at:[3.22,1.42,.38],fov:52},
   polar:{eye:[2.4,1.3,1.96],at:[3.13,1.1,1.99],fov:38},
   lockers:{eye:[-2.02,1.56,1.62],at:[-2.109,1.3,2.74],fov:46},
-  viewer:{eye:[-.5,1.46,5.437],at:[-1.6,1.33,5.437],fov:44},
+  viewer:{eye:[-.46,1.47,5.437],at:[-1.6,1.29,5.437],fov:46},
   signal:{eye:[.2,1.68,5.437],at:[1.6,1.66,5.437],fov:50},
 };
 // What a hand can do there. drag: the setting a knob or strip turns and how
