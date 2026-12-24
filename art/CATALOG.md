@@ -150,7 +150,7 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Boxy club armchair | `seating.py::club_chair(m, seat)` | origin, front toward −Y | square arms, taller back, grey vinyl seat over a dark deck; red unless given other cloths |
 | Upholstered tub armchair | `seating.py::lounge_chair(m, cushion)` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion; navy unless given other cloths |
 | Faceted wing armchair | `seating.py::wing_chair(m)` | origin, front toward −Y | one cloth to the floor, tapering sides, a back whose corners open into wings; `F.chair_navy`, `F.chair_ash`. `_upholster()` rolls the corners of any stuffed shape made of flat panels |
-| High-back privacy chair | `seating.py::high_back_chair` | origin, front toward −Y | navy wrap whose wings fall straight to the arms, a grey armchair inside, four steel legs |
+| High-back privacy chair | `seating.py::high_back_chair` | origin, front toward −Y | navy wrap whose wings fall straight to the arms, an armchair inside in a triangle-line cloth on a taupe base (`chair_lines`: plain grey unless the room draws the cloth from the cushions' UVs, in metres; see `daylight.js` `LINED`), four steel legs |
 | Laptop side table | `tables.py::side_table(h, dia, reach)` | origin, foot runs toward +Y | its foot slides under a chair |
 | Counter stool on a wire frame | `seating.py::wire_stool(seat, width)` | origin, front toward −Y | low black shell, bent-rod runners |
 | Counter to pull stools up to | `tables.py::bar_counter(w, d, h, legs)` | origin, knees go in from −Y | white slab ends, open underneath |
