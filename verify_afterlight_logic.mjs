@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime,frameMarks,validEvidence,safeBerth,mooringPlan,exhibits,supports,cranks,keyLog,proven,crossed} from "./assets/js/afterlight/case.js";
+import {makeCase,boardAnswer,newWatch,trace,restore,ending,reply,offsets,tideHeight,watchTime,frameMarks,validEvidence,safeBerth,mooringPlan,exhibits,supports,cranks,keyLog,proven,crossed,clashes,onAir,weak,spend,drift,flashing,beat} from "./assets/js/afterlight/case.js";
 
 assert.equal(watchTime(newWatch(1)),"16:20");
 assert.equal(watchTime({elapsed:600}),"16:30");
@@ -11,13 +11,18 @@ for(let seed=0;seed<4096;seed++){
   assert.deepEqual(restore(JSON.stringify(s)),s);
   assert.deepEqual(makeCase(seed),c);
   assert.equal(new Set(c.chart).size,9);
-  assert.deepEqual([...c.order].sort(),[0,1,2]);
+  assert.deepEqual([...c.order].sort(),[0,1,2,3]);
+  // The first change always comes before the lightning, never on the first
+  // frame, and the lightning falls strictly between two stamps.
+  assert.ok(c.fault>=1&&c.fault<c.strike&&c.strike<=3);
+  assert.ok(c.struck>c.first+4*(c.strike-1)&&c.struck<c.first+4*c.strike);
+  assert.ok(c.struck<980,"the lightning is over before the watch starts");
   assert.notEqual(c.cause,c.later);
   c.order.forEach((time,i)=>{
     const defects=frameMarks(c,i);
-    assert.equal(defects.filter(Boolean).length,time);
-    assert.equal(validEvidence(c,i),time===1);
-    if(time===1)assert.equal(defects.indexOf(true),c.cause);
+    assert.equal(defects.filter(Boolean).length,(time>=c.fault)+(time>=c.strike));
+    assert.equal(validEvidence(c,i),time===c.fault);
+    if(time===c.fault)assert.equal(defects.indexOf(true),c.cause);
   });
   assert.equal(c.chart[c.row*3+c.col],c.sector);
   assert.ok(c.freq>=70 && c.freq<=130);
@@ -34,7 +39,8 @@ for(let seed=0;seed<4096;seed++){
   const recovered=c.swatches.map(pattern=>1+c.reads.findIndex(row=>row.every((v,j)=>(v>=50?"H":"L")===pattern[j])));
   assert.deepEqual(recovered,c.lock);
   // The right finding needs one thing from the station, or a witness, behind it.
-  const found={...s,signal:"beam",finding:c.cause,seen:[...exhibits]};
+  const proof=c.order.indexOf(c.fault);
+  const found={...s,signal:"beam",finding:c.cause,seen:[...exhibits],developed:true,proof};
   assert.equal(ending(c,found),9);
   // The cam's third turn shows on the crank and on the day sheet.
   assert.deepEqual(supports(c),[[0],[1,2],[2]][c.cause]);
@@ -43,6 +49,8 @@ for(let seed=0;seed<4096;seed++){
     assert.equal(ending(c,filed),right?3+c.cause:9);
     assert.equal(ending(c,{...filed,played:true,attach:true}),right?6:9);
     assert.deepEqual(restore(JSON.stringify(filed)),filed);
+    // A frame taken after the lightning proves nothing, whatever goes with it.
+    for(let slot=0;slot<4;slot++)if(slot!==proof)assert.equal(ending(c,{...filed,proof:slot}),9);
     results.add(ending(c,filed));
   }
   results.add(ending(c,{...found,exhibit:c.cause,played:true,attach:true}));
@@ -71,7 +79,7 @@ for(let seed=0;seed<4096;seed++){
     assert.deepEqual(restore(JSON.stringify(sheltered)),sheltered);
     assert.equal(restore(JSON.stringify({...sheltered,mooring:c.sector})),null);
     results.add(ending(c,sheltered));
-    const signed={...s,caller,request:"witness",statement:true,finding:c.cause,signal:"beam"};
+    const signed={...s,caller,request:"witness",statement:true,finding:c.cause,signal:"beam",developed:true,proof};
     assert.equal(ending(c,signed),8);
     assert.equal(ending(c,{...signed,played:true,attach:true}),6);
     assert.equal(ending(c,{...signed,finding:(c.cause+1)%3}),2);
@@ -97,10 +105,12 @@ for(let seed=0;seed<2048;seed++){
   const c=makeCase(seed),s=newWatch(seed);
   for(const caller of [0,1]){
     s.caller=caller;
-    const radio=partial(c,s),mast=partial(c,s,true);
+    const radio=partial(c,s),mast=partial(c,s,c.lamps.find(l=>l.id==="moth"));
     assert.equal([...radio].filter(x=>x==="_").length,3);
+    assert.equal([...mast].filter(x=>x==="_").length,1);
     assert.equal([...radio].map((n,i)=>n==="_"?mast[i]:n).join(""),c.pulse);
-    assert.equal([...mast].map((n,i)=>n==="_"?radio[i]:n).join(""),c.pulse);
+    // Every other lamp disagrees with the radio somewhere you can see it.
+    for(const lamp of c.lamps)assert.equal(clashes(radio,partial(c,s,lamp)).some(Boolean),lamp.id!=="moth",lamp.id);
     const r=c.col+c.row+1,f=c.col-c.row+3;
     assert.equal((r+f-4)/2,c.col);
     assert.equal((r-f+2)/2,c.row);
@@ -118,6 +128,38 @@ for(let seed=0;seed<2048;seed++){
   assert.equal(partial(legacy,{edition:1}),legacy.pulse);
 }
 console.log("Both callers, complementary records, bearings, staged hints and legacy saves passed.");
+
+// The band and the water. Nothing but Moth answers on her channel, the weak
+// carriers sit where a misread tide sends you, and every lamp can be put
+// under the cross on its own, however far she has dragged.
+{
+  const {lampAt,aimAt,reach,place,afloat,onCross}=await import("./assets/js/afterlight/horizon.js");
+  for(let seed=0;seed<4096;seed++){
+    const c=makeCase(seed),dials=c.signals.map(v=>v.dial);
+    assert.equal(dials.length,7);assert.equal(new Set(dials).size,7);
+    dials.sort((a,b)=>a-b).forEach((d,i)=>assert.ok(d>=70&&d<=130&&(!i||d-dials[i-1]>2),"stations overlap in "+seed));
+    assert.equal(onAir(c,c.freq).id,"moth");
+    assert.equal(c.signals.filter(v=>weak.includes(v.id)).length,4);
+    const plan=c.schedule.flat().map(d=>d+c.trim);
+    for(const v of c.signals)assert.ok(plan.includes(v.dial));
+    assert.equal(c.lamps.length,5);assert.equal(new Set(c.lamps.map(l=>l.square)).size,5);
+    assert.equal(c.lamps.find(l=>l.id==="moth").square,c.row*3+c.col);
+    for(const d of [0,.5,1])c.lamps.forEach((lamp,i)=>{
+      const [az,el]=aimAt(c,i,d);
+      assert.ok(az>reach.az[0]&&az<reach.az[1]&&el>reach.el[0]&&el<reach.el[1],"out of reach "+lamp.id);
+      assert.equal(lampAt(c,[az,el],d),i);
+      const [x,z]=afloat(c,i,d),[cx,cz]=place(lamp.square);
+      assert.ok(Math.abs(x-cx)<=4.5&&Math.abs(z-cz)<=4.5,"drifted out of her square");
+    });
+    assert.equal(onCross(c,aimAt(c,0),0,[]),"A lamp");
+  }
+  const s=newWatch(1);
+  spend(s);assert.equal(s.elapsed,60);
+  s.limit=100;spend(s);assert.equal(s.elapsed,70);spend(s);assert.equal(s.elapsed,70);
+  assert.ok(drift(newWatch(1))===0&&drift({...newWatch(1),caller:0,sighted:true,matched:true,read:true,glass:true,aligned:true,developed:true,proof:1,elapsed:99999})===1);
+  assert.ok(flashing("10",.3)&&!flashing("10",.45)&&flashing("10",beat+.1)&&!flashing("10",beat+.2));
+  console.log("Seven stations, five lamps, drift and the cost of a wrong call passed.");
+}
 
 const earlier={...newWatch(1),edition:2,developed:true};
 for(const k of ["frame","proof","plot"])delete earlier[k];
@@ -159,14 +201,18 @@ console.log("Control exposures, secondary damage and earlier developed films pas
 
 // Every line spoken in any watch has a transcript and a recorded clip.
 {
-  const {existsSync}=await import("node:fs");
-  const {lines,clips,clipPath,callClips,statementClips,sentClip}=await import("./assets/js/afterlight/voice.js");
+  const {existsSync,readdirSync}=await import("node:fs");
+  const {lines,clips,clipPath,callClips,statementClips,sentClip,wideClip,letterClips}=await import("./assets/js/afterlight/voice.js");
   const {beats}=await import("./assets/js/afterlight/story.js");
+  const used=new Set(readdirSync("assets/afterlight/voice").map(f=>f.replace(".mp3","")));
+  assert.deepEqual([...used].filter(id=>!clips.includes(id)),[],"recordings nobody plays");
   for(const id of clips){assert.ok(existsSync(clipPath(id)),"missing clip "+id);assert.ok(lines[id].text.length>4)}
   for(let seed=0;seed<256;seed++){
     const c=makeCase(seed);
     for(const caller of [0,1]){
-      for(const id of [...callClips(c,caller),...statementClips(c,{caller}),...beats.filter(b=>b.clip).map(b=>b.clip({caller}))])assert.ok(lines[id],id);
+      for(const id of [...callClips(c,caller),...statementClips(c,{caller}),...beats.filter(b=>b.clip).map(b=>b.clip({caller},c)),"reply-"+caller,...weak.slice(1)])assert.ok(lines[id],id);
+      for(let sector=0;sector<9;sector++)if(sector!==c.sector)assert.ok(lines[wideClip(c,{caller,sector})]);
+      for(let n=0;n<10;n++)for(const seen of [[],["keepsake"]])for(const id of letterClips(n,{caller,seen}))assert.ok(lines[id],"letter "+id);
       for(const s of [{signal:"beam"},{signal:"bell"},{signal:"bell",secured:true},{signal:"bell",timeout:true},{signal:"bell",timeout:true,secured:true}])assert.ok(lines[sentClip(s)]);
     }
   }

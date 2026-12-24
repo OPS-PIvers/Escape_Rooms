@@ -12,7 +12,7 @@ const vertexShader=`
   }`;
 const shared=`
   uniform sampler2D photo;
-  uniform float time, signal, tower, sweep, night, bolt, mast;
+  uniform float time, signal, tower, sweep, night, bolt, mast, drift;
   varying vec3 world;
   float hash(vec2 u){vec3 p=fract(vec3(u.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
   float noise(vec2 p){
@@ -53,19 +53,34 @@ const shared=`
     float cloud=smoothstep(.44,.72,uv.y);
     c+=vec3(.42,.5,.7)*bolt*cloud*exp(-pow((uv.x-.66)*3.4,2.))*(.25+1.6*c.b);
     float air=.72+.5*noise(vec2(atan(v.x,v.z)*40.,v.y*70.)+time*vec2(1.3,2.7));
-    float beam=shafts(v,lamp)*tower;
+    // Coming straight at the eye a shaft is all glare and no shape.
+    float beam=shafts(v,lamp)*tower*(1.-.72*pow(abs(dot(vec2(cos(sweep),sin(sweep)),normalize(lamp.xz))),14.));
     vec3 tone=mix(vec3(1.,.83,.55),vec3(.93,.97,1.),signal);
     c+=tone*beam*air*.62;
     c+=tone*sea*beam*(.3+gleam);
     vec3 dir=normalize(lamp);
     float off=length(normalize(v)-dir);
     float look=pow(abs(dot(vec2(cos(sweep),sin(sweep)),normalize(dir.xz))),26.);
-    c+=tone*tower*(.00006+.00055*look)/(off*off+.00002);
+    c+=tone*tower*(.00005+.00027*look)/(off*off+.000028);
     c+=tone*tower*look*.055*exp(-off*7.);
-    // Moth's mast lamp, a warm spark low on the water.
-    vec2 m=(uv-vec2(.605+.0011*sin(time*.7),.418+.0016*sin(time*1.31)))*vec2(1.5,1.);
-    c+=vec3(1.,.78,.42)*mast*(.0000042/(dot(m,m)+.0000032)+.05*exp(-dot(m,m)*9000.));
-    c+=vec3(1.,.7,.34)*mast*.16*sea*exp(-abs(m.x)*(260.+900.*max(0.,-m.y)))*exp(-max(0.,-m.y)*26.)*step(m.y,0.)*gleam*2.;
+    // Moth, set down on the Teeth a little more with everything you do. Far
+    // off she is only a spark on her mast. Close in there is a hull under it.
+    vec2 home=mix(vec2(.605,.418),vec2(.772,.268),drift)+vec2(0.,.022*drift*(1.-drift));
+    float size=mix(.0016,.0088,drift);
+    home+=size*vec2(.45*sin(time*.7),.5*sin(time*1.31));
+    vec2 m=(uv-home)*vec2(1.5,1.);
+    vec2 h=vec2(m.x+m.y*.1*sin(time*.9),m.y+size*2.1)/size;
+    float sheer=.42+.26*h.x*h.x*(h.x>0.?.55:.2);
+    float hull=smoothstep(.12,-.08,abs(h.x-.08*h.y)-1.35-.35*h.y)*smoothstep(-.62,-.4,h.y)*smoothstep(sheer+.1,sheer-.06,h.y);
+    float cabin=smoothstep(.08,-.05,max(abs(h.x+.1)-.42,abs(h.y-.72)-.42));
+    float pole=smoothstep(.07,.02,abs(h.x-.02))*smoothstep(-.1,.2,h.y)*smoothstep(2.12,2.05,h.y);
+    float near_=smoothstep(.12,.55,drift);
+    c=mix(c,vec3(.012,.018,.026)+.18*c,max(hull,max(cabin,pole*.8))*near_*.92);
+    c+=vec3(1.,.62,.26)*smoothstep(.06,-.04,max(abs(h.x-.12)-.12,abs(h.y-.8)-.13))*near_*.5;
+    c+=vec3(.20,.25,.29)*near_*exp(-pow((h.y+.55-.1*sin(h.x*5.+time*2.))*3.2,2.))*smoothstep(2.6,1.,abs(h.x))*(.35+gleam*2.);
+    float core=mix(1.,3.4,drift);
+    c+=vec3(1.,.78,.42)*mast*(.0000042*core/(dot(m,m)+.0000032*core)+.05*exp(-dot(m,m)*9000./core));
+    c+=vec3(1.,.7,.34)*mast*(.16+.1*drift)*sea*exp(-abs(m.x)*(260.+900.*max(0.,-m.y))/core)*exp(-max(0.,-m.y)*26.)*step(m.y,0.)*gleam*2.;
     return c;
   }`;
 
@@ -73,7 +88,7 @@ export function weather(scene,photo){
   photo.generateMipmaps=true;photo.minFilter=T.LinearMipmapLinearFilter;photo.needsUpdate=true;
   const uniforms={
     photo:{value:photo},time:{value:0},signal:{value:0},tower:{value:1},
-    sweep:{value:0},night:{value:0},bolt:{value:0},mast:{value:0},
+    sweep:{value:0},night:{value:0},bolt:{value:0},mast:{value:0},drift:{value:0},
   };
   const pane=new T.Mesh(new T.PlaneGeometry(5.25,1.88),new T.ShaderMaterial({
     uniforms,vertexShader,
@@ -130,13 +145,14 @@ export function weather(scene,photo){
         vec2 lite=vec2(abs(fract(world.x/.855+.5)-.5)*2.,(world.y-.98)/1.68);
         float mist=smoothstep(.55,1.1,1.-lite.x+.55*(1.-smoothstep(0.,.34,lite.y))+.3*fbm(world.xy*7.)-.13)*.8;
         mist=clamp(mist-.06,0.,.75)*(1.-track)*(1.-mask);
-        vec2 p=vec2(.359,.604)+vec2(atan(v.x,-v.z)*.46,asin(v.y)*.76);
+        // The sea meets the sky a hair below your eye. Set lower, its line bows.
+        vec2 p=vec2(.359,.474)+vec2(atan(v.x,-v.z)*.46,asin(v.y)*.85);
         // Water lenses turn the view over.
         p-=bend*vec2(.085,.12);
         p.y+=track*.004*sin(world.y*60.);
         vec2 uv=abs(fract((p+1.)*.5)*2.-1.);
         uv.x=max(.003,p.x<0.?uv.x*.16:uv.x);
-        vec3 lamp=96.*vec3(-.373,.1366,-.918);
+        vec3 lamp=96.*vec3(-.3623,.2718,-.8915);
         vec3 c=view(uv,v+vec3(-bend*.09,0.),lamp,mist*4.2+mask*1.2);
         c=c*1.5+vec3(.008,.016,.025);
         c=mix(c,vec3(.075,.105,.135)*(1.-.45*night)+c*.72,mist*.5);
@@ -155,6 +171,41 @@ export function weather(scene,photo){
   const outside=new T.Mesh(new T.SphereGeometry(29,48,32),new T.ShaderMaterial({
     uniforms,side:T.BackSide,vertexShader,
     fragmentShader:shared+`
+      // Straight down over the rail the painting has run out. The water there
+      // is laid flat under you instead: two casts of the painting's own near
+      // water, turned across each other and drifting, so no edge or fold shows.
+      vec2 fold(vec2 q){return vec2(.31,.012)+vec2(.40,.185)*abs(mod(q,2.)-1.);}
+      vec3 below(vec3 d){
+        vec2 q=d.xz/max(.12,-d.y);
+        q+=.10*vec2(noise(q*2.3+time*.21),noise(q*2.3+9.-time*.17))-.05;
+        vec2 a=q*vec2(.62,1.95)+vec2(.2+time*.010,.35-time*.036);
+        vec2 b=mat2(.90,.44,-.44,.90)*q*vec2(.71,1.62)+vec2(4.7-time*.012,1.3-time*.024);
+        vec3 one=textureLod(photo,fold(a),.3).rgb,two=textureLod(photo,fold(b),.3).rgb;
+        float pick=smoothstep(.38,.62,fbm(q*1.5+vec2(time*.04,-time*.03)));
+        vec3 c=mix(one,two,pick);
+        // Swell going past underneath, and foam torn off the rocks.
+        // Close under you the painting is stretched thin, so its own smaller
+        // ripples are laid over it again, fine and running the other way.
+        float close_=smoothstep(.42,.80,-d.y);
+        vec2 e=fold(b*2.9+vec2(time*.05,time*.08));
+        vec3 crisp=textureLod(photo,e,0.).rgb,soft=textureLod(photo,e,5.).rgb;
+        c*=mix(1.,clamp((dot(crisp,vec3(.33))+.03)/(dot(soft,vec3(.33))+.03),.45,2.1),.85*close_);
+        float heave=fbm(q*1.15+vec2(-time*.10,time*.13));
+        c*=.62+.72*heave;
+        return c*mix(vec3(1.),vec3(.30,.36,.5),night);
+      }
+      // And the same overhead, where it runs out again: its own high cloud,
+      // spread level above you and driving in off the sea.
+      vec3 above(vec3 d){
+        vec2 q=d.xz/max(.12,d.y);
+        q+=.16*vec2(fbm(q*1.3+3.),fbm(q*1.3+11.))-.08;
+        vec2 a=q*vec2(.52,1.05)+vec2(.6+time*.0022,.3-time*.006);
+        vec2 b=mat2(.88,.47,-.47,.88)*q*vec2(.61,1.25)+vec2(3.1,1.7-time*.007);
+        vec3 one=textureLod(photo,vec2(.05,.735)+vec2(.72,.235)*abs(mod(a,2.)-1.),1.2).rgb;
+        vec3 two=textureLod(photo,vec2(.05,.735)+vec2(.72,.235)*abs(mod(b,2.)-1.),1.2).rgb;
+        vec3 c=mix(one,two,smoothstep(.36,.64,fbm(q*.9+vec2(5.,-time*.01))));
+        return c*mix(vec3(1.),vec3(.30,.36,.5),night);
+      }
       void main(){
         vec3 d=normalize(world-cameraPosition);
         vec2 p=vec2(.5+atan(d.x,d.z)/3.14159,.48+asin(d.y)*.57);
@@ -166,12 +217,21 @@ export function weather(scene,photo){
         float squall=smoothstep(.365-.03*p.y,.495,out_+.11*(swirl-.5));
         p.x=1.-abs(mod(p.x,2.)-1.);
         vec3 lamp=96.*vec3(-.775,.389,.498);
-        vec3 c=view(p,d,lamp,squall*.6)*1.12+vec3(.010,.017,.027);
+        vec3 c=view(p,d,lamp,squall*.6);
+        float under=1.-smoothstep(.03,.17,p.y+.05*(noise(d.xz*9.+time*.1)-.5));
+        if(under>0.)c=mix(c,below(d),under);
+        float over_=smoothstep(.76,.95,p.y+.06*(fbm(d.xz*4.+5.)-.5));
+        if(over_>0.)c=mix(c,above(d),over_);
+        squall=mix(squall,smoothstep(.34,-.52,d.z+.5*(fbm(d.xz*2.6+7.)-.5)),smoothstep(.80,1.05,p.y));
+        c=c*1.12+vec3(.010,.017,.027);
         // Curtains of rain, lit from the open sky on one side, lifting a little
         // where they meet the water.
         float slant=out_*46.+(p.y-.4)*16.,fall=fbm(vec2(slant,p.y*3.5+time*.5)),band=fbm(vec2(slant*.23+3.,p.y*2.4));
         vec3 air=mix(vec3(.050,.074,.112),vec3(.034,.050,.084),smoothstep(.45,.75,p.y));
-        air*=.42+.85*band+.5*(fall-.5)+.55*(fbm(vec2(out_*9.+time*.006,p.y*5.+2.))-.42);
+        float falls=.42+.85*band+.5*(fall-.5)+.55*(fbm(vec2(out_*9.+time*.006,p.y*5.+2.))-.42);
+        // Overhead the curtains would all run to a point, so there it is cloud.
+        vec2 over=d.xz/max(.2,d.y);
+        air*=mix(falls,.50+.62*fbm(over*1.7+vec2(time*.015,2.)),smoothstep(.62,.86,p.y));
         // Under it the water, with its own chop, running up into the rain.
         float deep=max(.012,.452-p.y),row_=1./deep;
         vec2 w=vec2(out_*26.*(1.+.09*row_),row_*2.6);
@@ -213,8 +273,8 @@ export function weather(scene,photo){
   }));
   spray.frustumCulled=false;spray.raycast=()=>{};
   scene.add(spray);
-  let next=11,struck=-9;
-  return {uniforms,spray,update(t,s,outsideNow,pulse){
+  let next=11,struck=-9,last=0;
+  return {uniforms,spray,update(t,s,outsideNow,pulse,drift=0){
     uniforms.time.value=t;
     spray.visible=outsideNow&&!s.reduced;
     // The faulty light races round the wrong arc. Once the answer goes out it
@@ -224,6 +284,10 @@ export function weather(scene,photo){
     uniforms.sweep.value=s.reduced?2.45:s.signal==="beam"?1.9+.05*Math.sin(t*.4):t*.62;
     uniforms.night.value=Math.min(1,s.elapsed/2700)*.8+(s.signal?.1:0);
     if(!s.reduced&&t>next){struck=t;next=t+17+((t*7.13)%23)}
+    // She never jumps: each new position is reached over a few seconds.
+    const goal=s.signal?0:drift;
+    uniforms.drift.value=s.reduced||uniforms.drift.value===0&&t<1?goal:uniforms.drift.value+(goal-uniforms.drift.value)*Math.min(1,Math.max(0,t-last)*.35);
+    last=t;
     const d=t-struck;
     uniforms.bolt.value=s.reduced||d<0||d>1.6?0:(Math.exp(-d*5)+.7*Math.exp(-Math.abs(d-.32)*14))*.9;
     uniforms.mast.value=s.signal?(outsideNow?0:.7):pulse;

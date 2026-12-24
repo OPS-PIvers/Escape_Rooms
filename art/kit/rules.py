@@ -36,6 +36,13 @@ class Rules:
     # With `bounced`: how much a surface darkens within 15 cm of what stands
     # on it (0 to 1), for contact finer than the light charts.
     contact = 0.0
+    # For a plain bake (no `bounced`): chart samples that see less than this
+    # share of open space are under something and take their light from beside
+    # it, so nothing small wears a ragged dark hem. 0 leaves them black.
+    buried = 0.0
+    # Scatters the rounding of softened charts (see `softness`), so a slow
+    # gradient on a dim ceiling doesn't step from one 8-bit level to the next.
+    dither = False
     # Count finishes that look alike once (they share a material slot).
     merge_finishes = False
     # Pieces whose corners snap to one half-millimetre grid shared by the
@@ -90,6 +97,9 @@ class Rules:
         """Whether an object is finer than the light charts can draw a
         shadow of (a stool's wire frame): it is lit, but casts none."""
         return False
+
+    # True spreads the light over faces that look down as well.
+    soft_overhead = False
 
     # Pieces whose light charts are sampled where probes() puts them too, not
     # only their corners. probes() must move each face as a whole.

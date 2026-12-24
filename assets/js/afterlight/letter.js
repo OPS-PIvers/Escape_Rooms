@@ -2,7 +2,7 @@
 export const note=[
   ["Kit —"],
   ["I don’t trust that lens. I took a", "chip off the spare’s rim. It’s under", "your microscope. Match the bath", "first or the scratches look like stars."],
-  ["I put the camera back on the pilot.", "By twenty past four the film should", "drop into the drawer by your knees."],
+  ["I’ve put the camera on the tower", "light. By twenty past four the film", "should drop in the drawer by your", "knees."],
   ["Two years is long enough to go", "without speaking to your sister.", "Try the radio."],
   ["Nell"],
 ];
@@ -13,8 +13,8 @@ export function handwriting(g,h) {
   g.textAlign="left";
   g.fillStyle="#263c3c";
   g.font="bold 29px monospace";
-  g.fillText("CARRA  /  PILOT GLASS",61,127);
-  g.fillText("15:58",818,127);
+  g.fillText("CARRA  /  LAMP GLASS",61,127);
+  g.fillText("13:25",818,127);
   g.fillStyle="#ba4d37";
   g.fillRect(61,158,845,5);
   let y=234;
@@ -69,7 +69,7 @@ export function bandPlan(g,h,c) {
 }
 
 export function serviceSheet(g,h) {
-  letterhead(g,h,"Pilot assembly","K. ROSS   /   INSPECTION");
+  letterhead(g,h,"Tower light","K. ROSS   /   INSPECTION");
   g.textAlign="left";
   ["GLASS FAULT","MANUAL INVERSION","TRIAL OVERRIDE"].forEach((label,i)=>{
     const y=463+i*307;

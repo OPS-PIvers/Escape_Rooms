@@ -130,7 +130,11 @@ def blurred(chart, sigma, gone=None):
         np.where(cover[:, -1][:, None], far, xs[::-1][None, :]),
     ])
     keep = np.clip(rim / (sigma * 2.5), 0, 1)[..., None]
-    return np.rint(chart + (soft - chart) * keep).clip(0, 255).astype(np.uint8)
+    shake = 0
+    if rules.dither:
+        x, y = np.meshgrid(xs, ys)
+        shake = ((52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1)) % 1 - 0.5)[..., None] * (keep > 0)
+    return np.rint(chart + (soft - chart) * keep + shake).clip(0, 255).astype(np.uint8)
 
 
 def grown(mask):
@@ -148,8 +152,10 @@ def spread(chart, sigma, gone=None):
         share = (~gone).astype("f4")[..., None]
         weight = smooth(share, sigma)
         light = smooth(chart * share, sigma) / np.maximum(weight, 1e-4)
-        return np.where(weight > 0.01, np.rint(light).clip(0, 255), chart).astype(np.uint8)
-    return np.rint(smooth(chart, sigma)).clip(0, 255).astype(np.uint8)
+        soft = np.where(weight > 0.01, light if rules.dither else np.rint(light).clip(0, 255), chart)
+    else:
+        soft = smooth(chart, sigma)
+    return soft if rules.dither else np.rint(soft).clip(0, 255).astype(np.uint8)
 
 
 def smooth(chart, sigma):
@@ -275,8 +281,10 @@ def build_meshes(charts):
                 if moved:
                     held = rules.probes(name, np.concatenate((at, n[q]), axis=1).astype("f4"))
                     at, facing = held[:, :3], held[0, 3:]
-                # Tops keep their contact shadows; only upright faces soften.
-                spread_by = soft if abs(facing[2]) < 0.5 else below if facing[2] < 0 else 0.0
+                # Tops keep their contact shadows; only upright faces soften,
+                # and ceilings in a room that asks for it.
+                over = facing[2] <= -0.5
+                spread_by = soft if abs(facing[2]) < 0.5 or over and rules.soft_overhead else below if over else 0.0
                 charts.add(at, facing, lm, q, density, spread_by)
         longest = rules.longest_edge(obj.name, name, mat)
         if longest:
@@ -462,17 +470,30 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
     if error:
         raise RuntimeError(f"Embree returned {error}")
     global hidden
-    hidden = None
+    hidden = flags = None
     if rules.bounced or getattr(rules, "fill_switched", 0):
         library.irradiance_covered.restype = ctypes.POINTER(ctypes.c_uint8)
         flags = np.ctypeslib.as_array(library.irradiance_covered(), shape=(len(probes),))
         hidden = flags[len(verts) :].astype(bool)
+    elif rules.buried:
+        under = chart_samples.astype("f4", order="C")
+        if library.irradiance_buried(ptr(verts), len(verts), ptr(tri), len(tri), ptr(under), len(under), ctypes.c_float(rules.buried)):
+            raise RuntimeError("Embree refused the scene")
+        library.irradiance_covered.restype = ctypes.POINTER(ctypes.c_uint8)
+        hidden = np.ctypeslib.as_array(library.irradiance_covered(), shape=(len(under),)).astype(bool)
+        # A surface that is covered nearly everywhere (mortar under its slabs)
+        # shows only as a dark joint, and stays one.
+        start = 0
+        for (w, h), *_ in atlas.charts:
+            if hidden[start : start + w * h].mean() > 0.75:
+                hidden[start : start + w * h] = False
+            start += w * h
     start = 0
     for name, (v, _, _) in zip(names, meshes):
         reach = rules.softness_points(name)
         if reach:
             here = slice(start, start + len(v))
-            out[here] = evened(v[:, :6], out[here], flags[here].astype(bool) if hidden is not None else None, reach)
+            out[here] = evened(v[:, :6], out[here], None if flags is None else flags[here].astype(bool), reach)
         rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)
         # A room may also correct the light its lamps throw (the fourth channel).
         if hasattr(rules, "touch_up_switched"):

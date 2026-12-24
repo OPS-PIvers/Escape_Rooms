@@ -162,7 +162,7 @@ def studio_mic():
           (-.073,.02,.307),(.0,.027,.046),(-.11,.028,.004),(-.198,.05,.004)],.0038,F.rubber,bezier=True)
 
 
-def headphones():
+def headphones(steps=None):
     """Monitor headphones hung on a wall peg, enclosing two stitched pads."""
     mark("furniture", w=.238,d=.162,h=.26)
     cyl(0,-.056,0,.009,.11,F.alu,rot=face)
@@ -181,4 +181,4 @@ def headphones():
             ring(-side*.033,0,0,.05,.016,F.seat_fabric,rot=(0,pi/2,0))
             ring(-side*.019,0,0,.06,.002,F.panel_grey,rot=(0,pi/2,0))
     tube([(.097,-.077,-.227),(.146,-.093,-.551),(.045,-.124,-.633),
-          (-.053,-.073,-.357),(-.094,-.08,-.225)],.003,F.black_plastic,bezier=True)
+          (-.053,-.073,-.357),(-.094,-.08,-.225)],.003,F.black_plastic,bezier=True,steps=steps)

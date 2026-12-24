@@ -16,7 +16,7 @@ Setup, export and the per-room rules are in [kit/README.md](kit/README.md).
 
 The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a globe, a pull-down map, a ladder and loft, a trapdoor, a ceiling hatch with a folding ladder, a coal boiler, records shelving, a gramophone, an attic roof with brick chimney and a block and tackle) are in `art/last_lesson/`. Its README lists which file holds what. They are not on the contact sheet yet.
 
-Afterlight's small station props (lab stool, oilskin on a peg, boots, rope coil, tea things, desk telephone and microphone, key press, storm lantern, strain viewer) are in `art/afterlight/fittings.py`, also not on the contact sheet.
+Afterlight's small station props (lab stool, oilskin on a peg, boots, rope coil, tea things, desk telephone and microphone, key press, storm lantern, strain viewer) are in `art/afterlight/fittings.py`, also not on the contact sheet. Its larger pieces are reusable too: a steel storm door with porthole, clips and handwheel (`doors.py::hatch`), a binocular microscope (`scope.py`), laboratory flasks, beakers and bottles with real wall thickness (`glass.py`, `stores.py::reagent`), and swept, lathed and smoothed shapes to build others from (`workshop.py`).
 
 For the period schoolroom, use these shared builders in `art/kit/props/`.
 
