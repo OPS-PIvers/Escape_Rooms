@@ -1,0 +1,47 @@
+"""Fit the photographed surfaces of the school to the game.
+
+These are scans of real wood, stone, brick and snow, all public domain (CC0):
+see README.md for where each one comes from. Nothing is painted here. Each
+photo is turned so its grain runs across, made smaller, and compressed; its
+relief and gloss share a second picture (normal x, normal y, roughness).
+
+    python3 surfaces.py <folder of downloaded scans>
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+OUT = Path(__file__).resolve().parents[3] / "assets/lesson/school"
+# name: (files, turn so the grain runs across, pixels for colour, for relief)
+SCANS = {
+    "paint": ("green_rough_planks", False, 2048, 1536),
+    "wood": ("wood_planks_grey", True, 1024, 1024),
+    "stone": ("stone_wall_04", False, 1024, 768),
+    "brick": ("red_brick", False, 1024, 768),
+    "bead": ("white_planks_clean", False, 768, 768),
+    "snow": ("snow_02", False, 0, 1024),
+}
+
+
+def fit(scans):
+    for name, (stem, turn, big, small) in SCANS.items():
+        read = lambda kind: Image.open(scans / f"{stem}_{kind}.jpg")
+        colour = read("Diffuse").convert("RGB")
+        relief = np.asarray(read("nor_gl").convert("RGB"))
+        gloss = np.asarray(read("Rough").convert("L"))
+        if turn:
+            colour = colour.transpose(Image.Transpose.ROTATE_90)
+            relief, gloss = np.rot90(relief), np.rot90(gloss)
+            relief = np.stack([255 - relief[..., 1], relief[..., 0], relief[..., 2]], -1)
+        if big:
+            colour.resize((big, big), Image.Resampling.LANCZOS).save(OUT / f"{name}.webp", quality=80, method=6)
+        both = Image.fromarray(np.ascontiguousarray(np.dstack([relief[..., 0], relief[..., 1], gloss])))
+        both.resize((small, small), Image.Resampling.LANCZOS).save(OUT / f"{name}-relief.jpg", quality=82, subsampling=0, optimize=True)
+
+
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    fit(Path(sys.argv[1]))

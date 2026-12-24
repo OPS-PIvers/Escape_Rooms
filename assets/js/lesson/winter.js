@@ -3,12 +3,18 @@
 import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, printed, seeded, canvasMap, tau, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
+import { FRAME, softened } from "./outdoors.js";
 
 const { smoothstep, lerp } = T.MathUtils;
 
-// The sun stands at (-7.1, 5.1, -14): this is where shadows fall on level
-// snow, and how long they are for each metre of height.
-const FALL = { x: 0.452, z: 0.892, length: 3.08 };
+// The sun has just cleared the woods: 27 degrees left of straight out from the
+// porch, as it is in the picture of the sky, and 12 and a half up.
+const AZIMUTH = 0.469, HEIGHT = 0.218;
+export const SUN = new T.Vector3(-Math.sin(AZIMUTH) * Math.cos(HEIGHT), Math.sin(HEIGHT), -Math.cos(AZIMUTH) * Math.cos(HEIGHT));
+export const SUNLIGHT = new T.Color(1, 0.7, 0.44).multiplyScalar(4.4);
+// Where shadows fall on level snow, and how long they are for each metre of
+// height.
+const FALL = { x: Math.sin(AZIMUTH), z: Math.cos(AZIMUTH), length: 1 / Math.tan(HEIGHT) };
 
 // How much sun reaches a point of snow past the shadow map: every tree lays
 // its own outline across the ground, softer towards the tip.
@@ -156,7 +162,7 @@ vec2 rut(vec2 p, float soft) {
   float ragged = .012 * (crumb(p.x * 11. + edge) - .5) + .008 * (crumb(p.x * 34. + edge) - .5) + .005 * (crumb(p.x * 90. + edge) - .5);
   float a = abs(s) + ragged;
   float cut = 1. - smoothstep(.034 - .4 * soft, .049 + .4 * soft, a);
-  float run = 3.08 * (.892 - .452 * bend) * square;
+  float run = ${FALL.length.toFixed(2)} * (${FALL.z.toFixed(3)} - ${FALL.x.toFixed(3)} * bend) * square;
   float shade = -.034 * cut - (.008 - (s + .049 + ragged) / run);
   float sun = mix(1., smoothstep(-.004 - .1 * soft, .003 + .1 * soft, shade), step(-.052, s) * (1. - smoothstep(.05, .056, s)));
   // Snow glows through at a crumbled edge, so it's never a hard white line.
@@ -191,7 +197,7 @@ float boot(vec2 p, float soft) {
   return deep;
 }`;
 
-export async function winter(scene, low) {
+export async function winter(scene, low, light) {
   const loader = new T.TextureLoader();
   const [dawn, pine] = await Promise.all(
     ["morning", "spruce"].map((name) => loader.loadAsync(asset("assets/lesson/" + name + ".webp"))),
@@ -259,20 +265,19 @@ export async function winter(scene, low) {
   );
   sky.mapping = T.EquirectangularReflectionMapping;
   scene.background = scene.environment = sky;
-  scene.environmentIntensity = 0.58;
   scene.fog = new T.FogExp2(0xd6c7cf, 0.029);
   dawn.dispose();
-  const hemi = new T.HemisphereLight(0xacc7fa, 0xa3a9c1, 1.17);
-  scene.add(hemi);
-  const sunlight = new T.DirectionalLight(0xffc18a, 3.2);
-  sunlight.position.set(-7.1, 5.1, -14);
+  const sunlight = new T.DirectionalLight(SUNLIGHT, 1);
+  sunlight.position.copy(SUN).multiplyScalar(40);
   sunlight.castShadow = true;
   const shadow = sunlight.shadow;
-  shadow.mapSize.setScalar(low ? 1024 : 3072);
-  Object.assign(shadow.camera, { left: -8.6, right: 8.6, top: 5.7, bottom: -4.7, near: 1, far: 31 });
+  // Fitted to the school front and the fenced yard, seen from the sun.
+  shadow.mapSize.set(low ? 2048 : 4096, low ? 1024 : 2048);
+  const [left, right, top, bottom, near, far] = FRAME;
+  Object.assign(shadow.camera, { left, right, top, bottom, near, far });
   shadow.camera.updateProjectionMatrix();
-  shadow.bias = -0.00018;
-  shadow.normalBias = 0.014;
+  shadow.bias = -0.00012;
+  shadow.normalBias = 0.012;
   scene.add(sunlight);
 
   const rand = seeded(19570215);
@@ -304,7 +309,10 @@ export async function winter(scene, low) {
         float rim = 1. - .5 * (texture2D(map, vMapUv + toSun * vec2(.007, .0105)).a + texture2D(map, vMapUv + toSun * vec2(.015, .0225)).a);
         float pale = dot(diffuseColor.rgb, vec3(.3, .59, .11));
         diffuseColor.rgb *= mix(vec3(1.), vec3(1.07, .95, .86), against);
-        diffuseColor.rgb += against * rim * vec3(1., .5, .24) * (.1 + .75 * pale);`,
+        diffuseColor.rgb += against * rim * vec3(1., .5, .24) * (.1 + .75 * pale);
+        // With the sun behind you, it lies full on them.
+        float full = smoothstep(-.1, .9, -dot(normalize(away.xz), normalize(sunrise.xz)));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(1.5, 1.12, .8), full * smoothstep(.0, .5, pale));`,
       );
   };
   // Two trees, and the same two the other way round.
@@ -319,13 +327,23 @@ export async function winter(scene, low) {
     // The first picture's trunk stands a little right of its middle.
     return geo.translate((kind ? -0.002 : -0.017) * (turned ? -1 : 1), 0, 0);
   });
+  const unseen = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const outline = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: pine, alphaTest: 0.45, side: T.DoubleSide });
   const trees = [], stand = [];
   const plant = (n, x, y, z, h, wide, bank, near) => {
     const t = add(scene, mesh(types[n], trunk), x, y, z);
     t.scale.set(h * wide, h, h);
     t.rotation.y = Math.atan2(-x, -z);
-    t.castShadow = near;
     trees.push(t);
+    if (near) {
+      // Its shadow is cast by another copy that always faces the sun.
+      const cast = add(scene, mesh(types[n], unseen), x, y, z);
+      cast.scale.copy(t.scale);
+      cast.rotation.y = Math.atan2(SUN.x, SUN.z);
+      cast.customDepthMaterial = outline;
+      cast.castShadow = true;
+      cast.userData.tree = [x, z, h];
+    }
     stand.push({ x, z, h, wide, kind: n % 2, bank, n });
   };
   // The nearest five stand to their lowest boughs in the snow, and far enough
@@ -471,6 +489,7 @@ export async function winter(scene, low) {
   const crust = printed(snow, 0.92, { vertexColors: true, bumpMap: snow, bumpScale: 0.021, color: 0xe5eaf7 });
   // Hand over from the shadow map to the trees' own outlines past the fence.
   crust.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { chartMap: { value: light?.ground }, chartFull: { value: (light?.full ?? 0) * Math.PI }, openSky: { value: new T.Vector3(...(light?.open ?? [0, 0, 0])) } });
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
       "attribute vec2 sunny;\nvarying vec2 vSunny;\nvarying vec3 vTrod;\nvoid main() {\n  vSunny = sunny;\n  vTrod = position;",
@@ -482,7 +501,7 @@ export async function winter(scene, low) {
       )
       .replace("vDirectionalShadowCoord[ i ] ) : 1.0;", "$&\n\t\tdirectLight.color = mix( directLight.color, open, vSunny.y );");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;${BOOTS}${RUTS}\nvoid main() {`)
+      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${BOOTS}${RUTS}\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -501,11 +520,28 @@ export async function winter(scene, low) {
           normal = normalize(normal + mat3(viewMatrix) * vec3(clamp(slope.x, -1.1, 1.1), 0., clamp(slope.y, -1.1, 1.1)));
         }`,
       )
-      .replace("#include <lights_fragment_begin>", lights);
+      .replace("#include <lights_fragment_begin>", lights)
+      .replace(
+        "#include <lights_fragment_maps>",
+        `{
+          // Sky and bounced light, gathered beforehand near the school.
+          vec2 spot = vec2(vTrod.x / 17. + .5, vTrod.z / 17. + .5);
+          vec3 kept = texture2D(chartMap, clamp(spot, .001, .999)).rgb;
+          vec2 rim = abs(vTrod.xz);
+          kept = mix(kept * kept * chartFull, openSky, smoothstep(6.6, 8.3, max(rim.x, rim.y)));
+          vec3 above = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
+          irradiance = kept * (1. + .5 * (dot(normal, above) - dot(geometryNormal, above)));
+          iblIrradiance = vec3(0.);
+        }`,
+      );
+    softened(shader, low);
   };
   const field = mesh(ground, crust);
   field.receiveShadow = true;
-  scene.add(field, country(low, stand, crust));
+  field.userData.ground = "yard";
+  const land = country(low, stand, crust);
+  land.userData.ground = "country";
+  scene.add(field, land);
   // A few last flakes, nearly still. Their speed is tied to real time.
   const coords = new Float32Array(3 * (low ? 240 : 640));
   for (let k = 0; k < coords.length; k++) coords[k] = rand() * 16 - 8;

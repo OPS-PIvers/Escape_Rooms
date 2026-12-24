@@ -1,7 +1,7 @@
-import { panes } from "./windows.js";
 import * as T from "../../vendor/three.module.min.js";
 import { winter } from "./winter.js";
-import { schoolhouse } from "./schoolhouse.js";
+import { groundLight } from "./outdoors.js";
+import { schoolhouse, timber } from "./schoolhouse.js";
 import { sleigh } from "./sleigh.js";
 
 // The yard has its own pose. In particular it never changes the player
@@ -38,11 +38,11 @@ const verbs = {
 };
 export async function schoolyard(low, sound, toast, exit) {
   const scene = new T.Scene();
-  const materials = await schoolhouse(scene);
-  const [snow, sled] = await Promise.all([winter(scene, low), sleigh(scene, materials)]);
-  await panes(scene);
+  const light = await groundLight();
+  const [snow, sled] = await Promise.all([winter(scene, low, light), timber().then((materials) => sleigh(scene, materials))]);
+  await schoolhouse(scene, scene.background, low);
   const door = new T.Mesh(new T.BoxGeometry(1.32, 2.26, 0.34), new T.MeshBasicMaterial({ visible: false }));
-  door.position.set(0, 1.58, 5.705);
+  door.position.set(0, 1.58, 5.95);
   door.userData.action = "door";
   scene.add(door);
   const ray = new T.Raycaster();
@@ -107,8 +107,12 @@ export async function schoolyard(low, sound, toast, exit) {
   }
   function draw(renderer, camera, time, still) {
     snow(still ? 0 : time, camera);
+    // A film curve holds the sunlit boards and the shade in one exposure.
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
     sled.update(still ? 0 : time, still ? 1e6 : Math.max(0, time - lastBell));
     renderer.render(scene, camera);
+    renderer.toneMapping = T.NoToneMapping;
   }
   return { load, pick, use, draw };
 }
