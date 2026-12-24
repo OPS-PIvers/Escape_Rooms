@@ -6,11 +6,12 @@ The plan, south to north:
 
     hall      x -4..4,  y 0..24, ceiling 7.2, fire doors in the south wall
     galleries off the hall, 8 m each along it: west G3 (y 0..8), G2, G1;
-              east G6, G5, G4. G1, G2 and G3 are built so far; the other
-              three doorways are closed by installation partitions.
+              east G6, G5, G4
     G3        x -12.6..-4.4, y 0.2..7.8, ceiling 4.5, doorway in its east wall
     G2        x -12.6..-4.4, y 8.2..15.8, the same, doorway at y 12
     G1        x -12.6..-4.4, y 16.2..23.8, the same, doorway at y 20
+    G4, G5, G6  their mirror images east of the hall, x 4.4..12.6, each
+              with its doorway in its west wall
     vestibule x -1.5..1.5, y 24.4..ROT_SOUTH, between hall and rotunda
     rotunda   a twelve-sided drum round ROT, circumradius ROT_R, walls to
               7.0 m and a dome to 10 m; the south face is open, the north
@@ -61,6 +62,11 @@ G1_DIORAMA_DEPTH = 1.5
 RELIEF = (-8.6, 20.0)
 # The canoe maker's wall case on the north wall (its centre x), 1.4 m wide.
 G1_TOOLS_CASE = -5.85
+
+# The east galleries, each opposite its neighbour across the hall.
+G4 = dict(x0=4.4, x1=12.6, y0=16.2, y1=23.8)
+G5 = dict(x0=4.4, x1=12.6, y0=8.2, y1=15.8)
+G6 = dict(x0=4.4, x1=12.6, y0=0.2, y1=7.8)
 
 # The rotunda: twelve faces, the first centred due south (open).
 ROT = (0.0, 31.2)

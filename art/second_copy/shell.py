@@ -9,7 +9,7 @@ import studio
 from props import doors, museum
 from props import finishes as F
 from shared import (
-    APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G1, G1_DIORAMA, G1_TOOLS_CASE, G2, G3,
+    APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G1, G1_DIORAMA, G1_TOOLS_CASE, G2, G3, G4, G5, G6,
     GALLERY_H, HALL_H, HALL_L, HALL_W, OCULUS, ROT, ROT_NORTH, ROT_R, ROT_SOUTH, ROT_WALL, SIDES, STORE_DOOR,
     STORE_H, STORE_W, STORE_Y0, STORE_Y1, STRING, TITLES, WALL_T, face,
 )
@@ -348,11 +348,11 @@ def clerestory(u0, u1, lo, hi, sun=False):
         z = lo + 0.04 + (hi - lo - 0.08) * k / 3
         box(c, gy, z, w - 0.06, 0.06, 0.05, oak, 0.004)
     # Afternoon sky through the glass, falling into the hall.
-    light((c, -0.2, (lo + hi) / 2), 260, "e8eef5", w * 0.9, (c, -4.0, 0.0), hi - lo - 0.2)
+    light((c, -0.2, (lo + hi) / 2), 105, "e8eef5", w * 0.9, (c, -4.0, 0.0), hi - lo - 0.2)
     if sun:
         # Low afternoon sun from the south-west, far outside, so the sash
         # throws its bars across the floor and the far wall.
-        light((c - 2.0, 7.5, (lo + hi) / 2 + 4.6), 26000, "ffd9a8", 0.35, (c + 0.6, -7.6, 0.2))
+        light((c - 2.0, 7.5, (lo + hi) / 2 + 4.6), 15000, "ffd9a8", 0.35, (c + 0.6, -7.6, 0.2))
 
 
 def hall_ends():
@@ -584,13 +584,13 @@ def rotunda():
     for k in range(6):
         with group((cx, cy, DOME_TOP + 0.27), rot=(0, 0, k * pi / 6)):
             box(0, 0, 0, 2 * OCULUS, 0.05, 0.05, studio.bronze, 0.004)
-    light((cx, cy, DOME_TOP + 0.2), 1300, "f2f5f8", 1.3, (cx, cy, 0.0))
+    light((cx, cy, DOME_TOP + 0.2), 520, "f2f5f8", 1.3, (cx, cy, 0.0))
     # Cove lights hidden on the drum band wash the dome from below.
     with item("lights"):
         for k in range(SIDES):
             a = k * tau / SIDES + pi / SIDES
             r = APOTHEM - 0.45
-            light((cx + r * cos(a), cy + r * sin(a), ROT_WALL + 0.45), 130, "ffe2b8", 0.8, (cx + 1.5 * cos(a), cy + 1.5 * sin(a), DOME_TOP))
+            light((cx + r * cos(a), cy + r * sin(a), ROT_WALL + 0.45), 45, "ffe2b8", 0.8, (cx + 1.5 * cos(a), cy + 1.5 * sin(a), DOME_TOP))
     # Vestibule between hall and rotunda.
     for a, b in (((ARCH_W / 2, ROT_SOUTH), (ARCH_W / 2, HALL_L + WALL_T)), ((-ARCH_W / 2, HALL_L + WALL_T), (-ARCH_W / 2, ROT_SOUTH))):
         with run(a, b) as L:
@@ -604,30 +604,32 @@ def rotunda():
 
 
 def gallery(rect, door_y, m, openings=None, breaks=None):
-    """One period-room gallery west of the hall: board floor, plaster
-    walls in `m` over oak wainscot, its doorway in the east (hall) wall at
+    """One period-room gallery off the hall: board floor, plaster walls in
+    `m` over oak wainscot, its doorway in the wall it shares with the hall
+    (east for the galleries west of it, west for those east of it) at
     door_y, a coved ceiling and four dimmed drum lights. `openings` adds
-    holes (u0, u1, zlo, zhi) to the north, south or west wall, above the
-    wainscot (a diorama window); `breaks` leaves runs (u0, u1) of a
-    wall without wainscot, where a case stands against the plaster."""
+    holes (u0, u1, zlo, zhi) to the other walls, above the wainscot (a
+    diorama window); `breaks` leaves runs (u0, u1) of a wall without
+    wainscot, where a case stands against the plaster."""
     x0, x1, y0, y1 = rect["x0"], rect["x1"], rect["y0"], rect["y1"]
     with item("floor"):
         board_floor(x0, y0, x1, y1)
-    # Walls, clockwise: north (west -> east), east (north -> south, with
-    # the doorway), south (east -> west), west (south -> north).
+    # Walls, clockwise: north (west -> east), east (north -> south),
+    # south (east -> west), west (south -> north).
     north = ((x0, y1), (x1, y1))
     east = ((x1, y1), (x1, y0))
     south = ((x1, y0), (x0, y0))
     west = ((x0, y0), (x0, y1))
     names = {north: "north", south: "south", west: "west", east: "east"}
+    hall = east if x1 < 0 else west
     for a, b in (north, south, west, east):
         holes = []
-        if (a, b) == east:
-            u = y1 - door_y
+        if (a, b) == hall:
+            u = y1 - door_y if hall == east else door_y - y0
             holes = [(u - DOOR_W / 2, u + DOOR_W / 2, 0, DOOR_HEAD)]
         windows = (openings or {}).get(names[(a, b)], [])
         with run(a, b) as L:
-            if (a, b) != east:
+            if (a, b) != hall:
                 solid(L, GALLERY_H + 0.2, holes + windows, t=0.3, m=m)
             for u0, u1 in cut(spans(L, holes, 0.22), (breaks or {}).get(names[(a, b)], [])):
                 stretch(u0, u1, museum.wainscot, 0.95)
@@ -635,7 +637,7 @@ def gallery(rect, door_y, m, openings=None, breaks=None):
             stretch(0, L, museum.cornice, GALLERY_H - 0.02, oak, ebony)
             # A picture rail.
             stretch(0, L, lambda w: box(0, -0.02, DOOR_HEAD + 0.06, w, 0.04, 0.05, oak, 0.006))
-            if (a, b) == east:
+            if (a, b) == hall:
                 # The hall wall's gallery face: the gallery's plaster on
                 # the hall's own masonry, which the hall builds (its skin faces
                 # the hall only), including the band over the doorway.
@@ -654,7 +656,7 @@ def gallery(rect, door_y, m, openings=None, breaks=None):
         with item("lights"):
             lathe(gx, gy, GALLERY_H - 0.16, [(0, 0), (0.24, 0), (0.25, 0.02), (0.25, 0.14), (0.2, 0.16), (0, 0.16)], studio.bronze, n=32)
             cyl(gx, gy, GALLERY_H - 0.165, 0.2, 0.01, studio.opalescent, n=32)
-            light((gx, gy, GALLERY_H - 0.25), 50, "ffd6a0", 0.35)
+            light((gx, gy, GALLERY_H - 0.25), 105, "ffdcae", 0.35)
 
 
 def gallery3():
@@ -671,6 +673,18 @@ def gallery1():
     x0, x1 = G1_DIORAMA[0] - G1["x0"], G1_DIORAMA[1] - G1["x0"]
     case = (G1_TOOLS_CASE - 0.72 - G1["x0"], G1_TOOLS_CASE + 0.72 - G1["x0"])
     gallery(G1, DOORWAYS["G1"][1], F.pine_plaster, {"north": [(x0, x1, G1_DIORAMA[2], G1_DIORAMA[3])]}, {"north": [case]})
+
+
+def gallery4():
+    gallery(G4, DOORWAYS["G4"][1], F.dove_plaster)
+
+
+def gallery5():
+    gallery(G5, DOORWAYS["G5"][1], F.ochre_plaster)
+
+
+def gallery6():
+    gallery(G6, DOORWAYS["G6"][1], F.sage_plaster)
 
 
 # ---- Collections storage ---------------------------------------------------------
@@ -738,15 +752,17 @@ def storage():
             light((0.6, y, h - 0.2), 95, "eef3ff", 0.3, (0.6, y, 0), 1.1)
 
 
-def build():
+def hall():
     with item("floor"):
         stone_floor(-HALL_W, 0, HALL_W, HALL_L)
     hall_side(-1)
     hall_side(1)
     hall_ends()
     hall_ceiling()
-    rotunda()
-    gallery3()
-    gallery2()
-    gallery1()
-    storage()
+
+
+def build(parts):
+    rooms = dict(hall=hall, rotunda=rotunda, g3=gallery3, g2=gallery2, g1=gallery1, g4=gallery4, g5=gallery5, g6=gallery6, storage=storage)
+    for name, room in rooms.items():
+        if name in parts:
+            room()

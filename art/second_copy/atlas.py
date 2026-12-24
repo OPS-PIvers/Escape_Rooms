@@ -1,7 +1,7 @@
 """The Second Copy's picture atlas: the pictures that have arrived
 (IMAGES.md, in art/second_copy/pictures/) pasted whole into fixed slots,
-and the kit's walnut swatch in its quadrant (u .5-1, v 0-.5), where the
-exporter maps every wood finish. Nothing here is drawn: each picture is
+and an oak veneer photograph in the wood quadrant (u .5-1, v 0-.5), where
+the exporter maps every wood finish. Nothing here is drawn: each picture is
 only resized into its slot. Run it after adding a picture, then export:
 
     /opt/escape-tools/bin/python art/second_copy/atlas.py
@@ -17,8 +17,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SIZE = 4096
 # Slots in image pixels (x0, y0, x1, y1) from the top left, each the shape
-# of the frame or bed it fills. The bottom-right quadrant is the kit's
-# walnut swatch and stays clear. Each picture is cropped to its slot's
+# of the frame or bed it fills. The bottom-right quadrant is the wood
+# swatch and stays clear. Each picture is cropped to its slot's
 # shape before it goes in pictures/ (IMAGES.md), so nothing is stretched.
 SLOTS = {
     # Top row: Gallery I's diorama backdrop, a cyclorama about 5.8 x 1.85 m
@@ -39,9 +39,10 @@ SLOTS = {
     "g3_capitol.jpg": (2853, 1414, 3698, 2048),
     "bay_1849.jpg": (3698, 1414, 4096, 1709),
     "bay_1948.jpg": (3698, 1709, 4096, 2004),
-    # Gallery III: the map table's bed, 1.86 x 1.11 m, the treaty print,
-    # 1.62 x 0.9 m, and Ramsey, 1.0 x 1.25 m.
-    "map_cessions.jpg": (0, 2048, 2048, 3270),
+    # Gallery III: the map on the map table, 0.94 x 1.11 m, lying on its
+    # side in its slot (TURNED); the treaty print, 1.62 x 0.9 m, and Ramsey,
+    # 1.0 x 1.25 m.
+    "map_minnesota2.jpg": (0, 2048, 1445, 3270),
     "g3_treaty.jpg": (0, 3270, 1300, 3992),
     "g3_ramsey.jpg": (1300, 3270, 1960, 4095),
 }
@@ -58,13 +59,40 @@ SHEET2 = {
     "g2_fort.jpg": (2048, 0, 3250, 1161),
     "g2_portage.jpg": (0, 1161, 1536, 2185),
     "g2_voyageurs.jpg": (1536, 1161, 3584, 2185),
+    # Gallery IV: Ditterline's map of Gettysburg, 0.93 x 1.15 m.
+    "g4_gettysburg.jpg": (1270, 2190, 2085, 3200),
+    # Gallery V: the railroad map, 1.33 x 2.0 m; the banner load; the ore
+    # docks; the mill's packing floor; the Mahoning pit; emigrants on deck.
+    "g5_railroad.jpg": (0, 2190, 1264, 4090),
+    "g5_logs.jpg": (2095, 2190, 2995, 2851),
+    "g5_ore_docks.jpg": (3000, 2190, 3900, 2886),
+    "g5_flour.jpg": (3340, 2892, 4090, 3387),
+    "g5_mahoning.jpg": (3340, 3392, 4085, 3959),
+    "g5_emigrants.jpg": (3260, 0, 3900, 560),
+    # Gallery VI: the suffrage banner, two garden posters, the capitol.
+    "g6_suffrage.jpg": (2095, 2892, 3335, 3612),
+    "g6_vitamins.jpg": (1270, 3205, 1830, 4085),
+    "g6_capitol.jpg": (1840, 3618, 2460, 4087),
+    "g6_grow.jpg": (2490, 3618, 3180, 4086),
 }
+# Pictures that lie on their side in their slot, turned a quarter to the
+# left (their top edge at the slot's left): turned_uv() gives a plane's UVs.
+TURNED = {"map_minnesota2.jpg"}
 
 # The canoe's bark picture, its own sheet (not in the atlas).
 BARK = "canoe_bark.jpg"
 # The beaver pelts' fur, a tiling picture on its own sheet too
 # (museum.fur_uv, shader kind 6.45 in view.js).
 FUR = "beaver_fur.jpg"
+# Photographs of real material, both CC0: oak veneer (Poly Haven, Oak
+# Veneer 01, 1.83 m square, turned so its grain runs along u) for the wood
+# swatch, and banded travertine (ambientCG, Travertine009) standing in for
+# Kasota limestone, which view.js lays over every stone finish.
+OAK = "tex_oak_veneer.jpg"
+STONE = "tex_travertine.jpg"
+# The swatch is levelled to this linear grey, so each wood's multiplier
+# (local.py) is its colour over WOOD_MEAN.
+WOOD_MEAN = 0.1
 
 # Pixels kept clear inside each slot's edge in the UVs, against bleeding.
 INSET = 3
@@ -84,6 +112,13 @@ def uv2(file):
     return (x0 / SIZE, 1 - y1 / SIZE, x1 / SIZE, 1 - y0 / SIZE)
 
 
+def turned_uv(file):
+    """The slot's corners for a picture in TURNED, as the picture's bottom
+    left, bottom right, top right and top left corners."""
+    u0, v0, u1, v1 = uv(file)
+    return [(u1, v0), (u1, v1), (u0, v1), (u0, v0)]
+
+
 def arrived():
     return {file for file in SLOTS if (HERE / "pictures" / file).exists()}
 
@@ -92,17 +127,28 @@ def arrived2():
     return {file for file in SHEET2 if (HERE / "pictures" / file).exists()}
 
 
+def levelled(picture, mean):
+    """A material photograph with its average colour taken out: every
+    channel averages `mean` (linear), so only its figure is left."""
+    import numpy as np
+    from PIL import Image
+
+    lin = (np.asarray(picture, "f4") / 255) ** 2.2
+    lin *= mean / lin.reshape(-1, 3).mean(axis=0)
+    return Image.fromarray(np.rint(lin.clip(0, 1) ** (1 / 2.2) * 255).astype("u1"))
+
+
 def main():
     from PIL import Image
 
     atlas = Image.new("RGB", (SIZE, SIZE), (128, 128, 128))
-    kit = Image.open(ROOT / "art/kit/materials.png").convert("RGB")
-    w, h = kit.size
-    walnut = kit.crop((w // 2, h // 2, w, h)).resize((SIZE // 2, SIZE // 2), Image.LANCZOS)
-    atlas.paste(walnut, (SIZE // 2, SIZE // 2))
+    oak = Image.open(HERE / "pictures" / OAK).convert("RGB").transpose(Image.ROTATE_90)
+    atlas.paste(levelled(oak.resize((SIZE // 2, SIZE // 2), Image.LANCZOS), WOOD_MEAN), (SIZE // 2, SIZE // 2))
     for file in sorted(arrived()):
         x0, y0, x1, y1 = SLOTS[file]
         picture = Image.open(HERE / "pictures" / file).convert("RGB")
+        if file in TURNED:
+            picture = picture.transpose(Image.ROTATE_90)
         atlas.paste(picture.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
         print("placed", file)
     out = ROOT / "assets/second_copy/materials.webp"
@@ -143,12 +189,19 @@ def main():
     fur.save(out, quality=90)
     print("wrote", out, "(placeholder)" if not src.exists() else "")
     fur_mean = mean_of(fur)
+    # The stone, 1024 x 1024, tiling both ways.
+    stone = Image.open(HERE / "pictures" / STONE).convert("RGB")
+    out = ROOT / "assets/second_copy/stone.webp"
+    stone.save(out, quality=88)
+    print("wrote", out, out.stat().st_size // 1024, "KB")
+    stone_mean = mean_of(stone)
     js = ROOT / "assets/js/second_copy/bark.js"
     js.write_text(
-        "// Written by art/second_copy/atlas.py: the bark and fur pictures' average\n"
+        "// Written by art/second_copy/atlas.py: the material pictures' average\n"
         "// linear colours, which view.js divides each picture by.\n"
         "export const BARK_MEAN = [" + ", ".join(map(str, mean)) + "];\n"
         "export const FUR_MEAN = [" + ", ".join(map(str, fur_mean)) + "];\n"
+        "export const STONE_MEAN = [" + ", ".join(map(str, stone_mean)) + "];\n"
     )
     print("wrote", js, mean, fur_mean)
 

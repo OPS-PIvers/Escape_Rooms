@@ -19,7 +19,7 @@ from props.electronics import desk_phone
 from props.tables import base_cabinets
 from quay import crate
 from shared import (
-    COUNTER, COUNTER_D, COUNTER_H, COUNTER_W, DOOR_HEAD, DOOR_W, DOORWAYS, FORT_CASE, G1, G2, GALLERY_H, G1_DIORAMA, G1_DIORAMA_DEPTH, G1_TOOLS_CASE, G3, HALL_L,
+    COUNTER, COUNTER_D, COUNTER_H, COUNTER_W, FORT_CASE, G1, G2, GALLERY_H, G1_DIORAMA, G1_DIORAMA_DEPTH, G1_TOOLS_CASE, G3, HALL_L,
     HALL_W, RELIEF, ROT, STORE_W, STORE_Y0, STORE_Y1, TIMELINE, VOYAGEUR, face,
 )
 from shell import run
@@ -106,14 +106,6 @@ def hall():
                 else:
                     box(0.06, -0.05, 0.025, 0.2, 0.08, 0.001, F.copy_paper, 0)
                     text("INSTALL MONDAY", 0.06, -0.05, 0.0258, 0.018, ebony, "Sans-Bold", rot=(0, 0, 0))
-    # The closed doorways: installation partitions.
-    for key, (side, y) in DOORWAYS.items():
-        if key in ("G1", "G2", "G3"):
-            continue
-        s = -1 if side == "west" else 1
-        frame, u = hall_wall(s)
-        with frame, item(f"partition-{key}"), group((u(y), 0.2, 0.008)):
-            museum.partition(DOOR_W - 0.09, DOOR_HEAD - 0.06, ("GALLERY CLOSED", "Anniversary displays", "being installed.", "Opening soon."), sign_w=0.9)
     # Frames and panels between the doorways.
     for s in (-1, 1):
         frame, u = hall_wall(s)
@@ -227,7 +219,7 @@ def gallery3():
         museum.label_stand(("THE MINNESOTA CONSTITUTION, 1857", "Two conventions wrote it, meeting in", "separate rooms. Each signed its own copy.", "The copies differ in more than 300 small", "ways. On display: the Democratic copy,", "on blue-tinted paper."), w=0.46, title_size=0.022, body_size=0.0135)
     # The map table and the rack of treaty plates.
     with item("map-table"), group((MAP[0], MAP[1], 0), rot=(0, 0, pi)):
-        museum.map_table(drawer="map-drawer", image=picture("map_cessions.jpg"))
+        museum.map_table(drawer="map-drawer", image=None)
     with item("plate-rack"), group((RACK[0], RACK[1], 0), rot=(0, 0, pi)):
         museum.plate_rack([f"TREATY OF {y}" for y in PLATE_YEARS], [f"plate-{y}" for y in PLATE_YEARS])
     with item("label-map"), group((-6.2, 3.05, 0), rot=(0, 0, pi - 0.5)):
@@ -954,10 +946,8 @@ def _counter_goods(rnd, cx, cy, top):
         studio.ball(0.04, 0.095, 0.095, 0.02, 0.07, 0.003, studio.linen, rot=(0.5, 0, 0.4), n=12)
 
 
-def build():
-    hall()
-    rotunda()
-    gallery3()
-    gallery2()
-    gallery1()
-    storage()
+def build(parts):
+    rooms = dict(hall=hall, rotunda=rotunda, g3=gallery3, g2=gallery2, g1=gallery1, storage=storage)
+    for name, room in rooms.items():
+        if name in parts:
+            room()

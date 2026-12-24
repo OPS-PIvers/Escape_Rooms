@@ -1,0 +1,145 @@
+"""The Second Copy's own finishes: oak and limestone in the tones the
+historic wing is written about, plaster for the east galleries, and the
+cloth, paint and metal its new exhibits need. Import it before the kit's
+props: it retints the shared oak and trim for this room only.
+"""
+
+from pathlib import Path
+
+import studio
+
+# The wood swatch is this room's own oak photograph (atlas.py), levelled to
+# a grey of 0.1, so a wood's multiplier is ten times its linear colour.
+SHEET = Path(__file__).resolve().parents[2] / "assets/second_copy/materials.webp"
+_texture = studio.texture
+
+
+def texture(mat, file):
+    if file != "materials.png":
+        return _texture(mat, file)
+    n = studio.node(mat, "TexImage")
+    n.image = studio.data.images.load(str(SHEET), check_existing=True)
+    return n.outputs[0]
+
+
+studio.texture = texture
+
+
+def tone(code):
+    """A wood's multiplier for the sRGB colour it should average."""
+    return tuple(round(10 * c, 3) for c in studio.color(code))
+
+
+def _retint(m, code):
+    m["wood"] = tone(code)
+    for n in m.node_tree.nodes:
+        if n.type in ("MIX_RGB", "MIX") and n.blend_type == "MULTIPLY":
+            n.inputs[2].default_value = (*tone(code), 1)
+        if n.type == "TEX_IMAGE":
+            n.image = studio.data.images.load(str(SHEET), check_existing=True)
+
+
+# Quarter-sawn oak with fumed-oak mouldings; walnut only where a piece is
+# meant to be walnut.
+_retint(studio.oak, "b08450")
+_retint(studio.ebony, "5b3d27")
+_retint(studio.wood, "8a5c37")
+for _n in studio.atlas.node_tree.nodes:
+    if _n.type == "TEX_IMAGE":
+        _n.image = studio.data.images.load(str(SHEET), check_existing=True)
+
+# Type stays ink black now that the dark trim is a lighter brown.
+INK = studio.material("Printed ink", "221b15", 0.7)
+_text = studio.text
+
+
+def text(label, x, y, z, size, m=None, *args, **kw):
+    return _text(label, x, y, z, size, INK if m is None or m is studio.ebony else m, *args, **kw)
+
+
+studio.text = text
+
+from props import finishes as F  # noqa: E402
+
+material, timber = studio.material, studio.timber
+F.SPECS.update(
+    {
+        # Kasota limestone is a warm buff with a pink cast; the darker
+        # Mankato stone picks out its mouldings.
+        "limestone": (material, ("Kasota limestone slate", "d9c19c", 0.62), dict(speckle=5, micro=60)),
+        "limestone_dark": (material, ("Mankato stone slate", "bfa27c", 0.6), dict(speckle=7, micro=70)),
+        "limestone_floor": (material, ("Kasota floor slate", "cdb48f", 0.4), dict(speckle=5, micro=60, coat=0.3)),
+        "museum_plaster": (material, ("Museum plaster", "ddd2ba", 0.88), dict(speckle=4, micro=45)),
+        # East galleries.
+        "dove_plaster": (material, ("Dove grey plaster", "77736a", 0.86), dict(speckle=4, micro=45)),
+        "ochre_plaster": (material, ("Depot ochre plaster", "a07a3d", 0.86), dict(speckle=4, micro=45)),
+        "sage_plaster": (material, ("Celadon plaster", "71867a", 0.86), dict(speckle=4, micro=45)),
+        # Printed boards: a field, and a band in each gallery's colour.
+        "board_field": (material, ("Exhibit board", "f2ebdb", 0.72), {}),
+        "band_1": (material, ("Pine band", "3f5638", 0.7), {}),
+        "band_2": (material, ("Lake band", "31506b", 0.7), {}),
+        "band_3": (material, ("Oxblood band", "7a2c24", 0.7), {}),
+        "band_4": (material, ("Slate blue band", "3d4854", 0.7), {}),
+        "band_5": (material, ("Ochre band", "93641d", 0.7), {}),
+        "band_6": (material, ("Teal band", "24605c", 0.7), {}),
+        # Metals that read as metal: hammered copper, blued steel.
+        "copper": (material, ("Hammered copper metal", "d08457", 0.3, 0.95), dict(speckle=30, micro=300)),
+        "copper_dark": (material, ("Tarnished copper metal", "8a5234", 0.42, 0.9), dict(speckle=40, micro=300)),
+        "worn_steel": (material, ("Worn steel metal", "8d8d8a", 0.36, 0.9), dict(speckle=30)),
+        "ore": (material, ("Hematite ore slate", "6e2f22", 0.82), dict(speckle=30, micro=160)),
+        "ore_dark": (material, ("Dark hematite slate", "46201a", 0.7), dict(speckle=30, micro=160)),
+        # Trunks, cloth and leather.
+        "canvas_green": (material, ("Trunk canvas felt", "46553f", 0.85), dict(speckle=40, micro=200)),
+        "canvas_brown": (material, ("Brown canvas felt", "6d5236", 0.86), dict(speckle=40, micro=200)),
+        "canvas_khaki": (material, ("Haversack canvas felt", "8d8058", 0.9), dict(speckle=50, micro=220)),
+        "trunk_blue": (material, ("Chest blue paint", "35566e", 0.62), dict(speckle=18, micro=120)),
+        "trunk_red": (material, ("Chest red paint", "87342a", 0.62), dict(speckle=18, micro=120)),
+        "tin": (material, ("Embossed tin metal", "8b8f8e", 0.45, 0.7), dict(speckle=30)),
+        "strap": (material, ("Strap leather", "5a3520", 0.62), dict(speckle=25, micro=200)),
+        "tan_leather": (material, ("Tan case leather", "94602f", 0.55), dict(speckle=20, micro=200, coat=0.05)),
+        "wool_navy": (material, ("Union blue wool felt", "232e46", 0.93), dict(speckle=50, micro=260, velvet=0.2)),
+        "wool_sky": (material, ("Sky blue kersey felt", "6d8299", 0.93), dict(speckle=50, micro=260, velvet=0.2)),
+        "drum_blue": (material, ("Drum shell blue", "27457c", 0.45), dict(coat=0.3)),
+        "drum_red": (material, ("Drum hoop red", "9c2b22", 0.45), dict(coat=0.3)),
+        "drumhead": (material, ("Drumhead skin leather", "e6d9bd", 0.7), dict(speckle=20)),
+        "rope_hemp": (material, ("Hemp rope", "b59f74", 0.9), dict(speckle=60)),
+        "burlap": (material, ("Flour sack felt", "ddd0b0", 0.94), dict(speckle=70, micro=260)),
+        "bark_pine": (material, ("Pine bark masonry", "5b4435", 0.95), dict(speckle=30, micro=140)),
+        "pine_wood": (material, ("Sawn pine", "d2a86b", 0.75), dict(speckle=16, micro=120)),
+        "pine_ring": (material, ("Pine ring", "a9763f", 0.75), {}),
+        "banner_cream": (material, ("Banner silk felt", "ece2c8", 0.8), dict(velvet=0.3)),
+        "banner_gold": (material, ("Suffrage gold felt", "d8a22c", 0.75), dict(velvet=0.3)),
+        "banner_purple": (material, ("Suffrage purple felt", "4b2b66", 0.75), dict(velvet=0.3)),
+        "moquette": (material, ("Mohair green velvet", "5a6a49", 0.8), dict(speckle=60, velvet=0.5)),
+        "shag_orange": (material, ("Shag orange velvet", "b9622a", 0.95), dict(speckle=70, velvet=0.4)),
+        "shag_gold": (material, ("Harvest gold velvet", "b68a35", 0.9), dict(speckle=60, velvet=0.4)),
+        "rag_red": (material, ("Rag rug red felt", "8c3a33", 0.93), dict(speckle=40)),
+        "rag_blue": (material, ("Rag rug blue felt", "3f5872", 0.93), dict(speckle=40)),
+        "rag_cream": (material, ("Rag rug cream felt", "cdbf9f", 0.93), dict(speckle=40)),
+        "rag_green": (material, ("Rag rug green felt", "5c6b4a", 0.93), dict(speckle=40)),
+        "rag_brown": (material, ("Rag rug brown felt", "5f4634", 0.93), dict(speckle=40)),
+        "grille_cloth": (material, ("Grille cloth felt", "8a6f45", 0.9), dict(speckle=90)),
+        "walnut_veneer": (timber, ("Radio veneer", tone("7c4a28"), 0.28, 0.5), {}),
+        "walnut_dark": (timber, ("Radio dark veneer", tone("45291a"), 0.28, 0.5), {}),
+        "teak": (timber, ("Teak laminate", tone("966238"), 0.42, 0.2), {}),
+        "wallpaper_1930": (material, ("Parlour wallpaper", "b9ac8a", 0.85), dict(speckle=6)),
+        "wallpaper_1970": (material, ("Panelled den wallpaper", "7a5a35", 0.7), dict(speckle=6)),
+        "bakelite": (material, ("Bakelite", "2a1711", 0.24), dict(coat=0.6)),
+        "dial_glow": (material, ("Radio dial glow", "e9b866", 0.4), dict(emit=("ffc26a", 2.2))),
+        "tube_glass": (material, ("Dark picture tube", "252b29", 0.08), dict(coat=0.9)),
+        "on_air": (material, ("On air lens", "8a1f18", 0.3), dict(emit=("ff4a35", 1.6))),
+        "lamp_shade": (material, ("Lamp shade parchment", "ecd9b0", 0.8), dict(emit=("ffd79a", 1.1))),
+        "marble_white": (material, ("White Georgia marble polish", "ece8df", 0.45), dict(coat=0.15)),
+        "model_gilt": (material, ("Model gilt metal", "e0b04a", 0.3, 0.9), {}),
+        "granite": (material, ("Grey granite slate", "9c9892", 0.8), dict(speckle=40)),
+        "millstone": (material, ("Mill limestone slate", "c9bfa8", 0.85), dict(speckle=18, micro=160)),
+        "rail_steel": (material, ("Rail steel metal", "7a7570", 0.4, 0.85), dict(speckle=20)),
+        "enamel_green": (material, ("Green enamel", "2f5a3c", 0.35), dict(coat=0.4)),
+        "enamel_white": (material, ("White enamel", "ece8de", 0.35), dict(coat=0.4)),
+        "pin_red": (material, ("Pin red", "c0392b", 0.35), dict(coat=0.4)),
+        "caution_yellow": (material, ("Caution yellow", "f0b81c", 0.5), {}),
+        "water_glass": (material, ("Model river glaze", "2f4c50", 0.1), dict(coat=0.8)),
+    }
+)
+for _name in ("limestone", "limestone_dark", "limestone_floor", "museum_plaster", "copper", "copper_dark"):
+    F._made.pop(_name, None)

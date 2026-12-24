@@ -10,7 +10,7 @@ import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
 import { mixScene } from "./sound.js";
 import { props } from "./props.js";
-import { BARK_MEAN, FUR_MEAN } from "./bark.js";
+import { BARK_MEAN, FUR_MEAN, STONE_MEAN } from "./bark.js";
 
 const { clamp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
@@ -21,7 +21,8 @@ const advance = (value, goal, step) => value + clamp((Number(goal) || 0) - value
 // Reflections for a stone hall lit from above: the room's own probe, a
 // glint from the oculus in the dome and from the hall's clerestory windows.
 const lighting = `
-uniform sampler2D fur;
+uniform sampler2D fur,stone;
+float cell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   #ifdef LOW_POWER
   vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z)).rgb;
@@ -44,7 +45,8 @@ function mount(scene, parts) {
     obj.position.set(x, y, z);
     scene.add(obj);
     obj.updateMatrixWorld();
-    obj.attach(parts[name]);
+    // A part-built preview set (art/second_copy/stage.py ONLY) lacks some.
+    if (parts[name]) obj.attach(parts[name]);
     return obj;
   }
   // Hinges in Three's frame (Blender x, z, -y), from art/second_copy/shell.py:
@@ -80,6 +82,9 @@ function mount(scene, parts) {
     if (parts["gate-needle-" + k]) needles[k] = { group: pivot("gate-needle-" + k, x, needleZ, -y), axis: new T.Vector3(p.ax, 0, -p.ay), angle: 0 };
   }
   const SELECT = 0.62;
+  const slide = (name, axis, v) => {
+    if (parts[name]) parts[name].position[axis] = v;
+  };
   const pose = { store: 0, stair: 0, caseDrawer: 0, mapDrawer: 0, reliefDrawer: 0, box: 0 };
   const timing = { store: 1.1, stair: 0.9, caseDrawer: 0.4, mapDrawer: 0.4, reliefDrawer: 0.4, box: 0.9 };
   function animate(s, dt) {
@@ -102,10 +107,10 @@ function mount(scene, parts) {
     pivots.stair.rotation.y = -1.4 * ease(pose.stair);
     // The case's loading drawer slides out of its back (west, Three -x);
     // the map table's out of its north side (Three -z).
-    parts["case-drawer"].position.x = -0.3 * ease(pose.caseDrawer);
-    parts["map-drawer"].position.z = -0.3 * ease(pose.mapDrawer);
+    slide("case-drawer", "x", -0.3 * ease(pose.caseDrawer));
+    slide("map-drawer", "z", -0.3 * ease(pose.mapDrawer));
     // The relief table's out of its south side (Three +z).
-    if (parts["relief-drawer"]) parts["relief-drawer"].position.z = 0.3 * ease(pose.reliefDrawer);
+    slide("relief-drawer", "z", 0.3 * ease(pose.reliefDrawer));
     // The strongbox lid lifts its front up and back, past upright.
     if (pivots.box) pivots.box.rotation.x = -1.85 * ease(pose.box);
     return moving;
@@ -138,6 +143,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   fur.colorSpace = T.SRGBColorSpace;
   fur.wrapS = fur.wrapT = T.RepeatWrapping;
   fur.anisotropy = software ? 1 : anisotropy;
+  // The banded stone (kind 0.3), laid flat on whichever way a face looks.
+  const stone = new T.TextureLoader().load("assets/second_copy/stone.webp", (t) => {
+    t.needsUpdate = true;
+  });
+  stone.colorSpace = T.SRGBColorSpace;
+  stone.wrapS = stone.wrapT = T.RepeatWrapping;
+  stone.anisotropy = software ? 1 : anisotropy;
   const [model] = await Promise.all([
     loadSet(scene, software, anisotropy, {
       set: "assets/second_copy/room.bin",
@@ -163,7 +175,21 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       }else if(kind>6.4&&kind<6.5){
         c*=texture2D(fur,coords.xy*8.).rgb/vec3(${FUR_MEAN.map((v) => Math.max(v, 0.02).toFixed(5)).join(",")});
       }`,
-      uniforms: { fur: { value: fur } },
+      // The hall's floor is laid in slabs, each cut from another part of the
+      // bed (shell.stone_floor's grid); walls show the bedding level.
+      albedo: `if(kind>.25&&kind<.35){
+        vec3 a=abs(n);
+        vec2 q=a.y>.7?at.xz:a.x>a.z?at.zy:at.xy;
+        if(a.y>.7&&at.y<.03&&at.z>-24.&&abs(at.x)<4.1){
+          vec2 slab=floor(vec2((at.x+3.7)/.61667,(-at.z-.3)/.61579));
+          q=(cell(slab)>.5?q.yx:q)+vec2(cell(slab+7.),cell(slab+3.))*7.;
+          albedo*=.94+.12*cell(slab+11.);
+        }
+        albedo*=mix(vec3(1.),texture2D(stone,q*.62).rgb/vec3(${STONE_MEAN.map((v) => v.toFixed(5)).join(",")}),.85);
+      }`,
+      uniforms: { fur: { value: fur }, stone: { value: stone } },
+      // The light atlas keeps the dark end of the real bounced light.
+      fineLight: true,
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.
       outside: false,
       onProgress: progress,

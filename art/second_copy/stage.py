@@ -8,9 +8,12 @@ collections storage.
     /opt/escape-tools/bin/python art/kit/export.py --room art/second_copy --quality 24 --lib /opt/escape-tools/nightlight.so --out assets/second_copy/room.bin
 
 build() models the whole set; RULES carries the export rules for its
-pieces. Measurements are in shared.py.
+pieces. Measurements are in shared.py. While working on one room, set
+SECOND_COPY_ONLY (say "g5" or "hall,rotunda") to build and bake just that
+part, with half the light texels: about a minute instead of five.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -20,8 +23,12 @@ sys.path.insert(0, str(HERE.parent / "night_shift"))
 sys.path.insert(0, str(HERE))
 
 import studio  # noqa: E402
+import local  # noqa: E402,F401  (this room's finishes, before the kit's props)
 from rules import Rules  # noqa: E402
 from props import museum  # noqa: E402
+
+PARTS = ("hall", "rotunda", "g1", "g2", "g3", "g4", "g5", "g6", "storage")
+ONLY = tuple(p for p in os.environ.get("SECOND_COPY_ONLY", "").split(",") if p)
 
 # Pieces the game moves, opens or lets the player pick up.
 MOVING = {"store-door", "exit-door", "case-drawer", "map-drawer", "folder-white", "folder-blue", "relief-drawer", "strongbox-lid"}
@@ -64,22 +71,29 @@ studio.fine.update(
 studio.fine_prefixes = ("bay-", "label-", "panel-")
 
 
+# Finishes view.js lays the banded stone picture over (kind 0.3).
+STONE = {name: 0.3 for name in ("Kasota limestone slate", "Mankato stone slate", "Kasota floor slate")}
+
+
 class SecondCopy(Rules):
     emissive = {"Exit green": 4, "Phone screen": 4, "Status red": 4}
     # Kind 6: the canoe hulls' bark, which view.js shades with the bark
     # picture (assets/second_copy/bark.webp, written by atlas.py); 6.3: the
     # pictures on the second sheet (pictures2.webp); 6.45: beaver fur, shaded
     # with the tiling fur picture (fur.webp) along museum.fur_uv's UVs.
-    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Art second sheet": 6.3, "Beaver pelt velvet": 6.45}
+    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Art second sheet": 6.3, "Beaver pelt velvet": 6.45, **STONE}
     zoned = {"building", "floor", "lights", "furniture", "dome", "dome-ribs"}
     # Glass the game draws live, and the walls' masonry cores (shell.py).
     skipped = {"Glazing", "Masonry core"}
-    # Daylight from the clerestory and the oculus off limestone and pale
-    # plaster: a neutral fill, a touch warm from the oak.
-    fill = (1.0, 0.97, 0.93, 1.0)
-    # A shorter reach than the media center's keeps soft halos off the
-    # big pale floors; a stronger contact term seats things on them.
-    occlusion = (0.5, 0.65, 0.85)
+    # Light bounces for real between stone, oak and plaster, each wall
+    # lending its colour to what stands near it.
+    atlas_width = 4096
+    bounced = True
+    print_image = HERE.parents[1] / "assets/second_copy/materials.webp"
+    haze = 0.0015
+    contact = 0.5
+    merge_finishes = True
+    welded = frozenset({"building"})
 
     def casts_shadow(self, name):
         return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", museum.MARKS, "diorama-moss")
@@ -114,6 +128,9 @@ class SecondCopy(Rules):
         return name not in ("map-drawer", "case-drawer", "relief-drawer", "strongbox-lid")
 
     def density(self, name):
+        return self.texels(name) * (0.5 if ONLY else 1)
+
+    def texels(self, name):
         # A big building: the shell gets fewer texels than the things the
         # player handles up close.
         if name == "building":
@@ -138,7 +155,7 @@ LAYOUT = dict(
     # own pieces only so they cast no shadow; they sit on their objects.
     ignore=["diorama+diorama-moss", "bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe"],
     ceiling=10.6,
-    bounds=(-13.2, -0.6, 7.0, 46.4),
+    bounds=(-13.2, -0.6, 13.2, 46.4),
     walk=[
         ("fire doors", 0.0, 1.2),
         ("hall middle", 2.0, 12.0),
@@ -184,5 +201,6 @@ def build(portable=True):
     import furnish
     import shell
 
-    shell.build()
-    furnish.build()
+    parts = ONLY or PARTS
+    shell.build(parts)
+    furnish.build(parts)
