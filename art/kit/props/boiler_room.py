@@ -77,6 +77,7 @@ fieldstone = [
     for k, v in (("grey", "8d887d"), ("buff", "a5967c"), ("ash", "9a9488"), ("blue", "787b7e"), ("tan", "9c8a6e"), ("rust", "93775c"), ("pale", "b3a992"))
 ]
 whitewash_joint = material("Whitewashed joint plaster", "b9b2a2", 0.97, speckle=9, micro=60)
+trowelled_joint = material("Trowelled joint plaster", "9a8f78", 0.97, speckle=9, micro=60)
 bulb_glass = material("Cellar bulb", "fff0cf", 0.25, emit=("ffcf86", 9))
 horn_enamel = material("Horn enamel green", "24382b", 0.3, 0.25, coat=0.5)
 horn_inside = material("Horn enamel inside", "a5823f", 0.34, 0.3, coat=0.4)
@@ -1135,7 +1136,7 @@ def mortar_fillet(x0, x1, top, rise=0.06, reach=0.062, m=None, seed=5):
     both sides and over its head, and the rubble round it. The casing's outer
     edges are x0, x1 and `top`; it stands `rise` proud of the wall face, which
     is y = 0 with the room toward +Y. The outer edge laps the stones unevenly."""
-    m = m or whitewash_joint
+    m = m or trowelled_joint
     across, step = 9, 0.022
 
     def run(a, b):
@@ -1347,10 +1348,11 @@ def drifted_snow(w=0.86, reach=0.15, height=0.045, seed=4):
             # away toward both jambs. Only the toe of it frays.
             lobes = 0.72 + 0.62 * noise.noise(Vector((u * 2.3 + seed, 0, 0))) + 0.2 * noise.noise(Vector((u * 5.1, 2, seed)))
             sides = min(1.0, sin(pi * u) * 1.9) ** 0.7
-            fray = 0.24 * noise.noise(Vector((u * 19, 9, seed))) + 0.24 * noise.noise(Vector((u * 47, 4, seed))) + 0.2 * noise.noise(Vector((u * 113, 2, seed)))
+            fray = 0.26 * noise.noise(Vector((u * 13, 9, seed))) + 0.22 * noise.noise(Vector((u * 31, 4, seed))) + 0.09 * noise.noise(Vector((u * 71, 2, seed)))
             out = reach * max(0.12, lobes) * (0.16 + 0.84 * sides) * (1 + fray * v**5)
             top = height * (0.55 + 0.75 * max(0.0, 0.5 + noise.noise(Vector((u * 2.1, 5, seed))))) * sides
-            x, y = (u - 0.5) * w, v * out
+            # The toe wanders sideways too, so it doesn't fray into a comb.
+            x, y = (u - 0.5) * w + 0.012 * v**2 * noise.noise(Vector((u * 24, v * 2.2, seed + 3))), v * out
             slope = (1 - v) ** 1.35 * (1 + 0.35 * v)
             crust = 0.0035 * noise.noise(Vector((x * 17, y * 17, seed))) + 0.0014 * noise.noise(Vector((x * 55, y * 55, seed)))
             z = top * slope + (crust + 0.0018) * (1 - v**3)
@@ -1358,10 +1360,11 @@ def drifted_snow(w=0.86, reach=0.15, height=0.045, seed=4):
     faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     mesh("Snow", verts, faces, snow, True)
     rng = Random(seed)
-    for k in range(260):
+    # Loose grains stay finer than the floor's light chart can blacken.
+    for k in range(90):
         u = 0.5 + 0.46 * rng.uniform(-1, 1)
         far = reach * (0.55 + 0.8 * rng.random() ** 2) * min(1, sin(pi * u) * 2)
-        size = rng.choice((0.0009, 0.0012, 0.0012, 0.0018, 0.0026)) * rng.uniform(0.8, 1.3)
+        size = rng.choice((0.0007, 0.0009, 0.0012)) * rng.uniform(0.8, 1.3)
         ball((u - 0.5) * w, far, size * 0.3, size, size * rng.uniform(0.7, 1.1), size * 0.6, snow)
 
 

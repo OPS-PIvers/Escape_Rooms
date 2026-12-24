@@ -585,9 +585,9 @@ export const schoolDetail = `
       // Powder blown in under the yard door, thinning out past the drift
       // that lies on the sill into single grains.
       vec2 sill=vec2(max(0.,abs(f.x+1.2)-.3)*1.5,max(0.,-.62-f.y));
-      float blown=1.-smoothstep(.1,.36,length(sill)+.11*(noise3(w*9.+21.)-.5)+.05*(noise3(w*37.)-.5));
-      float powder=mix(.5*blown,smoothstep(.82-.56*blown,.93-.56*blown,.62*noise3(w*310.+9.)+.38*noise3(w*120.+5.)),resolve(.0045,footprint));
-      tone=mix(tone,vec3(.62,.65,.71),.82*blown*powder);
+      float blown=1.-smoothstep(.13,.4,length(sill)+.11*(noise3(w*9.+21.)-.5)+.05*(noise3(w*37.)-.5));
+      float powder=mix(.5*blown,smoothstep(.8-.62*blown,.92-.6*blown,.62*noise3(w*310.+9.)+.38*noise3(w*120.+5.)),resolve(.0045,footprint));
+      tone=mix(tone,vec3(.72,.75,.81),min(.94,1.25*blown)*powder);
       rub=mix(rub,.86,blown*powder);
       rough=mix(rub,.95,clamp(black+ashes,0.,1.));
       height*=1.-.5*wet;
