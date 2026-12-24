@@ -192,13 +192,18 @@ class Media(Rules):
         # fine upright streaks.
         return 0.05 if name == "building" else 0.0
 
+    def table_top(self, obj, name, mat):
+        return "table top" in obj.lower()
+
     def density(self, name):
         # The room is big now (the teacher's plan at full scale): the shell
         # and the many repeated seats get fewer texels than the props you
         # handle up close.
         if name == "booth-desk":
             # Speakers stand on it at an angle, and you lean over it.
-            return 170
+            return 230
+        if name.startswith(("lounge-table", "study-", "conf-b")):
+            return 84
         if name.startswith(("lab-", "booth-deck")):
             return 100
         if name == "building":
@@ -209,9 +214,11 @@ class Media(Rules):
             return 22
         if name == "floor":
             return 45
+        if name == "corridor":
+            return 24
         if name.startswith("table-"):
             return 64
-        if name.startswith(("chair-", "stool-", "lounge-", "booth-", "conf-b", "cafe-")):
+        if name.startswith(("chair-", "stool-", "lounge-", "booth-", "cafe-")):
             return 46
         # The office desk is seen up close with small things on it: finer
         # texels keep their contact shadows clean instead of jagged.

@@ -38,6 +38,7 @@ from shared import (
 )
 from forms import loft, rrect
 from props.books import book, books, reference_set
+from props.decor import return_truck
 from props.copier import copier, copier_white
 from props.electronics import charging_device, keyboard, mouse, slim_monitor, barcode_scanner, desk_phone, print_server
 from props import workspace, shelving as shelves_kit, finishes as F
@@ -50,7 +51,6 @@ rng = Random(57)
 paper_white = F.copy_paper
 tape = material("Clear tape", "e9e6d8", 0.3, coat=0.4)
 sanitizer = material("Sanitizer bottle", "d9e8ea", 0.2, coat=0.5)
-bin_grey = material("Bin grey", "7a7d80", 0.45)
 TOP = 1.07  # transaction counter
 DOOR_SWING = 1.9  # the cart's doors, open (assets/js/media/view.js)
 WORK = 0.76  # staff work surface
@@ -172,10 +172,12 @@ def staff_side():
         # The catalog's picture is live (assets/js/media/props.js).
         with group((0, 0, 0.37)):
             slim_monitor(0.56, 0.33, neck=0.205)
-        with group((-0.02, -0.3, 0)):
+        # Both square on the worktop: its staff edge is 0.31 m from the
+        # screen's middle.
+        with group((-0.03, -0.215, 0)):
             keyboard()
-        mouse(0.3, -0.3)
-        box(0.3, -0.3, 0.001, 0.22, 0.19, 0.002, rubber, 0.001)
+        mouse(0.31, -0.2)
+        box(0.31, -0.2, 0.001, 0.2, 0.18, 0.002, rubber, 0.001)
         # The barcode scanner, its lead run behind the monitor.
         with group((-0.36, -0.18, 0)):
             barcode_scanner([(0.03, .13, .004), (.13, .25, .0035), (.27, .3, .0035), (.37, .27, .0035)])
@@ -347,12 +349,17 @@ def returns_cart():
 
 
 def book_bin():
-    """Grey depressible book bin on casters under the drop slot."""
-    box(0, 0, 0.4, 0.7, 0.5, 0.7, bin_grey, 0.02)
-    box(0, 0, 0.76, 0.72, 0.52, 0.03, bin_grey, 0.01)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            caster(sx * 0.3, sy * 0.2)
+    """The book drop's truck, nearly empty: this morning's few returns
+    lying where they slid."""
+    top = return_truck()
+    rng = Random(41)
+    for x, y, turn, t, bh, d, j in ((-.17, .03, .35, .031, .235, .16, 3), (.02, -.07, -1.2, .024, .21, .14, 2),
+                                    (.19, .06, 1.9, .038, .24, .165, 1)):
+        with group((x, y, top + t / 2), rot=(0, 0, turn)), group((-bh / 2, -d / 2, 0), rot=(0, pi / 2, 0)):
+            book(t, bh, d, j, rng=rng, bound=True)
+    # One more, landed across the first.
+    with group((-.12, -.03, top + .031 + .012), rot=(0, 0, -.5)), group((-.1, -.07, 0), rot=(0, pi / 2, 0)):
+        book(.021, .2, .135, 5, rng=rng, bound=True)
 
 
 def range_unit(i, fixed=False):

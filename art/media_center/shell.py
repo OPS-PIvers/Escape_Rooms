@@ -13,7 +13,7 @@ from math import ceil, floor, pi, sin
 from forms import loft
 from studio import box, cyl, group, item, light, mark, material, mesh, plane, text, tube
 
-from props.doors import frame as door_frame, hang, pair
+from props.doors import frame as door_frame, hang, lockers, pair
 from props.decor import square_diffuser
 from props import finishes as F
 
@@ -182,7 +182,9 @@ def floors():
         tiled(OFFICE_X0, PLAN_X0, FRONT[0], PLAN_Y1, 0, CARPET, "papers", mat=carpet)
         # The Half Caf and Conference Room B (seen through its window).
         hx0, hx1, hy0, hy1 = HALF_CAF
-        tiled(hx0, hx1, hy0, hy1, 0, CARPET, "papers", mat=carpet)
+        # The Half Caf is hard floor, like the cafeteria it opens from.
+        tiled(hx0, hx1, hy0, hy1, 0.001, 1.22, "vinyl")
+        box((PLAN_X0 + hx1) / 2, hy1, 0.003, hx1 - PLAN_X0, 0.04, 0.006, alu, 0.001)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "papers", mat=carpet)
         # The slab under everything, so nothing shows through gaps.
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
@@ -245,9 +247,9 @@ def ceilings():
         # One in each office and study room. The walk-in office's is on its
         # own switch (stage.py), so its lens can go dark with it.
         for k, (a, b) in enumerate((ROOM_A, ROOM_B, *OFFICES)):
-            if k in (3, 5):
+            if k == 3:
                 continue
-            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=54)
+            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=54 if k != 5 else 40)
         # Conference Room B.
         a, b = SOUTH_ROOMS[0]
         panel((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2, power=54)
@@ -612,14 +614,32 @@ def half_caf_walls():
         box(hx1 + WALL / 2, (hy0 + SOUTH_Y) / 2, HEIGHT / 2, WALL, SOUTH_Y - hy0, HEIGHT, paint, 0)
         # The corridor beyond the main doors, lit by its own panels.
         c = (m0 + m1) / 2
-        box(hx0 - 3.2, c, -0.02, 6, 6, 0.04, trim_grey, 0)
-        box(hx0 - 3.2, c, HEIGHT, 6, 6, 0.04, paint, 0)
+        box(hx0 - 3.2, c, -0.03, 6, 6, 0.04, trim_grey, 0)
+        tiled(hx0 - 4.15, hx0, c - 2.95, c + 2.95, -0.005, 1.22, "vinyl")
+        box(hx0 - 3.2, c, HEIGHT + 0.03, 6, 6, 0.04, paint, 0)
+        tiled(hx0 - 4.15, hx0 - WALL, c - 2.95, c + 2.95, HEIGHT, 2 * G, "ceiling", face=-1)
         box(hx0 - 4.2, c, HEIGHT / 2, 0.1, 6, HEIGHT, paint, 0)
+        # A navy bulkhead where the Half Caf opens off the media center.
+        box((PLAN_X0 + hx1) / 2, hy1 - 0.1, HEIGHT - 0.17, hx1 - PLAN_X0, 0.2, 0.36, F.navy_paint, 0.004)
         for y in (c - 3, c + 3):
             box(hx0 - 3.2, y, HEIGHT / 2, 6, 0.1, HEIGHT, paint, 0)
         with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
             frame(m0, m1, OPEN_H + 0.3, depth=0.14)
-    light((hx0 - 2.0, (m0 + m1) / 2, HEIGHT - 0.1), 9, "ffe6c2", 0.6, (hx0 - 2.0, (m0 + m1) / 2, 0), 1.2)
+    # Lockers down its far side, a classroom door between them.
+    with item("corridor"), group((hx0 - 4.15, c, 0), rot=(0, 0, pi / 2)):
+        for at, count in ((-1.92, 6), (0.93, 7)):
+            with group((at, -0.162, 0)):
+                lockers(count)
+        with group((-0.94, 0, 0)):
+            box(0, -0.02, 1.05, 0.9, 0.04, 2.1, door_walnut, 0.002)
+            for x in (-0.48, 0.48):
+                box(x, -0.03, 1.075, 0.06, 0.06, 2.15, frame_grey, 0.002)
+            box(0, -0.03, 2.13, 1.02, 0.06, 0.06, frame_grey, 0.002)
+            box(0.2, -0.042, 1.45, 0.14, 0.005, 0.7, black_plastic, 0)
+            box(0.38, -0.06, 1.02, 0.10, 0.02, 0.02, chrome, 0.004)
+    with item("lights"):
+        for y in (c - 1.5, c + 1.2):
+            panel(hx0 - 2.1, y, power=40)
     # The pair hinge on their outer edges, meet in the middle and open
     # out into the corridor, the way out of the building.
     with group((hx0, 0, 0), rot=(0, 0, pi / 2)):

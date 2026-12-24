@@ -947,7 +947,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     travel += distance;
     walked += distance;
     if (walked > 0.65) {
-      sound("foot", player.x > -4.6 && player.x < 1.95 && -player.z > 4.3);
+      sound("foot", W.hardFloor(player.x, -player.z));
       walked = 0;
     }
     const goal = eyeTarget();

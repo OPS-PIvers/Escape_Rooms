@@ -52,6 +52,17 @@ class Atlas:
         size = (int(w * density) + 2, int(h * density) + 2)
         self.charts.append((size, p[0], b, c, n, dest, indices, soft * density))
 
+    def lay(self, flat, matrix, n, dest, loops, density):
+        """One chart over the whole of a flat face that isn't a rectangle (a
+        round or oval table top): the rectangle round it, with every corner
+        placed inside. flat: the corners in the object's own space."""
+        lo, hi = flat[:, :2].min(0), flat[:, :2].max(0)
+        frame = np.array([[lo[0], lo[1]], [hi[0], lo[1]], [lo[0], hi[1]]], "f4")
+        a, b, c = np.column_stack((frame, np.full(3, flat[0, 2], "f4"))) @ matrix[:3, :3].T + matrix[:3, 3]
+        b, c = b - a, c - a
+        size = (int(np.linalg.norm(b) * density) + 2, int(np.linalg.norm(c) * density) + 2)
+        self.charts.append((size, a, b, c, n, dest, (loops, (flat[:, :2] - lo) / (hi - lo)), 0.0))
+
     def arrange(self):
         self.width = getattr(rules, "atlas_width", 3072)
         cursor = y = row = 0
@@ -66,7 +77,11 @@ class Atlas:
             cursor += w + 2
             row = max(row, h + 2)
             # Half-texel centres. Each chart has its own bleed margin.
-            lm[ix] = np.array([(x, y + 1), (x + w - 1, y + 1), (x + w - 1, y + h), (x, y + h)]) * 2 + 1
+            if isinstance(ix, tuple):
+                loops, spot = ix
+                lm[loops] = np.rint((spot * (w - 1, h - 1) + (x, y + 1)) * 2) + 1
+            else:
+                lm[ix] = np.array([(x, y + 1), (x + w - 1, y + 1), (x + w - 1, y + h), (x, y + h)]) * 2 + 1
             self.locations.append((x, y + 1))
         self.height = y + row
         samples = []
@@ -246,6 +261,11 @@ def build_meshes(charts):
         n /= np.maximum(0.00001, np.linalg.norm(n, axis=1)[:, None])
         name = obj["piece"]
         lm = np.zeros((len(p), 2), np.uint16)
+        if rules.table_top(obj.name, name, mat):
+            level = np.flatnonzero(normals[:, 2] > 0.9999)
+            top = level[pos[level, 2] > pos[level, 2].max() - 1e-4]
+            charts.lay(pos[top], world, n[top[0]], lm, top, rules.density(name))
+            quads = [q for q in quads if q[0] not in top]
         if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
             density, soft = rules.density(name), rules.softness(name, mat)
             moved = name in rules.moved_charts

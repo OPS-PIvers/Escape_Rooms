@@ -585,9 +585,13 @@ def build():
     # The wastebasket by the peninsula, a clear liner over its rim.
     with item("office-bin"):
         with group((PEN[0]-.3,7.3,0)):
-            sections=[rrect(.223,.175,.018,4,.002), rrect(.252,.195,.022,4,.294), rrect(.26,.2,.023,4,.307)]
-            decor._hollow(sections,1.04,liner,"Lined wastebasket")
-            for j in range(3):
-                box(-.013+j*.018,.015*j,.092+j*.02,.121,.078,.014,paper,.003,rot=(.18,.27,.73*j))
+            sections = [rrect(.223 + .034 * f, .175 + .023 * f, .018 + .005 * f, 4, .002 + .305 * f)
+                        for f in (0, .06, .25, .5, .75, .95, 1)]
+            decor._hollow(sections, 1.04, liner, "Lined wastebasket")
+            # A sticky note somebody thought better of, and a snack's wrapper.
+            decor.crumple(-.03, -.02, .066, .022, 4, highlighter)
+            with group((.035, .025, .058), rot=(.25, .2, .8)):
+                sheet([[(.018 * u, .045 * v, .004 * sin(5 * v + u)) for u in (-1, -.4, .3, 1)] for v in (-1, -.6, -.2, .2, .6, 1)],
+                      .0006, workspace.F.flag_blue, smooth=False, name="Snack wrapper")
     walls()
     door_side()

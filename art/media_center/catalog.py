@@ -17,6 +17,12 @@ PROPS = [
 ]
 
 
+def _book_bin():
+    import circulation
+
+    circulation.book_bin()
+
+
 def _returns():
     import circulation
 
@@ -31,7 +37,7 @@ def _computer():
         circulation.staff_side()
 
 
-PROPS += [("returns cart", _returns), ("exit door", lambda: __import__("shell").emergency_exit(), (0.3, -1.0, 0.2))]
+PROPS += [("returns cart", _returns), ("return truck", _book_bin, (0.6, -1.0, 1.1)), ("exit door", lambda: __import__("shell").emergency_exit(), (0.3, -1.0, 0.2))]
 
 PROPS += [
     ("booth", lambda: (seating.booth_bench(), __import__("studio").group((0, 0.78, 0), (0, 0, 3.14159)).__enter__() and None)),
@@ -43,6 +49,12 @@ PROPS += [
     ("lounge chair", seating.lounge_chair),
     ("high back chair", seating.high_back_chair),
     ("privacy chair", seating.high_back_chair),
+    ("task chair", seating.task_chair, (0.8, 1.0, 0.4)),
+    ("wire stool", seating.wire_stool),
+    ("bar counter", tables.bar_counter, (0.7, -1.0, 0.5)),
+    ("side table", tables.side_table),
+    ("lockers", lambda: __import__("props.doors", fromlist=["lockers"]).lockers(4)),
+    ("sign holder", lambda: decor.sign_holder(("WINTER", "READS"), __import__("props.finishes", fromlist=["enamel_red"]).enamel_red)),
     ("oval table", tables.oval_table),
     ("ream shelf", shelving.ream_shelf),
     ("round table", tables.round_table),
@@ -76,7 +88,7 @@ PROPS += [
     ("combination lock",workspace.combination_lock,(.35,-1,.21)),
     ("magnetic bookmark", workspace.magnetic_bookmark,(.1,-.5,1)),
     ("game tray",workspace.game_tray,(.2,-.4,1)),
-    ("storage cube",lambda: tables.cube_table(lid="game-lid"),(.4,-1,.95)),
+    ("storage cube",lambda: tables.cube_table(lid="game-lid", wood="greige"),(.4,-1,.95)),
 ]
 
 from props import emergency
@@ -99,3 +111,8 @@ PROPS += [
     ("pencil", workspace.pencil, (.2,-.8,.9)),
     ("loose sheets", workspace.loose_sheets, (.3,-.8,.9)),
 ]
+
+import lived_in
+
+PROPS += [(f"lunch tray {k}", lambda k=k: lived_in.lunch_tray(k), (0.3, -1.0, 1.1)) for k in range(3)]
+PROPS += [("high-top table", lambda: tables.puzzle_table(2.25, ends=__import__("props.finishes", fromlist=["whitewash"]).whitewash), (1.0, -0.8, 0.5))]

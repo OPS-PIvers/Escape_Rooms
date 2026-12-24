@@ -1616,6 +1616,7 @@ function interact(name, p, at) {
   if (/^office-hutch-\d$/.test(name)) return officeHutch(Number(name.slice(-1)));
   if (/^poster-\d$/.test(name)) return look(name);
   if (/^chair-/.test(name)) return look("chairs");
+  if (/^stool-\d{3}$/.test(name)) return look("caf-stools");
   if (/^stool-/.test(name)) return look("stools");
   if (/^table-cafe-/.test(name)) return look("cafe");
   if (/^booth-[01]$/.test(name)) return look("booth");
@@ -2549,6 +2550,9 @@ function menu() {
 }
 async function load() {
   try {
+    // Signs, papers and screens in the room are drawn once, in this face: a
+    // canvas doesn't wait for a font the way a page does.
+    await Promise.all(["", "italic ", "bold "].map((style) => document.fonts.load(style + "30px Georgia"))).catch(() => {});
     room = await createView({ progress, interact, sound, toast, pause, journal, floorPlan, save, torch, minutes: () => START + minutes() });
     window.media = { room, state: () => s, case: () => c, interact, begin };
     ready = true;

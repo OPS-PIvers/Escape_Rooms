@@ -7,7 +7,7 @@ from random import Random
 import numpy as np
 
 from forms import loft, rrect, sheet
-from studio import ball, box, cyl, group, lathe, material, mesh, obj, plane, text, tube
+from studio import ball, box, cyl, group, lathe, mark, material, mesh, obj, plane, text, tube
 
 from props import art
 from props import finishes as F
@@ -116,6 +116,42 @@ def recycling_bin():
     crumple(0.12, 0.07, h - 0.075, 0.043, 3)
     crumple(-0.13, -0.05, h - 0.085, 0.036, 8)
     crumple(0.05, 0.1, h - 0.08, 0.03, 5)
+
+
+def return_truck(w=0.72, d=0.52, h=0.78, platform=0.5):
+    """A library's depressible book truck, the grey tub under a drop slot:
+    four panels between rounded corner posts, a black bumper round the rim,
+    a push bar at +X, swivel casters, and a carpeted platform on springs
+    that sinks as books land on it. Open on top. Returns the height of the
+    platform's surface, for the caller to lay books on."""
+    from props.seating import caster
+
+    mark("furniture", w=w, d=d, h=h)
+    wall = F.bin_grey
+    foot, t, post = 0.12, 0.016, 0.018
+    hx, hy = w / 2 - post, d / 2 - post
+    mid, tall = (foot + h - 0.02) / 2, h - 0.02 - foot
+    for s in (-1, 1):
+        box(0, s * hy, mid, 2 * hx, t, tall, wall, 0)
+        box(s * hx, 0, mid, t, 2 * hy, tall, wall, 0)
+        # A pressed stiffening rib along each long side.
+        box(0, s * (hy + t / 2 + 0.002), h - 0.13, 2 * hx - 0.06, 0.006, 0.03, wall, 0.0025)
+        for q in (-1, 1):
+            cyl(s * hx, q * hy, mid, post, tall + 0.004, wall, n=20)
+            caster(s * (hx - 0.05), q * (hy - 0.05), 0.07)
+    box(0, 0, foot - 0.006, 2 * hx, 2 * hy, 0.012, wall, 0)
+    rim = rrect(2 * hx + 0.014, 2 * hy + 0.014, 0.02, 6, h - 0.017)
+    tube([*rim, rim[0]], 0.017, F.rubber)
+    text("BOOK RETURN", 0, -hy - t / 2 - 0.0008, h - 0.22, 0.042, F.print_white, "Sans-Bold")
+    # The platform, a finger's width clear of the walls, on its scissor.
+    pw, pd = 2 * hx - t - 0.016, 2 * hy - t - 0.016
+    box(0, 0, platform - 0.012, pw, pd, 0.02, F.grey_plastic, 0.002)
+    box(0, 0, platform, pw - 0.004, pd - 0.004, 0.006, F.seat_fabric, 0)
+    x = hx + t / 2
+    for q in (-1, 1):
+        tube([(x, q * 0.15, h - 0.12), (x + 0.045, q * 0.15, h - 0.105), (x + 0.06, q * 0.135, h - 0.1)], 0.009, F.chrome)
+    tube([(x + 0.06, -0.14, h - 0.1), (x + 0.06, 0.14, h - 0.1)], 0.012, F.rubber)
+    return platform + 0.003
 
 
 def trash_can(r=0.2, h=0.62):
@@ -601,3 +637,16 @@ def jigsaw_box(key, w=0.32, d=0.44, h=0.05, crop=(0, 0, 1, 1), turn=0.04):
         for s in (-1, 1):
             with group((s * (w / 2 + 0.0004), 0, h - 0.013), rot=(0, 0, s * pi / 2)):
                 text("500 PIECES", 0, 0, 0, 0.011, F.pages, "Sans-Bold")
+
+
+def sign_holder(lines, colour, w=0.15, h=0.215, size=0.036):
+    """A printed card in a leaning acrylic holder, facing -Y, its words set
+    in white on `colour`: a shelf-top reading list."""
+    box(0, 0.022, 0.0015, w + 0.006, 0.075, 0.003, F.copy_paper, 0.001)
+    with group((0, 0, 0.002), rot=(-0.16, 0, 0)):
+        box(0, 0.002, h / 2, w + 0.006, 0.004, h + 0.006, F.copy_paper, 0.001)
+        box(0, -0.0006, h / 2, w - 0.004, 0.0012, h - 0.004, colour, 0)
+        z = h / 2 + (len(lines) - 1) * size * 0.72
+        for k, line in enumerate(lines):
+            text(line, 0, -0.0015, z - k * size * 1.44, size * (1 if len(line) < 7 else 0.72), F.copy_paper, "Sans-Bold")
+        box(0, -0.0015, 0.026, w * 0.5, 0.0004, 0.0015, F.copy_paper, 0)

@@ -318,6 +318,10 @@ def ream_shelf(w=0.9, h=1.1, d=0.42, wood="maple"):
     mark("furniture", w=w, d=d, h=h)
     z0 = carcass(w, h, d, wood)
     printed = art.get("ream")
+    if wood == "honey":
+        # The uprights' front edges in the case's own wood, over the grey.
+        for s in (-1, 1):
+            box(s * (w / 2 - 0.0095), -d / 2 - 0.0018, (h - 0.025) / 2, 0.0175, 0.0012, h - 0.03, F.honey, 0)
     for k, z in enumerate((z0, z0 + 0.33, z0 + 0.66)):
         if k:
             shelf(w - 0.04, d - 0.02, z, wood)

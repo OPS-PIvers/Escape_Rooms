@@ -56,7 +56,7 @@ export function grain([name, , , , kind]) {
   if (kind !== 0) return undefined;
   if (name === "Carpet") return 24;
   if (/^(Novel cover|Paper print|Sticky label print)$/.test(name)) return 25;
-  if (/^(Sectional blue|Lounge weave) felt$/.test(name)) return 26;
+  if (/^(Sectional blue|Lounge weave|Pale grey) felt$/.test(name)) return 26;
   if (/laminate|copier white/i.test(name)) return 20;
   if (/polypropylene/i.test(name)) return 21;
   if (/eggshell wall/i.test(name)) return 22;
@@ -276,7 +276,7 @@ export const finish = `
 const STANDS = /^(stool|chair|table|lounge|sofa|booth-\d|puzzle-table|hightop|copier|reams|holds-truck|returns|shelf|games|game-chest|bin$|book-bin|conf-b$|chromebooks|dressing|office-guest|office-chair|office-bin|lab-bin|desk$|cafe-counter)/;
 export function contacts(parts, scene) {
   const vertices = [], edge = [], faces = [], p = new T.Vector3();
-  const patch = points => {
+  const patch = (points, corded) => {
     // The tightest box round the points, whichever way it is turned.
     let best = null;
     for (let k = 0; k < 30; k++) {
@@ -289,6 +289,8 @@ export function contacts(parts, scene) {
       const area = (u1 - u0 + .01) * (v1 - v0 + .01);
       if (!best || area < best.area - 1e-6) best = { area, c, s, u: (u0 + u1) / 2, v: (v0 + v1) / 2, w: (u1 - u0) / 2, d: (v1 - v0) / 2 };
     }
+    // A cord looped on the floor under the cart isn't a slab standing on it.
+    if (corded && Math.max(best.w, best.d) > .06) return;
     const { c, s, u, v, w, d } = best, n = vertices.length / 3, m = .13;
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       const q = u + a * (w + m), r = v + b * (d + m);
@@ -322,7 +324,7 @@ export function contacts(parts, scene) {
       if (!groups.has(top)) groups.set(top, []);
       groups.get(top).push(key.split(",").map(v => v / 500));
     }
-    for (const points of groups.values()) if (points.length > 2) patch(points);
+    for (const points of groups.values()) if (points.length > 2) patch(points, name === "chromebooks");
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));

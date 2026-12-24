@@ -21,7 +21,7 @@ from props import books as B
 from props import finishes as F
 from props import shelving as S
 from props import workspace
-from props.decor import backpack, jigsaw_box
+from props.decor import backpack, crumple, jigsaw_box
 from shared import atlas, call_print, paper_print, shelve
 from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, text, tube
 
@@ -145,13 +145,15 @@ def resting_novel(key, size=.72):
         box(0, 0, 0, .009, h, .0024, cloth, .001)
 
 
-def lunch_tray():
-    """A cafeteria tray: a carton of milk, an apple with a bite of the
-    morning left in it, a napkin."""
+def lunch_tray(kind=0):
+    """A cafeteria tray nobody took back. 0: milk, an apple, napkins. 1: a
+    soup bowl and spoon beside the milk. 2: finished with, the carton on its
+    side, a balled napkin and an empty chip bag."""
     outline = lambda w, d, z: rrect(w, d, .035, 6, z)
     loft([outline(.352, .252, 0), outline(.40, .30, .016), outline(.41, .31, .018), outline(.41, .31, .0205),
           outline(.396, .296, .0195), outline(.352, .252, .0045)], F.poly_navy, name="Tray")
-    with group((-.105, .045, .0048), rot=(0, 0, .35)):
+    place = {0: ((-.105, .045, .0048), (0, 0, .35)), 1: ((.115, .065, .0048), (0, 0, -.5)), 2: ((-.06, .05, .0335), (0, pi / 2, .5))}[kind]
+    with group(place[0], rot=place[1]):
         box(0, 0, .036, .057, .057, .072, F.copy_paper, .001)
         box(0, 0, .030, .0576, .0576, .024, F.poly_blue, .001)
         mesh("Carton top", [(-.0285, -.0285, .072), (.0285, -.0285, .072), (.0285, .0285, .072), (-.0285, .0285, .072),
@@ -159,6 +161,26 @@ def lunch_tray():
              [(0, 1, 5, 4), (2, 3, 4, 5), (1, 2, 5), (3, 0, 4)], F.copy_paper)
         box(0, 0, .098, .057, .0022, .012, F.copy_paper, 0)
         text("MILK", 0, -.0291, .031, .017, F.copy_paper, "Sans-Bold")
+    if kind == 1:
+        # An empty bowl, the spoon left in it.
+        lathe(-.055, .0, .0048, [(0, .0), (.034, .0), (.036, .004), (.062, .036), (.071, .046), (.0705, .0475), (.0595, .037), (.034, .007), (0, .0055)], F.label_white, 48)
+        tube([(-.075, -.012, .014), (-.03, .012, .040), (.018, .036, .062), (.045, .048, .066)], .0024, F.chrome, bezier=True)
+        with group((.10, -.075, .0052), rot=(0, 0, .5)):
+            for k in range(2):
+                box(.004 * k, .003 * k, .001 * k, .10, .062, .0009, F.copy_paper, 0)
+        return
+    if kind == 2:
+        crumple(.075, .06, .036, .027, seed=5, m=F.copy_paper)
+        # The bag: pinched at both ends, collapsed in the middle.
+        with group((.045, -.055, .0052), rot=(0, 0, .22)):
+            rows = []
+            for i in range(13):
+                u = i / 12
+                fat = .013 * sin(pi * min(1, max(0, (u - .07) / .86))) ** .6
+                rows.append([((u - .5) * .165, (v / 8 - .5) * (.108 - .010 * sin(pi * u)),
+                              .0012 + fat * max(0, 1 - (v / 4 - 1) ** 2) * (1 + .35 * sin(5 * u + v))) for v in range(9)])
+            sheet(rows, .0008, F.enamel_red, name="Chip bag")
+        return
     with group((.085, -.04, .0048)):
         lathe(0, 0, 0, [(0, .006), (.012, .002), (.022, .001), (.032, .012), (.038, .034), (.035, .054), (.024, .067), (.012, .069), (0, .062)], F.enamel_red, 40)
         tube([(0, 0, .062), (.002, 0, .073), (.006, .001, .082)], .0014, F.cardboard, bezier=True)
@@ -377,7 +399,7 @@ def half_caf(tables, counter, booths, wall):
     with item("dressing-caf"):
         for k, (x, y) in enumerate(tables):
             with group((x + (.34 if k else -.32), y + .10, .7401), rot=(0, 0, pi + (.12 if k else -.09))):
-                lunch_tray()
+                lunch_tray(k)
         with group((tables[1][0] - .38, tables[1][1] + .14, .7401), rot=(0, 0, 2.9)):
             worksheet("work-3")
         x, y, z = counter
@@ -406,7 +428,7 @@ def half_caf(tables, counter, booths, wall):
                         box(0, 0, .0006, .125, .125, .0010, F.copy_paper, 0)
                 if k == 2:
                     with group((-.02, .52, 0), rot=(0, 0, -1.45)):
-                        lunch_tray()
+                        lunch_tray(2)
                 if k == 4:
                     with group((.18, .56, 0), rot=(0, 0, -1.7)):
                         tablet(F.poly_blue)

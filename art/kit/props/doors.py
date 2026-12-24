@@ -194,3 +194,24 @@ def pair(x0, x1, head, leaves, *, y=0.03, swing=None, into=None, m=None, glass=T
     mid = (x0 + x1) / 2
     hang(x0, mid, head, leaves[0], hinge="left", y=y, swing=swing, into=into, m=m, glass=glass, closer=False, h=h)
     hang(mid, x1, head, leaves[1], hinge="right", y=y, swing=None if swing is None else -swing, into=None if into is None else -into, m=m, glass=glass, closer=False, h=h)
+
+
+def lockers(count, w=0.305, h=1.83, d=0.32, m=None, base=0.1):
+    """A run of single-tier hallway lockers on a plinth, doors toward -Y,
+    centred on x = 0: louvres high and low, a recessed latch and a number
+    plate on each door, a flat top."""
+    mark("furniture", w=count * w, d=d, h=base + h)
+    m = m or F.edge_band
+    run = count * w
+    box(0, 0.015, base / 2, run - 0.01, d - 0.03, base, F.black_plastic, 0)
+    box(0, 0.01, base + h / 2, run, d - 0.02, h, m, 0.002)
+    for k in range(count):
+        x = -run / 2 + (k + 0.5) * w
+        box(x, -d / 2 + 0.006, base + h / 2, w - 0.007, 0.012, h - 0.012, m, 0.003)
+        for z in (base + 0.16, base + h - 0.30):
+            for j in range(5):
+                box(x, -d / 2 - 0.0004, z + j * 0.03, w * 0.42, 0.001, 0.0065, F.black_plastic, 0)
+        # The latch in its cup, on the side away from the hinge.
+        box(x + w * 0.32, -d / 2 - 0.0005, base + h * 0.53, 0.055, 0.001, 0.13, F.black_plastic, 0)
+        box(x + w * 0.32, -d / 2 - 0.006, base + h * 0.53, 0.02, 0.011, 0.07, F.alu, 0.003)
+        box(x, -d / 2 - 0.0005, base + h - 0.10, 0.05, 0.001, 0.018, F.alu, 0)

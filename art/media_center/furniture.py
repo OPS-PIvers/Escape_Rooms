@@ -14,20 +14,22 @@ from random import Random
 from studio import box, cyl, group, item, mark, marking, material, plane, text, tube
 
 from layout import COVERS, POSTERS, UV, print_uv, sign_uv
-from props.decor import backpack, flag, jigsaw, pinned, poster_frame, recycling_bin, sanitizer_dispenser, trash_can, wall_clock
+from props.decor import backpack, flag, jigsaw, pinned, poster_frame, recycling_bin, sanitizer_dispenser, sign_holder, trash_can, wall_clock
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
 from props import workspace, finishes as F
-from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench
+from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench, wire_stool
 from props.seating import nesting_chair as mesh_chair
-from props.shelving import bookcase, face_out_shelf, ream_shelf
+from props.shelving import bookcase, cover_stand, face_out_shelf, ream_shelf
 from props.tables import (
+    bar_counter,
     base_cabinets,
     booth_table,
     conference_table,
     cube_table,
     oval_table,
     puzzle_table,
+    side_table,
     round_table,
     square_table,
     training_table,
@@ -152,7 +154,7 @@ def lounge(c):
     for n, (hx, hy) in enumerate(HIGHTOPS):
         name = "puzzle-table" if n == 0 else "hightop"
         with item(name), group((hx, hy, 0), rot=(0, 0, pi / 2)):
-            puzzle_table(2.25)
+            puzzle_table(2.25, ends=F.whitewash)
             if n == 0:
                 # The aides' lighthouse jigsaw, done but for four pieces in
                 # a row near the top right of the sky, and its box.
@@ -196,10 +198,12 @@ def lounge(c):
     for i, y in enumerate(OVALS):
         with item(f"lounge-table-{i}"), group((LOUNGE_XS[1], y, 0)):
             oval_table(2.0, 0.7)
-    # The privacy chairs face out of the room on purpose: no table.
+    # The privacy chairs by the pillar, a laptop table at the arm of each.
     for i, (x, y) in enumerate(PRIVACY):
         with item(f"lounge-tall-{i}"), group((x, y, 0), rot=(0, 0, -pi / 2 + (0.08 if i else -0.08))), marking(free=True):
             high_back_chair()
+            with group((0.24, -0.60, 0)):
+                side_table()
     # Mostly covers, as on the real ones. No title twice on one case; the
     # few that show on both cases of a corner sit at their far ends.
     novels = {**dict.fromkeys(POSTERS), **COVERS}
@@ -214,8 +218,13 @@ def lounge(c):
             face_out_shelf(2.2, 1.0, keys=order[:15], rng=Random(104+n), rows=[[3, 2, 2], [2, 2, 3]], boards=COVERS)
         with item("shelf-3"), group((sx, sy, 0), rot=(0, 0, r)), group((-1.29, -0.225, 0), rot=(0, 0, -pi / 2)):
             face_out_shelf(1.97, 1.0, keys=order[15:] + order[1:9], rng=Random(205+n), card=False, rows=[[2, 2, 3], [2, 3, 1]], boards=COVERS)
+            # Reading lists and a few more covers along the top.
+            with group((-0.62, -0.07, 1.0), rot=(0, 0, 0.10)):
+                sign_holder(*((("WINTER", "READS"), F.enamel_red) if n else (("WORLD", "LIT", "PICKS"), F.poly_navy)))
+            with group((-0.26 if n else 0.62, -0.05, 1.0), rot=(0, 0, -0.07)):
+                cover_stand(order[9], 0.86, boards=COVERS)
     with item("game-chest"), group((*READING, 0)):
-        cube_table(lid="game-lid")
+        cube_table(lid="game-lid", wood="greige")
         with item("game-pieces"),group((.156,0,.34)):
             workspace.game_tray()
         from props import museum
@@ -273,20 +282,22 @@ def lounge(c):
     return c
 
 
+# How far each counter stool was left out from the counter, and its turn.
+CAF_STOOLS = ((0.0, 0.03), (0.03, -0.05), (0.17, 0.09), (0.01, 0.02), (0.0, -0.04), (0.05, 0.05), (0.14, -0.10), (0.02, 0.02))
+
+
 def half_caf(c):
-    """The Half Caf, between the cafeteria and the media center: a counter
-    with bar stools along Conference Room A's back, two tables, and a row
-    of wall booths along the south wall."""
+    """The Half Caf, between the cafeteria and the media center: a high
+    counter with eight stools along Conference Room A's back, two tables,
+    and a row of wall booths along the south wall."""
     hx0, hx1, hy0, hy1 = HALF_CAF
     with item("cafe-counter"), group(((hx0 + 0.02 + 3.25 / 2), hy1 - 0.4, 0), rot=(0, 0, pi)):
-        base_cabinets(3.25, 0.6, 1.0)
-        mark("table", w=3.25, d=0.6, h=1.0)
-    s = 100
-    for k in range(6):
-        x = hx0 + 0.3 + k * 0.56
-        with item(f"stool-{s}"), group((x, hy1 - 1.02 + rng.uniform(-0.02, 0.02), 0), rot=(0, 0, pi + rng.uniform(-0.3, 0.3))):
-            stool()
-        s += 1
+        bar_counter(3.25, 0.6, 1.0)
+    for k in range(8):
+        x = hx0 + 0.225 + k * 0.406
+        out, turn = CAF_STOOLS[k]
+        with item(f"stool-{100 + k}"), group((x, hy1 - 0.86 - out, 0), rot=(0, 0, turn)):
+            wire_stool(width=0.37)
     # Two tables a metre clear of the main doors, with a 0.9 m aisle
     # between the counter stools and their chairs (on the north side, so
     # the booths along the wall keep their own way in).

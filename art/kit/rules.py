@@ -53,6 +53,12 @@ class Rules:
         """Whether large flat quads of this piece get light-atlas charts."""
         return True
 
+    def table_top(self, obj, name, mat):
+        """Whether an object's level top gets one chart of its own although
+        it isn't a rectangle. Without one a round or oval table is lit at
+        its corners alone, and a book on it leaves a smear."""
+        return False
+
     def softness(self, name, mat):
         """How far (metres) to spread the light over a piece's upright faces,
         where a crowd of overlapping leg shadows would read as stains."""

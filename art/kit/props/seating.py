@@ -131,7 +131,7 @@ def bar_stool(seat=0.76):
     path = [(-0.205, seat - 0.02), (-0.2, seat), (-0.15, seat + 0.012), (-0.05, seat + 0.006), (0.06, seat + 0.006),
             (0.15, seat + 0.015), (0.2, seat + 0.05), (0.215, seat + 0.12), (0.225, seat + 0.2), (0.24, seat + 0.28),
             (0.255, seat + 0.33), (0.262, seat + 0.355)]
-    widths = [0.19, 0.205, 0.215, 0.215, 0.21, 0.2, 0.18, 0.16, 0.165, 0.18, 0.185, 0.17]
+    widths = [0.19, 0.205, 0.215, 0.215, 0.21, 0.203, 0.193, 0.185, 0.186, 0.191, 0.192, 0.184]
     dish = [(0.004, 0), (0.008, 0), (0.014, 0), (0.016, 0), (0.016, 0), (0.016, 0), (0.01, -0.01), (0, -0.03),
             (0, -0.04), (0, -0.045), (0, -0.045), (0, -0.04)]
     moulded_shell(path, widths, dish, F.red, "Stool shell")
@@ -207,7 +207,7 @@ def nesting_chair(arms=True, *, folding=False):
         for y in (-0.235, 0.26):
             caster(x, y, 0.03)
         if arms:
-            tube([(x * 0.98, -0.1, seat - 0.05), (x * 1.04, -0.12, seat + 0.18), (x * 1.04, 0.16, seat + 0.2), (x * 1.0, 0.22, seat + 0.12)], 0.011, F.black_plastic, bezier=True)
+            tube([(x * 0.98, -0.1, seat - 0.05), (x * 1.04, -0.12, seat + 0.18), (x * 1.04, 0.10, seat + 0.205), (s * 0.207, 0.19, seat + 0.235)], 0.011, F.black_plastic, bezier=True)
             loft([rrect(0.05, 0.22, 0.02, 3, seat + 0.2, x * 1.04, 0.03), rrect(0.05, 0.22, 0.02, 3, seat + 0.222, x * 1.04, 0.03)], F.black_plastic, name="Arm pad")
     # Cross tube between the front legs, and the nesting hinge.
     tube([(-0.233, -0.2, 0.2), (0.233, -0.2, 0.2)], 0.009, F.black_plastic)
@@ -393,17 +393,17 @@ def lounge_chair():
 
 
 def high_back_chair():
-    """A tall navy privacy lounge chair, seat toward -Y: a moulded shell
-    whose back and wings rise well above a seated head, a grey patterned
-    seat and back cushion inside, on a black four-star swivel base."""
+    """A tall privacy lounge chair, seat toward -Y, from the media center's
+    photos: a navy wrap whose wings run straight down from above a seated
+    head to the seat rail, round a square armchair in pale grey with a
+    darker seat, on four straight steel legs."""
     mark("seat")
-    uv = art.get("fabric.lounge")
-    w, d, top = 0.78, 0.78, 1.32
-    # The shell: one padded wall that wraps the sitter, its wings sweeping
-    # up from arm height to the tall back in a single line.
-    th = 0.085
-    hw, y0, y1, R = w / 2 - th / 2, -(d / 2 - 0.1) + th / 2, d / 2 - th / 2, 0.13
-    side, arc, across = y1 - R - y0, pi / 2 * R, 2 * (hw - R)
+    w, d, top = 0.80, 0.80, 1.34
+    th, rail = 0.05, 0.215
+    # The wrap: across the back, round two tight corners and forward, its
+    # top edge falling in one line to the rail by the front of the arms.
+    hw, y1, R, reach = w / 2 - th / 2, d / 2 - th / 2, 0.055, 0.60
+    side, arc, across = reach - R, pi / 2 * R, 2 * (hw - R)
     total = 2 * (side + arc) + across
     line = []
     for k in range(97):
@@ -411,32 +411,65 @@ def high_back_chair():
         if u > total / 2:
             u, flip = total - u, -1
         if u <= side:
-            x, y = -hw, y0 + u
+            x, y = -hw, y1 - reach + u
         elif u <= side + arc:
             a = (u - side) / R
             x, y = -hw + R - R * cos(a), y1 - R + R * sin(a)
         else:
             x, y = -hw + R + u - side - arc, y1
-        rise = min(1.0, max(0.0, u / (side * 0.82)))
-        rise = rise * rise * (3 - 2 * rise)
-        line.append((flip * x, y, 0.7 + (top - 0.7) * rise))
-    _sweep([p[:2] for p in line], [p[2] for p in line], th, 0.2, F.sofa_blue, "Chair shell")
-    _piping(line, th, 0.2, F.sofa_blue)
-    loft([rrect(w - 0.02, d - 0.12, 0.09, 6, z, 0, 0.05) for z in (0.145, 0.16, 0.27)], F.sofa_blue, name="Chair base pad")
-    # Cushions in the grey weave.
-    _upholstered(0, -0.045, 0.345, w - 2 * th - 0.006, d - 0.2, 0.15, F.sofa_blue, uv, ("front", "top"), 0.034)
-    with group((0, d / 2 - 0.165, 0.775), rot=(-0.07, 0, 0)):
-        _upholstered(0, 0, 0, w - 2 * th - 0.01, 0.12, 0.7, F.sofa_blue, uv, ("front",), 0.04)
-    # A cast four-star swivel base, bright enough to read against the carpet.
-    box(0, 0, 0.134, 0.34, 0.34, 0.012, F.black_plastic, 0.004)
-    cyl(0, 0, 0.1, 0.036, 0.075, F.alu, n=28)
-    cyl(0, 0, 0.05, 0.058, 0.034, F.alu, n=28)
-    for k in range(4):
-        with group(rot=(0, 0, pi / 4 + k * pi / 2)):
-            loft([[(0.03, y, z) for y, z, _ in rrect(0.066, 0.036, 0.012, 4, 0, 0, 0.048)],
-                  [(0.2, y, z) for y, z, _ in rrect(0.052, 0.026, 0.01, 4, 0, 0, 0.036)],
-                  [(0.36, y, z) for y, z, _ in rrect(0.04, 0.016, 0.007, 4, 0, 0, 0.024)]], F.alu, name="Chair base")
-            cyl(0.345, 0, 0.008, 0.017, 0.016, F.black_plastic, n=16)
+        rise = min(1.0, u / side)
+        line.append((flip * x, y, 0.46 + (top - 0.46) * rise ** 0.86))
+    _sweep([p[:2] for p in line], [p[2] for p in line], th, rail - 0.02, F.sofa_blue, "Chair wrap")
+    _piping(line, th, rail - 0.02, F.sofa_blue)
+    # The back's middle seam.
+    tube([(0, y1 - th / 2 - 0.0005, 0.86), (0, y1 - th / 2 - 0.0005, top - 0.03)], 0.0022, F.sofa_blue)
+    # The armchair inside: arms standing proud of the wings, a loose back
+    # cushion, a boxed seat.
+    pad = lambda x, y, z, a, b, c, m, r, name: loft(
+        [rrect(a - 2 * q, b - 2 * q, max(0.004, r - q), 5, z - c / 2 + dz, x, y) for dz, q in
+         ((0, r * 0.55), (r * 0.3, r * 0.16), (r * 0.8, 0), (c - r * 0.8, 0), (c - r * 0.3, r * 0.16), (c, r * 0.55), (c + 0.002, r))],
+        m, name=name)
+    inner = w / 2 - th - 0.004
+    for s in (-1, 1):
+        pad(s * (inner - 0.055), -0.055, (rail + 0.62) / 2, 0.11, 0.65, 0.62 - rail, F.chair_grey, 0.022, "Chair arm")
+    with group((0, d / 2 - 0.135, 0.625), rot=(-0.13, 0, 0)):
+        pad(0, 0, 0, 2 * inner - 0.232, 0.13, 0.42, F.chair_grey, 0.04, "Back cushion")
+    pad(0, -0.075, 0.375, 2 * inner - 0.224, 0.62, 0.135, F.seat_vinyl, 0.03, "Seat cushion")
+    box(0, -0.05, rail + 0.045, 2 * inner - 0.222, 0.63, 0.09, F.chair_grey, 0.006)
+    # Steel rail and legs.
+    box(0, -0.02, rail - 0.011, w - 0.06, d - 0.10, 0.022, F.black_plastic, 0.003)
+    for sx in (-1, 1):
+        for y in (-0.33, 0.33):
+            cyl(sx * 0.335, y, rail / 2 - 0.006, 0.0135, rail - 0.022, F.silver, n=20)
+            cyl(sx * 0.335, y, 0.004, 0.017, 0.008, F.black_plastic, n=20)
+
+
+def wire_stool(seat=0.70, width=0.42):
+    """A counter stool: a low black shell on a bent-rod frame, a runner on
+    the floor each side and a foot bar front and back."""
+    k = width / 0.42
+    mark("seat", seat=seat)
+    path = [(-0.19, seat - 0.022), (-0.185, seat), (-0.14, seat + 0.01), (-0.04, seat + 0.004), (0.06, seat + 0.004),
+            (0.135, seat + 0.02), (0.175, seat + 0.062), (0.195, seat + 0.115), (0.207, seat + 0.155)]
+    widths = [k * v for v in (0.17, 0.19, 0.205, 0.21, 0.208, 0.203, 0.196, 0.188, 0.178)]
+    dish = [(0.004, 0), (0.01, 0), (0.02, 0), (0.026, 0), (0.028, 0), (0.026, -0.006), (0.014, -0.025), (0.004, -0.045), (0, -0.052)]
+    moulded_shell(path, widths, dish, F.black_plastic, "Stool shell")
+    r, top = 0.0065, seat - 0.012
+    for s in (-1, 1):
+        # One rod: up from the runner's front, under the seat, down behind.
+        x0, x1 = s * 0.115 * k, s * 0.205 * k
+        front, back = (x1, -0.205, r), (x1, 0.205, r)
+        tube([(x0, -0.13, top), (x1 * 0.985, -0.198, 0.03), front, back, (x1 * 0.985, 0.198, 0.03), (x0, 0.13, top), (x0, -0.13, top)],
+             r, F.black_plastic)
+        for y in (-0.15, 0.15):
+            cyl(x1, y, 0.003, 0.0085, 0.006, F.rubber, n=12)
+    for y in (-0.13, 0.13):
+        tube([(-0.115 * k, y, top), (0.115 * k, y, top)], r, F.black_plastic)
+    # Foot bars, part way up the splayed rods.
+    at = lambda y0, y1, z: (k * (0.115 + 0.087 * (top - z) / (top - 0.03)), y0 + (y1 - y0) * (top - z) / (top - 0.03))
+    for a, b, z in ((-0.13, -0.198, 0.24), (0.13, 0.198, 0.24)):
+        x, y = at(a, b, z)
+        tube([(-x, y, z), (x, y, z)], r, F.black_plastic)
 
 
 def _upholstered(x, y, z, w, d, h, m, uv, faces=("front", "top"), bevel=0.03, size=None):
@@ -702,7 +735,14 @@ def task_chair():
         for s in (-1, 1):
             box(s * 0.24, 0, 0, 0.03, 0.035, 0.56, F.black_plastic, 0.01)
         box(0, 0, 0.27, 0.5, 0.035, 0.035, F.black_plastic, 0.012)
-    tube([(0, 0.25, 0.47), (0, 0.27, 0.56)], 0.025, F.black_plastic)
+        # The bottom rail, and the lumbar bar the spine bolts to.
+        box(0, 0, -0.268, 0.5, 0.035, 0.035, F.black_plastic, 0.012)
+        box(0, 0.017, -0.04, 0.45, 0.02, 0.07, F.black_plastic, 0.008)
+        box(0, 0.032, -0.04, 0.11, 0.02, 0.12, F.black_plastic, 0.008)
+    # One moulded spine from under the seat up to the lumbar bar.
+    loft([[(x, 0.10 + y, z) for x, z, y in rrect(0.09, 0.028, 0.012, 4, 0, 0, 0.42)],
+          [(x, 0.27 + y, z) for x, z, y in rrect(0.085, 0.028, 0.012, 4, 0, 0, 0.42)]], F.black_plastic, name="Back bracket")
+    tube([(0, 0.255, 0.42), (0, 0.325, 0.44), (0, 0.325, 0.56), (0, 0.295, 0.77)], 0.022, F.black_plastic, bezier=True)
     for s in (-1, 1):
         tube([(s * 0.25, 0.14, 0.48), (s * 0.27, 0.1, 0.66), (s * 0.27, -0.12, 0.66), (s * 0.25, -0.14, 0.5)], 0.016, F.silver, bezier=True)
         box(s * 0.27, -0.01, 0.67, 0.06, 0.22, 0.02, F.black_plastic, 0.008)

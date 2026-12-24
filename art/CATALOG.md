@@ -120,7 +120,15 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Prop | Function | Placement | Notes |
 |---|---|---|---|
 | Upholstered tub armchair | `seating.py::lounge_chair` | origin, front toward −Y | piped shell, crowned seat cushion and stuffed back cushion |
-| High-back lounge chair | `seating.py::high_back_chair` | origin, front toward −Y | one padded wall wraps the sitter, piped, on a swivel base |
+| High-back privacy chair | `seating.py::high_back_chair` | origin, front toward −Y | navy wrap whose wings fall straight to the arms, a grey armchair inside, four steel legs |
+| Laptop side table | `tables.py::side_table(h, dia, reach)` | origin, foot runs toward +Y | its foot slides under a chair |
+| Counter stool on a wire frame | `seating.py::wire_stool(seat, width)` | origin, front toward −Y | low black shell, bent-rod runners |
+| Counter to pull stools up to | `tables.py::bar_counter(w, d, h, legs)` | origin, knees go in from −Y | white slab ends, open underneath |
+| High-top table | `tables.py::puzzle_table(w, d, h, ends=)` | origin | `ends=F.whitewash` for the photos' pale grain slabs |
+| Coffee table cube | `tables.py::cube_table(s, lid=, wood=)` | origin | `lid` names a hinged games chest lid; `wood="greige"` as in the photos |
+| Hallway lockers | `doors.py::lockers(count)` | origin, doors toward −Y | louvres, latches and number plates |
+| Book-drop truck | `decor.py::return_truck(w, d, h, platform)` | origin | returns the platform's height |
+| Reading-list sign | `decor.py::sign_holder(lines, colour)` | shelf top, front toward −Y | words set in white on `colour` |
 | Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | patterned cloth drawn round rounded corners; `_wrapped()` does the same for other blocks |
 | Hanging puffer jacket | `decor.py::puffer_jacket` | the hook at the origin, front toward −Y | hangs from a cloth simulation; `puffer_sim.py` re-runs it |
 | Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |

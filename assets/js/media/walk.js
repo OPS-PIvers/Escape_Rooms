@@ -70,6 +70,9 @@ const LOUNGE_XS = [11.33, 12.35, 13.37];
 const LOUNGE_ROWS = [-0.34, -2.6, -3.88, -5.73];
 const OVALS = [-1.47, -4.8];
 const PRIVACY = [[13.8, -6.68], [13.8, -8.65]];
+// Where the floor is hard: behind the desk and under the shelving
+// (shared.py PLAN_VINYL), and the Half Caf.
+export const hardFloor = (x, y) => (y > 4.35 && x < 4.97) || (y < -11.15 && x < 1.61);
 const LUNCH_SHELVES = [[-3.95, -10.95, 0], [-1.86, -11.1, -0.35], [0.02, -11.88, -0.65]];
 // Every pillar, the copier's first (shared.py COLUMN, PILLARS).
 const PILLARS = [[1.07, 0.78], [7.51, 0.78], [13.73, 0.78], [1.07, -7.68], [7.51, -7.68], [13.73, -7.68]];
@@ -175,7 +178,7 @@ const round = [
   ...CLASS_ROWS.flatMap((y) => CLASS_COLS.flatMap((x) => [CP(x - 0.45, y - 0.58, 0.25), CP(x + 0.45, y - 0.58, 0.25)])),
   ...LOWER.flatMap(([x, y]) => [CP(x, y + 0.64, 0.25), CP(x, y - 0.64, 0.25), CP(x + 0.64, y, 0.25), CP(x - 0.64, y, 0.25)]),
   ...LOUNGE_ROWS.flatMap((y) => LOUNGE_XS.map((x) => CP(x, y, 0.36))),
-  ...PRIVACY.map(([x, y]) => CP(x, y, 0.42)),
+  ...PRIVACY.flatMap(([x, y]) => [CP(x, y, 0.42), CP(x - 0.6, y - 0.24, 0.2)]),
   ...STOOLS.map(([out, along], i) => {
     const [x, y] = HIGHTOPS[Math.floor(i / 6)];
     return CP(x + (i % 2 ? 1 : -1) * (0.7 + out), y + (Math.floor(i / 2) % 3 - 1) * 0.72 + along, 0.22);
@@ -184,7 +187,7 @@ const round = [
   CP(HIGHTOPS[0][0] + 0.17, HIGHTOPS[0][1] - 1.26, 0.15),
   ...LUNCH_SHELVES.flatMap(([x, y, r]) => [-0.35, 0, 0.35].map((t) => CP(x + t * Math.cos(r), y + t * Math.sin(r), 0.27))),
   // The Half Caf's stools and the chairs round its two tables.
-  ...[0, 1, 2, 3, 4, 5].map((k) => CP(CAF[0] + 0.3 + k * 0.56, CAF[3] - 1.02, 0.22)),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => CP(CAF[0] + 0.225 + k * 0.406, CAF[3] - 0.92, 0.21)),
   ...[CAF[0] + 2.25, CAF[0] + 4.1].flatMap((x) => [-0.38, 0.38].map((dx) => CP(x + dx, -13.72, 0.25))),
   // Study Room A's round table and its chairs, Study Room B's chairs.
   CC(ax, STUDY_CY + 0.15, 0.54),

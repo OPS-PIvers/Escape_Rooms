@@ -156,7 +156,10 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
         t = 0.026
         with group((x + bh * sin(0.3) + 0.003, 0.004, 0), rot=(0, -0.3, 0)):
             with group((t / 2, 0, 0)):
-                book(t, bh, depth * 0.9, rng.randrange(n), 0.0, rng, bound)
+                j = rng.randrange(n)
+                while j in near:
+                    j = (j + 1) % n
+                book(t, bh, depth * 0.9, j, 0.0, rng, bound)
     if pile:
         flat(end + 0.13, rng.randint(2, 4), depth, rng)
 

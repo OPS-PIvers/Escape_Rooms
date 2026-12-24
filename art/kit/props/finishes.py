@@ -17,6 +17,7 @@ SPECS = {
     # Laminates and powder coats.
     "laminate": (material, ("White laminate", "d8d7d1", 0.36), dict(coat=0.15)),
     "laminate_grey": (material, ("Fog laminate", "c3c2bc", 0.42), {}),
+    "navy_paint": (material, ("Navy eggshell plaster", "1d2747", 0.7), dict(speckle=4, micro=45)),
     "frame_grey": (material, ("Storefront grey", "4f5357", 0.55, 0.12), {}),
     "silver": (material, ("Silver powder coat", "b7babd", 0.4, 0.55), dict(speckle=60)),
     "chrome": (material, ("Chrome", "d8d8d8", 0.12, 1.0), {}),
@@ -40,6 +41,7 @@ SPECS = {
     "poly_navy": (material, ("Navy polypropylene", "1c2a4f", 0.4), dict(coat=0.15, micro=300)),
     "fabric_red": (material, ("Booth weave felt", "c43a3c", 0.85), dict(speckle=40)),
     "seat_vinyl": (material, ("Bench seat grey vinyl", "8a8c8e", 0.45), dict(coat=0.1)),
+    "chair_grey": (material, ("Pale grey felt", "b4b4b0", 0.88), dict(speckle=80, micro=300)),
     "sofa_blue": (material, ("Sectional blue felt", "2c3751", 0.85), dict(speckle=40)),
     "sofa_vinyl": (material, ("Sofa seat vinyl", "172747", 0.46), dict(coat=0.05)),
     "sofa_back": (material, ("Sofa back fabric", "24395c", 0.8), {}),
@@ -60,6 +62,7 @@ SPECS = {
     # Odds and ends.
     "bin_blue": (material, ("Recycling blue", "1f4fa3", 0.36), dict(coat=0.1)),
     "bin_black": (material, ("Trash can black", "232427", 0.5), {}),
+    "bin_grey": (material, ("Bin grey", "7a7d80", 0.45), {}),
     "bin_liner": (material, ("Bin liner", "8d9093", 0.35), dict(coat=0.3)),
     "clock_face": (material, ("Clock dial", "f6f5f0", 0.5), {}),
     "second_red": (material, ("Second hand red", "c8262b", 0.4), {}),
@@ -213,6 +216,9 @@ SPECS = {
     # colour), so pale woods need large green and blue factors.
     "honey": (timber, ("Honey oak", (3.9, 6.3, 6.7), 0.45, 0.12), {}),
     "maple": (timber, ("School maple", (3.8, 7.1, 9.6), 0.44, 0.12), {}),
+    # Pale laminates with a printed ash grain: grey-beige, and whitewashed.
+    "greige": (timber, ("Greige ash", (4.2, 11.2, 20.0), 0.5, 0.05), {}),
+    "whitewash": (timber, ("Whitewashed ash", (5.7, 17.8, 38.0), 0.5, 0.05), {}),
     "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.48, 0.12), {}),
     "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),
