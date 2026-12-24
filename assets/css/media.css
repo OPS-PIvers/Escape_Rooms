@@ -832,6 +832,7 @@ body.media {
   letter-spacing: 1px;
   color: #ffd792;
 }
+@media(max-width:560px) { .media dialog.side-b > small, .media dialog.side-b article > small:first-child { font-size:10.5px; letter-spacing:.02em; } }
 .side-b h2 { margin: 6px auto 14px; color: #fff6db; }
 .side-b p, .side-b blockquote { font: 16px/1.45 system-ui,sans-serif; margin: 10px 0 14px; }
 .side-b blockquote {
@@ -1081,9 +1082,14 @@ body.media {
 
 /* The old server's queue: its own words, one event to a line. */
 .media .screen .screen-log { list-style:none; margin:10px 0; padding:8px 0 0; border-top:1px solid #ffffff3d; font-size:13px; line-height:1.4; }
-.media .screen .screen-log li { display:grid; grid-template-columns:11.5em 1fr; gap:10px; padding:2px 0; }
+.media .screen .screen-log li { display:grid; grid-template-columns:9.6em 1fr; gap:10px; padding:2px 0; }
 .media .screen .screen-log time { opacity:.86; font-variant-numeric:tabular-nums; }
-.media .screen :is(td,th) { overflow-wrap:anywhere; }
+.media .screen :is(td,th) { overflow-wrap:break-word; }
+.media .screen.old .loans { font-size:13px; }
+.media .screen.old .loans :is(td,th) { padding-right:8px; }
+.media .screen.old .loans td { text-align:left; vertical-align:top; }
+.media [data-insert=loans] .loans :is(td,th):last-child { padding-right:7px; }
+.media .screen.old .loans td:first-child { white-space:nowrap; }
 @media(max-width:560px) {
   .media .screen .screen-log li { grid-template-columns:1fr; gap:0; padding:4px 0; }
   .media .screen .loans, .media .screen .loans tbody { display:block; }
@@ -1093,6 +1099,8 @@ body.media {
   .media .screen .loans td:first-child, .media .screen .loans td:last-child { grid-column:1/-1; }
   .media .screen .loans td:first-child { font-weight:700; }
 }
+
+.media .notepad p:not(.screen-head) { font:14px/1.45 "Lucida Console","Lucida Sans Typewriter",ui-monospace,"DejaVu Sans Mono",monospace; margin:8px 0; }
 
 /* A flyer on the senior class's yellow paper. */
 .index-card.flyer { background:#ffe873; border-color:#d0b02a; }

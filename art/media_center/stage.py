@@ -128,7 +128,7 @@ class Media(Rules):
             # only, hard against the floor and ceiling: a black line from
             # one to the other. Light them from further along.
             corner = (abs(points[:, 3:5]).min(axis=1) > .3) & (abs(points[:, 5]) < .1)
-            points[corner, 2] = points[corner, 2].clip(.45, 2.5)
+            points[corner, 2] = points[corner, 2].clip(1.4, 2.5)
         if name in ("cart-door-l", "cart-door-r"):
             # Modelled standing open, but first seen shut: the outside gets
             # the light of a closed pair, the inside that of the open cart.

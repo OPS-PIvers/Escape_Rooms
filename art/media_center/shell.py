@@ -186,7 +186,7 @@ def floors():
         # The Half Caf is hard floor, like the cafeteria it opens from.
         tiled(hx0, hx1, hy0, hy1 - 0.03, 0.001, 1.22, "vinyl")
         # The strip where it meets the carpet, but for where the shelves stand.
-        for a, b in ((PLAN_X0, -4.57), (-3.33, -2.46), (-1.22, hx1)):
+        for a, b in ((PLAN_X0, -4.57), (-3.33, -2.56), (-1.22, hx1)):
             box((a + b) / 2, hy1 - 0.03, 0.003, b - a, 0.03, 0.006, alu, 0.001)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "papers", mat=carpet)
         # The slab under everything, so nothing shows through gaps.
