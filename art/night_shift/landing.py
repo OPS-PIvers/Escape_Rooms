@@ -81,13 +81,14 @@ BED.diffuse_color = (*MORTAR, 1)
 # and all.
 JOINTS, TARRED_JOINTS = (material("Plaster mortar joints" + name, "ffffff", 0.95) for name in ("", ", tarred"))
 JOINTS.diffuse_color = (*(0.63 * c for c in MORTAR), 1)
-TARRED_JOINTS.diffuse_color = (*(0.24 * c for c in MORTAR), 1)
+TARRED_JOINTS.diffuse_color = (*(0.21 * c for c in MORTAR), 1)
 BOARDS = [
     finish("Pictured plank " + str(i), tint, PLANK, 0.52, 0.12)
     for i, tint in enumerate([(1.0, 1.0, 1.0), (0.84, 0.84, 0.86), (1.12, 1.10, 1.07), (0.92, 0.90, 0.88)])
 ]
 load = Load(1936)
 STONE = [material("Plaster coping " + str(i), c, 0.86) for i, c in enumerate(["7f7b72", "726e66", "8a857a"])]
+WEATHERING = material("Plaster coping, plinth", "726e66", 0.86)
 PAINT = material("Dock paint", "1c3632", 0.46, coat=0.16)
 PAINT_DARK = material("Dock paint, dark", "1e322e", 0.5, coat=0.1)
 QUAY_GLASS = material("Quay glass", "ffe2b0", 0.45, emit=("ffd9a0", 1.0))
@@ -176,12 +177,13 @@ def clay(z, top, damp=True):
     return dice.choice(RED if t < 0.045 else PALE if t < 0.12 else STOCK)
 
 
-def mortar(x0, x1, z0, z1, m=JOINTS):
+def mortar(x0, x1, z0, z1, m=JOINTS, proud=0.0):
     """The bed behind the bricks. Its face has a corner at every joint: lit
     from a chart of its own, it went dark where the bricks round it did not."""
-    box((x0 + x1) / 2, 0.0105 + 0.079, (z0 + z1) / 2, x1 - x0, 0.158, z1 - z0, BED, 0)
+    face = 0.0085 - proud
+    box((x0 + x1) / 2, (face + 0.002 + 0.1685) / 2, (z0 + z1) / 2, x1 - x0, 0.1665 - face, z1 - z0, BED, 0)
     across, up = (max(1, round(v)) for v in ((x1 - x0) / (PITCH / 2), (z1 - z0) / COURSE))
-    verts = [(x0 + (x1 - x0) * i / across, 0.0085, z0 + (z1 - z0) * j / up) for j in range(up + 1) for i in range(across + 1)]
+    verts = [(x0 + (x1 - x0) * i / across, face, z0 + (z1 - z0) * j / up) for j in range(up + 1) for i in range(across + 1)]
     row = across + 1
     faces = [(k, k + 1, k + row + 1, k + row) for j in range(up) for k in range(j * row, j * row + across)]
     mesh(m.name, verts, faces, m)
@@ -207,15 +209,19 @@ def brickwork(x0, x1, top, holes=(), plinth=5, arch=None, inset=0.0):
             ]
         # Stretchers and headers in turn, with the perpends half a header on.
         header = course % 2
-        corner = (x0, x1) if inset else ()
         step = PITCH / 2 if header else PITCH
         shift = PITCH / 4 if header else 0
         tarred = course < plinth
+        # The plinth stands proud, and so turns a corner that much farther out.
+        proud = 0.03 if tarred else 0
+        corner = (x0 - proud, x1 + proud) if inset else ()
         above, laid = laid, []
         for s, e in spans:
             # A sliver at either end is cut into the brick beside it.
             first = int((s - shift) // step) - 1
             cuts = [v for v in (shift + (first + j) * step for j in range(int((e - s) / step) + 5)) if s + 0.03 < v < e - 0.03]
+            if inset:
+                s, e = s - proud, e + proud
             for a, b in zip([s, *cuts], [*cuts, e]):
                 m = dice.choice(TARRED) if tarred else clay(z0, top)
                 # Sooty bricks that meet read as one black blot, and pale ones
@@ -226,7 +232,7 @@ def brickwork(x0, x1, top, holes=(), plinth=5, arch=None, inset=0.0):
                 ):
                     m = MID[(course * 5 + len(laid) * 3) % len(MID)]
                 laid.append((a, b, m))
-                bricks.lay(m, a, b, z0, z1, -0.03 if tarred else 0, corner)
+                bricks.lay(m, a, b, z0, z1, -proud, corner)
     if arch:
         # A flat arch of bricks on end over the opening.
         a, b, low, high = arch
@@ -240,15 +246,20 @@ def brickwork(x0, x1, top, holes=(), plinth=5, arch=None, inset=0.0):
     for i in range(0, len(cuts), 2):
         a, b = cuts[i], cuts[i + 1]
         if plinth:
-            mortar(a, b, 0, plinth * COURSE, TARRED_JOINTS)
+            out = 0.03 if inset else 0
+            mortar(a - out, b + out, 0, plinth * COURSE, TARRED_JOINTS, 0.03)
         mortar(a, b, plinth * COURSE, top)
     for a, b, _, high in holes:
         mortar(a, b, high, top)
-    if plinth:
+    if plinth and not inset:
         z = plinth * COURSE
         for i in range(0, len(cuts), 2):
+            # Moulded bricks as long as a stretcher, each lit at its own corners.
             a, b = cuts[i], cuts[i + 1]
-            box((a + b) / 2, -0.008, z + 0.012, b - a + 2 * inset, 0.05, 0.026, STONE[1], 0.006)
+            count = round((b - a) / PITCH)
+            w = (b - a) / count
+            for j in range(count):
+                box(a + (j + 0.5) * w, -0.008, z + 0.012, w - 0.004, 0.05, 0.026, WEATHERING, 0.006)
 
 
 def coping(x0, x1, z, depth=0.36, out=0.055):
@@ -585,6 +596,8 @@ def yard():
             for k in range(4):
                 with group(rot=(0, 0, k * pi / 2)), group((0, -0.195, 0)):
                     brickwork(-0.195, 0.195, 3.525, inset=0.009)
+            # Its plinth is capped in one piece all round.
+            box(0, 0, 5 * COURSE + 0.012, 0.456, 0.456, 0.026, WEATHERING, 0.006)
             box(0, 0, 3.565, 0.5, 0.5, 0.08, STONE[0], 0.01)
             mesh(
                 "Pier cap",

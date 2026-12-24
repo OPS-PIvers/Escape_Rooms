@@ -303,6 +303,14 @@ float falls(vec3 p){
   float d2=dot(to,to);
   return max(to.y,0.)/(d2*sqrt(d2)+.05);
 }
+// The open door stands a finger's breadth off the deck, and hides half the sky
+// from the boards beside it: what is left of the light along its foot.
+float underDoor(){
+  if(gate<.2||at.y>.03||at.z<10.14)return 1.;
+  vec2 along=vec2(-cos(gate),sin(gate)),q=at.xz-GATE-.05*vec2(-along.y,along.x);
+  float off=max(length(q-along*clamp(dot(q,along),0.,LEAF.x))-.025,0.);
+  return 1.-(.52*exp(-22.*off)+.32*exp(-5.*off))*smoothstep(.2,.9,gate);
+}
 float lampHere(){
   if(at.z>10.14){
     vec2 q=at.xz-FIRE.xz;
@@ -318,13 +326,13 @@ float lampHere(){
         burns*=1.-.90*most*leaf(at,to,.10/max(.12,1.-met.y)).x;
       }
     }
-    return burns;
+    return burns*underDoor();
   }
   return at.z>3.2?day:lamp;
 }
 // Sky light: moon and cloud until morning. The rest of the set stands as baked.
 vec3 standingLight(){
-  return quayside()?mix(vec3(.10,.15,.25),vec3(1.04,.97,.98),day):vec3(1.);
+  return quayside()?mix(vec3(.10,.15,.25),vec3(1.04,.97,.98),day)*underDoor():vec3(1.);
 }
 vec3 glowTint(){
   return at.z>10.14?vec3(1.,.64,.31):at.z>3.2?vec3(1.,.70,.45):lampTint;
@@ -553,6 +561,9 @@ const detail = `${plain}
       rough=clamp(rough-(family==22?0.:.10*pit*fine_),.2,.97);
     }
   }
+  // The end of a brick looks across a narrow joint at the next one, and never
+  // sees a lamp to shine by.
+  if(family==20&&abs(axis.y)<.6*length(axis)&&max(abs(axis.x),abs(axis.z))<.96*length(axis))rough=max(rough,.9);
   // The panelling round the walls has had fifty years of dusters and no polish.
   if(family==1&&at.z<3.2&&at.y<.98&&abs(n.y)<.6&&max(abs(at.x),abs(at.z))>3.)rough=max(rough,.52);
 `;
@@ -686,7 +697,7 @@ vec3 soaked(vec3 v,vec3 n,float pool,bool boards){
   // From far off a pixel takes in many boards, each throwing the lamps its own
   // way, so the streaks thin out into a dull sheen.
   c=mix(c,c*.72/(1.+7.*max(c.r,max(c.g,c.b))),smoothstep(.016,.060,px));
-  return c*fresnel;
+  return c*fresnel*mix(1.,underDoor(),.8);
 }
 vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   float gloss=1.-rough;

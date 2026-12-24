@@ -56,7 +56,7 @@ A brick is lit only at its corners, so one corner tucked behind a plate or a cra
   - Two blocks are too modern for 1936. The one behind the left-hand shed gives way to the sky on either side of it, down to the line of the roof. The one at the end of the warehouses is lost in the mist.
   - The frame cuts through a shed at each edge. The picture turns back at the ridge to finish the gable, and past that the river runs on into mist: `skyOn()` keeps the colours of that end of the sky and takes its clouds from the quiet upper left, and `carriedOn()` does the water.
   - `unfilm()` runs the tone curve backward, so the pictures look as they do in a viewer.
-- `pictured.py` holds the plan of the brick and plank sheets: where each brick and plank lies, and which bricks are red, dark, pale or bloomed. A new sheet needs a new plan. Neighbours never share a picture, half the bricks are mirrored, and the finishes in `landing.py` tone them (sooty, tarred, pale).
+- `pictured.py` holds the plan of the brick and plank sheets: where each brick and plank lies, and which bricks are red, dark, pale or bloomed. A new sheet needs a new plan. The picture nearly repeats after every six courses, so two bricks count as twins if their places match that way. Twins lie as far apart as the load allows, never side by side, half the bricks are mirrored, and the finishes in `landing.py` tone them (sooty, tarred, pale).
 - The night glow of the far bank's lamps seen from Stage 4, and their columns of light on the water, stand where `bankLamp()` in `archiveShade.js` says the lamps are in `dawn.webp`. A new picture of that bank needs a new list there.
 - `thames.webp`, the first view from the window, is now used only by rooms that have no view of their own, such as the starter.
 

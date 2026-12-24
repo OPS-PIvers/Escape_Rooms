@@ -27,24 +27,25 @@ MORTAR = (0.2418, 0.1997, 0.1591)
 # assets/archive/quay_brick.webp: the left-hand 1096 x 2048 pixels of a wall
 # in English bond, whose other half repeats it. For each course the pixel rows
 # of its bed joints, how far its upright joints sit from even spacing, and its
-# bricks from left to right: r red, d burnt dark, p pale, w bloomed white.
+# bricks from left to right: r red, d burnt dark, p pale, w bloomed white, and k
+# for the one with a black knot at its end, which the eye picks out anywhere.
 SHEET = (1096, 2048)
 COURSES = [
     (1, 88, 2, ".d.d"),
     (88, 172, -1, "..p.rp.."),
-    (172, 258, -1, "..d."),
+    (172, 258, -1, "..dk"),
     (258, 344, 2, "rp.d.r.."),
     (344, 429, 8, "...d"),
     (429, 513, -1, ".....w.."),
     (513, 600, 2, "...d"),
     (600, 684, -1, "..p.r..."),
-    (684, 769, 0, ".dd."),
+    (684, 769, 0, ".ddk"),
     (769, 854, -6, "r..d.rw."),
     (854, 941, -9, "...d"),
     (941, 1024, -2, "..r..w.."),
     (1024, 1112, 2, ".d.d"),
     (1112, 1196, -1, "..p.r..."),
-    (1196, 1281, 0, ".dd."),
+    (1196, 1281, 0, ".ddk"),
     (1281, 1367, 2, "rp.d.r.."),
     (1367, 1453, 9, "...d"),
     (1453, 1536, -1, ".....w.."),
@@ -60,7 +61,7 @@ STRETCHER, HEADER = 0.225, 0.1125  # metres from joint to joint
 
 def _cells():
     """Every whole pictured brick: (long, look, twin, u0, v0, u1, v1). Twins
-    are the same brick seen twice: the picture nearly repeats after twelve
+    are the same brick seen again: the picture nearly repeats after every six
     courses."""
     for k, (top, foot, drift, looks) in enumerate(COURSES):
         long = k % 2 == 0
@@ -68,7 +69,7 @@ def _cells():
         for j, look in enumerate(looks):
             left = max(0, first + drift + j * step)
             right = first + drift + (j + 1) * step
-            yield long, look, (k % 12, j), left / SHEET[0], 1 - foot / SHEET[1], right / SHEET[0], 1 - top / SHEET[1]
+            yield long, look, (k % 6, j), left / SHEET[0], 1 - foot / SHEET[1], right / SHEET[0], 1 - top / SHEET[1]
 
 
 CELLS = list(_cells())
@@ -93,8 +94,11 @@ class Load:
                 gap = hypot(a - x, b - z)
                 near[twin] = min(gap, near.get(twin, gap))
         fresh = [c for c in pool if c[2] not in near]
-        # With every picture of this look in sight, the one farthest off.
-        cell = self.dice.choice(fresh) if fresh else max(pool, key=lambda c: near[c[2]])
+        if not fresh:
+            # Every picture of this look is in sight: one of those farthest off.
+            far = 0.75 * max(near[c[2]] for c in pool)
+            fresh = [c for c in pool if near[c[2]] >= far]
+        cell = self.dice.choice(fresh)
         self.laid.append((x, z, cell[2]))
         _, _, _, u0, v0, u1, v1 = cell
         # A cut brick keeps one end of the whole one.
