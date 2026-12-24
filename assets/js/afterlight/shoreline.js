@@ -29,9 +29,10 @@ function ground(x,z){
   for(const [cx,r] of [[-column,2.9],[column,2.6]]){
     const k=1-smooth(r*.75,r*1.35,Math.hypot(x-cx,(u-3.6)*.9));y+=(.92-y)*k;
   }
-  const inside=1-smooth(2.9,3.5,Math.abs(x+.12*Math.sin(z*3))),cut=smooth(.4,1.2,u)*(1-smooth(5.6,5.85,u));
+  const inside=1-smooth(2.9,3.5,Math.abs(x+.12*Math.sin(z*3))),cut=smooth(.4,1.2,u)*(1-smooth(6.7,7.1,u));
   y+=(.78+.07*noise(x*3,z*3)-y)*inside*cut;
-  y+=inside*smooth(5.6,5.85,u)*(1-smooth(9,18,u))*3.1;
+  // The hill starts again behind the last lift, so the cut stone stays in view.
+  y+=inside*smooth(6.7,7.1,u)*(1-smooth(9,18,u))*3.1;
   return y;
 }
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -50,7 +51,7 @@ function terrain(){
     let c=lerp(turf,heather,smooth(.45,.7,patch)*smooth(1.6,4,y));
     c=lerp(c,rock,Math.max(1-smooth(.62,.84,flat),smooth(.62,.8,fine)*.55));
     c=lerp([.026,.030,.034],lerp([.070,.056,.028],c,smooth(.42,.62,y)),smooth(.12,.34,y));
-    const bare=(1-smooth(2.8,3.3,Math.abs(x)))*(1-smooth(5.5,6.2,waterline(x)-z))*smooth(.6,1.2,waterline(x)-z);
+    const bare=(1-smooth(2.8,3.3,Math.abs(x)))*(1-smooth(6.6,7.2,waterline(x)-z))*smooth(.6,1.2,waterline(x)-z);
     c=lerp(c,[.20+.05*fine,.198+.05*fine,.19+.05*fine],bare*.8);
     col.push(...c);
   }
@@ -150,11 +151,11 @@ function quarry(stones,scene){
   const z=waterline(0)-5.75,tone=[.205,.200,.188],turf=[.075,.088,.070];
   // Three lifts cut back into the hill, each shorter than the one below. The
   // cut runs out in broken ground at both ends and has grown over at the top.
-  for(let k=0;k<3;k++)for(let a=-3.2+.55*k;a<3.05-.50*k;){
-    const run=.34+.46*rnd(),mid=a+run/2,out=Math.abs(mid-.1*k)/(3.15-.52*k);
-    const worn=Math.min(1,Math.max(0,(out-.42)/.58)),high=(1.10+.22*rnd())*(1-.72*worn*worn*(k?1:.55)),face=.72+.5*rnd();
+  for(let k=0;k<3;k++)for(let a=-3.45+.12*k;a<3.35-.14*k;){
+    const run=.46+.62*rnd(),mid=a+run/2,out=Math.abs(mid-.1*k)/(3.45-.13*k);
+    const worn=Math.min(1,Math.max(0,(out-.62)/.38)),high=(1.10+.22*rnd())*(1-.72*worn*worn*(k?1:.55)),face=.58+.62*rnd();
     for(let y=0;y<high;){
-      const h=.17+.26*rnd(),over=Math.min(1,worn*.75+(k===2?.35:0)+.5*Math.max(0,y/high-.6)+.25*rnd()*worn);
+      const h=.24+.40*rnd()*rnd()+.10*rnd(),over=Math.min(1,worn*.75+(k===2?.22*Math.max(0,y/high-.3):0)+.5*Math.max(0,y/high-.7)+.25*rnd()*worn);
       stones.put(at(mid,.70+k*1.06+y+h/2,z-.46*k+.55*worn+.24*jitter(1),jitter(.10),jitter(.06),jitter(.05)),run-.010+.05*rnd(),h-.012,.7,shade(lerp(tone.map(v=>v*face),turf,over)));y+=h;
     }
     a+=run;

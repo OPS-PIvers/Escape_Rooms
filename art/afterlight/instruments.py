@@ -374,7 +374,7 @@ def walls():
             with group((0,0,-.9)):bench(5.11)
             strip(0,-.1,1.592,1.87,'ffcf8a',21,opalescent)
             with group((1.974,.184,.47)):shelf(1.064,['Fs','bcbgb_t','jJ_k','ktb'],3)
-            with group((-1.99,.179,1.77)):shelf(.86,['tk_J'],5)
+            with group((-2.07,.179,1.675)):shelf(.82,['tk_J'],5)
             for i,(k,r) in enumerate((('brown',.050),('brown',.050),('clear',.041),('brown',.046))):
                 with up_close(),group((1.80+i*.137,-.135+.012*(i%2),0)):reagent(r,.20,k,i+4,.1*i,.6)
             for x in (-.78,.78):

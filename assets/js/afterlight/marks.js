@@ -65,12 +65,13 @@ const fragmentShader=`
       float body=smoothstep(1.03,.90,d+fray*.10);
       // Zigzag bars, with the water squeezed out along their edges.
       float zig=abs(fract(p.x*.34+.5)-.5)*1.7;
-      float tread=smoothstep(-.35,.45,sin((p.y+zig)*3.4)+.5*(k.y-.5)+fray*.5);
+      // Too far off to tell the bars apart, they run together.
+      float near_=1.-smoothstep(.35,1.1,length(fwidth(u))),tread=mix(.62,smoothstep(-.35,.45,sin((p.y+zig)*3.4)+.5*(k.y-.5)+fray*.5),near_);
       if(p.y<-1.8&&p.y>-5.4)tread*=.35*k.y;
       float dried=smoothstep(.72-.62*k.y,.86-.45*k.y,fbm(u*.42+s.x*31.));
       float line=smoothstep(.80,.95,d+fray*.10)*body*.35;
       float wet=body*clamp(mix(.16,1.,tread)+line,0.,1.)*mix(dried,1.,smoothstep(.55,1.,k.y))*(.30+.70*k.y);
-      film(wet,(vec2(noise(u*1.9),noise(u*1.9+7.))-.5)*.09);
+      film(wet,(vec2(noise(u*1.9),noise(u*1.9+7.))-.5)*.09*near_);
     }else{
       float a=atan(u.y,u.x),r=length(u);
       float edge=1.+.17*sin(2.*a+s.x*7.)+.10*sin(3.*a+s.x*3.)+.05*sin(7.*a+s.x)+.10*(fbm(u*3.+s.x)-.5);

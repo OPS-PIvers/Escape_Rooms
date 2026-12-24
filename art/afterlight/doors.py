@@ -43,6 +43,12 @@ def pierced(y,sign,depth=.012):
                 q=j*(nx+1)+i;q=(q,q+1,q+nx+2,q+nx+1)
                 f.append(q if sign<0 else q[::-1])
         mesh('Leaf',v,f,plate)
+    # A tape behind each seam, so no light finds a way through a pinhole. Flat
+    # tapes, no solid core: its sides, seen edge on, drew hairlines down the door.
+    y-=sign*.0025
+    for a,b,c,d in ((x0,x1,lo-.012,lo+.012),(x0,x1,top-.012,top+.012),(-.312,-.288,lo,top),(.288,.312,lo,top),(-.30,.30,hi-.012,hi+.012)):
+        q=[(a,y,c),(b,y,c),(b,y,d),(a,y,d)]
+        mesh('Leaf',q,[(0,1,2,3) if sign<0 else (3,2,1,0)],plate)
 
 def frame_():
     """The pressed channel round the leaf, one ring lofted across its depth."""
@@ -114,7 +120,7 @@ def face_():
     hub()
     # Throw bars from the hub out to the jambs, in two guides each.
     for s in (-1,1):
-        box(s*.330,-.046,WHEEL,.560,.011,.034,scuff,.003)
+        box(s*.330,-.046,WHEEL,.560,.011,.034,scuff,.0052)
         box(s*.625,-.054,WHEEL,.090,.022,.044,scuff,.005)
         for x in (.190,.480):
             box(s*x,-.055,WHEEL,.036,.014,.062,flange,.004)
@@ -143,10 +149,6 @@ def leaf(name):
         frame_()
         for q in (0,pi):
             with group(rot=(0,0,q)):face_()
-        # A core between the skins, so no light finds a way through a seam.
-        for s in (-1,1):
-            box(s*.4815,0,TALL/2,.363,.046,TALL-.07,plate,0)
-            box(0,0,(EYE+s*.300+(TALL-.035 if s>0 else .035))/2,.602,.046,abs(EYE+s*.300-(TALL-.035 if s>0 else .035)),plate,0)
         # The tunnel through the leaf, between its two rings.
         lathe(0,.0255,EYE,[(CLEAR,.051),(CLEAR,0)],gasket,96,front)
     with item('mov-'+name+'glass'):

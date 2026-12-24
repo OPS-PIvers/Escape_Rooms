@@ -182,8 +182,15 @@ if(family>=20){
       vec3 spot=at+plain*dot(at,plain)*13.;
       float chip=cloud(spot*17.)+.10*(cloud(spot*83.)-.5)*resolve(.012,footprint),flake=smoothstep(.722,.734,chip),core=smoothstep(.742,.790,chip+.10*(fine_-.5));
       float edge=smoothstep(.712,.722,chip)*(1.-flake)*smoothstep(.35,.62,cloud(spot*37.))*resolve(.006,footprint),bled=0.;
-      for(int i=1;i<5;i++)bled=max(bled,smoothstep(.735,.775,cloud((spot+vec3(0.,.034*float(i),0.))*17.))*(1.-.21*float(i)));
-      albedo=mix(albedo,vec3(.150,.066,.030),bled*(1.-abs(plain.y))*(.30+.55*run)*.75);
+      // Rain draws the stain down in threads: each thread starts at its own
+      // height and thins on the way, so no copy of the chip's outline shows.
+      float thread=noise3(vec3(spot.x*150.,spot.y*1.3,spot.z*150.)),lane=noise3(vec3(spot.x*47.,2.,spot.z*47.));
+      for(int i=0;i<5;i++){
+        float down=(float(i)+thread)/5.;
+        bled+=smoothstep(.715+.045*down,.80+.02*down,cloud((spot+vec3(0.,.006+.24*down*(.35+.65*lane),0.))*vec3(17.,15.,17.)))*(1.-down)*(1.-down);
+      }
+      bled=min(1.,bled*1.15);
+      albedo=mix(albedo,vec3(.150,.066,.030),bled*(1.-abs(plain.y))*(.35+.55*thread)*.80);
       albedo=mix(albedo,vec3(.22,.26,.25),edge*.42);
       albedo=mix(albedo,mix(vec3(.120,.060,.038),vec3(.052,.026,.017),core),flake*.92);
       h+=(-.00022*flake-.00010*core*fine_)*resolve(.006,footprint);
@@ -246,6 +253,10 @@ if(family>=20){
     albedo=mix(albedo,vec3(.098,.066,.042),rust*.24);
     float rim=slab?min(.3768-abs(in_.x),.3368-abs(in_.y)):.2,worn=(1.-smoothstep(.002,.013+.010*lie,rim))*float(slab);
     albedo=mix(albedo,vec3(.115,.120,.112),worn*.55);
+    // From far off and low down the joint is thinner than a pixel. The slab's
+    // own rim takes its shade, or it would show as a row of dots.
+    vec2 reach=fwidth(at.xz);
+    if(slab)albedo*=1.-.46*smoothstep(.004,.014,max(reach.x,reach.y))*max(1.-smoothstep(0.,reach.x*.9+.0001,.3768-abs(in_.x)),1.-smoothstep(0.,reach.y*.9+.0001,.3368-abs(in_.y)));
     // Traffic has polished the way round the island.
     float path=slab?smoothstep(.95,.25,abs(length(max(abs(at.xz-vec2(0.,-.59))-vec2(1.45,.55),0.))-.62)):0.;
     dr=.12+.10*(grit-.5)+.12*(lie-.5)+.10*worn-.13*path*(.6+.8*bed);

@@ -3,6 +3,7 @@ from workshop import *
 from instruments import wallboard
 from fittings import *
 from doors import hatch
+from forms import loft, rrect
 from stores import shelf, reagent
 from watch import pelorus, hood
 from math import atan2
@@ -284,8 +285,17 @@ def projection():
     with group((-1.432,-7.012,.0),(0,0,pi)):
         with item('bell'),up_close():
             box(0,.306,1.51,.696,.143,.976,wood,.028)
-            box(0,.069,1.955,.128,.476,.094,brass,.01)
-            cyl(0,-.077,1.889,.045,.134,bronze)
+            # A cast bracket: a foot bolted through the board, an arm that
+            # thins toward its boss, and a web underneath.
+            box(0,.226,1.905,.168,.022,.236,brass,.007)
+            for x in (-.058,.058):
+                for z in (1.818,1.992):cyl(x,.212,z,.0125,.012,bronze,front,.0015,6)
+            arm=[]
+            for k in range(13):
+                t=k/12;e=t*t*(3-2*t);w,h=.104-.034*e,.176-.108*e**.7
+                arm.append([(x,.222-.262*t,1.990+.010*sin(pi*t)-h/2+z) for x,z,_ in rrect(w,h,.018-.006*e,6)])
+            loft(arm,brass,cap=(False,False))
+            lathe(0,-.077,1.889,[(0,.120),(.022,.120),(.024,.117),(.024,.104),(.050,.104),(.056,.099),(.058,.090),(.058,.036),(.055,.028),(.046,.022),(.040,.000),(.040,-.052),(.046,-.066),(0,-.066)][::-1],brass,56)
             # Lip, waist and crown run through one curve, with the lip turned under.
             curve=smooth([(.272,0,.004),(.288,0,.012),(.291,0,.026),(.281,0,.045),(.243,0,.078),(.213,0,.122),(.189,0,.190),
                           (.171,0,.280),(.158,0,.356),(.145,0,.402),(.116,0,.436),(.070,0,.451),(.030,0,.454)],4)

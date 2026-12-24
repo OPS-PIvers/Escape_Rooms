@@ -2,7 +2,7 @@
 // and the hull under it at high power. Built the first time somebody looks,
 // and drawn only while they are looking.
 import * as T from "../../vendor/three.module.min.js";
-import {vessel,water,ride,surge} from "./soundings.js";
+import {vessel,water,ride,surge,mist} from "./soundings.js";
 import {shoreline,buoy,marker,perch} from "./shoreline.js";
 import {drift,flashing} from "./case.js";
 import {height,rows,west,place,afloat,lampHeight,onCross,reading} from "./horizon.js";
@@ -19,7 +19,7 @@ function build(photo,c){
   const stage=new T.Scene(),camera=new T.PerspectiveCamera(field[0],1,2,240);
   camera.rotation.order="YXZ";camera.position.set(0,height,0);
   const haze=new T.Color(.050,.071,.098);
-  stage.fog=new T.FogExp2(haze,.0118);stage.background=haze.clone();
+  stage.fog=new T.FogExp2(haze,mist);stage.background=haze.clone();
   stage.add(new T.HemisphereLight(0x8fa4c4,0x1f2c33,1.75));
   const rim=new T.DirectionalLight(0xff9c66,1.35);rim.position.set(-6,3,-5);stage.add(rim);
   const front=new T.DirectionalLight(0x9fb8dc,1.15);front.position.set(3,5,6);stage.add(front);

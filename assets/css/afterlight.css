@@ -281,6 +281,8 @@ dialog.full footer{position:absolute;left:0;bottom:0;border:0;background:none;pa
 dialog.full #feedback{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);border:0;border-radius:5px;z-index:3;width:max-content;max-width:min(430px,80vw);text-align:center;box-shadow:0 3px 14px #000a}
 /* With room beside the eyepiece, the reply stays out of the view. */
 @media(min-width:1000px) and (min-height:600px){dialog.full #feedback{left:24px;bottom:84px;transform:none;max-width:calc((100vw - var(--eye))/2 - 40px);text-align:left}}
+/* Clear of the dark the eyepiece throws round itself. */
+.scope-call,.scope-chart{position:relative;z-index:1}
 .scope-call{padding-left:24px;display:grid;gap:9px}
 .scope-chart{padding-right:24px;display:grid;gap:10px}
 .scope-chart .paper{padding:9px 12px}

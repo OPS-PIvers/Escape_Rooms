@@ -400,6 +400,19 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
         library.irradiance_covered.restype = ctypes.POINTER(ctypes.c_uint8)
         flags = np.ctypeslib.as_array(library.irradiance_covered(), shape=(len(probes),))
         hidden = flags[len(verts) :].astype(bool)
+    elif rules.buried:
+        under = chart_samples.astype("f4", order="C")
+        if library.irradiance_buried(ptr(verts), len(verts), ptr(tri), len(tri), ptr(under), len(under), ctypes.c_float(rules.buried)):
+            raise RuntimeError("Embree refused the scene")
+        library.irradiance_covered.restype = ctypes.POINTER(ctypes.c_uint8)
+        hidden = np.ctypeslib.as_array(library.irradiance_covered(), shape=(len(under),)).astype(bool)
+        # A surface that is covered nearly everywhere (mortar under its slabs)
+        # shows only as a dark joint, and stays one.
+        start = 0
+        for (w, h), *_ in atlas.charts:
+            if hidden[start : start + w * h].mean() > 0.75:
+                hidden[start : start + w * h] = False
+            start += w * h
     start = 0
     for name, (v, _, _) in zip(names, meshes):
         rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)

@@ -230,6 +230,8 @@ export function vessel(rescue=false){
 // Four crossing swells. The same sum runs in the vertex shader and here, so
 // the hull heaves, pitches and rolls on the water you can see under it.
 const swells=[[.115,.82,.57,1.10,0],[.075,1.15,-1.31,1.62,1.3],[.045,-2.35,1.72,2.35,.4],[.022,3.6,3.1,3.1,2.2]];
+// How soon the weather closes in: the water and the shore fade alike.
+export const mist=.0098;
 export const surge=(x,z,t)=>swells.reduce((h,[a,kx,kz,w,p])=>h+a*Math.sin(kx*x+kz*z+w*t+p),0);
 
 // wide: the whole Sound as the telescope sees it, with rocks and a shore for
@@ -284,6 +286,10 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
       c=mix(c,sky,f*.72);
       // The same slate blue as the water in the painting beyond.
       c*=vec3(.80,.94,1.07);
+      #ifndef WIDE
+      // Seen from the rail the painting is a shade deeper than from above it.
+      c*=vec3(.66,.79,.87);
+      #endif
       // Torn foam along the breaking crests and round the hull.
       float lace=fbm(pos.xz*5.5+vec2(clock*.13,-clock*.2)),fine=fbm(pos.xz*17.-clock*.3);
       float top=smoothstep(.115,.235,crest+.17*(lace-.5));
@@ -338,11 +344,11 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
         c+=lamps[i].w*vec3(1.,.70,.36)*path*glint*(1.-.8*foam);
       }
       // Rain and distance.
-      float haze=1.-exp(-pow(far*.0118,2.));
+      float haze=1.-exp(-pow(far*${mist},2.));
       c=mix(c,vec3(.050,.071,.098)*(1.-.35*dark),haze*.8);
       gl_FragColor=vec4(c,1.);
       #else
-      float edge=1.-smoothstep(3.2,8.6,length(pos.xz)*(1.+.22*(noise(pos.xz*.8)-.5)));
+      float edge=1.-smoothstep(3.0,7.0,length(pos.xz*vec2(.94,1.12))*(1.+.22*(noise(pos.xz*.8)-.5)));
       gl_FragColor=vec4(c,edge*.985);
       #endif
       #include <colorspace_fragment>

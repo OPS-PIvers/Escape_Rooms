@@ -24,6 +24,8 @@ LEAVES = {"mov-door", "mov-exit"}
 
 class StationRules(Rules):
     emissive = {"Lamp bulb": 6, "Lamp lining": 6}
+    # Knobs, flasks and feet stand on their surfaces without a dark hem.
+    buried = 0.16
     zoned = {"architecture", "building", "hall", "window", "landing"}
 
     def in_preview(self, obj, name, p):
