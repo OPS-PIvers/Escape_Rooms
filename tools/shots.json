@@ -1055,7 +1055,8 @@
     "x": -7.05,
     "z": -20.0,
     "yaw": -1.5708,
-    "pitch": -0.75
+    "pitch": -0.75,
+    "state": { "pour": null, "reliefOpen": false }
    },
    {
     "name": "g1-relief-lit",

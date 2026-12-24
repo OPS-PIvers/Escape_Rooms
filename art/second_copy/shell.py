@@ -323,10 +323,35 @@ def architrave(u0, u1, head):
     for dz, grow, d, hh in [(0.3, 0.55, 0.14, 0.05), (0.36, 0.62, 0.18, 0.08), (0.43, 0.7, 0.22, 0.05)]:
         box(c, -d / 2, head + dz, w + grow, d, hh, F.limestone_dark, 0.006)
     # Reveals lining the opening, through the wall's thickness.
-    for u in (u0 + 0.02, u1 - 0.02):
-        box(u, WALL_T / 2, head / 2, 0.04, WALL_T, head, F.limestone, 0.004)
-    box(c, WALL_T / 2, head - 0.02, w, WALL_T, 0.04, F.limestone, 0.004)
+    # Each side is a plinth and four courses of stone, bevelled at their
+    # joints, with a darker bed behind.
+    for s, u in ((1, u0), (-1, u1)):
+        box(u + s * 0.015, WALL_T / 2, head / 2, 0.03, WALL_T, head, F.limestone_dark, 0)
+        box(u + s * 0.024, WALL_T / 2, 0.14, 0.048, WALL_T, 0.28, F.limestone, 0.005)
+        step = (head - 0.28) / 4
+        for i in range(4):
+            box(u + s * 0.02, WALL_T / 2, 0.28 + step * (i + 0.5), 0.04, WALL_T, step - 0.003, F.limestone, 0.005)
+    for i in range(3):
+        box(c + (i - 1) * w / 3, WALL_T / 2, head - 0.02, w / 3 - 0.003, WALL_T, 0.04, F.limestone, 0.005)
     box(c, WALL_T / 2, 0.004, w + 0.04, WALL_T + 0.1, 0.008, F.marble_black, 0.002)
+
+
+def casing(u0, u1, head):
+    """The gallery side of a doorway: an oak casing 22 cm wide, standing on
+    plinth blocks, with a bead round the opening and a cap over the head.
+    Drawn in a wall's frame."""
+    w, c, full = u1 - u0, (u0 + u1) / 2, 0.22
+    top = head + full
+    for s, u in ((-1, u0), (1, u1)):
+        box(u + s * full / 2, -0.035, 0.12, full, 0.07, 0.24, oak, 0.006)
+        box(u + s * full / 2, -0.025, (0.24 + top) / 2, full - 0.008, 0.05, top - 0.24, oak, 0.005)
+        box(u + s * 0.028, -0.055, (0.24 + head) / 2, 0.022, 0.016, head - 0.24 + 0.056, oak, 0.006)
+        box(u + s * (full - 0.026), -0.057, (0.24 + top) / 2, 0.036, 0.022, top - 0.24, ebony, 0.006)
+    box(c, -0.025, head + full / 2, w - 0.001, 0.05, full, oak, 0.005)
+    box(c, -0.055, head + 0.028, w + 0.034, 0.016, 0.022, oak, 0.006)
+    box(c, -0.057, top - 0.026, w + 2 * full - 0.08, 0.022, 0.036, ebony, 0.006)
+    box(c, -0.045, top + 0.018, w + 2 * full + 0.05, 0.09, 0.036, oak, 0.008)
+    box(c, -0.052, top + 0.044, w + 2 * full + 0.09, 0.104, 0.018, oak, 0.005)
 
 
 def doorway_title(u, head, key):
@@ -675,16 +700,17 @@ def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
                 stretch(u0, u1, museum.base_moulding, ends=ends)
             stretch(0, L, museum.cornice, GALLERY_H - 0.02, oak, ebony, (1, 1))
             # A picture rail.
-            stretch(0, L, museum.course, DOOR_HEAD + 0.06, 0.04, 0.05, oak, 0.006, (1, 1))
+            for u0, u1 in spans(L, holes, 0.22):
+                ends = (int(u0 < 0.01), int(u1 > L - 0.01))
+                stretch(u0, u1, museum.course, DOOR_HEAD + 0.06, 0.04, 0.05, oak, 0.006, ends)
+            for u0, u1, _, head in holes:
+                casing(u0, u1, head)
             if (a, b) == hall:
                 # The hall wall's gallery face: the gallery's plaster on
                 # the hall's own masonry, which the hall builds (its skin faces
                 # the hall only), including the band over the doorway.
-                for u0, u1 in spans(L, holes):
-                    for lo, hi in ((0, cap), (cap, GALLERY_H)):
-                        box((u0 + u1) / 2, -0.005, (lo + hi) / 2, u1 - u0, 0.01, hi - lo, m, 0)
-                for u0, u1, _, head in holes:
-                    box((u0 + u1) / 2, -0.005, (head + GALLERY_H) / 2, u1 - u0, 0.01, GALLERY_H - head, m, 0)
+                # One skin round the doorway, so no joint shows as a crack.
+                skin(L, GALLERY_H, holes, m, y=-0.01, reveal=0.01, dado=cap)
     # Ceiling with a deep cove and four drum lights, dimmed.
     box((x0 + x1) / 2, (y0 + y1) / 2, GALLERY_H + 0.1, x1 - x0 + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
     for gx, gy in ((a, b) for a in (x0 + 2.05, x0 + 6.15) for b in (y0 + 1.9, y0 + 5.7)):

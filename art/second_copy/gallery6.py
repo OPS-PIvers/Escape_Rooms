@@ -152,9 +152,9 @@ def den(x1, y0):
         X.starburst_clock()
     with item("tv"), group((TV[0], TV[1], 0), rot=(0, 0, pi)):
         X.console_television()
-    with item("den-rug"), group((10.9, 1.62, 0.001)):
+    with item("den-rug"), group((10.52, 1.62, 0.001)):
         X.shag_rug(1.9, 1.3)
-    with item("den-beanbag"), group((11.65, 1.9, 0.024), rot=(0, 0, pi + 0.5)):
+    with item("den-beanbag"), group((12.02, 1.92, 0.001), rot=(0, 0, -0.65)):
         X.beanbag()
     with item("den-lamp"), group((12.22, 0.62, 0), rot=(0, 0, pi / 2)):
         X.pole_lamp(1.98)

@@ -740,7 +740,7 @@ G1_BOARDS = [
     ("south", 1.2, 1.8, "g1-seasons", 1.15),
     ("north", 0.68, 1.16, "g1-waters", 1.36),
     ("east", 6.25, 1.8, "g1-sign", 1.1),
-    ("east", 1.4, 2.3, "g1-words", 1.42),
+    ("east", 1.25, 2.3, "g1-words", 1.42),
 ]
 BIOMES = [
     # (u along the west wall, title, lines, photograph)

@@ -1918,6 +1918,22 @@ def beaver_pelt(rx=0.3, ry=0.34, hoop=True, fur_up=True, seed=1):
             bar((rx * e * 0.97 * cos(a), ry * e * 0.97 * sin(a), 0.006), ((rx + gap) * cos(a + 0.05), (ry + gap) * sin(a + 0.05), 0.006), 0.0012, F.sinew, n=5)
 
 
+def number_drum(faces, r=0.0245, w=0.03, size=0.0235, font="Sans-Bold", tilt=0.5):
+    """One wheel of a number lock, turning on local X and read from -Y: a
+    white drum with its numbers round the rim, between two milled brass
+    flanges. `faces` are the three words in sight, from the one below the
+    window's middle to the one above, and `tilt` turns the middle one up
+    toward someone standing over a low lock."""
+    brass = studio.brass
+    cyl(0, 0, 0, r, w, F.enamel_white, rot=(0, pi / 2, 0), n=40)
+    for sx in (-1, 1):
+        cyl(sx * (w / 2 + 0.0025), 0, 0, r + 0.003, 0.005, brass, rot=(0, pi / 2, 0), n=40)
+    for near, face in zip((-1, 0, 1), faces):
+        a = near * 0.72 + tilt
+        with group((0, -(r + 0.0007) * cos(a), (r + 0.0007) * sin(a)), rot=(-a, 0, 0)):
+            text(face, 0, 0, 0, size, ebony, font)
+
+
 def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
     """An iron-bound oak strongbox with a brass lock of three number
     wheels under its hasp. Builds the body (lid=False) or the lid
@@ -1987,27 +2003,20 @@ def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
         # wheels showing through their windows.
         lz = hb - 0.075
         box(0, -d / 2 - 0.005, lz, 0.17, 0.01, 0.09, iron, 0.003)
-        for sz in (-1, 1):
-            box(0, -d / 2 - 0.0115, lz + sz * 0.041, 0.166, 0.003, 0.005, brass, 0.001)
+        # (The hasp passes through a gap in its upper edge.)
+        box(0, -d / 2 - 0.0115, lz - 0.041, 0.166, 0.003, 0.005, brass, 0.001)
+        for sx in (-1, 1):
+            box(sx * 0.0535, -d / 2 - 0.0115, lz + 0.041, 0.059, 0.003, 0.005, brass, 0.001)
         for sx in (-1, 1):
             box(sx * 0.0815, -d / 2 - 0.0115, lz, 0.005, 0.003, 0.087, brass, 0.001)
         for k, dig in enumerate(digits):
-            # Each wheel is a white drum with its numbers round the rim,
-            # turning between two milled brass flanges.
-            x = (k - 1) * 0.046
-            with group((x, -d / 2 + 0.008, lz - 0.004)):
-                cyl(0, 0, 0, 0.0245, 0.03, F.enamel_white, rot=(0, pi / 2, 0), n=40)
-                for sx in (-1, 1):
-                    cyl(sx * 0.0175, 0, 0, 0.0275, 0.005, brass, rot=(0, pi / 2, 0), n=40)
-                for near in (-1, 0, 1):
-                    a = near * 0.72
-                    with group((0, -0.0252 * cos(a), 0.0252 * sin(a)), rot=(-a, 0, 0)):
-                        text(str((dig - near) % 10), 0, 0, 0, 0.0235, ebony, "Sans-Bold")
+            with group(((k - 1) * 0.046, -d / 2 + 0.008, lz - 0.004)):
+                number_drum([str((dig - near) % 10) for near in (-1, 0, 1)])
         for sx in (-1, 1):
             for sz in (-1, 1):
                 ball(sx * 0.075, -d / 2 - 0.0105, lz + sz * 0.035, 0.006, 0.003, 0.006, brass, n=8)
         # The staple the hasp drops over.
-        box(0, -d / 2 - 0.014, lz + 0.03, 0.022, 0.01, 0.014, iron, 0.002)
+        box(0, -d / 2 - 0.014, lz + 0.0245, 0.022, 0.01, 0.006, iron, 0.002)
         return
     # The lid: two boards, overhanging a little, banded over the top and
     # down the back in strap hinges, its hasp hanging down over the lock.
@@ -2019,9 +2028,9 @@ def strongbox(w=0.6, d=0.4, h=0.36, lid=False, digits=(0, 0, 0)):
         cyl(sx * w * 0.3, d / 2 + 0.008, hb + 0.004, 0.007, 0.05, iron, rot=(0, pi / 2, 0), n=12)
         for y in (-d / 2 + 0.04, -d / 6, d / 6, d / 2 - 0.04):
             ball(sx * w * 0.3, y, hb + lh + 0.002, 0.008, 0.008, 0.004, iron, n=8)
-    box(0, -d / 2 - 0.006, hb + lh / 2, 0.056, 0.006, lh, iron, 0.002)
-    box(0, -d / 2 - 0.01, hb - 0.024, 0.04, 0.006, 0.056, iron, 0.002)
-    box(0, -d / 2 - 0.013, hb - 0.036, 0.014, 0.004, 0.018, F.case_felt, 0)
+    box(0, -d / 2 - 0.0115, hb + lh / 2, 0.056, 0.016, lh, iron, 0.002)
+    box(0, -d / 2 - 0.0165, hb - 0.022, 0.04, 0.006, 0.05, iron, 0.002)
+    box(0, -d / 2 - 0.0195, hb - 0.03, 0.014, 0.004, 0.018, F.case_felt, 0)
     # Baize under the lid, seen when it opens, in pieces.
     for i in range(3):
         box((i - 1) * (w - 0.05) / 3, 0, hb - 0.0015, (w - 0.05) / 3 - 0.002, d - 0.05, 0.003, baize, 0)

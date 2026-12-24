@@ -37,11 +37,14 @@ def build():
             X.handset_post(str(i + 1), 0.92)
     with item("listen-bench"), group((BENCH[0], BENCH[1], 0), rot=(0, 0, pi)):
         X.listening_bench(2.6, handsets=0, drawer="bench-drawer")
-        # The drawer's lock: three brass date wheels beside it.
+        # The drawer's lock: three date wheels beside it, as the last
+        # visitor left them (case.js CHARGE_START).
         with group((0.62, -0.262, 0.24)):
-            box(0, 0, 0, 0.3, 0.012, 0.09, studio.brass, 0.003)
-            for k in range(3):
-                studio.cyl((k - 1) * 0.09, -0.004, 0, 0.026, 0.05, studio.aged, rot=(0, pi / 2, 0), n=32)
+            box(0, 0, 0, 0.32, 0.012, 0.094, studio.brass, 0.003)
+            for k, faces in enumerate((("15", "14", "13"), ("MAY", "APR", "MAR"), ("1862", "1861", "1860"))):
+                box((k - 1) * 0.097, -0.007, 0, 0.082, 0.004, 0.066, studio.iron, 0.001)
+                with group(((k - 1) * 0.097, 0.008, 0)):
+                    museum.number_drum(faces, r=0.027, w=0.066, size=0.0225)
     # The causes board.
     with on_wall(G4, "east", CAUSES["u"]), item("cause-board"):
         X.cause_board(CAUSES["w"], CAUSES["h"], CAUSES["slots"], CAUSES["z"])

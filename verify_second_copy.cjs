@@ -71,6 +71,15 @@ async function open(browser, query = "", stored = {}) {
     close: () => ev(() => document.querySelector("dialog").open && document.querySelector("dialog").close()),
     state: () => ev(() => JSON.parse(JSON.stringify(window.secondCopy.state()))),
     case: () => ev(() => window.secondCopy.case()),
+    // Wait for something the page does in its own time, however slowly this
+    // machine draws.
+    async until(what, f, a) {
+      try {
+        await page.waitForFunction(f, a, { timeout: 30000, polling: 50 });
+      } catch {
+        assert.fail("waited 30 s for " + what + " in “" + (await g.title()) + "”");
+      }
+    },
     // A button by its words, as a player reads them.
     async press(label) {
       const ok = await ev((l) => {
@@ -117,9 +126,8 @@ async function open(browser, query = "", stored = {}) {
     // A question card on screen: wait for its answers, then tap the right
     // figure (or a wrong one).
     async card(right = true) {
-      const lock = await ev(() => document.querySelector(".lesson-card")?.dataset.lock);
-      assert.ok(lock, "a question card is showing in “" + (await g.title()) + "”");
-      await page.waitForFunction(() => !document.querySelector(".lesson-card .slate button")?.disabled, null, { timeout: 8000 });
+      await g.until("a question card with its answers up", () => document.querySelector(".lesson-card:not(.set) .slate button:not(:disabled)"));
+      const lock = await ev(() => document.querySelector(".lesson-card").dataset.lock);
       // A wrong answer given in a rush adds a pause; read first.
       if (!right) await page.waitForTimeout(3200);
       const { figure, gallery } = await ev(
@@ -131,7 +139,10 @@ async function open(browser, query = "", stored = {}) {
         [lock, right],
       );
       await ev((f) => document.querySelector('.lesson-card .slate button[data-figure="' + f + '"]').click(), figure);
-      await page.waitForTimeout(right ? 1000 : 200);
+      // An answered card stands a moment, then the next one comes, or the
+      // lock opens.
+      if (right) await g.until("the answered card to go", () => !document.querySelector("article .lesson-card.set"));
+      await page.waitForTimeout(right ? 40 : 200);
       return { lock, gallery };
     },
     // Both cards on a lock, then the tag out of its drawer.
@@ -210,7 +221,7 @@ async function play(browser) {
   const before = (await state()).elapsed;
   await press("Pour a drop on the hill");
   assert.ok(await g.shut(), "you watch the table while the drop runs");
-  await page.waitForTimeout(3600);
+  await g.until("the drop to run out", () => document.querySelector("dialog").open);
   assert.strictEqual(await title(), "The light goes out");
   const spent = await state();
   assert.deepStrictEqual(spent.pour.right, { north: false, south: false, east: false }, "a wrong pour doesn't say which dial is wrong");
@@ -220,7 +231,7 @@ async function play(browser) {
   assert.match(await g.toast(), /south dial now points to Gulf of Mexico/);
   await use("relief-table");
   await press("Pour a drop on the hill");
-  await page.waitForTimeout(3600);
+  await g.until("the drops to reach the sea", () => document.querySelector("dialog").open);
   assert.strictEqual(await title(), "Three seas");
   await press("Open the drawer");
   await g.take("g1");
@@ -240,8 +251,7 @@ async function play(browser) {
   await g.wheels(c.box.split(""));
   await press("Lift the lid");
   await g.take("g2");
-  await page.waitForTimeout(1200);
-  assert.ok((await ev(() => window.secondCopy.room.pose.box)) > 0.95, "the lid swings open on its hinges");
+  await g.until("the lid to swing open on its hinges", () => window.secondCopy.room.pose.box > 0.95);
 
   // Gallery IV: the bench gives nothing away until the cards are in order.
   await use("bench-drawer");
@@ -431,7 +441,7 @@ async function endings(browser) {
   await jump({ storeOpen: true });
   await use("phone");
   await press("Dial 0");
-  await page.waitForTimeout(1700);
+  await g.until("the guard to answer", () => window.secondCopy.state().over);
   await check("escorted", (await state()).over, /./);
   await g.start("whole");
   await use("fire-doors");
@@ -444,7 +454,7 @@ async function endings(browser) {
     s.elapsed = s.limit;
     document.querySelector("dialog").close();
   });
-  await page.waitForTimeout(500);
+  await g.until("the wing to close", () => window.secondCopy.state().over);
   await check("closing", (await state()).over, /./);
   await check("second", await leave({ loaded: "blue", note: { who: "floor", why: "tidy", text: "" } }), /./);
   assert.strictEqual(seen.size, 8);
