@@ -298,10 +298,11 @@ function mount(scene, parts) {
       const slide = (hand, k, side) => {
         const pulled = ease(clamp(k / .6, 0, 1)), aside = ease(clamp((k - .45) / .55, 0, 1));
         hand.position.copy(hand.userData.home).addScaledVector(facing, .25 * pulled).addScaledVector(along, side * aside);
-        hand.rotation.y = (side < 0 ? .5 : 1.25) * aside;
+        // Turned so its front board faces you.
+        hand.rotation.y = -1.38 * aside;
       };
-      slide(years[2002], q.yearbooks, -.16);
-      slide(years[2006], q.year, 0);
+      slide(years[2002], q.yearbooks, .12);
+      slide(years[2006], q.year, .02);
     }
     // The office's six pedestal drawers and two hutch doors.
     const spans = { drawers: 0.35, hutch: 1.1 };
@@ -535,7 +536,23 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     proof: [-7.91,1.59,3.16, -8.52,.974,3.16, 47],
     file: [-6.85,1.33,4.29, -6.56,.50,2.86, 49],
     trim: [-6.51,1.61,2.85, -6.39,.94,2.41, 51],
+    // The places you search by hand, and the jigsaw's corner of sky.
+    games: [-4.86,1.44,3.43, -5.40,.93,3.44, 40,.52],
+    fiction: [13.42,1.10,-3.60, 13.86,.92,-3.62, 44,.42],
+    lid: [-1.72,1.62,.22, -2.20,1.05,.22, 42,.62],
+    reel: [-7.86,1.52,7.24, -8.24,1.312,7.20, 34,.26],
+    jigsaw: [-2.215,1.475,-.578, -2.398,.98,-.578, 34,.33],
+    sky: [-2.33,1.30,-.475, -2.409,.98,-.475, 26,.165],
   };
+  {
+    // In front of the two yearbooks you can take out, on their angled shelf.
+    const front = new T.Vector3(Math.sin(.65),0,-Math.cos(.65));
+    for (const [name, year, back] of [["yearbooks",2002,.62],["year",2006,.62]]) {
+      const book = pivots.years[year].userData.home;
+      const eye = book.clone().addScaledVector(front,back);
+      inserts[name] = [eye.x,book.y+.36,eye.z, book.x+front.x*.08,book.y+.13,book.z+front.z*.08, 46,.44];
+    }
+  }
   inserts.strip = inserts.proof;
   [6.28,9.18,12.08].forEach((x,i) => {
     inserts["release-"+i] = [x,1.205,-5.775,x,.755,-5.9,49,.36];
@@ -553,13 +570,14 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!dialog.open || dialog.dataset.insert !== "spines") pose.volume = -1;
     pose.atTable = dialog.open && dialog.dataset.insert === "lunch";
     if (!pose.atTable) pose.magnet = null;
+    pose.atPuzzle = dialog.open && dialog.dataset.insert === "jigsaw";
     pose.showStrip = dialog.open ? dialog.dataset.insert === "strip" : !!s?.proof?.reply;
     if (dialog.open && (dialog.dataset.insert === "wheel" || dialog.dataset.insert === "label")) {
       const x = W.wheelX(pose.range,pose);
       inserts.wheel = [x,1.38,-5.19, x,1.27,-6.045, 62,.67];
       inserts.label = [x,1.68,-5.63, x,1.701,-6.086, 47,.32];
     }
-    const detail = dialog.open && wide.matches && inserts[dialog.dataset.insert];
+    const detail = dialog.open && wide.matches && inserts[dialog.dataset.insert === "jigsaw" && pose.skyTurned ? "sky" : dialog.dataset.insert];
     if (detail) {
       camera.position.set(...detail.slice(0,3));
       camera.lookAt(...detail.slice(3,6));
@@ -613,8 +631,28 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   // Move something you search by hand: the lid of the word game, the novel,
   // the yearbook, the jigsaw's box and the liner inside it.
   function search(key, on = true) {
-    pose.searching[key] = on;
+    if (key) pose.searching[key] = on;
+    else {
+      pose.searching = {};
+      turnSky(false);
+      live.sky.reset();
+    }
     dirty = true;
+  }
+  const searched = { games: /^wordsmith/, fiction: /^novel-/, yearbooks: /^yearbook-2002/, lid: /^jigsaw-/ };
+  const handles = (where, name) => !!name && searched[where].test(name);
+  // Turn the finished strip of sky over, to read its backs.
+  function turnSky(on) {
+    pose.skyTurned = on;
+    live.sky.turn(on);
+    dirty = true;
+  }
+  // The pointer over the jigsaw, for its loose pieces.
+  function aim(e) {
+    orient();
+    ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
+    dirty = true;
+    return ray;
   }
   function toggleCrouch() {
     player.crouch = !player.crouch;
@@ -698,7 +736,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (name === "copier-screen" || name.startsWith("copier:")) return "Copier touchscreen";
     if (/^release-/.test(name)) return "Radio release";
     if (name.startsWith("keypad:")) return "Keypad";
-    if (name === "cart-note") return "Folded work order";
+    if (name === "work-order") return "Work order";
+    if (/^wordsmith/.test(name)) return "Dented game box";
+    if (/^jigsaw-/.test(name)) return "Puzzle box";
+    if (/^yearbook-/.test(name)) return name.slice(9) + " yearbook";
+    if (name === "novel-lighthouse") return "The Lighthouse at Gull Point";
+    if (name === "sky-piece") return "Jigsaw piece";
     if (/^range-/.test(name)) return "Rolling stacks";
     if (/^history-/.test(name)) return "History and geography";
     if (/^game-/.test(name)) return s.gameOpen ? "Lunch league" : name === "game-key" ? "Red ribbon" : "Tic-tac-toe";
@@ -982,6 +1025,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       W.shove(player, pose);
       dirty = anim = true;
     }
+    if (live.sky.step(reduce.matches ? 9 : Math.min(elapsed, .1))) dirty = anim = true;
     adapt(Math.min(elapsed, .1));
     // Let a paused examination reveal changes on the physical object.
     if (!active() && !anim && !dirty && settled) return;
@@ -1090,6 +1134,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     inspectHit,
     inspectPoint,
     pagePoint,
+    search,
+    handles,
+    turnSky,
+    skyPiece: (e) => live.sky.pieceAt(aim(e)),
+    dragSky: (k, e) => live.sky.drag(k, aim(e)),
+    dropSky: (k, e) => live.sky.drop(k, aim(e)),
+    returnSky(k) { live.sky.back(k); dirty = true; },
     pullLock(t) {
       if (!t) pose.rebound = pose.pulling;
       pose.pulling = t;
@@ -1165,7 +1216,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     },
     catalog(query,results) { pose.query = query; pose.results = results; dirty = true; },
     passwordLength(n) { pose.passwordSize = n; dirty = true; },
-    refresh() { animate(s,99); dirty = true; },
+    refresh() { animate(s,99); live.sky.step(99); dirty = true; },
     capture,
     quality,
     resolution,

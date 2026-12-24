@@ -18,7 +18,7 @@ import { turned, EAST, wheelX } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.js";
 import { COLS, ROWS, GAP_COLS, GAP_ROW, U, VIEW, outline, picture, pieceFront } from "./jigsaw.js";
 import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
-import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, suspects, readers, knowsK, goal, search, HERE } from "./story.js";
+import { documents, looks, trail, secretsList, itemNames, esc, endings, endingOf, evidence, blanks, statement, wrongBlanks, accused, bracelet, goal, search, HERE } from "./story.js";
 import { audition, audible, stopTape, sound, speak, hush, toggleSound, startSound } from "./sound.js";
 import { asset } from "../archiveModel.js";
 
@@ -71,6 +71,36 @@ function dismiss() {
 function inspect(id) {
   dialog.dataset.insert = id;
   room.mark();
+  // Runs once the dialog has the rest of its controls.
+  queueMicrotask(twins);
+}
+// Where the real thing beside the card can be worked by hand, its buttons
+// and copies (.twin) wait out of sight on a big screen. Tab reaches them,
+// and this brings them back for good.
+let buttons = false;
+try {
+  buttons = localStorage.getItem("media-center-buttons") === "on";
+} catch {}
+function twins() {
+  dialog.toggleAttribute("data-buttons", buttons);
+  const copies = article.querySelectorAll(".twin");
+  if (!dialog.dataset.insert || !copies.length || article.querySelector(".use-buttons")) return;
+  const b = document.createElement("button");
+  b.className = "use-buttons";
+  const label = () => {
+    b.textContent = buttons ? "Hide the buttons" : "Use buttons instead";
+    b.setAttribute("aria-pressed", String(buttons));
+  };
+  b.onclick = () => {
+    buttons = !buttons;
+    try {
+      localStorage.setItem("media-center-buttons", buttons ? "on" : "off");
+    } catch {}
+    dialog.toggleAttribute("data-buttons", buttons);
+    label();
+  };
+  label();
+  copies[copies.length - 1].after(b);
 }
 // A modal's backdrop normally consumes every click. On larger screens,
 // expose a part of the physical object to the right dialog's own events.
@@ -96,6 +126,8 @@ dialog.addEventListener("close", () => {
   room?.liftLabel(false);
   room?.browse(-1);
   room?.dragMagnet(null);
+  // Whatever you were searching goes back the way it was.
+  room?.search();
   if (s?.proof) s.proof.file = 0;
   room?.playTape(0);
   save();
@@ -136,6 +168,24 @@ const lockNames = {
   copier: "The copier’s held job",
   report: "Your note for Ms. Varga",
 };
+// Three hints at a time, and a used one comes back after a few minutes.
+const HINTS = 3;
+const HINT_EVERY = 240;
+function useHint(id) {
+  if (s.hintsLeft <= 0) return false;
+  if (s.hintsLeft === HINTS) s.hintAt = s.elapsed + HINT_EVERY;
+  s.hintsLeft--;
+  s.hintLog.push(id);
+  s.hints = s.hintLog.length;
+  save();
+  return true;
+}
+function refillHints() {
+  if (s.hintsLeft >= HINTS || s.elapsed < s.hintAt) return;
+  s.hintsLeft++;
+  s.hintAt = s.elapsed + HINT_EVERY;
+  save();
+}
 let cardTimer;
 function minutesText(n) {
   n = Math.round(n);
@@ -158,7 +208,7 @@ function questionCard(lock, onSet) {
     const v = view(s.quiz, lesson, lock);
     const wait = s.quiz.until - Date.now();
     const hidden = wait > 0 || !s.quiz.cards[lock].shown;
-    const left = hintBudget - s.hintLog.length;
+    const left = s.hintsLeft;
     box.innerHTML =
       "<small>Research card" +
       (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : "") +
@@ -187,9 +237,8 @@ function questionCard(lock, onSet) {
       help.className = "slip-hint";
       help.textContent = "Cross out a wrong answer (hint · " + left + " left)";
       help.onclick = () => {
-        if (strike(s.quiz, lesson, lock) < 0) return;
-        s.hintLog.push("card:" + lock);
-        s.hints = s.hintLog.length;
+        if (s.hintsLeft <= 0 || strike(s.quiz, lesson, lock) < 0) return;
+        useHint("card:" + lock);
         sound("paper");
         save();
         render();
@@ -385,13 +434,73 @@ function read(id, after) {
     };
   }
   if (id === "page1") readPoem(s,c,{article,room,inspect,workArea,sound,save});
+  if (id === "bracelet") holdBracelet();
   pin(id);
   action(after ? after[0] : "Put away", after ? after[1] : dismiss);
+}
+// The bracelet in your hand: drag it round, or turn it over.
+function holdBracelet() {
+  const lie = s.bracelet;
+  const holder = document.createElement("div");
+  holder.className = "bracelet-hand";
+  article.querySelector("svg.bracelet").replaceWith(holder);
+  const draw = (turn = lie.turn) => (holder.innerHTML = bracelet(c, { turn, over: lie.over }));
+  draw();
+  let from, start = 0, turn = 0;
+  const angle = (e) => {
+    const box = holder.getBoundingClientRect();
+    return Math.atan2(e.clientY - box.top - box.height / 2, e.clientX - box.left - box.width / 2);
+  };
+  const set = (n) => {
+    lie.turn = ((Math.round(n) % 8) + 8) % 8;
+    sound("card");
+    save();
+    draw();
+  };
+  holder.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    e.preventDefault();
+    from = angle(e);
+    start = turn = lie.turn;
+    holder.setPointerCapture(e.pointerId);
+  };
+  holder.onpointermove = (e) => {
+    if (from == null || !holder.hasPointerCapture(e.pointerId)) return;
+    const now = angle(e), by = now - from;
+    turn += (Math.atan2(Math.sin(by), Math.cos(by)) / Math.PI) * 4;
+    from = now;
+    draw(turn);
+  };
+  holder.onpointerup = holder.onpointercancel = () => {
+    if (from == null) return;
+    from = null;
+    if (Math.abs(turn - start) > 0.05) set(turn);
+  };
+  const tools = document.createElement("div");
+  tools.className = "hand-tools";
+  for (const [label, name, fn] of [
+    ["↺", "Turn it left", () => set(lie.turn - 1)],
+    ["Turn it over", "Turn it over", () => {
+      lie.over = !lie.over;
+      sound("paper");
+      save();
+      draw();
+    }],
+    ["↻", "Turn it right", () => set(lie.turn + 1)],
+  ]) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.setAttribute("aria-label", name);
+    b.onclick = fn;
+    tools.append(b);
+  }
+  holder.after(tools);
 }
 function look(id, extra) {
   const v = looks(c, s)[id];
   if (!v) return;
   screen("look:" + id, () => {
+    learn("look:" + id);
     show(v[0], v[1], "paper look");
     pin("look:" + id);
     extra?.();
@@ -406,7 +515,8 @@ function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, sty
   show(
     title,
     intro +
-      '<div class="keypad ' +
+      '<div class="keypad' +
+      (style ? " twin " : "") +
       style +
       '"><output class="keypad-read" aria-live="polite"></output><div class="keypad-keys" role="group" aria-label="Keys">' +
       ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"]
@@ -459,10 +569,10 @@ function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, sty
   }
   dialog.onkeydown = (e) => {
     if (/^[0-9]$/.test(e.key)) {
-      // Focus the readout for a typed code so Enter submits it even if
-      // the dialog initially placed focus on its close button.
-      read.tabIndex = -1;
-      read.focus({preventScroll:true});
+      // Take the focus off the close button, so Enter submits the code.
+      const head = $("#title");
+      head.tabIndex = -1;
+      head.focus({preventScroll:true});
       press(e.key);
     }
     else if (e.key === "Backspace") press("⌫");
@@ -493,7 +603,7 @@ function studyKeypad() {
   if (quick()) return warded("study", lockNames.study, "Study Room A", openStudy);
   keypad({
     title: "Study Room A",
-    intro: "<p>The slip says to use the last four digits of Theo’s Chromebook asset tag.</p>" + loanNotes(c,s),
+    intro: "<p>Theo’s slip: <i>the last four digits of the asset tag on the Chromebook you signed out today.</i></p>" + loanNotes(c,s),
     style: "study-keys",
     eyebrow: "Study Room A",
     check: (code) => {
@@ -522,10 +632,7 @@ function openStudy() {
 // The Chromebook cart's combination lock: four wheels, 0 to 9.
 function cart() {
   if (s.cartOpen) {
-    if (!s.items.includes("workorder")) {
-      take("workorder", true);
-      return read("workorder");
-    }
+    if (!s.proof.handle) return sideB.takeHandle();
     return look("cart-open",() => inspect("cart"));
   }
   refresh();
@@ -535,7 +642,7 @@ function cart() {
   show(
     "The Chromebook cart",
     '<p class="pencil">“Combo = slots still signed out this period. Smallest first, two digits each. — Ms. V”</p>' +
-      loanNotes(c,s) + '<p class="hands-on">Drag a wheel up or down. Pull the black grip down to test it, or type four digits and press Enter.</p><div class="dials lock">' +
+      loanNotes(c,s) + '<p class="hands-on">Drag a wheel up or down. Pull the black grip down to test it, or type four digits and press Enter.</p><div class="dials lock twin">' +
       [0, 1, 2, 3]
         .map(
           (i) =>
@@ -578,22 +685,7 @@ function openCart() {
   sound("open");
   sound("door");
   save();
-  show(
-    "Clunk.",
-    "<p>The doors swing wide. Two slots are empty, "+c.out.map(n => String(n).padStart(2,"0")).join(" and ")+". Someone hooked a folded work order over the top rail.</p>",
-    "paper look",
-    "Chromebook cart",
-  );
-  inspect("cart");
-  const collect = () => {
-    take("workorder", true);
-    read("workorder");
-  };
-  workArea().onpointerdown = e => {
-    if (e.isPrimary && e.button === 0 && room.inspectHit(e) === "cart-note") collect();
-  };
-  action("Read it", collect);
-  action("Leave it on the rail", dismiss);
+  sideB.takeHandle("<p>The doors swing wide. Two slots are empty, " + c.out.map((n) => String(n).padStart(2, "0")).join(" and ") + ".</p>");
 }
 
 // The library catalog on the circulation computer.
@@ -601,7 +693,7 @@ function catalogDialog(query = "") {
   show(
     "Library Catalog",
     '<p>Search by title, author or subject. Copy a call number for the trip into the stacks.</p>' + marginNote(s,c) +
-    '<form class="opac" autocomplete="off"><input id="q" type="search" aria-label="Search the catalog" placeholder="Search…" maxlength="40" /><button>Search</button></form><div id="hits" class="hits" aria-live="polite"></div><div class="copy-slip" role="status">'+callSlip(s,c)+'</div>',
+    '<form class="opac" autocomplete="off"><input id="q" type="search" aria-label="Search the catalog" placeholder="Search…" maxlength="40" /><button>Search</button></form><div id="hits" class="hits twin" aria-live="polite"></div><div class="copy-slip" role="status">'+callSlip(s,c)+'</div>',
     "puzzle opac-dialog",
     "Circulation computer",
   );
@@ -723,15 +815,19 @@ function crank(i, at) {
   };
   function lift() {
     const k = hidden("label");
-    room.liftLabel(true,k >= 0 && !s.items.includes("piece-"+k));
-    sound("paper");
-    findPiece(
-      "label",
-      "<p>The label card slides up out of its metal holder. Behind it, pressed flat against the end panel, is a single jigsaw piece.</p>",
-      ["The label card", "<p>Behind the card there’s dust, and an older card that says 000 – 099 in typewriter letters.</p>", "paper look"],
+    const there = k >= 0 && !s.items.includes("piece-" + k);
+    show(
+      "The label card",
+      "<p>The card slides up out of its metal holder. Behind it is dust, and an older card that says 000 – 099 in typewriter letters.</p>" +
+        (there ? "<p>Between the two, pressed flat, is a single jigsaw piece.</p>" : ""),
+      "paper look",
       "Compact shelving",
     );
+    room.liftLabel(true, there);
+    sound(there ? "chime" : "paper");
     inspect("label");
+    if (there) action("Take the piece", () => pocket(k, "Compact shelving"));
+    action("Slide the card back", dismiss);
   }
   action(open ? "Close this aisle" : "Turn the wheel", () => turn());
   if (i === 0) action("Slide out the label card", lift);
@@ -779,7 +875,7 @@ function shelf900() {
   show(
     "The 900s",
     '<p>History and geography. Choose a book by call number.</p>' + callSlip(s,c) +
-      '<p class="hands-on">Choose a spine or use the shelf list.</p><ol class="spines">' +
+      '<p class="hands-on">Point at a spine to read it. Click to take it out.</p><ol class="spines twin">' +
       c.books.map(([call, title], i) => '<li><button data-b="' + i + '"><span class="call">' + esc(call) + "</span><i>" + esc(title) + "</i></button></li>").join("") +
       "</ol>",
     "paper shelving",
@@ -853,12 +949,17 @@ function openBook() {
 // The print server: a login, then its queue.
 function server() {
   if (s.aisle !== 5) return toast("You can’t get at it from here.");
-  if (s.serverIn) return read("queue");
+  if (s.serverIn) {
+    read("queue");
+    return workOrder();
+  }
   const intro =
-    "<p>You follow the hum down to the bottom shelf. A green light blinks under a strip of tape marked <b>LIBSRV01</b>. You tap a key. Someone left their name in the login box.</p>";
+    "<p>You follow the hum down to the bottom shelf. A green light blinks under a strip of tape marked <b>LIBSRV01</b>. A name is already in the login box.</p>" +
+    (s.items.includes("workorder") ? "" : "<p>A work order is taped over the top of it. The tape is new.</p>");
   if (quick()) {
     show("LIBSRV01", intro, "paper look", "Compact shelving");
     inspect("server");
+    workOrder();
     return action("Wake the screen", () => warded("server", lockNames.server, "Compact shelving", logIn));
   }
   sound("server");
@@ -870,6 +971,9 @@ function server() {
     "Compact shelving",
   );
   inspect("server");
+  workArea().onpointerdown = (e) => {
+    if (e.isPrimary && e.button === 0 && room.inspectHit(e) === "work-order") readOrder();
+  };
   const form = article.querySelector("form");
   const pw = $("#pw");
   pw.oninput = () => room.passwordLength(pw.value.length);
@@ -884,7 +988,16 @@ function server() {
     $("#pw-out").textContent = "The system could not log you on. Make sure your user name and password are correct.";
   };
   if (s.items.includes("bracelet")) action("Look at the bracelet", () => read("bracelet", ["Back to the server", server]));
+  workOrder();
   action("Step back", dismiss);
+}
+// Mr. Dale's work order, taped to the thing he plugged in.
+function workOrder() {
+  if (!s.items.includes("workorder")) action("Read the work order", readOrder);
+}
+function readOrder() {
+  take("workorder", true);
+  read("workorder", ["Back to the server", server]);
 }
 function logIn() {
   s.serverIn = true;
@@ -916,7 +1029,7 @@ function copierPanel() {
   learn("panel");
   keypad({
     title: "The copier",
-    intro: looks(c, s).copierShut[1],
+    intro: '<div class="twin">' + looks(c, s).copierShut[1] + '</div><p class="hands-on">Four pages held. Tap the PIN on the copier’s own screen, or type it and press Enter.</p>',
     eyebrow: "The copier",
     label: "Release",
     check: (pin) => {
@@ -999,7 +1112,7 @@ function drawer() {
     "Ms. Varga’s drawer",
     "<p>The mint tin opens with a hollow pop. Two old lanyards, a photo-booth strip worn blank, and half a friendship bracelet on faded embroidery thread.</p>" +
       (has
-        ? "<p>The thread is the same colours as the half in the envelope. The beads spell <b>KAYAK</b>, the same both ways. Somebody has kept it in this desk for a long time.</p>"
+        ? "<p>The thread is the same colors as the half in the envelope. The beads spell <b>KAYAK</b>, the same both ways. Somebody has kept it in this desk for a long time.</p>"
         : "<p>The beads spell <b>KAYAK</b>. It reads the same both ways.</p>"),
     "paper look",
     "Circulation desk",
@@ -1018,21 +1131,86 @@ function drawer() {
 
 // ---- The jigsaw ----------------------------------------------------------
 // Jess's four pieces of sky, hidden where nothing has moved in twenty years.
+// Each place is searched by hand: open it, look, take what's there.
 function hidden(where) {
   return c.pieces.findIndex((p) => p.where === where);
 }
-function findPiece(where, html, empty, eyebrow) {
+const places = {
+  games: {
+    title: "The dented box",
+    tag: "The game shelf",
+    intro: "<p><b>WORDSMITH</b>. One corner of the lid is stove in, and there’s masking tape along the other three.</p>",
+    steps: [["Lift the lid", "games", "latch"]],
+    nothing: "<p>A bag of letter tiles, four racks and a score pad. The top sheet says <b>K 412, J 389</b> and, underneath, <i>QUIXOTIC!!! 98</i>.</p>",
+    piece: "Down between the racks, on the bottom of the box, is one piece of a jigsaw that isn’t in this box.",
+  },
+  fiction: {
+    title: "The Lighthouse at Gull Point",
+    tag: "FIC HOL",
+    intro: "<p>An old hardback on the H shelf, by M. E. Holloway.</p>",
+    steps: [["Take it off the shelf", "fiction", "card"]],
+    nothing: "<p>The same lighthouse as the jigsaw on the puzzle table. The due-date slip in the back is stamped all through 2005 and 2006.</p>",
+    piece: "Somebody has used a jigsaw piece as a bookmark. It’s sticking out of the top.",
+  },
+  yearbooks: {
+    title: "The 2002 yearbook",
+    tag: "The low shelf",
+    intro: "<p>A fat blue spine with <b>2002</b> at the foot of it.</p>",
+    steps: [["Pull it out", "yearbooks", "card"]],
+    nothing: "<p>Class photos, a spirit week, a football team with very big hair. A senior named Marta Varga was voted Most Likely to Tell On You.</p>",
+    piece: "On the back of the shelf, where the book was, one jigsaw piece is held up by tape gone yellow and brittle.",
+  },
+  lid: {
+    title: "The box lid",
+    tag: "The puzzle table",
+    intro: "<p>Soft at the corners and taped twice. <b>LIBRARY AIDES 05–06</b>, in marker.</p>",
+    steps: [["Turn it over", "lid", "card"], ["Peel up the liner", "liner", "paper"]],
+    between: "<p>Nothing inside but crumbs of cardboard. The paper liner has come loose along one edge.</p>",
+    nothing: "<p>Under the paper, in pencil, small: <i>K + J, finish by graduation!!</i></p>",
+    piece: "And there, flat against the cardboard, is a single piece of sky.",
+  },
+};
+function rummage(where, back) {
+  const place = places[where];
   const k = hidden(where);
-  if (k < 0 || s.items.includes("piece-" + k)) {
-    show(...empty);
-    return action("Done", dismiss);
+  const there = () => k >= 0 && !s.items.includes("piece-" + k);
+  let step = 0;
+  show(place.title, '<div class="found" aria-live="polite">' + place.intro + "</div>", "paper look", place.tag);
+  inspect(where);
+  const found = article.querySelector(".found");
+  const go = action("", () => {
+    if (step === place.steps.length) return pocket(k, place.tag, back);
+    const [, key, noise] = place.steps[step++];
+    room.search(key, true);
+    sound(noise);
+    if (step < place.steps.length) found.innerHTML = place.between;
+    else {
+      found.innerHTML = place.nothing + (there() ? "<p>" + place.piece + "</p>" : "");
+      if (there()) sound("chime");
+    }
+    paint();
+  });
+  function paint() {
+    const more = step < place.steps.length;
+    go.textContent = more ? place.steps[step][0] : "Take the piece";
+    go.hidden = !more && !there();
   }
+  paint();
+  // The box, the book and the piece itself all take a click.
+  workArea().onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || go.hidden) return;
+    const name = room.inspectHit(e);
+    if (step < place.steps.length ? room.handles(where, name) : name === "sky-piece") go.click();
+  };
+  action(back ? "Back to the puzzle" : "Leave it", back || dismiss);
+}
+// Take a piece of the sky from wherever it was.
+function pocket(k, tag, back) {
   take("piece-" + k, true);
-  sound("chime");
+  sound("take");
   refresh();
-  show(docs["piece-" + k][0], html + docs["piece-" + k][1].replace(/^<p>.*?<\/p>/, ""), "paper", eyebrow);
-  pin("piece-" + k);
-  action("Put it in your folder", dismiss);
+  read("piece-" + k, back ? ["Back to the puzzle", back] : ["Put it in your folder", dismiss]);
+  article.querySelector("small").innerHTML = tag;
 }
 const held = () => c.pieces.map((_, k) => k).filter((k) => s.items.includes("piece-" + k) && s.placed[k] < 0);
 let chosen = -1;
@@ -1050,7 +1228,7 @@ function puzzle() {
       else holes.push([g, outline(c.cuts, col, row)]);
     }
   const board =
-    '<svg class="jigsaw-board" viewBox="' + VIEW.x + " " + VIEW.y + " " + VIEW.w + " " + VIEW.h + '" role="group" aria-label="The top right corner of the lighthouse jigsaw: dark blue night sky with a few stars.' +
+    '<svg class="jigsaw-board twin" viewBox="' + VIEW.x + " " + VIEW.y + " " + VIEW.w + " " + VIEW.h + '" role="group" aria-label="The top right corner of the lighthouse jigsaw: dark blue night sky with a few stars.' +
     (holes.length ? " " + holes.length + (holes.length === 1 ? " hole" : " holes") + " in the second row." : " It’s finished.") + '">' +
     // Seams only inside the corner: its west and south sides run on into
     // the rest of the puzzle.
@@ -1062,7 +1240,7 @@ function puzzle() {
     '<g class="seams" clip-path="url(#jz-inside)">' + present.map((d) => '<path d="' + d + '"/>').join("") + "</g>" +
     "</svg>";
   const tray = loose.length
-    ? '<div class="jigsaw-tray" role="radiogroup" aria-label="Your pieces">' +
+    ? '<div class="jigsaw-tray twin" role="radiogroup" aria-label="Your pieces">' +
       loose
         .map(
           (k) =>
@@ -1085,7 +1263,7 @@ function puzzle() {
           missing +
           (missing === 1 ? " hole" : " holes") +
           " in a row where the night is just table." +
-          (loose.length ? " Turn a piece to line up the tabs. Drag it into place or select it and tap a hole." : s.items.some((id) => /^piece-/.test(id)) ? " You need the rest of the pieces." : " The pieces aren’t anywhere on the table.")) +
+          (loose.length ? " Drag a piece to a hole. Click it to turn it." : s.items.some((id) => /^piece-/.test(id)) ? " You need the rest of the pieces." : " The pieces aren’t anywhere on the table.")) +
       "</p>" +
       board +
       tray +
@@ -1093,6 +1271,8 @@ function puzzle() {
     "puzzle jigsaw",
     "The puzzle table",
   );
+  inspect("jigsaw");
+  room.turnSky(false);
   const pieces = [...article.querySelectorAll("[data-p]")];
   const select = b => {
     chosen = Number(b.dataset.p);
@@ -1149,34 +1329,21 @@ function puzzle() {
   for (const h of article.querySelectorAll("[data-g]")) {
     const tryIt = () => {
       if (chosen < 0) return ($("#jz-out").textContent = loose.length ? "Pick a piece first." : "You don’t have a piece for it.");
-      const g = Number(h.dataset.g);
-      const t = (c.pieces[chosen].turn + s.turned[chosen]) % 4;
-      if (c.pieces[chosen].gap !== g || t) {
-        sound("locked");
+      if (!fit(chosen, Number(h.dataset.g))) {
         h.classList.remove("nope");
         void h.getBBox();
         h.classList.add("nope");
-        $("#jz-out").textContent = c.pieces[chosen].gap === g ? "Nearly. It wants to go in, but not that way round." : "It doesn’t fit there.";
-        return;
       }
-      s.placed[chosen] = g;
-      sound("take");
-      save();
-      chosen = -1;
-      puzzle();
-      if (s.placed.every((x) => x >= 0)) toast("The sky is finished.");
     };
     h.onclick = tryIt;
     h.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tryIt());
   }
   if (chosen >= 0)
     action("Turn it", () => {
-      s.turned[chosen] = (s.turned[chosen] + 1) % 4;
-      sound("card");
-      save();
-      puzzle();
+      spin(chosen);
       article.querySelector(".spin-piece").focus({preventScroll:true});
-    }).classList.add("spin-piece");
+    }).classList.add("spin-piece", "twin");
+  if (loose.length) handleSky();
   if (done)
     action(s.flipped ? "Look at the backs again" : "Turn the strip over", () => {
       if (!s.flipped) {
@@ -1185,19 +1352,71 @@ function puzzle() {
         save();
       }
       read("jigsaw", ["Back to the puzzle", puzzle]);
+      article.querySelector("svg.strip")?.classList.add("twin");
+      inspect("jigsaw");
+      room.turnSky(true);
     });
   if (!done) action("Look in the box lid", lid);
   action("Step back", dismiss);
 }
-function lid() {
-  findPiece(
-    "lid",
-    "<p>The lid is soft at the corners and taped twice. You peel up the paper liner inside it, and there, flat against the cardboard, is a single piece of sky.</p>",
-    ["The box lid", "<p>Soft at the corners and taped twice. LIBRARY AIDES 05–06 in marker, and under it in pencil, smaller: <i>K + J, finish by graduation!!</i> Nothing inside but crumbs of cardboard.</p>", "paper look"],
-    "The puzzle table",
-  );
-  action("Back to the puzzle", puzzle);
+// A quarter turn clockwise.
+function spin(k) {
+  s.turned[k] = (s.turned[k] + 1) % 4;
+  sound("card");
+  save();
+  chosen = k;
+  puzzle();
 }
+// Try piece k in hole g. Nothing goes in the wrong way round.
+function fit(k, g) {
+  const piece = c.pieces[k];
+  if (piece.gap !== g || (piece.turn + s.turned[k]) % 4) {
+    sound("locked");
+    $("#jz-out").textContent = piece.gap === g ? "Nearly. It wants to go in, but not that way round." : "It doesn’t fit there.";
+    return false;
+  }
+  s.placed[k] = g;
+  sound("take");
+  save();
+  chosen = -1;
+  puzzle();
+  if (s.placed.every((x) => x >= 0)) toast("The sky is finished.");
+  return true;
+}
+// On a big screen the pieces lie on the table itself: drag one to a hole,
+// or click it to turn it.
+function handleSky() {
+  const area = workArea();
+  let k = -1, from, moved;
+  area.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    k = room.skyPiece(e);
+    if (k < 0) return;
+    e.preventDefault();
+    from = [e.clientX, e.clientY];
+    moved = false;
+    area.setPointerCapture(e.pointerId);
+  };
+  area.onpointermove = (e) => {
+    if (k < 0) return area.classList.toggle("over-piece", room.skyPiece(e) >= 0);
+    if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 5) return;
+    if (!moved) sound("card");
+    moved = true;
+    room.dragSky(k, e);
+  };
+  area.onpointerup = (e) => {
+    if (k < 0) return;
+    const piece = k, g = moved ? room.dropSky(piece, e) : -1;
+    k = -1;
+    if (!moved) return spin(piece);
+    if (g >= 0 && !fit(piece, g)) room.returnSky(piece);
+  };
+  area.onpointercancel = area.onlostpointercapture = () => {
+    if (k >= 0) room.returnSky(k);
+    k = -1;
+  };
+}
+const lid = () => rummage("lid", puzzle);
 function puzzleTable() {
   screen("look:puzzle-table", puzzle);
 }
@@ -1205,7 +1424,7 @@ function puzzleTable() {
 // The staff office: drawers that slide, hutch doors that lift, and the
 // borrowed crank among the equipment under the back counter.
 const officeDrawers = [
-  "Pens, sticky pads in three colours, a pink eraser and a stapler.",
+  "Pens, sticky pads in three colors, a pink eraser and a stapler.",
   "Index cards, a box of staples, a tangle of chargers and a clean mug.",
   "Hanging folders: <i>Chromebook repairs</i>, <i>Sub plans</i>, <i>PD sign-ins</i>, <i>Passwords (NOT HERE)</i>.",
   "More pens, more sticky pads. Someone here really likes sticky pads.",
@@ -1216,7 +1435,6 @@ function officeDrawer(i) {
   const open = (s.office.drawers[i] = !s.office.drawers[i]);
   sound("drawer");
   save();
-  if (open && i === 4 && !s.proof.handle) return sideB.takeHandle();
   if (open) toast(officeDrawers[i].replace(/<[^>]*>/g, ""));
 }
 function officeHutch(i) {
@@ -1243,24 +1461,30 @@ function noteDialog() {
   action("Write your answer", writeReport);
   action("Not yet", dismiss);
 }
+// A sentence with blanks in it, each filled from the names, times and places
+// you've found. It's yours to get wrong: she only checks it at the end.
 function writeReport() {
-  let who = s.blamed;
+  const list = blanks(c, s);
+  const answer = { ...s.answer };
+  // Something you hadn't found yet when you last wrote can't be on here.
+  for (const [key, [, options]] of Object.entries(list)) if (!options.some(([id]) => id === answer[key])) answer[key] = "";
   let give = s.gave;
   let pair = s.gaveReply;
   let send = s.leftGame;
-  let k = s.forK;
+  let warned = false;
   const hasPage = s.items.includes("page6");
-  const radios = (attr, list) => list.map(([key, label]) => '<button role="radio" data-' + attr + '="' + key + '" aria-checked="false">' + esc(label) + "</button>").join("");
+  const pick = (key) => {
+    const [label, options] = list[key];
+    return (
+      '<select data-blank="' + key + '" aria-label="' + label + '"><option value="">' + "…" + "</option>" +
+      options.map(([id, text]) => '<option value="' + id + '"' + (answer[key] === id ? " selected" : "") + ">" + esc(text) + "</option>").join("") +
+      "</select>"
+    );
+  };
   show(
     "Your note for Ms. Varga",
-    "<p>You pull a fresh sticky note off the pad.</p>" +
-      '<h3 id="who-label">Who sent the print job?</h3><div class="suspects" role="radiogroup" aria-labelledby="who-label">' +
-      radios("who", suspects(s)) +
-      "</div>" +
-      (suspects(s).some(([key]) => key === "2006") ? "" : '<p class="aside">So far, nothing ties the job to anybody else.</p>') +
-      '<div class="reader" hidden><h3 id="k-label">Who is K?</h3><div class="suspects" role="radiogroup" aria-labelledby="k-label">' +
-      radios("k", readers) +
-      '</div><p class="aside k-out" role="status"></p></div>' +
+    '<div class="sticky answer"><p>' + statement.map((part, i) => (i % 2 ? pick(part) : part)).join("") + "</p></div>" +
+      '<p class="answer-out" role="status"></p><div class="leave-with">' +
       (hasPage
         ? '<label class="give"><input type="checkbox" id="give" /> Leave page 6 with the note, face down. It’s hers.</label>'
         : "") +
@@ -1272,28 +1496,17 @@ function writeReport() {
           ? '<p class="aside">' + (s.proof.disposition
             ? 'To send the challenge by itself, cancel the transfer at the tape deck first.'
             : 'Check the sender of the print job on the old server before leaving the challenge card.') + '</p>' : "") +
-      (s.proof.disposition ? '<p class="transfer-summary">Transfer slip · ' + dispositionNames[s.proof.disposition] +
-        '. Only a report identifying the original print job can authorize the transfer.</p>' :
-        s.serverIn ? '<p class="aside">The reunion request is still open. You can leave the recording alone or investigate the print lab between Study A and Study B.</p>' : "") +
-      '<p class="aside">Once you leave it, she’ll be back to read it. You can’t take it back.</p>',
+      (s.proof.disposition ? '<p class="transfer-summary">Transfer slip · ' + dispositionNames[s.proof.disposition] + "</p>" : "") +
+      '</div><p class="aside">Once you leave it, she’ll come and read it. You can’t take it back.</p>',
     "puzzle report",
   );
-  const buttons = article.querySelectorAll("[data-who]");
-  const kays = article.querySelectorAll("[data-k]");
-  kays.forEach((b) => (b.onclick = () => {
-    k = b.dataset.k;
-    sound("card");
-    paint();
-  }));
+  const out = article.querySelector(".answer-out");
+  const extras = article.querySelector(".leave-with");
   const paint = () => {
-    buttons.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.who === who)));
-    kays.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.k === k)));
-    // Naming the reader is what earns the right to hand over her letter.
-    const right = who === "2006";
-    article.querySelector(".reader").hidden = !right;
-    article.querySelector(".k-out").textContent = readers.find(([key]) => key === k)?.[2] || "";
-    if (right && k !== "varga") give = send = false;
-    for (const box of article.querySelectorAll(".give")) box.hidden = right && k !== "varga";
+    // Her letter only goes to her.
+    const hers = answer.who === "jess" && answer.k === "varga";
+    if (!hers) give = send = false;
+    extras.hidden = !hers;
     if ($("#give")) $("#give").checked = !!give;
     if ($("#challenge")) $("#challenge").checked = !!send;
     const reply = $("#pair");
@@ -1301,32 +1514,50 @@ function writeReport() {
       reply.disabled = !give;
       reply.checked = give && !!pair;
     }
-    leave.disabled = !who || (right && k !== "varga" && k !== "unsure");
+    for (const box of article.querySelectorAll("select")) box.classList.toggle("empty", !box.value);
+    leave.disabled = Object.keys(list).some((key) => !answer[key]);
+    leave.textContent = warned ? "Leave it anyway" : "Leave the note";
   };
-  buttons.forEach(
-    (b) =>
-      (b.onclick = () => {
-        who = b.dataset.who;
-        sound("card");
-        paint();
-      }),
-  );
-  if (hasPage) {
-    $("#give").onchange = e => {
-      give = e.target.checked;
-      if (give) send = false;
+  for (const box of article.querySelectorAll("select"))
+    box.onchange = () => {
+      answer[box.dataset.blank] = box.value;
+      s.answer = { ...answer };
+      warned = false;
+      out.textContent = "";
+      sound("card");
+      save();
       paint();
     };
-    if ($("#pair")) $("#pair").onchange = e => { pair = e.target.checked; };
-  }
-  if ($("#challenge")) $("#challenge").onchange = e => {
+  if ($("#give")) $("#give").onchange = (e) => {
+    give = e.target.checked;
+    if (give) send = false;
+    paint();
+  };
+  if ($("#pair")) $("#pair").onchange = (e) => { pair = e.target.checked; };
+  if ($("#challenge")) $("#challenge").onchange = (e) => {
     send = e.target.checked;
     if (send) give = false;
     paint();
   };
   const leave = action("Leave the note", () => {
-    s.blamed = who;
-    s.forK = who === "2006" ? k : null;
+    const wrong = wrongBlanks(c, s, answer).filter((key) => key !== "k" || answer.k !== "unsure");
+    if (wrong.length && !warned) {
+      // Read it back first. The first time it only says how much is off.
+      warned = true;
+      s.tries++;
+      if (s.limit) s.limit = Math.max(s.elapsed + 60, s.limit - 60);
+      sound("paper");
+      save();
+      tick();
+      const n = wrong.length;
+      out.textContent =
+        "You read it back against your notebook. " + (n === 1 ? "One part doesn’t" : ["", "", "Two", "Three", "Four", "Five", "Six", "Seven"][n] + " parts don’t") + " match what you found" +
+        (s.tries > 1 ? ": " + wrong.map((key) => list[key][0].toLowerCase()).join(", ") : "") + ". That took a minute.";
+      return paint();
+    }
+    s.answer = { ...answer };
+    s.blamed = accused[answer.who] || answer.who;
+    s.forK = s.blamed === "2006" ? answer.k : null;
     s.gave = hasPage && !!give;
     s.gaveReply = s.gave && s.proof.reply && !!pair;
     s.leftGame = !!send && !s.gave && canSendGame(s);
@@ -1371,6 +1602,11 @@ function interact(name, p, at) {
   if (/^history-\d+$/.test(name)) return at.aisle === 5 && s.aisle === 5 ? shelf900() : look("range-books");
   if (/^release-[012]$/.test(name)) return sideB.folder(Number(name.at(-1)));
   if (/^range-\d$/.test(name)) return range(Number(name.slice(6)), p, at);
+  if (/^wordsmith/.test(name)) return screen("look:games", () => rummage("games"));
+  if (name === "novel-lighthouse") return screen("look:shelf-fiction", () => rummage("fiction"));
+  if (/^jigsaw-/.test(name)) return screen("look:puzzle-table", lid);
+  if (name === "yearbook-2002") return screen("look:shelf-2", () => rummage("yearbooks"));
+  if (name === "yearbook-2006") return screen("look:shelf-2", yearbook);
   if (/^office-drawer-\d$/.test(name)) return officeDrawer(Number(name.slice(-1)));
   if (/^office-hutch-\d$/.test(name)) return officeHutch(Number(name.slice(-1)));
   if (/^poster-\d$/.test(name)) return look(name);
@@ -1397,6 +1633,8 @@ function interact(name, p, at) {
     case "shelf-3":
       if (p.z < 2.65 && !s.items.includes("magnet")) return screen("look:shelf-3", league.bookmark);
       return look("shelf-3");
+    // Still taped to the reel, or half out of a book you put back.
+    case "sky-piece": return at.x < -5.6 ? sideB.deck() : undefined;
     case "lab-flat-file": return sideB.file();
     case "lab-arm":
     case "lab-trimmer": return sideB.trim();
@@ -1413,8 +1651,7 @@ function interact(name, p, at) {
     case "lab-bench":
     case "lab-proof": return sideB.proof();
     case "lab-crank":
-      if (!s.proof.handle) return sideB.takeHandle();
-      return sideB.socket();
+      return s.proof.handle ? sideB.socket() : cart();
     case "lab-track":
     case "lab-shelf": return sideB.socket();
     case "booth-deck":
@@ -1494,11 +1731,11 @@ function interact(name, p, at) {
     case "cart-door-l":
     case "cart-door-r":
     case "cart-lock":
-    case "cart-note":
       return cart();
     case "clipboard":
       return screen("look:sheet", () => read("sheet"));
     case "server":
+    case "work-order":
       return server();
     case "study-b":
     case "door-b":
@@ -1518,50 +1755,15 @@ function interact(name, p, at) {
       });
     case "shelf-2":
       return look("shelf-2", () => {
-        action("Pull out the 2002 yearbook", () =>
-          findPiece(
-            "yearbooks",
-            "<p>You slide the 2002 yearbook out. Taped to the back of the shelf behind it, with tape gone yellow and brittle, is a single jigsaw piece.</p>",
-            ["The 2002 yearbook", "<p>Class photos, a spirit week, a football team with very big hair. Nothing behind it but the back of the shelf.</p>", "paper look"],
-            "The low shelf",
-          ),
-        );
-        if (s.seen.includes("secret:yearbook")) return;
-        action("Pull out the 2006 yearbook", () => {
-          secret("yearbook");
-          show(
-            "The 2006 yearbook",
-            "<p>It falls open at a page that has been opened a lot. <b>Library Aides</b>: a small black-and-white photo of two girls behind the old circulation desk, one tall, one with a pencil behind each ear, both laughing at something outside the picture.</p><p>The caption reads: <i>Kay Varga and Jess Moreno, partners in crime (and Dewey).</i></p>",
-            "paper look",
-            "The low shelf",
-          );
-          action("Put it back", dismiss);
-        });
+        action("Pull out the 2002 yearbook", () => rummage("yearbooks"));
+        if (!s.seen.includes("secret:yearbook")) action("Pull out the 2006 yearbook", yearbook);
       });
     case "puzzle-table":
       return puzzleTable();
     case "games":
-      return look("games", () =>
-        action("Open the Scrabble box", () =>
-          findPiece(
-            "games",
-            "<p>The box is dented on one corner and held shut with a rubber band. Under the bag of tiles, in the bottom of the box, is a single jigsaw piece.</p>",
-            ["The Scrabble box", "<p>A bag of tiles, four racks and a score pad. The top sheet says <b>K 412, J 389</b> and, underneath, <i>QUIXOTIC!!! 98</i>.</p>", "paper look"],
-            "The game shelf",
-          ),
-        ),
-      );
+      return look("games", () => action("Take down the WORDSMITH box", () => rummage("games")));
     case "shelf-fiction":
-      return look("shelf-fiction", () =>
-        action("Take down The Lighthouse at Gull Point", () =>
-          findPiece(
-            "fiction",
-            "<p>FIC HOL, an old hardback with the same lighthouse on its cover as the jigsaw. A jigsaw piece is tucked in the back as a bookmark.</p>",
-            ["The Lighthouse at Gull Point", "<p>An old hardback, the same lighthouse on the cover as the jigsaw on the puzzle table. The due-date slip in the back is stamped all through 2005 and 2006. Nothing else in it.</p>", "paper look"],
-            "Fiction",
-          ),
-        ),
-      );
+      return look("shelf-fiction", () => action("Find The Lighthouse at Gull Point", () => rummage("fiction")));
     case "door-l":
     case "door-r":
       return look("doors");
@@ -1590,6 +1792,20 @@ function interact(name, p, at) {
     }
   }
 }
+// The 2006 yearbook, and who K is.
+function yearbook() {
+  learn("look:shelf-2");
+  secret("yearbook");
+  show(
+    "The 2006 yearbook",
+    "<p>It falls open at a page that has been opened a lot. <b>Library Aides</b>: a small black-and-white photo of two girls behind the old circulation desk, one tall, one with a pencil behind each ear, both laughing at something outside the picture.</p><p>The caption reads: <i>Kay Varga and Jess Moreno, partners in crime (and Dewey).</i></p>",
+    "paper look",
+    "The low shelf",
+  );
+  inspect("year");
+  room.search("year", true);
+  action("Put it back", dismiss);
+}
 function range(i, plan, at) {
   // The end panels face the desk; the wheel and label are on them.
   const p = turned(plan);
@@ -1603,38 +1819,45 @@ function range(i, plan, at) {
 }
 
 // ---- Journal, hints, pause ----------------------------------------------
-const hintBudget = 3;
+// The trail's steps that a teacher's locks sit on.
+const lockSteps = { study: "study", crank: "chromebooks", catalog: "catalog", book: "stacks", server: "server", copier: "copier" };
+// In a Quick lesson the cards open the locks, so what only leads to a lock
+// is there to find but nobody has to.
+const skipped = ["lab", "films", "drive", "splice", "pieces", "jigsaw"];
 function steps() {
-  const rows = trail(c, s, !!lesson);
+  const rows = trail(c, s, lesson ? Object.keys(lockSteps) : []);
   if (!lesson) return rows;
-  // In Quick lessons the copier's card opens the job, so the jigsaw is optional.
   const where = {
     study: "Use the keypad by Study Room A’s door",
-    cart: "Examine the lock on the Chromebook cart",
+    crank: "Examine the lock on the Chromebook cart",
     catalog: "Search the catalog on the circulation computer",
     book: "Open the aisle in front of the 900s and examine the 900s shelf",
     server: "Examine the old server on the 900s shelf",
     copier: "Examine the copier’s screen",
   };
+  if (!quick()) return rows.map((row) => (where[row[0]] ? [...row.slice(0, 4), row[4] + " Then answer the card."] : row));
   return rows
-    .filter(([step]) => !quick() || (step !== "pieces" && step !== "jigsaw"))
+    .filter(([step]) => !skipped.includes(step))
     .map((row) => {
-    const step = row[0];
-    if (!where[step]) return row;
-    if (quick()) return [step, row[1], row[2], where[step] + ".", where[step] + ", then answer the card on it."];
-    return [...row.slice(0, 4), row[4] + " Then answer the card."];
-  });
+      const step = row[0];
+      if (!where[step]) return row;
+      const cart = step === "crank";
+      return [cart ? "chromebooks" : step, cart ? s.cartOpen : row[1], cart ? "There’s a card on the Chromebook cart too." : row[2],
+        where[step] + ".", where[step] + ", then answer the card on it."];
+    });
 }
 function hints() {
   const rows = steps();
   const [step, , ...tiers] = rows.find(([, done]) => !done) || rows.at(-1);
-  const left = hintBudget - s.hintLog.length;
+  const left = s.hintsLeft;
   const used = s.hintLog.filter((id) => id === step).length;
+  const wait = Math.max(1, Math.ceil((s.hintAt - s.elapsed) / 60));
   show(
     "Hints",
     '<p class="mission">' +
-      (left ? left + " of " + hintBudget + " hints left" : "No hints left") +
-      "</p><p>A hint points you at your next step. Use more than one on the same step and each is more specific. You can’t get them back.</p>" +
+      (left ? left + " of " + HINTS + " hints left" : "No hints left right now") +
+      "</p><p>A hint points you at your next step. Use more than one on the same step and each is more specific." +
+      (left < HINTS ? " The next one comes back in about " + minutesText(wait) + "." : " A used hint comes back after a few minutes.") + "</p>" +
       (s.hintLog.length
         ? "<h3>Hints you’ve used</h3>" +
           s.hintLog
@@ -1649,11 +1872,10 @@ function hints() {
     "journal",
     "Optional help",
   );
-  const use = action(left ? "Use a hint (" + left + " left)" : "No hints left", () => {
-    s.hintLog.push(step);
-    s.hints = s.hintLog.length;
-    save();
-    show("Hint " + s.hintLog.length + " of " + hintBudget, "<p>" + tiers[Math.min(used, 2)] + "</p>", "journal", "Optional help");
+  const use = action(left ? "Use a hint (" + left + " left)" : "No hints left right now", () => {
+    if (!useHint(step)) return;
+    show("Hint", "<p>" + tiers[Math.min(used, 2)] + "</p>", "journal", "Optional help");
+    if (used < 2 && s.hintsLeft) action("Say more", hints);
     action("Back to notebook", journal);
     action("Close", dismiss);
   });
@@ -1664,6 +1886,7 @@ function reread(key) {
   show(...entry(key));
   if (key === "sheet") markRows(s,c,{article,room,inspect,workArea,sound,save});
   if (key === "page1") readPoem(s,c,{article,room,inspect,workArea,sound,save});
+  if (key === "bracelet") holdBracelet();
   pin(key);
   action("Back to notebook", journal);
 }
@@ -1688,9 +1911,17 @@ function journal() {
       (inventory.join(" · ") || "Nothing yet") +
       "</p><h3>Notes</h3>",
     "journal notes",
-    "Research day &nbsp;•&nbsp; Tuesday, December 15",
+    "Tuesday, December 15",
   );
   article.querySelector(".mission").after(action("Floor plan", floorPlan));
+  const known = evidence(c, s);
+  if (known.length)
+    article.insertAdjacentHTML(
+      "beforeend",
+      '<section class="evidence" aria-label="What you know so far">' +
+        known.map(([who, facts]) => "<div><h4>" + who + "</h4><ul>" + facts.map((fact) => "<li>" + esc(fact) + "</li>").join("") + "</ul></div>").join("") +
+        "</section>",
+    );
   if (s.loans.length) article.insertAdjacentHTML("beforeend",loanNotes(c,s));
   if (s.column >= 0) article.insertAdjacentHTML("beforeend",marginNote(s,c));
   if (s.call) article.insertAdjacentHTML("beforeend",callSlip(s,c));
@@ -1713,17 +1944,17 @@ function journal() {
     article.insertAdjacentHTML("beforeend","<h3>Radio releases</h3><p>" + details.join("<br>") +
       (s.proof.verified ? "<br>Signed release attached." : "<br>Compare at the classroom display.") + "</p>");
   }
-  if (s.serverIn || s.proof.handle) {
+  if (s.serverIn || s.proof.handle || s.proof.open) {
     const p = s.proof, key = proofCase(c);
     const note = p.disposition ? "Transfer slip · " + dispositionNames[p.disposition] + ". Change it at the tape deck."
-      : p.restored ? "The recording is restored. Choose a transfer at the booth or leave the reel in place."
+      : p.restored ? "The tape plays from end to end. The radio club wants a copy for the reunion special. That part is up to you."
       : p.booth ? "Booth cue · " + cue(key)
-      : p.fitted ? "Crank fitted. Back view · " + instructions(key, true) + ". You’re facing the front."
-      : p.registered ? "Back view · " + instructions(key,true) + ". Mirror each turn at the front. " + (p.handle ? "Fit the crank beside the rolling case." : "Staff office beyond Study B, middle drawer of the back counter.")
-      : p.open ? "Register the films on the print lab light box."
-      : s.serverIn ? "Jess submitted her job at " + c.sent.time + ". Try the PRINT LAB door between Study A and Study B."
-      : "Borrowed an AV crank. The library server controls print lab access.";
-    article.insertAdjacentHTML("beforeend", "<h3>Side B · Optional</h3><p>" + note + "</p>");
+      : p.fitted ? "Crank fitted. Seen from the back: " + instructions(key, true) + ". You’re facing the front."
+      : p.registered ? "Seen from the back: " + instructions(key,true) + ". From the front, every turn goes the other way. " + (p.handle ? "Fit the crank beside the rolling bookcase." : "The crank is locked in the Chromebook cart.")
+      : p.open ? "Three films on the light box, none of them lined up."
+      : s.serverIn ? "The print lab door is set to the minute Jess hit Print, on a 24-hour clock."
+      : "A square crank. It fits something in the print lab.";
+    article.insertAdjacentHTML("beforeend", "<h3>The tape</h3><p>" + note + "</p>");
   }
   if (s.heard?.length) article.insertAdjacentHTML("beforeend", '<details class="radio-log"><summary>Radio · ' + s.heard.length + (s.heard.length === 1 ? " call" : " calls") + "</summary>" +
     calls.filter(([id]) => s.heard.includes(id)).map(([, , text]) => "<p>“" + text + "”</p>").join("") + "</details>");
@@ -1769,7 +2000,7 @@ function journal() {
   );
   article.insertAdjacentHTML("beforeend", historyShelf(endingsFound()));
   article.append(document.createElement("hr"));
-  action("Hints · " + (hintBudget - s.hintLog.length) + " left", hints);
+  action("Hints · " + s.hintsLeft + " left", hints);
   action("Controls", () => controls(journal));
   action("Close notebook", dismiss);
 }
@@ -1852,7 +2083,7 @@ function pause() {
 const START = 11 * 60 + 12;
 const PERIOD = 38;
 const paces = [20, 30, 45, 0];
-let pace = 30;
+let pace = 45;
 try {
   const v = localStorage.getItem("media-center-pace");
   if (v !== null && paces.includes(Number(v))) pace = Number(v);
@@ -1885,6 +2116,7 @@ function tick() {
   const minute = Math.floor(m);
   if (minute !== lastMinute) room?.mark();
   listen();
+  refillHints();
   const next = goal(steps(), s);
   if ($("#goal").textContent !== next) $("#goal").textContent = next;
   if (lastMinute >= 0 && minute > lastMinute && minute % 10 === 8 && !dialog.open) sound("hour");
@@ -1977,7 +2209,7 @@ function nextLead(kind) {
     : s.gameOpen && !s.items.includes("challenge") ? "The score pad in the table has a loose card tucked under its binding."
     : kind !== "draw" && s.items.includes("challenge") ? "Try leaving just the lunch challenge with the note. Check the sender first."
     : !s.proof.open ? "The print lab has a second story. Follow the reunion request on the old library server."
-    : !s.proof.reply ? "On another visit, look for Kay’s handwriting along the bottom edge of the colour proof."
+    : !s.proof.reply ? "On another visit, look for Kay’s handwriting along the bottom edge of the color proof."
     : !s.proof.booth ? "What’s behind the books? Take the AV crank to the print lab."
     : !s.proof.verified ? "Try checking the tape box against the three releases on the classroom tables."
     : !s.gameOpen ? "At lunch, those blue couches were somebody’s favourite place to play. Look behind them."
@@ -2027,28 +2259,43 @@ function endingsFound(kind) {
   return found;
 }
 function finale(kind) {
-  const arrive = "<p>At 11:46 Ms. Varga comes back in, stamping snow off her boots, and finds your sticky note on the counter.</p>";
+  const arrive = "<p>Ms. Varga comes back in, stamping snow off her boots, and finds your sticky note on the counter.</p>";
   const placeWord = { FERRY: "the ferry landing", MILLS: "the mill bridge", DEPOT: "the depot", DAIRY: "the dairy bar" }[c.word];
   const wrong = {
     theo: "<p>“Theo?” She frowns. “Theo printed two pages about enzymes. He showed me.” She pulls up the copier’s log on her computer, scrolls, and stops. “This job came from something called LIBSRV01. That isn’t Theo’s Chromebook.”</p><p>The bell rings before either of you can work out what is. Theo comes back from the nurse to collect his backpack and looks very confused about why everyone is staring at him.</p>",
     dale: "<p>“Mr. Dale?” She laughs. “Mr. Dale can barely print his own timesheet.” She calls him anyway. He says he tested the red outlets this morning, and then there’s a pause, and he says, “Wait. There was an old beige box behind the 900s.”</p><p>The bell rings before he gets there. By the time he unplugs LIBSRV01 that afternoon, nobody has thought to ask what it was trying to print.</p>",
-    seniors: "<p>“The seniors?” She sighs. “It would be just like them.” She marches down to the student council room and gives a speech about wasting paper to six very confused seniors who haven’t printed anything since October.</p><p>By the time she comes back the bell has gone. She pockets your note. All afternoon she keeps thinking of a scavenger hunt she made up with a friend, before any of those seniors were born.</p>",
+    seniors: "<p>“The seniors?” She sighs. “It would be just like them.” She marches down to the cafeteria and gives a speech about wasting paper to six very confused seniors, whose clues are all still sitting in a folder, on yellow paper.</p><p>By the time she comes back the bell has gone. She pockets your note. All afternoon she keeps thinking of a scavenger hunt a friend once promised her, before any of those seniors were born.</p>",
+    varga: "<p>“Me.” She looks at you over the top of the note. “I was at the front doors with ninety witnesses and a tow truck.” But she doesn’t laugh as much as you’d expect. She reads the file name again, and touches the K at the end of it with one finger.</p><p>“It’s for me, isn’t it,” she says. “It isn’t <i>from</i> me.” Then the bell rings, and the room fills up, and the moment for asking is gone.</p>",
+    halvorsen: "<p>“Mr. Halvorsen?” She sits down. “He retired the year I started here. He gave me this job.” She turns the note over, as if there might be more on the back. “He’d have liked this. He wouldn’t have known how to print it.”</p><p>The bell rings. She keeps the note. At lunch she calls a number in Arizona and asks an old man if he remembers two library aides, and he says, “Of course. Which one of them is this?”</p>",
+    author: "<p>“You think " + esc(c.book[2].split(", ").reverse().join(" ")) + " wrote <i>" + esc(c.book[1]) + "</i>, and then came back and used our copier?” She’s trying to be kind about it. “That’s the author of the book. Somebody hid something in it. That’s a different person.”</p><p>The bell rings before you can go back and look at whose name was on the job.</p>",
   };
+  // Somebody else's name on the envelope.
+  const reader = {
+    theo: "Theo", dale: "Mr. Dale", seniors: "the seniors", sam: "Sam", jess: "Jess herself", halvorsen: "Mr. H.",
+    author: "somebody who wrote a book",
+  }[s.forK] || "somebody else";
   let text;
   const recovered = resolution(kind, proofCase(c), s);
   if (recovered) text = recovered;
   else if (kind === "wrong") text = wrong[s.blamed] || wrong.seniors;
+  else if (kind === "sender")
+    text =
+      "<p>She gets as far as the name and stops. <i>Jess Moreno. May " + c.sent.day + ", 2006.</i> She says it once, out loud, not to you.</p>" +
+      "<p>Then she reads the rest. You’ve written that the pages are for " + reader + ".</p>" +
+      "<p>“Oh,” she says. She folds the note in half, and then in half again. “Well. We should make sure they get there, then.” She puts " + (s.released ? "all six pages" : "the two pages that printed") + " in an interoffice envelope and writes on the front what you told her to.</p>" +
+      "<p>It comes back on Thursday, stamped RETURN TO SENDER. There’s no sender to return it to. She stands at the copier with it for a long time before she opens the flap. When she looks up, she looks about seventeen.</p>" +
+      "<p>“You had half of it,” she tells you. “You had the hard half.”</p>";
   else if (kind === "draw") text =
     "<p>“I know that X.” She looks up from the challenge card. “I got up in the middle of this game. Jess kept trying to tell me something and I kept telling her it was her turn.”</p>" +
     "<p>She reads the name on your note. Then she walks over to the blue couches to see if you’ve got the move right.</p>" +
     "<p>At lunch she calls the reunion office. “Could you forward a move for me?” A pause. “No. Just the one.”</p>" +
-    "<p>On Friday an envelope comes back. One blue circle. Ms. Varga fills the last square, counts the lines twice and writes <i>436 draws</i> on the pad.</p>" +
+    "<p>On Friday an envelope comes back. One blue circle. Ms. Varga fills the last square, counts the lines twice and writes <i>436 ties</i> on the pad.</p>" +
     "<p>On Monday there’s a woman on the other couch. Two root beers on the carpet, two pencils on the table. “Your move, Kay.”</p>";
   else {
     const told =
       s.forK === "varga"
-        ? "<p>She reads it standing up. <i>Jess Moreno, May 2006. For you.</i> Then she sits down on the edge of the counter.</p><p>“Nobody here calls me Kay,” she says. “Jess did. We were library aides. We had your job, actually. We stopped talking the spring of junior year, and I never knew why she just… gave up on me.”</p>"
-        : "<p>She reads it twice. <i>Jess Moreno, May 2006. I couldn’t work out who K is.</i> She sits down on the edge of the counter.</p><p>“I’m K,” she says. “I knew when you read me the name. I’ve been on the other end of that radio all period, and I didn’t say so.” She looks at the copier. “We were library aides. We stopped talking the spring of junior year, and I never knew why she just… gave up on me.”</p>";
+        ? "<p>She reads it standing up. <i>Jess Moreno, May 2006. For you.</i> Then she sits down on the edge of the counter.</p><p>“Nobody here calls me Kay,” she says. “Jess did. We were library aides. We had your job, actually. We stopped talking the spring of senior year, and I never knew why she just… gave up on me.”</p>"
+        : "<p>She reads it twice. <i>Jess Moreno, May 2006. I couldn’t work out who K is.</i> She sits down on the edge of the counter.</p><p>“I’m K,” she says. “I knew when you read me the name. I’ve been on the other end of that radio all period, and I didn’t say so.” She looks at the copier. “We were library aides. We stopped talking the spring of senior year, and I never knew why she just… gave up on me.”</p>";
     if (kind === "closed")
       text =
         told +
@@ -2059,11 +2306,11 @@ function finale(kind) {
     else
       text =
         told +
-        "<p>Then she turns over the page you left with your note. She reads it, and puts her hand over her mouth, and reads it again.</p><p>“She turned it down,” she says. “She waited at " +
+        "<p>Then she turns over the page you left with your note, and reads it to you, out loud, as if somebody had asked her to.</p><p>“She turned it down,” she says. “She waited at " +
         placeWord +
         " with two root beers, and I never came, because I never got this. And she thought I…” She laughs, and wipes her eyes with the back of her wrist. “Twenty years.”</p>" +
         (s.seen.includes("secret:half")
-          ? "<p>She opens her drawer and takes out a mint tin, and from it the other half of the bracelet. She lays the two halves side by side on the counter. The thread is the same faded colours.</p>"
+          ? "<p>She opens her drawer and takes out a mint tin, and from it the other half of the bracelet. She lays the two halves side by side on the counter. The thread is the same faded color.</p>"
           : "<p>She opens her drawer, takes something small out of a mint tin and closes her hand around it without showing you.</p>") +
         "<p>When the bell rings, she’s typing <i>Jess Moreno</i> into her phone, and for once nobody in the media center notices the bell at all.</p>";
   }
@@ -2081,7 +2328,7 @@ function begin(state) {
   s = state;
   s.proof = { ...newProof(), ...s.proof, file: 0 };
   c = makeCase(s.seed);
-  sideB = lab(s,c,{ show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea });
+  sideB = lab(s,c,{ show, action, dismiss, save, sound, toast, secret, keypad, room, article, inspect, workArea, read, learn, pocket });
   league = lunch(s,{ room, article, show, action, take, sound, read, dismiss, secret, inspect, workArea });
   if (lesson && !s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
@@ -2102,7 +2349,7 @@ function begin(state) {
     learn("intro");
     show(
       "The ghost print job",
-      "<p>4th period, and it’s been snowing sideways since breakfast. You’re the library aide on duty.</p><p>At 11:02 the lights blinked. The copier by the front desk woke up and printed a page that nobody sent. Nobody has worked out who did.</p><p>Then the buses got stuck, and they called for every adult in the building. Ms. Varga gave you her spare radio and a flashlight. She left a note on the counter.</p>",
+      "<p>4th period, and it’s been snowing sideways since breakfast. You’re the library aide on duty.</p><p>At 11:02 the lights blinked. A minute later the copier by the front desk printed a page that nobody in the room had sent.</p><p>Then the field-trip buses got stuck in the snowbank out front with ninety kids on them. Every adult went to help, and this period’s class is waiting it out in the cafeteria. Ms. Varga left you her spare radio, a flashlight and a note on the counter.</p>",
       "paper look",
       "11:12 &nbsp;•&nbsp; Tuesday, December 15",
     );
@@ -2112,8 +2359,8 @@ function begin(state) {
 }
 
 // ---- The storm --------------------------------------------------------------
-// The lights go a moment after you're left alone, then the copier wakes in
-// the dark. They come back bank by bank once the held pages are out.
+// The lights go just after you've read Ms. Varga's note, then the copier
+// wakes in the dark. They come back bank by bank once the held pages are out.
 let stormTimers = [];
 function storm() {
   stormTimers.forEach(clearTimeout);
@@ -2125,18 +2372,23 @@ function storm() {
   const game = s;
   const later = (ms, fn) => stormTimers.push(setTimeout(() => s === game && !s.done && fn(), ms));
   const wait = () => {
-    // The clock starts when the opening card is put away.
-    if (dialog.open && !s.seen.includes("began")) return later(200, wait);
-    learn("began");
-    later(2400, () => {
+    if (!s.seen.includes("began")) {
+      if (dialog.open) return later(200, wait);
+      learn("began");
+    }
+    // Once the note is read and put away, or two minutes in for anyone who
+    // walks straight past it.
+    if (dialog.open || (!s.seen.includes("varga") && s.elapsed < 120)) return later(300, wait);
+    later(1900, () => {
       if (s.seen.includes("dark")) return;
       s.power = false;
+      s.darkAt = Math.floor(minutes());
       learn("dark");
       sound("outage");
       room.mark();
     });
-    later(3900, () => s.power === false && !s.torch && torch());
-    later(5200, () => {
+    later(3400, () => s.power === false && !s.torch && torch());
+    later(5600, () => {
       if (s.power !== false || s.items.includes("page2")) return;
       s.trayFull = true;
       sound("print", 1);

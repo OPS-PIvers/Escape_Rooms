@@ -248,6 +248,7 @@ export const newGame = (seed = crypto.getRandomValues(new Uint32Array(1))[0]) =>
   // The lights are on until the storm takes the power; the copier wakes in
   // the dark. `heard` is what Ms. Varga has said on the radio.
   power: true,
+  darkAt: 0,
   torch: false,
   heard: [],
   forK: null,

@@ -8,7 +8,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { accessPad } from "../kit/accessPad.js";
 import { keycaps } from "../kit/keycaps.js";
-import { loanCart } from "./loans.js";
+import { loanCart, order } from "./loans.js";
 import { readingStrip } from "../kit/readingStrip.js";
 import { terminal } from "./catalog.js";
 import { stripX } from "./acrostic.js";
@@ -20,11 +20,11 @@ import { drawWindow, printBench } from "./printBench.js";
 import { printJob } from "./printJob.js";
 import { lunchTable, bindShelf } from "./reading.js";
 import { touchDisplay } from "./copier.js";
-import { canvasMap, standard, softBox, contact } from "../kit/craft.js";
+import { canvasMap, standard, softBox } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { THEO, makeCase, poems } from "./case.js";
 import { queueStatus, sentText } from "./story.js";
-import * as J from "./jigsaw.js";
+import { puzzleTable } from "./puzzleTable.js";
 import * as W from "./walk.js";
 
 const at = (x, y, z) => new T.Vector3(x, z, -y);
@@ -244,7 +244,7 @@ function stationMap(index) {
       sans(ctx,24,"bold");
       ctx.fillText("Reunion special",174,88);
       sans(ctx,15);
-      ["To   /   K. Varga     •     10:54 AM","Could you look for Side B?","The club has the releases, but the recording","is missing. Check the proof in the print lab.","","The square crank is in with the chargers.","Back counter, middle drawer."].forEach((t,i) => ctx.fillText(t,174,121+i*29));
+      ["To   /   Ms. Varga     •     10:54 AM","Could you look for Side B?","The club has the releases, but the recording","is missing. Check the proof in the print lab.","","The square crank is locked in the Chromebook","cart, with the chargers."].forEach((t,i) => ctx.fillText(t,174,121+i*29));
       return;
     }
     ctx.fillStyle="#d1d9df";
@@ -355,8 +355,8 @@ function researchProps(scene) {
       ctx.fillText("Reunion use permitted through",16,163);
       ctx.fillText("the red leader only.",16,177);
       ctx.font="15px Ink, cursive";
-      ctx.fillText("K. Varga",17,211);
-      ctx.fillText("J. Moreno",112,214);
+      ctx.fillText("K.V.",24,211);
+      ctx.fillText("J.M.",119,214);
       ctx.fillRect(16,218,178,1);
       sans(ctx,8);
       ctx.fillText("PRODUCERS",17,230);
@@ -532,10 +532,7 @@ function meters(column) {
   const legend = named(sheet(.224,.018,badges,"front",true),"booth-deck");
   legend.position.copy(at(0,-.128,.071));
   deck.add(legend);
-  const faces = [legend,...deck.children.filter(m => m.material?.map === dial)];
-  return (level,grid) => {
-    // The scale lamps are on the bench's ordinary circuit.
-    for (const face of faces) face.material.color.setScalar(.07 + .93*grid);
+  return level => {
     needles.forEach((n,i) => n.rotation.z = .73 - 1.46 * Math.min(1,level*(i ? .96 : 1)));
   };
 }
@@ -561,6 +558,23 @@ export function props(scene, parts, pivots, uniforms) {
   scene.add(group);
   group.updateMatrixWorld();
   const updateTerminal = oldTerminal(group);
+  // Mr. Dale's work order, folded over the top of the old server's case and
+  // taped to its face (art/kit/props/electronics.py print_server).
+  const orderSlip = new T.Group();
+  orderSlip.position.copy(at(8.178,.1062,.2435));
+  orderSlip.rotation.z = -.035;
+  group.add(orderSlip);
+  const leaf = named(sheet(.134,.0953,order()),"work-order");
+  const fold = named(new T.Mesh(new T.PlaneGeometry(.134,.03),standard(0xf6f3e4)),"work-order");
+  fold.position.set(0,.0476,-.015);
+  fold.rotation.x = -Math.PI/2;
+  orderSlip.add(leaf,fold);
+  for (const x of [-.048,.046]) {
+    const tab = named(new T.Mesh(new T.PlaneGeometry(.019,.03),standard(0xffefbe,0,.32,{transparent:true,opacity:.6,depthWrite:false})),"work-order");
+    tab.position.set(x,-.04,.0006);
+    tab.rotation.z = x*2;
+    orderSlip.add(tab);
+  }
   // The card and its backing ride with range zero. The raised ID card
   // exposes a typewritten classification left in the steel holder.
   const archiveLabel = named(sheet(.207,.127,canvasMap(207,127,(ctx,w,h) => {
@@ -620,7 +634,7 @@ export function props(scene, parts, pivots, uniforms) {
   lid.position.copy(at(0, 0.104, 0.016));
   lid.rotation.x = -0.3;
   laptop.add(lid);
-  let laptopSeed;
+  let laptopSeed, current;
   const screen = named(sheet(.29,.17,null,"front",true),"laptop");
   screen.position.copy(at(0, -0.0043, 0.119));
   lid.add(screen);
@@ -662,141 +676,16 @@ export function props(scene, parts, pivots, uniforms) {
     return lit;
   });
 
-  // --- The jigsaw on the puzzle table ----------------------------------
-  // The baked set has the board and a low-resolution print of the picture
-  // (art/media_center/furniture.py); the face you see is drawn here at full
-  // resolution, with its cut lines and this game's four holes, cut the same
-  // as the game's close-up (jigsaw.js). The puzzle table stands at
-  // HIGHTOPS[0] turned a quarter; the jigsaw 0.42 m along it, turned 0.03.
-  const tableFrame = new T.Group();
-  tableFrame.position.set(-2.14, 0, 0.1);
-  tableFrame.rotation.y = Math.PI / 2;
-  scene.add(tableFrame);
-  const puzzleFrame = new T.Group();
-  puzzleFrame.position.set(0.42, 0.98, -0.02);
-  puzzleFrame.rotation.y = 0.03;
-  tableFrame.add(puzzleFrame);
-  const faceMap = loader.load(asset(J.FACE));
-  faceMap.colorSpace = T.SRGBColorSpace;
-  faceMap.anisotropy = 8;
-  // Lifted to the baked light on the table top round it.
-  const faceMat = new T.MeshBasicMaterial({ map: faceMap, color: new T.Color().setScalar(2.2) });
-  const face = named(new T.Mesh(new T.PlaneGeometry(J.BIG.w, J.BIG.h), faceMat), "puzzle-table");
-  face.rotation.x = -Math.PI / 2;
-  face.position.y = 0.0024;
-  puzzleFrame.add(face);
-  // Piece units (y down from the top left) to the jigsaw's own metres.
-  const sx = J.BIG.w / J.BIG.cols,
-    sy = J.BIG.h / J.BIG.rows;
-  const metres = ([x, y]) => [-J.BIG.w / 2 + x * sx, J.BIG.h / 2 - y * sy];
-  function flat(points, mat, y, uv) {
-    const shape = new T.Shape(points.map((p) => new T.Vector2(...metres(p))));
-    const geometry = new T.ShapeGeometry(shape);
-    if (uv) {
-      const pos = geometry.attributes.position;
-      for (let i = 0; i < pos.count; i++) geometry.attributes.uv.setXY(i, (pos.getX(i) + J.BIG.w / 2) / J.BIG.w, (pos.getY(i) + J.BIG.h / 2) / J.BIG.h);
-    }
-    const mesh = named(new T.Mesh(geometry, mat), "puzzle-table");
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.y = y;
-    return mesh;
-  }
-  // Cut lines as flat ribbons lying on the board. GL lines stay a pixel
-  // wide at any distance, so from across the room they sparkled.
-  function ribbons(ends, mat, half) {
-    const out = [];
-    for (let i = 0; i < ends.length; i += 6) {
-      const [ax, , az, bx, , bz] = ends.slice(i, i + 6);
-      const k = half / (Math.hypot(bx - ax, bz - az) || 1);
-      const nx = (bz - az) * k, nz = (ax - bx) * k;
-      out.push(ax + nx, 0, az + nz, bx + nx, 0, bz + nz, bx - nx, 0, bz - nz,
-        ax + nx, 0, az + nz, bx - nx, 0, bz - nz, ax - nx, 0, az - nz);
-    }
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute("position", new T.Float32BufferAttribute(out, 3));
-    const lines = new T.Mesh(geometry, mat);
-    lines.raycast = () => {};
-    return lines;
-  }
-  function ring(points, mat, y) {
-    const flatPts = [];
-    points.forEach((p, i) => {
-      const q = points[(i + 1) % points.length];
-      const [ax, ay] = metres(p),
-        [bx, by] = metres(q);
-      flatPts.push(ax, 0, -ay, bx, 0, -by);
-    });
-    const lines = ribbons(flatPts, mat, .0005);
-    lines.position.y = y;
-    return lines;
-  }
-  const seamMat = new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x15181f, transparent: true, opacity: 0.3 });
-  const rimMat = new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x24262b, transparent: true, opacity: 0.85 });
-  const holeMat = new T.MeshBasicMaterial({ color: new T.Color("rgb(188, 185, 178)") });
-  let cutFor = null, behindLabel;
-  let holes = [],
-    fills = [];
-  function cutPuzzle(c) {
-    cutFor = c.seed;
-    for (const o of [...puzzleFrame.children]) if (o !== face) {
-      puzzleFrame.remove(o);
-      o.traverse(child => child.geometry?.dispose());
-    }
-    if (behindLabel) {
-      behindLabel.removeFromParent();
-      behindLabel.geometry.dispose();
-      behindLabel = null;
-    }
-    const cuts = J.bigCut(c);
-    const pieces = [];
-    for (let row = 0; row < J.BIG.rows; row++) for (let col = 0; col < J.BIG.cols; col++) pieces.push(J.piecePoints(cuts, col, row, 3));
-    // Every piece's outline: shared edges are drawn twice, evenly.
-    const all = [];
-    pieces.forEach((pts) =>
-      pts.forEach((p, i) => {
-        const q = pts[(i + 1) % pts.length];
-        const [ax, ay] = metres(p),
-          [bx, by] = metres(q);
-        all.push(ax, 0, -ay, bx, 0, -by);
-      }),
-    );
-    const seams = ribbons(all, seamMat, .0004);
-    seams.position.y = 0.0026;
-    puzzleFrame.add(seams);
-    holes = [];
-    fills = [];
-    J.GAP_COLS.forEach((gcol, g) => {
-      const pts = J.piecePoints(cuts, J.CORNER_COL + gcol, J.GAP_ROW, 5);
-      if (c.pieces.some(p => p.gap === g && p.where === "label")) {
-        behindLabel = flat(pts,faceMat,0,true);
-        behindLabel.geometry.center();
-        behindLabel.position.set(W.wheelX(0)+.052,1.599,-6.092);
-        behindLabel.rotation.set(0,0,-.37);
-        behindLabel.name = "range-0";
-        behindLabel.visible = false;
-        parts["range-0"].add(behindLabel);
-      }
-      const hole = new T.Group();
-      hole.add(flat(pts, holeMat, 0.0027), ring(pts, rimMat, 0.0028));
-      const fill = new T.Group();
-      fill.add(flat(pts, faceMat, 0.0029, true), ring(pts, seamMat, 0.003));
-      fill.visible = false;
-      puzzleFrame.add(hole, fill);
-      holes.push(hole);
-      fills.push(fill);
-    });
-  }
+  // --- The jigsaw, and the four pieces of its sky ----------------------
+  const sky = puzzleTable(scene, parts, pivots, loader);
+  const packs = tapePacks(column);
+  scorePad(scene, parts);
 
-  // Two instances of one tool. Only one can ever be visible: on the
-  // index cards in the open drawer, or engaged in the square drive.
+  // The crank, once it's fitted. Until then it hangs in the cart (loans.js).
   const setMeters = meters(column);
   const handle = winder("lab-crank");
   const drive = frame(column,-4.918,8.9,1.21,Math.PI/2);
   drive.add(handle);
-  const loose = winder("lab-crank");
-  const shadow = contact(scene,.2,.118);
-  scene.add(loose);
-  loose.rotation.z = Math.PI / 2;
   const page = canvasMap(360,360,() => {},2);
   const films = named(sheet(.37,.37,page,"up",true),"lab-proof");
   films.position.copy(at(-3.16,8.86,.979));
@@ -834,15 +723,9 @@ export function props(scene, parts, pivots, uniforms) {
       page.needsUpdate = true;
       registration = stamp;
     }
-    shadow.visible = loose.visible = !p.handle && pose.drawers[4] > .01;
-    // Drawer 4's deck of file cards (office.py). Lie the crank on its
-    // side, with its projecting knob across the cards.
-    loose.position.set(-8.53+.28*W.ease(pose.drawers[4]),.461,-3.38);
-    shadow.position.set(loose.position.x+.055,.444,-3.34);
     air.visible = !!pose.playing;
     handle.visible = p.fitted;
     handle.rotation.z = -pose.turn * proofKey.winds[0] * Math.PI/2 - (pose.dragTurn || 0);
-    lamps.visible = s.power !== false;
     lamps.material.color.set(p.open ? 0x58ff99 : s.serverIn ? 0xffb139 : 0xef4420);
   }
   function update(s, pose, minutes) {
@@ -850,37 +733,97 @@ export function props(scene, parts, pivots, uniforms) {
     // Things on the ordinary circuit are dead until the power is back.
     const live = s.power !== false;
     updateGlass(pose.grid ?? 1, s.torch);
-    faceMat.color.setScalar(.72 + 1.48 * (pose.grid ?? 1));
     clock.update(minutes);
     updateTerminal(s,pose);
     updateCatalog(s,pose);
     updateForms(s);
     updateBench(s,pose);
     updateJob(s,pose);
-    setMeters(pose.signal || 0,pose.grid ?? 1);
+    setMeters(pose.signal || 0);
     updateLab(s,pose);
-    if (s.seed !== undefined && s.seed !== cutFor) cutPuzzle(makeCase(s.seed));
-    if (behindLabel) behindLabel.visible = !!pose.labelPiece;
-    fills.forEach((fill, g) => {
-      fill.visible = !!s.placed?.includes(g);
-      holes[g].visible = !fill.visible;
-    });
+    orderSlip.visible = !s.items.includes("workorder");
+    packs(s, pose);
     for (const lit of screens) lit.visible = live && !!s.office?.screen;
     updateLoans(s,pose);
     updateReader(s.studyOpen,pose.studyCode,pose.studyKey,pose.studyDepth);
     if (s.seed !== laptopSeed) {
       laptopSeed = s.seed;
       screen.material.map?.dispose();
-      const current = makeCase(s.seed);
+      current = makeCase(s.seed);
       poem.material.map?.dispose();
       poem.material.map = papersMap(current.word);
       poem.material.needsUpdate = true;
       screen.material.map = laptopMap(current.theoTag);
       screen.material.needsUpdate = true;
     }
+    if (current) sky.update(s, current, pose, .72 + 1.48 * (pose.grid ?? 1));
     papers.visible = !s.items.includes("page1") || pose.readPoem;
     guide.position.x = stripX(s.column);
     updateDisplay(s,pose);
   }
-  return { update };
+  return { update, sky };
+}
+
+// The score pad in the WORDSMITH box: 2006's last game on the top sheet.
+function scorePad(scene, parts) {
+  const paint = (ctx,w,h) => {
+    ctx.fillStyle = "#f6f1e2";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = "#8fa9c4";
+    for (let y=42;y<h;y+=22) ctx.fillRect(0,y,w,1);
+    ctx.fillStyle = "#b8544a";
+    ctx.fillRect(w/2,0,1.5,h);
+    ctx.fillStyle = "#22355f";
+    const write = (size,x,rows) => {
+      ctx.font = size+"px Ink, cursive";
+      rows.forEach(([text,y]) => ctx.fillText(text,x,y,190));
+    };
+    write(30,96,[["K",34]]);
+    write(30,312,[["J",34]]);
+    write(23,88,[["52",61],["74",83],["61",105],["127",127]]);
+    write(23,12,[["QUIXOTIC!!!   98",149]]);
+    write(23,304,[["88",61],["71",83],["95",105],["63",127],["72",149]]);
+    ctx.fillRect(70,156,78,1.6);
+    ctx.fillRect(286,156,78,1.6);
+    write(29,82,[["412",184]]);
+    write(29,298,[["389",184]]);
+  };
+  const map = canvasMap(430,196,paint,2);
+  const pad = named(sheet(.215,.098,map,"up"),"wordsmith");
+  const box = new T.Box3().setFromObject(parts.wordsmith), mid = box.getCenter(new T.Vector3());
+  const holder = new T.Group();
+  holder.position.set(mid.x-.0585,box.min.y+.0156,mid.z+.0592);
+  holder.rotation.y = Math.PI/2 + .045;
+  holder.add(pad);
+  scene.add(holder);
+  // The writing is a web font. Draw it again once that has arrived.
+  document.fonts?.load("30px Ink").then(() => {
+    paint(map.image.getContext("2d"),430,196);
+    map.needsUpdate = true;
+  }).catch(() => {});
+}
+
+// The tape wound on the two reels (art/kit/props/recording.py reel): fuller
+// on whichever side it has run to. Loose cuts leave both half empty.
+function tapePacks(column) {
+  const wound = standard(0x3b2519, .1, .38), edge = standard(0x4b3021, .15, .3);
+  const packs = [-7.202, -6.918].map((x, i) => {
+    const spin = frame(column, x, 8.607, 1.296);
+    const drum = new T.Mesh(new T.CylinderGeometry(1, 1, .0128, 72), [wound, edge, edge]);
+    drum.rotation.x = Math.PI / 2;
+    drum.name = "spool-" + i;
+    spin.add(drum);
+    return drum;
+  });
+  const leader = named(new T.Mesh(new T.CylinderGeometry(1, 1, .0126, 72, 1, true), standard(0xa3281f, .05, .5)), "spool-0");
+  leader.rotation.x = Math.PI / 2;
+  packs[0].parent.add(leader);
+  return (s) => {
+    const done = !!s.proof?.restored;
+    const cuts = s.proof?.splice?.length || 0;
+    const sizes = done ? [.0515, .1015] : [.071 - .003 * cuts, .066 + .006 * cuts];
+    packs.forEach((drum, i) => drum.scale.set(sizes[i], 1, sizes[i]));
+    leader.visible = done;
+    leader.scale.set(.0532, 1, .0532);
+  };
 }

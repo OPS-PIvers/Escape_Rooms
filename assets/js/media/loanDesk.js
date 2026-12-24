@@ -5,7 +5,7 @@ import { loanAt } from "./loans.js";
 export function loanNotes(c,s) {
   const entries = s.loans.map(i => c.rows[i]).filter(Boolean);
   if (!entries.length) return "";
-  const lines = entries.map(row => row.name + " · " + String(row.slot).padStart(2,"0") + " · " + row.tag);
+  const lines = entries.map(row => row.name + " · slot " + String(row.slot).padStart(2,"0") + " · " + (row.smudged ? row.tag.slice(0,6) + "(smeared)" : row.tag));
   return '<div class="loan-memo"><strong>Circled on the sheet</strong><br>' + lines.join("<br>") + '</div>';
 }
 
@@ -80,6 +80,8 @@ export function dialLock(s,{article,dialog,room,inspect,workArea,sound,save,pull
   }
   const focus = i => {
     current = (i+4)%4;
+    // On a big screen the wheels themselves show the number.
+    if (!dials[current].offsetParent || dials[current].offsetWidth < 9) return;
     const number = dials[current].querySelector("b");
     number.tabIndex = -1;
     number.focus({preventScroll:true});

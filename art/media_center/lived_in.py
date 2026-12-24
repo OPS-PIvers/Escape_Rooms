@@ -514,7 +514,7 @@ def yearbook(year):
         ink = F.pages if j in (0, 1, 5) else F.poly_navy
         with group((YEAR_T / 2 - .0002, .004 + YEAR_D / 2, 0), rot=(0, 0, pi / 2)):
             text(str(year), 0, 0, YEAR_H * .60, .062, ink, "Sans-Bold")
-            text("Under One Roof" if year == 2002 else "Keep the Light On", 0, 0, YEAR_H * .43, .019, ink, "Serif-Italic")
+            text("Then & Now" if year == 2002 else "Keep the Light On", 0, 0, YEAR_H * .43, .019, ink, "Serif-Italic")
             box(0, 0, YEAR_H * .50, .12, .0006, .0018, ink, 0)
             text("YEARBOOK", 0, 0, YEAR_H * .12, .014, ink, "Sans-Bold")
 

@@ -1,5 +1,24 @@
 /* The Ghost Print Job: overrides on top of archive.css and lesson.css.
    Copy paper, sticky notes, screens and a school-blue accent. */
+/* One reading face, carried with the room, so a Chromebook and a Mac show the
+   same page (SIL Open Font License, assets/media/fonts/). */
+@font-face {
+  font-family: Reader;
+  src: url("../media/fonts/source-serif-4.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Reader;
+  font-style: italic;
+  src: url("../media/fonts/source-serif-4-italic.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Reader;
+  font-weight: 600 700;
+  src: url("../media/fonts/source-serif-4-600.woff2") format("woff2");
+  font-display: swap;
+}
 :root {
   --cover: url("../media/cover.webp");
   --gold: #f2c75c;
@@ -855,7 +874,7 @@ body.media {
 .transfer-summary { padding:12px; border:1px dashed currentColor; }
 
 /* On larger displays leave the live mechanism visible beside the controls. */
-.media .rig-hit-area, .media .hands-on { display:none; }
+.media .rig-hit-area, .media .hands-on, .media .use-buttons { display:none; }
 @media (min-width: 860px) and (min-height: 520px) {
   .media .hands-on { display:block; font-style:italic; }
   .media [data-insert] .rig-hit-area {
@@ -866,7 +885,8 @@ body.media {
     cursor:grab;
   }
   .media :is([data-insert=file],[data-insert=bookmark],[data-insert=scorebook],[data-insert=spines],
-    [data-insert=studyKeys],[data-insert=loans],[data-insert=cart],[data-insert=theo],
+    [data-insert=studyKeys],[data-insert=loans],[data-insert=games],[data-insert=fiction],[data-insert=yearbooks],[data-insert=lid],
+    [data-insert=reel],[data-insert=server],[data-insert=cart],[data-insert=theo],
     [data-insert=copier]) .rig-hit-area { cursor:pointer; }
   .media [data-insert] .rig-hit-area:active { cursor:grabbing; }
   .media dialog[data-insert] {
@@ -877,9 +897,25 @@ body.media {
   .media dialog[data-insert=copier] h2 { margin-block:4px; }
   .media dialog[data-insert=copier] article>p { margin-block:4px; }
   .media .keypad-dialog[data-insert=copier] .screen { margin-block:8px; }
-  .media .keypad-dialog[data-insert=copier] article>p { display:none; }
   .media .keypad-dialog[data-insert=copier] .screen p:not(.screen-head) { margin:4px 0; font:14px/1.42 system-ui,sans-serif; }
   .media [data-insert=copier] .keypad-keys button { height:44px; }
+  /* What the real thing beside the card already does stays out of the card:
+     still read out, and back in sight when Tab lands in it or the player
+     asks for buttons. */
+  .media dialog[data-insert]:not([data-buttons]) .twin:not(:has(:focus-visible)):not(:focus-visible) {
+    position:absolute; width:1px; height:1px; min-width:0; min-height:0; margin:0; padding:0; border:0;
+    overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  .media dialog article .use-buttons {
+    display:block; margin:10px auto 4px; padding:4px 8px; min-height:32px;
+    background:none; border:0; box-shadow:none; color:inherit; opacity:.82;
+    font:600 13px/1.3 system-ui,sans-serif; letter-spacing:0; text-transform:none;
+    text-decoration:underline; text-underline-offset:3px;
+  }
+  .media dialog article .use-buttons:is(:hover,:focus-visible) { opacity:1; }
+  .media .rig-hit-area.over-piece { cursor:grab; }
+  .media [data-insert=jigsaw] .rig-hit-area { cursor:default; }
+  .media [data-insert=jigsaw] .rig-hit-area.over-piece { cursor:grab; }
   .media dialog[data-insert]::backdrop {
     background: linear-gradient(90deg,#080e1308 30%,#040b10a1 95%);
     backdrop-filter: none;
@@ -894,7 +930,7 @@ body.media {
 .media #toast:not(:empty) + #prompt { visibility: hidden; }
 .media .side-b .drive { touch-action:none; cursor:grab; }
 
-/* Jess's two crop marks stay readable without colour or a custom font. */
+/* Jess's two crop marks stay readable without color or a custom font. */
 .dairy { margin-inline:auto; max-width:390px; text-align:center; color:#43394a; }
 .dairy svg { display:block; margin:auto; width:100%; height:auto; max-height:210px; }
 .dairy svg text { text-anchor:middle; font: 22px sans-serif; stroke:none; fill:#372340; }
@@ -1012,3 +1048,85 @@ body.media {
 }
 /* Each control hint stays whole when the line wraps. */
 .media #basics i {display:inline-block; font-style:normal; white-space:nowrap; margin:0 .75em;}
+
+/* ---- Reading --------------------------------------------------------------
+   Questions, documents and notes share the room's own face. */
+.media article .slip-q, .media article .slip-a span, .media article .slip-q + ul,
+.media .journal .lesson-report :is(p,ol), .media .side-b blockquote, .media .history li, .media .spines button {
+  font-family:Reader,Georgia,serif;
+}
+.media .printout { overflow-wrap:break-word; }
+
+/* The sign-out sheet: one tag met a wet glove. */
+.smudge {
+  display:inline-block; width:4.1ch; height:1em; margin-left:1px; vertical-align:-.12em;
+  background:
+    radial-gradient(ellipse 34% 46% at 18% 52%,#2f43656b,transparent),
+    radial-gradient(ellipse 30% 40% at 45% 40%,#2f436552,transparent),
+    radial-gradient(ellipse 36% 50% at 72% 58%,#2f436566,transparent),
+    radial-gradient(ellipse 60% 66% at 50% 50%,transparent 76%,#6f86a338 88%,transparent);
+}
+.sheet-foot { font:600 13px/1.4 system-ui,sans-serif; color:#2d4660; margin:8px 0 2px; }
+
+/* The old server's queue: its own words, one event to a line. */
+.media .screen .screen-log { list-style:none; margin:10px 0; padding:8px 0 0; border-top:1px solid #ffffff3d; font-size:13px; line-height:1.4; }
+.media .screen .screen-log li { display:grid; grid-template-columns:11.5em 1fr; gap:10px; padding:2px 0; }
+.media .screen .screen-log time { opacity:.86; font-variant-numeric:tabular-nums; }
+.media .screen :is(td,th) { overflow-wrap:anywhere; }
+@media(max-width:560px) {
+  .media .screen .screen-log li { grid-template-columns:1fr; gap:0; padding:4px 0; }
+  .media .screen .loans, .media .screen .loans tbody { display:block; }
+  .media .screen .loans tr { display:grid; grid-template-columns:1fr auto; gap:0 10px; padding:6px 0; border-bottom:1px solid #ffffff30; }
+  .media .screen .loans tr:has(th) { display:none; }
+  .media .screen .loans td { border:0; padding:1px 0; }
+  .media .screen .loans td:first-child, .media .screen .loans td:last-child { grid-column:1/-1; }
+  .media .screen .loans td:first-child { font-weight:700; }
+}
+
+/* A flyer on the senior class's yellow paper. */
+.index-card.flyer { background:#ffe873; border-color:#d0b02a; }
+
+/* The bracelet, in your hand. */
+.bracelet-hand { touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+.bracelet-hand:active { cursor:grabbing; }
+.media dialog article .hand-tools { display:flex; justify-content:center; gap:8px; margin:2px 0 12px; }
+.hand-tools button { min-width:48px; min-height:44px; margin:0; }
+
+/* What you know so far, person by person. */
+.evidence { display:grid; gap:10px; margin:14px 0; text-align:left; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); }
+.evidence > div { padding:9px 13px 10px; background:#fffdf3; border-top:3px solid #2f6a8a; box-shadow:0 1px 4px #3a2a1030; }
+.evidence h4 { margin:0 0 4px; font:700 14px/1.3 system-ui,sans-serif; color:#1b3a52; }
+.media .journal .evidence ul { margin:0; padding-left:17px; }
+.media .journal .evidence li { font:15px/1.38 Reader,Georgia,serif; margin:0 0 3px; color:#2b2219; }
+
+/* The note you leave: a sentence with a word missing here and there. */
+.media .answer { max-width:none; padding:18px 20px 16px; transform:none; }
+.media .answer p { font:21px/2.02 Ink,cursive; margin:0; color:#23306a; }
+.media .answer select {
+  appearance:none; max-width:100%; min-height:34px; margin:0 2px; padding:2px 25px 2px 9px; vertical-align:baseline;
+  color:#17265c; font:600 15px/1.35 system-ui,sans-serif; text-overflow:ellipsis;
+  border:0; border-bottom:2px solid #23306a; border-radius:3px 3px 0 0; cursor:pointer;
+  background:#fff9cf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2323306a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 8px center;
+}
+.media .answer select.empty { min-width:112px; background-color:#fffbe2; border-bottom-style:dashed; }
+.media .answer select:is(:hover,:focus-visible) { background-color:#fff; }
+.media .answer select:focus-visible { outline:3px solid #235987; outline-offset:2px; }
+.media .answer-out { min-height:1.4em; margin:12px 0 4px; font:600 15px/1.45 system-ui,sans-serif; color:#ffd792; }
+.media .answer-out:empty { min-height:0; margin:0; }
+.media dialog article button.transfer.first { color:#15212b; background:#fed092; }
+
+/* Fingers: nothing you tap is under 44 px. */
+.media dialog article button, .media dialog article a { min-height:44px; }
+.media .howto kbd { min-height:0; }
+@media(max-width:560px) {
+  .media .keypad { gap:8px; margin:8px 0 2px; }
+  .media .keypad-keys { grid-template-columns:repeat(3,minmax(64px,82px)); gap:7px; }
+  .media .keypad-keys button { width:auto; height:46px; }
+  .media .keypad-read { font-size:22px; padding:6px 12px; }
+  .media .keypad-dialog .screen p:not(.screen-head) { margin:3px 0; font:14px/1.38 system-ui,sans-serif; }
+  .media dialog.keypad-dialog { padding:20px 14px 12px; }
+  .media dialog.keypad-dialog h2 { margin:2px 0 4px; font-size:27px; }
+  .media dialog.keypad-dialog article > p { margin-block:6px; }
+  .media .answer { padding:14px 13px 12px; }
+  .media .answer p { font-size:19px; line-height:2.1; }
+}
