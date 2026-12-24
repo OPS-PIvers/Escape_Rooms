@@ -104,12 +104,14 @@ function game(w){
   function farewell(clips,done){
     const box=$("farewell"),t0=performance.now(),still=s.reduced;
     let finished=false;
+    // The boat sits above the words, and a phone held upright sees her alone.
+    const tall=innerWidth<innerHeight,narrow=tall?3:13;
     const from=w.camera.position.clone(),turn=w.camera.quaternion.clone(),to=new T.Vector3(-.2,2.15,9.4);
-    const aim=new T.Matrix4().lookAt(to,new T.Vector3(...(s.signal==="beam"?[-5.4,.9,24]:[-4.2,.6,24])),new T.Vector3(0,1,0));
+    const aim=new T.Matrix4().lookAt(to,new T.Vector3(s.signal==="beam"||tall?-5.4:-4.9,tall?-2.1:-.55,24),new T.Vector3(0,1,0));
     const end=new T.Quaternion().setFromRotationMatrix(aim);
     leaving=cam=>{
       const k=still?1:1-Math.exp(-(performance.now()-t0)/5200),e=k*k*(3-2*k);
-      cam.position.lerpVectors(from,to,e);cam.quaternion.slerpQuaternions(turn,end,Math.min(1,e*1.15));cam.fov=59-13*e;
+      cam.position.lerpVectors(from,to,e);cam.quaternion.slerpQuaternions(turn,end,Math.min(1,e*1.15));cam.fov=59-narrow*e;
       if(cam.view?.enabled)cam.clearViewOffset();
     };
     const over=()=>{

@@ -114,6 +114,16 @@ def dress_extinguisher():
         wrap(.2470,.2482,ink,.0766,1.2)
         words(('NOT','FOR'),.233,.0085,red)
         words(('ELECTRICAL','FIRES'),.219,.0076,red)
+        # The sign over it: ruled enamel, and which kind this is.
+        with group((0,.1,.90)):
+            box(0,-.0140,0,.2060,.0060,.2060,red,.002)
+            for s in (-1,1):
+                box(s*.0935,-.0172,0,.0022,.0006,.1892,ivory,0);box(0,-.0172,s*.0935,.1892,.0006,.0022,ivory,0)
+                for q in (-1,1):screw(s*.0845,-.0175,q*.0845,.0036)
+            typeface('FIRE',0,-.0174,.040,.052,ivory)
+            typeface('EXTINGUISHER',0,-.0174,.0035,.0186,ivory)
+            box(0,-.0172,-.0480,.150,.0008,.036,ivory,0)
+            typeface('WATER',0,-.0180,-.0480,.0240,red)
         # Inspection tag wired to the pin.
         tube([(-.004,-.046,.574),(-.024,-.060,.545),(-.036,-.074,.512)],.0011,steel,bezier=True)
         with group((-.036,-.0805,.478),(0,.09,0)):
@@ -194,10 +204,12 @@ def optical():
             cyl(x,-.443,.135,.051,.012,brass)
             box(x,-.443,.143,.068,.007,.004,ink,0,(0,0,i*.75))
             typeface('M'+str(i+1),x,-.557,.0425,.028)
-        box(.870,.314,.284,.152,.061,.192,cream,.006)
-        cyl(.870,.267,.284,.048,.064,black,front,b=.01)
-        tube([(.668,-.078,.583),(.800,-.086,.654),(.812,.143,.152),(.822,.171,.040),
-              (.848,.161,.048),(.870,.178,.262),(.870,.246,.284)],.01,red,bezier=True)
+        # Its flex drops off the back of the cabinet, lies along the bench and
+        # climbs to the outlet on the splashback.
+        with group((.870,.3445,.284)):socket(1,0)
+        tube([(.706,.150,.118),(.728,.176,.040),(.752,.205,.0062),(.800,.246,.0060),(.846,.262,.0062),
+              (.868,.292,.030),(.8705,.3205,.120),(.870,.3305,.2065),(.870,.3305,.2360)],.0052,rubber,bezier=True)
+        cyl(.703,.150,.118,.0105,.012,black,(0,pi/2,0),.002)
     with item('insert'):
         cyl(-.58,-.255,.485,.078,.024,lens,front)
         ring(-.58,-.275,.485,.08,.009,gold,front)
@@ -242,7 +254,7 @@ def tripod():
                         cyl(0,-.031,0,.0050,.026,steel,front,n=16)
                         for q in (-1,1):box(q*.010,-.042,0,.017,.006,.010,brass,.003,(0,0,q*.25))
             with group((0,.4305,.060),(-.309,0,0)):
-                lathe(0,0,-.052,[(0,-.020),(.004,-.016),(.012,.004),(.0165,.012),(.0175,.062),(0,.062)],iron,28)
+                lathe(0,0,-.0425,[(0,-.020),(.004,-.016),(.012,.004),(.0165,.012),(.0175,.062),(0,.062)],iron,28)
                 box(0,-.020,.002,.034,.016,.008,iron,.002)
             bar((0,.200,.700),(0,.022,.700),.0052,brass)
             cyl(0,.200,.700,.0085,.030,brass,side,n=18)
@@ -276,7 +288,7 @@ def telescope():
             # Main tube, dew cap, objective and tail, from one end to the other.
             T([(0,-.262),(.0405,-.262),(.0405,.402),(0,.402)],cream)
             T([(.0415,-.268),(.0440,-.262),(.0440,-.244),(.0405,-.240)],brass)
-            T([(.0405,.352),(.0442,.356),(.0442,.374),(.0515,.380),(.0515,.548),(.0535,.552),(.0535,.566),(.0480,.568),(.0468,.500),(.0468,.470)],teal)
+            T([(.0405,.352),(.0442,.356),(.0442,.374),(.0515,.380),(.0515,.548),(.0535,.552),(.0535,.566),(.0480,.568),(.0468,.500),(.0468,.470)],bronze)
             ring(0,.560,0,.0522,.0022,brass,front,72)
             ring(0,.384,0,.0520,.0016,brass,front,72)
             T([(.0470,.474),(.0400,.4765),(.0250,.4795),(.0110,.4808),(0,.4812)],lens)
@@ -408,10 +420,11 @@ def walls():
     with group((-1.482,2.938,0)):
         with item('tidebase'):bench(1.24,.912,.711)
         with group((0,-.027,.912)):recorder()
-        for i in range(3):
-            with item('rolls'),up_close(),group((-.477+i*.054,.038+.012*(i%2),.9126),(.02*(i-1),0,0)):
-                scroll(.253-.031*i,.0235-.0012*i,i+2)
-                if i!=1:band(.12,.0235-.0012*i,red if i else hide)
+        # Old traces, rolled and stacked beside the recorder.
+        for i,(x,y,z,r,l,a) in enumerate([(-.522,.150,0,.0235,.290,.05),(-.472,.128,0,.0225,.262,-.04),(-.4985,.118,.0392,.0205,.240,.09)]):
+            with item('rolls'),up_close(),group((x,y,.9126+r+.0012+z),(pi/2,0,a)):
+                scroll(l,r,i+2)
+                band(l*(.42+.1*i),r,red if i==1 else hide)
     with group((1.922,2.634,0),(0,0,.067)):telescope()
     # Two stools pulled clear of the benches, and the dead corners by the
     # lockers and the notice board where the wet gear ends up.
@@ -420,9 +433,9 @@ def walls():
             with item('stool'),up_close(),group((x,y,0),(0,0,a)):lab_stool()
     # Someone has been out on the gallery: a wet oilskin between the lockers
     # and the storm door, boots under it, and the mop out in the corner.
-    with item('oilskins'),up_close(),group((-1.045,-3.362,0),(0,0,pi)):
+    with item('oilskins'),up_close(),group((-1.075,-3.362,0),(0,0,pi)):
         peg_rail((-.17,0,.17),1.70,.50)
-        with group((0,.002,1.704),(0,0,0),(.90,.95,.97)):hung_coat(oilskin,lining)
+        with group((0,-.019,1.704),(0,0,0),(.87,.95,.97)):hung_coat(oilskin,lining)
         with group((.045,-.215,0),(0,0,.16)):boots()
     with item('bucket'),up_close(),group((-3.44,-2.86,0),(0,0,pi/2+.35)):bucket_and_mop()
     with item('puddles'):wet_floor()

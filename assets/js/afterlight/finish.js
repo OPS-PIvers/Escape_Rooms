@@ -157,6 +157,10 @@ if(family>=20){
   rough=clamp(rough+dr,.06,1.);
   gloss=clamp(gloss-dr,0.,.95);
   n=relief(n,h);
+  // The relief above can turn within a pixel, so widen the highlight again.
+  vec3 turn=fwidth(n);
+  float wide=sqrt(rough*rough+min(.2,1.6*dot(turn,turn)));
+  gloss=max(0.,gloss-(wide-rough));rough=min(1.,wide);
   c=albedo*light;
 }
 #endif

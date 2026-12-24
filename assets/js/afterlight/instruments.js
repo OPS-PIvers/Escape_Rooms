@@ -134,10 +134,12 @@ export const stations={
   accordion:"A strong station. An accordion, going slowly in and out.",
   chess:"A strong station. Two keepers on distant rocks are playing chess.",
 };
+// Who a weak channel turned out to be, once you have called it.
+const answered={solan:"Solan, hove to outside. Not Moth",office:"The harbour office. Not Moth",dredger:"The dredger. Not Moth"};
 // Only the needle tells you there is somebody on a weak channel. Who it is
 // comes out when you call and they answer.
 export function radio(c,s,heard=null) {
-  const air=onAir(c,s.dial),on=air&&!air.off,strong=on&&stations[air.id];
+  const air=onAir(c,s.dial),on=air&&!air.off,strong=on&&(stations[air.id]||s.tried.includes(air.id)&&answered[air.id]);
   const dial=svg(320,77,"Tuning band, 70 to 130",`
     <rect x="1" y="2" width="318" height="73" rx="7" fill="#efbe70"/>
     <g fill="#231b14">${repeat(61,i=>`<path d="M${16+i*4.8} 12v${i%5?13:24}" stroke="#322218"/>${i%10?"":`<text x="${16+i*4.8}" y="58">${70+i}</text>`}`)}</g>

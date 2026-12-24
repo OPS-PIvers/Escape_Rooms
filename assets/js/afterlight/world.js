@@ -48,7 +48,11 @@ export async function world(canvas,c,onProgress) {
     const h=ray.intersectObjects(targets,false).find(h=>h.object.parent.visible&&h.object.visible);
     if(!h)return null;
     let id=h.object.name;
-    if(id==="borosilicate"||id==="liquid"||id==="bathwater")id=h.point.x<-.76&&h.point.z<-.57?"bath":Math.abs(h.point.x)<.4?"rack":"glassware";
+    // Clear glass is one mesh for the whole station. Say whose it is.
+    if(id==="borosilicate"||id==="liquid"||id==="bathwater"){
+      const {x,z}=h.point;
+      id=z>7.6?"basket":Math.abs(x)>1.55||z>.2||z<-1.4?"stock":x<-.76&&z<-.57?"bath":Math.abs(x)<.4?"rack":"glassware";
+    }
     if(id==="fresnel")id="signal";
     return {id,distance:h.distance,point:h.point};
   }

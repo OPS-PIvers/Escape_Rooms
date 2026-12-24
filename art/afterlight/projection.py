@@ -90,7 +90,10 @@ def projector():
             cyl(.558*s,.09,.864,.086,.04,black,side,.008)
         with group((0,.084,.84),front):pilot_lens()
         for x in (-.296,.296):gauge(x,-.193,.414,.087,'A')
-        tube([(.52,.04,.864),(.698,.104,.755),(.707,-.084,.397),(.75,-.21,.1),(.64,-.17,.075)],.026,black,bezier=True)
+        # The arc's supply: a heavy rubber flex, clamped at both ends.
+        with up_close():
+            tube(smooth([(.515,.040,.864),(.610,.078,.858),(.690,.090,.760),(.706,.020,.560),(.722,-.086,.360),(.748,-.180,.170),(.722,-.196,.090),(.640,-.180,.075)],9),.0215,rubber,res=5)
+            for q,r in (((.528,.045,.864),(0,pi/2,.35)),((.652,-.182,.076),(0,pi/2,0))):cyl(*q,.0285,.034,iron,r,.003,30)
         light((0,-.48,.84),5,'ffb066',.2)
 
 reader=material('Reader glass','f6e8cd',.3,emit=('ffdca6',.62),coat=.2)
@@ -189,6 +192,11 @@ def projection():
                     with up_close(),group((-.999+i*.151,.081,.882)):reagent(.056,.232,'brown',5+3*i+s,.2*i)
                 with group((1.01,.153,1.302)):shelf(.44,['bct','F'] if s==1 else ['tb','s_b'],19+s)
         box(0,-7.558,2.65,1.34,.16,.7,teal)
+        # Riveted straps cover the butts of the outer plating over the door.
+        for q in (-.67,.67):
+            box(q,-7.6415,2.72,.074,.009,.55,teal,.003)
+            for k in range(6):
+                for u in (-.022,.022):ball(q+u,-7.646,2.50+k*.09,.0085,.005,.0085,teal,n=10)
         strip(0,-4.417,2.772,1.288,'85ceff',13,day)
         for s in (-1,1):box(.526*s,-4.417,2.888,.048,.049,.232,iron)
     # The back of the lab wall, lined in the same enamel so no plaster dust

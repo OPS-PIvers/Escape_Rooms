@@ -33,7 +33,7 @@ const grips={
     {on:/^gel\d$/,tap:id=>"filter:"+id.at(-1),when:s=>s.loaded&&!s.developed}],
   bath:[{on:/^feed\d$/,tap:id=>"add:"+id.at(-1),when:s=>!s.matched}],
   chart:[{on:/^chart$/,tap:(id,point)=>{
-    const col=Math.floor((1.77-point.z+.58-.1972)/.3016),row=Math.floor((2.1185-point.y-.1032)/.2239);
+    const col=Math.floor((1.77-point.z+.58-.1972)/.3016),row=Math.floor((2.1185-point.y-.0998)/.2169);
     return col>=0&&col<3&&row>=0&&row<3?"plot:"+(row*3+col):null;
   }}],
   lockers:[{on:/^wheel\d$/,tap:id=>"wheel:"+id.at(-1),when:s=>!s.locker}],

@@ -9,6 +9,7 @@
 // the builder page calls it.
 
 import { clips, clipPath } from "./afterlight/voice.js";
+import { prints } from "./afterlight/prints.js";
 
 const licenses = [
   "assets/vendor/three-LICENSE",
@@ -67,6 +68,7 @@ export const afterlightAssets = [
   ...clips.map((id) => [clipPath(id), "audio/mpeg"]),
   ["assets/afterlight/station.bin", "application/octet-stream"],
   ["assets/afterlight/sound.webp", "image/webp"],
+  ...Object.values(prints).filter(Boolean).map((path) => [path, "image/webp"]),
   ["assets/archive/materials.webp", "image/webp"],
   ["assets/archive/wood_detail.webp", "image/webp"],
   ...["ceiling", "desk", "exit", "floor", "records", "safe"].flatMap((name) => [

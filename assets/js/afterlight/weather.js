@@ -169,6 +169,35 @@ export function weather(scene,photo){
   const outside=new T.Mesh(new T.SphereGeometry(29,48,32),new T.ShaderMaterial({
     uniforms,side:T.BackSide,vertexShader,
     fragmentShader:shared+`
+      // Straight down over the rail the painting has run out. The water there
+      // is laid flat under you instead: two casts of the painting's own near
+      // water, turned across each other and drifting, so no edge or fold shows.
+      vec2 fold(vec2 q){return vec2(.31,.012)+vec2(.40,.185)*abs(mod(q,2.)-1.);}
+      vec3 below(vec3 d){
+        vec2 q=d.xz/max(.12,-d.y);
+        q+=.10*vec2(noise(q*2.3+time*.21),noise(q*2.3+9.-time*.17))-.05;
+        vec2 a=q*vec2(.62,1.95)+vec2(.2+time*.010,.35-time*.036);
+        vec2 b=mat2(.90,.44,-.44,.90)*q*vec2(.71,1.62)+vec2(4.7-time*.012,1.3-time*.024);
+        vec3 one=textureLod(photo,fold(a),.3).rgb,two=textureLod(photo,fold(b),.3).rgb;
+        float pick=smoothstep(.38,.62,fbm(q*1.5+vec2(time*.04,-time*.03)));
+        vec3 c=mix(one,two,pick);
+        // Swell going past underneath, and foam torn off the rocks.
+        float heave=fbm(q*1.15+vec2(-time*.10,time*.13));
+        c*=.62+.72*heave;
+        return c*mix(vec3(1.),vec3(.30,.36,.5),night);
+      }
+      // And the same overhead, where it runs out again: its own high cloud,
+      // spread level above you and driving in off the sea.
+      vec3 above(vec3 d){
+        vec2 q=d.xz/max(.12,d.y);
+        q+=.16*vec2(fbm(q*1.3+3.),fbm(q*1.3+11.))-.08;
+        vec2 a=q*vec2(.52,1.05)+vec2(.6+time*.0022,.3-time*.006);
+        vec2 b=mat2(.88,.47,-.47,.88)*q*vec2(.61,1.25)+vec2(3.1,1.7-time*.007);
+        vec3 one=textureLod(photo,vec2(.05,.735)+vec2(.72,.235)*abs(mod(a,2.)-1.),1.2).rgb;
+        vec3 two=textureLod(photo,vec2(.05,.735)+vec2(.72,.235)*abs(mod(b,2.)-1.),1.2).rgb;
+        vec3 c=mix(one,two,smoothstep(.36,.64,fbm(q*.9+vec2(5.,-time*.01))));
+        return c*mix(vec3(1.),vec3(.30,.36,.5),night);
+      }
       void main(){
         vec3 d=normalize(world-cameraPosition);
         vec2 p=vec2(.5+atan(d.x,d.z)/3.14159,.48+asin(d.y)*.57);
@@ -180,12 +209,21 @@ export function weather(scene,photo){
         float squall=smoothstep(.365-.03*p.y,.495,out_+.11*(swirl-.5));
         p.x=1.-abs(mod(p.x,2.)-1.);
         vec3 lamp=96.*vec3(-.775,.389,.498);
-        vec3 c=view(p,d,lamp,squall*.6)*1.12+vec3(.010,.017,.027);
+        vec3 c=view(p,d,lamp,squall*.6);
+        float under=1.-smoothstep(.03,.17,p.y+.05*(noise(d.xz*9.+time*.1)-.5));
+        if(under>0.)c=mix(c,below(d),under);
+        float over_=smoothstep(.76,.95,p.y+.06*(fbm(d.xz*4.+5.)-.5));
+        if(over_>0.)c=mix(c,above(d),over_);
+        squall=mix(squall,smoothstep(.34,-.52,d.z+.5*(fbm(d.xz*2.6+7.)-.5)),smoothstep(.80,1.05,p.y));
+        c=c*1.12+vec3(.010,.017,.027);
         // Curtains of rain, lit from the open sky on one side, lifting a little
         // where they meet the water.
         float slant=out_*46.+(p.y-.4)*16.,fall=fbm(vec2(slant,p.y*3.5+time*.5)),band=fbm(vec2(slant*.23+3.,p.y*2.4));
         vec3 air=mix(vec3(.050,.074,.112),vec3(.034,.050,.084),smoothstep(.45,.75,p.y));
-        air*=.42+.85*band+.5*(fall-.5)+.55*(fbm(vec2(out_*9.+time*.006,p.y*5.+2.))-.42);
+        float falls=.42+.85*band+.5*(fall-.5)+.55*(fbm(vec2(out_*9.+time*.006,p.y*5.+2.))-.42);
+        // Overhead the curtains would all run to a point, so there it is cloud.
+        vec2 over=d.xz/max(.2,d.y);
+        air*=mix(falls,.50+.62*fbm(over*1.7+vec2(time*.015,2.)),smoothstep(.62,.86,p.y));
         // Under it the water, with its own chop, running up into the rain.
         float deep=max(.012,.452-p.y),row_=1./deep;
         vec2 w=vec2(out_*26.*(1.+.09*row_),row_*2.6);

@@ -153,11 +153,15 @@ export function onAir(c,dial){
   return near?{id:near.id,off:dial-near.dial}:null;
 }
 
-// Lamps on the water tonight. Each sits in its own square. The decoys that
-// flash unevenly disagree with Moth in a flash the radio caught, whichever
-// line you latched, so the two records can always be told apart.
+// Lamps on the water tonight. Each sits in its own square. Every decoy
+// disagrees with Moth in a flash the radio caught, whichever line you
+// latched, so the two records can always be told apart.
 function lights(seed,{pulse,col,row}){
-  const draw=random(seed^0x51ab7e09),spray=draw(3);
+  const draw=random(seed^0x51ab7e09);
+  // Spray never hides the odd one out of the three flashes the radio caught,
+  // or a steady lamp could pass for hers.
+  const open=[0,1,2].filter(n=>[0,1].every(who=>{const seen=[0,1,2].filter(k=>k!==n).map(k=>pulse[2*k+who]);return seen[0]!==seen[1]}));
+  const spray=open[draw(open.length)];
   const squares=shuffled(draw,[0,1,2,3,4,5,6,7,8].filter(k=>k!==row*3+col)).slice(0,4);
   const clash=p=>[0,1].every(who=>[0,1,2].some(n=>n!==spray&&p[2*n+who]!==pulse[2*n+who]));
   const uneven=shuffled(draw,Array.from({length:64},(_,n)=>n.toString(2).padStart(6,"0")).filter(p=>[...p].filter(v=>v==="1").length===3&&clash(p)));

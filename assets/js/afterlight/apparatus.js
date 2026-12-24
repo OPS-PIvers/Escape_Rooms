@@ -60,10 +60,11 @@ function projectedFrame(g,h,c,index,printed){
 // The pilot chart on the wall, set the way a survey office would print one:
 // a graduated neat line, soundings in small italics and the transits ruled
 // across nine squares. The sheet itself is plain stock until its picture comes.
-function pilotChart(g,h,c){
-  const ink="#2b3536",x0=170,y0=89,w=260,t=193,serif="Georgia, 'Liberation Serif', serif";
+function pilotChart(g,h,c,picture){
+  const ink="#2b3536",x0=170,y0=86,w=260,t=187,serif="Georgia, 'Liberation Serif', serif";
   g.fillStyle="#cbbd98";g.fillRect(0,0,1000,h);
-  g.fillStyle="#b2c1b3";g.fillRect(x0,y0,3*w,3*t);
+  if(picture)g.drawImage(picture,0,0,1000,h);
+  else{g.fillStyle="#b2c1b3";g.fillRect(x0,y0,3*w,3*t)}
   g.strokeStyle=g.fillStyle=ink;
   g.lineWidth=2.6;g.strokeRect(17,17,966,h-34);
   g.lineWidth=1;g.strokeRect(27,27,946,h-54);
@@ -106,14 +107,28 @@ function pilotChart(g,h,c){
     g.fillText(sectorName(c.chart[i]),x+w/2,y+t/2+2);
   }
   g.fillStyle=ink;g.font=`italic 15px ${serif}`;
-  g.fillText("Soundings in feet. North is at the top of the sheet.",560,h-42);
+  g.fillText("Soundings in feet. North is at the top of the sheet.",560,h-40);
 }
 
 function printed(parts,c) {
+  // Two scraps taped to the tiles: one about the headphones, one about the milk.
+  const scrap=(part,w,h,at,turn,stock,rows)=>label(part,w,h,3600,at,[0,Math.PI/2,turn],(g,H)=>{
+    g.fillStyle=stock;g.fillRect(0,0,1000,H);
+    g.fillStyle="rgba(214,196,140,.55)";g.fillRect(385,0,230,92);
+    g.fillStyle="#1d3a4c";g.font="150px Note, cursive";
+    rows.forEach((row,i)=>g.fillText(row,500,215+i*158,900));
+  });
+  scrap(parts.headset,.104,.078,v(-3.7472,1.022,.985),.035,"#aea486",["Jack’s snapped in the","set. Leave it be.","Kit"]);
+  scrap(parts.west,.094,.072,v(-3.7472,1.030,2.085),-.05,"#a7a690",["Whoever had the last","of the milk: I know.","Nell"]);
   label(parts.brief,.211,.304,3880,v(.093,.936,-.363),[-Math.PI/2,-.126,0,"YXZ"],handwriting);
   label(parts.schedule,.211,.304,3580,v(-3.234,.921,-.683),[-Math.PI/2,Math.PI/2+.098,0,"YXZ"],(g,h)=>bandPlan(g,h,c));
   label(parts.service,.211,.304,3580,v(3.261,.920,1.411),[-Math.PI/2,-Math.PI/2-.134,0,"YXZ"],serviceSheet);
-  label(parts.chart,1.16,.817,1500,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>pilotChart(g,h,c));
+  const chart=label(parts.chart,1.16,.817,1500,v(-3.6,1.71,1.77),[0,Math.PI/2,0],(g,h)=>pilotChart(g,h,c));
+  if(prints.chart){
+    const sheet=new Image();
+    sheet.onload=()=>{pilotChart(chart.material.map.image.getContext("2d"),1000*.817/1.16,c,sheet);chart.material.map.needsUpdate=true};
+    sheet.src=asset(prints.chart);
+  }
   label(parts.index,.458,.225,1480,v(3.092,.952,-1.509),[-Math.PI/2,-Math.PI/2-.02,0,"YXZ"],(g,h)=>{
     paper(g,h);
     g.font="bold 58px monospace";
@@ -272,9 +287,10 @@ function snapshot(parts,view){
     fragmentShader:`uniform sampler2D picture;uniform vec4 crop;varying vec2 at;
       void main(){
         vec3 c=texture2D(picture,crop.xy+at*crop.zw).rgb;
-        float l=pow(dot(c,vec3(.3,.55,.15)),.62);
+${prints.locker?"":`float l=pow(dot(c,vec3(.3,.55,.15)),.62);
         c=mix(vec3(l),pow(c,vec3(.7)),.30)*vec3(.98,.87,.70)*.72+vec3(.085,.062,.040);
         vec2 e=min(at,1.-at);c*=.86+.14*smoothstep(0.,.25,min(e.x,e.y));
+        `}
         gl_FragColor=vec4(c*.82,1.);
         #include <colorspace_fragment>
       }`}));

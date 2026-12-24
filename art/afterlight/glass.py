@@ -4,6 +4,7 @@ from math import exp
 from benchwork import worktop, bath_service, nickel
 from forms import loft
 from watch import lead
+from stores import reagent
 
 white = material('Glaze porcelain','c2ccc6',.28,.10,coat=.28)
 rim = material('Borosilicate edge','bad8db',.14,.67,coat=.55)
@@ -126,7 +127,7 @@ def rack():
                 cyl(a,0,.026+j*.024,.082,.004,lens)
                 ring(a,0,.026+j*.024,.085,.0035,brass)
         for i,(x,y,turn) in enumerate([(.31,.27,.15),(.472,.305,-.14),(.578,.201,-.31)]):
-            with group((x,y,.919),(0,0,turn)):jar(0,0,0,.191,amber,["A","B","C"][i])
+            with group((x,y,.919),(0,0,turn)):reagent(.041,.158,'brown',(3,8,10)[i],0,.7)
 
 def bath():
     with item('bath'),up_close(),group((-1.115,.213,.919)):

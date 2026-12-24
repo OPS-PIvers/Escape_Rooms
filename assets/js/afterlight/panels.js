@@ -266,7 +266,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       content="<p>The report goes to the harbour office with your name on it. Two things have to go with it.</p>"+ticks(items)+(s.beats.includes("vale")?radioLog({...s,beats:["vale"]},c):"");
     }
     else{
-      const pages=[["finding","1 · What failed"],["proof","2 · What proves it"],["also","3 · What else goes"]];
+      const pages=[["finding","1 · What failed"],["proof","2 · Proof"],["also","3 · What else"]];
       content=`<div class="tabs">${pages.map(([k,t])=>button("wirePage:"+k,t,"",`aria-pressed="${wirePage===k}"${k!=="finding"&&s.finding===null?" disabled":""}`)).join("")}</div>`+
         {finding:()=>`<p>Name the fault. You can change your mind until you signal.</p>
           <div class="pair">${[...causes,"No report"].map((t,i)=>button("finding:"+i,t,"",`aria-pressed="${(s.finding??3)===i}"`)).join("")}</div>${clipping(c,s)}`,

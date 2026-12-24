@@ -78,6 +78,8 @@ LAYOUT = dict(
         "borosilicate+rack", "borosilicate+glassware", "borosilicate+bath",
         "bath+feed0", "bath+feed1", "bath+feed2", "mov-focus+scope", "fresnel+signal",
         "receiver+telephone", "mov-sealbroken+mov-sealwhole",  # one of the two shows
+        "glassware+stock",
+        "desk+scope", "desk+rack",  # their plugs are in the island's sockets
         "desk+mov-tray", "desk+wash", "basket+landing", "basket+borosilicate",
         "mov-tune+radio", "mov-shades+telescope",
         "mov-held+polar", "mov-ring+polar", "mov-held+mov-ring",  # the ring and what it grips

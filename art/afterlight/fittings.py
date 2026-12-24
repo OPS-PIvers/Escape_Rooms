@@ -10,7 +10,7 @@ crown = material('Crown glass','cfe6df',.06,.1,coat=.9)
 mirror = material('Silvered dish','d9d6cc',.12,.6)
 soot = material('Lamp black','0c0d0d',.8)
 lining = material('Coat lining','3a2f22',.9)
-oilskin = material('Oilskin ochre','c98a16',.4,coat=.35)
+oilskin = material('Oilskin ochre','c98a16',.5,coat=.3)
 wellington = material('Wellington rubber','20271f',.42,coat=.2)
 zinc = material('Soft lead','8b9195',.46,.62)
 canvas_ = material('Suitcase fibre','5d3420',.5,speckle=22,micro=300,coat=.08)
@@ -81,10 +81,23 @@ def desk_microphone():
         box(0,-.0555,0,.0025,.0025,.062,silver,.0006)
 
 
+def turned_seat(profile,m,n=56):
+    """A round seat cut from flat boards: turned like a lathe piece, but the
+    grain runs straight across it. Profile from the underside to the middle."""
+    pts=[];uv=[];faces=[]
+    for r,z in profile:
+        for i in range(n):
+            a=i*tau/n;x,y=r*cos(a),r*sin(a);pts.append((x,y,z));uv.append((.75+x*.62,.13+y*.62+z*.8))
+    for j in range(len(profile)-1):
+        for i in range(n):
+            k=j*n;faces.append((k+i,k+(i+1)%n,k+n+(i+1)%n,k+n+i))
+    mesh('Seat',pts,faces,m,True,uv)
+
 def lab_stool(seat=.62):
     """Dished beech seat on four splayed tubes and a worn foot ring."""
     studio.mark('seat',seat=seat)
-    lathe(0,0,seat-.034,[(0,0),(.15,0),(.168,.008),(.172,.02),(.166,.032),(.15,.034),(.08,.027),(0,.025)],beech,56)
+    with group((0,0,seat-.034)):
+        turned_seat([(.0004,0),(.08,0),(.150,0),(.160,.003),(.168,.008),(.1715,.014),(.172,.020),(.170,.027),(.166,.032),(.159,.0342),(.15,.0340),(.13,.0312),(.105,.0282),(.075,.0262),(.04,.0252),(.0004,.0250)],beech)
     ring(0,0,seat-.041,.128,.008,iron)
     for i in range(4):
         a=pi/4+i*pi/2

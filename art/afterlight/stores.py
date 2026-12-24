@@ -5,7 +5,7 @@ import random
 from workshop import *
 from forms import loft, rrect
 
-brown_glass=material('Liquid brown glass','8a3d0c',.05)
+brown_glass=material('Liquid brown glass','6e2c07',.05)
 green_glass=material('Liquid green glass','5f9a7c',.05)
 clear_glass=material('Borosilicate wall','bad8db',.14,.67,coat=.55)
 label_=material('Bottle label','d9cda8',.8)
@@ -76,8 +76,12 @@ def reagent(r,h,kind,tag,turn=0,fill=.7):
             lathe(0,0,h-.016,[(neck*1.24,0),(neck*1.34,.001),(neck*1.36,.020),(neck*1.28,.0235),(0,.0240)],stopper,40)
             for i in range(28):
                 a=i*tau/28;box(neck*1.355*sin(a),neck*1.355*cos(a),h-.006,.0016,.0014,.0150,stopper,.0003,(0,0,-a))
-        names=('NaCl','CaCO','KBr','CuSO','Na SO','AgNO','HCl','NH Cl')
-        tag_wrap(r,s*.50,s*.52,label_ if tag%4 else label_old,2.1+.12*(tag%3),names[tag%8],True,min(.017,r*.42))
+        # Whatever light spoils goes in the coloured glass. The three powders
+        # match what the clear bottles show: white, yellow and blue-green.
+        names=[('NaCl','KBr','CaCO₃'),('S','S','S'),('CuCO₃','CuCO₃','CuCO₃')][tag%3] if kind=='clear' else \
+              ('AgNO₃','KI','H₂O₂','AgNO₃','NH₃','KMnO₄','HNO₃','I₂')
+        name=names[tag//3%3] if kind=='clear' else names[tag%8]
+        tag_wrap(r,s*.50,s*.52,label_ if tag%4 else label_old,2.1+.12*(tag%3),name,True,min(.017,r*.42))
 
 def tin(r,h,m,word):
     lathe(0,0,0,[(0,0),(r*.97,0),(r,.003),(r,h-.030),(0,h-.030)],m,48)
