@@ -1,6 +1,6 @@
 # The Second Copy: design
 
-**Status:** the whole wing is built: all six galleries, the finale, eight endings, read-aloud, completion codes, the teacher builder and the offline file. **It isn't released.** The 6th grade team and the district's American Indian education staff still have to read every label, letter, account and question before students see it (section 9), so the menu card stays marked *In progress*. Sections 1 to 11 are the design as agreed; section 14 lists what was built and where it differs.
+**Status:** the whole wing is built: all six galleries, the finale, eight endings, read-aloud, completion codes, the teacher builder and the offline file. **Its text is approved:** Paul confirmed the sign-off in section 9 on Dec 24, 2026, and the menu card's *In progress* tag came off that day. Sections 1 to 11 are the design as agreed; section 14 lists what was built and where it differs.
 
 **What it is:** a baked escape room for the end-of-year review in 6th grade Minnesota Studies. A student on a field trip is left behind in an unnamed state history museum. Six galleries cover the whole year, following the order of *Northern Lights*. Each gallery has a puzzle built from that unit's history, followed by a review question.
 
@@ -282,7 +282,7 @@ All six galleries follow the same pattern. The puzzle opens a lock, a question c
 4. No puzzle rewards land loss, violence or removal. Puzzles reward reading and putting things in order.
 5. Native nations appear in the present, not only the past: sovereignty, treaty rights today and the eleven Tribal Nations.
 6. Words: *Dakota*; *Anishinaabe (Ojibwe)*, as in the standards; *U.S.-Dakota War of 1862*. Place names are *Bdote* and *Mni Sóta Makoce*. Spellings are checked by the American Indian education staff.
-7. **Sign-off:** the 6th grade team and the district's American Indian education staff approve all gallery text, letters, accounts and the question bank before the room is released.
+7. **Sign-off:** the 6th grade team and the district's American Indian education staff approve all gallery text, letters, accounts and the question bank before the room is released. Paul confirmed that approval on Dec 24, 2026. New lines on Dakota or Anishinaabe history need it again.
 
 ## 10. Images
 
@@ -380,7 +380,7 @@ Every phase goes through `.claude/skills/verify-room/SKILL.md` until all gates p
 | `walkmap.py`, `env.py` | The walkable grid and where furniture feet stand, for their contact shadows (`assets/second_copy/walk.json`), and the reflection probe |
 | `catalog.py` | The museum contact sheet |
 
-New props are in the shared kit, `art/kit/props/museum.py` and `art/kit/props/exhibits.py`, and listed in `art/CATALOG.md`. `SECOND_COPY_ONLY=g4,hall` builds only those parts for a quick look.
+New props are in the shared kit, `art/kit/props/museum.py`, `exhibits.py` and `entrance.py`, and listed in `art/CATALOG.md`. `SECOND_COPY_ONLY=g4,hall` builds only those parts for a quick look.
 
 ### The game (`second_copy.html`, `assets/js/second_copy/`)
 
@@ -437,9 +437,7 @@ node tools/room_shots.cjs second_copy
 
 ### Still open
 
-- **Staff review** of all text (section 9). Nobody outside this project has read Galleries IV to VI.
 - **A classroom pilot.** The 45- and 75-minute clocks are estimates.
-- **Optional pictures:** prompts 15 and 16 in [IMAGES.md](IMAGES.md).
 
 ## Sources
 

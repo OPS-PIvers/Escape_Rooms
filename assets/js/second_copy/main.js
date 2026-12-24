@@ -497,6 +497,10 @@ function interact(name, p, at = s.player) {
       return read("cartBoard");
     case "work-order":
       return read("workOrder");
+    case "hall-clock":
+    case "hall-clock-hour":
+    case "hall-clock-minute":
+      return look("hall-clock", () => article.insertAdjacentHTML("beforeend", "<p>It says " + timeText(minutes()) + ".</p>"));
     case "fire-doors":
       return game.fireDoors();
     case "cart":
