@@ -3,6 +3,13 @@
   src: url("../archive/fonts/goudy-bookletter-1911.woff2") format("woff2");
   font-display: swap;
 }
+/* Goudy's own 1 is drawn like a small capital I. This one has a flag. */
+@font-face {
+  font-family: Goudy;
+  src: url("../archive/fonts/archive-one.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0031;
+}
 @font-face {
   font-family: Ink;
   src: url("../archive/fonts/la-belle-aurore.woff2") format("woff2");
@@ -1050,8 +1057,17 @@ article .entry {
     0 5px 7px #140a025e;
   transform: rotate(-5deg);
 }
+/* Roman numerals are unreadable in the handwriting face. */
+.numerals {
+  font:
+    0.8em Type,
+    monospace;
+  letter-spacing: 0.06em;
+}
 .grille-art i {
   position: absolute;
+  font-family: Type, monospace;
+  font-style: normal;
   background: #ebdcbd;
   font-size: 12px;
   width: 22px;
@@ -1470,6 +1486,37 @@ dialog.chart {
 }
 .relay .union {
   top: 87.5%;
+}
+/* The union line is addressed to one branch. */
+.branches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-width: 390px;
+  margin: 0 auto 12px;
+}
+.branches span {
+  grid-column: 1 / -1;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font: 600 11px system-ui;
+  color: #f5db9e;
+}
+.branches button {
+  margin: 0;
+  padding: 0 4px;
+  min-height: 43px;
+  letter-spacing: 0;
+  font: 600 12px system-ui;
+  border: 1px solid #8b653d;
+  background: #1c1811;
+  color: #d9b57d;
+}
+.branches button[aria-pressed="true"] {
+  background: #35513f;
+  border-color: #a2ebb9;
+  color: #e9ffee;
 }
 .board article p {
   font:
@@ -2492,4 +2539,79 @@ dialog.howto {
 dialog.howto article > button:last-child {
   display: block;
   margin: 0 auto;
+}
+
+/* A phone held sideways: the board stands on the left at full height, with
+   its words and buttons beside it, so nobody scrolls in mid-puzzle. */
+@media (max-height: 530px) and (min-aspect-ratio: 14/10) {
+  .welcome-copy h1 {
+    font-size: 46px;
+    margin: 5px 0;
+  }
+  .welcome-copy p {
+    max-width: 47ch;
+    font-size: 16px;
+    line-height: 1.36;
+    margin: 9px 0 12px;
+  }
+  .pace {
+    margin: 0 0 12px;
+  }
+  dialog.chart,
+  dialog.board:has(.relay) {
+    --tall: calc(92dvh - 34px);
+    padding: 17px 18px;
+  }
+  dialog.chart {
+    --wide: calc(var(--tall) * 576 / 475);
+    width: min(94vw, calc(var(--wide) + 330px));
+  }
+  dialog.board:has(.relay) {
+    --wide: calc(var(--tall) / 0.8);
+    width: min(94vw, calc(var(--wide) + 310px));
+  }
+  dialog:is(.chart, .board:has(.relay)) article {
+    position: relative;
+    box-sizing: border-box;
+    min-height: var(--tall);
+    padding-left: calc(var(--wide) + 20px);
+    align-content: center;
+  }
+  .chart .pilot-chart,
+  .board .relay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--wide);
+    max-width: none;
+    margin: 0;
+  }
+  .relay .switches {
+    width: 80%;
+  }
+  .relay .source {
+    left: 0;
+  }
+  .branches {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  /* The safe's dial and the telephone's stand beside their buttons too. */
+  dialog:has(.dial, .rotary) {
+    padding: 17px 18px;
+    width: min(94vw, 620px);
+  }
+  dialog:has(.dial, .rotary) article {
+    position: relative;
+    box-sizing: border-box;
+    min-height: calc(92dvh - 34px);
+    padding-left: 272px;
+    align-content: center;
+  }
+  article > :is(.dial, .rotary) {
+    position: absolute;
+    left: 134px;
+    top: 50%;
+    margin: 0;
+    translate: -50% -50%;
+  }
 }

@@ -3,11 +3,12 @@ import { bindLook } from "./kit/look.js";
 import { loadSet } from "./archiveModel.js";
 import { safe } from "./archiveProps.js";
 import { atmosphere } from "./archiveAtmosphere.js";
-import { ease, safeSwing, startPose, swing, walk } from "./archiveWalk.js";
+import { ease, HINGES, safeSwing, startPose, swing, walk } from "./archiveWalk.js";
 import { riverScene } from "./archiveRiver.js";
 import { mixScene } from "./archiveSound.js";
 import { rangeBoard } from "./archiveSight.js";
 import { curios } from "./archiveCurios.js";
+import { daylight, shade } from "./archiveShade.js";
 
 const { clamp, lerp } = T.MathUtils;
 const $ = (selector) => document.querySelector(selector);
@@ -33,8 +34,9 @@ function mount(scene, parts) {
     obj.attach(parts[name]);
     return obj;
   }
-  const office = pivot("office-door", 0.618, 0, 3.079);
-  const gate = pivot("gate", 0.593, 0, 10.176);
+  const [office, gate] = ["office-door", "gate"].map((name) =>
+    pivot(name, HINGES[name].x, 0, HINGES[name].z),
+  );
   const hatch = pivot("clock-hatch", 2.465, 0.383, 1.592);
   const bob = pivot("pendulum", 2.408, 1.812, 1.88);
   const hour = pivot("hour", 2.338, 2.26, 1.856);
@@ -216,13 +218,13 @@ export async function createView({
     scene,
     software,
     Math.min(16, renderer.capabilities.getMaxAnisotropy()),
-    { onProgress: progress },
+    { ...(await shade()), onProgress: progress },
   );
   const { parts, uniforms } = model;
   const water = riverScene(scene, parts, uniforms);
   const setScale = rangeBoard(parts.sight);
   const { pose, drawers, animate, arrange } = mount(scene, parts);
-  const air = atmosphere(scene, model.harbour);
+  const air = atmosphere(scene, uniforms);
   const setDecoy = curios(
     scene,
     Math.min(16, renderer.capabilities.getMaxAnisotropy()),
@@ -328,6 +330,7 @@ export async function createView({
     // A returning player can have a saved position inside a repositioned
     // pedestal. Resolve against the current set before drawing the first frame.
     walk(player, 0, 0, pose, drawers);
+    uniforms.day.value = daylight(s);
     arrived = water(s, 5, 0, s.gateOpen).arrived;
     $("#crouch").setAttribute("aria-pressed", String(player.crouch));
     uniforms.torch.value = 0;
@@ -669,6 +672,8 @@ export async function createView({
     scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();
     uniforms.lamp.value = pose.lamp;
+    uniforms.gate.value = swing(pose.gate);
+    uniforms.day.value = daylight(s);
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
     air(uniforms.seconds.value, pose.lamp);
     renderer.render(scene, camera);

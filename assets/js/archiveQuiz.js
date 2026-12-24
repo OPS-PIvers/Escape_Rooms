@@ -11,7 +11,7 @@ export const lockNames = {
   door: "Office door",
   safe: "Sterling safe",
   trunk: "Dispatch case",
-  gate: "Quay gate",
+  gate: "Quay door",
   signal: "Signal bell",
   launch: "The launch",
 };

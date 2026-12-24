@@ -34,7 +34,7 @@ export function bearing(from, to) {
     wrap(Math.round((Math.atan2(endX - x, y - endY) * 6) / Math.PI), 12) || 12
   );
 }
-const routes = [
+export const routes = [
   [2, 0, 4, 6],
   [5, 0, 1, 6],
   [1, 2, 6, 4],
@@ -72,17 +72,48 @@ function shuffle(list, next) {
   }
   return out;
 }
-// The telegram's origin decides which correction the clock needs.
+// The telegram's origin decides which correction the clock needs. `ahead` is
+// how many minutes the sender's clock runs ahead of Greenwich. Dutch clocks
+// really did run twenty minutes ahead of London until 1940.
 export const cities = [
-  { city: "Hamburg", office: "Reichspost", desk: "HAMBURG CENTRAL", zone: 1 },
-  { city: "Lisbon", office: "Correios", desk: "LISBOA CENTRAL", zone: 0 },
+  {
+    city: "Hamburg",
+    office: "Reichspost",
+    desk: "HAMBURG CENTRAL",
+    agent: "BRANDT",
+    ahead: 60,
+  },
+  {
+    city: "Rotterdam",
+    office: "Rijkstelegraaf",
+    desk: "ROTTERDAM",
+    agent: "DE WIT",
+    ahead: 20,
+  },
   {
     city: "Port Said",
     office: "Eastern Telegraph Co.",
     desk: "PORT SAID",
-    zone: 2,
+    agent: "HADDAD",
+    ahead: 120,
   },
 ];
+// Cases saved as edition 2 could be wired from Lisbon, which needed no sum.
+const lisbon = {
+  city: "Lisbon",
+  office: "Correios",
+  desk: "LISBOA CENTRAL",
+  agent: "MOREIRA",
+  ahead: 0,
+};
+export const aheadText = ({ ahead }) =>
+  ahead === 0
+    ? "on the same time as"
+    : (ahead === 60
+        ? "one hour"
+        : ahead === 120
+          ? "two hours"
+          : ahead + " minutes") + " ahead of";
 export const deskDrawers = [
   "desk-0-0",
   "desk-0-1",
@@ -93,54 +124,66 @@ export const deskDrawers = [
 ];
 const deskItems = ["receipt", "passes", "telegram", "winder", "spools", "repair"];
 // Hiding places for the optional secrets: the piece that is searched, where
-// in the building it is, how the find is described and whether you must
-// crouch to reach it.
+// in the building it is, how the find is described, whether you must crouch
+// to reach it, and how a crew member who hid something there would put it.
 export const spots = [
-  ["inkwell", "office", "under the felt base of the inkwell"],
-  ["stamp", "office", "inside the hollow handle of the rubber stamp"],
-  ["daybooks", "office", "between the stubs of the cut November pages"],
-  ["pen", "office", "rolled inside the cap of the fountain pen"],
-  ["spectacles", "office", "folded into the spectacle case"],
-  ["saucer", "office", "taped beneath the saucer"],
-  ["chair", "office", "pushed down behind the seat cushion"],
-  ["painting", "office", "tucked behind the frame of the portrait"],
-  ["map", "office", "slipped behind the lower roller of the old chart"],
-  ["window", "office", "wedged in the gap under the window sash"],
-  ["parcels", "office", "inside a bundle of customs declarations"],
-  ["west-case", "office", "behind the bottom row of box files", true],
-  ["ladder", "office", "hooked under the top step of the library ladder"],
-  ["palm", "office", "pressed into the soil of the potted palm", true],
-  ["books", "office", "hollowed into a volume of trade circulars"],
-  ["coat", "office", "sewn into the lining of the overcoat"],
-  ["sideboard", "office", "in the cutlery tray of the sideboard"],
-  ["cupboard", "office", "behind the cash box in the sideboard cupboard"],
-  ["desk", "office", "pinned under the desk’s kneehole", true],
-  ["directory", "office", "behind the exchange directory"],
-  ["orders", "gallery", "behind a notice on the gallery board"],
-  ["dispatch", "gallery", "inside the cable office pigeonhole"],
-  ["gallery", "gallery", "behind a framed print in the gallery"],
-  ["freight", "quay", "between the slats of a customs crate"],
-  ["berths", "quay", "behind the tender signal board"],
-  ["landing", "quay", "under a loose plank of the landing stage", true],
+  ["inkwell", "office", "under the felt base of the inkwell", false, "under the well Hale dips his pen in"],
+  ["stamp", "office", "inside the hollow handle of the rubber stamp", false, "in the thing that says every debt is paid"],
+  ["daybooks", "office", "between the stubs of the cut November pages", false, "where the November pages used to be"],
+  ["pen", "office", "rolled inside the cap of the fountain pen", false, "inside the pen that struck us off"],
+  ["spectacles", "office", "folded small under the reading glasses", false, "with the glasses Hale can’t read without"],
+  ["saucer", "office", "taped beneath the saucer", false, "under your coffee"],
+  ["chair", "office", "pushed down behind the seat cushion", false, "down the back of the director’s seat"],
+  ["painting", "office", "tucked behind the frame of the portrait", false, "behind the first Argosy, over the safe"],
+  ["map", "office", "slipped behind the lower roller of the old chart", false, "behind the ocean, above the crew cards"],
+  ["window", "office", "wedged in the gap under the window sash", false, "in the draught by the river window"],
+  ["parcels", "office", "inside the lid of a box file", false, "in with the box files"],
+  ["west-case", "office", "behind the bottom row of ledgers", true, "behind the lowest row of ledgers, on your knees"],
+  ["ladder", "office", "hooked under the top step of the library ladder", false, "under the highest step in the office"],
+  ["palm", "office", "pressed into the soil of the potted palm", true, "in the only soil in the building"],
+  ["books", "office", "hollowed into a volume of trade circulars", false, "in a book nobody has ever opened"],
+  ["coat", "office", "sewn into the lining of the overcoat", false, "in the coat Hale means to travel in"],
+  ["sideboard", "office", "in the cutlery tray of the sideboard", false, "with the spoons"],
+  ["cupboard", "office", "behind the cash box in the sideboard cupboard", false, "behind the empty cash box"],
+  ["desk", "office", "pinned under the desk’s kneehole", true, "where Hale’s knees go"],
+  ["directory", "office", "behind the exchange directory", false, "behind the list of extensions"],
+  ["orders", "gallery", "behind a notice on the staff board", false, "behind the notices nobody reads"],
+  ["dispatch", "gallery", "inside the wire office pigeonhole", false, "where the wires are pinned up"],
+  ["gallery", "gallery", "behind the masters’ board", false, "behind the names in gold"],
+  ["freight", "quay", "between the slats of a customs crate", false, "in a crate that rings hollow"],
+  ["berths", "quay", "behind the tender signal board", false, "behind the four boats"],
+  ["landing", "quay", "under a loose plank of the landing stage", true, "under the boards at Stage 4"],
 ];
+// Evidence turns up where it would have been dropped: the envelope and the
+// blotter near the desk, the crumpled note where someone threw it, and the
+// page from the porter’s book with the other papers.
+const dropped = {
+  ink: ["inkwell", "pen", "stamp", "saucer"],
+  hand: ["desk", "daybooks", "books", "spectacles"],
+  habit: ["chair", "palm", "coat", "window", "freight"],
+  shift: ["directory", "orders", "dispatch", "parcels"],
+};
 // Office staff who could have sold the crew to the director. Each case puts
-// four of them in the frame and gives them different particulars.
+// four of them in the frame and gives them different particulars. Everyone
+// has a reason (third) and a price (fourth), so motive alone settles nothing.
 export const staff = [
-  ["Edwin Pryce", "Chief clerk"],
-  ["Mabel Bellamy", "Typist"],
-  ["Joseph Doyle", "Night porter"],
-  ["Ruth Marsh", "Cashier"],
-  ["Arthur Quill", "Tally clerk"],
-  ["Nora Fenn", "Telephonist"],
-  ["Percy Lumb", "Office boy"],
-  ["Hilda Crane", "Bookkeeper"],
+  ["Edwin Pryce", "Chief clerk", "Twice passed over for the board. Hale has hinted at a seat.", "a seat on the board"],
+  ["Mabel Bellamy", "Typist", "Types Hale’s private letters. Her brother owes the company forty pounds.", "her brother’s forty pounds"],
+  ["Joseph Doyle", "Night porter", "Found asleep on duty in June. Hale said he’d forget it.", "one night’s sleep in June, forgotten"],
+  ["Ruth Marsh", "Cashier", "The till was eleven pounds short in August. Nobody reported it.", "eleven pounds from the till, forgotten"],
+  ["Arthur Quill", "Tally clerk", "Wanted Elsie Nash’s post for years. It’s vacant now.", "Elsie Nash’s desk"],
+  ["Nora Fenn", "Telephonist", "Works the exchange. Hale tips her for anything interesting.", "a pound for every call she listened to"],
+  ["Percy Lumb", "Office boy", "Fifteen. He’s been promised a clerk’s desk by Christmas.", "a clerk’s desk by Christmas"],
+  ["Hilda Crane", "Bookkeeper", "Signed the coal docket for a voyage that never happened.", "his silence about the coal docket"],
 ];
 export const traits = {
   ink: ["blue", "black", "violet", "red"],
   hand: ["left", "right"],
-  habit: ["pipe", "cigarettes", "snuff", "peppermints"],
+  habit: ["peppermints", "lavender water", "liniment", "coal-tar soap"],
   shift: ["day", "late"],
 };
+// Where the twelve pay their union dues. The cable has to go to the right one.
+export const branches = ["Poplar", "Limehouse", "Wapping", "Rotherhithe"];
 export const crewSize = 12;
 export const talliesPerCase = 5;
 function informant(next) {
@@ -172,7 +215,8 @@ function informant(next) {
       };
   }
 }
-export function makeCase(seed, edition = 2) {
+export const currentEdition = 3;
+export function makeCase(seed, edition = currentEdition) {
   const next = stream(seed);
   const hamburg = 20 * 60 + next(39) * 5;
   const interval = 15 + next(6) * 5;
@@ -192,7 +236,8 @@ export function makeCase(seed, edition = 2) {
   } while (new Set(candidates).size !== 4);
   const file = candidates[heading];
   const extension = 420 + next(196);
-  const route = routes[next(routes.length)];
+  const leg = next(routes.length);
+  const route = routes[leg];
   const bearings = route.slice(1).map((to, i) => bearing(route[i], to));
   // Variants draw from their own stream, so a seed keeps its original route.
   let h = (seed ^ 0x5bd1e995) >>> 0;
@@ -200,11 +245,13 @@ export function makeCase(seed, edition = 2) {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   const extra = stream(h ^ (h >>> 16));
   const varied = edition >= 2;
-  const origin = varied ? cities[extra(cities.length)] : cities[0];
+  const origin = varied
+    ? (edition >= 3 ? cities : [cities[0], lisbon, cities[2]])[extra(3)]
+    : cities[0];
   const source = varied && extra(2) ? "ribbon" : "grille";
   const placed = varied ? shuffle(deskItems, extra) : deskItems;
   const drawers = Object.fromEntries(deskDrawers.map((d, i) => [d, placed[i]]));
-  const solution = wrap(hamburg - origin.zone * 60 + interval, 720);
+  const solution = wrap(hamburg - origin.ahead + interval, 720);
   // Telegraphy line tiles are clockwise quarter-turns from their as-wired pose.
   const offsets = Array.from({ length: 16 }, () => 1 + next(3));
   const [boat, call] = tenders[next(tenders.length)];
@@ -241,19 +288,33 @@ export function makeCase(seed, edition = 2) {
     extra,
   ).slice(0, talliesPerCase);
   const secrets = {};
-  crew.forEach((member, i) => (secrets[spots[hides[i]][0]] = ["tally", member]));
-  plot.clues.forEach(
-    ([kind], i) =>
-      (secrets[spots[hides[talliesPerCase + i]][0]] = ["clue", kind]),
+  let free = hides.map((i) => spots[i][0]);
+  if (edition >= 3)
+    for (const [kind] of plot.clues) {
+      const spot = free.find((name) => dropped[kind].includes(name));
+      secrets[spot] = ["clue", kind];
+      free = free.filter((name) => name !== spot);
+    }
+  crew.forEach((member, i) => (secrets[free[i]] = ["tally", member]));
+  if (edition < 3)
+    plot.clues.forEach(
+      ([kind], i) => (secrets[free[talliesPerCase + i]] = ["clue", kind]),
+    );
+  // Each of tonight's five knows where the next one hid their tally.
+  const leads = Object.fromEntries(
+    crew.map((member, i) => [member, { to: crew[(i + 1) % crew.length], spot: free[(i + 1) % crew.length] }]),
   );
   return {
+    edition,
     city: origin,
+    branch: branches[extra(branches.length)],
     source,
     drawers,
     ribbon,
     ...plot,
     crew,
     secrets,
+    leads,
     hamburg,
     interval,
     start,
@@ -262,6 +323,7 @@ export function makeCase(seed, edition = 2) {
     figures,
     file,
     extension,
+    leg,
     route,
     bearings,
     solution,
@@ -371,7 +433,7 @@ export function diagram(wiring) {
 export function newGame(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
   return {
     seed,
-    edition: 2,
+    edition: currentEdition,
     found: [],
     accused: null,
     seen: [],
@@ -392,12 +454,18 @@ export function newGame(seed = crypto.getRandomValues(new Uint32Array(1))[0]) {
     escaped: false,
     called: false,
     signals: [0, 0, 0, 0],
-    patch: makeCase(seed, 2).patch,
+    patch: makeCase(seed).patch,
     elapsed: 0,
     limit: 3600,
     warned: [],
     hints: 0,
+    // Which step each hint was spent on, and when the last one was read.
     hintLog: [],
+    hintAt: 0,
+    // Lesson slips that had a wrong answer crossed out.
+    struck: [],
+    // After dawn the player may carry on without the clock.
+    untimed: false,
     notebook: [],
     jotted: "",
     player: null,

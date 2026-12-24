@@ -307,6 +307,8 @@ def faces_seen(meshes, names, materials):
         pixels = np.empty(w * h * 4, "f4")
         image.pixels.foreach_get(pixels)
         k = w // 256
+        while w % k or h % k:
+            k -= 1
         small = pixels.reshape(h // k, k, w // k, k, 4)[..., :3].mean(axis=(1, 3))
         small = np.where(small < 0.04045, small / 12.92, ((small + 0.055) / 1.055) ** 2.4)
     rows = [palette(m) for m in materials]
@@ -321,8 +323,8 @@ def faces_seen(meshes, names, materials):
         f["rgb"] = colour[mat]
         if image:
             uv = v[faces][:, :, 6:8].mean(axis=1)
-            n = small.shape[0]
-            texel = small[(uv[:, 1] * n).clip(0, n - 1).astype(int), (uv[:, 0] * n).clip(0, n - 1).astype(int)]
+            m, n = small.shape[:2]
+            texel = small[(uv[:, 1] * m).clip(0, m - 1).astype(int), (uv[:, 0] * n).clip(0, n - 1).astype(int)]
             f["rgb"][printed[mat]] *= texel[printed[mat]]
         f["rgb"] = rules.sends_back(name, v[faces][:, :, :3].mean(axis=1), f["rgb"]).clip(0, 0.88)
         at = lm[faces].astype("f4")
@@ -403,6 +405,9 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
     start = 0
     for name, (v, _, _) in zip(names, meshes):
         rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)
+        # A room may also correct the light its lamps throw (the fourth channel).
+        if hasattr(rules, "touch_up_switched"):
+            rules.touch_up_switched(name, v, out[start : start + len(v), 3])
         start += len(v)
     return out[: len(verts)], out[len(verts) :]
 

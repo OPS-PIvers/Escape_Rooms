@@ -1,7 +1,9 @@
 """Optional Cycles cover, reflection probes and self-contained Blender source.
 
 The game camera is free to move. These small square renders supply material
-reflections, never the screen background during play.
+reflections, never the screen background during play. There is a set of six for
+each space, by night: the office, the passage, and Stage 4, whose sky is left
+transparent because the game draws it by the hour.
 """
 
 import argparse
@@ -34,6 +36,7 @@ from studio import (
     print_mat,
     ring,
     scene,
+    shader,
     text,
 )
 
@@ -45,6 +48,8 @@ VIEWS = {
     "ceiling": (180, 0),
     "floor": (0, 0),
 }
+# File prefix: where the six pictures are taken (archiveShade.js::boxed).
+PROBES = {"": (0, 0, EYE), "hall-": (0, -6.75, EYE), "quay-": (0, -12.5, EYE)}
 
 
 def reference_props():
@@ -100,6 +105,21 @@ def camera_cover(cam):
         (Vector((-0.6, 1.42, 1.18)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     )
     cam.data.angle = radians(81)
+    for o in data.objects:
+        if o.get("piece") != "window":
+            continue
+        if o.type == "LIGHT":
+            # Clear of the glazing bars and square to them, or it burns out
+            # their edges.
+            o.location.y -= 0.12
+            o.rotation_euler = Vector((0, -1, -0.02)).to_track_quat("-Z", "Y").to_euler()
+        elif o.active_material.name == "Thames at night":
+            # Stand the ship where this camera looks.
+            o.location.x += 0.72
+    # At this size a lamp mirrored in the panes reads as a stain on them.
+    for n in data.materials["Glazing"].node_tree.nodes:
+        if n.type == "MIX_SHADER":
+            n.inputs[0].default_value = 0
 
 
 def save_project(path):
@@ -131,6 +151,7 @@ def render():
     parser.add_argument("--env", action="store_true")
     parser.add_argument("--width", type=int, default=2304)
     parser.add_argument("--samples", type=int, default=32)
+    parser.add_argument("--size", type=int, default=256, help="Pixels along a reflection picture")
     parser.add_argument("--save", type=Path, help="Write the packed set as an editable .blend")
     args = parser.parse_args()
     if not (args.cover or args.env or args.save):
@@ -156,15 +177,35 @@ def render():
         scene.render.filepath = str((args.out / "desk.webp").resolve())
         bpy.ops.render.render(write_still=True)
     if args.env:
-        (args.out / "env").mkdir(exist_ok=True)
-        cam.location = (0, 0, EYE)
-        cam.data.angle = pi / 2
-        scene.render.resolution_x = scene.render.resolution_y = 192
-        scene.cycles.samples = 16
-        scene.render.image_settings.quality = 88
+        probes(cam, args.out / "env", args.size)
+
+
+def probes(cam, out, size):
+    out.mkdir(exist_ok=True)
+    cam.data.angle = pi / 2
+    scene.render.resolution_x = scene.render.resolution_y = size
+    scene.cycles.samples = 48
+    scene.render.image_settings.quality = 88
+    for o in data.objects:
+        # Neither the morning nor the launch has come yet.
+        if o.get("piece") in ("daybreak", "launch"):
+            o.hide_render = True
+    # From the passage the quay's glass is dark until dawn.
+    pane = shader(data.materials["Morning"])
+    pane.inputs["Emission Strength"].default_value = 0
+    pane.inputs["Base Color"].default_value = (0.012, 0.018, 0.034, 1)
+    for prefix, spot in PROBES.items():
+        cam.location = spot
+        if prefix == "quay-":
+            for o in data.objects:
+                sky = o.type == "LIGHT" and o.get("piece") == "landing"
+                if sky or o.get("piece") == "Waterfront - still preview":
+                    o.hide_render = True
+            scene.render.film_transparent = True
+            scene.render.image_settings.color_mode = "RGBA"
         for name, (x, z) in VIEWS.items():
             cam.rotation_euler = (radians(x), 0, radians(z))
-            scene.render.filepath = str((args.out / "env" / f"{name}.webp").resolve())
+            scene.render.filepath = str((out / f"{prefix}{name}.webp").resolve())
             bpy.ops.render.render(write_still=True)
 
 
