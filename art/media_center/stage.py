@@ -195,7 +195,24 @@ class Media(Rules):
             return 0.11
         # Daylight grazing a plain wall past the mullions comes through in
         # fine upright streaks.
-        return 0.05 if name == "building" else 0.0
+        if name == "building":
+            return 0.05
+        # The desk's front takes a blotch from every panel over the floor.
+        return 0.07 if name == "desk" else 0.0
+
+    def softness_top(self, name):
+        # A laptop's straight edge comes out in steps.
+        return 0.007 if name == "study-a" else 0.0
+
+    def softness_points(self, name):
+        return 0.03 if name.startswith(("lounge-", "sofa")) and not name.startswith("lounge-table") else 0.0
+
+    def longest_edge(self, obj, name, mat):
+        # The lounge's seats, which you walk between. Every point is one more
+        # for a Chromebook to draw, so nothing else.
+        if name.startswith("lounge-table") or not mat.name.split(".")[0].endswith((" felt", " vinyl", " fabric")):
+            return 0.0
+        return 0.12 if name.startswith("lounge-") and not name.startswith("lounge-tall") else 0.16 if name.startswith(("lounge-", "sofa")) else 0.0
 
     def softness_below(self, name, mat):
         # The windows' light comes up to the ceiling past the shades' cases

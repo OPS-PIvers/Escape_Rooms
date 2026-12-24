@@ -943,7 +943,7 @@ def _sofa_back(length, d, top, seat, lattice):
     """One run of a sectional's back along x, its flat outside at y = d/2.
     The front leans: 15 cm deep at the seat, 9 at the top. The pattern is
     printed on the front, the top and the outside."""
-    y1, foot, crown, low = d / 2, 0.17, 0.10, 0.27
+    y1, foot, crown, low = d / 2, 0.17, 0.10, 0.196
     lean = atan2(foot - crown, top - seat)
 
     def ring(x, inset):
@@ -1027,7 +1027,8 @@ def sectional(a=2.2, b=1.6):
         cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
         # A softly domed cushion on a straight-sided base.
         loft([rrect(w - 2 * i, h - 2 * i, 0.022, 5, z, cx, cy) for i, z in
-              ((0.004, seat - 0.205), (0, seat - 0.2), (0, seat - 0.022), (0.003, seat - 0.010), (0.010, seat - 0.002), (0.03, seat + 0.003), (0.10, seat + 0.006))],
+              ((0.004, seat - 0.205), (0, seat - 0.2), (0, seat - 0.022), (0.003, seat - 0.010), (0.010, seat - 0.002), (0.02, seat + 0.001),
+               (0.035, seat + 0.0035), (0.06, seat + 0.006), (0.10, seat + 0.0083), (0.15, seat + 0.0099), (0.20, seat + 0.0107), (0.25, seat + 0.011))],
              F.sofa_vinyl, name="Sofa seat")
         tube(rrect(w - 0.002, h - 0.002, 0.022, 5, seat - 0.03, cx, cy), 0.0024, F.sofa_vinyl, closed=True, res=1)
     # A recessed frame, and a foot under every joint.

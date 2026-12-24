@@ -52,7 +52,7 @@ class Atlas:
         size = (int(w * density) + 2, int(h * density) + 2)
         self.charts.append((size, p[0], b, c, n, dest, indices, soft * density))
 
-    def lay(self, flat, matrix, n, dest, loops, density):
+    def lay(self, flat, matrix, n, dest, loops, density, soft=0.0):
         """One chart over the whole of a flat face that isn't a rectangle (a
         round or oval table top): the rectangle round it, with every corner
         placed inside. flat: the corners in the object's own space."""
@@ -61,7 +61,7 @@ class Atlas:
         a, b, c = np.column_stack((frame, np.full(3, flat[0, 2], "f4"))) @ matrix[:3, :3].T + matrix[:3, 3]
         b, c = b - a, c - a
         size = (int(np.linalg.norm(b) * density) + 2, int(np.linalg.norm(c) * density) + 2)
-        self.charts.append((size, a, b, c, n, dest, (loops, (flat[:, :2] - lo) / (hi - lo)), 0.0))
+        self.charts.append((size, a, b, c, n, dest, (loops, (flat[:, :2] - lo) / (hi - lo)), soft * density))
 
     def arrange(self):
         self.width = getattr(rules, "atlas_width", 3072)
@@ -264,7 +264,7 @@ def build_meshes(charts):
         if rules.table_top(obj.name, name, mat):
             level = np.flatnonzero(normals[:, 2] > 0.9999)
             top = level[pos[level, 2] > pos[level, 2].max() - 1e-4]
-            charts.lay(pos[top], world, n[top[0]], lm, top, rules.density(name))
+            charts.lay(pos[top], world, n[top[0]], lm, top, rules.density(name), rules.softness_top(name))
             quads = [q for q in quads if q[0] not in top]
         if len(quads) and np.any(np.ptp(p, axis=0) > 0.12) and rules.charted(name, mat):
             density, soft = rules.density(name), rules.softness(name, mat)
@@ -278,6 +278,9 @@ def build_meshes(charts):
                 # Tops keep their contact shadows; only upright faces soften.
                 spread_by = soft if abs(facing[2]) < 0.5 else below if facing[2] < 0 else 0.0
                 charts.add(at, facing, lm, q, density, spread_by)
+        longest = rules.longest_edge(obj.name, name, mat)
+        if longest:
+            p, n, uv, lm, tri = finer(p, n, uv, lm, tri, longest)
         # Split very large sets spatially for frustum culling.
         zone = ""
         if name in rules.zoned:
@@ -289,6 +292,44 @@ def build_meshes(charts):
             (np.concatenate((p, n, uv, mi), axis=1), lm, tri, rules.in_preview(obj, name, p))
         )
     return materials, groups, np.array(lamps, np.float32)
+
+
+def finer(p, n, uv, lm, tri, longest):
+    """Halve every edge over `longest` metres on faces without a light
+    chart, until none is left. Those are lit at their corners only, and a big
+    panel's corners sit in the darkest places it has. Both faces along an edge
+    halve it at the same point, so no gaps open."""
+    for _ in range(7):
+        ends = np.roll(tri, -1, axis=1)
+        plain = (lm[tri] == 0).all(axis=(1, 2))[:, None]
+        cut = (np.linalg.norm(p[tri] - p[ends], axis=2) > longest) & plain
+        if not cut.any():
+            break
+        t, e = np.nonzero(cut)
+        a, b = tri[t, e], ends[t, e]
+        mid = np.full(tri.shape, -1)
+        mid[t, e] = len(p) + np.arange(len(t))
+        turned = n[a] + n[b]
+        turned /= np.maximum(0.00001, np.linalg.norm(turned, axis=1)[:, None])
+        p, n, uv = (np.concatenate(pair).astype(pair[0].dtype) for pair in
+                    ((p, (p[a] + p[b]) / 2), (n, turned), (uv, (uv[a] + uv[b]) / 2)))
+        lm = np.concatenate((lm, np.zeros((len(t), 2), lm.dtype)))
+        out = [tri[~cut.any(axis=1)]]
+        for first in range(3):
+            # Turn each triangle so the cases below read from corner `first`.
+            v, m = np.roll(tri, -first, axis=1), np.roll(mid, -first, axis=1)
+            c = m >= 0
+            one = c[:, 0] & ~c[:, 1] & ~c[:, 2]
+            two = c[:, 0] & c[:, 1] & ~c[:, 2]
+            for rows, pieces in ((one, ((v, 0, m, 0, v, 2), (m, 0, v, 1, v, 2))),
+                                 (two, ((m, 0, v, 1, m, 1), (v, 0, m, 0, v, 2), (m, 0, m, 1, v, 2)))):
+                for x, i, y, j, z, k in pieces:
+                    out.append(np.column_stack((x[rows, i], y[rows, j], z[rows, k])))
+        every = cut.all(axis=1)
+        v, m = tri[every], mid[every]
+        out += [m] + [np.column_stack((v[:, k], m[:, k], m[:, k - 1])) for k in range(3)]
+        tri = np.concatenate(out).astype(tri.dtype)
+    return p, n, uv, lm, tri
 
 
 def merge(parts):
@@ -428,12 +469,64 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
         hidden = flags[len(verts) :].astype(bool)
     start = 0
     for name, (v, _, _) in zip(names, meshes):
+        reach = rules.softness_points(name)
+        if reach:
+            here = slice(start, start + len(v))
+            out[here] = evened(v[:, :6], out[here], flags[here].astype(bool) if hidden is not None else None, reach)
         rules.touch_up(name, v, out[start : start + len(v), :3], bpy.data.materials)
         # A room may also correct the light its lamps throw (the fourth channel).
         if hasattr(rules, "touch_up_switched"):
             rules.touch_up_switched(name, v, out[start : start + len(v), 3])
         start += len(v)
     return out[: len(verts)], out[len(verts) :]
+
+
+def beside(v, size):
+    """For each box of a grid: its points, the points in and around the box,
+    their squared distances and which pairs face the same way."""
+    p, n = v[:, :3], v[:, 3:6]
+    boxes = defaultdict(list)
+    for i, key in enumerate(map(tuple, np.floor(p / size).astype(int))):
+        boxes[key].append(i)
+    around = [(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1)]
+    for (x, y, z), rows in boxes.items():
+        rows = np.array(rows)
+        others = np.concatenate([boxes[k] for i, j, l in around if (k := (x + i, y + j, z + l)) in boxes])
+        gap = ((p[rows, None] - p[None, others]) ** 2).sum(axis=2)
+        yield rows, others, gap, n[rows] @ n[others].T > 0.86
+
+
+def evened(v, light, gone, sigma):
+    """Vertex light spread over `sigma` metres among points that face the
+    same way. A shadow's edge across a cushion otherwise shows every triangle
+    it crosses, as a row of dark teeth. Points tucked into a crevice give
+    nothing."""
+    give = np.ones(len(v), "f4") if gone is None or gone.all() else np.where(gone, 0.01, 1).astype("f4")
+    # Look no further than the neighbouring boxes of the grid.
+    pairs = [(rows, others, np.exp(-0.5 * gap / sigma**2) * same) for rows, others, gap, same in beside(v, sigma * 2.5)]
+    # Many points stand close together along the rolled edges: count each by
+    # the room it has.
+    crowd = np.empty(len(v), "f4")
+    for rows, _, near in pairs:
+        crowd[rows] = near.sum(axis=1)
+    share, out = give / crowd, np.empty(light.shape, "f4")
+    for rows, others, near in pairs:
+        w = near * share[others]
+        out[rows] = w @ light[others].astype("f4") / w.sum(axis=1)[:, None]
+    return lifted(v, out, share, sigma * 3).round().clip(0, 255).astype(light.dtype)
+
+
+def lifted(v, light, share, sigma):
+    """Points under a cushion's edge are black, and pull teeth of shadow up
+    the panel behind it. Keep each at no less than about two fifths of the
+    light its brighter neighbours get (stored light is a fourth root)."""
+    out = light.copy()
+    for rows, others, gap, same in beside(v, sigma * 2.5):
+        near = light[others]
+        for c in range(light.shape[1]):
+            w = np.exp(-0.5 * gap / sigma**2) * same * share[others] * near[:, c] ** 4
+            out[rows, c] = np.maximum(out[rows, c], 0.8 * (w @ near[:, c]) / np.maximum(w.sum(axis=1), 1e-9))
+    return out
 
 
 def fill_hidden(charts, grid):

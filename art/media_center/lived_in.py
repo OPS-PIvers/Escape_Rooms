@@ -368,10 +368,10 @@ def lounge(xs, ovals, lower, booth_x, booths):
 
 
 def napkins():
-    """Napkins in a folded steel holder."""
-    box(0, 0, .004, .15, .10, .008, F.kick_steel, .002)
+    """Napkins in a folded black holder."""
+    box(0, 0, .004, .15, .10, .008, F.black_plastic, .002)
     for s in (-1, 1):
-        box(0, s * .045, .055, .15, .004, .11, F.kick_steel, .001)
+        box(0, s * .045, .055, .15, .004, .11, F.black_plastic, .001)
     for k in range(5):
         box(.001 * (k % 2), -.030 + .015 * k, .056 + .003 * (k % 3), .136, .0125, .094, F.copy_paper, .002)
 

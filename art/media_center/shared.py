@@ -156,6 +156,7 @@ from layout import CALLS, COVERS, POSTERS, call_box, cover_uv, fabric_uv, novel_
 from props import books as _books  # noqa: E402
 
 art.register(spine_art, {"spines": UV["spines"]})
+_books.no_repeats = True
 art.register(atlas, {"fabric.booth": fabric_uv(0), "fabric.lounge": fabric_uv(1), "fabric.sofa": fabric_uv(2)})
 art.register(atlas, {f"game.{i}.{c}": paper_uv("game", i) for i, (_, c) in enumerate(GAMES)})
 art.register(atlas, {"ream": paper_uv("ream", 0)})

@@ -51,7 +51,8 @@ def book_truck():
                 cyl(x + .012*s, y, height, .0065, .003, brass, rot=(0, pi/2, 0))
     for z in (.121, .606):
         box(0, 0, z, .82, .342, .021, F.honey, .004)
-        box(0, .158, z+.094, .82, .024, .172, F.honey, .003)
+        # Well down into the shelf: its rolled edge right at the top drew as dots.
+        box(0, .158, z+.085, .82, .024, .190, F.honey, .003)
         box(0, -.163, z+.024, .82, .018, .041, F.honey, .003)
         box(0, -.155, z-.033, .819, .019, .067, F.honey, .002)
 

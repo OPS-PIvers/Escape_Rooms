@@ -188,6 +188,7 @@ def floors():
         # The Half Caf is hard floor, like the cafeteria it opens from.
         tiled(hx0, hx1, hy0, hy1 - 0.03, 0.001, 1.22, "vinyl")
         # The strip where it meets the carpet, but for where the shelves stand.
+        tiled(PLAN_X0 - WALL, PLAN_X0, hy1 - 0.03, hy1, 0.001, 1.22, "vinyl")
         for a, b in ((PLAN_X0, -4.57), (-3.33, -2.56), (-1.22, hx1)):
             box((a + b) / 2, hy1 - 0.03, 0.003, b - a, 0.03, 0.006, alu, 0.001)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "papers", mat=carpet)
@@ -424,6 +425,13 @@ def front():
                 for a, b in [(Y1 + WALL, 7.72), (8.78, STUDY_Y)]:
                     box(x, (a+b)/2, HEIGHT/2, PART, b-a, HEIGHT, paint, 0)
                 box(x, 8.25, (HEIGHT+2.12)/2, PART, 1.06, HEIGHT-2.12, paint, 0)
+                # A steel frame lines the way through, like the room's other
+                # doors, trimmed on the booth's side. The case covers the lab's.
+                for y, s in ((7.72, 1), (8.78, -1)):
+                    box(x, y + s * .006, 1.06, PART + .002, .012, 2.12, frame_grey, .001)
+                    box(x - PART / 2 - .008, y - s * .019, 1.085, .016, .05, 2.17, frame_grey, .002)
+                box(x, 8.25, 2.114, PART + .002, 1.036, .012, frame_grey, .001)
+                box(x - PART / 2 - .008, 8.25, 2.139, .016, 1.148, .05, frame_grey, .002)
                 continue
             box(x, (Y1 + STUDY_Y) / 2 + WALL / 2, HEIGHT / 2, PART, STUDY_Y - Y1 - WALL, HEIGHT, paint, 0)
         # It stops at Room A's outer face: past that it lies in the same
@@ -644,6 +652,12 @@ def half_caf_walls():
             box(hx0 - 3.2, y, HEIGHT / 2, 6, 0.1, HEIGHT, paint, 0)
         with group((hx0, 0, 0), rot=(0, 0, pi / 2)):
             frame(m0, m1, OPEN_H + 0.3, depth=0.14)
+        # Study Room A's back, behind the counter: its base, turning the
+        # corner to the front wall's end, and the floor up to that.
+        back, corner = ROOM_A[0] - PART, PLAN_X0 - WALL
+        box((hx0 + corner) / 2, back - 0.006, 0.05, corner - hx0, 0.012, 0.1, trim_grey, 0.001)
+        box(corner + 0.006, (back + hy1) / 2 - 0.012, 0.05, 0.012, hy1 - back, 0.1, trim_grey, 0.001)
+        box((corner + PLAN_X0) / 2 + 0.006, hy1 - 0.006, 0.05, WALL + 0.012, 0.012, 0.1, trim_grey, 0.001)
     # Lockers down its far side, a classroom door between them.
     with item("corridor"), group((hx0 - 4.15, c, 0), rot=(0, 0, pi / 2)):
         for at, count in ((-2.28, 4), (1.24, 9)):

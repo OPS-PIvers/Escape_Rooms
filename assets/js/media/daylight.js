@@ -20,7 +20,7 @@ uniform float held;
 // is cool), so that much is taken out again as the banks come on. The print
 // lab and the recording booth keep their own warm lamps.
 vec3 standing(vec3 l,float on){
-  vec3 dark=l*mix(.42,1.12,smoothstep(.015,.30,dot(l,vec3(.3,.55,.15))));
+  vec3 dark=l*mix(.50,1.12,smoothstep(.015,.30,dot(l,vec3(.3,.55,.15))));
   float own=step(at.x,-5.7)*step(1.9,at.z)*step(at.z,8.7);
   float battery=(1.-own)*clamp((l.r-l.b)/.46,0.,l.r);
   vec3 lit=.5*max(l-battery*vec3(1.,.79,.54),0.);
@@ -93,8 +93,11 @@ export const albedo = `
   if(CLOTH){
     vec3 side=pow(abs(normalize(cross(dFdx(at),dFdy(at)))),vec3(6.));
     side/=side.x+side.y+side.z;
+    // From a distance the picture repeats across a seat as broad stripes: let
+    // the threads blend into plain cloth before they are too fine to see.
+    float far=smoothstep(.0008,.0021,length(fwidth(at)));
     float weave=side.x*cloth(at.zy)+side.y*cloth(at.xz)+side.z*cloth(at.xy);
-    albedo=mix(vec3(dot(albedo,vec3(.3,.55,.15))),albedo,.74)*mix(1.,weave,.9);
+    albedo=mix(vec3(dot(albedo,vec3(.3,.55,.15))),albedo,.74)*mix(1.,weave,.9*(1.-far));
   }
   if(CARPET){
     // Under the room's cream light the picture's navy reads as bright blue.
@@ -179,7 +182,7 @@ export const detail = `
     // Heavy basket-woven cloth: the threads stand up, and the sheen goes
     // where people's arms have been.
     vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
-    height+=.00020*cloth(q)*resolve(.0018,footprint);
+    height+=.00020*cloth(q)*resolve(.0011,footprint);
     albedo*=1.+.10*(noise3(local*6.)-.5);
   }else if(family==24){
     // Loop pile: the bright yarns stand up, with a little fuzz between.
@@ -275,7 +278,7 @@ export const finish = `
     float footprint=max(fwidth(dots.x),fwidth(dots.y));
     float radius=length(fract(dots)-.5);
     float hole=1.-smoothstep(.185,.32,radius);
-    c*=mix(1.-hole*.87,.841,smoothstep(.19,.87,footprint));
+    c*=mix(1.-hole*.87,.841,smoothstep(.15,.55,footprint));
   }
 `;
 

@@ -34,6 +34,9 @@ SPINE_T = 0.045
 # (material, uv, width, height) for its label, or None to leave it off
 # (art/media_center/shared.py).
 call_label = None
+# A room can keep the same title from standing twice within a shelf or so.
+no_repeats = False
+_shown = []
 _jackets = []
 _rng = Random(31)
 
@@ -74,7 +77,15 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
     vertices)."""
     rng = rng or _rng
     m = jackets()[j]
-    pic = spine_uv(j, rng.randrange(4), t)
+    variant = rng.randrange(4)
+    if no_repeats and imprint:
+        for _ in range(3):
+            if (j, variant) not in _shown:
+                break
+            variant = (variant + 1) % 4
+        _shown.append((j, variant))
+        del _shown[:-36]
+    pic = spine_uv(j, variant, t)
     if bound and t > 0.017:
         board = 0.0022
         # Page block, set back from the boards' edges. It starts behind the
