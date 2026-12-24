@@ -1,4 +1,4 @@
-// Avery's coat is a soft, empty shell. The lapels, pocket and scarf
+// Avery's coat is a soft, empty shell. The lapels and pocket
 // sit on the same side of the rail as the new satchel.
 import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, softBox, lathe, printed, standard, canvasMap, speckle, nameAll, contact } from "../kit/craft.js";
@@ -215,28 +215,6 @@ export function cloakroom(scene, parts) {
       ],
       0.01,
       wool,
-    );
-  }
-  const crimson = standard(0x8b2423, 0.02, 0.97);
-  bead(
-    g,
-    [
-      [0.252, -0.531, 0.073],
-      [0.27, -0.16, 0.052],
-      [0.241, 0.026, 0.051],
-      [0.202, -0.038, 0.043],
-      [0.203, -0.407, 0.058],
-    ],
-    0.028,
-    crimson,
-  );
-  for (let i = 0; i < 10; ++i) {
-    add(
-      g,
-      mesh(new T.CylinderGeometry(0.002, 0.002, 0.034 + (i % 4) * 0.007, 5), crimson),
-      0.228 + 0.005 * i,
-      -0.539,
-      0.071,
     );
   }
   // Just the ribbed head and thumb switch show above the welt.

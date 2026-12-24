@@ -8,7 +8,7 @@ import { atmosphere } from "./atmosphere.js";
 import { inspection } from "./inspect.js";
 import { verb } from "./focus.js";
 import { schoolwork, mapleLids } from "./schoolwork.js";
-import { schoolLight, schoolSurface } from "./light.js";
+import { schoolLight, schoolPower, schoolSurface } from "./light.js";
 import { slideViewer } from "./viewer.js";
 // The Last Lesson in 3D: drawing, looking, walking, climbing and crawling.
 // Adapted from Night Shift's archiveView.js: same software-GPU detection,
@@ -59,18 +59,6 @@ function mount(scene, parts) {
   });
   const axis = sum.divideScalar(Math.max(1, count)).sub(centre).normalize();
   if (!(axis.y > 0.5)) axis.set(0, 1, 0);
-  const tin = new T.MeshStandardMaterial({ color: 0x8c8270, metalness: 0.6, roughness: 0.45, side: T.DoubleSide });
-  const cap = (r) => {
-    const disc = new T.Mesh(new T.CircleGeometry(r, 40), tin);
-    disc.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), axis);
-    disc.position.copy(centre).addScaledVector(axis, -0.004);
-    disc.name = "globe";
-    scene.add(disc);
-    return disc;
-  };
-  cap(0.203);
-  const lidCap = cap(0.203);
-  lidCap.position.copy(centre).addScaledVector(axis, 0.004);
   const pivots = {
     globeAxis: axis,
     globeCentre: centre,
@@ -86,9 +74,22 @@ function mount(scene, parts) {
     trapdoor: pivot("trapdoor", (W.TRAP[0] + W.TRAP[1]) / 2, 0.2, -W.TRAP[3]),
     hatch: pivot("hatch", (W.HATCH[0] + W.HATCH[1]) / 2, 3.6, -W.HATCH[3]),
   };
+  // The three loose bricks (attic.py), each on its own centre, and where the
+  // player lays them down on the planks: two side by side, one across.
+  const bricks = [
+    ["bricks-loose", 1, -0.0175, [-3.835, 3.919, -2.4], 1.69],
+    ["bricks-loose-2", 2, 0.1285, [-3.665, 3.919, -2.36], 1.42],
+    ["bricks-loose-3", 3, -0.0175, [-3.752, 4.0255, -2.385], 0.2],
+  ].map(([name, course, x, rest, turn]) => {
+    parts[name].traverse((o) => {
+      if (o.isMesh) o.name = "bricks-loose";
+    });
+    const home = new T.Vector3(-3.71 + x, 3.86 + course * 0.116 + 0.058, -2.7155);
+    const obj = pivot(name, home.x, home.y, home.z);
+    return { obj, home, out: home.clone().add(new T.Vector3(0, 0, 0.2)), rest: new T.Vector3(...rest), turn };
+  });
   // The folding ladder slides up its own length into the attic when stowed.
   const ladderRun = new T.Vector3(0, 3.62, -1.39).normalize();
-  pivots.globe.attach(lidCap);
   const pose = {
     lids: new Array(16).fill(0),
     drawers: new Array(12).fill(0),
@@ -100,13 +101,14 @@ function mount(scene, parts) {
     clock: 0,
     teacher: 0,
     lamp: 1,
+    bulb: 0,
     cart: 0,
     trapdoor: 0,
     hatch: 0,
     bricks: 0,
     capsule: 0,
   };
-  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 0.7, capsule: .72 };
+  const timing = { bookcase: 1.6, globe: 0.9, map: 0.8, trunk: 0.8, board: 0.6, clock: 0.6, teacher: 0.4, lamp: 0.12, bulb: 0.09, cart: 1.4, trapdoor: 1.1, hatch: 2.2, bricks: 2.4, capsule: .72 };
   let bellTime = 1;
   function ringBell() {
     if (!reduce.matches) bellTime = 0;
@@ -143,6 +145,7 @@ function mount(scene, parts) {
       clock: s.items.includes("photo") || s.clockOpen,
       teacher: s.drawerOpen,
       lamp: s.lamp,
+      bulb: s.bulb,
       cart: s.cartMoved,
       trapdoor: s.trapOpen,
       hatch: s.hatchOpen,
@@ -171,9 +174,14 @@ function mount(scene, parts) {
     const slide = clamp(pose.hatch * 2 - 1, 0, 1);
     parts["attic-ladder"].visible = slide > 0.01;
     parts["attic-ladder"].position.copy(ladderRun).multiplyScalar(2.6 * (1 - ease(slide)));
-    // The loose bricks come out toward you and drop to the boards.
-    const b = ease(pose.bricks);
-    parts["bricks-loose"].position.set(0, -0.16 * b, 0.32 * b);
+    // The loose bricks slide out one after another and are laid on the planks.
+    bricks.forEach(({ obj, home, out, rest, turn }, i) => {
+      const t = clamp((pose.bricks - i * 0.25) / 0.5, 0, 1);
+      const draw = ease(clamp(t / 0.45, 0, 1)), lay = ease(clamp((t - 0.42) / 0.58, 0, 1));
+      obj.position.lerpVectors(home, out, draw).lerp(rest, lay);
+      obj.position.y += 0.05 * Math.sin(Math.PI * lay);
+      obj.rotation.y = turn * lay;
+    });
     return moving;
   }
   return { pose, pivots, animate, ringBell };
@@ -202,16 +210,19 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     textures: { materials: "assets/lesson/materials.webp", thames: "assets/lesson/yard.webp", dawn: "assets/lesson/oculus.webp" },
     probe: "assets/lesson/env",
     customMaterials: Array.from({length:16}, (_,i) => "lid-"+i),
+    fineLight: true,
+    power: schoolPower,
     lighting: schoolLight,
     surface: schoolSurface,
-    uniforms: { morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() }, furniture: { value: null } },
+    uniforms: { bulb: { value: 0 }, morning: { value: 0 }, headlights: { value: 0 }, blinds: { value: new T.Vector3() }, furniture: { value: null } },
     onProgress: progress,
   });
   const { parts, uniforms } = model;
   uniforms.furniture.value = await mapleLids(parts, software ? 1 : anisotropy);
   const { pose, pivots, animate, ringBell } = mount(scene, parts);
   // Live props get simple lights; the baked set lights itself.
-  scene.add(new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6));
+  const ambient = new T.HemisphereLight(0xffefd6, 0x5a4a3a, 1.6);
+  scene.add(ambient);
   const sun = new T.DirectionalLight(0xffe2b8, 1.3);
   sun.position.set(1, 3, 1);
   scene.add(sun);
@@ -877,6 +888,11 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       yard.draw(renderer, camera, now * 0.001, reduce.matches);
     } else {
       uniforms.lamp.value = pose.lamp;
+      uniforms.bulb.value = pose.bulb;
+      // The live props share the light of the floor you are on.
+      const level = camera.position.y < 0 ? 0.24 + 0.86 * pose.bulb : camera.position.y > 3.8 ? 0.16 : 1;
+      ambient.intensity = 1.6 * level;
+      sun.intensity = 1.3 * level;
       uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
       const minute = vigil ? dawnMinute() : minutes();
       uniforms.morning.value = T.MathUtils.smoothstep(minute, 612, NIGHT);

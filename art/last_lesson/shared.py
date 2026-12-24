@@ -19,12 +19,12 @@ beadboard = timber("Varnished beadboard", (2.1, 3.3, 3.2), 0.48, 0.16)
 oak = timber("Golden oak", (2.5, 4.0, 4.2), 0.42, 0.2)
 # Rough sawn pine for the ladders, the attic and Mr Olsen's bench.
 pine = timber("Ladder pine", (2.6, 4.2, 4.0), 0.6, 0.1)
-rafter = timber("Attic rafters", (1.9, 3.1, 3.4), 0.9, 0.0)
+rafter = timber("Attic rafters", (1.95, 3.1, 3.3), 0.9, 0.0)
 # Every box in these materials gets veneer UVs like the kit's woods.
 studio.woods.update({maple, floor_maple, beadboard, oak, pine, rafter})
 plaster = material("Schoolroom plaster", "a7ad8f", 0.86, speckle=4, micro=45)
 cream = material("Cream plaster", "d9cdb0", 0.84, speckle=4, micro=45)
-slate = material("Chalk slate", "1d2a25", 0.78, speckle=6, micro=160)
+slate = material("Chalk slate", "3c4842", 0.82, speckle=6, micro=160)
 chalk = material("Chalk", "ece8dc", 0.92)
 felt = material("Eraser felt", "4b4038", 0.95, speckle=40)
 radiator_paint = material("Silver radiator enamel", "9c9a93", 0.42, 0.62, speckle=20, micro=120)
@@ -38,6 +38,7 @@ def map_uv():
 bricks = [material("Brick" + str(i), v, 0.86, speckle=20, micro=90) for i, v in enumerate(["6e3f30", "7b4a38", "5f372c", "86513c", "6a4134", "744234"])]
 mortar = material("Lime mortar plaster", "8d8576", 0.95, speckle=8, micro=60)
 COURSE = 0.116
+CORNER = 0.031  # how far the bricks of the next face stand out
 
 
 def courses(w, z0, z1):
@@ -53,15 +54,29 @@ def courses(w, z0, z1):
         j += 1
 
 
-def brickwork(w, z0, z1, loose=None, colour=0):
+def brickwork(w, z0, z1, loose=None, colour=0, left=0.0, right=0.0, hole=None, joint=None):
     """A brick face at y = 0 facing -Y. `loose(j, a, b)` may return an
-    item name for a brick the game moves; everything else stays put."""
+    item name for a brick the game moves; everything else stays put. Where
+    two faces meet at a corner, give one `right` and the other `left`: their
+    end bricks lap over it in turn, course by course. The joints are filled
+    to 11 mm behind the bricks' faces, but for a `hole` (x0, x1, z0, z1)."""
+    fill = CORNER - 0.011
+    a, b = -w / 2 - (fill if left else 0), w / 2 + (fill if right else 0)
+    x0, x1, h0, h1 = hole or (b, b, z1, z1)
+    for p, q, lo, hi in ((a, b, z0, h0), (a, x0, h0, h1), (x1, b, h0, h1), (a, b, h1, z1)):
+        if q - p > 0.001 and hi - lo > 0.001:
+            box((p + q) / 2, 0.005 - fill / 2, (lo + hi) / 2, q - p, fill + 0.01, hi - lo, joint or mortar, 0)
     for j, a, b, z in courses(w, z0, z1):
         h = abs(hash((j, round(a, 3), colour))) % len(bricks)
         name = loose(j, a, b) if loose else None
         jitter = (((j * 7 + int(a * 100)) % 5) - 2) * 0.0015
         if name:
+            # A whole brick, so it has a body when it comes out.
             with studio.item(name):
-                box((a + b) / 2, -0.012 + jitter, z, b - a - 0.008, 0.04, 0.106, bricks[h], 0.004)
-        else:
-            box((a + b) / 2, -0.012 + jitter, z, b - a - 0.008, 0.04, 0.106, bricks[h], 0.004)
+                box((a + b) / 2, 0.0155 + jitter, z, b - a - 0.008, 0.095, 0.106, bricks[h], 0.004)
+            continue
+        if b > w / 2 - 0.001 and j % 2 == 0:
+            b += right
+        elif a < 0.001 - w / 2 and j % 2:
+            a -= left
+        box((a + b) / 2, -0.012 + jitter, z, b - a - 0.008, 0.04, 0.106, bricks[h], 0.004)

@@ -1365,6 +1365,11 @@ function interact(name, p, at) {
         save();
         dismiss();
       });
+    case "bulb":
+      s.bulb = s.bulb ? 0 : 1;
+      sound("click");
+      save();
+      return;
     case "lamp":
       s.lamp = s.lamp ? 0 : 1;
       sound("click");
@@ -1956,6 +1961,20 @@ function begin(state) {
     action("Begin", dismiss);
   }
 }
+// The wall map: whole at first, then closer round the place you press.
+article.addEventListener("click", (e) => {
+  const button = article.querySelector(".closer button");
+  const view = article.querySelector(".map-view");
+  if (!view || !(e.target === button || view.contains(e.target))) return;
+  const near = view.querySelector("img").getBoundingClientRect();
+  const x = e.target === button ? 0.5 : (e.clientX - near.left) / near.width;
+  const y = e.target === button ? 0.4 : (e.clientY - near.top) / near.height;
+  const close = view.classList.toggle("near");
+  button.setAttribute("aria-pressed", String(close));
+  button.textContent = close ? "See the whole map" : "Look closer";
+  view.scrollLeft = x * view.scrollWidth - view.clientWidth / 2;
+  view.scrollTop = y * view.scrollHeight - view.clientHeight / 2;
+});
 $("#notes").onclick = () => journal();
 $("#pause").onclick = () => pause();
 $("#audio").onclick = (e) => e.currentTarget.setAttribute("aria-pressed", String(toggleSound()));

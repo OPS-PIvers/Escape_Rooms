@@ -5,6 +5,7 @@ uniform float morning;
 uniform float headlights;
 uniform vec3 blinds;
 uniform sampler2D furniture;
+
 // Distances below the head of the sash for the three cloth shades.
 float shadeLight(vec2 hit,float softness) {
   float len=hit.x < -1.15 ? blinds.x : (hit.x > 1.15 ? blinds.z : blinds.y);
@@ -13,8 +14,16 @@ float shadeLight(vec2 hit,float softness) {
 vec3 roomLights(vec3 v, vec3 n, vec3 r, float rough, float shine, vec3 light) {
   // The schoolroom probe shouldn't put windows on cellar pipework.
   if (at.y < -.05 || at.x < -4.01 || at.y > 3.61) {
-    vec3 source = at.y < 0. ? vec3(-1.2,-.46,-1.) :
-      (at.x < -4. ? vec3(-5.5,2.9,-.8) : vec3(3.9,4.95,0.));
+    if (at.y < -.05) {
+      // The open damper glints on iron and coal; the bulb on everything.
+      vec3 fire = vec3(1.,.42,.12)*spec(v,n,vec3(-2.78,-1.84,-2.075),shine)*step(-2.8,at.x);
+      // Iron and enamel lean toward the bright side of the room.
+      float toward = smoothstep(-.7,1.,dot(r,normalize(vec3(-.9,-.7,-2.6)-at)));
+      // The snow-lit chute behind the boiler.
+      fire += vec3(.16,.24,.42)*spec(v,n,vec3(-3.95,-.65,-1.),shine)*step(at.x,-2.4);
+      return light*mix(.42,.95,toward) + fire*2.2 + bulb*vec3(1.,.72,.4)*spec(v,n,vec3(-.9,-.74,-2.8),shine)*3.4;
+    }
+    vec3 source = at.x < -4. ? vec3(-5.5,2.9,-.8) : vec3(3.9,4.95,0.);
     vec3 tint = at.y > 3.61 ? vec3(.45,.64,1.) : vec3(1.,.69,.35);
     return light*.43 + tint*spec(v,n,source,shine)*2.6;
   }
@@ -39,6 +48,10 @@ vec3 roomLights(vec3 v, vec3 n, vec3 r, float rough, float shine, vec3 light) {
   return result;
 }
 `;
+
+// The switched share of the baked light is Miss Avery's desk lamp upstairs
+// and the bulb over Mr Olsen's bench below the floor.
+export const schoolPower = "uniform float bulb;float lampHere(){return at.y<-.05?bulb:lamp;}";
 
 // Project light through the east wall using the actual window centres.
 // The full shader also grades the baked lamp pool and the dark corners.
@@ -129,32 +142,20 @@ export const schoolSurface = `
       vec3 pine = texture2D(furniture,vec2(.008+.98*uv.x,.008+.223*uv.y)).rgb;
       c=mix(c,(pine*vec3(.25,.26,.29)*paint.rgb+.009)*light,.58);
     }
-    if (at.y<-.01) {
-      // The red light from the draught ports can reach the front wall
-      // and the coal bin. The back of the boiler stays in shadow.
-      vec3 fire = vec3(-3.4,-1.88,-1.39) - at;
-      float breath = .91+.063*sin(5.2*seconds)+.03*sin(14.3*seconds+1.3);
-      float reach = smoothstep(-1.63,-1.42,at.z)*max(0.,dot(n,normalize(fire)));
-      c+=albedo*vec3(1.,.26,.046)*reach*breath*.51/(.24+dot(fire,fire));
-      vec3 cellar = vec3(-1.2,-.48,-1.4)-at;
-      float diffuse=max(0.,dot(n,normalize(cellar)));
-      c+=albedo*vec3(.52,.43,.30)*diffuse/(.86+dot(cellar,cellar));
-      vec3 chute=vec3(-3.94,-.65,-1.)-at;
-      c+=albedo*vec3(.096,.18,.37)*max(0.,dot(n,normalize(chute)))/(.55+dot(chute,chute));
-      if(at.y< -2.57) {
-        vec2 plane=at.xz;
-        float grit=texture2D(woodDetail,plane*.47).g;
-        c=(c+.004)*(.84+.52*grit);
+    if (at.y<-.05) {
+      // Firelight on brown wood runs to red; the eye takes some of it back.
+      c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.78);
+      // Coal dust, trodden out from the bin and the ash door.
+      if (n.y>.8 && at.y<-2.58) {
+        vec2 bin=at.xz-vec2(-3.1,-1.15), ash=at.xz-vec2(-2.75,-2.);
+        c*=1.-.42*exp2(-dot(bin,bin)*1.6)-.2*exp2(-dot(ash,ash)*2.6);
       }
-    } else if (at.x < -4.) {
-      vec3 oculus = vec3(-7.15,2.9,-.9)-at;
-      c+=albedo*vec3(.25,.4,.62)*max(0.,dot(n,normalize(oculus)))/(.63+dot(oculus,oculus));
-    } else if(at.y > 3.61) {
-      vec3 vent=vec3(at.x>0.?3.96:-3.96,4.95,0.)-at;
-      float cone=1.-smoothstep(.3,1.62,length(vent.yz*vec2(.89,.73))-.082*abs(vent.x));
-      vec3 sky=mix(vec3(.12,.23,.52),vec3(1.,.65,.36),morning);
-      c+=albedo*sky*(.042+cone*max(0.,dot(n,normalize(vent)))/(.53+.27*dot(vent,vent)));
-      c+=vec3(.002,.003,.008)*cone;
+      // The coals breathe.
+      float near=1.-smoothstep(.4,3.2,distance(at,vec3(-2.8,-1.9,-2.075)));
+      c*=1.+near*.055*(sin(seconds*2.3)+.6*sin(seconds*5.9+1.7)+.4*sin(seconds*11.3))*(1.-.6*bulb);
     }
+  } else if (paint.a>5.5 && at.y<-.05) {
+    // The bulb switched off is pearl glass, not a dark flame.
+    c=mix(vec3(.62,.6,.55)*dot(light,vec3(.4,.5,.1)),c,bulb);
   }
 `;

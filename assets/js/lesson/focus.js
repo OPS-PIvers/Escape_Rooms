@@ -10,6 +10,7 @@ const labels = {
   "roll-book": "Read register",
   bell: "Ring hand bell",
   coathooks: "Inspect coat hooks",
+  scarf: "Look at the scarf",
   door: "Try the door",
   piano: "Play piano",
   bench: "Open piano bench",
@@ -68,6 +69,8 @@ export function verb(name, s) {
     case "globe":
     case "globe-top":
       return s.globeOpen ? "Inspect globe" : "Turn globe rings";
+    case "bulb":
+      return s.bulb ? "Pull the chain (light off)" : "Pull the light chain";
     case "lamp":
       return s.lamp ? "Switch lamp off" : "Switch lamp on";
     case "cart":

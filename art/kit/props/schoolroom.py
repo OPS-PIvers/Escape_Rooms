@@ -1,0 +1,151 @@
+"""Fittings of an old schoolroom: a cast-iron column radiator with its valve,
+a hand-knitted scarf on a peg and a hinged globe that opens like a box.
+
+Built at the origin, front toward -Y."""
+
+from math import asin, cos, exp, pi, sin, sqrt, tau
+from random import Random
+
+from forms import loft, sheet
+from props.boiler_room import casting, swept, valve_wheel, worn_casting
+from studio import bar, brass, cyl, group, lathe, mark, material, mesh, tube
+
+radiator_silver = material("Radiator aluminium enamel", "a9a79f", 0.46, 0.35, speckle=20, micro=120)
+nickel = material("Vent nickel", "b9b6ac", 0.24, 0.6)
+knit = material("Red knit wool", "8a2a22", 0.95, speckle=60)
+pasteboard = material("Globe pasteboard", "bda67c", 0.9, speckle=18, micro=200)
+lining = material("Globe lining felt", "3d2a24", 0.95, speckle=40)
+
+
+def _oval(cx, cy, z, a, b, n=16, k=1.0):
+    return [(cx + a * abs(cos(t)) ** k * (1 if cos(t) >= 0 else -1), cy + b * abs(sin(t)) ** k * (1 if sin(t) >= 0 else -1), z) for t in (i * tau / n for i in range(n))]
+
+
+def column_radiator(sections=14, h=0.7, m=radiator_silver, pipe=-1):
+    """A three-column steam radiator, standing along X. The supply valve and
+    its riser are at the `pipe` end, the air vent at the other."""
+    pitch, depth = 0.064, 0.2
+    span = sections * pitch
+    lo, hi = 0.115, h - 0.045
+    mark("furniture", w=span, d=depth, h=h)
+    for i in range(sections):
+        x = (i - (sections - 1) / 2) * pitch
+        # Headers: a loaf along the depth, top and bottom.
+        for z, up in ((hi, 1), (lo, -1)):
+            tall = 0.05
+            loft(
+                [_oval(x, 0, z + up * s * tall, 0.028 * a, depth / 2 * b, 20, 0.8) for s, a, b in ((-0.8, 0.62, 0.86), (-0.4, 0.92, 0.95), (0, 1.0, 1.0), (0.4, 0.9, 0.97), (0.72, 0.62, 0.87), (0.88, 0.3, 0.7))][:: up],
+                m, name=m.name,
+            )
+        for y in (-0.068, 0, 0.068):
+            loft(
+                [_oval(x, y, z, 0.0215 * a, 0.0265 * a, 12) for z, a in ((lo + 0.012, 1.15), (lo + 0.045, 1.0), (lo + 0.09, 0.93), ((lo + hi) / 2, 0.9), (hi - 0.09, 0.93), (hi - 0.045, 1.0), (hi - 0.012, 1.15))],
+                m, cap=(False, False), name=m.name,
+            )
+        # A raised bead down the front column, and the nipples between.
+        bar((x, -0.0945, lo + 0.06), (x, -0.0945, hi - 0.06), 0.0032, m, n=8)
+        if i:
+            for z in (hi, lo):
+                cyl(x - pitch / 2, 0, z, 0.0235, 0.012, m, (0, pi / 2, 0), n=24)
+    for s in (-1, 1):
+        x = s * (sections - 1) / 2 * pitch
+        for y in (-0.066, 0.066):
+            turn = 1 if y > 0 else -1
+            loft(
+                [_oval(x, y + turn * dy, z, a, b, 14, 0.85) for z, a, b, dy in ((0.0, 0.024, 0.024, 0.016), (0.012, 0.025, 0.026, 0.016), (0.022, 0.017, 0.017, 0.011), (0.05, 0.0165, 0.017, 0.002), (0.095, 0.024, 0.026, 0))],
+                m, name=m.name,
+            )
+        # End plugs on the headers.
+        for z in (hi, lo):
+            cyl(x + s * 0.03, 0, z, 0.02, 0.012, m, (0, pi / 2, 0), n=24)
+            if z == hi or s != pipe:
+                cyl(x + s * 0.037, 0, z, 0.0125, 0.008, m, (0, pi / 2, 0), n=6)
+    # The angle valve: riser, body, union nut, wheel.
+    x = pipe * ((sections - 1) / 2 * pitch + 0.105)
+    lathe(x, 0, 0, [(0.0138, 0), (0.034, 0.0), (0.034, 0.003), (0.028, 0.009), (0.0142, 0.011)], nickel, 36)
+    lathe(x, 0, 0, [(0.0135, 0.0), (0.0135, 0.07), (0.021, 0.072), (0.0215, 0.09), (0.018, 0.094), (0.022, 0.1), (0.026, 0.115), (0.022, 0.135), (0.017, 0.139), (0.019, 0.143), (0.019, 0.156), (0.012, 0.16), (0.006, 0.163), (0.006, 0.18)], casting, 32)
+    bar((x, 0, lo), (x - pipe * 0.075, 0, lo), 0.0145, casting, n=20)
+    cyl(x - pipe * 0.043, 0, lo, 0.0235, 0.02, worn_casting, (0, pi / 2, 0), n=8)
+    with group((x, 0, 0.182), rot=(-pi / 2, 0, 0)):
+        valve_wheel(0.034)
+    # A bullet air vent on the far end.
+    x = -pipe * ((sections - 1) / 2 * pitch + 0.03)
+    with group((x, 0, h * 0.62), rot=(0, -pipe * pi / 2, 0)):
+        cyl(0, 0, 0.006, 0.006, 0.02, nickel, n=14)
+    lathe(x - pipe * 0.024, 0, h * 0.62 - 0.014, [(0, 0), (0.008, 0), (0.011, 0.004), (0.011, 0.034), (0.0085, 0.046), (0.004, 0.053), (0, 0.054)], nickel, 28)
+
+
+def knit_scarf(front=0.62, back=0.5, width=0.15, m=knit):
+    """A scarf hung over a peg at the origin (the wall is behind, +Y): two
+    long tails, gathered at the peg, with a tied fringe."""
+    rng = Random(6)
+    rows, cols = 64, 17
+
+    def centre(t):
+        """t -1 at the front hem, 0 over the peg, 1 at the back hem."""
+        if t < 0:
+            s = -t
+            return (-0.03 * s - 0.012 * sin(s * 5), -0.03 - 0.016 * min(1, s * 6), 0.012 - front * s)
+        return (0.045 * t + 0.01 * sin(t * 4), 0.012 + 0.006 * min(1, t * 6), 0.012 - back * t)
+
+    grid = []
+    for i in range(rows + 1):
+        t = -1 + 2 * i / rows
+        s = abs(t)
+        x, y, z = centre(t)
+        over = exp(-((t / 0.045) ** 2))
+        if s < 0.05:
+            y = -0.028 + (0.046) * (t / 0.05 * 0.5 + 0.5)
+        z += 0.012 * over
+        w = width * (0.34 + 0.6 * (1 - exp(-s * 3.2)))
+        deep = 0.017 * exp(-s * 1.5) + 0.0035
+        row = []
+        for j in range(cols):
+            u = j / (cols - 1) * 2 - 1
+            fold = sin(u * pi * 2.4 + 0.8 + 0.7 * t) * deep
+            row.append((x + u * w / 2, y + fold - (0.006 if t < 0 else -0.002), z - 0.006 * (1 - u * u) * over + 0.004 * u * s))
+        grid.append(row)
+    sheet(grid, 0.006, m, name=m.name)
+    # The ribs of the knitting, running the length of it.
+    for j in range(1, cols - 1, 2):
+        for part in (grid[: rows // 2 - 1], grid[rows // 2 + 2 :]):
+            swept([(p[j][0], p[j][1] - 0.0004, p[j][2]) for p in part[::3]], 0.0026, m, 6)
+    for row in (grid[0], grid[-1]):
+        for j in range(0, cols, 2):
+            x, y, z = row[j]
+            dx, dy = rng.uniform(-0.007, 0.007), rng.uniform(-0.004, 0.004)
+            long = rng.uniform(0.05, 0.062)
+            cyl(x, y, z - 0.004, 0.0042, 0.009, m, n=10)
+            for k in (-1, 0, 1):
+                tube([(x + k * 0.0012, y, z - 0.004), (x + k * 0.003 + dx * 0.5, y + dy * 0.5, z - long * 0.55), (x + k * 0.0045 + dx, y + dy, z - long)], 0.0014, m, res=1)
+
+
+def globe_bowl(r, up, floor=None):
+    """The inside of half a globe: pasteboard shell, the cut edge at the
+    equator and, in the lower half, a felt-covered floor `floor` below it."""
+    inner = r - 0.007
+    s = 1 if up else -1
+    rings, segs = 14, 48
+    verts, faces = [], []
+    # The two halves stand a hair apart, so closed they never share a face.
+    gap = 0.0007
+    first = asin(gap / inner)
+    lowest = min(pi / 2, asin(floor / inner)) if floor else pi / 2
+    lats = [first + i / rings * (lowest - first) for i in range(rings + 1)]
+    for lat in lats:
+        for i in range(segs + 1):
+            a = i / segs * tau
+            verts.append((inner * cos(lat) * cos(a), inner * cos(lat) * sin(a), s * inner * sin(lat)))
+    for j in range(rings):
+        for i in range(segs):
+            q = j * (segs + 1) + i
+            f = (q, q + 1, q + segs + 2, q + segs + 1)
+            faces.append(f[::-1] if up else f)
+    mesh(pasteboard.name, verts, faces, pasteboard, True)
+    rim = [(q * cos(i / segs * tau), q * sin(i / segs * tau), s * gap) for q in (inner, r - gap) for i in range(segs + 1)]
+    edge = [(i, i + 1, i + segs + 2, i + segs + 1) for i in range(segs)]
+    mesh(pasteboard.name, rim, [e if up else e[::-1] for e in edge], pasteboard)
+    if floor:
+        wide = sqrt(inner * inner - floor * floor)
+        lathe(0, 0, -floor, [(wide + 0.001, 0.0), (0, 0.0)], lining, 48)
+        bar((0, 0, -floor), (0, 0, -floor + 0.012), 0.004, brass, n=12)

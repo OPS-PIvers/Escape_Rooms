@@ -42,12 +42,13 @@ from studio import (
     woods,
 )
 
+import random
 from random import Random
 
-from props import books, doors, shelving
+from props import books, doors, schoolroom, shelving
 from props.seating import school_chair
 from layout import CARDS
-from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv, brickwork, mortar, pine
+from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv, brickwork, mortar, pine, CORNER
 
 HALF_X = 4.0
 HALF_Y = 3.6
@@ -327,6 +328,8 @@ def platform():
         for a, b, c, e in ((x0, tx0, setback, HALF_Y), (tx1, corner, setback, HALF_Y),
                            (corner, x1, PLATFORM_Y, HALF_Y), (tx0, tx1, setback, ty0),
                            (tx0, tx1, ty1, HALF_Y)):
+            # Set back behind the risers: two faces in one plane flicker.
+            c += 0.012 if c != ty1 else 0
             box((a + b) / 2, (c + e) / 2, PLATFORM_H / 2 - 0.02, b - a, e - c, PLATFORM_H - 0.04, ebony)
         n = int((x1 - x0) / 0.14)
         bw = (x1 - x0) / n
@@ -379,7 +382,8 @@ def platform():
             cyl(cx - 0.018 + j * 0.012, ty0 + 0.099, PLATFORM_H + 0.014, 0.007, 0.01, steel, (0, pi / 2, 0), n=12)
 
 
-shaft = material("Rough pine", "5a4632", 0.9, speckle=40)
+shaft = timber("Shaft pine", (1.7, 2.6, 2.6), 0.88, 0.0)
+woods.add(shaft)
 
 
 def teacher_desk():
@@ -529,20 +533,10 @@ def desks():
 
 
 def radiator(k, y):
-    """Cast-iron column radiator under a window, silver paint."""
-    with item(f"radiator-{k}"), group((HALF_X - 0.17, y, 0)):
-        n = 14
-        for i in range(n):
-            yy = (i - (n - 1) / 2) * 0.065
-            with up_close():
-                lathe(0, yy, 0.09, [(0, 0), (0.05, 0), (0.06, 0.04), (0.06, 0.62), (0.05, 0.66), (0, 0.68)], radiator_paint, 16, (0, 0, 0), )
-            box(0, yy, 0.42, 0.1, 0.03, 0.56, radiator_paint, 0.01)
-        for z in (0.12, 0.74):
-            box(0, 0, z, 0.06, n * 0.065, 0.05, radiator_paint, 0.01)
-        for s in (-1, 1):
-            box(0, s * n * 0.0325, 0.045, 0.08, 0.06, 0.09, radiator_paint, 0.01)
-        bar((0.05, -n * 0.0325 - 0.03, 0.2), (0.12, -n * 0.0325 - 0.03, 0.2), 0.016, iron, n=12)
-        cyl(0.0, -n * 0.0325 - 0.05, 0.2, 0.035, 0.02, black, (0, pi / 2, 0), n=16)
+    """Cast-iron column radiator under a window, silver paint, its valve
+    toward the front of the room and a riser from the boiler below."""
+    with item(f"radiator-{k}"), up_close(), group((HALF_X - 0.18, y, 0), rot=(0, 0, -pi / 2)):
+        schoolroom.column_radiator()
 
 
 def pole():
@@ -554,10 +548,20 @@ def pole():
         bar((HALF_X - 0.02, y, z), (HALF_X - 0.07, y, z + 0.02), 0.005, brass, n=8)
 
 
+bare_wood = material("Scraped walnut", "7d5230", 0.85, speckle=40)
+bare_wood_pale = material("Scraped walnut, deeper", "a3764a", 0.85, speckle=40)
+
+
 def walls_decor():
     # West wall: honour roll and the class photograph.
     with item("honour"), group((-HALF_X + 0.04, -1.2, 1.75), rot=(0, 0, pi / 2)):
         art("honour", (0, -0.005, 0), 0.62, 1.0)
+        # Where the 1947 name was: strokes of a penknife down to bare wood.
+        rng = random.Random(47)
+        for i in range(46):
+            along = i / 45
+            box(-0.148 + 0.222 * along + rng.uniform(-0.006, 0.006), -0.0056 - i % 4 * 0.0001, -0.0435 + rng.uniform(-0.0095, 0.0095),
+                rng.uniform(0.016, 0.044), 0.0008, rng.uniform(0.0014, 0.0052), (bare_wood, bare_wood_pale, bare_wood)[i % 3], 0, (0, rng.uniform(-0.3, 0.12), 0))
         frame(0, 0, 0, 0.62, 1.0, 0.04, 0.04, ebony)
     with item("photo"), group((-HALF_X + 0.04, -2.7, 1.86), rot=(0, 0, pi / 2)):
         art("photo", (0, -0.005, 0), 0.8, 0.6)
@@ -688,7 +692,6 @@ def globe_mesh(r, north):
             a = j * (segs + 1) + i
             b = a + segs + 1
             faces.append((a, a + 1, b + 1, b) if north else (a, b, b + 1, a + 1))
-    # Close the equator so the opened globe shows a lining, not a void.
     return verts, faces, uvs
 
 
@@ -710,13 +713,14 @@ def globe():
         with group((gx, gy, centre), rot=(0, tilt, 0)):
             v, f, uv = globe_mesh(r, False)
             mesh("Globe south", v, f, atlas, True, uvs_for(f, uv))
-            cyl(0, 0, -0.006, r - 0.004, 0.01, dark, n=40)
+            # It opens on a pasteboard bowl with a felt-covered floor.
+            schoolroom.globe_bowl(r, False, 0.1)
             bar((0, 0, -r - 0.06), (0, 0, -r + 0.01), 0.004, brass, n=8)
     with item("globe-top"), up_close():
         with group((gx, gy, centre), rot=(0, tilt, 0)):
             v, f, uv = globe_mesh(r, True)
             mesh("Globe north", v, f, atlas, True, uvs_for(f, uv))
-            cyl(0, 0, 0.006, r - 0.004, 0.01, dark, n=40)
+            schoolroom.globe_bowl(r, True)
             bar((0, 0, r - 0.01), (0, 0, r + 0.06), 0.004, brass, n=8)
             # Two brass setting rings: latitude and longitude, engraved.
             ring(0, 0, 0.0, r + 0.006, 0.004, brass)
@@ -862,7 +866,7 @@ def coat():
     z = 1.72
     with item("coathooks"):
         box(1.55, wall + 0.012, z, 1.0, 0.024, 0.11, oak, 0.006)
-        for hx in (1.18, 1.4, 1.62, 1.84):
+        for hx in (1.18, 1.4, 1.62, 1.97):
             with up_close():
                 tube([(hx, wall + 0.024, z), (hx, wall + 0.07, z + 0.01), (hx, wall + 0.075, z + 0.05)], 0.005, brass, bezier=True)
                 tube([(hx, wall + 0.024, z - 0.01), (hx, wall + 0.09, z - 0.03), (hx, wall + 0.095, z + 0.0)], 0.005, brass, bezier=True)
@@ -870,13 +874,13 @@ def coat():
         hanging_coat(x, wall, z - 0.02, wool, wool_dark)
         # Pocket flap on the right front, where the torch is.
         box(x - 0.1, wall + 0.235, z - 0.62, 0.15, 0.02, 0.05, wool_dark, 0.006)
-        # The scarf drapes over the next hook along.
-        tube([(1.4 - 0.04, wall + 0.05, z - 0.55), (1.4 - 0.03, wall + 0.09, z - 0.05), (1.4, wall + 0.1, z + 0.03), (1.4 + 0.03, wall + 0.09, z - 0.05), (1.4 + 0.04, wall + 0.05, z - 0.48)], 0.028, scarf, bezier=True)
+    # Her scarf hangs on the hook by the door.
+    with item("scarf"), up_close(), group((1.97, wall + 0.082, z - 0.004), rot=(0, 0, pi)):
+        schoolroom.knit_scarf()
 
 
 wool = material("Camel wool felt", "7a6248", 0.9, speckle=60, micro=200)
 wool_dark = material("Brown wool felt", "4a3a2a", 0.9, speckle=60)
-scarf = material("Red wool velvet", "7a2420", 0.85, velvet=0.3)
 
 
 def pendants():
@@ -889,7 +893,7 @@ def pendants():
                 r = 0.15
                 lathe(x, y, HEIGHT - 1.08 - r, [(r * sin(t * pi / 16), r - r * cos(t * pi / 16)) for t in range(17)], opalescent, 40)
                 cyl(x, y, HEIGHT - 0.2, 0.06, 0.02, brass, n=20)
-            light((x, y, HEIGHT - 1.1), 38, "ffd5a0", 0.15)
+            light((x, y, HEIGHT - 1.1), 50, "ffd8a8", 0.15)
 
 
 def teacher_lamp():
@@ -943,9 +947,9 @@ def chimney_breast():
     with item("chimney"):
         box((x0 + x1) / 2, (y0 + y1) / 2 + 0.01, HEIGHT / 2, x1 - x0 - 0.02, y1 - y0, HEIGHT, mortar)
         with group(((x0 + x1) / 2, y0, 0)):
-            brickwork(x1 - x0, 0, HEIGHT, colour=1)
+            brickwork(x1 - x0, 0, HEIGHT, colour=1, right=CORNER)
         with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
-            brickwork(y1 - y0, 0, HEIGHT, colour=2)
+            brickwork(y1 - y0, 0, HEIGHT, colour=2, left=CORNER)
 
 
 def hatch():

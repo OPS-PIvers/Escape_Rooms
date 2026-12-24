@@ -137,7 +137,15 @@ function writingDesk(scene) {
 // on a replay, so changing cases never leaves an old clue in the room.
 function dictionarySpread(scene) {
   const pages = [-5.13, -5.4].map((x) => {
-    const page = add(scene, mesh(new T.PlaneGeometry(0.257, 0.357), printed(null)), x, 0.7907, -0.42);
+    // Bend each sheet over its block of pages (props/reading.py page_height).
+    const sheet = new T.PlaneGeometry(0.257, 0.357, 40, 1);
+    const at = sheet.attributes.position;
+    for (let i = 0; i < at.count; i++) {
+      const t = Math.abs(x - at.getX(i) + 5.265) / 0.264;
+      at.setZ(i, 0.05 * (1 - Math.exp(-11 * t)) * (1 - 0.34 * t ** 1.7));
+    }
+    sheet.computeVertexNormals();
+    const page = add(scene, mesh(sheet, printed(null)), x, 0.7656, -0.42);
     page.rotation.set(-Math.PI / 2, 0, Math.PI);
     page.name = "table";
     return page;

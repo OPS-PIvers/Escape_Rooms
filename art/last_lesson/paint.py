@@ -50,7 +50,13 @@ CITIES = [
 ]
 
 
+# Handwriting, shared with the media center.
+HANDS = ROOT / "art/media_center/fonts"
+
+
 def font(style, size):
+    if style[0].islower():
+        return ImageFont.truetype(str(HANDS / f"{style}-latin-400-normal.woff"), size)
     return ImageFont.truetype(f"{LIB}{style}.ttf", size)
 
 
@@ -258,11 +264,7 @@ def honour_roll(w, h):
         d.text((60, y), year, font=f, fill=gold)
         if name:
             d.text((150, y), name, font=f, fill=gold)
-        else:
-            # Scraped gilt: the name was taken off.
-            for i in range(9):
-                x = 150 + i * 22
-                d.line([(x, y + 14), (x + 16, y + 10)], fill=(140, 104, 60), width=3)
+        # The knife marks where the 1947 name was are cut in classroom.py.
         y += 37
     return img
 
@@ -282,21 +284,23 @@ def bulletin(w, h):
         x, y = rng.randrange(20, w - 20), rng.randrange(20, h - 20)
         d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(92, 60, 36))
     notices = [
-        ((242, 236, 218), "NOTICE", ["This building closes", "Friday, 15 February 1957.", "Demolition at dawn by", "Hollow County Wrecking Co.", "(foreman W. Pruitt)"], 22),
-        ((236, 226, 160), "LOST & FOUND", ["One red mitten. A harmonica.", "MISSING: my window pole!", "Borrowed for the flag", "again? Back on its hooks,", "please. E.A."], 22),
-        ((214, 228, 238), "COUNTY SPELLING BEE", ["Saturday 7 June 1947", "Grange Hall, 2 o'clock", "Good luck, Ruth & Walter!"], 24),
-        ((242, 236, 218), "CLASS OF '47", ["Time capsule to be", "opened June 1957.", "Location: TOP SECRET!", "(Don't bother asking.)"], 24),
-        ((236, 214, 214), "BOOK FAIR", ["Return all library", "books before the", "last day!"], 24),
-        ((242, 236, 218), "BELL DRILL", ["Three rings: line up.", "Four rings: indoors.", "Five rings: home time."], 24),
+        ((242, 236, 218), "NOTICE", ["This building closes", "Friday, 15 February 1957.", "Demolition at dawn by", "O. Pruitt & Nephew,", "Wreckers."], 22, "Mono-Regular", "Mono-Bold"),
+        ((236, 226, 160), "LOST & FOUND", ["One red mitten. A harmonica.", "MISSING: my window pole!", "Borrowed for the flag", "again? Back on its hooks,", "please. E.A."], 27, "kalam", "kalam"),
+        ((214, 228, 238), "COUNTY SPELLING BEE", ["Saturday 7 June 1947", "Grange Hall, 2 o'clock", "Good luck, Ruth & Walter!"], 24, "Serif-Regular", "Serif-Bold"),
+        ((242, 236, 218), "CLASS OF '47", ["Time capsule to be", "opened June 1957.", "Location: TOP SECRET!", "(Don't bother asking.)"], 28, "patrick-hand", "patrick-hand"),
+        ((236, 214, 214), "BOOK FAIR", ["Return all library", "books before the", "last day!"], 28, "kalam", "kalam"),
+        ((242, 236, 218), "BELL DRILL", ["Three rings: line up.", "Four rings: indoors.", "Five rings: home time."], 21, "Mono-Regular", "Mono-Bold"),
     ]
-    for (x, y, cw, ch, _tilt), (color, heading, lines, size) in zip(CARDS, notices):
+    for (x, y, cw, ch, _tilt), (color, heading, lines, size, face, bold) in zip(CARDS, notices):
         c = Image.new("RGB", (cw, ch), color)
         cd = ImageDraw.Draw(c)
-        cd.text((cw / 2, 44), heading, font=font("Serif-Bold", size + 6), fill=(30, 24, 20), anchor="mm")
+        # Fountain-pen blue for what was written by hand.
+        ink = (30, 38, 74) if face[0].islower() else (34, 28, 24)
+        cd.text((cw / 2, 44), heading, font=font(bold, size + 6), fill=ink, anchor="mm")
         yy = 84
         for line in lines:
-            cd.text((cw / 2, yy), line, font=font("Serif-Regular", size), fill=(40, 34, 30), anchor="mm")
-            yy += size * 1.35
+            cd.text((cw / 2, yy), line, font=font(face, size), fill=ink, anchor="mm")
+            yy += size * (1.22 if face[0].islower() else 1.35)
         c = grain(c, 0.03, rng.randrange(99))
         # Sun-faded edges and a thumb-smudge or two.
         cd = ImageDraw.Draw(c)

@@ -203,8 +203,12 @@ export function props(scene, parts, pivots, c0, lighting) {
           // A plane 8 m past the windows: near enough to drift a little
           // against the sashes as you walk, far enough to read as a field.
           vec3 p=cameraPosition+d*((12.2-cameraPosition.x)/max(d.x,.05));
-          vec2 uv=vec2(.5+p.z/22.,clamp(.42+(p.y-1.6)/9.4,.002,.998));
+          float rise=.42+(p.y-1.6)/9.4;
+          vec2 uv=vec2(.5+p.z/22.,clamp(rise,.002,.998));
           vec3 c=texture2D(yard,uv).rgb;
+          // Close to the glass you look over the top of the picture: carry on
+          // with the soft tone of its sky rather than a smear of its top row.
+          c=mix(c,texture2D(yard,vec2(uv.x,.9),5.).rgb*(1.-.25*smoothstep(1.,2.2,rise)),smoothstep(.82,.985,rise));
           // A single sunrise across all three panes. Keep the near trees
           // and the rail fence in front of the far field as the sky turns.
           if(morning>0.){
@@ -395,7 +399,9 @@ export function props(scene, parts, pivots, c0, lighting) {
   const key = littleKey();
   const card = named(new T.Mesh(new T.BoxGeometry(0.1, 0.004, 0.07), standard("#efe4c4", 0, 0.9)), "globe-card");
   card.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), pivots.globeAxis);
-  card.position.copy(pivots.globeCentre).addScaledVector(pivots.globeAxis, 0.0);
+  // On the felt floor inside, leaning a little off square.
+  card.rotateY(0.35);
+  card.position.copy(pivots.globeCentre).addScaledVector(pivots.globeAxis, -0.0965);
   const { diary, body: trunk } = travelTrunk(scene, parts, pivots);
   const torch = cloakroom(scene, parts);
   group.add(key, card);
@@ -417,6 +423,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   // Letters scratched into the chimney's south face in the attic
   // (attic.py: face centre x -3.71, front at y 2.664, courses from 3.86).
   const brickGroup = new T.Group();
+  const looseMarks = [];
   group.add(brickGroup);
   // The capsule: a green tin box.
   const { capsule, capsuleFront, lid, envelope } = tin();
@@ -447,8 +454,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       m.needsUpdate = true;
     });
     for (const m of [...brickGroup.children]) discard(m);
-    for (const m of parts["bricks-loose"].userData.letters || []) discard(m);
-    parts["bricks-loose"].userData.letters = [];
+    for (const m of looseMarks.splice(0)) discard(m);
     for (const b of c.bricks) {
       const [j, x] = b.slot;
       const mark = named(
@@ -476,8 +482,8 @@ export function props(scene, parts, pivots, c0, lighting) {
       );
       mark.position.set(-3.71 + x, 3.86 + j * 0.116 + 0.058, -2.662);
       if (b.loose) {
-        parts["bricks-loose"].add(mark);
-        parts["bricks-loose"].userData.letters.push(mark);
+        parts[j === 1 ? "bricks-loose" : "bricks-loose-" + j].add(mark);
+        looseMarks.push(mark);
       } else brickGroup.add(mark);
     }
     markTin(capsuleFront, c);

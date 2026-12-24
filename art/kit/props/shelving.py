@@ -74,7 +74,7 @@ def carcass(w, h, d, wood="maple", back=True, kick=0.075, top=0.025, flush=False
     for s in (-1, 1):
         box(s * (w / 2 - t / 2), 0, side / 2, t, d, side, m, 0.002)
         # Edge banding on the front edge, a shade paler.
-        box(s * (w / 2 - t / 2), -d / 2 - 0.0006, (h - top) / 2, t - 0.002, 0.0012, h - top - 0.004, F.edge_band if not flush and wood != "maple" else m, 0)
+        box(s * (w / 2 - t / 2), -d / 2 - 0.0006, (h - top) / 2, t - 0.002, 0.0012, h - top - 0.004, F.edge_band if not flush and isinstance(wood, str) and wood != "maple" else m, 0)
     if flush:
         box(0, 0, h - top / 2, w - 2 * t, d, top, m, 0.004)
     else:
