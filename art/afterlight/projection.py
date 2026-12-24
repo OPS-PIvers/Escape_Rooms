@@ -74,7 +74,12 @@ def notice():
                 clipboard(x,.172,z,'',(-.05,.03,-.02,.06,-.04,.02)[i+j*3],front)
                 cyl(x,.132,z+.137,.012,.016,red,front)
         box(0,.138,1.122,1.56,.217,.048,oak)
-        for s in (-1,1):bar((s*.656,.052,1.112),(s*.656,.289,.852),.018,iron)
+        for s in (-1,1):
+            # Each strut stands in a foot screwed through the tiles.
+            bar((s*.656,.060,1.098),(s*.656,.318,.852),.014,iron,n=28)
+            box(s*.656,.3275,.846,.052,.011,.120,iron,.003);cyl(s*.656,.314,.852,.021,.022,iron,front,b=.003,n=32)
+            box(s*.656,.074,1.0945,.050,.080,.007,iron,.002)
+            for z in (.802,.890):cyl(s*.656,.3205,z,.0065,.004,steel,front,n=6)
     with item('lifering'):
         hub=(0,.236,.600)
         with up_close(),group(hub,front):
@@ -249,6 +254,8 @@ def projection():
             for k in range(6):
                 for u in (-.022,.022):ball(q+u,-7.646,2.50+k*.09,.0085,.005,.0085,teal,n=10)
         strip(0,-4.417,2.772,1.288,'85ceff',13,day)
+        # The hood is open on the doorway side, and washes that wall.
+        light((0,-4.300,2.690),16,'9fd6ff',1.15,(0,-3.62,2.02),.10)
         for s in (-1,1):box(.526*s,-4.417,2.888,.048,.049,.232,iron)
     # The back of the lab wall, lined in the same enamel so no plaster dust
     # gets near the film. A drying line runs over the notice.
@@ -261,16 +268,16 @@ def projection():
         box(0,-.008,2.69,1.56,.016,.62,panel)
         plaque('SHUT  BOTH  DOORS',-1.47,-.03,1.74,.62,.1,cream,red)
         plaque('FILM  DRYING',-1.47,-.03,1.62,.4,.07,cream,ink)
-        with group((1.47,-.09,2.0),(0,0,0)):coil(.14,6,.0105,seed=3)
+        with group((1.47,-.09,2.0),(0,0,0)):coil(.172,3,.0085,seed=9)
     with group((0,-7.551,0),(0,0,pi)):hatch('exit','04    /    OUTER    GALLERY')
     with group((-1.815,-5.437,.881),(0,0,pi/2)):viewer()
     with group((1.815,-5.437,.881),(0,0,-pi/2)):projector()
     # Working clutter on the photographic side: coils of heaving line on
     # the ribs, a storm lantern lit on the far end of the bench.
     with item('gallery'),up_close():
-        with group((-2.07,-6.42,1.96),(0,0,pi/2)):coil(.12,5,.0105,seed=-6.42)
+        with group((-2.07,-6.42,1.96),(0,0,pi/2)):coil(.098,8,.0068,seed=-6.42)
         with group((-1.86,-6.16,.881),(0,0,.4)):storm_lantern()
-        light((-1.86,-6.16,1.0),5,'ffae58',.05)
+        light((-1.86,-6.16,1.0),5,'ffae58',.13)
     with group((1.432,-7.08,.0),(0,0,pi)):
         with item('wirebase'):bench(1.069,.834,.758)
         with group((0,0,.834)):transmitter()
@@ -287,8 +294,11 @@ def projection():
             ball(0,-.077,1.341,.054,.054,.061,bronze)
             cyl(0,-.077,1.127,.014,.386,ivory)
             ring(0,-.077,.871,.073,.016,ivory,front)
-            plaque('FOG   /   RECALL',0,.217,1.123,.571,.096)
+            # Clear of the pull, so it reads from anywhere in the room.
+            plaque('FOG / RECALL',-.186,.226,1.150,.300,.062)
             bulkhead(0,.281,2.309)
+            # It throws a pool of its own light on the painted wall round it.
+            light((0,.150,2.309),24,'ffbe72',.13)
     landing()
 
 def stanchion(x,y):

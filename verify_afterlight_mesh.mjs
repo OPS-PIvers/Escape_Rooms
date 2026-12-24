@@ -9,7 +9,7 @@ import {apparatus} from "./assets/js/afterlight/apparatus.js";
 
 // Parse the exported streams with the actual renderer. Ignore only painting
 // operations: canvas drawing and the shaders are checked in the browser.
-const context=new Proxy({},{get:(_,k)=>k==="createRadialGradient"?()=>({addColorStop(){}}):k==="createImageData"?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{}});
+const context=new Proxy({},{get:(_,k)=>/^create(Linear|Radial)Gradient$/.test(k)?()=>({addColorStop(){}}):k==="createImageData"?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{}});
 globalThis.document={createElement:()=>({getContext:()=>context}),getElementById:()=>null};
 T.TextureLoader.prototype.loadAsync=async()=>new T.Texture();
 T.CubeTextureLoader.prototype.loadAsync=async()=>new T.CubeTexture();

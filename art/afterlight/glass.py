@@ -50,7 +50,7 @@ def counter():
     # Utility rail, power sockets and water service.
     box(0,.502,.972,2.891,.126,.105,teal,.009)
     for x in (-1.066,-.662,.038,.412,1.053):
-        with group((x,.440,.974)):socket(2,plug={-.662:0,.038:1}.get(x))
+        with group((x,.440,.974)):socket(2,plug={-1.066:0,-.662:0,.038:1}.get(x))
     bath_service()
 
 def rings(profile,n=64,lip=0):
@@ -133,6 +133,10 @@ def rack():
             with group((x,y,.919),(0,0,turn)):reagent(.041,.158,'brown',(3,8,10)[i],0,.7)
 
 def bath():
+    # Its lead comes out of the back through a rubber boot, to the rail.
+    with item('bath'),up_close():
+        lead([(-1.1016,.4270,.939),(-1.101,.417,.928),(-1.075,.404,.9235),(-1.005,.402,.9235),(-.965,.399,.930),(-.952,.391,.952),(-.952,.376,.962)])
+        cyl(-.952,.380,.962,.0095,.012,black,front,b=.002,n=28)
     with item('bath'),up_close(),group((-1.115,.213,.919)):
         box(0,0,.063,.395,.327,.126,cream,.016)
         box(0,-.167,.064,.362,.009,.095,teal,.006)
@@ -161,5 +165,4 @@ def bath():
             for i in (-1,0,1):
                 bar((i*.065,.066,z),(i*.065,0,z),.008,steel)
                 ring(i*.065,0,z,.023,.005,iron)
-        tube([(-.157,.15,.063),(-.12,.182,.03),(.03,.184,.008),(.2,.17,.008),(.27,.06,.008),(.262,-.064,.03)],.005,black,bezier=True)
         light((.047,-.301,.44),2,'b9ecff',.164)

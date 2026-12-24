@@ -23,7 +23,7 @@ def pierced(y,sign,depth=.012):
         # The next ring lies just clear of the clamp, so its light is its own.
         clear.append(((CLEAR+.066)*c,y,EYE+(CLEAR+.066)*s))
         # Out to a square round the hole, so the seam to the flat plate is straight.
-        k=.330/max(abs(c),abs(s));edge.append((k*c,y,EYE+k*s))
+        k=.300/max(abs(c),abs(s));edge.append((k*c,y,EYE+k*s))
     mid=[tuple(p+(q-p)*.5 for p,q in zip(a,b)) for a,b in zip(clear,edge)]
     verts=rim_+clear+mid+edge;faces=[]
     for r in (0,n,2*n):
@@ -32,7 +32,9 @@ def pierced(y,sign,depth=.012):
             faces.append(f if sign>0 else f[::-1])
     mesh('Leaf',verts,faces,plate)
     x0,x1,z0,z1=-HALF+.03,HALF-.03,.03,TALL-.03
-    for a,b,c,d in ((x0,-.33,z0,z1),(.33,x1,z0,z1),(-.33,.33,z0,EYE-.33),(-.33,.33,EYE+.33,z1)):
+    # No rib crosses a seam between these, so the shade along it never breaks.
+    lo,hi,top=EYE-.30,EYE+.30,2.103
+    for a,b,c,d in ((x0,x1,z0,lo),(x0,x1,top,z1),(x0,-.30,lo,top),(.30,x1,lo,top),(-.30,.30,hi,top)):
         nx,nz=max(1,round((b-a)/.16)),max(1,round((d-c)/.16))
         v=[(a+(b-a)*i/nx,y,c+(d-c)*j/nz) for j in range(nz+1) for i in range(nx+1)]
         f=[]
@@ -75,7 +77,7 @@ def cleat(x,z,turn):
 
 def deadlight():
     """Clamp ring, eight cap nuts and the bevel down to the glass, one side."""
-    lathe(0,-.0255,EYE,[(CLEAR+.060,-.002),(CLEAR+.060,.014),(CLEAR+.057,.021),(CLEAR+.049,.0255),(CLEAR+.022,.0265),(CLEAR+.012,.022),(CLEAR+.005,.012),(CLEAR,-.004),(CLEAR,-.0255)],bronze_,96,front)
+    lathe(0,-.0255,EYE,[(CLEAR+.060,-.002),(CLEAR+.060,.014),(CLEAR+.057,.021),(CLEAR+.049,.0255),(CLEAR+.022,.0265),(CLEAR+.012,.022),(CLEAR+.005,.012),(CLEAR,-.002)],bronze_,96,front)
     ring(0,-.0300,EYE,CLEAR+.004,.0032,gasket,front,96)
     for i in range(10):
         a=(i+.5)*tau/10
@@ -141,6 +143,10 @@ def leaf(name):
         frame_()
         for q in (0,pi):
             with group(rot=(0,0,q)):face_()
+        # A core between the skins, so no light finds a way through a seam.
+        for s in (-1,1):
+            box(s*.4815,0,TALL/2,.363,.046,TALL-.07,plate,0)
+            box(0,0,(EYE+s*.300+(TALL-.035 if s>0 else .035))/2,.602,.046,abs(EYE+s*.300-(TALL-.035 if s>0 else .035)),plate,0)
         # The tunnel through the leaf, between its two rings.
         lathe(0,.0255,EYE,[(CLEAR,.051),(CLEAR,0)],gasket,96,front)
     with item('mov-'+name+'glass'):

@@ -235,7 +235,7 @@ export const surge=(x,z,t)=>swells.reduce((h,[a,kx,kz,w,p])=>h+a*Math.sin(kx*x+k
 // wide: the whole Sound as the telescope sees it, with rocks and a shore for
 // the swell to break on. Otherwise a round patch with one hull in the middle.
 export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,0]}={}){
-  const uniforms={clock:{value:0},dark:{value:0},hull:{value:new T.Vector3(0,0,1)},rocks:{value:Array.from({length:8},()=>new T.Vector3(0,900,0))}};
+  const uniforms={clock:{value:0},dark:{value:0},hull:{value:new T.Vector3(0,0,1)},rocks:{value:Array.from({length:8},()=>new T.Vector3(0,900,0))},lamps:{value:Array.from({length:5},()=>new T.Vector4(0,3,0,0))}};
   const material=new T.ShaderMaterial({
     uniforms,transparent:!wide,depthWrite:true,side:T.DoubleSide,defines:wide?{WIDE:1}:{},
     vertexShader:`
@@ -255,6 +255,9 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
     uniform float clock,dark;
     uniform vec3 hull;
     uniform vec3 rocks[8];
+    #ifdef WIDE
+    uniform vec4 lamps[5];
+    #endif
     varying vec3 pos,seen;
     varying float crest;
     float hash(vec2 u){vec3 p=fract(vec3(u.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -294,7 +297,7 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
       float hug=exp(-pow(max(0.,off)*3.4,2.));
       // Wet shade right under the planks, with a broken lip of foam on it.
       float shade=exp(-max(0.,off)*9.);
-      float lip=exp(-pow((off-.035-.05*lace)*17.,2.))*smoothstep(.30,.55,noise(b*vec2(5.,7.)+vec2(clock*.9,0.)));
+      float lip=exp(-pow((off-.040-.09*lace)*10.,2.))*smoothstep(.14,.42,noise(b*vec2(5.,7.)+vec2(clock*.9,0.)));
       // Bow wave peeling away on both sides, and the slick she leaves astern.
       vec2 s=vec2(o.x,abs(o.y));
       float peel=exp(-pow((s.y-.16-.36*(2.6-s.x))*3.4,2.))*smoothstep(2.9,2.3,s.x)*smoothstep(-1.6,1.9,s.x);
@@ -313,13 +316,27 @@ export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,
       #endif
       float foam=clamp(top*smoothstep(.36,.62,lace)+hug*smoothstep(.36,.66,lace+.13*sin(clock*1.3)),0.,1.)*(.3+.7*smoothstep(.34,.6,fine))*(.74+.26*smoothstep(.36,.58,fbm(pos.xz*41.+clock*.2)));
       c*=1.-.6*shade;
-      foam=max(foam,lip*.8);
+      foam=max(foam,lip*(.62+.38*smoothstep(.3,.6,fine)));
       c=mix(c,vec3(.33,.41,.49),foam*.82);
       // Mast lamp and cabin light broken up on the water.
       float d=length(o-vec2(.3,1.2));
       c+=hull.z*vec3(.9,.47,.15)*.55*exp(-d*1.15)*pow(max(0.,dot(r,normalize(vec3(-o.x+.3,1.5,-o.y+.2)))),12.);
       c*=1.-.42*dark;
       #ifdef WIDE
+      // Each lamp's path of light, broken on the faces of the waves that tilt
+      // toward you. It is in the water, so any hull stands in front of it.
+      for(int i=0;i<5;i++){
+        if(lamps[i].w<.02)continue;
+        vec3 to=lamps[i].xyz-seen;float near_=length(to.xz);
+        vec3 aim=normalize(to),half_=normalize(aim+v);
+        // Seen this far off, a wave face is smaller than a pixel: keep the
+        // path narrow across and long toward the eye.
+        vec2 along=normalize(v.xz),flat_=to.xz;
+        float across=abs(flat_.x*along.y-flat_.y*along.x),toward=-dot(flat_,along);
+        float path=exp(-pow(across/(.16+.10*max(0.,-toward)+.05*near_),2.))*exp(-pow(max(0.,near_-.4)/3.4,2.));
+        float glint=smoothstep(.985,.9995,dot(n,half_))*1.6+.22*smoothstep(.93,.99,dot(n,half_));
+        c+=lamps[i].w*vec3(1.,.70,.36)*path*glint*(1.-.8*foam);
+      }
       // Rain and distance.
       float haze=1.-exp(-pow(far*.0118,2.));
       c=mix(c,vec3(.050,.071,.098)*(1.-.35*dark),haze*.8);

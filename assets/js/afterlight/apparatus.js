@@ -159,6 +159,18 @@ function printed(parts,c) {
     g.fillStyle="#293331";g.fillText("03:20",105,418);g.fillText("16:20",945,418);
     g.fillStyle="#a33123";
     g.beginPath();g.arc(970,395-70*c.level,10,0,Math.PI*2);g.fill();
+    // The strip light is above and in front: the pen arm lays a soft shadow on
+    // the sheet, which darkens as it curves in under the upper roller. The arm
+    // is drawn 2000 units off the sheet; shadow offsets are in the 694 px canvas.
+    g.save();g.shadowColor="rgba(38,28,16,.62)";g.shadowBlur=9;g.shadowOffsetX=2*Math.round(.418*1660);g.shadowOffsetY=0;g.lineCap="round";
+    g.strokeStyle="#000";g.lineWidth=6;g.beginPath();g.moveTo(24-2000,64);g.lineTo(974-2000,409-70*c.level);g.stroke();
+    g.beginPath();g.arc(974-2000,409-70*c.level,13,0,Math.PI*2);g.arc(16-2000,66,32,0,Math.PI*2);g.fill();g.restore();
+    const shade=g.createLinearGradient(0,0,0,h);
+    for(const [at,k] of [[0,.30],[.05,.17],[.16,.06],[.34,0],[.62,.05],[.86,.16],[1,.30]])shade.addColorStop(at,`rgba(44,32,18,${k})`);
+    g.fillStyle=shade;g.fillRect(0,0,1000,h);
+    const side=g.createLinearGradient(0,0,1000,0);
+    for(const [at,k] of [[0,.16],[.09,.03],[.5,0],[.9,.05],[1,.20]])side.addColorStop(at,`rgba(44,32,18,${k})`);
+    g.fillStyle=side;g.fillRect(0,0,1000,h);
   });
 }
 

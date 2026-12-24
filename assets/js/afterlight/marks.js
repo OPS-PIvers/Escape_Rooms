@@ -3,6 +3,7 @@
 // the gallery door to the coat peg and on toward the receiver. The glass is
 // drawn live and the station's light is baked, so without these it would float.
 import * as T from "../../vendor/three.module.min.js";
+import {at,shadows} from "./trim.js";
 
 const top=.9192;
 // x, z, heading, left foot, how wet. They dry as they go.
@@ -79,6 +80,26 @@ const fragmentShader=`
       film(wet,normalize(u+1e-4)*lip*.42+(vec2(noise(world.xz*26.),noise(world.xz*26.+5.))-.5)*.02);
     }
   }`;
+
+// Coloured bottles are clear to the light bake, so the ones out on the wall
+// benches get their contact shadow here. The island's are done with the dyes.
+export function underBottles(set){
+  const found=new Map();
+  for(const mesh of set.parts.stock?.children??[]){
+    const {stand,reach}=mesh.geometry.attributes;
+    if(!stand)continue;
+    for(let i=0;i<stand.count;i++){
+      const [x,y,z,r]=[stand.getX(i),stand.getY(i),stand.getZ(i),reach.getY(i)];
+      if(y<.86||y>.93||Math.abs(x)<1.55&&z>-1.4&&z<.2||r<.028)continue;
+      found.set([x,z].map(v=>v.toFixed(2)).join(),[x,y,z,Math.round(r*500)/500]);
+    }
+  }
+  const group=new T.Group();
+  for(const size of new Set([...found.values()].map(b=>b[3])))
+    group.add(shadows(size,[...found.values()].filter(b=>b[3]===size).map(([x,y,z])=>at(x,y+.0009,z,-Math.PI/2)),.010));
+  group.name="contact";
+  return group;
+}
 
 // One flat patch for each mark, all in one draw.
 export function marks(set){

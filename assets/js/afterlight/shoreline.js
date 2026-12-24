@@ -269,14 +269,15 @@ export function buoy(){
   return g;
 }
 export function marker(){
-  const g=new T.Group(),orange=matt(0xc4561a,.7),pole=matt(0x7a6a4c,.9),black=matt(0x17191a,.8);
-  rod(g,pole,[0,-.7,0],[.03,1.75,0],.03,.022);
-  for(const [x,y,z,r] of [[.02,.02,.05,.24],[-.42,-.04,.16,.17],[.40,-.03,-.10,.18]]){const m=new T.Mesh(new T.SphereGeometry(r,22,16),orange);m.position.set(x,y,z);g.add(m)}
-  rod(g,black,[-.42,0,.16],[.40,0,-.1],.016);
-  const flag=new T.Mesh(new T.PlaneGeometry(.5,.3,10,4),new T.MeshStandardMaterial({color:0x14181a,side:T.DoubleSide,roughness:.9}));flag.position.set(.29,1.58,0);g.add(flag);
+  const g=new T.Group(),orange=matt(0xe8661c,.5),pole=matt(0xb9a271,.8),black=matt(0x17191a,.8),band=matt(0xe9e4d2,.6);
+  rod(g,pole,[0,-.7,0],[.03,1.75,0],.045,.034);
+  for(const y of [.55,.85])rod(g,band,[.012,y,0],[.014,y+.13,0],.048,.047);
+  for(const [x,y,z,r] of [[.02,.08,.05,.31],[-.52,.02,.18,.22],[.50,.03,-.10,.23]]){const m=new T.Mesh(new T.SphereGeometry(r,22,16),orange);m.position.set(x,y,z);g.add(m)}
+  rod(g,black,[-.52,.04,.18],[.50,.04,-.1],.02);
+  const flag=new T.Mesh(new T.PlaneGeometry(.62,.40,10,4),new T.MeshStandardMaterial({color:0xd8491c,side:T.DoubleSide,roughness:.9}));flag.position.set(.34,1.60,0);g.add(flag);
   const lantern=new T.Mesh(new T.CylinderGeometry(.06,.07,.16,14),matt(0x99a29b,.3));lantern.position.set(.09,1.28,0);g.add(lantern);
   const p=flag.geometry.attributes.position,rest=p.array.slice();
-  g.userData.update=t=>{for(let i=0;i<p.count;i++){const x=rest[i*3]+.25;p.setZ(i,.09*x*4*Math.sin(x*9-t*8));p.setY(i,rest[i*3+1]-x*x*.18)}p.needsUpdate=true;flag.geometry.computeVertexNormals()};
+  g.userData.update=t=>{for(let i=0;i<p.count;i++){const x=rest[i*3]+.31;p.setZ(i,.09*x*4*Math.sin(x*9-t*8));p.setY(i,rest[i*3+1]-x*x*.18)}p.needsUpdate=true;flag.geometry.computeVertexNormals()};
   return g;
 }
 export function perch(){

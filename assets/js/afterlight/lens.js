@@ -146,6 +146,7 @@ export function pilotLens(set,relay){
     const goal=signal==="beam"?flashing:signal?-.012:.02;
     power+=(goal-power)*Math.min(1,dt*9);
     uniforms.power.value=Math.max(-.01,power);
+    if(set.uniforms.beamGlow)set.uniforms.beamGlow.value=Math.max(0,power-.03);
     uniforms.tint.value.setRGB(1,.66+.2*Math.max(0,power),.3+.42*Math.max(0,power));
     uniforms.time.value=t;
     shaft.visible=glare.visible=power>.05;

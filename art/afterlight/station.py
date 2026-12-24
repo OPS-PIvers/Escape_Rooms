@@ -4,6 +4,8 @@ from benchwork import optics_tools, task_details
 from scope import microscope
 from stores import shelf
 
+overhead=material('Plaster salt overhead','b5b9ae',.82)
+
 def shell():
     with item('architecture'):
         # Slate slabs bedded in lime mortar, salt plaster over a glazed dado.
@@ -12,7 +14,7 @@ def shell():
         for i in range(10):
             for j in range(10):
                 box(i*.76-3.42,j*.68-3.06,-.017,.7535,.6735,.034,rng.choice(deck),.0025)
-        box(0,0,3.35,7.8,7,.1,chalk)
+        box(0,0,3.35,7.8,7,.1,overhead)
         for i in range(5):
             y=i*1.5-3
             box(0,y,3.21,7.7,.12,.21,teal,.007)
@@ -57,11 +59,20 @@ def shell():
                     cut=a==pi and abs(u)<.81
                     for j in range(4 if a==0 else 6):
                         box((.873 if u>0 else -.873) if cut else u,-.009,.19+j*.2,.249 if cut else .395,.02,.196,tile,.004)
-                for z,d,h,m in [(.065,.065,.13,iron),(1.302,.06,.049,wood),(2.89,.052,.045,steel),(2.98,.049,.028,copper)]:
+                for z,d,h,m in [(.065,.065,.13,iron),(1.302,.06,.049,wood)]:
                     if a==0 and z==1.302:continue
                     if a==pi and z<2.3:
                         for s in (-1,1):box(s*2.28,-.033,z,3.06,d,h,m)
                     else:box(0,-.033,z,w,d,h,m)
+                # A steel conduit and a copper water pipe run round under the
+                # ceiling side by side, held to the wall by saddle clips.
+                cyl(0,-.0215,2.928,.0185,w-.24,steel,side,n=40);cyl(0,-.0185,2.990,.0145,w-.24,copper,side,n=36)
+                n=round(w/.86)
+                for i in range(n):
+                    u=(i+.5)*(w-.5)/n-w/2+.25
+                    box(u,-.0045,2.958,.030,.009,.130,iron,.002)
+                    for z,r,y in ((2.928,.0205,-.0215),(2.990,.0165,-.0185)):cyl(u,y,z,r,.022,iron,side,b=.002,n=36)
+                    for z in (2.900,2.959,3.016):cyl(u,-.010,z,.0052,.005,steel,front,n=6)
                 if a==pi:
                     # Steel uprights carry the door track to the ceiling.
                     for s in (-1,1):box(s*.68,-.032,2.94,.07,.064,.60,teal,.006)
@@ -76,7 +87,7 @@ def shell():
         box(0,3.27,.943,5.42,.38,.087,wood,.012)
         for z,h in [(.998,.074),(2.24,.047),(2.7,.098)]:
             box(0,3.32,z,5.27,.142,h,teal,.007)
-            box(0,3.24,z,5.27,.027,h*.48,steel)
+            box(0,3.24,z,5.165,.027,h*.48,steel)
         for i in range(7):
             x=(i-3)*.855
             box(x,3.32,1.84,.061,.148,1.76,teal,.006)

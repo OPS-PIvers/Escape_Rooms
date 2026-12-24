@@ -2,6 +2,7 @@
 // reflection centres. Project rays onto the enclosing room before sampling
 // the probes. Fixed mip levels keep micro-bevels from changing the blur.
 export const finish = `
+#define LOOKS 8
 uniform samplerCube relayReflection;
 vec3 reflectedRay(vec3 p, vec3 ray, bool relay){
   vec3 lo = relay ? vec3(-2.2,0.,3.56) : vec3(-3.77,0.,-3.38);
@@ -14,7 +15,10 @@ vec3 reflectedRay(vec3 p, vec3 ray, bool relay){
   return (hit-centre)*vec3(-1.,1.,1.);
 }
 
-vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
+uniform float beamGlow;
+// How far the surface turns across one pixel, for thin rods and pipes.
+vec3 bendX=vec3(0.),bendY=vec3(0.);
+vec3 lightsAt(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   // Out on the gallery there is only weather: a dim sky, the last light in
   // the west, the sea, and the two caged lamps beside the door.
   if(at.z>7.56){
@@ -45,13 +49,16 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   if(relay){
     // Broad painted walls show no lamp of their own: a round highlight there,
     // away from any fitting, reads as a stain.
-    vec3 plain=s;
     // The inspection cabinet, red safe light and fog-bell fitting.
     s+=vec3(1.,.86,.59)*2.2*spec(v,n,vec3(-1.34,1.41,5.44),shine*.48);
     s+=vec3(1.,.18,.04)*1.75*spec(v,n,vec3(sign(at.x)*1.79,2.13,5.44),shine*.77);
     s+=vec3(.45,.81,1.)*5.3*spec(v,n,vec3(0.,2.72,4.42),shine*.48);
     s+=vec3(1.,.52,.17)*3.9*spec(v,n,vec3(-1.43,2.31,6.83),shine);
-    if(abs(n.y)<.5&&max(abs(at.x)-2.06,max(at.z-7.36,3.64-at.z))>0.)s=mix(s,plain,.93)*.22;
+    // The lamps in the probe smudge it too, so it takes only the probe's haze.
+    if(abs(n.y)<.5&&max(abs(at.x)-2.06,max(at.z-7.36,3.64-at.z))>0.){
+      vec3 haze=textureLod(relayReflection,r,7.).rgb;
+      s=mix(s,(.018+haze*1.55)*(.52+.48*min(light,vec3(1.6))),.96)*.22;
+    }
   }else{
     // Reflected daylight is constrained to the actual six panes.
     vec2 windowPoint=at.xy+r.xy*((-3.39-at.z)/min(r.z,-.0005));
@@ -68,6 +75,21 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
       +3.1*spec(v,n,vec3(sign(at.x)*2.94,2.31,-3.1),shine));
   }
   return s;
+}
+// A pipe a few pixels wide mirrors half the room in each of them. Sampled
+// once, the window bars and lamps break up into dashes, so take several
+// looks across the pixel wherever the surface turns that fast.
+vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
+  float turn=dot(bendX,bendX)+dot(bendY,bendY);
+  if(turn<.0012)return lightsAt(v,n,r,rough,shine,light);
+  vec3 sum=vec3(0.);
+  for(int i=0;i<LOOKS;i++){
+    float t=(float(i)+.5)/float(LOOKS);
+    vec3 m=normalize(n+bendX*(t-.5)*1.5+bendY*(fract(t*float(LOOKS)*.382)-.5)*1.5);
+    if(dot(m,v)<.02)m=normalize(m+v*(.02-dot(m,v)));
+    sum+=lightsAt(v,m,reflect(-v,m),rough,shine,light);
+  }
+  return sum/float(LOOKS);
 }
 `;
 
@@ -113,13 +135,19 @@ vec3 relief(vec3 n,float h){
 }
 `;
 export const wear=`
+// The signal lamp at full power lights the room it stands in.
+if(beamGlow>.01&&at.z>3.5&&at.z<7.5){
+  vec3 to=vec3(1.12,1.72,5.437)-at;float far_=dot(to,to);
+  light+=beamGlow*vec3(1.,.80,.52)*(.60*max(0.,dot(n,to)/sqrt(far_))+.12)/(.25+far_);
+  c=albedo*light;
+}
 #ifndef LOW_POWER
 if(family>=20){
   float h=0.,k=1.,dr=0.;
   float facing=smoothstep(.1,.4,dot(n,v));
-  // A thin rod turns its whole face within a pixel or two: widen its shine
-  // to match, or the highlight breaks into beads.
-  vec3 nx=dFdx(n),ny=dFdy(n);float curl=min(.42,2.2*(dot(nx,nx)+dot(ny,ny)));
+  vec3 plain=n;
+  if(metal>.3){bendX=dFdx(n);bendY=dFdy(n);}
+  if(family==22){rough=coat.x;gloss=1.-rough;}
   if(family==20){
     // Sprayed enamel: faint orange peel, hand-darkened patches, and scuffs
     // from boots and mop heads along the plinth.
@@ -140,14 +168,26 @@ if(family>=20){
       float run=cloud(vec3(at.x*21.,at.y*.9,at.z*21.)),fine_=cloud(vec3(at.x*63.,at.y*2.6,at.z*63.));
       float bloom=smoothstep(.40,.78,cloud(at*vec3(2.6,1.7,2.6))+.22*(run-.5));
       float low=1.-smoothstep(.05,1.15,at.y+.5*(broad-.5)),streak=smoothstep(.52,.80,.62*run+.38*fine_);
-      float under=max(exp(-max(0.,1.10-at.y)*3.2)*step(at.y,1.105),exp(-max(0.,2.20-at.y)*2.6)*step(at.y,2.21));
+      // Water hangs under each lap: the wall's own, or the ribs of the screens.
+      vec2 laps=at.z<7.72?vec2(1.072,2.200):vec2(1.200,2.380);
+      vec2 below=laps-at.y;
+      below=exp(-max(vec2(0.),below)*vec2(3.2,2.6))*smoothstep(vec2(-.004),vec2(.012),below);
+      float under=max(below.x,below.y);
       albedo=mix(albedo,vec3(.215,.255,.255),.30*bloom+.20*low*fine_);
       albedo*=1.-.30*streak*(.35+.65*under);
       float weep=smoothstep(.60,.80,run)*under*smoothstep(.35,.62,fine_);
       albedo=mix(albedo,vec3(.150,.062,.026),weep*.62);
-      float flake=smoothstep(.735,.750,cloud(at*17.))*resolve(.008,footprint);
-      albedo=mix(albedo,vec3(.085,.050,.034),flake*.8);h-=.00012*flake;
-      dr+=.16*bloom+.12*streak+.3*max(flake,weep*.6);
+      // Chips: the paint has lifted off its primer with a pale broken edge, and
+      // each one has bled down the plate below it. Every plate has its own.
+      vec3 spot=at+plain*dot(at,plain)*13.;
+      float chip=cloud(spot*17.)+.10*(cloud(spot*83.)-.5)*resolve(.012,footprint),flake=smoothstep(.722,.734,chip),core=smoothstep(.742,.790,chip+.10*(fine_-.5));
+      float edge=smoothstep(.712,.722,chip)*(1.-flake)*smoothstep(.35,.62,cloud(spot*37.))*resolve(.006,footprint),bled=0.;
+      for(int i=1;i<5;i++)bled=max(bled,smoothstep(.735,.775,cloud((spot+vec3(0.,.034*float(i),0.))*17.))*(1.-.21*float(i)));
+      albedo=mix(albedo,vec3(.150,.066,.030),bled*(1.-abs(plain.y))*(.30+.55*run)*.75);
+      albedo=mix(albedo,vec3(.22,.26,.25),edge*.42);
+      albedo=mix(albedo,mix(vec3(.120,.060,.038),vec3(.052,.026,.017),core),flake*.92);
+      h+=(-.00022*flake-.00010*core*fine_)*resolve(.006,footprint);
+      dr+=.16*bloom+.12*streak+.3*max(flake,max(weep,bled)*.6);
     }
   }else if(family==21){
     // Crackle-glazed tile: pooled colour, a little waviness.
@@ -166,6 +206,27 @@ if(family>=20){
     float tarnish=cloud(at*9.),spot=cloud(at*58.);
     albedo*=.8+.34*tarnish+.05*(spot-.5);
     dr=.05+.17*(tarnish-.48)+.07*(spot-.5);
+  }else if(family==23&&at.z>7.6&&at.y<.02&&n.y>.6){
+    // Larch deck boards, silvered by weather and wet through. The rain stands
+    // in the low places and takes the colour of the sky.
+    float b=(at.z-7.5955)/.177,id=floor(b),across=(fract(b)-.5)*.177;
+    float b1=hash3(vec3(id,3.,7.)),b2=hash3(vec3(id,8.,2.)),b3=hash3(vec3(id,1.,5.));
+    float warp=cloud(vec3(at.x*1.15+b1*31.,b2*9.,across*8.));
+    // The rings part round a knot or two in each board.
+    vec2 k=vec2((at.x-(b1-.5)*3.6)*.42,across-(b2-.5)*.09);float knot=exp(-dot(k,k)*2600.),round_=exp(-dot(k,k)*420.);
+    float rings=.5+.5*sin(across*230.+warp*15.+round_*7.+b3*20.);
+    rings=mix(.5,rings,resolve(.020,footprint));
+    float fibre=cloud(vec3(at.x*6.+b1*50.,1.,at.z*360.))-.45;fibre*=resolve(.0035,footprint);
+    float tread=exp(-at.x*at.x*2.2)*(.6+.4*warp);
+    albedo=mix(vec3(.052,.044,.036),vec3(.150,.128,.102),clamp(.18+.50*rings+.55*fibre+.18*tread,0.,1.))*(.62+.76*b2);
+    albedo=mix(albedo,vec3(.030,.021,.015),knot*.85);
+    // Two screws in every board over each joist.
+    vec2 q=vec2(mod(at.x+.33,.66)-.33,abs(across)-.052);float screw=smoothstep(.0068,.0052,length(q))*resolve(.004,footprint);
+    albedo=mix(albedo,vec3(.060,.058,.056),screw);
+    float pool=smoothstep(.44,.60,cloud(vec3(at.x*1.5+b3*.35,4.,at.z*2.1))+.16*(warp-.5)-.05*rings-1.6*max(0.,abs(across)-.070));
+    albedo*=mix(.70,.44,pool);
+    dr=mix(-.12+.16*(1.-rings)+.10*fibre,-.30,pool);
+    h=(.00030*rings+.00022*fibre-.0006*screw)*(1.-.92*pool)*facing;
   }else if(family==23){
     // Riven slate, sealed and mopped. Each slab was split from its own block,
     // so it has its own colour, its own lie, and shallow steps where the
@@ -205,12 +266,11 @@ if(family>=20){
     dr=.16*(wipe-.5);
     h=.00001*grit;
   }
-  if(family==22)dr+=curl*(1.-rough);
   rough=clamp(rough+dr,.06,1.);
   gloss=clamp(gloss-dr,0.,.95);
   n=relief(n,h);
   // The relief above can turn within a pixel, so widen the highlight again.
-  vec3 turn=fwidth(n);
+  vec3 turn=family==22?n-plain:fwidth(n);
   float wide=sqrt(rough*rough+min(.2,1.6*dot(turn,turn)));
   gloss=max(0.,gloss-(wide-rough));rough=min(1.,wide);
   c=albedo*light;

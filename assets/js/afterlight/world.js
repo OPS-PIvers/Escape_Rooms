@@ -1,6 +1,6 @@
 import {glazing} from "./glazing.js";
 import {liquids,liquidNames} from "./liquids.js";
-import {marks} from "./marks.js";
+import {marks,underBottles} from "./marks.js";
 import * as T from "../../vendor/three.module.min.js";
 import {soundings} from "./soundings.js";
 import {eyepiece} from "./eyepiece.js";
@@ -29,13 +29,13 @@ export async function world(canvas,c,onProgress) {
   const probes="assets/afterlight/env";
   const [set,relay] = await Promise.all([loadSet(scene, software, Math.min(8,renderer.capabilities.getMaxAnisotropy()), {
     set:"assets/afterlight/station.bin", probe:probes, textures:{thames:panorama,dawn:panorama}, customMaterials:[...panes,"fresnel","etch",...liquidNames], lighting:helpers+finish, surface:wear, grain, twoSided:[...TWO_SIDED,"oilskins"], onProgress,
-    uniforms:{relayReflection:{value:null}},
+    uniforms:{relayReflection:{value:null},beamGlow:{value:0}},
   }),loadProbe(probes,"relay-")]);
   set.uniforms.relayReflection.value=relay;
   const sky=weather(scene,set.harbour),lens=pilotLens(set,relay);
   const rain=sky.uniforms;
   const pour=liquids(set),pane=glazing(set,panes),movingGlass=fast=>{pour.fast(fast);pane(fast)};
-  scene.add(marks(set));
+  scene.add(marks(set),underBottles(set));
   // Fired graduations go on after the glass has copied the room behind it.
   // Drawn before, each line would show twice: itself, and bent through the wall.
   const fired=set.quick.clone();

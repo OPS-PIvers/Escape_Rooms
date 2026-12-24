@@ -44,14 +44,6 @@ function build(photo,c){
       gl_FragColor=vec4(c*on*smoothstep(1.,.6,d),1.);
       #include <colorspace_fragment>
     }`});
-  const streak=new T.ShaderMaterial({uniforms:{on:{value:1},time:{value:0},at:{value:0}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:flat,
-    fragmentShader:`uniform float on,time,at;varying vec2 u;${fade}
-      void main(){float x=abs(u.x-.5)*2.,y=1.-u.y;
-        float glints=smoothstep(.42,.72,noise(vec2(u.x*5.+at,y*26.-time*2.3))*.6+noise(vec2(u.x*13.-at,y*61.+time*1.7))*.5);
-        float w=.16+.55*y;
-        gl_FragColor=vec4(vec3(1.,.70,.34)*on*glints*exp(-x*x/(w*w))*exp(-y*2.6)*.75,1.);
-        #include <colorspace_fragment>
-      }`});
   const squall=new T.ShaderMaterial({uniforms:{time:{value:0},at:{value:0},thick:{value:1},dark:{value:0},high:{value:3},gap:{value:new T.Vector3()}},transparent:true,depthWrite:false,vertexShader:flat,
     fragmentShader:`uniform float time,at,thick,dark,high;uniform vec3 gap;varying vec2 u;${fade}
       void main(){vec2 p=(u-.5)*2.;
@@ -72,11 +64,11 @@ function build(photo,c){
     const {boat,halo,lamp:bulb,update}=make[lamp.id]();
     if(halo)halo.visible=false;
     const holder=new T.Group();holder.add(boat);stage.add(holder);
-    const glow=new T.Mesh(new T.PlaneGeometry(3.4,3.4),lampGlow.clone()),track=new T.Mesh(new T.PlaneGeometry(1.7,4.6),streak.clone()),veil=new T.Mesh(new T.PlaneGeometry(9.5,7.4),squall.clone());
-    glow.renderOrder=9;track.renderOrder=7;veil.renderOrder=8;
-    track.material.uniforms.at.value=veil.material.uniforms.at.value=i*7.3;
-    stage.add(glow,track,veil);
-    return {lamp,i,boat,bulb,update,holder,glow,track,veil,thick:1,top:new T.Vector3()};
+    const glow=new T.Mesh(new T.PlaneGeometry(3.4,3.4),lampGlow.clone()),veil=new T.Mesh(new T.PlaneGeometry(9.5,7.4),squall.clone());
+    glow.renderOrder=9;veil.renderOrder=8;
+    veil.material.uniforms.at.value=i*7.3;
+    stage.add(glow,veil);
+    return {lamp,i,boat,bulb,update,holder,glow,veil,thick:1,top:new T.Vector3()};
   });
 
   // Glass: rain across the view, a dim rim, and fine lines engraved in it.
@@ -165,8 +157,7 @@ function build(photo,c){
       o.holder.updateMatrixWorld();o.holder.localToWorld(top);
       o.glow.position.copy(top);o.glow.quaternion.copy(camera.quaternion);o.glow.scale.setScalar(1.25-.35*power);
       o.glow.material.uniforms.on.value=lit?1:.055;
-      o.track.position.set(top.x,.12,z+2.5);o.track.rotation.set(-Math.PI/2+.12,0,0);
-      o.track.material.uniforms.on.value=lit?1:.05;o.track.material.uniforms.time.value=t;
+      swell.lamps.value[o.i].set(top.x,top.y,top.z,lit?1:.04);
       const clear=s.logged.includes(o.i);
       o.thick=settled&&mode!==""?+!clear:o.thick+(+!clear-o.thick)*Math.min(1,dt*1.6);
       o.holder.visible=o.thick<.96;
@@ -179,7 +170,9 @@ function build(photo,c){
     const chosen=lamps.find(o=>o.i===pick);
     for(const o of lamps){
       // The logged lamp owns the close view: any other near it burns low.
-      if(chosen&&o!==chosen&&!s.logged.includes(o.i)){o.glow.material.uniforms.on.value*=1-.72*power;o.track.material.uniforms.on.value*=1-.86*power}
+      if(chosen&&o!==chosen&&!s.logged.includes(o.i)){o.glow.material.uniforms.on.value*=1-.72*power;swell.lamps.value[o.i].w*=1-.86*power}
+      // Close to, a logged lamp is lit from within its mark and does not blot it out.
+      if(o===chosen)o.glow.material.uniforms.on.value*=1-(o.lamp.id==="marker"?.55:.25)*power*(1-o.thick);
       const gap=o.veil.material.uniforms.gap.value;
       if(!chosen||o===chosen){gap.z=0;continue}
       // Where the line of sight to the chosen lamp passes through this veil.
