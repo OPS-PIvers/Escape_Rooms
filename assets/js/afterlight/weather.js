@@ -12,7 +12,7 @@ const vertexShader=`
   }`;
 const shared=`
   uniform sampler2D photo;
-  uniform float time, signal, tower, sweep, night, bolt, mast;
+  uniform float time, signal, tower, sweep, night, bolt, mast, drift;
   varying vec3 world;
   float hash(vec2 u){vec3 p=fract(vec3(u.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
   float noise(vec2 p){
@@ -62,10 +62,24 @@ const shared=`
     float look=pow(abs(dot(vec2(cos(sweep),sin(sweep)),normalize(dir.xz))),26.);
     c+=tone*tower*(.00006+.00055*look)/(off*off+.00002);
     c+=tone*tower*look*.055*exp(-off*7.);
-    // Moth's mast lamp, a warm spark low on the water.
-    vec2 m=(uv-vec2(.605+.0011*sin(time*.7),.418+.0016*sin(time*1.31)))*vec2(1.5,1.);
-    c+=vec3(1.,.78,.42)*mast*(.0000042/(dot(m,m)+.0000032)+.05*exp(-dot(m,m)*9000.));
-    c+=vec3(1.,.7,.34)*mast*.16*sea*exp(-abs(m.x)*(260.+900.*max(0.,-m.y)))*exp(-max(0.,-m.y)*26.)*step(m.y,0.)*gleam*2.;
+    // Moth, set down on the Teeth a little more with everything you do. Far
+    // off she is only a spark on her mast. Close in there is a hull under it.
+    vec2 home=mix(vec2(.605,.418),vec2(.772,.268),drift)+vec2(0.,.022*drift*(1.-drift));
+    float size=mix(.0016,.0088,drift);
+    home+=size*vec2(.45*sin(time*.7),.5*sin(time*1.31));
+    vec2 m=(uv-home)*vec2(1.5,1.);
+    vec2 h=vec2(m.x+m.y*.1*sin(time*.9),m.y+size*2.1)/size;
+    float sheer=.42+.26*h.x*h.x*(h.x>0.?.55:.2);
+    float hull=smoothstep(.12,-.08,abs(h.x-.08*h.y)-1.35-.35*h.y)*smoothstep(-.62,-.4,h.y)*smoothstep(sheer+.1,sheer-.06,h.y);
+    float cabin=smoothstep(.08,-.05,max(abs(h.x+.1)-.42,abs(h.y-.72)-.42));
+    float pole=smoothstep(.07,.02,abs(h.x-.02))*smoothstep(-.1,.2,h.y)*smoothstep(2.12,2.05,h.y);
+    float near_=smoothstep(.12,.55,drift);
+    c=mix(c,vec3(.012,.018,.026)+.18*c,max(hull,max(cabin,pole*.8))*near_*.92);
+    c+=vec3(1.,.62,.26)*smoothstep(.06,-.04,max(abs(h.x-.12)-.12,abs(h.y-.8)-.13))*near_*.5;
+    c+=vec3(.20,.25,.29)*near_*exp(-pow((h.y+.55-.1*sin(h.x*5.+time*2.))*3.2,2.))*smoothstep(2.6,1.,abs(h.x))*(.35+gleam*2.);
+    float core=mix(1.,3.4,drift);
+    c+=vec3(1.,.78,.42)*mast*(.0000042*core/(dot(m,m)+.0000032*core)+.05*exp(-dot(m,m)*9000./core));
+    c+=vec3(1.,.7,.34)*mast*(.16+.1*drift)*sea*exp(-abs(m.x)*(260.+900.*max(0.,-m.y))/core)*exp(-max(0.,-m.y)*26.)*step(m.y,0.)*gleam*2.;
     return c;
   }`;
 
@@ -73,7 +87,7 @@ export function weather(scene,photo){
   photo.generateMipmaps=true;photo.minFilter=T.LinearMipmapLinearFilter;photo.needsUpdate=true;
   const uniforms={
     photo:{value:photo},time:{value:0},signal:{value:0},tower:{value:1},
-    sweep:{value:0},night:{value:0},bolt:{value:0},mast:{value:0},
+    sweep:{value:0},night:{value:0},bolt:{value:0},mast:{value:0},drift:{value:0},
   };
   const pane=new T.Mesh(new T.PlaneGeometry(5.25,1.88),new T.ShaderMaterial({
     uniforms,vertexShader,
@@ -213,8 +227,8 @@ export function weather(scene,photo){
   }));
   spray.frustumCulled=false;spray.raycast=()=>{};
   scene.add(spray);
-  let next=11,struck=-9;
-  return {uniforms,spray,update(t,s,outsideNow,pulse){
+  let next=11,struck=-9,last=0;
+  return {uniforms,spray,update(t,s,outsideNow,pulse,drift=0){
     uniforms.time.value=t;
     spray.visible=outsideNow&&!s.reduced;
     // The faulty light races round the wrong arc. Once the answer goes out it
@@ -224,6 +238,10 @@ export function weather(scene,photo){
     uniforms.sweep.value=s.reduced?2.45:s.signal==="beam"?1.9+.05*Math.sin(t*.4):t*.62;
     uniforms.night.value=Math.min(1,s.elapsed/2700)*.8+(s.signal?.1:0);
     if(!s.reduced&&t>next){struck=t;next=t+17+((t*7.13)%23)}
+    // She never jumps: each new position is reached over a few seconds.
+    const goal=s.signal?0:drift;
+    uniforms.drift.value=s.reduced||uniforms.drift.value===0&&t<1?goal:uniforms.drift.value+(goal-uniforms.drift.value)*Math.min(1,Math.max(0,t-last)*.35);
+    last=t;
     const d=t-struck;
     uniforms.bolt.value=s.reduced||d<0||d>1.6?0:(Math.exp(-d*5)+.7*Math.exp(-Math.abs(d-.32)*14))*.9;
     uniforms.mast.value=s.signal?(outsideNow?0:.7):pulse;

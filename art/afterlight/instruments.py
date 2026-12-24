@@ -2,6 +2,25 @@
 from workshop import *
 from fittings import *
 
+def tuning_knob(r=.076):
+    """A weighted tuning wheel, axis along Y: calibrated skirt, milled rim,
+    dished face and a turned finger spinner."""
+    lathe(0,0,0,[(0,-.004),(r*1.10,-.004),(r*1.12,0),(r*1.04,.010),(r*1.01,.012)],silver,96,front)
+    cyl(0,-.027,0,r,.032,black,front,.004,96)
+    for i in range(72):
+        a=i*tau/72
+        box(r*sin(a),-.027,r*cos(a),.0030,.027,.0034,black,.0008,(0,a,0))
+    for i in range(50):
+        a=i*tau/50
+        box(r*1.075*sin(a),-.0093,r*1.075*cos(a),.0011,.0010,.0075 if i%5==0 else .0042,ink,0,(0,a,0))
+    ring(0,-.0435,0,r*.86,.0022,silver,front,96)
+    cyl(0,-.0437,0,r*.80,.002,steel,front,.0008,72)
+    cyl(0,-.047,0,.012,.008,brass,front,.002,36)
+    box(0,-.0448,r*.70,.0032,.0012,r*.18,ivory,0)
+    with group((r*.52,-.043,-r*.16)):
+        cyl(0,-.0035,0,.0125,.005,brass,front,.0012,36)
+        lathe(0,0,0,[(.0072,0),(.0072,.006),(.0095,.012),(.0105,.024),(.0085,.029),(0,.030)],black,36,front)
+
 def receiver():
     with item('radio'),up_close():
         box(0,0,.282,1.013,.442,.543,ebony,.024)
@@ -20,9 +39,14 @@ def receiver():
             if i%5==0:typeface(str(70+i),x,-.285,.353,.015,ink)
         typeface('C A R R A     •     C O A S T A L     R E C E I V E R',.112,-.254,.487,.019)
         gauge(.118,-.273,.18,.079,'S',driven=True)
-        for x,label in [(-.336,'GAIN'),(-.172,'BAND'),(-.032,'AFC'),(.323,'TUNE')]:
-            knob(x,-.269,.158,.079 if x>.3 else .047)
-            typeface(label,x,-.258,.047 if label=='TUNE' else .062,.015)
+        for x,label in [(-.336,'GAIN'),(-.172,'BAND'),(-.032,'AFC')]:
+            knob(x,-.269,.158,.047)
+            typeface(label,x,-.258,.062,.015)
+        typeface('TUNE',.323,-.258,.047,.015)
+        # The main tuning control, geared down, with a spinner for the finger.
+        # The game turns it with the dial, so it is a piece of its own.
+        cyl(.323,-.264,.158,.092,.012,iron,front,.003,72)
+        with item('mov-tune'),group((.323,-.269,.158)):tuning_knob()
         cyl(-.244,-.265,.188,.01,.019,led,front)
         light((.1,-.36,.37),.65,'ff9c4c',.165)
         light((-.18,-.89,.77),12,"ffe0af",.36)
@@ -196,26 +220,116 @@ def deck_player():
         for i in range(6):box(-.119+i*.048,-.194,.076,.041,.073,.062,red if i==0 else black)
         for s in (-1,1):knob(s*.198,-.17,.075)
 
+def tripod():
+    """Slatted oak survey tripod with brass hinges, a spreader and shod feet."""
+    lathe(0,0,1.196,[(0,0),(.066,0),(.080,.010),(.080,.030),(.062,.040),(.050,.046),(0,.046)],iron,64)
+    for i in range(3):
+        with group(rot=(0,0,i*tau/3)):
+            top,mid,toe=(0,.070,1.188),(0,.262,.600),(0,.4305,.060)
+            for x in (-.030,.030):
+                plank((x,top[1],top[2]),(x*.55,mid[1],mid[2]),.017,.031,oak)
+                box(x,.066,1.196,.007,.040,.052,brass,.002)
+            cyl(0,.066,1.196,.0065,.082,steel,side,n=20)
+            # The lower leg slides between the slats and is held by a clamp.
+            plank((0,.196,.810),(0,toe[1],toe[2]),.021,.029,oak)
+            for z,w in ((.600,.062),(.792,.070)):
+                y=.070+(1.188-z)*(.4305-.070)/(1.188-.060)
+                with group((0,y,z),(-.309,0,0)):
+                    box(0,0,0,w,.042,.022,brass,.004)
+                    if w<.065:
+                        cyl(0,-.031,0,.0050,.026,steel,front,n=16)
+                        for q in (-1,1):box(q*.010,-.042,0,.017,.006,.010,brass,.003,(0,0,q*.25))
+            with group((0,.4305,.060),(-.309,0,0)):
+                lathe(0,0,-.052,[(0,-.020),(.004,-.016),(.012,.004),(.0165,.012),(.0175,.062),(0,.062)],iron,28)
+                box(0,-.020,.002,.034,.016,.008,iron,.002)
+            bar((0,.200,.700),(0,.022,.700),.0052,brass)
+            cyl(0,.200,.700,.0085,.030,brass,side,n=18)
+    cyl(0,0,.700,.026,.012,brass,b=.003,n=40)
+    cyl(0,0,.709,.010,.010,steel,b=.002,n=20)
+
 def telescope():
+    """The survey telescope: a slim brass-and-enamel refractor on an oak
+    tripod, with a rack focuser, two eyepieces on a turret and a finder."""
+    tilt=.073
     with item('telescope'),up_close():
-        for i in range(3):
-            with group(rot=(0,0,i*tau/3)):
-                for x in (-.028,.028):bar((x,.04,1.21),(x,.373,.19),.022,oak)
-                bar((0,.231,.625),(0,.422,.024),.023,steel)
-                bar((0,.24,.53),(0,0,.527),.012,brass)
-                cyl(0,.421,.021,.037,.042,black)
-        cyl(0,0,1.222,.088,.089,iron)
-        cyl(0,0,1.334,.049,.158,brass)
-        cyl(0,0,1.412,.069,.176,iron,side)
-        with group((0,0,1.536),(.073,0,0)):
-            for y,r,h,m in [(0,.086,.744,cream),(.358,.104,.19,teal),(.462,.107,.027,brass),(.48,.095,.01,lens),(-.386,.078,.082,black),(-.453,.047,.096,steel),(-.512,.042,.063,rubber),(-.546,.032,.007,lens)]:
-                cyl(0,y,0,r,h,m,front,.005,48)
-            for y in (-.278,-.086,.086,.288):cyl(0,y,0,.093,.023,brass,front)
-            for y in (-.124,.124):cyl(.052,y,.107,.009,.08,iron)
-            cyl(.052,0,.151,.021,.358,black,front)
-            cyl(.052,.168,.151,.026,.059,brass,front)
-            bar((-.086,-.04,-.09),(-.2,-.4,-.31),.012,silver)
-            bar((-.2,-.4,-.31),(-.243,-.52,-.383),.026,black)
+        tripod()
+        cyl(0,0,1.262,.030,.050,brass,b=.004,n=48)
+        for i in range(24):
+            a=i*tau/24;cyl(.0302*cos(a),.0302*sin(a),1.262,.0016,.034,brass,n=6)
+        # The fork, its trunnion and clamp.
+        cyl(0,0,1.302,.024,.040,iron,n=40)
+        tube([(-.058,0,1.420),(-.058,0,1.352),(-.030,0,1.322),(.030,0,1.322),(.058,0,1.352),(.058,0,1.420)],.0125,iron,bezier=True,res=5)
+        for q in (-1,1):
+            cyl(q*.058,0,1.436,.027,.018,iron,side,.004,44)
+            cyl(q*.070,0,1.436,.015,.008,brass,side,.002,30)
+        cyl(.084,0,1.436,.020,.022,black,side,.004,36)
+        for i in range(12):
+            a=i*tau/12;cyl(.084,.0195*cos(a),1.436+.0195*sin(a),.0024,.019,black,side,n=8)
+        with group((0,0,1.536),(tilt,0,0)):
+            T=lambda pts,m,n=72:lathe(0,0,0,pts,m,n,(-pi/2,0,0))
+            # Cradle between the trunnions.
+            cyl(0,0,-.100,.021,.092,iron,side,.003,36)
+            box(0,.0,-.071,.030,.10,.040,iron,.006)
+            box(0,.0,-.0465,.044,.19,.011,iron,.004)
+            # Main tube, dew cap, objective and tail, from one end to the other.
+            T([(0,-.262),(.0405,-.262),(.0405,.402),(0,.402)],cream)
+            T([(.0415,-.268),(.0440,-.262),(.0440,-.244),(.0405,-.240)],brass)
+            T([(.0405,.352),(.0442,.356),(.0442,.374),(.0515,.380),(.0515,.548),(.0535,.552),(.0535,.566),(.0480,.568),(.0468,.500),(.0468,.470)],teal)
+            ring(0,.560,0,.0522,.0022,brass,front,72)
+            ring(0,.384,0,.0520,.0016,brass,front,72)
+            T([(.0470,.474),(.0400,.4765),(.0250,.4795),(.0110,.4808),(0,.4812)],lens)
+            ring(0,.474,0,.0452,.0030,black,front,72)
+            # Stitched leather where the hands go.
+            T([(.0405,.006),(.0426,.008),(.0426,.182),(.0405,.184)],hide)
+            for y in (.012,.178):
+                ring(0,y,0,.0430,.0011,linen,front,60)
+            for i in range(30):box(0,.012+i*.0057,-.0431,.0042,.0010,.0009,linen,0)
+            for y in (-.090,.090):
+                for q in (-1,1):box(q*.0445,y*.86,-.030,.004,.018,.040,iron,.001)
+            for y in (-.078,.078):
+                ring(0,y,0,.0428,.0024,brass,front,72)
+            T([(.0225,-.334),(.0245,-.330),(.0270,-.306),(.0365,-.280),(.0415,-.266)],brass)
+            # Rack-and-pinion focuser.
+            T([(0,-.414),(.0205,-.414),(.0205,-.300),(0,-.300)],silver)
+            box(0,-.372,-.0212,.0085,.090,.0045,brass,.0006)
+            for i in range(28):box(0,-.414+i*.0031,-.0240,.0085,.0013,.0020,brass,0)
+            box(0,-.318,-.030,.030,.034,.020,brass,.004)
+            cyl(0,-.318,-.034,.0042,.106,steel,side,n=16)
+            for q in (-1,1):
+                cyl(q*.049,-.318,-.034,.0205,.016,black,side,.002,48)
+                for i in range(30):
+                    a=i*tau/30;cyl(q*.049,-.318+.0204*cos(a),-.034+.0204*sin(a),.0010,.0145,black,side,n=6)
+                cyl(q*.0575,-.318,-.034,.013,.003,brass,side,.0008,36)
+            # Turret: the wide eyepiece is on the axis, the close one below it.
+            cyl(0,-.420,-.026,.0520,.012,iron,front,.003,64)
+            for i in range(40):
+                a=i*tau/40;box(.0520*sin(a),-.420,-.026+.0520*cos(a),.0022,.0095,.0024,iron,.0005,(0,a,0))
+            cyl(0,-.429,-.026,.0065,.008,brass,front,.002,20)
+            for (z,r,l) in ((0,.0185,.052),(-.052,.0130,.040)):
+                T([(0,-.426-l),(r*.55,-.426-l),(r*.62,-.426-l+.002),(r,-.426-l+.010),(r,-.436),(r*1.08,-.434),(r*1.08,-.426)][::1],black if z==0 else brass,48) if z==0 else lathe(0,0,z,[(0,-.426-l),(r*.55,-.426-l),(r*.62,-.426-l+.002),(r,-.426-l+.010),(r,-.436),(r*1.08,-.434),(r*1.08,-.426)],brass,48,(-pi/2,0,0))
+                ring(0,-.428-l,z,r*.60,.0020,rubber,front,40)
+                cyl(0,-.4262-l,z,r*.52,.0010,lens,front,n=36)
+                for k in range(3):ring(0,-.440-k*.004,z,r*1.01,.0010,steel,front,40)
+            # Finder on two ringed posts, its three screws to each ring.
+            F=lambda pts,m,n=48:lathe(0,0,.092,pts,m,n,(-pi/2,0,0))
+            F([(0,-.232),(.0085,-.232),(.0095,-.226),(.0095,-.196),(.0118,-.192),(.0118,-.176),(.0088,-.172),(.0088,.018),(.0140,.040),(.0140,.066),(.0128,.067),(.0128,.058),(0,.058)],black)
+            ring(0,.066,.092,.0136,.0010,brass,front,48)
+            cyl(0,-.2326,.092,.0066,.0010,lens,front,n=30)
+            for y in (-.128,.004):
+                ring(0,y,.092,.0195,.0026,brass,front,48)
+                box(0,y,.056,.010,.012,.034,brass,.002)
+                for k in range(3):
+                    a=k*tau/3
+                    bar((.0095*sin(a),y,.092+.0095*cos(a)),(.0290*sin(a),y,.092+.0290*cos(a)),.0016,steel)
+                    with group((.0300*sin(a),y,.092+.0300*cos(a)),(0,a,0)):cyl(0,0,0,.0036,.005,brass,n=16)
+            # Panning handle with a turned grip.
+            bar((-.018,-.010,-.092),(-.112,-.236,-.196),.0062,steel)
+            with group((-.133,-.287,-.2195)):
+                q=Vector((-.094,-.226,-.104)).to_track_quat('Z','Y').to_euler()
+                with group(rot=tuple(q)):lathe(0,0,0,[(0,-.060),(.0105,-.060),(.0125,-.050),(.0110,-.030),(.0130,.010),(.0150,.040),(.0120,.056),(0,.060)],black,40)
+    # Iona's dark glasses, left sitting on the finder as if it were a nose.
+    with item('mov-shades'),up_close(),group((0,0,1.536),(tilt,0,0)):
+        with group((0,-.2060,.0955),(0,.05,0)):dark_glasses()
 
 
 def radio_clock():

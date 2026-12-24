@@ -1,13 +1,14 @@
-import {requestPrompt,towPlan,statement} from "./rescue.js";
-import {contact} from "./evidence.js";
+import {requestPrompt,towPlan,statement,addendum} from "./rescue.js";
+import {contact,clipping} from "./evidence.js";
 import {photo,readings,photometer,safe,master} from "./witness.js";
 import {defocus,plotName,telescope,signals,board,bath,scope,indexBook,tide,chart,schedule,radio,projector,viewer,row,button,primary,quote} from "./instruments.js";
 import {call,descriptions,names,epilogue,beats,valeToast,radioLog} from "./story.js";
 import {drawStrain,exhibitNames} from "./exhibits.js";
-import {said,callClips,statementClips,sentClip} from "./voice.js";
+import {said,callClips,statementClips,sentClip,wideClip,letterClips} from "./voice.js";
 import {view,reveal,readDelay,answer,strike,clearOthers,outstanding,report} from "../archiveQuiz.js";
 import {LOCKS,FINAL,lockNames,ready,solve,screened,cardHTML,reportHTML,minutesText} from "./lesson.js";
-import {watchTime,exhibits,crossed,proven,safeBerth,validEvidence,partial,task,hints,letters,trace,equal,offsets,codes,spectrum,causes,sectorName,rhythm,reply} from "./case.js";
+import {watchTime,exhibits,crossed,proven,safeBerth,validEvidence,partial,task,hints,letters,trace,equal,offsets,codes,causes,sectorName,reply,onAir,spend,drift,ending} from "./case.js";
+import {lampAt,aimAt,reach,lampNames} from "./horizon.js";
 import {clamp} from "./walk.js";
 import {invertLook,setInvertLook,LOOK_NOTES} from "../kit/look.js";
 
@@ -17,11 +18,11 @@ const closeButton=button("close","Put away");
 const menu='<a href="index.html">All rooms</a>';
 const pack=s=>[s.reel&&!s.played?"Master reel":null,s.glass&&!s.fitted?"Reference lens":null,s.film&&!s.loaded?"Film packet":null,s.developed?"Contact print":null].filter(Boolean).join(" · ");
 const label=k=>names[k]||k;
-const seenIds=["brief","notice","index","tide","schedule","chart","service","tape","keypress","register","polar","keepsake"];
+const seenIds=["brief","notice","clock","index","tide","schedule","chart","service","tape","keypress","register","polar","keepsake"];
 const ticks=list=>`<div class="stack">${list.map(([ok,t])=>`<div style="color:${ok?"var(--foam)":"inherit"}">${ok?"✓":"○"} &nbsp;${t}</div>`).join("")}</div>`;
-export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,quality,restart,focus,caption}){
+export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,quality,restart,focus,caption,flash,farewell}){
   const dialog=document.querySelector("dialog");
-  let current="",drawer=0,prior="",page="Record",topic="";
+  let current="",drawer=0,prior="",page="Record",topic="",entry="",callPage="call",wirePage="finding",heard=null,told=false;
   const info=(msg,bad=false)=>{
     $("feedback").textContent=msg;
     $("feedback").classList.toggle("bad",bad);
@@ -45,7 +46,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   function close(){
     if(s.ended)return;
     audio.hush();audio.tune(null);caption(null);
-    current="";prior="";clearTimeout(cardTimer);clearInterval(cardTimer);dialog.close();focus(null);release();invalidate();
+    current="";prior="";heard=null;told=false;clearTimeout(cardTimer);clearInterval(cardTimer);dialog.close();focus(null);release();invalidate();
     const beat=beats.find(b=>!s.beats.includes(b.id)&&b.when(s));
     if(beat&&!s.signal){
       s.beats.push(beat.id);
@@ -54,7 +55,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       const say=()=>{
         if(dialog.open)return;
         if(beat.text){audio.play("wire");return toast(valeToast,6500)}
-        audio.say([beat.clip(s)],caption).then(done=>done&&caption(null));
+        audio.say([beat.clip(s,c)],caption).then(done=>done&&caption(null));
       };
       setTimeout(()=>$("toast").textContent?setTimeout(say,3800):say(),60);
     }
@@ -155,26 +156,33 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     $("body").innerHTML=body;
     dialog.querySelector("footer").innerHTML=foot;
     dialog.querySelector("header button").hidden=s.ended;
-    dialog.classList.toggle("side",side);
+    dialog.classList.toggle("side",side===true);
+    dialog.classList.toggle("full",side==="full");
+    dialog.dataset.panel=k.split(":")[0];
     info("");
     if(!dialog.open)dialog.showModal();
     if(same&&active)Array.from(dialog.querySelectorAll("button")).find(el=>el.dataset.act===active)?.focus({preventScroll:true});
     else $("title").focus({preventScroll:true});
     const glass=$("strain");
-    if(glass)drawStrain(glass,c.cause===0,s.analyser);
-    audio.tune(k==="radio"&&s.caller===null?s.dial-c.freq:null);
+    if(glass)drawStrain(glass,c.cause===0,s.shades?s.analyser:-1);
+    tuneSet();
     $("sheet").scrollTop=scroll;
-    if(k==="radio"&&s.dial===c.freq&&s.caller===null)$("body").querySelector('[data-act="call:0"]')?.scrollIntoView({block:"nearest"});
     if(k==="journal"&&page==="Notes")$("notes").value=s.notes;
     if(!same)invalidate();
     more();
+  }
+  // Whatever is nearest the needle, and how far off it is.
+  function tuneSet(){
+    if(current!=="radio"||s.caller!==null)return audio.tune(null);
+    const near=c.signals.reduce((a,b)=>Math.abs(b.dial-s.dial)<Math.abs(a.dial-s.dial)?b:a);
+    audio.tune(s.dial-near.dial,near.id);
   }
   function record(k){
     if(!s.seen.includes(k))s.seen.push(k);
   }
   function pause(){
     show("pause","Watch suspended",`
-      <p>Answer Moth’s call, find the reference glass that opens Projection, and light them home. Check the field book for leads and optional hints.${s.limit&&!s.signal?` The clock stops while you’re paused. Moth has ${minutesText(Math.max(60,s.limit-s.elapsed))} before the reef.`:""}</p>
+      <p>Answer Moth’s call, find the lens that opens Projection, and light them home. Check the field book for leads and optional hints.${s.limit&&!s.signal?` The clock stops while you’re paused. Moth has ${minutesText(Math.max(60,s.limit-s.elapsed))} before the reef.`:""}</p>
       <div class="stack">${primary("close","Resume watch")}${button("motion",s.reduced?"Restore movement effects":"Reduce movement effects")}${button("mute",s.muted?"Restore sound":"Mute sound")}${button("restart","Restart with new evidence")}</div>
       <div class="inst-label" id="picture">Picture</div>
       <div class="controls" role="group" aria-labelledby="picture">${["smooth","sharp"].map(m=>button("quality:"+m,m==="smooth"?"Smooth":"Sharp","",`aria-pressed="${quality()===m}"`)).join("")}</div>
@@ -186,11 +194,11 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       "Afterlight  /  Pause",menu+button("journal","Field book"),false);
   }
   function journal(){
-    const main=task(s);
+    const main=task(s,c);
     const list=[main];
     if(!s.signal&&s.request==="berth"&&!s.secured)list.push("berth");
     // The lens work never waits on the radio, so its leads are always there.
-    if(!s.signal&&["radio","telescope"].includes(main))list.push(task({...s,caller:0,sighted:true}));
+    if(!s.signal&&["radio","telescope"].includes(main))list.push(task({...s,caller:0,sighted:true},c));
     if(!s.signal&&s.proof<0)list.push("film");
     if(!s.signal&&s.edition>3&&s.proof>=0&&!proven(c,s))list.push("exhibit");
     if(!s.signal&&!s.played&&(s.seen.includes("keepsake")||s.scans.length||s.seen.includes("tape")))list.push("locker");
@@ -199,16 +207,16 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     let body="";
     if(page==="Record"){
       const goals=[
-        [s.caller!==null,"Reach Moth or the tower at the radio."],
-        [s.sighted||s.signal==="bell","Sight the mast at the telescope for a beam rescue."],
+        [s.caller!==null,"Raise Moth or the tower on the radio."],
+        [s.sighted||s.signal==="bell","Find Moth’s lamp in the telescope, for a beam rescue."],
         [s.matched,"Match the immersion bath at the three tubes."],
         [s.read,"Record the microscope pattern."],
-        [s.glass,"Retrieve a reference from the wooden drawers."],
+        [s.aligned||s.glass&&!s.fitted,"Find the chip’s twin in the wooden drawers."],
         [s.aligned,"Align Photometry to open Projection."],
         [s.signal,"Send a beam or call a tow from Projection."],
       ];
       const mystery=[
-        [s.proof>=0,"Film. Print it in Projection and clip the frame that matters."],
+        [s.proof>=0,"Film. Print it in Projection and clip the first frame that changed."],
         [s.finding!==null,"Culprit. Name the fault at the public wire."],
         ...(s.edition>3?[[s.finding!==null&&(s.exhibit!==null||s.statement),"Proof. Back it up with one thing from the station."]]:[]),
       ];
@@ -218,17 +226,18 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       <aside>Carrying · ${pack(s)||"Field book"}</aside>`;
     }else if(page==="Evidence"){
       const entries=[];
-      if(s.caller!==null)entries.push(["Distress call",call(c,s)]);
-      if(s.beats.length)entries.push(["Radio and wire log",radioLog(s)]);
-      if(s.played)entries.push(["Master recording",master(s)]);
-      if(s.seen.includes("keepsake"))entries.push(["Locker slip",photo(c)]);
-      if(s.scans.length)entries.push(["Photometry",readings(c,s)]);
-      if(s.read)entries.push(["Microscope",slideNote()]);
-      if(s.developed)entries.push(["Control film",contact(c,s)]);
-      for(const k of seenIds.filter(k=>s.seen.includes(k))){
-        entries.push([label(k),({chart:()=>chart(c,s.caller,s.plot),tide:()=>tide(c),schedule:()=>schedule(c),index:()=>indexBook(c,s)})[k]?.()??descriptions[k]?.(s,c)]);
+      if(s.caller!==null)entries.push(["Distress call",()=>call(c,s)+(s.request?addendum(c,s):"")]);
+      if(s.beats.length)entries.push(["Radio and wire log",()=>radioLog(s,c)]);
+      if(s.played)entries.push(["Master recording",()=>master(s)]);
+      if(s.seen.includes("keepsake"))entries.push(["Locker slip",()=>photo(c)]);
+      if(s.scans.length)entries.push(["Photometry",()=>readings(c,s)]);
+      if(s.read)entries.push(["Microscope",slideNote]);
+      if(s.developed)entries.push(["Control film",()=>contact(c,s)]);
+      for(const k of seenIds.filter(k=>s.seen.includes(k)&&k!=="keepsake")){
+        entries.push([label(k),()=>({chart:()=>chart(c,s.caller,s.plot),tide:()=>tide(c),schedule:()=>schedule(c),index:()=>indexBook(c,s)})[k]?.()??descriptions[k]?.(s,c)]);
       }
-      body=entries.map(([t,b])=>`<details><summary>${t}</summary><p></p>${b}</details>`).join("")||"<p>Examine documents, instruments and photographs to keep a copy here.</p>";
+      if(!entries.some(([t])=>t===entry))entry=entries[0]?.[0]||"";
+      body=entries.length?`<div class="book"><div class="entries" role="group" aria-label="Pages">${entries.map(([t])=>button("entry:"+t,t,"",`aria-pressed="${t===entry}"`)).join("")}</div><div class="leaf">${entries.find(([t])=>t===entry)[1]()}</div></div>`:"<p>Examine documents, instruments and photographs to keep a copy here.</p>";
     }else if(page==="Notes"){
       body='<label for="notes">Personal notes for this watch</label><textarea id="notes" maxlength="3500" rows="8" placeholder="Sketch out a theory…"></textarea>';
     }else{
@@ -241,52 +250,56 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   }
   const slideNote=()=>`<p>As seen, from left to right · <strong>${c.inverted?[...codes[c.batch]].reverse().join(" / ")+" ◁":"▷ "+[...codes[c.batch]].join(" / ")}</strong>. The triangle marks the notch.</p>`;
   function drawerPanel(){
-    const empty=s.glass&&drawer===c.batch;
+    const empty=s.lens===drawer;
     show("drawer","Drawer "+letters[drawer],
-      `<p>${empty?"The felt recess is empty.":"A brass ring surrounds a blue reference lens. Its certificate lists three groups of bubbles."}</p>
+      `<p>${empty?"The felt recess is empty. You have this one.":"A brass ring round a blue lens. Its certificate lists three groups of bubbles."}</p>
       <div class="screen flash">${[...codes[drawer]].map(n=>"•".repeat(n)).join(" / ")}</div>`+
-      (s.read?slideNote():"<aside>Take a microscope reading before removing a reference.</aside>")+
-      (!empty?primary("take","Lift reference lens"):"")+button("shut","Slide drawer shut"));
+      (s.read?slideNote():"<aside>The chip under the microscope would tell you which of the six is its twin.</aside>")+
+      (empty?"":s.aligned?"":primary("take",s.glass?`Swap lens ${letters[s.lens]} for this one`:"Take this lens"))+button("shut","Slide drawer shut"));
   }
   function wire(){
+    const filed=s.exhibit!==null||s.statement;
     let content;
     if(s.signal)content="<p>The relay has discharged. Your watch is on the record.</p>";
     else if(!s.developed||s.proof<0||!s.seen.includes("service")){
       const items=[[s.proof>=0,"The first altered frame, clipped at the negative reader."],[s.seen.includes("service"),"The service sheet from the Photometry worktop, read."]];
-      content="<p>Two things have to go with your name.</p>"+ticks(items);
+      content="<p>The report goes to the harbour office with your name on it. Two things have to go with it.</p>"+ticks(items)+(s.beats.includes("vale")?radioLog({...s,beats:["vale"]},c):"");
     }
-    else content=(s.beats.includes("vale")?radioLog({...s,beats:["vale"]}):"")+`<p>The report goes to the harbour office with your name on it when you signal. You can revise it until then.</p>
-      <div class="stack">${[...causes,"Withhold report"].map((t,i)=>button("finding:"+i,t,"",`aria-pressed="${(s.finding??3)===i}"`)).join("")}</div>
-      ${s.edition>3&&s.finding!==null?exhibitChoice():""}
-      ${s.played?button("attach",s.attach?"Remove tape from report":"Attach the master recording"):""}
-      ${s.request==="witness"?button("statement",s.statement?"Remove the statement":"File the witness statement")+`<details><summary>Recorded statement</summary>${statement(c,s)}</details>`:""}
-      <details><summary>Evidence · control print</summary>${contact(c,s)}</details>
-      <details><summary>Service sheet</summary>${descriptions.service()}</details>`;
+    else{
+      const pages=[["finding","1 · What failed"],["proof","2 · What proves it"],["also","3 · What else goes"]];
+      content=`<div class="tabs">${pages.map(([k,t])=>button("wirePage:"+k,t,"",`aria-pressed="${wirePage===k}"${k!=="finding"&&s.finding===null?" disabled":""}`)).join("")}</div>`+
+        {finding:()=>`<p>Name the fault. You can change your mind until you signal.</p>
+          <div class="pair">${[...causes,"No report"].map((t,i)=>button("finding:"+i,t,"",`aria-pressed="${(s.finding??3)===i}"`)).join("")}</div>${clipping(c,s)}`,
+        proof:exhibitChoice,
+        also:()=>`<p>Going out as <b>${causes[s.finding]}</b>${filed?"":", with nothing from the station behind it"}.</p>
+          ${s.played?button("attach",s.attach?"Take the master tape off the report":"Send the master tape too"):"<aside>If you had the missing end of that tape, it could go too.</aside>"}
+          ${s.request==="witness"?button("statement",s.statement?"Take the statement off the report":"File the witness statement")+statement(c,s):""}`}[wirePage]();
+    }
     show("report","Public wire",content,"Projection  /  Report");
   }
   // The film says what changed. One thing from the station has to say how.
   function exhibitChoice(){
     const found=exhibits.map((k,i)=>[k,i]).filter(([k])=>s.seen.includes(k));
-    return `<div class="line inst-label" id="exhibit">One exhibit from the station</div>
-      <p>The film shows <b>what</b> changed. Vale calls it weather. Send one thing that shows <b>how</b> it happened.</p>
+    return `<p>The film shows <b>what</b> changed. Vale calls it weather. Send one thing that shows <b>how</b> it happened.</p>
       ${found.length?`<div class="stack">${found.map(([,i])=>button("exhibit:"+i,exhibitNames[i],"",`aria-pressed="${s.exhibit===i}"`)).join("")}</div>`:""}
       ${found.length<3?`<aside>${found.length?"There’s more to check. ":""}The service sheet says who had a hand on each part. Look at the ${[["polar","strain viewer in Photometry"],["keypress","key press by the Projection door"],["register","day sheet under it"]].filter(([k])=>!s.seen.includes(k)).map(v=>v[1]).join(", the ").replace(/, the ([^,]*)$/," and the $1")}.</aside>`:""}`;
   }
-  function signaller(){
+  // reaction: what somebody on the water made of the last light you showed.
+  function signaller(reaction=null){
     if(s.signal)return sent();
-    if(s.caller===null)return show("signal","Pilot light","<p>The launch will only trust a reply to the boat’s flashes. Receive a call at the radio first.</p>");
-    if(!s.sighted)return show("signal","Signal incomplete","<p>The radio dropped half the flashes. Sight Moth through the telescope by the lab window, or ring the fog bell here to call the tow.</p>");
-    show("signal","Set the pilot light",signals(c,s)+projector(s)+`<details><summary>Call record</summary>${call(c,s)}</details>`+
-      (s.seen.includes("chart")?`<details><summary>Pilot chart</summary>${chart(c,s.caller,s.plot)}</details>`:"<aside>The chart hangs beside the receiver.</aside>"),"Projection  /  Return signal");
+    if(s.caller===null)return show("signal","Signal lamp","<p>Moth won’t steer for a light she can’t trust. Raise her on the radio first, and learn what to send.</p>");
+    if(!s.sighted)return show("signal","Signal lamp","<p>The radio dropped half her flashes, so you can’t answer them yet. Find her lamp in the telescope by the lab window. Or ring the fog bell here to call the tow.</p>");
+    show("signal","Signal lamp",(reaction?quote(said(reaction)):"")+signals(c,s)+projector(s,c),"Projection  /  Return signal");
   }
   function confirm(kind){
     const beam=kind==="beam";
-    show("confirm",beam?"Send the beam?":"Call the tow?",
-      (beam?`<p>Reply accepted. A beam to ${sectorName(s.sector)} will guide Moth and the two keepers through the reef.</p>`:s.secured?`<p>The launch has a berth at ${sectorName(s.mooring)}. It can take all three aboard and leave Moth under shelter. The pilot light will shut down.</p>`:"<p>The launch can take all three people aboard, but the boat will have to be abandoned. The pilot light will shut down.</p>")+
-      `<p>${s.finding===null?"No report will go out. To file one, use the negative reader and the public wire first.":"You will file <b>"+causes[s.finding]+"</b> under your name"+(s.exhibit!==null?", with the "+exhibitNames[s.exhibit].split(" · ")[0].toLowerCase()+" as your exhibit.":s.edition>3&&!s.statement?". Nothing from the station goes with it, so the harbour may call it weather.":".")} ${s.attach?"The uncut tape will become public.":""} ${s.statement?"The recorded witness statement will be filed.":""}</p>
-      <p class="quiet">This discharges the relay, releases the gallery door and commits both decisions.</p>
-      ${primary("send:"+kind,beam?"Transmit light & release door":"Ring bell & release door")}`,
-      "Final transmission",button("close","Keep investigating"),false);
+    const frame=s.proof>=0?`, with frame ${"ABCD"[s.proof]}`:"";
+    show("confirm",beam?"Hold the beam?":"Call the tow?",
+      (beam?`<p>She sees you. Open the relay and the signal lamp will hold a full beam on ${sectorName(s.sector)}. Moth and the two keepers can follow it in through the reef.</p>`:s.secured?`<p>The launch has a berth at ${sectorName(s.mooring)}. It can take all three aboard and leave Moth under shelter. The tower light will be shut down.</p>`:"<p>The launch can take all three people aboard, but the boat will have to be left. The tower light will be shut down.</p>")+
+      `<p>${s.finding===null?"No report will go out, and the harbour will put it down to weather. To file one, use the negative reader and the public wire first.":"You’ll file <b>"+causes[s.finding]+"</b> under your name"+frame+(s.exhibit!==null?" and the "+exhibitNames[s.exhibit].split(" · ")[0].toLowerCase()+".":s.edition>3&&!s.statement?". Nothing from the station goes with it, so the harbour may call it weather.":".")} ${s.attach?"The uncut tape will become public.":""} ${s.statement?"The recorded witness statement will be filed.":""}</p>
+      <p class="quiet">This spends the relay’s one charge and opens the gallery door. There’s no going back after it.</p>
+      ${primary("send:"+kind,beam?"Hold the beam":"Ring the bell")}`,
+      "Final transmission",button("close","Not yet"),false);
   }
   function sent(){
     speak(sentClip(s));
@@ -294,12 +307,18 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       quote(said(sentClip(s)))+
       "<p>Follow the yellow lines through the far door of Projection. Pull the brass ring on the outer rail to take the watch.</p>","Harbour  /  Acknowledgement",closeButton);
   }
+  // Nell's letter is read over the last view of the Sound, then the page.
+  function finish(){
+    s.ended=true;audio.play("bell");audio.hush();clearTimeout(cardTimer);
+    current="";dialog.close();focus(null);save();
+    farewell(letterClips(ending(c,s),s),end);
+  }
   function end(){
     const [title,body]=epilogue(c,s);
     show("end",title,body+(lesson&&s.quiz?reportHTML(report(s.quiz,lesson)):""),"Afterlight  /  Watch complete",menu+primary("new","Play a new watch"),false);
   }
   function open(id){
-    const k=id==="mov-focus"||id==="mov-slide"?"scope":id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"?"viewer":id==="polarlamp"?"polar":id==="receiver"?"telephone":/^mov-(crank|trialkey|seal)/.test(id)?"keypress":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
+    const k=id==="mov-focus"||id==="mov-slide"?"scope":id==="mov-tune"?"radio":id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"||/^(frame|gel)/.test(id)?"viewer":id.startsWith("wheel")?"lockers":id.startsWith("filter")?"rack":id==="mov-held"?"polar":id==="polarlamp"?"polar":id==="receiver"?"telephone":/^mov-(crank|trialkey|seal)/.test(id)?"keypress":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
     if(k==="pause")return pause();
     if(k==="end")return end();
     if(k==="journal")return journal();
@@ -332,27 +351,33 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     }
     if(k==="mov-film"){
       if(s.tray&&!s.film){s.film=true;audio.play("paper");}
-      return show(k,"Control film","<p>A sealed black envelope from the camera chute. Nell pencilled instructions on it before she left.</p>"+quote("“All three exposures. Print them in Projection. If it goes wrong, don’t let him blame the weather.”"));
+      return show(k,"Control film","<p>A sealed black envelope from the camera chute. Nell pencilled instructions on it before she left.</p>"+quote("“All four exposures. Print them in Projection. If it goes wrong, don’t let him blame the weather.”"));
     }
     if(k==="door"||k==="exit")return show(k,label(k),k==="door"?
       (s.aligned?"<p>The interlock is clear. Walk through to Projection.</p>":"<p>Optical interlock engaged. Two cells must register light at the board marked Photometry.</p>"):
-      (s.signal?"<p>Released. Cross the threshold to the rail.</p>":"<p>Storm bolts engaged. Send a reply on the pilot light or call the tow with the fog bell.</p>"));
+      (s.signal?"<p>Released. Cross the threshold to the rail.</p>":"<p>Storm bolts engaged. Answer Moth with the signal lamp, or call the tow with the fog bell.</p>"));
+    if(k==="mov-shades"){
+      const text=descriptions[k]();
+      s.shades=true;audio.play("paper");
+      return show(k,label(k),text);
+    }
     if(k==="cabinet")return show(k,"Reference cabinet","<p>The six drawers are indexed in the open book directly below them. Pull a drawer by its brass plate.</p>");
     if(k==="tape"&&!s.reel&&!s.seen.includes("tape"))speak("tape-kit","tape-vale");
-    if(k!=="polar"||s.analyser===crossed)record(k);
-        const special={
+    if(k!=="polar"||s.shades&&s.analyser===crossed)record(k);
+    const special={
       lockers:()=>safe(c,s),keepsake:()=>descriptions.keepsake()+photo(c),
       tape:()=>s.reel?master(s):descriptions.tape()+row(button("hear:tape","Play it again"))+"<aside>The master copy may still be in Kit’s locker.</aside>",
       rack:()=>photometer(c,s),
       tasklight:()=>"<p>The red switch controls the light on the worktop.</p>"+button("lamp",s.lamp?"Switch off":"Switch on"),
-      telescope:()=>s.signal?"<p>The boat is out of the telescope’s field. From the gallery you can see the harbour approach.</p>":telescope(c,s),
+      telescope:()=>telescope(c,s),
       bath:()=>bath(c,s),scope:()=>scope(c,s),index:()=>indexBook(c,s),optics:()=>board(c,s),
-      tide:()=>tide(c),schedule:()=>schedule(c),chart:()=>chart(c,s.caller,s.plot,true),
-      radio:()=>s.caller===null?radio(c,s):call(c,s,true),
-      viewer:()=>s.developed?contact(c,s,true):viewer(c,s),
+      tide:()=>tide(c),schedule:()=>schedule(c),chart:()=>chart(c,s.caller,s.plot,"plot"),
+      radio:()=>s.caller===null?radio(c,s,heard):`<div class="tabs">${[["call","The call"],["last",s.request?"The last question":"One last question"]].map(([p,t])=>button("callPage:"+p,t,"",`aria-pressed="${callPage===p}"`)).join("")}</div>`+(callPage==="call"?call(c,s,true):addendum(c,s)),
+      viewer:()=>s.developed?contact(c,s,true,told):viewer(c,s),
     };
     const body=special[k]?.()||descriptions[k]?.(s,c);
-    if(body)show(k,label(k),body);
+    if(k==="telescope"&&s.signal)return show(k,label(k),"<p>The boat is out of the telescope’s field. From the gallery you can see the harbour approach.</p>");
+    if(body)show(k,label(k),body,undefined,undefined,k==="telescope"?"full":true);
   }
   // The call, then the flashes that go with it.
   function hear(){
@@ -362,14 +387,15 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   function turnMirror(i){
     s.mirrors[i]=(s.mirrors[i]+1)%3;
     audio.play("mirror");
-    if(!trace(c.board,s.mirrors).ok)return false;
+    if(s.lens!==c.batch||!trace(c.board,s.mirrors).ok)return false;
     s.aligned=true;audio.play("door");return true;
   }
   // Mirrors can be turned on the board itself once the beam is on.
-  function direct(id){
+  function direct(id,beside=false){
     if(!id.startsWith("mirror")||!s.fitted||s.aligned)return false;
     if(lesson&&s.quiz&&!s.quiz.solved.optics)return false;
-    if(turnMirror(Number(id.slice(6))))toast("Both cells live. Projection has opened behind the island.",5200);
+    const opened=turnMirror(Number(id.slice(6))),note="Both cells live. Projection has opened behind the island.";
+    if(beside){open(current);if(opened)info(note)}else if(opened)toast(note,5200);
     save();return true;
   }
   function act(action){
@@ -383,6 +409,10 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     }
     if(op==="return"){const last=prior;prior="";return open(last)}
     if(op==="tab"){page=arg;return journal()}
+    if(op==="entry"){entry=arg;return journal()}
+    if(op==="callPage"){callPage=arg;return refresh()}
+    if(op==="wirePage"){wirePage=arg;return wire()}
+    if(op==="describe"){told=true;return refresh()}
     if(op==="topic"){topic=arg;return journal()}
     if(op==="hint"){s.hints[topic]=(s.hints[topic]||0)+1;return journal()}
     if(op==="motion"){s.reduced=!s.reduced;return pause()}
@@ -401,7 +431,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     }
     if(op==="wheel"){s.wheels[i]=s.wheels[i]%7+1;return refresh()}
     if(op==="unlock"){
-      if(!equal(s.wheels,c.lock))return error("The handle catches. Match each row on the slip to one tube.");
+      if(!equal(s.wheels,c.lock))return error("The handle catches. Each row of the slip is one tube.");
       s.locker=true;audio.play("drawer");close();return toast("Middle locker open · Take the reel.");
     }
     if(op==="play"){s.played=true;audio.play("drawer");refresh();speak("master-1","master-2","master-3","master-4");return}
@@ -412,8 +442,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     }
     if(op==="returnRadio")return open("radio");
     if(op==="request"&&!s.request&&!s.signal&&s.caller!==null){
-      s.request=arg;audio.play("click");open("radio");
-      $("sheet").scrollTop=$("sheet").scrollHeight;
+      s.request=arg;callPage="last";audio.play("click");open("radio");
       if(arg==="witness")speak(...statementClips(c,s));
       return info(arg==="witness"?"Statement recorded. File it at the public wire.":"Mooring plan filed in Evidence. Use it at the bell.");
     }
@@ -428,7 +457,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     if(op==="berth"){s.mooring=i;return refresh()}
     if(op==="secure"){
       if(s.mooring<0)return error("Select a mooring sector first.");
-      if(s.mooring!==safeBerth(c,s))return error("No shelter there on this tide. Move one square from the boat’s position.");
+      if(s.mooring!==safeBerth(c,s)){spend(s);return error("“Not on this tide,” says the launch. “She’d be on the stones.” That took a minute.")}
       s.secured=true;good();return confirm("bell");
     }
     if(op==="abandon")return confirm("bell");
@@ -441,74 +470,91 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     if(op==="pause")return pause();
     if(op==="add"){
       if(s.mix[i]===4)return error("That tube is empty. Undo a drop or drain the bath.");
-      s.mix[i]++;(s.drops??=[]).push(i);audio.play("drop");return refresh();
+      s.mix[i]++;(s.drops??=[]).push(i);audio.play("drop");refresh();return save();
     }
     if(op==="undoDrop"){if(s.drops?.length)s.mix[s.drops.pop()]--;return refresh()}
     if(op==="drain"){s.mix.fill(0);s.drops=[];return refresh()}
     if(op==="match"){
-      if(!equal(offsets(s.mix),c.target))return error("The shard still has a bright edge. Check each scale against its target.");
-      s.matched=true;good();return refresh("Match confirmed. A slide is ready beside the bath.");
+      if(!equal(offsets(s.mix),c.target))return error("The shard still has a bright edge. Check each colour against the glass.");
+      s.matched=true;good();return refresh("It’s gone. The slide is ready on the microscope.");
     }
     if(/^(dial|focus|shift|analyser)[+-]$/.test(op)){
-      const k=op.slice(0,-1), [min,max]={dial:[70,130],focus:[0,10],shift:[0,6],analyser:[0,crossed]}[k];
-      s[k]=clamp(s[k]+(op.endsWith("+")?1:-1),min,max);return refresh();
+      return turn(op.slice(0,-1),op.endsWith("+")?1:-1);
     }
     if(op==="record"){
       if(Math.abs(s.focus-c.focus)>1)return error("The bubbles are blurred. Bring their edges into focus.");
       s.read=true;good();return refresh("Slide copied. Compare it with the index at the six drawers.");
     }
     if(op==="take"){
-      if(!s.read)return error("Record the microscope pattern first.");
-      if(drawer!==c.batch)return error("The bubbles don’t agree. Start from the notch and compare all three groups.");
-      s.glass=true;good();return refresh("Lens "+letters[drawer]+" packed. Fit it at the mirror board.");
+      // Any of the six will come out. Only the board says whether it's right.
+      const swap=s.glass;
+      s.lens=drawer;s.glass=true;s.fitted=false;s.mirrors.fill(0);audio.play("drawer");
+      return refresh((swap?"Swapped. ":"")+"Lens "+letters[drawer]+" is in your pocket. Fit it at the mirror board.");
     }
     if(op==="shut"){s.drawer=-1;audio.play("drawer");return close()}
-    if(op==="fit"){s.fitted=true;return refresh("Beam on. Turn the numbered mirrors.")}
+    if(op==="fit"){s.fitted=true;audio.play("click");return refresh()}
+    if(op==="unfit"&&!s.aligned){s.fitted=false;s.mirrors.fill(0);audio.play("click");return refresh()}
     if(op==="resetMirrors"){s.mirrors.fill(0);return refresh()}
     if(op==="mirror"){
       if(turnMirror(i))return refresh("Both cells live. Projection has opened behind the island.");
       return refresh();
     }
-    if(op==="call"){
-      s.caller=i;refresh("Line latched. The call is in your field book.");return hear();
+    if(op==="hail"){
+      const air=onAir(c,s.dial);
+      if(!air||air.off||s.caller!==null)return;
+      if(air.id==="moth"){
+        if(!s.tried.includes("moth"))s.tried.push("moth");
+        good();return refresh("Moth. And under her, the tower.");
+      }
+      if(!s.tried.includes(air.id))s.tried.push(air.id);
+      // Whoever it is tells you how the plan was misread.
+      s.mistakes++;spend(s);heard=air.id;
+      open("radio");audio.tune(null);info("Not Moth. That took a minute.",true);
+      return audio.say([air.id]);
     }
-    if(/^(az|alt)[+-]$/.test(op)){
-      const k=op.slice(0,-1);
-      s[k]=(s[k]+(op.endsWith("+")?1:2))%3;
-      return refresh();
+    if(op==="call"&&s.caller===null){
+      s.caller=i;heard=null;callPage="call";audio.tune(null);refresh("Line latched. The call is in your field book.");return hear();
     }
+    if(op==="pan"){const [x,y]=arg.split(",").map(Number);const k=s.power?.022:.05;return aim(x*k,y*k)}
+    if(op==="power"){s.power=i;return refresh()}
     if(op==="plot"){
-      s.plot=i;return refresh("Pinned "+plotName(c,i)+". Check the position at the telescope.");
+      s.plot=i;return refresh("Pinned "+plotName(c,i)+". Look there with the telescope.");
     }
     if(op==="unpin"){s.plot=-1;return refresh()}
-    if(op==="aimPin"&&s.plot>=0){
-      s.az=s.plot%3;s.alt=Math.floor(s.plot/3);
-      return refresh(s.az===c.col&&s.alt===c.row?"A mast lamp breaks the spray.":"Only white water here. Check the bearing or scan the next square.");
-    }
     if(op==="sight"){
-      if(s.az!==c.col||s.alt!==c.row)return error("Open water. Check the two bearings against your chart.");
-      s.sighted=true;audio.flashes(partial(c,s,true));refresh("Mast record saved beside the radio call.");$("sheet").scrollTop=0;return;
+      const n=lampAt(c,s.aim,drift(s));
+      if(n<0)return info("There’s no lamp under the cross. Bring one to the middle.",true);
+      const known=s.logged.includes(n);
+      s.sight=n;s.power=1;s.aim=aimAt(c,n,drift(s));
+      if(!known)s.logged.push(n);
+      if(c.lamps[n].id==="moth"){
+        s.sighted=true;good();audio.flashes(partial(c,s,c.lamps[n]));return refresh("That’s her. Her record is saved beside the radio call.");
+      }
+      if(!known){s.mistakes++;spend(s)}
+      audio.flashes(partial(c,s,c.lamps[n]));
+      return refresh(lampNames[c.lamps[n].id]+". Those flashes aren’t hers."+(known?"":" That took a minute."));
     }
     if(op==="listen")return audio.flashes(partial(c,s));
     if(op==="load"){s.loaded=true;return refresh()}
     if(op==="filter"){s.filter=i;return refresh()}
     if(op==="develop"){
-      if(s.filter!==c.filter)return error("The film is fogged. Match the filter to the printed leader.");
-      if(s.shift!==c.shift)return error("The frames overlap. Centre the triangles.");
-      s.developed=true;good();refresh("Print ready. Check the three time stamps.");$("sheet").scrollTop=0;return;
+      if(s.filter!==c.filter)return error("Fog, edge to edge. Another filter might cut through it.");
+      if(s.shift!==c.shift)return error("The frames would overlap. Bring the two marks together.");
+      s.developed=true;good();refresh("Printed. Each frame has its time in the corner.");$("sheet").scrollTop=0;return;
     }
     if(op==="frame"){
-      s.frame=i;audio.play("paper");return refresh();
+      s.frame=i;told=false;audio.play("paper");return refresh();
     }
     if(op==="clip"){
-      if(!validEvidence(c,s.frame))return error(c.order[s.frame]===0?"The reference frame is still clear. Find the first change.":"The beam has already struck the reef. Check the previous exposure.");
-      s.proof=s.frame;good();return refresh("Exposure clipped. Compare the mark with the service sheet.");
+      // A watch begun before the frames moved about keeps its old rule.
+      if(s.edition<5&&!validEvidence(c,s.frame))return error("That isn’t the first change. Put the frames in order by their stamps.");
+      s.proof=s.frame;audio.play("paper");return refresh("Frame "+"ABCD"[s.frame]+" clipped to the report.");
     }
     if(op==="finding"){
       s.finding=i===3?null:i;if(s.finding===null){s.statement=s.attach=false;s.exhibit=null}wire();
       if(s.finding===null)return info("No report will go out.");
-      if(s.edition>3&&s.exhibit===null&&!s.statement){$("exhibit").scrollIntoView({block:"start"});return info("Now choose one exhibit below.")}
-      return info("Draft updated. The relay sends it with the signal.");
+      if(s.edition>3&&s.exhibit===null&&!s.statement){wirePage="proof";wire();return info("Now send something that shows how it happened.")}
+      return info("The relay sends it with the signal.");
     }
     if(op==="sector"){s.sector=i;return refresh()}
     if(op==="short"||op==="long"){
@@ -517,14 +563,32 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     }
     if(op==="erase"){s.answer=s.answer.slice(0,-1);return refresh()}
     if(op==="arm"){
-      if(s.sector!==c.sector)return error("No return in this sector. Cross the two bearings on the pilot chart.");
-      if(s.answer!==reply(c))return error("Sector found. The reply must mirror the six incoming flashes, last to first.");
-      return confirm("beam");
+      if(s.answer.length<6)return info("She sent six flashes. Send six back.",true);
+      flash(s.answer);audio.flashes(s.answer);
+      const reaction=s.sector!==c.sector?wideClip(c,s):s.answer!==reply(c)?"reply-"+s.caller:null;
+      if(!reaction)return confirm("beam");
+      // Nobody hands you an error. Somebody out there tells you what they saw.
+      s.mistakes++;spend(s);signaller(reaction);info("That took a minute.",true);save();
+      return void setTimeout(()=>{if(current==="signal")audio.say([reaction])},1900);
     }
     if(op==="send")return finalCards(()=>{
       s.signal=arg;audio.play(arg==="bell"?"bell":"door");save();sent();
     });
-    if(op==="finish"&&s.signal){s.ended=true;audio.play("bell");return end()}
+    if(op==="finish"&&s.signal)return finish();
+  }
+  // One place turns every knob, whether by slider, button or by hand on the
+  // instrument itself.
+  const limits={dial:[70,130],focus:[0,10],shift:[0,6],analyser:[0,crossed]};
+  function turn(k,by){
+    const next=clamp(s[k]+by,...limits[k]);
+    if(next===s[k])return;
+    s[k]=next;
+    if(k==="dial")heard=null;
+    if(["focus","shift","analyser"].includes(k))audio.play("tick");
+    open(current);
+  }
+  function aim(x,y){
+    s.aim=[clamp(s.aim[0]+x,...reach.az),clamp(s.aim[1]+y,...reach.el)];
   }
   $("body").addEventListener("input",e=>{
     const k=e.target.id;
@@ -532,9 +596,9 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     if(!["focus","dial","shift","analyser"].includes(k))return;
     s[k]=Number(e.target.value);
     // Preserve pointer capture for the whole slider drag.
-    e.target.previousElementSibling.querySelector("strong").textContent=k==="analyser"?s[k]*15+"°":s[k];
+    e.target.parentElement.querySelector("strong").textContent=k==="analyser"?s[k]*15+"°":s[k];
     if(k==="analyser")drawStrain($("strain"),c.cause===0,s[k]);
-    if(k==="dial")audio.tune(s.dial-c.freq);
+    if(k==="dial"){heard=null;tuneSet()}
     if(k==="focus")$("defocus").firstElementChild.setAttribute("stdDeviation",defocus(c,s));
     invalidate();
   });
@@ -544,5 +608,5 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     open(current);$(id)?.focus({preventScroll:true});save();
   });
   dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
-  return {open,act,close,timeout,direct,active:()=>dialog.open,current:()=>current};
+  return {open,act,close,timeout,direct,turn,aim,active:()=>dialog.open,current:()=>current};
 }

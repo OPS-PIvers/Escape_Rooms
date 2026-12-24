@@ -3,6 +3,7 @@
 // Every signal also has a visual equivalent and every voice a transcript.
 import {asset} from "../archiveModel.js";
 import {lines,clipPath} from "./voice.js";
+import {beat} from "./case.js";
 
 export function sound(s){
   let ac,master,room,voices,hiss,weather=null,tuning=null,bed=null;
@@ -123,23 +124,23 @@ export function sound(s){
     else{burst(2300,.02,.1);tone(577,.05,.04,.004,"triangle",212)}
   }
   function flashes(pulse){
-    let at=.03;
-    for(const v of pulse){
-      const long=v==="1";
-      if(v!=="_")tone(698,long?.61:.16,.18,at,"sine",698,voices);
-      at+=.5;
-    }
+    [...pulse].forEach((v,i)=>{
+      if(v!=="_")tone(698,v==="1"?.42:.14,.18,.03+i*beat,"sine",698,voices);
+    });
   }
   // ---- Tuning ------------------------------------------------------------
-  // Off the station: static and a whistle that slides down as you close in.
-  // On it: the whistle dies and the noise drops away. null: set put away.
-  function tune(offset){
+  // Off a station: static, and a whistle that slides down as you close in.
+  // On it the whistle dies and the noise drops away. A weak station is only a
+  // murmur under the static, whoever it is. A strong one comes in clear.
+  // null: set put away.
+  function tune(offset,id){
     if(!ac)return;
     const now=ac.currentTime;
     if(offset===null){
+      program(null);
       if(!tuning)return;
       const t=tuning;tuning=null;t.out.gain.setTargetAtTime(0,now,.06);
-      setTimeout(()=>{t.src.stop();t.osc.stop();t.crackle.stop();t.out.disconnect()},400);
+      setTimeout(()=>{for(const n of [t.src,t.osc,t.crackle,...t.throat])n.stop();t.out.disconnect()},400);
       return;
     }
     if(!tuning){
@@ -147,14 +148,67 @@ export function sound(s){
       const level=gain(shape,.2),src=noise(level);
       const popGain=gain(shape,.0),crackle=noise(filter(popGain,"highpass",3000),.09);
       const beat=gain(out,0),osc=ac.createOscillator();osc.type="triangle";osc.connect(beat);osc.start();
-      tuning={out,level,src,popGain,crackle,beat,osc};
+      // The murmur: a voice's pitch through two narrow bands, opened and shut
+      // by slow noise so it has syllables and no words.
+      const murmur=gain(out,0),gate=gain(murmur,0),throat=[];
+      for(const f of [620,1350]){
+        const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=172;o.connect(filter(gate,"bandpass",f,6));o.start();throat.push(o);
+      }
+      const words=noise(filter(gain(gate.gain,26),"lowpass",3.4),.35);throat.push(words);
+      tuning={out,level,src,popGain,crackle,beat,osc,murmur,throat};
       out.gain.setTargetAtTime(1,now,.05);
     }
-    const d=Math.abs(offset);
-    tuning.level.gain.setTargetAtTime(d===0?.03:.13+.012*Math.min(d,8),now,.05);
-    tuning.popGain.gain.setTargetAtTime(d===0?.05:.3,now,.05);
-    tuning.osc.frequency.setTargetAtTime(d===0?60:180+d*210,now,.05);
-    tuning.beat.gain.setTargetAtTime(d===0||d>9?0:.022*(1-d/11),now,.05);
+    const d=Math.abs(offset),clear=d===0&&["forecast","accordion","chess"].includes(id);
+    const to=(p,v)=>p.setTargetAtTime(v,now,.05);
+    to(tuning.level.gain,d===0?clear?.022:.075:.13+.012*Math.min(d,8));
+    to(tuning.popGain.gain,d===0?clear?.05:.2:.3);
+    to(tuning.osc.frequency,d===0?60:180+d*210);
+    to(tuning.beat.gain,d===0||d>9?0:.022*(1-d/11));
+    to(tuning.murmur.gain,d===0&&!clear?.05:0);
+    program(clear?id:null);
+  }
+  // What the strong stations are sending, round and round until you tune away.
+  let onAir=null,airing=0;
+  function program(id){
+    if(id===onAir)return;
+    onAir=id;const turn=++airing;
+    airNodes.splice(0).forEach(n=>{try{n.stop()}catch{}});
+    if(!id||s.muted)return;
+    if(id==="accordion")return void reeds(turn);
+    const list=id==="chess"?["chess-1","chess-2"]:["forecast"];
+    (async()=>{
+      for(let i=0;turn===airing;i=(i+1)%list.length){
+        const buffer=await clip(list[i]);
+        if(turn!==airing||!buffer||s.muted)return;
+        const src=ac.createBufferSource();src.buffer=buffer;src.connect(gain(voices,.6));src.start();airNodes.push(src);
+        await new Promise(done=>setTimeout(done,buffer.duration*1000+(i===list.length-1?2600:900)));
+        airNodes.splice(airNodes.indexOf(src),1);
+      }
+    })();
+  }
+  const airNodes=[];
+  // A slow air in three, made up for this station: two reeds a few cents
+  // apart for each note, over a drone that breathes with the bellows.
+  const air=[[69,2],[74,1],[76,2],[78,1],[76,1.5],[74,.5],[71,1],[69,3],[66,2],[69,1],[71,2],[74,1],[73,1.5],[71,.5],[69,1],[74,3]];
+  async function reeds(turn){
+    const hz=n=>440*2**((n-69)/12),second=.62;
+    while(turn===airing&&!s.muted){
+      let at=ac.currentTime+.1;const start=at;
+      const reed=(note,from,length,v)=>{
+        const body=filter(voices,"lowpass",1500,.5),g=gain(body,0);
+        g.gain.setValueAtTime(0,from);g.gain.linearRampToValueAtTime(v,from+.09);
+        g.gain.linearRampToValueAtTime(v*.75,from+length*.7);g.gain.linearRampToValueAtTime(0,from+length);
+        for(const cents of [-7,8]){
+          const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=hz(note);o.detune.value=cents;
+          o.connect(g);o.start(from);o.stop(from+length+.02);airNodes.push(o);
+          o.onended=()=>{const i=airNodes.indexOf(o);if(i>=0)airNodes.splice(i,1);g.disconnect();body.disconnect()};
+        }
+      };
+      for(const [n,b] of air){reed(n,at,b*second*1.03,.028);at+=b*second}
+      const total=at-start;
+      for(let k=0;k<4;k++){const from=start+k*total/4;reed([50,57,55,50][k],from,total/4,.016);reed([57,61,59,57][k],from,total/4,.010)}
+      await new Promise(done=>setTimeout(done,(total+1.4)*1000));
+    }
   }
   // ---- Voices ------------------------------------------------------------
   function clip(id){

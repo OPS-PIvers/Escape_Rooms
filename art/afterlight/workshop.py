@@ -46,6 +46,11 @@ def knob(x,y,z,r=.029,m=black):
     cyl(x,y-.036,z,r*.69,.003,steel,front)
     box(x,y-.038,z+r*.72,.002,.002,r*.54,ivory,0)
 
+def plank(a,b,w,t,m=wood,bevel=.003):
+    """A sawn batten from a to b, w wide across X and t deep."""
+    v=Vector(b)-Vector(a)
+    return box(*((Vector(a)+Vector(b))/2),w,t,v.length,m,bevel,v.to_track_quat('Z','Y').to_euler())
+
 def pull(x,y,z,w=.16,m=steel):
     for s in (-1,1):
         cyl(x+s*w/2,y,z,.016,.009,m,front,n=16)

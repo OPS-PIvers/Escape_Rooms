@@ -1,7 +1,8 @@
 import {handwriting,bandPlan,serviceSheet} from "./letter.js";
 import {drawStrain} from "./exhibits.js";
 import * as T from "../../vendor/three.module.min.js";
-import {cranks,keyLog,frameMarks,timeMarks,watchMinutes,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
+import {fan} from "./instruments.js";
+import {cranks,keyLog,frameMarks,frameTime,watchMinutes,offsets,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
 
 const v = (...a) => new T.Vector3(...a);
 function label(part,width,height,scale,position,rotation,paint){
@@ -38,9 +39,9 @@ function projectedFrame(g,h,c,index,printed){
   // Until it is printed the reader only shows which frame this is.
   g.fillStyle="#e9dab9";
   g.font="bold 83px monospace";
-  g.fillText("K / "+"ABC"[index],506,147);
+  g.fillText("K / "+"ABCD"[index],506,147);
   if(!printed)return;
-  g.fillText(timeMarks[c.order[index]],524,h-110);
+  g.fillText(frameTime(c,index),524,h-110);
   g.translate(408,h/2);
   g.strokeStyle=g.fillStyle="#ffddb5";g.lineWidth=20;
   for(const r of [266,333]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()}
@@ -123,7 +124,7 @@ function printed(parts,c) {
 const orders=[
   ["STORM SHUTTERS",["Close the seaward shutters when","the glass falls below 980.","Log the time."]],
   ["WET GEAR","Oilskins on the hooks.|Boots off at the door.|Nothing dripping goes in|Projection.".split("|")],
-  ["PILOT LIGHT",["No lens goes into the lamp","without a second signature on","its certificate."]],
+  ["TOWER LIGHT",["No lens goes into the lamp","without a second signature on","its certificate."]],
   ["WATCHES",["Two on duty from dusk to dawn.","Nobody leaves the set while a","boat is out."]],
   ["FOG BELL",["One stroke a minute in fog.","Continuous means recall. The","launch will come."]],
   ["TRIAL",["The automatic light stays on","test until further notice.","Questions to the Director."]],
@@ -156,7 +157,7 @@ function notices(parts){
 function exhibitFaces(parts,c){
   label(parts.register,.262,.312,1900,v(1.065,1.0265,3.3548),[0,Math.PI,0],(g,h)=>{
     g.fillStyle="#e6dcbf";g.fillRect(0,0,1000,h);
-    g.fillStyle="#7d2f1f";g.font="bold 52px monospace";g.fillText("PILOT LIGHT / KEYS",500,150);
+    g.fillStyle="#7d2f1f";g.font="bold 52px monospace";g.fillText("TOWER LIGHT / KEYS",500,150);
     g.font="bold 31px monospace";g.fillText("17 NOVEMBER 1978",500,208);
     g.strokeStyle="#6e8583";g.lineWidth=2;
     for(let i=0;i<9;i++){g.beginPath();g.moveTo(45,330+i*92);g.lineTo(955,330+i*92);g.stroke()}
@@ -183,34 +184,63 @@ function exhibitFaces(parts,c){
   });
   parts["mov-sealwhole"].visible=sealed;
   parts["mov-sealbroken"].visible=!sealed;
-  const canvas=document.createElement("canvas"),map=new T.CanvasTexture(canvas);
-  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  const disc=new T.Mesh(new T.CircleGeometry(.1125,72),new T.MeshBasicMaterial({map}));
-  disc.position.set(3.1285,1.105,1.99);disc.rotation.y=-Math.PI/2;disc.name="polar";disc.userData.print=true;
+  // The lamp behind the glass, and what the lens of the dark glasses makes of
+  // it. Only the part you look at through them can show strain.
+  const face=()=>{const map=new T.CanvasTexture(document.createElement("canvas"));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map};
+  const plain=face(),through=face(),centre=v(3.13,1.105,1.99);
+  drawStrain(plain.image,c.cause===0,-1);
+  const disc=new T.Mesh(new T.CircleGeometry(.1125,72),new T.MeshBasicMaterial({map:plain}));
+  disc.position.set(3.1335,1.105,1.99);disc.rotation.y=-Math.PI/2;disc.name="polar";disc.userData.print=true;
   parts.polar.add(disc);
+  const edge=new T.Shape();
+  for(let i=0;i<44;i++){
+    const a=i*Math.PI/22,k=Math.cos(a),q=Math.sin(a),z=.0305*Math.abs(q)**.78*Math.sign(q);
+    const x=.0355*Math.abs(k)**.74*Math.sign(k)*(1+.09*z/.0305);
+    edge[i?"lineTo":"moveTo"](x,z);
+  }
+  const cut=new T.ShapeGeometry(edge),at=cut.attributes.position,uv=cut.attributes.uv;
+  for(let i=0;i<at.count;i++)uv.setXY(i,.5+at.getX(i)/.225,.5+at.getY(i)/.225);
+  const glass=new T.Mesh(cut,new T.MeshBasicMaterial({map:through,color:0xa9b0a4}));
+  glass.rotation.y=-Math.PI/2;glass.position.x=-.0052;glass.name="polar";glass.userData.print=true;
+  through.center.set(.5,.5);
+  const held=new T.Group();held.position.copy(centre);held.add(glass);parts.polar.add(held);
   // A red pointer on the divided ring shows how far the front has turned.
-  const pointer=new T.Group();
   const tip=new T.Mesh(new T.BoxGeometry(.004,.022,.005),new T.MeshBasicMaterial({color:0xc23a22}));
-  tip.position.y=.121;tip.name="polar";tip.userData.print=true;pointer.add(tip);
-  pointer.position.set(3.1235,1.105,1.99);parts.polar.add(pointer);
-  let last=-1;
-  return step=>{
-    if(step===last)return;
-    last=step;pointer.rotation.x=step/6*Math.PI/2;
-    drawStrain(canvas,c.cause===0,step);map.needsUpdate=true;
+  tip.position.set(-.0065,.121,0);tip.name="polar";tip.userData.print=true;held.add(tip);
+  let last="";
+  return (step,shades)=>{
+    if(step+"/"+shades===last)return;
+    last=step+"/"+shades;
+    const angle=step/6*Math.PI/2;
+    held.rotation.x=angle;through.rotation=angle;glass.visible=shades;
+    for(const k of ["mov-ring","mov-held"])turnAbout(parts[k],centre,v(1,0,0),angle);
+    if(!shades)return;
+    drawStrain(through.image,c.cause===0,step);through.needsUpdate=true;
   };
+}
+// Turn a baked piece about a point of its own.
+function turnAbout(piece,centre,axis,angle){
+  piece.quaternion.setFromAxisAngle(axis,angle);
+  piece.position.copy(centre).applyQuaternion(piece.quaternion).negate().add(centre);
 }
 
 export function apparatus(scene,parts,c){
   printed(parts,c);notices(parts);
   const strain=exhibitFaces(parts,c);
   parts["mov-trialkey"].visible=c.cause!==2;
-  const sheets=[false,true].map(printed=>[0,1,2].map(i=>label(parts.negative,.199,.249,1470,
-    v(-1.589,1.343,5.672-i*.235),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i,printed))));
+  const exposures=c.order.length,wide=exposures===4?.158:.199,apart=exposures===4?.1755:.235;
+  const frameAt=i=>5.437+((exposures-1)/2-i)*apart;
+  const sheets=[false,true].map(printed=>c.order.map((_,i)=>label(parts.negative,wide,.249,1470,
+    v(-1.589,1.343,frameAt(i)),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i,printed))));
   const group=new T.Group();
   group.name="optics";
   scene.add(group);
   const rayTargets=[];
+  // Nothing to see, only something to press.
+  const touch=(parent,w,h,d,x,y,z,name)=>{
+    const obj=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial());
+    obj.material.visible=false;obj.name=name;obj.position.set(x,y,z);parent.add(obj);rayTargets.push(obj);return obj;
+  };
   const mount=(parent,geometry,color,x,y,z,name=parent.name)=>{
     const obj=new T.Mesh(geometry,new T.MeshBasicMaterial({color}));
     obj.name=name;
@@ -266,9 +296,18 @@ export function apparatus(scene,parts,c){
   const beamGeo=new T.CylinderGeometry(.005,.005,1,8);
   const glowMat=new T.MeshBasicMaterial({color:0x29d8ed,transparent:true,opacity:.21,blending:T.AdditiveBlending,depthWrite:false});
   const glowGeo=new T.CylinderGeometry(.022,.022,1,8);
+  // The wrong lens lets each colour go its own way.
+  const splitMat=[0xff5a48,0x63ff7f,0x5c8dff].map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));
+  const splitGeo=new T.CylinderGeometry(.0032,.0032,1,6);
+  function ray(a,b,geo,mat){
+    const rod=new T.Mesh(geo,mat);
+    rod.position.lerpVectors(a,b,.5);rod.scale.y=a.distanceTo(b);
+    rod.quaternion.setFromUnitVectors(v(0,1,0),b.clone().sub(a).normalize());
+    beam.add(rod);
+  }
   let last="";
   function update(s){
-    const key=[s.fitted,...s.mirrors].join();
+    const wrong=s.fitted&&s.lens!==c.batch,key=[s.fitted,wrong,...s.mirrors].join();
     if(last===key)return;
     last=key;
     beam.clear();
@@ -281,23 +320,17 @@ export function apparatus(scene,parts,c){
       m.scale.y=n?1:.28;
     });
     if(!s.fitted){photometers.forEach(turn=>turn(-1.87));return}
-    const path=trace(c.board,s.mirrors);
-    cells.forEach((m,i)=>m.material.color.setHex(path.lit.has(c.board.cells[i])?0x5aff97:0xffb944));
-    photometers.forEach((turn,i)=>turn(path.lit.has(c.board.cells[i])?1.41:-1.63));
-    dest.material.color.setHex(path.ok?0x5aff97:0xe69940);
-    let prev;
-    for(const [x,y] of path.points){
-      const p=v(3.206,1.724-y*.16,.379+(x-2)*.16);
-      if(prev){
-        for(const [geo,mat] of [[beamGeo,rayMat],[glowGeo,glowMat]]){
-          const rod=new T.Mesh(geo,mat);
-          rod.position.lerpVectors(prev,p,.5);
-          rod.scale.y=p.distanceTo(prev);
-          if(p.z!==prev.z)rod.rotation.x=Math.PI/2;
-          beam.add(rod);
-        }
-      }
-      prev=p;
+    const path=trace(c.board,s.mirrors),live=k=>!wrong&&path.lit.has(k),at=([x,y])=>v(3.206,1.724-y*.16,.379+(x-2)*.16);
+    cells.forEach((m,i)=>m.material.color.setHex(live(c.board.cells[i])?0x5aff97:0xffb944));
+    photometers.forEach((turn,i)=>turn(live(c.board.cells[i])?1.41:-1.63));
+    dest.material.color.setHex(path.ok&&!wrong?0x5aff97:0xe69940);
+    if(wrong)return [.042,0,-.042].forEach((k,n)=>{
+      const points=fan(path.points,k).map(at);
+      for(let i=1;i<points.length;i++)if(points[i].distanceTo(points[i-1])>.001)ray(points[i-1],points[i],splitGeo,splitMat[n]);
+    });
+    const points=path.points.map(at);
+    for(let i=1;i<points.length;i++){
+      ray(points[i-1],points[i],beamGeo,rayMat);ray(points[i-1],points[i],glowGeo,glowMat);
     }
   }
   const pin=mount(parts.chart,new T.SphereGeometry(.023,18,12),0xb9321a,-3.585,0,0);
@@ -326,18 +359,52 @@ export function apparatus(scene,parts,c){
   // to the worktop. Move the knobs and the notch about their own pivots.
   const scopeAt=(x,y,z)=>v(-.714+x*Math.cos(.54)-y*Math.sin(.54),
     .925+z,-.572-x*Math.sin(.54)-y*Math.cos(.54));
-  function pivot(piece,centre,axis,angle){
-    piece.quaternion.setFromAxisAngle(axis,angle);
-    piece.position.copy(centre).applyQuaternion(piece.quaternion).negate().add(centre);
-  }
-  pivot(parts["mov-slide"],scopeAt(0,-.05,.232),v(0,1,0),c.inverted?Math.PI:0);
+  turnAbout(parts["mov-slide"],scopeAt(0,-.05,.232),v(0,1,0),c.inverted?Math.PI:0);
   const spindle=scopeAt(0,.113,.213), spindleAxis=v(Math.cos(.54),0,-Math.sin(.54));
+  // The numbered wheels on the middle locker, the assay buttons and the frames
+  // on the reader can all be pressed where they are.
+  const wheels=[0,1,2].map(i=>{
+    const x=-1.968-.088*i;let shown=0;
+    const digit=label(parts["mov-locker"],.034,.044,1500,v(x,1.058,2.7035),[0,Math.PI,0],()=>{});
+    const ctx=digit.material.map.image.getContext("2d");
+    touch(parts["mov-locker"],.08,.10,.03,x,1.058,2.705,"wheel"+i);
+    return n=>{
+      if(n===shown)return;shown=n;
+      ctx.setTransform(1,0,0,1,0,0);const {width:w,height:h}=ctx.canvas;
+      ctx.fillStyle="#e7dcbd";ctx.fillRect(0,0,w,h);
+      ctx.fillStyle="#1d2526";ctx.font=`bold ${Math.round(h*.86)}px monospace`;ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(n,w/2,h*.54);digit.material.map.needsUpdate=true;
+    };
+  });
+  for(let i=0;i<3;i++)touch(parts.rack,.05,.05,.03,-.296+.065*i,.972,-.708,"filter"+i);
+  for(let i=0;i<3;i++)touch(parts.viewer,.13,.085,.19,-1.492,.918,5.647-.21*i,"gel"+i);
+  // The filter colours the light coming through the reader's opal.
+  const glow=new T.Mesh(new T.PlaneGeometry(.832,.514),new T.MeshBasicMaterial({blending:T.MultiplyBlending,transparent:true,depthWrite:false,toneMapped:false}));
+  glow.position.set(-1.6117,1.368,5.437);glow.rotation.y=Math.PI/2;glow.raycast=()=>{};parts.viewer.add(glow);
+  c.order.forEach((_,i)=>touch(parts.negative,.01,.25,wide,-1.583,1.343,frameAt(i),"frame"+i));
+  // One falling drop, and the chip standing in the flask it falls into.
+  const dyes=[0xe88a1c,0xc42c4c,0x22a4b4],drop=mount(parts.bath,new T.SphereGeometry(.0058,14,10),dyes[0],-1.115,1.367,-.803);
+  rayTargets.pop();drop.visible=false;
+  let given=null,falling=1;
+  const chip=new T.Group();parts.bath.add(chip);chip.position.set(-1.115,1.128,-.803);chip.rotation.y=.3;
+  const outline=[[-.040,-.010],[-.028,.026],[-.004,.030],[.010,.014],[.033,.022],[.042,.004],[.034,-.018],[.012,-.022],[-.002,-.014],[-.020,-.026]];
+  const rims=[0xff6a4d,0x6dff8d,0x6aa8ff].map(color=>{
+    const m=new T.MeshBasicMaterial({color,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+    const curve=new T.CurvePath();
+    outline.forEach((q,i)=>{const n=outline[(i+1)%outline.length];curve.add(new T.LineCurve3(v(...q,0),v(...n,0)))});
+    const rim=new T.Mesh(new T.TubeGeometry(curve,80,.0011,6,true),m);rim.renderOrder=4;chip.add(rim);return rim;
+  });
+  const tuner=v(-3.141,1.058,-.323);
   function animate(s,dt) {
-    pivot(parts["mov-focus"],spindle,spindleAxis,s.focus*.486);
-    update(s);strain(s.analyser??0);
+    turnAbout(parts["mov-focus"],spindle,spindleAxis,s.focus*.486);
+    update(s);strain(s.shades?s.analyser:0,s.shades);
+    turnAbout(parts["mov-tune"],tuner,v(1,0,0),-(s.dial-100)*.12);
+    s.wheels.forEach((n,i)=>wheels[i](n));
+    parts["mov-shades"].visible=!s.shades;
+    parts["mov-held"].visible=s.shades;
     hours(watchMinutes(s)*Math.PI/360);
     minutes(watchMinutes(s)*Math.PI/30);
-    signalStrength(-1.81+3.53/(1+Math.abs(s.dial-c.freq)));
+    signalStrength(-1.81+3.53/(1+Math.min(...c.signals.map(v=>Math.abs(v.dial-s.dial)))));
     pin.visible=s.plot>=0;
     pin.position.y=1.71+.817/2-1.16*(129+193*Math.floor(s.plot/3))/1000;
     pin.position.z=1.77-1.16*(377+260*(s.plot%3)-500)/1000;
@@ -371,11 +438,31 @@ export function apparatus(scene,parts,c){
       o.scale.y=step(o.scale.y,1-.23*s.mix[i],1.65);
       o.position.y=(1-o.scale.y)*1.4475;
     });
+    const total=s.mix.join("");
+    if(given!==null&&total!==given){
+      const n=s.mix.findIndex((m,i)=>m>+given[i]);
+      if(n>=0&&dt<1){falling=0;drop.material.color.setHex(dyes[n])}
+    }
+    given=total;
+    if(falling<1){
+      falling=Math.min(1,falling+dt/.34);changing=true;
+      const k=Math.max(0,(falling-.35)/.65);
+      drop.position.y=1.3665-.0035*Math.min(1,falling/.35)-.146*k*k;
+      drop.scale.set(1-.18*k,Math.min(1,falling/.35)*(1+.5*k),1-.18*k);
+    }
+    drop.visible=falling<1;
+    const miss=offsets(s.mix).map((n,i)=>n-c.target[i]);
+    rims.forEach((rim,i)=>{
+      const d=s.matched?0:miss[i];
+      rim.visible=!!d;rim.material.opacity=.25+.5*Math.min(1,Math.abs(d)/3);
+      rim.position.set(d*.0011,d*.0006,i*.0004);
+    });
     motion.tray=step(motion.tray,+s.tray,2.65);
     parts["mov-tray"].position.z=parts["mov-film"].position.z=motion.tray*.388;
     parts["mov-film"].visible=!s.film;
     parts.negative.visible=s.loaded;
-    parts.negative.position.z=s.developed?0:-(s.shift-c.shift)*.009;
+    glow.visible=s.loaded&&!s.developed;glow.material.color.setHex([0xffc27a,0x8fe6ee,0xc9a2f2][s.filter]);
+    parts.negative.position.z=s.developed?0:-(s.shift-c.shift)*.014;
     sheets.forEach((set,n)=>set.forEach((frame,i)=>{
       frame.visible=!!n===s.developed;
       const gain=s.developed?(s.frame===i?1.25:.64):(s.filter===c.filter?.32:.07);
@@ -383,7 +470,7 @@ export function apparatus(scene,parts,c){
     }));
     cabinet.forEach(([a,b],i)=>{
       a.position.x=b.position.x=step(a.position.x,s.drawer===i?-.322:0,.91);
-      b.visible=!(s.glass&&i===c.batch);
+      b.visible=!(s.glass&&i===s.lens);
     });
     motion.drawer=s.drawer;
     return changing;

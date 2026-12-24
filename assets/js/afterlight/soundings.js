@@ -1,5 +1,5 @@
 // Moth, the harbour launch and the water round them, shared by the telescope
-// and the outer gallery.
+// (eyepiece.js) and the outer gallery.
 import * as T from "../../vendor/three.module.min.js";
 
 const point=(...v)=>new T.Vector3(...v);
@@ -7,7 +7,7 @@ const up=point(0,1,0);
 const tau=2*Math.PI;
 // Moth is a 9 m creel boat. The hull is lofted from a waterline plan, a sheer
 // and a raked stem, then planked in laps so each strake throws a thin shadow.
-function vessel(rescue=false){
+export function vessel(rescue=false){
   const boat=new T.Group(),batches=new Map();
   const paint=(color,rough=.6,metal=.05)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal,envMapIntensity:.3});
   const hull=paint(rescue?0xe0671b:0x1b4a5c,.42),stripe=paint(0xd8c9a0,.5),red=paint(0x7d2413,.7),cream=paint(0xcfc8ae,.52),roof=paint(rescue?0xc9551a:0x7d2413,.5);
@@ -230,19 +230,20 @@ function vessel(rescue=false){
 // Four crossing swells. The same sum runs in the vertex shader and here, so
 // the hull heaves, pitches and rolls on the water you can see under it.
 const swells=[[.115,.82,.57,1.10,0],[.075,1.15,-1.31,1.62,1.3],[.045,-2.35,1.72,2.35,.4],[.022,3.6,3.1,3.1,2.2]];
-const surge=(x,z,t)=>swells.reduce((h,[a,kx,kz,w,p])=>h+a*Math.sin(kx*x+kz*z+w*t+p),0);
+export const surge=(x,z,t)=>swells.reduce((h,[a,kx,kz,w,p])=>h+a*Math.sin(kx*x+kz*z+w*t+p),0);
 
-export function sea(){
-  const surface=new T.Group();
-  const uniforms={clock:{value:0},dark:{value:0}};
+// wide: the whole Sound as the telescope sees it, with rocks and a shore for
+// the swell to break on. Otherwise a round patch with one hull in the middle.
+export function water({width=20,depth=20,columns=150,lines=150,wide=false,at=[0,0]}={}){
+  const uniforms={clock:{value:0},dark:{value:0},hull:{value:new T.Vector3(0,0,1)},rocks:{value:Array.from({length:8},()=>new T.Vector3(0,900,0))}};
   const material=new T.ShaderMaterial({
-    uniforms,transparent:true,depthWrite:true,side:T.DoubleSide,
+    uniforms,transparent:!wide,depthWrite:true,side:T.DoubleSide,defines:wide?{WIDE:1}:{},
     vertexShader:`
     uniform float clock;
     varying vec3 pos,seen;
     varying float crest;
     void main(){
-      vec3 p=vec3(position.x,0.,position.y);
+      vec3 p=vec3(position.x+${at[0].toFixed(1)},0.,position.y+${at[1].toFixed(1)});
       vec3 rest=p;
       ${swells.map(([a,x,z,w,f])=>`p.y+=${a.toFixed(4)}*sin(${x.toFixed(3)}*rest.x+${z.toFixed(3)}*rest.z+${w.toFixed(3)}*clock+${f.toFixed(2)});`).join("\n      ")}
       p.xz+=.05*vec2(cos(.82*rest.x+.57*rest.z+1.1*clock),cos(1.15*rest.x-1.31*rest.z+1.62*clock+1.3));
@@ -252,6 +253,8 @@ export function sea(){
     }`,
     fragmentShader:`
     uniform float clock,dark;
+    uniform vec3 hull;
+    uniform vec3 rocks[8];
     varying vec3 pos,seen;
     varying float crest;
     float hash(vec2 u){vec3 p=fract(vec3(u.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -283,7 +286,8 @@ export function sea(){
       float top=smoothstep(.115,.235,crest+.17*(lace-.5));
       // Distance off her waterline plan, turned with her heading.
       float yaw=.27+.07*sin(.41*clock),cy=cos(yaw),sy=sin(yaw);
-      vec2 b=vec2(pos.x*cy-pos.z*sy,pos.x*sy+pos.z*cy);
+      vec2 o=pos.xz-hull.xy;
+      vec2 b=vec2(o.x*cy-o.y*sy,o.x*sy+o.y*cy);
       float st=clamp((b.x+2.65)/5.05,0.,1.);
       float wide=st>.44?1.-pow((st-.44)/.56,2.35):1.-.34*pow((.44-st)/.44,2.2);
       float off=max(abs(b.y)-wide*.80,max(b.x-2.42,-2.70-b.x));
@@ -292,25 +296,56 @@ export function sea(){
       float shade=exp(-max(0.,off)*9.);
       float lip=exp(-pow((off-.035-.05*lace)*17.,2.))*smoothstep(.30,.55,noise(b*vec2(5.,7.)+vec2(clock*.9,0.)));
       // Bow wave peeling away on both sides, and the slick she leaves astern.
-      vec2 s=vec2(pos.x,abs(pos.z));
+      vec2 s=vec2(o.x,abs(o.y));
       float peel=exp(-pow((s.y-.16-.36*(2.6-s.x))*3.4,2.))*smoothstep(2.9,2.3,s.x)*smoothstep(-1.6,1.9,s.x);
       float wake=smoothstep(-2.3,-2.9,s.x)*exp(-pow(s.y/(.85+.12*(-2.6-s.x)),4.))*smoothstep(-7.5,-3.,s.x);
-      hug=max(hug,max(peel*.95,wake*.8));
+      hug=max(hug,max(peel*.95,wake*.8))*hull.z;shade*=hull.z;lip*=hull.z;
+      #ifdef WIDE
+      // Swell breaking on the stacks, the reef and the far shore.
+      for(int i=0;i<8;i++){
+        float d=length(pos.xz-rocks[i].xy)-rocks[i].z;
+        float run=sin(d*3.1-clock*1.5+float(i)*2.1+lace*3.);
+        hug=max(hug,exp(-pow(max(0.,d-.1)*1.25,2.))*(.62+.38*run)*step(.01,rocks[i].z));
+        shade=max(shade,exp(-max(0.,d)*5.)*.8*step(.01,rocks[i].z));
+      }
+      float beach=pos.z+69.3+.5*sin(pos.x*.31+1.)+.28*sin(pos.x*.83)+.16*sin(pos.x*2.1+.6);
+      hug=max(hug,exp(-pow(max(0.,beach)*.85,2.))*(.55+.45*sin(beach*2.6+clock*1.1+lace*4.)));
+      #endif
       float foam=clamp(top*smoothstep(.36,.62,lace)+hug*smoothstep(.36,.66,lace+.13*sin(clock*1.3)),0.,1.)*(.3+.7*smoothstep(.34,.6,fine))*(.74+.26*smoothstep(.36,.58,fbm(pos.xz*41.+clock*.2)));
       c*=1.-.6*shade;
       foam=max(foam,lip*.8);
       c=mix(c,vec3(.33,.41,.49),foam*.82);
       // Mast lamp and cabin light broken up on the water.
-      float d=length(pos.xz-vec2(.3,1.2));
-      c+=vec3(.9,.47,.15)*.55*exp(-d*1.15)*pow(max(0.,dot(r,normalize(vec3(-pos.x+.3,1.5,-pos.z+.2)))),12.);
+      float d=length(o-vec2(.3,1.2));
+      c+=hull.z*vec3(.9,.47,.15)*.55*exp(-d*1.15)*pow(max(0.,dot(r,normalize(vec3(-o.x+.3,1.5,-o.y+.2)))),12.);
       c*=1.-.42*dark;
+      #ifdef WIDE
+      // Rain and distance.
+      float haze=1.-exp(-pow(far*.0118,2.));
+      c=mix(c,vec3(.050,.071,.098)*(1.-.35*dark),haze*.8);
+      gl_FragColor=vec4(c,1.);
+      #else
       float edge=1.-smoothstep(3.2,8.6,length(pos.xz)*(1.+.22*(noise(pos.xz*.8)-.5)));
       gl_FragColor=vec4(c,edge*.985);
+      #endif
       #include <colorspace_fragment>
     }`
   });
-  surface.add(new T.Mesh(new T.PlaneGeometry(20,20,150,150),material));
-  surface.children[0].raycast=()=>{};
+  const mesh=new T.Mesh(new T.PlaneGeometry(width,depth,columns,lines),material);
+  mesh.raycast=()=>{};mesh.frustumCulled=!wide;
+  return {mesh,uniforms};
+}
+// How a hull lies on the water at a place: height, roll, heading and pitch.
+export function ride(x,z,t,rescue=false){
+  const yaw=.27+.07*Math.sin(.41*t),cos=Math.cos(yaw),sin=Math.sin(yaw);
+  const probe=(a,b)=>surge(x+a*cos+b*sin,z-a*sin+b*cos,t);
+  const fore=probe(1.7,0),aft=probe(-1.7,0),left=probe(0,.75),right=probe(0,-.75);
+  return {y:(fore+aft+left+right)/4-.10,roll:-Math.atan2(left-right,1.5)*.9+(rescue?0:.045),yaw,pitch:Math.atan2(fore-aft,3.4)*.95+.015};
+}
+
+function sea(){
+  const surface=new T.Group(),{mesh,uniforms}=water();
+  surface.add(mesh);
   const moth=vessel(),launch=vessel(true);
   surface.add(moth.boat,launch.boat);
   const fill=new T.HemisphereLight(0x8fa4c4,0x1f2c33,1.5);
@@ -322,67 +357,24 @@ export function sea(){
     const {boat,lamp,halo,update:tick}=rescue?launch:moth;
     uniforms.clock.value=t;uniforms.dark.value=night;
     launch.boat.visible=rescue;moth.boat.visible=!rescue;
-    const yaw=.27+.07*Math.sin(.41*t),cos=Math.cos(yaw),sin=Math.sin(yaw);
-    const probe=(a,b)=>surge(a*cos+b*sin,-a*sin+b*cos,t);
-    const fore=probe(1.7,0),aft=probe(-1.7,0),left=probe(0,.75),right=probe(0,-.75);
-    boat.position.set(.1*Math.sin(t*.5),(fore+aft+left+right)/4-.10,.1*Math.sin(t*.37));
-    boat.rotation.set(-Math.atan2(left-right,1.5)*.9+(rescue?0:.045),yaw,Math.atan2(fore-aft,3.4)*.95+.015,"YXZ");
+    const at=ride(0,0,t,rescue);
+    boat.position.set(.1*Math.sin(t*.5),at.y,.1*Math.sin(t*.37));
+    boat.rotation.set(at.roll,at.yaw,at.pitch,"YXZ");
     tick(t);
     halo.visible=flash;lamp.material.color.setHex(flash?0xfff3c8:0x5a3014);
   }
   return {surface,update};
 }
 
-// The telescope has its own narrow field of view and a fixed focus plane.
-// Render only when the player is actually using it.
-export function soundings(scene,photo,c) {
+// Moth, or the launch with her crew, seen from the outer gallery.
+export function soundings(scene){
   const exterior=sea();
   exterior.surface.rotation.y=Math.PI;
   exterior.surface.scale.setScalar(.745);
   exterior.surface.position.set(-4.55,-1.68,21.64);
   scene.add(exterior.surface);
-  let viewer;
-  function createView(){
-    const stage=new T.Scene(), camera=new T.PerspectiveCamera(26,1.46,.05,60);
-    const body=sea();
-    stage.add(body.surface);
-    const horizon=new T.Mesh(new T.PlaneGeometry(68,43),new T.MeshBasicMaterial({map:photo}));
-    horizon.position.set(0,3.2,-19);
-    stage.add(horizon);
-    const renderer=new T.WebGLRenderer({antialias:true,alpha:false});
-    renderer.setSize(584,400,false);
-    const canvas=renderer.domElement;
-    canvas.ariaLabel="Telescope view across Carra Sound";
-    camera.position.set(0,3.51,11.64);
-    let prev=-1,lastMode="";
-    return (mount,s,t)=>{
-      const night=Math.min(1,s.elapsed/2700)*.8;
-      const mode=[s.az,s.alt,s.reduced].join();
-      if(canvas.parentNode!==mount)mount.prepend(canvas);
-      if(mode===lastMode && (t===prev||t-prev<.075))return;
-      prev=t;lastMode=mode;
-      const x=(s.az-c.col)*8.33;
-      const z=(s.alt-c.row)*7.918;
-      camera.position.set(x,3.51,11.64);
-      camera.lookAt(x,1.222,0);
-      body.surface.position.set(0,0,z);
-      body.surface.visible=c.col===s.az&&c.row===s.alt;
-      horizon.position.x=(s.az-1)*-3;
-      horizon.position.y=5.9+(s.alt-1)*2.19;
-      const phase=Math.floor(t/.86)%8;
-      body.update(t,false,s.reduced||(phase<6&&t%.86<(c.pulse[phase]==="1"?.58:.17)),night);
-      horizon.material.color.setScalar(1-.45*night);
-      renderer.render(stage,camera);
-    };
-  }
   return (s,t,showGallery)=>{
-    const night=Math.min(1,s.elapsed/2700)*.8+.1;
     exterior.surface.visible=showGallery&&!!s.signal;
-    if(exterior.surface.visible)exterior.update(t,s.signal==="bell",s.reduced||t%1.63<.62,night);
-    const mount=document.getElementById("finder");
-    if(mount){
-      viewer??=createView();
-      viewer(mount,s,t);
-    }
+    if(exterior.surface.visible)exterior.update(t,s.signal==="bell",s.reduced||t%1.63<.62,Math.min(1,s.elapsed/2700)*.8+.1);
   };
 }

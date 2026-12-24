@@ -90,7 +90,6 @@ def lockers():
                     for k in range(3):
                         cyl(-.141+k*.088,-.329,1.058,.034,.034,iron,front)
                         ring(-.141+k*.088,-.351,1.058,.031,.004,brass,front)
-                        typeface(str(k+1),-.141+k*.088,-.35,1.058,.03)
         for x in (-.43,.37):
             with up_close(),group((x,.01,2.0205),(0,0,.05 if x>0 else -.035)):
                 suitcase(.62 if x<0 else .54,.40 if x<0 else .36,.215 if x<0 else .18,label='I. HALL' if x>0 else None)
@@ -122,7 +121,7 @@ def projector():
     with item('signal'),up_close():
         box(0,-.044,.127,1.289,.536,.254,iron,.026)
         box(0,-.321,.136,1.238,.036,.191,teal,.009)
-        plaque('03   /   PILOT   LIGHT',0,-.351,.143,.529,.094,brass,black)
+        plaque('03   /   SIGNAL   LAMP',0,-.351,.143,.529,.094,brass,black)
         for s in (-1,1):
             knob(.436*s,-.361,.139,.063)
             box(.455*s,.09,.582,.124,.242,.67,teal,.021)
@@ -137,6 +136,9 @@ reader=material('Reader glass','f6e8cd',.3,emit=('ffdca6',.62),coat=.2)
 panel=material('Deep enamel','2c5f58',.42,.2,coat=.2)
 rib=material('Rib enamel','2b4547',.4,.2,coat=.2)
 galvanised=material('Galvanised rail','7b888b',.34,.7)
+gel_amber=material('Filter lacquer amber','c9822b',.24,.05,coat=.6)
+gel_cyan=material('Filter lacquer cyan','2f8f9c',.24,.05,coat=.6)
+gel_violet=material('Filter lacquer violet','6a4a94',.24,.05,coat=.6)
 plank=material('Slate 9','3a3631',.36,.04)
 
 def viewer():
@@ -151,11 +153,14 @@ def viewer():
         for s in (-1,1):knob(s*.352,-.188,.101,.048)
         plaque('NEGATIVE    READER',0,-.184,.109,.421,.083,teal)
         light((0,-.247,.476),5,'ffcf97',.64,(0,-1,.476),.42)
-        for i,m in enumerate([red,teal,blue]):
-            box(-.21+i*.21,-.323,.037,.19,.119,.074,m,.013)
+        for i,m in enumerate([gel_amber,gel_cyan,gel_violet]):
+            # Three filter keys, in the order of the panel.
+            box(-.21+i*.21,-.323,.029,.196,.125,.058,black,.006)
+            box(-.21+i*.21,-.323,.062,.180,.108,.026,m,.010)
+            box(-.21+i*.21,-.352,.0752,.050,.008,.0012,ivory,0)
     with item('negative'):
         box(0,-.215,.462,.738,.01,.36,bronze,.005)
-        for i in range(3):box(-.235+i*.235,-.221,.462,.204,.006,.256,amber,.004)
+        for i in range(4):box((i-1.5)*.1755,-.221,.462,.163,.006,.256,amber,.004)
         for j in range(2):
             for i in range(28):box(-.343+i*.025,-.223,.31+j*.298,.014,.004,.018,dial,0)
 

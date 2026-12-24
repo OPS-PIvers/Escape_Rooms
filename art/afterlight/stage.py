@@ -65,6 +65,8 @@ LAYOUT = dict(
         "bath+feed0", "bath+feed1", "bath+feed2", "mov-focus+scope", "fresnel+signal",
         "receiver+telephone", "mov-sealbroken+mov-sealwhole",  # one of the two shows
         "desk+mov-tray", "desk+wash", "basket+landing",
+        "mov-tune+radio", "mov-shades+telescope",
+        "mov-held+polar", "mov-ring+polar", "mov-held+mov-ring",  # the ring and what it grips
         *["cabinet+mov-" + c for c in "ABCDEF"],
     ],
     stowed={"door", "mov-door", "exit", "mov-exit"},  # slid open while walking
@@ -74,6 +76,6 @@ LAYOUT = dict(
         ("clipboard", 0.12, -1.99), ("bath", -0.95, -0.75), ("receiver", -2.05, 0.32),
         ("tide", -2.12, 1.88), ("telescope", 2.04, 1.48), ("photometry", 2.04, -0.37),
         ("strain viewer", 2.11, -1.55), ("key press", 1.02, -2.4), ("lockers", -2.03, -1.6),
-        ("pilot light", 0.0, -5.4), ("gallery rail", 0.0, -8.6),
+        ("signal lamp", 0.0, -5.4), ("gallery rail", 0.0, -8.6),
     ],
 )

@@ -1,10 +1,12 @@
 import {glazing} from "./glazing.js";
 import * as T from "../../vendor/three.module.min.js";
 import {soundings} from "./soundings.js";
+import {eyepiece} from "./eyepiece.js";
 import { apparatus } from "./apparatus.js";
 import {finish,grain,helpers,wear} from "./finish.js";
 import {weather} from "./weather.js";
 import {pilotLens} from "./lens.js";
+import {drift} from "./case.js";
 import { loadSet, loadProbe, TWO_SIDED } from "../archiveModel.js";
 
 const panorama = "assets/afterlight/sound.webp";
@@ -29,7 +31,8 @@ export async function world(canvas,c,onProgress) {
   const sky=weather(scene,set.harbour),lens=pilotLens(set,relay);
   const rain=sky.uniforms;
   const movingGlass=glazing(set);
-  const marine=soundings(scene,set.harbour,c);
+  const gallery=soundings(scene),finder=eyepiece(set.harbour,c);
+  const marine=(s,t,outside,aim,power)=>{gallery(s,t,outside);finder(s,t,aim,power)};
   await document.fonts?.load("61px Note").catch(()=>{});
   const device=apparatus(scene,set.parts,c);
   const ray=new T.Raycaster();
@@ -69,10 +72,11 @@ export async function world(canvas,c,onProgress) {
   // Outside light and the pilot lens follow the watch. Moth's lamp keeps the
   // same rhythm here as in the telescope.
   let lastT=0;
-  function mood(s,t,outside){
+  // answering: null, or whether the signal lamp is lit in the reply it shows.
+  function mood(s,t,outside,answering=null){
     const phase=Math.floor(t/.86)%8,on=phase<6&&t%.86<(c.pulse[phase]==="1"?.58:.17);
-    sky.update(t,s,outside,s.reduced||on?1:.08);
-    lens(t,s.reduced?1:Math.min(.1,Math.max(0,t-lastT)),s.signal,s.reduced?.85:.8+.2*Math.sin(t*2.1));
+    sky.update(t,s,outside,s.reduced||on?1:.08,drift(s));
+    lens(t,s.reduced?1:Math.min(.1,Math.max(0,t-lastT)),answering===null?s.signal:"beam",answering===null?s.reduced?.85:.8+.2*Math.sin(t*2.1):answering?.75:.02);
     lastT=t;
   }
   function draw(t,fast=false) {

@@ -22,10 +22,10 @@ export function ready(lock,s){
 export function solve(lock,s,c){
   if(lock==="bath"){s.mix=[...c.mix];s.drops=[];s.matched=true}
   else if(lock==="scope"){s.focus=c.focus;s.read=true}
-  else if(lock==="glass"){s.drawer=c.batch;s.glass=true}
-  else if(lock==="radio")s.dial=c.freq;
+  else if(lock==="glass"){s.drawer=c.batch;s.lens=c.batch;s.glass=true}
+  else if(lock==="radio"){s.dial=c.freq;if(!s.tried.includes("moth"))s.tried.push("moth")}
   else if(lock==="chart"){s.plot=c.row*3+c.col}
-  else if(lock==="optics"){s.fitted=true;s.mirrors=[...boardAnswer(c.board)];s.aligned=true}
+  else if(lock==="optics"){s.lens=c.batch;s.fitted=true;s.mirrors=[...boardAnswer(c.board)];s.aligned=true}
 }
 // Ordinary things that can carry a card. Doors, the film drawer, the wire,
 // the bell and the projector stay clear so a card never blocks the way out.

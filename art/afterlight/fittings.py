@@ -18,7 +18,8 @@ hemp = material('Hemp hawser','9b8054',.86,speckle=60)
 kettle = material('Kettle glaze blue','1c3f66',.16,.05,coat=.6)
 enamelware = material('White hollowware','e4e1d4',.22,coat=.4)
 beech = oak
-blade = material('Polariser film','33393a',.12,.3,coat=.5)
+blade = material('Polariser film','22282a',.10,.22,coat=.7)
+tortoise = material('Tortoiseshell lacquer','3b1d0d',.20,.05,coat=.6)
 
 
 def pilot_lens():
@@ -471,9 +472,49 @@ def register():
     cyl(.128,-.03,-.085,.0038,.075,red,n=6)
 
 
+def lens_edge(w=.0355,h=.0305,n=44):
+    """Outline of one lens: a soft oblong, wider at the brow. Counter-clockwise
+    seen from the front (-Y)."""
+    pts=[]
+    for i in range(n):
+        a=i*tau/n;c,q=cos(a),sin(a)
+        x=w*(abs(c)**.74)*(1 if c>=0 else -1);z=h*(abs(q)**.78)*(1 if q>=0 else -1)
+        pts.append((x*(1+.09*z/h),z-.0016*x/w))
+    return pts
+
+
+def dark_glasses(half=.0415):
+    """Big square 1970s sunglasses. Origin between the lenses, wearer's side
+    toward +Y, so the arms run back along +Y and the fronts face -Y."""
+    wrap=lambda x:2.1*x*x
+    for q in (-1,1):
+        edge=[(q*half+q*x,wrap(half+x),z) for x,z in lens_edge()]
+        tube([(x,y,z) for x,y,z in edge],.0031,tortoise,closed=True,res=5)
+        # The lens: rings from the rim to the middle, crowned toward the front.
+        rows=[]
+        for k in range(6):
+            t=1-k/5
+            rows.append([(q*half+(x-q*half)*t,wrap(x*t+q*half*(1-t))-.0030*(1-t*t),z*t) for x,y,z in edge])
+        for back in (0,1):
+            grid=[[(x,y+.0014*back,z) for x,y,z in row] for row in rows]
+            if (q>0)==(back==0):grid=[row[::-1] for row in grid]
+            skin(grid,blade,True)
+        # Hinge block and arm.
+        x=half+.0400;y=wrap(x)
+        box(q*(x-.001),y+.002,.0140,.0090,.0085,.0100,tortoise,.002,(0,0,q*.2))
+        cyl(q*(x+.0005),y-.0032,.0140,.0014,.0012,brass,front,n=12)
+        tube(smooth([(q*x,y+.004,.0140),(q*(x+.002),y+.034,.0150),(q*(x+.0005),y+.086,.0140),(q*(x-.004),y+.112,.006),(q*(x-.007),y+.134,-.018)],8),.0026,tortoise,res=4)
+        for z in (-.006,):ball(q*(half-.0300),wrap(half-.030)+.0055,z,.0022,.0032,.0062,nosepad,n=16)
+    tube([(-.0095,wrap(.0095),.0088),(-.0045,-.0012,.0128),(.0045,-.0012,.0128),(.0095,wrap(.0095),.0088)],.0029,tortoise,bezier=True,res=5)
+
+
+nosepad = material('Clear rubber','a59a83',.34,coat=.3)
+
+
 def polariscope():
     """Strain viewer. A lamp box at the back, a fixed polariser, the glass on
-    a cradle, and a turning analyser in a divided ring at the front."""
+    a cradle, and a divided ring at the front whose own sheet has gone. The
+    game holds the dark glasses in the empty ring."""
     box(0,.0,.016,.4,.36,.03,iron,.007)
     for sx in (-1,1):
         for sy in (-1,1):cyl(sx*.17,sy*.15,.004,.014,.008,rubber)
@@ -487,9 +528,11 @@ def polariscope():
     for s in (-1,1):bar((s*.062,-.03,.052),(s*.05,-.03,.112),.006,brass)
     ring(0,-.03,.205,.102,.0075,brass,front,n=72)
     cyl(0,-.027,.205,.099,.012,lens,front,n=72)
-    # Analyser: carrier, divided ring, brass vernier and a milled edge.
+    # The ring on its carrier, with a milled edge and its degrees.
     box(0,-.138,.066,.075,.028,.05,iron,.006)
     ring(0,-.138,.205,.134,.013,iron,front,n=80)
+    for i in range(90):
+        a=i*tau/90;box(.147*sin(a),-.138,.205+.147*cos(a),.0024,.013,.0024,iron,.0004,(0,a,0))
     lathe(0,-.153,.205,[(.14,0),(.137,.004),(.114,.004),(.112,0)],silver,96,front)
     for i in range(72):
         a=i*tau/72
@@ -498,6 +541,18 @@ def polariscope():
     knob(.15,-.182,.05,.018)
     plaque('STRAIN   VIEWER',-.03,-.182,.017,.2,.022,brass,ink)
     tube([(.12,.17,.05),(.2,.235,.02),(.05,.28,.012)],.005,rubber,bezier=True)
+    # Three sprung fingers that used to grip the front sheet, and what grips
+    # there now. Both turn with the ring.
+    with item('mov-ring'):
+        for i in range(3):
+            a=i*tau/3+pi/6
+            with group((0,-.150,.205),(0,a,0)):
+                box(0,0,.100,.013,.0022,.034,steel,.0006)
+                tube([(0,-.0010,.084),(0,-.0040,.074),(0,-.0015,.0665)],.0024,steel,bezier=True,res=4)
+                cyl(0,-.0022,.108,.0042,.0030,brass,front,.0008,20)
+    with item('mov-held'),group((0,-.150,.205)):
+        # Turned about, so the arms come back past the eye.
+        with group((.0415,.0040,0),(0,0,pi)):dark_glasses()
 
 
 def storm_lantern():

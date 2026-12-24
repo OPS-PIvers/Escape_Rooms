@@ -43,13 +43,14 @@
     <div id="aim"></div><div id="target"></div>
     <div id="caption" role="log" hidden><b></b><span></span></div>
     <div id="toast" role="status"></div>
+    <button id="farewell" hidden>Skip to the last page</button>
     <div id="pad" class="touch"><i></i></div>
     <button id="use" class="touch" data-act="use" aria-label="Examine">◎</button>
     <button id="zoom" class="touch" data-act="zoom" aria-label="Zoom">＋</button>
   </div>
   <dialog aria-labelledby="title">
-    <header><span id="category"></span><button data-act="close" aria-label="Close">×</button></header>
-    <div id="sheet"><h2 tabindex="-1" id="title"></h2><div id="body"></div></div>
+    <header><div><span id="category"></span><h2 tabindex="-1" id="title"></h2></div><button data-act="close" aria-label="Close">×</button></header>
+    <div id="sheet"><div id="body"></div></div>
     <div id="feedback" role="status"></div>
     <footer></footer>
   </dialog>
