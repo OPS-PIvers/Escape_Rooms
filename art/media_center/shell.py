@@ -173,6 +173,7 @@ def floors():
         # (carpet.webp, 2 m square) is put on by daylight.js.
         vx0, vx1, vy0, vy1 = PLAN_VINYL
         tiled(PLAN_X0, PLAN_X1, PLAN_Y0, vy0, 0, CARPET, "papers", mat=carpet)
+        tiled(PLAN_X0, HALF_CAF[1], PLAN_Y0 - 0.03, PLAN_Y0, 0, CARPET, "papers", mat=carpet)
         tiled(PLAN_X0, vx0, vy0, PLAN_Y1, 0, CARPET, "papers", mat=carpet)
         tiled(vx1, PLAN_X1, vy0, PLAN_Y1, 0, CARPET, "papers", mat=carpet)
         tiled(vx0, vx1, vy0, vy1, 0.001, 1.22, "vinyl")
@@ -183,8 +184,10 @@ def floors():
         # The Half Caf and Conference Room B (seen through its window).
         hx0, hx1, hy0, hy1 = HALF_CAF
         # The Half Caf is hard floor, like the cafeteria it opens from.
-        tiled(hx0, hx1, hy0, hy1, 0.001, 1.22, "vinyl")
-        box((PLAN_X0 + hx1) / 2, hy1, 0.003, hx1 - PLAN_X0, 0.04, 0.006, alu, 0.001)
+        tiled(hx0, hx1, hy0, hy1 - 0.03, 0.001, 1.22, "vinyl")
+        # The strip where it meets the carpet, but for where the shelves stand.
+        for a, b in ((PLAN_X0, -4.57), (-3.33, -2.46), (-1.22, hx1)):
+            box((a + b) / 2, hy1 - 0.03, 0.003, b - a, 0.03, 0.006, alu, 0.001)
         tiled(SOUTH_ROOMS[0][0], SOUTH_ROOMS[0][1], SOUTH_Y, PLAN_Y0, 0, CARPET, "papers", mat=carpet)
         # The slab under everything, so nothing shows through gaps.
         x0, x1, y0, y1 = OFFICE_X0, PLAN_X1, hy0, PLAN_Y1
@@ -249,7 +252,7 @@ def ceilings():
         for k, (a, b) in enumerate((ROOM_A, ROOM_B, *OFFICES)):
             if k == 3:
                 continue
-            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=54 if k != 5 else 40)
+            panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=(54, 54, 54, 0, 66, 100)[k])
         # Conference Room B.
         a, b = SOUTH_ROOMS[0]
         panel((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2, power=54)
@@ -417,7 +420,10 @@ def front():
                 box(x, 8.25, (HEIGHT+2.12)/2, PART, 1.06, HEIGHT-2.12, paint, 0)
                 continue
             box(x, (Y1 + STUDY_Y) / 2 + WALL / 2, HEIGHT / 2, PART, STUDY_Y - Y1 - WALL, HEIGHT, paint, 0)
-        box(mid, STUDY_Y + PART / 2, HEIGHT / 2, a1 - a0 + 2 * PART, PART, HEIGHT, paint, 0)
+        # It stops at Room A's outer face: past that it lies in the same
+        # plane as the Half Caf's west wall and shows through as a dark strip.
+        south, north = ROOM_A[0] - PART, a1 + PART
+        box((south + north) / 2, STUDY_Y + PART / 2, HEIGHT / 2, north - south, PART, HEIGHT, paint, 0)
         # The base runs all the way round each room: back, both sides, and
         # under the window beside its door.
         for x0, x1 in bounds:

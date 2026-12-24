@@ -145,6 +145,7 @@ PUSHED = (
 REAMS = (1.08, 0.095)
 BIN_RECYCLE = (0.63, 0.28)
 BIN_TRASH = (0.64, -0.22)
+# (shell.py stops the floor strip either side of the second.)
 LUNCH_SHELVES = ((-3.95, -10.95, 0.0), (-1.86, -11.1, -0.35), (0.02, -11.88, -0.65))
 
 
@@ -291,12 +292,12 @@ def half_caf(c):
     counter with eight stools along Conference Room A's back, two tables,
     and a row of wall booths along the south wall."""
     hx0, hx1, hy0, hy1 = HALF_CAF
-    with item("cafe-counter"), group(((hx0 + 0.02 + 3.25 / 2), hy1 - 0.4, 0), rot=(0, 0, pi)):
+    with item("cafe-counter"), group(((hx0 + 0.02 + 3.25 / 2), hy1 - 0.4, 0)):
         bar_counter(3.25, 0.6, 1.0)
     for k in range(8):
-        x = hx0 + 0.225 + k * 0.406
+        x = hx0 + 0.275 + k * 0.393
         out, turn = CAF_STOOLS[k]
-        with item(f"stool-{100 + k}"), group((x, hy1 - 0.86 - out, 0), rot=(0, 0, turn)):
+        with item(f"stool-{100 + k}"), group((x, hy1 - 0.90 - out, 0), rot=(0, 0, pi + turn)):
             wire_stool(width=0.37)
     # Two tables a metre clear of the main doors, with a 0.9 m aisle
     # between the counter stools and their chairs (on the north side, so

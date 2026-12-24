@@ -118,6 +118,20 @@
     "pitch": -0.12
    },
    {
+    "name": "caf-counter",
+    "x": -5.2,
+    "z": 14.0,
+    "yaw": -1.1,
+    "pitch": -0.2
+   },
+   {
+    "name": "privacy",
+    "x": 11.6,
+    "z": 7.1,
+    "yaw": 1.45,
+    "pitch": -0.25
+   },
+   {
     "name": "offices",
     "x": -2,
     "z": 2.66,

@@ -187,7 +187,7 @@ const round = [
   CP(HIGHTOPS[0][0] + 0.17, HIGHTOPS[0][1] - 1.26, 0.15),
   ...LUNCH_SHELVES.flatMap(([x, y, r]) => [-0.35, 0, 0.35].map((t) => CP(x + t * Math.cos(r), y + t * Math.sin(r), 0.27))),
   // The Half Caf's stools and the chairs round its two tables.
-  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => CP(CAF[0] + 0.225 + k * 0.406, CAF[3] - 0.92, 0.21)),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => CP(CAF[0] + 0.275 + k * 0.393, CAF[3] - 0.96, 0.21)),
   ...[CAF[0] + 2.25, CAF[0] + 4.1].flatMap((x) => [-0.38, 0.38].map((dx) => CP(x + dx, -13.72, 0.25))),
   // Study Room A's round table and its chairs, Study Room B's chairs.
   CC(ax, STUDY_CY + 0.15, 0.54),

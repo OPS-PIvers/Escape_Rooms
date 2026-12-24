@@ -22,6 +22,7 @@ uniform float held;
 uniform float grid;
 uniform sampler2D carpetMap;
 uniform sampler2D coverMap;
+uniform sampler2D weaveMap;
 uniform sampler2D smudgeMap;
 uniform sampler2D wallMap;
 #define CARPET (surfaceKind>23.5&&surfaceKind<24.5)
@@ -29,21 +30,8 @@ uniform sampler2D wallMap;
 // The storm outside: how much of a clear winter day's light is left.
 #define STORM .55
 // The navy upholstery's threads as a share of its own mean brightness. The
-// picture is 30 cm square, on the covers' sheet (layout.py PRINTS.weave).
-float cloth(vec2 q){
-  q/=.3;
-  vec2 scale=vec2(508./2048.,508./4096.);
-  vec2 gx=dFdx(q)*scale,gy=dFdy(q)*scale;
-  // Past a few texels to the pixel its neighbours on the sheet would leak in.
-  float far=max(length(gx),length(gy))*2048.;
-  vec2 spot=vec2(1242./2048.,1.-3730./4096.)+fract(q)*scale;
-  #if __VERSION__>=300
-  vec3 c=textureGrad(coverMap,spot,gx*min(1.,8./far),gy*min(1.,8./far)).rgb;
-  #else
-  vec3 c=texture2D(coverMap,spot).rgb;
-  #endif
-  return mix(dot(c,vec3(.3,.55,.15))/.0442,1.,smoothstep(3.,9.,far));
-}
+// picture is 30 cm square.
+float cloth(vec2 q){ return dot(texture2D(weaveMap,q/.3).rgb,vec3(.3,.55,.15))/.0442; }
 float lampHere(){
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
   float x=at.y>2.84?floor((at.x-.305)/2.44+.5)*2.44+.305:at.x;
@@ -73,8 +61,15 @@ export async function surfaces(anisotropy) {
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.anisotropy = anisotropy;
   }
-  maps[0].colorSpace = maps[3].colorSpace = T.SRGBColorSpace;
-  return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] }, coverMap: { value: maps[3] } };
+  // The navy weave shares the covers' sheet (layout.py PRINTS.weave). Cut out
+  // into a picture of its own it can repeat without its neighbours showing.
+  const cut = document.createElement("canvas");
+  cut.width = cut.height = 512;
+  cut.getContext("2d").drawImage(maps[3].image, 1242, 3222, 508, 508, 0, 0, 512, 512);
+  const weave = new T.CanvasTexture(cut, undefined, T.RepeatWrapping, T.RepeatWrapping);
+  weave.anisotropy = anisotropy;
+  weave.colorSpace = maps[0].colorSpace = maps[3].colorSpace = T.SRGBColorSpace;
+  return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] }, coverMap: { value: maps[3] }, weaveMap: { value: weave } };
 }
 export const albedo = `
   // The face-out novels and the small printed goods, each mapped to its
