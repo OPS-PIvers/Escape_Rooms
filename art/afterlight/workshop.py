@@ -1,6 +1,8 @@
 """The station stores. Furniture, fasteners, lamps and instrument parts."""
+import bpy
+import studio
 from studio import *
-from math import radians
+from math import radians, tan
 
 teal = material('Dock enamel','235659',.34,.23,coat=.34)
 mint = material('Celadon enamel','72918b',.38,.21,coat=.18)
@@ -8,6 +10,7 @@ cream = material('Cream enamel','e2dcc4',.36,.12,coat=.2)
 tile = material('Sea tile','376568',.23,.18,coat=.36)
 chalk = material('Plaster salt','b5b9ae',.82)
 deck = [material('Slate %d'%i,c,.41,.08) for i,c in enumerate(['454c4b','484d4e','44494a','4e5251','444b4c'])]
+mortar = material('Lime mortar','6d6a60',.93)
 work = material('Slate work surface','253337',.31,.09,coat=.25)
 silver = material('Aluminium','bdc2bc',.32,.74)
 rubber = material('Rubber','171b1c',.61)
@@ -31,6 +34,22 @@ flat = (0,0,0)
 def typeface(label,x,y,z,size,m=ivory,rot=front):
     text(label,x,y,z,size,m,'Sans-Bold',rot,1.13)
 
+def wrapped(label,r,z,size,m=ivory,turn=0):
+    """Type that follows a round wall of radius r, centred on -Y (turned by
+    `turn`), so long words stay on the glass or the tin."""
+    before=set(bpy.data.objects)
+    text(label,0,0,0,size,m,'Sans-Bold',front,1.13)
+    deps=bpy.context.evaluated_depsgraph_get()
+    for o in set(bpy.data.objects)-before:
+        flat_=bpy.data.meshes.new_from_object(o.evaluated_get(deps))
+        base=o.matrix_world.copy();bpy.data.objects.remove(o)
+        # Reading axis and height in the caller's frame, whatever it is.
+        local=studio.transform.inverted()@base;points=[local@v.co for v in flat_.vertices]
+        for v,p in zip(flat_.vertices,points):
+            a=p.x/r+turn;v.co=((r-p.y)*sin(a),-(r-p.y)*cos(a),z+p.z)
+        if not flat_.materials:flat_.materials.append(m)
+        obj('Wrapped type',flat_,(0,0,0))
+
 def screw(x,y,z,r=.005):
     cyl(x,y,z,r,.003,steel,front,n=10)
     box(x,y-.0016,z,r*1.55,.0005,r*.24,black,0,(0,R(-1,1),0))
@@ -40,11 +59,21 @@ def plaque(label,x,y,z,w,h,bg=black,fg=ivory):
     typeface(label,x,y-.005,z,min(h*.62,w/(len(label)*.72)),fg)
     for s in (-1,1): screw(x+s*(w/2-.012),y-.005,z,.004)
 
+# The three filter colours, wherever a filter can be chosen.
+gel_amber = material('Filter lacquer amber','c9822b',.24,.05,coat=.6)
+gel_cyan = material('Filter lacquer cyan','2f8f9c',.24,.05,coat=.6)
+gel_violet = material('Filter lacquer violet','6a4a94',.24,.05,coat=.6)
+
 def knob(x,y,z,r=.029,m=black):
     cyl(x,y,z,r*1.16,.007,silver,front)
     cyl(x,y-.019,z,r,.032,m,front,.003)
     cyl(x,y-.036,z,r*.69,.003,steel,front)
     box(x,y-.038,z+r*.72,.002,.002,r*.54,ivory,0)
+
+def plank(a,b,w,t,m=wood,bevel=.003):
+    """A sawn batten from a to b, w wide across X and t deep."""
+    v=Vector(b)-Vector(a)
+    return box(*((Vector(a)+Vector(b))/2),w,t,v.length,m,bevel,v.to_track_quat('Z','Y').to_euler())
 
 def pull(x,y,z,w=.16,m=steel):
     for s in (-1,1):
@@ -115,30 +144,8 @@ def jar(x,y,z,h,m,label=''):
             for s in (-1,1):ring(0,0,.37+s*.132,.223,.007,red,n=24)
             typeface(label,0,-.226,.37,.094,ink)
 
-def shelf(w,rows=3):
-    for s in (-1,1):
-        # Struts and uprights carry the shelf ends, clear of what stands on it.
-        box(s*(w/2+.013),.12,.16*rows,.024,.027,.33*rows,steel)
-    for i in range(rows):
-        z=i*.345
-        box(0,0,z,w,.32,.035,oak,.005)
-        for s in (-1,1):
-            bar((s*(w/2+.012),.117,z-.193),(s*(w/2+.012),-.118,z-.004),.011,steel)
-            cyl(s*(w/2-.018),-.145,z+.062,.009,.12,brass)
-            box(s*(w/2+.012),.135,z-.193,.034,.008,.05,steel,.002)
-        cyl(0,-.145,z+.11,.007,w,brass,side)
-        for j in range(int(w/.139)):
-            x=-w/2+.087+j*.139
-            if rng.random()<.16: continue
-            if i%2:
-                box(x,0,z+.152,.119,.225,.264,rng.choice([teal,red,blue,hide,green]),.005)
-                box(x,-.114,z+.19,.081,.003,.137,paper)
-                cyl(x,-.116,z+.066,.016,.008,iron,front)
-                typeface('%02d'%(j+1),x,-.118,z+.205,.039,ink)
-            else:
-                jar(x,R(-.047,.052),z+.018,R(.164,.294),rng.choice([amber,bottle,cream,blue]),rng.choice(['A','B','IV','IX','CL','F']))
-
-def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day):
+def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day,throw=0):
+    """A tube fitting. `throw` turns its hood away from the wall (radians)."""
     box(x,y,z,w,.165,.083,teal,.016)
     for dy in (-.036,.036):
         cyl(x,y+dy,z-.055,.0185,w-.13,glow,side)
@@ -149,15 +156,45 @@ def strip(x,y,z,w,tint='b7e7ff',power=18,glow=day):
     box(x,y,z-.030,w-.07,.152,.006,cream if glow is not ruby else red,.002)
     for s in (-1,1):
         box(x+s*(w/2-.024),y,z-.044,.046,.15,.058,silver,.007)
-    light((x,y,z-.096),power,tint,w,(x,y,0),.14)
+    light((x,y,z-.096),power,tint,w,(x,y-tan(throw),z-1.096),.14)
 
 def bulkhead(x,y,z,m=opalescent,tint='ffb564'):
     with group((x,y,z)):
         cyl(0,0,0,.145,.092,iron,front,.008)
-        ring(0,-.051,0,.128,.012,brass,front)
-        ball(0,-.055,0,.113,.074,.113,m)
-        for i in range(-2,3):
-            v=i*.041
-            a=(.13**2-v*v)**.5
-            tube([(-a,-.05,v),(-a*.76,-.116,v),(0,-.146,v),(a*.76,-.116,v),(a,-.05,v)],.005,iron,bezier=True)
+        with up_close():
+            ring(0,-.051,0,.128,.012,brass,front,72)
+            # A pressed glass bowl, seated under the ring.
+            lathe(0,-.050,0,[(.120*cos(k*pi/28),.079*sin(k*pi/28)) for k in range(15)],m,72,front)
+        # The guard: bars bent to one dome, a rib across them, and each end let
+        # into a boss on the brass ring.
+        dome=lambda u,v:-.054-.093*max(0,1-(u*u+v*v)/.1295**2)**.5
+        with up_close():
+            for i in range(-2,3):
+                v=i*.041;a=(.1295**2-v*v)**.5
+                tube([(-a*cos(k*pi/24),dome(a*cos(k*pi/24),v),v) for k in range(25)],.0046,iron)
+                for s in (-1,1):cyl(s*a*.995,-.0605,v,.0085,.016,iron,front,.002,20)
+            tube([(0,dome(0,.1295*cos(k*pi/24))-.007,.1295*cos(k*pi/24)) for k in range(25)],.0042,iron)
+            for s in (-1,1):cyl(0,-.0605,s*.129,.0085,.016,iron,front,.002,20)
         light((0,-.30,0),17,tint,.24)
+
+def socket(gangs=1,plug=None,m=cream):
+    """A British 13 amp socket: a plate on its box, a rocker over each outlet,
+    the long earth slot above the other two. Front to -Y, back at y=0."""
+    w=.086 if gangs==1 else .146
+    box(0,-.006,0,w,.012,.086,m,.0035)
+    for s in (-1,1):cyl(s*.0302,-.0125,0,.0032,.0012,brass,front,n=16)
+    for i in range(gangs):
+        x=0 if gangs==1 else (i-.5)*.0712
+        box(x,-.0128,.027,.0105,.0050,.019,ivory,.0015,(.16,0,0))
+        box(x,-.0128,.0330,.0060,.0052,.0022,red,.0004,(.16,0,0))
+        box(x,-.0122,.0065,.0044,.0010,.0086,black,.0003)
+        for s in (-1,1):box(x+s*.0111,-.0122,-.0155,.0074,.0010,.0044,black,.0003)
+        if plug==i:plug_top(x,-.012,-.0065)
+
+def plug_top(x,y,z):
+    """A moulded three-pin plug pushed home, cord away downward."""
+    with group((x,y,z)):
+        from forms import loft,rrect
+        with group(rot=(pi/2,0,0)):
+            loft([rrect(.050,.050,.012,6,0),rrect(.050,.050,.012,6,.012),rrect(.044,.046,.012,6,.020),rrect(.034,.040,.011,6,.025)],black)
+        cyl(0,-.014,-.030,.0058,.018,black,b=.001,n=20)

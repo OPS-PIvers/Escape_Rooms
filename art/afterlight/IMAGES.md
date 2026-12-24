@@ -1,0 +1,53 @@
+# Afterlight: pictures
+
+No picture in this room is drawn with code (CLAUDE.md). Two props are waiting for one. Until each arrives, the wall chart is plain stock with its type set in code, and the locker photograph is a faded crop of the room's own view of the tower.
+
+To use a picture: put the file at the path given, set its path in `assets/js/afterlight/prints.js`, and check the prop from close up. The offline file picks it up from there.
+
+## Waiting
+
+### 1. The pilot chart
+
+File: `assets/afterlight/chart.webp` (2048 × 1442, under 400 KB).
+
+```
+A blank antique nautical chart sheet, scanned flat, with no writing on it at all. It will hang framed on the wall of a 1970s coastal research station and be read from about 2 metres away, then close up. The game prints its own squares, soundings, names and codes over the top, so the sheet has to stay pale and quiet.
+
+Subject: one rectangular sheet of heavy rag chart paper filling the whole picture edge to edge. Inside a plain margin lies a long sea sound seen from directly above, as a survey office would engrave it. Broken rocky shores run down the far left and far right edges, with a few small skerries and one narrow island near the top left. Fine engraved hachures and short coastline stipple show the land. Three or four thin depth contours follow each shore. The middle of the sound is open, almost empty water.
+
+Layout: the area from 17% to 95% of the width and from 12% to 92% of the height is the water. Keep that area pale and low in contrast, with no dark mark larger than a pencil dot, because small type goes over it. Keep the shores within the outer 8% of that area.
+
+Style: photorealistic scan of a real copperplate engraving with one flat hand-applied wash, about 1910, used daily since. Soft fold lines once down the middle and once across. Slight foxing in the margins, a faint tea ring in the bottom right corner, pinholes in the four corners, a few rubbed-out pencil marks.
+
+Palette: paper #CBBD98, water wash #B2C1B3, engraving ink #2B3536 thinned to grey, foxing #A98F5E.
+
+Lighting: perfectly even flatbed light, no shadows, no glare, no vignette.
+
+Camera and framing: exactly straight on, no perspective, no table or wall visible, the paper runs off all four edges.
+
+Size: 2048 x 1442 pixels, landscape (1.42:1). It does not need to tile.
+
+Avoid: any letters, numbers, words, compass text, scale text, titles, logos, watermarks, signatures, ships, sea monsters, compass roses, grid lines, borders, frames, people.
+```
+
+### 2. The snapshot on Kit's locker
+
+File: `assets/afterlight/locker_photo.webp` (1024 × 1024, under 150 KB).
+
+```
+A square amateur snapshot from the summer of 1964, printed small and pinned to a locker in a coastal research station. In the game it is 13 cm wide and seen from half a metre away. Its caption, "HOME / 1964", is printed separately below, so the picture carries no text.
+
+Subject: a white stone lighthouse with a black lantern room on top of a dark sea cliff, taken from a small open boat about 300 metres off. The varnished wooden bow of the boat pokes into the bottom left corner with a coil of rope on it. Low keeper's cottages stand beside the tower. The tower's lamp is lit although it is early evening. Slack swell on the water, a few gulls far off.
+
+Style: photorealistic print from a cheap medium-format box camera. Soft focus toward the corners, horizon tilted about 2 degrees, slight motion blur, gentle film grain, highlights a little blown.
+
+Palette: faded early-sixties colour print. Warm cream highlights #E8D9B4, greenish shadows #2F3B34, washed blue-grey sea #7F8F8E, dull brown cliff #5A4C3C. Reds have nearly gone.
+
+Lighting: low evening sun from the right, warm and hazy, long soft shadows on the cliff.
+
+Camera and framing: eye level from a seated person in the boat. The tower stands in the upper right third and its lantern is clear of the top edge by at least 12% of the height. Keep the lighthouse and the bow at least 5% away from the edges, apart from the bow running out of the bottom left corner.
+
+Size: 1024 x 1024 pixels, square. It does not need to tile.
+
+Avoid: people, faces, hands, any lettering or numbers, boat names, flags, logos, watermarks, date stamps, white print border, frame, modern buildings, wind turbines, sepia monochrome.
+```

@@ -41,7 +41,7 @@ The [mission map and art build](art/afterlight/README.md) contain spoilers.
 
 ## Night Shift
 
-London, November 1936. Twelve dockworkers are about to lose a winter’s pay. Find their original crew register and get it out of the docks before the director can destroy it.
+London, November 1936. Twelve dockworkers are about to lose a winter’s pay. You’re the new night clerk, locked in with the director’s desk. Find the crew’s original register and get it out of the docks before dawn, at 7.21.
 
 Start a server from the repository root.
 
@@ -65,7 +65,7 @@ Open [Night Shift](http://127.0.0.1:3000/archive.html) in a recent browser with 
 
 Every room uses the same look controls (`assets/js/kit/look.js`). To flip up and down, choose Invert under Look in the pause menu; the choice is saved on this device for every room. Use Z or hold the right mouse button to zoom. Home levels the view. Select the speaker to mute or restore sound.
 
-Look closely at real objects, including the contents of open drawers. There are no clue markers. The journal keeps the evidence you find and offers optional hints in stages. Several parts of the investigation can be pursued in different orders. Your choices determine which of three endings you see.
+Look closely at real objects, including the contents of open drawers. There are no clue markers. The journal keeps the evidence you find and offers three hints for every step, each clearer than the last. Several parts of the investigation can be pursued in different orders. Your choices determine which of six endings you see, and a class that runs out of time can carry on without the clock.
 
 Progress and position save locally when browser storage is available. **Pause → Restart → Start over** replaces the current investigation with fresh evidence and combinations. The first-person version uses its own save slot.
 

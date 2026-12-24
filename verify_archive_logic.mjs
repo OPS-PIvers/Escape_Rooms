@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   apertures,
+  branches,
   diagram,
   lights,
   makeCase,
@@ -18,7 +19,10 @@ import {
   crewSize,
   talliesPerCase,
   deskDrawers,
+  currentEdition,
 } from "./assets/js/archiveCase.js";
+import { existsSync } from "node:fs";
+import { clipPath, clips, lines, said } from "./assets/js/archiveVoice.js";
 import { startPose, walk } from "./assets/js/archiveWalk.js";
 
 test("10,000 seeded investigations have consistent, solvable evidence", () => {
@@ -40,7 +44,7 @@ test("10,000 seeded investigations have consistent, solvable evidence", () => {
     assert.equal(c.file, forms[(c.start + c.turn + 2) % 4]);
     assert.equal(
       c.solution,
-      (c.hamburg - c.city.zone * 60 + c.interval + 720) % 720,
+      (c.hamburg - c.city.ahead + c.interval + 720) % 720,
     );
     assert.equal(c.solution % 5, 0);
     assert.ok(
@@ -176,7 +180,18 @@ test("cases vary the route but keep every variant solvable", () => {
     assert.equal(old.drawers["desk-1-0"], "winder");
     assert.equal(old.file, c.file);
     assert.equal(old.extension, c.extension);
+    // Edition 2 saves could be wired from Lisbon, in step with London.
+    const second = makeCase(seed, 2);
+    seen.second ??= new Set();
+    seen.second.add(second.city.city);
+    assert.deepEqual(second.drawers, c.drawers);
+    assert.ok(c.city.ahead > 0, "Every new case needs the sum");
+    assert.ok(branches.includes(c.branch));
+    seen.branch ??= new Set();
+    seen.branch.add(c.branch);
   }
+  assert.deepEqual([...seen.second].sort(), ["Hamburg", "Lisbon", "Port Said"]);
+  assert.equal(seen.branch.size, branches.length);
   assert.equal(seen.source.size, 2);
   assert.equal(seen.city.size, 3);
   assert.equal(seen.telegram.size, 6);
@@ -226,6 +241,17 @@ test("secrets sit in distinct hiding places and cover the whole crew", () => {
       clues.map(([, [, kind]]) => kind).sort(),
       c.clues.map(([kind]) => kind).sort(),
     );
+    // Each tally names the next one's hiding place, right round the five.
+    let at = c.crew[0];
+    const round = new Set();
+    for (let k = 0; k < talliesPerCase; k++) {
+      const lead = c.leads[at];
+      assert.deepEqual(c.secrets[lead.spot], ["tally", lead.to]);
+      round.add(at);
+      at = lead.to;
+    }
+    assert.equal(at, c.crew[0]);
+    assert.equal(round.size, talliesPerCase);
   }
   assert.equal(crew.size, crewSize);
   assert.equal(places.size, spots.length);
@@ -256,4 +282,17 @@ test("new cases start with an empty notebook, no hints spent and a dawn deadline
   assert.deepEqual(game.hintLog, []);
   assert.equal(game.jotted, "");
   assert.equal(game.limit, 3600);
+  assert.equal(game.edition, currentEdition);
+  assert.equal(game.untimed, false);
+});
+
+test("every spoken line has a recording, and every case can speak its own", () => {
+  assert.equal(clips.length, Object.keys(lines).length);
+  for (const id of clips) assert.ok(existsSync(clipPath(id)), "No clip for " + id);
+  for (let seed = 1; seed < 400; seed++) {
+    const c = makeCase(seed);
+    const words = said("ada-route-" + c.leg);
+    for (const stop of c.route) assert.ok(words.includes(lights[stop][0]));
+  }
+  staff.forEach((_, i) => assert.ok(said("staff-" + i)));
 });
