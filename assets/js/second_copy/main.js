@@ -1,11 +1,15 @@
-// The Second Copy: game state, puzzles and the page around the museum.
-// Forked from the media center's main.js: the same dialogs, notebook,
-// hints, question cards, pause and endings, around a different story.
+// The Second Copy: the page around the museum. Dialogs, the notebook, the
+// clock, hints, question cards, pause, endings and the menu. The puzzles
+// themselves are in puzzles.js, the words in story.js and words.js, and the
+// room in view.js and props.js.
 import { lookSetting } from "../kit/look.js";
+import { readAloud, textOf } from "../kit/readAloud.js";
 import { createView } from "./view.js";
-import { makeCase, newGame, readGame, saveGame, useGameKey, BAYS, TAGS, TRAY, PLATES, CHANNELS, SEAS, SEA_OF, BOX_CODE, BOX_START } from "./case.js";
-import { findLesson, readLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
-import { documents, looks, trail, itemNames, esc, endings, plateText, tagHtml, HERE } from "./story.js";
+import { makeCase, newGame, readGame, saveGame, clearGame, useGameKey, GALLERIES, LOCK_OF, VISITS, EVIDENCE } from "./case.js";
+import { findLesson, readLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
+import { documents, looks, trail, itemNames, esc, endings, endingText, plateText, plateTitle, noteRight, theoryLabel, listening, HERE } from "./story.js";
+import { writeCode, setMark } from "./code.js";
+import { puzzles, lockNames } from "./puzzles.js";
 import { BANK } from "./bank.js";
 import { sound, toggleSound, startSound } from "./sound.js";
 import { asset } from "../archiveModel.js";
@@ -14,6 +18,7 @@ const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
   article = $("article");
 const enter = $("#enter");
+const voice = readAloud("second-copy");
 let room,
   s,
   c,
@@ -21,16 +26,37 @@ let room,
   timer,
   basicsTimer,
   finish = false;
-// A teacher's lesson replaces the built-in bank. Without one, the room
-// uses the bank's questions for the galleries built so far (I, II and III).
+
+// ---- The lesson -----------------------------------------------------------------
+// A teacher's lesson replaces the built-in bank and says which galleries are
+// open; "story only" plays with no questions. Without a lesson, the player
+// picks the visit on the menu and each lock asks its own gallery's questions.
+function lessonData(win) {
+  try {
+    if (win.CUSTOM_GAME_DATA) return win.CUSTOM_GAME_DATA;
+    const encoded = new URLSearchParams(win.location.search).get("data");
+    return encoded && JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0))));
+  } catch {
+    return null;
+  }
+}
+const sent = lessonData(window);
 const teacher = findLesson(window);
-const lesson =
-  teacher ||
-  readLesson({
-    questions: BANK.filter((q) => q.g <= 3),
-    config: { mode: "layered", minutes: 45, title: "Minnesota history review" },
-  });
+const storyOnly = !teacher && sent?.config?.mode === "story";
+const MINUTES = [30, 45, 60, 75, 90];
+const minutesOf = (config, other) => (MINUTES.includes(Number(config?.minutes)) ? Number(config.minutes) : other);
+const lesson = teacher || readLesson({ questions: BANK, config: { mode: "layered", minutes: 45, title: "Minnesota history" } });
+const sentVisit = Array.isArray(sent?.config?.galleries) ? GALLERIES.filter((g) => sent.config.galleries.includes(g)) : null;
+const fixedVisit = teacher || storyOnly ? sentVisit || "whole" : null;
 if (teacher) useGameKey(lessonKey(teacher, "second-copy-lesson-"));
+else if (storyOnly) useGameKey("second-copy-story");
+const VISIT_KEY = "second-copy-visit";
+let visit = "period";
+try {
+  if (localStorage.getItem(VISIT_KEY) in VISITS) visit = localStorage.getItem(VISIT_KEY);
+} catch {}
+const visitNow = () => fixedVisit || visit;
+const visitMinutes = (v) => (teacher ? lesson.minutes : minutesOf(sent?.config, VISITS[v]?.minutes || 60));
 const saved = readGame();
 
 function save() {
@@ -43,6 +69,7 @@ function toast(text) {
 }
 function action(text, fn) {
   const b = document.createElement("button");
+  b.type = "button";
   b.textContent = text;
   b.onclick = fn;
   article.append(b);
@@ -50,6 +77,7 @@ function action(text, fn) {
 }
 function show(title, html = "", style = "", eyebrow = HERE) {
   room?.settle();
+  voice.stop();
   dialog.className = style;
   dialog.onkeydown = null;
   html = html.replace(/src="(assets\/[^"]+)"/g, (_, path) => 'src="' + asset(path) + '"');
@@ -57,7 +85,9 @@ function show(title, html = "", style = "", eyebrow = HERE) {
   $("#close").hidden = finish;
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
+  paintClock();
 }
+const live = () => dialog.open && !finish;
 function dismiss() {
   if (!finish) dialog.close();
 }
@@ -66,9 +96,14 @@ dialog.addEventListener("cancel", (e) => {
   if (finish) e.preventDefault();
 });
 dialog.addEventListener("close", () => {
+  voice.stop();
   save();
   room?.refresh();
 });
+// One Read aloud button for every page, beside the close button.
+const reader = voice.button(() => textOf(article));
+reader.id = "read-aloud";
+$("#close").before(reader);
 function learn(id) {
   if (!s.seen.includes(id)) s.seen.push(id);
   save();
@@ -82,14 +117,26 @@ function changed() {
 // Each card carries one question with a number beside every answer. Tapping
 // the right answer's number frees the lock. In Layered mode the lock's own
 // puzzle comes first; in Quick mode the card alone opens it.
-const LOCKS = ["relief", "ledger", "map"];
 const FINAL = "store";
-const lockNames = {
-  relief: "The relief table’s drawer",
-  ledger: "The trader’s strongbox",
-  map: "The map table’s drawer",
-  store: "The storage door",
-};
+// Two cards on each lock, or one when the lesson is short of questions.
+const locksHere = () => s.open.map((g) => LOCK_OF[g]);
+const perLock = () => (storyOnly ? 0 : quick() || lesson.questions.length < s.open.length * 2 ? 1 : 2);
+const cardsOn = (lock) => Array.from({ length: perLock() }, (_, i) => lock + ":" + (i + 1));
+const cardsLeft = (lock) => cardsOn(lock).filter((k) => !s.quiz.solved[k]);
+// The built-in bank knows which gallery each question belongs to, so a
+// lock's cards come from the room it stands in. A question missed there
+// comes back on the lock's other card, or at the storage door.
+function deal(slot) {
+  if (s.quiz.cards[slot]) return;
+  const slip = card(s.quiz, slot);
+  const lock = slot.split(":")[0];
+  const g = Object.keys(LOCK_OF).findIndex((k) => LOCK_OF[k] === lock) + 1;
+  if (teacher || !g || BANK[slip.q].g === g) return;
+  const busy = new Set(Object.entries(s.quiz.cards).filter(([k]) => k !== slot).map(([, v]) => v.q));
+  const mine = s.quiz.order.filter((q) => BANK[q].g === g && !busy.has(q) && q !== s.quiz.lastMissed[slot]);
+  const q = mine.find((n) => !s.quiz.results[n]) ?? mine.find((n) => !s.quiz.results[n].right) ?? mine[0];
+  if (q !== undefined) slip.q = q;
+}
 let cardTimer;
 function minutesText(n) {
   n = Math.round(n);
@@ -110,10 +157,11 @@ function questionCard(lock, onSet) {
     clearInterval(cardTimer);
     clearTimeout(cardTimer);
     if (lock !== FINAL && s.quiz.solved[lock]) return sealed();
+    deal(lock);
     const v = view(s.quiz, lesson, lock);
     const wait = s.quiz.until - Date.now();
     const hidden = wait > 0 || !s.quiz.cards[lock].shown;
-    const left = hintBudget - s.hintLog.length;
+    const left = hintBudget() - s.hintLog.length;
     box.innerHTML =
       "<small>Question card" +
       (v.topic ? " &nbsp;·&nbsp; " + esc(v.topic) : "") +
@@ -195,35 +243,17 @@ function questionCard(lock, onSet) {
   render();
 }
 function warded(lock, title, eyebrow, open) {
-  if (s.quiz.solved[lock]) return open();
-  show(title, "", "paper look warded", eyebrow);
-  questionCard(lock, () => setTimeout(() => dialog.open && open(), 900));
+  const left = cardsLeft(lock);
+  if (!left.length) return open();
+  const total = perLock();
+  show(title, total > 1 ? '<p class="count">Card ' + (total - left.length + 1) + " of " + total + "</p>" : "", "paper look warded", eyebrow);
+  questionCard(left[0], () => setTimeout(() => live() && warded(lock, title, eyebrow, open), 900));
   action("Step back", dismiss);
 }
-const quick = () => lesson.mode === "quick";
-// Cards aren't only on the locks: about half of the ordinary labels carry
-// one too, so a card says nothing about whether the thing matters.
-const unscreened = new Set(["frame", "bench", "partition", "fire-doors", "stanchions", "crates", "shelving", "worktop", "keypad", "timeline-title"]);
-function screened(key) {
-  if (unscreened.has(key.replace(/^look:/, ""))) return false;
-  let h = (s.seed ^ 0x2545f491) >>> 0;
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
-  h ^= h >>> 15;
-  h = Math.imul(h, 0x2c1b3c6d);
-  return ((h ^ (h >>> 12)) >>> 0) % 100 < 50;
-}
-function cardName(key) {
-  if (lockNames[key]) return lockNames[key];
-  const v = entry(key);
-  return (v?.[0] || "This").replace(/<[^>]*>/g, "");
-}
-function screen(key, then) {
-  if (!screened(key) || s.quiz.solved[key]) return then();
-  sound("paper");
-  warded(key, cardName(key), "A card tucked in the label", then);
-}
+const quick = () => !storyOnly && lesson.mode === "quick";
+const cardName = (slot) => lockNames[slot.split(":")[0]] || "This lock";
 function lastCards(then) {
-  if (!outstanding(s.quiz)) return then();
+  if (storyOnly || !outstanding(s.quiz)) return then();
   clearOthers(s.quiz, FINAL);
   const n = outstanding(s.quiz);
   show(
@@ -236,7 +266,7 @@ function lastCards(then) {
   );
   questionCard(FINAL, () =>
     setTimeout(() => {
-      if (!dialog.open) return;
+      if (!live()) return;
       if (outstanding(s.quiz)) lastCards(then);
       else then();
     }, 900),
@@ -244,6 +274,7 @@ function lastCards(then) {
   action("Not yet", dismiss);
 }
 function lessonReport() {
+  if (storyOnly) return "";
   const r = report(s.quiz, lesson);
   return (
     '<section class="lesson-report"><h3>Question report</h3><p>' +
@@ -297,13 +328,14 @@ function entry(key) {
     ];
   }
   if (key.startsWith("plate:")) {
-    const [title, a, b] = plateText[key.slice(6)];
-    return [title, "<p>" + a + "</p><p>" + b + "</p>", "paper look", "Gallery III · treaty plate"];
+    const y = Number(key.slice(6)),
+      p = plateText[y];
+    return [plateTitle(y, s.mapOpen), "<p>" + p.text + "</p>" + (s.mapOpen ? "<p>" + p.after + "</p>" : ""), "paper look", "Gallery III · treaty plate"];
   }
   if (docs[key]) return docs[key];
   if (key.startsWith("look:")) {
-    const v = looks(c, s)[key.slice(5)];
-    return v && [v[0], v[1], "paper look", HERE];
+    const v = looks(key.slice(5), c, s);
+    return v && [v[0], v[1], "paper look", v[2]];
   }
   return null;
 }
@@ -327,709 +359,187 @@ function pin(key) {
 function refresh() {
   docs = documents(c, s);
 }
-function read(id, after) {
+// Reading one of the documents in story.js. `extra` adds buttons of its own.
+function read(id, after, extra) {
   refresh();
   learn(id);
   sound("paper");
   show(...docs[id]);
   pin(id);
+  extra?.();
   action(after ? after[0] : "Put away", after ? after[1] : dismiss);
 }
 function look(id, extra) {
-  const v = looks(c, s)[id];
+  const v = looks(id, c, s);
   if (!v) return;
-  screen("look:" + id, () => {
-    show(v[0], v[1], "paper look");
-    pin("look:" + id);
-    extra?.();
-    action("Done", dismiss);
-  });
+  learn("look:" + id);
+  show(v[0], v[1], "paper look board", v[2]);
+  pin("look:" + id);
+  extra?.();
+  action("Done", dismiss);
 }
+// A step finished: jot it down so hints and the notebook know.
+const note = (id) => learn("done:" + id);
 
-// ---- Puzzles -------------------------------------------------------------
-function keypad({ title, intro, eyebrow, length = 4, label = "Enter", check, style = "", wrong = "ERROR" }) {
-  let typed = "";
-  show(
-    title,
-    intro +
-      '<div class="keypad ' +
-      style +
-      '"><output class="keypad-read" aria-live="polite"></output><div class="keypad-keys" role="group" aria-label="Keys">' +
-      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"]
-        .map((k) => '<button data-k="' + k + '" aria-label="' + (k === "⌫" ? "Delete" : k === "✓" ? label : k) + '">' + k + "</button>")
-        .join("") +
-      "</div></div>",
-    "puzzle keypad-dialog",
-    eyebrow,
-  );
-  const read = article.querySelector(".keypad-read");
-  const paint = (note) => (read.textContent = note || typed.padEnd(length, "·").split("").join(" "));
-  const press = (k) => {
-    if (k === "⌫") typed = typed.slice(0, -1);
-    else if (k === "✓") {
-      if (typed.length < length) return paint();
-      const ok = check(typed);
-      if (!ok) {
-        sound("locked");
-        typed = "";
-        paint(wrong);
-        setTimeout(() => dialog.open && paint(), 700);
-      }
-      return;
-    } else if (typed.length < length) typed += k;
-    sound("key");
-    paint();
-  };
-  for (const b of article.querySelectorAll("[data-k]")) b.onclick = () => press(b.dataset.k);
-  dialog.onkeydown = (e) => {
-    if (/^[0-9]$/.test(e.key)) press(e.key);
-    else if (e.key === "Backspace") press("⌫");
-    else if (e.key === "Enter" && e.target.tagName !== "BUTTON") press("✓");
-    else return;
-    e.preventDefault();
-  };
-  paint();
-}
-
-// Gallery III: the empty case. From the front you read the card and the
-// note; from the back you use the loading drawer.
-const CASE_X = -10.0;
-function caseFront() {
-  if (s.loaded) {
-    show(
-      "The constitution case",
-      s.loaded === "blue"
-        ? "<p>Under the glass, on the felt: the Democratic copy, its blue-tinted paper soft in the low light. It looks as if it has always been there.</p>"
-        : "<p>Under the glass, on the felt: a page of the Republican copy, on white paper.</p>",
-      "paper look",
-      "Gallery III",
-    );
-    action("Read the case card", () => read("card", ["Back", caseFront]));
-    return action("Step back", dismiss);
-  }
-  refresh();
-  learn("note");
-  sound("paper");
-  show(
-    "The constitution case",
-    "<p>The case is empty. Under the glass there is only grey felt and a small card. Someone has stuck a yellow note to the glass.</p>" + docs.note[1],
-    "paper",
-    "Gallery III",
-  );
-  pin("note");
-  action("Read the case card", () => read("card", ["Back", caseFront]));
-  action("Step back", dismiss);
-}
-function caseBack() {
-  const name = (f) => (f === "blue" ? "blue folder" : "white folder");
-  show(
-    "The loading drawer",
-    "<p>At the back of the case, a shallow oak drawer with brass pulls: the way documents go in without lifting the glass.</p>" +
-      (s.loaded ? "<p>The " + name(s.loaded) + "’s document is in the case.</p>" : "") +
-      (s.carrying ? "<p>You’re holding the " + name(s.carrying) + ".</p>" : ""),
-    "paper look",
-    "Gallery III · the constitution case",
-  );
-  if (s.carrying && !s.loaded)
-    action("Load the " + name(s.carrying), () => {
-      s.loaded = s.carrying;
-      s.carrying = null;
-      s.caseOpen = true;
-      sound("drawer");
-      changed();
-      setTimeout(() => {
-        s.caseOpen = false;
-        sound("drawer");
-        changed();
-      }, 1400);
-      show(
-        "Loaded",
-        "<p>You slide the drawer out, lay the folder in its tray, open the folder’s flap the way the arrows on it show, and slide the drawer home. Through the glass, the page settles on the felt.</p>",
-        "paper look",
-        "Gallery III",
-      );
-      action("Done", dismiss);
-    });
-  if (s.loaded && !s.carrying)
-    action("Take it back out", () => {
-      s.carrying = s.loaded;
-      s.loaded = null;
-      sound("drawer");
-      changed();
-      dismiss();
-      toast("You take the " + name(s.carrying) + " back out of the case.");
-    });
-  action("Step back", dismiss);
-}
-
-// The map table and the treaty plates.
-function rackLeft() {
-  return c.rack.filter((y) => !s.plates.includes(y));
-}
-function mapTable() {
-  if (s.mapOpen) return mapDrawer();
-  if (quick()) return warded("map", lockNames.map, "Gallery III", openMap);
-  learn("map");
-  const left = rackLeft();
-  show(
-    "Treaties and the land",
-    "<p>An old map of Minnesota lies under the table’s glass. A label says the plates go on it in the order the treaties were signed. Each plate shades land the United States took by treaty.</p>" +
-      (s.plates.length ? "<p>On the map so far: " + s.plates.map((y) => "the treaty of " + y).join(", ") + ".</p>" : "<p>The map is bare.</p>") +
-      "<p>Still in the rack:</p>",
-    "puzzle plates",
-    "Gallery III · the map table",
-  );
-  for (const y of left) action("Treaty of " + y, () => plate(y));
-  if (s.plates.length) action("Take the plates off", () => {
-    s.plates = [];
-    sound("glass");
-    changed();
-    mapTable();
-  });
-  action("Step back", dismiss);
-}
-function plate(y) {
-  const [title, a, b] = plateText[y];
-  learn("plate:" + y);
-  show(title, "<p>" + a + "</p><p>" + b + "</p>", "paper look", "Gallery III · treaty plate");
-  pin("plate:" + y);
-  action("Lay it on the map", () => lay(y));
-  action("Back", mapTable);
-}
-function lay(y) {
-  const next = PLATES[s.plates.length];
-  if (y !== next) {
-    sound("glass");
-    show(
-      "It slides back",
-      "<p>The plate won’t sit flat. Its corner catches on the lip, and it slides back into your hands. This treaty was signed in " +
-        y +
-        ", and " +
-        (y > next ? "one still in the rack is older." : "it’s older than the plates already down.") +
-        "</p>",
-      "paper look",
-      "Gallery III · the map table",
-    );
-    return action("Back to the table", mapTable);
-  }
-  s.plates.push(y);
-  sound("glass");
-  changed();
-  if (s.plates.length < PLATES.length) return mapTable();
-  warded("map", lockNames.map, "Gallery III", openMap);
-}
-function openMap() {
-  s.mapOpen = true;
-  sound("drawer");
-  changed();
-  show(
-    "The drawer opens",
-    "<p>With the last plate down, a catch clicks under the table and the shallow drawer in its side slides open. Inside, on green felt, lies one of the curator’s buff object tags.</p>",
-    "paper look",
-    "Gallery III · the map table",
-  );
-  action("Take the tag", takeG3);
-  action("Leave it for now", dismiss);
-}
-function mapDrawer() {
-  if (s.held.includes("g3") || Object.values(s.hung).includes("g3")) {
-    show("The map table", "<p>Five plates lie on the map, oldest first. The drawer is open and empty.</p>", "paper look", "Gallery III");
-    return action("Done", dismiss);
-  }
-  show("The map table’s drawer", "<p>An object tag lies on the felt in the open drawer.</p>" + tagHtml(c, "g3"), "paper look", "Gallery III");
-  action("Take the tag", takeG3);
-  action("Step back", dismiss);
-}
-function takeG3() {
-  s.held.push("g3");
-  sound("take");
-  changed();
-  dismiss();
-  toast("You take the tag from Gallery III.");
-}
-
-// Gallery I: the Three Waters table. A dial on the apron where each
-// channel leaves the map is set to a sea; a drop poured on the Hill of
-// Three Waters runs down all three, and stays lit only where the dial is
-// right (assets/js/second_copy/props.js draws the light).
-const CHANNEL_NAMES = { north: "north", south: "south", east: "east" };
-function gates() {
-  if (!s.gates) s.gates = { ...c.gates };
-  return s.gates;
-}
-function seaName(i) {
-  return SEAS[i].replace(/^the /, "");
-}
-function reliefTable() {
-  if (s.reliefOpen) return reliefDrawer();
-  if (quick()) return warded("relief", lockNames.relief, "Gallery I", openRelief);
-  refresh();
-  learn("relief");
-  const g = gates();
-  show(
-    "Three Waters",
-    "<p>A plaster relief of Minnesota fills the table, its lakes glazed blue and its rivers painted in. A brass pin marks the Hill of Three Waters, near Hibbing. Three channels run from it to the edges of the map, and where each one leaves, a brass dial on the table’s side points to a sea.</p>" +
-      docs.reliefCard[1] +
-      "<p>The dials read: north edge, <b>" +
-      seaName(g.north) +
-      "</b>; south edge, <b>" +
-      seaName(g.south) +
-      "</b>; east edge, <b>" +
-      seaName(g.east) +
-      "</b>.</p>",
-    "puzzle relief",
-    "Gallery I · the relief table",
-  );
-  for (const k of CHANNELS) action("Turn the " + CHANNEL_NAMES[k] + " dial", () => {
-    turnGate(k, false);
-    reliefTable();
-  });
-  action("Pour a drop on the Hill of Three Waters", pour);
-  action("Step back", dismiss);
-}
-function turnGate(k, say = true) {
-  const g = gates();
-  g[k] = (g[k] + 1) % 3;
-  sound("click");
-  changed();
-  if (say) toast("The " + CHANNEL_NAMES[k] + " dial now points to " + seaName(g[k]) + ".");
-}
-let pourTimer;
-function pour() {
-  const g = gates();
-  const right = Object.fromEntries(CHANNELS.map((k) => [k, g[k] === SEA_OF[k]]));
-  s.pour = { n: (s.pour?.n || 0) + 1, right };
-  learn("poured");
-  sound("glass");
-  changed();
-  dismiss();
-  toast("You tip the vial over the brass pin. A bead of light runs down three ways at once.");
-  clearTimeout(pourTimer);
-  pourTimer = setTimeout(() => pourResult(right), 3400);
-}
-const ROUTES = {
-  north: "north down the Little Fork to the Rainy River and Lake of the Woods, and off the top of the map",
-  south: "south down the Swan River into the Mississippi, past the Twin Cities and off the bottom of the map",
-  east: "east down the St. Louis River into Lake Superior at Duluth, and off the map’s east edge",
-};
-function pourResult(right) {
-  if (s.done) return;
-  const all = CHANNELS.every((k) => right[k]);
-  const lines = CHANNELS.map(
-    (k) =>
-      "<p>The drop runs " +
-      ROUTES[k] +
-      ". The dial there says <b>" +
-      seaName(gates()[k]) +
-      "</b>: " +
-      (right[k] ? "the channel stays lit, all the way to the edge." : "the light fades back. That isn’t where this water ends up.") +
-      "</p>",
-  );
-  if (all) {
-    show("Three seas", lines.join("") + "<p>All three channels stay lit. Somewhere under the table, a catch clicks.</p>", "paper look", "Gallery I · the relief table");
-    return action("Open it", () => warded("relief", lockNames.relief, "Gallery I", openRelief));
-  }
-  show("Not yet", lines.join(""), "paper look", "Gallery I · the relief table");
-  action("Back to the table", reliefTable);
-  action("Step back", dismiss);
-}
-function openRelief() {
-  s.reliefOpen = true;
-  sound("drawer");
-  changed();
-  show(
-    "The drawer opens",
-    "<p>The shallow drawer in the table’s south side slides open. Inside, on green felt, lies one of the curator’s buff object tags.</p>",
-    "paper look",
-    "Gallery I · the relief table",
-  );
-  action("Take the tag", takeG1);
-  action("Leave it for now", dismiss);
-}
-function reliefDrawer() {
-  if (s.held.includes("g1") || Object.values(s.hung).includes("g1")) {
-    show("The relief table", "<p>All three channels glow from the Hill of Three Waters to the edges of the map. The drawer is open and empty.</p>", "paper look", "Gallery I");
-    return action("Done", dismiss);
-  }
-  show("The relief table’s drawer", "<p>An object tag lies on the felt in the open drawer.</p>" + tagHtml(c, "g1"), "paper look", "Gallery I");
-  action("Take the tag", takeG1);
-  action("Step back", dismiss);
-}
-function takeG1() {
-  s.held.push("g1");
-  sound("take");
-  changed();
-  dismiss();
-  toast("You take the tag from Gallery I.");
-}
-
-// Gallery II: the trading post. Each open entry in the trader's ledger
-// settles to one digit at the price board's prices (beaver brought in, less
-// the goods taken home); the three, in order, set the strongbox's wheels.
-function ledger() {
-  refresh();
-  learn("ledger");
-  sound("paper");
-  show(...docs.ledger);
-  pin("ledger");
-  action("Read the price board", () => read("prices", ["Back to the ledger", ledger]));
-  action("Read the curator’s card", () => read("ledgerCard", ["Back to the ledger", ledger]));
-  action("Try the strongbox", strongbox);
-  action("Step back", dismiss);
-}
-function strongbox() {
-  if (s.boxOpen) return boxInside();
-  if (quick()) return warded("ledger", lockNames.ledger, "Gallery II", openBox);
-  learn("strongbox");
-  const w = s.wheels || BOX_START;
-  keypad({
-    title: "The strongbox",
-    intro:
-      "<p>An iron-bound oak box on the floor at the end of the counter. Its hasp drops over a brass lock with three number wheels, which read <b>" +
-      w.join(" ") +
-      "</b>.</p><p>Set the wheels, then lift the lid.</p>",
-    eyebrow: "Gallery II · the trading post",
-    length: 3,
-    label: "Lift the lid",
-    wrong: "SHUT",
-    check: (code) => {
-      s.wheels = code.split("").map(Number);
-      changed();
-      if (code !== BOX_CODE) return false;
-      sound("latch");
-      warded("ledger", lockNames.ledger, "Gallery II", openBox);
-      return true;
-    },
-  });
-  action("Read the ledger", ledger);
-  action("Step back", dismiss);
-}
-function openBox() {
-  s.boxOpen = true;
-  sound("open");
-  changed();
-  show(
-    "The lid lifts",
-    "<p>The hasp swings free and the heavy lid lifts on its strap hinges. On the green felt inside lies one of the curator’s buff object tags.</p>",
-    "paper look",
-    "Gallery II · the strongbox",
-  );
-  action("Take the tag", takeG2);
-  action("Leave it for now", dismiss);
-}
-function boxInside() {
-  if (s.held.includes("g2") || Object.values(s.hung).includes("g2")) {
-    show("The strongbox", "<p>The lid stands open on its hinges. The felt inside is empty.</p>", "paper look", "Gallery II");
-    return action("Done", dismiss);
-  }
-  show("The strongbox", "<p>An object tag lies on the felt inside the open box.</p>" + tagHtml(c, "g2"), "paper look", "Gallery II");
-  action("Take the tag", takeG2);
-  action("Step back", dismiss);
-}
-function takeG2() {
-  s.held.push("g2");
-  sound("take");
-  changed();
-  dismiss();
-  toast("You take the tag from Gallery II.");
-}
-
-// The curator's tray on the rotunda bench.
-function tray() {
-  refresh();
-  if (s.seen.includes("tray")) {
-    show("The curator’s tray", "<p>Just the note now, on the empty felt.</p>" + docs.tray[1], "paper look", "The rotunda");
-    pin("tray");
-    return action("Done", dismiss);
-  }
-  sound("paper");
-  show(
-    "The curator’s tray",
-    "<p>A felt tray on the bench holds three object tags from the closed galleries, and a note.</p>" + docs.tray[1] + TRAY.map((id) => tagHtml(c, id)).join(""),
-    "paper",
-    "The rotunda",
-  );
-  pin("tray");
-  action("Take the three tags", () => {
-    learn("tray");
-    for (const id of TRAY) if (!s.held.includes(id)) s.held.push(id);
-    sound("take");
-    changed();
-    dismiss();
-    toast("Three tags, from Galleries IV, V and VI.");
-  });
-  action("Leave them", dismiss);
-}
-
-// The timeline: eight bays, six of them waiting for a tag.
-function timelineCheck() {
-  const open = BAYS.map((b, i) => [b, i]).filter(([b]) => !b.fixed);
-  if (open.some(([, i]) => !s.hung[i])) return;
-  const right = open.filter(([b, i]) => s.hung[i] === b.tag).length;
-  if (right === open.length) {
-    sound("chime");
-    toast("Every tag hangs under its date. Read the numbers left to right.");
-  } else toast(right + " of 6 tags hang under the right date.");
-}
-function bay(i) {
-  const b = BAYS[i];
-  if (b.fixed) {
-    show(b.date, "<p>A framed photograph and a printed label: <i>" + esc(b.fixed) + "</i> This one stays where it is.</p>", "paper look", "The rotunda · timeline");
-    return action("Done", dismiss);
-  }
-  const hung = s.hung[i];
-  show(
-    b.date,
-    hung ? "<p>A tag hangs on the brass hook:</p>" + tagHtml(c, hung) : "<p>An empty brass hook under the date, waiting for a tag.</p>" + (s.held.length ? "<p>Which tag goes here?</p>" : "<p>You have no tags in hand.</p>"),
-    "paper look timeline",
-    "The rotunda · timeline",
-  );
-  if (hung)
-    action("Take it down", () => {
-      delete s.hung[i];
-      s.held.push(hung);
-      sound("hang");
-      changed();
-      bay(i);
-    });
-  else
-    for (const id of s.held)
-      action("Hang: " + TAGS[id].event, () => {
-        s.held = s.held.filter((h) => h !== id);
-        s.hung[i] = id;
-        sound("hang");
-        changed();
-        dismiss();
-        timelineCheck();
-      }).className = "choice";
-  action("Step back", dismiss);
-}
-
-// The storage door: the keypad, then any cards you got wrong.
-function storeDoor() {
-  if (s.storeOpen) {
-    show("Collections storage", "<p>The heavy oak door stands open.</p>", "paper look", "The rotunda");
-    return action("Done", dismiss);
-  }
-  learn("keypad");
-  keypad({
-    title: "Collections · staff only",
-    intro: "<p>A steel keypad beside the oak door, its light red. Six digits.</p>",
-    eyebrow: "The rotunda",
-    length: 6,
-    check: (code) => {
-      if (code !== c.code) return false;
-      lastCards(openStore);
-      return true;
-    },
-  });
-  action("Step back", dismiss);
-}
-function openStore() {
-  s.storeOpen = true;
-  sound("open");
-  setTimeout(() => sound("door"), 300);
-  changed();
-  show("The light turns green", "<p>The lock clunks back and the door swings in on the cold, still air of collections storage.</p>", "paper look", "The rotunda");
-  action("Go in", dismiss);
-}
-
-// Collections storage: the cart, the phone, the notepad, the stair door.
-function cart() {
-  refresh();
-  learn("cart");
-  const name = (f) => (f === "blue" ? "blue folder" : "white folder");
-  const onCart = ["blue", "white"].filter((f) => s.carrying !== f && s.loaded !== f);
-  show(
-    "Halvorsen’s cart",
-    "<p>A grey archive cart, pushed in here out of the way. " +
-      (onCart.length === 2
-        ? "On the top shelf lie two sealed archival folders: one white board, one blue, each with a typed label."
-        : onCart.length
-          ? "On the top shelf lies the " + name(onCart[0]) + "."
-          : "Its top shelf is empty now.") +
-      "</p>" +
-      (onCart.includes("white") ? '<p class="type">REPUBLICAN COPY · 1857</p>' : "") +
-      (onCart.includes("blue") ? '<p class="type">DEMOCRATIC COPY · 1857</p>' : "") +
-      "<p>A rotation card is clipped to the handle.</p>",
-    "paper look",
-    "Collections storage",
-  );
-  action("Read the rotation card", () => read("rotation", ["Back to the cart", cart]));
-  for (const f of onCart)
-    action("Take the " + name(f), () => {
-      const was = s.carrying;
-      s.carrying = f;
-      sound("take");
-      changed();
-      dismiss();
-      toast(was ? "You put the " + name(was) + " back and take the " + name(f) + "." : "You carry the " + name(f) + " carefully, flat, in both hands.");
-    });
-  if (s.carrying)
-    action("Put the " + name(s.carrying) + " back", () => {
-      s.carrying = null;
-      sound("paper");
-      changed();
-      cart();
-    });
-  action("Step back", dismiss);
-}
-function phone() {
-  show(
-    "Staff phone",
-    "<p>A grey desk phone on a shelf. The card above it says GUARD DESK · DIAL 0.</p><p>If you call, a guard will come for you, and you’ll be walked out to the bus.</p>",
-    "paper look",
-    "Collections storage",
-  );
-  action("Dial 0", () => {
-    sound("ring");
-    setTimeout(() => ending("escorted"), 1500);
-    show("Ringing…", "<p>Two rings, and a calm voice: “Guard desk.”</p>", "paper look", "Collections storage");
-  });
-  action("Not now", dismiss);
-}
-function notepad() {
-  show(
-    "A notepad",
-    "<p>A notepad and a pencil on the worktop. You could leave Ms. Halvorsen a note.</p>" + (s.note ? "<p>Your note:</p><p class=\"script\">" + esc(s.note) + "</p>" : ""),
-    "paper",
-    "Collections storage",
-  );
-  article.insertAdjacentHTML("beforeend", '<label class="note-label" for="note-text">Your note</label><textarea id="note-text" rows="4" maxlength="300"></textarea>');
-  const box = $("#note-text");
-  box.value =
-    s.note ||
-    (s.loaded === "blue"
-      ? "Ms. Halvorsen, the cart was in storage. I put the blue copy in the case. The white copy is still on the cart."
-      : "Ms. Halvorsen, your cart was moved into collections storage.");
-  action(s.note ? "Change the note" : "Leave the note on the cart", () => {
-    const text = box.value.replace(/\s+/g, " ").trim().slice(0, 300);
-    if (!text) return toast("The note is blank.");
-    s.note = text;
-    sound("chalk");
-    changed();
-    dismiss();
-    toast("You tuck the note under the cart’s rotation card.");
-  });
-  action("Not now", dismiss);
-}
-function stairDoor() {
-  if (s.carrying) {
-    show("The stair door", "<p>You’re still holding the " + (s.carrying === "blue" ? "blue" : "white") + " folder. It can’t leave the building.</p>", "paper look", "Collections storage");
-    return action("Step back", dismiss);
-  }
-  show(
-    "Stair B",
-    "<p>A steel door with a push bar: the staff exit, down to the street where the buses wait.</p>" +
-      (s.loaded ? "" : "<p>The case in Gallery III is still empty.</p>") +
-      (s.note ? "" : "<p>Nobody will know what happened here.</p>"),
-    "paper look",
-    "Collections storage",
-  );
-  action("Push the bar and go", () => {
-    sound("latch");
-    if (s.loaded === "white") ending("wrong");
-    else if (s.loaded === "blue") ending("second");
-    else ending("cart");
-  });
-  action("Not yet", dismiss);
-}
+const game = puzzles({
+  get s() {
+    return s;
+  },
+  get c() {
+    return c;
+  },
+  get docs() {
+    return docs;
+  },
+  show, action, read, pin, dismiss, toast, learn, changed, note, warded, quick, ending, lastCards, article, dialog, voice,
+  noteRight: () => noteRight(s.note),
+  // Minutes on the museum's clock that a mistake costs.
+  spend(minutes) {
+    s.elapsed = Math.min(Math.max(s.elapsed, s.limit - 30), s.elapsed + (minutes * s.limit) / PERIOD);
+  },
+});
 
 // ---- Examine -------------------------------------------------------------------
+// The case is read from the front and loaded from the back.
+const CASE_X = -10.0;
 function interact(name, p, at) {
   if (s.done) return;
-  if (/^bay-\d$/.test(name)) return bay(Number(name.slice(4)));
-  if (/^panel-/.test(name)) return look(name);
-  if (/^partition-/.test(name)) return look("partition");
-  if (/^(hall-frame|rotunda-frame|frame-g3)/.test(name)) return look("frame");
-  if (/^(hall-bench|rotunda-bench)/.test(name)) return look("bench");
-  if (/^shelving-/.test(name)) return look("shelving");
-  if (/^(stanchion|rope)/.test(name)) return look("stanchions");
-  if (/^plate-/.test(name)) return mapTable();
-  const gate = /^gate-(?:needle-)?(north|south|east)$/.exec(name);
-  if (gate) return s.reliefOpen ? reliefDrawer() : turnGate(gate[1]);
-  if (/^(panel-g1|frame-g1|panel-g2|frame-g2)/.test(name)) return look(name);
-  if (/^pelt-hung-/.test(name)) return look("pelts");
-  if (name === "snowshoes") return look("snowshoes");
-  if (/^tag-/.test(name)) {
-    const id = name.slice(4);
-    const bayIndex = Object.keys(s.hung).find((k) => s.hung[k] === id);
-    if (bayIndex !== undefined) return bay(Number(bayIndex));
-    return id === "g3" ? mapDrawer() : id === "g1" ? reliefDrawer() : id === "g2" ? boxInside() : tray();
+  const [, kind, id] = /^(bay|trunk|listen|plate|tag|town|cause)-(.+)$/.exec(name) || [];
+  if (kind === "bay") return game.bay(Number(id));
+  if (kind === "trunk") return game.trunk(id);
+  if (kind === "plate") return game.mapTable(Number(id));
+  if (kind === "town") return game.railMap();
+  if (kind === "cause") return game.causeBoard(Number(id));
+  if (kind === "listen" && /^\d$/.test(id)) {
+    // A listening post reads its account aloud as it opens.
+    const key = "panel-" + listening[id - 1];
+    look(key);
+    return void voice.speak(textOf(article));
   }
+  if (kind === "tag") {
+    const at = Object.keys(s.hung).find((k) => s.hung[k] === id);
+    if (at !== undefined) return game.bay(Number(at));
+    return s.open.includes(id) ? game.inside(id) : game.tray();
+  }
+  if (/^(hall-bench|rotunda-bench|g5-bench|g6-bench)/.test(name)) return look("bench");
+  if (/^(shelving|range)-/.test(name)) return look("shelving");
+  if (/^pelt-hung-/.test(name)) return look("pelts");
+  const gate = /^gate-(?:needle-)?(north|south|east)$/.exec(name);
+  if (gate) return game.shut("g1") ? game.inside("g1") : game.turnGate(gate[1]);
   switch (name) {
     case "case":
     case "case-note":
     case "case-drawer":
-      return at.x < CASE_X - 0.2 || name === "case-drawer" ? caseBack() : caseFront();
+      return at.x < CASE_X - 0.2 || name === "case-drawer" ? game.caseBack() : game.caseFront();
     case "case-card":
       return read("card");
     case "map-table":
     case "map-drawer":
     case "plate-rack":
-    case "label-map":
-      return mapTable();
+      return game.mapTable();
     case "relief-table":
     case "relief-drawer":
     case "vial":
-    case "label-relief":
-      return reliefTable();
+      return game.reliefTable();
     case "relief-card":
       return read("reliefCard");
     case "ledger":
-      return ledger();
+      return game.ledger();
     case "ledger-card":
       return read("ledgerCard");
     case "price-board":
       return read("prices");
     case "strongbox":
     case "strongbox-lid":
-      return strongbox();
+      return game.strongbox();
+    case "cause-board":
+      return game.causeBoard();
+    case "bench-drawer":
+    case "listen-bench":
+      return game.benchDrawer();
+    case "rail-map":
+    case "map-lamp":
+      return game.railMap();
+    case "mail-drawer":
+      return game.shut("g5") ? game.inside("g5") : game.railMap();
+    case "radio":
+    case "radio-dial":
+      return game.tune("radio");
+    case "tv":
+    case "tv-screen":
+    case "tv-knob":
+      return game.tune("tv");
+    case "log-board":
+      return game.programLog();
+    case "log-drawer":
+      return game.shut("g6") ? game.inside("g6") : game.programLog();
     case "tray":
-      return tray();
+      return game.tray();
     case "keypad":
     case "store-door":
-      return storeDoor();
+      return game.storeDoor();
+    case "guard-clipboard":
+      return read("clipboard");
+    case "wet-floor":
+      return read("floorSlip");
+    case "wheel-tracks":
+      return read("tracks");
+    case "cart-board":
+      return read("cartBoard");
+    case "work-order":
+      return read("workOrder");
+    case "fire-doors":
+      return game.fireDoors();
     case "cart":
+      return game.cart();
+    case "folder-left":
+      return game.cart(c.folders[0]);
+    case "folder-right":
+      return game.cart(c.folders[1]);
     case "rotation-card":
-    case "folder-white":
-    case "folder-blue":
-      return cart();
+      return read("rotation");
     case "phone":
     case "phone-shelf":
-      return phone();
+      return game.phone();
     case "notepad":
-      return notepad();
+      return game.notepad();
     case "exit-door":
-      return stairDoor();
+      return game.stairDoor();
     default:
       return look(name);
   }
 }
 
 // ---- Journal, hints, pause ----------------------------------------------
-const hintBudget = 3;
-function steps() {
-  return trail(c, s);
+const hintBudget = () => (s.open.length > 4 ? 5 : 3);
+// Which gallery the player is standing in, if any.
+function galleryAt(p) {
+  if (!p) return null;
+  const y = -p.z;
+  const row = y > 16.1 && y < 23.9 ? 0 : y > 8.1 && y < 15.9 ? 1 : y > 0.1 && y < 7.9 ? 2 : -1;
+  if (row < 0 || Math.abs(p.x) < 4.3) return null;
+  return GALLERIES[row + (p.x > 0 ? 3 : 0)];
 }
 function hints() {
-  const rows = steps();
-  const [step, , ...tiers] = rows.find(([, done]) => !done) || rows.at(-1);
-  const left = hintBudget - s.hintLog.length;
-  const used = s.hintLog.filter((id) => id === step).length;
+  const rows = trail(c, s);
+  const here = galleryAt(s.player);
+  // Help with the room you're in, then with whatever comes next.
+  const step = rows.find((r) => !r.done && r.at && r.at === here) || rows.find((r) => !r.done) || rows.at(-1);
+  const left = hintBudget() - s.hintLog.length;
+  const used = s.hintLog.filter((id) => id === step.key).length;
   show(
     "Hints",
     '<p class="mission">' +
-      (left ? left + " of " + hintBudget + " hints left" : "No hints left") +
-      "</p><p>Each hint is a line from Ms. Halvorsen’s notes, pointing at your next step. Use more than one on the same step and each is more specific. You can’t get them back.</p>" +
+      (left ? left + " of " + hintBudget() + " hints left" : "No hints left") +
+      "</p><p>A hint is about the gallery you’re standing in, or your next step if you’re in the hall. Ask again about the same step and it gets more specific.</p>" +
       (s.hintLog.length
         ? "<h3>Hints you’ve used</h3>" +
           s.hintLog
             .map((id, i) => {
-              const row = rows.find(([key]) => key === id);
+              const row = rows.find((r) => r.key === id);
               if (!row) return "";
               const tier = s.hintLog.slice(0, i).filter((k) => k === id).length;
-              return '<p class="used">' + row[2 + Math.min(tier, 2)] + "</p>";
+              return '<p class="used">' + row.tiers[Math.min(tier, 2)] + "</p>";
             })
             .join("")
         : ""),
@@ -1037,15 +547,46 @@ function hints() {
     "Optional help",
   );
   const use = action(left ? "Use a hint (" + left + " left)" : "No hints left", () => {
-    s.hintLog.push(step);
+    s.hintLog.push(step.key);
     s.hints = s.hintLog.length;
     save();
-    show("Hint " + s.hintLog.length + " of " + hintBudget, "<p>" + tiers[Math.min(used, 2)] + "</p>", "journal", "Optional help");
+    show("Hint " + s.hintLog.length + " of " + hintBudget(), "<p>" + step.tiers[Math.min(used, 2)] + "</p>", "journal", "Optional help");
     action("Back to notebook", journal);
     action("Close", dismiss);
   });
   use.disabled = !left;
   action("Back", journal);
+}
+// The notebook's page on the cart: what you've found, and what you make of it.
+const evidenceNames = {
+  clipboard: "The guard’s closing checklist",
+  floorSlip: "The slip on the wet-floor sign",
+  tracks: "The wheel tracks",
+  cartBoard: "The cart sign-out board",
+  workOrder: "The exhibits work order",
+};
+function cartPage() {
+  refresh();
+  const found = EVIDENCE.filter((k) => s.seen.includes(k));
+  show(
+    "What happened to Cart 3?",
+    "<p>The curator’s note says it was by the hall doors. It isn’t there now.</p><h3>Evidence</h3>" + (found.length ? "" : "<p>Nothing yet. Look round the hall and the rotunda for anything the staff left behind today.</p>"),
+    "journal notes",
+    "Notebook",
+  );
+  for (const k of found)
+    action(evidenceNames[k], () => {
+      show(...docs[k]);
+      action("Back", cartPage);
+    }).className = "entry";
+  article.insertAdjacentHTML("beforeend", "<h3>What you think</h3>");
+  game.pickers(["who", "where", "why"], s.theory, (part, v) => {
+    s.theory[part] = v;
+    sound("chalk");
+    save();
+  });
+  article.insertAdjacentHTML("beforeend", '<p class="aside">Nobody will tell you if you’re right. The curator will find out from your note.</p>');
+  action("Back to notebook", journal);
 }
 function reread(key) {
   show(...entry(key));
@@ -1054,54 +595,61 @@ function reread(key) {
 }
 function journal() {
   refresh();
-  const things = [...s.held.map((id) => itemNames[id]), ...(s.carrying ? [itemNames[s.carrying]] : [])];
+  const things = [...s.held.map((id) => itemNames[id]), ...(s.carrying ? ["A folder from the cart"] : [])];
   show(
     "Notebook",
-    '<p class="mission">Find the missing copy of the constitution and get it into its case. Make the bus at 2:45.</p><h3>In your hands</h3><p class="items">' +
-      (things.join(" · ") || "Nothing yet") +
-      "</p><h3>Notes</h3>",
+    '<p class="mission">Find the second copy and get it into its case before the guard checks at 2:45. Then get to the bus.</p><h3>In your hands</h3><p class="items">' + (things.join(" · ") || "Nothing yet") + "</p>",
     "journal notes",
     "Field trip &nbsp;•&nbsp; the historic wing",
   );
+  if (s.seen.includes("note")) {
+    const says = [theoryLabel("who", s.theory.who), theoryLabel("where", s.theory.where)].filter(Boolean).join(" · ");
+    article.insertAdjacentHTML("beforeend", "<h3>The missing cart</h3>");
+    action("What happened to Cart 3?" + (says ? " " + says : ""), cartPage).className = "entry";
+  }
+  article.insertAdjacentHTML("beforeend", "<h3>Notes</h3>");
   const kept = s.notebook.filter((key) => entry(key));
   if (!kept.length) article.insertAdjacentHTML("beforeend", "<p>Nothing noted yet. Choose “Add to notebook” on anything you read or examine.</p>");
   for (const key of kept) action(entry(key)[0], () => reread(key)).className = "entry";
-  article.insertAdjacentHTML("beforeend", '<h3><label for="jot">Your own notes</label></h3><textarea id="jot" rows="5" placeholder="Dates, numbers, hunches…"></textarea>');
+  article.insertAdjacentHTML("beforeend", '<h3><label for="jot">Your own notes</label></h3><textarea id="jot" rows="4" placeholder="Dates, numbers, hunches…"></textarea>');
   const jot = $("#jot");
   jot.value = s.jotted;
   jot.oninput = () => {
     s.jotted = jot.value.slice(0, 4000);
     save();
   };
-  const set = LOCKS.filter((lock) => s.quiz.solved[lock]).length;
-  const wrong = outstanding(s.quiz);
-  article.insertAdjacentHTML(
-    "beforeend",
-    "<h3>Question cards</h3><p>" +
-      set +
-      " of " +
-      LOCKS.length +
-      " locks answered." +
-      (wrong ? " " + wrong + (wrong === 1 ? " card you got wrong will come back." : " cards you got wrong will come back.") : "") +
-      "</p>",
-  );
+  if (!storyOnly) {
+    const locks = locksHere();
+    const set = locks.filter((lock) => !cardsLeft(lock).length).length;
+    const wrong = outstanding(s.quiz);
+    article.insertAdjacentHTML(
+      "beforeend",
+      "<h3>Question cards</h3><p>" +
+        set +
+        " of " +
+        locks.length +
+        " locks answered." +
+        (wrong ? " " + wrong + (wrong === 1 ? " question you missed will come back." : " questions you missed will come back.") : "") +
+        "</p>",
+    );
+  }
   article.append(document.createElement("hr"));
-  action("Hints · " + (hintBudget - s.hintLog.length) + " left", hints);
+  action("Hints · " + (hintBudget() - s.hintLog.length) + " left", hints);
   action("Controls", () => controls(journal));
   action("Close notebook", dismiss);
 }
 function howto() {
   const guide = $("#howto").content.firstElementChild.cloneNode(true);
   const box = guide.querySelector(".howto-lesson");
-  box.hidden = false;
+  box.hidden = storyOnly;
   box.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/><circle cx="16" cy="17" r="2.2"/></svg><p><b>' +
     (teacher ? "Your teacher’s questions." : "Minnesota history questions.") +
     "</b> " +
     (quick()
-      ? "Question cards guard the locks. Tap the number beside the right answer to get past."
-      : "Solve each lock, then answer the question card on it by tapping the number beside the right answer. You need both.") +
-    " Cards are tucked into other labels too, and not all of them matter. A wrong answer brings the bus sooner.</p>";
+      ? "A question card guards each lock. Tap the number beside the right answer to get past."
+      : "Solve each lock, then answer the question cards on it by tapping the number beside the right answer. You need both.") +
+    " A wrong answer costs you time.</p>";
   return guide;
 }
 function controls(back) {
@@ -1113,7 +661,7 @@ function controls(back) {
 function pause() {
   show(
     "Paused",
-    "<p>The clock stops while you’re here. It is " + timeText(minutes()) + ", and the bus leaves at 2:45. Progress is saved on this device.</p>",
+    "<p>The clock stops while you’re here. It is " + timeText(minutes()) + ", and the bus leaves at 2:45. Your game is saved on this device.</p>",
     "journal paused",
     "The Second Copy",
   );
@@ -1146,56 +694,117 @@ function pause() {
     };
     choice.append(b);
   }
-  article.append(picture, lookSetting(() => sound("click")));
+  article.append(picture, lookSetting(() => sound("click")), clockSetting(), voice.setting(() => sound("click")));
   paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));
+  action("Endings found", () => album(pause));
   action("Restart", () => {
-    show("Start over?", "<p>This starts again with new object numbers and a new storage code.</p>", "journal paused");
-    action("Start over", () => begin(newGame()));
+    show("Start over?", "<p>This starts again with new object numbers, a new ledger and a new storage code.</p>", "journal paused");
+    action("Start over", () => begin(newGame(undefined, s.visit)));
     action("Cancel", pause);
   });
   article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
 
 // ---- The afternoon ----------------------------------------------------------
-// From 2:00, when the wing closes behind your class, to the bus at 2:45.
+// From 2:00, when the wing closes behind your class, to the bus and the
+// guard's last check at 2:45. The clock runs while you walk, read and solve.
+// It stops for the notebook, hints, question cards and the pause menu, and
+// for as long as you're in Gallery IV.
 const START = 14 * 60;
 const PERIOD = 45;
+const CLOCK_KEY = "second-copy-clock";
+let clockWaits = false;
+try {
+  clockWaits = localStorage.getItem(CLOCK_KEY) === "waits";
+} catch {}
+const inQuietRoom = () => galleryAt(room?.player || s?.player) === "g4";
+function clockRuns() {
+  if (!s || s.done || finish) return false;
+  if (inQuietRoom()) return false;
+  if (!dialog.open) return true;
+  return !clockWaits && !dialog.matches(".paused, .journal, .howto, .warded");
+}
+function clockSetting() {
+  const box = document.createElement("div");
+  box.className = "picture";
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Clock while you read");
+  box.innerHTML = '<span>While you read</span><div class="picture-choice"></div><p class="picture-note"></p>';
+  const choice = box.querySelector(".picture-choice");
+  const paint = () => {
+    for (const b of choice.children) b.setAttribute("aria-pressed", String((b.dataset.clock === "waits") === clockWaits));
+    box.querySelector(".picture-note").textContent = clockWaits ? "The clock only runs while you walk. Take as long as you like to read." : "The clock runs while you read and solve, as it would on a real field trip.";
+  };
+  for (const [k, label] of [
+    ["runs", "Clock runs"],
+    ["waits", "Clock waits"],
+  ]) {
+    const b = document.createElement("button");
+    b.dataset.clock = k;
+    b.textContent = label;
+    b.onclick = () => {
+      clockWaits = k === "waits";
+      try {
+        localStorage.setItem(CLOCK_KEY, k);
+      } catch {}
+      sound("click");
+      paint();
+    };
+    choice.append(b);
+  }
+  paint();
+  return box;
+}
 function minutes() {
   if (!s) return 0;
-  const span = s.limit / PERIOD;
-  return Math.min(PERIOD, s.elapsed / span);
+  return Math.min(PERIOD, (s.elapsed * PERIOD) / s.limit);
 }
 function timeText(m) {
-  const total = START + Math.floor(m);
+  const total = START + Math.floor(m + 1e-6);
   const h = Math.floor(total / 60),
     mm = total % 60;
   return (h % 12 || 12) + ":" + String(mm).padStart(2, "0");
 }
 const warnings = [
-  [15, "2:15. Somewhere a vacuum starts up, far off in the new wing."],
-  [30, "2:30. Fifteen minutes to the bus."],
+  [15, "2:15. A loudspeaker in the new wing: “School groups, buses board in thirty minutes.”"],
+  [30, "2:30. The loudspeaker again: “Fifteen minutes to boarding.”"],
   [40, "2:40. Five minutes. Your teacher will be counting heads."],
-  [44, "2:44. One minute. The bus engine is running."],
+  [44, "2:44. One minute. Somewhere below, a ring of keys."],
 ];
-let lastMinute = -1;
+let lastMinute = -1,
+  saidUntil = 0;
+function paintClock() {
+  if (!s || finish) return;
+  const m = minutes();
+  const quiet = inQuietRoom();
+  const face = $("#dawn"),
+    when = $("#when");
+  face.querySelector("b").textContent = timeText(m);
+  face.classList.toggle("late", m >= 35);
+  face.classList.toggle("last", m >= 42);
+  face.classList.toggle("held", quiet);
+  $("#held").textContent = quiet ? "stopped in this room" : "";
+  if (performance.now() > saidUntil) when.textContent = timeText(m) + (clockRuns() ? "" : " · clock stopped");
+  when.classList.toggle("late", m >= 35);
+}
 function tick() {
   if (!s || finish || s.done) return;
   const m = minutes();
-  $("#dawn b").textContent = timeText(m);
-  $("#dawn").classList.toggle("late", m >= 35);
-  $("#dawn").classList.toggle("last", m >= 42);
+  paintClock();
   const minute = Math.floor(m);
-  if (lastMinute >= 0 && minute > lastMinute && minute % 15 === 0 && !dialog.open) sound("hour");
+  if (lastMinute >= 0 && minute > lastMinute && minute % 15 === 0) sound("hour");
   lastMinute = minute;
   for (const [at, text] of warnings)
     if (m >= at && m < at + 2 && !s.warned.includes(at)) {
       s.warned.push(at);
       toast(text);
+      $("#when").textContent = text;
+      saidUntil = performance.now() + 7000;
       save();
     }
-  if (m >= PERIOD && !dialog.open) ending("closing");
+  if (m >= PERIOD && (clockRuns() || !dialog.open)) ending("closing");
 }
 setInterval(tick, 250);
 function summary() {
@@ -1215,7 +824,7 @@ const ENDINGS_KEY = "second-copy-endings";
 function endingsFound(kind) {
   let found = [];
   try {
-    found = JSON.parse(localStorage.getItem(ENDINGS_KEY)) || [];
+    found = (JSON.parse(localStorage.getItem(ENDINGS_KEY)) || []).filter((k) => endings.some(([e]) => e === k));
   } catch {}
   if (kind && !found.includes(kind)) found.push(kind);
   try {
@@ -1223,66 +832,56 @@ function endingsFound(kind) {
   } catch {}
   return found;
 }
-function endingText(kind) {
-  const noted = s.note ? "<p>Under the rotation card on the cart, she finds your note: <i>“" + esc(s.note) + "”</i></p>" : "";
-  switch (kind) {
-    case "second":
-      return (
-        "<p>You take the stairs two at a time and come out into the bright street just as your teacher reaches your name on the list. The bus pulls away at 2:45.</p><p>The next morning Ms. Halvorsen unlocks the historic wing for the anniversary and stops in front of the case in Gallery III. The blue copy lies on the felt, square and safe.</p>" +
-        (s.note ? noted + "<p>She reads it twice, smiles, and pins it to the board in her office, where it stays for years.</p>" : "<p>She never finds out who loaded it. For years she tells the story of the copy that put itself on display.</p>")
-      );
-    case "escorted":
-      return (
-        "<p>Three minutes later a guard in a navy blazer unlocks the fire doors, listens to the whole story, and walks you down to the bus, which hasn’t left. Your teacher gives you a look, then a nod.</p>" +
-        (s.loaded === "blue"
-          ? "<p>That evening Ms. Halvorsen calls the school to thank you. The blue copy goes on display exactly where you put it.</p>"
-          : "<p>The guard radios the curator about the cart. The next morning Ms. Halvorsen finds it, and the anniversary opens with the blue copy in its case.</p>")
-      );
-    case "wrong":
-      return (
-        "<p>You make the bus with a minute to spare.</p><p>The next morning Ms. Halvorsen stops in front of the case and tilts her head. White paper. The Republican copy, still on display, when it should be resting in the dark.</p>" +
-        noted +
-        "<p>She swaps them before the doors open. The two copies match in almost every word. They differ in more than 300 small places, in spelling and punctuation, because two parties who wouldn’t share a room each copied out the same text by hand.</p>"
-      );
-    case "cart":
-      return (
-        "<p>You make the bus.</p><p>The next morning Ms. Halvorsen searches the whole wing before she finds her cart in collections storage, both folders safe on its top shelf.</p>" +
-        (s.note ? noted + "<p>“Well, at least someone knew where it was,” she says.</p>" : "") +
-        "<p>The anniversary opens with an empty case and a hand-lettered card: <i>On its way.</i></p>"
-      );
-    case "closing":
-      return "<p>The bus engine idles outside. At 2:46 a guard and your teacher come through the fire doors together, calling your name.</p><p>Nobody is angry, exactly. The guard walks the wing with a flashlight, finds the cart, and radios the curator. The case can wait for morning. You can’t.</p>";
-  }
-  return "";
+// Every ending there is: the ones found on this device by name, the rest
+// as a nudge.
+function albumList(found) {
+  return (
+    '<ol class="album">' +
+    endings
+      .map(([k, title, lead]) => {
+        const have = found.includes(k);
+        return '<li class="' + (have ? "found" : "") + '"><b>' + (have ? title : "Not found yet") + "</b><span>" + lead + "</span></li>";
+      })
+      .join("") +
+    "</ol>"
+  );
+}
+function album(back) {
+  const found = endingsFound();
+  show("Endings", "<p>" + found.length + " of " + endings.length + " found on this device.</p>" + albumList(found), "journal paused", "The Second Copy");
+  action("Back", back || dismiss);
+}
+function completionCode(kind) {
+  if (storyOnly) return "";
+  const r = report(s.quiz, lesson);
+  const text = writeCode({ right: r.firstTry, asked: r.asked, ending: endings.findIndex(([k]) => k === kind), hints: s.hints, set: setMark(lesson) });
+  return '<section class="finish-code"><h3>Completion code</h3><p class="code" data-silent>' + text + "</p><p>Copy this down for your teacher. It holds your score, your ending and your hints, and nothing about you.</p></section>";
 }
 function ending(kind) {
+  if (s.done) return;
   s.done = true;
   s.over = kind;
   save();
   finish = true;
   $("#hud").hidden = true;
-  sound(kind === "closing" ? "horn" : "end");
+  if (kind !== "alarm") sound(kind === "closing" ? "horn" : "end");
   const index = endings.findIndex(([k]) => k === kind);
   const found = endingsFound(kind);
   room.refresh();
   show(
     endings[index][1],
-    endingText(kind) +
-      '<p class="next">Ending ' +
-      (index + 1) +
-      " of " +
-      endings.length +
-      " &nbsp;·&nbsp; " +
-      found.length +
-      " found so far. What you put in the case, and who you tell, decides which one you get.</p>" +
+    endingText(kind, s) +
       summary() +
-      lessonReport(),
+      completionCode(kind) +
+      lessonReport() +
+      "<details><summary>Endings: " + found.length + " of " + endings.length + " found</summary>" + albumList(found) + "</details>",
     "journal ending",
-    timeText(minutes()) + " &nbsp;•&nbsp; The bus",
+    timeText(minutes()) + " &nbsp;•&nbsp; " + (kind === "alarm" ? "The front steps" : kind === "closing" ? "The hall" : "The bus"),
   );
-  const seed = s.seed;
-  action("Play this game again", () => begin(newGame(seed)));
-  action("New game", () => begin(newGame()));
+  const seed = s.seed,
+    v = s.visit;
+  action("Play this game again", () => begin(newGame(seed, v)));
+  action("New game", () => begin(newGame(undefined, v)));
   article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
 function begin(state) {
@@ -1293,16 +892,18 @@ function begin(state) {
   c = makeCase(s.seed);
   // The relief table's dials start as the last visitor left them.
   if (!s.gates) s.gates = { ...c.gates };
+  if (!s.causes) s.causes = c.causes.slice();
   if (!s.quiz) s.quiz = newQuiz(s.seed, lesson, FINAL);
   refresh();
-  if (!s.limit) s.limit = lesson.minutes * 60;
+  if (!s.limit) s.limit = visitMinutes(typeof s.visit === "string" ? s.visit : "") * 60;
   lastMinute = -1;
+  saidUntil = 0;
   $("#welcome").hidden = true;
   $("#hud").hidden = false;
-  tick();
   document.body.classList.remove("menu");
   $("#audio").setAttribute("aria-pressed", String(startSound()));
   room.apply(s, c);
+  tick();
   $("#room").focus({ preventScroll: true });
   $("#basics").classList.remove("fade");
   clearTimeout(basicsTimer);
@@ -1311,12 +912,13 @@ function begin(state) {
   if (!s.seen.includes("intro")) {
     learn("intro");
     show(
-      "The second copy",
-      "<p>Field trip day. Your class spent the morning in the museum’s historic wing, and at 2:00 a guard swung the hall’s fire doors shut behind them: the wing closes early today while the staff change the displays for the museum’s anniversary.</p><p>You were still in Gallery III, looking at an empty glass case, when it happened. Your phone is on the bus. The bus leaves at 2:45.</p><p>The case is meant to hold one of Minnesota’s two original constitutions. Right now it holds nothing at all.</p>",
+      "Everybody out",
+      "<p>You stopped to look at one more thing. By the time you turned round, the galleries were quiet, and somewhere down the hall two heavy doors swung shut.</p><p>It’s 2:00. The historic wing has closed early, your class is on the other side of those doors, and your phone is on the bus.</p><p>The one more thing is a glass case. It’s supposed to hold one of Minnesota’s two original constitutions. It’s empty, and you’re the only person in the room with it.</p>",
       "paper look",
-      "2:00 &nbsp;•&nbsp; The historic wing",
+      "2:00 &nbsp;•&nbsp; Gallery III",
     );
-    action("Begin", dismiss);
+    action("Look closer", () => interact("case", null, { x: 0 }));
+    action("Look around", dismiss);
   }
 }
 $("#notes").onclick = () => journal();
@@ -1338,7 +940,7 @@ const startLabel = resume ? "Continue" : "Start";
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
-  begin(resume ? saved : newGame());
+  begin(resume ? saved : newGame(undefined, visitNow()));
 }
 function openBrief() {
   if (!brief.hidden) return;
@@ -1378,24 +980,60 @@ enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
 function menu() {
-  const note = document.createElement("p");
-  note.className = "lesson-note";
-  note.innerHTML =
-    "<b>" +
-    esc(lesson.title || "Your teacher’s lesson") +
-    "</b> · " +
-    (teacher ? lesson.questions.length + " questions" : "built-in questions") +
-    " · " +
-    (quick() ? "Quick" : "Layered") +
-    " · " +
-    lesson.minutes +
-    " minutes until the bus";
-  $("#roll").before(note);
+  const pace = $("#pace");
+  const roll = $("#roll");
+  const about = document.createElement("p");
+  about.className = "lesson-note";
+  roll.before(about);
+  const paint = () => {
+    const v = visitNow();
+    const n = Array.isArray(v) ? new Set([...v, "g3"]).size : VISITS[v].galleries;
+    const galleries = n === GALLERIES.length ? "all six galleries" : n === 1 ? "Gallery III" : "Gallery III and " + ["", "one other", "two others", "three others", "four others"][n - 1];
+    about.innerHTML =
+      (teacher ? "<b>" + esc(lesson.title || "Your teacher’s lesson") + "</b> · " + lesson.questions.length + " questions · " : storyOnly ? "<b>Story only</b> · " : "") + galleries + " · " + visitMinutes(v) + " minutes until the bus" + (quick() ? " · Quick" : "");
+    for (const b of pace.children) b.setAttribute("aria-pressed", String(b.dataset.visit === v));
+  };
+  if (!fixedVisit && !resume)
+    for (const [k, v] of Object.entries(VISITS)) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.visit = k;
+      b.textContent = v.label;
+      b.onclick = () => {
+        visit = k;
+        try {
+          localStorage.setItem(VISIT_KEY, k);
+        } catch {}
+        paint();
+      };
+      pace.append(b);
+    }
+  else pace.parentElement.hidden = true;
+  paint();
+  if (resume) {
+    s = saved;
+    about.textContent = "Your game is saved at " + timeText(minutes()) + ".";
+    s = null;
+    const again = document.createElement("button");
+    again.type = "button";
+    again.textContent = "Start a new game";
+    again.className = "fresh";
+    again.onclick = () => {
+      clearGame();
+      location.reload();
+    };
+    about.append(" ", again);
+  }
+  const found = endingsFound();
+  if (found.length) {
+    roll.innerHTML = '<button type="button" id="album">' + found.length + " of " + endings.length + " endings found</button>";
+    $("#album").onclick = () => album();
+  }
 }
 async function load() {
   try {
-    room = await createView({ progress, interact, sound, toast, pause, journal, save });
-    window.secondCopy = { room, state: () => s, case: () => c, lesson, interact, begin };
+    room = await createView({ progress, interact, sound, toast, pause, journal, save, runs: clockRuns });
+    window.secondCopy = { room, state: () => s, case: () => c, lesson, interact, begin, newGame, clockRuns, voice };
     ready = true;
     meter.classList.remove("busy");
     meter.style.setProperty("--done", "100%");
