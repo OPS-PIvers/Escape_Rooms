@@ -135,8 +135,10 @@ export const detail = `
     float a=noise3(local*760.),b=noise3(local*1500.+3.);
     float pebble=(a*.65+b*.35)*resolve(.0013,footprint);
     float worn=smoothstep(.35,.75,noise3(local*9.));
-    height+=.00005*pebble*(1.-.3*worn);
-    rough+=.03*(.5-worn)+.05*(1.-resolve(.0013,footprint));
+    height+=.00005*pebble;
+    // Any more wear than this, or the set's own patchy polish, shows as
+    // blotches of reflected ceiling.
+    rough=coat.x+.006*(.5-worn)+.05*(1.-resolve(.0013,footprint));
     float scuff=smoothstep(.93,.99,noise3(vec3(local.x*30.,local.y*330.,local.z*30.)+8.))*resolve(.003,footprint);
     albedo=mix(albedo,vec3(dot(albedo,vec3(.33)))+.10,.05*scuff);
   }else if(family==22){

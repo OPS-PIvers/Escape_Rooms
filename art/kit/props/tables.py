@@ -263,7 +263,10 @@ def base_cabinets(w, d=0.6, h=0.9, top=None):
     box(0, 0.02, (h - 0.04) / 2 + 0.05, w, d - 0.04, h - 0.14, F.laminate, 0.004)
     for i in range(n):
         x = -w / 2 + (i + 0.5) * dw
-        box(x, -d / 2 + 0.019, 0.5, dw - 0.006, 0.018, h - 0.2, F.laminate, 0.003)
+        # The doors sit against the carcass, and the end ones finish flush
+        # with it: a gap there would draw as a dashed black line.
+        left, right = (0 if i == 0 else 0.003), (0 if i == n - 1 else 0.003)
+        box(x + (left - right) / 2, -d / 2 + 0.0255, 0.5, dw - left - right, 0.031, h - 0.2, F.laminate, 0.003)
         box(x + (dw / 2 - 0.06) * (1 if i % 2 else -1), -d / 2 + 0.005, 0.72, 0.012, 0.02, 0.14, F.alu, 0.003)
     box(0, 0, h - 0.015, w + 0.02, d + 0.02, 0.03, top or F.frame_grey, 0.004)
 

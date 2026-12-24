@@ -681,7 +681,7 @@ def high_back_chair():
         pad(s * (inner - 0.055), -0.055, (rail + 0.62) / 2, 0.11, 0.65, 0.62 - rail, F.chair_grey, 0.022, "Chair arm")
     with group((0, d / 2 - 0.135, 0.625), rot=(-0.13, 0, 0)):
         pad(0, 0, 0, 2 * inner - 0.232, 0.13, 0.42, F.chair_grey, 0.04, "Back cushion")
-    pad(0, -0.075, 0.375, 2 * inner - 0.224, 0.62, 0.135, F.seat_taupe, 0.03, "Seat cushion")
+    _seat_block(0, -0.075, 0.3075, 2 * inner - 0.224, 0.62, 0.135, F.seat_taupe)
     box(0, -0.05, rail + 0.045, 2 * inner - 0.222, 0.63, 0.09, F.chair_grey, 0.006)
     # Steel rail and legs.
     box(0, -0.02, rail - 0.011, w - 0.06, d - 0.10, 0.022, F.black_plastic, 0.003)
@@ -773,6 +773,27 @@ def _woven(x, y, z, w, d, h, m, uv, faces, size=None):
         pos, pw, ph, rot = rots[f]
         pw, ph = pw - 0.03, ph - 0.03
         _swatch(pos, pw, ph, uv, size or _whole_squares(pw, ph), rot=rot)
+
+
+def _seat_block(x, y, z, w, d, h, m, roll=0.03):
+    """A boxed seat cushion standing on z, a little crowned, with points all
+    along its edges and across its top so the shade of the arms and the back
+    falls on it softly instead of in creases."""
+    def ring(inset, up):
+        a, b, r = w / 2 - inset, d / 2 - inset, max(0.004, roll - inset)
+        line = rrect(2 * a, 2 * b, r, 5, z + up, x, y)
+        out = []
+        for k, p in enumerate(line):
+            q = line[(k + 1) % len(line)]
+            out += [Vector(p).lerp(Vector(q), t / 8) for t in range(8)] if k % 5 == 4 else [Vector(p)]
+        return [tuple(p) for p in out]
+
+    turn = [(roll * (1 - sin(a)), roll * (1 - cos(a))) for a in (0, pi / 8, pi / 4, 3 * pi / 8, pi / 2)]
+    rings = [ring(i, up) for i, up in turn] + [ring(0, h * k / 3) for k in (1, 2)]
+    rings += [ring(i, h - up) for i, up in reversed(turn)]
+    deep = min(w, d) / 2 - roll - 0.004
+    rings += [ring(roll + deep * t, h + 0.012 * sin(pi / 2 * t)) for t in (0.12, 0.28, 0.46, 0.66, 0.85, 1)]
+    loft(rings, m, name="Seat cushion")
 
 
 def booth_bench(length=1.8, d=0.6):

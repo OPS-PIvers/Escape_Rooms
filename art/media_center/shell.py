@@ -301,7 +301,8 @@ def window_bay(a, b, drop, seed):
 
 def snow_ledge(x0, x1, z, seed):
     """What the wind has left on the ledge outside a window: a soft bank
-    along the glass, swept up into the corners."""
+    along the glass, swept up into the corners. It leans away from the
+    glass: a steep face there would catch no sky and look hollow."""
     n, rows = 64, []
     for i in range(n + 1):
         t = i / n
@@ -309,7 +310,7 @@ def snow_ledge(x0, x1, z, seed):
         corner = max(0, 1 - min(t, 1 - t) * (x1 - x0) / .34) ** 2
         high = .046 + .011 * sin(x * 3.1 + seed) + .006 * sin(x * 8.7 + 2 * seed) + .003 * sin(x * 23) + .055 * corner
         rows.append([(x, y, z - .012 + high * h) for y, h in
-                     ((.152, 0), (.153, .55), (.162, .86), (.185, 1), (.215, 1.02), (.25, .9), (.285, .6), (.305, .2), (.308, 0))])
+                     ((.152, .16), (.160, .40), (.172, .62), (.190, .82), (.215, .96), (.24, 1), (.27, .88), (.295, .55), (.308, .1))])
     loft(rows, snow, name="Snow ledge")
 
 

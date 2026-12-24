@@ -41,8 +41,8 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   // in the screens, so there the room is the office's own: pale grey walls
   // under a white ceiling over the navy carpet, a smooth gradient.
   vec2 inside=step(vec2(-9.,-5.7),at.xz)*step(at.xz,vec2(-5.3,-1.3));
-  vec3 office=mix(vec3(.16,.17,.22),vec3(.62,.63,.65),smoothstep(-.45,.05,r.y));
-  office=mix(office,vec3(.9,.91,.93),smoothstep(.35,.9,r.y));
+  vec3 office=mix(vec3(.155,.158,.17),vec3(.63,.62,.58),smoothstep(-.45,.05,r.y));
+  office=mix(office,vec3(.9,.9,.89),smoothstep(.35,.9,r.y));
   room=mix(room,office,inside.x*inside.y);
   // In the sound booth the chrome sees walnut and blue felt, with a
   // strip of amber from the hood above the deck, not the open library.
