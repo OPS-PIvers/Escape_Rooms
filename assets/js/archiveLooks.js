@@ -82,7 +82,7 @@ export function sights(c, d) {
       "Mercantile Line &nbsp; • &nbsp; Desk",
     ],
     ashtray: [
-      "Cut-glass ashtray",
+      "Brass ashtray",
       "<p>Two burnt matches, and the corner of a message slip that didn’t quite catch.</p><p class=\"file-note\">…ring back on ext. " +
         d.extension +
         " before the…</p>",

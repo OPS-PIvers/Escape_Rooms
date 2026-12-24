@@ -28,8 +28,15 @@ export const sharedAssets = [
     "image/webp",
   ]),
 ];
-// Night Shift: its set, the recorded voices and the shared textures.
+// Night Shift: its set, the recorded voices, the reflections of its corridor
+// and quay, and the shared textures.
 export const roomAssets = [
+  ...["hall-", "quay-"].flatMap((place) =>
+    ["ceiling", "desk", "exit", "floor", "records", "safe"].map((name) => [
+      "assets/archive/env/" + place + name + ".webp",
+      "image/webp",
+    ]),
+  ),
   ["assets/archive/office.bin", "application/octet-stream"],
   ...nightClips.map((id) => [nightClip(id), "audio/mpeg"]),
   ...sharedAssets,

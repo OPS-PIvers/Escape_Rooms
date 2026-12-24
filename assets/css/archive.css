@@ -2540,3 +2540,78 @@ dialog.howto article > button:last-child {
   display: block;
   margin: 0 auto;
 }
+
+/* A phone held sideways: the board stands on the left at full height, with
+   its words and buttons beside it, so nobody scrolls in mid-puzzle. */
+@media (max-height: 530px) and (min-aspect-ratio: 14/10) {
+  .welcome-copy h1 {
+    font-size: 46px;
+    margin: 5px 0;
+  }
+  .welcome-copy p {
+    max-width: 47ch;
+    font-size: 16px;
+    line-height: 1.36;
+    margin: 9px 0 12px;
+  }
+  .pace {
+    margin: 0 0 12px;
+  }
+  dialog.chart,
+  dialog.board:has(.relay) {
+    --tall: calc(92dvh - 34px);
+    padding: 17px 18px;
+  }
+  dialog.chart {
+    --wide: calc(var(--tall) * 576 / 475);
+    width: min(94vw, calc(var(--wide) + 330px));
+  }
+  dialog.board:has(.relay) {
+    --wide: calc(var(--tall) / 0.8);
+    width: min(94vw, calc(var(--wide) + 310px));
+  }
+  dialog:is(.chart, .board:has(.relay)) article {
+    position: relative;
+    box-sizing: border-box;
+    min-height: var(--tall);
+    padding-left: calc(var(--wide) + 20px);
+    align-content: center;
+  }
+  .chart .pilot-chart,
+  .board .relay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--wide);
+    max-width: none;
+    margin: 0;
+  }
+  .relay .switches {
+    width: 80%;
+  }
+  .relay .source {
+    left: 0;
+  }
+  .branches {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  /* The safe's dial and the telephone's stand beside their buttons too. */
+  dialog:has(.dial, .rotary) {
+    padding: 17px 18px;
+    width: min(94vw, 620px);
+  }
+  dialog:has(.dial, .rotary) article {
+    position: relative;
+    box-sizing: border-box;
+    min-height: calc(92dvh - 34px);
+    padding-left: 272px;
+    align-content: center;
+  }
+  article > :is(.dial, .rotary) {
+    position: absolute;
+    left: 134px;
+    top: 50%;
+    margin: 0;
+    translate: -50% -50%;
+  }
+}

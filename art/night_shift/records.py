@@ -1,6 +1,6 @@
 """Oak index drawers, sorting shelves, a ladder and a half-packed dispatch case."""
 
-from room import WALL, case, ledgers, sconce, trim
+from room import ON_WALL, WALL, case, ledgers, sconce, trim
 from studio import (
     R,
     aged,
@@ -25,6 +25,7 @@ from studio import (
     light,
     linen,
     material,
+    mesh,
     oak,
     paper,
     pi,
@@ -41,7 +42,7 @@ from vault import painting
 def pull(x, y, z, num):
     box(x, y, z, 0.143, 0.012, 0.049, aged, 0.002)
     box(x, y - 0.007, z, 0.116, 0.003, 0.035, paper, 0.0008)
-    text(f"{num:03} – {num + 49:03}", x, y - 0.01, z, 0.022, ink, "Mono-Bold")
+    text(f"{num:03} – {num + 49:03}", x, y - 0.01, z, 0.022 if num < 1000 else 0.0186, ink, "Mono-Bold")
     trim(x, y - 0.008, z, 0.124, 0.04, 0.004, 0.003, brass)
     for s in [-1, 1]:
         cyl(x + s * 0.062, y - 0.007, z, 0.0034, 0.004, gold, front, n=10)
@@ -171,13 +172,20 @@ def parcels():
                 cyl(0, -0.25, 0.188, 0.019, 0.012, aged, front)
                 cyl(0, -0.257, 0.188, 0.015, 0.003, dark, front)
                 for side in [-1, 1]:
-                    box(0.114 * side, 0, 0.144, 0.008, 0.495, 0.297, linen)
+                    # Cotton tape pulled tight over the lid and down both ends.
+                    x0, x1 = 0.114 * side - 0.0055, 0.114 * side + 0.0055
+                    path = [(-0.2364, 0.002), (-0.2364, 0.2275), (-0.2439, 0.2283), (-0.2439, 0.2862),
+                            (0.2439, 0.2862), (0.2439, 0.2283), (0.2364, 0.2275), (0.2364, 0.002)]
+                    strip = [(x, y, z) for y, z in path for x in (x0, x1)]
+                    mesh("Tape", strip, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(7)], linen)
 
 
-def ladder():
+def ladder(rail=tube):
+    """rail(points, radius, material) sweeps the two stiles. The default is a
+    curve, which samples the whole print sheet; see wooden.rail."""
     for s in [-1, 1]:
         x = s * 0.271
-        tube([(x, 0.053, 0), (x, 0.427, 2.536)], 0.038, oak)
+        rail([(x, 0.053, 0), (x, 0.427, 2.536)], 0.038, oak)
         bar((x, 0.045, 0.027), (x, 0.059, 0.11), 0.042, bronze)
         bar((x, 0.396, 2.336), (x, 0.414, 2.454), 0.043, brass)
     for j in range(8):
@@ -276,6 +284,8 @@ def dispatch_case():
 
 
 def west():
+    from wooden import rail
+
     with group(rot=(0, 0, pi / 2)):
         with item("cabinet"):
             with group((0, WALL, 0)):
@@ -283,12 +293,13 @@ def west():
         with item("parcels"), group((-2.253, 2.747, 0)):
             parcels()
         with item("west-case"):
-            case(2.279, 1.219, west=True)
+            case(2.279, 1.219, west=True, corner=(0, 0.25))
         with item("ladder"), group((2.078, 2.096, 0.016), rot=(-0.0, 0, 0)):
-            ladder()
+            ladder(rail)
         with item("trunk"), group((-1.568, 2.006, 0.005), rot=(0, 0, 0.195)):
             dispatch_case()
         for s in [-1, 1]:
-            sconce(s * 1.377, 1.914)
+            with up_close():
+                sconce(s * 1.377, 1.914, ON_WALL)
             light((1.62 * s, 1.23, 1.606), 19, "ffd796", 0.72, (s * 2.33, 2.561, 1.34), 1.3)
         light((0, 0.53, 2.077), 29, "ffe4bd", 1.46, (0, 2.606, 0.827), 0.72)

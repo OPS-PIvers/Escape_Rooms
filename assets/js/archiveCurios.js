@@ -135,40 +135,38 @@ export function calendar(parent) {
 
 export function ashtray(parent) {
   const g = group(parent, "ashtray");
-  // Heavy cut glass: an octagonal lathe with flat facets.
-  const glass = new T.MeshPhysicalMaterial({
-    color: 0xe8f2ee,
-    metalness: 0,
-    roughness: 0.04,
-    transparent: true,
-    opacity: 0.34,
-    ior: 1.52,
-    envMapIntensity: 2.2,
-    specularIntensity: 1,
-    clearcoat: 1,
-    flatShading: true,
-    depthWrite: false,
-  });
-  add(
-    g,
-    mesh(
-      lathe(
-        [
-          [0, 0],
-          [0.05, 0],
-          [0.056, 0.003],
-          [0.059, 0.017],
-          [0.057, 0.023],
-          [0.05, 0.024],
-          [0.044, 0.02],
-          [0.04, 0.011],
-          [0, 0.011],
-        ],
-        8,
-      ),
-      glass,
-    ),
+  // Spun brass, worn bright on the rim and dull in the bowl, with three
+  // rests pressed into the lip.
+  const dish = lathe(
+    [
+      [0, 0],
+      [0.041, 0],
+      [0.044, 0.002],
+      [0.047, 0.011],
+      [0.052, 0.0185],
+      [0.0585, 0.0215],
+      [0.0605, 0.0232],
+      [0.0595, 0.0248],
+      [0.056, 0.0246],
+      [0.05, 0.0215],
+      [0.045, 0.0165],
+      [0.041, 0.011],
+      [0, 0.011],
+    ],
+    96,
   );
+  const lip = dish.attributes.position;
+  for (let i = 0; i < lip.count; i++) {
+    const r = Math.hypot(lip.getX(i), lip.getZ(i));
+    if (r < 0.0485 || lip.getY(i) < 0.018) continue;
+    const off = Math.abs(
+      ((Math.atan2(lip.getZ(i), lip.getX(i)) + tau + 0.6) % (tau / 3)) - tau / 6,
+    );
+    const dip = Math.max(0, 1 - (off * r) / 0.0062);
+    lip.setY(i, lip.getY(i) - 0.0044 * dip * dip * (3 - 2 * dip));
+  }
+  dish.computeVertexNormals();
+  add(g, mesh(dish, standard(0xb98546, 0.92, 0.34)));
   // Ash, slightly heaped.
   const ashMap = canvasMap(
     80,

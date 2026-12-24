@@ -696,14 +696,14 @@ async function play(browser, touch, seed) {
     assert.ok((await state()).sent);
     await inspect(0.1, 1.07, 10.111);
     if (lesson) {
-      await expectPanel("The quay gate");
+      await expectPanel("The quay door");
       await answerSlip();
     }
     assert.ok((await state()).gateOpen);
     await walk(0, 10.92);
     await look(Math.PI, -0.046);
     await shot("quay");
-    milestone("Crossed the quay gate");
+    milestone("Crossed the quay door");
     await walk(0, 12.23);
     await walk(-2.421, 12.22);
     await inspect(-3.87, 1.68, 12.44);

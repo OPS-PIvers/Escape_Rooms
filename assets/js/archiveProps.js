@@ -143,8 +143,8 @@ function safeFinish() {
     }
     ctx.shadowOffsetY = 0;
     ctx.shadowBlur = 0;
-    for (let i = 0; i < 550; i++) {
-      ctx.fillStyle = i % 4 ? "#90785770" : "#f6ecdc56";
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = i % 4 ? "#6b604d66" : "#90826a40";
       let a = rand() * w,
         b = rand() ** 3 * 32;
       switch (i % 4) {
@@ -334,9 +334,10 @@ export function safe(parent, hinge = [-0.618, 0.88, -2.183]) {
     standard(0xffffff, 0.42, 0.46, { map, bumpMap: map, bumpScale: 0.0009 }),
   );
   for (const y of [-0.438, 0.438]) {
-    slab(panel, -0.541, y, 0.016, 0.159, 0.083, 0.019, steel, 0.012);
-    for (const dx of [-0.5, -0.545])
-      disc(panel, dx, y, 0.042, 0.013, 0.014, brass, 6);
+    // The leaf comes out from under the knuckle, clear of the corner fans.
+    slab(panel, -0.547, y, 0.014, 0.064, 0.096, 0.013, patina, 0.005);
+    for (const dy of [-0.027, 0.027])
+      disc(panel, -0.54, y + dy, 0.024, 0.009, 0.01, brass, 6);
   }
   const dial = group(panel, 0.048, -0.031, 0.014);
   for (const [r, z, d, m] of [

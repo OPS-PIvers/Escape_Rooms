@@ -55,7 +55,7 @@ Export and contact sheet:
 /opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/<room> --out art/catalog
 ```
 
-`--quality` sets the baking samples, from 1 to 64. Use 8 while working and 24 for the final export. A Night Shift export takes about 45 s.
+`--quality` sets the baking samples, from 1 to 64. Use 8 while working and 24 for the final export. A room with bounced light takes several minutes at 24, so run it in the background.
 
 ## Browser page and offline file
 

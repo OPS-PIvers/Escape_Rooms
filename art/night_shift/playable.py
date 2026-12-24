@@ -6,7 +6,7 @@ import bpy
 import hall
 import studio
 from desk import furniture, writers_side
-from quay import quay
+from landing import quay
 from records import west
 from room import architecture, trim
 from studio import (
@@ -18,6 +18,7 @@ from studio import (
     brass,
     bronze,
     cyl,
+    data,
     ebony,
     front,
     gold,
@@ -45,7 +46,8 @@ def key():
         cyl(u, 0, 0, 0.007, 0.004, gold, (0, pi / 2, 0))
 
 
-def slip(width, height, label, m=linen):
+def slip(width, height, label, m=linen, lines=None):
+    """A slip of paper: a heading, and typed `lines` or a hint of writing."""
     box(0, 0, 0, width, height, 0.003, m)
     text(
         label,
@@ -57,7 +59,10 @@ def slip(width, height, label, m=linen):
         "Mono-Bold",
         (0, 0, 0),
     )
-    for i in range(5):
+    for i, line in enumerate(lines or ()):
+        size = min(height * 0.085, width * 1.42 / max(map(len, lines)))
+        text(line, -width * 0.42, height * (0.09 - 0.105 * i), 0.0017, size, ink, "Mono-Regular", (0, 0, 0), align="LEFT")
+    for i in range(0 if lines else 5):
         box(
             -width * 0.075,
             0.025 - i * height * 0.12,
@@ -97,6 +102,25 @@ def desk_clues():
         text("ARGOSY", 0, 0.071, 0.013, 0.034, ink, "Serif-Bold", (0, 0, 0))
 
 
+def corridor_face():
+    """The other side of the office door: a panel, and the name on the glass."""
+    from wooden import GOUDY
+
+    y = 3.127
+    trim(0, y + 0.008, 0.656, 0.961, 0.866, 0.046, 0.03, ebony)
+    trim(0, y + 0.024, 0.656, 0.896, 0.812, 0.008, 0.01, brass)
+    box(0, y + 0.004, 0.656, 0.78, 0.022, 0.69, wood, 0.012)
+    trim(0, y + 0.008, 1.958, 1.042, 0.766, 0.046, 0.034, ebony)
+    trim(0, y + 0.018, 1.958, 0.97, 0.69, 0.012, 0.02, brass)
+    box(0, y + 0.004, 1.958, 0.954, 0.012, 0.67, data.materials["Frosted amber"], 0)
+    for label, z, size in (("DIRECTOR", 2.03, 0.105), ("PRIVATE", 1.885, 0.066)):
+        text(label, 0, y + 0.0114, z, size, ink, GOUDY, (pi / 2, 0, pi), spacing=1.22)
+    box(0.533, y + 0.006, 1.06, 0.09, 0.014, 0.29, brass, 0.004)
+    cyl(0.533, y + 0.03, 1.101, 0.024, 0.05, brass, front)
+    ball(0.533, y + 0.078, 1.101, 0.046, 0.038, 0.046, brass)
+    cyl(0.533, y + 0.014, 0.98, 0.02, 0.008, aged, front)
+
+
 def clues():
     with writers_side():
         desk_clues()
@@ -109,22 +133,18 @@ def clues():
     with group(rot=(0, 0, pi)):
         with item("office-door"):
             with group((0, hall.WALL, 0)):
-                hall.office_door()
-            for z in [0.656, 1.763]:
-                trim(0, 3.136, z, 0.961, 0.866, 0.046, 0.037, ebony)
-                trim(0, 3.158, z, 0.896, 0.812, 0.008, 0.014, brass)
-            cyl(0.513, 3.174, 1.094, 0.024, 0.122, brass, front)
-            ball(0.513, 3.226, 1.094, 0.049, 0.044, 0.049, brass)
-        with item("times"), group((-1.989, 2.553, 0.908), rot=(0, 0, 0.089)):
-            slip(0.206, 0.196, "G.M.T.", paper)
-        with item("directory"), group((-0.97, 3.018, 1.696)):
+                hall.office_door(None)
+            corridor_face()
+        with item("times"), group((-1.956, 2.482, 0.916), rot=(0, 0, 0.06)):
+            slip(0.23, 0.212, "WINTER TIME", paper, [
+                "LISBON      G.M.T.", "LONDON      G.M.T.", "ROTTERDAM   + 20 MIN", "HAMBURG     + 1 HR", "PORT SAID   + 2 HR",
+            ])
+        with item("directory"), group((-1.112, 3.187, 1.43)):
             box(0, 0, 0, 0.331, 0.025, 0.522, ebony)
             box(0, -0.016, 0, 0.293, 0.008, 0.485, paper)
             text("EXCHANGE", 0, -0.022, 0.166, 0.054, ink, "Serif-Bold")
             for i, title in enumerate(["DESK   100", "TIME   261", "CABLE  313", "PORT   647"]):
                 text(title, 0, -0.022, 0.071 - i * 0.061, 0.043, ink, "Mono-Regular")
-    # Back of the aperture between the two rooms.
-    box(0, -3.276, 2.978, 1.447, 0.172, 0.34, wood)
 
 
 def build(portable=True):

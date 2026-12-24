@@ -71,6 +71,7 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Ledger stack | `room.py::ledgers` | 0.34 × 0.28 × 0.32 | `x, y, z, n, scale` | — | — |
 | Single book / flat ledger | `room.py::volume`, `room.py::ledger_book` | parameters | origin | — | spine title |
 | Model sailing ship | `room.py::model_ship` | 0.69 × 0.15 × 0.32 | origin | — | `plate="S.S.    ARGOSY"` |
+| Model cargo steamer (Night Shift's own shelf) | `room.py::steamship` | 0.69 × 0.13 × 0.27 | origin | — | `plate="S.S.  ARGOSY"` |
 | Tall bookcase, books or logs | `room.py::case` | 1.26 × 0.59 × 3.07 | `x, w`, +Y wall | `books` / `logs`, `ship` | `plaque="VOYAGE LOGS"` |
 | Room shell: parquet, carpet, coffered ceiling, chandelier, panelled walls | `room.py::shell` | 6.4 × 6.4 × 3.44 | fixed: Night Shift's room (the starter builds its own shell) | — | — |
 | Panelled door, frosted glass | `hall.py::office_door` | 1.24 × 0.26 × 2.39 | wall | — | `sign="PRIVATE"` |
@@ -82,7 +83,7 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Archive shelving with boxes and rolls | `records.py::parcels` | 1.31 × 0.62 × 3.03 | origin (`west`) | — | "FILE 01" … |
 | Library ladder | `records.py::ladder` | 0.63 × 0.46 × 2.55 | origin (`west`) | — | — |
 | Leather dispatch case, open | `records.py::dispatch_case` | 0.81 × 0.65 × 0.42 | origin (`west`) | `lining`, `claim`, `trunk-lid`, `register` | Lloyd's claim, register |
-| Framed painting with picture light | `vault.py::painting` | (w+0.13) × 0.28 × (h+0.18) | `x, z, w, h, art`, +Y wall | — | "THE ARGOSY" plate (clipper only) |
+| Framed painting with picture light | `vault.py::painting` | (w+0.13) × 0.28 × (h+0.18) | `x, z, w, h, art`, +Y wall | — | `plate="THE   ARGOSY"` (clipper only) |
 | Crew register and key on hook | `vault.py::register` | 0.74 × 0.34 × 0.53 | inside `safe` | `old-register`, `gate-key` | "CREW REGISTER" |
 | Iron wall safe cabinet (door is live²) | `vault.py::safe` | 1.61 × 1.06 × 2.92 | wall | via `register` | — |
 | Longcase clock | `vault.py::clock` | 0.97 × 0.83 × 2.81 | origin (`east`) | `clock-hatch`, `pendulum`, `hour`, `minute` | hands set to a puzzle time |
@@ -92,9 +93,18 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 | Harbour lamp post (lit) | `quay.py::pier_lamp` | 0.49 × 0.49 × 3.56 | `x, y` | — | — |
 | Signal post with lamp head | `quay.py::signal` | 0.49 × 0.49 × 1.83 | `x, y` | — | — |
 | Brick wall segment | `quay.py::masonry` | `w` × 0.4 × `h` | `x, y, w, h` | — | — |
-| Bell on wall bracket | `quay.py::bell` | 0.43 × 0.61 × 1.42 | origin (`quay`) | — | `plate="CALL"` |
+| Bell on wall bracket | `quay.py::bell` | 0.43 × 0.61 × 1.45 | origin (`quay`) | — | `plate="CALL"` |
 | Signals notice board | `quay.py::notice` | 0.29 × 1.74 × 1.30 | origin (`quay`) | — | boat names and colour codes (puzzle data) |
-| Pilot launch with awning | `quay.py::launch` | 5.42 × 1.68 × 2.09 | origin (`quay`) | — | "PORT OF LONDON" |
+| Pilot launch: clinker hull, engine, laced awning | `launch.py::launch` | 5.4 × 1.8 × 2.1 | origin (`landing.quay`) | — | "PORT OF LONDON", "P.L.A. 7" |
+| English-bond brick wall with openings, plinth and arch | `landing.py::brickwork` | `x0, x1, top` | wall frame, face at y = 0 | — | — |
+| Pine packing case, battened and strapped | `landing.py::crate` | `w`, 0.95 high | `x, y, z, w, angle` | — | `stencil`, `sub` |
+| Coopered cask | `landing.py::barrel` | 0.62 × 0.62 × 0.88 | `x, y, turn` | — | — |
+| Watchman's coke brazier (live flames: `archiveRiver.js::fire`) | `landing.py::brazier` | 0.74 × 0.74 × 0.73 | `x, y` | — | — |
+| Opal globe pendant in a brass gallery | `passage.py::globe_lamp` | 0.37 × 0.37 × 0.65 | `y`, ceiling at 2.9 | — | — |
+| Picture strip lamp on two arms | `passage.py::board_lamp` | `length` × `reach` | wall frame | — | — |
+| Glazed notice board with typed sheets | `passage.py::notice_board` | 1.29 × 0.29 × 1.25 | wall frame | — | `name, sheets` |
+| Gilt honours board | `passage.py::masters_board` | 1.3 × 0.2 × 1.3 | wall frame | — | `MASTERS` list |
+| Turned rail or steamed length of timber along a path | `wooden.py::rail` | parameters | points | — | — |
 | Survey range board and floor rose | `passage.py::range_board` | 1.7 × 2.1 × 2.5 | wall frame | — | — |
 | Brass key | `playable.py::key` | 0.17 × 0.04 × 0.01 | origin | — | — |
 | Paper slip with heading | `playable.py::slip` | parameters | origin | — | label argument |
@@ -247,7 +257,7 @@ Conventions: 1 unit = 1 m, Z up. The viewer side is −Y. Walls are modelled as 
 | Binoculars | `archiveCurios.js::binoculars` | — |
 | Tide table board | `archiveCurios.js::tideTable` | times repainted per case |
 | Survey letter grid | `archiveSight.js::rangeBoard` | letters repainted per case |
-| River, dawn sky, signal lenses, launch motion | `archiveRiver.js::riverScene` | signals, launch arrives |
+| River, night and dawn sky, drifting mist, signal lenses, launch motion, the brazier's flames | `archiveRiver.js::riverScene` | signals, launch arrives, dawn breaks |
 | Rain on glass, steam, lamp halos, dust | `archiveAtmosphere.js::atmosphere` | lamp on/off |
 
 The nine curios are exported from `archiveCurios.js`. Each builds at the origin, `calendar(parent)` returns `{ group }`, and `watch` and `tideTable` also return `set`. Night Shift's positions are in that file's `PLACES` table. `archiveProps.js::safe(parent, hinge)` and `archiveSight.js::rangeBoard(frame, at, yaw)` take their position, with Night Shift's as the default. The river and atmosphere are written for Night Shift's window and quay.
@@ -273,7 +283,7 @@ Look controls for every room are in `assets/js/kit/look.js`: `bindLook` (drag, s
 
 The surface shader adds detail by material family, chosen from the material's display name: wood, leather (`leather|oxhide`), paper (`parchment|white stock|cardboard|grey board`), woven, pile (`felt|velvet`), metal (metal > 0.5), masonry (`plaster|brick|slate`) and polish (`bakelite|lacquer|china|…`). Name a new material to match a family to get that detail.
 
-With no options it loads Night Shift. A new room passes `set: "assets/<room>/room.bin"` and reuses Night Shift's textures and reflection probe. Still written for Night Shift only: the window-view and river constants, and the light positions used for highlights. They do no harm in another room. `archivePack.js::packRoom({ base, page, entry, css, assets, data })` packs any room page into one offline HTML file. `verify_starter.cjs` shows it for the starter: the room's `.bin` plus `sharedAssets`, about 8 MB.
+Night Shift passes the hooks in `archiveShade.js::shade()`: its zones, lamps, three reflection probes and the change from night to dawn. A new room passes `set: "assets/<room>/room.bin"` and reuses Night Shift's textures and reflection probe. Still written for Night Shift only: the window-view and river constants, and the light positions used for highlights. They do no harm in another room. `archivePack.js::packRoom({ base, page, entry, css, assets, data })` packs any room page into one offline HTML file. `verify_starter.cjs` shows it for the starter: the room's `.bin` plus `sharedAssets`, about 8 MB.
 
 ## Print and recording equipment (props/recording.py)
 
