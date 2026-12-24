@@ -1348,7 +1348,23 @@
    {"name": "g6-book", "x": 6.6, "z": -5.7, "yaw": -1.446, "pitch": -0.136},
    {"name": "g6-south", "x": 7.0, "z": -2.6, "yaw": 3.142, "pitch": 0.093},
    {"name": "g6-radio", "x": 10.35, "z": -6.35, "yaw": 0.0, "pitch": -0.512},
-   {"name": "g6-tv", "x": 10.95, "z": -1.75, "yaw": 3.142, "pitch": -0.575}
+   {"name": "g6-tv", "x": 10.95, "z": -1.75, "yaw": 3.142, "pitch": -0.575},
+   {"name": "hall-doors", "x": 0.2, "z": -4.2, "yaw": 3.023, "pitch": -0.065},
+   {"name": "hall-case", "x": 1.5, "z": -11.2, "yaw": -1.03, "pitch": -0.265},
+   {"name": "hall-sign", "x": 0.4, "z": -4.6, "yaw": 2.668, "pitch": -0.472},
+   {"name": "hall-boards", "x": -0.6, "z": -12, "yaw": 1.968, "pitch": 0.109},
+   {"name": "g3-desk", "x": -9.7, "z": -5.7, "yaw": -1.007, "pitch": -0.292},
+   {"name": "g3-rack", "x": -9.85, "z": -2.3, "yaw": 3.142, "pitch": -0.637},
+   {"name": "g3-east", "x": -7.2, "z": -5.6, "yaw": 2.279, "pitch": 0.061},
+   {"name": "g3-south", "x": -9.6, "z": -3.6, "yaw": 2.61, "pitch": 0.057},
+   {"name": "g3-west", "x": -9.6, "z": -5.3, "yaw": -2.086, "pitch": 0.065},
+   {"name": "g3-table", "x": -7.6, "z": -2.75, "yaw": 3.142, "pitch": -0.695},
+   {"name": "g3-model", "x": -7.6, "z": -5.35, "yaw": 0.0, "pitch": -0.428},
+   {"name": "rotunda-read", "x": -1.0, "z": -31.2, "yaw": -1.571, "pitch": 0.124},
+   {"name": "rotunda-time", "x": 1.0, "z": -31.2, "yaw": 1.571, "pitch": 0.124},
+   {"name": "rotunda-carts", "x": -0.4, "z": -34.0, "yaw": -0.359, "pitch": 0.073},
+   {"name": "bay-ice", "x": -2.6, "z": -33.2, "yaw": -1.204, "pitch": 0.16},
+   {"name": "rotunda-tracks", "x": 0.4, "z": -29.0, "yaw": 0.302, "pitch": -0.303}
   ]
  },
  "afterlight": {

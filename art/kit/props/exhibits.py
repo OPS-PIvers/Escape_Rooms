@@ -164,6 +164,8 @@ def caption(w, title, body="", credit="", top=1.42, size=0.04, title_size=0.05):
     lines = wrap(body, room, size, "Serif-Regular") if body else []
     credits = wrap(credit, room, size * 0.68, "Sans-Regular") if credit else []
     h = 2 * margin * 0.85 + (len(heads) * title_size * 1.14 + len(lines) * size * 1.36 + len(credits) * size * 0.68 * 1.4) * 0.78 + (0.012 if credits else 0)
+    # The card is only as wide as its longest line.
+    w = 2 * margin + max([width(t, title_size, "Serif-Bold") for t in heads] + [width(t, size, "Serif-Regular") for t in lines] + [width(t, size * 0.68, "Sans-Regular") for t in credits])
     zc = top - h / 2
     box(0, -0.007, zc, w, 0.014, h, F.board_field, 0.002)
     x, y = -w / 2 + margin, -0.0144
@@ -2071,3 +2073,191 @@ def vee_panelling(w, h):
     box(0, -0.003, h / 2, w, 0.004, h, F.slot_dark, 0)
     box(0, -0.012, h + 0.01, w + 0.02, 0.026, 0.028, F.panel_walnut, 0.004)
     box(0, -0.012, 0.045, w, 0.022, 0.09, F.panel_walnut, 0.003)
+
+
+# ---- Floors, desks and small signs ----------------------------------------------
+
+
+def wet_floor_sign(h=0.62):
+    """A yellow folding wet-floor sign, one face to -Y, with a crew's slip
+    under a bulldog clip on it. mark('furniture')."""
+    mark("furniture", w=0.32, d=0.34, h=h)
+    yellow = F.safety_yellow
+    lean = 0.22
+    for s in (-1, 1):
+        with group((0, 0, h), rot=(0, 0, 0 if s < 0 else pi)):
+            with group((0, 0, 0), rot=(-lean, 0, 0)):
+                rows = []
+                for j in range(9):
+                    t = j / 8
+                    w = 0.15 + 0.15 * t
+                    r = 0.03 if j == 0 else 0
+                    rows.append([(x * (w / 2 - r) / 5, -0.004 - 0.006 * (1 - (x / 5) ** 4), -(h / cos(lean)) * t) for x in range(-5, 6)])
+                grid(rows[::-1], yellow)
+                grid([[(x, 0.004, z) for x, _, z in row] for row in rows], yellow)
+                for sx in (-1, 1):
+                    edge = [(sx * (0.075 + 0.075 * j / 8), -0.003, -(h / cos(lean)) * j / 8) for j in range(9)]
+                    tube(edge, 0.0065, yellow)
+                z = -h * 0.36
+                # A walker slipping: head, body, limbs as a pictogram.
+                ball(0.028, -0.0112, z + 0.062, 0.0125, 0.0012, 0.0125, studio.black, n=20)
+                for a, b, r in (((0.016, 0.045), (-0.014, 0.0), 0.0085), ((-0.014, 0.0), (-0.052, 0.012), 0.0062), ((-0.014, 0.0), (-0.034, -0.034), 0.0062), ((0.014, 0.04), (0.046, 0.022), 0.005), ((0.012, 0.042), (-0.02, 0.056), 0.005)):
+                    bar((a[0], -0.0105, z + a[1]), (b[0], -0.0105, z + b[1]), r, studio.black, n=12)
+                studio.text("CAUTION", 0, -0.0112, z - 0.075, 0.042, studio.black, "Sans-Bold")
+                studio.text("WET FLOOR", 0, -0.0112, z - 0.117, 0.036, studio.black, "Sans-Bold")
+                if s < 0:
+                    with item("floor-slip"):
+                        box(0.0, -0.0135, z - 0.205, 0.105, 0.0012, 0.128, F.copy_paper, 0)
+                        box(0.0, -0.016, z - 0.142, 0.032, 0.008, 0.014, studio.iron, 0.002)
+                        studio.text("FLOOR CARE", 0, -0.0145, z - 0.163, 0.0125, studio.ink, "Sans-Bold")
+                        for k in range(5):
+                            box(-0.004 * (k % 2), -0.0145, z - 0.182 - k * 0.015, 0.078 - 0.012 * (k % 3), 0.0003, 0.002, studio.ink, 0)
+    bar((-0.08, 0, h), (0.08, 0, h), 0.009, yellow, n=16)
+
+
+def clipboard(title, lines, w=0.23, h=0.32, hand=None):
+    """A brown clipboard hung on a hook on a +Y wall at y = 0, its top at
+    z = 0: a printed heading and handwritten lines."""
+    cyl(0, -0.008, 0.012, 0.004, 0.03, studio.iron, rot=(pi / 2, 0, 0), n=12)
+    box(0, -0.012, -h / 2, w, 0.004, h, F.hardboard, 0.004)
+    box(0.002, -0.0147, -h / 2 - 0.014, w - 0.022, 0.0012, h - 0.05, F.copy_paper, 0)
+    box(0, -0.0175, -0.026, 0.11, 0.006, 0.026, F.worn_steel, 0.003)
+    bar((-0.05, -0.021, -0.016), (0.05, -0.021, -0.016), 0.004, F.worn_steel, n=12)
+    x = -w / 2 + 0.024
+    studio.text(title, x, -0.0156, -0.062, 0.0165, studio.ink, "Sans-Bold", align="LEFT")
+    for k, line in enumerate(lines):
+        z = -0.09 - k * 0.026
+        box(0, -0.0155, z - 0.011, w - 0.05, 0.0002, 0.0006, F.rule_blue, 0)
+        studio.text(line, x, -0.0157, z, 0.0165, F.pen_blue, hand or "Serif-Italic", align="LEFT")
+
+
+def whiteboard(w, h, title, rows, columns, hand, z=1.6):
+    """A small dry-erase board on a +Y wall at y = 0: a printed heading, a
+    ruled grid and entries in marker. `columns` are the x offsets (from
+    the left) where each entry starts; a pen tray along the foot."""
+    box(0, -0.008, z, w, 0.016, h, F.enamel_white, 0.002)
+    trim(0, -0.012, z, w + 0.024, h + 0.024, 0.016, 0.022, F.alu)
+    box(0, -0.03, z - h / 2 - 0.014, w * 0.6, 0.05, 0.008, F.alu, 0.002)
+    for k, m in enumerate((studio.black, F.flag_red)):
+        bar((-0.12 + k * 0.17, -0.034, z - h / 2 - 0.0025), (0.0 + k * 0.17, -0.034, z - h / 2 - 0.0025), 0.0075, m, n=14)
+    left = -w / 2
+    studio.text(title, left + 0.03, -0.0166, z + h / 2 - 0.05, 0.036, studio.ink, "Sans-Bold", align="LEFT")
+    step = (h - 0.12) / len(rows)
+    for r, row in enumerate(rows):
+        zz = z + h / 2 - 0.1 - (r + 0.5) * step
+        box(0, -0.0163, zz + step / 2, w - 0.04, 0.0004, 0.0012, studio.ink, 0)
+        for x, entry in zip(columns, row):
+            studio.text(entry, left + x, -0.0166, zz, min(0.036, step * 0.62), F.pen_blue if r else studio.ink, hand if r else "Sans-Bold", align="LEFT")
+
+
+def delegate_desk(w=1.16, d=0.68, h=0.76):
+    """An 1850s legislator's writing desk, sitter at -Y: turned walnut
+    legs, a drawer, a gallery of turned spindles round the back, a sloped
+    baize writing slope, an inkstand with a quill, a brass candlestick, a
+    stack of foolscap and folded papers. mark('table')."""
+    mark("table", w=w, d=d, h=h)
+    wood = F.walnut_cabinet
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            lathe(sx * (w / 2 - 0.05), sy * (d / 2 - 0.05), 0, [(0, 0), (0.016, 0), (0.019, 0.05), (0.028, 0.09), (0.018, 0.12), (0.022, 0.2), (0.031, 0.45), (0.022, 0.53), (0.033, 0.57), (0.033, h - 0.02), (0, h - 0.02)], wood, n=28)
+    for sy in (-1, 1):
+        box(0, sy * (d / 2 - 0.05), h - 0.08, w - 0.11, 0.024, 0.11, wood, 0.003)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.05), 0, h - 0.08, 0.024, d - 0.11, 0.11, wood, 0.003)
+    trim(0, -d / 2 + 0.037, h - 0.08, 0.5, 0.085, 0.008, 0.006, ebony)
+    ball(0, -d / 2 + 0.03, h - 0.08, 0.013, 0.013, 0.013, brass, n=20)
+    box(0, 0, h - 0.012, w, d, 0.024, wood, 0.006)
+    # The gallery: a rail on spindles round three sides.
+    for (a, b) in (((-w / 2 + 0.03, d / 2 - 0.02), (w / 2 - 0.03, d / 2 - 0.02)), ((-w / 2 + 0.03, 0.05), (-w / 2 + 0.03, d / 2 - 0.02)), ((w / 2 - 0.03, 0.05), (w / 2 - 0.03, d / 2 - 0.02))):
+        bar((a[0], a[1], h + 0.085), (b[0], b[1], h + 0.085), 0.008, wood, n=14)
+        n = max(3, int(hypot(b[0] - a[0], b[1] - a[1]) / 0.075))
+        for k in range(n + 1):
+            x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+            lathe(x, y, h, [(0, 0), (0.0065, 0), (0.0045, 0.012), (0.0085, 0.035), (0.004, 0.06), (0.006, 0.08), (0, 0.082)], wood, n=12)
+    with group((-0.03, -0.1, h), rot=(0.13, 0, 0)):
+        box(0, 0.0, 0.026, 0.62, 0.4, 0.014, wood, 0.003)
+        box(0, 0.0, 0.0335, 0.57, 0.35, 0.002, F.drawer_baize, 0)
+        with group((-0.06, -0.01, 0.0352), rot=(0, 0, 0.09)):
+            box(0, 0, 0.0015, 0.21, 0.31, 0.003, F.pages, 0)
+            for k in range(11):
+                box(-0.006 * (k % 3), 0.115 - k * 0.022, 0.0032, 0.16 - 0.014 * (k % 3), 0.0022, 0.0002, F.walnut_ink, 0)
+        with group((0.18, 0.05, 0.0352), rot=(0, 0, -0.35)):
+            for k in range(3):
+                box(0.004 * k, 0.003 * k, 0.003 + k * 0.006, 0.15, 0.075, 0.0055, F.pages, 0.001)
+            box(0.004, 0.003, 0.0195, 0.007, 0.08, 0.001, F.flag_red, 0)
+    box(-0.03, -0.21, h + 0.006, 0.62, 0.012, 0.012, wood, 0.002)
+    # Inkstand and quill.
+    with group((0.36, 0.17, h)):
+        box(0, 0, 0.008, 0.2, 0.11, 0.016, F.worn_steel, 0.005)
+        for x in (-0.05, 0.05):
+            lathe(x, 0, 0.016, [(0, 0), (0.026, 0), (0.027, 0.032), (0.018, 0.038), (0.018, 0.044), (0.021, 0.046), (0.021, 0.05), (0, 0.05)], F.enamel_white if x < 0 else studio.black, n=28)
+        bar((0.05, 0, 0.055), (0.1, 0.06, 0.2), 0.0016, linen, n=8)
+        strap([(0.07, 0.024, 0.115), (0.086, 0.043, 0.16), (0.106, 0.066, 0.215), (0.118, 0.074, 0.25)], 0.028, linen, 0.0012, up=(-0.5, 0.8, 0.1))
+    # Candlestick.
+    lathe(-0.42, 0.15, h, [(0, 0), (0.052, 0), (0.054, 0.006), (0.03, 0.016), (0.011, 0.03), (0.016, 0.05), (0.009, 0.07), (0.011, 0.12), (0.02, 0.134), (0.022, 0.142), (0.011, 0.146), (0.011, 0.15), (0, 0.15)], brass, n=36)
+    lathe(-0.42, 0.15, h + 0.146, [(0, 0), (0.0098, 0), (0.0098, 0.085), (0.007, 0.09), (0, 0.088)], F.board_field, n=20)
+    bar((-0.42, 0.15, h + 0.232), (-0.4195, 0.1505, h + 0.244), 0.0009, studio.black, n=6)
+
+
+def plate_browser(w=1.04, d=0.5, slots=5, h=0.4):
+    """An oak browser for big glass plates stood on edge, its open front
+    to -Y: a trough on feet with felt-lined dividers and a tall slatted
+    back. Returns nothing; the game stands the plates in it, `slots` of
+    them at y = -d/2 + 0.075 + i * step (step = (d - 0.13) / (slots - 1)),
+    their feet at z = 0.13, leaning back 0.07. mark('furniture')."""
+    mark("furniture", w=w, d=d, h=1.24)
+    for sx in (-1, 1):
+        x = sx * (w / 2 - 0.018)
+        box(x, 0, h / 2 + 0.03, 0.036, d, h - 0.06, oak, 0.005)
+        box(x, d / 2 - 0.03, 0.62, 0.036, 0.06, 1.2, oak, 0.005)
+        for y in (-d / 2 + 0.05, d / 2 - 0.05):
+            box(x, y, 0.02, 0.05, 0.07, 0.04, ebony, 0.006)
+    box(0, 0, 0.1, w - 0.07, d - 0.02, 0.03, oak, 0.003)
+    box(0, 0, 0.1165, w - 0.08, d - 0.03, 0.003, F.case_felt, 0)
+    box(0, -d / 2 + 0.014, 0.155, w - 0.07, 0.022, 0.12, oak, 0.004)
+    for z in (0.3, 0.62, 0.94, 1.19):
+        box(0, d / 2 - 0.03, z, w - 0.07, 0.022, 0.06, oak, 0.004)
+    step = (d - 0.13) / max(1, slots - 1)
+    for i in range(slots + 1):
+        y = -d / 2 + 0.075 + (i - 0.5) * step
+        for sx in (-1, 1):
+            box(sx * (w / 2 - 0.05), y, 0.2, 0.03, 0.012, 0.17, oak, 0.003)
+
+
+def timeline_bay(date, w=1.05, h=1.75, z=1.2, hook=True, field=None):
+    """One bay of a museum timeline on a +Y wall at y = 0: the date in
+    pale letters on a dark band across its head, an oak frame round a
+    coloured field, a brass-edged mount with a hook where an object tag
+    hangs, and a ledge along the foot for an object. The hook's point is
+    at (0, -0.075, z + h - 0.5) and the ledge's top at z + 0.182."""
+    field = field or F.timeline_field
+    box(0, -0.012, z + h / 2, w, 0.024, h, field, 0.002)
+    trim(0, -0.03, z + h / 2, w + 0.06, h + 0.06, 0.05, 0.035, oak)
+    trim(0, -0.05, z + h / 2, w - 0.02, h - 0.02, 0.012, 0.01, ebony)
+    # The date band, readable across the room.
+    band = 0.36
+    zb = z + h - 0.03 - band / 2
+    box(0, -0.028, zb, w - 0.06, 0.01, band, F.date_band, 0.002)
+    for s in (-1, 1):
+        box(0, -0.0345, zb + s * (band / 2 - 0.014), w - 0.1, 0.002, 0.006, F.banner_gold, 0)
+    words = date.split()
+    rows = [date]
+    if len(date) > 5 and len(words) > 1:
+        cut = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))))
+        rows = [" ".join(words[:cut]), " ".join(words[cut:])]
+    size = 0.3 if len(rows) == 1 else min(0.152, 0.84 / max(width(r, 1.0, "Serif-Bold") for r in rows))
+    for i, row in enumerate(rows):
+        studio.text(row, 0, -0.0338, zb + ((len(rows) - 1) / 2 - i) * 0.142, size, F.board_field, "Serif-Bold", spacing=1.02)
+    if hook:
+        hz = z + h - 0.5
+        # The mount: where the tag will hang, drawn as a pale outline.
+        mw, mh = 0.52, 0.5
+        box(0, -0.026, hz - 0.22, mw, 0.005, mh, F.bay_mount, 0.002)
+        trim(0, -0.03, hz - 0.22, mw + 0.014, mh + 0.014, 0.009, 0.007, brass)
+        cyl(0, -0.032, hz + 0.05, 0.026, 0.014, brass, rot=(pi / 2, 0, 0), n=24)
+        tube([(0, -0.032, hz + 0.05), (0, -0.07, hz + 0.052), (0, -0.079, hz + 0.03), (0, -0.075, hz + 0.012)], 0.007, brass)
+    # The ledge, on two small brackets.
+    zl = z + 0.17
+    box(0, -0.1, zl, w - 0.12, 0.17, 0.024, oak, 0.005)
+    for sx in (-1, 1):
+        box(sx * (w / 2 - 0.16), -0.07, zl - 0.045, 0.024, 0.1, 0.07, oak, 0.006)

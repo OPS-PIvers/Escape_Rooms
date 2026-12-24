@@ -327,10 +327,15 @@ def doorway_title(u, head, key):
     """The gallery's name cut in a bronze plaque above its doorway."""
     numeral, name = TITLES[key]
     with group((u, -0.12, head + 0.86)):
-        box(0, 0.005, 0, 2.6, 0.02, 0.42, studio.bronze, 0.004)
-        museum.trim(0, -0.008, 0, 2.62, 0.44, 0.02, 0.012, studio.aged)
-        text(numeral, 0, -0.012, 0.09, 0.07, studio.gold, "Serif-Bold", spacing=1.4)
-        text(name, 0, -0.012, -0.07, 0.085 if len(name) < 26 else 0.07, studio.gold, "Serif-Bold", spacing=1.15)
+        sign_board(2.72, 0.5)
+        text(numeral, 0, -0.012, 0.125, 0.088, F.sign_gold, "Serif-Bold", spacing=1.4)
+        text(name, 0, -0.012, -0.075, min(0.15, 3.5 / len(name)), F.sign_gold, "Serif-Bold", spacing=1.08)
+
+
+def sign_board(w, h):
+    """The dark bronze board every sign in the wing is lettered on."""
+    box(0, 0.005, 0, w, 0.02, h, F.sign_bronze, 0.004)
+    museum.trim(0, -0.008, 0, w + 0.02, h + 0.02, 0.024, 0.014, F.sign_gold)
 
 
 def clerestory(u0, u1, lo, hi, sun=False):
@@ -380,11 +385,16 @@ def hall_ends():
                 museum.steel_leaf(half - 0.005, FIRE[2] - 0.009)
             with group((fire[1] - 0.003, 0.05, 0.003)):
                 museum.steel_leaf(half - 0.005, FIRE[2] - 0.009, hand=-1)
-        # A green exit sign over them, unlit: the wing is closed.
+            # An alarmed exit, and it says so on both leaves.
+            for u in ((fire[0] + c) / 2, (fire[1] + c) / 2):
+                box(u, -0.0005 + 0.0265, 1.46, 0.58, 0.004, 0.3, F.flag_red, 0.001)
+                for q, (line, size) in enumerate((("EMERGENCY EXIT ONLY", 0.043), ("PUSH BAR TO OPEN", 0.036), ("ALARM WILL SOUND", 0.043))):
+                    text(line, u, 0.0238, 1.545 - q * 0.082, size, F.flag_white, "Sans-Bold")
+        # A green exit sign over them.
         with group((c, -0.06, FIRE[2] + 0.4)):
             box(0, 0, 0, 0.7, 0.06, 0.26, F.exit_sign, 0.01)
             box(0, -0.0305, 0, 0.64, 0.002, 0.2, F.sign_green, 0)
-            text("FIRE DOORS CLOSED", 0, -0.033, 0.0, 0.045, F.flag_white, "Sans-Bold")
+            text("EMERGENCY EXIT", 0, -0.033, 0.0, 0.055, F.flag_white, "Sans-Bold")
         # A donor plaque either side.
         for u, lines in ((1.6, ("THIS WING", "WAS BUILT IN 1915", "FOR THE PEOPLE", "OF MINNESOTA")), (L - 1.6, ("THE HISTORIC WING", "RESTORED 2008", "WITH THANKS TO", "ITS MEMBERS"))):
             with group((u, 0, 0)):
@@ -400,19 +410,28 @@ def hall_ends():
         stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony)
         architrave(arch[0], arch[1], ARCH_H)
         with group(((arch[0] + arch[1]) / 2, -0.12, ARCH_H + 0.86)):
-            box(0, 0.005, 0, 2.6, 0.02, 0.42, studio.bronze, 0.004)
-            museum.trim(0, -0.008, 0, 2.62, 0.44, 0.02, 0.012, studio.aged)
-            text("THE ROTUNDA", 0, -0.012, 0.07, 0.08, studio.gold, "Serif-Bold", spacing=1.4)
-            text("MINNESOTA THROUGH TIME", 0, -0.012, -0.08, 0.06, studio.gold, "Serif-Bold", spacing=1.2)
+            sign_board(2.72, 0.5)
+            text("THE ROTUNDA", 0, -0.012, 0.125, 0.088, F.sign_gold, "Serif-Bold", spacing=1.4)
+            text("MINNESOTA THROUGH TIME", 0, -0.012, -0.075, 0.13, F.sign_gold, "Serif-Bold", spacing=1.08)
+
+
+# What is cut in the drum's upper panels, by face: the state motto over the
+# storage door, and the Dakota and Ojibwe names behind "Minnesota" and
+# "Lake Superior" on the cross axis (words.py, glossary).
+LETTERING = {
+    6: (("L'ÉTOILE", "DU NORD"), "THE STAR OF THE NORTH"),
+    9: (("MNI SÓTA", "MAKOCE"), "THE LAND WHERE THE WATERS REFLECT THE SKIES"),
+    3: (("GICHIGAMI",), "THE GREAT SEA, LAKE SUPERIOR"),
+}
 
 
 def plaque(lines):
     """A bronze donor plaque on a +Y wall at eye height."""
     with group((0, -0.02, 1.85)):
-        box(0, 0, 0, 0.9, 0.03, 0.62, studio.bronze, 0.006)
-        museum.trim(0, -0.018, 0, 0.86, 0.58, 0.02, 0.01, studio.aged)
+        box(0, 0, 0, 0.96, 0.03, 0.66, F.sign_bronze, 0.006)
+        museum.trim(0, -0.018, 0, 0.92, 0.62, 0.02, 0.01, F.sign_gold)
         for i, line in enumerate(lines):
-            text(line, 0, -0.018, 0.18 - i * 0.12, 0.055 if i == 0 else 0.045, studio.gold, "Serif-Bold")
+            text(line, 0, -0.018, 0.19 - i * 0.128, 0.07 if i == 0 else 0.056, F.sign_gold, "Serif-Bold")
 
 
 def hall_ceiling():
@@ -487,8 +506,9 @@ def rotunda():
                 with group((d1 + 0.22, -0.002, 1.35)), item("keypad"):
                     museum.keypad()
                 with group(((d0 + d1) / 2, -0.04, STORE_DOOR[2] + 0.28)):
-                    box(0, 0, 0, 0.7, 0.03, 0.16, studio.bronze, 0.004)
-                    text("COLLECTIONS · STAFF ONLY", 0, -0.017, 0, 0.038, studio.gold, "Sans-Bold")
+                    box(0, 0, 0, 1.06, 0.03, 0.27, F.sign_bronze, 0.004)
+                    text("COLLECTIONS STORAGE", 0, -0.017, 0.045, 0.074, F.sign_gold, "Sans-Bold")
+                    text("STAFF ONLY", 0, -0.017, -0.065, 0.054, F.sign_gold, "Sans-Bold", spacing=1.2)
             # The corner pilasters stand at 15 degrees to the face, so the
             # wainscot stops a little short of the pedestal's half width.
             corner = museum.pedestal_half(0.4) * cos(pi / SIDES) - 0.01
@@ -506,11 +526,13 @@ def rotunda():
             zc, ph = (lo + hi) / 2 + 0.02, hi - lo - 0.42
             museum.trim(FACE_W / 2, -0.02, zc, FACE_W - 0.8, ph, 0.08, 0.04, F.limestone)
             museum.trim(FACE_W / 2, -0.03, zc, FACE_W - 0.98, ph - 0.18, 0.025, 0.03, F.limestone_dark)
-            if k == 6:
+            if k in LETTERING:
                 # Its own piece, so it draws after the wall it is cut in.
+                heads, sub = LETTERING[k]
                 with item("motto"):
-                    text("L'ÉTOILE DU NORD", FACE_W / 2, -0.0025, zc + 0.12, 0.16, studio.bronze, "Serif-Bold", spacing=1.15)
-                    text("THE STAR OF THE NORTH", FACE_W / 2, -0.0025, zc - 0.2, 0.085, studio.bronze, "Serif-Regular", spacing=1.25)
+                    for q, head in enumerate(heads):
+                        text(head, FACE_W / 2, -0.0025, zc + 0.12 + ((len(heads) - 1) / 2 - q) * 0.31, 0.27, studio.bronze, "Serif-Bold", spacing=1.1)
+                    text(sub, FACE_W / 2, -0.0025, zc + 0.12 - (len(heads) * 0.155 + 0.13), min(0.105, 3.3 / len(sub)), studio.bronze, "Serif-Regular", spacing=1.1)
             # A pilaster at each corner of the drum, standing in the angle.
             with group((0, 0, 0), rot=(0, 0, -pi / SIDES)):
                 museum.pilaster(STRING - 0.25, 0.4, dado=DADO)
