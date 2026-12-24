@@ -13,10 +13,20 @@ export const power = `
 // held back from anything you bend over, so the pool of light covers it.
 uniform float held;
 #define TORCH_BEAM(c,f,d2) ((.98*smoothstep(.93,.995,mix(c,1.,held))+.27*smoothstep(.72,.955,mix(c,1.,held)))*max(.05,f)*30./(18.+d2)+.05/(1.+.12*d2))
-// Emergency lamps count for little once the banks are on.
 // With the banks off, what light there is stands out from what there isn't:
 // the corners no lamp or window reaches fall away, the pools hold.
-#define STANDING mix(mix(.42,1.12,smoothstep(.015,.30,dot(illumination.rgb,vec3(.3,.55,.15)))),.5,lampNow)
+// The battery lamps burn only while the banks are out, but their light is
+// baked with the window's. They are the warm part of it (ffe6c2; the window
+// is cool), so that much is taken out again as the banks come on. The print
+// lab and the recording booth keep their own warm lamps.
+vec3 standing(vec3 l,float on){
+  vec3 dark=l*mix(.42,1.12,smoothstep(.015,.30,dot(l,vec3(.3,.55,.15))));
+  float own=step(at.x,-5.7)*step(1.9,at.z)*step(at.z,8.7);
+  float battery=(1.-own)*clamp((l.r-l.b)/.46,0.,l.r);
+  vec3 lit=.5*max(l-battery*vec3(1.,.79,.54),0.);
+  return mix(dark,lit,on);
+}
+#define STANDING(l) standing(l,lampNow)
 // School maple laminate has a finer, fainter figure than old veneer.
 #define VENEER .2
 uniform float grid;
@@ -200,7 +210,7 @@ export const finish = `
   // In the storm light the window glow dies away across the room.
   c*=1.-.42*(1.-lampNow)*max(n.x,0.)*(1.-abs(n.y))*smoothstep(3.,11.,14.3-at.x)*step(-5.86,at.x)*(1.-smoothstep(7.5,10.5,at.z));
   // A ceiling panel with no power is grey plastic, not a dim lamp.
-  if(kind>5.5 && kind<6.2) c*=mix(.4,1.,lampNow);
+  if(kind>5.5 && kind<6.2) c*=mix(vec3(.78,.80,.83),vec3(1.),lampNow);
   // The camera's toe holds the texture of black cloth even against the
   // white tops. Keep contact shadows and leave the switchable office dark.
   float booth=step(at.x,-5.86)*step(5.4,at.z)*step(at.z,8.65);

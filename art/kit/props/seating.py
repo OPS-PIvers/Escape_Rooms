@@ -526,15 +526,62 @@ def wing_chair(m=None):
         # The seat: a stuffed block between the arms, its front falling to the
         # floor in one length of cloth over a rolled edge.
         cy, d = -0.075, 0.53
-        rings = [_long_ring(0.545 - 2 * i, d - 2 * i, max(0.006, 0.03 - i * 0.4), 6, z, 0, cy + 0.02 * (1 - (z - z0) / 0.36)) for i, z in
-                 ((0.012, z0), (0.004, z0 + 0.012), (0.003, 0.2), (0.0, 0.33), (0.0, 0.368), (0.004, 0.386), (0.013, 0.401),
-                  (0.027, 0.412), (0.05, 0.4195), (0.085, 0.4255), (0.13, 0.43), (0.18, 0.4325), (0.225, 0.4335))]
+        # Points every few centimetres both ways: a window's edge falls
+        # across it, and a coarser mesh drew that as dashes.
+        rings = [_long_ring(0.545 - 2 * i, d - 2 * i, max(0.006, 0.03 - i * 0.4), 6, z, 0, cy + 0.02 * (1 - (z - z0) / 0.36), 18) for i, z in
+                 ((0.012, z0), (0.004, z0 + 0.012), (0.003, 0.13), (0.002, 0.21), (0.001, 0.29), (0.0, 0.34), (0.0, 0.368), (0.004, 0.386),
+                  (0.013, 0.401), (0.027, 0.412), (0.05, 0.4195), (0.073, 0.4238), (0.097, 0.4270), (0.122, 0.4294), (0.147, 0.4311),
+                  (0.172, 0.4323), (0.197, 0.4330), (0.222, 0.4334), (0.245, 0.4335))]
         loft(rings, m, name="Armchair seat")
         # The seam under the seat's front, and low black glides.
         tube([(x, cy - d / 2 + 0.0062, 0.285) for x in (-0.262, 0.262)], 0.0024, m, res=1)
         for x in (-0.28, 0.28):
             for y in (-0.28, 0.265):
                 cyl(x, y, z0 / 2 + 0.002, 0.021, z0 + 0.004, F.black_plastic, n=20)
+
+
+def club_chair(m=None, seat=None):
+    """A boxy armchair, seat toward -Y, like the red pair among the media
+    center's window chairs: square upholstered arms and a taller back, all
+    straight down to a hand above the floor, round a grey vinyl seat."""
+    mark("seat")
+    m, seat = m or F.chair_red, seat or F.seat_vinyl
+    w, d, z0, arm, back = 0.74, 0.72, 0.055, 0.59, 0.775
+    ta, tb = 0.105, 0.145
+
+    def slab(x, y, sx, sy, top, roll, name):
+        """One stuffed panel, its top and upright edges rolled over."""
+        ring = lambda inset, z: _long_ring(sx - 2 * inset, sy - 2 * inset, max(0.006, roll - inset), 6, z, x, y, 10)
+        turn = [(roll * (1 - cos(a)), roll * (1 - sin(a))) for a in (0, pi / 10, pi / 5, 3 * pi / 10, 2 * pi / 5, pi / 2)]
+        rings = [ring(0.008, z0), ring(0.0, z0 + 0.01)]
+        rings += [ring(0.0, z0 + 0.01 + (top - roll - z0 - 0.01) * k / 8) for k in range(1, 9)]
+        rings += [ring(i, top - low) for i, low in turn[1:]]
+        deep = min(sx, sy) / 2 - roll - 0.003
+        rings += [ring(roll + deep * t, top + 0.004 * sin(pi / 2 * t)) for t in (0.4, 0.75, 1)]
+        loft(rings, m, name=name)
+
+    # The arms stop against the back, which runs the chair's full width.
+    front, inner = -d / 2, d / 2 - tb
+    for s in (-1, 1):
+        slab(s * (w - ta) / 2, (front + inner) / 2 + 0.002, ta, inner - front + 0.004, arm, 0.024, "Club chair arm")
+        # A welt round the arm's front.
+        x0, x1 = (s * (w - ta) / 2 + k * (ta / 2 - 0.0165) for k in (-1, 1))
+        y = front + 0.0045
+        tube([(x0, y, z0 + 0.012), (x0, y, arm - 0.034), (x0 + 0.010, y, arm - 0.0225), (x1 - 0.010, y, arm - 0.0225), (x1, y, arm - 0.034), (x1, y, z0 + 0.012)],
+             0.0026, m, res=1)
+    slab(0, d / 2 - tb / 2, w, tb, back, 0.042, "Club chair back")
+    # Under the seat: a dark deck, set back so it stays in shadow.
+    box(0, (front + inner) / 2 + 0.03, 0.2, w - 2 * ta - 0.01, inner - front - 0.07, 0.17, F.black_plastic, 0)
+    sw, sd = w - 2 * ta + 0.004, inner - front + 0.012
+    cy = front + sd / 2 - 0.006
+    ring = lambda i, z: _long_ring(sw - 2 * i, sd - 2 * i, max(0.006, 0.026 - i * 0.5), 6, z, 0, cy, 16)
+    loft([ring(i, z) for i, z in ((0.02, 0.282), (0.006, 0.286), (0.0, 0.297), (0.0, 0.34), (0.0, 0.385), (0.0, 0.412), (0.004, 0.427), (0.013, 0.438),
+                                  (0.027, 0.445), (0.05, 0.449), (0.075, 0.4517), (0.1, 0.4537), (0.13, 0.4553), (0.16, 0.4563), (0.19, 0.4568), (0.22, 0.457), (0.245, 0.457))],
+         seat, name="Club chair seat")
+    tube(_long_ring(sw - 0.0008, sd - 0.0008, 0.026, 6, 0.4135, 0, cy), 0.0024, seat, closed=True, res=1)
+    for x in (-w / 2 + 0.06, w / 2 - 0.06):
+        for y in (front + 0.06, d / 2 - 0.06):
+            cyl(x, y, z0 / 2 + 0.002, 0.02, z0 + 0.004, F.black_plastic, n=20)
 
 
 def lounge_chair(m=None, cushion=None):
@@ -775,14 +822,14 @@ def _woven(x, y, z, w, d, h, m, uv, faces, size=None):
         _swatch(pos, pw, ph, uv, size or _whole_squares(pw, ph), rot=rot)
 
 
-def _long_ring(w, d, r, corner, z, x, y):
+def _long_ring(w, d, r, corner, z, x, y, many=8):
     """rrect with points all along its straight sides too, so shade falls
     across a cushion softly: from the corners alone it bakes in streaks."""
     line = [Vector(p) for p in rrect(w, d, r, corner, z, x, y)]
     out = []
     for k, p in enumerate(line):
         q = line[(k + 1) % len(line)]
-        out += [p.lerp(q, t / 8) for t in range(8)] if k % corner == corner - 1 else [p]
+        out += [p.lerp(q, t / many) for t in range(many)] if k % corner == corner - 1 else [p]
     return [tuple(p) for p in out]
 
 

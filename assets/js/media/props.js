@@ -764,6 +764,8 @@ export function props(scene, parts, pivots, uniforms) {
     for (const m of inLight) {
       m.emissiveMap = m.map;
       m.emissiveIntensity = .55 * (1 - (pose.grid ?? 1));
+      // Its ceiling lamp is dimmer than the main floor's.
+      m.color.setScalar(1 - .15 * (pose.grid ?? 1));
     }
     papers.visible = !s.items.includes("page1") || pose.readPoem;
     guide.position.x = stripX(s.column);

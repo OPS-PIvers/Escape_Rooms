@@ -205,19 +205,21 @@ def oval_table(w=1.3, d=0.6, h=0.42):
     sheet(_racetrack(w * 0.4, d * 0.45, 0.012, 6), 0.012, F.silver, smooth=False, name="Oval table foot")
 
 
-def cube_table(s=0.62, *, lid=None, wood="maple"):
-    """A cube coffee table, optionally with a shallow built-in games chest."""
+def cube_table(s=0.62, *, lid=None, wood="maple", long=None):
+    """A cube coffee table, optionally with a shallow built-in games chest,
+    or, without one, `long` metres deep (along y)."""
     panel = getattr(F, wood)
     up = None if wood == "maple" else 2  # the photos' grain stands upright
-    mark("table", w=s, d=s, h=s * 0.7)
+    long = long or s
+    mark("table", w=s, d=long, h=s * 0.7)
     h = s * .7
     for i in (-1,1):
         for j in (-1,1):
-            box(i*(s/2-.072),j*(s/2-.072),.036,.068,.068,.072,F.black_plastic,.004)
+            box(i*(s/2-.072),j*(long/2-.072),.036,.068,.068,.072,F.black_plastic,.004)
     if not lid:
-        box(0,0,(h+.072-.024)/2,s-.006,s-.006,h-.024-.072,panel,.003,along=up)
-        box(0,0,h-.021,s-.009,s-.009,.006,F.edge_band,.001)
-        box(0,0,h-.009,s,s,.018,panel,.004)
+        box(0,0,(h+.072-.024)/2,s-.006,long-.006,h-.024-.072,panel,.003,along=up)
+        box(0,0,h-.021,s-.009,long-.009,.006,F.edge_band,.001)
+        box(0,0,h-.009,s,long,.018,panel,.004)
         return
     # The recessed false bottom keeps the game pieces within reach.
     box(0,0,(h+.072-.096)/2,s-.006,s-.006,h-.096-.072,panel,.003,along=up)

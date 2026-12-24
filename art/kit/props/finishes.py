@@ -221,9 +221,9 @@ SPECS = {
     "honey": (timber, ("Honey oak", (3.9, 6.3, 6.7), 0.45, 0.12), {}),
     "maple": (timber, ("School maple", (3.95, 8.0, 11.0), 0.44, 0.12), {}),
     # Pale laminates with a printed ash grain: grey-beige, and whitewashed.
-    "greige": (timber, ("Greige ash", (3.7, 10.2, 20.6), 0.5, 0.05), {}),
+    "greige": (timber, ("Greige ash", (2.7, 7.5, 14.9), 0.5, 0.05), {}),
     "whitewash": (timber, ("Whitewashed ash", (5.7, 17.8, 38.0), 0.5, 0.05), {}),
-    "door_walnut": (timber, ("Door walnut", (0.5, 0.9, 1.25), 0.48, 0.12), {}),
+    "door_walnut": (timber, ("Door walnut", (0.82, 1.5, 2.3), 0.48, 0.12), {}),
     "window_frame": (material, ("Window frame silver", "c3c6c5", 0.5, 0.25), {}),
     "door_oak": (timber, ("Door oak", (2.0, 2.5, 2.5), 0.4, 0.2), {}),
     # A canoe's split cedar sheathing: pale and warm, unvarnished.

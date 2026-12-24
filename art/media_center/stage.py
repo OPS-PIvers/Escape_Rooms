@@ -88,7 +88,7 @@ class Media(Rules):
     switched = {"lights", "office-light"}
     zoned = {"building", "floor", "lights", "furniture"}
     welded = frozenset({"building"})
-    moved_charts = frozenset({"cart-door-l", "cart-door-r"})
+    moved_charts = frozenset({"cart-door-l", "cart-door-r", "lab-door", "door-office", "door-a"})
     # Light bounces for real between the walls, the tables and the carpet.
     bounced = True
     print_image = Path(__file__).with_name("materials.png")
@@ -129,6 +129,11 @@ class Media(Rules):
             # one to the other. Light them from further along.
             corner = (abs(points[:, 3:5]).min(axis=1) > .3) & (abs(points[:, 5]) < .1)
             points[corner, 2] = points[corner, 2].clip(1.4, 2.5)
+        if name in ("lab-door", "door-office", "door-a"):
+            # A leaf's edges are baked a hair from the jamb, but only seen
+            # when it stands open: light them out in front of the wall.
+            edge = abs(points[:, 4]) > .6
+            points[edge, 0] += .4
         if name in ("cart-door-l", "cart-door-r"):
             # Modelled standing open, but first seen shut: the outside gets
             # the light of a closed pair, the inside that of the open cart.
@@ -199,7 +204,10 @@ class Media(Rules):
 
     def thin(self, obj, name, mat):
         # The counter stools' rods: each is a third of a light sample wide,
-        # and eight stools of them smudge the floor.
+        # and eight stools of them smudge the floor. A print taped flat to a
+        # wall would leave a dark smear beside it.
+        if name in ("dressing", "office-quixote"):
+            return name != "dressing" or obj.startswith("Print")
         return name.startswith("stool-1") and len(name) == 8 and not obj.startswith("Stool shell")
 
     def table_top(self, obj, name, mat):

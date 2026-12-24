@@ -49,7 +49,7 @@ PROPS += [
     ("sectional", seating.sectional, (1.0, -1.0, 0.8)),
     ("face-out shelf", shelving.face_out_shelf),
     ("lounge chair", seating.lounge_chair),
-    ("red tub chair", lambda: seating.lounge_chair(seating.F.chair_red)),
+    ("club chair", seating.club_chair),
     ("wing chair", seating.wing_chair),
     ("wing chair ash", lambda: seating.wing_chair(seating.F.chair_ash)),
     ("wing chair back", seating.wing_chair, (.9, 1.1, .75)),

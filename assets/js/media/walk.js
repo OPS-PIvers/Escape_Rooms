@@ -68,7 +68,7 @@ const BOOTH_X = 8.28;
 // middle of the reading group, the games chest and the other low table.
 export const READING = { x: 3, z: 4.1 };
 export const CHEST = { x: 3.38, z: 3.92 };
-const LOW_TABLE = { x: 2.62, z: 4.28 };
+const LOW_TABLE = { x: 2.62, z: 4.1, d: .49 };  // the long one
 const LOUNGE_XS = [11.33, 12.35, 13.37];
 const LOUNGE_ROWS = [-0.32, -2.54, -3.94, -5.75];
 const OVALS = [-1.44, -4.85];
@@ -165,7 +165,7 @@ function build() {
   const lounge = (a,b,c,d) => BP(x+a,x+b,-z-d,-z-c,"sofa");
   out.push(lounge(-1.97, .6, -2.11, -.96), lounge(-1.97,-.82,-.96,-.14),
     lounge(-.6,1.97,.96,2.11), lounge(.82,1.97,.14,.96));
-  for (const t of [CHEST, LOW_TABLE]) out.push(BP(t.x - .31, t.x + .31, -t.z - .31, -t.z + .31, "sofa"));
+  for (const t of [CHEST, LOW_TABLE]) out.push(BP(t.x - .31, t.x + .31, -t.z - (t.d ?? .31), -t.z + (t.d ?? .31), "sofa"));
   for (const y of CLASS_ROWS) for (const x of CLASS_COLS) out.push(BP(x - 0.9, x + 0.9, y - 0.3, y + 0.3));
   for (const [x, y] of HIGHTOPS) out.push(BP(x - 0.5, x + 0.5, y - 1.125, y + 1.125));
   for (const [x, y] of LOWER) out.push(BP(x - 0.45, x + 0.45, y - 0.45, y + 0.45));

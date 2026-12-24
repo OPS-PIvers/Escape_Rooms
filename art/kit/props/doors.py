@@ -33,8 +33,9 @@ def door_closer(h, open_=0.0):
     face, with a jointed arm. Shut, the arm lies folded along the head. On a
     leaf that stands open the forearm reaches back to its shoe on the frame."""
     box(0.32, -0.05, h - 0.09, 0.3, 0.055, 0.065, F.alu, 0.01)
-    p, z = (0.4, -0.055), h - 0.05
-    cyl(*p, z - 0.006, 0.014, 0.022, F.alu, n=16)
+    # Open, the arm crosses over the top of the leaf.
+    p, z = (0.4, -0.055), h + 0.012 if open_ else h - 0.05
+    cyl(*p, (h - 0.07 + z + 0.009) / 2, 0.012, z + 0.009 - h + 0.07, F.alu, n=16)
     if open_:
         # The shoe is screwed to the face of the frame. Find it from the leaf,
         # which has turned about its knuckles (see hang), then the elbow.
@@ -47,7 +48,7 @@ def door_closer(h, open_=0.0):
         along = (first ** 2 - second ** 2 + far ** 2) / (2 * far)
         off = sqrt(max(0.0, first ** 2 - along ** 2))
         elbow = min(((p[0] + (dx * along + t * dy * off) / far, p[1] + (dy * along - t * dx * off) / far) for t in (-1, 1)))
-        shoe = (*s, h + 0.026)
+        shoe = (*s, h + 0.03)
         with group(shoe, rot=(0, 0, -open_)):
             box(0, 0.004, 0, 0.07, 0.012, 0.03, F.alu, 0.003)
     else:

@@ -18,7 +18,7 @@ from props.decor import backpack, flag, jigsaw, pinned, poster_frame, recycling_
 from props.electronics import display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
 from props import workspace, finishes as F
-from props.seating import high_back_chair, lounge_chair, poly_chair, sectional, booth_bench, wing_chair, wire_stool
+from props.seating import club_chair, high_back_chair, poly_chair, sectional, booth_bench, wing_chair, wire_stool
 from props.seating import nesting_chair as mesh_chair
 from props.shelving import bookcase, cover_stand, face_out_shelf, ream_shelf
 from props.tables import (
@@ -128,7 +128,7 @@ BOOTH_X = 8.28
 LOUNGE_XS = (11.33, 12.35, 13.37)  # the three chairs of each row
 LOUNGE_ROWS = ((-0.32, 0.0), (-2.54, pi), (-3.94, 0.0), (-5.75, pi))  # (y, facing)
 OVALS = (-1.44, -4.85)
-# Mostly navy, a grey pair side by side and a red tub at the end of a row,
+# Mostly navy, a grey pair side by side and a boxy red one at a row's end,
 # as they stand in the photos.
 LOUNGE_CLOTH = {2: "chair_red", 4: "chair_ash", 5: "chair_ash", 11: "chair_red"}
 PRIVACY = ((13.8, -6.68, 0.46), (13.8, -8.65, 0.30))  # x, y, how far to its right the table stands
@@ -137,7 +137,7 @@ PRIVACY = ((13.8, -6.68, 0.46), (13.8, -8.65, 0.30))  # x, y, how far to its rig
 # assets/js/media/walk.js). Keep every shelf attached to its L.
 READING = (3.0, -4.1)
 CHEST = (READING[0] + 0.38, READING[1] + 0.18)
-LOW_TABLE = (READING[0] - 0.38, READING[1] - 0.18)
+LOW_TABLE = (READING[0] - 0.38, READING[1])  # the long one, 0.62 x 0.98
 SECTIONALS = ((READING[0]-.5, READING[1]+1.35, 0.0), (READING[0]+.5, READING[1]-1.35, pi))
 # How each high-top stool was left: how far it was pulled out, slid along
 # the table and turned. Nobody tucks them all in square.
@@ -201,7 +201,7 @@ def lounge(c):
             turn = -side * 0.2 * (1 if face == 0.0 else -1)
             with item(f"lounge-{k}"), group((x + rng.uniform(-0.03, 0.03), y, 0), rot=(0, 0, face + turn + rng.uniform(-0.04, 0.04))):
                 cloth = getattr(F, LOUNGE_CLOTH.get(k, "chair_navy"))
-                (lounge_chair if cloth is F.chair_red else wing_chair)(cloth)
+                (club_chair if cloth is F.chair_red else wing_chair)(cloth)
             k += 1
     for i, y in enumerate(OVALS):
         with item(f"lounge-table-{i}"), group((LOUNGE_XS[1], y, 0)):
@@ -233,7 +233,7 @@ def lounge(c):
             with group((-0.26 if n else 0.62, -0.05, 1.0), rot=(0, 0, -0.07)):
                 cover_stand(order[9], 0.86, boards=COVERS)
     with item("table-low"), group((*LOW_TABLE, 0), rot=(0, 0, 0.05)):
-        cube_table(wood="greige")
+        cube_table(wood="greige", long=0.98)
     with item("game-chest"), group((*CHEST, 0)):
         cube_table(lid="game-lid", wood="greige")
         with item("game-pieces"),group((.156,0,.34)):

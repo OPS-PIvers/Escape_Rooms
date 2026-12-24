@@ -263,7 +263,7 @@ def ceilings():
         panel((a + b) / 2, (SOUTH_Y + PLAN_Y0) / 2, power=54)
     with item("office-light"):
         a, b = OFFICES[1]
-        panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=58, lens=office_led)
+        panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=80, lens=office_led)
 
 
 def window_bay(a, b, drops, seed):
