@@ -107,7 +107,7 @@ export function satchel(scene) {
   // Envelope on the near side. The carbon rises with it as the bag opens.
   const papers = add(bag, new T.Group(), 0, 0.126, 0);
   panel(papers, 0.309, 0.173, 0.049, standard(0x503426), 0, -0.003, -0.026);
-  panel(papers, 0.295, 0.182, 0.004, standard(0x354a7c), -0.011, 0.052, 0.008).rotation.z = -0.06;
+  panel(papers, 0.295, 0.182, 0.004, standard(0x354a7c), -0.011, 0.045, 0.008).rotation.z = -0.06;
   const envelope = canvasMap(
     360,
     200,

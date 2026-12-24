@@ -324,8 +324,10 @@ export function cloakroom(scene, parts) {
     add(g, mesh(new T.CircleGeometry(0.055, 20), horn), 0.181 * s, -0.752, 0.194).rotation.x = Math.PI / 2;
   }
   // Just the ribbed head and thumb switch show above the welt.
-  const torch = add(g, new T.Group(), 0.097, -0.6, 0.223);
-  torch.rotation.z = -0.17;
+  // It rests against the coat inside the welt and leans out toward the top.
+  const rest = front(body, 0.097, -0.6), slope = (front(body, 0.107, -0.54) - rest) / 0.06;
+  const torch = add(g, new T.Group(), 0.097, -0.6, rest);
+  torch.rotation.set(Math.atan(slope + 0.13), 0, -0.17);
   const steel = standard(0xb3a185, 0.6, 0.28),
     rubber = standard(0x8f8a7e, 0.55, 0.36),
     seam = standard(0x1d1b17, 0.1, 0.7);
@@ -354,18 +356,20 @@ export function cloakroom(scene, parts) {
   // The welt of the pocket: a strip of the same tweed lying on the coat's
   // curve, eased out over the torch, with a row of stitches along its top.
   const across = (x, y) => [0.101 + 0.9926 * x - 0.1217 * y, -0.602 + 0.1217 * x + 0.9926 * y];
-  const proud = (x) => 0.0035 + 0.019 * Math.exp(-(((x + 0.004) / 0.03) ** 2));
+  const proud = (x) => 0.0035 + 0.032 * Math.exp(-(((x + 0.004) / 0.03) ** 2));
   const welt = new T.BoxGeometry(0.094, 0.04, 0.007, 22, 8, 1);
-  const { position } = welt.attributes;
+  const { position, uv } = welt.attributes;
   for (let i = 0; i < position.count; i++) {
     const lx = position.getX(i), ly = position.getY(i);
     const [x, y] = across(lx, ly);
     // Its edges are turned under.
     const edge = Math.min(0.047 - Math.abs(lx), 0.02 - Math.abs(ly));
     position.setXYZ(i, x, y, front(body, x, y) + proud(lx) + position.getZ(i) * (edge < 0.001 ? 0.35 : 1));
+    // The weave runs at the coat's own scale.
+    uv.setXY(i, lx * 4.4, ly * 4.4);
   }
   welt.computeVertexNormals();
-  welt.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(position.count * 3).fill(0.86), 3));
+  welt.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(position.count * 3).fill(0.93), 3));
   add(g, mesh(welt, wool));
   const stitches = [...Array(13)].map((_, i) => {
     const lx = (i / 12 - 0.5) * 0.084, [x, y] = across(lx, 0.0135);
