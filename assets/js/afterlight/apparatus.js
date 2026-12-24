@@ -3,8 +3,9 @@ import {drawStrain} from "./exhibits.js";
 import {prints} from "./prints.js";
 import {asset} from "../archiveModel.js";
 import * as T from "../../vendor/three.module.min.js";
-import {fan} from "./instruments.js";
-import {cranks,keyLog,frameMarks,frameTime,watchMinutes,offsets,tideHeight,trace, codes, letters, sectorName, marks, landmarks} from "./case.js";
+import {interlock} from "./interlock.js";
+import {assemble,turned,trim,shadows,at,scarlet} from "./trim.js";
+import {cranks,keyLog,frameMarks,frameTime,watchMinutes,offsets,tideHeight, codes, letters, sectorName, marks, landmarks} from "./case.js";
 
 const v = (...a) => new T.Vector3(...a);
 function label(part,width,height,scale,position,rotation,paint){
@@ -254,7 +255,7 @@ function exhibitFaces(parts,c){
       }`});
   const held=new T.Group();held.position.copy(centre);parts.polar.add(held);
   const glass=new T.Group();held.add(glass);
-  for(const z of [0,.083]){
+  for(const z of [-.0415,.0415]){
     const pane=new T.Mesh(new T.ShapeGeometry(edge),film);
     pane.rotation.y=-Math.PI/2;pane.position.set(-.0052,0,z);pane.name="polar";pane.userData.print=true;glass.add(pane);
   }
@@ -299,7 +300,7 @@ ${prints.locker?"":`float l=pow(dot(c,vec3(.3,.55,.15)),.62);
   if(prints.locker)new T.TextureLoader().load(asset(prints.locker),map=>{map.colorSpace=T.SRGBColorSpace;mesh.material.uniforms.picture.value=map});
   return mesh;
 }
-export function apparatus(scene,parts,c,dye,view){
+export function apparatus(scene,parts,c,dye,view,probe){
   printed(parts,c);notices(parts);snapshot(parts,view);
   const strain=exhibitFaces(parts,c);
   parts["mov-trialkey"].visible=c.cause!==2;
@@ -307,9 +308,6 @@ export function apparatus(scene,parts,c,dye,view){
   const frameAt=i=>5.437+((exposures-1)/2-i)*apart;
   const sheets=[false,true].map(printed=>c.order.map((_,i)=>label(parts.negative,wide,.249,1470,
     v(-1.589,1.343,frameAt(i)),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i,printed))));
-  const group=new T.Group();
-  group.name="optics";
-  scene.add(group);
   const rayTargets=[];
   // Nothing to see, only something to press.
   const touch=(parent,w,h,d,x,y,z,name)=>{
@@ -348,67 +346,32 @@ export function apparatus(scene,parts,c,dye,view){
   const stylus=mount(parts.tide,new T.CylinderGeometry(.0011,.0022,arm.length(),12),0x58655e,...pen.clone().addScaledVector(arm,.5).toArray());
   stylus.quaternion.setFromUnitVectors(v(0,1,0),arm.normalize());
   mount(parts.tide,new T.SphereGeometry(.007,12,8),0xb7311e,...pen.toArray());
-  // Board XY in the puzzle maps onto the ZY plane of the east wall.
-  const pos=k=>v(3.223,1.724-Math.floor(k/5)*.16,.379+(k%5-2)*.16);
-  const mirrors=c.board.posts.map((k,i)=>{
-    const p=pos(k);
-    const obj=mount(group,new T.BoxGeometry(.018,.036,.141),0xb7ecf1,...p.toArray(),"mirror"+i);
-    mount(group,new T.TorusGeometry(.064,.003,8,48),0x678181,p.x+.018,p.y,p.z).rotation.y=-Math.PI/2;
-    label(group,.047,.029,1500,v(p.x-.009,p.y+.063,p.z-.05),[0,-Math.PI/2,0],(g,h)=>{
-      paper(g,h);g.font="bold 478px monospace";g.fillText(i+1,500,h/2);
+  // The interlock's mirrors are pressed where they stand.
+  const duplex=interlock(c,probe),group=duplex.group;scene.add(group);
+  c.board.posts.forEach((k,i)=>{
+    const x=(k%5-2)*.16,y=(2-Math.floor(k/5))*.16;
+    touch(group,.135,.135,.05,x,y,.028,"mirror"+i);
+    touch(group,.14,.07,.14,(i-2)*.236,-.375,.2525,"mirror"+i);
+    label(group,.030,.022,2000,v(x-.0625,y+.0660,.0022),[0,0,0],(g,h)=>{
+      g.fillStyle="#141b1c";g.fillRect(0,0,1000,h);
+      g.fillStyle="#cfc9b4";g.font="bold 600px monospace";g.fillText(i+1,500,h*.54);
     });
-    return obj;
   });
-  const cells=c.board.cells.map(k=>{
-    const obj=mount(group,new T.TorusGeometry(.045,.011,12,48),0xffb944,...pos(k).toArray());
-    obj.rotation.y=-Math.PI/2;return obj;
-  });
-  const source=mount(group,new T.SphereGeometry(.021),0x68f9fe,3.197,1.724-c.board.entry*.16,-.078);
-  const dest=mount(group,new T.SphereGeometry(.021),0xe69940,3.197,1.724-c.board.exit*.16,.836);
-  const beam=new T.Group();
-  group.add(beam);
-  const rayMat=new T.MeshBasicMaterial({color:0x87ffff});
-  const beamGeo=new T.CylinderGeometry(.005,.005,1,8);
-  const glowMat=new T.MeshBasicMaterial({color:0x29d8ed,transparent:true,opacity:.21,blending:T.AdditiveBlending,depthWrite:false});
-  const glowGeo=new T.CylinderGeometry(.022,.022,1,8);
-  // The wrong lens lets each colour go its own way.
-  const splitMat=[0xff5a48,0x63ff7f,0x5c8dff].map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));
-  const splitGeo=new T.CylinderGeometry(.0032,.0032,1,6);
-  function ray(a,b,geo,mat){
-    const rod=new T.Mesh(geo,mat);
-    rod.position.lerpVectors(a,b,.5);rod.scale.y=a.distanceTo(b);
-    rod.quaternion.setFromUnitVectors(v(0,1,0),b.clone().sub(a).normalize());
-    beam.add(rod);
-  }
   let last="";
   function update(s){
-    const wrong=s.fitted&&s.lens!==c.batch,key=[s.fitted,wrong,...s.mirrors].join();
+    const key=[s.fitted,s.lens,...s.mirrors].join();
     if(last===key)return;
     last=key;
-    beam.clear();
     parts.insert.visible=s.fitted;
-    source.material.color.setHex(s.fitted?0x92ffff:0x236479);
-    mirrors.forEach((m,i)=>{
-      const n=s.mirrors[i];
-      m.rotation.x=[0,-Math.PI/4,Math.PI/4][n];
-      m.material.color.setHex(n?0xe9feff:0x587475);
-      m.scale.y=n?1:.28;
-    });
-    if(!s.fitted){photometers.forEach(turn=>turn(-1.87));return}
-    const path=trace(c.board,s.mirrors),live=k=>!wrong&&path.lit.has(k),at=([x,y])=>v(3.206,1.724-y*.16,.379+(x-2)*.16);
-    cells.forEach((m,i)=>m.material.color.setHex(live(c.board.cells[i])?0x5aff97:0xffb944));
-    photometers.forEach((turn,i)=>turn(live(c.board.cells[i])?1.41:-1.63));
-    dest.material.color.setHex(path.ok&&!wrong?0x5aff97:0xe69940);
-    if(wrong)return [.042,0,-.042].forEach((k,n)=>{
-      const points=fan(path.points,k).map(at);
-      for(let i=1;i<points.length;i++)if(points[i].distanceTo(points[i-1])>.001)ray(points[i-1],points[i],splitGeo,splitMat[n]);
-    });
-    const points=path.points.map(at);
-    for(let i=1;i<points.length;i++){
-      ray(points[i-1],points[i],beamGeo,rayMat);ray(points[i-1],points[i],glowGeo,glowMat);
-    }
+    duplex.set(s);
+    photometers.forEach((turn,i)=>turn(s.fitted?(duplex.lights(s,c.board.cells[i])?1.41:-1.63):-1.87));
   }
-  const pin=mount(parts.chart,new T.SphereGeometry(.023,18,12),0xb9321a,-3.585,0,0);
+  // A turned drawing pin with a long neck, and its shadow on the chart.
+  const pin=mount(parts.chart,assemble([
+    [turned([[.0125,.0004],[.0128,.0030],[.0105,.0046],[.0062,.0060],[.0056,.0130],[.0066,.0185],[.0116,.0215],[.0136,.0250],[.0132,.0285],[.0100,.0312],[.0045,.0326],[0,.0328]],40),scarlet],
+  ]),0xffffff,-3.5985,0,0);
+  pin.material=trim(probe,2.2);pin.rotation.y=Math.PI/2;pin.scale.setScalar(1.25);
+  pin.add(shadows(.0125,[at(.002,0,.0006)],.006));
   const needle=mount(parts.radio,new T.BoxGeometry(.004,.132,.004),0xd5301d,-3.119,1.268,0);
   // A round tube behind its clips: bright along the middle, dim at the edges
   // and toward each cap.
@@ -440,15 +403,23 @@ export function apparatus(scene,parts,c,dye,view){
   // on the reader can all be pressed where they are.
   const wheels=[0,1,2].map(i=>{
     const x=-1.968-.088*i;let shown=0;
-    const digit=label(parts["mov-locker"],.034,.044,1500,v(x,1.058,2.7035),[0,Math.PI,0],()=>{});
+    const digit=label(parts["mov-locker"],.056,.056,1500,v(x,1.058,2.7035),[0,Math.PI,0],()=>{});
+    // The wheel fills its round window and falls away into the dark above and below.
+    const face=digit.geometry=new T.RingGeometry(.0001,.0278,48,10),shade=[];
+    for(let i=0;i<face.attributes.position.count;i++){
+      const y=face.attributes.position.getY(i),edge=Math.max(0,1-Math.hypot(face.attributes.position.getX(i),y)/.0278);
+      const k=Math.max(.04,1-(y/.0285)**2)**1.1*(y>0?.86:1)*Math.min(1,.55+edge*3);face.attributes.uv.setXY(i,.5+face.attributes.position.getX(i)/.056,.5+y/.056);shade.push(k,k,k*.98);
+    }
+    face.setAttribute("color",new T.Float32BufferAttribute(shade,3));digit.material.vertexColors=true;
     const ctx=digit.material.map.image.getContext("2d");
     touch(parts["mov-locker"],.08,.10,.03,x,1.058,2.705,"wheel"+i);
     return n=>{
       if(n===shown)return;shown=n;
       ctx.setTransform(1,0,0,1,0,0);const {width:w,height:h}=ctx.canvas;
       ctx.fillStyle="#e7dcbd";ctx.fillRect(0,0,w,h);
-      ctx.fillStyle="#1d2526";ctx.font=`bold ${Math.round(h*.86)}px monospace`;ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillText(n,w/2,h*.54);digit.material.map.needsUpdate=true;
+      ctx.fillStyle="#1d2526";ctx.font=`bold ${Math.round(h*.60)}px monospace`;ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(n,w/2,h*.525);ctx.globalAlpha=.8;ctx.fillText(n===1?7:n-1,w/2,-h*.10);ctx.fillText(n===7?1:n+1,w/2,h*1.13);ctx.globalAlpha=1;
+      digit.material.map.needsUpdate=true;
     };
   });
   for(let i=0;i<3;i++)touch(parts.rack,.05,.05,.03,-.296+.065*i,.972,-.708,"filter"+i);
@@ -456,6 +427,10 @@ export function apparatus(scene,parts,c,dye,view){
   // The filter colours the light coming through the reader's opal.
   const glow=new T.Mesh(new T.PlaneGeometry(.832,.514),new T.MeshBasicMaterial({blending:T.MultiplyBlending,transparent:true,depthWrite:false,toneMapped:false}));
   glow.position.set(-1.6117,1.368,5.437);glow.rotation.y=Math.PI/2;glow.raycast=()=>{};parts.viewer.add(glow);
+  // The light comes through the sprocket holes the same colour as round the film.
+  const holes=new T.InstancedMesh(new T.PlaneGeometry(.0142,.0182),new T.MeshBasicMaterial(),56),spot=new T.Object3D();
+  for(let i=0;i<56;i++){spot.position.set(-1.5884,i<28?1.191:1.489,5.780-(i%28)*.025);spot.rotation.y=Math.PI/2;spot.updateMatrix();holes.setMatrixAt(i,spot.matrix)}
+  holes.raycast=()=>{};holes.frustumCulled=false;parts.negative.add(holes);
   c.order.forEach((_,i)=>touch(parts.negative,.01,.25,wide,-1.583,1.343,frameAt(i),"frame"+i));
   // One falling drop, and the chip standing in the flask it falls into.
   const dyes=[0xe88a1c,0xc42c4c,0x22a4b4],drop=mount(parts.bath,new T.SphereGeometry(.0058,14,10),dyes[0],-1.115,1.367,-.803);
@@ -484,7 +459,7 @@ export function apparatus(scene,parts,c,dye,view){
     pin.position.y=1.71+.817/2-1.16*(129+193*Math.floor(s.plot/3))/1000;
     pin.position.z=1.77-1.16*(377+260*(s.plot%3)-500)/1000;
     needle.position.z=.145-(s.dial-70)*.0086;
-    let changing=false;
+    let changing=duplex.turn(s,dt);
     function step(a,b,rate){
       const n=Math.sign(b-a)*Math.min(dt*rate,Math.abs(b-a))+a;
       if(n!==a)changing=true;
@@ -499,7 +474,8 @@ export function apparatus(scene,parts,c,dye,view){
       turnAbout(parts["mov-"+name+"wheel"],v(0,1.045,plane),v(0,0,1),spin*4.1);
       for(const piece of ["","glass","wheel"]){
         const leaf=parts["mov-"+name+piece];
-        leaf.position.x=(piece==="wheel"?leaf.position.x:0)-1.485*slide;
+        // Its edge stays in the slot, so an open door still looks like one.
+        leaf.position.x=(piece==="wheel"?leaf.position.x:0)-1.312*slide;
         // The fittings stand proud of the wall the leaf slides into, so it
         // flattens a little about its own plane on the way.
         leaf.scale.z=1-.5*Math.min(1,slide*2.4);
@@ -549,10 +525,11 @@ export function apparatus(scene,parts,c,dye,view){
     parts["mov-film"].visible=!s.film;
     parts.negative.visible=s.loaded;
     glow.visible=s.loaded&&!s.developed;glow.material.color.setHex([0xffc27a,0x8fe6ee,0xc9a2f2][s.filter]);
+    if(s.developed)holes.material.color.setHex(0xe9dfc4);else holes.material.color.setHex([0xeeb06a,0x84d2d8,0xb993dd][s.filter]);
     parts.negative.position.z=s.developed?0:-(s.shift-c.shift)*.014;
     sheets.forEach((set,n)=>set.forEach((frame,i)=>{
       frame.visible=!!n===s.developed;
-      const gain=s.developed?(s.frame===i?1.25:.64):(s.filter===c.filter?.32:.07);
+      const gain=s.developed?(s.frame===i?1.5:.8):(s.filter===c.filter?.95:.34);
       frame.material.color.setHex(s.developed?0xffffff:filters[s.filter]).multiplyScalar(gain);
     }));
     cabinet.forEach(([a,b],i)=>{

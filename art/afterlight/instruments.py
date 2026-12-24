@@ -2,7 +2,7 @@
 from workshop import *
 from fittings import *
 from stores import shelf, reagent
-from watch import scroll, band, towel, wet_floor
+from watch import scroll, band, towel
 
 def tuning_knob(r=.076):
     """A weighted tuning wheel, axis along Y: calibrated skirt, milled rim,
@@ -67,8 +67,11 @@ def recorder():
         box(0,-.283,.22,.419,.002,.187,linen)
         # The in-game chart, stylus and tide gauge all read the same trace.
         cyl(-.203,-.289,.291,.014,.017,steel,front)
-        plaque('T I D E    /    04',0,-.202,.039,.285,.057)
-        knob(.24,-.203,.038,.023)
+        # It stands in a drip tray, so nothing on its face reaches the bench.
+        box(0,-.0385,.0075,.624,.411,.015,iron,.004)
+        for s in (-1,1):box(0,-.0385+s*.202,.0185,.624,.007,.022,iron,.002);box(s*.3085,-.0385,.0185,.007,.411,.022,iron,.002)
+        plaque('T I D E    /    04',0,-.202,.058,.262,.044)
+        knob(.24,-.203,.060,.021)
         for s in (-1,1):
             tube([(s*.221,.135,.369),(s*.221,.123,.481),(s*.221,-.126,.481),(s*.221,-.126,.369)],.011,iron)
         # The gauge stands on its own copper riser, flanged to the bench.
@@ -201,8 +204,8 @@ def optical():
         for i in range(5):
             x=i*.236-.472
             cyl(x,-.443,.105,.064,.051,black)
+            # The bar on top is live: it turns with its mirror (interlock.js).
             cyl(x,-.443,.135,.051,.012,brass)
-            box(x,-.443,.143,.068,.007,.004,ink,0,(0,0,i*.75))
             typeface('M'+str(i+1),x,-.557,.0425,.028)
         # Its flex drops off the back of the cabinet, lies along the bench and
         # climbs to the outlet on the splashback.
@@ -380,8 +383,12 @@ def walls():
             # protected switch block behind the coastal receiver.
             for i in range(2):
                 x=.543+.081*i
-                cyl(x,.311,1.128,.012,1.934,copper)
+                # Up out of a flange on the bench, into a tee box under the main.
+                cyl(x,.311,1.036,.012,2.062,copper)
+                cyl(x,.311,.0065,.026,.011,brass,b=.002)
                 for z in (.489,.661,.999,1.44,1.9):cyl(x,.311,z,.017,.024,iron)
+            box(.5835,.303,2.068,.176,.088,.070,teal,.008)
+            for s in (-1,1):screw(.5835+s*.068,.2575,2.068,.006)
             box(.478,.284,.841,.479,.089,.211,teal,.012)
             for i,t in enumerate(["MOTH","TOWER"]):
                 x=.378+i*.201
@@ -438,7 +445,6 @@ def walls():
         with group((0,-.019,1.704),(0,0,0),(.87,.95,.97)):hung_coat(oilskin,lining)
         with group((.045,-.215,0),(0,0,.16)):boots()
     with item('bucket'),up_close(),group((-3.44,-2.86,0),(0,0,pi/2+.35)):bucket_and_mop()
-    with item('puddles'):wet_floor()
     from props.museum import fire_extinguisher
     with item('extinguisher'),up_close(),group((3.735,-2.86,0),(0,0,-pi/2)):
         fire_extinguisher(card=False)

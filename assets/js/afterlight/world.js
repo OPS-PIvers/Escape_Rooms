@@ -1,5 +1,6 @@
 import {glazing} from "./glazing.js";
 import {liquids,liquidNames} from "./liquids.js";
+import {marks} from "./marks.js";
 import * as T from "../../vendor/three.module.min.js";
 import {soundings} from "./soundings.js";
 import {eyepiece} from "./eyepiece.js";
@@ -34,10 +35,11 @@ export async function world(canvas,c,onProgress) {
   const sky=weather(scene,set.harbour),lens=pilotLens(set,relay);
   const rain=sky.uniforms;
   const pour=liquids(set),pane=glazing(set,panes),movingGlass=fast=>{pour.fast(fast);pane(fast)};
+  scene.add(marks(set));
   const gallery=soundings(scene),finder=eyepiece(set.harbour,c);
   const marine=(s,t,outside,aim,power)=>{gallery(s,t,outside);finder(s,t,aim,power)};
   await document.fonts?.load("61px Note").catch(()=>{});
-  const device=apparatus(scene,set.parts,c,pour.dye,set.harbour);
+  const device=apparatus(scene,set.parts,c,pour.dye,set.harbour,set.uniforms.roomReflection);
   const ray=new T.Raycaster();
   const targets=[...set.meshes,...device.rayTargets];
   ray.far=4.5;

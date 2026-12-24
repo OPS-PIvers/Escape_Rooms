@@ -224,13 +224,15 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .range label{grid-area:label}
 .range strong{grid-area:value;font:bold 1rem var(--mono);color:#fff5dc}
 .range input{grid-area:slide;height:26px;margin:0}
+.range:has(input:focus-visible){outline:3px solid #8adcee;outline-offset:5px;border-radius:4px}
+.range input:focus-visible{outline:none}
 .range button{grid-area:dec;padding:0;font-size:1.15rem}
 .range button:last-child{grid-area:inc}
 .hands{padding-left:15px;position:relative}
 .hands:before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;border-radius:50%;background:var(--gold)}
-.split{display:grid;grid-template-columns:1.12fr 1fr;gap:10px;align-items:center}
+.split{display:grid;grid-template-columns:1fr 1.22fr;gap:10px;align-items:center}
 .split table{font-size:.86rem}
-.split td,.split th{padding:3px 2px}
+.split td,.split th{padding:3px 5px;white-space:nowrap}
 .instrument .drip{display:grid;justify-items:center;gap:5px;padding:7px 4px 8px;border-bottom:4px solid var(--dye)}
 .pips{display:flex;gap:4px}
 .pips b{width:7px;height:12px;border-radius:2px 2px 4px 4px;border:1px solid #ffffff5c}
@@ -294,8 +296,9 @@ dialog.full #feedback{position:absolute;left:50%;bottom:34px;transform:translate
 .finder:active{cursor:grabbing}
 .finder:focus-visible{outline:3px solid #8adcee;outline-offset:14px}
 .finder canvas{width:100%;height:100%;display:block}
+.finder .cross:empty{display:none}
 .finder .cross,.finder .reading{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 1px 4px #000,0 0 12px #000}
-.finder .cross{top:12.5%;width:62%;font:1.02rem/1.25 Letter,Georgia,serif;color:#fff3d8}
+.finder .cross{top:12.5%;max-width:62%;padding:3px 12px 4px;border-radius:6px;background:#0a1319d9;font:1.02rem/1.25 Letter,Georgia,serif;color:#fff3d8}
 .finder .reading{bottom:9%;font:bold .74rem var(--mono);letter-spacing:.09em;color:#ffd9a0}
 .pan{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pan button{padding:0;font-size:1.25rem;line-height:1}

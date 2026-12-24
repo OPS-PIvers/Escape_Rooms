@@ -89,7 +89,16 @@ def projector():
             cyl(.429*s,.09,.864,.132,.246,steel,side,.008)
             cyl(.558*s,.09,.864,.086,.04,black,side,.008)
         with group((0,.084,.84),front):pilot_lens()
-        for x in (-.296,.296):gauge(x,-.193,.414,.087,'A')
+        # Two ammeters, each in a drum on its own cast foot.
+        for x in (-.296,.296):
+            lathe(x,-.150,.254,[(0,0),(.056,0),(.058,.003),(.058,.011),(.054,.015),(.034,.021),(.0265,.034),(.0250,.052),(.0300,.068),(.0420,.082),(0,.086)],teal,56)
+            for i in range(4):
+                a=pi/4+i*pi/2;cyl(x+.045*cos(a),-.150+.045*sin(a),.2705,.0050,.006,steel,n=6)
+            lathe(x,-.111,.414,[(0,-.006),(.050,-.006),(.074,-.002),(.0855,.008),(.0885,.022),(.0885,.076),(0,.076)],teal,72,front)
+            gauge(x,-.193,.414,.087,'A')
+            # Its leads drop from a gland behind and go down through the top.
+            cyl(x,-.098,.392,.0105,.014,brass,front,.002,24)
+            tube([(x,-.092,.392),(x,-.066,.386),(x,-.062,.330),(x,-.064,.250)],.0052,rubber,bezier=True,res=4)
         # The arc's supply: a heavy rubber flex, clamped at both ends.
         with up_close():
             tube(smooth([(.515,.040,.864),(.610,.078,.858),(.690,.090,.760),(.706,.020,.560),(.722,-.086,.360),(.748,-.180,.170),(.722,-.196,.090),(.640,-.180,.075)],9),.0215,rubber,res=5)
@@ -147,7 +156,7 @@ def transmitter():
                 y=-.339+j*.056
                 cyl(x,y,.179,.022,.029,black)
                 cyl(x,y,.195,.017,.003,ivory)
-        for j in range(3):box(0,.036,.795+j*.006,.34,.23,.005,linen,.001,(0,0,R(-.09,.09)))
+        for j in range(3):box(0,.040,.7853+j*.0052,.34,.23,.005,linen,.001,(0,0,R(-.09,.09)))
 
 def projection():
     with group((0,-3.479,0),(0,0,pi)):
@@ -181,9 +190,15 @@ def projection():
                 box(0,y,2.92,4.4,.109,.13,rib,.013)
                 bar((s*2.124,y,2.42),(s*1.648,y,2.89),.053,steel)
             for j in range(3):
-                cyl(s*(1.11+.202*j),-5.55,2.749,.084,3.991,copper if j==1 else steel,front)
+                cyl(s*(1.11+.202*j),-5.55,2.749,.084,3.991,copper if j==1 else steel,front,n=48)
+                # A bolted flange where it goes through each wall.
+                for y,q in ((-7.470,1),(-3.570,-1)):
+                    cyl(s*(1.11+.202*j),y,2.749,.0985,.016,iron,front,.003,48)
+                    cyl(s*(1.11+.202*j),y+q*.016,2.749,.0905,.018,brass,front,.003,48)
             for z in (.129,1.21,2.294):
-                cyl(x*.923,-5.55,z,.032,3.986,copper,front)
+                cyl(x*.923,-5.55,z,.032,3.986,copper,front,n=32)
+                for y,q in ((-7.470,1),(-3.570,-1)):
+                    cyl(x*.923,y,z,.056,.014,iron,front,.003,36);cyl(x*.923,y+q*.012,z,.040,.014,brass,front,.003,32)
             with group((s*1.815,-5.437,0),(0,0,-s*pi/2)):
                 bench(2.468,.881,.781,teal)
                 strip(0,-.048,2.197,1.45,'ff4a22',30,ruby)
@@ -254,17 +269,25 @@ def landing():
         box(0,-8.913,-.113,4.45,2.704,.199,iron)
         for i in range(15):box(0,-7.684-i*.177,-.012,4.39,.17,.029,plank,.005)
         for s in (-1,1):
-            box(s*2.512,-7.573,1.622,.622,.208,3.24,teal)
-            for j in range(4):
-                stanchion(s*2.118,-7.741-j*.809)
+            box(s*2.512,-7.573,1.532,.622,.208,3.064,teal)
+            # The last post of the side is the corner post of the front.
+            for j in range(3):
+                stanchion(s*2.112,-7.741-j*.7983)
             for z in (.46,1.074):
-                cyl(s*2.118,-8.929,z,.024,2.56,galvanised,front)
-                cyl(s*2.118,-7.684,z,.050,.016,galvanised,front,b=.003,n=36)
-                cyl(s*2.118,-7.704,z,.033,.026,galvanised,front,b=.005,n=28)
+                cyl(s*2.112,-8.8925,z,.024,2.487,galvanised,front)
+                cyl(s*2.112,-7.684,z,.050,.016,galvanised,front,b=.003,n=36)
+                cyl(s*2.112,-7.704,z,.033,.026,galvanised,front,b=.005,n=28)
             with group((s*1.622,-7.688,1.834)):bulkhead(0,0,0)
         for i in range(5):
             stanchion(i*1.056-2.112,-10.136)
-        for z in (.46,1.074):cyl(0,-10.136,z,.024,4.291,galvanised,side)
+        for z in (.46,1.074):cyl(0,-10.136,z,.024,4.224,galvanised,side)
+        # A lead flashing runs along the head of the wall, dressed over the edge.
+        box(0,-7.600,3.028,5.64,.154,.088,teal)
+        box(0,-7.585,3.083,5.72,.262,.030,galvanised,.004)
+        box(0,-7.7125,3.052,5.72,.007,.052,galvanised,.002)
+        for i in range(13):
+            box((i-6)*.44,-7.585,3.1005,.022,.262,.006,galvanised,.002)
+            cyl((i-6)*.44+.22,-7.7175,3.046,.0075,.004,steel,front,n=10)
         # Storm screens at both ends, bolted to the wall and braced to the
         # deck, so nobody is blown along the gallery.
         for s in (-1,1):

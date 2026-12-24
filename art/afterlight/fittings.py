@@ -548,18 +548,20 @@ def polariscope():
     knob(.15,-.182,.05,.018)
     plaque('STRAIN   VIEWER',-.03,-.182,.017,.2,.022,brass,ink)
     tube([(.12,.17,.05),(.2,.235,.02),(.05,.28,.012)],.005,rubber,bezier=True)
-    # Three sprung fingers that used to grip the front sheet, and what grips
-    # there now. Both turn with the ring.
+    # Sprung fingers that used to grip the front sheet: one at each side, one
+    # from the top and two from below. They and what they grip turn with the ring.
     with item('mov-ring'):
-        for i in range(3):
-            a=i*tau/3+pi/6
+        for a,tip,lean in ((-pi/2,.0815,0),(pi/2,.0815,0),(0,.0155,0),(pi-.886,.0385,0),(pi+.886,.0385,0)):
             with group((0,-.150,.205),(0,a,0)):
-                box(0,0,.100,.013,.0022,.034,steel,.0006)
-                tube([(0,-.0010,.086),(0,-.0050,.066),(0,-.0045,.050),(0,-.0012,.0405)],.0021,steel,bezier=True,res=4)
-                cyl(0,-.0022,.108,.0042,.0030,brass,front,.0008,20)
+                box(0,0,.103,.013,.0022,.028,steel,.0006)
+                cyl(0,-.0022,.109,.0042,.0030,brass,front,.0008,20)
+                # A leaf spring down to a rubber-tipped hook over the rim.
+                q=.092-tip;x=q*lean
+                tube([(0,-.0010,.092),(x*.4,-.0052,.092-q*.45),(x*.85,-.0060,tip+.003),(x,-.0052,tip)],.0019,steel,bezier=True,res=4)
+                ball(x,-.0046,tip,.0034,.0030,.0046,rubber,n=16)
     with item('mov-held'),group((0,-.150,.205)):
         # Turned about, so the arms come back past the eye.
-        with group((.0415,.0040,0),(0,0,pi)):dark_glasses()
+        with group((0,.0040,0),(0,0,pi)):dark_glasses()
 
 
 def storm_lantern():

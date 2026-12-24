@@ -1,8 +1,9 @@
 """Signs of the people who keep the station: the bearing sight out on the
-gallery, rolled charts, a tea towel, trailing leads and wet boot prints.
+gallery, rolled charts, a tea towel and trailing leads. The wet boot prints
+are drawn by the game (assets/js/afterlight/marks.js).
 Metres; each builds at the origin with its front to -Y."""
 import random
-from math import atan2
+from mathutils import Vector
 from workshop import *
 from forms import loft, sheet
 
@@ -13,7 +14,6 @@ towelling=material('Tea towel linen','d9d4c2',.92)
 stripe_=material('Tea towel stripe','2f5673',.92)
 sash=material('Chart roll','e2d7b8',.78)
 crown_=material('Borosilicate cover','cfe6df',.08,.3,coat=.6)
-film=material('Wet floor film','23292a',.17,.02,coat=.35)
 
 def pelorus(aim=0):
     """A bearing sight on a cast pedestal, with the watch ring on its column."""
@@ -26,7 +26,9 @@ def pelorus(aim=0):
     lathe(0,0,.888,[(0,0),(.050,.001),(.085,.014),(.112,.040),(.126,.072),(.131,.100),(.1375,.104),(.1395,.110),(.1375,.117),(.131,.119),(.127,.117)],brass,80)
     for s in (-1,1):
         cyl(s*.139,0,.968,.014,.020,brass,side,.002,36)
-        tube([(s*.150,0,.968),(s*.158,0,.940),(s*.128,0,.892),(s*.060,0,.874)],.0085,brass,bezier=True,res=4)
+        tube(smooth([(s*.150,0,.972),(s*.163,0,.945),(s*.158,0,.912),(s*.136,0,.886),(s*.106,0,.872),(s*.070,0,.868)],6),.0085,brass)
+        # It is keyed into a boss on the head of the column.
+        cyl(s*.0920,0,.869,.0150,.022,cast,side,.004,36);cyl(s*.1050,0,.8705,.0115,.008,brass,side,.002,32)
     # Bearing ring: every fifth degree cut, every thirtieth numbered.
     lathe(0,0,1.0045,[(.127,-.004),(.127,0),(.088,0),(.088,-.004)],black,96)
     for i in range(72):
@@ -70,10 +72,10 @@ def hood():
     """The sight's canvas hood, thrown over the rail to dry. Rail along X at z=0."""
     r_=random.Random(4);rows=[]
     w=.34
-    for i in range(15):
-        u=i/14-.5;row=[]
-        for k in range(45):
-            t=k/44*.64-.30                       # distance along the cloth, 0 on top
+    for i in range(57):
+        u=i/56-.5;row=[]
+        for k in range(73):
+            t=k/72*.64-.30                       # distance along the cloth, 0 on top
             hang=max(0,abs(t)-.045)
             s=1 if t>0 else -1
             a=max(-.045,min(.045,t))/.045*pi/2
@@ -82,8 +84,16 @@ def hood():
             row.append((u*w*(1-.12*min(1,hang/.2))+.004*sin(t*30+u*6),y+f*s,z+.014*sin(u*7+1)*min(1,hang/.2)*(1 if s>0 else .4)))
         rows.append(row)
     sheet(rows,.0022,canvas_hood)
+    # A row of brass eyelets along the hem, clenched through the cloth.
     for u in (-.33,0,.33):
-        i=int((u+.5)*14);p=rows[i][3];ring(p[0],p[1]-.004,p[2]+.004,.0075,.0022,brass,front,24)
+        # Punched where the cloth lies flattest, on the crest of a fold.
+        def square(i):
+            across=Vector(rows[i+2][5])-Vector(rows[i-2][5]);down=Vector(rows[i][3])-Vector(rows[i][7])
+            return across.cross(down).normalized()
+        middle=round((u+.5)*56);i=max(range(middle-5,middle+6),key=lambda i:abs(square(i).y));p=rows[i][5]
+        with group(p,tuple(square(i).to_track_quat('Y','Z').to_euler())):
+            cyl(0,0,0,.0068,.0052,black,front,.0004,24)
+            for s in (-1,1):ring(0,s*.0022,0,.0085,.0021,brass,front,32)
 
 def scroll(length=.253,r=.021,seed=1,turns=3.4,m=sash):
     """A sheet rolled up on itself, axis along Z, standing on z=0."""
@@ -118,51 +128,3 @@ def towel(w=.15,front_=.33,back=.13,r=.0125):
 
 def lead(points,m=rubber,r=.0042):
     tube(smooth(points,8),r,m,res=3)
-
-def _patch(outline):
-    """A film of water: a flat shape just above the slates."""
-    c=(sum(p[0] for p in outline)/len(outline),sum(p[1] for p in outline)/len(outline))
-    n=len(outline);v=[(*c,.0011)]+[(x,y,.0011) for x,y in outline]
-    area=sum(outline[i][0]*outline[(i+1)%n][1]-outline[(i+1)%n][0]*outline[i][1] for i in range(n))
-    f=[(0,1+i,1+(i+1)%n) if area>0 else (0,1+(i+1)%n,1+i) for i in range(n)]
-    mesh('Water',v,f,film)
-
-def boot_print(x,y,heading,left,wet=1.0,r_=random):
-    """The film a wet wellington leaves: a forefoot broken by its tread, a
-    waist that hardly touches and a heel. It dries from the edges in."""
-    rot=heading-pi/2;c,s=cos(rot),sin(rot);flip=1 if left else -1
-    def blot(cx,cy,rx,ry,n=30,power=2.4):
-        k=.62+.38*wet;ph=[r_.uniform(0,tau) for _ in range(3)];pts=[]
-        for i in range(n):
-            a=i*tau/n;w=1+(.03+.13*(1-wet))*(sin(3*a+ph[0])+.7*sin(5*a+ph[1])+.5*sin(8*a+ph[2]))
-            u=rx*k*w*abs(cos(a))**(2/power)*(1 if cos(a)>=0 else -1);v=ry*k*w*abs(sin(a))**(2/power)*(1 if sin(a)>=0 else -1)
-            u=(cx+u)*flip;v=cy+v
-            pts.append((x+u*c-v*s,y+u*s+v*c))
-        _patch(pts)
-    # Four bands of forefoot between the tread grooves, then the heel.
-    for cy,rx,ry in ((.106,.030,.013),(.078,.041,.0125),(.049,.046,.0135),(.019,.043,.0125),(-.008,.034,.009)):
-        if r_.random()<wet+.25:blot(-.004*(cy-.05)/.05,cy,rx,ry)
-    for cy,rx,ry in ((-.078,.031,.012),(-.106,.030,.013)):
-        if r_.random()<wet+.25:blot(.003,cy,rx,ry)
-
-def puddle(x,y,r,seed,squash=.8):
-    r_=random.Random(seed);ph=[r_.uniform(0,tau) for _ in range(5)]
-    _patch([(x+r*cos(a)*(1+.16*sin(2*a+ph[0])+.10*sin(3*a+ph[1])+.05*sin(7*a+ph[2])),y+squash*r*sin(a)*(1+.13*sin(3*a+ph[3])+.05*sin(6*a+ph[4]))) for a in (i*tau/72 for i in range(72))])
-
-def walk_(points,start,fade,r_,n=0):
-    """Prints along a path, a stride apart, drying as they go."""
-    path=[Vector((*p,0)) for p in points];path=[Vector(p) for p in smooth([tuple(p) for p in path],24)]
-    total=sum((b-a).length for a,b in zip(path,path[1:]));walked=0;gone=.34-start
-    for a,b in zip(path,path[1:]):
-        gone+=(b-a).length;walked+=(b-a).length
-        if gone<.34:continue
-        gone=0;d=(b-a).normalized();h=atan2(d.y,d.x);left=n%2==0;n+=1
-        side_=.075 if left else -.075
-        boot_print(b.x-d.y*side_,b.y+d.x*side_,h+(.10 if left else -.10),left,fade[0]+(fade[1]-fade[0])*walked/total,r_)
-
-def wet_floor():
-    """In off the gallery to the coat peg, then across toward the receiver."""
-    r_=random.Random(12)
-    walk_([(.16,-3.06),(-.20,-2.78),(-.62,-2.70),(-.98,-2.84)],.02,(1,.95),r_)
-    walk_([(-1.06,-2.62),(-1.32,-2.16),(-1.86,-1.62),(-2.42,-1.18),(-2.66,-.78)],.10,(.85,.18),r_,1)
-    puddle(-1.03,-3.02,.17,3,.62);puddle(-.84,-2.90,.040,5);puddle(-1.27,-2.93,.026,8);puddle(-.93,-2.83,.017,9);puddle(-1.16,-2.85,.012,11)

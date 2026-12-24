@@ -135,12 +135,28 @@ if(family>=20){
     albedo*=.8+.34*tarnish+.05*(spot-.5);
     dr=.05+.17*(tarnish-.48)+.07*(spot-.5);
   }else if(family==23){
-    // Riven slate, sealed and mopped. Low areas keep a skin of water.
-    float riven=cloud(at*vec3(5.,5.,7.)),grit=cloud(at*vec3(70.,70.,85.));
-    float damp=smoothstep(.46,.6,cloud(at*vec3(1.35,1.,1.1)+7.));
-    albedo*=(.72+.55*riven+.14*(grit-.5))*(1.-.24*damp);
-    dr=.05+.06*(grit-.5)+.1*(riven-.5)-.1*damp;
-    h=(.0011*riven+.00016*grit*resolve(.012,footprint))*(1.-.75*damp)*facing;
+    // Riven slate, sealed and mopped. Each slab was split from its own block,
+    // so it has its own colour, its own lie, and shallow steps where the
+    // layers let go. Its edges are dressed and worn pale.
+    bool slab=at.z<3.5&&at.y<.02;
+    vec2 q=slab?(at.xz+vec2(3.8,3.4))/vec2(.76,.68):vec2(floor((at.z-3.576)/.491),0.);
+    vec2 id=floor(q),in_=(fract(q)-.5)*vec2(.76,.68);
+    float a1=hash3(vec3(id,1.)),a2=hash3(vec3(id,5.)),a3=hash3(vec3(id,9.));
+    float t=a2*6.28;vec2 u=mat2(cos(t),sin(t),-sin(t),cos(t))*at.xz+id*3.7;
+    float grit=cloud(vec3(u*74.,at.y*74.)),bed=cloud(vec3(u.x*2.3,a1*9.,u.y*5.2)),lie=cloud(vec3(u*9.,a3*7.));
+    float layers=(bed+.07*lie)*(2.6+1.6*a3),part=fract(layers);
+    float ledge=smoothstep(0.,.34,part),level=(floor(layers)+ledge)/4.;
+    vec3 stone=mix(vec3(.90,.98,1.08),mix(vec3(1.10,1.02,.90),vec3(.94,1.06,.98),a3),a2);
+    albedo*=stone*(.98+.62*a1)*(.80+.26*lie+.16*bed+.20*(grit-.5));
+    // Iron in the stone weeps a little rust in one slab out of six.
+    float rust=smoothstep(.46,.78,cloud(vec3(u.x*3.,3.,u.y*8.))+.28*(lie-.5))*(.55+.9*grit)*step(.80,a1);
+    albedo=mix(albedo,vec3(.098,.066,.042),rust*.42);
+    float rim=slab?min(.3768-abs(in_.x),.3368-abs(in_.y)):.2,worn=(1.-smoothstep(.002,.013+.010*lie,rim))*float(slab);
+    albedo=mix(albedo,vec3(.115,.120,.112),worn*.55);
+    // Traffic has polished the way round the island.
+    float path=slab?smoothstep(.95,.25,abs(length(max(abs(at.xz-vec2(0.,-.59))-vec2(1.45,.55),0.))-.62)):0.;
+    dr=.12+.10*(grit-.5)+.12*(lie-.5)+.10*worn-.13*path*(.6+.8*bed);
+    h=(.0016*level+.00035*lie+.00012*grit*resolve(.012,footprint)-.0011*worn*worn)*facing;
   }else if(family==26){
     // Lime plaster under old distemper: trowel sweeps, a fine sand and the
     // odd damp bloom. The octaves are turned, so no square lattice shows.

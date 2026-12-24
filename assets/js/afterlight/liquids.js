@@ -73,7 +73,9 @@ const fragmentShader=`
     vec3 out_=world+d*path;
     vec3 m=vec3(-(out_.x-body.x),0.,-(out_.z-body.z))/girth;
     vec3 away=path>=across-1e-4?refract(d,normalize(m+vec3(0.,1e-4,0.)),1.34):d;
-    if(dot(away,away)<.1)away=reflect(d,normalize(m));
+    // Past the critical angle the ray would turn back inside. Let it slide
+    // along the wall instead, which meets the bent rays without a tear.
+    if(dot(away,away)<.1)away=normalize(d-normalize(m)*dot(d,normalize(m)));
     // What stands behind: the copied frame, read where that line of sight
     // reaches the bench or the wall beyond.
     float throwing=away.y<-1e-3?min(.42,(body.y-.004-out_.y)/away.y):.42;
@@ -98,7 +100,9 @@ const fragmentShader=`
     c0+=kept*vec3(.17,.22,.28)*focus*smoothstep(0.,.03,path);
     vec3 e=reflect(-v,n);
     float fresnel=.021+.979*pow(1.-facing,5.);
-    c0=mix(c0,textureCube(reflection,vec3(-e.x,e.y,e.z)).rgb*1.6,fresnel*(surface>.5?1.:.35));
+    // The copied room is too far off to be mirrored sharply this near: a lamp
+    // housing would land on the liquid as a dark block.
+    c0=mix(c0,textureLod(reflection,vec3(-e.x,e.y,e.z),3.6).rgb*1.6,fresnel*(surface>.5?1.:.35));
     // The meniscus: the lifted edge catches the light as a fine bright line.
     float lip=smoothstep(.006,.0015,abs(world.y-top))*(1.-smoothstep(.86,.99,n.y));
     c0+=lip*(.05+.25*kept)*vec3(.7,.86,1.);

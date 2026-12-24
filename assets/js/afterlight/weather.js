@@ -53,14 +53,15 @@ const shared=`
     float cloud=smoothstep(.44,.72,uv.y);
     c+=vec3(.42,.5,.7)*bolt*cloud*exp(-pow((uv.x-.66)*3.4,2.))*(.25+1.6*c.b);
     float air=.72+.5*noise(vec2(atan(v.x,v.z)*40.,v.y*70.)+time*vec2(1.3,2.7));
-    float beam=shafts(v,lamp)*tower;
+    // Coming straight at the eye a shaft is all glare and no shape.
+    float beam=shafts(v,lamp)*tower*(1.-.72*pow(abs(dot(vec2(cos(sweep),sin(sweep)),normalize(lamp.xz))),14.));
     vec3 tone=mix(vec3(1.,.83,.55),vec3(.93,.97,1.),signal);
     c+=tone*beam*air*.62;
     c+=tone*sea*beam*(.3+gleam);
     vec3 dir=normalize(lamp);
     float off=length(normalize(v)-dir);
     float look=pow(abs(dot(vec2(cos(sweep),sin(sweep)),normalize(dir.xz))),26.);
-    c+=tone*tower*(.00006+.00055*look)/(off*off+.00002);
+    c+=tone*tower*(.00005+.00027*look)/(off*off+.000028);
     c+=tone*tower*look*.055*exp(-off*7.);
     // Moth, set down on the Teeth a little more with everything you do. Far
     // off she is only a spark on her mast. Close in there is a hull under it.

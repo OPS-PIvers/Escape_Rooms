@@ -348,6 +348,14 @@ function sea(){
   surface.add(mesh);
   const moth=vessel(),launch=vessel(true);
   surface.add(moth.boat,launch.boat);
+  // A hundred metres of rain lies between her and the rail: it takes the
+  // edge off every colour and lifts the darks, but not the lamps.
+  const mist=new T.Color(.060,.082,.108),seen=new Set();
+  surface.traverse(o=>{
+    const m=o.material;if(!m?.isMeshStandardMaterial||seen.has(m))return;seen.add(m);
+    const grey=.3*m.color.r+.59*m.color.g+.11*m.color.b;
+    m.color.lerp(new T.Color(grey,grey,grey),.22).lerp(mist,.16);m.emissive.copy(mist).multiplyScalar(.17);
+  });
   const fill=new T.HemisphereLight(0x8fa4c4,0x1f2c33,1.5);
   const rim=new T.DirectionalLight(0xff9c66,1.9);rim.position.set(3,1.6,-5);
   const front=new T.DirectionalLight(0x9fb8dc,.75);front.position.set(-2,4,5);

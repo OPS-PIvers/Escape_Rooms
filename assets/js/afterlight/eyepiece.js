@@ -40,7 +40,7 @@ function build(photo,c){
   // Every lamp hangs in its own squall until you have logged it.
   const lampGlow=new T.ShaderMaterial({uniforms:{on:{value:1}},transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,vertexShader:flat,
     fragmentShader:`uniform float on;varying vec2 u;void main(){float d=length(u-.5)*2.;
-      vec3 c=vec3(1.,.93,.74)*smoothstep(.10,.04,d)*2.2+vec3(1.,.72,.36)*(exp(-d*d*34.)*1.1+exp(-d*5.2)*.34);
+      vec3 c=vec3(1.,.93,.74)*(smoothstep(.055,.020,d)*2.2+exp(-d*d*420.)*.9)+vec3(1.,.72,.36)*(exp(-d*d*90.)*.62+exp(-d*7.4)*.34);
       gl_FragColor=vec4(c*on*smoothstep(1.,.6,d),1.);
       #include <colorspace_fragment>
     }`});
@@ -52,14 +52,17 @@ function build(photo,c){
         gl_FragColor=vec4(vec3(1.,.70,.34)*on*glints*exp(-x*x/(w*w))*exp(-y*2.6)*.75,1.);
         #include <colorspace_fragment>
       }`});
-  const squall=new T.ShaderMaterial({uniforms:{time:{value:0},at:{value:0},thick:{value:1},dark:{value:0},gap:{value:new T.Vector3()}},transparent:true,depthWrite:false,vertexShader:flat,
-    fragmentShader:`uniform float time,at,thick,dark;uniform vec3 gap;varying vec2 u;${fade}
+  const squall=new T.ShaderMaterial({uniforms:{time:{value:0},at:{value:0},thick:{value:1},dark:{value:0},high:{value:3},gap:{value:new T.Vector3()}},transparent:true,depthWrite:false,vertexShader:flat,
+    fragmentShader:`uniform float time,at,thick,dark,high;uniform vec3 gap;varying vec2 u;${fade}
       void main(){vec2 p=(u-.5)*2.;
         float veil=fbm(vec2(u.x*3.+p.y*.7+at,u.y*2.2+time*.22))*.7+fbm(vec2(u.x*17.+p.y*4.,u.y*3.-time*-1.1)+at)*.5;
         float a=smoothstep(1.,.28,length(p*vec2(1.,1.08))+.35*(veil-.55));
         // The rain has parted over the lamp you logged, even where this one's squall crosses it.
         a*=mix(1.,smoothstep(2.0,4.3,length((u-gap.xy)*vec2(9.5,7.4))+.9*(veil-.55)),gap.z);
-        gl_FragColor=vec4(vec3(.056,.079,.108)*(.86+.32*veil)*(1.-.35*dark),a*thick*(.90+.09*veil));
+        // Something dark carries the lamp. Until it is logged there is no telling what.
+        vec2 q=(u-.5)*vec2(9.5,7.4)+vec2(0.,1.7);q.x+=.12*sin(q.y*2.1+time*.8+at);
+        float sway=.25*(veil-.55),body=smoothstep(1.15,.25,length(q/vec2(1.55,.85)-vec2(0.,.62))+sway),stem=smoothstep(.20,.03,abs(q.x)+sway*.3)*smoothstep(.4,1.1,q.y)*smoothstep(high,high-.35,q.y);
+        gl_FragColor=vec4(vec3(.056,.079,.108)*(.86+.32*veil)*(1.-.35*dark)*(1.-.52*max(body,stem*.8)),a*thick*(.90+.09*veil));
         #include <colorspace_fragment>
       }`});
   const make={moth:()=>vessel(),launch:()=>vessel(true),buoy:()=>({boat:buoy()}),marker:()=>({boat:marker()}),perch:()=>({boat:perch()})};
@@ -164,7 +167,7 @@ function build(photo,c){
       const clear=s.logged.includes(o.i);
       o.thick=settled&&mode!==""?+!clear:o.thick+(+!clear-o.thick)*Math.min(1,dt*1.6);
       o.veil.material.uniforms.thick.value=o.thick*.97+.0;o.veil.visible=o.thick>.01;
-      o.veil.material.uniforms.time.value=t;o.veil.material.uniforms.dark.value=night;
+      o.veil.material.uniforms.high.value=top.y;o.veil.material.uniforms.time.value=t;o.veil.material.uniforms.dark.value=night;
       o.veil.quaternion.copy(camera.quaternion);
       o.veil.position.set(x,1.7,z).lerp(camera.position,.055);
       if(o.i===pick&&boat)swell.hull.value.set(x,z,1);

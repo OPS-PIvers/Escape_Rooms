@@ -147,13 +147,20 @@ function chapel(stones,scene){
   }
 }
 function quarry(stones,scene){
-  const z=waterline(0)-5.75,tone=[.25,.247,.236];
-  // Three lifts of fresh-cut stone, each set back from the one below.
-  for(let k=0;k<3;k++)for(let a=-3.1+.25*k;a<3.1-.25*k;){
-    const run=.42+.5*rnd(),high=1.05+.18*rnd();
-    for(let y=0;y<high;){const h=.24+.3*rnd();stones.put(at(a+run/2,.72+k*1.12+y+h/2,z-.42*k+.16*jitter(1),jitter(.05),jitter(.03),jitter(.02)),run-.012,h-.012,.7,shade(k===2?lerp(tone,[.12,.12,.11],.45):tone));y+=h}
+  const z=waterline(0)-5.75,tone=[.205,.200,.188],turf=[.075,.088,.070];
+  // Three lifts cut back into the hill, each shorter than the one below. The
+  // cut runs out in broken ground at both ends and has grown over at the top.
+  for(let k=0;k<3;k++)for(let a=-3.2+.55*k;a<3.05-.50*k;){
+    const run=.34+.46*rnd(),mid=a+run/2,out=Math.abs(mid-.1*k)/(3.15-.52*k);
+    const worn=Math.min(1,Math.max(0,(out-.42)/.58)),high=(1.10+.22*rnd())*(1-.72*worn*worn*(k?1:.55)),face=.72+.5*rnd();
+    for(let y=0;y<high;){
+      const h=.17+.26*rnd(),over=Math.min(1,worn*.75+(k===2?.35:0)+.5*Math.max(0,y/high-.6)+.25*rnd()*worn);
+      stones.put(at(mid,.70+k*1.06+y+h/2,z-.46*k+.55*worn+.24*jitter(1),jitter(.10),jitter(.06),jitter(.05)),run-.010+.05*rnd(),h-.012,.7,shade(lerp(tone.map(v=>v*face),turf,over)));y+=h;
+    }
     a+=run;
   }
+  // Spoil and sods along the foot of it and down both ends.
+  for(let i=0;i<190;i++){const a=jitter(3.7),e=Math.abs(a)/3.7,h=.10+.26*rnd();stones.put(at(a,.70+(e>.72?2.4*rnd()*(1.35-e):.10*rnd()),z+.40+.5*rnd()+.25*e,rnd()*6,jitter(.5),jitter(.5)),.16+.34*rnd(),h,.2+.3*rnd(),shade(lerp(tone,turf,.45+.5*rnd())))}
   // Squared blocks waiting for a boat that no longer comes.
   for(const [a,b,y] of [[-1.9,3.6,0],[-1.25,3.7,0],[-1.6,3.65,.36],[-2.3,2.5,0],[1.9,2.1,0],[2.45,2.2,0],[2.2,2.15,.34]])
     stones.put(at(a,.97+y,waterline(0)-b,jitter(.2)),.56,.34,.42,shade(lerp(tone,[.3,.3,.29],.5)));

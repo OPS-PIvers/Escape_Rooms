@@ -8,6 +8,7 @@ cream = material('Cream enamel','e2dcc4',.36,.12,coat=.2)
 tile = material('Sea tile','376568',.23,.18,coat=.36)
 chalk = material('Plaster salt','b5b9ae',.82)
 deck = [material('Slate %d'%i,c,.41,.08) for i,c in enumerate(['454c4b','484d4e','44494a','4e5251','444b4c'])]
+mortar = material('Lime mortar','6d6a60',.93)
 work = material('Slate work surface','253337',.31,.09,coat=.25)
 silver = material('Aluminium','bdc2bc',.32,.74)
 rubber = material('Rubber','171b1c',.61)

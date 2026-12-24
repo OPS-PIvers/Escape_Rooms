@@ -80,9 +80,9 @@ export function pilotLens(set,relay){
     fragmentShader:`uniform float power,time;uniform vec3 tint;varying vec3 world,axis;varying float along;
       void main(){
         vec3 v=normalize(world-cameraPosition);
-        float edge=pow(abs(dot(normalize(axis),v)),1.6);
+        float edge=pow(abs(dot(normalize(axis),v)),2.6)*smoothstep(.0,.9,length(cameraPosition.yz-world.yz));
         float haze=.75+.25*sin(world.x*7.+time*.5+sin(world.y*9.-time*.3));
-        gl_FragColor=vec4(tint*edge*haze*(1.-along)*.34*power*mix(1.,.16,smoothstep(6.9,7.8,cameraPosition.z)),1.);
+        gl_FragColor=vec4(tint*edge*haze*(1.-along)*.21*power*mix(1.,.16,smoothstep(6.9,7.8,cameraPosition.z)),1.);
       }`
   }));
   shaft.rotation.z=Math.PI/2;

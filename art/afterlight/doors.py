@@ -127,12 +127,12 @@ def face_():
     box(0,-.0290,.310,1.170,.005,.430,scuff,.002)
     for x in (-.560,-.187,.187,.560):
         for z in (.115,.505):cyl(x,-.0325,z,.0075,.003,steel,front,.001,20);
-    with group((0,-.0265,1.222)):plate_sign('STORM   DOOR   •   SHUT   AFTER   YOU',.640,.060)
+    with group((0,-.0265,1.264)):plate_sign('SHUT    AFTER    YOU',.600,.072)
 
 def plate_sign(label,w,h):
     box(0,-.003,0,w,.006,h,ivory,.003)
     box(0,-.0062,0,w-.012,.0008,h-.012,warn,.002)
-    typeface(label,0,-.0070,0,h*.36,ink)
+    typeface(label,0,-.0070,0,h*.56,ink)
     for s in (-1,1):cyl(s*(w/2-.014),-.0075,0,.0038,.002,brass,front,n=16)
 
 def leaf(name):
