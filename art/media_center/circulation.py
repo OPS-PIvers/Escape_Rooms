@@ -371,10 +371,10 @@ def range_unit(i, fixed=False):
     # Carriage and canopy.
     box(cx, d / 2, 0.06, L, d - 0.02, 0.1, enamel, 0.004)
     box(cx, d / 2, RANGE_H + 0.02, L + 0.04, d, 0.04, enamel, 0.004)
-    # Uprights and the centre divider.
+    # Uprights and the centre divider, standing on the carriage.
     for k in range(4):
         x = RANGE_X0 + k * L / 3
-        box(x, d / 2, RANGE_H / 2 + 0.05, 0.025, d - 0.02, RANGE_H - 0.06, enamel_light, 0.002)
+        box(x, d / 2, RANGE_H / 2 + 0.065, 0.025, d - 0.02, RANGE_H - 0.09, enamel_light, 0.002)
     box(cx, d / 2, RANGE_H / 2 + 0.05, L, 0.012, RANGE_H - 0.06, enamel_light, 0)
     shelves = [0.12 + k * 0.34 for k in range(6)]
     for z in shelves:

@@ -33,9 +33,13 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   // (192 px) and a sharp sample shows its texels as blocks, so even they
   // see it a few mips down: the soft sheen of an anti-glare panel.
   // A book's cover faces the next book or the shelf's own side, a hand
-  // away: only the room's soft average, or lamps smear across it.
-  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),JACKET?7.:2.8+4.4*rough).rgb;
+  // away: only the room's soft average, or lamps smear across it. On the
+  // broad back of a moulded chair the doors and shelves would read as stains.
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),JACKET?7.:MOULDED?6.4:2.8+4.4*rough).rgb;
   #endif
+  // The probe is one picture taken from the middle of the floor. Bare metal
+  // is all reflection, and red chairs far away would tint it pink.
+  room=mix(room,vec3(dot(room,vec3(.3,.55,.15))),.75*smoothstep(.15,.5,bare));
   // The probe sees the main floor. Inside the staff office (art/media_center
   // office.py; walk.js OFFICE in Three) its shelves and booths would show
   // in the screens, so there the room is the office's own: pale grey walls

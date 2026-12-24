@@ -86,7 +86,11 @@ def bar_counter(w=3.25, d=0.6, h=1.0, legs=3):
     box(0, 0, h - 0.019, w, d, 0.038, F.laminate, 0.003)
     for k in range(legs):
         x = -(w / 2 - 0.025) + (w - 0.05) * k / (legs - 1)
-        box(x, 0.02 if 0 < k < legs - 1 else 0, (h - 0.032) / 2, 0.05, d - (0.1 if 0 < k < legs - 1 else 0.004), h - 0.032, F.laminate, 0.003)
+        if 0 < k < legs - 1:
+            box(x, 0.02, (h - 0.032) / 2, 0.05, d - 0.1, h - 0.032, F.laminate, 0.003)
+        else:
+            # Flush with the top: a lip of a millimetre or two bakes as a smudge.
+            box(x, 0, (h - 0.036) / 2, 0.05, d, h - 0.036, F.laminate, 0)
     box(0, d / 2 - 0.05, h - 0.14, w - 0.1, 0.03, 0.2, F.laminate, 0)
 
 

@@ -308,17 +308,17 @@ def bar_stool(seat=0.76):
     ring."""
     mark("seat", seat=seat)
     _strive(seat, F.red, "Stool shell")
-    # Legs from under the seat out to the floor, a frame under the seat.
+    # One bent tube a side: a leg up from the floor, a rail under the seat,
+    # the other leg down.
     top = seat - 0.012
-    corners = [(sx * 0.165, sy * 0.15) for sx in (-1, 1) for sy in (-1, 1)]
-    for x, y in corners:
-        fx, fy = x * 1.36, y * 1.38
-        tube(_bent([(x, y, top), (fx, fy, 0.02)], 0, gap=0.1), 0.011, F.silver)
-        cyl(fx, fy, 0.011, 0.014, 0.022, F.rubber, n=12)
     for s in (-1, 1):
-        tube([(s * 0.165, -0.15, top), (s * 0.165, 0.15, top)], 0.009, F.silver)
+        foot = [(s * 0.165 * 1.36, y * 1.38, 0.02) for y in (-0.15, 0.15)]
+        tube(_bent([foot[0], (s * 0.165, -0.15, top), (s * 0.165, 0.15, top), foot[1]], 0.034, gap=0.1), 0.011, F.silver)
+        for x, y, _ in foot:
+            cyl(x, y, 0.011, 0.014, 0.022, F.rubber, n=12)
         # The bars across dip under the middle of the seat.
-        tube(_run([(-0.165, s * 0.15, top), (-0.1, s * 0.15, top - 0.008), (0.1, s * 0.15, top - 0.008), (0.165, s * 0.15, top)], 3), 0.009, F.silver)
+        y = s * 0.108
+        tube(_run([(-0.165, y, top - 0.001), (-0.1, y, top - 0.008), (0.1, y, top - 0.008), (0.165, y, top - 0.001)], 3), 0.009, F.silver)
     # Foot ring, bent through the legs' own corners.
     zr = 0.3
     k = (top - zr) / (top - 0.02)
@@ -526,7 +526,7 @@ def wing_chair(m=None):
         # The seat: a stuffed block between the arms, its front falling to the
         # floor in one length of cloth over a rolled edge.
         cy, d = -0.075, 0.53
-        rings = [rrect(0.545 - 2 * i, d - 2 * i, max(0.006, 0.03 - i * 0.4), 6, z, 0, cy + 0.02 * (1 - (z - z0) / 0.36)) for i, z in
+        rings = [_long_ring(0.545 - 2 * i, d - 2 * i, max(0.006, 0.03 - i * 0.4), 6, z, 0, cy + 0.02 * (1 - (z - z0) / 0.36)) for i, z in
                  ((0.012, z0), (0.004, z0 + 0.012), (0.003, 0.2), (0.0, 0.33), (0.0, 0.368), (0.004, 0.386), (0.013, 0.401),
                   (0.027, 0.412), (0.05, 0.4195), (0.085, 0.4255), (0.13, 0.43), (0.18, 0.4325), (0.225, 0.4335))]
         loft(rings, m, name="Armchair seat")
@@ -775,19 +775,20 @@ def _woven(x, y, z, w, d, h, m, uv, faces, size=None):
         _swatch(pos, pw, ph, uv, size or _whole_squares(pw, ph), rot=rot)
 
 
-def _seat_block(x, y, z, w, d, h, m, roll=0.03):
-    """A boxed seat cushion standing on z, a little crowned, with points all
-    along its edges and across its top so the shade of the arms and the back
-    falls on it softly instead of in creases."""
-    def ring(inset, up):
-        a, b, r = w / 2 - inset, d / 2 - inset, max(0.004, roll - inset)
-        line = rrect(2 * a, 2 * b, r, 5, z + up, x, y)
-        out = []
-        for k, p in enumerate(line):
-            q = line[(k + 1) % len(line)]
-            out += [Vector(p).lerp(Vector(q), t / 8) for t in range(8)] if k % 5 == 4 else [Vector(p)]
-        return [tuple(p) for p in out]
+def _long_ring(w, d, r, corner, z, x, y):
+    """rrect with points all along its straight sides too, so shade falls
+    across a cushion softly: from the corners alone it bakes in streaks."""
+    line = [Vector(p) for p in rrect(w, d, r, corner, z, x, y)]
+    out = []
+    for k, p in enumerate(line):
+        q = line[(k + 1) % len(line)]
+        out += [p.lerp(q, t / 8) for t in range(8)] if k % corner == corner - 1 else [p]
+    return [tuple(p) for p in out]
 
+
+def _seat_block(x, y, z, w, d, h, m, roll=0.03):
+    """A boxed seat cushion standing on z, a little crowned."""
+    ring = lambda inset, up: _long_ring(w - 2 * inset, d - 2 * inset, max(0.004, roll - inset), 5, z + up, x, y)
     turn = [(roll * (1 - sin(a)), roll * (1 - cos(a))) for a in (0, pi / 8, pi / 4, 3 * pi / 8, pi / 2)]
     rings = [ring(i, up) for i, up in turn] + [ring(0, h * k / 3) for k in (1, 2)]
     rings += [ring(i, h - up) for i, up in reversed(turn)]

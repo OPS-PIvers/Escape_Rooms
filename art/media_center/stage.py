@@ -214,7 +214,7 @@ class Media(Rules):
             return 230
         if name == "study-a":
             # A small round table under a crowd of small things.
-            return 130
+            return 190
         if name.startswith(("lounge-table", "study-", "conf-b")):
             return 84
         if name.startswith(("lab-", "booth-deck")):

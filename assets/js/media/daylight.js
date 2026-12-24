@@ -27,6 +27,7 @@ uniform sampler2D smudgeMap;
 uniform sampler2D wallMap;
 #define CARPET (surfaceKind>23.5&&surfaceKind<24.5)
 #define CLOTH (surfaceKind>25.5&&surfaceKind<26.5)
+#define MOULDED (surfaceKind>20.5&&surfaceKind<21.5)
 #define JACKET (surfaceKind>26.5&&surfaceKind<27.5)
 // The storm outside: how much of a clear winter day's light is left.
 #define STORM .55
@@ -136,8 +137,7 @@ export const detail = `
     float pebble=(a*.65+b*.35)*resolve(.0013,footprint);
     float worn=smoothstep(.35,.75,noise3(local*9.));
     height+=.00005*pebble;
-    // Any more wear than this, or the set's own patchy polish, shows as
-    // blotches of reflected ceiling.
+    // Any more wear than this shows as blotches of reflected ceiling.
     rough=coat.x+.006*(.5-worn)+.05*(1.-resolve(.0013,footprint));
     float scuff=smoothstep(.93,.99,noise3(vec3(local.x*30.,local.y*330.,local.z*30.)+8.))*resolve(.003,footprint);
     albedo=mix(albedo,vec3(dot(albedo,vec3(.33)))+.10,.05*scuff);
@@ -161,7 +161,9 @@ export const detail = `
     float pebble=noise3(local*1150.)*resolve(.0009,footprint);
     height+=.00003*pebble;
     float dust=noise3(local*7.);
-    rough+=.12*(dust-.5)+.14*texture2D(smudgeMap,(abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy)*1.7).r;
+    // Little enough that the shine never drops out (the set stops drawing
+    // one at .62): a full smudge left black holes in a flashlight's glare.
+    rough+=.05*(dust-.5)+.05*texture2D(smudgeMap,(abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy)*1.7).r;
     albedo+=.007*smoothstep(.4,.8,dust)*max(0.,n.y);
   }else if(family==26){
     // Heavy basket-woven cloth: the threads stand up, and the sheen goes

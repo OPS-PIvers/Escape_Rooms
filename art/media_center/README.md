@@ -73,6 +73,8 @@ Two faces built in the same plane flicker against each other, and a wall corner 
 /opt/escape-tools/bin/python art/kit/coplanar.py /tmp/room.bin --piece building
 ```
 
+After writing a mesh by hand, also run `art/kit/inside_out.py --room art/media_center` (about 5 minutes). A solid wound the wrong way looks right in Blender and is missing in the game.
+
 SwiftShader's multisampling draws faint dotted lines along joins even where there is nothing wrong. Take pictures for people with `tools/room_shots.cjs ... --scale 4 --supersample` and shrink them to half size or less: it draws without multisampling at the exact size asked for (`room.resolution()`), past the pixel budget that play keeps to.
 
 ## The jigsaw

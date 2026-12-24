@@ -248,7 +248,7 @@ def laptop_on_stand(screen_open=0.0):
     # Riser: two angled side plates and a cross bar.
     for sx in (-1, 1):
         mesh("Laptop stand", [(sx * 0.12 + e, y, z) for e in (-0.004, 0.004) for y, z in ((-0.13, 0.0), (0.13, 0.0), (0.12, 0.15), (-0.1, 0.06))],
-             [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], black_plastic)
+             [(3, 2, 1, 0), (4, 5, 6, 7), (1, 5, 4, 0), (2, 6, 5, 1), (3, 7, 6, 2), (0, 4, 7, 3)], black_plastic)
     box(0, 0.12, 0.14, 0.26, 0.02, 0.012, black_plastic, 0.003)
     tilt = atan2(0.09, 0.22)
     with group((0, 0.0, 0.105), rot=(tilt, 0, 0)):

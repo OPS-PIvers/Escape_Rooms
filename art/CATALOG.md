@@ -129,6 +129,7 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Coffee table cube | `tables.py::cube_table(s, lid=, wood=)` | origin | `lid` names a hinged games chest lid; `wood="greige"` as in the photos |
 | Hallway lockers | `doors.py::lockers(count)` | origin, doors toward −Y | louvres, latches and number plates |
 | Door closer | `doors.py::door_closer(h, open_)` | hinge at x = 0, on the leaf's −Y face | drawn by `door_leaf`; on a leaf standing open its forearm reaches back to a shoe on the frame |
+| Heater cover | `decor.py::convector(length, d, h)` | back on the wall at y = 0, front toward −Y | black steel, slotted sloping top, a joint every metre or so |
 | Ceiling supply diffuser | `decor.py::square_diffuser` | hangs from z = 0 | flanged pan, dark round duct, two thin square cones; for a 2×2 ft tile |
 | Book-drop truck | `decor.py::return_truck(w, d, h, platform)` | origin | returns the platform's height |
 | Reading-list sign | `decor.py::sign_holder(lines, colour)` | shelf top, front toward −Y | words set in white on `colour` |

@@ -10,6 +10,7 @@ These are the shared tools behind Night Shift's set, and any later room built th
 | `export.py` | Builds a room, bakes its light and writes the `.bin` |
 | `irradiance.cpp` | The Embree light baker that `export.py` calls |
 | `coplanar.py` | Lists faces of an exported room that share a plane and overlap (they flicker in the game) |
+| `inside_out.py` | Lists solids whose faces point inward: the game doesn't draw them, though Blender's previews do |
 | `contact_sheet.py` | Renders a thumbnail of each prop in a room's `catalog.py` |
 
 [../CATALOG.md](../CATALOG.md) lists every prop and material. Start there.

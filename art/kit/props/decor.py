@@ -194,13 +194,40 @@ def square_diffuser():
         box(s * .1, 0, -.018, .003, .02, .034, steel, 0)
 
 
+def convector(length=2.0, d=0.19, h=0.36):
+    """A black steel heater cover like the ones along the media center's
+    windows, its back on the wall at y = 0: a plain front, a sloping top
+    with a row of slots, a joint every metre or so, a recessed foot."""
+    mark("furniture", w=length, d=d, h=h)
+    front, brow = h * 0.62, d * 0.52
+    side = [(0, 0.035), (-d, 0.035), (-d, front), (-brow, h), (0, h)]
+    n = len(side)
+    verts = [(x, y, z) for x in (-length / 2, length / 2) for y, z in side]
+    faces = [(k + n, (k + 1) % n + n, (k + 1) % n, k) for k in range(n)] + [tuple(range(n)), tuple(range(n, 2 * n))[::-1]]
+    mesh("Heater cover", verts, faces, F.bin_black)
+    box(0, -d / 2 + 0.012, 0.019, length - 0.01, d - 0.05, 0.034, F.black_plastic, 0)
+    # The slots, cut across the slope and never through a joint.
+    run, rise = d - brow, h - front
+    tilt, slope = atan2(rise, run), sqrt(run * run + rise * rise)
+    parts = max(1, round(length / 1.05))
+    part = length / parts
+    for p in range(parts):
+        x0 = -length / 2 + p * part
+        if p:
+            box(x0, -d - 0.0006, (front + 0.035) / 2, 0.05, 0.0012, front - 0.035, F.bin_black, 0)
+        many = int((part - 0.09) / 0.034)
+        with group((x0 + part / 2, -(d + brow) / 2, (front + h) / 2), rot=(tilt, 0, 0)):
+            for k in range(many):
+                box((k - (many - 1) / 2) * 0.034, 0, 0.0008, 0.017, slope - 0.034, 0.0016, F.black_plastic, 0)
+
+
 def wall_clock(hour=11, minute=2, second=40):
     """School wall clock, face to -Y, its back on the wall at y = 0: a
     rounded black case, a white dial with minute ticks, numerals, tapered
     hands and a F.red sweep second hand."""
     R = 0.175
     case = [(0, 0), (R - 0.01, 0), (R + 0.006, -0.008), (R + 0.012, -0.03), (R + 0.008, -0.05), (R - 0.004, -0.058), (R - 0.012, -0.054), (R - 0.012, -0.045), (0, -0.045)]
-    lathe(0, 0, 0, case, F.black_plastic, 64, rot=(-pi / 2, 0, 0))
+    lathe(0, 0, 0, case[::-1], F.black_plastic, 64, rot=(-pi / 2, 0, 0))
     fy = -0.0455
     cyl(0, fy + 0.002, 0, R - 0.012, 0.004, F.clock_face, rot=(pi / 2, 0, 0), n=64)
     for k in range(60):
@@ -220,7 +247,7 @@ def wall_clock(hour=11, minute=2, second=40):
         with group((0, y, 0), rot=(0, angle, 0)):
             verts = [(x, -0.0008, z) for x, z in pts] + [(x, 0.0008, z) for x, z in pts]
             n = len(pts)
-            faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+            faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(n + i, n + (i + 1) % n, (i + 1) % n, i) for i in range(n)]
             mesh("Clock hand", verts, faces, m)
 
     ha = (hour % 12 + minute / 60) / 12 * tau
@@ -477,9 +504,10 @@ def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
 
 def pinned(picture, w, h, margin=0.012, tilt=0.0):
     """A sheet of paper taped flat to a wall at y = 0, centred on the
-    origin: `picture` is (material, uv)."""
+    origin: `picture` is (material, uv). The sheet has no sides: across a
+    room, a millimetre of shaded paper draws as a dashed line."""
     with group(rot=(0, tilt, 0)):
-        box(0, -0.0012, 0, w, 0.0012, h, F.copy_paper, 0)
+        plane((0, -0.0018, 0), w, h, F.copy_paper)
         plane((0, -0.0024, 0), w - 2 * margin, h - 2 * margin, picture[0], picture[1])
 
 

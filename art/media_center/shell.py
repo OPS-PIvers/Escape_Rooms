@@ -14,7 +14,7 @@ from forms import loft
 from studio import box, cyl, group, item, light, mark, material, mesh, plane, text, tube
 
 from props.doors import door_closer, frame as door_frame, hang, lockers, pair
-from props.decor import square_diffuser
+from props.decor import convector, square_diffuser
 from props import finishes as F
 
 fixture_white = F.ceiling_white
@@ -72,7 +72,9 @@ from shared import (
 G = 0.61
 CARPET = 2.0
 BLOCK = 1.6  # metres per wall picture: block-wall.jpg stacked two high
-shade_fabric = material("Shade fabric", "8e9196", 0.85, speckle=60)
+shade_fabric = material("Shade fabric", "4c4f52", 0.85, speckle=60)
+# Powder coat, flat enough that a flashlight finds no shine in it.
+post_black = material("Window post black", "1c1d1f", 0.66)
 # The mean of the carpet picture as daylight.js shows it, for the bounced light.
 carpet = material("Carpet", "525357", 0.95)
 tbar = material("Ceiling T-bar", "bcbcb9", 0.53, 0.06)
@@ -264,11 +266,12 @@ def ceilings():
         panel(-(STUDY_Y + Y1) / 2 + EAST, (a + b) / 2, power=58, lens=office_led)
 
 
-def window_bay(a, b, drop, seed):
+def window_bay(a, b, drops, seed):
     """One bay of the outside windows, as in the photos: painted aluminium
     nearly to the ceiling, a transom a third of a metre or so down, a
-    narrow sash that opens beside a wide fixed pane, a dark ledge, and the
-    roller shade's housing across the top. drop: how far the shade is down."""
+    narrow sash that opens between two fixed panes, black posts between the
+    three, a dark ledge, and a charcoal roller shade to each pane. drops:
+    how far each shade is down."""
     lo, hi = WEST_SILL, WEST_HEAD
     wide = b - a
     s0, s1 = a + wide * .3, a + wide * .3 + .56
@@ -291,12 +294,17 @@ def window_bay(a, b, drop, seed):
     # The ledge inside, and the drift outside.
     box((a + b) / 2, .05, lo - .012, wide + .05, .2, .034, trim_grey, .004)
     snow_ledge(a, b, lo, seed)
-    # The shade in its housing, its hem bar and chain. It hangs in front of
-    # the frame, as in the photos.
-    box((a + b) / 2, -.012, hi + .02, wide + .06, .1, .13, frame_grey, .008)
-    box((a + b) / 2, -.026, hi - .04 - drop / 2, wide + .012, .003, drop, shade_fabric, 0)
-    box((a + b) / 2, -.026, hi - .04 - drop, wide + .012, .014, .022, frame_grey, .003)
-    cyl(b - .05, -.045, hi - .62, .0026, 1.2, window_frame)
+    # Black posts between the panes, each with the weight on the end of a
+    # shade's chain, and a shade to each pane on a slim roller. They hang in
+    # front of the frame.
+    for x in (s0, s1):
+        box(x, -.0165, (lo + hi) / 2 + .01, .058, .014, hi - lo + .02, post_black, 0)
+        box(x + .012, -.027, lo + .47, .011, .009, .045, window_frame, .003)
+    for (x0, x1), drop in zip(((a + .006, s0 - .031), (s0 + .031, s1 - .031), (s1 + .031, b - .006)), drops):
+        x, wide = (x0 + x1) / 2, x1 - x0
+        box(x, -.031, hi - .004, wide, .052, .052, frame_grey, .012)
+        box(x, -.0335, hi - .026 - drop / 2, wide - .012, .003, drop, shade_fabric, 0)
+        box(x, -.0335, hi - .026 - drop, wide - .012, .012, .02, frame_grey, .003)
 
 
 def snow_ledge(x0, x1, z, seed):
@@ -459,14 +467,9 @@ def outer():
         for x in (j0 + 0.0075, j1 - 0.0075):
             box(x, -0.0015, head / 2, 0.018, 0.015, head, frame_grey, 0)
         box((j0 + j1) / 2, -0.0015, head - 0.0075, j1 - j0, 0.015, 0.018, frame_grey, 0)
-        window_bay(a, b, .24, 1)
-        # A fin-tube radiator along the low block wall.
-        box((a+b)/2, -.077, .196, b-a-.12, .151,.295,trim_grey,.003)
-        box((a+b)/2, -.083, .359, b-a-.094, .175,.03,frame_grey,.004)
-        for i in range(82):
-            box(a+.13+i*.041, -.114,.375,.022,.075,.002,black_plastic,0)
-        for i in range(4):
-            box((a+b)/2,-.154,.106+i*.024,b-a-.19,.004,.012,black_plastic,0)
+        window_bay(a, b, (.24, .24, .36), 1)
+        with group(((a + b) / 2, 0, 0)):
+            convector(b - a - .1)
     light(((w0 + w1) / 2, PLAN_Y1 + 0.4, 1.7), 140, "b6cae6", 3.05, ((w0 + w1) / 2, PLAN_Y1 - 4, 0.6), 1.4)
     emergency_exit()
     # East wall: block tile, three bays of windows along its south part
@@ -478,7 +481,9 @@ def outer():
         holes = [(mid_y - y1, mid_y - y0, WEST_SILL, WEST_HEAD) for y0, y1 in EAST_WIN]
         wall(PLAN_Y1 - ey0, holes, tile=True)
         for bay, (a, b, lo, hi) in enumerate(holes):
-            window_bay(a, b, [.24, .62, .38][bay], bay + 2)
+            window_bay(a, b, ((.26, .26, .56), (.74, 1.2, .40), (.42, .26, .26))[bay], bay + 2)
+            with group(((a + b) / 2, 0, 0)):
+                convector(b - a)
     for y0, y1 in EAST_WIN:
         light((PLAN_X1 + 0.4, (y0 + y1) / 2, 1.7), 92, "b6cae6", 2.0, (PLAN_X1 - 4, (y0 + y1) / 2, 0.6), 1.2)
     # No sun: it's snowing hard enough to lose the far side of the lot, so
@@ -670,7 +675,7 @@ def column():
 
     x, y = COLUMN
     with item("building"):
-        box(x, y, HEIGHT / 2, 0.44, 0.44, HEIGHT, paint, 0.006)
+        box(x, y, HEIGHT / 2, 0.44, 0.44, HEIGHT, paint, 0)
         box(x, y, 0.05, 0.456, 0.456, 0.1, trim_grey, 0.002)
 
 
@@ -680,7 +685,7 @@ def pillars():
 
     with item("building"):
         for x, y in PILLARS:
-            box(x, y, HEIGHT / 2, 0.44, 0.44, HEIGHT, paint, 0.006)
+            box(x, y, HEIGHT / 2, 0.44, 0.44, HEIGHT, paint, 0)
             box(x, y, 0.05, 0.456, 0.456, 0.1, trim_grey, 0.002)
 
 
