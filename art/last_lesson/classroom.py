@@ -6,7 +6,7 @@ Every name passed to item() is something the game moves or examines;
 assets/js/lesson/ keeps the same numbers for collisions and hinges.
 """
 
-from math import atan2, cos, pi, sin, tau
+from math import atan2, cos, hypot, pi, sin, tau
 
 from studio import (
     aged,
@@ -125,9 +125,10 @@ def notices(side):
 pin_red = material("Pin red", "a32420", 0.35, coat=0.3)
 
 
-def floor_boards(x0, x1, y0, y1, width=0.14, seed=0, hole=None):
+def floor_boards(x0, x1, y0, y1, width=0.14, seed=0, hole=None, stop=None):
     """Maple boards running north-south with staggered joints. Boards that
-    cross `hole` (x0, x1, y0, y1) stop at its edges."""
+    cross `hole` (x0, x1, y0, y1) stop at its edges. `stop(a, b)` gives where
+    a board from a to b ends early, under something built over it."""
     n = round((x1 - x0) / width)
     w = (x1 - x0) / n
     for i in range(n):
@@ -138,8 +139,11 @@ def floor_boards(x0, x1, y0, y1, width=0.14, seed=0, hole=None):
         if hole and x + w / 2 > hole[0] and x - w / 2 < hole[1]:
             runs = [(max(a, lo), min(b, hi)) for a, b in runs for lo, hi in ((y0, hole[2]), (hole[3], y1))]
             runs = [(a, b) for a, b in runs if b - a > 0.01]
+        end = stop(x - w / 2, x + w / 2) if stop else y1
         for a, b in runs:
-            box(x, (a + b) / 2, -0.02, w - 0.004, b - a - 0.004, 0.04, floor_maple, 0.002)
+            b = min(b, end)
+            if b - a > 0.05:
+                box(x, (a + b) / 2, -0.02, w - 0.004, b - a - 0.004, 0.04, floor_maple, 0.002)
 
 
 def wainscot(x0, x1, y, inward):
@@ -226,7 +230,10 @@ def wall(x0, x1, y, inward, holes=()):
 
 
 def shell():
-    floor_boards(-HALF_X, HALF_X, -HALF_Y, HALF_Y, hole=TRAP)
+    # Boards that meet the platform end just under its shoe moulding: carried
+    # on into the dark, their light would fade out before they reach it.
+    floor_boards(-HALF_X, HALF_X, -HALF_Y, HALF_Y, hole=TRAP,
+                 stop=lambda a, b: HALF_Y if a < -3.44 or b > 3.44 else (2.32 if a < -1.7 else PLATFORM_Y) - 0.0115)
     # Ceiling: plaster between three cased beams, cut for the attic hatch.
     hx0, hx1, hy0, hy1 = HATCH
     X, Y = HALF_X + 0.2, HALF_Y + 0.2
@@ -377,6 +384,48 @@ ink_black = material("Ink", "231d17")
 groove = material("Beadboard groove", "5a3c20", 0.6)
 
 
+def shoe(path):
+    """A quarter-round moulding that closes a riser onto the uneven floor
+    boards, along `path`: the riser's outline, walked with the floor on the
+    right hand, its corners mitred. Only the curved face is built, with a
+    light chart of its own: anything hidden behind it would bake dark and
+    bleed through. So would a toe let into the boards, which stands on them."""
+    ny, r = 6, 0.019
+    rows = []
+    for (ax, ay), (bx, by) in zip(path, path[1:]):
+        far = hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / far, (by - ay) / far
+        n = max(2, round(far / 0.2))
+        # Columns close to each end keep the curve's shading crisp there.
+        steps = [r + 0.004] + [far * i / n for i in range(1, n)] + [far - r - 0.004]
+        rows.append((ux, uy, [(ax + ux * s, ay + uy * s) for s in steps]))
+    along = []
+    for i, (ux, uy, points) in enumerate(rows):
+        out = (uy, -ux)
+        before = (rows[i - 1][1], -rows[i - 1][0]) if i else (0, 0)
+        along.append((path[i], (out[0] + before[0], out[1] + before[1])))
+        along += [(q, out) for q in points]
+    along.append((path[-1], (rows[-1][1], -rows[-1][0])))
+    verts = []
+    for j in range(ny, -1, -1):
+        reach, z = r * sin(pi / 2 * j / ny) - 0.0005, 0.0006 + (r + 0.001) * cos(pi / 2 * j / ny)
+        verts += [(x + nx * reach, y + n_y * reach, z) for (x, y), (nx, n_y) in along]
+    k = len(along)
+    faces = [(q, q + 1, q + k + 1, q + k) for j in range(ny) for i in range(k - 1) for q in (j * k + i,)]
+    o = mesh(oak.name, verts, faces, oak, True)
+    o["gridded"] = (k - 1, ny, 60)
+    # The grain follows the length, starting afresh on the sheet every 1.4 m.
+    run = [0.0]
+    for (a, _), (b, _) in zip(along, along[1:]):
+        run.append(run[-1] + hypot(b[0] - a[0], b[1] - a[1]) * 0.31)
+    layer = o.data.uv_layers.new(name="UVMap")
+    for f in range(len(faces)):
+        j, i = divmod(f, k - 1)
+        start = run[i] // 0.42 * 0.42
+        for loop, (di, dj) in zip(range(f * 4, f * 4 + 4), ((0, 0), (1, 0), (1, 1), (0, 1))):
+            layer.data[loop].uv = (0.51 + run[i + di] - start, 0.21 + 0.03 * (j + dj) / ny)
+
+
 def platform():
     """Teacher's dais along the north wall, with the cellar trapdoor."""
     tx0, tx1, ty0, ty1 = TRAP
@@ -401,14 +450,15 @@ def platform():
             spans = ((front, ty0), (ty1, HALF_Y)) if tx0 < x < tx1 else ((front, HALF_Y),)
             for a, b in spans:
                 box(x, (a + b) / 2, PLATFORM_H - 0.02, bw - 0.004, b - a, 0.04, floor_maple, 0.002)
-        for a, b, front in ((x0, corner, setback), (corner, x1, PLATFORM_Y)):
-            box((a + b) / 2, front - 0.005, PLATFORM_H - 0.02, b - a + 0.03, 0.05, 0.045, oak, 0.012)
-            box((a + b) / 2, front + 0.01, 0.075, b - a, 0.02, 0.17, oak, 0.004)
-            # A shoe moulding closes the riser onto the uneven boards.
-            box((a + b) / 2, front - 0.007, 0.005, b - a + 0.028, 0.016, 0.022, oak, 0.007)
+        for a, b, front in ((x0 - 0.02, corner - 0.02, setback), (corner - 0.02, x1 + 0.02, PLATFORM_Y)):
+            box((a + b) / 2, front - 0.005, PLATFORM_H - 0.02, b - a + 0.008, 0.05, 0.045, oak, 0.012)
+            box((a + b) / 2, front + 0.01, 0.084, b - a, 0.02, 0.152, oak, 0.004)
+        # The side boards start behind the front ones, which hide their ends.
         for x, a, b in ((x0 - 0.01, setback, HALF_Y), (corner - 0.01, PLATFORM_Y, setback),
                         (x1 + 0.01, PLATFORM_Y, HALF_Y)):
-            box(x, (a + b) / 2, PLATFORM_H / 2, 0.02, b - a, PLATFORM_H, oak, 0.004)
+            box(x, (a + 0.02 + b) / 2, PLATFORM_H / 2 + 0.004, 0.02, b - a - 0.02, PLATFORM_H - 0.008, oak, 0.004)
+        shoe([(x0 - 0.02, CHIMNEY[2] + 0.004), (x0 - 0.02, setback), (corner - 0.02, setback),
+              (corner - 0.02, PLATFORM_Y), (x1 + 0.02, PLATFORM_Y), (x1 + 0.02, HALF_Y - 0.034)])
         # The shaft through the floor, lined with rough boards.
         cx, cy = (tx0 + tx1) / 2, (ty0 + ty1) / 2
         lo, hi = -0.3, PLATFORM_H - 0.04
@@ -538,8 +588,10 @@ def desk_frame(seat=True):
     for s in (-1, 1):
         x = s * 0.27
         # Cast-iron standard: an openwork lyre.
-        tube([(x, -0.2, 0.014), (x, -0.16, 0.35), (x, -0.2, top - 0.04)], 0.012, iron, bezier=True)
-        tube([(x, 0.2, 0.014), (x, 0.16, 0.35), (x, 0.2, top - 0.04)], 0.012, iron, bezier=True)
+        # It ends in a flange screwed up into the bottom of the book box.
+        for t in (-1, 1):
+            tube([(x, t * 0.2, 0.014), (x, t * 0.16, 0.35), (x, t * 0.193, top - 0.093)], 0.012, iron, bezier=True)
+            box(x - s * 0.006, t * 0.185, top - 0.0985, 0.044, 0.05, 0.005, iron, 0.0015)
         tube([(x, -0.2, 0.014), (x, 0.2, 0.014)], 0.014, iron)
         tube([(x, -0.17, 0.33), (x, 0.0, 0.42), (x, 0.17, 0.33)], 0.009, iron, bezier=True)
         ring(x, 0, 0.42, 0.05, 0.008, iron, (0, pi / 2, 0), n=20)
@@ -1125,9 +1177,9 @@ def chimney_breast():
     with item("chimney"):
         box((x0 + x1) / 2, (y0 + y1) / 2 + 0.01, HEIGHT / 2, x1 - x0 - 0.02, y1 - y0, HEIGHT, mortar)
         with group(((x0 + x1) / 2, y0, 0)):
-            brickwork(x1 - x0, 0, HEIGHT, colour=1, right=CORNER)
+            brickwork(x1 - x0, 0, HEIGHT, colour=1, right=CORNER, headers=True)
         with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
-            brickwork(y1 - y0, 0, HEIGHT, colour=2, left=CORNER)
+            brickwork(y1 - y0, 0, HEIGHT, colour=2, left=CORNER, headers=True)
 
 
 def hatch():

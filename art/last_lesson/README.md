@@ -4,7 +4,7 @@ The set in Pine Hollow includes Room 4, the library nook behind the bookcase, th
 
 | File | What it holds |
 |---|---|
-| `shared.py` | Room size, the timbers (maple, floor maple, beadboard, oak, pine, rafter), brickwork and shared materials |
+| `shared.py` | Room size, the timbers (maple, floor maple, beadboard, oak, pine, rafter), brickwork (`brickwork(headers=True)` laps whole brick ends round a corner) and shared materials |
 | `classroom.py` | Walls, windows, platform, trapdoor and padlock, ceiling hatch and folding ladder, chimney breast, blackboard, desks, swinging bookcase, piano, globe, map case, clock, pendants |
 | `nook.py` | The card catalogue, shelves, reading table, ladder, loft, trunk and the loose floorboard |
 | `cellar.py` | The boiler room: rubble walls, boiler, pipes, coal bin and chute, ladder, Mr Olsen's bench, tool board, scale and pull-chain bulb, records shelving, gramophone |
@@ -37,7 +37,7 @@ The set is baked with bounced light (`Rules.bounced`, as in the media center), s
 - `switched` holds the two lights the game turns on and off: Miss Avery's desk lamp and the bulb in the boiler room. They share one channel. The shader reads it as the bulb below the floor and as the lamp above it.
 - Give anything thin in front of a wall (mortar joints, piping) its own strip of geometry with its face in the open. A slab that runs on behind other pieces is lit through its hidden parts and bakes black.
 - Ends let into a neighbour (chair rails, boiler hinges) are fine: `unbury` lights them from the open part of the same piece.
-- `light.js::schoolDetail` draws this room's close-up surfaces: distempered plaster (family 20), field stone with worn limewash (21), lime mortar (22), glitter card (23), the boiler room's concrete floor (24), sawn timber (25) and galvanised steel (26). `raking` lights the relief of stone and mortar from the bulb and the open hatch, because the renderer's bump only tilts highlights. `schoolGrain` picks the family by the material's name. The concrete's joints, cracks, coal dust, damp and patch are placed by position, so move them there if the bin, drain or ash can moves.
+- `light.js::schoolDetail` draws this room's close-up surfaces: distempered plaster (family 20), field stone with worn limewash (21), lime mortar (22), glitter card (23), the boiler room's concrete floor (24), sawn timber (25), galvanised steel (26) and common brick (27). `raking` lights the relief of stone and mortar from the bulb and the open hatch, because the renderer's bump only tilts highlights. `schoolGrain` picks the family by the material's name. The concrete's joints, cracks, coal dust, damp and patch are placed by position, so move them there if the bin, drain or ash can moves.
 - In the yard (`winter.js`) the shadow map ends just past the fence. Beyond it every tree in `stand` heaps the snow round its own trunk (`drifts`) and lays its own shadow (`sunlit`), so add trees to that list and not only to the scene.
 
 Things that move in the game have their own named group (`item()`) and are animated in `assets/js/lesson/view.js`: desk lids, the bookcase, the globe's top, the map, the catalogue drawers, the teacher's drawer, the trunk lid, the floorboard, the clock, the trapdoor and padlock, the hatch and its ladder, and the loose bricks. Collision is kept by hand in `assets/js/lesson/walk.js`. If you move furniture, wall openings, a ladder, the loft, the trapdoor, the hatch or anything in the boiler room or attic, update the boxes there too, then run both checks:

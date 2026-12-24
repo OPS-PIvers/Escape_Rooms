@@ -1,5 +1,3 @@
-// The white boards in Kit's picture used to be red. Bits of the old paint
-// show through under the sills and at the ends of the clapboards.
 // Four classrooms: the gable is Room 4 and the front hall; a lower wing
 // runs out on either side.
 import * as T from "../../vendor/three.module.min.js";
@@ -109,8 +107,8 @@ function tarnished(material) {
 // the grain, so turn the whole board for stiles, posts and balusters.
 function timber(scene) {
   const r = seeded(9204);
-  // `chipped` edges suit clapboards; the door is one careful coat of paint.
-  const boards = (chipped) => canvasMap(
+  // Brushed paint over a planed grain.
+  const boards = () => canvasMap(
     1024,
     160,
     (ctx, w, h) => {
@@ -126,17 +124,11 @@ function timber(scene) {
         ctx.bezierCurveTo(x + 90, y + r() * 2, x + 170, y + 3 - r() * 4, x + 280 * r(), y + 5 * r() - 2.5);
         ctx.stroke();
       }
-      for (let i = 0; i < chipped; i++) {
-        const x = r() * w,
-          y = r() < 0.6 ? r() * 8 : h - r() * 10;
-        ctx.fillStyle = "rgba(112,60,44," + r() * 0.7 + ")";
-        ctx.fillRect(x, y, 2 + r() * 32, r() * 3);
-      }
       paperTooth(ctx, w, h, 34, 0.22);
     },
     1,
   );
-  const surface = boards(42), smooth = boards(0);
+  const surface = boards();
   const paint = (tint) => printed(surface, 0.73, { color: tint, bumpMap: surface, bumpScale: 0.009 });
   const m = {
     white: paint(0xf8f5e9),
@@ -144,7 +136,7 @@ function timber(scene) {
     rail: paint(0x82634d),
     porch: paint(0xa78766),
     green: paint(0x3e574d),
-    door: printed(smooth, 0.5, { color: 0x3c5247, bumpMap: smooth, bumpScale: 0.014 }),
+    door: printed(surface, 0.5, { color: 0x3c5247, bumpMap: surface, bumpScale: 0.014 }),
     red: paint(red),
     trim: paint(0x7f9286),
     lap: paint(0xb9b8b0),
@@ -201,26 +193,25 @@ function fence(plank) {
   for (let i = -3; i <= 3; i++) {
     const x = i * 1.74;
     plank("rail", x, 0.52, -5.35, 1.35, 0.14, 0.14, 0, 0, PI / 2);
-    plank("cap", x, 1.232, -5.35, 0.17, 0.085, 0.17);
+    plank("cap", x, 1.229, -5.35, 0.19, 0.092, 0.19);
     if (i === 3) continue;
     for (const y of [0.57, 0.97]) {
-      plank("rail", x + 0.87, y, -5.28, 1.75, 0.12, 0.06);
-      plank("snow", x + 0.87, y + 0.082, -5.28, 1.62, 0.048, 0.085);
+      plank("rail", x + 0.87, y, -5.252, 1.75, 0.12, 0.05);
+      plank("snow", x + 0.87, y + 0.082, -5.252, 1.62, 0.048, 0.078);
     }
     for (const side of sides) {
       const z = x + 1.74;
       plank("rail", side * 5.22, 0.52, z, 1.35, 0.14, 0.14, 0, 0, PI / 2);
-      plank("cap", side * 5.22, 1.232, z, 0.17, 0.085, 0.17);
+      plank("cap", side * 5.22, 1.229, z, 0.19, 0.092, 0.19);
       for (const y of [0.59, 0.98]) {
-        plank("rail", side * 5.16, y, z - 0.87, 1.76, 0.13, 0.06, 0, PI / 2);
-        plank("snow", side * 5.16, y + 0.088, z - 0.87, 1.62, 0.048, 0.088, 0, PI / 2);
+        plank("rail", side * 5.124, y, z - 0.87, 1.76, 0.13, 0.05, 0, PI / 2);
+        plank("snow", side * 5.124, y + 0.088, z - 0.87, 1.62, 0.048, 0.08, 0, PI / 2);
       }
     }
   }
 }
 
-// The same six-over-six sashes as inside, in their casing, with the old red
-// under the sills.
+// The same six-over-six sashes as inside, in their casing.
 // `z` is the face of the wall.
 function sash(plank, x, z) {
   const at = z - 6;
@@ -233,12 +224,6 @@ function sash(plank, x, z) {
   for (let i = 0; i < 5; i++) plank("cream", x, 1.032 + 0.515 * i, at + 5.77, 1.24, i % 2 === 1 ? 0.03 : 0.08, 0.085);
   for (const y of [0.91, 3.24]) {
     plank("trim", x, y - 0.05, at + 5.81, 1.45, 0.038, 0.25);
-    // Where the newer green has flaked, the old red shows.
-    for (let i = 0, a = -0.7; a < 0.62; i++) {
-      const w = 0.03 + 0.17 * Math.abs(Math.sin(x * 7.3 + y * 5.1 + i * 2.4)), gap = 0.05 + 0.3 * Math.abs(Math.sin(x * 3.1 + y + i * 1.7));
-      plank("red", x + a + w / 2, y - 0.05 + 0.006 * Math.sin(i * 5 + x), at + 5.81, w, 0.022, 0.254);
-      a += w + gap;
-    }
     plank("trim", x, y, at + 5.8, 1.53, 0.099, 0.31);
     plank("snow", x, y + 0.081, at + 5.732, 1.51, 0.07, 0.164);
   }
@@ -505,7 +490,9 @@ function facade(scene, plank, white, door) {
     scene,
     mesh(
       lathe([
-        [0.34, 0],
+        [0.315, 0.004],
+        [0.335, 0],
+        [0.35, 0.012],
         [0.35, 0.056],
         [0.26, 0.118],
         [0.19, 0.42],
@@ -519,6 +506,23 @@ function facade(scene, plank, white, door) {
     8.52,
     6.36,
   );
+  // Its mouth is open: the dark inside of the casting, and a clapper.
+  add(
+    bell,
+    mesh(
+      lathe([
+        [0, 0.47],
+        [0.1, 0.46],
+        [0.15, 0.4],
+        [0.215, 0.13],
+        [0.28, 0.06],
+        [0.315, 0.004],
+      ]),
+      standard(0x4a3820, 0.35, 0.72, { side: T.DoubleSide }),
+    ),
+  );
+  add(bell, mesh(new T.CylinderGeometry(0.014, 0.018, 0.42, 12), gudgeon), 0, 0.24, 0);
+  add(bell, mesh(new T.SphereGeometry(0.058, 24, 16), gudgeon), 0, 0.02, 0);
   bell.scale.setScalar(0.78);
   bell.castShadow = true;
   for (const [y, c] of [

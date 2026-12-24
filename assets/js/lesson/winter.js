@@ -330,7 +330,7 @@ export async function winter(scene, low) {
       const off = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.14 - z));
       if (off > 0 || side > 3.09) {
         const run = side > 3.09 ? z * 1.3 + 9 * Math.sign(x) : x * 1.3;
-        const lap = 0.15 + 0.06 * Math.sin(run * 2.3 + 0.6) + 0.035 * Math.sin(run * 5.9) + 0.02 * Math.sin(run * 13.1);
+        const lap = 0.16 + 0.055 * Math.sin(run * 1.9 + 0.6) + 0.014 * Math.sin(run * 4.3);
         const clear = z < 3.2 ? smoothstep(side, 1.2, 1.75) : 1;
         y += lap * clear * Math.exp(-off / (0.3 + 0.09 * Math.sin(run * 1.7))) * smoothstep(z, 1.6, 2.6);
       }
@@ -347,7 +347,10 @@ export async function winter(scene, low) {
     const path = z - 0.023 + (x * 0.103) / (1 + 0.028 * x * x);
     const trail = (ridge(path - 0.31, 0.006) + ridge(path + 0.31, 0.006)) * smoothstep(-x, -0.56, 0.1);
     y -= 0.028 * trail;
-    let shade = 0.96 + 0.095 * wind - 0.105 * trail + Math.min(0, y) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
+    // Where the drift meets the boards it sees little of the sky.
+    const near = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.14 - z));
+    const tucked = z > 1.6 ? 0.34 * Math.exp(-near / 0.11) + 0.12 * Math.exp(-near / 0.4) : 0;
+    let shade = 0.96 - tucked + 0.095 * wind - 0.105 * trail + Math.min(0, y) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
     if (r > 5.6) {
       const [heap, dim] = drifts(stand, x, z);
       y += heap;

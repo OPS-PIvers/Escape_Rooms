@@ -56,8 +56,8 @@ studio.woods.add(boards)
 sooty_mortar = material("Sooty lime mortar plaster", "5f594e", 0.95, speckle=8, micro=60)
 plaster_keys = material("Ceiling keys plaster", "8f897c", 0.95, speckle=30)
 moon = material("Moonlit louvre", "8ea6cf", 0.6, emit=("8ea6cf", 0.6))
-bare = material("Bare cut wood", "b99a6c", 0.8, speckle=30)
-cut_shade = material("Cut in shade", "3b2a1a", 0.9, speckle=30)
+bare = material("Bare cut wood", "94714a", 0.85, speckle=30)
+cut_shade = material("Cut in shade", "1a110a", 0.95, speckle=30)
 rope = material("Hemp rope", "a48a5c", 0.9, speckle=60)
 
 
@@ -168,10 +168,20 @@ def roof():
     box(0, 0, RIDGE + DEPTH / 2, 2 * HALF_X, 0.04, DEPTH + 0.04, rafter, 0.004)
     # Collar ties high enough to walk under.
     tz = 5.55
-    reach = HALF_Y * (RIDGE - tz) / (RIDGE - EAVE)
+    # Spiked to the sides of the rafters, their ends sawn to the slope.
+    end = lambda z: HALF_Y * (RIDGE + DEPTH - 0.012 - z) / (RIDGE - EAVE)
     x = -HALF_X + 0.1 + 1.2
     while x < HALF_X - 0.5:
-        box(x + 0.04, 0, tz, 0.04, 2 * reach, 0.12, rafter, 0.004)
+        tie = box(x + 0.044, 0, tz, 0.04, 2 * end(tz), 0.12, rafter, 0.004)
+        tie.data = tie.data.copy()
+        for v in tie.data.vertices:
+            v.co.y += (end(tz + v.co.z) - end(tz)) * (1 if v.co.y > 0 else -1)
+        with up_close():
+            for s in (-1, 1):
+                for dy, dz in ((0.03, 0.028), (-0.035, -0.024)):
+                    # Two spikes through each joint, driven a little askew.
+                    y = s * (HALF_Y * (RIDGE + DEPTH / 2 - tz) / (RIDGE - EAVE) + dy)
+                    cyl(x + 0.0645, y, tz + dz, 0.0065, 0.003, iron, (0, pi / 2, 0), n=12)
         x += 1.8
 
 
@@ -321,13 +331,16 @@ def carve(word, size):
             long = (dx * dx + dy * dy) ** 0.5
             ux, uy = dx / long, dy / long
             x0, y0, x1, y1 = x0 - ux * 0.0015, y0 - uy * 0.0015, x1 + ux * 0.003, y1 + uy * 0.003
-            half = size * rng.uniform(0.05, 0.066)
+            half = size * rng.uniform(0.062, 0.08)
             spine = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, half * (min(1, t * 9, (1 - t) * 5) ** 0.7) * (0.9 + 0.2 * rng.random())) for t in (0, 0.05, 0.14, 0.35, 0.6, 0.82, 0.94, 1)]
             z = 0.0004 + rng.uniform(0, 0.0001)
             for side, m in ((1, bare), (-1, cut_shade)):
                 # The flank facing the light from the hatch is the pale one.
                 s = side if uy * 0.4 - ux * 0.9 < 0 else -side
-                verts = [(px, py, z) for px, py, _ in spine] + [(px - uy * h * s, py + ux * h * s, z) for px, py, h in spine]
+                # Its far wall is steep and nearly hidden: a dark groove with
+                # one narrow lit edge.
+                h1 = 1.25 if m is cut_shade else 0.42
+                verts = [(px, py, z) for px, py, _ in spine] + [(px - uy * h * h1 * s, py + ux * h * h1 * s, z) for px, py, h in spine]
                 n = len(spine)
                 faces = [(i, i + 1, n + i + 1, n + i) if s > 0 else (i, n + i, n + i + 1, i + 1) for i in range(n - 1)]
                 mesh(m.name, verts, faces, m)
@@ -387,11 +400,12 @@ def clutter():
             theatre.steamer_trunk()
     # Initials cut into the collar tie nearest the chimney end.
     with item("initials"), up_close():
-        x = -HALF_X + 0.1 + 1.2 + 0.06
-        with group((x, 0.05, 5.583), rot=(pi / 2, 0, pi / 2)):
-            carve("R.L.+W.P.", 0.046)
-        with group((x, 0.05, 5.523), rot=(pi / 2, 0, pi / 2)):
-            carve("1947", 0.036)
+        # The tie's face runs from 5.49 to 5.61: both lines sit well inside it.
+        x = -HALF_X + 0.1 + 1.2 + 0.064
+        with group((x, 0.05, 5.5535), rot=(pi / 2, 0, pi / 2)):
+            carve("R.L.+W.P.", 0.04)
+        with group((x, 0.05, 5.507), rot=(pi / 2, 0, pi / 2)):
+            carve("1947", 0.031)
 
 
 def build():

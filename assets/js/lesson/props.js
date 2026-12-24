@@ -277,8 +277,14 @@ export function props(scene, parts, pivots, c0, lighting) {
           reflection*=.13*(1.-exp(-bright/.13))/bright;
           for(int i=0;i<4;i++){
             vec3 globe=vec3(i<2?6.1:10.1,2.52,i%2==0?1.6:-1.2)-cameraPosition;
-            float off=length(globe-d*dot(globe,d)), soft=fwidth(off)+.012;
-            reflection+=vec3(1.,.74,.44)*((1.05-14.*off*off)*(1.-smoothstep(.145-soft,.145+soft,off))+.2*exp(-7.*max(0.,off-.145)))*(1.-.5*morning);
+            vec3 miss=d*dot(globe,d)-globe;
+            float off=length(miss), soft=fwidth(off)+.01;
+            // A lit opal globe, its brass cap and the rod it hangs from.
+            float side=length(miss.xz);
+            float hung=(1.-smoothstep(.007,.007+soft,side))*step(.12,miss.y)*(1.-smoothstep(.7,.95,miss.y));
+            hung=max(hung,(1.-smoothstep(.05,.05+soft,side))*step(.11,miss.y)*(1.-smoothstep(.17,.17+soft,miss.y)));
+            vec3 lampLight=vec3(1.,.78,.47)*((7.2-150.*off*off)*(1.-smoothstep(.125-soft,.125+soft,off))+.42*exp(-8.*max(0.,off-.125)));
+            reflection+=mix(lampLight,vec3(1.1,.62,.27),hung)*(1.-.5*morning);
           }
           float fresnel=.115+.49*pow(1.-max(.0,d.x),3.);
           c=c*vec3(.85,.92,1.05)+reflection*fresnel;

@@ -466,8 +466,10 @@ export async function mapleLids(parts, anisotropy) {
           0.5 + u * (reverse ? -0.49 : 0.49) + ((k % 4) - 1.5) * 0.144,
           1 - (strip + 0.5 + v * (k % 2 ? 0.92 : -0.92)) * 0.25,
         );
-        const shade = [0.78, 0.47, 0.61, 0.74][strip];
-        pigment.setXYZ(j, 0.71 * shade, 0.95 * shade, 1.2 * shade);
+        // The four boards were scanned from redder wood: each is brought to
+        // the honey brown of the boxes, one a little darker than the next.
+        const [r, g, b] = [[0.49, 1.13, 2.6], [0.3, 0.46, 1.3], [0.37, 0.6, 1.2], [0.46, 1.08, 2.5]][strip];
+        pigment.setXYZ(j, r, g, b);
       }
     }
   }

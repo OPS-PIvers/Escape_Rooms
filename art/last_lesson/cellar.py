@@ -166,9 +166,9 @@ def chimney_base():
         top = -0.04
         box((x0 + x1) / 2, (y0 + y1) / 2 + 0.01, (FLOOR + top) / 2, x1 - x0 - 0.02, y1 - y0, top - FLOOR, mortar)
         with group(((x0 + x1) / 2, y0, 0)):
-            brickwork(x1 - x0, FLOOR, top, colour=3, right=CORNER)
+            brickwork(x1 - x0, FLOOR, top, colour=3, right=CORNER, headers=True)
         with group((x1, (y0 + y1) / 2, 0), rot=(0, 0, pi / 2)):
-            brickwork(y1 - y0, FLOOR, top, colour=4, left=CORNER)
+            brickwork(y1 - y0, FLOOR, top, colour=4, left=CORNER, headers=True)
             with up_close():
                 # The cleanout door, and the fire irons on their nails.
                 with group((0.06, -0.034, FLOOR + 0.36)):
@@ -231,11 +231,11 @@ def boiler():
         back = kit.spline([(cx - 0.2, by, top - 0.01), (cx - 0.2, by, CEIL - 0.16), (cx - 0.16, by, CEIL - 0.09), (cx - 0.09, by, CEIL - 0.08), (-1.4, by, CEIL - 0.08), (rise + 0.02, by, CEIL - 0.08), (rise + 0.09, by, CEIL - 0.05), (rise + 0.1, by, CEIL + 0.05)], 5, False)
         kit.swept(back, 0.026, kit.casting, 16)
         for x in (-2.75, -1.0):
-            cyl(x, by, CEIL - 0.08, 0.036, 0.06, kit.casting, (0, pi / 2, 0), n=8)
+            cyl(x, by, CEIL - 0.08, 0.036, 0.06, kit.casting, (0, pi / 2, 0), n=28)
         # Strap hangers from the joists.
         for x, y, r in ((-2.4, sy, 0.061), (-0.8, sy, 0.061), (-2.0, by, 0.029), (-0.5, by, 0.029)):
             z = CEIL - 0.095 if r > 0.05 else CEIL - 0.08
-            ring(x, y, z, r + 0.002, 0.004, iron, (0, pi / 2, 0), n=36)
+            ring(x, y, z, r + 0.002, 0.004, kit.casting, (0, pi / 2, 0), n=36)
             box(x, y, z + r + 0.02, 0.022, 0.003, 0.05, iron, 0.001)
 
 
