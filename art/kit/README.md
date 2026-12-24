@@ -79,14 +79,18 @@ Export and contact sheet:
 | `probes` | none | drawers are lit where they open to, not where they sit closed |
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
 | `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
+| `smallest_chart()` | 0.018 | (The Last Lesson) square metres. Flat faces smaller than this get light at their corners only |
 | `softness` | 0 | (media center, Afterlight) metres of blur for charts on a large plain upright face |
 | `soft_overhead` | `False` | (Afterlight) `True` applies `softness` to faces that look down too, such as a ceiling lit from the walls |
 | `dither` | `False` | (Afterlight) `True` scatters the rounding of softened charts, so a slow gradient doesn't step from one 8-bit level to the next |
 | `buried` | 0 | (Afterlight) chart samples that see less than this share of open space take their light from beside them, so nothing small wears a ragged dark hem. For rooms without `bounced`. The covering object must be closed, with nothing poking into its inside |
+| `unbury` | `False` | (The Last Lesson) `True` lights the corners of a part that sit inside its neighbour from the first open spot along the part, so rails and stretchers don't fade to black at their joints. Needs `bounced` |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
 | `touch_up_switched` | none | the same for the lamps the game turns up and down: softens the crates' shadow on the quay |
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
+
+Large flat faces get a light chart by themselves. A curved or rough surface built as a lattice of quads (a field stone, a saw blade) can have one too: name its first `nx * ny` faces row by row and set `obj["gridded"] = (nx, ny, texels per metre)` on the object. Shadows then keep their edges across it instead of smearing from vertex to vertex. `boiler_room._stone` is the example.
 
 ## Shared props and layout checks
 

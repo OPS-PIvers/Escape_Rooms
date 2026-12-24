@@ -22,7 +22,7 @@ const image = (i) =>
   '"></span>';
 const stamp = (n) => String.fromCharCode(65 + n);
 
-export function investigation(s, c, { show, action, dismiss, save, sound, learn, article, toast }) {
+export function investigation(s, c, { show, action, dismiss, save, sound, learn, article, toast, lose }) {
   const f = plateCase(c);
   const seen = (key) => s.seen.includes(key);
   const add = (html) => article.insertAdjacentHTML("beforeend", html);
@@ -67,9 +67,9 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
       if (!sorted()) {
         sound("locked");
         out.textContent =
-          s.frames[0] !== 0
-            ? "Begin before the satchel arrives."
-            : "Follow the handles. The cup has to go into the bag before the bag can leave.";
+          (s.frames[0] !== 0
+            ? "The story doesn’t run. Begin before the satchel arrives. "
+            : "The story doesn’t run. Follow the handles. ") + lose(10);
         return;
       }
       sound("chime");
@@ -169,9 +169,7 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
       '<div class="news"><div class="crop">' +
         image(f.print) +
         "</div><b>June 14, 1947 &nbsp; / &nbsp; School notes</b><p>“Caught on film, June 9. The school cup disappears on Monday morning. W. Pruitt has lost his library privileges.”</p></div>" +
-        "<p>Which slide did they crop? " +
-        captions[f.print] +
-        '</p><div class="contact"></div><output aria-live="polite"></output>',
+        '<p>Which slide did they crop?</p><div class="contact"></div><output aria-live="polite"></output>',
       "lightbox",
       "A clipping tucked in the box",
     );
@@ -183,7 +181,8 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
       b.onclick = () => {
         if (id !== f.print) {
           sound("click");
-          article.querySelector("output").textContent = "Compare the counter and the handles. " + captions[id];
+          b.disabled = true;
+          article.querySelector("output").textContent = "Not this one. Compare the counter and the handles. " + lose(10);
           return;
         }
         const match = () => {
@@ -220,21 +219,20 @@ export function investigation(s, c, { show, action, dismiss, save, sound, learn,
       "lightbox",
       "Check the caption   ·   June 1947",
     );
-    const wrong = (text) => () => {
-      sound("locked");
-      article.querySelector("output").textContent = text;
-    };
-    action("The satchel belonged to Ruth", wrong("No initials. Nothing in the frame identifies its owner."));
+    const wrong = (label, text) =>
+      action(label, (e) => {
+        sound("locked");
+        e.currentTarget.disabled = true;
+        article.querySelector("output").textContent = text + " " + lose(10);
+      });
+    wrong("The satchel belonged to Ruth", "No initials. Nothing in the frame identifies its owner.");
     action("The club staged this later", () => {
       s.proved = true;
       sound("chime");
       save();
       file();
     });
-    action(
-      "Walter was away on June 9",
-      wrong("The register covers June 6. We cannot put Walter anywhere on the ninth from this."),
-    );
+    wrong("Walter was away on June 9", "The register’s last page is June 13. It can’t tell you where Walter was on the ninth.");
     action("Review the strip", file);
   }
   function address(back) {

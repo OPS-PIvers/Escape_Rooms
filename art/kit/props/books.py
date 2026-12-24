@@ -14,10 +14,11 @@ paints one). Without it the spines are plain cloth with a white label.
         books(w, tallest, depth, rng=Random(4))
 """
 
-from math import sin
+from math import pi, sin
 from random import Random
 
-from studio import box, cyl, group, item, mark, plane
+from forms import sheet
+from studio import box, cyl, gold, group, item, mark, plane, text
 
 from props import art
 from props import finishes as F
@@ -29,6 +30,11 @@ JACKETS = (
 )
 SPINE_COLS = 24
 SPINE_T = 0.045
+# Titles for the big books that lie flat at the end of a row.
+OVERSIZE = (
+    "ATLAS OF THE NORTH", "BIRDS OF THE LAKES", "THE NIGHT SKY", "TREES AND FERNS", "SHIPS AND HARBORS",
+    "GREAT RAILWAYS", "A HISTORY OF MAPS", "WILD FLOWERS", "THE ARCTIC", "RIVERS OF THE WORLD",
+)
 _jackets = []
 _rng = Random(31)
 
@@ -58,7 +64,7 @@ def spine_uv(j, variant, t):
     return mat, (uc - half, top - ch + 0.0015, uc + half, top - 0.0015)
 
 
-def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
+def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None):
     """One book of jacket colour j standing at the origin's foot: spine t
     wide at y = out facing -Y, bh tall, d deep, page edges on top.
 
@@ -66,10 +72,10 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
     little proud of a page block, and a rounded back that catches the
     light. Use it for shelves the player stands at; leave it off for
     rows seen from across the room (it costs about four times the
-    vertices)."""
+    vertices). variant picks one of the jacket's four printed titles."""
     rng = rng or _rng
     m = jackets()[j]
-    pic = spine_uv(j, rng.randrange(4), t)
+    pic = spine_uv(j, rng.randrange(4) if variant is None else variant, t)
     if bound and t > 0.017:
         board = 0.0022
         # Page block, set back from the boards' edges. It starts behind the
@@ -110,14 +116,16 @@ def reference_set(prefix, count, w, depth=.231, seed=216):
         x += step
 
 
-def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
+def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None, once=False):
     """A shelf's worth of books standing spine-out across w, centred on
     x = 0, spines at y = 0 facing -Y, on z = 0: mixed heights, thicknesses
     and jackets, a few pushed back, and now and then one leaning on its
     neighbour at the end of the row (as in The Last Lesson's rows).
 
     stack: the chance (0-1) that the row ends in a short pile lying flat
-    instead, as librarians shelve oversize books (Night Shift's ledgers)."""
+    instead, as librarians shelve oversize books (Night Shift's ledgers).
+    once: print each title once before any comes round again. Pass one list
+    to every shelf of a case to carry the count on from shelf to shelf."""
     rng = rng or _rng
     x = -w / 2 + rng.uniform(0.0, 0.02)
     end = w / 2
@@ -128,6 +136,18 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
         lean = rng.random() < 0.45 and w > 0.3 and not pile
     n = len(jackets())
     near = []  # the last few jackets: no two alike within reach
+    used = once if isinstance(once, list) else []  # the titles printed so far
+    once = once is not False
+
+    def title(j):
+        """The next jacket from j on, not just used, with a fresh title."""
+        printed = len(used) // (4 * n) * 4 * n
+        # A new round leaves the last two dozen titles till later.
+        fresh = [q for q in ((c, v) for c in range(n) for v in range(4)) if q not in used[printed:]]
+        j, v = min(fresh, key=lambda q: (q in used[-24:], q[0] in near, (q[0] - j) % n, (q[1] + j) % 4))
+        used.append((j, v))
+        return j, v
+
     while True:
         t = rng.choice((0.016, 0.02, 0.024, 0.028, 0.032, 0.038, 0.045))
         if x + t > end - (0.07 if lean else 0):
@@ -136,24 +156,28 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
         bh = h * rng.choice((0.7, 0.78, 0.84, 0.88, 0.9, 0.93, 0.96, 1.0))
         d = depth * rng.uniform(0.78, 1.0)
         with group((x + t / 2, 0, 0)):
-            j = rng.randrange(n)
-            while j in near:
+            j, v = rng.randrange(n), None
+            if once:
+                j, v = title(j)
+            while j in near and not once:
                 j = (j + 1) % n
             near = [*near[-3:], j]
-            book(t, bh, d, j, rng.uniform(0.0, 0.01), rng, bound)
+            book(t, bh, d, j, rng.uniform(0.0, 0.01), rng, bound, variant=v)
         x += t + rng.uniform(0.0, 0.0015)
     if lean:
         bh = h * 0.85
         t = 0.026
         with group((x + bh * sin(0.3) + 0.003, 0.004, 0), rot=(0, -0.3, 0)):
             with group((t / 2, 0, 0)):
-                book(t, bh, depth * 0.9, rng.randrange(n), 0.0, rng, bound)
+                j, v = title(rng.randrange(n)) if once else (rng.randrange(n), None)
+                book(t, bh, depth * 0.9, j, 0.0, rng, bound, variant=v)
     if pile:
-        flat(end + 0.13, rng.randint(2, 4), depth, rng)
+        flat(end + 0.13, rng.randint(2, 4), depth, rng, rng.sample(OVERSIZE, 4) if once else ())
 
 
-def flat(x, count, depth, rng=None):
-    """A short pile of big books lying flat, spines to -Y, centred on x."""
+def flat(x, count, depth, rng=None, titles=()):
+    """A short pile of big books lying flat, spines to -Y, centred on x.
+    `titles` letters them from the bottom up in gilt, on rounded spines."""
     rng = rng or _rng
     z = 0.0
     for k in range(count):
@@ -161,6 +185,8 @@ def flat(x, count, depth, rng=None):
         th = rng.uniform(0.018, 0.035)
         d = depth * rng.uniform(0.85, 1.0)
         j = rng.randrange(len(jackets()))
+        if titles and JACKETS[j] == "ddd6c4":  # gilt doesn't read on cream
+            j = 1
         with group((x + rng.uniform(-0.01, 0.01), d / 2, z), rot=(0, 0, rng.uniform(-0.05, 0.05))):
             # Two boards, a spine and the page block set in from their edges.
             cloth = jackets()[j]
@@ -168,7 +194,30 @@ def flat(x, count, depth, rng=None):
                 box(0, 0, side, bw, d, 0.0028, cloth, 0)
             box(0, -d / 2 + 0.0016, th / 2, bw, 0.003, th - 0.0005, cloth, 0)
             box(0, 0, th / 2, bw - 0.009, d - 0.008, th - 0.0058, F.pages, 0)
+            if k < len(titles):
+                _lettered(bw, d, th, cloth, titles[k], top=k == count - 1)
         z += th
+
+
+def _lettered(bw, d, th, cloth, title, top):
+    """The spine of a flat book, rounded and lettered, and on the top one of
+    a pile the tooling of its cover."""
+    n = 10
+    bow = lambda k: -d / 2 - 0.0034 * sin(pi * k / n)
+    rows = [[(x, bow(k), 0.0002 + (th - 0.0004) * k / n) for k in range(n + 1)] for x in (bw / 2, -bw / 2)]
+    sheet(rows, 0.0012, cloth, name=cloth.name)
+    for x in (-bw * 0.42, -bw * 0.385, bw * 0.2, bw * 0.42):
+        sheet([[(x + e, bow(k) - 0.0003, 0.0002 + (th - 0.0004) * k / n) for k in range(1, n)] for e in (0.0009, -0.0009)], 0.0003, gold, name=gold.name)
+    text(title, -bw * 0.092, -d / 2 - 0.0039, th / 2, min(0.0125, th * 0.5, bw * 0.95 / len(title)), gold, "Serif-Bold")
+    if not top:
+        return
+    # A frame of gilt fillets, and the title again.
+    for inset, line in ((0.013, 0.0011), (0.0165, 0.0005)):
+        a, b = bw / 2 - inset, d / 2 - inset
+        for s in (-1, 1):
+            box(0, s * b, th + 0.0001, 2 * a, line, 0.0002, gold, 0)
+            box(s * a, 0, th + 0.0001, line, 2 * b, 0.0002, gold, 0)
+    text(title, 0, d * 0.12, th + 0.0003, min(0.018, bw * 1.15 / len(title)), gold, "Serif-Bold", (0, 0, 0))
 
 
 def bookend(x, h=0.16):

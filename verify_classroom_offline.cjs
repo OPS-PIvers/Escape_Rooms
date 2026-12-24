@@ -97,6 +97,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
     await click("Ask Miss Avery to sign");
     await click("Wait by the door");
     await click("Wait for first light");
+    await offline.waitForFunction(() => lesson.state().over, null, { timeout: 15000 });
     assert.equal(await offline.evaluate(() => lesson.state().over), "carbon");
     await click("Step into the snow");
     await offline.locator("body.outside #yard-back").waitFor();

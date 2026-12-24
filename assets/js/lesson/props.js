@@ -8,15 +8,15 @@ import { loan } from "./ledger.js";
 // or moves on its own. The baked set comes from art/last_lesson; these sit
 // on top of it in plain Three.js.
 import * as T from "../../vendor/three.module.min.js";
-import { canvasMap, standard } from "../kit/craft.js";
-import { keepsakes, roman, DROP } from "./case.js";
+import { canvasMap, contact, standard } from "../kit/craft.js";
+import { keepsakes, roman, DROP, START } from "./case.js";
 import { keepsake, exerciseBook } from "./keepsakes.js";
 import { asset } from "../archiveModel.js";
 
 const BOARD = { x: 0, y: 1.54, z: -3.455, w: 5.3, h: 1.25 };
 
 // A book: a box with a printed spine facing +x (local), call-number label.
-const bookColours = ["#6d1f1b", "#1f3d2c", "#24324f", "#5b4630", "#6a5a2a", "#3e2647", "#7a3a14", "#2d4a4a", "#4b2a1d", "#3a3a3a"];
+export const bookColours = ["#6d1f1b", "#1f3d2c", "#24324f", "#5b4630", "#6a5a2a", "#3e2647", "#7a3a14", "#2d4a4a", "#4b2a1d", "#3a3a3a"];
 function spineMap(title, call, colour) {
   return canvasMap(
     40,
@@ -32,9 +32,23 @@ function spineMap(title, call, colour) {
       ctx.save();
       ctx.translate(w / 2 + 5, 18);
       ctx.rotate(Math.PI / 2);
-      ctx.font = "bold 11px Georgia, serif";
       ctx.fillStyle = "#e9cf8f";
-      ctx.fillText(title.length > 17 ? title.slice(0, 16) + "…" : title, 0, 0);
+      // One line where the title fits between the gilt rules, else two.
+      ctx.font = "bold 11px Georgia, serif";
+      const room = 79;
+      if (ctx.measureText(title).width <= room) ctx.fillText(title, 0, 0);
+      else {
+        const words = title.split(" ");
+        let split = 1;
+        const wide = (k) => Math.max(words.slice(0, k).join(" ").length, words.slice(k).join(" ").length);
+        for (let k = 2; k < words.length; k++) if (wide(k) < wide(split)) split = k;
+        const lines = [words.slice(0, split).join(" "), words.slice(split).join(" ")];
+        ctx.font = "bold 10px Georgia, serif";
+        const size = Math.min(10, (10 * room) / Math.max(...lines.map((line) => ctx.measureText(line).width)));
+        ctx.font = `bold ${size}px Georgia, serif`;
+        ctx.fillText(lines[0], 0, -4.5);
+        ctx.fillText(lines[1], 0, 6);
+      }
       ctx.restore();
       // Library label: white paper with the call number in two lines.
       ctx.fillStyle = "#efe6cf";
@@ -185,7 +199,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   };
   // The schoolyard is drawn far beyond the glass, looked up by the view
   // direction like Night Shift's harbour, so it shifts as you walk. Snow is
-  // banked against the glass itself, about halfway up each window.
+  // heaped on the sills against the glass.
   const yard = picture("yard.webp");
   yard.wrapS = T.MirroredRepeatWrapping;
   const sunrise = picture("morning.webp");
@@ -198,13 +212,32 @@ export function props(scene, parts, pivots, c0, lighting) {
         float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y); }
+        // Needles of ice: creased noise, each layer turned from the last and
+        // left out once it is finer than the screen can show.
+        float ferns(vec2 p){
+          vec2 bend=vec2(noise(p*9.),noise(p*9.+17.))-.5;
+          p+=bend*.05;
+          float fine=length(fwidth(p)), sum=0., share=.5, f=26.;
+          for(int i=0;i<4;i++){
+            float seen=1.-smoothstep(.25,.6,f*fine);
+            sum+=share*mix(.42,1.-abs(2.*noise(p*f)-1.),seen);
+            p=mat2(.8,-.6,.6,.8)*p+3.1; f*=2.3; share*=.55;
+          }
+          return sum;
+        }
         void main(){
           vec3 d=normalize(wpos-cameraPosition);
+          // Where the eye's ray crosses the sashes, which stand in front.
+          vec2 at=(cameraPosition+d*((4.05-cameraPosition.x)/max(d.x,.05))).zy;
           // A plane 8 m past the windows: near enough to drift a little
           // against the sashes as you walk, far enough to read as a field.
           vec3 p=cameraPosition+d*((12.2-cameraPosition.x)/max(d.x,.05));
-          vec2 uv=vec2(.5+p.z/22.,clamp(.42+(p.y-1.6)/9.4,.002,.998));
+          float rise=.42+(p.y-1.6)/9.4;
+          vec2 uv=vec2(.5+p.z/22.,clamp(rise,.002,.998));
           vec3 c=texture2D(yard,uv).rgb;
+          // Close to the glass you look over the top of the picture: carry on
+          // with the soft tone of its sky rather than a smear of its top row.
+          c=mix(c,texture2D(yard,vec2(uv.x,.9),5.).rgb*(1.-.25*smoothstep(1.,2.2,rise)),smoothstep(.82,.985,rise));
           // A single sunrise across all three panes. Keep the near trees
           // and the rail fence in front of the far field as the sky turns.
           if(morning>0.){
@@ -215,33 +248,50 @@ export function props(scene, parts, pivots, c0, lighting) {
           }
           // The drift: a wavy top edge, packed layers, blue in its depth.
           float x=vUv.x;
-          float top=.4+.045*sin(x*5.+seed*3.1)+.02*sin(x*13.+seed*7.)+.03*noise(vec2(x*9.,seed))+.008*noise(vec2(x*60.,seed));
+          float top=.15+.034*sin(x*4.6+seed*3.1)+.01*sin(x*13.+seed*7.)+.02*noise(vec2(x*9.,seed))+.004*noise(vec2(x*60.,seed));
           float under=1.-smoothstep(top-.012,top+.006,vUv.y);
           float n=noise(vUv*vec2(70.,110.))*.6+noise(vUv*vec2(17.,23.))*.4;
           float bands=sin((vUv.y+.02*sin(x*9.+seed))*140.)*.5+.5;
-          vec3 snow=mix(vec3(.07,.09,.15),vec3(.2,.24,.34),smoothstep(top-.35,top,vUv.y));
-          snow*=.88+.12*n;
+          // It takes its colour from the field behind it, a little deeper in
+          // the shade of the wall.
+          vec3 field=texture2D(yard,vec2(uv.x,.1),6.).rgb;
+          vec3 snow=field*mix(.62,1.02,smoothstep(top-.16,top,vUv.y));
+          snow*=.92+.12*n;
           snow*=.96+.04*bands;
           // Grain and the odd glint of an ice crystal, up close.
           snow*=.9+.1*noise(vUv*vec2(420.,546.));
-          snow+=vec3(.12,.13,.16)*step(.992,hash(floor(vUv*vec2(700.,910.))));
+          snow+=vec3(.1,.11,.13)*step(.994,hash(floor(vUv*vec2(700.,910.))));
           // Moonlight catches the crust along the top.
-          snow+=vec3(.08,.09,.11)*smoothstep(top-.03,top,vUv.y);
+          snow+=field*.3*smoothstep(top-.03,top,vUv.y);
           c=mix(c,snow,under);
-          // Frost feathering in from the corners of each pane.
-          vec2 q=abs(vUv-.5)*2.;
-          float frost=smoothstep(.72,1.,max(q.x*.9,q.y)+.25*noise(vUv*38.))*(1.-under*.6);
-          c=mix(c,vec3(.26,.3,.38),frost*.35);
-          // Reflected room and fine ice along the actual sash edges.
-          vec2 panel=abs(wpos.zy-vec2(floor(wpos.z/2.3+.5)*2.3,1.975));
-          float rim=max(panel.x/.6,panel.y/1.025);
-          float crystals=noise(wpos.zy*92.)*.26+noise(wpos.zy*27.)*.28+noise(wpos.zy*8.)*.46;
-          float lace=smoothstep(.88,1.09,rim+crystals*.31);
+          // Frost grows from the putty of each pane (three across, two up in
+          // each sash), thickest in its lower corners.
+          float across=mod(at.x-floor(at.x/2.3+.5)*2.3+.54,.36);
+          float up=at.y<1.975?mod(at.y-1.01,.4675):mod(at.y-2.005,.4675);
+          vec4 gap=vec4(across,.36-across,up,.4675-up);
+          float cold=exp(-26.*gap.x)+exp(-26.*gap.y)+1.25*exp(-17.*gap.z)+.6*exp(-26.*gap.w);
+          float ice=ferns(at);
+          float lace=smoothstep(.7,1.4,cold*(.8+.4*noise(at*5.+seed))+(ice-.42)*1.15);
           vec3 back=reflect(d,vec3(-1.,0.,0.));
           vec3 reflection=textureCube(probe,back*vec3(-1.,1.,1.)).rgb;
+          // The probe is too coarse for the lamps: leave them out of it and
+          // draw the four globes where the glass mirrors them.
+          float bright=max(.001,dot(reflection,vec3(.3,.59,.11)));
+          reflection*=.13*(1.-exp(-bright/.13))/bright;
+          for(int i=0;i<4;i++){
+            vec3 globe=vec3(i<2?6.1:10.1,2.52,i%2==0?1.6:-1.2)-cameraPosition;
+            vec3 miss=d*dot(globe,d)-globe;
+            float off=length(miss), soft=fwidth(off)+.01;
+            // A lit opal globe, its brass cap and the rod it hangs from.
+            float side=length(miss.xz);
+            float hung=(1.-smoothstep(.007,.007+soft,side))*step(.12,miss.y)*(1.-smoothstep(.7,.95,miss.y));
+            hung=max(hung,(1.-smoothstep(.05,.05+soft,side))*step(.11,miss.y)*(1.-smoothstep(.17,.17+soft,miss.y)));
+            vec3 lampLight=vec3(1.,.78,.47)*((4.1-118.*off*off)*(1.-smoothstep(.113-soft,.127+soft,off))+.3*exp(-9.*max(0.,off-.125)));
+            reflection+=mix(lampLight,vec3(1.1,.62,.27),hung)*(1.-.5*morning);
+          }
           float fresnel=.115+.49*pow(1.-max(.0,d.x),3.);
           c=c*vec3(.85,.92,1.05)+reflection*fresnel;
-          c=mix(c,vec3(.42,.54,.68),lace*(.18+.48*crystals));
+          c=mix(c,vec3(.34,.43,.56)*(.7+.6*ice),lace*(.3+.45*smoothstep(.3,.62,ice)));
           c+=morning*(c*vec3(.54,.33,.21)+vec3(.27,.15,.086)*(.37+.63*smoothstep(.28,.8,vUv.y)));
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
@@ -264,9 +314,9 @@ export function props(scene, parts, pivots, c0, lighting) {
   // The attic's gable vents, behind their louvres.
   view("vent-east.webp", new T.CircleGeometry(0.25, 48), [3.994, 4.95, 0], -Math.PI / 2, "vent-east");
   view("vent-west.webp", new T.CircleGeometry(0.25, 48), [-3.994, 4.95, 0], Math.PI / 2, "vent-west");
-  // The coal chute window in the boiler room.
-  view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-3.933, -0.65, -1.0], Math.PI / 2, "chute");
-  const flakes = 700;
+  // The coal chute window in the boiler room, back in the depth of the wall.
+  view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-4.156, -0.65, -1.0], Math.PI / 2, "chute");
+  const flakes = 1000;
   const seeds = new Float32Array(flakes * 3);
   for (let i = 0; i < flakes; i++) {
     seeds[i * 3] = 4.12 + Math.random() * 0.06;
@@ -283,7 +333,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       void main(){
         vec3 p=position;
         float fall=fract(p.y-time*.09*(0.7+fract(p.z*7.3)*.6));
-        p.y=1.85+fall*1.4;
+        p.y=1.15+fall*2.1;
         p.z+=sin(time*.8+p.y*3.+p.z*11.)*.05+time*.02;
         p.z=mod(p.z+3.,6.)-3.;
         p.x+=fract(position.z*13.1)*.012;
@@ -307,11 +357,11 @@ export function props(scene, parts, pivots, c0, lighting) {
   function fillDesks(c) {
     for (const d of deskThings) {
       if (d.mesh) discard(d.mesh);
-      // On the floor of the book box (0.636 m), which is centred 4 cm
+      // On the floor of the book box (0.636 m), which is centred 26 mm
       // north of the lid: an exercise book, and the keepsake beside it.
       const id = c.contents[d.k];
       const inside = new T.Group();
-      inside.position.set(d.centre.x, 0.636, d.centre.z - 0.04);
+      inside.position.set(d.centre.x, 0.636, d.centre.z - 0.026);
       inside.add(exerciseBook(d.k));
       const thing = keepsake(id, d.k);
       thing.position.x += 0.08;
@@ -331,6 +381,11 @@ export function props(scene, parts, pivots, c0, lighting) {
   shelfGroup.position.set(-0.14, 0.991, 0);
   pivots.bookcase.add(shelfGroup);
   const gapSlots = [];
+  // The dark line and the soft shade where a book stands on its board.
+  function seat(book) {
+    const { thick, tall } = book.userData;
+    for (const [w, d] of [[0.25, thick + 0.12], [0.21, thick + 0.06], [0.19, thick + 0.035], [0.178, thick + 0.018], [0.178, thick + 0.018]]) contact(book, w, d).position.y = 0.004 - tall / 2;
+  }
   function fillLibrary(c) {
     for (const m of [...cartBooks.values(), ...shelfBooks.values(), ...placed.values()]) discard(m);
     placed.clear();
@@ -349,6 +404,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       book.rotation.y = -Math.PI / 2;
       book.position.set(x + w / 2, 0.892 + book.userData.tall / 2, -2.73);
       x += w + 0.006;
+      seat(book);
       parts.cart.add(book);
       cartBooks.set(i, book);
     });
@@ -357,20 +413,23 @@ export function props(scene, parts, pivots, c0, lighting) {
     const gapW = c.walter.map((i) => 0.034 + ((i * 7) % 5) * 0.005);
     let total = 0;
     c.shelf.forEach((e, n) => (total += e.book !== undefined ? widths[n].userData.thick + 0.004 : gapW[e.gap] + 0.012));
-    // The pivot is the hinge at the north end; the shelf runs toward +z.
-    let z = (HINGE.width - total) / 2;
+    // The pivot is the hinge at the north end. A reader faces west, so the
+    // shelf reads from the south end back towards the hinge.
+    const from = (HINGE.width + total) / 2;
+    let z = 0;
     c.shelf.forEach((e, n) => {
       if (e.book !== undefined) {
         const book = widths[n];
         const w = book.userData.thick;
         book.name = "bookcase";
-        book.position.set(0, book.userData.tall / 2, z + w / 2);
+        book.position.set(0, book.userData.tall / 2, from - z - w / 2);
+        seat(book);
         shelfGroup.add(book);
         shelfBooks.set(e.book, book);
         z += w + 0.004;
       } else {
         const w = gapW[e.gap];
-        gapSlots[e.gap] = z + w / 2 + 0.006;
+        gapSlots[e.gap] = from - z - w / 2 - 0.006;
         z += w + 0.012;
       }
     });
@@ -384,6 +443,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       const book = makeBook(c.library[i], i);
       book.name = "bookcase";
       book.position.set(0, book.userData.tall / 2, gapSlots[gap]);
+      seat(book);
       shelfGroup.add(book);
       placed.set(i, book);
     });
@@ -393,7 +453,9 @@ export function props(scene, parts, pivots, c0, lighting) {
   const key = littleKey();
   const card = named(new T.Mesh(new T.BoxGeometry(0.1, 0.004, 0.07), standard("#efe4c4", 0, 0.9)), "globe-card");
   card.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), pivots.globeAxis);
-  card.position.copy(pivots.globeCentre).addScaledVector(pivots.globeAxis, 0.0);
+  // On the felt floor inside, leaning a little off square.
+  card.rotateY(0.35);
+  card.position.copy(pivots.globeCentre).addScaledVector(pivots.globeAxis, -0.0965);
   const { diary, body: trunk } = travelTrunk(scene, parts, pivots);
   const torch = cloakroom(scene, parts);
   group.add(key, card);
@@ -415,6 +477,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   // Letters scratched into the chimney's south face in the attic
   // (attic.py: face centre x -3.71, front at y 2.664, courses from 3.86).
   const brickGroup = new T.Group();
+  const looseMarks = [];
   group.add(brickGroup);
   // The capsule: a green tin box.
   const { capsule, capsuleFront, lid, envelope } = tin();
@@ -445,8 +508,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       m.needsUpdate = true;
     });
     for (const m of [...brickGroup.children]) discard(m);
-    for (const m of parts["bricks-loose"].userData.letters || []) discard(m);
-    parts["bricks-loose"].userData.letters = [];
+    for (const m of looseMarks.splice(0)) discard(m);
     for (const b of c.bricks) {
       const [j, x] = b.slot;
       const mark = named(
@@ -474,8 +536,8 @@ export function props(scene, parts, pivots, c0, lighting) {
       );
       mark.position.set(-3.71 + x, 3.86 + j * 0.116 + 0.058, -2.662);
       if (b.loose) {
-        parts["bricks-loose"].add(mark);
-        parts["bricks-loose"].userData.letters.push(mark);
+        parts[j === 1 ? "bricks-loose" : "bricks-loose-" + j].add(mark);
+        looseMarks.push(mark);
       } else brickGroup.add(mark);
     }
     markTin(capsuleFront, c);
@@ -488,7 +550,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   function update(s, pose, t, minutes) {
     snowMat.uniforms.time.value = t;
     // Hands: minutes since noon decide both.
-    const m = (minutes + 5 * 60) % 720;
+    const m = (minutes + START) % 720;
     hourHand.rotation.z = -(m / 720) * Math.PI * 2;
     minuteHand.rotation.z = -((m % 60) / 60) * Math.PI * 2;
     for (const d of deskThings) {
@@ -513,7 +575,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       capsule.position.set(3.22, .12 + (1-fraction)*3.66, .69);
       capsule.rotation.y = -2.9;
     } else {
-      capsule.position.set(-3.655, 4.15, -2.93);
+      capsule.position.set(-3.685, 4.15, -2.93);
       capsule.rotation.y = 0;
     }
     const n = s.rig?.n || 1;

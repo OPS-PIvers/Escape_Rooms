@@ -3,12 +3,14 @@
 //
 //   node verify_lesson_logic.mjs
 import assert from "node:assert";
-import { turnRings, makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICK } from "./assets/js/lesson/case.js";
+import { turnRings, makeCase, newGame, places, pupils, sortKey, tunes, roman, wrongLetter, strandsFor, LOOSE_BRICKS, brickFace, START, NIGHT } from "./assets/js/lesson/case.js";
 import { clockAfterword, slate } from "./assets/js/lesson/supper.js";
-import { slips, endingOf, documents, looks, trail } from "./assets/js/lesson/story.js";
+import { slips, endingOf, documents, looks, trail, photoTrail } from "./assets/js/lesson/story.js";
 import * as W from "./assets/js/lesson/walk.js";
 
 let checked = 0;
+const where = new Set();
+const face = brickFace();
 for (let seed = 1; seed <= 3000; seed++) {
   const c = makeCase(seed * 2654435761);
   // Seats: everyone has exactly one desk.
@@ -56,9 +58,12 @@ for (let seed = 1; seed <= 3000; seed++) {
   assert.strictEqual(c.bricks.length, 7);
   assert.strictEqual(new Set(c.bricks.map((b) => b.slot.join())).size, 7);
   assert.strictEqual(new Set(c.bricks.map((b) => b.letter)).size, 7);
+  for (const { slot, letter } of c.bricks)
+    assert.strictEqual(face.filter(([row, , , x]) => slot[0] === row && Math.abs(slot[1] - x) < 0.01).length, 1, "the puzzle draws the brick marked " + letter + " once");
   const loose = c.bricks.filter((b) => b.loose);
   assert.strictEqual(loose.length, 1);
-  assert.deepStrictEqual(loose[0].slot, LOOSE_BRICK);
+  assert.ok(LOOSE_BRICKS.some((slot) => slot.join() === loose[0].slot.join()), "the key brick is one of the three that close the hollow");
+  where.add(loose[0].slot.join());
   assert.strictEqual(loose[0].letter, wrongLetter[c.word]);
   assert.ok(c.bricks.filter((b) => c.word.includes(b.letter) && !b.loose).length >= 3, "decoys come from the word");
   // One strand count lowers the capsule.
@@ -68,7 +73,32 @@ for (let seed = 1; seed <= 3000; seed++) {
 const g = newGame(7);
 assert.strictEqual(g.seed, 7);
 assert.deepStrictEqual(g.items, []);
+assert.strictEqual(where.size, LOOSE_BRICKS.length, "the key brick moves from night to night");
 console.log("cases:", checked, "seeds solvable");
+assert.strictEqual(START, 19 * 60);
+assert.strictEqual(START + NIGHT, 24 * 60 + 7 * 60, "the night ends at seven");
+// Hints follow the player. A step stops counting once anything it leads to is
+// behind them, so opening the trapdoor early never sends them back to a desk.
+{
+  const c = makeCase(7);
+  const next = (state) => trail(c, { ...newGame(7), ...state }).find(([, done]) => !done)?.[0];
+  assert.strictEqual(next({}), "letter");
+  assert.strictEqual(next({ globeOpen: true, items: ["card"] }), "bookcase");
+  assert.strictEqual(next({ globeOpen: true, bookcaseOpen: true, items: ["torch"], seen: ["diary"] }), "cart");
+  assert.strictEqual(next({ bookcaseOpen: true, cartMoved: true, trapOpen: true, boxOpen: true, items: ["torch", "hook"] }), "hatch");
+  assert.strictEqual(next({ boxOpen: true, trapOpen: true, cartMoved: true, bookcaseOpen: true, hatchOpen: true, items: ["torch", "hook"] }), "bricks");
+  const photos = (state) => photoTrail(c, { ...newGame(7), ...state }).find(([, done]) => !done)?.[0];
+  assert.strictEqual(photos({}), "frames");
+  assert.strictEqual(photos({ seen: ["developed", "logbook"] }), "slip");
+  assert.strictEqual(photos({ seen: ["developed", "logbook", "receipt"], printMatched: true, proved: true }), "deliver");
+  for (const rows of [trail(c, newGame(7)), photoTrail(c, newGame(7))])
+    for (const row of rows) assert.ok(row.length === 5 && row.slice(2).every((text) => text && !/undefined/.test(text)), row[0] + " has three hints");
+}
+// The 1947 papers agree with one another: the bee is on the 7th, the letters
+// are sealed on the 12th and the last day of school is Friday the 13th.
+assert.strictEqual(new Date(Date.UTC(1947, 5, 13)).getUTCDay(), 5);
+assert.strictEqual(new Date(Date.UTC(1957, 1, 14)).getUTCDay(), 4);
+assert.match(documents(makeCase(7), g).register[1], /Friday, 13 June 1947/);
 // Older saves and notebook pins keep the same keys. The secret is optional.
 const plain = documents(makeCase(7), g);
 // The player can check the exit at any time. Snow holds it shut, and a
