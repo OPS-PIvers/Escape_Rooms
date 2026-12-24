@@ -27,6 +27,7 @@ uniform sampler2D smudgeMap;
 uniform sampler2D wallMap;
 #define CARPET (surfaceKind>23.5&&surfaceKind<24.5)
 #define CLOTH (surfaceKind>25.5&&surfaceKind<26.5)
+#define JACKET (surfaceKind>26.5&&surfaceKind<27.5)
 // The storm outside: how much of a clear winter day's light is left.
 #define STORM .55
 // The navy upholstery's threads as a share of its own mean brightness. The
@@ -45,6 +46,7 @@ export function grain([name, , , , kind]) {
   if (name === "Carpet") return 24;
   if (/^(Novel cover|Paper print|Sticky label print)$/.test(name)) return 25;
   if (/^(Sectional blue|Lounge weave|Pale grey|Armchair (navy|ash|red)) felt$/.test(name)) return 26;
+  if (/^Book jacket /.test(name)) return 27;
   if (/laminate|copier white/i.test(name)) return 20;
   if (/polypropylene/i.test(name)) return 21;
   if (/eggshell wall/i.test(name)) return 22;

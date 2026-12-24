@@ -166,12 +166,15 @@ def moulded_shell(path, widths, dish, m, name, corner=0.052, thick=0.008, rows=2
     sheet(grid, thick, m, name=name, facing=facing, round_edge=True)
 
 
-def open_shell(path, widths, dish, gap, m, name, corners=(0.05, 0.03), thick=0.009, around=96, rings=13):
+def open_shell(path, widths, dish, gap, m, name, corners=(0.05, 0.03), thick=0.009, half_cols=9):
     """A one-piece moulded seat and back with the space between them cut
-    out, so the back is carried on an arm either side. `gap` is (seat edge,
-    back edge, half width): how far down the shell's middle line the seat
-    stops and the back starts. The mesh runs in rings from the gap's edge to
-    the shell's own, so both edges are smooth and rolled over."""
+    out, so the back is carried on an arm either side, doubled behind where
+    it bends. `gap` is (seat edge, back edge, half width): how far down the
+    shell's middle line the seat stops and the back starts.
+
+    The mesh runs in rows straight across the shell, so its light and its
+    reflections follow the bends, and the doubling is the shell's own back
+    grown thicker: nothing is buried for the light bake to find."""
     total, along = _shell_line(path, widths, dish)
     front, top = corners
     seat, back, half = gap
@@ -181,136 +184,110 @@ def open_shell(path, widths, dish, gap, m, name, corners=(0.05, 0.03), thick=0.0
         c = (x / hw) ** 2
         return Vector((x, y + dy * c, z + dz * c))
 
-    def normal(at, x):
-        e = .004
-        a, b = max(0, at - e), min(total, at + e)
-        return (surface(at, x + e) - surface(at, x - e)).cross(surface(b, x) - surface(a, x)).normalized()
+    def across(shape, at, x, e):
+        a, b = max(0, at - .004), min(total, at + .004)
+        return (shape(at, x + e) - shape(at, x - e)).cross(shape(b, x) - shape(a, x)).normalized()
 
-    # The outline, as (distance down the shell, distance across).
     def edge(at):
         r = front if at < total / 2 else top
         near = min(at, total - at, r)
         return along(at)[2] - r + sqrt(max(0, r * r - (r - near) ** 2))
 
-    stops = [front * (1 - cos(pi / 2 * k / 6)) for k in range(7)]
-    stops += [front + (total - front - top) * k / 30 for k in range(1, 30)]
-    stops += [total - top * (1 - cos(pi / 2 * k / 6)) for k in range(6, -1, -1)]
-    right = [(at, edge(at)) for at in stops]
-    outer = [(0, right[0][1] * k / 5) for k in range(5)] + right + [(total, right[-1][1] * k / 5) for k in range(4, -1, -1)]
-    # The gap: the seat's back edge bows back into it and the corners run
-    # forward beside the seat; the back's lower edge is nearly level.
-    inner = []
-    for k in range(25):
-        x = half * sin(pi / 2 * k / 24)
-        inner.append((seat + .034 - .062 * (x / half) ** 2.6, x))
+    def ease(u):
+        u = min(1, max(0, u))
+        return u * u * (3 - 2 * u)
+
+    # Behind the arms the shell is nearly twice as thick, from the seat's
+    # corner to where it dies into the side of the back.
+    low, high = seat - .012, back + .07
+
+    def deep(at, x):
+        ends = ease(min(at - low, high - at) / .02)
+        return thick + .9 * thick * ends * ease((abs(x) - along(at)[2] + .034) / .006)
+
+    def behind(at, x):
+        return surface(at, x) - across(surface, at, x, .004) * deep(at, x)
+
+    # Rows, as the distance down the shell at the gap's own corners.
     r = .034
-    for k in range(1, 9):
-        inner.append((seat - .028 + (back - r - seat + .028) * k / 8, half + .004 * sin(pi * k / 8)))
-    for k in range(1, 9):
-        t = pi / 2 * k / 8
-        inner.append((back - r + r * sin(t), half - r + r * cos(t)))
-    for k in range(1, 9):
-        x = (half - r) * (1 - k / 8)
-        inner.append((back + .006 * (1 - (x / half) ** 2), x))
-    middle = (seat + back) / 2
-    turn = lambda p: atan2(p[1], middle - p[0])
+    a, b = seat - .028, back - r
+    rows = [front * (1 - cos(pi / 2 * k / 6)) for k in range(7)]
+    rows += [front + (a - front) * u for u in (.08, .2, .35, .5, .65, .77, .89, 1)]
+    seats = len(rows)
+    rows += [low, low + .02] + [low + .02 + (b - low - .02) * k / 6 for k in range(1, 6)]
+    backs = len(rows)
+    rows += [b, b + .024, b + .052, high - .02, high - .01, high, high + .028]
+    rows += [high + .028 + (total - top - high - .028) * k / 4 for k in range(1, 4)]
+    rows += [total - top * (1 - cos(pi / 2 * k / 6)) for k in range(6, -1, -1)]
 
-    def ray(line, angle):
-        for p, q in zip(line, line[1:]):
-            a, b = turn(p), turn(q)
-            if min(a, b) - 1e-9 <= angle <= max(a, b) + 1e-9:
-                # Where the ray from the gap's middle crosses this edge.
-                dx, dy = -cos(angle), sin(angle)
-                ex, ey = q[0] - p[0], q[1] - p[1]
-                det = dx * ey - dy * ex
-                if abs(det) < 1e-12:
-                    return p
-                u = ((p[0] - middle) * dy - p[1] * dx) / det
-                u = min(1, max(0, u))
-                return p[0] + ex * u, p[1] + ey * u
-        return line[-1] if angle > 1 else line[0]
+    def place(i, u):
+        """Row `i` at `u` across the gap (-1 to 1): the seat's back edge bows
+        back into it and runs forward at the corners, the back's lower edge
+        is nearly level between two round ones."""
+        at, c = rows[i], abs(u)
+        inner = half
+        if i < seats:
+            inner *= edge(at) / edge(a)
+            at += (.062 * (1 - c ** 2.6)) * ease((at - a + .1) / .1)
+        elif i >= backs:
+            inner *= edge(at) / edge(b)
+            x = max(0, c * half - half + r)
+            at += (sqrt(max(0, r * r - x * x)) + .006 * (1 - c * c)) * (1 - ease((at - b) / .16))
+        return at, u * inner
 
-    # Spokes: even along both edges, so neither one's corners are missed.
-    def even(line, n):
-        run = [0]
-        for p, q in zip(line, line[1:]):
-            run.append(run[-1] + sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2))
-        out = []
-        for k in range(1, n):
-            at = run[-1] * k / n
-            i = next(i for i in range(1, len(run)) if run[i] >= at)
-            u = (at - run[i - 1]) / max(1e-9, run[i] - run[i - 1])
-            out.append(turn(tuple(a + (b - a) * u for a, b in zip(line[i - 1], line[i]))))
-        return out
+    def outside(i):
+        at = rows[i]
+        inner = place(i, 1)[1]
+        e = edge(at)
+        return [(at, max(e - d, inner + (e - inner) * k / 5)) for k, d in ((1, .034), (2, .031), (3, .028), (4, .013), (5, 0))]
 
-    n = around // 4
-    bends = [turn(p) for p in right[1:6] + right[-6:-1]]
-    angles = sorted([0, pi, *bends] + even(outer, n) + even(inner, n))
-    keep = [angles[0]]
-    for a in angles[1:]:
-        if a - keep[-1] > (.004 if a in bends else .012):
-            keep.append(a)
-    keep[-1] = pi
-    spokes = [(ray(inner, a), ray(outer, a)) for a in keep]
-    spokes += [((p[0], -p[1]), (q[0], -q[1])) for p, q in reversed(spokes[1:-1])]
-    count = len(spokes)
-    verts, normals = [], []
-    for k in range(rings):
-        # Closer together toward the outside, where the front rolls down.
-        t = 1 - (1 - k / (rings - 1)) ** 1.7
-        for (s0, x0), (s1, x1) in spokes:
-            at, x = s0 + (s1 - s0) * t, x0 + (x1 - x0) * t
-            verts.append(surface(at, x))
-            normals.append(normal(at, x))
-    size = len(verts)
-    verts += [v - n * thick for v, n in zip(verts, normals)]
-    normals += [-n for n in normals]
-    faces = []
-    for k in range(rings - 1):
-        for i in range(count):
-            j = (i + 1) % count
-            a, b, c, d = k * count + i, k * count + j, (k + 1) * count + j, (k + 1) * count + i
-            faces += [(a, b, c, d), (d + size, c + size, b + size, a + size)]
-    # Both edges rolled over on a half round.
-    for ring, inward in ((0, 1), (rings - 1, rings - 2)):
-        turns = []
-        for i in range(count):
-            v, w, face = ring * count + i, inward * count + i, normals[ring * count + i]
-            tangent = verts[ring * count + (i + 1) % count] - verts[ring * count + (i - 1) % count]
-            out = tangent.cross(face).normalized()
-            if out.dot(verts[v] - verts[w]) < 0:
-                out = -out
-            centre = verts[v] - face * thick / 2
-            row = [v]
-            for angle in (pi / 4, pi / 2, 3 * pi / 4):
-                row.append(len(verts))
-                normals.append(face * cos(angle) + out * sin(angle))
-                verts.append(centre + normals[-1] * (thick / 2))
-            turns.append(row + [v + size])
-        for i in range(count):
-            p, q = turns[i], turns[(i + 1) % count]
-            faces += [(p[t], p[t + 1], q[t + 1], q[t]) for t in range(4)]
+    us = [sin(pi / 2 * k / half_cols) for k in range(half_cols + 1)]
+    us = [-u for u in us[:0:-1]] + us
+    ids, spots = {}, []
+    middle = len(us)
+    for i in range(len(rows)):
+        side = outside(i)
+        line = [(-5 + k, at, -x) for k, (at, x) in enumerate(reversed(side))]
+        line += [(j, *place(i, u)) for j, u in enumerate(us) if not seats <= i < backs or abs(u) == 1]
+        line += [(middle + k, at, x) for k, (at, x) in enumerate(side)]
+        for j, at, x in line:
+            ids[i, j] = len(spots)
+            spots.append((at, x))
+    size = len(spots)
+    faced = [across(surface, at, x, .004) for at, x in spots]
+    verts = [surface(at, x) for at, x in spots] + [behind(at, x) for at, x in spots]
+    normals = faced + [-across(behind, at, x, .001) for at, x in spots]
+    faces, rim = [], {}
+    for i, j in ids:
+        square = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+        if any(c not in ids for c in square) or (seats - 1 <= i < backs and 0 <= j < middle - 1):
+            continue
+        q = [ids[c] for c in square]
+        faces += [tuple(q), tuple(v + size for v in reversed(q))]
+        for v, w in zip(q, q[1:] + q[:1]):
+            if rim.pop((w, v), None) is None:
+                rim[v, w] = True
+    # Both edges, the shell's and the gap's, rolled over on a half round.
+    after = {v: w for v, w in rim}
+    before = {w: v for v, w in rim}
+    turns = {}
+    for v in after:
+        face = normals[v]
+        out = (verts[after[v]] - verts[before[v]]).cross(face).normalized()
+        centre, deepness = (verts[v] + verts[v + size]) / 2, (verts[v] - verts[v + size]).length / 2
+        row = [v]
+        for angle in (pi / 4, pi / 2, 3 * pi / 4):
+            row.append(len(verts))
+            normals.append(face * cos(angle) + out * sin(angle))
+            verts.append(centre + face * cos(angle) * deepness + out * sin(angle) * thick / 2)
+        turns[v] = row + [v + size]
+    for v, w in after.items():
+        p, q = turns[v], turns[w]
+        faces += [(p[t], p[t + 1], q[t + 1], q[t]) for t in range(4)]
     _orient(verts, faces)
-    # Shaded from the curve itself: worked out from faces this uneven, the
-    # normals would crease along the spokes.
+    # Shaded from the curve itself, not from faces this uneven.
     shell = mesh(name, [tuple(v) for v in verts], faces, m, True)
     shell.data.normals_split_custom_set_from_vertices([tuple(v) for v in normals])
-    # The arms are doubled behind: a band from the seat's corner that dies
-    # into the side of the back half way up.
-    for side in (-1, 1):
-        grid = []
-        for k in range(17):
-            at = seat - .012 + (back + .07 - seat + .012) * k / 16
-            hw = along(at)[2]
-            # Its ends sink into the shell and narrow.
-            end = min(1, min(k, 16 - k) / 2)
-            sink, wide = thick * (.35 + .65 * end), .024 + .01 * end
-            row = []
-            for j in range(5)[::-side]:
-                x = side * (hw - .003 - wide * j / 4)
-                row.append(tuple(surface(at, x) - normal(at, x) * sink))
-            grid.append(row)
-        sheet(grid, .005, m, name=name + " arm", round_edge=True)
 
 
 def _strive(seat, m, name):

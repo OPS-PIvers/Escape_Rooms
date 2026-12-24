@@ -32,7 +32,9 @@ vec3 roomLights(vec3 v,vec3 n,vec3 r,float rough,float shine,vec3 light){
   // mirror. Chrome and screens stay the clearest, but the probe is small
   // (192 px) and a sharp sample shows its texels as blocks, so even they
   // see it a few mips down: the soft sheen of an anti-glare panel.
-  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),2.8+4.4*rough).rgb;
+  // A book's cover faces the next book or the shelf's own side, a hand
+  // away: only the room's soft average, or lamps smear across it.
+  vec3 room=textureCube(roomReflection,vec3(-r.x,r.y,r.z),JACKET?7.:2.8+4.4*rough).rgb;
   #endif
   // The probe sees the main floor. Inside the staff office (art/media_center
   // office.py; walk.js OFFICE in Three) its shelves and booths would show
