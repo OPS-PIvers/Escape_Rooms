@@ -52,6 +52,7 @@ CITIES = [
 
 # Handwriting, shared with the media center.
 HANDS = ROOT / "art/media_center/fonts"
+ROUNDHAND = ROOT / "assets/second_copy/fonts/PinyonScript-Regular.ttf"
 
 
 def font(style, size):
@@ -161,13 +162,15 @@ def strip(w, h, letters):
     d = ImageDraw.Draw(img)
     cell = w / len(letters)
     big = font("Serif-Bold", int(h * 0.42))
-    hand = font("Serif-BoldItalic", int(h * 0.36))
+    # A roundhand, as the copybooks taught it.
+    hand = ImageFont.truetype(str(ROUNDHAND), int(h * 0.46))
+    small = ImageFont.truetype(str(ROUNDHAND), int(h * 0.4))
     for i, ch in enumerate(letters):
         x = cell * i
         d.rectangle([x + 3, 4, x + cell - 3, h - 4], fill=(236, 228, 206))
         d.line([(x + 6, h * 0.5), (x + cell - 6, h * 0.5)], fill=(176, 64, 56), width=2)
         d.text((x + cell * 0.5, h * 0.27), ch + ch.lower(), font=big, fill=(28, 28, 32), anchor="mm")
-        d.text((x + cell * 0.5, h * 0.74), ch + ch.lower(), font=hand, fill=(30, 50, 110), anchor="mm")
+        d.text((x + cell * 0.5, h * 0.85), ch + ch.lower(), font=small if ch in "MWN" else hand, fill=(24, 38, 92), anchor="ms", stroke_width=1, stroke_fill=(24, 38, 92))
     return grain(img, 0.03, 4)
 
 

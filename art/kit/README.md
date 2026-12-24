@@ -78,7 +78,9 @@ Export and contact sheet:
 | `probes` | none | drawers are lit where they open to, not where they sit closed |
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
 | `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
+| `smallest_chart()` | 0.018 | (The Last Lesson) square metres. Flat faces smaller than this get light at their corners only |
 | `softness` | 0 | (media center) metres of blur for charts on a large plain upright face |
+| `unbury` | `False` | (The Last Lesson) `True` lights the corners of a part that sit inside its neighbour from the first open spot along the part, so rails and stretchers don't fade to black at their joints. Needs `bounced` |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |

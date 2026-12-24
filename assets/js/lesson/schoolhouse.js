@@ -18,9 +18,9 @@ function timber(scene) {
     (ctx, w, h) => {
       ctx.fillStyle = "#eae5dc";
       ctx.fillRect(0, 0, w, h);
-      for (let j = 0; j < 2600; j++) {
-        ctx.strokeStyle = "rgba(60,41,33," + r() * 0.21 + ")";
-        ctx.lineWidth = 0.32 + r() * 1.3;
+      for (let j = 0; j < 1500; j++) {
+        ctx.strokeStyle = "rgba(60,41,33," + r() * r() * 0.19 + ")";
+        ctx.lineWidth = 0.4 + r() * 1.5;
         const x = r() * w * 1.2 - 0.2 * w,
           y = r() * h;
         ctx.beginPath();
@@ -48,7 +48,8 @@ function timber(scene) {
     red: paint(red),
     trim: paint(0x7f9286),
     lap: paint(0xb9b8b0),
-    brick: standard(0x7b4a38, 0, 0.92),
+    brick: standard(0x86503d, 0, 0.92),
+    mortar: standard(0x8f877a, 0, 0.96),
     wood: paint(0xd9975c),
     iron: standard(0x373638, 0.42, 0.54),
     snow: standard(0xe9eef8, 0, 0.94),
@@ -70,8 +71,8 @@ function timber(scene) {
       const set = new T.InstancedMesh(cube, m[key], matrices.length);
       matrices.forEach((matrix, i) => {
         set.setMatrixAt(i, matrix);
-        const f = 1 - r() * (key === "rail" ? 0.25 : 0.098);
-        set.setColorAt(i, new T.Color(f, f, f));
+        const f = 1 - r() * (key === "brick" ? 0.42 : key === "rail" ? 0.25 : 0.098);
+        set.setColorAt(i, key === "brick" ? new T.Color(f, f * (0.9 + 0.1 * r()), f * (0.88 + 0.12 * r())) : new T.Color(f, f, f));
       });
       set.castShadow = set.receiveShadow = true;
       scene.add(set);
@@ -102,15 +103,16 @@ function fence(plank) {
   }
 }
 
-// A six-over-six window in its casing, with the old red under the sills.
+// The same six-over-six sashes as inside, in their casing, with the old red
+// under the sills.
 // `z` is the face of the wall.
 function sash(plank, x, z) {
   const at = z - 6;
   plank("trim", x, 2.06, at + 5.93, 1.45, 2.37, 0.12);
   plank("ink", x, 2.06, at + 5.85, 1.29, 2.23, 0.088);
-  for (const dx of [-0.627, 0, 0.627])
-    plank("cream", x + dx, 2.06, at + 5.77, 2.2, dx === 0 ? 0.035 : 0.085, 0.079, 0, 0, PI / 2);
-  for (let i = 0; i < 5; i++) plank("cream", x, 1.032 + 0.515 * i, at + 5.77, 1.24, i % 2 === 1 ? 0.04 : 0.08, 0.085);
+  for (const dx of [-0.627, -0.197, 0.197, 0.627])
+    plank("cream", x + dx, 2.06, at + 5.77, 2.12, Math.abs(dx) < 0.3 ? 0.028 : 0.085, 0.079, 0, 0, PI / 2);
+  for (let i = 0; i < 5; i++) plank("cream", x, 1.032 + 0.515 * i, at + 5.77, 1.24, i % 2 === 1 ? 0.03 : 0.08, 0.085);
   for (const y of [0.91, 3.24]) {
     plank("red", x, y - 0.05, at + 5.81, 1.46, 0.038, 0.26);
     plank("trim", x, y, at + 5.8, 1.53, 0.099, 0.31);
@@ -130,7 +132,7 @@ function clapboards(plank, x, z, count, width) {
 
 // The wings hold the other classrooms and the principal's office.
 export const WINGS = { z: 7.2, from: 5.1, to: 13.7, windows: [6.75, 9.05, 11.35] };
-function wings(plank) {
+function wings(scene, plank, white) {
   const { z, from, to, windows } = WINGS;
   const w = to - from;
   for (const side of sides) {
@@ -144,16 +146,72 @@ function wings(plank) {
     const run = 3.9, pitch = 0.5;
     const up = 3.5 + (Math.sin(pitch) * run) / 2, back = z - 0.48 + (Math.cos(pitch) * run) / 2;
     plank("trim", x + side * 0.12, up, back, w + 0.5, 0.16, run, -pitch);
-    plank("snow", x + side * 0.12, up + 0.15, back + 0.02, w + 0.54, 0.17, run + 0.05, -pitch);
+    drift(scene, white, x + side * 0.12, up + 0.1, back + 0.02, w + 0.54, run + 0.1, -pitch, 0, side * 3 + 40);
     plank("cream", x + side * 0.12, 3.47, z - 0.45, w + 0.5, 0.17, 0.07);
     // Snow blown up against the foundation.
     plank("snow", x, -0.07, z - 0.42, w + 0.5, 0.36, 1.2, -0.34);
   }
   // The boiler's chimney.
-  const cx = -8.1;
-  plank("brick", cx, 5.6, 9.1, 0.86, 2.3, 0.66);
-  plank("brick", cx, 6.72, 9.1, 1.0, 0.16, 0.8);
-  plank("snow", cx, 6.85, 9.1, 0.96, 0.11, 0.76);
+  chimney(plank, -8.1, 9.1);
+}
+
+// Brick on brick in running bond, tooled joints between, three corbelled
+// courses at the top, a cap with its flue tile and flashing at the roof.
+function chimney(plank, x, z) {
+  const course = 0.082, long = 0.215, joint = 0.011;
+  const ring = (y, w, d, shift) => {
+    plank("mortar", x, y, z, w - 0.022, course + 0.002, d - 0.022);
+    for (const [run, deep, turn] of [[w, d, 0], [d, w, PI / 2]]) {
+      const n = Math.round(run / long), step = run / n;
+      for (const side of sides)
+        for (let i = 0; i < n + (shift ? 1 : 0); i++) {
+          const from = Math.max(0, (i - (shift ? 0.5 : 0)) * step), to = Math.min(run, (i + (shift ? 0.5 : 1)) * step);
+          const at = (from + to) / 2 - run / 2, off = side * (deep / 2 - 0.045);
+          // Corners go to the long faces in one course, the short in the next.
+          plank("brick", x + (turn ? off : at), y, z + (turn ? at : off), to - from - joint, course - joint, 0.09, 0, turn);
+        }
+    }
+  };
+  let y = 4.5;
+  for (let i = 0; i < 27; i++, y += course) ring(y, 0.86, 0.645, i % 2);
+  for (const [w, d] of [[0.92, 0.7], [0.98, 0.76], [0.98, 0.76]]) {
+    ring(y, w, d, 0);
+    y += course;
+  }
+  plank("mortar", x, y - 0.018, z, 0.9, 0.05, 0.68);
+  for (const side of sides) {
+    plank("red", x + side * 0.15, y + 0.1, z, 0.03, 0.2, 0.3);
+    plank("red", x, y + 0.1, z + side * 0.135, 0.3, 0.2, 0.03);
+    plank("snow", x + side * 0.31, y + 0.03, z, 0.25, 0.06, 0.62);
+  }
+  plank("ink", x, y + 0.12, z, 0.26, 0.1, 0.24);
+}
+
+// A night of snow on a roof: rounded at its edges, a little uneven, and
+// hanging over the eaves in a soft lip. x, y, z is its middle on the boards.
+function drift(scene, white, x, y, z, w, d, tilt, roll, seed) {
+  const r = seeded(seed);
+  const phase = [r() * 6, r() * 6, r() * 6, r() * 6];
+  const nx = Math.round(w * 9), nz = Math.max(10, Math.round(d * 9));
+  const g = new T.PlaneGeometry(w, d, nx, nz);
+  g.rotateX(-PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i), b = p.getZ(i);
+    const edge = Math.min(w / 2 - Math.abs(a), d / 2 - Math.abs(b));
+    const swell = 0.024 * Math.sin(a * 1.1 + phase[0] + 0.7 * b) + 0.016 * Math.sin(a * 2.7 - b * 1.9 + phase[1]) + 0.008 * Math.sin(a * 6.1 + b * 4.3 + phase[2]);
+    const round = Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.min(1, edge / 0.17), 2)));
+    p.setY(i, (0.145 + swell) * round);
+    // The outer rows curl under, so no paper edge shows from below.
+    if (edge < 0.001) p.setY(i, -0.03);
+    p.setX(i, a + 0.012 * Math.sin(b * 5 + phase[3]) * (edge < 0.2 ? 1 : 0));
+    p.setZ(i, b + 0.022 * Math.sin(a * 2.3 + phase[1]) * (edge < 0.2 ? 1 : 0));
+  }
+  g.computeVertexNormals();
+  const snow = add(scene, mesh(g, white), x, y, z);
+  snow.rotation.set(tilt, 0, roll, "YXZ");
+  snow.castShadow = snow.receiveShadow = true;
+  return snow;
 }
 
 // The front door: rails and stiles round four fielded panels, painted the
@@ -191,13 +249,13 @@ function entrance(scene, plank) {
   part(brass, 0, 0.56, 5.712, 1.17, 0.145, 0.008, 0.002);
 }
 
-function facade(scene, plank) {
+function facade(scene, plank, white) {
   // Foundation, clapboards and two slopes of the gable.
   plank("rail", 0, 0.2, 6.15, 10.55, 0.55, 0.42);
   clapboards(plank, 0, 6, 42, (y) => 10.36 - Math.max(0, y - 4.45) * 3.65);
   for (const side of sides) {
     plank("trim", side * 2.69, 5.89, 6.7, 6.28, 0.2, 2.6, 0, 0, -side * 0.5);
-    plank("snow", side * 2.69, 6.05, 6.7, 6.34, 0.16, 2.62, 0, 0, -side * 0.5);
+    drift(scene, white, side * 2.69, 6.0, 6.7, 6.36, 2.7, 0, -side * 0.5, side + 12);
     plank("cream", side * 2.7, 5.74, 5.32, 6.28, 0.19, 0.17, 0, 0, -side * 0.5);
     plank("white", side * 5.13, 2.4, 5.936, 4.05, 0.18, 0.12, 0, 0, PI / 2);
     for (const x of [side * 2.03, side * 3.93]) sash(plank, x, 6);
@@ -262,7 +320,7 @@ function facade(scene, plank) {
   // On two iron brackets, clear of the snow on the porch roof.
   for (const side of sides) plank("iron", side * 1.05, 3.66, 2.9, 0.035, 0.5, 0.1);
   plank("green", 0, 3.79, 2.81, 2.82, 0.58, 0.07);
-  const plate = add(scene, mesh(new T.PlaneGeometry(2.78, 0.554), printed(sign, 0.35)), 0, 3.79, 2.772);
+  const plate = add(scene, mesh(new T.PlaneGeometry(2.78, 0.554), printed(sign, 0.72)), 0, 3.79, 2.772);
   plate.rotation.y = PI;
   plate.receiveShadow = true;
   // The open belfry and its weathered copper cap.
@@ -298,48 +356,72 @@ function facade(scene, plank) {
   }
 }
 
-function steps(plank) {
-  plank("ink", 0, 0.17, 4.497, 4.72, 0.43, 2.605);
-  for (let i = 0; i < 14; i++) plank("porch", 0, 0.412, 3.292 + 0.188 * i, 4.87, 0.056, 0.185);
-  plank("green", 0, 0.176, 3.187, 4.81, 0.366, 0.083);
+// The porch: four posts across the front carry its roof, clear of the
+// windows behind; a railing closes the front and both ends.
+const PORCH = 2.98;
+function steps(scene, plank, white) {
+  const wide = 2 * PORCH;
+  plank("ink", 0, 0.12, 4.52, wide + 0.02, 0.5, 2.5);
+  for (let i = 0; i < 14; i++) plank("porch", 0, 0.412, 3.292 + 0.188 * i, wide + 0.32, 0.056, 0.185);
+  plank("green", 0, 0.176, 3.187, wide + 0.26, 0.366, 0.083);
+  // Upright skirting boards down both ends, into the snow.
+  for (const side of sides) {
+    for (let i = 0; i < 18; i++) plank("green", side * (PORCH + 0.09), 0.1, 3.3 + 0.146 * i, 0.6, 0.138, 0.035, 0, PI / 2, PI / 2);
+    plank("green", side * (PORCH + 0.105), 0.35, 4.54, 2.66, 0.07, 0.045, 0, PI / 2);
+  }
   for (let i = 0; i < 2; i++) {
     const y = (i + 1) * 0.146;
     plank("rail", 0, y / 2, 2.675 + i * 0.343, 2.33, y, 0.345);
     plank("porch", 0, y - 0.023, 2.675 + i * 0.343, 2.45, 0.051, 0.36);
     plank("wood", 0, y - 0.026, 2.488 + i * 0.343, 2.45, 0.041, 0.038);
   }
+  // A square post on a base block, with a two-step capital under the beam.
+  const post = (x, z) => {
+    plank("white", x, 1.8, z, 2.72, 0.176, 0.176, 0, 0, PI / 2);
+    for (const [y, w, h] of [[0.53, 0.236, 0.18], [0.633, 0.206, 0.03], [3.035, 0.21, 0.035], [3.12, 0.25, 0.09]]) plank("trim", x, y, z, w, h, w);
+  };
+  const balusters = (x0, x1, z0, z1) => {
+    const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.125);
+    for (let i = 1; i < n; i++) plank("white", x0 + ((x1 - x0) * i) / n, 0.95, z0 + ((z1 - z0) * i) / n, 0.68, 0.042, 0.042, 0, 0, PI / 2);
+  };
+  const rail = (x, z, w, turn) => {
+    for (const y of [0.61, 1.3]) plank("white", x, y, z, w, 0.07, 0.085, 0, turn);
+    plank("green", x, 1.359, z, w, 0.05, 0.14, 0, turn);
+    plank("snow", x, 1.402, z, w - 0.02, 0.045, 0.125, 0, turn);
+  };
+  const front = 3.33, wall = 5.9;
   for (const side of sides) {
-    for (const z of [3.328, 5.59]) {
-      plank("white", side * 2.212, 1.926, z, 3.02, 0.186, 0.186, 0, 0, PI / 2);
-      for (const y of [0.54, 0.64, 3.08, 3.164]) plank("trim", side * 2.212, y, z, 0.255, 0.079, 0.255);
+    for (const x of [1.31, PORCH]) post(side * x, front);
+    // Half posts against the wall, in the pier between the windows.
+    plank("white", side * PORCH, 1.8, wall - 0.04, 2.72, 0.176, 0.1, 0, 0, PI / 2);
+    for (const [y, w, h] of [[0.53, 0.236, 0.18], [3.12, 0.25, 0.09]]) plank("trim", side * PORCH, y, wall - 0.05, w, h, 0.14);
+    rail(side * (1.31 + PORCH) / 2, front, PORCH - 1.31 - 0.17, 0);
+    balusters(side * 1.39, side * (PORCH - 0.08), front, front);
+    rail(side * PORCH, (front + wall) / 2, wall - front - 0.2, PI / 2);
+    balusters(side * PORCH, side * PORCH, front + 0.08, wall - 0.08);
+    // Beam ends run back to the wall over the half posts.
+    plank("green", side * PORCH, 3.27, (front + wall) / 2 + 0.05, wall - front, 0.21, 0.19, 0, PI / 2);
+    // Knee braces, their feet let into the post and their heads into the beam.
+    for (const [x, lean] of [[1.31, 1], [PORCH, -1]]) {
+      const reach = 0.5, slope = PI / 4;
+      const bx = side * (x + lean * (0.088 + reach / 2 - 0.03)), by = 3.165 - reach / 2 + 0.03;
+      plank("white", bx, by, front, (reach + 0.09) / Math.cos(slope), 0.085, 0.085, 0, 0, side * lean * slope);
     }
-    for (const y of [0.61, 1.3]) {
-      plank("white", side * 2.215, y, 4.442, 2.23, 0.093, 0.113, 0, PI / 2);
-      plank("white", side * 1.76, y, 3.33, 1.003, 0.093, 0.113);
-    }
-    for (let i = 0; i < 12; i++) plank("white", side * 2.215, 0.95, 3.447 + i * 0.179, 0.676, 0.056, 0.047, 0, 0, PI / 2);
-    for (let i = 0; i < 6; i++) plank("white", side * (1.256 + i * 0.16), 0.95, 3.33, 0.666, 0.056, 0.047, 0, 0, PI / 2);
-    plank("trim", side * 1.26, 0.898, 3.33, 0.967, 0.121, 0.121, 0, 0, PI / 2);
-    for (const [x, z, w, a] of [
-      [side * 1.728, 3.33, 1.13, 0],
-      [side * 2.215, 4.455, 2.29, PI / 2],
-    ]) {
-      plank("green", x, 1.359, z, w, 0.064, 0.167, 0, a);
-      plank("snow", x, 1.407, z, w, 0.048, 0.168, 0, a);
-    }
-    plank("cream", side * 1.88, 2.93, 3.368, 0.86, 0.089, 0.105, 0, 0, -side * 0.8);
   }
-  plank("green", 0, 3.27, 3.37, 4.91, 0.217, 0.261);
-  plank("rail", 0, 3.57, 4.48, 5.06, 0.186, 3.09, -0.183);
-  plank("snow", 0, 3.722, 4.47, 5.144, 0.156, 3.12, -0.183);
+  plank("green", 0, 3.27, front, wide + 0.2, 0.21, 0.2);
+  // Beaded ceiling, roof boards, fascia, and the snow on top.
+  for (let i = 0; i < 17; i++) plank("trim", 0, 3.392, 3.2 + 0.158 * i, wide + 0.3, 0.018, 0.152);
+  plank("rail", 0, 3.57, 4.48, wide + 0.62, 0.15, 3.09, -0.183);
+  plank("cream", 0, 3.31, 2.945, wide + 0.66, 0.17, 0.04);
+  drift(scene, white, 0, 3.645, 4.43, wide + 0.76, 3.24, -0.183, 0, 77);
 }
 
 export function schoolhouse(scene) {
   const { plank, m, finish } = timber(scene);
   fence(plank);
-  facade(scene, plank);
-  wings(plank);
-  steps(plank);
+  facade(scene, plank, m.snow);
+  wings(scene, plank, m.snow);
+  steps(scene, plank, m.snow);
   finish();
   return m;
 }

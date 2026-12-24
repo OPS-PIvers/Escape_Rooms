@@ -36,6 +36,10 @@ class Rules:
     # With `bounced`: how much a surface darkens within 15 cm of what stands
     # on it (0 to 1), for contact finer than the light charts.
     contact = 0.0
+    # Light a part's corners that sit inside a neighbour (a chair rail let
+    # into its posts) from the first open spot along it, so thin parts don't
+    # fade to black where they join.
+    unbury = False
     # Count finishes that look alike once (they share a material slot).
     merge_finishes = False
     # Pieces whose corners snap to one half-millimetre grid shared by the
@@ -52,6 +56,11 @@ class Rules:
     def charted(self, name, mat):
         """Whether large flat quads of this piece get light-atlas charts."""
         return True
+
+    def smallest_chart(self, name):
+        """Square metres. Smaller flat faces get light at their corners only,
+        which smears a dark corner over the whole of a short brick."""
+        return 0.018
 
     def softness(self, name, mat):
         """How far (metres) to spread the light over a piece's upright faces,

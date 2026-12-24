@@ -1,5 +1,6 @@
 """Fittings of an old schoolroom: a cast-iron column radiator with its valve,
-a hand-knitted scarf on a peg and a hinged globe that opens like a box.
+a hand-knitted scarf on a peg, a hinged globe that opens like a box and a
+silver prize cup.
 
 Built at the origin, front toward -Y."""
 
@@ -7,13 +8,16 @@ from math import asin, cos, exp, pi, sin, sqrt, tau
 from random import Random
 
 from forms import loft, sheet
-from props.boiler_room import casting, swept, valve_wheel, worn_casting
-from studio import bar, brass, cyl, group, lathe, mark, material, mesh, tube
+from props.boiler_room import casting, spline, swept, valve_wheel, worn_casting
+from studio import bar, brass, cyl, group, lathe, mark, material, mesh, text, tube
 
 radiator_silver = material("Radiator aluminium enamel", "a9a79f", 0.46, 0.35, speckle=20, micro=120)
 nickel = material("Vent nickel", "b9b6ac", 0.24, 0.6)
 knit = material("Red knit wool", "8a2a22", 0.95, speckle=60)
 pasteboard = material("Globe pasteboard", "bda67c", 0.9, speckle=18, micro=200)
+cup_silver = material("Prize cup silver", "c9c6bd", 0.2, 0.92, speckle=10)
+base_black = material("Prize cup base", "17130f", 0.22, coat=0.5)
+engraved = material("Engraved letters", "2c2822", 0.6)
 lining = material("Globe lining felt", "3d2a24", 0.95, speckle=40)
 
 
@@ -149,3 +153,33 @@ def globe_bowl(r, up, floor=None):
         wide = sqrt(inner * inner - floor * floor)
         lathe(0, 0, -floor, [(wide + 0.001, 0.0), (0, 0.0)], lining, 48)
         bar((0, 0, -floor), (0, 0, -floor + 0.012), 0.004, brass, n=12)
+
+
+def loving_cup(words=("COUNTY", "SPELLING BEE"), h=0.27):
+    """A two-handled silver prize cup on a black turned base with an engraved
+    plate, `h` tall over all. The words are set in type on the plate."""
+    k = h / 0.27
+    with group(scale=(k, k, k)):
+        lathe(0, 0, 0, [(0, 0), (0.058, 0), (0.06, 0.003), (0.06, 0.012), (0.055, 0.016), (0.049, 0.022), (0.047, 0.05), (0.05, 0.056), (0.05, 0.062), (0.044, 0.066), (0, 0.066)], base_black, 64)
+        # The plate, bent to the base.
+        n, r = 14, 0.0487
+        grid = [[((r + 0.001) * sin(a), -(r + 0.001) * cos(a), z) for a in [(-0.62 + 1.24 * i / n) for i in range(n + 1)]] for z in (0.0245, 0.0475)]
+        sheet(grid, 0.0008, cup_silver, name=cup_silver.name)
+        for line, z in zip(words, (0.0385, 0.0285)):
+            text(line, 0, -r - 0.0022, z, 0.0062, engraved, "Serif-Bold")
+        # Foot, stem and bowl, one turning; the rim rolls over to a lit inside.
+        lathe(0, 0, 0.066, [
+            (0, 0), (0.036, 0), (0.0365, 0.003), (0.033, 0.007), (0.02, 0.013), (0.0105, 0.021), (0.0075, 0.031), (0.0105, 0.037), (0.0125, 0.041),
+            (0.0095, 0.045), (0.0085, 0.049), (0.017, 0.055), (0.032, 0.066), (0.0425, 0.083), (0.0475, 0.104), (0.0485, 0.122), (0.0495, 0.124),
+            (0.0495, 0.128), (0.0485, 0.13), (0.0485, 0.15), (0.0505, 0.172), (0.055, 0.19), (0.0585, 0.199), (0.0588, 0.2025), (0.0565, 0.204), (0.0535, 0.199),
+            (0.0488, 0.172), (0.0468, 0.13), (0.046, 0.104), (0.04, 0.082), (0.026, 0.066), (0, 0.06),
+        ], cup_silver, 72)
+        for s in (-1, 1):
+            # Ear handles: out from the rim, a thumb scroll, home to the bowl.
+            path = [(0.05, 0.158), (0.064, 0.176), (0.082, 0.184), (0.095, 0.172), (0.097, 0.152), (0.088, 0.127), (0.07, 0.108), (0.053, 0.1), (0.045, 0.096)]
+            path = spline([(s * x, 0, 0.066 + z) for x, z in path], 6, False)
+            m = len(path) - 1
+            swept(path, [0.0042 - 0.0014 * abs(2 * i / m - 1) for i in range(m + 1)], cup_silver, 14)
+            curl = [(s * (0.0905 + 0.0085 * (1 - t) * cos(1.2 + 5.2 * t)), 0, 0.066 + 0.1855 + 0.0085 * (1 - t) * sin(1.2 + 5.2 * t)) for t in [i / 14 for i in range(14)]]
+            swept(curl, [0.003 - 0.0012 * i / 13 for i in range(14)], cup_silver, 10)
+

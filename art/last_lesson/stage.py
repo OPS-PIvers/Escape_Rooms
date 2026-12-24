@@ -89,6 +89,7 @@ class Lesson(Rules):
     print_image = HERE / "materials.png"
     haze = 0.0015
     contact = 0.5
+    unbury = True
 
     def casts_shadow(self, name):
         # Lids, the map sheet and the swinging pieces (the bookcase too, or it
@@ -102,7 +103,27 @@ class Lesson(Rules):
         # keeps the offline file under its size limit.
         if name == "attic":
             return 34
+        if name == "cellar-door":
+            return 110
         return 52 if name in {"building", "nook", "cellar"} else 56
+
+    def smallest_chart(self, name):
+        # The half bricks where the chimney meets the wall.
+        return 0.011 if name.startswith("chimney") else 0.018
+
+    # Walls are split into zones for the camera; their corners share a grid.
+    welded = frozenset({"building", "nook"})
+
+    def softness(self, name, mat):
+        # A railing's or a brace's long shadow over a wall steps from texel
+        # to texel unless its edge is spread over one and a half of them.
+        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else 0.014 if name == "cellar-door" else 0.0
+
+    def touch_up(self, name, verts, light, materials):
+        # The loft lantern's frame stands a hand's breadth from its bulb and
+        # bakes far past white. The eye would stop down for it.
+        if name == "loft-lantern":
+            light[:] = (light * 0.55).astype(light.dtype)
 
 
 RULES = Lesson()

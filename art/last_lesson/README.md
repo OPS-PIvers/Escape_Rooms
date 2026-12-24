@@ -30,11 +30,12 @@ python3 art/last_lesson/paint.py
 
 ## Light
 
-The set is baked with bounced light (`Rules.bounced`, as in the media center), so `assets/js/lesson/light.js` no longer darkens corners or adds a fill. Three things to know when you change it:
+The set is baked with bounced light (`Rules.bounced`, as in the media center), so `assets/js/lesson/light.js` no longer darkens corners or adds a fill. Four things to know when you change it:
 
 - A lamp whose glass encloses its own light must be a piece of its own, listed in `casts_shadow` in `stage.py`, or it shades itself and the room goes dark.
 - `switched` holds the two lights the game turns on and off: Miss Avery's desk lamp and the bulb in the boiler room. They share one channel. The shader reads it as the bulb below the floor and as the lamp above it.
 - Give anything thin in front of a wall (mortar joints, piping) its own strip of geometry with its face in the open. A slab that runs on behind other pieces is lit through its hidden parts and bakes black.
+- Ends let into a neighbour (chair rails, boiler hinges) are fine: `unbury` lights them from the open part of the same piece.
 
 Things that move in the game have their own named group (`item()`) and are animated in `assets/js/lesson/view.js`: desk lids, the bookcase, the globe's top, the map, the catalogue drawers, the teacher's drawer, the trunk lid, the floorboard, the clock, the trapdoor and padlock, the hatch and its ladder, and the loose bricks. Collision is kept by hand in `assets/js/lesson/walk.js`. If you move furniture, wall openings, a ladder, the loft, the trapdoor, the hatch or anything in the boiler room or attic, update the boxes there too, then run both checks:
 

@@ -11,9 +11,10 @@ export function walkYard(p, dx, dz) {
   const possible = (x, z) => {
     if (Math.abs(x) > 4.76 || z < -4.78 || z > 5.31) return false;
     const side = Math.abs(x);
-    if (z > 2.3 && side > 1.006 && side < 1.43) return false;
-    if (z > 2.97 && side >= 1.35 && side < 2.66) return false;
-    if (z > 3.06 && side > 2.6 && side < 2.72) return false;
+    // Up the steps between the posts, then along the porch to its rails.
+    if (z > 2.3 && z < 3.63 && side > 1.006 && side < 1.43) return false;
+    if (z > 2.97 && z < 3.63 && side >= 1.35 && side < 3.42) return false;
+    if (z >= 3.63 && side > 2.66 && side < 3.42) return false;
     // Skids, bow and backrest.
     if (x > -0.97 && x < 1.69 && Math.abs(z + 0.106 * (x - 0.22)) < 0.635) return false;
     return true;
@@ -24,7 +25,7 @@ export function walkYard(p, dx, dz) {
     if (possible(p.x + dx / n, p.z)) p.x += dx / n;
     if (possible(p.x, p.z + dz / n)) p.z += dz / n;
   }
-  p.feet = Math.abs(p.x) < 1.4 ? (p.z >= 3.185 ? 0.44 : p.z >= 2.846 ? 0.293 : p.z >= 2.494 ? 0.147 : 0) : 0;
+  p.feet = Math.abs(p.x) < (p.z > 3.6 ? 3 : 1.4) ? (p.z >= 3.185 ? 0.44 : p.z >= 2.846 ? 0.293 : p.z >= 2.494 ? 0.147 : 0) : 0;
 }
 
 const verbs = {

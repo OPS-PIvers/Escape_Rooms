@@ -58,7 +58,7 @@ def spine_uv(j, variant, t):
     return mat, (uc - half, top - ch + 0.0015, uc + half, top - 0.0015)
 
 
-def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
+def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None):
     """One book of jacket colour j standing at the origin's foot: spine t
     wide at y = out facing -Y, bh tall, d deep, page edges on top.
 
@@ -66,10 +66,10 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True):
     little proud of a page block, and a rounded back that catches the
     light. Use it for shelves the player stands at; leave it off for
     rows seen from across the room (it costs about four times the
-    vertices)."""
+    vertices). variant picks one of the jacket's four printed titles."""
     rng = rng or _rng
     m = jackets()[j]
-    pic = spine_uv(j, rng.randrange(4), t)
+    pic = spine_uv(j, rng.randrange(4) if variant is None else variant, t)
     if bound and t > 0.017:
         board = 0.0022
         # Page block, set back from the boards' edges. It starts behind the
@@ -110,14 +110,15 @@ def reference_set(prefix, count, w, depth=.231, seed=216):
         x += step
 
 
-def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
+def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None, once=False):
     """A shelf's worth of books standing spine-out across w, centred on
     x = 0, spines at y = 0 facing -Y, on z = 0: mixed heights, thicknesses
     and jackets, a few pushed back, and now and then one leaning on its
     neighbour at the end of the row (as in The Last Lesson's rows).
 
     stack: the chance (0-1) that the row ends in a short pile lying flat
-    instead, as librarians shelve oversize books (Night Shift's ledgers)."""
+    instead, as librarians shelve oversize books (Night Shift's ledgers).
+    once: print each title once before any comes round again."""
     rng = rng or _rng
     x = -w / 2 + rng.uniform(0.0, 0.02)
     end = w / 2
@@ -128,6 +129,16 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
         lean = rng.random() < 0.45 and w > 0.3 and not pile
     n = len(jackets())
     near = []  # the last few jackets: no two alike within reach
+    titles = []  # with `once`: the printed titles still to come
+
+    def title(j):
+        """The next jacket from j on, not just used, with a fresh title."""
+        if not titles:
+            titles.extend((c, v) for c in range(n) for v in range(4))
+        j, v = min(titles, key=lambda q: (q[0] in near, (q[0] - j) % n, (q[1] + j) % 4))
+        titles.remove((j, v))
+        return j, v
+
     while True:
         t = rng.choice((0.016, 0.02, 0.024, 0.028, 0.032, 0.038, 0.045))
         if x + t > end - (0.07 if lean else 0):
@@ -136,18 +147,21 @@ def books(w, h, depth=0.2, rng=None, bound=False, stack=0.0, lean=None):
         bh = h * rng.choice((0.7, 0.78, 0.84, 0.88, 0.9, 0.93, 0.96, 1.0))
         d = depth * rng.uniform(0.78, 1.0)
         with group((x + t / 2, 0, 0)):
-            j = rng.randrange(n)
-            while j in near:
+            j, v = rng.randrange(n), None
+            if once:
+                j, v = title(j)
+            while j in near and not once:
                 j = (j + 1) % n
             near = [*near[-3:], j]
-            book(t, bh, d, j, rng.uniform(0.0, 0.01), rng, bound)
+            book(t, bh, d, j, rng.uniform(0.0, 0.01), rng, bound, variant=v)
         x += t + rng.uniform(0.0, 0.0015)
     if lean:
         bh = h * 0.85
         t = 0.026
         with group((x + bh * sin(0.3) + 0.003, 0.004, 0), rot=(0, -0.3, 0)):
             with group((t / 2, 0, 0)):
-                book(t, bh, depth * 0.9, rng.randrange(n), 0.0, rng, bound)
+                j, v = title(rng.randrange(n)) if once else (rng.randrange(n), None)
+                book(t, bh, depth * 0.9, j, 0.0, rng, bound, variant=v)
     if pile:
         flat(end + 0.13, rng.randint(2, 4), depth, rng)
 

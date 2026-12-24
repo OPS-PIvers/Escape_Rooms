@@ -99,8 +99,8 @@ def loft():
     # encloses the light, so it casts no shadow (stage.py).
     with item("loft-lantern"), up_close():
         with group((-5.3, 2.95, HEIGHT), rot=(0, 0, 0.35)):
-            reading.barn_lantern(0.68)
-        light((-5.3, 2.95, HEIGHT - 0.53), 26, "ffcd8c", 0.05)
+            reading.barn_lantern(0.56, paint=reading.shade_green)
+        light((-5.3, 2.95, HEIGHT - 0.41), 28, "ffcd8c", 0.09)
 
 
 def ladder():

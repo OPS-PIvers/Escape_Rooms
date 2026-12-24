@@ -1196,6 +1196,7 @@ details.yearbook { margin:16px 0; text-align:left; }
   max-width:calc(100vw - 234px);
 }
 .lesson.outside #hud nav button { background-color:#1b222be3; color:#fff4df; }
+.lesson.outside #hud nav #yard-back { width:auto; min-width:44px; padding-inline:13px 16px; border-radius:24px; gap:7px; }
 .lesson.outside #hud nav button[aria-pressed=true] { background-color:#ead2a4; color:#27242a; }
 .lesson.outside #hud.moving #toast { opacity:1; }
 .lesson.outside #hud.moving #toast:empty { opacity:0; }

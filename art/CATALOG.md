@@ -35,13 +35,16 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Reading table | `tables.reading_table(w, d, wood)` | 0.76 m high, turned legs |
 | Cast-iron radiator | `schoolroom.column_radiator(sections, h, m, pipe)` | Stands along X, front to −Y. Valve and riser at the `pipe` end |
 | Knitted scarf on a peg | `schoolroom.knit_scarf(front, back, width)` | Peg at the origin, wall behind +Y |
+| Silver prize cup | `schoolroom.loving_cup(words, h)` | Two handles, engraved words, on a turned black base. Front to −Y |
 | Inside of an opening globe | `schoolroom.globe_bowl(r, up, floor)` | One call for each half. `floor` adds a felt shelf below the equator |
 | Boiler and its fittings | `boiler_room.sectional_boiler`, `steam_gauge`, `stovepipe`, `ash_can`, `coal_heap` | Front to −Y |
 | Workshop | `boiler_room.carpenters_bench`, `tool_board` and the hand tools it hangs | Painted outline round every tool |
 | Rubble stone wall | `boiler_room.rubble_wall(w, z0, z1, holes, seed, dress)` | Face at y = 0 toward −Y. Holes for doors and windows |
 | Wind-up gramophone | `boiler_room.gramophone()` | 78 on the turntable, ribbed horn |
 | Tailor's dummy, stage star, costume trunk | `theatre.dress_form`, `dress_seams`, `play_star`, `steamer_trunk` | Origin on the floor. In a baked room give the seams a piece of their own that casts no shadow |
-| Enamel pendant, barn lantern | `reading.enamel_pendant(drop, r, rod)`, `reading.barn_lantern(drop)` | Hang from the origin. Add the light yourself |
+| Enamel pendant, barn lantern | `reading.enamel_pendant(drop, r, rod)`, `reading.barn_lantern(drop, paint)` | Hang from the origin. Add the light yourself. Use a dark `paint` when the light is inside the globe |
+| Shelf of books with no title twice | `books.books(..., once=True)` | `book(variant=n)` picks one title |
+| Wall flag | `decor.flag(..., stars=50)` | `stars=48` for 1912 to 1959 |
 | Open book, cushion, blanket, rolled map, tied magazines, carton | `reading.*` | Origin on the surface they lie on. `page_height(t, thick)` gives the curve of the page for live print |
 | Wooden chair | `seating.school_chair(seat=0.45, wood="honey")` | Set the seat height to suit the work surface |
 

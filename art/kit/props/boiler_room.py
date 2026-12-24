@@ -10,7 +10,7 @@ from functools import lru_cache
 from math import atan2, cos, pi, sin, sqrt, tau
 from random import Random
 
-from mathutils import Vector, geometry, noise
+from mathutils import Euler, Vector, geometry, noise
 
 from forms import loft, rrect, sheet
 from studio import (
@@ -45,19 +45,21 @@ worn_casting = material("Worn casting", "a8a498", 0.34, 0.6, speckle=26)
 section_paint = material("Boiler section enamel", "637f6c", 0.48, 0.1, speckle=16, micro=150)
 firelight = material("Banked coals", "ff5a14", 0.7, emit=("ff6a1c", 3.4))
 firelight_deep = material("Banked coals, deep", "e03a08", 0.7, emit=("ff4408", 1.5))
+fire_hot = material("Coals, white hot", "ffb45c", 0.7, emit=("ffa040", 5.5))
+fire_dull = material("Coals, dull red", "7a1c08", 0.8, emit=("b8240a", 0.55))
 stovepipe_black = material("Stovepipe black", "1f2021", 0.55, 0.55, speckle=22, micro=160)
 gauge_glass = material("Gauge glass", "b9c6c2", 0.08, 0.1, coat=0.7)
 gauge_water = material("Gauge glass water", "5d7a78", 0.08, 0.1, coat=0.7)
 dial_black = material("Dial black", "161311", 0.6)
 dial_red = material("Dial red", "a3241a", 0.55)
 wheel_red = material("Valve wheel red", "8a1f17", 0.45, coat=0.25)
-tool_steel = material("Tool steel", "aeaca5", 0.32, 0.55, speckle=26)
-saw_steel = material("Saw steel", "c0beb7", 0.28, 0.55, speckle=12)
+tool_steel = material("Tool steel", "85868a", 0.34, 0.86, speckle=26)
+saw_steel = material("Saw steel", "94969a", 0.3, 0.88, speckle=12)
 outline_white = material("Outline paint", "e8e4d4", 0.75)
 peg = material("Tempered hardboard", "6d4a2f", 0.6, speckle=26, micro=170)
 peg_hole = material("Peg hole", "150e09", 0.95)
-coal_black = material("Broken coal", "17171a", 0.24, 0.12, speckle=26)
-coal_dust = material("Coal dust plaster", "121213", 0.95, speckle=30)
+coal_black = material("Broken coal", "2a2b30", 0.2, 0.2, speckle=26, coat=0.5)
+coal_dust = material("Coal dust plaster", "1a1a1c", 0.95, speckle=30)
 galvanised = material("Galvanised can steel", "8b8f8b", 0.4, 0.82, speckle=14, micro=120)
 ash = material("Cold ash plaster", "8d8982", 0.98, speckle=34)
 enamel_white = material("White enamelware", "ece8db", 0.22, coat=0.5)
@@ -257,6 +259,25 @@ def _panel(w, h, r, y, inset=0.0, n=6):
     return [(px, y, pz) for px, pz, _ in rrect(w - 2 * inset, h - 2 * inset, max(0.003, r - inset), n)]
 
 
+def _corner(cx, y, cz, sx, sz, r, m, steps=8):
+    """A quarter disc facing -Y about (cx, cz), toward the signs sx and sz, in
+    rings that close up at the rim: the shade of the lip beside it then stays
+    there instead of running to the centre."""
+    rings = (0.0, 0.4, 0.68, 0.85, 0.94, 1.0)
+    verts = [(cx, y, cz)]
+    for q in rings[1:]:
+        verts += [(cx + sx * q * r * cos(k * pi / 2 / steps), y, cz + sz * q * r * sin(k * pi / 2 / steps)) for k in range(steps + 1)]
+    faces = [(0, k + 1, k + 2) for k in range(steps)]
+    n = steps + 1
+    for i in range(len(rings) - 2):
+        for k in range(steps):
+            a = 1 + i * n + k
+            faces.append((a, a + n, a + n + 1, a + 1))
+    if sx * sz < 0:
+        faces = [f[::-1] for f in faces]
+    mesh(m.name, verts, faces, m)
+
+
 def _face(ring_, r, m):
     """Fill a rounded rectangle facing -Y with one large flat face and four
     round corners. A fan from the centre would smear whatever shadow falls
@@ -273,9 +294,7 @@ def _face(ring_, r, m):
     quad(x0 + r, x1 - r, z0, z0 + r)
     for sx, cx in ((-1, x0 + r), (1, x1 - r)):
         for sz, cz in ((-1, z0 + r), (1, z1 - r)):
-            arc = [(cx + sx * r * cos(k * pi / 12), y, cz + sz * r * sin(k * pi / 12)) for k in range(7)]
-            faces = [(0, k + 1, k + 2) if sx * sz > 0 else (0, k + 2, k + 1) for k in range(6)]
-            mesh(m.name, [(cx, y, cz), *arc], faces, m)
+            _corner(cx, y, cz, sx, sz, r, m)
 
 
 def cast_door(w, h, r=0.03, m=casting, hinge=-1, rim=0.02, thick=0.022):
@@ -428,8 +447,7 @@ def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), s
     for a, b, c, e in ((-wide, wide, low, high - r), (-wide + r, wide - r, high - r, high)):
         mesh(section_paint.name, [(a, f - 0.031, c), (b, f - 0.031, c), (b, f - 0.031, e), (a, f - 0.031, e)], [(0, 1, 2, 3)], section_paint)
     for s in (-1, 1):
-        arc = [(s * (wide - r + r * cos(k * pi / 16)), f - 0.031, high - r + r * sin(k * pi / 16)) for k in range(9)]
-        mesh(section_paint.name, [(s * (wide - r), f - 0.031, high - r), *arc], [(0, k + 1, k + 2) if s > 0 else (0, k + 2, k + 1) for k in range(8)], section_paint)
+        _corner(s * (wide - r), f - 0.031, high - r, s, 1, r, section_paint, 12)
     face = f - 0.031
     for x in (-0.44, 0.44):
         for z in (0.2, 0.56, 0.94):
@@ -455,18 +473,34 @@ def sectional_boiler(w=1.05, d=1.0, h=1.46, name=("HOLLOW COUNTY", "FOUNDRY"), s
     with group((0, face, 0.735)):
         cast_door(0.5, 0.33, 0.045, hinge=-1)
         with group((0.0, -0.012, 0.03)):
-            loft([_panel(0.31, 0.15, 0.02, 0.004), _panel(0.31, 0.15, 0.02, -0.012), _panel(0.31, 0.15, 0.02, -0.016, 0.004)], casting, cap=(False, True), name=casting.name)
-            slots = 6
-            for k in range(slots):
-                x = (k - (slots - 1) / 2) * 0.047
-                if fire:
-                    box(x, -0.0163, 0, 0.022, 0.0012, 0.098, firelight, 0)
-                    box(x, -0.0171, 0.03, 0.022, 0.0008, 0.038, firelight_deep, 0)
-                # Each slot's cast lip.
-                for e in (-1, 1):
-                    box(x + e * 0.0135, -0.0185, 0, 0.005, 0.006, 0.108, casting, 0.0015)
-                for e in (-1, 1):
-                    box(x, -0.0185, e * 0.0515, 0.032, 0.006, 0.005, casting, 0.0015)
+            # The damper is an open grille, and the fire is a bed of lumps
+            # behind it: white hot low down, dull and crusted on top.
+            slots, wide, tall = 6, 0.024, 0.098
+            for e in (-1, 1):
+                box(0, -0.012, e * (tall / 2 + 0.013), 0.31, 0.02, 0.026, casting, 0.004)
+                box(e * 0.1455, -0.012, 0, 0.019, 0.02, tall + 0.01, casting, 0.004)
+            for k in range(slots - 1):
+                box((k - (slots - 2) / 2) * 0.047, -0.0125, 0, 0.047 - wide, 0.019, tall + 0.01, casting, 0.0035)
+            if fire:
+                coals = Random(3)
+                # In front of the door's sunk panel.
+                box(0, -0.0045, 0, 0.27, 0.003, tall, fire_dull, 0)
+                for k in range(150):
+                    u, v = (k * 0.7548776 + 0.4) % 1, (k * 0.5698403 + 0.4) % 1
+                    heat = 1.15 - 1.25 * v + coals.uniform(-0.32, 0.32)
+                    m = fire_hot if heat > 0.86 else firelight if heat > 0.5 else firelight_deep if heat > 0.2 else fire_dull if heat > -0.05 else coal_black
+                    size = coals.uniform(0.014, 0.024)
+                    shape = _lump(coals.randrange(12), m)
+                    turn = Euler([coals.uniform(0, tau) for _ in range(3)])
+                    x, y, z = (u - 0.5) * 0.262, -0.007 - 0.002 * coals.random(), (v - 0.5) * (tall - 0.004)
+                    points = []
+                    for p in shape.vertices:
+                        q = p.co.copy()
+                        q.rotate(turn)
+                        points.append((x + q.x * size, y + q.y * size * 0.3, z + q.z * size))
+                    mesh(m.name, points, [tuple(f.vertices) for f in shape.polygons], m)
+            else:
+                box(0, -0.004, 0, 0.27, 0.004, tall, dial_black, 0)
             box(0, -0.021, 0.071, 0.27, 0.008, 0.014, worn_casting, 0.002)
             cyl(0.1, -0.034, 0.071, 0.008, 0.02, worn_casting, flat, n=18)
         with group((0.2, -0.022, -0.085)):
@@ -1214,9 +1248,11 @@ def drifted_snow(w=0.86, reach=0.15, height=0.045, seed=4):
             u, v = i / nx, j / ny
             p = Vector((u * 5.3 + seed, v * 1.7, 0.3))
             out = reach * (0.45 + 0.75 * max(0.0, 0.5 + noise.noise(Vector((u * 3.1 + seed, 0, 0)))) + 0.18 * noise.noise(Vector((u * 13, 2, seed))))
+            # It thins away toward both jambs.
+            out *= 0.2 + 0.8 * min(1, sin(pi * u) * 2.2)
             top = height * (0.5 + 0.8 * max(0.0, 0.45 + noise.noise(Vector((u * 2.6, 5, seed))))) * min(1, sin(pi * min(1, max(0, u))) * 3)
             z = top * (1 - v) ** 1.9 + 0.0035 * (noise.noise(p * 2.3) + 0.4) * (1 - v)
-            verts.append(((u - 0.5) * w, v * out, max(0.0006, z) if v < 1 else -0.001))
+            verts.append(((u - 0.5) * w, v * out, max(0.0006, z) if v < 1 and 0 < i < nx else -0.001))
     faces = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
     mesh("Snow", verts, faces, snow, True)
 

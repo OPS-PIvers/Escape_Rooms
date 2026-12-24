@@ -337,7 +337,7 @@ export function looks(c, s) {
     clock: ["Behind the clock", s.items.includes("photo") ? "<p>The recess behind the clock is empty now.</p>" : "<p>You ease the clock away from the wall. Someone wedged a photograph behind the case to stop it rattling.</p>"],
     window: ["The windows", firstLight
       ? "<p>Beyond the split-rail fence, a strip of apricot light is rising over the field. You listen for the sleigh. The sashes are still frozen shut.</p>"
-      : "<p>Snow is banked halfway up the glass. Above it, the schoolyard is blue under a full moon, and the split-rail fence runs off past the pines. The sashes are frozen shut.</p>"],
+      : "<p>Snow is heaped against the bottom panes. Past it, the schoolyard is blue under a full moon, and the split-rail fence runs off past the pines. The sashes are frozen shut.</p>"],
     door: [
       "The door",
       "<p>The knob turns freely. The door gives an inch against the drift and stops. A little ridge of snow spills over your shoes.</p>" +
@@ -391,6 +391,7 @@ export function looks(c, s) {
     "chimney-cellar": ["The chimney", "<p>The boiler’s flue goes into the bottom of the chimney here. It runs straight up through the school.</p><p>A poker and an ash rake hang by the little cleanout door. The third nail is empty. " + (s.items.includes("hook") ? "This is where the flue hook belongs." : "FLUE HOOK, says the pencil under it.") + "</p>"],
     "vent-east": ["A round vent", "<p>A louvred vent in the gable. Moonlight comes through it in stripes.</p>"],
     "vent-west": ["A round vent", "<p>A louvred vent in the gable. Moonlight comes through it in stripes.</p>"],
+    colors: ["The flag", "<p>Forty-eight stars, six even rows of eight. Every morning in Room 4 begins here, hand on heart, and then arithmetic.</p>"],
     star: ["A cardboard star", "<p>The gold star from every Christmas play, cardboard and glitter on a broom handle. Half the glitter is on the floor.</p>"],
     "dress-form": ["A dress form", "<p>A tailor’s dummy for the costumes. Someone has pinned a paper crown on it.</p>"],
     slates: ["Old slates", "<p>Writing slates tied with string, from before the school had paper to spare.</p>"],

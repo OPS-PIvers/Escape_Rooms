@@ -284,7 +284,7 @@ def coal_bin():
         with up_close():
             cyl(X0 + 0.07, wy, za + 0.03, 0.008, 0.012, iron, (0, pi / 2, 0), n=16)
             box(X0 + 0.074, wy, za + 0.03, 0.006, 0.012, 0.05, iron, 0.002)
-    light((X0 + 0.05, wy, wz), 11, "8fb0ea", 0.48, (-3.0, 1.35, FLOOR), 0.24)
+    light((X0 + 0.05, wy, wz), 17, "8fb0ea", 0.48, (-3.0, 1.35, FLOOR), 0.24)
 
 
 def ladder():
@@ -428,7 +428,7 @@ def odds():
     with item("bulb"), up_close():
         with group((*BULB, -0.281)):
             kit.pull_bulb(0.34)
-        light((*BULB, -0.281 - 0.34 - 0.12), 50, "ffd3a4", 0.03)
+        light((*BULB, -0.281 - 0.34 - 0.12), 50, "ffd3a4", 0.06)
     with item("cellar"), up_close():
         # The cord's feed: two wires on porcelain knobs along the joist.
         for s, y in ((-1, 2.772), (1, 2.828)):

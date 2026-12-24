@@ -60,6 +60,7 @@ PROPS = [
     ("column radiator", C.column_radiator, (0.5, -1.0, 0.35)),
     ("radiator valve", lambda: C.column_radiator(3), (-0.7, -1.0, 0.5)),
     ("knit scarf", C.knit_scarf, (0.3, -1.0, 0.15)),
+    ("loving cup", lambda: C.loving_cup(("DISTRICT NO. 4", "SPELLING")), (0.3, -1.0, 0.25)),
     ("globe bowl", lambda: C.globe_bowl(0.21, False, 0.1), (0.3, -0.8, 1.0)),
     ("door snow", B.drifted_snow, (0.3, 1.0, 0.6)),
 ]

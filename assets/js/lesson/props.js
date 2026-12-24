@@ -185,7 +185,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   };
   // The schoolyard is drawn far beyond the glass, looked up by the view
   // direction like Night Shift's harbour, so it shifts as you walk. Snow is
-  // banked against the glass itself, about halfway up each window.
+  // heaped on the sills against the glass.
   const yard = picture("yard.webp");
   yard.wrapS = T.MirroredRepeatWrapping;
   const sunrise = picture("morning.webp");
@@ -198,8 +198,23 @@ export function props(scene, parts, pivots, c0, lighting) {
         float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y); }
+        // Needles of ice: creased noise, each layer turned from the last and
+        // left out once it is finer than the screen can show.
+        float ferns(vec2 p){
+          vec2 bend=vec2(noise(p*9.),noise(p*9.+17.))-.5;
+          p+=bend*.05;
+          float fine=length(fwidth(p)), sum=0., share=.5, f=26.;
+          for(int i=0;i<4;i++){
+            float seen=1.-smoothstep(.25,.6,f*fine);
+            sum+=share*mix(.42,1.-abs(2.*noise(p*f)-1.),seen);
+            p=mat2(.8,-.6,.6,.8)*p+3.1; f*=2.3; share*=.55;
+          }
+          return sum;
+        }
         void main(){
           vec3 d=normalize(wpos-cameraPosition);
+          // Where the eye's ray crosses the sashes, which stand in front.
+          vec2 at=(cameraPosition+d*((4.05-cameraPosition.x)/max(d.x,.05))).zy;
           // A plane 8 m past the windows: near enough to drift a little
           // against the sashes as you walk, far enough to read as a field.
           vec3 p=cameraPosition+d*((12.2-cameraPosition.x)/max(d.x,.05));
@@ -219,11 +234,11 @@ export function props(scene, parts, pivots, c0, lighting) {
           }
           // The drift: a wavy top edge, packed layers, blue in its depth.
           float x=vUv.x;
-          float top=.4+.045*sin(x*5.+seed*3.1)+.02*sin(x*13.+seed*7.)+.03*noise(vec2(x*9.,seed))+.008*noise(vec2(x*60.,seed));
+          float top=.17+.05*sin(x*4.6+seed*3.1)+.012*sin(x*13.+seed*7.)+.02*noise(vec2(x*9.,seed))+.004*noise(vec2(x*60.,seed));
           float under=1.-smoothstep(top-.012,top+.006,vUv.y);
           float n=noise(vUv*vec2(70.,110.))*.6+noise(vUv*vec2(17.,23.))*.4;
           float bands=sin((vUv.y+.02*sin(x*9.+seed))*140.)*.5+.5;
-          vec3 snow=mix(vec3(.07,.09,.15),vec3(.2,.24,.34),smoothstep(top-.35,top,vUv.y));
+          vec3 snow=mix(vec3(.1,.12,.17),vec3(.23,.27,.35),smoothstep(top-.22,top,vUv.y));
           snow*=.88+.12*n;
           snow*=.96+.04*bands;
           // Grain and the odd glint of an ice crystal, up close.
@@ -232,20 +247,28 @@ export function props(scene, parts, pivots, c0, lighting) {
           // Moonlight catches the crust along the top.
           snow+=vec3(.08,.09,.11)*smoothstep(top-.03,top,vUv.y);
           c=mix(c,snow,under);
-          // Frost feathering in from the corners of each pane.
-          vec2 q=abs(vUv-.5)*2.;
-          float frost=smoothstep(.72,1.,max(q.x*.9,q.y)+.25*noise(vUv*38.))*(1.-under*.6);
-          c=mix(c,vec3(.26,.3,.38),frost*.35);
-          // Reflected room and fine ice along the actual sash edges.
-          vec2 panel=abs(wpos.zy-vec2(floor(wpos.z/2.3+.5)*2.3,1.975));
-          float rim=max(panel.x/.6,panel.y/1.025);
-          float crystals=noise(wpos.zy*92.)*.26+noise(wpos.zy*27.)*.28+noise(wpos.zy*8.)*.46;
-          float lace=smoothstep(.88,1.09,rim+crystals*.31);
+          // Frost grows from the putty of each pane (three across, two up in
+          // each sash), thickest in its lower corners.
+          float across=mod(at.x-floor(at.x/2.3+.5)*2.3+.54,.36);
+          float up=at.y<1.975?mod(at.y-1.01,.4675):mod(at.y-2.005,.4675);
+          vec4 gap=vec4(across,.36-across,up,.4675-up);
+          float cold=exp(-26.*gap.x)+exp(-26.*gap.y)+1.25*exp(-17.*gap.z)+.6*exp(-26.*gap.w);
+          float ice=ferns(at);
+          float lace=smoothstep(.7,1.4,cold*(.8+.4*noise(at*5.+seed))+(ice-.42)*1.15);
           vec3 back=reflect(d,vec3(-1.,0.,0.));
           vec3 reflection=textureCube(probe,back*vec3(-1.,1.,1.)).rgb;
+          // The probe is too coarse for the lamps: leave them out of it and
+          // draw the four globes where the glass mirrors them.
+          float bright=max(.001,dot(reflection,vec3(.3,.59,.11)));
+          reflection*=.13*(1.-exp(-bright/.13))/bright;
+          for(int i=0;i<4;i++){
+            vec3 globe=vec3(i<2?6.1:10.1,2.52,i%2==0?1.6:-1.2)-cameraPosition;
+            float off=length(globe-d*dot(globe,d)), soft=fwidth(off)+.012;
+            reflection+=vec3(1.,.74,.44)*((1.05-14.*off*off)*(1.-smoothstep(.145-soft,.145+soft,off))+.2*exp(-7.*max(0.,off-.145)))*(1.-.5*morning);
+          }
           float fresnel=.115+.49*pow(1.-max(.0,d.x),3.);
           c=c*vec3(.85,.92,1.05)+reflection*fresnel;
-          c=mix(c,vec3(.42,.54,.68),lace*(.18+.48*crystals));
+          c=mix(c,vec3(.34,.43,.56)*(.7+.6*ice),lace*(.3+.45*smoothstep(.3,.62,ice)));
           c+=morning*(c*vec3(.54,.33,.21)+vec3(.27,.15,.086)*(.37+.63*smoothstep(.28,.8,vUv.y)));
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
@@ -270,7 +293,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   view("vent-west.webp", new T.CircleGeometry(0.25, 48), [-3.994, 4.95, 0], Math.PI / 2, "vent-west");
   // The coal chute window in the boiler room.
   view("chute.webp", new T.PlaneGeometry(0.5, 0.26), [-3.933, -0.65, -1.0], Math.PI / 2, "chute");
-  const flakes = 700;
+  const flakes = 1000;
   const seeds = new Float32Array(flakes * 3);
   for (let i = 0; i < flakes; i++) {
     seeds[i * 3] = 4.12 + Math.random() * 0.06;
@@ -287,7 +310,7 @@ export function props(scene, parts, pivots, c0, lighting) {
       void main(){
         vec3 p=position;
         float fall=fract(p.y-time*.09*(0.7+fract(p.z*7.3)*.6));
-        p.y=1.85+fall*1.4;
+        p.y=1.15+fall*2.1;
         p.z+=sin(time*.8+p.y*3.+p.z*11.)*.05+time*.02;
         p.z=mod(p.z+3.,6.)-3.;
         p.x+=fract(position.z*13.1)*.012;

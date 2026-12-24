@@ -11,7 +11,8 @@ from math import atan2, cos, pi, sin
 from random import Random
 
 from classroom import CHIMNEY, HALF_X, HALF_Y, HATCH, HEIGHT, desk_frame, desk_lid
-from props import theatre
+from props import books, theatre
+from props.boiler_room import spline, swept
 from shared import CORNER, brickwork, cream, oak, pine, rafter
 import studio
 from studio import (
@@ -94,6 +95,10 @@ def floor():
     for s in (-1, 1):
         box((hx0 + hx1) / 2, (hy0 + hy1) / 2 + s * ((hy1 - hy0) / 2 + 0.03), 3.7595, hx1 - hx0 + 0.12, 0.05, 0.16, rafter, 0.004)
         box((hx0 + hx1) / 2 + s * ((hx1 - hx0) / 2 + 0.03), (hy0 + hy1) / 2, 3.7595, 0.05, hy1 - hy0, 0.16, rafter, 0.004)
+    # Fillets close the lath's cut ends off from the opening.
+    for s in (-1, 1):
+        box((hx0 + hx1) / 2, (hy0 + hy1) / 2 + s * ((hy1 - hy0) / 2 + 0.011), 3.671, hx1 - hx0 + 0.04, 0.02, 0.024, rafter, 0.001)
+        box((hx0 + hx1) / 2 + s * ((hx1 - hx0) / 2 + 0.011), (hy0 + hy1) / 2, 3.671, 0.02, hy1 - hy0, 0.024, rafter, 0.001)
     # The walkway: planks laid across the joists down the middle,
     # and a landing round the hatch.
     k = 0
@@ -241,11 +246,27 @@ def tackle():
                     cyl(0, k * 0.0, 0.03 * k, 0.07, 0.02, iron, (0, pi / 2, 0), n=24)
                 ring(0, 0, 0.13, 0.025, 0.006, iron, (0, pi / 2, 0), n=12)
                 ring(0, 0, -0.13, 0.025, 0.006, iron, (0, pi / 2, 0), n=12)
-        # A coil of rope on the landing and the lowering hook.
-        for k in range(5):
-            ring(hx1 + 0.17, hy0 - 0.12, FLOOR + 0.02 + k * 0.022, 0.13 - k * 0.006, 0.012, rope, n=28)
-        bar((hx1 + 0.17, hy0 - 0.12, FLOOR + 0.12), (hx1 + 0.17, hy0 - 0.04, FLOOR + 0.2), 0.008, rope, n=8)
-        tube([(hx1 + 0.17, hy0 - 0.04, FLOOR + 0.2), (hx1 + 0.12, hy0 + 0.0, FLOOR + 0.14), (hx1 + 0.1, hy0 + 0.05, FLOOR + 0.06)], 0.012, iron, bezier=True)
+        # The fall of the rope, coiled down flat on the landing in two layers,
+        # and the lowering hook made fast to its end.
+        ox, oy = hx1 + 0.16, hy0 - 0.13
+        turns, r = [], 0.0105
+        for i in range(24 * 7):
+            t = i / 24
+            q = 0.062 + 0.0205 * t if t < 3.5 else 0.062 + 0.0205 * (6.8 - t)
+            up = r if t < 3.4 else r + 2 * r * 0.94 * min(1, (t - 3.4) * 2)
+            a = 2 * pi * t + 0.4
+            turns.append((ox + q * cos(a), oy + q * sin(a) * 1.04, FLOOR + up + 0.0012 * sin(5 * a)))
+        x, y, z = turns[-1]
+        end = [(x + 0.03, y + 0.05, z), (ox + 0.1, oy + 0.1, FLOOR + 0.022), (ox + 0.075, oy + 0.18, FLOOR + r), (ox + 0.03, oy + 0.225, FLOOR + r), (ox - 0.01, oy + 0.245, FLOOR + r)]
+        with up_close():
+            swept(turns + spline([turns[-1], *end], 6, False)[1:], r, rope, 12)
+            # Seized round the eye of the hook, which lies on its side.
+            ring(ox - 0.022, oy + 0.25, FLOOR + 0.0075, 0.014, 0.005, iron, n=28)
+            hook = [(-0.036, 0.252), (-0.06, 0.262), (-0.094, 0.262), (-0.112, 0.24), (-0.104, 0.214), (-0.08, 0.206), (-0.062, 0.22), (-0.058, 0.232)]
+            path = spline([(ox + a, oy + b, FLOOR + 0.0075) for a, b in hook], 6, False)
+            swept(path, [0.0072 * min(1, 1.25 - i / len(path)) for i in range(len(path))], iron, 14)
+            for k in range(4):
+                ring(ox - 0.002 + 0.0055 * k, oy + 0.243 - 0.001 * k, FLOOR + r, r + 0.001, 0.002, linen, (0, pi / 2, -0.2), n=20)
 
 
 def old_desk(x, y, angle, z=0.0, upside_down=False):
@@ -289,8 +310,11 @@ def clutter():
         for k in range(6):
             box(0.4 + 0.004 * k, 0.75, FLOOR + 0.012 + k * 0.014, 0.3, 0.22, 0.012, wood, 0.002, (0, 0, 0.05 * (k % 3)))
             box(0.4 + 0.004 * k, 0.75, FLOOR + 0.019 + k * 0.014, 0.26, 0.18, 0.002, dark, 0.0, (0, 0, 0.05 * (k % 3)))
-        for k in range(8):
-            box(2.0, 1.05, FLOOR + 0.02 + k * 0.035, 0.24, 0.17, 0.033, paper if k % 3 else cream, 0.003, (0, 0, 0.1 * ((k * 5) % 3)))
+        # The readers nobody packed, in two leaning piles.
+        with up_close():
+            for x, y, turn, count, seed in ((2.03, 0.93, 0.16, 7, 21), (1.7, 1.0, -0.22, 4, 6)):
+                with group((x, y, FLOOR), rot=(0, 0, turn)):
+                    books.flat(0, count, 0.2, Random(seed))
     with item("attic-trunk"), group((-0.9, 1.25, FLOOR)):
         with up_close():
             theatre.steamer_trunk()

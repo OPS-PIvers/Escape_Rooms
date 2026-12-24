@@ -147,7 +147,7 @@ export async function winter(scene, low) {
           const c =
             244 +
             10 * (grain() - 0.5) +
-            4 * Math.cos(((x + 4 * Math.sin((y * tau) / 64)) * tau) / 32) * Math.sin((y * tau) / 128);
+            1.6 * Math.cos(((x + 14 * Math.sin((y * tau) / 512) + 5 * Math.sin((y * tau) / 128)) * tau) / 128) * Math.sin(((y + 9 * Math.sin((x * tau) / 256)) * tau) / 256);
           data[i] = data[i + 1] = data[i + 2] = c;
           data[i + 3] = 255;
         }
@@ -172,7 +172,8 @@ export async function winter(scene, low) {
     let y = 0.018 * wind + 0.025 * edge;
     const bank = ridge(r - 5.4, 0.84);
     y += bank * (0.36 + 0.19 * wind) + edge * (0.057 + 0.078 * wind);
-    if (z > 3.1 && Math.abs(x) < 2.55) y = Math.min(y,.25);
+    // Swept clear under the porch, and heaped against its skirting.
+    if (z > 3.1) y = lerp(Math.min(y, 0.2), y, smoothstep(Math.abs(x), 3.12, 3.6));
     if (z < 2.65 && z > -1.5) {
       const stride = Math.round(z / 0.42);
       const u = x - (-0.67 + Math.min(1, z / 2.1) * 0.51 + (stride % 2 ? 0.1 : -0.1) - 0.58 * ridge(z + 0.13, 0.6));
@@ -204,12 +205,20 @@ export async function winter(scene, low) {
   for (let k = 0; k < coords.length; k++) coords[k] = rand() * 16 - 8;
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.BufferAttribute(coords.slice(), 3));
-  scene.add(
-    new T.Points(
-      geo,
-      new T.PointsMaterial({ color: 0xfff1df, size: 0.014, opacity: 0.73, transparent: true, depthWrite: false }),
-    ),
-  );
+  // Soft round flakes that melt away as they pass the eye.
+  const flake = new T.PointsMaterial({ color: 0xfff1df, size: 0.022, opacity: 0.85, transparent: true, depthWrite: false });
+  flake.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying float vNear;\nvoid main() {")
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\n  vNear = smoothstep(.35, 1.1, -mvPosition.z);");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying float vNear;\nvoid main() {")
+      .replace(
+        "vec4 diffuseColor = vec4( diffuse, opacity );",
+        "vec4 diffuseColor = vec4( diffuse, opacity * vNear * (1. - smoothstep(.12, .5, length(gl_PointCoord - .5))) );",
+      );
+  };
+  scene.add(new T.Points(geo, flake));
   return (time, camera) => {
     for (const tree of trees)
       tree.rotation.y = Math.atan2(camera.position.x - tree.position.x, camera.position.z - tree.position.z);

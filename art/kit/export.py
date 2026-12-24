@@ -35,11 +35,11 @@ class Atlas:
     def __init__(self):
         self.charts = []
 
-    def add(self, p, n, dest, indices, density, soft=0.0):
+    def add(self, p, n, dest, indices, density, soft=0.0, least=0.018):
         b, c = p[1] - p[0], p[3] - p[0]
         w, h = np.linalg.norm(b), np.linalg.norm(c)
         if (
-            w * h < 0.018
+            w * h < least
             or min(w, h) < 0.018
             or abs(np.dot(b, c)) > 0.00003
             or np.linalg.norm(p[2] - p[0] - b - c) > 0.0001
@@ -255,7 +255,7 @@ def build_meshes(charts):
                     held = rules.probes(name, np.concatenate((at, n[q]), axis=1).astype("f4"))
                     at, facing = held[:, :3], held[0, 3:]
                 # Tops keep their contact shadows; only upright faces soften.
-                charts.add(at, facing, lm, q, density, soft if abs(facing[2]) < 0.5 else 0.0)
+                charts.add(at, facing, lm, q, density, soft if abs(facing[2]) < 0.5 else 0.0, rules.smallest_chart(name))
         # Split very large sets spatially for frustum culling.
         zone = ""
         if name in rules.zoned:
@@ -332,6 +332,34 @@ def faces_seen(meshes, names, materials):
     return np.ascontiguousarray(np.concatenate(out))
 
 
+def unburied(lib, verts, tri, samples, meshes):
+    """The vertices' light samples, those inside a neighbouring part slid
+    along their longest edge into the open."""
+    along = []
+    for v, lm, faces in meshes:
+        reach = np.zeros((len(v), 3), "f4")
+        length = np.zeros(len(v), "f4")
+        faces = faces[(lm[faces] == 0).all(axis=(1, 2))]
+        for a in range(3):
+            for b in ((a + 1) % 3, (a + 2) % 3):
+                edge = (v[faces[:, b], :3] - v[faces[:, a], :3]).astype("f4")
+                far = np.linalg.norm(edge, axis=1)
+                order = np.argsort(far)
+                # The longest edge of each vertex is written last.
+                at = faces[order, a]
+                better = far[order] > length[at]
+                reach[at[better]] = edge[order][better]
+                length[at[better]] = far[order][better]
+        along.append(reach)
+    samples = samples.astype("f4", order="C")
+    along = np.concatenate(along).astype("f4", order="C")
+    ptr = lambda values: ctypes.c_void_p(values.ctypes.data)
+    library = ctypes.CDLL(str(lib.resolve()))
+    moved = library.irradiance_unbury(ptr(verts), len(verts), ptr(tri), len(tri), ptr(samples), ptr(along), len(samples))
+    print(f"{moved} buried corners take their light from the open", flush=True)
+    return samples
+
+
 def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
     verts = np.concatenate([v[:, :3] for v, _, _ in meshes]).astype("f4", order="C")
     tri = []
@@ -343,6 +371,8 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
         samples.append(rules.probes(name, v[:, :6].copy()))
         cursor += len(v)
     tri = np.concatenate(tri).astype("u4", order="C")
+    if rules.unbury:
+        samples = [unburied(lib, verts, tri, np.concatenate(samples), meshes)]
     probes = np.concatenate(samples + [chart_samples]).astype("f4", order="C")
     out = np.zeros((len(probes), 4), np.uint8)
     library = ctypes.CDLL(str(lib.resolve()))

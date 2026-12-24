@@ -45,7 +45,7 @@ from studio import (
 import random
 from random import Random
 
-from props import books, doors, schoolroom, shelving
+from props import books, decor, doors, schoolroom, shelving
 from props.seating import school_chair
 from layout import CARDS
 from shared import UV, oak, maple, floor_maple, plaster, slate, chalk, radiator_paint, beadboard, cream, felt, map_uv, brickwork, mortar, pine, CORNER
@@ -140,17 +140,18 @@ def floor_boards(x0, x1, y0, y1, width=0.14, seed=0, hole=None):
 
 
 def wainscot(x0, x1, y, inward):
-    """Beadboard to 1.0 m with a cap and baseboard, along a wall at y,
-    built facing -Y (inward = -1) or +Y."""
+    """Matchboard to 1.0 m with a cap and baseboard, along a wall at y,
+    built facing -Y (inward = -1) or +Y: upright boards with eased edges,
+    each with its own grain, over a dark backing that shows in the joints."""
     length = x1 - x0
     if length <= 0.02:
         return
     mid = (x0 + x1) / 2
-    box(mid, y + inward * 0.012, 0.5, length, 0.024, 1.0, beadboard, 0.001)
-    k = int(length / 0.1)
-    for i in range(1, k):
-        gx = x0 + i * length / k
-        box(gx, y + inward * 0.025, 0.52, 0.006, 0.004, 0.86, ebony, 0)
+    box(mid, y + inward * 0.008, 0.5, length, 0.016, 1.0, groove, 0)
+    k = max(1, round(length / 0.098))
+    pitch = length / k
+    for i in range(k):
+        box(x0 + (i + 0.5) * pitch, y + inward * 0.0155, 0.565, pitch - 0.0035, 0.019, 0.87, beadboard, 0.0035)
     box(mid, y + inward * 0.03, 1.0, length, 0.05, 0.05, oak, 0.008)
     box(mid, y + inward * 0.022, 0.08, length, 0.03, 0.16, oak, 0.004)
 
@@ -158,7 +159,8 @@ def wainscot(x0, x1, y, inward):
 def wall(x0, x1, y, inward, holes=()):
     """A plaster wall face from x0 to x1 at y with rectangular holes
     (a, b, bottom, top[, casing, ear]). Wainscot, picture rail and crown
-    follow it; a cased hole stops them at its casing."""
+    follow it; a cased hole stops them at its casing. A window's wainscot
+    runs on under its sill (casing 0), and only the rail stops."""
     spans = []
     rails = []
     cursor = x0
@@ -205,6 +207,10 @@ def shell():
     for s in (-1, 1):
         box((hx0 + hx1) / 2, (hy0 + hy1) / 2 + s * ((hy1 - hy0) / 2 + 0.02), HEIGHT - 0.01, hx1 - hx0 + 0.08, 0.04, 0.03, oak, 0.004)
         box((hx0 + hx1) / 2 + s * ((hx1 - hx0) / 2 + 0.02), (hy0 + hy1) / 2, HEIGHT - 0.01, 0.04, hy1 - hy0, 0.03, oak, 0.004)
+    # A stop bead above the leaf, so its clearance shows wood.
+    for s in (-1, 1):
+        box((hx0 + hx1) / 2, (hy0 + hy1) / 2 + s * ((hy1 - hy0) / 2 - 0.005), HEIGHT + 0.022, hx1 - hx0, 0.014, 0.016, oak, 0.002)
+        box((hx0 + hx1) / 2 + s * ((hx1 - hx0) / 2 - 0.005), (hy0 + hy1) / 2, HEIGHT + 0.022, 0.014, hy1 - hy0 - 0.024, 0.016, oak, 0.002)
     for y in (-1.8, 0.0, 1.8):
         box(0, y, HEIGHT - 0.1, 2 * HALF_X, 0.22, 0.2, oak, 0.01)
     # North and south walls are modelled in place; east and west turned.
@@ -214,7 +220,7 @@ def shell():
         wall(-HALF_X, HALF_X, HALF_Y, -1, [(-DOOR[1], -DOOR[0], 0, 2.32)])
     with group(rot=(0, 0, -pi / 2)):
         # East wall: local x is world -y, local y is world x.
-        wall(-HALF_Y, HALF_Y, HALF_X, -1, [(-c - WINDOW_W / 2, -c + WINDOW_W / 2, SILL, HEAD) for c in WINDOWS])
+        wall(-HALF_Y, HALF_Y, HALF_X, -1, [(-c - WINDOW_W / 2, -c + WINDOW_W / 2, SILL, HEAD, 0, 0.11) for c in WINDOWS])
     with group(rot=(0, 0, pi / 2)):
         # West wall: local x is world y, local y is world -x.
         # The bookcase opening is cased (see bookcase()): 52 mm of casing
@@ -327,11 +333,13 @@ def platform():
         # through its full arc. The adjoining boards land on the trimmer.
         corner, setback = -1.7, 2.32
         for a, b, c, e in ((x0, tx0, setback, HALF_Y), (tx1, corner, setback, HALF_Y),
-                           (corner, x1, PLATFORM_Y, HALF_Y), (tx0, tx1, setback, ty0),
-                           (tx0, tx1, ty1, HALF_Y)):
+                           (corner, x1, PLATFORM_Y, HALF_Y), (tx0 - 0.01, tx1 + 0.01, setback, ty0),
+                           (tx0 - 0.01, tx1 + 0.01, ty1, HALF_Y)):
             # Set back behind the risers: two faces in one plane flicker.
             c += 0.012 if c != ty1 else 0
-            box((a + b) / 2, (c + e) / 2, PLATFORM_H / 2 - 0.02, b - a, e - c, PLATFORM_H - 0.04, ebony)
+            # Let into the floor a little, so the boards beneath count as
+            # covered and don't bake a dark patch along the riser.
+            box((a + b) / 2, (c + e) / 2, PLATFORM_H / 2 - 0.03, b - a, e - c, PLATFORM_H - 0.02, ebony)
         n = int((x1 - x0) / 0.14)
         bw = (x1 - x0) / n
         for i in range(n):
@@ -342,7 +350,7 @@ def platform():
                 box(x, (a + b) / 2, PLATFORM_H - 0.02, bw - 0.004, b - a, 0.04, floor_maple, 0.002)
         for a, b, front in ((x0, corner, setback), (corner, x1, PLATFORM_Y)):
             box((a + b) / 2, front - 0.005, PLATFORM_H - 0.02, b - a + 0.03, 0.05, 0.045, oak, 0.012)
-            box((a + b) / 2, front + 0.01, 0.08, b - a, 0.02, 0.16, oak, 0.004)
+            box((a + b) / 2, front + 0.01, 0.075, b - a, 0.02, 0.17, oak, 0.004)
         for x, a, b in ((x0 - 0.01, setback, HALF_Y), (corner - 0.01, PLATFORM_Y, setback),
                         (x1 + 0.01, PLATFORM_Y, HALF_Y)):
             box(x, (a + b) / 2, PLATFORM_H / 2, 0.02, b - a, PLATFORM_H, oak, 0.004)
@@ -409,6 +417,10 @@ def teacher_desk():
                     box(px, dpt / 2 - 0.005, dz, 0.38, 0.02, 0.17, oak, 0.004)
                     box(px, dpt / 2 + 0.01, dz + 0.04, 0.09, 0.012, 0.015, brass, 0.003)
             box(0, 0, 0.02, w - 0.04, dpt - 0.04, 0.04, oak, 0.004)
+            # Corner stiles and a base rail frame the front.
+            for s in (-1, 1):
+                box(s * (w / 2 - 0.022), -dpt / 2 + 0.016, (h - 0.04) / 2, 0.054, 0.05, h - 0.04, oak, 0.005)
+            box(0, -dpt / 2 - 0.0005, 0.05, w - 0.098, 0.018, 0.1, oak, 0.004)
         # The centre drawer holds the chalk, stars and any camera club receipt.
         with item("teacher-drawer"):
             box(0, dpt / 2 - 0.06, h - 0.1, 0.5, 0.1, 0.1, oak, 0.004)
@@ -538,6 +550,13 @@ def radiator(k, y):
     toward the front of the room and a riser from the boiler below."""
     with item(f"radiator-{k}"), up_close(), group((HALF_X - 0.18, y, 0), rot=(0, 0, -pi / 2)):
         schoolroom.column_radiator()
+
+
+def colors():
+    """The classroom flag on its bracket right of the board: 2 by 3 feet,
+    with the forty-eight stars of 1957."""
+    with item("colors"), up_close(), group((3.36, HALF_Y - 0.01, 2.36), scale=(0.72, 0.72, 0.72)):
+        decor.flag(stars=48)
 
 
 def pole():
@@ -757,10 +776,10 @@ def cart():
             box(0, sy * (d / 2 - 0.012), 0.165, w - 0.02, 0.012, 0.25, oak, 0.003)
         for sx in (-1, 1):
             box(sx * (w / 2 - 0.012), 0, 0.165, 0.012, d - 0.04, 0.25, oak, 0.003)
-        # End panels and a push bar.
+        # End panels, and a rail between the posts to push it by.
         for sx in (-1, 1):
             box(sx * (w / 2 - 0.02), 0, 0.5, 0.015, d - 0.06, 0.36, oak, 0.003)
-        bar((-w / 2 - 0.03, 0, 0.86), (w / 2 + 0.03, 0, 0.86), 0.014, oak, n=12)
+            bar((sx * (w / 2 - 0.02), -d / 2 + 0.03, 0.845), (sx * (w / 2 - 0.02), d / 2 - 0.03, 0.845), 0.0125, oak, n=20)
         box(0, -d / 2 + 0.005, 0.73, 0.34, 0.004, 0.05, paper, 0.001)
         text("RETURNS", 0, -d / 2 + 0.002, 0.73, 0.03, ink_black, "Serif-Bold")
 
@@ -793,23 +812,15 @@ def bookcase():
             if k == 2 or k == 4:
                 continue
             with group((0, -depth / 2 + 0.02, z)):
-                books.books(w - 0.12, 0.3, depth=0.215, rng=Random(k + 13), bound=k == 3)
-        # Top shelf: a few standing books and a plaster bust of a poet.
-        for i in range(9):
-            bw = 0.03 + 0.01 * (i % 3)
-            box(-0.5 + i * 0.05, -0.02, 1.835 + 0.11 + 0.01 * (i % 2), bw, 0.2, 0.22 + 0.02 * (i % 2), book_cloth[i % len(book_cloth)], 0.003)
-        with up_close():
-            lathe(0.25, -0.02, 1.835, [(0, 0), (0.07, 0), (0.07, 0.04), (0.04, 0.06), (0.05, 0.12), (0.07, 0.16), (0.05, 0.2), (0.02, 0.24), (0, 0.24)], cream, 24)
-            ball(0.25, -0.02, 2.13, 0.075, 0.09, 0.1, cream)
+                books.books(w - 0.12, 0.3, depth=0.215, rng=Random(k + 13), bound=k == 3, once=True)
+        # Top shelf: a run of the best books, and the county spelling cup.
+        with group((-0.27, -depth / 2 + 0.03, 1.835)):
+            books.books(0.6, 0.29, depth=0.215, rng=Random(29), bound=True, lean=True, once=True)
+        with up_close(), group((0.3, -0.03, 1.835), rot=(0, 0, 0.12)):
+            schoolroom.loving_cup(("COUNTY", "SPELLING BEE"))
         # Gap shelf: a run of baked books with spaces the game fills.
         # Call numbers are written on live labels so a new game can change them.
         text("FICTION  ·  NONFICTION", 0, -depth / 2 - 0.002, 0.965, 0.018, ink_black, "Serif-Bold")
-
-
-book_cloth = [
-    material(f"Bookcloth {c}", c, 0.68, speckle=40, micro=300)
-    for c in ("6e1e1a", "223c2e", "1f2c50", "7a5a28", "4a3424", "5a4660")
-]
 
 
 COAT = (1.62, -HALF_Y)  # x of the hook her coat hangs from, and the wall
@@ -962,8 +973,9 @@ def hatch():
         w, d = x1 - x0 - 0.01, y1 - y0 - 0.01
         box(cx, (y0 + y1) / 2, HEIGHT - 0.005, w, d, 0.03, cream, 0.002)
         for s in (-1, 1):
-            box(cx + s * (w / 2 - 0.03), (y0 + y1) / 2, HEIGHT - 0.025, 0.04, d, 0.012, oak, 0.003)
-            box(cx, (y0 + y1) / 2 + s * (d / 2 - 0.03), HEIGHT - 0.025, w, 0.04, 0.012, oak, 0.003)
+            # Flush with the leaf's edge, so no plaster shows round it.
+            box(cx + s * (w / 2 - 0.02), (y0 + y1) / 2, HEIGHT - 0.0255, 0.041, d + 0.001, 0.012, oak, 0.003)
+            box(cx, (y0 + y1) / 2 + s * (d / 2 - 0.02), HEIGHT - 0.0255, w - 0.082, 0.041, 0.012, oak, 0.003)
         with up_close():
             box(cx, y0 + 0.1, HEIGHT - 0.035, 0.05, 0.03, 0.01, iron, 0.002)
             ring(cx, y0 + 0.1, HEIGHT - 0.075, 0.035, 0.006, iron, (0, pi / 2, 0))
@@ -999,6 +1011,7 @@ def build():
     for k, y in enumerate(WINDOWS):
         radiator(k, y)
     pole()
+    colors()
     walls_decor()
     door()
     piano()

@@ -71,7 +71,7 @@ def _skin(z, a, out=0.0):
 
 
 def dress_seams(n=72):
-    """The dummy's piped seams and waist tape. In a baked room give them a piece
+    """The dummy's piped seams, waist tape and arm plates. In a baked room give them a piece
     of their own that casts no shadow: a cord a millimetre thick would smear
     its shade across the whole panel under it."""
     # Piped seams, front, back, sides and through the bust, and a waist tape.
@@ -86,6 +86,20 @@ def dress_seams(n=72):
             painted.append(_skin(z, -pi / 2 + s * (0.52 - 0.1 * sin(pi * t) + 0.3 * t * t), 0.0006))
         swept(painted, 0.001, seam_tape, 6)
     loft([[_skin(z, k * tau / n, o) for k in range(n)] for z, o in ((1.024, 0.0005), (1.0245, 0.0018), (1.0355, 0.0018), (1.036, 0.0005))], seam_tape, cap=(False, False), name=seam_tape.name)
+    # Bound plates where the arms would be, shaped to the shoulder they sit on.
+    for s in (-1, 1):
+        def plate_at(q, turn, out):
+            y, z = 0.047 * q * cos(turn), 1.268 + 0.058 * q * sin(turn)
+            a = min(1.0, abs(y) / 0.1) ** (1 / 0.9) * (1 if y > 0 else -1)
+            return _skin(z, a if s > 0 else pi - a, out)
+
+        rings = [[plate_at(q, s * k * tau / 48, out) for k in range(48)] for q, out in ((1.02, -0.002), (1.0, 0.0022), (0.97, 0.0034), (0.8, 0.0036), (0.5, 0.0038), (0.2, 0.004), (0.02, 0.004))]
+        loft(rings, seam_tape, cap=(False, True), name=seam_tape.name)
+        cord = [plate_at(0.985, k * tau / 48, 0.003) for k in range(49)]
+        swept(cord, 0.0021, seam_tape, 8)
+        x, y, z = plate_at(0.01, 0, 0.004)
+        ball(x, y, z, 0.003, 0.0075, 0.0075, brass)
+
 
 
 def dress_form(crown=True, seams=True):
@@ -106,11 +120,6 @@ def dress_form(crown=True, seams=True):
     # The base board under the hips and the cap on the neck.
     loft([[_skin(0.735, k * tau / n, o)[:2] + (z,) for k in range(n)] for z, o in ((0.722, -0.004), (0.724, 0.0015), (0.738, 0.0015), (0.74, -0.001))], wood, name="Base board")
     lathe(0, 0.004, 1.473, [(0, 0), (0.051, 0), (0.0535, 0.003), (0.0535, 0.009), (0.046, 0.014), (0.02, 0.018), (0.012, 0.024), (0.014, 0.034), (0.02, 0.042), (0.0185, 0.054), (0.009, 0.061), (0, 0.062)], wood, 44)
-    # Shoulder plates where the arms would be.
-    for s in (-1, 1):
-        with group((s * 0.1615, 0.004, 1.273), rot=(0, s * 1.42, 0)):
-            loft([[(0.062 * q * cos(a * tau / 40), 0.049 * q * sin(a * tau / 40), z) for a in range(40)] for q, z in ((1, -0.012), (1, 0.003), (0.94, 0.006))], seam_tape, name=seam_tape.name)
-            ball(0, 0, 0.006, 0.007, 0.007, 0.003, brass)
     if seams:
         dress_seams()
     if crown:

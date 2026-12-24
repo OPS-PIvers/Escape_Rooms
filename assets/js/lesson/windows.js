@@ -39,8 +39,8 @@ export async function panes(scene) {
         vec3 reflected=reflect(ray,vec3(0.,0.,1.));
         vec2 light=vec2(atan(reflected.z,reflected.x)*.15915494,asin(reflected.y)*.31830989)+.5;
         vec2 inside=vec2(.5-world.x*.062,(world.y-1.)*.27+.19)+vec2(-.205,.292)*ray.xy;
-        vec2 id=fract(pane*vec2(2.,4.));
-        vec2 edge=min(id,1.-id);
+        vec2 id=fract(pane*vec2(3.,4.));
+        vec2 edge=min(id,1.-id)*vec2(.67,1.);
         float salt=grain(world.xy*275.);
         float drop=grain(world.xy*24.);
         float ice=1.-smoothstep(0.,.12+.06*drop,min(edge.x,edge.y)+.086*(salt-.5));
