@@ -161,6 +161,8 @@ body:has(dialog[open]) #hud{visibility:hidden}
 .plot-note{color:#8a3924;font-weight:bold}
 .negative{margin:0 auto;max-width:min(330px,48vh)}
 .paper .negative{margin-block:9px}
+/* The contact print turns light and dark back the right way round. */
+.negative.printed{filter:invert(1) grayscale(1) contrast(1.15) sepia(.28)}
 
 /* Teacher lessons: station check cards */
 .lesson-note{margin:-8px 0 18px;padding:10px 14px;border-left:3px solid var(--gold);background:#0b1d21b8;font:.92rem/1.5 system-ui,sans-serif;max-width:400px}

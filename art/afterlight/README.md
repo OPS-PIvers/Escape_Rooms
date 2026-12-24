@@ -67,6 +67,12 @@ directly (`hands.js::grips`), and the panel follows. Every one of them has a
 button as well. The telescope fills the screen with its own live view
 (`eyepiece.js`, `shoreline.js`, `horizon.js`).
 
+The film on the negative reader is live too. `negatives.js` models the control
+lens in its cassette, lights it with a flash and photographs it once for each
+frame, with that frame's marks. A shader then shows the picture as colour
+negative on orange film: soft and fogged until it is printed. The loupe in the
+panel enlarges the same exposure.
+
 ## People and the traffic you hear
 
 Nell is aboard Moth with the two keepers being taken off the tower, old Angus

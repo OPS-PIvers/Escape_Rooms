@@ -187,8 +187,10 @@ if(family>=20){
       // Chips: the paint has lifted off its primer with a pale broken edge, and
       // each one has bled down the plate below it. Every plate has its own.
       vec3 sheet=floor(plain*2.+.5)*.5,spot=at+sheet*dot(at,sheet)*13.;
-      float nest=cloud(spot*1.9+7.),chip=cloud(spot*17.)+.10*(cloud(spot*83.)-.5)*resolve(.012,footprint)+.26*(smoothstep(.30,.72,nest)-.62)+.05*under,flake=smoothstep(.722,.734,chip),core=smoothstep(.742,.790,chip+.10*(fine_-.5));
-      float edge=smoothstep(.712,.722,chip)*(1.-flake)*smoothstep(.35,.62,cloud(spot*37.))*resolve(.006,footprint),bled=0.;
+      float nest=cloud(spot*1.9+7.),chip=cloud(spot*17.)+.10*(cloud(spot*83.)-.5)*resolve(.012,footprint)+.26*(smoothstep(.30,.72,nest)-.62)+.05*under,flake=smoothstep(.716,.742,chip+.05*(cloud(spot*61.)-.5)*resolve(.009,footprint)),core=smoothstep(.742,.790,chip+.10*(fine_-.5));
+      float edge=smoothstep(.712,.722,chip)*(1.-flake)*smoothstep(.45,.72,cloud(spot*37.))*resolve(.006,footprint),bled=0.;
+      // Rust creeps out under the paint before it lifts.
+      float creep=smoothstep(.600,.722,chip)*(.55+.45*smoothstep(.35,.65,cloud(spot*43.)));
       // Rain draws the stain down in threads: each thread starts at its own
       // height and thins on the way, so no copy of the chip's outline shows.
       float thread=noise3(vec3(spot.x*150.,spot.y*1.3,spot.z*150.)),lane=noise3(vec3(spot.x*47.,2.,spot.z*47.));
@@ -200,8 +202,9 @@ if(family>=20){
       }
       bled=min(1.,bled*.36);bled*=bled*(3.-2.*bled);
       albedo=mix(albedo,vec3(.150,.066,.030),bled*(1.-abs(plain.y))*(.35+.55*thread)*.80);
-      albedo=mix(albedo,vec3(.17,.21,.20),edge*.24);
-      albedo=mix(albedo,mix(vec3(.120,.060,.038),vec3(.052,.026,.017),core),flake*.92);
+      albedo=mix(albedo,vec3(.112,.066,.042),creep*creep*.62);
+      albedo=mix(albedo,vec3(.17,.21,.20),edge*.13);
+      albedo=mix(albedo,mix(vec3(.108,.050,.030),vec3(.050,.026,.018),core)*(.72+.56*cloud(spot*97.)),flake*.94);
       h+=(-.00022*flake-.00010*core*fine_)*resolve(.006,footprint);
       dr+=.16*bloom+.12*streak+.3*max(flake,max(weep,bled)*.6);
     }

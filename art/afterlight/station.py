@@ -76,7 +76,12 @@ def shell():
                     for z in (2.900,2.959,3.016):cyl(u,-.010,z,.0052,.005,steel,front,n=6)
                 if a==pi:
                     # Steel uprights carry the door track to the ceiling.
-                    for s in (-1,1):box(s*.68,-.032,2.94,.07,.064,.60,teal,.006)
+                    # The pipes pass through them in collars.
+                    for s in (-1,1):
+                        box(s*.68,-.032,2.968,.07,.064,.656,teal,.006)
+                        for q in (-1,1):
+                            cyl(s*.68+q*.0385,-.0215,2.928,.0265,.009,iron,side,b=.002,n=40)
+                            cyl(s*.68+q*.0385,-.0185,2.990,.0225,.009,iron,side,b=.002,n=36)
                 for s in (-1,1):
                     box(s*(w/2-.106),-.056,1.63,.176,.135,3.26,teal,.006)
                     for z in (.2,1.31,2.83):

@@ -9,6 +9,8 @@ import {finish,grain,helpers,wear} from "./finish.js";
 import {weather} from "./weather.js";
 import {pilotLens} from "./lens.js";
 import {drift} from "./case.js";
+import {negatives} from "./negatives.js";
+import {loupe} from "./evidence.js";
 import { loadSet, loadProbe, TWO_SIDED } from "../archiveModel.js";
 
 // Everything drawn as clear glass.
@@ -44,7 +46,8 @@ export async function world(canvas,c,onProgress) {
   const gallery=soundings(scene),finder=eyepiece(set.harbour,c);
   const marine=(s,t,outside,aim,power)=>{gallery(s,t,outside);finder(s,t,aim,power)};
   await document.fonts?.load("61px Note").catch(()=>{});
-  const device=apparatus(scene,set.parts,c,pour.dye,set.harbour,set.uniforms.roomReflection);
+  const film=negatives(renderer,c,relay);loupe.enlarge=film.enlarge;
+  const device=apparatus(scene,set.parts,c,pour.dye,set.harbour,set.uniforms.roomReflection,film);
   const ray=new T.Raycaster();
   const targets=[...set.meshes,...device.rayTargets];
   ray.far=4.5;

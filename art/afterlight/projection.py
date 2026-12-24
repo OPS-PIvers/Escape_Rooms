@@ -21,8 +21,6 @@ def lockers():
                 box(0,.254,1.024,.51,.05,1.993,teal,.009)
                 for side_sign in (-1,1):
                     box(.245*side_sign,0,1.024,.023,.563,1.993,teal,.005)
-                    for h in (.18,1.88):
-                        cyl(.241*side_sign,-.302,h,.013,.118,steel)
                 for z in (.048,.589,1.114,1.649,1.991):
                     box(0,0,z,.478,.537,.036,teal,.005)
                 with group((0,0,.61)):
@@ -51,6 +49,9 @@ def lockers():
                 box(x+.156,-.322,1.053,.069,.041,.217,black,.006)
                 cyl(x+.156,-.349,1.109,.022,.023,brass,front)
                 knob(x+.156,-.351,1.011,.026)
+                for z in (.30,1.80):
+                    cyl(x-.2295,-.3155,z,.0080,.086,steel,n=24)
+                    for q in (-.029,0,.029):cyl(x-.2295,-.3155,z+q,.0088,.0022,iron,n=24)
                 if j==1:
                     for k in range(3):
                         cyl(-.141+k*.088,-.329,1.058,.034,.034,iron,front)
@@ -171,14 +172,12 @@ def viewer():
             box(-.21+i*.21,-.323,.062,.180,.108,.026,m,.010)
             box(-.21+i*.21,-.352,.0752,.050,.008,.0012,ivory,0)
     with item('negative'):
-        box(0,-.215,.462,.738,.01,.36,film_base,.005)
-        for i in range(4):box((i-1.5)*.1755,-.221,.462,.163,.006,.256,amber,.004)
-        for j in range(2):
-            for i in range(28):box(-.343+i*.025,-.223,.31+j*.298,.014,.004,.018,dial,0)
+        # Only the backing: the film itself is live, in negatives.js.
+        box(0,-.2165,.462,.698,.002,.319,film_base,0)
         # It hangs from two of the reader's clips, on wire hangers.
-        for x in (-.244,.239):
-            box(x,-.2215,.640,.040,.013,.026,steel,.003)
-            tube([(x-.011,-.2215,.652),(x-.011,-.2215,.700),(x-.004,-.2215,.724),(x+.004,-.2215,.724),(x+.011,-.2215,.700),(x+.011,-.2215,.652)],.0018,steel)
+        for x in (-.2415,.2415):
+            box(x,-.2215,.617,.040,.013,.026,steel,.003)
+            tube([(x-.011,-.2215,.629),(x-.011,-.2215,.700),(x-.004,-.2215,.724),(x+.004,-.2215,.724),(x+.011,-.2215,.700),(x+.011,-.2215,.629)],.0018,steel)
 
 def transmitter():
     with item('report'), up_close():
@@ -387,7 +386,7 @@ def landing():
                 bar(tuple(p+d*.050),tuple(q-d*.050),.013,galvanised)
                 for e,w in ((p,1),(q,-1)):
                     c=e+d*w*.036;box(*c,.007,.036,.085,galvanised,.002,(atan2(-d.y,d.z),0,0))
-                    box(x-s*.0245,e.y-w*.004,e.z+w*.004,.012,.100,.100,rib,.003)
+                    box(x-s*.0245,e.y+w*.010,e.z+w*.008,.012,.075,.075,rib,.003)
                     cyl(x-s*.041,e.y,e.z,.0105,.009,steel,side,n=6)
         # Toe board, and a spare line made up on the corner post.
         box(0,-10.212,.055,4.24,.012,.11,galvanised,.002)

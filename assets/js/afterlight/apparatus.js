@@ -4,8 +4,9 @@ import {prints} from "./prints.js";
 import {asset} from "../archiveModel.js";
 import * as T from "../../vendor/three.module.min.js";
 import {interlock} from "./interlock.js";
+import {strip} from "./negatives.js";
 import {assemble,turned,trim,shadows,at,scarlet} from "./trim.js";
-import {cranks,keyLog,frameMarks,frameTime,watchMinutes,offsets,tideHeight, codes, letters, sectorName, marks, landmarks} from "./case.js";
+import {cranks,keyLog,watchMinutes,offsets,tideHeight, codes, letters, sectorName, marks, landmarks} from "./case.js";
 
 const v = (...a) => new T.Vector3(...a);
 function label(part,width,height,scale,position,rotation,paint){
@@ -34,28 +35,6 @@ function paper(ctx,h){
   ctx.fillRect(0,0,1000,h);
   ctx.fillStyle="#293331";
   ctx.strokeStyle="#293331";
-}
-function projectedFrame(g,h,c,index,printed){
-  const [split,down,connected]=frameMarks(c,index);
-  g.fillStyle="#312926";
-  g.fillRect(0,0,1000,h);
-  // Until it is printed the reader only shows which frame this is.
-  g.fillStyle="#e9dab9";
-  g.font="bold 83px monospace";
-  g.fillText("K / "+"ABCD"[index],506,147);
-  if(!printed)return;
-  g.fillText(frameTime(c,index),524,h-110);
-  g.translate(408,h/2);
-  g.strokeStyle=g.fillStyle="#ffddb5";g.lineWidth=20;
-  for(const r of [266,333]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()}
-  const dir=down?-1:1;
-  g.beginPath();g.moveTo(0,-246*dir);g.lineTo(61,-128*dir);g.lineTo(-61,-128*dir);g.fill();
-  if(split){
-    g.beginPath();g.moveTo(-246,-85);g.lineTo(-53,35);g.lineTo(153,135);
-    g.moveTo(-53,35);g.lineTo(127,-121);g.stroke();
-  }
-  for(const y of [-147,147]){g.beginPath();g.arc(460,y,47,0,Math.PI*2);g.stroke()}
-  if(connected)g.fillRect(436,-147,48,294);
 }
 
 // The pilot chart on the wall, set the way a survey office would print one:
@@ -312,14 +291,13 @@ ${prints.locker?"":`float l=pow(dot(c,vec3(.3,.55,.15)),.62);
   if(prints.locker)new T.TextureLoader().load(asset(prints.locker),map=>{map.colorSpace=T.SRGBColorSpace;mesh.material.uniforms.picture.value=map});
   return mesh;
 }
-export function apparatus(scene,parts,c,dye,view,probe){
+export function apparatus(scene,parts,c,dye,view,probe,film){
   printed(parts,c);notices(parts);snapshot(parts,view);
   const strain=exhibitFaces(parts,c);
   parts["mov-trialkey"].visible=c.cause!==2;
-  const exposures=c.order.length,wide=exposures===4?.158:.199,apart=exposures===4?.1755:.235;
-  const frameAt=i=>5.437+((exposures-1)/2-i)*apart;
-  const sheets=[false,true].map(printed=>c.order.map((_,i)=>label(parts.negative,wide,.249,1470,
-    v(-1.589,1.343,frameAt(i)),[0,Math.PI/2,0],(g,h)=>projectedFrame(g,h,c,i,printed))));
+  const frameAt=i=>5.437+((c.order.length-1)/2-i)*strip.pitch;
+  film.mesh.position.set(-1.5963,1.343,5.437);film.mesh.rotation.y=Math.PI/2;film.mesh.raycast=()=>{};
+  film.mesh.name="negative";parts.negative.add(film.mesh);
   const rayTargets=[];
   // Nothing to see, only something to press.
   const touch=(parent,w,h,d,x,y,z,name)=>{
@@ -439,11 +417,7 @@ export function apparatus(scene,parts,c,dye,view,probe){
   // The filter colours the light coming through the reader's opal.
   const glow=new T.Mesh(new T.PlaneGeometry(.832,.514),new T.MeshBasicMaterial({blending:T.MultiplyBlending,transparent:true,depthWrite:false,toneMapped:false}));
   glow.position.set(-1.6117,1.368,5.437);glow.rotation.y=Math.PI/2;glow.raycast=()=>{};parts.viewer.add(glow);
-  // The light comes through the sprocket holes the same colour as round the film.
-  const holes=new T.InstancedMesh(new T.PlaneGeometry(.0142,.0182),new T.MeshBasicMaterial(),56),spot=new T.Object3D();
-  for(let i=0;i<56;i++){spot.position.set(-1.5884,i<28?1.191:1.489,5.780-(i%28)*.025);spot.rotation.y=Math.PI/2;spot.updateMatrix();holes.setMatrixAt(i,spot.matrix)}
-  holes.raycast=()=>{};holes.frustumCulled=false;parts.negative.add(holes);
-  c.order.forEach((_,i)=>touch(parts.negative,.01,.25,wide,-1.583,1.343,frameAt(i),"frame"+i));
+  c.order.forEach((_,i)=>touch(parts.negative,.01,strip.frame[1],strip.frame[0],-1.590,1.343,frameAt(i),"frame"+i));
   // One falling drop, and the chip standing in the flask it falls into.
   const dyes=[0xe88a1c,0xc42c4c,0x22a4b4],drop=mount(parts.bath,new T.SphereGeometry(.0058,14,10),dyes[0],-1.115,1.367,-.803);
   rayTargets.pop();drop.visible=false;
@@ -537,13 +511,8 @@ export function apparatus(scene,parts,c,dye,view,probe){
     parts["mov-film"].visible=!s.film;
     parts.negative.visible=s.loaded;
     glow.visible=s.loaded&&!s.developed;glow.material.color.setHex([0xffc27a,0x8fe6ee,0xc9a2f2][s.filter]);
-    if(s.developed)holes.material.color.setHex(0xe9dfc4);else holes.material.color.setHex([0xeeb06a,0x84d2d8,0xb993dd][s.filter]);
+    if(s.loaded)film.show({light:s.developed?0xf4e9cf:[0xffc98a,0x9ee8ee,0xcfa8f4][s.filter],printed:s.developed,clear:s.filter===c.filter,frame:s.frame});
     parts.negative.position.z=s.developed?0:-(s.shift-c.shift)*.014;
-    sheets.forEach((set,n)=>set.forEach((frame,i)=>{
-      frame.visible=!!n===s.developed;
-      const gain=s.developed?(s.frame===i?1.5:.8):(s.filter===c.filter?.95:.34);
-      frame.material.color.setHex(s.developed?0xffffff:filters[s.filter]).multiplyScalar(gain);
-    }));
     cabinet.forEach(([a,b],i)=>{
       a.position.x=b.position.x=step(a.position.x,s.drawer===i?-.322:0,.91);
       b.visible=!(s.glass&&i===s.lens);
