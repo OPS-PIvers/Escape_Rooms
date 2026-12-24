@@ -158,10 +158,12 @@ def board(w, title, body, kicker="", band=None, top=2.5, size=0.062, title_size=
     return h
 
 
-def caption(w, title, body="", credit="", top=1.42, size=0.04, title_size=0.05):
+def caption(w, title, body="", credit="", top=1.42, size=0.04, title_size=0.05, drop=0.022):
     """A small printed card under a picture on a +Y wall face: title, a
     line or two, and the picture's credit, left-aligned. Returns its
     height."""
+    # Clear of the frame's own shadow.
+    top -= drop
     margin = 0.035
     room = w - 2 * margin
     heads = wrap(title, room, title_size, "Serif-Bold")
@@ -511,9 +513,16 @@ def field_drum(r=0.205, h=0.3):
         foot = (R * cos(a1), R * sin(a1), lo)
         tube([(R * cos(a0), R * sin(a0), hi), ((r + 0.006) * cos((a0 + a1) / 2), (r + 0.006) * sin((a0 + a1) / 2), h / 2), foot], 0.0036, F.rope_hemp, bezier=True)
         tube([foot, ((r + 0.006) * cos((a1 + a2) / 2), (r + 0.006) * sin((a1 + a2) / 2), h / 2), (R * cos(a2), R * sin(a2), hi)], 0.0036, F.rope_hemp, bezier=True)
-        # A leather ear slid part way down each V.
-        with group((R * cos(a1) * 1.0, R * sin(a1) * 1.0, h * 0.42), rot=(0, 0, a1 + pi / 2)):
-            grid([[(x * s, -0.002 - 0.006 * (1 - x * x), z) for x in (-1, -0.5, 0, 0.5, 1)] for s, z in ((0.007, -0.035), (0.012, -0.02), (0.019, 0.012), (0.022, 0.034))], F.strap)
+        # A leather ear slid part way down each V, wrapped round both ropes.
+        with group((cos(a1), sin(a1), 0), rot=(0, 0, a1 + pi / 2)):
+            rows = []
+            for z in (0.066, 0.078, 0.092, 0.106, 0.118):
+                t = (z - lo) / (h / 2 - lo)
+                off = R - 0.01 * t ** 0.75 - 1
+                half = R * pi / n * (z - lo) / (hi - lo) + 0.0062
+                rows.append([(half * _power(cos(tau * q / 20), 0.55), -off - 0.0056 * _power(sin(tau * q / 20), 0.8), z) for q in range(20)][::-1])
+            grid(rows, F.strap, closed=True)
+            grid([[(x * 0.8, y + (-(R - 1) - y) * 0.2, z) for x, y, z in row] for row in rows][::-1], F.strap, closed=True)
     for s, yaw in ((-1, 0.35), (1, -0.25)):
         with group((0.02 * s, 0.03 * s, h + 0.008 + 0.004 * (s + 1)), rot=(0, pi / 2, yaw)):
             lathe(0, 0, -0.2, [(0, 0), (0.0095, 0.004), (0.0098, 0.02), (0.008, 0.25), (0.0045, 0.37), (0.0045, 0.378), (0.0075, 0.386), (0.0075, 0.395), (0, 0.404)], F.pine_wood, n=16)
@@ -559,6 +568,7 @@ def forage_cap():
     grid([inner, mid, outer], F.visor_leather)
     grid([under, [(x, y, z - 0.0026) for x, y, z in mid], [(x, y, z - 0.0025) for x, y, z in inner]], F.visor_leather)
     grid([outer, under], F.visor_leather)
+    tube([(x, y - 0.0004, z - 0.0012) for x, y, z in outer], 0.0019, F.strap)
     strap([(0.0965 * cos(pi + pi * k / 16), 0.108 * sin(pi + pi * k / 16) - 0.001, 0.017) for k in range(17)], 0.012, F.strap, 0.002, up=(0, 0, 1))
     for sx in (-1, 1):
         lathe(sx * 0.0965, -0.004, 0.017, [(0, 0.004), (0.004, 0.0035), (0.0062, 0.0015), (0.0062, 0)], brass, n=20, rot=(0, sx * pi / 2, 0))
@@ -713,7 +723,9 @@ def regimental_flag(w=1.5, h=1.32, seed=62):
             _star(x, z, 0.024, lambda a: -0.0078 - fold(a), F.flag_faded_white)
             count += 1
     zt = h / 2 - 8.5 * h / n
-    studio.text("1st  REGt  MINNESOTA  VOLs", -0.03, -0.0145, zt, 0.082, F.flag_gold, "Serif-Bold", spacing=1.12)
+    # Painted on, so it throws no shadow on the silk (MARKS).
+    with item(museum.MARKS):
+        studio.text("1st  REGt  MINNESOTA  VOLs", -0.03, -0.0145, zt, 0.082, F.flag_gold, "Serif-Bold", spacing=1.12)
     # The sleeve along the hoist and the mount's stitches.
     box(-w / 2 + 0.012, -0.006, 0, 0.03, 0.008, h, F.flag_faded_white, 0.003)
 
@@ -757,8 +769,10 @@ def cause_board(w=3.5, h=1.15, slots=8, z=1.72, titles=("CAUSES", "EFFECTS")):
         box(x, -0.0585, zc - sh / 2 + 0.006, sw + 0.02, 0.003, 0.02, brass, 0.001)
         for sx in (-1, 1):
             box(x + sx * (sw / 2 + 0.005), -0.048, zc, 0.009, 0.016, sh, brass, 0.002)
-        lathe(x, -0.04, zc - sh / 2 - 0.062, [(0, 0.006), (0.024, 0.006), (0.0265, 0.003), (0.0265, 0)], brass, n=36, rot=(pi / 2, 0, 0))
-        studio.text(str(i + 1), x, -0.0466, zc - sh / 2 - 0.0625, 0.036, None, "Serif-Bold")
+        # An enamelled number in a brass rim.
+        lathe(x, -0.04, zc - sh / 2 - 0.062, [(0.0225, 0.0045), (0.0225, 0.0065), (0.0255, 0.0065), (0.0275, 0.003), (0.0275, 0)], brass, n=36, rot=(pi / 2, 0, 0))
+        lathe(x, -0.04, zc - sh / 2 - 0.062, [(0, 0.005), (0.023, 0.005)][::-1], F.board_field, n=36, rot=(pi / 2, 0, 0))
+        studio.text(str(i + 1), x, -0.0456, zc - sh / 2 - 0.0625, 0.034, studio.ink, "Serif-Bold")
         if i:
             with group((x - pitch / 2, -0.043, zc), scale=(1.45, 1, 1.9)):
                 box(-0.008, 0, 0, 0.022, 0.006, 0.01, brass, 0.001)
@@ -891,7 +905,16 @@ def emigrant_chest(w=0.98, d=0.54, h=0.52, paint=None, name="", year="", lid="do
     v = []
     for z, g in ((0.07, 0.0), (body, 0.018)):
         v += [(-w / 2 - g, -d / 2 - g, z), (w / 2 + g, -d / 2 - g, z), (w / 2 + g, d / 2 + g, z), (-w / 2 - g, d / 2 + g, z)]
-    mesh(paint.name, v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], paint)
+    # In cells clear of the plinth, the straps and the lid, or the dark at
+    # those edges would run right across each board.
+    for k in range(4):
+        lo, hi, hi2, lo2 = v[k], v[(k + 1) % 4], v[(k + 1) % 4 + 4], v[k + 4]
+        side = columns(0, 1, () if k % 2 else (0.14, 0.86), 0.035, 0.07)
+        rows = []
+        for t in (0, 0.035, 0.1, 0.22, 0.36, 0.5, 0.64, 0.78, 0.89, 0.96, 1):
+            rows.append([tuple((lo[q] + (hi[q] - lo[q]) * c) * (1 - t) + (lo2[q] + (hi2[q] - lo2[q]) * c) * t for q in range(3)) for c in side])
+        grid(rows, paint)
+    mesh(paint.name, v[4:], [(0, 1, 2, 3)], paint)
     W, D = w + 0.06, d + 0.06
     n = 22
     rise = (h - body - 0.02) if lid == "dome" else 0.03
@@ -923,6 +946,17 @@ def emigrant_chest(w=0.98, d=0.54, h=0.52, paint=None, name="", year="", lid="do
             studio.text(year, 0, -0.0012, -0.06, 0.044, F.banner_gold, "Serif-Bold", spacing=1.2)
 
 
+def _knot(x, y, z, r, rot=(0, 0, 0)):
+    """An overhand knot pulled tight in rope of radius r, about 5 r across."""
+    pts = []
+    for i in range(42):
+        a = tau * i / 42
+        k = r * 0.86
+        pts.append((k * (sin(a) + 1.55 * sin(2 * a)), k * (cos(a) - 1.55 * cos(2 * a)), -k * 0.95 * sin(3 * a)))
+    with group((x, y, z), rot=rot):
+        tube(pts, r * 0.86, F.rope_hemp, closed=True)
+
+
 def plank_box(w=0.72, d=0.42, h=0.36, m=None):
     """A home-made travelling box of pine boards, front to -Y: battens on
     its ends, rope handles knotted through them and a rope tied round."""
@@ -943,14 +977,16 @@ def plank_box(w=0.72, d=0.42, h=0.36, m=None):
         pts = _curve([(sx * (w / 2 + 0.02), -d * 0.2, h * 0.7), (sx * (w / 2 + 0.05), -d * 0.12, h * 0.6), (sx * (w / 2 + 0.056), 0, h * 0.55), (sx * (w / 2 + 0.05), d * 0.12, h * 0.6), (sx * (w / 2 + 0.02), d * 0.2, h * 0.7)], 16)
         tube(pts, 0.0085, F.rope_hemp)
         for sy in (-1, 1):
-            ball(sx * (w / 2 + 0.026), sy * d * 0.2, h * 0.7, 0.015, 0.015, 0.015, F.rope_hemp, n=12)
+            _knot(sx * (w / 2 + 0.028), sy * d * 0.2, h * 0.7, 0.0085, (0, pi / 2, 0.6 * sy))
         for y in (-d * 0.4, -d * 0.12, d * 0.12, d * 0.4):
             ball(sx * (w / 2 + 0.002), y, h + 0.0185, 0.004, 0.004, 0.0015, studio.iron, n=8)
     for x in (-w * 0.26, w * 0.26):
         r = 0.0075
         loop = [(x, -d / 2 - r, 0.01), (x, -d / 2 - r, h + 0.012), (x, -d / 2 + 0.006, h + 0.018 + r), (x, d / 2 - 0.006, h + 0.018 + r), (x, d / 2 + r, h + 0.012), (x, d / 2 + r, 0.01)]
         tube(loop, r, F.rope_hemp)
-        ball(x, -d / 2 - 0.013, h * 0.78, 0.017, 0.013, 0.015, F.rope_hemp, n=12)
+        _knot(x, -d / 2 - 0.014, h * 0.78, 0.0085, (pi / 2, 0.5, 0))
+        for s, bend in ((-1, 0.012), (1, 0.02)):
+            tube([(x + s * 0.008, -d / 2 - 0.014, h * 0.78 - 0.006), (x + s * (0.016 + bend), -d / 2 - 0.013, h * 0.78 - 0.035), (x + s * (0.012 + bend), -d / 2 - 0.007, h * 0.78 - 0.075)], 0.0052, F.rope_hemp, bezier=True)
 
 
 def gladstone_bag(w=0.52, d=0.24, h=0.33, m=None):
@@ -958,7 +994,13 @@ def gladstone_bag(w=0.52, d=0.24, h=0.33, m=None):
     a brass-locked frame, two straps and a rolled handle."""
     m = m or F.tan_leather
     mark("furniture", w=w, d=d, h=h + 0.09)
-    n = 40
+    # The outline, a squarish oval in even steps, so the leather between
+    # the straps has its own light.
+    front = [(-0.9 + 1.8 * i / 22) for i in range(22)]
+    end = [(-0.878 + 1.756 * i / 8) for i in range(8)]
+    oval = [((1 - abs(v) ** 5.26) ** 0.15, v) for v in end] + [(-u, (1 - abs(u) ** 6.67) ** 0.19) for u in front]
+    oval += [(-x, -y) for x, y in oval]
+    n = len(oval)
     rows = []
     for j in range(15):
         t = j / 14
@@ -967,9 +1009,9 @@ def gladstone_bag(w=0.52, d=0.24, h=0.33, m=None):
         hw = w / 2 * belly * (1 - 0.06 * t**3)
         hd = d / 2 * (1 - 0.72 * t**2.2) * (1 + 0.08 * sin(pi * t))
         row = []
-        for i in range(n):
-            a = tau * i / n
-            x, y = _power(cos(a), 0.3) * hw, _power(sin(a), 0.38) * hd
+        for u, v in oval:
+            a = atan2(v, u)
+            x, y = u * hw, v * hd
             # The end gussets fold in as the frame closes.
             x -= (0.035 * t**1.5) * (1 if x > 0 else -1) * max(0.0, 1 - (abs(y) / max(hd, 1e-3)) ** 2) * (abs(x) > hw * 0.9)
             row.append((x, y, z + 0.004 * sin(3 * a) * (1 - t)))
@@ -1313,7 +1355,8 @@ def mine_car(l=1.45, w=0.82, h=0.98, track=2.3, **ore):
                     ball(sx * 0.0075, 0, -0.19 + q * 0.095, 0.006, 0.0095, 0.0095, studio.iron, n=12)
     # A number painted on the side, and a brake lever.
     with group((-l * 0.18, -w / 2 + g * 0.42, z0 + (z1 - z0) * 0.55), rot=(atan2(g, z1 - z0), 0, 0)):
-        studio.text("47", 0, -0.004, 0, 0.2, F.enamel_white, "Sans-Bold")
+        with item(museum.MARKS):
+            studio.text("47", 0, -0.004, 0, 0.2, F.enamel_white, "Sans-Bold")
     # The brake: a lever pivoted on the frame, its lower arm pressing an
     # iron shoe on the wheel's tread.
     by = -gauge / 2 - 0.115
@@ -1533,9 +1576,13 @@ def pine_log(r=0.22, l=1.9, seed=1, stamp="", bark=None, wrap=None):
     n, m = (56, 20) if wrap else (96, 34)
     fur = [rnd.uniform(0, tau) for _ in range(4)]
     rows = []
+    # Limb scars, healed over: each a low swelling on the trunk.
+    knots = [(rnd.uniform(-0.42, 0.42) * l, rnd.uniform(0, tau), rnd.uniform(0.011, 0.02)) for _ in range(6)]
+    roll, bow = 0.61 * seed, 0.007 * (1 if seed % 8 else -1)
     for j in range(m + 1):
         x = -l / 2 + l * j / m
         taper = 1 - 0.05 * j / m
+        lean = bow * sin(pi * j / m)
         row = []
         for i in range(n):
             a = tau * i / n
@@ -1544,16 +1591,19 @@ def pine_log(r=0.22, l=1.9, seed=1, stamp="", bark=None, wrap=None):
             ridge = min(1.0, max(0.0, 0.62 + 1.15 * wave))
             if wrap:
                 swell = sin(3 * a + 2.1 * x + fur[0]) + 0.7 * sin(5 * a - 3.4 * x + fur[1])
-                k = (r - 0.008) * taper + 0.0028 * swell + 0.003 * rnd.random()
+                k = (r - 0.012) * taper + 0.004 * swell + 0.0035 * rnd.random()
+                for kx, ka, kh in knots:
+                    da = (a - ka + pi) % tau - pi
+                    k += kh * 2.718281828 ** (-((x - kx) ** 2 + (r * da) ** 2) / 0.0042)
             else:
                 k = (r - 0.02) * taper + 0.02 * ridge + 0.004 * rnd.random()
-            row.append((x, k * cos(a), r + k * sin(a)))
+            row.append((x, k * cos(a) + lean, r + k * sin(a)))
         rows.append(row)
     uv = None
     if wrap:
         u0, v0, u1, v1 = wrap
         # Round the log and back again, so the bark closes without a seam.
-        uv = [(u0 + (u1 - u0) * fold(2 * i / n), v0 + (v1 - v0) * (j / m if seed % 8 else 1 - j / m)) for j in range(m + 1) for i in range(n)]
+        uv = [(u0 + (u1 - u0) * fold(2 * i / n + roll), v0 + (v1 - v0) * (j / m if seed % 8 else 1 - j / m)) for j in range(m + 1) for i in range(n)]
     grid(rows, bark or F.bark_pine, closed=True, uv=uv)
     for x, s in ((-l / 2, -1), (l / 2, 1)):
         k = 1.0 if s < 0 else 0.95
@@ -1798,7 +1848,9 @@ def wall_drawer(w=0.74, d=0.25, h=0.23, drawer="wall-drawer", title="MAIL"):
             rows.append([(x + sy * 0.013, 0, 0)] + [(x + sy * 0.013, -0.18 * cos(a), -0.15 * sin(a) - 0.002) for a in (i * pi / 16 for i in range(9))])
         n = len(rows[0])
         faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
-        mesh("Bracket", rows[0] + rows[1], [f[::-1] for f in faces], oak)
+        verts = rows[0] + rows[1]
+        # Its grain runs up it, from the swatch's quadrant.
+        mesh("Bracket", verts, [f[::-1] for f in faces], oak, uv=[(0.55 + 2.2 * -z_, 0.05 + 1.1 * (-y_) + 0.4 * (x_ - x)) for x_, y_, z_ in verts])
     box(0, -0.014, -0.052, w - 0.24, 0.022, 0.1, oak, 0.003)
     with item(drawer):
         fw, fh = w - 0.05, h - 0.05
@@ -2886,6 +2938,10 @@ def braided_rug(a=1.25, b=0.95, colours=None):
     colours = colours or (F.rug_a, F.rug_b, F.rug_c, F.rug_b)
     pitch = 0.034
     core = a - b
+    # The sewn underside shows dark in the gaps between turns, never floor.
+    edge = [(core + (b - 0.03) * cos(t), (b - 0.03) * sin(t)) for t in (-pi / 2 + pi * i / 24 for i in range(25))]
+    edge += [(-x, -y) for x, y in edge]
+    grid([[(x * k, y * k, 0.0035) for x, y in edge] for k in (1, 0.8, 0.6, 0.4, 0.2, 0.001)][::-1], F.rug_under, closed=True)
     turns = int(b / pitch)
     for k in range(turns):
         r = (k + 0.6) * pitch
@@ -3068,7 +3124,9 @@ def beanbag(r=0.44, h=0.62, m=None, seed=7):
             row.append((x, y, max(0.0, h * t - 0.2 * dent * t)))
         rows.append(row)
     grid(rows, m, closed=True)
-    lathe(0, 0.15, h - 0.006, [(0, 0.012), (0.02, 0.009), (0.026, 0)], F.bakelite, n=24)
+    # The covered button where its panels meet, sewn down on the peak.
+    dent = max(0.0, 1 - (0.28 / (r * 0.7)) ** 2) ** 0.8
+    lathe(0, 0.15, h - 0.2 * dent - 0.012, [(0, 0.017), (0.012, 0.016), (0.021, 0.012), (0.025, 0.005), (0.025, -0.004)], m, n=28)
 
 
 def pole_lamp(h=2.05, watts=5.0):
@@ -3347,7 +3405,15 @@ def guest_book(h=0.98):
     mark("furniture", w=0.62, d=0.46, h=h + 0.1)
     box(0, 0, 0.03, 0.46, 0.36, 0.06, ebony, 0.01)
     box(0, 0, 0.09, 0.34, 0.26, 0.06, oak, 0.012)
-    lathe(0, 0, 0.12, [(0.06, 0), (0.064, 0.03), (0.05, 0.05), (0.042, 0.1), (0.046, 0.35), (0.058, 0.6), (0.07, 0.64), (0.07, 0.68), (0.05, 0.7), (0.05, h - 0.16), (0, h - 0.16)], oak, n=36)
+    # The turned post: a torus foot, a long tapering column and a small
+    # moulded capital, each curve cut in fine steps.
+    bead = lambda z, r0, r1, half: [(r0 + (r1 - r0) * sin(pi * i / 8), z - half * cos(pi * i / 8)) for i in range(9)]
+    top = h - 0.15
+    post = [(0.05, 0.0)] + bead(0.024, 0.052, 0.068, 0.022) + [(0.046, 0.054), (0.044, 0.062)]
+    post += [(0.044 + 0.009 * sin(pi * i / 12) - 0.004 * i / 12, 0.07 + (top - 0.2) * i / 12) for i in range(13)]
+    post += bead(top - 0.112, 0.041, 0.052, 0.012) + [(0.042, top - 0.09)]
+    post += [(0.042 + 0.026 * (i / 8) ** 2.2, top - 0.088 + 0.062 * i / 8) for i in range(9)] + [(0.071, top - 0.024), (0.071, top - 0.004), (0, top - 0.004)]
+    lathe(0, 0, 0.12, post, oak, n=48)
     with group((0, 0, h), rot=(0.32, 0, 0)):
         box(0, 0, 0, 0.66, 0.44, 0.026, oak, 0.007)
         box(0, -0.215, 0.022, 0.62, 0.016, 0.026, oak, 0.004)

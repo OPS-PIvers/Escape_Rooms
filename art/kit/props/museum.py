@@ -13,7 +13,7 @@ First used by The Second Copy (art/second_copy/).
 """
 
 from contextlib import nullcontext
-from math import atan2, cos, exp, hypot, pi, sin, tau
+from math import atan2, ceil, cos, exp, hypot, pi, sin, tau
 
 import studio
 from studio import aged, ball, bar, box, brass, bronze, cyl, ebony, group, item, lathe, light, linen, mark, material, mesh, oak, ring, text, tube, wood
@@ -69,7 +69,8 @@ def wainscot(w, h=1.05, panel=0.62, m=None, rail=None, ends=(0, 0)):
     course(w, h / 2, 0.06, h, m, 0.003, ends)
     # Panels start past the corner, behind the neighbour's cap.
     left, right = (0.1 if e else 0.0 for e in ends)
-    count = max(1, round((w - left - right) / panel))
+    # Taller than they are wide, so every panel's grain stands upright.
+    count = max(1, ceil((w - left - right) / min(panel, h - 0.35) - 0.02))
     pw = (w - left - right) / count
     for i in range(count):
         u = -w / 2 + left + (i + 0.5) * pw
@@ -109,33 +110,38 @@ def cornice(w, z, m=None, accent=None, ends=(0, 0)):
         course(w, z + dz, d, h, mm, 0.005, ends)
 
 
-def pilaster(h, w=0.42, m=None, cap=None, dado=None):
+def pilaster(h, w=0.42, m=None, cap=None, dado=None, back=0.0):
     """A flat pilaster on a +Y wall face: plinth, fluted shaft, capital.
     With `dado` (a height) it stands on a pedestal that tall instead, for
     a wall with wainscot: the wainscot stops against the pedestal's die,
-    pedestal_half(w) either side of the centre."""
+    pedestal_half(w) either side of the centre. `back` runs it that far
+    into the wall behind, for a corner where two walls meet at an angle."""
     m = m or F.limestone
     cap = cap or F.limestone_dark
+
+    def slab(z, ww, d, hh, mm, b):
+        box(0, (back - d) / 2, z, ww, d + back, hh, mm, b)
+
     if dado:
         # Pedestal: plinth, die and cap, deeper than the wainscot.
-        box(0, -0.075, 0.12, w + 0.12, 0.15, 0.24, cap, 0.008)
-        box(0, -0.065, dado / 2, w + 0.08, 0.13, dado, cap, 0.006)
+        slab(0.12, w + 0.12, 0.15, 0.24, cap, 0.008)
+        slab(dado / 2, w + 0.08, 0.13, dado, cap, 0.006)
         trim(0, -0.133, (0.24 + dado - 0.06) / 2, w - 0.12, dado - 0.42, 0.03, 0.008, m)
-        box(0, -0.08, dado - 0.03, w + 0.12, 0.16, 0.06, cap, 0.008)
-        box(0, -0.06, dado + 0.025, w + 0.04, 0.12, 0.05, cap, 0.006)
+        slab(dado - 0.03, w + 0.12, 0.16, 0.06, cap, 0.008)
+        slab(dado + 0.025, w + 0.04, 0.12, 0.05, cap, 0.006)
         foot = dado + 0.15
     else:
-        box(0, -0.07, 0.25, w + 0.1, 0.14, 0.5, cap, 0.008)
-        box(0, -0.085, 0.52, w + 0.06, 0.17, 0.04, cap, 0.006)
+        slab(0.25, w + 0.1, 0.14, 0.5, cap, 0.008)
+        slab(0.52, w + 0.06, 0.17, 0.04, cap, 0.006)
         foot = 0.625
-    box(0, -0.05, h / 2, w, 0.1, h, m, 0.006)
+    slab(h / 2, w, 0.1, h, m, 0.006)
     flutes = 5
     top = h - 0.425
     for i in range(flutes):
         x = -w / 2 + w * (i + 0.5) / flutes
         box(x, -0.103, (foot + top) / 2, 0.034, 0.01, top - foot, cap, 0.004)
     for dz, ww, d, hh in [(-0.3, w + 0.03, 0.12, 0.05), (-0.22, w + 0.08, 0.15, 0.1), (-0.1, w + 0.14, 0.19, 0.06), (-0.04, w + 0.18, 0.22, 0.08)]:
-        box(0, -d / 2, h + dz, ww, d, hh, cap, 0.006)
+        slab(h + dz, ww, d, hh, cap, 0.006)
 
 
 def pedestal_half(w):
@@ -192,7 +198,9 @@ def vitrine(w=1.6, d=0.8, h=0.9, hood=0.38, lining=None, glow=0.0):
     if glow:
         for sy in (-1, 1):
             y, z = sy * (d / 2 - 0.034), h + hood - 0.026
-            box(0, y, z, w - 0.08, 0.014, 0.01, studio.opalescent, 0.001)
+            # In a bronze channel from post to post, its lens underneath.
+            box(0, y, z + 0.004, w - 0.046, 0.02, 0.014, bronze, 0.002)
+            box(0, y, z - 0.0035, w - 0.09, 0.013, 0.003, studio.opalescent, 0)
             with item("lights"):
                 light((0, y - sy * 0.004, z - 0.008), glow, "fff0dc", w * 0.85, (0, -sy * d * 0.1, h), 0.012)
 
@@ -739,12 +747,22 @@ def push_bar(w, z=1.0, hand=1):
 def steel_leaf(w, h, push=True, window=False, hand=1):
     """A painted steel fire-door leaf hinged at x = 0, closed along +x
     (along -x with hand=-1), faces at y = +-0.0225, with a push bar on
-    the -Y face."""
+    the -Y face. Pressed steel in the old pattern: a tall panel over a
+    short one, each with a raised field, and a kick plate at the foot."""
     m = F.fire_door
     c = hand * w / 2
     box(c, 0, h / 2, w, 0.045, h, m, 0.003)
     for s in (-1, 1):
-        trim(c, s * 0.024, h * 0.55, w - 0.16, h * 0.72, 0.012, 0.004, m)
+        # The lower panel stops under the push bar, the upper starts over it.
+        for z0, z1 in ((0.39, 0.92),) + (() if window else ((1.1, h - 0.13),)):
+            z, hh, ww = (z0 + z1) / 2, z1 - z0, w - 0.2
+            trim(c, s * 0.0275, z, ww, hh, 0.024, 0.01, m)
+            trim(c, s * 0.025, z, ww - 0.048, hh - 0.048, 0.012, 0.005, m)
+            box(c, s * 0.0245, z, ww - 0.15, 0.005, hh - 0.15, m, 0.002)
+        box(c, s * 0.0233, 0.17, w - 0.05, 0.0016, 0.3, F.kick_steel, 0)
+        for sx in (-1, 1):
+            for z in (0.035, 0.17, 0.305):
+                cyl(c + sx * (w / 2 - 0.04), s * 0.0243, z, 0.0045, 0.0016, F.worn_steel, rot=(pi / 2, 0, 0), n=10)
     if window:
         box(c, 0, h * 0.72, 0.12, 0.05, 0.6, F.screen_dark, 0.004)
     for z in (0.25, 1.05, h - 0.25):
@@ -2367,44 +2385,84 @@ def chalk_board(w, h, title, rows, z=1.6, hand="Sans-Bold", ghosts=(), seed=4):
 
 def trade_axe(haft=0.42):
     """A trade axe lying on its side: a forged iron head with a poll and
-    eye, on a short hickory haft along +X. Lies flat at z = 0."""
+    eye, its bit ground bright, on a short hickory haft along +X. Lies
+    flat at z = 0."""
     hw = 0.022
     cyl(haft / 2, 0, hw, 0.014, haft, F.cedar, rot=(0, pi / 2, 0), n=12)
     with group((haft - 0.03, 0, hw)):
-        box(0, 0, 0, 0.05, 0.03, 0.044, studio.iron, 0.006)
-        verts = [(-0.02, -0.024, -0.015), (0.02, -0.024, -0.015), (0.03, -0.13, -0.004), (-0.035, -0.13, -0.004),
-                 (-0.02, -0.024, 0.015), (0.02, -0.024, 0.015), (0.03, -0.13, 0.004), (-0.035, -0.13, 0.004)]
-        faces = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
-        studio.mesh("Axe head", verts, faces, studio.iron)
-        box(0, 0.028, 0, 0.044, 0.026, 0.03, studio.iron, 0.004)
+        # One forging: the square poll, the swelling round the eye, then a
+        # blade that thins and flares to the bit.
+        prof = [(0.044, 0.021, 0.014), (0.03, 0.022, 0.0165), (0.016, 0.022, 0.018), (0.0, 0.0225, 0.0205), (-0.016, 0.0215, 0.0185), (-0.032, 0.0205, 0.0125), (-0.055, 0.0235, 0.009), (-0.08, 0.0295, 0.0065), (-0.102, 0.037, 0.0042), (-0.117, 0.043, 0.0024)]
+        ring = [(-1, -1), (-0.5, -1), (0, -1), (0.5, -1), (1, -1), (1, 1), (0.5, 1), (0, 1), (-0.5, 1), (-1, 1)]
+
+        def section(y, half, thick, bow=0.0):
+            return [(u * half, y - bow * (1 - u * u), v * thick) for u, v in ring]
+
+        rows = [section(*p) for p in prof]
+        n = len(ring)
+        verts = [p for row in rows for p in row]
+        faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n)]
+        studio.mesh("Axe head", verts, faces + [tuple(range(n))[::-1]], F.worn_steel, True)
+        # The ground edge, curved, a finger wide.
+        rows = [section(-0.1165, 0.043, 0.0028), section(-0.125, 0.0455, 0.0015, 0.003), section(-0.132, 0.047, 0.0004, 0.006)]
+        verts = [p for row in rows for p in row]
+        faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(2) for i in range(n)]
+        studio.mesh("Axe bit", verts, faces + [tuple(range(2 * n, 3 * n))], studio.steel, True)
+        # The haft's end, wedged in the eye.
+        cyl(0.0255, 0, 0, 0.0125, 0.012, F.cedar, rot=(0, pi / 2, 0), n=16)
 
 
 def steel_trap(seed=1):
-    """A double-spring steel trap lying open: a cross frame, two flat
-    jaws, the pan between them, a bent leaf spring at each end, and a short
-    chain curled back beside it. Lies at z = 0, 0.4 m along X."""
-    iron = F.trap_iron
-    box(0, 0, 0.003, 0.15, 0.016, 0.005, iron, 0.0015)
-    box(0, 0, 0.0036, 0.016, 0.13, 0.005, iron, 0.0015)
+    """A double-spring steel trap set open: a flat cross frame, two toothless
+    jaws laid back either side, a round pan on its post between them, a wide
+    leaf spring folded back on itself at each end, and a chain with a ring.
+    Lies at z = 0, 0.44 m along X."""
+    iron, bright = F.trap_iron, F.worn_steel
+    box(0, 0, 0.003, 0.19, 0.02, 0.006, iron, 0.0015)
+    box(0, 0, 0.0036, 0.02, 0.17, 0.006, iron, 0.0015)
     for sy in (-1, 1):
-        pts = [(0.068 * cos(pi * i / 14), sy * (0.004 + 0.066 * sin(pi * i / 14) ** 0.8), 0.0095) for i in range(15)]
-        tube(pts, 0.0036, iron)
-    cyl(0, 0, 0.0115, 0.02, 0.0025, iron, n=24)
+        # A jaw: flat bar on edge, bowed out from hinge to hinge.
+        rows = []
+        for i in range(29):
+            a = pi * i / 28
+            c, s_ = cos(a), sin(a) ** 0.72
+            x, y = 0.082 * c, sy * (0.006 + 0.084 * s_)
+            nx, ny = 0.6 * c, sy * (0.35 + 0.65 * s_)
+            k = (nx * nx + ny * ny) ** 0.5
+            nx, ny = nx / k * 0.0032, ny / k * 0.0032
+            rows.append([(x - nx, y - ny, 0.0065), (x + nx, y + ny, 0.0065), (x + nx, y + ny, 0.0195), (x - nx, y - ny, 0.0195)])
+        verts = [p for row in rows for p in row]
+        faces = [(j * 4 + i, j * 4 + (i + 1) % 4, (j + 1) * 4 + (i + 1) % 4, (j + 1) * 4 + i) for j in range(28) for i in range(4)]
+        studio.mesh("Trap jaw", verts, faces if sy < 0 else [f[::-1] for f in faces], iron)
+    # The pan, dished, on its post, and the dog that holds it.
+    cyl(0, 0, 0.01, 0.005, 0.012, iron, n=12)
+    lathe(0, 0, 0.016, [(0, 0.0012), (0.022, 0.0016), (0.0285, 0.0034), (0.0285, 0.0012), (0, -0.0012)][::-1], bright, n=36)
+    bar((0.006, -0.02, 0.0145), (0.012, -0.084, 0.0185), 0.0028, iron, n=8)
     for sx in (-1, 1):
-        # The jaw post, then the spring: one strip bent back on itself, its
-        # two eyes round the post.
-        box(sx * 0.07, 0, 0.012, 0.006, 0.022, 0.02, iron, 0.0015)
-        for z0, z1 in ((0.0055, 0.006), (0.0185, 0.0165)):
-            bar((sx * 0.086, 0, z0), (sx * 0.196, 0, z1), 0.0052, iron, n=8)
-            ring(sx * 0.075, 0, z0, 0.0115, 0.0026, iron, n=16)
-        tube([(sx * 0.194, 0, 0.006), (sx * 0.203, 0, 0.0085), (sx * 0.203, 0, 0.0145), (sx * 0.194, 0, 0.0165)], 0.0052, iron)
-    # The chain curls from the frame's end back along the spring.
-    for k in range(9):
-        a = 2.4 * k / 8
-        x, y = 0.1 + 0.052 * sin(a * 1.25), -0.018 - 0.03 * (1 - cos(a * 1.25))
-        with group((x, y, 0.004), rot=(0, 0, -a * 1.25)):
-            ring(0, 0, 0, 0.0088, 0.0021, iron, rot=((pi / 2) * (k % 2) * 0.8, 0, 0), n=12)
-    ring(0.085, -0.088, 0.0035, 0.017, 0.0034, iron, n=20)
+        # The hinge post, then the spring: one broad strip bent back on
+        # itself, an eye at each end round the post.
+        box(sx * 0.086, 0, 0.014, 0.007, 0.028, 0.026, iron, 0.0015)
+        path = [(0.1, 0.007), (0.15, 0.0075), (0.196, 0.008), (0.21, 0.011), (0.2155, 0.017), (0.21, 0.0235), (0.196, 0.0265), (0.15, 0.027), (0.1, 0.0235)]
+        rows = []
+        for i, (x, z) in enumerate(path):
+            (xa, za), (xb, zb) = path[max(0, i - 1)], path[min(len(path) - 1, i + 1)]
+            k = hypot(xb - xa, zb - za)
+            nx, nz = (zb - za) / k * 0.0016, -(xb - xa) / k * 0.0016
+            half = 0.0085 + 0.0045 * min(1, abs(x - 0.1) / 0.09)
+            rows.append([(sx * (x + nx), -half, z + nz), (sx * (x + nx), half, z + nz), (sx * (x - nx), half, z - nz), (sx * (x - nx), -half, z - nz)])
+        verts = [p for row in rows for p in row]
+        n = len(rows)
+        faces = [(j * 4 + i, j * 4 + (i + 1) % 4, (j + 1) * 4 + (i + 1) % 4, (j + 1) * 4 + i) for j in range(n - 1) for i in range(4)]
+        studio.mesh("Trap spring", verts, faces if sx > 0 else [f[::-1] for f in faces], bright, True)
+        for z in (0.0075, 0.0235):
+            ring(sx * 0.088, 0, z, 0.0135, 0.0032, bright, n=24)
+    # The chain lies along the frame's front and ends in its ring.
+    for k in range(13):
+        a = k / 12
+        x, y = 0.02 + 0.2 * a, -0.108 - 0.018 * sin(a * 5.2)
+        with group((x, y, 0.004), rot=(0, 0, 0.45 * cos(a * 5.2) * -1)):
+            ring(0, 0, 0, 0.0092, 0.0022, iron, rot=((pi / 2) * (k % 2) * 0.85, 0, 0), n=14)
+    ring(0.238, -0.1, 0.0035, 0.019, 0.0036, iron, n=28)
 
 
 def tobacco_carrot(length=0.34, r=0.032):

@@ -100,13 +100,13 @@ def build():
     with item("log-pile"), group((5.6, y1 - 0.65, 0)):
         X.log_rack(bark=F.bark_picture, wrap=atlas.uv2("tex_pine_bark.jpg"))
     board_on(G5, "north", 3.22, "g5-pine", 1.5, title_size=0.1, top=2.5, fit=1.24)
-    with on_wall(G5, "north", 4.78), item("frame-g5-emigrants"):
+    with on_wall(G5, "north", 4.72), item("frame-g5-emigrants"):
         framed(1.1, 0.9625, 2.0, image="g5_emigrants.jpg")
         X.caption(1.06, "On the way to America, 1902", "Emigrants crowd the deck of a steamship.", "Library of Congress.", top=1.364, size=0.042, title_size=0.054)
-    with on_wall(G5, "north", 5.93), item("frame-g5-progress"):
+    with on_wall(G5, "north", 5.92), item("frame-g5-progress"):
         front_page(2.02)
         wall_light(2.55, 0.6, 3.0)
-    board_on(G5, "north", 7.2, "g5-progress", 1.5, title_size=0.1, top=2.5, fit=1.24)
+    board_on(G5, "north", 7.24, "g5-progress", 1.5, title_size=0.1, top=2.5, fit=1.24)
     with item("g5-bench"), group((9.6, y1 - 0.42, 0)):
         museum.gallery_bench(1.7)
     # Hall wall.

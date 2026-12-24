@@ -157,7 +157,7 @@ def terrain():
             # Sand in bars along the water, none where the bank is cut.
             dict(m=F.model_sand, field=lambda x, y: 0.002 + 0.009 * _wander(x, y, 0.45, 2.0) - shore(x, y)),
             dict(m=F.model_turf, field=lambda x, y: 0.05 - _rise(x, y), uv=turf_uv),
-            dict(m=F.strata, field=lambda x, y: 0.93 - _rise(x, y), uv=lambda x, y, z: rock(_fold((x - y) / 0.32 + 7), 0.2 + 0.6 * min(1.0, z / PLATEAU))),
+            dict(m=F.strata, field=lambda x, y: 0.93 - _rise(x, y), uv=lambda x, y, z: rock(_fold((x - y) / 0.17 + 14), 0.2 + 0.6 * min(1.0, z / PLATEAU))),
             dict(m=F.model_turf, uv=turf_uv),
         ],
     )
@@ -346,7 +346,10 @@ def fort():
                 verts.append((px + r * cos(a), py + r * sin(a), hgt + 0.0002))
                 uvs.append((u0 + (u1 - u0) * _fold(br * a / 0.12 + 5), v0 + (v1 - v0) * (0.5 + 0.22 * k)))
         mesh("Model battery", verts, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)], F.masonry, uv=uvs)
-        cyl(px, py, 0.0016, br, 0.003, F.model_flat, n=32)
+        cyl(px, py, 0.0002, br, 0.003, F.model_flat, n=32)
+        # A stone pier closes each joint between curtain wall and battery.
+        for sy in (-1, 1):
+            exhibits.lathe(mx, sy * my, 0, [(0.0064, 0), (0.0064, hgt * 0.35), (0.0064, hgt * 0.7), (0.0064, hgt + 0.0012), (0, hgt + 0.0012)], F.model_stone, n=24)
         # Inside: long barracks along both flanks, the commandant's house
         # in the middle, officers' quarters, the magazine and the guard
         # house by the gate at the landward end.
@@ -431,7 +434,7 @@ NAMES = (
     ("PIKE ISLAND", *PIKE, -0.05, 0.0125),
     ("FORT SNELLING", FORT[0] - 0.16, FORT[1] + 0.14, 0.0, 0.024),
 )
-CLEAR = ((PIKE[0], PIKE[1] - 0.012, 0.062, 0.026), (FORT[0] - 0.16, FORT[1] + 0.12, 0.13, 0.045))
+CLEAR = ((PIKE[0], PIKE[1] - 0.03, 0.066, 0.044), (FORT[0] - 0.16, FORT[1] + 0.12, 0.13, 0.045))
 
 
 def labels():

@@ -138,7 +138,7 @@ class SecondCopy(Rules):
     welded = frozenset({"building"})
 
     def casts_shadow(self, name):
-        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", museum.MARKS)
+        return name not in MOVING and name not in ("lights", "sky-glass", "dome-ribs", "motto", "floor-boss", museum.MARKS)
 
     def probes(self, name, points):
         # Light each drawer where it slides out to, not shut in its table.
@@ -177,7 +177,12 @@ class SecondCopy(Rules):
             if finish.endswith("plaster") and finish[:7] != "Ceiling":
                 return 2 * self.density(name)
             if finish in WAINSCOT:
-                return 2.55 * self.density(name)
+                return 2.5 * self.density(name)
+            if mat.name.split(".")[0] in STONE:
+                return 2 * self.density(name)
+        # What lies under the floorboards is only seen in their joints.
+        if name == "floor" and mat.name.split(".")[0] == museum.ebony.name:
+            return 6
         return self.density(name)
 
     def softness(self, name, mat):
@@ -208,7 +213,7 @@ LAYOUT = dict(
     skip={"lights", "track-heads"},
     # The bark's lenticels and stitches and the banner's letters are their
     # own piece only so they cast no shadow; they sit on their objects.
-    ignore=["bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner", "building+diorama-mirror", "diorama+diorama-mirror"],
+    ignore=["bark-marks+flag-case", "bark-marks+mine-car", "bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner", "building+diorama-mirror", "diorama+diorama-mirror"],
     ceiling=10.6,
     # The glacier diorama is a lined box behind the north wall; its lake's
     # reflection hangs below the sill inside it, under the floor line.

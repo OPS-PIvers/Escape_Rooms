@@ -255,7 +255,7 @@ def rotunda():
                 title, caption, credit = fixed
                 with group((0, -0.024, 0)):
                     museum.picture_frame(0.52, 0.385, BAY_Z + 1.015, image=picture(f"bay_{date}.jpg"))
-                    exhibits.caption(0.94, title, " ".join(caption), " ".join(credit), top=BAY_Z + 0.66, size=0.04, title_size=0.05)
+                    exhibits.caption(0.94, title, " ".join(caption), " ".join(credit), top=BAY_Z + 0.68, size=0.04, title_size=0.05, drop=0)
     # The timeline's title over the storage door.
     with on_face(6), item("timeline-title"):
         box(0, -0.012, 3.35, 2.4, 0.024, 0.3, F.sign_bronze, 0.004)
@@ -680,6 +680,11 @@ def storage():
             box(0, 0.0195, 0.004, 0.03, 0.003, 0.026, F.alu, 0.001)
             box(0, -0.0225, -0.078, 0.13, 0.003, 0.1, F.label_card, 0.001)
             text("ROTATION", 0, -0.0245, -0.05, 0.016, ebony, "Sans-Bold")
+            # Its back, seen from the cart: the form's number.
+            with group((0, -0.0195, 0), rot=(0, 0, pi)):
+                box(0, 0, -0.078, 0.13, 0.002, 0.1, F.label_card, 0.0008)
+                text("HANDLE WITH", 0, -0.0015, -0.065, 0.013, F.flag_red, "Sans-Bold")
+                text("CLEAN HANDS", 0, -0.0015, -0.088, 0.013, F.flag_red, "Sans-Bold")
             for k in range(3):
                 box(0, -0.0242, -0.075 - k * 0.014, 0.09, 0.0004, 0.002, ebony, 0)
     # Two folders alike: which copy is in which is for the slips on their
@@ -960,11 +965,11 @@ def gallery2():
     # The voyageur canoe on its trestles, loaded with bales, a kettle and
     # paddles, along the south wall.
     vx, vy = VOYAGEUR
-    keel = 0.62 + 0.024
+    keel = 0.52 + 0.024
     with item("voyageur-canoe"):
         for dx in (-1.4, 1.4):
             with group((vx + dx, vy, 0)):
-                museum.trestle(0.95, 0.62)
+                museum.trestle(0.95, 0.52)
         with group((vx, vy, keel)):
             museum.birchbark_canoe(5.6, 1.1, 0.42, 0.45, grain=not (atlas.HERE / "pictures" / atlas.BARK).exists())
             for x, yaw in ((-0.75, 0.04), (0.45, -0.05)):
@@ -1007,10 +1012,11 @@ def gallery2():
         ):
             spot((hx, ty, tz), aim, power)
     # Boards, the pictures and their captions.
-    B = dict(title_size=0.1, top=2.5, fit=1.24)
+    # Hung a little higher than elsewhere, over the canoe's raised ends.
+    B = dict(title_size=0.1, top=2.72, fit=1.24)
     board_on(G2, "south", 1.35, "g2-kinship", 1.75, **B)
     board_on(G2, "west", 1.35, "g2-voyageurs", 1.7, **B)
-    board_on(G2, "east", 1.35, "g2-sign", 1.8, title_size=0.13, top=2.5, fit=1.1)
+    board_on(G2, "east", 1.35, "g2-sign", 1.8, title_size=0.13, top=2.72, fit=1.1)
     # Over the canoe, the voyageur painting (prompt 13).
     with on_wall(G2, "south", x1 - vx), item("frame-g2-voyageurs"):
         framed(2.0, 1.0, 2.45, image="g2_voyageurs.jpg")
@@ -1054,16 +1060,15 @@ def _shelf_goods(rnd):
     for i, m in enumerate((F.stroud_blue, F.stroud_blue)):
         with group((-0.2 + i * 0.03, y, lv[1] + i * 0.09), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
             museum.cloth_bolt(m, 0.62, 0.3, 0.09, seed=4 + i)
-    for i in range(3):
-        with group((0.66 + i * 0.02, -0.06 - i * 0.07, lv[1] + i * 0.006), rot=(0, 0, 0.05 * i)):
+    for i in range(2):
+        with group((0.62 + i * 0.05, -0.09 - i * 0.16, lv[1]), rot=(0, 0, 0.04 - 0.1 * i)):
             museum.trade_axe()
     # Green and yellow blankets, the traps on top of them.
     for i, m in enumerate((F.blanket_green, F.blanket_yellow, F.blanket_green)):
         with group((1.45, y, lv[1] + i * 0.075), rot=(0, 0, rnd.uniform(-0.04, 0.04))):
             museum.folded_blanket(0.44, 0.34, 0.075, field=m, stripes=(F.blanket_indigo,), points=2 + i % 2)
-    for i in range(2):
-        with group((1.45 + 0.1 * (i - 0.5), -0.2, lv[1] + 3 * 0.075 + i * 0.004), rot=(0, 0, 0.1 - 0.5 * i)):
-            museum.steel_trap()
+    with group((1.45, -0.2, lv[1] + 3 * 0.075 + 0.002), rot=(0, 0, 0.14)):
+        museum.steel_trap()
     # A nest of kettles beside the blue cloth.
     for k, r in enumerate((0.12, 0.1, 0.08)):
         with group((0.36, y + 0.01, lv[1] + 0.05 * k), rot=(0, 0, 0.7 * k)):

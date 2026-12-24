@@ -45,7 +45,7 @@ def build():
     with on_wall(G6, "north", 4.44), item("frame-g6-vitamins"):
         framed(0.62, 0.974, 2.02, image="g6_vitamins.jpg")
         X.caption(0.6, "War gardens for victory", "", "Library of Congress.", top=1.376, size=0.036, title_size=0.044)
-    with item("suffrage-banner"), group((4.98, y1 - 0.42, 0), rot=(0, 0, 0.42)):
+    with item("suffrage-banner"), group((4.86, y1 - 0.5, 0), rot=(0, 0, 0.62)):
         X.cloth_banner(0.62, 1.42, ((F.suffrage_purple, 1), (F.suffrage_white, 2), (F.suffrage_gold, 1)), (("VOTES", 0.46, 0.086, F.suffrage_purple), ("FOR", 0.595, 0.06, F.suffrage_purple), ("WOMEN", 0.725, 0.074, F.suffrage_purple)), z=1.96)
     # South wall: speaking up, new Minnesotans' neighbour, the capitol.
     board_on(G6, "south", 4.02, "g6-rights", 1.6, title_size=0.1, top=2.5, fit=1.24)

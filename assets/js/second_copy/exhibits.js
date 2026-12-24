@@ -484,7 +484,8 @@ export function exhibits(root, parts, uniforms) {
         // lines and the captions set in white.
         vec2 q=v*2.-1.;
         float edge=smoothstep(1.05,.72,length(vec2(pow(abs(q.x),3.),pow(abs(q.y),3.)))+.12);
-        float line=.93+.07*sin(v.y*1500.);
+        // lines, left out where they are finer than the screen's pixels.
+        float line=.93+.07*sin(v.y*1500.)*clamp(1.6-fwidth(v.y)*900.,0.,1.);
         float type=texture2D(words,v).r;
         vec3 c=mix(vec3(.17,.24,.33),vec3(.36,.47,.6),edge*(1.-.35*dot(q,q)))*line;
         c=mix(c,vec3(.93,.97,1.),type*.95);

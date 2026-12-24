@@ -263,8 +263,11 @@ def rose_floor(cx, cy, r):
                     grid.append(tuple((1 - u) * (1 - v) * c0[q] + u * (1 - v) * l0[q] + u * v * t0[q] + (1 - u) * v * r0[q] for q in range(3)))
             faces = [(i * (g + 1) + j, (i + 1) * (g + 1) + j, (i + 1) * (g + 1) + j + 1, i * (g + 1) + j + 1) for i in range(g) for j in range(g)]
             mesh("Star", grid, faces, m)
-    cyl(cx, cy, 0.0128, 0.14, 0.001, F.limestone, n=32)
-    ring(cx, cy, 0.0129, 0.14, 0.008, studio.brass, n=48)
+    # The brass boss, let in nearly flush: its own piece, which throws no
+    # shade on the star's points round it (stage.py).
+    with item("floor-boss"):
+        cyl(cx, cy, 0.0022, 0.142, 0.0024, F.limestone, n=64)
+        lathe(cx, cy, 0, [(0.1375, 0.001), (0.1375, 0.0042), (0.14, 0.0052), (0.1465, 0.0052), (0.149, 0.0042), (0.149, 0.0)][::-1], studio.brass, n=96)
 
 
 # ---- Hall -----------------------------------------------------------------------
@@ -323,7 +326,13 @@ def architrave(u0, u1, head):
     box(c, -0.09, head + 0.13, 0.32, 0.18, 0.3, F.limestone_dark, 0.01)
     for dz, grow, d, hh in [(0.3, 0.55, 0.14, 0.05), (0.36, 0.62, 0.18, 0.08), (0.43, 0.7, 0.22, 0.05)]:
         box(c, -d / 2, head + dz, w + grow, d, hh, F.limestone_dark, 0.006)
-    # Reveals lining the opening, through the wall's thickness.
+    reveals(u0, u1, head)
+
+
+def reveals(u0, u1, head, cap=True):
+    """Stone lining an opening through the wall's thickness, in a +Y wall
+    frame, with a black marble saddle; `cap` lines its head too."""
+    w, c = u1 - u0, (u0 + u1) / 2
     # Each side is a plinth and four courses of stone, bevelled at their
     # joints, with a darker bed behind.
     for s, u in ((1, u0), (-1, u1)):
@@ -332,7 +341,7 @@ def architrave(u0, u1, head):
         step = (head - 0.28) / 4
         for i in range(4):
             box(u + s * 0.02, WALL_T / 2, 0.28 + step * (i + 0.5), 0.04, WALL_T, step - 0.003, F.limestone, 0.005)
-    for i in range(3):
+    for i in range(3 if cap else 0):
         box(c + (i - 1) * w / 3, WALL_T / 2, head - 0.02, w / 3 - 0.003, WALL_T, 0.04, F.limestone, 0.005)
     box(c, WALL_T / 2, 0.004, w + 0.04, WALL_T + 0.1, 0.008, F.marble_black, 0.002)
 
@@ -434,11 +443,15 @@ def hall_ends():
                 museum.steel_leaf(half - 0.005, FIRE[2] - 0.009)
             with group((fire[1] - 0.003, 0.05, 0.003)):
                 museum.steel_leaf(half - 0.005, FIRE[2] - 0.009, hand=-1)
+            # The saddle, and the stop they close against, so no daylight shows
+            # under them.
+            box(c, 0.05, 0.00125, fire[1] - fire[0] + 0.02, 0.12, 0.0025, F.alu, 0)
+            box(c, 0.09, 0.011, fire[1] - fire[0] - 0.004, 0.034, 0.022, F.alu, 0.002)
             # An alarmed exit, and it says so on both leaves.
             for u in ((fire[0] + c) / 2, (fire[1] + c) / 2):
-                box(u, -0.0005 + 0.0265, 1.46, 0.58, 0.004, 0.3, F.flag_red, 0.001)
+                box(u, 0.0215, 1.46, 0.58, 0.004, 0.3, F.flag_red, 0.001)
                 for q, (line, size) in enumerate((("EMERGENCY EXIT ONLY", 0.043), ("PUSH BAR TO OPEN", 0.036), ("ALARM WILL SOUND", 0.043))):
-                    text(line, u, 0.0238, 1.545 - q * 0.082, size, F.flag_white, "Sans-Bold")
+                    text(line, u, 0.0188, 1.545 - q * 0.082, size, F.flag_white, "Sans-Bold")
         # A green exit sign over them.
         with group((c, -0.06, FIRE[2] + 0.4)):
             box(0, 0, 0, 0.7, 0.06, 0.26, F.exit_sign, 0.01)
@@ -478,8 +491,10 @@ def plaque(lines):
     with group((0, -0.02, 1.85)):
         box(0, 0, 0, 0.96, 0.03, 0.66, F.sign_bronze, 0.006)
         museum.trim(0, -0.018, 0, 0.92, 0.62, 0.02, 0.01, F.sign_gold)
-        for i, line in enumerate(lines):
-            text(line, 0, -0.018, 0.19 - i * 0.128, 0.07 if i == 0 else 0.056, F.sign_gold, "Serif-Bold")
+        # Cast letters low enough to throw no shade ("motto", stage.py).
+        with item("motto"):
+            for i, line in enumerate(lines):
+                text(line, 0, -0.018, 0.19 - i * 0.128, 0.07 if i == 0 else 0.056, F.sign_gold, "Serif-Bold")
 
 
 def hall_ceiling():
@@ -571,8 +586,8 @@ def rotunda():
                     text("COLLECTIONS STORAGE", 0, -0.017, 0.045, 0.074, F.sign_gold, "Sans-Bold")
                     text("STAFF ONLY", 0, -0.017, -0.065, 0.054, F.sign_gold, "Sans-Bold", spacing=1.2)
             # The corner pilasters stand at 15 degrees to the face, so the
-            # wainscot stops a little short of the pedestal's half width.
-            corner = museum.pedestal_half(0.4) * cos(pi / SIDES) - 0.01
+            # wainscot dies into the pedestal's side.
+            corner = museum.pedestal_half(0.4) * cos(pi / SIDES) + 0.004
             # Against the store door the wainscot butts the casing's band.
             for u0, u1 in cut(spans(FACE_W, holes, 0.13 if k == 6 else 0.2), [(-1, corner), (FACE_W - corner, FACE_W + 1)]):
                 stretch(u0, u1, museum.wainscot, 1.12)
@@ -580,7 +595,11 @@ def rotunda():
             stretch(-0.25, FACE_W + 0.25, museum.cornice, STRING, F.limestone, F.limestone_dark)
             stretch(-0.25, FACE_W + 0.25, museum.cornice, ROT_WALL - 0.02, oak, ebony)
             if k == 0:
-                architrave(holes[0][0], holes[0][1], ARCH_H)
+                # The arch fills this face from pilaster to pilaster, so
+                # they are its jambs and the string course its lintel, over
+                # a beam that carries it across the opening.
+                reveals(holes[0][0], holes[0][1], ARCH_H, cap=False)
+                box(FACE_W / 2, 0.12, ARCH_H - 0.1, ARCH_W, 0.36, 0.2, F.limestone, 0.004)
             # The upper drum: a moulded stone panel on every face, and the
             # state motto cut over the storage door, facing the entrance.
             lo, hi = STRING + 0.06, ROT_WALL - 0.22
@@ -595,10 +614,13 @@ def rotunda():
                         text(head, FACE_W / 2, -0.0025, zc + 0.12 + ((len(heads) - 1) / 2 - q) * 0.31, 0.27, studio.bronze, "Serif-Bold", spacing=1.1)
                     text(sub, FACE_W / 2, -0.0025, zc + 0.12 - (len(heads) * 0.155 + 0.13), min(0.105, 3.3 / len(sub)), studio.bronze, "Serif-Regular", spacing=1.1)
             # A pilaster at each corner of the drum, standing in the angle.
-            with group((0, 0, 0), rot=(0, 0, -pi / SIDES)):
-                museum.pilaster(STRING - 0.25, 0.4, dado=DADO)
+            # The walls close in on it there, so it stands forward of the
+            # corner, deep enough for the wainscot to die into its pedestal.
+            with group((0, 0, 0), rot=(0, 0, pi / SIDES)):
+                with group((0, -0.09, 0)):
+                    museum.pilaster(STRING - 0.25, 0.4, dado=DADO, back=0.09)
                 # A flat stone strip carries the corner on up the drum.
-                box(0, -0.02, (STRING + ROT_WALL - 0.2) / 2, 0.34, 0.04, ROT_WALL - 0.2 - STRING, F.limestone, 0.004)
+                box(0, -0.045, (STRING + ROT_WALL - 0.2) / 2, 0.34, 0.09, ROT_WALL - 0.2 - STRING, F.limestone, 0.004)
     # The dome: a drum band, a coffered shell and the oculus.
     # The drum band's inner edge stands inside the dome's foot all round,
     # so no sky shows at the twelve corners where circle meets polygon.
@@ -722,7 +744,9 @@ def gallery(rect, door_y, m, openings=None, breaks=None, power=105):
         windows = (openings or {}).get(names[(a, b)], [])
         with run(a, b) as L:
             if (a, b) != hall:
-                solid(L, GALLERY_H + 0.2, holes + windows, t=0.3, m=m, dado=cap, lap=0.004)
+                # Its foot runs on below the boards, so no light shows under
+                # it where a case stands against bare plaster.
+                solid(L, GALLERY_H + 0.22, holes + windows, t=0.3, m=m, z0=-0.02, dado=cap, lap=0.004)
             for u0, u1 in cut(spans(L, holes, 0.22), (breaks or {}).get(names[(a, b)], [])):
                 ends = (u0 < 0.01, u1 > L - 0.01)
                 stretch(u0, u1, museum.wainscot, 0.95, ends=ends)
@@ -823,10 +847,11 @@ def storage():
             with item("lights"):
                 light((0, -0.12, -0.12), 6, "7dffa0", 0.2)
     # Ceiling, exposed ducts and two fluorescent fixtures.
-    box(0, (y0 + y1) / 2, h + 0.1, 2 * w + 0.6, y1 - y0 + 0.6, 0.2, F.ceiling_plaster, 0)
+    # It stops inside the drum's masonry, short of the rotunda's plaster.
+    box(0, (y0 + y1) / 2 + 0.1, h + 0.1, 2 * w + 0.6, y1 - y0 + 0.4, 0.2, F.ceiling_plaster, 0)
     # The duct in short lengths, so the light on it changes along its run.
     lengths = int((y1 - y0) / 0.2)
-    exhibits.grid([[(-1.9 + 0.2 * cos(tau * i / 28), y0 + (y1 - y0) * j / lengths, h - 0.25 + 0.2 * sin(tau * i / 28)) for i in range(28)] for j in range(lengths, -1, -1)], F.alu, closed=True)
+    exhibits.grid([[(-1.9 + 0.2 * cos(tau * i / 28), y0 + (y1 - y0) * j / lengths, h - 0.25 + 0.2 * sin(tau * i / 28)) for i in range(28)] for j in range(lengths, -1, -1)], F.duct_zinc, closed=True)
     # Wall collars where it goes through, rolled seams along it, and
     # strap hangers on threaded rods from the slab.
     for y in (y0 + 0.02, y1 - 0.02):

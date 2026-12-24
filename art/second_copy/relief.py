@@ -233,12 +233,13 @@ class Land:
         H = SEA + 0.0015 + BROAD * (broad - 183) + LOCAL * 55 * np.tanh((fine - broad) / 55)
         self.band = _blur(e, 2.2)
         # Quieter ground under the names.
-        calm = _blur(H, 5)
+        calm, flat = _blur(H, 5), _blur(H, 14)
+        wide = {n[0]: 1.55 for n in NEIGHBOURS}
         for label, lon, lat, rot, size in [(*n, 0.028) for n in NEIGHBOURS] + NAMES:
             px, py = xy(lon, lat)
             a, b = (X - px) * cos(rot) + (Y - py) * sin(rot), (Y - py) * cos(rot) - (X - px) * sin(rot)
-            k = _smooth(1.6 - np.maximum(np.abs(a) / (0.36 * size * len(label) + 0.012), np.abs(b) / (size * 0.95)))
-            H = H + (calm - H) * 0.9 * k
+            k = _smooth(1.6 - np.maximum(np.abs(a) / (0.36 * wide.get(label, 1) * size * len(label) + 0.012), np.abs(b) / (size * (1.3 if label in wide else 0.95))))
+            H = H + ((flat if label in wide else calm) - H) * (0.96 if label in wide else 0.9) * k
         H = np.maximum(H, SEA + 0.0012)
         # The rivers, each lying in the bottom of its own channel.
         self.runs = []

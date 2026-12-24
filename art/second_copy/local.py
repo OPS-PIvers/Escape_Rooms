@@ -73,6 +73,11 @@ F.SPECS.update(
         # Mankato stone picks out its mouldings.
         "limestone": (material, ("Kasota limestone slate", "d9c19c", 0.62), dict(speckle=5, micro=60)),
         "limestone_dark": (material, ("Mankato stone slate", "bfa27c", 0.6), dict(speckle=7, micro=70)),
+        # Honed, not polished: a public floor, walked on for a century.
+        "marble_black": (material, ("Black marble glaze", "1f1e1c", 0.46), dict(coat=0.08, speckle=60)),
+        "marble_green": (material, ("Verde marble glaze", "2c4639", 0.46), dict(coat=0.08, speckle=60)),
+        "duct_zinc": (material, ("Galvanised duct paint", "9a9ea0", 0.55), dict(speckle=5, micro=40)),
+        "rug_under": (material, ("Rug backing felt", "2c2320", 0.95), {}),
         "limestone_floor": (material, ("Kasota floor slate", "cdb48f", 0.4), dict(speckle=5, micro=60, coat=0.3)),
         # Painted plaster run in moulds, as domes are: no bedding in it.
         "dome_stone": (material, ("Painted dome plaster", "dccaa8", 0.72), dict(speckle=3, micro=45)),
