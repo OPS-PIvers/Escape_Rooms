@@ -653,6 +653,8 @@ def export(build, output, lib, quality):
     paint, grid = trace(lib, batches, names, chart_samples, lamps, quality, materials, atlas)
     if hidden is not None:
         fill_hidden(atlas.charts, grid)
+    if hasattr(rules, "touch_up_charts"):
+        rules.touch_up_charts(chart_samples, grid)
     print(f"Lighting done at {monotonic() - t:.1f}s", flush=True)
     meta = {
         "palette": [palette(m) for m in materials],

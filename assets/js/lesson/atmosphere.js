@@ -11,7 +11,21 @@ export function atmosphere(scene, lighting) {
   const drawings = [];
   const paper = printed(sheet, 0.91, { side: T.DoubleSide, emissiveMap: sheet, emissive: 0x574d46 });
   const pin = standard(0x98522b, 0.44, 0.36);
-  const shade = new T.MeshBasicMaterial({ color: 0x210f06, opacity: 0.32, transparent: true, depthWrite: false });
+  // Tight under the pinned edge, and wider and fainter toward the foot, where
+  // the paper curls off the wall. `at` runs over the sheet, 1 at its edges.
+  const shade = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: "varying vec2 at;void main(){at=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `varying vec2 at;
+      void main(){
+        float down=clamp(.5-at.y/.28,0.,1.), lift=mix(.004,.021,down*down);
+        vec2 past=abs(at-vec2(0.,-.4*lift))-vec2(.21,.14);
+        float far=length(max(past,0.))+min(max(past.x,past.y),0.);
+        float dark=1.-smoothstep(-.6*lift,1.5*lift,far);
+        gl_FragColor=vec4(.055,.032,.016,dark*mix(.42,.27,down));
+      }`,
+  });
   for (let i = 0; i < 4; i++) {
     const group = add(scene, new T.Group(), 3.977, i % 2 ? 1.222 : 2.239, i < 2 ? -1.15 : 1.15);
     group.rotation.order = "YXZ";
@@ -29,7 +43,7 @@ export function atmosphere(scene, lighting) {
     page.computeVertexNormals();
     const sheet = add(group, mesh(page, paper));
     sheet.name = "painting-" + i;
-    const shadow = add(group, mesh(new T.PlaneGeometry(0.43, 0.29), shade), 0.005, -0.008, 0.001);
+    const shadow = add(group, mesh(new T.PlaneGeometry(0.5, 0.38), shade), 0, 0, 0.001);
     drawings.push({ sheet, shadow });
     const head = add(group, mesh(new T.SphereGeometry(0.009, 10, 8), pin), 0, 0.124, 0.009);
     head.raycast = () => {};

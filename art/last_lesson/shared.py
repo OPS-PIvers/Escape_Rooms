@@ -40,6 +40,7 @@ def map_uv():
 # Common red brick, a few shades, and grey lime mortar.
 bricks = [material("Brick" + str(i), v, 0.86, speckle=20, micro=90) for i, v in enumerate(["6e3f30", "7b4a38", "5f372c", "86513c", "6a4134", "744234"])]
 mortar = material("Lime mortar plaster", "a89f8d", 0.95, speckle=8, micro=60)
+forged = material("Forged strap iron", "55524e", 0.5, 0.55, speckle=24, micro=190)
 crust = material("Crusted joint plaster", "817766", 0.97, speckle=20, micro=60)
 COURSE = 0.116
 CORNER = 0.031  # how far the bricks of the next face stand out

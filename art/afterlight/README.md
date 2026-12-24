@@ -153,8 +153,14 @@ Glass and liquids are drawn live too: `glazing.js` for vessels and `liquids.js`
 for what is in them. The signal lamp's stepped lens is `lens.js`. The oilskin by
 the Projection door is a cloth simulation saved in `data/coat.npz`.
 
-Two printed pictures are still flat placeholders. The prompts for them are in
-[IMAGES.md](IMAGES.md), and `assets/js/afterlight/prints.js` switches them on.
+The wall chart and the locker snapshot are pictures from an image model, listed in
+`assets/js/afterlight/prints.js`; [IMAGES.md](IMAGES.md) keeps their prompts. The squares and
+codes on the chart are type, placed by `chartGrid` in the same file.
+
+Kit's locker door is three pieces that swing as one: `mov-locker` (the leaf), `mov-lockerfit`
+(louvres, wheels and lever, which shade the leaf) and `mov-lockerback` (what shows when it is
+open, lit where it swings to). Its hinge and angle are repeated in `probes()` in stage.py,
+apparatus.js and walk.js: move all three together.
 
 ### Voices
 

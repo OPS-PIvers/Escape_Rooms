@@ -1,10 +1,8 @@
 # Afterlight: pictures
 
-No picture in this room is drawn with code (CLAUDE.md). Two props are waiting for one. Until each arrives, the wall chart is plain stock with its type set in code, and the locker photograph is a faded crop of the room's own view of the tower.
+No picture in this room is drawn with code (CLAUDE.md). Both of these came from an image model, and `assets/js/afterlight/prints.js` lists them for the room and the offline file. The prompts are kept here in case a picture is ever made again. Nothing is waiting.
 
-To use a picture: put the file at the path given, set its path in `assets/js/afterlight/prints.js`, and check the prop from close up. The offline file picks it up from there.
-
-## Waiting
+The chart is trimmed by 14 pixels at each side and 10 at the top and bottom, which loses its rounded corners. Its water lies between 20% and 80% of the width, so the nine squares do too (`chartGrid` in `prints.js`). The names, soundings, bearings and codes are type set over it in `apparatus.js`, clear of the shores and of the fold down the middle. A new sheet with its water elsewhere needs a new `chartGrid`.
 
 ### 1. The pilot chart
 

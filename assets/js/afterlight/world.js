@@ -47,7 +47,7 @@ export async function world(canvas,c,onProgress) {
   const marine=(s,t,outside,aim,power)=>{gallery(s,t,outside);finder(s,t,aim,power)};
   await document.fonts?.load("61px Note").catch(()=>{});
   const film=negatives(renderer,c,relay);loupe.enlarge=film.enlarge;
-  const device=apparatus(scene,set.parts,c,pour.dye,set.harbour,set.uniforms.roomReflection,film);
+  const device=apparatus(scene,set.parts,c,pour.dye,set.uniforms.roomReflection,film);
   const ray=new T.Raycaster();
   const targets=[...set.meshes,...device.rayTargets];
   ray.far=4.5;

@@ -41,9 +41,9 @@ export function move(p,motion,dx=0,dz=0){
     p.z+=dz/steps;
     for(const rect of staticBounds)separate(p,...rect);
     if(motion.locker){
-      const a=motion.locker*1.51;
+      const a=motion.locker*1.92;
       for(let k=0;k<=5;k++) {
-        const x=-2.35+.099*k*Math.cos(a),z=2.764-.099*k*Math.sin(a);
+        const x=-1.8795-.095*k*Math.cos(a),z=2.7415-.095*k*Math.sin(a);
         separate(p,x-.048,z-.04,x+.048,z+.04);
       }
     }
