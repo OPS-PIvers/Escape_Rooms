@@ -804,10 +804,14 @@ def small_print(sheet):
 
 
 def surfaces(out):
-    """The three pictures that repeat across whole surfaces, each its own
-    texture (daylight.js). The carpet is 2 m square. The other two are read
-    as numbers, not seen: levels stretched to use the whole range."""
+    """The four pictures that repeat across whole surfaces, each its own
+    texture (daylight.js). The carpet is 4 x 4 tiles of 60 cm. The chair
+    cloth keeps the eight columns of triangles that repeat, the ninth being
+    odd: 40 x 45 cm, each column's line whole at the right edge. The other
+    two are read as numbers, not seen: levels stretched to use the whole
+    range."""
     photo("carpet-3.jpg").save(out / "carpet.webp", quality=74)
+    photo("chair-fabric.jpg").crop((12, 0, 1831, 2048)).resize((910, 1024), Image.LANCZOS).save(out / "chair-cloth.webp", quality=74)
     marks = np.asarray(photo("smudges.jpg").convert("L").resize((1024, 1024), Image.LANCZOS), np.float32)
     Image.fromarray(np.clip((marks - 4) * 5, 0, 255).astype(np.uint8)).save(out / "smudges.webp", quality=74)
     wall = np.asarray(photo("painted-wall.jpg").convert("L").resize((1024, 1024), Image.LANCZOS), np.float32)

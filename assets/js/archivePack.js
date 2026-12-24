@@ -63,6 +63,7 @@ export const mediaAssets = [
   ["assets/media/room.bin", "application/octet-stream"],
   ["assets/media/materials.webp", "image/webp"],
   ["assets/media/carpet.webp", "image/webp"],
+  ["assets/media/chair-cloth.webp", "image/webp"],
   ["assets/media/smudges.webp", "image/webp"],
   ["assets/media/wall.webp", "image/webp"],
   ["assets/media/covers.webp", "image/webp"],

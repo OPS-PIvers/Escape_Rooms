@@ -405,6 +405,10 @@ def range_unit(i, fixed=False):
     # West end panel: dark grey, a label card, a handwheel.
     ex = RANGE_X0 - 0.025
     box(ex, d / 2, RANGE_H / 2 + 0.02, 0.05, d - 0.006, RANGE_H + 0.04, enamel, 0.006)
+    # A bumper down each edge, so closed ranges meet and no light shows
+    # between them from the bright wall beyond.
+    for y in (0.009, d - 0.009):
+        box(ex - 0.008, y, RANGE_H / 2 + 0.02, 0.012, 0.018, RANGE_H + 0.02, enamel, 0)
     with group((ex-.028,d/2,1.63), rot=(0,0,-pi/2)):
         shelves_kit.index_frame()
         with item("stack-card" if i == 0 else f"range-{i}"):

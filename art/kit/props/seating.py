@@ -683,11 +683,26 @@ def lounge_chair(m=None, cushion=None):
                   [(x + 0.017 * cos(k * tau / 14), y + 0.017 * sin(k * tau / 14), 0.18) for k in range(14)]], F.silver, name="Chair leg")
 
 
+def _lay_cloth(o, x=0.5, y=0.5, z=0.0):
+    """Lay a patterned cloth over a padded block: a point's place on each
+    face, in metres from (-x, -y, -z), which must stay within 0 to 1. The
+    pattern breaks at the edges, where a cover is sewn."""
+    layer = o.data.uv_layers.new(name="UVMap").data
+    for face in o.data.polygons:
+        n = [abs(v) for v in face.normal]
+        a, b = ((1, 2), (0, 2), (0, 1))[n.index(max(n))]
+        for k in face.loop_indices:
+            v = o.data.vertices[o.data.loops[k].vertex_index].co
+            p = (v.x + x, v.y + y, v.z + z)
+            layer[k].uv = (p[a], p[b])
+
+
 def high_back_chair():
     """A tall privacy lounge chair, seat toward -Y, from the media center's
     photos: a navy wrap whose wings run straight down from above a seated
-    head to the seat rail, round a square armchair in pale grey with a
-    darker seat, on four straight steel legs."""
+    head to the seat rail, round a square armchair in a pale cloth of
+    charcoal triangles with a taupe seat and base, on four straight steel
+    legs."""
     mark("seat")
     w, d, top = 0.80, 0.80, 1.34
     th, rail = 0.05, 0.215
@@ -722,17 +737,19 @@ def high_back_chair():
         m, name=name)
     inner = w / 2 - th - 0.004
     for s in (-1, 1):
-        pad(s * (inner - 0.055), -0.055, (rail + 0.62) / 2, 0.11, 0.65, 0.62 - rail, F.chair_grey, 0.022, "Chair arm")
+        # The second arm's cloth is cut from further along the roll.
+        _lay_cloth(pad(s * (inner - 0.055), -0.055, (rail + 0.62) / 2, 0.11, 0.65, 0.62 - rail, F.chair_lines, 0.022, "Chair arm"),
+                   x=0.5 + 0.05 * s)
     with group((0, d / 2 - 0.135, 0.625), rot=(-0.13, 0, 0)):
-        pad(0, 0, 0, 2 * inner - 0.232, 0.13, 0.42, F.chair_grey, 0.04, "Back cushion")
+        _lay_cloth(pad(0, 0, 0, 2 * inner - 0.232, 0.13, 0.42, F.chair_lines, 0.04, "Back cushion"), z=0.5)
     _seat_block(0, -0.075, 0.3075, 2 * inner - 0.224, 0.62, 0.135, F.seat_taupe)
-    box(0, -0.05, rail + 0.045, 2 * inner - 0.222, 0.63, 0.09, F.chair_grey, 0.006)
-    # Steel rail and legs.
-    box(0, -0.02, rail - 0.011, w - 0.06, d - 0.10, 0.022, F.black_plastic, 0.003)
+    box(0, -0.05, rail + 0.045, 2 * inner - 0.222, 0.63, 0.09, F.seat_taupe, 0.006)
+    # The padded base under seat and arms, and the legs.
+    box(0, -0.0225, rail - 0.018, w - 0.108, d - 0.065, 0.036, F.seat_taupe, 0.009)
     for sx in (-1, 1):
         for y in (-0.33, 0.33):
-            cyl(sx * 0.335, y, rail / 2 - 0.006, 0.0135, rail - 0.022, F.silver, n=20)
-            cyl(sx * 0.335, y, 0.004, 0.017, 0.008, F.black_plastic, n=20)
+            cyl(sx * 0.325, y, rail / 2 - 0.006, 0.0135, rail - 0.022, F.silver, n=20)
+            cyl(sx * 0.325, y, 0.004, 0.017, 0.008, F.black_plastic, n=20)
 
 
 def wire_stool(seat=0.70, width=0.42, base=None):

@@ -43,6 +43,9 @@ SPECS = {
     "seat_vinyl": (material, ("Bench seat grey vinyl", "898985", 0.45), dict(coat=0.1)),
     "seat_taupe": (material, ("Armchair seat taupe vinyl", "66665f", 0.5), dict(coat=0.05)),
     "chair_grey": (material, ("Pale grey felt", "b4b4b0", 0.88), dict(speckle=80, micro=300)),
+    # Pale cloth with charcoal triangles: a room that has the picture draws it
+    # from the cushions' own coordinates, in metres (seating._lay_cloth).
+    "chair_lines": (material, ("Triangle line felt", "a09f99", 0.88), dict(speckle=80, micro=300)),
     "sofa_blue": (material, ("Sectional blue felt", "2c3751", 0.85), dict(speckle=40)),
     "chair_navy": (material, ("Armchair navy felt", "2f4367", 0.86), dict(speckle=60, micro=300)),
     "chair_ash": (material, ("Armchair ash felt", "8a8a88", 0.88), dict(speckle=90, micro=300)),

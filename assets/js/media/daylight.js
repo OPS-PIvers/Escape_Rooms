@@ -33,10 +33,12 @@ uniform float grid;
 uniform sampler2D carpetMap;
 uniform sampler2D coverMap;
 uniform sampler2D weaveMap;
+uniform sampler2D chairMap;
 uniform sampler2D smudgeMap;
 uniform sampler2D wallMap;
 #define CARPET (surfaceKind>23.5&&surfaceKind<24.5)
 #define CLOTH (surfaceKind>25.5&&surfaceKind<26.5)
+#define LINED (surfaceKind>27.5&&surfaceKind<28.5)
 #define MOULDED (surfaceKind>20.5&&surfaceKind<21.5)
 #define JACKET (surfaceKind>26.5&&surfaceKind<27.5)
 // The storm outside: how much of a clear winter day's light is left.
@@ -67,18 +69,20 @@ export function grain([name, , , , kind]) {
   if (/^(Novel cover|Paper print|Sticky label print)$/.test(name)) return 25;
   if (/^(Sectional blue|Lounge weave|Pale grey|Armchair (navy|ash|red)) felt$/.test(name)) return 26;
   if (/^Book jacket /.test(name)) return 27;
+  if (name === "Triangle line felt") return 28;
   if (/laminate|copier white/i.test(name)) return 20;
   if (/polypropylene/i.test(name)) return 21;
   if (/eggshell wall/i.test(name)) return 22;
   if (/copier charcoal|graphite|black plastic|beige plastic/i.test(name)) return 23;
   return undefined;
 }
-// Three of Paul's pictures repeat across whole surfaces, laid by where the
-// surface is in the room: the carpet (2 m square), hand and cloth marks on
-// hard surfaces, and rolled wall paint (paint.py::surfaces).
+// Four of Paul's pictures repeat across whole surfaces (paint.py::surfaces).
+// Three are laid by where the surface is in the room: the carpet, hand and
+// cloth marks on hard surfaces, and rolled wall paint. The fourth is the
+// tall chairs' cloth, laid by each cushion's own coordinates.
 export async function surfaces(anisotropy) {
   const loader = new T.TextureLoader();
-  const maps = await Promise.all(["carpet", "smudges", "wall", "covers"].map((name) => loader.loadAsync(asset("assets/media/" + name + ".webp"))));
+  const maps = await Promise.all(["carpet", "smudges", "wall", "covers", "chair-cloth"].map((name) => loader.loadAsync(asset("assets/media/" + name + ".webp"))));
   for (const map of maps) {
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.anisotropy = anisotropy;
@@ -90,13 +94,15 @@ export async function surfaces(anisotropy) {
   cut.getContext("2d").drawImage(maps[3].image, 1242, 3222, 508, 508, 0, 0, 512, 512);
   const weave = new T.CanvasTexture(cut, undefined, T.RepeatWrapping, T.RepeatWrapping);
   weave.anisotropy = anisotropy;
-  weave.colorSpace = maps[0].colorSpace = maps[3].colorSpace = T.SRGBColorSpace;
-  return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] }, coverMap: { value: maps[3] }, weaveMap: { value: weave } };
+  weave.colorSpace = maps[0].colorSpace = maps[3].colorSpace = maps[4].colorSpace = T.SRGBColorSpace;
+  return { carpetMap: { value: maps[0] }, smudgeMap: { value: maps[1] }, wallMap: { value: maps[2] }, coverMap: { value: maps[3] }, weaveMap: { value: weave }, chairMap: { value: maps[4] } };
 }
 export const albedo = `
   // The face-out novels and the small printed goods, each mapped to its
   // place on the sheet (layout.py::novel_uv, sheet_uv).
   if(surfaceKind>24.5&&surfaceKind<25.5)albedo=texture2D(coverMap,coords.xy).rgb;
+  // The tall chairs' cushions: 40 x 45 cm of cloth (seating._lay_cloth).
+  if(LINED)albedo=texture2D(chairMap,coords.xy/vec2(.4,.45)).rgb;
   // The tub chairs are covered in the same navy cloth as the tall ones,
   // laid from whichever sides a curve faces.
   if(CLOTH){
@@ -116,31 +122,41 @@ export const albedo = `
     albedo=mix(plain,albedo,.74)*mix(1.,weave,.45*(1.-far))*(1.+.34*heather*grey);
   }
   if(CARPET){
-    // Under the room's cream light the picture's navy reads as bright blue.
     // The real floor is 60 cm tiles laid at random, so lines stop at a
-    // tile's edge. Each tile here takes its own piece of the picture,
-    // some of them a quarter turn round.
+    // tile's edge. The picture is 4 x 4 of them. Each tile here is one of
+    // the sixteen, turned or mirrored, and most often one of the six that a
+    // navy line cuts into two directions of stripe.
     vec2 q=vec2(at.x,-at.z)/.6;
     vec2 tile=floor(q),in1=fract(q)-.5;
     vec3 pick=fract(sin(vec3(dot(tile,vec2(12.99,78.23)),dot(tile,vec2(39.35,11.14)),dot(tile,vec2(73.16,52.24))))*vec3(4375.85,2281.37,9643.21));
-    mat2 lay=pick.z<.45?mat2(1.,0.,0.,1.):pick.z<.7?mat2(-1.,0.,0.,-1.):mat2(0.,1.,-1.,0.);
-    vec2 spot=lay*in1*.3+.15+pick.xy*.7;
+    float turn=floor(pick.z*8.);
+    mat2 lay=mod(turn,4.)<1.?mat2(1.,0.,0.,1.):mod(turn,4.)<2.?mat2(-1.,0.,0.,-1.):mod(turn,4.)<3.?mat2(0.,1.,-1.,0.):mat2(0.,-1.,1.,0.);
+    if(turn>3.5)lay=mat2(-1.,0.,0.,1.)*lay;
+    #if __VERSION__>=300
+    float draw=pick.x<.62?pick.x/.62*6.:pick.x<.84?6.+(pick.x-.62)/.22*3.:9.+(pick.x-.84)/.16*7.;
+    int which=2*int(min(draw,15.));
+    vec2 cell=vec2(float((0xf24199ceu>>which)&3u),float((0xc16ef05au>>which)&3u));
+    #else
+    vec2 cell=floor(pick.xy*4.);
+    #endif
+    vec2 spot=(cell+.5+lay*in1*.996)/4.;
     // The tile's edges must not count as distance, or a blurred line
     // is drawn round each one.
-    vec2 gx=lay*dFdx(q)*.3,gy=lay*dFdy(q)*.3;
+    vec2 gx=lay*dFdx(q)*.21,gy=lay*dFdy(q)*.21;
     #if __VERSION__>=300
     vec3 yarn=textureGrad(carpetMap,spot,gx,gy).rgb;
     #else
     vec3 yarn=texture2D(carpetMap,spot).rgb;
     #endif
-    // Its joints are near black, not the picture's bright navy.
-    yarn=mix(yarn,yarn*vec3(1.,.72,.42),smoothstep(.015,.06,yarn.b-yarn.r));
+    // The picture's lines are broader and brighter than the real ones.
+    // Under the room's cream light they are nearer black than blue, and
+    // the ground about them is as dark as in Paul's photos.
+    yarn*=mix(vec3(.62),vec3(.64,.50,.33),smoothstep(.015,.06,yarn.b-yarn.r));
     // Seams between tiles: a hairline, gone in the distance.
     vec2 rim=.5-abs(in1);
     float seam=1.-smoothstep(.0015,.0045,min(rim.x,rim.y));
     yarn*=1.-.28*seam*(1.-smoothstep(.002,.008,length(fwidth(q))));
-    vec3 soft=mix(yarn,vec3(dot(yarn,vec3(.3,.55,.15))),.30);
-    albedo=mix(vec3(.105,.106,.112),soft,.74)*vec3(.80,.83,.93);
+    albedo=mix(yarn,vec3(dot(yarn,vec3(.3,.55,.15))),.12)*vec3(.91,.95,1.10);
   }
 `;
 // What hands, cloths, sleeves and chair backs leave behind. Mostly in the
@@ -200,6 +216,9 @@ export const detail = `
     vec2 q=abs(n.y)>.6?at.xz:abs(n.x)>.6?at.zy:at.xy;
     height+=.00020*cloth(q)*resolve(.0011,footprint);
     albedo*=1.+.10*(noise3(local*6.)-.5);
+  }else if(family==28){
+    // The lines are woven in, so only the cloth's own threads stand up.
+    height+=.00030*dot(texture2D(chairMap,coords.xy/vec2(.4,.45)).rgb,vec3(.3,.55,.15))*resolve(.0011,footprint);
   }else if(family==9&&n.y>.5&&coords.y>.5){
     // The top of a shelved book: leaves ruled across its thickness, darker
     // where they go down between the covers (books.py::_leaves).
