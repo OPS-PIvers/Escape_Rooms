@@ -300,7 +300,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     enabled = false,
     dirty = true,
     lookInput,
-    zoom = false;
+    zoom = false,
+    forced = 0;
   let travel = 0,
     bob = 0,
     eye = W.EYE.stand,
@@ -336,7 +337,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // A still view is always drawn at full detail; only walking steps down.
     const pixels = small ? 98400 : low ? 1100000 : settled ? fullBudget : budget;
     const ratio = Math.max(devicePixelRatio, low || pixels < fullBudget ? 1 : 1.42);
-    const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    const dpr = forced || Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
     // Resizing the drawing buffer reallocates it (a visible hitch), so only
     // do it when the size really changes.
     const next2 = Math.floor(innerWidth * dpr) + "x" + Math.floor(innerHeight * dpr);
@@ -683,6 +684,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     eye = eyeTarget();
     dirty = true;
   }
+  // For pictures: draw this many pixels to each one of the page's, past the
+  // budget, to be shrunk smooth afterwards. 0 goes back to the budget.
+  function resolution(n) {
+    forced = n;
+    scale(false, true);
+    dirty = true;
+  }
   // Something changed in the game: redraw, and move the live props.
   function refresh() {
     animate(s, 0);
@@ -696,6 +704,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     examine,
     capture,
     quality,
+    resolution,
     teleport,
     get player() {
       return player;

@@ -94,12 +94,20 @@ export function satchel(scene) {
     }
     strip.computeVertexNormals();
     add(bag, mesh(strip, seam));
+    // It ends in a brass loop, held by a riveted tab on the gusset.
+    const loop = add(bag, mesh(new T.TorusGeometry(0.0185, 0.0024, 10, 32), brass), 0.2 * sign, 0.212, 0);
+    loop.rotation.y = Math.PI / 2;
+    loop.scale.y = 0.72;
+    panel(bag, 0.009, 0.058, 0.03, seam, 0.2005 * sign, 0.177, 0, 0.0035);
+    panel(bag, 0.0125, 0.034, 0.034, seam, 0.1965 * sign, 0.233, 0, 0.0045);
+    const rivet = add(bag, mesh(new T.SphereGeometry(0.0052, 16, 10), brass), 0.205 * sign, 0.166, 0);
+    rivet.scale.x = 0.4;
   }
   panel(bag, 0.386, 0.027, 0.13, seam, 0, 0.014, 0, 0.012);
   // Envelope on the near side. The carbon rises with it as the bag opens.
   const papers = add(bag, new T.Group(), 0, 0.126, 0);
   panel(papers, 0.309, 0.173, 0.049, standard(0x503426), 0, -0.003, -0.026);
-  panel(papers, 0.295, 0.182, 0.004, standard(0x354a7c), -0.011, 0.052, 0.008).rotation.z = -0.06;
+  panel(papers, 0.295, 0.182, 0.004, standard(0x354a7c), -0.011, 0.045, 0.008).rotation.z = -0.06;
   const envelope = canvasMap(
     360,
     200,

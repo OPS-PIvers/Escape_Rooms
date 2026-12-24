@@ -151,14 +151,30 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await page.keyboard.press("Space");
   await hold("KeyS", 5500);
   assert.strictEqual((await player()).feet, -2.6, "down in the boiler room");
-  // The records, by flashlight: box 1947.
-  await use("records", { eye: -1.1, torch: true });
+  // Up in the attic, nothing shifts a brick without the hook from Ruth's box.
+  await use("bricks-loose", { eye: 4.26, torch: true, posture: "crawl" });
+  assert.strictEqual(await page.locator(".brick-wall button").count(), 0, "no brick to pull before the clue is found");
+  assert.match(await page.locator("article").innerText(), /something thin with a hook/);
+  await close();
+  // The records. The firelight is enough to read by, and a wrong box takes
+  // a quarter of an hour, once.
+  await use("records", { eye: -1.1, torch: false });
+  const wrongBox = c.boxes.findIndex((y) => y !== 1947);
+  const clock = (await state()).elapsed;
+  await page.click(".boxes button >> nth=" + wrongBox);
+  const later = (await state()).elapsed;
+  assert.ok(later - clock >= 50, "a wrong box costs time: " + (later - clock));
+  assert.match(await page.locator("article").innerText(), /Fifteen minutes gone/);
+  await page.click("text=Other boxes");
+  await page.click(".boxes button >> nth=" + wrongBox);
+  assert.ok((await state()).elapsed - later < 5, "searching the same box again is free");
+  await page.click("text=Other boxes");
   await page.click(".boxes button >> nth=" + c.boxes.indexOf(1947));
   await page.click("text=Read the scorecard");
   await page.click("text=Keep the scorecard");
   await close();
   const items = (await state()).items;
-  for (const id of ["trophy", "scorecard", "clue"]) assert.ok(items.includes(id), "took the " + id);
+  for (const id of ["trophy", "scorecard", "clue", "hook"]) assert.ok(items.includes(id), "took the " + id);
   await use("gramophone");
   await close();
   // And back up the rungs.
@@ -207,6 +223,8 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   const wrong = c.bricks.find((b) => !b.loose).letter;
   await page.click(`[aria-label="Brick marked ${wrong}"]`);
   assert.ok(!(await state()).bricksOut, "a wrong brick won't budge");
+  assert.match(await page.locator(".bricks output").innerText(), /mortared solid. Twenty minutes gone/);
+  assert.strictEqual((await state()).misses, 2, "wrong guesses are counted");
   const right = c.bricks.find((b) => b.loose).letter;
   await page.click(`[aria-label="Brick marked ${right}"]`);
   assert.ok((await state()).bricksOut, "the right brick comes out");
@@ -254,6 +272,11 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await use("capsule");
   await page.click("text=Wait for first light");
   await page.click("dialog button:has-text('Wait for first light')");
+  // The morning plays in the windows first. Skip goes to the last page.
+  assert.ok(await ev(() => !document.querySelector("#vigil").hidden && !document.querySelector("dialog").open), "first light before the ending");
+  await page.waitForTimeout(1200);
+  await page.click("#skip");
+  await page.waitForFunction(() => window.lesson.state().over, null, { timeout: 15000 });
   assert.strictEqual((await state()).over, "sealed", "the ending follows the choices");
   assert.ok(await ev(() => document.body.textContent.includes("Sealed for June")), "the ending is shown");
 
@@ -322,10 +345,23 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await page.click("dialog button:has-text('Wait for first light')");
   assert.match(await page.locator("#title").textContent(), /One more thing/);
   await chalk("capsule", true);
-  await page.waitForFunction(() => window.lesson.state().over, null, { timeout: 5000 });
+  // Two questions answered out of twelve: the rest are offered, not hidden.
+  await page.waitForFunction(() => /Finish your assignment/.test(document.querySelector("#title").textContent), null, { timeout: 5000 });
+  assert.match(await page.locator("article").innerText(), /answered 2 of 12 questions/);
+  await page.click("text=Answer the last 10");
+  assert.match(await page.locator("#title").textContent(), /Question 3 of 12/);
+  await chalk("capsule", true);
+  await page.waitForFunction(() => /Question 4 of 12/.test(document.querySelector("#title").textContent), null, { timeout: 5000 });
+  await page.click("text=Stop here");
+  await page.click("text=Wait without them");
+  await page.click("#skip");
+  await page.waitForFunction(() => window.lesson.state().over, null, { timeout: 15000 });
   assert.strictEqual((await state()).over, "dark");
   const report = await page.locator(".lesson-report").textContent();
-  assert.match(report, /questions right first time/);
+  assert.match(report, /3 of 12 assigned questions tried/);
+  assert.match(report, /2 of those 3 right first time/);
+  assert.match(report, /Not tried tonight/);
+  assert.strictEqual(await page.locator(".lesson-report ul li").count(), 9, "every unseen question is listed");
   assert.match(report, /What is \d+ \+ \d+\?/, "the missed question is in the report");
   assert.deepStrictEqual(errors, [], "no console errors in the lesson");
   console.log("The Last Lesson: a Layered lesson's cards, misses and report work");

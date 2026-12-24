@@ -189,12 +189,12 @@ def wall_clock(hour=11, minute=2, second=40):
     cyl(0, fy - 0.008, 0, 0.008, 0.005, F.second_red, rot=(pi / 2, 0, 0), n=16)
 
 
-def flag(length=1.6, angle=0.75):
+def flag(length=1.6, angle=0.75, stars=50):
     """Classroom flag on a gold pole slanting up and out from a wall bracket
     at the origin (wall at y = 0, room toward -Y). Indoors there is no
     wind: the cloth hangs straight down from the pole in soft vertical
     folds, its hoist along the upper part of the pole, gold fringe on the
-    fly edge."""
+    fly edge. stars=48 for a room before 1959: six even rows of eight."""
     du = (0, -sin(angle), cos(angle))  # along the pole
 
     def P(t):
@@ -237,11 +237,12 @@ def flag(length=1.6, angle=0.75):
         else:
             _patch_v(cloth, u0, u1, 0.0, 1.0, m)
     # Stars on the canton, on its outer face.
-    for r in range(9):
-        n = 6 if r % 2 == 0 else 5
-        for c in range(n):
-            u = (r + 0.7) / 9.6 * canton_u
-            v = (c + (0.5 if r % 2 == 0 else 1.0)) / 6.2 * canton_v
+    rows = [((r + 0.7) / 9.6, [(c + (0.5 if r % 2 == 0 else 1.0)) / 6.2 for c in range(6 if r % 2 == 0 else 5)]) for r in range(9)]
+    if stars == 48:
+        rows = [((r + 0.5) / 6, [(c + 0.5) / 8 for c in range(8)]) for r in range(6)]
+    for down, across in rows:
+        for v in across:
+            u, v = down * canton_u, v * canton_v
             x, y, z = cloth(u, v)
             ball(x - 0.004, y, z, 0.0025, 0.012, 0.012, F.flag_white, n=8)
             ball(x + 0.004, y, z, 0.0025, 0.012, 0.012, F.flag_white, n=8)

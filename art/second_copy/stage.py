@@ -131,7 +131,7 @@ class SecondCopy(Rules):
     print_image = HERE.parents[1] / "assets/second_copy/materials.webp"
     haze = 0.0015
     contact = 0.5
-    unbury = True
+    unbury = "every edge"
     merge_finishes = True
     welded = frozenset({"building"})
 

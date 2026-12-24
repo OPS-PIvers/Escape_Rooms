@@ -14,7 +14,7 @@ Thumbnails and the sheet come from `art/kit/contact_sheet.py`, which reads the p
 
 Setup, export and the per-room rules are in [kit/README.md](kit/README.md).
 
-The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a globe, a pull-down map, a ladder and loft, a trapdoor, a ceiling hatch with a folding ladder, a coal boiler, records shelving, a gramophone, an attic roof with brick chimney and a block and tackle) are in `art/last_lesson/`. Its README lists which file holds what. They are not on the contact sheet yet.
+The Last Lesson's classroom pieces (school desks with lids, a swinging bookcase, a globe, a pull-down map, a ladder and loft, a trapdoor, a ceiling hatch with a folding ladder, a coal boiler, records shelving, a gramophone, an attic roof with brick chimney and a block and tackle) are in `art/last_lesson/`. Its README lists which file holds what. The shared pieces made for it are in the table below; see them with `contact_sheet.py --room art/last_lesson --out <folder>`.
 
 Afterlight's small station props (lab stool, oilskin on a peg, boots, rope coil, tea things, desk telephone and microphone, key press, storm lantern, strain viewer) are in `art/afterlight/fittings.py`, also not on the contact sheet. Its larger pieces are reusable too: a steel storm door with porthole, clips and handwheel (`doors.py::hatch`), a binocular microscope (`scope.py`), laboratory flasks, beakers and bottles with real wall thickness (`glass.py`, `stores.py::reagent`), and swept, lathed and smoothed shapes to build others from (`workshop.py`).
 
@@ -33,6 +33,23 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Floor copier | `copier.copier(rng)` | Four paper drawers, duplex original feeder, bypass tray and tilted .25 × .15 m touch display. Front to −Y. Supply a random generator for the stack, or hide the tray and mount `kit/paperFeed.js` at (−.09, .024, .8522) in Blender coordinates |
 | Four-wheel combination padlock | `workspace.combination_lock()` | 106 mm body centred at the origin, front to −Y. Moving number barrels in `assets/js/kit/combination.js` |
 | Reading table | `tables.reading_table(w, d, wood)` | 0.76 m high, turned legs |
+| Cast-iron radiator | `schoolroom.column_radiator(sections, h, m, pipe)` | Stands along X, front to −Y. Valve and riser at the `pipe` end |
+| Knitted scarf on a peg | `schoolroom.knit_scarf(front, back, width)` | Peg at the origin, wall behind +Y |
+| Silver prize cup | `schoolroom.loving_cup(words, h)` | Two handles, engraved words, on a turned black base. Front to −Y |
+| Inside of an opening globe | `schoolroom.globe_bowl(r, up, floor)` | One call for each half. `floor` adds a felt shelf below the equator |
+| Teacher's desk things | `schoolroom.pencil_jar(count)`, `apple(r)` | Stoneware jar of sharpened pencils, and an apple. Base at z = 0 |
+| Framed school slate | `schoolroom.school_slate(w, h, sums)` | Lies flat. `sums` are `(x, y, words, size)` in chalk |
+| Boiler and its fittings | `boiler_room.sectional_boiler`, `steam_gauge`, `stovepipe`, `ash_can`, `coal_heap` | Front to −Y |
+| Workshop | `boiler_room.carpenters_bench`, `tool_board` and the hand tools it hangs | Painted outline round every tool |
+| Rubble stone wall | `boiler_room.rubble_wall(w, z0, z1, holes, seed, dress)` | Face at y = 0 toward −Y. Holes for doors and windows. Stones stand up to 3 cm proud and the raked mortar lies 1 cm behind, coming flush at the ends and openings. Each stone has a light chart of its own; The Last Lesson's `light.js::schoolDetail` draws the worn limewash, pits and raking light (families 21 and 22) |
+| Snow drifted under a door | `boiler_room.drifted_snow(w, reach, height)` | Door at y = 0, drift toward +Y |
+| Wind-up gramophone | `boiler_room.gramophone()` | 78 on the turntable, ribbed horn |
+| Tailor's dummy, stage star, costume trunk | `theatre.dress_form`, `dress_seams`, `play_star`, `steamer_trunk` | Origin on the floor. In a baked room give the seams a piece of their own that casts no shadow |
+| Enamel pendant, barn lantern | `reading.enamel_pendant(drop, r, rod)`, `reading.barn_lantern(drop, paint)` | Hang from the origin. Add the light yourself. Use a dark `paint` when the light is inside the globe |
+| Shelf of books with no title twice | `books.books(..., once=True)` | `book(variant=n)` picks one title. Pass one list to every shelf of a case, or `once=[]` to `shelving.bookcase`, to keep copies apart from shelf to shelf too |
+| Pile of big books lying flat | `books.flat(x, count, depth, rng, titles)` | `titles` letters them in gilt from the bottom up on rounded spines, and tools the top cover |
+| Wall flag | `decor.flag(..., stars=50)` | `stars=48` for 1912 to 1959 |
+| Open book, cushion, blanket, rolled map, tied magazines, carton | `reading.*` | Origin on the surface they lie on. `page_height(t, thick)` gives the curve of the page for live print |
 | Wooden chair | `seating.school_chair(seat=0.45, wood="honey")` | Set the seat height to suit the work surface |
 
 ## Two layers

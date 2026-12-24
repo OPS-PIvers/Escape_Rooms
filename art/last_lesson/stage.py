@@ -59,15 +59,19 @@ studio.fine.update(
         "hatch",
         "attic-ladder",
         "bricks-loose",
+        "bricks-loose-2",
+        "bricks-loose-3",
         "boiler",
+        "boiler-chain",
         "records",
         "gramophone",
-        "bench-olsen",
         "scale",
         "tackle",
         "initials",
         "star",
         "dress-form",
+        "dress-seams",
+        "scarf",
     }
 )
 studio.fine_prefixes = ("drawer-", "radiator-")
@@ -75,23 +79,57 @@ studio.fine_prefixes = ("drawer-", "radiator-")
 
 class Lesson(Rules):
     # The teacher's banker's lamp glows with the lamp uniform.
-    emissive = {"Emerald opaline": 5, "Lamp bulb": 6}
-    switched = {"lamp"}
-    zoned = {"building", "nook", "cellar", "attic"}
+    emissive = {"Emerald opaline": 5, "Lamp bulb": 6, "Cellar bulb": 6}
+    # So does the bulb over the caretaker's bench, on its own pull chain: the
+    # game reads the switched light below the floor as the bulb's.
+    switched = {"lamp", "bulb"}
+    zoned = {"building", "nook", "cellar", "attic", "attic-rafters"}
+    # Light bounces for real between the floor, the walls and the furniture,
+    # so nothing in the game has to paint it in afterwards.
+    bounced = True
+    print_image = HERE / "materials.png"
+    haze = 0.0015
+    contact = 0.5
+    unbury = True
 
     def casts_shadow(self, name):
         # Lids, the map sheet and the swinging pieces (the bookcase too, or it
         # leaves a dark patch where it stood) move during play. The
         # pendants' opal globes enclose their bulbs, so they must not shade
         # their own light (it broke the ceiling into faceted shadows).
-        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "bookcase", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose"})
+        return not (name.startswith("lid-") or name in {"pendant", "map", "globe-top", "trunk-lid", "teacher-drawer", "bookcase", "trapdoor", "padlock", "hatch", "attic-ladder", "bricks-loose", "bricks-loose-2", "bricks-loose-3", "bulb", "loft-lantern", "dress-seams", "boiler-chain"})
 
     def density(self, name):
         # The dim attic is seen by moonlight and torch: a coarser chart there
         # keeps the offline file under its size limit.
         if name == "attic":
             return 34
+        if name == "attic-rafters":
+            return 100
+        if name == "cellar-door":
+            return 110
+        # Tools hang a finger's breadth off their board, over crisp shadows.
+        if name == "bench-olsen":
+            return 104
         return 52 if name in {"building", "nook", "cellar"} else 56
+
+    def smallest_chart(self, name):
+        # The half bricks where the chimney meets the wall.
+        return 0.011 if name.startswith("chimney") else 0.018
+
+    # Walls are split into zones for the camera; their corners share a grid.
+    welded = frozenset({"building", "nook"})
+
+    def softness(self, name, mat):
+        # A railing's or a brace's long shadow over a wall steps from texel
+        # to texel unless its edge is spread over one and a half of them.
+        return {"nook": 0.028, "building": 0.02}.get(name, 0.0) if "plaster" in mat.name else {"cellar-door": 0.014, "bench-olsen": 0.007}.get(name, 0.0)
+
+    def touch_up(self, name, verts, light, materials):
+        # The loft lantern's frame stands a hand's breadth from its bulb and
+        # bakes far past white. The eye would stop down for it.
+        if name == "loft-lantern":
+            light[:] = (light * 0.55).astype(light.dtype)
 
 
 RULES = Lesson()
@@ -108,7 +146,7 @@ TRAP = (-2.55, 2.72, -1.8417, 3.43)
 HATCH = (2.6, -1.35, 3.45, -0.45)
 LAYOUT = dict(
     structure={
-        "building", "nook", "loft", "deck", "platform", "cellar", "attic",
+        "building", "nook", "loft", "deck", "platform", "cellar", "attic", "attic-rafters",
         "chimney", "chimney-cellar", "chimney-attic",
     },
     ceiling=3.6,
@@ -159,19 +197,20 @@ LAYOUT = dict(
     },
     # The steam runs and the ceiling light are mounted in the joist bays;
     # the hatch leaf hangs from its hinge into the classroom.
-    spans={"pipes": (-2.6, -0.06), "bulb": (-2.6, -0.06), "hatch": (0, 3.86)},
+    spans={"pipes": (-2.6, -0.06), "bulb": (-2.6, -0.06), "hatch": (0, 3.86), "loft-lantern": (1.72, 3.6)},
     # Articulated parts that meet by design. The classroom game deploys
     # the ladder and hatch sequentially and replaces the coat and trunk
     # with their moving counterparts after the bake.
     ignore=[
-        "attic-ladder+hatch", "padlock+trapdoor", "coat+coathooks", "trunk+trunk-lid",
-        "boiler+pipes", "chimney-cellar+pipes",
+        "attic-ladder+hatch", "padlock+trapdoor", "coat+coathooks", "coathooks+scarf", "dress-form+dress-seams", "trunk+trunk-lid",
+        "boiler+pipes", "boiler+boiler-chain", "chimney-cellar+pipes",
     ],
 )
 
 
 def build(portable=True):
     studio.portable = portable
+    studio.grain_span = 1.4
     import classroom
     import nook
     import cellar

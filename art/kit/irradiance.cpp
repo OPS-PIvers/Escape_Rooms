@@ -558,15 +558,24 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
   return (int)err;
 }
 
-// Which samples lie buried: in a solid, or shut in under something flush.
-// The same test irradiance_bounced makes, on its own, so the exporter can
-// move a small part's buried corners out along its edges before the bake.
-extern "C" int irradiance_sunk(const Vec *v, int nv, const uint32_t *tri,
-                                 int nt, const Probe *points, int count,
-                                 uint8_t *out) {
-  RTCDevice dev = rtcNewDevice("threads=4");
-  if (!dev)
-    return 1;
+// Whether a sample sees nothing because it lies in a solid, or is shut in
+// under something flush.
+static bool buried(RTCScene scene, Vec centre, Vec n) {
+  Vec p = centre + n * .0011f;
+  Vec tx = std::abs(n.z) > .95f ? Vec{1, 0, 0}.cross(n).unit() : Vec{0, 0, 1}.cross(n).unit();
+  Vec ty = n.cross(tx);
+  float near = 0;
+  int within = 0, rays = 32;
+  for (int i = 0; i < rays; i++) {
+    float a = i * 2.399963f, r = std::sqrt((i + .5f) / rays);
+    Vec d = tx * (std::cos(a) * r) + ty * (std::sin(a) * r) + n * std::sqrt(1 - r * r);
+    near += open(scene, p, d, .15f);
+    within += inside(scene, p, d, .15f);
+  }
+  return near < .3f * rays || within > .7f * rays;
+}
+
+static RTCScene solid(RTCDevice dev, const Vec *v, int nv, const uint32_t *tri, int nt) {
   RTCScene scene = rtcNewScene(dev);
   RTCGeometry mesh = rtcNewGeometry(dev, RTC_GEOMETRY_TYPE_TRIANGLE);
   std::memcpy(rtcSetNewGeometryBuffer(mesh, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, 12, nv), v, nv * 12);
@@ -575,25 +584,49 @@ extern "C" int irradiance_sunk(const Vec *v, int nv, const uint32_t *tri,
   rtcAttachGeometry(scene, mesh);
   rtcReleaseGeometry(mesh);
   rtcCommitScene(scene);
-  std::vector<Vec> look;
-  for (int i = 0; i < 48; i++) {
-    float a = i * 2.399963f, r = std::sqrt((i + .5f) / 48);
-    look.push_back({std::cos(a) * r, std::sin(a) * r, std::sqrt(1 - r * r)});
-  }
-#pragma omp parallel for schedule(dynamic, 256)
+  return scene;
+}
+
+// Corners that sit inside a neighbour (a chair rail let into its posts) see
+// nothing, and the dark would run half way along the part between them. Each
+// such sample slides along its longest edge to the first open spot.
+extern "C" int irradiance_unbury(const Vec *v, int nv, const uint32_t *tri,
+                                 int nt, Probe *points, const Vec *along,
+                                 int count) {
+  RTCDevice dev = rtcNewDevice("threads=4");
+  if (!dev)
+    return -1;
+  RTCScene scene = solid(dev, v, nv, tri, nt);
+  int moved = 0;
+#pragma omp parallel for schedule(dynamic, 256) reduction(+ : moved)
   for (int j = 0; j < count; j++) {
-    Vec n = points[j].n, p = points[j].centre + n * .0011f;
-    Vec tx = std::abs(n.z) > .95f ? Vec{1, 0, 0}.cross(n).unit() : Vec{0, 0, 1}.cross(n).unit();
-    Vec ty = n.cross(tx);
-    float near = 0;
-    int within = 0;
-    for (auto a : look) {
-      Vec d = tx * a.x + ty * a.y + n * a.z;
-      near += open(scene, p, d, .15f);
-      within += inside(scene, p, d, .15f);
+    if (along[j].dot(along[j]) < .0004f || !buried(scene, points[j].centre, points[j].n))
+      continue;
+    for (float t : {.02f, .04f, .07f, .1f, .15f, .2f, .3f, .4f, .5f}) {
+      Vec at = points[j].centre + along[j] * t;
+      if (!buried(scene, at, points[j].n)) {
+        points[j].centre = at;
+        moved++;
+        break;
+      }
     }
-    out[j] = near < .3f * look.size() || within > .7f * look.size();
   }
+  rtcReleaseScene(scene);
+  rtcReleaseDevice(dev);
+  return moved;
+}
+
+// The same test on its own: out[j] is 1 where sample j lies buried. The
+// exporter uses it to try every edge of a corner, not only the longest.
+extern "C" int irradiance_sunk(const Vec *v, int nv, const uint32_t *tri, int nt,
+                               const Probe *points, int count, uint8_t *out) {
+  RTCDevice dev = rtcNewDevice("threads=4");
+  if (!dev)
+    return 1;
+  RTCScene scene = solid(dev, v, nv, tri, nt);
+#pragma omp parallel for schedule(dynamic, 256)
+  for (int j = 0; j < count; j++)
+    out[j] = buried(scene, points[j].centre, points[j].n);
   auto err = rtcGetDeviceError(dev);
   rtcReleaseScene(scene);
   rtcReleaseDevice(dev);

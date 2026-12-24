@@ -5,33 +5,28 @@ end at 1.72 m, reached by a ladder. Under the loft a low storage deck
 leaves a crawlspace along the north wall, dark enough to need the torch.
 """
 
-from math import pi, tau
+from math import pi
 from random import Random
 
 import bpy
-from props import shelving, tables
+from props import books, reading, shelving, tables
+from props.boiler_room import tin, tin_red
 
-from classroom import ink_black, wall, floor_boards, book_cloth, chair, HEIGHT
+from classroom import ink_black, wall, floor_boards, chair, HEIGHT
 from layout import UV
 from studio import (
     aged,
     atlas,
-    bar,
+    ball,
     box,
     brass,
     cyl,
     dark,
-    ebony,
     group,
     item,
     iron,
-    lathe,
     light,
-    linen,
     material,
-    opalescent,
-    paper,
-    plane,
     ring,
     text,
     up_close,
@@ -39,7 +34,7 @@ from studio import (
     woods,
     data,
 )
-from shared import cream, maple, oak
+from shared import cream, maple, oak, straight
 
 X0, X1 = -7.2, -4.23
 Y0, Y1 = -0.6, 3.6
@@ -73,7 +68,7 @@ def shell():
 
 def stacks(x, y, w, rot, seed):
     with group((x, y, 0), rot=(0, 0, rot)):
-        shelving.bookcase(w=w, h=2.35, d=0.3, shelves=6, wood=oak, rng=Random(seed))
+        shelving.bookcase(w=w, h=2.35, d=0.3, shelves=6, wood=oak, rng=Random(seed), once=[])
 
 
 def loft():
@@ -85,12 +80,23 @@ def loft():
         n = int(w / 0.14)
         for i in range(n):
             box(X0 + (i + 0.5) * w / n, LOFT_Y + d / 2, LOFT - 0.005, w / n - 0.004, d, 0.012, maple, 0.002)
-        for i in range(6):
-            box(X0 + 0.1 + i * (w - 0.2) / 5, LOFT_Y + d / 2, LOFT - 0.13, 0.06, d, 0.16, oak, 0.006)
-        box(cx, LOFT_Y + 0.03, LOFT - 0.12, w, 0.06, 0.2, oak, 0.008)
-        # Posts down to the floor at the front corners and middle.
-        for x in (X0 + 0.06, -5.0, X1 - 0.06):
+        for i in range(5):
+            # Hung behind the edge beam.
+            box(X0 + 0.1 + i * (w - 0.2) / 5, LOFT_Y + 0.055 + (d - 0.055) / 2, LOFT - 0.13, 0.06, d - 0.055, 0.16, oak, 0.006)
+        straight(box(cx, LOFT_Y + 0.03, LOFT - 0.12, w, 0.06, 0.2, oak, 0.008))
+        # Posts down to the floor at the front, but none in the way in from
+        # the bookcase door. That end hangs from a girder that runs back over
+        # a post beside the door to the far wall.
+        for x in (X0 + 0.06, -5.0):
             box(x, LOFT_Y + 0.05, LOFT / 2, 0.09, 0.09, LOFT, oak, 0.008)
+        x = X1 - 0.05
+        box(x, LOFT_Y + 0.055 + (d - 0.055) / 2, LOFT - 0.15, 0.09, d - 0.055, 0.2, oak, 0.006)
+        box(x, 2.335, (LOFT - 0.25) / 2, 0.09, 0.09, LOFT - 0.25, oak, 0.008)
+        # The iron stirrup that carries the beam.
+        box(x - 0.01, LOFT_Y - 0.0025, LOFT - 0.135, 0.045, 0.005, 0.17, iron, 0.0015)
+        box(x - 0.01, LOFT_Y + 0.0275, LOFT - 0.2225, 0.045, 0.065, 0.005, iron, 0.0015)
+        for dz in (-0.035, 0.035):
+            ball(x - 0.01, LOFT_Y - 0.005, LOFT - 0.125 + dz, 0.0085, 0.005, 0.0085, iron)
         # Railing with a gap at the ladder.
         gap = (LADDER[0] - 0.34, LADDER[0] + 0.34)
         for a, b in ((X0, gap[0]), (gap[1], X1)):
@@ -102,12 +108,12 @@ def loft():
                 cyl(x, LOFT_Y + 0.04, LOFT + 0.5, 0.014, 0.8, oak, n=10)
             for x in (a + 0.04, b - 0.04):
                 box(x, LOFT_Y + 0.04, LOFT + 0.48, 0.07, 0.07, 0.96, oak, 0.008)
-        # A lantern hanging under the roof beam over the loft.
-        with group((-5.3, 3.0, HEIGHT)):
-            bar((0, 0, -0.02), (0, 0, -0.5), 0.005, iron, n=6)
-            cyl(0, 0, -0.54, 0.05, 0.03, aged, n=16)
-            cyl(0, 0, -0.63, 0.04, 0.14, opalescent, n=16)
-        light((-5.3, 3.0, HEIGHT - 0.65), 9, "ffcd8c", 0.08)
+    # A barn lantern, wired for a bulb, hanging over the loft. Its globe
+    # encloses the light, so it casts no shadow (stage.py).
+    with item("loft-lantern"), up_close():
+        with group((-5.3, 2.95, HEIGHT), rot=(0, 0, 0.35)):
+            reading.barn_lantern(0.56)
+        light((-5.3, 2.95, HEIGHT - 0.41), 28, "ffcd8c", 0.09)
 
 
 def ladder():
@@ -160,18 +166,16 @@ def deck():
 
         crate(-6.7, 3.15, DECK, 0.62, 0.05, stencil="READERS", stencil_sub="GRADE 4")
         crate(-5.9, 3.2, DECK, 0.55, -0.08, stencil="PRIMERS", stencil_sub="1938")
-        for i, (x, y, w2, h2) in enumerate(((-5.35, 3.0, 0.4, 0.3), (-5.35, 3.35, 0.35, 0.28), (-7.0, 2.85, 0.3, 0.25))):
-            box(x, y, DECK + h2 / 2, w2, 0.32, h2, cardboard, 0.01)
-            box(x, y, DECK + h2 + 0.002, w2 * 0.98, 0.02, 0.004, tape, 0)
+        for x, y, w2, h2, turn in ((-5.32, 2.98, 0.4, 0.3, 0.04), (-5.33, 3.36, 0.36, 0.28, -0.03)):
+            with group((x, y, DECK), rot=(0, 0, turn)):
+                reading.carton(w2, 0.32, h2)
         # Under the deck: dust, a forgotten tin, the loose board.
-        box(-5.6, 3.3, 0.04, 0.16, 0.12, 0.08, aged, 0.006)
+        with up_close(), group((-5.6, 3.3, 0)):
+            tin(0.055, 0.135, tin_red, fill=None)
     with item("floorboard"), up_close():
         box(BOARD[0], BOARD[1], 0.006, 0.13, 0.62, 0.016, maple, 0.002)
         box(BOARD[0], BOARD[1] + 0.26, 0.016, 0.02, 0.02, 0.006, iron, 0.002)
 
-
-cardboard = material("Cardboard", "8a6a44", 0.88, speckle=30)
-tape = material("Paper tape", "b89a64", 0.7)
 
 
 def catalogue():
@@ -190,22 +194,26 @@ def reading_table():
     with item("table"), group((tx, ty, 0)):
         tables.reading_table(0.96, 0.5, oak)
         # The open dictionary. The printed spread is in schoolwork.js.
-        with up_close():
-            box(-0.2, -0.05, 0.775, 0.26, 0.36, 0.03, paper, 0.004)
-            box(0.07, -0.05, 0.775, 0.26, 0.36, 0.03, paper, 0.004)
-            box(-0.065, -0.05, 0.765, 0.56, 0.38, 0.012, book_cloth[2], 0.004)
+        with up_close(), group((-0.065, -0.05, 0.76)):
+            reading.open_book()
+            reading.ribbon_marker()
     for x, y, rot in ((tx + 0.7, ty, -pi / 2 + 0.08),):
         with item("table-chairs"), group((x, y, 0), rot=(0, 0, rot)):
             chair()
     # Hanging lamp over the table.
     with item("nook-lamp"):
-        bar((tx, ty, HEIGHT - 0.02), (tx, ty, 2.6), 0.006, brass, n=8)
-        lathe(tx, ty, 2.45, [(0, 0), (0.2, 0), (0.18, 0.04), (0.1, 0.12), (0.04, 0.16), (0, 0.17)], green_enamel, 32)
-        lathe(tx, ty, 2.44, [(0, 0), (0.05, 0), (0.05, 0.05), (0, 0.05)], opalescent, 16)
-    light((tx, ty, 2.38), 26, "ffd09a", 0.1)
+        with up_close(), group((tx, ty, HEIGHT)):
+            reading.enamel_pendant(HEIGHT - 2.43)
+    light((tx, ty, 2.4), 64, "ffd3a2", 0.09)
 
 
-green_enamel = material("Green enamel", "1f4a3a", 0.3, coat=0.4)
+def sconce():
+    """A brass wall lamp under the loft, on the same switch as the rest."""
+    from room import sconce as wall_sconce
+
+    with item("nook-sconce"), up_close(), group((-4.607, Y1 - 3.1395, 0)):
+        wall_sconce(0, 1.28)
+    light((-4.607, Y1 - 0.21, 1.41), 15, "ffd3a2", 0.06)
 
 
 def oculus():
@@ -215,7 +223,7 @@ def oculus():
         ring(0, -0.02, 0, 0.3, 0.015, cream, (pi / 2, 0, 0))
         box(0, -0.01, 0, 0.58, 0.02, 0.02, cream, 0.004)
         box(0, -0.01, 0, 0.02, 0.02, 0.58, cream, 0.004)
-    light((X0 - 0.5, 0.9, 3.0), 30, "9fb6e8", 0.6, (-5.5, 0.8, 0.8), 0.6)
+    light((X0 - 0.5, 0.9, 3.0), 60, "9fb6e8", 0.6, (-5.5, 0.8, 0.8), 0.6)
 
 
 def trunk():
@@ -241,12 +249,33 @@ paint_white = material("Stencil white", "d8d0bc", 0.8)
 
 def loft_clutter():
     with item("loft-clutter"):
-        # A rolled banner, stacked readers and a broken globe stand.
-        cyl(-4.9, 3.3, LOFT + 0.06, 0.06, 1.1, linen, (0, pi / 2, 0.2), n=16)
-        for i in range(5):
-            box(-5.35, 2.5, LOFT + 0.025 + i * 0.05, 0.26 - 0.01 * i, 0.19, 0.045, book_cloth[i % 6], 0.004)
-        for i in range(3):
-            box(-4.65, 2.75, LOFT + 0.15 + i * 0.3, 0.42, 0.42, 0.28, cardboard, 0.01)
+        # A low case of the oldest books against the back wall.
+        with group((-5.42, 3.6 - 0.165, LOFT)):
+            shelving.bookcase(w=1.02, h=0.98, d=0.28, shelves=3, wood=oak, rng=Random(8), bound=True, once=[])
+            with up_close():
+                with group((-0.3, 0.0, 0.98), rot=(0, 0, 0.06)):
+                    reading.tied_magazines(11, seed=5)
+                with group((0.3, -0.115, 0.98), rot=(0, 0, 0.1)):
+                    books.flat(0, 3, 0.2, Random(3), ("LIVES OF THE EXPLORERS", "BIRDS & TREES", "WORLD ATLAS"))
+        # Old wall maps stood in the corner, and two cartons.
+        with up_close():
+            for x, y, lean, slant, tall in ((-4.33, 3.43, -0.08, 0.02, 1.12), (-4.42, 3.44, -0.07, -0.03, 1.24), (-4.51, 3.42, -0.1, 0.035, 1.02), (-4.36, 3.33, -0.12, 0.05, 0.94)):
+                with group((x, y, LOFT + 0.003), rot=(lean, slant, 0)):
+                    reading.rolled_map(tall, 0.031)
+        for z, turn, h in ((0, 0.05, 0.3), (0.302, -0.09, 0.26)):
+            with group((-4.62, 2.74, LOFT + z), rot=(0, 0, turn - pi / 2)):
+                reading.carton(0.42, 0.42, h)
+        # The place where Ruth read: a cushion, a blanket, and the last pile
+        # she carried up.
+        with up_close():
+            with group((-5.36, 2.62, LOFT + 0.001), rot=(0, 0, 0.25)):
+                reading.cushion()
+            with group((-5.4, 2.99, LOFT + 0.001), rot=(0, 0, -0.08)):
+                reading.folded_blanket(0.42, 0.26)
+            with group((-4.98, 2.36, LOFT + 0.001), rot=(0, 0, 2.7)):
+                books.flat(0, 4, 0.2, Random(11), ("THE NORTHERN SKY", "TWICE-TOLD TALES", "KNOTS & RIGGING", "LITTLE WOMEN"))
+            with group((-5.02, 2.72, LOFT + 0.001), rot=(0, 0, 0.7)):
+                reading.tied_magazines(13)
 
 
 def build():
@@ -262,6 +291,7 @@ def build():
     deck()
     catalogue()
     reading_table()
+    sconce()
     oculus()
     trunk()
     loft_clutter()

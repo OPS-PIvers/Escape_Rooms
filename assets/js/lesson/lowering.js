@@ -3,7 +3,7 @@ import { DROP, HOLD, strandsFor } from "./case.js";
 const lbs = (n) => Number(n.toFixed(1)) + " lb";
 const feet = (n) => Number(n.toFixed(2)) + " ft";
 
-export function lower(s, c, { article, show, save, sound, inspect, dismiss, action }) {
+export function lower(s, c, { article, show, save, sound, inspect, dismiss, action, lose }) {
   const [weight, rope] = c.load;
   const choices = strandsFor(c.load);
   const rig = (s.rig ??= { n: 1, drop: 0, checked: false });
@@ -87,10 +87,13 @@ export function lower(s, c, { article, show, save, sound, inspect, dismiss, acti
       line.focus({ preventScroll: true });
     } else {
       sound("locked");
+      const cost = (rig.tried ??= []).includes(rig.n) ? "" : " " + lose(20);
+      if (cost) rig.tried.push(rig.n);
       note.textContent =
-        weight / rig.n > HOLD
-          ? "The rope slips. You’re trying to hold " + lbs(weight / rig.n) + ". Add a supporting strand."
-          : "The coil runs out. That rig needs " + feet(DROP * rig.n) + ", more than Mr Olsen has.";
+        (weight / rig.n > HOLD
+          ? "The rope slips through your hands. You’re trying to hold " + lbs(weight / rig.n) + "."
+          : "The coil runs out. That rig needs " + feet(DROP * rig.n) + ", more than Mr Olsen has.") +
+        " You haul the tin back up and start again." + cost;
     }
   };
   const stop = () => {

@@ -116,7 +116,20 @@ fs.mkdirSync(outdir, { recursive: true });
     );
     // Let the loop draw a few settled frames.
     await page.waitForTimeout(pose.wait || 1500);
-    await page.evaluate(() => document.getElementById("room").getContext("webgl2")?.finish());
+    // However long that takes at a big size, the picture must be of this pose
+    // and whole: wait for frames that have really been drawn.
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          const gl = document.getElementById("room").getContext("webgl2");
+          let n = 0;
+          const next = () => {
+            gl?.finish();
+            ++n < 4 ? requestAnimationFrame(next) : done();
+          };
+          requestAnimationFrame(next);
+        }),
+    );
     const file = path.join(outdir, room + "-" + pose.name + ".png");
     await page.screenshot({ path: file, timeout: 90000 });
     console.log(file);

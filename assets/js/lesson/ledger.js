@@ -33,7 +33,7 @@ export function loan(c) {
   };
 }
 
-export function claim(s, c, { show, action, article, learn, sound, inspect, back }) {
+export function claim(s, c, { show, action, article, learn, sound, inspect, lose, back }) {
   const file = loan(c);
   function cup() {
     show(
@@ -70,15 +70,16 @@ export function claim(s, c, { show, action, article, learn, sound, inspect, back
       "What does Walter owe?",
       '<p>On his file, crossed out twice in red pencil: <i>Four books. One cup. Return all five to restore privileges.</i></p><p>Find the property slip for the real trophy. The tabs list workshop, serial in Roman numerals and year, in that order.</p><div class="index-card">Felt mark &nbsp; · &nbsp; <b>' +
         file.code +
-        '</b><br>Hollow County &nbsp; · &nbsp; Spelling &nbsp; · &nbsp; 1947</div><p class="aside">X is ten, L fifty, V five, I one. A smaller numeral before a larger one is subtracted.</p><output aria-live="polite"></output>',
+        '</b><br>Hollow County &nbsp; · &nbsp; Spelling &nbsp; · &nbsp; 1947</div><output aria-live="polite"></output>',
       "paper ledger",
       "Borrower   ·   Pruitt, Walter",
     );
     for (const card of file.cards)
-      action(card.label, () => {
+      action(card.label, (e) => {
         if (!card.match) {
           sound("paper");
-          article.querySelector("output").textContent = card.reason;
+          e.currentTarget.disabled = true;
+          article.querySelector("output").textContent = card.reason + " " + lose(10);
           return;
         }
         learn("voucher");
