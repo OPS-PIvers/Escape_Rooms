@@ -32,8 +32,9 @@ uniform sampler2D fur,stone,sheet2;
 float cell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 // The long joints of the galleries' floorboards (shell.board_floor: 59 boards
 // across each side) and the saw cuts in the storage's concrete (every 2 m
-// from its south-west corner), ruled by how much of the pixel each covers, so
-// they thin out with distance instead of breaking into dots.
+// from its south-west corner), and between the hall's and the vestibule's
+// limestone slabs (shell.stone_floor), ruled by how much of the pixel each
+// covers, so they thin out with distance instead of breaking into dots.
 float ruled(float d,float px,float wide){
   return clamp((wide*.5+px*.5-abs(d))/px,0.,min(1.,wide/px));
 }
@@ -48,6 +49,17 @@ float joints(vec3 at){
     vec2 k=vec2(at.x+3.,q.y-${STORAGE_Y})/2.;
     vec2 d=(k-floor(k+.5))*2.;
     return .8*max(ruled(d.x,px.x,.006),ruled(d.y,px.y,.006));
+  }
+  // The hall: 12 x 38 slabs inside a 0.3 m border.
+  if(q.x<3.702&&q.y>.298&&q.y<23.702){
+    vec2 w=vec2(7.4/12.,23.4/38.),k=vec2(at.x+3.7,q.y-.3)/w;
+    vec2 d=(k-floor(k+.5))*w;
+    return .8*max(ruled(d.x,px.x,.0036),ruled(d.y,px.y,.0036));
+  }
+  // The vestibule: one row of five.
+  if(q.x<1.252&&q.y>24.25&&q.y<24.818){
+    float k=(at.x+1.25)*2.;
+    return .8*ruled((k-floor(k+.5))*.5,px.x,.0036);
   }
   return 0.;
 }
@@ -230,13 +242,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
         albedo*=texture2D(fur,coords.xy*8.).rgb/vec3(${mean(FUR_MEAN)});
       }else if(paint.a>.25&&paint.a<.35){
         vec3 a=abs(cross(dFdx(at),dFdy(at)));
-        vec2 q=a.y>a.x&&a.y>a.z?at.xz:a.x>a.z?at.zy:at.xy;
+        // A shaft's skin brings its own (museum._fluted). A face at 45
+        // degrees between two ways keeps to one of them.
+        vec2 q=a.y>a.x&&a.y>a.z?at.xz:a.x>a.z*1.05?at.zy:at.xy;
         if(a.y>a.x&&a.y>a.z&&at.y<.03&&at.z>-24.&&abs(at.x)<4.1){
           vec2 slab=floor(vec2((at.x+3.7)/.61667,(-at.z-.3)/.61579));
           q=(cell(slab)>.5?q.yx:q)+vec2(cell(slab+7.),cell(slab+3.))*7.;
           albedo*=.94+.12*cell(slab+11.);
         }
-        albedo*=mix(vec3(1.),texture2D(stone,q*.62).rgb/vec3(${mean(STONE_MEAN)}),.62);
+        albedo*=mix(vec3(1.),texture2D(stone,coords.x>.001?coords.xy*8.:q*.62).rgb/vec3(${mean(STONE_MEAN)}),.62);
       }
       if(at.y<.0005&&at.y>-.005)albedo*=1.-.72*joints(at);`,
       uniforms: { fur: { value: fur }, stone: { value: stone }, sheet2: { value: null } },

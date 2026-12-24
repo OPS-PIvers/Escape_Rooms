@@ -165,7 +165,7 @@ def platform():
     with item("trunk-3"), group((7.55, 12.08, z), rot=(0, 0, face - 0.1)):
         X.plank_box()
     with item("trunk-6"), group((7.62, 10.86, z), rot=(0, 0, face - 0.08)):
-        X.emigrant_chest(name="K. O. HAUGEN", year="1881", paint=F.trunk_red)
+        X.emigrant_chest(name="K. O. HAUGEN", year="1881", paint=F.chest_red)
     with item("label-trunks"), group((6.74, 10.3, 0), rot=(0, 0, face + 0.3)):
         label("label-trunks")
 

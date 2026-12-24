@@ -250,7 +250,7 @@ Boards, cases and period objects from The Second Copy's Galleries I to VI. The s
 | Club chair, beanbag, floor lamp, tension-pole lamp, braided rug, shag rug, starburst clock, V-groove wall panelling | `exhibits.py::club_chair`, `beanbag`, `floor_lamp`, `pole_lamp`, `braided_rug`, `shag_rug`, `starburst_clock`, `vee_panelling` | origin; the clock and panelling on a wall | — | — |
 | ON AIR lamp; broadcaster's program log board | `exhibits.py::on_air`, `program_log` | wall | `name` item | — |
 | Appliqué cloth banner on a pole | `exhibits.py::cloth_banner` | wall, top `z` | — | `lines` |
-| Guest book on a stand | `exhibits.py::guest_book` | origin | — | — |
+| Guest book on a stand | `exhibits.py::guest_book` | origin | — | `entries` written down the pages in `hand` |
 | Folding wet-floor sign; clipboard with a filled form; whiteboard with a ruled table in marker hand | `exhibits.py::wet_floor_sign`, `clipboard`, `whiteboard` | origin; origin; wall | — | `title`, `lines` / `rows`, `hand` |
 | Convention delegate's desk; plate browser rack for tall glass plates; timeline bay with a date field | `exhibits.py::delegate_desk`, `plate_browser`, `timeline_bay` | origin; origin; wall | — | `date` |
 | Scale-model scenery: foam-leaved tree or pine, painted figure standing or seated, rippled resin water. Trees and figures go into a `Casting`, which gathers hundreds of small parts into one mesh a finish (call `emit()` last) | `exhibits.py::Casting`, `model_tree`, `model_figure`, `resin_water` | `x, y, z` in the model | — | — |

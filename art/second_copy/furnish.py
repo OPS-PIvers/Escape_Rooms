@@ -313,9 +313,10 @@ def _moment(date):
         # field, on a brass prop.
         exhibits.ashlar(-0.09, 0.012, 0.15, 0.11, 0.085)
         with group((0.085, -0.022, 0.1455), rot=(-pi / 2 + 0.24, 0, pi)):
-            exhibits.trowel()
-        studio.bar((0.085, 0.03, 0.0), (0.085, 0.0105, 0.1), 0.0022, studio.brass, n=8)
-        studio.lathe(0.085, 0.03, 0, [(0, 0), (0.016, 0), (0.016, 0.003), (0.004, 0.005), (0, 0.005)], studio.brass, n=24)
+            exhibits.trowel(m=F.ground_steel)
+        # Its stand: a turned oak foot under the handle and a brass prop.
+        studio.lathe(0.085, 0.004, 0, [(0, 0), (0.036, 0), (0.038, 0.004), (0.035, 0.012), (0.03, 0.014), (0, 0.014)], oak, n=40)
+        studio.bar((0.085, 0.03, 0.01), (0.085, 0.0105, 0.1), 0.0026, studio.brass, n=10)
     elif date == "1849":
         # A surveyor's compass, its lid open, propped so the dial faces the
         # room, and a rolled plat of the new territory's townships.
@@ -421,7 +422,7 @@ def gallery3():
             exhibits.rope_post(-9.0, y)
         exhibits.velvet_rope((-9.0, 2.95), (-9.0, 4.0), sag=0.12)
         exhibits.velvet_rope((-9.0, 4.0), (-9.0, 5.05), sag=0.12)
-    with item("case-card"), group((-8.5, 2.72, 0), rot=(0, 0, pi / 2 + 0.35)):
+    with item("case-card"), group((-9.3, 2.52, 0), rot=(0, 0, pi / 2 + 0.2)):
         label("case-card")
     # The map table: the state's land-office map under glass plates, and
     # beside it the board where their order is set.
@@ -457,6 +458,10 @@ def gallery3():
         ("south", 6.95, 1.0, 1.25, "g3_ramsey.jpg", ("Alexander Ramsey", "Territorial governor, and a signer for the United States in 1851 and 1863.", "Library of Congress.")),
         ("west", 3.68, 1.62, 0.9, "g3_treaty.jpg", ("Traverse des Sioux, 1851", "Dakota leaders and United States agents at the signing.", "Library of Congress.")),
     ]
+    # Over the plate rack, the capital as the 1853 print shows it.
+    with on_wall(G3, "south", 4.95), item("frame-g3-saint-paul"):
+        framed(1.1, 0.838, 2.2, image="g3_saint_paul.jpg")
+        exhibits.caption(1.12, "Saint Paul, August 1853", "Four years after Minnesota became a territory.", "Library of Congress.", top=1.655, size=0.042, title_size=0.054)
     for wall, u, w, h, file, (title, line, credit) in frames:
         z = 2.12
         with on_wall(G3, wall, u), item(f"frame-g3-{wall}"):
@@ -676,6 +681,27 @@ def storage():
     # The curator's cart with both sealed folders and the rotation card.
     with item("cart"), group((CART[0], CART[1], 0)):
         museum.archive_cart()
+        # What an archivist sends along: moving blankets, spare folders and
+        # a carton of supplies.
+        with group((-0.27, 0.0, 0.562), rot=(0, 0, 0.03)):
+            museum.cloth_bolt(F.wool_navy, 0.42, 0.44, 0.075, F.wool_sky, layers=3, seed=5)
+        with group((-0.262, -0.008, 0.638), rot=(0, 0, -0.02)):
+            museum.cloth_bolt(F.wool_navy, 0.41, 0.43, 0.07, F.wool_sky, layers=3, seed=8)
+        with group((0.24, 0.01, 0.562)):
+            for k, m in enumerate((F.archive_grey, F.archive_blue, F.archive_blue)):
+                box(0.004 * (k % 2), -0.006 * k, 0.026 + k * 0.054, 0.44, 0.36, 0.052, m, 0.004)
+                box(0.004 * (k % 2), -0.006 * k, 0.045 + k * 0.054, 0.448, 0.368, 0.016, m, 0.003)
+                box(0.004 * (k % 2) - 0.08, -0.006 * k - 0.1845, 0.022 + k * 0.054, 0.1, 0.0015, 0.024, F.label_card, 0)
+        with group((-0.22, 0.01, 0.212)):
+            box(0, 0, 0.12, 0.46, 0.38, 0.24, F.carton_buff, 0.005)
+            box(0, 0, 0.222, 0.472, 0.392, 0.045, F.carton_buff, 0.005)
+            box(0, -0.1975, 0.135, 0.09, 0.0015, 0.03, F.slot_dark, 0)
+            box(0, -0.1915, 0.07, 0.18, 0.0015, 0.06, F.label_card, 0)
+            text("SUPPLIES", 0, -0.193, 0.07, 0.026, ebony, "Mono-Regular")
+        for x, y in ((0.18, -0.09), (0.25, -0.02), (0.19, 0.06), (0.26, 0.13)):
+            studio.cyl(x, y, 0.212 + 0.034, 0.034, 0.44, F.archival_board, rot=(0, pi / 2, 0.03 * (y > 0)), n=24)
+            for sx in (-1, 1):
+                studio.cyl(x + sx * 0.2205, y, 0.212 + 0.034, 0.0345, 0.012, F.slot_dark, rot=(0, pi / 2, 0.03 * (y > 0)), n=24)
         # Hung on the push handle by a spring clip, facing out from the end.
         with item("rotation-card"), group((0.665, 0, 0.96), rot=(0, 0, pi / 2)):
             box(0, 0, 0.0185, 0.03, 0.042, 0.003, F.alu, 0.001)
@@ -949,7 +975,7 @@ def gallery2():
         for k, (x, tilt) in enumerate(((-12.3, 0.14), (-12.08, -0.1))):
             with group((x, y1 - 0.018 * k, 1.8), rot=(0, tilt, 0)):
                 museum.snowshoe(1.0, 0.3)
-                studio.cyl(0, -0.021, 0.53, 0.004, 0.04, studio.iron, rot=(pi / 2, 0, 0), n=8)
+                studio.cyl(0, -0.021, 0.4845, 0.004, 0.04, studio.iron, rot=(pi / 2, 0, 0), n=8)
     with item("counter"), group((cx, cy, 0)):
         museum.trade_counter(COUNTER_W, COUNTER_D, COUNTER_H)
     with item("ledger"), group((cx + 0.15, cy - 0.12, top), rot=(0, 0, 0.04)):

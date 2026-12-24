@@ -186,6 +186,9 @@ class SecondCopy(Rules):
     def softness(self, name, mat):
         # The sun's edges run slantwise over the plaster: spread over a texel
         # and a half they read as soft light, not as a flight of steps.
+        # So do they on a printed board and on the fire doors.
+        if name.startswith(("panel-", "hall-frame")) or name == "fire-doors":
+            return 0.05
         return 0.05 if name == "building" and mat.name.split(".")[0].endswith("plaster") else 0.0
 
     def texels(self, name):

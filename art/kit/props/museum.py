@@ -134,14 +134,68 @@ def pilaster(h, w=0.42, m=None, cap=None, dado=None, back=0.0):
         slab(0.25, w + 0.1, 0.14, 0.5, cap, 0.008)
         slab(0.52, w + 0.06, 0.17, 0.04, cap, 0.006)
         foot = 0.625
-    slab(h / 2, w, 0.1, h, m, 0.006)
-    flutes = 5
+    # The shaft: a core, and its face cut with round-ended flutes.
     top = h - 0.425
-    for i in range(flutes):
-        x = -w / 2 + w * (i + 0.5) / flutes
-        box(x, -0.103, (foot + top) / 2, 0.034, 0.01, top - foot, cap, 0.004)
+    low, high = foot - 0.11, h - 0.31
+    box(0, (back - 0.07) / 2, h / 2, w, 0.07 + back, h, m, 0.004)
+    _fluted(w, low, high, foot, top, 0.1, m)
     for dz, ww, d, hh in [(-0.3, w + 0.03, 0.12, 0.05), (-0.22, w + 0.08, 0.15, 0.1), (-0.1, w + 0.14, 0.19, 0.06), (-0.04, w + 0.18, 0.22, 0.08)]:
         slab(h + dz, ww, d, hh, cap, 0.006)
+
+
+def _fluted(w, low, high, foot, top, d, m, flutes=5, deep=0.023):
+    """A pilaster's face as one skin, standing d off the wall from z = low
+    to high, with round flutes hollowed into it between foot and top."""
+    pitch = w / flutes
+    r = pitch * 0.36
+    turn = [i / 8 * 2 - 1 for i in range(9)]
+    xs = [-w / 2]
+    for i in range(flutes):
+        c = -w / 2 + pitch * (i + 0.5)
+        xs += [c + r * sin(t * pi / 2) for t in turn]
+    xs.append(w / 2)
+    ends = [r * (1 - cos(k * pi / 10)) for k in range(6)]
+    run = top - foot - 2 * r
+    n = max(1, round(run / 0.12))
+    zs = [low, foot - 0.004] + [foot + e for e in ends] + [foot + r + run * k / n for k in range(1, n)] + [top - e for e in ends[::-1]] + [top + 0.004, high]
+    # Flats and hollows apart, so the arrises between them stay sharp.
+    strips = [[xs[0], xs[1]]]
+    for i in range(flutes):
+        a = 1 + 9 * i
+        strips += [xs[a : a + 9], [xs[a + 8], xs[a + 9]]]
+    verts, faces = [], []
+
+    def sheet(rows):
+        a, k = len(verts), len(rows[0])
+        verts.extend(p for row in rows for p in row)
+        faces.extend((a + j * k + i, a + j * k + i + 1, a + (j + 1) * k + i + 1, a + (j + 1) * k + i) for j in range(len(rows) - 1) for i in range(k - 1))
+
+    for n_, strip in enumerate(strips):
+        rows = []
+        for z in zs:
+            # How far into a rounded end this row lies.
+            v = max(0.0, foot + r - z, z - (top - r))
+            mid = (strip[0] + strip[-1]) / 2
+            rows.append([(x, -d + (deep * max(0.0, 1 - ((x - mid) ** 2 + v * v) / (r * r)) ** 0.5 if n_ % 2 else 0.0), z) for x in strip])
+        sheet(rows)
+    for s in (-1, 1):
+        side = [(s * w / 2, -d), (s * w / 2, -0.066)][::s]
+        sheet([[(*p, z) for p in side] for z in zs])
+    # The stone's bedding runs level across the hollows: a room that lays a
+    # stone picture on by which way a face looks would break it up on their
+    # curving sides, so the skin carries that picture's coordinates itself
+    # (metres times STONE_SPAN, each shaft cut from its own part of the bed).
+    global _shafts
+    _shafts += 1
+    du, dv = 0.05 + _shafts * 0.137 % 0.8, 0.05 + _shafts * 0.311 % 0.5
+    mesh(m.name, verts, faces, m, uv=[(du + (x - y) * STONE_SPAN, dv + z * STONE_SPAN) for x, y, z in verts])
+
+
+# A stone picture's coordinates per metre in _fluted's UVs. The room's shader
+# multiplies them up again (assets/js/second_copy/view.js: times 8, for 0.62
+# repeats a metre).
+STONE_SPAN = 0.62 / 8
+_shafts = 0
 
 
 def pedestal_half(w):
@@ -361,7 +415,8 @@ def picture_frame(w, h, z=1.5, field=None, mat_m=None, frame=None, image=None):
     if image:
         # 2 mm proud of the board behind it: closer, the two fight for
         # depth seen from across a room and the board's weave shows through.
-        box(0, -0.032, z, w, 0.004, h, mat_m, 0)
+        # Its edges stop short of the picture's, or they show as dashes.
+        box(0, -0.032, z, w - 0.008, 0.004, h - 0.008, mat_m, 0)
         studio.plane((0, -0.036, z), w, h, image[0], image[1])
     else:
         box(0, -0.032, z, w, 0.004, h, field, 0)
@@ -757,9 +812,9 @@ def steel_leaf(w, h, push=True, window=False, hand=1):
         # The lower panel stops under the push bar, the upper starts over it.
         for z0, z1 in ((0.39, 0.92),) + (() if window else ((1.1, h - 0.13),)):
             z, hh, ww = (z0 + z1) / 2, z1 - z0, w - 0.2
-            trim(c, s * 0.0275, z, ww, hh, 0.024, 0.01, m)
-            trim(c, s * 0.025, z, ww - 0.048, hh - 0.048, 0.012, 0.005, m)
-            box(c, s * 0.0245, z, ww - 0.15, 0.005, hh - 0.15, m, 0.002)
+            trim(c, s * 0.029, z, ww, hh, 0.03, 0.015, m)
+            trim(c, s * 0.0255, z, ww - 0.06, hh - 0.06, 0.016, 0.007, m)
+            box(c, s * 0.0265, z, ww - 0.17, 0.01, hh - 0.17, m, 0.005)
         box(c, s * 0.0233, 0.17, w - 0.05, 0.0016, 0.3, F.kick_steel, 0)
         for sx in (-1, 1):
             for z in (0.035, 0.17, 0.305):
@@ -934,12 +989,20 @@ def fire_extinguisher(card=True):
 def step_stool(h=0.42):
     """A round rolling step stool ("kick stool") for reaching top shelves."""
     mark("furniture", w=0.4, d=0.4, h=h)
-    lathe(0, 0, 0, [(0, 0.0), (0.2, 0.0), (0.2, 0.03), (0.14, h - 0.02), (0.15, h - 0.02), (0.15, h), (0, h)], F.cart_grey, n=32)
-    # Ribbed rubber tread, and the rubber bumper round the foot that
-    # makes it read as a kick stool rather than a bin.
-    cyl(0, 0, h + 0.004, 0.142, 0.008, F.black_plastic, n=32)
-    for r in (0.04, 0.075, 0.11):
-        ring(0, 0, h + 0.009, r, 0.005, F.black_plastic)
+    # Two steps: a wide skirt whose shoulder is the first tread, and a drum
+    # on it carrying the second, so it reads as a stool and not a bin.
+    s = h * 0.56
+    lathe(0, 0, 0, [(0, 0.0), (0.2, 0.0), (0.2, 0.03), (0.192, s - 0.012), (0.186, s), (0, s)], F.cart_grey, n=40)
+    lathe(0, 0, 0, [(0.142, s - 0.004), (0.142, h - 0.016), (0.147, h - 0.012), (0.147, h - 0.003), (0.143, h), (0, h)], F.cart_grey, n=40)
+    # Ribbed rubber on both treads, a steel band under the upper one, and
+    # the rubber bumper round the foot.
+    cyl(0, 0, h + 0.003, 0.138, 0.006, F.black_plastic, n=40)
+    for r in (0.03, 0.055, 0.08, 0.105, 0.128):
+        ring(0, 0, h + 0.006, r, 0.0032, F.rubber, n=40)
+    lathe(0, 0, 0, [(0.143, s - 0.002), (0.143, s + 0.005), (0.183, s + 0.005), (0.185, s - 0.002)], F.black_plastic, n=40)
+    for r in (0.153, 0.166, 0.178):
+        ring(0, 0, s + 0.005, r, 0.0026, F.rubber, n=48)
+    ring(0, 0, h - 0.0075, 0.147, 0.003, F.chrome, n=40)
     ring(0, 0, 0.03, 0.2, 0.014, F.black_plastic)
     for k in range(3):
         a = k * tau / 3
@@ -1423,7 +1486,20 @@ def crooked_knife():
     """A crooked knife (a carver's draw knife), handle along x: a curved
     steel blade lashed to a bent wooden handle with a thumb rest."""
     tube([(0.0, 0, 0.012), (0.06, 0, 0.014), (0.11, 0, 0.012), (0.14, 0, 0.022)], 0.008, F.cedar, bezier=True)
-    box(-0.04, 0, 0.01, 0.06, 0.006, 0.016, studio.steel, 0.001)
+    from props.exhibits import grid
+
+    # The blade runs straight out of the lashing and hooks up at its tip,
+    # bevelled to its edge along one side.
+    rows = []
+    for k in range(13):
+        t = k / 12
+        a = max(0.0, t - 0.45) / 0.55
+        x = 0.004 - 0.078 * t + 0.016 * a * a
+        z = 0.006 + 0.024 * a**1.7
+        half = 0.0075 * (1 - 0.55 * max(0.0, t - 0.8) / 0.2)
+        rows.append([(x, -half, z), (x, half * 0.4, z + 0.0014), (x, half, z + 0.0014), (x, half, z - 0.0006), (x, -half * 0.9, z - 0.0008)])
+    grid(rows, studio.steel, closed=True)
+    grid(rows[::-1], studio.steel, closed=True)
     for i in range(6):
         ring(-0.014 + i * 0.006, 0, 0.011, 0.0095, 0.0018, F.spruce_root, rot=(0, pi / 2, 0), n=12)
 
@@ -1690,10 +1766,12 @@ def diorama_window(w, h, depth, sill, backdrop=None, image=None, light_power=9.0
         else:
             studio.mesh("Backdrop", verts, faces, mat, True, uv=uv)
         if reflect:
-            # Turned over about the sill's level, and cut off at `reflect`.
-            t = (reflect + 0.1) / (z1 - z0)
-            under = [(x, y, 2 * sill - (z0 if z == z0 else z0 + (z1 - z0) * t)) for x, y, z in verts]
-            studio.mesh("Backdrop below", under, [f[::-1] for f in faces], mat, True, uv=[(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v * t) for u, v in uvs])
+            # Turned over about the sill's level and cut off at `reflect`:
+            # from the sill down, for above it the two would share one
+            # surface and the upside-down one show through in patches.
+            a, t = 0.1 / (z1 - z0), (reflect + 0.1) / (z1 - z0)
+            under = [(x, y, sill if z == z0 else sill - reflect) for x, y, z in verts]
+            studio.mesh("Backdrop below", under, [f[::-1] for f in faces], mat, True, uv=[(u0 + (u1 - u0) * u, v0 + (v1 - v0) * (t if v else a)) for u, v in uvs])
     else:
         studio.mesh("Backdrop", verts, faces, m, True)
     # The hidden lights, in the header, washing the scene and backdrop.
@@ -1750,6 +1828,8 @@ def trade_counter(w=3.4, d=0.72, h=0.96, seed=3):
     # Ends, boarded front to back.
     for sx in (-1, 1):
         box(sx * (w / 2 - 0.016), (yf + yb) / 2, (z0 + z1) / 2, 0.032, yb - yf + 0.02, z1 - z0, pine, 0.004)
+    # A kick board along the boards' feet, scuffed by boots.
+    box(0, yf - 0.021, 0.034, w - 0.02, 0.02, 0.066, pine, 0.004)
     # Back posts.
     for x in (-w / 2 + 0.06, 0.0, w / 2 - 0.06):
         box(x, yb - 0.025, (z0 + z1) / 2, 0.06, 0.05, z1 - z0, pine, 0.004)
@@ -2252,7 +2332,8 @@ def pelt_pack(w=0.5, d=0.36, layers=7, seed=3):
     p = 4.0
     for x in (-w * 0.22, w * 0.22):
         _cord_loop(w + 0.03, d + 0.03, h, p, 0, x, 0.0045, F.rawhide, lift=0.002)
-    _cord_loop(w + 0.03, d + 0.03, h, p, 1, 0.0, 0.0045, F.rawhide, lift=0.002)
+    # The long one rides over the ragged top hide right to its ends.
+    _cord_loop(w + 0.035, d + 0.03, h, 7.0, 1, 0.0, 0.0045, F.rawhide, lift=0.005)
 
 
 def _shoe_half(z, length, width):

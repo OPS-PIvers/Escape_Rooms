@@ -199,6 +199,14 @@ def lectern(w, title, body, size=0.026, title_size=0.04, band=None):
     with group((0, -0.012, 0.965), rot=(-0.62, 0, 0)):
         box(0, 0.03, -0.055, 0.09, 0.034, 0.07, bronze, 0.004)
         box(0, 0, 0, w + 0.034, 0.022, h + 0.034, bronze, 0.005)
+        # Its cast back: a raised rim, two ribs to the bracket, and the
+        # screws that hold the card.
+        trim(0, 0.0135, 0, w + 0.03, h + 0.03, 0.016, 0.006, aged)
+        for sx in (-1, 1):
+            box(sx * w * 0.22, 0.0145, 0, 0.012, 0.009, h, aged, 0.002)
+            for sz in (-1, 1):
+                lathe(sx * (w / 2 - 0.022), 0.011, sz * (h / 2 - 0.022), [(0, 0.004), (0.006, 0.003), (0.0075, 0)], brass, n=16, rot=(-pi / 2, 0, 0))
+        box(0, 0.017, -0.055, w * 0.44, 0.008, 0.016, aged, 0.002)
         box(0, -0.0125, 0, w, 0.004, h, F.board_field, 0.001)
         top = h / 2
         box(0, -0.0147, top - 0.011, w, 0.0006, 0.022, band or bronze, 0)
@@ -230,10 +238,11 @@ def ashlar(x, y, w, d, h, seed=4):
     grid(rows, F.limestone, smooth=False)
 
 
-def trowel(blade=0.13, wide=0.082):
+def trowel(blade=0.13, wide=0.082, m=None):
     """A mason's pointing trowel lying flat, heel at the origin, its blade
     running to -Y and its handle to +Y: a forged steel blade a little
     dished, a cranked tang and a turned ash handle with a steel ferrule."""
+    m = m or F.worn_steel
     n = 16
     top, foot = [], []
     for j in range(n + 1):
@@ -246,8 +255,8 @@ def trowel(blade=0.13, wide=0.082):
             row.append((half * u, y, 0.0022 + 0.0016 * u * u))
         top.append(row)
         foot.append([(x, y, z - 0.0018) for x, y, z in row])
-    grid(top, F.worn_steel)
-    grid([r[::-1] for r in foot], F.worn_steel)
+    grid(top, m)
+    grid([r[::-1] for r in foot], m)
     tube([(0, -0.03, 0.004), (0, 0.006, 0.0065), (0, 0.02, 0.022), (0, 0.032, 0.03), (0, 0.044, 0.031)], 0.0036, F.worn_steel, bezier=True)
     lathe(0, 0.04, 0.031, [(0, 0), (0.0072, 0), (0.0082, 0.002), (0.0082, 0.014), (0.0072, 0.016), (0, 0.016)], brass, n=28, rot=(-pi / 2, 0, 0))
     lathe(0, 0.055, 0.031, [(0, 0), (0.0078, 0), (0.0115, 0.02), (0.0128, 0.042), (0.0112, 0.064), (0.0092, 0.076), (0.0118, 0.088), (0.0112, 0.096), (0.006, 0.1), (0, 0.1005)], F.pine_wood, n=32, rot=(-pi / 2, 0, 0))
@@ -682,7 +691,7 @@ def folded_letter(w=0.17, d=0.11, hand=None, lines=()):
     grid(rows[::-1], F.pages)
     if lines and hand:
         for i, line in enumerate(lines):
-            studio.text(line, -w / 2 + 0.012, d / 2 - 0.016 - i * d / (len(lines) + 1.4), 0.0062, d / (len(lines) + 1.4) * 0.95, F.strap, hand, rot=(0, 0, 0), align="LEFT")
+            studio.text(line, -w / 2 + 0.012, d / 2 - 0.016 - i * d / (len(lines) + 1.4), 0.0062, d / (len(lines) + 1.4) * 1.02, F.iron_gall, hand, rot=(0, 0, 0), align="LEFT")
 
 
 def _star(cx, cz, r, y, m):
@@ -951,8 +960,19 @@ def emigrant_chest(w=0.98, d=0.54, h=0.52, paint=None, name="", year="", lid="do
             box(sx * (w / 2 + 0.006) - sx * 0.03, sy * (d / 2 + 0.011), body * 0.55, 0.07, 0.006, 0.034, studio.iron, 0.002, rot=(-sy * 0.05, 0, 0))
         ring(sx * (w / 2 + 0.03), 0, body * 0.55, 0.05, 0.008, studio.iron, rot=(pi / 2 - 0.1, 0, pi / 2), n=28)
         box(sx * (w / 2 + 0.013), 0, body * 0.55 + 0.05, 0.012, 0.05, 0.04, studio.iron, 0.003)
-    lathe(0, -d / 2 - 0.013, body * 0.72, [(0, 0.004), (0.042, 0.004), (0.05, 0)], studio.iron, n=32, rot=(pi / 2 + 0.05, 0, 0))
-    box(0, -d / 2 - 0.0185, body * 0.72 - 0.004, 0.006, 0.002, 0.022, F.slot_dark, 0)
+    # The lock: a bright steel plate on an iron one, its keyhole, and the
+    # lid's hasp hooked down over it.
+    with group((0, -d / 2 - 0.0125, body * 0.66), rot=(0.05, 0, 0)):
+        lathe(0, 0, 0, [(0, 0.003), (0.055, 0.003), (0.06, 0)], studio.iron, n=40, rot=(pi / 2, 0, 0))
+        lathe(0, -0.003, 0, [(0, 0.003), (0.041, 0.003), (0.045, 0)], F.worn_steel, n=40, rot=(pi / 2, 0, 0))
+        for k in range(4):
+            a = pi / 4 + k * pi / 2
+            ball(0.05 * cos(a), -0.0032, 0.05 * sin(a), 0.0048, 0.0026, 0.0048, F.worn_steel, n=10)
+        lathe(0, -0.006, -0.006, [(0, 0.0006), (0.0075, 0.0006)], F.slot_dark, n=20, rot=(pi / 2, 0, 0))
+        box(0, -0.0063, -0.0205, 0.0062, 0.0006, 0.02, F.slot_dark, 0)
+        # Hasp and staple.
+        box(0, -0.0085, 0.062, 0.03, 0.005, 0.082, studio.iron, 0.002)
+        ring(0, -0.012, 0.03, 0.0085, 0.0028, studio.iron, rot=(0, pi / 2, 0), n=20)
     if name:
         with group((0, -d / 2 - 0.0085, body * 0.43), rot=(0.05, 0, 0)):
             # Paint, so it throws no shade on the front it lies on.
@@ -1100,10 +1120,11 @@ def baggage_wagon(l=2.5, w=1.05, deck=0.78, name="BAGGAGE"):
         gap = deck - 0.14 - (r + 0.065)
         for sy in (-1, 1):
             y = sy * (w / 2 - 0.23)
+            # The longest leaf on top, the shorter ones nested under it.
             for k in range(4):
-                h = 0.012
+                h = 0.0095
                 half = 0.3 - k * 0.055
-                pts = [(x + half * t, y, r + 0.075 + k * h + min(gap, 0.1) * t * t * (half / 0.3)) for t in (-1, -0.7, -0.35, 0, 0.35, 0.7, 1)]
+                pts = [(x + half * t, y, r + 0.075 + (3 - k) * h + min(gap, 0.1) * (t * half / 0.3) ** 2) for t in (-1, -0.7, -0.35, 0, 0.35, 0.7, 1)]
                 strap(pts, 0.05, studio.iron, 0.009)
             box(x, y, r + 0.07 + gap / 2, 0.06, 0.05, max(0.03, gap - 0.05), green, 0.004)
             with group((x, sy * (w / 2 + 0.03), r), rot=(0, 0.2 * sy, 0) if sy < 0 else (0, 0.35, pi)):
@@ -1622,20 +1643,34 @@ def pine_log(r=0.22, l=1.9, seed=1, stamp="", bark=None, wrap=None):
     grid(rows, bark or F.bark_pine, closed=True, uv=uv)
     for x, s in ((-l / 2, -1), (l / 2, 1)):
         k = 1.0 if s < 0 else 0.95
-        prof = [(0, 0.004), (r * k * 0.885, 0.004), (r * k * 0.9, -0.006)]
-        lathe(x, 0, r, prof, F.log_end, n=56, rot=(0, s * pi / 2, 0))
+        # The saw's cut, right through the bark: a rough rim of it round
+        # the wood, both faces cut from the bark's own last ring.
+        rim = rows[0 if s < 0 else -1]
+        heart = 0.965 * min(hypot(y, z - r) for _, y, z in rim)
+
+        def inward(t):
+            """t = 1 at the bark's outside, 0 where the wood begins."""
+            out = []
+            for _, y, z in rim:
+                k_ = t + (1 - t) * heart / hypot(y, z - r)
+                out.append((x, y * k_, r + (z - r) * k_))
+            return out
+
+        wood_ = [[(x, y * t, r + (z - r) * t) for _, y, z in inward(0)] for t in (1, 0.8, 0.55, 0.3, 0.01)]
+        for face, m_ in (([inward(1), inward(0.5), inward(0)], F.bark_pine), (wood_, F.log_end)):
+            grid(face if s > 0 else face[::-1], m_, closed=True)
         q = 0
         rr = 0.012
-        while rr < r * k * 0.87:
-            lathe(x + s * 0.0044, 0, r, [(rr, 0), (rr + 0.0016, 0)], F.pine_ring, n=56, rot=(0, s * pi / 2, 0))
+        while rr < r * k * 0.8:
+            lathe(x + s * 0.0004, 0, r, [(rr, 0), (rr + 0.0016, 0)], F.pine_ring, n=56, rot=(0, s * pi / 2, 0))
             rr += 0.008 + 0.012 * rnd.random() * (1 + q * 0.05)
             q += 1
         # Checks where the end has dried.
         for _ in range(3):
             a = rnd.uniform(0, tau)
-            bar((x + s * 0.0045, 0.02 * cos(a), r + 0.02 * sin(a)), (x + s * 0.0045, r * 0.7 * cos(a + 0.05), r + r * 0.7 * sin(a + 0.05)), 0.0013, F.pine_ring, n=6)
+            bar((x, 0.02 * cos(a), r + 0.02 * sin(a)), (x, r * 0.7 * cos(a + 0.05), r + r * 0.7 * sin(a + 0.05)), 0.0013, F.pine_ring, n=6)
         if stamp:
-            with group((x + s * 0.0062, 0, r), rot=(0, 0, s * pi / 2)):
+            with group((x + s * 0.0016, 0, r), rot=(0, 0, s * pi / 2)):
                 studio.text(stamp, r * 0.28, 0, r * 0.3, 0.085, F.strap, "Sans-Bold")
 
 
@@ -1771,6 +1806,13 @@ def flour_sack(w=0.34, d=0.2, h=0.52, brand="FLOUR", m=None, seed=1):
     rnd = Random(seed)
     p = [rnd.uniform(0, tau) for _ in range(5)]
     n, rings, full = 72, 26, h - 0.035
+    lean, tilt = rnd.uniform(0.045, 0.06), rnd.choice((-1, 1)) * rnd.uniform(0.018, 0.026)
+
+    def slumped(x, y, z):
+        """The top third lolls back and one ear of the seam sits low."""
+        t = max(0.0, z / h - 0.52) / 0.48
+        return (x + tilt * 0.5 * t * t, y + lean * t * t, z - tilt * (x / (w / 2)) * t * t - 0.35 * lean * t**3)
+
     rows = []
     for j in range(rings + 1):
         v = j / rings
@@ -1790,7 +1832,7 @@ def flour_sack(w=0.34, d=0.2, h=0.52, brand="FLOUR", m=None, seed=1):
             slump = sin(v * 34 + 2.2 * sin(a + p[2]) + p[3]) * 0.0042 * max(0.0, 1 - abs(v - 0.2) / 0.2)
             dent = 0.004 * sin(3 * a + p[4]) * sin(v * 7 + p[1]) * (1 - flat)
             k = 1 + (fan + slump + dent) / (0.5 * d) * (1 - 0.7 * flat)
-            row.append((x * (1 + 0.25 * (k - 1)), y * k + 0.003 * sin(x * 60 + p[0]) * flat, v * full))
+            row.append(slumped(x * (1 + 0.25 * (k - 1)), y * k + 0.003 * sin(x * 60 + p[0]) * flat, v * full))
         rows.append(row)
     grid(rows, m, closed=True)
     grid([[(q[0] * 0.02, q[1] * 0.02, 0.0) for q in rows[0]], rows[0]], m, closed=True)
@@ -1801,12 +1843,12 @@ def flour_sack(w=0.34, d=0.2, h=0.52, brand="FLOUR", m=None, seed=1):
         for i in range(29):
             x = -w * 0.462 + w * 0.924 * i / 28
             loop.append((x * (1 + 0.012 * j), -t + 0.003 * sin(x * 60 + p[0]) + 0.0016 * sin(x * 150 + j), z + 0.005 * (abs(2 * x / w) ** 6) * j))
-        hem.append(loop + [(x, y + 2 * t, z) for x, y, z in loop[::-1]])
+        hem.append([slumped(*q) for q in loop + [(x, y + 2 * t, z) for x, y, z in loop[::-1]]])
     grid(hem, m, closed=True)
     for i in range(22):
         x = -w * 0.44 + w * 0.88 * i / 21
         y = 0.003 * sin(x * 60 + p[0])
-        bar((x - 0.005, y - 0.0056, full + 0.017), (x + 0.004, y - 0.0056, full + 0.019), 0.0013, F.rope_hemp, n=6)
+        bar(slumped(x - 0.005, y - 0.0056, full + 0.017), slumped(x + 0.004, y - 0.0056, full + 0.019), 0.0013, F.rope_hemp, n=6)
     y = -d * 0.468 - 0.003
     ring(0, y + 0.002, h * 0.42, 0.098, 0.0024, F.band_3, rot=(pi / 2, 0, 0), n=48)
     studio.text(brand, 0, y - 0.0012, h * 0.42, 0.062, F.band_3, "Serif-Bold")
@@ -2054,11 +2096,11 @@ def mill_model(w=1.18, d=0.4, h=0.56, picture=None):
                 box(xm, y, z - 0.011, W - t, 0.009, 0.01, F.barrel_oak, 0)
     # What each floor did, on a small plate at the end of its beam.
     for f, name in enumerate(("PACKING", "ROLLERS", "PURIFIERS", "SIFTING REELS", "WHEAT BINS", "DUST COLLECTORS")):
-        pw = width(name, 0.0098, "Sans-Bold") * 1.05 + 0.012
+        pw = width(name, 0.0132, "Sans-Bold") * 1.05 + 0.014
         z = base + (f + 1) * fh - 0.0085 if f < floors - 1 else zr - 0.006
         px = x1 - t - 0.004 - pw / 2
-        box(px, y0 + 0.0085, z, pw, 0.003, 0.0135, F.label_card, 0.0004)
-        studio.text(name, px, y0 + 0.0065, z, 0.0098, studio.black, "Sans-Bold")
+        box(px, y0 + 0.0085, z, pw, 0.003, 0.0178, F.label_card, 0.0004)
+        studio.text(name, px, y0 + 0.0065, z, 0.0132, studio.black, "Sans-Bold")
     # Power: the turbine in its pit under the floor, bevel gears, the line
     # shaft along the ground floor, belts up through the building.
     tx, ty = x0 + 0.09, y0 + 0.03
@@ -2181,7 +2223,7 @@ def mill_model(w=1.18, d=0.4, h=0.56, picture=None):
         off = abs(y - middle) / reach
         streak = 0.5 * sin((y - middle) * 620 + 2.4 * sin(x * 23) + 1.3 * sin(x * 61)) + 0.32 * sin(x * 118 + 340 * y) + 0.24 * sin(x * 47 - 510 * y + 1.0)
         boil = 0.9 * max(0.0, 1 - hypot(x - tx, (y + 0.112) * 1.6) / 0.05)
-        return 1.5 * boil + 0.66 * streak + 0.02 - 0.85 * run - 0.75 * off**2 + 0.35 * (1 - run)
+        return 1.7 * boil + 0.5 * streak + 0.1 - 2.6 * run - 0.75 * off**2 + 0.35 * (1 - run)
 
     def under(x, y):
         a = 0.016 * sin(x * 160 + 40 * sin(y * 40)) + 0.012 * sin(x * 60 - y * 320)
@@ -2670,8 +2712,8 @@ def cabinet_radio(w=0.68, d=0.36, h=1.04, dial="radio-dial"):
             r0 = 0.058
             bar((r0 * cos(a), f - 0.0032, 0.79 + r0 * sin(a)), (0.07 * cos(a), f - 0.0032, 0.79 + 0.07 * sin(a)), 0.0009, studio.ink, n=6)
             if k % 2 == 0:
-                studio.text(str(55 + (k // 2) * 21), 0.046 * cos(a), f - 0.0034, 0.79 + 0.046 * sin(a), 0.0135, studio.ink, "Sans-Bold")
-        studio.text("KILOCYCLES", 0, f - 0.0034, 0.742, 0.0095, studio.ink, "Sans-Bold")
+                studio.text(str(55 + (k // 2) * 21), 0.0445 * cos(a), f - 0.0034, 0.79 + 0.0445 * sin(a), 0.0175, studio.ink, "Sans-Bold")
+        studio.text("KILOCYCLES", 0, f - 0.0034, 0.7345, 0.0118, studio.ink, "Sans-Bold")
         lathe(0, f - 0.002, 0.64, [(0.03, 0), (0.03, 0.01), (0.024, 0.026), (0.0, 0.028)], F.bakelite, n=36, rot=rot)
         for k in range(18):
             a = tau * k / 18
@@ -2739,7 +2781,7 @@ def club_chair(m=None, w=0.86, d=0.86):
                 faces.append((k, c2, c) if sx > 0 else (k, c, c2))
         mesh(m.name, verts, faces, m, True)
         tube(front, 0.0065, F.mohair_dark, closed=True)
-        lathe(cx, -d / 2 - 0.004, 0.532, [(0, 0.012), (0.016, 0.009), (0.022, 0)], F.mohair_dark, n=20, rot=(pi / 2, 0, 0))
+        lathe(cx, -d / 2 - 0.004, 0.532, [(0, 0.011), (0.011, 0.009), (0.017, 0.002), (0.018, -0.004)], m, n=24, rot=(pi / 2, 0, 0))
     _channel_back(w, d, m)
 
 
@@ -3161,6 +3203,9 @@ def console_television(w=1.12, d=0.44, h=0.82, screen="tv-screen", knob="tv-knob
         lathe(sc, y - 0.0095, kz, [(0.036, 0.0235), (0.036, 0.026), (0, 0.026)], brass, n=40, rot=rot)
         box(sc, y - 0.041, kz, 0.013, 0.014, 0.064, F.bakelite, 0.004)
         box(sc, y - 0.0484, kz + 0.02, 0.003, 0.001, 0.018, F.enamel_white, 0)
+        # The pointer on its skirt, close by the numbers, so it reads right
+        # from above too.
+        mesh(F.enamel_white.name, [(sc - 0.0042, y - 0.0205, kz + 0.0385), (sc + 0.0042, y - 0.0205, kz + 0.0385), (sc, y - 0.0145, kz + 0.0545), (sc, y - 0.0095, kz + 0.04)], [(0, 1, 2), (0, 2, 3), (2, 1, 3)], F.enamel_white)
     for k in (-1, 0, 1):
         lathe(sc + k * 0.055, y - 0.006, leg + 0.365, [(0.013, 0), (0.013, 0.008), (0.01, 0.014), (0, 0.015)], brass, n=24, rot=rot)
     # Rabbit ears.
@@ -3203,7 +3248,7 @@ def pole_lamp(h=2.05, watts=5.0):
     lathe(0, 0, 0, [(0, 0), (0.15, 0), (0.15, 0.016), (0.02, 0.026), (0, 0.026)], brass, n=48)
     bar((0, 0, 0.02), (0, 0, h), 0.0105, brass, n=20)
     ball(0, 0, h, 0.016, 0.016, 0.016, brass, n=20)
-    for k, (z, a, m) in enumerate(((h - 0.14, -2.5, F.vinyl_orange), (h - 0.44, -0.7, F.enamel_white), (h - 0.74, -1.75, F.enamel_green))):
+    for k, (z, a, m) in enumerate(((h - 0.14, 1.85, F.vinyl_orange), (h - 0.44, 0.85, F.enamel_white), (h - 0.74, 0.0, F.enamel_green))):
         d = (cos(a), sin(a))
         bar((0, 0, z), (d[0] * 0.07, d[1] * 0.07, z), 0.006, brass, n=12)
         with group((d[0] * 0.085, d[1] * 0.085, z), rot=(0, 0, a + pi / 2)):
@@ -3467,9 +3512,10 @@ def quadriga(x, y, z, m):
     bar((x + 0.003, y + 0.015, z + 0.033), (x + 0.011, y + 0.009, z + 0.043), 0.0012, m, n=8)
 
 
-def guest_book(h=0.98):
+def guest_book(h=0.98, entries=(), hand=None):
     """An oak stand with a big open guest book and a pen on a chain, for a
-    visitor at -Y. mark('furniture')."""
+    visitor at -Y; `entries` are written down its two pages in `hand`.
+    mark('furniture')."""
     mark("furniture", w=0.62, d=0.46, h=h + 0.1)
     box(0, 0, 0.03, 0.46, 0.36, 0.06, ebony, 0.01)
     box(0, 0, 0.09, 0.34, 0.26, 0.06, oak, 0.012)
@@ -3507,6 +3553,11 @@ def guest_book(h=0.98):
                     pts.append((sx * 0.268 * t, 0.0234 + 0.021 * (1 - (1 - t) ** 3.2) * (1 - 0.35 * t)))
                 rows = [[(x, yy + dy, z) for x, z in pts] for dy in (-0.0005, 0.0005)]
                 grid(rows if sx > 0 else rows[::-1], F.rule_blue)
+        # One entry to every second line, each in its own size and slant.
+        for k, line in enumerate(entries):
+            sx, row = (-1, k) if k < 4 else (1, k - 4)
+            size = min(0.021, 0.215 / max(0.001, width(line, 1.0, hand))) * (1 - 0.06 * (k * 5 % 3))
+            studio.text(line, -0.25 if sx < 0 else 0.03, 0.138 - row * 0.07, 0.0396, size, F.iron_gall if k % 3 else studio.ink, hand, rot=(0, 0, 0.012 * (k % 3 - 1)), align="LEFT")
         lathe(0.31, -0.02, 0.018, [(0, 0), (0.004, 0), (0.0055, 0.03), (0.0055, 0.12), (0, 0.13)], studio.black, n=14, rot=(-1.45, 0, 0.0))
 
 

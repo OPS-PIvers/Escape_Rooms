@@ -377,7 +377,7 @@ Every phase goes through `.claude/skills/verify-room/SKILL.md` until all gates p
 | `local.py`, `shared.py`, `words.py` | Lettering, finishes and helpers; values the set and the game share; every wall text (written out for the game as `assets/js/second_copy/words.js`) |
 | `stage.py` | Rules, light, texel density and the layout check |
 | `atlas.py` | Packs `pictures/` onto the sheets the game loads |
-| `walkmap.py`, `env.py` | The walkable grid (`assets/second_copy/walk.json`) and the reflection probe |
+| `walkmap.py`, `env.py` | The walkable grid and where furniture feet stand, for their contact shadows (`assets/second_copy/walk.json`), and the reflection probe |
 | `catalog.py` | The museum contact sheet |
 
 New props are in the shared kit, `art/kit/props/museum.py` and `art/kit/props/exhibits.py`, and listed in `art/CATALOG.md`. `SECOND_COPY_ONLY=g4,hall` builds only those parts for a quick look.

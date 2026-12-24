@@ -24,14 +24,14 @@ function caseNote(ctx, w, h) {
   // A canary sticky note (flat colour; the room's light does the rest).
   ctx.fillStyle = "#f3e48a";
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = ctx.strokeStyle = "rgba(28, 58, 165, 0.95)";
-  ctx.lineWidth = 0.5;
+  ctx.fillStyle = ctx.strokeStyle = "#12267a";
+  ctx.lineWidth = 0.9;
   ctx.textBaseline = "alphabetic";
   NOTE.forEach((line, i) => {
     ctx.save();
-    ctx.translate(i === NOTE.length - 1 ? w - 96 : 16 + random() * 4, 34 + i * 28.5 + (random() - 0.5) * 2.5);
+    ctx.translate(i === NOTE.length - 1 ? w - 96 : 14 + random() * 4, 38 + i * 32 + (random() - 0.5) * 2.5);
     ctx.rotate(-0.014 + (random() - 0.5) * 0.012);
-    ctx.font = `${i ? 19 : 23}px "${NOTE_HAND}", cursive`;
+    ctx.font = `${i ? 23 : 28}px "${NOTE_HAND}", cursive`;
     ctx.strokeText(line, 0, 0);
     ctx.fillText(line, 0, 0);
     ctx.restore();
@@ -388,7 +388,7 @@ export function props(scene, parts, uniforms) {
   // away once a copy is in the case (update below).
   // It sits over the empty mount, where the copy is to go, in the pool of
   // the case light.
-  const STICKY = [0.127, 0.076];
+  const STICKY = [0.152, 0.102];
   const NOTE_AT = [0.06, 0.04];
   const noteGeo = new T.PlaneGeometry(STICKY[0], STICKY[1], 12, 8);
   const pos = noteGeo.attributes.position;
@@ -416,7 +416,7 @@ export function props(scene, parts, uniforms) {
     .load()
     .then((face) => {
       document.fonts.add(face);
-      noteInk.map = canvasMap(381, 228, caseNote, 4);
+      noteInk.map = canvasMap(380, 255, caseNote, 4);
       cardInk.map = canvasMap(300, 165, indexCard(RELIEF_CARD, 3), 4);
       cardInk.needsUpdate = true;
       ledgerInk.map = canvasMap(300, 165, indexCard(LEDGER_CARD, 5), 4);
@@ -567,7 +567,9 @@ export function props(scene, parts, uniforms) {
         const h = holders[id];
         if (s[h.flag]) {
           h.group.add(m);
-          m.position.set(h.x, 0, 0);
+          // Clear of the drawer's felt, which its thin card would sink into
+          // at a distance.
+          m.position.set(h.x, 0.0018, 0);
           m.rotation.set(-HALF, 0, h.turn);
           m.scale.setScalar(1);
           m.visible = true;

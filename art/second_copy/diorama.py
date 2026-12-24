@@ -22,7 +22,7 @@ gives the crest, its light and shade the relief. The ground carries a CC0
 photograph of tundra seen from the air.
 """
 
-from math import cos, exp, hypot, pi, sin
+from math import atan2, cos, exp, hypot, pi, sin
 from pathlib import Path
 
 import atlas
@@ -124,7 +124,7 @@ class Scene:
             z = -0.05 + (z + 0.05) * _smooth((d + 0.12) / 0.26)
         # The kettle pond: a round hollow.
         kx, ky, kr = self.KETTLE
-        k = hypot(x - kx, y - ky)
+        k = self.pond(x, y)
         if k < kr:
             z -= 0.06 * (1 - k / kr) ** 1.5
         # Down to a thin edge at the front of the case. At the right end,
@@ -133,9 +133,17 @@ class Scene:
         end = _smooth((x / (self.w / 2) - 0.78) / 0.16)
         return 0.004 + (z + 0.03 * end - 0.004) * _smooth((y - self.y0) / (0.12 - 0.095 * end))
 
+    def pond(self, x, y):
+        """How far out from the kettle pond's middle, on a wandering shore
+        longer than it is deep."""
+        kx, ky, _ = self.KETTLE
+        dx, dy = (x - kx) / 1.35, (y - ky) / 0.95
+        a = atan2(dy, dx)
+        return hypot(dx, dy) * (1 + 0.13 * sin(2 * a + 0.7) + 0.09 * sin(3 * a + 2.1) + 0.05 * sin(7 * a))
+
     def kettle_level(self):
         kx, ky, kr = self.KETTLE
-        return self.ground(kx + kr * 0.55, ky) - 0.004
+        return self.ground(kx + kr * 0.7, ky) - 0.004
 
 
 class Rocks:
@@ -212,7 +220,9 @@ def build(w, depth, wall_t=0.3):
 
     def tundra(x, y):
         fold = abs((x + w / 2 + 0.02) / (w / 2 + 0.02) - 1.0)
-        return (u0 + (u1 - u0) * min(1.0, (y - sc.y0) / 1.16), v0 + (v1 - v0) * min(1.0, max(0.0, fold)))
+        # The picture climbs with the ground, or it would streak down the
+        # steep front edge at the right.
+        return (u0 + (u1 - u0) * min(1.0, max(0.0, y - sc.y0 + sc.ground(x, y)) / 1.3), v0 + (v1 - v0) * min(1.0, max(0.0, fold)))
 
     mesh("Diorama ground", [verts[k] for k in used], [tuple(remap[k] for k in f) for f in faces], F.tundra_ground, True, uv=[tundra(verts[k][0], verts[k][1]) for k in used])
     # The cut cells apart, for the light chart's sake (as in _water).
@@ -245,7 +255,7 @@ def build(w, depth, wall_t=0.3):
         mesh("Diorama bank below", under, tiles, F.tundra_ground, True, uv=tint)
     kx, ky, kr = sc.KETTLE
     lv = sc.kettle_level()
-    _water(lambda x, y: sc.ground(x, y) - lv if hypot(x - kx, y - ky) < kr else 1.0, kx - kr, kx + kr, ky - kr, ky + kr, 0.006, level=lv, m=F.kettle_water)
+    _water(lambda x, y: sc.ground(x, y) - lv if sc.pond(x, y) < kr else 1.0, kx - 1.7 * kr, kx + 1.7 * kr, ky - 1.3 * kr, ky + 1.3 * kr, 0.006, level=lv, m=F.kettle_water)
 
     def dry(x, y, margin=0.004):
         return sc.ice(x, y) < 0 and sc.ground(x, y) > sc.WATER + margin and hypot(x - kx, y - ky) > kr * 0.8

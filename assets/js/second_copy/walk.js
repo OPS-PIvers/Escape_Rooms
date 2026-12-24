@@ -26,6 +26,9 @@ export const PLAN = {
 };
 
 let grid = null;
+// Where legs, bases and trunks stand (walkmap.py): x, y, half sizes, turn,
+// 1 for a round one, and the height of the floor under it.
+export const feet = () => grid?.feet || [];
 export async function loadFloor(url = "assets/second_copy/walk.json") {
   const data = await (await fetch(asset(url))).json();
   const cells = new Uint8Array(data.nx * data.ny);

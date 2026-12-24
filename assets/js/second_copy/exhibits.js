@@ -9,6 +9,7 @@ import { asset } from "../archiveModel.js";
 import { PLATES, CAUSES, TOWNS, LETTERS, LINES, SETTLED } from "./case.js";
 import { plateText, plateTint, causeText, programText, slipText, STATIONS } from "./story.js";
 import { at, card, frame, glassMaterial, named, vitrineGlass, wrapped } from "./rig.js";
+import { feet } from "./walk.js";
 
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SANS = "system-ui, 'Segoe UI', Arial, sans-serif";
@@ -281,13 +282,72 @@ function wheelTracks() {
         // where the wheels had less to leave behind.
         float d=mod(v.x,1000.);
         float run=1.-.45*smoothstep(4.,34.,d);
-        float patchy=smoothstep(.12,.5,drift(d*1.9)*.65+drift(d*7.3)*.35+run*.32);
-        float a=smoothstep(0.,1.,v.y)*run*patchy*wet;
+        float patchy=smoothstep(.2,.72,drift(d*1.3)*.5+drift(d*5.1)*.3+drift(d*17.)*.2+run*.3);
+        // The rubber lifts off in places, so the track's edge frays.
+        float a=smoothstep(.55*drift(d*31.+9.)*(1.-.5*run),1.,v.y)*run*patchy*wet;
         gl_FragColor=vec4(mix(vec3(1.),vec3(.76,.725,.69),a),1.);
       }`,
   });
   const m = named(new T.Mesh(g, material), "wheel-tracks");
   m.renderOrder = 1;
+  return m;
+}
+
+// ---- Contact shadows --------------------------------------------------------------------
+// The baked light is a few centimetres to a texel: enough for a table's
+// shadow, too coarse for the dark line under a chair leg. Each foot the
+// model stands on (walkmap.py) gets a soft one here, all in one mesh.
+function contactShadows() {
+  const pos = [],
+    local = [],
+    size = [],
+    index = [];
+  for (const [x, y, w, d, turn, round, level] of feet()) {
+    const spread = Math.min(0.055, 0.022 + 0.3 * Math.min(w, d));
+    const c = Math.cos(turn),
+      s = Math.sin(turn);
+    const base = pos.length / 3;
+    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const u = i * (w + spread),
+        v = j * (d + spread);
+      const p = at(x + u * c - v * s, y + u * s + v * c, level + 0.0025);
+      pos.push(p.x, p.y, p.z);
+      local.push(u, v, spread);
+      size.push(w, d, round ? Math.min(w, d) : Math.min(0.008, w, d));
+    }
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("local", new T.Float32BufferAttribute(local, 3));
+  g.setAttribute("size", new T.Float32BufferAttribute(size, 3));
+  g.setIndex(index);
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    blending: T.MultiplyBlending,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    vertexShader: `attribute vec3 local,size;
+      varying vec3 p,q;
+      void main(){
+        p=local;q=size;
+        gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `varying vec3 p,q;
+      void main(){
+        // How far outside the foot's outline, its corners rounded by q.z.
+        vec2 e=abs(p.xy)-q.xy+q.z;
+        float out_=length(max(e,0.))+min(max(e.x,e.y),0.)-q.z;
+        float a=1.-smoothstep(0.,1.,clamp(out_/p.z,0.,1.));
+        gl_FragColor=vec4(mix(vec3(1.),vec3(.4,.34,.3),a*a),1.);
+      }`,
+  });
+  const m = named(new T.Mesh(g, material), "contact-shadows");
+  m.renderOrder = 1;
+  m.raycast = () => {};
   return m;
 }
 
@@ -487,7 +547,7 @@ export function exhibits(root, parts, uniforms) {
         // lines, left out where they are finer than the screen's pixels.
         float line=.93+.07*sin(v.y*1500.)*clamp(1.6-fwidth(v.y)*900.,0.,1.);
         float type=texture2D(words,v).r;
-        vec3 c=mix(vec3(.17,.24,.33),vec3(.36,.47,.6),edge*(1.-.35*dot(q,q)))*line;
+        vec3 c=mix(vec3(.05,.08,.12),vec3(.4,.51,.64),edge*(1.-.62*dot(q,q)))*line;
         c=mix(c,vec3(.93,.97,1.),type*.95);
         gl_FragColor=vec4(c,.97*smoothstep(0.,.25,edge));
         #include <colorspace_fragment>
@@ -504,9 +564,9 @@ export function exhibits(root, parts, uniforms) {
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = "#fff";
       ctx.textAlign = "center";
-      ctx.font = `700 34px ${SANS}`;
-      wrapped(ctx, programText[k].title.toUpperCase(), w - 90).forEach((l, i) => ctx.fillText(l, w / 2, h * 0.47 + i * 42));
-      ctx.font = `500 21px ${SANS}`;
+      ctx.font = `700 38px ${SERIF}`;
+      wrapped(ctx, programText[k].title, w - 80).forEach((l, i) => ctx.fillText(l, w / 2, h * 0.47 + i * 44));
+      ctx.font = `700 21px ${SERIF}`;
       ctx.fillText(programText[k].label.toUpperCase(), w / 2, h * 0.31);
       ctx.fillText("CHANNEL " + channel, w / 2, h * 0.84);
     }, 2, false));
@@ -544,6 +604,7 @@ export function exhibits(root, parts, uniforms) {
   }
 
   // ---- The hall
+  root.add(contactShadows());
   const tracks = wheelTracks();
   root.add(tracks);
 

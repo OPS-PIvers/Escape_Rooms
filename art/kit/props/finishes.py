@@ -143,10 +143,10 @@ SPECS = {
     "birch_umber": (material, ("Birch bark umber leather", "805234", 0.56), dict(speckle=55, micro=160)),
     # The canoe hull's bark: the same tones under their own names, which a
     # room's export rules can map to its bark picture.
-    "canoe_bark": (material, ("Canoe bark golden", "a2683f", 0.56), dict(speckle=55, micro=160)),
-    "canoe_tan": (material, ("Canoe bark tan", "93603a", 0.56), dict(speckle=55, micro=160)),
-    "canoe_umber": (material, ("Canoe bark umber", "805234", 0.56), dict(speckle=55, micro=160)),
-    "canoe_dark": (material, ("Canoe bark dark", "6f4529", 0.56), dict(speckle=55, micro=160)),
+    "canoe_bark": (material, ("Canoe bark golden", "a87b4c", 0.56), dict(speckle=55, micro=160)),
+    "canoe_tan": (material, ("Canoe bark tan", "9a6f45", 0.56), dict(speckle=55, micro=160)),
+    "canoe_umber": (material, ("Canoe bark umber", "865d3a", 0.56), dict(speckle=55, micro=160)),
+    "canoe_dark": (material, ("Canoe bark dark", "714b2d", 0.56), dict(speckle=55, micro=160)),
     "canoe_white": (material, ("Canoe bark white", "ddd3bf", 0.7), dict(speckle=55, micro=160)),
     "bark_streak": (material, ("Birch bark streak leather", "4b3222", 0.72), dict(speckle=20)),
     "lenticel": (material, ("Birch lenticel slate", "3b3430", 0.8), dict(speckle=20)),

@@ -305,6 +305,7 @@ const PICTURES = {
   "frame-g2-fort": ["Fort Snelling, about 1870", "The fort on its bluff, where the Minnesota River meets the Mississippi. From a stereograph card. Library of Congress."],
   "frame-g3-north": ["The first capitol, St. Paul", "Both conventions met in this building in 1857, in different rooms. Library of Congress."],
   "frame-g3-south": ["Alexander Ramsey", "The territory’s first governor. He signed for the United States at the treaties of 1851 and 1863. Library of Congress."],
+  "frame-g3-saint-paul": ["Saint Paul, August 1853", "The territory’s capital, seen from Dayton’s Bluff, on land from the 1837 treaty with the Dakota. The print says that four to five thousand people lived here. Library of Congress."],
   "frame-g3-west": ["Traverse des Sioux, 1851", "Dakota leaders and United States agents at the signing. Library of Congress."],
   "frame-g4-map": ["The field at Gettysburg", "Three days of battle: July 1, 2 and 3, 1863. On the second day the First Minnesota stood on Cemetery Ridge. Map by Theodore Ditterline, 1863. Library of Congress."],
   "frame-g5-flour": ["Packing flour, 1939", "A Minneapolis mill fills and sews its sacks. Farm Security Administration. Library of Congress."],

@@ -59,7 +59,9 @@ SHEET2 = {
     # bluff, 0.88 x 0.85 m; the Grand Portage map, 1.5 x 1.0 m; the
     # voyageur painting over the canoe, 2.0 x 1.0 m.
     "g2_scott.jpg": (0, 0, 1664, 943),
-    "g2_fort.jpg": (2048, 0, 3250, 1161),
+    "g2_fort.jpg": (2048, 0, 2668, 599),
+    # Gallery III: Saint Paul in 1853, 1.1 x 0.84 m.
+    "g3_saint_paul.jpg": (2048, 606, 2776, 1161),
     "g2_portage.jpg": (0, 1161, 1536, 2185),
     "g2_voyageurs.jpg": (1536, 1161, 3584, 2185),
     # Gallery IV: Ditterline's map of Gettysburg, 0.93 x 1.15 m.

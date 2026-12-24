@@ -29,7 +29,9 @@ const base = flag("--base", "http://127.0.0.1:8081/");
 const only = flag("--only", "");
 // --scale 2 for pictures a person will look at (the default 1 is for checks).
 const scale = Number(flag("--scale", "1")) || 1;
-// Game state set before every pose (a pose's own state still wins).
+// Game state set before every pose (a pose's own state still wins). A room's
+// entry in shots.json can hold a "state" for all its poses too, so pictures
+// don't depend on which game a random seed dealt.
 const always = JSON.parse(flag("--state", "{}"));
 const [room, outdir = path.join("/tmp/shots", args[0] || "")] = args;
 const rooms = JSON.parse(fs.readFileSync(path.join(__dirname, "shots.json"), "utf8"));
@@ -112,7 +114,7 @@ fs.mkdirSync(outdir, { recursive: true });
         else r.teleport(p.x, p.z, p.yaw, p.pitch || 0, !!p.crouch);
         r.mark?.();
       },
-      [spec.hook, { ...pose, reset: !!spec.reset && !!pose.state, state: { ...always, ...pose.state } }],
+      [spec.hook, { ...pose, reset: !!spec.reset && !!pose.state, state: { ...spec.state, ...always, ...pose.state } }],
     );
     // Let the loop draw a few settled frames.
     await page.waitForTimeout(pose.wait || 1500);

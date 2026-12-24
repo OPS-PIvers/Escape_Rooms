@@ -10,7 +10,7 @@ from math import pi
 
 import atlas
 import studio
-from furnish import board_on, framed, on_wall, printed, spot, wall_light
+from furnish import CHALK, board_on, framed, on_wall, printed, spot, wall_light
 from props import exhibits as X
 from props import finishes as F
 from props import museum, recording
@@ -45,7 +45,7 @@ def build():
     with on_wall(G6, "north", 4.44), item("frame-g6-vitamins"):
         framed(0.62, 0.974, 2.02, image="g6_vitamins.jpg")
         X.caption(0.6, "War gardens for victory", "", "Library of Congress.", top=1.376, size=0.036, title_size=0.044)
-    with item("suffrage-banner"), group((4.86, y1 - 0.5, 0), rot=(0, 0, 0.62)):
+    with item("suffrage-banner"), group((4.73, y1 - 0.45, 0), rot=(0, 0, 0.9)):
         X.cloth_banner(0.62, 1.42, ((F.suffrage_purple, 1), (F.suffrage_white, 2), (F.suffrage_gold, 1)), (("VOTES", 0.46, 0.086, F.suffrage_purple), ("FOR", 0.595, 0.06, F.suffrage_purple), ("WOMEN", 0.725, 0.074, F.suffrage_purple)), z=1.96)
     # South wall: speaking up, new Minnesotans' neighbour, the capitol.
     board_on(G6, "south", 4.02, "g6-rights", 1.6, title_size=0.1, top=2.5, fit=1.24)
@@ -59,7 +59,10 @@ def build():
     board_on(G6, "west", 1.35, "g6-sign", 1.8, title_size=0.13, top=2.5, fit=1.1)
     board_on(G6, "west", 6.1, "g6-new", 1.6, title_size=0.1, top=2.5, fit=1.24)
     with item("guest-book"), group((5.55, 5.72, 0), rot=(0, 0, pi / 2)):
-        X.guest_book()
+        X.guest_book(
+            entries=("By canoe, a long time ago.", "On a school bus.", "Oslo, 1902, says Grandma.", "From St. Cloud. It took an hour.", "From Laredo, for the beet harvest,", "and we stayed.", "From a camp in Kenya,", "when I was four."),
+            hand=CHALK,
+        )
     with item("label-book"), group((4.92, 6.62, 0), rot=(0, 0, pi / 2 - 0.3)):
         label("label-book")
     with item("lights"):
@@ -156,7 +159,8 @@ def desk(x1):
             for k in range(3):
                 zz = 0.18 + k * 0.19
                 X.trim(sx * (w / 2 - 0.2), -d / 2 + 0.058, zz, 0.32, 0.165, 0.01, 0.01, studio.ebony)
-                studio.ring(sx * (w / 2 - 0.2), -d / 2 + 0.044, zz - 0.004, 0.02, 0.003, studio.brass, rot=(pi / 2 - 0.2, 0, 0), n=24)
+                studio.ring(sx * (w / 2 - 0.2), -d / 2 + 0.044, zz - 0.004, 0.022, 0.0045, studio.bronze, rot=(pi / 2 - 0.2, 0, 0), n=24)
+                studio.cyl(sx * (w / 2 - 0.2), -d / 2 + 0.05, zz + 0.018, 0.011, 0.012, studio.bronze, rot=(pi / 2, 0, 0), n=20)
         box(0, d / 2 - 0.06, 0.4, w - 0.7, 0.02, 0.5, studio.oak, 0.003)
         # The centre drawer: its own item, slid by the game.
         with item("log-drawer"):
@@ -164,7 +168,8 @@ def desk(x1):
             box(0, y, h - 0.115, 0.84, 0.022, 0.1, studio.oak, 0.003)
             X.trim(0, y - 0.012, h - 0.115, 0.81, 0.08, 0.007, 0.006, studio.ebony)
             for sx in (-1, 1):
-                studio.ring(sx * 0.22, y - 0.022, h - 0.12, 0.018, 0.003, studio.brass, rot=(pi / 2 - 0.2, 0, 0), n=24)
+                studio.ring(sx * 0.22, y - 0.022, h - 0.12, 0.02, 0.0042, studio.bronze, rot=(pi / 2 - 0.2, 0, 0), n=24)
+                studio.cyl(sx * 0.22, y - 0.016, h - 0.1, 0.01, 0.012, studio.bronze, rot=(pi / 2, 0, 0), n=20)
             box(0, y + 0.22, h - 0.158, 0.8, 0.42, 0.008, F.pine_wood, 0)
             box(0, y + 0.22, h - 0.1535, 0.78, 0.4, 0.002, F.drawer_baize, 0)
             for sx in (-1, 1):

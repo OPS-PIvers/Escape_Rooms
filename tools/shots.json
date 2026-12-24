@@ -918,6 +918,15 @@
   "page": "second_copy.html",
   "hook": "secondCopy",
   "reset": true,
+  "state": {
+   "open": ["g1", "g2", "g3", "g4", "g5", "g6"],
+   "reliefOpen": false,
+   "boxOpen": false,
+   "mapOpen": false,
+   "benchOpen": false,
+   "mailOpen": false,
+   "logOpen": false
+  },
   "dismiss": [
    "Begin"
   ],
@@ -1263,7 +1272,8 @@
     "x": -0.2,
     "z": -30.4,
     "yaw": 0.0,
-    "pitch": -0.75
+    "pitch": -0.75,
+    "state": {"open": ["g3", "g4", "g5"]}
    },
    {
     "name": "timeline-west",
@@ -1353,10 +1363,10 @@
    },
    {
     "name": "g3-note",
-    "x": -9.3,
-    "z": -3.75,
+    "x": -9.45,
+    "z": -3.93,
     "yaw": -1.5708,
-    "pitch": -0.95,
+    "pitch": -1.02,
     "state": {
      "loaded": null
     }
@@ -1392,7 +1402,7 @@
    {"name": "g4-flag", "x": 11.25, "z": -18.2, "yaw": 3.142, "pitch": 0.062},
    {"name": "g4-map", "x": 7.2, "z": -18.0, "yaw": -2.976, "pitch": 0.15},
    {"name": "g4-kit", "x": 9.1, "z": -17.35, "yaw": 0.0, "pitch": -0.483},
-   {"name": "g4-bench", "x": 8.3, "z": -23.2, "yaw": 3.075, "pitch": -0.598},
+   {"name": "g4-bench", "x": 8.4, "z": -22.85, "yaw": 3.11, "pitch": -0.72},
    {"name": "g5-doorway", "x": 3.2, "z": -12.0, "yaw": 1.571, "pitch": -0.013},
    {"name": "g5-room", "x": 5.1, "z": -8.9, "yaw": 0.814, "pitch": -0.05},
    {"name": "g5-room-ne", "x": 12.0, "z": -15.0, "yaw": -2.328, "pitch": -0.05},
@@ -1416,7 +1426,7 @@
    {"name": "g6-north", "x": 6.9, "z": -5.7, "yaw": -0.234, "pitch": 0.104},
    {"name": "g6-book", "x": 6.6, "z": -5.7, "yaw": -1.446, "pitch": -0.136},
    {"name": "g6-south", "x": 7.0, "z": -2.6, "yaw": 3.142, "pitch": 0.093},
-   {"name": "g6-radio", "x": 10.35, "z": -6.4, "yaw": 0.0, "pitch": -0.545},
+   {"name": "g6-radio", "x": 10.33, "z": -6.38, "yaw": 0.01, "pitch": -0.53},
    {"name": "g6-tv", "x": 10.95, "z": -1.75, "yaw": 3.142, "pitch": -0.575},
    {"name": "hall-doors", "x": 0.2, "z": -4.2, "yaw": 3.023, "pitch": -0.065},
    {"name": "hall-case", "x": 1.5, "z": -11.2, "yaw": -1.03, "pitch": -0.265},
@@ -1439,7 +1449,7 @@
    {"name": "g2-fort-close", "x": -7.75, "z": -11.35, "yaw": -0.197, "pitch": -0.556},
    {"name": "g2-shelf", "x": -10.0, "z": -14.3, "yaw": -0.18, "pitch": -0.241},
    {"name": "g2-shelf-close", "x": -9.4, "z": -14.55, "yaw": 0.231, "pitch": -0.252},
-   {"name": "live-table", "x": -7.6, "z": -3.0, "yaw": 3.142, "pitch": -0.479, "state": {"order": {"1837": 1837, "1851": 1855, "1854": 1854}}},
+   {"name": "live-table", "x": -7.6, "z": -2.75, "yaw": 3.142, "pitch": -0.66, "state": {"order": {"1837": 1837, "1851": 1855, "1854": 1854}}},
    {"name": "live-table5", "x": -7.75, "z": -2.75, "yaw": 3.092, "pitch": -0.593, "state": {"order": {"1837": 1837, "1851": 1851, "1854": 1854, "1855": 1855, "1863": 1863}}},
    {"name": "live-rack", "x": -9.3, "z": -2.35, "yaw": -2.774, "pitch": -0.48, "state": {"order": {}}},
    {"name": "live-ledger", "x": -10.05, "z": -13.35, "yaw": 0.0, "pitch": -0.581, "state": {"boxOpen": false}},
@@ -1451,7 +1461,7 @@
    {"name": "live-tv", "x": 11.0, "z": -1.95, "yaw": 3.107, "pitch": -0.592, "state": {"on": "tv", "channel": 1}},
    {"name": "live-cart", "x": 0.4, "z": -40.35, "yaw": 0.0, "pitch": -0.464, "state": {"storeOpen": true}},
    {"name": "live-bay", "x": -1.4, "z": -34.2, "yaw": -0.165, "pitch": 0.139, "state": {"hung": {"0": "g1", "1": "g2", "3": "g3", "4": "g4", "5": "g5", "7": "g6"}}},
-   {"name": "live-bench", "x": 8.4, "z": -23.0, "yaw": 3.142, "pitch": -0.691, "state": {"benchOpen": true}},
+   {"name": "live-bench", "x": 8.45, "z": -22.8, "yaw": 3.142, "pitch": -0.76, "state": {"benchOpen": true}},
    {"name": "live-mail", "x": 11.4, "z": -12.3, "yaw": 1.837, "pitch": -0.535, "state": {"mailOpen": true}}
   ]
  },

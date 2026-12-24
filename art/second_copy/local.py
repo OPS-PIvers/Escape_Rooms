@@ -78,10 +78,14 @@ F.SPECS.update(
         "marble_green": (material, ("Verde marble glaze", "2c4639", 0.46), dict(coat=0.08, speckle=60)),
         "duct_zinc": (material, ("Galvanised duct paint", "9a9ea0", 0.55), dict(speckle=5, micro=40)),
         "rug_under": (material, ("Rug backing felt", "2c2320", 0.95), {}),
-        "limestone_floor": (material, ("Kasota floor slate", "cdb48f", 0.4), dict(speckle=5, micro=60, coat=0.3)),
+        "limestone_floor": (material, ("Kasota floor slate", "cdb48f", 0.34), dict(speckle=5, micro=60, coat=0.42)),
         # Painted plaster run in moulds, as domes are: no bedding in it.
-        "dome_stone": (material, ("Painted dome plaster", "dccaa8", 0.72), dict(speckle=3, micro=45)),
+        "dome_stone": (material, ("Painted dome plaster", "d3c09c", 0.72), dict(speckle=3, micro=45)),
         "museum_plaster": (material, ("Museum plaster", "ddd2ba", 0.88), dict(speckle=4, micro=45)),
+        # A pale afternoon sky behind the hall's high windows.
+        "clerestory_glass": (material, ("Clerestory glass", "cfdcea", 0.3), dict(emit=("b7d0ea", 1.15))),
+        "ground_steel": (material, ("Ground steel metal", "c9cbca", 0.34, 0.6), dict(speckle=8, micro=120)),
+        "chest_red": (timber, ("Chest red paint", tone("7e2d25"), 0.6, 0.0), {}),
         # East galleries.
         "dove_plaster": (material, ("Dove grey plaster", "757a80", 0.86), dict(speckle=4, micro=45)),
         "ochre_plaster": (material, ("Depot ochre plaster", "a5925f", 0.86), dict(speckle=4, micro=45)),

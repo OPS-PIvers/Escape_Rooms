@@ -145,7 +145,9 @@ def cut(runs, gaps):
 
 # Pilaster pedestals stand a little above the 1.12 m wainscot they stop.
 DADO = 1.2
-CAP = 1.137  # the top of that wainscot
+# Where the light on the plaster starts over: just under the top of that
+# wainscot (1.137), behind the bevel along its cap's back edge.
+CAP = 1.131
 
 
 def big_lathe(x, y, z, profile, m, n, rot=(0, 0, 0)):
@@ -165,12 +167,13 @@ def big_ring(x, y, z, r, minor, m, n):
 
 def stone_floor(x0, y0, x1, y1, tile=0.61, border=0.3):
     """Honed limestone tiles laid square with a black marble border, each
-    tile its own slab with a hairline joint."""
+    tile its own slab. They butt: a hairline gap would break into dashes at
+    a distance, so the shader rules the joints (view.js, `joints`)."""
     box((x0 + x1) / 2, (y0 + y1) / 2, -0.06, x1 - x0, y1 - y0, 0.1, F.limestone_dark, 0)
     for x in (x0 + border / 2, x1 - border / 2):
-        box(x, (y0 + y1) / 2, -0.006, border - 0.004, y1 - y0 - 0.004, 0.012, F.marble_black, 0.001)
+        box(x, (y0 + y1) / 2, -0.006, border, y1 - y0, 0.012, F.marble_black, 0)
     for y in (y0 + border / 2, y1 - border / 2):
-        box((x0 + x1) / 2, y, -0.006, x1 - x0 - 2 * border - 0.004, border - 0.004, 0.012, F.marble_black, 0.001)
+        box((x0 + x1) / 2, y, -0.006, x1 - x0 - 2 * border, border, 0.012, F.marble_black, 0)
     ix0, ix1, iy0, iy1 = x0 + border, x1 - border, y0 + border, y1 - border
     nx = max(1, round((ix1 - ix0) / tile))
     ny = max(1, round((iy1 - iy0) / tile))
@@ -181,7 +184,7 @@ def stone_floor(x0, y0, x1, y1, tile=0.61, border=0.3):
             # each way, centred on the room's axis.
             inset = (abs(2 * i + 1 - nx) - (nx + 1) % 2) % 8 == 0 and (abs(2 * j + 1 - ny) - (ny + 1) % 2) % 8 == 0
             m = F.limestone_dark if inset else F.limestone_floor
-            box(ix0 + (i + 0.5) * tw, iy0 + (j + 0.5) * td, -0.006, tw - 0.004, td - 0.004, 0.012, m, 0.0015)
+            box(ix0 + (i + 0.5) * tw, iy0 + (j + 0.5) * td, -0.006, tw, td, 0.012, m, 0)
 
 
 # Boards from one mill run: four near tones, no two rows alike.
@@ -322,7 +325,9 @@ def architrave(u0, u1, head):
     w = u1 - u0
     c = (u0 + u1) / 2
     for u in (u0 - 0.11, u1 + 0.11):
-        box(u, -0.05, head / 2, 0.22, 0.1, head, F.limestone, 0.008)
+        # Let 1.2 cm into the wall, so its back bevel leaves no slit against
+        # the stone that lines the opening.
+        box(u, -0.044, head / 2, 0.22, 0.112, head, F.limestone, 0.008)
         box(u, -0.105, head / 2, 0.16, 0.01, head - 0.1, F.limestone_dark, 0.003)
     box(c, -0.05, head + 0.13, w + 0.44, 0.1, 0.26, F.limestone, 0.008)
     box(c, -0.09, head + 0.13, 0.32, 0.18, 0.3, F.limestone_dark, 0.01)
@@ -338,7 +343,8 @@ def reveals(u0, u1, head, cap=True):
     # Each side is a plinth and four courses of stone, bevelled at their
     # joints, with a darker bed behind.
     for s, u in ((1, u0), (-1, u1)):
-        box(u + s * 0.015, WALL_T / 2, head / 2, 0.03, WALL_T, head, F.limestone_dark, 0)
+        # (It stops short of the courses' ends, or the two would flicker.)
+        box(u + s * 0.015, WALL_T / 2, head / 2, 0.03, WALL_T - 0.012, head, F.limestone_dark, 0)
         box(u + s * 0.024, WALL_T / 2, 0.14, 0.048, WALL_T, 0.28, F.limestone, 0.005)
         step = (head - 0.28) / 4
         for i in range(4):
@@ -355,11 +361,11 @@ def casing(u0, u1, head):
     w, c, full = u1 - u0, (u0 + u1) / 2, 0.22
     top = head + full
     for s, u in ((-1, u0), (1, u1)):
-        box(u + s * full / 2, -0.035, 0.12, full, 0.07, 0.24, oak, 0.006)
-        box(u + s * full / 2, -0.025, (0.24 + top) / 2, full - 0.008, 0.05, top - 0.24, oak, 0.005)
+        box(u + s * full / 2, -0.03, 0.12, full, 0.08, 0.24, oak, 0.006)
+        box(u + s * full / 2, -0.02, (0.24 + top) / 2, full - 0.008, 0.06, top - 0.24, oak, 0.005)
         box(u + s * 0.028, -0.055, (0.24 + head) / 2, 0.022, 0.016, head - 0.24 + 0.056, oak, 0.006)
         box(u + s * (full - 0.026), -0.057, (0.24 + top) / 2, 0.036, 0.022, top - 0.24, ebony, 0.006)
-    box(c, -0.025, head + full / 2, w - 0.001, 0.05, full, oak, 0.005)
+    box(c, -0.02, head + full / 2, w - 0.001, 0.06, full, oak, 0.005)
     box(c, -0.055, head + 0.028, w + 0.034, 0.016, 0.022, oak, 0.006)
     box(c, -0.057, top - 0.026, w + 2 * full - 0.08, 0.022, 0.036, ebony, 0.006)
     box(c, -0.045, top + 0.018, w + 2 * full + 0.05, 0.09, 0.036, oak, 0.008)
@@ -631,7 +637,9 @@ def rotunda():
                 with group((0, -0.09, 0)):
                     museum.pilaster(STRING - 0.25, 0.4, dado=DADO, back=0.09)
                 # A flat stone strip carries the corner on up the drum.
-                box(0, -0.045, (STRING + ROT_WALL - 0.2) / 2, 0.34, 0.09, ROT_WALL - 0.2 - STRING, F.limestone, 0.004)
+                # Only as deep as shows: its sides buried in the angle
+                # would bake dark along the joint.
+                box(0, -0.066, (STRING + ROT_WALL - 0.2) / 2, 0.34, 0.048, ROT_WALL - 0.2 - STRING, F.limestone, 0.004)
     # The dome: a drum band, a coffered shell and the oculus.
     # The drum band's inner edge stands inside the dome's foot all round,
     # so no sky shows at the twelve corners where circle meets polygon.
@@ -706,6 +714,9 @@ def rotunda():
             big_lathe(cx, cy, 0, corners + corners[:1], F.dome_stone, 128)
     with item("dome"):
         big_ring(cx, cy, DOME_TOP - 0.02, OCULUS, 0.09, studio.gold, 64)
+        # A gilt bead along the stone ring's lip, which the ribs run down
+        # behind: from the floor it's the line they stand on.
+        big_ring(cx, cy, ROT_WALL + 0.532, ri + 0.03, 0.03, studio.gold, 128)
     # The oculus: a glazed skylight onto a bright afternoon.
     cyl(cx, cy, DOME_TOP + 0.3, OCULUS + 0.05, 0.02, F.skylight_glass, n=48)
     for k in range(6):
