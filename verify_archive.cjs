@@ -133,10 +133,12 @@ async function play(browser, touch, seed) {
     await p.locator(".slip-a:not([hidden])").waitFor();
     if (photo) await shot(photo);
     if (strike) {
-      const before = (await state()).hintLog.length;
+      // Crossing out has its own budget. It never costs a story hint.
+      const before = await state();
       await hit(p.locator(".slip-hint"));
       await clock(30);
-      assert.equal((await state()).hintLog.length, before + 1);
+      assert.equal((await state()).struck.length, before.struck.length + 1);
+      assert.equal((await state()).hintLog.length, before.hintLog.length);
       assert.ok((await p.locator(".slip-a li.struck").count()) >= 1);
     }
     const figureFor = async (right) => {
@@ -465,7 +467,7 @@ async function play(browser, touch, seed) {
       await walk(-1.51, 0.257);
       await walk(-1.509, -1.89);
       await inspect(-2.496, 1.63, -2.756);
-      await expectPanel("Argosy");
+      await expectPanel("Deck log, SS Argosy");
       await close();
       await walk(-1.51, 0.27);
       await walk(0, 0.3);
@@ -495,11 +497,12 @@ async function play(browser, touch, seed) {
       await walk(1.51, -2.371);
       await rummage("spools");
       await expectPanel("A spent ribbon");
-      assert.ok(
-        (await p.locator(".tape").textContent()).includes(
-          "WARD A \u00a0FILE " + c.file,
-        ),
-      );
+      // Five names, then their five numbers with the last name first.
+      const tape = (await p.locator(".tape").textContent()).split(/\s+·\s+/);
+      const names = tape.indexOf("FILE NUMBERS, LAST NAME FIRST") - 5;
+      const nth = tape.slice(names, names + 5).indexOf("WARD A");
+      assert.ok(nth >= 0);
+      assert.equal(Number(tape[names + 10 - nth]), c.file);
       await close();
       await walk(-1.483, -2.36);
       await walk(-1.483, 0.263);
@@ -559,11 +562,21 @@ async function play(browser, touch, seed) {
       "The kept letter is in the notebook",
     );
     // A hint points at the next step on the trail: the Sterling safe.
-    await button("Hints · 3 left");
-    await button("Use a hint (3 left)");
+    await button("Hints");
+    await button("Show a hint");
     await expectPanel("Hint 1 of 3");
     assert.match(await p.locator("article").textContent(), /Sterling/);
     assert.deepEqual((await state()).hintLog, ["safe"]);
+    await button("Back to journal");
+    // The next one on the same step waits a minute, then can be read.
+    await button("Hints");
+    const next = p.locator("article button").filter({ hasText: /hint/i }).first();
+    assert.match(await next.textContent(), /^Next hint in/);
+    assert.ok(await next.isDisabled());
+    await advance(61000);
+    await button("Show the next hint (2 of 3)");
+    await expectPanel("Hint 2 of 3");
+    assert.deepEqual((await state()).hintLog, ["safe", "safe"]);
     await button("Back to journal");
     await button("Name the informant");
     const { staff } = await import("./assets/js/archiveCase.js");
@@ -571,6 +584,8 @@ async function play(browser, touch, seed) {
     await button(who + " · " + job);
     await button("Name them");
     assert.equal((await state()).accused, c.culprit);
+    await expectPanel(who + " answers");
+    await button("Back to journal");
     await close("Close journal");
     await walk(0, 0.271);
     await walk(0, 6.892);
@@ -671,18 +686,24 @@ async function play(browser, touch, seed) {
       }
     }
     await button("Test line");
+    // The union copy only goes to the branch named in the register.
+    await button(c.branch === "Poplar" ? "Wapping" : "Poplar");
+    await button("Transmit");
+    assert.ok(!(await state()).sent);
+    assert.match(await p.locator("article output").textContent(), /No such members/);
+    await button(c.branch);
     await close("Transmit");
     assert.ok((await state()).sent);
     await inspect(0.1, 1.07, 10.111);
     if (lesson) {
-      await expectPanel("The quay gate");
+      await expectPanel("The quay door");
       await answerSlip();
     }
     assert.ok((await state()).gateOpen);
     await walk(0, 10.92);
     await look(Math.PI, -0.046);
     await shot("quay");
-    milestone("Crossed the quay gate");
+    milestone("Crossed the quay door");
     await walk(0, 12.23);
     await walk(-2.421, 12.22);
     await inspect(-3.87, 1.68, 12.44);
@@ -729,7 +750,7 @@ async function play(browser, touch, seed) {
       ),
     );
     assert.ok((await state()).escaped);
-    assert.equal((await state()).hints, lesson ? 2 : 1);
+    assert.equal((await state()).hints, 2);
     if (lesson) {
       const report = await p.locator(".lesson-report").textContent();
       assert.match(report, /Lesson report/);

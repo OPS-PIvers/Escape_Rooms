@@ -56,7 +56,7 @@ Export and contact sheet:
 /opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/<room> --out art/catalog
 ```
 
-`--quality` sets the baking samples, from 1 to 64 (with `bounced`, lights over 1.8 m across, such as windows, get four times as many). Use 8 while working and 24 for the final export. A Night Shift export takes about 45 s.
+`--quality` sets the baking samples, from 1 to 64 (with `bounced`, lights over 1.8 m across, such as windows, get four times as many). Use 8 while working and 24 for the final export. A room with bounced light takes several minutes at 24, so run it in the background.
 
 ## Browser page and offline file
 
@@ -81,8 +81,12 @@ Export and contact sheet:
 | `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
 | `softness` | 0 | (media center) metres of blur for charts on a large plain upright face |
 | `softness_below` | 0 | the same for faces that look down, such as a ceiling lit from the windows |
+| `softness_top` | 0 | the same for round and oval table tops (`table_top`) |
+| `softness_points` | 0 | (media center) metres of blur for light held at points, so a shadow across a cushion has no teeth |
+| `longest_edge` | 0 | (media center) adds light points inside big faces that get no chart, so upholstery isn't lit from its darkest corners alone |
 | `thin` | False | (media center) rods finer than a light sample take light but cast none, so a row of wire stools doesn't smudge the floor |
 | `touch_up` | none | brightens papers in the drawer and the telephone dial |
+| `touch_up_switched` | none | the same for the lamps the game turns up and down: softens the crates' shadow on the quay |
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
 

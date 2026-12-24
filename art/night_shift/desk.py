@@ -53,7 +53,7 @@ def writers_side():
     return group((0, DESK_OFFSET, 0), rot=(0, 0, pi))
 
 
-def panelling():
+def panelling(wood=wood, ebony=ebony, flame=flame):
     # Modelled in the desk frame; this group puts the desk centre at the origin.
     with group((0, -DESK_CENTRE, 0)):
         """Raised and fielded panels on the visitor side of the desk."""
@@ -86,7 +86,7 @@ def panelling():
         box(0, 1.851, 0.207, 1.082, 0.046, 0.034, wood, 0.007)
 
 
-def base():
+def base(wood=wood, ebony=ebony, flame=flame):
     # Modelled in the desk frame; this group puts the desk centre at the origin.
     with group((0, -DESK_CENTRE, 0)):
         # Crown, edge banding and the inset writing surface.
@@ -134,10 +134,10 @@ def base():
         box(0, 0.978, 0.601, 0.006, 0.012, 0.016, black)
         with group((-0.035, 1.307, 0.8), rot=(0, 0, -0.015)):
             box(0, 0, 0.003, 0.989, 0.61, 0.006, green, 0.002)
-            for w in [0.46, 0.465, 0.473]:
+            for w, line in [(0.461, 0.0016), (0.472, 0.0032)]:
                 for s in [-1, 1]:
-                    box(s * w, 0, 0.0061, 0.0015, 2 * (w - 0.19), 0.00015, leaf, 0)
-                    box(0, s * (w - 0.19), 0.0061, w * 2, 0.0015, 0.00015, leaf, 0)
+                    box(s * w, 0, 0.0063, line, 2 * (w - 0.19) + line, 0.0005, leaf, 0)
+                    box(0, s * (w - 0.19), 0.0063, w * 2 + line, line, 0.0005, leaf, 0)
             for sx in [-1, 1]:
                 for sy in [-1, 1]:
                     mesh(
@@ -147,7 +147,7 @@ def base():
                             (sx * 0.355, sy * 0.304, 0.0064),
                             (sx * 0.492, sy * 0.166, 0.0064),
                         ],
-                        [(0, 1, 2)],
+                        [(0, 1, 2) if sx * sy > 0 else (0, 2, 1)],
                         hide,
                     )
                     bar((sx * 0.354, sy * 0.301, 0.0069), (sx * 0.489, sy * 0.166, 0.0069), 0.0009, leaf)
@@ -447,7 +447,7 @@ def stationery():
                 bezier=True,
             )
         # Heavy glass inkwell, brass cap.
-        with item("inkwell"), group((-0.392, 1.636, 0.8), rot=(0, 0, 0.107)):
+        with item("inkwell"), group((-0.392, 1.636, 0.8065), rot=(0, 0, 0.107)):
             box(0, 0, 0.011, 0.178, 0.149, 0.022, ebony, 0.009)
             box(0, 0, 0.026, 0.152, 0.133, 0.012, brass, 0.005)
             box(0, 0, 0.063, 0.101, 0.101, 0.071, black, 0.016)
@@ -463,7 +463,7 @@ def stationery():
         with item("spectacles"), group((-0.385, 1.247, 0.8064), rot=(0, 0, -0.285)):
             spectacles()
         with item("daybooks"):
-            top = 0.80 + ledgers(0.431, 1.689, 0.80, 3, 1.03)
+            top = 0.8045 + ledgers(0.431, 1.689, 0.8045, 3, 1.03)
         with item("stamp"):
             # Ink stamp.
             with group((0.467, 1.7, top), rot=(0, 0, -0.13)):
@@ -486,11 +486,121 @@ def stationery():
                 )
 
 
-def chair():
-    box(0, 0, 0.45, 0.68, 0.64, 0.093, ebony, 0.014)
-    box(0, 0, 0.535, 0.65, 0.61, 0.127, hide, 0.061)
+def turned_leg(x, y, m):
+    lathe(
+        x, y, 0.062,
+        [(0, 0), (0.012, 0), (0.014, 0.02), (0.02, 0.03), (0.019, 0.05), (0.03, 0.17), (0.024, 0.185), (0.036, 0.2), (0.036, 0.215),
+         (0.028, 0.23), (0.04, 0.27), (0.04, 0.345)],
+        m, 28,
+    )
+    # A brass cup on the foot, and a wheel trailing in a two-armed fork.
+    lathe(x, y, 0.0615, [(0.0145, 0), (0.0185, 0.003), (0.0185, 0.008), (0.0162, 0.012), (0.0178, 0.046), (0.0205, 0.049), (0.0205, 0.053), (0.0175, 0.056)], brass, 32)
+    lathe(x, y, 0.0485, [(0, 0), (0.0125, 0), (0.0145, 0.004), (0.0125, 0.008), (0.0075, 0.011), (0.0075, 0.015)], aged, 28)
+    for s in (-1, 1):
+        tube([(x + s * 0.006, y, 0.0525), (x + s * 0.0128, y + 0.003, 0.047), (x + s * 0.0128, y + 0.013, 0.0225)], 0.0034, aged, bezier=True)
+        cyl(x + s * 0.0128, y + 0.013, 0.022, 0.0058, 0.009, aged, (0, pi / 2, 0), n=20)
+    cyl(x, y + 0.013, 0.022, 0.0218, 0.0155, brass, (0, pi / 2, 0), b=0.0035, n=40)
+
+
+def padded(x, y, z, w, d, h, m):
+    """A stuffed arm: a rounded roll of leather with soft ends."""
+    n, pts, faces = 28, [], []
+    ends = [(0, 0.55), (0.006, 0.8), (0.018, 0.95), (0.036, 1)]
+    stations = [(-d / 2 + a, k) for a, k in ends] + [(d / 2 - a, k) for a, k in reversed(ends)]
+    for v, k in stations:
+        for i in range(n):
+            a = tau * i / n
+            c, s = cos(a), sin(a)
+            # Squarer than an oval, as horsehair packs down.
+            r = (abs(c) ** 2.8 + abs(s) ** 2.8) ** (-1 / 2.8)
+            pts.append((x + w / 2 * k * r * c, y + v, z + h / 2 * k * r * s))
+    for j in range(len(stations) - 1):
+        for i in range(n):
+            q, t = j * n + i, j * n + (i + 1) % n
+            faces.append((t, q, q + n, t + n))
+    faces += [tuple(range(n)), tuple(reversed(range(len(pts) - n, len(pts))))]
+    mesh("Arm pad", pts, faces, m, True)
+
+
+def seat_edge(w, front, behind, r, steps=6):
+    """The outline of a seat: a straight front, and a back edge that follows
+    the curve `behind(x)`, with rounded corners. Anticlockwise from above."""
+    edge = []
+    for sx, sy in ((1, -1), (1, 1), (-1, 1), (-1, -1)):
+        x = sx * (w - r)
+        y = front + r if sy < 0 else behind(w - r) - r
+        turn = {(1, -1): -pi / 2, (1, 1): 0, (-1, 1): pi / 2, (-1, -1): pi}[sx, sy]
+        for i in range(steps + 1):
+            a = turn + pi / 2 * i / steps
+            edge.append((x + r * cos(a), y + r * sin(a)))
+        if (sx, sy) == (1, 1):
+            n = 10
+            for i in range(1, n):
+                x = (w - r) * (1 - 2 * i / n)
+                edge.append((x, behind(x)))
+    return edge
+
+
+def squab(w, front, behind, z0, z1, m, r=0.05):
+    """An upholstered seat: rolled edges, a slightly crowned top."""
+    verts, faces = [], []
+    centre = (0, (front + behind(0)) / 2)
+    height = z1 - z0
+    roll = height * 0.42
+    # Each ring is the outline let in by `inset`, at one height.
+    rings = []
+    for i in range(6):
+        a = pi / 2 * i / 5
+        rings.append((roll * 0.6 * (1 - sin(a)), z0 + roll * 0.6 * (1 - cos(a))))
+    for i in range(8):
+        a = pi / 2 * i / 7
+        rings.append((roll * (1 - cos(a)), z1 - roll + roll * sin(a)))
+    base = seat_edge(w, front, behind, r, 7)
+    count = len(base)
+    for inset, z in rings:
+        for x, y in seat_edge(w - inset, front + inset, lambda x: behind(x) - inset, max(0.004, r - inset), 7):
+            verts.append((x, y, z))
+    last = [(x, y) for x, y, _ in verts[-count:]]
+    for shrink, rise in ((0.8, 0.005), (0.55, 0.009), (0.28, 0.0115)):
+        for x, y in last:
+            verts.append((centre[0] + (x - centre[0]) * shrink, centre[1] + (y - centre[1]) * shrink, z1 + rise))
+    rows = len(verts) // count
+    for j in range(rows - 1):
+        for i in range(count):
+            a, b = j * count + i, j * count + (i + 1) % count
+            faces.append((a, b, b + count, a + count))
+    verts.append((*centre, z1 + 0.012))
+    for i in range(count):
+        faces.append(((rows - 1) * count + i, (rows - 1) * count + (i + 1) % count, len(verts) - 1))
+    return mesh("Seat squab", verts, faces, m, True)
+
+
+def chair(frame=ebony):
+    """The director's library chair: buttoned back in a polished show-frame,
+    leather-covered outside back, turned legs on castors."""
+    from wooden import rail
+
+    # The seat follows the back round behind, so the uprights stand on its rail.
+    def behind(x, out=0.0):
+        return 0.238 + out - 0.568 * x * x
+
+    box(0, -0.065, 0.44, 0.66, 0.49, 0.075, frame, 0.012)
+    span = [-0.3 + 0.6 * i / 16 for i in range(17)]
+    rail([(x, behind(x, -0.022), 0.44) for x in span], 0.0375, frame, n=18)
+    squab(0.322, -0.305, behind, 0.472, 0.6, hide)
+    # Piping round the seat squab, and a row of nails under it.
+    for z, m in ((0.489, leaf), (0.583, hide)):
+        tube([(x, y, z) for x, y in seat_edge(0.319, -0.302, behind, 0.05, 6)], 0.0045, m, closed=True)
+    for i in range(23):
+        x = -0.31 + 0.62 * i / 22
+        ball(x, -0.313, 0.462, 0.0065, 0.004, 0.0065, brass, n=10)
+        if abs(x) < 0.29:
+            ball(x, behind(x, 0.0135), 0.452, 0.0065, 0.004, 0.0065, brass, n=10)
+        if 0 < i < 19:
+            for sx in (-0.333, 0.333):
+                ball(sx, x * 0.94, 0.462, 0.004, 0.0065, 0.0065, brass, n=10)
     for s in [-1, 1]:
-        for y in (-0.249, 0.237):
+        for y in (-0.249, -0.03):
             lathe(
                 s * 0.303,
                 y,
@@ -505,13 +615,16 @@ def chair():
                     (0.026, 0.186),
                     (0.025, 0.209),
                 ],
-                ebony,
+                frame,
                 n=24,
             )
             ring(s * 0.303, y, 0.64, 0.029, 0.002, brass)
-        box(s * 0.321, 0.006, 0.72, 0.082, 0.665, 0.073, hide, 0.033)
+        # Padded arm with a scrolled, nailed facing.
+        padded(s * 0.321, -0.076, 0.72, 0.082, 0.5, 0.073, hide)
+        cyl(s * 0.321, -0.331, 0.722, 0.042, 0.016, frame, front, b=0.003)
+        cyl(s * 0.321, -0.341, 0.722, 0.014, 0.008, brass, front, n=18)
         for j in [-1, 1]:
-            cyl(0.272 * s, 0.237 * j, 0.237, 0.034, 0.47, bronze)
+            turned_leg(0.272 * s, -0.25 if j < 0 else 0.155, frame)
     # Diamond buttoned padding on a curved back.
     with group((0, 0.228, 0.89), rot=(-0.1, 0, 0)):
         pts = []
@@ -530,25 +643,6 @@ def chair():
                     k = len(pts) - 1
                     faces.append((k - cols - 2, k - cols - 1, k, k - 1))
         mesh("Quilted backrest", pts, faces, hide, True)
-        # The back is visible from the aisle between the desk and window.
-        back = []
-        for row in range(2):
-            for i in range(cols + 1):
-                x, y, z = pts[row * (len(pts) - cols - 1) + i]
-                back.append((x, 0.014 - 0.568 * x * x, z))
-        mesh(
-            "Leather backing",
-            back,
-            [(i, i + cols + 1, i + cols + 2, i + 1) for i in range(cols)],
-            hide,
-            True,
-        )
-        tube(back[cols + 1 :], 0.009, ebony)
-        # A covered welt closes the top seam on the rear of the backrest.
-        rim = []
-        for i in range(cols + 1):
-            rim.extend([pts[-cols - 1 + i], back[cols + 1 + i]])
-        mesh("Top welt", rim, [(a, a + 2, a + 3, a + 1) for a in range(0, 2 * cols, 2)], hide, True)
         for i in range(1, 8):
             for j in range(1, 6):
                 if (i + j) % 2:
@@ -558,21 +652,58 @@ def chair():
                 x = (u - 0.5) * 0.678
                 z = (v - 0.5) * 0.695 - 0.043 * (u - 0.5) ** 2 * 4 * v
                 ball(x, -0.568 * x * x - 0.022, z, 0.012, 0.008, 0.012, hide)
-        tube(pts[-cols - 1 :], 0.023, hide)
-        tube([(x, y - 0.019, z + 0.014) for x, y, z in pts[-cols - 1 :]], 0.003, leaf)
-        for i in range(0, cols, 3):
-            x, y, z = pts[-1 - i]
-            ball(x, y - 0.022, z, 0.004, 0.004, 0.004, brass, n=10)
-        for s in [-1, 1]:
-            cyl(0.339 * s, -0.068, -0.035, 0.024, 0.682, hide)
+        # The outside back: a taut leather panel, softly bowed, tacked into
+        # the show-frame with close nails. You pass it on the way to the window.
+        def outer(u, v, out):
+            x = (u - 0.5) * 0.67
+            z = (v - 0.5) * 0.7 - 0.043 * (u - 0.5) ** 2 * 4 * v
+            bow = 0.02 * (1 - (2 * u - 1) ** 4) * (1 - (2 * v - 1) ** 4)
+            return x, 0.052 - 0.568 * x * x + bow * out, z
+
+        rows, wide = 10, 24
+        back = [outer(i / wide, j / rows, 1) for j in range(rows + 1) for i in range(wide + 1)]
+        faces = []
+        for j in range(rows):
+            for i in range(wide):
+                k = j * (wide + 1) + i
+                faces.append((k, k + wide + 1, k + wide + 2, k + 1))
+        mesh("Leather outside back", back, faces, hide, True)
+        # Frame: crest, stiles and bottom rail, following the curve.
+        def member(u0, v0, u1, v1, r, n=18):
+            path = []
+            for k in range(n + 1):
+                t = k / n
+                x, y, z = outer(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, 0)
+                path.append((x, y - 0.026, z))
+            rail(path, r, frame, n=18)
+            return path
+
+        crest = member(-0.012, 1.0, 1.012, 1.0, 0.03)
+        # The uprights run down into the seat rail.
+        member(-0.012, 1.0, -0.012, -0.11, 0.026, 8)
+        member(1.012, 1.0, 1.012, -0.11, 0.026, 8)
+        member(-0.012, 0.0, 1.012, 0.0, 0.026)
+        for end in (crest[0], crest[-1]):
+            ball(end[0], end[1], end[2] + 0.004, 0.036, 0.036, 0.036, frame)
+        for v in (0.045, 0.955):
+            for i in range(35):
+                x, y, z = outer(0.055 + 0.89 * i / 34, v, 1)
+                ball(x, y + 0.001, z, 0.0062, 0.0035, 0.0062, brass, n=10)
+        for u in (0.055, 0.945):
+            for i in range(1, 34):
+                x, y, z = outer(u, 0.045 + 0.91 * i / 34, 1)
+                ball(x, y + 0.001, z, 0.0062, 0.0035, 0.0062, brass, n=10)
 
 
 def furniture():
+    from wooden import mahogany, mahogany_dark
+
+    red = dict(wood=mahogany, ebony=mahogany_dark, flame=mahogany)
     with writers_side():
         with item("desk"):
             with group((0, DESK_CENTRE, 0)):
-                base()
-                panelling()
+                base(**red)
+                panelling(**red)
         with item("lamp"), group((-0.671, 1.437, 0.8), rot=(0, 0, 0.253)):
             set_lit = lamp()
         with item("stationery"):
@@ -582,8 +713,8 @@ def furniture():
             telephone()
         with item("cup"), group((-0.849, 1.136, 0.8), rot=(0, 0, -0.31)):
             cup()
-    with item("chair"), group((0, 1.731, 0), rot=(0, 0, -0.045)):
-        chair()
+    with item("chair"), group((0, 1.766, 0), rot=(0, 0, -0.045)):
+        chair(mahogany_dark)
     return set_lit
 
 

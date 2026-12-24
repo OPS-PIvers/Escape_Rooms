@@ -47,6 +47,11 @@ for (const dir of ["assets/archive", "assets/archive/env"]) {
       maps[path] = dataURL(path, "image/webp");
   }
 }
+for (const name of files("assets/archive/voice", ".mp3"))
+  maps["assets/archive/voice/" + name] = dataURL(
+    "assets/archive/voice/" + name,
+    "audio/mpeg",
+  );
 const licenses = [
   "assets/vendor/three-LICENSE",
   ...files("assets/archive/fonts", "-LICENSE.txt").map(

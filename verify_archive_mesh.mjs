@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import test, { before } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "./assets/vendor/three.module.min.js";
-import { startPose, swing, walk } from "./assets/js/archiveWalk.js";
+import { HINGES, startPose, swing, walk } from "./assets/js/archiveWalk.js";
 import { loadSet } from "./assets/js/archiveModel.js";
 
 const scene = new T.Scene();
@@ -137,10 +137,8 @@ for (const amount of [0, 0.54, 1]) {
       assert.equal(!!space[index(0, 13.55)], amount > 0);
       const offenders = new Set();
       for (const [name, group] of Object.entries(parts)) {
-        const gate = name === "gate";
-        const hinge = gate || name === "office-door";
-        const pivotX = gate ? 0.593 : 0.618,
-          pivotZ = gate ? 10.176 : 3.079;
+        const hinge = HINGES[name];
+        const { x: pivotX, z: pivotZ } = hinge ?? { x: 0, z: 0 };
         const c = Math.cos(swing(amount)),
           s = Math.sin(swing(amount));
         function check(x, y, z) {

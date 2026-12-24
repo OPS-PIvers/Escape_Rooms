@@ -1,48 +1,77 @@
 // Physical positions here match the lights, curtain pleats and glazing in
 // art/night_shift/room.py. Effects stay anchored as the camera turns.
 import * as T from "../vendor/three.module.min.js";
+import { harbourShader, noiseShader } from "./archiveShade.js";
 const rainShader = `
 uniform sampler2D harbour;
+uniform sampler2D dawn;
 uniform float seconds;
+uniform float day;
 varying vec3 wall;
+${noiseShader}${harbourShader}
 vec2 randomPair(vec2 a){
   vec3 p = fract(a.xyx * vec3(.1031,.1030,.0973));
   p += dot(p,p.yzx+33.33);
   return fract((p.xx+p.yz)*p.zy);
 }
-// Screen-space slopes for beads of water on a vertical pane. The motion
-// is quantized into laps so each trickle passes behind the lower rail.
-vec3 bead(vec2 cell, float falling) {
-  vec2 id=floor(cell);
-  vec2 r=randomPair(id);
-  vec2 p=fract(cell) - .5 - .58*(r-.5);
-  float radius=mix(.028,.139,r.x*r.x);
-  p.y *= mix(.79,.53,falling);
-  float dist=length(p)/radius;
-  vec2 slope=p/radius*(1.-smoothstep(.76,1.,dist));
-  float tail=falling*(1.-smoothstep(.0,.026,abs(p.x)))*smoothstep(.0,.08,p.y)*(1.-smoothstep(.08,.5,p.y));
-  return vec3(slope,tail);
+// Slopes for beads of water on a vertical pane.
+vec2 bead(vec2 cell,float share,float small,float big) {
+  vec2 r=randomPair(floor(cell)),q=randomPair(floor(cell)+31.7);
+  if(q.x>share)return vec2(0.);
+  float radius=mix(small,big,r.x*r.x*r.x);
+  vec2 p=fract(cell)-.5-(.96-2.*radius)*(r.yx-.5);
+  // Heavier drops sag, and none of them is round.
+  p.y*=mix(1.,.74,r.x);
+  float a=atan(p.y,p.x);
+  float edge=radius*(1.+.13*sin(2.*a+q.y*6.3)+.09*sin(3.*a+q.y*17.));
+  return p/edge*(1.-smoothstep(.76,1.,length(p)/edge));
+}
+// A heavier drop running down its own crooked track, with the wet line it
+// leaves behind. Each lane of the pane has its own track, speed and gap.
+vec3 trickle(vec2 at, float t) {
+  float lane=floor(at.x*9.);
+  vec2 own=randomPair(vec2(lane,7.));
+  float track=.5+.3*(own.x-.5)+.13*sin(at.y*7.+own.y*40.)+.06*sin(at.y*19.+own.x*30.)+.02*sin(at.y*53.);
+  float x=(fract(at.x*9.)-track)/9.;
+  float fall=at.y*.8+t*(.25+.6*own.y)+.05*sin(3.*t+own.x*19.)+own.x*8.;
+  vec2 lap=randomPair(vec2(lane,floor(fall)));
+  if(lap.x>.62)return vec3(0.);
+  float y=(fract(fall)-.12)/.8;
+  float size=mix(.0032,.0058,lap.y);
+  vec2 p=vec2(x,y*(y>0.?.55:.85))/size;
+  vec2 slope=p*(1.-smoothstep(.7,1.,length(p)));
+  float line=(1.-smoothstep(size*.25,size*.6,abs(x)))*smoothstep(0.,.02,y)*(1.-smoothstep(.1,.85,y));
+  return vec3(slope,line*(.55+.45*sin(y*160.+own.x*9.)*sin(y*67.)));
 }
 void main(){
   vec2 p=wall.xy;
-  float fold=pow(min(1.,abs((p.y-.085)/2.937-.40)*1.89),.66);
-  if(abs(p.x)>1.276-.437*fold||abs(abs(p.x)-.531)<.042||
-    abs(p.y-1.196)<.039||abs(p.y-2.34)<.041)discard;
+  if(abs(abs(p.x)-.531)<.012||abs(p.y-1.198)<.012||abs(p.y-2.32)<.012)discard;
 
-  float t=seconds*.24;
-  vec2 cell=p*vec2(14.,3.1);
-  float lane=randomPair(vec2(floor(cell.x),1.)).x;
-  cell.y+=t*(.54+lane)+.115*sin(5.*t+lane*19.);
-  cell.x+=sin(p.y*24.)*.026;
-  vec3 slope=bead(p*32.,0.)+.83*bead(cell,1.);
+  // Where the wall's own thickness stands behind the glass, drops would look
+  // as if they lay on the timber.
+  vec3 view=normalize(wall-cameraPosition);
+  vec2 back=p+view.xy/max(.05,-view.z)*.135;
+  if(abs(back.x)>1.344||back.y>2.925||back.y<.9985)discard;
+
+  vec3 slope=trickle(p,seconds*.24)*(1.-smoothstep(.05,.6,day));
+  // Thick in some places and thin in others: a few fat drops, then the fine
+  // spatter between them.
+  float gather=nsNoise(vec3(p*3.1,2.))*.65+nsNoise(vec3(p*8.7,5.))*.35;
+  vec2 fat=bead(p*13.+vec2(.3,0.),.10+.55*gather,.05,.30);
+  slope.xy+=fat;
+  if(dot(fat,fat)<.0001){
+    slope.xy+=bead(p*37.,smoothstep(.28,.72,gather),.06,.30);
+    slope.xy+=.7*bead(p*83.+7.,smoothstep(.40,.80,gather)*.8,.10,.32);
+  }
+  // No drop hangs over the putty: the pane stops short of its bars.
+  vec2 bars=vec2(min(abs(abs(wall.x)-.52),abs(abs(wall.x)-1.366)),min(abs(wall.y-1.198),abs(wall.y-2.32)))-.0235;
+  slope*=smoothstep(.007,.016,min(bars.x,bars.y));
   float amount=dot(slope.xy,slope.xy);
   if(amount<.001&&slope.z<.01)discard;
-  vec3 view=normalize(wall-cameraPosition);
-  vec2 uv=.5+vec2((view.x+.067*(cameraPosition.x+.26))*.84,(view.y-.19+.048*(cameraPosition.y-1.32))*1.34);
-  vec3 glass=texture2D(harbour,clamp(uv+.014*slope.xy,.001,.999)).rgb;
+  vec3 glass=harbourView(harbour,dawn,view,cameraPosition,.014*slope.xy,seconds,day);
   float highlight=pow(max(dot(slope.xy,vec2(-.55,-.835)),.0),5.);
-  glass+=vec3(.62,.80,1.)*(highlight*.9+slope.z*.04);
-  gl_FragColor=vec4(glass,min(.93,amount*1.9+.44*slope.z));
+  glass+=vec3(.62,.80,1.)*(highlight*.9+slope.z*.03);
+  gl_FragColor=vec4(glass,min(.93,amount*1.9+.3*slope.z));
   #include <colorspace_fragment>
 }`;
 
@@ -85,7 +114,7 @@ function coffee(wall, seconds) {
   };
   wall.add(vapor);
 }
-function glowTexture() {
+export function glowTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const ctx = c.getContext("2d");
@@ -103,13 +132,37 @@ function glowTexture() {
   return new T.CanvasTexture(c);
 }
 
-export function atmosphere(scene, desk) {
+// Holds a glow in the air just in front of its lamp, from wherever you look,
+// and thins it as you walk into it. A glow left standing in the lamp, or too
+// close to it, is cut off by the metal in a hard line.
+export function hover(sprite, { reach = 0.6, near = 0, far = 0 } = {}) {
+  const home = sprite.position.clone();
+  const { x: w, y: h } = sprite.scale;
+  const lamp = new T.Vector3();
+  sprite.onBeforeRender = (_, __, camera) => {
+    lamp.copy(home).applyMatrix4(sprite.parent.matrixWorld);
+    const away = lamp.distanceTo(camera.position);
+    const step = Math.min(reach, away * 0.6);
+    // Drawn smaller by as much as it is nearer, so it looks the same size.
+    const size = 1 - step / away;
+    lamp.lerp(camera.position, step / away);
+    sprite.position.copy(sprite.parent.worldToLocal(lamp));
+    sprite.scale.set(w * size, h * size, 1);
+    if (far)
+      sprite.material.opacity =
+        (sprite.userData.strength ?? 1) * T.MathUtils.smoothstep(away, near, far);
+    sprite.updateMatrixWorld();
+  };
+  return sprite;
+}
+
+export function atmosphere(scene, { harbour, dawn, day }) {
   const seconds = { value: 0 };
   coffee(scene, seconds);
   const pane = new T.Mesh(
-    new T.PlaneGeometry(2.56, 1.88),
+    new T.PlaneGeometry(2.688, 1.927),
     new T.ShaderMaterial({
-      uniforms: { harbour: { value: desk }, seconds },
+      uniforms: { harbour, dawn, day, seconds },
       transparent: true,
       depthWrite: false,
       vertexShader: `varying vec3 wall;void main(){
@@ -119,7 +172,7 @@ export function atmosphere(scene, desk) {
       fragmentShader: rainShader,
     }),
   );
-  pane.position.set(0, 1.98, -3.168);
+  pane.position.set(0, 1.962, -3.168);
   scene.add(pane);
   const glow = glowTexture();
   function halo(wall, x, y, z, w, h, power) {
@@ -136,7 +189,7 @@ export function atmosphere(scene, desk) {
     sprite.scale.set(w, h, 1);
     sprite.position.set(x, y, z);
     wall.add(sprite);
-    return sprite;
+    return hover(sprite, { reach: 0.34 });
   }
   for (const [i, x, y] of [
     [0, 1.63, 2.16],
@@ -150,7 +203,7 @@ export function atmosphere(scene, desk) {
     for (let side of [-1, 1]) halo(wall, x * side, y, -2.845, 0.88, 1.1, 0.28);
   }
   const bank = halo(scene, 0.671, 1.138, -0.866, 0.744, 0.417, 0.29);
-  halo(scene, 2.165, 1.415, 2.52, 0.94, 0.95, 0.19);
+  const parchment = halo(scene, 2.173, 1.45, 2.664, 0.94, 0.95, 0.19);
   // Motes are in room space and drift only within the pools of light.
   const geometry = new T.BufferGeometry();
   const positions = [];
