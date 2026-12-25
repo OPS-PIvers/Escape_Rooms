@@ -4,6 +4,7 @@ import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, printed, seeded, canvasMap, tau, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { frameSun, LANTERN, lights, SUN, softened } from "./outdoors.js";
+import { HOOFS, LANE, lane, trodden, walked } from "./tracks.js";
 
 const { smoothstep, lerp } = T.MathUtils;
 
@@ -171,13 +172,10 @@ function country(low, stand, mat) {
   return land;
 }
 
-// The middle of the sleigh's track: in through the gate and across the yard.
-const lane = (x) => 0.023 - (0.103 * x) / (1 + 0.028 * x * x) - 1.9 * smoothstep(-x, 1.5, 8);
 // The two runners pressed narrow, flat grooves. `rut` gives how deep one is
 // (1 on its floor) and how much of the low sun gets down into it: its own
 // north edge shades the floor and lights only the top of the far side.
-const RUTS = `
-float lane(float x) { return .023 - .103 * x / (1. + .028 * x * x) - 1.9 * smoothstep(1.5, 8., -x); }
+const RUTS = `${LANE}
 float crumb(float t) {
   float i = floor(t), f = t - i;
   return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.) * 12.9898) * 43758.5453), f * f * (3. - 2. * f));
@@ -207,6 +205,16 @@ vec2 rut(vec2 p, float soft) {
 // last few step over its tracks and never into them.
 const step = (n) => 0.42 * n + (n > 0 ? 0.28 : n ? -0.02 : 0.14);
 const BOOTS = `
+float sole(vec2 q, float soft) {
+  float ball = (length((q - vec2(.004, .062)) / vec2(.05, .082)) - 1.) * .05;
+  float heel = (length((q - vec2(-.003, -.095)) / vec2(.036, .045)) - 1.) * .036;
+  float waist = max(abs(q.x + .003) - .027, abs(q.y + .03) - .07);
+  float edge = min(min(ball, heel), waist + .004);
+  float into = 1. - smoothstep(-.006 - soft * .5, .005 + soft * .5, edge);
+  float lugs = .13 * sin(q.y * 210.) * into * (1. - smoothstep(.006, .016, soft));
+  float rim = exp(-pow((edge - .017) / .012, 2.)) * (1. - into);
+  return into + lugs - .3 * rim;
+}
 float boot(vec2 p, float soft) {
   if (p.y > 2.75 || p.y < -1.2) return 0.;
   float deep = 0.;
@@ -221,14 +229,7 @@ float boot(vec2 p, float soft) {
     float a = lean + .13 * odd;
     q = vec2(q.x * cos(a) - q.y * sin(a), -(q.x * sin(a) + q.y * cos(a)));
     q.x *= -odd;
-    float ball = (length((q - vec2(.004, .062)) / vec2(.05, .082)) - 1.) * .05;
-    float heel = (length((q - vec2(-.003, -.095)) / vec2(.036, .045)) - 1.) * .036;
-    float waist = max(abs(q.x + .003) - .027, abs(q.y + .03) - .07);
-    float edge = min(min(ball, heel), waist + .004);
-    float sole = 1. - smoothstep(-.006 - soft * .5, .005 + soft * .5, edge);
-    float lugs = .13 * sin(q.y * 210.) * sole * (1. - smoothstep(.006, .016, soft));
-    float rim = exp(-pow((edge - .017) / .012, 2.)) * (1. - sole);
-    deep += sole + lugs - .3 * rim;
+    deep += sole(q, soft);
   }
   return deep;
 }`;
@@ -267,41 +268,52 @@ export async function winter(scene, low, light) {
       ctx.fillRect(0, 0, w, h);
       // Lay the part of the picture between `from` and `to` along the horizon,
       // back to front if they run backwards. Either end can melt into what
-      // lies there already, and it can be laid for its sky or its land alone.
-      const lay = (from, to, at, length, { into = 0, out = 0, sky = false, land = false } = {}) => {
-        const piece = document.createElement("canvas");
-        piece.width = length * sharp;
-        piece.height = tall * sharp;
-        const p = piece.getContext("2d");
-        p.scale(sharp, sharp);
+      // lies there already, and it can be laid for its sky alone. `dim` shades
+      // it toward its far end, to match what it meets there.
+      const lay = (from, to, at, length, { into = 0, out = 0, sky = false, dim = 0 } = {}) => {
+        const sheet = () => {
+          const canvas = document.createElement("canvas");
+          Object.assign(canvas, { width: length * sharp, height: tall * sharp });
+          return [canvas, canvas.getContext("2d")];
+        };
+        const [piece, p] = sheet();
         p.imageSmoothingQuality = "high";
-        p.save();
-        if (from > to) p.transform(-1, 0, 0, 1, length, 0);
+        p.setTransform(from > to ? -sharp : sharp, 0, 0, sharp, from > to ? piece.width : 0, 0);
         p.drawImage(field, Math.min(from, to) * fw, 0, Math.abs(to - from) * fw, fh, 0, 0, length, tall);
-        p.restore();
-        if (into || out || sky || land) {
+        p.setTransform(sharp, 0, 0, sharp, 0, 0);
+        if (dim) {
+          const [shade, q] = sheet();
+          const down = q.createLinearGradient(0, 0, 0, shade.height), along = q.createLinearGradient((length - dim) * sharp, 0, shade.width, 0);
+          for (const [stop, tint] of [[0.44, "#f0edf2"], [0.52, "#bdc7d4"], [0.63, "#bdc7d4"], [0.655, "#f8fafa"]]) down.addColorStop(stop, tint);
+          for (let i = 0; i <= 8; i++) along.addColorStop(i / 8, `rgba(0,0,0,${smoothstep(i / 8, 0, 1)})`);
+          for (const [how, fill] of [["source-over", down], ["destination-in", along]]) {
+            q.globalCompositeOperation = how;
+            q.fillStyle = fill;
+            q.fillRect(0, 0, shade.width, shade.height);
+          }
+          p.globalCompositeOperation = "multiply";
+          p.drawImage(shade, 0, 0, length, tall);
+        }
+        if (into || out || sky) {
           // How much of it shows at each pixel, shaken by a hair: a canvas
           // keeps whole numbers only, and evenly rounded they'd show as streaks.
-          const veil = document.createElement("canvas"), wide = piece.width, high = piece.height;
-          Object.assign(veil, { width: wide, height: high });
-          const v = veil.getContext("2d"), mask = v.createImageData(wide, high);
+          const [veil, v] = sheet(), wide = veil.width, high = veil.height;
+          const mask = v.createImageData(wide, high);
           const across = Array.from({ length: wide }, (_, i) => {
             const x = (i + 0.5) / sharp;
             return (into ? smoothstep(x, 0, into) : 1) * (out ? smoothstep(length - x, 0, out) : 1);
           });
           let shake = 1;
           for (let j = 0, k = 3; j < high; j++) {
-            const up = smoothstep((j + 0.5) / high, 0.29, 0.39);
-            const down = 255 * (sky ? 1 - up : land ? up : 1);
+            const down = 255 * (sky ? 1 - smoothstep((j + 0.5) / high, 0.3, 0.4) : 1);
             for (let i = 0; i < wide; i++, k += 4) {
               shake = (shake * 16807) % 2147483647;
               mask.data[k] = across[i] * down + (5 * shake) / 2147483647 - 2.5;
             }
           }
           v.putImageData(mask, 0, 0);
-          p.setTransform(1, 0, 0, 1, 0, 0);
           p.globalCompositeOperation = "destination-in";
-          p.drawImage(veil, 0, 0);
+          p.drawImage(veil, 0, 0, length, tall);
         }
         for (const x of [at, at - w]) if (x + length > 0) ctx.drawImage(piece, x, y, length, tall);
       };
@@ -310,12 +322,15 @@ export async function winter(scene, low, light) {
       // On past the farm, the same woods again from the far side, so that
       // there is one farm and one sunrise.
       lay(0.885, 0.55, 1041, 366, { into: 50 });
-      lay(0.55, 0.36, 1407, 277);
-      // They come round behind the school to the left of the sunrise.
-      lay(0.4 + 597 / scale, 0.4, w + start - 597, 597, { into: 162 });
-      lay(0.4, 0.4 - 46 / scale, start, 46, { out: 46, land: true });
+      lay(0.55, 0.42, 1407, 348);
+      // They come round from behind the school to the left of the sunrise,
+      // turn once more short of the farm, and meet it tall tree to tall tree.
+      const meet = 0.588, back = 300, over = 22, turn = meet + back / scale;
+      lay(turn - 96 / scale, turn, w + start - back - 96, 96, { into: 30 });
+      lay(turn, meet - over / scale, w + start - back, back + over, { out: over, dim: 150 });
       // The clouds there run on from those round the sun.
       lay(267 / scale, 0, w + start - 267, 267, { into: 225, sky: true });
+      lay(0, over / scale, start, over, { sky: true });
       // The back seam is behind the school, high above the tree line.
       const blend = ctx.createLinearGradient(0, y, 0, y + 72);
       blend.addColorStop(0, "#91acd2");
@@ -432,7 +447,7 @@ export async function winter(scene, low, light) {
     [11.3, -6.2, 8.2, 3],
     [12.6, 2.8, 9.4, 0],
   ])
-    plant(n, x, (n % 2 ? 0.437 : 0.41) * h, z, h, 1, n % 2 ? 0 : 0.034 * h, true);
+    plant(n, x, (n % 2 ? 0.427 : 0.41) * h, z, h, 1, n % 2 ? 0 : 0.034 * h, true);
   // From wherever you may stand, none of the rest is lined up behind
   // one of these: the two would look like a single odd tree. Nor does one of
   // the same kind stand just beside it, where they'd be seen to be twins.
@@ -461,7 +476,7 @@ export async function winter(scene, low, light) {
         return o.kind !== n % 2 || turn > (o.n === n ? 0.85 : 0.3) * (h / r + o.h / Math.hypot(o.x, o.z));
       }));
       // The spruce stands to its boughs in the snow, the pine to its trunk.
-      if (n !== undefined && !crowded(x, z, h, n)) plant(n, x, (n % 2 ? 0.44 : 0.42) * h + rolling(x, z), z, h, wide, 0, row === 0);
+      if (n !== undefined && !crowded(x, z, h, n)) plant(n, x, (n % 2 ? 0.43 : 0.42) * h + rolling(x, z), z, h, wide, 0, row === 0);
     }
 
   // Wind ridges, footprints and the twin grooves of the runners are
@@ -548,6 +563,7 @@ export async function winter(scene, low, light) {
       const rim = ridge(u, 0.014) * ridge(past, 0.036);
       y += 0.018 * rim - 0.062 * print;
     }
+    y += trodden(x, z);
     const bend = (lane(x + 0.05) - lane(x - 0.05)) / 0.1;
     const path = (z - lane(x)) / Math.hypot(1, bend);
     // Pressed flat as wide as a runner, with the snow it pushed aside lying
@@ -576,10 +592,11 @@ export async function winter(scene, low, light) {
   ground.setAttribute("color", new T.Float32BufferAttribute(colours, 3));
   ground.setAttribute("sunny", new T.Float32BufferAttribute(sunny, 2));
   ground.computeVertexNormals();
+  const prints = walked();
   const crust = printed(snow, 0.92, { vertexColors: true, bumpMap: snow, bumpScale: 0.021, color: 0xe5eaf7 });
   // Hand over from the shadow map to the trees' own outlines past the fence.
   crust.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { chartMap: { value: light?.ground }, chartFull: { value: (light?.full ?? 0) * Math.PI }, openSky: { value: new T.Vector3(...(light?.open ?? [0, 0, 0])) }, nearest: { value: stand.slice(0, NEAREST).map((o) => new T.Vector4(o.x, o.z, o.h, o.wide)) }, needled: { value: stand.slice(0, NEAREST).map((o) => o.kind) } });
+    Object.assign(shader.uniforms, { walked: { value: prints }, chartMap: { value: light?.ground }, chartFull: { value: (light?.full ?? 0) * Math.PI }, openSky: { value: new T.Vector3(...(light?.open ?? [0, 0, 0])) }, nearest: { value: stand.slice(0, NEAREST).map((o) => new T.Vector4(o.x, o.z, o.h, o.wide)) }, needled: { value: stand.slice(0, NEAREST).map((o) => o.kind) } });
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
       "attribute vec2 sunny;\nvarying vec2 vSunny;\nvarying vec3 vTrod;\nvoid main() {\n  vSunny = sunny;\n  vTrod = position;",
@@ -591,14 +608,16 @@ export async function winter(scene, low, light) {
       )
       .replace("vDirectionalShadowCoord[ i ] ) : 1.0;", "$&\n\t\tdirectLight.color = mix( directLight.color, open, vSunny.y );");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${LANTERN}${BOOTS}${RUTS}${RIPPLES}${OUTLINES}\nvoid main() {`)
+      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${LANTERN}${BOOTS}${RUTS}${HOOFS}${RIPPLES}${OUTLINES}\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
         float fine = clamp(fwidth(vTrod.x) + fwidth(vTrod.z), .003, .06);
-        float trod = boot(vTrod.xz, fine);
-        diffuseColor.rgb *= mix(vec3(1.), vec3(.7, .77, .9), max(0., trod));
+        float hoofs = trail(vTrod.xz, fine), trod = max(boot(vTrod.xz, fine), hoofs);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.7, .77, .9), clamp(trod, 0., 1.2));
         vec2 pressed = rut(vTrod.xz, fine);
+        // The sun is too low to reach the bottom of a hoofprint.
+        pressed.y *= 1. - .7 * smoothstep(.35, 1., hoofs);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .81, .93), pressed.x);`,
       )
       .replace(
@@ -606,7 +625,7 @@ export async function winter(scene, low, light) {
         `#include <normal_fragment_maps>
         {
           float e = max(.004, fine * .7);
-          vec2 slope = vec2(boot(vTrod.xz + vec2(e, 0.), fine) - boot(vTrod.xz - vec2(e, 0.), fine), boot(vTrod.xz + vec2(0., e), fine) - boot(vTrod.xz - vec2(0., e), fine)) * .034 / (2. * e);
+          vec2 slope = vec2(pit(vTrod.xz + vec2(e, 0.), fine) - pit(vTrod.xz - vec2(e, 0.), fine), pit(vTrod.xz + vec2(0., e), fine) - pit(vTrod.xz - vec2(0., e), fine)) * .034 / (2. * e);
           normal = normalize(normal + mat3(viewMatrix) * vec3(clamp(slope.x, -1.1, 1.1), 0., clamp(slope.y, -1.1, 1.1)));
           // Close by the wind's ripples are felt, further off they melt together.
           float clear = 1. - smoothstep(.02, .065, fine);

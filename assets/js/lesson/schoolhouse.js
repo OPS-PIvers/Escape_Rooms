@@ -145,6 +145,7 @@ export async function schoolhouse(scene, sky, low) {
       diffuseColor = vec4(mix(vec3(.5, .64, .76), vec3(.93, .97, 1.), side) * vWeather.rgb, mix(.34, .95, side * side));` }),
     glass,
   };
+  const sun = scene.children.find((o) => o.isDirectionalLight);
   for (const [name, geometry] of Object.entries(sets)) {
     const part = add(scene, mesh(geometry, finishes[name]));
     part.name = name;
@@ -157,6 +158,7 @@ export async function schoolhouse(scene, sky, low) {
     if (name !== "glass") Object.assign(part.material, { polygonOffset: true, polygonOffsetFactor: 1 });
     part.receiveShadow = true;
     part.userData.baked = true;
+    if (name === "glass") part.onBeforeRender = () => glass.sunlight(sun.shadow);
     if (["coach", "slat"].includes(name)) part.userData.action = "sleigh";
   }
   notice(scene);

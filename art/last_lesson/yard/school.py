@@ -246,7 +246,7 @@ def casing(shop, w, y0, y1, head=0.125, side=0.112):
     shop.loft("paint", [(-w - side - 0.034, over, 0), (0, over, 0), (w + side + 0.034, over, 0)], (0, 0, 1), cap, side=(0, 1, 0), tint=shop.tone(), wear=0.4)
 
 
-def window(shop, x, lit=1.0, shade=1.0, snow=1.0):
+def window(shop, x, lit=1.0, shade=1.0, snow=1.0, open_sky=True):
     with shop.at((x, 0, 0)), shop.fine(95):
         w = LIGHT
         casing(shop, w, SILL - 0.02, HEAD)
@@ -267,6 +267,7 @@ def window(shop, x, lit=1.0, shade=1.0, snow=1.0):
         lights(shop, g, xs, ys, lit, shade)
         if snow:
             shop.loaf((-w - 0.14, SILL - 0.003, 0.021), (w + 0.14, SILL - 0.003, 0.021), 0.098, 0.052 * snow, ragged=0.4, lean=-0.06)
+        if snow and open_sky:
             shop.loaf((-w - 0.12, HEAD + 0.136, 0.03), (w + 0.12, HEAD + 0.136, 0.03), 0.052, 0.03 * snow, ragged=0.6, taper=0.07)
 
 
@@ -798,9 +799,9 @@ def crumb(shop, s, at, y):
 def stepped(shop, s, x0, x1, y, z0, z1, deep):
     """What is left on a tread, from x0 out to its end at x1: banked against
     the riser and thinning toward the middle of the step, where only a line
-    of it is caught in the corner. The surface dips under the boards wherever
-    there is no snow, so its edge breaks up as real snow's does."""
-    cell = 0.0095
+    of it is caught in the corner. It has settled and sunk since it fell, so
+    its edge is thin, round and loose, and trails off in crumbs."""
+    cell = 0.008
     x, z = np.arange(x0 - 0.5, x1 + 0.012, cell), np.arange(z0 - 0.004, z1 + 0.012, cell)
     X, Z = np.meshgrid(x, z, indexing="ij")
     at = np.stack([s * X, np.full(X.shape, y), Z], -1)
@@ -811,11 +812,11 @@ def stepped(shop, s, x0, x1, y, z0, z1, deep):
     front = np.minimum(front * (1 + 0.16 * shop.wander(x, 0.13)), z1 - z0 - 0.03)
     a, b = z0 + front[:, None] - Z, x1 - 0.03 - X
     inside = -0.02 * np.log(np.exp(-a / 0.02) + np.exp(-b / 0.02))
-    inside += 0.05 * (murmur(at, 0.075, 11) - 0.5) + 0.026 * (murmur(at, 0.028, 12) - 0.5)
-    lip = np.clip(inside / 0.03, 0, 1)
-    lip = np.sqrt(1 - (1 - lip) ** 2)
+    inside += 0.045 * (murmur(at, 0.12, 11) - 0.5) + 0.011 * (murmur(at, 0.032, 12) - 0.5)
+    lip = np.clip(inside / 0.06, 0, 1)
+    lip = 0.35 * np.sqrt(1 - (1 - np.clip(inside / 0.012, 0, 1)) ** 2) + 0.65 * ease(lip)
     bank = ease((x - x0 + 0.1) / (0.75 * long))[:, None] * (0.3 + 0.7 * np.clip(1 - (Z - z0) / (z1 - z0), 0, 1) ** 1.4)
-    H = lip * (0.009 + (deep - 0.009) * bank * (0.8 + 0.4 * murmur(at, 0.16, 13)) + 0.004 * murmur(at, 0.03, 14))
+    H = lip * (0.01 + (deep - 0.01) * bank * (0.7 + 0.6 * murmur(at, 0.13, 13)) + 0.005 * murmur(at, 0.035, 14))
     H = np.where(inside > 0, H, np.maximum(-0.012, 1.4 * inside))
     shop.sheet("snow", np.stack([s * X, y + H, Z], -1), uv=shop.drawn(X, Z, H) + 3 * y, density=70)
     part = shop.parts["snow"][-1]
@@ -969,9 +970,10 @@ def wing(shop, s):
             shop.board("paint", (ends[0], eave + 0.07, over - 0.012), (ends[-1], eave + 0.07, over - 0.012), 0.15, 0.026, wear=0.35)
         shades = [0.45, 0.72, 0.55] if s > 0 else [0.6, 0.5, 0.86]
         for x, k in zip(WING_WINDOWS, shades):
-            window(shop, side * x, 0.0, k, snow=1.0)
+            window(shop, side * x, 0.0, k, open_sky=False)
         tan = np.tan(PITCH)
-        gutter(shop, ends[0], ends[-1], eave + 0.13, over + 0.085)
+        # Nothing drips where the main roof's eave hangs over it.
+        gutter(shop, ends[0], ends[-1], eave + 0.13, over + 0.085, sorted((side * (HALF + 0.56), side * (FAR + 0.25))))
         shingle_edge(shop, ends[0], ends[-1], eave + 0.162, over + 0.075, tan, 4)
         wing_snow(shop, ends[0], ends[-1], eave + 0.17, over + 0.03, tan, 70 + s)
         # A downspout in the corner by the gable.
@@ -985,7 +987,8 @@ def wing(shop, s):
         shop.lattice("shingle", p, np.broadcast_to(unit((0, 1, tan)), p.shape), np.stack([p[..., 0] + 20, p[..., 2] + 5], -1), chart=False)
 
 
-def gutter(shop, x0, x1, y, z):
+def gutter(shop, x0, x1, y, z, drips):
+    """Half round, full of snow; it drips between the two ends of `drips`."""
     a = np.linspace(PI, 0, 11)
     r = 0.058
     bowl = [(-r * np.sin(t), r * np.cos(t)) for t in a]
@@ -996,8 +999,8 @@ def gutter(shop, x0, x1, y, z):
     # The front of it, inside, is hidden by the snow it holds.
     for x in np.arange(x0 + 0.2, x1, 0.8):
         shop.loft("tin", [(x, y + 0.036, z - r - 0.05), (x, y + 0.036, z + r)], (0, 1, 0), plank(0.02, 0.003, 0.0008), chart=False)
-    shop.loaf((x0 + 0.02, y + 0.012, z), (x1 - 0.02, y + 0.012, z), 2 * r - 0.004, 0.05, ragged=0.4, step=0.05, rows=9)
-    shop.icicles(lambda x: np.stack([x, y - r + 0.031 + 0.004 * np.sin(x * 1.1), 0 * x + z + 0.006], 1), x0 + 0.05, x1 - 0.05, 8, seed=9, scale=0.7)
+    shop.loaf((x0 + 0.02, y + 0.03, z), (x1 - 0.02, y + 0.03, z), 1.84 * r, 0.034, ragged=0.4, step=0.05, rows=9, broken=0.04)
+    shop.icicles(lambda x: np.stack([x, y - r + 0.031 + 0.004 * np.sin(x * 1.1), 0 * x + z + 0.006], 1), *drips, 8, seed=9, scale=0.7)
 
 
 def wing_snow(shop, x0, x1, y, z, tan, seed):
@@ -1087,7 +1090,7 @@ def cap(shop, y0, half):
                 a = np.array([0, high[i], wide[i]])
                 b = np.array([0, high[i + 1], wide[i + 1]])
                 t = unit(b - a)
-                up = unit(np.cross((1, 0, 0), t) * -1)
+                up = unit(np.cross((1, 0, 0), t))
                 long = np.linalg.norm(b - a) * (1.35 if i < n - 2 else 0.8)
                 x = -wide[i] - shop.r(0, 0.05)
                 while x < wide[i]:
@@ -1291,7 +1294,8 @@ def fence(shop):
                 gate(shop, -5.2, z - 0.87)
                 continue
             for y in (0.59, 0.98):
-                rail((s * 5.145, y, z - 1.732), (s * 5.145, y, z - 0.008), (-s, 0, 0), r(0.115, 0.132))
+                # At the back corners it butts against the rail that crosses it.
+                rail((s * 5.145, y, z - (1.758 if i == 0 else 1.732)), (s * 5.145, y, z - 0.008), (-s, 0, 0), r(0.115, 0.132))
 
 
 def gate(shop, x, z):

@@ -1,6 +1,6 @@
 # The Last Lesson: pictures
 
-Claude doesn't draw pictures with code (CLAUDE.md). Nothing is missing. One picture would still help, below. Write the prompt for the next one here.
+Claude doesn't draw pictures with code (CLAUDE.md). Nothing is missing. Two pictures would still help, below. Write the prompt for the next one here.
 
 ## Would help
 
@@ -24,6 +24,30 @@ Camera and framing: straight on from far away with a long lens, each trunk uprig
 Size: 3072 x 1024 pixels (3:1), each tree in a space 768 pixels wide. PNG with real transparency. It does not need to tile.
 
 Avoid: ground, snow on the ground, a background, sky, haze, a white or coloured outline round the branches, blurred edges, Christmas lights or decorations, people, animals, text, logos, watermarks.
+```
+
+### The horizon all the way round
+
+`assets/lesson/morning.jpg` covers half of the horizon round the yard, and the other half is made of parts of it turned back to front. One picture of the whole circle would do away with the joins and the repeated trees. It goes in `assets/lesson/horizon.jpg`, and `winter.js` lays it along the horizon in place of `morning.jpg`. Players see it over the fence and the snow field at sunrise.
+
+```
+A panorama of the whole horizon, 360 degrees, round a country schoolyard in Minnesota at sunrise in February. The left and right edges join without a seam. In the game it is wrapped round the player as the far background.
+
+Subject: flat snow fields with a line of distant woods all the way round, about half a mile off. The woods are bare cottonwoods and oaks white with frost, low frosted brush, and small dark spruces, singly and in twos and threes, and no group repeats. There is one gap with a low rise and open fields, and in it one small red barn with a grey silo, far away. No roads, poles, wires, houses or fences.
+
+Sky: the sun has just cleared the trees, a small pale yellow disc, exactly one quarter of the way across from the left edge. Round it the sky is gold, then apricot, then rose, with thin level bands of cloud lit from below. Going away from the sun both ways the sky changes slowly and evenly to dusty pink over the trees and soft blue higher up. On the side opposite the sun it is quiet: pale blue above a thin band of mauve, with hardly any cloud.
+
+Style: photorealistic, like a very sharp stitched photograph taken with a long lens. Twigs show against the sky. Even grain, no painterly strokes.
+
+Palette: sky blue #91ACD2, rose #E7A3A8, apricot #F9B48A, gold #FFD27A, mauve haze #B9A3C4, woods #6F6A86 to #8C86A4, frost #D8D3E4, spruce #3F4A5E, snow #A9B5DA.
+
+Lighting: only the low sun and the open sky. Trees near the sun are dark with bright rims. Those opposite it are lit softly from the front and a little pink.
+
+Camera and framing: eye level, straight ahead, with no fisheye bending. The line where the snow meets the woods is dead level, 64% of the way down the picture from edge to edge. The tallest trees reach no higher than 42% of the way down. The snow in the bottom third is smooth and empty.
+
+Size: 8192 x 1416 pixels. It must tile without a seam from left to right, not from top to bottom.
+
+Avoid: a second sun or a second glow, lens flare, stars, birds, people, animals, vehicles, buildings other than the one barn and silo, footprints, text, logos, watermarks, borders, and mirrored or repeated trees.
 ```
 
 ## In the game

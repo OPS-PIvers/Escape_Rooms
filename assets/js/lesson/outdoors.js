@@ -36,7 +36,10 @@ const SOFT = `
       sum += d * before; count += before;
     }
     if (count < .5) return 1.;
-    float blur = clamp((at.z - sum / count) * SUN_SPAN.z * .0056, .0075, .13);
+    // Where the light only skims a slope, the map's own steps are drawn out
+    // long, so they need more smoothing.
+    float least = mix(.018, .0075, smoothstep(.03, .24, dot(faces, SUN_Z)));
+    float blur = clamp((at.z - sum / count) * SUN_SPAN.z * .0056, least, .13);
     float lit = 0.;
     for (int i = 0; i < 28; i++) {
       // The middle and the rim first: where they agree there is no edge here.

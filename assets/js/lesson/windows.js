@@ -5,6 +5,7 @@
 // what they mirror breaks from one to the next and ripples within it.
 import * as T from "../../vendor/three.module.min.js";
 import { asset } from "../archiveModel.js";
+import { FRAME } from "./outdoors.js";
 
 // Where the sun stands in the picture of the sky, a little lower than the one
 // that lights the yard (SUN in outdoors.js).
@@ -14,7 +15,7 @@ export async function glazing(sky) {
   const room = await new T.TextureLoader().loadAsync(asset("assets/lesson/panes.webp"));
   room.colorSpace = T.SRGBColorSpace;
   const glass = new T.ShaderMaterial({
-    uniforms: { sky: { value: sky }, room: { value: room }, live: { value: null }, alive: { value: 0 }, sun: { value: PICTURED } },
+    uniforms: { sky: { value: sky }, room: { value: room }, live: { value: null }, alive: { value: 0 }, sun: { value: PICTURED }, depths: { value: null }, toSun: { value: new T.Matrix4() }, open: { value: 0 } },
     vertexShader: `
       attribute vec4 weather;
       varying vec3 world; varying vec2 pane; varying vec3 leans; varying vec4 kind;
@@ -24,9 +25,11 @@ export async function glazing(sky) {
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D sky, room, live; uniform float alive; uniform vec3 sun;
+      uniform sampler2D sky, room, live; uniform float alive, open; uniform vec3 sun;
+      uniform highp sampler2D depths; uniform mat4 toSun;
       varying vec3 world; varying vec2 pane; varying vec3 leans; varying vec4 kind;
       #include <common>
+      #include <packing>
       float noise(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float grain(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -45,6 +48,17 @@ export async function glazing(sky) {
         float level = clamp(log2(max(1e-4, length(turn) * texels * .5)), 0., 4.);
         float edge = exp2(level) / texels;
         return textureLod(room, face.xy + face.zw * clamp(at * .5 + .5, edge, 1. - edge), level).rgb;
+      }
+      // How much of the sun reaches a shade hung just behind the sash.
+      float sunned(vec3 at) {
+        if (open < .5) return 1.;
+        vec3 p = (toSun * vec4(at, 1.)).xyz;
+        float lit = 0.;
+        for (int i = 0; i < 12; i++) {
+          float r = .012 * sqrt((float(i) + .5) / 12.), a = float(i) * 2.39996;
+          lit += step(p.z - .0004, unpackRGBAToDepth(texture2D(depths, p.xy + r * vec2(cos(a), sin(a)) / vec2(${(FRAME[1] - FRAME[0]).toFixed(1)}, ${(FRAME[2] - FRAME[3]).toFixed(1)}))));
+        }
+        return lit / 12.;
       }
       void main() {
         vec3 ray = normalize(world - cameraPosition);
@@ -81,8 +95,11 @@ export async function glazing(sky) {
         float shade = smoothstep(-.002, .002, world.y - drawn);
         float hem = smoothstep(.034, .03, world.y - drawn);
         float weave = .9 + .2 * grain(vec2(world.x * 6., world.y * 1.3)) - .08 * grain(world.xy * vec2(210., 190.));
-        vec3 blind = mix(vec3(.12, .1, .075), vec3(.42, .27, .12), kind.r) * weave * (1. - .45 * hem);
-        inside = mix(inside, blind, shade);
+        if (shade > 0.) {
+          // The room glows through it from behind, the sun lies on its face.
+          vec3 blind = mix(vec3(.07, .068, .066), vec3(.36, .225, .1), kind.r) + vec3(.2, .125, .06) * sunned(world + vec3(ray.xy / max(.35, ray.z) * .05, .05));
+          inside = mix(inside, blind * weave * (1. - .45 * hem), shade);
+        }
         float f = .085 + .9 * pow(1. - abs(dot(ray, n)), 5.);
         vec3 color = mix(inside, mirrored, clamp(f, 0., 1.));
         gl_FragColor = vec4(color, 1.);
@@ -90,6 +107,12 @@ export async function glazing(sky) {
         #include <colorspace_fragment>
       }`,
   });
+  // The yard's shadow map, drawn from the sun just before the glass is.
+  glass.sunlight = ({ map, matrix }) => {
+    glass.uniforms.depths.value = map?.texture ?? null;
+    glass.uniforms.open.value = map ? 1 : 0;
+    glass.uniforms.toSun.value.copy(matrix);
+  };
   glass.show = (picture) => {
     glass.uniforms.live.value = picture;
     glass.uniforms.alive.value = picture ? 1 : 0;
