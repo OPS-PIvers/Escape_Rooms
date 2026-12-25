@@ -39,7 +39,7 @@ DRAWERS = {
     "mail-drawer": (-0.3, 0),
     "log-drawer": (-0.4, 0),
 }
-MOVING = {"store-door", "exit-door", "folder-left", "folder-right", "strongbox-lid", *DRAWERS}
+MOVING = {"store-door", "exit-door", "folder-left", "folder-right", "strongbox-lid", "hall-clock-hour", "hall-clock-minute", *DRAWERS}
 NEEDLES = {f"gate-needle-{k}" for k in ("north", "south", "east")}
 MOVING |= NEEDLES
 studio.fine.update(
@@ -100,6 +100,14 @@ studio.fine.update(
         "capitol-case",
         "guest-book",
         "suffrage-banner",
+        "hall-clock",
+        "hall-clock-hour",
+        "hall-clock-minute",
+        "wing-map",
+        "guide-rack",
+        "door-bench-east",
+        "door-bench-west",
+        "door-extinguisher",
     }
 )
 # Nine rooms in one file: small edges get one facet, larger ones two.
@@ -115,12 +123,13 @@ WAINSCOT = {museum.oak.name, museum.ebony.name}
 
 
 class SecondCopy(Rules):
-    emissive = {"Exit green": 1.3, "Exit lettering": 2.2, "Phone screen": 4, "Status red": 4}
+    emissive = {"Exit green": 4, "Exit lettering": 4, "Phone screen": 4, "Status red": 4}
     # Kind 6: the canoe hulls' bark, which view.js shades with the bark
-    # picture (assets/second_copy/bark.webp, written by atlas.py); 6.3: the
-    # pictures on the second sheet (pictures2.webp); 6.45: beaver fur, shaded
+    # picture (assets/second_copy/bark.webp, written by atlas.py); 6.2:
+    # the two city photographs (cities.webp); 6.3: the pictures on the
+    # second sheet (pictures2.webp); 6.45: beaver fur, shaded
     # with the tiling fur picture (fur.webp) along museum.fur_uv's UVs.
-    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Canoe bark white": 6, "Art second sheet": 6.3, "Ice front": 2, "Tundra picture": 6.3, "Strata picture": 6.3, "Granite picture": 6.3, "Warm granite picture": 6.3, "Taconite picture": 6.3, "Turf picture": 6.3, "Foliage picture": 6.3, "Dark foliage picture": 6.3, "Masonry picture": 6.3, "Pine bark picture": 6.3, "Birch bark picture": 6.3, "Ore picture": 6.3, "Dark ore picture": 6.3, "Beaver pelt velvet": 6.45, **STONE}
+    kinds = {"Art": 2, "Canoe bark golden": 6, "Canoe bark tan": 6, "Canoe bark umber": 6, "Canoe bark dark": 6, "Canoe bark white": 6, "City photographs": 6.2, "Art second sheet": 6.3, "Ice front": 2, "Tundra picture": 6.3, "Strata picture": 6.3, "Granite picture": 6.3, "Warm granite picture": 6.3, "Taconite picture": 6.3, "Turf picture": 6.3, "Foliage picture": 6.3, "Dark foliage picture": 6.3, "Masonry picture": 6.3, "Pine bark picture": 6.3, "Birch bark picture": 6.3, "Ore picture": 6.3, "Dark ore picture": 6.3, "Beaver pelt velvet": 6.45, **STONE}
     zoned = {"building", "floor", "lights", "track-heads", "furniture", "dome", "dome-ribs"}
     # Glass the game draws live, and the walls' masonry cores (shell.py).
     skipped = {"Glazing", "Masonry core"}
@@ -187,7 +196,7 @@ class SecondCopy(Rules):
         # The sun's edges run slantwise over the plaster: spread over a texel
         # and a half they read as soft light, not as a flight of steps.
         # So do they on a printed board and on the fire doors.
-        if name.startswith(("panel-", "hall-frame")) or name == "fire-doors":
+        if name.startswith(("panel-", "hall-frame", "hall-photo")) or name == "fire-doors":
             return 0.05
         return 0.05 if name == "building" and mat.name.split(".")[0].endswith("plaster") else 0.0
 
@@ -214,7 +223,8 @@ LAYOUT = dict(
     skip={"lights", "track-heads"},
     # The bark's lenticels and stitches and the banner's letters are their
     # own piece only so they cast no shadow; they sit on their objects.
-    ignore=["bark-marks+flag-case", "bark-marks+mine-car", "bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner", "bark-marks+trunk-1", "building+diorama-mirror", "diorama+diorama-mirror"],
+    # The clock's dial is let into its stone surround.
+    ignore=["building+hall-clock", "bark-marks+flag-case", "bark-marks+mine-car", "bark-marks+canoe", "bark-marks+tools-case", "bark-marks+voyageur-canoe", "bark-marks+suffrage-banner", "bark-marks+trunk-1", "building+diorama-mirror", "diorama+diorama-mirror"],
     ceiling=10.6,
     # The glacier diorama is a lined box behind the north wall; its lake's
     # reflection hangs below the sill inside it, under the floor line.
@@ -222,6 +232,10 @@ LAYOUT = dict(
     bounds=(-13.2, -0.6, 13.2, 46.4),
     walk=[
         ("fire doors", 0.0, 1.2),
+        ("wing map", 2.86, 1.3),
+        ("guide rack", -2.86, 1.3),
+        ("city photographs west", -3.0, 1.9),
+        ("city photographs east", 3.0, 1.9),
         ("hall middle", 2.0, 12.0),
         ("hall north", 0.0, 22.6),
         ("vestibule", 0.0, 24.8),

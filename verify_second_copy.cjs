@@ -556,12 +556,19 @@ async function reads(browser) {
   });
   assert.ok(names.boards.length >= 50, "every board");
   const silent = [];
-  for (const name of names.boards.map((b) => "panel-" + b).concat(names.parts.filter((n) => /^(frame|hall-frame|rotunda-frame|listen|trunk|bay)-/.test(n)))) {
+  for (const name of names.boards.map((b) => "panel-" + b).concat(names.parts.filter((n) => /^(frame|hall-frame|hall-photo|rotunda-frame|listen|trunk|bay)-/.test(n)))) {
     await g.use(name);
     const said = await g.text();
     if (await g.shut() || said.length < 60) silent.push(name);
   }
   assert.deepStrictEqual(silent, [], "these say nothing");
+  // The clock over the old front doors tells the game's own time, 2:00 on.
+  await g.use("hall-clock");
+  const clock = await g.text();
+  assert.ok(/It says 2:0\d\./.test(clock), "the clock: " + clock);
+  const hands = await ev(() => ["hour", "minute"].map((n) => window.secondCopy.room.parts["hall-clock-" + n].getWorldQuaternion(new window.secondCopy.room.camera.quaternion.constructor()).z));
+  assert.ok(Math.abs(Math.asin(hands[0])) > 0.4, "the hour hand stands at two");
+  await g.close();
   // Reading aloud: the button speaks the page's words, without its buttons.
   await g.use("panel-" + names.boards[0]);
   await ev(() => (window.said.length = 0));

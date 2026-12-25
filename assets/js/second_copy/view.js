@@ -28,7 +28,7 @@ const mean = (rgb) => rgb.map((v) => Math.max(v, 0.02).toFixed(5)).join(",");
 const STORAGE_Y = (31.2 + 6.4 * Math.cos(Math.PI / 12) + 0.3).toFixed(4);
 const power = `
 float lampHere(){return lamp;}
-uniform sampler2D fur,stone,sheet2;
+uniform sampler2D fur,stone,sheet2,cities;
 float cell(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 // The long joints of the galleries' floorboards (shell.board_floor: 59 boards
 // across each side) and the saw cuts in the storage's concrete (every 2 m
@@ -154,6 +154,9 @@ function mount(scene, parts) {
   // Gallery VI's television: the channel knob turns about its own middle
   // (gallery6.py TV; exhibits.console_television).
   if (parts["tv-knob"]) pivots.knob = pivot("tv-knob", 10.95 - 0.3502, 0.676, -0.52);
+  // The clock over the fire doors (shell.hall_ends): its hands turn about
+  // the dial's middle and jump a minute at a time.
+  for (const hand of ["hour", "minute"]) if (parts["hall-clock-" + hand]) pivots[hand] = pivot("hall-clock-" + hand, 0, CLOCK_Z, 0);
   // Gallery I's three gate dials: each needle turns about its plate's
   // normal (art/second_copy/furnish.py _apron, _gate_pivots; Blender
   // positions here, turned into Three's frame).
@@ -203,6 +206,13 @@ function mount(scene, parts) {
       moving ||= v !== pivots.knob.rotation.z;
       pivots.knob.rotation.z = v;
     }
+    if (pivots.minute) {
+      const minute = 120 + Math.floor((s.limit ? Math.min(45, (s.elapsed * 45) / s.limit) : 0) + 1e-6);
+      const turn = ((minute % 60) * Math.PI) / 30;
+      moving ||= turn !== pivots.minute.rotation.z;
+      pivots.minute.rotation.z = turn;
+      pivots.hour.rotation.z = ((minute % 720) * Math.PI) / 360;
+    }
     pivots.store.rotation.y = 1.45 * ease(pose.store);
     pivots.stair.rotation.y = -1.4 * ease(pose.stair);
     // The case's loading drawer slides out of its back (west, Three -x);
@@ -228,6 +238,11 @@ function mount(scene, parts) {
 // treetops shift against the sash as you walk. Its far ends, seen only at a
 // slant down the hall, are the picture mirrored.
 const OUTSIDE = { off: 16, wide: 30, foot: 7.6, near: 45, far: 70 };
+// Through the half-round window over the fire doors, 16 m out and hung lower
+// for the long look down the hall.
+const SOUTH = { foot: 6.2, shift: 0.3 };
+// The middle of the clock under it (shell.hall_ends).
+const CLOCK_Z = 3.906;
 function viewOut(scene, parts, map) {
   if (!map) return;
   // The baked pane stood in for the sky; the blinds between the windows only
@@ -236,25 +251,27 @@ function viewOut(scene, parts, map) {
   const { off, wide, foot, near, far } = OUTSIDE;
   const tall = (wide * map.image.height) / map.image.width;
   const material = new T.MeshBasicMaterial({ map, toneMapped: false, fog: false });
-  for (const side of [-1, 1]) {
-    // Three's z runs from the south wall (0) to the rotunda (-24).
-    const geometry = new T.PlaneGeometry(near + far, tall + 12);
+  // Seen from the hall, the picture's left is on the viewer's left. The
+  // sky's top row runs on over the picture's edge.
+  const hang = (long, middle, shift, base, x, z, turn) => {
+    const geometry = new T.PlaneGeometry(long, tall + 12);
     const at = geometry.attributes.position,
       uv = geometry.attributes.uv;
     for (let i = 0; i < at.count; i++) {
-      // Seen from the hall, the picture's left is on the viewer's left. The
-      // sky's top row runs on over the picture's edge.
-      uv.setX(i, (at.getX(i) + (near - far) / 2) / wide + (side < 0 ? 0.35 : 0.05));
+      uv.setX(i, (at.getX(i) + middle) / wide + shift);
       uv.setY(i, (at.getY(i) + (tall + 12) / 2) / tall);
     }
     const mesh = new T.Mesh(geometry, material);
     mesh.name = "view-out";
-    mesh.position.set(side * off, foot + (tall + 12) / 2, (near - far) / 2);
-    mesh.rotation.y = (-side * Math.PI) / 2;
+    mesh.position.set(x, base + (tall + 12) / 2, z);
+    mesh.rotation.y = turn;
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     scene.add(mesh);
-  }
+  };
+  // Three's z runs from the south wall (0) to the rotunda (-24).
+  for (const side of [-1, 1]) hang(near + far, (near - far) / 2, side < 0 ? 0.35 : 0.05, foot, side * off, (near - far) / 2, (-side * Math.PI) / 2);
+  hang(2 * off, 0, SOUTH.shift, SOUTH.foot, 0, off, Math.PI);
 }
 
 // The hall's walls are drawn as their room faces only (shell.py skin), and
@@ -262,8 +279,9 @@ function viewOut(scene, parts, map) {
 // show through. This stands plaster colour there, inside each wall.
 function backing(scene) {
   const material = new T.MeshBasicMaterial({ color: 0xaa8c60, side: T.DoubleSide, toneMapped: false, fog: false });
+  // 15 cm longer at each end, so two planes cross behind a room's corner.
   const wall = (length, holes, x, z, turn) => {
-    const shape = new T.Shape([new T.Vector2(0, 0), new T.Vector2(length, 0), new T.Vector2(length, 7.3), new T.Vector2(0, 7.3)]);
+    const shape = new T.Shape([new T.Vector2(-0.15, 0), new T.Vector2(length + 0.15, 0), new T.Vector2(length + 0.15, 7.3), new T.Vector2(-0.15, 7.3)]);
     for (const [a, b, low, high] of holes) shape.holes.push(new T.Path([new T.Vector2(a, low), new T.Vector2(a, high), new T.Vector2(b, high), new T.Vector2(b, low)]));
     const mesh = new T.Mesh(new T.ShapeGeometry(shape), material);
     mesh.name = "wall-backing";
@@ -278,6 +296,8 @@ function backing(scene) {
     [y - 1.32, y + 1.32, 4.93, 6.62],
   ]);
   for (const x of [-4.06, 4.06]) wall(24, side, x, 0, Math.PI / 2);
+  // The south wall: the fire doors, and the arched window's stone panel.
+  wall(8, [[2.96, 5.04, 0.001, 2.44], [2.21, 5.79, 4.91, 6.67]], -4, 0.06, 0);
 }
 
 export async function createView({ progress, interact, sound, toast, pause, journal, save, runs = () => true }) {
@@ -305,6 +325,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   fur.colorSpace = T.SRGBColorSpace;
   fur.wrapS = fur.wrapT = T.RepeatWrapping;
   fur.anisotropy = software ? 1 : anisotropy;
+  // The two city photographs by the hall's old front doors (kind 6.2).
+  const cities = new T.TextureLoader().load(asset("assets/second_copy/cities.webp"), (t) => {
+    t.needsUpdate = true;
+  });
+  cities.colorSpace = T.SRGBColorSpace;
+  cities.anisotropy = software ? 1 : anisotropy;
   // The mottled stone (kind 0.3), laid flat on whichever way a face looks.
   const stone = new T.TextureLoader().load(asset("assets/second_copy/stone.webp"), (t) => {
     t.needsUpdate = true;
@@ -330,7 +356,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       // Kind 6 is the canoe hull (stage.py): its bark picture as a ratio to
       // the picture's own average, so each sewn sheet keeps its tone and
       // gains the bark's streaks and mottling.
-      // Kind 6.3 is a picture on the second sheet.
+      // Kind 6.3 is a picture on the second sheet, 6.2 one of the two city
+      // photographs by the old front doors, on a small sheet of their own.
       // Kind 6.45 is beaver fur: the fur picture as a ratio to its average,
       // repeated every 0.3 m (museum.FUR_SPAN / FUR_TILE = 8 repeats).
       // Kinds over 6.5 are Night Shift's ribbed glass, so stay under.
@@ -339,7 +366,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       // the bedding level.
       albedo: `if(paint.a>5.5&&paint.a<6.15){
         albedo*=texture2D(harbour,coords.xy).rgb/vec3(${mean(BARK_MEAN)});
-      }else if(paint.a>6.15&&paint.a<6.4){
+      }else if(paint.a>6.15&&paint.a<6.25){
+        albedo*=texture2D(cities,coords.xy).rgb;
+      }else if(paint.a>6.25&&paint.a<6.4){
         albedo*=texture2D(sheet2,coords.xy).rgb;
       }else if(paint.a>6.4&&paint.a<6.5){
         albedo*=texture2D(fur,coords.xy*8.).rgb/vec3(${mean(FUR_MEAN)});
@@ -357,7 +386,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       }
       if(at.y<.0005&&at.y>-.005)albedo*=1.-.72*joints(at);
       else albedo*=1.-.86*grooves(at);`,
-      uniforms: { fur: { value: fur }, stone: { value: stone }, sheet2: { value: null } },
+      uniforms: { fur: { value: fur }, stone: { value: stone }, sheet2: { value: null }, cities: { value: cities } },
       // The light atlas keeps the dark end of the real bounced light.
       fineLight: true,
       // The building runs far past z = 10.32, where Night Shift keeps its harbour.
@@ -530,7 +559,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (small) model.preview(true);
     if (!hit) return;
     const name = hit.object.name;
-    const far = /^(panel-|hall-frame|rotunda-frame|frame-|timeline-title|building|fire-doors|cause-board|rail-map|map-lamp|log-board|flag-case|on-air|clock|suffrage-banner)/.test(name) ? 4.5 : /^(bay-|tag-|wheel-tracks|price-board|case-note|work-order|cart-board)/.test(name) ? 3.2 : 2.2;
+    const far = /^(panel-|hall-frame|hall-photo|hall-clock|wing-map|guide-rack|rotunda-frame|frame-|timeline-title|building|fire-doors|cause-board|rail-map|map-lamp|log-board|flag-case|on-air|clock|suffrage-banner)/.test(name) ? 4.5 : /^(bay-|tag-|wheel-tracks|price-board|case-note|work-order|cart-board)/.test(name) ? 3.2 : 2.2;
     if (hit.distance > far) {
       toast("Out of reach.");
       return;

@@ -9,12 +9,13 @@ Every picture is a flat placeholder until its archival image arrives
 """
 
 from contextlib import contextmanager
+from functools import lru_cache
 from math import atan2, cos, pi, sin
 
 import atlas
 import studio
 import words
-from props import exhibits, museum
+from props import entrance, exhibits, museum
 from props import finishes as F
 from props.decor import wall_clock
 from props.electronics import desk_phone
@@ -56,7 +57,11 @@ def picture(file):
 def framed(w, h, z, light=True, field=None, image=None):
     """A picture with a picture light over it, on a +Y wall: the image
     file once it has arrived, a flat placeholder until then."""
-    pic = (picture2(image) if image in atlas.SHEET2 else picture(image)) if image else None
+    pic = None
+    if image in atlas.CITIES:
+        pic = _cities(), atlas.uv_cities(image)
+    elif image:
+        pic = picture2(image) if image in atlas.SHEET2 else picture(image)
     museum.picture_frame(w, h, z, field=field, image=pic)
     if light:
         with item("lights"), group((0, 0, z + h / 2 + 0.24)):
@@ -161,6 +166,14 @@ HALL_CAPTIONS = {
 }
 
 
+# The two cities when the wing was new, on the bare wall either side of its
+# old front doors, each on the side it lies: part of a panorama (IMAGES.md).
+CITY_PHOTOS = {
+    -1: ("hall-photo-west", "hall_minneapolis.jpg", "Minneapolis, about 1915", "The mills and the river at St. Anthony Falls."),
+    1: ("hall-photo-east", "hall_saint_paul.jpg", "Saint Paul, about 1911", "The capital, seen across the Mississippi."),
+}
+
+
 def label(key):
     """A lectern saying what words.py says for `key`."""
     v = words.LABELS[key]
@@ -169,6 +182,20 @@ def label(key):
 
 # The credit under the scenes no camera could have taken.
 PAINTED = "Imagined for this exhibit. Not a photograph."
+
+
+# The wing map's and the guide rack's six galleries, in their colours.
+GUIDES = [
+    (numeral, name, getattr(F, f"band_{i + 1}"))
+    for i, (numeral, name) in enumerate((
+        ("I", "Land & First Peoples"),
+        ("II", "Fur Trade & Fort Snelling"),
+        ("III", "Treaties, Territory & Statehood"),
+        ("IV", "1862 & the Civil War"),
+        ("V", "Railroads, Immigrants & Industry"),
+        ("VI", "20th Century to Today"),
+    ))
+]
 
 
 def hall():
@@ -210,12 +237,35 @@ def hall():
                 with item(f"hall-frame-{s}-{int(y)}"), group((u(y), 0, 0)):
                     framed(1.5, 1.05, 2.25, image=HALL_PAINTINGS[(s, y)])
                     title, line = HALL_CAPTIONS[(s, y)]
-                    exhibits.caption(1.1, title, line, PAINTED, top=1.57, size=0.05, title_size=0.064)
+                    exhibits.caption(1.1, title, line, PAINTED, top=1.51, size=0.05, title_size=0.064)
             for y in (9.5, 14.5):
                 with group((u(y), 0, 0)):
                     printed(HALL_BOARDS[(s, y)], 1.75, title_size=0.13, top=2.78, fit=1.22)
+            name, file, title, line = CITY_PHOTOS[s]
+            with item(name), group((u(1.55), 0, 0)):
+                framed(1.3, 0.59, 2.2, image=file)
+                exhibits.caption(1.3, title, line, "Part of a panorama. Library of Congress.", top=1.7, size=0.05, title_size=0.064)
+    # Either side of the old front doors: a lantern, a bench with the wing's
+    # map over it to the east, another with a rack of gallery guides to the
+    # west. The way out itself stays clear.
+    with run((HALL_W, 0), (-HALL_W, 0)):
+        for s in (-1, 1):
+            with item("lights"), group((HALL_W + s * 1.89, 0, 2.42)):
+                entrance.wall_lantern()
+            with item("door-bench-" + ("east" if s < 0 else "west")), group((HALL_W + s * 2.84, -0.135, 0)):
+                entrance.hall_bench(1.3)
+        with item("wing-map"), group((HALL_W - 2.86, 0, 0)):
+            entrance.wing_map(GUIDES, foot="Restored 2008 with thanks to its members.")
+        with item("guide-rack"), group((HALL_W + 2.86, 0, 0)):
+            entrance.guide_rack(GUIDES)
+        for u in (HALL_W - 2.86, HALL_W + 2.86):
+            with group((u, 0, 2.79)):
+                museum.picture_light(0.7, 3.2)
+        # Between the doorway and the bench, where nothing stands before it.
+        with item("door-extinguisher"), group((HALL_W + 1.89, -0.118, 0)):
+            museum.fire_extinguisher(back=0.118)
     # The guard's clipboard beside the fire doors.
-    with run((HALL_W, 0), (-HALL_W, 0)), group((HALL_W - 1.55, 0, 1.62)), item("guard-clipboard"):
+    with run((HALL_W, 0), (-HALL_W, 0)), group((HALL_W - 1.89, 0, 1.62)), item("guard-clipboard"):
         exhibits.clipboard("CLOSING CHECKLIST", ("1:30  hall clear", "1:52  floor crew out", "2:45  check every case", "2:46  lock the wing"), hand=CHALK)
     # Where the floor crew stopped: their sign. The damp marks the loaded
     # cart left are live (props.js), so they can dry as the clock runs.
@@ -948,6 +998,11 @@ def _sheet2():
     if not _sheet:
         _sheet.append(studio.print_mat("Art second sheet", "materials.png"))
     return _sheet[0]
+
+
+@lru_cache(None)
+def _cities():
+    return studio.print_mat("City photographs", "materials.png")
 
 
 def gallery2():
