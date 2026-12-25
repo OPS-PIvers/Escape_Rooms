@@ -3,7 +3,9 @@
 These are scans of real wood, stone, brick and snow, all public domain (CC0):
 see README.md for where each one comes from. Nothing is painted here. Each
 photo is turned so its grain runs across, made smaller, and compressed; its
-relief and gloss share a second picture (normal x, normal y, roughness).
+relief and gloss share a second picture (normal x, normal y, roughness). Of
+the snow only a square with no dents or cracks is kept: they would come round
+again on every ledge.
 
     python3 surfaces.py <folder of downloaded scans>
 """
@@ -15,19 +17,20 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(__file__).resolve().parents[3] / "assets/lesson/school"
-# name: (files, turn so the grain runs across, pixels for colour, for relief)
+# name: (files, turn so the grain runs across, pixels for colour, for relief,
+# and the part of the scan to keep, from left, top, right and bottom)
 SCANS = {
     "paint": ("green_rough_planks", False, 2048, 1536),
     "wood": ("wood_planks_grey", True, 1024, 1024),
     "stone": ("stone_wall_04", False, 1024, 768),
     "brick": ("red_brick", False, 1024, 768),
     "bead": ("white_planks_clean", False, 768, 768),
-    "snow": ("snow_02", False, 0, 1024),
+    "snow": ("snow_02", False, 0, 768, (318, 484, 1086, 1252)),
 }
 
 
 def fit(scans):
-    for name, (stem, turn, big, small) in SCANS.items():
+    for name, (stem, turn, big, small, *part) in SCANS.items():
         read = lambda kind: Image.open(scans / f"{stem}_{kind}.jpg")
         colour = read("Diffuse").convert("RGB")
         relief = np.asarray(read("nor_gl").convert("RGB"))
@@ -39,6 +42,8 @@ def fit(scans):
         if big:
             colour.resize((big, big), Image.Resampling.LANCZOS).save(OUT / f"{name}.webp", quality=80, method=6)
         both = Image.fromarray(np.ascontiguousarray(np.dstack([relief[..., 0], relief[..., 1], gloss])))
+        if part:
+            both = both.crop(part[0])
         both.resize((small, small), Image.Resampling.LANCZOS).save(OUT / f"{name}-relief.jpg", quality=82, subsampling=0, optimize=True)
 
 

@@ -81,6 +81,7 @@ node art/last_lesson/yard/ground.cjs /tmp/yard.json
 - The shadow map leans (`outdoors.js::frameSun`) so that level lines on the school's front run along its rows. Without that the porch beam casts a saw's edge.
 - Through the front windows you see Room 4 itself: `indoors.js` draws the real room over the part of the screen the glass fills, and the panes show that picture. It is drawn again only when the eye moves. The wings, and slow computers, use the stills in `panes.webp` instead: five square views of Room 4 at night from (3.45, 1.35, 0), 90 degrees each. West fills the left half, north and south are at the top right, up and down below them. Take them again after a change to the room.
 - Two pieces must never have faces in the same plane where both can be seen, or they shimmer as the player walks: use one `timber` for a post or a beam, stop a board at the next one, or mitre them.
+- Every surface of the school is drawn with a polygon offset that grows with its slope (`schoolhouse.js`). Without it the sides of deck boards and shingles, seen edge on, show as hairlines through the snow lying on them.
 - The paint, wood, stone, brick, beadboard and snow are photographs of real surfaces from [Poly Haven](https://polyhaven.com), all CC0 (public domain): `green_rough_planks`, `wood_planks_grey`, `red_brick`, `white_planks_clean` and `snow_02` by Rob Tuytel, and `stone_wall_04` by Amal Kumar. To fit them again, download each one's Diffuse, nor_gl and Rough maps at 2K into a folder and run `python3 art/last_lesson/yard/surfaces.py <folder>`.
 
 ## Live art

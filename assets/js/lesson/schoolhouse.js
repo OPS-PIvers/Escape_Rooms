@@ -59,6 +59,8 @@ export async function schoolhouse(scene, sky, low) {
   chart.minFilter = T.LinearFilter;
   chart.anisotropy = 1;
   chart.flipY = false;
+  // A small piece of snow, so it is laid with every other one the other way round.
+  snowRelief.wrapS = snowRelief.wrapT = T.MirroredRepeatWrapping;
   const base = { chart, full, low };
   const scanned = (map, relief, size, more = {}, tint = "vec3(1.)") =>
     outdoors(standard(0xffffff, 0, 1, { map }), {
@@ -88,7 +90,7 @@ export async function schoolhouse(scene, sky, low) {
       vec3 fired = texture2D(map, vScan).rgb;
       diffuseColor.rgb = mix(vec3(dot(fired, vec3(.35, .5, .15))), fired, .74) * vec3(.7, .64, .62) * vWeather.rgb;` }),
     bead: scanned(bead, beadRelief, 1.8, { key: "bead" }, "vec3(1.3, 1.62, 1.8)"),
-    snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 1.2, depth: 0.8, key: "snow", surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
+    snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 0.45, depth: 0.8, key: "snow", surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
     tin: plain(0x8d9196, 0.6, 0.5),
     iron: plain(0x2a2a2b, 0.5, 0.55),
     bell: plain(0x3a3733, 0.75, 0.5),
@@ -100,7 +102,10 @@ export async function schoolhouse(scene, sky, low) {
     globe: opal(2.7, 1.72, 0.86),
     mortar: plain(0x8a8379, 0, 1),
     clay: plain(0x7a4c37, 0, 0.9),
-    ice: plain(0xdfeaf2, 0, 0.12, { transparent: true, opacity: 0.55 }),
+    // Clear where you look straight through it, bright along its sides.
+    ice: outdoors(standard(0xdfeaf2, 0, 0.06, { transparent: true }), { ...base, key: "ice", surface: `
+      float side = 1. - abs(dot(normalize(vFaces), normalize(cameraPosition - vStands)));
+      diffuseColor = vec4(diffuseColor.rgb * vWeather.rgb, mix(.2, .92, side * side));` }),
     glass,
   };
   for (const [name, geometry] of Object.entries(sets)) {
@@ -109,6 +114,9 @@ export async function schoolhouse(scene, sky, low) {
     part.castShadow = !["glass", "ice", "globe", "bulb"].includes(name);
     // Boards and snow have no backs, so their faces must do the shading.
     part.material.shadowSide = T.DoubleSide;
+    // The side of a board seen edge on is all depth and no width, and shows
+    // as a hairline through whatever covers it unless it is held back.
+    if (name !== "glass") Object.assign(part.material, { polygonOffset: true, polygonOffsetFactor: 1 });
     part.receiveShadow = true;
     part.userData.baked = true;
     if (["coach", "slat"].includes(name)) part.userData.action = "sleigh";

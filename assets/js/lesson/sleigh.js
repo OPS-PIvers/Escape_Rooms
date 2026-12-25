@@ -173,7 +173,10 @@ function tarnished() {
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        float dull = smoothstep(.36, .8, .5 * grains(vSpot * 55.) + .36 * grains(vSpot * 190.) + .14 * grains(vSpot * vec3(20., 900., 20.)));
+        // Rubbed bright on the shoulder and the lip, brown beside the beads.
+        float up = vSpot.y, bead = exp(-pow((up - .038) / .009, 2.)) + exp(-pow((up - .097) / .008, 2.)) + .8 * exp(-pow((up - .014) / .005, 2.));
+        float stain = cloudy(vSpot * 21. + 1.6 * cloudy(vSpot * 13. + 7.));
+        float dull = clamp(smoothstep(.4, .74, stain + .16 * bead) + .3 * bead, 0., 1.);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.56, .47, .39), dull);`,
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor += .26 * dull;");

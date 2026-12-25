@@ -46,7 +46,7 @@ export async function glazing(sky) {
         vec3 ray = normalize(world - cameraPosition);
         vec2 seed = vec2(kind.a, kind.b) * 37.;
         vec2 ripple = vec2(grain(pane * vec2(7., 3.) + seed) - .5, grain(pane * vec2(9., 2.5) + seed + 40.) - .5);
-        vec3 n = normalize(normalize(leans) + vec3(ripple.x * .035, ripple.y * .02, 0.));
+        vec3 n = normalize(normalize(leans) + vec3(ripple.x * .012, ripple.y * .007, 0.));
         vec3 back = reflect(ray, n);
         vec2 light = vec2(atan(back.z, back.x) * .15915494, asin(clamp(back.y, -1., 1.)) * .31830989) + .5;
         vec3 mirrored = texture2D(sky, light).rgb;

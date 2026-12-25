@@ -39,9 +39,10 @@ const RIPPLES = `
     vec2 w = vec2(dot(p, vec2(.8, .6)), dot(p, vec2(-.6, .8)));
     float patchy = .5 + .3 * sin(p.x * .71 + 1.7 * sin(p.y * .37 + 1.)) + .3 * sin(p.y * .93 - 1.3 * sin(p.x * .53));
     float away = smoothstep(2.4, 4.6, max(abs(p.x), abs(p.y)));
-    float bend = 3.1 * sin(w.y * .83 + .9 * sin(w.y * .31 + w.x * .4)) + 1.7 * sin(w.y * 2.3 + w.x * .9) + .7 * sin(w.y * 5.7 - w.x * 1.6);
+    float bend = 3.1 * sin(w.y * .83 + .9 * sin(w.y * .31 + w.x * .4)) + 1.9 * sin(w.y * 2.3 + w.x * .9) + .9 * sin(w.y * 5.7 - w.x * 1.6) + 2.4 * sin(w.x * 1.7 + .6 * w.y);
     float a = w.x * 41. + bend;
-    float fade = .62 + .38 * sin(w.y * 3.7 + 2.1 * sin(w.x * 2.9) + 1.3 * sin(w.y * 1.1));
+    // The crests run a pace or so and die out between their neighbours.
+    float fade = smoothstep(-.9, 1.1, sin(w.y * 2.7 + 2.3 * sin(w.x * 2.1) + 1.3 * sin(w.y * 1.1)) + .7 * sin(w.y * 5.3 - w.x * 6.7 + 1.9 * sin(w.x * 1.3)));
     return .0034 * smoothstep(.3, .95, patchy) * away * fade * (sin(a) + .32 * sin(2. * a + .9));
   }`;
 
@@ -303,7 +304,7 @@ export async function winter(scene, low, light) {
       .replace(
         "#include <alphatest_fragment>",
         `// Needles and bare twigs thin out to nothing, as they do in the picture.
-        diffuseColor.a = smoothstep(.14, .66, diffuseColor.a);
+        diffuseColor.a = smoothstep(.26, .7, diffuseColor.a);
         if (diffuseColor.a < .01) discard;
         // Close by, bring back the edge that enlarging the picture softens.
         vec2 texel = 1.15 / vec2(textureSize(map, 0));
@@ -325,29 +326,35 @@ export async function winter(scene, low, light) {
         diffuseColor.rgb *= mix(vec3(1.), vec3(1.5, 1.12, .8), full * smoothstep(.0, .5, pale));`,
       );
   };
-  // Two trees, and the same two the other way round.
-  const types = [0, 1, 2, 3].map((n) => {
+  // Two pictures, each also the other way round. Every tree is grown from one
+  // of them in its own way: its tiers spread and bunched, fuller here and
+  // thinner there, so that no two on the skyline match.
+  const grown = (n, way) => {
     const kind = n % 2, turned = n > 1;
-    const geo = new T.PlaneGeometry(0.75, 1, 3, 5);
+    const geo = new T.PlaneGeometry(0.75, 1, 4, 16);
     const { uv, position } = geo.attributes;
     for (let i = 0; i < uv.count; i++) {
-      uv.setX(i, ((turned ? 1 - uv.getX(i) : uv.getX(i)) + kind) * 0.5);
-      position.setZ(i, Math.cos(position.getX(i) * 6) * 0.036);
+      const u = uv.getX(i), v = uv.getY(i), x = position.getX(i);
+      uv.setX(i, ((turned ? 1 - u : u) + kind) * 0.5);
+      uv.setY(i, v + 0.021 * Math.sin(2 * Math.PI * v + way) * Math.sin(Math.PI * v));
+      position.setX(i, x * (1 + 0.09 * Math.sin(5.2 * v + 1.7 * way) * Math.sin(Math.PI * v)) + 0.02 * Math.sin(way) * v * v);
+      position.setZ(i, Math.cos(x * 6) * 0.036);
     }
     // The first picture's trunk stands a little right of its middle.
     return geo.translate((kind ? -0.002 : -0.017) * (turned ? -1 : 1), 0, 0);
-  });
+  };
   const unseen = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const outline = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: pine, alphaTest: 0.45, side: T.DoubleSide });
   const trees = [], stand = [];
   const plant = (n, x, y, z, h, wide, bank, near) => {
-    const t = add(scene, mesh(types[n], trunk), x, y, z);
+    const shape = grown(n, 2.4 * trees.length);
+    const t = add(scene, mesh(shape, trunk), x, y, z);
     t.scale.set(h * wide, h, h);
     t.rotation.y = Math.atan2(-x, -z);
     trees.push(t);
     if (near) {
       // Its shadow is cast by another copy that always faces the sun.
-      const cast = add(scene, mesh(types[n], unseen), x, y, z);
+      const cast = add(scene, mesh(shape, unseen), x, y, z);
       cast.scale.copy(t.scale);
       cast.rotation.y = Math.atan2(SUN.x, SUN.z);
       cast.customDepthMaterial = outline;
@@ -382,9 +389,10 @@ export async function winter(scene, low, light) {
       // Two of a kind never stand one behind the other, like a double image.
       const n = [0, 1, 2, 3].map((k) => (first + k) % 4).find((n) => stand.every((o) => {
         const turn = Math.abs(((a - Math.atan2(o.x, -o.z) + 3 * Math.PI) % tau) - Math.PI);
-        return o.kind !== n % 2 || turn > (o.n === n ? 0.55 : 0.3) * (h / r + o.h / Math.hypot(o.x, o.z));
+        return o.kind !== n % 2 || turn > (o.n === n ? 0.85 : 0.3) * (h / r + o.h / Math.hypot(o.x, o.z));
       }));
-      if (n !== undefined) plant(n, x, 0.46 * h + rolling(x, z), z, h, wide, 0, row === 0);
+      // The spruce stands to its boughs in the snow, the pine to its trunk.
+      if (n !== undefined) plant(n, x, (n % 2 ? 0.455 : 0.42) * h + rolling(x, z), z, h, wide, 0, row === 0);
     }
 
   // Wind ridges, footprints and the twin grooves of the runners are
@@ -564,12 +572,13 @@ export async function winter(scene, low, light) {
   for (let k = 0; k < coords.length; k++) coords[k] = rand() * 16 - 8;
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.BufferAttribute(coords.slice(), 3));
-  // Soft round flakes that melt away as they pass the eye.
-  const flake = new T.PointsMaterial({ color: 0xfff1df, size: 0.022, opacity: 0.85, transparent: true, depthWrite: false });
+  // Soft round flakes that melt away as they pass the eye. The far ones are
+  // too small to see, and would hang in the sky like stars.
+  const flake = new T.PointsMaterial({ color: 0xfff1df, size: 0.016, opacity: 0.6, transparent: true, depthWrite: false });
   flake.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("void main() {", "varying float vNear;\nvoid main() {")
-      .replace("#include <fog_vertex>", "#include <fog_vertex>\n  vNear = smoothstep(.35, 1.1, -mvPosition.z);");
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\n  vNear = smoothstep(.35, 1.1, -mvPosition.z) * smoothstep(1.4, 5., gl_PointSize);");
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", "varying float vNear;\nvoid main() {")
       .replace(

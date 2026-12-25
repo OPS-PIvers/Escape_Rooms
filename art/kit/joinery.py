@@ -278,37 +278,68 @@ class Shop:
         ph = self.rng.uniform(0, TURN, 4) if seed is None else np.random.default_rng(seed).uniform(0, TURN, 4)
         return 0.5 * np.sin(x * 1.0 + ph[0]) + 0.3 * np.sin(x * 2.3 + ph[1]) + 0.17 * np.sin(x * 5.1 + ph[2]) + 0.1 * np.sin(x * 11.3 + ph[3])
 
-    def loaf(self, a, b, w, h, out=(0, 0, 1), step=0.035, ragged=0.35, lean=0.0, finish="snow", rows=11, sink=0.006, taper=0.05):
+    def loaf(self, a, b, w, h, out=(0, 0, 1), step=0.02, ragged=0.35, lean=0.0, finish="snow", rows=13, sink=0.006, taper=0.11):
         """Snow lying along a ledge from a to b: w deep, about h high, each
-        stretch settled in its own way and thinning at both ends."""
+        stretch settled in its own way and slumping away at both ends."""
         a, b = np.asarray(a, float), np.asarray(b, float)
         long = np.linalg.norm(b - a)
-        k = max(6, int(long / step))
-        s = np.linspace(0, long, k)
+        taper = min(taper, long * 0.4)
+        # Rows crowd together where the ends round off.
+        turn = taper * (1 - np.cos(np.linspace(0, np.pi / 2, 8)))
+        s = np.concatenate([turn, np.linspace(taper, long - taper, max(3, int((long - 2 * taper) / step)))[1:-1], (long - turn)[::-1]])
         t, out, up = unit(b - a), unit(out), np.array([0, 1.0, 0])
         out = unit(out - (out @ t) * t)
         up = unit(np.cross(t, out)) if np.cross(t, out)[1] > 0 else unit(np.cross(out, t))
         end = np.clip(np.minimum(s, long - s) / taper, 0, 1)
         end = np.sqrt(1 - (1 - end) ** 2)
-        high = h * np.maximum(0.12, 1 + ragged * self.wander(s, 0.16) + 0.6 * ragged * self.wander(s, 0.5)) * end
-        wide = w * (1 + 0.16 * ragged * self.wander(s, 0.11)) * (0.55 + 0.45 * end)
-        shift = 0.05 * w * self.wander(s, 0.2) + lean * w * 0.5
+        high = h * np.maximum(0.15, 1 + ragged * self.wander(s, 0.26) + 0.6 * ragged * self.wander(s, 0.7)) * end**1.2
+        wide = w * (1 + 0.2 * ragged * self.wander(s, 0.2)) * (0.1 + 0.9 * end)
+        shift = 0.07 * w * self.wander(s, 0.3) + lean * w * 0.5
         q = np.linspace(-1, 1, rows)
         # Steep at its sides, nearly flat on top, a little fuller to one side.
         x = np.sign(q) * (1 - (1 - np.abs(q)) ** 1.7)
-        y = np.maximum(0, 1 - np.abs(x) ** 3.2) ** 0.55
-        y = y * (1 + 0.12 * x)
+        y = np.maximum(0, 1 - np.abs(x) ** 2.8) ** 0.6
+        y = y * (1 + 0.12 * x + 0.1 * np.outer(self.wander(s, 0.4), np.sin(2.6 * x)))
         p = (a + t * s[:, None])[:, None] + (shift[:, None] + 0.5 * wide[:, None] * x)[..., None] * out + (high[:, None] * y - sink)[..., None] * up
-        p = p + 0.0014 * self.rng.normal(size=p.shape[:2])[..., None] * up * (np.abs(q) < 0.99)[None, :, None]
         self.sheet(finish, p, density=26)
 
+    def mound(self, at, rx, rz, h, finish="snow", rows=17, density=30.0, chart=True):
+        """A cap of snow on something small: round, with no two sides alike."""
+        u, v = np.meshgrid(*[np.sin(np.linspace(-np.pi / 2, np.pi / 2, rows))] * 2, indexing="ij")
+        x, z = u * np.sqrt(1 - v * v / 2), v * np.sqrt(1 - u * u / 2)
+        far, way = np.hypot(x, z), np.arctan2(z, x)
+        ph = self.rng.uniform(0, TURN, 4)
+        edge = 1 + 0.07 * np.sin(2 * way + ph[0]) + 0.05 * np.sin(3 * way + ph[1])
+        top = np.clip(1 - far**2.6, 0, 1) ** 0.5 * (1 + 0.16 * x * np.cos(ph[2]) + 0.16 * z * np.sin(ph[2]) + 0.07 * np.sin(5 * x + ph[3]) * np.sin(4 * z + ph[0]))
+        # Its picture is laid on from the top and drawn down the sides.
+        drop = (np.hypot(rx, rz) * 0.707 * far + h * (1 - np.clip(1 - far**2.6, 0, 1) ** 0.5))[..., None]
+        uv = drop * np.stack([np.cos(way), np.sin(way)], -1) + self.r(0, 5)
+        self.sheet(finish, np.asarray(at, float) + np.stack([rx * edge * x, h * top, rz * edge * z], -1), uv=uv, density=density, chart=chart)
+
+    def drawn(self, x, z, h):
+        """UVs for snow of height h lying over x and z: flat on top, and
+        measured down the sides so that they aren't smeared."""
+        top = h
+        for _ in range(6):
+            pad = np.pad(top, 1, mode="edge")
+            top = np.max([pad[1:-1, 1:-1], pad[2:, 1:-1], pad[:-2, 1:-1], pad[1:-1, 2:], pad[1:-1, :-2]], 0)
+        p = np.stack([x, h, z], -1)
+        n = unit(np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1)))
+        n = n * np.where(n[..., 1:2] < 0, -1, 1)
+        out = n[..., [0, 2]] / np.maximum(0.35, np.hypot(n[..., 0], n[..., 2]))[..., None]
+        return np.stack([x, z], -1) + (top - h)[..., None] * out
+
     def icicle(self, at, long, r, finish="ice"):
-        k = 9
-        s = np.linspace(0, 1, k)
+        """Hanging from `at`: it grows out of the ice along the edge above, so
+        its root is spread wide and thins quickly to the drip."""
+        long = max(long, 0.04)
+        s = np.concatenate([[0, 0.005, 0.011, 0.019], np.linspace(0.028, long, 8)]) / long
         lean = np.array([self.r(0.02), 0, self.r(0.02)])
         path = np.asarray(at, float) + s[:, None] * (np.array([0, -long, 0]) + lean * long)
-        size = (1 - s) ** 0.8 * (1 + 0.16 * np.sin(s * long * 90 + self.r(3))) + 0.05
-        self.loft(finish, path, (0, 0, 1), rod(r, 7), ends=(False, True), scale=size, chart=False)
+        root = np.exp(-s * long / 0.011)
+        size = (1 - s) ** 0.75 * (1 + 0.13 * np.sin(s * long * 85 + self.r(3))) + 0.04
+        size = np.stack([size + 2.4 * root, size + 0.9 * root], 1)
+        self.loft(finish, path, (0, 0, 1), rod(r, 9), ends=(False, True), scale=size, chart=False, side=(1, 0, 0))
 
 
 # ---- the light chart ----
