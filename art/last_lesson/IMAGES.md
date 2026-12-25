@@ -1,6 +1,30 @@
 # The Last Lesson: pictures
 
-Claude doesn't draw pictures with code (CLAUDE.md). None are waiting. Write the prompt for the next one here.
+Claude doesn't draw pictures with code (CLAUDE.md). Nothing is missing. One picture would still help, below. Write the prompt for the next one here.
+
+## Would help
+
+### Four more trees for the yard
+
+The yard's trees all come from two pictures (`assets/lesson/spruce.webp`), turned round and reshaped so that no two match. A second sheet would make the woods more varied. It goes in `assets/lesson/spruce_2.webp`, and `grown()` in `assets/js/lesson/winter.js` picks from it. Players see these trees from about 7 to 30 metres away, over the fence at sunrise.
+
+```
+Four separate winter evergreens in one row, cut out on a fully transparent background, for the edge of a snowy school yard in Minnesota.
+
+Subject, left to right: (1) a tall, narrow balsam fir with a pointed top and short, dense branches; (2) an old white spruce, broad and a little lopsided, with a gap on its right side two thirds of the way up; (3) a young spruce, bushy to the ground and only two thirds as tall as the others; (4) a red pine with a bare straight trunk for its lower half and a loose rounded crown. Snow from last night lies thick on the upper side of the branches, with dark green needles showing underneath. No two trees share a shape.
+
+Style: photorealistic, like a cut-out from a sharp photograph. Single needles and twigs show at the edges.
+
+Palette: needles #24332B to #3E5145, snow in the light #EEF1F7, snow in shade #9FB2D0, bark #4C4038.
+
+Lighting: soft, even light from an open sky in the early morning, slightly brighter from above. No direct sun, no cast shadows, no glow round the edges.
+
+Camera and framing: straight on from far away with a long lens, each trunk upright. Each tree stands in the middle of its own quarter of the picture with empty space all round, and nothing crosses from one quarter into the next. All four trunks end on the same level line 2% above the bottom edge. The three taller trees reach 2% below the top edge.
+
+Size: 3072 x 1024 pixels (3:1), each tree in a space 768 pixels wide. PNG with real transparency. It does not need to tile.
+
+Avoid: ground, snow on the ground, a background, sky, haze, a white or coloured outline round the branches, blurred edges, Christmas lights or decorations, people, animals, text, logos, watermarks.
+```
 
 ## In the game
 

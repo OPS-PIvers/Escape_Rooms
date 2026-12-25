@@ -330,16 +330,38 @@ class Shop:
         return np.stack([x, z], -1) + (top - h)[..., None] * out
 
     def icicle(self, at, long, r, finish="ice"):
-        """Hanging from `at`: it grows out of the ice along the edge above, so
-        its root is spread wide and thins quickly to the drip."""
-        long = max(long, 0.04)
-        s = np.concatenate([[0, 0.005, 0.011, 0.019], np.linspace(0.028, long, 8)]) / long
+        """Hanging from `at`: it swells a little where it leaves the ice along
+        the edge above, and thins unevenly to the drip."""
+        long = max(long, 0.02)
+        s = np.concatenate([[0, 0.004, 0.009, 0.016], np.linspace(max(0.024, 0.2 * long), long, 9)[(0.2 * long < 0.016) * 1:]]) / max(long, 0.024)
+        s = np.unique(np.clip(s, 0, 1))
         lean = np.array([self.r(0.02), 0, self.r(0.02)])
         path = np.asarray(at, float) + s[:, None] * (np.array([0, -long, 0]) + lean * long)
-        root = np.exp(-s * long / 0.011)
-        size = (1 - s) ** 0.75 * (1 + 0.13 * np.sin(s * long * 85 + self.r(3))) + 0.04
-        size = np.stack([size + 2.4 * root, size + 0.9 * root], 1)
-        self.loft(finish, path, (0, 0, 1), rod(r, 9), ends=(False, True), scale=size, chart=False, side=(1, 0, 0))
+        root = np.exp(-s * long / 0.007)
+        # Each ring is where one drip froze over the last.
+        size = (1 - s) ** 0.7 * (1 + 0.1 * np.sin(s * long * 85 + self.r(3)) + 0.05 * np.sin(s * long * 190 + self.r(3))) + 0.05
+        size = np.stack([size + 0.9 * root, size + 0.25 * root], 1)
+        self.loft(finish, path, (0, 0, 1), rod(r, 8), ends=(False, True), scale=size, chart=False, side=(1, 0, 0))
+
+    def icicles(self, edge, a, b, many, seed, scale=0.5, least=0.0, long=0.2, finish="ice"):
+        """Meltwater frozen along `edge`, a line of points for each x from a to
+        b: a lip of clear ice, thicker and thinner, and about `many` icicles a
+        metre hanging from it. Both keep to the stretches that drip."""
+        x = np.arange(a, b, 0.015)
+        wet = np.clip((self.wander(x, scale, seed=seed) - least) / 0.3, 0, 1)
+        hang = [k for k in self.rng.integers(0, len(x), int((b - a) * many)) if wet[k] > 0.25]
+        long = [self.r(0.12, 1) ** 1.6 * long * (0.5 + 0.8 * wet[k]) * (1.9 if i % 8 == 0 else 1) + 0.012 for i, k in enumerate(hang)]
+        thick = (0.0032 + 0.0014 * self.wander(x, 0.05)) * np.sqrt(wet)
+        for k, far in zip(hang, long):
+            r = 0.0042 + 0.026 * min(far, 0.26) * self.r(0.75, 1.2)
+            thick = np.maximum(thick, (0.6 * r + 0.0012) * np.exp(-np.abs(x - x[k]) / 0.017))
+            self.icicle(edge(x[k : k + 1])[0] + (0, 0.001, 0), far, r, finish)
+        on = np.concatenate([[False], wet > 0.02, [False]])
+        turns = np.flatnonzero(on[1:] != on[:-1])
+        for i, j in zip(turns[::2], turns[1::2]):
+            if j - i > 5:
+                size = np.maximum(thick[i:j], 0.0003)
+                self.loft(finish, edge(x[i:j]), (0, 0, 1), rod(1, 6), ends=(False, False), scale=np.stack([1.15 * size, 0.8 * size], 1), chart=False, side=(0, 1, 0))
 
 
 # ---- the light chart ----

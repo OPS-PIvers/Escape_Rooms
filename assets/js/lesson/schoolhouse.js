@@ -4,6 +4,7 @@ import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, canvasMap, paperTooth, printed, standard, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { loadSchool, outdoors, picture } from "./outdoors.js";
+import { GRAINS } from "./grains.js";
 import { glazing } from "./windows.js";
 
 // Shared with the sleigh.
@@ -19,16 +20,41 @@ export async function timber() {
 const PAINT = `
   uniform vec3 coat;
   uniform float fresh;
+  ${GRAINS}
   float lum(vec3 c) { return dot(c, vec3(.3, .6, .1)); }`;
 const FLAKES = `
   vec3 scan = texture2D(map, vScan).rgb;
   float bright = lum(scan);
-  float worn = clamp(vWeather.a + fresh, 0., 1.);
+  // The scan comes round again every pace and a half, but the weather that
+  // lifted the paint doesn't: whole stretches of it have held.
+  float held = smoothstep(.3, .68, .65 * grains(vStands * vec3(2.3, 3.1, 2.3) + 7.) + .35 * grains(vStands * 7.7));
+  float worn = clamp((vWeather.a + fresh) * (.35 + 1.05 * held), 0., 1.);
   float edge = .41 - .16 * worn, soft = max(.05, .75 * fwidth(bright));
   float gone = smoothstep(edge - soft, edge + soft, bright) * smoothstep(.02, .3, worn);
   float film = clamp(pow(bright / .135, .55), .55, 1.25);
   vec3 bare = vec3(.25, .215, .18) * (.4 + 1.1 * bright);
   diffuseColor.rgb = mix(coat * mix(1., film, .55), bare, gone) * vWeather.rgb;`;
+
+// The boards on the walls also carry the line of shade under each lap: an
+// eighth of an inch that the sun can't reach and the underside of the board
+// above. From the yard that is thinner than a pixel and would break up into
+// dashes, so each pixel takes as much of it as it holds.
+const LAPPED = `${FLAKES}
+  if (vChart.x > 0.) {
+    // Plain paint along the edge, where chips would only be specks.
+    if (vGlow.g > 0.) diffuseColor.rgb = coat * vWeather.rgb;
+    const vec3 SHADE = vec3(.52, .54, .6);
+    // Up the board, on past the next one's edge and out along its underside.
+    vec3 look = vStands - cameraPosition;
+    float deep = clamp(.17 * look.y / max(.05, abs(dot(look, normalize(vFaces)))), .001, .6);
+    bool under = vGlow.g > .5 && fwidth(vGlow.g) < .001;
+    float t = under ? 1. + deep * vGlow.b : vGlow.r * 255. / 230.;
+    float wide = under ? deep * fwidth(vGlow.b) : fwidth(vGlow.r) * 255. / 230.;
+    vec2 ends = (t + vec2(.5, -.5) * max(wide, 1e-4)) / (1. + deep);
+    vec2 sum = floor(ends) * (.042 + deep) + max(vec2(0.), fract(ends) * (1. + deep) - .958);
+    // Mixed the way the screen mixes the edges of the boards themselves.
+    diffuseColor.rgb *= pow(mix(vec3(1.), SHADE, clamp((sum.x - sum.y) / max(wide, 1e-4), 0., 1.)), vec3(2.2));
+  }`;
 
 const LETTERS = (map) => ({
   head: `${PAINT}\nuniform sampler2D letters;`,
@@ -59,7 +85,8 @@ export async function schoolhouse(scene, sky, low) {
   chart.minFilter = T.LinearFilter;
   chart.anisotropy = 1;
   chart.flipY = false;
-  // A small piece of snow, so it is laid with every other one the other way round.
+  // A small piece of snow, laid with every other one the other way round, and
+  // twice over at a slant so that no mirrored corner shows.
   snowRelief.wrapS = snowRelief.wrapT = T.MirroredRepeatWrapping;
   const base = { chart, full, low };
   const scanned = (map, relief, size, more = {}, tint = "vec3(1.)") =>
@@ -78,6 +105,7 @@ export async function schoolhouse(scene, sky, low) {
   const letters = LETTERS(lettering());
   const finishes = {
     paint: painted([0.73, 0.715, 0.67], 0, 0.95),
+    lap: painted([0.73, 0.715, 0.67], 0, 0.95, { key: "lap", surface: LAPPED }),
     green: painted([0.03, 0.066, 0.046], 0.1, 0.8),
     coach: painted([0.15, 0.018, 0.014], -0.05, 0.75),
     slat: scanned(wood, woodRelief, 1.5, { key: "slat", gloss: "roughnessFactor *= .8;" }, "vec3(3.1, 2.35, 1.6)"),
@@ -90,7 +118,7 @@ export async function schoolhouse(scene, sky, low) {
       vec3 fired = texture2D(map, vScan).rgb;
       diffuseColor.rgb = mix(vec3(dot(fired, vec3(.35, .5, .15))), fired, .74) * vec3(.7, .64, .62) * vWeather.rgb;` }),
     bead: scanned(bead, beadRelief, 1.8, { key: "bead" }, "vec3(1.3, 1.62, 1.8)"),
-    snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 0.45, depth: 0.8, key: "snow", surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
+    snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 0.45, depth: 1.05, key: "snow", graven: "vec3 graven = mix(texture2D(relief, vScan).xyz, texture2D(relief, mat2(.8, .6, -.6, .8) * vScan * .73 + .37).xyz, .5);", surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
     tin: plain(0x8d9196, 0.6, 0.5),
     iron: plain(0x2a2a2b, 0.5, 0.55),
     bell: plain(0x3a3733, 0.75, 0.5),
@@ -98,21 +126,22 @@ export async function schoolhouse(scene, sky, low) {
     dark: plain(0x0b0a0a, 0, 1),
     enamel: plain(0x14402e, 0, 0.25),
     china: plain(0xe9e4d8, 0, 0.3, { emissive: 0xffb465, emissiveIntensity: 0.35 }),
-    bulb: new T.MeshBasicMaterial({ color: new T.Color(9, 6.2, 3.4) }),
+    bulb: opal(5.2, 3.1, 1.4),
     globe: opal(2.7, 1.72, 0.86),
     mortar: plain(0x8a8379, 0, 1),
     clay: plain(0x7a4c37, 0, 0.9),
     // Clear where you look straight through it, bright along its sides.
     ice: outdoors(standard(0xdfeaf2, 0, 0.06, { transparent: true }), { ...base, key: "ice", surface: `
       float side = 1. - abs(dot(normalize(vFaces), normalize(cameraPosition - vStands)));
-      diffuseColor = vec4(diffuseColor.rgb * vWeather.rgb, mix(.2, .92, side * side));` }),
+      diffuseColor = vec4(mix(vec3(.5, .64, .76), vec3(.93, .97, 1.), side) * vWeather.rgb, mix(.34, .95, side * side));` }),
     glass,
   };
   for (const [name, geometry] of Object.entries(sets)) {
     const part = add(scene, mesh(geometry, finishes[name]));
     part.name = name;
-    part.castShadow = !["glass", "ice", "globe", "bulb"].includes(name);
-    // Boards and snow have no backs, so their faces must do the shading.
+    part.castShadow = !["glass", "ice", "globe", "bulb", "lap"].includes(name);
+    // Lapped boards shade each other above, and the wall behind them casts
+    // for them all. Boards and snow have no backs, so their faces must do the shading.
     part.material.shadowSide = T.DoubleSide;
     // The side of a board seen edge on is all depth and no width, and shows
     // as a hairline through whatever covers it unless it is held back.

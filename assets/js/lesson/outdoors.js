@@ -43,7 +43,7 @@ const SOFT = `
       float n = i < 3 ? float(i) : 30. - float(i), r = sqrt((n + .5) / 28.) * blur, a = n * 2.39996 + .7;
       vec2 o = r * vec2(cos(a), sin(a)), to = at.xy + o / SUN_SPAN.xy;
       float z = at.z + dot(falls, o) - r * .001;
-      lit += blur < .016 ? sunAt(depths, to, z) : step(z, unpackRGBAToDepth(texture2D(depths, to)));
+      lit += blur < .03 ? sunAt(depths, to, z) : step(z, unpackRGBAToDepth(texture2D(depths, to)));
       if (i == 8 && (lit < .01 || lit > 8.99)) return lit / 9.;
     }
     return lit / 28.;
@@ -71,6 +71,20 @@ export function frameSun(camera) {
   };
   camera.updateProjectionMatrix();
 }
+// The lantern stands on the sleigh, and its boards keep the light off
+// everything beneath them. Its own shadow map would cost six more views.
+export const LANTERN = `
+float lantern(vec3 p) {
+  vec3 d = p - vec3(.22, -.036, 0.);
+  d = vec3(${Math.cos(0.105).toFixed(5)} * d.x - ${Math.sin(0.105).toFixed(5)} * d.z, d.y, ${Math.sin(0.105).toFixed(5)} * d.x + ${Math.cos(0.105).toFixed(5)} * d.z);
+  const vec3 wick = vec3(-.664, .591, -.022);
+  if (d.y > .38) return 1.;
+  vec2 through = mix(wick.xz, d.xz, (wick.y - .385) / (wick.y - d.y));
+  vec2 over = abs(through - vec2(0., 0.)) - vec2(.93, .34);
+  return smoothstep(-.02, .05, max(over.x, over.y));
+}`;
+export const lights = (stands) =>
+  T.ShaderChunk.lights_fragment_begin.replace("getPointLightInfo( pointLight, geometryPosition, directLight );", `$&\n\t\tdirectLight.color *= lantern(${stands});`);
 const triple = (v) => `vec3(${v.map((x) => x.toFixed(5)).join(", ")})`;
 export function softened(shader, low) {
   if (low) return;
@@ -138,7 +152,7 @@ export async function loadSchool() {
 
 // Give a standard material the baked light. `surface` runs once the colour is
 // known and may change `diffuseColor`; `gloss` may change `roughnessFactor`.
-export function outdoors(material, { chart, full, relief, size = 1, depth = 1, surface = "", gloss = "", head = "", uniforms = {}, key, low = false }) {
+export function outdoors(material, { chart, full, relief, size = 1, depth = 1, surface = "", gloss = "", head = "", graven = "vec3 graven = texture2D(relief, vScan).xyz;", uniforms = {}, key, low = false }) {
   const LIT = "#include <lights_fragment_maps>";
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { chartMap: { value: chart }, chartFull: { value: full * Math.PI }, relief: { value: relief }, across: { value: 1 / size }, depth: { value: depth } }, uniforms);
@@ -156,10 +170,12 @@ export function outdoors(material, { chart, full, relief, size = 1, depth = 1, s
         "void main() {",
         `uniform sampler2D chartMap, relief; uniform float chartFull, depth;
         varying vec2 vChart; varying vec3 vGlow; varying vec4 vWeather; varying vec2 vScan; varying vec3 vStands; varying vec3 vFaces;
+        ${LANTERN}
         ${head}
         void main() {`,
       )
-      .replace("#include <color_fragment>", `#include <color_fragment>\n${relief ? "vec3 graven = texture2D(relief, vScan).xyz;" : ""}\n{\n${surface}\n}`)
+      .replace("#include <lights_fragment_begin>", lights("vStands"))
+      .replace("#include <color_fragment>", `#include <color_fragment>\n${relief ? graven : ""}\n{\n${surface}\n}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${relief ? "roughnessFactor *= graven.z;" : ""}\n${gloss}`)
       .replace(
         "#include <normal_fragment_maps>",

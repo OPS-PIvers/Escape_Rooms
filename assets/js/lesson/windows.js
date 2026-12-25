@@ -6,11 +6,15 @@
 import * as T from "../../vendor/three.module.min.js";
 import { asset } from "../archiveModel.js";
 
+// Where the sun stands in the picture of the sky, a little lower than the one
+// that lights the yard (SUN in outdoors.js).
+const PICTURED = new T.Vector3().setFromSphericalCoords(1, Math.PI / 2 - 0.1606, Math.PI + 0.454);
+
 export async function glazing(sky) {
   const room = await new T.TextureLoader().loadAsync(asset("assets/lesson/panes.webp"));
   room.colorSpace = T.SRGBColorSpace;
   const glass = new T.ShaderMaterial({
-    uniforms: { sky: { value: sky }, room: { value: room }, live: { value: null }, alive: { value: 0 } },
+    uniforms: { sky: { value: sky }, room: { value: room }, live: { value: null }, alive: { value: 0 }, sun: { value: PICTURED } },
     vertexShader: `
       attribute vec4 weather;
       varying vec3 world; varying vec2 pane; varying vec3 leans; varying vec4 kind;
@@ -20,7 +24,7 @@ export async function glazing(sky) {
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D sky, room, live; uniform float alive;
+      uniform sampler2D sky, room, live; uniform float alive; uniform vec3 sun;
       varying vec3 world; varying vec2 pane; varying vec3 leans; varying vec4 kind;
       #include <common>
       float noise(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -50,6 +54,11 @@ export async function glazing(sky) {
         vec3 back = reflect(ray, n);
         vec2 light = vec2(atan(back.z, back.x) * .15915494, asin(clamp(back.y, -1., 1.)) * .31830989) + .5;
         vec3 mirrored = texture2D(sky, light).rgb;
+        // The sun in the picture is only as bright as paper. In the glass it
+        // blazes, small and gold, even though so little of it comes back.
+        float off = acos(clamp(dot(back, sun), -1., 1.));
+        mirrored = mix(mirrored, vec3(1., .5, .2), exp(-off * off / .006));
+        mirrored += vec3(1., .66, .34) * (60. * smoothstep(.0105, .006, off) + 1.3 * exp(-off / .028));
         // Snow fields under the horizon.
         mirrored = mix(mirrored, vec3(.34, .36, .46), smoothstep(.0, -.03, back.y));
         // The room behind is a box, so its walls slide past one another as

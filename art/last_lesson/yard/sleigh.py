@@ -72,7 +72,7 @@ def runner(shop, z, out):
     along = unit(np.gradient(path, axis=0))
     under = path + np.stack([along[:, 1], -along[:, 0]], 1) * (0.032 * thin + 0.0025)[:, None]
     under = under[: len(base) + 23]
-    under[0] -= (0.012, 0)
+    under[0] += (0.004, 0)
     shop.loft("iron", flat(under, z), (0, 0, 1), bar(0.006, 0.046, 0.0015), chart=False)
     for x in KNEES:
         # A knee stepped into the runner, strapped and stayed fore and aft.
@@ -84,8 +84,29 @@ def runner(shop, z, out):
         for y in (0.088, 0.215):
             bolt(shop, (x, y, z + out * (0.0282 if y < 0.1 else 0.0252)), (0, 0, out))
     # Snow it has ploughed up and carried along.
-    for a, b in ((-0.86, -0.7), (-0.53, -0.1), (0.1, 0.5)):
-        shop.loaf((a, 0.079, z), (b, 0.079, z), 0.036, 0.018, ragged=0.7, taper=0.07)
+    # It lies deepest against the back of each knee and thins out forward of it.
+    for knee, long in zip(KNEES, (0.22, 0.47, 0.42)):
+        drift(shop, knee - 0.047, long * shop.r(0.8, 1), z)
+
+
+def drift(shop, x, long, z):
+    """Snow along the top of a runner, from a knee back to nothing. The
+    runner is 42 mm wide and its top is at 0.076."""
+    s = np.linspace(0, 1, 46)
+    q = np.linspace(-1, 1, 15)
+    xs = x - long * s
+    ragged = shop.wander(xs, 0.05)
+    high = 0.034 * (1 - s) ** 1.3 * (1 + 0.3 * ragged) + 0.011 * np.clip((1 - s) / 0.25, 0, 1) * (1 + 0.5 * shop.wander(xs, 0.03))
+    high = np.maximum(high, 0) * np.clip((1 - s) / 0.05, 0, 1) ** 0.5
+    # Whole to begin with, then broken up, and rounded off at the end.
+    broken = [np.clip(0.55 * s**1.5 * (0.5 + shop.wander(xs, 0.028)), 0, 0.7) + (1 - np.sqrt(np.clip(1 - ((s - 0.9) / 0.1).clip(0, 1) ** 2, 0, 1))) * 0.3 for _ in (0, 1)]
+    P = np.zeros((46, 15, 3))
+    for i in range(46):
+        # Its edges are broken back from the runner's by whole crumbs.
+        left, right = (0.02 * (1 - broken[k][i]) for k in (0, 1))
+        across = np.where(q < 0, q * left, q * right)
+        P[i] = np.stack([np.full(15, xs[i]), 0.0748 + high[i] * (1 - np.abs(q) ** 3.2) ** 0.6 + 0.0014 * (1 - np.abs(q)), z + across], 1)
+    shop.sheet("snow", P, density=60)
 
 
 def side(shop, z, out):

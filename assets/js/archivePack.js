@@ -53,10 +53,11 @@ export const roomAssets = [
 // pictures its documents show. Only the wood grain is shared.
 export const lessonAssets = [
   ["assets/lesson/room.bin", "application/octet-stream"],
-  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell", "maple", "morning", "spruce", "panes", "friends", "avery_sketch"].map((name) => [
+  ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell", "maple", "spruce", "panes", "friends", "avery_sketch"].map((name) => [
     "assets/lesson/" + name + ".webp",
     "image/webp",
   ]),
+  ["assets/lesson/morning.jpg", "image/jpeg"],
   ...["desk", "safe", "exit", "records", "ceiling", "floor"].map((name) => ["assets/lesson/env/" + name + ".webp", "image/webp"]),
   // The outside of the school, its photographed surfaces and its light.
   ["assets/lesson/school/school.bin", "application/octet-stream"],

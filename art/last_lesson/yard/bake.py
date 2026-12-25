@@ -39,6 +39,7 @@ STRIPS = {
 }
 STRIPS["rail"] = STRIPS["shingle"] = STRIPS["slat"] = STRIPS["deck"]
 STRIPS["coach"] = STRIPS["green"]
+STRIPS["lap"] = STRIPS["paint"]
 
 # What each finish sends back of the light that falls on it.
 SENDS = dict(
@@ -48,6 +49,7 @@ SENDS = dict(
     globe=(0.7, 0.66, 0.6), tin=(0.32, 0.33, 0.35), bell=(0.2, 0.14, 0.07), mortar=(0.35, 0.33, 0.3), clay=(0.35, 0.16, 0.09), rail=(0.15, 0.13, 0.11),
     coach=(0.13, 0.03, 0.025), slat=(0.24, 0.17, 0.11),
 )
+SENDS["lap"] = SENDS["paint"]
 GLOWS = dict(globe=(5.2, 3.1, 1.35), bulb=(26.0, 16.0, 7.5), china=(1.6, 1.0, 0.5))
 WARM = np.array((0.95, 0.52, 0.2))  # lamplight coming out through the panes
 
@@ -189,7 +191,9 @@ def write_model(shop, path, high):
         flat = lambda k, w: np.concatenate([p[k].reshape(-1, w) for p in parts])
         p, n, uv, c = flat("p", 3), flat("n", 3), flat("uv", 2), flat("c", 4)
         lm = np.concatenate([p["lm"].reshape(-1, 2) if p["lm"] is not None else np.zeros((p["p"].shape[0] * p["p"].shape[1], 2)) for p in parts])
-        glow = np.concatenate([p["glow"].reshape(-1, 3) if p["lm"] is None else np.zeros((p["p"].shape[0] * p["p"].shape[1], 3), np.uint8) for p in parts])
+        # What is in the chart has no need of its own light, and may say
+        # something else about itself there.
+        glow = np.concatenate([p["glow"].reshape(-1, 3) if p["lm"] is None else p.get("mark", np.zeros(p["p"].shape, np.uint8)).reshape(-1, 3) for p in parts])
         starts = np.cumsum([0] + [q["p"].shape[0] * q["p"].shape[1] for q in parts])
         tri = np.concatenate([q["tri"] + s for q, s in zip(parts, starts)])
         used, tri = np.unique(tri, return_inverse=True)

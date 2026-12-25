@@ -3,11 +3,11 @@
 import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, printed, seeded, canvasMap, tau, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { frameSun, SUN, softened } from "./outdoors.js";
+import { frameSun, LANTERN, lights, SUN, softened } from "./outdoors.js";
 
 const { smoothstep, lerp } = T.MathUtils;
 
-export const SUNLIGHT = new T.Color(1, 0.7, 0.44).multiplyScalar(4.4);
+export const SUNLIGHT = new T.Color(1, 0.675, 0.4).multiplyScalar(4.3);
 // Where shadows fall on level snow, and how long they are for each metre of
 // height.
 const AWAY = Math.hypot(SUN.x, SUN.z);
@@ -43,7 +43,7 @@ const RIPPLES = `
     float a = w.x * 41. + bend;
     // The crests run a pace or so and die out between their neighbours.
     float fade = smoothstep(-.9, 1.1, sin(w.y * 2.7 + 2.3 * sin(w.x * 2.1) + 1.3 * sin(w.y * 1.1)) + .7 * sin(w.y * 5.3 - w.x * 6.7 + 1.9 * sin(w.x * 1.3)));
-    return .0034 * smoothstep(.3, .95, patchy) * away * fade * (sin(a) + .32 * sin(2. * a + .9));
+    return .0028 * smoothstep(.36, 1., patchy) * away * fade * (sin(a) + .32 * sin(2. * a + .9));
   }`;
 
 // Snow heaped round each trunk with a tail down the wind, and the dimmer
@@ -148,9 +148,6 @@ function country(low, stand, mat) {
   return land;
 }
 
-// How deep a boot has gone in at a point of the yard: 1 inside the sole, a
-// little below 0 on the rim it pushed up. The line of prints runs from the
-// porch steps to the sleigh, left and right in turn, toes to the sleigh.
 // The middle of the sleigh's track: in through the gate and across the yard.
 const lane = (x) => 0.023 - (0.103 * x) / (1 + 0.028 * x * x) - 1.9 * smoothstep(-x, 1.5, 8);
 // The two runners pressed narrow, flat grooves. `rut` gives how deep one is
@@ -163,7 +160,7 @@ float crumb(float t) {
   return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.) * 12.9898) * 43758.5453), f * f * (3. - 2. * f));
 }
 vec2 rut(vec2 p, float soft) {
-  float on = smoothstep(-1.02, -.9, -p.x) * (1. - smoothstep(14., 24., -p.x)) * (1. - .75 * smoothstep(.03, .06, soft));
+  float on = smoothstep(.67, .7, -p.x) * (1. - smoothstep(14., 24., -p.x)) * (1. - .75 * smoothstep(.03, .06, soft));
   if (on <= 0.) return vec2(0., 1.);
   float bend = (lane(p.x + .05) - lane(p.x - .05)) / .1, square = inversesqrt(1. + bend * bend);
   float path = (p.y - lane(p.x)) * square, s = path - sign(path) * .318;
@@ -181,13 +178,18 @@ vec2 rut(vec2 p, float soft) {
   return vec2(cut * on, mix(1., sun, on));
 }`;
 
+// How deep a boot has gone in at a point of the yard: 1 inside the sole, a
+// little below 0 on the rim it pushed up. The line of prints runs from the
+// porch steps to the sleigh, left and right in turn, toes to the sleigh. The
+// last few step over its tracks and never into them.
+const step = (n) => 0.42 * n + (n > 0 ? 0.28 : n ? -0.02 : 0.14);
 const BOOTS = `
 float boot(vec2 p, float soft) {
-  if (p.y > 2.75 || p.y < -1.65) return 0.;
+  if (p.y > 2.75 || p.y < -1.2) return 0.;
   float deep = 0.;
-  for (int k = 0; k < 2; k++) {
-    float stride = floor(p.y / .42) + float(k), z = stride * .42;
-    if (stride < -3. || stride > 6.) continue;
+  for (int k = 0; k < 3; k++) {
+    float stride = floor((p.y - .28) / .42) + float(k), z = stride * .42 + (stride > .5 ? .28 : stride < -.5 ? -.02 : .14);
+    if (stride < -2. || stride > 5.) continue;
     float odd = mod(stride, 2.) < .5 ? -1. : 1.;
     float way = min(1., z / 2.1) * .51 - .58 * exp(-(z + .13) * (z + .13) / .6);
     float lean = (z < 2.1 ? .243 : 0.) + .58 * 2. * (z + .13) / .6 * exp(-(z + .13) * (z + .13) / .6);
@@ -211,14 +213,19 @@ float boot(vec2 p, float soft) {
 export async function winter(scene, low, light) {
   const loader = new T.TextureLoader();
   const [dawn, pine] = await Promise.all(
-    ["morning", "spruce"].map((name) => loader.loadAsync(asset("assets/lesson/" + name + ".webp"))),
+    ["morning.jpg", "spruce.webp"].map((name) => loader.loadAsync(asset("assets/lesson/" + name))),
   );
   // Wrap the landscape once around the horizon. Extend the cold part of
-  // the sky round the north side, so there's only one sunrise.
+  // the sky round the north side, so there's only one sunrise. Drawn as large
+  // as the picture itself, or the woods along the horizon go soft.
+  const sharp = low ? 1 : 2;
   const sky = canvasMap(
-    2048,
-    1024,
-    (ctx, w, h) => {
+    2048 * sharp,
+    1024 * sharp,
+    (ctx) => {
+      const w = 2048, h = 1024;
+      ctx.scale(sharp, sharp);
+      ctx.imageSmoothingQuality = "high";
       const field = dawn.image,
         fw = field.width,
         fh = field.height;
@@ -249,20 +256,20 @@ export async function winter(scene, low, light) {
       // Lay it over the other picture with a wide soft edge.
       draw(0, 0.05, 72, 73, true);
       const over = document.createElement("canvas");
-      over.width = 470;
-      over.height = tall;
+      over.width = 470 * sharp;
+      over.height = tall * sharp;
       const veil = over.getContext("2d");
-      veil.translate(470, 0);
-      veil.scale(-1, 1);
+      veil.setTransform(-sharp, 0, 0, sharp, 470 * sharp, 0);
+      veil.imageSmoothingQuality = "high";
       veil.drawImage(field, 0, 0, 0.324 * fw, fh, 0, 0, 470, tall);
-      veil.setTransform(1, 0, 0, 1, 0, 0);
+      veil.setTransform(sharp, 0, 0, sharp, 0, 0);
       veil.globalCompositeOperation = "destination-in";
       const edge = veil.createLinearGradient(0, 0, 330, 0);
       edge.addColorStop(0, "#0000");
       edge.addColorStop(1, "#000");
       veil.fillStyle = edge;
       veil.fillRect(0, 0, 470, tall);
-      ctx.drawImage(over, w + 72 - 470, y);
+      ctx.drawImage(over, w + 72 - 470, y, 470, tall);
       // The back seam is behind the school, high above the tree line.
       const blend = ctx.createLinearGradient(0, y, 0, y + 72);
       blend.addColorStop(0, "#91acd2");
@@ -324,7 +331,9 @@ export async function winter(scene, low, light) {
         // With the sun behind you, it lies full on them.
         float full = smoothstep(-.1, .9, -dot(normalize(away.xz), normalize(sunrise.xz)));
         diffuseColor.rgb *= mix(vec3(1.), vec3(1.5, 1.12, .8), full * smoothstep(.0, .5, pale));`,
-      );
+      )
+      // Dark against the snow, they keep more of themselves in the haze.
+      .replace("#include <fog_fragment>", T.ShaderChunk.fog_fragment.replace("fogColor, fogFactor", "fogColor, .6 * fogFactor"));
   };
   // Two pictures, each also the other way round. Every tree is grown from one
   // of them in its own way: its tiers spread and bunched, fuller here and
@@ -373,6 +382,14 @@ export async function winter(scene, low, light) {
     [12.6, 2.8, 9.4, 0],
   ])
     plant(n, x, (n % 2 ? 0.455 : 0.41) * h, z, h, 1, n % 2 ? 0 : 0.034 * h, true);
+  // From wherever you may stand, none of the rest is lined up behind
+  // one of these: the two would look like a single odd tree.
+  const front = stand.slice();
+  const crowded = (x, z, h) => front.some((o) => [[0, 0], [-4, -4], [4, -4], [-4, 3], [4, 3]].some(([ex, ez]) => {
+    const far = Math.hypot(x - ex, z - ez), near = Math.hypot(o.x - ex, o.z - ez);
+    const turn = Math.abs(((Math.atan2(x - ex, z - ez) - Math.atan2(o.x - ex, o.z - ez) + 3 * Math.PI) % tau) - Math.PI);
+    return far > near && turn < 0.23 * (h / far + o.h / near);
+  }));
   // Arrange the rest in broken clusters, leaving a gap to see the open fields.
   for (let row = 0; row < 3; row++)
     for (let j = 0; j < 24 + 12 * row; j++) {
@@ -392,7 +409,7 @@ export async function winter(scene, low, light) {
         return o.kind !== n % 2 || turn > (o.n === n ? 0.85 : 0.3) * (h / r + o.h / Math.hypot(o.x, o.z));
       }));
       // The spruce stands to its boughs in the snow, the pine to its trunk.
-      if (n !== undefined) plant(n, x, (n % 2 ? 0.455 : 0.42) * h + rolling(x, z), z, h, wide, 0, row === 0);
+      if (n !== undefined && !crowded(x, z, h)) plant(n, x, (n % 2 ? 0.455 : 0.42) * h + rolling(x, z), z, h, wide, 0, row === 0);
     }
 
   // Wind ridges, footprints and the twin grooves of the runners are
@@ -470,12 +487,13 @@ export async function winter(scene, low, light) {
       }
     }
     if (z < 2.65 && z > -1.5) {
-      const stride = Math.round(z / 0.42);
-      const u = x - (-0.67 + Math.min(1, z / 2.1) * 0.51 + (stride % 2 ? 0.14 : -0.14) - 0.58 * ridge(z + 0.13, 0.6));
+      const stride = [-3, -2, -1, 0, 1, 2, 3, 4, 5].reduce((a, b) => (Math.abs(z - step(b)) < Math.abs(z - step(a)) ? b : a));
+      const past = z - step(stride);
+      const u = x - (-0.67 + Math.min(1, z / 2.1) * 0.51 + (Math.abs(stride % 2) ? 0.14 : -0.14) - 0.58 * ridge(z + 0.13, 0.6));
       // The hollow; the sole's own outline is cut in the shader below.
-      const print = ridge(u, 0.0034) * ridge(z - 0.42 * stride, 0.013);
+      const print = ridge(u, 0.0034) * ridge(past, 0.013);
       // Pushed-up snow round each boot.
-      const rim = ridge(u, 0.014) * ridge(z - 0.42 * stride, 0.036);
+      const rim = ridge(u, 0.014) * ridge(past, 0.036);
       y += 0.018 * rim - 0.062 * print;
     }
     const bend = (lane(x + 0.05) - lane(x - 0.05)) / 0.1;
@@ -483,14 +501,16 @@ export async function winter(scene, low, light) {
     // Pressed flat as wide as a runner, with the snow it pushed aside lying
     // in a low broken lip along both edges and heaped up where it stopped.
     const beside = Math.abs(Math.abs(path) - 0.318);
-    const trail = (1 - smoothstep(beside, 0.022, 0.05)) * smoothstep(-x, -1.02, -0.86);
+    // Under the sleigh the snow still holds its runners by the sides.
+    const under = smoothstep(x, -0.71, -0.67) * (1 - smoothstep(x, 0.8, 1.05));
+    const trail = (1 - smoothstep(beside, 0.022, 0.05)) * (1 - smoothstep(x, -0.71, -0.67));
     const crumb = 0.62 + 0.3 * Math.sin(9.7 * x + 3 * Math.sign(path)) * Math.sin(4.3 * x) + 0.22 * Math.sin(23 * x + path);
-    y -= 0.034 * trail;
-    y += 0.011 * crumb * ridge(beside - 0.071, 0.0006) * smoothstep(-x, -1.12, -0.9) + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
+    y -= (0.034 - 0.009 * smoothstep(x, -1.05, -0.72)) * trail;
+    y += 0.011 * crumb * ridge(beside - 0.071, 0.0006) * (1 - smoothstep(x, -0.71, -0.67)) + 0.013 * crumb * ridge(beside - 0.026, 0.0016) * under + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
     // Where the drift meets the boards it sees little of the sky.
     const near = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.25 - z));
     const tucked = z > 1.6 ? 0.34 * Math.exp(-near / 0.11) + 0.12 * Math.exp(-near / 0.4) : 0;
-    let shade = 0.96 - tucked + 0.095 * wind - 0.03 * trail + Math.min(0, y + 0.034 * trail) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
+    let shade = 0.96 - tucked + 0.095 * wind - 0.03 * trail - 0.2 * Math.exp(-Math.max(0, beside - 0.02) / 0.028) * under + Math.min(0, y + 0.034 * trail) * 2.9 - 0.18 * ridge(z - 3, 0.08) * ridge(x, 3);
     if (r > 5.6) {
       const [heap, dim] = drifts(stand, x, z);
       y += heap;
@@ -512,14 +532,14 @@ export async function winter(scene, low, light) {
       "void main() {",
       "attribute vec2 sunny;\nvarying vec2 vSunny;\nvarying vec3 vTrod;\nvoid main() {\n  vSunny = sunny;\n  vTrod = position;",
     );
-    const lights = T.ShaderChunk.lights_fragment_begin
+    const both = lights("vTrod")
       .replace(
         "getDirectionalLightInfo( directionalLight, directLight );",
         "$&\n\t\tdirectLight.color *= mix( 1., vSunny.x, vSunny.y ) * pressed.y;\n\t\tvec3 open = directLight.color;",
       )
       .replace("vDirectionalShadowCoord[ i ] ) : 1.0;", "$&\n\t\tdirectLight.color = mix( directLight.color, open, vSunny.y );");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${BOOTS}${RUTS}${RIPPLES}\nvoid main() {`)
+      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${LANTERN}${BOOTS}${RUTS}${RIPPLES}\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -545,7 +565,7 @@ export async function winter(scene, low, light) {
           }
         }`,
       )
-      .replace("#include <lights_fragment_begin>", lights)
+      .replace("#include <lights_fragment_begin>", both)
       .replace(
         "#include <lights_fragment_maps>",
         `{
