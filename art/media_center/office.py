@@ -15,7 +15,7 @@ from math import atan2, cos, pi, sin, tau
 from mathutils import Vector
 from pathlib import Path
 
-from forms import loft, rrect, sheet
+from forms import loft, rrect, sheet, spline
 from props.decor import canvas, light_switch, puffer_jacket
 from props import workspace, decor, finishes as F
 from props.electronics import desk_phone as phone, keyboard, laptop, mouse, slim_keyboard, slim_monitor
@@ -91,7 +91,10 @@ plate = material("Switch plate", "f1f0ea", 0.35)
 
 
 def top(x0, x1, y0, y1):
-    box((x0 + x1) / 2, (y0 + y1) / 2, TOP - 0.015, x1 - x0, y1 - y0, 0.03, laminate, 0.004)
+    # Its rounded edge is let into the wall it stands against: left outside,
+    # it caught the light as a dashed line.
+    back, side = (0.005 if near else 0 for near in (x1 == X1, y1 == YB))
+    box((x0 + x1 + back) / 2, (y0 + y1 + side) / 2, TOP - 0.015, x1 + back - x0, y1 + side - y0, 0.03, laminate, 0.004)
     with group(((x0 + x1) / 2, (y0 + y1) / 2, 0)):
         mark("table", w=x1 - x0, d=y1 - y0, h=TOP)
 
@@ -228,7 +231,9 @@ def hutch():
                 with group((X1 - 0.398, y0 + w * 1.5 - 0.1, HINGE - 0.17), rot=(0, 0, -pi / 2)):
                     plane((0, 0, 0), 0.2, 0.27, atlas, UV["schedule"])
     # Tack board and standards.
-    box(X1 - 0.012, mid, 1.2, 0.02, y1 - y0, 0.58, tack, 0.004)
+    # The board runs a few millimetres into the corner: a gap there drew as
+    # a dotted line from across the room.
+    box(X1 - 0.012, (y0 + YB + 0.006) / 2, 1.2, 0.02, YB + 0.006 - y0, 0.58, tack, 0.004)
     for y in (y0 + 0.02, mid, y1 - 0.02):
         box(X1 - 0.008, y, 1.31, 0.016, 0.025, 1.12, silver, 0.003)
     # Sticky notes and a photo pinned to the board: their own piece that
@@ -471,10 +476,12 @@ def desk_things():
     for k in range(4):
         y = ARM_Y+.018*k
         away = .014 + .0075*k
-        tube([(X1-.254,y+.13,.996),(X1-.09,ARM_Y+.07+.008*k,.93),(X1-away,ARM_Y+.085,TOP+.09),
-              (X1-away,ARM_Y+.13,TOP+.006),(X1-away,8.13,TOP+.004),(X1-away-.012,8.2+.018*k,TOP+.012),
-              (X1-.094,8.2+.028*k,TOP+.018)],
-             .003,rubber,bezier=True)
+        run = spline([(X1-.254,y+.13,.996),(X1-.09,ARM_Y+.07+.008*k,.93),(X1-away,ARM_Y+.085,TOP+.09),
+                      (X1-away,ARM_Y+.13,TOP+.004),(X1-away,8.13,TOP+.004),(X1-away-.012,8.2+.018*k,TOP+.012),
+                      (X1-.094,8.2+.028*k,TOP+.018)], 8, closed=False)
+        # They lie on the desk: a smooth curve through these points dips
+        # below it, and the cords looked cut off.
+        tube([(a,b,max(c,TOP+.0034)) for a,b,c in run],.003,rubber)
     # Papers, a legal pad with a highlighter and a pen on the peninsula.
     with item("office-papers"):
         px = PEN[0] + 0.45

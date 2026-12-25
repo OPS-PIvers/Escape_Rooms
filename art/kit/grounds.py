@@ -30,7 +30,7 @@ from compact import split  # noqa: E402
 
 REACH = 0.13  # how far the shade is drawn past a footprint, metres
 TOPS = (0.30, 1.25)  # heights of table tops worth a look
-SMALLEST_TOP = 0.10  # square metres
+SMALLEST_TOP = 0.08  # square metres: a cafeteria tray counts, a keyboard under its keys does not
 
 
 def meshes(raw):
@@ -112,6 +112,24 @@ def hollow(foot, area):
     return min(foot[4:6]) > 0.02 and area < 0.2 * 4 * foot[4] * foot[5]
 
 
+def open_middle(foot, tris):
+    """The same for a coiled cord, whose turns lie over one another and add
+    up to a big area: whether seen from above there is nothing over most of
+    the middle half of the footprint. tris: its triangles, in plan."""
+    x, y, c, s, w, d, _ = foot
+    if min(w, d) < 0.02:
+        return False
+    a, b, q = tris[:, 0], tris[:, 1], tris[:, 2]
+    sides = [(a, b), (b, q), (q, a)]
+    bare = 0
+    for u in (-0.4, -0.2, 0, 0.2, 0.4):
+        for v in (-0.4, -0.2, 0, 0.2, 0.4):
+            p = x + u * w * c - v * d * s, y + u * w * s + v * d * c
+            turn = np.array([(k[:, 0] - j[:, 0]) * (p[1] - j[:, 1]) - (k[:, 1] - j[:, 1]) * (p[0] - j[:, 0]) for j, k in sides])
+            bare += not ((turn >= 0).all(axis=0) | (turn <= 0).all(axis=0)).any()
+    return bare > 15
+
+
 def clip(ring, tri):
     """The part of a convex ring inside a triangle (both counterclockwise)."""
     for a, b in zip(tri, tri[1:] + tri[:1]):
@@ -160,10 +178,14 @@ def find(raw, stands, moving):
                     if foot and (one in tall or min(foot[4:6]) < 0.1):
                         out.append((name, 0.0, 0.3, foot, None))
         order = np.argsort(label_of, kind="stable")
+        owner = label_of[faces[:, 0]]
+        by_owner = np.argsort(owner, kind="stable")
         for points in np.split(order, np.flatnonzero(np.diff(label_of[order])) + 1):
             low, high = at[points, 2].min(), at[points, 2].max()
             if TOPS[0] < low < TOPS[1] and high - low > 0.006:
-                things.append((name, low, high, at[points], covers[label_of[points[0]]]))
+                one = label_of[points[0]]
+                first, last = np.searchsorted(owner, (one, one + 1), sorter=by_owner)
+                things.append((name, low, high, at[points], covers[one], at[faces[by_owner[first:last]]][:, :, :2]))
         # Level faces, joined where they touch at one height.
         flat = faces[(up[faces] > 0.999).all(axis=1) & (np.ptp(at[faces][:, :, 2], axis=1) < 0.0004)]
         height = at[flat][:, :, 2].mean(axis=1)
@@ -177,8 +199,8 @@ def find(raw, stands, moving):
             twice = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
             if abs(twice).sum() / 2 > SMALLEST_TOP:
                 tops.append((name, tris[:, :, 2].mean(), tris[:, :, :2][abs(twice) > 1e-8], tris[:, :, :2].min(axis=(0, 1)), tris[:, :, :2].max(axis=(0, 1))))
-    beside = np.array([[*p[:, :2].min(axis=0), *p[:, :2].max(axis=0), low] for _, low, _, p, _ in things]).reshape(-1, 5)
-    for name, low, high, points, seen in things:
+    beside = np.array([[*p[:, :2].min(axis=0), *p[:, :2].max(axis=0), low] for _, low, _, p, *_ in things]).reshape(-1, 5)
+    for name, low, high, points, seen, tris in things:
         middle = (points[:, :2].min(axis=0) + points[:, :2].max(axis=0)) / 2
         for top in tops:
             if not -0.004 < low - top[1] < 0.003 or (middle < top[3]).any() or (middle > top[4]).any():
@@ -186,7 +208,7 @@ def find(raw, stands, moving):
             foot = footprint(points[points[:, 2] < top[1] + 0.012, :2])
             if foot is None or max(foot[4:6]) < 0.004:
                 continue
-            if hollow(foot, seen):
+            if hollow(foot, seen) or open_middle(foot, tris):
                 break
             # The slab under a laminate, or one of a row of books or folders
             # that already shade one another.

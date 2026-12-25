@@ -646,7 +646,7 @@ export function props(scene, parts, pivots, uniforms, grounds) {
   const updateReader = accessPad(reader,"keypad");
 
   // Theo's Chromebook screen and his papers.
-  const laptop = frame(column, -10.175, 7.5, 0.74, 0.2);
+  const laptop = frame(column, -10.145, 7.53, 0.74, 0.2);
   keycaps(laptop);
   const lid = new T.Group();
   lid.position.copy(at(0, 0.104, 0.016));

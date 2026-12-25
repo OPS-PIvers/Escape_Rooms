@@ -413,7 +413,7 @@ def study_rooms(c):
         # Theo's things: a backpack on a chair and an open Chromebook.
         with group((ax - 0.85, STUDY_Y - 0.3, 0), rot=(0, 0, 0.3)):
             backpack("3a4f2e")
-        with group((ax - 0.24, STUDY_CY - 0.1, 0.74), rot=(0, 0, 0.2)):
+        with group((ax - 0.21, STUDY_CY - 0.07, 0.74), rot=(0, 0, 0.2)):  # props.js puts its screen here
             laptop()
         lived_in.board_tray(ax, STUDY_Y - 0.066, 1.041)
         # Framed work from the art room on the side wall.

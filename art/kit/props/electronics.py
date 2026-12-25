@@ -179,14 +179,17 @@ def mouse(x=0.0, y=0.0):
     """A mouse for a user at -Y (like keyboard()): an egg-shaped shell that
     rises toward the palm at the back, the wheel and the split between
     the buttons at the front, +Y end, pointing away from the person."""
-    secs = []
-    for z, w, d, cy in ((0.0, 0.054, 0.098, 0.0), (0.004, 0.06, 0.106, 0.0), (0.014, 0.062, 0.108, -0.002), (0.024, 0.054, 0.094, -0.008),
-                        (0.031, 0.04, 0.068, -0.014), (0.035, 0.018, 0.032, -0.018)):
-        secs.append(rrect(w, d, min(w, d) / 2 - 0.0005, 6, z, 0, cy))
+    secs = [rrect(0.055, 0.1, 0.0265, 8, 0.0), rrect(0.061, 0.107, 0.03, 8, 0.004)]
+    for angle in (0, 20, 38, 53, 66, 77, 85, 89):
+        # Smaller and further back as it rises, to a rounded top.
+        k = cos(angle * pi / 180) ** 0.55
+        secs.append(rrect(0.062 * k, 0.108 * k, 0.0305 * k, 8, 0.012 + 0.024 * sin(angle * pi / 180), 0, -0.018 * (1 - k)))
     with group((x, y, 0)):
         loft(secs, F.grey_plastic, name="Mouse")
-        box(0, 0.02, 0.029, 0.006, 0.016, 0.006, F.rubber, 0.0015)
-        box(0, 0.04, 0.0235, 0.0012, 0.018, 0.004, F.rubber, 0, rot=(-0.35, 0, 0))
+        # The wheel stands 3 mm out of the shell; the split runs from it down
+        # over the nose, lying on the shell all the way.
+        cyl(0, 0.0255, 0.0266, 0.0098, 0.0062, F.rubber, rot=(0, pi / 2, 0), b=0.0012, n=28)
+        tube([(0, 0.0345, 0.0324), (0, 0.0398, 0.0299), (0, 0.0457, 0.0263), (0, 0.0508, 0.0208), (0, 0.054, 0.0125), (0, 0.0535, 0.005)], 0.0005, F.rubber)
 
 
 def laptop(open_=True, lid=0.3, body=None, pad=None, tag=None):
