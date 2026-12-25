@@ -6,11 +6,11 @@ from contextlib import contextmanager
 from math import acos, atan2, ceil, cos, hypot, pi, sin, tau
 
 import studio
-from props import doors, exhibits, museum
+from props import doors, entrance, exhibits, museum
 from props import finishes as F
 from shared import (
     APOTHEM, ARCH_H, ARCH_W, CLERESTORY, DOME_TOP, DOOR_HEAD, DOOR_W, DOORWAYS, EXIT_DOOR, FACE_W, FIRE, G1, G1_DIORAMA, G1_TOOLS_CASE, G2, G3, G4, G5, G6,
-    GALLERY_H, HALL_H, HALL_L, HALL_W, OCULUS, ROT, ROT_NORTH, ROT_R, ROT_SOUTH, ROT_WALL, SIDES, STORE_DOOR,
+    GALLERY_H, HALL_H, HALL_L, HALL_W, LUNETTE, OCULUS, ROT, ROT_NORTH, ROT_R, ROT_SOUTH, ROT_WALL, SIDES, STORE_DOOR,
     STORE_H, STORE_W, STORE_Y0, STORE_Y1, STRING, TITLES, WALL_T, face,
 )
 from studio import box, cyl, ebony, group, item, lathe, light, material, mesh, oak, ring, text, wood
@@ -432,20 +432,31 @@ def clerestory(u0, u1, lo, hi, sun=False):
 
 
 def hall_ends():
-    """The south wall with the fire doors, and the north wall with the
-    arch to the rotunda's vestibule."""
+    """The south wall, the wing's front entrance until the museum grew out
+    past it, now its fire doors; and the north wall with the arch to the
+    rotunda's vestibule."""
     # South wall: runs east to west so the room is on its right.
     fire = (HALL_W - FIRE[1], HALL_W - FIRE[0], 0, FIRE[2])
+    arched = (HALL_W - LUNETTE[0] - 0.33, HALL_W + LUNETTE[0] + 0.33, LUNETTE[1] - 0.06, LUNETTE[1] + LUNETTE[0] + 0.23)
     with run((HALL_W, 0), (-HALL_W, 0)) as L:
         # The wall stops behind the door's frame, not flush with its face.
-        solid(L, HALL_H + 0.2, [(fire[0] - 0.03, fire[1] + 0.03, 0, fire[3] + 0.03)], t=WALL_T, dado=CAP)
+        solid(L, HALL_H + 0.2, [(fire[0] - 0.03, fire[1] + 0.03, 0, fire[3] + 0.03), arched], t=WALL_T, dado=CAP)
+        # The carved doorway, the clock on it and the arched window above.
+        c = (fire[0] + fire[1]) / 2
+        with group((c, 0, 0)):
+            half_w, ledge = entrance.stone_doorway(FIRE[1] - FIRE[0] + 0.12, FIRE[2] + 0.06, ("THIS WING WAS BUILT IN 1915", "FOR THE PEOPLE OF MINNESOTA"))
+            with group((0, 0, ledge)):
+                entrance.entrance_clock(0.29)
+            with group((0, 0, LUNETTE[1])):
+                entrance.lunette(LUNETTE[0], WALL_T)
+        # The sky through it, falling into the hall.
+        light((c, -0.2, LUNETTE[1] + 0.7), 105, "e8eef5", 2.3, (c, -5.0, 0.0), 1.2)
         # Up to the side walls' corner pedestals.
-        for u0, u1 in cut(spans(L, [fire], 0.18), [(-1, 0.13), (L - 0.13, L + 1)]):
+        for u0, u1 in cut(spans(L, [(c - half_w, c + half_w)]), [(-1, 0.13), (L - 0.13, L + 1)]):
             stretch(u0, u1, museum.wainscot, 1.12)
         stretch(0, L, museum.cornice, STRING, F.limestone, F.limestone_dark, (1, 1))
         stretch(0, L, museum.cornice, HALL_H - 0.02, oak, ebony, (1, 1))
         # Fire door frame and two steel leaves, closed and locked.
-        c = (fire[0] + fire[1]) / 2
         doors.frame(fire[0], fire[1], FIRE[2], depth=WALL_T + 0.02, m=F.fire_door, w=0.06)
         with item("fire-doors"):
             half = (fire[1] - fire[0]) / 2
@@ -467,15 +478,12 @@ def hall_ends():
                     box(u, 0.0165, 1.46, 0.58, 0.004, 0.3, F.flag_red, 0.001)
                     for q, (line, size) in enumerate((("EMERGENCY EXIT ONLY", 0.043), ("PUSH BAR TO OPEN", 0.036), ("ALARM WILL SOUND", 0.043))):
                         text(line, u, 0.0138, 1.545 - q * 0.082, size, F.flag_white, "Sans-Bold")
-        # A green exit sign over them.
-        with group((c, -0.06, FIRE[2] + 0.4)):
-            box(0, 0, 0, 0.7, 0.06, 0.26, F.exit_sign, 0.01)
-            box(0, -0.0305, 0, 0.64, 0.002, 0.2, F.sign_green, 0)
-            text("EMERGENCY EXIT", 0, -0.033, 0.0, 0.055, F.flag_white, "Sans-Bold")
-        # A donor plaque either side.
-        for u, lines in ((1.6, ("THIS WING", "WAS BUILT IN 1915", "FOR THE PEOPLE", "OF MINNESOTA")), (L - 1.6, ("THE HISTORIC WING", "RESTORED 2008", "WITH THANKS TO", "ITS MEMBERS"))):
-            with group((u, 0, 0)):
-                plaque(lines)
+        # A lit exit sign on the lintel over them, its letters big enough to
+        # read from the far end of the hall.
+        with group((c, -0.1, FIRE[2] + 0.215)):
+            box(0, 0, 0, 0.56, 0.05, 0.22, F.exit_sign, 0.01)
+            box(0, -0.0255, 0, 0.52, 0.002, 0.18, F.exit_glow, 0)
+            text("EXIT", 0, -0.028, 0.0, 0.172, F.exit_letters, "Sans-Bold", spacing=1.12)
     # North wall with the arch: runs west to east.
     arch = (HALL_W - ARCH_W / 2, HALL_W + ARCH_W / 2, 0, ARCH_H)
     with run((-HALL_W, HALL_L), (HALL_W, HALL_L)) as L:
@@ -498,17 +506,6 @@ LETTERING = {
     9: (("MNI SÓTA", "MAKOCE"), "THE LAND WHERE THE WATERS REFLECT THE SKIES"),
     3: (("GICHIGAMI",), "THE GREAT SEA, LAKE SUPERIOR"),
 }
-
-
-def plaque(lines):
-    """A bronze donor plaque on a +Y wall at eye height."""
-    with group((0, -0.02, 1.85)):
-        box(0, 0, 0, 0.96, 0.03, 0.66, F.sign_bronze, 0.006)
-        museum.trim(0, -0.018, 0, 0.92, 0.62, 0.02, 0.01, F.sign_gold)
-        # Cast letters low enough to throw no shade ("motto", stage.py).
-        with item("motto"):
-            for i, line in enumerate(lines):
-                text(line, 0, -0.018, 0.19 - i * 0.128, 0.07 if i == 0 else 0.056, F.sign_gold, "Serif-Bold")
 
 
 def hall_ceiling():
@@ -871,7 +868,7 @@ def storage():
             text("EXIT", 0, -0.028, 0.02, 0.078, F.exit_letters, "Sans-Bold", spacing=1.12)
             text("STAIR B", 0, -0.028, -0.045, 0.028, F.exit_letters, "Sans-Bold", spacing=1.12)
             with item("lights"):
-                light((0, -0.12, -0.12), 6, "7dffa0", 0.2)
+                light((0, -0.12, -0.12), 2.2, "7dffa0", 0.2)
     # Ceiling, exposed ducts and two fluorescent fixtures.
     # It stops inside the drum's masonry, short of the rotunda's plaster.
     box(0, (y0 + y1) / 2 + 0.1, h + 0.1, 2 * w + 0.6, y1 - y0 + 0.4, 0.2, F.ceiling_plaster, 0)

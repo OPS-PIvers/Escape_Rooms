@@ -27,7 +27,9 @@ import studio  # noqa: E402
 
 
 # Pieces that slide or swing during play, or lie flat.
-LOOSE = {"building", "floor", "lights", "track-heads", "sun-blinds", "fire-doors", "wet-floor", "diorama", "diorama-mirror", "bark-marks", "dome", "dome-ribs"}
+LOOSE = {"building", "floor", "lights", "track-heads", "sun-blinds", "fire-doors", "diorama", "diorama-mirror", "bark-marks", "dome", "dome-ribs"}
+# Thin panels that stand on their bottom edge: the wet-floor sign.
+EDGES = {"wet-floor"}
 # The depot platform's deck, which the trunks and the wagon stand on.
 DECKS = ("platform",)
 
@@ -67,6 +69,8 @@ def feet(items):
             if not level - 0.02 < lo[2] < level + 0.012:
                 continue
             near = foot(pts[pts[:, 2] < max(lo[2], level) + 0.012][:, :2])
+            if near and piece in EDGES:
+                near = (*near[:2], max(near[2], 0.007), max(near[3], 0.007), *near[4:])
             if near and 0.006 < min(near[2:4]) and max(near[2:4]) < 0.8:
                 out.append((*near, level))
     # What stands wholly within another's footprint needs none of its own.

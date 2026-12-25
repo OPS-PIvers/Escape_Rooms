@@ -77,9 +77,9 @@ export function mixScene(p, freeze = false) {
   ramp(street.gain.gain, 0.01 / (1 + Math.max(0, y) * 0.2), 0.6);
   ramp(hum.gain, storage ? 0.004 : 0.0008, 0.6);
   ramp(echo.gain, storage ? 0.08 : rotunda ? 0.38 : 0.26, 0.8);
-  // The rotunda's clock over the vestibule: a slow tick you hear near it.
+  // The clock over the fire doors: a slow tick you hear near it.
   if (t > nextClock) {
-    const d = Math.hypot(p.x, y - 24.6);
+    const d = Math.hypot(p.x, y);
     burst(0, 2200, 0.03, 0.015 / (1 + d * 0.5));
     nextClock = Math.floor(t) + 1;
   }

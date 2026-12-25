@@ -102,6 +102,11 @@ F.SPECS.update(
         "copper": (material, ("Hammered copper metal", "e8a27a", 0.17, 0.96), dict(micro=300)),
         "tobacco": (material, ("Twist tobacco leather", "523319", 0.6), dict(speckle=60, micro=300)),
         "copper_dark": (material, ("Tarnished copper metal", "80503a", 0.36, 0.9), dict(speckle=40, micro=300)),
+        # Exit signs: a green panel lit from behind, its letters brighter.
+        "exit_glow": (material, ("Exit green", "28b04a", 0.4), dict(emit=("0f7a30", 0.8))),
+        "exit_letters": (material, ("Exit lettering", "f4fff6", 0.5), dict(emit=("f0fff2", 1.6))),
+        # The doors' kick plates: brushed, and scuffed dull at shoe height.
+        "kick_steel": (material, ("Kick plate steel", "b4b6b5", 0.4, 0.5), dict(speckle=30)),
         "worn_steel": (material, ("Worn steel metal", "8d8d8a", 0.36, 0.9), dict(speckle=30)),
         "ore": (material, ("Hematite ore slate", "5e2b20", 0.82), dict(speckle=30, micro=160)),
         "ore_dark": (material, ("Dark hematite slate", "3c1f19", 0.7), dict(speckle=30, micro=160)),

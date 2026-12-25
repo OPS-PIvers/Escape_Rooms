@@ -91,6 +91,11 @@ SHEET2 = {
     "tex_pine_bark.jpg": (1670, 0, 2046, 1161),
     "tex_masonry.jpg": (3260, 3960, 4096, 4095),
 }
+# The two city photographs either side of the hall's old front doors, each
+# 1.3 x 0.59 m, on a small sheet of their own (cities.webp, CITIES_SIZE
+# pixels, shader kind 6.2 in view.js): both big sheets are full.
+CITIES = {"hall_minneapolis.jpg": (0, 0, 1312, 596), "hall_saint_paul.jpg": (0, 596, 1312, 1192)}
+CITIES_SIZE = (1312, 1192)
 # How much of its colour a photograph keeps: this bark was shot wet, and its
 # flakes glow orange under the gallery's warm lamps.
 MUTED = {"tex_pine_bark.jpg": 0.6}
@@ -131,6 +136,12 @@ def uv2(file):
     x0, y0, x1, y1 = SHEET2[file]
     x0, y0, x1, y1 = x0 + INSET, y0 + INSET, x1 - INSET, y1 - INSET
     return (x0 / SIZE, 1 - y1 / SIZE, x1 / SIZE, 1 - y0 / SIZE)
+
+
+def uv_cities(file):
+    """A city photograph's (u0, v0, u1, v1), as uv() gives."""
+    (x0, y0, x1, y1), (w, h) = CITIES[file], CITIES_SIZE
+    return ((x0 + INSET) / w, 1 - (y1 - INSET) / h, (x1 - INSET) / w, 1 - (y0 + INSET) / h)
 
 
 def turned_uv(file):
@@ -195,6 +206,13 @@ def main():
         print("placed", file, "(second sheet)")
     out = ROOT / "assets/second_copy/pictures2.webp"
     sheet.save(out, quality=88)
+    print("wrote", out, out.stat().st_size // 1024, "KB")
+    sheet = Image.new("RGB", CITIES_SIZE, (128, 128, 128))
+    for file, (x0, y0, x1, y1) in CITIES.items():
+        picture = Image.open(HERE / "pictures" / file).convert("RGB")
+        sheet.paste(picture.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+    out = ROOT / "assets/second_copy/cities.webp"
+    sheet.save(out, quality=90, method=6)
     print("wrote", out, out.stat().st_size // 1024, "KB")
     # The canoe's bark on its own sheet, 2048 x 1024 (1.5 x 0.75 m of bark),
     # which the hull's sheets each take a window of (museum.birchbark_canoe,

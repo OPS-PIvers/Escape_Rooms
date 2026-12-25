@@ -2,9 +2,8 @@
 // The boards and labels themselves are in words.js, written from
 // art/second_copy/words.py, so the walls and the game say the same thing.
 // Facts are checked against art/second_copy/DESIGN.md and its sources. The
-// treaty plates, the Gallery IV cards and every Dakota or Ojibwe word wait
-// for review by teachers and the district's American Indian education staff
-// before students play.
+// treaty plates, the Gallery IV cards and every Dakota or Ojibwe word were
+// approved for students on Dec 24, 2026; new ones need the same approval.
 import { BAYS, TAGS, PLATES, CAUSES, LETTERS, TOWNS, PROGRAMS, THEORY, TRUTH, trayTags } from "./case.js";
 import { BOARDS, LABELS } from "./words.js";
 
@@ -294,6 +293,8 @@ const PICTURES = {
   "hall-frame--1-17": ["White pines", "The north woods before the logging years, painted for this exhibit."],
   "hall-frame-1-6": ["The North Shore", "Lake Superior, <i>Gichigami</i> in Ojibwe, painted for this exhibit."],
   "hall-frame-1-17": ["River bluffs", "The Mississippi below the Twin Cities, painted for this exhibit."],
+  "hall-photo-west": ["Minneapolis, about 1915", "The mills and the river at St. Anthony Falls, when this wing was new. Part of a panorama. Library of Congress."],
+  "hall-photo-east": ["Saint Paul, about 1911", "The capital, seen across the Mississippi. Look for the Capitol’s white dome on the skyline. Part of a panorama. Library of Congress."],
   "rotunda-frame-2": ["The State Capitol, St. Paul", "Photographed about 1908, three years after it opened. Library of Congress."],
   "rotunda-frame-10": ["St. Anthony Falls, Minneapolis", "<i>Owámniyomni</i> in Dakota. Photographed about 1908. Library of Congress."],
   "frame-g1-15": ["Tallgrass prairie", "Grasses taller than a person once covered the south and west of Minnesota, on deep, rich soil. Fire and bison kept the trees back."],
@@ -360,6 +361,12 @@ const THINGS = {
   "log-desk": ["The announcer’s desk", "An oak desk with a studio microphone, a tape machine and a script. There’s a drawer in the middle."],
   "log-chair": ["The announcer’s chair", "It squeaks. You can tell just by looking at it."],
   "on-air-box": ["On the air", "A studio’s warning light."],
+  "hall-clock": ["The clock over the doors", "It has hung over the old front doors since 1915, and it still keeps time."],
+  "wing-map": ["The historic wing", "A map of the wing. The hall runs north from these doors to the rotunda. Galleries I, II and III are on the west side, and IV, V and VI are on the east. A red dot says <b>YOU ARE HERE</b>."],
+  "guide-rack": ["Gallery guides", "A folded guide for each of the six galleries, free to take. Some stacks have run low."],
+  "door-bench-east": ["A hall bench", "Oak and leather, as old as the building. People used to wait here for their rides home."],
+  "door-bench-west": ["A hall bench", "Oak and leather, as old as the building. People used to wait here for their rides home."],
+  "door-extinguisher": ["A fire extinguisher", "Checked last month."],
   "hall-case": ["Coming soon", "Photographs for the anniversary, half installed. A slip on the empty mount says the last print arrives today at 3:00. A work order lies on top of the glass."],
   bench: ["A bench", "Polished oak and leather. Your class sat here an hour ago."],
   shelving: ["Archive shelving", "Grey boxes, rolled maps and ledgers, each with its own number."],
