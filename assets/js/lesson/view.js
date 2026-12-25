@@ -4,6 +4,7 @@ import { globeView } from "./globe.js";
 import { satchel } from "./satchel.js";
 import { shades } from "./shades.js";
 import { schoolyard, yardStart, walkYard } from "./yard.js";
+import { indoors } from "./indoors.js";
 import { atmosphere } from "./atmosphere.js";
 import { inspection } from "./inspect.js";
 import { verb } from "./focus.js";
@@ -280,6 +281,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     walked = 0,
     rungs = 0;
   let yard, outside = false, backToReport;
+  // A computer that is short of breath gets stills in the windows instead.
+  const inside = low ? null : indoors(renderer, scene, uniforms);
   let vigil = null;
   const active = () => enabled && !vigil && !dialog.open && !document.hidden && (!s.done || outside);
   function settleInput() {
@@ -788,6 +791,10 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   function showYard(on) {
     outside = on;
+    if (on) {
+      beam.intensity = 0;
+      inside?.enter();
+    }
     hud.hidden = !on;
     document.body.classList.toggle("outside",on);
     $("#yard-back").hidden = $("#yard-goal").hidden = !on;
@@ -891,7 +898,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     scale(!!(low && mode === "smooth" && now < previewUntil));
     orient();
     if (outside) {
-      yard.draw(renderer, camera, now * 0.001, reduce.matches);
+      yard.draw(renderer, camera, now * 0.001, reduce.matches, budget > 1300000 ? inside : null);
     } else {
       uniforms.lamp.value = pose.lamp;
       uniforms.bulb.value = pose.bulb;

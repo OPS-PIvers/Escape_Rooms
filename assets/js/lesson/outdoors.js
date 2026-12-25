@@ -55,12 +55,29 @@ const AZIMUTH = 0.469, HEIGHT = 0.218;
 export const SUN = new T.Vector3(-Math.sin(AZIMUTH) * Math.cos(HEIGHT), Math.sin(HEIGHT), -Math.cos(AZIMUTH) * Math.cos(HEIGHT));
 // How its shadow map is framed: left, right, top, bottom, near, far.
 export const FRAME = [-13.6, 14.4, 9.2, -2.6, 1, 62];
+const EAST = new T.Vector3(0, 1, 0).cross(SUN).normalize(), RISE = SUN.clone().cross(EAST);
+// The map leans, so that every level line on the school's front runs along a
+// row of it. Lines that crossed the rows at a slant cast a saw's edge.
+const LEAN = -RISE.x / EAST.x;
+export function frameSun(camera) {
+  const [left, right, top, bottom, near, far] = FRAME;
+  Object.assign(camera, { left, right, top, bottom, near, far });
+  // Three.js works this out afresh when it makes the map.
+  const upright = camera.updateProjectionMatrix;
+  camera.updateProjectionMatrix = function () {
+    upright.call(this);
+    this.projectionMatrix.elements[1] = (2 * LEAN) / (top - bottom);
+    this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
+  };
+  camera.updateProjectionMatrix();
+}
 const triple = (v) => `vec3(${v.map((x) => x.toFixed(5)).join(", ")})`;
 export function softened(shader, low) {
   if (low) return;
   const [l, r, t, b, n, f] = FRAME;
-  const x = new T.Vector3(0, 1, 0).cross(SUN).normalize(), y = SUN.clone().cross(x);
-  const frame = { SUN_SPAN: [r - l, t - b, f - n], SUN_X: x.toArray(), SUN_Y: y.toArray(), SUN_Z: SUN.toArray() };
+  // SUN_X is a step along a row of the leaning map, SUN_Y one up a column.
+  const row = EAST.clone().addScaledVector(RISE, -LEAN);
+  const frame = { SUN_SPAN: [r - l, t - b, f - n], SUN_X: row.toArray(), SUN_Y: RISE.toArray(), SUN_Z: SUN.toArray() };
   const known = Object.entries(frame).map(([name, v]) => `#define ${name} ${triple(v)}\n`).join("");
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <shadowmap_pars_fragment>", "#include <shadowmap_pars_fragment>\n" + known + SOFT)

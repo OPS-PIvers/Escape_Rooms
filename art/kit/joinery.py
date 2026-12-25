@@ -70,6 +70,15 @@ def plank(w, t, bevel=0.003, back=False):
     return np.array(p, float), np.array(n, float)
 
 
+def timber(w, d, bevel=0.003):
+    """A squared timber seen on end, its arrises eased. One piece, where
+    planks nailed round a core would fight over the corners."""
+    x, y, b = w / 2, d / 2, bevel
+    p = [(x, b - y), (x, y - b), (x - b, y), (b - x, y), (-x, y - b), (-x, b - y), (b - x, -y), (x - b, -y), (x, b - y)]
+    n = [(1, 0), (1, 0), (0, 1), (0, 1), (-1, 0), (-1, 0), (0, -1), (0, -1), (1, 0)]
+    return np.array(p, float), np.array(n, float)
+
+
 def rod(r, sides=12, squash=1.0):
     a = -np.linspace(0, TURN, sides + 1)
     n = np.stack([np.cos(a), np.sin(a)], 1)

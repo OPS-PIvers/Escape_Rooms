@@ -95,7 +95,7 @@ function blanket(g) {
   );
   const wool = printed(check, 0.99, { bumpMap: check, bumpScale: 0.009 });
   for (let j = 0; j < 3; j++) {
-    const pad = block(g, wool, -0.066 + j * 0.011, 0.427 + j * 0.044, 0.014, 0.912, 0.053, 0.542, 0, 0.02);
+    const pad = block(g, wool, -0.066 + j * 0.011, 0.427 + j * 0.044, 0.014, 0.912, 0.053, 0.47, 0, 0.02);
     pad.rotation.y = 0.017 * Math.sin(j * 2);
   }
   return wool;
@@ -173,8 +173,8 @@ function tarnished() {
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        float dull = smoothstep(.3, .75, .6 * grains(vSpot * 34.) + .3 * grains(vSpot * 110.) + .1 * grains(vSpot * vec3(40., 700., 40.)));
-        diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .34, .27), dull);`,
+        float dull = smoothstep(.34, .78, .3 * grains(vSpot * 70.) + .32 * grains(vSpot * 210.) + .38 * grains(vSpot * vec3(26., 820., 26.)));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.56, .47, .39), dull);`,
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor += .26 * dull;");
   };

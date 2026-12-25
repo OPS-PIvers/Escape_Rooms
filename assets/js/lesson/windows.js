@@ -1,15 +1,16 @@
-// Looking back through the school windows. The interior is five stills taken
-// in Room 4: they slide with the eye behind the glass. The panes are old
-// cylinder glass, each a little out of true, so what they mirror breaks from
-// one to the next and ripples within it.
+// Looking back through the school windows. In front that is Room 4 itself, as
+// indoors.js has just drawn it. Behind the dark wings, and everywhere on a
+// slow computer, it is five stills taken there that slide with the eye behind
+// the glass. The panes are old cylinder glass, each a little out of true, so
+// what they mirror breaks from one to the next and ripples within it.
 import * as T from "../../vendor/three.module.min.js";
 import { asset } from "../archiveModel.js";
 
 export async function glazing(sky) {
   const room = await new T.TextureLoader().loadAsync(asset("assets/lesson/panes.webp"));
   room.colorSpace = T.SRGBColorSpace;
-  return new T.ShaderMaterial({
-    uniforms: { sky: { value: sky }, room: { value: room } },
+  const glass = new T.ShaderMaterial({
+    uniforms: { sky: { value: sky }, room: { value: room }, live: { value: null }, alive: { value: 0 } },
     vertexShader: `
       attribute vec4 weather;
       varying vec3 world; varying vec2 pane; varying vec3 leans; varying vec4 kind;
@@ -19,7 +20,7 @@ export async function glazing(sky) {
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D sky, room;
+      uniform sampler2D sky, room, live; uniform float alive;
       varying vec3 world; varying vec2 pane; varying vec3 leans; varying vec4 kind;
       #include <common>
       float noise(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -56,7 +57,11 @@ export async function glazing(sky) {
         vec3 from = vec3(world.x * .83, world.y - .36, world.z - 6.) + vec3(ripple * .01, 0.);
         vec3 way = ray * vec3(.83, 1., 1.) + vec3(1e-5);
         vec3 far = (mix(vec3(-3.9, 0., 0.), vec3(3.9, 3.6, 8.6), step(0., way)) - from) / way;
-        vec3 inside = seen(from + way * min(far.x, min(far.y, far.z)) - vec3(0., 1.35, .85));
+        vec3 inside;
+        if (alive > .5 && kind.r > .5) {
+          vec3 now = textureLod(live, gl_FragCoord.xy / vec2(textureSize(live, 0)) + ripple * .004, 0.).rgb;
+          inside = mix(now / 12.92, pow((now + .055) / 1.055, vec3(2.4)), step(.04045, now));
+        } else inside = seen(from + way * min(far.x, min(far.y, far.z)) - vec3(0., 1.35, .85));
         inside *= vec3(.62, .52, .4) * kind.r;
         inside += vec3(.006, .005, .005);
         // A buff roller shade, drawn to its own height behind the sash.
@@ -73,4 +78,9 @@ export async function glazing(sky) {
         #include <colorspace_fragment>
       }`,
   });
+  glass.show = (picture) => {
+    glass.uniforms.live.value = picture;
+    glass.uniforms.alive.value = picture ? 1 : 0;
+  };
+  return glass;
 }

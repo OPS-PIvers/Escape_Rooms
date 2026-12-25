@@ -114,6 +114,7 @@ export async function schoolhouse(scene, sky, low) {
     if (["coach", "slat"].includes(name)) part.userData.action = "sleigh";
   }
   notice(scene);
+  return glass;
 }
 
 // Milk glass with a bulb in it: brightest where it faces you.

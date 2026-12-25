@@ -12,7 +12,8 @@ wall. `shop.at(pos, yaw)` then sets it in place.
 import numpy as np
 
 import sleigh
-from joinery import TURN, plank, rod, section, unit
+from sleigh import through
+from joinery import TURN, plank, rod, section, timber, unit
 
 PI = np.pi
 
@@ -182,7 +183,7 @@ def sash(shop, y0, y1, z, rows, bottom, top, finish="green"):
     for x in xs[1:-1]:
         shop.loft(finish, [(x, lo, z - 0.001), (x, (lo + hi) / 2, z - 0.001), (x, hi, z - 0.001)], (0, 0, 1), muntin, ends=(False, False), wear=0.3, tint=shop.tone(0.1))
     for y in ys[1:-1]:
-        shop.loft(finish, [(x0, y, z - 0.001), (0, y, z - 0.001), (x1, y, z - 0.001)], (0, 0, 1), muntin, ends=(False, False), wear=0.3, tint=shop.tone(0.1))
+        shop.loft(finish, [(x0, y, z - 0.0016), (0, y, z - 0.0016), (x1, y, z - 0.0016)], (0, 0, 1), muntin, ends=(False, False), wear=0.3, tint=shop.tone(0.1))
     for a, b, inward in [((x0, lo), (x1, lo), (0, 1, 0)), ((x0, hi), (x1, hi), (0, -1, 0)), ((x0, lo), (x0, hi), (1, 0, 0)), ((x1, lo), (x1, hi), (-1, 0, 0))]:
         putty(shop, finish, (*a, glass), (*b, glass), (0, 0, 1), inward)
     return glass, xs, ys
@@ -212,12 +213,12 @@ def window(shop, x, lit=1.0, shade=1.0, snow=1.0):
     with shop.at((x, 0, 0)), shop.fine(95):
         w = LIGHT
         casing(shop, w, SILL - 0.02, HEAD)
-        # Jambs and head run back into the wall; a stop holds the sashes.
+        # Jambs and head run back from the casings; a stop holds the sashes.
         for s in (-1, 1):
-            shop.lattice("paint", [[(s * w, SILL - 0.05, 0.028), (s * w, SILL - 0.05, -0.14)], [(s * w, HEAD, 0.028), (s * w, HEAD, -0.14)]],
+            shop.lattice("paint", [[(s * w, SILL - 0.05, 0), (s * w, SILL - 0.05, -0.14)], [(s * w, HEAD, 0), (s * w, HEAD, -0.14)]],
                          np.broadcast_to((-s, 0, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.36)], [(2.1, 0.2), (2.1, 0.36)]], shop.tone())
             shop.board("paint", (s * (w - 0.007), SILL, -0.012), (s * (w - 0.007), HEAD, -0.012), 0.014, 0.014, chart=False)
-        shop.lattice("paint", [[(-w, HEAD, 0.028), (-w, HEAD, -0.14)], [(w, HEAD, 0.028), (w, HEAD, -0.14)]],
+        shop.lattice("paint", [[(-w, HEAD, 0), (-w, HEAD, -0.14)], [(w, HEAD, 0), (w, HEAD, -0.14)]],
                      np.broadcast_to((0, -1, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.36)], [(1.2, 0.2), (1.2, 0.36)]], shop.tone())
         # The sill slopes to shed water, and its nose stands past the casing.
         nose = section([(-0.052, 0.0), (-0.052, 0.066), (-0.046, 0.072), (-0.012, 0.074), (-0.006, 0.07), (0.014, -0.14)], crease=30)
@@ -234,7 +235,7 @@ def window(shop, x, lit=1.0, shade=1.0, snow=1.0):
 
 def panel(shop, x0, x1, y0, y1, z, finish="green"):
     """A raised panel in its frame: an ovolo stuck on the rails round it."""
-    stick = section([(0, 0), (0.004, -0.0015), (0.009, -0.006), (0.012, -0.013), (0.0135, -0.0145)], crease=50)
+    stick = section([(0, 0), (0.004, -0.0015), (0.009, -0.006), (0.012, -0.013), (0.0145, -0.019)], crease=50)
     corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     for i in range(4):
         a, b = np.array([*corners[i], z]), np.array([*corners[(i + 1) % 4], z])
@@ -263,10 +264,10 @@ def door(shop):
     with shop.fine(110):
         casing(shop, w, FLOOR, head, head=0.13, side=0.125)
         for s in (-1, 1):
-            shop.lattice("paint", [[(s * w, FLOOR, 0.028), (s * w, FLOOR, -0.14)], [(s * w, head, 0.028), (s * w, head, -0.14)]],
+            shop.lattice("paint", [[(s * w, FLOOR, 0), (s * w, FLOOR, -0.14)], [(s * w, head, 0), (s * w, head, -0.14)]],
                          np.broadcast_to((-s, 0, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.36)], [(2.1, 0.2), (2.1, 0.36)]], shop.tone())
             shop.board("paint", (s * (w - 0.009), foot, -0.028), (s * (w - 0.009), top, -0.028), 0.018, 0.016, chart=False)
-        shop.lattice("paint", [[(-w, head, 0.028), (-w, head, -0.14)], [(w, head, 0.028), (w, head, -0.14)]],
+        shop.lattice("paint", [[(-w, head, 0), (-w, head, -0.14)], [(w, head, 0), (w, head, -0.14)]],
                      np.broadcast_to((0, -1, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.36)], [(1.2, 0.2), (1.2, 0.36)]], shop.tone())
         # The threshold, hollowed by sixty-three years of boots.
         tread = section([(-0.032, 0.0), (-0.032, 0.072), (-0.024, 0.082), (0.0, 0.05), (0.004, -0.1)], crease=60)
@@ -281,7 +282,8 @@ def door(shop):
             x = x + (0.02 if i == 0 else -0.02 if i == 3 else 0)
             shop.board("green", (x, y0 + 0.04, z - 0.034), (x, y1 - 0.04, z - 0.034), 0.04 if i in (0, 3) else 0.026, 0.034, chart=False)
         lights(shop, z - 0.018, [-w + 0.04, -w / 3, w / 3, w - 0.04], [y0 + 0.04, y1 - 0.04], 1.0, 1.0)
-        # The leaves.
+        # The leaves, with the dark of the hall behind them.
+        shop.lattice("dark", [[(-w, FLOOR, -0.1), (-w, top, -0.1)], [(w, FLOOR, -0.1), (w, top, -0.1)]], np.broadcast_to((0, 0, 1), (2, 2, 3)), np.zeros((2, 2, 2)), chart=False)
         face, t = -0.044, 0.042
         for s in (-1, 1):
             a, b = sorted((s * 0.0025, s * (w - 0.003)))
@@ -312,7 +314,7 @@ def door(shop):
 
 
 CROWN = [(0.0, 0.0), (0.004, 0.006), (0.012, 0.012), (0.026, 0.02), (0.04, 0.036), (0.052, 0.056), (0.058, 0.062), (0.074, 0.062), (0.078, 0.058), (0.078, 0.0)]
-BED = [(0.0, 0.0), (0.004, 0.008), (0.02, 0.014), (0.034, 0.028), (0.042, 0.044), (0.05, 0.046), (0.05, 0.0)]
+BED = [(0.0, 0.0), (0.0, 0.009), (0.008, 0.009), (0.0105, 0.015), (0.018, 0.0185), (0.026, 0.026), (0.0305, 0.036), (0.038, 0.036), (0.038, 0.046), (0.05, 0.046), (0.05, 0.0)]
 
 
 def rake(shop):
@@ -369,10 +371,12 @@ def cornice(shop):
         # Mitred at the corner with the crown that runs back along the side.
         shop.loft("green", path if s > 0 else path[::-1], (0, 0, 1), crown, side=(0, 1, 0), tint=shop.tone(), wear=0.35, miter=(None, (0, 1)) if s > 0 else ((0, -1), None))
         # Inner end, soffit and bed mould.
-        shop.lattice("paint", [[(ax, EAVE, 0), (ax, EAVE, out)], [(ax, EAVE + fascia + 0.19, 0), (ax, EAVE + fascia + 0.084, out)]],
+        back = out - 0.012  # of the fascia
+        shop.lattice("paint", [[(ax, EAVE, 0), (ax, EAVE, back)], [(ax, EAVE + fascia + 0.19, 0), (ax, EAVE + fascia + 0.084, back)]],
                      np.broadcast_to((-s, 0, 0), (2, 2, 3)), [[(0, 0.1), (0.4, 0.1)], [(0, 0.36), (0.4, 0.31)]], shop.tone())
-        shop.lattice("paint", [[(ax, EAVE, 0), (ax, EAVE, out)], [(bx, EAVE, 0), (bx, EAVE, out)]],
-                     np.broadcast_to((0, -1, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.6)], [(1.02, 0.2), (1.02, 0.6)]], shop.tone())
+        # The soffit stops where the one down the side of the building begins.
+        shop.lattice("paint", [[(ax, EAVE, 0), (ax, EAVE, back)], [(s * HALF, EAVE, 0), (s * HALF, EAVE, back)]],
+                     np.broadcast_to((0, -1, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.6)], [(0.62, 0.2), (0.62, 0.6)]], shop.tone())
         shop.loft("paint", sorted([(ax, EAVE - 0.05, 0.03), (s * HALF, EAVE - 0.05, 0.03)]), (0, 0, 1), section(BED, crease=40), side=(0, 1, 0), tint=shop.tone())
         # Its cap of shingles slopes up to the wall.
         lo, hi = EAVE + fascia + 0.062, EAVE + fascia + 0.2
@@ -401,7 +405,7 @@ def cornice(shop):
     cap = section([(0, 0.0), (0, 0.07), (0.014, 0.072), (0.02, 0.066), (0.05, 0.0)], crease=30)
     shop.loft("paint", [(a, EAVE + 0.16, 0), (0, EAVE + 0.16, 0), (b, EAVE + 0.16, 0)], (0, 0, 1), cap, side=(0, 1, 0), tint=shop.tone(), wear=0.5)
     for s in (-1, 1):
-        shop.loaf((s * 3.45, EAVE + 0.2, 0.032), (s * (HALF - 0.66), EAVE + 0.2, 0.032), 0.062, 0.045, ragged=0.5)
+        shop.loaf((s * 3.45, EAVE + 0.181, 0.034), (s * (HALF - 0.66), EAVE + 0.181, 0.034), 0.068, 0.062, ragged=0.4)
 
 
 def vent(shop):
@@ -409,7 +413,11 @@ def vent(shop):
     y0, y1, w = 5.86, 6.62, 0.3
     casing(shop, w, y0, y1, head=0.1, side=0.09)
     shop.loft("paint", [(-w - 0.12, y0, 0), (w + 0.12, y0, 0)], (0, 0, 1), section([(-0.045, 0), (-0.045, 0.058), (-0.008, 0.06), (0.004, -0.03)], crease=30), side=(0, 1, 0), wear=0.5)
-    back = [[(-w, y0, -0.06), (-w, y1, -0.06)], [(w, y0, -0.06), (w, y1, -0.06)]]
+    for s in (-1, 1):
+        shop.lattice("paint", [[(s * w, y0, 0), (s * w, y0, -0.09)], [(s * w, y1, 0), (s * w, y1, -0.09)]], np.broadcast_to((-s, 0, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.32)], [(0.76, 0.2), (0.76, 0.32)]], 0.7)
+    for y, up in ((y0, 1), (y1, -1)):
+        shop.lattice("paint", [[(-w, y, 0), (-w, y, -0.09)], [(w, y, 0), (w, y, -0.09)]], np.broadcast_to((0, up, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.32)], [(0.6, 0.2), (0.6, 0.32)]], 0.7)
+    back = [[(-w, y0, -0.088), (-w, y1, -0.088)], [(w, y0, -0.088), (w, y1, -0.088)]]
     shop.lattice("dark", back, np.broadcast_to((0, 0, 1), (2, 2, 3)), np.zeros((2, 2, 2)), chart=False)
     for i in range(9):
         y = y0 + 0.045 + i * 0.084
@@ -475,8 +483,9 @@ def barn_light(shop):
         shop.sheet("snow", P)
 
 
-def foundation(shop, x0, x1, top=FLOOR, depth=0.62):
-    """Split fieldstone up to the water table."""
+def foundation(shop, x0, x1, corners=(False, False), door=None, top=FLOOR, depth=0.62):
+    """Split fieldstone up to the water table, which is mitred at outside
+    corners and stops against the door's casings."""
     n = max(2, int((x1 - x0) / 0.16))
     xs, ys = np.linspace(x0, x1, n), np.linspace(top - depth, top + 0.01, 6)
     P = np.zeros((n, 6, 3))
@@ -485,22 +494,25 @@ def foundation(shop, x0, x1, top=FLOOR, depth=0.62):
     uv = np.stack([P[..., 0] + 20, P[..., 1] + 1.0], -1)
     shop.sheet("stone", P, uv=uv, up=(0, 0, 1), density=50)
     # Water table: a wide board and the cap that throws the wet clear.
-    shop.board("paint", (x0, top + 0.085, 0), (x1, top + 0.085, 0), 0.15, 0.03, wear=0.5, step=0.8)
     cap = section([(0, 0.0), (0, 0.058), (0.012, 0.06), (0.018, 0.054), (0.036, 0.0)], crease=30)
-    xs = np.linspace(x0, x1, max(3, int((x1 - x0) / 0.8)))
-    shop.loft("paint", [(x, top + 0.16, 0) for x in xs], (0, 0, 1), cap, side=(0, 1, 0), tint=shop.tone(), wear=0.6)
+    t = 0.03
+    for a, b, l, r in [(x0, -door, corners[0], False), (door, x1, False, corners[1])] if door else [(x0, x1, *corners)]:
+        miter = (0, -1) if l else None, (0, 1) if r else None
+        shop.board("paint", (a - l * t / 2, top + 0.085, 0), (b + r * t / 2, top + 0.085, 0), 0.15, t, wear=0.5, step=0.8, miter=miter)
+        shop.loft("paint", [(x, top + 0.16, 0) for x in np.linspace(a, b, max(3, int((b - a) / 0.8)))], (0, 0, 1), cap, side=(0, 1, 0), miter=miter,
+                  tint=shop.tone(), wear=0.6)
 
 
 def gable(shop):
     y0 = FLOOR + 0.192
-    side = 0.66 + 0.125
+    side = 0.67 + 0.125
     with shop.at((0, 0, WALL), PI):
         holes = [(x - LIGHT - 0.11, x + LIGHT + 0.11, SILL - 0.04, HEAD + 0.15) for x, _ in WINDOWS]
         holes.append((-side, side, 0, 3.27))
         clapboards(shop, -HALF + 0.09, HALF - 0.09, y0, EAVE + 0.06, holes)
-        foundation(shop, -HALF, HALF)
+        foundation(shop, -HALF, HALF, (True, True), side)
         for s in (-1, 1):
-            corner_board(shop, s * (HALF + 0.027), FLOOR + 0.1, EAVE + 0.1, s)
+            corner_board(shop, s * (HALF + 0.027), FLOOR + 0.17, EAVE + 0.1, s)
         vented = (-0.32, 0.32, 5.84, 6.68)
         fishscales(shop, EAVE + 0.135, lambda y: (RIDGE - 0.2 - y) / SLOPE, RIDGE - 0.5, vented)
         rough = [(x - LIGHT - 0.03, x + LIGHT + 0.03, SILL - 0.03, HEAD + 0.03) for x, _ in WINDOWS] + [(-0.7, 0.7, 0, 3.15)]
@@ -525,11 +537,11 @@ def gable(shop):
             half = (WING - WALL) / 2
             clapboards(shop, -half, half, y0, EAVE - 0.14)
             sheathing(shop, -half, half, FLOOR + 0.1, EAVE)
-            foundation(shop, -half, half)
-            corner_board(shop, s * (half + 0.0), FLOOR + 0.1, EAVE, s)
+            foundation(shop, -half, half, (s < 0, s > 0))
+            corner_board(shop, s * half, FLOOR + 0.17, EAVE - 0.16, s)
             shop.board("paint", (-half, EAVE - 0.07, 0), (half, EAVE - 0.07, 0), 0.18, 0.028)
-            a, b = (-half - 0.4, half + 0.6) if s < 0 else (-half - 0.6, half + 0.4)
-            shop.lattice("paint", [[(a, EAVE, 0), (a, EAVE, 0.4)], [(b, EAVE, 0), (b, EAVE, 0.4)]],
+            a, b = (-half - 0.388, half + 0.6) if s < 0 else (-half - 0.6, half + 0.388)
+            shop.lattice("paint", [[(a, EAVE, 0), (a, EAVE, 0.388)], [(b, EAVE, 0), (b, EAVE, 0.388)]],
                          np.broadcast_to((0, -1, 0), (2, 2, 3)), [[(0, 0.2), (0, 0.6)], [(2, 0.2), (2, 0.6)]], shop.tone())
             a, b = (-half - 0.387, half + 0.9) if s < 0 else (-half - 0.9, half + 0.387)
             shop.board("paint", (a, EAVE + 0.08, 0.388), (b, EAVE + 0.08, 0.388), 0.16, 0.026)
@@ -591,7 +603,7 @@ def porch(shop):
                 lattice_skirt(shop, -g, g, -0.18, FLOOR - 0.17)
         # Brick piers under the posts.
         for x in (-wide, -POSTS[0], POSTS[0], wide):
-            shop.board("brick", (x, -0.2, front - 0.16), (x, FLOOR - 0.03, front - 0.16), 0.3, 0.21, bevel=0.004, turn_grain=True)
+            shop.board("brick", (x, -0.2, front - 0.16), (x, FLOOR - 0.032, front - 0.16), 0.3, 0.21, bevel=0.004, turn_grain=True)
         shop.lattice("dark", [[(-half, -0.2, 2.6), (-half, FLOOR - 0.03, 2.6)], [(half, -0.2, 2.6), (half, FLOOR - 0.03, 2.6)]], np.broadcast_to((0, 0, 1), (2, 2, 3)), np.zeros((2, 2, 2)), chart=False)
         steps(shop)
         for s in (-1, 1):
@@ -599,20 +611,16 @@ def porch(shop):
                 post(shop, s * x, front, beam)
             # Half posts where the rails and beams meet the wall.
             shop.board("paint", (s * wide, FLOOR, 0), (s * wide, beam, 0), 0.15, 0.062)
-            shop.board("paint", (s * wide, FLOOR, 0.0), (s * wide, FLOOR + 0.16, 0.0), 0.185, 0.08, bevel=0.005)
+            shop.board("paint", (s * wide, FLOOR, 0.0), (s * wide, FLOOR + 0.164, 0.0), 0.185, 0.08, bevel=0.005)
             gap = 0.078
             railing(shop, (s * (POSTS[0] + gap), front), (s * (wide - gap), front))
             railing(shop, (s * wide, front - gap), (s * wide, 0.062))
-        # Beams, their mitred corners and a small bed mould under the ceiling.
+        # Beams, and a small bed mould under the ceiling.
         x, z = wide + 0.075, front
-        for face in (1, -1):
-            shop.board("paint", (-x, beam + 0.095, z), (x, beam + 0.095, z), 0.19, 0.072, out=(0, 0, face), step=0.6)
-        shop.lattice("paint", [[(-x, beam, z - 0.072), (-x, beam, z + 0.072)], [(x, beam, z - 0.072), (x, beam, z + 0.072)]], np.broadcast_to((0, -1, 0), (2, 2, 3)), [[(0, 0.21), (0, 0.35)], [(6, 0.21), (6, 0.35)]], shop.tone())
+        beams = timber(0.19, 0.144)
+        shop.loft("paint", [(u, beam + 0.095, z) for u in np.linspace(-x, x, 11)], (0, 0, 1), beams, tint=shop.tone())
         for s in (-1, 1):
-            for face in (1, -1):
-                shop.board("paint", (s * wide, beam + 0.095, 0.0), (s * wide, beam + 0.095, front - 0.07), 0.19, 0.072, out=(face, 0, 0), step=0.6)
-            p = [[(s * wide - 0.072, beam, 0), (s * wide + 0.072, beam, 0)], [(s * wide - 0.072, beam, front), (s * wide + 0.072, beam, front)]]
-            shop.lattice("paint", p, np.broadcast_to((0, -1, 0), (2, 2, 3)), [[(0, 0.21), (0, 0.35)], [(2.6, 0.21), (2.6, 0.35)]], shop.tone())
+            shop.loft("paint", [(s * wide, beam + 0.095, u) for u in np.linspace(0, z - 0.072, 6)], (s, 0, 0), beams, ends=(False, False), tint=shop.tone())
         ceiling = beam + 0.186
         p = np.array([[(x, ceiling, z) for z in np.linspace(0, front + 0.06, 9)] for x in np.linspace(-wide - 0.06, wide + 0.06, 17)])
         shop.lattice("bead", p, np.broadcast_to((0, -1, 0), p.shape), p[..., [0, 2]] + 5, None, 0.1, density=60)
@@ -645,16 +653,30 @@ def porch(shop):
             shop.board("shingle", (s * (over - 0.03), top(0) + 0.004, 0), (s * (over - 0.03), top(reach) + 0.004, reach + 0.05), 0.016, 0.076, out=(s, 0, 0), side=np.cross((s, 0, 0), slope), wear=0.5)
         # Shingle butts along the eave.
         shingle_edge(shop, -over - 0.045, over + 0.045, eave + 0.008, reach + 0.07, tan, 2)
-        porch_snow(shop, over + 0.055, reach + 0.1, lambda z: top(z) + 0.02)
+        porch_snow(shop, over + 0.055, reach + 0.088, lambda z: top(z) + 0.02)
         lamp(shop, ceiling)
-        # Snow blown in over the deck, but for the way to the door.
+        # Snow blown in over the deck, but for the way to the door: along the
+        # front rail, round the corner post and back to the wall.
+        turn = np.linspace(0, PI / 2, 30)
+        lay = lambda *legs: np.concatenate([np.asarray(leg)[: None if leg is legs[-1] else -1] for leg in legs])
         for s in (-1, 1):
-            a, b = sorted((s * 0.75, s * (wide + 0.12)))
-            swept(shop, a, b, 0.25, 2.804, FLOOR, 0.055, lambda x, z: np.minimum(np.maximum((np.abs(x) - 2.3) / 0.7, (z - 2.2) / 0.55 + (np.abs(x) - 1.6) * 0.6), (np.abs(x) - 1.06) / 0.45), round_z=(False, True), round_x=(s < 0, s > 0), n=130)
-            for top_, z0, z1, gone in ((0.147, 3.15, 3.498, 0.72), (0.293, 2.83, 3.152, 0.8)):
-                a, b = sorted((s * 0.2, s * 1.192))
+            way, bend, last = 1.12 + shop.r(0.05), 2.36 + shop.r(0.06), wide + 0.107
+            nose = lambda long, deep: np.stack([way + long * (1 - np.cos(turn)), 2.62 + deep * np.sin(turn)], 1)
+            edge = lay(nose(0.34, -0.25), np.linspace((way + 0.34, 2.37), (bend - 0.3, 2.37), 50),
+                       np.stack([bend - 0.3 + 0.3 * np.sin(turn), 2.07 + 0.3 * np.cos(turn)], 1), np.linspace((bend, 2.07), (bend + 0.08, -0.03), 90))
+            far = lay(nose(0.24, 0.158), np.linspace((way + 0.24, 2.778), (last - 0.3, 2.778), 50),
+                      np.concatenate([np.linspace((last - 0.3, 2.778), (last, 2.778), 15), np.linspace((last, 2.758), (last, 2.478), 15)]), np.linspace((last, 2.478), (last, -0.03), 90))
+            for _ in range(3):
+                far[1:-1] = far[:-2] / 4 + far[1:-1] / 2 + far[2:] / 4
+            swept(shop, edge, far, FLOOR, 0.055, s, rows=44, crumbs=24)
+            for top_, z0, z1, gone in ((0.147, 3.15, 3.498, 0.7), (0.293, 2.81, 3.152, 0.79)):
                 # Deepest in the corner under the next riser, where no boot goes.
-                swept(shop, a, b, z0, z1, top_, 0.075, lambda x, z: (np.abs(x) - gone) / 0.6 + 0.35 * (z0 + 0.12 - z) / 0.3, round_z=(False, True), round_x=(s < 0, s > 0), n=100, ragged=0.03)
+                gone += shop.r(0.05)
+                z0, z1 = z0 - 0.04, z1 - 0.035
+                edge = lay(np.stack([gone + (1.05 - gone) * (1 - np.cos(turn)) ** 0.8, z0 + (z1 - z0) * np.sin(turn)], 1),
+                           np.stack([1.05 + 0.12 * np.sin(turn), z1 - 0.12 + 0.12 * np.cos(turn)], 1), np.linspace((1.17, z1 - 0.12), (1.178, z0), 14))
+                far = np.stack([np.interp(np.linspace(0, 1, len(edge)), [0, 0.8, 1], [gone, 1.12, 1.178]), np.full(len(edge), z0)], 1)
+                swept(shop, edge, far, top_, 0.066, s, rise=0.22, open_far=False, rows=24)
 
 
 def lattice_skirt(shop, x0, x1, y0, y1):
@@ -682,33 +704,52 @@ def steps(shop):
         for i in range(2):
             z = z0 + deep * (i + 0.5)
             shop.board("deck", (-1.19, top - 0.04, z), (1.19, top - 0.04, z), deep - 0.008, 0.04, out=(0, 1, 0), bevel=0.006, tone=0.16, step=0.2, warp=0.0012)
-        shop.board("deck", (-1.15, top - 0.095, z1 - 0.05), (1.15, top - 0.095, z1 - 0.05), 0.11, 0.024, tone=0.16)
+        shop.board("deck", (-1.17, top - 0.095, z1 - 0.05), (1.17, top - 0.095, z1 - 0.05), 0.11, 0.024, tone=0.16)
     for s in (-1, 1):
         shop.board("deck", (s * 1.165, 0.178, 2.8), (s * 1.165, 0.178, 3.13), 0.15, 0.045, out=(s, 0, 0))
         shop.board("deck", (s * 1.165, 0.03, 2.8), (s * 1.165, 0.03, 3.47), 0.16, 0.045, out=(s, 0, 0))
+        # Nothing shows between a tread and the string it is nailed to.
+        for y, z0, z in ((0.25, 2.8, 3.13), (0.105, 3.13, 3.46)):
+            shop.lattice("dark", [[(s * 1.16, -0.06, z0), (s * 1.16, y, z0)], [(s * 1.16, -0.06, z), (s * 1.16, y, z)]], np.broadcast_to((s, 0, 0), (2, 2, 3)), np.zeros((2, 2, 2)), chart=False)
 
 
-def swept(shop, x0, x1, z0, z1, y, deep, bare, round_x=(False, False), round_z=(False, False), n=60, ragged=0.02):
-    """Snow on a floor or a tread, walked or swept away where `bare` (a
-    function of x and z) falls below nothing, and thinning out toward it.
-    Its open edges wander in and out by about `ragged`."""
-    m = max(12, int(n * (z1 - z0) / abs(x1 - x0)))
-    X, Z = np.meshgrid(np.linspace(x0, x1, n), np.linspace(z0, z1, m), indexing="ij")
-    ph = shop.rng.uniform(0, TURN, 5)
-    wave = 0.55 * np.sin(X * 6.1 + Z * 3.1 + ph[0]) + 0.34 * np.sin(X * 14 - Z * 11 + ph[1]) + 0.16 * np.sin(X * 27 + Z * 33 + ph[2]) + 0.05 * np.sin(X * 71 - Z * 58 + ph[3])
-    f = np.clip(bare(X, Z) + 0.3 * wave, -0.3, 1)
-    # A low rim where it has drawn back, then climbing to its full depth.
-    up = np.maximum(f, 0)
-    h = deep * np.where(f > 0, 0.42 * (1 - np.exp(-20 * up)) + 0.58 * up**1.3, 3 * f) * (1 + 0.14 * wave)
-    for on, d, along in ((round_x[0], X - X.min(), Z), (round_x[1], X.max() - X, Z), (round_z[0], Z - Z.min(), X), (round_z[1], Z.max() - Z, X)):
-        if on:
-            line = shop.wander(along, 0.16) * 0.7 + shop.wander(along, 0.07) * 0.3
-            h = np.minimum(h, deep * np.tanh((d - ragged * (0.9 + line)) * 1.7 / deep))
-    h = np.maximum(h, -0.02) - 0.002
-    shop.sheet("snow", np.stack([X, y + h, Z], -1), density=40)
-    # Leave out what lies under the boards.
-    part = shop.parts["snow"][-1]
-    part["tri"] = part["tri"][h.ravel()[part["tri"]].max(1) > -0.003]
+def swept(shop, edge, far, y, deep, s=1, rise=0.5, open_far=True, rows=40, crumbs=0):
+    """Snow left on a floor or a tread by a broom, on side `s` of the way to
+    the door. It fills the space between two lines of (x, z) points: `edge`,
+    where the broom stopped, and `far`. The mesh follows both, so its outline
+    is as smooth as they are. It climbs over `rise` metres from the edge and
+    has settled round at the far side, unless that lies against something."""
+    even = 0.6 * np.linspace(0, 1, rows) + 0.2 * (1 - np.cos(np.linspace(0, PI, rows)))
+    rounded = lambda d, r: np.sqrt(np.clip(1 - (1 - np.clip(d / r, 0, 1)) ** 2, 0, 1))
+
+    def ragged(line, k):
+        step = np.gradient(line, axis=0)
+        out = unit(np.stack([-step[:, 1], step[:, 0]], 1))
+        run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+        wave = 0.55 * shop.wander(run, 0.3) + 0.33 * shop.wander(run, 0.11) + 0.12 * shop.wander(run, 0.04)
+        return line + out * (k * wave * np.clip(run / 0.15, 0, 1))[:, None], out
+
+    edge, out = ragged(np.asarray(edge, float), 0.035)
+    far = ragged(np.asarray(far, float), 0.014)[0] if open_far else np.asarray(far, float)
+    P = edge[:, None] + (far - edge)[:, None] * even[None, :, None]
+    gap = lambda line: np.sqrt(((P[:, :, None] - line[None, None]) ** 2).sum(-1)).min(-1)
+    from_edge = gap(edge)
+    climb = np.clip(from_edge / rise, 0, 1)
+    X, Z = P[..., 0], P[..., 1]
+    waves = 0.6 * np.sin(X * 7.1 + Z * 3.7 + shop.r(3)) + 0.4 * np.sin(X * 15 - Z * 12 + shop.r(3))
+    h = deep * (0.3 + 0.7 * climb * climb * (3 - 2 * climb)) * (1 + 0.16 * waves) * rounded(from_edge, 0.03)
+    if open_far:
+        h = h * rounded(gap(far), 0.055)
+    shop.sheet("snow", np.stack([s * X, y + h - 0.004, Z], -1), density=40)
+    # Crumbs the broom flicked off it.
+    u, v = np.meshgrid(np.linspace(-1, 1, 5), np.linspace(-1, 1, 5), indexing="ij")
+    disc = np.stack([u * np.sqrt(1 - v * v / 2), v * np.sqrt(1 - u * u / 2)], -1)
+    top = np.sqrt(np.clip(1 - (disc**2).sum(-1), 0, 1))
+    for _ in range(crumbs):
+        i, r = shop.rng.integers(4, len(edge) - 4), shop.r(0.004, 0.012)
+        away = 0.02 + 0.16 * shop.r(0, 1) ** 2
+        x, z = edge[i] + out[i] * away * np.sign(((edge[i] - far[i]) * out[i]).sum())
+        shop.sheet("snow", np.stack([s * x + r * disc[..., 0], y + r * 0.7 * top - 0.001, z + r * shop.r(0.7, 1.2) * disc[..., 1]], -1), chart=False)
 
 
 def post(shop, x, z, top):
@@ -730,10 +771,8 @@ def post(shop, x, z, top):
         k = 9
         ys = np.linspace(y0 + 0.24, y1 - 0.2, k)
         shop.loft("paint", [(0, y, 0) for y in ys], (0, 0, -1), (at, n), ends=(False, False), side=(1, 0, 0), tint=shop.tone(0.04))
-        for a, b in ((FLOOR, y0 + 0.24), (y1 - 0.2, top)):
-            for f in range(4):
-                with shop.at((0, 0, 0), f * PI / 2):
-                    shop.board("paint", (0, a, 0.0), (0, b, 0.0), w - 0.0004, w / 2, bevel=0.003, tone=0.04)
+        for a, b, ends in ((FLOOR, y0 + 0.24, (False, True)), (y1 - 0.2, top, (True, False))):
+            shop.loft("paint", [(0, a, 0), (0, b, 0)], (0, 0, 1), timber(w, w), ends=ends, tint=shop.tone(0.04))
         for f in range(4):
             with shop.at((0, 0, 0), f * PI / 2):
                 side = lambda lo, hi, r: shop.lattice("paint", np.array([[(-r[0], lo, r[0]), (-r[1], hi, r[1])], [(r[0], lo, r[0]), (r[1], hi, r[1])]]),
@@ -793,7 +832,7 @@ def shingle_edge(shop, x0, x1, y, z, tan, rows, show=0.13, long=0.34, finish="sh
 def porch_snow(shop, over, reach, top):
     q = np.concatenate([[0, 0.01, 0.03, 0.06, 0.1, 0.15, 0.22, 0.32, 0.5], np.linspace(0.9, reach - 0.0, 8)])
     xs = np.linspace(-over, over, 150)
-    lip = 0.026 * shop.wander(xs, 0.3) + 0.014 * shop.wander(xs, 0.11)
+    lip = 0.018 * shop.wander(xs, 0.3) + 0.01 * shop.wander(xs, 0.11)
     deep = 0.14 + 0.02 * shop.wander(xs, 0.5) + 0.01 * shop.wander(xs, 0.15)
     side = np.sqrt(np.clip(1 - (1 - np.minimum(1, (over - np.abs(xs)) / 0.15)) ** 2, 0, 1))
     P = np.zeros((len(xs), len(q), 3))
@@ -807,20 +846,22 @@ def porch_snow(shop, over, reach, top):
     # tucked down to the shingles.
     P = np.concatenate([P[:1] + (0.05, -0.02, 0), P, P[-1:] + (-0.05, -0.02, 0)])
     shop.sheet("snow", P, density=30)
-    under = np.stack([P[:, 0], P[:, 0] + (0, -0.012, -0.1)], 1)
+    under = np.stack([P[:, 0], P[:, 0] + (0, -0.004, -0.06)], 1)
     shop.sheet("snow", under, up=(0, -1, 0.2), density=20)
     for i in range(46):
         x = shop.r(over - 0.1)
         if shop.wander(np.array([x]), 0.5, seed=5)[0] < -0.15:
             continue
-        shop.icicle((x, top(reach) - 0.012, reach - 0.03), shop.r(0.03, 0.2) * (1 + (i % 7 == 0)), shop.r(0.005, 0.011))
+        # From the lowest edge of the lip, where the drops gather.
+        shop.icicle((x, top(reach) - 0.017, reach - 0.01 + np.interp(x, xs, lip)), shop.r(0.03, 0.2) * (1 + (i % 7 == 0)), shop.r(0.005, 0.011))
 
 
 def lamp(shop, ceiling):
     """A schoolhouse globe over the door, left burning all night."""
     with shop.at((0, ceiling, 1.35)):
         shop.lathe("iron", [(0.026, -0.078), (0.072, -0.06), (0.075, -0.05), (0.07, -0.02), (0.085, -0.008), (0.085, 0.0)], sides=30)
-        shop.lathe("globe", [(0.0, -0.245), (0.03, -0.242), (0.075, -0.225), (0.108, -0.19), (0.118, -0.155), (0.106, -0.115), (0.082, -0.088), (0.066, -0.07), (0.064, -0.055)], sides=34, crease=60)
+        blown = through([(0.0, -0.245), (0.03, -0.242), (0.075, -0.225), (0.108, -0.19), (0.118, -0.155), (0.106, -0.115), (0.082, -0.088), (0.066, -0.07), (0.064, -0.055)], 34)
+        shop.lathe("globe", np.maximum(blown, (0, -1)), sides=56, crease=60)
 
 
 # ---- the wings ----
@@ -843,7 +884,7 @@ def wing(shop, s):
             clapboards(shop, a, b, y0, eave - 0.16, holes)
             sheathing(shop, *span, FLOOR + 0.1, eave, [(l + 0.08, r - 0.08, lo + 0.01, hi - 0.12) for l, r, lo, hi in holes])
             foundation(shop, *span)
-            corner_board(shop, side * FAR, FLOOR + 0.1, eave, side)
+            corner_board(shop, side * FAR, FLOOR + 0.17, eave - 0.185, side)
             shop.board("paint", (span[0], eave - 0.09, 0), (span[1], eave - 0.09, 0), 0.19, 0.03, step=1.0)
             shop.loft("paint", [(x, eave - 0.05, 0.026) for x in np.linspace(*span, 8)], (0, 0, 1), section(BED, crease=40), side=(0, 1, 0))
             ends = np.linspace(span[0] - 0.3 * (side < 0), span[1] + 0.3 * (side > 0), 10)
@@ -920,7 +961,7 @@ def belfry(shop):
         for f in range(4):
             with shop.at((0, 0, 0), f * PI / 2):
                 with shop.at((0, 0, half)):
-                    clapboards(shop, -half + 0.09, half - 0.09, 6.9, sill - 0.02)
+                    clapboards(shop, -half + 0.072, half - 0.072, 6.9, sill - 0.02)
                     sheathing(shop, -half, half, 6.9, sill)
                     for s in (-1, 1):
                         shop.board("paint", (s * (half - 0.045 + 0.012), 6.9, 0), (s * (half - 0.045 + 0.012), sill, 0), 0.092, 0.027)
@@ -932,11 +973,11 @@ def belfry(shop):
                     shop.lattice("tin", p, np.broadcast_to(unit((0, 1, 0.13)), (2, 2, 3)), [[(0, 0), (0, 0.3)], [(1.5, 0), (1.5, 0.3)]])
                     shop.loaf((-w + 0.02, sill + 0.128, 0.0), (w - 0.02, sill + 0.128, 0.0), 0.16, 0.06, ragged=0.5)
                 p = half - 0.075
-                for g in range(4):
-                    with shop.at((p, 0, p), g * PI / 2):
-                        shop.board("paint", (0, sill + 0.1, 0), (0, top, 0), 0.118, 0.059, bevel=0.006)
-                shop.board("paint", (-half, top - 0.08, p), (half, top - 0.08, p), 0.16, 0.059)
-                shop.board("paint", (half - 0.1, top - 0.08, p), (-half + 0.1, top - 0.08, p), 0.16, 0.05, out=(0, 0, -1))
+                # Squared posts carry the beams, which are mitred round the corners.
+                shop.loft("paint", [(p, sill + 0.1, p), (p, top - 0.16, p)], (0, 0, 1), timber(0.118, 0.118, 0.006), ends=(False, False), tint=shop.tone())
+                a, b = p + 0.0295, p - 0.025
+                shop.board("paint", (-a, top - 0.08, p), (a, top - 0.08, p), 0.16, 0.059, ends=(False, False), miter=((0, -1), (0, 1)))
+                shop.board("paint", (b, top - 0.08, p), (-b, top - 0.08, p), 0.16, 0.05, out=(0, 0, -1), ends=(False, False), miter=((0, 1), (0, -1)))
                 # Sawn brackets, curved in the throat.
                 for s in (-1, 1):
                     a = np.linspace(0, PI / 2, 9)
@@ -945,9 +986,10 @@ def belfry(shop):
                     shop.loft("paint", curve, (0, 0, 1), plank(0.05, 0.045, 0.004, back=True), ends=(False, False), chart=False, wear=0.2)
                 # Cornice.
                 reach = 1.26
-                q = np.array([[(-half, top, half - 0.02), (-reach, top, reach)], [(half, top, half - 0.02), (reach, top, reach)]])
+                back, middle = reach - 0.026, reach - 0.013  # of the fascia
+                q = np.array([[(-half, top, half - 0.02), (-back, top, back)], [(half, top, half - 0.02), (back, top, back)]])
                 shop.lattice("paint", q, np.broadcast_to((0, -1, 0), q.shape), [[(0, 0.3), (0, 0.6)], [(1.6, 0.3), (1.6, 0.6)]], shop.tone())
-                shop.board("paint", (-reach, top + 0.05, reach - 0.026), (reach, top + 0.05, reach - 0.026), 0.1, 0.026, ends=(False, False))
+                shop.board("paint", (-middle, top + 0.05, back), (middle, top + 0.05, back), 0.1, 0.026, ends=(False, False), miter=((0, -1), (0, 1)))
                 shop.loft("green", [(-reach, top + 0.055, reach), (reach, top + 0.055, reach)], (0, 0, 1), section(CROWN, crease=40), side=(0, 1, 0), miter=((0, -1), (0, 1)), ends=(False, False), wear=0.3)
         p = [[(-half, top - 0.002, -half), (-half, top - 0.002, half)], [(half, top - 0.002, -half), (half, top - 0.002, half)]]
         shop.lattice("bead", p, np.broadcast_to((0, -1, 0), (2, 2, 3)), [[(0, 0), (0, 1.8)], [(1.8, 0), (1.8, 1.8)]], density=50)
@@ -984,18 +1026,19 @@ def cap(shop, y0, half):
                         c = (l + r) / 2
                         lean = (wide[i] - wide[i + 1]) / np.linalg.norm(b - a)
                         shift = np.clip(c, -wide[i + 1], wide[i + 1]) - c
-                        q = a + (c, 0, 0) + up * 0.004 + t * shop.r(0.004)
-                        shop.board("shingle", q, q + t * long + (shift, 0, 0) - up * 0.004, r - l - shop.r(0.002, 0.005), shop.r(0.01, 0.014), out=up, bevel=0.0015,
+                        q = a + (c, 0, 0) + up * 0.009 + t * shop.r(0.004)
+                        shop.board("shingle", q, q + t * long + (shift, 0, 0) - up * 0.009, r - l - shop.r(0.002, 0.005), shop.r(0.01, 0.014), out=up, bevel=0.0015,
                                    ends=(True, False), chart=False, tone=0.45, wear=shop.r(0, 1), step=9)
                         del lean
                     x += w
             # Hip boards.
-            p = np.array([[wide[i] + 0.004, high[i] + 0.018, wide[i] + 0.004] for i in range(n)])
+            p = np.array([[wide[i] + 0.004, high[i] + 0.024, wide[i] + 0.004] for i in range(n)])
             shop.loft("shingle", p, unit((1, 0.9, 1)), (np.array([(0.055, -0.02), (0.0, 0.008), (0.0, 0.008), (-0.055, -0.02)]), unit(np.array([(0.45, 1), (0.45, 1), (-0.45, 1), (-0.45, 1)]))), chart=False, tint=(0.8, 0.8, 0.8))
             # Snow holds in the kick of the eaves and has slid from the steep.
             m = 44
             xs = np.linspace(-1, 1, m)
-            depth = [0.10, 0.085, 0.13, 0.12][f]
+            # The four sides' snow runs together, thinner, round the corners.
+            depth = 0.062 + ([0.10, 0.085, 0.13, 0.12][f] - 0.062) * (1 - np.abs(xs) ** 5) + 0.012 * shop.wander(xs, 0.3) * (1 - xs**4)
             stop = 0.36 + 0.1 * shop.wander(xs, 0.35) + 0.05 * shop.wander(xs, 0.12) + [0.0, 0.1, 0.22, 0.16][f]
             q = np.linspace(0, 1, 16)
             P = np.zeros((m, 16, 3))
@@ -1004,14 +1047,14 @@ def cap(shop, y0, half):
                 yy, ww = np.interp(at, s, high), np.interp(at, s, wide)
                 body = np.sqrt(np.clip(1 - (1 - np.minimum(1, k / 0.16)) ** 2, 0, 1)) * (1 - k**2.2)
                 h = depth * body * (1 + 0.2 * np.sin(xs * 9 + 2 * k)) - 0.012 * (k > 0.98) + 0.012
-                P[:, j] = np.stack([xs * (ww + 0.02 + 0.6 * h), yy + h * 0.8, ww + 0.02 + h * 0.55], 1)
+                P[:, j] = np.stack([xs * (ww + 0.02 + 0.6 * h), yy + 0.003 + h * 0.8, ww + 0.023 + h * 0.55], 1)
             shop.sheet("snow", P, up=(0, 1, 0.8), density=30)
     with shop.at((0, y0 + apex - 0.05, 0)):
         shop.lathe("green", [(0.075, -0.02), (0.07, 0.03), (0.04, 0.05), (0.028, 0.08), (0.034, 0.1), (0.062, 0.125), (0.07, 0.155), (0.058, 0.19), (0.03, 0.21), (0.02, 0.24), (0.012, 0.36), (0.0, 0.42)], sides=24, crease=50)
     for i in range(16):
         f = i % 4
         with shop.at((0, y0, 0), f * PI / 2):
-            shop.icicle((shop.r(half * 0.9), 0.0, half + 0.02), shop.r(0.03, 0.16), shop.r(0.005, 0.01))
+            shop.icicle((shop.r(half * 0.9), 0.006, half + 0.002), shop.r(0.03, 0.16), shop.r(0.005, 0.01))
 
 
 def bell(shop, sill, top):

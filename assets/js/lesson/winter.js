@@ -3,7 +3,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, printed, seeded, canvasMap, tau, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { FRAME, SUN, softened } from "./outdoors.js";
+import { frameSun, SUN, softened } from "./outdoors.js";
 
 const { smoothstep, lerp } = T.MathUtils;
 
@@ -31,6 +31,19 @@ function sunlit(trees, x, z) {
   }
   return light;
 }
+
+// Ridges a hand apart, square to the wind, steep on their lee side. They come
+// and go in patches, and nobody's boots have left any near the sleigh.
+const RIPPLES = `
+  float ripple(vec2 p) {
+    vec2 w = vec2(dot(p, vec2(.8, .6)), dot(p, vec2(-.6, .8)));
+    float patchy = .5 + .3 * sin(p.x * .71 + 1.7 * sin(p.y * .37 + 1.)) + .3 * sin(p.y * .93 - 1.3 * sin(p.x * .53));
+    float away = smoothstep(2.4, 4.6, max(abs(p.x), abs(p.y)));
+    float bend = 3.1 * sin(w.y * .83 + .9 * sin(w.y * .31 + w.x * .4)) + 1.7 * sin(w.y * 2.3 + w.x * .9) + .7 * sin(w.y * 5.7 - w.x * 1.6);
+    float a = w.x * 41. + bend;
+    float fade = .62 + .38 * sin(w.y * 3.7 + 2.1 * sin(w.x * 2.9) + 1.3 * sin(w.y * 1.1));
+    return .0034 * smoothstep(.3, .95, patchy) * away * fade * (sin(a) + .32 * sin(2. * a + .9));
+  }`;
 
 // Snow heaped round each trunk with a tail down the wind, and the dimmer
 // light under its branches.
@@ -270,9 +283,7 @@ export async function winter(scene, low, light) {
   const shadow = sunlight.shadow;
   // Fitted to the school front and the fenced yard, seen from the sun.
   shadow.mapSize.set(low ? 2048 : 4096, low ? 1024 : 2048);
-  const [left, right, top, bottom, near, far] = FRAME;
-  Object.assign(shadow.camera, { left, right, top, bottom, near, far });
-  shadow.camera.updateProjectionMatrix();
+  frameSun(shadow.camera);
   shadow.bias = low ? -0.00012 : -0.00004;
   shadow.normalBias = low ? 0.012 : 0.004;
   scene.add(sunlight);
@@ -280,7 +291,7 @@ export async function winter(scene, low, light) {
   const rand = seeded(19570215);
   pine.colorSpace = T.SRGBColorSpace;
   pine.anisotropy = getAnisotropy();
-  const trunk = new T.MeshBasicMaterial({ map: pine, color: 0xcae2ff, alphaTest: 0.45, alphaToCoverage: true, side: T.DoubleSide });
+  const trunk = new T.MeshBasicMaterial({ map: pine, color: 0xcae2ff, transparent: true, depthWrite: false, side: T.DoubleSide });
   // Trees that stand against the sunrise catch it along their near edge.
   trunk.onBeforeCompile = (shader) => {
     shader.uniforms.sunrise = { value: sunlight.position.clone().normalize() };
@@ -291,9 +302,9 @@ export async function winter(scene, low, light) {
       .replace("void main() {", "uniform vec3 sunrise;\nvarying vec3 vStands;\nvoid main() {")
       .replace(
         "#include <alphatest_fragment>",
-        `// The outline is cut to a pixel's width, whatever the distance.
-        diffuseColor.a = clamp((diffuseColor.a - .45) / max(fwidth(diffuseColor.a), .0001) + .5, 0., 1.);
-        if (diffuseColor.a <= 0.) discard;
+        `// Needles and bare twigs thin out to nothing, as they do in the picture.
+        diffuseColor.a = smoothstep(.14, .66, diffuseColor.a);
+        if (diffuseColor.a < .01) discard;
         // Close by, bring back the edge that enlarging the picture softens.
         vec2 texel = 1.15 / vec2(textureSize(map, 0));
         vec3 soft = texture2D(map, vMapUv + vec2(texel.x, 0.)).rgb + texture2D(map, vMapUv - vec2(texel.x, 0.)).rgb + texture2D(map, vMapUv + vec2(0., texel.y)).rgb + texture2D(map, vMapUv - vec2(0., texel.y)).rgb;
@@ -305,7 +316,9 @@ export async function winter(scene, low, light) {
         vec2 toSun = normalize(vec2(dot(sunrise - away, across) * (dFdx(vMapUv.x) < 0. ? -1. : 1.), .34));
         float rim = 1. - .5 * (texture2D(map, vMapUv + toSun * vec2(.007, .0105)).a + texture2D(map, vMapUv + toSun * vec2(.015, .0225)).a);
         float pale = dot(diffuseColor.rgb, vec3(.3, .59, .11));
-        diffuseColor.rgb *= mix(vec3(1.), vec3(1.07, .95, .86), against);
+        // Seen against the sunrise, their near side is in their own shade.
+        float shaded = smoothstep(-.25, .8, dot(normalize(away.xz), normalize(sunrise.xz)));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .62, .72), shaded) * mix(vec3(1.), vec3(1.1, .97, .9), against);
         diffuseColor.rgb += against * rim * vec3(1., .5, .24) * (.1 + .75 * pale);
         // With the sun behind you, it lies full on them.
         float full = smoothstep(-.1, .9, -dot(normalize(away.xz), normalize(sunrise.xz)));
@@ -426,7 +439,7 @@ export async function winter(scene, low, light) {
       z = position.getZ(i);
     const r = Math.max(Math.abs(x), Math.abs(z));
     const edge = smoothstep(r, 2.7, 5.4);
-    const wind = breeze(x, z) + 0.1 * rand();
+    const wind = breeze(x, z);
     let y = 0.018 * wind + 0.025 * edge;
     // Trodden down where the gate opens.
     const gateway = smoothstep(-x, 3.7, 4.7) * (1 - smoothstep(Math.abs(z - lane(x)), 0.62, 1.35));
@@ -498,7 +511,7 @@ export async function winter(scene, low, light) {
       )
       .replace("vDirectionalShadowCoord[ i ] ) : 1.0;", "$&\n\t\tdirectLight.color = mix( directLight.color, open, vSunny.y );");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${BOOTS}${RUTS}\nvoid main() {`)
+      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${BOOTS}${RUTS}${RIPPLES}\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -515,6 +528,13 @@ export async function winter(scene, low, light) {
           float e = max(.004, fine * .7);
           vec2 slope = vec2(boot(vTrod.xz + vec2(e, 0.), fine) - boot(vTrod.xz - vec2(e, 0.), fine), boot(vTrod.xz + vec2(0., e), fine) - boot(vTrod.xz - vec2(0., e), fine)) * .034 / (2. * e);
           normal = normalize(normal + mat3(viewMatrix) * vec3(clamp(slope.x, -1.1, 1.1), 0., clamp(slope.y, -1.1, 1.1)));
+          // Close by the wind's ripples are felt, further off they melt together.
+          float clear = 1. - smoothstep(.02, .065, fine);
+          if (clear > 0.) {
+            vec2 q = vTrod.xz;
+            vec2 lean = vec2(ripple(q + vec2(.008, 0.)) - ripple(q - vec2(.008, 0.)), ripple(q + vec2(0., .008)) - ripple(q - vec2(0., .008))) / .016;
+            normal = normalize(normal - mat3(viewMatrix) * vec3(lean.x, 0., lean.y) * clear);
+          }
         }`,
       )
       .replace("#include <lights_fragment_begin>", lights)

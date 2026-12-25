@@ -40,7 +40,7 @@ export async function schoolyard(low, sound, toast, exit) {
   const scene = new T.Scene();
   const light = await groundLight();
   const [snow, sled] = await Promise.all([winter(scene, low, light), timber().then((materials) => sleigh(scene, materials))]);
-  await schoolhouse(scene, scene.background, low);
+  const glass = await schoolhouse(scene, scene.background, low);
   const body = scene.children.filter((part) => part.userData.action === "sleigh");
   const door = new T.Mesh(new T.BoxGeometry(1.32, 2.26, 0.34), new T.MeshBasicMaterial({ visible: false }));
   door.position.set(0, 1.58, 5.95);
@@ -106,7 +106,9 @@ export async function schoolyard(low, sound, toast, exit) {
       }
     }
   }
-  function draw(renderer, camera, time, still) {
+  // `inside` draws Room 4 for the windows to show.
+  function draw(renderer, camera, time, still, inside) {
+    glass.show(inside?.draw(camera) ?? null);
     snow(still ? 0 : time, camera);
     // A film curve holds the sunlit boards and the shade in one exposure.
     renderer.toneMapping = T.ACESFilmicToneMapping;
