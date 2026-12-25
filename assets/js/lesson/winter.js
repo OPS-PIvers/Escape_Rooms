@@ -214,7 +214,7 @@ vec2 nestled(vec2 p, float soft) {
   // The crust broke up as they sank, and lies along them in crumbs.
   float ragged = .014 * (crumb(p.x * 9. + edge) - .5) + .009 * (crumb(p.x * 31. + edge) - .5) + .005 * (crumb(p.x * 83. + edge) - .5);
   float crest = (off - .037 - ragged) / (off < .037 + ragged ? .011 : .019);
-  float heap = .5 * exp(-crest * crest) * (.45 + 1.1 * crumb(p.x * 17. + edge + 5.)) * (1. - .8 * smoothstep(.015, .05, soft));
+  float heap = .5 * exp(-crest * crest) * (.75 + .5 * crumb(p.x * 17. + edge + 5.)) * (1. - .8 * smoothstep(.015, .05, soft));
   return on * vec2(heap, exp(-max(0., off - .0225) / .0095));
 }`;
 
@@ -231,7 +231,7 @@ float sole(vec2 q, float soft) {
   float into = 1. - smoothstep(-.006 - soft * .5, .005 + soft * .5, edge);
   // The heel stands out from the sole, and has gone in deeper.
   into *= 1. + .16 * (1. - smoothstep(-.062, -.05, q.y)) - .22 * exp(-pow((q.y + .046) / .009, 2.)) * (1. - smoothstep(.008, .03, soft));
-  float lugs = .13 * sin(q.y * 210.) * into * (1. - smoothstep(.006, .016, soft));
+  float lugs = .075 * sin(q.y * 210.) * into * (1. - smoothstep(.006, .016, soft));
   float rim = exp(-pow((edge - .017) / .012, 2.)) * (1. - into);
   return into + lugs - .3 * rim;
 }
@@ -438,13 +438,14 @@ export async function winter(scene, low, light) {
   // thinner there, so that no two on the skyline match.
   const grown = (n, way) => {
     const kind = n % 2, turned = n > 1;
-    const geo = new T.PlaneGeometry(0.75, 1, 4, 16);
+    const geo = new T.PlaneGeometry(0.75, 1, 6, 30);
     const { uv, position } = geo.attributes;
     for (let i = 0; i < uv.count; i++) {
       const u = uv.getX(i), v = uv.getY(i), x = position.getX(i);
       uv.setX(i, ((turned ? 1 - u : u) + kind) * 0.5);
-      uv.setY(i, v + 0.021 * Math.sin(2 * Math.PI * v + way) * Math.sin(Math.PI * v));
-      position.setX(i, x * (1 + 0.09 * Math.sin(5.2 * v + 1.7 * way) * Math.sin(Math.PI * v)) + 0.02 * Math.sin(way) * v * v);
+      uv.setY(i, v + (0.026 * Math.sin(2 * Math.PI * v + way) + 0.011 * Math.sin(13 * v + 2.3 * way)) * Math.sin(Math.PI * v));
+      const side = x < 0 ? 1.1 : -0.7;
+      position.setX(i, x * (1 + (0.1 * Math.sin(5.2 * v + 1.7 * way) + 0.1 * Math.sin(17 * v + 2.9 * way + side)) * Math.sin(Math.PI * v)) + 0.02 * Math.sin(way) * v * v);
       position.setZ(i, Math.cos(x * 6) * 0.036);
     }
     // The first picture's trunk stands a little right of its middle.
@@ -606,7 +607,7 @@ export async function winter(scene, low, light) {
     const trail = (1 - smoothstep(beside, 0.022, 0.05)) * (1 - smoothstep(x, -0.71, -0.67));
     const crumb = 0.62 + 0.3 * Math.sin(9.7 * x + 3 * Math.sign(path)) * Math.sin(4.3 * x) + 0.22 * Math.sin(23 * x + path);
     y -= (0.034 - 0.009 * smoothstep(x, -1.05, -0.72)) * trail;
-    y += 0.011 * crumb * ridge(beside - 0.071, 0.0006) * (1 - smoothstep(x, -0.71, -0.67)) + 0.021 * ridge(beside - 0.034, 0.0011) * under + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
+    y += 0.011 * crumb * ridge(beside - 0.071, 0.0006) * (1 - smoothstep(x, -0.71, -0.67)) + 0.011 * ridge(beside - 0.036, 0.0016) * under + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
     // Where the drift meets the boards it sees little of the sky.
     const near = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.25 - z));
     const tucked = z > 1.6 ? 0.34 * Math.exp(-near / 0.11) + 0.12 * Math.exp(-near / 0.4) : 0;
@@ -659,7 +660,7 @@ export async function winter(scene, low, light) {
         // The sun is too low to reach the bottom of a hoofprint.
         pressed.y *= 1. - .7 * smoothstep(.35, 1., hoofs);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .81, .93), pressed.x);
-        diffuseColor.rgb *= mix(vec3(1.), vec3(.3, .33, .4), nestled(vTrod.xz, fine).y);`,
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.5, .54, .62), nestled(vTrod.xz, fine).y);`,
       )
       .replace(
         "#include <normal_fragment_maps>",
@@ -705,7 +706,7 @@ export async function winter(scene, low, light) {
   const land = country(low, stand, crust);
   land.userData.ground = "country";
   scene.add(field, land);
-  // A few last flakes, nearly still. Their speed is tied to real time.
+  // Frost in the air, low over the snow. Its speed is tied to real time.
   const coords = new Float32Array(3 * (low ? 240 : 640));
   for (let k = 0; k < coords.length; k++) coords[k] = rand() * 16 - 8;
   const geo = new T.BufferGeometry();
@@ -734,7 +735,7 @@ export async function winter(scene, low, light) {
       arr.setXYZ(
         i,
         coords[j] + 0.32 * Math.sin(time * 0.58 + i),
-        7 - ((8 + coords[j + 1] + time * (0.24 + (0.12 * (i % 5)) / 5)) % 7),
+        1.7 - ((8 + coords[j + 1] + time * (0.05 + (0.03 * (i % 5)) / 5)) % 1.7),
         coords[j + 2] + 0.15 * Math.cos(time + i),
       );
     }

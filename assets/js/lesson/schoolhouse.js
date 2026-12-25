@@ -126,7 +126,7 @@ export async function schoolhouse(scene, sky, low, snowRelief) {
   const finishes = {
     paint: painted([0.73, 0.715, 0.67], 0, 0.95),
     lap: painted([0.73, 0.715, 0.67], 0, 0.95, { key: "lap", surface: LAPPED }),
-    green: painted([0.044, 0.097, 0.067], 0.1, 0.8),
+    green: painted([0.049, 0.107, 0.074], 0.1, 0.8),
     coach: painted([0.15, 0.018, 0.014], -0.05, 0.75),
     slat: scanned(wood, woodRelief, 1.5, { key: "slat", gloss: "roughnessFactor *= .8;" }, "vec3(3.1, 2.35, 1.6)"),
     sign: painted([0.022, 0.05, 0.036], 0, 1, { key: "sign", size: 1, ...letters, uniforms: { ...letters.uniforms, coat: { value: new T.Vector3(0.022, 0.05, 0.036) }, fresh: { value: 0 } } }),
@@ -138,7 +138,7 @@ export async function schoolhouse(scene, sky, low, snowRelief) {
       vec3 fired = texture2D(map, vScan).rgb;
       diffuseColor.rgb = mix(vec3(dot(fired, vec3(.35, .5, .15))), fired, .74) * vec3(.7, .64, .62) * vWeather.rgb;` }),
     bead: scanned(bead, beadRelief, 1.8, { key: "bead" }, "vec3(1.3, 1.62, 1.8)"),
-    snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 0.45, depth: 1.05, key: "snow", graven: `vec3 graven = ${CRUST("vScan")};`, surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
+    snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 0.45, depth: 0.8, key: "snow", graven: `vec3 graven = ${CRUST("vScan")};`, surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
     // Galvanised, and dulled in patches; rust has started along the laps.
     tin: plain(0x8d9196, 0.45, 0.55, {}, "tin", `
       float cloud = grains(vStands * vec3(2.1, 6., 6.) + 5.) * .6 + grains(vStands * vec3(9., 14., 14.)) * .4;

@@ -87,7 +87,7 @@ node art/last_lesson/yard/ground.cjs /tmp/yard.json
 - The window glass has its own small shader, which reads the sun's shadow map to light the roller shades behind it (`sunned` in `windows.js`).
 - The photograph of old paint is a pace and a half wide. `strewn` in `schoolhouse.js` starts it from a new place every couple of feet and turns every other stretch end for end, so that you never see the same flake twice.
 - The lantern has no shadow map either: `LANTERN` in `outdoors.js` keeps its light off whatever is under the sleigh's floor. Move the sleigh or the lantern and its numbers change too.
-- The paint, wood, stone, brick, beadboard and snow are photographs of real surfaces from [Poly Haven](https://polyhaven.com), all CC0 (public domain): `green_rough_planks`, `wood_planks_grey`, `red_brick`, `white_planks_clean` and `snow_02` by Rob Tuytel, and `stone_wall_04` by Amal Kumar. To fit them again, download each one's Diffuse, nor_gl and Rough maps at 2K into a folder and run `python3 art/last_lesson/yard/surfaces.py <folder>`.
+- The paint, wood, stone, brick, beadboard and snow are photographs of real surfaces from [Poly Haven](https://polyhaven.com), all CC0 (public domain): `green_rough_planks`, `wood_planks_grey`, `red_brick`, `white_planks_clean` and `snow_02` by Rob Tuytel, and `stone_wall_04` by Amal Kumar. To fit them again, download each one's Diffuse, nor_gl and Rough maps at 2K into a folder and run `python3 art/last_lesson/yard/surfaces.py <folder>`. It also lays each relief level: the paint and snow scans were taken at a tilt of 8 degrees, which turned a door rail cream in the sun beside a green stile.
 
 ## Live art
 

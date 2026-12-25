@@ -3,7 +3,8 @@
 These are scans of real wood, stone, brick and snow, all public domain (CC0):
 see README.md for where each one comes from. Nothing is painted here. Each
 photo is turned so its grain runs across, made smaller, and compressed; its
-relief and gloss share a second picture (normal x, normal y, roughness). Of
+relief is laid level, and shares a second picture with its gloss (normal x,
+normal y, roughness). Of
 the snow only a square with no dents or cracks is kept: they would come round
 again on every ledge.
 
@@ -41,9 +42,14 @@ def fit(scans):
             relief = np.stack([255 - relief[..., 1], relief[..., 0], relief[..., 2]], -1)
         if big:
             colour.resize((big, big), Image.Resampling.LANCZOS).save(OUT / f"{name}.webp", quality=80, method=6)
-        both = Image.fromarray(np.ascontiguousarray(np.dstack([relief[..., 0], relief[..., 1], gloss])))
+        both = np.dstack([relief[..., 0], relief[..., 1], gloss])
         if part:
-            both = both.crop(part[0])
+            left, top, right, bottom = part[0]
+            both = both[top:bottom, left:right]
+        # Two of the scans lie at a tilt of 8 degrees, and every board cut
+        # from them would face a little away from where it is nailed.
+        level = both[..., :2] + 127.5 - both[..., :2].mean((0, 1))
+        both = Image.fromarray(np.dstack([level.round().clip(0, 255).astype(np.uint8), both[..., 2]]))
         both.resize((small, small), Image.Resampling.LANCZOS).save(OUT / f"{name}-relief.jpg", quality=82, subsampling=0, optimize=True)
 
 
