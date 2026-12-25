@@ -32,6 +32,29 @@ function sunlit(trees, x, z) {
   return light;
 }
 
+// The same for the nearest few, worked out where it is seen: their edges
+// would show the ground's own triangles.
+const NEAREST = 5;
+const OUTLINES = `
+  uniform vec4 nearest[${NEAREST}];
+  uniform float needled[${NEAREST}];
+  float outlined(vec2 p) {
+    const vec2 fall = vec2(${FALL.x.toFixed(5)}, ${FALL.z.toFixed(5)});
+    float light = 1.;
+    for (int i = 0; i < ${NEAREST}; i++) {
+      vec4 tree = nearest[i];
+      vec2 d = p - tree.xy;
+      float along = dot(d, fall) / (${FALL.length.toFixed(5)} * tree.z), across = abs(d.x * fall.y - d.y * fall.x) / tree.z;
+      if (along < -.01 || along > 1. || across > .42) continue;
+      float pine = needled[i];
+      float tier = sin(along * mix(67., 41., pine) + tree.x) * mix(.022, .05, pine);
+      float whole = tree.w * (mix(.31, .27, pine) * pow(max(0., 1. - along), .9) + tier * (1. - along));
+      float half_ = mix(.018, whole, smoothstep(.115, .145, along)), soft = .012 + .05 * along;
+      light *= 1. - smoothstep(-soft, soft, half_ - across) * (1. - .55 * along);
+    }
+    return light;
+  }`;
+
 // Ridges a hand apart, square to the wind, steep on their lee side. They come
 // and go in patches, and nobody's boots have left any near the sleigh.
 const RIPPLES = `
@@ -105,7 +128,7 @@ function country(low, stand, mat) {
       const shade = (0.965 + 0.095 * breeze(x, z)) * dim;
       spots.push(x, lie(x, z) + heap - (j ? 0 : 0.02), z);
       colours.push(shade, shade, 0.96 * shade);
-      sunny.push(sunlit(stand, x, z), 1);
+      sunny.push(sunlit(stand.slice(NEAREST), x, z), 1);
       uv.push(x / 17 + 0.5, 0.5 - z / 17);
       if (j < rows && i < round) {
         const k = j * (round + 1) + i, up = k + round + 1;
@@ -128,7 +151,7 @@ function country(low, stand, mat) {
         const shade = (0.965 + 0.095 * breeze(x, z)) * dim * (0.72 + 0.28 * smoothstep(out, 0, 0.3));
         spots.push(x, lie(x, z) + heap + pack + 0.012 - 0.05 * smoothstep(out, 0.7, 1), z);
         colours.push(shade, shade, 0.97 * shade);
-        sunny.push(sunlit(stand, x, z), 1);
+        sunny.push(sunlit(stand.slice(NEAREST), x, z), 1);
         uv.push(x / 17 + 0.5, 0.5 - z / 17);
         if (j < rings && i < turns) {
           const k = base + j * (turns + 1) + i, up = k + turns + 1;
@@ -242,34 +265,44 @@ export async function winter(scene, low, light) {
         gradient.addColorStop(stop, tint);
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, w, h);
-      const draw = (source, span, at, length, flip = false) => {
-        ctx.save();
-        ctx.translate(at, y);
-        ctx.scale(flip ? -1 : 1, 1);
-        ctx.drawImage(field, source * fw, 0, span * fw, fh, 0, 0, length, tall);
-        ctx.restore();
+      // Lay the part of the picture between `from` and `to` along the horizon,
+      // back to front if they run backwards. Either end can melt into what
+      // lies there already, and so can the sky or the ground of it.
+      const lay = (from, to, at, length, { into = 0, out = 0, sky = false, land = false } = {}) => {
+        const piece = document.createElement("canvas");
+        piece.width = length * sharp;
+        piece.height = tall * sharp;
+        const p = piece.getContext("2d");
+        p.scale(sharp, sharp);
+        p.imageSmoothingQuality = "high";
+        p.save();
+        if (from > to) p.transform(-1, 0, 0, 1, length, 0);
+        p.drawImage(field, Math.min(from, to) * fw, 0, Math.abs(to - from) * fw, fh, 0, 0, length, tall);
+        p.restore();
+        p.globalCompositeOperation = "destination-in";
+        const melt = (...ends) => {
+          const edge = p.createLinearGradient(...ends);
+          for (let i = 0; i <= 8; i++) edge.addColorStop(i / 8, `rgba(0, 0, 0, ${smoothstep(i / 8, 0, 1)})`);
+          p.fillStyle = edge;
+          p.fillRect(0, 0, length, tall);
+        };
+        if (into) melt(0, 0, into, 0);
+        if (out) melt(length, 0, length - out, 0);
+        if (sky) melt(0, 0.39 * tall, 0, 0.29 * tall);
+        if (land) melt(0, 0.29 * tall, 0, 0.39 * tall);
+        for (const x of [at, at - w]) if (x + length > 0) ctx.drawImage(piece, x, y, length, tall);
       };
-      draw(0, 1, 71, 1020);
-      draw(0.55, 0.45, 1582, 492, true);
-      draw(0.55, 0.45, 1581, 366);
-      // Round the back the field runs out to the left of the sunrise again.
-      // Lay it over the other picture with a wide soft edge.
-      draw(0, 0.05, 72, 73, true);
-      const over = document.createElement("canvas");
-      over.width = 470 * sharp;
-      over.height = tall * sharp;
-      const veil = over.getContext("2d");
-      veil.setTransform(-sharp, 0, 0, sharp, 470 * sharp, 0);
-      veil.imageSmoothingQuality = "high";
-      veil.drawImage(field, 0, 0, 0.324 * fw, fh, 0, 0, 470, tall);
-      veil.setTransform(sharp, 0, 0, sharp, 0, 0);
-      veil.globalCompositeOperation = "destination-in";
-      const edge = veil.createLinearGradient(0, 0, 330, 0);
-      edge.addColorStop(0, "#0000");
-      edge.addColorStop(1, "#000");
-      veil.fillStyle = edge;
-      veil.fillRect(0, 0, 470, tall);
-      ctx.drawImage(over, w + 72 - 470, y, 470, tall);
+      const start = 71, scale = 1020;
+      lay(0, 1, start, scale);
+      // On past the farm, the same woods again from the far side, so that
+      // there is one farm and one sunrise.
+      lay(0.885, 0.55, 1041, 366, { into: 50 });
+      lay(0.55, 0.36, 1407, 277);
+      // They come round behind the school to the left of the sunrise.
+      lay(0.4 + 597 / scale, 0.4, w + start - 597, 597, { into: 162 });
+      lay(0.4, 0.4 - 46 / scale, start, 46, { out: 46, land: true });
+      // The clouds there run on from those round the sun.
+      lay(267 / scale, 0, w + start - 267, 267, { into: 225, sky: true });
       // The back seam is behind the school, high above the tree line.
       const blend = ctx.createLinearGradient(0, y, 0, y + 72);
       blend.addColorStop(0, "#91acd2");
@@ -299,15 +332,15 @@ export async function winter(scene, low, light) {
   const rand = seeded(19570215);
   pine.colorSpace = T.SRGBColorSpace;
   pine.anisotropy = getAnisotropy();
-  const trunk = new T.MeshBasicMaterial({ map: pine, color: 0xcae2ff, transparent: true, depthWrite: false, side: T.DoubleSide });
-  // Trees that stand against the sunrise catch it along their near edge.
+  const trunk = new T.MeshBasicMaterial({ map: pine, transparent: true, depthWrite: false, side: T.DoubleSide });
+  // The pictures were taken under an even sky, so the sun is put on here.
   trunk.onBeforeCompile = (shader) => {
     shader.uniforms.sunrise = { value: sunlight.position.clone().normalize() };
     shader.vertexShader = shader.vertexShader
       .replace("void main() {", "varying vec3 vStands;\nvoid main() {")
       .replace("#include <project_vertex>", "#include <project_vertex>\n  vStands = (modelMatrix * vec4(transformed, 1.)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "uniform vec3 sunrise;\nvarying vec3 vStands;\nvoid main() {")
+      .replace("void main() {", "uniform vec3 sunrise;\nvarying vec3 vStands;\nfloat lum(vec3 c) { return dot(c, vec3(.3, .59, .11)); }\nvoid main() {")
       .replace(
         "#include <alphatest_fragment>",
         `// Needles and bare twigs thin out to nothing, as they do in the picture.
@@ -317,20 +350,25 @@ export async function winter(scene, low, light) {
         vec2 texel = 1.15 / vec2(textureSize(map, 0));
         vec3 soft = texture2D(map, vMapUv + vec2(texel.x, 0.)).rgb + texture2D(map, vMapUv - vec2(texel.x, 0.)).rgb + texture2D(map, vMapUv + vec2(0., texel.y)).rgb + texture2D(map, vMapUv - vec2(0., texel.y)).rgb;
         float enlarged = 1. - smoothstep(.4, 1.2, length(fwidth(vMapUv) / texel));
-        diffuseColor.rgb = max(diffuseColor.rgb + diffuse * (sampledDiffuseColor.rgb - .25 * soft) * enlarged * 1.1, 0.);
+        diffuseColor.rgb = max(diffuseColor.rgb + (sampledDiffuseColor.rgb - .25 * soft) * enlarged * 1.1, 0.);
+        // The bark's blue lights are too blue once they are this close.
+        diffuseColor.gb = min(diffuseColor.gb, diffuseColor.r * vec2(1.3, 1.5) + .012);
+        // Each stands as a cone in the low sun: gold where it faces it, blue
+        // sky light everywhere else, and every bough shades the next.
         vec3 away = normalize(vStands - cameraPosition);
-        float against = pow(max(0., dot(normalize(away.xz), normalize(sunrise.xz))), 5.);
         vec3 across = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-        vec2 toSun = normalize(vec2(dot(sunrise - away, across) * (dFdx(vMapUv.x) < 0. ? -1. : 1.), .34));
-        float rim = 1. - .5 * (texture2D(map, vMapUv + toSun * vec2(.007, .0105)).a + texture2D(map, vMapUv + toSun * vec2(.015, .0225)).a);
-        float pale = dot(diffuseColor.rgb, vec3(.3, .59, .11));
-        // Seen against the sunrise, their near side is in their own shade.
-        float shaded = smoothstep(-.25, .8, dot(normalize(away.xz), normalize(sunrise.xz)));
-        diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .62, .72), shaded) * mix(vec3(1.), vec3(1.1, .97, .9), against);
-        diffuseColor.rgb += against * rim * vec3(1., .5, .24) * (.1 + .75 * pale);
-        // With the sun behind you, it lies full on them.
-        float full = smoothstep(-.1, .9, -dot(normalize(away.xz), normalize(sunrise.xz)));
-        diffuseColor.rgb *= mix(vec3(1.), vec3(1.5, 1.12, .8), full * smoothstep(.0, .5, pale));`,
+        float turned = dFdx(vMapUv.x) < 0. ? -1. : 1.;
+        float round = clamp((fract(vMapUv.x * 2.) - .5) / (.46 * (1.04 - vMapUv.y)), -1., 1.) * turned;
+        vec3 leans = normalize(vec3(round, .4, sqrt(1.001 - round * round)));
+        float faces = max(0., dot(leans, vec3(dot(sunrise, across), sunrise.y, -dot(sunrise, away))));
+        vec2 toSun = normalize(vec2(dot(sunrise - away, across) * turned, .34));
+        vec4 near = texture2D(map, vMapUv + toSun * vec2(.007, .0105)), next = texture2D(map, vMapUv + toSun * vec2(.015, .0225));
+        float rim = 1. - .5 * (near.a + next.a);
+        float pale = lum(diffuseColor.rgb);
+        float open = smoothstep(-.12, .3, pale - .5 * (lum(near.rgb) * near.a + lum(next.rgb) * next.a));
+        float against = pow(max(0., dot(normalize(away.xz), normalize(sunrise.xz))), 5.);
+        diffuseColor.rgb *= vec3(.27, .34, .49) + vec3(.92, .6, .3) * faces * mix(.3, 1.25, open);
+        diffuseColor.rgb += against * rim * vec3(1., .5, .24) * (.1 + .75 * pale);`,
       )
       // Dark against the snow, they keep more of themselves in the haze.
       .replace("#include <fog_fragment>", T.ShaderChunk.fog_fragment.replace("fogColor, fogFactor", "fogColor, .6 * fogFactor"));
@@ -381,14 +419,15 @@ export async function winter(scene, low, light) {
     [11.3, -6.2, 8.2, 3],
     [12.6, 2.8, 9.4, 0],
   ])
-    plant(n, x, (n % 2 ? 0.455 : 0.41) * h, z, h, 1, n % 2 ? 0 : 0.034 * h, true);
+    plant(n, x, (n % 2 ? 0.437 : 0.41) * h, z, h, 1, n % 2 ? 0 : 0.034 * h, true);
   // From wherever you may stand, none of the rest is lined up behind
-  // one of these: the two would look like a single odd tree.
+  // one of these: the two would look like a single odd tree. Nor does one of
+  // the same kind stand just beside it, where they'd be seen to be twins.
   const front = stand.slice();
-  const crowded = (x, z, h) => front.some((o) => [[0, 0], [-4, -4], [4, -4], [-4, 3], [4, 3]].some(([ex, ez]) => {
+  const crowded = (x, z, h, n) => front.some((o) => [[0, 0], [-4, -4], [4, -4], [-4, 3], [4, 3]].some(([ex, ez]) => {
     const far = Math.hypot(x - ex, z - ez), near = Math.hypot(o.x - ex, o.z - ez);
     const turn = Math.abs(((Math.atan2(x - ex, z - ez) - Math.atan2(o.x - ex, o.z - ez) + 3 * Math.PI) % tau) - Math.PI);
-    return far > near && turn < 0.23 * (h / far + o.h / near);
+    return far > near && turn < (o.kind === n % 2 ? 0.6 : 0.23) * (h / far + o.h / near);
   }));
   // Arrange the rest in broken clusters, leaving a gap to see the open fields.
   for (let row = 0; row < 3; row++)
@@ -409,7 +448,7 @@ export async function winter(scene, low, light) {
         return o.kind !== n % 2 || turn > (o.n === n ? 0.85 : 0.3) * (h / r + o.h / Math.hypot(o.x, o.z));
       }));
       // The spruce stands to its boughs in the snow, the pine to its trunk.
-      if (n !== undefined && !crowded(x, z, h)) plant(n, x, (n % 2 ? 0.455 : 0.42) * h + rolling(x, z), z, h, wide, 0, row === 0);
+      if (n !== undefined && !crowded(x, z, h, n)) plant(n, x, (n % 2 ? 0.44 : 0.42) * h + rolling(x, z), z, h, wide, 0, row === 0);
     }
 
   // Wind ridges, footprints and the twin grooves of the runners are
@@ -517,7 +556,7 @@ export async function winter(scene, low, light) {
       shade *= dim;
     }
     const past = smoothstep(r, 6.9, 8.2);
-    sunny.push(past ? sunlit(stand, x, z) : 1, past);
+    sunny.push(past ? sunlit(stand.slice(NEAREST), x, z) : 1, past);
     colours.push(shade, shade, 0.96 * shade);
     position.setY(i, y);
   }
@@ -527,7 +566,7 @@ export async function winter(scene, low, light) {
   const crust = printed(snow, 0.92, { vertexColors: true, bumpMap: snow, bumpScale: 0.021, color: 0xe5eaf7 });
   // Hand over from the shadow map to the trees' own outlines past the fence.
   crust.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { chartMap: { value: light?.ground }, chartFull: { value: (light?.full ?? 0) * Math.PI }, openSky: { value: new T.Vector3(...(light?.open ?? [0, 0, 0])) } });
+    Object.assign(shader.uniforms, { chartMap: { value: light?.ground }, chartFull: { value: (light?.full ?? 0) * Math.PI }, openSky: { value: new T.Vector3(...(light?.open ?? [0, 0, 0])) }, nearest: { value: stand.slice(0, NEAREST).map((o) => new T.Vector4(o.x, o.z, o.h, o.wide)) }, needled: { value: stand.slice(0, NEAREST).map((o) => o.kind) } });
     shader.vertexShader = shader.vertexShader.replace(
       "void main() {",
       "attribute vec2 sunny;\nvarying vec2 vSunny;\nvarying vec3 vTrod;\nvoid main() {\n  vSunny = sunny;\n  vTrod = position;",
@@ -535,11 +574,11 @@ export async function winter(scene, low, light) {
     const both = lights("vTrod")
       .replace(
         "getDirectionalLightInfo( directionalLight, directLight );",
-        "$&\n\t\tdirectLight.color *= mix( 1., vSunny.x, vSunny.y ) * pressed.y;\n\t\tvec3 open = directLight.color;",
+        "$&\n\t\tdirectLight.color *= ( vSunny.y > 0. ? mix( 1., vSunny.x * outlined( vTrod.xz ), vSunny.y ) : 1. ) * pressed.y;\n\t\tvec3 open = directLight.color;",
       )
       .replace("vDirectionalShadowCoord[ i ] ) : 1.0;", "$&\n\t\tdirectLight.color = mix( directLight.color, open, vSunny.y );");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${LANTERN}${BOOTS}${RUTS}${RIPPLES}\nvoid main() {`)
+      .replace("void main() {", `varying vec2 vSunny;\nvarying vec3 vTrod;\nuniform sampler2D chartMap;\nuniform float chartFull;\nuniform vec3 openSky;${LANTERN}${BOOTS}${RUTS}${RIPPLES}${OUTLINES}\nvoid main() {`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>

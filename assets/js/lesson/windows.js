@@ -50,7 +50,8 @@ export async function glazing(sky) {
         vec3 ray = normalize(world - cameraPosition);
         vec2 seed = vec2(kind.a, kind.b) * 37.;
         vec2 ripple = vec2(grain(pane * vec2(7., 3.) + seed) - .5, grain(pane * vec2(9., 2.5) + seed + 40.) - .5);
-        vec3 n = normalize(normalize(leans) + vec3(ripple.x * .012, ripple.y * .007, 0.));
+        float seedy = grain(pane * vec2(34., 5.) + seed + 80.) - .5;
+        vec3 n = normalize(normalize(leans) + vec3(ripple.x * .012 + seedy * .0022, ripple.y * .007 + seedy * .0014, 0.));
         vec3 back = reflect(ray, n);
         vec2 light = vec2(atan(back.z, back.x) * .15915494, asin(clamp(back.y, -1., 1.)) * .31830989) + .5;
         vec3 mirrored = texture2D(sky, light).rgb;
@@ -58,7 +59,7 @@ export async function glazing(sky) {
         // blazes, small and gold, even though so little of it comes back.
         float off = acos(clamp(dot(back, sun), -1., 1.));
         mirrored = mix(mirrored, vec3(1., .5, .2), exp(-off * off / .006));
-        mirrored += vec3(1., .66, .34) * (60. * smoothstep(.0105, .006, off) + 1.3 * exp(-off / .028));
+        mirrored += vec3(1., .6, .27) * (46. * exp(-off * off / .00002) + 7. * exp(-off / .009) + .9 * exp(-off / .045));
         // Snow fields under the horizon.
         mirrored = mix(mirrored, vec3(.34, .36, .46), smoothstep(.0, -.03, back.y));
         // The room behind is a box, so its walls slide past one another as

@@ -21,12 +21,19 @@ const PAINT = `
   uniform vec3 coat;
   uniform float fresh;
   ${GRAINS}
-  float lum(vec3 c) { return dot(c, vec3(.3, .6, .1)); }`;
+  float lum(vec3 c) { return dot(c, vec3(.3, .6, .1)); }
+  // One pace and a half of old paint, laid along the boards from a new place
+  // every couple of feet, so that no flake comes round again.
+  vec4 strewn(sampler2D from, vec2 at, float k) {
+    float i = floor(k), f = k - i;
+    vec2 dx = dFdx(at), dy = dFdy(at);
+    return mix(textureGrad(from, at + vec2(.618 * i, 0.), dx, dy), textureGrad(from, at + vec2(.618 * i + .618, 0.), dx, dy), smoothstep(.4, .6, f));
+  }`;
+const STREWN = "float spot = 5. * grains(vStands * vec3(1.5, .8, 1.5) + 3.);\nvec3 graven = strewn(relief, vScan, spot).xyz;";
 const FLAKES = `
-  vec3 scan = texture2D(map, vScan).rgb;
+  vec3 scan = strewn(map, vScan, spot).rgb;
   float bright = lum(scan);
-  // The scan comes round again every pace and a half, but the weather that
-  // lifted the paint doesn't: whole stretches of it have held.
+  // Whole stretches of it have held.
   float held = smoothstep(.3, .68, .65 * grains(vStands * vec3(2.3, 3.1, 2.3) + 7.) + .35 * grains(vStands * 7.7));
   float worn = clamp((vWeather.a + fresh) * (.35 + 1.05 * held), 0., 1.);
   float edge = .41 - .16 * worn, soft = max(.05, .75 * fwidth(bright));
@@ -57,6 +64,8 @@ const LAPPED = `${FLAKES}
   }`;
 
 const LETTERS = (map) => ({
+  // Its picture and its relief both lie as they come.
+  graven: undefined,
   head: `${PAINT}\nuniform sampler2D letters;`,
   surface: `
     vec2 board = vec2(vScan.x * 1.9, vScan.y * .333 + .5);
@@ -97,7 +106,7 @@ export async function schoolhouse(scene, sky, low) {
     });
   const painted = (coat, fresh, rough, more = {}) =>
     outdoors(standard(0xffffff, 0, rough, { map: paint }), {
-      ...base, relief: paintRelief, size: 1.5, key: "paint", head: PAINT, surface: FLAKES,
+      ...base, relief: paintRelief, size: 1.5, key: "paint", head: PAINT, graven: STREWN, surface: FLAKES,
       uniforms: { coat: { value: new T.Vector3(...coat) }, fresh: { value: fresh } }, ...more,
     });
   const plain = (colour, metal, rough, more = {}, key = "plain") =>
@@ -106,7 +115,7 @@ export async function schoolhouse(scene, sky, low) {
   const finishes = {
     paint: painted([0.73, 0.715, 0.67], 0, 0.95),
     lap: painted([0.73, 0.715, 0.67], 0, 0.95, { key: "lap", surface: LAPPED }),
-    green: painted([0.03, 0.066, 0.046], 0.1, 0.8),
+    green: painted([0.039, 0.086, 0.06], 0.1, 0.8),
     coach: painted([0.15, 0.018, 0.014], -0.05, 0.75),
     slat: scanned(wood, woodRelief, 1.5, { key: "slat", gloss: "roughnessFactor *= .8;" }, "vec3(3.1, 2.35, 1.6)"),
     sign: painted([0.022, 0.05, 0.036], 0, 1, { key: "sign", size: 1, ...letters, uniforms: { ...letters.uniforms, coat: { value: new T.Vector3(0.022, 0.05, 0.036) }, fresh: { value: 0 } } }),

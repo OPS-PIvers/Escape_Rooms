@@ -278,9 +278,10 @@ class Shop:
         ph = self.rng.uniform(0, TURN, 4) if seed is None else np.random.default_rng(seed).uniform(0, TURN, 4)
         return 0.5 * np.sin(x * 1.0 + ph[0]) + 0.3 * np.sin(x * 2.3 + ph[1]) + 0.17 * np.sin(x * 5.1 + ph[2]) + 0.1 * np.sin(x * 11.3 + ph[3])
 
-    def loaf(self, a, b, w, h, out=(0, 0, 1), step=0.02, ragged=0.35, lean=0.0, finish="snow", rows=13, sink=0.006, taper=0.11):
+    def loaf(self, a, b, w, h, out=(0, 0, 1), step=0.02, ragged=0.35, lean=0.0, finish="snow", rows=13, sink=0.006, taper=0.11, broken=0.16):
         """Snow lying along a ledge from a to b: w deep, about h high, each
-        stretch settled in its own way and slumping away at both ends."""
+        stretch settled in its own way and slumping away at both ends. Crumbs
+        have dropped off either edge, up to `broken` of the way in."""
         a, b = np.asarray(a, float), np.asarray(b, float)
         long = np.linalg.norm(b - a)
         taper = min(taper, long * 0.4)
@@ -300,6 +301,9 @@ class Shop:
         x = np.sign(q) * (1 - (1 - np.abs(q)) ** 1.7)
         y = np.maximum(0, 1 - np.abs(x) ** 2.8) ** 0.6
         y = y * (1 + 0.12 * x + 0.1 * np.outer(self.wander(s, 0.4), np.sin(2.6 * x)))
+        spot = int(np.abs(a @ (7919, 104729, 1299709)) * 100) % 2**31
+        lost = [broken * (0.5 + 0.5 * self.wander(s, 0.055, spot + k)) for k in (0, 1)]
+        x = x * (1 - np.where(q < 0, lost[0][:, None], lost[1][:, None]))
         p = (a + t * s[:, None])[:, None] + (shift[:, None] + 0.5 * wide[:, None] * x)[..., None] * out + (high[:, None] * y - sink)[..., None] * up
         self.sheet(finish, p, density=26)
 

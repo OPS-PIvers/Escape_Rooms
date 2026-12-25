@@ -494,22 +494,24 @@ def sign(shop):
 def barn_light(shop):
     """An enamelled reflector hung from a gooseneck, over the name board."""
     y, out, bend = 5.6, 0.48, 0.115
-    # Straight out from the wall, then down into the crown of the shade.
+    # A block nailed over the shingles gives it something flat to screw to.
+    shop.board("paint", (0, y - 0.085, 0), (0, y + 0.085, 0), 0.15, 0.046, bevel=0.007, wear=0.3)
+    # Straight out from there, then down into the crown of the shade.
     t = np.linspace(0, PI / 2, 14)
-    neck = np.concatenate([[(0, y, 0), (0, y, 0.18)], np.stack([0 * t, y - bend * (1 - np.cos(t)), out - bend * (1 - np.sin(t))], 1), [(0, y - 0.16, out)]])
+    neck = np.concatenate([[(0, y, 0.046), (0, y, 0.2)], np.stack([0 * t, y - bend * (1 - np.cos(t)), out - bend * (1 - np.sin(t))], 1), [(0, y - 0.16, out)]])
     shop.loft("iron", neck, (1, 0, 0), rod(0.0115, 12), chart=False)
-    with shop.at((0, y, 0), turn=[[1, 0, 0], [0, 0, -1], [0, 1, 0]]):
+    with shop.at((0, y, 0.0455), turn=[[1, 0, 0], [0, 0, -1], [0, 1, 0]]):
         shop.lathe("iron", [(0.055, 0.0), (0.055, 0.008), (0.03, 0.016), (0.014, 0.03)], sides=28)
     foot = y - 0.33
     with shop.at((0, foot, out)):
         # The bell of the shade, its rolled rim and the socket it screws to.
         bell = [(0.19, 0.0), (0.1945, 0.004), (0.192, 0.0095), (0.18, 0.02), (0.152, 0.048), (0.118, 0.073), (0.082, 0.092), (0.052, 0.106), (0.042, 0.12), (0.041, 0.176), (0.034, 0.188), (0.012, 0.194)]
         shop.lathe("enamel", bell, sides=56)
+        # White inside. Given from the top down, so that it faces in.
         shop.lathe("china", [(0.034, 0.104), (0.08, 0.087), (0.115, 0.068), (0.149, 0.043), (0.177, 0.015), (0.189, 0.001)], sides=56)
-        inside = shop.parts["china"][-1]
-        inside["n"] = -inside["n"]
-        inside["tri"] = inside["tri"][:, ::-1]
         shop.lathe("bulb", [(0.0, 0.006), (0.012, 0.008), (0.023, 0.016), (0.03, 0.03), (0.0305, 0.043), (0.025, 0.06), (0.017, 0.078), (0.014, 0.104)], sides=28)
+        ring = np.linspace(0, TURN, 57)
+        shop.loft("enamel", np.stack([0.1905 * np.cos(ring), 0 * ring + 0.0005, 0.1905 * np.sin(ring)], 1), (0, 1, 0), rod(0.0042, 8), ends=(False, False), chart=False)
         # Snow has settled on the slope of it, round the socket.
         ring = np.linspace(0, TURN, 49)
         r = np.sin(np.linspace(0, PI / 2, 15))
@@ -652,7 +654,7 @@ def porch(shop):
                 post(shop, s * x, front, beam)
             # Half posts where the rails and beams meet the wall.
             shop.board("paint", (s * wide, FLOOR, 0), (s * wide, beam, 0), 0.15, 0.062)
-            shop.board("paint", (s * wide, FLOOR, 0.0), (s * wide, FLOOR + 0.164, 0.0), 0.185, 0.08, bevel=0.005)
+            shop.board("paint", (s * wide, FLOOR, 0.0), (s * wide, FLOOR + 0.297, 0.0), 0.185, 0.08, bevel=0.005)
             gap = 0.078
             railing(shop, (s * (POSTS[0] + gap), front), (s * (wide - gap), front))
             railing(shop, (s * wide, front - gap), (s * wide, 0.062))
@@ -825,7 +827,7 @@ def stepped(shop, s, x0, x1, y, z0, z1, deep):
 
 def post(shop, x, z, top):
     w = 0.146
-    y0, y1 = FLOOR + 0.17, top - 0.13
+    y0, y1 = FLOOR + 0.305, top - 0.13
     with shop.at((x, 0, z)):
         # Square where it meets things. Between, its arrises are planed off
         # and run out at either end in a lamb's tongue.
@@ -856,7 +858,7 @@ def post(shop, x, z, top):
                 side = lambda lo, hi, r: shop.lattice("paint", np.array([[(-r[0], lo, r[0]), (-r[1], hi, r[1])], [(r[0], lo, r[0]), (r[1], hi, r[1])]]),
                                                       np.broadcast_to(unit((0, (r[0] - r[1]) / (hi - lo), 1)), (2, 2, 3)), [[(0, 0.23), (0, 0.23 + hi - lo)], [(2 * r[0], 0.23), (2 * r[0], 0.23 + hi - lo)]], None, 0.3, chart=hi - lo > 0.05)
                 b = w / 2
-                for lo, hi, r0, r1 in ((FLOOR, FLOOR + 0.15, b + 0.02, b + 0.02), (FLOOR + 0.15, FLOOR + 0.166, b + 0.02, b + 0.003),
+                for lo, hi, r0, r1 in ((FLOOR, FLOOR + 0.28, b + 0.02, b + 0.02), (FLOOR + 0.28, FLOOR + 0.299, b + 0.02, b + 0.003),
                                        (top - 0.15, top - 0.142, b + 0.002, b + 0.012), (top - 0.142, top - 0.126, b + 0.012, b + 0.012), (top - 0.126, top - 0.118, b + 0.012, b + 0.002),
                                        (top - 0.062, top - 0.03, b + 0.004, b + 0.03), (top - 0.03, top - 0.0005, b + 0.03, b + 0.03)):
                     side(lo, hi, (r0, r1))
@@ -883,9 +885,9 @@ def railing(shop, a, b):
             w = 0.031
             shop.loft("paint", [(0, y0 + 0.05, 0), (0, (y0 + y1) / 2, 0), (0, y1, 0)], out, plank(w, w, 0.0035, back=True), ends=(False, False), wear=0.15, tint=shop.tone(0.08), density=60)
     mid = shop.r(0.55, 0.8) * long
-    shop.loaf(pt(0.01, y1 + 0.072), pt(mid, y1 + 0.072), 0.082, 0.05, out=out, ragged=0.5)
+    shop.loaf(pt(0.01, y1 + 0.072), pt(mid, y1 + 0.072), 0.067, 0.045, out=out, ragged=0.5, taper=0.16)
     if long - mid > 0.4:
-        shop.loaf(pt(mid + 0.13, y1 + 0.072), pt(long - 0.01, y1 + 0.072), 0.08, 0.042, out=out, ragged=0.6)
+        shop.loaf(pt(mid + 0.13, y1 + 0.072), pt(long - 0.01, y1 + 0.072), 0.064, 0.036, out=out, ragged=0.6, taper=0.16)
     shop.loaf(pt(0.02, y0 + 0.047), pt(long - 0.02, y0 + 0.047), 0.055, 0.02, out=out, ragged=0.6)
 
 
@@ -1086,7 +1088,7 @@ def cap(shop, y0, half):
                 b = np.array([0, high[i + 1], wide[i + 1]])
                 t = unit(b - a)
                 up = unit(np.cross((1, 0, 0), t) * -1)
-                long = np.linalg.norm(b - a) * 1.35
+                long = np.linalg.norm(b - a) * (1.35 if i < n - 2 else 0.8)
                 x = -wide[i] - shop.r(0, 0.05)
                 while x < wide[i]:
                     w = shop.r(0.07, 0.15)
@@ -1104,7 +1106,14 @@ def cap(shop, y0, half):
             p = np.array([[wide[i] + 0.004, high[i] + 0.024, wide[i] + 0.004] for i in range(n)])
             shop.loft("shingle", p, unit((1, 0.9, 1)), (np.array([(0.055, -0.02), (0.0, 0.008), (0.0, 0.008), (-0.055, -0.02)]), unit(np.array([(0.45, 1), (0.45, 1), (-0.45, 1), (-0.45, 1)]))), chart=False, tint=(0.8, 0.8, 0.8))
             eave_snow(shop, s, high, wide, (0.115, 0.1, 0.14, 0.13)[f], (0.0, 0.08, 0.2, 0.14)[f])
-    with shop.at((0, y0 + apex - 0.05, 0)):
+    # Sheet metal folded down over the four hips, and the finial through it.
+    for f in range(4):
+        with shop.at((0, y0 + apex, 0), f * PI / 2):
+            hem, drop, neck = 0.17, -0.2, 0.035
+            flat = lambda y, r: [(-r, y, r), (r, y, r)]
+            shop.lattice("green", np.swapaxes([flat(drop - 0.016, hem + 0.002), flat(drop, hem)], 0, 1), np.broadcast_to((0, 0, 1), (2, 2, 3)), [[(0, 0), (0, 0.02)], [(0.34, 0), (0.34, 0.02)]], None, 0.2, chart=False)
+            shop.lattice("green", np.swapaxes([flat(drop, hem), flat(0.05, neck)], 0, 1), np.broadcast_to(unit((0, hem - neck, 0.25)), (2, 2, 3)), [[(0, 0), (0, 0.28)], [(0.34, 0), (0.34, 0.28)]], None, 0.2, chart=False)
+    with shop.at((0, y0 + apex + 0.02, 0)):
         shop.lathe("green", [(0.075, -0.02), (0.07, 0.03), (0.04, 0.05), (0.028, 0.08), (0.034, 0.1), (0.062, 0.125), (0.07, 0.155), (0.058, 0.19), (0.03, 0.21), (0.02, 0.24), (0.012, 0.36), (0.0, 0.42)], sides=24, crease=50)
     for f in range(4):
         with shop.at((0, y0, 0), f * PI / 2):
@@ -1258,7 +1267,8 @@ def fence(shop):
 
     def rail(a, b, out, w):
         a, b = np.asarray(a, float), np.asarray(b, float)
-        shop.board("rail", a + (0, r(0.012), 0), b + (0, r(0.012), 0), w, 0.036, out=out, bevel=0.004, back=True, tone=0.3, warp=0.004, step=0.2, wear=r(0, 1))
+        a, b = a + (0, r(0.012), 0), b + (0, r(0.012), 0)
+        shop.board("rail", a, b, w, 0.036, out=out, bevel=0.004, back=True, tone=0.3, warp=0.004, step=0.2, wear=r(0, 1))
         d = unit(b - a)
         long = np.linalg.norm(b - a)
         at, mid = 0.02, np.asarray(out, float) * 0.018 + (0, w / 2 - 0.002, 0)

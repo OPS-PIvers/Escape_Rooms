@@ -147,7 +147,7 @@ def cutter(shop):
                 for d in (-0.028, 0.028):
                     bolt(shop, (x + shop.r(0.004), FLOOR + 0.0002, z + d), (0, 1, 0), 0.0042)
         for s in (-1, 1):
-            shop.board("coach", (-0.868, 0.379, s * 0.4168), (0.868, 0.379, s * 0.4168), 0.047, 0.014, out=(0, 0, s), wear=0.5, step=0.3)
+            shop.board("coach", (-0.864, 0.379, s * 0.4168), (0.864, 0.379, s * 0.4168), 0.047, 0.014, out=(0, 0, s), back=True, wear=0.5, step=0.3)
         # The back: five slats on the face of the posts, under a shaped crest.
         for j in range(5):
             c = np.array([-0.802, 0.32, 0]) + LEAN * (0.128 + 0.112 * j) + AHEAD * 0.0225
@@ -173,4 +173,5 @@ def cutter(shop):
         # Staples that hold the bell hook to its post.
         for y in (0.45, 0.62):
             shop.loft("iron", [(0.647, y, 0.294), (0.647, y + 0.022, 0.294)], (0, 0, 1), bar(0.034, 0.034, 0.005), chart=False)
-        shop.loaf(path[4] + LEAN * 0.05, path[15] + LEAN * 0.066, 0.026, 0.014, out=AHEAD, ragged=0.8, taper=0.1)
+        # What is left of the snow lies on the crown of it, where it is level.
+        shop.loaf(path[16] + LEAN * (tall[16] / 2 + 0.004), path[23] + LEAN * (tall[23] / 2 + 0.004), 0.026, 0.014, out=AHEAD, ragged=0.8, taper=0.05)
