@@ -39,7 +39,7 @@ const PAINT = `
 const STREWN = `float spot = 5. * grains(vStands * vec3(1.5, .8, 1.5) + 3.);
   vec3 graven = strewn(relief, vScan, spot, 1.).xyz;
   graven.xy = mix(graven.xy, vec2(.5), .6 * smoothstep(.25, .8, vFaces.y));`;
-const FLAKES = `
+const flakes = (rained) => `
   vec3 scan = strewn(map, vScan, spot, 0.).rgb;
   float bright = lum(scan);
   // Whole stretches of it have held.
@@ -49,18 +49,19 @@ const FLAKES = `
   float gone = smoothstep(edge - soft, edge + soft, bright) * smoothstep(.02, .3, worn);
   float film = clamp(pow(bright / .135, .55), .55, 1.25);
   vec3 bare = vec3(.25, .215, .18) * (.4 + 1.1 * bright);
-  // Rain has washed it down in streaks, and splashed it grey near the ground.
+  // Rain has washed it down in streaks, the siding more than the trim under
+  // the eaves, and splashed it grey near the ground.
   float upright = 1. - smoothstep(.3, .8, abs(vFaces.y));
-  float runs = grains(vStands * vec3(21., .9, 21.)) * .6 + grains(vStands * vec3(57., 1.7, 57.)) * .4;
+  float runs = grains(vStands * vec3(33., .9, 33.)) * .55 + grains(vStands * vec3(87., 1.7, 87.)) * .45;
   float splashed = (1. - smoothstep(.35, 1.15, vStands.y + .5 * runs)) * upright;
-  vec3 washed = mix(vec3(1.), vec3(.86, .845, .81), upright * smoothstep(.45, .8, runs)) * mix(vec3(1.), vec3(.84, .82, .78), splashed);
+  vec3 washed = mix(vec3(1.), vec3(.87, .855, .82), ${rained} * upright * smoothstep(.45, .8, runs)) * mix(vec3(1.), vec3(.84, .82, .78), splashed);
   diffuseColor.rgb = mix(coat * mix(1., film, .32) * washed, bare, gone) * vWeather.rgb;`;
 
 // The boards on the walls also carry the line of shade under each lap: an
 // eighth of an inch that the sun can't reach and the underside of the board
 // above. From the yard that is thinner than a pixel and would break up into
 // dashes, so each pixel takes as much of it as it holds.
-const LAPPED = `${FLAKES}
+const LAPPED = `${flakes("1.")}
   if (vChart.x > 0.) {
     // Plain paint along the edge, where chips would only be specks.
     if (vGlow.g > 0.) diffuseColor.rgb = coat * washed * vWeather.rgb;
@@ -116,7 +117,7 @@ export async function schoolhouse(scene, sky, low, snowRelief) {
     });
   const painted = (coat, fresh, rough, more = {}) =>
     outdoors(standard(0xffffff, 0, rough, { map: paint }), {
-      ...base, relief: paintRelief, size: 1.5, key: "paint", head: PAINT, graven: STREWN, surface: FLAKES,
+      ...base, relief: paintRelief, size: 1.5, key: "paint", head: PAINT, graven: STREWN, surface: flakes(".4"),
       uniforms: { coat: { value: new T.Vector3(...coat) }, fresh: { value: fresh } }, ...more,
     });
   const plain = (colour, metal, rough, more = {}, key = "plain", surface = "diffuseColor.rgb *= vWeather.rgb;") =>

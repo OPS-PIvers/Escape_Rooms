@@ -925,7 +925,8 @@ def shingle_edge(shop, x0, x1, y, z, tan, rows, show=0.13, long=0.34, finish="sh
 def porch_snow(shop, over, reach, top):
     q = np.concatenate([[0, 0.01, 0.03, 0.06, 0.1, 0.15, 0.22, 0.32, 0.5], np.linspace(0.9, reach - 0.0, 8)])
     xs = np.linspace(-over, over, 150)
-    lip = 0.018 * shop.wander(xs, 0.3) + 0.01 * shop.wander(xs, 0.11)
+    # Never drawn back so far that the butts of the shingles show.
+    lip = np.maximum(-0.006, 0.018 * shop.wander(xs, 0.3) + 0.01 * shop.wander(xs, 0.11))
     deep = 0.14 + 0.02 * shop.wander(xs, 0.5) + 0.01 * shop.wander(xs, 0.15)
     side = np.sqrt(np.clip(1 - (1 - np.minimum(1, (over - np.abs(xs)) / 0.15)) ** 2, 0, 1))
     P = np.zeros((len(xs), len(q), 3))
