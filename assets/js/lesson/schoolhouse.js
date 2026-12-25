@@ -109,13 +109,13 @@ export async function schoolhouse(scene, sky, low) {
       ...base, relief: paintRelief, size: 1.5, key: "paint", head: PAINT, graven: STREWN, surface: FLAKES,
       uniforms: { coat: { value: new T.Vector3(...coat) }, fresh: { value: fresh } }, ...more,
     });
-  const plain = (colour, metal, rough, more = {}, key = "plain") =>
-    outdoors(standard(colour, metal, rough, more), { ...base, key, surface: "diffuseColor.rgb *= vWeather.rgb;" });
+  const plain = (colour, metal, rough, more = {}, key = "plain", surface = "diffuseColor.rgb *= vWeather.rgb;") =>
+    outdoors(standard(colour, metal, rough, more), { ...base, key, head: GRAINS, surface });
   const letters = LETTERS(lettering());
   const finishes = {
     paint: painted([0.73, 0.715, 0.67], 0, 0.95),
     lap: painted([0.73, 0.715, 0.67], 0, 0.95, { key: "lap", surface: LAPPED }),
-    green: painted([0.039, 0.086, 0.06], 0.1, 0.8),
+    green: painted([0.044, 0.097, 0.067], 0.1, 0.8),
     coach: painted([0.15, 0.018, 0.014], -0.05, 0.75),
     slat: scanned(wood, woodRelief, 1.5, { key: "slat", gloss: "roughnessFactor *= .8;" }, "vec3(3.1, 2.35, 1.6)"),
     sign: painted([0.022, 0.05, 0.036], 0, 1, { key: "sign", size: 1, ...letters, uniforms: { ...letters.uniforms, coat: { value: new T.Vector3(0.022, 0.05, 0.036) }, fresh: { value: 0 } } }),
@@ -128,8 +128,14 @@ export async function schoolhouse(scene, sky, low) {
       diffuseColor.rgb = mix(vec3(dot(fired, vec3(.35, .5, .15))), fired, .74) * vec3(.7, .64, .62) * vWeather.rgb;` }),
     bead: scanned(bead, beadRelief, 1.8, { key: "bead" }, "vec3(1.3, 1.62, 1.8)"),
     snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 0.45, depth: 1.05, key: "snow", graven: "vec3 graven = mix(texture2D(relief, vScan).xyz, texture2D(relief, mat2(.8, .6, -.6, .8) * vScan * .73 + .37).xyz, .5);", surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
-    tin: plain(0x8d9196, 0.6, 0.5),
-    iron: plain(0x2a2a2b, 0.5, 0.55),
+    // Galvanised, and dulled in patches; rust has started along the laps.
+    tin: plain(0x8d9196, 0.45, 0.55, {}, "tin", `
+      float cloud = grains(vStands * vec3(2.1, 6., 6.) + 5.) * .6 + grains(vStands * vec3(9., 14., 14.)) * .4;
+      float flecks = grains(vStands * 95.) - .5, near = 1. - smoothstep(.004, .02, length(fwidth(vStands)));
+      float rust = smoothstep(.66, .86, grains(vStands * vec3(6., 11., 11.) + 11.)) * smoothstep(.3, .7, grains(vStands * 31.));
+      diffuseColor.rgb *= vWeather.rgb * (.62 + .5 * cloud + .22 * flecks * near);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .1, .055), .55 * rust);`),
+    iron: plain(0x3b3a39, 0.35, 0.55),
     bell: plain(0x3a3733, 0.75, 0.5),
     knob: plain(0x5b2b1c, 0, 0.22),
     dark: plain(0x0b0a0a, 0, 1),
@@ -154,8 +160,9 @@ export async function schoolhouse(scene, sky, low) {
     // for them all. Boards and snow have no backs, so their faces must do the shading.
     part.material.shadowSide = T.DoubleSide;
     // The side of a board seen edge on is all depth and no width, and shows
-    // as a hairline through whatever covers it unless it is held back.
-    if (name !== "glass") Object.assign(part.material, { polygonOffset: true, polygonOffsetFactor: 1 });
+    // as a hairline through whatever covers it unless it is held back. Snow
+    // does the covering, and must stay in front of the shingles under it.
+    if (!["glass", "snow"].includes(name)) Object.assign(part.material, { polygonOffset: true, polygonOffsetFactor: 1 });
     part.receiveShadow = true;
     part.userData.baked = true;
     if (name === "glass") part.onBeforeRender = () => glass.sunlight(sun.shadow);

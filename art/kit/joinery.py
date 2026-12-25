@@ -301,7 +301,7 @@ class Shop:
         up = unit(np.cross(t, out)) if np.cross(t, out)[1] > 0 else unit(np.cross(out, t))
         end = np.clip(np.minimum(s, long - s) / taper, 0, 1)
         end = np.sqrt(1 - (1 - end) ** 2)
-        high = h * np.maximum(0.15, 1 + ragged * self.wander(s, 0.26) + 0.6 * ragged * self.wander(s, 0.7)) * end**1.2
+        high = h * np.maximum(0.45, 1 + ragged * self.wander(s, 0.26) + 0.6 * ragged * self.wander(s, 0.7)) * end**1.2
         wide = w * (1 + 0.2 * ragged * self.wander(s, 0.2)) * (0.1 + 0.9 * end)
         shift = 0.07 * w * self.wander(s, 0.3) + lean * w * 0.5
         q = np.linspace(-1, 1, rows)
@@ -327,6 +327,35 @@ class Shop:
         drop = (np.hypot(rx, rz) * 0.707 * far + h * (1 - np.clip(1 - far**2.6, 0, 1) ** 0.5))[..., None]
         uv = drop * np.stack([np.cos(way), np.sin(way)], -1) + self.r(0, 5)
         self.sheet(finish, np.asarray(at, float) + np.stack([rx * edge * x, h * top, rz * edge * z], -1), uv=uv, density=density, chart=chart)
+
+    def dollop(self, at, r, h, finish="snow", rows=25, density=60.0):
+        """Snow heaped on the end of a post r in radius: fuller to leeward,
+        slumped out over the edge and drawn in again under its own weight,
+        with a crumbling rim."""
+        way, far = np.meshgrid(np.linspace(0, TURN, 2 * rows - 1), np.linspace(0, 1, rows), indexing="ij")
+        circle = np.stack([np.cos(way), np.sin(way)], -1)
+        # Noise read off a circle, so that it meets itself.
+        def lumps(size, seed):
+            return self.wander(circle[..., 0] + 0.7 * circle[..., 1], size, seed) + self.wander(circle[..., 1] - 0.6 * circle[..., 0], size, seed + 1)
+        spot = int(self.rng.integers(1 << 30))
+        low = -0.5
+        turn = np.pi / 2 - far * (np.pi / 2 - low)
+        out = np.cos(turn) ** 0.86 * (1 + far * (0.05 * lumps(0.8, spot) + 0.03 * lumps(0.3, spot + 2) + 0.012 * lumps(0.11, spot + 4)))
+        up = (np.sin(turn) - np.sin(low)) / (1 - np.sin(low))
+        across = out[..., None] * circle
+        bumps = 0.5 * self.wander(across[..., 0] + 0.3 * across[..., 1], 0.5) + 0.5 * self.wander(across[..., 1] - 0.4 * across[..., 0], 0.4)
+        up = up * (1 + 0.13 * (1 - far**2) * bumps) - 0.05 * far**3 * (1 + lumps(0.25, spot + 8))
+        to = self.r(0, TURN)
+        lee = 0.16 * r * up[..., None] * np.array([np.cos(to), np.sin(to)])
+        flat = 1.17 * r * across + lee
+        p = np.stack([flat[..., 0], h * up, flat[..., 1]], -1)
+        n = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0))
+        ring = p[[-2, 0, 1]]
+        n[0] = n[-1] = np.cross(np.gradient(ring, axis=1), np.gradient(ring, axis=0))[1]
+        n = unit(n) * np.sign((unit(n) * p).sum(-1).mean())
+        n[:, 0] = (0, 1, 0)
+        uv = (np.concatenate([0 * far[:, :1], np.cumsum(np.linalg.norm(np.diff(p, axis=1), axis=2), 1)], 1))[..., None] * circle + self.r(0, 5)
+        self.lattice(finish, np.asarray(at, float) + p, n, uv, None, 0.0, True, density)
 
     def drawn(self, x, z, h):
         """UVs for snow of height h lying over x and z: flat on top, and

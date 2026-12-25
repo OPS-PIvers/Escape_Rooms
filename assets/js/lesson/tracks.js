@@ -11,10 +11,18 @@ export const lane = (x) => 0.023 - (0.103 * x) / (1 + 0.028 * x * x) - 1.9 * smo
 export const LANE = `
 float lane(float x) { return .023 - .103 * x / (1. + .028 * x * x) - 1.9 * smoothstep(1.5, 8., -x); }`;
 
+// Your own way from the porch steps to the sleigh: how far out each step comes
+// down, and where. `boot` in winter.js draws the same ones.
+export const step = (n) => 0.42 * n + (n > 0 ? 0.28 : n ? -0.02 : 0.14);
+const yours = [-2, -1, 0, 1, 2, 3, 4, 5].map((n) => {
+  const z = step(n);
+  return [-0.67 + 0.51 * Math.min(1, z / 2.1) - 0.58 * Math.exp(-((z + 0.13) ** 2) / 0.6) + (n % 2 ? 0.14 : -0.14), z];
+});
+
 // Every print of hers and of his boots: where it is, which way it points (the
 // angle from east round to south) and what made it, 1 a hoof and 2 a boot,
 // less than nothing for a left one.
-const walk = [];
+let walk = [];
 const rand = seeded(1957);
 const jog = (by) => (rand() - 0.5) * 2 * by;
 function pony(way, long) {
@@ -44,7 +52,7 @@ function along(points) {
 const IN = [-14.6, -12, -10, -8, -6.5, -5, -4, -3, -2, -1, 0, 1, 2.35].map((x) => [x, lane(x)]);
 pony(...along(IN));
 // She stood a while in the shafts, shifting her feet.
-for (const [x, z] of [[2.3, 0.1], [2.37, -0.13], [2.17, 0.14], [1.48, 0.12], [1.36, -0.1], [1.55, -0.14], [1.27, 0.16]])
+for (const [x, z] of [[2.3, 0.1], [2.37, -0.13], [1.48, 0.12], [1.36, -0.1]])
   walk.push([x + jog(0.03), z - 0.16 + jog(0.02), jog(0.35), 1]);
 const [out, far] = along([[2.45, -0.25], [3.2, -0.62], [3.5, -1.4], [3.05, -2.2], [1.9, -2.62], [0.4, -2.5], [-1.4, -2.1], [-3.2, -1.72], [-5.2, -1.42], [-6.6, -2], [-8.4, -2.36], [-11, -2.5], [-14.6, -2.6]]);
 pony(out, far);
@@ -53,6 +61,11 @@ for (let i = 0; i * 0.39 < far - 0.5; i++) {
   const side = i % 2 ? 1 : -1, off = -0.52 + 0.1 * Math.sin(i * 0.31) + side * 0.11 + jog(0.015);
   walk.push([x - Math.sin(turn) * off, z + Math.cos(turn) * off, turn + side * 0.12 + jog(0.06), 2 * side]);
 }
+
+// A hoof that came down on another's print has wiped it out, and so have your
+// own boots.
+const apart = ([x, z], [px, pz]) => Math.hypot(x - px, z - pz);
+walk = walk.filter((print, i) => !walk.slice(i + 1).some((later) => apart(print, later) < 0.075) && !yours.some((foot) => apart(print, foot) < 0.21));
 
 // How far a point of the snow's surface has been pressed down, in metres. The
 // prints' own outlines are cut in the shader.
@@ -77,8 +90,11 @@ export function walked() {
       const near = walk
         .map((print) => [Math.hypot(Math.max(x - print[0], 0, print[0] - x - CELL), Math.max(z - print[1], 0, print[1] - z - CELL)), print])
         .filter(([off, print]) => off < (Math.abs(print[3]) > 1 ? 0.18 : 0.16))
-        .sort((a, b) => a[0] - b[0]);
-      near.slice(0, DEEP).forEach(([, print], k) => data.set(print, 4 * (i + ACROSS * (j + DOWN * k))));
+        .sort((a, b) => a[0] - b[0])
+        .slice(0, DEEP)
+        .map(([, print]) => print);
+      // The oldest first.
+      walk.filter((print) => near.includes(print)).forEach((print, k) => data.set(print, 4 * (i + ACROSS * (j + DOWN * k))));
     }
   const map = new T.DataTexture(data, ACROSS, DOWN * DEEP, T.RGBAFormat, T.FloatType);
   map.needsUpdate = true;
@@ -115,8 +131,10 @@ float trail(vec2 p, float soft) {
     float bed = hole * (1. + .1 * lumps * (1. - smoothstep(.006, .02, soft)));
     // The toe drags a little on its way out.
     float drag = .42 * exp(-q.x * q.x / .0008) * smoothstep(.04, .062, q.y) * (1. - smoothstep(.075, .15, q.y));
-    deep = max(deep, 1.2 * max(bed, drag));
-    heaped = max(heaped, .24 * exp(-pow((edge - .02) / .015, 2.)) * (1. - hole) * (1. + .6 * sin(5. * turn + 7. * own)));
+    // The newer print breaks into the older.
+    float over = 1. - smoothstep(.006, .024, edge);
+    deep = max(deep * (1. - over), 1.2 * max(bed, drag));
+    heaped = max(heaped * (1. - over), .24 * exp(-pow((edge - .02) / .015, 2.)) * (1. - hole) * (1. + .6 * sin(5. * turn + 7. * own)));
   }
   // Lost with the runners' tracks in the snow that has blown over the field.
   return (deep - heaped * (1. - min(1., deep))) * (1. - smoothstep(9., 14.2, -p.x));

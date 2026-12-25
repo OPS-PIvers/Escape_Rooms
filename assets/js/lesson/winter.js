@@ -4,7 +4,7 @@ import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, printed, seeded, canvasMap, tau, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
 import { frameSun, LANTERN, lights, SUN, softened } from "./outdoors.js";
-import { HOOFS, LANE, lane, trodden, walked } from "./tracks.js";
+import { HOOFS, LANE, lane, step, trodden, walked } from "./tracks.js";
 
 const { smoothstep, lerp } = T.MathUtils;
 
@@ -80,7 +80,7 @@ function drifts(trees, x, z) {
     const tail = 1 + 0.55 * Math.max(0, (dx * 0.8 + dz * 0.6) / Math.sqrt(d + 0.01));
     const lump = 1 + 0.16 * Math.sin(5 * Math.atan2(dz, dx) + tx * 3);
     y += (0.07 + 0.026 * h) * Math.exp(-d / (0.0145 * h * h * tail * lump));
-    shade *= 1 - 0.46 * Math.exp(-d / (0.046 * h * h));
+    shade *= 1 - 0.62 * Math.exp(-d / (0.05 * h * h));
     if (bank) {
       // The wind has banked snow over the tips of the lowest boughs, on the
       // side toward the yard.
@@ -203,7 +203,6 @@ vec2 rut(vec2 p, float soft) {
 // little below 0 on the rim it pushed up. The line of prints runs from the
 // porch steps to the sleigh, left and right in turn, toes to the sleigh. The
 // last few step over its tracks and never into them.
-const step = (n) => 0.42 * n + (n > 0 ? 0.28 : n ? -0.02 : 0.14);
 const BOOTS = `
 float sole(vec2 q, float soft) {
   float ball = (length((q - vec2(.004, .062)) / vec2(.05, .082)) - 1.) * .05;
@@ -268,9 +267,10 @@ export async function winter(scene, low, light) {
       ctx.fillRect(0, 0, w, h);
       // Lay the part of the picture between `from` and `to` along the horizon,
       // back to front if they run backwards. Either end can melt into what
-      // lies there already, and it can be laid for its sky alone. `dim` shades
-      // it toward its far end, to match what it meets there.
-      const lay = (from, to, at, length, { into = 0, out = 0, sky = false, dim = 0 } = {}) => {
+      // lies there already. It can be laid for its sky alone, or for what is
+      // darker in it than what lies there: its trees, whole, with no edge.
+      // `dim` shades it toward its far end, to match what it meets there.
+      const lay = (from, to, at, length, { into = 0, out = 0, sky = false, trees = false, dim = 0 } = {}) => {
         const sheet = () => {
           const canvas = document.createElement("canvas");
           Object.assign(canvas, { width: length * sharp, height: tall * sharp });
@@ -283,8 +283,8 @@ export async function winter(scene, low, light) {
         p.setTransform(sharp, 0, 0, sharp, 0, 0);
         if (dim) {
           const [shade, q] = sheet();
-          const down = q.createLinearGradient(0, 0, 0, shade.height), along = q.createLinearGradient((length - dim) * sharp, 0, shade.width, 0);
-          for (const [stop, tint] of [[0.44, "#f0edf2"], [0.52, "#bdc7d4"], [0.63, "#bdc7d4"], [0.655, "#f8fafa"]]) down.addColorStop(stop, tint);
+          const down = q.createLinearGradient(0, 0, 0, shade.height), along = q.createLinearGradient((length - out - dim) * sharp, 0, (length - out) * sharp, 0);
+          for (const [stop, tint] of [[0.485, "#f3eaee"], [0.53, "#bdc7d4"], [0.63, "#bdc7d4"], [0.655, "#f8fafa"]]) down.addColorStop(stop, tint);
           for (let i = 0; i <= 8; i++) along.addColorStop(i / 8, `rgba(0,0,0,${smoothstep(i / 8, 0, 1)})`);
           for (const [how, fill] of [["source-over", down], ["destination-in", along]]) {
             q.globalCompositeOperation = how;
@@ -294,7 +294,7 @@ export async function winter(scene, low, light) {
           p.globalCompositeOperation = "multiply";
           p.drawImage(shade, 0, 0, length, tall);
         }
-        if (into || out || sky) {
+        if (into || out || sky || trees) {
           // How much of it shows at each pixel, shaken by a hair: a canvas
           // keeps whole numbers only, and evenly rounded they'd show as streaks.
           const [veil, v] = sheet(), wide = veil.width, high = veil.height;
@@ -305,7 +305,7 @@ export async function winter(scene, low, light) {
           });
           let shake = 1;
           for (let j = 0, k = 3; j < high; j++) {
-            const down = 255 * (sky ? 1 - smoothstep((j + 0.5) / high, 0.3, 0.4) : 1);
+            const deep = (j + 0.5) / high, down = 255 * (sky ? 1 - smoothstep(deep, 0.3, 0.4) : trees ? smoothstep(deep, 0.42, 0.465) : 1);
             for (let i = 0; i < wide; i++, k += 4) {
               shake = (shake * 16807) % 2147483647;
               mask.data[k] = across[i] * down + (5 * shake) / 2147483647 - 2.5;
@@ -315,20 +315,25 @@ export async function winter(scene, low, light) {
           p.globalCompositeOperation = "destination-in";
           p.drawImage(veil, 0, 0, length, tall);
         }
+        ctx.globalCompositeOperation = trees ? "darken" : "source-over";
         for (const x of [at, at - w]) if (x + length > 0) ctx.drawImage(piece, x, y, length, tall);
+        ctx.globalCompositeOperation = "source-over";
       };
       const start = 71, scale = 1020;
       lay(0, 1, start, scale);
       // On past the farm, the same woods come back the other way. They turn
       // again behind the school, and once more short of the farm, so that
       // there is one farm and one sunrise.
-      const meet = 0.588, over = 22, west = 1041, east = w + start - 300;
+      const meet = 0.588, over = 70, west = 1041, east = w + start - 300;
       const near = 0.885, far = meet + 300 / scale, back = (near + far - (east - west) / scale) / 2;
       const middle = Math.round(west + (near - back) * scale);
       lay(near, back, west, middle - west, { into: 50 });
       lay(back, far, middle, east - middle);
-      // They meet the picture's other edge tall tree to tall tree.
+      // They meet the picture's other edge tall tree to tall tree, and one
+      // sky melts into the other behind them.
       lay(far, meet - over / scale, east, 300 + over, { out: over, dim: 150 });
+      lay(0, over / scale, start, over, { trees: true });
+      lay(26 / scale, 0, w + start - 26, 26, { into: 18, trees: true });
       // At both its edges the picture's clouds run on into theirs.
       lay(267 / scale, 0, w + start - 267, 267, { into: 225, sky: true });
       lay(0, over / scale, start, over, { sky: true });
@@ -577,7 +582,7 @@ export async function winter(scene, low, light) {
     const trail = (1 - smoothstep(beside, 0.022, 0.05)) * (1 - smoothstep(x, -0.71, -0.67));
     const crumb = 0.62 + 0.3 * Math.sin(9.7 * x + 3 * Math.sign(path)) * Math.sin(4.3 * x) + 0.22 * Math.sin(23 * x + path);
     y -= (0.034 - 0.009 * smoothstep(x, -1.05, -0.72)) * trail;
-    y += 0.011 * crumb * ridge(beside - 0.071, 0.0006) * (1 - smoothstep(x, -0.71, -0.67)) + 0.013 * crumb * ridge(beside - 0.026, 0.0016) * under + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
+    y += 0.011 * crumb * ridge(beside - 0.071, 0.0006) * (1 - smoothstep(x, -0.71, -0.67)) + 0.034 * crumb * ridge(beside - 0.037, 0.0011) * under + 0.024 * ridge(beside, 0.0045) * ridge(x - 1.09, 0.006);
     // Where the drift meets the boards it sees little of the sky.
     const near = Math.hypot(Math.max(0, side - 3.09), Math.max(0, 3.25 - z));
     const tucked = z > 1.6 ? 0.34 * Math.exp(-near / 0.11) + 0.12 * Math.exp(-near / 0.4) : 0;

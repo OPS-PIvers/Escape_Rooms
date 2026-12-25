@@ -73,7 +73,9 @@ def runner(shop, z, out):
     under = path + np.stack([along[:, 1], -along[:, 0]], 1) * (0.032 * thin + 0.0025)[:, None]
     under = under[: len(base) + 23]
     under[0] += (0.004, 0)
-    shop.loft("iron", flat(under, z), (0, 0, 1), bar(0.006, 0.046, 0.0015), chart=False)
+    # It is hammered out thin where it ends.
+    k = np.arange(len(under))[::-1]
+    shop.loft("iron", flat(under, z), (0, 0, 1), bar(0.006, 0.046, 0.0015), scale=np.stack([np.interp(k, [0, 7], [0.25, 1]), np.interp(k, [0, 1, 4], [0.55, 0.82, 1])], 1), chart=False)
     for x in KNEES:
         # A knee stepped into the runner, strapped and stayed fore and aft.
         shop.loft("coach", [(x, 0.076, z), (x, 0.17, z), (x, 0.262, z)], (0, 0, 1), bar(0.066, 0.05, 0.005), scale=[[1.25, 1], [0.94, 1], [1.12, 1]], ends=(False, False), wear=0.4, tint=shop.tone(0.08))

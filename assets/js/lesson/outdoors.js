@@ -24,6 +24,9 @@ const SOFT = `
     // How the surface itself falls away, so that it never shades itself.
     vec3 faces = (vec4(normalize(vNormal), 0.) * viewMatrix).xyz;
     vec2 falls = vec2(dot(faces, SUN_X), dot(faces, SUN_Y)) / max(.12, dot(faces, SUN_Z)) / SUN_SPAN.z;
+    // Where a slope turns away from the sun its flat triangles would shade
+    // their neighbours in a row of teeth. Asked a little above it, they don't.
+    at += .03 * (1. - smoothstep(.02, .2, dot(faces, SUN_Z))) * vec3(dot(faces, SUN_X), dot(faces, SUN_Y), -dot(faces, SUN_Z)) / SUN_SPAN;
     if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1. || at.z > 1.) return 1.;
     // Metres across the map, and along its depth.
     float sum = 0., count = 0.;
@@ -38,7 +41,7 @@ const SOFT = `
     if (count < .5) return 1.;
     // Where the light only skims a slope, the map's own steps are drawn out
     // long, so they need more smoothing.
-    float least = mix(.018, .0075, smoothstep(.03, .24, dot(faces, SUN_Z)));
+    float least = mix(.036, .0075, smoothstep(.02, .27, dot(faces, SUN_Z)));
     float blur = clamp((at.z - sum / count) * SUN_SPAN.z * .0056, least, .13);
     float lit = 0.;
     for (int i = 0; i < 28; i++) {
@@ -46,7 +49,7 @@ const SOFT = `
       float n = i < 3 ? float(i) : 30. - float(i), r = sqrt((n + .5) / 28.) * blur, a = n * 2.39996 + .7;
       vec2 o = r * vec2(cos(a), sin(a)), to = at.xy + o / SUN_SPAN.xy;
       float z = at.z + dot(falls, o) - r * .001;
-      lit += blur < .03 ? sunAt(depths, to, z) : step(z, unpackRGBAToDepth(texture2D(depths, to)));
+      lit += blur < .04 ? sunAt(depths, to, z) : step(z, unpackRGBAToDepth(texture2D(depths, to)));
       if (i == 8 && (lit < .01 || lit > 8.99)) return lit / 9.;
     }
     return lit / 28.;
