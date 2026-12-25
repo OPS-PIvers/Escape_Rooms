@@ -90,8 +90,10 @@ STORE_H = 3.2
 STORE_DOOR = (-0.5, 0.5, 2.15)  # keypad door opening in the north face (x0, x1, head)
 EXIT_DOOR = (STORE_Y1 - 2.0, STORE_Y1 - 1.0, 2.15)  # in the storage east wall (y0, y1, head)
 
-# Fire doors in the hall's south wall.
+# Fire doors in the hall's south wall, and the half-round window over them
+# (its radius and the height of its sill; view.js viewOut and backing).
 FIRE = (-1.0, 1.0, 2.4)
+LUNETTE = (1.45, 4.98)
 
 
 def face(k):

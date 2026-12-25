@@ -32,8 +32,8 @@ VIEWS = {
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=Path("assets/second_copy/env"))
-    parser.add_argument("--size", type=int, default=192)
-    parser.add_argument("--samples", type=int, default=24)
+    parser.add_argument("--size", type=int, default=256)
+    parser.add_argument("--samples", type=int, default=48)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     build(portable=False)

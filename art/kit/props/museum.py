@@ -974,10 +974,12 @@ def _round_text(line, r, z, size, m, font="Sans-Bold"):
         at += w
 
 
-def fire_extinguisher(card=True):
+def fire_extinguisher(card=True, back=0.0):
     """A red stored-pressure extinguisher on a wall bracket with its sign
     above, on a +Y wall face at y = 0. card=False leaves off the blank label
-    so a room can wrap its own. mark('furniture')."""
+    so a room can wrap its own. Hung on wainscot, `back` is how far behind
+    its face the plaster lies, which the sign is fixed to.
+    mark('furniture')."""
     mark("furniture", w=0.24, d=0.2, h=1.6)
     box(0, -0.01, 1.05, 0.08, 0.02, 0.12, F.cart_grey, 0.003)
     with group((0, -0.1, 0.55)):
@@ -1005,9 +1007,9 @@ def fire_extinguisher(card=True):
         tube([(-0.018, 0, 0.568), (-0.058, -0.004, 0.572), (-0.092, -0.01, 0.51), (-0.088, -0.012, 0.36), (-0.084, -0.012, 0.21)], 0.0085, F.black_plastic, bezier=True)
         lathe(-0.084, -0.012, 0.12, [(0, 0), (0.0145, 0), (0.0135, 0.02), (0.01, 0.07), (0.01, 0.095), (0, 0.095)], F.black_plastic, n=16)
         studio.ring(0, 0, 0.425, 0.0765, 0.0022, F.cart_grey, n=32)
-    box(0, -0.006, 1.45, 0.2, 0.012, 0.2, F.enamel_red, 0.002)
-    text("FIRE", 0, -0.0125, 1.49, 0.045, F.label_card, "Sans-Bold")
-    text("EXTINGUISHER", 0, -0.0125, 1.42, 0.022, F.label_card, "Sans-Bold")
+    box(0, back - 0.006, 1.45, 0.2, 0.012, 0.2, F.enamel_red, 0.002)
+    text("FIRE", 0, back - 0.0125, 1.49, 0.045, F.label_card, "Sans-Bold")
+    text("EXTINGUISHER", 0, back - 0.0125, 1.42, 0.022, F.label_card, "Sans-Bold")
 
 
 def step_stool(h=0.42):

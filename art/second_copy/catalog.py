@@ -1,10 +1,10 @@
-"""The museum's reusable props (art/kit/props/museum.py and exhibits.py) for
-art/kit/contact_sheet.py. Render with:
+"""The museum's reusable props (art/kit/props/museum.py, exhibits.py and
+entrance.py) for art/kit/contact_sheet.py. Render with:
 
     /opt/escape-tools/bin/python art/kit/contact_sheet.py --room art/second_copy --out art/catalog/museum
 """
 
-from props import electronics, exhibits, museum
+from props import electronics, entrance, exhibits, museum
 from props import finishes as F
 from studio import group
 
@@ -108,6 +108,9 @@ def _masonry():
         exhibits.trowel()
 
 
+GUIDES = [(n, name, getattr(F, f"band_{i + 1}")) for i, (n, name) in enumerate((("I", "Land"), ("II", "Trade"), ("III", "Treaties"), ("IV", "Two wars"), ("V", "Industry"), ("VI", "Our century")))]
+
+
 PROPS = [
     ("vitrine", lambda: museum.vitrine()),
     ("document case", lambda: museum.document_case("case-drawer")),
@@ -194,4 +197,11 @@ PROPS = [
     ("wet floor sign", lambda: exhibits.wet_floor_sign()),
     ("delegate desk", lambda: exhibits.delegate_desk()),
     ("plate browser", lambda: exhibits.plate_browser()),
+    ("stone doorway", lambda: entrance.stone_doorway(lines=("BUILT IN 1915", "FOR EVERYONE")), WALL),
+    ("entrance clock", lambda: entrance.entrance_clock(), WALL),
+    ("half-round window", lambda: entrance.lunette(), WALL),
+    ("wall lantern", lambda: entrance.wall_lantern(power=0), WALL),
+    ("hall bench", lambda: entrance.hall_bench()),
+    ("map of the wing", lambda: entrance.wing_map(GUIDES), WALL),
+    ("rack of guides", lambda: entrance.guide_rack(GUIDES), WALL),
 ]

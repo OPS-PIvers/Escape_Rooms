@@ -271,6 +271,19 @@ Boards, cases and period objects from The Second Copy's Galleries I to VI. The s
 | Ground for a painted scale model, cut to a curved shore or path with no jagged steps; a mesh lit by normals you give it | `exhibits.py::cut_sheet`, `shaded` | origin | — | — |
 | Soft-edged cushion block; flat strap along a path | `exhibits.py::pillow`, `strap` | origin | — | — |
 
+### A public building's front doors (`art/kit/props/entrance.py`)
+
+On the same sheet. **Wall** pieces hang on a +Y wall face at y = 0. They use only finishes from `props.finishes`.
+
+| Prop | Function | Placement | Moving parts | Text |
+|---|---|---|---|---|
+| Carved limestone doorway: moulded jambs, fluted pilasters, a lintel deep enough for an exit sign, an inscribed frieze under a dentilled cornice. Returns its half width and the cornice's top | `entrance.py::stone_doorway` | wall, round an opening `w` × `head` | — | `lines` |
+| Big clock in a scrolled stone surround, to stand on a cornice. Returns the dial's centre height | `entrance.py::entrance_clock` | wall, ledge at z = 0 | `name`-hour and `name`-minute items, both at twelve; turn them about the dial's centre | — |
+| Half-round window with a stone arch, keystone and radiating oak sash, for a hole in the wall | `entrance.py::lunette` | wall, sill at z = 0 | glass is item `sky-glass` | — |
+| Bronze wall lantern with six panes and a warm lamp | `entrance.py::wall_lantern` | wall, centre z = 0 | — | — |
+| Oak hall bench with panelled back, slatted arms and leather seat | `entrance.py::hall_bench` | origin, front toward −Y | — | — |
+| Framed plan of a wing (a hall, six galleries, a round end) with a key; the same frame as a rack of folded guides | `entrance.py::wing_map`, `guide_rack` | wall, centre `z` | — | `galleries`, `title`, `foot` |
+
 ## Materials (`art/kit/studio.py`)
 
 Import by name: `from studio import wood, brass, ...`. Make a new one with `material(name, hex, rough, metal, speckle=, micro=, coat=, emit=, velvet=)`; the name decides which close-up detail the game shader adds (see the shader section below).

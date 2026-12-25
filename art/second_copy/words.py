@@ -7,9 +7,9 @@ to write assets/js/second_copy/words.js, which the game shows (and reads
 aloud) when a player examines one. `more` is only in the game's version.
 
 Every line on Dakota and Anishinaabe history, every quotation and every
-Dakota or Ojibwe word here waits for review by the sixth grade team and the
-district's American Indian education staff (DESIGN.md section 9). Sources
-are in DESIGN.md.
+Dakota or Ojibwe word here needs approval before students see it (DESIGN.md
+section 9). What stands here was approved on Dec 24, 2026; a new line needs
+the same. Sources are in DESIGN.md.
 """
 
 import json
