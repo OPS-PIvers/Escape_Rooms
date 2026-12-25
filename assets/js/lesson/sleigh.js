@@ -173,7 +173,7 @@ function tarnished() {
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        float dull = smoothstep(.34, .78, .3 * grains(vSpot * 70.) + .32 * grains(vSpot * 210.) + .38 * grains(vSpot * vec3(26., 820., 26.)));
+        float dull = smoothstep(.36, .8, .5 * grains(vSpot * 55.) + .36 * grains(vSpot * 190.) + .14 * grains(vSpot * vec3(20., 900., 20.)));
         diffuseColor.rgb *= mix(vec3(1.), vec3(.56, .47, .39), dull);`,
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor += .26 * dull;");

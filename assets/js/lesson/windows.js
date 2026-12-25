@@ -59,7 +59,9 @@ export async function glazing(sky) {
         vec3 far = (mix(vec3(-3.9, 0., 0.), vec3(3.9, 3.6, 8.6), step(0., way)) - from) / way;
         vec3 inside;
         if (alive > .5 && kind.r > .5) {
-          vec3 now = textureLod(live, gl_FragCoord.xy / vec2(textureSize(live, 0)) + ripple * .004, 0.).rgb;
+          // The further off you stand, the less a flaw in the glass bends.
+          float bend = .017 / (3.4 + distance(cameraPosition, world));
+          vec3 now = textureLod(live, gl_FragCoord.xy / vec2(textureSize(live, 0)) + ripple * bend, 0.).rgb;
           inside = mix(now / 12.92, pow((now + .055) / 1.055, vec3(2.4)), step(.04045, now));
         } else inside = seen(from + way * min(far.x, min(far.y, far.z)) - vec3(0., 1.35, .85));
         inside *= vec3(.62, .52, .4) * kind.r;

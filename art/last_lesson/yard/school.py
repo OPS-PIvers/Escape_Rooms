@@ -650,6 +650,8 @@ def porch(shop):
             # Cut plumb at the foot, just proud of the fascia it covers.
             foot = reach - 0.001
             shop.board("paint", (s * over, top(0) - 0.08, 0), (s * over, top(foot) - 0.08, foot), 0.15, 0.026, out=(s, 0, 0), side=np.cross((s, 0, 0), slope), wear=0.35, miter=(None, (s * tan, 0)))
+            # The ends of the shingles, on a painted strip that shows from below.
+            shop.board("paint", (s * (over - 0.03), top(0) - 0.009, 0), (s * (over - 0.03), top(reach) - 0.009, reach), 0.01, 0.07, out=(s, 0, 0), side=np.cross((s, 0, 0), slope), wear=0.3)
             shop.board("shingle", (s * (over - 0.03), top(0) + 0.004, 0), (s * (over - 0.03), top(reach) + 0.004, reach + 0.05), 0.016, 0.076, out=(s, 0, 0), side=np.cross((s, 0, 0), slope), wear=0.5)
         # Shingle butts along the eave.
         shingle_edge(shop, -over - 0.045, over + 0.045, eave + 0.008, reach + 0.07, tan, 2)
@@ -675,7 +677,10 @@ def porch(shop):
                 z0, z1 = z0 - 0.04, z1 - 0.035
                 edge = lay(np.stack([gone + (1.05 - gone) * (1 - np.cos(turn)) ** 0.8, z0 + (z1 - z0) * np.sin(turn)], 1),
                            np.stack([1.05 + 0.12 * np.sin(turn), z1 - 0.12 + 0.12 * np.cos(turn)], 1), np.linspace((1.17, z1 - 0.12), (1.178, z0), 14))
-                far = np.stack([np.interp(np.linspace(0, 1, len(edge)), [0, 0.8, 1], [gone, 1.12, 1.178]), np.full(len(edge), z0)], 1)
+                run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(edge, axis=0), axis=1))])
+                run, even = run / run[-1], np.linspace(0, 1, 56)
+                edge = np.stack([np.interp(even, run, edge[:, 0]), np.interp(even, run, edge[:, 1])], 1)
+                far = np.stack([gone + (1.178 - gone) * even, np.full(len(even), z0)], 1)
                 swept(shop, edge, far, top_, 0.066, s, rise=0.22, open_far=False, rows=24)
 
 
@@ -727,7 +732,7 @@ def swept(shop, edge, far, y, deep, s=1, rise=0.5, open_far=True, rows=40, crumb
         out = unit(np.stack([-step[:, 1], step[:, 0]], 1))
         run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
         wave = 0.55 * shop.wander(run, 0.3) + 0.33 * shop.wander(run, 0.11) + 0.12 * shop.wander(run, 0.04)
-        return line + out * (k * wave * np.clip(run / 0.15, 0, 1))[:, None], out
+        return line + out * (k * wave * np.clip(np.minimum(run, run[-1] - run) / 0.15, 0, 1))[:, None], out
 
     edge, out = ragged(np.asarray(edge, float), 0.035)
     far = ragged(np.asarray(far, float), 0.014)[0] if open_far else np.asarray(far, float)
@@ -740,7 +745,7 @@ def swept(shop, edge, far, y, deep, s=1, rise=0.5, open_far=True, rows=40, crumb
     h = deep * (0.3 + 0.7 * climb * climb * (3 - 2 * climb)) * (1 + 0.16 * waves) * rounded(from_edge, 0.03)
     if open_far:
         h = h * rounded(gap(far), 0.055)
-    shop.sheet("snow", np.stack([s * X, y + h - 0.004, Z], -1), density=40)
+    shop.sheet("snow", np.stack([s * X, y + h - 0.004, Z], -1), uv=np.stack([X + 3 * y, Z + 0.6 * h], -1), density=40)
     # Crumbs the broom flicked off it.
     u, v = np.meshgrid(np.linspace(-1, 1, 5), np.linspace(-1, 1, 5), indexing="ij")
     disc = np.stack([u * np.sqrt(1 - v * v / 2), v * np.sqrt(1 - u * u / 2)], -1)
