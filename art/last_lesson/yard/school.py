@@ -874,7 +874,7 @@ def railing(shop, a, b):
     # Bread-loaf handrail over a flat sub-rail.
     cap = section([(-0.034, 0.0), (-0.046, 0.004), (-0.05, 0.012), (-0.048, 0.024), (-0.034, 0.037), (-0.014, 0.043), (0.014, 0.043), (0.034, 0.037), (0.048, 0.024), (0.05, 0.012), (0.046, 0.004), (0.034, 0.0)][::-1], crease=60)
     ks = np.linspace(0, long, max(3, int(long / 0.3)))
-    shop.loft("paint", [pt(t, y1 + 0.032) for t in ks], (0, 1, 0), cap, ends=(False, False), wear=0.6, tint=shop.tone(0.05))
+    shop.loft("paint", [pt(t, y1 + 0.032) for t in ks], (0, 1, 0), cap, ends=(False, False), wear=0.6, tint=shop.tone(0.05), round=True)
     for y, w, h in ((y1, 0.062, 0.032), (y0, 0.062, 0.05)):
         shop.loft("paint", [pt(t, y + h / 2) for t in ks], (0, 1, 0), plank(w, h, 0.004, back=True), ends=(False, False), wear=0.4, tint=shop.tone(0.05))
     n = int(round(long / 0.108))
@@ -1261,7 +1261,7 @@ def fence(shop):
         lean = np.array([r(0.02), 0, r(0.02)])
         ys = np.linspace(-0.2, 1.2 + r(0.02), 8)
         path = np.stack([x + lean[0] * ys, ys, z + lean[2] * ys], 1)
-        shop.loft("rail", path, (0, 0, -1), (at, n), ends=(False, True), scale=1 + 0.05 * np.sin(ys * 4 + ph) - 0.05 * ys, tint=shop.tone(0.25), wear=r(0, 1), side=(1, 0, 0))
+        shop.loft("rail", path, (0, 0, -1), (at, n), ends=(False, True), scale=1 + 0.05 * np.sin(ys * 4 + ph) - 0.05 * ys, tint=shop.tone(0.25), wear=r(0, 1), side=(1, 0, 0), round=True)
         cap = path[-1]
         shop.mound((cap[0], cap[1] - 0.014, cap[2]), 0.09, 0.09, r(0.08, 0.105))
 

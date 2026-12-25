@@ -112,7 +112,7 @@ def drift(shop, x, long, z):
 def side(shop, z, out):
     shop.loft("coach", [(x, 0.306, z) for x in np.linspace(-0.9, 0.9, 7)], (0, 0, 1), bar(0.1, 0.06, 0.006), wear=0.3, tint=shop.tone(0.06))
     arm = through(ARM, 58)
-    shop.loft("coach", flat(arm, z), (0, 0, 1), rod(0.027, 16, 0.92), wear=np.interp(arm[:, 0], [-0.9, -0.7, 0.5, 0.7], [0.55, 0.25, 0.25, 0.6]), tint=shop.tone(0.05))
+    shop.loft("coach", flat(arm, z), (0, 0, 1), rod(0.027, 16, 0.92), wear=np.interp(arm[:, 0], [-0.9, -0.7, 0.5, 0.7], [0.55, 0.25, 0.25, 0.6]), tint=shop.tone(0.05), round=True)
     level = lambda x: np.interp(x, arm[12:46, 0], arm[12:46, 1])
     for x in (-0.26, 0.62):
         shop.loft("coach", [(x, 0.35, z), (x, 0.52, z), (x, level(x) - 0.012, z)], (0, 0, 1), bar(0.044, 0.042, 0.005), ends=(False, False), wear=0.35, tint=shop.tone(0.06))
@@ -123,7 +123,7 @@ def side(shop, z, out):
         top = level(x) - 0.015
         ys = np.linspace(0.58, top, 9)
         q = (ys - 0.58) / (top - 0.58)
-        shop.loft("slat", [(x, y, z) for y in ys], (0, 0, 1), rod(0.0095, 10), ends=(False, False), scale=0.72 + 0.5 * np.sin(PI * q) ** 1.5, tint=shop.tone(0.16), chart=False)
+        shop.loft("slat", [(x, y, z) for y in ys], (0, 0, 1), rod(0.0095, 10), ends=(False, False), scale=0.72 + 0.5 * np.sin(PI * q) ** 1.5, tint=shop.tone(0.16), chart=False, round=True)
     # The post that carries the back.
     foot = np.array([-0.802, 0.32, z])
     shop.loft("coach", [foot + LEAN * t for t in (0, 0.24, 0.48, 0.7)], (0, 0, 1), bar(0.044, 0.044, 0.005), ends=(False, True), wear=0.3, tint=shop.tone(0.06))

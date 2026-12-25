@@ -267,7 +267,7 @@ export async function winter(scene, low, light) {
       ctx.fillRect(0, 0, w, h);
       // Lay the part of the picture between `from` and `to` along the horizon,
       // back to front if they run backwards. Either end can melt into what
-      // lies there already, and so can the sky or the ground of it.
+      // lies there already, and it can be laid for its sky or its land alone.
       const lay = (from, to, at, length, { into = 0, out = 0, sky = false, land = false } = {}) => {
         const piece = document.createElement("canvas");
         piece.width = length * sharp;
@@ -279,17 +279,30 @@ export async function winter(scene, low, light) {
         if (from > to) p.transform(-1, 0, 0, 1, length, 0);
         p.drawImage(field, Math.min(from, to) * fw, 0, Math.abs(to - from) * fw, fh, 0, 0, length, tall);
         p.restore();
-        p.globalCompositeOperation = "destination-in";
-        const melt = (...ends) => {
-          const edge = p.createLinearGradient(...ends);
-          for (let i = 0; i <= 8; i++) edge.addColorStop(i / 8, `rgba(0, 0, 0, ${smoothstep(i / 8, 0, 1)})`);
-          p.fillStyle = edge;
-          p.fillRect(0, 0, length, tall);
-        };
-        if (into) melt(0, 0, into, 0);
-        if (out) melt(length, 0, length - out, 0);
-        if (sky) melt(0, 0.39 * tall, 0, 0.29 * tall);
-        if (land) melt(0, 0.29 * tall, 0, 0.39 * tall);
+        if (into || out || sky || land) {
+          // How much of it shows at each pixel, shaken by a hair: a canvas
+          // keeps whole numbers only, and evenly rounded they'd show as streaks.
+          const veil = document.createElement("canvas"), wide = piece.width, high = piece.height;
+          Object.assign(veil, { width: wide, height: high });
+          const v = veil.getContext("2d"), mask = v.createImageData(wide, high);
+          const across = Array.from({ length: wide }, (_, i) => {
+            const x = (i + 0.5) / sharp;
+            return (into ? smoothstep(x, 0, into) : 1) * (out ? smoothstep(length - x, 0, out) : 1);
+          });
+          let shake = 1;
+          for (let j = 0, k = 3; j < high; j++) {
+            const up = smoothstep((j + 0.5) / high, 0.29, 0.39);
+            const down = 255 * (sky ? 1 - up : land ? up : 1);
+            for (let i = 0; i < wide; i++, k += 4) {
+              shake = (shake * 16807) % 2147483647;
+              mask.data[k] = across[i] * down + (5 * shake) / 2147483647 - 2.5;
+            }
+          }
+          v.putImageData(mask, 0, 0);
+          p.setTransform(1, 0, 0, 1, 0, 0);
+          p.globalCompositeOperation = "destination-in";
+          p.drawImage(veil, 0, 0);
+        }
         for (const x of [at, at - w]) if (x + length > 0) ctx.drawImage(piece, x, y, length, tall);
       };
       const start = 71, scale = 1020;

@@ -168,9 +168,10 @@ class Shop:
     # ---- a section along a path ----
 
     def loft(self, finish, path, out, shape, ends=(True, True), miter=(None, None), bevel=0.0, tint=None, wear=0.0,
-             scale=None, chart=True, density=None, turn_grain=False, side=None):
+             scale=None, chart=True, density=None, turn_grain=False, side=None, round=False):
         """Carry a section along `path`. `out` is which way its front faces.
-        `miter`: how far each end leans, per metre across and out."""
+        `miter`: how far each end leans, per metre across and out. A `round`
+        section is one surface all the way about, and not one for each side."""
         at, facing = shape
         path = np.asarray(path, float)
         k = len(path)
@@ -194,7 +195,14 @@ class Shop:
         # Every flat face is cut from its own place in the scan.
         v = np.zeros(len(at))
         face = np.concatenate([[0], np.cumsum(((facing[1:] - facing[:-1]) ** 2).sum(1) > 0.09)])
-        for f in range(face[-1] + 1):
+        if round:
+            # Back and forth across one plank of the scan.
+            lo, hi = self.strips[finish][self.rng.integers(len(self.strips[finish]))]
+            v[0], way = self.r(lo, hi), 1
+            for i, step in enumerate(np.linalg.norm(np.diff(at, axis=0), axis=1)):
+                way = way if lo <= v[i] + way * step <= hi else -way
+                v[i + 1] = v[i] + way * step
+        for f in range(0 if round else face[-1] + 1):
             on = face == f
             q = at[on]
             far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
