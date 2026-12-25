@@ -15,9 +15,9 @@ from math import atan2, cos, pi, sin, tau
 from mathutils import Vector
 from pathlib import Path
 
-from forms import loft, rrect, sheet
-from props.decor import light_switch, puffer_jacket
-from props import workspace, decor
+from forms import loft, rrect, sheet, spline
+from props.decor import canvas, light_switch, puffer_jacket
+from props import workspace, decor, finishes as F
 from props.electronics import desk_phone as phone, keyboard, laptop, mouse, slim_keyboard, slim_monitor
 from props.seating import task_chair
 from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, ring, text, tube
@@ -65,6 +65,9 @@ PEN = (X1 - 2.2, X1 - D, 6.85, 6.85 + DL)
 DOOR_HINGE = (MY_DOOR[0] + 0.003, Y1 + 0.03)  # the door's hinge line
 SWITCH = (X0, 7.32, 1.22)  # light switch on the south wall, past the open door
 
+# A darker grey laminate for the panels deep under the desk, whose light is spread
+# further (stage.py softness).
+laminate_shade = material("Fog laminate, under the desk", "a6a6a1", 0.42)
 hutch_grey = material("Hutch grey", "c3c4c2", 0.38)
 tack = material("Grey tack fabric", "a7a9a8", 0.92, speckle=80)
 paper = material("Copy paper", "f4f4f0", 0.7)
@@ -79,7 +82,6 @@ frame_oak = material("Frame maple", "c9a372", 0.5)
 maroon = material("Maroon mug", "6e1f2a", 0.3, coat=0.4)
 teal = material("Teal tumbler", "3f8f99", 0.35)
 dad_white = material("White cup", "f2f1ec", 0.3, coat=0.3)
-canvas_edge = material("Canvas edge", "f1ecd9", 0.85, speckle=20)
 sign_red = material("Nub red", "c8262b", 0.4)
 highlighter = material("Highlighter yellow", "f2e43a", 0.4)
 navy = material("Navy tumbler", "22344f", 0.3, 0.6)
@@ -89,7 +91,10 @@ plate = material("Switch plate", "f1f0ea", 0.35)
 
 
 def top(x0, x1, y0, y1):
-    box((x0 + x1) / 2, (y0 + y1) / 2, TOP - 0.015, x1 - x0, y1 - y0, 0.03, laminate, 0.004)
+    # Its rounded edge is let into the wall it stands against: left outside,
+    # it caught the light as a dashed line.
+    back, side = (0.005 if near else 0 for near in (x1 == X1, y1 == YB))
+    box((x0 + x1 + back) / 2, (y0 + y1 + side) / 2, TOP - 0.015, x1 + back - x0, y1 + side - y0, 0.03, laminate, 0.004)
     with group(((x0 + x1) / 2, (y0 + y1) / 2, 0)):
         mark("table", w=x1 - x0, d=y1 - y0, h=TOP)
 
@@ -101,6 +106,8 @@ def post(x, y):
 
 
 DRAWERS = ((0.6, 0.15), (0.44, 0.15), (0.18, 0.33))  # (centre z, height)
+# The fronts, 4 mm apart: any wider and the folders show through the gap.
+FRONTS = ((0.5995, 0.155), (0.4415, 0.153), (0.187, 0.348))
 PULL = 0.28  # how far a drawer slides out (assets/js/media/view.js)
 manila = material("Manila folder", "e3cf9a", 0.75)
 folder_green = material("Hanging folder", "3f6b45", 0.6)
@@ -164,7 +171,7 @@ def pedestal(x, y, rot, first):
             # A rail between the drawers, so the gap over a front shows steel.
             box(0, -0.262, z + h / 2 - 0.006, 0.36, 0.012, 0.018, black_plastic, 0)
             with item(f"office-drawer-{k}"):
-                box(0, -0.279, z, 0.39, 0.012, h - 0.008, laminate_grey, 0.003)
+                box(0, -0.279, FRONTS[j][0], 0.39, 0.012, FRONTS[j][1], laminate_grey, 0.003)
                 box(0, -0.29, z + h / 2 - 0.035, 0.16, 0.012, 0.014, alu, 0.003)
                 side = h - 0.03
                 for sx in (-1, 1):
@@ -217,13 +224,16 @@ def hutch():
         box(X1 - 0.362, yc, 1.5545, 0.02, w - 0.03, 0.049, hutch_grey, 0.004)
         bin_things(k, yc, w)
         with item(f"office-hutch-{k}"):
-            box(X1 - 0.385, yc, HINGE - 0.19, 0.02, w - 0.06, 0.38, hutch_grey, 0.008)
+            # 3 mm of air each side: more showed a black slit from the desk.
+            box(X1 - 0.385, yc, HINGE - 0.187, 0.02, w - 0.052, 0.386, hutch_grey, 0.004)
             cyl(X1 - 0.397, yc, HINGE - 0.34, 0.012, 0.01, chrome, rot=(0, pi / 2, 0))
             if k == 1:
                 with group((X1 - 0.398, y0 + w * 1.5 - 0.1, HINGE - 0.17), rot=(0, 0, -pi / 2)):
                     plane((0, 0, 0), 0.2, 0.27, atlas, UV["schedule"])
     # Tack board and standards.
-    box(X1 - 0.012, mid, 1.2, 0.02, y1 - y0, 0.58, tack, 0.004)
+    # The board runs a few millimetres into the corner: a gap there drew as
+    # a dotted line from across the room.
+    box(X1 - 0.012, (y0 + YB + 0.006) / 2, 1.2, 0.02, YB + 0.006 - y0, 0.58, tack, 0.004)
     for y in (y0 + 0.02, mid, y1 - 0.02):
         box(X1 - 0.008, y, 1.31, 0.016, 0.025, 1.12, silver, 0.003)
     # Sticky notes and a photo pinned to the board: their own piece that
@@ -296,9 +306,9 @@ def blue_mic():
     ball(0, -0.0405, 0.2675, 0.0045, 0.0045, 0.0045, material("Mic light", "ff3020", 0.3, emit=("ff3020", 1.5)))
 
 
-def desk_phone():
+def desk_phone(note=()):
     """The grey VoIP desk phone (props.electronics.desk_phone)."""
-    phone(phone_grey, screen_glow_dim)
+    phone(phone_grey, screen_glow_dim, note=note)
 
 
 def picture_frame(k, w=0.15, h=0.2):
@@ -329,8 +339,9 @@ def binder(m, w=0.27, d=0.3, h=0.042):
     """A ring binder lying shut, its spine toward -X: two boards round a
     rounded spine, the paper a little short of the edges, a spine label and
     the finger ring."""
-    for z in (0.0015, h - 0.0015):
-        box(0.004, 0, z, w - 0.008, d, 0.003, m, 0.0012)
+    # The one it lies on is square: its lower edge would draw as dots.
+    for z, soft in ((0.0015, 0), (h - 0.0015, 0.0012)):
+        box(0.004, 0, z, w - 0.008, d, 0.003, m, soft)
     box(-w / 2 + 0.002, 0, h / 2, 0.004, d, h - 0.002, m, 0.0016)
     for k, (dx, a) in enumerate(((0.012, 0.0), (0.016, 0.012), (0.013, -0.008))):
         box(-dx + 0.004, 0, 0.0095 + 0.0108 * k, w - 0.045, d - 0.024, 0.0106, paper, 0.0006, rot=(0, 0, a))
@@ -407,10 +418,10 @@ def desk_things():
         laptop_on_stand()
     # Keyboard on a gel wrist rest, mouse on its pad.
     with group((X1 - 0.5, ARM_Y + 0.25, TOP), rot=(0, 0, -pi / 2)):
-        keyboard()
-        loft([rrect(0.43, 0.075, 0.03, 5, 0.0, 0, -0.108), rrect(0.43, 0.075, 0.03, 5, 0.014, 0, -0.108), rrect(0.4, 0.06, 0.025, 5, 0.02, 0, -0.108)], rubber, name="Wrist rest")
+        keyboard(legends=True)
+        loft([rrect(0.43, 0.075, 0.03, 9, 0.0, 0, -0.108), rrect(0.43, 0.075, 0.03, 9, 0.014, 0, -0.108), rrect(0.4, 0.06, 0.025, 9, 0.02, 0, -0.108)], F.desk_pad, name="Wrist rest")
     with group((X1 - 0.5, ARM_Y - 0.3, TOP), rot=(0, 0, -pi / 2)):
-        loft([rrect(0.27, 0.22, 0.03, 4, 0.0), rrect(0.27, 0.22, 0.03, 4, 0.004)], rubber, name="Mouse pad")
+        loft([rrect(0.27, 0.22, 0.03, 9, 0.0), rrect(0.27, 0.22, 0.03, 9, 0.004)], F.desk_pad, name="Mouse pad")
         with group((0.0, 0.02, 0.004)):
             mouse()
     # Chrome mic on its tripod, the mini PC with the speaker on top.
@@ -422,11 +433,11 @@ def desk_things():
         with group((0, 0, 0.036 + 0.091), rot=(0, pi / 2, 0)):
             loft([[(z, y, x) for x, y, z in rrect(0.07, 0.07, 0.033, 6, -0.09)], [(z, y, x) for x, y, z in rrect(0.07, 0.07, 0.033, 6, 0.09)]], black_plastic, name="Speaker")
     # The desk phone, angled toward the chair.
-    with item("office-phone"), group((X1 - 0.3, ARM_Y - 0.62, TOP + 0.022), rot=(0, 0, -pi / 2 + 0.25)):
-        desk_phone()
+    with item("office-phone"), group((X1 - 0.3, ARM_Y - 0.62, TOP), rot=(0, 0, -pi / 2 + 0.25)):
+        desk_phone(note=("VOICEMAIL", "1 new message", "Dale"))
     # A closed Chromebook beside it, and a tablet near the corner.
     with group((X1 - 0.45, 6.97, TOP)):
-        laptop(open_=False)
+        laptop(open_=False, tag="MC-014")
     with group((X1 - 0.5, 9.0, TOP), rot=(0, 0, 0.5)):
         loft([rrect(0.252, 0.182, 0.012, 3, 0.001), rrect(0.26, 0.19, 0.015, 3, 0.004), rrect(0.26, 0.19, 0.015, 3, 0.012)], black_plastic, name="Tablet case")
         box(0, 0, 0.0125, 0.22, 0.155, 0.001, screen_dark, 0)
@@ -465,10 +476,12 @@ def desk_things():
     for k in range(4):
         y = ARM_Y+.018*k
         away = .014 + .0075*k
-        tube([(X1-.254,y+.13,.996),(X1-.09,ARM_Y+.07+.008*k,.93),(X1-away,ARM_Y+.085,TOP+.09),
-              (X1-away,ARM_Y+.13,TOP+.006),(X1-away,8.13,TOP+.004),(X1-away-.012,8.2+.018*k,TOP+.012),
-              (X1-.094,8.2+.028*k,TOP+.018)],
-             .003,rubber,bezier=True)
+        run = spline([(X1-.254,y+.13,.996),(X1-.09,ARM_Y+.07+.008*k,.93),(X1-away,ARM_Y+.085,TOP+.09),
+                      (X1-away,ARM_Y+.13,TOP+.004),(X1-away,8.13,TOP+.004),(X1-away-.012,8.2+.018*k,TOP+.012),
+                      (X1-.094,8.2+.028*k,TOP+.018)], 8, closed=False)
+        # They lie on the desk: a smooth curve through these points dips
+        # below it, and the cords looked cut off.
+        tube([(a,b,max(c,TOP+.0034)) for a,b,c in run],.003,rubber)
     # Papers, a legal pad with a highlighter and a pen on the peninsula.
     with item("office-papers"):
         px = PEN[0] + 0.45
@@ -505,8 +518,8 @@ def desk():
         pedestal(PEN[0] + 0.3, PEN[3] - 0.3, pi, 0)
         pedestal(LEG[0] + 0.55, LEG[2] + 0.3, 0, 3)
         # Modesty panels under the run and the leg, against the walls.
-        box(X1 - 0.03, (RUN[2] + YB) / 2, 0.42, 0.02, YB - RUN[2] - 0.1, 0.5, laminate_grey, 0.002)
-        box((LEG[0] + LEG[1]) / 2, YB - 0.03, 0.42, LEG[1] - LEG[0], 0.02, 0.5, laminate_grey, 0.002)
+        box(X1 - 0.03, (RUN[2] + YB) / 2, 0.42, 0.02, YB - RUN[2] - 0.1, 0.5, laminate_shade, 0)
+        box((LEG[0] + LEG[1]) / 2, YB - 0.03, 0.42, LEG[1] - LEG[0], 0.02, 0.5, laminate_shade, 0)
     hutch()
     # The things on the desk count as the desk: clicking one inspects it,
     # and they get the desk's finer light texels.
@@ -538,7 +551,7 @@ def walls():
     for x,y,angle in ((X0+.002,8.2,pi/2),(X1-.002,6.6,-pi/2),(LEG[0]-.3,YB-.002,0),
                       (6.35,YF+.002,pi)):
         with group((x,y,.395),rot=(0,0,angle)):
-            workspace.outlet(black_plastic)
+            workspace.outlet()
     # Ceiling vent: a square diffuser.
     from shared import HEIGHT
 
@@ -552,9 +565,8 @@ def walls():
     # The two painted canvases on the north wall, by the window corner.
     with item("office-quixote"):
         for key, z in (("quixote-blue", 1.74), ("quixote-cream", 1.13)):
-            with group((X1 - 0.035, 6.6, z), rot=(0, 0, -pi / 2)):
-                plane((0, -0.001, 0), 0.4, 0.5, atlas, UV[key])
-                box(0, 0.017, 0, 0.4, 0.034, 0.5, canvas_edge, 0.002)
+            with group((X1 - 0.002, 6.6, z), rot=(0, 0, -pi / 2)):
+                canvas(0.406, 0.508, (atlas, UV[key]))
 
 
 def door_side():

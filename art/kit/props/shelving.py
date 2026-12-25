@@ -14,7 +14,7 @@ from math import pi, tau
 from random import Random
 
 from forms import loft, rrect
-from studio import box, brass, cyl, group, item, lathe, linen, mark, material, paper, plane, ring, text, up_close
+from studio import box, brass, cyl, group, item, lathe, linen, mark, material, mesh, paper, plane, ring, text, up_close
 
 from props import art
 from props import finishes as F
@@ -167,27 +167,57 @@ def easel(bw, back=0.0):
     box(0,-.009,.009,bw*.72,.005,.018,F.grey_plastic,.001)
 
 
-def cover_stand(key, size=1.0, copies=1, boards=None):
-    """A book face out on its easel, cover toward -Y: the registered
-    picture 'cover.<key>', bound in boards[key] (books.JACKETS). A second
-    copy waits behind the first, not quite square to it."""
+def picture_ledge(w=2.0, d=.115, wood="maple"):
+    """A shallow wall ledge for books shown face out: a back plate screwed to
+    the wall (at y = 0), a shelf whose top is at z = 0, and a low lip in
+    front to keep them in."""
+    m = _wood(wood)
+    box(0, -.008, .035, w, .016, .106, m, .003)
+    box(0, -.016 - (d - .016) / 2, -.009, w, d - .016, .018, m, .002)
+    box(0, -d - .006, .003, w, .012, .042, m, .003)
+    for k in range(max(2, round(w / .6))):
+        x = w * ((k + .5) / max(2, round(w / .6)) - .5)
+        cyl(x, -.0165, .074, .0042, .002, F.silver, n=16, rot=(pi / 2, 0, 0))
+
+
+def faced_book(key, size=1.0, boards=None, back=False):
+    """A book standing face out, cover toward -Y: separate boards, spine,
+    inset page block and the registered picture 'cover.<key>', bound in
+    boards[key] (books.JACKETS). back adds the library's barcode label
+    behind, for one that is seen from there too."""
     bw, bh = .204*size, .278*size
     cloth = F.poly_navy
     if boards and key in boards:
         cloth = jackets()[JACKETS.index(boards[key])]
-    back = .034*(copies-1)
-    # Folded display easel and the book, with separate boards,
-    # spine, inset page block and printed front.
-    easel(bw, back)
+    # The page block: top, foot and fore edge, the three sides that show.
+    # Its texture coordinates give the depth between the boards in metres
+    # and .25, which tells a room's shader that these leaves stand up.
+    r, lo, hi = bw/2-.004, .004, bh-.004
+    ring = [(-r,lo), (r,lo), (r,hi), (-r,hi)]
+    mesh("Pages", [(x,y,z) for y in (.003,.029) for x,z in ring], [(0,4,5,1),(1,5,6,2),(2,6,7,3)], F.pages,
+         uv=[(y,.25) for y in (.003,.029) for _ in ring])
+    for side in (.001, .03):
+        box(0,side,bh/2,bw,.004,bh,cloth,.001)
+    box(-bw/2+.001,.016,bh/2,.004,.031,bh,cloth,.001)
+    pic = art.get("cover." + key)
+    if pic:
+        plane((0,-.0015,bh/2),bw-.003,bh-.004,pic[0],pic[1])
+    if back:
+        with group((0,.0322,bh-.034), rot=(0,0,pi)):
+            box(0,0,0,.062,.0006,.030,F.label_white,0)
+            bars = [(-.024,.0012),(-.021,.0024),(-.0165,.0012),(-.013,.003),(-.008,.0012),(-.005,.0018),(-.001,.003),
+                    (.004,.0012),(.0075,.0024),(.012,.0012),(.0145,.003),(.0195,.0018),(.0235,.0012)]
+            mesh("Barcode", [(x+s*t/2,-.0005,z) for x,t in bars for s,z in ((-1,-.006),(1,-.006),(1,.010),(-1,.010))],
+                 [tuple(range(4*k,4*k+4)) for k in range(len(bars))], F.black_plastic)
+
+
+def cover_stand(key, size=1.0, copies=1, boards=None, back=False):
+    """A book face out on its display easel, cover toward -Y. A second copy
+    waits behind the first, not quite square to it."""
+    easel(.204*size, .034*(copies-1))
     for c in range(copies):
         with group((.011*c,.034*c,.005+.0035*c),rot=(-.21,0,0)):
-            box(0,.016,bh/2,bw-.008,.025,bh-.008,F.pages,.001)
-            for side in (.001, .03):
-                box(0,side,bh/2,bw,.004,bh,cloth,.001)
-            box(-bw/2+.001,.016,bh/2,.004,.031,bh,cloth,.001)
-            pic = art.get("cover." + key)
-            if pic:
-                plane((0,-.0015,bh/2),bw-.003,bh-.004,pic[0],pic[1])
+            faced_book(key, size, boards, back and c == copies-1)
 
 
 def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons", "field", "signal"), wood="maple", rng=None, card=True,
@@ -212,16 +242,17 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
     # Grey laminate on the shelves, turned down over the front edge.
     for z in (base, middle):
         box(0, .001, z+.0012, w-.04, d-.018, .0024, F.frame_grey, 0)
-        box(0, -d/2+.0072, z-.0085, w-.04, .0034, .0215, F.frame_grey, .001)
+        # Its back edge lies under the top sheet: a gap between the two is
+        # a dark dashed line from across the room.
+        box(0, -d/2+.0085, z-.0085, w-.04, .006, .0215, F.frame_grey, .001)
     cols = max(2, round(w/.69))
     pitch = (w-.038)/cols
     for k in range(1,cols):
         x = -(w-.038)/2 + k*pitch
-        # Separate cases pushed together: two side panels at each joint,
-        # flush with the ends and running to the floor, edges banded.
-        for s in (-1,1):
-            box(x+s*.0097,-.001,(h-.025)/2,.019,d-.006,h-.026,m,.001)
-            box(x+s*.0097,-d/2+.0013,(h-.025)/2,.017,.0012,h-.03,m,0)
+        # Bays bolted side to side, one stile over the pair of panels: the
+        # joint between two narrow edges broke up into dashes at a distance.
+        box(x,-.001,(h-.025)/2,.0384,d-.006,h-.026,m,0)
+        box(x,-d/2+.0011,(h-.025)/2,.0388,.0022,h-.026,m,.0006)
     # Each title is on show once: a library doesn't face out three copies
     # of one book. The rest of each compartment holds books, spines out.
     top, *titles = keys
@@ -231,9 +262,9 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
         rows = [[int((k, row) in slots[:len(titles)]) for k in range(cols)] for row in range(2)]
     start = rng.randrange(2)
 
-    def display(x, y, z, key, size=1.0, copies=1, turn=0.0):
+    def display(x, y, z, key, size=1.0, copies=1, turn=0.0, back=False):
         with group((x,y,z), rot=(0,0,turn)):
-            cover_stand(key, size, copies, boards)
+            cover_stand(key, size, copies, boards, back)
 
     queue = list(titles)
     for k in range(cols):
@@ -261,7 +292,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
     if w>1.45 and card:
         with group((0,-.106,h)):
             flat(-w/2+.25, 3, .203, rng)
-        display(w/2-.26, -.046,h, top,1.04)
+        display(w/2-.26, -.046,h, top,1.04, back=True)
         # A stiff folded tent card above the book the staff picked.
         with group((.10,-.025,h)):
             with group(rot=(-.12,0,0)):
@@ -271,7 +302,7 @@ def face_out_shelf(w=1.6, h=1.05, d=0.36, keys=("lighthouse", "winter", "moons",
                     text(label,0,-.0018,z,sz,F.poly_navy,"Sans-Bold")
             box(0,.04,.082,.225,.002,.164,F.pages,0,rot=(.12,0,0))
     else:
-        display(.18,-.05,h,top)
+        display(.18,-.05,h,top, back=True)
 
 
 def game_shelf(w=1.0, d=0.36, h=0.92, wood="maple", rng=None):

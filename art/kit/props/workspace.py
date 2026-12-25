@@ -55,7 +55,9 @@ def book_truck():
         box(0, -.0105, z, .82, .321, .021, F.honey, .004)
         # Well down into the shelf: its rolled edge right at the top drew as dots.
         box(0, .158, z+.085, .82, .024, .190, F.honey, .003)
-        box(0, -.163, z+.024, .82, .018, .041, F.honey, .003)
+        # The lip covers the shelf's whole front edge: stopping halfway down it
+        # left a step of a millimetre that drew as a dotted line.
+        box(0, -.163, z+.01625, .82, .018, .0565, F.honey, .003)
         box(0, -.155, z-.033, .819, .019, .067, F.honey, .002)
 
 

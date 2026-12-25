@@ -15,6 +15,24 @@ from mathutils import Vector
 from studio import mesh
 
 
+def spline(points, n=6, closed=True):
+    """A smooth curve through 2D or 3D points (Catmull-Rom)."""
+    P = [Vector(p) for p in points]
+    count = len(P)
+    out = []
+    for i in range(count if closed else count - 1):
+        def at(k):
+            return P[k % count] if closed else P[min(max(k, 0), count - 1)]
+
+        a, b, c, d = at(i - 1), at(i), at(i + 1), at(i + 2)
+        for k in range(n):
+            t = k / n
+            out.append(tuple(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3)))
+    if not closed:
+        out.append(tuple(P[-1]))
+    return out
+
+
 def rrect(w, d, r, n=4, z=0.0, cx=0.0, cy=0.0):
     """Ring of points round a w x d rectangle with corner radius r,
     counter-clockwise seen from +Z, n points per corner."""

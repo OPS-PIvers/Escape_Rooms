@@ -56,6 +56,17 @@ class Rules:
     # it a wall's neighbours round differently and pinholes sparkle along
     # the join.
     welded = frozenset()
+    # Metres. Positions are 16-bit steps across each piece, so a keycap is
+    # stored to the thousandth of a millimetre. Nothing is stored finer than
+    # this, and a room file with many small pieces packs smaller for it.
+    finest = 0.0
+    # Evens out a tint that wavers by one step in 255 from texel to texel on
+    # the light charts: rounding, not light, and a third of their size.
+    settle_tint = False
+    # Metres. Light charts that meet on one flat wall are traced apart, and
+    # differ by a step or two at the join: a faint line in a dim room. Both
+    # sides are brought to one value there, over this far. 0 leaves them.
+    stitch = 0.0
 
     def in_preview(self, obj, name, p):
         """Whether a part is drawn while moving on slow devices."""
@@ -81,6 +92,12 @@ class Rules:
         """How far (metres) to spread the light over a piece's upright faces,
         where a crowd of overlapping leg shadows would read as stains."""
         return 0.0
+
+    def stands_free(self, name, mat):
+        """Whether a softened piece's faces end at their own edges (a panel
+        under a desk) instead of running on into the next, as a wall's do.
+        Their light is then spread right up to the edge."""
+        return False
 
     def softness_below(self, name, mat):
         """The same for faces that look down, such as a ceiling."""

@@ -13,7 +13,7 @@ from random import Random
 
 from mathutils import Euler, Vector, geometry, noise
 
-from forms import loft, rrect, sheet
+from forms import loft, rrect, sheet, spline
 from studio import (
     aged,
     ball,
@@ -110,24 +110,6 @@ def grained(o):
         across = ((p[b] - lo[b]) + (p[c] - lo[c])) / (size[b] + size[c])
         layer.data[loop.index].uv = (u + du * (p[a] - lo[a]) / size[a], v + dv * across)
     return o
-
-
-def spline(points, n=6, closed=True):
-    """A smooth curve through 2D or 3D points (Catmull-Rom)."""
-    P = [Vector(p) for p in points]
-    count = len(P)
-    out = []
-    for i in range(count if closed else count - 1):
-        def at(k):
-            return P[k % count] if closed else P[min(max(k, 0), count - 1)]
-
-        a, b, c, d = at(i - 1), at(i), at(i + 1), at(i + 2)
-        for k in range(n):
-            t = k / n
-            out.append(tuple(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3)))
-    if not closed:
-        out.append(tuple(P[-1]))
-    return out
 
 
 def plate(outline, thick, m, holes=(), bevel=0.0008, crisp=False):
