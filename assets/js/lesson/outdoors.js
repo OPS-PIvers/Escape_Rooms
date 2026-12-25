@@ -41,7 +41,7 @@ const SOFT = `
     if (count < .5) return 1.;
     // Where the light only skims a slope, the map's own steps are drawn out
     // long, so they need more smoothing.
-    float least = mix(.036, .0075, smoothstep(.02, .27, dot(faces, SUN_Z)));
+    float graze = dot(faces, SUN_Z), least = mix(mix(.036, .014, smoothstep(.02, .2, graze)), .0075, smoothstep(.25, .6, graze));
     float blur = clamp((at.z - sum / count) * SUN_SPAN.z * .0056, least, .13);
     float lit = 0.;
     for (int i = 0; i < 28; i++) {
@@ -221,11 +221,17 @@ export function outdoors(material, { chart, full, relief, size = 1, depth = 1, s
   return material;
 }
 
-// The same indirect light for the snow of the yard, looked down on from above.
+// A small piece of photographed snow, laid with every other one the other way
+// round, and twice over at a slant so that no mirrored corner shows.
+export const CRUST = (at) => `mix(texture2D(relief, ${at}).xyz, texture2D(relief, mat2(.8, .6, -.6, .8) * ${at} * .73 + .37).xyz, .5)`;
+
+// The same indirect light for the snow of the yard, looked down on from above,
+// and the relief of that snow.
 export async function groundLight() {
-  const [ground, about] = await Promise.all([picture("ground.webp", false), fetch(asset("assets/lesson/school/ground.json")).then((r) => r.json())]);
+  const [ground, relief, about] = await Promise.all([picture("ground.jpg", false), picture("snow-relief.jpg", false), fetch(asset("assets/lesson/school/ground.json")).then((r) => r.json())]);
+  relief.wrapS = relief.wrapT = T.MirroredRepeatWrapping;
   ground.wrapS = ground.wrapT = T.ClampToEdgeWrapping;
   ground.flipY = false;
   ground.anisotropy = getAnisotropy();
-  return { ground, ...about };
+  return { ground, relief, ...about };
 }

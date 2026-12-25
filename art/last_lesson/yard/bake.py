@@ -4,7 +4,7 @@
     /opt/escape-tools/bin/python art/last_lesson/yard/bake.py /tmp/yard.json [--rays 512]
 
 Writes assets/lesson/school/: school.bin (the model), light.webp (its light
-chart: sky, bounce and lamplight, without the sun) and ground.webp (the same
+chart: sky, bounce and lamplight, without the sun) and ground.jpg (the same
 for the snow of the yard).
 """
 
@@ -225,10 +225,10 @@ def main():
     image = light_school(world, parts, a.rays)
     Image.fromarray(image).save(a.out / "light.webp", quality=92, method=6)
     snow, open_sky = light_ground(world, a.rays)
-    Image.fromarray(snow).save(a.out / "ground.webp", quality=90, method=6)
+    Image.fromarray(snow).save(a.out / "ground.jpg", quality=96, subsampling=0)
     (a.out / "ground.json").write_text(json.dumps(dict(full=FULL, open=np.round(open_sky, 4).tolist())) + "\n")
     write_model(shop, a.out / "school.bin", image.shape[0])
-    for f in ("school.bin", "light.webp", "ground.webp"):
+    for f in ("school.bin", "light.webp", "ground.jpg"):
         print(f"{f}: {(a.out / f).stat().st_size / 1e6:.2f} MB")
 
 

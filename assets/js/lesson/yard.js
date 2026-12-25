@@ -40,7 +40,7 @@ export async function schoolyard(low, sound, toast, exit) {
   const scene = new T.Scene();
   const light = await groundLight();
   const [snow, sled] = await Promise.all([winter(scene, low, light), timber().then((materials) => sleigh(scene, materials))]);
-  const glass = await schoolhouse(scene, scene.background, low);
+  const glass = await schoolhouse(scene, scene.background, low, light.relief);
   const body = scene.children.filter((part) => part.userData.action === "sleigh");
   const door = new T.Mesh(new T.BoxGeometry(1.32, 2.26, 0.34), new T.MeshBasicMaterial({ visible: false }));
   door.position.set(0, 1.58, 5.95);

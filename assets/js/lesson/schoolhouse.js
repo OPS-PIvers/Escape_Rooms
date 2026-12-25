@@ -3,7 +3,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { add, mesh, canvasMap, paperTooth, printed, standard, getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
-import { loadSchool, outdoors, picture } from "./outdoors.js";
+import { CRUST, loadSchool, outdoors, picture } from "./outdoors.js";
 import { GRAINS } from "./grains.js";
 import { glazing } from "./windows.js";
 
@@ -23,15 +23,24 @@ const PAINT = `
   ${GRAINS}
   float lum(vec3 c) { return dot(c, vec3(.3, .6, .1)); }
   // One pace and a half of old paint, laid along the boards from a new place
-  // every couple of feet, so that no flake comes round again.
-  vec4 strewn(sampler2D from, vec2 at, float k) {
-    float i = floor(k), f = k - i;
+  // every couple of feet and every other time end for end, so that no flake
+  // comes round again. \`leans\` is for a relief, which must be turned with it.
+  vec4 laid(sampler2D from, vec2 at, vec2 dx, vec2 dy, float i, float leans) {
+    vec2 way = vec2(mod(i, 2.) < .5 ? 1. : -1., 1.);
+    vec4 c = textureGrad(from, at * way + vec2(.618 * i + .37 * fract(i * .7548), 0.), dx * way, dy * way);
+    if (leans * way.x < 0.) c.x = 1. - c.x;
+    return c;
+  }
+  vec4 strewn(sampler2D from, vec2 at, float k, float leans) {
     vec2 dx = dFdx(at), dy = dFdy(at);
-    return mix(textureGrad(from, at + vec2(.618 * i, 0.), dx, dy), textureGrad(from, at + vec2(.618 * i + .618, 0.), dx, dy), smoothstep(.4, .6, f));
+    return mix(laid(from, at, dx, dy, floor(k), leans), laid(from, at, dx, dy, floor(k) + 1., leans), smoothstep(.4, .6, fract(k)));
   }`;
-const STREWN = "float spot = 5. * grains(vStands * vec3(1.5, .8, 1.5) + 3.);\nvec3 graven = strewn(relief, vScan, spot).xyz;";
+// Sun that only skims a rail or a sill would make boulders of every flake.
+const STREWN = `float spot = 5. * grains(vStands * vec3(1.5, .8, 1.5) + 3.);
+  vec3 graven = strewn(relief, vScan, spot, 1.).xyz;
+  graven.xy = mix(graven.xy, vec2(.5), .6 * smoothstep(.25, .8, vFaces.y));`;
 const FLAKES = `
-  vec3 scan = strewn(map, vScan, spot).rgb;
+  vec3 scan = strewn(map, vScan, spot, 0.).rgb;
   float bright = lum(scan);
   // Whole stretches of it have held.
   float held = smoothstep(.3, .68, .65 * grains(vStands * vec3(2.3, 3.1, 2.3) + 7.) + .35 * grains(vStands * 7.7));
@@ -40,7 +49,12 @@ const FLAKES = `
   float gone = smoothstep(edge - soft, edge + soft, bright) * smoothstep(.02, .3, worn);
   float film = clamp(pow(bright / .135, .55), .55, 1.25);
   vec3 bare = vec3(.25, .215, .18) * (.4 + 1.1 * bright);
-  diffuseColor.rgb = mix(coat * mix(1., film, .55), bare, gone) * vWeather.rgb;`;
+  // Rain has washed it down in streaks, and splashed it grey near the ground.
+  float upright = 1. - smoothstep(.3, .8, abs(vFaces.y));
+  float runs = grains(vStands * vec3(21., .9, 21.)) * .6 + grains(vStands * vec3(57., 1.7, 57.)) * .4;
+  float splashed = (1. - smoothstep(.35, 1.15, vStands.y + .5 * runs)) * upright;
+  vec3 washed = mix(vec3(1.), vec3(.86, .845, .81), upright * smoothstep(.45, .8, runs)) * mix(vec3(1.), vec3(.84, .82, .78), splashed);
+  diffuseColor.rgb = mix(coat * mix(1., film, .32) * washed, bare, gone) * vWeather.rgb;`;
 
 // The boards on the walls also carry the line of shade under each lap: an
 // eighth of an inch that the sun can't reach and the underside of the board
@@ -49,7 +63,7 @@ const FLAKES = `
 const LAPPED = `${FLAKES}
   if (vChart.x > 0.) {
     // Plain paint along the edge, where chips would only be specks.
-    if (vGlow.g > 0.) diffuseColor.rgb = coat * vWeather.rgb;
+    if (vGlow.g > 0.) diffuseColor.rgb = coat * washed * vWeather.rgb;
     const vec3 SHADE = vec3(.52, .54, .6);
     // Up the board, on past the next one's edge and out along its underside.
     vec3 look = vStands - cameraPosition;
@@ -77,8 +91,8 @@ const LETTERS = (map) => ({
   uniforms: { letters: { value: map } },
 });
 
-export async function schoolhouse(scene, sky, low) {
-  const [{ sets, full }, chart, paint, paintRelief, wood, woodRelief, stone, stoneRelief, brick, brickRelief, bead, beadRelief, snowRelief, glass] = await Promise.all([
+export async function schoolhouse(scene, sky, low, snowRelief) {
+  const [{ sets, full }, chart, paint, paintRelief, wood, woodRelief, stone, stoneRelief, brick, brickRelief, bead, beadRelief, glass] = await Promise.all([
     loadSchool(),
     picture("light.webp", false),
     picture("paint.webp"), picture("paint-relief.jpg", false),
@@ -86,7 +100,6 @@ export async function schoolhouse(scene, sky, low) {
     picture("stone.webp"), picture("stone-relief.jpg", false),
     picture("brick.webp"), picture("brick-relief.jpg", false),
     picture("bead.webp"), picture("bead-relief.jpg", false),
-    picture("snow-relief.jpg", false),
     glazing(sky),
   ]);
   chart.wrapS = chart.wrapT = T.ClampToEdgeWrapping;
@@ -94,9 +107,6 @@ export async function schoolhouse(scene, sky, low) {
   chart.minFilter = T.LinearFilter;
   chart.anisotropy = 1;
   chart.flipY = false;
-  // A small piece of snow, laid with every other one the other way round, and
-  // twice over at a slant so that no mirrored corner shows.
-  snowRelief.wrapS = snowRelief.wrapT = T.MirroredRepeatWrapping;
   const base = { chart, full, low };
   const scanned = (map, relief, size, more = {}, tint = "vec3(1.)") =>
     outdoors(standard(0xffffff, 0, 1, { map }), {
@@ -127,7 +137,7 @@ export async function schoolhouse(scene, sky, low) {
       vec3 fired = texture2D(map, vScan).rgb;
       diffuseColor.rgb = mix(vec3(dot(fired, vec3(.35, .5, .15))), fired, .74) * vec3(.7, .64, .62) * vWeather.rgb;` }),
     bead: scanned(bead, beadRelief, 1.8, { key: "bead" }, "vec3(1.3, 1.62, 1.8)"),
-    snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 0.45, depth: 1.05, key: "snow", graven: "vec3 graven = mix(texture2D(relief, vScan).xyz, texture2D(relief, mat2(.8, .6, -.6, .8) * vScan * .73 + .37).xyz, .5);", surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
+    snow: outdoors(standard(0xffffff, 0, 1), { ...base, relief: snowRelief, size: 0.45, depth: 1.05, key: "snow", graven: `vec3 graven = ${CRUST("vScan")};`, surface: "diffuseColor.rgb = vec3(.86, .87, .89);" }),
     // Galvanised, and dulled in patches; rust has started along the laps.
     tin: plain(0x8d9196, 0.45, 0.55, {}, "tin", `
       float cloud = grains(vStands * vec3(2.1, 6., 6.) + 5.) * .6 + grains(vStands * vec3(9., 14., 14.)) * .4;

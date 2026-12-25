@@ -27,11 +27,11 @@ const rand = seeded(1957);
 const jog = (by) => (rand() - 0.5) * 2 * by;
 function pony(way, long) {
   // Left and right in turn, each hind foot comes down in the fore foot's own
-  // print or a little short of it.
+  // print, or now and then a good way short of it.
   const stride = 1.18;
   for (let i = 0; i * stride < 2 * long; i++) {
     const side = i % 2 ? 1 : -1, fore = (i * stride) / 2 + jog(0.04);
-    for (const [back, out] of [[0, 0.088], [0.11 + jog(0.13), 0.08 + jog(0.02)]]) {
+    for (const [back, out] of [[0, 0.088], [rand() < 0.84 ? 0 : 0.27 + jog(0.03), 0.075 + jog(0.02)]]) {
       const at = fore - back;
       if (at < 0 || at > long) continue;
       const [x, z, turn] = way(at);
@@ -65,7 +65,7 @@ for (let i = 0; i * 0.39 < far - 0.5; i++) {
 // A hoof that came down on another's print has wiped it out, and so have your
 // own boots.
 const apart = ([x, z], [px, pz]) => Math.hypot(x - px, z - pz);
-walk = walk.filter((print, i) => !walk.slice(i + 1).some((later) => apart(print, later) < 0.075) && !yours.some((foot) => apart(print, foot) < 0.21));
+walk = walk.filter((print, i) => !walk.slice(i + 1).some((later) => apart(print, later) < 0.13) && !yours.some((foot) => apart(print, foot) < 0.21));
 
 // How far a point of the snow's surface has been pressed down, in metres. The
 // prints' own outlines are cut in the shader.
@@ -138,5 +138,4 @@ float trail(vec2 p, float soft) {
   }
   // Lost with the runners' tracks in the snow that has blown over the field.
   return (deep - heaped * (1. - min(1., deep))) * (1. - smoothstep(9., 14.2, -p.x));
-}
-float pit(vec2 p, float soft) { return boot(p, soft) + trail(p, soft); }`;
+}`;
