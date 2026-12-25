@@ -39,19 +39,17 @@ export function spindle(geometry) {
   return cut(geometry, (i, p) => [p.getY(i), p.getX(i), p.getZ(i)], []);
 }
 
-// `paint` lays colour over the wood; where hands, boots and rope have been,
-// the wood is back.
-export function joinery(grain, tint, paint) {
-  const material = standard(tint, 0, paint ? 0.46 : 0.4);
+// Varnished, and worn back to bare wood by hands.
+export function joinery(grain, tint) {
+  const material = standard(tint, 0, 0.4);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.grain = { value: grain };
-    if (paint) shader.uniforms.coat = { value: new T.Color(paint) };
     shader.vertexShader = shader.vertexShader
       .replace("void main() {", "attribute vec3 laid;\nattribute vec3 faced;\nattribute vec4 measure;\nvarying vec3 vLaid;\nvarying vec3 vFaced;\nvarying vec4 vMeasure;\nvoid main() {\n  vLaid = laid; vFaced = faced; vMeasure = measure;");
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        `uniform sampler2D grain;${paint ? "\nuniform vec3 coat;" : ""}
+        `uniform sampler2D grain;
         varying vec3 vLaid; varying vec3 vFaced; varying vec4 vMeasure;${GRAINS}
         void main() {`,
       )
@@ -77,22 +75,12 @@ export function joinery(grain, tint, paint) {
         if (vMeasure.x > 0.) rim = .5 * vMeasure.xyz - abs(vLaid);
         float brink = min(min(rim.y + side.y, rim.z + side.z), rim.x + side.x);
         float knocked = grains(vLaid * vec3(38., 90., 90.) + seed * 13.);
-        ${
-          paint
-            ? `// Brushed coach paint, thin on the arrises and chipped where it's knocked.
-        float brush = grains(vec3(vLaid.x * 9., across * 420., seed * 3.));
-        float chip = max((1. - smoothstep(.0012, .0052, brink)) * smoothstep(.44, .56, knocked), smoothstep(.81, .85, .55 * knocked + .45 * grains(vLaid * vec3(150., 210., 210.) + seed)));
-        vec3 painted = coat * (.86 + .16 * brush + .24 * (patchy - .5)) * (.93 + .09 * fibre);
-        painted = mix(painted, painted * vec3(1.22, 1.36, 1.36), .3 * (1. - smoothstep(.001, .007, brink)));
-        float bare = chip;
-        diffuseColor.rgb = mix(painted, timber * .5, chip);`
-            : `// Varnish, amber in the joints and trodden through to grey-white wood.
+        // Varnish, amber in the joints and trodden through to grey-white wood.
         float worn = smoothstep(.62, .92, patchy + .16 * fibre * near) * step(.5, side.y + side.z);
         float bare = .75 * worn;
         timber *= mix(vec3(1.), vec3(.55, .42, .32), .7 * (1. - smoothstep(.0, .005, brink)) * (1. - .6 * smoothstep(.45, .6, knocked)));
         timber = mix(timber, dot(timber, vec3(.3, .59, .11)) * vec3(1.24, 1.12, .92), .36 * worn);
-        diffuseColor.rgb = timber * mix(1., .72, (1. - smoothstep(0., .05, rim.x)) * step(.001, vMeasure.x));`
-        }`,
+        diffuseColor.rgb = timber * mix(1., .72, (1. - smoothstep(0., .05, rim.x)) * step(.001, vMeasure.x));`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
@@ -103,7 +91,7 @@ export function joinery(grain, tint, paint) {
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
         {
-          float lift = (${paint ? ".00016 * hard + .0002 * brush - .0005 * chip" : ".00034 * hard + .00012 * fibre - .0002 * pore"});
+          float lift = .00034 * hard + .00012 * fibre - .0002 * pore;
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
           vec3 r1 = cross(py, normal), r2 = cross(normal, px);
           float det = dot(px, r1) * faceDirection;
@@ -112,6 +100,6 @@ export function joinery(grain, tint, paint) {
         }`,
       );
   };
-  material.customProgramCacheKey = () => (paint ? "painted joinery" : "varnished joinery");
+  material.customProgramCacheKey = () => "varnished joinery";
   return material;
 }

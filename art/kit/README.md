@@ -9,6 +9,7 @@ These are the shared tools behind Night Shift's set, and any later room built th
 | `rules.py` | Default export rules. A room overrides them in its `stage.py` |
 | `export.py` | Builds a room, bakes its light and writes the `.bin` |
 | `irradiance.cpp` | The Embree light baker that `export.py` calls |
+| `joinery.py`, `daylight.cpp` | Modelling tools and light baker for a building seen from outside in daylight, without Blender. The Last Lesson's school uses them ([its notes](../last_lesson/README.md#the-outside-of-the-school)) |
 | `compact.py` | Optional last step: stores a finished `.bin` in under half the bytes. `loadSet` gives back the same arrays. (The media center packs with its own, `art/media_center/compact.py`) |
 | `grounds.py` | Optional, between `export.py` and `compact.py`: finds the footprint of everything that stands on the floor or lies on a table, for a room that draws a fine contact line under each (the media center does) |
 | `coplanar.py` | Lists faces of an exported room that share a plane and overlap (they flicker in the game) |
@@ -25,7 +26,7 @@ These tools run on Linux with Python 3.13, bpy 5.2.5, NumPy 2.5.5, Pillow, GCC w
 bash tools/setup_tools.sh
 ```
 
-It checks the venv in `/opt/escape-tools` (or `$ESCAPE_TOOLS`), installs anything missing and builds the light baker `/opt/escape-tools/nightlight.so`, rebuilding it whenever `irradiance.cpp` is newer. `export.py` uses that baker by default.
+It checks the venv in `/opt/escape-tools` (or `$ESCAPE_TOOLS`), installs anything missing and builds the light bakers `/opt/escape-tools/nightlight.so` and `daylight.so`, rebuilding either whenever its source is newer. `export.py` uses that baker by default.
 
 **Cloud sessions.** The project's cloud environment pre-installs the venv and Embree with this setup script, so a session only needs the few-second baker build:
 

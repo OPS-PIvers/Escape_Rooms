@@ -202,7 +202,7 @@ export function props(scene, parts, pivots, c0, lighting) {
   // heaped on the sills against the glass.
   const yard = picture("yard.webp");
   yard.wrapS = T.MirroredRepeatWrapping;
-  const sunrise = picture("morning.webp");
+  const sunrise = picture("morning.jpg");
   [-2.3, 0, 2.3].forEach((z, i) => {
     const glass = new T.ShaderMaterial({
       uniforms: { morning: lighting.morning, probe: lighting.roomReflection, yard: { value: yard }, sunrise: { value: sunrise }, seed: { value: i * 1.7 + 0.4 } },

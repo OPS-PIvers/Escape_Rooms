@@ -51,7 +51,43 @@ node verify_lesson.cjs
 
 ## The cover
 
-`assets/lesson/cover.webp` is a game screenshot reduced to 2016 × 1261. `panes.webp`, the lit room you see through the school's windows from the yard, is another, at 880 × 550, taken from `teleport(3.35, 1.6, 0, -1.02, .03)`. Take both again after a change to the set. Enter Room 4 at night, hide the HUD for the capture and use `lesson.room.teleport(-3.31, 3.21, 0, .715, -.08)`. The original capture used an 1180 × 738 viewport at device scale 2.
+`assets/lesson/cover.webp` is a game screenshot reduced to 2016 × 1261. Take it again after a change to the set. Enter Room 4 at night, hide the HUD for the capture and use `lesson.room.teleport(-3.31, 3.21, 0, .715, -.08)`. The original capture used an 1180 × 738 viewport at device scale 2.
+
+## The outside of the school
+
+The school, its porch and the sleigh are one model, built in `yard/` with plain Python (no Blender) and lit with Embree. It is at true scale, in the game's own coordinates (x east, y up, z south).
+
+| File | What it does |
+|---|---|
+| `yard/school.py` | The building: siding, windows, porch, belfry, wings, chimney, icicles and the snow lying on it |
+| `yard/sleigh.py` | Mr Olsen's cutter |
+| `yard/bake.py` | Builds both, lights them and writes `assets/lesson/school/` |
+| `yard/ground.cjs` | Fetches the yard's snow, fence, trees, sky and sun from the game, so the baker can light the school with them |
+| `yard/surfaces.py` | Fits the photographed surfaces to the game |
+| `../kit/joinery.py` | Modelling tools: boards with eased edges, mouldings, mitres, turned posts, lying snow |
+| `../kit/daylight.cpp` | The light baker for outdoors: sky, light thrown back by snow and walls, and lamplight |
+
+After a change to the model, or to the ground, the fence or the trees in `winter.js`:
+
+```sh
+node server.js &
+node art/last_lesson/yard/ground.cjs /tmp/yard.json
+/opt/escape-tools/bin/python art/last_lesson/yard/bake.py /tmp/yard.json --rays 48   # a look, about 80 seconds
+/opt/escape-tools/bin/python art/last_lesson/yard/bake.py /tmp/yard.json             # the real one, about 8 minutes
+```
+
+- The chart holds only indirect light. The sun is live (`outdoors.js::softened`): its shadows are crisp near the thing that casts them and soften with distance. Its direction is `SUN` in `outdoors.js`, and it has to match the bright part of the sky picture.
+- Keep the wall at z = 6, the porch posts, the steps, the windows and the fence where they are: `walk.js`, the picking and the picture behind the glass all depend on them.
+- The shadow map leans (`outdoors.js::frameSun`) so that level lines on the school's front run along its rows. Without that the porch beam casts a saw's edge.
+- Through the front windows you see Room 4 itself: `indoors.js` draws the real room over the part of the screen the glass fills, and the panes show that picture. It is drawn again only when the eye moves. The wings, and slow computers, use the stills in `panes.webp` instead: five square views of Room 4 at night from (3.45, 1.35, 0), 90 degrees each. West fills the left half, north and south are at the top right, up and down below them. Take them again after a change to the room.
+- Two pieces must never have faces in the same plane where both can be seen, or they shimmer as the player walks: use one `timber` for a post or a beam, stop a board at the next one, or mitre them.
+- Every surface of the school is drawn with a polygon offset that grows with its slope (`schoolhouse.js`). Without it the sides of deck boards and shingles, seen edge on, show as hairlines through the snow lying on them.
+- The lapped siding is a finish of its own (`lap`), and casts no live shadow. The line under each board is finer than the shadow map and, from the yard, finer than a pixel, so the shader works out how much of it each pixel holds (`LAPPED` in `schoolhouse.js`). `clapboard()` in `school.py` tells it how far up its board each point is.
+- `ground.jpg`, the light on the yard's snow, is kept as a JPEG at high quality. Packed harder, its squares show as smears beside the sleigh's runners. The grain of the snow at your feet comes from the same photographed crust as the snow on the roofs (`CRUST` in `outdoors.js`).
+- The window glass has its own small shader, which reads the sun's shadow map to light the roller shades behind it (`sunned` in `windows.js`).
+- The photograph of old paint is a pace and a half wide. `strewn` in `schoolhouse.js` starts it from a new place every couple of feet and turns every other stretch end for end, so that you never see the same flake twice.
+- The lantern has no shadow map either: `LANTERN` in `outdoors.js` keeps its light off whatever is under the sleigh's floor. Move the sleigh or the lantern and its numbers change too.
+- The paint, wood, stone, brick, beadboard and snow are photographs of real surfaces from [Poly Haven](https://polyhaven.com), all CC0 (public domain): `green_rough_planks`, `wood_planks_grey`, `red_brick`, `white_planks_clean` and `snow_02` by Rob Tuytel, and `stone_wall_04` by Amal Kumar. To fit them again, download each one's Diffuse, nor_gl and Rough maps at 2K into a folder and run `python3 art/last_lesson/yard/surfaces.py <folder>`. It also lays each relief level: the paint and snow scans were taken at a tilt of 8 degrees, which turned a door rail cream in the sun beside a green stile.
 
 ## Live art
 
@@ -60,12 +96,15 @@ The classroom uses the repository’s shared Three.js kit. New geometry, lightin
 - `supper.js` holds the farewell program and the teacher’s remarks. `chalk.js` paints the board, including the child’s question that appears by flashlight. `schoolwork.js` prints the remarks on the desk.
 - `light.js`, `schoolwork.js`, `atmosphere.js` and `shades.js` provide school-specific reflections, moving shade shadows, maple lids, writing surfaces, suspended chalk and a projection screen.
 - `relics.js`, `viewer.js`, `satchel.js`, `cloakroom.js`, `trunk.js`, `globe.js`, `keyboard.js` and `rig.js` provide the objects used by the investigations and their close-ups. The inspection views share one renderer.
-- `winter.js`, `windows.js`, `schoolhouse.js`, `sleigh.js` and `yard.js` build the snowy exterior when a player goes outside. Room 4 and the front hall are in the gable, and a wing of classrooms runs out on either side (`WINGS`). The window reflection uses a capture of Room 4.
-- `joinery.js` makes varnished or painted wood for live props (the sleigh): cut a piece with `sawn`, `steamed` or `spindle` so the grain runs along it at true size, then give it a `joinery(grain, tint, paint)` material. `grains.js` is the shader noise that the yard, the wood and the tin share.
+- `winter.js`, `windows.js`, `indoors.js`, `schoolhouse.js`, `sleigh.js` and `yard.js` put the snowy exterior together when a player goes outside, and `outdoors.js` lights it. Room 4 and the front hall are in the gable, and a wing of classrooms runs out on either side.
+- `joinery.js` makes varnished wood for live props (the sleigh's bell and lamp): cut a piece with `sawn`, `steamed` or `spindle` so the grain runs along it at true size, then give it a `joinery(grain, tint)` material. `grains.js` is the shader noise that the yard, the wood and the tin share.
 - The yard's trees are flat pictures 792 pixels tall. They stay sharp while the nearest place a player can stand is at least 0.72 of the tree's height away, which `winter.js` sees to for all but the five placed by hand.
+- `morning.jpg` covers half of the horizon. `winter.js` (`lay`) fills the rest with parts of it turned back to front and at the same scale, with soft joins, so that there is one sunrise and one farm. Where a part meets the picture's dark left edge it is shaded to match (`dim`), and its trees are laid across the join whole (`trees`). The sky is joined by itself (`sky` is how far down it reaches), so that no cloud is seen twice.
+- `tracks.js` holds the way in through the snow: the line of the runners, the pony's hoofprints between them, and where Mr Olsen led her out again. Each print is a point in a list; the ground takes its hollow from there and the shader its outline.
+- Those tree pictures were taken under an even sky. `winter.js` lights them where they stand: each counts as a cone in the low sun, gold on the side that faces it and blue in its own shade. The shadows of the nearest five are worked out for each pixel (`OUTLINES`), those of the rest at the corners of the ground's triangles.
 - Shaders that read `family` or `footprint` need `#ifndef LOW_POWER` round them. Computers without a graphics chip run without both, and only the `verify_*` scripts show the mistake.
-- The additional image assets `proofs.webp`, `friends.webp`, `farewell.webp`, `maple.webp`, `morning.webp` and `spruce.webp` were generated for this mission and encoded as WebP. The photography strip and drawings are 2 × 2 sheets. Keep the frame order in sync across the viewer, notebook and projection.
-- One picture is still wanted from an image model: the prompt is in [IMAGES.md](IMAGES.md).
+- The additional image assets `proofs.webp`, `friends.webp`, `farewell.webp`, `maple.webp`, `morning.jpg` and `spruce.webp` were generated for this mission. The first WebP of `morning` had squares of slightly different blue all over its sky, so its sky was smoothed where it differed by less than two levels in 255 and it is kept as a JPEG, which holds a plain sky better. The photography strip and drawings are 2 × 2 sheets. Keep the frame order in sync across the viewer, notebook and projection.
+- [IMAGES.md](IMAGES.md) keeps the prompts of the pictures made for this room. None is needed, though two more would help: other trees for the yard, and a horizon that goes all the way round.
 
 See [the classroom guide](../../CLASSROOM.md) for browser, assignment and offline checks.
 

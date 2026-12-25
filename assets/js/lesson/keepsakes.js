@@ -2,6 +2,7 @@
 // keepsake in case.js, built to sit on the floor of a desk's book box
 // (y = 0 is the floor), the near edge toward +z where the pupil sits.
 import * as T from "../../vendor/three.module.min.js";
+import { asset } from "../archiveModel.js";
 import { canvasMap, standard, seeded, paperTooth, contact } from "../kit/craft.js";
 
 const tau = Math.PI * 2;
@@ -30,7 +31,7 @@ function shade(parent, w, d, dark = 0.5, reach = 0.013) {
   g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
   g.setAttribute("color", new T.Float32BufferAttribute(tint, 4));
   g.setIndex(faces);
-  const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }));
   m.renderOrder = 1;
   parent.add(m);
   return m;
@@ -48,7 +49,7 @@ function sheet(w, d, paint, seed, tint = "#efe7d2") {
   const edge = standard(tint, 0, 0.9);
   const m = new T.Mesh(g, [edge, edge, flat(map), edge, edge, edge]);
   m.position.y = 0.00075;
-  shade(m, w, d, 0.42, 0.009).position.y = -0.0005;
+  shade(m, w, d, 0.42, 0.009).position.y = -0.00045;
   return m;
 }
 const pencilText = (ctx, text, x, y, size, colour = "rgba(60,60,70,0.85)") => {
@@ -334,33 +335,29 @@ const build = {
     g.add(p);
     return g;
   },
-  // A stand-in until the real picture comes (art/last_lesson/IMAGES.md).
-  drawing(k) {
-    return sheet(0.2, 0.26, (ctx, w, h) => {
-      ctx.strokeStyle = "rgba(50,50,55,0.8)";
-      ctx.lineWidth = 1;
-      // The blackboard and the teacher from behind.
-      ctx.strokeRect(20, 30, 160, 80);
-      ctx.fillStyle = "rgba(50,55,50,0.25)";
-      ctx.fillRect(20, 30, 160, 80);
-      ctx.beginPath();
-      ctx.arc(100, 120, 14, 0, tau);
-      ctx.moveTo(86, 136);
-      ctx.lineTo(70, 230);
-      ctx.lineTo(130, 230);
-      ctx.lineTo(114, 136);
-      ctx.moveTo(108, 150);
-      ctx.lineTo(140, 90);
-      ctx.stroke();
-      // The rubbed-out halo.
-      ctx.strokeStyle = "rgba(120,120,120,0.25)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(100, 100, 18, 5, 0, 0, tau);
-      ctx.stroke();
-      ctx.fillStyle = "rgba(150,150,150,0.12)";
-      ctx.fillRect(76, 90, 48, 20);
-    }, k + 20);
+  // The teacher from behind, on a sheet that was folded once and has lost a
+  // corner. The lost corners are cut along the picture's own edges.
+  drawing() {
+    const w = 0.2, d = 0.26, map = new T.TextureLoader().load(asset("assets/lesson/avery_sketch.webp"));
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 8;
+    const g = new T.PlaneGeometry(w, d, 24, 32).rotateX(-Math.PI / 2);
+    const at = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < at.count; i++) {
+      let u = uv.getX(i), v = 1 - uv.getY(i);
+      const torn = u - v * 1.226 - 0.944, worn = u + v * 1.24 - 2.216;
+      if (torn > 0) (u -= torn / 2), (v += torn / 2.452);
+      if (worn > 0) (u -= worn / 2), (v -= worn / 2.48);
+      uv.setXY(i, u, 1 - v);
+      const curl = Math.max(0, u - v * 1.3 - 0.72);
+      at.setXYZ(i, (u - 0.5) * w, 0.0014 + 0.0034 * Math.exp(-Math.abs(v - 0.5) * 9) + 0.05 * curl * curl, (v - 0.5) * d);
+    }
+    g.computeVertexNormals();
+    const paper = flat(map, 0.92);
+    paper.side = T.DoubleSide;
+    const m = new T.Mesh(g, paper);
+    shade(m, w - 0.003, d - 0.003, 0.55, 0.014).position.y = 0.0003;
+    return m;
   },
   jacks() {
     const g = new T.Group();

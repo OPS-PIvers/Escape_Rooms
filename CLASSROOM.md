@@ -81,7 +81,7 @@ node verify_lesson_builder.cjs "$base"
 CLASSROOM_HTML=The-Last-Lesson.html node verify_classroom_offline.cjs "$base"
 ```
 
-The gramophone record (`assets/lesson/record.mp3`) is made by `art/last_lesson/voices.py`. The offline file is about 22 MB.
+The gramophone record (`assets/lesson/record.mp3`) is made by `art/last_lesson/voices.py`. The offline file is about 28 MB.
 
 The browser checks combine play through the controls with camera placement and seeded prerequisites for individual branches. The offline check uses the same packer as the builder and blocks all dependencies outside the downloaded HTML. The output path is optional.
 
