@@ -1,6 +1,6 @@
 """Bins, clocks, flags, switches, clothes and frames."""
 
-from math import atan2, cos, pi, sin, sqrt, tau
+from math import atan2, cos, hypot, pi, sin, sqrt, tau
 from pathlib import Path
 from random import Random
 
@@ -156,15 +156,20 @@ def return_truck(w=0.72, d=0.52, h=0.78, platform=0.5):
 
 
 def trash_can(r=0.2, h=0.62):
-    """Round black commercial waste can with venting ribs and a rolled rim,
-    a grey liner folded over the top."""
-    prof = [(0, 0), (r * 0.82, 0), (r * 0.86, 0.02), (r, h), (r * 1.06, h + 0.004), (r * 1.07, h + 0.02),
-            (r * 0.99, h + 0.026), (r * 0.94, h + 0.01), (r * 0.8, 0.06), (0, 0.06)]
-    lathe(0, 0, 0, prof, F.bin_black, 40)
-    for k in range(4):
-        a = k * tau / 4 + pi / 4
-        rr = r * 0.93
-        box(rr * cos(a), rr * sin(a), h * 0.45, 0.03, 0.03, h * 0.75, F.bin_black, 0.01, rot=(0, 0, a))
+    """Round black commercial waste can: a fluted, tapered body with two
+    moulded grips, a rolled rim, and a grey liner folded over the top."""
+
+    def ring_at(z, flute):
+        base = r * (0.86 + 0.14 * z / h)
+        return [((base - flute * r * (0.5 - 0.5 * cos(24 * a))) * cos(a), (base - flute * r * (0.5 - 0.5 * cos(24 * a))) * sin(a), z)
+                for a in (tau * k / 96 for k in range(96))]
+
+    lathe(0, 0, 0, [(0, 0), (r * 0.82, 0), (r * 0.845, 0.006), (r * 0.86, 0.02)], F.bin_black, 40)
+    loft([ring_at(z, f) for z, f in ((0.02, 0), (0.055, 0), (0.075, 0.03), (h * 0.74, 0.03), (h * 0.775, 0), (h, 0))], F.bin_black, cap=(False, False), name="Bin body")
+    lathe(0, 0, 0, [(r, h), (r * 1.06, h + 0.004), (r * 1.07, h + 0.02), (r * 0.99, h + 0.026), (r * 0.94, h + 0.01), (r * 0.8, 0.06), (0, 0.06)], F.bin_black, 40)
+    for s in (-1, 1):
+        with group((s * r * 0.985, 0, h * 0.87)):
+            loft([rrect(0.026 - 0.006 * k, 0.12 - 0.012 * k, 0.012 - 0.002 * k, 5, z) for k, z in ((1, -0.013), (0, -0.008), (0, 0.008), (1, 0.013))], F.bin_black, name="Bin grip")
     lathe(0, 0, h - 0.03, [(r * 1.0, 0), (r * 1.075, 0.02), (r * 1.08, 0.055), (r * 0.98, 0.06)], F.bin_liner, 40)
 
 
@@ -475,33 +480,204 @@ def puffer_jacket():
     tube([(x - 0.024, y, z - 0.004), (x - 0.012, -0.043, -0.006), (0, -0.044, 0.002), (x + 0.012, -0.043, -0.006), (x + 0.024, y, z - 0.004)], 0.0026, F.zip_black, bezier=True)
 
 
+# A backpack's outline: height, share of its width, share of its depth, and
+# how far that level leans back.
+PACK = [(.012, .93, .90, 0), (.03, .985, .99, 0), (.056, 1.0, 1.04, -.003), (.10, 1.0, 1.07, -.004), (.16, .998, 1.06, -.004),
+        (.23, .985, 1.0, 0), (.29, .962, .94, .004), (.335, .93, .87, .009), (.37, .885, .78, .014), (.398, .82, .66, .018),
+        (.42, .73, .51, .023), (.435, .59, .34, .027), (.443, .40, .18, .029)]
+
+
+def _webbing(path, side, width, m, thick=.0024, rolled=True):
+    """A flat strap `width` across lying along `path`; `side` is the way
+    across it, one vector for the whole or one a point."""
+    sides = side if isinstance(side[0], (tuple, list)) else [side] * len(path)
+    grid = [[tuple(p[k] + s[k] * width * t for k in range(3)) for t in (.5, -.5)] for p, s in zip(path, sides)]
+    return sheet(grid, thick, m, name="Webbing", round_edge=rolled)
+
+
+def _curve(points, steps=5):
+    """Points along a smooth line through `points` (Catmull-Rom)."""
+    p = [points[0], *points, points[-1]]
+    out = []
+    for i in range(1, len(p) - 2):
+        for k in range(steps):
+            t = k / steps
+            out.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+                             for a, b, c, d in zip(p[i - 1], p[i], p[i + 1], p[i + 2])))
+    return out + [tuple(points[-1])]
+
+
+def _zip(path, out, across, pull, hang=(0, 0, -1)):
+    """A zip along `path` on a cloth surface facing `out` (one vector a
+    point): its tape, the raised coil, and at the point `pull` the slider
+    with a cord to grip, hanging the way of `hang`."""
+    _webbing([tuple(a + n * .0012 for a, n in zip(p, o)) for p, o in zip(path, out)], across, .017, F.pack_dark, .001, False)
+    tube([tuple(a + n * .0018 for a, n in zip(p, o)) for p, o in zip(path, out)], .0021, F.black_plastic, res=2)
+    p, o = path[pull], out[pull]
+    at = [a + n * .0036 for a, n in zip(p, o)]
+    ball(*at, .0046, .0046, .0036, F.silver)
+    end = [a + h * .030 + n * .001 for a, h, n in zip(at, hang, o)]
+    tube([tuple(at), tuple((a + b) / 2 + n * .0018 for a, b, n in zip(at, end, o)), tuple(end)], .0017, F.black_plastic, bezier=True)
+    ball(*end, .0028, .0028, .0036, F.black_plastic)
+
+
 def backpack(colour):
     """A school backpack standing against a wall (its front to -Y): a soft
-    body that bulges low and rounds over at the top, a zipped front pocket,
-    a zip over the main compartment, a carry loop and padded straps."""
-    m = material("Backpack " + colour, colour, 0.75, speckle=60, micro=300)
+    body on a darker reinforced foot, piped along its front seams; a zip
+    over the main compartment and another round the front pocket, each with
+    a cord on its slider; a stretch pocket at the side, a leather patch, a
+    webbing loop, and padded straps with their tails hanging behind."""
+    m = material("Backpack " + colour, colour, 0.8, speckle=60, micro=300)
+    W, D, R = .31, .17, .075
 
-    def soft(profile, w, d, r, name):
-        loft([rrect(w * kw, d * kd, max(0.004, r * min(kw, kd)), 7, z, 0, y) for z, kw, kd, y in profile], m, name=name)
+    def level(z):
+        for a, b in zip(PACK, PACK[1:]):
+            if z <= b[0]:
+                t = max(0, (z - a[0]) / (b[0] - a[0]))
+                return [u + (v - u) * t for u, v in zip(a[1:], b[1:])]
+        return PACK[-1][1:]
 
-    # Height, width and depth as shares, and how far the slump leans back.
-    soft([(0.0, .86, .80, 0), (.006, .93, .90, 0), (.022, .985, .98, 0), (.06, 1.0, 1.04, -.003), (.14, 1.0, 1.06, -.004), (.23, .985, 1.0, 0),
-          (.31, .95, .92, .006), (.36, .91, .82, .012), (.395, .85, .70, .018), (.42, .75, .54, .023), (.436, .6, .36, .027), (.443, .42, .2, .029)],
-         .31, .17, .075, "Backpack body")
-    with group((0, -.088, 0)):
-        soft([(.03, .84, .66, .006), (.036, .94, .88, 0), (.06, 1.0, 1.06, 0), (.12, 1.0, 1.14, 0), (.18, .97, 1.0, .003), (.215, .92, .74, .010), (.232, .84, .44, .018)],
-             .235, .062, .028, "Backpack pocket")
-        # The pocket's zip follows its shoulder.
-        tube([(-.108, .002, .15), (-.106, .0, .2), (-.086, -.004, .2235), (0, -.008, .2275), (.086, -.004, .2235), (.106, .0, .2), (.108, .002, .15)], .0026, F.black_plastic, bezier=True)
-        box(.078, -.0085, .213, .006, .003, .022, F.silver, .001, rot=(0, -.2, 0))
-    # The main zip runs up one side, over the top and down the other.
-    side = [(.1535, .02, .14), (.151, .02, .24), (.144, .02, .325), (.126, .02, .392), (.085, .019, .431), (0, .017, .4425)]
-    tube(side + [(-x, y, z) for x, y, z in reversed(side[:-1])], .003, F.black_plastic, bezier=True)
-    tube([(-.034, .04, .432), (-.03, .042, .464), (0, .043, .474), (.03, .042, .464), (.034, .04, .432)], .0062, F.black_plastic, bezier=True)
+    def ring_at(z, grow=0.0, slump=1.0):
+        kw, kd, y = level(z)
+        pts = rrect(W * kw + grow, D * kd + grow, max(.004, R * min(kw, kd)), 8, z, 0, y)
+        if not slump:
+            return pts
+        # Full below, slack above: the cloth sags in shallow folds.
+        soft = []
+        for x, v, h in pts:
+            a = atan2(v - y, x)
+            fold = .0021 * sin(3 * a + z * 41 + 1.1) * sin(z * 37 + 2 * sin(a)) * min(1, z / .08) * min(1, (.44 - z) / .07)
+            n = hypot(x, v - y) or 1
+            soft.append((x + x / n * fold, v + (v - y) / n * fold, h))
+        return soft
+
+    foot = .058
+    loft([rrect(W * .86, D * .80, R * .8, 8, 0), rrect(W * .925, D * .89, R * .86, 8, .004)] + [ring_at(z, .0008, 0) for z in (.012, .03, .046, foot)],
+         F.pack_dark, name="Backpack foot")
+    loft([ring_at(foot - .002 + (.443 - foot + .002) * k / 26) for k in range(27)], m, name="Backpack body")
+    seam = ring_at(foot, .0024, 0)
+    tube(seam + seam[:1], .0017, F.black_plastic, res=2)
+
+    # Where the body's surface is at height z, y back from its middle.
+    def skin(z, y, over=.0006):
+        kw, kd, lean = level(z)
+        w, d = W * kw / 2, D * kd / 2
+        r = max(.004, R * min(kw, kd))
+        v = abs(y - lean)
+        x = w if v <= d - r else w - r + sqrt(max(0, r * r - (v - d + r) ** 2))
+        return x + over
+
+    def over_the_top(y, low, over):
+        up = [(skin(z, y, over), y + .4 * level(z)[2], z) for z in (low, low + .05, .20, .25, .30, .34, .372, .398, .418)]
+        up += [(.082, y + .010, .4345 + over), (.040, y + .012, .4425 + over)]
+        side = _curve(up + [(0, y + .012, .4442 + over)], 3)
+        return side + [(-x, v, z) for x, v, z in reversed(side[:-1])]
+
+    # Where a rounded box's front is, `w` by `d` with corners `r`, at x.
+    def front(w, d, r, lean, x):
+        v = max(0, abs(x) - w / 2 + r)
+        return lean - d / 2 + r - sqrt(max(0, r * r - v * v))
+
+    # The front panel's piping: up its corners and across below the top.
+    rise = []
+    for x, z in ((.137, .064), (.1395, .12), (.1395, .18), (.137, .25), (.133, .30), (.124, .345), (.106, .381), (.075, .404), (.04, .413), (0, .4155)):
+        kw, kd, lean = level(z)
+        rise.append((x, front(W * kw, D * kd, max(.004, R * min(kw, kd)), lean, x) - .0008, z))
+    rise = _curve(rise, 3)
+    tube(rise + [(-x, y, z) for x, y, z in reversed(rise[:-1])], .0019, F.black_plastic, res=2)
+    # The main zip, a hand's width behind it.
+    zipper = over_the_top(.012, .13, .0)
+    outs = []
+    for i, p in enumerate(zipper):
+        a, b = zipper[max(0, i - 1)], zipper[min(len(zipper) - 1, i + 1)]
+        dx, dz = b[0] - a[0], b[2] - a[2]
+        n = hypot(dx, dz) or 1
+        outs.append((dz / n, 0, -dx / n))
+    _zip(zipper, outs, (0, 1, 0), 14, hang=(.35, -.25, -.9))
+
+    # The front pocket, full of something square, and its zip round the top.
+    with group((0, -.089, 0)):
+        rings = [(.062, .86, .62, .006), (.066, .95, .86, .001), (.082, .995, 1.02, 0), (.12, 1.0, 1.12, 0), (.165, .985, 1.06, .001),
+                 (.198, .95, .90, .005), (.220, .90, .70, .010), (.236, .82, .42, .017), (.241, .70, .22, .021)]
+        loft([rrect(.236 * kw, .064 * kd, max(.004, .028 * min(kw, kd)), 7, z, 0, y) for z, kw, kd, y in rings], m, name="Backpack pocket")
+        def face(x, z):
+            for (z0, *u), (z1, *v) in zip(rings, rings[1:]):
+                if z <= z1:
+                    break
+            t = (z - z0) / (z1 - z0)
+            kw, kd, lean = (q + (n - q) * t for q, n in zip(u, v))
+            return Vector((x, front(.236 * kw, .064 * kd, max(.004, .028 * min(kw, kd)), lean, x), z))
+
+        path, out, across = [], [], []
+        for k in range(29):
+            x = .104 * (k / 14 - 1)
+            z = .2125 - .017 * (abs(x) / .104) ** 5
+            along, up = face(x + .001, z) - face(x - .001, z), face(x, z + .002) - face(x, z - .002)
+            path.append(tuple(face(x, z)))
+            out.append(tuple(along.cross(up).normalized()))
+            across.append(tuple(up.normalized()))
+        _zip(path, out, across, 21, hang=(-.12, -.42, -.9))
+        lip = rrect(.236 * .97, .064 * .93, .026, 7, .0665, 0, 0)
+        tube([p for p in lip if p[1] < .012], .0017, F.black_plastic, res=2)
+    # A blank leather patch above it.
+    box(0, -.0782, .283, .048, .0026, .030, F.patch_leather, .001, rot=(-.10, 0, 0))
+
+    # A stretch pocket low on one side, with an elastic hem.
+    hem = []
+    for k, z in enumerate((.056, .075, .105, .135, .160)):
+        out = .010 * min(1, k * .7)
+        row = []
+        for y in (-.058, -.045, -.028, -.008, .012, .030, .045, .056):
+            belly = max(0, 1 - ((y + .001) / .060) ** 2)
+            row.append((skin(z, y, .0012) + out * belly, y, z - .008 * (k == 4) * belly))
+        hem.append(row)
+    sheet(hem, .0011, F.pack_dark, name="Backpack side pocket")
+    tube(hem[-1], .0024, F.black_plastic, res=2)
+
+    # The loop to hang it by, and the straps behind.
+    _webbing(_curve([(-.030, .034, .438), (-.029, .036, .458), (-.018, .037, .474), (0, .037, .479), (.018, .037, .474), (.029, .036, .458), (.030, .034, .438)], 3),
+             (0, 1, 0), .022, F.black_plastic, .003)
     for s in (-1, 1):
-        loft([[(s * (x0 + x), y0 + y, z) for x, y, _ in rrect(.052, .013, .006, 4)]
-              for x0, y0, z in ((.06, .05, .425), (.066, .073, .40), (.076, .092, .34), (.084, .099, .26), (.087, .097, .18), (.088, .088, .11))],
-             F.black_plastic, name="Backpack strap")
+        loft([[(s * (x0 + x), y0 + y, z) for x, y, _ in rrect(.054, .013, .006, 4)]
+              for x0, y0, z in ((.055, .046, .428), (.062, .070, .402), (.073, .089, .345), (.081, .097, .27), (.085, .096, .20), (.086, .089, .14))],
+             F.pack_dark, name="Backpack strap")
+        # Its buckle, and the webbing down to the foot with a loose tail.
+        box(s * .087, .090, .128, .030, .006, .020, F.black_plastic, .002)
+        _webbing([(s * .087, .089, .125), (s * .089, .086, .09), (s * .091, .080, .052)], (1, 0, 0), .020, F.black_plastic, .002)
+        _webbing([(s * .090, .095, .124), (s * .099, .099, .10), (s * .108, .097, .070), (s * .112, .090, .046)], (.96, 0, .28), .020, F.black_plastic, .002)
+
+
+def snake_plant(h=.40, r=.062, seed=2):
+    """A snake plant in a white glazed pot: upright sword leaves, folded
+    along the middle and a little twisted, with a yellow margin."""
+    mark("furniture", w=2.4 * r, d=2.4 * r, h=h)
+    rng, tall = Random(seed), h * .30
+    lathe(0, 0, 0, [(0, 0), (r * .74, 0), (r * .78, .004), (r * .98, tall - .012), (r, tall - .004), (r - .002, tall), (r - .007, tall), (r - .009, tall - .006), (r * .9 - .006, tall - .018)],
+          F.print_white, 40)
+    lathe(0, 0, 0, [(r * .9 - .005, tall - .018), (r * .5, tall - .013), (0, tall - .014)], F.potting_soil, 24)
+    for k in range(11):
+        a = k * 2.4 + rng.uniform(-.2, .2)
+        out = r * (.08 + .46 * (k / 10) ** .7)
+        reach = (h - tall) * (1 - .42 * k / 10) * rng.uniform(.93, 1.05)
+        width, lean = .024 * rng.uniform(.85, 1.15), .10 + .20 * k / 10
+        face, turn = a + rng.uniform(-.9, .9), rng.uniform(-.7, .7)
+        blade, edges = [], ([], [])
+        for i in range(10):
+            t = i / 9
+            w = width * (.36 + 2.1 * t - 1.45 * t * t) * (1 - t ** 5) + .0004
+            f = face + turn * t
+            cx, cy = cos(a) * (out + lean * reach * t * t * .8), sin(a) * (out + lean * reach * t * t * .8)
+            z = tall - .02 + (reach + .02) * t
+            row = []
+            for u in (-1, -.82, -.4, 0, .4, .82, 1):
+                back = .28 * w * abs(u)
+                row.append((cx + cos(f) * u * w - sin(f) * back, cy + sin(f) * u * w + cos(f) * back, z))
+            blade.append(row[1:6])
+            edges[0].append(row[:2])
+            edges[1].append(row[5:])
+        sheet(blade, .0016, F.plant_leaf, name="Plant leaf")
+        for e in edges:
+            sheet(e, .0016, F.plant_edge, name="Plant leaf edge")
 
 
 def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
@@ -523,6 +699,18 @@ def poster_frame(key=None, w=0.44, h=0.66, picture=None, mount=0.0):
     for s in (-1, 1):
         box(s * (w / 2 + 0.009), -0.008, 0, 0.018, 0.02, h + 0.036, F.frame_grey, 0.002)
         box(0, -0.008, s * (h / 2 + 0.009), w, 0.02, 0.018, F.frame_grey, 0.002)
+
+
+def canvas(w, h, picture, d=0.038):
+    """A painting on a stretched canvas hung on a wall at y = 0: `picture`
+    (material, uv) on the front, its edges rolled over the bars and the
+    bare primed cloth folded round the sides."""
+    for z in (-1, 1):
+        # The bars' corners: the cloth is tucked under itself there.
+        for x in (-1, 1):
+            box(x * (w / 2 - .0004), -d * .45, z * (h / 2 - .012), .0016, d * .86, .0216, F.canvas_edge, 0)
+    box(0, -d / 2, 0, w, d - .002, h, F.canvas_edge, .003)
+    plane((0, -d + .0004, 0), w - .003, h - .003, picture[0], picture[1])
 
 
 def pinned(picture, w, h, margin=0.012, tilt=0.0):
@@ -699,13 +887,16 @@ def jigsaw_box(key, w=0.32, d=0.44, h=0.05, crop=(0, 0, 1, 1), turn=0.04):
 
 
 def sign_holder(lines, colour, w=0.15, h=0.215, size=0.036):
-    """A printed card in a leaning acrylic holder, facing -Y, its words set
-    in white on `colour`: a shelf-top reading list."""
+    """A printed card in a leaning acrylic holder, facing -Y and printed on
+    its back as well, its words set in white on `colour`: a shelf-top
+    reading list."""
     box(0, 0.022, 0.0015, w + 0.006, 0.075, 0.003, F.copy_paper, 0.001)
     with group((0, 0, 0.002), rot=(-0.16, 0, 0)):
         box(0, 0.002, h / 2, w + 0.006, 0.004, h + 0.006, F.copy_paper, 0.001)
-        box(0, -0.0006, h / 2, w - 0.004, 0.0012, h - 0.004, colour, 0)
-        z = h / 2 + (len(lines) - 1) * size * 0.72
-        for k, line in enumerate(lines):
-            text(line, 0, -0.0015, z - k * size * 1.44, size * (1 if len(line) < 7 else 0.72), F.copy_paper, "Sans-Bold")
-        box(0, -0.0015, 0.026, w * 0.5, 0.0004, 0.0015, F.copy_paper, 0)
+        for back in (0, 1):
+            with group((0, 0.004 * back, 0), rot=(0, 0, pi * back)):
+                box(0, -0.0006, h / 2, w - 0.004, 0.0012, h - 0.004, colour, 0)
+                z = h / 2 + (len(lines) - 1) * size * 0.72
+                for k, line in enumerate(lines):
+                    text(line, 0, -0.0015, z - k * size * 1.44, size * (1 if len(line) < 7 else 0.72), F.copy_paper, "Sans-Bold")
+                box(0, -0.0015, 0.026, w * 0.5, 0.0004, 0.0015, F.copy_paper, 0)

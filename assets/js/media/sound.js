@@ -193,6 +193,10 @@ export function tapeLevel() {
   return Math.min(1, Math.sqrt(sum/samples.length)*5);
 }
 const tracks = new Map();
+// Three of the tape's lines were recorded further from the microphone. With
+// these the reels play as loud as Ms. Varga on the radio (both measured in
+// LUFS), so nobody has to turn the volume up for the ending and back down.
+const FAINT = { "page6-dairy": 1.3, "page6-ferry": 1.25, "page6-mills": 1.15 };
 export function stopTape() {
   reelId++;
   tape?.stop();
@@ -226,15 +230,16 @@ export async function audition(sequence, play = () => {}) {
     if (decoded.length > 1) {
       clip = ctx.createBuffer(1,decoded.reduce((length,b) => length+b.length,0),decoded[0].sampleRate);
       let offset = 0;
-      for (const b of decoded) {
-        clip.copyToChannel(b.getChannelData(0),0,offset);
+      decoded.forEach((b, i) => {
+        const line = b.getChannelData(0), gain = FAINT[names[i]] ?? 1;
+        clip.copyToChannel(gain === 1 ? line : line.map((v) => v * gain),0,offset);
         offset += b.length;
-      }
+      });
     }
     tape = ctx.createBufferSource();
     tape.buffer = clip;
     const trim = ctx.createGain();
-    trim.gain.value = .53;
+    trim.gain.value = 1.1;
     meter = ctx.createAnalyser();
     meter.fftSize = samples.length;
     tape.connect(meter).connect(trim).connect(out);

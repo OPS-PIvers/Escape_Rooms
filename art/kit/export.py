@@ -35,6 +35,7 @@ rules = Rules()
 class Atlas:
     def __init__(self):
         self.charts = []
+        self.insets = {}
 
     def add(self, p, n, dest, indices, density, soft=0.0, least=0.018):
         b, c = p[1] - p[0], p[3] - p[0]
@@ -53,12 +54,15 @@ class Atlas:
         size = (int(w * density) + 2, int(h * density) + 2)
         self.charts.append((size, p[0], b, c, n, dest, indices, None, soft * density))
 
-    def drape(self, p, n, dest, corners, nx, ny, density, soft=0.0):
+    def drape(self, p, n, dest, corners, nx, ny, density, soft=0.0, inset=0.0):
         """One chart over a mesh whose first nx * ny faces are a lattice of
         quads, row by row: a rough stone or a saw blade, whose vertices are
         too far apart to hold a shadow's edge. Set obj["gridded"] =
         (nx, ny, texels per metre) on the object, and a fourth number to
-        spread its light over that many metres (see Rules.softness)."""
+        spread its light over that many metres (see Rules.softness). A fifth
+        takes the light at its edges from that many metres inside them, for a
+        wall let a few millimetres into its neighbour: the buried edge drew a
+        dark line down the corner."""
         loops = corners[: nx * ny * 4]
         k = nx + 1
         at = np.zeros((k * (ny + 1), 3), "f4")
@@ -76,6 +80,8 @@ class Atlas:
         size = (int(w * density) + 2, int(h * density) + 2)
         place = np.stack((us[loops % k], vs[loops // k]), axis=1)
         self.charts.append((size, at, us, vs, facing, dest, np.arange(len(loops)), place, soft * density))
+        if inset:
+            self.insets[id(self.charts[-1][1])] = min(0.4, inset / w), min(0.4, inset / h)
 
     def lay(self, flat, matrix, n, dest, loops, density, soft=0.0):
         """One chart over the whole of a flat face that isn't a rectangle (a
@@ -112,6 +118,9 @@ class Atlas:
         for (w, h), a, b, c, n, _, _, place, _ in self.charts:
             us = np.linspace(0.001, 0.999, w, dtype="f4")
             vs = np.linspace(0.001, 0.999, h, dtype="f4")
+            if id(a) in self.insets:
+                iu, iv = self.insets[id(a)]
+                us, vs = us.clip(iu, 1 - iu), vs.clip(iv, 1 - iv)
             points = np.empty((h, w, 6), np.float32)
             if a.ndim == 1:
                 points[:, :, :3] = a + b * us[None, :, None] + c * vs[:, None, None]
@@ -124,20 +133,122 @@ class Atlas:
         return np.concatenate(samples)
 
     def paint(self, illumination):
-        result = np.zeros((self.height, self.width, 4), np.uint8)
+        lights = []
         start = 0
-        for ((w, h), *_, soft), (x, y) in zip(self.charts, self.locations):
+        for (w, h), *_, soft in self.charts:
             chart = illumination[start : start + w * h].reshape(h, w, 4)
             if soft:
                 gone = None if hidden is None else hidden[start : start + w * h].reshape(h, w)
-                chart = blurred(chart, soft, gone)
+                chart = blurred(chart, abs(soft), gone, free=soft < 0)
+            lights.append(chart)
+            start += w * h
+        if rules.stitch:
+            stitch(self.charts, lights, rules.stitch)
+        result = np.zeros((self.height, self.width, 4), np.uint8)
+        for ((w, h), *_), chart, (x, y) in zip(self.charts, lights, self.locations):
             result[y : y + h, x : x + w] = chart
             result[y - 1, x : x + w] = chart[0]
             result[y + h, x : x + w] = chart[-1]
             result[y - 1 : y + h + 1, x - 1] = result[y - 1 : y + h + 1, x]
             result[y - 1 : y + h + 1, x + w] = result[y - 1 : y + h + 1, x + w - 1]
-            start += w * h
-        return result
+        return settled(result) if rules.settle_tint else result
+
+
+def stitch(charts, lights, reach):
+    """Charts that meet edge to edge on one flat surface, each a step or two
+    brighter or darker than the next (they are traced and smoothed apart),
+    brought to one light at the join. What is added fades out over `reach`
+    metres, so a long wall shows no line where its pieces meet. A big
+    difference is a real one (a partition stands there) and stays."""
+    edges, lines, sizes = [], {}, {}
+    for i, (_, a, b, c, n, *_) in enumerate(charts):
+        if a.ndim > 1:
+            # A lattice, if it is flat and square.
+            a, b, c, d, flat = a[0, 0], a[0, -1], a[-1, 0], a[-1, -1], n.reshape(-1, 3)
+            b, c, n = b - a, c - a, flat[0]
+            if (flat @ n).min() < 0.9995 or np.linalg.norm(d - a - b - c) > 0.001:
+                continue
+        sizes[i] = float(np.linalg.norm(b)), float(np.linalg.norm(c))
+        middle = a + (b + c) / 2
+        for side, (start, run) in enumerate(((a, b), (a + c, b), (a, c), (a + b, c))):
+            long = float(np.linalg.norm(run))
+            along = run / long
+            back = along[np.argmax(abs(along))] < 0
+            if back:
+                start, along = start + run, -along
+            first = float(start @ along)
+            line = start - along * first
+            e = len(edges)
+            edges.append((i, side, back, first, first + long, middle - line - along * float(middle @ along)))
+            for shift in (0.0, 0.5):
+                key = (*np.rint(n * 20), *np.rint(along * 20), *np.floor(line / 0.008 + shift), shift)
+                lines.setdefault(key, []).append(e)
+
+    def rim(e):
+        i, side, back, first, last, _ = edges[e]
+        light = lights[i]
+        row = (light[0], light[-1], light[:, 0], light[:, -1])[side].astype("f4")
+        return np.linspace(first, last, len(row)), row[::-1] if back else row
+
+    pairs = set()
+    for group in lines.values():
+        group.sort(key=lambda e: edges[e][3])
+        for k, e in enumerate(group):
+            for f in group[k + 1 :]:
+                if edges[f][3] > edges[e][4] - 0.01:
+                    break
+                if edges[e][0] != edges[f][0] and edges[e][5] @ edges[f][5] < 0:
+                    pairs.add((min(e, f), max(e, f)))
+    wanted = {}
+    for pair in sorted(pairs):
+        for e, f in (pair, pair[::-1]):
+            at, own = rim(e)
+            there, other = rim(f)
+            meets = (at > there[0] - 0.002) & (at < there[-1] + 0.002)
+            if not meets.any():
+                continue
+            gap = np.stack([np.interp(at[meets], there, other[:, k]) for k in range(4)], axis=1) - own[meets]
+            i, side, back, *_ = edges[e]
+            add, share = wanted.setdefault(i, {}).setdefault(side, (np.zeros_like(own), np.zeros(len(own), "f4")))
+            where = np.flatnonzero(meets)
+            where = len(own) - 1 - where if back else where
+            trust = np.clip((14 - abs(gap).max(axis=1)) / 6, 0, 1)
+            add[where], share[where] = gap / 2 * trust[:, None], trust
+    even = lambda line: np.convolve(np.pad(line, 3, mode="edge"), np.full(7, 1 / 7, "f4"), "valid")
+    for i, sides in wanted.items():
+        h, w = lights[i].shape[:2]
+        total, weight = np.zeros((h, w, 4), "f4"), np.zeros((h, w), "f4")
+        for side, (add, share) in sides.items():
+            # Evened out along the join, which has an end of its own.
+            add, share = np.apply_along_axis(even, 0, add), even(share)
+            deep = sizes[i][side < 2]
+            far = np.linspace(0, deep, h if side < 2 else w)
+            fade = np.clip(1 - (far[::-1] if side % 2 else far) / min(reach, deep), 0, 1)
+            fade = fade * fade * (3 - 2 * fade)
+            if side < 2:
+                total += fade[:, None, None] * add[None]
+                weight += fade[:, None] * share[None]
+            else:
+                total += fade[None, :, None] * add[:, None]
+                weight += fade[None] * share[:, None]
+        move = total / np.maximum(weight, 1)[..., None]
+        x, y = np.meshgrid(np.arange(w), np.arange(h))
+        shake = (52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1)) % 1 - 0.5
+        moved = lights[i] + move + shake[..., None] * np.minimum(1, abs(move) * 4)
+        lights[i] = np.rint(moved).clip(0, 255).astype(np.uint8)
+    print(f"{len(pairs)} joins between light charts evened out", flush=True)
+
+
+def settled(paint):
+    """The atlas with red and blue moved a step or so toward the tint round
+    each texel. Brightness (green) and the switched light stay as they are."""
+    out, green = paint.astype(np.int32), paint[..., 1].astype(np.int32)
+    for k in (0, 2):
+        tint = out[..., k] - green
+        total = np.pad(tint, ((3, 2), (3, 2)), mode="edge").cumsum(axis=0).cumsum(axis=1)
+        near = np.rint((total[5:, 5:] - total[:-5, 5:] - total[5:, :-5] + total[:-5, :-5]) / 25).astype(np.int32)
+        out[..., k] = green + np.where(abs(near - tint) <= 1, near, tint)
+    return out.clip(0, 255).astype(np.uint8)
 
 
 def laid(lattice, us, vs, u, v):
@@ -151,12 +262,13 @@ def laid(lattice, us, vs, u, v):
     return top * (1 - t) + low * t
 
 
-def blurred(chart, sigma, gone=None):
+def blurred(chart, sigma, gone=None, free=False):
     """A chart's light spread over `sigma` texels, its edges held. Samples
     that lie under something (`gone`) take light from the open ones round
     them and give none, or every door frame would wear a dark halo. Toward
     the chart's own rim the spread fades out: the wall runs on in the next
-    chart, and two softened apart would meet in a visible step."""
+    chart, and two softened apart would meet in a visible step. A `free`
+    one meets nothing and is spread to its edges."""
     soft = spread(chart, sigma, gone).astype("f4")
     h, w = chart.shape[:2]
     ys, xs = np.arange(h), np.arange(w)
@@ -169,7 +281,7 @@ def blurred(chart, sigma, gone=None):
         np.where(cover[:, 0][:, None], far, xs[None, :]),
         np.where(cover[:, -1][:, None], far, xs[::-1][None, :]),
     ])
-    keep = np.clip(rim / (sigma * 2.5), 0, 1)[..., None]
+    keep = np.clip(rim / (sigma * 2.5), 0, 1)[..., None] if not free else np.ones((h, w, 1))
     shake = 0
     if rules.dither:
         x, y = np.meshgrid(xs, ys)
@@ -365,6 +477,8 @@ def build_meshes(charts):
                 # and ceilings in a room that asks for it.
                 over = facing[2] <= -0.5
                 spread_by = soft if abs(facing[2]) < 0.5 or over and rules.soft_overhead else below if over else 0.0
+                if rules.stands_free(name, mat):
+                    spread_by = -spread_by
                 charts.add(at, facing, lm, q, density, spread_by, rules.smallest_chart(name))
         if "gridded" in obj:
             nx, ny, *look = obj["gridded"]
@@ -785,7 +899,7 @@ def export(build, output, lib, quality):
         if name in rules.welded:
             points = np.rint(points * 2048) / 2048
         origin = points.min(axis=0)
-        span = np.maximum(0.000001, np.ptp(points, axis=0))
+        span = np.maximum(max(0.000001, 65535 * rules.finest), np.ptp(points, axis=0))
         if name in rules.welded:
             # Steps are powers of two of a metre, so every range holds the
             # shared grid exactly.

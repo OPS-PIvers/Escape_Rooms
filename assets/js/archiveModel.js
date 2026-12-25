@@ -204,6 +204,15 @@ float spec(vec3 v,vec3 n,vec3 p,float shine){
 #ifndef STANDING
 #define STANDING(l) (l)
 #endif
+// How far into the stack a book's page edge lies, in metres, for a book that
+// stands up; -1 for one lying flat, whose leaves pile up its height.
+#ifndef LEAF_STACK
+#define LEAF_STACK -1.
+#endif
+// How cloudy handled metal is, 0 to 1.
+#ifndef TARNISH
+#define TARNISH 1.
+#endif
 // How strongly the photographed veneer shows over a timber's own figure.
 #ifndef VENEER
 #define VENEER .48
@@ -356,7 +365,7 @@ void main(){
     height+=.000025*a;
   }else if(family==6){
     // Handled metal: tarnish, fine brushing and the odd scratch.
-    float tarnish=noise3(local*32.);
+    float tarnish=mix(.5,noise3(local*32.),TARNISH);
     float brush=noise3(local*vec3(90.,1800.,1800.))*resolve(.00056,footprint);
     float scratch=smoothstep(.93,.99,noise3(local*vec3(25.,800.,800.)+5.))
       *resolve(.0003,footprint);
@@ -378,10 +387,11 @@ void main(){
   }else if(family==9){
     // The cut edge of a book lying flat: leaves in sewn gatherings, no two
     // lined up, with the dust of years darkest at the top.
-    float along=dot(local.xz,vec2(5.7,8.3));
+    float up=LEAF_STACK,stack=up<0.?local.y:up;
+    float along=dot(up<0.?local.xz:local.xy,vec2(5.7,8.3));
     float fine=resolve(.0009,footprint),coarse=resolve(.0032,footprint);
-    float leaf=noise3(vec3(local.y*2100.,along*1.9,3.));
-    float sewn=noise3(vec3(local.y*430.,along*.6,8.));
+    float leaf=noise3(vec3(stack*2100.,along*1.9,3.));
+    float sewn=noise3(vec3(stack*430.,along*.6,8.));
     albedo*=vec3(.90,.86,.78)+vec3(.14,.15,.17)*(leaf-.5)*2.*fine+vec3(.13,.15,.18)*(sewn-.5)*2.*coarse;
     rough+=.1;
     height=.00005*leaf*fine+.00007*sewn*coarse;
@@ -787,5 +797,5 @@ export async function loadSet(scene, software = false, anisotropy = 4, options =
       );
     }
   }
-  return { parts, uniforms, harbour, preview, meshes, quick: fast };
+  return { parts, uniforms, harbour, preview, meshes, quick: fast, grounds: data.grounds ?? [] };
 }

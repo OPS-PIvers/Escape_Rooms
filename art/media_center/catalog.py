@@ -10,6 +10,8 @@ PROPS = [
     ("recycling bin", decor.recycling_bin, (0.1, -1.0, 0.1)),
     ("backpack", lambda: decor.backpack("2f3a4c")),
     ("trash can", decor.trash_can),
+    ("snake plant", decor.snake_plant),
+    ("picture ledge", lambda: shelving.picture_ledge(0.9), (0.4, -1.0, 0.5)),
     ("heater cover", decor.convector, (0.6, -1.0, 0.5)),
     ("wall clock", decor.wall_clock, (0.1, -1.0, 0.1)),
     ("flag", decor.flag, (1.0, -0.6, 0.2)),

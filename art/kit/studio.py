@@ -27,6 +27,11 @@ fine = set()
 fine_prefixes = ()
 # Bevel segments on those items' boxes: over 3 mm, and up to 3 mm.
 edge_segments = (3, 2)
+# Bevels up to this radius (metres) are one facet wide, shaded as if round:
+# the box's six faces keep their own light and the facet blends from one to
+# the next. A small keycap or shelf edge then takes 24 points instead of 216,
+# and no facet is left to bake black on its own. 0 leaves them as they were.
+soft_edges = 0.0
 # Longest stretch of one veneer, in metres. A room that sets it gets its long
 # boards and beams mapped in mirrored lengths, instead of one cut of grain
 # pulled out over the whole of them.
@@ -368,7 +373,7 @@ def block(w, d, h, m, bevel, variant, detailed, along=None):
             bm,
             geom=bm.edges[:],
             offset=min(bevel, min(w, d, h) * 0.45),
-            segments=edge_segments[0 if bevel > 0.003 else 1] if detailed else 1,
+            segments=edge_segments[0 if bevel > 0.003 else 1] if detailed and bevel > soft_edges else 1,
             affect="EDGES",
             profile=0.5,
         )
@@ -406,6 +411,16 @@ def block(w, d, h, m, bevel, variant, detailed, along=None):
     bm.to_mesh(geo)
     bm.free()
     geo.materials.append(m)
+    if bevel and bevel <= soft_edges and len(geo.vertices) == 24:
+        # Every point lies on just one of the six faces: give it that face's
+        # own normal, on the facets as well.
+        half = (w / 2, d / 2, h / 2)
+        normals = []
+        for v in geo.vertices:
+            axis = min(range(3), key=lambda i: half[i] - abs(v.co[i]))
+            normals.append([(1.0 if v.co[i] > 0 else -1.0) if i == axis else 0.0 for i in range(3)])
+        geo.polygons.foreach_set("use_smooth", [True] * len(geo.polygons))
+        geo.normals_split_custom_set_from_vertices(normals)
     return geo
 
 
@@ -518,18 +533,21 @@ def font(style):
     return data.fonts.load("/usr/share/fonts/truetype/liberation/Liberation" + style + ".ttf")
 
 
-def text(label, x, y, z, size, m, style="Serif-Regular", rot=front, spacing=1.05, depth=0.0002, align="CENTER"):
-    """Type centred on (x, z), or with align="LEFT" starting at x."""
+def text(label, x, y, z, size, m, style="Serif-Regular", rot=front, spacing=1.05, depth=0.0002, align="CENTER", raised=0.0):
+    """Type centred on (x, z), or with align="LEFT" starting at x. Letters
+    for a sign can be `raised`: solid, that thick, their backs at y."""
     f = data.curves.new(label, "FONT")
     f.body = label
     f.font = font(style)
     f.space_character = spacing
     f.align_x = align
     f.align_y = "CENTER"
-    f.resolution_u = 2 if portable else 4
+    f.resolution_u = 2 if portable and not raised else 4
     f.size = size
-    f.extrude = 0 if portable else depth
+    f.extrude = raised / 2 if raised else 0 if portable else depth
     f.materials.append(m)
+    if raised:
+        return obj(label, f, (x, y - raised / 2, z), rot)
     return obj(label, f, (x, y, z), rot)
 
 

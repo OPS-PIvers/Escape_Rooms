@@ -15,7 +15,7 @@ from studio import box, cyl, group, item, mark, marking, material, plane, text, 
 
 from layout import COVERS, POSTERS, UV, print_uv, sign_uv
 from props.decor import backpack, flag, jigsaw, pinned, poster_frame, recycling_bin, sanitizer_dispenser, sign_holder, trash_can, wall_clock
-from props.electronics import display, keyboard, laptop, mouse, slim_monitor
+from props.electronics import desk_phone, display, keyboard, laptop, mouse, slim_monitor
 from props.seating import bar_stool as stool
 from props import workspace, finishes as F
 from props.seating import club_chair, high_back_chair, poly_chair, sectional, booth_bench, wing_chair, wire_stool
@@ -41,6 +41,7 @@ from shared import (
     DOOR_A,
     DOOR_B,
     HALF_CAF,
+    MAIN,
     SCREEN_X,
     SOUTH_ROOMS,
     PLAN_Y0,
@@ -62,6 +63,9 @@ from shared import (
     black_plastic,
     honey,
     shelve,
+    PLAN_X0,
+    WALL,
+    PART,
 )
 import lived_in
 
@@ -233,7 +237,7 @@ def lounge(c):
             with group((-0.62, -0.07, 1.0), rot=(0, 0, 0.10)):
                 sign_holder(*((("WINTER", "READS"), F.enamel_red) if n else (("WORLD", "LIT", "PICKS"), F.poly_navy)))
             with group((-0.26 if n else 0.62, -0.05, 1.0), rot=(0, 0, -0.07)):
-                cover_stand(order[9], 0.86, boards=COVERS)
+                cover_stand(order[9], 0.86, boards=COVERS, back=True)
     with item("table-low"), group((*LOW_TABLE, 0), rot=(0, 0, 0.05)):
         cube_table(wood="greige")
     with item("game-chest"), group((*CHEST, 0)):
@@ -281,12 +285,12 @@ def lounge(c):
         # Cord from the charging cabinet with slack by the wall.
         tube([(4.908,4.59,.262),(4.875,4.59,.251),(4.843,4.591,.212),
               (4.796,4.562,.068),(4.78,4.551,.03),(4.76,4.542,.012),
-              (4.73,4.539,.006),(4.708,4.541,.0055)], .005, F.rubber)
+              (4.73,4.539,.006),(4.708,4.541,.0055)], .005, F.rubber, bezier=True, steps=5)
         tube([(4.708,4.541,.0055),(4.573,4.696,.0055),(4.612,4.81,.0055),
               (4.73,4.77,.0055),(4.766,4.64,.0055),(4.872,4.778,.0055),
               (4.866,4.87,.0055)], .005, F.rubber, bezier=True, steps=9)
         tube([(4.866,4.87,.0055),(4.866,4.903,.014),(4.863,4.93,.047),
-              (4.849,4.989,.21),(4.843,4.996,.23)], .005, F.rubber)
+              (4.849,4.989,.21),(4.843,4.996,.23)], .005, F.rubber, bezier=True, steps=6)
     with item("bin"):
         with group((BIN_RECYCLE[0], BIN_RECYCLE[1], 0), rot=(0, 0, pi / 2 + 0.06)):
             recycling_bin()
@@ -326,6 +330,7 @@ def half_caf(c):
                 c += 1
     lived_in.half_caf([(hx0 + 2.25, -14.3), (hx0 + 4.1, -14.3)], (hx0 + 0.02 + 3.25 / 2, hy1 - 0.4, 1.0001),
                       [hx0 + 0.875 + i * 1.75 for i in range(6)], hy0 + 0.02)
+    lived_in.half_caf_wall(hx0, PLAN_X0 - WALL, ROOM_A[0] - PART, 1.0, MAIN[1] + 0.50)
     # Wall booths: a table end-on to the south wall, a bench either side.
     for i in range(6):
         x = hx0 + 0.875 + i * 1.75
@@ -408,7 +413,7 @@ def study_rooms(c):
         # Theo's things: a backpack on a chair and an open Chromebook.
         with group((ax - 0.85, STUDY_Y - 0.3, 0), rot=(0, 0, 0.3)):
             backpack("3a4f2e")
-        with group((ax - 0.24, STUDY_CY - 0.1, 0.74), rot=(0, 0, 0.2)):
+        with group((ax - 0.21, STUDY_CY - 0.07, 0.74), rot=(0, 0, 0.2)):  # props.js puts its screen here
             laptop()
         lived_in.board_tray(ax, STUDY_Y - 0.066, 1.041)
         # Framed work from the art room on the side wall.
@@ -451,9 +456,8 @@ def offices(c):
                 keyboard()
             with group((cx + 0.2, STUDY_Y - 0.55, top)):
                 mouse(0.32, 0.0)
-            with group((cx - 0.4, STUDY_Y - 0.35, top), rot=(0, 0, 0.3 + 0.2 * k)):
-                box(0, 0, 0.03, 0.2, 0.22, 0.06, black_plastic, 0.01, rot=(0.25, 0, 0))
-                box(-0.07, 0.01, 0.075, 0.05, 0.2, 0.04, black_plastic, 0.015)
+            with group((cx - 0.34, STUDY_Y - 0.44, top), rot=(0, 0, 0.15 + 0.05 * k)):
+                desk_phone(cord_back=True)
             for j in range(4 + k):
                 box(cx + 0.78, STUDY_Y - 0.45, top + 0.002 + j * 0.004, 0.216, 0.279, 0.003, paper, 0, rot=(0, 0, rng.uniform(-0.12, 0.12)))
             cyl(cx + 0.7, STUDY_Y - 0.68, top + 0.05, 0.04, 0.1, mug_white if k % 2 else mug_blue)

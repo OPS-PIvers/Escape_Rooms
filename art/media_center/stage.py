@@ -8,6 +8,7 @@ paint.py draws materials.png (the room's art atlas) first. build() models
 the whole set; RULES carries the export rules for its pieces.
 """
 
+import re
 import sys
 from math import cos, sin
 from pathlib import Path
@@ -17,6 +18,7 @@ sys.path.insert(0, str(HERE.parent / "kit"))
 sys.path.insert(0, str(HERE))
 
 import studio  # noqa: E402
+from props import books  # noqa: E402
 from rules import Rules  # noqa: E402
 
 # This room's art atlas replaces the kit's for the printed material. The
@@ -41,6 +43,12 @@ SEARCHED = {"wordsmith", "wordsmith-lid", "jigsaw-lid", "jigsaw-liner", "novel-l
 MOVING |= SEARCHED
 MOVING |= {f"cart-device-{k}" for k in range(1,31)}
 MOVING |= OFFICE_DRAWERS | {"office-hutch-0", "office-hutch-1"}
+# What stands on the floor and presses a dark line into it (art/kit/grounds.py).
+STANDS = re.compile(
+    r"^(stool|chair|table|lounge|sofa|booth-\d|puzzle-table|hightop|copier|reams|holds-truck|returns"
+    r"|shelf|games|game-chest|bin$|book-bin|conf-b$|chromebooks|dressing|office-guest|office-chair"
+    r"|office-bin|lab-bin|desk$|cafe-counter)"
+)
 studio.fine.update(
     MOVING
     | {
@@ -68,13 +76,16 @@ studio.fine.update(
         "emergency", "outlets", "dressing",
     }
 )
+# A quarter fewer points for a Chromebook to draw, and none of it shows.
+studio.soft_edges = 0.0031
+books.page_tops_only = True
 studio.fine_prefixes = ("table-", "chair-", "stool-", "poster-", "shelf-", "office-", "dressing-")
 
 
 class Media(Rules):
     # A squarer layout keeps both dimensions under the WebGL 4096 limit
     # without lowering the sampling density on furniture.
-    atlas_width = 4064
+    atlas_width = 4092
     kinds = {"Art": 2, "Spine print": 2, "Framed print": 2}
     # Milk glass and the mains lamp are the print lab's bench light and the
     # sound booth's deck: both rooms are on the generator circuit (storm.py).
@@ -94,6 +105,12 @@ class Media(Rules):
     print_image = Path(__file__).with_name("materials.png")
     haze = 0.0015
     merge_finishes = True
+    finest = 0.00005
+    settle_tint = True
+    stitch = 0.4
+    # A stool's leg is a tube with points at its two ends only, the lower one
+    # inside its rubber foot: light every such point from open air.
+    unbury = "every edge"
     contact = 0.5
 
     def casts_shadow(self, name):
@@ -196,23 +213,32 @@ class Media(Rules):
         # Daylight grazing a plain wall past the mullions comes through in
         # fine upright streaks.
         if name == "building":
-            return 0.05
+            # The ceiling panels rake down a pillar in three narrow stripes.
+            return 0.25 if mat.name.startswith("Eggshell wall plaster, pillar") else 0.05
+        # The panels and legs under the desk get a few stray bounces each.
+        if name == "office-desk":
+            return 0.16 if mat.name.startswith("Fog laminate, under") else 0.045
         # The desk's front takes a blotch from every panel over the floor.
         return 0.07 if name == "desk" else 0.0
+
+    def stands_free(self, name, mat):
+        # Ceiling panels reach in under the desk in patches. The circulation
+        # desk's front is slabs with a gap between them.
+        return name == "desk" or mat.name.startswith("Fog laminate, under")
 
     def softness_top(self, name):
         # A laptop's straight edge comes out in steps.
         return 0.007 if name == "study-a" else 0.0
 
     def softness_points(self, name):
-        return 0.03 if name.startswith(("lounge-", "sofa")) and not name.startswith("lounge-table") else 0.0
+        return 0.03 if name.startswith(("lounge-", "sofa", "booth-")) and not name.startswith(("lounge-table", "booth-d", "booth-m")) else 0.0
 
     def longest_edge(self, obj, name, mat):
         # The lounge's seats, which you walk between. Every point is one more
         # for a Chromebook to draw, so nothing else.
         if name.startswith("lounge-table") or not mat.name.split(".")[0].endswith((" felt", " vinyl", " fabric")):
             return 0.0
-        return 0.12 if name.startswith("lounge-") and not name.startswith("lounge-tall") else 0.16 if name.startswith(("lounge-", "sofa")) else 0.0
+        return 0.12 if name.startswith("lounge-") and not name.startswith("lounge-tall") else 0.16 if name.startswith(("lounge-", "sofa", "booth-")) else 0.0
 
     def softness_below(self, name, mat):
         # The windows' light comes up to the ceiling past the shades' cases
@@ -223,12 +249,15 @@ class Media(Rules):
         # The counter stools' rods: each is a third of a light sample wide,
         # and eight stools of them smudge the floor. A print taped flat to a
         # wall would leave a dark smear beside it.
-        if name in ("dressing", "office-quixote"):
-            return name != "dressing" or obj.startswith("Print")
+        if name == "dressing":
+            return obj.startswith("Print")
         return name.startswith("stool-1") and len(name) == 8 and not obj.startswith("Stool shell")
 
     def table_top(self, obj, name, mat):
         return "table top" in obj.lower()
+
+    def density_on(self, name, mat):
+        return 62 if mat.name.startswith("Eggshell wall plaster, near") else self.density(name)
 
     def density(self, name):
         # The room is big now (the teacher's plan at full scale): the shell
@@ -244,7 +273,7 @@ class Media(Rules):
             return 84
         if name.startswith(("lab-", "booth-deck")):
             return 100
-        if name == "building":
+        if name in ("building", "cafe-wall"):
             return 31
         if name in ("hightop", "puzzle-table"):
             return 84

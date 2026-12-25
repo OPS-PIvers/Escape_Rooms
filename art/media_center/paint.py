@@ -409,37 +409,15 @@ def _canvas_board(img, seed):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def _centred(img, layer, cx, y):
-    img.paste(layer, (int(cx * K - layer.width / 2), int(y * K)), layer)
-
-
 def quixote_blue(w=360, h=460):
-    """A student's painted canvas (Paul's quixote-blue.jpg): the tall blue
-    windmill on cream, with "Don Quixote" set in white across the mill
-    and the author under it."""
-    # In close, as on the real canvas: the sails run off the edges and the
-    # mill is wide enough to carry the hand-painted title.
-    img = photo("quixote-blue.jpg")
-    W, H = img.size
-    wide = 0.70 * W
-    x0, y0 = 0.155 * W, 0.19 * H
-    img = img.crop(tuple(round(v) for v in (x0, y0, x0 + wide, y0 + wide * h / w))).resize((w * K, h * K), Image.LANCZOS)
-    white = (246, 246, 240)
-    _centred(img, _scrawl("Don", 56, white, 3, "round"), w * 0.40, h * 0.40)
-    _centred(img, _scrawl("Quixote", 74, white, 2, "round"), w * 0.5, h * 0.52)
-    _centred(img, _scrawl("MIGUEL de CERVANTES", 21, white, 1, "round"), w * 0.5, h * 0.80)
-    return img
+    """The real canvas on the office wall, from Paul's own photo of it
+    (IMG_3314), squared up and evenly lit: photos/canvas-blue.jpg."""
+    return photo("canvas-blue.jpg").resize((w * K, h * K), Image.LANCZOS)
 
 
 def quixote_cream(w=360, h=460):
-    """A student's painted canvas (Paul's quixote-cream.jpg): the ink
-    sketch of the knight and Sancho low on the right, with "DON QUIXOTE"
-    set in orange across the top and the author under it."""
-    img = fit(photo("quixote-cream.jpg"), (w * K, h * K))
-    orange = (214, 96, 34)
-    _centred(img, _scrawl("DON QUIXOTE", 60, orange, 1, "round"), w * 0.5, h * 0.04)
-    _centred(img, _scrawl("MIGUEL de CERVANTES", 21, orange, 0.6, "round"), w * 0.52, h * 0.20)
-    return img
+    """Its neighbour, from IMG_3315: photos/canvas-cream.jpg."""
+    return photo("canvas-cream.jpg").resize((w * K, h * K), Image.LANCZOS)
 
 
 def fabric(w=512, h=683):
@@ -825,7 +803,7 @@ def repaint(keys):
     for key in keys:
         u0, v0, u1, v1 = UV[key]
         box = (round(u0 * SIZE), round((1 - v1) * SIZE), round(u1 * SIZE), round((1 - v0) * SIZE))
-        atlas.paste(globals()[key]().resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
+        atlas.paste(globals()[key.replace("-", "_")]().resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
     atlas.save(HERE / "materials.png")
     atlas.save(ROOT / "assets/media/materials.webp", quality=88)
 

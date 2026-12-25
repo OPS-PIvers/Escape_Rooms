@@ -166,11 +166,17 @@ Thumbnails are in `art/catalog/media/shots/`. The upholstery and jacket colours 
 | Booth bench | `seating.py::booth_bench(length, d)` | origin, front toward −Y | plain grey vinyl seat block, patterned cloth drawn round the back; `_wrapped()` does the same for other blocks |
 | Hanging puffer jacket | `decor.py::puffer_jacket` | the hook at the origin, front toward −Y | hangs from a cloth simulation; `puffer_sim.py` re-runs it |
 | Lunch bag, ring binder, ball microphone | `art/media_center/office.py::lunch_bag`, `binder(m)`, `blue_mic` | origin, on a table | |
-| School backpack | `decor.py::backpack(colour)` | origin, leaning back | pockets, zips, straps and a haul loop |
+| School backpack | `decor.py::backpack(colour)` | origin, leaning back | darker reinforced foot, piped seams, two zips with cord pulls, a stretch side pocket, padded straps with buckles and tails, a webbing loop |
+| Round waste bin | `decor.py::trash_can(r, h)` | origin | fluted body, two grips, a liner folded over the rim |
+| Snake plant in a white pot | `decor.py::snake_plant(h, r, seed)` | table, shelf or floor | folded, twisted leaves with a yellow margin |
+| Stretched canvas | `decor.py::canvas(w, h, picture, d)` | **wall** at y = 0 | `picture` is (material, uv); 38 mm deep, bare cloth round the sides |
+| Picture ledge | `shelving.py::picture_ledge(w, d)` | **wall** at y = 0, shelf top at z = 0 | books lean on it face out: `shelving.faced_book(key, size, boards)` |
 | Recycling bin with crumpled paper | `decor.py::recycling_bin` | origin | flat printed mark; `crumple()` makes the paper balls |
 | Counter stool, café shell chair | `seating.py::bar_stool`, `poly_chair` | origin, front toward −Y | one-piece shells with an open gap between the back and the seat (`open_shell()`), bent tube legs; `moulded_shell()` builds closed ones |
 | Barcode scanner on a stand | `electronics.py::barcode_scanner(cable)` | origin | glowing window; `cable` is the path of its lead |
-| Desk phone | `electronics.py::desk_phone` | origin | coiled cord from handset to base (`coil(path)`) |
+| Desk phone | `electronics.py::desk_phone` | origin, on a desk | handset in its cradle, printed keypad, `note=` up to three lines on the screen, `cord_back=` for a narrow shelf |
+| Full-size keyboard | `electronics.py::keyboard(legends=)` | origin, user at −Y | `legends=True` prints the keys, for one the player leans over |
+| Closed or open laptop | `electronics.py::laptop(open_, lid, tag=)` | origin | `tag=` puts an asset label on the closed lid |
 | Hand sanitizer dispenser | `decor.py::sanitizer_dispenser` | **wall** | drip tray and a printed card above |
 | Framed picture, taped sheet | `decor.py::poster_frame(picture=, mount=)`, `pinned(picture, w, h)` | **wall** | `picture` is (material, uv) |
 | Clipboard with a started sheet, tape dispenser, tissue box | `workspace.py::clipboard(title)`, `tape_dispenser()`, `tissue_box()` | desk | small things that make a room look used |
@@ -207,7 +213,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Installation hoarding: slate board, oak base and cap, padlocked access door, vinyl banner, notice | `museum.py::partition` | 2.10 × 0.12 × 3.20 | wall (in a doorway) | — | `lines`, `banner` |
 | Timeline bay, date plate, hook; object tag | `museum.py::timeline_bay`, `object_tag` | 1.11 × 0.08 × 1.56 | wall, foot `z` | — | `date` (long dates wrap) |
 | Pilaster (optional dado-height pedestal: stop wainscot at `pedestal_half(w)`), wainscot, base moulding, cornice, trim | `museum.py::pilaster`, `wainscot`, `base_moulding`, `cornice`, `trim`, `moulding` | parameters | wall | — | — |
-| Desk phone (moved from the media center) | `electronics.py::desk_phone` | 0.25 × 0.35 × 0.10 | origin | — | — |
+| Desk phone (moved from the media center) | `electronics.py::desk_phone` | 0.25 × 0.33 × 0.13 | origin | — | — |
 | Wall phone shelf, steel brackets | `museum.py::wall_phone_shelf` (`m=` for an oak shelf) | 0.34 × 0.26 × 0.21 | wall | — | — |
 | Fire extinguisher on bracket, sign above | `museum.py::fire_extinguisher` | 0.24 × 0.20 × 1.60 | wall | — | — |
 | Steel archival shelving: record cartons, document boxes, map boxes, rolls | `museum.py::archive_shelving` (`both=True` for a free-standing range) | 1.20 × 0.60 × 2.60 (top boxes to 2.85) | origin | — | box numbers from `start` |

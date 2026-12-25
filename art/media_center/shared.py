@@ -133,6 +133,10 @@ jackets = _jackets()
 enamel = material("Shelving enamel", "5f6061", 0.5, 0.05, speckle=40)
 enamel_light = material("Almond enamel", "c4beb1", 0.58)
 paint = material("Eggshell wall plaster", "dedacb", 0.84, speckle=4, micro=45)
+# The same paint, with finer light: stage.py density_on.
+paint_near = material("Eggshell wall plaster, near", "dedacb", 0.84, speckle=4, micro=45)
+# And for the pillars, whose light is spread further (stage.py softness).
+paint_post = material("Eggshell wall plaster, pillar", "dedacb", 0.84, speckle=4, micro=45)
 trim_grey = material("Grey vinyl base", "55585c", 0.6)
 cork = material("Cork", "a77d55", 0.9, speckle=60)
 bin_blue = material("Bin blue", "2f63b8", 0.4)

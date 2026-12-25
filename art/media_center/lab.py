@@ -119,7 +119,7 @@ def build():
     with item("booth-mic"), group((-8.06,8.5,.9), rot=(0,0,.14)):
         recording.studio_mic()
     with item("booth-phones"), group((-6.326,9.188,1.81)):
-        recording.headphones()
+        recording.headphones(9)
     with item("booth-deck"), group((-7.06, 8.735, .9)):
         recording.recorder(False)
     for k, x in enumerate([-7.202, -6.918]):

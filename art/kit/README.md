@@ -11,6 +11,7 @@ These are the shared tools behind Night Shift's set, and any later room built th
 | `irradiance.cpp` | The Embree light baker that `export.py` calls |
 | `joinery.py`, `daylight.cpp` | Modelling tools and light baker for a building seen from outside in daylight, without Blender. The Last Lesson's school uses them ([its notes](../last_lesson/README.md#the-outside-of-the-school)) |
 | `compact.py` | Optional last step: stores a finished `.bin` in under half the bytes. `loadSet` gives back the same arrays. (The media center packs with its own, `art/media_center/compact.py`) |
+| `grounds.py` | Optional, between `export.py` and `compact.py`: finds the footprint of everything that stands on the floor or lies on a table, for a room that draws a fine contact line under each (the media center does) |
 | `coplanar.py` | Lists faces of an exported room that share a plane and overlap (they flicker in the game) |
 | `inside_out.py` | Lists solids whose faces point inward: the game doesn't draw them, though Blender's previews do |
 | `contact_sheet.py` | Renders a thumbnail of each prop in a room's `catalog.py` |
@@ -81,12 +82,16 @@ Export and contact sheet:
 | `probes` | none | drawers are lit where they open to, not where they sit closed |
 | `moved_charts` | none | (media center) lights the charts of the named items at their `probes` position too |
 | `merge_finishes` | `False` | (media center) `True` exports finishes that look the same as one, which frees room under the 256-finish limit |
+| `finest` | `0.0` | (media center, 0.05 mm) metres. No position is stored finer than this, so a room of many small pieces packs smaller |
+| `settle_tint` | `False` | (media center) `True` evens out a tint that wavers by one step in 255 on the light charts, about a seventh of their packed size |
+| `stitch` | `0` (off) | (media center) metres over which two light charts that meet on one flat wall are brought to the same light, so no line shows at the join |
 | `contact` | 0 | (The Second Copy, with `bounced`) how much a surface darkens within 15 cm of what stands on it |
 | `density_on` | `density` | (The Second Copy) gives one finish of a piece more light texels than the rest, such as wainscot rails |
 | `smallest_chart()` | 0.018 | (The Last Lesson) square metres. Flat faces smaller than this get light at their corners only |
 | `softness` | 0 | (media center, Afterlight) metres of blur for charts on a large plain upright face |
 | `soft_overhead` | `False` | (Afterlight) `True` applies `softness` to faces that look down too, such as a ceiling lit from the walls |
 | `softness_below` | 0 | the same for faces that look down, such as a ceiling lit from the windows |
+| `stands_free` | `False` | (media center) `True` for softened panels that end at their own edges: the light is spread right up to them. A wall that runs on into the next chart keeps its rim as traced |
 | `softness_top` | 0 | the same for round and oval table tops (`table_top`) |
 | `softness_points` | 0 | (media center) metres of blur for light held at points, so a shadow across a cushion has no teeth |
 | `longest_edge` | 0 | (media center) adds light points inside big faces that get no chart, so upholstery isn't lit from its darkest corners alone |
@@ -100,7 +105,9 @@ Export and contact sheet:
 | `bounced`, `print_image`, `sends_back()`, `haze` | `False` | (media center) `True` traces four real bounces from the room's own colours instead of `fill` and `occlusion`; `print_image` gives the colours of printed surfaces, `sends_back()` corrects a finish the game shader draws lighter or darker, `haze` is the least light anything gets |
 | `fill` | Night Shift's warm bounce | the colour light picks up from the room's own walls and floor (the media center uses a cool daylight fill) |
 
-Large flat faces get a light chart by themselves. A curved or rough surface built as a lattice of quads (a field stone, a saw blade) can have one too: name its first `nx * ny` faces row by row and set `obj["gridded"] = (nx, ny, texels per metre)` on the object. A fourth number spreads its light over that many metres, as `softness` does for the large faces. Shadows then keep their edges across it instead of smearing from vertex to vertex. `boiler_room._stone` is the example.
+Large flat faces get a light chart by themselves. A curved or rough surface built as a lattice of quads (a field stone, a saw blade) can have one too: name its first `nx * ny` faces row by row and set `obj["gridded"] = (nx, ny, texels per metre)` on the object. A fourth number spreads its light over that many metres, as `softness` does for the large faces; a fifth takes the light at its edges from that many metres inside them, for a wall that runs a few millimetres into the next one. Shadows then keep their edges across it instead of smearing from vertex to vertex. `boiler_room._stone` is the example.
+
+Two switches in the modelling code cut an export's size. A room's `stage.py` sets them after importing the kit: `studio.soft_edges = 0.0031` gives bevels up to 3 mm one facet, shaded round from the faces beside it (24 points a box in place of 216), and `props.books.page_tops_only = True` leaves the four slivers round each shelved book's page edges out.
 
 ## Shared props and layout checks
 
