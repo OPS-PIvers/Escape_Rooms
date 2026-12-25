@@ -118,6 +118,7 @@ float trail(vec2 p, float soft) {
     deep = max(deep, 1.2 * max(bed, drag));
     heaped = max(heaped, .24 * exp(-pow((edge - .02) / .015, 2.)) * (1. - hole) * (1. + .6 * sin(5. * turn + 7. * own)));
   }
-  return deep - heaped * (1. - min(1., deep));
+  // Lost with the runners' tracks in the snow that has blown over the field.
+  return (deep - heaped * (1. - min(1., deep))) * (1. - smoothstep(9., 14.2, -p.x));
 }
 float pit(vec2 p, float soft) { return boot(p, soft) + trail(p, soft); }`;

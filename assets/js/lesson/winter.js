@@ -319,18 +319,21 @@ export async function winter(scene, low, light) {
       };
       const start = 71, scale = 1020;
       lay(0, 1, start, scale);
-      // On past the farm, the same woods again from the far side, so that
+      // On past the farm, the same woods come back the other way. They turn
+      // again behind the school, and once more short of the farm, so that
       // there is one farm and one sunrise.
-      lay(0.885, 0.55, 1041, 366, { into: 50 });
-      lay(0.55, 0.42, 1407, 348);
-      // They come round from behind the school to the left of the sunrise,
-      // turn once more short of the farm, and meet it tall tree to tall tree.
-      const meet = 0.588, back = 300, over = 22, turn = meet + back / scale;
-      lay(turn - 96 / scale, turn, w + start - back - 96, 96, { into: 30 });
-      lay(turn, meet - over / scale, w + start - back, back + over, { out: over, dim: 150 });
-      // The clouds there run on from those round the sun.
+      const meet = 0.588, over = 22, west = 1041, east = w + start - 300;
+      const near = 0.885, far = meet + 300 / scale, back = (near + far - (east - west) / scale) / 2;
+      const middle = Math.round(west + (near - back) * scale);
+      lay(near, back, west, middle - west, { into: 50 });
+      lay(back, far, middle, east - middle);
+      // They meet the picture's other edge tall tree to tall tree.
+      lay(far, meet - over / scale, east, 300 + over, { out: over, dim: 150 });
+      // At both its edges the picture's clouds run on into theirs.
       lay(267 / scale, 0, w + start - 267, 267, { into: 225, sky: true });
       lay(0, over / scale, start, over, { sky: true });
+      lay(1, 1 - 240 / scale, start + scale, 240, { out: 220, sky: true });
+      lay(1 - 50 / scale, 1, west, 50, { sky: true });
       // The back seam is behind the school, high above the tree line.
       const blend = ctx.createLinearGradient(0, y, 0, y + 72);
       blend.addColorStop(0, "#91acd2");
