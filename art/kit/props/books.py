@@ -73,8 +73,13 @@ def spine_uv(j, variant, t):
     return mat, (uc - half, top - ch + 0.0015, uc + half, top - 0.0015)
 
 
+# Shelved books that nobody handles can show their page edges as one face on
+# top, without the four slivers round it. A room with thousands of them sets it.
+page_tops_only = False
+
+
 @lru_cache(None)
-def _leaves(t, d, h):
+def _leaves(t, d, h, top_only=False):
     """A page block whose texture coordinates say where across its thickness
     a point lies: x the distance from one cover in metres, y half plus five
     times the whole thickness. A room's shader can rule leaves with them
@@ -82,11 +87,13 @@ def _leaves(t, d, h):
     x, y, z = t / 2, d / 2, h / 2
     verts = [(a, b, c) for c in (-z, z) for b in (-y, y) for a in (-x, x)]
     faces = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (3, 2, 6, 7), (0, 4, 6, 2), (1, 3, 7, 5)]
+    if top_only:
+        faces, verts = [(0, 1, 3, 2)], verts[4:]
     return surface("Pages", verts, faces, F.pages, uv=[(a + x, 0.5 + 5 * t) for a, _, _ in verts])
 
 
-def _pages(y, z, t, d, h):
-    return obj("Pages", _leaves(t, d, h), (0, y, z))
+def _pages(y, z, t, d, h, top_only=False):
+    return obj("Pages", _leaves(t, d, h, top_only), (0, y, z))
 
 
 def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None):
@@ -116,7 +123,7 @@ def book(t, bh, d, j, out=0.0, rng=None, bound=False, imprint=True, variant=None
         front = out + 0.004 - bulge - 0.0006
     else:
         box(0, out + d / 2, bh / 2, t - 0.0015, d, bh, m, 0)
-        _pages(out + d / 2 + 0.003, bh + 0.0006, t - 0.005, d - 0.008, 0.0012)
+        _pages(out + d / 2 + 0.003, bh + 0.0006, t - 0.005, d - 0.008, 0.0012, page_tops_only)
         front = out - 0.0012
     if not imprint:  # The game wraps this volume in its own printed jacket.
         return

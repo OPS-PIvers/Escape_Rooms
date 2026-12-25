@@ -11,8 +11,10 @@ export const power = `
 // A flashlight with a hot centre, a wide spill and a little bounce off
 // whatever it hits. It is stopped down close up, as eyes would do, and
 // held back from anything you bend over, so the pool of light covers it.
+// Eyes narrow at something bright an arm's length away: white panels close
+// by would otherwise burn out.
 uniform float held;
-#define TORCH_BEAM(c,f,d2) ((.98*smoothstep(.93,.995,mix(c,1.,held))+.27*smoothstep(.72,.955,mix(c,1.,held)))*max(.05,f)*30./(18.+d2)+.05/(1.+.12*d2))
+#define TORCH_BEAM(c,f,d2) ((.98*smoothstep(.93,.995,mix(c,1.,held))+.27*smoothstep(.72,.955,mix(c,1.,held)))*max(.05,f)*30./(18.+d2)*(1.-.42*(1.-held)/(1.+.35*d2))+.05/(1.+.12*d2))
 // With the banks off, what light there is stands out from what there isn't:
 // the corners no lamp or window reaches fall away, the pools hold.
 // The battery lamps burn only while the banks are out, but their light is
@@ -29,6 +31,11 @@ vec3 standing(vec3 l,float on){
 #define STANDING(l) standing(l,lampNow)
 // School maple laminate has a finer, fainter figure than old veneer.
 #define VENEER .2
+// A school's desk legs and door bars are wiped, not aged.
+#define TARNISH .25
+// Books facing out on a stand carry the depth in their page block
+// (art/kit/props/shelving.py::faced_book).
+#define LEAF_STACK (coords.y>.2&&coords.y<.3?coords.x:-1.)
 uniform float grid;
 uniform sampler2D carpetMap;
 uniform sampler2D coverMap;
@@ -347,88 +354,58 @@ export const finish = `
   }
 `;
 
-// The thin dark line where a foot, a wheel or a table end presses into the
-// carpet: tighter than a 25 mm light sample can hold. One soft patch round
-// everything of the furniture's that touches the floor, found from its own
-// lowest corners, all in one draw.
-const STANDS = /^(stool|chair|table|lounge|sofa|booth-\d|puzzle-table|hightop|copier|reams|holds-truck|returns|shelf|games|game-chest|bin$|book-bin|conf-b$|chromebooks|dressing|office-guest|office-chair|office-bin|lab-bin|desk$|cafe-counter)/;
-export function contacts(parts, scene) {
-  const vertices = [], edge = [], faces = [], p = new T.Vector3();
-  const patch = (points, corded) => {
-    // The tightest box round the points, whichever way it is turned.
-    let best = null;
-    for (let k = 0; k < 30; k++) {
-      const c = Math.cos(k * Math.PI / 60), s = Math.sin(k * Math.PI / 60);
-      let u0 = 9e9, u1 = -9e9, v0 = 9e9, v1 = -9e9;
-      for (const [x, z] of points) {
-        const u = x * c + z * s, v = z * c - x * s;
-        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+// The thin dark line where a glide, a wheel or a table end presses into the
+// carpet, or a laptop sits on a desk: tighter than a 25 mm light sample can
+// hold. art/kit/grounds.py finds the footprints and cuts each patch off at
+// the edge of its table, so this only draws them, all in one draw.
+export function contacts(grounds, scene) {
+  const vertices = [], edge = [], form = [], faces = [];
+  for (const [[x, z, c, s, w, d, corner, tall, height], rings] of grounds) {
+    for (const ring of rings) {
+      const n = vertices.length / 3;
+      for (let i = 0; i < ring.length; i += 2) {
+        // The plan's y runs toward -z.
+        const u = ring[i] - x, v = ring[i + 1] - z;
+        vertices.push(ring[i], height + (height ? .0009 : .0016), -ring[i + 1]);
+        edge.push(u * c + v * s, v * c - u * s, w, d);
+        form.push(corner, height ? tall : 0);
+        if (i > 2) faces.push(n, n + i / 2 - 1, n + i / 2);
       }
-      const area = (u1 - u0 + .01) * (v1 - v0 + .01);
-      if (!best || area < best.area - 1e-6) best = { area, c, s, u: (u0 + u1) / 2, v: (v0 + v1) / 2, w: (u1 - u0) / 2, d: (v1 - v0) / 2 };
     }
-    // A cord looped on the floor under the cart isn't a slab standing on it.
-    if (corded && Math.max(best.w, best.d) > .06) return;
-    const { c, s, u, v, w, d } = best, n = vertices.length / 3, m = .13;
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      const q = u + a * (w + m), r = v + b * (d + m);
-      vertices.push(q * c - r * s, .0016, q * s + r * c);
-      edge.push(a * (w + m), b * (d + m), w, d);
-    }
-    faces.push(n, n + 2, n + 1, n, n + 3, n + 2);
-  };
-  for (const [name, part] of Object.entries(parts)) {
-    if (!STANDS.test(name)) continue;
-    part.updateWorldMatrix(true, true);
-    const root = new Map(), find = k => { while (root.get(k) !== k) k = root.get(k); return k; };
-    const risen = [];
-    part.traverse(o => {
-      if (!o.isMesh || !o.geometry.index) return;
-      const { position } = o.geometry.attributes, { index } = o.geometry;
-      for (let i = 0; i < index.count; i += 3) {
-        let last = null, up = false;
-        for (let j = 0; j < 3; j++) {
-          p.fromBufferAttribute(position, index.getX(i + j)).applyMatrix4(o.matrixWorld);
-          if (p.y > .02) up = true;
-          if (p.y > .02 || p.y < -.02) continue;
-          const key = Math.round(p.x * 500) + "," + Math.round(p.z * 500);
-          if (!root.has(key)) root.set(key, key);
-          if (last !== null) root.set(find(key), find(last));
-          last = key;
-        }
-        if (up && last !== null) risen.push(last);
-      }
-    });
-    // A side table's foot is a plate lying on the carpet: too thin to shade it.
-    const tall = new Set(risen.map(find));
-    const plate = points => [0, 1].every(k => Math.max(...points.map(q => q[k])) - Math.min(...points.map(q => q[k])) > .2);
-    const groups = new Map();
-    for (const key of root.keys()) {
-      const top = find(key);
-      if (!groups.has(top)) groups.set(top, []);
-      groups.get(top).push(key.split(",").map(v => v / 500));
-    }
-    for (const [top, points] of groups) if (points.length > 2 && (tall.has(top) || !plate(points))) patch(points, name === "chromebooks");
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
   geo.setAttribute("edge", new T.Float32BufferAttribute(edge, 4));
+  geo.setAttribute("form", new T.Float32BufferAttribute(form, 2));
   geo.setIndex(faces);
   const mesh = new T.Mesh(geo, new T.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
     vertexShader: `
       attribute vec4 edge;
+      attribute vec2 form;
       varying vec4 foot;
-      void main(){ foot=edge; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      varying vec2 shape;
+      void main(){ foot=edge; shape=form; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `
       varying vec4 foot;
+      varying vec2 shape;
       void main(){
-        float d=length(max(vec2(0.),abs(foot.xy)-foot.zw));
-        float size=smoothstep(.01,.2,min(foot.z,foot.w)+.12*max(foot.z,foot.w));
-        // A glide or a wire runner only marks the floor right beside it.
-        float stout=smoothstep(.005,.05,min(foot.z,foot.w));
-        float shade=.50*exp(-d/mix(.0045,.011,stout))+mix(.03,1.,stout)*mix(.16,.34,size)*exp(-d/mix(.026,.045,size));
-        gl_FragColor=vec4(0.,0.,0.,shade*(1.-smoothstep(.08,.128,d)));
+        float d=max(0.,length(max(vec2(0.),abs(foot.xy)-foot.zw+shape.x))-shape.x);
+        float shade;
+        if(shape.y>0.){
+          // On a table: a line under the edge, and a softer shade as wide as
+          // the thing is high.
+          float high=min(shape.y,.12);
+          shade=.42*exp(-d/.0035)+.26*smoothstep(0.,.03,high)*exp(-d/(.006+.22*high));
+          shade*=1.-smoothstep(.6,1.,d/min(.13,.03+shape.y));
+        }else{
+          float size=smoothstep(.01,.2,min(foot.z,foot.w)+.12*max(foot.z,foot.w));
+          // A glide or a wire runner only marks the floor right beside it.
+          float stout=smoothstep(.003,.035,min(foot.z,foot.w));
+          shade=.50*exp(-d/mix(.0055,.011,stout))+mix(.45,1.,stout)*mix(.16,.34,size)*exp(-d/mix(.026,.045,size));
+          shade*=1.-smoothstep(.08,.128,d);
+        }
+        gl_FragColor=vec4(0.,0.,0.,shade);
       }`,
   }));
   mesh.name = "contacts";

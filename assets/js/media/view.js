@@ -435,7 +435,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const beam = new T.SpotLight(0xffeec2, 0, 14, .62, 1, 1);
   camera.add(beam, beam.target);
   beam.target.position.z = -1;
-  const live = props(scene, parts, pivots, uniforms);
+  const live = props(scene, parts, pivots, uniforms, model.grounds);
 
   const ray = new T.Raycaster();
   const keys = new Set();

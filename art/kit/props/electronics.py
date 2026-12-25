@@ -2,20 +2,21 @@
 mark("screen") so the layout check can test that its audience faces it."""
 
 
-from math import cos, pi, sin, sqrt, tau
+from math import cos, pi, sin, sqrt, tan, tau
 
 from forms import loft, rrect
-from studio import ball, box, cyl, group, mark, material, text, tube
+from studio import ball, box, cyl, group, lathe, mark, material, text, tube
 
 from props import finishes as F
 from props.seating import caster
 
 
-def slim_monitor(w=0.56, h=0.33, base=True, neck=0.2):
+def slim_monitor(w=0.56, h=0.33, base=True, neck=0.2, cable=True):
     """A modern slim monitor centred on the origin, screen to -Y: a thin
     panel with a narrow bezel and a deeper chin, a lofted back housing.
     With base=True it stands on a neck and a low plate, the screen's centre
-    `neck + h / 2` above the plate's foot (pass the stand height)."""
+    `neck + h / 2` above the plate's foot (pass the stand height).
+    cable=False leaves its lead to the room, which knows where it runs."""
     panel = rrect(w, h, 0.006, 3)
     loft([[(x, 0.004, z) for x, z, _ in panel], [(x, -0.0045, z) for x, z, _ in panel]], F.grey_plastic, name="Monitor panel")
     # Back housing: rings stepped back from the panel (+Y).
@@ -38,12 +39,30 @@ def slim_monitor(w=0.56, h=0.33, base=True, neck=0.2):
     loft([rrect(0.25, 0.19, 0.06, 6, foot - 0.016, 0, 0.045), rrect(0.25, 0.19, 0.06, 6, foot - 0.006, 0, 0.045),
           rrect(0.23, 0.17, 0.05, 6, foot, 0, 0.045)], F.grey_plastic, name="Monitor base")
     # A cable dropping out of the back to the desk.
-    tube([(0.03, 0.04, -0.06), (0.05, 0.12, -0.15), (0.08, 0.16, foot - 0.012)], 0.004, F.rubber, bezier=True)
+    if cable:
+        tube([(0.03, 0.04, -0.06), (0.05, 0.12, -0.15), (0.08, 0.16, foot - 0.012)], 0.004, F.rubber, bezier=True)
 
 
-def keyboard():
-    """Full-size keyboard with separate keycaps (main block, arrows,
-    number pad) on a low wedge, keys toward -Y rows."""
+LEGENDS = (
+    ("`", *"1234567890-=", "backspace"),
+    ("tab", *"QWERTYUIOP[]\\"),
+    ("caps", *"ASDFGHJKL;'", "enter"),
+    ("shift", *"ZXCVBNM,./", "shift"),
+    ("ctrl", "win", "alt", "", "alt", "fn", "menu", "ctrl"),
+)
+PAD = ("num", "/", "*", "-", "7", "8", "9", "+", "4", "5", "6", "", "1", "2", "3", "enter", "0", "", ".", "")
+
+
+def _legend(label, x, y, z, size, m):
+    """Type lying on a level key, read from -Y."""
+    with group((x, y, z), rot=(-pi / 2, 0, 0)):
+        text(label, 0, 0, 0, size, m, "Sans-Bold")
+
+
+def keyboard(legends=False):
+    """Full-size keyboard with separate keycaps (function row, main block,
+    number pad) on a low wedge, keys toward -Y rows. legends prints the
+    keys, for one the player leans over."""
     u = 0.019
     rows = [
         [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2],
@@ -53,25 +72,43 @@ def keyboard():
         [1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25],
     ]
     width = 15 * u + 0.6 * u + 4 * u
-    loft([rrect(width + 0.024, 5 * u + 0.03, 0.008, 3, 0.0), rrect(width + 0.024, 5 * u + 0.03, 0.008, 3, 0.012),
-          rrect(width + 0.016, 5 * u + 0.022, 0.006, 3, 0.016)], F.grey_plastic, name="Keyboard case")
+    # From in front of the space bar to behind the function row.
+    front, back = -2.5 * u - 0.015, 3.3 * u + 0.018
+    deep, mid = back - front, (back + front) / 2
+    loft([rrect(width + 0.024, deep, 0.008, 5, 0.0, 0, mid), rrect(width + 0.024, deep, 0.008, 5, 0.012, 0, mid),
+          rrect(width + 0.016, deep - 0.008, 0.006, 5, 0.016, 0, mid)], F.grey_plastic, name="Keyboard case")
     x0 = -width / 2
+    top = 0.0252
     for r, keys in enumerate(rows):
         y = (2 - r) * u  # top row furthest back (+Y)
         x = x0
-        for k in keys:
+        for k, label in zip(keys, LEGENDS[r]):
             box(x + k * u / 2, y, 0.021, k * u - 0.003, u - 0.003, 0.008, F.keycap, 0.0015)
+            if legends and label:
+                _legend(label, x + k * u / 2, y, top, 0.0072 if len(label) == 1 else 0.0044, F.print_white)
             x += k * u
-    # Function row above, the number pad to the right.
-    for c in range(13):
-        box(x0 + u / 2 + c * u * 1.15, 3.2 * u, 0.0195, u - 0.004, 0.012, 0.006, F.keycap_light, 0.0015)
+    # The function row in its groups of four, and four small keys and a
+    # charge light over the number pad.
+    y = 3.3 * u
+    names = ["esc", *(f"F{n}" for n in range(1, 13))]
+    for c, label in enumerate(names):
+        x = x0 + u / 2 + (c + 0.5 * (c > 0) + 0.5 * ((c - 1) // 4 if c else 0)) * u * 14 / 13.5
+        box(x, y, 0.0195, u - 0.004, 0.012, 0.006, F.keycap_light, 0.0015)
+        if legends:
+            _legend(label, x, y, 0.0227, 0.0046, F.print_white)
     px = x0 + 15.6 * u
+    for c in range(4):
+        box(px + (c + 0.5) * u, y + 0.001, 0.0178, u - 0.006, 0.0075, 0.0036, F.keycap_light, 0.0012)
     for r in range(5):
         for c in range(4):
             if r == 4 and c == 1:
                 continue
             kw = 2 if (r == 4 and c == 0) else 1
-            box(px + (c + kw / 2) * u - (u / 2 if kw == 2 else 0) + (u / 2 if kw == 2 else 0), (2 - r) * u, 0.021, kw * u - 0.003, u - 0.003, 0.008, F.keycap, 0.0015)
+            at = px + (c + kw / 2) * u
+            box(at, (2 - r) * u, 0.021, kw * u - 0.003, u - 0.003, 0.008, F.keycap, 0.0015)
+            label = PAD[r * 4 + c]
+            if legends and label:
+                _legend(label, at, (2 - r) * u, top, 0.0072 if len(label) == 1 else 0.0044, F.print_white)
 
 
 def slim_keyboard(w=0.29, d=0.11):
@@ -152,13 +189,14 @@ def mouse(x=0.0, y=0.0):
         box(0, 0.04, 0.0235, 0.0012, 0.018, 0.004, F.rubber, 0, rot=(-0.35, 0, 0))
 
 
-def laptop(open_=True, lid=0.3, body=None, pad=None):
+def laptop(open_=True, lid=0.3, body=None, pad=None, tag=None):
     """A thin laptop centred on the origin, keyboard toward the user at -Y
     and the hinge at +Y: a rounded base with chiclet keycaps, a recessed
     trackpad and a hinge barrel. Open, the lid leans `lid` radians back
     from upright, its screen in a bezel facing -Y. Closed (open_=False)
-    the lid lies on the base with a seam, a front notch and a logo.
-    body and pad default to the Chromebook greys."""
+    the lid lies on the base with a seam, a front notch and the maker's
+    small bar in one corner. body and pad default to the Chromebook greys.
+    tag: the school's asset number, on a white sticker on the closed lid."""
     body = body or F.chromebook
     pad = pad or F.grey_plastic
     w, d, t = 0.32, 0.22, 0.016
@@ -197,7 +235,12 @@ def laptop(open_=True, lid=0.3, body=None, pad=None):
     else:
         loft([rrect(w, d - 0.004, 0.012, 6, t + 0.0015, 0, -0.002), rrect(w, d - 0.004, 0.012, 6, t + 0.0066, 0, -0.002), rrect(w - 0.003, d - 0.007, 0.0105, 6, t + 0.008, 0, -0.002)], body, name="Laptop lid")
         box(0, -d / 2 + 0.001, t + 0.004, 0.05, 0.006, 0.003, F.black_plastic, 0.001)
-        ball(0, 0.01, t + 0.0082, 0.012, 0.012, 0.0006, F.alu, n=40)
+        box(-w / 2 + 0.034, d / 2 - 0.03, t + 0.0083, 0.026, 0.0045, 0.0008, F.alu, 0)
+        if tag:
+            box(w / 2 - 0.05, d / 2 - 0.036, t + 0.0082, 0.056, 0.024, 0.0005, F.label_white, 0)
+            with group((w / 2 - 0.05, d / 2 - 0.036, t + 0.0086), rot=(-pi / 2, 0, 0)):
+                text("MEDIA CENTER", 0, 0, 0.0055, 0.0048, F.keycap, "Sans-Bold")
+                text(tag, 0, 0, -0.0045, 0.0088, F.keycap, "Sans-Bold")
 
 
 def charging_device():
@@ -242,34 +285,66 @@ def display():
     tube([(0.34, 0.1, zc - 0.4), (0.37, 0.14, 0.7), (0.4, 0.12, 0.3), (0.5, 0.3, 0.004)], 0.006, F.rubber, bezier=True)
 
 
-def desk_phone(body=None, screen=None, cord_back=False):
-    """A grey VoIP desk phone: a sloped body with a colour screen and a
-    key grid, the handset in its cradle on the left, a coiled cord.
-    body and screen default to the shared phone finishes. cord_back
-    coils the cord behind the body instead of out in front, for a phone
-    on a narrow shelf."""
+def desk_phone(body=None, screen=None, cord_back=False, note=()):
+    """A grey VoIP desk phone, standing on its origin: a sloped body on a
+    wedge, a colour screen with line keys down both sides and four soft keys
+    under it, a printed keypad, a ring of arrows, the handset lying in its
+    cradle on the left, a coiled cord. body and screen default to the shared
+    phone finishes. cord_back coils the cord behind the body instead of out
+    in front, for a phone on a narrow shelf. note: up to three short lines on
+    the screen."""
     body = body or F.phone_grey
     screen = screen or F.phone_screen
-    with group(rot=(0.32, 0, 0)):
-        loft([rrect(0.2, 0.2, 0.02, 4, 0), rrect(0.2, 0.2, 0.02, 4, 0.03), rrect(0.18, 0.18, 0.018, 4, 0.04)], body, name="Phone body")
-        box(0.03, -0.01, 0.041, 0.085, 0.055, 0.001, screen, 0)
-        for r in range(4):
-            for c in range(3):
-                box(0.0 + c * 0.024, -0.08 + r * 0.016 - 0.0, 0.041, 0.016, 0.01, 0.003, F.keycap, 0.001)
-    loft([rrect(0.05, 0.21, 0.018, 4, 0.03, -0.12, 0.0), rrect(0.05, 0.21, 0.018, 4, 0.065, -0.12, 0.0)], body, name="Handset")
+    slope, rise = 0.32, 0.0318
+    with group((0, 0, rise), rot=(slope, 0, 0)):
+        # Wide enough to carry the handset beside the keys.
+        loft([rrect(0.253, 0.2, 0.02, 6, z, -0.0265, 0) for z in (0, 0.03)] + [rrect(0.233, 0.18, 0.018, 6, 0.04, -0.0265, 0)],
+             body, name="Phone body")
+        # The screen in its black surround.
+        sx, sy, z = 0.012, 0.046, 0.040
+        loft([rrect(0.106, 0.07, 0.006, 4, z - 0.001, sx, sy), rrect(0.106, 0.07, 0.006, 4, z + 0.0012, sx, sy)], F.keycap, name="Phone surround")
+        box(sx, sy + 0.002, z + 0.0014, 0.086, 0.054, 0.001, screen, 0)
+        for k, line in enumerate(note):
+            with group((sx - 0.039, sy + 0.0185 - 0.0145 * k, z + 0.0022), rot=(-pi / 2, 0, 0)):
+                text(line, 0, 0, 0, (0.0068, 0.0092, 0.0068)[k], F.keycap, "Sans-Bold", align="LEFT")
+        for side in (-1, 1):
+            for r in range(3):
+                box(sx + side * 0.061, sy + 0.018 - 0.0165 * r, z + 0.001, 0.0125, 0.0068, 0.004, F.keycap, 0.0012)
+        for c in range(4):
+            box(sx - 0.03 + 0.02 * c, 0.0045, z + 0.001, 0.0145, 0.0062, 0.004, F.keycap, 0.0012)
+        # The keypad, clear of the screen, and the keys beside it.
+        for k, label in enumerate("123456789*0#"):
+            x, y = -0.018 + (k % 3) * 0.022, -0.0135 - (k // 3) * 0.0185
+            box(x, y, z + 0.001, 0.0165, 0.0125, 0.0045, F.keycap, 0.002)
+            with group((x, y, z + 0.0035), rot=(-pi / 2, 0, 0)):
+                text(label, 0, 0, 0, 0.0085, F.print_white, "Sans-Bold")
+        lathe(0.066, -0.0165, z, [(0.0125, 0), (0.0125, 0.003), (0.0115, 0.004), (0.0065, 0.004), (0.006, 0.003), (0.0055, 0.0035), (0, 0.0035)], F.keycap, 28)
+        for x, ys in ((0.066, (-0.041, -0.056, -0.071)), (-0.048, (-0.0135, -0.032, -0.0505))):
+            for y in ys:
+                cyl(x, y, z + 0.0012, 0.0048, 0.004, F.keycap, b=0.001, n=20)
+        cyl(0.066, -0.071, z + 0.0033, 0.0022, 0.0008, F.enamel_red, b=0, n=12)
+        # The handset: two cups that sit down on the cradle, and a thinner,
+        # narrower grip arching between them.
+        rings = []
+        for y, w, low, top in ((-0.1045, 0.034, 0.045, 0.057), (-0.102, 0.043, 0.041, 0.063), (-0.094, 0.048, 0.0385, 0.0675),
+                               (-0.062, 0.048, 0.0385, 0.0705), (-0.05, 0.045, 0.043, 0.072), (-0.036, 0.042, 0.049, 0.0735),
+                               (0.036, 0.042, 0.049, 0.0735), (0.05, 0.045, 0.043, 0.072), (0.062, 0.048, 0.0385, 0.0705),
+                               (0.094, 0.048, 0.0385, 0.0675), (0.102, 0.043, 0.041, 0.063), (0.1045, 0.034, 0.045, 0.057)):
+            rings.append([(-0.119 + x, y, (low + top) / 2 + q) for x, q, _ in rrect(w, top - low, 0.0105, 5)])
+        loft(rings[::-1], body, name="Handset")
+    # The wedge under the back of the body, cut to its slope.
+    foot = rrect(0.163, 0.078, 0.006, 4, 0, -0.0265, 0.044)
+    loft([foot, [(x, y, rise + y * tan(slope) + 0.002) for x, y, _ in foot]], F.black_plastic, name="Phone foot")
     if cord_back:
-        # Out of the handset's back end, coiled along the back of the
-        # body, into the base.
-        pts = [(-0.12, 0.1, 0.03)]
-        for k in range(18):
-            a = k * 1.4
-            pts.append((-0.115 + k * 0.006, 0.112 + 0.009 * cos(a), 0.016 + 0.009 * sin(a)))
-        tube(pts + [(0.0, 0.1, 0.012)], 0.003, F.black_plastic, bezier=True)
+        # Out of the handset's far end, along the shelf behind the body and
+        # into the back of the base.
+        coil([(-0.12, 0.076, 0.114), (-0.125, 0.104, 0.09), (-0.108, 0.111, 0.03), (-0.052, 0.111, 0.0105),
+              (0.0, 0.109, 0.016), (0.014, 0.09, 0.068)])
         return
-    # From the end of the handset, round in a loose loop on the desk and
-    # back into the front of the base.
-    coil([(-0.12, -0.104, 0.05), (-0.128, -0.15, 0.02), (-0.115, -0.2, 0.0105), (-0.066, -0.222, 0.0105),
-          (-0.022, -0.19, 0.0105), (-0.012, -0.142, 0.0125), (-0.012, -0.1, 0.014)])
+    # From the near end of the handset, round in a loose loop on the desk
+    # and back into the front of the base.
+    coil([(-0.119, -0.109, 0.047), (-0.128, -0.148, 0.026), (-0.115, -0.2, 0.0105), (-0.066, -0.222, 0.0105),
+          (-0.022, -0.19, 0.0105), (-0.012, -0.142, 0.0125), (-0.012, -0.094, 0.018)])
 
 
 def coil(path, r=0.0068, wire=0.0024, pitch=0.0072, m=None):

@@ -676,7 +676,7 @@ def storage():
             box(0, -0.006, 1.45, 0.32, 0.012, 0.16, F.label_card, 0.002)
             text("GUARD DESK", 0, -0.0125, 1.47, 0.03, ebony, "Sans-Bold")
             text("DIAL 0", 0, -0.0125, 1.42, 0.03, F.flag_red, "Sans-Bold")
-        with item("phone"), group((0, -0.13, 0.9625 + 0.034)):
+        with item("phone"), group((0, -0.13, 0.9605)):
             desk_phone(cord_back=True)
     # The curator's cart with both sealed folders and the rotation card.
     with item("cart"), group((CART[0], CART[1], 0)):

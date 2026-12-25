@@ -466,7 +466,7 @@ function glazing(scene) {
         }
         // Held at your shoulder, the flashlight finds you when you face it.
         float back = 1.-max(dot(r,-v),0.);
-        sky += torch*vec3(1.,.95,.84)*(9.*exp(-back*7000.)+.22*exp(-back*420.));
+        sky += torch*vec3(1.,.95,.84)*(3.2*exp(-back*9000.)+1.1*exp(-back*2200.)+.2*exp(-back*320.));
         gl_FragColor = vec4(sky*mirror+vec3(.004,.007,.008)*lit,.20+.7*mirror);
         #include <colorspace_fragment>
       }`,
@@ -555,12 +555,12 @@ function meters(column) {
   };
 }
 
-export function props(scene, parts, pivots, uniforms) {
+export function props(scene, parts, pivots, uniforms, grounds) {
   bindShelf(parts);
   const updateTable = lunchTable(parts,pivots);
   const updateLoans = loanCart(scene,parts);
   panelLight(parts, uniforms);
-  contacts(parts, scene);
+  contacts(grounds, scene);
   standbyGlow(parts, uniforms);
   const updateGlass = glazing(scene);
   const clock = schoolClock();

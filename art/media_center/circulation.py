@@ -8,7 +8,7 @@ from random import Random
 
 from studio import box, cyl, group, item, mark, plane, text, tube
 
-from layout import POSTERS, cover_uv, print_uv, range_uv, sign_uv
+from layout import COVERS, POSTERS, cover_uv, novel_uv, print_uv, range_uv, sign_uv
 from shared import (
     BOOK_BIN,
     RETURNS,
@@ -31,6 +31,7 @@ from shared import (
     honey,
     laminate,
     laminate_grey,
+    novels,
     range_south,
     rubber,
     shelve,
@@ -91,33 +92,36 @@ def desk():
     box(DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, WORK, 0.7, DESK_Y1 - DESK_Y0, 0.03, laminate, 0.004)
     with group((DESK_X + 0.38, (DESK_Y0 + DESK_Y1) / 2, 0)):
         mark("table", w=0.7, d=DESK_Y1 - DESK_Y0, h=WORK + 0.015)
-    # The counter doubles as a gallery. Use the room's original, anonymous
-    # art with a sliver of white mount, a few crooked prints and taped corners.
+    # The counter doubles as a gallery. The end by the offices is papered with
+    # small prints, edge to edge, as in the photo (IMG_3316): the library's
+    # covers and the art classes' work, longest at the corner. A few larger
+    # ones hang past the low stretch. No picture appears twice.
     prints = Random(385)
-    # Anonymous still life, colour studies and illustrations from the book
-    # posters. Stagger portrait and landscape mats instead of tiling a strip.
-    gallery = [print_uv(i) for i in range(6)] + [cover_uv(key) for key in POSTERS]
-    # Every sheet is somebody's own work, so none appears twice.
-    turnout = iter((2, 6, 1, 9, 7, 10, 0, 8, 5, 3))
-    for end, cols in [(-2.3, 5), (1.17, 3)]:
-        for i in range(cols):
-            for row in range(2 if (cols, i) in ((5, 1), (3, 2)) else 1):
-                j = next(turnout)
-                y = end + i*.372 + prints.uniform(-.03,.03)
-                h = prints.choice([.19,.227,.243,.259])
-                w = prints.choice([.195,.226,.242])
-                z = .985 - h/2 - .27*row - prints.uniform(0,.01)
-                with group((DESK_X-.026, y, z), rot=(0,0,-pi/2)):
-                    with group(rot=(0,prints.uniform(-.035,.035),0)):
-                        box(0,0,0,w,.001,h,paper_white,0)
-                        plane((0,-.0009,.004),w-.014,h-.024,atlas,gallery[j])
-                        for side in (-1,1):
-                            box(side*(w/2-.011),-.0016,h/2-.006,.036,.0006,.012,tape,0,
-                                rot=(0,side*.62,0))
+    gallery = [(atlas, print_uv(i)) for i in range(6)] + [(atlas, cover_uv(key)) for key in POSTERS]
+    covers = [(novels, novel_uv(key)) for key in COVERS]
+
+    def taped(picture, y, z, w, h, edge, layer, corners):
+        with group((DESK_X - .0256 - .0007 * layer, y, z), rot=(0, prints.uniform(-.014, .014), -pi / 2)):
+            box(0, 0, 0, w, .0008, h, paper_white, 0)
+            plane((0, -.0007, 0), w - 2 * edge, h - 2 * edge, *picture)
+            for side in corners:
+                box(side * (w / 2 - .009), -.0013, h / 2 - .004, .030, .0004, .011, tape, 0, rot=(0, side * .62, 0))
+
+    small = [covers[i] for i in (0, 5, 10, 3, 14, 8, 1, 6, 11, 4, 15, 9, 2, 7, 12, 13)]
+    for k, j in enumerate((2, 9, 4, 10, 1, 6, 3)):
+        small.insert(1 + 3 * k, gallery[j])
+    small = iter(small)
+    for col, count in enumerate((4, 3, 4, 2, 2, 2, 2, 2, 1, 1)):
+        y = DESK_Y1 - .115 - col * .1565
+        drop = prints.uniform(0, .016)
+        for row in range(count):
+            taped(next(small), y + prints.uniform(-.002, .002), .872 - drop - row * .2135, .150, .207, .006, (col + 2 * row) % 4, (-1, 1) if (col + row) % 3 == 0 else ())
+    for k, j in enumerate((0, 8, 5, 7)):
+        taped(gallery[j], -2.28 + .43 * k + prints.uniform(-.03, .03), .855 - prints.uniform(0, .015), .226, .252, .010, 0, (-1, 1))
     # Two of the desk's own notices among the art.
     from furniture import flyer, notice, pale_blue
     for y, z, tilt, words in ((.33, .53, .014, ("RETURNS", ("Books go in the grey", "bin by the offices.", "Thank you!"), pale_blue)),
-                              (2.52, .80, -.02, None)):
+                              (1.13, .80, -.02, None)):
         with group((DESK_X - .026, y, z), rot=(0, 0, -pi / 2)), group(rot=(0, tilt, 0)):
             notice(*words) if words else flyer("LOST AND FOUND")
     # A stack waiting for checkout, a posy from art class and a pack of
@@ -134,8 +138,9 @@ def desk():
     with group((DESK_X-.07,-2.88,TOP+.03),rot=(0,0,pi/2)):
         box(0,0,.013,.635,.317,.026,honey,.005)
         with group((0,0,.026 + .128 + .295/2)):
-            slim_monitor(.49,.295,neck=.128)
-        tube([(.018,.04,.19),(.025,.033,.052),(.068,.078,.03),(.217,.107,.03),(.307,.078,.031),
+            slim_monitor(.49,.295,neck=.128,cable=False)
+        # Its lead hangs behind the neck, lies along the riser and drops off it.
+        tube([(.03,.034,.242),(.036,.064,.205),(.05,.118,.125),(.066,.148,.058),(.098,.150,.0302),(.150,.140,.0302),(.217,.107,.0302),(.307,.078,.031),
               (.322,.076,.009),(.328,.024,.005),(.334,-.19,.005),(.37,-.264,-.08)],.004,rubber,bezier=True)
     # A small award on a plinth, from the student radio club.
     with group((DESK_X-.11,-.45,TOP+.03),rot=(0,0,-pi/2)):
@@ -179,14 +184,12 @@ def staff_side():
         with group((-0.03, -0.215, 0)):
             keyboard()
         mouse(0.31, -0.2)
-        box(0.31, -0.2, 0.001, 0.2, 0.18, 0.002, rubber, 0.001)
+        box(0.31, -0.2, 0.001, 0.2, 0.18, 0.002, F.desk_pad, 0.001)
         # The barcode scanner, its lead run behind the monitor.
         with group((-0.36, -0.18, 0)):
             barcode_scanner([(0.03, .13, .004), (.13, .25, .0035), (.27, .3, .0035), (.37, .27, .0035)])
     with item("phone"), group((DESK_X + 0.42, -0.55, WORK + 0.015), rot=(0, 0, pi / 2 + 0.2)):
-        box(0,.046,.016,.163,.078,.032,black_plastic,.005)
-        with group((0,0,.032)):
-            desk_phone(cord_back=True)
+        desk_phone(cord_back=True)
     # Drawer pedestal under the counter; the top drawer slides out to +X.
     # A full-height carcass: the side panels and top run forward flush with
     # the drawer faces, and the fronts sit between them with 2 mm reveals.

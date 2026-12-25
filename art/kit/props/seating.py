@@ -359,9 +359,12 @@ def nesting_chair(arms=True, *, folding=False):
             tube([(x,y+.006,z) for x,y,z in grid[-1]], .019, F.grey_plastic)
             tube([(x,y+.014,z-.014) for x,y,z in grid[1]], .016, F.grey_plastic)
             for s in (-1,1):
-                tube([(.19*s,-.039,-.15),(.2*s,-.01,-.25),(.194*s,-.12,-.37)],
+                tube([(.19*s,-.039,-.15),(.2*s,-.004,-.24),(.2*s,-.03,-.37)],
                      .016,F.grey_plastic,bezier=True)
     if folding:
+        # A boot where each brace goes down through the cushion.
+        for s in (-1, 1):
+            cyl(s*.2,.186,seat+.032,.024,.014,F.black_plastic,b=.004)
         for side in (-1,1):
             x = side*.208
             for s in (-1,1):

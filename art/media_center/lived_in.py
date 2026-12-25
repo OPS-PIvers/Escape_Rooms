@@ -14,14 +14,15 @@ novel-lighthouse, yearbook-2002, yearbook-2006."""
 from math import cos, pi, sin
 from random import Random
 
-from forms import loft, rrect, sheet
+from forms import loft, rrect, sheet, spline
 from layout import COVERS, GAMES, NOTICES, YEARS, cover_uv, paper_uv, sheet_uv, year_box
 from props import art
 from props import books as B
 from props import finishes as F
 from props import shelving as S
 from props import workspace
-from props.decor import backpack, crumple, jigsaw_box
+from props.decor import backpack, crumple, jigsaw_box, sign_holder, snake_plant
+from props.electronics import laptop
 from shared import atlas, call_print, paper_print, shelve
 from studio import ball, box, cyl, group, item, lathe, mark, material, mesh, plane, text, tube
 
@@ -183,7 +184,8 @@ def lunch_tray(kind=0):
             sheet(rows, .0008, F.enamel_red, name="Chip bag")
         return
     with group((.085, -.04, .0048)):
-        lathe(0, 0, 0, [(0, .006), (.012, .002), (.022, .001), (.032, .012), (.038, .034), (.035, .054), (.024, .067), (.012, .069), (0, .062)], F.enamel_red, 40)
+        skin = spline([(0, .006, 0), (.012, .002, 0), (.022, .001, 0), (.032, .012, 0), (.038, .034, 0), (.035, .054, 0), (.024, .067, 0), (.012, .069, 0), (0, .062, 0)], 4, closed=False)
+        lathe(0, 0, 0, [(max(0, r), z) for r, z, _ in skin], F.enamel_red, 40)
         tube([(0, 0, .062), (.002, 0, .073), (.006, .001, .082)], .0014, F.cardboard, bezier=True)
     with group((-.055, -.082, .0052), rot=(0, 0, .12)):
         for k in range(3):
@@ -391,6 +393,59 @@ def juice_bottle(m):
     lathe(0, 0, .030, [(.0294, 0), (.0296, .0005), (.0296, .042), (.0294, .0425)], F.sign_green, 40)
 
 
+def raceway(w, outlets):
+    """A metal wiring channel along a wall (at y = 0) with `outlets` places
+    to plug in, centred on the origin."""
+    box(0, -.010, 0, w, .020, .086, F.print_white, .003)
+    for s in (-1, 1):
+        box(s * (w / 2 - .004), -.0112, 0, .008, .0224, .090, F.print_white, .003)
+    for k in range(outlets):
+        with group((w * ((k + .5) / outlets - .5), -.020, 0), rot=(0, pi / 2, 0)):
+            workspace.outlet(F.laminate)
+
+
+def rules_card(lines, w=.30, h=.40):
+    """A framed notice: a navy heading and a few plain lines, facing -Y."""
+    plane((0, -.0105, 0), w, h, F.copy_paper)
+    box(0, -.0112, h / 2 - .052, w, .0012, .104, F.navy_paint, 0)
+    text(lines[0], 0, -.0122, h / 2 - .053, .034, F.copy_paper, "Sans-Bold")
+    for k, line in enumerate(lines[1:]):
+        text(line, 0, -.0112, h / 2 - .160 - .058 * k, .0185, F.navy_paint, "Sans-Regular")
+    for s in (-1, 1):
+        box(s * (w / 2 + .008), -.008, 0, .016, .020, h + .032, F.black_plastic, .002)
+        box(0, -.008, s * (h / 2 + .008), w, .020, .016, F.black_plastic, .002)
+
+
+def half_caf_wall(x0, x1, y, z, card=None):
+    """The wall behind the Half Caf's counter, from x0 to x1 at y, above the
+    counter's height z: painted navy, the name in raised letters, a ledge
+    of paperbacks to borrow, and somewhere to plug in. `card` is where on
+    the wall at x0 the house rules hang."""
+    from shared import HEIGHT
+
+    w, x = x1 - x0, (x0 + x1) / 2
+    with item("cafe-wall"):
+        box(x, y - .001, (z - .08 + HEIGHT) / 2, w, .002, HEIGHT - z + .08, F.navy_wall, 0)
+        with group((x, y - .002, 0)):
+            text("HALF CAF", 0, 0, 2.34, .50, F.print_white, "Sans-Bold", spacing=1.12, raised=.018)
+            with group((0, 0, 1.18)):
+                raceway(2.72, 4)
+            with group((0, 0, 1.58)):
+                S.picture_ledge(2.32)
+                stock = ("bicycle", "lamp", "path", "court", "crow", "teacups", "rooftops")
+                for k, key in enumerate(stock):
+                    lean = .19 + .02 * (k % 3)
+                    with group((-.80 + .235 * k, -.071 + .004 * (k % 2), .0005), rot=(-lean, 0, .02 * (k % 3 - 1))):
+                        S.faced_book(key, (.74, .70, .76, .72)[k % 4], COVERS)
+                with group((-1.02, -.076, 0)):
+                    sign_holder(["TAKE", "ONE,", "BRING", "ONE"], F.enamel_red, .115, .155, .021)
+                with group((.98, -.064, 0)):
+                    snake_plant(.27, .043)
+        if card:
+            with group((x0, card, 1.55), rot=(0, 0, pi / 2)):
+                rules_card(["HALF CAF", "Clear your table when you go.", "Cans and bottles go in blue.", "Food stays on this side.", "Books can go anywhere."])
+
+
 def half_caf(tables, counter, booths, wall):
     """The Half Caf at the end of first lunch: trays nobody took back, and
     what gets left in a row of booths. `booths` are the tables' x, `wall`
@@ -411,6 +466,20 @@ def half_caf(tables, counter, booths, wall):
                 cup(0, 0, .033, .10, F.copy_paper)
             with group((.86, .06, 0), rot=(0, 0, .1)):
                 napkins()
+            # Somebody's fifth period, charging while they're at their locker.
+            with group((-.30, -.03, 0), rot=(0, 0, .06)):
+                laptop(False)
+            tube([(-.17, .07, .006), (-.13, .10, .004), (-.02, .13, .004), (.12, .19, .004), (.205, .262, .010), (.228, .285, .10), (.220, .274, .165)], .0021, F.black_plastic, bezier=True)
+            # In the left socket of the raceway's third outlet.
+            box(.220, .282, .180, .026, .034, .026, F.black_plastic, .004)
+            with group((.10, -.06, 0), rot=(0, 0, -.22)):
+                notebook(F.enamel_red)
+            with group((.13, -.10, .0135), rot=(0, 0, .5)):
+                workspace.pencil()
+            with group((.44, .02, 0), rot=(0, 0, .35)):
+                resting_novel("lake")
+            with group((-.62, .05, 0)):
+                bottle(F.poly_blue, F.black_plastic)
         for k, x in enumerate(booths):
             with group((x, wall, .7502)):
                 with group((.01 * (k % 3 - 1), .10, 0), rot=(0, 0, (.05, -.08, .03)[k % 3])):
