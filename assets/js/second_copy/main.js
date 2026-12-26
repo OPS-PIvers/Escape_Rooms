@@ -6,7 +6,7 @@ import { lookSetting } from "../kit/look.js";
 import { readAloud, textOf } from "../kit/readAloud.js";
 import { createView } from "./view.js";
 import { makeCase, newGame, readGame, saveGame, clearGame, useGameKey, GALLERIES, LOCK_OF, VISITS, EVIDENCE } from "./case.js";
-import { findLesson, readLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
+import { findLesson, linkedData, readLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, itemNames, esc, endings, endingText, plateText, plateTitle, noteRight, theoryLabel, listening, HERE } from "./story.js";
 import { writeCode, setMark } from "./code.js";
 import { puzzles, lockNames } from "./puzzles.js";
@@ -34,7 +34,7 @@ let room,
 function lessonData(win) {
   try {
     if (win.CUSTOM_GAME_DATA) return win.CUSTOM_GAME_DATA;
-    const encoded = new URLSearchParams(win.location.search).get("data");
+    const encoded = linkedData(win);
     return encoded && JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0))));
   } catch {
     return null;

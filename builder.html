@@ -147,6 +147,7 @@
             <div id="linkContainer" class="hidden">
                 <p>Copy this link and share it with your students:</p>
                 <div id="outputLink"></div>
+                <p id="longLink" class="note hidden">This lesson makes a long link. Copy all of it, and open it once from where you posted it before class. If it was cut short, use the download below instead.</p>
             </div>
             <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
         </div>
@@ -530,7 +531,11 @@
             // Construct full URL manually to avoid replacing wrong parts
             const baseUrl = window.location.origin + dir + '/' + targetRoomFile;
             
-            const fullUrl = baseUrl + "?data=" + encoded;
+            // The host refuses an address over about 8,190 characters. What
+            // follows # stays in the browser, so a long lesson goes there.
+            const long = isArchive && (dir + '/' + targetRoomFile + "?data=" + encoded).length > 7000;
+            const fullUrl = baseUrl + (long ? "#data=" : "?data=") + encoded;
+            document.getElementById('longLink').classList.toggle('hidden', !long);
             
             document.getElementById('linkContainer').classList.remove('hidden');
             document.getElementById('outputLink').textContent = fullUrl;
