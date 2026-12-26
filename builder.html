@@ -164,6 +164,7 @@
         <div id="packStatus" class="hidden" aria-live="polite"><progress max="1" value="0"></progress><br><span></span></div>
     </div>
 
+    <script src="assets/js/builder/csv.js"></script>
     <script>
         // --- BULK IMPORT FUNCTIONS ---
         function downloadTemplate() {
@@ -198,64 +199,22 @@
                 return;
             }
             
-            const lines = text.split(/\r?\n/);
-            let addedCount = 0;
-            
-            lines.forEach((line, index) => {
-                // Skip empty lines or header (heuristic: header usually has 'Topic' or 'Question')
-                if (!line.trim()) return;
-                if (index === 0 && line.toLowerCase().startsWith("topic")) return;
-
-                // Parse CSV line (respecting quotes)
-                const parts = [];
-                let current = '';
-                let inQuote = false;
-                for (let i = 0; i < line.length; i++) {
-                    const char = line[i];
-                    if (char === '"') {
-                        inQuote = !inQuote;
-                        current += char; // Keep the quote for accurate parsing/unescaping
-                    } else if (char === ',' && !inQuote) {
-                        parts.push(current.trim());
-                        current = '';
-                    } else {
-                        current += char;
-                    }
-                }
-                parts.push(current.trim());
-
-                // Cleanup quotes
-                const cleanParts = parts.map(p => {
-                    // Remove surrounding quotes if they exist
-                    if (p.startsWith('"') && p.endsWith('"')) {
-                        p = p.substring(1, p.length - 1);
-                    }
-                    // Unescape double quotes (Excel CSV style: "" -> ")
-                    return p.replace(/""/g, '"');
-                });
-
-                if (cleanParts.length >= 7) {
-                    const t = cleanParts[0];
-                    const q = cleanParts[1];
-                    const o = [cleanParts[2], cleanParts[3], cleanParts[4], cleanParts[5]];
-                    let c = parseInt(cleanParts[6]);
-                    
-                    // Handle 1-based index from user input
-                    if (!isNaN(c) && c >= 1 && c <= 4) {
-                        c = c - 1; 
-                    } else {
-                        c = 0; // Default to A if invalid
-                    }
-                    
-                    questions.push({ t, q, o, c });
-                    addedCount++;
-                }
-            });
-            
+            const { questions: added, skipped } = readQuestions(text);
+            questions.push(...added);
             renderList();
-            document.getElementById('importStatus').textContent = `Successfully imported ${addedCount} questions!`;
-            document.getElementById('importStatus').style.color = "green";
-            document.getElementById('csvInput').value = ""; // Clear input
+            const status = document.getElementById('importStatus');
+            const total = `Imported ${added.length} question${added.length === 1 ? '' : 's'}.`;
+            if (skipped.length) {
+                // Only the rows that need fixing stay in the box.
+                status.style.color = "#b71c1c";
+                status.textContent = `${total} ${skipped.length} not added: ` +
+                    skipped.map(s => `row ${s.row} ${s.why}`).join('; ') + '. Fix them in the box and import again.';
+                document.getElementById('csvInput').value = skipped.map(s => s.raw).join("\n");
+            } else {
+                status.style.color = "green";
+                status.textContent = total;
+                document.getElementById('csvInput').value = "";
+            }
         }
 
         // --- EXISTING LOGIC ---

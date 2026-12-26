@@ -17,6 +17,7 @@ const checks = [
   "verify_media_proof.mjs",
   "verify_second_copy_logic.mjs",
   "verify_lesson_links.mjs",
+  "verify_builder_csv.mjs",
 ];
 
 const run = (file) =>
