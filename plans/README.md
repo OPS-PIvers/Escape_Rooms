@@ -10,7 +10,7 @@ Do them one at a time, in this order. Merge each before starting the next, becau
 
 | Plan | What it fixes | Priority | Effort | Depends on | Status |
 |---|---|---|---|---|---|
-| [001](001-check-every-pull-request.md) | Nothing is tested before a merge goes live, and one test already fails | P1 | S | none | TODO |
+| [001](001-check-every-pull-request.md) | Nothing is tested before a merge goes live, and one test already fails | P1 | S | none | DONE |
 | [002](002-long-lesson-links.md) | Links for lessons of about 30 questions or more open an error page | P1 | S | 001 | TODO |
 | [003](003-csv-import-honest.md) | The CSV import marks option 1 right when it can't read the answer | P1 | S | 001 | TODO |
 | [004](004-endings-survive-reload.md) | A reload loses the ending, lesson report and completion code in four rooms | P1 | M | none | TODO |
