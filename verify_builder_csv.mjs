@@ -39,3 +39,14 @@ test("a stray comma or an unclear letter is reported", () => {
   assert.match(skipped[0].why, /too many columns/);
   assert.deepEqual(skipped.map((s) => s.row), [1, 2]);
 });
+test("quote marks inside the text stay, and a lone one is reported", () => {
+  const typed = readQuestions('Eng,"To be, or not" is from?,"Hi," she said.,b,c,d,1\nEng,"Set" and "sit" are?,a,b,c,d,2');
+  assert.deepEqual(typed.questions.map((q) => q.q), ['"To be, or not" is from?', '"Set" and "sit" are?']);
+  assert.equal(typed.questions[0].o[0], '"Hi," she said.');
+  const lone = readQuestions('T,"Q1?,w,x,y,z,1\nT,"Q2?",w,x,y,z,2\nT,Q3?,w,x,y,z,3\nT,"Q4?,w,x,y,z,1');
+  assert.deepEqual(lone.questions.map((q) => q.q), ["Q3?"]);
+  assert.deepEqual(lone.skipped.map((s) => s.why), ["has a quote mark with no partner", "has a quote mark with no partner"]);
+});
+test("a number that isn't an option's position gets a useful reason", () => {
+  assert.match(readQuestions("Math,Q?,5,6,7,8,7").skipped[0].why, /number, 1 to 4, not its value/);
+});

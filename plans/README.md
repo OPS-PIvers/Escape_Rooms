@@ -27,7 +27,7 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED (say why), REJECTED (say why).
 - 002, 003 and 007 all edit `builder.html`.
 - To put the most urgent student-facing fix first, 005 can go at any point.
 
-The seven were applied in this order to a throwaway copy of the repo, using only the text of the plans, and the checks they name were run there.
+The seven were applied in this order to a throwaway copy of the repo, using only the text of the plans, and the checks they name were run there. The real build then had a fresh code review, which tightened the CSV reader (quote marks inside text) and the new menu button, so the code differs slightly from plans 003 and 004.
 
 ## Findings not planned
 
@@ -36,6 +36,7 @@ Real, but not picked this time:
 - **Night Shift doesn't start when the browser blocks storage.** `assets/js/archive.js:1507` and `:1515` read `localStorage` without a guard. The newer rooms guard it.
 - **The Ghost Print Job can skip a card or leave the lights off.** A delayed page can open over another one (`assets/js/media/main.js:297`, `:336`), and releasing the job early leaves the classroom dark (`:1059`, `:2396`).
 - **Deleting a question while editing another overwrites the wrong one.** `builder.html` keeps `editingIndex` as a position and doesn't move it when an earlier question is deleted.
+- **Downloaded offline files can show a dead "Room menu" link** after an ending in The Ghost Print Job and The Second Copy (`assets/js/media/main.js`, `assets/js/second_copy/main.js`). Night Shift and The Last Lesson already hide it.
 - **Picture detail drops too slowly on weak computers.** `assets/js/archiveView.js:646` and `assets/js/lesson/view.js:875`.
 - **The five main rooms carry copies of the same page code** (dialogs, menu, saving). A shared module would mean fixing a bug like 004 once. Large, and worth doing only after 001.
 - **Old guidance.** `CLAUDE.md` still teaches the classic engine at length, and the Python checks (`verify_*.py`, `test_*.py`) test pages that have changed.

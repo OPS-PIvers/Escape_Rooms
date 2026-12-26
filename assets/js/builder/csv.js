@@ -9,12 +9,13 @@ function rows(text) {
   text = String(text).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const comma = text.split("\n", 1)[0].includes("\t") ? "\t" : ",";
   const out = [];
-  let cells = [], cell = "", quoted = false, start = 0;
+  let cells = [], cell = "", quoted = false, torn = false, start = 0;
   const endRow = (end) => {
     cells.push(cell.trim());
-    if (cells.some(Boolean)) out.push({ cells, raw: text.slice(start, end) });
+    if (cells.some(Boolean)) out.push({ cells, torn, raw: text.slice(start, end) });
     cells = [];
     cell = "";
+    torn = false;
     start = end + 1;
   };
   for (let i = 0; i < text.length; i++) {
@@ -22,7 +23,15 @@ function rows(text) {
     if (quoted) {
       if (ch !== '"') cell += ch;
       else if (text[i + 1] === '"') cell += text[++i];
-      else quoted = false;
+      else {
+        quoted = false;
+        // Words after the closing quote: the quote marks belong to the text.
+        const next = text.slice(i + 1).match(/^ *([^])?/)[1];
+        if (next && next !== comma && next !== "\n") {
+          torn ||= cell.includes("\n");
+          cell = '"' + cell + '"';
+        }
+      }
     } else if (ch === '"' && !cell.trim()) {
       cell = "";
       quoted = true;
@@ -32,6 +41,7 @@ function rows(text) {
     } else if (ch === "\n") endRow(i);
     else cell += ch;
   }
+  torn ||= quoted;
   endRow(text.length);
   return out;
 }
@@ -51,16 +61,18 @@ function rightOption(cell, options) {
 // heading included, blank rows left out.
 function readQuestions(text) {
   const questions = [], skipped = [];
-  rows(text).forEach(({ cells, raw }, i) => {
+  rows(text).forEach(({ cells, torn, raw }, i) => {
     if (i === 0 && /^topic/i.test(cells[0]) && /^question/i.test(cells[1] ?? "")) return;
     const [t, q, ...rest] = cells;
     const o = rest.slice(0, 4);
     const c = rightOption(rest[4] ?? "", o);
     const why =
-      cells.length < 7 ? "needs 7 columns, has " + cells.length
+      torn ? "has a quote mark with no partner"
+      : cells.length < 7 ? "needs 7 columns, has " + cells.length
       : cells.slice(7).some(Boolean) ? "has too many columns (put quotes around text with a comma in it)"
       : !q ? "has no question"
       : o.some((x) => !x) ? "has an empty option"
+      : c < 0 && /^\d+$/.test(rest[4]) ? "needs the right option's number, 1 to 4, not its value"
       : c < 0 ? "needs a correct answer of 1 to 4, A to D, or one option's exact words"
       : "";
     if (why) skipped.push({ row: i + 1, why, raw });

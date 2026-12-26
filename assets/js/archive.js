@@ -385,10 +385,7 @@ function lessonReport() {
     " of " +
     r.assigned +
     " assigned questions tried</b> &nbsp;·&nbsp; " +
-    r.firstTry +
-    " of those " +
-    r.asked +
-    " right first time &nbsp;·&nbsp; " +
+    (r.asked ? r.firstTry + " of those " + r.asked + " right first time &nbsp;·&nbsp; " : "") +
     r.flags +
     (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
     " &nbsp;·&nbsp; " +
@@ -2018,6 +2015,7 @@ if (atEnding) {
   freshButton.onclick = () => {
     atEnding = false;
     enter.textContent = go.textContent = newLabel;
+    enter.focus({ preventScroll: true });
     freshButton.remove();
     startGame();
   };
@@ -2089,6 +2087,7 @@ async function load() {
   } catch (error) {
     console.error(error);
     failed = true;
+    $("#fresh")?.remove();
     const message =
       "The office couldn’t load. Use a WebGL browser and make sure all game files are available.";
     $("#load").textContent = message;

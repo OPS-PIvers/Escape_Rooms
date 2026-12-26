@@ -39,10 +39,15 @@ async function check(browser, file, name) {
   const before = await words();
   assert.match(before, /report/i);
   assert.match(before, /0 of 12 assigned questions tried/);
-  assert.doesNotMatch(before, /No mistakes|No questions missed/);
+  assert.doesNotMatch(before, /0 of those 0|No mistakes|No questions missed/);
   await page.reload();
   await ready();
   assert.equal(await page.textContent("#enter"), "Read the ending");
+  // All three buttons fit on a phone.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const wide = await page.$$eval(".start-actions button", (all) => all.filter((b) => b.getBoundingClientRect().right > innerWidth).map((b) => b.textContent));
+  assert.deepEqual(wide, [], "a menu button runs off a phone's screen");
+  await page.setViewportSize({ width: 900, height: 620 });
   await page.click("#enter");
   await over();
   assert.equal(await words(), before, "the ending reads the same after a reload");

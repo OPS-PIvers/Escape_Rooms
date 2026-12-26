@@ -775,6 +775,10 @@ nav button[aria-pressed="true"] {
   gap: 12px;
   align-items: center;
 }
+/* A finished game adds a third button, too wide for a phone. */
+.start-actions:has(#fresh) {
+  flex-wrap: wrap;
+}
 .start-actions button {
   font: 600 14px system-ui;
   padding: 15px 23px;
