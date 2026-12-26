@@ -7,6 +7,13 @@
 body.lesson {
   background: #0b0d12;
 }
+/* "The Last Lesson" is longer than "Night Shift", so it needs smaller type to
+   stay on one line on a phone. */
+@media (max-width: 670px) and (max-aspect-ratio: 14/10) {
+  .lesson:not(.media) .welcome-copy h1 {
+    font-size: min(14.8vw, 11.6vh);
+  }
+}
 .lesson .rigs {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
