@@ -34,6 +34,8 @@
     <h1>Mission Builder</h1>
     <p>Create your own questions for the Escape Room. You need at least 4 questions.</p>
 
+    <p id="classicNote" class="note warn hidden">This is one of the first rooms, and it has left the room menu because students can’t reliably finish it. <a href="index.html">Pick a newer room</a> for a new mission.</p>
+
     <!-- Game Settings -->
     <div class="card">
         <h2>Game Settings</h2>
@@ -226,9 +228,9 @@
             document.getElementById('downloadLabel').textContent = "Step 3: Save & Share"; // Rename "Option 2" to be the primary step
         }
 
-        // Determine which room we are building for (default: office.html)
+        // Determine which room we are building for (default: Night Shift)
         const urlParams = new URLSearchParams(window.location.search);
-        const room = urlParams.get('room') || 'office.html';
+        const room = urlParams.get('room') || 'archive.html';
         const targetRoomFile = room === 'classroom.html' ? 'lesson.html' : room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
@@ -285,6 +287,8 @@
             targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
         document.querySelector('h1').textContent = `Mission Builder: ${roomName}`;
         document.title = `Builder - ${roomName}`;
+
+        document.getElementById('classicNote').classList.toggle('hidden', isArchive);
 
         let questions = [];
         let editingIndex = -1;

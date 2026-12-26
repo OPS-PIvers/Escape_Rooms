@@ -2,7 +2,7 @@
 
 Pine Hollow, Minnesota, Thursday 14 February 1957. You are seventeen, and Miss Avery is paying you to help pack up after the farewell supper. She rode down the hill to fetch the sleigh, the road closed behind her and a drift sealed the door. The boiler is lit and help comes at first light. Sixteen letters meant for the June reunion are still missing, and the school comes down at dawn. Walter Pruitt, the boy who lost his library card ten years ago, is coming back too. He drives for the wreckers, O. Pruitt & Nephew.
 
-[Play the classroom](lesson.html) · [Build a teacher mission](builder.html?room=lesson.html) · [Classic classroom](classic_classroom.html)
+[Play the classroom](lesson.html) · [Build a teacher mission](builder.html?room=lesson.html)
 
 ## First visit
 

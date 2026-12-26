@@ -16,7 +16,7 @@ Do them one at a time, in this order. Merge each before starting the next, becau
 | [004](004-endings-survive-reload.md) | A reload loses the ending, lesson report and completion code in four rooms | P1 | M | none | DONE |
 | [005](005-museum-solved-drawers.md) | Three solved museum puzzles leave a student with no way on | P1 | S | none | DONE |
 | [006](006-honest-lesson-reports.md) | Reports don't say how many assigned questions were never tried | P2 | S | 001, 004 | DONE |
-| [007](007-hide-classic-rooms.md) | The menu offers two classic rooms that students can't finish | P2 | S | 002, 003 | TODO |
+| [007](007-hide-classic-rooms.md) | The menu offers two classic rooms that students can't finish | P2 | S | 002, 003 | DONE |
 
 Status values: TODO, IN PROGRESS, DONE, BLOCKED (say why), REJECTED (say why).
 
