@@ -253,6 +253,7 @@ export function puzzles(app) {
     const { s, c } = app;
     if (shut("g3")) return inside("g3");
     if (app.quick()) return unlock("g3");
+    if (PLATES.every((r) => s.order[r] === r)) return placed();
     learn("map");
     if (typeof picked === "number") plateInHand = picked;
     show("Lay the land back down", "<p>Five glass plates, each etched with the land in one treaty. Lay a plate on the map, then hang its name beside the year it was signed.</p>", "puzzle wide treaties", "Gallery III · the map table");
@@ -544,6 +545,7 @@ export function puzzles(app) {
     const { s } = app;
     if (shut("g5") && !s.open.includes("g5")) return inside("g5");
     if (!shut("g5") && app.quick()) return unlock("g5");
+    if (!shut("g5") && LINES.every((_, i) => lampLit(i))) return lampsLit();
     learn("railMap");
     if (typeof n === "number") letterInHand = n;
     const done = shut("g5");
@@ -670,6 +672,7 @@ export function puzzles(app) {
   function programLog() {
     const { s } = app;
     if (!shut("g6") && app.quick()) return unlock("g6");
+    if (!shut("g6") && s.log.every((id, i) => id === PROGRAMS[i])) return onAir();
     learn("log");
     const done = shut("g6");
     show(

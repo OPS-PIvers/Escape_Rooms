@@ -196,6 +196,10 @@ async function play(browser) {
   assert.ok(!(await state()).mapOpen);
   await tap("p1837", "r1837");
   assert.strictEqual(await title(), "Five treaties, twenty-six years", "hanging a plate on a taken year swaps the two");
+  // Leaving a solved puzzle before its question cards doesn't undo it.
+  await use("map-table");
+  assert.strictEqual(await title(), "Five treaties, twenty-six years", "the solved puzzle still offers its drawer");
+  assert.ok(!(await g.shut()));
   await press("Open the drawer");
   // One wrong answer on the last card: it changes, and the question missed
   // comes back at the storage door.
@@ -290,6 +294,10 @@ async function play(browser) {
   assert.ok(!/Northern lines, lit/.test(await text()), "a letter in the wrong town leaves its lamp dark");
   await tap("tduluth", "thinckley", "l2", "tnewulm", "l5", "tstpaul");
   assert.strictEqual(await title(), "Three lamps");
+  // Leaving a solved puzzle before its question cards doesn't undo it.
+  await use("rail-map");
+  assert.strictEqual(await title(), "Three lamps", "the solved puzzle still offers its drawer");
+  assert.ok(!(await g.shut()));
   await press("Open the drawer");
   await g.take("g5");
 
@@ -310,6 +318,10 @@ async function play(browser) {
   await tap("hcitizens", "g0");
   assert.deepStrictEqual((await state()).log, PROGRAMS);
   assert.strictEqual(await title(), "On the air");
+  // Leaving a solved puzzle before its question cards doesn't undo it.
+  await use("log-board");
+  assert.strictEqual(await title(), "On the air", "the solved puzzle still offers its drawer");
+  assert.ok(!(await g.shut()));
   await press("Try the desk drawer");
   await g.take("g6");
 
