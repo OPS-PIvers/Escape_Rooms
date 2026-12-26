@@ -235,6 +235,7 @@ export function outstanding(quiz) {
 export function report(quiz, lesson) {
   const asked = Object.keys(quiz.results).map(Number);
   return {
+    assigned: lesson.questions.length,
     asked: asked.length,
     firstTry: asked.filter((q) => quiz.results[q].first).length,
     missed: asked

@@ -344,11 +344,15 @@ function lessonReport() {
   if (!lesson) return "";
   const r = report(s.quiz, lesson);
   return (
-    '<section class="lesson-report"><h3>Lesson report</h3><p>' +
-    r.firstTry +
-    " of " +
+    '<section class="lesson-report"><h3>Lesson report</h3><p><b>' +
     r.asked +
-    " questions right first time &nbsp;·&nbsp; " +
+    " of " +
+    r.assigned +
+    " assigned questions tried</b> &nbsp;·&nbsp; " +
+    r.firstTry +
+    " of those " +
+    r.asked +
+    " right first time &nbsp;·&nbsp; " +
     r.flags +
     (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
     " &nbsp;·&nbsp; " +
@@ -372,7 +376,9 @@ function lessonReport() {
           )
           .join("") +
         "</ol>"
-      : "<p>No questions missed.</p>") +
+      : r.asked
+        ? "<p>No mistakes on the questions tried.</p>"
+        : "") +
     "</section>"
   );
 }

@@ -38,6 +38,8 @@ async function check(browser, file, name) {
   await over();
   const before = await words();
   assert.match(before, /report/i);
+  assert.match(before, /0 of 12 assigned questions tried/);
+  assert.doesNotMatch(before, /No mistakes|No questions missed/);
   await page.reload();
   await ready();
   assert.equal(await page.textContent("#enter"), "Read the ending");
