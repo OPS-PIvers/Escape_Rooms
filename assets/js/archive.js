@@ -380,11 +380,12 @@ function lessonReport() {
   if (!lesson) return "";
   const r = report(s.quiz, lesson);
   return (
-    '<section class="lesson-report"><h3>Lesson report</h3><p>' +
-    r.firstTry +
-    " of " +
+    '<section class="lesson-report"><h3>Lesson report</h3><p><b>' +
     r.asked +
-    " questions right first time &nbsp;·&nbsp; " +
+    " of " +
+    r.assigned +
+    " assigned questions tried</b> &nbsp;·&nbsp; " +
+    (r.asked ? r.firstTry + " of those " + r.asked + " right first time &nbsp;·&nbsp; " : "") +
     r.flags +
     (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
     " &nbsp;·&nbsp; " +
@@ -408,7 +409,9 @@ function lessonReport() {
           )
           .join("") +
         "</ol>"
-      : "<p>No questions missed.</p>") +
+      : r.asked
+        ? "<p>No mistakes on the questions tried.</p>"
+        : "") +
     "</section>"
   );
 }
@@ -1463,6 +1466,8 @@ function complete() {
   );
 }
 function finishWith(ending, tallies) {
+  s.last = [ending, tallies];
+  save();
   show(
     ending[0],
     "<p>" +
@@ -1942,10 +1947,20 @@ let ready = false,
   failed = false,
   returnFocus = null;
 const resume = saved && !saved.escaped;
-const startLabel = resume ? "Continue case" : "Enter office";
+let atEnding = !!saved?.escaped && (saved.over === "dawn" || Array.isArray(saved.last));
+const newLabel = "Enter office";
+const startLabel = resume ? "Continue case" : atEnding ? "Read the ending" : newLabel;
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
+  if (atEnding) {
+    atEnding = false;
+    begin(saved);
+    if (saved.over === "dawn") return dawnBreaks();
+    finish = true;
+    $("#hud").hidden = true;
+    return finishWith(...saved.last);
+  }
   begin(resume ? saved : fresh());
 }
 function openBrief() {
@@ -1993,6 +2008,19 @@ $("#guide").onclick = openBrief;
 enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
+if (atEnding) {
+  const freshButton = document.createElement("button");
+  freshButton.id = "fresh";
+  freshButton.textContent = "New case";
+  freshButton.onclick = () => {
+    atEnding = false;
+    enter.textContent = go.textContent = newLabel;
+    enter.focus({ preventScroll: true });
+    freshButton.remove();
+    startGame();
+  };
+  enter.after(freshButton);
+}
 function menu() {
   if (roll.crew.length || roll.endings.length)
     $("#roll").textContent =
@@ -2059,6 +2087,7 @@ async function load() {
   } catch (error) {
     console.error(error);
     failed = true;
+    $("#fresh")?.remove();
     const message =
       "The office couldn’t load. Use a WebGL browser and make sure all game files are available.";
     $("#load").textContent = message;

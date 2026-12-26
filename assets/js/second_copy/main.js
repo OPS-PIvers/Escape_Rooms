@@ -6,7 +6,7 @@ import { lookSetting } from "../kit/look.js";
 import { readAloud, textOf } from "../kit/readAloud.js";
 import { createView } from "./view.js";
 import { makeCase, newGame, readGame, saveGame, clearGame, useGameKey, GALLERIES, LOCK_OF, VISITS, EVIDENCE } from "./case.js";
-import { findLesson, readLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
+import { findLesson, linkedData, readLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, itemNames, esc, endings, endingText, plateText, plateTitle, noteRight, theoryLabel, listening, HERE } from "./story.js";
 import { writeCode, setMark } from "./code.js";
 import { puzzles, lockNames } from "./puzzles.js";
@@ -34,7 +34,7 @@ let room,
 function lessonData(win) {
   try {
     if (win.CUSTOM_GAME_DATA) return win.CUSTOM_GAME_DATA;
-    const encoded = new URLSearchParams(win.location.search).get("data");
+    const encoded = linkedData(win);
     return encoded && JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0))));
   } catch {
     return null;
@@ -285,11 +285,11 @@ function lessonReport() {
   if (storyOnly) return "";
   const r = report(s.quiz, lesson);
   return (
-    '<section class="lesson-report"><h3>Question report</h3><p>' +
-    r.firstTry +
-    " of " +
+    '<section class="lesson-report"><h3>Question report</h3><p><b>' +
     r.asked +
-    " questions right first time &nbsp;·&nbsp; " +
+    (teacher ? " of " + r.assigned + " assigned" : "") +
+    " questions tried</b> &nbsp;·&nbsp; " +
+    (r.asked ? r.firstTry + " of those " + r.asked + " right first time &nbsp;·&nbsp; " : "") +
     r.flags +
     (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
     " &nbsp;·&nbsp; " +
@@ -315,7 +315,9 @@ function lessonReport() {
           )
           .join("") +
         "</ol>"
-      : "<p>No questions missed.</p>") +
+      : r.asked
+        ? "<p>No mistakes on the questions tried.</p>"
+        : "") +
     "</section>"
   );
 }
@@ -875,6 +877,10 @@ function ending(kind) {
   s.done = true;
   s.over = kind;
   save();
+  showEnding(kind);
+}
+// Also how a finished game is read again after a reload.
+function showEnding(kind) {
   finish = true;
   $("#hud").hidden = true;
   if (kind !== "alarm") sound(kind === "closing" ? "horn" : "end");
@@ -949,10 +955,17 @@ let ready = false,
   failed = false,
   returnFocus = null;
 const resume = saved && !saved.done;
-const startLabel = resume ? "Continue" : "Start";
+let atEnding = !!saved?.done && endings.some(([k]) => k === saved.over);
+const newLabel = "Start";
+const startLabel = resume ? "Continue" : atEnding ? "Read the ending" : newLabel;
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
+  if (atEnding) {
+    atEnding = false;
+    begin(saved);
+    return showEnding(saved.over);
+  }
   begin(resume ? saved : newGame(undefined, visitNow()));
 }
 function openBrief() {
@@ -992,6 +1005,19 @@ $("#guide").onclick = openBrief;
 enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
+if (atEnding) {
+  const freshButton = document.createElement("button");
+  freshButton.id = "fresh";
+  freshButton.textContent = "New game";
+  freshButton.onclick = () => {
+    atEnding = false;
+    enter.textContent = go.textContent = newLabel;
+    enter.focus({ preventScroll: true });
+    freshButton.remove();
+    startGame();
+  };
+  enter.after(freshButton);
+}
 function menu() {
   const pace = $("#pace");
   const roll = $("#roll");
@@ -1057,6 +1083,7 @@ async function load() {
   } catch (error) {
     console.error(error);
     failed = true;
+    $("#fresh")?.remove();
     const message = "The museum couldn’t load. Use a browser with WebGL and make sure all the game files are available.";
     $("#load").textContent = message;
     status.textContent = message;

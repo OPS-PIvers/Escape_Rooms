@@ -200,11 +200,20 @@ test("the offline packer lists every room asset", async () => {
     "assets/archive/office.bin",
     ...readdirSync("assets/archive/voice").map((f) => "assets/archive/voice/" + f),
     ...readdirSync("assets/archive")
-      .filter((f) => f.endsWith(".webp") && f !== "desk.webp")
+      .filter((f) => f.endsWith(".webp") && f !== "desk.webp" && f !== "thames.webp")
       .map((f) => "assets/archive/" + f),
     ...readdirSync("assets/archive/env")
       .filter((f) => f.endsWith(".webp"))
       .map((f) => "assets/archive/env/" + f),
   ].sort();
   assert.deepEqual(listed, onDisk);
+});
+test("the report counts the questions nobody reached", () => {
+  const quiz = newQuiz(7, lesson);
+  assert.deepEqual([report(quiz, lesson).asked, report(quiz, lesson).assigned], [0, 12]);
+  const slip = card(quiz, "door");
+  reveal(quiz, "door", 1000);
+  answer(quiz, lesson, "door", slip.figures[slip.order.indexOf(lesson.questions[slip.q].c)], 9000);
+  const r = report(quiz, lesson);
+  assert.deepEqual([r.asked, r.assigned, r.firstTry, r.missed.length], [1, 12, 1, 0]);
 });

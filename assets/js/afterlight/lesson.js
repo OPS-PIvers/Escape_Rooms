@@ -56,7 +56,7 @@ export function cardHTML(v,{hidden,lock,canStrike}){
 }
 export function reportHTML(r){
   return `<section class="lesson-report"><div class="line micro">Lesson report</div>
-    <p>${r.firstTry} of ${r.asked} questions right first time · ${r.flags} ${r.flags===1?"rushed or repeated guess":"rushed or repeated guesses"} · ${r.struck} ${r.struck===1?"answer":"answers"} crossed out</p>
-    ${r.missed.length?`<ol>${r.missed.map(m=>`<li>${esc(m.question)}<span>Answer: ${esc(m.answer)} · ${m.tries} ${m.tries===1?"try":"tries"}${m.right?"":" · not yet answered"}</span></li>`).join("")}</ol>`:"<p>No questions missed.</p>"}
+    <p><b>${r.asked} of ${r.assigned} assigned questions tried</b> · ${r.asked?`${r.firstTry} of those ${r.asked} right first time · `:""}${r.flags} ${r.flags===1?"rushed or repeated guess":"rushed or repeated guesses"} · ${r.struck} ${r.struck===1?"answer":"answers"} crossed out</p>
+    ${r.missed.length?`<ol>${r.missed.map(m=>`<li>${esc(m.question)}<span>Answer: ${esc(m.answer)} · ${m.tries} ${m.tries===1?"try":"tries"}${m.right?"":" · not yet answered"}</span></li>`).join("")}</ol>`:r.asked?"<p>No mistakes on the questions tried.</p>":""}
   </section>`;
 }

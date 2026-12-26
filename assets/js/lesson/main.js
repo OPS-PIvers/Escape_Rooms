@@ -333,10 +333,7 @@ function lessonReport() {
     " of " +
     all +
     " assigned questions tried</b> &nbsp;·&nbsp; " +
-    r.firstTry +
-    " of those " +
-    r.asked +
-    " right first time &nbsp;·&nbsp; " +
+    (r.asked ? r.firstTry + " of those " + r.asked + " right first time &nbsp;·&nbsp; " : "") +
     r.flags +
     (r.flags === 1 ? " rushed or repeated guess" : " rushed or repeated guesses") +
     " &nbsp;·&nbsp; " +
@@ -1977,10 +1974,17 @@ let ready = false,
   failed = false,
   returnFocus = null;
 const resume = saved && !saved.done;
-const startLabel = resume ? "Continue" : lesson ? "Begin the lesson" : "Enter Room 4";
+let atEnding = !!saved?.done && endings.some(([k]) => k === saved.over);
+const newLabel = lesson ? "Begin the lesson" : "Enter Room 4";
+const startLabel = resume ? "Continue" : atEnding ? "Read the ending" : newLabel;
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
+  if (atEnding) {
+    atEnding = false;
+    begin(saved);
+    return saved.over === "dawn" ? dawn() : finale(saved.over);
+  }
   begin(resume ? saved : newGame());
 }
 function openBrief() {
@@ -2022,6 +2026,19 @@ $("#guide").onclick = openBrief;
 enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
+if (atEnding) {
+  const freshButton = document.createElement("button");
+  freshButton.id = "fresh";
+  freshButton.textContent = "New night";
+  freshButton.onclick = () => {
+    atEnding = false;
+    enter.textContent = go.textContent = newLabel;
+    enter.focus({ preventScroll: true });
+    freshButton.remove();
+    startGame();
+  };
+  enter.after(freshButton);
+}
 function menu() {
   const progress = album();
   if (progress.outcomes.size) $("#roll").textContent = progress.outcomes.size + " of " + endings.length + " endings  ·  " + progress.drawings.size + " of " + pictures.length + " drawings saved";
@@ -2085,6 +2102,7 @@ async function load() {
   } catch (error) {
     console.error(error);
     failed = true;
+    $("#fresh")?.remove();
     const message = "The school couldn’t load. Use a browser with WebGL and make sure all the game files are available.";
     $("#load").textContent = message;
     status.textContent = message;

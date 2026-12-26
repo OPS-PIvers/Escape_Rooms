@@ -25,6 +25,7 @@
         .note { padding: 10px 12px; border-radius: 4px; background: #e3f2fd; margin: 10px 0 0; }
         .note.warn { background: #fff3cd; border-left: 5px solid #ffc107; }
         .note.bad { background: #fdecea; border-left: 5px solid #f44336; }
+        #classicNote { margin: 10px 0 20px; }
         #packStatus { margin-top: 10px; }
         progress { width: 100%; }
     </style>
@@ -33,6 +34,8 @@
 
     <h1>Mission Builder</h1>
     <p>Create your own questions for the Escape Room. You need at least 4 questions.</p>
+
+    <p id="classicNote" class="note warn hidden">This is one of the first rooms, and it has left the room menu because students can’t reliably finish it. <a href="index.html">Pick a newer room</a> for a new mission.</p>
 
     <!-- Game Settings -->
     <div class="card">
@@ -147,6 +150,7 @@
             <div id="linkContainer" class="hidden">
                 <p>Copy this link and share it with your students:</p>
                 <div id="outputLink"></div>
+                <p id="longLink" class="note hidden">This lesson makes a long link. Copy all of it, and open it once from where you posted it before class. If it was cut short, use the download below instead.</p>
             </div>
             <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
         </div>
@@ -163,6 +167,7 @@
         <div id="packStatus" class="hidden" aria-live="polite"><progress max="1" value="0"></progress><br><span></span></div>
     </div>
 
+    <script src="assets/js/builder/csv.js"></script>
     <script>
         // --- BULK IMPORT FUNCTIONS ---
         function downloadTemplate() {
@@ -197,64 +202,22 @@
                 return;
             }
             
-            const lines = text.split(/\r?\n/);
-            let addedCount = 0;
-            
-            lines.forEach((line, index) => {
-                // Skip empty lines or header (heuristic: header usually has 'Topic' or 'Question')
-                if (!line.trim()) return;
-                if (index === 0 && line.toLowerCase().startsWith("topic")) return;
-
-                // Parse CSV line (respecting quotes)
-                const parts = [];
-                let current = '';
-                let inQuote = false;
-                for (let i = 0; i < line.length; i++) {
-                    const char = line[i];
-                    if (char === '"') {
-                        inQuote = !inQuote;
-                        current += char; // Keep the quote for accurate parsing/unescaping
-                    } else if (char === ',' && !inQuote) {
-                        parts.push(current.trim());
-                        current = '';
-                    } else {
-                        current += char;
-                    }
-                }
-                parts.push(current.trim());
-
-                // Cleanup quotes
-                const cleanParts = parts.map(p => {
-                    // Remove surrounding quotes if they exist
-                    if (p.startsWith('"') && p.endsWith('"')) {
-                        p = p.substring(1, p.length - 1);
-                    }
-                    // Unescape double quotes (Excel CSV style: "" -> ")
-                    return p.replace(/""/g, '"');
-                });
-
-                if (cleanParts.length >= 7) {
-                    const t = cleanParts[0];
-                    const q = cleanParts[1];
-                    const o = [cleanParts[2], cleanParts[3], cleanParts[4], cleanParts[5]];
-                    let c = parseInt(cleanParts[6]);
-                    
-                    // Handle 1-based index from user input
-                    if (!isNaN(c) && c >= 1 && c <= 4) {
-                        c = c - 1; 
-                    } else {
-                        c = 0; // Default to A if invalid
-                    }
-                    
-                    questions.push({ t, q, o, c });
-                    addedCount++;
-                }
-            });
-            
+            const { questions: added, skipped } = readQuestions(text);
+            questions.push(...added);
             renderList();
-            document.getElementById('importStatus').textContent = `Successfully imported ${addedCount} questions!`;
-            document.getElementById('importStatus').style.color = "green";
-            document.getElementById('csvInput').value = ""; // Clear input
+            const status = document.getElementById('importStatus');
+            const total = `Imported ${added.length} question${added.length === 1 ? '' : 's'}.`;
+            if (skipped.length) {
+                // Only the rows that need fixing stay in the box.
+                status.style.color = "#b71c1c";
+                status.textContent = `${total} ${skipped.length} not added: ` +
+                    skipped.map(s => `row ${s.row} ${s.why}`).join('; ') + '. Fix them in the box and import again.';
+                document.getElementById('csvInput').value = skipped.map(s => s.raw).join("\n");
+            } else {
+                status.style.color = "green";
+                status.textContent = total;
+                document.getElementById('csvInput').value = "";
+            }
         }
 
         // --- EXISTING LOGIC ---
@@ -266,9 +229,9 @@
             document.getElementById('downloadLabel').textContent = "Step 3: Save & Share"; // Rename "Option 2" to be the primary step
         }
 
-        // Determine which room we are building for (default: office.html)
+        // Determine which room we are building for (default: Night Shift)
         const urlParams = new URLSearchParams(window.location.search);
-        const room = urlParams.get('room') || 'office.html';
+        const room = urlParams.get('room') || 'archive.html';
         const targetRoomFile = room === 'classroom.html' ? 'lesson.html' : room;
         
         // Update Title to reflect the room (Capitalize filename without extension)
@@ -325,6 +288,8 @@
             targetRoomFile.replace('.html', '').charAt(0).toUpperCase() + targetRoomFile.replace('.html', '').slice(1);
         document.querySelector('h1').textContent = `Mission Builder: ${roomName}`;
         document.title = `Builder - ${roomName}`;
+
+        document.getElementById('classicNote').classList.toggle('hidden', isArchive);
 
         let questions = [];
         let editingIndex = -1;
@@ -530,7 +495,11 @@
             // Construct full URL manually to avoid replacing wrong parts
             const baseUrl = window.location.origin + dir + '/' + targetRoomFile;
             
-            const fullUrl = baseUrl + "?data=" + encoded;
+            // The host refuses an address over about 8,190 characters. What
+            // follows # stays in the browser, so a long lesson goes there.
+            const long = isArchive && (dir + '/' + targetRoomFile + "?data=" + encoded).length > 7000;
+            const fullUrl = baseUrl + (long ? "#data=" : "?data=") + encoded;
+            document.getElementById('longLink').classList.toggle('hidden', !long);
             
             document.getElementById('linkContainer').classList.remove('hidden');
             document.getElementById('outputLink').textContent = fullUrl;

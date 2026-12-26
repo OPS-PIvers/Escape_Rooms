@@ -6,7 +6,7 @@ Minnesota, February 1957. At dawn the wreckers will tear down the old schoolhous
 
 Serve this folder with `python3 -m http.server 3000 --bind 127.0.0.1` and open [The Last Lesson](http://127.0.0.1:3000/lesson.html) in a recent WebGL 2 browser. Look for the supper notes and packing list on the teacher’s desk. For a shorter investigation, try the slide viewer on the piano. The school clock pauses while you read. Choose **No clock** to explore freely.
 
-The [teacher builder](http://127.0.0.1:3000/builder.html?room=lesson.html) can attach questions to the room and download a single offline HTML file. [Classic classroom](http://127.0.0.1:3000/classic_classroom.html) and existing four-digit assignments remain available. See [the classroom guide](CLASSROOM.md) for controls, the eleven endings, the test suite and a free-play export. The walkthrough contains spoilers.
+The [teacher builder](http://127.0.0.1:3000/builder.html?room=lesson.html) can attach questions to the room and download a single offline HTML file. See [the classroom guide](CLASSROOM.md) for controls, the eleven endings, the test suite and a free-play export. The walkthrough contains spoilers.
 
 ## Afterlight · The Laboratory
 
@@ -16,7 +16,7 @@ Carra Sound, November 1978. Three people are adrift, including your estranged si
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-Enter [Afterlight](http://127.0.0.1:3000/science_lab.html) in a recent WebGL 2 browser with gzip decompression streams. Your sister calls on the receiver as the watch begins. [Classic Science Lab](http://127.0.0.1:3000/classic_lab.html) and its classic builder remain available.
+Enter [Afterlight](http://127.0.0.1:3000/science_lab.html) in a recent WebGL 2 browser with gzip decompression streams. Your sister calls on the receiver as the watch begins.
 
 Teachers can add their own questions in [the builder](http://127.0.0.1:3000/builder.html?room=science_lab.html), in the same lesson format as Night Shift and The Last Lesson. Station check cards go on six instruments (immersion bath, microscope, reference drawers, receiver, pilot chart and optical interlock), on about half the ordinary things and on the final transmission, where any missed card must be put right. Layered mode asks the card before the instrument can be used. Quick mode lets the right answer do the instrument’s work. The lesson’s minutes are how long Moth has before the reef, and a wrong answer brings it closer. If time runs out the harbour sends the launch on its own. The builder downloads one offline file of about 18 MB (`archivePack.js::packAfterlight`).
 
@@ -49,7 +49,7 @@ Start a server from the repository root.
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-Open [Night Shift](http://127.0.0.1:3000/archive.html) in a recent browser with WebGL 2 and gzip decompression streams. The [room menu](http://127.0.0.1:3000/) also links to the classic office and the builder. All Night Shift models, textures, fonts and Three.js are bundled locally.
+Open [Night Shift](http://127.0.0.1:3000/archive.html) in a recent browser with WebGL 2 and gzip decompression streams. The [room menu](http://127.0.0.1:3000/) also links to the builder. All Night Shift models, textures, fonts and Three.js are bundled locally.
 
 ### Controls
 
@@ -70,6 +70,8 @@ Look closely at real objects, including the contents of open drawers. There are 
 Progress and position save locally when browser storage is available. **Pause → Restart → Start over** replaces the current investigation with fresh evidence and combinations. The first-person version uses its own save slot.
 
 ### Verify the game
+
+`node tools/check.mjs` runs every check that needs no browser, in about 20 seconds. GitHub runs it on each pull request.
 
 Run the logic tests with Node.js 22.7 or later. For the browser walkthroughs, keep the server running and install Playwright with Chromium.
 

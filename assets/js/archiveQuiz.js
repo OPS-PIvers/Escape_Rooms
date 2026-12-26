@@ -235,6 +235,7 @@ export function outstanding(quiz) {
 export function report(quiz, lesson) {
   const asked = Object.keys(quiz.results).map(Number);
   return {
+    assigned: lesson.questions.length,
     asked: asked.length,
     firstTry: asked.filter((q) => quiz.results[q].first).length,
     missed: asked
@@ -249,11 +250,23 @@ export function report(quiz, lesson) {
     struck: quiz.struck,
   };
 }
+// Short links carry the lesson as ?data=. Long ones carry it as #data=, which
+// the browser never sends to the server, so its length limit doesn't apply.
+export function linkedData(win = globalThis) {
+  const { search = "", hash = "" } = win.location ?? {};
+  return new URLSearchParams(search).get("data") || new URLSearchParams(hash.replace(/^#/, "")).get("data");
+}
+// Pasting another long link into the same tab changes only the hash, and a
+// browser doesn't reload for that.
+globalThis.addEventListener?.("hashchange", (e) => {
+  const data = (url) => linkedData({ location: new URL(url) });
+  if (data(e.oldURL) !== data(e.newURL)) globalThis.location.reload();
+});
 // The lesson can arrive in the page (a downloaded file) or in the link.
 export function findLesson(win = globalThis) {
   try {
     if (win.CUSTOM_GAME_DATA) return readLesson(win.CUSTOM_GAME_DATA);
-    const encoded = new URLSearchParams(win.location?.search || "").get("data");
+    const encoded = linkedData(win);
     if (!encoded) return null;
     const bytes = Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0));
     return readLesson(JSON.parse(new TextDecoder().decode(bytes)));

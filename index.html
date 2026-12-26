@@ -160,13 +160,6 @@
         .grid .card { animation: rise 320ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
         @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-        /* ---------- Classic rooms ---------- */
-        .classic { max-width: 1200px; margin: 34px auto 0; border-top: 1px solid #30353b; padding-top: 22px; }
-        .classic h3 { margin: 18px 0 4px; font-size: 1.3rem; }
-        .classic .note { color: var(--muted); margin: 0 0 18px; font-size: 0.92rem; }
-        .classic .grid { grid-template-columns: repeat(auto-fit, minmax(290px, 380px)); justify-content: center; }
-        .classic .grid .card { background: #202428; }
-
         @media (max-width: 560px) {
             body { padding-left: 12px; padding-right: 12px; }
             .arrow { width: 42px; height: 42px; }
@@ -217,15 +210,6 @@
         </section>
     </div>
 
-    <section class="classic">
-        <div class="row"><button class="link-btn" id="classicToggle" type="button" aria-expanded="false" aria-controls="classicRooms">Show classic rooms</button></div>
-        <div id="classicRooms" hidden>
-            <h3>Classic rooms</h3>
-            <p class="note">The first versions: find four clues, get four digits, unlock the door.</p>
-            <div class="grid" id="classicGrid"></div>
-        </div>
-    </section>
-
     <script>
     (() => {
         const ROOMS = [
@@ -263,21 +247,6 @@
                 alt: "A long museum hall with a coffered ceiling, landscape paintings on cream walls and a pale stone floor leading to a domed rotunda.",
                 blurb: "Field trip, 2:00. The historic wing has closed with your class inside, and the case for one of Minnesota’s two original constitutions is empty. The bus leaves at 2:45. Eight endings.",
                 play: ["second_copy.html", "Play The Second Copy"], build: "builder.html?room=second_copy.html",
-            },
-        ];
-
-        // Version 1 rooms that still work. The classic classroom is left out:
-        // its scene was emptied in Nov 2025 and only the bare shell is left.
-        const CLASSIC = [
-            {
-                title: "The Executive Office", kicker: "Classic office",
-                blurb: "The original office escape: search the desk, shelves and hidden room for four digits.",
-                play: ["office.html", "Play classic office"], build: "builder.html?room=office.html", buildLabel: "Classic mission",
-            },
-            {
-                title: "The Science Lab", kicker: "Classic lab",
-                blurb: "The original science lab escape with its four-digit lock.",
-                play: ["classic_lab.html", "Play classic lab"], build: "builder.html?room=classic_lab.html", buildLabel: "Classic mission",
             },
         ];
 
@@ -512,18 +481,6 @@
         }
         document.getElementById("seeAll").addEventListener("click", () => { hold.add("grid"); swap(carouselView, gridView, document.getElementById("backToCarousel")); });
         document.getElementById("backToCarousel").addEventListener("click", () => { swap(gridView, carouselView, document.getElementById("seeAll")); hold.delete("grid"); });
-
-        // ---------- Classic rooms ----------
-        const classicToggle = document.getElementById("classicToggle");
-        const classicRooms = document.getElementById("classicRooms");
-        fillGrid(document.getElementById("classicGrid"), CLASSIC);
-        classicToggle.addEventListener("click", () => {
-            const open = classicRooms.hidden;
-            classicRooms.hidden = !open;
-            classicToggle.setAttribute("aria-expanded", String(open));
-            classicToggle.textContent = open ? "Hide classic rooms" : "Show classic rooms";
-            if (open) classicRooms.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "start" });
-        });
 
         // Every card in the ring is the height of the tallest, and the stage fits them.
         function size() {

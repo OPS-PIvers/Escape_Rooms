@@ -7,7 +7,7 @@ const server = http.createServer((req, res) => {
     const cleanUrl = req.url.split('?')[0];
     let filePath = '.' + cleanUrl;
     if (filePath === './') {
-        filePath = './office.html';
+        filePath = './index.html';
     }
 
     const extname = String(path.extname(filePath)).toLowerCase();
