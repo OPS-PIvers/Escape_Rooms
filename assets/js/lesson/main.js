@@ -1977,10 +1977,17 @@ let ready = false,
   failed = false,
   returnFocus = null;
 const resume = saved && !saved.done;
-const startLabel = resume ? "Continue" : lesson ? "Begin the lesson" : "Enter Room 4";
+let atEnding = !!saved?.done && endings.some(([k]) => k === saved.over);
+const newLabel = lesson ? "Begin the lesson" : "Enter Room 4";
+const startLabel = resume ? "Continue" : atEnding ? "Read the ending" : newLabel;
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
+  if (atEnding) {
+    atEnding = false;
+    begin(saved);
+    return saved.over === "dawn" ? dawn() : finale(saved.over);
+  }
   begin(resume ? saved : newGame());
 }
 function openBrief() {
@@ -2022,6 +2029,18 @@ $("#guide").onclick = openBrief;
 enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
+if (atEnding) {
+  const freshButton = document.createElement("button");
+  freshButton.id = "fresh";
+  freshButton.textContent = "New night";
+  freshButton.onclick = () => {
+    atEnding = false;
+    enter.textContent = go.textContent = newLabel;
+    freshButton.remove();
+    startGame();
+  };
+  enter.after(freshButton);
+}
 function menu() {
   const progress = album();
   if (progress.outcomes.size) $("#roll").textContent = progress.outcomes.size + " of " + endings.length + " endings  ·  " + progress.drawings.size + " of " + pictures.length + " drawings saved";

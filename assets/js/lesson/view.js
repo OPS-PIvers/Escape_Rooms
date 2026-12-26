@@ -792,6 +792,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   function showYard(on) {
     outside = on;
     if (on) {
+      enabled = true; // off when a finished game was reopened
       beam.intensity = 0;
       inside?.enter();
     }

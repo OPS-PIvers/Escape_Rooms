@@ -875,6 +875,10 @@ function ending(kind) {
   s.done = true;
   s.over = kind;
   save();
+  showEnding(kind);
+}
+// Also how a finished game is read again after a reload.
+function showEnding(kind) {
   finish = true;
   $("#hud").hidden = true;
   if (kind !== "alarm") sound(kind === "closing" ? "horn" : "end");
@@ -949,10 +953,17 @@ let ready = false,
   failed = false,
   returnFocus = null;
 const resume = saved && !saved.done;
-const startLabel = resume ? "Continue" : "Start";
+let atEnding = !!saved?.done && endings.some(([k]) => k === saved.over);
+const newLabel = "Start";
+const startLabel = resume ? "Continue" : atEnding ? "Read the ending" : newLabel;
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
+  if (atEnding) {
+    atEnding = false;
+    begin(saved);
+    return showEnding(saved.over);
+  }
   begin(resume ? saved : newGame(undefined, visitNow()));
 }
 function openBrief() {
@@ -992,6 +1003,18 @@ $("#guide").onclick = openBrief;
 enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
+if (atEnding) {
+  const freshButton = document.createElement("button");
+  freshButton.id = "fresh";
+  freshButton.textContent = "New game";
+  freshButton.onclick = () => {
+    atEnding = false;
+    enter.textContent = go.textContent = newLabel;
+    freshButton.remove();
+    startGame();
+  };
+  enter.after(freshButton);
+}
 function menu() {
   const pace = $("#pace");
   const roll = $("#roll");

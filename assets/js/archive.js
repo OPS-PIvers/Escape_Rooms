@@ -1463,6 +1463,8 @@ function complete() {
   );
 }
 function finishWith(ending, tallies) {
+  s.last = [ending, tallies];
+  save();
   show(
     ending[0],
     "<p>" +
@@ -1942,10 +1944,20 @@ let ready = false,
   failed = false,
   returnFocus = null;
 const resume = saved && !saved.escaped;
-const startLabel = resume ? "Continue case" : "Enter office";
+let atEnding = !!saved?.escaped && (saved.over === "dawn" || Array.isArray(saved.last));
+const newLabel = "Enter office";
+const startLabel = resume ? "Continue case" : atEnding ? "Read the ending" : newLabel;
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
+  if (atEnding) {
+    atEnding = false;
+    begin(saved);
+    if (saved.over === "dawn") return dawnBreaks();
+    finish = true;
+    $("#hud").hidden = true;
+    return finishWith(...saved.last);
+  }
   begin(resume ? saved : fresh());
 }
 function openBrief() {
@@ -1993,6 +2005,18 @@ $("#guide").onclick = openBrief;
 enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
+if (atEnding) {
+  const freshButton = document.createElement("button");
+  freshButton.id = "fresh";
+  freshButton.textContent = "New case";
+  freshButton.onclick = () => {
+    atEnding = false;
+    enter.textContent = go.textContent = newLabel;
+    freshButton.remove();
+    startGame();
+  };
+  enter.after(freshButton);
+}
 function menu() {
   if (roll.crew.length || roll.endings.length)
     $("#roll").textContent =

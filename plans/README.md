@@ -13,7 +13,7 @@ Do them one at a time, in this order. Merge each before starting the next, becau
 | [001](001-check-every-pull-request.md) | Nothing is tested before a merge goes live, and one test already fails | P1 | S | none | DONE |
 | [002](002-long-lesson-links.md) | Links for lessons of about 30 questions or more open an error page | P1 | S | 001 | DONE |
 | [003](003-csv-import-honest.md) | The CSV import marks option 1 right when it can't read the answer | P1 | S | 001 | DONE |
-| [004](004-endings-survive-reload.md) | A reload loses the ending, lesson report and completion code in four rooms | P1 | M | none | TODO |
+| [004](004-endings-survive-reload.md) | A reload loses the ending, lesson report and completion code in four rooms | P1 | M | none | DONE |
 | [005](005-museum-solved-drawers.md) | Three solved museum puzzles leave a student with no way on | P1 | S | none | TODO |
 | [006](006-honest-lesson-reports.md) | Reports don't say how many assigned questions were never tried | P2 | S | 001, 004 | TODO |
 | [007](007-hide-classic-rooms.md) | The menu offers two classic rooms that students can't finish | P2 | S | 002, 003 | TODO |

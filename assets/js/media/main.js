@@ -2158,6 +2158,7 @@ function summary() {
 function closing(kind, title, html) {
   s.done = true;
   s.over = kind;
+  s.last = [title, html];
   save();
   finish = true;
   hush();
@@ -2458,10 +2459,17 @@ let ready = false,
   failed = false,
   returnFocus = null;
 const resume = saved && !saved.done;
-const startLabel = resume ? "Continue" : "Start 4th period";
+let atEnding = !!saved?.done && Array.isArray(saved.last) && endings.some(([k]) => k === saved.over);
+const newLabel = "Start 4th period";
+const startLabel = resume ? "Continue" : atEnding ? "Read the ending" : newLabel;
 function startGame() {
   if (!ready) return openBrief();
   closeBrief(false);
+  if (atEnding) {
+    atEnding = false;
+    begin(saved);
+    return closing(saved.over, ...saved.last);
+  }
   begin(resume ? saved : newGame());
 }
 function openBrief() {
@@ -2511,6 +2519,18 @@ $("#guide").onclick = openBrief;
 enter.disabled = false;
 enter.textContent = startLabel;
 enter.onclick = startGame;
+if (atEnding) {
+  const freshButton = document.createElement("button");
+  freshButton.id = "fresh";
+  freshButton.textContent = "New case";
+  freshButton.onclick = () => {
+    atEnding = false;
+    enter.textContent = go.textContent = newLabel;
+    freshButton.remove();
+    startGame();
+  };
+  enter.after(freshButton);
+}
 function menu() {
   const picker = $("#pace");
   for (const m of paces) {

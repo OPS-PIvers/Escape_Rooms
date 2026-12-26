@@ -63,7 +63,7 @@ For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It in
   - `art/kit/props/` is the shared prop library (books, shelving, seating, tables, doors, electronics, decor, finishes, museum, exhibits and entrance). `art/kit/layout_check.py --room art/<room>` must print `layout OK` before any room work is shown, and `.claude/skills/verify-room/SKILL.md` is the full verification loop (layout, functional checks, renders, independent visual review).
   - Each room needs its own reflection probe: `art/last_lesson/env.py` renders the classroom's six faces into `assets/lesson/env/` (pass `probe:` to `loadSet`). Re-run it after big model changes.
 - **New prop:** build it at the origin, add it to the room's `catalog.py`, re-run `art/kit/contact_sheet.py` and add a row to the catalog.
-- **Checks:** `node tools/check.mjs` runs every check that needs no browser; run it before any commit. `node verify_starter.cjs` (with `node server.js` running) loads the starter room and its offline file. For Night Shift, run the `verify_archive*` scripts.
+- **Checks:** `node tools/check.mjs` runs every check that needs no browser; run it before any commit. `node verify_starter.cjs` (with `node server.js` running) loads the starter room and its offline file. For Night Shift, run the `verify_archive*` scripts. `node verify_saved_endings.cjs` checks that a finished game can be read again after a reload in four rooms.
 - **Changing Night Shift's set:** the re-export must stay byte-identical to `assets/archive/office.bin` unless you mean to change the set.
 
 ## Architecture
