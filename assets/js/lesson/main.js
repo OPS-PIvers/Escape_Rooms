@@ -7,6 +7,8 @@ import { claim, loan } from "./ledger.js";
 import { investigation } from "./darkroom.js";
 import { correctionText, plateEnding } from "./plates.js";
 import { lookSetting } from "../kit/look.js";
+import { readAloud, textOf } from "../kit/readAloud.js";
+import { scoreCode, scorePanel } from "../kit/scoreCode.js";
 import { createView } from "./view.js";
 import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, wrongLetter, brickFace, START, NIGHT } from "./case.js";
 import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
@@ -43,6 +45,8 @@ function toast(text) {
   $("#toast").textContent = text;
   if (text) timer = setTimeout(() => ($("#toast").textContent = ""), 3800);
 }
+// Any page can be read aloud, at the speed set in the pause menu.
+const voice = readAloud("escape-rooms");
 function action(text, fn) {
   const b = document.createElement("button");
   b.textContent = text;
@@ -52,6 +56,7 @@ function action(text, fn) {
 }
 function show(title, html = "", style = "", eyebrow = HERE) {
   room?.settle();
+  voice.stop();
   dialog.className = style;
   // Reading stops the clock. Working on a puzzle doesn't.
   dialog.classList.toggle("ticking", /\bpuzzle\b|^lightbox$/.test(style));
@@ -85,9 +90,14 @@ dialog.addEventListener("cancel", (e) => {
   if (finish) e.preventDefault();
 });
 dialog.addEventListener("close", () => {
+  voice.stop();
   save();
   room?.mark();
 });
+const reader = voice.button(() => textOf(article));
+reader.id = "read-aloud";
+// After it in the page, so a card still opens with Close under the keyboard.
+$("#close").after(reader);
 function learn(id) {
   if (!s.seen.includes(id)) s.seen.push(id);
   save();
@@ -245,10 +255,15 @@ function questionCard(lock, onSet) {
   render();
 }
 // Ask the card first, then do what the lock does.
+// Carry on after a right answer, unless the player has opened another page.
+function soon(fn) {
+  const page = article.firstElementChild;
+  setTimeout(() => dialog.open && page?.isConnected && fn(), 900);
+}
 function warded(lock, title, eyebrow, open) {
   if (!lesson || s.quiz.solved[lock]) return open();
   show(title, "", "paper look warded", eyebrow);
-  questionCard(lock, () => setTimeout(() => dialog.open && open(), 900));
+  questionCard(lock, () => soon(open));
   action("Step back", dismiss);
 }
 const quick = () => lesson?.mode === "quick";
@@ -291,10 +306,9 @@ function lastCards(then) {
     "Room 4",
   );
   questionCard(FINAL, () =>
-    setTimeout(() => {
-      if (!dialog.open) return;
+    soon(() => {
       lastCards(then);
-    }, 900),
+    }),
   );
   action("Not yet", dismiss);
 }
@@ -319,8 +333,17 @@ function finishCards(then) {
   if (outstanding(s.quiz) || !unseen().length) return lastCards(then);
   const all = lesson.questions.length;
   show("Question " + (all - unseen().length + 1) + " of " + all, "", "paper look warded", "Room 4");
-  questionCard(FINAL, () => setTimeout(() => dialog.open && finishCards(then), 900));
+  questionCard(FINAL, () => soon(() => finishCards(then)));
   action("Stop here", () => lastCards(then));
+}
+// The code a student hands in. No ending yet: the score so far.
+function scoreCard(ending) {
+  if (!lesson) return "";
+  return scorePanel(scoreCode({ room: "lesson.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending);
+}
+function scorePage() {
+  show("Score so far", scoreCard(), "journal paused", "The Last Lesson");
+  action("Back", pause);
 }
 function lessonReport() {
   if (!lesson) return "";
@@ -1692,15 +1715,17 @@ function pause() {
     };
     choice.append(b);
   }
-  article.append(picture, lookSetting(() => sound("click")));
-  paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));
+  if (lesson) action("Score code", scorePage);
   action("Restart", () => {
     show("Start a new night?", "<p>This starts again with a different seating plan, a different postcard and different books.</p>", "journal paused");
     action("Start over", () => begin(newGame()));
     action("Cancel", pause);
   });
+  // Resume and the rest stay above the settings, in sight on a short screen.
+  article.append(picture, lookSetting(() => sound("click")), voice.setting(() => sound("click")));
+  paint();
   if (!document.querySelector("#room-assets")) article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
 
@@ -1796,6 +1821,7 @@ function dawn() {
       (s.proved ? "<p>The contact strip, at least, is safe inside your notebook.</p>" : "") +
       afterword(s) +
       summary() +
+      scoreCard("First Light") +
       lessonReport(),
     "journal ending",
     "Friday &nbsp;•&nbsp; 15 February 1957",
@@ -1902,6 +1928,7 @@ function finale(kind) {
       " found so far. Choices you made tonight decide which one you get.</p>" +
       afterword(s) +
       summary() +
+      scoreCard(endings[index][1]) +
       lessonReport(),
     "journal ending",
     "Friday &nbsp;•&nbsp; 15 February 1957",

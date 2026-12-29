@@ -13,6 +13,8 @@ import { cardKey, signs, emblems, messageRows } from "./postcard.js";
 import { calls, nextCall } from "./radio.js";
 import { records, bundles, edition, newProof, proofCase, resolution, replies, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
+import { readAloud, textOf } from "../kit/readAloud.js";
+import { scoreCode, scorePanel } from "../kit/scoreCode.js";
 import { createView } from "./view.js";
 import { turned, EAST, wheelX } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.js";
@@ -47,6 +49,8 @@ function toast(text) {
   $("#toast").textContent = text;
   if (text) timer = setTimeout(() => ($("#toast").textContent = ""), 3800);
 }
+// Any page can be read aloud, at the speed set in the pause menu.
+const voice = readAloud("escape-rooms", { before: hush });
 function action(text, fn) {
   const b = document.createElement("button");
   b.textContent = text;
@@ -56,6 +60,7 @@ function action(text, fn) {
 }
 function show(title, html = "", style = "", eyebrow = HERE) {
   room?.settle();
+  voice.stop();
   delete dialog.dataset.insert;
   dialog.className = style;
   dialog.onkeydown = null;
@@ -120,6 +125,7 @@ dialog.addEventListener("cancel", (e) => {
   if (finish) e.preventDefault();
 });
 dialog.addEventListener("close", () => {
+  voice.stop();
   // A close event is delivered asynchronously. Don't clear a new insert
   // when another examination has already opened in the same frame.
   if (dialog.open) return;
@@ -136,6 +142,10 @@ dialog.addEventListener("close", () => {
   save();
   room?.mark();
 });
+const reader = voice.button(() => textOf(article));
+reader.id = "read-aloud";
+// After it in the page, so a card still opens with Close under the keyboard.
+$("#close").after(reader);
 function learn(id) {
   if (!s.seen.includes(id)) s.seen.push(id);
   save();
@@ -291,10 +301,15 @@ function questionCard(lock, onSet) {
   }
   render();
 }
+// Carry on after a right answer, unless the player has opened another page.
+function soon(fn) {
+  const page = article.firstElementChild;
+  setTimeout(() => dialog.open && page?.isConnected && fn(), 900);
+}
 function warded(lock, title, eyebrow, open) {
   if (!lesson || s.quiz.solved[lock]) return open();
   show(title, "", "paper look warded", eyebrow);
-  questionCard(lock, () => setTimeout(() => dialog.open && open(), 900));
+  questionCard(lock, () => soon(open));
   action("Step back", dismiss);
 }
 const quick = () => lesson?.mode === "quick";
@@ -332,13 +347,21 @@ function lastCards(then) {
     "paper look warded",
   );
   questionCard(FINAL, () =>
-    setTimeout(() => {
-      if (!dialog.open) return;
+    soon(() => {
       if (outstanding(s.quiz)) lastCards(then);
       else then();
-    }, 900),
+    }),
   );
   action("Not yet", dismiss);
+}
+// The code a student hands in. No ending yet: the score so far.
+function scoreCard(ending) {
+  if (!lesson) return "";
+  return scorePanel(scoreCode({ room: "media.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending);
+}
+function scorePage() {
+  show("Score so far", scoreCard(), "journal paused", "The Ghost Print Job");
+  action("Back", pause);
 }
 function lessonReport() {
   if (!lesson) return "";
@@ -2069,22 +2092,24 @@ function pause() {
     };
     choice.append(b);
   }
-  article.append(picture, lookSetting(() => sound("click")));
-  paint();
+  action("Resume", dismiss);
+  action("Controls", () => controls(pause));
+  if (lesson) action("Score code", scorePage);
+  action("Restart", () => {
+    show("Start over?", "<p>Start a new investigation with fresh clues and another recording. Your ending collection stays on this device.</p>", "journal paused");
+    action("Start over", newCase);
+    action("Cancel", pause);
+  });
   const labels = action("", () => { room.labels(!room.labels()); label(); });
   function label() {
     labels.setAttribute("aria-pressed",String(room.labels()));
     labels.textContent = "Object names " + (room.labels() ? "on" : "off");
   }
   label();
-  action("Resume", dismiss);
-  action("Controls", () => controls(pause));
-  action("Restart", () => {
-    show("Start over?", "<p>Start a new investigation with fresh clues and another recording. Your ending collection stays on this device.</p>", "journal paused");
-    action("Start over", newCase);
-    action("Cancel", pause);
-  });
-  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+  // Resume and the rest stay above the settings, in sight on a short screen.
+  article.append(picture, lookSetting(() => sound("click")), voice.setting(() => sound("click")));
+  paint();
+  menuLink();
 }
 
 // ---- The period ----------------------------------------------------------
@@ -2185,6 +2210,7 @@ function closing(kind, title, html) {
       " found so far.</p>" +
       nextLead(kind) + historyShelf(found) +
       summary() +
+      scoreCard(endings[index][1]) +
       lessonReport(),
     "journal ending",
     "11:50 &nbsp;•&nbsp; The bell",
@@ -2215,7 +2241,7 @@ function closing(kind, title, html) {
   const seed = s.seed;
   action("Try this case again", () => begin(newGame(seed)));
   action("New case", newCase);
-  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+  menuLink();
 }
 function nextLead(kind) {
   const line = kind === "bell" ? "Try the same case with another strategy. Your codes will still work."
@@ -2238,6 +2264,10 @@ function historyShelf(found) {
     "</summary><ol>" + endings.map(([id, title],i) => '<li class="' + (found.includes(id) ? "found" : "unseen") +
       '"><span>' + String(i+1).padStart(2,"0") + "</span> " + (found.includes(id) ? title : "Undiscovered") +
       "</li>").join("") + "</ol></details>";
+}
+// A downloaded file has no menu to go back to.
+function menuLink() {
+  if (!document.querySelector("#room-assets")) article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
 function newCase() {
   const next = newGame();
@@ -2402,6 +2432,8 @@ function storm() {
       learn("dark");
       sound("outage");
       room.mark();
+      // The held pages were already out: nothing else would bring the lights back.
+      if (s.released) restore(9000);
     });
     later(3400, () => s.power === false && !s.torch && torch());
     later(5600, () => {

@@ -3,12 +3,12 @@
 // themselves are in puzzles.js, the words in story.js and words.js, and the
 // room in view.js and props.js.
 import { lookSetting } from "../kit/look.js";
+import { scoreCode, scorePanel } from "../kit/scoreCode.js";
 import { readAloud, textOf } from "../kit/readAloud.js";
 import { createView } from "./view.js";
 import { makeCase, newGame, readGame, saveGame, clearGame, useGameKey, GALLERIES, LOCK_OF, VISITS, EVIDENCE } from "./case.js";
 import { findLesson, linkedData, readLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, itemNames, esc, endings, endingText, plateText, plateTitle, noteRight, theoryLabel, listening, HERE } from "./story.js";
-import { writeCode, setMark } from "./code.js";
 import { puzzles, lockNames } from "./puzzles.js";
 import { BANK } from "./bank.js";
 import { sound, toggleSound, startSound } from "./sound.js";
@@ -103,7 +103,8 @@ dialog.addEventListener("close", () => {
 // One Read aloud button for every page, beside the close button.
 const reader = voice.button(() => textOf(article));
 reader.id = "read-aloud";
-$("#close").before(reader);
+// After it in the page, so a card still opens with Close under the keyboard.
+$("#close").after(reader);
 function learn(id) {
   if (!s.seen.includes(id)) s.seen.push(id);
   save();
@@ -245,12 +246,17 @@ function questionCard(lock, onSet) {
   }
   render();
 }
+// Carry on after a right answer, unless the player has opened another page.
+function soon(fn) {
+  const page = article.firstElementChild;
+  setTimeout(() => dialog.open && page?.isConnected && fn(), 900);
+}
 function warded(lock, title, eyebrow, open) {
   const left = cardsLeft(lock);
   if (!left.length) return open();
   const total = perLock();
   show(title, total > 1 ? '<p class="count">Card ' + (total - left.length + 1) + " of " + total + "</p>" : "", "paper look warded", eyebrow);
-  questionCard(left[0], () => setTimeout(() => live() && warded(lock, title, eyebrow, open), 900));
+  questionCard(left[0], () => soon(() => warded(lock, title, eyebrow, open)));
   action("Step back", dismiss);
 }
 const quick = () => !storyOnly && lesson.mode === "quick";
@@ -268,11 +274,10 @@ function lastCards(then) {
     "The storage door",
   );
   questionCard(FINAL, () =>
-    setTimeout(() => {
-      if (!live()) return;
+    soon(() => {
       if (outstanding(s.quiz)) lastCards(then);
       else then();
-    }, 900),
+    }),
   );
   action("Not yet", dismiss);
 }
@@ -280,6 +285,15 @@ function lastCards(then) {
 function explained(question) {
   const why = BANK.find((q) => q.q === question)?.why;
   return why ? "<p>" + esc(why) + "</p>" : "";
+}
+// The code a student hands in. No ending yet: the score so far.
+function scoreCard(ending) {
+  if (storyOnly) return "";
+  return scorePanel(scoreCode({ room: "second_copy.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending);
+}
+function scorePage() {
+  show("Score so far", scoreCard(), "journal paused", "The Second Copy");
+  action("Back", pause);
 }
 function lessonReport() {
   if (storyOnly) return "";
@@ -709,17 +723,19 @@ function pause() {
     };
     choice.append(b);
   }
-  article.append(picture, lookSetting(() => sound("click")), clockSetting(), voice.setting(() => sound("click")));
-  paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));
+  if (!storyOnly) action("Score code", scorePage);
   action("Endings found", () => album(pause));
   action("Restart", () => {
     show("Start over?", "<p>This starts again with new object numbers, a new ledger and a new storage code.</p>", "journal paused");
     action("Start over", () => begin(newGame(undefined, s.visit)));
     action("Cancel", pause);
   });
-  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+  // Resume and the rest stay above the settings, in sight on a short screen.
+  article.append(picture, lookSetting(() => sound("click")), clockSetting(), voice.setting(() => sound("click")));
+  paint();
+  menuLink();
 }
 
 // ---- The afternoon ----------------------------------------------------------
@@ -866,12 +882,6 @@ function album(back) {
   show("Endings", "<p>" + found.length + " of " + endings.length + " found on this device.</p>" + albumList(found), "journal paused", "The Second Copy");
   action("Back", back || dismiss);
 }
-function completionCode(kind) {
-  if (storyOnly) return "";
-  const r = report(s.quiz, lesson);
-  const text = writeCode({ right: r.firstTry, asked: r.asked, ending: endings.findIndex(([k]) => k === kind), hints: s.hints, set: setMark(lesson) });
-  return '<section class="finish-code"><h3>Completion code</h3><p class="code" data-silent>' + text + "</p><p>Copy this down for your teacher. It holds your score, your ending and your hints, and nothing about you.</p></section>";
-}
 function ending(kind) {
   if (s.done) return;
   s.done = true;
@@ -891,7 +901,7 @@ function showEnding(kind) {
     endings[index][1],
     endingText(kind, s) +
       summary() +
-      completionCode(kind) +
+      scoreCard(endings[index][1]) +
       lessonReport() +
       "<details><summary>Endings: " + found.length + " of " + endings.length + " found</summary>" + albumList(found) + "</details>",
     "journal ending",
@@ -901,7 +911,11 @@ function showEnding(kind) {
     v = s.visit;
   action("Play this game again", () => begin(newGame(seed, v)));
   action("New game", () => begin(newGame(undefined, v)));
-  article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
+  menuLink();
+}
+// A downloaded file has no menu to go back to.
+function menuLink() {
+  if (!document.querySelector("#room-assets")) article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
 function begin(state) {
   finish = false;

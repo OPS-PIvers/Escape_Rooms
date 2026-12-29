@@ -11,7 +11,7 @@
         .card { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         .question-item { border-bottom: 1px solid #eee; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; }
         .question-item:last-child { border-bottom: none; }
-        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-right: 10px; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font: bold 14px/1.3 sans-serif; margin-right: 10px; }
         .btn-primary { background: #2196F3; color: white; }
         .btn-success { background: #4CAF50; color: white; }
         .btn-danger { background: #F44336; color: white; }
@@ -28,6 +28,22 @@
         #classicNote { margin: 10px 0 20px; }
         #packStatus { margin-top: 10px; }
         progress { width: 100%; }
+        .saved-mission { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .saved-mission > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+        .saved-mission > div:last-child { flex: none; }
+        .link-row { display: flex; gap: 8px; margin-top: 6px; }
+        .link-row input { flex: 1; min-width: 0; margin: 0; }
+        .link-row .btn { margin: 0; flex: none; }
+        #saveState { color: #666; min-height: 1.4em; margin: 0; }
+        #saveState.bad { color: #b71c1c; }
+        #classResults section { margin-top: 18px; overflow-x: auto; }
+        .results { border-collapse: collapse; width: 100%; margin: 6px 0 18px; font-size: .95em; }
+        .results caption { text-align: left; font-weight: bold; padding: 6px 0; }
+        .results th, .results td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid #eee; }
+        .results td:not(:first-child) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .results small { color: #666; }
+        .score-bar { display: inline-block; width: 90px; height: 9px; background: #f3c9c4; border-radius: 5px; overflow: hidden; margin-right: 6px; }
+        .score-bar i { display: block; height: 100%; background: #2e7d32; }
     </style>
 </head>
 <body>
@@ -36,6 +52,18 @@
     <p>Create your own questions for the Escape Room. You need at least 4 questions.</p>
 
     <p id="classicNote" class="note warn hidden">This is one of the first rooms, and it has left the room menu because students can’t reliably finish it. <a href="index.html">Pick a newer room</a> for a new mission.</p>
+
+    <!-- Missions saved in this browser -->
+    <div class="card" id="missions">
+        <h2>Your Missions</h2>
+        <div id="missionList"></div>
+        <label for="missionLink">Open a mission from its link</label>
+        <div class="link-row">
+            <input type="text" id="missionLink" onkeydown="if (event.key === 'Enter') openLink()" placeholder="Paste the link you gave students">
+            <button type="button" class="btn btn-secondary" onclick="openLink()">Open</button>
+        </div>
+        <p id="linkStatus" aria-live="polite" style="color: #b71c1c; margin: 8px 0 0;"></p>
+    </div>
 
     <!-- Game Settings -->
     <div class="card">
@@ -63,6 +91,7 @@
             </select>
         </div>
         <p id="poolNote" class="note hidden" aria-live="polite"></p>
+        <p id="saveState" aria-live="polite"></p>
     </div>
 
     <!-- Bulk Import -->
@@ -126,7 +155,7 @@
         </select>
 
         <div style="margin-top: 10px;">
-            <button class="btn btn-primary" onclick="addQuestion()">Add Question</button>
+            <button class="btn btn-primary" id="addButton" onclick="addQuestion()">Add Question</button>
             <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
         </div>
     </div>
@@ -150,6 +179,8 @@
             <div id="linkContainer" class="hidden">
                 <p>Copy this link and share it with your students:</p>
                 <div id="outputLink"></div>
+                <button type="button" class="btn btn-primary" id="copyLink" onclick="copyLink()">Copy link</button>
+                <a class="btn btn-secondary" id="tryLink" target="_blank" rel="noopener" style="display: inline-block; text-decoration: none;">Open as a student</a>
                 <p id="longLink" class="note hidden">This lesson makes a long link. Copy all of it, and open it once from where you posted it before class. If it was cut short, use the download below instead.</p>
             </div>
             <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
@@ -168,6 +199,7 @@
     </div>
 
     <script src="assets/js/builder/csv.js"></script>
+    <script src="assets/js/builder/missions.js"></script>
     <script>
         // --- BULK IMPORT FUNCTIONS ---
         function downloadTemplate() {
@@ -277,8 +309,7 @@
                 deadline: 'the bus',
                 pack: 'packSecondCopy',
                 file: 'The Second Copy file holds the whole 3D museum, so it is about 45 MB and takes a few seconds to build.',
-                // Which galleries are open, the museum's own questions and
-                // the completion codes students hand in.
+                // Which galleries are open and the museum's own questions.
                 extras: './assets/js/second_copy/builder.js',
             },
         };
@@ -323,25 +354,143 @@
             document.querySelector('body > p').textContent = `Add the questions for your ${baked.name} lesson. Use at least 12 so wrong answers can be swapped for fresh ones.`;
             updatePoolNote();
         }
-        // A room's own settings, from its module: it returns what to add to
-        // the lesson's config.
-        let extraConfig = () => ({});
-        if (isArchive && baked.extras) {
-            import(baked.extras).then((room) => {
-                extraConfig = room.settings({
-                    place: document.getElementById('archiveSettings'),
-                    share: document.querySelector('#shareLinkSection').parentElement,
-                    minutes: document.getElementById('minutesSelect'),
-                    questions: () => questions,
-                    add: (more) => {
-                        questions.push(...more);
-                        renderList();
-                    },
-                    locks: (n) => {
-                        archiveLocks = n;
-                        updatePoolNote();
-                    },
+        // A room's own settings, from its module: config() is what to add
+        // to the lesson's config, and open() puts a saved one back.
+        let extras = null;
+        const roomReady = isArchive && baked.extras ? import(baked.extras).then((room) => {
+            extras = room.settings({
+                place: document.getElementById('archiveSettings'),
+                minutes: document.getElementById('minutesSelect'),
+                questions: () => questions,
+                add: (more) => {
+                    questions.push(...more);
+                    renderList();
+                },
+                locks: (n) => {
+                    archiveLocks = n;
+                    updatePoolNote();
+                },
+            });
+            document.getElementById('archiveSettings').addEventListener('change', keepMission);
+            return room.spare || [];
+        }).catch(() => []) : Promise.resolve([]);
+
+        // --- MISSIONS KEPT IN THIS BROWSER ---
+        // The open mission's id is in the address, so a refresh brings it back.
+        let missionId = urlParams.get('mission');
+        // Nothing is saved until the open mission has been read.
+        let opening = true;
+        const builderFor = (page, id) => 'builder.html?room=' + encodeURIComponent(page) + (id ? '&mission=' + encodeURIComponent(id) : '');
+
+        function keepMission() {
+            if (opening) return;
+            const title = document.getElementById('lessonTitle').value.trim();
+            if (!missionId && !questions.length && !title) return;
+            if (!missionId) {
+                missionId = missionStore.newId();
+                history.replaceState(null, '', builderFor(targetRoomFile, missionId));
+            }
+            const kept = missionStore.save({ id: missionId, room: targetRoomFile, title, config: buildPayload().config, questions });
+            const state = document.getElementById('saveState');
+            state.classList.toggle('bad', !kept);
+            state.textContent = kept ? 'Saved in this browser.' : 'This browser can\u2019t save your mission. Generate the link and keep a copy of it.';
+            listMissions();
+        }
+
+        function listMissions() {
+            const box = document.getElementById('missionList');
+            box.textContent = '';
+            const list = missionStore.inRoom(targetRoomFile);
+            for (const m of list) {
+                const row = document.createElement('div');
+                row.className = 'saved-mission';
+                const words = document.createElement('div');
+                const name = document.createElement('strong');
+                name.textContent = m.title || 'Untitled mission';
+                const when = document.createElement('small');
+                const saved = new Date(m.saved).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+                when.textContent = `${m.questions.length} question${m.questions.length === 1 ? '' : 's'} · Saved ${saved}`;
+                words.append(name, document.createElement('br'), when);
+                const buttons = document.createElement('div');
+                const button = (text, kind, run) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'btn ' + kind;
+                    b.textContent = text;
+                    b.onclick = run;
+                    buttons.append(b);
+                };
+                if (m.id === missionId) {
+                    const now = document.createElement('span');
+                    now.textContent = 'Open now ';
+                    buttons.append(now);
+                } else button('Open', 'btn-secondary', () => { location.href = builderFor(m.room, m.id); });
+                button('Delete', 'btn-danger', () => {
+                    if (!confirm(`Delete "${m.title || 'Untitled mission'}" from this browser? Links you already shared keep working.`)) return;
+                    missionStore.remove(m.id);
+                    if (m.id === missionId) location.href = builderFor(m.room);
+                    else listMissions();
                 });
+                row.append(words, buttons);
+                box.append(row);
+            }
+            if (missionId && list.some((m) => m.id === missionId)) {
+                const fresh = document.createElement('a');
+                fresh.href = builderFor(targetRoomFile);
+                fresh.className = 'btn btn-secondary';
+                fresh.style.cssText = 'display: inline-block; text-decoration: none; margin: 12px 0;';
+                fresh.textContent = 'New mission';
+                box.append(fresh);
+            }
+        }
+
+        function openLink() {
+            const found = missionStore.readLink(document.getElementById('missionLink').value);
+            const status = document.getElementById('linkStatus');
+            if (!found) {
+                status.textContent = 'This link has no mission in it. Copy the whole link and try again.';
+                return;
+            }
+            const id = missionStore.newId();
+            if (!missionStore.save({ id, room: found.room, title: String(found.config.title || ''), config: found.config, questions: found.questions })) {
+                status.textContent = 'This mission couldn\u2019t be opened. Try a different browser.';
+                return;
+            }
+            location.href = builderFor(found.room, id);
+        }
+
+        async function openMission() {
+            const spare = await roomReady;
+            const m = missionId && missionStore.get(missionId);
+            if (m && m.room === targetRoomFile) {
+                const pick = (id, value) => {
+                    const select = document.getElementById(id);
+                    if ([...select.options].some((o) => o.value === String(value))) select.value = String(value);
+                };
+                document.getElementById('lessonTitle').value = m.title || '';
+                pick('modeSelect', m.config?.mode);
+                extras?.open?.(m.config || {});
+                pick('minutesSelect', m.config?.minutes);
+                questions.push(...m.questions);
+                renderList();
+                opening = false;
+            } else {
+                missionId = null;
+                opening = false;
+                keepMission();
+            }
+            listMissions();
+            for (const id of ['modeSelect', 'minutesSelect', 'lessonTitle']) document.getElementById(id).addEventListener('change', keepMission);
+            document.getElementById('lessonTitle').addEventListener('input', keepMission);
+            if (!isArchive) return;
+            const { results } = await import('./assets/js/builder/results.js');
+            results({
+                after: document.querySelector('#shareLinkSection').parentElement,
+                room: targetRoomFile,
+                questions: () => questions,
+                others: () => Object.keys(bakedRooms).flatMap((page) => missionStore.inRoom(page)).filter((m) => m.id !== missionId),
+                open: (id) => { location.href = builderFor(missionStore.get(id).room, id); },
+                spare,
             });
         }
 
@@ -376,7 +525,7 @@
             };
             const title = document.getElementById('lessonTitle').value.trim();
             if (title) config.title = title;
-            Object.assign(config, extraConfig());
+            Object.assign(config, extras?.config());
             return { config: config, questions: mode === 'story' ? [] : questions };
         }
 
@@ -406,6 +555,7 @@
             const list = document.getElementById('qList');
             document.getElementById('qCount').textContent = questions.length;
             updatePoolNote();
+            keepMission();
             if (questions.length === 0) {
                 list.innerHTML = "<p style='color: #777;'>No questions added yet.</p>";
                 return;
@@ -445,7 +595,7 @@
                 questions[editingIndex] = newQ;
                 editingIndex = -1;
                 document.getElementById('formTitle').textContent = "Add New Question";
-                document.querySelector('.btn-primary').textContent = "Add Question";
+                document.getElementById('addButton').textContent = "Add Question";
             } else {
                 questions.push(newQ);
             }
@@ -457,6 +607,9 @@
         function deleteQuestion(idx) {
             if(confirm("Remove this question?")) {
                 questions.splice(idx, 1);
+                // The question in the form keeps its place, or leaves with this one.
+                if (idx === editingIndex) clearForm();
+                else if (idx < editingIndex) document.getElementById('formTitle').textContent = "Edit Question " + editingIndex--;
                 renderList();
             }
         }
@@ -471,7 +624,7 @@
             
             editingIndex = idx;
             document.getElementById('formTitle').textContent = "Edit Question " + (idx + 1);
-            document.querySelector('.btn-primary').textContent = "Update Question";
+            document.getElementById('addButton').textContent = "Update Question";
         }
 
         function clearForm() {
@@ -481,7 +634,7 @@
             document.getElementById('qCorrect').value = 0;
             editingIndex = -1;
             document.getElementById('formTitle').textContent = "Add New Question";
-            document.querySelector('.btn-primary').textContent = "Add Question";
+            document.getElementById('addButton').textContent = "Add Question";
         }
 
         function generateLink() {
@@ -503,6 +656,21 @@
             
             document.getElementById('linkContainer').classList.remove('hidden');
             document.getElementById('outputLink').textContent = fullUrl;
+            document.getElementById('tryLink').href = fullUrl;
+        }
+
+        async function copyLink() {
+            const button = document.getElementById('copyLink');
+            const box = document.getElementById('outputLink');
+            let ok = false;
+            try {
+                await navigator.clipboard.writeText(box.textContent);
+                ok = true;
+            } catch {
+                getSelection().selectAllChildren(box);
+            }
+            button.textContent = ok ? 'Copied' : 'Press Ctrl+C to copy';
+            setTimeout(() => { button.textContent = 'Copy link'; }, 2400);
         }
 
         async function downloadArchive() {
@@ -587,6 +755,8 @@
                 console.error(e);
             }
         }
+
+        openMission();
     </script>
 </body>
 </html>

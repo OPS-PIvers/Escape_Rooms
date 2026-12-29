@@ -26,7 +26,7 @@ export function sentences(text) {
 // What a page says, without its buttons and pictures.
 export function textOf(element) {
   const copy = element.cloneNode(true);
-  copy.querySelectorAll("button, a, svg, textarea, select, input, output, [data-silent]").forEach((el) => el.remove());
+  copy.querySelectorAll("button, a, svg, textarea, select, input, output, [hidden], [data-silent]").forEach((el) => el.remove());
   copy.querySelectorAll("p, li, h2, h3, small, tr, br, td").forEach((el) => el.append(" . "));
   return copy.textContent
     .replace(/\s+/g, " ")
@@ -35,7 +35,8 @@ export function textOf(element) {
     .trim();
 }
 
-export function readAloud(name) {
+// before: hush the room's own recorded voices, so two never talk at once.
+export function readAloud(name, { before = () => {} } = {}) {
   const KEY = name + "-voice";
   let rate = "normal",
     run = 0,
@@ -68,6 +69,7 @@ export function readAloud(name) {
     const mine = ++run;
     const list = sentences(text);
     if (!list.length) return false;
+    before();
     tell(true);
     const next = (i) => {
       if (mine !== run) return;
@@ -98,8 +100,8 @@ export function readAloud(name) {
       b.innerHTML = ICON + "<span>" + (on ? "Stop" : label) + "</span>";
     };
     b.onclick = () => (playing ? stop() : speak(typeof text === "function" ? text() : text));
-    listeners.add(paint);
     paint(false);
+    listeners.add(paint);
     b.hidden = !synth;
     return b;
   }

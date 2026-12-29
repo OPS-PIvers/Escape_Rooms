@@ -21,13 +21,14 @@ const plain = [
   "verify_second_copy_logic.mjs",
   "verify_lesson_links.mjs",
   "verify_builder_csv.mjs",
+  "verify_score_codes.mjs",
 ];
 const roomOf = { archive: "archive", lesson: "lesson", afterlight: "afterlight", media: "media", second: "second_copy" };
 
 /** The checks that need no browser, no server and no install. */
 export const quick = plain.map((file) => {
   const name = file.slice(7, -4);
-  const room = /links|csv|files/.test(name) ? null : roomOf[name.split("_")[0]];
+  const room = /links|csv|files|score/.test(name) ? null : roomOf[name.split("_")[0]];
   return { name, run: [file], rooms: room ? [room] : [], also: /links|csv/.test(name) ? ["builder.html"] : [], seconds: 4 };
 });
 
@@ -46,6 +47,9 @@ export const browser = [
   { ...page("second_copy", 30, "second_copy"), name: "second_copy_sight", run: ["verify_second_copy.cjs", "BASE", "sight"], draws: true },
   ...["archive", "lesson", "media", "science_lab", "second_copy"].map((r) => ({
     ...page("mouse_lock", 15, r === "science_lab" ? "afterlight" : r), name: "mouse_lock_" + r, run: ["verify_mouse_lock.cjs", "BASE", r],
+  })),
+  ...["archive", "lesson", "media", "afterlight", "second_copy"].map((r) => ({
+    ...page("room_tools", 15, r), name: "room_tools_" + r, run: ["verify_room_tools.cjs", "BASE", r], also: ["tools/shots.json"],
   })),
   ...["archive", "lesson", "media", "second_copy"].map((r) => ({
     ...page("saved_endings", 15, r), name: "saved_endings_" + r, run: ["verify_saved_endings.cjs", "BASE", r],
@@ -77,6 +81,7 @@ export const browser = [
   page("media_side_b", 10, "media"),
   page("media_menu", 7, "media"),
   page("media_builder", 17, "media", { also: builder }),
+  page("builder_missions", 10, [], { also: builder }),
   page("second_copy_builder", 20, "second_copy", { also: builder }),
   page("starter", 6, "starter", { also: ["assets/js/archivePack.js"] }),
 ];

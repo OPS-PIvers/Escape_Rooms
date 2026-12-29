@@ -410,7 +410,7 @@ export function noteText(note) {
 export const noteRight = (note) => !!note && note.who === TRUTH.who && note.why === TRUTH.why;
 
 // ---- Endings ---------------------------------------------------------------------------
-// The order is part of the completion code (code.js): add new ones at the end.
+// The order is part of the score code (../kit/scoreCode.js): add new ones at the end.
 export const endings = [
   ["second", "The Second Copy", "Load the right copy, and tell the curator the true story."],
   ["halfstory", "Half the Story", "Load the right copy, but blame the wrong people."],

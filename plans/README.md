@@ -31,7 +31,7 @@ The seven were applied in this order to a throwaway copy of the repo, using only
 
 ## Findings not planned
 
-Real, but not picked this time:
+Real, but not picked at the time. The first five were fixed on Dec 29, 2026: storage, skipped cards and dark lights, the overwritten question, the dead menu link and slow picture detail. The last two are still open.
 
 - **Night Shift doesn't start when the browser blocks storage.** `assets/js/archive.js:1507` and `:1515` read `localStorage` without a guard. The newer rooms guard it.
 - **The Ghost Print Job can skip a card or leave the lights off.** A delayed page can open over another one (`assets/js/media/main.js:297`, `:336`), and releasing the job early leaves the classroom dark (`:1059`, `:2396`).

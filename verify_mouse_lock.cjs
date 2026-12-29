@@ -44,6 +44,8 @@ const only = process.argv.slice(3);
     }
     assert.ok(!(await open()), room + ": the room is open to play");
     const locked = () => page.evaluate(() => !!document.pointerLockElement);
+    // The browser takes about half a second to lock again on a busy computer.
+    const relocked = () => page.waitForFunction(() => !!document.pointerLockElement, null, { timeout: 3000 }).then(() => true, () => false);
     const card = async () => {
       await page.keyboard.press("j"); // the notebook or field book
       await page.waitForTimeout(300);
@@ -65,9 +67,9 @@ const only = process.argv.slice(3);
     await page.waitForTimeout(300);
     assert.ok(await locked(), room + ": M locks");
     await card();
-    assert.ok(await locked(), room + ": locked again after a card");
+    assert.ok(await relocked(), room + ": locked again after a card");
     await card();
-    assert.ok(await locked(), room + ": and after the next one");
+    assert.ok(await relocked(), room + ": and after the next one");
 
     await page.keyboard.press("m");
     await page.waitForTimeout(300);

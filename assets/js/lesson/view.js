@@ -16,6 +16,7 @@ import { slideViewer } from "./viewer.js";
 // Smooth/Sharp step-down, drag and pointer-lock looking, and touch pad.
 import * as T from "../../vendor/three.module.min.js";
 import { bindLook } from "../kit/look.js";
+import { roomDetail, sharpness } from "../kit/detail.js";
 import { loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
@@ -251,17 +252,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const keys = new Set();
   const stick = { x: 0, y: 0 };
   const dialog = $("dialog");
-  const fullBudget = 3200000,
-    floorBudget = 450000;
-  let budget = fullBudget;
-  let mode = "smooth";
-  try {
-    if (localStorage.getItem("last-lesson-quality") === "sharp") mode = "sharp";
-  } catch {}
-  let slow = 0,
-    lastSubmit = 0,
+  const tuner = roomDetail("last-lesson", { fixed: software });
+  let lastSubmit = 0,
     fence,
     small = false,
+    // The pixel count changed: resize before the next frame is drawn.
+    retune = false,
     previewUntil = 0,
     motionTime = 0;
   let s,
@@ -309,9 +305,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   function scale(next, force = false) {
     if (next === small && !force) return;
     small = next;
-    const pixels = small ? 98400 : low ? 1100000 : budget;
-    const ratio = Math.max(devicePixelRatio, low || budget < fullBudget ? 1 : 1.42);
-    const dpr = Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    const pixels = small ? 98400 : low ? 1100000 : tuner.pixels();
+    const dpr = sharpness(pixels, innerWidth, innerHeight, low ? 1 : 1.42);
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
     model.preview(small);
   }
@@ -873,11 +868,6 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const ghost = torchOn && player.z < 1.2 && facingBoard ? 0.85 : 0;
     if (!outside) live.ghostLight(ghost);
     const moving = walking || anim || !!player.mantle;
-    if (!software && mode === "smooth" && budget > floorBudget && walking && elapsed > 0.068 && elapsed < 0.39 && ++slow > 6) {
-      slow = 0;
-      budget = Math.max(floorBudget, budget * 0.66);
-      scale(small, true);
-    }
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (paused || moving || dirty) {
       if (!refocus) resetFocus();
@@ -896,10 +886,12 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     const idle = now - lastSubmit > (low ? 500 : 66);
     if (!dirty && !small && (!idle || (outside && reduce.matches))) return;
     if (small && !dirty && now < previewUntil) return;
-    scale(!!(low && mode === "smooth" && now < previewUntil));
+    const changed = retune;
+    retune = false;
+    scale(!!(low && tuner.mode() === "smooth" && now < previewUntil), changed);
     orient();
     if (outside) {
-      yard.draw(renderer, camera, now * 0.001, reduce.matches, budget > 1300000 ? inside : null);
+      yard.draw(renderer, camera, now * 0.001, reduce.matches, tuner.pixels() > 1300000 ? inside : null);
     } else {
       uniforms.lamp.value = pose.lamp;
       uniforms.bulb.value = pose.bulb;
@@ -921,6 +913,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     }
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
+    // Fewer pixels while walking if the frames come slowly, more if they fly.
+    if (tuner.drew(now, walking, gl.drawingBufferWidth * gl.drawingBufferHeight)) retune = true;
     lastSubmit = now;
     if (vigil && vigil.t >= vigil.length) endDawn();
   }
@@ -928,13 +922,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   renderer.compile(scene, camera);
   requestAnimationFrame(loop);
   function quality(next) {
-    if (next && next !== mode) {
-      mode = next;
-      budget = fullBudget;
-      slow = 0;
-      try {
-        localStorage.setItem("last-lesson-quality", mode);
-      } catch {}
+    const before = tuner.mode();
+    const mode = tuner.mode(next);
+    if (mode !== before) {
       scale(false, true);
       dirty = true;
     }

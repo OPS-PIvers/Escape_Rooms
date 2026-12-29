@@ -5,6 +5,7 @@
 // from the model's own floor map (walk.js).
 import * as T from "../../vendor/three.module.min.js";
 import { bindLook } from "../kit/look.js";
+import { FULL, roomDetail, sharpness } from "../kit/detail.js";
 import { asset, loadSet } from "../archiveModel.js";
 import { setAnisotropy } from "../kit/craft.js";
 import * as W from "./walk.js";
@@ -429,24 +430,15 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   const keys = new Set();
   const stick = { x: 0, y: 0 };
   const dialog = $("dialog");
-  const fullBudget = 3200000,
-    floorBudget = 450000;
-  let budget = fullBudget;
-  let mode = "smooth";
-  try {
-    if (localStorage.getItem("second-copy-quality") === "sharp") mode = "sharp";
-  } catch {}
-  // Frame pacing: a smoothed frame time while walking decides the render
-  // budget. `ceiling` is the budget that last ran slow, so winning detail
-  // back never climbs to where it stuttered (no step down, step up loop).
-  let pace = 1 / 60,
-    paced = 0,
-    ceiling = Infinity,
-    size = "",
+  // How many pixels a walking frame may cost (kit/detail.js).
+  const tuner = roomDetail("second-copy", { fixed: software });
+  let size = "",
     settled = false,
     lastSubmit = 0,
     fence,
     small = false,
+    // The pixel count changed: resize before the next frame is drawn.
+    retune = false,
     previewUntil = 0,
     stillFrom = 0,
     motionTime = 0;
@@ -491,9 +483,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (next !== small) model.preview(next);
     small = next;
     // A still view is always drawn at full detail; only walking steps down.
-    const pixels = small ? 98400 : low ? 1100000 : settled ? fullBudget : budget;
-    const ratio = Math.max(devicePixelRatio, low || pixels < fullBudget ? 1 : 1.42);
-    const dpr = forced || Math.min(ratio, 2, Math.sqrt(pixels / (innerWidth * innerHeight)));
+    const pixels = small ? 98400 : low ? 1100000 : settled ? FULL : tuner.pixels();
+    const dpr = forced || sharpness(pixels, innerWidth, innerHeight, low ? 1 : 1.42);
     // Resizing the drawing buffer reallocates it (a visible hitch), so only
     // do it when the size really changes.
     const next2 = Math.floor(innerWidth * dpr) + "x" + Math.floor(innerHeight * dpr);
@@ -760,23 +751,6 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     if (!active() && !anim && !dirty) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
     const moving = walking || anim;
-    if (walking && elapsed < 0.39) {
-      pace += (Math.min(elapsed, 0.1) - pace) * 0.12;
-      paced++;
-    }
-    if (!software && mode === "smooth" && budget > floorBudget && walking && pace > 0.029 && paced > 24) {
-      // Under about 35 frames a second while walking: draw fewer pixels.
-      ceiling = budget;
-      budget = Math.max(floorBudget, budget * 0.72);
-      paced = 0;
-      pace = 1 / 60;
-      scale(small, true);
-    } else if (budget < Math.min(fullBudget, ceiling * 0.85) && walking && pace < 0.0185 && paced > 120) {
-      // Frames are quick again: win back detail a step at a time.
-      budget = Math.min(fullBudget, ceiling * 0.85, budget * 1.2);
-      paced = 0;
-      scale(small, true);
-    }
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (moving) {
       dirty = true;
@@ -803,7 +777,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
       settled = rest;
       scale(small, true);
     }
-    scale(!!(low && mode === "smooth" && now < previewUntil));
+    const changed = retune;
+    retune = false;
+    scale(!!(low && tuner.mode() === "smooth" && now < previewUntil), changed);
     orient();
     uniforms.lamp.value = 1;
     uniforms.seconds.value = reduce.matches ? 0 : now * 0.001;
@@ -811,20 +787,17 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     renderer.render(scene, camera);
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
+    // Fewer pixels while walking if the frames come slowly, more if they fly.
+    if (tuner.drew(now, walking, gl.drawingBufferWidth * gl.drawingBufferHeight)) retune = true;
     lastSubmit = now;
   }
   resize();
   renderer.compile(scene, camera);
   requestAnimationFrame(loop);
   function quality(next) {
-    if (next && next !== mode) {
-      mode = next;
-      budget = fullBudget;
-      ceiling = Infinity;
-      paced = 0;
-      try {
-        localStorage.setItem("second-copy-quality", mode);
-      } catch {}
+    const before = tuner.mode();
+    const mode = tuner.mode(next);
+    if (mode !== before) {
       scale(false, true);
       dirty = true;
     }

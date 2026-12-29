@@ -1,5 +1,6 @@
 import * as T from "../vendor/three.module.min.js";
 import { bindLook } from "./kit/look.js";
+import { roomDetail, sharpness } from "./kit/detail.js";
 import { loadSet } from "./archiveModel.js";
 import { safe } from "./archiveProps.js";
 import { atmosphere } from "./archiveAtmosphere.js";
@@ -241,17 +242,12 @@ export async function createView({
   // moving, down to a soft but fully detailed floor. Sharp keeps full
   // resolution on any device, even if walking gets choppy. The choice is
   // remembered on this device.
-  const fullBudget = 3200000,
-    floorBudget = 450000;
-  let budget = fullBudget;
-  let mode = "smooth";
-  try {
-    if (localStorage.getItem("night-shift-quality") === "sharp") mode = "sharp";
-  } catch {}
-  let slow = 0,
-    lastSubmit = 0,
+  const tuner = roomDetail("night-shift", { fixed: software });
+  let lastSubmit = 0,
     fence,
     small = false,
+    // The pixel count changed: resize before the next frame is drawn.
+    retune = false,
     previewUntil = 0,
     motionTime = 0;
   let s,
@@ -296,13 +292,8 @@ export async function createView({
   function scale(next, force = false) {
     if (next === small && !force) return;
     small = next;
-    const pixels = small ? 98400 : low ? 1100000 : budget;
-    const ratio = Math.max(devicePixelRatio, low || budget < fullBudget ? 1 : 1.42);
-    const dpr = Math.min(
-      ratio,
-      2,
-      Math.sqrt(pixels / (innerWidth * innerHeight)),
-    );
+    const pixels = small ? 98400 : low ? 1100000 : tuner.pixels();
+    const dpr = sharpness(pixels, innerWidth, innerHeight, low ? 1 : 1.42);
     renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
     model.preview(small);
   }
@@ -639,22 +630,6 @@ export async function createView({
     arrived = river.arrived;
     const walking = updateMovement() || lookInput.dragging();
     const moving = walking || anim || river.moving;
-    // Judge the GPU only from frames drawn while the player is moving.
-    // Time spent in a dialog, a hidden tab or a first-use shader compile
-    // would otherwise count as slow and cost a capable machine resolution.
-    if (
-      !software &&
-      mode === "smooth" &&
-      budget > floorBudget &&
-      walking &&
-      elapsed > 0.068 &&
-      elapsed < 0.39 &&
-      ++slow > 6
-    ) {
-      slow = 0;
-      budget = Math.max(floorBudget, budget * 0.66);
-      scale(small, true);
-    }
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (moving) {
       dirty = true;
@@ -669,7 +644,9 @@ export async function createView({
     if (!dirty && !small && (low || reduce.matches || now - lastSubmit < 34))
       return;
     if (small && !dirty && now < previewUntil) return;
-    scale(!!(low && mode === "smooth" && now < previewUntil));
+    const changed = retune;
+    retune = false;
+    scale(!!(low && tuner.mode() === "smooth" && now < previewUntil), changed);
     orient();
     uniforms.lamp.value = pose.lamp;
     uniforms.gate.value = swing(pose.gate);
@@ -679,6 +656,8 @@ export async function createView({
     renderer.render(scene, camera);
     if (gl.fenceSync) fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     dirty = false;
+    // Fewer pixels while walking if the frames come slowly, more if they fly.
+    if (tuner.drew(now, walking, gl.drawingBufferWidth * gl.drawingBufferHeight)) retune = true;
     lastSubmit = now;
   }
   resize();
@@ -694,13 +673,9 @@ export async function createView({
   // "smooth" or "sharp". Switching to Sharp restores full resolution at once;
   // Smooth starts from full and steps down again only if frames run slow.
   function quality(next) {
-    if (next && next !== mode) {
-      mode = next;
-      budget = fullBudget;
-      slow = 0;
-      try {
-        localStorage.setItem("night-shift-quality", mode);
-      } catch {}
+    const before = tuner.mode();
+    const mode = tuner.mode(next);
+    if (mode !== before) {
       scale(false, true);
       dirty = true;
     }

@@ -298,7 +298,7 @@ function game(w){
   }
   // Moth's first call comes in over the speaker before anyone has tuned it.
   let opening=Infinity,nextWeather=0;
-  let last=performance.now(),lastDraw=0,nextHover=0,still=0,low=w.software,slow=0,minutes=-1;
+  let last=performance.now(),lastDraw=0,nextHover=0,still=0,low=w.software,minutes=-1;
   function frame(now){
     requestAnimationFrame(frame);
     const elapsed=(now-last)/1000,dt=clamp(elapsed,0,.12);last=now;
@@ -343,12 +343,10 @@ function game(w){
     if(moving||changing||Math.abs(goal-eye)>.002)still=now+135;
     if(wasMoving&&!moving){save();w.invalidate()}
     wasMoving=moving;
-    // Judge the GPU only from frames drawn while walking: a dialog, a hidden
-    // tab or a first shader compile would otherwise cost a fast machine detail.
-    if(!low&&elapsed>.068&&elapsed<.39&&moving&&++slow>6){slow=0;w.degrade()}
     const fast=low&&now<still;
     const refresh=smooth&&!paused&&!low&&now-lastDraw>32;
     if(!moving&&!changing&&!w.needsDraw()&&!refresh&&!fast&&Math.abs(goal-eye)<.002)return;
+    if(w.busy())return;
     pose(Math.min(dt,(now-lastDraw)/1000));
     if(!paused&&now>nextHover){
       const h=target(),ok=h&&reach(h);
@@ -357,7 +355,7 @@ function game(w){
       nextHover=now+95;
     }
     if(smooth&&moving&&!paused)w.camera.position.y+=Math.sin(distance*8.85)*.012;
-    w.draw(smooth?now/1000:0,fast);
+    w.draw(smooth?now/1000:0,fast,moving,now);
     if(fast)w.invalidate();
     lastDraw=now;
   }

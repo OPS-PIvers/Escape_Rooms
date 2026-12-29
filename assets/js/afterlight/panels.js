@@ -10,6 +10,8 @@ import {LOCKS,FINAL,lockNames,ready,solve,screened,cardHTML,reportHTML,minutesTe
 import {watchTime,exhibits,crossed,proven,safeBerth,validEvidence,partial,task,hints,letters,trace,equal,offsets,codes,causes,sectorName,reply,onAir,spend,drift,ending} from "./case.js";
 import {lampAt,aimAt,reach,lampNames} from "./horizon.js";
 import {clamp} from "./walk.js";
+import {readAloud,textOf} from "../kit/readAloud.js";
+import {scoreCode,scorePanel} from "../kit/scoreCode.js";
 import {invertLook,setInvertLook,LOOK_NOTES} from "../kit/look.js";
 
 const $=id=>document.getElementById(id);
@@ -35,6 +37,15 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   sheet.addEventListener("toggle",more,true);
   new ResizeObserver(more).observe($("body"));
   addEventListener("resize",more);
+  // Any page can be read aloud, at the speed set in the pause menu.
+  const voice=readAloud("escape-rooms",{before:()=>audio.hush()});
+  const reader=voice.button(()=>$("title").textContent+". "+textOf($("body")));
+  reader.id="read-aloud";
+  // After Close in the page, so Close still has the keyboard when a panel opens.
+  dialog.querySelector("header button").after(reader);
+  dialog.addEventListener("close",()=>voice.stop());
+  // The code a student hands in. No ending yet: the score so far.
+  const scoreCard=ending=>lesson&&s.quiz?scorePanel(scoreCode({room:"science_lab.html",lesson,quiz:s.quiz,ending,hints:Object.values(s.hints).reduce((n,v)=>n+v,0),seconds:s.elapsed}),!!ending):"";
   const good=()=>audio.play("success");
   function error(msg){
     s.mistakes++;
@@ -155,7 +166,8 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     $("title").textContent=title;
     $("body").innerHTML=body;
     dialog.querySelector("footer").innerHTML=foot;
-    dialog.querySelector("header button").hidden=s.ended;
+    dialog.querySelector("header button[data-act]").hidden=s.ended;
+    if(!same)voice.stop();
     dialog.classList.toggle("side",side===true);
     dialog.classList.toggle("full",side==="full");
     dialog.dataset.panel=k.split(":")[0];
@@ -183,7 +195,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   function pause(){
     show("pause","Watch suspended",`
       <p>Answer Moth’s call, find the lens that opens Projection, and light them home. Check the field book for leads and optional hints.${s.limit&&!s.signal?` The clock stops while you’re paused. Moth has ${minutesText(Math.max(60,s.limit-s.elapsed))} before the reef.`:""}</p>
-      <div class="stack">${primary("close","Resume watch")}${button("motion",s.reduced?"Restore movement effects":"Reduce movement effects")}${button("mute",s.muted?"Restore sound":"Mute sound")}${button("restart","Restart with new evidence")}</div>
+      <div class="stack">${primary("close","Resume watch")}${button("motion",s.reduced?"Restore movement effects":"Reduce movement effects")}${button("mute",s.muted?"Restore sound":"Mute sound")}${button("restart","Restart with new evidence")}${lesson&&!s.signal?button("score","Score code"):""}</div>
       <div class="inst-label" id="picture">Picture</div>
       <div class="controls" role="group" aria-labelledby="picture">${["smooth","sharp"].map(m=>button("quality:"+m,m==="smooth"?"Smooth":"Sharp","",`aria-pressed="${quality()===m}"`)).join("")}</div>
       <aside>${quality()==="smooth"?"Smooth: on a slower computer the picture gets a little softer so walking stays fluid.":"Sharp: full resolution on any computer. Walking may be choppy on a slow one."}</aside>
@@ -192,6 +204,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       <aside>${LOOK_NOTES[invertLook()?"invert":"normal"]}</aside>
       <details><summary>Controls</summary><p>Move with WASD or ↑ ↓. Drag to look, or turn with ← → and tilt with Page Up / Down. Home levels your view. Shift hurries. M locks mouse look. Click or use E / Space to examine. F torch, C crouch, Z zoom, J field book, Esc pause or close.</p><p>On touch screens, move with the left pad and swipe to look. Tap nearby objects or use ◎ at the centre dot. ＋ zooms.</p></details>`,
       "Afterlight  /  Pause",menu+button("journal","Field book"),false);
+    $("body").querySelector("details").before(voice.setting());
   }
   function journal(){
     const main=task(s,c);
@@ -315,7 +328,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   }
   function end(){
     const [title,body]=epilogue(c,s);
-    show("end",title,body+(lesson&&s.quiz?reportHTML(report(s.quiz,lesson)):""),"Afterlight  /  Watch complete",menu+primary("new","Play a new watch"),false);
+    show("end",title,body+scoreCard(title)+(lesson&&s.quiz?reportHTML(report(s.quiz,lesson)):""),"Afterlight  /  Watch complete",menu+primary("new","Play a new watch"),false);
   }
   function open(id){
     const k=id==="mov-focus"||id==="mov-slide"?"scope":id==="mov-tune"?"radio":id==="mov-locker"?"lockers":id==="mov-photo"?"keepsake":id.startsWith("feed")?"bath":id==="negative"||/^(frame|gel)/.test(id)?"viewer":id.startsWith("wheel")?"lockers":id.startsWith("filter")?"rack":id==="mov-held"?"polar":id==="polarlamp"?"polar":id==="receiver"?"telephone":/^mov-(crank|trialkey|seal)/.test(id)?"keypress":id==="insert"||id.startsWith("mirror")?"optics":id.replace(/^mov-(door|exit)$/,"$1");
@@ -415,6 +428,8 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     if(op==="describe"){told=true;return refresh()}
     if(op==="topic"){topic=arg;return journal()}
     if(op==="hint"){s.hints[topic]=(s.hints[topic]||0)+1;return journal()}
+    if(op==="score")return show("score","Score so far",scoreCard(),"Afterlight  /  Pause",button("pause","Back to pause")+closeButton,false);
+    if(op==="pause")return pause();
     if(op==="motion"){s.reduced=!s.reduced;return pause()}
     if(op==="quality"){quality(arg);invalidate();return pause()}
     if(op==="look"){setInvertLook(arg==="invert");return pause()}
