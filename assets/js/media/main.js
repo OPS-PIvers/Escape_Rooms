@@ -215,6 +215,7 @@ function questionCard(lock, onSet) {
     box.innerHTML = '<small>Research card</small><p class="slip-set">' + (note || "Answered. The card has a green check on it.") + "</p>";
   }
   function render(note = "") {
+    voice.stop();
     clearInterval(cardTimer);
     clearTimeout(cardTimer);
     if (lock !== FINAL && s.quiz.solved[lock]) return sealed();
@@ -360,7 +361,7 @@ function scoreCard(ending) {
   return scorePanel(scoreCode({ room: "media.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending);
 }
 function scorePage() {
-  show("Score so far", scoreCard(), "journal paused", "The Ghost Print Job");
+  show("Score code", scoreCard(), "journal paused", "The Ghost Print Job");
   action("Back", pause);
 }
 function lessonReport() {
@@ -2069,7 +2070,7 @@ function pause() {
   picture.setAttribute("aria-labelledby", "picture-label");
   picture.innerHTML = '<span id="picture-label">Picture</span><div class="picture-choice"></div><p class="picture-note"></p>';
   const notes = {
-    smooth: "Smooth: on a slower computer the picture gets a little softer so walking stays fluid.",
+    smooth: "Smooth: the picture gets softer on a slow computer. Walking stays fluid.",
     sharp: "Sharp: full resolution on any computer. Walking may be choppy on a slow one.",
   };
   const choice = picture.querySelector(".picture-choice");
@@ -2236,7 +2237,7 @@ function closing(kind, title, html) {
     }
     article.querySelector(".reply").append(button);
     // She starts reading by herself, once there's been time to look up.
-    if (reply.clips && audible()) setTimeout(() => button.isConnected && !button.dataset.playing && button.click(), 2600);
+    if (reply.clips && audible()) setTimeout(() => button.isConnected && !button.dataset.playing && !voice.playing && button.click(), 2600);
   }
   const seed = s.seed;
   action("Try this case again", () => begin(newGame(seed)));

@@ -35,6 +35,11 @@ export function textOf(element) {
     .trim();
 }
 
+// Stops whatever is being read. A room's own recordings call this as they
+// start, so two voices never talk at once.
+const readers = new Set();
+export const quiet = () => readers.forEach((stop) => stop());
+
 // before: hush the room's own recorded voices, so two never talk at once.
 export function readAloud(name, { before = () => {} } = {}) {
   const KEY = name + "-voice";
@@ -63,6 +68,7 @@ export function readAloud(name, { before = () => {} } = {}) {
       synth?.cancel();
     } catch {}
   }
+  readers.add(stop);
   function speak(text, { pitch = 1, done } = {}) {
     stop();
     if (!synth || !globalThis.SpeechSynthesisUtterance) return false;
@@ -109,8 +115,8 @@ export function readAloud(name, { before = () => {} } = {}) {
     const box = document.createElement("div");
     box.className = "picture";
     box.setAttribute("role", "group");
-    box.setAttribute("aria-label", "Reading voice");
-    box.innerHTML = '<span>Reading voice</span><div class="picture-choice"></div><p class="picture-note">' + (synth ? "How fast the Read aloud button reads." : "This browser has no reading voice.") + "</p>";
+    box.setAttribute("aria-label", "Reading speed");
+    box.innerHTML = '<span>Reading speed</span><div class="picture-choice"></div>' + (synth ? "" : '<p class="picture-note">This browser can’t read aloud.</p>');
     const choice = box.querySelector(".picture-choice");
     for (const key of Object.keys(RATES)) {
       const b = document.createElement("button");

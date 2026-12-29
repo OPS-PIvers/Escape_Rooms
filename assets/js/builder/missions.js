@@ -26,8 +26,20 @@ globalThis.missionStore = (() => {
   const inRoom = (room) => all().filter((m) => m.room === room).sort((a, b) => b.saved - a.saved);
   const get = (id) => all().find((m) => m.id === id) || null;
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  // Reads the list again each time, so two open builders don't undo each other.
-  const save = (mission) => write([...all().filter((m) => m.id !== mission.id), { ...mission, saved: Date.now() }]);
+  // Reads the list again each time, so two open builders don't undo each
+  // other's missions. What was shared stays with a mission as it changes.
+  const save = (mission) => write([...all().filter((m) => m.id !== mission.id), { shared: get(mission.id)?.shared, ...mission, saved: Date.now() }]);
+  // Students play the questions as they were when the link was made, and
+  // their score codes match only those. Keep each set that went out.
+  function share(id, questions) {
+    const m = get(id);
+    if (!m || !questions.length) return;
+    const same = JSON.stringify(questions);
+    const shared = [...(m.shared || []).filter((q) => JSON.stringify(q) !== same), questions].slice(-8);
+    write(all().map((x) => (x.id === id ? { ...x, shared } : x)));
+  }
+  // A mission already here that holds exactly this lesson.
+  const find = (room, title, questions) => inRoom(room).find((m) => (m.title || "") === title && JSON.stringify(m.questions) === JSON.stringify(questions));
   const remove = (id) => write(all().filter((m) => m.id !== id));
 
   // { room, config, questions } from a share link, or null.
@@ -50,5 +62,5 @@ globalThis.missionStore = (() => {
       return null;
     }
   }
-  return { inRoom, get, newId, save, remove, readLink };
+  return { KEY, inRoom, get, newId, save, remove, share, find, readLink };
 })();

@@ -15,7 +15,8 @@
         .btn-primary { background: #2196F3; color: white; }
         .btn-success { background: #4CAF50; color: white; }
         .btn-danger { background: #F44336; color: white; }
-        .btn-secondary { background: #9e9e9e; color: white; }
+        .btn-secondary { background: #e4e4e4; color: #222; }
+        .btn-quiet { background: none; color: #b71c1c; border: 1px solid #d9a5a1; }
         input, select { width: 100%; padding: 8px; margin-bottom: 10px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 4px; }
         label { font-weight: bold; display: block; margin-bottom: 5px; }
         .hidden { display: none; }
@@ -31,10 +32,11 @@
         .saved-mission { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; }
         .saved-mission > div:first-child { min-width: 0; overflow-wrap: anywhere; }
         .saved-mission > div:last-child { flex: none; }
+        .saved-mission .tag { margin-right: 14px; color: #2e7d32; font-weight: bold; font-size: 14px; }
         .link-row { display: flex; gap: 8px; margin-top: 6px; }
         .link-row input { flex: 1; min-width: 0; margin: 0; }
         .link-row .btn { margin: 0; flex: none; }
-        #saveState { color: #666; min-height: 1.4em; margin: 0; }
+        #saveState { color: #666; min-height: 1.4em; margin: 0 0 12px; }
         #saveState.bad { color: #b71c1c; }
         #classResults section { margin-top: 18px; overflow-x: auto; }
         .results { border-collapse: collapse; width: 100%; margin: 6px 0 18px; font-size: .95em; }
@@ -42,6 +44,12 @@
         .results th, .results td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid #eee; }
         .results td:not(:first-child) { white-space: nowrap; font-variant-numeric: tabular-nums; }
         .results small { color: #666; }
+        @media (max-width: 560px) {
+            .results { font-size: .84em; }
+            .results th, .results td { padding-right: 7px; }
+            .results .score-bar { display: block; width: 58px; margin-bottom: 3px; }
+            .results td:first-child { overflow-wrap: break-word; }
+        }
         .score-bar { display: inline-block; width: 90px; height: 9px; background: #f3c9c4; border-radius: 5px; overflow: hidden; margin-right: 6px; }
         .score-bar i { display: block; height: 100%; background: #2e7d32; }
     </style>
@@ -57,6 +65,7 @@
     <div class="card" id="missions">
         <h2>Your Missions</h2>
         <div id="missionList"></div>
+        <p id="saveState" aria-live="polite"></p>
         <label for="missionLink">Open a mission from its link</label>
         <div class="link-row">
             <input type="text" id="missionLink" onkeydown="if (event.key === 'Enter') openLink()" placeholder="Paste the link you gave students">
@@ -91,7 +100,6 @@
             </select>
         </div>
         <p id="poolNote" class="note hidden" aria-live="polite"></p>
-        <p id="saveState" aria-live="polite"></p>
     </div>
 
     <!-- Bulk Import -->
@@ -382,18 +390,29 @@
         let opening = true;
         const builderFor = (page, id) => 'builder.html?room=' + encodeURIComponent(page) + (id ? '&mission=' + encodeURIComponent(id) : '');
 
+        // The link on the page is only good for the questions it was made from.
+        let linkFor = '';
         function keepMission() {
             if (opening) return;
+            if (linkFor && linkFor !== JSON.stringify(buildPayload())) {
+                linkFor = '';
+                document.getElementById('linkContainer').classList.add('hidden');
+            }
             const title = document.getElementById('lessonTitle').value.trim();
             if (!missionId && !questions.length && !title) return;
             if (!missionId) {
                 missionId = missionStore.newId();
                 history.replaceState(null, '', builderFor(targetRoomFile, missionId));
             }
+            // Leaving a field repeats its last change. Drawing the list again then
+            // would take a button away from under a click.
+            const now = JSON.stringify([title, buildPayload().config, questions]);
+            const old = missionStore.get(missionId);
+            if (old && now === JSON.stringify([old.title || '', old.config, old.questions])) return;
             const kept = missionStore.save({ id: missionId, room: targetRoomFile, title, config: buildPayload().config, questions });
             const state = document.getElementById('saveState');
             state.classList.toggle('bad', !kept);
-            state.textContent = kept ? 'Saved in this browser.' : 'This browser can\u2019t save your mission. Generate the link and keep a copy of it.';
+            state.textContent = kept ? 'Saved in this browser.' : 'This browser can\u2019t save your mission. Keep a copy of the link.';
             listMissions();
         }
 
@@ -422,10 +441,11 @@
                 };
                 if (m.id === missionId) {
                     const now = document.createElement('span');
-                    now.textContent = 'Open now ';
+                    now.className = 'tag';
+                    now.textContent = 'Current';
                     buttons.append(now);
                 } else button('Open', 'btn-secondary', () => { location.href = builderFor(m.room, m.id); });
-                button('Delete', 'btn-danger', () => {
+                button('Delete', 'btn-quiet', () => {
                     if (!confirm(`Delete "${m.title || 'Untitled mission'}" from this browser? Links you already shared keep working.`)) return;
                     missionStore.remove(m.id);
                     if (m.id === missionId) location.href = builderFor(m.room);
@@ -451,30 +471,48 @@
                 status.textContent = 'This link has no mission in it. Copy the whole link and try again.';
                 return;
             }
-            const id = missionStore.newId();
-            if (!missionStore.save({ id, room: found.room, title: String(found.config.title || ''), config: found.config, questions: found.questions })) {
+            const title = String(found.config.title || '');
+            const here = missionStore.find(found.room, title, found.questions);
+            const id = here?.id || missionStore.newId();
+            if (!here && !missionStore.save({ id, room: found.room, title, config: found.config, questions: found.questions, shared: [found.questions] })) {
                 status.textContent = 'This mission couldn\u2019t be opened. Try a different browser.';
                 return;
             }
             location.href = builderFor(found.room, id);
         }
 
+        // Puts a saved mission on the page.
+        function fill(m) {
+            opening = true;
+            const pick = (id, value) => {
+                const select = document.getElementById(id);
+                if ([...select.options].some((o) => o.value === String(value))) select.value = String(value);
+            };
+            document.getElementById('lessonTitle').value = m.title || '';
+            pick('modeSelect', m.config?.mode);
+            extras?.open?.(m.config || {});
+            pick('minutesSelect', m.config?.minutes);
+            questions.splice(0, questions.length, ...m.questions);
+            if (editingIndex >= 0) clearForm();
+            renderList();
+            opening = false;
+        }
+
+        // Another tab changed this mission: show what it saved, or this tab
+        // would put the old questions back.
+        addEventListener('storage', (e) => {
+            if (opening || !missionId || (e.key !== null && e.key !== missionStore.KEY)) return;
+            const m = missionStore.get(missionId);
+            if (!m) location.href = builderFor(targetRoomFile);
+            else if (JSON.stringify([m.title || '', m.config, m.questions]) !== JSON.stringify([document.getElementById('lessonTitle').value.trim(), buildPayload().config, questions])) fill(m);
+            listMissions();
+        });
+
         async function openMission() {
             const spare = await roomReady;
             const m = missionId && missionStore.get(missionId);
-            if (m && m.room === targetRoomFile) {
-                const pick = (id, value) => {
-                    const select = document.getElementById(id);
-                    if ([...select.options].some((o) => o.value === String(value))) select.value = String(value);
-                };
-                document.getElementById('lessonTitle').value = m.title || '';
-                pick('modeSelect', m.config?.mode);
-                extras?.open?.(m.config || {});
-                pick('minutesSelect', m.config?.minutes);
-                questions.push(...m.questions);
-                renderList();
-                opening = false;
-            } else {
+            if (m && m.room === targetRoomFile) fill(m);
+            else {
                 missionId = null;
                 opening = false;
                 keepMission();
@@ -483,11 +521,21 @@
             for (const id of ['modeSelect', 'minutesSelect', 'lessonTitle']) document.getElementById(id).addEventListener('change', keepMission);
             document.getElementById('lessonTitle').addEventListener('input', keepMission);
             if (!isArchive) return;
-            const { results } = await import('./assets/js/builder/results.js');
+            const after = document.querySelector('#shareLinkSection').parentElement;
+            // A page opened from a folder can't load the results.
+            const { results } = await import('./assets/js/builder/results.js').catch(() => ({}));
+            if (!results) {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = '<h2>Class Results</h2><p>Class results need the online builder. Open this page from its web address.</p>';
+                after.after(card);
+                return;
+            }
             results({
-                after: document.querySelector('#shareLinkSection').parentElement,
+                after,
                 room: targetRoomFile,
                 questions: () => questions,
+                shared: () => missionStore.get(missionId)?.shared || [],
                 others: () => Object.keys(bakedRooms).flatMap((page) => missionStore.inRoom(page)).filter((m) => m.id !== missionId),
                 open: (id) => { location.href = builderFor(missionStore.get(id).room, id); },
                 spare,
@@ -657,6 +705,8 @@
             document.getElementById('linkContainer').classList.remove('hidden');
             document.getElementById('outputLink').textContent = fullUrl;
             document.getElementById('tryLink').href = fullUrl;
+            linkFor = JSON.stringify(buildPayload());
+            missionStore.share(missionId, buildPayload().questions);
         }
 
         async function copyLink() {
@@ -691,6 +741,7 @@
                         label.textContent = text;
                     },
                 });
+                missionStore.share(missionId, payload.questions);
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;

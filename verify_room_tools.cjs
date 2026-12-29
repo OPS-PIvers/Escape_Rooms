@@ -118,6 +118,11 @@ function pretend(ns) {
     const before = await page.evaluate(() => hushed);
     await page.evaluate(() => document.querySelector("dialog").close());
     await page.waitForFunction((n) => hushed > n, before);
+    // A room's own recording cuts the reading voice off.
+    await page.evaluate(() => document.querySelector('#pause, [data-act="pause"]').click());
+    await page.click("#read-aloud");
+    await page.evaluate(async () => (await import("./assets/js/kit/readAloud.js")).quiet());
+    assert.equal(await page.locator("#read-aloud").textContent(), "Read aloud");
     assert.deepEqual(errors, [], room + ": no page errors");
     console.log("ok " + room + ": " + full + " pixels, " + low + " on a slow card");
     await page.close();

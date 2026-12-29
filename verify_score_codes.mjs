@@ -67,15 +67,15 @@ const memory = () => {
   return { get: (k) => kept[k] ?? null, set: (k, v) => (kept[k] = v), kept };
 };
 // Each frame takes `ns` for a pixel, or `busy` ms whatever the size, and shows
-// on the next tick of a 60 Hz screen.
-function play(tuner, { ns = 0, busy = 0, seconds = 20, hitch = 0, most = 1810000 }) {
+// on the screen's next tick. `fixed` ms are spent on every frame as well.
+function play(tuner, { ns = 0, busy = 0, fixed = 0, hz = 60, seconds = 20, hitch = 0, most = 1810000 }) {
   let now = 1000;
   const shown = [];
   let changes = 0;
   for (let n = 0; now < 1000 + seconds * 1000; n++) {
     const pixels = Math.min(most, tuner.pixels());
-    const cost = Math.max((pixels * ns) / 1e6, busy) + (hitch && n % hitch === 0 ? 400 : 0);
-    now += Math.max(1, Math.ceil(cost / 16.667)) * 16.667;
+    const cost = Math.max(fixed + (pixels * ns) / 1e6, busy) + (hitch && n % hitch === 0 ? 400 : 0);
+    now += (Math.max(1, Math.ceil((cost * hz) / 1000)) * 1000) / hz;
     if (tuner.drew(now, true, pixels)) changes++;
     shown.push([now, pixels]);
   }
@@ -94,6 +94,16 @@ for (const ns of [20, 35, 60, 90]) {
 assert.equal(play(roomDetail("t", { store: memory() }), { ns: 5 }).changes, 0, "a quick card keeps every pixel");
 assert.equal(play(roomDetail("t", { store: memory() }), { ns: 5, hitch: 40 }).changes, 0, "and one hitch doesn't cost it any");
 assert.ok(play(roomDetail("t", { store: memory() }), { ns: 400, seconds: 40 }).pixels >= FLOOR, "never under the floor");
+// Part of a frame costs the same at any size, and a screen may tick at 48 or
+// 75: it still gets to 30 where 30 can be had, and never swings back and forth.
+for (const [fixed, at] of [[10, 40], [15, 34], [20, 29], [22, 27], [24, 25]])
+  for (const hz of [48, 60, 75]) {
+    const r = play(roomDetail("t", { store: memory() }), { fixed, ns: (at * 1e6) / 1810000, hz, seconds: 50 });
+    assert.ok(r.changes < 9, fixed + "+" + at + " ms at " + hz + " Hz stops changing size: " + r.changes);
+    const smallest = fixed + (at * FLOOR) / 1810000;
+    const best = hz / Math.ceil((smallest * hz) / 1000);
+    assert.ok(r.fps >= Math.min(29, best * 0.9), fixed + "+" + at + " ms at " + hz + " Hz gets " + r.fps + " fps, and could have " + best);
+  }
 {
   // Something other than pixels is slow: the picture isn't blurred for nothing.
   const r = play(roomDetail("t", { store: memory() }), { ns: 1, busy: 60 });

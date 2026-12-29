@@ -11,7 +11,6 @@
 //   tuner.drew(now, moving, w * h) // after each frame; true if pixels() changed.
 //                                   // Resize just before the next frame: a new size
 //                                   // empties the canvas, and this one is still to be shown
-//   tuner.rest()                   // the picture stopped: don't time the gap
 //   tuner.mode(), tuner.mode("sharp")   // the pause menu's Smooth / Sharp
 //
 // Smooth finds the most pixels that still give about 30 frames a second, and
@@ -36,9 +35,11 @@ export function roomDetail(name, { full = FULL, floor = FLOOR, fixed = false, st
   let gaps = [],
     last = 0,
     quick = 0,
-    // The last step down, to see whether it bought any time.
-    step = null,
-    wait = 0;
+    // Every size tried on the way down, with the pace it gave.
+    tried = [],
+    // After settling for slow, when to look again, in ms.
+    rest = 60000,
+    until = 0;
   function clear() {
     gaps = [];
     last = 0;
@@ -61,43 +62,44 @@ export function roomDetail(name, { full = FULL, floor = FLOOR, fixed = false, st
     if (!gap || gap > 3000) return false;
     gaps.push(gap);
     if (gaps.length > 6) gaps.shift();
-    if (wait) wait--;
     quick = gap < QUICK ? quick + 1 : 0;
     if (gaps.length < 6) return false;
     // The middle of six, so one hitch (a shader, a tab waking) counts for nothing.
     const pace = median(gaps);
     if (pace > SLOW) {
-      if (wait) return false;
-      if (step && pixels <= step.to * 1.05 && pace > step.pace * 0.92) {
-        // Fewer pixels didn't help, so something else is slow. Give the
-        // detail back, and look again in a while.
-        const from = step.from;
-        step = null;
-        wait = 300;
-        return keep(from);
-      }
-      if (budget <= floor || pixels <= floor) return false;
-      const to = Math.max(floor, pixels * Math.max(0.4, Math.min(0.85, AIM / pace)));
+      if (now < until) return false;
+      tried.push({ pixels, pace });
       ceiling = pixels;
-      step = { from: pixels, to, pace };
-      return keep(to);
+      // A screen shows a frame only on its own tick, so one smaller size may
+      // look no faster than the last. Go on to the smallest before judging.
+      if (pixels > floor * 1.02) return keep(pixels * Math.max(0.4, Math.min(0.85, AIM / pace)));
+      // Still slow at the smallest: something other than pixels is holding it
+      // up. Keep the most detail that runs as well, and leave it be for longer
+      // each time.
+      const best = Math.min(...tried.map((t) => t.pace));
+      const most = Math.max(...tried.filter((t) => t.pace <= best * 1.08).map((t) => t.pixels));
+      tried = [];
+      ceiling = Infinity;
+      until = now + rest;
+      rest *= 4;
+      return keep(most);
     }
-    // Steady at the new size: the step did its work.
-    step = null;
+    // Quick enough at this size.
+    tried = [];
     if (quick > 150 && budget < Math.min(full, ceiling * 0.85)) return keep(Math.min(ceiling * 0.85, budget * 1.25));
     return false;
   }
   return {
     pixels: () => (mode === "sharp" || fixed ? full : budget),
     drew,
-    rest: clear,
     mode(next) {
       if (next && next !== mode) {
         mode = next;
         budget = full;
         ceiling = Infinity;
-        step = null;
-        wait = 0;
+        tried = [];
+        rest = 60000;
+        until = 0;
         clear();
         store.set(MODE, mode);
         store.set(KEPT, "");

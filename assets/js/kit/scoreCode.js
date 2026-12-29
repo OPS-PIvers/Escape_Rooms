@@ -106,38 +106,36 @@ export function readScoreCode(text) {
 }
 // The code on a page. The Copy button works wherever this HTML is put.
 export function scorePanel(code, finished = true) {
+  const { right, asked } = readScoreCode(code);
   return (
-    '<section class="finish-code"><h3>Score code</h3><p class="code" data-silent>' +
+    '<section class="finish-code">' +
+    (finished ? "<h3>Score code</h3>" : "<p>" + (asked ? right + " of " + asked + " right first time so far." : "No questions answered yet.") + "</p>") +
+    '<p class="code" data-silent>' +
     code +
     '</p><button type="button" data-copy-code="' +
     code +
-    '">Copy the code</button><p>' +
-    (finished ? "Give this code to your teacher." : "Give this code to your teacher if class ends before you finish. It shows your score so far.") +
-    " Your name isn’t in it.</p></section>"
+    '">Copy</button><p>' +
+    (finished ? "Give this code to your teacher." : "Give this code to your teacher if class ends early.") +
+    " Write your name beside it.</p></section>"
   );
 }
-async function copy(text) {
+async function copy(button) {
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(button.dataset.copyCode);
     return true;
   } catch {}
-  // A file opened from a folder has no clipboard of its own.
-  const box = document.createElement("textarea");
-  box.value = text;
-  box.style.cssText = "position:fixed;opacity:0";
-  (document.querySelector("dialog[open]") || document.body).append(box);
-  box.select();
-  let ok = false;
+  // A file opened from a folder has no clipboard of its own. Select the code
+  // on the page, so the keyboard can copy it if this can't.
   try {
-    ok = document.execCommand("copy");
-  } catch {}
-  box.remove();
-  return ok;
+    getSelection().selectAllChildren(button.parentElement.querySelector(".code"));
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  }
 }
 globalThis.document?.addEventListener("click", async (e) => {
   const button = e.target.closest?.("[data-copy-code]");
   if (!button) return;
-  const ok = await copy(button.dataset.copyCode);
-  button.textContent = ok ? "Copied" : "Select the code and copy it";
-  setTimeout(() => (button.textContent = "Copy the code"), 2400);
+  button.textContent = (await copy(button)) ? "Copied" : "Press Ctrl+C to copy";
+  setTimeout(() => (button.textContent = "Copy"), 2400);
 });

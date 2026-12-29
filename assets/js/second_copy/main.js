@@ -158,6 +158,7 @@ function questionCard(lock, onSet) {
     box.innerHTML = '<small>Question card</small><p class="slip-set">' + (note || "Answered. The card has a green check on it.") + "</p>";
   }
   function render(note = "") {
+    voice.stop();
     clearInterval(cardTimer);
     clearTimeout(cardTimer);
     if (lock !== FINAL && s.quiz.solved[lock]) return sealed();
@@ -292,7 +293,7 @@ function scoreCard(ending) {
   return scorePanel(scoreCode({ room: "second_copy.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending);
 }
 function scorePage() {
-  show("Score so far", scoreCard(), "journal paused", "The Second Copy");
+  show("Score code", scoreCard(), "journal paused", "The Second Copy");
   action("Back", pause);
 }
 function lessonReport() {
@@ -700,7 +701,7 @@ function pause() {
   picture.setAttribute("aria-labelledby", "picture-label");
   picture.innerHTML = '<span id="picture-label">Picture</span><div class="picture-choice"></div><p class="picture-note"></p>';
   const notes = {
-    smooth: "Smooth: on a slower computer the picture gets a little softer so walking stays fluid.",
+    smooth: "Smooth: the picture gets softer on a slow computer. Walking stays fluid.",
     sharp: "Sharp: full resolution on any computer. Walking may be choppy on a slow one.",
   };
   const choice = picture.querySelector(".picture-choice");

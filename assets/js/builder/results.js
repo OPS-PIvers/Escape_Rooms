@@ -25,6 +25,15 @@ export function readList(text) {
       return { name: line, line, answers: null };
     });
 }
+// The same line pasted twice counts once, and a sheet's heading isn't a student.
+export function readClass(text) {
+  const seen = new Set();
+  return readList(text).filter((r, i) => {
+    const key = r.answers ? r.name + "\n" + [r.room, r.set, r.ending, r.minutes, r.hints, r.rushed, r.answers] : r.line;
+    if (seen.has(key) || (!i && !r.answers && /\b(code|name|student)s?\b/i.test(r.line))) return false;
+    return seen.add(key);
+  });
+}
 export const lessonOf = (questions) => readLesson({ questions })?.questions ?? [];
 
 // The questions the class got wrong most, first. Untried ones come last.
@@ -89,32 +98,46 @@ function bar(right, tried) {
 }
 
 // room: the page being built for. questions(): the builder's list now.
+// shared(): the sets of questions it went out with, before any later edits.
 // others(): saved missions, to name the one a code belongs to. spare: the
 // room's own questions, used when the teacher hasn't written any.
-export function results({ after, room, questions, others = () => [], open = () => {}, spare = [] }) {
+export function results({ after, room, questions, shared = () => [], others = () => [], open = () => {}, spare = [] }) {
   const panel = make("div", undefined, "card");
   panel.id = "classResults";
   panel.innerHTML =
     '<h2>Class Results</h2><p>Students get a score code when they finish. They can also find it in the pause menu. Paste the class’s codes here, one student to a line. Names are fine. Nothing leaves this page.</p>' +
     '<textarea id="codeList" rows="5" aria-label="Score codes" placeholder="Lopez, Ana  7KQ4-M2XP-9D3F-2A" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:4px;font-family:monospace;box-sizing:border-box"></textarea>' +
-    '<button type="button" class="btn btn-primary" id="codeRead" style="margin-top:10px">Show results</button><div id="codeOut" aria-live="polite"></div>';
+    '<button type="button" class="btn btn-primary" id="codeRead" style="margin-top:10px">Show results</button><div id="codeOut"></div>';
   after.after(panel);
   const out = panel.querySelector("#codeOut");
-  panel.querySelector("#codeRead").onclick = () => {
+  const box = panel.querySelector("#codeList");
+  // The codes stay in the box when another mission opens or the page reloads.
+  // They leave with the tab.
+  const KEPT = "escape-rooms-codes";
+  const keep = (value) => {
+    try {
+      value === undefined ? (box.value = sessionStorage.getItem(KEPT) || "") : sessionStorage.setItem(KEPT, value);
+    } catch {}
+  };
+  box.oninput = () => keep(box.value);
+  const show = () => {
     out.textContent = "";
-    const list = readList(panel.querySelector("#codeList").value);
+    const list = readClass(box.value);
     if (!list.length) return void out.append(make("p", "Paste at least one score code.", "note warn"));
     const bad = list.filter((r) => !r.answers);
     if (bad.length) {
       const note = make("div", undefined, "note bad");
-      note.append(make("strong", bad.length === 1 ? "This line has no score code we can read. Check it for a typing mistake." : "These lines have no score code we can read. Check them for typing mistakes."));
+      note.append(make("strong", bad.length === 1 ? "We can’t read this code. Check it for a typing mistake." : "We can’t read these codes. Check them for typing mistakes."));
       const ul = make("ul");
       ul.append(...bad.map((r) => make("li", r.line)));
       note.append(ul);
       out.append(note);
     }
     // Each set of questions gets results of its own.
-    const known = [{ title: "", list: lessonOf(questions()), here: true }, { title: "The museum’s questions", list: spare, here: true }, ...others().map((m) => ({ id: m.id, room: m.room, title: m.title || "Untitled mission", list: lessonOf(m.questions) }))].filter((k) => k.list.length);
+    const names = list.map((r) => r.answers && r.name).filter(Boolean);
+    const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+    if (twice.length) out.append(make("p", (twice.length === 1 ? "This student has" : "These students have") + " more than one code: " + twice.join("; ") + ". Each code counts below.", "note warn"));
+    const known = [{ title: "", list: lessonOf(questions()), here: true }, { title: "The museum’s questions", list: spare, here: true }, ...shared().map((q) => ({ title: "", list: lessonOf(q), here: true })), ...others().flatMap((m) => [m.questions, ...(m.shared || [])].map((q) => ({ id: m.id, room: m.room, title: m.title || "Untitled mission", list: lessonOf(q) })))].filter((k) => k.list.length);
     const groups = new Map();
     for (const r of list.filter((r) => r.answers)) {
       const key = r.room + ":" + r.set + ":" + r.answers.length;
@@ -129,7 +152,9 @@ export function results({ after, room, questions, others = () => [], open = () =
       if (groups.size > 1 || first.room !== room || !match?.here) section.append(make("h3", match?.title ? name + ": " + match.title : name));
       const tried = rows.reduce((n, r) => n + r.asked, 0),
         right = rows.reduce((n, r) => n + r.right, 0);
-      section.append(make("p", many(rows.length, "student") + " · " + rows.filter((r) => r.finished).length + " finished" + (tried ? " · " + Math.round((100 * right) / tried) + "% right first time" : "")));
+      const sum = make("p", many(rows.length, "code") + " · " + rows.filter((r) => r.finished).length + " finished" + (tried ? " · " + Math.round((100 * right) / tried) + "% right first time" : ""));
+      sum.setAttribute("role", "status");
+      section.append(sum);
       if (match) {
         const table1 = byQuestion(rows, match.list).map((q) => {
           const words = make("div");
@@ -144,7 +169,7 @@ export function results({ after, room, questions, others = () => [], open = () =
           section.append(button);
         }
       } else {
-        section.append(make("p", "These codes come from a different set of questions. Open that mission from its link at the top of this page, then show the results again.", "note warn"));
+        section.append(make("p", "These codes come from a different set of questions. Paste that mission’s link at the top of this page.", "note warn"));
       }
       section.append(
         table(
@@ -166,4 +191,7 @@ export function results({ after, room, questions, others = () => [], open = () =
       out.append(section);
     }
   };
+  panel.querySelector("#codeRead").onclick = show;
+  keep();
+  if (box.value) show();
 }

@@ -233,6 +233,7 @@ function slip(lock, onSet, below = false) {
       "</p>";
   }
   function render(note = "") {
+    voice.stop();
     clearInterval(slipTimer);
     if (lock !== "launch" && s.quiz.solved[lock]) return sealed();
     const v = view(s.quiz, lesson, lock);
@@ -396,7 +397,7 @@ function scoreCard(ending) {
   return scorePanel(scoreCode({ room: "archive.html", lesson, quiz: s.quiz, ending, hints: s.hintLog.length, seconds: s.elapsed }), !!ending);
 }
 function scorePage() {
-  show("Score so far", scoreCard(), "journal paused", "Night Shift");
+  show("Score code", scoreCard(), "journal paused", "Night Shift");
   action("Back", pause);
 }
 function lessonReport() {
@@ -1370,7 +1371,7 @@ function pause() {
     '<span id="picture-label">Picture</span><div class="picture-choice"></div><p class="picture-note"></p>';
   const notes = {
     smooth:
-      "Smooth: on a slower computer the picture gets a little softer so walking stays fluid.",
+      "Smooth: the picture gets softer on a slow computer. Walking stays fluid.",
     sharp: "Sharp: full resolution on any computer. Walking may be choppy on a slow one.",
   };
   const choice = picture.querySelector(".picture-choice");

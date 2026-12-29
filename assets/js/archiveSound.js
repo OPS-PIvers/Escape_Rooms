@@ -1,5 +1,6 @@
 import { asset } from "./archiveModel.js";
 import { clipPath } from "./archiveVoice.js";
+import { quiet } from "./kit/readAloud.js";
 // The spoken lines are recorded clips. Everything else is generated here. A filtered bed of rain in the office
 // gives way to lapping water and a small engine at the end of the pier.
 let context, noise, out, rain, surf, motor, effects;
@@ -283,6 +284,7 @@ export function hush() {
 }
 export async function speak(ids, delay = 0) {
   hush();
+  quiet();
   if (!context) return;
   const turn = talking,
     ctx = context;

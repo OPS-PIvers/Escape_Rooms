@@ -1,5 +1,6 @@
 import { asset } from "../archiveModel.js";
 import { launch } from "../kit/paperFeed.js";
+import { quiet } from "../kit/readAloud.js";
 
 // Environmental sound is synthesized here. The booth plays local masters,
 // routed through the same mute, pause and output controls.
@@ -160,6 +161,7 @@ export function hush() {
 }
 export async function speak(id) {
   hush();
+  quiet();
   if (!context) return;
   const ctx = context;
   sound("radio");
@@ -211,6 +213,7 @@ export function audible() {
 // samples end to end so scheduling a busy frame can't put gaps in a reel.
 export async function audition(sequence, play = () => {}) {
   stopTape();
+  quiet();
   play(0);
   const ticket = reelId;
   if (!context) return false;

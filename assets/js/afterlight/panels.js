@@ -167,7 +167,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     $("body").innerHTML=body;
     dialog.querySelector("footer").innerHTML=foot;
     dialog.querySelector("header button[data-act]").hidden=s.ended;
-    if(!same)voice.stop();
+    if(!same||k.startsWith("card:"))voice.stop();
     dialog.classList.toggle("side",side===true);
     dialog.classList.toggle("full",side==="full");
     dialog.dataset.panel=k.split(":")[0];
@@ -198,7 +198,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       <div class="stack">${primary("close","Resume watch")}${button("motion",s.reduced?"Restore movement effects":"Reduce movement effects")}${button("mute",s.muted?"Restore sound":"Mute sound")}${button("restart","Restart with new evidence")}${lesson&&!s.signal?button("score","Score code"):""}</div>
       <div class="inst-label" id="picture">Picture</div>
       <div class="controls" role="group" aria-labelledby="picture">${["smooth","sharp"].map(m=>button("quality:"+m,m==="smooth"?"Smooth":"Sharp","",`aria-pressed="${quality()===m}"`)).join("")}</div>
-      <aside>${quality()==="smooth"?"Smooth: on a slower computer the picture gets a little softer so walking stays fluid.":"Sharp: full resolution on any computer. Walking may be choppy on a slow one."}</aside>
+      <aside>${quality()==="smooth"?"Smooth: the picture gets softer on a slow computer. Walking stays fluid.":"Sharp: full resolution on any computer. Walking may be choppy on a slow one."}</aside>
       <div class="inst-label" id="look-label">Look</div>
       <div class="controls" role="group" aria-labelledby="look-label">${["normal","invert"].map(m=>button("look:"+m,m==="normal"?"Normal":"Invert","",`aria-pressed="${(invertLook()?"invert":"normal")===m}"`)).join("")}</div>
       <aside>${LOOK_NOTES[invertLook()?"invert":"normal"]}</aside>
@@ -428,7 +428,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     if(op==="describe"){told=true;return refresh()}
     if(op==="topic"){topic=arg;return journal()}
     if(op==="hint"){s.hints[topic]=(s.hints[topic]||0)+1;return journal()}
-    if(op==="score")return show("score","Score so far",scoreCard(),"Afterlight  /  Pause",button("pause","Back to pause")+closeButton,false);
+    if(op==="score")return show("score","Score code",scoreCard(),"Afterlight  /  Pause",button("pause","Back to pause")+closeButton,false);
     if(op==="pause")return pause();
     if(op==="motion"){s.reduced=!s.reduced;return pause()}
     if(op==="quality"){quality(arg);invalidate();return pause()}

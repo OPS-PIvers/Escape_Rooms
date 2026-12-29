@@ -54,6 +54,7 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   assert.equal(await p.inputValue("#lessonTitle"), "Unit 3: Cells");
   await p.click("text=Generate Share Link");
   const link = await p.locator("#outputLink").textContent();
+  const sent = [...want];
 
   // Codes from this class, in the shapes a teacher is likely to paste.
   const codes = await p.evaluate(async () => {
@@ -63,7 +64,7 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
     const make = (results, ending) => scoreCode({ room: "media.html", lesson, quiz: { results, flags: 0 }, ending, hints: 1, seconds: 1500 });
     return [make({ 0: { first: true, right: true }, 1: { first: false, right: false } }, null), make({ 0: { first: true, right: true }, 1: { first: false, right: true } }, "The Bell")];
   });
-  const list = "Bergstrom, Theo\t" + codes[0] + "\n" + codes[1].toLowerCase().replaceAll("-", " ") + ", Lopez, Ana\nSmith, J 7KQ4-0000-1111";
+  const list = "Student,Code\nBergstrom, Theo\t" + codes[0] + "\n" + codes[1].toLowerCase().replaceAll("-", " ") + ", Lopez, Ana\nBergstrom, Theo " + codes[0] + "\nSmith, J 7KQ4-0000-1111";
   const showResults = async () => {
     await p.fill("#codeList", list);
     await p.click("#codeRead");
@@ -82,8 +83,34 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   const sheet = readFileSync(await file.path(), "utf8");
   assert.match(sheet, /\n"Bergstrom, Theo",1,2,0,1,No,/);
 
+  // A typo fixed after class changes the questions, but not the results. The
+  // old link goes, so nobody shares it by mistake.
+  await p.evaluate(() => editQuestion(0));
+  await p.fill("#qText", "Fixed a typo?");
+  await p.click("#addButton");
+  assert.ok(!(await p.isVisible("#linkContainer")), "an edit takes the old link away");
+  want[0] = "Fixed a typo?";
+  await p.click("#codeRead");
+  assert.match(await p.locator("#codeOut table").first().textContent(), /Bio part 1 do/, "results still show the question students saw");
+  assert.equal(await p.locator("#codeOut .warn").count(), 0);
+
+  // Two tabs on one mission: the later change wins in both, and nothing is lost.
+  const twin = await context.newPage();
+  twin.on("pageerror", (e) => errors.push(e.message));
+  await twin.goto(cells);
+  await twin.locator("#classResults").waitFor();
+  await twin.fill("#csvInput", csv("More", 3));
+  await twin.click("text=Import Questions");
+  await p.waitForFunction((n) => questions.length === n, want.length + 3);
+  await p.fill("#lessonTitle", "Unit 3: Cells ");
+  await twin.waitForTimeout(150);
+  assert.equal(await twin.evaluate(() => missionStore.get(missionId).questions.length), want.length + 3);
+  want.push(...(await twin.evaluate(() => questions.slice(-3).map((q) => q.q))));
+  await twin.close();
+
   // A new mission leaves the first alone, and finds it again from its codes.
   await p.click("#missions a:text-is(\"New mission\")");
+  await p.waitForURL((u) => !u.searchParams.has("mission"));
   await ready();
   assert.equal(await count(), "0");
   await p.fill("#csvInput", csv("Rocks", 5));
@@ -92,6 +119,8 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await p.click("text=Open this mission");
   await p.waitForURL(cells);
   await ready();
+  assert.equal(await p.inputValue("#codeList"), list, "the pasted codes come along");
+  await p.locator("#codeOut table").first().waitFor();
   assert.equal(await count(), String(want.length));
 
   // On another computer, the students' link is enough, from any room's builder.
@@ -107,7 +136,11 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await q.press("#missionLink", "Enter");
   await q.waitForURL(/room=media\.html&mission=/);
   await q.locator("#classResults").waitFor();
-  assert.deepEqual(await q.evaluate(() => questions.map((x) => x.q)), want);
+  assert.deepEqual(await q.evaluate(() => questions.map((x) => x.q)), sent);
+  await q.fill("#missionLink", link);
+  await Promise.all([q.waitForNavigation(), q.press("#missionLink", "Enter")]);
+  await q.locator("#classResults").waitFor();
+  assert.equal(await q.evaluate(() => missionStore.inRoom("media.html").length), 1, "the same link twice is one mission");
   assert.equal(await q.inputValue("#lessonTitle"), "Unit 3: Cells");
 
   // The page still builds a mission where storage is switched off.
