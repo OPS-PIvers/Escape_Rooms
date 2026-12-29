@@ -2,7 +2,7 @@
 //
 //   node server.js &
 //   node tools/room_shots.cjs <room> [outdir] [--base http://127.0.0.1:8081/] [--only name,name] [--scale 2] [--supersample]
-//       [--state '{"power":false}']
+//       [--state '{"power":false}'] [--jobs 3]
 //
 // <room> is a key of tools/shots.json (media, archive, lesson, ...). Each
 // pose is { name, x, z, yaw, pitch[, crouch, feet][, state] } in the room's own Three
@@ -12,7 +12,9 @@
 // canvas is hidden. Shots are 1366 x 768 at device scale 1 (a school
 // Chromebook's screen), saved as PNG.
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
+const { spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const args = process.argv.slice(2);
@@ -32,6 +34,7 @@ const scale = Number(flag("--scale", "1")) || 1;
 // Game state set before every pose (a pose's own state still wins). A room's
 // entry in shots.json can hold a "state" for all its poses too, so pictures
 // don't depend on which game a random seed dealt.
+const asked = flag("--jobs", "");
 const always = JSON.parse(flag("--state", "{}"));
 const [room, outdir = path.join("/tmp/shots", args[0] || "")] = args;
 const rooms = JSON.parse(fs.readFileSync(path.join(__dirname, "shots.json"), "utf8"));
@@ -41,6 +44,24 @@ if (!spec) {
   process.exit(2);
 }
 fs.mkdirSync(outdir, { recursive: true });
+
+// Several browsers share the poses, because most of a picture's time is spent
+// waiting for the room to settle.
+const poses = spec.poses.filter((p) => !only || only.split(",").includes(p.name));
+if (!poses.length) {
+  console.error("No pose called " + only + " in " + room);
+  process.exit(2);
+}
+const jobs = Math.min(poses.length, Number(asked) || Math.max(1, Math.min(3, os.availableParallelism() - 1, Math.floor(os.freemem() / 2.5e9))));
+if (jobs > 1) {
+  const extra = ["--base", base, "--scale", String(scale), "--state", JSON.stringify(always), "--jobs", "1", ...(supersample ? ["--supersample"] : [])];
+  const running = Array.from({ length: jobs }, (_, k) => {
+    const share = poses.filter((_, i) => i % jobs === k).map((p) => p.name).join(",");
+    return new Promise((ok) => spawn(process.execPath, [__filename, room, outdir, "--only", share, ...extra], { stdio: "inherit" }).on("close", ok));
+  });
+  Promise.all(running).then((codes) => process.exit(codes.some(Boolean) ? 1 : 0));
+  return;
+}
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
@@ -69,12 +90,49 @@ fs.mkdirSync(outdir, { recursive: true });
         return get.call(this, type, { ...options, antialias: false });
       };
     });
+  // The same pose has to give the same picture every time, so that
+  // tools/shots_diff.mjs can tell what changed. Chance is dealt from one seed,
+  // and once the poses start the room's clock moves 125 ms a frame, however
+  // long the frame took: a flashing lamp is caught at the same moment.
+  await page.addInitScript(() => {
+    let seed = 1;
+    const next = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    Math.random = next;
+    crypto.getRandomValues = (a) => {
+      for (let i = 0; i < a.length; i++) a[i] = Math.floor(next() * 4294967296);
+      return a;
+    };
+    const real = performance.now.bind(performance);
+    const frame = requestAnimationFrame.bind(window);
+    const epoch = Date.now() - real();
+    let held = null;
+    performance.now = () => held ?? real();
+    Date.now = () => epoch + performance.now();
+    window.requestAnimationFrame = (f) => frame(() => f(performance.now()));
+    // Start the clock at the next multiple of 20 s, run `n` frames, stop.
+    window.shotFrames = (n) =>
+      new Promise((done) => {
+        seed = 1;
+        held = Math.ceil((held ?? real()) / 20000 + 0.01) * 20000;
+        const gl = document.getElementById("room").getContext("webgl2");
+        const step = () => {
+          gl?.finish();
+          if (!n--) return done();
+          held += 125;
+          frame(step);
+        };
+        frame(step);
+      });
+  });
   await page.goto(base + spec.page);
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.waitForFunction((hook) => window[hook]?.room, spec.hook, { timeout: 180000 });
-  await page.waitForSelector("#enter:enabled", { timeout: 180000 }).catch(() => {});
-  await page.click("#enter").catch(() => {});
+  // Afterlight calls its button #start.
+  await page.click("#enter:enabled, #start:enabled", { timeout: 180000 });
   await page.waitForTimeout(600);
   for (const label of spec.dismiss || []) {
     await page.evaluate((l) => {
@@ -94,8 +152,7 @@ fs.mkdirSync(outdir, { recursive: true });
   await page.addStyleTag({
     content: "body *{visibility:hidden!important} #room{visibility:visible!important}",
   });
-  for (const pose of spec.poses) {
-    if (only && !only.split(",").includes(pose.name)) continue;
+  for (const pose of poses) {
     await page.evaluate(
       ([hook, p]) => {
         const r = window[hook].room;
@@ -107,6 +164,9 @@ fs.mkdirSync(outdir, { recursive: true });
         window.shotUndo = null;
         if (p.reset) window.shotUndo = Object.fromEntries(Object.keys(p.state).map((k) => [k, structuredClone(window[hook].state()[k])]));
         if (p.state) Object.assign(window[hook].state(), p.state);
+        // Clocks on the wall show the same time in every run.
+        const now = window[hook].state();
+        if (now && "elapsed" in now && !("elapsed" in p.state)) now.elapsed = 60;
         if (p.state || undo) r.refresh?.();
         // Room 4 has several floors. Its third argument is the height of
         // the player's feet, while the other rooms take yaw here.
@@ -116,22 +176,9 @@ fs.mkdirSync(outdir, { recursive: true });
       },
       [spec.hook, { ...pose, reset: !!spec.reset && !!pose.state, state: { ...spec.state, ...always, ...pose.state } }],
     );
-    // Let the loop draw a few settled frames.
-    await page.waitForTimeout(pose.wait || 1500);
-    // However long that takes at a big size, the picture must be of this pose
-    // and whole: wait for frames that have really been drawn.
-    await page.evaluate(
-      () =>
-        new Promise((done) => {
-          const gl = document.getElementById("room").getContext("webgl2");
-          let n = 0;
-          const next = () => {
-            gl?.finish();
-            ++n < 4 ? requestAnimationFrame(next) : done();
-          };
-          requestAnimationFrame(next);
-        }),
-    );
+    // Let the room settle, in frames that have really been drawn however long
+    // each takes at a big size, then hold it still for the picture.
+    await page.evaluate((n) => window.shotFrames(n), Math.ceil((pose.wait || 1500) / 125));
     const file = path.join(outdir, room + "-" + pose.name + ".png");
     await page.screenshot({ path: file, timeout: 90000 });
     console.log(file);
