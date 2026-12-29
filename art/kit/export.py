@@ -32,12 +32,17 @@ from studio import shader
 rules = Rules()
 
 
+# Light texels per metre are multiplied by this: --draft sets it to 0.35.
+coarse = 1.0
+
+
 class Atlas:
     def __init__(self):
         self.charts = []
         self.insets = {}
 
     def add(self, p, n, dest, indices, density, soft=0.0, least=0.018):
+        density = density * coarse
         b, c = p[1] - p[0], p[3] - p[0]
         w, h = np.linalg.norm(b), np.linalg.norm(c)
         if (
@@ -76,6 +81,7 @@ class Atlas:
             far = np.concatenate([[0], np.cumsum(step)])
             return far[-1], far / far[-1]
 
+        density = density * coarse
         (w, us), (h, vs) = run(1), run(0)
         size = (int(w * density) + 2, int(h * density) + 2)
         place = np.stack((us[loops % k], vs[loops // k]), axis=1)
@@ -91,6 +97,7 @@ class Atlas:
         frame = np.array([[lo[0], lo[1]], [hi[0], lo[1]], [lo[0], hi[1]]], "f4")
         a, b, c = np.column_stack((frame, np.full(3, flat[0, 2], "f4"))) @ matrix[:3, :3].T + matrix[:3, 3]
         b, c = b - a, c - a
+        density = density * coarse
         size = (int(np.linalg.norm(b) * density) + 2, int(np.linalg.norm(c) * density) + 2)
         self.charts.append((size, a, b, c, n, dest, loops, (flat[:, :2] - lo) / (hi - lo), soft * density))
 
@@ -650,6 +657,8 @@ def trace(lib, meshes, names, chart_samples, lamps, quality, materials, atlas):
     probes = np.concatenate(samples + [chart_samples]).astype("f4", order="C")
     out = np.zeros((len(probes), 4), np.uint8)
     library = ctypes.CDLL(str(lib.resolve()))
+    if coarse < 1:
+        library.irradiance_draft(1)
     ptr = lambda values: ctypes.c_void_p(values.ctypes.data)
     fill = getattr(rules, "fill", None)
     occlusion = getattr(rules, "occlusion", None)
@@ -889,6 +898,8 @@ def export(build, output, lib, quality):
         "meshes": [],
         "atlas": [atlas.width, atlas.height],
     }
+    if coarse < 1:
+        meta["draft"] = True  # tools/check.mjs refuses to pass one
     payload = bytearray()
     cursor = 0
     for (geom, lm, faces), name, reduced in zip(batches, names, previews):
@@ -948,5 +959,8 @@ if __name__ == "__main__":
     args.add_argument("--out", type=Path, required=True)
     args.add_argument("--lib", type=Path, default=Path(os.environ.get("ESCAPE_TOOLS", "/opt/escape-tools")) / "nightlight.so")
     args.add_argument("--quality", type=int, default=8, choices=range(1, 65))
+    args.add_argument("--draft", action="store_true", help="coarse, quick light for judging a layout; never for a room that ships")
     opt = args.parse_args()
+    if opt.draft:
+        coarse, opt.quality = 0.35, min(opt.quality, 4)
     export(load_stage(opt.room).build, opt.out, opt.lib, opt.quality)
