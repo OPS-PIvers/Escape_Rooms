@@ -39,9 +39,8 @@ def wrapped(label,r,z,size,m=ivory,turn=0):
     `turn`), so long words stay on the glass or the tin."""
     before=set(bpy.data.objects)
     text(label,0,0,0,size,m,'Sans-Bold',front,1.13)
-    deps=bpy.context.evaluated_depsgraph_get()
     for o in set(bpy.data.objects)-before:
-        flat_=bpy.data.meshes.new_from_object(o.evaluated_get(deps))
+        flat_=studio.alone(o)[0]
         base=o.matrix_world.copy();bpy.data.objects.remove(o)
         # Reading axis and height in the caller's frame, whatever it is.
         local=studio.transform.inverted()@base;points=[local@v.co for v in flat_.vertices]

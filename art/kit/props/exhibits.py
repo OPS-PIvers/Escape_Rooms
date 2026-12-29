@@ -55,8 +55,7 @@ def _scale(style):
 
     sample = "Hamburgefonstiv quick brown fox 1857"
     o = studio.text(sample, 0, 0, 0, 1.0, studio.ink, style, spacing=1.0)
-    bpy.context.view_layer.update()
-    wide = o.dimensions.x / max(1e-6, studio.transform.to_scale().x)
+    wide = studio.alone(o)[1][0] / max(1e-6, studio.transform.to_scale().x)
     bpy.data.objects.remove(o)
     return wide / (_face(style).getlength(sample) / 1000)
 
