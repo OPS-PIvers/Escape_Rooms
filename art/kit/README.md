@@ -61,6 +61,8 @@ Export and contact sheet:
 
 `--quality` sets the baking samples, from 1 to 64 (with `bounced`, lights over 1.8 m across, such as windows, get four times as many). Use 8 while working and 24 for the final export. A room with bounced light takes several minutes at 24, so run it in the background.
 
+`--draft` is for looking at a change while you work: light charts at about a third of the detail, 4 samples and two short bounces. The media center takes about 3 minutes with it. Shapes, colours and the fall of the light are right; soft shadows are coarse. The file is marked as a draft, and `verify_room_files.mjs` fails while one is in `assets/`. Pack it with the room's usual step (`compact.py`) before opening the page.
+
 ## Browser page and offline file
 
 `starter.html` and `assets/js/starter.js` show the minimum: `loadSet(scene, software, anisotropy, { set: "assets/<room>/room.bin" })`, a camera and a render loop. `assets/js/archivePack.js::packRoom` turns such a page into one HTML file that opens from disk with no network. `verify_starter.cjs` checks both for the starter (run `node server.js` first).
@@ -115,15 +117,23 @@ Two switches in the modelling code cut an export's size. A room's `stage.py` set
 
 Each piece calls `studio.mark()` to say what it is: `seat`, `table`, `screen`, `door`, `furniture`. `art/kit/layout_check.py --room art/<room> [--map plan.png]` reads those marks and fails on overlaps, things through walls, floors or ceilings, seats that don't face a table or screen, book displays (`display`) whose fronts don't open onto clear floor, doors that don't fit or swing wrong, and walkways under 0.9 m. Rooms on several levels list them, and the stairs, ladders and hatches between them, as `levels` and `links` (see the script's docstring and `art/last_lesson/stage.py`). Configure it with `LAYOUT` in the room's `stage.py` (see `art/media_center/stage.py`).
 
-`tools/room_shots.cjs` renders a room from the fixed poses in `tools/shots.json` for visual review. The whole loop is in `.claude/skills/verify-room/SKILL.md`.
+`tools/room_shots.cjs` renders a room from the fixed poses in `tools/shots.json` for visual review. It draws every pose at the same moment of a fixed clock, so the same room gives the same pictures. `node tools/shots_diff.mjs <room>` takes them before and after your branch's changes and lists the ones that differ, side by side. The whole loop is in `.claude/skills/verify-room/SKILL.md`.
 
 ## Checking a refactor
 
-The export is deterministic. Re-exporting Night Shift must reproduce the committed `assets/archive/office.bin` byte for byte:
+Start with the quick proof. It models every room from the old and the new sources and compares all the parts, with no bake:
 
 ```sh
-/opt/escape-tools/bin/python art/kit/export.py --room art/night_shift --quality 24 --lib /opt/escape-tools/nightlight.so --out /tmp/check.bin
-cmp /tmp/check.bin assets/archive/office.bin && echo identical
+/opt/escape-tools/bin/python art/kit/fingerprint.py
 ```
+
+It can't see the export rules or the light baker. For changes to those, bake Night Shift twice on the same machine, from the commit you started at (`git worktree add /tmp/base origin/main`) and with your change, and compare the files:
+
+```sh
+/opt/escape-tools/bin/python art/kit/export.py --room art/night_shift --quality 24 --lib /opt/escape-tools/nightlight.so --out /tmp/new.bin
+cmp /tmp/old.bin /tmp/new.bin && echo identical
+```
+
+Don't compare with the committed `assets/archive/office.bin`. On Dec 29, 2026 unchanged code no longer reproduced it in the cloud environment: same shapes and size, slightly different light. Two bakes on one machine do match to the byte.
 
 All wood boxes draw from one shared random generator, so adding, removing or reordering any `box` changes the wood grain of everything built after it. Keep call order unchanged when moving code.

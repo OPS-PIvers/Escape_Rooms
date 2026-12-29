@@ -300,6 +300,24 @@ def group(pos=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
         transform = prev
 
 
+_side = None
+
+
+def alone(o):
+    """`o` with its modifiers and type worked out, on a side scene of its own.
+    The main scene's depsgraph would redo everything built so far."""
+    global _side
+    if _side is None:
+        _side = data.scenes.new("Aside")
+    _side.collection.objects.link(o)
+    layer = _side.view_layers[0]
+    layer.update()
+    done = data.meshes.new_from_object(o.evaluated_get(layer.depsgraph))
+    size = tuple(o.evaluated_get(layer.depsgraph).dimensions)
+    _side.collection.objects.unlink(o)
+    return done, size
+
+
 def obj(name, model, pos, rot=(0, 0, 0), scale=(1, 1, 1)):
     o = data.objects.new(name, model)
     if piece not in data.collections:
@@ -310,10 +328,22 @@ def obj(name, model, pos, rot=(0, 0, 0), scale=(1, 1, 1)):
     return o
 
 
+_blank = {}
+
+
+def made_of(m):
+    """An empty mesh that already wears `m`. Appending a material makes Blender
+    look through every object in the file; copying a mesh that has it doesn't.
+    The name sorts last, because Blender files names in order from the end."""
+    if m not in _blank:
+        _blank[m] = data.meshes.new("zz")
+        _blank[m].materials.append(m)
+    return _blank[m].copy()
+
+
 def surface(name, verts, faces, mat, smooth=False, uv=None):
-    geo = data.meshes.new(name)
+    geo = made_of(mat)
     geo.from_pydata(verts, [], faces)
-    geo.materials.append(mat)
     if smooth:
         geo.polygons.foreach_set("use_smooth", [True] * len(faces))
     if uv:
@@ -339,13 +369,20 @@ def plane(pos, w, h, mat, uv=(0, 0, 1, 1), rot=(pi / 2, 0, 0)):
         )
 
 
+def _in_order(bm):
+    """Its faces by place. Cutting a board leaves them in an order that
+    changes from run to run, and each draws its grain from the same dice."""
+    spot = lambda f: tuple(round(k, 5) for k in (*f.calc_center_median(), *f.normal))
+    return sorted(bm.faces, key=spot)
+
+
 def _long_grain(bm, uv, dims, lengths, rand):
     """Map a long board's sides in lengths, each one the mirror of the last,
     so the figure runs on across the joins."""
     a = dims.index(max(dims))
     du = min(0.488, 0.31 * dims[a] / lengths + 0.085)
     place = {}
-    for face in bm.faces:
+    for face in _in_order(bm):
         axis = max(range(3), key=lambda i: abs(face.normal[i]))
         if axis == a:
             continue
@@ -364,7 +401,7 @@ def _long_grain(bm, uv, dims, lengths, rand):
 
 @lru_cache(None)
 def block(w, d, h, m, bevel, variant, detailed, along=None):
-    geo = data.meshes.new(m.name)
+    geo = made_of(m)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts[:])
@@ -392,7 +429,7 @@ def block(w, d, h, m, bevel, variant, detailed, along=None):
         dims = (w, d, h)
         uv = bm.loops.layers.uv.new()
         rand = Random(variant)
-        for face in bm.faces:
+        for face in _in_order(bm) if lengths > 1 else bm.faces:
             axis = max(range(3), key=lambda i: abs(face.normal[i]))
             a, b = sorted((i for i in range(3) if i != axis), key=dims.__getitem__, reverse=True)
             if lengths > 1 and dims[a] == reach:
@@ -410,7 +447,6 @@ def block(w, d, h, m, bevel, variant, detailed, along=None):
             _long_grain(bm, uv, dims, lengths, rand)
     bm.to_mesh(geo)
     bm.free()
-    geo.materials.append(m)
     if bevel and bevel <= soft_edges and len(geo.vertices) == 24:
         # Every point lies on just one of the six faces: give it that face's
         # own normal, on the facets as well.

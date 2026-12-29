@@ -17,4 +17,6 @@ These hold for any change to a 3D room, prop or layout, whoever makes it.
 
 Before any Blender or render work, run `bash tools/setup_tools.sh`. It readies Blender Python at `/opt/escape-tools/bin/python` and the light baker `/opt/escape-tools/nightlight.so`. Browser checks use `$CHROMIUM_PATH`.
 
+`node tools/verify.mjs` runs the checks your changes affect, with its own server. While you work, bake with `export.py --draft`; finish with one full bake.
+
 The verification loop is written as a skill in `.claude/skills/verify-room/SKILL.md`. Agents that don't load skills should still follow its steps in order.

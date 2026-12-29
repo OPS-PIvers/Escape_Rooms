@@ -50,6 +50,8 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
       await page.keyboard.press("e");
       await page.locator(".mounts").waitFor();
       await snap(first ? "tray" : "mobile");
+      // The pictures load after the tray opens.
+      await page.waitForFunction(() => [...document.querySelectorAll(".mounts img")].every((i) => i.complete));
       assert(
         await page
           .locator(".mounts img")

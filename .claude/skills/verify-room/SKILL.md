@@ -16,6 +16,14 @@ Never weaken a check, skip a test or loosen a threshold to get a pass. If a chec
 - Serve the repo: `node server.js &` (port 8081). Browser checks launch `$CHROMIUM_PATH` (the cloud environment sets `/usr/bin/google-chrome`), or Playwright's Chromium when it is unset. Checks that default to port 3000 need `ARCHIVE_URL`, `ARCHIVE_ROOT` or `AFTERLIGHT_URL` pointed at 8081.
 - Paul's reference photos and plans: `/mnt/project-files/<room>/` (media center real photos: `photos-2/`, `photos-office-2/`; plans: `floor-plan*.png`). Many other images there are renders, not photos.
 
+## While you work
+
+The gates are for the end. Between changes, use the quick versions:
+
+- `art/kit/export.py --draft` in place of a full bake (add the room's `compact.py` step). Never commit a draft.
+- `node tools/verify.mjs` runs only the checks your changes affect and skips what already passed on the same files. After a failure, run just the failed ones by name.
+- `node tools/shots_diff.mjs <room>` lists the pictures that changed, before and after side by side. `--only a,b` takes a few poses.
+
 ## 1. Reuse gate
 
 New or changed props must come from the shared kit `art/kit/props/` (books, shelving, seating, tables, electronics, decor, doors, finishes) or be added there.
@@ -47,14 +55,14 @@ When Paul gave a floor plan, also compare the map against it at true scale: ever
 
 ## 3. Build gate
 
-Re-export the set (command in the room's README). Keep the light charts under 4096 texels tall and under 256 materials. Re-render the room's reflection probe after big layout changes.
-Changing Night Shift's set: the re-export must stay byte-identical to `assets/archive/office.bin` unless the change is meant. Changes to the shared kit must keep it identical too.
+Re-export the set at full quality, not `--draft` (command in the room's README). Keep the light charts under 4096 texels tall and under 256 materials. Re-render the room's reflection probe after big layout changes.
+Changing the shared kit: `/opt/escape-tools/bin/python art/kit/fingerprint.py` must report every room you didn't mean to change as unchanged. After a change to the exporter or the light baker, a full Night Shift bake must also be byte-identical to one from before the change, made on the same machine (`art/kit/README.md`, Checking a refactor).
 
 Then mirror any moved furniture in the room's hand-kept collision and props (media center: `assets/js/media/walk.js`, `view.js`, `props.js`).
 
 ## 4. Functional gate
 
-Run the room's checks. All must pass.
+Run `node tools/verify.mjs <room>` (archive, afterlight, lesson, media, second_copy). All must pass. It runs every check in the room's row below and more, with its own server.
 
 | Room | Checks |
 | --- | --- |
@@ -74,6 +82,7 @@ node tools/room_shots.cjs archive /tmp/shots/ns   # Night Shift, the quality flo
 ```
 
 Poses live in `tools/shots.json` (Three coordinates; yaw positive turns right). Add poses that frame every changed area and match the angles of Paul's reference photos. Keep the same poses for before and after so they can be compared.
+`node tools/shots_diff.mjs <room>` shows which poses changed since the branch began. Use it between rounds; the last round looks at every pose, changed or not.
 Look at every render yourself first. Fix what you can see before asking for a review: floating or sunk objects, blurry or blotchy light charts, z-fighting, props through walls, wrong facing, low-poly silhouettes, missing textures.
 
 ## 6. Independent visual review

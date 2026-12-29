@@ -6,6 +6,7 @@ from random import Random
 
 import numpy as np
 
+import studio
 from forms import loft, rrect, sheet
 from mathutils import Vector
 from studio import ball, box, cyl, group, lathe, mark, material, mesh, obj, plane, text, tube
@@ -395,7 +396,7 @@ def puffer_jacket():
             soften.factor, soften.iterations = 0.5, 2
         mod = ob.modifiers.new("Fine", "SUBSURF")
         mod.levels = mod.render_levels = 2
-        out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        out = studio.alone(ob)[0]
         bpy.data.objects.remove(ob)
         return out
 
@@ -448,7 +449,7 @@ def puffer_jacket():
         bpy.context.scene.collection.objects.link(ob)
         thin = ob.modifiers.new("Thin", "DECIMATE")
         thin.ratio = share
-        out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        out = studio.alone(ob)[0]
         bpy.data.objects.remove(ob)
         out.materials.append(m)
         out.polygons.foreach_set("use_smooth", [True] * len(out.polygons))

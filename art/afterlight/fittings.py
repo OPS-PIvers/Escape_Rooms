@@ -147,7 +147,7 @@ def hung_coat(m,trim,fasten=brass,share=.13):
         me.from_pydata(points.tolist(),[],[tuple(dict.fromkeys(f)) for f in faces.tolist()])
         ob=bpy.data.objects.new('coat',me);bpy.context.scene.collection.objects.link(ob)
         mod=ob.modifiers.new('Fine','SUBSURF');mod.levels=mod.render_levels=2
-        out=bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        out=studio.alone(ob)[0]
         bpy.data.objects.remove(ob);return out
     pattern,cloth=refined(rest,False),refined(hung,True)
     n=len(cloth.vertices)
@@ -180,7 +180,7 @@ def hung_coat(m,trim,fasten=brass,share=.13):
         me=bpy.data.meshes.new('Coat');me.from_pydata(points[used].tolist(),[],index.tolist())
         ob=bpy.data.objects.new('Coat',me);bpy.context.scene.collection.objects.link(ob)
         thin=ob.modifiers.new('Thin','DECIMATE');thin.ratio=ratio
-        done=bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        done=studio.alone(ob)[0]
         bpy.data.objects.remove(ob);done.materials.append(mat)
         done.polygons.foreach_set('use_smooth',[True]*len(done.polygons))
         obj('Oilskin',done,(0,0,0))

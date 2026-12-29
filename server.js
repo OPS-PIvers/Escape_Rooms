@@ -49,5 +49,6 @@ const server = http.createServer((req, res) => {
     });
 });
 
-server.listen(8081);
-console.log('Server running at http://127.0.0.1:8081/');
+const port = Number(process.env.PORT) || 8081;
+server.listen(port);
+console.log('Server running at http://127.0.0.1:' + port + '/');

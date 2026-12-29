@@ -423,7 +423,7 @@ def _name(label, lon, lat, rot, size, m, spacing, font="Serif-Bold"):
     import bmesh
 
     o = text(label, 0, 0, 0, size, m, font, rot=(0, 0, 0), spacing=spacing)
-    flat = studio.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    flat = studio.alone(o)[0]
     studio.data.objects.remove(o)
     bm = bmesh.new()
     bm.from_mesh(flat)

@@ -30,10 +30,20 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   const dialog = () => ev(() => document.querySelector("dialog")?.open || false);
   const close = () => ev(() => document.querySelector("dialog")?.open && document.querySelector("dialog").close());
   const player = () => ev(() => ({ ...window.lesson.room.player }));
-  const hold = async (key, ms) => {
+  // Hold a key until the player gets there. A busy machine walks slower, so
+  // a fixed time isn't enough. The assertion after it says what went wrong.
+  const walk = async (key, there, arg) => {
     await page.keyboard.down(key);
-    await page.waitForTimeout(ms);
+    await page.waitForFunction(there, arg, { timeout: 30000 }).catch(() => {});
     await page.keyboard.up(key);
+  };
+  const climbed = (feet) => {
+    const p = window.lesson.room.player;
+    return !p.ladder && Math.abs(p.feet - feet) < 0.001;
+  };
+  const prompted = async () => {
+    await page.waitForTimeout(300);
+    await page.waitForFunction(() => !document.querySelector("#prompt").hidden);
   };
   const use = (name, at = { eye: 1.6 }) => ev(([n, a]) => window.lesson.interact(n, {}, a), [name, at]);
   const c = await ev(() => {
@@ -93,24 +103,24 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   // The case only swings while no dialog is open; let it finish first.
   await page.waitForFunction(() => window.lesson.room.pose.bookcase === 1);
   await ev(() => window.lesson.room.teleport(-3.0, -1.6, 0, -Math.PI / 2, 0));
-  await hold("KeyW", 2500);
+  await walk("KeyW", () => window.lesson.room.player.x < -4.4);
   assert.ok((await player()).x < -4.4, "walked into the nook");
 
   // Up the ladder to the loft and back down.
   await ev(() => window.lesson.room.teleport(-5.975, -1.1, 0, 0, 0));
-  await page.waitForTimeout(300);
+  await prompted();
   await page.keyboard.press("Space");
-  await hold("KeyW", 3500);
+  await walk("KeyW", climbed, 1.72);
   assert.ok(Math.abs((await player()).feet - 1.72) < 0.01, "up on the loft");
   await ev(() => window.lesson.room.teleport(-5.975, -2.3, 1.72, Math.PI, 0));
-  await page.waitForTimeout(300);
+  await prompted();
   await page.keyboard.press("Space");
-  await hold("KeyS", 3500);
+  await walk("KeyS", climbed, 0);
   assert.strictEqual((await player()).feet, 0, "back down");
 
   // Crawl under the loft deck, lift the board, take the key, open the trunk.
   await ev(() => window.lesson.room.teleport(-6.4, -2.3, 0, 0, 0));
-  await hold("KeyW", 2500);
+  await walk("KeyW", () => window.lesson.room.player.height < 0.7);
   assert.ok((await player()).height < 0.7, "crawling under the deck");
   await ev(() => window.lesson.room.setTorch(true));
   await use("floorboard", { eye: 0.4, torch: true });
@@ -146,10 +156,10 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
 
   // Down the rungs into the boiler room.
   await ev(() => window.lesson.room.teleport(-2.2, -2.5, 0.2, 0, 0));
-  await page.waitForTimeout(300);
+  await prompted();
   assert.ok(await ev(() => !document.querySelector("#prompt").hidden), "a climb prompt at the trapdoor");
   await page.keyboard.press("Space");
-  await hold("KeyS", 5500);
+  await walk("KeyS", climbed, -2.6);
   assert.strictEqual((await player()).feet, -2.6, "down in the boiler room");
   // Up in the attic, nothing shifts a brick without the hook from Ruth's box.
   await use("bricks-loose", { eye: 4.26, torch: true, posture: "crawl" });
@@ -179,7 +189,7 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   await close();
   // And back up the rungs.
   await ev(() => window.lesson.room.teleport(-2.2, -2.75, -2.6, 0, 0));
-  await page.waitForTimeout(300);
+  await prompted();
   await page.keyboard.press("Space");
   await page.keyboard.down("KeyW");
   await page.waitForFunction(() => !window.lesson.room.player.ladder, null, { timeout: 15000 });
@@ -210,13 +220,13 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.strictEqual(typeof (await state()).pole, "object", "the pole is laid aside under the hatch");
   await page.waitForFunction(() => window.lesson.room.pose.hatch === 1);
   await ev(() => window.lesson.room.teleport(3.025, 2.3, 0, 0, 0));
-  await page.waitForTimeout(300);
+  await prompted();
   await page.keyboard.press("Space");
-  await hold("KeyW", 6500);
+  await walk("KeyW", climbed, 3.86);
   assert.strictEqual((await player()).feet, 3.86, "up in the attic");
   // Crawl to the chimney and pull the brick the judge missed.
   await ev(() => window.lesson.room.teleport(-3.71, -0.3, 3.86, 0, 0));
-  await hold("KeyW", 5000);
+  await walk("KeyW", () => Math.abs(window.lesson.room.player.z + 2.51) < 0.05);
   const crawler = await player();
   assert.ok(Math.abs(crawler.z + 2.51) < 0.05, "crawled up to the chimney");
   await use("bricks-loose", { eye: 4.26, torch: true, posture: "crawl" });
@@ -260,11 +270,11 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
 
   // Climb onto a desk and step off it.
   await ev(() => window.lesson.room.teleport(0.8, -1.05, 0, Math.PI, 0));
-  await page.waitForTimeout(300);
+  await prompted();
   await page.keyboard.press("Space");
-  await page.waitForTimeout(800);
+  await page.waitForFunction(() => window.lesson.room.player.feet > 0.6);
   assert.ok((await player()).feet > 0.6, "up on a desk");
-  await hold("KeyW", 1500);
+  await walk("KeyW", () => window.lesson.room.player.feet < 0.3);
   assert.ok((await player()).feet < 0.3, "stepped down");
 
   // Wait for first light: the scorecard is sealed, the trophy left, but no
@@ -298,6 +308,11 @@ const base = process.argv[2] || "http://127.0.0.1:8081/";
   assert.match(await page.locator(".lesson-note").textContent(), /Doubles · 12 questions · Layered · 60 minutes until dawn/);
   await page.click("#enter");
   await page.waitForTimeout(500);
+  // Always the same night: which things carry a card is drawn from its seed.
+  await ev(async () => {
+    const { newGame } = await import("./assets/js/lesson/case.js");
+    window.lesson.begin(newGame(7));
+  });
   await page.keyboard.press("Escape");
   assert.strictEqual((await state()).limit, 3600, "the lesson sets the length of the night");
   // The answer for whichever question is on a card (every right answer is option 1).

@@ -107,6 +107,10 @@ struct Sky {
 // nothing, and smoothed into their neighbours they put a black halo round
 // the thing. The exporter fills them in from the open samples beside them.
 static std::vector<uint8_t> covered;
+// Two short bounces in place of four, for export.py --draft.
+static bool draft = false;
+extern "C" void irradiance_draft(int on) { draft = on; }
+
 extern "C" const uint8_t *irradiance_covered() { return covered.data(); }
 static int bake(const Vec *v, int nv, const uint32_t *tri, int nt,
                 const Light *lamps, int nl, const Probe *points, int count,
@@ -498,7 +502,9 @@ extern "C" int irradiance_bounced(const Vec *v, int nv, const uint32_t *tri,
       std::copy(now.begin(), now.end(), light.begin() + c.start);
     }
   };
-  int passes[] = {16, 16, 24, std::max(32, quality * 3)};
+  std::vector<int> passes{16, 16, 24, std::max(32, quality * 3)};
+  if (draft)
+    passes = {6, 12};
   for (int rays : passes) {
     put();
     auto dirs = hemisphere(rays), steady = hemisphere(std::max(rays, quality * 6));

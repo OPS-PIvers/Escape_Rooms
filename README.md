@@ -71,7 +71,7 @@ Progress and position save locally when browser storage is available. **Pause â†
 
 ### Verify the game
 
-`node tools/check.mjs` runs every check that needs no browser, in about 20 seconds. GitHub runs it on each pull request.
+`node tools/check.mjs` runs every check that needs no browser, in about 20 seconds. `node tools/verify.mjs` also plays the rooms in a browser, choosing the checks your changes affect (`--all` for every one). GitHub runs both on each pull request.
 
 Run the logic tests with Node.js 22.7 or later. For the browser walkthroughs, keep the server running and install Playwright with Chromium.
 

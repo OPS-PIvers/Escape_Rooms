@@ -164,20 +164,29 @@ def tree(o):
 def overlaps(items, depth, ignore, structure):
     items = sorted(items, key=lambda b: b[2][0])
     found = {}
+    if not items:
+        return
+    lo = np.array([b[2] for b in items]); hi = np.array([b[3] for b in items])
+    size = np.minimum(depth, hi - lo)
+    ids = {}
+    piece = np.array([ids.setdefault(b[0], len(ids)) for b in items])
+    built = np.array([b[0] in structure for b in items])
+    ends = np.searchsorted(lo[:, 0], hi[:, 0], side="right")
     for i, a in enumerate(items):
-        for b in items[i + 1 :]:
-            if b[2][0] > a[3][0]:
-                break
-            if a[0] == b[0] or (a[0] in structure and b[0] in structure):
-                continue
+        s = slice(i + 1, ends[i])
+        if ends[i] <= i + 1:
+            continue
+        d = np.minimum(hi[i], hi[s]) - np.maximum(lo[i], lo[s])
+        need = np.maximum(0.002, np.minimum(size[i], size[s]))
+        near = (d >= need).all(1) & (piece[s] != piece[i])
+        if built[i]:
+            near &= ~built[s]
+        for k in np.flatnonzero(near):
+            b = items[i + 1 + k]
             pair = tuple(sorted((a[0], b[0])))
             if pair in ignore:
                 continue
-            d = np.minimum(a[3], b[3]) - np.maximum(a[2], b[2])
-            need = np.maximum(0.002, np.minimum(depth, np.minimum(a[3] - a[2], b[3] - b[2])))
-            if np.any(d < need):
-                continue
-            score = float(d.min())
+            score = float(d[k].min())
             if pair in found and found[pair][0] >= score:
                 continue
             ta, tb = tree(a[1]), tree(b[1])
