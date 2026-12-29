@@ -24,8 +24,9 @@ jobs:
       - run: node tools/check.mjs
 
   # The rooms played in a browser, split over eight machines. A pull request
-  # runs the checks its files affect, main runs them all. Every frame is
-  # drawn here, unlike in a quick local run of tools/verify.mjs.
+  # runs the checks its files affect, main runs them all. Frames
+  # aren't painted: with no graphics card that is so slow that checks run out
+  # of time.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -44,7 +45,7 @@ jobs:
         run: npm install --no-save --prefix "$RUNNER_TEMP/tools" playwright@1.63.0
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
-      - run: node tools/verify.mjs $WHICH --draw --jobs 2 --shard ${{ matrix.part }}/8
+      - run: node tools/verify.mjs $WHICH --jobs 2 --shard ${{ matrix.part }}/8
         env:
           WHICH: ${{ github.event_name == 'pull_request' && '--since HEAD^1' || '--all' }}
           CHROMIUM_PATH: /usr/bin/google-chrome

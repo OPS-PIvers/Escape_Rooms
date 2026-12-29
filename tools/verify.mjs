@@ -7,7 +7,7 @@
 //
 //   --list      say what would run, and stop
 //   --fresh     run again even what already passed on these same files
-//   --draw      paint every frame, as GitHub does (slower)
+//   --draw      paint every frame (slower; a busy machine may run out of time)
 //   --jobs 4    how many run at once (default: what the machine can hold)
 //   --shard 2/6 only that share of the list (GitHub splits it over machines)
 //   --since x   what counts as changed: since commit x (default origin/main)
