@@ -21,18 +21,21 @@ const plain = [
   "verify_second_copy_logic.mjs",
   "verify_lesson_links.mjs",
   "verify_builder_csv.mjs",
+  "verify_builder_paste.mjs",
+  "verify_guides.mjs",
   "verify_score_codes.mjs",
+  "verify_steady.mjs",
 ];
 const roomOf = { archive: "archive", lesson: "lesson", afterlight: "afterlight", media: "media", second: "second_copy" };
 
 /** The checks that need no browser, no server and no install. */
 export const quick = plain.map((file) => {
   const name = file.slice(7, -4);
-  const room = /links|csv|files|score/.test(name) ? null : roomOf[name.split("_")[0]];
-  return { name, run: [file], rooms: room ? [room] : [], also: /links|csv/.test(name) ? ["builder.html"] : [], seconds: 4 };
+  const room = /links|csv|paste|guides|files|score|steady/.test(name) ? null : roomOf[name.split("_")[0]];
+  return { name, run: [file], rooms: room ? [room] : [], also: /links|csv|paste/.test(name) ? ["builder.html"] : name === "guides" ? ["guide.html", "assets/js/archive.js"] : [], seconds: 4 };
 });
 
-const builder = ["builder.html", "assets/js/archivePack.js"];
+const builder = ["builder.html", "guide.html", "assets/js/builder/page.js", "assets/js/builder/paste.js", "assets/js/archivePack.js"];
 const page = (name, seconds, rooms, more = {}) => ({ name, run: ["verify_" + name + ".cjs", "BASE"], rooms: [rooms].flat(), seconds, browser: true, ...more });
 const night = { ARCHIVE_URL: "BASEarchive.html", ARCHIVE_ROOT: "BASE" };
 const lab = (name, seconds, env) => ({
@@ -81,6 +84,8 @@ export const browser = [
   page("media_side_b", 10, "media"),
   page("media_menu", 7, "media"),
   page("media_builder", 17, "media", { also: builder }),
+  { name: "archive_lesson", run: ["verify_archive.cjs"], rooms: ["archive"], seconds: 60, browser: true, env: { ...night, ARCHIVE_TEST: "desktop", ARCHIVE_LESSON: "layered" } },
+  page("lesson_cards", 25, ["lesson", "media", "second_copy"], { also: builder }),
   page("builder_missions", 10, [], { also: builder }),
   page("second_copy_builder", 20, "second_copy", { also: builder }),
   page("starter", 6, "starter", { also: ["assets/js/archivePack.js"] }),

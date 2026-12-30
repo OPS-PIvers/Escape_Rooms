@@ -1,5 +1,7 @@
 import { lookSetting } from "./kit/look.js";
 import { readAloud, textOf } from "./kit/readAloud.js";
+import { explain } from "./kit/explain.js";
+import { loadMessage } from "./kit/steady.js";
 import { scoreCode, scorePanel } from "./kit/scoreCode.js";
 import { createView } from "./archiveView.js";
 import {
@@ -30,6 +32,7 @@ import { said } from "./archiveVoice.js";
 import { decoys, sights } from "./archiveLooks.js";
 import {
   findLesson,
+  canStrike,
   lessonKey,
   locks,
   lockNames,
@@ -280,8 +283,7 @@ function slip(lock, onSet, below = false) {
     figures.forEach(
       (b) => (b.onclick = () => choose(Number(b.dataset.figure))),
     );
-    const struck = v.answers.filter((a) => a.struck).length;
-    if (!hidden && left > 0 && struck < 2) {
+    if (!hidden && left > 0 && canStrike(v.answers)) {
       const help = document.createElement("button");
       help.className = "slip-hint";
       help.textContent = "Cross out a wrong answer (" + left + " left)";
@@ -334,11 +336,13 @@ function slip(lock, onSet, below = false) {
     sound("busy");
     save();
     tick();
-    render(
-      "Wrong figure. The ward holds and Ada’s slip is re-ciphered." +
-        (s.untimed ? "" : " Dawn comes " + minutes(result.penalty) + " sooner.") +
-        (result.flagged ? " Slow down and read it properly." : ""),
-    );
+    const cost = s.untimed ? "" : " Dawn comes " + minutes(result.penalty) + " sooner.";
+    const note = "Wrong figure. The ward holds and Ada’s slip is re-ciphered." +
+      cost +
+      (result.flagged ? " Slow down and read it properly." : "");
+    if (!result.missed.w) return render(note);
+    voice.stop();
+    explain(box, result.missed, cost, () => render());
   }
   render();
 }
@@ -394,7 +398,7 @@ function lastSlips(then) {
 // The code a student hands in. No ending yet: the score so far.
 function scoreCard(ending) {
   if (!lesson) return "";
-  return scorePanel(scoreCode({ room: "archive.html", lesson, quiz: s.quiz, ending, hints: s.hintLog.length, seconds: s.elapsed }), !!ending);
+  return scorePanel(scoreCode({ room: "archive.html", lesson, quiz: s.quiz, ending, hints: s.hintLog.length, seconds: s.elapsed }), !!ending, lesson.form);
 }
 function scorePage() {
   show("Score code", scoreCard(), "journal paused", "Night Shift");
@@ -429,7 +433,9 @@ function lessonReport() {
               m.tries +
               (m.tries === 1 ? " try" : " tries") +
               (m.right ? "" : " &nbsp;·&nbsp; not yet answered") +
-              "</span></li>",
+              "</span>" +
+              (m.why ? "<p>" + escapeHTML(m.why) + "</p>" : "") +
+              "</li>",
           )
           .join("") +
         "</ol>"
@@ -2119,8 +2125,7 @@ async function load() {
     console.error(error);
     failed = true;
     $("#fresh")?.remove();
-    const message =
-      "The office couldn’t load. Use a WebGL browser and make sure all game files are available.";
+    const message = loadMessage(error, "The office couldn’t load. Use a WebGL browser and make sure all game files are available.");
     $("#load").textContent = message;
     status.textContent = message;
     meter.classList.remove("busy");

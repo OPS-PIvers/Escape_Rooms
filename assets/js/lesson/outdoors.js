@@ -5,6 +5,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { getAnisotropy } from "../kit/craft.js";
 import { asset } from "../archiveModel.js";
+import { steady } from "../kit/steady.js";
 
 // The sun is half a degree wide, so a shadow is crisp where it leaves its
 // post and soft by the time it has crossed the yard. First find how far off
@@ -117,9 +118,8 @@ export async function picture(name, colour = true) {
 // Read the school's model: see art/last_lesson/yard/bake.py for how it is
 // written. Every column is stored as the step from one value to the next.
 export async function loadSchool() {
-  const res = await fetch(asset("assets/lesson/school/school.bin"));
-  if (!res.ok) throw new Error("Missing school model");
-  const buffer = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const file = await steady(asset("assets/lesson/school/school.bin"));
+  const buffer = await new Response(file.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   const long = new DataView(buffer).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, long)));
   let at = 4 + long;

@@ -45,7 +45,7 @@ async function run() {
     assert.equal(await p.locator("h1").textContent(), "Mission Builder: Night Shift");
     assert.equal(await p.locator("#modeSelect").inputValue(), "layered");
     assert.equal(await p.locator("#minutesSelect").inputValue(), "60");
-    assert.match(await p.locator("#poolNote").textContent(), /0 of at least 4/);
+    assert.match(await p.locator("#poolNote").textContent(), /^0 of at least 4/);
     await p.selectOption("#modeSelect", "quick");
     assert.equal(await p.locator("#minutesSelect").inputValue(), "45");
     await p.selectOption("#modeSelect", "layered");
@@ -53,7 +53,7 @@ async function run() {
 
     // Too few questions: the builder warns but still works.
     await p.fill("#csvInput", csv.split("\n").slice(0, 6).join("\n"));
-    await p.click("text=Import Questions");
+    await p.click("#importButton");
     assert.match(await p.locator("#poolNote").textContent(), /^5 questions.*Add 7 more/);
     assert.ok(await p.locator("#poolNote.warn").isVisible());
     await p.evaluate(() => {
@@ -61,7 +61,7 @@ async function run() {
       renderList();
     });
     await p.fill("#csvInput", csv);
-    await p.click("text=Import Questions");
+    await p.click("#importButton");
     assert.equal(await p.locator("#qCount").textContent(), "12");
     assert.match(await p.locator("#poolNote").textContent(), /^12 questions\. Enough/);
     // Question text is shown as text, never as markup.
@@ -69,7 +69,7 @@ async function run() {
     await p.fill("#lessonTitle", "Test lesson");
 
     // A share link survives non-ASCII text.
-    await p.click("text=Generate Share Link");
+    await p.click("#copyLink");
     const link = await p.locator("#outputLink").textContent();
     assert.ok(link.startsWith(root + "archive.html?data="));
     const game = await context.newPage();
@@ -86,7 +86,7 @@ async function run() {
     // The offline download.
     const [download] = await Promise.all([
       p.waitForEvent("download", { timeout: 120000 }),
-      p.click("#downloadButton"),
+      p.evaluate(() => document.getElementById("downloadButton").click()),
     ]);
     assert.equal(download.suggestedFilename(), "Test-lesson.html");
     await download.saveAs(out);

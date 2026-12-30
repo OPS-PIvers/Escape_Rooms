@@ -27,7 +27,7 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await ready();
   await p.fill("#lessonTitle", "Unit 3: Cells");
   await p.fill("#csvInput", csv("Bio", 12));
-  await p.click("text=Import Questions");
+  await p.click("#importButton");
   assert.equal(await count(), "12");
   assert.match(p.url(), /&mission=/, "the address names the mission");
   const cells = p.url();
@@ -52,7 +52,7 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await ready();
   assert.deepEqual(await questions(), want, "a refresh brings the questions back");
   assert.equal(await p.inputValue("#lessonTitle"), "Unit 3: Cells");
-  await p.click("text=Generate Share Link");
+  await p.click("#copyLink");
   const link = await p.locator("#outputLink").textContent();
   const sent = [...want];
 
@@ -83,6 +83,12 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   const sheet = readFileSync(await file.path(), "utf8");
   assert.match(sheet, /\n"Bergstrom, Theo",1,2,0,1,No,/);
 
+  // Rows out of a form's response sheet read the same way.
+  assert.deepEqual(
+    await p.evaluate(async (code) => (await import("./assets/js/builder/results.js")).readClass("Timestamp\tEmail Address\tScore code\n12/30/2026 10:14:05\tana@example.com\t" + code).map((r) => [r.name, r.finished]), codes[1]),
+    [["ana@example.com", true]],
+  );
+
   // A typo fixed after class changes the questions, but not the results. The
   // old link goes, so nobody shares it by mistake.
   await p.evaluate(() => editQuestion(0));
@@ -100,7 +106,7 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await twin.goto(cells);
   await twin.locator("#classResults").waitFor();
   await twin.fill("#csvInput", csv("More", 3));
-  await twin.click("text=Import Questions");
+  await twin.click("#importButton");
   await p.waitForFunction((n) => questions.length === n, want.length + 3);
   await p.fill("#lessonTitle", "Unit 3: Cells ");
   await twin.waitForTimeout(150);
@@ -114,7 +120,7 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await ready();
   assert.equal(await count(), "0");
   await p.fill("#csvInput", csv("Rocks", 5));
-  await p.click("text=Import Questions");
+  await p.click("#importButton");
   assert.deepEqual((await showResults()).heads, ["The Ghost Print Job: Unit 3: Cells"]);
   await p.click("text=Open this mission");
   await p.waitForURL(cells);
@@ -143,6 +149,48 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   assert.equal(await q.evaluate(() => missionStore.inRoom("media.html").length), 1, "the same link twice is one mission");
   assert.equal(await q.inputValue("#lessonTitle"), "Unit 3: Cells");
 
+  // A pasted quiz: the answer it can't find is picked in the list, an
+  // explanation comes along, and nothing is shared until every question is ready.
+  await q.goto(root + "builder.html?room=lesson.html");
+  await q.locator("#classResults").waitFor();
+  const quiz = [1, 2, 3, 4].map((n) => `${n}. Question ${n}?\nA) One\nB) Two\n${n === 3 ? "" : "Answer: B\nExplanation: Because of " + n + "."}`).join("\n\n");
+  await q.fill("#csvInput", quiz);
+  await q.click("#importButton");
+  assert.match(await q.textContent("#importStatus"), /4 questions added.*right answer for 1 question/);
+  await q.click("#copyLink");
+  assert.match(await q.textContent("#shareStatus"), /1 question.*needs fixing/);
+  assert.ok(!(await q.isVisible("#linkContainer")));
+  await q.click("#nextFix");
+  await q.check('#question-2 input[type="radio"] >> nth=0');
+  assert.ok(!(await q.isVisible("#nextFix")));
+  // Deleting can be undone, and pasting the same quiz twice adds nothing.
+  await q.click('[aria-label="Delete question 1"]');
+  assert.equal(await q.textContent("#qCount"), "3");
+  await q.click("#goneNote button");
+  await q.fill("#csvInput", quiz);
+  await q.click("#importButton");
+  assert.match(await q.textContent("#importStatus"), /^0 questions added. 4 questions were already/);
+  // The teacher's own form goes in the link. Other sites don't.
+  await q.click("#formSetup summary");
+  for (const wrong of ["https://example.com/forms/d/e/x/viewform?entry.1=CODE", "https://docs.google.com/forms/d/e/abc/viewform", "https://docs.google.com.example.com/forms/d/e/abc/viewform?entry.1=CODE"]) {
+    await q.fill("#formInput", wrong);
+    assert.ok(await q.isVisible("#formNote.bad"), wrong);
+  }
+  await q.fill("#formInput", "https://docs.google.com/forms/d/e/abc/viewform?usp=pp_url&entry.123=CODE");
+  assert.ok(await q.isVisible("#formNote.good"));
+  await q.click("#copyLink");
+  const sentOut = await q.evaluate(() => missionStore.readLink(document.getElementById("outputLink").textContent));
+  assert.match(sentOut.config.form, /entry\.123=CODE/);
+  assert.deepEqual(sentOut.questions.map((x) => [x.o.length, x.c, x.w || ""]), [[2, 1, "Because of 1."], [2, 1, "Because of 2."], [2, 0, ""], [2, 1, "Because of 4."]]);
+
+  // The same questions go to another room as a mission of their own.
+  await q.selectOption("#copyRoomSelect", "science_lab.html");
+  await q.click("#copyRoomButton");
+  await q.waitForURL(/room=science_lab\.html&mission=/);
+  await q.locator("#classResults").waitFor();
+  assert.equal(await q.textContent("#qCount"), "4");
+  assert.match(await q.inputValue("#formInput"), /entry\.123=CODE/);
+
   // The page still builds a mission where storage is switched off.
   const shut = await browser.newContext();
   const r = await shut.newPage();
@@ -151,7 +199,7 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await r.goto(root + "builder.html?room=archive.html");
   await r.locator("#classResults").waitFor();
   await r.fill("#csvInput", csv("Bio", 6));
-  await r.click("text=Import Questions");
+  await r.click("#importButton");
   assert.equal(await r.locator("#qCount").textContent(), "6");
   assert.deepEqual(errors, []);
   await browser.close();

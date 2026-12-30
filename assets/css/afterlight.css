@@ -379,3 +379,8 @@ header #read-aloud{display:inline-flex;align-items:center;gap:6px;width:auto;min
 .finish-code h3{margin-top:0}
 .finish-code .code{font:700 1.5rem/1.35 ui-monospace,"Courier New",monospace;letter-spacing:.05em;user-select:all}
 .finish-code button{margin:8px 0}
+.finish-code .submit-score{display:inline-block;margin:8px 6px;padding:11px 20px;border-radius:6px;background:#1f5f3a;color:#fff;font-weight:700;text-decoration:none}
+.finish-code .submit-score:is(:hover,:focus-visible){background:#28784a}
+.why .slip-q{font:1rem/1.4 Letter,Georgia,serif;opacity:.8;margin:.4em 0 .6em}
+.why .why-text{font:1.12rem/1.45 Letter,Georgia,serif}
+.why .why-cost{color:#8a3924;margin-top:9px}

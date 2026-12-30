@@ -42,16 +42,17 @@ const csv = ["Topic,Question,Option 1,Option 2,Option 3,Option 4,Correct Answer 
   await p.click("#museumQuestions");
   assert.equal(await p.locator("#qCount").textContent(), "16", "and never twice");
   await p.fill("#csvInput", csv);
-  await p.click("text=Import Questions");
+  await p.click("#importButton");
   assert.equal(await p.locator("#qCount").textContent(), "18");
   assert.match(await p.locator("#poolNote").textContent(), /Enough for all 2 locks/);
   await p.fill("#lessonTitle", "Railroads review");
 
   // The share link opens the lesson with its settings on the start screen.
-  await p.click("text=Generate Share Link");
+  await p.click("#copyLink");
   const link = await p.locator("#outputLink").textContent();
-  assert.ok(link.startsWith(root + "second_copy.html?data="), link);
-  const sent = JSON.parse(Buffer.from(decodeURIComponent(link.split("?data=")[1]), "base64").toString("utf8"));
+  // Long lessons travel after a #, which has no length limit.
+  assert.match(link.replace(root, ""), /^second_copy\.html[?#]data=/);
+  const sent = JSON.parse(Buffer.from(decodeURIComponent(link.split(/[?#]data=/)[1]), "base64").toString("utf8"));
   assert.deepEqual(sent.config, { mode: "layered", minutes: 45, title: "Railroads review", galleries: ["g3", "g5"] });
   assert.equal(sent.questions.length, 18);
 
@@ -79,7 +80,7 @@ const csv = ["Topic,Question,Option 1,Option 2,Option 3,Option 4,Correct Answer 
   assert.equal(await p.locator("#minutesSelect").inputValue(), "45");
 
   // The offline download.
-  const [download] = await Promise.all([p.waitForEvent("download", { timeout: 180000 }), p.click("#downloadButton")]);
+  const [download] = await Promise.all([p.waitForEvent("download", { timeout: 180000 }), p.evaluate(() => document.getElementById("downloadButton").click())]);
   assert.equal(download.suggestedFilename(), "Railroads-review.html");
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "museum-")), "museum.html");
   await download.saveAs(file);

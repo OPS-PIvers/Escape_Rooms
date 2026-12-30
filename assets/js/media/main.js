@@ -14,12 +14,14 @@ import { calls, nextCall } from "./radio.js";
 import { records, bundles, edition, newProof, proofCase, resolution, replies, dispositionNames, instructions, cue } from "./proof.js";
 import { lookSetting } from "../kit/look.js";
 import { readAloud, textOf } from "../kit/readAloud.js";
+import { explain } from "../kit/explain.js";
+import { loadMessage } from "../kit/steady.js";
 import { scoreCode, scorePanel } from "../kit/scoreCode.js";
 import { createView } from "./view.js";
 import { turned, EAST, wheelX } from "./walk.js";
 import { makeCase, newGame, readGame, saveGame, useGameKey, THEO } from "./case.js";
 import { COLS, ROWS, GAP_COLS, GAP_ROW, U, VIEW, outline, picture, pieceFront } from "./jigsaw.js";
-import { findLesson, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
+import { findLesson, canStrike, lessonKey, newQuiz, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, pageSix, looks, trail, secretsList, itemNames, esc, endings, endingOf, evidence, blanks, statement, wrongBlanks, accused, bracelet, goal, search, HERE } from "./story.js";
 import { audition, audible, stopTape, sound, speak, hush, toggleSound, startSound } from "./sound.js";
 import { asset } from "../archiveModel.js";
@@ -245,8 +247,7 @@ function questionCard(lock, onSet) {
       "</output>";
     const figures = box.querySelectorAll(".slate button");
     figures.forEach((b) => (b.onclick = () => choose(Number(b.dataset.figure))));
-    const struck = v.answers.filter((a) => a.struck).length;
-    if (!hidden && left > 0 && struck < 2) {
+    if (!hidden && left > 0 && canStrike(v.answers)) {
       const help = document.createElement("button");
       help.className = "slip-hint";
       help.textContent = "Cross out a wrong answer (hint · " + left + " left)";
@@ -294,11 +295,13 @@ function questionCard(lock, onSet) {
     sound("locked");
     save();
     tick();
-    render(
-      "Not that one. The card flips over to a different question." +
-        (s.limit ? " The bell comes " + minutesText((result.penalty / s.limit) * PERIOD) + " sooner." : "") +
-        (result.flagged ? " Slow down and read it properly." : ""),
-    );
+    const cost = s.limit ? " The bell comes " + minutesText((result.penalty / s.limit) * PERIOD) + " sooner." : "";
+    const note = "Not that one. The card flips over to a different question." +
+      cost +
+      (result.flagged ? " Slow down and read it properly." : "");
+    if (!result.missed.w) return render(note);
+    voice.stop();
+    explain(box, result.missed, cost, () => render());
   }
   render();
 }
@@ -358,7 +361,7 @@ function lastCards(then) {
 // The code a student hands in. No ending yet: the score so far.
 function scoreCard(ending) {
   if (!lesson) return "";
-  return scorePanel(scoreCode({ room: "media.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending);
+  return scorePanel(scoreCode({ room: "media.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending, lesson.form);
 }
 function scorePage() {
   show("Score code", scoreCard(), "journal paused", "The Ghost Print Job");
@@ -393,7 +396,9 @@ function lessonReport() {
               m.tries +
               (m.tries === 1 ? " try" : " tries") +
               (m.right ? "" : " &nbsp;·&nbsp; not yet answered") +
-              "</span></li>",
+              "</span>" +
+              (m.why ? "<p>" + esc(m.why) + "</p>" : "") +
+              "</li>",
           )
           .join("") +
         "</ol>"
@@ -2623,7 +2628,7 @@ async function load() {
     console.error(error);
     failed = true;
     $("#fresh")?.remove();
-    const message = "The media center couldn’t load. Use a browser with WebGL and make sure all the game files are available.";
+    const message = loadMessage(error, "The media center couldn’t load. Use a browser with WebGL and make sure all the game files are available.");
     $("#load").textContent = message;
     status.textContent = message;
     meter.classList.remove("busy");

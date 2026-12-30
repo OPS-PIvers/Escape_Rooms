@@ -67,6 +67,14 @@ Every room uses the same look controls (`assets/js/kit/look.js`). To flip up and
 
 Smooth, under Picture in the pause menu, softens the picture on a slow computer until walking is fluid. Sharp keeps full detail. **Read aloud** on any card reads it in the browser's own voice.
 
+### For teachers
+
+`builder.html?room=<page>` is the mission builder. Paste a quiz in almost any layout (numbered questions with an answer key, starred or bold answers, true or false, a word list, or spreadsheet rows), or copy its prompt into an AI tool and paste back the result. Questions can have two to four options and an explanation, which students read after a wrong answer. A question whose right answer couldn't be found is marked, and one click in the list fixes it. A mission's questions can be copied to another room.
+
+`guide.html?room=<page>` is a teacher guide for each room: a script to read to the class, what each step needs, every ending and questions to discuss. It prints on three or four pages and contains answers.
+
+A teacher can add their own Google Form to a mission: a short-answer question for the code, then the link from **Get pre-filled link** with `CODE` typed in it. Students then get a **Submit score** button that opens the form with their code filled in. Rows copied from the form's response sheet paste straight into Class Results.
+
 ### Teacher results
 
 A mission with questions gives each student a score code on the ending page, and at any time under **Pause → Score code**. Paste the codes from a class into **Class Results** in the builder to see the hardest questions and each student's answers. The code has no name in it and nothing is sent anywhere. The builder keeps missions in the teacher's browser, and opens an old one from the link students were given.

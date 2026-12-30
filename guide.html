@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Guide</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/svg+xml" href="assets/mission.svg">
+    <link rel="stylesheet" href="assets/css/builder.css">
+</head>
+<body class="guide">
+    <header class="top">
+        <div>
+            <img id="roomPicture" alt="">
+            <div class="name">
+                <h1>Teacher Guide</h1>
+                <label id="roomPick">Room <select id="roomSelect"></select></label>
+            </div>
+            <nav aria-label="Teacher guide">
+                <a id="playLink" href="index.html">Play this room</a>
+                <a href="index.html">All rooms</a>
+            </nav>
+        </div>
+    </header>
+    <main id="guide">
+        <p class="note warn answers">This guide contains answers.</p>
+        <div class="actions">
+            <a class="btn btn-primary" id="builderLink" href="builder.html">Build a mission</a>
+            <button type="button" class="btn" id="printButton">Print</button>
+        </div>
+        <section class="launch" aria-labelledby="launchHeading">
+            <h2 id="launchHeading">Read to the class</h2>
+            <p id="launch"></p>
+        </section>
+        <section aria-labelledby="factsHeading">
+            <h2 id="factsHeading">At a glance</h2>
+            <dl id="facts"></dl>
+        </section>
+        <section class="plan" aria-label="Running the class">
+            <div>
+                <h2>Before class</h2>
+                <ul>
+                    <li>Open your mission link on a student Chromebook and walk around for a minute.</li>
+                    <li>Give each student or pair their own device.</li>
+                    <li>Have headphones ready. Spoken lines are also written on screen.</li>
+                    <li>Is your wifi slow? Download the mission as one file in the Mission Builder and share that.</li>
+                </ul>
+            </div>
+            <div>
+                <h2>During class</h2>
+                <ul>
+                    <li>Read aloud is on every card.</li>
+                    <li>Is the picture slow? Select Pause, then Smooth.</li>
+                    <li>Progress saves in the browser. Students can finish tomorrow on the same device.</li>
+                    <li>Is class ending early? Students select Pause, then Score code.</li>
+                </ul>
+            </div>
+            <div>
+                <h2>After class</h2>
+                <ul>
+                    <li>Collect the score codes on paper or with a Google Form.</li>
+                    <li>Paste them into <a id="resultsLink" href="builder.html#classResults">Class Results</a>.</li>
+                    <li>Reteach the questions at the top of the list. Those were missed most.</li>
+                </ul>
+            </div>
+        </section>
+        <section aria-labelledby="stepsHeading">
+            <h2 id="stepsHeading">Step by step</h2>
+            <p id="varies"></p>
+            <table class="results steps">
+                <thead><tr><th scope="col">Step</th><th scope="col">Where</th><th scope="col">What to do</th></tr></thead>
+                <tbody id="steps"></tbody>
+            </table>
+        </section>
+        <section id="moreSection" aria-labelledby="moreHeading">
+            <h2 id="moreHeading">Extra discoveries</h2>
+            <p>Students can finish without these. They lead to more endings.</p>
+            <dl id="more"></dl>
+        </section>
+        <section aria-labelledby="endingsHeading">
+            <h2 id="endingsHeading">Endings</h2>
+            <table class="results steps">
+                <thead><tr><th scope="col">Ending</th><th scope="col">How to reach it</th></tr></thead>
+                <tbody id="endings"></tbody>
+            </table>
+        </section>
+        <section aria-labelledby="talkHeading">
+            <h2 id="talkHeading">Discuss afterwards</h2>
+            <ul id="talk"></ul>
+        </section>
+    </main>
+    <script src="assets/js/guide/guides.js"></script>
+    <script src="assets/js/guide/page.js"></script>
+</body>
+</html>

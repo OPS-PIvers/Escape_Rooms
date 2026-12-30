@@ -8,10 +8,12 @@ import { investigation } from "./darkroom.js";
 import { correctionText, plateEnding } from "./plates.js";
 import { lookSetting } from "../kit/look.js";
 import { readAloud, textOf } from "../kit/readAloud.js";
+import { explain } from "../kit/explain.js";
+import { loadMessage } from "../kit/steady.js";
 import { scoreCode, scorePanel } from "../kit/scoreCode.js";
 import { createView } from "./view.js";
 import { turnRings, makeCase, newGame, readGame, saveGame, useGameKey, deskLabel, roman, wrongLetter, brickFace, START, NIGHT } from "./case.js";
-import { findLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
+import { findLesson, canStrike, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, catalogue, keepsake, looks, trail, photoTrail, numerals, secretsList, itemNames, esc, endings, endingOf } from "./story.js";
 import { sound, toggleSound, startSound } from "./sound.js";
 import { playPiano, whistle } from "./piano.js";
@@ -197,8 +199,7 @@ function questionCard(lock, onSet) {
       "</output>";
     const figures = box.querySelectorAll(".slate button");
     figures.forEach((b) => (b.onclick = () => choose(Number(b.dataset.figure))));
-    const struck = v.answers.filter((a) => a.struck).length;
-    if (!hidden && left > 0 && struck < 2) {
+    if (!hidden && left > 0 && canStrike(v.answers)) {
       const help = document.createElement("button");
       help.className = "slip-hint";
       help.textContent = "Cross out a wrong answer (hint · " + left + " left)";
@@ -247,11 +248,13 @@ function questionCard(lock, onSet) {
     sound("locked");
     save();
     tick();
-    render(
-      "Try a different question." +
-        (s.limit ? " Dawn comes " + minutesText(result.penalty) + " sooner." : "") +
-        (result.flagged ? " Slow down and read it properly." : ""),
-    );
+    const cost = s.limit ? " Dawn comes " + minutesText(result.penalty) + " sooner." : "";
+    const note = "Try a different question." +
+      cost +
+      (result.flagged ? " Slow down and read it properly." : "");
+    if (!result.missed.w) return render(note);
+    voice.stop();
+    explain(box, result.missed, cost, () => render());
   }
   render();
 }
@@ -340,7 +343,7 @@ function finishCards(then) {
 // The code a student hands in. No ending yet: the score so far.
 function scoreCard(ending) {
   if (!lesson) return "";
-  return scorePanel(scoreCode({ room: "lesson.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending);
+  return scorePanel(scoreCode({ room: "lesson.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending, lesson.form);
 }
 function scorePage() {
   show("Score code", scoreCard(), "journal paused", "The Last Lesson");
@@ -377,7 +380,9 @@ function lessonReport() {
               m.tries +
               (m.tries === 1 ? " try" : " tries") +
               (m.right ? "" : " &nbsp;·&nbsp; not yet answered") +
-              "</span></li>",
+              "</span>" +
+              (m.why ? "<p>" + esc(m.why) + "</p>" : "") +
+              "</li>",
           )
           .join("") +
         "</ol>"
@@ -2131,7 +2136,7 @@ async function load() {
     console.error(error);
     failed = true;
     $("#fresh")?.remove();
-    const message = "The school couldn’t load. Use a browser with WebGL and make sure all the game files are available.";
+    const message = loadMessage(error, "The school couldn’t load. Use a browser with WebGL and make sure all the game files are available.");
     $("#load").textContent = message;
     status.textContent = message;
     meter.classList.remove("busy");

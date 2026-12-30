@@ -48,7 +48,7 @@ function rows(text) {
 
 // 1 to 4, A to D, or the right option typed out. Returns 0 to 3, or -1.
 function rightOption(cell, options) {
-  if (/^[1-4]$/.test(cell)) return Number(cell) - 1;
+  if (/^[1-4]$/.test(cell)) return Number(cell) <= options.length ? Number(cell) - 1 : -1;
   if (!cell || /^\d+$/.test(cell)) return -1;
   const same = options.flatMap((o, i) => (o.toLowerCase() === cell.toLowerCase() ? [i] : []));
   const letter = "abcd".indexOf(cell.toLowerCase());
@@ -65,6 +65,8 @@ function readQuestions(text) {
     if (i === 0 && /^topic/i.test(cells[0]) && /^question/i.test(cells[1] ?? "")) return;
     const [t, q, ...rest] = cells;
     const o = rest.slice(0, 4);
+    // Two or three options are fine: the empty ones come last.
+    while (o.length > 2 && !o.at(-1)) o.pop();
     const c = rightOption(rest[4] ?? "", o);
     const why =
       torn ? "has a quote mark with no partner"
@@ -80,5 +82,6 @@ function readQuestions(text) {
   });
   return { questions, skipped };
 }
+globalThis.csvRows = rows;
 return readQuestions;
 })();
