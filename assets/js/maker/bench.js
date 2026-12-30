@@ -98,7 +98,7 @@ export function bench(thing, { right, wrong, state, sound, wake = false }) {
   const shape = () => {
     const width = canvas.parentElement?.clientWidth || 600;
     const aspect = W / H;
-    const height = Math.round(Math.min(width / aspect, innerHeight * 0.47, 520));
+    const height = Math.round(Math.min(width / aspect, innerHeight * 0.45, 520));
     renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     renderer.setSize(width, height);
     camera.aspect = width / height;

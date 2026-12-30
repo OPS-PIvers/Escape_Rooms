@@ -1188,7 +1188,7 @@ window.play = {
       live.view.mark();
       return true;
     }
-    const stand = spot ? spot.stand : standFor(thing.at.p, thing.at.n, { cells: flood(live, { ...player }), objects: solids(live.view.scene), camera, eye: camera.position.y });
+    const stand = spot ? spot.stand : standFor(thing.at.p, thing.at.n, { cells: flood(live, { ...player }), objects: solids(live.view.scene), camera, eye: camera.position.y }, thing.at?.look === "device" ? (thing.at.turn ?? 0) : null);
     if (!stand) return false;
     Object.assign(player, { feet: 0 }, aimAt(stand, spot ? spot.look : thing.at.p, camera.position.y));
     live.view.mark();

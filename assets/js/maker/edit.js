@@ -168,7 +168,7 @@ export function attach(room) {
         return;
       }
       if (thing.at.eye) return look({ ...aimAt([thing.at.eye[0], thing.at.eye[2]], thing.at.p, thing.at.eye[1]) });
-      const stand = standFor(thing.at.p, thing.at.n, survey());
+      const stand = standFor(thing.at.p, thing.at.n, survey(), thing.at.look === "device" ? (thing.at.turn ?? 0) : null);
       if (stand) look(aimAt(stand, thing.at.p, eye));
     },
     // How far the pieces of a painted word slide apart. Near 0 is a flat wall.

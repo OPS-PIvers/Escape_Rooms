@@ -473,18 +473,18 @@ const makers = {
     };
     const pans = [pan(-1), pan(1)];
     const load = add(pans[0].p, new T.Group(), 0, -pans[0].drop + 0.05, 0);
-    add(load, mesh(softBox(0.98, 0.72, 0.5, 0.05), standard(0x8d6b45, 0, 0.85)), 0, 0.36, 0).castShadow = true;
-    add(load, plate(lock.load || String(lock.goal), 0.9, 0.5, { big: 64, small: 20, align: "center", depth: 0.02 }), 0, 0.38, 0.26);
+    add(load, mesh(softBox(1.3, 0.92, 0.5, 0.05), standard(0x8d6b45, 0, 0.85)), 0, 0.46, 0).castShadow = true;
+    add(load, plate(lock.load || String(lock.goal), 1.2, 0.76, { big: 72, small: 26, align: "center", depth: 0.02 }), 0, 0.47, 0.26);
     const most = Math.max(...weights, 1);
-    const spread = Math.min(0.7, (w - 0.7) / Math.max(1, weights.length));
+    const spread = Math.min(0.8, (w - 0.6) / Math.max(1, weights.length));
     const lumps = weights.map((v, i) => {
       const s = 0.62 + 0.38 * Math.cbrt(v / most);
       const it = { v, on: false, s, g: add(g, new T.Group()) };
-      const hgt = 0.46 * s,
-        r = 0.27 * s;
+      const hgt = 0.54 * s,
+        r = 0.33 * s;
       const body = add(it.g, mesh(lathe([[0, 0], [r, 0], [r * 1.04, 0.03], [r, hgt * 0.72], [r * 0.45, hgt * 0.84], [r * 0.3, hgt], [r * 0.5, hgt * 1.12], [r * 0.3, hgt * 1.26], [0, hgt * 1.28]], 40), paint.steel()));
       body.castShadow = true;
-      const tag = add(it.g, plate(String(v), Math.max(0.3, r * 1.3), 0.23, { big: 40, small: 14, align: "center", depth: 0.015 }), 0, hgt * 0.36, r * 1.0);
+      const tag = add(it.g, plate(String(v), 0.52, 0.34, { big: 62, small: 26, align: "center", depth: 0.015 }), 0, hgt * 0.36, r * 1.12);
       tag.castShadow = false;
       it.home = new T.Vector3((i - (weights.length - 1) / 2) * spread, -h / 2 + 0.31, 0.78);
       it.at = it.home.clone();
@@ -494,7 +494,7 @@ const makers = {
     let free = false,
       tilt = 0;
     const total = () => lumps.filter((it) => it.on).reduce((a, it) => a + it.v, 0);
-    const spotOn = (k, n) => new T.Vector3(((k % 4) - (Math.min(4, n) - 1) / 2) * 0.33, -pans[1].drop + 0.05, k > 3 ? 0.24 : 0.02);
+    const spotOn = (k, n) => new T.Vector3(((k % 4) - (Math.min(4, n) - 1) / 2) * 0.42, -pans[1].drop + 0.05, k > 3 ? 0.34 : 0.02);
     const to = new T.Vector3();
     return {
       ...box,

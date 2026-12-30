@@ -87,14 +87,17 @@ export function seat(stage, spot, { cells, objects, camera, eye }) {
   return { stand: best.stand.map(r), look: best.look.map(r) };
 }
 // The closest place to stand for a point on a surface, or null if there is none.
-export function standFor(p, n, { cells, objects, camera, eye }) {
+export function standFor(p, n, { cells, objects, camera, eye }, turn = null) {
+  // A machine on a table has a front too.
+  const flat = Math.abs(n[1]) > 0.7,
+    front = flat && turn !== null ? [Math.sin(turn), 0, Math.cos(turn)] : n;
   const target = new T.Vector3(...p).addScaledVector(new T.Vector3(...n), 0.03),
     from = new T.Vector3();
   const near = cells
     .map((c) => ({ c, d: Math.hypot(c.x - p[0], c.z - p[2]) }))
     .filter((k) => Math.hypot(k.d, p[1] - eye) < 2.4 && (k.d > 0.35 || Math.abs(n[1]) > 0.7))
     // About a step away, and as square to a wall as the furniture allows.
-    .map((k) => ({ ...k, off: Math.abs(k.d - 1.1) + (Math.abs(n[1]) > 0.7 ? 0 : 0.8 * (1 - ((k.c.x - p[0]) * n[0] + (k.c.z - p[2]) * n[2]) / k.d)) }))
+    .map((k) => ({ ...k, off: Math.abs(k.d - 1.1) + (flat && front === n ? 0 : 0.8 * (1 - ((k.c.x - p[0]) * front[0] + (k.c.z - p[2]) * front[2]) / k.d)) }))
     .sort((a, b) => a.off - b.off);
   for (const { c } of near.slice(0, 50)) {
     from.set(c.x, eye, c.z);
