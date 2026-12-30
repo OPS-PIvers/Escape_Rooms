@@ -687,5 +687,10 @@ export async function createView({
     eye = crouch ? 0.776 : 1.475;
     dirty = true;
   }
-  return { apply, settle, mark, examine, capture, decoy, quality, teleport };
+  return {
+    apply, settle, mark, examine, capture, decoy, quality, teleport, pose, parts, camera, scene,
+    get player() {
+      return player;
+    },
+  };
 }

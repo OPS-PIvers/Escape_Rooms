@@ -207,6 +207,24 @@ export function packArchive({ base, lesson, progress = () => {} }) {
   });
 }
 
+// A mission from the Room Maker, with the one room it plays in.
+export function packMission({ base, mission, picture, progress = () => {} }) {
+  const files = { "archive.html": roomAssets, "lesson.html": lessonAssets, "media.html": mediaAssets, "science_lab.html": afterlightAssets, "second_copy.html": secondCopyAssets }[mission.room]
+    // The rooms' own recordings belong to their own stories.
+    .filter(([, type]) => type !== "audio/mpeg");
+  return packRoom({
+    base,
+    page: "play.html",
+    entry: "assets/js/maker/play.js",
+    css: "assets/css/play.css",
+    assets: files.some(([path]) => path === picture) ? files : [...files, [picture, "image/webp"]],
+    licenses: mission.room === "archive.html" ? licenses : undefined,
+    data: mission,
+    prefix: "maker/",
+    progress,
+  });
+}
+
 // page: the HTML file. entry: its module script. css: an optional linked
 // style sheet, or a list of them, inlined with any fonts or images they
 // refer to. assets:

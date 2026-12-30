@@ -27,6 +27,7 @@ export const ROOMS = [
   { page: "media.html", name: "The Ghost Print Job", endings: ["Twenty Years Late", "Case Closed", "Wrong Number", "The Bell", "For Kay Only", "Both Sides Now", "Dead Air", "The Weather Instead", "Two Signatures", "Roll Credits", "Two O’Clock", "Both Mics Live", "Your Move", "Return to Sender"] },
   { page: "science_lab.html", name: "Afterlight", endings: ["The long tow", "A private light", "The wrong name", "A flaw in the pour", "Point down", "On the public record", "Both sides of the tape", "The winter mooring", "A watch of two", "Not proven"] },
   { page: "second_copy.html", name: "The Second Copy", endings: ["The Second Copy", "Half the Story", "It Put Itself Away", "Escorted", "Wrong Copy", "Left on the Cart", "The Alarm", "Closing Time"] },
+  { page: "play.html", name: "Room Maker", endings: ["Finished"] },
 ];
 
 const hash = (list) => {

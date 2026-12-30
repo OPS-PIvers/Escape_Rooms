@@ -841,6 +841,9 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     pose,
     parts,
     camera,
+    scene,
+    // Shows every gallery until the next frame, to measure them.
+    seeAll: () => seeFrom.all(),
     // For tests: draw once now, even with the loop idle, and with every
     // room if asked.
     draw({ all = false } = {}) {

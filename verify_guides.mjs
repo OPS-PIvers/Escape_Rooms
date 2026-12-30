@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { ROOMS } from "./assets/js/kit/scoreCode.js";
+import { ROOMS as EVERY } from "./assets/js/kit/scoreCode.js";
+// A Room Maker mission is the teacher's own, so its guide is its answer key.
+const ROOMS = EVERY.filter((r) => r.page !== "play.html");
 const context = { window: {} };
 vm.runInNewContext(readFileSync("assets/js/guide/guides.js", "utf8"), context);
 // Plain copies, so deepEqual compares values and not realms.

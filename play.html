@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#15181b" />
+    <meta name="robots" content="noindex" />
+    <title>Escape room</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect fill='%2315181b' width='32' height='32' rx='7'/%3E%3Cpath d='M10 15v-4a6 6 0 0 1 12 0v4M8 15h16v11H8z' stroke='%23fff' stroke-width='2.4' fill='none'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="assets/css/play.css" />
+  </head>
+  <body class="menu">
+    <canvas id="room" tabindex="-1" aria-label="The room. Use W A S D to walk, the arrow keys or a drag to look, and E to examine."></canvas>
+    <div id="marks"></div>
+    <main id="welcome">
+      <div id="cover"></div>
+      <div id="start"></div>
+    </main>
+    <div id="hud" hidden>
+      <div id="status">
+        <span id="clock" role="timer" hidden></span>
+        <span id="count"></span>
+        <span id="items" hidden></span>
+      </div>
+      <nav aria-label="Game">
+        <button id="notes" title="Notebook (J)">Notebook</button>
+        <button id="help" title="Hint (H)">Hint</button>
+        <button id="torch" title="Flashlight (F)" aria-pressed="false" hidden>Flashlight</button>
+        <button id="crouch" title="Crouch or stand (C)" aria-pressed="false">Crouch</button>
+        <button id="pause" title="Pause (Esc)">Menu</button>
+      </nav>
+      <div id="reticle" aria-hidden="true"></div>
+      <div id="aim" aria-live="polite" hidden></div>
+      <div id="toast" role="status"></div>
+      <div id="basics">
+        <span class="mouse">Walk: W A S D. Look: drag, or the arrow keys. Examine: click, or E.</span>
+        <span class="touch">Walk with the left pad. Drag to look. Tap to examine.</span>
+      </div>
+      <div class="touch" id="pad" aria-label="Walk"><div id="stick"></div></div>
+      <button class="touch" id="touch-use">Examine</button>
+    </div>
+    <dialog aria-labelledby="title">
+      <article></article>
+      <button id="close" type="button" aria-label="Close" title="Close (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </dialog>
+    <!-- Controls that single rooms look for. A made mission doesn't use them. -->
+    <div hidden>
+      <button id="climb"></button><button id="setdown"></button><div id="focus"></div><div id="prompt"></div>
+      <div id="radio"><p></p></div><button id="yard-back"></button><div id="yard-goal"></div>
+    </div>
+    <script type="module" src="assets/js/maker/play.js"></script>
+  </body>
+</html>

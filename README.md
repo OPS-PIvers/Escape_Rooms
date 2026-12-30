@@ -75,6 +75,12 @@ Smooth, under Picture in the pause menu, softens the picture on a slow computer 
 
 A teacher can add their own Google Form to a mission: a short-answer question for the code, then the link from **Get pre-filled link** with `CODE` typed in it. Students then get a **Submit score** button that opens the form with their code filled in. Rows copied from the form's response sheet paste straight into Class Results.
 
+### Room Maker
+
+`maker.html` lets a teacher write their own mission in any of the five rooms. They walk the room, click an object (or put down a note, envelope, poster or lockbox), and write the clue or lock that it holds. Locks are a number code, a word, multiple choice, put in order, match pairs, arrows, or an item found elsewhere. **Check** says when a mission can't be finished and where the trouble is. A mission can start from a ready-made one for each room, a pasted quiz, or an AI draft (copy the prompt into an AI tool and paste back its answer).
+
+Missions stay in the teacher's browser. Sharing makes one link (`play.html#m=…`), a mission file, or one offline HTML file. There is an answer key to print, and the score codes from students go into the same page. Two to four students can play as a team, each on their own computer with different clues.
+
 ### Teacher results
 
 A mission with questions gives each student a score code on the ending page, and at any time under **Pause → Score code**. Paste the codes from a class into **Class Results** in the builder to see the hardest questions and each student's answers. The code has no name in it and nothing is sent anywhere. The builder keeps missions in the teacher's browser, and opens an old one from the link students were given.
