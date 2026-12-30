@@ -350,6 +350,7 @@ function aiBox() {
   const note = h("p", { class: "note bad", role: "alert", hidden: true }),
     shown = h("textarea", { class: "big", readonly: true, hidden: true, "aria-label": "Prompt" });
   const say = (t) => ((note.hidden = !t), (note.textContent = t));
+  answer.oninput = () => say("");
   const copyIt = btn(
     "Copy the prompt",
     async () => {
@@ -926,11 +927,11 @@ function keyTable() {
   return h(
     "table",
     { class: "key" },
-    h("thead", {}, h("tr", {}, ["", "Where", "Lock", "Question and answer", "What students find"].map((t) => h("th", {}, t)))),
+    h("thead", {}, h("tr", {}, ["", "Where", "Question and answer", "What students find"].map((t) => h("th", {}, t)))),
     h(
       "tbody",
       {},
-      order.map((t, i) => h("tr", {}, h("td", {}, String(i + 1)), h("td", {}, h("b", {}, nameOf(t, stage)), nameOf(t, stage) !== placeOf(t, stage) && [h("br"), placeOf(t, stage)]), h("td", {}, t.lock ? LOCKS[t.lock.kind] : "None"), h("td", {}, t.lock?.kind === "choice" ? h("ol", {}, t.lock.questions.map((q) => h("li", {}, q.q, h("br"), h("b", {}, q.o[q.c])))) : t.lock ? [t.lock.ask && h("p", {}, t.lock.ask), h("b", {}, answerText(t, mission))] : ""), h("td", {}, [t.gives && h("p", {}, "Item: ", h("b", {}, t.gives)), t.text && h("p", {}, t.text), t.pic && h("p", {}, "Picture" + (t.alt ? ": " + t.alt : ""))]))),
+      order.map((t, i) => h("tr", {}, h("td", {}, String(i + 1)), h("td", {}, h("b", {}, nameOf(t, stage)), nameOf(t, stage) !== placeOf(t, stage) && [h("br"), placeOf(t, stage)], t.lock && [h("br"), h("small", {}, LOCKS[t.lock.kind])]), h("td", {}, t.lock?.kind === "choice" ? h("ol", {}, t.lock.questions.map((q) => h("li", {}, q.q, h("br"), h("b", {}, q.o[q.c])))) : t.lock ? [t.lock.ask && h("p", {}, t.lock.ask), h("b", {}, answerText(t, mission))] : ""), h("td", {}, [t.gives && h("p", {}, "Item: ", h("b", {}, t.gives)), t.text && h("p", {}, t.text), t.pic && h("p", {}, "Picture" + (t.alt ? ": " + t.alt : ""))]))),
     ),
   );
 }

@@ -237,13 +237,14 @@ export function nearly(lock, given) {
   });
 }
 // The answer in words, for the answer key and the last hint.
-export function answerText(thing, mission) {
+// short: one spelling of a word, for students.
+export function answerText(thing, mission, short = false) {
   const lock = thing.lock;
   switch (lock?.kind) {
     case "code":
       return lock.answer;
     case "word":
-      return lock.answers.join(" or ");
+      return short ? lock.answers[0] || "" : lock.answers.join(" or ");
     case "choice":
       return lock.questions.map((q) => q.o[q.c] ?? "").join("; ");
     case "order":
@@ -418,7 +419,7 @@ export function hintsFor(mission, thing) {
   if (lock.hint) out.push(lock.hint);
   else if (lock.kind === "item") out.push("You need: " + answerText(thing, mission) + ".");
   else if (from.length) out.push("Read again: " + from.join(", ") + ".");
-  if (lock.kind !== "item") out.push("Answer: " + answerText(thing, mission));
+  if (lock.kind !== "item") out.push("Answer: " + answerText(thing, mission, true));
   return out;
 }
 // Every lock as a question, in the order students meet them, so a class's

@@ -47,7 +47,7 @@ body.building { height: 100dvh; display: flex; flex-direction: column; overflow:
 #panel h2 { margin: 0 0 4px; }
 #panel h3 { margin: 24px 0 6px; }
 #panel h3 + p.hint { margin-bottom: 8px; }
-.story { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; margin-bottom: 4px; }
+.story { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; margin: 18px 0 4px; }
 .story p { color: var(--soft); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .things { list-style: none; margin: 8px 0 0; padding: 0; }
 .things li { border-top: 1px solid var(--line); }
@@ -104,9 +104,9 @@ fieldset.part > legend + * { clear: both; }
 #box #classResults { border: 0; padding: 0; margin: 0; }
 #box #classResults h2 { display: none; }
 #print { display: none; }
-.key { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 15px; }
+.key { font-size: 14px; width: 100%; border-collapse: collapse; margin-top: 12px; }
 .key { table-layout: fixed; }
-.key th:nth-child(1) { width: 30px; } .key th:nth-child(2) { width: 24%; } .key th:nth-child(3) { width: 14%; }
+.key th:nth-child(1) { width: 34px; } .key th:nth-child(2) { width: 22%; } .key th:nth-child(3) { width: 36%; }
 .key th, .key td { text-align: left; vertical-align: top; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 
 @media (max-width: 1100px) {

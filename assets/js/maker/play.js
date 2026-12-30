@@ -445,7 +445,7 @@ function solved(thing) {
   if (lock.kind === "choice") return h("div", { class: "solved" }, prose(lock.ask), lock.questions.map((q) => row(q.q, q.o[q.c])));
   if (lock.kind === "order") return h("div", { class: "solved" }, prose(lock.ask), h("ol", {}, lock.items.map((i) => h("li", {}, i))));
   if (lock.kind === "match") return h("div", { class: "solved" }, prose(lock.ask), h("ul", {}, lock.pairs.map(([a, b]) => h("li", {}, h("b", {}, a), ": " + b))));
-  return h("div", { class: "solved" }, row(lock.ask, answerText(thing, mission)));
+  return h("div", { class: "solved" }, row(lock.ask, answerText(thing, mission, true)));
 }
 function pageOf(thing, old = true) {
   return [old && solved(thing), wordsOf(thing)];
