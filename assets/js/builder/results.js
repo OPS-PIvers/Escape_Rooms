@@ -102,8 +102,9 @@ function bar(right, tried) {
 // room: the page being built for. questions(): the builder's list now.
 // shared(): the sets of questions it went out with, before any later edits.
 // others(): saved missions, to name the one a code belongs to. spare: the
-// room's own questions, used when the teacher hasn't written any.
-export function results({ place, room, questions, shared = () => [], others = () => [], open = () => {}, spare = [] }) {
+// room's own questions, used when the teacher hasn't written any. read: turns
+// a stored set into the list the codes were made from.
+export function results({ place, room, questions, shared = () => [], others = () => [], open = () => {}, spare = [], read = lessonOf }) {
   const panel = make("div", undefined, "card");
   panel.id = "classResults";
   panel.innerHTML =
@@ -139,7 +140,7 @@ export function results({ place, room, questions, shared = () => [], others = ()
     const names = list.map((r) => r.answers && r.name).filter(Boolean);
     const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
     if (twice.length) out.append(make("p", (twice.length === 1 ? "This student has" : "These students have") + " more than one code: " + twice.join("; ") + ". Each code counts below.", "note warn"));
-    const known = [{ title: "", list: lessonOf(questions()), here: true }, { title: "The museum’s questions", list: spare, here: true }, ...shared().map((q) => ({ title: "", list: lessonOf(q), here: true })), ...others().flatMap((m) => [m.questions, ...(m.shared || [])].map((q) => ({ id: m.id, room: m.room, title: m.title || "Untitled mission", list: lessonOf(q) })))].filter((k) => k.list.length);
+    const known = [{ title: "", list: read(questions()), here: true }, { title: "The museum’s questions", list: spare, here: true }, ...shared().map((q) => ({ title: "", list: read(q), here: true })), ...others().flatMap((m) => [m.questions, ...(m.shared || [])].map((q) => ({ id: m.id, room: m.room, title: m.title || "Untitled mission", list: read(q) })))].filter((k) => k.list.length);
     const groups = new Map();
     for (const r of list.filter((r) => r.answers)) {
       const key = r.room + ":" + r.set + ":" + r.answers.length;

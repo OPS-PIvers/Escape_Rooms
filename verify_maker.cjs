@@ -1,0 +1,216 @@
+// Builds missions in the Room Maker the way a teacher would, and opens what
+// they share: an empty room filled by clicking, a pasted quiz, an AI answer,
+// a ready-made copy, the link, the mission file and the class results.
+//
+//   node server.js 8080 &
+//   node verify_maker.cjs http://localhost:8080/ [shots folder]
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const [base = "http://localhost:8080/", shots] = process.argv.slice(2);
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e.stack || e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  const shot = (name) => shots && page.screenshot({ path: `${shots}/maker_${name}.png`, timeout: 90000 });
+  const button = (name, exact = true) => page.getByRole("button", { name, exact });
+  const mission = () => page.evaluate(() => JSON.parse(JSON.stringify(maker.mission)));
+  const ready = () => page.waitForFunction(() => window.maker.room, null, { timeout: 120000 });
+  const stops = () => page.evaluate(() => maker.checked.stops.map((s) => s.say));
+  const back = () => button("← All clues and locks").click();
+  const frame = () => page.frameLocator("#stage iframe");
+
+  // ---- An empty room, filled by hand
+  await page.goto(new URL("maker.html", base).href);
+  await page.getByRole("button", { name: /Old schoolroom/ }).click();
+  await button("Start empty").click();
+  await ready();
+  await shot("empty");
+  // A white dot in the room.
+  await frame().locator(".dot[title='Papers on the desk']").evaluate((el) => el.click());
+  await page.getByLabel("Title", { exact: true }).fill("First clue");
+  await page.locator("#f-text").fill("The code is the number of days in a leap year.");
+  await back();
+  // A real click on the globe itself.
+  await page.evaluate(() => {
+    const spot = maker.room.room.stage().spots.find((s) => s.id === "globe");
+    maker.room.lookAt(maker.room.aimAt(spot.stand, spot.look, maker.room.room.live().view.camera.position.y));
+  });
+  await page.waitForTimeout(700);
+  const at = await page.locator("#stage iframe").boundingBox();
+  const middle = async () => {
+    // Pins sit over the middle of what they mark. Click just beside one.
+    await frame().locator("#marks").evaluate((el) => (el.style.visibility = "hidden"));
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await frame().locator("#marks").evaluate((el) => (el.style.visibility = ""));
+  };
+  await middle();
+  await page.waitForFunction(() => maker.mission.things.length === 2);
+  assert.equal((await mission()).things[1].spot, "globe");
+  await page.locator("#f-lock").selectOption("code");
+  assert.match(await page.textContent("#fix"), /Add a code/);
+  await page.locator("#f-answer").fill("36 6");
+  await page.locator("#f-title").click();
+  assert.equal(await page.textContent("#fix"), "");
+  assert.equal((await mission()).things[1].lock.answer, "366");
+  await page.getByLabel("First clue").check();
+  await page.locator("#f-gives").fill("Brass key");
+  await shot("form");
+  await back();
+  assert.deepEqual(await stops(), ["Add a title.", "Select the lock that finishes the mission."]);
+
+  // A lockbox on the teacher's desk, opened by the key.
+  await button("Lockbox").click();
+  await page.evaluate(() => {
+    const spot = maker.room.room.stage().spots.find((s) => s.id === "papers");
+    maker.room.lookAt(maker.room.aimAt(spot.stand, spot.look, maker.room.room.live().view.camera.position.y));
+  });
+  await page.waitForTimeout(700);
+  await middle();
+  await page.waitForFunction(() => maker.mission.things.length === 3);
+  const boxed = (await mission()).things[2];
+  assert.equal(boxed.at.look, "box");
+  assert.ok(Math.abs(boxed.at.n[1]) > 0.9, "the box stands on the desk");
+  await page.locator("#f-lock").selectOption("item");
+  await page.getByLabel(/Brass key/).check();
+  await page.locator("#f-end").check();
+  await page.locator("#f-text").fill("You did it.");
+  await page.waitForTimeout(1200);
+  await shot("box");
+  await back();
+
+  // Undo and redo, one step at a time.
+  const full = JSON.stringify(await mission());
+  await button("Undo").click();
+  assert.equal((await mission()).things[2].text, "");
+  await button("Undo").click();
+  assert.ok(!(await mission()).things[2].end);
+  await button("Redo").click();
+  await button("Redo").click();
+  assert.equal(JSON.stringify(await mission()), full);
+
+  // A loop is caught and named. Then it is put right.
+  await page.locator(".things button", { hasText: "First clue" }).click();
+  await page.locator("#f-after").selectOption({ label: "After “Globe” is opened" });
+  assert.match((await stops()).join(), /Students can’t open/);
+  await page.locator("#f-after").selectOption("");
+  await back();
+
+  // Share stops while the title is missing.
+  await button("Share").click();
+  await page.getByText("Not ready to share").waitFor();
+  await shot("notready");
+  await page.locator("#box").getByRole("button", { name: "Add a title." }).click();
+  await page.locator("#f-title").fill("Leap <b>Year</b>");
+  await back();
+  assert.deepEqual(await stops(), []);
+
+  // Try it, open the first clue in the room, and come back.
+  await button("Try it").click();
+  await page.waitForFunction(() => document.querySelector("#stage iframe").contentWindow.play.mode === "play");
+  await page.waitForTimeout(500);
+  await page.evaluate(() => document.querySelector("#stage iframe").contentWindow.play.open("a1"));
+  await frame().locator("dialog[open]").getByText("leap year").waitFor();
+  await shot("trying");
+  await button("Back to editing").click();
+  assert.equal(await page.evaluate(() => document.querySelector("#stage iframe").contentWindow.play.mode), "edit");
+
+  // The link opens the same mission, with the teacher's words as plain text.
+  await button("Share").click();
+  const link = await page.inputValue("#shareLink");
+  await shot("share");
+  const student = await context.newPage();
+  student.on("pageerror", (e) => errors.push("student: " + e));
+  await student.goto(link);
+  assert.equal(await student.textContent("#start h1"), "Leap <b>Year</b>");
+  await student.close();
+  const [file] = await Promise.all([page.waitForEvent("download"), button("Download mission file").click()]);
+  const other = await context.newPage();
+  await other.goto(new URL("play.html", base).href);
+  await other.setInputFiles("#file", await file.path());
+  await other.waitForFunction(() => document.querySelector("#start h1").textContent.startsWith("Leap"));
+  await other.close();
+  await page.keyboard.press("Escape");
+
+  // Saved without being asked, and still there after a reload.
+  await page.waitForTimeout(500);
+  await page.reload();
+  await ready();
+  assert.equal((await mission()).things.length, 3);
+
+  // ---- A quiz
+  await page.getByRole("link", { name: "Your missions" }).click();
+  await shot("home");
+  await page.getByRole("button", { name: /School media center/ }).click();
+  await button("Paste a quiz").click();
+  const quiz = Array.from({ length: 9 }, (_, i) => `${i + 1}. What is ${i} + 1?\nA) ${i}\nB) ${i + 1}\nC) ${i + 2}\nAnswer: B\nExplanation: Count on from ${i}.`).join("\n\n");
+  await page.fill("#quizText", quiz.split("\n\n").slice(0, 2).join("\n\n"));
+  await button("Make the mission").click();
+  await page.getByText("Add at least 4.").waitFor();
+  await page.fill("#quizText", quiz);
+  await shot("quiz");
+  await button("Make the mission").click();
+  await page.waitForFunction(() => maker.mission?.things.length > 5);
+  const made = await mission();
+  assert.deepEqual(await stops(), []);
+  const asked = made.things.flatMap((t) => (t.lock?.kind === "choice" ? t.lock.questions : []));
+  assert.equal(asked.length, 9);
+  assert.ok(asked.every((q) => /^What is (\d+) \+ 1/.exec(q.q)[1] * 1 + 1 === Number(q.o[q.c]) && q.w), "every right answer is still the right one");
+  await ready();
+  await shot("quiz_made");
+
+  // ---- Class results from two codes
+  await button("Share").click();
+  await page.waitForSelector("#shareLink");
+  const codes = await page.evaluate(async () => {
+    const { questionsOf, clean } = await import("/assets/js/maker/mission.js".replace(/^\//, new URL("./", location.href).pathname));
+    const { scoreCode } = await import(new URL("assets/js/kit/scoreCode.js", location.href).href);
+    const questions = questionsOf(clean(maker.mission).mission);
+    const code = (right) => scoreCode({ room: "play.html", lesson: { questions }, quiz: { results: questions.map((_, i) => ({ first: i < right, right: true })), flags: 0 }, ending: "Finished", hints: 1, seconds: 900 });
+    return [code(3), code(8)];
+  });
+  await button("Class results").click();
+  await page.fill("#codeList", `Lopez, Ana ${codes[0]}\nOkafor, Ben ${codes[1]}`);
+  await button("Show results").click();
+  assert.match(await page.locator("#codeOut").innerText(), /2 codes · 2 finished/);
+  assert.match(await page.locator("#codeOut").innerText(), /What is 0 \+ 1\?/);
+  await shot("results");
+  await page.keyboard.press("Escape");
+
+  // ---- An AI answer, with the mistakes these tools make
+  await page.getByRole("link", { name: "Your missions" }).click();
+  await page.getByRole("button", { name: /Coastal laboratory/ }).click();
+  await button("Get the prompt").click();
+  await button("Copy the prompt").click();
+  await page.getByText("Add a topic first.").waitFor();
+  await page.fill("#aiTopic", "States of matter");
+  await button("Copy the prompt").click();
+  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  assert.ok(prompt.includes("States of matter") && prompt.includes("scope (Microscope)"));
+  await page.fill("#aiAnswer", "I can't do that.");
+  await button("Make the mission").click();
+  await page.getByText("We can’t read this answer").waitFor();
+  await page.fill("#aiAnswer", 'Here you go!\n```json\n{ "title": "Melt", "intro": "Go.", "things": [ { "id": "a1", "spot": "Microscope", "title": "Ice", "text": "Ice melts at 32 degrees F.", }, { "id": "a2", "spot": "locker", "title": "Locker", "lock": { "kind": "Code", "ask": "?", "answer": "32" }, "clue": "a1" }, { "id": "a3", "spot": "spaceship", "text": "x" } ] }\n```');
+  await shot("ai");
+  await button("Make the mission").click();
+  await page.waitForFunction(() => maker.mission?.title === "Melt");
+  assert.deepEqual((await mission()).things.map((t) => [t.spot, !!t.end]), [["scope", false], ["locker", true]]);
+  await page.getByText(/Check every clue and answer/).waitFor();
+  await page.getByText(/This room has no “spaceship”/).waitFor();
+  await ready();
+
+  // Deleting asks first.
+  await page.getByRole("link", { name: "Your missions" }).click();
+  assert.equal(await page.locator(".mine tbody tr").count(), 3);
+  await page.locator(".mine tbody tr").first().getByRole("button", { name: "Delete" }).click();
+  await page.locator("#box").getByRole("button", { name: "Delete" }).click();
+  assert.equal(await page.locator(".mine tbody tr").count(), 2);
+  assert.deepEqual(errors, []);
+  await browser.close();
+  console.log("Room Maker: built by hand, from a quiz and from an AI answer. Shared, reopened and scored. OK");
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

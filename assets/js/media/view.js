@@ -1218,6 +1218,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     pose,
     parts,
     camera,
+    scene,
     // For tests: draw once now, even with the loop idle.
     draw() {
       orient();
