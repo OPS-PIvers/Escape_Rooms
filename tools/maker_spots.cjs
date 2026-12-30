@@ -29,9 +29,12 @@ const flags = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swi
         await stageEditor.open(room, () => {});
         const pose = () => JSON.stringify(stageEditor.room.live().view.pose);
         return stageEditor.measure(async () => {
+          // Still for 2.5 seconds and for 30 frames. On a slow machine a door may
+          // not have begun to swing when the clock alone says it is done.
           for (let was = ""; was !== pose(); ) {
             was = pose();
             await new Promise((done) => setTimeout(done, 2500));
+            for (let i = 0; i < 30; i++) await new Promise((done) => requestAnimationFrame(done));
           }
         });
       }, room);
