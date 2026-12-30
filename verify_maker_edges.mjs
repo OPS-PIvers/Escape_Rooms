@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { clean, pack } from "./assets/js/maker/mission.js";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const URL = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
-const b = await chromium.launch();
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const p = await b.newPage({ viewport: { width: 1366, height: 680 } });
 const errs = [];
 p.on("pageerror", (e) => errs.push(e.message));
