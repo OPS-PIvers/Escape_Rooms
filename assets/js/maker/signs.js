@@ -24,7 +24,7 @@ export function beam(live) {
         void main(){
           float r = length(at * vec2(wide, 1.));
           float pool = smoothstep(.72, .12, r);
-          vec3 tint = mix(vec3(.035, .03, .085), vec3(.42, .2, 1.05), pool);
+          vec3 tint = mix(vec3(.32, .28, .52), vec3(.42, .2, 1.05), pool);
           tint += vec3(.1, .05, .3) * smoothstep(.05, .0, abs(r - .6)) * .35;
           gl_FragColor = vec4(mix(vec3(1.), tint, on), 1.);
         }`,
@@ -125,7 +125,7 @@ export function ink(thing, always) {
   return m;
 }
 
-// ---- Broken sign -----------------------------------------------------------
+// ---- Painted word -----------------------------------------------------------
 const FINE = 420,
   CELL = 6;
 const up = new T.Vector3(0, 1, 0);
@@ -275,8 +275,8 @@ export function sight(live, thing, shade) {
       }
     return true;
   };
-  // Pieces that touch count as one, to tell a broken word from a flat one.
   const levels = [];
+  let missing = 0;
   for (let j = 0; j < ny - 1; j += CELL)
     for (let i = 0; i < nx - 1; i += CELL) {
       if (i + CELL < nx && j + CELL < ny && whole(i, j, CELL)) {
@@ -291,11 +291,15 @@ export function sight(live, thing, shade) {
             four = [inv[k], inv[k + 1], inv[k + nx], inv[k + nx + 1]];
           const lo = Math.min(...four),
             hi = Math.max(...four);
-          if (lo > 0 && hi / lo < 1.06 && painted(x, y, 1)) quad(x, y, 1);
+          if (!painted(x, y, 1)) continue;
+          if (lo > 0 && hi / lo < 1.06) quad(x, y, 1);
+          else missing++;
         }
     }
-  levels.sort((p, q) => p - q);
-  const spread = levels.length ? levels[Math.floor(levels.length * 0.92)] / levels[Math.floor(levels.length * 0.08)] : 1;
+  // How far the pieces slide apart, in words, after one step to the side.
+  // On one flat wall that is near nothing and the word can always be read.
+  const mean = levels.reduce((p, z) => p + 1 / z, 0) / (levels.length || 1);
+  const slide = (0.8 * 2 * Math.sqrt(levels.reduce((p, z) => p + (1 / z - mean) ** 2, 0) / (levels.length || 1))) / wide;
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(spots, 3));
   g.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
@@ -307,7 +311,8 @@ export function sight(live, thing, shade) {
   m.renderOrder = 60;
   m.raycast = none;
   m.userData.paint = true;
-  m.userData.spread = spread;
+  m.userData.slide = slide;
+  m.userData.missing = missing / (levels.length * CELL * CELL + missing || 1);
   return m;
 }
 // Is the player where the word joins up, and looking at it?

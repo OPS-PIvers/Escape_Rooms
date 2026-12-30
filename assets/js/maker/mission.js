@@ -26,7 +26,7 @@ import { cleanForm } from "../archiveQuiz.js";
 import { STAGES, spotOf, doorsTo } from "./stages.js";
 
 export const LIMITS = { things: 60, title: 80, text: 2400, ask: 600, intro: 1500, answer: 80, questions: 12, pic: 400000, ink: 60, sight: 16, torn: 420, tags: 8 };
-export const LOOKS = { note: "Note", envelope: "Envelope", poster: "Poster", box: "Lockbox", device: "Puzzle panel", ink: "Hidden writing", sight: "Broken sign" };
+export const LOOKS = { note: "Note", envelope: "Envelope", poster: "Poster", box: "Lockbox", device: "Puzzle panel", ink: "Hidden writing", sight: "Painted word" };
 // Painted in the room: no card to open and nothing to lock.
 export const isPaint = (thing) => ["ink", "sight"].includes(thing.at?.look);
 export const LOCKS = {
@@ -88,7 +88,12 @@ export function cleanLock(raw, tell = () => {}, stage = null) {
   }
   if (kind === "switches")
     lock.rows = list(raw.rows)
-      .map((r) => (Array.isArray(r) ? [text(r[0], 110), r[1] === true || /^(true|on|yes)$/i.test(String(r[1]))] : ["", false]))
+      .map((r) => (Array.isArray(r) ? r : [r?.text ?? r?.statement ?? r?.q, r?.on ?? r?.true ?? r?.answer ?? r?.correct]))
+      .map(([say, on]) => {
+        const yes = /^(true|t|on|yes|y|1)$/i.test(String(on).trim());
+        if (!yes && !/^(false|f|off|no|n|0)$/i.test(String(on).trim())) tell(`We can’t tell if “${text(say, 110)}” is true. It is set to false. Check it.`);
+        return [text(say, 110), yes];
+      })
       .filter((r) => r[0])
       .slice(0, 8);
   if (kind === "scale") {
@@ -106,8 +111,9 @@ export function cleanLock(raw, tell = () => {}, stage = null) {
   if (kind === "gauge") {
     lock.min = amount(raw.min) ?? 0;
     lock.max = amount(raw.max) ?? 100;
-    lock.step = amount(raw.step) || 1;
+    lock.step = Math.abs(amount(raw.step)) || 1;
     lock.answer = amount(raw.answer);
+    if (["min", "max", "step", "answer"].some((k) => /\.\d\d\d*[1-9]/.test(String(raw[k] ?? "")))) tell("The gauge keeps two places after the point. Check its numbers.");
     const unit = text(raw.unit, 14);
     if (unit) lock.unit = unit;
   }
@@ -521,7 +527,7 @@ export function check(mission) {
   }
   const needed = neededFor(mission);
   for (const t of mission.things) {
-    if (["code", "arrows"].includes(t.lock?.kind) && !t.clue.length && !t.lock.seen && !lockProblem(t)) notes.push({ id: t.id, field: "clue", say: `Where do students find the answer to ${name(t)}?` });
+    if ((["code", "arrows"].includes(t.lock?.kind) || (["clock", "gauge"].includes(t.lock?.kind) && !t.lock.ask)) && !t.clue.length && !t.lock.seen && !lockProblem(t)) notes.push({ id: t.id, field: "clue", say: `Where do students find the answer to ${name(t)}?` });
     if (t.lost) notes.push({ id: t.id, field: "clue", lost: true, say: `A clue for ${name(t)} was deleted. Check that students can still work out the answer.` });
   }
   const extra = end && !stops.length ? mission.things.filter((t) => !needed.has(t.id) && found.open.has(t.id)) : [];
@@ -549,11 +555,18 @@ export function nextUp(mission, open) {
 export function hintsFor(mission, thing) {
   const stage = STAGES[mission.room];
   const area = stage.areas[areaOf(thing, stage)].name;
-  const place = thing.spot ? spotOf(stage, thing.spot).name : LOOKS[thing.at.look];
+  const place = thing.spot ? spotOf(stage, thing.spot).name : (thing.at.look === "device" && thing.title) || LOOKS[thing.at.look];
   const lock = thing.lock;
   const out = [(lock ? "Work on this next: " : "Something is waiting here: ") + place + ", " + area + "."];
-  if (thing.at?.look === "ink") out.push("Turn on the UV light and look at the walls, the floor and the tables there.");
+  if (thing.at?.look === "ink") {
+    const [x, , z] = thing.at.p;
+    const near = stage.spots.filter((s) => s.look && s.area === areaOf(thing, stage)).sort((a, b) => Math.hypot(a.look[0] - x, a.look[2] - z) - Math.hypot(b.look[0] - x, b.look[2] - z))[0];
+    const flat = Math.abs(thing.at.n[1]) > 0.7;
+    out.push(`Turn on the UV light and look at the ${flat ? (thing.at.p[1] < 0.3 ? "floor" : "tables") : "walls"} there.`);
+    if (near) out.push("It is close to this: " + near.name + ".");
+  }
   if (thing.at?.look === "sight") out.push("The paint makes sense from one place only. Walk back and forth until the pieces join.");
+  if (isPaint(thing)) out.push("It says: " + thing.text);
   if (!lock) return out;
   const from = thing.clue.map((id) => nameOf(thingOf(mission, id), stage));
   if (lock.hint) out.push(lock.hint);

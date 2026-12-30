@@ -252,7 +252,9 @@ export function remove(scene, group) {
   scene.remove(group);
   group.traverse((o) => {
     if (!o.isMesh) return;
+    o.geometry.dispose();
     for (const m of [o.material].flat()) {
+      m.dispose();
       const map = m.map || m.uniforms?.map?.value;
       if (map?.isCanvasTexture) map.dispose();
     }

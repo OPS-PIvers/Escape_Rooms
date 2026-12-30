@@ -3,7 +3,7 @@
 // the ready-made missions. Run: node verify_maker_logic.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaOf, balance, check, clean, dealt, hintsFor, isRight, nearly, neededFor, nextUp, pack, plain, questionsOf, readAny, slim, solve, thingOf, unpackLink, arrowsOf, LIMITS } from "./assets/js/maker/mission.js";
+import { areaOf, balance, check, clean, dealt, hintsFor, isRight, nearly, neededFor, nextUp, pack, plain, questionsOf, readAny, slim, solve, thingOf, unpackLink, arrowsOf, cleanLock, LIMITS } from "./assets/js/maker/mission.js";
 import { fromQuiz, aiPrompt, readDraft, QUIZ_MIN, QUIZ_MAX } from "./assets/js/maker/draft.js";
 import { SAMPLES } from "./assets/js/maker/samples.js";
 import { wallAt } from "./assets/js/maker/sights.js";
@@ -203,4 +203,18 @@ test("an AI answer is read with words round it, and nonsense is refused", () => 
 test("every place has somewhere to stand", () => {
   for (const [page, stage] of Object.entries(STAGES)) for (const s of stage.spots) assert.ok(SEATS[page]?.[s.id] ?? SEATS[s.id], page + " " + s.id);
   assert.ok(thingOf(make([code("a", 0, [])]), "a"));
+});
+
+test("odd machine settings are put right, and painted words have three hints", () => {
+  const said = [];
+  const gauge = cleanLock({ kind: "gauge", min: 0, max: 10, step: -1, answer: 5 }, (s) => said.push(s));
+  assert.equal(gauge.step, 1);
+  assert.deepEqual(said, []);
+  cleanLock({ kind: "gauge", min: 0, max: 1, step: 0.125, answer: 0.5 }, (s) => said.push(s));
+  assert.equal(said.length, 1);
+  const rows = cleanLock({ kind: "switches", rows: [["a", 1], ["b", "T"], ["c", "no"], { text: "d", true: true }, ["e", "maybe"]] }, (s) => said.push(s)).rows;
+  assert.deepEqual(rows, [["a", true], ["b", true], ["c", false], ["d", true], ["e", false]]);
+  assert.equal(said.length, 2, "only the unreadable one is mentioned");
+  for (const { mission } of SAMPLES)
+    for (const t of mission.things.filter((x) => ["ink", "sight"].includes(x.at?.look))) assert.ok(hintsFor(clean(mission).mission, clean(mission).mission.things.find((x) => x.id === t.id)).at(-1).includes(t.text));
 });

@@ -2,7 +2,7 @@
 // so the words stay text and nothing has to be drawn.
 import { h } from "./dom.js";
 
-export function board(content, seed, { click, done }) {
+export function board(content, seed, { click, done, placed = [] }) {
   let n = [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 11) >>> 0;
   const rnd = () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0), n / 2 ** 32);
   const outline = h("div", { class: "torn-page outline" });
@@ -68,7 +68,7 @@ export function board(content, seed, { click, done }) {
         piece.style.zIndex = "0";
         piece.tabIndex = -1;
         piece.onpointerdown = piece.onkeydown = null;
-        click();
+        if (!placed.includes(i)) placed.push(i), click(placed);
         if (!--left) {
           box.classList.add("whole");
           done();
@@ -104,6 +104,7 @@ export function board(content, seed, { click, done }) {
         box.querySelector(".piece:not(.placed)")?.focus();
       };
       box.append(piece);
+      if (placed.includes(i)) settle();
     });
   };
   return box;

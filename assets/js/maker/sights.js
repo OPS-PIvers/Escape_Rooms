@@ -58,7 +58,7 @@ export const SIGHTS = {
       { id: "sill", area: "main", round: 1, look: "ink", p: [-5.655, 0.62, 1.55], n: [1, 0, 0], say: "the wall beside the game shelf, under the window" },
       { id: "bench", area: "lab", round: 2, look: "ink", p: [-8.955, 1.32, 3.35], n: [1, 0, 0], say: "the wall over the workbench" },
       { id: "backpack", area: "office", round: 3, look: "ink", p: [-8.955, 1.55, -2.35], n: [1, 0, 0], say: "the bare wall over the backpack" },
-      { id: "desk", area: "main", round: 1, look: "sight", eye: [3.33, eye, 1.61], p: [2.52, 0.75, -3.6], n: [0, 0, 1], say: "the front desk, across the tables" },
+      { id: "desk", area: "main", round: 1, look: "sight", eye: [3.9, eye, 1.8], p: [1.2, 0.8, -2.6], n: [0, 0, 1], say: "the copier and the front desk behind it" },
     ],
   },
   "science_lab.html": {
@@ -75,7 +75,7 @@ export const SIGHTS = {
       { id: "lockers", area: "main", round: 1, look: "ink", p: [-1.335, 1.45, 2.99], n: [1, 0, 0], wide: 0.45, say: "the side of the lockers" },
       { id: "threshold", area: "main", round: 2, look: "ink", p: [0, 0.008, 2.55], n: [0, 1, 0], turn: PI, say: "the floor in front of the lamp room door" },
       { id: "rope", area: "lamp", round: 3, look: "ink", p: [1.22, 1.5, 3.565], n: [0, 0, 1], say: "the green wall under the coil of rope" },
-      { id: "raincoat", area: "main", round: 2, look: "sight", eye: [0, 1.658, -1.8], p: [-1.45, 1.4, 2.74], n: [0, 0, -1], say: "the lockers and the yellow raincoat" },
+      { id: "bench", area: "main", round: 2, look: "sight", eye: [0.13, 1.658, -1.7], p: [1.55, 0.68, 0.94], n: [0, 1, 0], say: "the workbench, past the red lamp" },
     ],
   },
   "second_copy.html": {
@@ -91,7 +91,7 @@ export const SIGHTS = {
       { id: "wet", area: "main", round: 1, look: "ink", p: [0.55, 0.005, -3.4], n: [0, 1, 0], turn: 0, say: "the hall floor beside the wet floor sign" },
       { id: "rotunda", area: "main", round: 2, look: "ink", p: [0, 0.005, -35.4], n: [0, 1, 0], turn: 0, say: "the rotunda floor in front of the storage room door" },
       { id: "files", area: "storage", round: 3, look: "ink", p: [-0.7, 1.7, -45.67], n: [0, 0, 1], say: "the grey wall over the flat files" },
-      { id: "hall", area: "main", round: 1, look: "sight", eye: [-2.2, eye, -2.2], p: [2.4, 1.15, -6.4], n: [-0.7, 0, 0.7], say: "the long wall between Gallery VI and Gallery V" },
+      { id: "hall", area: "main", round: 1, look: "sight", eye: [2.33, eye, -10.44], p: [-0.01, 1.42, -12.31], n: [0.7, 0, 0.7], say: "the wall and doorways behind the glass case, by the fur trade gallery" },
       { id: "storage", area: "storage", round: 3, look: "sight", eye: [0.2, eye, -39.9], p: [-0.7, 0.75, -44.7], n: [0, 0, 1], say: "the back of the storage room, past the cart" },
     ],
   },

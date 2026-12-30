@@ -46,7 +46,7 @@ export function attach(room) {
       // Walls and tables are flat, whatever the mesh's own small slopes say.
       if (Math.abs(n.y) > 0.86) n.set(0, Math.sign(n.y), 0);
       else if (Math.abs(n.y) < 0.35) n.setY(0).normalize();
-      // A broken sign is read from where the teacher stands now.
+      // A painted word is read from where the teacher stands now.
       if (placing === "sight") {
         const eye = live().view.camera.position.toArray();
         if (hit.distance < 1.2) return on.place(null, "close");
@@ -171,8 +171,8 @@ export function attach(room) {
       const stand = standFor(thing.at.p, thing.at.n, survey());
       if (stand) look(aimAt(stand, thing.at.p, eye));
     },
-    // How far apart the parts of a broken sign are. 1 is a flat wall.
-    spread: (id) => room.props.get(id)?.userData.spread ?? null,
+    // How far the pieces of a painted word slide apart. Near 0 is a flat wall.
+    slide: (id) => room.props.get(id)?.userData.slide ?? 1,
     reach: (at) => !!standFor(at.p, at.n, survey()),
     play(next) {
       room.begin(next, { team: [1, 1] });

@@ -90,9 +90,11 @@ function move(spot, on) {
   spot.open(s, on);
   live.view.mark();
 }
+// Only what can be seen on it. The rest changes with every key a teacher types.
+const looks = ({ at, title, text, lock }) => JSON.stringify(isPaint({ at }) ? [at, text] : [at, title, lock ? { ...lock, hint: "", why: "" } : text]);
 function furnish(list) {
   // What hasn't changed stays: a painted sign takes a moment to lay out.
-  const want = new Map(list.filter((t) => t.at).map((t) => [t.id, JSON.stringify(t)]));
+  const want = new Map(list.filter((t) => t.at).map((t) => [t.id, looks(t)]));
   for (const [id, group] of props)
     if (group.userData.key !== want.get(id) || mode !== "edit") {
       remove(live.view.scene, group);
@@ -104,7 +106,7 @@ function furnish(list) {
 function putIn(thing) {
   live.view.scene.updateMatrixWorld();
   const group = thing.at.look === "sight" ? add(live.view.scene, sight(live, thing, stage.paint)) : place(live.view.scene, thing);
-  group.userData.key = JSON.stringify(thing);
+  group.userData.key = looks(thing);
   props.set(thing.id, group);
 }
 const add = (scene, o) => (scene.add(o), o);
@@ -250,7 +252,7 @@ function begin(next, { saved = null, team = [1, 1] } = {}) {
   readers = dealt(mission, run.team[0]);
   order = solve(mission).order;
   closeCard();
-  endHunt();
+  endHunt(true);
   light(false);
   setStage(run.player);
   if (!run.player && stage.start) {
@@ -278,12 +280,14 @@ function begin(next, { saved = null, team = [1, 1] } = {}) {
   status();
   last = performance.now();
   canvas.focus({ preventScroll: true });
+  const looking = run.hunt && thingOf(mission, run.hunt);
+  if (looking?.lock?.kind === "tags" && !run.open.includes(run.hunt)) startHunt(looking);
   // The last lock was open when the tab closed.
   if (run.done || mission.things.some((t) => t.end && run.open.includes(t.id))) finish(run.done);
 }
 function stop() {
   closeCard();
-  endHunt();
+  endHunt(true);
   light(false);
   rings.forEach((o) => o.removeFromParent());
   rings.clear();
@@ -356,7 +360,7 @@ function interact(name, point) {
   answered = true;
   if (opening || dialog.open || !run) return;
   $("#basics").classList.add("fade");
-  if (hunt) return hang(name, point);
+  if (hunt && !plainDoor(name, point)) return hang(name, point);
   if (name.startsWith("maker:")) return open(thingOf(mission, name.slice(6)));
   const spot = spotAt(stage, name, point);
   const thing = spot && thingAt(mission, spot.id);
@@ -376,6 +380,11 @@ function interact(name, point) {
     if (spot.door) return;
   }
   if (!bare) toast(spot.name + ". Nothing here.");
+}
+// While tags are being hung, a shut door nobody asked for still opens.
+function plainDoor(name, point) {
+  const spot = !name.startsWith("tag:") && spotAt(stage, name, point);
+  return !!spot?.door && !!spot.open && !(moved.get(spot) ?? !!spot.on) && !hunt.lock.spots.includes(spot.id) && !thingAt(mission, spot.id);
 }
 function open(thing) {
   if (opened(thing.id) || thing.lock) return card(thing);
@@ -464,9 +473,11 @@ dialog.addEventListener("close", () => {
   // The score code stays up until they play again, whatever closed it.
   else if (run?.done && mode === "play" && !editing) finish(true);
 });
+// A machine in the room is called what the teacher called it.
+const placeNow = (thing) => (thing.at?.look === "device" ? nameOf(thing, stage) : placeOf(thing, stage));
 const heading = (thing) => {
   const name = nameOf(thing, stage),
-    where = placeOf(thing, stage);
+    where = placeNow(thing);
   return [name !== where && h("p", { class: "where" }, where), h("h2", { id: "title" }, name)];
 };
 const picture = (thing) => thing.pic && h("img", { class: "pic", src: thing.pic, alt: thing.alt || "" });
@@ -537,7 +548,12 @@ function card(thing, isNew = false) {
 // The page is in pieces. It counts as read once they lie in place.
 function tornCard(thing, isNew) {
   const page = board(() => [prose(thing.text), picture(thing)].flat().filter(Boolean), thing.id, {
-    click: () => cue("click"),
+    placed: run.seen["p" + thing.id],
+    click(placed) {
+      run.seen["p" + thing.id] = placed;
+      cue("click");
+      keep(true);
+    },
     done() {
       run.seen["t" + thing.id] = 1;
       keep(true);
@@ -652,7 +668,6 @@ function lockCard(thing, wake = false) {
     keep(true);
   };
   paintHints();
-  const pages = notes();
   show(
     [
       ...heading(thing),
@@ -661,7 +676,7 @@ function lockCard(thing, wake = false) {
       say,
       hintBox,
       h("div", { class: "row foot" }, hint, voice.button(() => textOf(article)), machine && (body.classList.contains("hands") || !byHand) && swap()),
-      pages.length ? h("details", { class: "book" }, h("summary", {}, `Notebook (${pages.length})`), pages) : null,
+      book(),
     ],
     { kind: "locked" + (body.classList.contains("hands") ? " wide" : "") },
   );
@@ -701,7 +716,7 @@ function gateCard(thing, state, say) {
       },
     },
   );
-  show([...heading(thing), h("p", { class: "step" }, thing.gate.length > 1 ? "Answer these questions to reach the lock." : "Answer this question to reach the lock."), body, say, h("div", { class: "row foot" }, voice.button(() => textOf(article)))], { kind: "locked" });
+  show([...heading(thing), h("p", { class: "step" }, thing.gate.length > 1 ? "Answer these questions to reach the lock." : "Answer this question to reach the lock."), body, say, h("div", { class: "row foot" }, voice.button(() => textOf(article))), book()], { kind: "locked" });
   if (!matchMedia("(pointer: coarse)").matches) body.querySelector(".answer:not([disabled])")?.focus();
 }
 
@@ -711,7 +726,8 @@ let hunt = null;
 const hung = new Map();
 function startHunt(thing) {
   hunt = thing;
-  run.locks[thing.id].picks ||= [];
+  run.hunt = thing.id;
+  (run.locks[thing.id] ||= { wrong: 0 }).picks ||= [];
   closeCard();
   document.body.classList.add("hunting");
   $("#hunt").hidden = false;
@@ -719,8 +735,9 @@ function startHunt(thing) {
   $("#hunt-say").textContent = "";
   paintHunt();
 }
-function endHunt() {
+function endHunt(leave = false) {
   hunt = null;
+  if (run && !leave) delete run.hunt;
   $("#hunt").hidden = true;
   document.body.classList.remove("hunting");
   hung.forEach((g) => remove(live.view.scene, g));
@@ -729,11 +746,11 @@ function endHunt() {
 }
 function paintHunt() {
   const { spots, ordered } = hunt.lock,
-    picks = run.locks[hunt.id].picks;
+    { picks, sure = [] } = run.locks[hunt.id];
   $("#hunt-tags").replaceChildren(
     ...spots.map((_, i) => {
       const spot = picks[i] && spotOf(stage, picks[i]);
-      return h("li", { class: spot ? "hung" : "" }, h("b", {}, ordered ? i + 1 : spot ? "✓" : ""), spot ? h("button", { type: "button", title: "Take this tag off", onclick: () => hang("tag:" + spot.id) }, spot.name) : h("span", {}, "Select an object"));
+      return h("li", { class: spot ? "hung" + (sure.includes(spot.id) && (!ordered || spots[i] === spot.id) ? " sure" : "") : "" }, h("b", {}, ordered ? i + 1 : spot ? "✓" : ""), spot ? h("button", { type: "button", title: "Take this tag off", onclick: () => hang("tag:" + spot.id) }, spot.name) : h("span", {}, "Select an object"));
     }),
   );
   $("#hunt-check").disabled = picks.length < spots.length;
@@ -796,6 +813,8 @@ function checkHunt() {
   state.wrong++;
   state.tried = true;
   const good = state.picks.filter((id, k) => (lock.ordered ? lock.spots[k] === id : lock.spots.includes(id))).length;
+  if (state.wrong > 1 && lock.spots.length > 1) state.sure = state.picks.filter((id, k) => (lock.ordered ? lock.spots[k] === id : lock.spots.includes(id)));
+  paintHunt();
   say.textContent = lock.spots.length > 1 ? `${good} of ${lock.spots.length} tags are right.` : "Not that one.";
   state.tries = [...(state.tries || []), run.time].slice(-4);
   if (state.tries.length === 4 && run.time - state.tries[0] < 40000) {
@@ -810,6 +829,7 @@ $("#hunt-check").onclick = () => {
 };
 $("#hunt-stop").onclick = () => {
   endHunt();
+  keep(true);
   canvas.focus({ preventScroll: true });
 };
 
@@ -839,7 +859,7 @@ function reads(thing, camera) {
   if (!uv.on) return false;
   toward.set(...thing.at.p).sub(camera.position);
   const far = toward.length();
-  if (far > 3.4 || toward.dot(face.set(...thing.at.n)) > 0) return false;
+  if (far > 3.4 || toward.dot(face.set(...thing.at.n)) > -0.3 * far) return false;
   return camera.getWorldDirection(face).dot(toward.divideScalar(far)) > 0.965;
 }
 function watchPaint(now, camera) {
@@ -862,6 +882,10 @@ function notes() {
     .reverse()
     .map((t) => h("section", { class: "entry" }, h("h3", {}, nameOf(t, stage)), pageOf(t)));
 }
+function book() {
+  const pages = notes();
+  return pages.length ? h("details", { class: "book" }, h("summary", {}, `Notebook (${pages.length})`), pages) : null;
+}
 function notebook() {
   const pages = notes(),
     have = items();
@@ -876,19 +900,21 @@ function help() {
   if (!thing) return;
   const tiers = hintsFor(mission, thing);
   const id = "?" + thing.id;
-  run.hints[id] = 1;
+  const paint = isPaint(thing);
+  run.hints[id] = paint ? Math.min(tiers.length - 1, (run.hints[id] || 0) + 1) : 1;
+  const all = paint && run.hints[id] === tiers.length - 1;
   keep(true);
   const seenLock = run.locks[thing.id];
   if (thing.at?.look === "sight") showRing(thing);
-  const paint = isPaint(thing) && tiers[1];
   show([
     h("h2", { id: "title" }, "Hint"),
     h("p", { class: "big" }, tiers[0]),
-    paint && h("p", {}, paint),
+    paint && tiers.slice(1, run.hints[id] + 1).map((t) => h("p", {}, t)),
     thing.at?.look === "sight" && h("p", {}, "A ring on the floor now marks the place."),
     thing.lock && seenLock ? h("p", {}, "The card there has more hints.") : null,
+    paint && !all && h("p", {}, "Select Hint again to learn more."),
     h("div", { class: "row" }, h("button", { type: "button", class: "main", onclick: () => dialog.close() }, "Close")),
-  ]);
+  ], { then: all ? () => release(thing) : null });
 }
 function menu() {
   const sound = h("button", {
@@ -1111,7 +1137,7 @@ function drawMarks(now) {
     pause = Math.max(110, (tested - now) * 5);
   }
   named = mission.marks && !hunt ? best : null;
-  const label = named ? placeOf(named.thing, stage) : "";
+  const label = named ? placeNow(named.thing, stage) : "";
   if (name.textContent !== label) name.textContent = label;
   name.hidden = !label;
 }

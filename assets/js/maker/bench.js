@@ -88,12 +88,12 @@ export function bench(thing, { right, wrong, state, sound, wake = false }) {
     code: "Turn the wheels, then pull the lever.",
     match: "Drag each cable to its match, then pull the lever.",
     switches: "Turn on every true statement, then pull the lever.",
-    scale: "Put weights on the empty pan, then pull the lever to let the beam go.",
+    scale: "Put weights on the empty pan, then pull the lever to weigh them.",
     clock: "Drag the hands, then pull the lever.",
     gauge: "Drag the needle, then pull the lever.",
     arrows: "Push the stick or press the arrows, then pull the lever.",
   }[lock.kind];
-  canvas.setAttribute("aria-label", HELP);
+  canvas.setAttribute("aria-label", HELP + (lock.kind === "match" ? " With a keyboard, select Use buttons." : ""));
   const said = h("p", { class: "unseen", role: "status" });
   const shape = () => {
     const width = canvas.parentElement?.clientWidth || 600;

@@ -1,7 +1,7 @@
 // Plays the ready-made mission of one room from its link, the way a student
 // would: stand by each object, click it, answer the questions in front, work
 // the machine on its card with the mouse, read what is inside, and finish.
-// Hidden writing is found with the UV light, broken signs from their one
+// Hidden writing is found with the UV light, painted words from their one
 // place, tags are hung on the room's own objects and torn pages are put
 // together. Wrong answers, hints, the notebook, a reload half way through,
 // the plain buttons and the team screen are checked on the way.
@@ -97,7 +97,7 @@ const quiz = process.argv.includes("--quiz");
     if (lock.kind === "code") {
       const code = good ? lock.answer : lock.answer.replace(/./g, (d) => (d + 1) % 10);
       // The first wheel is turned by pressing above or below, the rest typed.
-      const n = Number(code[0]);
+      const n = (Number(code[0]) - Number((await value())[0]) + 10) % 10;
       for (let i = 0; i < Math.min(n, 10 - n); i++) await click(await where("Wheel 1", 0, n <= 5 ? -0.45 : 0.45));
       await page.keyboard.press("ArrowRight");
       await page.keyboard.type(code.slice(1));
@@ -131,6 +131,11 @@ const quiz = process.argv.includes("--quiz");
       const goal = (h % 12) * 60 + (good ? m : (m + 30) % 60);
       // Round and round with the minute hand would take a while.
       await page.locator(".hands canvas").focus();
+      // It was left at another time. Bring it to twelve first.
+      const [h0, m0] = (await value()).split(":").map(Number);
+      for (let i = 0; i < m0 / 5; i++) await page.keyboard.press("ArrowLeft");
+      for (let i = 0; i < h0 % 12; i++) await page.keyboard.press("ArrowDown");
+      assert.equal(await value(), "12:00");
       for (let i = 0; i < Math.floor(goal / 60); i++) await page.keyboard.press("ArrowUp");
       await page.waitForTimeout(700);
       const t = ((goal % 60) / 60) * Math.PI * 2;
@@ -142,8 +147,9 @@ const quiz = process.argv.includes("--quiz");
       const goal = good ? lock.answer : lock.min + lock.step;
       const steps = Math.round((goal - lock.min) / lock.step);
       await page.locator(".hands canvas").focus();
-      await drag(await where("Needle"), await where("Needle", 0.9, 0.9));
-      assert.notEqual(await value(), lock.min, "the needle follows the hand");
+      const before = await value();
+      await drag(await where("Needle"), await where("Needle", before > (lock.min + lock.max) / 2 ? -0.9 : 0.9, 0.9));
+      assert.notEqual(await value(), before, "the needle follows the hand");
       for (let i = 0, from = Math.round(((await value()) - lock.min) / lock.step); i < Math.abs(steps - from); i++) await page.keyboard.press(steps > from ? "ArrowRight" : "ArrowLeft");
       assert.equal(await value(), goal);
     }

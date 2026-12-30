@@ -17,7 +17,7 @@
 //   }
 import * as T from "../../vendor/three.module.min.js";
 import { add, canvasMap, lathe, mesh, printed, roundedShape, softBox, standard, tau } from "../kit/craft.js";
-import { ARROWS, arrowsOf } from "./mission.js";
+import { ARROWS, arrowsOf, isRight } from "./mission.js";
 import { shuffled } from "./shuffle.js";
 
 const { clamp, lerp } = T.MathUtils;
@@ -142,8 +142,8 @@ function chassis(w, h, { hole = null, lever = true } = {}) {
     parts: [arm],
     onPull: (f) => (pulled = f),
     light(colour) {
-      glass.color.set(colour === "green" ? 0x58d68a : colour === "red" ? 0xff6a55 : 0x33413c);
-      glass.emissive.set(colour === "green" ? 0x1fae5c : colour === "red" ? 0xc22a1a : 0);
+      glass.color.set(colour === "green" ? 0x58d68a : colour === "red" ? 0xe0190f : 0x33413c);
+      glass.emissive.set(colour === "green" ? 0x1fae5c : colour === "red" ? 0xd00f08 : 0);
       glass.emissiveIntensity = 1.5;
     },
     tick(dt) {
@@ -170,7 +170,7 @@ function chassis(w, h, { hole = null, lever = true } = {}) {
   };
 }
 // One size for a whole column, larger when every line is short.
-const sizeFor = (list) => (list.every((t) => t.length < 16) ? 58 : 34);
+const sizeFor = (list) => (list.every((t) => t.length < 16) ? 58 : 42);
 const hold = (object, part) => object.traverse((o) => o.isMesh && (o.userData.part = part));
 
 const makers = {
@@ -230,6 +230,9 @@ const makers = {
       const mark = add(box.group, mesh(new T.ExtrudeGeometry(tip, { depth: 0.03, bevelEnabled: false }), paint.brass()), s * ((n * pitch) / 2 + 0.22), 0, 0);
       if (s > 0) mark.rotation.z = Math.PI;
     }
+    // Shows which wheel the number keys turn, once they are used.
+    const lit = add(box.group, mesh(softBox(pitch - 0.16, 0.05, 0.02, 0.01), new T.MeshBasicMaterial({ color: 0xffb347, toneMapped: false })), 0, 0.7, 0.03);
+    lit.visible = false;
     let now = 0;
     const digit = (it) => ((Math.round(it.goal) % 10) + 10) % 10;
     return {
@@ -239,7 +242,7 @@ const makers = {
       value: () => wheels.map(digit).join(""),
       words: () => wheels.map(digit).join(" "),
       full: () => "",
-      set: (text) => wheels.forEach((it, i) => (it.goal = it.at = Number(text[i]) || 0)),
+      set: (text, turn) => ((now = 0), wheels.forEach((it, i) => ((it.goal = Number(text[i]) || 0), turn || (it.at = it.goal)))),
       key(e) {
         if (/^\d$/.test(e.key)) {
           const it = wheels[now];
@@ -248,11 +251,12 @@ const makers = {
         } else if (e.key === "ArrowUp" || e.key === "ArrowDown") wheels[now].goal += e.key === "ArrowUp" ? 1 : -1;
         else if (e.key === "ArrowLeft" || e.key === "ArrowRight") now = clamp(now + (e.key === "ArrowLeft" ? -1 : 1), 0, n - 1);
         else return false;
-        return true;
+        return (lit.visible = true);
       },
-      clear: () => (wheels.forEach((it) => (it.goal = 0)), (now = 0)),
+      clear: () => {},
       tick(dt) {
         let moving = box.tick(dt);
+        lit.position.x = (now - (n - 1) / 2) * pitch;
         for (const it of wheels) {
           if (!it.held) {
             const was = it.at;
@@ -389,7 +393,7 @@ const makers = {
     const box = chassis(w, h);
     const toggles = lock.rows.map(([text], i) => {
       const y = ((n - 1) / 2 - i) * row;
-      add(box.group, plate(text, w - 1.25, row - 0.12, { big: 36 }), 0.52, y, 0.02);
+      add(box.group, plate(text, w - 1.25, row - 0.12, { big: 44 }), 0.52, y, 0.02);
       const g = add(box.group, new T.Group(), -w / 2 + 0.5, y, 0);
       add(g, mesh(softBox(0.78, 0.5, 0.07, 0.04), paint.dark()));
       const nut = add(g, mesh(new T.CylinderGeometry(0.13, 0.15, 0.09, 6), paint.steel()), 0, 0, 0.06);
@@ -615,16 +619,18 @@ const makers = {
       value: said,
       words: said,
       full: () => "",
-      set: (v) => {
+      set: (v, turn) => {
         const [a, b] = String(v).split(":").map(Number);
-        time = goal = (a % 12) * 60 + (b || 0);
+        goal = (a % 12) * 60 + (b || 0);
+        if (turn) time = ((time % 720) + 720) % 720;
+        else time = goal;
       },
       key(e) {
         const by = { ArrowRight: 5, ArrowUp: 60, ArrowLeft: -5, ArrowDown: -60 }[e.key];
         if (by) goal += by;
         return !!by;
       },
-      clear: () => (goal = Math.round(goal / 720) * 720),
+      clear: () => {},
       tick(dt) {
         let moving = box.tick(dt);
         if (!held) {
@@ -723,13 +729,13 @@ const makers = {
       value,
       words: () => value() + (lock.unit ? " " + lock.unit : ""),
       full: () => "",
-      set: (v) => (goal = at = clamp(Math.round((Number(v) - lo) / lock.step) || 0, 0, steps)),
+      set: (v, turn) => ((goal = clamp(Math.round((Number(v) - lo) / lock.step) || 0, 0, steps)), turn || (at = goal)),
       key(e) {
         const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: big, PageDown: -big }[e.key];
         if (by) goal = clamp(goal + by, 0, steps);
         return !!by;
       },
-      clear: () => (goal = 0),
+      clear: () => {},
       tick(dt) {
         let moving = box.tick(dt);
         if (!held) {
@@ -838,8 +844,30 @@ const makers = {
 // Turns the drum so that 0 faces the player at rest.
 const START = -tau / 20;
 
+// A machine is found the way somebody left it, never on the right answer.
+function rest({ id = "", lock }) {
+  let n = [...(id + lock.kind)].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 7);
+  const next = (of) => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0), Math.floor((n / 2 ** 32) * of));
+  for (let i = 0; i < 20; i++) {
+    const at =
+      lock.kind === "code"
+        ? Array.from({ length: Math.max(2, lock.answer.length || 4) }, () => next(10)).join("")
+        : lock.kind === "clock"
+          ? next(12) + 1 + ":" + String(next(12) * 5).padStart(2, "0")
+          : lock.kind === "gauge"
+            ? lock.min + next(Math.max(2, Math.min(200, Math.round((lock.max - lock.min) / lock.step) + 1))) * lock.step
+            : null;
+    if (at === null || !isRight(lock, at)) return at;
+  }
+  return null;
+}
 export function device(thing) {
   const made = makers[thing.lock.kind](thing);
+  const left = rest(thing);
+  if (left !== null) {
+    made.set(left);
+    made.clear = () => made.set(left, true);
+  }
   made.group.traverse((o) => {
     if (o.isMesh && o.material.visible !== false) o.receiveShadow = true;
   });

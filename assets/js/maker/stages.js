@@ -9,7 +9,7 @@
 //     area     the part of the room it stands in
 //   areas    the parts of the room, and the door that closes each one off
 //   chain    the objects a mission made from a quiz fills, round by round
-//   paint    the colour of broken signs, where the walls are too pale for red
+//   paint    the colour of painted words, where the walls are too pale for red
 //   facts, walls   what students can read there, and where words can be painted
 //              (sights.js)
 //
@@ -304,7 +304,7 @@ export const STAGES = {
     picture: "assets/second_copy/cover.webp",
     accent: "#efc56f",
     page: "second_copy.html",
-    paint: 0x1f4a8a,
+    paint: 0x1a52b4,
     cues: { unlock: "open", wrong: "locked", click: "click", open: "drawer" },
     areas: {
       main: { name: "Museum" },

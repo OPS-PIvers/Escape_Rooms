@@ -93,7 +93,9 @@ export function standFor(p, n, { cells, objects, camera, eye }) {
   const near = cells
     .map((c) => ({ c, d: Math.hypot(c.x - p[0], c.z - p[2]) }))
     .filter((k) => Math.hypot(k.d, p[1] - eye) < 2.4 && (k.d > 0.35 || Math.abs(n[1]) > 0.7))
-    .sort((a, b) => Math.abs(a.d - 1.1) - Math.abs(b.d - 1.1));
+    // About a step away, and as square to a wall as the furniture allows.
+    .map((k) => ({ ...k, off: Math.abs(k.d - 1.1) + (Math.abs(n[1]) > 0.7 ? 0 : 0.8 * (1 - ((k.c.x - p[0]) * n[0] + (k.c.z - p[2]) * n[2]) / k.d)) }))
+    .sort((a, b) => a.off - b.off);
   for (const { c } of near.slice(0, 50)) {
     from.set(c.x, eye, c.z);
     if (from.clone().sub(target).dot(new T.Vector3(...n)) < 0.05) continue;

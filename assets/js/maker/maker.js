@@ -79,6 +79,7 @@ function change(edit, { field = "", form = true } = {}) {
 }
 function travel(from, to) {
   if (!from.length) return;
+  if (placing) arm(null);
   to.push(JSON.stringify(mission));
   mission = JSON.parse(from.pop());
   doc.mission = mission;
@@ -151,7 +152,7 @@ function flatSign() {
   const at = picked && thingOf(mission, picked)?.at;
   if (at?.look !== "sight" || judged === JSON.stringify(at) || !thingOf(mission, picked).text) return;
   judged = JSON.stringify(at);
-  if (room.spread(picked) < 1.15) banner("Everything there is about the same distance away. Students could read the sign from anywhere. Aim past furniture at something behind it.", () => banner(""), "OK");
+  if (room.slide(picked) < 0.3) banner("Everything there is about the same distance away. Students could read the word from anywhere. Aim past furniture at something behind it.", () => banner(""), "OK");
 }
 // What the room shows: the mission after the same cleaning a link gets.
 const playable = () => clean(JSON.parse(JSON.stringify(slim(mission)))).mission;
@@ -559,8 +560,9 @@ function pickSpot(spot) {
 }
 // For “Find it in the room”: each object selected joins the list, or leaves it.
 function pickTag(spot) {
-  const thing = thingOf(mission, placing.tags),
-    { spots } = thing.lock;
+  const thing = thingOf(mission, placing.tags);
+  if (thing?.lock?.kind !== "tags") return arm(null);
+  const { spots } = thing.lock;
   if (!spot) return;
   change(() => (spots.includes(spot) ? spots.splice(spots.indexOf(spot), 1) : spots.length < LIMITS.tags && spots.push(spot)));
   arm({ tags: thing.id });
@@ -589,7 +591,7 @@ function arm(next) {
     return panel();
   }
   room?.placing(next?.look || null, !!(next?.moving && thingOf(mission, next.moving)?.spot));
-  banner(next && (next.moving ? "Select the new place in the room, or aim at it and press E." : next.look === "sight" ? "Stand where students should be able to read it. Then select the middle of the sign." : `Select where the ${LOOKS[next.look].toLowerCase()} goes, or aim there and press E.`), next && (() => arm(null)));
+  banner(next && (next.moving && next.look !== "sight" ? "Select the new place in the room, or aim at it and press E." : next.look === "sight" ? "Stand where students should be able to read it. Then select the middle of the word." : `Select where the ${LOOKS[next.look].toLowerCase()} goes, or aim there and press E.`), next && (() => arm(null)));
   soft();
 }
 function put(at, problem) {
@@ -766,8 +768,16 @@ function thingForm(thing) {
           const was = thing.lock;
           // Going back to a kind brings back what was typed in it.
           const old = (drawer[thing.id] ||= {});
-          if (was) old[was.kind] = was;
+          const asked = (was?.kind === "choice" ? was.questions : []).filter((q) => q.q || q.o.some(Boolean));
+          if (was && !asked.length) old[was.kind] = was;
           thing.lock = kind.value && old[kind.value] ? old[kind.value] : kind.value ? { ...newLock(kind.value), ask: was?.ask || "", ...(was?.hint ? { hint: was.hint } : {}), ...(was?.why ? { why: was.why } : {}) } : null;
+          // The questions stay with the lock: in front of it, or as all of it.
+          const first = [...asked, ...(thing.gate || old.gate || [])].slice(0, LIMITS.questions);
+          delete thing.gate;
+          delete old.gate;
+          if (first.length && kind.value === "choice") thing.lock = { ...newLock("choice"), ask: was?.ask || "", questions: first };
+          else if (first.length && kind.value) thing.gate = first;
+          else if (first.length) old.gate = first;
           if (kind.value === "item" || !kind.value) thing.clue = [];
         }),
     },
@@ -791,7 +801,8 @@ function thingForm(thing) {
     ...head,
     field("f-title", "Title", input("title" + thing.id, thing.title, (v) => (thing.title = v), { maxlength: LIMITS.title, placeholder: placeOf(thing, stage) })),
     thing.at && field("f-look", "Looks like", selectOf(OBJECTS, thing.at.look, (v) => (thing.at.look = v))),
-    field("f-lock", "Lock", kind),
+    field("f-lock", "Lock", kind, !locked ? "Questions can come before any lock." : ""),
+    thing.lock?.kind === "choice" && h("div", { class: "actions", style: "margin-top: 8px" }, btn("Put a lock behind these questions", () => ((kind.value = "code"), kind.onchange()))),
     locked && thing.lock.kind !== "choice" && gateFields(thing),
     locked && lockFields(thing),
     h(
@@ -855,7 +866,7 @@ const selectOf = (options, value, set) => {
 };
 const tick = (label, on, set) => h("label", {}, h("input", { type: "checkbox", checked: on, onchange: (e) => change(() => set(e.target.checked)) }), h("span", {}, label));
 
-const newLock = (kind) => ({ kind, ask: "", ...{ code: { answer: "" }, word: { answers: [] }, choice: { questions: [{ q: "", o: ["", "", "", ""], c: -1 }] }, order: { items: ["", "", ""] }, match: { pairs: [["", ""], ["", ""], ["", ""]] }, arrows: { answer: "" }, item: { needs: [] }, tags: { spots: [] }, switches: { rows: [["", true], ["", false], ["", false]] }, scale: { goal: null, weights: [], load: "" }, clock: { answer: "12:00" }, gauge: { min: 0, max: 100, step: 1, answer: null, unit: "" } }[kind] });
+const newLock = (kind) => ({ kind, ask: "", ...{ code: { answer: "" }, word: { answers: [] }, choice: { questions: [{ q: "", o: ["", "", "", ""], c: -1 }] }, order: { items: ["", "", ""] }, match: { pairs: [["", ""], ["", ""], ["", ""]] }, arrows: { answer: "" }, item: { needs: [] }, tags: { spots: [] }, switches: { rows: [["", true], ["", false], ["", false]] }, scale: { goal: null, weights: [], load: "" }, clock: { answer: "" }, gauge: { min: 0, max: 100, step: 1, answer: null, unit: "" } }[kind] });
 const ASKS = { code: "What the lock says", word: "Question", choice: "Before the questions", order: "What to put in order", match: "What to match", arrows: "What the lock says", item: "What the lock says", tags: "What to find", switches: "What the panel says", scale: "What the scale says", clock: "Question", gauge: "Question" };
 
 function lockFields(thing) {

@@ -91,7 +91,7 @@ export function fromQuiz(room, { title = "", questions, minutes = 0 }) {
       if (wall) {
         const ink = wall.look === "ink";
         thing.text = ink ? `${part} is written where only a UV light can show it. Try ${wall.say}.` : `${part} is painted across ${wall.say}. The pieces only join up from one place in the room.`;
-        paint.push({ id: wall.look + (r + 1), at: wallAt(wall), title: ink ? "Hidden writing" : "Broken sign", text: ink ? say(i) : `${i + 1}: ${stick ? ARROWS[parts[i]].toUpperCase() : parts[i]}`, after: id });
+        paint.push({ id: wall.look + (r + 1), at: wallAt(wall), title: ink ? "Hidden writing" : "Painted word", text: ink ? say(i) : `${i + 1}: ${stick ? ARROWS[parts[i]].toUpperCase() : parts[i]}`, after: id });
         clue.push(wall.look + (r + 1));
       }
       things.push(thing);
@@ -141,7 +141,7 @@ ${stage.facts.map((f) => `- ${spotOf(stage, f.spot).name} (${f.spot}): ${f.ask} 
 Walls and floors for hidden writing:
 ${inks.map(place).join("\n")}
 
-Places for a broken sign:
+Places for a painted word:
 ${signs.map(place).join("\n")}
 
 Reply with one block of JSON and nothing else, in this shape:
@@ -185,7 +185,7 @@ Extras:
 - "gate": one or two questions, like the ones in choice, that students answer before a lock can be worked.
 - "torn": true makes the page a torn one. Students put it together before they read it. Use it for a text of 15 to 60 words.
 - Hidden writing: { "id", "wall", "text" } with a wall id and up to 40 characters. It shows only under a UV light. One earlier object needs "gives": "UV light" and "uv": true.
-- Broken sign: { "id", "wall", "text" } with a sign id and up to 10 characters. It is painted across the room and can be read from one place only.
+- Painted word: { "id", "wall", "text" } with a sign id and up to 10 characters. It is painted across the room and can be read from one place only.
 
 Rules:
 - Students must use the topic to open locks. A code should be worked out from a clue and not just copied.

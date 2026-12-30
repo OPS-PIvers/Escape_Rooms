@@ -237,6 +237,15 @@ const [base = "http://localhost:8080/", shots] = process.argv.slice(2);
   await optionBoxes.nth(1).fill("No");
   await page.getByLabel("Question 1", { exact: true }).locator('input[type="radio"]').first().check();
   assert.equal((await last()).gate[0].c, 0);
+  // The questions follow the lock, whatever it turns into.
+  await page.locator("#f-lock").selectOption("choice");
+  assert.deepEqual([(await last()).lock.questions[0].q, (await last()).gate], ["Is ice water?", undefined]);
+  await button("Put a lock behind these questions").click();
+  assert.deepEqual([(await last()).lock.kind, (await last()).gate[0].q], ["code", "Is ice water?"]);
+  await page.locator("#f-lock").selectOption("");
+  assert.deepEqual([(await last()).lock ?? null, (await last()).gate], [null, undefined], "no lock, no hidden questions");
+  await page.locator("#f-lock").selectOption("switches");
+  assert.deepEqual([(await last()).lock.rows[0][0], (await last()).gate[0].q], ["Ice floats", "Is ice water?"]);
   await back();
   // Something students can read in the room, as a ready question.
   await dot("Lectern");
@@ -265,6 +274,11 @@ const [base = "http://localhost:8080/", shots] = process.argv.slice(2);
   await dot("Wall clock");
   await page.keyboard.press("Escape");
   assert.deepEqual((await last()).lock.spots, ["copier", "clock"]);
+  await button("Select objects in the room").click();
+  await button("Undo").click();
+  assert.equal(await page.locator("#banner").count(), 0, "undo puts the picking away");
+  await button("Redo").click();
+  assert.deepEqual((await last()).lock.spots, ["copier", "clock"]);
   await page.locator("#f-end").check();
   await back();
   const place = async (name, eye, to) => {
@@ -280,7 +294,7 @@ const [base = "http://localhost:8080/", shots] = process.argv.slice(2);
   await page.locator("#f-light").selectOption({ label: "Copier" });
   assert.ok((await mission()).things[0].uv, "the lamp is the UV light");
   await back();
-  await place("Broken sign", [3.33, 1.475, 1.61], [2.52, 0.75, -3.6]);
+  await place("Painted word", [3.33, 1.475, 1.61], [2.52, 0.75, -3.6]);
   await page.locator("#f-text").fill("COPY THAT");
   assert.equal((await last()).at.eye.length, 3);
   await page.waitForTimeout(500);
