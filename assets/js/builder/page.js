@@ -50,7 +50,10 @@ if (baked) {
     if (page !== targetRoomFile) $("copyRoomSelect").add(new Option(r.name, page));
   }
   $("roomPick").hidden = false;
-  $("roomSelect").onchange = (e) => (location.href = builderFor(e.target.value));
+  $("roomSelect").onchange = (e) => {
+    if (!settleForm()) return (e.target.value = targetRoomFile);
+    location.href = builderFor(e.target.value) + (missionId && questions.length ? "&from=" + encodeURIComponent(missionId) : "");
+  };
   $("guideLink").href = "guide.html?room=" + targetRoomFile;
   for (const id of ["guideLink", "resultsLink", "formSetup"]) $(id).hidden = false;
   $("archiveSettings").classList.remove("hidden");
@@ -123,13 +126,16 @@ function flash(button, text) {
 // ---- Adding questions --------------------------------------------------------------
 const TABS = ["paste", "write", "draft"];
 function showTab(name) {
+  // The form is on loan to the list while a question there is edited.
+  if (name === "write" && editingIndex >= 0) {
+    if (!settleForm()) return;
+    renderList();
+  }
   for (const t of TABS) {
     $("tab-" + t).setAttribute("aria-selected", t === name);
     $("tab-" + t).tabIndex = t === name ? 0 : -1;
     $("pane-" + t).hidden = t !== name;
   }
-  // The form is on loan to the list while a question there is edited.
-  if (name === "write" && editingIndex >= 0) clearForm();
 }
 for (const [i, t] of TABS.entries()) {
   $("tab-" + t).onclick = () => showTab(t);
@@ -145,7 +151,7 @@ for (const [i, t] of TABS.entries()) {
 function importText() {
   const text = $("csvInput").value;
   if (!text.trim()) return say("importStatus", "Paste some questions first.", "warn");
-  const { questions: found, skipped, borrowed } = readPasted(text);
+  const { questions: found, skipped, borrowed, cut, keyed, of, head } = readPasted(text);
   const mark = (q) => JSON.stringify([q.q, q.o]);
   const have = new Set(questions.map(mark));
   const added = found.filter((q) => !have.has(mark(q)) && have.add(mark(q)));
@@ -154,16 +160,19 @@ function importText() {
   questions.push(...added);
   renderList();
   // What still needs fixing stays in the box.
-  $("csvInput").value = skipped.map((s) => s.raw).join("\n");
+  $("csvInput").value = [...(skipped.length && head ? [head] : []), ...skipped.map((s) => s.raw)].join("\n");
   if (!found.length && !skipped.length) {
     $("csvInput").value = text;
     return say("importStatus", "No questions found. Put each option on its own line, starting with A, B, C or D.", "bad");
   }
-  const lines = [plural(added.length, "question") + " added."];
+  const total = found.length + skipped.length;
+  const lines = [total === added.length ? plural(added.length, "question") + " added." : `${plural(total, "question")} found. ${added.length} added.`];
   if (twice) lines.push(plural(twice, "question") + (twice === 1 ? " was" : " were") + " already in your list.");
   if (borrowed) lines.push("The wrong options come from your other answers. Check that they make sense.");
+  if (keyed) lines.push("Right answers came from your answer key. Check a few in the list below.");
+  if (cut) lines.push(cut === 1 ? "One question had more than four options. Its extra wrong options were removed." : `${cut} questions had more than four options. Their extra wrong options were removed.`);
   if (unpicked) lines.push("Select the right answer for " + plural(unpicked, "question") + " in the list below.");
-  if (skipped.length) lines.push(`${skipped.length} not added: ` + skipped.slice(0, 6).map((s) => `${s.row} ${s.why}`).join(", ") + (skipped.length > 6 ? ", and more" : "") + ". Fix them in the box, then add them again.");
+  if (skipped.length) lines.push(`${skipped.length} not added: ` + skipped.slice(0, 6).map((s) => `${of || "Row"} ${s.row} ${s.why}`).join(", ") + (skipped.length > 6 ? ", and more" : "") + ". " + (skipped.length === 1 ? "Fix it in the box, then add it again." : "Fix them in the box, then add them again."));
   say("importStatus", lines.join(" "), skipped.length ? "bad" : unpicked || borrowed ? "warn" : "good");
 }
 function readFile(file) {
@@ -251,7 +260,20 @@ $("aiCopy").onclick = async () => {
 // ---- The question form ----------------------------------------------------------------
 const optionBoxes = [...document.querySelectorAll(".qOpt")];
 const rightOne = () => document.querySelector('input[name="right"]:checked');
+const typed = () => JSON.stringify([$("qText").value, $("qTitle").value, $("qWhy").value, optionBoxes.map((b) => b.value), rightOne()?.value]);
+const blank = typed();
+// What the form held when it opened, and a new question set aside meanwhile.
+let before = blank, draft = null;
+function fillForm([q, t, w, o, c]) {
+  $("qText").value = q;
+  $("qTitle").value = t;
+  $("qWhy").value = w || "";
+  optionBoxes.forEach((box, i) => (box.value = o[i] ?? ""));
+  const right = document.querySelector(`input[name="right"][value="${c}"]`);
+  if (right) right.checked = true;
+}
 function clearForm() {
+  const back = editingIndex >= 0 && draft;
   editingIndex = -1;
   $("pane-write").append($("editor"));
   $("editor").reset();
@@ -259,36 +281,63 @@ function clearForm() {
   $("formTitle").hidden = $("cancelButton").hidden = true;
   $("addButton").textContent = "Add question";
   say("formStatus", "");
+  before = blank;
+  draft = null;
+  if (back) fillForm(JSON.parse(back));
 }
+// Before the form moves on: changes to a question in the list are saved. False
+// when they can't be yet. The form then says why.
+function settleForm() {
+  if (editingIndex < 0) return true;
+  if (typed() === before) {
+    clearForm();
+    return true;
+  }
+  if (saveForm()) return true;
+  $("editor").scrollIntoView({ block: "center" });
+  $("qText").focus({ preventScroll: true });
+  return false;
+}
+addEventListener("beforeunload", (e) => {
+  if (typed() !== before) e.preventDefault();
+});
 function editQuestion(idx) {
+  if (!settleForm()) return;
+  const aside = typed() === blank ? null : typed();
   clearForm();
+  draft = aside;
   const q = questions[idx];
   editingIndex = idx;
-  $("qText").value = q.q;
-  $("qTitle").value = q.t;
-  $("qWhy").value = q.w || "";
-  optionBoxes.forEach((box, i) => (box.value = q.o[i] ?? ""));
-  const right = document.querySelector(`input[name="right"][value="${q.c}"]`);
-  if (right) right.checked = true;
+  if (draft) $("editor").reset();
+  fillForm([q.q, q.t, q.w, q.o, q.c]);
+  before = typed();
   $("formTitle").textContent = "Edit question " + (idx + 1);
   $("formTitle").hidden = $("cancelButton").hidden = false;
   $("addButton").textContent = "Save question";
   renderList();
   $("qText").focus();
 }
-$("editor").onsubmit = (e) => {
-  e.preventDefault();
+// Puts the form's question in the list. False when something is missing.
+function saveForm() {
   const filled = optionBoxes.map((b) => b.value.trim());
   const q = $("qText").value.trim();
   const at = rightOne() ? Number(rightOne().value) : -1;
   const problem = !q ? "Write the question." : filled.filter(Boolean).length < 2 ? "Write at least two options." : at < 0 || !filled[at] ? "Select the right answer." : "";
-  if (problem) return say("formStatus", problem, "bad");
+  if (problem) {
+    say("formStatus", problem, "bad");
+    return false;
+  }
   const w = $("qWhy").value.trim();
   const fresh = { t: $("qTitle").value.trim(), q, o: filled.filter(Boolean), c: filled.slice(0, at).filter(Boolean).length, ...(w ? { w } : {}) };
-  const place = editingIndex;
-  if (place >= 0) questions[place] = fresh;
+  if (editingIndex >= 0) questions[editingIndex] = fresh;
   else questions.push(fresh);
   clearForm();
+  return true;
+}
+$("editor").onsubmit = (e) => {
+  e.preventDefault();
+  const place = editingIndex;
+  if (!saveForm()) return;
   renderList();
   if (place >= 0) document.querySelector(`[data-edit="${place}"]`)?.focus();
   else $("qText").focus();
@@ -317,6 +366,19 @@ function renderList() {
   $("qCount").textContent = questions.length;
   list.textContent = "";
   if (!questions.length) list.append(make("p", "No questions yet. Paste a quiz above to start.", "empty"));
+  if (!questions.length && from) {
+    const offer = make("p", `Your ${plural(from.questions.length, "question")} for ${bakedRooms[from.room].name} ${from.questions.length === 1 ? "is" : "are"} still saved there.`, "empty");
+    const bring = make("button", "Copy to this room", "btn");
+    bring.type = "button";
+    bring.onclick = () => {
+      if (!$("lessonTitle").value.trim()) $("lessonTitle").value = from.title || "";
+      questions.push(...structuredClone(from.questions));
+      renderList();
+      document.querySelector("[data-edit]")?.focus();
+    };
+    offer.append(document.createElement("br"), bring);
+    list.append(offer);
+  }
   questions.forEach((q, idx) => {
     if (idx === editingIndex) return list.append(editor);
     const row = make("div", undefined, "question");
@@ -372,6 +434,9 @@ $("nextFix").onclick = () => {
   row?.scrollIntoView({ block: "center" });
   row?.querySelector("input")?.focus({ preventScroll: true });
 };
+// The mission that was open when the teacher changed rooms.
+const left = urlParams.get("from") && missionStore.get(urlParams.get("from"));
+const from = left && bakedRooms[left.room] && left.questions.length ? left : null;
 let gone = null;
 function deleteQuestion(idx) {
   const [q] = questions.splice(idx, 1);
@@ -389,9 +454,11 @@ function deleteQuestion(idx) {
     if (editingIndex >= gone.idx) $("formTitle").textContent = "Edit question " + (++editingIndex + 1);
     note.hidden = true;
     renderList();
+    document.querySelector(`[data-edit="${gone.idx}"]`)?.focus();
   };
   note.append(undo);
   note.hidden = false;
+  undo.focus({ preventScroll: true });
 }
 
 const archiveMode = () => $("modeSelect").value;
@@ -414,15 +481,19 @@ let missionId = urlParams.get("mission");
 let opening = true;
 const builderFor = (page, id) => "builder.html?room=" + encodeURIComponent(page) + (id ? "&mission=" + encodeURIComponent(id) : "");
 
+// The settings the open mission was saved with.
+let opened = {};
 function buildPayload() {
   const mode = $("modeSelect").value || "classic";
   if (!baked) return { config: { mode }, questions };
   const config = { mode, minutes: Number($("minutesSelect").value) };
   const title = $("lessonTitle").value.trim();
   if (title) config.title = title;
-  const form = formOf($("formInput").value);
+  // When a script didn't load, its settings stay as they were saved.
+  const form = cleanForm ? formOf($("formInput").value) : $("formInput").value.trim() && opened.form;
   if (form) config.form = form;
-  Object.assign(config, extras?.config());
+  if (extras) Object.assign(config, extras.config());
+  else if (baked.extras) for (const key in opened) if (!["mode", "minutes", "title", "form"].includes(key)) config[key] = opened[key];
   return { config, questions: mode === "story" ? [] : questions };
 }
 // The link on the page is only good for the questions it was made from.
@@ -510,6 +581,7 @@ function fill(m) {
   const pick = (id, value) => {
     if ([...$(id).options].some((o) => o.value === String(value))) $(id).value = String(value);
   };
+  opened = m.config || {};
   $("lessonTitle").value = m.title || "";
   pick("modeSelect", m.config?.mode);
   extras?.open?.(m.config || {});
@@ -536,9 +608,15 @@ addEventListener("storage", (e) => {
 // Whether students can have it. Says what is missing if not.
 function enoughQuestions() {
   if (baked && archiveMode() === "story") return true;
+  const place = editingIndex;
+  if (!settleForm()) {
+    say("shareStatus", `Finish editing question ${place + 1} first.`, "bad");
+    return false;
+  }
+  if (place >= 0) renderList();
   const broken = questions.filter(needs).length;
   const text = questions.length < 4 ? `Add ${4 - questions.length} more ${questions.length === 3 ? "question" : "questions"} first.` : broken ? `${plural(broken, "question")} in your list ${broken === 1 ? "needs" : "need"} fixing first.` : "";
-  say("shareStatus", text, "bad");
+  say("shareStatus", text || (typed() === blank ? "" : "The question you wrote isn’t in your list yet. Select Add question to include it."), text ? "bad" : "warn");
   return !text;
 }
 // UTF-8 safe, so accents, symbols and other alphabets survive.

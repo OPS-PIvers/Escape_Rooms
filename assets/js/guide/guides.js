@@ -16,9 +16,9 @@ window.GUIDES = {
     launch:
       "London, November 1936. A shipping company says its steamer sank with twelve crew. Ada Ward was one of them, and she is alive. The only proof is a book locked somewhere in the director’s office. He will burn it at dawn. Find it first.",
     facts: [
-      ["Clock", "45, 60 or 90 minutes until dawn. You set the time in the Mission Builder. The clock runs while students read. It stops in the pause menu."],
+      ["Clock", "You set the minutes until dawn in the Mission Builder. The clock runs while students read. It stops in the pause menu."],
       ["If time runs out", "The story ends. Students can carry on without the clock."],
-      ["Hints", "In the Journal. There are three for each step and no limit on steps. The third hint is the answer."],
+      ["Hints", "In the Journal. There are three for each step, a minute apart. The third hint is the answer."],
       ["Students practice", "Time zones and adding time, compass and clock-face bearings, reading grids, working backwards, weighing evidence."],
       ["Good to know", "The company lied about a shipwreck for the insurance money. Nobody is hurt."],
     ],
@@ -69,7 +69,7 @@ window.GUIDES = {
       "Minnesota, February 1957. The old school comes down at dawn and you are snowed in overnight. Sixteen letters written for a class reunion are missing. Ten years ago a boy was blamed for stealing a trophy here. He is driving up the hill in the morning. Find the letters, and find out what really happened.",
     facts: [
       ["Clock", "You set the time in the Mission Builder. The clock stops while students read. It runs while they walk and while they work on a puzzle. Play lasts longer than the time you set."],
-      ["If time runs out", "The story ends with First Light."],
+      ["If time runs out", "The story ends with First Light. Students who have already lowered the tin get the ending they earned."],
       ["Hints", "In the Notebook. Students get six for the whole game."],
       ["Students practice", "Latitude and longitude, call numbers, Roman numerals, reading music, simple machines, comparing sources."],
       ["Good to know", "A boy was wrongly accused. The cellar and attic are dark, and students crawl in a few places."],

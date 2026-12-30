@@ -135,3 +135,134 @@ test("math and decimals stay whole", () => {
     ["Vitamin C helps with what?", "Scurvy|Colds", 0],
   ]);
 });
+
+// ---- Layouts that once put the wrong answer in without a word ------------------
+const picked = (text) => read(text).questions.map((q) => (q.c < 0 ? null : q.o[q.c]));
+test("numbering that starts again uses the key in order, or not at all", () => {
+  const two = (a) => `1. ${a} one?\nA) p1\nB) p2\n2. ${a} two?\nA) r1\nB) r2\n`;
+  const quiz = "Section A\n" + two("Sky") + "Section B\n" + two("Sea");
+  assert.deepEqual(picked(quiz + "Answer Key\n1. A\n2. A\n1. B\n2. B"), ["p1", "r1", "p2", "r2"]);
+  assert.deepEqual(picked(quiz + "Answer Key\n1. A\n2. A"), [null, null, null, null]);
+  assert.deepEqual(picked("1. One?\nA) a\nB) b\n1. Two?\nA) a\nB) b\nAnswer Key\n1. A\n2. B"), [null, null]);
+});
+test("numbered statements and decimals stay in the question", () => {
+  const got = read("1. Read the statements:\n1. Water boils at 100 C.\n2. Ice floats.\nWhich are true?\nA) 1\nB) 2\nC) both\n2. Next?\nA) x\nB) y\nAnswer Key\n1. C\n2. B");
+  assert.deepEqual(brief(got), [["Read the statements: 1. Water boils at 100 C. 2. Ice floats. Which are true?", "1|2|both", 2], ["Next?", "x|y", 1]]);
+  const run = read("1. A runner goes\n2.5 miles in 20 minutes. How fast?\nA) 7 mph\nB) 7.5 mph\n2. Next?\nA) x\nB) y\nC) z\nKey\n1. B\n2. C");
+  assert.deepEqual(brief(run), [["A runner goes 2.5 miles in 20 minutes. How fast?", "7 mph|7.5 mph", 1], ["Next?", "x|y|z", 2]]);
+  assert.equal(brief(read("3.5 rounded up is\nA) 3\nB) 4\nAnswer: B"))[0][0], "3.5 rounded up is");
+});
+test("a title and directions aren't question 1", () => {
+  assert.deepEqual(picked("Cells quiz\nChoose the best answer.\n\nWhat holds DNA?\nA) wall\nB) nucleus\n\nWhat makes sugar?\nA) chloroplast\nB) wall\n\nAnswer Key\n1. B\n2. A"), ["nucleus", "chloroplast"]);
+});
+test("a minus sign isn't a bullet", () => {
+  assert.deepEqual(brief(read("1. Solve\n-3 + 5\nA. 2\nB. 8\nAnswer: A\n2. Solve\n- 4 + 1 =\nA. -3\nB. -5\nAnswer: A")), [["Solve -3 + 5", "2|8", 0], ["Solve - 4 + 1 =", "-3|-5", 0]]);
+});
+test("a sheet with the right answer in a column of its own", () => {
+  assert.deepEqual(brief(read("Question,Correct Answer,Incorrect Answer 1,Incorrect Answer 2,Incorrect Answer 3\nWhat is 1+1?,2,3,5,6")), [["What is 1+1?", "2|3|5|6", 0]]);
+});
+test("3: the third option, or the one that says 3?", () => {
+  assert.deepEqual(picked("Question,Option 1,Option 2,Option 3,Option 4,Answer\nWhat is 1+2?,4,3,2,1,3\nWhat is 2+2?,4,8,9,7,1"), [null, "4"]);
+  assert.deepEqual(picked("Math,What is 1+2?,4,3,2,1,3"), [null]);
+  assert.deepEqual(picked("Topic,Question,Option 1,Option 2,Option 3,Option 4,Correct Answer (1-4)\nMath,What is 1+2?,4,3,2,1,2"), ["3"]);
+});
+test("signs that disagree leave the choice to the teacher", () => {
+  const planets = "1. Hottest planet?\nA) Mars\nB) Earth\nC) Venus\n";
+  assert.deepEqual(picked(planets + "Answer: B) Venus"), [null]);
+  assert.deepEqual(picked(planets.replace("A) Mars", "*A) Mars") + "Answer: C"), [null]);
+  assert.deepEqual(picked(planets.replace("C) Venus", "*C) Venus") + "Answer: C"), ["Venus"]);
+});
+test("other ways to say the answer, never left in an option", () => {
+  for (const line of ["Ans. B", "The answer is B", "Correct answer is B", "ans: b", "Key: B", "Answers: B"]) assert.deepEqual(brief(read("1. One?\nA) a\nB) b\nC) none\n" + line)), [["One?", "a|b|none", 1]], line);
+  assert.deepEqual(brief(read("1. One?\nA) a\nB) b\nPart 2\n2. Two?\nA) a\nB) b\nAnswers: 1. B 2. A")), [["One?", "a|b", 1], ["Two?", "a|b", 0]]);
+});
+test("more kinds of answer key", () => {
+  const quiz = "1. One?\nA) red car\nB) blue car\n2. Two?\nA) x\nB) y\n3. Three?\nA) p\nB) q\n";
+  const want = ["blue car", "x", "q"];
+  for (const key of ["Answer Key: 1. B, 2. A, 3. B", "Key: 1-B, 2-A, 3-B", "Answers: B, A, B", "Answer Key\nB\nA\nB", "Answer Key\n1. blue car\n2. A\n3. B", "Answer Key\n1. B - because it is blue\n2. A because of x\n3. B"]) assert.deepEqual(picked(quiz + key), want, key);
+  assert.deepEqual(picked("Answer Key\n1. B\n2. A\n3. B\n\n" + quiz), want, "the key first");
+  assert.deepEqual(picked(quiz + "Answers: B, A"), [null, null, null], "a key that is too short isn't used");
+  assert.equal(read(quiz + "Answer Key\n1. B - because it is blue\n2. A\n3. B").questions[0].w, "because it is blue");
+});
+test("nothing goes missing without a word", () => {
+  const tf = read("1. T F The sun is hot.\n2. What melts?\nA) ice\nB) fire\nAnswer Key\n1. T\n2. A");
+  assert.deepEqual(brief(tf), [["True or false: The sun is hot.", "True|False", 0], ["What melts?", "ice|fire", 0]]);
+  const essay = read("1. One?\nA) a\nB) b\nAnswer: A\n2. Explain how a cell divides.\n3. Three?\nA) a\nB) b\nC) c\nD) d\nE) e\nAnswer: A");
+  assert.deepEqual(essay.skipped.map((s) => [s.row, s.why]), [[2, "has no answer options"]]);
+  assert.equal(essay.cut, 1);
+});
+test("a title over a word list, and two words with one meaning", () => {
+  const got = read("Unit 3 Vocabulary\nbig - large in size\nhuge - large in size\ntiny - very small\nfast - quick\nslow - not quick\nloud - making noise");
+  assert.equal(got.questions.length, 6);
+  assert.ok(!got.questions[0].o.includes("huge"));
+});
+test("rows with no topic", () => {
+  assert.deepEqual(brief(read("What is 2+2?,3,4,5,6,2\nWhat is 3+3?,9,8,6,7,C")), [["What is 2+2?", "3|4|5|6", 1], ["What is 3+3?", "9|8|6|7", 2]]);
+});
+test("bullets in front of lettered options", () => {
+  assert.deepEqual(brief(read("1. One?\n- A) a\n- B) b\nAnswer: B")), [["One?", "a|b", 1]]);
+});
+test("bold Markdown with bullets, and a key that skips an essay", () => {
+  assert.deepEqual(brief(read("**1. What is X?**\n\n- A) one\n- **B) two** ✓\n- C) three\n\n**2. What is Y?**\n\n- A) one\n- B) two\n- C) three ✅")), [["What is X?", "one|two|three", 1], ["What is Y?", "one|two|three", 2]]);
+  assert.deepEqual(picked("1. One?\nA) x\nB) y\n2. Explain why.\n3. Three?\nA) x\nB) y\nAnswer Key\n1. A\n2. Answers vary.\n3. B"), ["x", "y"]);
+});
+test("a question that lost its number is still its own question", () => {
+  assert.deepEqual(brief(read("1. One?\nA. red\nB. blue\nAnswer: B\n\nBonus: Two?\nA. cat\nB. dog\nAnswer: A")), [["One?", "red|blue", 1], ["Bonus: Two?", "cat|dog", 0]]);
+  assert.deepEqual(brief(read("1. One?\nA. red\n*B. blue\nTwo?\n*A. cat\nB. dog\n3. Three?\nA. x\n*B. y")), [["One?", "red|blue", 1], ["Two?", "cat|dog", 0], ["Three?", "x|y", 1]]);
+  assert.deepEqual(brief(read("1.What is 2 + 2?\nA. 4\nB. 5\nAnswer: A\n2.5 + 4 = ?\nA. 9\nB. 8\nAnswer: B")), [["What is 2 + 2?", "4|5", 0], ["5 + 4 = ?", "9|8", 1]]);
+});
+const four = (make) => [1, 2, 3, 4].map(make).join("\n");
+test("options with numbers, or with no letters at all", () => {
+  const byNumber = read(four((n) => `${n}. Q${n}?\n1. w${n}\n2. x${n}\n3. y${n}\n4. z${n}\nAnswer: ${n}`));
+  assert.deepEqual(brief(byNumber), [1, 2, 3, 4].map((n) => [`Q${n}?`, `w${n}|x${n}|y${n}|z${n}`, n - 1]));
+  assert.equal(byNumber.borrowed, 0);
+  assert.deepEqual(brief(read(four((n) => `${n}. Q${n}?\nw${n}\nx${n}\ny${n}\nAnswer: x${n}`))), [1, 2, 3, 4].map((n) => [`Q${n}?`, `w${n}|x${n}|y${n}`, 1]));
+  assert.deepEqual(brief(read("1. Q?\n(1) a\n(2) b\n(3) c\nAnswer: 2")), [["Q?", "a|b|c", 1]]);
+});
+test("a number that could be a place or a value is left to the teacher", () => {
+  for (const o of [["1 cm", "4 cm", "2 cm", "3 cm"], ["$1", "$4", "$3", "$2"], ["1.0", "4.0", "2.0", "3.0"]]) assert.deepEqual(picked("1. How many?\n" + o.map((x, i) => "ABCD"[i] + ". " + x).join("\n") + "\nAnswer: 2"), [null]);
+});
+test("marks that are part of the words", () => {
+  assert.deepEqual(brief(read("1. Factor.\nA) (x)(x + 2)\nB) (x + 1)^2\nC) (x) times\nD) triangle (right)")), [["Factor.", "(x)(x + 2)|(x + 1)^2|(x) times|triangle (right)", -1]]);
+  assert.deepEqual(brief(read("1. One?\n( ) a\n(x) b\n( ) c")), [["One?", "a|b|c", 1]]);
+});
+test("text between questions stays out of the options", () => {
+  const two = "2. Two?\nA. cat\nB. dog\nAnswer: A";
+  for (const between of ["\nRead the passage below.\nThe river ran fast.\nIt was cold.\n", "Reading Comprehension", "Page 1 of 2", "\nPart II: Animals\nChoose the best answer."]) assert.deepEqual(brief(read("1. One?\nA. red\n*B. blue\n" + between + "\n" + two)), [["One?", "red|blue", 1], ["Two?", "cat|dog", 0]], between);
+  assert.equal(brief(read("1. One?\nA. red\nB. a very long option that goes on to the end of the line\nand then the next\nAnswer: A"))[0][1], "red|a very long option that goes on to the end of the line and then the next");
+  assert.equal(read("1. One?\nA. x\nB. y\nAnswer: A\n2. Ice is hot.\n\nMultiple Choice\n3. Three?\nA. x\nB. y\nAnswer: A\nKey\n2. F").questions[1].q, "Ice is hot.");
+});
+test("two columns, initials and lettered lists", () => {
+  assert.deepEqual(brief(read("1. One?\nA. red\tC. green\nB. blue\tD. pink\nAnswer: B")), [["One?", "red|blue|green|pink", 1]]);
+  assert.deepEqual(brief(read("1. Who?\nA. Susan B. Anthony\nB. Harriet Tubman\nC. Rosa Parks\nAnswer: B\n2. When?\nA. 44 B.C.\nB. 100 A.D.\nC. 753 B.C.\nAnswer: C")), [["Who?", "Susan B. Anthony|Harriet Tubman|Rosa Parks", 1], ["When?", "44 B.C.|100 A.D.|753 B.C.", 2]]);
+  assert.deepEqual(brief(read("1. Order these events:\na. war b. peace c. treaty\nA. a, b, c\nB. b, a, c\nAnswer: A")), [["Order these events: a. war b. peace c. treaty", "a, b, c|b, a, c", 0]]);
+  assert.deepEqual(brief(read("1. Order these events:\na. war\nb. peace\nA. a, b\nB. b, a\nAnswer: A")), [["Order these events: a. war b. peace", "a, b|b, a", 0]]);
+  assert.deepEqual(picked("1. One?\nA. red\nB. blue\nB. green\nD. pink\nAnswer: B"), [null]);
+  assert.deepEqual(brief(read("1. One?\nA. a1\nB. b1\nC. c1\nD. d1\n2. Two?\nF. a2\nG. b2\nH. c2\nJ. d2\nAnswer Key\n1. B\n2. J")), [["One?", "a1|b1|c1|d1", 1], ["Two?", "a2|b2|c2|d2", 3]]);
+});
+test("answers written in other places", () => {
+  for (const end of [" Answer: B", "\nAnswer:\nB", "\n(Answer: B)", " [Answer: B]", "\n- **Answer: B**", "\n**Answer:** B (blue is calm)", "\nAnswer: B because it is"]) assert.deepEqual(brief(read("1. One?\nA. red\nB. blue" + end)), [["One?", "red|blue", 1]], end);
+  assert.deepEqual(brief(read("__B__ 1. One?\nA. red\nB. blue\n____ 2. Two?\nA. cat\nB. dog")), [["One?", "red|blue", 1], ["Two?", "cat|dog", -1]]);
+  assert.deepEqual(picked("1. True or False: Ice is hot.\nAnswer: False. It is cold."), ["False"]);
+  assert.deepEqual(brief(read("1. One?\nA. red\nB. blue\n2. Two?\nA. cat\nB. dog\nUnit 3 Answer Key\n1. B (blue)\n2. A [2 pts]")), [["One?", "red|blue", 1], ["Two?", "cat|dog", 0]]);
+  assert.deepEqual(brief(read("1. One?\nA. red\nB. blue\nAnswer: B\nExplanation: Steps:\n1. Mix.\n2. Look.\n2. Two?\nA. cat\nB. dog\nAnswer: A")), [["One?", "red|blue", 1], ["Two?", "cat|dog", 0]]);
+});
+test("tables and pairs", () => {
+  assert.deepEqual(brief(read("Question\tA\tB\tC\tD\tAnswer\nOne?\ta1\tb1\tc1\td1\tC")), [["One?", "a1|b1|c1|d1", 2]]);
+  assert.deepEqual(brief(read("| Question | A | B | Answer |\n|---|---|---|---|\n| One? | red | blue | B |")), [["One?", "red|blue", 1]]);
+  const capitals = [["France", "Paris"], ["Italy", "Rome"], ["Norway", "Oslo"], ["Spain", "Madrid"]];
+  for (const text of ["Question\tAnswer\n" + capitals.map(([c, a]) => `Capital of ${c}?\t${a}`).join("\n"), capitals.map(([c, a]) => `Q: Capital of ${c}?\nA: ${a}`).join("\n\n")]) {
+    const got = read(text);
+    assert.deepEqual(got.questions.map((q) => [q.q, q.o[q.c]]), capitals.map(([c, a]) => [`Capital of ${c}?`, a]));
+    assert.ok(got.questions.every((q) => q.o.length === 4 && !q.o.includes("Answer")));
+  }
+});
+test("two right answers, or a number written as a word, aren't guessed", () => {
+  for (const said of ["A, C", "A and C", "A, B and C", "A or C"]) assert.deepEqual(picked("1. Two?\nA. red\nB. blue\nC. x\nAnswer: " + said), [null], said);
+  assert.deepEqual(picked("1. Two?\nA. red\nB. blue\nC. x\n2. One?\nA. p\nB. q\nAnswer Key\n1. A, C\n2. B"), [null, "q"]);
+  assert.deepEqual(picked("1. 1+1?\nA. two\nB. three\nC. four\nAnswer: 2"), [null]);
+  assert.deepEqual(brief(read("1. One?\nA. red (incorrect)\nB. blue (correct)")), [["One?", "red|blue", 1]]);
+});
+test("a bonus question without a number doesn't cost the others their key", () => {
+  assert.deepEqual(picked("1. One?\nA. red\nB. blue\n2. Two?\nA. cat\nB. dog\n\nBonus: Three?\nA. x\nB. y\n\nAnswer Key\n1. B\n2. A"), ["blue", "cat", null]);
+});

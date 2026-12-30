@@ -79,11 +79,16 @@ export async function steady(url, onProgress) {
         // The site was updated halfway through: the two halves don't match.
         throw Object.assign(new DownloadError(url), { gone: true });
       }
+      // "bytes 500-999/1000": the piece asked for, of a file of the same size.
+      const range = res.status === 206 && /^bytes (\d+)-\d+\/(\d+|\*)$/.exec(res.headers.get("content-range") || "");
+      if (range && (Number(range[1]) !== loaded || (total && range[2] !== "*" && Number(range[2]) !== total))) throw Object.assign(new DownloadError(url), { gone: true });
       reader = res.body.getReader();
     } finally {
       clearTimeout(timer);
     }
   }
+  // A computer that knows it is offline waits as long as it takes.
+  const retryPause = () => (globalThis.navigator?.onLine === false ? pause(WAITS.at(-1)) : pause(WAITS[failed++]));
   // Reads the next piece, reopening the file as often as it takes.
   async function next() {
     for (;;) {
@@ -107,8 +112,8 @@ export async function steady(url, onProgress) {
       } catch (error) {
         control?.abort();
         reader = null;
-        if (error.gone || packedFile(url) || failed >= WAITS.length) throw error instanceof DownloadError ? error : new DownloadError(url);
-        await pause(WAITS[failed++]);
+        if (error.gone || packedFile(url) || (failed >= WAITS.length && globalThis.navigator?.onLine !== false)) throw error instanceof DownloadError ? error : new DownloadError(url);
+        await retryPause();
       }
     }
   }
@@ -139,7 +144,9 @@ T.ImageLoader.prototype.load = function (url, onLoad, onProgress, onError) {
   let failed = 0;
   const again = () =>
     load.call(this, url, onLoad, onProgress, async () => {
-      if (packedFile(url) || failed >= WAITS.length) return onError?.(new DownloadError(url));
+      // A picture that isn't there won't come back by waiting.
+      const gone = () => fetch(url, { method: "HEAD" }).then((r) => r.status === 404 || r.status === 403, () => false);
+      if (packedFile(url) || failed >= WAITS.length || (await gone())) return onError?.(new DownloadError(url));
       await pause(WAITS[failed++]);
       again();
     });

@@ -15,7 +15,13 @@ export const whyHTML = (missed, cost = "") =>
 // Fills a room's card with the explanation. next() brings up the next question.
 export function explain(box, missed, cost, next) {
   box.innerHTML = whyHTML(missed, cost) + '<button type="button" class="why-next">Next question</button>';
-  box.querySelector("button").onclick = next;
+  // Reading an explanation never costs time, even over a running puzzle.
+  const clock = box.closest("dialog.ticking");
+  clock?.classList.remove("ticking");
+  box.querySelector("button").onclick = () => {
+    clock?.classList.add("ticking");
+    next();
+  };
   // The answer buttons have gone, and the keyboard's place with them.
   box.tabIndex = -1;
   box.focus({ preventScroll: true });

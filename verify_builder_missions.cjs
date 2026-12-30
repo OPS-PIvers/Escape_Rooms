@@ -169,7 +169,7 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await q.click("#goneNote button");
   await q.fill("#csvInput", quiz);
   await q.click("#importButton");
-  assert.match(await q.textContent("#importStatus"), /^0 questions added. 4 questions were already/);
+  assert.match(await q.textContent("#importStatus"), /^4 questions found. 0 added. 4 questions were already/);
   // The teacher's own form goes in the link. Other sites don't.
   await q.click("#formSetup summary");
   for (const wrong of ["https://example.com/forms/d/e/x/viewform?entry.1=CODE", "https://docs.google.com/forms/d/e/abc/viewform", "https://docs.google.com.example.com/forms/d/e/abc/viewform?entry.1=CODE"]) {
@@ -190,6 +190,63 @@ const csv = (topic, n) => Array.from({ length: n }, (_, i) => `${topic},"What do
   await q.locator("#classResults").waitFor();
   assert.equal(await q.textContent("#qCount"), "4");
   assert.match(await q.inputValue("#formInput"), /entry\.123=CODE/);
+
+  // Typing isn't lost: opening another question saves this one, a new question
+  // comes back after an edit, and a link is never made from old words.
+  const words = () => q.evaluate(() => questions.map((x) => x.q));
+  await q.click("#tab-write");
+  await q.fill("#qText", "Half written");
+  await q.click('[data-edit="0"]');
+  await q.fill("#qText", "New words?");
+  await q.click('[data-edit="1"]');
+  assert.equal((await words())[0], "New words?");
+  await q.fill("#qText", "");
+  await q.click('[data-edit="2"]');
+  assert.ok(await q.isVisible("#formStatus.bad"), "an empty question can't be saved");
+  assert.equal(await q.textContent("#formTitle"), "Edit question 2");
+  await q.click("#copyLink");
+  assert.match(await q.textContent("#shareStatus"), /Finish editing question 2 first/);
+  await q.fill("#qText", "Second one?");
+  await q.click("#copyLink");
+  assert.ok(await q.isVisible("#linkContainer"));
+  assert.deepEqual((await q.evaluate(() => missionStore.readLink(document.getElementById("outputLink").textContent))).questions.slice(0, 2).map((x) => x.q), ["New words?", "Second one?"]);
+  assert.equal(await q.inputValue("#qText"), "Half written", "the new question waits in the form");
+  assert.match(await q.textContent("#shareStatus"), /isn’t in your list yet/);
+  await q.fill("#qText", "");
+
+  // What a sheet couldn't add stays in the box under its own headings.
+  await q.click("#tab-paste");
+  await q.fill("#csvInput", "Question,Option 1,Option 2,Answer\nFine?,Yes,No,Yes\nBroken?,Yes,,Yes");
+  await q.click("#importButton");
+  assert.match(await q.textContent("#importStatus"), /2 questions found. 1 added.*Row 3/);
+  await q.fill("#csvInput", (await q.inputValue("#csvInput")).replace("Yes,,", "Yes,No,"));
+  await q.click("#importButton");
+  assert.match(await q.textContent("#importStatus"), /^1 question added/);
+  assert.equal(await q.textContent("#qCount"), "6");
+
+  // Changing rooms says where the questions are, and brings them along.
+  await q.selectOption("#roomSelect", "second_copy.html");
+  await q.waitForURL(/room=second_copy\.html&from=/);
+  await q.locator("#classResults").waitFor();
+  assert.match(await q.textContent("#qList"), /6 questions for Afterlight are still saved there/);
+  await q.click("text=Copy to this room");
+  assert.equal(await q.textContent("#qCount"), "6");
+
+  // Settings survive a day when the scripts that read them don't load.
+  await q.uncheck('#galleryChoices input[value="g5"]');
+  await q.click("#formSetup summary");
+  await q.fill("#formInput", "https://docs.google.com/forms/d/e/abc/viewform?usp=pp_url&entry.123=CODE");
+  const kept = () => q.evaluate(() => missionStore.get(missionId).config);
+  const config = await kept();
+  assert.ok(config.form && config.galleries.length && !config.galleries.includes("g5"), JSON.stringify(config));
+  const failing = await other.newPage();
+  await failing.route(/second_copy\/builder\.js|archiveQuiz\.js/, (route) => route.abort());
+  await failing.goto(q.url());
+  await failing.waitForFunction(() => questions.length === 6);
+  await failing.fill("#lessonTitle", "Renamed");
+  await failing.waitForFunction(() => missionStore.get(missionId).title === "Renamed");
+  assert.deepEqual(await kept(), { ...config, title: "Renamed" });
+  await failing.close();
 
   // The page still builds a mission where storage is switched off.
   const shut = await browser.newContext();

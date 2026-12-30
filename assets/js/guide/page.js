@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
   const asked = new URLSearchParams(location.search).get("room");
-  const page = asked in GUIDES ? asked : asked === "classroom.html" ? "lesson.html" : "archive.html";
+  const page = Object.hasOwn(GUIDES, asked) ? asked : asked === "classroom.html" ? "lesson.html" : "archive.html";
   const guide = GUIDES[page];
 
   document.title = "Teacher Guide: " + guide.name;
