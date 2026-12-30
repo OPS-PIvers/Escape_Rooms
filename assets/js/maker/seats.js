@@ -90,6 +90,7 @@ export function seat(stage, spot, { cells, objects, camera, eye }) {
 export function standFor(p, n, { cells, objects, camera, eye }, turn = null) {
   // A machine on a table has a front too.
   const flat = Math.abs(n[1]) > 0.7,
+    walls = objects.filter((o) => !o.name.startsWith("maker:")),
     front = flat && turn !== null ? [Math.sin(turn), 0, Math.cos(turn)] : n;
   const target = new T.Vector3(...p).addScaledVector(new T.Vector3(...n), 0.03),
     from = new T.Vector3();
@@ -103,7 +104,7 @@ export function standFor(p, n, { cells, objects, camera, eye }, turn = null) {
     from.set(c.x, eye, c.z);
     if (from.clone().sub(target).dot(new T.Vector3(...n)) < 0.05) continue;
     const far = from.distanceTo(target);
-    const hit = cast(objects, camera, from, target, far);
+    const hit = cast(walls, camera, from, target, far);
     if (!hit || hit.distance > far - 0.06) return [c.x, c.z];
   }
   return null;
