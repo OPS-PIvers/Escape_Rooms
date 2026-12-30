@@ -3,23 +3,10 @@
 // the size. Gives loadSet() the same { data, take } as its own decodeSet(),
 // one array at a time in the order it asks for them.
 import { asset } from "../archiveModel.js";
+import { steady } from "../kit/steady.js";
 
 export async function unpackSet(path, onProgress) {
-  const res = await fetch(asset(path));
-  if (!res.ok) throw new Error("Missing room mesh");
-  let body = res.body;
-  if (onProgress) {
-    const total = Number(res.headers.get("content-length")) || 0;
-    let loaded = 0;
-    onProgress(0, total);
-    body = body.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
-        loaded += chunk.byteLength;
-        onProgress(total ? Math.min(loaded, total) : loaded, total);
-        controller.enqueue(chunk);
-      },
-    }));
-  }
+  const body = await steady(asset(path), onProgress);
   const bytes = new Uint8Array(await new Response(body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   return unpack(bytes);
 }

@@ -211,7 +211,7 @@ console.log("question bank: ok (" + longest + " longest, " + shortest + " shorte
 
 // Walking: flood the floor from the start in 10 cm steps.
 const walkData = readFileSync("assets/second_copy/walk.json", "utf8");
-globalThis.fetch = async () => ({ json: async () => JSON.parse(walkData) });
+globalThis.fetch = async () => new Response(walkData);
 const W = await import("./assets/js/second_copy/walk.js");
 await W.loadFloor();
 function reach(pose) {

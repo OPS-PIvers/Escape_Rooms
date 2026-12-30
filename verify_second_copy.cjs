@@ -143,6 +143,11 @@ async function open(browser, query = "", stored = {}) {
       // lock opens.
       if (right) await g.until("the answered card to go", () => !document.querySelector("article .lesson-card.set"));
       await page.waitForTimeout(right ? 40 : 200);
+      // After a miss the explanation stays until the student moves on.
+      if (!right) {
+        await g.until("the explanation of the missed question", () => document.querySelector(".why-next"));
+        await ev(() => document.querySelector(".why-next").click());
+      }
       return { lock, gallery };
     },
     // Both cards on a lock, then the tag out of its drawer.

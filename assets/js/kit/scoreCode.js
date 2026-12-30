@@ -11,6 +11,7 @@
 //   question: 0 not tried, 1 right first time, 2 put right later, 3 wrong
 //
 // The check catches a mistyped or made-up code (one in 1,024 slips through).
+import { formLink } from "../archiveQuiz.js";
 const DIGITS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford's base 32
 const HEAD = [3, 5, 3, 3, 6, 8, 8];
 const UNFINISHED = 31;
@@ -105,7 +106,8 @@ export function readScoreCode(text) {
   };
 }
 // The code on a page. The Copy button works wherever this HTML is put.
-export function scorePanel(code, finished = true) {
+// form: the teacher's own form, where the Submit button puts the code.
+export function scorePanel(code, finished = true, form = "") {
   const { right, asked } = readScoreCode(code);
   return (
     '<section class="finish-code">' +
@@ -114,9 +116,11 @@ export function scorePanel(code, finished = true) {
     code +
     '</p><button type="button" data-copy-code="' +
     code +
-    '">Copy</button><p>' +
-    (finished ? "Give this code to your teacher." : "Give this code to your teacher if class ends early.") +
-    " Write your name beside it.</p></section>"
+    '">Copy</button>' +
+    (form
+      ? '<a class="submit-score" target="_blank" rel="noopener" href="' + formLink(form, code).replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '">Submit score</a><p>' + (finished ? "" : "Submit your score here if class ends early. ") + "Your teacher’s form opens with this code filled in. Select Submit on the form to finish.</p>"
+      : "<p>" + (finished ? "Give this code to your teacher." : "Give this code to your teacher if class ends early.") + " Write your name beside it.</p>") +
+    "</section>"
   );
 }
 async function copy(button) {

@@ -8,6 +8,7 @@
 // two doors the game opens (the storage keypad door and the stair door)
 // are shut here until their state says otherwise.
 import { asset } from "../archiveModel.js";
+import { steady } from "../kit/steady.js";
 
 export const STAND = 1.58;
 export const CROUCH = 1.02;
@@ -30,7 +31,7 @@ let grid = null;
 // 1 for a round one, and the height of the floor under it.
 export const feet = () => grid?.feet || [];
 export async function loadFloor(url = "assets/second_copy/walk.json") {
-  const data = await (await fetch(asset(url))).json();
+  const data = await new Response(await steady(asset(url))).json();
   const cells = new Uint8Array(data.nx * data.ny);
   data.rows.forEach((runs, i) => {
     let j = 0,

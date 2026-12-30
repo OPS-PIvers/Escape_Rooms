@@ -1,6 +1,7 @@
 // Load the actual walkable Blender set. Each moving piece has its own
 // transform and bounding box. There is no panoramic background in the room.
 import * as T from "../vendor/three.module.min.js";
+import { steady } from "./kit/steady.js";
 import { unpack } from "./kit/unpack.js";
 
 const source = globalThis.document?.getElementById("room-assets");
@@ -510,26 +511,7 @@ void main(){
 }`;
 
 async function decodeSet(path, onProgress) {
-  const res = await fetch(asset(path));
-  if (!res.ok) throw new Error("Missing room mesh");
-  // Report download progress when the caller asks. A host that compresses
-  // the transfer can make the byte count overshoot, so it is clamped.
-  let body = res.body;
-  if (onProgress) {
-    const total = Number(res.headers.get("content-length")) || 0;
-    let loaded = 0;
-    onProgress(0, total);
-    body = body.pipeThrough(
-      new TransformStream({
-        transform(chunk, controller) {
-          loaded += chunk.byteLength;
-          onProgress(total ? Math.min(loaded, total) : loaded, total);
-          controller.enqueue(chunk);
-        },
-      }),
-    );
-  }
-  const stream = body.pipeThrough(new DecompressionStream("gzip"));
+  const stream = (await steady(asset(path), onProgress)).pipeThrough(new DecompressionStream("gzip"));
   let buffer = await new Response(stream).arrayBuffer();
   const length = new DataView(buffer).getUint32(0, true);
   const data = JSON.parse(

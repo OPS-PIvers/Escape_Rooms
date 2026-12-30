@@ -46,9 +46,14 @@ function rows(text) {
   return out;
 }
 
-// 1 to 4, A to D, or the right option typed out. Returns 0 to 3, or -1.
+// 1 to 4, A to D, or the right option typed out. Returns 0 to 3, or -1, or -2
+// when "3" could be the third option or the one that says 3.
 function rightOption(cell, options) {
-  if (/^[1-4]$/.test(cell)) return Number(cell) - 1;
+  if (/^[1-4]$/.test(cell)) {
+    const at = Number(cell) - 1;
+    if (options.some((o, i) => o === cell && i !== at)) return -2;
+    return at < options.length ? at : -1;
+  }
   if (!cell || /^\d+$/.test(cell)) return -1;
   const same = options.flatMap((o, i) => (o.toLowerCase() === cell.toLowerCase() ? [i] : []));
   const letter = "abcd".indexOf(cell.toLowerCase());
@@ -65,6 +70,8 @@ function readQuestions(text) {
     if (i === 0 && /^topic/i.test(cells[0]) && /^question/i.test(cells[1] ?? "")) return;
     const [t, q, ...rest] = cells;
     const o = rest.slice(0, 4);
+    // Two or three options are fine: the empty ones come last.
+    while (o.length > 2 && !o.at(-1)) o.pop();
     const c = rightOption(rest[4] ?? "", o);
     const why =
       torn ? "has a quote mark with no partner"
@@ -72,13 +79,15 @@ function readQuestions(text) {
       : cells.slice(7).some(Boolean) ? "has too many columns (put quotes around text with a comma in it)"
       : !q ? "has no question"
       : o.some((x) => !x) ? "has an empty option"
-      : c < 0 && /^\d+$/.test(rest[4]) ? "needs the right option's number, 1 to 4, not its value"
-      : c < 0 ? "needs a correct answer of 1 to 4, A to D, or one option's exact words"
+      : c === -1 && /^\d+$/.test(rest[4]) ? "needs the right option's number, 1 to 4, not its value"
+      : c === -1 ? "needs a correct answer of 1 to 4, A to D, or one option's exact words"
       : "";
     if (why) skipped.push({ row: i + 1, why, raw });
-    else questions.push({ t, q, o, c });
+    else questions.push({ t, q, o, c: Math.max(-1, c) });
   });
   return { questions, skipped };
 }
+globalThis.csvRows = rows;
+globalThis.csvAnswer = rightOption;
 return readQuestions;
 })();

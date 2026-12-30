@@ -29,11 +29,32 @@ const text = (value, max) =>
 function cleanQuestion(raw) {
   if (!raw || typeof raw !== "object") return null;
   const question = text(raw.q ?? raw.question, 400);
-  const options = (raw.o ?? raw.options ?? []).slice(0, 4).map((o) => text(o, 160));
+  const list = raw.o ?? raw.options;
+  // Two options make a true or false question. Four is the most a card holds.
+  const options = (Array.isArray(list) ? list : []).slice(0, 4).map((o) => text(o, 160));
   const answer = Number(raw.c ?? raw.answer);
-  if (!question || options.length !== 4 || options.some((o) => !o)) return null;
-  if (!Number.isInteger(answer) || answer < 0 || answer > 3) return null;
-  return { t: text(raw.t ?? raw.topic, 60), q: question, o: options, c: answer };
+  if (!question || options.length < 2 || options.some((o) => !o)) return null;
+  if (!Number.isInteger(answer) || answer < 0 || answer >= options.length) return null;
+  const why = text(raw.w ?? raw.why ?? raw.explanation, 400);
+  return { t: text(raw.t ?? raw.topic, 60), q: question, o: options, c: answer, ...(why ? { w: why } : {}) };
+}
+// Where a score is submitted: the teacher's own Google Form, from its
+// pre-filled link with CODE typed where the score code goes. Anything else is
+// ignored, so a made-up lesson link can't send students to another site.
+export function cleanForm(value) {
+  try {
+    const url = new URL(String(value).trim());
+    if (url.protocol !== "https:" || url.hostname !== "docs.google.com" || !/^\/(a\/[^/]+\/)?forms\/.+\/viewform$/.test(url.pathname)) return "";
+    const spot = [...url.searchParams].filter(([key, v]) => /^entry\.\d+$/.test(key) && v.trim().toUpperCase() === "CODE");
+    return spot.length === 1 ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+export function formLink(form, code) {
+  const url = new URL(form);
+  for (const [key, v] of [...url.searchParams]) if (/^entry\.\d+$/.test(key) && v.trim().toUpperCase() === "CODE") url.searchParams.set(key, code);
+  return url.href;
 }
 // Returns null when there is no lesson, or the teacher chose the story alone.
 export function readLesson(data) {
@@ -51,12 +72,14 @@ export function readLesson(data) {
     : mode === "quick"
       ? 45
       : 60;
-  return { mode, minutes, title: text(config.title, 80), questions };
+  const form = cleanForm(config.form);
+  return { mode, minutes, title: text(config.title, 80), questions, ...(form ? { form } : {}) };
 }
 // Lessons keep their own save, so a class file never resumes a home game.
 export function lessonKey(lesson, prefix = "night-shift-lesson-") {
   let h = 2166136261;
-  const source = lesson.mode + JSON.stringify(lesson.questions);
+  // An explanation added later doesn't start a student's game again.
+  const source = lesson.mode + JSON.stringify(lesson.questions.map(({ t, q, o, c }) => ({ t, q, o, c })));
   for (let i = 0; i < source.length; i++)
     h = Math.imul(h ^ source.charCodeAt(i), 16777619);
   return prefix + (h >>> 0).toString(36);
@@ -133,22 +156,33 @@ function pick(quiz, lock) {
 }
 // The slip currently pinned to a lock. Answer order and figures are drawn
 // fresh every time a slip is written, so neither can be memorised.
-export function card(quiz, lock) {
+export function card(quiz, lock, lesson) {
   if (quiz.cards[lock]) return quiz.cards[lock];
   const q = pick(quiz, lock);
-  const figures = shuffled(quiz, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
+  const choices = (lesson?.questions[q].o ?? [0, 0, 0, 0]).map((_, i) => i);
+  const figures = shuffled(quiz, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, choices.length);
   quiz.cards[lock] = {
     q,
-    order: shuffled(quiz, [0, 1, 2, 3]),
+    order: shuffled(quiz, choices),
     figures,
     struck: [],
     shown: 0,
   };
   return quiz.cards[lock];
 }
+// Put another question on a slip that hasn't been read yet.
+export function redeal(quiz, lock, lesson, q) {
+  const slip = card(quiz, lock, lesson);
+  slip.q = q;
+  if (slip.order.length === lesson.questions[q].o.length) return;
+  slip.order = shuffled(quiz, lesson.questions[q].o.map((_, i) => i));
+  slip.figures = shuffled(quiz, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, slip.order.length);
+}
+// Hints cross out wrong answers until one wrong answer is left.
+export const canStrike = (answers) => answers.filter((a) => a.struck).length < answers.length - 2;
 // What the slip reads, in display order.
 export function view(quiz, lesson, lock) {
-  const slip = card(quiz, lock);
+  const slip = card(quiz, lock, lesson);
   const question = lesson.questions[slip.q];
   return {
     topic: question.t,
@@ -162,14 +196,15 @@ export function view(quiz, lesson, lock) {
 }
 // The answers become visible. Rushed answers are timed from here.
 export function reveal(quiz, lock, now) {
-  const slip = card(quiz, lock);
+  const slip = quiz.cards[lock];
+  if (!slip) return;
   if (!slip.shown) slip.shown = now;
   quiz.readFirst = false;
 }
 export const readDelay = 3000;
 const rushed = 3000;
 export function answer(quiz, lesson, lock, figure, now) {
-  const slip = card(quiz, lock);
+  const slip = card(quiz, lock, lesson);
   const position = slip.figures.indexOf(figure);
   const chosen = position < 0 ? -1 : slip.order[position];
   const correct = chosen === lesson.questions[slip.q].c;
@@ -204,6 +239,8 @@ export function answer(quiz, lesson, lock, figure, now) {
   delete quiz.cards[lock];
   return {
     correct: false,
+    // The teacher's explanation, to read before the next question.
+    missed: lesson.questions[slip.q],
     // Each wrong answer in a row brings dawn closer: one, two, then three minutes.
     penalty: 60 * Math.min(3, quiz.streak),
     pause,
@@ -212,9 +249,9 @@ export function answer(quiz, lesson, lock, figure, now) {
 }
 // A hint crosses out one wrong answer. At most two can go.
 export function strike(quiz, lesson, lock) {
-  const slip = card(quiz, lock);
+  const slip = card(quiz, lock, lesson);
   const right = lesson.questions[slip.q].c;
-  const wrong = [0, 1, 2, 3].filter(
+  const wrong = lesson.questions[slip.q].o.map((_, i) => i).filter(
     (option) => option !== right && !slip.struck.includes(option),
   );
   if (wrong.length <= 1) return -1;
@@ -243,6 +280,7 @@ export function report(quiz, lesson) {
       .map((q) => ({
         question: lesson.questions[q].q,
         answer: lesson.questions[q].o[lesson.questions[q].c],
+        ...(lesson.questions[q].w ? { why: lesson.questions[q].w } : {}),
         tries: quiz.results[q].tries,
         right: quiz.results[q].right,
       })),

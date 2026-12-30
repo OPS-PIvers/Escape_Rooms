@@ -5,12 +5,13 @@ import {defocus,plotName,telescope,signals,board,bath,scope,indexBook,tide,chart
 import {call,descriptions,names,epilogue,beats,valeToast,radioLog} from "./story.js";
 import {drawStrain,exhibitNames} from "./exhibits.js";
 import {said,callClips,statementClips,sentClip,wideClip,letterClips} from "./voice.js";
-import {view,reveal,readDelay,answer,strike,clearOthers,outstanding,report} from "../archiveQuiz.js";
+import {canStrike,view,reveal,readDelay,answer,strike,clearOthers,outstanding,report} from "../archiveQuiz.js";
 import {LOCKS,FINAL,lockNames,ready,solve,screened,cardHTML,reportHTML,minutesText} from "./lesson.js";
 import {watchTime,exhibits,crossed,proven,safeBerth,validEvidence,partial,task,hints,letters,trace,equal,offsets,codes,causes,sectorName,reply,onAir,spend,drift,ending} from "./case.js";
 import {lampAt,aimAt,reach,lampNames} from "./horizon.js";
 import {clamp} from "./walk.js";
 import {readAloud,textOf} from "../kit/readAloud.js";
+import {whyHTML} from "../kit/explain.js";
 import {scoreCode,scorePanel} from "../kit/scoreCode.js";
 import {invertLook,setInvertLook,LOOK_NOTES} from "../kit/look.js";
 
@@ -45,7 +46,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
   dialog.querySelector("header button").after(reader);
   dialog.addEventListener("close",()=>voice.stop());
   // The code a student hands in. No ending yet: the score so far.
-  const scoreCard=ending=>lesson&&s.quiz?scorePanel(scoreCode({room:"science_lab.html",lesson,quiz:s.quiz,ending,hints:Object.values(s.hints).reduce((n,v)=>n+v,0),seconds:s.elapsed}),!!ending):"";
+  const scoreCard=ending=>lesson&&s.quiz?scorePanel(scoreCode({room:"science_lab.html",lesson,quiz:s.quiz,ending,hints:Object.values(s.hints).reduce((n,v)=>n+v,0),seconds:s.elapsed}),!!ending,lesson.form):"";
   const good=()=>audio.play("success");
   function error(msg){
     s.mistakes++;
@@ -88,9 +89,9 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     const v=view(q,lesson,lock);
     const wait=q.until-Date.now();
     const hidden=wait>0||!q.cards[lock].shown;
-    const canStrike=!hidden&&v.answers.filter(a=>a.struck).length<2;
+    const strikable=!hidden&&canStrike(v.answers);
     const title=lock===FINAL&&q.solved[FINAL]?"One more thing":lockNames[lock]||label(lock);
-    show("card:"+lock,title,intro+cardHTML(v,{hidden,lock,canStrike}),
+    show("card:"+lock,title,intro+cardHTML(v,{hidden,lock,canStrike:strikable}),
       LOCKS.includes(lock)||lock===FINAL?"Check card  /  "+(quick()?"Answer to use it":"Answer before use"):"A card pinned here",
       button("close","Step back"));
     if(note)info(note,bad);
@@ -127,6 +128,12 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     let cost="";
     if(s.limit){s.limit=Math.max(s.elapsed+30,s.limit-result.penalty);cost=" Moth drifts "+minutesText(result.penalty)+" closer to the reef."}
     save();
+    // The teacher's explanation comes before the next card.
+    if(result.missed.w){
+      clearTimeout(cardTimer);clearInterval(cardTimer);
+      show("why:"+lock,"Not that one",`<div class="paper check">${whyHTML(result.missed,cost).replace("<small>Not that one</small>","")}</div>`,"Check card",primary("why-next","Next question")+button("close","Step back"));
+      return;
+    }
     renderCard("Not that one. The card turns over to a different question."+cost+(result.flagged?" Slow down and read it properly.":""),true);
   }
   // Cards on the six instruments and on about half the ordinary things.
@@ -434,6 +441,7 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     if(op==="quality"){quality(arg);invalidate();return pause()}
     if(op==="look"){setInvertLook(arg==="invert");return pause()}
     if(op==="figure"&&ward)return choose(i);
+    if(op==="why-next"&&ward)return renderCard();
     if(op==="strike"&&ward){
       if(strike(s.quiz,lesson,ward.lock)<0)return;
       audio.play("paper");save();return renderCard();

@@ -55,8 +55,8 @@ globalThis.missionStore = (() => {
       const list = Array.isArray(payload) ? payload : payload.questions;
       if (!Array.isArray(list)) return null;
       const questions = list
-        .map((q) => ({ t: String(q.t ?? q.topic ?? ""), q: String(q.q ?? q.question ?? ""), o: (q.o ?? q.options ?? []).map(String), c: Number(q.c ?? q.answer) }))
-        .filter((q) => q.q && q.o.length === 4 && q.c >= 0 && q.c <= 3);
+        .map((q) => ({ t: String(q.t ?? q.topic ?? ""), q: String(q.q ?? q.question ?? ""), o: (q.o ?? q.options ?? []).map(String), c: Number(q.c ?? q.answer), ...(q.w ? { w: String(q.w) } : {}) }))
+        .filter((q) => q.q && q.o.length >= 2 && q.o.length <= 4 && q.c >= 0 && q.c < q.o.length);
       return { room, config: (!Array.isArray(payload) && payload.config) || {}, questions };
     } catch {
       return null;

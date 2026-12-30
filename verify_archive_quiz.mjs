@@ -7,7 +7,7 @@ import {
   newQuiz,
   card,
   view,
-  reveal,
+  reveal as show,
   answer,
   strike,
   outstanding,
@@ -23,6 +23,11 @@ const sample = (n) =>
     c: i % 4,
   }));
 const lesson = readLesson({ config: { mode: "layered" }, questions: sample(12) });
+// The game deals a card before its answers appear.
+const reveal = (quiz, lock, now) => {
+  card(quiz, lock, lesson);
+  show(quiz, lock, now);
+};
 const right = (quiz, lock) => {
   const slip = card(quiz, lock);
   return slip.figures[slip.order.indexOf(lesson.questions[slip.q].c)];

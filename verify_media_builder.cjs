@@ -42,14 +42,14 @@ const csv = [
   assert.equal(await p.locator("#modeSelect").inputValue(), "layered");
   assert.match(await p.locator("#modeHelp").textContent(), /research cards/);
   await p.fill("#csvInput", csv);
-  await p.click("text=Import Questions");
+  await p.click("#importButton");
   assert.equal(await p.locator("#qCount").textContent(), "12");
   await p.selectOption("#modeSelect", "quick");
   assert.equal(await p.locator("#minutesSelect").inputValue(), "45");
   await p.fill("#lessonTitle", "Science review");
 
   // The share link opens the lesson with its settings on the start screen.
-  await p.click("text=Generate Share Link");
+  await p.click("#copyLink");
   const link = await p.locator("#outputLink").textContent();
   assert.ok(link.startsWith(root + "media.html?data="), link);
   const game = await context.newPage();
@@ -64,7 +64,7 @@ const csv = [
   await game.close();
 
   // The offline download.
-  const [download] = await Promise.all([p.waitForEvent("download", { timeout: 180000 }), p.click("#downloadButton")]);
+  const [download] = await Promise.all([p.waitForEvent("download", { timeout: 180000 }), p.evaluate(() => document.getElementById("downloadButton").click())]);
   assert.equal(download.suggestedFilename(), "Science-review.html");
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "media-")), "media.html");
   await download.saveAs(file);

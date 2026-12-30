@@ -61,6 +61,10 @@ For any new room or prop, **read [art/CATALOG.md](art/CATALOG.md) first**. It in
   - `assets/js/kit/scoreCode.js` makes the score code students give their teacher, and reads it back. It holds an answer for every question. The order of `ROOMS` and of each room's endings is part of the code: add new ones at the end.
   - `assets/js/kit/readAloud.js` is the Read aloud button on every card, with the reading speed in the pause menu. It uses the browser's own voices. Mark text it should skip with `data-silent`.
   - `assets/js/builder/missions.js` keeps a teacher's missions in their browser and opens one again from its link. `assets/js/builder/results.js` turns a class's score codes into results by question and by student.
+  - `assets/js/builder/page.js` is the mission builder's page, and `paste.js` reads pasted quizzes (`verify_builder_paste.mjs` holds a sample of each layout it knows). Both are plain scripts, so the builder opens from a folder too.
+  - `assets/js/guide/guides.js` holds the teacher guide for each room (`guide.html`). When a room's steps or endings change, change its guide: `verify_guides.mjs` fails if they differ.
+  - `assets/js/kit/explain.js` shows the teacher's explanation after a missed question. A question has two to four options and may have `w`, its explanation. Use `canStrike(answers)` before offering to cross one out.
+  - `assets/js/kit/steady.js` downloads a room file and carries on from the same byte when the connection drops. Load every large file with `steady(url, onProgress)`, never a bare `fetch`, and show `loadMessage(error, otherwise)` when it gives up.
   - `assets/js/archiveModel.js::loadSet` loads any room's `.bin`.
   - `art/kit/compact.py <room.bin>` rewrites an exported room in less than half the bytes, with the same arrays to the byte. Run it after `export.py` (Afterlight does). `loadSet` reads both kinds.
   - `art/kit/overlaps.py --room art/<room>` lists objects from different pieces that pass through each other (exit 1 if any). Run it after moving furniture.

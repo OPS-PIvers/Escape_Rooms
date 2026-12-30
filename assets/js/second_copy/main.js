@@ -3,11 +3,13 @@
 // themselves are in puzzles.js, the words in story.js and words.js, and the
 // room in view.js and props.js.
 import { lookSetting } from "../kit/look.js";
+import { explain } from "../kit/explain.js";
+import { loadMessage } from "../kit/steady.js";
 import { scoreCode, scorePanel } from "../kit/scoreCode.js";
 import { readAloud, textOf } from "../kit/readAloud.js";
 import { createView } from "./view.js";
 import { makeCase, newGame, readGame, saveGame, clearGame, useGameKey, GALLERIES, LOCK_OF, VISITS, EVIDENCE } from "./case.js";
-import { findLesson, linkedData, readLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
+import { findLesson, canStrike, redeal, linkedData, readLesson, lessonKey, newQuiz, card, view, reveal, readDelay, answer, strike, clearOthers, outstanding, report } from "../archiveQuiz.js";
 import { documents, looks, trail, itemNames, esc, endings, endingText, plateText, plateTitle, noteRight, theoryLabel, listening, HERE } from "./story.js";
 import { puzzles, lockNames } from "./puzzles.js";
 import { BANK } from "./bank.js";
@@ -131,7 +133,7 @@ const cardsLeft = (lock) => cardsOn(lock).filter((k) => !s.quiz.solved[k]);
 const homes = lesson.questions.map((q) => BANK.find((b) => b.q === q.q)?.g ?? 0);
 function deal(slot) {
   if (s.quiz.cards[slot]) return;
-  const slip = card(s.quiz, slot);
+  const slip = card(s.quiz, slot, lesson);
   const lock = slot.split(":")[0];
   const g = Object.keys(LOCK_OF).findIndex((k) => LOCK_OF[k] === lock) + 1;
   const fits = (q) => !homes[q] || homes[q] === g;
@@ -139,7 +141,7 @@ function deal(slot) {
   const busy = new Set(Object.entries(s.quiz.cards).filter(([k]) => k !== slot).map(([, v]) => v.q));
   const mine = s.quiz.order.filter((q) => fits(q) && !busy.has(q) && q !== s.quiz.lastMissed[slot]);
   const q = mine.find((n) => !s.quiz.results[n]) ?? mine.find((n) => !s.quiz.results[n].right) ?? mine[0];
-  if (q !== undefined) slip.q = q;
+  if (q !== undefined) redeal(s.quiz, slot, lesson, q);
 }
 let cardTimer;
 function minutesText(n) {
@@ -189,8 +191,7 @@ function questionCard(lock, onSet) {
       "</output>";
     const figures = box.querySelectorAll(".slate button");
     figures.forEach((b) => (b.onclick = () => choose(Number(b.dataset.figure))));
-    const struck = v.answers.filter((a) => a.struck).length;
-    if (!hidden && left > 0 && struck < 2) {
+    if (!hidden && left > 0 && canStrike(v.answers)) {
       const help = document.createElement("button");
       help.className = "slip-hint";
       help.textContent = "Cross out a wrong answer (hint · " + left + " left)";
@@ -239,11 +240,13 @@ function questionCard(lock, onSet) {
     sound("locked");
     save();
     tick();
-    render(
-      "Not that one. The card flips over to a different question." +
-        (s.limit ? " You lose " + minutesText((result.penalty / s.limit) * PERIOD) + "." : "") +
-        (result.flagged ? " Slow down and read it properly." : ""),
-    );
+    const cost = s.limit ? " You lose " + minutesText((result.penalty / s.limit) * PERIOD) + "." : "";
+    const note = "Not that one. The card flips over to a different question." +
+      cost +
+      (result.flagged ? " Slow down and read it properly." : "");
+    if (!result.missed.w) return render(note);
+    voice.stop();
+    explain(box, result.missed, cost, () => render());
   }
   render();
 }
@@ -282,15 +285,15 @@ function lastCards(then) {
   );
   action("Not yet", dismiss);
 }
-// Why the answer is the answer, for the museum's own questions.
-function explained(question) {
-  const why = BANK.find((q) => q.q === question)?.why;
+// Why the answer is the answer: the teacher's words, or the museum's own.
+function explained(m) {
+  const why = m.why || BANK.find((q) => q.q === m.question)?.why;
   return why ? "<p>" + esc(why) + "</p>" : "";
 }
 // The code a student hands in. No ending yet: the score so far.
 function scoreCard(ending) {
   if (storyOnly) return "";
-  return scorePanel(scoreCode({ room: "second_copy.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending);
+  return scorePanel(scoreCode({ room: "second_copy.html", lesson, quiz: s.quiz, ending, hints: s.hints, seconds: s.elapsed }), !!ending, lesson.form);
 }
 function scorePage() {
   show("Score code", scoreCard(), "journal paused", "The Second Copy");
@@ -325,7 +328,7 @@ function lessonReport() {
               (m.tries === 1 ? " try" : " tries") +
               (m.right ? "" : " &nbsp;·&nbsp; not yet answered") +
               "</span>" +
-              explained(m.question) +
+              explained(m) +
               "</li>",
           )
           .join("") +
@@ -1099,7 +1102,7 @@ async function load() {
     console.error(error);
     failed = true;
     $("#fresh")?.remove();
-    const message = "The museum couldn’t load. Use a browser with WebGL and make sure all the game files are available.";
+    const message = loadMessage(error, "The museum couldn’t load. Use a browser with WebGL and make sure all the game files are available.");
     $("#load").textContent = message;
     status.textContent = message;
     meter.classList.remove("busy");

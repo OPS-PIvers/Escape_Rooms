@@ -1996,6 +1996,22 @@ article .slip .pin {
   color: #4a2e18;
   border: 1px dashed #6b4426a6;
 }
+/* The teacher's explanation, after a missed question (kit/explain.js). */
+article .slip .why .slip-q {
+  font-size: 17px;
+  opacity: 0.8;
+}
+article .slip .why-text {
+  margin: 6px 0;
+  font: 19px/1.45 "Palatino Linotype", Palatino, "Book Antiqua", "Times New Roman", serif;
+}
+article .slip .why-cost {
+  color: #7a2e1c;
+  font-size: 15px;
+}
+article .slip:focus {
+  outline: none;
+}
 article .slip.set {
   text-align: center;
 }
@@ -2647,6 +2663,19 @@ dialog.howto article > button:last-child {
 }
 article .finish-code :is(p, .code) {
   text-align: center;
+}
+.finish-code .submit-score {
+  display: inline-block;
+  margin: 8px 6px 0;
+  padding: 11px 20px;
+  font: 700 17px/1.2 system-ui, sans-serif;
+  color: #fff;
+  background: #1f5f3a;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.finish-code .submit-score:is(:hover, :focus-visible) {
+  background: #17492c;
 }
 .finish-code .code {
   display: block;

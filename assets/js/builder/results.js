@@ -20,7 +20,9 @@ export function readList(text) {
           if (!found) continue;
           const last = words[i + size - 1];
           const rest = [line.slice(0, words[i].index), line.slice(last.index + last[0].length)];
-          return { name: rest.map((t) => t.replace(/^[\s,;:|"]+|[\s,;:|"]+$/g, "")).filter(Boolean).join(" "), line, ...found };
+          // A form's response sheet starts each row with the date and time.
+          rest[0] = rest[0].replace(/^"?\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4},?\s+\d{1,2}:\d{2}(:\d{2})?(\s*[AP]\.?M\.?)?/i, "");
+          return { name: rest.map((t) => t.replace(/^[\s,;:|"]+|[\s,;:|"]+$/g, "").replace(/\s*\t\s*/g, " ")).filter(Boolean).join(" "), line, ...found };
         }
       return { name: line, line, answers: null };
     });
@@ -30,7 +32,7 @@ export function readClass(text) {
   const seen = new Set();
   return readList(text).filter((r, i) => {
     const key = r.answers ? r.name + "\n" + [r.room, r.set, r.ending, r.minutes, r.hints, r.rushed, r.answers] : r.line;
-    if (seen.has(key) || (!i && !r.answers && /\b(code|name|student)s?\b/i.test(r.line))) return false;
+    if (seen.has(key) || (!i && !r.answers && /\b(code|name|student|timestamp)s?\b/i.test(r.line))) return false;
     return seen.add(key);
   });
 }
@@ -101,14 +103,14 @@ function bar(right, tried) {
 // shared(): the sets of questions it went out with, before any later edits.
 // others(): saved missions, to name the one a code belongs to. spare: the
 // room's own questions, used when the teacher hasn't written any.
-export function results({ after, room, questions, shared = () => [], others = () => [], open = () => {}, spare = [] }) {
+export function results({ place, room, questions, shared = () => [], others = () => [], open = () => {}, spare = [] }) {
   const panel = make("div", undefined, "card");
   panel.id = "classResults";
   panel.innerHTML =
-    '<h2>Class Results</h2><p>Students get a score code when they finish. They can also find it in the pause menu. Paste the class’s codes here, one student to a line. Names are fine. Nothing leaves this page.</p>' +
-    '<textarea id="codeList" rows="5" aria-label="Score codes" placeholder="Lopez, Ana  7KQ4-M2XP-9D3F-2A" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:4px;font-family:monospace;box-sizing:border-box"></textarea>' +
-    '<button type="button" class="btn btn-primary" id="codeRead" style="margin-top:10px">Show results</button><div id="codeOut"></div>';
-  after.after(panel);
+    '<h2>Class results</h2><p>Paste your class’s score codes, one student to a line. Names are fine. Rows copied from a Google Forms response sheet work too. Nothing leaves this page.</p>' +
+    '<textarea id="codeList" rows="5" aria-label="Score codes" spellcheck="false" placeholder="Lopez, Ana  7KQ4-M2XP-9D3F-2A"></textarea>' +
+    '<div class="actions"><button type="button" class="btn btn-primary" id="codeRead">Show results</button></div><div id="codeOut"></div>';
+  place.append(panel);
   const out = panel.querySelector("#codeOut");
   const box = panel.querySelector("#codeList");
   // The codes stay in the box when another mission opens or the page reloads.
@@ -163,13 +165,13 @@ export function results({ after, room, questions, shared = () => [], others = ()
         });
         section.append(table(["Question", "Right first time", "Corrected", "Still wrong"], table1, "Hardest questions first"));
         if (match.id) {
-          const button = make("button", "Open this mission", "btn btn-secondary");
+          const button = make("button", "Open this mission", "btn");
           button.type = "button";
           button.onclick = () => open(match.id);
           section.append(button);
         }
       } else {
-        section.append(make("p", "These codes come from a different set of questions. Paste that mission’s link at the top of this page.", "note warn"));
+        section.append(make("p", "These codes come from a different set of questions. Open that mission from its student link, under Saved missions.", "note warn"));
       }
       section.append(
         table(
@@ -178,7 +180,7 @@ export function results({ after, room, questions, shared = () => [], others = ()
           "Students",
         ),
       );
-      const save = make("button", "Download as CSV", "btn btn-secondary");
+      const save = make("button", "Download as CSV", "btn");
       save.type = "button";
       save.onclick = () => {
         const a = make("a");

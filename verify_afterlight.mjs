@@ -8,7 +8,7 @@ import {aimAt} from "./assets/js/afterlight/horizon.js";
 import {readLesson,lessonKey} from "./assets/js/archiveQuiz.js";
 // AFTERLIGHT_TEST=lesson walks the desktop route with a Layered teacher
 // lesson: every check card is answered, one of them wrongly first.
-const lessonData={config:{mode:"layered",minutes:60,title:"Optics review"},questions:Array.from({length:12},(_,i)=>({t:"Light",q:"Question "+(i+1)+": which is right?",o:["Right "+(i+1),"Wrong A","Wrong B","Wrong C"],c:0}))};
+const lessonData={config:{mode:"layered",minutes:60,title:"Optics review"},questions:Array.from({length:12},(_,i)=>({t:"Light",q:"Question "+(i+1)+": which is right?",o:["Right "+(i+1),"Wrong A","Wrong B","Wrong C"],c:0,w:"Remember rule "+(i+1)+"."}))};
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=process.env.AFTERLIGHT_URL||"http://127.0.0.1:3000/science_lab.html";
 const output=process.env.AFTERLIGHT_SHOTS;
@@ -56,7 +56,11 @@ async function play(touch,seed,withLesson=false){
         wrongGiven=true;
         const wrong=figures.find(([,text])=>!text.startsWith("Right"))[0];
         await hit(p.locator(`dialog [data-act="figure:${wrong}"]`));await tick(60);
-        assert.match(await p.locator("#feedback").textContent(),/closer to the reef/);
+        // The teacher's explanation comes first, then a different question.
+        assert.match(await p.locator(".why-text").textContent(),/^Remember rule/);
+        assert.match(await p.locator(".why-cost").textContent(),/closer to the reef/);
+        await shot("why");
+        await btn("why-next");
         // A rushed guess locks the dial for ten seconds.
         await tick(10500);
         continue;

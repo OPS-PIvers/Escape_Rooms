@@ -26,12 +26,12 @@ const make = (html) => {
 export function settings({ place, minutes, questions, add, locks }) {
   // ---- Galleries -----------------------------------------------------------
   const box = make(
-    '<fieldset id="galleryChoices" style="border:1px solid #ddd;border-radius:4px;padding:10px 14px;margin:6px 0 12px"><legend style="font-weight:bold;padding:0 6px">Galleries to open</legend>' +
+    '<fieldset id="galleryChoices" style="border:1px solid var(--line);border-radius:6px;padding:4px 14px 10px;margin:14px 0 12px"><legend style="font-weight:600;padding:0 6px">Galleries to open</legend>' +
       GALLERIES.map(
         (g) =>
-          '<label style="font-weight:normal;display:flex;gap:9px;align-items:baseline;margin:7px 0"><input type="checkbox" value="' + g + '" style="width:auto;margin:0"' + (START.includes(g) ? " checked" : "") + (g === "g3" ? " disabled" : "") + "><span><strong>" + TAGS[g].gallery + ". " + NAMES[g].replace("&", "&amp;") + "</strong>" + (NOTES[g] ? '<br><small style="color:#666">' + NOTES[g] + "</small>" : "") + "</span></label>",
+          '<label style="font-weight:normal;display:flex;gap:9px;align-items:baseline;margin:7px 0"><input type="checkbox" value="' + g + '" style="width:auto;margin:0"' + (START.includes(g) ? " checked" : "") + (g === "g3" ? " disabled" : "") + "><span><strong>" + TAGS[g].gallery + ". " + NAMES[g].replace("&", "&amp;") + "</strong>" + (NOTES[g] ? '<br><small>' + NOTES[g] + "</small>" : "") + "</span></label>",
       ).join("") +
-      '<small id="galleryNote" style="color:#666"></small></fieldset>',
+      '<small id="galleryNote"></small></fieldset>',
   );
   place.append(box);
   const chosen = () => [...box.querySelectorAll("input:checked")].map((i) => i.value);
@@ -46,19 +46,19 @@ export function settings({ place, minutes, questions, add, locks }) {
   };
   // ---- The museum's questions --------------------------------------------------
   const own = make(
-    '<div style="margin:0 0 14px"><button type="button" class="btn btn-secondary" id="museumQuestions" style="margin:0"></button><br><small style="color:#666">Written for the 2021 Minnesota social studies standards. Edit or delete any of them below, or mix in your own. A museum question only appears in its own gallery.</small></div>',
+    '<div style="margin:0 0 14px"><button type="button" class="btn" id="museumQuestions" style="margin:0 0 6px"></button><br><small>Written for the 2021 Minnesota social studies standards. Edit or delete any of them below, or mix in your own. A museum question only appears in its own gallery.</small></div>',
   );
   const use = own.querySelector("button");
   use.onclick = () => {
     const have = new Set(questions().map((q) => q.q));
-    add(BANK.filter((q) => chosen().includes("g" + q.g) && !have.has(q.q)).map(({ t, q, o, c }) => ({ t, q, o, c })));
+    add(BANK.filter((q) => chosen().includes("g" + q.g) && !have.has(q.q)).map(({ t, q, o, c, why }) => ({ t, q, o, c, w: why })));
   };
   box.after(own);
   box.addEventListener("change", paint);
   paint();
 
   document.getElementById("modeHelp").textContent =
-    "Each open gallery has one lock, with two question cards on it. A wrong answer brings the bus closer and swaps in another question. Missed questions come back later and must be answered before the storage door opens.";
+    "Each open gallery has one lock with two question cards. A wrong answer brings the bus closer. Missed questions come back later. They must be answered before the storage door opens.";
 
   return {
     config: () => ({ galleries: chosen() }),

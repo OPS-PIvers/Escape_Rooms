@@ -8,6 +8,7 @@ import {bindLook} from "../kit/look.js";
 import {sound} from "./audio.js";
 import {panels} from "./panels.js";
 import {names,goalFor} from "./story.js";
+import {loadMessage} from "../kit/steady.js";
 import {findLesson,lessonKey,newQuiz} from "../archiveQuiz.js";
 import {FINAL,esc} from "./lesson.js";
 
@@ -396,6 +397,6 @@ function loading(loaded,total){
 }
 world(canvas,c,loading).then(game).catch(error=>{
   console.error(error);
-  $("storage").textContent="The laboratory could not load. "+error.message;
+  $("storage").textContent=loadMessage(error,"The laboratory could not load. "+error.message);
   start.textContent="Try again";start.disabled=false;start.onclick=()=>location.reload();
 });

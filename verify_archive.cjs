@@ -22,7 +22,7 @@ const lesson = lessonMode && {
     ["Sides on a hexagon?", ["5", "6", "7", "8"], 1],
     ["Gas plants absorb?", ["Oxygen", "Helium", "Carbon dioxide", "Neon"], 2],
     ["Year has how many months?", ["10", "11", "13", "12"], 3],
-  ].map(([q, o, c]) => ({ t: "General", q, o, c })),
+  ].map(([q, o, c]) => ({ t: "General", q, o, c, w: "Remember this one." })),
 };
 let storageKey = "night-shift-walk-v1";
 const url = process.env.ARCHIVE_URL || "http://127.0.0.1:3000/archive.html";
@@ -159,7 +159,12 @@ async function play(browser, touch, seed) {
       const after = await state();
       assert.equal(after.limit, limit - 60, "A miss brings dawn a minute closer");
       assert.ok(after.quiz.flags >= 1, "An instant miss is flagged");
-      assert.match(await p.locator(".slip-out").textContent(), /ink is still wet/);
+      // The teacher's explanation comes first, then a different question.
+      assert.match(await p.locator(".why-text").textContent(), /^Remember/);
+      assert.equal(await p.locator(".ward").count(), 0, "No answering past the explanation");
+      if (photo) await shot(photo + "-why");
+      await button("Next question");
+      await clock(30);
       assert.ok(await p.locator(".ward button").first().isDisabled());
       await advance(10500 + 3200);
       await p.locator(".slip-a:not([hidden])").waitFor();
