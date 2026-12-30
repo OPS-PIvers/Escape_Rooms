@@ -73,13 +73,21 @@ const [base = "http://localhost:8080/", shots] = process.argv.slice(2);
   const boxed = (await mission()).things[2];
   assert.equal(boxed.at.look, "box");
   assert.ok(Math.abs(boxed.at.n[1]) > 0.9, "the box stands on the desk");
+  assert.equal(boxed.lock.kind, "code", "a lockbox starts locked");
+  await page.locator("#f-lock").focus();
   await page.locator("#f-lock").selectOption("item");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "f-lock", "a change keeps the keyboard where it was");
   await page.getByLabel(/Brass key/).check();
   await page.locator("#f-end").check();
   await page.locator("#f-text").fill("You did it.");
   await page.waitForTimeout(1200);
   await shot("box");
   await back();
+
+  // Placing is called off by a white dot, and by Escape from the panel.
+  await button("Note").click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#banner").count(), 0);
 
   // Undo and redo, one step at a time.
   const full = JSON.stringify(await mission());
@@ -98,13 +106,41 @@ const [base = "http://localhost:8080/", shots] = process.argv.slice(2);
   await page.locator("#f-after").selectOption("");
   await back();
 
+  // The last lock waits for the rest, unless the teacher says not to. Then the
+  // check says what can be skipped, and puts it right in one click.
+  assert.ok((await mission()).things[2].all);
+  await page.locator(".things button", { hasText: "Lockbox" }).click();
+  await page.locator("#f-all").uncheck();
+  await page.locator("#f-lock").selectOption("word");
+  await page.locator("#f-answer").fill("open");
+  await back();
+  await page.locator("#f-title").fill("Skippable");
+  await page.keyboard.press("Tab");
+  await page.getByText("Students can finish without opening 2 of the clues and locks.").waitFor();
+  await button("Make the last lock wait for everything").click();
+  assert.equal(await page.getByText(/Students can finish without/).count(), 0);
+  // Deleting a clue leaves a warning on the lock that used it.
+  await page.locator(".things button", { hasText: "First clue" }).click();
+  await button("Delete").click();
+  await page.getByText("A clue for “Globe” was deleted.", { exact: false }).waitFor();
+  assert.equal(await page.getByText("Students can finish this mission.").count(), 0);
+  await button("Undo").click();
+  await page.getByText("Students can finish this mission.").waitFor();
+  // What was typed in another kind of lock comes back.
+  await page.locator(".things button", { hasText: "Lockbox" }).click();
+  await page.locator("#f-lock").selectOption("item");
+  assert.ok(await page.getByLabel(/Brass key/).isChecked());
+  await back();
+  await page.locator("#f-title").fill("");
+  await page.keyboard.press("Tab");
+
   // Share stops while the title is missing.
   await button("Share").click();
   await page.getByText("Not ready to share").waitFor();
   await shot("notready");
   await page.locator("#box").getByRole("button", { name: "Add a title." }).click();
   await page.locator("#f-title").fill("Leap <b>Year</b>");
-  await back();
+  await page.keyboard.press("Tab");
   assert.deepEqual(await stops(), []);
 
   // Try it, open the first clue in the room, and come back.
@@ -133,6 +169,23 @@ const [base = "http://localhost:8080/", shots] = process.argv.slice(2);
   await other.waitForFunction(() => document.querySelector("#start h1").textContent.startsWith("Leap"));
   await other.close();
   await page.keyboard.press("Escape");
+
+  // Two tabs with one mission: the newest words win in both, whichever closes.
+  const twin = await context.newPage();
+  await twin.goto(page.url());
+  await twin.waitForFunction(() => window.maker?.mission);
+  await twin.locator("#f-title").fill("Leap Year Two");
+  await page.waitForFunction(() => maker.mission.title === "Leap Year Two");
+  await page.locator("#f-title").fill("Leap Year Three");
+  await page.waitForTimeout(600);
+  await twin.close({ runBeforeUnload: true });
+  await page.waitForTimeout(300);
+  // The browser's Back button straight after typing loses nothing.
+  await page.locator("#f-title").fill("Leap Year Four");
+  await page.evaluate(() => history.pushState(null, "", location.pathname));
+  await page.evaluate(() => dispatchEvent(new PopStateEvent("popstate")));
+  await page.getByRole("button", { name: "Leap Year Four" }).click();
+  await ready();
 
   // Saved without being asked, and still there after a reload.
   await page.waitForTimeout(500);
@@ -205,7 +258,7 @@ const [base = "http://localhost:8080/", shots] = process.argv.slice(2);
   await page.getByRole("link", { name: "Your missions" }).click();
   assert.equal(await page.locator(".mine tbody tr").count(), 3);
   await page.locator(".mine tbody tr").first().getByRole("button", { name: "Delete" }).click();
-  await page.locator("#box").getByRole("button", { name: "Delete" }).click();
+  await page.locator("#box").getByRole("button", { name: "Delete mission" }).click();
   assert.equal(await page.locator(".mine tbody tr").count(), 2);
   assert.deepEqual(errors, []);
   await browser.close();

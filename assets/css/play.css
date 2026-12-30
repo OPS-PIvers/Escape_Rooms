@@ -46,7 +46,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #start .error:not(:empty) { margin: 0 0 14px; }
 #start .main { background: #fff; color: var(--ink); border-color: #fff; min-width: 150px; min-height: 52px; font-size: 19px; }
 #start button:not(.main) { background: transparent; color: #fff; border-color: #6a737b; }
-#start button:not(.main):hover:not(:disabled) { background: #262b30; }
+#start button:not(.main):not([aria-pressed="true"]):hover:not(:disabled) { background: #262b30; }
 #start .segments button[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
 #start input[type="file"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
 #start .quiet { display: block; margin-top: 26px; color: #cfd5d9; }
@@ -123,7 +123,8 @@ dialog p { margin: 0 0 12px; overflow-wrap: anywhere; }
 .needs li { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); font-weight: 600; }
 .needs li:last-child { border-bottom: 1px solid var(--line); }
 .needs small { font-size: 16px; font-weight: 400; color: var(--soft); }
-.say { font-weight: 600; min-height: 27px; margin: 12px 0 0 !important; }
+.say { font-weight: 600; margin: 12px 0 0 !important; }
+.say:empty { display: none; }
 .say.bad { color: var(--bad); }
 .say.good { color: var(--good); }
 .say.why { color: var(--ink); background: var(--fill); font-weight: 400; padding: 10px 14px; border-radius: 6px; }
@@ -132,6 +133,10 @@ dialog p { margin: 0 0 12px; overflow-wrap: anywhere; }
 .read-aloud svg { width: 20px; height: 20px; }
 .book { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
 summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.solved { color: var(--soft, #4b545c); border-left: 0; margin: 0 0 12px; }
+.solved p { margin: 0 0 6px; }
+.solved .answered { color: var(--ink); font-weight: 600; margin-bottom: 12px; }
+.solved ol, .solved ul { margin: 0; padding-left: 22px; }
 .entry { border-top: 1px solid var(--line); padding: 14px 0 4px; }
 .book .entry:first-of-type { border-top: 0; }
 .other { background: var(--fill); border-radius: 6px; padding: 14px 16px; }
@@ -196,7 +201,10 @@ dialog details { margin-top: 16px; }
 .dot span { display: none; position: absolute; left: 14px; top: -14px; white-space: nowrap; background: #15181bf0; color: #fff; padding: 4px 9px; border-radius: 5px; font-weight: 600; }
 .dot:hover, .dot:focus-visible { z-index: 2000 !important; }
 .dot:hover span, .dot:focus-visible span { display: block; }
-.editing #marks .pin { gap: 6px; white-space: nowrap; translate: -13px -13px; background: #15181bf0; color: #fff; padding: 3px 10px 3px 3px; border-radius: 6px; font-weight: 600; }
+.editing #marks .pin { gap: 6px; white-space: nowrap; translate: -13px -13px; background: #15181bf0; color: #fff; padding: 3px; border-radius: 6px; font-weight: 600; }
+.pin span { display: none; padding-right: 7px; }
+.pin:hover, .pin:focus-visible, .pin.chosen { z-index: 2001 !important; }
+.pin:hover span, .pin:focus-visible span, .pin.chosen span { display: block; }
 .pin b { background: #fff; color: #15181b; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 4px; display: inline-grid; place-content: center; font-size: 13px; }
 .pin span { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
 .editing #marks .pin.chosen { background: #fff; color: #15181b; box-shadow: 0 0 0 2px #15181b; z-index: 3000 !important; }

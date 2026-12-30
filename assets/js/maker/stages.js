@@ -292,6 +292,8 @@ export const STAGES = {
   },
 
   "second_copy.html": {
+    // The map is where the story starts. The room itself opens on the empty case.
+    start: "wing-map",
     name: "History museum",
     place: "A museum hall with galleries, a rotunda and a storage room",
     picture: "assets/second_copy/cover.webp",

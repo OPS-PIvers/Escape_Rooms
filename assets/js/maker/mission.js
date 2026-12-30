@@ -16,7 +16,8 @@
 //   clue    the things that hold this lock's answer
 //   gives   the name of an item they pick up
 //   after   the thing that must be open before this one can be found
-//   end     opening it finishes the mission
+//   end     opening it finishes the mission. all: only once everything else is open
+//   lost    a clue to this lock was deleted, and nobody has looked at it since
 import { cleanForm } from "../archiveQuiz.js";
 import { STAGES, spotOf, doorsTo } from "./stages.js";
 
@@ -42,16 +43,22 @@ const triple = (v) => (Array.isArray(v) && v.length === 3 && v.every((n) => Numb
 // A mission can come from a link, a file or an AI answer, so nothing in it is
 // trusted: every field is copied out by name, cut to size and put in type.
 // Notes say what had to be dropped, for the teacher who pasted it.
-export function cleanLock(raw) {
+export function cleanLock(raw, tell = () => {}) {
   if (!raw || typeof raw !== "object") return null;
   const kind = String(raw.kind || "").toLowerCase();
   if (!Object.hasOwn(LOCKS, kind)) return null;
   const lock = { kind, ask: text(raw.ask, LIMITS.ask) };
-  if (kind === "code") lock.answer = text(raw.answer, 20).replace(/\D/g, "").slice(0, 8);
-  if (kind === "word") lock.answers = (Array.isArray(raw.answers) ? raw.answers : [raw.answer]).map((a) => text(a, LIMITS.answer)).filter((a) => plain(a)).slice(0, 12);
+  if (kind === "code") {
+    const given = text(raw.answer, 40);
+    lock.answer = given.replace(/\D/g, "").slice(0, 8);
+    if (/[^\d\s-]/.test(given) || given.replace(/\D/g, "").length > 8) tell(`The code “${given}” was changed to “${lock.answer}”. A code is 2 to 8 digits. Check the clue for it.`);
+  }
+  if (kind === "word") lock.answers = (Array.isArray(raw.answers) ? raw.answers : [raw.answers ?? raw.answer]).map((a) => text(a, LIMITS.answer)).filter((a) => plain(a)).slice(0, 12);
   if (kind === "choice") {
     lock.questions = list(raw.questions).map(cleanQuestion).slice(0, LIMITS.questions);
+    if (list(raw.questions).length > LIMITS.questions) tell(`Only the first ${LIMITS.questions} questions were kept.`);
   }
+  if (["order", "match"].includes(kind) && list(raw.items ?? raw.pairs).length > 8) tell("Only the first 8 lines were kept.");
   if (kind === "order") lock.items = list(raw.items).map((t) => text(t, 160)).filter(Boolean).slice(0, 8);
   if (kind === "match")
     lock.pairs = list(raw.pairs)
@@ -76,7 +83,10 @@ function cleanQuestion(raw) {
   // Empty options go. The right answer keeps its words, not its number.
   const given = list(raw?.o ?? raw?.options).slice(0, 4).map((t) => text(t, 240));
   const at = raw?.c ?? raw?.answer;
-  const c = at === "" || at === null || at === undefined ? -1 : Number(at);
+  // A number, a letter, or the right answer itself, whichever a tool wrote.
+  const said = text(at, 240);
+  const named = given.findIndex((o) => o && o.toLowerCase() === said.toLowerCase());
+  const c = said === "" ? -1 : /^\d+$/.test(said) ? Number(said) : named >= 0 ? named : /^[a-d][).]?$/i.test(said) ? "abcd".indexOf(said[0].toLowerCase()) : -1;
   const o = given.filter(Boolean);
   const right = Number.isInteger(c) && given[c] ? given.slice(0, c).filter(Boolean).length : -1;
   const q = { q: text(raw?.q ?? raw?.question, LIMITS.ask), o, c: right };
@@ -138,7 +148,7 @@ export function clean(raw) {
       const alt = text(t.alt, 300);
       if (alt) thing.alt = alt;
     }
-    thing.lock = cleanLock(t.lock);
+    thing.lock = cleanLock(t.lock, (say) => notes.push(`“${thing.title || spotOf(stage, thing.spot)?.name || "One lock"}”: ${say}`));
     if (t.lock && !thing.lock) notes.push(`“${thing.title || "One lock"}” has a lock of an unknown kind. It is now a plain clue.`);
     thing.clue = list(t.clue ?? t.lock?.clue).map((c) => text(c, 24));
     const gives = text(t.gives?.name ?? t.gives, 60);
@@ -146,6 +156,8 @@ export function clean(raw) {
     const after = text(t.after, 24);
     if (after) thing.after = after;
     if (t.end === true) thing.end = true;
+    if (t.end === true && t.all === true) thing.all = true;
+    if (t.lost === true && thing.lock) thing.lost = true;
     ids.add(id);
     mission.things.push(thing);
   }
@@ -157,7 +169,7 @@ export function clean(raw) {
   }
   let ended = false;
   for (const thing of mission.things) {
-    if (ended) delete thing.end;
+    if (ended) delete thing.end, delete thing.all;
     ended ||= !!thing.end;
   }
   return { mission, notes };
@@ -203,6 +215,27 @@ export function isRight(lock, given) {
       return false;
   }
 }
+// One letter out in a word of some length. Never for numbers, and never two:
+// hypertonic and hypotonic are different answers.
+export function nearly(lock, given) {
+  const b = plain(given);
+  return lock.answers.some((answer) => {
+    const a = plain(answer);
+    if (a.length < 5 || /\d/.test(a + b) || Math.abs(a.length - b.length) > 2) return false;
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i),
+      last = null;
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) {
+        next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+        if (last && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], last[j - 2] + 1);
+      }
+      last = row;
+      row = next;
+    }
+    return row[b.length] === 1;
+  });
+}
 // The answer in words, for the answer key and the last hint.
 export function answerText(thing, mission) {
   const lock = thing.lock;
@@ -244,10 +277,19 @@ export function needsOf(mission, thing) {
   if (thing.after) out.push({ id: thing.after, why: "after" });
   if (thing.lock?.kind === "item") for (const id of thing.lock.needs) out.push({ id, why: "item" });
   for (const id of thing.clue || []) out.push({ id, why: "clue" });
+  if (thing.end && thing.all) {
+    // Everything that doesn't itself wait for the last lock.
+    const behind = new Set([thing.id]);
+    for (let size = 0; size !== behind.size; ) {
+      size = behind.size;
+      for (const t of mission.things) if (!behind.has(t.id) && needsOf(mission, t).some((n) => behind.has(n.id))) behind.add(t.id);
+    }
+    for (const t of mission.things) if (!behind.has(t.id) && !out.some((n) => n.id === t.id)) out.push({ id: t.id, why: "all" });
+  }
   return out;
 }
 // Can the student get to it? (Knowing the answer is another matter.)
-export const reachable = (mission, thing, open) => needsOf(mission, thing).every((n) => n.why === "clue" || n.why === "item" || open.has(n.id));
+export const reachable = (mission, thing, open) => needsOf(mission, thing).every((n) => ["clue", "item", "all"].includes(n.why) || open.has(n.id));
 
 // Opens everything that can be opened, round by round, the way a student who
 // reads every clue would. Opening one thing never closes another, so this
@@ -334,15 +376,17 @@ export function check(mission) {
       if (told.has(n.id)) continue;
       told.add(t.id);
       const other = name(thingOf(mission, n.id));
-      const why = { door: `It is behind ${other}`, after: `It appears after ${other}`, item: `It needs the item from ${other}`, clue: `Its answer is in ${other}` }[n.why];
+      const why = { door: `It is behind ${other}`, after: `It appears after ${other}`, item: `It needs the item from ${other}`, clue: `Its answer is in ${other}`, all: `It waits for ${other}` }[n.why];
       stops.push({ id: t.id, say: `Students can’t open ${name(t)}. ${why}. ${other} can’t be opened before ${name(t)}.` });
     }
   }
   const needed = neededFor(mission);
   for (const t of mission.things) {
     if (["code", "arrows"].includes(t.lock?.kind) && !t.clue.length && !lockProblem(t)) notes.push({ id: t.id, field: "clue", say: `Where do students find the answer to ${name(t)}?` });
-    if (end && !needed.has(t.id) && found.open.has(t.id)) notes.push({ id: t.id, extra: true, say: `Students can finish without opening ${name(t)}.` });
+    if (t.lost) notes.push({ id: t.id, field: "clue", lost: true, say: `A clue for ${name(t)} was deleted. Check that students can still work out the answer.` });
   }
+  const extra = end && !stops.length ? mission.things.filter((t) => !needed.has(t.id) && found.open.has(t.id)) : [];
+  if (extra.length) notes.push({ id: extra[0].id, extra: extra.map((t) => t.id), say: extra.length === 1 ? `Students can finish without opening ${name(extra[0])}.` : `Students can finish without opening ${extra.length} of the clues and locks.` });
   return { stops, notes, ...found, needed };
 }
 const reaches = (mission, from, to) => {
@@ -428,6 +472,8 @@ export async function unpackLink(code) {
 export async function readAny(value) {
   const source = String(value).trim();
   try {
+    const ready = source.match(/#ready=(\w+)\s*$/);
+    if (ready) return clean((await import("./samples.js")).sampleFor(ready[1] + ".html").mission).mission;
     const link = source.match(/#m=([\w\s-]+)/);
     return clean(link ? await unpackLink(link[1]) : JSON.parse(source)).mission;
   } catch {

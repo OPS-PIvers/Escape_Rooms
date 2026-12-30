@@ -126,3 +126,21 @@ fieldset.part > legend + * { clear: both; }
   .top, #page, #box { display: none !important; }
   #print { display: block; }
 }
+
+/* A long title gives way to the buttons. */
+.top .name { min-width: 0; flex: 1; }
+.building .top > div { flex-wrap: nowrap; }
+.building #heading { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.building .top nav { flex: none; flex-wrap: nowrap; }
+.fix.new { color: var(--soft); font-weight: 400; }
+.checks small { display: block; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.btn-danger { border-color: var(--bad); color: var(--bad); }
+.new-item { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: end; }
+.new-item .btn { margin-top: 8px; justify-self: start; }
+.key p { margin: 0 0 4px; white-space: pre-line; }
+.key ol { margin: 0; padding-left: 18px; }
+.key tr { break-inside: avoid; }
+@media (max-width: 760px) {
+  .building .top > div { flex-wrap: wrap; }
+  .building .top .name { flex-basis: 100%; }
+}

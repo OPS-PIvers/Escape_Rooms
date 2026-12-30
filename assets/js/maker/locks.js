@@ -6,7 +6,7 @@
 //     state          this lock's own memory: { at, struck, first }
 //     answered(i, first)  one question of a multiple choice was settled
 import { h, prose } from "./dom.js";
-import { isRight, ARROWS } from "./mission.js";
+import { isRight, nearly, ARROWS } from "./mission.js";
 
 const ARROW_ART = { U: "M12 19V5m-6 6 6-6 6 6", D: "M12 5v14m-6-6 6 6 6-6", L: "M19 12H5m6-6-6 6 6 6", R: "M5 12h14m-6-6 6 6-6 6" };
 export function arrowIcon(way) {
@@ -91,7 +91,9 @@ const kinds = {
       () => {
         if (!box.value.trim()) return wrong("Type an answer.", null);
         if (isRight(lock, box.value)) return right();
-        wrong("Not the right answer.", box.value);
+        // A slip of the pen isn't a wrong answer.
+        if (nearly(lock, box.value)) wrong("Close. Check your spelling.", null);
+        else wrong("Not the right answer.", box.value);
         box.select();
       },
       box,

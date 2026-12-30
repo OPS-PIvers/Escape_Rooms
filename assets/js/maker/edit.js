@@ -12,6 +12,7 @@ export function attach(room) {
   let mission = null,
     chosen = null,
     placing = null,
+    moving = false,
     pins = [],
     ground = null,
     down = null;
@@ -36,6 +37,9 @@ export function attach(room) {
     if (!hit) return;
     const name = hit.object.name || "";
     if (name.startsWith("maker:") && !placing) return on.choose(name.slice(6));
+    // Something kept in an object moves to another object, if that is what was hit.
+    const onto = moving && spotAt(room.stage(), name, hit.point);
+    if (onto) return on.pick(onto.id);
     if (placing) {
       const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
       if (n.dot(ray.ray.direction) > 0) n.negate();
@@ -92,12 +96,12 @@ export function attach(room) {
     pins = [];
     for (const spot of stage.spots) {
       if (!spot.look || mission?.things.some((t) => t.spot === spot.id)) continue;
-      pins.push({ at: new T.Vector3(...spot.look), el: h("button", { class: "dot", title: spot.name, "aria-label": spot.name, onclick: () => on.pick(spot.id) }, h("span", {}, spot.name)), range: 7 });
+      pins.push({ at: new T.Vector3(...spot.look), el: h("button", { class: "dot", title: spot.name, "aria-label": spot.name + (spot.door ? ", a door" : ""), onclick: () => on.pick(spot.id) }, h("span", {}, spot.name + (spot.door ? " (door)" : ""))), range: 7 });
     }
     for (const thing of mission?.things || []) {
       const at = room.pointOf(thing);
       const n = order.indexOf(thing.id) + 1;
-      if (at) pins.push({ at, el: h("button", { class: "pin" + (thing.id === chosen ? " chosen" : "") + (thing.lock ? " locked" : ""), onclick: () => on.choose(thing.id) }, h("b", {}, n || "?"), h("span", {}, nameOf(thing, stage))), range: 12 });
+      if (at) pins.push({ at, el: h("button", { class: "pin" + (thing.id === chosen ? " chosen" : "") + (thing.lock ? " locked" : ""), "aria-label": nameOf(thing, stage), onclick: () => on.choose(thing.id) }, h("b", {}, n || "?"), h("span", {}, nameOf(thing, stage))), range: 12 });
     }
     marks.replaceChildren(...pins.map((p) => p.el));
   }
@@ -144,8 +148,9 @@ export function attach(room) {
       chosen = id;
       paint();
     },
-    placing(look) {
+    placing(look, fromObject = false) {
       placing = look;
+      moving = fromObject;
       document.body.classList.toggle("placing", !!look);
     },
     goTo(thing) {

@@ -37,9 +37,16 @@ const shelf = {
     }
   },
   get: (id) => shelf.all().find((d) => d.id === id),
-  put: (doc) => shelf.write([{ ...shelf.get(doc.id), ...doc, saved: Date.now() }, ...shelf.all().filter((d) => d.id !== doc.id)]),
+  put(doc) {
+    const now = { ...shelf.get(doc.id), ...doc, saved: Math.max(Date.now(), seen + 1) };
+    const ok = shelf.write([now, ...shelf.all().filter((d) => d.id !== doc.id)]);
+    if (ok) seen = now.saved;
+    return ok;
+  },
   drop: (id) => shelf.write(shelf.all().filter((d) => d.id !== id)),
 };
+// When this tab last wrote or read a mission, to notice another tab’s changes.
+let seen = 0;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 let doc = null, // { id, mission }
@@ -82,18 +89,49 @@ function travel(from, to) {
 }
 const undo = () => travel(past, future),
   redo = () => travel(future, past);
-let saving;
-function keep(now = false) {
+let saving,
+  waiting = false, // changes not written yet
+  failed = false; // the last write didn't go through
+function keep() {
+  waiting = true;
   clearTimeout(saving);
-  const go = () => {
-    const ok = shelf.put({ id: doc.id, mission: slim(mission) });
-    $("#saved").textContent = ok ? "Saved in this browser" : "Not saved. This browser’s storage is full. Download the mission file under Share.";
-    $("#saved").className = ok ? "" : "bad";
-  };
-  if (now) go();
-  else saving = setTimeout(go, 350);
+  saving = setTimeout(write, 350);
 }
-addEventListener("pagehide", () => doc && keep(true));
+function write() {
+  clearTimeout(saving);
+  if (!waiting || !doc) return;
+  waiting = false;
+  told(shelf.put({ id: doc.id, mission: slim(mission) }));
+}
+function told(ok) {
+  failed = !ok;
+  $("#saved").textContent = ok ? "Saved in this browser" : "Not saved. This browser’s storage is full or switched off. Download the mission file under Share.";
+  $("#saved").className = ok ? "" : "bad";
+}
+addEventListener("pagehide", write);
+addEventListener("beforeunload", (e) => doc && failed && e.preventDefault());
+// The same mission may be open in two tabs. The last change wins, in both.
+addEventListener("storage", (e) => {
+  if (e.key !== KEY && e.key !== null) return;
+  if (!doc) return home();
+  const theirs = shelf.get(doc.id);
+  if (waiting || trying || (theirs && theirs.saved <= seen)) return;
+  if (!theirs) {
+    failed = true;
+    $("#saved").textContent = "Deleted in another tab. Change something here to keep it.";
+    $("#saved").className = "bad";
+    return;
+  }
+  const now = clean(theirs.mission).mission;
+  if (!now) return;
+  seen = theirs.saved;
+  past.push(JSON.stringify(mission));
+  mission = doc.mission = now;
+  burst = "";
+  if (picked && !thingOf(mission, picked)) picked = null;
+  refresh();
+  banner("This mission was changed in another tab. You are looking at the newest version.");
+});
 let drawing;
 function refresh(form = true) {
   toolbar();
@@ -136,6 +174,9 @@ const fileName = (end) => (mission.title.replace(/[^\p{L}\p{N}]+/gu, "-").replac
 // ---- Start page ------------------------------------------------------------
 let wanted = "media.html";
 function home() {
+  clearTimeout(saving);
+  clearTimeout(drawing);
+  waiting = failed = false;
   doc = mission = picked = room = null;
   settings = trying = false;
   document.body.className = "";
@@ -151,6 +192,7 @@ function home() {
     const way = (title, about, label, go) => h("div", { class: "way" }, h("div", {}, h("b", {}, title), h("small", {}, about)), btn(label, go));
     make.replaceChildren(
       h("h2", {}, "New mission"),
+      h("p", { class: "hint", style: "margin: -6px 0 12px" }, "Select a room first. A mission stays in its room."),
       h(
         "div",
         { class: "rooms", role: "group", "aria-label": "Room" },
@@ -159,7 +201,7 @@ function home() {
       h(
         "div",
         { class: "ways" },
-        way(`Start from “${sample.mission.title}”`, `Ready to play. ${sample.subject}, ${sample.grades.toLowerCase()}. ${many(sample.mission.things.length, "stop")}, about ${sample.mission.minutes} minutes.`, "Open a copy", () => create(clean(sample.mission).mission)),
+        way(`Start from “${sample.mission.title}”`, `Ready to play. ${sample.subject}, ${sample.grades.toLowerCase()}. ${many(sample.mission.things.length, "stop")}, about ${sample.mission.minutes || 35} minutes.`, "Open a copy", () => create(clean(sample.mission).mission)),
         way("Start from a quiz", "Paste questions you already have. The clues, codes and doors are set up for you.", "Paste a quiz", quizBox),
         way("Start from an AI draft", "Copy a prompt into the AI tool your school uses. Paste its answer back.", "Get the prompt", aiBox),
         way("Start from an empty room", s.place + ".", "Start empty", () => create(blank(wanted))),
@@ -195,7 +237,7 @@ function mineTable(mine) {
               "td",
               {},
               btn("Copy", () => {
-                shelf.put({ id: newId(), mission: { ...d.mission, title: ((d.mission.title || "Untitled mission") + " (copy)").slice(0, LIMITS.title) } });
+                shelf.put({ id: newId(), mission: { ...d.mission, title: copyName(d.mission.title || "Untitled mission", mine.map((m) => m.mission.title)) } });
                 home();
               }, "plain"),
               btn("Delete", () => removeOne(d), "quiet"),
@@ -206,11 +248,18 @@ function mineTable(mine) {
     ),
   );
 }
+function copyName(title, taken) {
+  const root = title.replace(/ \(copy(?: \d+)?\)$/, "").slice(0, LIMITS.title - 10);
+  for (let n = 1; ; n++) {
+    const name = `${root} (copy${n > 1 ? " " + n : ""})`;
+    if (!taken.includes(name)) return name;
+  }
+}
 function removeOne(d) {
   ask(
     `Delete “${d.mission.title || "Untitled mission"}”?`,
     h("p", {}, "It will be deleted from this browser. Links you already shared keep working."),
-    h("div", { class: "actions" }, btn("Delete", () => (shelf.drop(d.id), box.close(), home()), "quiet"), btn("Cancel", () => box.close())),
+    h("div", { class: "actions" }, btn("Delete mission", () => (shelf.drop(d.id), box.close(), home()), "danger"), btn("Cancel", () => box.close())),
   );
 }
 function openOne() {
@@ -248,6 +297,7 @@ function resultsBox(mine = shelf.all()) {
     others: () => mine.filter((d) => d.id !== doc?.id).map((d) => ({ id: d.id, room: "play.html", title: d.mission.title, questions: sets(d)[0], shared: sets(d).slice(1) })),
     open: (id) => (box.close(), open(id)),
     read: (list) => list,
+    from: "under Open a shared mission",
   });
 }
 
@@ -361,9 +411,10 @@ function open(id, made = null, notes = []) {
   const frame = h("iframe", { src: "play.html?edit", title: "The room", class: "loading", allow: "autoplay; fullscreen; pointer-lock" });
   page.replaceChildren(h("div", { id: "panel" }), h("div", { id: "stage" }, frame, h("div", { id: "wait" })));
   room = null;
+  seen = shelf.get(id)?.saved || 0;
+  waiting = false;
   refresh();
-  $("#saved").textContent = "Saved in this browser";
-  $("#saved").className = "";
+  told(!!seen);
   load(frame);
 }
 async function load(frame) {
@@ -396,6 +447,7 @@ async function load(frame) {
   }
 }
 function keys(e) {
+  if (e.key === "Escape" && placing && !box.open) return arm(null);
   if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || trying || !doc) return;
   // A text box undoes its own typing.
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
@@ -405,6 +457,7 @@ function keys(e) {
 addEventListener("keydown", keys);
 addEventListener("popstate", route);
 function route() {
+  write();
   const id = location.hash.slice(1);
   if (box.open) box.close();
   if (id && shelf.get(id)) open(id);
@@ -418,7 +471,7 @@ function toolbar() {
     ...(trying
       ? [btn("Start over", () => room.play(playable())), btn("Back to editing", stopTrying, "primary")]
       : [
-          h("a", { href: "maker.html", onclick: (e) => (e.preventDefault(), keep(true), history.pushState(null, "", location.pathname), home()) }, "Your missions"),
+          h("a", { href: "maker.html", onclick: (e) => (e.preventDefault(), leave()) }, "Your missions"),
           btn("Undo", undo, "", { disabled: !past.length, title: "Undo (Ctrl+Z)" }),
           btn("Redo", redo, "", { disabled: !future.length, title: "Redo (Ctrl+Shift+Z)" }),
           btn("Try it", tryIt, "", { disabled: !room || !mission.things.length }),
@@ -426,6 +479,17 @@ function toolbar() {
         ]),
   );
 }
+function leave() {
+  write();
+  const go = () => (box.open && box.close(), history.pushState(null, "", location.pathname), home());
+  if (!failed) return go();
+  ask(
+    "This mission isn’t saved",
+    h("p", {}, "This browser can’t keep it. Download the mission file first. You can open the file here later."),
+    h("div", { class: "actions" }, btn("Download mission file", () => (saveFile(), go()), "primary"), btn("Leave without saving", go, "quiet")),
+  );
+}
+const saveFile = () => save(new Blob([JSON.stringify(slim(playable()), null, 1)], { type: "application/json" }), fileName(".json"));
 function tryIt() {
   arm(null);
   trying = true;
@@ -447,6 +511,7 @@ function select(id, { go = false } = {}) {
   picked = id;
   settings = false;
   burst = "";
+  if (id !== fresh) fresh = null;
   panel();
   $("#panel").scrollTop = 0;
   room?.choose(id);
@@ -463,8 +528,10 @@ function pickSpot(spot) {
   if (!spot) return banner("Nothing can be hidden there. Select a white dot, or place a note.");
   banner("");
   const held = thingAt(mission, spot);
-  if (held) return select(held.id);
+  if (held && placing?.moving) return banner(`“${nameOf(held, stage)}” is already there. Select another place.`, () => arm(null));
+  if (held) return arm(null), select(held.id);
   const moving = placing?.moving && thingOf(mission, placing.moving);
+  if (placing && !moving) arm(null);
   if (moving) {
     change(() => (delete moving.at, (moving.spot = spot)));
     arm(null);
@@ -472,20 +539,24 @@ function pickSpot(spot) {
   }
   add({ spot, title: "" });
 }
+// Nothing is wrong yet with a clue that was made a moment ago.
+let fresh = null;
 function add(where) {
   if (mission.things.length >= LIMITS.things) return banner(`${LIMITS.things} clues and locks is the limit.`);
   const id = freshId(new Set(mission.things.map((t) => t.id)));
   picked = id;
   settings = false;
-  change(() => mission.things.push({ id, title: "", text: "", lock: null, clue: [], ...where }));
+  fresh = id;
+  // A lockbox is there to be locked.
+  change(() => mission.things.push({ id, title: "", text: "", lock: where.at?.look === "box" ? newLock("code") : null, clue: [], ...where }));
   $("#panel").scrollTop = 0;
   $("#f-title")?.focus();
 }
 // Placing: the next click in the room puts a new thing there, or moves one.
 function arm(next) {
   placing = next;
-  room?.placing(next?.look || null);
-  banner(next && (next.moving ? "Select the new place in the room." : `Select where the ${LOOKS[next.look].toLowerCase()} goes.`), next && (() => arm(null)));
+  room?.placing(next?.look || null, !!(next?.moving && thingOf(mission, next.moving)?.spot));
+  banner(next && (next.moving ? "Select the new place in the room, or aim at it and press E." : `Select where the ${LOOKS[next.look].toLowerCase()} goes, or aim there and press E.`), next && (() => arm(null)));
   soft();
 }
 function put(at, problem) {
@@ -507,7 +578,20 @@ function panel() {
   if (!place) return;
   checked = check(playable());
   const thing = picked && thingOf(mission, picked);
+  // The form is built again after a change. Whoever is typing or tabbing
+  // through it stays where they were.
+  const was = place.contains(document.activeElement) ? document.activeElement : null;
+  const mark = (el) => el.tagName + "|" + (el.id || el.getAttribute("aria-label") || el.closest("label")?.textContent || el.textContent);
+  const all = () => [...place.querySelectorAll("input, select, textarea, button, summary")];
+  const same = was && all().filter((el) => mark(el) === mark(was));
+  const nth = same ? same.indexOf(was) : -1,
+    key = was && mark(was);
+  const top = place.scrollTop;
   place.replaceChildren(...(thing ? thingForm(thing) : settings ? storyForm() : overview()).flat(4).filter(Boolean));
+  if (!was) return;
+  const again = all().filter((el) => mark(el) === key);
+  (again[nth] || again[0])?.focus({ preventScroll: true });
+  place.scrollTop = top;
 }
 // After typing: only the parts that depend on the whole mission.
 function soft() {
@@ -515,7 +599,7 @@ function soft() {
   const thing = picked && thingOf(mission, picked);
   const fix = $("#fix");
   if (fix && thing) fix.textContent = problemOf(thing);
-  if (!thing && !settings) panel();
+  if (!thing && !settings && document.activeElement?.id !== "f-title") panel();
 }
 const problemOf = (thing) => checked.stops.find((s) => s.id === thing.id)?.say.replace(`“${nameOf(thing, stage)}”`, "This").replace(/^This: /, "").replace(/^This is empty/, "This clue is empty") || "";
 
@@ -524,6 +608,7 @@ function overview() {
   const count = checked.stops.length;
   return [
     news.length ? h("div", { class: "note warn", style: "margin: 0 0 16px" }, news.map((n) => h("p", {}, n))) : null,
+    field("f-title", "Title", input("title", mission.title, (v) => (mission.title = v), { maxlength: LIMITS.title, onchange: () => setTimeout(panel) })),
     h("div", { class: "story" }, h("div", {}, h("h2", {}, "Story"), h("p", {}, mission.intro || "No story yet.")), btn("Edit story", () => ((settings = true), panel(), ($("#panel").scrollTop = 0)))),
     h("h3", {}, "Place something new"),
     h("p", { class: "hint" }, "Goes on any wall, table or floor."),
@@ -553,11 +638,11 @@ function overview() {
     mission.things.length
       ? [
           h("h3", {}, "Check"),
-          count ? null : h("p", { class: "ok" }, "Students can finish this mission."),
+          count || checked.notes.some((n) => n.lost) ? null : h("p", { class: "ok" }, "Students can finish this mission."),
           h(
             "ul",
             { class: "checks" },
-            [...checked.stops.map((s) => ({ ...s, stop: true })), ...checked.notes].map((s) => h("li", { class: s.stop ? "stop" : "" }, h("button", { type: "button", class: "link", onclick: () => fixIt(s) }, s.say))),
+            [...checked.stops.map((s) => ({ ...s, stop: true })), ...checked.notes].map((s) => h("li", { class: s.stop || s.lost ? "stop" : "" }, h("button", { type: "button", class: "link", onclick: () => fixIt(s) }, s.say), s.extra && [h("small", {}, s.extra.map((id) => nameOf(thingOf(mission, id), stage)).join(", ")), btn("Make the last lock wait for everything", () => change(() => (mission.things.find((t) => t.end).all = true)))])),
           ),
           h("div", { class: "actions" }, btn("Answer key", keyBox)),
         ]
@@ -567,8 +652,7 @@ function overview() {
 function fixIt(s) {
   if (s.id) return select(s.id, { go: true });
   if (s.field === "title") {
-    settings = true;
-    panel();
+    select(null);
     return $("#f-title").focus();
   }
   if (s.field === "end") {
@@ -613,7 +697,6 @@ function storyForm() {
   return [
     back(),
     h("h2", {}, "Story and settings"),
-    field("f-title", "Title", input("title", mission.title, (v) => (mission.title = v), { maxlength: LIMITS.title })),
     field("f-intro", "What students read first", area("intro", mission.intro, (v) => (mission.intro = v), { maxlength: LIMITS.intro, rows: "6" }), "Who they are, what is wrong and what to do"),
     field("f-ending", "What they read at the end", area("ending", mission.ending, (v) => (mission.ending = v), { maxlength: LIMITS.intro })),
     field("f-minutes", "Time limit", time),
@@ -630,6 +713,7 @@ function storyForm() {
   ];
 }
 
+const drawer = {};
 function thingForm(thing) {
   const locked = !!thing.lock;
   const others = mission.things.filter((t) => t !== thing);
@@ -639,7 +723,10 @@ function thingForm(thing) {
       onchange: () =>
         change(() => {
           const was = thing.lock;
-          thing.lock = kind.value ? { ...newLock(kind.value), ask: was?.ask || "", ...(was?.hint ? { hint: was.hint } : {}), ...(was?.why ? { why: was.why } : {}) } : null;
+          // Going back to a kind brings back what was typed in it.
+          const old = (drawer[thing.id] ||= {});
+          if (was) old[was.kind] = was;
+          thing.lock = kind.value && old[kind.value] ? old[kind.value] : kind.value ? { ...newLock(kind.value), ask: was?.ask || "", ...(was?.hint ? { hint: was.hint } : {}), ...(was?.why ? { why: was.why } : {}) } : null;
           if (kind.value === "item" || !kind.value) thing.clue = [];
         }),
     },
@@ -647,7 +734,7 @@ function thingForm(thing) {
     Object.entries(LOCKS).map(([k, name]) => h("option", { value: k }, name)),
   );
   kind.value = thing.lock?.kind || "";
-  const fix = h("p", { class: "fix", id: "fix", role: "status" }, problemOf(thing));
+  const fix = h("p", { class: "fix" + (thing.id === fresh ? " new" : ""), id: "fix", role: "status" }, problemOf(thing));
   const doors = doorsTo(stage, areaOf(thing, stage)).filter((d) => thingAt(mission, d.id));
   const spot = thing.spot && spotOf(stage, thing.spot);
   return [
@@ -672,10 +759,11 @@ function thingForm(thing) {
       { class: "part" },
       h("legend", {}, "Order"),
       locked && thing.lock.kind !== "item" && others.length
-        ? [h("p", { class: "label" }, "Where students find the answer"), h("div", { class: "ticks" }, others.map((t) => tick(nameOf(t, stage), thing.clue.includes(t.id), (on) => (thing.clue = on ? [...thing.clue, t.id] : thing.clue.filter((c) => c !== t.id)))))]
+        ? [thing.lost && h("p", { class: "note warn" }, "You deleted a clue for this lock. Check that students can still work out the answer. ", btn("It’s fine", () => change(() => delete thing.lost), "plain")), h("p", { class: "label" }, "Where students find the answer"), h("div", { class: "ticks" }, others.map((t) => tick(nameOf(t, stage), thing.clue.includes(t.id), (on) => (delete thing.lost, (thing.clue = on ? [...thing.clue, t.id] : thing.clue.filter((c) => c !== t.id))))))]
         : null,
       others.length ? field("f-after", "Appears", selectOf({ "": "From the start", ...Object.fromEntries(others.map((t) => [t.id, `After “${nameOf(t, stage)}” is opened`])) }, thing.after || "", (v) => (v ? (thing.after = v) : delete thing.after))) : null,
-      h("label", { class: "tick", style: "margin-top: 12px" }, h("input", { type: "checkbox", id: "f-end", checked: !!thing.end, onchange: (e) => change(() => (mission.things.forEach((t) => delete t.end), e.target.checked && (thing.end = true))) }), h("span", {}, "Opening this finishes the mission")),
+      h("label", { class: "tick", style: "margin-top: 12px" }, h("input", { type: "checkbox", id: "f-end", checked: !!thing.end, onchange: (e) => change(() => (mission.things.forEach((t) => (delete t.end, delete t.all)), e.target.checked && (thing.end = thing.all = true))) }), h("span", {}, "Opening this finishes the mission")),
+      thing.end && h("label", { class: "tick" }, h("input", { type: "checkbox", id: "f-all", checked: !!thing.all, onchange: (e) => change(() => (e.target.checked ? (thing.all = true) : delete thing.all)) }), h("span", {}, "It waits until everything else is open")),
     ),
     h("div", { class: "actions" }, btn("Delete", () => ((picked = null), change(() => remove(thing)), room?.choose(null)), "quiet")),
   ];
@@ -683,7 +771,10 @@ function thingForm(thing) {
 function remove(thing) {
   mission.things = mission.things.filter((t) => t !== thing);
   for (const t of mission.things) {
-    t.clue = t.clue.filter((c) => c !== thing.id);
+    if (t.clue.includes(thing.id)) {
+      t.clue = t.clue.filter((c) => c !== thing.id);
+      if (t.lock) t.lost = true;
+    }
     if (t.after === thing.id) delete t.after;
     if (t.lock?.kind === "item") t.lock.needs = t.lock.needs.filter((n) => n !== thing.id);
   }
@@ -701,6 +792,10 @@ const ASKS = { code: "What the lock says", word: "Question", choice: "Before the
 function lockFields(thing) {
   const lock = thing.lock,
     id = thing.id;
+  // An unfinished list was saved without its empty rows.
+  if (lock.kind === "order") while (lock.items.length < 3) lock.items.push("");
+  if (lock.kind === "match") while (lock.pairs.length < 3) lock.pairs.push(["", ""]);
+  if (lock.kind === "choice" && !lock.questions.length) lock.questions.push(newLock("choice").questions[0]);
   const cross = (go, label) => h("button", { type: "button", class: "x", "aria-label": label, title: label, onclick: () => change(go) }, "×");
   const parts = {
     code: () => field("f-answer", "Code", input("answer" + id, lock.answer, (v) => (lock.answer = v.replace(/\D/g, "").slice(0, 8)), { inputmode: "numeric", maxlength: "8" }), "2 to 8 digits"),
@@ -712,17 +807,17 @@ function lockFields(thing) {
     ],
     item: () => {
       const givers = mission.things.filter((t) => t !== thing && t.gives);
-      return [h("p", { class: "label" }, "Items that open it"), givers.length ? h("div", { class: "ticks" }, givers.map((t) => tick(`${t.gives}, from “${nameOf(t, stage)}”`, lock.needs.includes(t.id), (on) => (lock.needs = on ? [...lock.needs, t.id] : lock.needs.filter((n) => n !== t.id))))) : h("p", { class: "hint" }, "No items yet. Open another clue and fill in “Item they pick up”.")];
+      return [h("p", { class: "label" }, "Items that open it"), givers.length ? h("div", { class: "ticks" }, givers.map((t) => tick(`${t.gives}, from “${nameOf(t, stage)}”`, lock.needs.includes(t.id), (on) => (lock.needs = on ? [...lock.needs, t.id] : lock.needs.filter((n) => n !== t.id))))) : h("p", { class: "hint" }, "No items yet."), newItem(thing)];
     },
     order: () => [
       h("p", { class: "label" }, "Items in the right order ", h("small", {}, "Students see them mixed up.")),
       h("div", { class: "rows" }, lock.items.map((item, i) => h("div", { class: "line" }, h("span", { class: "n" }, String(i + 1)), input("item" + id + i, item, (v) => (lock.items[i] = v), { maxlength: "160", "aria-label": `Item ${i + 1}` }), lock.items.length > 3 && cross(() => lock.items.splice(i, 1), `Remove item ${i + 1}`)))),
-      lock.items.length < 8 && btn("Add an item", () => change(() => lock.items.push("")), "plain"),
+      lock.items.length < 8 && btn("Add an item", () => (change(() => lock.items.push("")), $(`[aria-label="Item ${lock.items.length}"]`)?.focus()), "plain"),
     ],
     match: () => [
       h("p", { class: "label" }, "Pairs ", h("small", {}, "Students see the right side mixed up.")),
       h("div", { class: "rows" }, lock.pairs.map((p, i) => h("div", { class: "line" }, [0, 1].map((k) => input("pair" + id + i + k, p[k], (v) => (p[k] = v), { maxlength: "160", "aria-label": `Pair ${i + 1}, ${k ? "right" : "left"} side` })), lock.pairs.length > 3 && cross(() => lock.pairs.splice(i, 1), `Remove pair ${i + 1}`)))),
-      lock.pairs.length < 8 && btn("Add a pair", () => change(() => lock.pairs.push(["", ""])), "plain"),
+      lock.pairs.length < 8 && btn("Add a pair", () => (change(() => lock.pairs.push(["", ""])), $(`[aria-label="Pair ${lock.pairs.length}, left side"]`)?.focus()), "plain"),
     ],
     choice: () => [
       lock.questions.map((q, i) =>
@@ -745,7 +840,7 @@ function lockFields(thing) {
       h(
         "div",
         { class: "actions", style: "margin-top: 0" },
-        btn("Add a question", () => change(() => lock.questions.push({ q: "", o: ["", "", "", ""], c: -1 })), "", { disabled: lock.questions.length >= LIMITS.questions }),
+        btn("Add a question", () => (change(() => lock.questions.push({ q: "", o: ["", "", "", ""], c: -1 })), $(`[aria-label="Question ${lock.questions.length}"] textarea`)?.focus()), "", { disabled: lock.questions.length >= LIMITS.questions }),
         btn("Paste questions", () =>
           ask(
             "Paste questions",
@@ -753,8 +848,8 @@ function lockFields(thing) {
               const left = LIMITS.questions - lock.questions.filter((q) => q.q).length;
               if (found.length > left) return say(`One lock holds ${LIMITS.questions} questions. There is room for ${left} more.`);
               change(() => (lock.questions = [...lock.questions.filter((q) => q.q), ...found.map(({ q, o, c, w }) => ({ q, o, c, ...(w ? { w } : {}) }))]));
-              if (lost) return say(lostNote(lost) + " The others were added.");
               box.close();
+              if (lost) banner(lostNote(lost) + " The others were added.", () => banner(""), "OK");
             }, "Add questions"),
           ),
         ),
@@ -771,6 +866,21 @@ function lockFields(thing) {
     lock.kind !== "item" && field("f-hint", "Hint", area("hint" + id, lock.hint, (v) => (v.trim() ? (lock.hint = v) : delete lock.hint), { rows: "2", maxlength: LIMITS.ask }), "Optional. After it, students can ask for the answer."),
     lock.kind !== "item" && lock.kind !== "choice" && field("f-why", "Explanation", area("why" + id, lock.why, (v) => (v.trim() ? (lock.why = v) : delete lock.why), { rows: "2", maxlength: LIMITS.ask }), "Optional. Students read this when they get it right."),
   );
+}
+// An item can be made here, inside any clue that doesn't hold one yet.
+function newItem(thing) {
+  const free = mission.things.filter((t) => t !== thing && !t.gives);
+  if (!free.length) return h("p", { class: "hint" }, "Add another clue first. It will hold the item.");
+  const name = h("input", { type: "text", id: "f-item", maxlength: "60", placeholder: "Brass key" });
+  const from = h("select", { id: "f-from" }, free.map((t) => h("option", { value: t.id }, nameOf(t, stage))));
+  const go = btn("Add item", () => {
+    if (!name.value.trim()) return name.focus();
+    change(() => {
+      thingOf(mission, from.value).gives = name.value.trim();
+      thing.lock.needs = [...thing.lock.needs, from.value];
+    });
+  });
+  return h("div", { class: "new-item" }, h("div", {}, h("label", { for: "f-item" }, "New item"), name), h("div", {}, h("label", { for: "f-from" }, "Found in"), from), go);
 }
 // The boxes for options are always four. Empty ones go when it is cleaned.
 const fillOptions = (q) => {
@@ -816,11 +926,11 @@ function keyTable() {
   return h(
     "table",
     { class: "key" },
-    h("thead", {}, h("tr", {}, ["", "Where", "Lock", "Answer", "What it gives"].map((t) => h("th", {}, t)))),
+    h("thead", {}, h("tr", {}, ["", "Where", "Lock", "Question and answer", "What students find"].map((t) => h("th", {}, t)))),
     h(
       "tbody",
       {},
-      order.map((t, i) => h("tr", {}, h("td", {}, String(i + 1)), h("td", {}, h("b", {}, nameOf(t, stage)), nameOf(t, stage) !== placeOf(t, stage) && [h("br"), placeOf(t, stage)]), h("td", {}, t.lock ? LOCKS[t.lock.kind] : "None"), h("td", {}, t.lock ? answerText(t, mission) : ""), h("td", {}, [t.gives, t.text].filter(Boolean).join(". ").slice(0, 160)))),
+      order.map((t, i) => h("tr", {}, h("td", {}, String(i + 1)), h("td", {}, h("b", {}, nameOf(t, stage)), nameOf(t, stage) !== placeOf(t, stage) && [h("br"), placeOf(t, stage)]), h("td", {}, t.lock ? LOCKS[t.lock.kind] : "None"), h("td", {}, t.lock?.kind === "choice" ? h("ol", {}, t.lock.questions.map((q) => h("li", {}, q.q, h("br"), h("b", {}, q.o[q.c])))) : t.lock ? [t.lock.ask && h("p", {}, t.lock.ask), h("b", {}, answerText(t, mission))] : ""), h("td", {}, [t.gives && h("p", {}, "Item: ", h("b", {}, t.gives)), t.text && h("p", {}, t.text), t.pic && h("p", {}, "Picture" + (t.alt ? ": " + t.alt : ""))]))),
     ),
   );
 }
@@ -831,7 +941,9 @@ function keyBox() {
 
 // ---- Sharing ---------------------------------------------------------------
 // Class sites and chat apps cut very long addresses short.
-const LONG = 8000;
+// Google Classroom takes links of about 2,000 characters.
+const LONG = 8000,
+  CLASSROOM = 2000;
 async function shareBox() {
   if (picked || settings) select(null);
   const now = playable();
@@ -842,7 +954,9 @@ async function shareBox() {
       h("p", {}, found.stops.length === 1 ? "Fix this first." : "Fix these first."),
       h("ul", { class: "checks" }, found.stops.map((s) => h("li", { class: "stop" }, h("button", { type: "button", class: "link", onclick: () => (box.close(), fixIt(s)) }, s.say)))),
     );
-  const link = new URL("play.html", location.href).href + "#m=" + (await pack(now));
+  // A ready-made mission nobody has changed needs only its room’s name.
+  const same = SAMPLES.some((s) => s.mission.room === now.room && JSON.stringify(clean(s.mission).mission) === JSON.stringify(now));
+  const link = new URL("play.html", location.href).href + (same ? "#ready=" + now.room.replace(".html", "") : "#m=" + (await pack(now)));
   remember(now);
   const field1 = h("input", { type: "text", readonly: true, value: link, id: "shareLink", onclick: (e) => e.target.select() });
   const copyIt = btn("Copy link", async () => ((await copy(link)) ? flash(copyIt, "Copied") : field1.select()), "primary");
@@ -871,8 +985,10 @@ async function shareBox() {
     link.length > LONG
       ? h("p", { class: "note warn" }, `This link is very long${pics ? ` because it holds ${many(pics, "picture")}` : ""}. Some class sites cut long links short. Open it once from your class site to check, or share the mission file.`)
       : h("p", { class: "hint", style: "margin-top: 6px" }, "The whole mission is inside the link. Copy a new link after you make changes."),
+    link.length > CLASSROOM && link.length <= LONG && h("p", { class: "note warn" }, "Google Classroom may refuse this link under Add link because it is long. Paste it into the assignment’s instructions, or into a Google Doc."),
+    h("p", { class: "hint", style: "margin-top: 8px" }, "Anyone with the link can open a copy in Room Maker and see the answers."),
     h("h3", { style: "margin-top: 22px" }, "Other ways to share"),
-    h("div", { class: "actions", style: "margin-top: 8px" }, btn("Download mission file", () => save(new Blob([JSON.stringify(slim(now), null, 1)], { type: "application/json" }), fileName(".json"))), offline),
+    h("div", { class: "actions", style: "margin-top: 8px" }, btn("Download mission file", saveFile), offline),
     h("p", { class: "hint", style: "margin-top: 8px" }, "Students open the mission file at ", h("a", { href: "play.html", target: "_blank" }, "the student page"), ". The offline file holds the whole room and needs no internet."),
     status,
     h("h3", { style: "margin-top: 22px" }, "After class"),

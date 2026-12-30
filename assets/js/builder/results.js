@@ -104,7 +104,7 @@ function bar(right, tried) {
 // others(): saved missions, to name the one a code belongs to. spare: the
 // room's own questions, used when the teacher hasn't written any. read: turns
 // a stored set into the list the codes were made from.
-export function results({ place, room, questions, shared = () => [], others = () => [], open = () => {}, spare = [], read = lessonOf }) {
+export function results({ place, room, questions, shared = () => [], others = () => [], open = () => {}, spare = [], read = lessonOf, from = "under Saved missions" }) {
   const panel = make("div", undefined, "card");
   panel.id = "classResults";
   panel.innerHTML =
@@ -172,7 +172,7 @@ export function results({ place, room, questions, shared = () => [], others = ()
           section.append(button);
         }
       } else {
-        section.append(make("p", "These codes come from a different set of questions. Open that mission from its student link, under Saved missions.", "note warn"));
+        section.append(make("p", `These codes come from a different set of questions. Open that mission from its student link, ${from}.`, "note warn"));
       }
       section.append(
         table(

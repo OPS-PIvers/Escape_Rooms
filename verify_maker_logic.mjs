@@ -3,7 +3,7 @@
 // the ready-made missions. Run: node verify_maker_logic.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { check, clean, dealt, hintsFor, isRight, neededFor, nextUp, pack, plain, questionsOf, readAny, slim, solve, thingOf, unpackLink, arrowsOf, LIMITS } from "./assets/js/maker/mission.js";
+import { check, clean, dealt, hintsFor, isRight, nearly, neededFor, nextUp, pack, plain, questionsOf, readAny, slim, solve, thingOf, unpackLink, arrowsOf, LIMITS } from "./assets/js/maker/mission.js";
 import { fromQuiz, aiPrompt, readDraft, QUIZ_MIN, QUIZ_MAX } from "./assets/js/maker/draft.js";
 import { SAMPLES } from "./assets/js/maker/samples.js";
 import { SEATS } from "./assets/js/maker/spots.js";
@@ -59,6 +59,33 @@ test("a mission nobody could finish is stopped, and the cause is named", () => {
   const lock = (l) => say(make([{ id: "a", spot: spots[0], title: "A", end: true, lock: l }]));
   for (const l of [{ kind: "code", answer: "1" }, { kind: "word" }, { kind: "choice" }, { kind: "choice", questions: [{ q: "?", o: ["a", "b"] }] }, { kind: "order", items: ["a", "b"] }, { kind: "order", items: ["a", "b", "a"] }, { kind: "match", pairs: [["a", "b"], ["c", "d"], ["e", "b"]] }, { kind: "arrows", answer: "U" }, { kind: "item" }]) assert.ok(lock(l), JSON.stringify(l));
   assert.equal(say(make([{ id: "c", spot: spots[1], text: "123" }, code("a", 0, ["c"], { end: true })])), "");
+});
+test("the last lock can wait for everything else", () => {
+  const m = make([{ id: "n", spot: spots[2], text: "x" }, code("b", 1, []), code("a", 0, [], { end: true, all: true })]);
+  assert.deepEqual(check(m).stops, []);
+  assert.equal(neededFor(m).size, 3);
+  assert.deepEqual(solve(m).order.at(-1).id, "a");
+  delete m.things[2].all;
+  assert.deepEqual(check(m).notes.find((n) => n.extra).extra, ["n", "b"]);
+  // What only turns up after the last lock can't hold it shut.
+  const late = make([{ id: "n", spot: spots[2], text: "x", after: "a" }, code("a", 0, [], { end: true, all: true })]);
+  assert.deepEqual(check(late).stops, []);
+});
+test("a spelling slip is not a wrong answer, and a number is never close", () => {
+  const near = (a, b) => nearly({ kind: "word", answers: [a] }, b);
+  for (const [a, b] of [["phishing", "phising"], ["pentagon", "pentagin"], ["evaporation", "evaportion"], ["thier", "their"]]) assert.ok(near(a, b), a + " ~ " + b);
+  for (const [a, b] of [["bias", "bits"], ["1234567", "1234568"], ["mitosis", "meiosis"], ["primary", "secondary"], ["hexagon", "heptagon"], ["exothermic", "endothermic"], ["hypertonic", "hypotonic"], ["effect", ""]]) assert.ok(!near(a, b), a + " !~ " + b);
+});
+test("what a tool wrote differently is understood, and what was changed is told", () => {
+  const read = (things) => readDraft(JSON.stringify({ title: "T", things }), room);
+  const a = read([{ id: "x1", spot: spots[0], title: "Water cycle", text: "x" }, { id: "x2", spot: spots[1], title: "W", end: true, clue: ["Water cycle"], lock: { kind: "word", answers: "evaporation" } }]).mission;
+  assert.deepEqual([a.things[1].lock.answers, a.things[1].clue], [["evaporation"], ["x1"]]);
+  const right = (c) => read([{ id: "q", spot: spots[0], end: true, lock: { kind: "choice", questions: [{ q: "?", o: ["red", "blue", "7"], c }] } }]).mission.things[0].lock.questions[0].c;
+  assert.deepEqual([right("B"), right("b)"), right("blue"), right(1), right("1"), right("purple")], [1, 1, 1, 1, 1, -1]);
+  for (const answer of ["3.5", "72F", "1234567890"]) assert.match(read([{ id: "x", spot: spots[0], end: true, lock: { kind: "code", answer } }]).notes.join(), /was changed to/);
+  assert.match(read([{ id: "x", spot: spots[0], end: true, lock: { kind: "order", items: [..."abcdefghij"] } }]).notes.join(), /first 8/);
+  assert.equal(readDraft('{"title":"T","things":[{"id":"a","spot":"' + spots[0] + '","text":"line one\nline two"}]}', room).mission.things[0].text, "line one\nline two");
+  assert.match(readDraft('{"title":"T","things":[{"id":"a","spot":"x","text":"cut of', room).notes[0], /stops partway/);
 });
 test("a thing in a locked place waits for its door", () => {
   let doors = 0;

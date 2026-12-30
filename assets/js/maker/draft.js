@@ -139,7 +139,7 @@ Rules:
 // be read at all.
 export function readDraft(answer, room) {
   const data = findJSON(String(answer));
-  if (!data) return { mission: null, notes: ["We can’t read this answer. Copy the whole answer, from the first { to the last }."] };
+  if (!data) return { mission: null, notes: [unfinished(String(answer)) ? "This answer stops partway. Ask the AI tool to continue, then paste both parts together." : "We can’t read this answer. Copy the whole answer, from the first { to the last }."] };
   const stage = STAGES[room];
   const things = Array.isArray(data.things) ? data.things : [];
   // Tools often write an object's name where its id should be.
@@ -148,9 +148,13 @@ export function readDraft(answer, room) {
     if (!t || typeof t !== "object") continue;
     const spot = String(t.spot ?? "").toLowerCase().replace(/\s*\(.*\)$/, "").trim();
     if (byName.has(spot)) t.spot = byName.get(spot);
-    if (typeof t.clue === "string") t.clue = [t.clue];
+    // And a title where its id should be.
+    const idOf = (v) => (things.some((x) => x?.id === v) ? v : (things.find((x) => [x?.title, x?.spot].some((k) => k && String(k).toLowerCase() === String(v).toLowerCase()))?.id ?? v));
+    const ids = (v) => (typeof v === "string" ? [v] : Array.isArray(v) ? v : []).map(idOf);
+    if (t.clue) t.clue = ids(t.clue);
+    if (t.lock?.clue) t.lock.clue = ids(t.lock.clue);
+    if (t.lock?.needs) t.lock.needs = ids(t.lock.needs);
     if (t.lock?.kind) t.lock.kind = String(t.lock.kind).toLowerCase().trim();
-    if (t.lock && typeof t.lock.needs === "string") t.lock.needs = [t.lock.needs];
     if (t.lock?.kind === "choice" && !t.lock.questions && t.lock.q) t.lock.questions = [t.lock];
   }
   const { mission, notes } = clean({ ...data, v: 1, room });
@@ -164,6 +168,13 @@ export function readDraft(answer, room) {
   if (found.stops.length) notes.push(found.stops.length === 1 ? "One thing needs fixing. It is listed under Check." : `${found.stops.length} things need fixing. They are listed under Check.`);
   return { mission, notes };
 }
+// More brackets open than shut: the tool ran out of room.
+function unfinished(text) {
+  const body = text.slice(text.indexOf("{")).replace(/"(?:[^"\\]|\\.)*"/g, "");
+  return text.includes("{") && (body.match(/[{[]/g) || []).length > (body.match(/[}\]]/g) || []).length;
+}
+// A line break typed inside a string, which JSON doesn't allow.
+const oneLine = (text) => text.replace(/"(?:[^"\\]|\\[\s\S])*"/g, (s) => s.replace(/\r?\n/g, "\\n").replace(/\t/g, "\\t"));
 function findJSON(text) {
   const from = text.indexOf("{"),
     to = text.lastIndexOf("}");
@@ -176,7 +187,7 @@ function findJSON(text) {
     // A word processor's curly quotes around keys and values.
     body.replace(/[“”](?=\s*[:,}\]])|(?<=[{[,:]\s*)[“”]/g, '"').replace(/,(\s*[}\]])/g, "$1"),
   ];
-  for (const t of tries)
+  for (const t of [...tries, ...tries.map(oneLine)])
     try {
       const data = JSON.parse(t);
       if (data && typeof data === "object") return data.mission && !data.things ? data.mission : data;

@@ -5,10 +5,10 @@
 import * as T from "../../vendor/three.module.min.js";
 import { $, h, prose } from "./dom.js";
 import { STAGES, spotAt, spotOf } from "./stages.js";
-import { clean, readAny, unpackLink, thingOf, thingAt, nameOf, placeOf, reachable, solve, nextUp, hintsFor, questionsOf, dealt, markOf } from "./mission.js";
+import { clean, readAny, unpackLink, thingOf, thingAt, nameOf, placeOf, needsOf, reachable, solve, nextUp, hintsFor, questionsOf, answerText, dealt, markOf } from "./mission.js";
 import { lockBody } from "./locks.js";
 import { place, remove } from "./props.js";
-import { aimAt } from "./seats.js";
+import { aimAt, flood, solids, standFor } from "./seats.js";
 import { asset } from "../archiveModel.js";
 import { loadMessage } from "../kit/steady.js";
 import { lookSetting } from "../kit/look.js";
@@ -108,12 +108,14 @@ async function boot() {
   if (editing) return (await import("./edit.js")).attach({ openStage, setStage, furnish, move, begin, stop, pointOf, props, live: () => live, state: () => s, stage: () => stage, setMode });
   let found = null;
   const packed = window.CUSTOM_GAME_DATA;
-  const code = location.hash.match(/^#m=([\w-]+)/);
+  const code = location.hash.match(/^#m=([\w-]+)/),
+    ready = location.hash.match(/^#ready=(\w+)$/);
   try {
     if (packed) found = clean(packed).mission;
     else if (code) found = clean(await unpackLink(code[1])).mission;
+    else if (ready) found = clean((await import("./samples.js")).sampleFor(ready[1] + ".html").mission).mission;
   } catch {}
-  if (!found || !found.things.length) return ask(!!code || !!packed);
+  if (!found || !found.things.length) return ask(!!code || !!ready || !!packed);
   welcome(found);
 }
 function ask(broken) {
@@ -143,11 +145,12 @@ function welcome(found) {
   try {
     saved = JSON.parse(store.get(key));
   } catch {}
-  if (saved?.done || !Array.isArray(saved?.open)) saved = null;
+  if (!Array.isArray(saved?.open)) saved = null;
+  const finished = !!saved?.done;
   let players = saved?.team?.[0] || 1,
     me = saved?.team?.[1] || 1;
   const go = h("button", { type: "button", class: "main", disabled: true }, "Loading");
-  const again = saved && h("button", { type: "button", disabled: true }, "Start over");
+  const again = saved && h("button", { type: "button", disabled: true }, finished ? "Play again" : "Start over");
   const bar = h("progress", { max: "1", value: "0", "aria-label": "Loading the room" });
   const note = h("p", { class: "error", role: "alert" });
   const team = h("div", { class: "team" });
@@ -179,7 +182,7 @@ function welcome(found) {
       ...prose(mission.intro),
       mission.minutes ? h("p", { class: "small" }, `You have ${plural(mission.minutes, "minute")}.`) : null,
       clues && !saved ? team : null,
-      saved && h("p", { class: "small" }, `${saved.open.length} of ${mission.things.length} found so far.`),
+      saved && h("p", { class: "small", id: "saved" }, finished ? "You finished this mission." : `${saved.open.length} of ${mission.things.length} found so far.`),
       note,
       h("div", { class: "row" }, go, again),
       bar,
@@ -192,10 +195,18 @@ function welcome(found) {
       await openStage(mission.room, (got, total) => (bar.value = Math.min(1, got / (total || 1))));
       go.disabled = false;
       if (again) again.disabled = false;
-      go.textContent = saved ? "Keep going" : "Start";
+      go.textContent = finished ? "See my score" : saved ? "Keep going" : "Start";
       bar.hidden = true;
       go.onclick = () => begin(mission, { saved, team: [players, me] });
-      if (again) again.onclick = () => begin(mission, { team: [1, 1] });
+      if (again)
+        again.onclick = () => {
+          // The saved game stays until the new one starts.
+          saved = null;
+          again.remove();
+          if (clues) $("#saved").replaceWith(team);
+          else $("#saved").remove();
+          go.textContent = "Start";
+        };
     } catch (error) {
       console.error(error);
       note.textContent = loadMessage(error, "The room couldn’t open. Close other tabs, then try again.");
@@ -227,6 +238,10 @@ function begin(next, { saved = null, team = [1, 1] } = {}) {
   order = solve(mission).order;
   closeCard();
   setStage(run.player);
+  if (!run.player && stage.start) {
+    const { stand, look } = spotOf(stage, stage.start);
+    Object.assign(live.view.player, { feet: 0 }, aimAt(stand, look, live.view.camera.position.y));
+  }
   moved = new Map();
   furnish(mission.things.filter((t) => !t.after || run.open.includes(t.after)));
   for (const id of run.open) {
@@ -240,10 +255,13 @@ function begin(next, { saved = null, team = [1, 1] } = {}) {
   setMode("play");
   live.sound.startSound();
   $("#basics").classList.remove("fade");
+  if (!run.time) setTimeout(() => $("#basics").classList.add("fade"), 20000);
   makeMarks();
   status();
   last = performance.now();
   canvas.focus({ preventScroll: true });
+  // The last lock was open when the tab closed.
+  if (run.done || mission.things.some((t) => t.end && run.open.includes(t.id))) finish(run.done);
 }
 function stop() {
   closeCard();
@@ -284,7 +302,7 @@ setInterval(() => {
   const now = performance.now();
   if (mode === "play" && run && !run.done && !dialog.classList.contains("paused")) {
     run.time += now - last;
-    if (mission.minutes && !run.over && run.time >= mission.minutes * 60000) timeUp();
+    if (mission.minutes && !run.over && run.time >= mission.minutes * 60000 && !dialog.open) timeUp();
     clock();
   }
   last = now;
@@ -304,7 +322,7 @@ function status() {
   const have = items();
   $("#items").hidden = !have.length;
   $("#items").textContent = have.length ? "You have: " + have.join(", ") : "";
-  const pages = run.open.map((id) => thingOf(mission, id)).filter((t) => t.text || t.pic).length;
+  const pages = run.open.map((id) => thingOf(mission, id)).filter((t) => t.text || t.pic || (t.lock && t.lock.kind !== "item")).length;
   $("#notes").textContent = pages ? `Notebook (${pages})` : "Notebook";
   clock();
 }
@@ -317,7 +335,9 @@ function interact(name, point) {
   const spot = spotAt(stage, name, point);
   if (!spot) return;
   const thing = thingAt(mission, spot.id);
-  if (thing && reachable(mission, thing, openSet())) return open(thing);
+  // A door that is only a door swings again once its lock is off.
+  const bare = thing && spot.open && opened(thing.id) && !thing.text && !thing.pic && !thing.gives;
+  if (thing && !bare && reachable(mission, thing, openSet())) return open(thing);
   // Nothing hidden here. Drawers and doors still work.
   if (spot.open) {
     const on = !(moved.get(spot) ?? !!spot.on);
@@ -326,7 +346,7 @@ function interact(name, point) {
     cue(spot.door ? "door" : "open");
     if (spot.door) return;
   }
-  toast(spot.name + ". Nothing here.");
+  if (!bare) toast(spot.name + ". Nothing here.");
 }
 function open(thing) {
   if (opened(thing.id) || thing.lock) return card(thing);
@@ -406,7 +426,9 @@ dialog.addEventListener("close", () => {
   canvas.focus({ preventScroll: true });
   const next = after;
   after = null;
-  next?.();
+  if (next) next();
+  // The score code stays up until they play again, whatever closed it.
+  else if (run?.done && mode === "play" && !editing) finish(true);
 });
 const heading = (thing) => {
   const name = nameOf(thing, stage),
@@ -415,7 +437,20 @@ const heading = (thing) => {
 };
 const picture = (thing) => thing.pic && h("img", { class: "pic", src: thing.pic, alt: thing.alt || "" });
 
-function pageOf(thing) {
+// What a lock asked and what opened it. Later clues may look back at it.
+function solved(thing) {
+  const lock = thing.lock;
+  if (!lock || lock.kind === "item") return null;
+  const row = (ask, answer) => [ask && prose(ask), h("p", { class: "answered" }, answer)];
+  if (lock.kind === "choice") return h("div", { class: "solved" }, prose(lock.ask), lock.questions.map((q) => row(q.q, q.o[q.c])));
+  if (lock.kind === "order") return h("div", { class: "solved" }, prose(lock.ask), h("ol", {}, lock.items.map((i) => h("li", {}, i))));
+  if (lock.kind === "match") return h("div", { class: "solved" }, prose(lock.ask), h("ul", {}, lock.pairs.map(([a, b]) => h("li", {}, h("b", {}, a), ": " + b))));
+  return h("div", { class: "solved" }, row(lock.ask, answerText(thing, mission)));
+}
+function pageOf(thing, old = true) {
+  return [old && solved(thing), wordsOf(thing)];
+}
+function wordsOf(thing) {
   const reader = readers.get(thing.id);
   if (reader && reader !== run.team[1] && !run.seen["x" + thing.id]) return waitFor(thing, reader);
   return [prose(thing.text), picture(thing)];
@@ -455,7 +490,7 @@ function card(thing, isNew = false) {
   if (isNew) cue(thing.gives ? "take" : "paper");
   const words = !readers.get(thing.id) || readers.get(thing.id) === run.team[1] || run.seen["x" + thing.id];
   const leave = h("button", { type: "button", class: "main", onclick: () => dialog.close() }, thing.end && isNew ? "Finish" : "Close");
-  show([...heading(thing), pageOf(thing), thing.gives && h("p", { class: "gain" }, isNew ? "You picked up: " : "You found: ", h("b", {}, thing.gives)), h("div", { class: "row" }, leave, words && thing.text && voice.button(() => textOf(article)))], {
+  show([...heading(thing), pageOf(thing, !isNew), thing.gives && h("p", { class: "gain" }, isNew ? "You picked up: " : "You found: ", h("b", {}, thing.gives)), h("div", { class: "row" }, leave, words && thing.text && voice.button(() => textOf(article)))], {
     then: thing.end && !run.done ? finish : null,
   });
   // A long page starts at its top, not at its button.
@@ -464,6 +499,11 @@ function card(thing, isNew = false) {
 
 function lockCard(thing) {
   const lock = thing.lock;
+  const waiting = thing.all ? needsOf(mission, thing).filter((n) => n.why === "all" && !opened(n.id)).length : 0;
+  if (waiting) {
+    show([...heading(thing), h("p", { class: "big" }, "This one opens last."), h("p", {}, `You still have ${plural(waiting, "place")} to open. The rings and the hints lead you there.`), h("div", { class: "row" }, h("button", { type: "button", class: "main", onclick: () => dialog.close() }, "Close"))]);
+    return;
+  }
   const state = (run.locks[thing.id] ||= { wrong: 0 });
   const tiers = hintsFor(mission, thing).slice(1);
   const told = () => lock.kind !== "item" && (run.hints[thing.id] || 0) >= tiers.length;
@@ -479,7 +519,12 @@ function lockCard(thing) {
   const body = lockBody(thing, {
     state,
     items: (lock.needs || []).map((id) => ({ name: thingOf(mission, id)?.gives || "An item", have: opened(id) })),
-    answered: (i, first, missed = false) => (mark(i, !missed, first), keep(true)),
+    answered: (i, first, missed = false) => {
+      mark(i, !missed, first);
+      if (!missed) say.textContent = "";
+      state.tried = true;
+      keep(true);
+    },
     right: () => {
       if (at.length && lock.kind !== "choice") mark(0, true, !state.wrong);
       run.locks[thing.id] = { ...state, at: 0 };
@@ -499,6 +544,7 @@ function lockCard(thing) {
       if (given === null) return;
       cue("wrong");
       state.wrong++;
+      state.tried = true;
       if (at.length && lock.kind !== "choice") mark(0, false, false);
       body.classList.remove("shake");
       void body.offsetWidth;
@@ -507,21 +553,25 @@ function lockCard(thing) {
       keep(true);
     },
   });
-  // Trying every number is slower than finding the clue.
-  const tries = [];
+  // Trying every number is slower than finding the clue. The wait is part of
+  // the game, so closing the card doesn't end it.
   function slowDown() {
     if (lock.kind === "choice") return;
-    const now = performance.now();
-    tries.push(now);
-    if (tries.length < 4 || now - tries[tries.length - 4] > 30000) return;
-    tries.length = 0;
+    state.tries = [...(state.tries || []), run.time].slice(-4);
+    if (state.tries.length < 4 || run.time - state.tries[0] > 30000) return;
+    state.tries = [];
+    state.wait = run.time + 10000;
+    waitOut();
+  }
+  function waitOut() {
     const inputs = [...body.querySelectorAll("button, input")];
     inputs.forEach((el) => (el.disabled = true));
-    let left = 10;
     const tick = () => {
       if (!body.isConnected) return;
-      say.textContent = left ? `Look for a clue. You can try again in ${left} seconds.` : "";
-      if (left--) return setTimeout(tick, 1000);
+      const left = Math.ceil((state.wait - run.time) / 1000);
+      say.className = "say bad";
+      say.textContent = left > 0 ? `Look for a clue. You can try again in ${left} seconds.` : "";
+      if (left > 0) return setTimeout(tick, 400);
       inputs.forEach((el) => (el.disabled = false));
     };
     tick();
@@ -534,6 +584,11 @@ function lockCard(thing) {
     hint.textContent = lock.kind !== "item" && n === tiers.length - 1 ? "Show the answer" : "Hint";
   };
   const giveHint = () => {
+    if (hint.textContent === "Show the answer" && !state.tried) {
+      say.className = "say";
+      say.textContent = "Try it once first. Then you can see the answer.";
+      return;
+    }
     run.hints[thing.id] = (run.hints[thing.id] || 0) + 1;
     paintHints();
     keep(true);
@@ -552,6 +607,7 @@ function lockCard(thing) {
     ],
     { kind: "locked" },
   );
+  if (state.wait > run.time) waitOut();
   if (!matchMedia("(pointer: coarse)").matches) body.querySelector("input, .answer:not([disabled])")?.focus();
 }
 
@@ -559,7 +615,7 @@ function lockCard(thing) {
 function notes() {
   return run.open
     .map((id) => thingOf(mission, id))
-    .filter((t) => t && (t.text || t.pic))
+    .filter((t) => t && (t.text || t.pic || (t.lock && t.lock.kind !== "item")))
     .reverse()
     .map((t) => h("section", { class: "entry" }, h("h3", {}, nameOf(t, stage)), pageOf(t)));
 }
@@ -643,12 +699,12 @@ function menu() {
   );
 }
 let muted = false;
-function restart() {
-  const b = h("button", { type: "button" }, "Start over");
+function restart(label = "Start over") {
+  const b = h("button", { type: "button" }, label);
   b.onclick = () => {
     if (b.dataset.sure) return begin(mission, { team: run.team });
     b.dataset.sure = "yes";
-    b.textContent = "Erase my progress and start over";
+    b.textContent = run.done ? "Erase my score and play again" : "Erase my progress and start over";
   };
   return b;
 }
@@ -663,9 +719,9 @@ function codePanel(finished) {
   return box;
 }
 const scoreSoFar = () => questions.length && h("details", {}, h("summary", {}, "Score so far"), codePanel(false));
-function finish() {
+function finish(again = false) {
   run.done = true;
-  cue("end");
+  if (again !== true) cue("end");
   keep(true);
   const minutes = Math.floor(run.time / 60000),
     seconds = Math.floor(run.time / 1000) % 60;
@@ -686,7 +742,7 @@ function finish() {
           .map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))),
       ),
       codePanel(true),
-      h("div", { class: "row foot" }, editing ? h("button", { type: "button", class: "main", onclick: () => dialog.close() }, "Close") : h("button", { type: "button", onclick: () => begin(mission, { team: run.team }) }, "Play again")),
+      h("div", { class: "row foot" }, editing ? h("button", { type: "button", class: "main", onclick: () => dialog.close() }, "Close") : restart("Play again")),
     ],
     { kind: "done", close: editing },
   );
@@ -826,9 +882,11 @@ window.play = {
   // Stand where this thing can be reached, looking at it.
   goTo(id) {
     const thing = thingOf(mission, id),
-      spot = thing.spot && spotOf(stage, thing.spot);
-    if (!spot?.stand) return false;
-    Object.assign(live.view.player, { feet: 0 }, aimAt(spot.stand, spot.look, live.view.camera.position.y));
+      spot = thing.spot && spotOf(stage, thing.spot),
+      { camera, player } = live.view;
+    const stand = spot ? spot.stand : standFor(thing.at.p, thing.at.n, { cells: flood(live, { ...player }), objects: solids(live.view.scene), camera, eye: camera.position.y });
+    if (!stand) return false;
+    Object.assign(player, { feet: 0 }, aimAt(stand, spot ? spot.look : thing.at.p, camera.position.y));
     live.view.mark();
     return true;
   },

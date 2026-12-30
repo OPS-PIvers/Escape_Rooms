@@ -83,6 +83,7 @@ export const SAMPLES = [
           title: "Know the words",
           lock: {
             kind: "match",
+            hint: "Split the words up. What is being fished for? What is a breach in a wall?",
             ask: "Match each word to what it means.",
             pairs: [
               ["Phishing", "A fake message that tricks you into giving something away"],
@@ -100,6 +101,7 @@ export const SAMPLES = [
           title: "The weak spot",
           lock: {
             kind: "choice",
+            hint: "Think about what a thief would try next with the same password.",
             ask: "",
             questions: [
               {
@@ -117,15 +119,46 @@ export const SAMPLES = [
           spot: "door-office",
           title: "Staff office",
           clue: ["habits", "terms"],
-          lock: { kind: "word", ask: "What is a fake message that steals a password called?", answers: ["phishing", "phish", "a phishing attack", "phishing scam", "phishing message"], hint: "It sounds like something you do with a rod and a line." },
+          lock: { kind: "word", ask: "One word: what is a fake message that steals a password called?", answers: ["phishing", "phish", "phishing attack", "phishing scam", "phishing message", "phishing email", "phishing mail"], hint: "It sounds like something you do with a rod and a line." },
         },
         {
           id: "account",
           spot: "office-desk",
           title: "The council account",
-          clue: [],
-          end: true,
           lock: { kind: "item", ask: "The sign-in page says: Insert your recovery key.", needs: ["terms"] },
+          text: "You are in. The sign-up list is still there.\n\nSo is the stranger. The page says: “Signed in on 2 computers.” Whatever you do next has to keep them out for good. Your adviser’s checklist is on the pinboard.",
+        },
+        {
+          id: "secure",
+          spot: "office-notes",
+          title: "Keep them out",
+          clue: ["account"],
+          end: true,
+          lock: {
+            kind: "choice",
+            ask: "Three jobs before the bell.",
+            hint: "Think about what the stranger still has: an open sign-in, and the old password.",
+            questions: [
+              {
+                q: "The stranger is still signed in. What gets them out and keeps them out?",
+                o: ["Delete the scam message", "Set a new password and sign out every other computer", "Change the account’s name", "Post a warning in the group chat"],
+                c: 1,
+                w: "They need two things: the open sign-in and the password. Take away both.",
+              },
+              {
+                q: "Which new password is the best choice?",
+                o: ["Council2026!", "The one the art club uses, because everyone knows it", "A long one from a password manager, used nowhere else", "The school’s name and the room number"],
+                c: 2,
+                w: "Short, shared or easy to guess passwords fall first. A password manager makes a long one and remembers it for you.",
+              },
+              {
+                q: "Somebody will be fooled again one day. What still protects the account when a stranger has the password?",
+                o: ["Two-step sign-in", "A new profile picture", "Checking the inbox once a week"],
+                c: 0,
+                w: "With two-step sign-in, the password alone opens nothing. The thief would need the phone too.",
+              },
+            ],
+          },
         },
       ],
     }),
@@ -138,7 +171,7 @@ export const SAMPLES = [
       minutes: 30,
       intro:
         "The storm has snapped the chain on Buoy 6. It carries the light that keeps ships off the rocks, and a freighter is due before morning.\n\nThe crew left in a hurry. Their readings are all over the station. Work out where the buoy went, get into the lamp room and warn the ship.",
-      ending: "Three long flashes go out over the water. A minute later, three come back. The freighter turns toward open sea.\n\nIn the morning the crew finds Buoy 6 within a kilometer of the place you marked.",
+      ending: "Two short flashes and a long one go out over the water, again and again. A minute later the same three come back. The freighter turns toward open sea.\n\nIn the morning the crew finds Buoy 6 within a kilometer of the place you marked.",
       things: [
         {
           id: "log",
@@ -158,7 +191,7 @@ export const SAMPLES = [
             hint: "A wind from the west pushes the buoy toward the east. East is to the right.",
             why: "West wind, so east. South wind, so north. East wind, so west. South wind, so north again. The hour of east wind undid the hour of west wind, and the buoy ended up due north.",
           },
-          text: "Under the ruler is a line in pencil: “Lamp room door, second number: how many hours it drifted in all. 6 pm to 10 pm.”",
+          text: "Under the ruler is a line in pencil: “Lamp room door, second number: how many hours it drifted in all, from 6 pm to 10 pm.”",
         },
         {
           id: "tide",
@@ -178,12 +211,12 @@ export const SAMPLES = [
             hint: "2:10 pm is 14:10. Add 12 hours and 25 minutes. After midnight the clock starts again at 00.",
             why: "14:10 plus 12 hours 25 minutes is 26:35. Take away 24 hours and you get 02:35. Two high tides a day is normal because Earth turns under two bulges of water.",
           },
-          text: "Inside hangs the lamp crank. You need it to turn the signal lamp.",
-          gives: "Lamp crank",
+          text: "Inside hangs a small crank. The tag says: “Lamp room. Light table shutter.”",
+          gives: "Shutter crank",
         },
         {
           id: "spectrum",
-          spot: "rack",
+          spot: "polar",
           title: "Colored filters",
           lock: {
             kind: "order",
@@ -191,7 +224,7 @@ export const SAMPLES = [
             items: ["Red", "Yellow", "Green", "Blue", "Violet"],
             hint: "It is the same order as a rainbow, starting from the outside edge.",
           },
-          text: "Red light has the longest wavelength you can see. It scatters least in clean, clear air.\n\nA label on the rack reads: “Lamp room door, first number: how many colors are in this rack.”",
+          text: "Red light has the longest wavelength you can see. It scatters least in clean, clear air.\n\nA label on the viewer reads: “Lamp room door, first number: how many colors you just put in order.”",
         },
         {
           id: "storm",
@@ -199,21 +232,22 @@ export const SAMPLES = [
           title: "Weather bulletin",
           lock: {
             kind: "choice",
-            ask: "The announcer reads: “Pressure at the station: 1012 at six o’clock, 1004 at seven, 996 at eight.”",
+            hint: "Write the three numbers in a row. How much does each one change?",
+            ask: "The announcer reads this afternoon’s air pressure: “994 millibars at three o’clock, 991 at four, 988 at five.”",
             questions: [
-              { q: "What is the air pressure doing?", o: ["Rising", "Falling", "Staying the same"], c: 1, w: "1012, 1004, 996. Each number is lower than the one before." },
-              { q: "What does that usually mean for the weather?", o: ["Clear skies are on the way", "Nothing, pressure and weather aren’t linked", "A storm is moving in"], c: 2, w: "Air rises where pressure is low. As it rises it cools, and clouds and rain form. A fast drop means a storm is close." },
-              { q: "At this rate, what will the station read at nine o’clock?", o: ["988", "996", "1004", "980"], c: 0, w: "It drops 8 every hour. 996 minus 8 is 988." },
+              { q: "What was the air pressure doing?", o: ["Rising", "Falling", "Staying the same"], c: 1, w: "994, 991, 988. Each number is lower than the one before." },
+              { q: "What does a fast change like that usually mean?", o: ["Clear skies are on the way", "Nothing, pressure and weather aren’t linked", "A storm is getting closer or stronger"], c: 2, w: "Air rises where pressure is low. As it rises it cools, and clouds and rain form. A fast drop means a strong storm is close." },
+              { q: "The chain broke at six o’clock. At that rate, what did the station read then?", o: ["985", "988", "991", "982"], c: 0, w: "It fell 3 every hour. 988 minus 3 is 985." },
             ],
           },
-          text: "The announcer goes on: “All ships, all ships. Buoy 6 is off station.”\n\nSomeone has written on the radio: “Lamp room door, last number: how far the pressure drops each hour.”",
+          text: "The announcer goes on: “All ships, all ships. Buoy 6 is off station.”\n\nSomeone has written on the radio: “Lamp room door, last number: how many millibars the pressure fell each hour.”",
         },
         {
           id: "door",
           spot: "door",
           title: "Lamp room",
           clue: ["spectrum", "path", "storm"],
-          lock: { kind: "code", ask: "Three digits: the number of colors, the hours of drift, the drop in pressure.", answer: "548", hint: "The clues are at the test tubes, the sea chart and the radio." },
+          lock: { kind: "code", ask: "Three digits: the number of colors, the hours of drift, the drop in pressure.", answer: "543", hint: "The clues are at the lens viewer, the sea chart and the radio." },
         },
         {
           id: "waves",
@@ -221,6 +255,7 @@ export const SAMPLES = [
           title: "Wire machine",
           lock: {
             kind: "match",
+            hint: "Picture one wave. Name its top and its bottom first.",
             ask: "The coast guard wants a wave report. Match each word to its meaning.",
             pairs: [
               ["Crest", "The highest point of a wave"],
@@ -229,27 +264,40 @@ export const SAMPLES = [
               ["Frequency", "How many waves pass each second"],
             ],
           },
-          text: "The machine rattles out a reply: “REPORT RECEIVED. WARN THE SHIP BY LAMP. SEND THE LETTER O.”\n\nBelow it is the code table:\nS is three short flashes.\nO is three long flashes.\nT is one long flash.",
+          text: "The machine rattles out a reply: “REPORT RECEIVED. WARN THE SHIP BY LAMP. ONE LETTER IS ENOUGH IF IT IS THE RIGHT ONE. TELL HER SHE IS RUNNING INTO DANGER.”\n\nThe code sheet is under the shutter of the light table.",
+        },
+        {
+          id: "codes",
+          spot: "viewer",
+          title: "Light table",
+          lock: { kind: "item", ask: "A steel shutter covers the glass. There is a square hole for a crank.", needs: ["locker"] },
+          text: "The shutter rolls up. Under it is the code sheet every ship carries. One letter is a whole message.\n\nD: long, short, short. Keep clear of me.\nF: short, short, long, short. I am disabled.\nO: long, long, long. Man overboard.\nU: short, short, long. You are running into danger.",
         },
         {
           id: "send",
           spot: "signal",
           title: "Signal lamp",
-          clue: ["waves"],
+          clue: ["waves", "codes"],
           end: true,
-          lock: { kind: "item", ask: "The lamp won’t turn without its crank. Get it in place and send the warning.", needs: ["locker"] },
+          lock: {
+            kind: "code",
+            ask: "Set the flashes for your letter. 1 is a short flash and 2 is a long one.",
+            answer: "112",
+            hint: "The wire machine says what to tell the ship. The code sheet on the light table says which letter means that.",
+            why: "The letter U means “You are running into danger.” Sailors still use it. It is short, short, long.",
+          },
         },
       ],
     }),
   },
   {
     subject: "Math",
-    grades: "Grades 5 to 7",
+    grades: "Grades 6 to 7",
     mission: mission("lesson.html", {
       title: "Miss Alder’s Bet",
-      minutes: 35,
+      minutes: 0,
       intro:
-        "Miss Alder taught math in this room for thirty-one years. On her last day she made a bet with every class that would ever visit.\n\n“I have locked the front door with numbers,” she wrote on the board. “Any class that can think its way out may ring my bell as loudly as it likes.”\n\nNobody has rung it yet.",
+        "Miss Alder taught math in this room for thirty-one years. On her last day she made a bet with every class that would ever visit.\n\n“I have locked the front door with numbers,” says the page on her desk. “Any class that can think its way out may ring my bell as loudly as it likes.”\n\nNobody has rung it yet.",
       ending: "The door swings open, and somebody runs back to ring the bell.\n\nMiss Alder left one more line, on the inside of the door frame: “I knew you would. Numbers never cared how fast you were. Only that you kept going.”",
       things: [
         {
@@ -319,6 +367,7 @@ export const SAMPLES = [
           title: "Card catalog",
           lock: {
             kind: "match",
+            hint: "Think of a dollar. One fourth of it is a quarter, or 25 cents.",
             ask: "Every card has a twin. Match the ones that are equal.",
             pairs: [
               ["1/2", "50%"],
@@ -370,7 +419,7 @@ export const SAMPLES = [
       things: [
         {
           id: "draft",
-          spot: "newspaper",
+          at: { p: [0.277, 0.8, -0.426], n: [0, 1, 0], look: "envelope" },
           title: "Tomorrow’s front page",
           text: "CARELESS CLERK RUINS CARGO\nby our reporter at the docks\n\nThe laziest clerk on the river has cost his company a fortune. The steamer Marigold docked at 10:40 last night. At eleven o’clock her cargo of clocks was found soaked. Everyone knows Bell was asleep at his desk. A man like that should never have been hired.",
         },
@@ -412,9 +461,9 @@ export const SAMPLES = [
           clue: ["claims"],
           lock: {
             kind: "word",
-            ask: "The operator asks: “What do we call it when a source has a reason to favor one side?”",
-            answers: ["bias", "biased", "being biased", "a bias", "conflict of interest", "a conflict of interest"],
-            hint: "Four letters. It starts with b.",
+            ask: "The operator asks: “What four-letter word means leaning toward one side before you look at the evidence?”",
+            answers: ["bias", "a bias", "being biased", "biased"],
+            hint: "It starts with b. A fair judge must not have any.",
           },
           text: "“Quite right,” says the operator. “The warehouse owner saves money if Bell is blamed. I have a call from the harbor for you.”\n\nA new voice: “The time you want is on our notice in the corridor. Bell’s door opens with the time on his last telephone record. It is in the ledger on the desk.”",
         },
@@ -457,6 +506,7 @@ export const SAMPLES = [
           clue: ["times", "ledger", "claims"],
           lock: {
             kind: "match",
+            hint: "Ask two things about each source. Was it written at the time? Does the writer gain anything?",
             ask: "How far can you trust each source? Match it to the best reason.",
             pairs: [
               ["The harbor notice", "An official record, made at the time, with nothing to gain"],
@@ -465,8 +515,7 @@ export const SAMPLES = [
               ["“Everyone knows”", "No source is named at all"],
             ],
           },
-          text: "You put your notes in an envelope and seal it. This is what the editor needs.",
-          gives: "Sealed evidence",
+          text: "You know now which source to lean on. The editor wants four lines, by boat from the quay. Send only what you can prove."
         },
         {
           id: "quay",
@@ -478,9 +527,20 @@ export const SAMPLES = [
         {
           id: "send",
           spot: "bell",
-          title: "Call the messenger",
+          title: "Four lines for the editor",
+          clue: ["draft", "claims", "times", "ledger", "sources"],
           end: true,
-          lock: { kind: "item", ask: "Ring the bell and the boat will take your evidence to the Courier.", needs: ["sources"] },
+          lock: {
+            kind: "choice",
+            ask: "The messenger’s boat is waiting. Select the lines you can prove.",
+            hint: "For each line, ask who recorded it. Throw out every word that only carries a feeling.",
+            questions: [
+              { q: "The headline", o: ["GREEDY OWNER RUINS CLOCKS", "CLOCKS FOUND SOAKED IN WAREHOUSE", "WONDERFUL CLERK IS INNOCENT"], c: 1, w: "Both sides agree on this one. The other two are judgments, even if you like Bell better now." },
+              { q: "The arrival", o: ["“The Marigold docked at 10:40,” by our reporter", "“The Marigold docked at 10:20,” from the harbor record", "“The Marigold docked late,” as everyone knows"], c: 1, w: "The harbor master keeps the official time and gains nothing from it." },
+              { q: "The clerk", o: ["“Bell was asleep at his desk.”", "“Bell is the hardest worker on the river.”", "“Bell’s record shows he reported a leaking roof at 10:31.”"], c: 2, w: "It says what the record shows and where to find it. The reader can check." },
+              { q: "The warehouse owner", o: ["“The owner blames Bell. He pays for the cargo if the water got in at the warehouse.”", "“The owner is a liar.”", "“The owner says it was the clerk.”"], c: 0, w: "The reader needs the claim and the reason to doubt it. The third line leaves the reason out." },
+            ],
+          },
         },
       ],
     }),
@@ -493,13 +553,13 @@ export const SAMPLES = [
       minutes: 35,
       intro:
         "The museum’s new exhibit opens tonight. This afternoon a box of labels was dropped, and now nothing matches.\n\nThe curator is stuck in traffic and has left notes at each stop. Sort the sources, fix the labels and collect the program from the storage room before the first guests arrive.",
-      ending: "The doors open at seven. A visitor stops at the first case, reads the label, and leans in to look at the real thing.\n\nThat is all a good label has to do.",
+      ending: "The doors open at seven. A visitor stops at the old radio, reads your label, and leans in to look at the real thing.\n\nThat is all a good label has to do.",
       things: [
         {
           id: "note",
           spot: "wing-map",
           title: "From the curator",
-          text: "Thank you for coming in.\n\nTwo words to keep straight. A PRIMARY source was made at the time by someone who was there. A SECONDARY source was made later by someone who studied it.\n\nStart with the labels on the hall bench. Then see the radio, the flour mill and the old television. The strongbox opens with what you learn there.",
+          text: "Thank you for coming in.\n\nTwo words to keep straight. A PRIMARY source was made at the time by someone who was there. A SECONDARY source was made later by someone who studied it.\n\nStart with the labels on the hall bench. Then see the old radio and the flour mill. The strongbox opens with what you learn there.\n\nThe old television will help you with the storage room.",
         },
         {
           id: "sort",
@@ -515,7 +575,7 @@ export const SAMPLES = [
               { q: "Two diaries describe the same day differently. What does a historian do?", o: ["Uses the longer one", "Throws both away", "Looks for more sources and asks why they differ"], c: 2, w: "People notice different things. The disagreement is a clue too." },
             ],
           },
-          text: "The labels are back in order. Someone has written on the last one: “Strongbox, first number: how many labels were in the box.”",
+          text: "The labels are back in order. Someone has written on the last one: “Strongbox, first number: how many labels you just put right.”",
         },
         {
           id: "radio",
@@ -529,6 +589,7 @@ export const SAMPLES = [
           title: "Flour mill",
           lock: {
             kind: "match",
+            hint: "Put the four causes in time order. Which one had to come before there were any mills?",
             ask: "Match each cause to its effect.",
             pairs: [
               ["A waterfall on the Mississippi River", "Mills had power to turn their machines"],
@@ -558,7 +619,7 @@ export const SAMPLES = [
             items: ["Printed newspapers", "The telegraph", "Radio broadcasts", "Television", "The web"],
             hint: "The telegraph sent messages along wires in the 1840s. Radio broadcasts began around 1920.",
           },
-          text: "Each one was faster than the last. None of them was always right.\n\nThe storage room door takes one word. It is the kind of source that was made at the time.",
+          text: "Each one reached people in a new way. None of them was always right.\n\nThe storage room door takes one word. It is the kind of source that was made at the time.",
         },
         {
           id: "store",
@@ -578,9 +639,25 @@ export const SAMPLES = [
           spot: "flat-file",
           title: "Flat file cabinet",
           clue: ["cart"],
-          end: true,
           lock: { kind: "item", ask: "The lock on the top drawer is flat and gray.", needs: ["strongbox"] },
-          text: "Two hundred programs, still warm from the printer.",
+          text: "Two hundred programs, printed last week and kept flat.\n\nThere is one more thing in the drawer: a blank label. A note is clipped to it. “For the old radio. I ran out of time. You have read what is on the back of the set. Please write it on the worktop. The first guests will read it.”",
+        },
+        {
+          id: "label",
+          spot: "worktop",
+          title: "The last label",
+          clue: ["programs", "radio", "sort"],
+          end: true,
+          lock: {
+            kind: "choice",
+            ask: "Write the label for the old radio.",
+            hint: "A good label says what you know, how sure you are, and nothing you can’t back up.",
+            questions: [
+              { q: "You don’t know the exact year. What do you print?", o: ["1930", "About 1930", "Nothing. Leave the date off"], c: 1, w: "“About” tells the reader how sure you are. A bare 1930 claims more than you know." },
+              { q: "Which sentence belongs on the label?", o: ["This is the finest radio ever made.", "Everybody was happier in those days.", "Families gathered around sets like this one for news, music and ball games."], c: 2, w: "It explains what the object was for. The other two are opinions." },
+              { q: "A guest asks how you know what families listened to. What is your best evidence?", o: ["A radio schedule printed in a newspaper from 1930", "It looks old", "A film made last year about the 1930s"], c: 0, w: "The schedule was made at the time. It is a primary source, and anyone can check it." },
+            ],
+          },
         },
       ],
     }),

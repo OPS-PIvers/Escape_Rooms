@@ -84,7 +84,7 @@ const [base = "http://localhost:8080/", room = "media", shots] = process.argv.sl
           await answer(lock, false);
           assert.match(await card().locator(".say").textContent(), /^Not |pairs match/, "a wrong answer says so");
           assert.ok(!(await run()).open.includes(thing.id));
-          await card().getByRole("button", { name: "Hint" }).click();
+          await card().getByRole("button", { name: /^Hint$|^Show the answer$/ }).click();
           assert.ok((await card().locator(".hints p").count()) === 1);
           await shot(lock.kind);
           for (const clear of await card().getByRole("button", { name: "Clear" }).all()) await clear.click();
@@ -116,7 +116,7 @@ const [base = "http://localhost:8080/", room = "media", shots] = process.argv.sl
       assert.deepEqual(back.open, kept.open);
       assert.equal(await page.textContent("#count"), `${kept.open.length} of ${mission.things.length} found`);
       await page.click("#notes");
-      assert.equal(await card().locator(".entry").count(), order.slice(0, kept.open.length).filter((t) => t.text).length);
+      assert.equal(await card().locator(".entry").count(), order.slice(0, kept.open.length).filter((t) => t.text || (t.lock && t.lock.kind !== "item")).length);
       await page.keyboard.press("Escape");
       await page.click("#help");
       assert.match(await card().innerText(), /Hint/);
@@ -136,7 +136,16 @@ const [base = "http://localhost:8080/", room = "media", shots] = process.argv.sl
   const read = readScoreCode(code);
   assert.equal(read.room, "play.html");
   assert.ok(read.finished && read.wrong === 0 && read.fixed > 0 && read.right + read.fixed === read.answers.length, JSON.stringify(read));
+  // Nothing but playing again puts the score code away: not Escape, not a reload.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  assert.equal(await card().locator(".code").textContent(), code);
+  await page.reload();
+  await begin("See my score");
+  assert.equal(await card().locator(".code").textContent(), code);
   await card().getByRole("button", { name: "Play again" }).click();
+  await card().getByRole("button", { name: "Erase my score" }).click();
   assert.equal((await run()).open.length, 0);
 
   // A team of two: each clue is one player's to read.
