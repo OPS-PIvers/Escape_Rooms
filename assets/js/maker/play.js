@@ -351,14 +351,19 @@ function status() {
 }
 
 // ---- Examining -------------------------------------------------------------
+let answered = false;
 function interact(name, point) {
+  answered = true;
   if (opening || dialog.open || !run) return;
   $("#basics").classList.add("fade");
   if (hunt) return hang(name, point);
   if (name.startsWith("maker:")) return open(thingOf(mission, name.slice(6)));
   const spot = spotAt(stage, name, point);
+  const thing = spot && thingAt(mission, spot.id);
+  // Its name was showing, so it is what they meant: a lamp cord or a thin
+  // stand is easy to miss by a hair.
+  if (!thing && named && !spot?.door) return open(named.thing);
   if (!spot) return;
-  const thing = thingAt(mission, spot.id);
   // A door that is only a door swings again once its lock is off.
   const bare = thing && spot.open && opened(thing.id) && !thing.text && !thing.pic && !thing.gives;
   if (thing && !bare && reachable(mission, thing, openSet())) return open(thing);
@@ -1021,6 +1026,20 @@ function makeMarks() {
     .filter((m) => m.point);
   marksBox.replaceChildren(...marks.map((m) => m.el));
 }
+// The thing whose name is showing.
+let named = null;
+// A click that met nothing at all still opens what was named under it.
+function missed(e) {
+  if (mode !== "play" || editing) return;
+  if (e.type === "keydown" ? e.code !== "KeyE" || e.repeat || dialog.open : e.target !== canvas && !document.pointerLockElement) return;
+  const { clientX: x, clientY: y } = e;
+  answered = false;
+  const go = () => setTimeout(() => !answered && !opening && !dialog.open && !hunt && named && open(named.thing), 30);
+  if (e.type === "keydown") return go();
+  addEventListener("pointerup", (up) => Math.hypot(up.clientX - x, up.clientY - y) < 7 && e.pointerType === "mouse" && go(), { once: true, capture: true });
+}
+addEventListener("pointerdown", missed, true);
+addEventListener("keydown", missed, true);
 const still = { x: 0, z: 0, since: 0, turn: 0 };
 let tested = 0,
   pause = 110;
@@ -1044,6 +1063,7 @@ function drawMarks(now) {
   if (mode !== "play" || !live || document.hidden) return;
   const name = $("#aim");
   if (dialog.open) {
+    named = null;
     marksBox.hidden = name.hidden = true;
     return;
   }
@@ -1090,7 +1110,8 @@ function drawMarks(now) {
     tested = performance.now();
     pause = Math.max(110, (tested - now) * 5);
   }
-  const label = best && mission.marks && !hunt ? placeOf(best.thing, stage) : "";
+  named = mission.marks && !hunt ? best : null;
+  const label = named ? placeOf(named.thing, stage) : "";
   if (name.textContent !== label) name.textContent = label;
   name.hidden = !label;
 }

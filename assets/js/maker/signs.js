@@ -62,8 +62,10 @@ export function beam(live) {
   };
 }
 const HAND = "Ink, Georgia, cursive";
-export function inkSize(text) {
-  const rows = rowsOf(text, 20);
+// wide: the room there is for it, where a wall is narrow (stages' walls).
+const inkRows = ({ text, at }) => rowsOf(text, at?.wide ? Math.max(6, Math.floor((at.wide - 0.12) / 0.052)) : 20);
+export function inkSize(thing) {
+  const rows = inkRows(thing);
   return [Math.min(0.92, 0.12 + 0.052 * Math.max(5, ...rows.map((r) => r.length))), 0.05 + 0.13 * rows.length];
 }
 function rowsOf(text, most) {
@@ -77,8 +79,8 @@ function rowsOf(text, most) {
 }
 // always: the teacher sees it without the light.
 export function ink(thing, always) {
-  const rows = rowsOf(thing.text, 20),
-    [w, hgt] = inkSize(thing.text);
+  const rows = inkRows(thing),
+    [w, hgt] = inkSize(thing);
   const map = canvasMap(w * 900, hgt * 900, (ctx, W, H) => {
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fff";

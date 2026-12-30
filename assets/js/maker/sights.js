@@ -72,7 +72,7 @@ export const SIGHTS = {
       { ask: "Who signed the standing orders?", answer: "D. Vale", also: ["Vale", "D Vale"], spot: "notice" },
     ],
     walls: [
-      { id: "lockers", area: "main", round: 1, look: "ink", p: [-1.335, 1.45, 3.0], n: [1, 0, 0], say: "the side of the lockers" },
+      { id: "lockers", area: "main", round: 1, look: "ink", p: [-1.335, 1.45, 2.99], n: [1, 0, 0], wide: 0.45, say: "the side of the lockers" },
       { id: "threshold", area: "main", round: 2, look: "ink", p: [0, 0.008, 2.55], n: [0, 1, 0], turn: PI, say: "the floor in front of the lamp room door" },
       { id: "rope", area: "lamp", round: 3, look: "ink", p: [1.22, 1.5, 3.565], n: [0, 0, 1], say: "the green wall under the coil of rope" },
       { id: "raincoat", area: "main", round: 2, look: "sight", eye: [0, 1.658, -1.8], p: [-1.45, 1.4, 2.74], n: [0, 0, -1], say: "the lockers and the yellow raincoat" },
@@ -96,4 +96,4 @@ export const SIGHTS = {
     ],
   },
 };
-export const wallAt = ({ p, n, look, eye: from, turn }) => ({ p, n, look, ...(from ? { eye: from } : {}), ...(turn ? { turn } : {}) });
+export const wallAt = ({ p, n, look, eye: from, turn, wide }) => ({ p, n, look, ...(wide ? { wide } : {}), ...(from ? { eye: from } : {}), ...(turn ? { turn } : {}) });

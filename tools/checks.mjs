@@ -92,7 +92,10 @@ export const browser = [
   page("second_copy_builder", 20, "second_copy", { also: builder }),
   page("maker", 60, ["media", "lesson"], { also: maker }),
   ...["archive", "lesson", "media", "science_lab", "second_copy"].map((r) => ({
-    ...page("maker_play", 45, r === "science_lab" ? "afterlight" : r), name: "maker_play_" + r, run: ["verify_maker_play.cjs", "BASE", r], also: maker,
+    ...page("maker_play", 60, r === "science_lab" ? "afterlight" : r), name: "maker_play_" + r, run: ["verify_maker_play.cjs", "BASE", r], also: maker,
+  })),
+  ...["archive", "lesson", "media", "science_lab", "second_copy"].map((r) => ({
+    ...page("maker_quiz", 60, r === "science_lab" ? "afterlight" : r), name: "maker_quiz_" + r, run: ["verify_maker_play.cjs", "BASE", r, "--quiz"], also: maker,
   })),
   ...["archive", "lesson", "media", "science_lab", "second_copy"].map((r) => ({
     ...page("maker_spots", 40, r === "science_lab" ? "afterlight" : r), name: "maker_spots_" + r, run: ["tools/maker_spots.cjs", "--check", "BASE", r], also: maker,

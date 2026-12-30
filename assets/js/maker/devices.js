@@ -169,6 +169,8 @@ function chassis(w, h, { hole = null, lever = true } = {}) {
     },
   };
 }
+// One size for a whole column, larger when every line is short.
+const sizeFor = (list) => (list.every((t) => t.length < 16) ? 58 : 34);
 const hold = (object, part) => object.traverse((o) => o.isMesh && (o.userData.part = part));
 
 const makers = {
@@ -286,8 +288,8 @@ const makers = {
       return g;
     };
     const wide = 2.55;
-    const a = lefts.map((t, i) => (add(box.group, plate(t, wide, row - 0.14, { big: 34 }), -w / 2 + wide / 2 + 0.05, y(i), 0.02), socket(-w / 2 + wide + 0.34, i)));
-    const b = rights.map((t, i) => (add(box.group, plate(t, wide + 0.25, row - 0.14, { big: 34 }), w / 2 - wide / 2 - 0.18, y(i), 0.02), socket(w / 2 - wide - 0.62, i)));
+    const a = lefts.map((t, i) => (add(box.group, plate(t, wide, row - 0.14, { big: sizeFor(lefts) }), -w / 2 + wide / 2 + 0.05, y(i), 0.02), socket(-w / 2 + wide + 0.34, i)));
+    const b = rights.map((t, i) => (add(box.group, plate(t, wide + 0.25, row - 0.14, { big: sizeFor(rights) }), w / 2 - wide / 2 - 0.18, y(i), 0.02), socket(w / 2 - wide - 0.62, i)));
     const cables = lefts.map((_, i) => {
       const g = add(box.group, new T.Group());
       const skin = standard(colours[i % 8], 0.02, 0.42);

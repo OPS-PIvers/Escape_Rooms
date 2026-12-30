@@ -9,6 +9,9 @@
 //     area     the part of the room it stands in
 //   areas    the parts of the room, and the door that closes each one off
 //   chain    the objects a mission made from a quiz fills, round by round
+//   paint    the colour of broken signs, where the walls are too pale for red
+//   facts, walls   what students can read there, and where words can be painted
+//              (sights.js)
 //
 // Where to stand for each spot, and where to look, is in spots.js. It is
 // measured from the rooms themselves by tools/maker_spots.cjs.

@@ -792,8 +792,8 @@ function thingForm(thing) {
     field("f-title", "Title", input("title" + thing.id, thing.title, (v) => (thing.title = v), { maxlength: LIMITS.title, placeholder: placeOf(thing, stage) })),
     thing.at && field("f-look", "Looks like", selectOf(OBJECTS, thing.at.look, (v) => (thing.at.look = v))),
     field("f-lock", "Lock", kind),
-    locked && lockFields(thing),
     locked && thing.lock.kind !== "choice" && gateFields(thing),
+    locked && lockFields(thing),
     h(
       "fieldset",
       { class: "part" },
@@ -855,7 +855,7 @@ const selectOf = (options, value, set) => {
 };
 const tick = (label, on, set) => h("label", {}, h("input", { type: "checkbox", checked: on, onchange: (e) => change(() => set(e.target.checked)) }), h("span", {}, label));
 
-const newLock = (kind) => ({ kind, ask: "", ...{ code: { answer: "" }, word: { answers: [] }, choice: { questions: [{ q: "", o: ["", "", "", ""], c: -1 }] }, order: { items: ["", "", ""] }, match: { pairs: [["", ""], ["", ""], ["", ""]] }, arrows: { answer: "" }, item: { needs: [] }, tags: { spots: [] }, switches: { rows: [["", true], ["", false], ["", false]] }, scale: { goal: null, weights: [], load: "" }, clock: { answer: "12:00" }, gauge: { min: 0, max: 100, step: 5, answer: null, unit: "" } }[kind] });
+const newLock = (kind) => ({ kind, ask: "", ...{ code: { answer: "" }, word: { answers: [] }, choice: { questions: [{ q: "", o: ["", "", "", ""], c: -1 }] }, order: { items: ["", "", ""] }, match: { pairs: [["", ""], ["", ""], ["", ""]] }, arrows: { answer: "" }, item: { needs: [] }, tags: { spots: [] }, switches: { rows: [["", true], ["", false], ["", false]] }, scale: { goal: null, weights: [], load: "" }, clock: { answer: "12:00" }, gauge: { min: 0, max: 100, step: 1, answer: null, unit: "" } }[kind] });
 const ASKS = { code: "What the lock says", word: "Question", choice: "Before the questions", order: "What to put in order", match: "What to match", arrows: "What the lock says", item: "What the lock says", tags: "What to find", switches: "What the panel says", scale: "What the scale says", clock: "Question", gauge: "Question" };
 
 function lockFields(thing) {

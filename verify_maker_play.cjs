@@ -7,15 +7,19 @@
 // the plain buttons and the team screen are checked on the way.
 //
 //   node server.js 8080 &
-//   node verify_maker_play.cjs http://localhost:8080/ [archive|lesson|media|science_lab|second_copy] [shots folder]
+//   node verify_maker_play.cjs http://localhost:8080/ [archive|lesson|media|science_lab|second_copy] [shots folder] [--quiz]
+// --quiz plays the mission made from a pasted quiz of 16 questions instead.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const [base = "http://localhost:8080/", room = "media", shots] = process.argv.slice(2);
+const [base = "http://localhost:8080/", room = "media", shots] = process.argv.slice(2).filter((a) => a !== "--quiz");
+const quiz = process.argv.includes("--quiz");
 
 (async () => {
   const { SAMPLES } = await import("./assets/js/maker/samples.js");
   const { clean, pack, solve, isPaint, DEVICES } = await import("./assets/js/maker/mission.js");
-  const mission = clean(SAMPLES.find((s) => s.mission.room === room + ".html").mission).mission;
+  const { fromQuiz } = await import("./assets/js/maker/draft.js");
+  const sixteen = Array.from({ length: 16 }, (_, i) => ({ q: `What is ${i} + ${i}?`, o: [`${i * 2 + 1}`, `${i * 2}`, `${i * 2 + 2}`], c: 1, w: `Two ${i}s are ${i * 2}.` }));
+  const mission = quiz ? fromQuiz(room + ".html", { questions: sixteen }) : clean(SAMPLES.find((s) => s.mission.room === room + ".html").mission).mission;
   const order = solve(mission).order;
   const link = new URL("play.html#m=" + (await pack(mission)), base).href;
 
@@ -39,13 +43,22 @@ const [base = "http://localhost:8080/", room = "media", shots] = process.argv.sl
   // Stands by it and clicks it, as often as it takes: it may still be moving.
   async function press(id, done) {
     assert.ok(await page.evaluate((id) => play.goTo(id), id), id + " has a place to stand");
-    for (let i = 0; i < 6; i++) {
-      await page.waitForTimeout(150 + i * 250);
+    for (let i = 0; i < 8; i++) {
+      await page.waitForTimeout(150 + Math.min(i, 4) * 250);
       if (await done()) return true;
       // Again: a step up to a platform lifts the eye.
       await page.evaluate((id) => play.goTo(id), id);
       await page.waitForTimeout(60);
-      await page.mouse.click(683, 340);
+      // Rings are where students aim. The object is behind its ring.
+      const ring = i % 2 && (await page.evaluate((id) => {
+        const el = play.marks.find((m) => m.thing.id === id)?.el;
+        const r = el?.classList.contains("on") && el.getBoundingClientRect();
+        return r && [r.x + r.width / 2, r.y + r.height / 2];
+      }, id));
+      const [x, y] = ring || [683, 340];
+      await page.mouse.move(x, y);
+      await page.waitForTimeout(80);
+      await page.mouse.click(x, y);
       await page.waitForTimeout(250);
       if (await done()) return true;
     }
@@ -336,9 +349,12 @@ const [base = "http://localhost:8080/", room = "media", shots] = process.argv.sl
   await page.getByRole("button", { name: "2", exact: true }).click();
   await page.getByRole("button", { name: "Player 2" }).click();
   await begin("Start");
-  await reach(order.find((t) => !t.lock && !isPaint(t)));
-  assert.match(await card().innerText(), /Only Player 1 can read this one/);
-  await shot("team");
+  const plainClue = order.find((t) => !t.lock && !isPaint(t));
+  if (plainClue) {
+    await reach(plainClue);
+    assert.match(await card().innerText(), /Only Player 1 can read this one/);
+    await shot("team");
+  }
 
   // A damaged link says so.
   await page.goto("about:blank");

@@ -8,7 +8,7 @@ import { device, hasDevice, plate } from "./devices.js";
 import { ink, inkSize } from "./signs.js";
 
 export const SIZES = { note: [0.15, 0.2], envelope: [0.2, 0.13], poster: [0.46, 0.6], box: [0.17, 0.11], device: [0.42, 0.24], ink: [0.6, 0.18], sight: [0.6, 0.3] };
-export const sizeOf = (thing) => (thing.at.look === "ink" ? inkSize(thing.text) : SIZES[thing.at.look]);
+export const sizeOf = (thing) => (thing.at.look === "ink" ? inkSize(thing) : SIZES[thing.at.look]);
 
 function wrap(ctx, text, width, most) {
   const rows = [];

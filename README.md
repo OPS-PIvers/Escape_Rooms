@@ -77,7 +77,9 @@ A teacher can add their own Google Form to a mission: a short-answer question fo
 
 ### Room Maker
 
-`maker.html` lets a teacher write their own mission in any of the five rooms. They walk the room, click an object (or put down a note, envelope, poster or lockbox), and write the clue or lock that it holds. Locks are a number code, a word, multiple choice, put in order, match pairs, arrows, or an item found elsewhere. **Check** says when a mission can't be finished and where the trouble is. A mission can start from a ready-made one for each room, a pasted quiz, or an AI draft (copy the prompt into an AI tool and paste back its answer).
+`maker.html` lets a teacher write their own mission in any of the five rooms. They walk the room, click an object (or put down a note, envelope, poster or lockbox), and write the clue or lock that it holds. Seven locks are machines that students work by hand: number wheels, patch cables, true or false switches, a balance scale, a clock, a gauge and a control stick (each also works with plain buttons). Others send them around the room: hang tags on the right objects, or read something that is really there. There are also words, multiple choice, put in order, and an item found elsewhere. Any lock can have questions in front of it, which students answer before they can touch it.
+
+A clue can be hidden in the room itself: writing that shows only under a UV light, words painted across the furniture that join up from one place, and pages torn in pieces. **Check** says when a mission can't be finished and where the trouble is. A mission can start from a ready-made one for each room, a pasted quiz, or an AI draft (copy the prompt into an AI tool and paste back its answer).
 
 Missions stay in the teacher's browser. Sharing makes one link (`play.html#m=…`), a mission file, or one offline HTML file. There is an answer key to print, and the score codes from students go into the same page. Two to four students can play as a team, each on their own computer with different clues.
 

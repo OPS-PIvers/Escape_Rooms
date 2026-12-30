@@ -230,7 +230,7 @@ export const SAMPLES = [
           id: "wait",
           at: on("science_lab.html", "lockers"),
           title: "On the side of the lockers",
-          text: "High tide to high tide: 12 h 25 min",
+          text: "Wait 12 h 25 min",
         },
         {
           id: "locker",

@@ -193,6 +193,7 @@ export function clean(raw) {
         if (eye && Math.hypot(...eye.map((v, i) => v - p[i])) > 0.4) thing.at.eye = eye;
         else thing.at.look = "poster";
       }
+      if (thing.at.look === "ink" && t.at.wide >= 0.3 && t.at.wide < 1) thing.at.wide = Math.round(t.at.wide * 100) / 100;
       if (Number.isFinite(t.at.turn)) thing.at.turn = Math.round(t.at.turn * 1000) / 1000;
     }
     if (typeof t.pic === "string" && /^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(t.pic) && t.pic.length < LIMITS.pic) {
