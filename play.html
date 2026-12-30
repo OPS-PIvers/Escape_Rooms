@@ -24,11 +24,18 @@
       </div>
       <nav aria-label="Game">
         <button id="notes" title="Notebook (J)">Notebook</button>
+        <button id="uv" title="UV light (U)" aria-pressed="false" hidden>UV light</button>
         <button id="help" title="Hint (H)">Hint</button>
         <button id="torch" title="Flashlight (F)" aria-pressed="false" hidden>Flashlight</button>
         <button id="crouch" title="Crouch or stand (C)" aria-pressed="false">Crouch</button>
         <button id="pause" title="Pause (Esc)">Menu</button>
       </nav>
+      <div id="hunt" role="group" aria-label="Find it in the room" hidden>
+        <p id="hunt-ask"></p>
+        <ol id="hunt-tags"></ol>
+        <p id="hunt-say" role="status"></p>
+        <div class="row"><button id="hunt-check" class="main" title="Check (Enter)">Check</button><button id="hunt-stop">Stop</button></div>
+      </div>
       <div id="reticle" aria-hidden="true"></div>
       <div id="aim" aria-live="polite" hidden></div>
       <div id="toast" role="status"></div>

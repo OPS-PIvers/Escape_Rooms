@@ -3,7 +3,8 @@
 // sends anything anywhere: the teacher copies a prompt out and pastes the
 // answer back.
 import { STAGES, spotOf } from "./stages.js";
-import { clean, solve, check } from "./mission.js";
+import { wallAt } from "./sights.js";
+import { clean, solve, check, ARROWS } from "./mission.js";
 
 // What a quiz mission is about in each room, whatever the subject.
 const STORIES = {
@@ -34,8 +35,12 @@ const STORIES = {
   },
 };
 
-// quiz: [{ q, o, c, w }]. Questions fill the room's objects round by round.
-// Every object gives one digit, and the digits of a round open its door.
+// quiz: [{ q, o, c, w }]. Questions fill the room's objects round by round,
+// and each round ends at a door. An answered object doesn't just hand over
+// its part of the door's code: the first gives a UV light, and others send
+// students to writing only that light shows, to a word painted across the
+// room, or to a page in pieces. In a longer quiz each door asks one question
+// before it can be worked.
 export const QUIZ_MIN = 4,
   QUIZ_MAX = 60;
 export function fromQuiz(room, { title = "", questions, minutes = 0 }) {
@@ -44,7 +49,8 @@ export function fromQuiz(room, { title = "", questions, minutes = 0 }) {
   const list = questions.slice(0, QUIZ_MAX);
   const rounds = Math.min(stage.chain.length, list.length < 8 ? 1 : list.length < 12 ? 2 : 3);
   let n = [...JSON.stringify(list.map((q) => q.q))].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
-  const digit = () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0), 1 + Math.floor((n / 4294967296) * 9));
+  const below = (max) => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0), Math.floor((n / 4294967296) * max));
+  const asked = ({ q, o, c, w }) => ({ q, o, c, ...(w ? { w } : {}) });
   const things = [];
   let at = 0;
   for (let r = 0; r < rounds; r++) {
@@ -52,28 +58,57 @@ export function fromQuiz(room, { title = "", questions, minutes = 0 }) {
     const share = Math.ceil((list.length - at) / (rounds - r));
     const batch = list.slice(at, at + share);
     at += share;
+    const gate = list.length >= 8 && batch.length > 3 ? [batch.pop()] : [];
     const used = places.slice(0, Math.min(places.length, batch.length));
     const door = spotOf(stage, lock),
       doorId = "door" + (r + 1);
-    const digits = used.map(digit);
+    const after = r ? { after: "door" + r } : {};
+    // The second door is worked with a control stick, the others with wheels.
+    const stick = r === 1;
+    const parts = used.map(() => (stick ? "UDLR"[below(4)] : String(1 + below(9))));
+    if (stick && new Set(parts).size === 1) parts[1] = "UDLR"["UDLR".indexOf(parts[0]) ^ 2];
+    const say = (i) => (stick ? `Move ${i + 1} is ${ARROWS[parts[i]].toLowerCase()}` : `Digit ${i + 1} is ${parts[i]}`);
+    const walls = stage.walls.filter((w) => w.round === r + 1);
+    const ways = [r ? "ink" : "uv", r ? "sight" : "ink", r ? "torn" : "sight", r ? "" : "torn"];
+    const clue = [],
+      paint = [];
     used.forEach((spot, i) => {
       const mine = batch.filter((_, k) => k % used.length === i);
-      things.push({
-        id: `q${r + 1}${i + 1}`,
+      const id = `q${r + 1}${i + 1}`,
+        part = `${stick ? "Move" : "Digit"} ${i + 1} of ${used.length} for “${door.name}”`;
+      const wall = walls.find((w) => w.look === ways[i]);
+      const thing = {
+        id,
         spot,
         title: spotOf(stage, spot).name,
-        lock: { kind: "choice", ask: "", questions: mine.map(({ q, o, c, w }) => ({ q, o, c, ...(w ? { w } : {}) })) },
-        text: `Digit ${i + 1} of ${used.length} for “${door.name}” is ${digits[i]}.`,
-        ...(r ? { after: "door" + r } : {}),
-      });
+        lock: { kind: "choice", ask: "", questions: mine.map(asked) },
+        text: `${part} is ${stick ? ARROWS[parts[i]].toLowerCase() : parts[i]}.`,
+        ...after,
+      };
+      clue.push(id);
+      if (ways[i] === "uv") Object.assign(thing, { gives: "UV light", uv: true, text: thing.text + "\n\nThere is a UV light here too. It shows writing that nothing else can." });
+      if (ways[i] === "torn") Object.assign(thing, { torn: true, text: `${thing.text}\n\nSomebody tore this page up.` });
+      if (wall) {
+        const ink = wall.look === "ink";
+        thing.text = ink ? `${part} is written where only a UV light can show it. Try ${wall.say}.` : `${part} is painted across ${wall.say}. The pieces only join up from one place in the room.`;
+        paint.push({ id: wall.look + (r + 1), at: wallAt(wall), title: ink ? "Hidden writing" : "Broken sign", text: ink ? say(i) : `${i + 1}: ${stick ? ARROWS[parts[i]].toUpperCase() : parts[i]}`, after: id });
+        clue.push(wall.look + (r + 1));
+      }
+      things.push(thing);
     });
-    things.push({
+    things.push(...paint, {
       id: doorId,
       spot: lock,
       title: door.name,
-      lock: { kind: "code", ask: "Put your digits in order.", answer: digits.join(""), hint: "Each question you answered gave you one digit. They are all in your notebook." },
-      clue: used.map((_, i) => `q${r + 1}${i + 1}`),
-      ...(r ? { after: "door" + r } : {}),
+      ...(gate.length ? { gate: gate.map(asked) } : {}),
+      lock: {
+        kind: stick ? "arrows" : "code",
+        ask: stick ? "Make the moves in order." : "Put your digits in order.",
+        answer: parts.join(""),
+        hint: `Each object gave you one ${stick ? "move" : "digit"}, or told you where to look for it. They are all in your notebook.`,
+      },
+      clue,
+      ...after,
       ...(r === rounds - 1 ? { end: true } : {}),
     });
   }
@@ -88,7 +123,10 @@ export function aiPrompt(room, { topic, grade = "", minutes = 30, count = 9 }) {
     const door = area.door && spotOf(stage, area.door);
     return `${area.name}${door ? `, reached through "${door.id}"` : ", where students start"}: ${list.join(", ")}`;
   });
-  return `Write an escape room mission for a class. Students walk through a 3D room, find clues in objects and open locks.
+  const signs = stage.walls.filter((w) => w.look === "sight"),
+    inks = stage.walls.filter((w) => w.look === "ink");
+  const place = (w) => `- ${w.id}: ${w.say}${w.area === "main" ? "" : ` (${stage.areas[w.area].name})`}`;
+  return `Write an escape room mission for a class. Students walk through a 3D room, find clues in objects, search the room and work locks by hand.
 
 Topic: ${topic}${grade ? "\nStudents: " + grade : ""}
 Length: about ${minutes} minutes, ${count} objects
@@ -96,6 +134,15 @@ Room: ${stage.place}
 
 Objects you can use. Copy the id exactly. Use each id once at most.
 ${places.join("\n")}
+
+What students can really see in this room. Use one or two of these as puzzles they can only solve by looking.
+${stage.facts.map((f) => `- ${spotOf(stage, f.spot).name} (${f.spot}): ${f.ask} ${f.answer}`).join("\n")}
+
+Walls and floors for hidden writing:
+${inks.map(place).join("\n")}
+
+Places for a broken sign:
+${signs.map(place).join("\n")}
 
 Reply with one block of JSON and nothing else, in this shape:
 
@@ -109,25 +156,45 @@ Reply with one block of JSON and nothing else, in this shape:
     { "id": "a2", "spot": "an object id", "title": "Short title",
       "lock": { "kind": "code", "ask": "What the lock says.", "answer": "4172", "hint": "A nudge that doesn't give the answer." },
       "clue": ["a1"], "text": "What is inside once it opens.", "gives": "Name of an item, if they pick one up" },
-    { "id": "a3", "spot": "an object id", "title": "Short title", "end": true,
+    { "id": "a3", "spot": "an object id", "title": "Short title",
+      "gate": [{ "q": "A question they answer first", "o": ["option", "option", "option"], "c": 0, "w": "Why" }],
+      "lock": { "kind": "clock", "ask": "What the lock says.", "answer": "7:25", "hint": "A nudge." }, "clue": ["a1"], "text": "What is inside." },
+    { "id": "a4", "wall": "a wall id", "text": "Hidden words" },
+    { "id": "a5", "spot": "an object id", "title": "Short title", "end": true,
       "lock": { "kind": "item", "ask": "What the lock says.", "needs": ["a2"] } }
   ]
 }
 
-Kinds of lock:
-- code: "answer" is 2 to 8 digits.
+Kinds of lock students work by hand:
+- code: number wheels. "answer" is 2 to 6 digits.
+- clock: "answer" is a time such as "7:25", in steps of 5 minutes.
+- gauge: a dial. "answer", "min", "max", "step" and "unit".
+- scale: a balance. "goal" is the total to reach and "weights" is 4 to 7 numbers. Some of them must add up to the goal exactly.
+- switches: "rows" is 3 to 6 pairs, each ["a statement", true or false].
+- match: patch cables. "pairs" is 3 to 6 pairs, each ["left", "right"].
+- arrows: a control stick. "answer" uses the letters U, D, L and R, 3 to 6 of them.
+- tags: students walk around and hang a tag on the right objects. "spots" is a list of object ids. Add "ordered": true if the order matters. Say in "ask" how to know the right objects.
+
+Other kinds of lock:
 - word: "answers" is a list of every spelling to accept.
 - choice: "questions" is a list of { "q": "question", "o": ["option", "option", "option", "option"], "c": 0, "w": "why the right answer is right" }. "c" is the place of the right option, counting from 0.
 - order: "items" is 3 to 6 short lines in the right order.
-- match: "pairs" is 3 to 6 pairs, each ["left", "right"].
-- arrows: "answer" uses the letters U, D, L and R, 3 to 6 of them.
 - item: "needs" is a list of ids. Each of those things must have "gives".
+
+Extras:
+- "gate": one or two questions, like the ones in choice, that students answer before a lock can be worked.
+- "torn": true makes the page a torn one. Students put it together before they read it. Use it for a text of 15 to 60 words.
+- Hidden writing: { "id", "wall", "text" } with a wall id and up to 40 characters. It shows only under a UV light. One earlier object needs "gives": "UV light" and "uv": true.
+- Broken sign: { "id", "wall", "text" } with a sign id and up to 10 characters. It is painted across the room and can be read from one place only.
 
 Rules:
 - Students must use the topic to open locks. A code should be worked out from a clue and not just copied.
 - "clue" lists the ids of the things that hold a lock's answer. Those things must be reachable before the lock.
 - An object in another area can only be reached after its door is open. Put a lock on the door if you use one.
-- Use at least four kinds of lock. Exactly one thing has "end": true, and it needs what came before.
+- Use at least three kinds of lock that are worked by hand, one gate, one piece of hidden writing and one puzzle about what students can see.
+- Send students back and forth in the room. The answer to a lock should seldom be in the object beside it.
+- A lock can also use "seen": "an object id" when the answer is something students see there.
+- Exactly one thing has "end": true, and it needs what came before.
 - Every clue in "text" must match the answer it leads to. Work through the whole mission once to check.
 - Only one answer can be right in every order and match lock.
 - Check every fact. Use words these students can read. Keep each text under 90 words.
@@ -146,6 +213,12 @@ export function readDraft(answer, room) {
   const byName = new Map(stage.spots.flatMap((s) => [[s.id.toLowerCase(), s.id], [s.name.toLowerCase(), s.id]]));
   for (const t of things) {
     if (!t || typeof t !== "object") continue;
+    // Painted words name a wall from the prompt.
+    const wall = stage.walls.find((w) => [t.wall, t.spot].includes(w.id));
+    if (wall) {
+      Object.assign(t, { at: wallAt(wall) });
+      delete t.spot;
+    }
     const spot = String(t.spot ?? "").toLowerCase().replace(/\s*\(.*\)$/, "").trim();
     if (byName.has(spot)) t.spot = byName.get(spot);
     // And a title where its id should be.
@@ -154,6 +227,8 @@ export function readDraft(answer, room) {
     if (t.clue) t.clue = ids(t.clue);
     if (t.lock?.clue) t.lock.clue = ids(t.lock.clue);
     if (t.lock?.needs) t.lock.needs = ids(t.lock.needs);
+    if (Array.isArray(t.lock?.spots)) t.lock.spots = t.lock.spots.map((s) => byName.get(String(s).toLowerCase().trim()) ?? s);
+    if (t.lock?.seen) t.lock.seen = byName.get(String(t.lock.seen).toLowerCase().trim()) ?? t.lock.seen;
     if (t.lock?.kind) t.lock.kind = String(t.lock.kind).toLowerCase().trim();
     if (t.lock?.kind === "choice" && !t.lock.questions && t.lock.q) t.lock.questions = [t.lock];
   }

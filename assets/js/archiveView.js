@@ -688,7 +688,7 @@ export async function createView({
     dirty = true;
   }
   return {
-    apply, settle, mark, examine, capture, decoy, quality, teleport, pose, parts, camera, scene,
+    apply, settle, mark, examine, capture, decoy, quality, teleport, pose, parts, camera, scene, renderer,
     get player() {
       return player;
     },

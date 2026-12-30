@@ -46,6 +46,12 @@ export function attach(room) {
       // Walls and tables are flat, whatever the mesh's own small slopes say.
       if (Math.abs(n.y) > 0.86) n.set(0, Math.sign(n.y), 0);
       else if (Math.abs(n.y) < 0.35) n.setY(0).normalize();
+      // A broken sign is read from where the teacher stands now.
+      if (placing === "sight") {
+        const eye = live().view.camera.position.toArray();
+        if (hit.distance < 1.2) return on.place(null, "close");
+        return on.place({ p: hit.point.toArray(), n: n.toArray(), look: placing, eye }, "");
+      }
       const at = { p: hit.point.toArray(), n: n.toArray(), look: placing, turn: -room.live().view.player.yaw };
       if (n.y < -0.5) return on.place(null, "ceiling");
       const free = !!standFor(at.p, at.n, survey());
@@ -140,7 +146,8 @@ export function attach(room) {
     show(next, id) {
       mission = next;
       chosen = id;
-      room.furnish(mission.things);
+      // The teacher sees hidden writing without its light.
+      room.furnish(mission.things.map((t) => (t.at?.look === "ink" ? { ...t, at: { ...t.at, show: true } } : t)));
       paint();
     },
     // The same things, another one picked out: no need to build them again.
@@ -160,9 +167,12 @@ export function attach(room) {
         if (spot.stand) look(aimAt(spot.stand, spot.look, eye));
         return;
       }
+      if (thing.at.eye) return look({ ...aimAt([thing.at.eye[0], thing.at.eye[2]], thing.at.p, thing.at.eye[1]) });
       const stand = standFor(thing.at.p, thing.at.n, survey());
       if (stand) look(aimAt(stand, thing.at.p, eye));
     },
+    // How far apart the parts of a broken sign are. 1 is a flat wall.
+    spread: (id) => room.props.get(id)?.userData.spread ?? null,
     reach: (at) => !!standFor(at.p, at.n, survey()),
     play(next) {
       room.begin(next, { team: [1, 1] });

@@ -1,4 +1,4 @@
-// The seven kinds of lock, as the student meets them on a card.
+// The kinds of lock, as the student meets them on a card.
 //
 //   lockBody(thing, { right, wrong, state, has }) returns elements for the card
 //     right()        the lock opened
@@ -6,7 +6,9 @@
 //     state          this lock's own memory: { at, struck, first }
 //     answered(i, first)  one question of a multiple choice was settled
 import { h, prose } from "./dom.js";
+import { bench, fits } from "./bench.js";
 import { isRight, nearly, ARROWS } from "./mission.js";
+import { shuffled } from "./shuffle.js";
 
 const ARROW_ART = { U: "M12 19V5m-6 6 6-6 6 6", D: "M12 5v14m-6-6 6 6 6-6", L: "M19 12H5m6-6-6 6 6 6", R: "M5 12h14m-6-6 6 6-6 6" };
 export function arrowIcon(way) {
@@ -14,22 +16,10 @@ export function arrowIcon(way) {
   box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROW_ART[way]}"/></svg>`;
   return box;
 }
-// The same shuffle every time for one lock, so closing a card changes nothing.
-export function shuffled(list, seed) {
-  let n = [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7) >>> 0;
-  const out = list.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
-    const j = n % (i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  // Never already in the right order.
-  if (out.length > 1 && out.every((v, i) => v === list[i])) out.push(out.shift());
-  return out;
-}
-
 export function lockBody(thing, tools) {
-  return kinds[thing.lock.kind](thing, thing.lock, tools);
+  // A machine to work by hand, or the same lock with plain buttons.
+  const made = tools.hands && fits(thing, tools.width) && bench(thing, tools);
+  return made || kinds[thing.lock.kind](thing, thing.lock, tools);
 }
 const unlock = (label = "Unlock") => h("button", { type: "submit", class: "main" }, label);
 const form = (submit, ...children) =>
@@ -274,6 +264,73 @@ const kinds = {
       }
     };
     return el;
+  },
+
+  switches(thing, lock, { right, wrong }) {
+    const on = lock.rows.map(() => false);
+    const rows = lock.rows.map(([text], i) => h("button", { type: "button", class: "answer", "aria-pressed": "false", onclick: () => ((on[i] = !on[i]), paint()) }, h("b"), h("span", {}, text)));
+    const paint = () => rows.forEach((r, i) => (r.setAttribute("aria-pressed", String(on[i])), (r.firstChild.textContent = on[i] ? "✓" : "")));
+    return form(
+      () => {
+        if (!on.includes(true)) return wrong("Select every true statement.", null);
+        if (isRight(lock, on)) return right();
+        wrong("Not yet. At least one is wrong.", on.join());
+      },
+      h("p", { class: "step" }, "Select every true statement."),
+      h("div", { class: "answers" }, rows),
+      unlock(),
+    );
+  },
+
+  scale(thing, lock, { right, wrong }) {
+    const on = lock.weights.map(() => false);
+    const rows = lock.weights.map((w, i) => h("button", { type: "button", class: "answer weight", "aria-pressed": "false", onclick: () => ((on[i] = !on[i]), rows[i].setAttribute("aria-pressed", String(on[i]))) }, h("span", {}, String(w))));
+    return form(
+      () => {
+        const pick = lock.weights.filter((_, i) => on[i]);
+        if (!pick.length) return wrong("Select weights first.", null);
+        if (isRight(lock, pick)) return right();
+        wrong(pick.reduce((a, b) => a + b, 0) > lock.goal ? "Too heavy on your side." : "Too light on your side.", pick.join());
+      },
+      h("p", { class: "step" }, "Select weights that balance this: ", h("b", {}, lock.load || String(lock.goal))),
+      h("div", { class: "answers weights" }, rows),
+      unlock(),
+    );
+  },
+
+  clock(thing, lock, { right, wrong }) {
+    const pick = (label, values) => h("select", { "aria-label": label }, values.map((v) => h("option", { value: v }, v)));
+    const hour = pick("Hour", Array.from({ length: 12 }, (_, i) => String(i || 12))),
+      minute = pick("Minutes", Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0")));
+    return form(
+      () => {
+        const said = hour.value + ":" + minute.value;
+        if (isRight(lock, said)) return right();
+        wrong("Not the right time.", said);
+      },
+      h("div", { class: "time" }, hour, ":", minute),
+      unlock(),
+    );
+  },
+
+  gauge(thing, lock, { right, wrong }) {
+    const box = h("input", { type: "number", min: String(lock.min), max: String(lock.max), step: String(lock.step), class: "word", "aria-label": "Reading" + (lock.unit ? " in " + lock.unit : "") });
+    return form(
+      () => {
+        if (box.value === "") return wrong("Type a reading.", null);
+        if (isRight(lock, box.value)) return right();
+        wrong("Not the right reading.", box.value);
+      },
+      h("p", { class: "step" }, `Type a reading from ${lock.min} to ${lock.max}${lock.unit ? " " + lock.unit : ""}.`),
+      box,
+      unlock(),
+    );
+  },
+
+  // Worked in the room itself (play.js). The card only sends them out.
+  tags(thing, lock, { hunt, state }) {
+    const n = lock.spots.length;
+    return h("div", { class: "lock" }, h("p", { class: "step" }, `Hang ${n === 1 ? "a tag on the right object" : n + " tags on the right objects"} in the room${lock.ordered ? ", in order" : ""}. You can stop at any time and your tags stay.`), h("button", { type: "button", class: "main", onclick: hunt }, state.picks?.length ? "Keep looking" : "Start looking"));
   },
 
   item(thing, lock, { right, items }) {

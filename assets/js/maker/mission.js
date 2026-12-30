@@ -8,21 +8,27 @@
 //
 //   id      "a1"
 //   spot    an object in the room (stages.js), or
-//   at      { p: [x, y, z], n: [x, y, z], look: "note" } for one put anywhere
+//   at      { p: [x, y, z], n: [x, y, z], look: "note" } for one put anywhere.
+//           look "ink" shows only under a UV light. look "sight" is painted
+//           across the room and can be read from one place: eye [x, y, z]
 //   title   what the student sees at the top of the card
 //   text    what they read once it is open
 //   pic     a small picture, kept inside the mission. alt: its description
+//   gate    questions to answer before the lock can be worked at all
 //   lock    what they solve first, or nothing for a plain clue
 //   clue    the things that hold this lock's answer
-//   gives   the name of an item they pick up
+//   gives   the name of an item they pick up. uv: it is the UV light
+//   torn    the page is in pieces, and is put together before it can be read
 //   after   the thing that must be open before this one can be found
 //   end     opening it finishes the mission. all: only once everything else is open
 //   lost    a clue to this lock was deleted, and nobody has looked at it since
 import { cleanForm } from "../archiveQuiz.js";
 import { STAGES, spotOf, doorsTo } from "./stages.js";
 
-export const LIMITS = { things: 60, title: 80, text: 2400, ask: 600, intro: 1500, answer: 80, questions: 12, pic: 400000 };
-export const LOOKS = { note: "Note", envelope: "Envelope", poster: "Poster", box: "Lockbox" };
+export const LIMITS = { things: 60, title: 80, text: 2400, ask: 600, intro: 1500, answer: 80, questions: 12, pic: 400000, ink: 60, sight: 16, torn: 420, tags: 8 };
+export const LOOKS = { note: "Note", envelope: "Envelope", poster: "Poster", box: "Lockbox", device: "Puzzle panel", ink: "Hidden writing", sight: "Broken sign" };
+// Painted in the room: no card to open and nothing to lock.
+export const isPaint = (thing) => ["ink", "sight"].includes(thing.at?.look);
 export const LOCKS = {
   code: "Number code",
   word: "Word or phrase",
@@ -30,20 +36,28 @@ export const LOCKS = {
   order: "Put in order",
   match: "Match pairs",
   arrows: "Arrow lock",
+  tags: "Find it in the room",
+  switches: "True or false switches",
+  scale: "Balance scale",
+  clock: "Set the clock",
+  gauge: "Set the gauge",
   item: "Needs an item",
 };
+// Locks with a machine to work by hand (bench.js).
+export const DEVICES = ["code", "match", "arrows", "switches", "scale", "clock", "gauge"];
 export const ARROWS = { U: "Up", D: "Down", L: "Left", R: "Right" };
 
 const text = (v, max) => (typeof v === "string" || typeof v === "number" ? String(v) : "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(0, max);
 const list = (v) => (Array.isArray(v) ? v : []);
 const number = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const amount = (v, places = 2) => (text(v, 20) !== "" && Number.isFinite(Number(v)) && Math.abs(v) < 1e6 ? Number(Number(v).toFixed(places)) : null);
 const triple = (v) => (Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) < 200) ? v.map((n) => Math.round(n * 1000) / 1000) : null);
 
 // ---- Reading ---------------------------------------------------------------
 // A mission can come from a link, a file or an AI answer, so nothing in it is
 // trusted: every field is copied out by name, cut to size and put in type.
 // Notes say what had to be dropped, for the teacher who pasted it.
-export function cleanLock(raw, tell = () => {}) {
+export function cleanLock(raw, tell = () => {}, stage = null) {
   if (!raw || typeof raw !== "object") return null;
   const kind = String(raw.kind || "").toLowerCase();
   if (!Object.hasOwn(LOCKS, kind)) return null;
@@ -66,6 +80,39 @@ export function cleanLock(raw, tell = () => {}) {
       .filter((p) => p[0] || p[1])
       .slice(0, 8);
   if (kind === "arrows") lock.answer = arrowsOf(raw.answer).slice(0, 8);
+  if (kind === "tags") {
+    const given = list(raw.spots).map((s) => text(s, 40));
+    lock.spots = [...new Set(given)].filter((s) => !stage || spotOf(stage, s)).slice(0, LIMITS.tags);
+    if (lock.spots.length < new Set(given).size) tell("Some of the objects to find aren’t in this room. They were left out.");
+    if (raw.ordered === true) lock.ordered = true;
+  }
+  if (kind === "switches")
+    lock.rows = list(raw.rows)
+      .map((r) => (Array.isArray(r) ? [text(r[0], 110), r[1] === true || /^(true|on|yes)$/i.test(String(r[1]))] : ["", false]))
+      .filter((r) => r[0])
+      .slice(0, 8);
+  if (kind === "scale") {
+    lock.goal = amount(raw.goal);
+    lock.weights = list(raw.weights).map((w) => amount(w)).filter((w) => w > 0).slice(0, 8);
+    const load = text(raw.load, 40);
+    if (load) lock.load = load;
+  }
+  if (kind === "clock") {
+    const m = text(raw.answer, 12).match(/^(\d{1,2})[:.](\d\d)/);
+    const minutes = m && m[1] < 25 && m[2] < 60 ? (m[1] % 12) * 60 + Math.round(m[2] / 5) * 5 : null;
+    lock.answer = minutes === null ? "" : (Math.floor(minutes / 60) % 12 || 12) + ":" + String(minutes % 60).padStart(2, "0");
+    if (m && lock.answer && Number(m[2]) % 5) tell(`The clock moves in steps of 5 minutes, so ${m[0]} was changed to ${lock.answer}. Check the clue for it.`);
+  }
+  if (kind === "gauge") {
+    lock.min = amount(raw.min) ?? 0;
+    lock.max = amount(raw.max) ?? 100;
+    lock.step = amount(raw.step) || 1;
+    lock.answer = amount(raw.answer);
+    const unit = text(raw.unit, 14);
+    if (unit) lock.unit = unit;
+  }
+  const seen = text(raw.seen, 40);
+  if (seen && stage && spotOf(stage, seen)) lock.seen = seen;
   if (kind === "item") lock.needs = list(raw.needs).map((t) => text(t, 24)).filter(Boolean).slice(0, 6);
   for (const key of ["hint", "why"]) {
     const t = text(raw[key], LIMITS.ask);
@@ -141,6 +188,11 @@ export function clean(raw) {
         continue;
       }
       thing.at = { p, n, look: Object.hasOwn(LOOKS, t.at.look) ? t.at.look : "note" };
+      if (thing.at.look === "sight") {
+        const eye = triple(t.at.eye);
+        if (eye && Math.hypot(...eye.map((v, i) => v - p[i])) > 0.4) thing.at.eye = eye;
+        else thing.at.look = "poster";
+      }
       if (Number.isFinite(t.at.turn)) thing.at.turn = Math.round(t.at.turn * 1000) / 1000;
     }
     if (typeof t.pic === "string" && /^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(t.pic) && t.pic.length < LIMITS.pic) {
@@ -148,11 +200,23 @@ export function clean(raw) {
       const alt = text(t.alt, 300);
       if (alt) thing.alt = alt;
     }
-    thing.lock = cleanLock(t.lock, (say) => notes.push(`“${thing.title || spotOf(stage, thing.spot)?.name || "One lock"}”: ${say}`));
-    if (t.lock && !thing.lock) notes.push(`“${thing.title || "One lock"}” has a lock of an unknown kind. It is now a plain clue.`);
+    thing.lock = cleanLock(t.lock, (say) => notes.push(`“${thing.title || spotOf(stage, thing.spot)?.name || "One lock"}”: ${say}`), stage);
+    const gate = list(t.gate?.questions ?? t.gate).map(cleanQuestion).slice(0, LIMITS.questions);
+    if (isPaint(thing)) {
+      if (t.lock || gate.length) notes.push(`“${thing.title || LOOKS[thing.at.look]}” is painted in the room and can’t be locked. Its lock was left out.`);
+      thing.lock = null;
+      thing.text = thing.text.replace(/\s+/g, " ").slice(0, LIMITS[thing.at.look]).trim();
+    } else if (gate.length) {
+      // Questions with nothing behind them are a lock of their own.
+      if (thing.lock) thing.gate = gate;
+      else if (!t.lock) thing.lock = { kind: "choice", ask: "", questions: gate };
+    }
+    if (t.lock && !thing.lock && !isPaint(thing)) notes.push(`“${thing.title || "One lock"}” has a lock of an unknown kind. It is now a plain clue.`);
     thing.clue = list(t.clue ?? t.lock?.clue).map((c) => text(c, 24));
     const gives = text(t.gives?.name ?? t.gives, 60);
-    if (gives) thing.gives = gives;
+    if (gives && !isPaint(thing)) thing.gives = gives;
+    if (thing.gives && t.uv === true) thing.uv = true;
+    if (t.torn === true && (thing.text || thing.pic) && !isPaint(thing)) thing.torn = true;
     const after = text(t.after, 24);
     if (after) thing.after = after;
     if (t.end === true) thing.end = true;
@@ -171,6 +235,12 @@ export function clean(raw) {
   for (const thing of mission.things) {
     if (ended) delete thing.end, delete thing.all;
     ended ||= !!thing.end;
+  }
+  // One UV light is enough.
+  let lit = false;
+  for (const thing of mission.things) {
+    if (lit) delete thing.uv;
+    lit ||= !!thing.uv;
   }
   return { mission, notes };
 }
@@ -211,9 +281,29 @@ export function isRight(lock, given) {
       return lock.pairs.length > 1 && lock.pairs.every((p, i) => p[1] === given?.[i]);
     case "arrows":
       return !!lock.answer && arrowsOf(given) === lock.answer;
+    case "tags":
+      return lock.spots.length > 0 && list(given).length === lock.spots.length && lock.spots.every((s, i) => (lock.ordered ? given[i] === s : given.includes(s)));
+    case "switches":
+      return lock.rows.length > 1 && lock.rows.every((r, i) => r[1] === !!given?.[i]);
+    case "scale":
+      return list(given).length > 0 && cents(list(given).reduce((a, b) => a + Number(b), 0)) === cents(lock.goal);
+    case "clock":
+      return !!lock.answer && given === lock.answer;
+    case "gauge":
+      return lock.answer !== null && given !== "" && given !== null && cents(given) === cents(lock.answer);
     default:
       return false;
   }
+}
+const cents = (n) => Math.round(Number(n) * 100);
+// Weights that balance the scale, or null. The fewest, so the key stays short.
+export function balance({ goal, weights }) {
+  let best = null;
+  for (let bits = 1; bits < 1 << weights.length; bits++) {
+    const pick = weights.filter((_, i) => bits & (1 << i));
+    if (cents(pick.reduce((a, b) => a + b, 0)) === cents(goal) && (!best || pick.length < best.length)) best = pick;
+  }
+  return best;
 }
 // One letter out in a word of some length. Never for numbers, and never two:
 // hypertonic and hypotonic are different answers.
@@ -253,6 +343,16 @@ export function answerText(thing, mission, short = false) {
       return lock.pairs.map(([a, b]) => `${a}: ${b}`).join("; ");
     case "arrows":
       return [...lock.answer].map((a) => ARROWS[a]).join(", ");
+    case "tags":
+      return lock.spots.map((s, i) => (lock.ordered ? i + 1 + ". " : "") + spotOf(STAGES[mission.room], s).name).join(lock.ordered ? "  " : ", ");
+    case "switches":
+      return "On: " + lock.rows.filter((r) => r[1]).map((r) => r[0]).join("; ");
+    case "scale":
+      return (balance(lock) || []).join(" + ");
+    case "clock":
+      return lock.answer;
+    case "gauge":
+      return lock.answer + (lock.unit ? " " + lock.unit : "");
     case "item":
       return lock.needs.map((id) => thingOf(mission, id)?.gives).filter(Boolean).join(", ");
   }
@@ -262,7 +362,12 @@ export function answerText(thing, mission, short = false) {
 // ---- Working it out --------------------------------------------------------
 export const thingOf = (mission, id) => mission.things.find((t) => t.id === id);
 export const thingAt = (mission, spot) => mission.things.find((t) => t.spot === spot);
-export const areaOf = (thing, stage) => (thing.spot ? spotOf(stage, thing.spot).area : stage.area({ x: thing.at.p[0], y: thing.at.p[1], z: thing.at.p[2] }));
+// A wall between two parts belongs to the side its words face.
+export const areaOf = (thing, stage) => {
+  if (thing.spot) return spotOf(stage, thing.spot).area;
+  const [x, y, z] = (thing.at.eye ?? thing.at.p).map((v, i) => v + (thing.at.eye ? 0 : thing.at.n[i] * 0.25));
+  return stage.area({ x, y, z });
+};
 export const nameOf = (thing, stage) => thing.title || (thing.spot ? spotOf(stage, thing.spot).name : LOOKS[thing.at.look]);
 export const placeOf = (thing, stage) => (thing.spot ? spotOf(stage, thing.spot).name : LOOKS[thing.at.look]);
 export const isLocked = (thing) => !!thing.lock;
@@ -274,6 +379,16 @@ export function needsOf(mission, thing) {
   for (const door of doorsTo(stage, areaOf(thing, stage))) {
     const held = thingAt(mission, door.id);
     if (held && held !== thing) out.push({ id: held.id, why: "door" });
+  }
+  // To tag an object or read it, students must be able to stand in front of it.
+  for (const spot of [...(thing.lock?.spots || []), thing.lock?.seen].filter(Boolean))
+    for (const door of [...doorsTo(stage, spotOf(stage, spot).area)]) {
+      const held = thingAt(mission, door.id);
+      if (held && !out.some((n) => n.id === held.id)) out.push({ id: held.id, why: "sees" });
+    }
+  if (thing.at?.look === "ink") {
+    const light = mission.things.find((t) => t.uv);
+    if (light) out.push({ id: light.id, why: "uv" });
   }
   if (thing.after) out.push({ id: thing.after, why: "after" });
   if (thing.lock?.kind === "item") for (const id of thing.lock.needs) out.push({ id, why: "item" });
@@ -290,7 +405,7 @@ export function needsOf(mission, thing) {
   return out;
 }
 // Can the student get to it? (Knowing the answer is another matter.)
-export const reachable = (mission, thing, open) => needsOf(mission, thing).every((n) => ["clue", "item", "all"].includes(n.why) || open.has(n.id));
+export const reachable = (mission, thing, open) => needsOf(mission, thing).every((n) => ["clue", "item", "all", "sees", "uv"].includes(n.why) || open.has(n.id));
 
 // Opens everything that can be opened, round by round, the way a student who
 // reads every clue would. Opening one thing never closes another, so this
@@ -321,10 +436,19 @@ export function neededFor(mission) {
   for (const id of needed) for (const n of needsOf(mission, thingOf(mission, id))) needed.add(n.id);
   return needed;
 }
+function questionProblem(questions, first = "Question") {
+  const i = questions.findIndex((q) => !q.q || q.o.length < 2 || q.c < 0);
+  if (i < 0) return "";
+  const q = questions[i],
+    which = questions.length > 1 ? `${first} ${i + 1}` : `The ${first.toLowerCase()}`;
+  return !q.q ? `${which} is empty.` : q.o.length < 2 ? `${which} needs at least 2 answers.` : `${which} has no right answer marked.`;
+}
 // What a lock is still missing, in the teacher's words.
 export function lockProblem(thing) {
   const lock = thing.lock;
   if (!lock) return "";
+  const first = thing.gate && questionProblem(thing.gate, "First question");
+  if (first) return first;
   switch (lock.kind) {
     case "code":
       return lock.answer.length < 2 ? "Add a code of 2 to 8 digits." : "";
@@ -332,11 +456,7 @@ export function lockProblem(thing) {
       return lock.answers.length ? "" : "Add the answer.";
     case "choice": {
       if (!lock.questions.length) return "Add a question.";
-      const i = lock.questions.findIndex((q) => !q.q || q.o.length < 2 || q.c < 0);
-      if (i < 0) return "";
-      const q = lock.questions[i],
-        which = lock.questions.length > 1 ? `Question ${i + 1}` : "The question";
-      return !q.q ? `${which} is empty.` : q.o.length < 2 ? `${which} needs at least 2 answers.` : `${which} has no right answer marked.`;
+      return questionProblem(lock.questions);
     }
     case "order":
       return lock.items.length < 3 ? "Add at least 3 items." : new Set(lock.items).size < lock.items.length ? "Two items are the same." : "";
@@ -345,6 +465,21 @@ export function lockProblem(thing) {
       return new Set(lock.pairs.map((p) => p[0])).size < lock.pairs.length || new Set(lock.pairs.map((p) => p[1])).size < lock.pairs.length ? "Two pairs share the same words." : "";
     case "arrows":
       return lock.answer.length < 3 ? "Add at least 3 arrows." : "";
+    case "tags":
+      return lock.spots.length ? "" : "Select the objects students must find.";
+    case "switches":
+      return lock.rows.length < 3 ? "Add at least 3 statements." : !lock.rows.some((r) => r[1]) ? "Mark at least one statement true." : "";
+    case "scale":
+      return !(lock.goal > 0) ? "Add the weight to balance." : lock.weights.length < 2 ? "Add at least 2 weights." : !balance(lock) ? `No set of these weights adds up to ${lock.goal}.` : "";
+    case "clock":
+      return lock.answer ? "" : "Add a time, such as 3:40.";
+    case "gauge": {
+      if (lock.answer === null) return "Add the right reading.";
+      if (lock.max <= lock.min) return "The gauge must end higher than it starts.";
+      if (lock.answer < lock.min || lock.answer > lock.max) return "The right reading isn’t on the gauge.";
+      if ((lock.max - lock.min) / lock.step > 200) return "The gauge has too many steps. Use a larger step.";
+      return Math.abs((lock.answer - lock.min) / lock.step - Math.round((lock.answer - lock.min) / lock.step)) > 1e-6 ? "The needle can’t stop on the right reading. Change the step." : "";
+    }
     case "item":
       return lock.needs.length ? "" : "Select the item that opens it.";
   }
@@ -362,6 +497,8 @@ export function check(mission) {
     const say = lockProblem(t);
     if (say) stops.push({ id: t.id, say: `${name(t)}: ${say}` });
     else if (!t.lock && !t.text && !t.pic && !t.gives && !t.end) stops.push({ id: t.id, say: `${name(t)} is empty. Add text or a picture.` });
+    if (t.at?.look === "ink" && !mission.things.some((x) => x.uv)) stops.push({ id: t.id, say: `${name(t)} needs a UV light. Select a clue that holds an item, then mark the item as the UV light.` });
+    if (t.torn && t.text.length > LIMITS.torn) stops.push({ id: t.id, say: `${name(t)}: a torn page holds ${LIMITS.torn} letters. This one has ${t.text.length}.` });
     if (t.lock?.kind === "item")
       for (const id of t.lock.needs) if (!thingOf(mission, id)?.gives) stops.push({ id, say: `${name(thingOf(mission, id))} must give an item to open ${name(t)}.` });
   }
@@ -377,13 +514,13 @@ export function check(mission) {
       if (told.has(n.id)) continue;
       told.add(t.id);
       const other = name(thingOf(mission, n.id));
-      const why = { door: `It is behind ${other}`, after: `It appears after ${other}`, item: `It needs the item from ${other}`, clue: `Its answer is in ${other}`, all: `It waits for ${other}` }[n.why];
+      const why = { door: `It is behind ${other}`, after: `It appears after ${other}`, item: `It needs the item from ${other}`, clue: `Its answer is in ${other}`, sees: `Students must get past ${other} to work it out`, uv: `The UV light is in ${other}`, all: `It waits for ${other}` }[n.why];
       stops.push({ id: t.id, say: `Students can’t open ${name(t)}. ${why}. ${other} can’t be opened before ${name(t)}.` });
     }
   }
   const needed = neededFor(mission);
   for (const t of mission.things) {
-    if (["code", "arrows"].includes(t.lock?.kind) && !t.clue.length && !lockProblem(t)) notes.push({ id: t.id, field: "clue", say: `Where do students find the answer to ${name(t)}?` });
+    if (["code", "arrows"].includes(t.lock?.kind) && !t.clue.length && !t.lock.seen && !lockProblem(t)) notes.push({ id: t.id, field: "clue", say: `Where do students find the answer to ${name(t)}?` });
     if (t.lost) notes.push({ id: t.id, field: "clue", lost: true, say: `A clue for ${name(t)} was deleted. Check that students can still work out the answer.` });
   }
   const extra = end && !stops.length ? mission.things.filter((t) => !needed.has(t.id) && found.open.has(t.id)) : [];
@@ -414,11 +551,14 @@ export function hintsFor(mission, thing) {
   const place = thing.spot ? spotOf(stage, thing.spot).name : LOOKS[thing.at.look];
   const lock = thing.lock;
   const out = [(lock ? "Work on this next: " : "Something is waiting here: ") + place + ", " + area + "."];
+  if (thing.at?.look === "ink") out.push("Turn on the UV light and look at the walls, the floor and the tables there.");
+  if (thing.at?.look === "sight") out.push("The paint makes sense from one place only. Walk back and forth until the pieces join.");
   if (!lock) return out;
   const from = thing.clue.map((id) => nameOf(thingOf(mission, id), stage));
   if (lock.hint) out.push(lock.hint);
   else if (lock.kind === "item") out.push("You need: " + answerText(thing, mission) + ".");
   else if (from.length) out.push("Read again: " + from.join(", ") + ".");
+  else if (lock.seen) out.push("Look closely at this: " + spotOf(stage, lock.seen).name + ".");
   if (lock.kind !== "item") out.push("Answer: " + answerText(thing, mission, true));
   return out;
 }
@@ -426,13 +566,15 @@ export function hintsFor(mission, thing) {
 // score codes show which ones went wrong.
 export function questionsOf(mission) {
   const stage = STAGES[mission.room];
-  return solve(mission).order.flatMap((t) =>
-    !t.lock || t.lock.kind === "item"
+  const asked = (id, questions, mark) => questions.map((q, i) => ({ key: id + ":" + mark + i, q: q.q, o: q.o, c: q.c, ...(q.w ? { w: q.w } : {}) }));
+  return solve(mission).order.flatMap((t) => [...asked(t.id, t.gate || [], "g"), ...ofLock(t)]);
+  function ofLock(t) {
+    return !t.lock || t.lock.kind === "item"
       ? []
       : t.lock.kind === "choice"
-        ? t.lock.questions.map((q, i) => ({ key: t.id + ":" + i, q: q.q, o: q.o, c: q.c, ...(q.w ? { w: q.w } : {}) }))
-        : [{ key: t.id + ":0", q: t.lock.ask || nameOf(t, stage), o: [answerText(t, mission)], c: 0, ...(t.lock.why ? { w: t.lock.why } : {}) }],
-  );
+        ? asked(t.id, t.lock.questions, "")
+        : [{ key: t.id + ":0", q: t.lock.ask || nameOf(t, stage), o: [answerText(t, mission)], c: 0, ...(t.lock.why ? { w: t.lock.why } : {}) }];
+  }
 }
 // With a team, each player reads different clues. Locks are for everyone.
 // Clues are dealt in the order they turn up, so nobody waits long for one.
@@ -441,7 +583,7 @@ export function dealt(mission, players) {
   if (players < 2) return readers;
   let turn = 0;
   const feeds = new Set(mission.things.flatMap((t) => t.clue));
-  for (const t of solve(mission).order) if ((t.text || t.pic) && !t.end && (feeds.has(t.id) || !t.lock)) readers.set(t.id, (turn++ % players) + 1);
+  for (const t of solve(mission).order) if ((t.text || t.pic) && !t.end && !isPaint(t) && (feeds.has(t.id) || !t.lock)) readers.set(t.id, (turn++ % players) + 1);
   return readers;
 }
 
