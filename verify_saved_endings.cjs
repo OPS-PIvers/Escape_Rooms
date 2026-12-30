@@ -1,5 +1,5 @@
 // A finished game can be read again after a reload: same words, same report,
-// same completion code. Then a new game starts from the menu.
+// same score code. Then a new game starts from the menu.
 //
 //   node server.js &   # serves the repository on port 8081
 //   node verify_saved_endings.cjs [http://127.0.0.1:8081/] [room ...]

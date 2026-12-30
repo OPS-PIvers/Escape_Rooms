@@ -4,6 +4,7 @@
 import {asset} from "../archiveModel.js";
 import {lines,clipPath} from "./voice.js";
 import {beat} from "./case.js";
+import {quiet} from "../kit/readAloud.js";
 
 export function sound(s){
   let ac,master,room,voices,hiss,weather=null,tuning=null,bed=null;
@@ -226,7 +227,7 @@ export function sound(s){
   // sound the caption still runs at reading speed. Resolves true if it
   // reached the end without being cut off.
   async function say(ids,onLine){
-    hush();
+    hush();quiet();
     const turn=speaking=Date.now()+Math.random();
     if(ac&&!s.muted){
       ids.forEach(clip);

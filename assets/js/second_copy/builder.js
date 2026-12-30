@@ -1,11 +1,7 @@
 // The Second Copy's part of the mission builder (builder.html): which
-// galleries are open, the museum's own questions, and reading the completion
-// codes students hand in.
+// galleries are open, and the museum's own questions.
 import { GALLERIES, TAGS } from "./case.js";
 import { BANK } from "./bank.js";
-import { endings } from "./story.js";
-import { readCode, setMark } from "./code.js";
-import { readLesson } from "../archiveQuiz.js";
 
 const NAMES = {
   g1: "Land & First Peoples",
@@ -27,26 +23,7 @@ const make = (html) => {
   return t.content.firstElementChild;
 };
 
-// A pasted list, one code to a line, with whatever a teacher wrote beside
-// each ("Ana 7KQ-4M2"). Names stay on the page; nothing is sent or saved.
-export function readList(text) {
-  return String(text)
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const words = line.split(/[\s,;]+/);
-      for (let i = words.length - 1; i >= 0; i--) {
-        for (const [from, bit] of [[i, words[i]], [i - 1, (words[i - 1] || "") + words[i]]]) {
-          const found = readCode(bit);
-          if (found) return { label: words.filter((_, k) => k < from || k > i).join(" "), code: bit.toUpperCase().replace("-", "").replace(/^(...)(...)$/, "$1-$2"), ...found };
-        }
-      }
-      return { label: line, code: "" };
-    });
-}
-
-export function settings({ place, share, minutes, questions, add, locks }) {
+export function settings({ place, minutes, questions, add, locks }) {
   // ---- Galleries -----------------------------------------------------------
   const box = make(
     '<fieldset id="galleryChoices" style="border:1px solid #ddd;border-radius:4px;padding:10px 14px;margin:6px 0 12px"><legend style="font-weight:bold;padding:0 6px">Galleries to open</legend>' +
@@ -83,37 +60,16 @@ export function settings({ place, share, minutes, questions, add, locks }) {
   document.getElementById("modeHelp").textContent =
     "Each open gallery has one lock, with two question cards on it. A wrong answer brings the bus closer and swaps in another question. Missed questions come back later and must be answered before the storage door opens.";
 
-  // ---- Completion codes --------------------------------------------------------------
-  const panel = make(
-    '<div class="card" id="codeCheck"><h2>Check completion codes</h2><p>Each student gets a six-character code at the end, such as <strong>7KQ-4M2</strong>. Paste them here, one to a line. A name beside a code is fine: nothing leaves this page.</p>' +
-      '<textarea id="codeList" rows="4" aria-label="Completion codes" placeholder="7KQ-4M2" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:4px;font-family:monospace;box-sizing:border-box"></textarea>' +
-      '<button type="button" class="btn btn-primary" id="codeRead" style="margin-top:10px">Read the codes</button><div id="codeOut" aria-live="polite" style="overflow-x:auto;margin-top:12px"></div></div>',
-  );
-  share.after(panel);
-  panel.querySelector("#codeRead").onclick = () => {
-    const out = panel.querySelector("#codeOut");
-    out.textContent = "";
-    const rows = readList(panel.querySelector("#codeList").value);
-    if (!rows.length) return (out.textContent = "Paste at least one code.");
-    const mine = questions().length >= 4 ? setMark(readLesson({ questions: questions() })) : -1;
-    const museum = setMark(readLesson({ questions: BANK }));
-    const table = document.createElement("table");
-    table.style.cssText = "border-collapse:collapse;width:100%;font-size:.95em";
-    const line = (cells, tag) => {
-      const tr = document.createElement("tr");
-      for (const text of cells) {
-        const td = document.createElement(tag);
-        td.style.cssText = "text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid #eee";
-        td.textContent = text;
-        tr.append(td);
-      }
-      table.append(tr);
-    };
-    line(["Student", "Code", "Right first time", "Ending", "Hints", "Questions"], "th");
-    for (const r of rows)
-      if (!r.code) line([r.label, "not a code", "", "", "", ""], "td");
-      else line([r.label, r.code, r.right + " of " + r.asked, endings[r.ending][1], r.hints === 3 ? "3 or more" : String(r.hints), r.set === mine ? "the list above" : r.set === museum ? "the museum’s" : "another list"], "td");
-    out.append(table);
+  return {
+    config: () => ({ galleries: chosen() }),
+    // A saved mission comes back with its own galleries.
+    open(config) {
+      if (!Array.isArray(config.galleries)) return;
+      for (const i of box.querySelectorAll("input")) i.checked = i.value === "g3" || config.galleries.includes(i.value);
+      touched = true;
+      paint();
+    },
   };
-  return () => ({ galleries: chosen() });
 }
+// The museum's questions, for reading codes from games no teacher set up.
+export const spare = BANK;

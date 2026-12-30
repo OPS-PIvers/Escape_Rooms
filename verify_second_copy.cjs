@@ -2,7 +2,7 @@
 // to the bus. Every gallery's puzzle is done by hand, with a wrong try first,
 // then the timeline, the keypad, the cart, the case, the note and the stair
 // door. Then the other seven endings, the class-period visit, a teacher's
-// choice of galleries, the clock, reading aloud, the completion code, the
+// choice of galleries, the clock, reading aloud, the score code, the
 // boards and props, a save that survives a reload, and the rooms the view
 // leaves out (what a doorway hides must never be missed).
 //
@@ -415,12 +415,12 @@ async function play(browser) {
   assert.strictEqual((await state()).over, "second");
   assert.match(await text(), /Question report/);
   const code = await ev(() => document.querySelector(".finish-code .code").textContent);
-  const read = await ev(async (code) => (await import("./assets/js/second_copy/code.js")).readCode(code), code);
-  assert.strictEqual(read.ending, 0, "the code names the ending");
+  const read = await ev(async (code) => (await import("./assets/js/kit/scoreCode.js")).readScoreCode(code), code);
+  assert.strictEqual(read.ending, "The Second Copy", "the code names the ending");
   assert.ok(read.asked >= 12 && read.right === read.asked - 1, "and the score: " + JSON.stringify(read));
   assert.strictEqual(await ev(() => document.querySelectorAll(".album .found").length), 1);
   fine(g);
-  return "six galleries, timeline, keypad, cart, case, note, completion code " + code;
+  return "six galleries, timeline, keypad, cart, case, note, score code " + code;
 }
 
 // ---- Every other way it can end ---------------------------------------------------

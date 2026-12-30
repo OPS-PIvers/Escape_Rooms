@@ -1,4 +1,6 @@
 import { lookSetting } from "./kit/look.js";
+import { readAloud, textOf } from "./kit/readAloud.js";
+import { scoreCode, scorePanel } from "./kit/scoreCode.js";
 import { createView } from "./archiveView.js";
 import {
   newGame,
@@ -149,6 +151,8 @@ function toast(text) {
   $("#toast").textContent = text;
   if (text) timer = setTimeout(() => ($("#toast").textContent = ""), 3500);
 }
+// Any page can be read aloud, at the speed set in the pause menu.
+const voice = readAloud("escape-rooms", { before: hush });
 function action(text, fn) {
   const b = document.createElement("button");
   b.textContent = text;
@@ -163,6 +167,7 @@ function show(
   eyebrow = "London &nbsp; • &nbsp; 1936",
 ) {
   room?.settle();
+  voice.stop();
   hush();
   dialog.className = style;
   dialog.onkeydown = null;
@@ -180,10 +185,15 @@ dialog.addEventListener("cancel", (e) => {
   if (finish) e.preventDefault();
 });
 dialog.addEventListener("close", () => {
+  voice.stop();
   hush();
   save();
   room?.mark();
 });
+const reader = voice.button(() => textOf(article));
+reader.id = "read-aloud";
+// After it in the page, so a card still opens with Close under the keyboard.
+$("#close").after(reader);
 function learn(id) {
   if (!s.seen.includes(id)) s.seen.push(id);
   save();
@@ -223,6 +233,7 @@ function slip(lock, onSet, below = false) {
       "</p>";
   }
   function render(note = "") {
+    voice.stop();
     clearInterval(slipTimer);
     if (lock !== "launch" && s.quiz.solved[lock]) return sealed();
     const v = view(s.quiz, lesson, lock);
@@ -342,11 +353,16 @@ const ward = {
   // A dialog with only the slip. The lock opens a moment after the ward turns.
   only(lock, title, style, eyebrow, open) {
     show(title, "", style + " warded", eyebrow);
-    slip(lock, () => setTimeout(() => dialog.open && open(), 900));
+    slip(lock, () => soon(open));
     action("Step back", dismiss);
   },
 };
 // A key lock or the bell: the slip comes first, then the usual result.
+// Carry on after a right answer, unless the player has opened another page.
+function soon(fn) {
+  const page = article.firstElementChild;
+  setTimeout(() => dialog.open && page?.isConnected && fn(), 900);
+}
 function warded(lock, title, eyebrow, then) {
   if (ward.ready(lock)) return then();
   ward.only(lock, title, "journal", eyebrow, then);
@@ -367,14 +383,22 @@ function lastSlips(then) {
   );
   const box = article.querySelector("p");
   slip("launch", () =>
-    setTimeout(() => {
-      if (!dialog.open) return;
+    soon(() => {
       if (outstanding(s.quiz)) lastSlips(then);
       else then();
-    }, 900),
+    }),
   );
   box.after(article.querySelector(".slip"));
   action("Stay on the quay", dismiss);
+}
+// The code a student hands in. No ending yet: the score so far.
+function scoreCard(ending) {
+  if (!lesson) return "";
+  return scorePanel(scoreCode({ room: "archive.html", lesson, quiz: s.quiz, ending, hints: s.hintLog.length, seconds: s.elapsed }), !!ending);
+}
+function scorePage() {
+  show("Score code", scoreCard(), "journal paused", "Night Shift");
+  action("Back", pause);
 }
 function lessonReport() {
   if (!lesson) return "";
@@ -1347,7 +1371,7 @@ function pause() {
     '<span id="picture-label">Picture</span><div class="picture-choice"></div><p class="picture-note"></p>';
   const notes = {
     smooth:
-      "Smooth: on a slower computer the picture gets a little softer so walking stays fluid.",
+      "Smooth: the picture gets softer on a slow computer. Walking stays fluid.",
     sharp: "Sharp: full resolution on any computer. Walking may be choppy on a slow one.",
   };
   const choice = picture.querySelector(".picture-choice");
@@ -1371,10 +1395,9 @@ function pause() {
     };
     choice.append(b);
   }
-  article.append(picture, lookSetting(() => sound("switch")));
-  paint();
   action("Resume", dismiss);
   action("Controls", () => controls(pause));
+  if (lesson) action("Score code", scorePage);
   action("Restart", () => {
     show(
       "New investigation?",
@@ -1384,6 +1407,9 @@ function pause() {
     action("Start over", () => begin(fresh()));
     action("Cancel", pause);
   });
+  // Resume and the rest stay above the settings, in sight on a short screen.
+  article.append(picture, lookSetting(() => sound("switch")), voice.setting(() => sound("switch")));
+  paint();
   if (!document.getElementById("room-assets"))
     article.insertAdjacentHTML(
       "beforeend",
@@ -1489,6 +1515,7 @@ function finishWith(ending, tallies) {
       " of " +
       endings.length +
       "</p>" +
+      scoreCard(ending[0]) +
       lessonReport(),
     "journal ending",
     "London &nbsp; • &nbsp; 20 November 1936",
@@ -1509,7 +1536,10 @@ function menuLink() {
 // The countdown runs while papers are open but stops in the pause menu.
 const endings = ["all", "sent", "copy", "empty", "wired", "caught"];
 const paces = [45, 60, 90];
-let pace = Number(localStorage.getItem("night-shift-pace")) || 60;
+let pace = 60;
+try {
+  pace = Number(localStorage.getItem("night-shift-pace")) || 60;
+} catch {}
 function clockText(seconds) {
   const t = Math.max(0, Math.ceil(seconds));
   return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
@@ -1592,6 +1622,7 @@ function dawnBreaks() {
       " of " +
       endings.length +
       "</p>" +
+      scoreCard(title) +
       lessonReport(),
     "journal ending",
     "London &nbsp; • &nbsp; 20 November 1936",

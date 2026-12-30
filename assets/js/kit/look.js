@@ -86,11 +86,26 @@ export function bindLook(canvas, { active = () => true, look, tap = () => {}, bu
     }
     // Older browsers return nothing and report only through pointerlockerror.
     Promise.resolve(ask).catch(() => {
-      if (!loud || !asked) return;
+      if (!loud) return retry();
+      if (!asked) return;
       asked = false;
       wanted = false;
       refused();
     });
+  }
+  // A browser can refuse to lock again just after a release, most often when
+  // frames are slow. Ask a few more times, then at the player's next press.
+  let tries = 0;
+  let later = 0;
+  const missing = () => wanted && !locked && !parked && active() && !document.pointerLockElement;
+  function retry() {
+    clearTimeout(later);
+    if (++tries < 6) later = setTimeout(() => missing() && request(false), 350);
+  }
+  function relock() {
+    clearTimeout(later);
+    tries = 0;
+    request(false);
   }
   const send = (x, y, gain) => look(x * gain, y * gain * (invertLook() ? -1 : 1));
 
@@ -123,6 +138,7 @@ export function bindLook(canvas, { active = () => true, look, tap = () => {}, bu
     drag = null;
     end?.();
     if (wasTap) locked ? tap() : tap(e.clientX, e.clientY);
+    if (missing() && e.pointerType === "mouse") relock();
   });
   canvas.addEventListener("pointercancel", () => {
     drag = null;
@@ -146,7 +162,7 @@ export function bindLook(canvas, { active = () => true, look, tap = () => {}, bu
       parked = false;
       if (again) {
         again = false;
-        if (wanted && active()) request(false);
+        if (wanted && active()) relock();
       }
     }
     // Esc, a lost window or another element took it: the player let go.
@@ -190,7 +206,7 @@ export function bindLook(canvas, { active = () => true, look, tap = () => {}, bu
       if (!wanted || !active()) return;
       // Still letting go of it for the card: ask once that has finished.
       if (parked) again = true;
-      else if (!locked && !document.pointerLockElement) request(false);
+      else if (!locked && !document.pointerLockElement) relock();
     },
     // Mouse lock is on, or will come back when the card closes.
     wanted: () => wanted,

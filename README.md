@@ -65,6 +65,12 @@ Open [Night Shift](http://127.0.0.1:3000/archive.html) in a recent browser with 
 
 Every room uses the same look controls (`assets/js/kit/look.js`). To flip up and down, choose Invert under Look in the pause menu; the choice is saved on this device for every room. Use Z or hold the right mouse button to zoom. Home levels the view. Select the speaker to mute or restore sound.
 
+Smooth, under Picture in the pause menu, softens the picture on a slow computer until walking is fluid. Sharp keeps full detail. **Read aloud** on any card reads it in the browser's own voice.
+
+### Teacher results
+
+A mission with questions gives each student a score code on the ending page, and at any time under **Pause → Score code**. Paste the codes from a class into **Class Results** in the builder to see the hardest questions and each student's answers. The code has no name in it and nothing is sent anywhere. The builder keeps missions in the teacher's browser, and opens an old one from the link students were given.
+
 Look closely at real objects, including the contents of open drawers. There are no clue markers. The journal keeps the evidence you find and offers three hints for every step, each clearer than the last. Several parts of the investigation can be pursued in different orders. Your choices determine which of six endings you see, and a class that runs out of time can carry on without the clock.
 
 Progress and position save locally when browser storage is available. **Pause → Restart → Start over** replaces the current investigation with fresh evidence and combinations. The first-person version uses its own save slot.

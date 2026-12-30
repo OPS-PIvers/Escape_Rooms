@@ -392,8 +392,8 @@ New props are in the shared kit, `art/kit/props/museum.py`, `exhibits.py` and `e
 | `case.js` | What changes from game to game, visits, and the save |
 | `props.js`, `exhibits.js`, `rig.js` | Props the game moves and draws live |
 | `view.js`, `sight.js`, `walk.js`, `sound.js` | Renderer, which rooms are drawn from where, walking, sound |
-| `code.js`, `builder.js` | Completion codes; the museum's part of `builder.html` |
-| `../kit/readAloud.js`, `../kit/slim.js` | Shared: the read-aloud voice, and a loader step that trims live geometry |
+| `builder.js` | The museum's part of `builder.html` |
+| `../kit/scoreCode.js`, `../kit/readAloud.js`, `../kit/slim.js` | Shared: score codes (they replaced the museum's own completion codes on Dec 29, 2026), the read-aloud voice, and a loader step that trims live geometry |
 
 ### Where the build differs from the plan above
 
@@ -421,7 +421,7 @@ New props are in the shared kit, `art/kit/props/museum.py`, `exhibits.py` and `e
 | **The Alarm** | The student pushes through the alarmed fire doors |
 | **Closing Time** | The clock runs out |
 
-Their order in `story.js` is part of the completion code, so new endings go at the end of the list.
+Their order in `story.js` is part of the score code, so new endings go at the end of the list.
 
 ### Checks
 

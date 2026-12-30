@@ -1,8 +1,7 @@
 // The Second Copy, without a browser: every seed gives a solvable case in
 // both kinds of visit, the ledger adds up, the hints and the walls agree
-// with the answers, the question bank gives nothing away, completion codes
-// read back, and a player can walk to everything the case needs (and not
-// through shut doors).
+// with the answers, the question bank gives nothing away, and a player can
+// walk to everything the case needs (and not through shut doors).
 //
 //   node verify_second_copy_logic.mjs
 import assert from "node:assert";
@@ -15,7 +14,6 @@ import {
 import { trail, looks, documents, plateText, causeText, letterText, programText, endings, endingText, slipText, noteRight, noteText, tagHtml, listening } from "./assets/js/second_copy/story.js";
 import { BOARDS, LABELS } from "./assets/js/second_copy/words.js";
 import { BANK } from "./assets/js/second_copy/bank.js";
-import { writeCode, readCode, setMark } from "./assets/js/second_copy/code.js";
 import { readLesson } from "./assets/js/archiveQuiz.js";
 
 const right = (list, want) => list.filter((v, i) => v === want[i]).length;
@@ -210,32 +208,6 @@ for (const [i, q] of BANK.entries()) assert.ok(csv[i + 1].replaceAll('""', '"').
 const lesson = readLesson({ questions: BANK, config: { mode: "layered", minutes: 45 } });
 assert.ok(lesson && lesson.questions.length === 48 && lesson.minutes === 45 && lesson.mode === "layered");
 console.log("question bank: ok (" + longest + " longest, " + shortest + " shortest, places " + place + ")");
-
-// ---- Completion codes ------------------------------------------------------------------------
-{
-  const set = setMark(lesson);
-  let n = 0;
-  for (let asked = 0; asked <= 20; asked++)
-    for (let r = 0; r <= asked; r++)
-      for (let ending = 0; ending < 8; ending++)
-        for (let hints = 0; hints < 4; hints++, n++) {
-          const text = writeCode({ right: r, asked, ending, hints, set });
-          assert.match(text, /^[0-9A-Z]{3}-[0-9A-Z]{3}$/);
-          assert.deepStrictEqual(readCode(text.toLowerCase().replace("-", " ")), { right: r, asked, ending, hints, set });
-        }
-  // One wrong character is nearly always caught.
-  let slipped = 0;
-  const digits = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  for (let i = 0; i < 6400; i++) {
-    const text = writeCode({ right: i % 12, asked: 12, ending: i % 8, hints: i % 4, set }).replace("-", "");
-    const at = i % 6,
-      was = digits.indexOf(text[at]);
-    if (readCode(text.slice(0, at) + digits[(was + 1 + (i % 31)) % 32] + text.slice(at + 1))) slipped++;
-  }
-  assert.ok(slipped < 6400 * 0.03, "a mistyped code is caught: " + slipped + " of 6400 got by");
-  assert.strictEqual(readCode("hello"), null);
-  console.log("completion codes: " + n + " read back, " + slipped + " of 6400 slips got by");
-}
 
 // Walking: flood the floor from the start in 10 cm steps.
 const walkData = readFileSync("assets/second_copy/walk.json", "utf8");

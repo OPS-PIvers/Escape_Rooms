@@ -11,6 +11,7 @@ import {pilotLens} from "./lens.js";
 import {drift} from "./case.js";
 import {negatives} from "./negatives.js";
 import {loupe} from "./evidence.js";
+import {roomDetail,sharpness} from "../kit/detail.js";
 import { loadSet, loadProbe, TWO_SIDED } from "../archiveModel.js";
 
 // Everything drawn as clear glass.
@@ -73,16 +74,14 @@ export async function world(canvas,c,onProgress) {
   // Smooth: a GPU that can't keep up while walking loses resolution a step
   // at a time for the rest of the visit, down to a soft but detailed floor.
   // Sharp keeps full resolution on any device. The choice is kept per device.
-  const fullBudget=3150000,floorBudget=450000;
-  let budget=fullBudget,mode="smooth";
-  try{if(localStorage.getItem("afterlight-quality")==="sharp")mode="sharp"}catch{}
+  const tuner=roomDetail("afterlight",{fixed:software});
   let small=null,dirty=true;
   function scale(next){
     if(next===small)return;
     small=next;
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const pixels=next?(software?104000:640000):(software?1000000:budget);
-    renderer.setDrawingBufferSize(w,h,Math.min(Math.max(devicePixelRatio,software||budget<fullBudget?1:1.4),2,Math.sqrt(pixels/(w*h))));
+    const pixels=next?(software?104000:640000):(software?1000000:tuner.pixels());
+    renderer.setDrawingBufferSize(w,h,sharpness(pixels,w,h,software?1:1.4));
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
     set.preview(next);
@@ -100,25 +99,31 @@ export async function world(canvas,c,onProgress) {
     lens(t,s.reduced?1:Math.min(.1,Math.max(0,t-lastT)),answering===null?s.signal:"beam",answering===null?s.reduced?.85:.8+.2*Math.sin(t*2.1):answering?.75:.02);
     lastT=t;
   }
-  function draw(t,fast=false) {
+  // A frame goes out only once the last one is finished, or a slow graphics
+  // card collects a queue and every turn of the head arrives late.
+  const gl=renderer.getContext();
+  let fence=null;
+  function busy(){
+    if(!fence)return false;
+    if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return true;
+    gl.deleteSync(fence);fence=null;
+    return false;
+  }
+  function draw(t,fast=false,walking=false,now=0) {
     scale(fast);
     set.uniforms.seconds.value=t;
     renderer.render(scene,camera);
+    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
     dirty=false;
-  }
-  // Called after a run of slow frames while walking.
-  function degrade(){
-    if(software||mode!=="smooth"||budget<=floorBudget)return false;
-    budget=Math.max(floorBudget,budget*.66);small=null;dirty=true;
-    return true;
+    // Fewer pixels while walking if the frames come slowly, more if they fly.
+    // The size changes when the next frame is drawn.
+    if(tuner.drew(now,walking,gl.drawingBufferWidth*gl.drawingBufferHeight))small=null;
   }
   function quality(next){
-    if(next&&next!==mode){
-      mode=next;budget=fullBudget;small=null;dirty=true;
-      try{localStorage.setItem("afterlight-quality",mode)}catch{}
-    }
+    const before=tuner.mode(),mode=tuner.mode(next);
+    if(mode!==before){small=null;dirty=true}
     return mode;
   }
-  return { ...set, ...device, marine, mood, camera, scene, draw, renderer, rain, hit, software, degrade, quality,
+  return { ...set, ...device, marine, mood, camera, scene, draw, renderer, rain, hit, software, busy, quality,
     needsDraw:()=>dirty, invalidate:()=>{dirty=true} };
 }

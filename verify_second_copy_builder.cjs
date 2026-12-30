@@ -1,6 +1,6 @@
 // The teacher's path for The Second Copy: choose galleries in the builder,
 // add the museum's questions and a CSV of their own, open the share link,
-// check completion codes, download the offline file, then play that file
+// read score codes, refresh the builder, download the offline file, then play that file
 // from disk with the network blocked.
 //
 //   node server.js &   # serves the repository on port 8081
@@ -55,19 +55,28 @@ const csv = ["Topic,Question,Option 1,Option 2,Option 3,Option 4,Correct Answer 
   assert.deepEqual(sent.config, { mode: "layered", minutes: 45, title: "Railroads review", galleries: ["g3", "g5"] });
   assert.equal(sent.questions.length, 18);
 
-  // Codes: a real one, a name beside one, and a slip of the pen.
+  // Score codes: one from this lesson, one from a game with no teacher.
   const codes = await p.evaluate(async (sent) => {
-    const { writeCode, setMark } = await import("./assets/js/second_copy/code.js");
+    const { scoreCode } = await import("./assets/js/kit/scoreCode.js");
     const { readLesson } = await import("./assets/js/archiveQuiz.js");
-    const set = setMark(readLesson(sent));
-    return [writeCode({ right: 3, asked: 4, ending: 0, hints: 1, set }), writeCode({ right: 9, asked: 12, ending: 6, hints: 3, set: (set + 1) % 32 })];
+    const { BANK } = await import("./assets/js/second_copy/bank.js");
+    const quiz = { flags: 0, results: { 0: { first: true, right: true }, 2: { first: false, right: true } } };
+    const code = (lesson, ending) => scoreCode({ room: "second_copy.html", lesson, quiz, ending, hints: 1, seconds: 1300 });
+    return [code(readLesson(sent), "The Second Copy"), code(readLesson({ questions: BANK }), "The Alarm")];
   }, sent);
-  await p.fill("#codeList", codes[0] + "\nSeat 14, " + codes[1].toLowerCase() + "\nABC-123");
+  await p.fill("#codeList", "Seat 14, " + codes[0].toLowerCase() + "\n" + codes[1]);
   await p.click("#codeRead");
-  const table = await p.evaluate(() => [...document.querySelectorAll("#codeOut tr")].map((r) => [...r.children].map((c) => c.textContent)));
-  assert.deepEqual(table[1], ["", codes[0], "3 of 4", "The Second Copy", "1", "the list above"]);
-  assert.deepEqual(table[2].slice(0, 5), ["Seat 14", codes[1], "9 of 12", "The Alarm", "3 or more"]);
-  assert.equal(table[3][1], "not a code");
+  const tables = await p.evaluate(() => [...document.querySelectorAll("#codeOut section")].map((s) => [s.querySelector("h3").textContent, [...s.querySelectorAll("table:last-of-type tbody tr:last-child td")].map((c) => c.textContent)]));
+  assert.deepEqual(tables[0], ["The Second Copy", ["Seat 14", "1 of 2", "1", "0", "The Second Copy", "20", "1"]]);
+  assert.deepEqual(tables[1], ["The Second Copy: The museum’s questions", ["No name", "1 of 2", "1", "0", "The Alarm", "20", "1"]]);
+
+  // A refresh brings the mission back, galleries and all.
+  await p.reload();
+  await p.locator("#classResults").waitFor();
+  assert.deepEqual(await ticked(), ["g3", "g5"]);
+  assert.equal(await p.locator("#qCount").textContent(), "18");
+  assert.equal(await p.locator("#lessonTitle").inputValue(), "Railroads review");
+  assert.equal(await p.locator("#minutesSelect").inputValue(), "45");
 
   // The offline download.
   const [download] = await Promise.all([p.waitForEvent("download", { timeout: 180000 }), p.click("#downloadButton")]);
