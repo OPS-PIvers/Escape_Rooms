@@ -198,6 +198,7 @@ export async function load({ progress, interact, toast, pause, journal, save }) 
   const view = {
     camera: w.camera,
     scene: w.scene,
+    renderer: w.renderer,
     parts: w.parts,
     pose: w.motion,
     settle,

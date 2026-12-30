@@ -4,7 +4,7 @@
 // this browser until the teacher shares a link or a file.
 import { $, h } from "./dom.js";
 import { STAGES, spotOf, doorsTo } from "./stages.js";
-import { blank, clean, check, freshId, pack, readAny, slim, thingOf, thingAt, nameOf, placeOf, areaOf, answerText, questionsOf, lockProblem, arrowsOf, LOCKS, LOOKS, ARROWS, LIMITS } from "./mission.js";
+import { blank, clean, check, freshId, pack, readAny, slim, thingOf, thingAt, nameOf, placeOf, areaOf, answerText, questionsOf, lockProblem, arrowsOf, LOCKS, LOOKS, ARROWS, LIMITS, isPaint } from "./mission.js";
 import { SAMPLES } from "./samples.js";
 import { fromQuiz, aiPrompt, readDraft, QUIZ_MIN, QUIZ_MAX } from "./draft.js";
 import { cleanForm } from "../archiveQuiz.js";
@@ -79,6 +79,7 @@ function change(edit, { field = "", form = true } = {}) {
 }
 function travel(from, to) {
   if (!from.length) return;
+  if (placing) arm(null);
   to.push(JSON.stringify(mission));
   mission = JSON.parse(from.pop());
   doc.mission = mission;
@@ -139,7 +140,19 @@ function refresh(form = true) {
   else soft();
   // The room follows a moment later, so typing stays quick.
   clearTimeout(drawing);
-  drawing = setTimeout(() => room && !trying && room.show(playable(), picked), form ? 0 : 400);
+  drawing = setTimeout(() => {
+    if (!room || trying) return;
+    room.show(playable(), picked);
+    flatSign();
+  }, form ? 0 : 400);
+}
+// A sign on one flat wall reads from anywhere, so it hides nothing.
+let judged = "";
+function flatSign() {
+  const at = picked && thingOf(mission, picked)?.at;
+  if (at?.look !== "sight" || judged === JSON.stringify(at) || !thingOf(mission, picked).text) return;
+  judged = JSON.stringify(at);
+  if (room.slide(picked) < 0.3) banner("Everything there is about the same distance away. Students could read the word from anywhere. Aim past furniture at something behind it.", () => banner(""), "OK");
 }
 // What the room shows: the mission after the same cleaning a link gets.
 const playable = () => clean(JSON.parse(JSON.stringify(slim(mission)))).mission;
@@ -433,7 +446,11 @@ async function load(frame) {
     if (doc !== mine) return;
     room = editor;
     editor.on.pick = pickSpot;
-    editor.on.choose = (id) => select(id);
+    editor.on.choose = (id) => {
+      const held = placing?.tags && thingOf(mission, id);
+      if (!held) return select(id);
+      if (held.spot) pickTag(held.spot);
+    };
     editor.on.place = put;
     editor.on.escape = () => (placing ? arm(null) : select(null));
     frame.contentWindow.addEventListener("keydown", keys);
@@ -526,6 +543,7 @@ function banner(text, action, label = "Cancel") {
   if (!action) setTimeout(() => el.remove(), 3800);
 }
 function pickSpot(spot) {
+  if (placing?.tags) return pickTag(spot);
   if (!spot) return banner("Nothing can be hidden there. Select a white dot, or place a note.");
   banner("");
   const held = thingAt(mission, spot);
@@ -540,6 +558,15 @@ function pickSpot(spot) {
   }
   add({ spot, title: "" });
 }
+// For “Find it in the room”: each object selected joins the list, or leaves it.
+function pickTag(spot) {
+  const thing = thingOf(mission, placing.tags);
+  if (thing?.lock?.kind !== "tags") return arm(null);
+  const { spots } = thing.lock;
+  if (!spot) return;
+  change(() => (spots.includes(spot) ? spots.splice(spots.indexOf(spot), 1) : spots.length < LIMITS.tags && spots.push(spot)));
+  arm({ tags: thing.id });
+}
 // Nothing is wrong yet with a clue that was made a moment ago.
 let fresh = null;
 function add(where) {
@@ -549,19 +576,27 @@ function add(where) {
   settings = false;
   fresh = id;
   // A lockbox is there to be locked.
-  change(() => mission.things.push({ id, title: "", text: "", lock: where.at?.look === "box" ? newLock("code") : null, clue: [], ...where }));
+  change(() => mission.things.push({ id, title: "", text: "", lock: ["box", "device"].includes(where.at?.look) ? newLock("code") : null, clue: [], ...where }));
   $("#panel").scrollTop = 0;
   $("#f-title")?.focus();
 }
 // Placing: the next click in the room puts a new thing there, or moves one.
 function arm(next) {
+  const list = placing?.tags || next?.tags;
   placing = next;
+  if (list) {
+    room?.placing(null);
+    const n = next ? thingOf(mission, next.tags).lock.spots.length : 0;
+    banner(next && (n ? `${many(n, "object")} selected. Select more, or select one again to remove it.` : "Select each object students must find."), next && (() => arm(null)), "Done");
+    return panel();
+  }
   room?.placing(next?.look || null, !!(next?.moving && thingOf(mission, next.moving)?.spot));
-  banner(next && (next.moving ? "Select the new place in the room, or aim at it and press E." : `Select where the ${LOOKS[next.look].toLowerCase()} goes, or aim there and press E.`), next && (() => arm(null)));
+  banner(next && (next.moving && next.look !== "sight" ? "Select the new place in the room, or aim at it and press E." : next.look === "sight" ? "Stand where students should be able to read it. Then select the middle of the word." : `Select where the ${LOOKS[next.look].toLowerCase()} goes, or aim there and press E.`), next && (() => arm(null)));
   soft();
 }
 function put(at, problem) {
   if (problem === "ceiling") return banner("Students can’t reach the ceiling. Select a wall, a table or the floor.", () => arm(null));
+  if (problem === "close") return banner("That is too close. Aim at something farther away.", () => arm(null));
   if (problem === "far") return banner("Students can’t reach that place. Select one closer to where they can walk.", () => arm(null));
   const moving = placing.moving && thingOf(mission, placing.moving);
   arm(null);
@@ -630,7 +665,7 @@ function overview() {
             "button",
             { type: "button", onclick: () => select(t.id, { go: true }) },
             h("span", { class: "n" }, String(i + 1)),
-            h("span", {}, h("b", {}, nameOf(t, stage)), h("small", {}, [t.lock ? LOCKS[t.lock.kind] : t.gives ? "Item" : "Clue", nameOf(t, stage) !== placeOf(t, stage) && placeOf(t, stage)].filter(Boolean).join(" · "))),
+            h("span", {}, h("b", {}, nameOf(t, stage)), h("small", {}, [t.lock ? (t.gate ? "Questions, then " + LOCKS[t.lock.kind].toLowerCase() : LOCKS[t.lock.kind]) : isPaint(t) ? "Words in the room" : t.gives ? "Item" : "Clue", nameOf(t, stage) !== placeOf(t, stage) && placeOf(t, stage)].filter(Boolean).join(" · "))),
             bad ? h("span", { class: "tag bad" }, "Fix") : t.end ? h("span", { class: "tag" }, "Last lock") : h("span"),
           ),
         );
@@ -715,6 +750,13 @@ function storyForm() {
 }
 
 const drawer = {};
+const LOCK_GROUPS = {
+  "Machines to work by hand": ["code", "match", "switches", "scale", "clock", "gauge", "arrows"],
+  "In the room": ["tags", "item"],
+  "On a card": ["choice", "word", "order"],
+};
+// Everything else a teacher can put down looks like an object.
+const OBJECTS = Object.fromEntries(Object.entries(LOOKS).filter(([k]) => !["ink", "sight"].includes(k)));
 function thingForm(thing) {
   const locked = !!thing.lock;
   const others = mission.things.filter((t) => t !== thing);
@@ -726,26 +768,42 @@ function thingForm(thing) {
           const was = thing.lock;
           // Going back to a kind brings back what was typed in it.
           const old = (drawer[thing.id] ||= {});
-          if (was) old[was.kind] = was;
+          const asked = (was?.kind === "choice" ? was.questions : []).filter((q) => q.q || q.o.some(Boolean));
+          if (was && !asked.length) old[was.kind] = was;
           thing.lock = kind.value && old[kind.value] ? old[kind.value] : kind.value ? { ...newLock(kind.value), ask: was?.ask || "", ...(was?.hint ? { hint: was.hint } : {}), ...(was?.why ? { why: was.why } : {}) } : null;
+          // The questions stay with the lock: in front of it, or as all of it.
+          const first = [...asked, ...(thing.gate || old.gate || [])].slice(0, LIMITS.questions);
+          delete thing.gate;
+          delete old.gate;
+          if (first.length && kind.value === "choice") thing.lock = { ...newLock("choice"), ask: was?.ask || "", questions: first };
+          else if (first.length && kind.value) thing.gate = first;
+          else if (first.length) old.gate = first;
           if (kind.value === "item" || !kind.value) thing.clue = [];
         }),
     },
     h("option", { value: "" }, "No lock"),
-    Object.entries(LOCKS).map(([k, name]) => h("option", { value: k }, name)),
+    Object.entries(LOCK_GROUPS).map(([label, kinds]) => h("optgroup", { label }, kinds.map((k) => h("option", { value: k }, LOCKS[k])))),
   );
   kind.value = thing.lock?.kind || "";
   const fix = h("p", { class: "fix" + (thing.id === fresh ? " new" : ""), id: "fix", role: "status" }, problemOf(thing));
   const doors = doorsTo(stage, areaOf(thing, stage)).filter((d) => thingAt(mission, d.id));
   const spot = thing.spot && spotOf(stage, thing.spot);
-  return [
+  const head = [
     back(),
     h("h2", {}, placeOf(thing, stage)),
     h("div", { class: "where-row" }, h("span", {}, stage.areas[areaOf(thing, stage)].name + (doors.length ? `, behind “${nameOf(thingAt(mission, doors[doors.length - 1].id), stage)}”` : "")), btn("Show in room", () => room?.goTo(thing), "plain", { disabled: !room }), btn("Move", () => arm({ look: thing.at?.look || "note", moving: thing.id }), "plain", { disabled: !room })),
     fix,
+  ];
+  const appears = others.length ? field("f-after", "Appears", selectOf({ "": "From the start", ...Object.fromEntries(others.map((t) => [t.id, `After “${nameOf(t, stage)}” is opened`])) }, thing.after || "", (v) => (v ? (thing.after = v) : delete thing.after))) : null;
+  const trash = h("div", { class: "actions" }, btn("Delete", () => ((picked = null), change(() => remove(thing)), room?.choose(null)), "quiet"));
+  if (isPaint(thing)) return [...head, paintForm(thing, others), appears, trash];
+  return [
+    ...head,
     field("f-title", "Title", input("title" + thing.id, thing.title, (v) => (thing.title = v), { maxlength: LIMITS.title, placeholder: placeOf(thing, stage) })),
-    thing.at && field("f-look", "Looks like", selectOf(LOOKS, thing.at.look, (v) => (thing.at.look = v))),
-    field("f-lock", "Lock", kind),
+    thing.at && field("f-look", "Looks like", selectOf(OBJECTS, thing.at.look, (v) => (thing.at.look = v))),
+    field("f-lock", "Lock", kind, !locked ? "Questions can come before any lock." : ""),
+    thing.lock?.kind === "choice" && h("div", { class: "actions", style: "margin-top: 8px" }, btn("Put a lock behind these questions", () => ((kind.value = "code"), kind.onchange()))),
+    locked && thing.lock.kind !== "choice" && gateFields(thing),
     locked && lockFields(thing),
     h(
       "fieldset",
@@ -753,7 +811,9 @@ function thingForm(thing) {
       h("legend", {}, locked ? "Once it opens" : "What students find"),
       field("f-text", "Text", area("text" + thing.id, thing.text, (v) => (thing.text = v), { maxlength: LIMITS.text, rows: "4" }), spot?.door && locked ? "Optional. The door opens too." : ""),
       pictureField(thing),
+      (thing.text || thing.pic) && h("label", { class: "tick", style: "margin-top: 8px" }, h("input", { type: "checkbox", id: "f-torn", checked: !!thing.torn, onchange: (e) => change(() => (e.target.checked ? (thing.torn = true) : delete thing.torn)) }), h("span", {}, "Tear the page into pieces", h("br"), h("small", {}, `Students put it together first. Up to ${LIMITS.torn} letters.`))),
       field("f-gives", "Item they pick up", input("gives" + thing.id, thing.gives, (v) => (v.trim() ? (thing.gives = v) : delete thing.gives), { maxlength: "60", placeholder: "Brass key" }), "Optional. Another lock can need it."),
+      thing.gives && h("label", { class: "tick", style: "margin-top: 8px" }, h("input", { type: "checkbox", id: "f-uv", checked: !!thing.uv, onchange: (e) => change(() => (e.target.checked ? lightIn(thing) : delete thing.uv)) }), h("span", {}, "This item is a UV light", h("br"), h("small", {}, "It shows hidden writing in the room."))),
     ),
     h(
       "fieldset",
@@ -762,11 +822,30 @@ function thingForm(thing) {
       locked && thing.lock.kind !== "item" && others.length
         ? [thing.lost && h("p", { class: "note warn" }, "You deleted a clue for this lock. Check that students can still work out the answer. ", btn("It’s fine", () => change(() => delete thing.lost), "plain")), h("p", { class: "label" }, "Where students find the answer"), h("div", { class: "ticks" }, others.map((t) => tick(nameOf(t, stage), thing.clue.includes(t.id), (on) => (delete thing.lost, (thing.clue = on ? [...thing.clue, t.id] : thing.clue.filter((c) => c !== t.id))))))]
         : null,
-      others.length ? field("f-after", "Appears", selectOf({ "": "From the start", ...Object.fromEntries(others.map((t) => [t.id, `After “${nameOf(t, stage)}” is opened`])) }, thing.after || "", (v) => (v ? (thing.after = v) : delete thing.after))) : null,
+      appears,
       h("label", { class: "tick", style: "margin-top: 12px" }, h("input", { type: "checkbox", id: "f-end", checked: !!thing.end, onchange: (e) => change(() => (mission.things.forEach((t) => (delete t.end, delete t.all)), e.target.checked && (thing.end = thing.all = true))) }), h("span", {}, "Opening this finishes the mission")),
       thing.end && h("label", { class: "tick" }, h("input", { type: "checkbox", id: "f-all", checked: !!thing.all, onchange: (e) => change(() => (e.target.checked ? (thing.all = true) : delete thing.all)) }), h("span", {}, "It waits until everything else is open")),
     ),
-    h("div", { class: "actions" }, btn("Delete", () => ((picked = null), change(() => remove(thing)), room?.choose(null)), "quiet")),
+    trash,
+  ];
+}
+// One UV light in a mission, found with one clue.
+function lightIn(thing) {
+  for (const t of mission.things) delete t.uv;
+  thing.uv = true;
+  thing.gives ||= "UV light";
+}
+// Words painted in the room: hidden writing, or a sign broken across it.
+function paintForm(thing, others) {
+  const sight = thing.at.look === "sight";
+  const holder = mission.things.find((t) => t.uv);
+  const holders = others.filter((t) => !isPaint(t));
+  return [
+    field("f-text", "Words", input("text" + thing.id, thing.text, (v) => (thing.text = v), { maxlength: LIMITS[thing.at.look] }), `Up to ${LIMITS[thing.at.look]} letters`),
+    sight
+      ? h("p", { class: "hint", style: "margin-top: 8px" }, "The words join up from the place you stood in. From anywhere else they are only strokes. Select “Show in room” to stand there.")
+      : [h("p", { class: "hint", style: "margin-top: 8px" }, "Students see this only under a UV light."), holders.length ? field("f-light", "UV light is found in", selectOf({ "": "Select a clue", ...Object.fromEntries(holders.map((t) => [t.id, nameOf(t, stage)])) }, holder?.id || "", (v) => (v ? lightIn(thingOf(mission, v)) : holder && delete holder.uv))) : h("p", { class: "hint" }, "Add another clue first. It will hold the UV light.")],
+    field("f-title", "Title in the notebook", input("title" + thing.id, thing.title, (v) => (thing.title = v), { maxlength: LIMITS.title, placeholder: placeOf(thing, stage) })),
   ];
 }
 function remove(thing) {
@@ -787,8 +866,8 @@ const selectOf = (options, value, set) => {
 };
 const tick = (label, on, set) => h("label", {}, h("input", { type: "checkbox", checked: on, onchange: (e) => change(() => set(e.target.checked)) }), h("span", {}, label));
 
-const newLock = (kind) => ({ kind, ask: "", ...{ code: { answer: "" }, word: { answers: [] }, choice: { questions: [{ q: "", o: ["", "", "", ""], c: -1 }] }, order: { items: ["", "", ""] }, match: { pairs: [["", ""], ["", ""], ["", ""]] }, arrows: { answer: "" }, item: { needs: [] } }[kind] });
-const ASKS = { code: "What the lock says", word: "Question", choice: "Before the questions", order: "What to put in order", match: "What to match", arrows: "What the lock says", item: "What the lock says" };
+const newLock = (kind) => ({ kind, ask: "", ...{ code: { answer: "" }, word: { answers: [] }, choice: { questions: [{ q: "", o: ["", "", "", ""], c: -1 }] }, order: { items: ["", "", ""] }, match: { pairs: [["", ""], ["", ""], ["", ""]] }, arrows: { answer: "" }, item: { needs: [] }, tags: { spots: [] }, switches: { rows: [["", true], ["", false], ["", false]] }, scale: { goal: null, weights: [], load: "" }, clock: { answer: "" }, gauge: { min: 0, max: 100, step: 1, answer: null, unit: "" } }[kind] });
+const ASKS = { code: "What the lock says", word: "Question", choice: "Before the questions", order: "What to put in order", match: "What to match", arrows: "What the lock says", item: "What the lock says", tags: "What to find", switches: "What the panel says", scale: "What the scale says", clock: "Question", gauge: "Question" };
 
 function lockFields(thing) {
   const lock = thing.lock,
@@ -797,7 +876,8 @@ function lockFields(thing) {
   if (lock.kind === "order") while (lock.items.length < 3) lock.items.push("");
   if (lock.kind === "match") while (lock.pairs.length < 3) lock.pairs.push(["", ""]);
   if (lock.kind === "choice" && !lock.questions.length) lock.questions.push(newLock("choice").questions[0]);
-  const cross = (go, label) => h("button", { type: "button", class: "x", "aria-label": label, title: label, onclick: () => change(go) }, "×");
+  if (lock.kind === "switches") while (lock.rows.length < 3) lock.rows.push(["", false]);
+  const num = (key, label, hint, more = {}) => h("div", {}, field("f-" + key, label, input(key + id, lock[key], (v) => (lock[key] = v.trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v)), { inputmode: "decimal", ...more }), hint));
   const parts = {
     code: () => field("f-answer", "Code", input("answer" + id, lock.answer, (v) => (lock.answer = v.replace(/\D/g, "").slice(0, 8)), { inputmode: "numeric", maxlength: "8" }), "2 to 8 digits"),
     word: () => field("f-answer", "Answers to accept", area("answer" + id, lock.answers.join("\n"), (v) => (lock.answers = v.split("\n").map((a) => a.trim()).filter(Boolean)), { rows: "2" }), "One to a line. Capitals and punctuation don’t matter."),
@@ -820,12 +900,98 @@ function lockFields(thing) {
       h("div", { class: "rows" }, lock.pairs.map((p, i) => h("div", { class: "line" }, [0, 1].map((k) => input("pair" + id + i + k, p[k], (v) => (p[k] = v), { maxlength: "160", "aria-label": `Pair ${i + 1}, ${k ? "right" : "left"} side` })), lock.pairs.length > 3 && cross(() => lock.pairs.splice(i, 1), `Remove pair ${i + 1}`)))),
       lock.pairs.length < 8 && btn("Add a pair", () => (change(() => lock.pairs.push(["", ""])), $(`[aria-label="Pair ${lock.pairs.length}, left side"]`)?.focus()), "plain"),
     ],
-    choice: () => [
-      lock.questions.map((q, i) =>
+    choice: () => questionFields(lock.questions, id),
+    tags: () => [
+      h("p", { class: "label" }, "Objects students must find"),
+      lock.spots.length ? h("ol", { class: "picked" }, lock.spots.map((s, i) => h("li", {}, h("span", {}, spotOf(stage, s).name), cross(() => lock.spots.splice(i, 1), "Remove " + spotOf(stage, s).name)))) : h("p", { class: "hint" }, "None yet."),
+      h("div", { class: "actions", style: "margin-top: 6px" }, btn("Select objects in the room", () => arm({ tags: id }), "", { disabled: !room || lock.spots.length >= LIMITS.tags, "aria-pressed": String(placing?.tags === id) })),
+      lock.spots.length > 1 && h("label", { class: "tick", style: "margin-top: 8px" }, h("input", { type: "checkbox", id: "f-ordered", checked: !!lock.ordered, onchange: (e) => change(() => (e.target.checked ? (lock.ordered = true) : delete lock.ordered)) }), h("span", {}, "The order matters")),
+    ],
+    switches: () => [
+      h("p", { class: "label" }, "Statements ", h("small", {}, "Tick the true ones.")),
+      h("div", { class: "rows ticks" }, lock.rows.map((r, i) => h("div", { class: "line" }, h("input", { type: "checkbox", checked: r[1], "aria-label": `Statement ${i + 1} is true`, onchange: (e) => change(() => (r[1] = e.target.checked)) }), input("row" + id + i, r[0], (v) => (r[0] = v), { maxlength: "110", "aria-label": `Statement ${i + 1}` }), lock.rows.length > 3 && cross(() => lock.rows.splice(i, 1), `Remove statement ${i + 1}`)))),
+      lock.rows.length < 8 && btn("Add a statement", () => (change(() => lock.rows.push(["", false])), $(`[aria-label="Statement ${lock.rows.length}"]`)?.focus()), "plain"),
+    ],
+    scale: () => [
+      h("div", { class: "row" }, num("goal", "Weight to balance"), h("div", {}, field("f-load", "Shown on the load", input("load" + id, lock.load, (v) => (lock.load = v), { maxlength: "40", placeholder: "3 × 4 + 5" }), "Optional"))),
+      field("f-weights", "Weights students can use", input("weights" + id, lock.weights.join(", "), (v) => (lock.weights = v.split(/[,;\s]+/).map(Number).filter((n) => n > 0).slice(0, 8)), { placeholder: "2, 3, 5, 9, 12" }), "2 to 8 numbers"),
+    ],
+    clock: () => {
+      const [hour, minute] = (lock.answer || "12:00").split(":");
+      const set = (a, b) => (lock.answer = a + ":" + b);
+      const two = (n) => String(n).padStart(2, "0");
+      return [h("p", { class: "label" }, "Right time"), h("div", { class: "time" }, Object.assign(selectOf(Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["" + (i + 1), "" + (i + 1)])), hour, (v) => set(v, minute)), { ariaLabel: "Hour" }), ":", Object.assign(minuteOf(two, minute, (v) => set(hour, v)), { ariaLabel: "Minutes" }))];
+    },
+    gauge: () => [
+      h("div", { class: "row three" }, num("min", "Lowest"), num("max", "Highest"), num("step", "Step")),
+      h("div", { class: "row" }, num("answer", "Right reading"), h("div", {}, field("f-unit", "Unit", input("unit" + id, lock.unit, (v) => (v.trim() ? (lock.unit = v) : delete lock.unit), { maxlength: "14", placeholder: "°F" }), "Optional"))),
+    ],
+  };
+  const ask1 = field("f-ask", ASKS[lock.kind], area("ask" + id, lock.ask, (v) => (lock.ask = v), { maxlength: LIMITS.ask, rows: "2" }), lock.kind === "choice" ? "Optional" : "");
+  return h(
+    "fieldset",
+    { class: "part" },
+    h("legend", {}, LOCKS[lock.kind]),
+    ask1,
+    parts[lock.kind](),
+    ["code", "word", "clock", "gauge"].includes(lock.kind) && stage.facts?.length ? h("div", { class: "actions", style: "margin-top: 8px" }, btn("Use something in the room", () => factBox(thing))) : null,
+    lock.seen && h("p", { class: "hint", style: "margin-top: 8px" }, `Students read the answer on this: ${spotOf(stage, lock.seen).name}. `, btn("Remove", () => change(() => delete lock.seen), "plain")),
+    lock.kind !== "item" && field("f-hint", "Hint", area("hint" + id, lock.hint, (v) => (v.trim() ? (lock.hint = v) : delete lock.hint), { rows: "2", maxlength: LIMITS.ask }), "Optional. After it, students can ask for the answer."),
+    lock.kind !== "item" && lock.kind !== "choice" && field("f-why", "Explanation", area("why" + id, lock.why, (v) => (v.trim() ? (lock.why = v) : delete lock.why), { rows: "2", maxlength: LIMITS.ask }), "Optional. Students read this when they get it right."),
+  );
+}
+// Things that can really be read or counted in the room, as ready questions.
+function factBox(thing) {
+  ask(
+    "Use something in the room",
+    h("p", {}, "Students can see each of these answers in the 3D room. They have to walk over and look."),
+    h(
+      "ul",
+      { class: "facts" },
+      stage.facts.map((f) =>
+        h(
+          "li",
+          {},
+          h("div", {}, h("b", {}, f.ask), h("small", {}, `${f.answer} · ${spotOf(stage, f.spot).name}`)),
+          btn("Look", () => (box.close(), room?.goTo({ spot: f.spot }), banner(f.ask, () => (banner(""), factBox(thing)), "Back to the list")), "plain", { disabled: !room }),
+          btn("Use", () => {
+            box.close();
+            change(() => {
+              const was = thing.lock;
+              const kind = /^\d{2,8}$/.test(f.answer) ? "code" : /^\d{1,2}:\d[05]$/.test(f.answer) ? "clock" : "word";
+              thing.lock = { kind, ask: f.ask, seen: f.spot, ...(kind === "word" ? { answers: [f.answer, ...(f.also || [])] } : { answer: f.answer }), ...(was?.why ? { why: was.why } : {}) };
+            });
+          }),
+        ),
+      ),
+    ),
+  );
+}
+const cross = (go, label) => h("button", { type: "button", class: "x", "aria-label": label, title: label, onclick: () => change(go) }, "×");
+const minuteOf = (two, value, set) => {
+  const el = h("select", { onchange: () => change(() => set(el.value)) }, Array.from({ length: 12 }, (_, i) => h("option", { value: two(i * 5) }, two(i * 5))));
+  el.value = value;
+  return el;
+};
+// Questions in front of a lock. Students answer them, then work the lock.
+function gateFields(thing) {
+  const { gate } = thing;
+  return h(
+    "fieldset",
+    { class: "part" },
+    h("legend", {}, "Questions first"),
+    h("p", { class: "hint" }, "Optional. Students answer these before they can touch the lock."),
+    gate?.length ? questionFields(gate, thing.id + "g", () => delete thing.gate) : h("div", { class: "actions", style: "margin-top: 8px" }, btn("Add a question", () => (change(() => (thing.gate = [newLock("choice").questions[0]])), $(".gate-q textarea, [aria-label='Question 1'] textarea")?.focus()))),
+  );
+}
+// The boxes for a list of questions. empty: what to do once none are left.
+function questionFields(list, id, empty) {
+  return [
+      list.map((q, i) =>
         h(
           "div",
           { class: "q", role: "group", "aria-label": `Question ${i + 1}` },
-          h("div", { class: "q-head" }, `Question ${i + 1}`, lock.questions.length > 1 && cross(() => lock.questions.splice(i, 1), `Remove question ${i + 1}`)),
+          h("div", { class: "q-head" }, `Question ${i + 1}`, (list.length > 1 || empty) && cross(() => (list.splice(i, 1), !list.length && empty()), `Remove question ${i + 1}`)),
           area("q" + id + i, q.q, (v) => (q.q = v), { rows: "2", maxlength: LIMITS.ask, "aria-label": "Question" }),
           h("p", { class: "label" }, "Options ", h("small", {}, "Select the right answer.")),
           h(
@@ -841,32 +1007,21 @@ function lockFields(thing) {
       h(
         "div",
         { class: "actions", style: "margin-top: 0" },
-        btn("Add a question", () => (change(() => lock.questions.push({ q: "", o: ["", "", "", ""], c: -1 })), $(`[aria-label="Question ${lock.questions.length}"] textarea`)?.focus()), "", { disabled: lock.questions.length >= LIMITS.questions }),
+        btn("Add a question", () => (change(() => list.push({ q: "", o: ["", "", "", ""], c: -1 })), $(`[aria-label="Question ${list.length}"] textarea`)?.focus()), "", { disabled: list.length >= LIMITS.questions }),
         btn("Paste questions", () =>
           ask(
             "Paste questions",
             quizReader((found, lost, say) => {
-              const left = LIMITS.questions - lock.questions.filter((q) => q.q).length;
+              const left = LIMITS.questions - list.filter((q) => q.q).length;
               if (found.length > left) return say(`One lock holds ${LIMITS.questions} questions. There is room for ${left} more.`);
-              change(() => (lock.questions = [...lock.questions.filter((q) => q.q), ...found.map(({ q, o, c, w }) => ({ q, o, c, ...(w ? { w } : {}) }))]));
+              change(() => list.splice(0, list.length, ...list.filter((q) => q.q), ...found.map(({ q, o, c, w }) => ({ q, o, c, ...(w ? { w } : {}) }))));
               box.close();
               if (lost) banner(lostNote(lost) + " The others were added.", () => banner(""), "OK");
             }, "Add questions"),
           ),
         ),
       ),
-    ],
-  };
-  const ask1 = field("f-ask", ASKS[lock.kind], area("ask" + id, lock.ask, (v) => (lock.ask = v), { maxlength: LIMITS.ask, rows: "2" }), lock.kind === "choice" ? "Optional" : "");
-  return h(
-    "fieldset",
-    { class: "part" },
-    h("legend", {}, LOCKS[lock.kind]),
-    ask1,
-    parts[lock.kind](),
-    lock.kind !== "item" && field("f-hint", "Hint", area("hint" + id, lock.hint, (v) => (v.trim() ? (lock.hint = v) : delete lock.hint), { rows: "2", maxlength: LIMITS.ask }), "Optional. After it, students can ask for the answer."),
-    lock.kind !== "item" && lock.kind !== "choice" && field("f-why", "Explanation", area("why" + id, lock.why, (v) => (v.trim() ? (lock.why = v) : delete lock.why), { rows: "2", maxlength: LIMITS.ask }), "Optional. Students read this when they get it right."),
-  );
+  ];
 }
 // An item can be made here, inside any clue that doesn't hold one yet.
 function newItem(thing) {
@@ -931,7 +1086,7 @@ function keyTable() {
     h(
       "tbody",
       {},
-      order.map((t, i) => h("tr", {}, h("td", {}, String(i + 1)), h("td", {}, h("b", {}, nameOf(t, stage)), nameOf(t, stage) !== placeOf(t, stage) && [h("br"), placeOf(t, stage)], t.lock && [h("br"), h("small", {}, LOCKS[t.lock.kind])]), h("td", {}, t.lock?.kind === "choice" ? h("ol", {}, t.lock.questions.map((q) => h("li", {}, q.q, h("br"), h("b", {}, q.o[q.c])))) : t.lock ? [t.lock.ask && h("p", {}, t.lock.ask), h("b", {}, answerText(t, mission))] : ""), h("td", {}, [t.gives && h("p", {}, "Item: ", h("b", {}, t.gives)), t.text && h("p", {}, t.text), t.pic && h("p", {}, "Picture" + (t.alt ? ": " + t.alt : ""))]))),
+      order.map((t, i) => h("tr", {}, h("td", {}, String(i + 1)), h("td", {}, h("b", {}, nameOf(t, stage)), nameOf(t, stage) !== placeOf(t, stage) && [h("br"), placeOf(t, stage)], t.lock && [h("br"), h("small", {}, LOCKS[t.lock.kind])]), h("td", {}, t.gate && h("ol", {}, t.gate.map((q) => h("li", {}, q.q, h("br"), h("b", {}, q.o[q.c])))), t.lock?.kind === "choice" ? h("ol", {}, t.lock.questions.map((q) => h("li", {}, q.q, h("br"), h("b", {}, q.o[q.c])))) : t.lock ? [t.lock.ask && h("p", {}, t.lock.ask), h("b", {}, answerText(t, mission))] : ""), h("td", {}, [t.gives && h("p", {}, "Item: ", h("b", {}, t.gives)), t.text && h("p", {}, t.text), t.pic && h("p", {}, "Picture" + (t.alt ? ": " + t.alt : ""))]))),
     ),
   );
 }

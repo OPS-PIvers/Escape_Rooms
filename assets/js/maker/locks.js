@@ -1,4 +1,4 @@
-// The seven kinds of lock, as the student meets them on a card.
+// The kinds of lock, as the student meets them on a card.
 //
 //   lockBody(thing, { right, wrong, state, has }) returns elements for the card
 //     right()        the lock opened
@@ -6,7 +6,9 @@
 //     state          this lock's own memory: { at, struck, first }
 //     answered(i, first)  one question of a multiple choice was settled
 import { h, prose } from "./dom.js";
+import { bench, fits } from "./bench.js";
 import { isRight, nearly, ARROWS } from "./mission.js";
+import { shuffled } from "./shuffle.js";
 
 const ARROW_ART = { U: "M12 19V5m-6 6 6-6 6 6", D: "M12 5v14m-6-6 6 6 6-6", L: "M19 12H5m6-6-6 6 6 6", R: "M5 12h14m-6-6 6 6-6 6" };
 export function arrowIcon(way) {
@@ -14,22 +16,10 @@ export function arrowIcon(way) {
   box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROW_ART[way]}"/></svg>`;
   return box;
 }
-// The same shuffle every time for one lock, so closing a card changes nothing.
-export function shuffled(list, seed) {
-  let n = [...seed].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7) >>> 0;
-  const out = list.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
-    const j = n % (i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  // Never already in the right order.
-  if (out.length > 1 && out.every((v, i) => v === list[i])) out.push(out.shift());
-  return out;
-}
-
 export function lockBody(thing, tools) {
-  return kinds[thing.lock.kind](thing, thing.lock, tools);
+  // A machine to work by hand, or the same lock with plain buttons.
+  const made = tools.hands && fits(thing, tools.width) && bench(thing, tools);
+  return made || kinds[thing.lock.kind](thing, thing.lock, { state: {}, ...tools });
 }
 const unlock = (label = "Unlock") => h("button", { type: "submit", class: "main" }, label);
 const form = (submit, ...children) =>
@@ -46,9 +36,9 @@ const form = (submit, ...children) =>
   );
 
 const kinds = {
-  code(thing, lock, { right, wrong }) {
+  code(thing, lock, { right, wrong, state }) {
     const boxes = [...lock.answer].map((_, i) =>
-      h("input", { inputmode: "numeric", autocomplete: "off", maxlength: "1", "aria-label": `Digit ${i + 1} of ${lock.answer.length}`, class: "digit" }),
+      h("input", { value: state.set?.[i] ?? "", inputmode: "numeric", autocomplete: "off", maxlength: "1", "aria-label": `Digit ${i + 1} of ${lock.answer.length}`, class: "digit" }),
     );
     const value = () => boxes.map((b) => b.value).join("");
     boxes.forEach((box, i) => {
@@ -75,6 +65,7 @@ const kinds = {
     return form(
       () => {
         if (value().length < boxes.length) return wrong("Fill in every digit.", null);
+        state.set = value();
         if (isRight(lock, value())) return right();
         wrong("Not the right code.", value());
         boxes.forEach((b) => (b.value = ""));
@@ -186,14 +177,14 @@ const kinds = {
   },
 
   // Select one from the left, then its partner on the right.
-  match(thing, lock, { right, wrong }) {
+  match(thing, lock, { right, wrong, state }) {
     const lefts = lock.pairs.map((p) => p[0]);
     const rights = shuffled(
       lock.pairs.map((p) => p[1]),
       thing.id + "m",
     );
-    const given = lefts.map(() => null);
-    let now = 0;
+    const given = lefts.map((_, i) => (rights.includes(state.set?.[i]) ? state.set[i] : null));
+    let now = Math.max(0, given.indexOf(null));
     const tag = (i) => String(i + 1);
     const a = lefts.map((t, i) => h("button", { type: "button", class: "answer", onclick: () => ((now = i), paint()) }, h("b", {}, tag(i)), h("span", {}, t)));
     const b = rights.map((t) =>
@@ -216,6 +207,7 @@ const kinds = {
       ),
     );
     const paint = () => {
+      if (given.some(Boolean)) state.set = [...given];
       a.forEach((el, i) => {
         el.setAttribute("aria-pressed", String(i === now));
         el.classList.toggle("paired", !!given[i]);
@@ -237,14 +229,14 @@ const kinds = {
       },
       h("p", { class: "step" }, "Select a numbered item, then its match."),
       h("div", { class: "pairs" }, h("div", { class: "answers" }, a), h("div", { class: "answers" }, b)),
-      h("div", { class: "row" }, unlock(), h("button", { type: "button", onclick: () => (given.fill(null), (now = 0), paint()) }, "Clear")),
+      h("div", { class: "row" }, unlock(), h("button", { type: "button", onclick: () => (given.fill(null), (state.set = undefined), (now = 0), paint()) }, "Clear")),
     );
   },
 
-  arrows(thing, lock, { right, wrong }) {
-    let pressed = "";
+  arrows(thing, lock, { right, wrong, state }) {
+    let pressed = String(state.set || "").slice(0, lock.answer.length);
     const track = h("div", { class: "track", role: "status" });
-    const paint = () => track.replaceChildren(...[...lock.answer].map((_, i) => (pressed[i] ? arrowIcon(pressed[i]) : h("span", { class: "arrow empty" }))));
+    const paint = () => ((state.set = pressed || undefined), track.replaceChildren(...[...lock.answer].map((_, i) => (pressed[i] ? arrowIcon(pressed[i]) : h("span", { class: "arrow empty" })))));
     const press = (way) => {
       if (pressed.length < lock.answer.length) pressed += way;
       paint();
@@ -274,6 +266,78 @@ const kinds = {
       }
     };
     return el;
+  },
+
+  switches(thing, lock, { right, wrong, state }) {
+    const on = lock.rows.map((_, i) => !!state.set?.[i]);
+    const rows = lock.rows.map(([text], i) => h("button", { type: "button", class: "answer", "aria-pressed": "false", onclick: () => ((on[i] = !on[i]), (state.set = [...on]), paint()) }, h("b"), h("span", {}, text)));
+    const paint = () => rows.forEach((r, i) => (r.setAttribute("aria-pressed", String(on[i])), (r.firstChild.textContent = on[i] ? "✓" : "")));
+    paint();
+    return form(
+      () => {
+        if (!on.includes(true)) return wrong("Select every true statement.", null);
+        if (isRight(lock, on)) return right();
+        wrong("Not yet. At least one is wrong.", on.join());
+      },
+      h("p", { class: "step" }, "Select every true statement."),
+      h("div", { class: "answers" }, rows),
+      unlock(),
+    );
+  },
+
+  scale(thing, lock, { right, wrong, state }) {
+    const left = [...(state.set || [])];
+    const on = lock.weights.map((w) => left.includes(w) && !!left.splice(left.indexOf(w), 1));
+    const rows = lock.weights.map((w, i) => h("button", { type: "button", class: "answer weight", "aria-pressed": String(on[i]), onclick: () => ((on[i] = !on[i]), (state.set = lock.weights.filter((_, k) => on[k])), rows[i].setAttribute("aria-pressed", String(on[i]))) }, h("span", {}, String(w))));
+    return form(
+      () => {
+        const pick = lock.weights.filter((_, i) => on[i]);
+        if (!pick.length) return wrong("Select weights first.", null);
+        if (isRight(lock, pick)) return right();
+        wrong(pick.reduce((a, b) => a + b, 0) > lock.goal ? "Too heavy on your side." : "Too light on your side.", pick.join());
+      },
+      h("p", { class: "step" }, "Select weights that balance this: ", h("b", {}, lock.load || String(lock.goal))),
+      h("div", { class: "answers weights" }, rows),
+      unlock(),
+    );
+  },
+
+  clock(thing, lock, { right, wrong, state }) {
+    const pick = (label, values) => h("select", { "aria-label": label }, h("option", { value: "" }, "–"), values.map((v) => h("option", { value: v }, v)));
+    const hour = pick("Hour", Array.from({ length: 12 }, (_, i) => String(i || 12))),
+      minute = pick("Minutes", Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0")));
+    [hour.value, minute.value] = String(state.set || ":").split(":");
+    return form(
+      () => {
+        if (!hour.value || !minute.value) return wrong("Set the hour and the minutes.", null);
+        const said = (state.set = hour.value + ":" + minute.value);
+        if (isRight(lock, said)) return right();
+        wrong("Not the right time.", said);
+      },
+      h("div", { class: "time" }, hour, ":", minute),
+      unlock(),
+    );
+  },
+
+  gauge(thing, lock, { right, wrong, state }) {
+    const box = h("input", { type: "number", value: String(state.set ?? ""), min: String(lock.min), max: String(lock.max), step: String(lock.step), class: "word", "aria-label": "Reading" + (lock.unit ? " in " + lock.unit : "") });
+    return form(
+      () => {
+        if (box.value === "") return wrong("Type a reading.", null);
+        state.set = Number(box.value);
+        if (isRight(lock, box.value)) return right();
+        wrong("Not the right reading.", box.value);
+      },
+      h("p", { class: "step" }, `Type a reading from ${lock.min} to ${lock.max}${lock.unit ? " " + lock.unit : ""}.`),
+      box,
+      unlock(),
+    );
+  },
+
+  // Worked in the room itself (play.js). The card only sends them out.
+  tags(thing, lock, { hunt, state }) {
+    const n = lock.spots.length;
+    return h("div", { class: "lock" }, h("p", { class: "step" }, `Hang ${n === 1 ? "a tag on the right object" : n + " tags on the right objects"} in the room${lock.ordered ? ", in order" : ""}. You can put the tags away at any time. Your choices are saved.`), h("button", { type: "button", class: "main", onclick: hunt }, state.picks?.length ? "Keep looking" : "Start looking"));
   },
 
   item(thing, lock, { right, items }) {

@@ -9,10 +9,14 @@
 //     area     the part of the room it stands in
 //   areas    the parts of the room, and the door that closes each one off
 //   chain    the objects a mission made from a quiz fills, round by round
+//   paint    the colour of painted words, where the walls are too pale for red
+//   facts, walls   what students can read there, and where words can be painted
+//              (sights.js)
 //
 // Where to stand for each spot, and where to look, is in spots.js. It is
 // measured from the rooms themselves by tools/maker_spots.cjs.
 import { SEATS } from "./spots.js";
+import { SIGHTS } from "./sights.js";
 
 const toggle = (list, id, on) => {
   const i = list.indexOf(id);
@@ -175,6 +179,7 @@ export const STAGES = {
     place: "A modern library with a staff office, a print lab and a study room",
     picture: "assets/media/cover.webp",
     accent: "#ffd079",
+    paint: 0x0e6b55,
     page: "media.html",
     cues: { unlock: "open", wrong: "locked", click: "click", open: "drawer" },
     areas: {
@@ -299,6 +304,7 @@ export const STAGES = {
     picture: "assets/second_copy/cover.webp",
     accent: "#efc56f",
     page: "second_copy.html",
+    paint: 0x1a52b4,
     cues: { unlock: "open", wrong: "locked", click: "click", open: "drawer" },
     areas: {
       main: { name: "Museum" },
@@ -363,6 +369,7 @@ export const STAGES = {
 };
 
 for (const [page, stage] of Object.entries(STAGES)) {
+  Object.assign(stage, SIGHTS[page]);
   for (const spot of stage.spots) {
     spot.area ??= "main";
     Object.assign(spot, SEATS[page]?.[spot.id]);

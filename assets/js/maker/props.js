@@ -4,8 +4,11 @@ import * as T from "../../vendor/three.module.min.js";
 import { add, canvasMap, contact, mesh, printed, softBox, standard } from "../kit/craft.js";
 import { envelope, face } from "../kit/binding.js";
 import { barrels } from "../kit/combination.js";
+import { device, hasDevice, plate } from "./devices.js";
+import { ink, inkSize } from "./signs.js";
 
-export const SIZES = { note: [0.15, 0.2], envelope: [0.2, 0.13], poster: [0.46, 0.6], box: [0.17, 0.11] };
+export const SIZES = { note: [0.15, 0.2], envelope: [0.2, 0.13], poster: [0.46, 0.6], box: [0.17, 0.11], device: [0.42, 0.24], ink: [0.6, 0.18], sight: [0.6, 0.3] };
+export const sizeOf = (thing) => (thing.at.look === "ink" ? inkSize(thing) : SIZES[thing.at.look]);
 
 function wrap(ctx, text, width, most) {
   const rows = [];
@@ -132,6 +135,94 @@ const build = {
   },
 };
 
+// The same machine as on the card, at the size of a wall panel.
+const SCALE = 0.072;
+build.device = (thing) => {
+  const g = new T.Group();
+  let made = null;
+  if (hasDevice(thing.lock?.kind)) made = device(thing);
+  else {
+    made = { group: new T.Group(), size: [3.6, 1.6] };
+    add(made.group, mesh(softBox(3.9, 1.9, 0.5, 0.12), standard(0x3a4c54, 0.3, 0.46)), 0, 0, -0.26);
+    add(made.group, plate(thing.title || "Panel", 3.2, 1.1, { align: "center", big: 74 }), 0, 0, 0.01);
+  }
+  made.group.scale.setScalar(SCALE);
+  const [w, hgt] = made.size;
+  const side = hasDevice(thing.lock?.kind) ? 1.05 : 0;
+  g.add(made.group);
+  made.group.position.set((-side / 2) * SCALE, 0, 0.058);
+  if (Math.abs(new T.Vector3(...thing.at.n).normalize().y) > 0.7) {
+    // On a table it leans on a stand, like a picture frame.
+    made.group.rotation.x = -0.3;
+    made.group.position.y = (hgt / 2 + 0.22) * SCALE;
+    add(g, mesh(softBox((w + side) * SCALE * 0.7, 0.012, 0.11, 0.004), standard(0x20262b, 0.5, 0.5)), 0, 0.007, 0.01);
+    contact(g, (w + side) * SCALE * 1.3, 0.2);
+    g.userData.floor = true;
+  }
+  g.userData.open = (t) => made.light?.(t > 0.4 ? "green" : "");
+  return g;
+};
+build.ink = (thing) => add(new T.Group(), ink(thing, thing.at.show)).parent;
+
+// A paper tag a student hangs on an object. n is its number, if it has one.
+export function tag(scene, spot, n) {
+  const g = new T.Group();
+  const w = 0.075,
+    hgt = 0.115;
+  const outline = new T.Shape();
+  outline.moveTo(-w / 2, -hgt / 2);
+  outline.lineTo(w / 2, -hgt / 2);
+  outline.lineTo(w / 2, hgt / 2 - 0.022);
+  outline.lineTo(w / 2 - 0.02, hgt / 2);
+  outline.lineTo(-w / 2 + 0.02, hgt / 2);
+  outline.lineTo(-w / 2, hgt / 2 - 0.022);
+  outline.closePath();
+  const hole = new T.Path();
+  hole.absarc(0, hgt / 2 - 0.018, 0.0055, 0, Math.PI * 2, true);
+  outline.holes.push(hole);
+  const geo = new T.ShapeGeometry(outline, 12);
+  const uv = geo.attributes.uv,
+    p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / hgt + 0.5);
+  const map = canvasMap(w * 4000, hgt * 4000, (ctx, W, H) => {
+    ctx.fillStyle = "#f3c546";
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#1b1b1b";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(20, 130, W - 40, H - 150);
+    ctx.fillStyle = "#1b1b1b";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 210px Georgia, serif";
+    if (n) ctx.fillText(n, W / 2, H / 2 + 62);
+    else {
+      ctx.lineWidth = 26;
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(W * 0.27, H * 0.62);
+      ctx.lineTo(W * 0.44, H * 0.74);
+      ctx.lineTo(W * 0.74, H * 0.45);
+      ctx.stroke();
+    }
+  }, 1);
+  const paper = paperOf(map, 0.8);
+  paper.side = T.DoubleSide;
+  paper.emissiveIntensity = 0.42;
+  const card = add(g, mesh(geo, paper));
+  const ring = add(g, mesh(new T.TorusGeometry(0.0075, 0.0018, 10, 28), standard(0xc79a4b, 0.9, 0.3)), 0, hgt / 2 - 0.018, 0.001);
+  const string = new T.CatmullRomCurve3([new T.Vector3(0, hgt / 2 - 0.018, 0.002), new T.Vector3(0.011, hgt / 2 + 0.02, 0.004), new T.Vector3(0, hgt / 2 + 0.045, -0.002), new T.Vector3(-0.011, hgt / 2 + 0.02, 0.003), new T.Vector3(0, hgt / 2 - 0.018, 0.002)]);
+  add(g, mesh(new T.TubeGeometry(string, 40, 0.0013, 8), standard(0xe8e0cc, 0, 0.9)));
+  g.position.set(...spot.look);
+  // It faces the place where a student stands for this object.
+  const out = new T.Vector3(spot.stand[0] - spot.look[0], 0, spot.stand[1] - spot.look[2]).normalize();
+  g.position.addScaledVector(out, 0.055);
+  g.rotation.y = Math.atan2(out.x, out.z);
+  card.rotation.z = ring.rotation.z = 0.05;
+  g.traverse((o) => o.isMesh && ((o.name = "tag:" + spot.id), (o.renderOrder = 3)));
+  scene.add(g);
+  return g;
+}
+
 // Puts one in the scene: p is where it touches, n the way the surface faces.
 export function place(scene, thing) {
   const { p, n, look, turn = 0 } = thing.at;
@@ -161,6 +252,11 @@ export function remove(scene, group) {
   scene.remove(group);
   group.traverse((o) => {
     if (!o.isMesh) return;
-    for (const m of [o.material].flat()) if (m.map?.isCanvasTexture) m.map.dispose();
+    o.geometry.dispose();
+    for (const m of [o.material].flat()) {
+      m.dispose();
+      const map = m.map || m.uniforms?.map?.value;
+      if (map?.isCanvasTexture) map.dispose();
+    }
   });
 }

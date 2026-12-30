@@ -3,9 +3,10 @@
 // the ready-made missions. Run: node verify_maker_logic.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { check, clean, dealt, hintsFor, isRight, nearly, neededFor, nextUp, pack, plain, questionsOf, readAny, slim, solve, thingOf, unpackLink, arrowsOf, LIMITS } from "./assets/js/maker/mission.js";
+import { areaOf, balance, check, clean, dealt, hintsFor, isRight, nearly, neededFor, nextUp, pack, plain, questionsOf, readAny, slim, solve, thingOf, unpackLink, arrowsOf, cleanLock, LIMITS } from "./assets/js/maker/mission.js";
 import { fromQuiz, aiPrompt, readDraft, QUIZ_MIN, QUIZ_MAX } from "./assets/js/maker/draft.js";
 import { SAMPLES } from "./assets/js/maker/samples.js";
+import { wallAt } from "./assets/js/maker/sights.js";
 import { SEATS } from "./assets/js/maker/spots.js";
 import { STAGES } from "./assets/js/maker/stages.js";
 
@@ -125,6 +126,62 @@ test("the ready-made missions can be finished, by the hints alone", async () => 
   }
   for (const junk of ["", "hello", "#m=abc", "{", "[]", "https://x/play.html#m="]) assert.equal(await readAny(junk), null, junk);
 });
+test("machines take one right answer and say what is wrong with a bad one", () => {
+  const lock = (l) => clean({ room, things: [{ id: "a", spot: spots[0], title: "A", end: true, lock: l }] }).mission.things[0].lock;
+  const stop = (l) => say(make([{ id: "a", spot: spots[0], title: "A", end: true, lock: { ask: "?", ...l } }]));
+  const on = lock({ kind: "switches", rows: [["a", true], ["b", "false"], ["c", "TRUE"], [], ["", true]] });
+  assert.deepEqual(on.rows, [["a", true], ["b", false], ["c", true]]);
+  assert.ok(isRight(on, [true, false, true]) && !isRight(on, [true, true, true]) && !isRight(on, []));
+  const scale = lock({ kind: "scale", goal: "0.3", weights: [0.1, 0.2, "x", -4, 0.5] });
+  assert.deepEqual(scale.weights, [0.1, 0.2, 0.5]);
+  assert.ok(isRight(scale, [0.1, 0.2]) && !isRight(scale, [0.5]) && !isRight(scale, []));
+  assert.deepEqual(balance({ goal: 29, weights: [3, 4, 7, 9, 15, 20] }), [9, 20]);
+  assert.equal(balance({ goal: 2, weights: [3, 4] }), null);
+  assert.equal(lock({ kind: "clock", answer: "17:25" }).answer, "5:25");
+  assert.equal(lock({ kind: "clock", answer: "0:00" }).answer, "12:00");
+  assert.equal(lock({ kind: "clock", answer: "9:75" }).answer, "");
+  const dial = lock({ kind: "gauge", min: -5, max: 5, step: 0.5, answer: "-2.5" });
+  assert.ok(isRight(dial, -2.5) && !isRight(dial, 2.5) && !isRight(dial, "") && !isRight(dial, null));
+  const tags = lock({ kind: "tags", spots: [spots[1], spots[1], "nowhere", spots[2]] });
+  assert.deepEqual(tags.spots, [spots[1], spots[2]]);
+  assert.ok(isRight(tags, [spots[2], spots[1]]) && !isRight({ ...tags, ordered: true }, [spots[2], spots[1]]) && !isRight(tags, [spots[1]]));
+  for (const l of [{ kind: "switches", rows: [["a", true]] }, { kind: "scale", goal: 2, weights: [3, 4] }, { kind: "scale", weights: [1, 2] }, { kind: "clock" }, { kind: "gauge", answer: 7, step: 2 }, { kind: "gauge", answer: 700 }, { kind: "tags" }]) assert.ok(stop(l), JSON.stringify(l));
+  for (const l of [{ kind: "scale", goal: 7, weights: [3, 4] }, { kind: "clock", answer: "3:05" }, { kind: "gauge", answer: 8, step: 2 }, { kind: "tags", spots: [spots[3]] }]) assert.equal(stop(l), "", JSON.stringify(l));
+});
+test("questions first, hidden writing and signs", () => {
+  const q = { q: "?", o: ["a", "b"], c: 0 };
+  const ink = { id: "i", at: { p: [0, 1, 0], n: [0, 0, 1], look: "ink" }, text: "one\ntwo" };
+  const last = { ...code("z", 1, []), end: true };
+  // Questions count toward the score, before the lock they stand in front of.
+  const gated = make([{ ...last, gate: [q, q] }]);
+  assert.deepEqual(questionsOf(gated).map((x) => x.key.split(":").pop().replace(/\d/, "")), ["g", "g", questionsOf(gated)[2].key.split(":").pop().replace(/\d/, "")]);
+  assert.equal(make([{ id: "a", spot: spots[0], gate: [q] }]).things[0].lock.kind, "choice", "questions with nothing behind them are the lock");
+  assert.match(say(make([{ ...last, gate: [{ q: "", o: [], c: -1 }] }])), /question/);
+  // Hidden writing needs its light, found somewhere before it.
+  assert.match(say(make([ink, { ...last, clue: ["i"] }])), /UV light/);
+  const lamp = { id: "l", spot: spots[2], text: "x", gives: "Lamp", uv: true };
+  const lit = make([ink, lamp, { ...last, clue: ["i"] }]);
+  assert.equal(say(lit), "");
+  assert.deepEqual(solve(lit).order.map((t) => t.id), ["l", "i", "z"]);
+  assert.equal(lit.things[0].text, "one two");
+  assert.match(say(make([ink, { ...lamp, after: "z" }, { ...last, clue: ["i"] }])), /can’t open/);
+  // Paint has no lock, and a sign with nowhere to stand is a poster.
+  const painted = clean({ room, things: [{ ...ink, lock: { kind: "code", answer: "12" }, gives: "Key" }, { at: { p: [0, 1, 0], n: [0, 0, 1], look: "sight", eye: [0, 1, 0.1] }, text: "A" }] });
+  assert.ok(!painted.mission.things[0].lock && !painted.mission.things[0].gives && painted.notes.length === 1);
+  assert.equal(painted.mission.things[1].at.look, "poster");
+  assert.equal(clean({ room, things: [lamp, { ...lamp, id: "m", spot: spots[3] }] }).mission.things.filter((t) => t.uv).length, 1);
+});
+test("every wall and every fact is in its room", () => {
+  for (const [page, stage] of Object.entries(STAGES)) {
+    for (const f of stage.facts) assert.ok(stage.spots.some((s) => s.id === f.spot) && f.ask.endsWith("?") !== f.ask.endsWith(".") && f.answer, page + " " + f.ask);
+    assert.equal(new Set([...stage.walls.map((w) => w.id), ...stage.spots.map((s) => s.id)]).size, stage.walls.length + stage.spots.length, page + ": no wall shares a name with an object");
+    for (const w of stage.walls) {
+      const thing = clean({ room: page, things: [{ at: wallAt(w), text: "x" }] }).mission.things[0];
+      assert.equal(thing.at.look, w.look);
+      assert.equal(areaOf(thing, stage), w.area, page + " " + w.id);
+    }
+  }
+});
 test("a quiz of any length fills any room, with every question in it", () => {
   for (const page of Object.keys(STAGES)) for (let n = QUIZ_MIN; n <= QUIZ_MAX; n++) {
     const questions = Array.from({ length: n }, (_, i) => ({ q: "Q" + i, o: ["a" + i, "b", "c"], c: i % 3 }));
@@ -146,4 +203,18 @@ test("an AI answer is read with words round it, and nonsense is refused", () => 
 test("every place has somewhere to stand", () => {
   for (const [page, stage] of Object.entries(STAGES)) for (const s of stage.spots) assert.ok(SEATS[page]?.[s.id] ?? SEATS[s.id], page + " " + s.id);
   assert.ok(thingOf(make([code("a", 0, [])]), "a"));
+});
+
+test("odd machine settings are put right, and painted words have three hints", () => {
+  const said = [];
+  const gauge = cleanLock({ kind: "gauge", min: 0, max: 10, step: -1, answer: 5 }, (s) => said.push(s));
+  assert.equal(gauge.step, 1);
+  assert.deepEqual(said, []);
+  cleanLock({ kind: "gauge", min: 0, max: 1, step: 0.125, answer: 0.5 }, (s) => said.push(s));
+  assert.equal(said.length, 1);
+  const rows = cleanLock({ kind: "switches", rows: [["a", 1], ["b", "T"], ["c", "no"], { text: "d", true: true }, ["e", "maybe"]] }, (s) => said.push(s)).rows;
+  assert.deepEqual(rows, [["a", true], ["b", true], ["c", false], ["d", true], ["e", false]]);
+  assert.equal(said.length, 2, "only the unreadable one is mentioned");
+  for (const { mission } of SAMPLES)
+    for (const t of mission.things.filter((x) => ["ink", "sight"].includes(x.at?.look))) assert.ok(hintsFor(clean(mission).mission, clean(mission).mission.things.find((x) => x.id === t.id)).at(-1).includes(t.text));
 });

@@ -5,10 +5,12 @@
 import * as T from "../../vendor/three.module.min.js";
 import { $, h, prose } from "./dom.js";
 import { STAGES, spotAt, spotOf } from "./stages.js";
-import { clean, readAny, unpackLink, thingOf, thingAt, nameOf, placeOf, needsOf, reachable, solve, nextUp, hintsFor, questionsOf, answerText, dealt, markOf } from "./mission.js";
+import { clean, readAny, unpackLink, thingOf, thingAt, nameOf, placeOf, needsOf, reachable, solve, nextUp, hintsFor, questionsOf, answerText, dealt, markOf, isRight, isPaint, DEVICES } from "./mission.js";
 import { lockBody } from "./locks.js";
-import { place, remove } from "./props.js";
-import { aimAt, flood, solids, standFor } from "./seats.js";
+import { place, remove, tag } from "./props.js";
+import { beam, footmark, joined, sight } from "./signs.js";
+import { board } from "./torn.js";
+import { aimAt, cast, flood, solids, standFor } from "./seats.js";
 import { asset } from "../archiveModel.js";
 import { loadMessage } from "../kit/steady.js";
 import { lookSetting } from "../kit/look.js";
@@ -41,6 +43,7 @@ let mission = null,
   shown = null, // the thing whose card is open
   opening = false;
 const props = new Map();
+let uv = null; // the UV light
 // What stands open now, by spot.
 let moved = new Map();
 
@@ -71,6 +74,7 @@ async function openStage(room, progress) {
   const faces = ["", "italic ", "bold "].map((style) => style + "30px Georgia").concat("30px Goudy", "30px Ink", "30px Type");
   await Promise.all(faces.map((face) => document.fonts.load(face, "A1"))).catch(() => {});
   live = await stage.load(hooks);
+  uv = beam(live);
 }
 function setStage(saved) {
   const [state, puzzle] = live.fresh();
@@ -86,18 +90,29 @@ function move(spot, on) {
   spot.open(s, on);
   live.view.mark();
 }
+// Only what can be seen on it. The rest changes with every key a teacher types.
+const looks = ({ at, title, text, lock }) => JSON.stringify(isPaint({ at }) ? [at, text] : [at, title, lock ? { ...lock, hint: "", why: "" } : text]);
 function furnish(list) {
-  for (const group of props.values()) remove(live.view.scene, group);
-  props.clear();
-  for (const thing of list) {
-    if (!thing.at) continue;
-    const group = place(live.view.scene, thing);
-    props.set(thing.id, group);
-  }
+  // What hasn't changed stays: a painted sign takes a moment to lay out.
+  const want = new Map(list.filter((t) => t.at).map((t) => [t.id, looks(t)]));
+  for (const [id, group] of props)
+    if (group.userData.key !== want.get(id) || mode !== "edit") {
+      remove(live.view.scene, group);
+      props.delete(id);
+    }
+  for (const thing of list) if (thing.at && !props.has(thing.id)) putIn(thing);
   live.view.mark();
 }
+function putIn(thing) {
+  live.view.scene.updateMatrixWorld();
+  const group = thing.at.look === "sight" ? add(live.view.scene, sight(live, thing, stage.paint)) : place(live.view.scene, thing);
+  group.userData.key = looks(thing);
+  props.set(thing.id, group);
+}
+const add = (scene, o) => (scene.add(o), o);
 // Where a thing is, for its marker and for the way to it.
 function pointOf(thing) {
+  if (isPaint(thing) && mode === "play") return null;
   if (thing.at) return new T.Vector3(...thing.at.p).addScaledVector(new T.Vector3(...thing.at.n), 0.06);
   const look = spotOf(stage, thing.spot).look;
   return look ? new T.Vector3(...look) : null;
@@ -105,7 +120,7 @@ function pointOf(thing) {
 
 // ---- Loading ---------------------------------------------------------------
 async function boot() {
-  if (editing) return (await import("./edit.js")).attach({ openStage, setStage, furnish, move, begin, stop, pointOf, props, live: () => live, state: () => s, stage: () => stage, setMode });
+  if (editing) return (await import("./edit.js")).attach({ openStage, tag, setStage, furnish, move, begin, stop, pointOf, props, live: () => live, state: () => s, stage: () => stage, setMode });
   let found = null;
   const packed = window.CUSTOM_GAME_DATA;
   const code = location.hash.match(/^#m=([\w-]+)/),
@@ -237,6 +252,8 @@ function begin(next, { saved = null, team = [1, 1] } = {}) {
   readers = dealt(mission, run.team[0]);
   order = solve(mission).order;
   closeCard();
+  endHunt(true);
+  light(false);
   setStage(run.player);
   if (!run.player && stage.start) {
     const { stand, look } = spotOf(stage, stage.start);
@@ -253,6 +270,9 @@ function begin(next, { saved = null, team = [1, 1] } = {}) {
     props.get(id)?.userData.open?.(1);
   }
   setMode("play");
+  rings.forEach((o) => o.removeFromParent());
+  rings.clear();
+  for (const t of mission.things) if (t.at?.look === "sight" && run.hints["?" + t.id] && !run.open.includes(t.id)) showRing(t);
   live.sound.startSound();
   $("#basics").classList.remove("fade");
   if (!run.time) setTimeout(() => $("#basics").classList.add("fade"), 20000);
@@ -260,11 +280,17 @@ function begin(next, { saved = null, team = [1, 1] } = {}) {
   status();
   last = performance.now();
   canvas.focus({ preventScroll: true });
+  const looking = run.hunt && thingOf(mission, run.hunt);
+  if (looking?.lock?.kind === "tags" && !run.open.includes(run.hunt)) startHunt(looking);
   // The last lock was open when the tab closed.
   if (run.done || mission.things.some((t) => t.end && run.open.includes(t.id))) finish(run.done);
 }
 function stop() {
   closeCard();
+  endHunt(true);
+  light(false);
+  rings.forEach((o) => o.removeFromParent());
+  rings.clear();
   setMode("wait");
   $("#marks").replaceChildren();
 }
@@ -322,19 +348,26 @@ function status() {
   const have = items();
   $("#items").hidden = !have.length;
   $("#items").textContent = have.length ? "You have: " + have.join(", ") : "";
+  $("#uv").hidden = !hasLight();
   const pages = run.open.map((id) => thingOf(mission, id)).filter((t) => t.text || t.pic || (t.lock && t.lock.kind !== "item")).length;
   $("#notes").textContent = pages ? `Notebook (${pages})` : "Notebook";
   clock();
 }
 
 // ---- Examining -------------------------------------------------------------
+let answered = false;
 function interact(name, point) {
+  answered = true;
   if (opening || dialog.open || !run) return;
   $("#basics").classList.add("fade");
+  if (hunt && !plainDoor(name, point)) return hang(name, point);
   if (name.startsWith("maker:")) return open(thingOf(mission, name.slice(6)));
   const spot = spotAt(stage, name, point);
+  const thing = spot && thingAt(mission, spot.id);
+  // Its name was showing, so it is what they meant: a lamp cord or a thin
+  // stand is easy to miss by a hair.
+  if (!thing && named && !spot?.door) return open(named.thing);
   if (!spot) return;
-  const thing = thingAt(mission, spot.id);
   // A door that is only a door swings again once its lock is off.
   const bare = thing && spot.open && opened(thing.id) && !thing.text && !thing.pic && !thing.gives;
   if (thing && !bare && reachable(mission, thing, openSet())) return open(thing);
@@ -348,6 +381,11 @@ function interact(name, point) {
   }
   if (!bare) toast(spot.name + ". Nothing here.");
 }
+// While tags are being hung, a shut door nobody asked for still opens.
+function plainDoor(name, point) {
+  const spot = !name.startsWith("tag:") && spotAt(stage, name, point);
+  return !!spot?.door && !!spot.open && !(moved.get(spot) ?? !!spot.on) && !hunt.lock.spots.includes(spot.id) && !thingAt(mission, spot.id);
+}
 function open(thing) {
   if (opened(thing.id) || thing.lock) return card(thing);
   release(thing);
@@ -360,6 +398,7 @@ async function release(thing) {
   if (spot?.open) moved.set(spot, true);
   const group = props.get(thing.id);
   if (thing.lock) cue("unlock");
+  endHunt();
   closeCard();
   if (spot?.open || group?.userData.open) {
     await wait(thing.lock ? 260 : 40);
@@ -371,14 +410,18 @@ async function release(thing) {
     await wait(650);
   }
   // Things that only turn up now.
-  for (const later of mission.things) if (later.after === thing.id && later.at && !props.has(later.id)) props.set(later.id, place(live.view.scene, later));
+  for (const later of mission.things) if (later.after === thing.id && later.at && !props.has(later.id)) putIn(later);
+  rings.get(thing.id)?.removeFromParent();
   live.view.mark();
   opening = false;
   if (mode !== "play") return;
   makeMarks();
   status();
   keep(true);
-  if (thing.text || thing.pic || thing.gives) card(thing, true);
+  if (isPaint(thing)) {
+    cue("paper");
+    toast("Found: " + thing.text);
+  } else if (thing.text || thing.pic || thing.gives) card(thing, true);
   else if (thing.end) finish();
   else toast(spot?.door ? spot.name + " is open." : "Unlocked: " + nameOf(thing, stage));
 }
@@ -430,9 +473,11 @@ dialog.addEventListener("close", () => {
   // The score code stays up until they play again, whatever closed it.
   else if (run?.done && mode === "play" && !editing) finish(true);
 });
+// A machine in the room is called what the teacher called it.
+const placeNow = (thing) => (thing.at?.look === "device" ? nameOf(thing, stage) : placeOf(thing, stage));
 const heading = (thing) => {
   const name = nameOf(thing, stage),
-    where = placeOf(thing, stage);
+    where = placeNow(thing);
   return [name !== where && h("p", { class: "where" }, where), h("h2", { id: "title" }, name)];
 };
 const picture = (thing) => thing.pic && h("img", { class: "pic", src: thing.pic, alt: thing.alt || "" });
@@ -445,6 +490,7 @@ function solved(thing) {
   if (lock.kind === "choice") return h("div", { class: "solved" }, prose(lock.ask), lock.questions.map((q) => row(q.q, q.o[q.c])));
   if (lock.kind === "order") return h("div", { class: "solved" }, prose(lock.ask), h("ol", {}, lock.items.map((i) => h("li", {}, i))));
   if (lock.kind === "match") return h("div", { class: "solved" }, prose(lock.ask), h("ul", {}, lock.pairs.map(([a, b]) => h("li", {}, h("b", {}, a), ": " + b))));
+  if (lock.kind === "switches") return h("div", { class: "solved" }, prose(lock.ask), h("ul", {}, lock.rows.map(([t, on]) => h("li", {}, t + ": ", h("b", {}, on ? "true" : "false")))));
   return h("div", { class: "solved" }, row(lock.ask, answerText(thing, mission, true)));
 }
 function pageOf(thing, old = true) {
@@ -453,6 +499,7 @@ function pageOf(thing, old = true) {
 function wordsOf(thing) {
   const reader = readers.get(thing.id);
   if (reader && reader !== run.team[1] && !run.seen["x" + thing.id]) return waitFor(thing, reader);
+  if (thing.torn && !run.seen["t" + thing.id]) return [h("p", {}, "This page is in pieces."), h("button", { type: "button", onclick: () => card(thing) }, "Put it together")];
   return [prose(thing.text), picture(thing)];
 }
 // Another player has this page. If they never come, it can be read anyway.
@@ -489,15 +536,35 @@ function card(thing, isNew = false) {
   if (!opened(thing.id)) return lockCard(thing);
   if (isNew) cue(thing.gives ? "take" : "paper");
   const words = !readers.get(thing.id) || readers.get(thing.id) === run.team[1] || run.seen["x" + thing.id];
+  if (thing.torn && words && !run.seen["t" + thing.id]) return tornCard(thing, isNew);
   const leave = h("button", { type: "button", class: "main", onclick: () => dialog.close() }, thing.end && isNew ? "Finish" : "Close");
-  show([...heading(thing), pageOf(thing, !isNew), thing.gives && h("p", { class: "gain" }, isNew ? "You picked up: " : "You found: ", h("b", {}, thing.gives)), h("div", { class: "row" }, leave, words && thing.text && voice.button(() => textOf(article)))], {
+  show([...heading(thing), pageOf(thing, !isNew), thing.gives && h("p", { class: "gain" }, isNew ? "You picked up: " : "You found: ", h("b", {}, thing.gives), thing.uv && isNew && h("span", { class: "mouse" }, ". Press U to turn it on.")), h("div", { class: "row" }, leave, words && thing.text && voice.button(() => textOf(article)))], {
     then: thing.end && !run.done ? finish : null,
   });
   // A long page starts at its top, not at its button.
   leave.focus({ preventScroll: true });
 }
 
-function lockCard(thing) {
+// The page is in pieces. It counts as read once they lie in place.
+function tornCard(thing, isNew) {
+  const page = board(() => [prose(thing.text), picture(thing)].flat().filter(Boolean), thing.id, {
+    placed: run.seen["p" + thing.id],
+    click(placed) {
+      run.seen["p" + thing.id] = placed;
+      cue("click");
+      keep(true);
+    },
+    done() {
+      run.seen["t" + thing.id] = 1;
+      keep(true);
+      cue("paper");
+      setTimeout(() => page.isConnected && dialog.open && card(thing, isNew), 700);
+    },
+  });
+  show([...heading(thing), h("p", { class: "step" }, "Drag the pieces onto the page."), page], { then: thing.end && !run.done ? finish : null, kind: "locked" });
+  page.lay();
+}
+function lockCard(thing, wake = false) {
   const lock = thing.lock;
   const waiting = thing.all ? needsOf(mission, thing).filter((n) => n.why === "all" && !opened(n.id)).length : 0;
   if (waiting) {
@@ -509,15 +576,23 @@ function lockCard(thing) {
   const told = () => lock.kind !== "item" && (run.hints[thing.id] || 0) >= tiers.length;
   const say = h("p", { class: "say", role: "status" });
   const hintBox = h("div", { class: "hints", role: "status" });
-  const at = questions.map((q, i) => (q.key.startsWith(thing.id + ":") ? i : -1)).filter((i) => i >= 0);
+  if (thing.gate && !state.gate) return gateCard(thing, state, say);
+  const at = numbersOf(thing);
   const mark = (i, right, first) => {
     // An answer that was shown isn't one they worked out.
     if (told()) first = false;
     const kept = run.results[at[i]];
     run.results[at[i]] = { first: kept ? kept.first && right && first : right && first, right };
   };
+  const machine = DEVICES.includes(lock.kind);
+  const byHand = machine && store.get("maker-buttons") !== "1";
   const body = lockBody(thing, {
     state,
+    wake,
+    hands: byHand,
+    width: Math.min(860, innerWidth * 0.94) - (innerWidth < 620 ? 36 : 64),
+    sound: cue,
+    hunt: () => startHunt(thing),
     items: (lock.needs || []).map((id) => ({ name: thingOf(mission, id)?.gives || "An item", have: opened(id) })),
     answered: (i, first, missed = false) => {
       mark(i, !missed, first);
@@ -564,15 +639,14 @@ function lockCard(thing) {
     waitOut();
   }
   function waitOut() {
-    const inputs = [...body.querySelectorAll("button, input")];
-    inputs.forEach((el) => (el.disabled = true));
+    body.inert = true;
     const tick = () => {
       if (!body.isConnected) return;
       const left = Math.ceil((state.wait - run.time) / 1000);
       say.className = "say bad";
       say.textContent = left > 0 ? `Look for a clue. You can try again in ${left} seconds.` : "";
       if (left > 0) return setTimeout(tick, 400);
-      inputs.forEach((el) => (el.disabled = false));
+      body.inert = false;
     };
     tick();
   }
@@ -594,7 +668,6 @@ function lockCard(thing) {
     keep(true);
   };
   paintHints();
-  const pages = notes();
   show(
     [
       ...heading(thing),
@@ -602,13 +675,203 @@ function lockCard(thing) {
       body,
       say,
       hintBox,
-      h("div", { class: "row foot" }, hint, voice.button(() => textOf(article))),
-      pages.length ? h("details", { class: "book" }, h("summary", {}, `Notebook (${pages.length})`), pages) : null,
+      h("div", { class: "row foot" }, hint, voice.button(() => textOf(article)), machine && (body.classList.contains("hands") || !byHand) && swap()),
+      book(),
     ],
-    { kind: "locked" },
+    { kind: "locked" + (body.classList.contains("hands") ? " wide" : "") },
   );
   if (state.wait > run.time) waitOut();
-  if (!matchMedia("(pointer: coarse)").matches) body.querySelector("input, .answer:not([disabled])")?.focus();
+  if (!matchMedia("(pointer: coarse)").matches) body.querySelector("input, canvas, .answer:not([disabled])")?.focus({ preventScroll: true });
+  function swap() {
+    return h("button", { type: "button", onclick: () => (store.set("maker-buttons", byHand ? "1" : ""), lockCard(thing)) }, byHand ? "Use buttons" : "Work it by hand");
+  }
+}
+// This lock's places in the list of questions. gate: its first questions.
+const numbersOf = (thing, gate = false) => questions.map((q, i) => (q.key.startsWith(thing.id + ":") && /:g\d+$/.test(q.key) === gate ? i : -1)).filter((i) => i >= 0);
+// Questions first. Then the lock itself comes up, ready to be worked.
+function gateCard(thing, state, say) {
+  const at = numbersOf(thing, true);
+  state.first ||= {};
+  const body = lockBody(
+    { id: thing.id + "g", lock: { kind: "choice", questions: thing.gate } },
+    {
+      state: state.first,
+      answered(i, first, missed = false) {
+        const kept = run.results[at[i]];
+        const right = !missed;
+        run.results[at[i]] = { first: kept ? kept.first && right && first : right && first, right };
+        if (right) say.textContent = "";
+        keep(true);
+      },
+      right() {
+        state.gate = true;
+        keep(true);
+        cue("unlock");
+        lockCard(thing, true);
+      },
+      wrong(words, given, why) {
+        say.className = "say bad" + (why ? " why" : "");
+        say.textContent = words;
+        cue("wrong");
+      },
+    },
+  );
+  show([...heading(thing), h("p", { class: "step" }, thing.gate.length > 1 ? "Answer these questions to reach the lock." : "Answer this question to reach the lock."), body, say, h("div", { class: "row foot" }, voice.button(() => textOf(article))), book()], { kind: "locked" });
+  if (!matchMedia("(pointer: coarse)").matches) body.querySelector(".answer:not([disabled])")?.focus();
+}
+
+// ---- Find it in the room ---------------------------------------------------
+// The card closes and the player hangs tags on the room's own objects.
+let hunt = null;
+const hung = new Map();
+function startHunt(thing) {
+  hunt = thing;
+  run.hunt = thing.id;
+  (run.locks[thing.id] ||= { wrong: 0 }).picks ||= [];
+  closeCard();
+  document.body.classList.add("hunting");
+  $("#hunt").hidden = false;
+  $("#hunt-ask").textContent = thing.lock.ask || nameOf(thing, stage);
+  $("#hunt-say").textContent = "";
+  paintHunt();
+}
+function endHunt(leave = false) {
+  hunt = null;
+  if (run && !leave) delete run.hunt;
+  $("#hunt").hidden = true;
+  document.body.classList.remove("hunting");
+  hung.forEach((g) => remove(live.view.scene, g));
+  hung.clear();
+  live?.view.mark();
+}
+function paintHunt() {
+  const { spots, ordered } = hunt.lock,
+    { picks, sure = [] } = run.locks[hunt.id];
+  $("#hunt-tags").replaceChildren(
+    ...spots.map((_, i) => {
+      const spot = picks[i] && spotOf(stage, picks[i]);
+      return h("li", { class: spot ? "hung" + (sure.includes(spot.id) && (!ordered || spots[i] === spot.id) ? " sure" : "") : "" }, h("b", {}, ordered ? i + 1 : spot ? "✓" : ""), spot ? h("button", { type: "button", title: "Take this tag off", onclick: () => hang("tag:" + spot.id) }, spot.name) : h("span", {}, "Select an object"));
+    }),
+  );
+  $("#hunt-check").disabled = picks.length < spots.length;
+  const want = new Map(picks.map((id, i) => [id, ordered ? i + 1 : 0]));
+  for (const [id, g] of hung)
+    if (!want.has(id) || g.userData.n !== want.get(id)) {
+      remove(live.view.scene, g);
+      hung.delete(id);
+    }
+  for (const [id, n] of want)
+    if (!hung.has(id)) {
+      const g = tag(live.view.scene, spotOf(stage, id), n);
+      g.userData.n = n;
+      hung.set(id, g);
+    }
+  live.view.mark();
+}
+function hang(name, point) {
+  const { spots } = hunt.lock,
+    state = run.locks[hunt.id];
+  const spot = name.startsWith("tag:") ? spotOf(stage, name.slice(4)) : spotAt(stage, name, point);
+  if (!spot) return name.startsWith("maker:") ? toast("Tags go on the room’s own objects.") : undefined;
+  $("#hunt-say").textContent = "";
+  if (state.picks.includes(spot.id)) {
+    state.picks = state.picks.filter((id) => id !== spot.id);
+    cue("click");
+  } else if (state.picks.length >= spots.length) {
+    if (spots.length > 1) return toast("Every tag is used. Take one off first.");
+    state.picks = [spot.id];
+    cue("paper");
+  } else {
+    state.picks = [...state.picks, spot.id];
+    cue("paper");
+  }
+  paintHunt();
+  keep(true);
+}
+function checkHunt() {
+  if (!hunt || $("#hunt-check").disabled) return;
+  const thing = hunt,
+    { lock } = thing,
+    state = run.locks[thing.id];
+  const say = $("#hunt-say");
+  if (state.wait > run.time) return void (say.textContent = `Look for a clue. You can check again in ${Math.ceil((state.wait - run.time) / 1000)} seconds.`);
+  const [i] = numbersOf(thing);
+  const told = (run.hints[thing.id] || 0) >= hintsFor(mission, thing).length - 1;
+  const kept = run.results[i];
+  const right = isRight(lock, state.picks);
+  run.results[i] = { first: right && !state.wrong && !told && (kept ? kept.first : true), right };
+  if (right) {
+    endHunt();
+    run.locks[thing.id] = { ...state, at: 0 };
+    if (lock.why) {
+      cue("unlock");
+      return show([...heading(thing), h("p", { class: "say good" }, "Correct."), prose(lock.why), h("div", { class: "row" }, h("button", { type: "button", class: "main", onclick: () => dialog.close() }, "Open"))], { then: () => release(thing) });
+    }
+    return void release(thing);
+  }
+  cue("wrong");
+  state.wrong++;
+  state.tried = true;
+  const good = state.picks.filter((id, k) => (lock.ordered ? lock.spots[k] === id : lock.spots.includes(id))).length;
+  if (state.wrong > 1 && lock.spots.length > 1) state.sure = state.picks.filter((id, k) => (lock.ordered ? lock.spots[k] === id : lock.spots.includes(id)));
+  paintHunt();
+  say.textContent = lock.spots.length > 1 ? `${good} of ${lock.spots.length} tags are right.` : "Not that one.";
+  state.tries = [...(state.tries || []), run.time].slice(-4);
+  if (state.tries.length === 4 && run.time - state.tries[0] < 40000) {
+    state.tries = [];
+    state.wait = run.time + 10000;
+  }
+  keep(true);
+}
+$("#hunt-check").onclick = () => {
+  checkHunt();
+  if (hunt) canvas.focus({ preventScroll: true });
+};
+$("#hunt-stop").onclick = () => {
+  endHunt();
+  keep(true);
+  canvas.focus({ preventScroll: true });
+};
+
+// ---- Words in the room -----------------------------------------------------
+const hasLight = () => run.open.some((id) => thingOf(mission, id)?.uv);
+function light(on) {
+  uv?.set(on);
+  document.body.classList.toggle("uv", !!on);
+  $("#uv").setAttribute("aria-pressed", String(!!on));
+}
+const rings = new Map();
+function showRing(thing) {
+  if (rings.has(thing.id)) return;
+  const from = new T.Vector3(...thing.at.eye);
+  const floor = cast(solids(live.view.scene), live.view.camera, from, from.clone().setY(from.y - 1), 3);
+  const ring = footmark(thing, floor ? floor.point.y : from.y - 1.6);
+  live.view.scene.add(ring);
+  rings.set(thing.id, ring);
+  live.view.mark();
+}
+// Looked at for a moment, painted words count as found.
+const dwell = { id: null, since: 0 };
+const face = new T.Vector3(),
+  toward = new T.Vector3();
+function reads(thing, camera) {
+  if (thing.at.look === "sight") return joined(thing, camera);
+  if (!uv.on) return false;
+  toward.set(...thing.at.p).sub(camera.position);
+  const far = toward.length();
+  if (far > 3.4 || toward.dot(face.set(...thing.at.n)) > -0.3 * far) return false;
+  return camera.getWorldDirection(face).dot(toward.divideScalar(far)) > 0.965;
+}
+function watchPaint(now, camera) {
+  if (opening || hunt) return;
+  const open = openSet();
+  const thing = mission.things.find((t) => isPaint(t) && !open.has(t.id) && props.has(t.id) && reads(t, camera));
+  if (!thing) return void (dwell.id = null);
+  if (dwell.id !== thing.id) return void ((dwell.id = thing.id), (dwell.since = now));
+  if (now - dwell.since < 550) return;
+  dwell.id = null;
+  if (thing.at.look === "ink" && !seen({ thing, point: new T.Vector3(...thing.at.p).addScaledVector(new T.Vector3(...thing.at.n), 0.05) }, camera, camera.position.distanceTo(toward.set(...thing.at.p)))) return void ((dwell.id = thing.id), (dwell.since = now + 600));
+  release(thing);
 }
 
 // ---- Notebook, hints, menu -------------------------------------------------
@@ -618,6 +881,10 @@ function notes() {
     .filter((t) => t && (t.text || t.pic || (t.lock && t.lock.kind !== "item")))
     .reverse()
     .map((t) => h("section", { class: "entry" }, h("h3", {}, nameOf(t, stage)), pageOf(t)));
+}
+function book() {
+  const pages = notes();
+  return pages.length ? h("details", { class: "book" }, h("summary", {}, `Notebook (${pages.length})`), pages) : null;
 }
 function notebook() {
   const pages = notes(),
@@ -633,15 +900,21 @@ function help() {
   if (!thing) return;
   const tiers = hintsFor(mission, thing);
   const id = "?" + thing.id;
-  run.hints[id] = 1;
+  const paint = isPaint(thing);
+  run.hints[id] = paint ? Math.min(tiers.length - 1, (run.hints[id] || 0) + 1) : 1;
+  const all = paint && run.hints[id] === tiers.length - 1;
   keep(true);
   const seenLock = run.locks[thing.id];
+  if (thing.at?.look === "sight") showRing(thing);
   show([
     h("h2", { id: "title" }, "Hint"),
     h("p", { class: "big" }, tiers[0]),
+    paint && tiers.slice(1, run.hints[id] + 1).map((t) => h("p", {}, t)),
+    thing.at?.look === "sight" && h("p", {}, "A ring on the floor now marks the place."),
     thing.lock && seenLock ? h("p", {}, "The card there has more hints.") : null,
+    paint && !all && h("p", {}, "Select Hint again to learn more."),
     h("div", { class: "row" }, h("button", { type: "button", class: "main", onclick: () => dialog.close() }, "Close")),
-  ]);
+  ], { then: all ? () => release(thing) : null });
 }
 function menu() {
   const sound = h("button", {
@@ -688,6 +961,7 @@ function menu() {
           ["Examine", "Click, or E"],
           ["Notebook", "J"],
           ["Hint", "H"],
+          ...(hasLight() ? [["UV light", "U"]] : []),
           ["Crouch", "C"],
         ].map(([a, b]) => h("tr", {}, h("th", {}, a), h("td", {}, b))),
       ),
@@ -778,6 +1052,20 @@ function makeMarks() {
     .filter((m) => m.point);
   marksBox.replaceChildren(...marks.map((m) => m.el));
 }
+// The thing whose name is showing.
+let named = null;
+// A click that met nothing at all still opens what was named under it.
+function missed(e) {
+  if (mode !== "play" || editing) return;
+  if (e.type === "keydown" ? e.code !== "KeyE" || e.repeat || dialog.open : e.target !== canvas && !document.pointerLockElement) return;
+  const { clientX: x, clientY: y } = e;
+  answered = false;
+  const go = () => setTimeout(() => !answered && !opening && !dialog.open && !hunt && named && open(named.thing), 30);
+  if (e.type === "keydown") return go();
+  addEventListener("pointerup", (up) => Math.hypot(up.clientX - x, up.clientY - y) < 7 && e.pointerType === "mouse" && go(), { once: true, capture: true });
+}
+addEventListener("pointerdown", missed, true);
+addEventListener("keydown", missed, true);
 const still = { x: 0, z: 0, since: 0, turn: 0 };
 let tested = 0,
   pause = 110;
@@ -801,12 +1089,14 @@ function drawMarks(now) {
   if (mode !== "play" || !live || document.hidden) return;
   const name = $("#aim");
   if (dialog.open) {
+    named = null;
     marksBox.hidden = name.hidden = true;
     return;
   }
-  marksBox.hidden = !mission.marks;
   const camera = live.view.camera,
     p = camera.position;
+  watchPaint(now, camera);
+  marksBox.hidden = !mission.marks || !!hunt;
   if (Math.hypot(p.x - still.x, p.z - still.z) > 0.02) {
     still.x = p.x;
     still.z = p.z;
@@ -846,7 +1136,8 @@ function drawMarks(now) {
     tested = performance.now();
     pause = Math.max(110, (tested - now) * 5);
   }
-  const label = best && mission.marks ? placeOf(best.thing, stage) : "";
+  named = mission.marks && !hunt ? best : null;
+  const label = named ? placeNow(named.thing, stage) : "";
   if (name.textContent !== label) name.textContent = label;
   name.hidden = !label;
 }
@@ -855,9 +1146,13 @@ requestAnimationFrame(drawMarks);
 // ---- Controls --------------------------------------------------------------
 $("#notes").onclick = notebook;
 $("#help").onclick = help;
+$("#uv").onclick = () => (light(!uv.on), canvas.focus({ preventScroll: true }));
 $("#pause").onclick = menu;
 addEventListener("keydown", (e) => {
-  if (mode === "play" && e.code === "KeyH" && !dialog.open && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) help();
+  if (mode !== "play" || dialog.open || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.code === "KeyH") help();
+  if (e.code === "KeyU" && hasLight()) light(!uv.on);
+  if (e.code === "Enter" && hunt && e.target.tagName !== "BUTTON") checkHunt();
 });
 let toasting;
 function toast(text) {
@@ -879,12 +1174,21 @@ window.play = {
   get marks() { return marks; },
   get mode() { return mode; },
   open: (id) => open(thingOf(mission, id)),
-  // Stand where this thing can be reached, looking at it.
+  hang,
+  interact,
+  get props() { return props; },
+  get hunting() { return hunt?.id; },
+  // Stand where this thing, or this object, can be reached, looking at it.
   goTo(id) {
-    const thing = thingOf(mission, id),
+    const thing = thingOf(mission, id) ?? { spot: id },
       spot = thing.spot && spotOf(stage, thing.spot),
       { camera, player } = live.view;
-    const stand = spot ? spot.stand : standFor(thing.at.p, thing.at.n, { cells: flood(live, { ...player }), objects: solids(live.view.scene), camera, eye: camera.position.y });
+    if (thing.at?.eye) {
+      Object.assign(player, { feet: 0 }, aimAt([thing.at.eye[0], thing.at.eye[2]], thing.at.p, thing.at.eye[1]));
+      live.view.mark();
+      return true;
+    }
+    const stand = spot ? spot.stand : standFor(thing.at.p, thing.at.n, { cells: flood(live, { ...player }), objects: solids(live.view.scene), camera, eye: camera.position.y }, thing.at?.look === "device" ? (thing.at.turn ?? 0) : null);
     if (!stand) return false;
     Object.assign(player, { feet: 0 }, aimAt(stand, spot ? spot.look : thing.at.p, camera.position.y));
     live.view.mark();

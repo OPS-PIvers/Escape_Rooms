@@ -994,7 +994,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   let flurry = 0;
   scene.traverse(o => { if (o.isMesh && o.name === "window") o.layers.enable(5); });
   function snowfall(now) {
-    if (reduce.matches || now - flurry < (low ? 120 : 30) || camera.position.x < -5.6) return;
+    // Under the Room Maker's UV light the windows stay dark.
+    if (scene.userData.uv || reduce.matches || now - flurry < (low ? 120 : 30) || camera.position.x < -5.6) return;
     sight.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     lens.setFromProjectionMatrix(sight);
     if (!openings.some(box => lens.intersectsBox(box))) return;
@@ -1219,6 +1220,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     parts,
     camera,
     scene,
+    renderer,
     // For tests: draw once now, even with the loop idle.
     draw() {
       orient();

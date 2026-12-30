@@ -975,5 +975,6 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     parts,
     camera,
     scene,
+    renderer,
   };
 }

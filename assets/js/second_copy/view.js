@@ -842,6 +842,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     parts,
     camera,
     scene,
+    renderer,
     // Shows every gallery until the next frame, to measure them.
     seeAll: () => seeFrom.all(),
     // For tests: draw once now, even with the loop idle, and with every
