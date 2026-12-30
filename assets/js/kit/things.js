@@ -56,7 +56,7 @@ const CSS = `
 #carry-text .read-aloud{display:inline-flex;align-items:center;gap:7px;width:auto;margin-top:4px}
 #carry-text .read-aloud svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
 @media (pointer:coarse){#carry{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 58px);transform:none;left:auto;right:12px;flex-direction:column;align-items:flex-end;max-width:52vw}#carry kbd{display:none}#carry button{min-height:44px}#carry-text{bottom:auto;top:max(12px,env(safe-area-inset-top));left:12px;transform:none;width:min(44vw,420px);font-size:15px}}
-@media (pointer:coarse) and (orientation:portrait){#carry-text{top:auto;bottom:210px;width:calc(100vw - 24px)}}
+@media (pointer:coarse) and (orientation:portrait){#carry{top:calc(max(12px,env(safe-area-inset-top)) + 100px)}#carry-text{top:auto;bottom:210px;width:calc(100vw - 24px)}}
 `;
 
 export async function carry({
@@ -279,9 +279,13 @@ export async function carry({
     t.box.getCenter(mid);
     if (turned) {
       // Up close: in the middle of the view, turned by the mouse.
-      const clear = words.hidden ? 0.72 : clamp(words.offsetTop / innerHeight, 0.3, 1);
+      // On a phone held sideways the words stand to the left, not below.
+      const beside = !words.hidden && words.offsetTop < innerHeight * 0.25;
+      const clear = words.hidden ? 0.72 : beside ? 0.84 : clamp(words.offsetTop / innerHeight, 0.3, 1);
       const half = Math.tan((camera.fov * Math.PI) / 360);
       const fit = (t.size * 1.08) / (half * clear);
+      const right = beside ? words.offsetLeft + words.offsetWidth : 0;
+      const middle = beside ? (right + innerWidth - bar.offsetWidth - 12) / innerWidth - 1 : 0;
       const wide = (t.size * 1.22) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
       holdQ.setFromEuler(euler.set(turned.pitch, turned.yaw, 0, "XYZ"));
       turnY.setFromEuler(euler.set(...show, "XYZ"));
@@ -289,7 +293,8 @@ export async function carry({
       holdP.copy(mid).applyQuaternion(holdQ).negate();
       const away = Math.max(0.17, fit, wide);
       holdP.z -= away;
-      holdP.y += away * half * (1 - clear - 0.05);
+      holdP.y += beside ? 0 : away * half * (1 - clear - 0.05);
+      holdP.x += away * half * camera.aspect * middle;
       return;
     }
     holdQ.setFromEuler(euler.set(...(hold.turn ?? [0.12, -0.35, 0.04]), "XYZ"));

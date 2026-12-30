@@ -133,6 +133,25 @@ Sizes are measured bounds (width × depth × height, metres, Z up). **Placement*
 
 Whole-wall assemblies, useful as layout examples rather than for reuse: `room.py::architecture`, `desk.py::furniture`, `hall.py::south`, `records.py::west`, `vault.py::east`, `quay.py::quay`, `passage.py::passage` (the cable gallery), `playable.py::build` (the whole set in order).
 
+## Things to hold (`art/kit/props/handheld.py`)
+
+Small props made to be seen from 20 cm. All stand on z = 0 with the front to −Y, and `art/things/stage.py` exports them one by one for the carry kit (see [things/README.md](things/README.md)).
+
+| Prop | Function | Notes |
+|---|---|---|
+| Reading glass | `magnifying_glass(r)` | The lens is live: `kit/mirror.js::lensGlass` |
+| Rocker blotter | `rocker_blotter(lines)` | Prints its lines backwards |
+| Shaving mirror | `shaving_mirror(r)` | The glass is live and reflects the room: `kit/mirror.js::looking` |
+| Counter balance | `scale_base`, `scale_beam`, `scale_pan` | Swings in `archiveThings.js::balance` |
+| Brass weights, stamped bar | `brass_weight(pounds)`, `sample_bar(stamp)` | Weights are true to size |
+| Horseshoe magnet, its iron bar, twine | `horseshoe_magnet`, `magnet_keeper`, `magnet_line`, `twine_ball` | |
+| Dinner pail, lid, padlock, tagged key | `dinner_pail`, `dinner_pail_lid`, `small_padlock`, `tagged_key` | The lid hinges at the back |
+| Camping lantern, door, D battery | `camp_lantern`, `camp_lantern_door`, `battery_d` | The globe is live |
+| Stapler, tape, mug, duck, tea tin | `stapler`, `tape_dispenser`, `coffee_mug`, `rubber_duck`, `tea_tin` | |
+| Shadow sculpture | `shadow_sculpture()` | Its shadow reads KAY from `SCULPTURE_LAMP` only. If the table's things move, keep that line clear |
+| Test lamps, stand, spot board, grating | `gas_lamp(letter)`, `lamp_holder`, `test_board`, `hand_grating` | Tube, spots and film are live |
+| Rocks, streak tile, tray, touch table | `hand_rock(kind)`, `streak_plate`, `specimen_tray(names)`, `touch_table` | |
+
 ## Power-cut props (`art/kit/props/emergency.py`)
 
 Built for the media center's blackout. Thumbnails are in `art/catalog/media/shots/`. Their lights are baked only into the dark half of a switched set (see `art/media_center/README.md`, The power cut).

@@ -63,10 +63,19 @@ export const dress = {
 // from eight places across it, each once per pixel (its own stencil bit), and
 // the edges soften the further a strip stands from the wall.
 const TAPS = 8;
+// How much of the lantern's light the table itself keeps from a point on the
+// wall: the edge is worked out, not laid down in steps.
+const UNDER = `float under(vec3 p,vec3 l){
+  float t=(l.y-${SCULPTURE[1].toFixed(3)})/max(.0001,l.y-p.y);
+  if(p.y>=l.y||t>=1.)return 0.;
+  vec2 x=mix(l.xz,p.xz,t);
+  float e=.004+.03*(1.-t);
+  return smoothstep(-e,e,x.x-(${TABLE.x0.toFixed(3)}))*smoothstep(-e,e,${TABLE.x1.toFixed(3)}-x.x)*smoothstep(-e,e,x.y-(${TABLE.z0.toFixed(3)}));
+}
+// The light, and so its shadow, dies away along the wall.
+float near(vec3 on,vec4 wall){return smoothstep(0.,.5,min(min(on.x-wall.x,wall.y-on.x),on.y-wall.z));}
+`;
 function shadows(sculpture) {
-  // The table's own edge throws one too, and everything lower is inside it.
-  const top = new T.PlaneGeometry(TABLE.x1 - TABLE.x0, TABLE.z1 - TABLE.z0).rotateX(-Math.PI / 2);
-  const under = new T.Matrix4().makeTranslation((TABLE.x0 + TABLE.x1) / 2, SCULPTURE[1] - 0.004, (TABLE.z0 + TABLE.z1) / 2);
   const group = new T.Group();
   const lamp = { value: new T.Vector3() },
     depth = { value: 0 };
@@ -96,22 +105,37 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(on.xy,z,1.);
 }`,
       fragmentShader: `uniform vec4 wall;uniform float depth;uniform vec3 lamp;varying vec3 on;
-void main(){
+${UNDER}void main(){
   if(on.z<.02||on.x<wall.x||on.x>wall.y||on.y<wall.z||on.y>wall.w)discard;
-  gl_FragColor=vec4(vec3(pow(1.-depth,1./${TAPS}.)),1.);
+  vec3 p=vec3(on.xy,${WALL.z.toFixed(3)});
+  float d=depth*near(p,wall),c=under(p,lamp);
+  // Where the table's shadow lies already, only the rest is taken.
+  gl_FragColor=vec4(vec3(pow((1.-d)/(1.-d*c),1./${TAPS}.)),1.);
 }`,
     });
-    for (const geometry of [sculpture.geometry, top]) {
-    const mesh = new T.Mesh(geometry, material);
-    if (geometry === top) mesh.matrix.copy(under);
-    mesh.userData.table = geometry === top;
+    const mesh = new T.Mesh(sculpture.geometry, material);
     mesh.matrixAutoUpdate = false;
     mesh.frustumCulled = false;
     mesh.renderOrder = 2 + k * 0.01;
     mesh.raycast = () => {};
     group.add(mesh);
-    }
   }
+  const table = new T.Mesh(
+    new T.PlaneGeometry(WALL.x1 - WALL.x0, SCULPTURE[1] + 0.02 - WALL.y0),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { lamp, depth, wall: { value: new T.Vector4(WALL.x0, WALL.x1, WALL.y0, WALL.y1) } },
+      vertexShader: "varying vec3 at;void main(){vec4 p=modelMatrix*vec4(position,1.);at=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",
+      fragmentShader: `uniform vec4 wall;uniform float depth;uniform vec3 lamp;varying vec3 at;
+${UNDER}void main(){gl_FragColor=vec4(0.,0.,0.,depth*near(at,wall)*under(at,lamp));}`,
+    }),
+  );
+  table.position.set((WALL.x0 + WALL.x1) / 2, (SCULPTURE[1] + 0.02 + WALL.y0) / 2, WALL.z + 0.0035);
+  table.renderOrder = 1.9;
+  table.raycast = () => {};
+  table.userData.table = true;
+  group.add(table);
   group.visible = false;
   return { group, lamp, depth };
 }
@@ -128,10 +152,12 @@ function tableShade(lamp) {
     fragmentShader: `uniform vec3 lamp;uniform float ink;varying vec2 at;
 float keep(vec2 cup,float r){
   vec2 way=lamp.xz-at;
+  // Only on the far side of it, and never in a hard line across its middle.
+  float past=smoothstep(0.,r,dot(cup-at,normalize(lamp.xz-cup)));
   float t=dot(cup-at,way)/dot(way,way);
   if(t<0.||t>1.)return 0.;
   float off=length(at+way*t-cup),soft=.004+.035*length(at-cup)/max(.08,length(cup-lamp.xz));
-  return(1.-smoothstep(r-soft*.6,r+soft,off))/(1.+3.*dot(at-cup,at-cup));
+  return past*(1.-smoothstep(r-soft*.6,r+soft,off))/(1.+3.*dot(at-cup,at-cup));
 }
 void main(){
   float light=1.;

@@ -133,9 +133,9 @@ for (const id of Object.keys(spectra))
       new T.ShaderMaterial({
         transparent: true,
         uniforms: { on: { value: 0 }, tint: { value: new T.Vector3(...spectra[id].tint) } },
-        vertexShader: "varying vec3 v;varying vec3 n;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*p;}",
+        vertexShader: "varying vec3 v;varying vec3 n;varying float h;void main(){vec4 p=modelViewMatrix*vec4(position,1.);h=position.y;v=-p.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*p;}",
         fragmentShader:
-          "uniform float on;uniform vec3 tint;varying vec3 v;varying vec3 n;void main(){float f=abs(dot(normalize(v),normalize(n)));float g=smoothstep(.03,.0,abs(normalize(n).x+.55))+.5*smoothstep(.02,.0,abs(normalize(n).x-.72));vec3 hot=mix(tint,vec3(1.,.95,.8),.16*smoothstep(.35,1.,f));gl_FragColor=vec4(mix(vec3(.5,.55,.56)+.45*g,hot,on),mix(min(1.,.07+.75*pow(1.-f,2.)+.7*g),mix(1.,.82,f),on));\n#include <colorspace_fragment>\n}",
+          "uniform float on;uniform vec3 tint;varying float h;varying vec3 v;varying vec3 n;void main(){float f=abs(dot(normalize(v),normalize(n)));float g=smoothstep(.03,.0,abs(normalize(n).x+.55))+.5*smoothstep(.02,.0,abs(normalize(n).x-.72));vec3 hot=mix(tint,vec3(1.,.95,.8),.3*smoothstep(.5,1.,f))*mix(.5,1.08,smoothstep(.049,.026,abs(h)));gl_FragColor=vec4(mix(vec3(.5,.55,.56)+.45*g,hot,on),mix(min(1.,.07+.75*pow(1.-f,2.)+.7*g),mix(1.,.82,f),on));\n#include <colorspace_fragment>\n}",
       }),
     );
     tube.position.y = 0.082;
