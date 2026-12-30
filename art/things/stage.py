@@ -34,7 +34,6 @@ def rock(kind):
 
         look, sheet, metres = {
             "hematite": ("ore_dark_picture", "tex_rock_face.jpg", 0.3),
-            "taconite": ("taconite_picture", "tex_strata.jpg", 0.12),
             "limestone": ("strata", "tex_strata.jpg", 0.3),
         }[kind]
         h.hand_rock(kind, getattr(F, look), (*atlas.uv2(sheet), metres))
@@ -43,7 +42,7 @@ def rock(kind):
 
 class Things(Rules):
     # Photographs on the museum's second picture sheet (second_copy/stage.py).
-    kinds = {"Dark ore picture": 6.3, "Taconite picture": 6.3, "Strata picture": 6.3}
+    kinds = {"Dark ore picture": 6.3, "Strata picture": 6.3}
     fill = (1, 1, 1, 2.5)
     occlusion = (0.11, 0, 0.35)
     finest = 0.000004
@@ -85,6 +84,7 @@ ROOMS = {
     },
     "lesson": {
         "magnet": h.horseshoe_magnet,
+        "keeper": h.magnet_keeper,
         "twine": h.twine_ball,
         "line": h.magnet_line,
         "key": h.tagged_key,
@@ -101,6 +101,7 @@ ROOMS = {
     },
     "media": {
         "lantern": h.camp_lantern,
+        "lantern-door": h.camp_lantern_door,
         "cell1": h.battery_d,
         "cell2": h.battery_d,
         "stapler": h.stapler,
@@ -125,7 +126,7 @@ ROOMS = {
     },
     "second_copy": {
         "hematite": rock("hematite"),
-        "taconite": rock("taconite"),
+        "taconite": lambda: h.hand_rock("taconite"),
         "agate": lambda: h.hand_rock("agate"),
         "limestone": rock("limestone"),
         "magnet": h.bar_magnet,

@@ -31,13 +31,13 @@ const patch = (ring) =>
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -6,
-    uniforms: { span: { value: new T.Vector2() }, corner: { value: 0.01 }, soft: { value: 0.02 }, ink: { value: new T.Vector4(0, 0, 0, 0.6) } },
+    uniforms: { span: { value: new T.Vector2() }, corner: { value: 0.01 }, soft: { value: 0.02 }, ink: { value: new T.Vector4(0, 0, 0, 0.6) }, off: { value: new T.Vector2() }, limb: { value: new T.Vector4() }, bend: { value: 0 } },
     vertexShader: "varying vec2 at;void main(){at=position.xy*vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader:
-      "uniform vec2 span;uniform float corner;uniform float soft;uniform vec4 ink;varying vec2 at;void main(){vec2 q=abs(at)-span+corner;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-corner;" +
+      "uniform vec2 span;uniform vec2 off;uniform vec4 limb;uniform float bend;uniform float corner;uniform float soft;uniform vec4 ink;varying vec2 at;void main(){vec2 q=abs(at-off)-span+corner;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-corner;if(limb.z>0.){q=abs(at-limb.xy)-limb.zw+bend;d=min(d,length(max(q,0.))+min(max(q.x,q.y),0.)-bend);}" +
       (ring
         ? "float w=max(.0012,fwidth(d));float a=1.-smoothstep(0.,w,abs(d-.006)-.0011);gl_FragColor=vec4(ink.rgb,ink.a*(a+.1*step(d,.006)));}"
-        : "float a=1.-smoothstep(-soft*.55,soft,d);gl_FragColor=vec4(ink.rgb,ink.a*a*a);}"),
+        : "float a=1.-smoothstep(-soft*.55,soft,d);float touch=step(soft,.04)*(1.-smoothstep(-.0005,.0045,d));gl_FragColor=vec4(ink.rgb,ink.a*max(.72*a*a,touch));}"),
   });
 
 const CSS = `
@@ -50,6 +50,8 @@ const CSS = `
 #carry kbd{font:600 12px system-ui,sans-serif;opacity:.75;margin-right:7px}
 #carry-label{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);z-index:3;padding:6px 12px;border-radius:7px;background:rgba(14,13,12,.74);color:#f8f3e8;font:500 14px/1.35 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
 #carry-text{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 54px);transform:translateX(-50%);z-index:3;box-sizing:border-box;width:min(92vw,520px);padding:14px 18px;border-radius:10px;background:rgba(14,13,12,.93);color:#f8f3e8;font:400 16px/1.5 system-ui,sans-serif}
+#hud.studying #focus{display:none}
+@media not all and (pointer:coarse){#hud.carrying #toast{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 54px)}#hud.studying #toast{visibility:hidden}}
 #carry-text p{margin:0 0 6px}
 #carry-text .read-aloud{display:inline-flex;align-items:center;gap:7px;width:auto;margin-top:4px}
 #carry-text .read-aloud svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
@@ -108,6 +110,12 @@ export async function carry({
     shadow.renderOrder = 1;
     shadow.raycast = () => {};
     scene.add(shadow);
+    // What it stands on, which for a rock or a mug is less than its width.
+    const base = new T.Box3(),
+      at = new T.Vector3();
+    const corners = own.geometry.attributes.position;
+    const near = box.min.y + Math.min(0.012, (box.max.y - box.min.y) * 0.25);
+    for (let i = 0; i < corners.count; i++) if (corners.getY(i) < near) base.expandByPoint(at.fromBufferAttribute(corners, i));
     const solid = [];
     group.traverse((m) => {
       if (!m.isMesh) return;
@@ -125,7 +133,7 @@ export async function carry({
       if (m.userData.here) (m.material.uniforms.here.value = light), (m.material.uniforms.keyed.value = keyed);
     });
     things.set(def.id, {
-      def, group, shadow, light, keyed, solid, box,
+      def, group, shadow, light, keyed, solid, box, base,
       radius: Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2,
       size: box.getSize(new T.Vector3()).length() / 2,
       goal: null, // moving to: { position, quaternion }
@@ -237,9 +245,9 @@ export async function carry({
     lightAt(at.x, at.y, at.z, Math.min(0.1, t.radius * 0.7), t.glow);
     if (now) t.light.copy(t.glow);
     // Its shadow on whatever it stands on.
-    const w = t.box.max.x - t.box.min.x, d = t.box.max.z - t.box.min.z, h = Math.min(0.12, t.box.max.y);
-    const soft = 0.008 + h * 0.2;
-    t.box.getCenter(mid).applyQuaternion(quaternion);
+    const w = t.base.max.x - t.base.min.x, d = t.base.max.z - t.base.min.z, h = Math.min(0.12, t.box.max.y);
+    const soft = 0.007 + h * 0.15;
+    t.base.getCenter(mid).applyQuaternion(quaternion);
     t.shadow.position.set(at.x + mid.x, at.y + 0.0012, at.z + mid.z);
     t.shadow.rotation.set(-Math.PI / 2, at.yaw, 0);
     t.shadow.scale.set(w + soft * 2.4, d + soft * 2.4, 1);
@@ -247,7 +255,19 @@ export async function carry({
     u.span.value.set(w / 2, d / 2);
     u.corner.value = t.def.corner ?? Math.min(w, d) * 0.42;
     u.soft.value = soft;
-    u.ink.value.w = t.def.shadow ?? 0.62;
+    // A shape of two parts, such as a glass and its handle: [x, z, half
+    // width, half depth, corner] for each, in the thing's own frame.
+    if (t.def.foot) {
+      const [a, b] = t.def.foot;
+      t.base.getCenter(mid);
+      u.off.value.set(a[0] - mid.x, mid.z - a[1]);
+      u.span.value.set(a[2], a[3]);
+      u.corner.value = a[4];
+      u.limb.value.set(b[0] - mid.x, mid.z - b[1], b[2], b[3]);
+      u.bend.value = b[4];
+      u.soft.value = Math.min(soft, 0.007);
+    }
+    u.ink.value.w = t.def.shadow ?? 0.74;
     t.shadow.visible = t.group.visible && !(s?.things[t.def.id]?.in && socketAt(s.things[t.def.id].in).noShadow);
   }
   const holdQ = new T.Quaternion(),
@@ -507,6 +527,8 @@ export async function carry({
   function panel() {
     bar.hidden = !held;
     words.hidden = !turned;
+    hud.classList.toggle("carrying", !!held);
+    hud.classList.toggle("studying", !!turned);
     if (!held) return;
     const { def } = things.get(held);
     nameTag.textContent = short(def);

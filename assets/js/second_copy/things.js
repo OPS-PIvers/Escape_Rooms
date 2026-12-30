@@ -17,9 +17,9 @@ export const list = [
   { id: "limestone", name: "the pale rock", home: on(-0.26, 0.17, 1.2), corner: 0.025, text: "A pale rock, light for its size, with a dusty feel." },
   { id: "hematite", name: "the dark red rock", home: on(-0.1, 0.09, 2.2), corner: 0.025, text: "A dark rock, heavier than it looks. It leaves a little red on your fingers." },
   { id: "agate", name: "the smooth rock", home: on(0.05, 0.18, 0.2), corner: 0.025, text: "A smooth rock the size of an egg, sawn flat on one side and polished." },
-  { id: "magnet", name: "the bar magnet", home: on(0.18, 0.08, 0.5), corner: 0.004, shadow: 0.4, show: [0.9, 0, 0], hold: { turn: [0.8, -0.4, 0] }, text: "A bar magnet, for finding iron.\nHold it to a rock." },
-  { id: "tile", name: "the streak tile", home: on(0.33, 0.17, -0.2), corner: 0.004, shadow: 0.35, show: [1.2, 0, 0], hold: { turn: [0.95, -0.3, 0.05] }, text: "A tile of unglazed white china. Drag a rock across it and look at the color of the line.\nThe streak tells you more than the outside of the rock does." },
-  { id: "lens", name: "the magnifying glass", home: on(0.46, 0.12, 0.25), corner: 0.03, shadow: 0.22, show: [Math.PI / 2, 0, 0], hold: { turn: [1.15, 0.1, 0.35], y: 0.42 }, text: "A magnifying glass for looking at the grain of a rock." },
+  { id: "magnet", name: "the bar magnet", home: on(0.18, 0.08, 0.5), corner: 0.004, shadow: 0.62, show: [0.9, 0, 0], hold: { turn: [0.8, -0.4, 0] }, text: "A bar magnet, for finding iron.\nHold it to a rock." },
+  { id: "tile", name: "the streak tile", home: on(0.33, 0.17, -0.2), corner: 0.004, shadow: 0.6, show: [1.2, 0, 0], hold: { turn: [0.95, -0.3, 0.05] }, text: "A tile of unglazed white china. Drag a rock across it and look at the color of the line.\nThe streak tells you more than the outside of the rock does." },
+  { id: "lens", name: "the magnifying glass", home: on(0.46, 0.12, 0.25), corner: 0.03, shadow: 0.5, foot: [[0, -0.075, 0.05, 0.05, 0.05], [0, 0.035, 0.007, 0.061, 0.006]], show: [Math.PI / 2, 0, 0], hold: { turn: [1.15, 0.1, 0.35], y: 0.42 }, text: "A magnifying glass for looking at the grain of a rock." },
 ];
 export const sockets = rocks.map((id, k) => ({
   id: "tray-" + id,
@@ -27,7 +27,6 @@ export const sockets = rocks.map((id, k) => ({
   takes: (rock) => rocks.includes(rock),
   at: [TRAY[0] + ((k - 1.5) * 0.62) / 4, TOP + 0.008, TRAY[2] - 0.012, 0.3],
   reach: 0.07,
-  noShadow: true,
   verb: "Set it in the tray",
   right: (rock) => rock === id,
 }));
@@ -61,7 +60,23 @@ const tests = {
 // The marks the rocks have left on the tile.
 const STREAK = { hematite: [0.42, 0.1, 0.06], taconite: [0.2, 0.2, 0.21], limestone: [0.97, 0.97, 0.95] };
 const lines = {};
+// The sheen of the sawn, polished face: it slides as the stone turns.
+const SHEEN = {
+  transparent: true,
+  depthWrite: false,
+  blending: T.AdditiveBlending,
+  vertexShader: "varying vec3 n;varying vec3 v;varying vec2 q;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;n=normalMatrix*vec3(position.xy*7.,1.);q=uv*2.-1.;gl_Position=projectionMatrix*p;}",
+  fragmentShader:
+    "varying vec3 n;varying vec3 v;varying vec2 q;void main(){vec3 N=normalize(n),V=normalize(v),r=reflect(-V,N);float a=dot(r,normalize(vec3(-.35,.5,.8)));float shine=.55*smoothstep(.9,.985,a)+.14*smoothstep(.2,.95,a)+.4*pow(1.-max(0.,dot(N,V)),3.);gl_FragColor=vec4(vec3(1.,.97,.92)*shine*(1.-smoothstep(.7,1.,length(q)))*.3,1.);\n#include <colorspace_fragment>\n}",
+};
 export const dress = {
+  agate(group) {
+    const face = new T.Mesh(new T.CircleGeometry(1, 64).scale(0.0357, 0.028, 1), new T.ShaderMaterial(SHEEN));
+    face.position.set(0, 0.0292, 0);
+    face.rotation.x = -0.5;
+    face.translateZ(0.0012);
+    group.add(face);
+  },
   lens(group) {
     const glass = lensGlass(0.043);
     glass.rotation.x = -Math.PI / 2;

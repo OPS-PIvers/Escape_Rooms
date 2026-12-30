@@ -65,7 +65,7 @@ const rooms = {
       await use("lantern");
       assert.equal((await state()).cells.length, 2);
       await take("lantern");
-      await put([-7.42, 0.74, 0.5]);
+      await put([-7.2, 0.74, 0.5]);
       const s = await state();
       assert.deepEqual(s.things.lantern, { in: "spot" });
       assert.equal(s.shadowRead, true);

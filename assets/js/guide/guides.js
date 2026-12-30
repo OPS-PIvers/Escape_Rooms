@@ -103,7 +103,7 @@ window.GUIDES = {
       ["Return the cup", "Put the cup on Walter’s old desk. Two endings need it."],
       ["Look behind the clock", "Climb onto the teacher’s desk to reach a hidden photograph."],
       ["Play the class record", "Use the gramophone in the boiler room before going back up."],
-      ["Open Walter’s dinner pail", "Take the horseshoe magnet from the teacher’s desk and the ball of twine from the table in the library, and tie them together. In the cellar, lower the magnet down the floor drain to bring up a key. The key opens the blue pail on the workbench."],
+      ["Open Walter’s dinner pail", "Take the horseshoe magnet from the teacher’s desk and the ball of twine from the table in the library, and tie them together. In the cellar, lift the grate and lower the magnet down the floor drain to bring up a key. The key opens the blue pail on the workbench."],
     ],
     endings: [
       ["Friends Whatever Happens", "Find the photograph behind the clock and put the cup on Walter’s desk. Keep or seal the scorecard."],

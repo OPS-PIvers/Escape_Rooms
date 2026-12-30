@@ -9,6 +9,7 @@ not modelled here. The game adds it, because the baked set has no clear glass.
 """
 
 from math import cos, pi, sin, tau
+from pathlib import Path
 from random import Random
 
 from mathutils import Vector, noise
@@ -30,9 +31,11 @@ from studio import (
     ivory,
     lathe,
     linen,
+    made_of,
     material,
     mesh,
     oak,
+    obj,
     paper,
     ring,
     steel,
@@ -45,12 +48,16 @@ flat = (pi / 2, 0, 0)
 side = (0, pi / 2, 0)
 up = (0, 0, 0)
 
+FONTS = Path(__file__).resolve().parents[3] / "assets/second_copy/fonts"
+HAND = str(FONTS / "Kalam-Regular.ttf")  # a quick, plain hand
+SCRIPT = str(FONTS / "PetitFormalScript-Regular.ttf")  # a clerk's copperplate
+
 nickel = material("Nickel plate", "b9b6ae", 0.17, 0.96, speckle=18)
 gunmetal = material("Gunmetal bar", "a07a45", 0.33, 0.9, speckle=30, micro=260)
 bare_lead = material("Bare lead", "5f6468", 0.55, 0.55, speckle=26)
 weight_brass = material("Weight brass", "a87b34", 0.36, 0.86, speckle=26, micro=240)
 blotting = material("Blotting felt", "d9c3b4", 0.95, speckle=60)
-blot_ink = material("Blotted ink", "2b3358", 0.8)
+blot_ink = material("Blotted ink", "4b5170", 0.85)
 magnet_red = material("Magnet enamel", "9c2219", 0.38, 0.1, coat=0.35)
 jute = material("Jute hawser", "a98652", 0.9, speckle=70, micro=300)
 pail_blue = material("Pail lacquer", "38506a", 0.4, 0.25, speckle=22, coat=0.25)
@@ -62,7 +69,7 @@ soft_black = material("Soft grip rubber", "17181a", 0.78)
 clear_grey = material("Lantern grey", "8e9296", 0.4, 0.2)
 cell_body = material("Cell wrapper lacquer", "1a1b1e", 0.3, 0.2, coat=0.4)
 cell_gold = material("Cell copper lacquer", "b06a2c", 0.3, 0.55, coat=0.4)
-stapler_grey = material("Stapler lacquer", "23262b", 0.32, 0.2, coat=0.35)
+stapler_grey = material("Stapler lacquer", "2f343c", 0.24, 0.15, coat=0.55)
 tape_clear = material("Tape roll", "c9c5a8", 0.24, coat=0.4)
 mug_glaze = material("Mug china glaze", "22395f", 0.2, coat=0.5)
 mug_inside = material("Mug china white", "e6e3da", 0.2, coat=0.5)
@@ -109,7 +116,7 @@ def rocker_blotter(lines=(), length=0.145, width=0.07, R=0.17):
         box(s * (half - 0.002), 0, arc(half) + 0.006, 0.006, width + 0.002, 0.013, brass, 0.0012)
     box(0, 0, top + 0.004, length + 0.006, width + 0.006, 0.008, ebony, 0.002)
     box(0, 0, top + 0.0085, length - 0.012, width - 0.012, 0.002, brass, 0.0006)
-    lathe(0, 0, top + 0.009, [(0, 0), (0.014, 0), (0.0145, 0.002), (0.008, 0.006), (0.0068, 0.013), (0.013, 0.02), (0.0165, 0.028), (0.0145, 0.036), (0.008, 0.0405), (0, 0.0415)], ebony, 40)
+    lathe(0, 0, top + 0.009, [(0, 0), (0.014, 0), (0.0145, 0.002), (0.008, 0.006), (0.0068, 0.013), (0.013, 0.02), (0.0165, 0.028), (0.0145, 0.036), (0.0125, 0.0382), (0.0095, 0.0402), (0.005, 0.0413), (0, 0.0415)], ebony, 72)
     ring(0, 0, top + 0.0105, 0.0145, 0.0012, brass, n=40)
     # Lines run across the block, so each lies level on its curve.
     pitch = 0.0235
@@ -120,7 +127,7 @@ def rocker_blotter(lines=(), length=0.145, width=0.07, R=0.17):
             # Seen from below. Turned this way round, not mirrored by the turn:
             # scale -1 across the line is what makes it read backwards.
             with group(rot=(0, 0, pi / 2), scale=(1, 1, 1)):
-                text(line, 0, 0, 0, 0.0148, blot_ink, "Serif-Italic", rot=up, spacing=1.0)
+                text(line, 0, 0, 0, 0.0112, blot_ink, SCRIPT, rot=up, spacing=1.0)
 
 
 def shaving_mirror(r=0.078):
@@ -159,9 +166,9 @@ def brass_weight(pounds=1):
     """A shop's bell weight, its size true to its load (brass, 8.4 g/cc)."""
     r = 0.0235 * pounds ** (1 / 3)
     h = r * 1.42
-    lathe(0, 0, 0, [(0, 0), (r - 0.0012, 0), (r, 0.0015), (r, h * 0.62), (r - 0.0012, h * 0.68), (r * 0.72, h * 0.86), (r * 0.42, h * 0.95), (r * 0.27, h * 1.0), (r * 0.24, h * 1.1), (r * 0.4, h * 1.18), (r * 0.46, h * 1.28), (r * 0.4, h * 1.38), (r * 0.2, h * 1.43), (0, h * 1.44)], weight_brass, 64)
+    lathe(0, 0, 0, [(0, 0), (r - 0.0012, 0), (r, 0.0015), (r, h * 0.62), (r - 0.0012, h * 0.68), (r * 0.72, h * 0.86), (r * 0.42, h * 0.95), (r * 0.27, h * 1.0), (r * 0.24, h * 1.1), (r * 0.4, h * 1.18), (r * 0.46, h * 1.28), (r * 0.4, h * 1.38), (r * 0.2, h * 1.43), (0, h * 1.44)], weight_brass, 112)
     ring(0, 0, h * 0.6, r, 0.0007, aged, n=56)
-    text(str(pounds), 0, -r - 0.0002, h * 0.33, r * 0.6, ink, "Serif-Bold")
+    text(str(pounds) + " LB", 0, -r - 0.0002, h * 0.33, r * 0.42, ink, "Serif-Bold")
 
 
 def scale_base():
@@ -219,7 +226,7 @@ def scale_pan(r=0.1, drop=0.27):
 
 # --- The Last Lesson --------------------------------------------------------------
 def horseshoe_magnet():
-    """A classroom magnet lying flat, poles toward -Y, with its keeper bar."""
+    """A classroom magnet lying flat, poles toward -Y."""
     R, w, t = 0.033, 0.0095, 0.0115
     path = [(-R, -0.062)] + [(-R, -0.05 + 0.05 * k / 4) for k in range(5)]
     path += [(-R * cos(a), R * sin(a)) for a in (pi * k / 22 for k in range(1, 22))]
@@ -241,9 +248,13 @@ def horseshoe_magnet():
     # Bare steel poles.
     for s in (-1, 1):
         box(s * R, -0.0695, t / 2, 2 * w - 0.0006, 0.018, t - 0.0006, steel, 0.0014)
-    box(0, -0.0845, t / 2, 2 * (R + w) - 0.002, 0.0115, 0.0095, iron, 0.0016)
     for s, c in ((-1, "N"), (1, "S")):
         text(c, s * R, -0.044, t + 0.0003, 0.011, ivory, "Sans-Bold", rot=up)
+
+
+def magnet_keeper():
+    """The soft iron bar that lies across the magnet's poles in its box."""
+    box(0, -0.0845, 0.00575, 0.083, 0.0115, 0.0095, iron, 0.0016)
 
 
 def twine_ball(r=0.041, seed=4):
@@ -294,6 +305,8 @@ def dinner_pail():
         rows[k] = rrect(w + 2 * grow, d + 2 * grow, 0.033 + grow, 7, z)
     rows += [rrect(w, d, 0.033, 7, h), rrect(w - 0.003, d - 0.003, 0.0315, 7, h), rrect(w - 0.004, d - 0.004, 0.031, 7, h - 0.004), rrect(w - 0.004, d - 0.004, 0.031, 7, 0.006), rrect(w - 0.02, d - 0.02, 0.024, 7, 0.004)]
     loft(rows, pail_blue, name="Pail")
+    # What the janitor wrote, under the lock.
+    text("key went down floor drain, June ’47", 0, -d / 2 - 0.0003, 0.0185, 0.0112, ivory, HAND)
     # The hasp's lower half and the ears for the bail.
     box(0, -d / 2 - 0.002, 0.083, 0.02, 0.0024, 0.03, steel, 0.0006)
     ring(0, -d / 2 - 0.0068, 0.092, 0.005, 0.0011, steel, side, n=24)
@@ -315,7 +328,7 @@ def dinner_pail_lid():
     for s in (-1, 1):
         box(s * 0.056, c + 0.004, 0.0066, 0.012, 0.016, 0.0024, steel, 0.0006)
     box(0, -d - 0.0015, -0.011, 0.0165, 0.0022, 0.03, steel, 0.0006)
-    text("W. PRUITT", 0, c + 0.034, 0.0055, 0.0135, ivory, "Sans-Bold", rot=up)
+    text("W. PRUITT", 0, c - 0.0385, 0.0055, 0.0125, ivory, "Sans-Bold", rot=up)
 
 
 def small_padlock():
@@ -355,8 +368,8 @@ def camp_lantern():
     clear globe (radius 0.041 between z = 0.062 and 0.152) and its glow are
     the game's. The battery door faces -Y."""
     lathe(0, 0, 0, [(0, 0), (0.054, 0), (0.0565, 0.003), (0.0565, 0.011), (0.055, 0.0135), (0, 0.0135)], soft_black, 64)
-    lathe(0, 0, 0.0132, [(0, 0), (0.0535, 0), (0.0535, 0.034), (0.051, 0.0415), (0.0445, 0.0468), (0.0445, 0.0488), (0, 0.0488)], lantern_body, 72)
-    lathe(0, 0, 0, [(0, 0.1525), (0.0445, 0.1525), (0.0445, 0.155), (0.0515, 0.16), (0.053, 0.1665), (0.0485, 0.1755), (0.034, 0.1825), (0.018, 0.1855), (0, 0.186)], lantern_body, 72)
+    lathe(0, 0, 0.0132, [(0, 0), (0.0535, 0), (0.0535, 0.034), (0.0531, 0.037), (0.0518, 0.0403), (0.0496, 0.0433), (0.0468, 0.0457), (0.0445, 0.0468), (0.0445, 0.0488), (0, 0.0488)], lantern_body, 72)
+    lathe(0, 0, 0, [(0, 0.1525), (0.0445, 0.1525), (0.0445, 0.155)] + [tuple(q)[:2] for q in spline([(0.0505, 0.1585), (0.053, 0.1655), (0.049, 0.1748), (0.0345, 0.1822), (0.018, 0.1853), (0.004, 0.186)], 8, False)] + [(0, 0.186)], lantern_body, 112)
     ring(0, 0, 0.1575, 0.0502, 0.0016, soft_black, n=64)
     for k in range(4):
         a = pi / 4 + k * pi / 2
@@ -375,10 +388,42 @@ def camp_lantern():
     swept(spline([(-0.027, 0, 0.2265), (0, 0, 0.2315), (0.027, 0, 0.2265)], 8, False), 0.0062, soft_black, 16)
     # Switch and battery door.
     cyl(0, 0.0545, 0.036, 0.0075, 0.005, soft_black, flat, n=28)
-    with group((0, -0.0522, 0.034)):
-        box(0, 0, 0, 0.037, 0.0052, 0.027, soft_black, 0.0022)
-        for k in range(4):
-            box(0, -0.003, -0.0068 + 0.0045 * k, 0.018, 0.0012, 0.0016, clear_grey, 0.0004)
+    # The battery bay: a dark opening round the front, its rim, and the
+    # springs and plates at the back of it.
+    curved_panel(0.0537, 0.0541, 0.0165, 0.0425, 0.62, cell_body)
+    for z in (0.0158, 0.0432):
+        curved_panel(0.053, 0.0562, z - 0.0011, z + 0.0011, 0.66, soft_black)
+    for q in (-1, 1):
+        with group(rot=(0, 0, q * 0.64)):
+            curved_panel(0.053, 0.0562, 0.0148, 0.0442, 0.022, soft_black)
+        with group(rot=(0, 0, q * 0.31)), group((0, -0.0544, 0.0295)):
+            cyl(0, 0, 0, 0.0092, 0.0008, nickel, flat, n=40)
+            for k in range(3):
+                ring(0, -0.0006 - 0.0005 * k, 0, 0.007 - 0.0021 * k, 0.0006, brass, flat, n=36)
+    curved_panel(0.0538, 0.055, 0.0165, 0.0425, 0.012, soft_black)
+
+
+def curved_panel(r0, r1, z0, z1, half, m, bevel=0.0004):
+    """A piece of a drum's wall about the Z axis, facing -Y: from radius r0 to
+    r1 and z0 to z1, `half` radians to each side."""
+    n = max(4, int(half * 40))
+    rings = []
+    for i in range(n + 1):
+        a = -pi / 2 - half + 2 * half * i / n
+        prof = [(r0, z0), (r1 - bevel, z0), (r1, z0 + bevel), (r1, z1 - bevel), (r1 - bevel, z1), (r0, z1)]
+        rings.append([(q * cos(a), q * sin(a), z) for q, z in prof])
+    loft(rings, m, name="Curved panel")
+
+
+def camp_lantern_door():
+    """The lantern's battery door, shut, its hinge along X at the origin (which
+    is at 0, -0.055, 0.0158 on the lantern)."""
+    with group((0, 0.055, -0.0158)):
+        curved_panel(0.0564, 0.0584, 0.0168, 0.0438, 0.625, lantern_body, 0.0007)
+        for k in range(5):
+            curved_panel(0.0582, 0.0591, 0.0245 + 0.0034 * k, 0.0259 + 0.0034 * k, 0.24, soft_black, 0.0003)
+        curved_panel(0.0582, 0.0602, 0.0408, 0.0432, 0.09, soft_black, 0.0005)
+    cyl(0, -0.0012, 0, 0.0014, 0.03, soft_black, side, n=18)
 
 
 def battery_d():
@@ -393,22 +438,65 @@ def battery_d():
 
 
 def stapler():
-    """A full-strip desk stapler, its nose toward -X."""
-    rows = []
-    for x, w, z0, z1 in ((-0.09, 0.024, 0.001, 0.0055), (-0.0875, 0.03, 0, 0.007), (-0.05, 0.035, 0, 0.0075), (0.05, 0.036, 0, 0.0085), (0.078, 0.034, 0, 0.012), (0.083, 0.028, 0.001, 0.011)):
-        rows.append([(x, y, (z0 + z1) / 2 + z) for y, z in ((p[0], p[1]) for p in rrect(w, z1 - z0, 0.0024, 4))])
-    loft(rows, soft_black, name="Stapler foot")
-    box(-0.074, 0, 0.0082, 0.014, 0.012, 0.0016, nickel, 0.0004)
-    with group((0.07, 0, 0.022), rot=(0, 0.115, 0)):
-        box(-0.072, 0, 0.0022, 0.156, 0.0155, 0.0105, nickel, 0.001)
-        rows = []
-        for x, w, z0, z1 in ((-0.158, 0.018, 0.007, 0.0135), (-0.1545, 0.0215, 0.0035, 0.0175), (-0.12, 0.024, 0.004, 0.0225), (-0.05, 0.025, 0.004, 0.0245), (0.0, 0.025, -0.001, 0.021), (0.013, 0.022, -0.006, 0.014), (0.0155, 0.018, -0.004, 0.0105)):
-            rows.append([(x, y, (z0 + z1) / 2 + z) for y, z in ((p[0], p[1]) for p in rrect(w, z1 - z0, 0.0048, 5))])
-        loft(rows, stapler_grey, name="Stapler arm")
-        box(-0.148, 0, 0.0015, 0.0075, 0.0205, 0.0125, nickel, 0.001)
-    for s in (-1, 1):
-        cyl(0.066, s * 0.0125, 0.0215, 0.0048, 0.0032, nickel, flat, n=24)
-        box(0.066, s * 0.0108, 0.0145, 0.018, 0.0014, 0.017, nickel, 0.0005)
+    """A full-strip desk stapler, its nose toward -X: a rubber-shod foot with
+    a steel anvil, the staple magazine, and a rounded cover over it."""
+    def side_on(outline, width, m, bevel, name):
+        # A side view (x, z) given a width, its edges rounded over.
+        n = 10
+        P = [Vector(q) for q in outline]
+        rings = []
+        for sign, order in ((-1, range(n + 1)), (1, range(n, -1, -1))):
+            for k in order:
+                a = k / n * pi / 2
+                inset, y = bevel * (1 - sin(a)), sign * (width / 2 - bevel * (1 - cos(a)))
+                ring_ = []
+                for i, q in enumerate(P):
+                    e, f = (q - P[i - 1]).normalized(), (P[(i + 1) % len(P)] - q).normalized()
+                    t = (e + f).normalized()
+                    ring_.append((q.x - t.y * inset, y, q.y + t.x * inset))
+                rings.append(ring_)
+        loft(rings, m, name=name)
+
+    # The foot, rubber below and lacquer above, tapered to a round nose.
+    def sole(grow, z):
+        out = []
+        for k in range(41):
+            a = pi / 2 + pi * k / 40
+            out.append((-0.078 + (0.0145 + grow) * cos(a), (0.0155 + grow) * sin(a), z))
+        for k in range(41):
+            a = -pi / 2 + pi * k / 40
+            out.append((0.074 + (0.011 + grow) * cos(a), (0.0185 + grow) * sin(a), z))
+        return out
+    loft([sole(-0.0012, 0), sole(0, 0.0006), sole(0, 0.0032), sole(-0.0006, 0.0036)], soft_black, name="Stapler sole")
+    loft([sole(-0.0009, 0.0034), sole(-0.0007, 0.0062), sole(-0.0012, 0.0072), sole(-0.0024, 0.0078)], stapler_grey, name="Stapler foot")
+    # The anvil, with the two hollows that fold a staple's legs.
+    box(-0.0755, 0, 0.0081, 0.017, 0.0165, 0.0012, nickel, 0.0004)
+    for q in (-1, 1):
+        box(-0.0765, q * 0.0034, 0.00875, 0.0026, 0.0052, 0.0003, soft_black, 0)
+    # The hinge block and its pin.
+    for q in (-1, 1):
+        with group((0, q * 0.0118, 0), rot=flat):
+            cheek = [(0.05, 0.0072), (0.0808, 0.0072)] + [(0.0715 + 0.0072 * cos(a), 0.0255 + 0.0072 * sin(a)) for a in (pi * k / 30 for k in range(-3, 34))]
+            plate(cheek, 0.0014, nickel, bevel=0.0003)
+        cyl(0.0715, q * 0.0142, 0.0255, 0.0034, 0.0028, steel, flat, n=40, b=0.0009)
+    with group((0.0715, 0, 0.0255), rot=(0, 0.1, 0)):
+        # The magazine: a steel channel, its lips turned in over the staples.
+        for q in (-1, 1):
+            box(-0.0765, q * 0.0066, -0.0068, 0.153, 0.0011, 0.0098, nickel, 0.0003)
+        box(-0.0765, 0, -0.0113, 0.153, 0.0132, 0.0011, nickel, 0.0003)
+        box(-0.153, 0, -0.0064, 0.0016, 0.0143, 0.0112, nickel, 0.0004)
+        box(-0.1, 0, -0.0042, 0.095, 0.0104, 0.006, steel, 0.0003)
+        # The cover, domed along its length and rolled down over the nose.
+        top = spline([(0.0085, 0.0035), (0.004, 0.0105), (-0.02, 0.0142), (-0.07, 0.0146), (-0.12, 0.012), (-0.147, 0.0072), (-0.1545, 0.0035), (-0.1575, -0.0005)], 14, False)
+        under = [(-0.158, -0.0032), (-0.1555, -0.0052), (-0.146, -0.0046), (-0.05, -0.0018), (0.0, -0.0022), (0.0072, -0.0012)]
+        side_on(([tuple(q)[:2] for q in top] + under)[::-1], 0.0205, stapler_grey, 0.0048, "Stapler cover")
+        # A strip of label tape down one side, and the maker's plate.
+        for q in (-1, 1):
+            with group((-0.072, q * 0.01035, 0.0052), rot=(0, 0, 0 if q < 0 else pi)):
+                box(0, 0, 0, 0.074, 0.0004, 0.0074, ivory, 0)
+                text("PROPERTY OF THE LIBRARY", 0, -0.0003, 0, 0.0046, ink, "Sans-Bold")
+    # The spring that lifts the arm again.
+    swept([(0.047 + 0.0042 * cos(a), 0.0042 * sin(a), 0.0078 + 0.0062 * a / (5 * tau)) for a in (k / 14 * tau for k in range(71))], 0.0005, nickel, 6)
 
 
 def tape_dispenser():
@@ -434,48 +522,102 @@ def coffee_mug(glaze=None, words=""):
     glaze = glaze or mug_glaze
     lathe(0, 0, 0, [(0, 0.0028), (r - 0.009, 0.0028), (r - 0.008, 0), (r - 0.0045, 0), (r - 0.001, 0.0035), (r, 0.009), (r, h - 0.003), (r - 0.0016, h)], glaze, 72)
     lathe(0, 0, 0, [(r - 0.0016, h), (r - 0.0036, h - 0.0012), (r - 0.0042, h - 0.004), (r - 0.0042, 0.012), (r - 0.009, 0.0062), (0, 0.0058)], mug_inside, 72)
-    path = spline([(r - 0.003, 0, h - 0.018), (r + 0.014, 0, h - 0.0145), (r + 0.0285, 0, h - 0.0285), (r + 0.0295, 0, h - 0.047), (r + 0.0185, 0, 0.027), (r - 0.003, 0, 0.0195)], 7, False)
+    path = spline([(r - 0.003, 0, h - 0.018), (r + 0.014, 0, h - 0.0145), (r + 0.0285, 0, h - 0.0285), (r + 0.0295, 0, h - 0.047), (r + 0.0185, 0, 0.027), (r - 0.003, 0, 0.0195)], 14, False)
     rings = []
     P = [Vector(p) for p in path]
     for i, p in enumerate(P):
         d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
         n = Vector((d.z, 0, -d.x))
-        rings.append([tuple(p + n * 0.0042 * cos(q) + Vector((0, 0.0072 * sin(q), 0))) for q in (k * tau / 16 for k in range(16))])
+        rings.append([tuple(p + n * 0.0042 * cos(q) + Vector((0, 0.0072 * sin(q), 0))) for q in (k * tau / 28 for k in range(28))])
     loft(rings, glaze, name="Mug handle")
     for k, line in enumerate(words.split("|") if words else ()):
         text(line, 0, -r - 0.0003, h * 0.62 - 0.0165 * k, 0.0128, mug_inside, "Sans-Bold")
 
 
 def rubber_duck():
-    """A yellow bath duck: every media center has one by the keyboard."""
-    skin = material("Duck lacquer", "e0a816", 0.4, coat=0.3)
-    beak = material("Duck beak lacquer", "cf5a1a", 0.42, coat=0.3)
-    n = 28
-    rings = []
-    for x, w, z0, z1 in ((-0.031, 0.004, 0.026, 0.0295), (-0.028, 0.02, 0.014, 0.0305), (-0.021, 0.038, 0.004, 0.031), (-0.008, 0.049, 0.0, 0.0315), (0.008, 0.049, 0.0, 0.031), (0.02, 0.037, 0.0035, 0.0285), (0.0275, 0.018, 0.0095, 0.0245), (0.0305, 0.004, 0.0165, 0.0195)):
-        rings.append([(x, w / 2 * cos(a), (z0 + z1) / 2 + (z1 - z0) / 2 * sin(a)) for a in (k * tau / n for k in range(n))])
-    loft(rings, skin, name="Duck")
-    ball(0.0125, 0, 0.0415, 0.0162, 0.0155, 0.0158, skin, n=32)
-    ball(0.0288, 0, 0.0392, 0.0068, 0.0076, 0.0022, beak, n=20)
-    ball(0.0278, 0, 0.0372, 0.005, 0.006, 0.0016, beak, n=20)
+    """A yellow bath duck, moulded in one skin: every media center has one by
+    the keyboard."""
+    skin = material("Duck lacquer", "e3aa14", 0.26, coat=0.55)
+    beak = material("Duck beak lacquer", "d2591a", 0.42, coat=0.3)
+    white = material("Duck eye lacquer", "eeeae0", 0.35, coat=0.3)
+
+    def blob(p, c, r):
+        q = Vector(((p.x - c[0]) / r[0], (p.y - c[1]) / r[1], (p.z - c[2]) / r[2]))
+        return (q.length - 1) * min(r)
+
+    def join(a, b, k):
+        h = max(k - abs(a - b), 0) / k
+        return min(a, b) - h * h * k / 4
+
+    def cast(field, centre, m, name, n=112, rows=80, far=0.07):
+        """The skin of a shape that can all be seen from its `centre`."""
+        c = Vector(centre)
+        rings = []
+        for j in range(1, rows):
+            t = pi * j / rows
+            ring_ = []
+            for i in range(n):
+                a = i * tau / n
+                d = Vector((sin(t) * cos(a), sin(t) * sin(a), -cos(t)))
+                lo, hi = 0.0, far
+                for _ in range(22):
+                    mid = (lo + hi) / 2
+                    if field(c + d * mid) < 0:
+                        lo = mid
+                    else:
+                        hi = mid
+                ring_.append(tuple(c + d * lo))
+            rings.append(ring_)
+        loft(rings, m, name=name)
+
+    def body(p):
+        q = Vector((p.x, abs(p.y), p.z))
+        d = blob(q, (-0.002, 0, 0.0175), (0.031, 0.0245, 0.0175))
+        d = join(d, blob(q, (-0.0275, 0, 0.0285), (0.0085, 0.0075, 0.0055)), 0.02)
+        d = join(d, blob(q, (0.0125, 0, 0.0435), (0.0165, 0.0157, 0.0158)), 0.0075)
+        # A wing pressed into each flank, its tip turned up at the back.
+        d = join(d, blob(q, (-0.0065, 0.0205, 0.0205), (0.0155, 0.0052, 0.0088)), 0.0022)
+        d = join(d, blob(q, (-0.0195, 0.0195, 0.0255), (0.0065, 0.0038, 0.0042)), 0.005)
+        return max(d, 0.0008 - p.z)
+
+    cast(body, (0.004, 0, 0.026), skin, "Duck")
+
+    def bill(p):
+        q = Vector((p.x, abs(p.y), p.z))
+        # Wide and turned up at the tip, with a line where it opens.
+        lift = 0.0022 * ((q.x - 0.027) / 0.011) ** 2 if q.x > 0.027 else 0
+        d = blob(Vector((q.x, q.y, q.z - lift)), (0.0315, 0, 0.0405), (0.0088, 0.0082, 0.0034))
+        d = join(d, blob(q, (0.0275, 0, 0.0412), (0.0058, 0.0066, 0.0052)), 0.004)
+        return d + 0.0007 * max(0.0, 1 - abs(q.z - lift - 0.0401) / 0.0006)
+
+    cast(bill, (0.0305, 0, 0.0405), beak, "Duck bill", 96, 72, 0.02)
     for s in (-1, 1):
-        ball(0.0238, s * 0.0085, 0.0455, 0.0024, 0.002, 0.0027, ink, n=16)
-        with group((-0.006, s * 0.0215, 0.0205), rot=(0, 0.25, 0)):
-            ball(0, 0, 0, 0.0145, 0.0055, 0.0088, skin, n=24)
+        with group((0.0218, s * 0.0121, 0.0478), rot=(0, 0, s * 0.92)):
+            ball(0.0002, 0, 0, 0.0021, 0.0034, 0.0042, white, n=40)
+            ball(0.0011, -s * 0.0004, -0.0002, 0.0018, 0.0023, 0.003, ink, n=36)
+            ball(0.0027, -s * 0.0010, 0.0010, 0.0004, 0.0006, 0.0007, white, n=16)
 
 
 # --- Afterlight ------------------------------------------------------------------
 def gas_lamp(letter="A"):
     """A discharge lamp on a bakelite foot with a carrying ring. The glowing
-    tube (radius 0.0085, z = 0.036 to 0.128) is the game's."""
+    tube (radius 0.0085, z = 0.033 to 0.131) is the game's."""
     lathe(0, 0, 0, [(0, 0), (0.031, 0), (0.0325, 0.002), (0.0325, 0.011), (0.03, 0.0145), (0.0165, 0.019), (0.0145, 0.026), (0.0145, 0.034), (0, 0.034)], bakelite, 56)
-    ring(0, 0, 0.0062, 0.0325, 0.0009, nickel, n=56)
+    ring(0, 0, 0.0128, 0.0312, 0.0008, nickel, n=56)
     lathe(0, 0, 0, [(0, 0.13), (0.0125, 0.13), (0.0135, 0.132), (0.0135, 0.142), (0.0105, 0.146), (0, 0.1465)], nickel, 40)
     for s in (-1, 1):
-        cyl(s * 0.0175, 0, 0.082, 0.0014, 0.108, nickel, n=14)
-        ball(s * 0.0175, 0, 0.136, 0.0026, 0.0026, 0.0026, nickel, n=16)
-        box(s * 0.0155, 0, 0.1385, 0.0065, 0.0046, 0.0022, nickel, 0.0005)
+        cyl(s * 0.0175, 0, 0.0775, 0.0014, 0.119, nickel, n=14)
+        cyl(s * 0.0175, 0, 0.0195, 0.0027, 0.004, nickel, n=20)
+        ball(s * 0.0175, 0, 0.1385, 0.0026, 0.0026, 0.0026, nickel, n=16)
+        box(s * 0.0155, 0, 0.1362, 0.0075, 0.0046, 0.0024, nickel, 0.0005)
     ring(0, 0, 0.1555, 0.0095, 0.0014, nickel, flat, n=32)
+    # Inside the glass: a narrow bore between two metal electrodes.
+    for z0, z1 in ((0.034, 0.05), (0.13, 0.114)):
+        up_ = 1 if z1 > z0 else -1
+        cyl(0, 0, (z0 + z1) / 2, 0.0009, abs(z1 - z0), nickel, n=14)
+        with group((0, 0, z1), rot=(0 if up_ > 0 else pi, 0, 0)):
+            lathe(0, 0, 0, [(0, 0), (0.0044, 0), (0.0046, 0.0004), (0.0046, 0.0086), (0.0042, 0.009), (0.0038, 0.0086), (0.0038, 0.001), (0, 0.001)], nickel, 36)
+        ring(0, 0, z0 + up_ * 0.003, 0.0072, 0.0009, ivory, n=36)
     for s in (-1, 1):
         cyl(s * 0.0092, 0.0, -0.0015, 0.0022, 0.004, brass, n=16)
     box(0, -0.0318, 0.0062, 0.0155, 0.0018, 0.0085, ivory, 0.0004)
@@ -502,19 +644,24 @@ def lamp_holder():
 
 def round_text(label, r, z, size, m, style="Serif-Bold", pitch=0.72):
     """Type printed round an upright tin or can of radius `r`, facing front."""
-    step = size * pitch / r
-    for k, ch in enumerate(label):
-        a = (k - (len(label) - 1) / 2) * step
+    # Each letter takes its own width, so an I does not leave a hole.
+    wide = lambda ch: {"I": 0.6, " ": 0.75, "M": 1.2, "W": 1.25, "O": 1.08, "D": 1.06, "S": 0.88, "E": 0.95, "T": 0.95}.get(ch, 1.0)
+    whole, at = sum(map(wide, label)), 0.0
+    for ch in label:
+        a = (at + wide(ch) / 2 - whole / 2) * size * pitch / r
+        at += wide(ch)
         if ch != " ":
             with group((0, 0, z), rot=(0, 0, a)):
                 text(ch, 0, -r - 0.00012, 0, size, m, style)
 
 
 def tea_tin():
-    """An empty tea tin with a paper label and gold bands."""
+    """A tea tin, its lid on, with a paper label and gold bands."""
     from . import boiler_room
     r = 0.05
     boiler_room.tin(r)
+    # The lid, a hand's breadth of tin that slips over the neck.
+    lathe(0, 0, 0.0985, [(r - 0.001, 0), (r + 0.0016, 0), (r + 0.0018, 0.0008), (r + 0.0018, 0.0205), (r + 0.0006, 0.0225), (r - 0.003, 0.0228), (r - 0.006, 0.0212), (0, 0.0212)], boiler_room.tin_green, 72)
     for z in (0.0375, 0.0825):
         lathe(0, 0, z, [(r - 0.0004, -0.0011), (r + 0.0002, -0.0011), (r + 0.0002, 0.0011), (r - 0.0004, 0.0011)], brass, 48)
     round_text("DOCKSIDE", r, 0.0725, 0.0105, ink)
@@ -533,7 +680,8 @@ def hand_grating():
             box(sx * (w - b) / 2, 0, 0.0045, b, d - 2 * b + 0.001, 0.009, bakelite, 0.0016)
         for sx in (-1, 1):
             for sy in (-1, 1):
-                cyl(sx * 0.0295, sy * 0.0228, 0.0092, 0.0021, 0.0012, brass, n=18)
+                cyl(sx * 0.0295, sy * 0.0228, 0.0092, 0.0022, 0.0012, brass, n=32, b=0.0003)
+                box(sx * 0.0295, sy * 0.0228, 0.00978, 0.0036, 0.0005, 0.0002, soft_black, 0, rot=(0, 0, 0.7 * sx + sy))
         text("300 LINES / MM", 0, -0.0228, 0.00925, 0.0039, ivory, "Sans-Bold", rot=up)
     with group((0, 0.0285, 0.0046), rot=flat):
         lathe(0, 0, 0, [(0, -0.001), (0.0058, -0.001), (0.0064, 0.004), (0.0046, 0.008), (0.0046, 0.012), (0.0078, 0.017), (0.0092, 0.04), (0.0088, 0.064), (0.0064, 0.074), (0, 0.0755)], bakelite, 32)
@@ -558,7 +706,7 @@ def specimen_tray(names, w=0.62, d=0.2):
     """An oak tray with one felt-lined place for each named rock, a printed
     label in front of each. Places are at x = (k - (n-1)/2) * w/n, z = 0.008."""
     n = len(names)
-    felt = material("Tray felt", "23402f", 0.95, speckle=50)
+    felt = material("Tray felt", "4a7a58", 0.95, speckle=50)
     box(0, 0, 0.003, w, d, 0.006, oak, 0.001)
     box(0, 0.026, 0.0072, w - 0.02, d - 0.072, 0.0018, felt, 0.0004)
     for s in (-1, 1):
@@ -566,10 +714,11 @@ def specimen_tray(names, w=0.62, d=0.2):
         box(s * (w / 2 - 0.005), 0, 0.0125, 0.01, d - 0.019, 0.025, oak, 0.0016)
     for k in range(1, n):
         box((k - n / 2) * w / n, 0.02, 0.0125, 0.007, d - 0.06, 0.0235, oak, 0.0012)
-    with group((0, -d / 2 + 0.036, 0.0125), rot=(0.62, 0, 0)):
+    with group((0, -d / 2 + 0.034, 0.0262), rot=(0.62, 0, 0)):
         for k, name in enumerate(names):
             x = (k - (n - 1) / 2) * w / n
             box(x, 0, 0, w / n - 0.012, 0.034, 0.0024, linen, 0.0004)
+            box(x, 0, -0.0095, w / n - 0.01, 0.036, 0.0168, oak, 0.001)
             for j, line in enumerate(name):
                 text(line, x, 0.0072 - 0.0135 * j, 0.0014, 0.0115 if j == 0 else 0.0078, ink, "Serif-Bold" if j == 0 else "Serif-Regular", rot=up)
 
@@ -584,25 +733,61 @@ def hand_rock(kind="hematite", m=None, wrap=None):
     if kind == "hematite":
         specimen(0.043, 5, m or material("Hematite iron", "4a2a26", 0.42, 0.55, speckle=24, micro=200), wrap=wrap, detail=5, cuts=12)
     elif kind == "taconite":
-        specimen(0.044, 12, m or material("Taconite slate", "34363b", 0.62, 0.2, speckle=60, micro=300), 0.78, wrap=wrap, detail=5, cuts=10)
+        banded(specimen(0.044, 12, m or material("Taconite slate", "7d8288", 0.6, 0.12, speckle=70, micro=320), 0.78, wrap=wrap, detail=5, cuts=10))
     elif kind == "limestone":
         specimen(0.045, 31, m or material("Limestone plaster", "c9a869", 0.93, speckle=60, micro=300), 0.74, wrap=wrap, detail=5, cuts=9, worn=0.12)
     else:
         agate_half()
 
 
-def agate_half(r=0.04):
+def banded(rock, seed=3):
+    """Cuts thin dark beds of iron through a rock, straight across every break,
+    the way taconite was laid down on a sea floor."""
+    import bmesh
+
+    dark = material("Taconite iron band", "44474d", 0.42, 0.45, speckle=40, micro=260)
+    rng = Random(seed)
+    lean = Vector((0.2, 0.12, 1)).normalized()
+    bm = bmesh.new()
+    bm.from_mesh(rock.data)
+    beds, z = [], -0.004
+    while z < 0.09:
+        z += rng.choice((0.0022, 0.0034, 0.005, 0.0074))
+        thick = rng.choice((0.0004, 0.0006, 0.0009, 0.0016))
+        beds.append((z, z + thick))
+        z += thick
+    for bed in beds:
+        for level in bed:
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=lean * level, plane_no=lean, dist=1e-7)
+    # The beds are an object of their own: the exporter reads one finish each.
+    marked = bm.faces.layers.int.new("bed")
+    for f in bm.faces:
+        at = f.calc_center_median().dot(lean)
+        f[marked] = int(any(a < at < b for a, b in beds))
+    for mat, wanted in ((None, 0), (dark, 1)):
+        part = bm.copy()
+        layer = part.faces.layers.int["bed"]
+        bmesh.ops.delete(part, geom=[f for f in part.faces if f[layer] != wanted], context="FACES")
+        geo = rock.data if mat is None else made_of(mat)
+        part.to_mesh(geo)
+        part.free()
+        if mat is not None:
+            obj("Iron beds", geo, (0, 0, 0))
+    bm.free()
+
+
+def agate_half(r=0.034):
     """A lake agate split across: a rind worn round, and bands of red, orange
     and white one inside the other on the polished face, which leans to -Y."""
     rind = material("Agate rind slate", "6a4636", 0.72, speckle=50)
-    bands = [
-        material("Agate red glaze", "6f2a1c", 0.14, coat=0.45),
-        material("Agate cream glaze", "cdb795", 0.14, coat=0.45),
-        material("Agate rust glaze", "93522f", 0.14, coat=0.45),
-        material("Agate smoke glaze", "9a8376", 0.14, coat=0.45),
-        material("Agate white glaze", "ddd2c0", 0.14, coat=0.45),
-        material("Agate dark glaze", "43211a", 0.14, coat=0.45),
-    ]
+    # The colours run into each other from one coat to the next, with a hard
+    # line here and there where the water changed.
+    key = ("5a2018", "8f3a20", "b4683a", "d9c4a2", "e9e2d4", "a98a78", "6f2a1c", "3b1a16")
+    shades = []
+    for a, b in zip(key, key[1:] + key[:1]):
+        for t in (0, 1 / 3, 2 / 3):
+            mix = "".join("%02x" % round(int(a[c : c + 2], 16) * (1 - t) + int(b[c : c + 2], 16) * t) for c in (0, 2, 4))
+            shades.append(material("Agate %d glaze" % len(shades), mix, 0.1, coat=0.6))
     n = 96
 
     def edge(a, k):
@@ -618,13 +803,18 @@ def agate_half(r=0.04):
             s, z = cos(t) ** 0.8, -r * 0.95 * sin(t)
             rings.append([(1.17 * r * s * edge(a, 1) * cos(a) * (1 + 0.03 * noise.noise(Vector((cos(a) * 3, sin(a) * 3, z * 90)))), r * s * edge(a, 1) * sin(a), z) for a in (i * tau / n for i in range(n))][::-1])
         loft(rings[:-1] + [[(0.02 * x, 0.02 * y, z) for x, y, z in rings[-1]]], rind, name="Agate rind")
-        k, j, rng = 0.965, 0, Random(8)
-        while k > 0.07:
-            z = 0.00002 + 0.00005 * j
-            # The bands close in on a point off to one side.
-            off, up_ = 0.012 * (0.965 - k), -0.007 * (0.965 - k)
-            loft([[(1.17 * r * edge(a, k) * cos(a) + off, r * edge(a, k) * sin(a) + up_, zz) for a in (i * tau / n for i in range(n))] for zz in (z - 0.00005, z)], bands[(5, 0, 3, 0, 2, 1, 2, 4, 3, 4, 1, 0, 2, 0, 5, 3)[j % 16]], smooth=False, name="Agate band")
-            k -= rng.choice((0.012, 0.018, 0.018, 0.028, 0.04, 0.065))
+        k, j, rng, tone = 0.97, 0, Random(8), 0.0
+        while k > 0:
+            # The bands close in on a point off to one side. Each stops where the
+            # next begins, all in one plane, so none shows through another.
+            step = min(rng.choice((0.009, 0.012, 0.016, 0.022)), k)
+            rims = []
+            for q in (k, max(k - step, 0.0)):
+                off, up_ = 0.012 * (0.965 - q), -0.007 * (0.965 - q)
+                rims.append([(1.17 * r * edge(a, q) * cos(a) + off, r * edge(a, q) * sin(a) + up_, 0.0005) for a in (i * tau / n for i in range(n))])
+            loft(rims, shades[int(tone) % len(shades)], cap=(False, False), smooth=False, name="Agate band")
+            tone += rng.choice((0.4, 0.8, 1, 1, 1, 1.6, 5)) if j % 9 else 7
+            k -= step
             j += 1
 
 
@@ -639,7 +829,7 @@ def touch_table(w=1.1, d=0.56, h=0.8, title="PLEASE TOUCH"):
         for q in (-1, 1):
             x, y = s * (w / 2 - 0.045), q * (d / 2 - 0.045)
             rows = [rrect(0.06, 0.06, 0.004, 3, z, x, y) for z in (h - 0.035, h - 0.15)] + [rrect(0.038, 0.038, 0.003, 3, 0.03, x, y)]
-            loft(rows, oak, smooth=False, name="Table leg")
+            grained(loft(rows, oak, smooth=False, name="Table leg"))
             loft([rrect(0.039, 0.039, 0.003, 3, z, x, y) for z in (0.03, 0.0)], brass, smooth=False, name="Table foot")
         box(0, s * (d / 2 - 0.045), 0.2, w - 0.1, 0.018, 0.026, oak, 0.002) if s > 0 else None
     text(title, 0, -d / 2 + 0.0335, h - 0.082, 0.034, gold, "Serif-Bold", spacing=1.25)
@@ -675,15 +865,15 @@ def word_cards():
 # --- The Ghost Print Job: a sculpture that only its shadow can read ------------------
 # Three.js numbers from assets/js/media/things.js: where the sculpture stands, the
 # lamp's glow when it stands in the right place, and the wall behind.
-SCULPTURE = (-7.57, 0.74, -0.365)
-SCULPTURE_LAMP = (-7.42, 0.847, 0.5)
+SCULPTURE = (-7.5, 0.74, -0.365)
+SCULPTURE_LAMP = (-7.2, 0.847, 0.5)
 SCULPTURE_WALL = -1.2
 # Each stroke on the wall (x from the left of the word, y above the table), its
 # thickness and how far in front of the sculpture's back edge its piece stands.
 SHADOW_STROKES = (
-    ((0.02, 0.17), (0.02, 0.50), 0.044, 0.05), ((0.035, 0.335), (0.165, 0.50), 0.042, 0.29), ((0.035, 0.335), (0.17, 0.17), 0.042, 0.16),
+    ((0.02, 0.17), (0.02, 0.50), 0.044, 0.13), ((0.035, 0.335), (0.165, 0.50), 0.042, 0.29), ((0.035, 0.335), (0.17, 0.17), 0.042, 0.16),
     ((0.225, 0.17), (0.305, 0.50), 0.042, 0.33), ((0.305, 0.50), (0.385, 0.17), 0.042, 0.02), ((0.262, 0.275), (0.350, 0.275), 0.038, 0.21),
-    ((0.425, 0.50), (0.505, 0.345), 0.042, 0.11), ((0.585, 0.50), (0.505, 0.345), 0.042, 0.25), ((0.505, 0.36), (0.505, 0.17), 0.044, 0.07),
+    ((0.425, 0.50), (0.505, 0.345), 0.042, 0.11), ((0.585, 0.50), (0.505, 0.345), 0.042, 0.25), ((0.505, 0.36), (0.505, 0.17), 0.044, 0.05),
 )
 
 
@@ -696,7 +886,7 @@ def shadow_sculpture():
     wall = SCULPTURE_WALL - cz
     box(0, 0, 0.011, w, d, 0.022, wood, 0.004)
     paints = (magnet_red, pail_blue, ivory, soft_black, steel)
-    left = -0.42  # the word's left end on the wall
+    left = -0.59  # the word's left end on the wall
     for k, ((x0, y0), (x1, y1), thick, back) in enumerate(SHADOW_STROKES):
         z = -d / 2 + 0.025 + back
         t = (lz - z) / (lz - wall)

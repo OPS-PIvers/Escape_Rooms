@@ -22,7 +22,7 @@ const lamp = (id) => ({
 });
 export const list = [
   {
-    id: "grating", name: "the hand grating", home: [3.425, 0.9, 2.35, 0.25], corner: 0.006, show: [Math.PI / 2, 0, 0],
+    id: "grating", name: "the hand grating", home: [3.425, 0.9, 2.35, 0.25], corner: 0.006, foot: [[0, -0.055, 0.034, 0.027, 0.003], [0, 0.009, 0.008, 0.038, 0.007]], show: [Math.PI / 2, 0, 0],
     // Held up to the eye when a lamp is burning in front of you.
     hold: (aimed) => (gazing(aimed) ? { turn: [Math.PI / 2, 0, 0], ...towards(), far: 0.115, centre: [0, 0.0052, -0.055] } : { turn: [0.95, -0.25, 0.15], y: 0.4 }),
     text: "A diffraction grating, three hundred lines to the millimetre, in a brass frame.\nLook at a burning lamp through it, and the lamp’s light spreads out into its separate colours.",
@@ -56,9 +56,17 @@ function towards() {
   const keep = (v, n) => Math.min(n, Math.max(-n, v));
   return { x: keep((spot.x * eye.aspect) / Math.min(1, eye.aspect * 0.8), 0.7), y: -keep(spot.y, 0.6) };
 }
+// Pointing at the lamp, its stand or the board, or near enough to the lamp.
+const ahead = new T.Vector3(), toLamp = new T.Vector3();
+function atLamp(hit, s) {
+  if (hit.name === "teststand" || hit.name === "colourboard" || hit.thing === burning(s)) return true;
+  if (!eye) return false;
+  toLamp.set(SEAT[0], SEAT[1] + 0.09, SEAT[2]).sub(eye.position);
+  return toLamp.length() < 1.9 && eye.getWorldDirection(ahead).angleTo(toLamp) < 0.13;
+}
 function gazing(aimed) {
   if (!burning(state) || !aimed || aimed.distance > 2.6) return false;
-  return aimed.name === "teststand" || aimed.name === "colourboard" || aimed.thing === burning(state);
+  return atLamp(aimed, state);
 }
 
 // --- Light by its wavelength ----------------------------------------------------------
@@ -121,13 +129,13 @@ export const dress = { grating: (group) => group.add(film()) };
 for (const id of Object.keys(spectra))
   dress[id] = (group) => {
     const tube = new T.Mesh(
-      new T.CylinderGeometry(0.0085, 0.0085, 0.092, 28),
+      new T.CylinderGeometry(0.0085, 0.0085, 0.098, 28),
       new T.ShaderMaterial({
         transparent: true,
         uniforms: { on: { value: 0 }, tint: { value: new T.Vector3(...spectra[id].tint) } },
         vertexShader: "varying vec3 v;varying vec3 n;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*p;}",
         fragmentShader:
-          "uniform float on;uniform vec3 tint;varying vec3 v;varying vec3 n;void main(){float f=abs(dot(normalize(v),normalize(n)));vec3 hot=mix(tint,vec3(1.,.95,.8),.75*smoothstep(.35,1.,f));gl_FragColor=vec4(mix(vec3(.5,.55,.56),hot,on),mix(.18+.5*pow(1.-f,2.),1.,on));\n#include <colorspace_fragment>\n}",
+          "uniform float on;uniform vec3 tint;varying vec3 v;varying vec3 n;void main(){float f=abs(dot(normalize(v),normalize(n)));float g=smoothstep(.03,.0,abs(normalize(n).x+.55))+.5*smoothstep(.02,.0,abs(normalize(n).x-.72));vec3 hot=mix(tint,vec3(1.,.95,.8),.16*smoothstep(.35,1.,f));gl_FragColor=vec4(mix(vec3(.5,.55,.56)+.45*g,hot,on),mix(min(1.,.07+.75*pow(1.-f,2.)+.7*g),mix(1.,.82,f),on));\n#include <colorspace_fragment>\n}",
       }),
     );
     tube.position.y = 0.082;
@@ -202,12 +210,12 @@ export function puzzle({ world, play, toast }) {
   const eyeAt = new T.Vector3(), to = new T.Vector3(), turned = new T.Vector3(), up = new T.Vector3(0, 1, 0);
   return {
     verb(held, hit, s) {
-      if (held === "grating" && burning(s) && (hit.name === "teststand" || hit.name === "colourboard" || hit.thing === burning(s))) return "Read the lines";
+      if (held === "grating" && burning(s) && atLamp(hit, s)) return "Read the lines";
       if (hit.name === "teststand" || hit.name === "colourboard") return held ? "" : hit.name === "teststand" ? "Look at the test stand" : "Look at the colour board";
       return "";
     },
     use(held, hit, s, api) {
-      if (held === "grating" && burning(s) && (hit.name === "teststand" || hit.name === "colourboard" || hit.thing === burning(s))) {
+      if (held === "grating" && burning(s) && atLamp(hit, s)) {
         toast({
           helium: "Six lines on each side: violet, two blues, green, yellow and red. A gas with several colours in it.",
           sodium: "One yellow line on each side, and nothing else. This lamp has only one colour in it.",

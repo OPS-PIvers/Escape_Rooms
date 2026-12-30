@@ -14,14 +14,14 @@ const weighs = (id, s) => (id === "bar" ? trueWeight(s) : pounds[id] ?? { lens: 
 export const SCALE = [-2.5, 1.52, 0.055, Math.PI / 2];
 export const list = [
   {
-    id: "lens", name: "the reading glass", home: [0.24, 0.8, -0.485, Math.PI / 2], corner: 0.03, shadow: 0.22, show: [Math.PI / 2, 0, 0],
+    id: "lens", name: "the reading glass", home: [0.24, 0.8, -0.485, Math.PI / 2], corner: 0.03, shadow: 0.5, foot: [[0, -0.075, 0.05, 0.05, 0.05], [0, 0.035, 0.007, 0.061, 0.006]], show: [Math.PI / 2, 0, 0],
     hold: { turn: [1.15, 0.1, 0.35], y: 0.42 },
     text: "A brass reading glass with an ebony handle. The rim is worn bright where a thumb rests.",
   },
   {
-    id: "blotter", name: "the desk blotter", home: [0.64, 0.8, -1.3, 0.12], corner: 0.01, show: [-Math.PI / 2, 0, 0],
-    hold: (aimed) => (aimed?.thing === "mirror" && aimed.distance < 1.6 ? { turn: [1.15, 0, Math.PI / 2], x: 0, y: 0.62, far: 0.3 } : { turn: [0.2, -0.5, 0.05] }),
-    text: "A rocker blotter. The last letter it dried has left four lines of ink on the paper, back to front.\nHold it up to a mirror to read them.",
+    id: "blotter", name: "the desk blotter", home: [0.64, 0.8, -1.3, 0.12], corner: 0.01, show: [-1.2, Math.PI / 2, 0],
+    hold: (aimed) => (aimed?.thing === "mirror" && aimed.distance < 1.6 ? { turn: [1.15, Math.PI / 2, 0], x: 0.3, y: 0.62, far: 0.3 } : { turn: [0.2, -0.5, 0.05] }),
+    text: "A desk blotter, the rocking kind. The last letter it dried has left four lines of ink on the paper, back to front.\nHold it up to a mirror to read them.",
   },
   {
     id: "mirror", name: "the shaving mirror", home: [2.4, 0.907, 2.8, Math.PI + 0.55], corner: 0.058,
@@ -33,12 +33,12 @@ export const list = [
     hold: { turn: [0.5, -0.5, 0.05] },
     text: "A cast bar, stamped GUNMETAL, 7 LB. A tag of string on one end says: Argosy, machine parts, for the insurers to see.",
   },
-  { id: "pound1", name: "the one-pound weight", home: [-2.53, 1.6666, 0.8, 0], corner: 0.0235, text: "A brass weight. 1 LB." },
-  { id: "pound2", name: "the two-pound weight", home: [-0.76, 0.8, -0.56, 0.2], corner: 0.0296, text: "A brass weight. 2 LB." },
-  { id: "pound4", name: "the four-pound weight", home: [0.8, 0, 2.55, 2.8], corner: 0.0373, text: "A brass weight. 4 LB. It is heavier than it looks." },
+  { id: "pound1", name: "the one-pound weight", home: [-2.53, 1.6666, 0.8, 0], corner: 0.0235, text: "A brass weight for the scales, marked 1 LB." },
+  { id: "pound2", name: "the two-pound weight", home: [-0.76, 0.8, -0.56, 0.2], corner: 0.0296, text: "A brass weight for the scales, marked 2 LB." },
+  { id: "pound4", name: "the four-pound weight", home: [0.8, 0, 2.55, 2.8], corner: 0.0373, text: "A brass weight for the scales, marked 4 LB. Somebody has been using it to prop the door." },
   { id: "mug", name: "the enamel mug", home: [-0.96, 0.8, -0.8, 0.9], corner: 0.04, hold: { turn: [0.1, 0.5, 0] }, text: "Cold tea in an enamel mug. The last night clerk left in a hurry." },
   { id: "oiler", name: "the oil can", home: [-2.6, 1.52, -1.04, 0.4], corner: 0.046, hold: { turn: [0.1, 0.7, 0] }, text: "An oil can for the clock and the hinges." },
-  { id: "tin", name: "the tea tin", home: [-0.85, 0.8, -1.175, 0], corner: 0.05, text: "An empty tea tin. It still smells of tea." },
+  { id: "tin", name: "the tea tin", home: [-0.85, 0.8, -1.175, 0], corner: 0.05, text: "A tea tin. The last few leaves rattle in the bottom." },
 ];
 
 export const dress = {

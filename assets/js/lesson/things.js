@@ -11,8 +11,8 @@ const overDrain = (hit) => hit?.point && hit.point.distanceTo(DRAIN) < 0.2;
 export const list = [
   {
     id: "magnet", name: "the horseshoe magnet", home: [1.8, 0.96, -2.55, 0.25], corner: 0.03,
-    parts: { line: [0, 0, 0] }, show: [0.9, 0, 0], hold: { turn: [0.75, -0.4, 0] },
-    text: (s) => (s.tied ? "The magnet, tied to the end of the twine. It would go down a narrow hole." : "A horseshoe magnet from the science shelf. Its keeper bar clicks back on when you let go."),
+    parts: { line: [0, 0, 0], keeper: [0, 0, 0] }, show: [0.9, 0, 0], hold: { turn: [0.75, -0.4, 0] },
+    text: (s) => (s.tied ? "The magnet, tied to the end of the twine. It would go down a narrow hole." : "A horseshoe magnet from the science shelf. An iron bar sits across the ends to keep it strong. Slide the bar off and it pulls hard."),
   },
   {
     id: "twine", name: "the ball of twine", home: [-4.92, 0.76, -0.45, 0.4], corner: 0.03, hidden: (s) => !!s.tied,
@@ -25,15 +25,15 @@ export const list = [
   },
   {
     id: "pail", name: "the dinner pail", home: [-0.6, -1.721, -3.465, 0.02], corner: 0.03,
-    parts: { "pail-lid": [0, 0.1095, -0.0655], "pail-lock": [0, 0.094, 0.0693], cards: [0, 0.0075, 0] }, show: (s) => [s.pailOpen ? 1.05 : 0.45, 0, 0], hold: { turn: [0.35, -0.45, 0] },
+    parts: { "pail-lid": [0, 0.1095, -0.0655], "pail-lock": [0, 0.094, 0.0693], cards: [0, 0.0075, 0] }, show: (s) => [s.pailOpen ? 1.05 : 0.7, 0, 0], hold: { turn: [0.35, -0.45, 0] },
     text: (s) =>
       s.pailOpen
         ? "Walter’s dinner pail. A pack of spelling cards lies in the bottom, tied with string: “for Ruth to win”."
-        : "A blue dinner pail with W. PRUITT on the lid, and a padlock through the hasp.\nMr Olsen has pencilled on the side: Boy’s key went down my floor drain, June ’47. He never came back for either.",
+        : "A blue dinner pail with W. PRUITT on the lid, and a padlock through the hasp.\nMr Olsen has painted on the front: “key went down floor drain, June ’47”. The boy never came back for his pail.",
   },
   { id: "eraser", name: "the chalk eraser", home: [3.91, 0.95, -2.2, Math.PI / 2], corner: 0.006, hold: { turn: [0.5, -0.6, 0.1] }, text: "A blackboard eraser. Somebody has clapped it clean." },
   { id: "marbles", name: "the bag of marbles", home: [0.93, 0.442, 2.65, 0.3], corner: 0.036, text: "A bag of marbles, heavier than it looks. Whoever left it has been grown up for years." },
-  { id: "apple", name: "the apple", home: [1.4, 0.96, -2.85, 0], corner: 0.034, text: "An apple for the teacher. She forgot to take it with her." },
+  { id: "apple", name: "the apple", home: [1, 0.4425, 0.79, 0], corner: 0.034, text: "An apple for Miss Avery. Somebody lost their nerve and left it on the seat." },
   { id: "slate", name: "the slate", home: [-5.72, 1.28, 0.33, 0.12], corner: 0.006, show: [1.25, 0, 0], hold: { turn: [1.05, -0.2, 0.05] }, text: "A school slate in a wooden frame. It was old when the school was new." },
   { id: "hammer", name: "the claw hammer", home: [-0.05, -2.6, -2.05, 1.1], corner: 0.01, shadow: 0.35, show: [1.2, 0, 0], hold: { turn: [1.0, 0.35, 0.2] }, text: "Mr Olsen’s other claw hammer. The handle has been replaced twice." },
   { id: "mug", name: "the enamel mug", home: [-1.0, -1.721, -3.225, 2], corner: 0.04, hold: { turn: [0.1, 0.5, 0] }, text: "Mr Olsen’s coffee mug. It has not been washed since the war." },
@@ -63,7 +63,7 @@ export function puzzle({ sound, toast, read }) {
   let swing = 0;
   return {
     verb(held, hit, s) {
-      if (overDrain(hit) && !s.keyOut) return held === "magnet" && s.tied ? "Lower the magnet down the drain" : held ? "" : "Look down the drain";
+      if (overDrain(hit) && !s.keyOut) return held === "magnet" && s.tied ? "Lift the grate and lower the magnet" : held ? "" : "Look down the drain";
       if (held === "twine" && hit.thing === "magnet") return "Tie the twine to the magnet";
       if (held === "magnet" && hit.thing === "twine") return "Tie the magnet to the twine";
       if (held === "key" && hit.thing === "pail" && !s.pailOpen) return "Unlock the pail";
@@ -75,12 +75,12 @@ export function puzzle({ sound, toast, read }) {
           s.keyOut = true;
           sound("rung");
           setTimeout(() => sound("take"), 700);
-          toast("Click. You draw the twine up slowly. A small key drops off the magnet beside the drain.", 5200);
+          toast("You lift the grate and let out the twine. Click. A small key comes up, and you set the grate back.", 5200);
           api.refresh();
           return true;
         }
         if (held) {
-          if (held === "magnet") toast("The magnet would go through the grate, but you would never get it back. It needs a line.");
+          if (held === "magnet") toast("The grate lifts out, but drop the magnet in and you would never get it back. It needs a line.");
           else return false;
           return true;
         }
@@ -92,7 +92,7 @@ export function puzzle({ sound, toast, read }) {
         sound("paper");
         if (held === "twine") api.spend();
         else api.refresh();
-        toast("Three turns and a good knot. The magnet is on a line now.");
+        toast("You slide off the iron bar. Three turns and a good knot, and the magnet is on a line.");
         return true;
       }
       if (held === "key" && hit.thing === "pail" && !s.pailOpen) {
@@ -107,8 +107,10 @@ export function puzzle({ sound, toast, read }) {
     },
     // The lid swings up once the padlock is off.
     step(s, dt, now, api) {
-      const { line, cards, "pail-lid": lid, "pail-lock": lock } = api.parts;
+      const { line, keeper, cards, "pail-lid": lid, "pail-lock": lock } = api.parts;
       line.visible = !!s.tied;
+      // The iron bar across the poles comes off when there is work to do.
+      keeper.visible = !s.tied;
       cards.visible = !!s.pailOpen;
       lock.visible = !s.pailOpen;
       const goal = s.pailOpen ? 1.95 : 0;
