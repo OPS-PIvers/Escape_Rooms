@@ -37,7 +37,7 @@ test("Afterlight: every lead with hints", async () => {
   const { hints, makeCase, newWatch } = await import("./assets/js/afterlight/case.js");
   const s = newWatch(7);
   const g = guides["science_lab.html"];
-  assert.deepEqual([...keys(g), ...g.more.map(([k]) => k)].sort(), Object.keys(hints(makeCase(7), { ...s, caller: 0 })).sort());
+  assert.deepEqual([...keys(g), ...g.more.filter((row) => row.length === 3).map(([k]) => k)].sort(), Object.keys(hints(makeCase(7), { ...s, caller: 0 })).sort());
 });
 test("Night Shift: every step in the journal's trail", () => {
   const source = readFileSync("assets/js/archive.js", "utf8");

@@ -362,6 +362,10 @@ export function sound(kind, value) {
       // An old operating system's start-up chord, tinny through a cheap speaker.
       for (const [i, hz] of [392, 523.25, 659.25, 783.99].entries()) tone(i * 0.12, hz, 1.2, 0.03, 1, "triangle");
       break;
+    case "put":
+      burst(0, 420, 0.09, 0.2);
+      tone(0.004, 148, 0.09, 0.07);
+      break;
     case "take":
       tone(0, 1520, 0.25, 0.04);
       tone(0.046, 1920, 0.29, 0.02);

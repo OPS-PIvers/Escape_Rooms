@@ -7,6 +7,8 @@ import { claim, loan } from "./ledger.js";
 import { investigation } from "./darkroom.js";
 import { correctionText, plateEnding } from "./plates.js";
 import { lookSetting } from "../kit/look.js";
+import { carry } from "../kit/things.js";
+import * as Things from "./things.js";
 import { readAloud, textOf } from "../kit/readAloud.js";
 import { explain } from "../kit/explain.js";
 import { loadMessage } from "../kit/steady.js";
@@ -26,6 +28,7 @@ const dialog = $("dialog"),
 const enter = $("#enter");
 const HERE = "Pine Hollow, Minnesota &nbsp;•&nbsp; 1957";
 let room,
+  hands,
   s,
   c,
   docs,
@@ -45,7 +48,7 @@ function save() {
 function toast(text) {
   clearTimeout(timer);
   $("#toast").textContent = text;
-  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), 3800);
+  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), Math.max(3800, text.length * 55));
 }
 // Any page can be read aloud, at the speed set in the pause menu.
 const voice = readAloud("escape-rooms");
@@ -445,6 +448,7 @@ function pin(key) {
 }
 function refresh() {
   docs = documents(c, s);
+  docs.pail = Things.doc;
 }
 function read(id, after) {
   refresh();
@@ -1730,7 +1734,7 @@ function pause() {
     action("Cancel", pause);
   });
   // Resume and the rest stay above the settings, in sight on a short screen.
-  article.append(picture, lookSetting(() => sound("click")), voice.setting(() => sound("click")));
+  article.append(hands.report(), picture, lookSetting(() => sound("click")), voice.setting(() => sound("click")));
   paint();
   if (!document.querySelector("#room-assets")) article.insertAdjacentHTML("beforeend", '<a href="index.html">Room menu</a>');
 }
@@ -1845,7 +1849,9 @@ function replay() {
     controls.forEach(el => el.disabled = true);
     outside.textContent = "Opening the school door…";
     try {
+      hands.stow();
       await room.stepOutside(() => {
+        hands.stow(false);
         dialog.showModal();
         outside.focus({preventScroll:true});
       });
@@ -1925,6 +1931,7 @@ function finale(kind) {
     endings[index][1],
     arrive +
       text +
+      (s.pailOpen ? "<p>You give Walter the blue dinner pail last. He lifts the lid and looks at the top card for a long while. “I wrote these for Ruth,” he says. “I wanted one of us to win.”</p>" : "") +
       '<p class="next">Ending ' +
       (index + 1) +
       " of " +
@@ -1962,6 +1969,7 @@ function begin(state) {
   document.body.classList.remove("menu");
   $("#audio").setAttribute("aria-pressed", String(startSound()));
   room.apply(s, c);
+  hands.load(s);
   $("#room").focus({ preventScroll: true });
   $("#basics").classList.remove("fade");
   clearTimeout(basicsTimer);
@@ -2124,7 +2132,12 @@ async function load() {
         $("#climb").setAttribute("aria-label", words || "Climb");
       },
     });
-    window.lesson = { room, state: () => s, case: () => c, interact, begin };
+    hands = await carry({
+      view: room, model: room.model, file: Things.FILE, ...Things, ...Things.puzzle({ sound, toast, read }), save, sound, toast, voice,
+      busy: () => (s.pole === "held" ? "Your hands are full. Set down the window pole first." : ""),
+    });
+    room.extend(hands);
+    window.lesson = { room, state: () => s, case: () => c, interact, begin, hands };
     ready = true;
     meter.classList.remove("busy");
     meter.style.setProperty("--done", "100%");

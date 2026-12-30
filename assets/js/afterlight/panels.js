@@ -23,7 +23,7 @@ const pack=s=>[s.reel&&!s.played?"Master reel":null,s.glass&&!s.fitted?"Referenc
 const label=k=>names[k]||k;
 const seenIds=["brief","notice","clock","index","tide","schedule","chart","service","tape","keypress","register","polar","keepsake"];
 const ticks=list=>`<div class="stack">${list.map(([ok,t])=>`<div style="color:${ok?"var(--foam)":"inherit"}">${ok?"✓":"○"} &nbsp;${t}</div>`).join("")}</div>`;
-export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,quality,restart,focus,caption,flash,farewell}){
+export function panels({misplaced=()=>null,s,c,lesson=null,save,audio,release,toast,invalidate,quality,restart,focus,caption,flash,farewell}){
   const dialog=document.querySelector("dialog");
   let current="",drawer=0,prior="",page="Record",topic="",entry="",callPage="call",wirePage="finding",heard=null,told=false;
   const info=(msg,bad=false)=>{
@@ -209,9 +209,9 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
       <div class="inst-label" id="look-label">Look</div>
       <div class="controls" role="group" aria-labelledby="look-label">${["normal","invert"].map(m=>button("look:"+m,m==="normal"?"Normal":"Invert","",`aria-pressed="${(invertLook()?"invert":"normal")===m}"`)).join("")}</div>
       <aside>${LOOK_NOTES[invertLook()?"invert":"normal"]}</aside>
-      <details><summary>Controls</summary><p>Move with WASD or ↑ ↓. Drag to look, or turn with ← → and tilt with Page Up / Down. Home levels your view. Shift hurries. M locks mouse look. Click or use E / Space to examine. F torch, C crouch, Z zoom, J field book, Esc pause or close.</p><p>On touch screens, move with the left pad and swipe to look. Tap nearby objects or use ◎ at the centre dot. ＋ zooms.</p></details>`,
+      <details><summary>Controls</summary><p>Move with WASD or ↑ ↓. Drag to look, or turn with ← → and tilt with Page Up / Down. Home levels your view. Shift hurries. M locks mouse look. Click or use E / Space to examine or pick up. With something in your hand, G puts it down and R looks closer. F torch, C crouch, Z zoom, J field book, Esc pause or close.</p><p>On touch screens, move with the left pad and swipe to look. Tap nearby objects or use ◎ at the centre dot. ＋ zooms.</p></details>`,
       "Afterlight  /  Pause",menu+button("journal","Field book"),false);
-    $("body").querySelector("details").before(voice.setting());
+    $("body").querySelector("details").before(...[misplaced()].filter(Boolean),voice.setting());
   }
   function journal(){
     const main=task(s,c);
@@ -631,5 +631,5 @@ export function panels({s,c,lesson=null,save,audio,release,toast,invalidate,qual
     open(current);$(id)?.focus({preventScroll:true});save();
   });
   dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
-  return {open,act,close,timeout,direct,turn,aim,active:()=>dialog.open,current:()=>current};
+  return {open,act,close,timeout,direct,turn,aim,active:()=>dialog.open,current:()=>current,voice};
 }

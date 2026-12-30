@@ -45,6 +45,7 @@ window.GUIDES = {
       ["Name the informant", "Three small clues are hidden around the building. Compare them with the four staff records, then use Name the informant in the Journal."],
       ["Find five tallies", "Five of the crew hid a tally. Each tally says where the next one is."],
       ["Find the insurance claim", "Take the register out of Hale’s case. Lift the green cloth. The case has a false bottom."],
+      ["Weigh the sample", "Hold the desk blotter up to the shaving mirror on the sideboard to read Hale’s note. Put the metal bar in one pan of the scales and the brass weights in the other. The three weights are on the desk, on the books beside the scales and on the floor by the sideboard."],
     ],
     endings: [
       ["All hands", "Send the cable, take the register, find the insurance claim, name the right informant and find all five tallies. Then board the launch."],
@@ -102,6 +103,7 @@ window.GUIDES = {
       ["Return the cup", "Put the cup on Walter’s old desk. Two endings need it."],
       ["Look behind the clock", "Climb onto the teacher’s desk to reach a hidden photograph."],
       ["Play the class record", "Use the gramophone in the boiler room before going back up."],
+      ["Open Walter’s dinner pail", "Take the horseshoe magnet from the teacher’s desk and the ball of twine from the table in the library, and tie them together. In the cellar, lower the magnet down the floor drain to bring up a key. The key opens the blue pail on the workbench."],
     ],
     endings: [
       ["Friends Whatever Happens", "Find the photograph behind the clock and put the cup on Walter’s desk. Keep or seal the scorecard."],
@@ -163,6 +165,7 @@ window.GUIDES = {
       ["Decide about the tape", "After splicing it, students can seal the reel, submit all of it or submit only the broadcast section. The tape box and three releases on the classroom tables show what Jess and Kay agreed to."],
       ["Find Kay’s window message", "Look along the bottom edge of the color proof in the print lab."],
       ["Finish the lunch game", "A bookmark on the low shelf by the blue couches opens the table there. A challenge card is under the score pad."],
+      ["Light the tin sculpture", "Find the camping lantern and its two D batteries. Set the lit lantern on the marked spot in front of the sculpture in Study B. The shadow on the wall spells KAY."],
     ],
     endings: [
       ["Twenty Years Late", "Name Jess and Ms. Varga, and leave page 6 with the note."],
@@ -215,6 +218,7 @@ window.GUIDES = {
       ["exhibit", "Prove how it failed", "Send one exhibit with the finding. A glass fault shows in the strain viewer, seen through Iona’s dark glasses. An inverted mount shows on the key press or the day sheet. A trial override shows on the day sheet."],
       ["locker", "Recover the master tape", "Turn over the picture on Kit’s locker. Measure the seven tubes with three filters to find the three numbers. Play the reel beside the radio."],
       ["berth", "Save the boat too", "Ask the caller about a sheltered berth. Set that square on the fog bell. Students can ask the caller for this or for a statement, not both."],
+      ["Read the colour board", "Three test lamps stand around the lab. Set each one on the test stand in the window corner and look at it through the hand grating. Lamp B gives one yellow line, because it is sodium. By its light the board spells MOTH."],
     ],
     endings: [
       ["The long tow", "Ring the fog bell without finding a berth."],
@@ -265,7 +269,9 @@ window.GUIDES = {
       ["story", "Tell the curator what happened", "The notepad in storage", "Compare the guard’s checklist, the slip on the wet-floor sign and the cart sign-out board.", "The floor crew moved the cart. Everything on wheels was sent home."],
       ["leave", "Catch the bus", "The stair door in storage", "Leave by the stairs."],
     ],
-    more: [],
+    more: [
+      ["Sort the rocks", "On the table in the hall, test each rock with the magnet, the streak tile and the magnifying glass. The magnet pulls only the taconite. Hematite leaves a red streak. Agate has bands. Limestone is made of tiny shells. Set each one above its name in the tray."],
+    ],
     endings: [
       ["The Second Copy", "Load the right copy and tell the curator what really happened."],
       ["Half the Story", "Load the right copy but blame the wrong people."],

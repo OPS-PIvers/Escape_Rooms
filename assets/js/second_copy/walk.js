@@ -63,10 +63,13 @@ function blocked(x, y, pose) {
   if (i < 0 || j < 0 || i >= grid.ny || j >= grid.nx) return true;
   return grid.cells[i * grid.nx + j] === 1 || doorBlocks(x, y, pose);
 }
+// Furniture the game adds to the modelled set: boxes in Three (x0, x1, z0, z1).
+export const added = [];
 // Does a disc at Three (x, z) touch anything?
 export function hits(x, z, pose) {
   const y = -z;
   if (blocked(x, y, pose)) return true;
+  for (const b of added) if (Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)) < radius) return true;
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2;
     if (blocked(x + Math.cos(a) * radius, y + Math.sin(a) * radius, pose)) return true;

@@ -92,7 +92,9 @@ export function epilogue(c,s){
   const voice=s.statement?(s.caller===0?"Nell":"Iona")+" comes in person to sign the transcript.":"";
   const threat=!s.beats?.includes("vale")||s.signal==="bell"&&s.finding===null?"":s.finding===null?"Vale’s wire is still folded in your coat pocket. You don’t throw it away.":s.finding===c.cause&&proven(c,s)?"Vale’s wire is read into the record beside your finding.":"Vale’s wire is never mentioned again.";
   const late=s.timeout?"The harbour launch went out without your signal. It reached them with minutes to spare.":"";
+  const board=s.boardRead?"Up in the lab the sodium lamp still burns in the window corner. Nell stands a long time in front of the board she painted at nine years old. “It still works,” she says.":"";
   return [title,(late?`<p>${late}</p>`:"")+`<p>${story}</p>`+([wire,detail,voice,threat].filter(Boolean).length?`<p>${[wire,detail,voice,threat].filter(Boolean).join(" ")}</p>`:"")+
+    (board?`<p>${board}</p>`:"")+
     paper("Postmarked Stornoway • 24 November",`<p class="hand">${letterText(letter)}</p>`)+
     (s.played?"":"<aside>Six minutes are still missing from the tape beside the radio. Nobody has opened the middle locker since the day you left.</aside>")+
     `<div class="line micro">Ending ${id+1} of ${endings.length} · ${s.signal==="bell"?"Fog bell":"Signal lamp"}</div>

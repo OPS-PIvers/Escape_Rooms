@@ -39,6 +39,7 @@ export const roomAssets = [
     ]),
   ),
   ["assets/archive/office.bin", "application/octet-stream"],
+  ["assets/archive/things.bin", "application/octet-stream"],
   // The view from the window by night and at dawn, the brick and planking of
   // the quay and the portrait of the steamer.
   ...["thames_wide", "thames_dawn_wide", "quay_brick", "quay_planks", "argosy_portrait"].map((name) => [
@@ -53,6 +54,7 @@ export const roomAssets = [
 // pictures its documents show. Only the wood grain is shared.
 export const lessonAssets = [
   ["assets/lesson/room.bin", "application/octet-stream"],
+  ["assets/lesson/things.bin", "application/octet-stream"],
   ...["materials", "map", "yard", "oculus", "vent-east", "vent-west", "chute", "class1947", "proofs", "farewell", "maple", "spruce", "panes", "friends", "avery_sketch"].map((name) => [
     "assets/lesson/" + name + ".webp",
     "image/webp",
@@ -75,6 +77,7 @@ export const mediaAssets = [
   // Ms. Varga on the radio.
   ...["dark","copier","letter","poem","shelf","envelope","server","lab","booth","tape","sky","lights"].map(name => ["assets/media/radio/" + name + ".mp3", "audio/mpeg"]),
   ["assets/media/room.bin", "application/octet-stream"],
+  ["assets/media/things.bin", "application/octet-stream"],
   ["assets/media/materials.webp", "image/webp"],
   ["assets/media/carpet.webp", "image/webp"],
   ["assets/media/chair-cloth.webp", "image/webp"],
@@ -92,6 +95,7 @@ export const mediaAssets = [
 export const afterlightAssets = [
   ...clips.map((id) => [clipPath(id), "audio/mpeg"]),
   ["assets/afterlight/station.bin", "application/octet-stream"],
+  ["assets/afterlight/things.bin", "application/octet-stream"],
   ["assets/afterlight/sound.webp", "image/webp"],
   ...Object.values(prints).filter(Boolean).map((path) => [path, "image/webp"]),
   ["assets/archive/materials.webp", "image/webp"],
@@ -105,6 +109,7 @@ export const afterlightAssets = [
 // the maps its puzzles lay out, and the plans of its floor and rivers.
 export const secondCopyAssets = [
   ["assets/second_copy/room.bin", "application/octet-stream"],
+  ["assets/second_copy/things.bin", "application/octet-stream"],
   ...["materials", "pictures2", "bark", "fur", "stone", "window", "cities"].map((name) => ["assets/second_copy/" + name + ".webp", "image/webp"]),
   // The hands the constitution's clerks, the trader and the curator write in.
   ...["PinyonScript-Regular", "PetitFormalScript-Regular"].map((name) => ["assets/second_copy/fonts/" + name + ".ttf", "font/ttf"]),

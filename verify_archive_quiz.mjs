@@ -203,6 +203,7 @@ test("the offline packer lists every room asset", async () => {
   const listed = roomAssets.map(([file]) => file).sort();
   const onDisk = [
     "assets/archive/office.bin",
+    "assets/archive/things.bin",
     ...readdirSync("assets/archive/voice").map((f) => "assets/archive/voice/" + f),
     ...readdirSync("assets/archive")
       .filter((f) => f.endsWith(".webp") && f !== "desk.webp" && f !== "thames.webp")

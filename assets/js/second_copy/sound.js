@@ -180,6 +180,10 @@ export function sound(kind, value) {
       burst(0, 4200, 0.05, 0.03);
       tone(0.02, 3136, 0.25, 0.012);
       break;
+    case "put":
+      burst(0, 420, 0.09, 0.2);
+      tone(0.004, 148, 0.09, 0.07);
+      break;
     case "take":
       tone(0, 1520, 0.25, 0.04);
       tone(0.046, 1920, 0.29, 0.02);

@@ -3,6 +3,8 @@
 // themselves are in puzzles.js, the words in story.js and words.js, and the
 // room in view.js and props.js.
 import { lookSetting } from "../kit/look.js";
+import { carry } from "../kit/things.js";
+import * as Things from "./things.js";
 import { explain } from "../kit/explain.js";
 import { loadMessage } from "../kit/steady.js";
 import { scoreCode, scorePanel } from "../kit/scoreCode.js";
@@ -21,7 +23,7 @@ const dialog = $("dialog"),
   article = $("article");
 const enter = $("#enter");
 const voice = readAloud("second-copy");
-let room,
+let room, hands,
   s,
   c,
   docs,
@@ -67,7 +69,7 @@ function save() {
 function toast(text) {
   clearTimeout(timer);
   $("#toast").textContent = text;
-  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), 3800);
+  if (text) timer = setTimeout(() => ($("#toast").textContent = ""), Math.max(3800, text.length * 55));
 }
 function action(text, fn) {
   const b = document.createElement("button");
@@ -737,7 +739,7 @@ function pause() {
     action("Cancel", pause);
   });
   // Resume and the rest stay above the settings, in sight on a short screen.
-  article.append(picture, lookSetting(() => sound("click")), clockSetting(), voice.setting(() => sound("click")));
+  article.append(hands.report(), picture, lookSetting(() => sound("click")), clockSetting(), voice.setting(() => sound("click")));
   paint();
   menuLink();
 }
@@ -904,6 +906,7 @@ function showEnding(kind) {
   show(
     endings[index][1],
     endingText(kind, s) +
+    (s.rocksSorted && kind !== "alarm" ? "<p>In the hall, a second-grade class stops at the rock table. Every rock is lying above its own name. They get to take them all out and start again.</p>" : "") +
       summary() +
       scoreCard(endings[index][1]) +
       lessonReport() +
@@ -940,6 +943,7 @@ function begin(state) {
   document.body.classList.remove("menu");
   $("#audio").setAttribute("aria-pressed", String(startSound()));
   room.apply(s, c);
+  hands.load(s);
   tick();
   $("#room").focus({ preventScroll: true });
   $("#basics").classList.remove("fade");
@@ -1090,7 +1094,11 @@ function menu() {
 async function load() {
   try {
     room = await createView({ progress, interact, sound, toast, pause, journal, save, runs: clockRuns });
-    window.secondCopy = { room, state: () => s, case: () => c, lesson, interact, begin, newGame, clockRuns, voice };
+    const puzzle = Things.puzzle({ sound, toast });
+    hands = await carry({ view: room, model: room.model, file: Things.FILE, ...Things, ...puzzle, save, sound, toast, voice });
+    puzzle.mount(hands);
+    room.extend(hands);
+    window.secondCopy = { hands, room, state: () => s, case: () => c, lesson, interact, begin, newGame, clockRuns, voice };
     ready = true;
     meter.classList.remove("busy");
     meter.style.setProperty("--done", "100%");

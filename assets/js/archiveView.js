@@ -268,6 +268,13 @@ export async function createView({
   const mark = () => {
     dirty = true;
   };
+  // Things carried by hand (kit/things.js) join in here. Room Maker, which
+  // opens this same view, leaves it out.
+  let extra = null;
+  const extend = (more) => {
+    extra = more;
+    dirty = true;
+  };
   function settle() {
     keys.clear();
     padId = undefined;
@@ -344,6 +351,7 @@ export async function createView({
   }
   function look(dx, dy) {
     clearView();
+    if (extra?.look(dx, dy)) return;
     player.yaw += dx * (zoom ? 0.55 : 1);
     player.pitch = clamp(player.pitch - dy * (zoom ? 0.55 : 1), -1.495, 1.41);
     previewUntil = performance.now() + 138;
@@ -354,6 +362,7 @@ export async function createView({
     clearView();
     orient();
     scene.updateMatrixWorld();
+    if (extra?.examine(x, y)) return;
     ray.setFromCamera(
       new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight),
       camera,
@@ -495,6 +504,7 @@ export async function createView({
   window.addEventListener("keydown", (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space" && e.target.tagName === "BUTTON") return;
+    if (!e.repeat && extra?.key(e.code)) return e.preventDefault();
     if (e.code in actions) {
       e.preventDefault();
       if (!e.repeat) actions[e.code]();
@@ -629,7 +639,9 @@ export async function createView({
     }
     arrived = river.arrived;
     const walking = updateMovement() || lookInput.dragging();
-    const moving = walking || anim || river.moving;
+    orient();
+    const carrying = !!extra?.step(dt, now);
+    const moving = walking || anim || river.moving || carrying;
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (moving) {
       dirty = true;
@@ -688,7 +700,7 @@ export async function createView({
     dirty = true;
   }
   return {
-    apply, settle, mark, examine, capture, decoy, quality, teleport, pose, parts, camera, scene, renderer,
+    apply, settle, mark, examine, capture, decoy, quality, teleport, extend, model, pose, parts, camera, scene, renderer,
     get player() {
       return player;
     },

@@ -529,6 +529,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   }
   function look(dx, dy) {
     clearView();
+    if (extra?.look(dx, dy)) return;
     player.yaw += dx * (zoom ? 0.55 : 1);
     player.pitch = clamp(player.pitch - dy * (zoom ? 0.55 : 1), -1.495, 1.41);
     previewUntil = performance.now() + 138;
@@ -539,6 +540,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     clearView();
     orient();
     scene.updateMatrixWorld();
+    if (extra?.examine(x, y)) return;
     ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), camera);
     ray.far = 6;
     if (small) model.preview(false);
@@ -650,6 +652,7 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   window.addEventListener("keydown", (e) => {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space" && e.target.tagName === "BUTTON") return;
+    if (!e.repeat && extra?.key(e.code)) return e.preventDefault();
     if (e.code in actions) {
       e.preventDefault();
       if (!e.repeat) actions[e.code]();
@@ -750,7 +753,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     // Behind an open page the room is drawn once for each change.
     if (!active() && !anim && !dirty) return;
     const walking = active() && (updateMovement() || lookInput.dragging());
-    const moving = walking || anim;
+    if (active()) orient();
+    const moving = walking || anim || !!(active() && extra?.step(dt, now));
     hud.classList.toggle("moving", !!(lookInput.dragging() || bob > 0));
     if (moving) {
       dirty = true;
@@ -806,6 +810,13 @@ export async function createView({ progress, interact, sound, toast, pause, jour
   function mark() {
     dirty = true;
   }
+  // Things carried by hand (kit/things.js) join in here. Room Maker, which
+  // opens this same view, leaves it out.
+  let extra = null;
+  function extend(more) {
+    extra = more;
+    dirty = true;
+  }
   // For tests and screenshots: stand somewhere and look.
   function teleport(x, z, yaw = 0, pitch = 0, crouch = false) {
     Object.assign(player, { x, z, yaw, pitch, crouch });
@@ -830,6 +841,8 @@ export async function createView({ progress, interact, sound, toast, pause, jour
     apply,
     settle: settleInput,
     mark,
+    extend,
+    model,
     examine,
     capture,
     quality,

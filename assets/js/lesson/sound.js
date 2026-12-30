@@ -344,6 +344,10 @@ export function sound(kind, value) {
     case "piano":
       pianoNote(value);
       break;
+    case "put":
+      burst(0, 420, 0.09, 0.2);
+      tone(0.004, 148, 0.09, 0.07);
+      break;
     case "take":
       tone(0, 1520, 0.25, 0.04);
       tone(0.046, 1920, 0.29, 0.02);

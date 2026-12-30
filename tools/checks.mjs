@@ -26,13 +26,14 @@ const plain = [
   "verify_score_codes.mjs",
   "verify_steady.mjs",
   "verify_maker_logic.mjs",
+  "verify_things_logic.mjs",
 ];
 const roomOf = { archive: "archive", lesson: "lesson", afterlight: "afterlight", media: "media", second: "second_copy" };
 
 /** The checks that need no browser, no server and no install. */
 export const quick = plain.map((file) => {
   const name = file.slice(7, -4);
-  const room = /links|csv|paste|guides|files|score|steady|maker/.test(name) ? null : roomOf[name.split("_")[0]];
+  const room = /links|csv|paste|guides|files|score|steady|maker|things/.test(name) ? null : roomOf[name.split("_")[0]];
   return { name, run: [file], rooms: room ? [room] : [], also: /links|csv|paste/.test(name) ? ["builder.html"] : name === "guides" ? ["guide.html", "assets/js/archive.js"] : [], seconds: 4 };
 });
 
@@ -100,6 +101,9 @@ export const browser = [
   })),
   ...["archive", "lesson", "media", "science_lab", "second_copy"].map((r) => ({
     ...page("maker_spots", 40, r === "science_lab" ? "afterlight" : r), name: "maker_spots_" + r, run: ["tools/maker_spots.cjs", "--check", "BASE", r], also: maker,
+  })),
+  ...["archive", "lesson", "media", "science_lab", "second_copy"].map((r) => ({
+    ...page("things", 45, r === "science_lab" ? "afterlight" : r), name: "things_" + r, run: ["verify_things.cjs", "BASE", r], also: ["assets/js/maker/seats.js"],
   })),
   page("starter", 6, "starter", { also: ["assets/js/archivePack.js"] }),
 ];
