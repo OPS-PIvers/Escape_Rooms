@@ -762,8 +762,10 @@ def high_back_chair():
         _lay_cloth(skin.o, x=0.5 + 0.05 * s)
         U.cord(skin, [(x0, y0, rail), (x0, y0, 0.62), (x1, y0, 0.62), (x1, y0, rail)], F.seat_taupe, 0.0024)
         U.cord(skin, [(x0 if s > 0 else x1, y0, 0.62), (x0 if s > 0 else x1, y1 - 0.02, 0.62)], F.seat_taupe, 0.0024)
-    with group((0, d / 2 - 0.135, 0.625), rot=(-0.13, 0, 0)), group((0, 0.062, 0), rot=(pi / 2, 0, 0)):
-        # Lying on its back: its height is the cushion's depth.
+    with group((0, d / 2 - 0.172, 0.625), rot=(-0.13, 0, 0)), group((0, 0.062, 0), rot=(pi / 2, 0, 0)):
+        # Lying on its back: its height is the cushion's depth. Its top just
+        # rests on the lining: sunk into it, it would leave a black stain on
+        # the cloth above.
         skin = U.cushion(0, 0, 0, 2 * inner - 0.232, 0.42, 0.118, F.chair_lines, roll=0.018, crown=0.022, corner=0.035, crease=0.0024, sides=0.006, welt=0, name="Back cushion")
         _lay_cloth(skin.o)
         U.cord(skin, [(x, y, 0.118) for x, y in U._outline(2 * inner - 0.232, 0.42, 0.035)], F.seat_taupe, 0.0024, closed=True, every=0.05)
@@ -1017,7 +1019,7 @@ def _sofa_back(length, d, top, seat, lattice):
               ((1, 0, 0), (0, 1, 0), (0, 0, 1), (end, y1 - foot, low)),
               ((-1, 0, 0), (0, -1, 0), (0, 0, 1), (-end, y1, low))]
     # Its outside stands hard against the shelves behind.
-    skin = U.stuffed("Sofa back", verts, faces, F.sofa_back, roll=0.020, crown=0.014, soft=0.085, crease=0.0018, seed=length, every=0.09,
+    skin = U.stuffed("Sofa back", verts, faces, F.sofa_back, taut=[(1, 0, 0), (-1, 0, 0)], roll=0.014, crown=0.014, soft=0.085, crease=0.0018, seed=length, every=0.09,
                      flat=[(0, 1, 0), (0, 0, -1)], cloth=(lattice, LATTICE, panels))
     # Corded along the top of its front, and down both ends of it.
     lead = [(-length / 2, y1 - foot, low), (-length / 2, y1 - foot, seat - 0.03), (-length / 2, y1 - crown, top)]
@@ -1053,7 +1055,7 @@ def sectional(a=2.2, b=1.6):
         # A boxed cushion on a stuffed base set a little back from its nose.
         _slab("Sofa base", bx0 + 0.007, bx1 - 0.007, by0 + 0.007, by1 - 0.007, seat - 0.205, seat - 0.128, F.sofa_vinyl, roll=0.009, crown=0.003, soft=0.03,
               flat=[(0, 0, -1), (0, 0, 1)], every=0.12, seed=bx0)
-        U.cushion(cx, cy, seat - 0.129, w, h, 0.126, F.sofa_vinyl, every=0.075, roll=0.016, crown=0.019, corner=0.024, crease=0.0015, sat=0.007, name="Sofa seat")
+        U.cushion(cx, cy, seat - 0.129, w, h, 0.126, F.sofa_vinyl, every=0.075, roll=0.016, crown=0.019, corner=0.024, crease=0.0015, sat=0.007, name="Sofa seat", rows=(0.035, 0.085))
     # A recessed frame, and a foot under every joint.
     box(0, 0, 0.215, a - 0.065, d - 0.065, 0.03, F.poly_navy, 0.006)
     box(rx, -b / 2, 0.215, d - 0.065, b - d - 0.02, 0.03, F.poly_navy, 0.006)

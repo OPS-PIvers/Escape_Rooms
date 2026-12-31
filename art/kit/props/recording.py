@@ -2,6 +2,7 @@
 from contextlib import nullcontext
 from math import pi, sin, cos, tau
 from studio import item, lathe, bar, box, cyl, ring, mark, group, tube, text, brass, opalescent, light
+from forms import loft, rrect
 from props import finishes as F
 
 face = (pi / 2, 0, 0)
@@ -127,8 +128,12 @@ def paper_trimmer(w=0.52, d=0.38, *, arm=None):
         cyl(0, 0, 0, .022, .03, F.black_plastic, rot=(0, pi/2, 0))
         box(0, -(d - .06)/2, .004, .03, d - .06, .016, F.alu, .003)
         box(-.017, -(d - .06)/2, -.002, .004, d - .08, .01, F.silver, .0005)
-        box(0, -d + .07, .03, .036, .09, .036, F.black_plastic, .012)
-        cyl(0, -d + .07, .05, .018, .03, F.black_plastic)
+        # Its moulded grip: a waist for the fingers and a swell at the end.
+        with group((0, -d + .135, .026), rot=(pi/2, 0, 0)):
+            loft([rrect(a, b, min(a, b)*.48, 6, z, 0, c) for z, a, b, c in (
+                (0, .020, .012, -.004), (.004, .027, .021, -.001), (.018, .030, .027, .001), (.040, .028, .025, .001),
+                (.064, .027, .025, .002), (.088, .031, .030, .004), (.108, .034, .034, .006), (.121, .031, .031, .006),
+                (.128, .022, .022, .006), (.130, .008, .008, .006))], F.black_plastic, name="Trimmer grip")
     # A trimmed sheet and its offcut.
     if not arm:
         box(-.06, -.02, .0345, .21, .297, .0008, F.copy_paper, 0, rot=(0, 0, .04))

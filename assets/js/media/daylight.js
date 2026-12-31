@@ -448,6 +448,27 @@ export function contacts(grounds, scene) {
   return mesh;
 }
 
+// The same line under the rolling stacks. They travel, so it rides along with
+// each one instead of lying in the room.
+export function rangeShade(parts) {
+  const at = new T.Vector3();
+  for (let i = 0; parts["range-" + i]; i++) {
+    const range = parts["range-" + i], foot = new T.Box3();
+    range.updateWorldMatrix(true, true);
+    range.traverse((mesh) => {
+      const points = mesh.isMesh && mesh.geometry.attributes.position;
+      for (let k = 0; points && k < points.count; k++)
+        if (at.fromBufferAttribute(points, k).applyMatrix4(mesh.matrixWorld).y < .05) foot.expandByPoint(at);
+    });
+    if (foot.isEmpty()) continue;
+    const x = (foot.min.x + foot.max.x) / 2, y = -(foot.min.z + foot.max.z) / 2;
+    const w = (foot.max.x - foot.min.x) / 2, d = (foot.max.z - foot.min.z) / 2, a = w + .13, b = d + .13;
+    const line = contacts([[[x, y, 1, 0, w, d, .004, 0, 0], [[x - a, y - b, x + a, y - b, x + a, y + b, x - a, y + b]]]], range);
+    line.name = "range-" + i;
+    range.attach(line);
+  }
+}
+
 // Gentle scatter at the edge of each bright panel, in one draw. Use the
 // actual lens triangles so no stray highlights appear over vents, the
 // half wall, or the gaps left for columns. The office is on its own switch.

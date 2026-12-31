@@ -33,8 +33,13 @@ def build():
         tables.base_cabinets(2.18, .72, top=F.honey, blind=True, fitted=True)
         with group((-.69, .03, .9), rot=(0, 0, .08)):
             for i in range(4):
-                with group((0, 0, .014*i), rot=(0, 0, -.03*i)):
-                    museum.folder(.45, .34, label="SPRING   06" if i == 3 else "")
+                # Each lies right on the one below, over the groove round its
+                # cover, which would show as a broken black line.
+                with group((0, 0, .0121*i), rot=(0, 0, -.03*i)):
+                    museum.folder(.45, .34)
+                    if i == 3:
+                        box(.08, -.085, .0135, .26, .07, .001, F.copy_paper, 0)
+                        text("SPRING 06", .08, -.085, .0142, .030, F.black_plastic, "Sans-Bold", rot=(0, 0, 0))
         with group((.6, -.09, .9), rot=(0, 0, -.25)):
             museum.notepad()
         with group((0, .22, 2.32)):

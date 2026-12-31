@@ -34,7 +34,7 @@ python3 art/media_center/compact.py /tmp/room.bin assets/media/room.bin
 
 `grounds.py` finds where every glide, wheel, laptop and cup touches the floor or a table (`STANDS` in `stage.py` names the floor pieces) and writes the footprints into the file; `contacts()` in `daylight.js` draws a thin dark line round each. It takes ten seconds, so it can be run again without a new bake.
 
-The export takes about 40 minutes at quality 64 on four cores (use 6 to 10 while you work). `compact.py` packs the result to about 13 MB: it splits the numbers into byte planes, stores differences and squeezes them, and `assets/js/media/unpack.js` puts them back. Only this room's page reads the packed form, so anything else that opens a set (`coplanar.py`, for one) wants the raw export. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
+The export takes about 40 minutes at quality 64 on four cores (use 6 to 10 while you work). `compact.py` packs the result to about 15 MB: it splits the numbers into byte planes, stores differences and squeezes them, and `assets/js/media/unpack.js` puts them back. Only this room's page reads the packed form, so anything else that opens a set (`coplanar.py`, for one) wants the raw export. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
 
 Things that move have their own named group (`item()`) and are animated in `assets/js/media/view.js`: Study Room A's door, the staff office door (unlocked; a click opens and shuts it), the Chromebook cart's doors (modelled open so the inside gets light, and turned shut in the game), the desk drawer, the copier's output tray and the five rolling ranges. Collision is kept by hand in `assets/js/media/walk.js`, including the ranges at every point of their roll. If you move furniture, a door or the shelving, update the boxes there and the props in `assets/js/media/props.js` (they are placed in the turned frame, in Three coordinates), then run:
 
@@ -68,7 +68,7 @@ Six export rules in `stage.py` keep the light clean on large plain pieces: `tabl
 
 The glass in the office front is drawn live (`glazing()` in `props.js`). It traces the ceiling panels, the two banks of windows and your own flashlight where they really hang, and takes everything else from the blurred probe. The winter view behind the outside windows zooms out as you step back, so trees and cars stay readable from across the room.
 
-The set uses all 256 materials the format can index. Reuse a finish before adding one.
+The set uses 245 of the 256 materials the format can index. Reuse a finish before adding one.
 
 ## Walls
 

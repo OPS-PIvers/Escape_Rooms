@@ -97,7 +97,11 @@ def classroom():
                     mesh_chair(arms=False, folding=True)
                 c += 1
     with item("display"), group((SCREEN_X, PLAN_Y1 - 0.42, 0)):
-        display()
+        # Its lead goes to an outlet on the wall behind it.
+        display(lead=[(0.47, 0.24, 0.07), (0.56, 0.36, 0.075), (0.61, 0.388, 0.16), (0.62, 0.387, 0.262)])
+        with group((0.62, 0.42, 0.30)):
+            workspace.outlet()
+            box(0, -0.020, -0.025, 0.030, 0.026, 0.032, F.black_plastic, 0.004)
     # The teacher's table to the side of the display, toward the windows.
     with item("lectern"), group((10.9, PLAN_Y1 - 0.5, 0), rot=(0, 0, -0.05)):
         training_table(1.2, 0.6)

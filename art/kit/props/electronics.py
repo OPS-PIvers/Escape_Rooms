@@ -38,9 +38,11 @@ def slim_monitor(w=0.56, h=0.33, base=True, neck=0.2, cable=True):
     loft(nk, F.grey_plastic, name="Monitor neck")
     loft([rrect(0.25, 0.19, 0.06, 6, foot - 0.016, 0, 0.045), rrect(0.25, 0.19, 0.06, 6, foot - 0.006, 0, 0.045),
           rrect(0.23, 0.17, 0.05, 6, foot, 0, 0.045)], F.grey_plastic, name="Monitor base")
-    # A cable dropping out of the back to the desk.
+    # A cable out of the back, down through a grommet in the desk.
     if cable:
-        tube([(0.03, 0.04, -0.06), (0.05, 0.12, -0.15), (0.08, 0.16, foot - 0.012)], 0.004, F.rubber, bezier=True)
+        tube([(0.03, 0.04, -0.06), (0.045, 0.11, -0.16), (0.075, 0.165, foot + 0.05), (0.08, 0.168, foot - 0.015)], 0.004, F.rubber, bezier=True)
+        cyl(0.08, 0.168, foot - 0.0145, 0.030, 0.003, F.black_plastic, n=32, b=0.001)
+        cyl(0.08, 0.168, foot - 0.0127, 0.014, 0.0012, F.rubber, n=24)
 
 
 LEGENDS = (
@@ -273,9 +275,11 @@ def charging_device():
     box(0,.281,.214,.014,.019,.013,F.black_plastic,.001)
 
 
-def display():
+def display(lead=()):
     """Interactive flat panel on a mobile stand: two posts, a base with
-    casters and a shelf. The screen faces -Y. The game draws on 'screen'."""
+    casters and a shelf. The screen faces -Y. The game draws on 'screen'.
+    lead: the rest of its power lead, from 0.3 m up; it lies loose on the
+    floor without one."""
     mark("screen", w=1.93, h=1.11, z=1.3)
     sw, sh = 1.93, 1.11
     zc = 1.3
@@ -290,7 +294,7 @@ def display():
     box(0, 0.08, 0.95, 0.76, 0.04, 0.06, F.black_plastic, 0.006)
     box(0, -0.12, 0.5, 0.7, 0.35, 0.02, F.black_plastic, 0.004)
     # A tangle of cables down one post.
-    tube([(0.34, 0.1, zc - 0.4), (0.37, 0.14, 0.7), (0.4, 0.12, 0.3), (0.5, 0.3, 0.004)], 0.006, F.rubber, bezier=True)
+    tube([(0.34, 0.1, zc - 0.4), (0.37, 0.14, 0.7), (0.4, 0.12, 0.3), *(lead or [(0.5, 0.3, 0.004)])], 0.006, F.rubber, bezier=True)
 
 
 def desk_phone(body=None, screen=None, cord_back=False, note=()):

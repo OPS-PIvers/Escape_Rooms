@@ -87,7 +87,14 @@ def _finer(bm, longest, hidden=()):
         bmesh.ops.delete(bm, geom=empty, context="FACES_ONLY")
 
 
-def stuffed(name, verts, faces, m, roll=0.016, crown=0.006, soft=0.05, crease=0.0010, every=0.075, seams=(), flat=(), seed=0.0, hollow=None, cloth=None):
+def _ruled(bm, rows):
+    """A line of points where each plane (point, direction) crosses, for shade
+    that falls along something: without one its edge runs in teeth."""
+    for p, n in rows:
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector(p), plane_no=Vector(n))
+
+
+def stuffed(name, verts, faces, m, roll=0.016, crown=0.006, soft=0.05, crease=0.0010, every=0.075, seams=(), flat=(), taut=(), seed=0.0, hollow=None, cloth=None):
     """A cover over flat panels. The faces may wind either way.
 
     roll     how round each real corner is
@@ -99,6 +106,8 @@ def stuffed(name, verts, faces, m, roll=0.016, crown=0.006, soft=0.05, crease=0.
     seams    planes (point, direction) the cover is sewn through: it is drawn
              in along each
     flat     directions whose panels are left as they are (an underside)
+    taut     directions whose panels hardly bulge: the narrow end of a back,
+             pulled tight over its board
     hollow   a function of a point giving how much lower it sits, for a seat
              that has been used
     cloth    a patterned cloth to cut the cover from (`printed`): (pic, size,
@@ -118,6 +127,7 @@ def stuffed(name, verts, faces, m, roll=0.016, crown=0.006, soft=0.05, crease=0.
         for off in (0.0, -0.007, 0.007, -0.022, 0.022):
             bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=p + n * off, plane_no=n)
     still = [Vector(f).normalized() for f in flat]
+    tight = [Vector(t).normalized() for t in taut]
     _finer(bm, every, still)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.normal_update()
@@ -136,7 +146,7 @@ def stuffed(name, verts, faces, m, roll=0.016, crown=0.006, soft=0.05, crease=0.
             continue
         edge = min((_gap(p, a, b) for a, b in sewn), default=1.0) - roll * 0.4
         full = 1 - exp(-max(0.0, edge) / soft)
-        out = crown * full
+        out = crown * full * (0.2 if any(n.dot(t) > 0.8 for t in tight) else 1)
         for q, across in planes:
             out -= (crown * 0.75 + 0.0022) * exp(-abs((p - q).dot(across)) / 0.010) * min(1.0, full * 4)
         at = Vector((p.x + seed, p.y - seed * 1.7, p.z + seed * 0.6))
@@ -287,16 +297,19 @@ def _outline(w, d, r, turn=3):
 
 
 def cushion(x, y, z, w, d, h, m, roll=0.014, crown=0.012, corner=0.030, crease=0.0012, every=0.065, sat=0.0, sides=0.004, welt=0.0026,
-            foot=True, rot=(0, 0, 0), name="Cushion", seed=None):
+            foot=True, rot=(0, 0, 0), name="Cushion", seed=None, rows=()):
     """A loose boxed cushion standing on z: a top panel pushed up by its foam,
     a boxed border that bellies out, a cord round the top seam and, with
     `foot`, another round the bottom. `sat` is how deep the hollow is that
-    people have left in it. rot turns it about the middle of its underside."""
+    people have left in it. rows: distances in from its sides that get a
+    line of points, for the shade of a back or an arm that stands on it.
+    rot turns it about the middle of its underside."""
     seed = x * 3.1 + y * 5.3 + z if seed is None else seed
     ring = _outline(w, d, corner)
     n = len(ring)
     verts = [(a, b, 0.0) for a, b in ring] + [(a, b, h) for a, b in ring]
     faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    lines = [((s * (w / 2 - r), s * (d / 2 - r), 0), way) for r in rows for s in (-1, 1) for way in ((1, 0, 0), (0, 1, 0))]
 
     def hollow(p):
         # One sitter's hollow for every half metre or so of seat.
@@ -305,7 +318,7 @@ def cushion(x, y, z, w, d, h, m, roll=0.014, crown=0.012, corner=0.030, crease=0
         return sat * exp(-((u * w / many) / 0.17) ** 2 - ((p.y - 0.03 * d) / 0.17) ** 2)
 
     with group((x, y, z), rot):
-        skin = _boxed(name, verts, faces, m, h, roll, crown, sides, crease, every, seed, hollow if sat else None)
+        skin = _boxed(name, verts, faces, m, h, roll, crown, sides, crease, every, seed, hollow if sat else None, lines)
         if welt:
             edge = [(a, b, h) for a, b in ring]
             cord(skin, edge, m, welt, closed=True, every=0.05)
@@ -314,7 +327,7 @@ def cushion(x, y, z, w, d, h, m, roll=0.014, crown=0.012, corner=0.030, crease=0
     return skin
 
 
-def _boxed(name, verts, faces, m, h, roll, crown, sides, crease, every, seed, hollow):
+def _boxed(name, verts, faces, m, h, roll, crown, sides, crease, every, seed, hollow, rows=()):
     """`stuffed`, with the top panel's own crown and the border's: the round
     corners of a cushion's outline are not seams."""
     bm = bmesh.new()
@@ -325,6 +338,7 @@ def _boxed(name, verts, faces, m, h, roll, crown, sides, crease, every, seed, ho
     rims = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6]
     sewn = [(e.verts[0].co.copy(), e.verts[1].co.copy()) for e in rims]
     bmesh.ops.bevel(bm, geom=rims, offset=roll, segments=3, affect="EDGES", profile=0.5, clamp_overlap=True)
+    _ruled(bm, rows)
     _finer(bm, every, [Vector((0, 0, -1))])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.normal_update()

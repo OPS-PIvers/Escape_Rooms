@@ -601,10 +601,11 @@ def door_side():
     one. Built in the door leaf's own frame (shell.door_leaf: hinge at
     x = 0, leaf along +x; the office is +Y), so it swings with the door."""
     with item("door-office"), group((*DOOR_HINGE, 0)):
-        for x, z in ((0.5, 1.74), (0.7, 1.74)):
+        # Clear of the lever: a sleeve hangs 0.3 m either side of its hook.
+        for x, z in ((0.38, 1.74), (0.58, 1.74)):
             box(x, 0.026, z, 0.03, 0.008, 0.06, chrome, 0.004)
             tube([(x, 0.03, z - 0.01), (x, 0.07, z), (x, 0.075, z + 0.03)], 0.005, chrome)
-        with group((0.5, .03, 1.742), rot=(0, -.073, pi)):
+        with group((0.38, .03, 1.742), rot=(0, -.073, pi)):
             puffer_jacket()
 
 

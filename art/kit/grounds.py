@@ -182,7 +182,7 @@ def find(raw, stands, moving):
         by_owner = np.argsort(owner, kind="stable")
         for points in np.split(order, np.flatnonzero(np.diff(label_of[order])) + 1):
             low, high = at[points, 2].min(), at[points, 2].max()
-            if TOPS[0] < low < TOPS[1] and high - low > 0.006:
+            if TOPS[0] < low < TOPS[1] and high - low > 0.0035:
                 one = label_of[points[0]]
                 first, last = np.searchsorted(owner, (one, one + 1), sorter=by_owner)
                 things.append((name, low, high, at[points], covers[one], at[faces[by_owner[first:last]]][:, :, :2]))
