@@ -92,9 +92,17 @@ OFFICE_X0 = -STUDY_Y + EAST
 
 def frame(x0, x1, head, **kw):
     """A door frame a hair inside its opening: flush with the plaster of the
-    reveal the two would flicker against each other."""
+    reveal the two would flicker against each other. The centimetre of its
+    sides that stands proud of the wall has a light chart of its own: lit
+    from its four corners, two of them down on the floor, it was a black
+    line the height of the door."""
     e = 0.0015
     door_frame(x0 + e, x1 - e, head - e, **kw)
+    # Further out than the file's rounding (0.6 mm), or the two would flicker.
+    out, zs = JAMB - e + 0.0014, (0.002, head + JAMB - e - 0.002)
+    for x, turn, xs in ((x0 - out, -pi / 2, (0.0002, 0.0082)), (x1 + out, pi / 2, (-0.0082, -0.0002))):
+        with group((x, 0, 0), rot=(0, 0, turn)):
+            panel_face(xs, zs, 0, frame_grey, name="Frame side")
 
 
 # Every height at which some wall has a corner. A wall's two ends get a point

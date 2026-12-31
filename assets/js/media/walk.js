@@ -200,7 +200,7 @@ const round = [
   ...[-0.8, 0.8].flatMap((dy) => [-0.45, 0.45].map((dx) => CC(bx + dx, STUDY_CY + 0.08 + dy, 0.26))),
   CT(DESK_X + 1.0, 0.4, 0.28),
   CM(6.4, 8.15, 0.3),
-  CM(4.96, 6.98, 0.27),
+  CM(5.06, 6.98, 0.27),
   CM(4.5, 9.0, 0.17),
 ];
 // The office door: shut across its doorway, or swung in against the

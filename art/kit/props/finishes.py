@@ -124,6 +124,10 @@ SPECS = {
     "blue_board": (material, ("Blue archival board", "a9b9c8", 0.75), {}),
     "blue_paper": (material, ("Blue tinted paper", "c7d2d6", 0.7), dict(speckle=60)),
     "lined_blue": (material, ("Ruled line blue", "7da0c8", 0.6), {}),
+    # Rules and handwriting meant to be seen from a step back.
+    "rule_pale": (material, ("Rule pale blue", "b9cbdd", 0.7), {}),
+    "rule_red": (material, ("Rule pale red", "d99a98", 0.7), {}),
+    "pen_blue": (material, ("Ballpoint blue", "4a5f97", 0.7), {}),
     "pencil_yellow": (material, ("Pencil yellow lacquer", "e1a72a", 0.35), {}),
     "status_red": (material, ("Status red", "e0262a", 0.3), dict(emit=("ff3030", 3.0))),
     "enamel_red": (material, ("Red enamel", "a51b1f", 0.32), dict(coat=0.35)),

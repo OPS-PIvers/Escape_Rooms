@@ -23,8 +23,8 @@ def resting(points, floor, n=6):
 
 
 def build():
-    with item("lab-lock"), group((-5.275, 5.992, 1.22)):
-        museum.keypad()
+    with item("lab-lock"), group((-5.31, 5.992, 1.22)):
+        museum.keypad(digits=True)
     with item("lab-door"):
         box(-4.73, 6.001, 1.56, .68, .013, .18, F.poly_blue, .009)
         text("PRINT   LAB", -4.73, 5.993, 1.56, .086, F.copy_paper, "Sans-Regular")

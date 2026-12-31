@@ -217,8 +217,9 @@ def index_cards():
     box(0, 0, .004, .13, .08, .002, F.cardboard, .0004)
     for i in range(8):
         box(0, 0, .0087+i*.0075, .13, .08, .0074, F.copy_paper if i % 3 else F.pages, .0004)
+    # Broad, pale rules: hairlines broke into dashes a step away.
     for j in range(-4, 5):
-        box(0, j*.007, .065, .125, .00035, .0002, F.red if j == 4 else F.panel_grey, 0)
+        box(0, j*.007, .065, .125, .0009, .0002, F.rule_red if j == 4 else F.rule_pale, 0)
 
 
 def staples():
@@ -245,10 +246,10 @@ def pull_handle():
 def foam_boards(w=.914, h=.762):
     """Sheets of foam board kept on edge against a wall at y = 0 (+Y),
     centred on x = 0 and leaning back on it: full sheets, two of black and
-    a couple cut down, their left edges level."""
+    a couple cut down, tucked in behind the front one."""
     lean, thick, foot = .035, .0052, h * sin(.035) + .004
     sheets = ((1, 1, F.copy_paper), (1, 1, F.copy_paper), (1, .998, F.copy_paper), (.985, 1, F.black_plastic), (1, 1, F.copy_paper),
-              (.992, .997, F.black_plastic), (1, .999, F.copy_paper), (.80, .84, F.copy_paper), (.62, .66, F.cardboard))
+              (.80, .84, F.copy_paper), (.62, .66, F.cardboard), (.992, .997, F.black_plastic), (1, .999, F.copy_paper))
     for k, (a, b, m) in enumerate(sheets):
         with group((-w * (1 - a) / 2, -foot - k * (thick + .0007), .0004), rot=(-lean, 0, 0)):
             box(0, -thick / 2, h * b / 2, w * a, thick, h * b, m, .0007)
@@ -453,13 +454,13 @@ def clipboard(title="SIGN IN", rows=9, *, filled=5, seed=6):
     text(title, 0, .083, .0057, .017, F.black_plastic, "Sans-Bold", rot=(0, 0, .012))
     for k in range(rows):
         y = .058 - k*.021
-        box(0, y, .0057, .19, .0009, .0002, F.lined_blue, 0, rot=(0, 0, .012))
+        box(0, y, .0057, .19, .0016, .0002, F.rule_pale, 0, rot=(0, 0, .012))
         if k < filled:
             for x0, reach in ((-.088, rnd.uniform(.05, .075)), (.01, rnd.uniform(.025, .04)), (.062, .022)):
                 pts, n = [], int(reach/.0045)
                 for i in range(n):
                     pts.append((x0 + i*.0045, y + .003 + rnd.uniform(.0, .0075)*(i % 2) + rnd.uniform(0, .002), .0059))
-                tube(pts, .00045, F.poly_blue, bezier=True)
+                tube(pts, .0008, F.pen_blue, bezier=True)
     box(0, .146, .0078, .125, .026, .009, F.silver, .003)
     box(0, .157, .0135, .05, .016, .005, F.silver, .0022)
     cyl(0, .136, .013, .0045, .118, F.silver, n=20, rot=(0, pi/2, 0))

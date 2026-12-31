@@ -195,8 +195,9 @@ export const albedo = `
   // Small lettering is cut from flat shapes (stage.py::small_print). Once a
   // stroke is thinner than a pixel, some of it lands on the screen and some
   // doesn't, and a label turns to crumbs. Let it pale into the card it is
-  // printed on instead, as print does across a room.
-  if(kind>.1&&kind<.4){
+  // printed on instead, as print does across a room. (The moving preview has
+  // paint.a and no kind.)
+  if(paint.a>.1&&paint.a<.4){
     vec3 step16=floor(fract(coords.x*4096.*vec3(1./4096.,1./256.,1./16.))*16.)/15.;
     float stroke=coords.y*.05*.10,pixel=length(fwidth(at))*.71;
     albedo=mix(albedo,step16*step16,.86*(1.-smoothstep(.40,1.15,stroke/max(pixel,1e-6))));
@@ -401,7 +402,7 @@ export const finish = `
 // carpet, or a laptop sits on a desk: tighter than a 25 mm light sample can
 // hold. art/kit/grounds.py finds the footprints and cuts each patch off at
 // the edge of its table, so this only draws them, all in one draw.
-export function contacts(grounds, scene) {
+export function contacts(grounds, scene, strength = 1) {
   const vertices = [], edge = [], form = [], faces = [];
   for (const [[x, z, c, s, w, d, corner, tall, height], rings] of grounds) {
     for (const ring of rings) {
@@ -423,6 +424,7 @@ export function contacts(grounds, scene) {
   geo.setIndex(faces);
   const mesh = new T.Mesh(geo, new T.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    defines: { STRENGTH: strength.toFixed(2) },
     vertexShader: `
       attribute vec4 edge;
       attribute vec2 form;
@@ -448,7 +450,7 @@ export function contacts(grounds, scene) {
           shade=.50*exp(-d/mix(.0055,.011,stout))+mix(.45,1.,stout)*mix(.16,.34,size)*exp(-d/mix(.026,.045,size));
           shade*=1.-smoothstep(.08,.128,d);
         }
-        gl_FragColor=vec4(0.,0.,0.,shade);
+        gl_FragColor=vec4(0.,0.,0.,shade*STRENGTH);
       }`,
   }));
   mesh.name = "contacts";
@@ -457,6 +459,31 @@ export function contacts(grounds, scene) {
   mesh.renderOrder = 1;
   scene.add(mesh);
   return mesh;
+}
+
+// The same shade for things that ride on a moving part, or hang on an upright
+// one: a drawer's floor, a cabinet door. Each is [x, y, half width, half
+// depth, corner, how high it stands] on the plane of `parent` (its x and -z),
+// cut off at `clip`: x0, y0, x1, y1.
+export function shadesOn(parent, things, [x0, y0, x1, y1], strength) {
+  return contacts(things.map(([x, y, w, d, corner, tall]) => {
+    const a = Math.max(x0, x - w - .13), b = Math.max(y0, y - d - .13);
+    const c = Math.min(x1, x + w + .13), e = Math.min(y1, y + d + .13);
+    return [[x, y, 1, 0, w, d, corner, tall, 1e-6], [[a, b, c, b, c, e, a, e]]];
+  }), parent, strength);
+}
+// And along a cord lying in a loop through `points`, `half` thick.
+export function cordShade(parent, points, half, strength) {
+  const n = points.length, reach = half + .010;
+  const out = points.map((p, i) => {
+    const a = points[(i + n - 1) % n], b = points[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(b[1] - a[1]) / l * reach, (a[0] - b[0]) / l * reach];
+  });
+  return contacts(points.map((p, i) => {
+    const j = (i + 1) % n, q = points[j], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    return [[(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (q[0] - p[0]) / l, (q[1] - p[1]) / l, 1, half, 0, .012, 1e-6],
+      [[p[0] - out[i][0], p[1] - out[i][1], p[0] + out[i][0], p[1] + out[i][1], q[0] + out[j][0], q[1] + out[j][1], q[0] - out[j][0], q[1] - out[j][1]]]];
+  }), parent, strength);
 }
 
 // The same line under the rolling stacks. They travel, so it rides along with
@@ -477,6 +504,8 @@ export function rangeShade(parts) {
     const line = contacts([[[x, y, 1, 0, w, d, .004, 0, 0], [[x - a, y - b, x + a, y - b, x + a, y + b, x - a, y + b]]]], range);
     line.name = "range-" + i;
     range.attach(line);
+    // Over the steel rails they run on, or those shone on through the shade.
+    line.position.y += .0115;
   }
 }
 

@@ -32,7 +32,7 @@ python3 art/media_center/paint.py
 python3 art/media_center/compact.py /tmp/room.bin assets/media/room.bin
 ```
 
-`grounds.py` finds where every glide, wheel, laptop and cup touches the floor or a table (`STANDS` in `stage.py` names the floor pieces) and writes the footprints into the file; `contacts()` in `daylight.js` draws a thin dark line round each. It takes ten seconds, so it can be run again without a new bake.
+`grounds.py` finds where every glide, wheel, laptop and cup touches the floor or a table (`STANDS` in `stage.py` names the floor pieces) and writes the footprints into the file; `contacts()` in `daylight.js` draws a thin dark line round each. It takes ten seconds, so it can be run again without a new bake. Shade on something that moves goes on with the part itself: `shadesOn()` and `cordShade()` draw it on a drawer's floor or a cabinet door (`props.js`, `loans.js`).
 
 The export takes about 40 minutes at quality 64 on four cores (use 6 to 10 while you work). `compact.py` packs the result to about 15 MB: it splits the numbers into byte planes, stores differences and squeezes them, and `assets/js/media/unpack.js` puts them back. Only this room's page reads the packed form, so anything else that opens a set (`coplanar.py`, for one) wants the raw export. Keep the light charts under 4096 texels tall (the export prints the size; see the export log for the current size) so older GPUs can load them, and the art atlas is drawn at 4096 px (`paint.py` K = 2). The room lights itself with daylight-white panels, so `stage.py` sets `Rules.fill`: the baker's ambient bounce is a cool neutral here instead of Night Shift's warm lamplight.
 

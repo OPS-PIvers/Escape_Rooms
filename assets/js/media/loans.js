@@ -6,6 +6,7 @@ import { add, canvasMap, mesh, printed, softBox, standard } from "../kit/craft.j
 import { barrels } from "../kit/combination.js";
 import { winder } from "../kit/crank.js";
 import { makeCase } from "./case.js";
+import { shadesOn } from "./daylight.js";
 
 const sheetWidth = 630, sheetHeight = 840, firstLine = 166, lineHeight = 51;
 const two = n => String(n).padStart(2,"0");
@@ -175,7 +176,36 @@ function mount(parent,x,y,z) {
   return group;
 }
 
-export function loanCart(scene, parts) {
+// What hangs on the shut doors shades the steel behind it (circulation.py
+// chromebook_cart). The handles' and hasps' share swings with each door; the
+// lock's and its tag's goes when the lock does.
+function hang(scene, parts, pivots) {
+  const face = (off) => {
+    const doors = mount(scene,4.64,0,-5.48), plane = add(doors,new T.Group(),0,0,off);
+    plane.rotation.x = Math.PI/2;
+    doors.updateMatrixWorld(true);
+    return plane;
+  };
+  for (const [side, hinge] of [[-1,pivots.cartL],[1,pivots.cartR]]) {
+    const was = hinge.rotation.y, plane = face(.3098);
+    hinge.rotation.y = -1.9*side;
+    hinge.updateMatrixWorld(true);
+    shadesOn(plane,[
+      [side*.099,.612,.010,.076,.010,.045],
+      [side*.034,.704,.025,.027,.007,.022],
+    ],[Math.min(0,side*.47),.2,Math.max(0,side*.47),1],.85);
+    hinge.attach(plane);
+    hinge.rotation.y = was;
+  }
+  const plane = face(.3124);
+  shadesOn(plane,[
+    [0,.608,.050,.044,.012,.12],
+    [.002,.519,.054,.027,.004,.10],
+  ],[-.4,.3,.4,.8],.8);
+  parts["cart-lock"].attach(plane);
+}
+
+export function loanCart(scene, parts, pivots) {
   const lock = mount(parts["cart-lock"],4.282,.62,-5.48);
   const turn = barrels(lock,"cart-lock");
   const string = new T.CatmullRomCurve3([
@@ -184,6 +214,7 @@ export function loanCart(scene, parts) {
   place(lock,mesh(new T.TubeGeometry(string,16,.0008,6),standard("#8b7650")),"cart-lock",0,0,0);
   const paper = place(lock,label(.116,.0595,tag()),"cart-lock",.002,-.09,.019);
   paper.rotation.z = .06;
+  hang(scene,parts,pivots);
   const tray = mount(parts.chromebooks,4.64,0,-5.48);
   const strips = [1,16].map((n,i) => place(tray,label(.9,.028,numberStrip(n)),"chromebooks",0,.64-i*.42,.2753));
   const devices = Array.from({length:30},(_,i) => {

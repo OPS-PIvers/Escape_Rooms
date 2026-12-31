@@ -48,7 +48,7 @@ For the period schoolroom, use these shared builders in `art/kit/props/`.
 | Enamel pendant, barn lantern | `reading.enamel_pendant(drop, r, rod)`, `reading.barn_lantern(drop, paint)` | Hang from the origin. Add the light yourself. Use a dark `paint` when the light is inside the globe |
 | Shelf of books with no title twice | `books.books(..., once=True)` | `book(variant=n)` picks one title. Pass one list to every shelf of a case, or `once=[]` to `shelving.bookcase`, to keep copies apart from shelf to shelf too |
 | Pile of big books lying flat | `books.flat(x, count, depth, rng, titles)` | `titles` letters them in gilt from the bottom up on rounded spines, and tools the top cover |
-| Wall flag | `decor.flag(..., stars=50)` | `stars=48` for 1912 to 1959 |
+| Wall flag | `decor.flag(..., stars=50, strands=0)` | `stars=48` for 1912 to 1959; `strands=150` cuts the fringe into hanging threads |
 | Open book, cushion, blanket, rolled map, tied magazines, carton | `reading.*` | Origin on the surface they lie on. `page_height(t, thick)` gives the curve of the page for live print |
 | Wooden chair | `seating.school_chair(seat=0.45, wood="honey")` | Set the seat height to suit the work surface |
 
@@ -216,7 +216,7 @@ Re-render with `/opt/escape-tools/bin/python art/kit/contact_sheet.py --room art
 | Archival folder | `museum.py::folder` | 0.62 × 0.46 × 0.01 | origin | — | `label` |
 | Steel flat file, eight drawers | `museum.py::flat_file` | 1.32 × 0.97 × 0.92 | origin | — | — |
 | Notepad and pencil | `museum.py::notepad` | 0.18 × 0.21 × 0.01 | origin | — | — |
-| Door keypad (lit) | `museum.py::keypad` | 0.11 × 0.03 × 0.17 | wall | — | — |
+| Door keypad (lit) | `museum.py::keypad` | 0.11 × 0.03 × 0.17 | wall | — | `digits=True` prints the keys |
 | Steel staff door leaf, push bar | `museum.py::steel_leaf` (+ `push_bar`) | 0.96 × 0.19 × 2.10 | leaf frame, for `doors.hang(build=…)` | — | — |
 | Installation hoarding: slate board, oak base and cap, padlocked access door, vinyl banner, notice | `museum.py::partition` | 2.10 × 0.12 × 3.20 | wall (in a doorway) | — | `lines`, `banner` |
 | Timeline bay, date plate, hook; object tag | `museum.py::timeline_bay`, `object_tag` | 1.11 × 0.08 × 1.56 | wall, foot `z` | — | `date` (long dates wrap) |

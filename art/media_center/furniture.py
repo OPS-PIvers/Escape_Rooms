@@ -114,7 +114,7 @@ def classroom():
         with group((.415,-.04,.74),rot=(0,0,-.04)):
             workspace.stack(2,seed=81)
     with item("flag"), group((NORTH_WIN[1] + 0.45, PLAN_Y1, 1.72)):
-        flag(1.3)
+        flag(1.3, strands=150)
     # Two bookcases of fiction on the east wall, south of the exit.
     for y in (3.6, 2.45):
         with item("shelf-fiction"), group((PLAN_X1 - 0.2, y, 0), rot=(0, 0, -pi / 2)):
@@ -593,7 +593,7 @@ def school_day():
 def office_flag():
     """The small flag over the offices, between two doors (the photos)."""
     with item("flag"), group((-5.275, Y1, 2.23), scale=(.56, .56, .56)):
-        flag(1.3)
+        flag(1.3, strands=150)
 
 
 def door_flyers():
