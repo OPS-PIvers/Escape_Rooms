@@ -17,7 +17,7 @@ const LIMIT = { q: 400, o: 160, w: 400 };
 const bakedRooms = {
   "archive.html": { name: "Night Shift", picture: "assets/archive/desk.webp", cards: "Ada’s cipher slips", end: "before students can leave", pack: "packArchive", file: "about 35 MB" },
   "lesson.html": { name: "The Last Lesson", picture: "assets/lesson/cover.webp", cards: "assignment cards", end: "before students can wait for dawn", pack: "packLesson", file: "about 28 MB" },
-  "media.html": { name: "The Ghost Print Job", picture: "assets/media/cover.webp", cards: "research cards", end: "before students can leave their note", deadline: "the bell", pack: "packMedia", file: "about 29 MB" },
+  "media.html": { name: "The Ghost Print Job", picture: "assets/media/cover.webp", cards: "research cards", end: "before students can leave their note", deadline: "the bell", pack: "packMedia", file: "about 32 MB" },
   "science_lab.html": { name: "Afterlight", picture: "assets/afterlight/bench.webp", cards: "station check cards", places: "six instruments", end: "before the final signal can be sent", sooner: "Moth drift closer to the reef", clock: "Time before Moth reaches the reef", pack: "packAfterlight", file: "about 18 MB" },
   // extras: which galleries are open, and the museum's own questions.
   "second_copy.html": { name: "The Second Copy", picture: "assets/second_copy/cover.webp", cards: "question cards", end: "before the storage door opens", deadline: "the bus", pack: "packSecondCopy", file: "about 45 MB", extras: "../second_copy/builder.js" },
